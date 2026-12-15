@@ -1,33 +1,30 @@
 # BLOCKHEAD BULLIES
 
-![Blockhead Bullies Title Key Art](assets/wave4/blockhead_bullies_title.jpg)
+![Blockhead Bullies title art](assets/wave4/blockhead_bullies_title.jpg)
 
-**Blockhead Bullies** is a 1993 flat-shaded low-poly arcade combat game concept (built for Roblox / indie 3D room-brawler exploration). Massive, oversized primary-colored geometric primitives with cheeky expressive faces and instantly telegraphable attacks square off against the player inside tight, high-contrast secondary-palette rooms.
+A flat-shaded arcade brawler about reading an enemy’s next move from its shape, expression and windup.
 
-> **Picking up this project in a new AI session (e.g. ChatGPT Astra 6.3)?** Start with **[`HANDOFF.md`](HANDOFF.md)** for the locked art bible, color-wheel contrast rules, prompt templates, and next steps.
+**Start with the [current roster](ROSTER.md)** for the six favorites, the redesign queue and the ideas worth carrying forward. [HANDOFF.md](HANDOFF.md) covers the visual direction and prompt templates.
 
----
+## Character references
 
-## Visual Overview
+| Bell Wizard | Sawblade Arm Dasher | Helicopter Prop Imp |
+| --- | --- | --- |
+| ![Bell Wizard](assets/wave2/primary_bell_wizard.jpg) | ![Sawblade Arm Dasher](assets/wave3/sawblade_arm_dasher.jpg) | ![Helicopter Prop Imp](assets/wave2/helicopter_prop_imp.jpg) |
+| **Claw Pincer Crawler** | **Primary Bomb Roller** | **Four-Legged Walker · right side** |
+| ![Claw Pincer Crawler](assets/wave2/claw_pincer_crawler.jpg) | ![Primary Bomb Roller](assets/wave2/primary_bomb_roller.jpg) | ![Four-Legged Walker on the right of the bridge](assets/wave3/contrast_squad_battle.jpg) |
 
-### Room Combat & Key Art (Wave 4)
-![Wave 4 Rooms Contact Sheet](assets/sheets/wave4_rooms_sheet.jpg)
+The [original Vertex Bruiser](assets/reference/IMG_0416.jpeg) remains the starting reference for the attack patterns.
 
-### Telegraphable Baddies (Waves 3 & 4)
-![Wave 3 Enemies Contact Sheet](assets/sheets/wave3_enemies_sheet.jpg)
+## Historical galleries
 
-![Wave 4 Baddies Contact Sheet](assets/sheets/wave4_baddies_sheet.jpg)
+Waves 1–4 produced 99 renders. The working tree retains 37 standalone portraits and 35 scenes, environments and title images. The 27 retired portraits are linked to their original Git revision in the prompt catalogs. Contact sheets show the original lineups.
 
----
+| Catalog | Local renders | Retired portraits |
+| --- | ---: | ---: |
+| [Wave 1 · Exploration](prompts/wave1_exploration.md) | 30 | 10 |
+| [Wave 2 · Primary forms](prompts/wave2_primary_chunky.md) | 18 | 9 |
+| [Wave 3 · Expressions and contrast](prompts/wave3_expressions_contrast.md) | 13 | 3 |
+| [Wave 4 · Room combat](prompts/wave4_room_combat.md) | 11 | 5 |
 
-## Repository Structure
-
-| Path | Contents |
-|---|---|
-| [`HANDOFF.md`](HANDOFF.md) | Complete art bible & continuation brief for ChatGPT Astra 6.3 |
-| [`assets/reference/IMG_0416.jpeg`](assets/reference/IMG_0416.jpeg) | Original 1993 flat-shaded red/yellow/blue golem reference |
-| [`assets/sheets/`](assets/sheets/) | Labeled overview contact sheets for Waves 3 & 4 |
-| [`prompts/wave1_exploration.md`](prompts/wave1_exploration.md) | **Wave 1 (40 renders):** Broad enemy archetypes, Frost Shard Wraith, and Roblox-style worlds |
-| [`prompts/wave2_primary_chunky.md`](prompts/wave2_primary_chunky.md) | **Wave 2 (27 renders):** Refined primary-palette oversized chunky enemies + primary worlds |
-| [`prompts/wave3_expressions_contrast.md`](prompts/wave3_expressions_contrast.md) | **Wave 3 (16 renders):** 11 varied-expression telegraphable enemies + 5 opposite-color-wheel worlds & contrast battle |
-| [`prompts/wave4_room_combat.md`](prompts/wave4_room_combat.md) | **Wave 4 (16 renders):** Title key art, 4 FPS & 3 TPS small-room combat scenes, and 8 new baddies |
+[Wave 3 and 4 contact sheets](assets/sheets/) · [Room combat overview](assets/sheets/wave4_rooms_sheet.jpg)

@@ -1,5 +1,7 @@
 # Wave 2 — Primary-Palette Low-Poly Enemies & Roblox Worlds (27 Images)
 
+> **Historical catalog.** 9 retired portraits link to the original revision. All prompts are preserved. See the [current roster](../ROSTER.md) for design decisions.
+
 > [!NOTE]
 > All **27 Wave 2 renders** in one dedicated gallery: **18 primary-palette red/blue/yellow/black enemies** + **1 Frost Faction counterpart (`Glacier Block Brute`)** + **8 primary-palette Roblox-style worlds & encounters**. Every character features an expressive geometric face and massive oversized chunky 1993 proportions.
 
@@ -8,21 +10,21 @@
 ## 1. Wave 2 Primary-Palette Enemies (19 Images)
 
 ### 1.1 Pyramid Head Brawler (`Ref Attached: No`)
-![Pyramid Head Brawler](../assets/wave2/pyramid_head_brawler.jpg)
+[Archived render · Pyramid Head Brawler](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/pyramid_head_brawler.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A cocky oversized-head brawler enemy: a huge bright-yellow four-sided pyramid head taking up half the body with fierce black triangle eyes and a cheeky black sawtooth smirk on its front face, sitting atop a compact chunky cobalt-blue cube torso, with two gigantic oversized red octagonal-prism club arms and two stubby red wedge feet. Mood: swaggering and ready to brawl. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
 ```
 
 ### 1.2 Rocket Boot Imp (`Ref Attached: No`)
-![Rocket Boot Imp](../assets/wave2/rocket_boot_imp.jpg)
+[Archived render · Rocket Boot Imp](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/rocket_boot_imp.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A tiny hyperactive gremlin-grunt enemy: a chunky bright-yellow hexagonal-prism head-torso with huge mischievous black triangle eyes and a wide toothy black zigzag grin, two oversized giant cobalt-blue wedge-block boots bigger than its own body, and two small angled red pyramid ear-horns on top. Mood: hopping cockily in midair. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
 ```
 
 ### 1.3 Crown Cube King (`Ref Attached: Yes`)
-![Crown Cube King](../assets/wave2/crown_cube_king.jpg)
+[Archived render · Crown Cube King](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/crown_cube_king.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up boss enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A regal heavyweight boss enemy: a colossal bright-red cube torso with a sunken yellow rectangular face plate showing fierce narrow black triangle eyes and a wide jagged black sawtooth grin, crowned with a giant floating bright-yellow three-spike pyramid crown, flanked by two enormous oversized cobalt-blue octagonal-prism shoulder-fists, and standing on two stubby yellow pyramid feet. Mood: arrogant and towering. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -43,7 +45,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 1.6 Wrecking Ball Bruiser (`Ref Attached: No`)
-![Wrecking Ball Bruiser](../assets/wave2/wrecking_ball_bruiser.jpg)
+[Archived render · Wrecking Ball Bruiser](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/wrecking_ball_bruiser.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A spinning heavy wrecker enemy: a massive chunky cobalt-blue faceted icosahedron boulder-body with a big flat bright-yellow triangular face-plate bolted on front displaying angry black triangle eyes and a jagged black zigzag frown, two colossal bright-red cube fists attached on short thick yellow block arms, and two stubby red cone legs tucked underneath. Mood: lunging forward for a body-slam. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -57,7 +59,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 1.8 Primary Chomper Box (`Ref Attached: Yes`)
-![Primary Chomper Box](../assets/wave2/primary_chomper_box.jpg)
+[Archived render · Primary Chomper Box](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/primary_chomper_box.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A giant ambush mimic-jaw enemy shaped like a huge hinged bright-yellow cube snapping wide open: the thick upper jaw-lid has two oversized angry black triangle eyes on its front bevel, the hollow pitch-black mouth interior is lined with chunky bright-red triangular-pyramid teeth, and two oversized chunky cobalt-blue prism stomper boots stick out underneath. Mood: lunging open-mouthed to chomp. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -71,14 +73,14 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 1.10 Totem Triple Stack (`Ref Attached: No`)
-![Totem Triple Stack](../assets/wave2/totem_triple_stack.jpg)
+[Archived render · Totem Triple Stack](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/totem_triple_stack.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A towering three-faced stacked totem enemy built from three oversized chunky geometric blocks balanced vertically: a wide cobalt-blue cube base with angry yellow triangle eyes and two stubby red wedge feet, a tilted bright-red cube middle block with wide squinting yellow eyes and a huge jagged black sawtooth grin, and a bright-yellow pyramid top block with cocky slanted black triangle eyes. Mood: wobbling menacingly in unison. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
 ```
 
 ### 1.11 Hammer Head Charger (`Ref Attached: No`)
-![Hammer Head Charger](../assets/wave2/hammer_head_charger.jpg)
+[Archived render · Hammer Head Charger](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/hammer_head_charger.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A bull-rushing rammer enemy: an enormous wide horizontal bright-red rectangular-prism anvil-bar forming its massive T-shaped head with giant cobalt-blue hexagonal bumper caps on both ends, a bold bright-yellow face panel dead center on the front with fierce angry black triangle eyes and a snarling black zigzag mouth, perched on a compact yellow wedge torso with two giant chunky cobalt-blue cube stomper feet. Mood: head lowered, charging at full tilt. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -99,7 +101,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 1.14 Twin Door Blocker (`Ref Attached: Yes`)
-![Twin Door Blocker](../assets/wave2/twin_door_blocker.jpg)
+[Archived render · Twin Door Blocker](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/twin_door_blocker.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A fortress-door guardian enemy: two gigantic towering flat-faceted cobalt-blue rectangular shield slabs hinged like double doors on thick red block arms guarding a compact bright-red cube body, with an oversized bright-yellow triangular-prism head peeking over the top edge sporting huge angry black triangle eyes and a wide snarling black zigzag mouth, standing on two chunky yellow cube feet. Mood: braced solid, blocking the path. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -134,7 +136,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 1.19 Glacier Block Brute — Frost Variant (`Ref Attached: IMG_0416 + frost_shard_wraith`)
-![Glacier Block Brute](../assets/wave2/glacier_block_brute.jpg)
+[Archived render · Glacier Block Brute](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave2/glacier_block_brute.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and massive oversized chunky proportions of the reference images. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained glacial palette of pure white, icy cyan, deep cobalt blue, and glowing hot-magenta only, extremely low polygon count, massive oversized chunky blocky shapes. A hulking frost-tank brute: a colossal broad inverted-trapezoid glacier torso in icy cyan and pure white with jagged white crystal shoulder spikes, a chunky deep-cobalt cube head sunk into its top with huge furious glowing hot-magenta triangle eyes and a wide jagged hot-magenta zigzag grin, two gigantic oversized pure-white hexagonal-prism ice-block fists on short thick arms, and two stubby deep-cobalt wedge feet. Mood: cocky, hunched forward to smash. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.

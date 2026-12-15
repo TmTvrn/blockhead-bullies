@@ -1,5 +1,7 @@
 # BLOCKHEAD BULLIES — Wave 4 Showcase (Room Combat & 8 New Baddies)
 
+> **Historical catalog.** 5 retired portraits link to the original revision. All prompts are preserved. See the [current roster](../ROSTER.md) for design decisions.
+
 ## Quick Overview Contact Sheets (All 16 Wave 4 Renders)
 
 ### Title Art + First-Person & Third-Person Small-Room Combat (1–8)
@@ -84,7 +86,7 @@ Low-poly 3D video game THIRD-PERSON over-the-shoulder Roblox-style gameplay scre
 
 ### 2.1 Boomerang Wing Glider — Cheeky Tongue-Out Smirk (`Ref: Yes`)
 
-![Boomerang Wing Glider](../assets/wave4/boomerang_wing_glider.jpg)
+[Archived render · Boomerang Wing Glider](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave4/boomerang_wing_glider.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A swooping aerial boomerang-slicer enemy with an instant swoop-slash silhouette: a huge wide flat-faceted cobalt-blue V-shaped boomerang wing forming its entire body with razor-sharp bright-red triangular leading-edge blade strips along the front, and a chunky oversized bright-yellow cube head embedded right at the nose point sporting a cheeky taunting expression — squinting mischievous black triangle eyes and a wide crooked black smirk with a tiny red triangular tongue sticking out the corner. Mood: banking sharply in midair to swoop-slice. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -92,7 +94,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 
 ### 2.2 Wrecking Chain Flail — Wild Mismatched-Eye Roar (`Ref: No`)
 
-![Wrecking Chain Flail](../assets/wave4/wrecking_chain_flail.jpg)
+[Archived render · Wrecking Chain Flail](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave4/wrecking_chain_flail.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A wide-sweeping flail-swinger heavy enemy with an unmistakable swing-arc telegraph: a chunky cobalt-blue inverted-pyramid torso with a big bright-yellow cube head sunk into its top sporting a wild hyped-up expression — one giant wide black square eye, one tiny squinting black triangle eye, and a huge open jagged black roar mouth — one oversized bright-red block arm gripping three chunky yellow block chain links attached to a colossal bright-red spiked octahedron wrecking-ball flail swinging out to the side, and two stubby yellow wedge boots. Mood: winding up a massive spinning flail swing. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -100,7 +102,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 
 ### 2.3 Jackhammer Pogo Imp — Manic Vibrating Grin (`Ref: Yes`)
 
-![Jackhammer Pogo Imp](../assets/wave4/jackhammer_pogo_imp.jpg)
+[Archived render · Jackhammer Pogo Imp](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave4/jackhammer_pogo_imp.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A bouncing ground-pound pogo enemy with an unmistakable shockwave-slam silhouette: a compact chunky bright-yellow cube head-body gripping the T-bar handles of a colossal vertical cobalt-blue and bright-red pneumatic jackhammer prism spike that forms its entire lower body and pogo-stick, the yellow cube head sporting a manic vibrating grin — dizzy mismatched black square-and-triangle eyes and a wide rattling wavy black zigzag teeth grin — with two tiny cobalt-blue block arms clamping the red handles. Mood: rattling wildly mid-bounce to jackhammer-slam the floor. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -132,7 +134,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 
 ### 2.7 Piston Punch Wall — Grumpy Flat-Brow Scowl (`Ref: Yes`)
 
-![Piston Punch Wall](../assets/wave4/piston_punch_wall.jpg)
+[Archived render · Piston Punch Wall](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave4/piston_punch_wall.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A spring-loaded chest-punching bunker enemy with a hilarious instant telegraph: an enormous wide flat-faceted bright-red rectangular wall-block torso, a compact bright-yellow cube head sunk into the top center with a grumpy flat-brow scowl — heavy straight black eyebrows, small angry square eyes, and a flat jagged frown — and bursting straight forward out of a giant square recess in the middle of its chest is a single colossal cobalt-blue hexagonal-prism boxing fist mounted on a thick yellow piston rod, standing on two chunky yellow cube feet. Mood: braced wide, cocked to spring-punch straight out of its chest. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -140,7 +142,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 
 ### 2.8 Yo-Yo Blade Spinner — Cheeky Winking Grin (`Ref: No`)
 
-![Yo-Yo Blade Spinner](../assets/wave4/yoyo_blade_spinner.jpg)
+[Archived render · Yo-Yo Blade Spinner](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave4/yoyo_blade_spinner.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A mid-range yo-yo blade attacker with an unmistakable throw-and-return telegraph: a chunky bright-blue inverted-pyramid torso leaning cockily to one side, a big bright-yellow cube head perched on top sporting a cheeky winking grin — one sharp black triangle eye, one happy curved black wink eye, and a lopsided toothy black smirk — one stubby red arm on its hip, and its other red block arm extending forward holding a thick geometric yellow tether line connected to a colossal flat spinning bright-yellow octagonal buzzsaw-disc yo-yo rimmed with sharp bright-red triangular teeth hovering in front, standing on two oversized red wedge boots. Mood: smugly flicking its giant razor yo-yo forward. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.

@@ -1,5 +1,7 @@
 # Wave 3 Showcase — Varied Expressions, Attack Telegraphs & Opposite-Color-Wheel Worlds
 
+> **Historical catalog.** 3 retired portraits link to the original revision. All prompts are preserved. See the [current roster](../ROSTER.md) for design decisions.
+
 ## Quick Overview Contact Sheets (All 16 Images)
 
 ### Wave 3 Enemies (1–11)
@@ -24,7 +26,7 @@ Low-poly 3D video game gameplay screenshot render showing high-contrast primary-
 
 ### 2. Flying Drill Bomber — Cocky Winking Smirk (`Ref: Yes`)
 
-![Flying Drill Bomber](../assets/wave3/flying_drill_bomber.jpg)
+[Archived render · Flying Drill Bomber](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave3/flying_drill_bomber.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. An aerial dive-bombing drill enemy with an easy-to-read attack silhouette: a chunky bright-red wedge fuselage body with two stubby swept-back cobalt-blue triangular wings and twin blue block jet-thrusters, an enormous oversized bright-yellow stepped-pyramid drill nose jutting straight forward from the front, and a bold flat bright-yellow face panel perched right above the drill sporting a cocky winking expression — one sharp black triangle eye, one squinting horizontal black slit eye, and a lopsided crooked black zigzag smirk. Mood: banking midair, locking on for a drill dive. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -56,7 +58,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 
 ### 6. Anvil Slam Hopper — Sleepy Bored Deadpan (`Ref: Yes`)
 
-![Anvil Slam Hopper](../assets/wave3/anvil_slam_hopper.jpg)
+[Archived render · Anvil Slam Hopper](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave3/anvil_slam_hopper.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, bright yellow, and black color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A ground-slamming weight enemy with an unmistakable crush attack: an enormous heavy cobalt-blue flat-bottomed trapezoidal anvil-block body lined along its bottom edge with chunky bright-yellow warning pyramid spikes, a big flat bright-yellow face embedded on its front sporting a sleepy bored deadpan expression — two half-closed flat horizontal black slit eyes and a small straight flat black frown — and a single thick coiled bright-red hexagonal zigzag spring underneath for launching high and slamming down. Mood: heavy, unimpressed, about to drop like a brick. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -80,7 +82,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 
 ### 9. Beam Prism Floater — Focused Cyclops Eye (`Ref: No`)
 
-![Beam Prism Floater](../assets/wave3/beam_prism_floater.jpg)
+[Archived render · Beam Prism Floater](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave3/beam_prism_floater.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A floating beam-shooter enemy with an easy-to-telegraph charge silhouette: a chunky cobalt-blue hexagonal outer ring frame surrounding a huge oversized bright-yellow cube head floating in the middle with a focused cyclops expression — one giant staring black diamond eye with a tiny yellow diamond pupil in the center and a small tense black zigzag frown underneath — flanked on left and right by two gigantic flat bright-red rectangular focusing-paddle wings angled forward like parabolic reflectors. Mood: hovering steady, charging a laser beam. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.

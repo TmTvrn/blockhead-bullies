@@ -1,5 +1,7 @@
 # 1993 Low-Poly Enemy Roster & Roblox-Style Worlds — Prompt & Image Catalog
 
+> **Historical catalog.** 10 retired portraits link to the original revision. All prompts are preserved. See the [current roster](../ROSTER.md) for design decisions.
+
 > [!NOTE]
 > **Session Summary:** Generated **40 images** (26 enemies + 13 Roblox-style worlds + 1 in-world battle scene) before hitting the `gemini-nano-banana-3` quota limit (`retry after ~4h20m`).
 > - **Ref Attached** indicates whether the original red/yellow/blue golem reference (`IMG_0416.jpeg`) was passed to `generate_image`.
@@ -10,7 +12,7 @@
 ## 1. Refined Direction — Primary-Palette Oversized Blocky Enemies (Always With Faces)
 
 ### 1.1 Anvil Jaw Crusher (`Ref Attached: Yes`)
-![Anvil Jaw Crusher](../assets/wave1/anvil_jaw_crusher.jpg)
+[Archived render · Anvil Jaw Crusher](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/anvil_jaw_crusher.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, and bright yellow color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A bottom-heavy jaw-crusher brute: an enormous oversized cobalt-blue cube head-body with two huge angry black triangular eyes and a wide jagged yellow zigzag mouth stretching across its entire front face, two giant heavy red hexagonal-prism stomper boots protruding directly beneath it, and a small yellow pyramid horn on top. Mood: snarling and ready to stomp. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -24,14 +26,14 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 1.3 Shield Wall Bouncer (`Ref Attached: Yes`)
-![Shield Wall Bouncer](../assets/wave1/shield_wall_bouncer.jpg)
+[Archived render · Shield Wall Bouncer](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/shield_wall_bouncer.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style and restrained primary red, cobalt blue, and bright yellow color palette of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat primary colours, extremely low polygon count, massive oversized chunky blocky shapes. A wide blocky battering-ram enemy: an enormous wide flat-faceted red trapezoidal slab torso with a chunky yellow rectangular-prism head embedded in the top-center featuring bold slanted black triangle eyes and a grumpy zigzag frown, two oversized cobalt-blue cube boxing-glove arms tucked forward like a wall, and two tiny yellow cone feet underneath. Mood: stubborn, daring you to hit it. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
 ```
 
 ### 1.4 Twin Fist Floater (`Ref Attached: No`)
-![Twin Fist Floater](../assets/wave1/twin_fist_floater.jpg)
+[Archived render · Twin Fist Floater](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/twin_fist_floater.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, restrained primary palette of bright red, cobalt blue, bright yellow, and black only, extremely low polygon count, massive oversized chunky blocky shapes. A floating geometric guardian enemy: a huge chunky red cube head-core hovering in the center with a giant expressive face of angry yellow triangle eyes and a jagged yellow zigzag mouth, flanked by two colossal detached floating cobalt-blue hexagonal-prism fists hovering close on each side, and a small inverted yellow pyramid tail-point floating beneath it. Mood: menacing, floating fists raised. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -42,7 +44,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ## 2. Broad Enemy Archetype Explorations (Batches 1, 3, 5, 6)
 
 ### 2.1 Octahedron Hopper (`Ref Attached: Yes`)
-![Octahedron Hopper](../assets/wave1/octahedron_hopper_enemy.jpg)
+[Archived render · Octahedron Hopper](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/octahedron_hopper_enemy.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. A hyperactive spring-loaded scout enemy: a tall bright lime-green diamond octahedron body with a single oversized white triangular cyclops eye and a tiny black chevron frown on its front facet, a coiled zigzag purple prism spring underneath instead of legs, and two small floating orange triangular wing-fins hovering beside its upper corners. Mood: mid-bounce, ready to pounce. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -70,7 +72,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 2.5 Orbiting Crystal Mage (`Ref Attached: No`)
-![Orbiting Crystal Mage](../assets/wave1/orbiting_crystal_mage.jpg)
+[Archived render · Orbiting Crystal Mage](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/orbiting_crystal_mage.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. A floating arcane caster enemy: a tall slender inverted violet pentagonal-prism cloak body tapering to a sharp point at the bottom with no legs, a hovering teal diamond-shaped head with three sharp yellow triangle eyes arranged in a triangle, and a ring of four small floating hot-pink tetrahedron shards orbiting around its waist. Mood: levitating and sinister. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -98,21 +100,21 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 2.9 Pendulum Hammer Brute (`Ref Attached: Yes`)
-![Pendulum Hammer Brute](../assets/wave1/pendulum_hammer_brute.jpg)
+[Archived render · Pendulum Hammer Brute](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/pendulum_hammer_brute.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. An asymmetrical heavy bruiser enemy: a tilted emerald-green rectangular-prism body leaning sideways, a tiny flat white triangular-prism head with one big angry black square eye and one tiny triangle eye, one stubby left block arm, and a colossal bright-red octagonal sledgehammer prism on its right side connected by a thick yellow block wrist, standing on two mismatched trapezoidal cyan feet. Mood: winding up a massive slam. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
 ```
 
 ### 2.10 Gyro Ring Sentinel (`Ref Attached: No`)
-![Gyro Ring Sentinel](../assets/wave1/gyro_ring_sentinel.jpg)
+[Archived render · Gyro Ring Sentinel](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/gyro_ring_sentinel.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. A hovering aerial patrol drone enemy: a central faceted crimson octahedron core with a single sharp glowing-yellow horizontal diamond eye, surrounded by two intersecting tilted flat-shaded hexagonal geometric rings — one bright turquoise and one pure white — with small yellow pyramid thrusters at the outer corners. Mood: scanning and patrolling midair. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
 ```
 
 ### 2.11 Hourglass Twin Jester (`Ref Attached: No`)
-![Hourglass Twin Jester](../assets/wave1/hourglass_twin_jester.jpg)
+[Archived render · Hourglass Twin Jester](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/hourglass_twin_jester.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. A bizarre double-headed hourglass trickster enemy: two opposing four-sided pyramids joined tip-to-tip in the middle — the upper pyramid in electric magenta with happy upturned black crescent-polygon eyes and a wide zigzag smile, the lower inverted pyramid in acid-lime with angry downturned black triangle eyes and a jagged frown — flanked by two floating checkered yellow-and-black cube hands. Mood: flipping playfully in zero gravity. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -133,7 +135,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 2.14 Prism Healer Beacon (`Ref Attached: Yes`)
-![Prism Healer Beacon](../assets/wave1/prism_healer_beacon.jpg)
+[Archived render · Prism Healer Beacon](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/prism_healer_beacon.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character, matching the exact 1993 arcade flat-shaded untextured geometric style of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. A floating support-healer enemy: a tall pure-white faceted hexagonal bell-shaped body with bright cyan cross-shaped geometric inlays on its front facet and two calm narrow glowing-green rectangular eyes, topped with a hovering bright-magenta glowing octahedron crystal halo, and three small dangling gold triangular prism chimes underneath. Mood: serenely hovering while buffing allies. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
@@ -161,7 +163,7 @@ Low-poly 3D game character model render of a single original made-up enemy creat
 ```
 
 ### 2.18 Swarm Tetra Cluster (`Ref Attached: No`)
-![Swarm Tetra Cluster](../assets/wave1/swarm_tetra_cluster.jpg)
+[Archived render · Swarm Tetra Cluster](https://github.com/TmTvrn/blockhead-bullies/blob/567e0edf47c83997e1d46709219d6ef8d66a61cb/assets/wave1/swarm_tetra_cluster.jpg)
 
 ```text
 Low-poly 3D game character model render of a single original made-up enemy creature that resembles no real animal, no human and no existing character. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, blocky and abstract. A hive-cluster splitter enemy made of five tightly grouped floating geometric tetrahedrons acting as one organism: a larger central hot-pink pyramid leader with two fierce white triangular eyes and a black zigzag grin, orbited closely by four smaller identical neon-yellow and cyan baby tetrahedrons each with a single tiny black triangle eye. Mood: swarming in tight formation. The creature is centred and floating, entirely in frame, occupying only the central 70% of the image with empty gray on all four sides. Plain flat neutral gray background (#808080), no ground plane, no base, no cast shadow. Even studio lighting from the front and both sides. Camera: three-quarter view from the front right, positioned 30 degrees above and looking down at the creature. No text, no logos, no interface elements, no other objects. Square 1:1 image.
