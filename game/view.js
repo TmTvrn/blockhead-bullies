@@ -9,6 +9,7 @@ import {makeRocket,makeFire,flyRocket,rocketBursts} from './rockets.js';
 import {makePrism,posePrism,spectrum} from './prism.js';
 import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
 import {knockout,reassemble} from './knockout.js';
+import {crownRoar} from './crownFx.js';
 import {makeRoom} from './room.js';
 import {CityView} from './cityView.js';
 import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc} from './fight.js';
@@ -163,8 +164,18 @@ class Decals {
       if(j)this.quad(this.n-4);
     }
   }
-  disk(x,z,r,color,alpha,aspect=1){
-    this.arc(x,z,r,r,color,alpha,0,2*PI,.027,aspect);
+  disk(x,z,r,color,alpha=1,aspect=1){
+    if(r<=0||alpha<=0)return;
+    // A shared center also removes a degenerate triangle per step.
+    const center=this.n,ix=this.indices.array,steps=Math.ceil(2*PI*clamp(r*3,6,16));
+    tint.setHex(color);
+    this.point(x,z,alpha,.027);
+    for(let j=0;j<=steps;j++){
+      const a=j*2*PI/steps;
+      this.point(x+r*sin(a),z+r*cos(a)*aspect,alpha,.027);
+      if(!j)continue;
+      ix[this.i++]=center;ix[this.i++]=center+j;ix[this.i++]=center+j+1;
+    }
   }
   // Upright strokes for knockout rays and eighth notes in either camera.
   fleck(x,y,z,a,width,height,color,alpha=1){
@@ -268,8 +279,9 @@ export class View {
         const stamp={stencilWrite:true,stencilRef:1,stencilZPass:T.ReplaceStencilOp};
         const xray={...stamp,stencilFunc:T.NotEqualStencilFunc,transparent:true,
           depthWrite:false,depthFunc:T.GreaterDepth};
-        const veil=new T.MeshBasicMaterial({...xray,color:mint,opacity:.24});
+        const veil=new T.MeshBasicMaterial({...xray,color:mint,opacity:.38});
         const rim=new T.MeshBasicMaterial({...xray,color:mint,opacity:.96});
+        this.playerRim=rim;
         this.outlineMeshes=[];
         const parts=[];
         model.root.traverse(o=>{if(o.isMesh)parts.push(o)});
@@ -284,7 +296,7 @@ export class View {
           const box=m.geometry.boundingBox,center=box.getCenter(new T.Vector3());
           const size=box.getSize(new T.Vector3());
           for(const axis of ['x','y','z']){
-            const margin=.078/max(.22,size[axis]);
+            const margin=.105/max(.22,size[axis]);
             edge.scale[axis]=1+margin;
             edge.position[axis]=-center[axis]*margin;
           }
@@ -465,7 +477,8 @@ export class View {
         continue;
       }
       const speed=rise?1.4:soft?3.5:3+this.random()*5;
-      this.bits.push({x,z,y:(e.y||0)+(soft?.1:1.05),angle,
+      const shell=type==='parry'?1.58:0;
+      this.bits.push({x:x+sin(angle)*shell,z:z+cos(angle)*shell,y:(e.y||0)+(soft?.1:1.05),angle,
         dx:sin(angle)*speed,dz:cos(angle)*speed,dy:(soft?1:3)+this.random()*(heavy?6:2),
         life:(rise?.58:heavy?.32:.17)+this.random()*.12,age:0,
         color:brilliant?spectrum[i%8]:i%3===0?cream:type==='ko'&&i%3===1?coral:color,
@@ -860,9 +873,10 @@ export class View {
       for(let i=0;i<4;i++)d.arc(b.x,b.z,r+.12+(1-p/.78)*.68,.082,cream,.87,i*PI/2,.85);
       return;
     }
-    if(phase==='roar'&&p<.67){
+    if(phase==='roar'){
+      crownRoar(d,a,this.reduce);
       // The boss hops to this exact point before releasing the shockwave.
-      this.wavePreview(0,-1.1,p/.67,true);
+      if(p<.67)this.wavePreview(0,-1.1,p/.67,true);
       return;
     }
     const wind=phase==='wind',strike=phase==='strike';
@@ -998,6 +1012,7 @@ export class View {
       }
     }
     const u=sin(yaw),v=cos(yaw);
+    if(a.deflected)return;
     if(phase==='hook'&&p<.74||phase==='jab'&&p<.48){
       const hook=phase==='hook',reach=hook?1.07:1.42;
       const r=(hook?1.98:1.2)+heroRadius;
@@ -1131,11 +1146,25 @@ export class View {
     for(const a of f.foes){
       if(a.phase==='die'&&a.p>=1)continue;
       if(f.city)d.surface(a.zone,f.height);
-      const exposed=a.phase==='recover'||a.phase==='stun';
+      const exposed=a.hp>0&&(a.phase==='recover'||a.phase==='stun'||a.deflected);
       if(exposed){
         const r=a.r+.51;
         d.arc(a.x,a.z,r,.2,emerald,.89);
         d.arc(a.x,a.z,r-.038,.12,mint,1,PI,2*PI*(1-a.p));
+        if(a.phase==='stun'||a.deflected){
+          // An inked pair of sparks rotates over a broken guard. Keep the
+          // incoming attack paint on any other opponent that is still live.
+          const spin=this.reduce?.5:t*8;
+          for(const side of [-1,1]){
+            const x=a.x+side*.87*cos(spin),z=a.z+side*.56*sin(spin);
+            const y=(a.level||0)+a.y+(a.kind==='bruiser'?3.48:2.84);
+            for(const ink of [true,false]){
+              const c=ink?dark:mint,pad=ink?.105:0;
+              d.fleck(x,y,z,.18,.14+pad,.54+pad,c);
+              d.fleck(x,y,z,.18,.42+pad,.14+pad,c);
+            }
+          }
+        }
       }else if(a.enraged&&a.hp){
         for(let i=0;i<8;i++){
           const angle=i*PI/4+t*.84;
@@ -1143,7 +1172,7 @@ export class View {
           d.arc(a.x,a.z,1.48,.08,gold,.92,angle,.39);
         }
       }
-      const sweep=a.phase==='spin'||(a.phase==='flat'&&a.p>=.15&&a.p<.85);
+      const sweep=!a.deflected&&(a.phase==='spin'||(a.phase==='flat'&&a.p>=.15&&a.p<.85));
       if(sweep){
         const r=1.65+h.r;
         d.disk(a.x,a.z,r,coral,.33);
@@ -1213,7 +1242,11 @@ export class View {
     // Most frames need no extra player passes. Only draw the stencil overlays
     // when a foreground opponent could cover the hero, or the camera is close.
     const mayCover=f.city||close||this.blades.count>0||this.diamonds.count>0||f.foes.some(a=>a.y>-.6&&abs(a.x-h.x)<3.55&&a.z>h.z-1.95&&a.z<h.z+5.5);
-    for(const m of this.outlineMeshes)m.visible=mayCover;
+    // During the catch, stencil a crisp silhouette even against pale panes.
+    const caught=t-h.catchAt<.29;
+    this.playerRim.depthFunc=caught?T.AlwaysDepth:T.GreaterDepth;
+    this.playerRim.color.setHex(caught?0x12152e:mint);
+    for(const m of this.outlineMeshes)m.visible=mayCover||caught;
     this.volley(f.hands);
     if(h.y<0)return;
     this.guard(h,t);
@@ -1348,9 +1381,10 @@ export class View {
 
   // Project only visible parts, so an invisible extended limb cannot push the
   // bar into the HUD. Use the same rectangles to keep text clear of the hero.
-  box(actor){
+  box(actor){return this.meshBox(this.actors[actor.rigKey||actor.kind].root)}
+  meshBox(root){
     let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
-    this.actors[actor.rigKey||actor.kind].root.traverseVisible(o=>{
+    root.traverseVisible(o=>{
       if(!o.isMesh||o.material.depthFunc===T.GreaterDepth)return;
       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
       bounds.copy(o.geometry.boundingBox);
@@ -1378,6 +1412,12 @@ export class View {
     if(this.red){c.fillStyle='rgba(255, 40, 20,'+this.red*.7+')';c.fillRect(0,0,1600,1000)}
     c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
     const busy=[this.box(f.hero)];
+    if(f.compact){
+      // The minimap is drawn after this pass. Reserve the note and its
+      // singer too, especially when a catch unlocks a bell directly above Pip.
+      busy.push({left:26,top:95,right:213,bottom:302});
+      for(const singer of this.town.nearSingers)busy.push(this.meshBox(singer));
+    }
     const free=(x,y,w,h)=>!busy.some(b=>x+w>b.left-7&&x-w<b.right+7&&y+h>b.top-7&&y-h<b.bottom+7);
     const reserve=(x,y,w,h)=>busy.push({left:x-w,right:x+w,top:y-h,bottom:y+h});
     const bars=[];

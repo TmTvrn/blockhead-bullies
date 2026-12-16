@@ -900,3 +900,25 @@ test('each newcomer can hit a second bully on the promised path',()=>{
     assert.equal(foe.hp,foe.max);
   }
 });
+
+test('catching the jab spends only that swing and keeps the hook tell live',()=>{
+  const {fight,hero,foe}=start('bruiser');
+  until(fight,()=>foe.phase==='jab',5);
+  fight.step(guard);
+  fight.contact(foe,hero,1);
+  assert.equal(foe.deflected,true);
+  assert.equal(foe.deflectAt,fight.time);
+  assert.equal(foe.phase,'jab');
+  fight.contact(foe,hero,1);
+  assert.equal(fight.parries,1);
+  until(fight,()=>foe.mode==='hook',1);
+  assert.equal(foe.phase,'wind');
+  assert.equal(foe.deflected,false);
+  assert.equal(foe.contacts.has(hero),false);
+  until(fight,()=>foe.phase==='hook',1);
+  fight.step(guard);
+  fight.contact(foe,hero,1);
+  assert.equal(foe.deflected,true);
+  until(fight,()=>foe.phase==='recover',1);
+  assert.equal(foe.deflected,false);
+});

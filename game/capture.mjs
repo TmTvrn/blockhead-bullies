@@ -36,7 +36,7 @@ if(location.search==='?qa=1'){
       if(!root?.visible||Math.abs(root.position.x-a.x)>.01||Math.abs(root.position.z-a.z)>.01)
         throw Error('Missing individual patrol rig for '+a.rigKey);
     }
-    const actor=({kind,x,y,z,hp,phase,p,mode,locked,name,element,rigKey,dormant,max,enraged})=>({kind,name,element,rigKey,dormant,max,enraged,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),hp,phase,p:+p.toFixed(3),mode,locked});
+    const actor=({kind,x,y,z,hp,phase,p,mode,locked,name,element,rigKey,dormant,max,enraged,deflected})=>({kind,name,element,rigKey,dormant,max,enraged,deflected,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),hp,phase,p:+p.toFixed(3),mode,locked});
     return {tickNumber,hero:actor(game.hero),field:view.prism.visible,foes:game.foes.map(actor),score:game.score,stage:game.title,
       spare:game.heart,calls:view.renderer.info.render.calls,triangles:view.renderer.info.render.triangles};
   }

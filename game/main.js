@@ -7,7 +7,7 @@ import {View} from './view.js';
 import {logo} from './logo.js';
 
 const $=id=>document.getElementById(id);
-const show=(id,visible)=>$(id).hidden=!visible;
+const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
 const write=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
 const pad=n=>String(n).padStart(6,'0');
 const load=key=>{try{return localStorage.getItem('bb.'+key)}catch{return null}};
@@ -337,8 +337,11 @@ function hud(){
   if(boss){
     healthMeter('bar',boss.hp,boss.max);
     $('boss').classList.toggle('fury',boss.enraged);
-    $('bar').firstElementChild.style.transform='scaleX('+boss.hp/boss.max+')';
-    write('form',boss.enraged?'Fury':'Calm');
+    const fill=$('bar').firstElementChild,scale='scaleX('+boss.hp/boss.max+')';
+    if(fill.style.transform!==scale)fill.style.transform=scale;
+    const open=boss.hp>0&&(boss.deflected||boss.phase==='recover'||boss.phase==='stun');
+    $('boss').classList.toggle('open',open);
+    write('form',!boss.hp?'KO':open?'Open':boss.enraged?'Fury':'Calm');
   }
   const left=f.city?f.approach?0:1:r?1:f.notice-f.time;
   show('prompt',!boss&&left>0);

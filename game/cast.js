@@ -393,17 +393,22 @@ function buildBonk(part,body,face){
     const hit=strike?ease((p-.232)/.37):stuck;
     const flight=strike?beat(p,0,.246,.304,.599):0;
     const quiver=sin(p*66)*pull;
+    // A parried hammer goes slack. The cap drops and rocks on its coil
+    // while the face turns to the crowd, then springs back up to idle.
+    const slack=k==='stun'?1-ease((p-.62)/.38):0;
+    const nod=slack*sin(p*PI*4)*(1-p);
     const free=1-max(w,hit,flight);
     const sway=(.047*sin(t*3.4)+.086*m*sin(t*11))*free;
-    const ang=sway-.532*w+hit*1.17-.655*flight-.718*daze-.243*pull-.386*pop+.376*ring+.055*quiver;
+    const ang=sway-.532*w+hit*1.17-.655*flight-.718*daze-.243*pull-.386*pop+.376*ring+.055*quiver+.49*slack+.21*nod;
     const y=2.285+free*(.061*sin(t*4.9)+.125*m*sin(t*12))-w*.747-hit*.566
-      +.334*flight+.321*daze+.111*pull+.413*pop+.244*ring-.418*c.tuck;
+      +.334*flight+.321*daze+.111*pull+.413*pop+.244*ring-.418*c.tuck-.64*slack+.16*nod;
     head.position.set(-.231*hit+.119*w,y,.04+hit*.898-.198*flight-.284*pop-.357*daze-.151*pull);
-    claw.rotation.z=-.298*w+.332*hit+.182*quiver-.413*ring-.352*pop;
+    claw.rotation.z=-.298*w+.332*hit+.182*quiver-.413*ring-.352*pop-.34*slack;
     const yaw=-.17+.288*w+1.03*hit+.223*flight;
-    const glance=recover?Math.atan2(sin(c.yaw+.86),cos(c.yaw+.86)):0;
-    head.rotation.set(-.13+.21*hit-.176*flight-.676*daze-.408*pull-.254*pop,
-      yaw-glance*(.86*daze+.52*pull),ang);
+    const look=c.yaw+(recover?.86:yaw);
+    const glance=recover||slack?Math.atan2(sin(look),cos(look)):0;
+    head.rotation.set(-.13+.21*hit-.176*flight-.676*daze-.408*pull-.254*pop-.46*slack,
+      yaw-glance*(.86*daze+.52*pull+.86*slack),ang);
     const dx=.52*sin(ang);
     spring.matrix.set(1,head.position.x+dx*cos(head.rotation.y),0,0,
                       0,y-.47*cos(ang)-.548,0,.548,
@@ -689,8 +694,12 @@ function buildBruiser(part,body,face){
   });
   return (t,k,p,m,w,c)=>{
     const {mode,anger,roar,tuck}=c, recover=k==='recover';
-    const jab=k==='jab'||k==='strike'?pulse(p,.181,.397):0;
-    const hook=k==='hook'?pulse(p,.261,.708):0;
+    // A caught punch is spent, but a second punch may still follow. Fold
+    // the striking arm up and back without moving the upcoming attack.
+    const blocked=c.deflected&&(k==='jab'||k==='hook')?ease((c.time-c.deflectAt)/.057):0;
+    const recoilArm=blocked*(1-ease((p-.74)/.26));
+    const jab=k==='jab'||k==='strike'?pulse(p,.181,.397)*(1-blocked):0;
+    const hook=k==='hook'?pulse(p,.261,.708)*(1-blocked):0;
     const firing=max(jab,hook);
     const cock=mode==='hook'||k==='hook'?1:-1;
     const load=mode==='spin'||mode==='flat'?0:w;
@@ -711,9 +720,9 @@ function buildBruiser(part,body,face){
     chest.position.y=2.147+.064*stomp-.123*load-.23*spin-1.889*flat-(.267-.119*anger)*flop+.075*follow+
       .255*sin(PI*flop)+.495*sin(PI*flat)+.142*refold+.313*roar-.194*inhale+.044*shake;
     const turn=k==='spin'?(6+2*anger)*PI*ease(p):0;
-    chest.rotation.set(.068*(1-flat)+.127*firing-.185*roar+.1*inhale,
+    chest.rotation.set(.068*(1-flat)+.127*firing-.185*roar+.1*inhale-.19*recoilArm,
       -1.594*coil-.434*load*cock-.295*jab+.352*hook+turn+.174*reel,
-      .121*load*cock+1.454*flop+.074*shake+.146*follow);
+      .121*load*cock+1.454*flop+.074*shake+.146*follow+.21*recoilArm*cock);
     chest.scale.set(1-.265*flat+.128*roar,1-.764*flat+.087*roar,1-.265*flat);
     for(const flap of wings)flap.rotation.x=.461-2.032*flat-.094*roar;
     // Keep the head looking down the lane while the pyramid spins independently.
@@ -724,7 +733,7 @@ function buildBruiser(part,body,face){
     head.position.y=.498-.049*load+.111*anger+.133*roar-.074*inhale+.079*flat;
     head.scale.setScalar(size);
     head.rotation.set(pitch*(1-flat)-1.47*flat-.068*roar+.03*shake,
-      .287*jab+.418*load*cock-.339*hook+.11*follow+1.51*coil-turn-.676*sin(c.yaw),
+      .287*jab+.418*load*cock-.339*hook+.11*follow+1.51*coil-turn-(.676+.39*recoilArm)*sin(c.yaw),
       .052*sin(3*t)*free+.211*flop+.244*reel-.226*follow);
     if(k==='bow'){
       const nod=beat(p,.12,.34,.47,.73);
@@ -732,7 +741,7 @@ function buildBruiser(part,body,face){
       chest.position.y-=.34*nod;
       chest.position.z=.33*nod;
     }else chest.position.z=0;
-    act(k==='bow'?'chuckle':roar>.16?'bellow':flop>.177?'shock':refold>.17?'dazed':follow>.24?'smug':
+    act(k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
       anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
     for(const {d,shoulder,stem,fist,foot} of limbs){
       const punch=d<0?jab:hook;
@@ -740,7 +749,8 @@ function buildBruiser(part,body,face){
       const pull=load*(d===cock?1:-.72);
       shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.849*pull+punch*(1.286+sweep*1.323)+.501*inhale);
       shoulder.rotation.z=d*(.066+.104*sin(t*5+d)*free+.385*pull+.227*punch+
-        .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow);
+        .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow+
+        (d===cock?.91:-.36)*recoilArm);
       const stretch=1+punch*1.581+.312*spin+.4*coil+.573*roar+.142*load-.318*inhale;
       stem.scale.x=stretch;
       fist.position.x=d*(.788+.716*(stretch-1));
@@ -1498,7 +1508,8 @@ export function makeActor(kind,element){
   let previous='',lastP=0,lastT=-Infinity,blendStart=-Infinity,blendTime=.087;
   let lastRig=kind,stagger=0;
   function pose({time:t=0,phase:k='idle',p=0,move:m=0,flash=0,mode='',swing=0,jump=0,enraged=false,yaw=0,locked=false,travel=0,stamp,
-                 moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind}={}){
+                 moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind,
+                 deflected=false,deflectAt=-Infinity}={}){
     // City names copies kind#1, kind#2, ... Offset blinks and walking
     // cycles while keeping attack progress and hit-stop on the shared clock.
     if(lastRig!==rigKey){
@@ -1507,6 +1518,7 @@ export function makeActor(kind,element){
     }
     const loop=t+stagger;
     c.time=t;
+    c.deflected=deflected;c.deflectAt=deflectAt;
     if(previous!==k||t<lastT){
       blendStart=-Infinity;
       const cancel=kind==='hero'&&previous==='fire'&&(k==='parry'||k==='dash');

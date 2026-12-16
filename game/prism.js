@@ -121,6 +121,10 @@ export function makePrism(){
   // Pip. Grazing facets get the strongest color and the edges catch a moving glint.
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:false,
+    // View stamps Pip and the occluded parts of his silhouette with bit 0.
+    // Keep the hands, visor and fork clear even on the first frame of a catch.
+    stencilWrite:true,stencilFunc:T.NotEqualStencilFunc,stencilRef:1,
+    stencilFuncMask:1,stencilWriteMask:0,
     uniforms:{age:{value:0},caught:{value:0},motion:{value:1},opacity:{value:0},impact:{value:new T.Vector3()}},
     vertexShader:`
       attribute vec3 tile, tint;
@@ -152,7 +156,11 @@ export function makePrism(){
         float travel = mix(position.y+position.x*.38+1.18-age*2.78,1.-projection-age*4.,caught);
         float wave = (1.-smoothstep(0.,.43,abs(travel)))*motion;
         float contact = smoothstep(.18,.96,projection)*flash;
-        float alpha = (front<0. ? .16+.57*rim : 1.)*opacity;
+        // Concentrate the catch flash on the facets that form the silhouette.
+        // Leave a transparent window on both faces when looking straight in.
+        float window = smoothstep(.31,.98,abs(front));
+        float alpha = (front<0. ? .11+.62*rim : 1.)*opacity;
+        alpha *= 1.-window*mix(.48,.84,caught);
         alpha *= 1.-caught*smoothstep(.06,.48,age)*(.7-.7*rim);
         pane=vec4(tint,edge);
         light=vec4(rim,alpha,.76*wave+.54*flash,contact);

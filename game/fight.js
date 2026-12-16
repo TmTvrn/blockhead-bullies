@@ -472,6 +472,7 @@ export class Fight {
     this.freeze=max(this.freeze,!a.hp?KO.stop:n>1?.049:.024);
     if(!a.hp){
       const finale=a.kind==='bruiser';
+      a.deflected=false;
       phase(a,'die',finale?KO.boss:KO.regular);this.kos++;
       if(this.targetFoe===a)acquire(this);
       this.event('ko',a,bank?'BANK K.O.!':'K.O.!',finale?3:2);
@@ -498,7 +499,10 @@ export class Fight {
     }
     // Resolve everyone already inside the hit before stopping the attacker.
     if(deflected&&projectile)projectile.blocked=true;
-    else if(deflected&&a.kind!=='bruiser'){
+    // His fist still follows through and his jab can still chain. The
+    // current swing is spent, though, and can no longer hurt Pip.
+    else if(deflected&&a.kind==='bruiser'){a.deflected=true;a.deflectAt=this.time}
+    else if(deflected){
       if(this.gate?.saw===a)this.gate=null;
       a.vx=a.vz=0;
       phase(a,'stun',.65);
@@ -576,6 +580,7 @@ export class Fight {
     }else if(a.kind==='stepper')a.stamp={side:a.cycle++%2?-1:1,second:false};
     if(a.kind==='die')a.mode=a.element||(a.cycle++%2?'frost':'flame');
     a.contacts.clear();
+    a.deflected=false;
     a.locked=false;
     const duration=(follow?.61:a.wind+(a.mode==='flat'?.17:0))*(a.enraged?.85:1);
     a.lockTime=follow?.39:a.enraged?.44:({saw:.67,wheel:.58,bunker:.61,vault:.56,pincer:PINCH.lock,walker:PARADE.lock}[a.mode]??.54);
@@ -637,6 +642,7 @@ export class Fight {
   recover(a){
     const duration={pincer:PINCH.recover,walker:PARADE.recover,stepper:1.25,flame:1,frost:1,hook:.86,spin:1.08,flat:1.23,mimic:.83,bonk:1.06,wizard:.78,drill:1.1,wheel:1.50,bunker:1.08,vault:1.2};
     phase(a,'recover',(duration[a.mode]||.94)*(a.enraged?.82:1));
+    a.deflected=false;
     a.y=0;
     a.contacts.clear();
   }

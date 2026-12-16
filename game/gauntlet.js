@@ -30,6 +30,13 @@ function hudText(){
     const e=document.getElementById(name);
     if(e.getClientRects().length&&e.textContent)result[name]=e.textContent;
   }
+  const bar=document.getElementById('bar');
+  if(bar.getClientRects().length){
+    const ratio=new DOMMatrixReadOnly(getComputedStyle(bar.firstElementChild).transform).a;
+    const hp=Number(bar.getAttribute('aria-valuenow')),max=Number(bar.getAttribute('aria-valuemax'));
+    result.bossBar={hp,max,fill:ratio};
+    if(Math.abs(hp/max-ratio)>.0001)throw Error('Visible bar disagrees with health');
+  }
   return result;
 }
 export function createRun({current,reset,frame,drive,view,finish}){
@@ -61,11 +68,14 @@ export function createRun({current,reset,frame,drive,view,finish}){
     }
     const {calls,triangles}=view.renderer.info.render;
     const submitMs=+(performance.now()-start).toFixed(2);
+    const hud=hudText();
+    if(hud.bossBar&&hud.bossBar.hp!==boss(f)?.hp)throw Error('HUD reports stale boss health');
+    if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
     return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
       voices:f.voices,mask:f.mask,parries:f.parries+(f.city?0:f.short.parries),
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
-      hud:hudText(),calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
-      choir:view.choir.count,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,
+      hud,calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
+      sparkCapacity:view.sparks.instanceMatrix.count,choir:view.choir.count,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,
       submitMs,last:index===samples.length-1};
   };
 }

@@ -6,6 +6,7 @@ import {Fight,KO,roster} from './fight.js';
 import {heightAt} from './course.js';
 import {ArcadeAudio} from './audio.js';
 import {View} from './view.js';
+import {crownRoar,breakCrown} from './crownFx.js';
 
 // Render the real actor, joint and projection inputs without a WebGL device.
 function rig(kind,reduce=false,{zone,level=0,x=0,z=0}={}){
@@ -100,6 +101,35 @@ test('the finale gets the larger chord and reduced motion skips the burst',()=>{
   assert.equal(still(.3).strokes,0);
   assert.ok(boss(.85).strokes>normal(.85).strokes);
   assert.ok(still(.85).strokes>0);
+});
+
+test('the crown lifts clear of the face, fades before recovery and stays still for reduced motion',()=>{
+  function render(p,reduce=false){
+    const marks=[];
+    crownRoar({fleck:(...args)=>marks.push(args)},{p,x:0,y:0,z:-1.1},reduce);
+    return marks;
+  }
+  assert.deepEqual(render(.32),[]);
+  const crest=render(.62);
+  assert.ok(crest.length>0&&crest.length<=24);
+  assert.ok(crest.every(([,y])=>y>4));
+  assert.deepEqual(render(.85),[]);
+  assert.deepEqual(render(.5,true),render(.65,true));
+  assert.ok(render(.62,true).length<crest.length);
+});
+
+test('the split crown clears the ropes even when the last hit lands in a corner',()=>{
+  let strokes=0;
+  const floor={fleck(x,y,z,a,w,h,color,alpha){
+    strokes++;
+    assert.ok(alpha>0&&alpha<=1&&Number.isFinite(y));
+    const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
+    assert.ok(Math.abs(x)+.5*(c*w+s*h)<=10);
+    assert.ok(Math.abs(z)+.63*.5*(s*w+c*h)<=6);
+  }};
+  for(const x of [-8.9,8.9])for(const z of [-4.9,4.9])
+    for(let i=0;i<=100;i++)breakCrown(floor,x,0,z,i/100);
+  assert.ok(strokes>0);
 });
 
 test('the knockout cues cover both impacts without clipping',()=>{

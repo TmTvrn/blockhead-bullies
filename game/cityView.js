@@ -6,6 +6,7 @@ import {makeCrownSweep,drawCrownWarning} from './crownSweep.js';
 import {makeIslands,spareHeart} from './islands.js';
 import {courts as paints,rail,ivory,voiceColors} from './palette.js';
 import {yard} from './yard.js';
+import {SCORE} from './spellguard.js';
 import {makeMachine} from './machinery.js';
 import {heightAt} from './course.js';
 import {makeLandmark} from './landmarks.js';
@@ -359,7 +360,17 @@ function singer(style,island){
       }
     }
     box(0,-.137,.852,.18,.131,.069,cream,0,style==='locked'?.6:0);
-    if(style==='open'){
+    if(style==='open'&&island!=null){
+      // The same note is carried from its cage to its slot on the gate.
+      // It is part of the singer's rigid mesh, even while the bell bobs.
+      for(const rim of [true,false]){
+        const shade=rim?rail:voiceColors[island]??ivory;
+        const pad=rim?.15:0,z=rim?0:.12;
+        box(-.21,1.16,z,.67+pad,.43+pad,.14,shade,0,.24);
+        box(.01,1.57,z,.2+pad,.95+pad,.14,shade);
+        box(.21,1.93,z,.61+pad,.28+pad,.14,shade,0,-.31);
+      }
+    }else if(style==='open'){
       for(const s of ends)box(s*.221,1.23,0,.65,.26,.2,cream,0,s*.63);
       box(0,1.96,0,.44,.44,.28,peach,0,PI/4);
     }else if(style==='locked'&&island!=null){
@@ -501,10 +512,22 @@ function districtView(root,block){
   const bulbs=d===5?organ(group):null;
   return {group,stages,gates,locks,landmark,pickup,bonus,bulbs,crossing};
 }
+// On reaching a bell, Pip can face threats from either side, or a full
+// court behind on Crown Peak. Bias the shot toward the middle of the deck.
+// Use the continuous north/south coordinate so a bridge crossing, parry
+// or automatic target swap never jolts the camera.
+function courtPull(z){
+  const middle=yard.decks[1],peak=yard.last;
+  const depth=p=>ease((p.z+4.5-z)/(p.z+4.5-p.bz));
+  return 3.35*depth(yard.first)*(1-ease((yard.first.bz-z)/12))+
+    5.93*depth(middle)*(1-ease((middle.bz-z)/12))+
+    7.55*depth(peak);
+}
+
 // The deck hardware stays solid so a cutaway never erases the foothold
 // or turns a dormant vent into a stack of overlapping transparent faces.
 const fixtures=new Set(['Obsidian vent','Frozen fault','Tide pool','Split shoe','Rail bed','Crown bed']);
-function cutaway(rig,m,f,overview){
+function cutaway(rig,m,f,overview,pull){
   const h=f.hero,kind=m.kind;
   const tall=kind==='hammer'||kind==='flame'||kind==='icicle';
   const radius=m.halfWidth||m.r;
@@ -526,20 +549,30 @@ function cutaway(rig,m,f,overview){
   // Sample the sightline at the obstacle's depth. Allow for a character's
   // shoulders and for the depth of the solid, especially on the wide press.
   function cover(a){
-    const dz=m.z-a.z,run=h.z+13.4-a.z;
+    const dz=m.z-a.z,run=h.z+13.4+pull-a.z;
     const depth=kind==='rail'||kind==='saw'?.28:m.r*.74;
     if(run<.1||dz<=-depth||dz>=run+depth)return 0;
     const ratio=max(0,dz)/run;
     const dx=abs(a.x+(h.x-a.x)*ratio-m.x);
     if(dx>=radius+1.3)return 0;
     const floor=f.height+a.y+(a.level||0);
-    const slope=(f.height+11.7-floor)/run;
+    const slope=(f.height+11.7+.39*pull-floor)/run;
     const low=floor+max(0,dz-depth)*slope;
     const high=floor+2.2+(dz+depth)*slope;
     return ease((radius+1.3-dx)/1.38)*ease((dz+depth)/min(1,depth+.32))*
       ease((top-low)/1.05)*ease((high-base)/1.03);
   }
   let fade=enabled?cover(h):0;
+  // See the next star through a passing roller without losing its leading
+  // teeth or its own lane. Ignore notes that have already sounded.
+  if(enabled&&kind==='crown'&&m.phase!=='idle')for(const a of f.foes){
+    if(a.mode!=='conductor'||!a.locked||a.phase!=='wind'&&a.phase!=='strike')continue;
+    for(let i=0;i<a.stars.length;i++){
+      const q=a.stars[i],dz=m.z-q.z;
+      if(abs(m.x-q.x)>radius+1||a.phase==='strike'&&a.p*a.duration>=SCORE.beats[i])continue;
+      fade=max(fade,.66*ease((dz+2)/1.6)*ease((4-dz)/1.8));
+    }
+  }
   if(enabled&&tall&&m.z-h.z>-10&&fade<.95)for(const a of f.foes){
     if(a.dormant||!a.hp||a.phase!=='wind'&&a.phase!=='strike')continue;
     const warning=a.phase==='wind'?ease(a.p/.19):1-ease((a.p-.68)/.32);
@@ -654,6 +687,7 @@ export class CityView{
     this.sky=sky();
     this.root.add(this.rim,this.crownRim,this.canal,this.sky);
     this.pool=[];
+    this.nearSingers=[];
     this.bells={open:singer('open'),saved:singer('saved'),locked:singer('locked')};
 
   }
@@ -665,19 +699,15 @@ export class CityView{
       this.x=h.x;this.z=h.z;this.y=f.height;
       this.last=f;
       this.vista=ease((h.z+2)/9.65);
-      this.lookBack=0;
     }
     // Follow a burst promptly without pitching the horizon at dash speed.
     // A small amount of room behind Pip keeps a pursuer above the HUD.
     const k=reduce||!dt?1:1-Math.exp(-dt*(f.compact?13:11));
     this.x+=(h.x-this.x)*k;this.z+=(h.z-this.z)*k;this.y+=(f.height-this.y)*k;
     if(f.compact){
-      const a=f.targetFoe;
-      const behind=!stage&&a&&a.kind!=='bell'?a.z-h.z:0;
       const target=ease((this.z+2)/9.65);
       const cap=dt?dt*1.92:1;
       this.vista+=max(-cap,min(cap,(target-this.vista)*(dt?1-Math.exp(-dt*5):1)));
-      this.lookBack+=(2.34*ease((behind-1.3)/5.25)-this.lookBack)*(dt?1-Math.exp(-dt*6.5):1);
     }
     if(overview&&!stage){
       const map=this.map;
@@ -689,13 +719,14 @@ export class CityView{
       return map;
     }
     const vista=f.compact?this.vista:ease((this.z-block.front-5)/11);
-    const degrees=34-(f.compact?12:14.7)*vista;
+    const pull=f.compact?courtPull(this.z):0;
+    const degrees=34-(f.compact?12:14.7)*vista+.76*pull;
     const angle=(degrees+(37.76-degrees)*blend)*PI/180;
     const dist=16.7+16*blend;
     const elevation=this.y-f.height;
-    const centerZ=this.z+this.lookBack;
+    const centerZ=this.z+pull;
     cam.position.set(this.x+(stage?stage.x-this.x:0)*blend,
-      (11.7+elevation-(f.compact?1.55:2.05)*vista)*(1-blend)+(1.14+dist*sin(angle))*blend,
+      (11.7+elevation+.39*pull-(f.compact?1.55:2.05)*vista)*(1-blend)+(1.14+dist*sin(angle))*blend,
       centerZ+(stage?stage.z-centerZ:0)*blend+(13.4*(1-blend)+dist*cos(angle)*blend));
     cam.rotation.set(-angle,0,0);
     cam.fov=50+6*vista-(50+6*vista-25.75)*blend;
@@ -707,6 +738,7 @@ export class CityView{
     // scene tree full of machines spanning all six districts.
     for(const part of this.pool)part.root.visible=false;
     if(!f.city)return;
+    const pull=f.compact?courtPull(f.hero.z):0;
     for(const m of f.nearby){
       if(!overview&&(m.z>f.hero.z+12||abs(m.x-f.hero.x)>24+m.r))continue;
       let rig=this.pool.find(o=>!o.root.visible&&o.root.name===m.kind);
@@ -724,7 +756,7 @@ export class CityView{
       if(m.kind==='spring'&&r.axis==='x')root.rotateY(-r.dir*PI/2);
       else if(m.kind==='saw'&&r.axis==='x')root.rotateY(PI/2);
       rig.update(m.phase,m.p,f.time,reduce);
-      cutaway(rig,m,f,overview||!f.compact);
+      cutaway(rig,m,f,overview||!f.compact,pull);
       if(f.compact&&f.approach){
         // Sink the roller into the arena on the way into the solo fight.
         root.scale.y*=max(.001,1-ease(f.approach/(entryTime*.65)));
@@ -782,10 +814,19 @@ export class CityView{
         d.arrow(x,z,a,1.12,ink,alpha);
         d.arrow(x,z,a,.82,0xffd85a,alpha);
       }
-      for(let i=0;i<3;i++){
-        const theta=2*PI*i/3+(this.still?0:f.time*.68);
-        d.arc(p.bx,p.bz,1.67,.2,ink,1,theta,1.36);
-        d.arc(p.bx,p.bz,1.63,.12,0xffda57,1,theta,1.33);
+      // An open music stand, never another round blast radius. The
+      // warm route ends here. The inked quaver matches the gate inlays.
+      const x=p.bx,z=p.bz;
+      for(const rim of [true,false]){
+        const c=rim?rail:mint,w=rim?.32:.16;
+        for(const s of ends){
+          d.strip(x+s*1.31,z,w,1.44+w,0,c);
+          d.strip(x+s*.99,z+.72,.64+w,w,0,c);
+        }
+        const pad=rim?.18:0,paint=rim?rail:ivory;
+        d.strip(x-.2,z+.59,.68+pad,.51+pad,.27,paint);
+        d.strip(x+.04,z,.22+pad,1.39+pad,0,paint);
+        d.strip(x+.29,z-.57,.71+pad,.32+pad,-.31,paint);
       }
     }
   }
@@ -796,6 +837,7 @@ export class CityView{
     const mask=f.mask||0,t=reduce?0:f.time;
     const x=explore?0:stage.x,y=explore?f.height:stage.y,z=explore?0:stage.z;
     const heroZ=explore?f.hero.z:z;
+    this.nearSingers.length=0;
     this.root.position.set(-x,-y,-z);
     this.crownRim.visible=isles&&!explore;
     this.rim.visible=!isles&&!explore&&!f.relay;
@@ -875,7 +917,8 @@ export class CityView{
           if(slot.singer)group.remove(slot.singer);
           slot.style=style;
           const local=block.compact&&p.index!==finale&&style==='locked';
-          const model=local?(slot.cage??=singer(style,p.index)):this.bells[style];
+          const model=local?(slot.cage??=singer(style,p.index)):
+            block.compact&&style==='open'?(slot.call??=singer(style,p.index)):this.bells[style];
           slot.singer=model.clone();
           group.add(slot.singer);
         }
@@ -894,6 +937,7 @@ export class CityView{
           (1-ease((abs(h.z-m.position.z+.36)-1.18)/1.52));
         m.position.y+=unlock*.77+clear*(2.14+.54*max(0,h.y));
         m.scale.setScalar(s*(1+.31*rescue+.26*unlock-.19*clear));
+        if(block.compact&&m.visible&&hypot(h.x-p.bx,h.z-p.bz)<11)this.nearSingers.push(m);
         m.rotation.set(-.32,saved?.34*sin(t*4):.17*sin(t*1.8),active?.115*sin(t*4):0);
       }
     }

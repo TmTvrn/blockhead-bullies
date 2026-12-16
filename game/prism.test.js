@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Vector3} from 'three';
+import {NotEqualStencilFunc,Vector3} from 'three';
 import {Fight,STEP,GUARD,PRISM_TIME,prismRadius} from './fight.js';
 import {makePrism,posePrism} from './prism.js';
+import {makeActor} from './cast.js';
 import {View} from './view.js';
 
 test('Prism has 20 full hexagonal panes and a closed outward-facing shell in one mesh',()=>{
   const mesh=makePrism(),g=mesh.geometry,positions=g.getAttribute('position');
   assert.ok(mesh.isMesh&&!mesh.material.depthWrite&&mesh.material.depthTest);
+  // Reject pixels stamped by Pip and leave the original stamp intact.
+  assert.ok(mesh.material.stencilWrite);
+  assert.equal(mesh.material.stencilFunc,NotEqualStencilFunc);
+  assert.equal(mesh.material.stencilRef&mesh.material.stencilFuncMask,1);
+  assert.equal(mesh.material.stencilWriteMask,0);
   assert.equal(g.index.count/3,180);
   const fans=new Map(),adjacent=new Map();
   const at=i=>new Vector3().fromBufferAttribute(positions,g.index.getX(i));
@@ -26,6 +32,21 @@ test('Prism has 20 full hexagonal panes and a closed outward-facing shell in one
   assert.ok([...adjacent.values()].every(n=>n===2));
   g.dispose();
   mesh.material.dispose();
+});
+
+test('An interrupted hammer and both caught fists show a reaction to the camera',()=>{
+  const camera=new Vector3(0,19,24).normalize();
+  for(const [kind,phase,yaw] of [['bonk','stun',2.5],['bruiser','jab',-1.3],['bruiser','hook',-1.3]]){
+    const {root,pose}=makeActor(kind);
+    root.rotation.y=yaw;
+    const face=root.getObjectByName('face');
+    const state={time:.5,phase,p:.49,mode:phase,yaw};
+    pose({...state,phase:kind==='bonk'?'idle':phase});
+    const initial=face.geometry;
+    pose({...state,time:1,deflected:true,deflectAt:.89});
+    assert.notEqual(face.geometry,initial);
+    assert.ok(face.getWorldDirection(new Vector3()).dot(camera)>.88,phase);
+  }
 });
 
 const idle={x:0,z:0};

@@ -1,5 +1,6 @@
 import {Vector3,Matrix4,Euler} from 'three';
 import {KO} from './fight.js';
+import {breakCrown} from './crownFx.js';
 
 const {sin,cos,PI,min,max,hypot}=Math;
 const clamp=p=>min(1,max(0,p));
@@ -87,7 +88,13 @@ export function knockout(model,state,d,reduce){
   }
   if(note)chord(d,x,level,z,note,boss,reduce,zone);
   if(p>=.91){root.visible=false;return}
-  if(!reduce&&release<.61)fan(d,x,level+1.44,z,boss?3.12:2.29,release/.61,boss?16:10);
+  if(!reduce){
+    if(boss){
+      // Hold the split until the face peaks, then cede the frame to the chord.
+      if(release<.86)fan(d,x,level+2.16,z,3.81,release/.86,16);
+      breakCrown(d,x,level,z,release);
+    }else if(release<.61)fan(d,x,level+1.44,z,2.29,release/.61,10);
+  }
   // Every landing is inside this patrol's deck, so the bridge plane is
   // linear over the whole flight. Level already includes the camera offset.
   const grade=zone.axis?(zone.b.y-zone.a.y)/(zone.to-zone.from):0;
@@ -110,7 +117,7 @@ export function knockout(model,state,d,reduce){
     const rotor=mesh.name==='propeller',spring=mesh.name==='spring';
     const twins=head&&kind==='poles';
     const angle=rotor?PI:dist>.37?Math.atan2(dx,dz):2.4*i+.83;
-    const end=head?KO.land:rotor?.656:.474+.046*(i%4);
+    const end=head?KO.land:boss?.592+.031*(i%4):rotor?.656:.474+.046*(i%4);
     const flight=clamp((p-KO.split)/(end-KO.split));
     const bounce=head?rebound:clamp((p-end)/.158);
     const press=energy*ease((flight-.883)/.117)*(1-ease(bounce/.44));
@@ -119,8 +126,9 @@ export function knockout(model,state,d,reduce){
     const clash=twins?side*.47*hop(clamp(flight*1.52))*energy:0;
     const tx=inside(center.x+sin(angle)*radius*travel-clash,zone.x,zone.w,.36);
     const tz=inside(center.z+cos(angle)*radius*travel,zone.z,zone.d,.35);
-    const scale=max(.001,head?(1+.226*hop(flight))*(1-ease((bounce-.36)/.64)):
-      (1-.53*ease(flight))*(1-ease(bounce)));
+    // Keep the boss's blue gloves and red panels broad at the apex.
+    const scale=max(.001,head?(1+(boss?.38:.226)*hop(flight))*(1-ease((bounce-.36)/.64)):
+      (1-(boss?.26:.53)*ease(flight))*(1-ease(bounce)));
     const roll=head?side*(.31*hop(flight)-.127*press):
       side*(2.79+.63*(i%5))*(flight+bounce*.31);
     turn.set(energy*(head?-.231*hop(flight):2.2*flight),
@@ -142,7 +150,7 @@ export function knockout(model,state,d,reduce){
     const ground=level+gx*(tx-x)+gz*(tz-z);
     const floor=ground+.5*(Math.abs(m[1]-gx*m[0]-gz*m[2])*size.x+
       Math.abs(m[5]-gx*m[4]-gz*m[6])*size.y+Math.abs(m[9]-gx*m[8]-gz*m[10])*size.z);
-    const lift=energy*(head?(boss?2.79:1.89):rotor?3.23:.62+.19*(i%3));
+    const lift=energy*(head?(boss?2.79:1.89):boss?.71+.21*(i%3):rotor?3.23:.62+.19*(i%3));
     const ty=max(floor,center.y*(1-flight)+floor*flight+hop(flight)*lift+
       hop(bounce)*energy*(head?.89:.22));
     matrix.premultiply(offset.makeTranslation(tx,ty,tz));

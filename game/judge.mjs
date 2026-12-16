@@ -7,7 +7,7 @@ import {isDeepStrictEqual} from 'node:util';
 
 export async function runGauntlet(chromium,dir,file){
   const viewport={width:1152,height:720};
-  const results={viewport,simulationHz:120,
+  const results={viewport,simulationHz:120,offline:true,
     timing:'Headless Chromium. submitMs measures synchronous HUD and render submission, excluding simulation. pngMs includes screenshot readback and encoding. Neither is FPS.',
     consoleErrors:[],pageErrors:[],failedRequests:[],captures:{},repeatable:false};
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,
@@ -18,6 +18,7 @@ export async function runGauntlet(chromium,dir,file){
     page.on('console',m=>{if(m.type()==='error')results.consoleErrors.push(m.text())});
     page.on('requestfailed',r=>results.failedRequests.push(r.url()));
     await page.goto(pathToFileURL(file).href+'?qa=1');
+    if(await page.evaluate(()=>navigator.onLine))throw Error('Offline browser required');
     const log=[];
     for(let i=0;i<32;i++){
       const state=await page.evaluate(i=>window.qa.run(i),i);
