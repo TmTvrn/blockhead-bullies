@@ -1,5 +1,8 @@
 import * as T from 'three';
 import {FIELD} from './poles.js';
+import {makeRoll,drawRoll} from './backbeatView.js';
+import {BAR} from './backbeat.js';
+import {drawCatchDiamonds} from './catchCue.js';
 import {drawCatchCue} from './firstCatch.js';
 import {catchIn} from './timing.js';
 import {SKATE} from './rotor.js';
@@ -16,7 +19,7 @@ import {makeOverture,overture} from './overture.js';
 import {makeTriangle,niches} from './islands.js';
 import {CityView,voiceCrest} from './cityView.js';
 import {voiceColors,stageOrder} from './palette.js';
-import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc,ECHO} from './fight.js';
+import {prismRadius,KO,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc,ECHO} from './fight.js';
 
 const {sin,cos,PI,min,max,abs,hypot}=Math;
 const coral=0xff4929, gold=0xffd638, cream=0xfffcd8, mint=0x59ffde, violet=0x542057;
@@ -482,7 +485,7 @@ export class View {
   }
   event(e){
     const {x,z,type,label,power=1}=e;
-    const brilliant=type==='repulse'||type==='parry'||type==='encore'||type==='rescue';
+    const brilliant=type==='keyReturn'||type==='repulse'||type==='parry'||type==='encore'||type==='rescue';
     const color=brilliant?mint:type==='hurt'||type==='roar'||type==='fireClack'?coral:
       type==='iceClack'||type==='ice'||type==='clink'?0x75eaff:
       ['heal','perfect','dash','skid','guard'].includes(type)?mint:
@@ -493,7 +496,7 @@ export class View {
       this.texts.push({x,z,label,time,duration:time,
         color:type==='hurt'?'#ff9066':label.includes('BANK')||color===mint?'#70ffe1':'#ffea53'});
     }
-    const count={triangle:12,goldNote:9,duetHit:14,clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
+    const count={keyReturn:16,triangle:12,goldNote:9,duetHit:14,clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
       fireClack:9,iceClack:9,heel:11,stamp:18,ice:15,parry:23,encore:11,guard:3,relayLand:4,rescue:24,bounce:12,blast:8,catch:5,
       jump:5,wall:7,spell:9,land:10,roar:25,boss:18,perfect:10,heal:8,lock:4,arrive:4}[type];
     if(!count)return;
@@ -1219,7 +1222,7 @@ export class View {
     const d=this.floor,arc=2*PI/3;
     const age=t-e.at,rise=e.phase==='ring';
     const charge=e.phase==='cue'?clamp(age/ECHO.cue):0;
-    const r=rise?e.wave.r:1.59+.57*(1-charge);
+    const r=rise?e.wave.r-.215:1.59+.57*(1-charge);
     for(let j=0;j<3;j++){
       const offset=j*arc-arc*1.5+.049;
       const color=voiceColors[stageOrder[j]];
@@ -1351,15 +1354,23 @@ export class View {
       const exposed=a.hp>0&&(a.phase==='recover'||a.phase==='stun'||a.deflected);
       if(exposed){
         const r=a.r+.51;
-        d.arc(a.x,a.z,r,.2,emerald,.89);
-        d.arc(a.x,a.z,r-.038,.12,mint,1,PI,2*PI*(1-a.p));
+        // During the count the three wedges already locate the source.
+        // Keep the damaging front visually separate from the Open ring.
+        if(a!==lead||!f.crownEcho){
+          d.arc(a.x,a.z,r,.2,emerald,.89);
+          d.arc(a.x,a.z,r-.038,.12,mint,1,PI,2*PI*(1-a.p));
+        }
         if((a.phase==='stun'||a.deflected)&&!(t-a.duetAt<.42)){
           // An inked pair of sparks rotates over a broken guard. Keep the
           // incoming attack paint on any other opponent that is still live.
           const spin=this.reduce?.5:t*8;
           for(const side of [-1,1]){
-            const x=a.x+side*.87*cos(spin),z=a.z+side*.56*sin(spin);
-            const y=(a.level||0)+a.y+(a.kind==='bruiser'?3.48:2.84);
+            // Orbit the small rigs. On the Bruiser the eyes are the
+            // reaction, so frame his temples without crossing his face.
+            const big=a.kind==='bruiser';
+            const x=a.x+side*(big?1.27+.122*cos(spin):.87*cos(spin));
+            const z=a.z+(big?.24:side*.56*sin(spin));
+            const y=(a.level||0)+a.y+(big?3.61+side*.14*sin(spin):2.84);
             for(const ink of [true,false]){
               const c=ink?dark:mint,pad=ink?.105:0;
               d.fleck(x,y,z,.18,.14+pad,.54+pad,c);
@@ -1412,8 +1423,10 @@ export class View {
       const standby=f.compact&&a.dormant&&a.hp>0&&hypot(a.x-h.x,a.z-h.z)>(a.kind==='pincer'?12.4:18);
       const guarded=a===f.crownDuel&&f.crownGuard;
       const bow=finale&&a===lead;
-      const echo=a===lead&&a.phase==='recover'&&t-a.echoAt<=ECHO.cue+ECHO.rest?(t-a.echoAt)/ECHO.cue:-1;
-      const turn=echo<0?0:ease(echo/.29)*(1-ease((echo-1.01)/.23));
+      const conduct=a===lead&&a.phase==='conduct'&&f.backbeat;
+      const echo=conduct?clamp((t-conduct.at)/BAR.lead,0,1.24):
+        a===lead&&a.phase==='recover'&&t-a.echoAt<=ECHO.cue+ECHO.rest?(t-a.echoAt)/ECHO.cue:-1;
+      const turn=conduct||echo<0?0:ease(echo/.29)*(1-ease((echo-1.01)/.23));
       const yaw=turn?a.yaw-turn*Math.atan2(sin(a.yaw),cos(a.yaw)):a.yaw;
       const duetAge=a===lead&&a.hp&&t-a.duetAt<.42?t-a.duetAt:Infinity;
       this.actor(a.kind,bow?leadX:a.x,bow?leadZ:a.z,a.y+(a.level||0),yaw,1,
@@ -1421,6 +1434,10 @@ export class View {
       if(a.kind==='bruiser'&&!spent)gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
     }
     if(f.city)d.surface(f.surface,f.height);
+    if(f.backbeat){
+      if(!this.roll)this.scene.add(this.roll=makeRoll());
+      drawRoll(this.roll,d,f.backbeat,t,this.reduce);
+    }
     if(f.crownEcho)this.echoMarks(f.crownEcho,t);
     for(const w of f.rings){
       if(w.passed){
@@ -1428,6 +1445,18 @@ export class View {
         const alpha=1-(t-this.spentWaves.get(w))/.18;
         if(alpha>0)for(let i=0;i<24;i++)
           d.arc(w.x,w.z,w.r,.12,mint,.6*alpha,i*PI/12,.13*alpha);
+        continue;
+      }
+      if(w.echo){
+        const r=w.r+.28;
+        d.arc(w.x,w.z,r,.67,dark);
+        d.arc(w.x,w.z,r-.064,.52,0xff2450);
+        d.arc(w.x,w.z,r-.105,.103,cream,1,0,2*PI,.128);
+        if(r>1)for(let j=0;j<9;j++){
+          const a=j*2*PI/9,x=w.x+sin(a)*(r-.36),z=w.z+cos(a)*(r-.36);
+          d.arrow(x,z,a,.78,berry);
+          d.arrow(x,z,a,.61,cream);
+        }
         continue;
       }
       d.arc(w.x,w.z,w.r+.28,.5,berry,.9);
@@ -1458,7 +1487,7 @@ export class View {
         d.arc(wave.x,wave.z,r-.43,.093,cream,a,i*PI/3,.73);
     }
     const aim=f.targetFoe;
-    if(aim?.hp&&aim.y>=-.35&&!f.crownEcho){
+    if(aim?.hp&&aim.y>=-.35&&!f.crownEcho&&!f.lesson?.label){
       // Two open brackets, never a second complete danger ring.
       const r=aim.r+.33+.05*sin(t*7);
       for(const side of [-1,1]){
@@ -1659,22 +1688,13 @@ export class View {
     // diamonds above the world so a foreground claw cannot swallow one.
     const h=f.hero,due=catchIn(f);
     if(h.hp&&h.y>=0&&due<.42&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'){
-      const early=clamp((due-GUARD)/(.42-GUARD));
       const [cx,cy]=this.screen(h.x,.093,h.z);
       if(f.lesson?.label){
         const y=min(850,cy+98);
         const w=drawCatchCue(c,f.lesson,cx,y,this.reduce);
         reserve(cx,y,w,39);
       }
-      for(const side of [-1,1]){
-        const [x,y]=this.screen(h.x+side*(1.03+.74*early),.093,h.z);
-        const r=clamp(abs(x-cx)*.29,17,27)*(early?.78:1);
-        reserve(x,y,r+6,r+6);
-        c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();
-        c.lineWidth=8;c.strokeStyle='#10152c';c.stroke();
-        c.fillStyle=early?'#fff4cf':'#57ffe1';c.fill();
-        if(!early){c.lineWidth=2.5;c.strokeStyle='#ffffff';c.stroke()}
-      }
+      drawCatchDiamonds(this,h,cx,due,reserve);
     }
     const bars=[];
     for(const a of f.foes){
@@ -1762,6 +1782,7 @@ export class View {
   }
   render(t,dt,f,practice,close){
     this.floor.reset();
+    if(this.roll)this.roll.visible=false;
     this.blades.count=this.diamonds.count=0;
     this.rockets.count=this.plumes.count=0;
     for(const {root} of Object.values(this.actors))root.visible=false;

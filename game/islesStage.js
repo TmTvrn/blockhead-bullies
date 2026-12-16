@@ -1,6 +1,7 @@
 // The horizon and finale share the belfry's silhouette. The stage sits
 // entirely outside the 20 by 12 combat rectangle, in Crown Peak coordinates.
 import * as T from 'three';
+import {BAR} from './backbeat.js';
 import {solid} from './relayView.js';
 import {voiceColors,stageOrder} from './palette.js';
 import {JAB,HOOK,KO,ECHO} from './fight.js';
@@ -210,6 +211,13 @@ export function makeRecital(){
     frame.material.color.setRGB(1+.64*heat-.13*win,1-.15*heat+.27*win,1-.38*heat+.14*win);
     const count=!reduce&&e?.phase==='cue'?(time-e.at)*ECHO.beats/ECHO.cue:0;
     const age=time-f.hero.catchAt;
+    const roll=f.backbeat;
+    // The moving keys replace the stationary row as it rises. Give
+    // the backlights room to reappear only after the key tails pass.
+    keys.visible=!roll||roll.z>BAR.back+.71;
+    const pump=roll&&!roll.returned&&!roll.passed?sat((time-roll.at)/BAR.lead):0;
+    const reversal=roll?.returned?1-sat((time-roll.returned)/BAR.turn):0;
+    const breath=reduce?0:sin(pump*PI);
     // The two wings rise toward the outside, leaving the recess behind
     // the Bruiser's face clear at the highest point of his entrance.
     for(let i=0;i<8;i++){
@@ -218,7 +226,7 @@ export function makeRecital(){
       const hit=reduce?0:echo(phase,q,i);
       const prep=!reduce&&phase==='wind'?ease((q-.27-i*.032)/.41)*(1-ease((q-.85)/.15)):0;
       const middle=count?.55*swell(count-1-i*.04,.72):0;
-      const h=rest*(1-.26*prep)+rise*1.07+hit*(.88+.39*heat)+.65*middle;
+      const h=rest*(1-.26*prep)+.91*breath+rise*1.07+hit*(.88+.39*heat)+.65*middle;
       for(let j=0;j<2;j++){
         const slot=i+8*j;
         const answer=count?swell(count-2*j-i*.04,.72):0;
@@ -230,7 +238,8 @@ export function makeRecital(){
         pipes.setMatrixAt(slot,pose.matrix);
         lamp.copy(hushed).lerp(roar,heat).multiplyScalar(i%2?.79:1)
           .lerp(live,.19*prep+.83*hit).lerp(chord[1],middle)
-          .lerp(chord[j*2],max(win*(.29+.44*hit),.78*answer,rise));
+          .lerp(chord[j*2],max(win*(.29+.44*hit),.78*answer,rise))
+          .lerp(live,.73*breath);
         pipes.setColorAt(slot,lamp);
       }
     }
@@ -245,7 +254,7 @@ export function makeRecital(){
       const travel=!reduce&&age>=0&&age<1?
         sat(1-abs(age-abs(x-(f.hero.catchX??f.hero.x))*.027-.07)*6.2):0;
       const overture=fanfare?swell(downbeat+.89-abs(x)*.061,.55):0;
-      const p=(.29+.19*heat+.26*win)*wave+travel*.92+overture;
+      const p=breath+(.29+.19*heat+.26*win)*wave+travel*.92+overture;
       pose.position.set(x,.122+p*.26,-7.32);
       pose.rotation.x=-p*.23;
       pose.updateMatrix();
@@ -258,6 +267,7 @@ export function makeRecital(){
         const singing=e?.phase==='cue'&&group===e.beat-1;
         lamp.lerp(prize,singing?.74:.58*max(travel,win*wave));
       }
+      if(roll)lamp.lerp(live,pump).lerp(chord[1],reversal);
       keys.setColorAt(i,lamp);
     }
     keys.instanceMatrix.needsUpdate=true;

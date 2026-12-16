@@ -3,6 +3,7 @@
 import {alleyPilot} from './coursePilot.js';
 import {demoInput} from './demo.js';
 import {finale} from './song.js';
+import {catchIn} from './timing.js';
 import {STEP} from './fight.js';
 
 const boss=f=>!f.city&&f.foes.find(a=>a.kind==='bruiser');
@@ -49,13 +50,20 @@ const samples=[
   ['first_bell',f=>f.crownEcho?.phase==='cue'&&f.crownEcho.beat===1,12],
   ['count_in',f=>f.crownEcho?.phase==='cue'&&f.crownEcho.beat===3,9],
   ['echo',f=>f.crownEcho?.wave?.r>1.25],
+  ['echo_edge',f=>f.crownEcho?.wave?.r>3.1],
   ['echo_return',f=>f.parries>=3&&!f.crownEcho,16],
+  ['organ_leap',f=>f.backbeat&&boss(f)?.y>1.4],
+  ['organ_lift',f=>f.backbeat&&f.time-f.backbeat.at>.62],
+  ['key_sweep',f=>f.backbeat?.launched&&f.backbeat.z>-3.54],
+  ['key_jump',f=>f.backbeat?.passed&&f.hero.y>1,4],
+  ['key_reprise',f=>f.backbeat?.row===2&&f.backbeat.launched&&f.backbeat.z>f.hero.z-1.82],
+  ['key_catch',f=>!!f.backbeat?.returned,16],
   ['knockout',f=>boss(f)?.phase==='die'&&boss(f).p>=.46],
   ['chorus',f=>f.status==='win']
 ];
 
 function hudText(){
-  const fields=['total','round','score','unit','combo','prompt','attackName','form','brief','banner','recap'];
+  const fields=['total','round','score','unit','combo','prompt','attackName','punch','form','brief','banner','recap'];
   const result={};
   for(const name of fields){
     const e=document.getElementById(name);
@@ -106,12 +114,12 @@ function continuousFrames(view,drawGame,finish){
 }
 
 export function createRun({current,reset,drawGame,snapshot,drive,view,finish}){
-  let route,ticks,inputs,frames;
+  let route,ticks,inputs,frames,actions,previous;
   return (index,continuous=false)=>{
     if(index===0){
       reset();route=alleyPilot(current(),-1,true);
       frames=continuous?continuousFrames(view,drawGame,finish):null;
-      ticks=0;inputs={fireTicks:0,jumpTicks:0,guardTicks:0,moveTicks:0};
+      ticks=0;actions=[];previous={};inputs={fireTicks:0,jumpTicks:0,guardTicks:0,moveTicks:0};
     }
     const [label,match,delay=0]=samples[index];
     const advance=()=>{
@@ -121,6 +129,15 @@ export function createRun({current,reset,drawGame,snapshot,drive,view,finish}){
       if(++ticks>120*120||f.status!=='live')throw Error('Missed '+label+' at '+ticks+' '+f.status+' '+f.title);
       const move=f.city?route.next().value:demoInput(f);
       if(!move)throw Error('Pilot stopped before '+label);
+      // Individual action edges keep a fast parry auditable even when
+      // the next exact screenshot is already at its reaction pose.
+      for(const [key,button] of [['parry','X'],['jump','C'],['hit','V']]){
+        if(!!move[key]===!!previous[key])continue;
+        const h=f.hero;
+        actions.push({tick:ticks,button,down:!!move[key],moving:!!(move.x||move.z),
+          due:catchIn(f),charge:h.chord,hp:h.hp});
+      }
+      previous=move;
       if(move.hit)inputs.fireTicks++;
       if(move.parry)inputs.guardTicks++;
       if(move.jump)inputs.jumpTicks++;
@@ -141,16 +158,18 @@ export function createRun({current,reset,drawGame,snapshot,drive,view,finish}){
     const {calls,triangles}=view.renderer.info.render;
     const submitMs=+(performance.now()-start).toFixed(2);
     const hud=hudText();
-    if(label==='duel'&&hud.attackName!=='Duel')throw Error('Missing triangle prompt');
+    if(label==='duel'&&(hud.attackName||hud.punch)!=='Duel')throw Error('Missing triangle prompt');
     if(f.approach>.14&&view.singerCount!==3)throw Error('Incomplete audience');
+    if(!!f.backbeat!==!!view.roll?.visible)throw Error('Keyboard visibility out of sync');
     if(hud.bossBar&&hud.bossBar.hp!==boss(f)?.hp)throw Error('HUD reports stale boss health');
     if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
     const last=index===samples.length-1;
-    return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
+    return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,actions:actions.splice(0),
       scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,tuned:f.tuned,golden:f.short?.golden||0,
       lesson:f.lesson?.label?{cue:f.lesson.label,ready:f.lesson.ready,rate:f.lesson.rate}:null,
       guard:f.crownGuard,charge:f.hero.chord,parries:f.parries+(f.city?0:f.short.parries),
       echo:f.crownEcho&&{phase:f.crownEcho.phase,beat:f.crownEcho.beat,r:f.crownEcho.wave?.r},
+      backbeat:f.backbeat&&{row:f.backbeat.row,z:f.backbeat.z,live:f.backbeat.launched,turned:!!f.backbeat.returned},
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
       hud,calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
       sparkCapacity:view.sparks.instanceMatrix.count,choir:view.singerCount,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,

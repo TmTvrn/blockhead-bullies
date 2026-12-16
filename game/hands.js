@@ -66,7 +66,8 @@ function release(f){
     if(!power&&hand.side!==h.side)continue;
     dock(hand,h);
     hand.bell=target?.kind==='bell'?target.index:null;
-    hand.phase='out';hand.age=0;hand.power=power;hand.chord=power?h.chord:0;
+    hand.phase='out';hand.age=0;hand.recall=false;
+    hand.power=power;hand.chord=power?h.chord:0;
     // Both Encore hands fly parallel down the same lane and share a hit list.
     if(target&&!power)hand.yaw=atan2(target.x-hand.x,target.z-hand.z);
     hand.dx=sin(hand.yaw);hand.dz=cos(hand.yaw);
@@ -80,13 +81,19 @@ function release(f){
   h.vx-=sin(h.yaw)*kick;h.vz-=cos(h.yaw)*kick;
 }
 
-function turn(hand,recall=false){
+function turn(hand){
   hand.phase='back';hand.age=0;
-  hand.recall=recall;
   hand.fromX=hand.x;hand.fromZ=hand.z;hand.fromY=hand.y;
 }
-export function recallHands(h){
-  for(const hand of h.hands)if(!available(hand))turn(hand,true);
+export function recallHands(h,finishEncore=false){
+  for(const hand of h.hands){
+    if(available(hand))continue;
+    // A second island catch can arrive before the first Encore lands.
+    // Finish its original line, then use the fast return for the next pair.
+    hand.recall=true;
+    if(finishEncore&&hand.phase==='out'&&hand.power)continue;
+    turn(hand);
+  }
 }
 
 function home(f,hand,dt){
@@ -102,7 +109,7 @@ function home(f,hand,dt){
   }
   hand.yaw=atan2(dx,dz);
   if(hand.recall){
-    // Catching a hit snaps even a far-away hand home by the end of the pose.
+    // A recalled hand takes the same time to come home from any distance.
     const t=1-hand.age/RECALL;
     hand.x+=(hand.fromX-hand.x)*t*t;
     hand.z+=(hand.fromZ-hand.z)*t*t;

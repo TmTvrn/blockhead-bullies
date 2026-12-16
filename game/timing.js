@@ -1,5 +1,6 @@
 // Time to a committed hit at Pip's current position. This is a display
 // affordance only. It cannot open the guard or change a contact.
+import {rollIn} from './backbeat.js';
 import {snapIn} from './poles.js';
 import {skateIn} from './rotor.js';
 import {KILN} from './kiln.js';
@@ -100,7 +101,7 @@ function fromFoe(a,h){
 export function catchIn(f){
   if(f.relay)return f.relay.rescued||f.relay.missed?Infinity:f.relay.until;
   const h=f.hero;
-  let next=f.dangerIn??Infinity;
+  let next=f.backbeat?rollIn(f):f.dangerIn??Infinity;
   for(const a of f.foes){
     if(f.gate?.saw===a&&!f.gate.used&&distance(a,f.gate.entrance)<distance(a,h)-1.53)continue;
     next=min(next,fromFoe(a,h));

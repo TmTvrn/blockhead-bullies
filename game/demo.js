@@ -123,7 +123,16 @@ export function demoInput(f){
     if(phase==='hook'&&a.p>.1&&a.p<.25&&d<4)guard(a);
     if((phase==='spin'||phase==='flat'&&a.p>.04)&&d<4.6)move.jump=true;
   }
-  if(f.crownEcho&&f.crownEcho.phase!=='spin'){
+  if(f.backbeat&&!f.backbeat.returned){
+    const b=f.backbeat;
+    steer(0,0);
+    move.hit=false;
+    // Show both answers. Let the first line pass underneath, then
+    // turn the second back with the same button as the hammer lesson.
+    const due=catchIn(f);
+    if(b.row===1&&!b.passed&&due<.18)move.jump=true;
+    if(b.row===2&&!b.passed&&due<.08)guard(b);
+  }else if(f.crownEcho&&f.crownEcho.phase!=='spin'){
     // Jump the first sweep, then catch its echo on the diamond cue.
     const due=catchIn(f);
     if(f.crownEcho.beat>=2)move.hit=false;

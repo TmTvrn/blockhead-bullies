@@ -78,6 +78,9 @@ export function* alleyPilot(f,first=-1,detour=false){
     }
   }
   const rise=yard.roads.find(r=>r.b===peak&&Math.sign(r.x)===-first);
+  // Cut behind Big Bellows on the return trip. This keeps the takedown
+  // in view instead of walking straight off the top of the island.
+  if(detour&&first<0)yield* go(east.bx-2,rise.from+2);
   yield* go(rise.x,rise.from+2);
   yield* go(rise.x,rise.to-2);
   yield* go(peak.bx,peak.bz,finale);

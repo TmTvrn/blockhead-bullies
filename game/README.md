@@ -16,7 +16,7 @@ Double-click `dist/index.html` in a WebGL 2 browser. To choose a different desti
 
 ## First run
 
-Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, release movement and tap X as the two diamonds turn mint. The first chance to catch a blow slows down and shows the button below Pip. The lesson runs once per page load. On touch, tap Prism. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the mint arrows and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
+Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, release movement. The two hollow diamonds pull back, then close on Pip. Tap X as they turn solid mint. The first chance to catch a blow slows down and shows the button below Pip. The lesson runs once per page load. On touch, tap Prism. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the mint arrows and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
 
 - **Breaker Beach** starts you between two giant presses. Sidestep a Pogo Bonk so he lands on his twin. Claw Pincer Crawler and the tide pools click twice before they snap. Jump or catch the claws to reach Kit.
 - **Sawtooth Glacier** is west. Run north over the spring or use C at the gap. Jump the moving saw, sidestep the Frost Dasher and watch for the Bunker's returning ice blades. Move diagonally out of Death Roll's ice cross. Get off the snowflake before the ice falls, or catch it with X. Free Otto.
@@ -30,7 +30,11 @@ Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an o
 
 Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
 
+The Bruiser tries to cut off a runner. His sweep aims ahead while the line is dashed. Reverse direction when the lane turns solid, jump it or meet it with Prism.
+
 At half health, clear the shockwave and watch the Bruiser leap to one side. Jump or catch his spin across the stage. The landing leaves **Crown Echo** behind. The singers call out three beats in gate order. Their colors fill the organ keys from left to right. Jump the wave or catch its edge when the two diamonds turn mint. Knocking out the Bruiser silences the wave.
+
+After his first Fury combination, the Bruiser can leap to the organ for **Backbeat**. Two rows of keys sweep toward you three beats apart. Jump the leading red edge of each row, or catch either one with Prism to turn the keys mint and stun him. A first-row catch cancels the second. His normal opening after the hook still gives you time to finish the fight before Backbeat.
 
 Press **F** to see the islands, the heart and the two routes into Crown Peak. When a bell opens you can choose whether to fight the remaining bullies or make a run for it.
 
@@ -61,7 +65,7 @@ A cream circle marks a safe arrival. Dashed gold tracks you. Solid red fixes the
 
 **Prism** plants your feet when tapped at rest. Move and tap X to dash 4.2 metres. Steer up to 80° during the burst, then flow into a run, release to coast to a stop or pull back to brake a little short and reverse. A catch stops the dash on contact. Both dashes preserve an existing jump. You can queue C or V during a grounded Prism dash to jump or fire as its 150 ms catch window ends. A fresh X press in the last 50 ms of recharge remembers your direction even if you let go.
 
-The mint rails disappear at 150 ms and the panes then fold inward on a miss. A catch sends the field out from the point of impact and shoves nearby bullies up to three metres. The field catches for 0.15 seconds, even in midair or with both hands away. A miss leaves a 0.62 second recharge from the tap. A catch stops most attackers, recalls both hands and shortens the recharge to 0.12 seconds. The Bruiser still follows a jab with a hook. Holding the guard key cannot repeat a parry.
+The mint rails disappear at 150 ms and the panes then fold inward on a miss. A catch sends the field out from the point of impact and shoves nearby bullies up to three metres. The field catches for 0.15 seconds, even in midair or with both hands away. A miss leaves a 0.62 second recharge from the tap. A catch stops most attackers, recalls both hands and shortens the recharge to 0.12 seconds. On the islands a pair of hands already delivering an Encore finishes its flight before returning. You can bank another catch in the meantime. The Bruiser still follows a jab with a hook. Holding the guard key cannot repeat a parry.
 
 | Choice after a catch | Result |
 | --- | --- |

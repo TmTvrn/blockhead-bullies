@@ -203,3 +203,16 @@ test('the Bruiser’s triangle has an audible, unclipped strike and a decaying m
   assert.ok(energy(0)>energy(.38)&&energy(.38)>energy(1.1)&&energy(1.1)>.025);
   assert.equal(energy(1.55),0);
 });
+
+test('the piano lift, sweep and reversal have distinct unclipped cues',()=>{
+  const a=studio();
+  const notes=['keyLift','keyRush','keyReturn'].map(name=>{
+    a.play(name);
+    a.ctx.currentTime+=2;
+    const pcm=Array.from(a.active).at(-1).buffer.getChannelData(0);
+    assert.ok(pcm.every(n=>Number.isFinite(n)&&Math.abs(n)<1),name);
+    assert.ok(pcm.some(n=>Math.abs(n)>.05),name);
+    return pcm;
+  });
+  for(const [i,pcm] of notes.entries())assert.notDeepEqual(pcm,notes[(i+1)%3]);
+});

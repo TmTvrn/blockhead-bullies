@@ -6,6 +6,12 @@ import {HOOK,JAB} from './fight.js';
 // If Pip spent the catch on an Encore, a Duet is no longer possible.
 export function duelCue(f,touch=false){
   const a=f.crownDuel;
+  if(f.status==='live'&&f.backbeat){
+    const b=f.backbeat;
+    if(b.returned)return 'Reversed!  /  Fire your Encore';
+    if(b.row===2&&b.passed)return 'Both rows clear';
+    return b.row===1&&!b.passed?'Backbeat  /  Jump twice or catch':'Last row  /  Jump or catch';
+  }
   if(f.status==='live'&&f.crownEcho){
     if(f.crownEcho.phase==='spin')return 'Crown Echo  /  Three bells';
     if(f.crownEcho.phase==='cue')return ['','1','1  ·  2','1  ·  2  ·  3'][f.crownEcho.beat]+'   /   Jump or catch';

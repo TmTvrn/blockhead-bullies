@@ -52,8 +52,8 @@ export function populateYard(mask){
   // Keep the first two hammers a beat apart. The crab guards the tide
   // pools beyond the presses and joins only as Pip approaches the bell.
   bully('bonk',start,-2.65,.67,1.32);
-  bully('bonk',start,3.4,-2.2,2.64);
-  bully('pincer',start,-4.3,-8.8,.76);
+  bully('bonk',start,3.4,-2.2,3.16);
+  bully('pincer',start,-8.8,-8.8,2.1);
 
   bully('saw',left,-10.45,-24.7,.67,'frost');
   bully('bunker',left,-26.8,-23.5,1.24,'frost');

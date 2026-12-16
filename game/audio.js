@@ -168,6 +168,19 @@ function effect(ctx, name) {
       n(0, .096, 1080, 913, .107, 'bell')
       n(.025, .09, 567, 358, .094, 'reed')
       break
+    case 'keyLift':
+      // Let the organ breathe in before the whole keyboard sweeps out.
+      melody([50,57,62,65],.104,'reed',.39,.21)
+      noise(.029,.46,315,1130,.134,1.25,.19)
+      break
+    case 'keyRush':
+      thump(0,118,.33)
+      for (const pitch of [38,45,50]) n(0,.64,hz(pitch),hz(pitch),.14,'brass',3.1)
+      noise(.004,.55,3520,213,.226)
+      break
+    case 'keyReturn':
+      melody([74,77,81,86],.036,'bell',.42,.2)
+      break
     case 'triangle':
       // One D, with slightly detuned metal overtones and a hard contact.
       // The same note closes the concert after the crown comes off.

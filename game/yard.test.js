@@ -312,3 +312,17 @@ test('rear knockouts stay in shot without pitching the horizon or changing reduc
   for(let i=0;i<10;i++)tick();
   assert.equal(c.position.z,z);
 });
+
+test('the first beach catch teaches one hammer before a second attack starts',()=>{
+  const f=build(),beach=f.foes.filter(a=>a.kind==='bonk'||a.kind==='pincer');
+  let first;
+  for(const input of alleyPilot(f,-1,true)){
+    f.step(input);
+    const threats=beach.filter(a=>a.phase==='wind'||a.phase==='strike');
+    if(!first&&threats.length)first=threats[0];
+    assert.ok(threats.every(a=>a===first));
+    if(first?.phase==='stun')break;
+  }
+  assert.equal(first?.kind,'bonk');
+  assert.equal(first.phase,'stun');
+});

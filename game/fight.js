@@ -1,3 +1,4 @@
+import {startRoll,tickRoll,rollDuration} from './backbeat.js';
 import {launch,glideStep,recordTravel,RUN} from './dash.js';
 export {GLIDE} from './dash.js';
 import {acquire,cancelWindup,equip,recallHands,tickHands,windShot} from './hands.js';
@@ -27,7 +28,7 @@ export const JAB={duration:.34,reach:1.42,r:1.2,start:.16,end:.48,speed:5.3,stop
 export const HOOK={duration:.56,reach:1.07,r:1.98,start:.25,end:.74};
 export const RING={start:.1,speed:8,edge:.28};
 export const ECHO={beats:3,cue:1,rest:.24};
-const CROWN={range:3,hookWind:.67,furyWind:.63,step:9};
+const CROWN={sweep:9,range:3,hookWind:.67,furyWind:.63,step:9};
 export const roster = {
   bonk:    ['Pogo Bonk',     20,.95, 3.05,8.8,1.06, 'Catch the hammer with Prism, then shoot both hands.'],
   kick:    ['Dropkick',      18,.89, 3.9, 8,   .96, 'Catch the boots just before impact, then fire an Encore.'],
@@ -108,6 +109,19 @@ export const enemy=(kind,x,z,wait)=>{
   return {name,kind,x,z,y:0,r,speed,range,wind,hp,max:hp,yaw:0,move:0,travel:0,
     phase:'idle',duration:wait,p:0,cycle:0,flash:0,vx:0,vz:0,contacts:new Set()};
 };
+
+const calm=['jab','spin','flat'],fury=['spin','jab','flat','jab'];
+const pattern=a=>a.enraged?fury:calm;
+const sweeping=k=>k==='spin'||k==='flat';
+// Step across Pip's route. Predict from the visible stride and never aim
+// through the opposite rail or let a run straight at him flip his yaw.
+function cutOff(a,h,d,reach){
+  if(!h.move||h.phase==='stun')return;
+  const u=min(.9*d,h.move*reach);
+  const spot={x:h.x+sin(h.moveYaw)*u,z:h.z+cos(h.moveYaw)*u};
+  constrain(spot,h.r,arena);
+  face(a,spot);
+}
 
 // Derive the warning and the actual motion from the same locked coordinates.
 const mix=(x,y,p)=>x+(y-x)*p;
@@ -205,13 +219,13 @@ export class Fight {
   }
   get crownGuard(){
     const a=this.crownDuel;
-    return !!(a&&!a.deflected&&['bound','wind','jab','hook','spin','flat'].includes(a.phase));
+    return !!(a&&!a.deflected&&['conduct','bound','wind','jab','hook','spin','flat'].includes(a.phase));
   }
   // One continuous run. The schedule advances in place and never resets the hero.
   spawn(index,pack){
     this.index=index;
     this.foes=[];this.rings=[];this.gate=null;
-    this.crownEcho=null;
+    this.crownEcho=this.backbeat=null;
     this.status='live';
     this.timer=0;this.nextAttack=0;this.entryCount=0;
     this.chapter(index,pack);
@@ -304,6 +318,9 @@ export class Fight {
       }
     }
     this.rings=this.rings.filter(w=>w.r<(this.city?11:22));
+    if(this.backbeat&&tickRoll(this,this.crownDuel)){
+      phase(this.crownDuel,'stun',1.23);
+    }
     this.pressure(dt);
     acquire(this);
     if(!this.hero.hp){
@@ -433,7 +450,7 @@ export class Fight {
       h.fist=h.counter=h.dash=0;
       h.parry=.12;
       h.glide=false;
-      recallHands(h);
+      recallHands(h,this.compact);
       h.inv=max(h.inv,.24);
       // Leave Shoot up between two catches to bank a stronger pair. A
       // third consecutive catch completes the chord and repairs one heart.
@@ -541,6 +558,7 @@ export class Fight {
     this.freeze=max(this.freeze,!a.hp?KO.stop:duet?.083:n>1?.049:.024);
     if(!a.hp){
       const finale=a.kind==='bruiser';
+      if(finale)this.backbeat=null;
       if(finale&&this.crownEcho){
         // A knockout during the count or wave earns a clean finish.
         if(this.crownEcho.wave)this.crownEcho.wave.passed=true;
@@ -619,6 +637,12 @@ export class Fight {
     if(a.mode==='vault')return planVault(a,this.hero);
     if(a.mode==='poles')return; // The field only needs the facing direction.
     if(a.mode==='bomb')return;
+    if(a===this.crownDuel&&sweeping(a.mode)){
+      // Lead only during the dashed windup. After the red lock a stop,
+      // reversal, jump or catch can beat the same committed lane.
+      const t=min(1,a.p*a.duration/(a.duration-a.lockTime));
+      cutOff(a,this.hero,length,7*t);
+    }
     const reach={bonk:length,drill:length,kick:9.95,mimic:3.63,saw:24.83,jab:2.13,hook:1.07,spin:11.16,flat:12.14,wizard:0};
     a.length=reach[a.mode];
     a.aim=along(a,a.length);
@@ -648,7 +672,7 @@ export class Fight {
     this.event('wizardWind',wizard);
   }
   prepare(a,follow=false){
-    const sequence=a.enraged?['spin','jab','flat','jab']:['jab','spin','flat'];
+    const sequence=pattern(a);
     a.mode=follow?'hook':a.kind==='bruiser'?sequence[a.cycle++%sequence.length]:a.kind;
     if(a===this.crownDuel&&a.enraged&&a.mode==='spin'&&a.cycle===1){
       this.crownEcho={phase:'spin',at:this.time,beat:0,wave:null};
@@ -866,12 +890,21 @@ export class Fight {
       if(a.p===1)this.prepare(a);
       return;
     }
+    if(a.phase==='conduct'){
+      if(!this.backbeat)phase(a,'recover',.87);
+      return;
+    }
     if(a.phase==='idle'){
       face(a,h);
       const d=dist(a,h);
       // Get inside the first punch's reach before committing. A stationary
       // stream of shots used to hold him outside the whole combination.
-      const range=a===this.crownDuel?CROWN.range:a.range;
+      let range=a.range;
+      if(a===this.crownDuel){
+        const sequence=pattern(a);
+        range=sweeping(sequence[a.cycle%sequence.length])?CROWN.sweep:CROWN.range;
+        if(d>CROWN.range+.1)cutOff(a,h,d,3.5);
+      }
       const retreat=d<(a.element==='arcane'?5.8:({wizard:5.8,rotor:5.5,saw:3,bunker:4,walker:4.5,vault:4.7,wheel:3.5}[a.kind]??1.36));
       if(d>range*.83||retreat){
         const step=(retreat?-1:1)*a.speed*dt;
@@ -943,6 +976,14 @@ export class Fight {
       a.y*=.8;
       if(a.p>=1&&a.kind==='stepper')a.stamp=null;
       if(a.p>=1&&a.mode==='pop')a.mode='bomb';
+      // Finish the full hook opening before the one piano break. A
+      // perfect player can finish him here, even before the organ starts.
+      if(a.p>=1&&a===this.crownDuel&&a.enraged&&a.phase==='recover'&&a.mode==='hook'&&a.cycle===2){
+        a.vx=a.vz=0;a.locked=false;a.mode='conduct';
+        phase(a,'conduct',rollDuration);
+        startRoll(this,a);
+        return;
+      }
       if(a.p>=1) phase(a,'idle',a.kind==='wizard'?.87:a.enraged?.09:a.kind==='bruiser'?.18:.38);
     }else{
       const p=a.p;
