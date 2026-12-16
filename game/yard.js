@@ -58,7 +58,7 @@ export function populateYard(mask){
 
   // Launchers cover different lanes. Take the inner path to fight
   // Walker first, or run wide to interrupt Vault's four landings.
-  bully('walker',right,13.5,-22.6,.54,'lava');
+  bully('walker',right,16.5,-22.6,.54,'lava');
   bully('vault',right,27.4,-23.7,1.25,'lava');
   bully('die',right,18.8,-31.8,.83,'kiln');
 
@@ -114,7 +114,7 @@ export function yardTip(f){
     return 'Jump the roller   ·   X catches the spikes';
   if(h.riposte>0&&f.targetFoe)return h.chord>1?'Duet!   ·   V fires a stronger Encore':'Caught!   ·   V fires both hands for an Encore';
   if(f.flashTime>0&&i===f.checkpoint&&f.time-(f.sungAt||0)<1.85)return f.message;
-  if(i===finale)return f.ringing(i)?'Ring the bell to challenge the Bruiser':
+  if(i===finale)return f.ringing(i)?'Move to the mint note   ·   V calls the Bruiser':
     'Catch one hit or beat a guard to challenge the Bruiser';
   if(f.mask===7)return 'Both bridges are up   ·   Head north to the Bruiser';
   if(i!=null&&yardOpen(f.mask,i)){

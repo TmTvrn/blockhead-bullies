@@ -5,7 +5,8 @@ import {City} from './city.js';
 import {Song,finale} from './song.js';
 import {CityView} from './cityView.js';
 import {makeRecital} from './islesStage.js';
-import {JAB,HOOK,KO} from './fight.js';
+import {JAB,HOOK,KO,ECHO} from './fight.js';
+import {voiceColors} from './palette.js';
 import {makeIslands} from './islands.js';
 import {yardFloor} from './yardFloor.js';
 import {yard} from './yard.js';
@@ -122,4 +123,57 @@ test('the concert transforms only Crown Peak and restores the songbook on restar
   assert.equal(view.recital.visible,false);
   assert.equal(view.rim.visible,true);
   assert.equal(view.tide.visible,false);
+});
+
+
+test('Fury opens the hall until knockout, with a stone for each of the three voices',()=>{
+  const stage=makeRecital(),pipes=stage.getObjectByName('Echo pipes');
+  const sky=stage.getObjectByName('Last sunset'),crown=stage.getObjectByName('Three voices');
+  const boss={kind:'bruiser',phase:'idle',p:0},f={foes:[boss],time:8,hero:{x:0,catchAt:-Infinity}};
+  const play=(phase,p,reduce=false)=>{
+    Object.assign(boss,{phase,p});
+    stage.play(f,1,reduce);
+  };
+  const inner=()=>Math.abs(pipes.instanceMatrix.array[12]);
+  const stones=()=>{
+    const {color}=crown.geometry.attributes,colors=new Set(),swatch=new Color();
+    for(let i=0;i<color.count;i++)colors.add(swatch.fromBufferAttribute(color,i).getHex());
+    return [1,0,2].filter(i=>colors.has(voiceColors[i]));
+  };
+  play('idle',0);
+  const home=inner();
+  assert.ok(!sky.visible&&!crown.visible);
+  boss.enraged=true;
+  play('roar',.42);
+  const rising=inner();
+  play('spin',.44);
+  const full=inner(),sunset=sky.geometry.attributes.color.array.slice();
+  assert.ok(home<rising&&rising<full);
+  assert.ok(crown.visible&&sky.visible);
+  assert.deepEqual(stones(),[]);
+  for(let i=1;i<=ECHO.beats;i++){
+    f.crownEcho={phase:'cue',beat:i,at:8};
+    f.time=8+ECHO.cue*(i-.5)/ECHO.beats;
+    play('recover',i*.18);
+    assert.deepEqual(stones(),[1,0,2].slice(0,i));
+  }
+  f.crownEcho.phase='ring';
+  play('recover',.9);
+  assert.deepEqual(stones(),[1,0,2]);
+  f.crownEcho=null;
+  play('idle',0);
+  assert.deepEqual(stones(),[]);
+  assert.equal(inner(),full);
+  assert.ok(crown.visible);
+  play('die',KO.land);
+  assert.ok(!crown.visible&&sky.visible);
+  assert.notDeepEqual(sky.geometry.attributes.color.array,sunset);
+  play('roar',.1,true);
+  const reduced=pipes.instanceMatrix.array.slice();
+  play('spin',.64,true);
+  assert.deepEqual(pipes.instanceMatrix.array,reduced);
+  boss.enraged=false;
+  play('enter',0);
+  assert.ok(!sky.visible&&!crown.visible);
+  assert.equal(inner(),home);
 });

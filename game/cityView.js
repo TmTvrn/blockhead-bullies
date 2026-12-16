@@ -526,7 +526,7 @@ function courtPull(z){
   const middle=yard.decks[1],peak=yard.last;
   const depth=p=>ease((p.z+4.5-z)/(p.z+4.5-p.bz));
   return 3.35*depth(yard.first)*(1-ease((yard.first.bz-z)/12))+
-    5.93*depth(middle)*(1-ease((middle.bz-z)/12))+
+    7.44*depth(middle)*(1-ease((middle.bz-z)/12))+
     7.55*depth(peak);
 }
 

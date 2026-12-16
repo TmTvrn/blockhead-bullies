@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Camera,Color,InstancedMesh,Matrix4,Raycaster,Vector3} from 'three';
+import {Box3,Camera,Color,InstancedMesh,Matrix4,Raycaster,Vector3} from 'three';
 import {classic,ivory} from './palette.js';
-import {Fight,STEP,vaultArc} from './fight.js';
+import {Fight,PARADE,SALVO,STEP,vaultArc} from './fight.js';
+import {makeActor} from './cast.js';
 import {flyRocket,makeFire,makeRocket} from './rockets.js';
 import {View} from './view.js';
 
@@ -94,6 +95,50 @@ test('the flame stays behind the red tip on ascent, descent and a vertical toss'
 });
 
 for(const kind of ['walker','vault']){
+  test(kind+' fires from each marked socket, then recoils on its own footing',()=>{
+    const f=new Fight(undefined,kind),a=f.foes[0];
+    Object.assign(a,{element:'lava',x:-3,z:-2});
+    f.prepare(a);f.lock(a);
+    const {root,pose}=makeActor(kind,'lava'),walker=kind==='walker';
+    root.position.set(a.x,0,a.z);root.rotation.y=a.yaw;
+    const find=name=>root.getObjectByName(name);
+    const schedule=walker?PARADE:SALVO;
+    const frame=t=>pose({...a,phase:'strike',time:3+t,p:t/schedule.duration});
+    const boots=walker?PARADE.stamps.map((_,i)=>find('walkerBoot'+i)):[find('vaultBootL'),find('vaultBootR')];
+    const core=find(walker?'walkerHips':'vaultChest');
+    frame(0);
+    const feet=boots.map(b=>b.position.clone()),ready=core.position.clone();
+    for(const [i,{from}] of a.shots.entries()){
+      const t=i*schedule.interval;
+      frame(t);
+      const socket=find((walker?'walkerPort':'vaultTip')+i);
+      // Walker ports pivot at the opening. The Vault pivots halfway
+      // along each pyramid, whose point touches the release mark.
+      const at=socket.localToWorld(new Vector3(0,0,walker?0:.343/2));
+      assert.ok(at.distanceTo(from)<.003);
+      frame(t+.07);
+      for(const [j,boot] of boots.entries()){
+        if(walker&&i===j)assert.ok(boot.position.y>.7);
+        else assert.deepEqual(boot.position,feet[j]);
+      }
+      assert.ok(walker?core.position.y>ready.y+.18:core.position.y<ready.y-.22);
+      assert.ok(core.position.z<ready.z-.25);
+    }
+  });
+
+  test(kind+' keeps the wider lava boots above the floor through stamps and hit reactions',()=>{
+    const {root,pose}=makeActor(kind,'lava'),box=new Box3();
+    for(const phase of ['idle','wind','strike','recover','stun']){
+      for(let i=0;i<=48;i++){
+        const p=i/48;
+        pose({time:4+2*p,phase,p,move:phase==='idle'?1:0,flash:i%2});
+        root.updateMatrixWorld();
+        box.setFromObject(root,true);
+        assert.ok(box.min.y>=-.01,phase+' '+p);
+      }
+    }
+  });
+
   test(kind+' keeps every warning and landing on the same tick in Lava Launch and Arcade',()=>{
     const f=new Fight(undefined,kind),a=f.foes[0],marks=[];
     const view={

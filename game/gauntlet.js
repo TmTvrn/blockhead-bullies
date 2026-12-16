@@ -29,6 +29,7 @@ const samples=[
   ['slip',f=>f.hero.counter>0&&f.hero.y>.42,6],
   ['fury',f=>boss(f)?.phase==='roar'&&boss(f).p>=.62],
   ['fury_attack',f=>boss(f)?.enraged&&['spin','flat','hook','jab'].includes(boss(f).phase)&&boss(f).p>.24],
+  ['first_bell',f=>f.crownEcho?.phase==='cue'&&f.crownEcho.beat===1,12],
   ['count_in',f=>f.crownEcho?.phase==='cue'&&f.crownEcho.beat===3,9],
   ['echo',f=>f.crownEcho?.wave?.r>1.25],
   ['echo_return',f=>f.parries>=3&&!f.crownEcho,16],
@@ -54,16 +55,52 @@ function hudText(){
   }
   return result;
 }
-export function createRun({current,reset,frame,drive,view,finish}){
-  let route,ticks,inputs;
-  return index=>{
+// Keep a fixed 30 Hz grid and insert any checkpoints between grid ticks.
+// An inserted frame takes only its share of the time until the next grid tick.
+const stride=Math.round(1/(30*STEP));
+function continuousFrames(view,drawGame,finish){
+  const {floor,sparks,renderer}=view;
+  const capacity={warningVertices:floor.pos.count,warningIndices:floor.indices.count,sparks:sparks.instanceMatrix.count};
+  const report={frames:0,extraFrames:0,capacity,peaks:{},peakTicks:{}};
+  let last=-1;
+  function paint(tick,won=false){
+    if(last===tick)return;
+    if(tick-last>stride)throw Error('Skipped continuous frame at tick '+tick);
+    if(won)finish();
+    else drawGame(last<0?0:(tick-last)*STEP);
+    last=tick;
+    const {render,memory,programs}=renderer.info;
+    if(!render.calls||!render.triangles||renderer.getContext().isContextLost())
+      throw Error('Missing WebGL frame at tick '+tick);
+    report.frames++;
+    if(tick%stride)report.extraFrames++;
+    const counts={calls:render.calls,triangles:render.triangles,warningVertices:floor.n,
+      warningIndices:floor.i,sparks:sparks.count,geometries:memory.geometries,
+      textures:memory.textures,programs:programs.length};
+    for(const [key,value] of Object.entries(counts)){
+      if(!Number.isFinite(value)||value<0||(key in capacity&&value>capacity[key]))
+        throw Error('Invalid '+key+' at tick '+tick);
+      if(key in report.peaks&&value<=report.peaks[key])continue;
+      report.peaks[key]=value;
+      report.peakTicks[key]=tick;
+    }
+  }
+  return {paint,report};
+}
+
+export function createRun({current,reset,drawGame,snapshot,drive,view,finish}){
+  let route,ticks,inputs,frames;
+  return (index,continuous=false)=>{
     if(index===0){
       reset();route=alleyPilot(current(),-1,true);
+      frames=continuous?continuousFrames(view,drawGame,finish):null;
       ticks=0;inputs={fireTicks:0,jumpTicks:0,guardTicks:0,moveTicks:0};
     }
     const [label,match,delay=0]=samples[index];
     const advance=()=>{
       const f=current();
+      // Render before leaving the tick, once we know it wasn't a checkpoint.
+      if(frames&&ticks%stride===0)frames.paint(ticks);
       if(++ticks>120*120||f.status!=='live')throw Error('Missed '+label+' at '+ticks+' '+f.status+' '+f.title);
       const move=f.city?route.next().value:demoInput(f);
       if(!move)throw Error('Pilot stopped before '+label);
@@ -71,14 +108,17 @@ export function createRun({current,reset,frame,drive,view,finish}){
       if(move.parry)inputs.guardTicks++;
       if(move.jump)inputs.jumpTicks++;
       if(move.x||move.z)inputs.moveTicks++;
-      drive(move);
+      drive(move,!!frames);
     };
     while(!match(current()))advance();
     for(let i=0;i<delay;i++)advance();
-    const f=current(),start=performance.now(),snap=frame();
+    const f=current(),start=performance.now();
+    if(frames)frames.paint(ticks,f.status==='win');
+    else drawGame(0);
+    const snap=snapshot();
     if(snap.tickNumber!==ticks)throw Error('Incorrect frame index');
     if(f.status==='win'){
-      finish();
+      if(!frames)finish();
       if(view.singerCount!==3||!view.actors.bruiser.root.visible)throw Error('Incomplete curtain call');
     }
     const {calls,triangles}=view.renderer.info.render;
@@ -86,6 +126,7 @@ export function createRun({current,reset,frame,drive,view,finish}){
     const hud=hudText();
     if(hud.bossBar&&hud.bossBar.hp!==boss(f)?.hp)throw Error('HUD reports stale boss health');
     if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
+    const last=index===samples.length-1;
     return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
       scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,tuned:f.tuned,
       guard:f.crownGuard,charge:f.hero.chord,parries:f.parries+(f.city?0:f.short.parries),
@@ -93,6 +134,6 @@ export function createRun({current,reset,frame,drive,view,finish}){
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
       hud,calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
       sparkCapacity:view.sparks.instanceMatrix.count,choir:view.singerCount,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,
-      submitMs,last:index===samples.length-1};
+      submitMs,last,...(frames&&last?{continuous:frames.report}:{})};
   };
 }

@@ -1067,32 +1067,53 @@ function buildBunker(part,body,face,element){
   };
 }
 
-function buildVault(part,body,face){
+function buildVault(part,body,face,element){
+  const lava=element==='lava';
   const chest=part(body,({box,drum})=>{
     // Recess the spine into the four square pods. The red rear caps
     // repeat the loaded pattern from behind without duplicating the tips.
     box(ink,0,0,0,1.457,1.457,.76);
     drum(blue,0,-.854,0,.362,.766,.302,6);
     for(const d of sides){
-      drum(ink,.862*d,0,0,.311,.311,.221,6,0,0,half);
-      drum(red,.974*d,0,0,.191,.191,.071,6,0,0,half);
+      // The two square tiers wrap around the sides on Lava Launch.
+      // Keep the silhouette angular beside Big Bellows' round cheeks.
+      if(lava)box(ink,.856*d,0,-.067,.264,1.357,.88);
+      else{
+        drum(ink,.862*d,0,0,.311,.311,.221,6,0,0,half);
+        drum(red,.974*d,0,0,.191,.191,.071,6,0,0,half);
+      }
       for(const row of sides){
         box(blue,d*.39,row*.39,0,.736,.736,.98);
         box(ink,d*.39,row*.39,0,.603,.603,1.043);
         box(red,d*.39,row*.39,-.536,.394,.394,.086);
+        if(lava){
+          box(blue,.925*d,row*.376,-.081,.34,.642,1.041);
+          box(red,1.104*d,row*.376,-.163,.173,.416,.714);
+        }
       }
     }
   });
-  const head=part(chest,({box})=>box(gold,0,0,0,.838,.838,.838),0,1.133,.048);
-  const act=face(head,.838);
+  chest.name='vaultChest';
+  const size=lava?.946:.838;
+  const head=part(chest,({box})=>box(gold,0,0,0,size,size,size),0,1.133,.048);
+  const act=face(head,size);
   const boots=sides.map(d=>{
-    const foot=part(body,({box,poly})=>{
+    const foot=part(body,({box,poly,shell})=>{
+      if(lava){
+        // The long red heels are the fulcrum when the chest snaps back.
+        shell([[0,.453,.737,ink,.087],[.132,.453,.737,ink,.087],
+          [.32,.425,.702,red,.07],[.612,.39,.46,red,-.151],
+          [.715,.366,.416,ink,-.14]]);
+        box(blue,-.159*d,.887,-.148,.536,.943,.51,0,0,.547*d);
+        return;
+      }
       box(blue,-.107*d,.721,-.061,.417,.796,.421,0,0,.46*d);
       // The out-turned square toes echo the shape of the four pods.
       box(ink,0,.555,-.071,.577,.127,.536);
       box(ink,0,.066,.136,.67,.132,1.055);
       poly(red,[.373,.121,.314,.549,-.19,.549,-.255,.337,-.592,.26,-.65,.121],0,.65,-.325,0,0,half);
     });
+    foot.name=d<0?'vaultBootL':'vaultBootR';
     return {d,foot};
   });
   // Local order is upper left, upper right, lower left, lower right.
@@ -1101,6 +1122,7 @@ function buildVault(part,body,face){
     const tip=part(chest,({drum})=>{
       drum(red,0,0,0,.343,0,.343,4,half,0,PI/4);
     },i%2 ? .39:-.39,i<2 ? .39:-.39,.659);
+    tip.name='vaultTip'+i;
     ammo.push(tip);
   }
   return (t,k,p,m,w,c)=>{
@@ -1113,15 +1135,35 @@ function buildVault(part,body,face){
     const fall=recover?beat(p,0,.176,.266,.63):0;
     const brace=wind?ease(p/.568):strike?1:recover?1-ease((p-.46)/.467):0;
     const laugh=sin(t*11)*(1-.74*brace)+kick;
-    const step=sin(t*10.48)*m*(1-brace);
+    const step=sin(t*(lava?7.5:10.48))*m*(1-brace);
     chest.position.set(.081*step-.066*kick*side,1.643+.017*brace+.058*Math.abs(step)+.066*kick-.234*fall,
       -.228*kick-.131*fall);
     chest.rotation.set(-.128-.202*brace-.16*kick+.272*fall+.06*c.tuck,0,
       (1-brace)*(.071*sin(t*3.5)+.103*step)+.185*side*kick+.092*fall);
     head.position.y=1.129+.052*laugh+.053*kick;
     head.rotation.set(-.162+.134*brace-.209*kick,-.477*sin(c.yaw),.108+.184*laugh+.292*side*kick-.442*fall);
+    // Plant both heels, compress, and spring back onto the four fixed
+    // release positions. The knees take the load without a hopping foot.
+    const sit=lava&&wind?beat(p,.19,.51,.673,1):0;
+    const spring=lava&&strike?beat(dt,.118,.197,.216,.313):0;
+    if(lava){
+      chest.position.y+=.155*(1-brace)-.409*sit-.331*kick+.127*spring;
+      chest.position.z+=.132*sit-.196*kick+.119*spring;
+      chest.rotation.x+=.284*sit-.16*kick+.096*spring;
+      chest.rotation.z-=.143*side*kick;
+      head.position.y+=.075+.104*kick;
+      head.rotation.x-=.245*sit;
+    }
     act(fall>.337?'dazed':strike&&seconds>1.426||recover&&p<.11?'shock':kick>.47?'chuckle':wind&&p>.44?'grit':'idle');
     for(const {d,foot} of boots){
+      if(lava){
+        const lift=max(0,d*step);
+        foot.position.set(d*(.694+.253*brace),.263*lift+.203*c.tuck,
+          -.046+d*(.296*step+.258*brace));
+        foot.rotation.set(-.214*lift+.286*c.tuck,d*(.219+.119*brace),0);
+        foot.scale.y=1-.142*sit-.151*kick+.089*spring;
+        continue;
+      }
       const hop=d===side?kick:0;
       foot.position.set(d*(.698+.116*brace),.196*max(0,step*d)+.225*hop+.203*c.tuck,
         -.046+.118*step*d+.144*hop);
@@ -1245,24 +1287,31 @@ function buildPincer(part,body,face){
 
 // Four permanently hollow cheek ports flank an exposed cube. Each is
 // animated independently so the last launch is readable even in profile.
-function buildWalker(part,body,face){
+function buildWalker(part,body,face,element){
+  const lava=element==='lava';
+  // Longer links keep a bent knee visible above the wider lava stance.
+  const link=lava?1.158:.95;
   const hips=part(body,({drum,box})=>{
     drum(blue,0,0,0,.624,.69,.342,8,0,PI/8);
     drum(ink,0,.237,0,.389,.389,.162,6);
     box(blue,0,.78,-.27,1.89,.523,.215);
   });
+  hips.name='walkerHips';
   const head=part(hips,({box})=>box(gold,0,0,0,1.197,1.197,1.19),0,.78,0);
   const act=face(head,1.197,.604);
   const legs=[];
   for(let i=0;i<4;i++){
     const d=i%2?1:-1,f=i<2?-1:1;
     const thigh=part(body,({box,drum})=>{
-      box(blue,0,0,0,.349,1,.334);
-      for(const s of sides)drum(ink,0,.5*s,0,.256,.256,.436,6,0,0,half);
+      box(blue,0,0,0,lava?.417:.349,1,lava?.382:.334);
+      const r=lava?.296:.256;
+      for(const s of sides)drum(ink,0,.5*s,0,r,r,lava?.494:.436,6,0,0,half);
     });
     // A splayed boot, tapered shin and heavy knee make each of the
     // four weight transfers legible before the corresponding shot.
-    const shin=part(body,({shell})=>shell([
+    const shin=part(body,({shell})=>shell(lava?[
+      [-.46,.211,.202,blue],[-.092,.222,.219,blue],[.48,.143,.137,blue]
+    ]:[
       [-.46,.145,.14,blue], [.214,.191,.183,blue], [.48,.161,.15,blue]
     ]));
     const foot=part(body,({shell,box})=>{
@@ -1270,6 +1319,7 @@ function buildWalker(part,body,face){
         [.165,.257,.414,blue,.079],[.28,.206,.202,blue,-.014]]);
       box(ink,0,.283,0,.438,.146,.391);
     });
+    if(lava)foot.scale.set(1.32,1.19,1.21);
     foot.name='walkerBoot'+i;
     const port=part(hips,({drum,add})=>{
       drum(blue,0,0,-.954,.335,.335,.583,6,half,0,PI/6);
@@ -1293,7 +1343,8 @@ function buildWalker(part,body,face){
     const brace=wind?ease(p/.77):strike?1:recover?1-ease((p-.25)/.545):0;
     const fold=strike?ease((p-.675)/.325):recover?1-ease((p-.23)/.397):0;
     const wobble=recover?recoil(p,1.64):0;
-    const strut=m*sin(t*11.6)*(1-brace);
+    const gait=t*(lava?8.38:11.6);
+    const strut=m*sin(gait)*(1-brace);
     const sway=sin(t*3.48)*(1-brace);
     const cock=wind?beat(p,.637,.764,.862,1):0;
     hips.position.set(.054*strut-.074*shotSide*kick+.154*wobble,
@@ -1301,6 +1352,15 @@ function buildWalker(part,body,face){
       -.195*kick-.101*cock+.134*fold);
     hips.rotation.set(-.063*(1-brace)-.192*kick+.111*fold+.16*wobble,
       .076*strut,.115*strut+.134*shotSide*kick-.174*fold+.137*wobble);
+    if(lava){
+      // Throw the weight onto the other three feet. Each port is back
+      // over its original mark before the following shot leaves.
+      hips.position.x+=.121*strut-.189*shotSide*kick;
+      hips.position.y+=.105*Math.abs(strut)-.102*step+.116*kick-.141*cock;
+      hips.position.z-=.107*kick;
+      hips.rotation.z+=.091*strut+.121*shotSide*kick;
+      hips.rotation.y+=.134*shotSide*kick;
+    }
     head.rotation.set(-.187-.156*kick-.059*fold,-.307*sin(c.yaw),.082*sway+.194*shotSide*kick+.222*wobble);
     head.position.y=.78+.079*kick+.072*step;
     act(fold>.3?'shock':recover&&p<.68?'dazed':strike?kick>.33?'chuckle':'manic':
@@ -1312,10 +1372,17 @@ function buildWalker(part,body,face){
       const fire=i===shot?kick:0;
       port.position.set(d*(.90+.119*up),i<2?1.07:.49,.82-.332*fire-.163*(1-brace)+.069*cock);
       port.rotation.set(-.148*up-.102*(1-brace),d*(.216*up+.099*(1-brace)),0);
-      const walk=m*d*f*(1-brace),swing=sin(11.6*t)*walk;
-      const rise=max(0,walk*cos(11.6*t))*.258+.483*up+.421*fire+.29*c.tuck;
+      const walk=m*d*f*(1-brace),swing=sin(gait)*walk;
+      const rise=max(0,walk*cos(gait))*(lava?.433:.258)
+        +(lava?.739:.483)*up+(lava?.793:.421)*fire+.29*c.tuck;
       foot.position.set(d*(1.077-.107*f+.238*planted+.094*up+.162*fire),rise,
         f*(.89+.154*planted+.247*fire)+.287*swing);
+      if(lava){
+        foot.position.x+=d*(.094+.206*fire);
+        foot.position.z+=f*(.129-.49*fire)+.144*swing;
+        port.position.x+=d*(.123*(1-brace)+.209*fire);
+        port.position.z-=.216*fire;
+      }
       foot.rotation.set(-.26*rise,-.053*d+d*(f>0?.59:2.54),.257*d*rise,'YXZ');
       // Solve a two-link knee in its radial plane. Planting another
       // foot or lifting a cheek never drags the other toes along.
@@ -1323,7 +1390,7 @@ function buildWalker(part,body,face){
       ankle.set(0,.165,0).applyQuaternion(foot.quaternion).add(foot.position);
       const x=ankle.x-hip.x,y=ankle.y-hip.y,z=ankle.z-hip.z;
       const r=Math.hypot(x,z),dist=Math.hypot(r,y);
-      const out=Math.sqrt(max(0,.95**2-dist**2/4))/dist;
+      const out=Math.sqrt(max(0,link**2-dist**2/4))/dist;
       knee.lerpVectors(hip,ankle,.5);
       knee.x-=y*x/r*out;knee.z-=y*z/r*out;knee.y+=r*out;
       between(thigh,hip,knee);
@@ -1628,6 +1695,10 @@ export function makeActor(kind,element){
     // The wide stances need room for rear toes to clear the floor.
     const hop=kind==='walker'?.66:kind==='pincer'?.54:.218;
     body.position.y=(k==='show' ? .04*sin(t*4):0)+hop*recoilHit;
+    if(element==='lava'&&(kind==='walker'||kind==='vault')){
+      // Account for the longer heels when the entire rig pitches on a hit.
+      body.position.y+=.15*recoilHit+(kind==='walker'?.257:.132)*impact;
+    }
     body.scale.set(1+.435*press,1-press,1+.361*press);
     animate(loop,k,p,m,w,c);
     const blend=1-ease((t-blendStart)/blendTime);

@@ -3,7 +3,8 @@
 import * as T from 'three';
 import {solid} from './relayView.js';
 import {voiceColors} from './palette.js';
-import {JAB,HOOK,KO} from './fight.js';
+import {JAB,HOOK,KO,ECHO} from './fight.js';
+import {makeFacade} from './crownFacade.js';
 
 const {PI,sin,cos,min,max,abs}=Math;
 const sides=[-1,1],sat=x=>min(1,max(0,x));
@@ -178,43 +179,58 @@ export function makeRecital(){
   keys.name='Answering keys';
   keys.instanceMatrix.setUsage(T.DynamicDrawUsage);
   keys.frustumCulled=false;
-  const pipes=organPipes();
-  root.add(keys,pipes);
+  const pipes=organPipes(),hall=makeFacade();
+  root.add(keys,pipes,hall);
   const pose=new T.Object3D(),lamp=new T.Color(),off=new T.Color(0x3c2858);
   const light=new T.Color(),fury=new T.Color(0xff8851);
   const hushed=new T.Color(0x724685),roar=new T.Color(0xae4565);
   const live=new T.Color(0xffac6d);
+  const drape=[2.04,2.68,2.22,1.75,1.41,1.83,2.51,3.36];
   const chord=[1,0,2].map(i=>new T.Color(voiceColors[i]));
   root.play=(f,entry,reduce)=>{
     root.scale.y=.01+.99*entry;
     const boss=f.foes.find(a=>a.kind==='bruiser');
     const phase=boss?.phase,q=boss?.p||0;
-    const win=phase==='die'?ease((q-KO.split)/.3):0;
-    const heat=boss?.enraged?(phase==='roar'?ease((q-.23)/.34):1-win):0;
-    const time=f.time,beat=time*111/60;
+    // Opening the wings is permanent for this fight. The Crown itself
+    // falls with the knockout, revealing the cool sky behind the choir.
+    const win=phase==='die'?(reduce?1:ease((q-KO.split)/.3)):0;
+    const open=!boss?.enraged?0:phase==='roar'&&!reduce?ease((q-.18)/.48):1;
+    const heat=open*(1-win);
+    const time=f.time,beat=time*111/60,e=f.crownEcho;
+    const bells=e?.phase==='cue'?e.beat:e?.phase==='ring'?ECHO.beats:0;
+    hall.play(open,win,bells);
+    // Catch the same light on the wooden frame and foreground piano.
+    // The combat floor, strike markings and singer models stay untouched.
+    frame.material.color.setRGB(1+.64*heat-.13*win,1-.15*heat+.27*win,1-.38*heat+.14*win);
+    const count=!reduce&&e?.phase==='cue'?(time-e.at)*ECHO.beats/ECHO.cue:0;
     const age=time-f.hero.catchAt;
     // The two wings rise toward the outside, leaving the recess behind
     // the Bruiser's face clear at the highest point of his entrance.
     for(let i=0;i<8;i++){
-      const rest=1.07+i*.38;
+      const rest=(1.07+i*.38)*(1-open)+drape[i]*open;
       const hit=reduce?0:echo(phase,q,i);
       const prep=!reduce&&phase==='wind'?ease((q-.27-i*.032)/.41)*(1-ease((q-.85)/.15)):0;
-      const h=rest*(1-.26*prep)+hit*(.88+.39*heat);
+      const middle=count?.55*swell(count-1-i*.04,.72):0;
+      const h=rest*(1-.26*prep)+hit*(.88+.39*heat)+.65*middle;
       for(let j=0;j<2;j++){
         const slot=i+8*j;
-        pose.position.set(sides[j]*(3.22+1.11*i),0,-8.76);
-        pose.scale.set(1,h,1);
-        pose.rotation.set(0,0,0);
+        const answer=count?swell(count-2*j-i*.04,.72):0;
+        const x=3.22+1.11*i+(2.06-.269*i)*open;
+        pose.position.set(sides[j]*x,0,-8.76);
+        pose.scale.set(1-.234*open,h+.65*answer,1);
+        pose.rotation.set(0,0,-sides[j]*.079*open);
         pose.updateMatrix();
         pipes.setMatrixAt(slot,pose.matrix);
         lamp.copy(hushed).lerp(roar,heat).multiplyScalar(i%2?.79:1)
-          .lerp(live,.19*prep+.83*hit).lerp(chord[j*2],win*(.29+.44*hit));
+          .lerp(live,.19*prep+.83*hit).lerp(chord[1],middle)
+          .lerp(chord[j*2],max(win*(.29+.44*hit),.78*answer));
         pipes.setColorAt(slot,lamp);
       }
     }
     pipes.instanceMatrix.needsUpdate=true;
     pipes.instanceColor.needsUpdate=true;
     pose.scale.setScalar(1);
+    pose.rotation.set(0,0,0);
     for(let i=0;i<keys.count;i++){
       const x=(i-10.5)*.879;
       const wave=reduce?0:max(0,sin(beat*PI-x*.38))**4;
@@ -226,8 +242,8 @@ export function makeRecital(){
       pose.rotation.x=-p*.23;
       pose.updateMatrix();
       keys.setMatrixAt(i,pose.matrix);
-      light.copy(chord[x< -3?0:x>3?2:1]).lerp(fury,heat);
-      const e=f.crownEcho,group=x< -3?0:x>3?2:1;
+      const group=x< -3?0:x>3?2:1;
+      light.copy(chord[group]).lerp(fury,heat*(1-travel));
       if(e?.phase==='cue'&&group<e.beat)lamp.copy(chord[group]);
       else lamp.copy(off).lerp(light,sat(.29+p*.83+win*.22));
       keys.setColorAt(i,lamp);

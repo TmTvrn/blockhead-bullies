@@ -10,7 +10,7 @@ import { Fight, STEP, roster } from './fight.js';
 
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
-const dir=resolve(process.argv[2]||'dist/qa');
+const dir=resolve(process.argv.slice(2).find(arg=>!arg.startsWith('--'))||'dist/qa');
 await mkdir(dir,{recursive:true});
 const source=await readFile('main.js','utf8');
 const adapter=`
@@ -21,14 +21,13 @@ if(location.search==='?qa=1'){
   function restoreState(){
     start('',true);tickNumber=0;clock=0;
   }
-  function advanceTick(){
+  function advanceTick(continuous=false){
     tick();tickNumber++;
-    if(tickNumber%2===0){view.floor.reset();view.effects(2*STEP)}
+    // Continuous frames age their effects via View.battle(dt).
+    if(!continuous&&tickNumber%2===0){view.floor.reset();view.effects(2*STEP)}
   }
-  function stepSim(seconds){
-    const steps=Math.round(seconds/STEP);
-    for(let n=0;n<steps;n++)advanceTick();
-    hud();view.render(tickNumber*STEP,0,game,null,game.city?overview:close);
+  function drawGame(dt){
+    hud();view.render(tickNumber*STEP,dt,game,null,game.city?overview:close);
     if(view.floor.n>view.floor.pos.count||view.floor.i>view.floor.indices.count)throw Error('Warning overlay overflow');
     if(game.compact)for(const a of game.foes){
       if(!Number.isFinite(a.level))throw Error('Invalid patrol elevation for '+a.rigKey);
@@ -37,17 +36,25 @@ if(location.search==='?qa=1'){
       if(!root?.visible||Math.abs(root.position.x-a.x)>.01||Math.abs(root.position.z-a.z)>.01)
         throw Error('Missing individual patrol rig for '+a.rigKey);
     }
+  }
+  function snapshot(){
     const actor=({kind,x,y,z,hp,phase,p,mode,locked,name,element,rigKey,dormant,max,enraged,deflected,level})=>({kind,name,element,rigKey,dormant,max,enraged,deflected,level:level==null?undefined:+level.toFixed(3),x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),hp,phase,p:+p.toFixed(3),mode,locked});
     return {tickNumber,hero:actor(game.hero),field:view.prism.visible,foes:game.foes.map(actor),score:game.score,stage:game.title,
       spare:game.heart,calls:view.renderer.info.render.calls,triangles:view.renderer.info.render.triangles};
   }
-  function drive(input){
+  function stepSim(seconds){
+    const steps=Math.round(seconds/STEP);
+    for(let n=0;n<steps;n++)advanceTick();
+    drawGame(0);
+    return snapshot();
+  }
+  function drive(input,continuous=false){
     keys.clear();
     touchX=input.x||0;touchZ=input.z||0;
     if(input.hit)keys.add('KeyV');
     parry=input.parry;
     jump=input.jump?STEP:0;
-    advanceTick();
+    advanceTick(continuous);
     touchX=touchZ=0;
   }
   window.qa={restoreState,stepSim,restartIsles:()=>{tickNumber=clock=0;alley()},album:()=>view.render(2.2,0,null,'album',false),
@@ -106,7 +113,7 @@ if(location.search==='?qa=1'){
       if(game.status!=='lose')throw Error('Idle player did not lose');
     },
     preview:()=>view.render(1.92,0,null,options[pick],false)};
-  window.qa.run=createRun({current:()=>game,drive,view,frame:()=>stepSim(0),
+  window.qa.run=createRun({current:()=>game,drive,view,drawGame,snapshot,
     reset:window.qa.restartIsles,finish:()=>{end();view.render(.78,0,null,'alleyDawn',false)}});
   view.render(0,0,null,null,false);
   if(!view.actors.bruiser.root.visible||view.actors.hero?.root.visible)throw Error('Wrong title cast');
@@ -122,7 +129,7 @@ const file=resolve(dir,'capture.html');
 await writeFile(file,html);
 if(process.argv.includes('--gauntlet')){
   const {runGauntlet}=await import('./judge.mjs');
-  await runGauntlet(chromium,dir,file);
+  await runGauntlet(chromium,dir,file,process.argv.includes('--continuous'));
   process.exit(0);
 }
 const results={...measure(),captures:{},consoleErrors:[],pageErrors:[]};

@@ -290,9 +290,19 @@ export class View {
         const veil=new T.MeshBasicMaterial({...xray,color:0xbaffed,opacity:.82});
         const rim=new T.MeshBasicMaterial({...xray,color:mint,opacity:.96});
         this.playerRim=rim;
+        // In a melee, preserve the internal depth of the real painted
+        // robot. Move only its depth values toward the lens. A flat veil
+        // through a claw used to erase the seam between visor and boots.
+        this.pipDepth={value:0};
         this.outlineMeshes=[];
         const parts=[];
         model.root.traverse(o=>{if(o.isMesh)parts.push(o)});
+        const paint=parts[0].material;
+        paint.onBeforeCompile=shader=>{
+          shader.uniforms.pipDepth=this.pipDepth;
+          shader.vertexShader='uniform float pipDepth;\n'+shader.vertexShader.replace(
+            '#include <project_vertex>','#include <project_vertex>\n gl_Position.z -= gl_Position.w * pipDepth;');
+        };
         for(const m of parts){
           Object.assign(m.material,stamp);
           m.renderOrder=2;
@@ -344,7 +354,10 @@ export class View {
       root.position.y+=hop*weight;
       root.scale.y*=1+.12*lean-.13*sin(PI*clamp((p-.78)/.22));
     }
-    if(kind==='hero')this.shadowMarker.position.y=(.06-y)/scale;
+    if(kind==='hero'){
+      this.pipDepth.value=0;
+      this.shadowMarker.position.y=(.06-y)/scale;
+    }
     if(model.loose)reassemble(model);
     if(state.phase==='die'){
       // Snap the reaction toward the audience before the parts separate.
@@ -1371,9 +1384,11 @@ export class View {
     // During the catch, stencil a crisp silhouette even against pale panes.
     const caught=t-h.catchAt<.29;
     const inCrowd=caught||f.foes.some(a=>a.hp&&!a.dormant&&abs(a.x-h.x)<2.6&&a.z>h.z-1.45&&a.z<h.z+3.35);
+    const foreground=mayCover&&inCrowd&&!f.fall&&h.y>=0;
+    if(foreground)this.pipDepth.value=c.isPerspectiveCamera?.016:.153;
     this.playerRim.depthFunc=inCrowd?T.AlwaysDepth:T.GreaterDepth;
     this.playerRim.color.setHex(inCrowd?0x12152e:mint);
-    for(const m of this.outlineMeshes)m.visible=mayCover||caught;
+    for(const m of this.outlineMeshes)m.visible=(mayCover||caught)&&(!foreground||m.material===this.playerRim);
     this.volley(f.hands);
     if(h.y<0)return;
     this.guard(h,t);
