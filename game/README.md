@@ -1,0 +1,111 @@
+# Blockhead Bullies · The Stolen Chorus
+
+The Crown stole the singers’ voices. Pip, a white and seafoam repair robot, fires two floating hands, catches hits in a prismatic shield and rings the bells that free the singers.
+
+## Build and play
+
+From this directory with a recent Node.js LTS release and npm installed, run
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+Double-click `dist/index.html` in a WebGL 2 browser. To choose a different destination, run `npm run build -- "/path/to/Blockhead Bullies Arcade.html"`. Keep dependencies and builds out of Git. The distributable includes the Three.js license.
+
+## First run
+
+Choose **Crash Isles** or press Enter. The bullies wait for your first input. Each island has three guards. Catch a hit with X as the two diamonds meet your feet, or knock out one guard with V. Follow the gold marks and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
+
+- **Breaker Beach** starts you between two giant presses. Sidestep a Pogo Bonk so he lands on his twin. Claw Pincer Crawler and the tide pools click twice before they snap. Jump or catch the claws to reach Kit.
+- **Sawtooth Glacier** is west. Run north over the spring or use C at the gap. Jump the moving saw, sidestep the Frost Dasher and watch for the Bunker's returning ice blades. Move diagonally out of Death Roll's ice cross. Get off the snowflake before the ice falls, or catch it with X. Free Otto.
+- **Lava Launch** is east. Step off Salvo Walker’s line of four and slip past Rocket Vault’s four corners. Big Bellows pumps his cheeks twice, then coughs up a coal. Watch the marked landing and catch it with X. The largest vent erupts first. The two smaller vents follow. Rescue Nell.
+- **Spike Crossing** links the two islands. Spike Wheel Charger can rebound the length of the bridge. Jump the mint pads behind it for a spare heart. The pink heart beside your health means Pip will reboot once with three health blocks, even in the boss fight.
+- **Crown Peak** opens after all three rescues. The Star Conductors open their books and trace three stars across the floor. Catch any one to silence that caster for 1.25 seconds. Jump or catch the spiked roller and watch for the Bell Wizard’s low ring. The outside lanes are clear of the roller. Ring the last bell to fight the Bruiser alone. Retry at the last rescued singer or at the boss. The slice leaves City and Arcade saves alone.
+
+Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
+
+Press **F** to see the islands, the heart and the two routes into Crown Peak. A catch or knockout unlocks the local bell, so you can choose whether to fight the remaining bullies or make a run for it.
+
+## Other modes
+
+**City** explores six districts above the canals. Shoot a bell at close range to rescue a singer. The first rescue wakes the side streets. Saving both sides opens the north bell, which lowers the bridge to the next district. Six lost records open shortcuts. Each rescue and every third knockout restores a health block. **Pause → Route** offers travel, challenge replays and demos. The optional challenges retain the earlier encounters and organ-key jumps. Progress saves locally when browser storage is available. Older Story saves carry over.
+
+**Arcade** runs sixteen continuous encounters in Crown Court. Beat 26 opponents for a local high score. A retry starts from the current encounter and excludes the run from the high score. **Practice** gives unlimited health against one chosen rival. **Watch Demo** uses the same combat inputs and damage as the player. Enter or Take Over lets you take control. Demo runs and takeovers leave both scores and rescues unchanged.
+
+| Action | Keyboard or mouse |
+| --- | --- |
+| Move and strafe | Arrows or WASD |
+| Open Prism | Tap X or right-click |
+| Dash with Prism | Move and tap X |
+| Jump | C |
+| Shoot on the ground or in the air | V or left mouse, hold to repeat |
+| Plain dash | Space or Shift |
+| Toggle street and map views, or wide and close combat views | F |
+| Pause or resume | Esc or P |
+| Toggle sound | M |
+| Browse the Route or Practice | Arrows, then Enter |
+
+On touchscreens, use the stick and the three buttons in landscape. The stick also sets the dash direction. The close view frames Pip and the current target. The organ-key challenge uses the wide camera. Add `?isles=1` or `?city=1` to open the corresponding route directly. To start on a specific Practice preview add `?practice=pincer`, `?practice=walker`, `?practice=stepper`, `?practice=die`, `?practice=rotor`, `?practice=bomb`, `?practice=poles` or another roster key to the game URL.
+
+## Read the fight
+
+A cream circle marks a safe arrival. Dashed gold tracks you. Solid red fixes the attack. A mint ring around an opponent means double base damage. Pip aims at the nearest active bully on the floor, ignoring arrivals and burrowed drills. Exact ties keep the current target. The angular brackets by an enemy’s health bar show the lock. Each hand commits to a line at release. It can hit a different bully first. Standing closer shortens the return trip and puts you closer to danger.
+
+**Prism** plants your feet when tapped at rest. Move and tap X to dash 4.2 metres. Steer up to 80° during the burst, then flow into a run, release to coast to a stop or pull back to brake a little short and reverse. A catch stops the dash on contact. Both dashes preserve an existing jump. You can queue C or V during a grounded Prism dash to jump or fire as its 150 ms catch window ends. A fresh X press in the last 50 ms of recharge remembers your direction even if you let go.
+
+The mint rails disappear at 150 ms and the panes then fold inward on a miss. A catch sends the field out from the point of impact and shoves nearby bullies up to three metres. The field catches for 0.15 seconds, even in midair or with both hands away. A miss leaves a 0.62 second recharge from the tap. A catch stops most attackers, recalls both hands and shortens the recharge to 0.12 seconds. The Bruiser still follows a jab with a hook. Holding the guard key cannot repeat a parry.
+
+| Choice after a catch | Result |
+| --- | --- |
+| Hold V or fire within 1.25 seconds | Encore sends both hands through the crowd. Each enemy can be hit once for 5 damage, or 6 during an opening. |
+| Release V and catch again before the ring empties | Duet renews the timer and deals 11 or 12 damage. |
+| Catch a third time before firing | Chorus restores one missing health block and deals 17 or 18 damage. |
+
+Try catching the four landings in **Practice → Rocket Vault**. Listen for the rising pitches. A plain dash through contact or a jump over a low attack also earns a Slip worth two extra damage on the next hit within 1.65 seconds. A friendly hit deals three damage and grants a score bonus. The hit multiplier caps at 5×. Taking damage or waiting 2.45 seconds breaks the chain.
+
+| Encounter | Move to watch |
+| --- | --- |
+| Spring Loaded | Pogo Bonk compresses the spring, leaps and drives his hammer into a marked circle. Jump the slam or move off the mark. |
+| Sole Mates | Dropkick leans back before leading with both soles. Let the Zipper Mimic chase you into the line, then dash aside. |
+| Cutting Class | The Bell Wizard opens a mint entrance and a gold exit. Move across the line after it locks. If the Dasher hits you first, the trick fails. The Wizard also sends out a low ring. |
+| Road Rage | Spike Wheel Charger lifts both brakes. Follow the arrows to the wall diamond and look for the second lane. Parry to stop the wheel, or dodge both legs and punish the crash. |
+| Loop the Loop | Prop Imp skates a circle, reversing direction every lap. Step into the middle, jump his boots or parry to ground him. |
+| Pop Quiz | Bomb Roller swells on three beats. When his boots run away, leave the circle or catch the pop. Try luring Dropkick into the blast. |
+| Under Pressure | Corkscrew tracks you until he disappears. Move away from the drilling ridge and let him erupt under the Dasher. |
+| Dead Center | Sawblade Bunker plants his boots and lines up one hand. Step between the lanes. The saws come back along the same paths. A parry removes one saw for the rest of that throw. |
+| Lunch Rush | Use the Mimic’s short bite to hold it in Bonk’s landing zone. Watch for Dropkick crossing the court. |
+| Four Square | Rocket Vault laughs four times. Each red pyramid leaves an empty square on his chest. Clear the marked patch after lock or move into a spent corner as the four diamonds land. |
+| Opposites Attract | Red pulls you along the marked lane. Blue shoves everyone back when the faces meet. Sidestep or catch the snap to stun Pole Pals. |
+| Big Shoes | High Stepper winks and stomps twice. Jump the first sole and watch for the second footprint. Catch either boot to flip him onto his head and cancel the low wave. |
+| Cold Snap | Death Roll tumbles and lands with a flame or snowflake on top. Read that face before the floor locks. Leave the fire circle or step diagonally out of the ice cross. |
+| Snap Parade | Claw Pincer Crawler sidesteps and clicks twice. Jump the low snap or parry it. Salvo Walker stamps four times and fires down a line. Dodge sideways or catch a landing. The rest keep coming. |
+| After Hours | Watch the Wizard’s hands while the drills are underground. Jump the ring, then leave the marked spot. |
+| Last Laugh | Vertex Bruiser jabs, sweeps a hook and sneers. Then he winds backward, spins and topples. His final move opens four hinges into a sliding net. Jump across it and shoot as he refolds. At half health he hops to center, roars and sends out a low ring. His second phase shortens the tells and changes the sequence. |
+
+## Character design
+
+The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 18 faces, including both Pole Pals. The mask for each character defines its own eyelids, tooth spacing, tilt and reaction shapes. The Mimic keeps a working jaw and Death Roll keeps its skull. A knockout turns surprise into crossed eyes, separates the moving parts and bounces the head into a musical chord. On Pip’s last hit the mitts drop one beat apart and the tuning fork sags.
+
+
+[IBM’s pictogram guide](https://www.ibm.com/design/language/iconography/pictograms/design/) suggests consistent proportions and deliberate detail at small sizes. Pip repeats the same broad cuts on the helmet and boots. [Anthony Wong’s posing lesson](https://www.animationmentor.com/blog/tutorial-building-appealing-character-poses-for-animation/) shows how the camera and negative space affect readability. The mitts separate in profile, the fork stays visible from behind and the eyes compress during recoil. Check these as solid silhouettes at gameplay scale. The previous model used 432 triangles. Pip uses 214 including both hands.
+
+## Motion and staging references
+
+[Celeste’s player implementation](https://github.com/NoelFB/Celeste/blob/master/Source/Player/Player.cs#L67-L71) separates the burst from the exit speed. [Supergiant’s Hades II notes](https://store.steampowered.com/news/app/1145350/view/4175477072263852699) discuss dashing during attack recovery and crossing gaps. Here, the direction changes after the initial push, the hands can stay in flight, and a held direction carries you into a run at full speed.
+
+[IBM Carbon’s motion guidance](https://carbondesignsystem.com/elements/motion/overview/) reserves bigger gestures for important moments. The guard blooms and closes around Pip. Only a catch sends the shell across the floor. [Sumo Digital’s discussion of Sackboy](https://blog.playstation.com/?p=378092) inspired the repeating musical phrases in the machinery. They use the score’s tempo, with gameplay time held during hitstop.
+
+## Development and pacing
+
+- `fight.js` runs combat at 120 fixed steps per second. `dash.js` integrates travel and records the path for the ribbons. `hands.js` owns the two physical projectiles. `timing.js` projects incoming attacks for display only.
+- `yard.js`, `yardFloor.js` and `islands.js` define the compact layout, platform meshes and scenery. `course.js` owns patrols and machinery timing. `machinery.js`, `sawRail.js` and `crownSweep.js` pose the moving parts.
+- `kiln.js` and `spellguard.js` define the two island specialists. The launchers in `rockets.js` use the same shot paths and impact times as Arcade. Only the airborne pieces and effects change.
+- `song.js` arranges the challenge replays and finale. `relay.js` controls jumps, moving keys and the returning call. `demo.js` drives ordinary controls.
+- `city.js` shares the walking surfaces and gates with `cityView.js` and its map. Street combat uses world coordinates. Each patrol has bounds on a deck or bridge. `landmarks.js` builds the six animated skyline models. Districts load on approach and are reused on return.
+- `cast.js`, `faces.js` and `knockout.js` own the rigs, expressions and finish poses. `room.js` builds the two static batches in Arcade. `relayView.js` builds the rescue keys. The audience uses one instanced draw. `view.js` handles cameras and overlays. `prism.js` builds a closed shell with 20 hexagonal panes and 12 pentagonal joints. The single 180-triangle mesh draws the rear and front in two passes. Its shader uses the triangle edges to draw the colored seams without textures.
+- `audio.js` synthesizes the score, a growing 24-note countermelody and the effects. `main.js` owns menus, controls and saves.
+- Run `npm test` for full-route simulation, controls, guard timing, friendly fire and movement checks. The tests play Crash Isles and City in both directions. The longer timings from `song.test.js` measure the optional challenge scores. The one-hour target still needs a larger campaign and human playtesting.
+- Run `node --input-type=module -e "import {measure} from './measure.mjs'; console.log(measure())"` for Arcade timings with several input policies. These include 20 Hz polling with periodic 150 ms defensive delays.
+- For optional Chrome checks, set `PLAYWRIGHT_PATH` to an installed Playwright package and `CHROME_PATH` to a Chromium executable. Run `node capture.mjs`. The separate QA page checks Crash Isles through its curtain call, the City save and reload path, demo exclusion, keyboard parity, takeover, all Story stops and both cameras. Captures stay under `dist/qa/`. The offline build excludes the test driver.

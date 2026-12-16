@@ -1,0 +1,968 @@
+import {launch,glideStep,recordTravel,RUN} from './dash.js';
+export {GLIDE} from './dash.js';
+import {acquire,cancelWindup,equip,recallHands,tickHands,windShot} from './hands.js';
+import {SKATE,planOrbit,bankIntoOrbit,skate} from './rotor.js';
+import {FIELD,tug,repel} from './poles.js';
+import {KILN} from './kiln.js';
+import {SCORE,planStars} from './spellguard.js';
+
+// Metres and seconds. The renderer, controls and sound consume this fixed-step simulation.
+export const STEP = 1/120, DASH = 0.84, JUMP = .64, MAX_HP = 6;
+export const PARRY = .62, GUARD = .15, RIPOSTE = 1.25;
+export const PRISM_TIME=.32;
+export const prismRadius=age=>1.88+3.22*(1-(1-min(1,age/PRISM_TIME))**2.3);
+// The split and second impact are shared beats for the rig and the sound.
+export const KO = {regular:.6, boss:1.29, stop:.091, split:.22, land:.71};
+// The same values drive contacts, floor markings and the animated chest.
+export const WHEEL_RADIUS=1, BLADE_RADIUS=.48, BLAST_RADIUS=1.14;
+export const SALVO={interval:.32, flight:.74, duration:1.86};
+export const STAMP={reach:2.38,side:.74,r:1.4,beat:.34,followWind:.72};
+export const CAST={cross:.6,circle:2.05,beat:.28,land:.46};
+export const PINCH={wind:1.18,clicks:[.19,.44],reach:2.65,r:1.36,lock:.52,duration:.54,beat:.38,recover:1.12};
+export const PARADE={wind:1.48,stamps:[.08,.28,.48,.68],lock:.474,duration:1.72,interval:.27,flight:.69,r:1,recover:1.24};
+export const POP={r:3.36,wind:1.3,recover:1.18};
+export const roster = {
+  bonk:    ['Pogo Bonk',     20,.95, 3.05,8.8,1.06, 'Catch the hammer with Prism, then shoot both hands.'],
+  kick:    ['Dropkick',      18,.89, 3.9, 8,   .96, 'Catch the boots just before impact, then fire an Encore.'],
+  saw:     ['Saw Dasher',    18,1.1, 3.4, 18, 1.12, 'Bait a charge into a wall or another bully.'],
+  mimic:   ['Zipper Mimic',  16,.88, 4.1, 4.5, .84, 'Dodge the bite. Shoot the open lid.'],
+  bomb:    ['Bomb Roller',   18,.99, 4.75,3.15,POP.wind,'Three beats, then POP! Catch it or leave a bully in the circle.'],
+  wizard:  ['Bell Wizard',   20,.93, 2.7, 18, 1.15, 'Jump the ring as it reaches your feet.'],
+  rotor:   ['Prop Imp',      17,.75, 4.1,8.4,1.23, 'Step inside the loop. Jump the boots or catch them to ground him.'],
+  drill:   ['Corkscrew',    20,1.06,3.2, 13,   .98, 'Dodge the rising drills. Hit him while they’re stuck.'],
+  wheel:   ['Spike Wheel Charger',18,1.04,4.25,21,1.16,'Brakes up! Dodge the charge and its bounce.'],
+  bunker:  ['Sawblade Bunker',24,1.12,3.4,8.6,1.23,'Slip between the saws. Watch them come back.'],
+  vault:   ['Rocket Vault',24,1.03,2.9,23,1.36,'Leave the four marks or catch each landing in rhythm.'],
+  poles:   ['Pole Pals',22,1.18,3.15,FIELD.end,1.29,'Red pulls. Blue pushes. Sidestep the arrows or catch the snap.'],
+  stepper: ['High Stepper',22,.95,4,3.85,1.17,'Two stomps! Catch either boot to trip him. Jump the second stomp’s wave.'],
+  die:     ['Death Roll',24,1.02,2.9,22,1.44,'Read the top face when he lands. Fire bursts in a circle. Ice crosses the room.'],
+  pincer:  ['Claw Pincer Crawler',16,.93,3.6,4.1,PINCH.wind,'Two clicks. Jump the snap or catch it and fire at the crossed claws.'],
+  walker:  ['Salvo Walker',22,1.2,3.1,14,PARADE.wind,'Four steps, four landings. Step off the line or catch a falling star.'],
+  bruiser: ['Vertex Bruiser',64,1.1, 4.15,4.2, .96, 'Dodge the hook. Jump the slide. Hit the topple.']
+};
+export const rounds = [
+  ['Spring loaded', 'bonk'],
+  ['Sole mates', 'kick', 'mimic'],
+  ['Cutting class', 'wizard','saw'],
+  ['Road rage', 'wheel'],
+  ['Loop the loop', 'rotor'],
+  ['Pop quiz', 'bomb','kick'],
+  ['Under pressure', 'drill','saw'],
+  ['Dead center', 'bunker'],
+  ['Lunch rush', 'bonk','mimic','kick'],
+  ['Four square', 'vault'],
+  ['Opposites attract', 'poles'],
+  ['Big shoes', 'stepper','mimic'],
+  ['Cold snap', 'die','wheel'],
+  ['Snap parade', 'pincer','walker'],
+  ['After hours', 'wizard','drill'],
+  ['Last laugh', 'bruiser']
+];
+export const advice = [
+  roster.bonk[6], 'Get the boots to kick the Mimic.',
+  'Sidestep the saw so it rolls into the green gate.',
+  roster.wheel[6],roster.rotor[6],roster.bomb[6],
+  'Stand near the saw until the drills lock on, then move.',
+  roster.bunker[6],
+  'Dodge between bullies to make them hit each other.',
+  roster.vault[6],roster.poles[6],
+  roster.stepper[6],roster.die[6],
+  'Step sideways out of the line. Catch the claws on the third click.',
+  'Jump the bell wave and leave the drill mark.',roster.bruiser[6]
+];
+const {sin,cos,hypot,atan2,min,max,abs,PI} = Math;
+const clamp=(x,b)=>max(-b,min(b,x));
+const dist=(a,b)=>hypot(b.x-a.x,b.z-a.z);
+const face=(a,b)=>a.yaw=atan2(b.x-a.x,b.z-a.z);
+const along=(a,d)=>({x:a.x+sin(a.yaw)*d,z:a.z+cos(a.yaw)*d});
+const advance=(a,d)=>Object.assign(a,along(a,d));
+// A patrol uses the same attack planner as Arcade, in world coordinates.
+const arena={x:0,z:0,w:20,d:12};
+// The ice lines end flush with this deck. A player across the channel
+// is safe even when standing on exactly the same row as the caster.
+export function frostDistance(a,b){
+  const z=a.zone;
+  if(z&&(abs(b.x-z.x)>z.w/2||abs(b.z-z.z)>z.d/2))return Infinity;
+  return min(abs(b.x-a.aim.x),abs(b.z-a.aim.z));
+}
+const constrain=(a,margin,b)=>{
+  a.x=b.x+clamp(a.x-b.x,b.w/2-margin);
+  a.z=b.z+clamp(a.z-b.z,b.d/2-margin);
+};
+const cap=a=>{
+  // Leave space for both of the Bunker's extended arms even near a corner.
+  const margin=a.kind==='bunker'?2.36:a.r;
+  constrain(a,margin,a.zone||arena);
+};
+const phase=(a,k,d)=>{a.phase=k; a.duration=d; a.p=0};
+const cool=(a,key,dt)=>a[key]=max(0,a[key]-dt);
+export const enemy=(kind,x,z,wait)=>{
+  const [name,hp,r,speed,range,wind]=roster[kind];
+  return {name,kind,x,z,y:0,r,speed,range,wind,hp,max:hp,yaw:0,move:0,travel:0,
+    phase:'idle',duration:wait,p:0,cycle:0,flash:0,vx:0,vz:0,contacts:new Set()};
+};
+
+// Derive the warning and the actual motion from the same locked coordinates.
+const mix=(x,y,p)=>x+(y-x)*p;
+export function vaultArc({from,aim},p,out){
+  out.x=mix(from.x,aim.x,p);out.z=mix(from.z,aim.z,p);
+  out.y=mix(from.y,.18,p)+4*1.43*p*(1-p);
+}
+function rayEnd(from,dx,dz,margin,b=arena,limit=Infinity){
+  const tx=abs(dx)<1e-8?Infinity:(b.w/2-margin-Math.sign(dx)*(from.x-b.x))/abs(dx);
+  const tz=abs(dz)<1e-8?Infinity:(b.d/2-margin-Math.sign(dz)*(from.z-b.z))/abs(dz);
+  const d=max(0,min(tx,tz,limit));
+  return {x:from.x+d*dx,z:from.z+d*dz};
+}
+function planWheel(a){
+  let dx=sin(a.yaw),dz=cos(a.yaw);
+  const b=a.zone||arena,start={x:a.x,z:a.z},wall=rayEnd(start,dx,dz,a.r,b);
+  // In a corner reflect both axes, avoiding a second run of only a few pixels.
+  if(abs(wall.x-b.x)>b.w/2-a.r-.32)dx=-dx;
+  if(abs(wall.z-b.z)>b.d/2-a.r-.32)dz=-dz;
+  a.path=[start,wall,rayEnd(wall,dx,dz,a.r,b)];
+  a.leg=0;
+}
+function socket(a,side,forward){
+  return {x:a.x+side*cos(a.yaw)+forward*sin(a.yaw),
+    z:a.z-side*sin(a.yaw)+forward*cos(a.yaw)};
+}
+function planBlades(a,length){
+  // Sight along alternating hands. The player can step INTO the safe center.
+  const u=min(1,a.p/.18);
+  a.yaw+=(a.cycle%2?1:-1)*Math.asin(min(.91,1.82/max(.01,length)))*u*u*(3-2*u);
+  a.blades=[-1,1].map(side=>{
+    const from=socket(a,side*1.82,.24);
+    const to=rayEnd(from,sin(a.yaw),cos(a.yaw),BLADE_RADIUS,a.zone,9.7);
+    return {...from,from,to,side,travel:0,returning:false,blocked:false};
+  });
+}
+function planVault(a,h){
+  // Keep the four distinct marks even when the hero is tucked into a corner.
+  const center={x:h.x,z:h.z};
+  constrain(center,1.52,a.zone||arena);
+  const {x,z}=center;
+  a.shots=[0,1,2,3].map(i=>{
+    const side=i%2?1:-1,upper=i<2;
+    const from={...socket(a,.39*side,upper?.66:.91),y:upper?2.30:1.56};
+    const aim={x:x+1.12*side,z:z+(upper?-1.12:1.12)};
+    return {...from,from,aim,p:0,launched:false,landed:false};
+  });
+}
+// Walk a row of impacts through the target. Slide the entire row back
+// from a wall so the end of the sequence stays on the landing.
+function planParade(a,h){
+  const zone=a.zone||arena,origin={x:h.x,z:h.z};
+  constrain(origin,PARADE.r,zone);
+  const u=sin(a.yaw),v=cos(a.yaw);
+  const back=dist(origin,rayEnd(origin,-u,-v,PARADE.r,zone));
+  const ahead=dist(origin,rayEnd(origin,u,v,PARADE.r,zone));
+  const gap=min(2.12,(back+ahead)/3);
+  const start=min(ahead-3*gap,max(-back,-gap));
+  a.shots=PARADE.stamps.map((_,i)=>{
+    const from={...socket(a,i%2?.90:-.90,.82),y:i<2?2.61:2.03};
+    const offset=start+gap*i;
+    const aim={x:origin.x+u*offset,z:origin.z+v*offset};
+    return {...from,from,aim,p:0,launched:false,landed:false};
+  });
+}
+export class Fight {
+  constructor(emit=()=>{},practice='',startIndex=0,pack=0){
+    this.emit=emit;
+    this.practice=practice;
+    this.time=0;
+    this.parries=0;
+    this.score=this.chain=this.bestChain=this.chainTime=this.bank=this.kos=this.freeze=0;
+    this.hero={kind:'hero',counter:0,chord:0,side:0,nextSide:-1,moveYaw:PI,x:0,z:3,y:0,r:.56,yaw:PI,hp:MAX_HP,max:MAX_HP,
+      phase:'idle',mode:'',duration:1,p:0,move:0,jump:0,dash:0,inv:0,fist:0,flash:0,vx:0,vz:0,
+      parry:0,guardHeld:false,queuedGuard:null,riposte:0,glide:false,catchAt:-Infinity,launch:null};
+    this.hands=this.hero.hands=equip(this.hero);
+    this.targetFoe=null;
+    this.encoreHits=new Set();
+    this.spawn(startIndex,pack);
+  }
+  // One continuous run. The schedule advances in place and never resets the hero.
+  spawn(index,pack){
+    this.index=index;
+    this.foes=[];this.rings=[];this.gate=null;
+    this.status='live';
+    this.timer=0;this.nextAttack=0;this.entryCount=0;
+    this.chapter(index,pack);
+    this.sendNext();
+  }
+  chapter(index){
+    this.index=index;
+    this.pending=this.practice?[this.practice]:rounds[index].slice(1);
+    this.title=this.practice?roster[this.practice][0]:rounds[index][0];
+    this.tip=this.practice?roster[this.practice][6]:advice[index];
+    this.chapterStart=this.time;
+    this.arrivalAt=this.time;
+    this.notice=this.time+2.1;
+  }
+  sendNext(){
+    const kind=this.pending.shift(),boss=kind==='bruiser';
+    // Keep the incoming silhouette and its landing pad clear of active brawlers.
+    const spots=[[0,-3.6],[-6.3,-3.4],[6.3,-3.4],[-7,2.9],[7,2.9],[0,3.6]];
+    const open=this.foes.filter(a=>a.hp).map(a=>a.phase==='enter'?a.landing:a);
+    const h=this.hero;
+    let best=-Infinity,landing;
+    for(const [x,z] of spots){
+      const pt={x,z};
+      const rating=min(dist(pt,h),7)+min(...open.map(b=>dist(pt,b)),5)
+        -(z>0?1.15:0)-(x===0&&this.entryCount&&!boss?.65:0);
+      if(rating>best){best=rating;landing=pt}
+    }
+    if(!this.entryCount||this.practice)landing={x:this.practice?0:-2.5,z:-2.9};
+    const start={x:landing.x===0?0:Math.sign(landing.x)*9.4,z:landing.x===0?-5.6:landing.z*.72};
+    const a=enemy(kind,start.x,start.z,0);
+    a.landing=landing;a.from=start;
+    a.enraged=false;a.locked=false;
+    phase(a,'enter',boss?1.24:.94);
+    face(a,h);
+    this.foes.push(a);
+    this.entryCount++;
+    this.event(boss?'boss':'arrive',landing);
+    this.arrivalAt=this.time+2.65;
+  }
+  schedule(){
+    this.foes=this.foes.filter(a=>a.hp||a.p<1);
+    const live=this.foes.filter(a=>a.hp);
+    const last=this.practice||this.index===rounds.length-1;
+    if(!this.pending.length&&!last){
+      const boss=this.index===rounds.length-2;
+      const straggler=live.length===1&&live[0].phase!=='enter'&&
+        (live[0].hp<=live[0].max*.36||this.time-this.chapterStart>=16);
+      if(!live.length||(!boss&&straggler&&this.time>=this.arrivalAt)){
+        this.chapter(this.index+1);
+      }
+    }
+    if(this.pending.length){
+      const free=!this.foes.some(a=>a.kind===this.pending[0]);
+      if(free&&live.length<3&&(this.time>=this.arrivalAt||!live.length))this.sendNext();
+    }else if(last&&!this.foes.length){
+      this.status='win';
+      this.score+=this.hero.hp*250;
+      this.event('win',this.hero);
+    }
+  }
+  event(type,a,label='',power=1){
+    this.emit({type,x:a.x,z:a.z,y:a.y||0,label,power});
+  }
+  step(input,dt=STEP){
+    if(this.status!=='live')return;
+    if(this.freeze>0){this.freeze-=dt;return}
+    this.time+=dt;
+    if((this.chainTime-=dt)<=0)this.chain=0;
+    this.player(input,dt);
+    this.combat(dt);
+  }
+  combat(dt){
+    if(this.gate){
+      this.gate.life-=dt;
+      if(this.gate.life<=0||!this.gate.wizard.hp||!this.gate.saw.hp)this.gate=null;
+    }
+    for(const a of this.foes)if(!a.dormant||!a.hp)this.tick(a,dt);
+    for(const w of this.rings){
+      w.r+=dt*8;
+      const h=this.hero;
+      if(!w.passed&&dist(h,w)<=w.r+.28){
+        w.passed=true;
+        this.threat(w,true);
+      }
+    }
+    this.rings=this.rings.filter(w=>w.r<(this.city?11:22));
+    this.pressure(dt);
+    acquire(this);
+    if(!this.hero.hp){
+      this.status='lose';
+      this.event('lose',this.hero);
+    }else this.schedule();
+  }
+  player(input,dt){
+    const h=this.hero;
+    for(const k of ['inv','jump','dash','fist','flash','counter','parry','riposte'])cool(h,k,dt);
+    if(!h.riposte&&h.mode!=='encore')h.chord=0;
+    const previous=h.p*h.duration;
+    h.p=min(1,h.p+dt/h.duration);
+    if(h.p>=1-1e-9&&h.phase!=='idle')phase(h,'idle',1);
+    const d=hypot(input.x,input.z),v=min(d,1);
+    const angle=d?atan2(input.x,input.z):h.yaw;
+    // Accept a fresh press up to three 60 Hz frames before recharge. Save
+    // its direction so releasing the stick cannot turn a dash into a block.
+    const blocked=h.phase==='dash'||h.phase==='stun';
+    if(blocked)h.queuedGuard=null;
+    else if(input.parry&&!h.guardHeld&&h.parry<=.05){
+      const direction=input.guardDirection||input;
+      const moving=!!(direction.x||direction.z);
+      h.queuedGuard={moving,angle:moving?atan2(direction.x,direction.z):h.yaw};
+    }
+    h.guardHeld=!!input.parry;
+    if(!this.targetFoe&&d)h.yaw=angle;
+    const strideIn=h.move;
+    h.move=v;
+    if(h.queuedGuard&&!h.parry){
+      // Commit to guard or glide on the press, even on a buffered input.
+      h.parry=PARRY;h.guardAt=this.time;
+      h.glide=h.queuedGuard.moving;
+      h.vx=h.vz=0;
+      if(h.glide){h.dash=PARRY;h.dashYaw=h.queuedGuard.angle}
+      h.queuedGuard=null;
+      cancelWindup(h,previous);
+      phase(h,'parry',h.glide?GUARD:.28);
+      this.event('guard',h);
+    }else if(input.dash&&!h.dash&&h.phase!=='parry'&&h.phase!=='stun'){
+      const dir=input.dashDirection;
+      h.dashYaw=dir&&(dir.x||dir.z)?atan2(dir.x,dir.z):angle;
+      h.dash=DASH;h.inv=max(h.inv,.27);
+      cancelWindup(h,previous);
+      phase(h,'dash',.175);
+    }
+    if(h.phase!=='parry'||h.p*h.duration>=GUARD-1e-9)h.glide=false;
+    const travelling=h.phase==='dash'||h.glide;
+    let landed=false;
+    if(travelling){
+      if(!h.p){
+        h.vx=h.vz=0;
+        launch(h,this.time,h.duration,this.height||0,strideIn);
+        this.event('dash',h);
+      }
+      landed=glideStep(h,h.p*h.duration,dt,v,angle);
+      if(!this.targetFoe)h.yaw=h.dashYaw;
+    }else if(h.phase!=='stun'){
+      const waiting=h.phase==='parry'||h.phase==='deflect'&&h.p*h.duration<.14;
+      if(input.jump&&!h.jump&&!waiting){
+        h.jump=JUMP;
+        this.event('jump',h);
+      }
+      if(!waiting&&h.phase!=='fire'&&h.jump){
+        h.phase='jump';h.duration=JUMP;h.p=1-h.jump/JUMP;
+      }
+      if(!waiting&&input.hit&&!h.fist)windShot(this);
+      h.moveYaw=angle;
+      const speed=h.phase==='parry'&&h.p*h.duration<GUARD-1e-9?0:RUN;
+      h.x+=v*sin(angle)*speed*dt;h.z+=v*cos(angle)*speed*dt;
+    }
+    this.slide(h,dt);
+    // The larger glacier blades need clearance. Keep the flight time and
+    // ground travel unchanged, including when firing partway through a jump.
+    const apex=this.spring?1.68*1.66:this.compact?2.53:1.68;
+    h.y=apex*sin(PI*h.jump/JUMP);
+    this.confine(h);
+    if(travelling){
+      recordTravel(h,this.height||0);
+      if(landed&&!h.jump&&h.launch.braking>.45)this.event('skid',h);
+    }
+    acquire(this);
+    tickHands(this,dt,previous);
+  }
+  confine(h){cap(h)}
+  slide(a,dt){
+    a.x+=a.vx*dt;a.z+=a.vz*dt;
+    const decay=Math.exp(-7*dt);
+    a.vx*=decay;a.vz*=decay;
+  }
+  threat(origin,low){
+    const h=this.hero;
+    if(h.phase==='parry'&&h.p*h.duration<GUARD-1e-9){
+      this.parries++;
+      // A spark races out from the facet facing the incoming hit.
+      h.catchAt=this.time;
+      h.catchX=h.x;h.catchY=h.y;h.catchZ=h.z;
+      this.pulse={x:h.x,z:h.z,at:this.time,hit:new Set()};
+      h.catchYaw=dist(origin,h)>.05?atan2(origin.x-h.x,origin.z-h.z):h.yaw;
+      h.fist=h.counter=h.dash=0;
+      h.parry=.12;
+      h.glide=false;
+      recallHands(h);
+      h.inv=max(h.inv,.24);
+      // Leave Shoot up between two catches to bank a stronger pair. A
+      // third consecutive catch completes the chord and repairs one heart.
+      const held=h.riposte>0?h.chord:0;
+      h.chord=min(3,held+1);
+      if(held===2&&h.hp<MAX_HP&&!this.practice){
+        h.hp++;
+        this.event('heal',h);
+      }
+      h.riposte=RIPOSTE;
+      phase(h,'deflect',.24);
+      this.freeze=max(this.freeze,.075);
+      this.event('parry',h,['','PARRY!','DUET!','CHORUS!'][h.chord],h.chord);
+      return true;
+    }
+    if(h.phase==='dash'||(low&&h.y>=.43)){
+      if(!h.counter&&!h.riposte){
+        h.counter=1.65;
+        h.dash=min(h.dash,.31);
+        this.event('perfect',h,'SLIP!');
+      }
+    }else this.hurt(origin);
+  }
+  // Keep the front attached to the point of impact. Each victim feels a
+  // single impulse when the expanding facets reach it, even if Pip moves.
+  pressure(dt){
+    const wave=this.pulse;
+    if(wave){
+      const age=this.time-wave.at;
+      const r=min(4.6,prismRadius(age));
+      for(const a of this.foes){
+        if(!a.hp||a.dormant||a.phase==='enter'||a.y<-.35||wave.hit.has(a))continue;
+        const d=dist(wave,a);
+        if(d>r)continue;
+        wave.hit.add(a);
+        const yaw=d>.03?atan2(a.x-wave.x,a.z-wave.z):a.yaw+PI;
+        // Launched blades, locked secondary attacks and the Bruiser's
+        // combination keep their promised paths. Let the rig sell the hit.
+        const braced=a.kind==='bruiser'||a.phase==='strike'||a.phase==='bounce'||
+          a.phase==='wind'&&a.locked;
+        const strength=braced?0:(3.55-.28*d)*(a.kind==='bunker'?.68:1);
+        a.kickback={at:this.time,yaw,strength};
+        if(!braced){
+          if(a.phase!=='stun')phase(a,'stun',.58);
+          a.vx=a.vz=0;
+        }
+        this.event('repulse',a);
+      }
+      if(age>=.19)this.pulse=null;
+    }
+    for(const a of this.foes){
+      const k=a.kickback;
+      if(!k)continue;
+      const u=(this.time-k.at)/.32;
+      if(!a.hp||u>=1){a.kickback=null;continue}
+      const step=k.strength*((1-u)**3-max(0,1-u-dt/.32)**3);
+      a.x+=sin(k.yaw)*step;a.z+=cos(k.yaw)*step;
+      cap(a);
+    }
+  }
+  hurt(a){
+    const h=this.hero;
+    if(h.inv||!h.hp)return;
+    const early=this.practice&&h.phase==='parry';
+    if(!this.practice)h.hp--;
+    this.chain=0;h.counter=h.riposte=h.chord=0;h.inv=1.04;h.flash=.15;h.jump=0;
+    const dir=atan2(h.x-a.x,h.z-a.z);
+    h.vx=sin(dir)*14;h.vz=cos(dir)*14;
+    phase(h,'stun',.21);
+    this.freeze=.065;
+    // The one spare can also carry into the solo Bruiser fight. Spend
+    // it before the end-of-step KO check, without restarting the attack.
+    if(!h.hp&&this.heart===1){
+      this.heart=2;h.hp=3;h.inv=1.65;
+      this.event('heal',h,'REBOOT! +3');
+    }else this.event('hurt',h,early?'TOO EARLY!':'OUCH!');
+  }
+  damage(a,n,source,label){
+    if(!a.hp)return;
+    a.dormant=false;
+    const bank=source!==this.hero;
+    if(bank)this.bank++;
+    a.hp=max(0,a.hp-n);
+    this.chain++;this.chainTime=2.45;
+    this.bestChain=max(this.bestChain,this.chain);
+    this.score+=(n*100+(bank?300:0)+(!a.hp?300:0))*min(5,this.chain);
+    a.flash=.085;
+    const dir=atan2(a.x-source.x,a.z-source.z);
+    const weak=a.phase==='wind'||a.kind==='bruiser';
+    const push=!a.hp?14:bank?17:weak?2.8:n>=5?14:n>=2?9:5;
+    const planted=a.locked&&['wind','jab','hook','spin','flat','bounce','strike'].includes(a.phase)||
+      a.kind==='die'&&a.mode!=='kiln'&&a.phase==='wind'&&a.p>=CAST.land;
+    if(!planted||bank||!a.hp){
+      a.vx=sin(dir)*push;a.vz=cos(dir)*push;
+    }
+    this.freeze=max(this.freeze,!a.hp?KO.stop:n>1?.049:.024);
+    if(!a.hp){
+      const finale=a.kind==='bruiser';
+      phase(a,'die',finale?KO.boss:KO.regular);this.kos++;
+      if(this.targetFoe===a)acquire(this);
+      this.event('ko',a,bank?'BANK K.O.!':'K.O.!',finale?3:2);
+      if(!this.practice&&this.kos%3===0&&this.hero.hp>0&&this.hero.hp<MAX_HP){
+        this.hero.hp++;this.event('heal',this.hero);
+      }
+    }else{
+      if(bank)phase(a,'stun',.91);
+      this.event(n>1?'smash':'hit',a,label,n);
+    }
+    if(this.chain%5===0)this.event('combo',a);
+  }
+  // One contact per victim per swing. Bullies can hit each other even if the hero dodges.
+  contact(a,center,r,low=false,projectile=null){
+    const h=this.hero;
+    const contacts=projectile?projectile.contacts:a.contacts;
+    let deflected=false;
+    for(const b of [h,...this.foes]){
+      if(b===a||!b.hp||contacts.has(b)||dist(center,b)>r+b.r)continue;
+      if(b.phase==='enter'||b.y<-.35||(b!==h&&b.y>(low?.47:1.55)))continue;
+      contacts.add(b);
+      if(b===h)deflected=this.threat(center,low);
+      else this.damage(b,3,a,'BANK!');
+    }
+    // Resolve everyone already inside the hit before stopping the attacker.
+    if(deflected&&projectile)projectile.blocked=true;
+    else if(deflected&&a.kind!=='bruiser'){
+      if(this.gate?.saw===a)this.gate=null;
+      a.vx=a.vz=0;
+      phase(a,'stun',.65);
+    }
+  }
+  // Aim follows the player briefly. The final beat locks both shape and direction.
+  aim(a){
+    if(['wheel','bunker','vault','walker','pincer','stepper'].includes(a.mode))cap(a);
+    face(a,this.hero);
+    const length=dist(a,this.hero);
+    if(a.mode==='conductor')return planStars(a,this.hero,a.zone||arena);
+    if(a.mode==='stepper'){
+      // The second boot gets a fresh tracking window. Keep the front of
+      // the toe inside the court, even when the player hugs the rail.
+      const s=a.stamp;
+      if(s.second){
+        const turn=a.yaw-s.oldYaw,u=min(1,a.p/.34);
+        a.yaw=s.oldYaw+atan2(sin(turn),cos(turn))*u*u*(3-2*u);
+      }
+      a.aim=socket(a,STAMP.side*s.side,STAMP.reach+(s.second?.54:0));
+      constrain(a.aim,1.05,a.zone||arena);
+      const dx=a.aim.x-a.x,dz=a.aim.z-a.z;
+      s.x=dx*cos(a.yaw)-dz*sin(a.yaw);
+      s.z=dx*sin(a.yaw)+dz*cos(a.yaw);
+      return;
+    }
+    if(a.kind==='die'){
+      a.aim={x:this.hero.x,z:this.hero.z};
+      if(a.mode==='kiln')constrain(a.aim,KILN.r+this.hero.r,a.zone||arena);
+      if(a.zone&&a.mode==='frost')constrain(a.aim,CAST.cross+this.hero.r,a.zone);
+      if(a.zone&&a.element==='flame')constrain(a.aim,CAST.circle+this.hero.r,a.zone);
+      return;
+    }
+    if(a.mode==='rotor')return planOrbit(a,this.hero);
+    if(a.mode==='wheel')return planWheel(a);
+    if(a.mode==='bunker')return planBlades(a,length);
+    if(a.mode==='pincer'){a.aim=along(a,PINCH.reach);return}
+    if(a.mode==='walker')return planParade(a,this.hero);
+    if(a.mode==='vault')return planVault(a,this.hero);
+    if(a.mode==='poles')return; // The field only needs the facing direction.
+    if(a.mode==='bomb')return;
+    const reach={bonk:length,drill:length,kick:9.95,mimic:3.63,saw:24.83,jab:2.13,hook:1.07,spin:11.16,flat:12.14,wizard:0};
+    a.length=reach[a.mode];
+    a.aim=along(a,a.length);
+    constrain(a.aim,a.r,a.zone||arena);
+    a.from={x:a.x,z:a.z};
+  }
+  lock(a){
+    a.locked=true;
+    a.vx=a.vz=0;
+    this.event('lock',a);
+    if(a.kind!=='saw'||this.city)return;
+    const wizard=this.foes.find(b=>b.kind==='wizard'&&b.hp&&b.phase==='idle');
+    if(!wizard||a.cycle++%2!==0||dist(a,wizard)<3.3)return;
+    const length=dist(a,this.hero);
+    const wallX=(10-a.r-Math.sign(sin(a.yaw))*a.x)/max(.001,abs(sin(a.yaw)));
+    const wallZ=(6-a.r-Math.sign(cos(a.yaw))*a.z)/max(.001,abs(cos(a.yaw)));
+    const entrance=along(a,min(length+.73,wallX,wallZ));
+    const exit={x:wizard.x>0?8.75:-8.75,z:clamp(wizard.z,6-a.r-.05)};
+    this.gate={saw:a,wizard,entrance,exit,life:a.lockTime+1.15};
+    phase(wizard,'wind',a.lockTime+.3+min(length,16)/19);
+    wizard.mode='gate';wizard.locked=true;
+    face(wizard,entrance);
+    this.event('wizardWind',wizard);
+  }
+  prepare(a,follow=false){
+    const sequence=a.enraged?['spin','jab','flat','jab']:['jab','spin','flat'];
+    a.mode=follow?'hook':a.kind==='bruiser'?sequence[a.cycle++%sequence.length]:a.kind;
+    if(a.kind==='bunker'||a.kind==='rotor')a.cycle++;
+    if(a.kind==='pincer')a.swing=a.cycle++%2?-1:1;
+    if(a.kind==='stepper'&&a.element==='arcane'){
+      a.mode='conductor';
+      a.swing=a.cycle++%2?-1:1;
+      a.stars=[{},{},{}];
+    }else if(a.kind==='stepper')a.stamp={side:a.cycle++%2?-1:1,second:false};
+    if(a.kind==='die')a.mode=a.element||(a.cycle++%2?'frost':'flame');
+    a.contacts.clear();
+    a.locked=false;
+    const duration=(follow?.61:a.wind+(a.mode==='flat'?.17:0))*(a.enraged?.85:1);
+    a.lockTime=follow?.39:a.enraged?.44:({saw:.67,wheel:.58,bunker:.61,vault:.56,pincer:PINCH.lock,walker:PARADE.lock}[a.mode]??.54);
+    if(a.kind==='rotor')a.lockTime=SKATE.lock;
+    if(a.mode==='kiln')a.lockTime=KILN.lock;
+    phase(a,'wind',duration);
+    this.aim(a);
+    if(a.mode==='bomb'){
+      // Commit immediately. The boots always flee toward the open rail.
+      a.swing=a.x>0?-1:1;
+      this.lock(a);
+    }
+    this.nextAttack=this.time+.77;
+    const cue={mimic:'biteWind',kick:'bruiserWind',conductor:'wizardWind',kiln:'bombWind'}[a.mode];
+    this.event(cue||a.kind+'Wind',a);
+  }
+  release(a){
+    if(a.mode==='kiln'){
+      a.from=along(a,.87);
+      phase(a,'strike',KILN.flight);
+      this.event('flame',a);
+      return;
+    }
+    if(a.mode==='conductor'){
+      phase(a,'strike',SCORE.duration);
+      return;
+    }
+    if(a.mode==='bomb'){
+      this.event('pop',a,'',POP.r+this.hero.r);
+      this.contact(a,a,POP.r);
+      a.mode='pop';
+      phase(a,a.phase==='stun'?'stun':'recover',POP.recover);
+      return;
+    }
+    if(a.mode==='rotor'){
+      phase(a,'strike',SKATE.lap);
+      this.event('rotor',a);
+      return;
+    }
+    if(a.mode==='poles'){
+      phase(a,'strike',FIELD.duration);
+      return;
+    }
+    if(a.mode==='wheel'){
+      phase(a,'strike',max(STEP,dist(a.path[a.leg],a.path[a.leg+1])/16));
+      this.event('wheel',a);
+      return;
+    }
+    if(a.mode==='vault'||a.mode==='walker'){
+      phase(a,'strike',a.mode==='walker'?PARADE.duration:SALVO.duration);
+      this.volley(a);
+      return;
+    }
+    if(a.mode==='bunker')for(const b of a.blades)b.contacts=new Set();
+    const duration={pincer:PINCH.duration,stepper:.6,flame:.6,frost:.6,jab:.34,hook:.56,spin:1.24,flat:1.02,bonk:.72,drill:1.33,kick:.59,mimic:.4,saw:1.28,wizard:.45,gate:.45,bunker:1.42};
+    phase(a,a.kind==='bruiser'?a.mode:'strike',duration[a.mode]);
+    this.event(({wizard:'spell',gate:'spell',mimic:'bite',kick:'hook',bonk:'jump'})[a.mode]||a.mode,a);
+  }
+  recover(a){
+    const duration={pincer:PINCH.recover,walker:PARADE.recover,stepper:1.25,flame:1,frost:1,hook:.86,spin:1.08,flat:1.23,mimic:.83,bonk:1.06,wizard:.78,drill:1.1,wheel:1.50,bunker:1.08,vault:1.2};
+    phase(a,'recover',(duration[a.mode]||.94)*(a.enraged?.82:1));
+    a.y=0;
+    a.contacts.clear();
+  }
+  roll(a){
+    const start=a.path[a.leg],end=a.path[a.leg+1];
+    const x=mix(start.x,end.x,a.p),z=mix(start.z,end.z,a.p);
+    a.travel+=hypot(x-a.x,z-a.z);
+    a.x=x;a.z=z;
+    this.contact(a,a,WHEEL_RADIUS);
+    if(a.phase!=='strike'||a.p<1)return;
+    if(a.leg===0){
+      a.leg=1;
+      a.contacts.clear();
+      a.arrivalYaw=a.yaw;
+      const next=a.path[2];
+      const turn=atan2(next.x-a.x,next.z-a.z)-a.yaw;
+      a.turn=atan2(sin(turn),cos(turn));
+      phase(a,'bounce',.46);
+      this.event('bounce',a);
+    }else this.event('wall',a,'',1.2);
+  }
+  recall(a,last){
+    const p=a.p;
+    if(last<.55&&p>=.55)this.event('return',a);
+    for(const b of a.blades){
+      if(b.blocked)continue;
+      // A dash gets you through one pass. Only a parry removes the return.
+      if(!b.returning&&p>=.55)b.contacts.clear();
+      b.returning=p>=.55;
+      const u=min(1,min(p,1-p)/.45);
+      const x=mix(b.from.x,b.to.x,u),z=mix(b.from.z,b.to.z,u);
+      b.travel+=hypot(x-b.x,z-b.z);
+      b.x=x;b.z=z;
+      this.contact(a,b,BLADE_RADIUS,false,b);
+    }
+    if(p===1)this.event('catch',a);
+  }
+  volley(a){
+    const schedule=a.kind==='walker'?PARADE:SALVO;
+    const radius=a.kind==='walker'?PARADE.r:BLAST_RADIUS;
+    const time=a.p*a.duration;
+    for(let i=0;i<4;i++){
+      const shot=a.shots[i],age=time-i*schedule.interval;
+      if(age<0||shot.landed)continue;
+      if(!shot.launched){
+        shot.launched=true;
+        this.event('launch',shot.from);
+      }
+      shot.p=min(1,age/schedule.flight);
+      vaultArc(shot,shot.p,shot);
+      if(shot.p===1){
+        shot.landed=true;
+        this.event('blast',shot.aim,'',radius+this.hero.r);
+        // Only a landing deals damage. No collisions along the airborne arc.
+        shot.contacts=new Set();
+        this.contact(a,shot.aim,radius,false,shot);
+      }
+    }
+  }
+  tick(a,dt){
+    const h=this.hero;
+    if(a.kind==='rotor'){
+      // Integrate the propeller spin, so it visibly spools up and stalls
+      // without skipping an angle on the first frame of a catch.
+      const spin=a.phase==='wind'?7+11*a.p:a.phase==='strike'?18:
+        a.phase==='recover'||a.phase==='stun'?2+5*a.p:7;
+      a.travel+=spin*dt;
+      if(a.phase==='idle')a.y=min(.56,a.y+dt*2.5);
+    }
+    a.flash=max(0,a.flash-dt);
+    a.move=0;
+    const last=a.p;
+    a.p=min(1,a.p+dt/a.duration);
+    this.slide(a,dt);
+    if(a.phase==='die'){a.y*=.92;cap(a);return}
+    if(a.phase==='enter'){
+      const u=min(a.p/.78,1);
+      a.x=a.from.x+(a.landing.x-a.from.x)*u;
+      a.z=a.from.z+(a.landing.z-a.from.z)*u;
+      a.y=sin(u*PI)*(a.kind==='bruiser'?2.55:1.93);
+      if(last<.78&&a.p>=.78)this.event('land',a,'',a.kind==='bruiser'?1.6:.55);
+      if(a.p>=1)phase(a,'idle',.37);
+      return;
+    }
+    if(a.kind==='bruiser'&&!a.enraged&&a.hp<=a.max/2&&['idle','recover'].includes(a.phase)){
+      a.enraged=true;
+      a.cycle=0;
+      a.from={x:a.x,z:a.z,yaw:a.yaw};
+      a.vx=a.vz=0;
+      phase(a,'roar',1.25);
+      this.event('roar',a,'',1.8);
+      return;
+    }
+    if(a.phase==='roar'){
+      // A hop to center gives the player space before the shockwave.
+      const u=min(1,a.p/.43),ease=u*u*(3-2*u);
+      a.x=a.from.x*(1-ease);
+      a.z=a.from.z*(1-ease)-1.1*ease;
+      a.y=1.33*sin(u*PI);
+      const target=atan2(h.x-a.x,h.z-a.z);
+      a.yaw=a.from.yaw*(1-ease)+target*max(0,(a.p-.78)/.22);
+      if(last<.67&&a.p>=.67){
+        this.rings.push({x:a.x,z:a.z,r:.1,passed:false});
+        this.event('spell',a);
+      }
+      if(a.p===1)phase(a,'idle',.12);
+      return;
+    }
+    if(a.phase==='idle'){
+      face(a,h);
+      const d=dist(a,h);
+      const retreat=d<(a.element==='arcane'?5.8:({wizard:5.8,rotor:5.5,saw:3,bunker:4,walker:4.5,vault:4.7,wheel:3.5}[a.kind]??1.36));
+      if(d>a.range*.83||retreat){
+        const step=(retreat?-1:1)*a.speed*dt;
+        advance(a,step);a.move=1;
+        if(a.kind==='wheel')a.travel+=step;
+      }
+      for(const b of this.foes){
+        if(a===b||!b.hp||b.phase==='enter')continue;
+        const sep=dist(a,b);
+        if(sep<2.75&&sep>0&&b.y>-.35){a.x+=dt*(a.x-b.x)*3/sep;a.z+=dt*(a.z-b.z)*3/sep}
+      }
+      cap(a);
+      const active=this.foes.filter(b=>b.hp&&['wind','strike','bounce'].includes(b.phase)).length;
+      if(a.p===1&&d<=a.range&&this.time>=this.nextAttack&&active<2)this.prepare(a);
+    }else if(a.phase==='wind'){
+      if(a.mode==='bomb'){
+        if(last<1/3&&a.p>=1/3)this.event('swell',a);
+        if(last<2/3&&a.p>=2/3)this.event('scramble',a);
+      }
+      if(a.mode==='kiln'&&last<KILN.inhale&&a.p>=KILN.inhale)this.event('swell',a);
+      if(a.kind==='die'&&a.mode!=='kiln'&&last<CAST.land&&a.p>=CAST.land){
+        // Reveal the spell only after the physical die reaches the floor.
+        a.vx=a.vz=0;
+        this.event(a.mode==='frost'?'iceClack':'fireClack',a);
+      }
+      if(a.mode==='pincer'){
+        for(const beat of PINCH.clicks)if(last<beat&&a.p>=beat)this.event('snip',a);
+        if(!a.locked){
+          const shift=a.swing*dt*2.3*sin(PI*min(1,a.p*a.duration/(a.duration-PINCH.lock)));
+          a.x+=cos(a.yaw)*shift;a.z-=sin(a.yaw)*shift;
+        }
+      }
+      if(a.mode==='walker')for(const beat of PARADE.stamps)
+        if(last<beat&&a.p>=beat)this.event('plant',a);
+      if(!a.locked){
+        this.aim(a);
+        if((1-a.p)*a.duration<=a.lockTime)this.lock(a);
+      }
+      if(a.mode==='rotor'){
+        a.y=.56+.36*sin(a.p*PI)-.56*max(0,(a.p-.81)/.19)**2;
+        if(a.locked)bankIntoOrbit(a);
+      }
+      if(a.mode==='poles'&&a.locked){
+        tug(a,h,dt);
+        this.confine(h);
+      }
+      if(a.p>=1)this.release(a);
+    }else if(a.phase==='bounce'){
+      // Swivel on the compressed tyre before releasing the brakes again.
+      const u=min(1,max(0,(a.p-.1)/.58));
+      a.yaw=a.arrivalYaw+a.turn*u*u*(3-2*u);
+      if(a.p>=1)this.release(a);
+    }else if(a.phase==='recover'||a.phase==='stun'){
+      if(['wheel','bunker','vault','walker','rotor'].includes(a.kind)&&a.p>.27){
+        const turn=atan2(h.x-a.x,h.z-a.z)-a.yaw;
+        a.yaw+=clamp(atan2(sin(turn),cos(turn)),dt*5.7);
+      }
+      a.y*=.8;
+      if(a.p>=1&&a.kind==='stepper')a.stamp=null;
+      if(a.p>=1&&a.mode==='pop')a.mode='bomb';
+      if(a.p>=1) phase(a,'idle',a.kind==='wizard'?.87:a.enraged?.09:a.kind==='bruiser'?.18:.38);
+    }else{
+      const p=a.p;
+      switch(a.mode){
+        case 'rotor':skate(this,a);break;
+        case 'pincer':
+          if(last<PINCH.beat&&p>=PINCH.beat){
+            this.event('pinch',a.aim,'',PINCH.r+h.r);
+            this.contact(a,a.aim,PINCH.r,true);
+          }
+          break;
+        case 'conductor':
+          for(let i=0;i<SCORE.beats.length;i++){
+            const beat=SCORE.beats[i];
+            if(last*a.duration<beat&&p*a.duration>=beat){
+              const star=a.stars[i];
+              this.event('spell',star);
+              // A single linked spell. Catching any note silences the rest.
+              this.contact(a,star,SCORE.r);
+              if(a.phase==='stun'){a.duration=1.25;break}
+            }
+          }
+          break;
+        case 'stepper':
+          if(last<STAMP.beat&&p>=STAMP.beat){
+            const s=a.stamp;
+            this.event(s.second?'stamp':'heel',a.aim,'',STAMP.r+h.r);
+            this.contact(a,a.aim,STAMP.r,true);
+            if(a.phase==='stun'){
+              s.tripped=true;
+              a.duration=1.25;
+              this.event('trip',a);
+            }else if(s.second){
+              this.rings.push({...a.aim,r:.1,passed:a.contacts.has(h)});
+            }
+          }
+          if(a.phase==='strike'&&!a.stamp.second&&p>=.57){
+            // First weight transfer is harmless once the foot is down.
+            // A fresh contact set lets the other foot hit a new victim.
+            a.stamp={side:-a.stamp.side,second:true,oldYaw:a.yaw,previous:a.stamp};
+            a.contacts.clear();
+            a.locked=false;
+            a.lockTime=.43;
+            phase(a,'wind',STAMP.followWind);
+            this.aim(a);
+            this.event('stepAgain',a);
+          }
+          break;
+        case 'kiln':
+          if(p>=1){
+            this.event('blast',a.aim,'',KILN.r+h.r);
+            this.contact(a,a.aim,KILN.r);
+          }
+          break;
+        case 'flame':case 'frost':
+          if(last<CAST.beat&&p>=CAST.beat){
+            const w=a.aim;
+            if(a.mode==='flame'){
+              this.event('blast',w,'',CAST.circle+h.r);
+              this.contact(a,w,CAST.circle);
+            }else{
+              // Nearest point on each axis. The shared contact set prevents
+              // two hits at the intersection, even with several victims.
+              this.event('ice',w);
+              for(const b of [h,...this.foes]){
+                if(b===a||!b.hp||b.phase==='enter'||b.y<-.35||b.y>1.55&&b!==h)continue;
+                if(a.zone&&b!==h&&b.zone!==a.zone)continue;
+                if(frostDistance(a,b)>CAST.cross+b.r)continue;
+                a.contacts.add(b);
+                if(b===h){
+                  if(this.threat(w,false))phase(a,'stun',.65);
+                }else this.damage(b,3,a,'BANK!');
+              }
+            }
+          }
+          break;
+        case 'wheel':this.roll(a);break;
+        case 'bunker':this.recall(a,last);break;
+        case 'walker':case 'vault':this.volley(a);break;
+        case 'poles':
+          if(last<FIELD.snap&&p>=FIELD.snap&&repel(this,a))phase(a,'stun',1.28);
+          break;
+        case 'gate':case 'wizard':
+          if(a.mode==='wizard'&&last<.23&&p>=.23)this.rings.push({x:a.x,z:a.z,r:.1,passed:false});
+          break;
+        case 'drill':{
+          // Bite the floor, tunnel beneath the locked line, then burst up at its end.
+          const u=min(1,max(0,(p-.18)/.51));
+          a.x=a.from.x+(a.aim.x-a.from.x)*u;
+          a.z=a.from.z+(a.aim.z-a.from.z)*u;
+          a.y=p<.18?-2.7*p/.18:p<.69?-2.7:p<.78?-2.7+3.87*(p-.69)/.09:1.17*sin(PI*(1-p)/.44);
+          if(last<.755&&p>=.755){
+            this.event('erupt',a.aim,'',1.42);
+            this.contact(a,a.aim,1.68);
+          }
+          break;
+        }
+        case 'bonk':{
+          const f=min(1,p/.61),t=1-(1-f)**2;
+          a.x=a.from.x+(a.aim.x-sin(a.yaw)*1.18-a.from.x)*t;
+          a.z=a.from.z+(a.aim.z-cos(a.yaw)*1.18-a.from.z)*t;
+          a.y=sin(f*PI)*2.35;
+          if(last<.61&&p>=.61){
+            this.event('bonk',a.aim,'',1.35);
+            this.contact(a,a.aim,1.98,true);
+          }
+          break;
+        }
+        case 'jab':
+          if(p<.4)advance(a,5.3*dt);
+          if(p>.16&&p<.48)this.contact(a,along(a,1.42),1.2);
+          if(p>=1){this.prepare(a,true);return}
+          break;
+        case 'hook':
+          if(p>.25&&p<.74)this.contact(a,along(a,1.07),1.98);
+          break;
+        default:{
+          const speed={saw:19,spin:9,flat:17,mimic:13,kick:16}[a.mode];
+          if(a.mode==='flat'&&(p<.15||p>=.85))break;
+          if(a.mode==='mimic'&&p>.6)break;
+          advance(a,speed*dt);
+          const g=this.gate;
+          if(g&&g.saw===a&&!g.used&&dist(a,g.entrance)<.42){
+            g.used=true;g.life=.32;
+            Object.assign(a,g.exit);
+            face(a,g.wizard);
+            this.event('spell',a);
+          }
+          const low=['spin','flat'].includes(a.mode);
+          this.contact(a,along(a,low?0:.51),low?1.65:1.02,low);
+          if(a.phase==='stun')break;
+          if(g&&g.saw===a&&!g.used&&a.contacts.has(h)&&h.phase==='stun'){
+            this.gate=null;
+            this.recover(a);
+          }
+          const b=a.zone||arena;
+          if(abs(a.x-b.x)>b.w/2-a.r||abs(a.z-b.z)>b.d/2-a.r){
+            this.event('wall',a,'',.74);
+            if(a.mode!=='flat')this.recover(a);
+            else a.p=max(a.p,.86);
+          }
+        }
+      }
+      if(a.p>=1)this.recover(a);
+    }
+    cap(a);
+    const planted=a.phase==='strike'&&(a.kind==='vault'||a.kind==='walker'||a.kind==='bunker');
+    if(a.hp&&h.phase!=='dash'&&!h.glide&&h.y<.64&&a.y<.5&&(planted||['idle','wind','bounce','recover','stun'].includes(a.phase))){
+      const d=dist(a,h),gap=a.r+h.r+.19;
+      if(d<gap){
+        const dir=atan2(h.x-a.x,h.z-a.z);
+        const shift=min(gap-d,dt*8.5);
+        h.x+=sin(dir)*shift;h.z+=cos(dir)*shift;
+        this.confine(h);
+      }
+    }
+  }
+}

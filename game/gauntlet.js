@@ -1,0 +1,71 @@
+// Imported only by capture.mjs. A continuous run driven by the same buttons
+// and simulation as play. Each sample is the first match after the last one.
+import {alleyPilot} from './coursePilot.js';
+import {demoInput} from './demo.js';
+import {STEP} from './fight.js';
+
+const boss=f=>!f.city&&f.foes.find(a=>a.kind==='bruiser');
+const samples=[
+  ['beach',()=>true],
+  ['locked',f=>f.foes.some(a=>a.locked&&a.phase==='wind'&&a.p>=.84)],
+  ['catch',f=>f.parries>0,13],
+  ['glacier',f=>f.surface?.index===1,122],
+  ['crossing',f=>f.voices===2&&Math.abs(f.hero.x)<3],
+  ['salvo',f=>f.voices===2&&f.foes.some(a=>a.shots?.filter(b=>b.launched&&!b.landed).length>=2),6],
+  ['third_voice',f=>f.voices===3,52],
+  ['heart',f=>f.heart>0],
+  ['conductor',f=>f.foes.some(a=>a.mode==='conductor'&&a.phase==='strike'&&a.p>.22)],
+  ['windup',f=>boss(f)?.phase==='wind'&&boss(f).locked],
+  ['reply',f=>!f.city&&f.parries>0,26],
+  ['fury',f=>boss(f)?.phase==='roar'&&boss(f).p>=.62],
+  ['fury_attack',f=>boss(f)?.enraged&&['spin','flat','hook','jab'].includes(boss(f).phase)&&boss(f).p>.24],
+  ['knockout',f=>boss(f)?.phase==='die'&&boss(f).p>=.46],
+  ['chorus',f=>f.status==='win']
+];
+
+function hudText(){
+  const fields=['total','round','score','unit','combo','prompt','attackName','form','banner','recap'];
+  const result={};
+  for(const name of fields){
+    const e=document.getElementById(name);
+    if(e.getClientRects().length&&e.textContent)result[name]=e.textContent;
+  }
+  return result;
+}
+export function createRun({current,reset,frame,drive,view,finish}){
+  let route,ticks,inputs;
+  return index=>{
+    if(index===0){
+      reset();route=alleyPilot(current(),-1,true);
+      ticks=0;inputs={fireTicks:0,jumpTicks:0,guardTicks:0,moveTicks:0};
+    }
+    const [label,match,delay=0]=samples[index];
+    const advance=()=>{
+      const f=current();
+      if(++ticks>120*120||f.status!=='live')throw Error('Missed '+label+' at '+ticks+' '+f.status+' '+f.title);
+      const move=f.city?route.next().value:demoInput(f);
+      if(!move)throw Error('Pilot stopped before '+label);
+      if(move.hit)inputs.fireTicks++;
+      if(move.parry)inputs.guardTicks++;
+      if(move.jump)inputs.jumpTicks++;
+      if(move.x||move.z)inputs.moveTicks++;
+      drive(move);
+    };
+    while(!match(current()))advance();
+    for(let i=0;i<delay;i++)advance();
+    const f=current(),start=performance.now(),snap=frame();
+    if(snap.tickNumber!==ticks)throw Error('Incorrect frame index');
+    if(f.status==='win'){
+      finish();
+      if(view.choir.count!==3||!view.actors.bruiser.root.visible)throw Error('Incomplete curtain call');
+    }
+    const {calls,triangles}=view.renderer.info.render;
+    const submitMs=+(performance.now()-start).toFixed(2);
+    return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
+      voices:f.voices,mask:f.mask,parries:f.parries+(f.city?0:f.short.parries),
+      kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
+      hud:hudText(),calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
+      choir:view.choir.count,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,
+      submitMs,last:index===samples.length-1};
+  };
+}

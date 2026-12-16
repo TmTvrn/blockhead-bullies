@@ -1,0 +1,516 @@
+import {demoInput} from './demo.js';
+import {ArcadeAudio} from './audio.js';
+import {Fight,STEP,PARRY,MAX_HP,roster,rounds} from './fight.js';
+import {Song,code,districts,route,finale,place} from './song.js';
+import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js';
+import {View} from './view.js';
+import {logo} from './logo.js';
+
+const $=id=>document.getElementById(id);
+const show=(id,visible)=>$(id).hidden=!visible;
+const write=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
+const pad=n=>String(n).padStart(6,'0');
+const load=key=>{try{return localStorage.getItem('bb.'+key)}catch{return null}};
+const save=(key,value)=>{try{localStorage.setItem('bb.'+key,value)}catch{}};
+const snd=new ArcadeAudio();
+let view;
+try{view=new View($('world'),$('labels'))}
+catch(err){show('error',true);throw err}
+logo($('logo'));
+let checkpoint=0,game=null,demo=false,assisted=false,screen='home',high=Number(load('arcadeBest'))||0,mute=load('mute')==='true',close=false;
+const keys=new Set(),options=Object.keys(roster);
+let pick=options.indexOf('wheel');
+let touchX=0,touchZ=0,hitTouch=false,parry=false,dash=0,jump=0,tap=0,clock=0,lag=0,old=performance.now(),paused=false;
+let dawn=null,guardDirection=null,dashDirection=null;
+let mask=readVoices(load('chorus'),load('voices')),records=Number(load('records'))&63;
+let unlocked=count(mask),cleared=load('dawn')==='yes',stop=nextStop(mask);
+const rescued=i=>i===finale?cleared:found(mask,i);
+const touch=matchMedia('(pointer:coarse)').matches;
+const chapters=[];
+for(const [index,[title]] of districts.entries()){
+  const row=$('songs').appendChild(document.createElement('div'));
+  row.appendChild(document.createElement('strong')).textContent=title;
+  for(let i=0;i<4;i++){
+    const n=index*4+i,button=row.appendChild(document.createElement('button'));
+    button.setAttribute('aria-label',code(n)+' '+route[n].name);
+    button.onclick=()=>{track(n);button.blur()};
+    chapters.push(button);
+  }
+}
+chapters.push($('finale'));
+$('finale').onclick=()=>{track(finale);$('finale').blur()};
+function track(next){
+  if(!available(mask,next)||next<0||next>finale)return;
+  stop=next;
+  chapters.forEach((b,i)=>{
+    b.disabled=!available(mask,i);
+    b.classList.toggle('found',rescued(i));
+    b.setAttribute('aria-pressed',String(i===stop));
+    if(i!==finale)b.textContent=b.disabled?'':rescued(i)?'♫':String(i%4+1);
+  });
+  const song=route[stop];
+  write('saved',unlocked);
+  write('hour',cleared?'12:00 AM':'11:59 PM');
+  write('place',code(stop)+'  /  '+place(stop));
+  write('goal',stop===finale?'Ring midnight':'Find '+song.name);
+  write('lore',stop===finale?'Twenty-four voices. One last bully between us and morning.':districts[song.district][1]);
+  show('replay',rescued(stop));
+  snd.play('select');
+}
+function album(at=nextStop(mask)){
+  game=null;
+  select('album');
+  track(at);
+}
+function sound(){
+  snd.enable(!mute);
+  $('sound').classList.toggle('off',mute);
+  $('sound').setAttribute('aria-pressed',String(!mute));
+  save('mute',mute);
+}
+sound();
+const life=Array.from({length:MAX_HP},()=>$('health').appendChild(document.createElement('b')));
+const steps=rounds.map(()=>$('steps').appendChild(document.createElement('b')));
+function release(){
+  guardDirection=dashDirection=null;keys.clear();
+  dash=jump=tap=touchX=touchZ=0;hitTouch=parry=false;
+  $('stick').firstElementChild.style.transform='';
+}
+function select(next){
+  screen=next;
+  if(next!=='end'){
+    dawn=null;
+    $('modal').classList.remove('dawn');
+  }
+  paused=next==='paused';
+  release();
+  show('album',next==='album');show('home',next==='home');show('select',next==='select');show('shade',!game);
+  show('hud',next==='fight');show('pause',next==='fight');
+  show('modal',paused||next==='end');
+  write('recordVal',pad(high));
+  snd.music(next==='fight');
+  if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur();
+}
+function change(n){
+  pick=(pick+n+options.length)%options.length;
+  const r=roster[options[pick]];
+  write('pick',r[0]);write('pickTip',r[6]);
+  snd.play('select');
+}
+function emit(e){
+  if(e.type==='boss')snd.intensity(true);
+  view.event(e);
+  const pan=game?.city?Math.max(-1,Math.min(1,(e.x-game.hero.x)/11)):e.x/10;
+  snd.play(e.type==='wall'?'smash':e.type,pan,e.power);
+}
+let overview=false;
+// A saved bell is a checkpoint. Choosing an unheard voice plots the
+// approach from a safe landing, never a warp past the obstacles.
+function explore(at=nextStop(mask),returning=false,short=null){
+  if(!short&&!found(mask,at)&&at!==finale&&at%4){
+    const base=at-at%4;
+    at=at%4===3?base+2:base;
+    returning=true;
+  }
+  view.clear();
+  demo=assisted=overview=false;
+  snd.intensity(false);
+  snd.voices=short?count(short.mask):unlocked;
+  show('menu',true);
+  show('demoBar',false);
+  $('hud').classList.remove('watching');
+  $('modal').classList.add('story');
+  game=short?new City(emit,short.mask,0,at,returning,true):
+    new City(emit,mask,records,at,returning||found(mask,at));
+  game.short=short;
+  if(short)game.heart=short.heart;
+  select('fight');lag=0;
+  if(!returning)snd.play('start');
+  hud();
+}
+function alley(){
+  explore(0,false,{mask:0,heart:0,parries:0,kos:0});
+}
+function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
+  show('menu',true);
+  checkpoint=from;
+  demo=watch;
+  assisted=watch||!story&&from>0;
+  snd.intensity(false);
+  show('demoBar',demo);
+  $('hud').classList.toggle('watching',demo);
+  view.clear();
+  snd.voices=story?unlocked:0;
+  $('modal').classList.toggle('story',story);
+  write('menu',story?watch?'Route':'City':'Menu');
+  game=story?new Song(emit,from,pack):new Fight(emit,practice,from);
+  if(story){game.voices=unlocked;game.mask=mask;game.records=records}
+  if(short){
+    game.short=short;
+    game.mask=short.mask;game.heart=short.heart;
+    game.title='Crown Peak  /  Last laugh';
+    game.voices=snd.voices=3;
+    write('menu','Title');
+  }
+  select('fight');lag=0;
+  snd.play('start');
+  hud();
+}
+function takeover(){
+  if(!demo||screen!=='fight')return;
+  demo=false;
+  $('take').blur();
+  show('demoBar',false);
+  $('hud').classList.remove('watching');
+  snd.play('select');
+}
+function menu(){
+  if(game?.stop&&!game.short){
+    demo=false;
+    if(assisted||game.index===finale&&game.status==='win')album();
+    else explore(game.index);
+    return;
+  }
+  const practice=game?.practice;
+  demo=false;game=null;select(practice?'select':'home');
+  snd.play('select');
+}
+function pause(){
+  if(screen!=='fight'&&!paused)return;
+  snd.play('pause');
+  if(paused){select('fight');return}
+  select('paused');
+  write('result',game.title);write('banner','Time out');
+  write('again','Resume');write('reset','Restart');show('reset',true);
+  if(game.short){
+    write('menu','Title');write('reset','Restart isles');
+    write('recap',game.city?
+      'Catch a hit or beat a guard. '+(touch?'Tap Ring by the bell.':'Shoot the bell up close.')+' Three voices raise the bridges to Crown Peak. The spare heart revives Pip once.\n'+
+      (touch?'Use the stick with Prism to dash. Tap Map to see the route.':'Tap X to catch · Move + X to dash · C jumps · Hold V to shoot · F opens the map'):
+      'Catch the jab and the hook separately. Jump the slide. Fire when the Bruiser topples.');
+    return;
+  }
+  if(game.city){
+    write('menu','Title');write('reset','Route');
+    write('recap',unlocked+' of 24 voices   ·   '+count(records)+' of 6 records\n'+
+      (touch?'Tap Ring by a bell to free its voice. Prism catches blows.':'V near a bell frees its voice. X catches blows and moving X dashes.')+' Take both spring bridges, then head north.\n'+
+      'Copper keys lead to lost records. Choose Route for fast travel, demos and replays.');
+    return;
+  }
+  const controls=touch?'Aim follows the nearest bully. Hold Shoot to fire. Jump over low attacks.':'Arrows or WASD move  ·  C jumps  ·  Hold V to shoot  ·  Auto-aim nearest  ·  F changes view';
+  const guard=touch?'Tap Prism':'Tap X';
+  const lesson=game.relay?'Jump across the keys. Stand still on the last one. '+guard+' as the ring touches you.':
+    controls+'\n'+guard+' at impact to catch. Move with it to dash. Fire after a catch for Encore.\nMint diamonds meet your feet on the catch. Save two catches for a Duet or three for a heal.';
+  write('recap',game.relay?lesson:(touch?touchPrompt(game.tip,$('punch').textContent):game.tip)+'\n'+lesson);
+}
+function finishStop(win){
+  const {index,stop:stage}=game;
+  const record=win&&!assisted;
+  if(record){
+    if(index===finale){cleared=true;save('dawn','yes')}
+    else mask|=1<<index;
+    unlocked=count(mask);
+    save('voices',mask);
+    save('chorus',nextStop(mask));
+  }
+  const closing=index===finale;
+  if(record&&!closing){
+    explore(index,true);
+    return;
+  }
+  if(win&&closing){
+    dawn=clock;
+    $('modal').classList.add('dawn');
+    snd.voices=finale;
+    snd.intensity(false);
+    snd.music(true);
+  }
+  write('result',assisted?'Demo  /  Progress unchanged':win?unlocked+' of 24 voices restored':game.title);
+  write('banner',!win?'Try again':closing?'Good morning!':stage.name+' sings!');
+  const line=!win?'Retry from this encounter with full health.':closing?
+    'The clock strikes twelve. The Bruiser takes a bow. This time, everybody claps.':
+    '“'+stage.line+'”';
+  write('recap',win&&closing?line:line+'\n'+game.kos+' KOs   ·   '+game.parries+' catches   ·   '+game.bank+' friendly hits');
+  write('again',!win?'Retry':'Route');
+  write('reset',win?'Replay':'Restart stage');
+  show('reset',!win||!closing);
+  show('menu',!win||!assisted&&!closing);
+}
+function end(){
+  show('menu',true);
+  if(game.short){
+    const win=game.status==='win',s=game.short;
+    select('end');
+    if(win){
+      dawn=clock;
+      $('modal').classList.add('dawn');
+      snd.intensity(false);snd.music(true);
+    }
+    write('result',win?'Crash Isles   /   Crown Peak':game.title);
+    write('banner',win?'Crown down!':'One more time!');
+    write('recap',win?'Kit, Otto and Nell are singing. Even the Bruiser knows the tune.\n'+
+      (game.parries+s.parries)+' catches   ·   '+(game.kos+s.kos)+' KOs'+(s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':''):
+      (game.city?'Retry at your last bell with full health.':'Retry the Bruiser with full health.'));
+    write('again',win?'Play again':'Retry');write('reset','Restart isles');
+    write('menu','Title');show('reset',!win);
+    return;
+  }
+  if(game.city){
+    select('end');
+    write('result',game.title+'   /   '+unlocked+' of 24 voices');
+    write('banner','One more time!');
+    write('recap','Retry from the last checkpoint with full health. Saved voices and records stay safe.');
+    write('again','Retry');write('reset','Route');write('menu','Title');show('reset',true);
+    return;
+  }
+  if(game.stop){
+    select('end');
+    finishStop(game.status==='win');
+    return;
+  }
+  const win=game.status==='win',record=!assisted&&!game.practice&&game.score>high;
+  if(record){high=game.score;save('arcadeBest',high)}
+  select('end');
+  write('result',checkpoint?'Checkpoint run':assisted?'Demo run':game.practice?'Practice complete':record?'New high score':game.title);
+  write('banner',game.practice?'Knockout!':win?'Court champ!':'Game over');
+  write('recap',pad(game.score)+' pts   ·   '+game.kos+' KOs   ·   '+game.parries+' parries   ·   '+game.bank+' friendly hits   ·   '+game.bestChain+'× best combo');
+  const retry=!win&&game.index>0&&!game.practice;
+  if(retry)write('recap',$('recap').textContent+'\nRetry from '+game.title+' with full health. New runs count toward high scores.');
+  write('again',win?'Play again':retry?'Retry fight':'Retry');
+  write('reset','New run');show('reset',retry);
+}
+function touchPrompt(tip,shot){
+  return tip.replace(/\bX\b/g,'Prism').replace(/\bC jumps /g,'Jump over ').replace(/\bC\b/g,'Jump')
+    .replace('Hold ↑','Move up').replace(/\bHold V\b/g,'Hold '+shot).replace('V near ','Tap Ring near ')
+    .replace(/\bV (?:fires|to fire) both hands(?: · Encore!)?/,'Tap '+shot+' to fire both hands')
+    .replace(/\bV to /g,'Tap '+shot+' to ').replace(/\bV\b/g,shot);
+}
+function healthMeter(id,hp,max,unlimited=false){
+  const el=$(id),value=unlimited?'Unlimited':hp+' of '+max;
+  if(el.getAttribute('aria-valuetext')===value)return;
+  el.setAttribute('aria-valuemax',max);
+  el.setAttribute('aria-valuenow',unlimited?max:hp);
+  el.setAttribute('aria-valuetext',value);
+}
+function hud(){
+  const f=game, boss=f.foes.find(a=>a.kind==='bruiser');
+  $('hud').classList.toggle('exploring',!!f.city);
+  $('hud').classList.toggle('isles',!!f.compact);
+  show('pilot',!f.city);show('health',true);show('total',!!f.city);
+  write('score',f.compact?f.kos:f.city?count(records)+' / 6':pad(f.score));
+  write('unit',f.compact?f.kos===1?'KO':'KOs':f.city?'Records':'PTS');
+  show('spare',f.heart===1);
+  write('viewName',f.city?overview?f.compact?'Play':'Street':'Map':'View');
+  show('touchMap',!!f.city);
+  write('touchMap',overview?f.compact?'Play':'Street':'Map');
+  if(f.city)write('total',f.compact?f.voices+' / 3 voices':unlocked+' / 24 voices');
+  const r=f.relay;
+  $('hud').classList.toggle('crossing',!!r);
+  write('round',r?'Free '+f.stop.name+'  /  '+(r.furthest+1)+' of '+r.pads.length:
+    f.practice?'Practice  /  '+f.title:f.title);
+  show('steps',!f.practice);
+  const current=f.city?voicesIn(f.mask,f.district):r?r.furthest:f.stop?f.pack:f.index;
+  const visible=f.compact?3:f.city?4:r?r.pads.length:f.stop?f.stop.packs.length:rounds.length;
+  steps.forEach((b,i)=>{
+    if(b.hidden!==(i>=visible))b.hidden=i>=visible;
+    const state=i===current?'now':i<current?'done':'';
+    if(b.className!==state)b.className=state;
+  });
+  life.forEach((e,i)=>e.classList.toggle('full',i<f.hero.hp));
+  healthMeter('health',f.hero.hp,MAX_HP,f.practice);
+  if(f.practice)write('health','∞');
+  else if(!life[0].isConnected)$('health').replaceChildren(...life);
+  for(let i=0;i<2;i++)$('ammo').children[i].classList.toggle('away',f.hands[i].phase!=='dock');
+  write('guardName',f.hero.glide||!r&&f.hero.move&&!f.hero.parry?'Dash parry':'Prism');
+  $('guard').classList.toggle('charging',!!f.hero.parry);
+  $('guard').style.setProperty('--ready',(100-100*f.hero.parry/PARRY)+'%');
+  $('parry').classList.toggle('charging',!!f.hero.parry);
+  const primed=f.hero.riposte>0;
+  $('strike').classList.toggle('primed',primed);
+  $('punch').classList.toggle('primed',primed);
+  const shot=f.bell?'Ring':primed?['','Encore','Duet','Chorus'][f.hero.chord]:'Shoot';
+  write('attackName',shot);
+  write('punch',shot);
+  write('combo',f.chain>1?f.chain+' hits':'');
+  show('boss',!!boss);
+  $('route').classList.toggle('fury',!!boss?.enraged);
+  if(boss){
+    healthMeter('bar',boss.hp,boss.max);
+    $('boss').classList.toggle('fury',boss.enraged);
+    $('bar').firstElementChild.style.transform='scaleX('+boss.hp/boss.max+')';
+    write('form',boss.enraged?'Fury':'Calm');
+  }
+  const left=f.city?f.approach?0:1:r?1:f.notice-f.time;
+  show('prompt',!boss&&left>0);
+  if(left>0){
+    let tip=r?r.tip:f.tip;
+    if(touch)tip=touchPrompt(tip,shot);
+    write('prompt',tip);
+    $('prompt').style.opacity=Math.min(1,Math.max(0,left*3));
+  }
+}
+function confirm(){
+  if(screen==='home')alley();
+  else if(screen==='album')explore(stop);
+  else if(screen==='select')start(options[pick]);
+  else if(paused)pause();
+  else if(screen==='end'&&game.short){
+    if(game.status==='win')alley();
+    else if(game.city)explore(game.checkpoint,!!game.mask,game.short);
+    else start('',false,finale,true,0,game.short);
+  }
+  else if(screen==='end'&&game.city)explore(game.checkpoint);
+  else if(screen==='end'&&game.stop){
+    if(game.status==='lose')start('',false,game.index,true,game.pack);
+    else album();
+  }
+  else if(screen==='end')start(game.practice,false,game.status==='lose'?game.index:0);
+}
+$('alley').onclick=alley;
+$('story').onclick=()=>explore();
+$('replay').onclick=()=>start('',false,stop,true);
+$('go').onclick=confirm;
+$('listen').onclick=()=>start('',true,stop,true);
+$('play').onclick=()=>start();
+$('watch').onclick=()=>start('',true);
+$('take').onclick=takeover;
+$('train').onclick=()=>{select('select');change(0)};
+$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
+$('spar').onclick=$('again').onclick=confirm;
+$('reset').onclick=()=>game.short?alley():game.city?album(nextStop(mask)):game.stop?start('',false,game.index,true):start(game.practice);
+$('pause').onclick=pause;
+$('sound').onclick=()=>{mute=!mute;sound();snd.play('select');$('sound').blur()};
+for(const b of document.querySelectorAll('.back'))b.onclick=menu;
+document.addEventListener('pointerdown',()=>snd.start());
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.code;
+  if(e.target instanceof HTMLButtonElement&&(k==='Enter'||k==='Space'))return;
+  if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
+  if(e.repeat)return;
+  snd.start();keys.add(k);
+  if(k==='KeyM')$('sound').click();
+  if(k==='Enter'){
+    if(demo&&screen==='fight')takeover();else confirm();
+    return;
+  }
+  if(screen==='album'){
+    const delta={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1,ArrowUp:-4,KeyW:-4,ArrowDown:4,KeyS:4}[k];
+    if(delta)track(stop+delta);
+  }
+  if(k==='Escape'||k==='KeyP'){
+    if(demo&&k==='Escape')menu();else if(game&&screen!=='end')pause();else menu();
+  }
+  if(screen==='select'){
+    if(k==='ArrowLeft'||k==='KeyA')change(-1);
+    if(k==='ArrowRight'||k==='KeyD')change(1);
+  }
+  if(screen==='fight'){
+    if(k==='Space'||k.startsWith('Shift')){
+      dashDirection=heading();dash=.15;
+    }
+    if(k==='KeyC')jump=.22;
+    if(k==='KeyX')guardPress();
+    if(k==='KeyV')tap=.2;
+    if(k==='KeyF'&&!game.relay){if(game.city)overview=!overview;else close=!close}
+  }
+});
+document.addEventListener('keyup',e=>keys.delete(e.code));
+window.addEventListener('blur',()=>{release();if(screen==='fight')pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='fight')pause()});
+// Mouse events still report the second button when the first is held.
+$('world').onmousedown=e=>{
+  if(screen!=='fight'||demo)return;
+  if(e.button===0){hitTouch=true;tap=.2}
+  if(e.button===2)guardPress();
+};
+$('world').oncontextmenu=e=>{if(screen==='fight')e.preventDefault()};
+window.addEventListener('mouseup',e=>{if(e.button===0)hitTouch=false});
+$('touchMap').onclick=()=>{overview=!overview;$('touchMap').blur()};
+$('jump').onpointerdown=()=>jump=.22;
+$('parry').onpointerdown=guardPress;
+$('punch').onpointerdown=e=>{hitTouch=true;tap=.2;e.currentTarget.setPointerCapture(e.pointerId)};
+$('punch').onlostpointercapture=()=>hitTouch=false;
+const stick=$('stick');
+function drag(e){
+  if(!stick.hasPointerCapture(e.pointerId))return;
+  const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,z=e.clientY-r.top-r.height/2;
+  const d=Math.max(r.width*.32,Math.hypot(x,z));
+  // A thumb resting near center should always get the standing guard.
+  const tilt=Math.hypot(x,z)/d;
+  touchX=tilt<.22?0:x/d;touchZ=tilt<.22?0:z/d;
+  stick.firstElementChild.style.transform='translate('+touchX*53+'%,'+touchZ*53+'%)';
+}
+stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);drag(e)};
+stick.onpointermove=drag;
+stick.onlostpointercapture=()=>{touchX=touchZ=0;stick.firstElementChild.style.transform=''};
+const key=(a,b)=>+(keys.has(a)||keys.has(b));
+function heading(){
+  return {x:key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+touchX,
+    z:key('KeyS','ArrowDown')-key('KeyW','ArrowUp')+touchZ};
+}
+function guardPress(){
+  // Capture direction on the actual edge, even mid-hitstop. Releasing a
+  // key before the next fixed step must not change a glide into a block.
+  guardDirection=heading();parry=true;
+}
+function tick(){
+  if(game.status==='lose'){
+    game.powerDown=(game.powerDown||0)+STEP;
+    return;
+  }
+  const h=game.hero,live=game.status==='live'&&game.freeze<=0;
+  const press={...heading(),guardDirection,hit:hitTouch||keys.has('KeyV')||tap>0,
+    dash:dash>0,dashDirection,jump:jump>0,parry};
+  game.step(demo?demoInput(game):press);
+  if(game.short)game.short.heart=game.heart;
+  if(game.city){
+    if(game.short){
+      const s=game.short;
+      if(game.mask!==s.mask)snd.voices=game.voices;
+      s.mask=game.mask;
+      s.parries=game.parries;s.kos=game.kos;
+    }else if(game.mask!==mask){
+      mask=game.mask;
+      unlocked=snd.voices=game.voices;
+      save('voices',mask);save('chorus',nextStop(mask));
+    }
+    if(!game.short&&game.records!==records){records=game.records;save('records',records)}
+    if(game.status==='arrived'){
+      const firing=keys.has('KeyV'),pointer=hitTouch;
+      start('',false,game.entering.index,true,0,game.short);
+      if(firing)keys.add('KeyV');
+      hitTouch=pointer;
+      return;
+    }
+  }
+  if(live){
+    parry=false;guardDirection=null;
+    dash=h.phase==='dash'?0:dash-STEP;
+    if(dash<=0)dashDirection=null;
+    jump=h.jump>0?0:jump-STEP;
+    tap=h.phase==='fire'&&h.p===0?0:tap-STEP;
+  }
+}
+function frame(now){
+  const dt=Math.min(.085,(now-old)/1000);
+  old=now;clock+=dt;
+  if(screen==='fight'){
+    lag+=dt;
+    while(lag>=STEP){lag-=STEP;tick()}
+    hud();
+    if(game.status==='win'||game.powerDown>=.91)end();
+  }
+  if(dawn!==null)view.render(clock-dawn,dt,null,game.short?'alleyDawn':'dawn',false);
+  else if(!paused&&screen!=='end')view.render(clock,dt,game,screen==='album'?'album':screen==='select'?options[pick]:null,game?.city?overview:close);
+  requestAnimationFrame(frame);
+}
+const params=new URLSearchParams(location.search);
+const preview=options.indexOf(params.get('practice'));
+if(preview>=0){
+  pick=preview;
+  select('select');change(0);
+}else if(params.has('isles')||params.has('alley'))alley();
+else if(params.has('city'))explore();
+else select('home');
+requestAnimationFrame(frame);

@@ -1,0 +1,128 @@
+// Four islands, three voices and a single visible destination. All coordinates
+// below are shared by the simulation, bells, camera, pocket map and scenery.
+import {enemy} from './fight.js';
+import {finale} from './song.js';
+import {machine} from './course.js';
+import {createCrownSweep} from './crownSweep.js';
+import {catchIn} from './timing.js';
+
+const deck=(index,x,y,z,w,d,bx=x,bz=z,type='court')=>
+  ({type,index,district:0,x,y,z,w,d,bx,bz});
+const start=deck(0,0,0,0,31,20,1.95,-5.3);
+const left=deck(1,-19.5,1.9,-25,27,21,-25,-30.8);
+const right=deck(2,19.5,1.9,-25,27,21,25,-30.8);
+const crown=deck(finale,0,3.5,-50,30,19,0,-57.6);
+start.name='Breaker Beach';
+left.name='Sawtooth Glacier';
+right.name='Lava Launch';
+crown.name='Crown Peak';
+const key=deck(undefined,-2.48,2.76,-31,3.8,4,0,0,'key');
+const heart=deck(undefined,2.48,3.34,-31,3.8,4,0,0,'heart');
+key.name=heart.name='Heart Hop';
+const road=(a,b,x,w,locked=false)=>{
+  const from=a.z-a.d/2,to=b.z+b.d/2;
+  return {axis:'z',span:'d',dir:-1,x,y:a.y,z:(from+to)/2,w,d:from-to,from,to,
+    a,b,gate:locked?0:-1,requires:locked?7:0,district:0};
+};
+const spring=road(start,left,-10,8);
+spring.gap={start:-11.16,end:-13.34};
+const stairs=road(start,right,10,8);
+const crossing={name:'Spike Crossing',axis:'x',span:'w',dir:1,x:0,z:-23,w:12,d:8,from:-6,to:6,
+  a:left,b:right,gate:-1,district:0};
+export const yard={
+  compact:true,district:0,front:0,back:crown.z,first:start,last:crown,
+  decks:[start,left,right,crown,key,heart],heart,steps:[left,key,heart],
+  roads:[spring,stairs,crossing,road(left,crown,-10,7,true),road(right,crown,10,7,true)]
+};
+
+export function populateYard(mask){
+  const patrols=[],machines=[];
+  function bully(kind,zone,x,z,delay,element){
+    const voice=zone.index;
+    if(voice!==undefined&&(mask&(1<<voice)))return;
+    const a=enemy(kind,x,z,delay);
+    a.range=Math.min(a.range,10);
+    if(element==='arcane')Object.assign(a,{name:'Star Conductor',range:11.5,speed:3.1,wind:1.25});
+    if(element==='kiln')a.name='Big Bellows';
+    patrols.push(Object.assign(a,{zone,voice,element,dormant:true,locked:false,enraged:false}));
+  }
+  // Keep the first two hammers a beat apart. The crab guards the tide
+  // pools beyond the presses and joins only as Pip approaches the bell.
+  bully('bonk',start,-2.65,.67,1.32);
+  bully('bonk',start,2.82,-.93,2.64);
+  bully('pincer',start,-.86,-7.23,.76);
+
+  bully('saw',left,-10.45,-24.7,.67,'frost');
+  bully('bunker',left,-26.8,-23.5,1.24,'frost');
+  bully('die',left,-18.9,-31.5,.92,'frost');
+
+  // Launchers cover different lanes. Take the inner path to fight
+  // Walker first, or run wide to interrupt Vault's four landings.
+  bully('walker',right,13.5,-22.6,.54,'lava');
+  bully('vault',right,27.4,-23.7,1.25,'lava');
+  bully('die',right,18.8,-31.8,.83,'kiln');
+
+  bully('stepper',crown,-10.1,-46.7,.65,'arcane');
+  bully('stepper',crown,10.1,-46.7,1.34,'arcane');
+  bully('wizard',crown,-3.08,-55.6,.95);
+  bully('wheel',{x:0,y:crossing.y,z:crossing.z,w:26,d:crossing.d},0,crossing.z,.84);
+  for(const a of patrols)a.yaw=Math.atan2(-a.x,7.65-a.z);
+  const place=(kind,deck,x,z,shift,scale=1)=>machines.push(machine(kind,deck,x,z,shift,scale));
+  for(const s of [-1,1]){
+    place('hammer',start,s*8.47,2.33,s<0?1.5:4.5,1.45);
+    place('clam',start,s*6.73,-5.34,s<0?3.24:.24,1.03);
+  }
+  place('spring',start,spring.x,-9.15,0);
+  place('rail',left,-16.4,-18.2,.83);
+  place('saw',left,-26.95,-19.2,3.1,2.32);
+  place('icicle',left,-19.4,-25.8,1.58,1.18);
+  place('icicle',left,-10.8,-30.3,4.58,.86);
+
+  // The central caldera erupts first. Two smaller cones answer along
+  // opposite diagonals. Both paths leave a dry lane to the bell.
+  place('flame',right,20.85,-23.6,3.5,2.85);
+  place('flame',right,13,-29.24,2.36,1.73);
+  place('flame',right,28.12,-18.37,1.22,1.73);
+  machines.push(createCrownSweep(crown));
+  return {patrols,machines};
+}
+export const islandLines=[
+  'My laugh is back! Let’s take the crown!',
+  'That ice was starting to crack!',
+  'I thought I was toast!'
+];
+export const yardOpen=(mask,i)=>i===finale?mask===7:!(mask&1<<i);
+const singers=['Kit','Otto','Nell'];
+export function yardTip(f){
+  const h=f.hero,p=f.surface,i=p.index;
+  if(!f.started)return 'X catches   ·   Move + X dashes   ·   Hold V to fire';
+  // Match the foot diamonds for both incoming attacks and machinery.
+  if(!h.parry&&h.phase!=='dash'&&h.phase!=='stun'&&catchIn(f)<.42)
+    return 'Tap X when the diamonds meet';
+  if(f.bell)return f.bell.index===finale?'V to challenge the Bruiser':'V to free '+singers[f.bell.index];
+  // Warn on approach. A singer can still be talking as Pip reaches the gap.
+  if(Math.abs(h.x-spring.x)<spring.w/2){
+    const south=h.move&&Math.cos(h.moveYaw)>.45;
+    if(p===left&&south&&h.z> -16.6||p===spring&&h.z<spring.z&&!f.air)
+      return 'C at the edge   ·   Jump back to the beach';
+    if(p===spring||p===start&&h.z< -5)return 'Hold ↑ over the spring   ·   C jumps the gap';
+  }
+  if(f.heart===1&&f.time-f.pickedAt<2.6)return 'Spare heart   ·   Revive once with 3 health';
+  if(p===key||p===heart||!f.heart&&Math.abs(h.z-key.z)<2.5&&Math.abs(h.x)<10)
+    return f.heart?'C to jump back to an island':'C across the pads   ·   Spare heart revives you once';
+  if(i===finale&&Math.abs(h.x)<8&&h.z>-54.7&&f.nearby.some(m=>m.kind==='crown'&&(m.phase==='wind'||m.phase==='strike')))
+    return 'Jump the roller   ·   X catches the spikes';
+  if(h.riposte>0&&f.targetFoe)return 'Caught!   ·   V fires both hands';
+  if(f.flashTime>0&&i===f.checkpoint&&f.time-(f.sungAt||0)<1.85)return f.message;
+  if(i===finale)return f.ringing(i)?'Ring the bell to challenge the Bruiser':
+    'Catch one hit or beat a guard to challenge the Bruiser';
+  if(f.mask===7)return 'Both bridges are up   ·   Head north to the Bruiser';
+  if(i!=null&&yardOpen(f.mask,i)){
+    if(f.ringing(i))return 'Follow the gold marks   ·   V near '+singers[i];
+    return ['Catch a hammer or beat a guard   ·   Jump the claws','C over the saws   ·   Dodge the ice cross diagonally','Leave the blast marks   ·   X catches a rocket'][i];
+  }
+  if(f.targetFoe?.kind==='wheel')return 'Watch the rebound   ·   X stops the wheel';
+  if(!(f.mask&1))return 'Kit is waiting on Breaker Beach';
+  if(f.mask===1)return 'Choose a side   ·   Spring on the left, ramp on the right';
+  return f.mask&2?'Cross east to Nell   ·   C jumps the teeth':'Cross west to Otto   ·   X catches the wheel';
+}
