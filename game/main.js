@@ -5,7 +5,7 @@ import {Song,code,districts,route,finale,place} from './song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js';
 import {View} from './view.js';
 import {logo} from './logo.js';
-import {makeMarquee,makeSingers,duetCue} from './marquee.js';
+import {makeMarquee,makeSingers,duelCue} from './marquee.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
@@ -67,6 +67,7 @@ function album(at=nextStop(mask)){
 }
 function sound(){
   snd.enable(!mute);
+  if(!mute&&screen==='home')snd.warmup();
   $('sound').classList.toggle('off',mute);
   $('sound').setAttribute('aria-pressed',String(!mute));
   save('mute',mute);
@@ -104,7 +105,8 @@ function change(n){
 function emit(e){
   if(e.type==='boss')snd.intensity(true);
   view.event(e);
-  const pan=game?.city?Math.max(-1,Math.min(1,(e.x-game.hero.x)/11)):e.x/10;
+  const pan=e.type==='echoBell'?[0,-.72,-.45,.72][e.power]:
+    game?.city?Math.max(-1,Math.min(1,(e.x-game.hero.x)/11)):e.x/10;
   snd.play(e.type==='wall'?'smash':e.type,pan,e.power);
 }
 let overview=false;
@@ -317,7 +319,7 @@ function hud(){
   show('touchMap',!!f.city);
   write('touchMap',overview?f.compact?'Play':'Street':'Map');
   if(f.city)write('total',f.compact?f.voices+' / 3 voices':unlocked+' / 24 voices');
-  const r=f.relay,cue=duetCue(f);
+  const r=f.relay,cue=duelCue(f);
   $('hud').classList.toggle('crossing',!!r);
   $('route').classList.toggle('duel',!!f.crownDuel);
   $('route').classList.toggle('cue',!!cue);

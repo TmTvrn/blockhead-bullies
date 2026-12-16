@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ArcadeAudio} from './audio.js';
 
-function studio(){
-  const audio=new ArcadeAudio();
+function studio(audio=new ArcadeAudio()){
   audio.ctx={
     currentTime:5,
     createGain:()=>({connect(){},gain:{
@@ -25,6 +24,96 @@ function studio(){
   audio.master=audio.ctx.createGain();
   return audio;
 }
+
+function title(t){
+  const pending=[],buffers=[];
+  const {AudioBuffer,requestIdleCallback}=globalThis;
+  t.after(()=>{
+    if(AudioBuffer)globalThis.AudioBuffer=AudioBuffer;
+    else delete globalThis.AudioBuffer;
+    if(requestIdleCallback)globalThis.requestIdleCallback=requestIdleCallback;
+    else delete globalThis.requestIdleCallback;
+  });
+  globalThis.requestIdleCallback=fn=>pending.push(fn);
+  globalThis.AudioBuffer=class {
+    constructor({numberOfChannels,length,sampleRate}){
+      this.channels=numberOfChannels;
+      this.rate=sampleRate;
+      this.data=new Float32Array(length);
+      buffers.push(this);
+    }
+    getChannelData(){return this.data}
+  };
+  const step=(phrases=Infinity)=>pending.shift()({timeRemaining:()=>phrases-- > 0 ? 8 : 0});
+  return {step,pending,buffers};
+}
+
+test('idle title prepares the exact score silently, once, in resumable slices',t=>{
+  const {step,pending,buffers}=title(t);
+  const audio=new ArcadeAudio();
+  audio.warmup();
+  audio.warmup();
+  assert.equal(pending.length,1);
+  step(0);
+  assert.equal(buffers.length,0);
+  step(1);
+  assert.equal(buffers.length,3);
+  assert.ok(buffers[0].data.some(Boolean));
+  audio.enable(false);
+  step();
+  assert.equal(pending.length,0);
+  audio.enable(true);
+  audio.warmup();
+  for(let i=0;i<500&&pending.length;i++)step();
+  assert.equal(pending.length,0);
+  assert.equal(buffers.length,6);
+  assert.ok(buffers.every(b=>b.channels===1&&b.rate===24000));
+  assert.equal(audio.ctx,undefined);
+  assert.equal(audio.loop,undefined);
+
+  const cold=studio();
+  for(const player of [cold,studio(audio)]){
+    player.singers(0);
+    player.music(true);
+  }
+  audio.loop.sources.forEach(({buffer,at},i)=>{
+    assert.equal(buffer,buffers[i]);
+    assert.equal(at,audio.loop.sources[0].at);
+    assert.deepEqual(buffer.getChannelData(0),cold.loop.sources[i].buffer.getChannelData(0));
+  });
+});
+
+test('starting during warmup reuses partial buffers and retires the queued idle callback',t=>{
+  const {step,pending,buffers}=title(t);
+  const audio=new ArcadeAudio();
+  audio.warmup();
+  step(1);
+  assert.equal(buffers.length,3);
+  studio(audio);
+  audio.singers(3);
+  audio.music(true);
+  const {sources}=audio.loop;
+  assert.equal(sources.length,6);
+  buffers.forEach((buffer,i)=>assert.equal(sources[i].buffer,buffer));
+  assert.ok(sources.every(s=>s.buffer.getChannelData(0).some(Boolean)));
+  step();
+  assert.equal(pending.length,0);
+  assert.equal(audio.loop.sources,sources);
+});
+
+test('a browser requiring a context can still synthesize the music at start',t=>{
+  const {step,pending}=title(t);
+  globalThis.AudioBuffer=class {constructor(){throw new TypeError('Illegal constructor')}};
+  const audio=new ArcadeAudio();
+  audio.warmup();
+  step();
+  assert.equal(pending.length,0);
+  assert.equal(audio.ctx,undefined);
+  studio(audio);
+  audio.music(true);
+  assert.equal(audio.loop.sources.length,3);
+  assert.ok(audio.loop.sources.every(s=>s.buffer.getChannelData(0).some(Boolean)));
+});
 
 test('each rescue joins the running score on the original beat in either gate order',()=>{
   const audio=studio();

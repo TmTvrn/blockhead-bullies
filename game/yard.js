@@ -118,7 +118,7 @@ export function yardTip(f){
     'Catch one hit or beat a guard to challenge the Bruiser';
   if(f.mask===7)return 'Both bridges are up   ·   Head north to the Bruiser';
   if(i!=null&&yardOpen(f.mask,i)){
-    if(f.ringing(i))return 'Follow the gold marks   ·   V near '+singers[i];
+    if(f.ringing(i))return 'Follow the mint arrows   ·   V near '+singers[i];
     if(i===0)return 'Catch a hammer or beat a guard   ·   Jump the claws';
     return (i===1?'Jump the saws':'Catch a rocket')+'   ·   Land an Encore or beat a guard';
   }

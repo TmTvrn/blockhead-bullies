@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Fight,STEP,rounds} from './fight.js';
+import {ECHO,Fight,STEP,rounds} from './fight.js';
 import {Song,finale} from './song.js';
 import {catchIn} from './timing.js';
 import {demoInput} from './demo.js';
@@ -69,8 +69,93 @@ test('Crown Peak punishes stationary fire and rewards the playable Duet and Slip
         assert.ok(events.some(e=>e.type==='encore'&&e.power===2));
         assert.ok(events.some(e=>e.type==='perfect'));
         assert.ok(events.some(e=>e.type==='roar'));
+        assert.equal(events.filter(e=>e.type==='echoRing').length,1);
       }
     }
+  }
+});
+
+test('only the opening Fury spin at Crown Peak calls the singers',()=>{
+  for(const [f,enraged,cycle] of [
+    [duel(),false,1],[duel(),true,4],
+    [new Song(undefined,finale),true,0],
+    [new Fight(undefined,'',rounds.length-1),true,0],
+    [new Fight(undefined,'bruiser'),true,0]
+  ]){
+    const a=f.foes[0];
+    Object.assign(a,{enraged,cycle});
+    f.prepare(a);
+    assert.equal(a.mode,'spin');
+    assert.equal(f.crownEcho,null);
+  }
+});
+
+function landing(diagonal=false){
+  const f=duel(),a=f.foes[0],notes=[];
+  f.emit=e=>{if(e.type==='echoBell'||e.type==='echoRing')notes.push({...e,time:f.time})};
+  Object.assign(a,{x:0,z:0,y:0,enraged:true,cycle:0});
+  Object.assign(f.hero,{x:diagonal?1.75:0,z:diagonal?2:3});
+  f.prepare(a);
+  let mark;
+  for(let n=0;n<3/STEP&&f.crownEcho.phase==='spin';n++){
+    const e=f.crownEcho;
+    if(a.locked){
+      mark??=[e.x,e.z];
+      assert.deepEqual([e.x,e.z],mark);
+    }
+    f.step({x:0,z:0,jump:catchIn(f)<.17});
+  }
+  assert.equal(f.crownEcho.phase,'cue');
+  assert.equal(a.phase,'recover');
+  assert.deepEqual([a.x,a.z],mark);
+  assert.equal(f.hero.hp,f.hero.max);
+  return {f,a,notes};
+}
+
+for(const input of ['jump','catch','stand']){
+  test('three bell cues predict one low wave on '+input,()=>{
+    const {f,a,notes}=landing(input==='jump');
+    const e=f.crownEcho,expected=f.time+catchIn(f);
+    const release=f.time+ECHO.cue;
+    let warning=0;
+    for(let n=0;n<4/STEP&&f.crownEcho;n++){
+      const due=catchIn(f);
+      assert.ok(Math.abs(f.time+due-expected)<STEP);
+      if(due<.42)warning+=STEP;
+      assert.notEqual(a.phase,'wind');
+      f.step({x:0,z:0,jump:input==='jump'&&due<.17,parry:input==='catch'&&due<.08});
+    }
+    assert.equal(f.crownEcho,null);
+    assert.ok(e.wave.echo&&e.wave.passed);
+    assert.ok(Math.abs(f.time-expected)<STEP&&warning>.4);
+    assert.deepEqual(notes.map(n=>[n.type,n.power]),[
+      ['echoBell',1],['echoBell',2],['echoBell',3],['echoRing',1]
+    ]);
+    for(const [i,n] of notes.entries()){
+      assert.ok(Math.abs(n.time-(release-1+i/3))<STEP);
+      assert.deepEqual([n.x,n.z],[e.x,e.z]);
+    }
+    assert.equal(f.parries,input==='catch'?1:0);
+    assert.equal(f.hero.max-f.hero.hp,input==='stand'?1:0);
+    const hit=f.time;
+    for(let n=0;n<3/STEP&&a.phase!=='wind';n++)f.step({x:0,z:0});
+    assert.equal(a.mode,'jab');
+    assert.ok(f.time-hit>=ECHO.rest);
+    assert.equal(f.hero.max-f.hero.hp,input==='stand'?1:0);
+  });
+}
+
+test('a knockout cancels a pending count or travelling echo',()=>{
+  for(const started of [false,true]){
+    const {f,a,notes}=landing();
+    if(started)for(let n=0;n<2/STEP&&!f.crownEcho.wave;n++)f.step({x:0,z:0});
+    f.damage(a,a.hp,f.hero);
+    assert.equal(f.crownEcho,null);
+    assert.equal(catchIn(f),Infinity);
+    for(let n=0;n<2/STEP;n++)f.step({x:0,z:0});
+    assert.equal(f.status,'win');
+    assert.equal(f.hero.hp,f.hero.max);
+    assert.equal(notes.length,started?4:1);
   }
 });
 

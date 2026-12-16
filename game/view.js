@@ -9,11 +9,12 @@ import {makeRocket,makeFire,flyRocket,rocketBursts} from './rockets.js';
 import {makePrism,posePrism,spectrum} from './prism.js';
 import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
 import {knockout,reassemble} from './knockout.js';
-import {crownRoar,gloveSweep} from './crownFx.js';
+import {crownRoar,gloveSweep,punchGlint} from './crownFx.js';
 import {makeRoom} from './room.js';
 import {makeOverture,overture} from './overture.js';
 import {CityView,voiceCrest} from './cityView.js';
-import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc} from './fight.js';
+import {voiceColors} from './palette.js';
+import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc,ECHO} from './fight.js';
 
 const {sin,cos,PI,min,max,abs,hypot}=Math;
 const coral=0xff4929, gold=0xffd638, cream=0xfffcd8, mint=0x59ffde, violet=0x542057;
@@ -286,7 +287,7 @@ export class View {
         const stamp={stencilWrite:true,stencilRef:1,stencilZPass:T.ReplaceStencilOp};
         const xray={...stamp,stencilFunc:T.NotEqualStencilFunc,transparent:true,
           depthWrite:false,depthFunc:T.GreaterDepth};
-        const veil=new T.MeshBasicMaterial({...xray,color:mint,opacity:.38});
+        const veil=new T.MeshBasicMaterial({...xray,color:0xbaffed,opacity:.82});
         const rim=new T.MeshBasicMaterial({...xray,color:mint,opacity:.96});
         this.playerRim=rim;
         this.outlineMeshes=[];
@@ -303,7 +304,7 @@ export class View {
           const box=m.geometry.boundingBox,center=box.getCenter(new T.Vector3());
           const size=box.getSize(new T.Vector3());
           for(const axis of ['x','y','z']){
-            const margin=.105/max(.22,size[axis]);
+            const margin=.144/max(.22,size[axis]);
             edge.scale[axis]=1+margin;
             edge.position[axis]=-center[axis]*margin;
           }
@@ -582,12 +583,13 @@ export class View {
       d.arc(x,z,r-.044,.112,gold,1,a+.055*step,step*.65);
     }
   }
-  target(x,z,r,locked,progress,t){
+  target(x,z,r,locked,progress,t,punch){
     const d=this.floor,beat=ease((progress-.78)/.22);
     const offset=locked||this.reduce?0:t*.45;
     d.disk(x,z,r,locked?berry:honey,locked?.48+.21*beat:.15);
     this.outline(x,z,r,0,2*PI,locked,beat,offset);
     if(!locked)return;
+    if(punch)return punchGlint(d,punch,x,z,r,this.reduce);
     for(let i=0;i<4;i++){
       const a=i*PI/2,h=r+.27-.13*beat;
       d.arrow(x+sin(a)*h,z+cos(a)*h,a+PI,.68,berry);
@@ -811,8 +813,9 @@ export class View {
       }
       this.camera.getWorldDirection(cameraDir);
       if(lava){
-        d.streak(cameraDir,.24,0xff4918,.84);
-        d.streak(cameraDir,.127,honey,.98);
+        d.streak(cameraDir,.245,0x100e20,.9,true);
+        d.streak(cameraDir,.168,0xff751e,1,true);
+        d.streak(cameraDir,.085,0xfffcdc,1,true);
       }else{
         d.streak(cameraDir,.143,honey,.92);
         d.streak(cameraDir,.067,cream,1);
@@ -1072,7 +1075,7 @@ export class View {
     }
     if(mode==='jab'||mode==='hook'){
       const jab=mode==='jab',reach=a.length;
-      this.target(x+u*reach,z+v*reach,(jab?1.2:1.98)+heroRadius,locked,p,t);
+      this.target(x+u*reach,z+v*reach,(jab?1.2:1.98)+heroRadius,locked,p,t,a);
       return;
     }
     const g=gate?.saw===a&&!gate.used?gate:null;
@@ -1084,23 +1087,25 @@ export class View {
   get singerCount(){
     return this.choir.count+this.trio.filter(m=>m.visible).length;
   }
-  performTrio(t,bow){
+  performTrio(t,bow,echo){
     for(let i=0;i<3;i++){
       const m=this.trio[i],x=(i-1)*3,side=i===2?1:-1;
       const hop=this.reduce?0:max(0,sin(t*111/60*2*PI-x*.53))**3;
+      const u=echo?.phase==='cue'?clamp((t-echo.at)*ECHO.beats/ECHO.cue-i):0;
+      const sing=this.reduce?0:sin(PI*u);
       m.visible=true;
       if(bow){
         m.position.set(x,1.68+hop*.37,-3.86);
         m.rotation.set(-.24,-x*.046,-.17+.34*hop);
       }else{
-        m.position.set(side*10.98,1.02+.14*hop,i===1?-1.92:-4.56);
-        m.rotation.set(-.46,-side*.47,side*(.09-.17*hop));
+        m.position.set(side*10.98,1.02+.14*hop+.69*sing,i===1?-1.92:-4.56);
+        m.rotation.set(-.46,-side*.47,side*(.09-.17*hop-.32*sing));
       }
-      m.scale.setScalar(bow?.84:.54);
+      m.scale.setScalar(bow?.84:.54+.15*sing);
     }
   }
-  audience(count,t,short){
-    if(short){this.choir.count=0;this.performTrio(t,false);return}
+  audience(count,t,short,echo){
+    if(short){this.choir.count=0;this.performTrio(t,false,echo);return}
     for(const bell of this.trio)bell.visible=false;
     // Two seats per row. Fill the quiet back rows first and keep all
     // twenty-four singers in one draw, even during the last chorus.
@@ -1117,9 +1122,57 @@ export class View {
     }
     this.choir.instanceMatrix.needsUpdate=true;
   }
+  // The singers count from left to right. The three colored segments
+  // stay at the real launch point even if Pip pushes the Bruiser away.
+  echoMarks(e,t){
+    if(!Number.isFinite(e.x)||!Number.isFinite(e.z))return;
+    const d=this.floor,arc=2*PI/3;
+    const age=t-e.at,rise=e.phase==='ring';
+    const charge=e.phase==='cue'?clamp(age/ECHO.cue):0;
+    const r=rise?e.wave.r:1.59+.57*(1-charge);
+    for(let j=0;j<3;j++){
+      const offset=j*arc-arc*1.5+.049;
+      const color=voiceColors[j===0?1:j===1?0:2];
+      if(rise){
+        // The three notes leave a band of short piano keys inside
+        // the moving wave. Its outside edge is still the collision line.
+        if(r>.54){
+          const n=1+2*min(10,Math.floor(1.9*r));
+          for(let i=0;i<n;i++){
+            const a=offset+(i+.5)*(arc-.098)/n;
+            const length=min(.64,r-.5)*(.56+.44*sin(i*1.713)**2);
+            const mid=r-.21-length*.5,w=(arc-.098)*mid/n*.76;
+            const x=e.x+sin(a)*mid,z=e.z+cos(a)*mid;
+            d.strip(x,z,w+.062,length+.08,a,dark);
+            d.strip(x,z,w,length,a,i%4?color:cream);
+          }
+        }
+        continue;
+      }
+      const on=e.beat>j;
+      d.arc(e.x,e.z,r,.265,dark,.94,offset,arc-.098);
+      d.arc(e.x,e.z,r-.055,.149,on?color:cream,on?1:.45,offset+.035,arc-.168);
+      if(!on)continue;
+      const pulse=this.reduce?0:sin(PI*clamp(charge*3-j));
+      const x=e.x+(e.x>0?-3.55:3.55)+(j-1)*.82,z=min(5.6,e.z+1.43),y=1.35+.41*pulse;
+      for(const pad of [.095,0]){
+        const ink=pad?dark:color;
+        d.fleck(x,y,z,-.42,.41+pad,.298+pad,ink);
+        d.fleck(x+.158,y+.237,z-.193,.06,.116+pad,.67+pad,ink);
+        d.fleck(x+.265,y+.443,z-.364,1.88,.156+pad,.305+pad,ink);
+      }
+    }
+  }
   battle(f,dt,close){
     this.effects(dt,f);
     const h=f.hero,t=f.time;
+    // Only after the last live hit, let the near rail kick the Bruiser's
+    // pieces back onto the stage. The same point anchors the crown split.
+    const lead=f.crownDuel;
+    const finale=lead?.phase==='die'&&!this.reduce;
+    const rebound=finale?ease((lead.p-.079)/.498):0;
+    const leadX=finale?lead.x+(clamp(lead.x,-5.22,5.22)-lead.x)*rebound:0;
+    const leadZ=finale?lead.z+(clamp(lead.z,-2.16,2.16)-lead.z)*rebound:0;
     this.camera=f.city?this.town.follow(f,dt,close,this.reduce):close?this.perspective:this.cam;
     const c=this.camera;
     const jitter=this.shake*sin(t*427);
@@ -1130,7 +1183,7 @@ export class View {
     }else if(close){
       // Frame both ends of the shot without ever rotating the player's axes.
       const a=f.targetFoe||f.foes.find(a=>a.phase==='die')||h;
-      const x=(h.x+a.x)*.5,z=(h.z+a.z)*.5;
+      const x=(h.x+(finale?leadX:a.x))*.5,z=(h.z+(finale?leadZ:a.z))*.5;
       const span=max(1,(abs(h.x-a.x)+5)/13,(abs(h.z-a.z)+5)/9);
       const focus=this.focus??={x,z,span};
       const chase=this.reduce?1:1-Math.exp(-dt*8);
@@ -1161,10 +1214,16 @@ export class View {
       const elapsed=max(0,t-this.lastFrameTime);
       this.lastFrameTime=t;
       lift=this.lift=this.reduce?1:max(lift,this.lift-2.5*elapsed);
-      c.zoom=.978-.046*lift;
-      const offset=.73+1.22*lift;
+      // Dollies use simulation time. Hold on the first bounce, then let
+      // the organ and the three seats come back in for the last chord.
+      const push=finale?ease(lead.p/.395)*(1-ease((lead.p-.67)/.33)):0;
+      const span=finale?abs(h.x-leadX):0;
+      const room=1-ease((span-6)/8);
+      c.zoom=.978-.046*lift+.285*push*room;
+      const pan=finale?clamp(.56*leadX+.44*h.x,-3.9,3.9)*push*room:0;
+      const offset=.73+1.22*lift-(finale?.34*push*leadZ:0);
       c.updateProjectionMatrix();
-      c.position.set(jitter,19+offset+this.shake,24);c.lookAt(jitter,.41+offset,0);
+      c.position.set(pan+jitter,19+offset+this.shake,24);c.lookAt(pan+jitter,.41+offset,0);
     }
     const gate=f.gate,d=this.floor;
     const fury=f.foes.some(a=>a.hp&&a.enraged);
@@ -1234,12 +1293,19 @@ export class View {
         for(let j=0;j<4;j++)d.arc(a.x,a.z,r-.19,.095,cream,.97,j*PI/2+t*9,.87);
       }
       if(sweep||(a.phase==='strike'&&['kick','saw','mimic'].includes(a.mode)))this.wake(a,gold,.86);
-      const standby=f.compact&&a.dormant&&a.hp>0&&hypot(a.x-h.x,a.z-h.z)>18;
+      // Wake the sentry rig a little before the 11.5-unit trigger.
+      // Its resting silhouette is a single batch across the beach.
+      const standby=f.compact&&a.dormant&&a.hp>0&&hypot(a.x-h.x,a.z-h.z)>(a.kind==='pincer'?12.4:18);
       const guarded=a===f.crownDuel&&f.crownGuard;
-      this.actor(a.kind,a.x,a.z,a.y+(a.level||0),a.yaw,1,{...a,time:t,standby,guarded,flash:a.flash*12});
+      const bow=finale&&a===lead;
+      const echo=a===lead&&a.phase==='recover'&&t-a.echoAt<=ECHO.cue+ECHO.rest?(t-a.echoAt)/ECHO.cue:-1;
+      const turn=echo<0?0:ease(echo/.29)*(1-ease((echo-1.01)/.23));
+      const yaw=turn?a.yaw-turn*Math.atan2(sin(a.yaw),cos(a.yaw)):a.yaw;
+      this.actor(a.kind,bow?leadX:a.x,bow?leadZ:a.z,a.y+(a.level||0),yaw,1,{...a,time:t,yaw,standby,guarded,echo,flash:a.flash*12});
       if(a.kind==='bruiser')gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
     }
     if(f.city)d.surface(f.surface,f.height);
+    if(f.crownEcho)this.echoMarks(f.crownEcho,t);
     for(const w of f.rings){
       if(w.passed){
         if(!this.spentWaves.has(w))this.spentWaves.set(w,t);
@@ -1296,11 +1362,17 @@ export class View {
     this.actor('hero',h.x,h.z,h.y,this.facing,1.08,{...h,time:t,yaw:this.facing,flash:h.flash*8+(h.inv>.2&&sin(t*42)>.2?.51:0)});
     // Most frames need no extra player passes. Only draw the stencil overlays
     // when a foreground opponent could cover the hero, or the camera is close.
-    const mayCover=f.city||close||this.blades.count>0||this.diamonds.count>0||f.foes.some(a=>a.y>-.6&&abs(a.x-h.x)<3.55&&a.z>h.z-1.95&&a.z<h.z+5.5);
+    const scenery=f.city&&(!f.compact||f.surface.type!=='court'||f.approach||f.fall||
+      f.nearby.some(m=>m.z>h.z-2.8&&m.z<h.z+10&&
+        (m.kind==='rail'||m.kind==='crown'||abs(m.x-h.x)<m.r+2.4))||
+      this.town.nearSingers.some(m=>abs(m.position.x-h.x)<2&&abs(m.position.z-h.z)<3));
+    const mayCover=scenery||close||this.blades.count>0||this.diamonds.count>0||this.rockets.count>0||
+      f.foes.some(a=>a.y>-.6&&abs(a.x-h.x)<3.55&&a.z>h.z-(f.city?2.7:1.95)&&a.z<h.z+(f.city?7.1:5.5));
     // During the catch, stencil a crisp silhouette even against pale panes.
     const caught=t-h.catchAt<.29;
-    this.playerRim.depthFunc=caught?T.AlwaysDepth:T.GreaterDepth;
-    this.playerRim.color.setHex(caught?0x12152e:mint);
+    const inCrowd=caught||f.foes.some(a=>a.hp&&!a.dormant&&abs(a.x-h.x)<2.6&&a.z>h.z-1.45&&a.z<h.z+3.35);
+    this.playerRim.depthFunc=inCrowd?T.AlwaysDepth:T.GreaterDepth;
+    this.playerRim.color.setHex(inCrowd?0x12152e:mint);
     for(const m of this.outlineMeshes)m.visible=mayCover||caught;
     this.volley(f.hands);
     if(h.y<0)return;
@@ -1308,16 +1380,6 @@ export class View {
     d.arc(h.x,h.z,.87,.21,emerald);
     d.arc(h.x,h.z,.82,.106,0xffffff);
     const due=catchIn(f);
-    if(due<.42&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'){
-      // The two diamonds meet the foot ring on the playable beat.
-      const early=max(0,(due-GUARD)/(.42-GUARD));
-      const width=early?.28:.39;
-      for(const side of [-1,1]){
-        const x=h.x+side*(1.03+.74*early);
-        d.strip(x,h.z,width+.136,width+.136,PI/4,dark,1,.087);
-        d.strip(x,h.z,width,width,PI/4,early?cream:mint,1,.093);
-      }
-    }
     if(h.riposte>0&&!f.relay){
       // The ring measures how long the duet can be held.
       for(let i=0;i<h.chord;i++){
@@ -1475,6 +1537,22 @@ export class View {
     }
     const free=(x,y,w,h)=>!busy.some(b=>x+w>b.left-7&&x-w<b.right+7&&y+h>b.top-7&&y-h<b.bottom+7);
     const reserve=(x,y,w,h)=>busy.push({left:x-w,right:x+w,top:y-h,bottom:y+h});
+    // Project from the same foot ring as the guard. Draw just the two
+    // diamonds above the world so a foreground claw cannot swallow one.
+    const h=f.hero,due=catchIn(f);
+    if(h.hp&&h.y>=0&&due<.42&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'){
+      const early=clamp((due-GUARD)/(.42-GUARD));
+      const [cx]=this.screen(h.x,.093,h.z);
+      for(const side of [-1,1]){
+        const [x,y]=this.screen(h.x+side*(1.03+.74*early),.093,h.z);
+        const r=clamp(abs(x-cx)*.29,17,27)*(early?.78:1);
+        reserve(x,y,r+6,r+6);
+        c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r,y);c.lineTo(x,y+r);c.lineTo(x-r,y);c.closePath();
+        c.lineWidth=8;c.strokeStyle='#10152c';c.stroke();
+        c.fillStyle=early?'#fff4cf':'#57ffe1';c.fill();
+        if(!early){c.lineWidth=2.5;c.strokeStyle='#ffffff';c.stroke()}
+      }
+    }
     const bars=[];
     for(const a of f.foes){
       if(!a.hp||a.dormant||a.y<-.35)continue;
@@ -1584,7 +1662,7 @@ export class View {
       this.scene.background.setHex(0x261e39);
       this.scene.fog=null;
     }
-    if(f)this.audience(f.stop&&!f.relay?f.voices:0,f.time,f.short&&!f.city);
+    if(f)this.audience(f.stop&&!f.relay?f.voices:0,f.time,f.short&&!f.city,f.crownEcho);
     this.relay.update(f?.relay||null,f?.time||0);
     this.prism.visible=this.hands[0].visible=this.hands[1].visible=false;
     if(f)this.battle(f,dt,close&&!f.relay);

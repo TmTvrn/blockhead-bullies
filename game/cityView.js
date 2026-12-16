@@ -755,7 +755,7 @@ export class CityView{
       }
     }
     d.surface(f.surface,f.height);
-    // A live clapper answers with three gold strokes across the deck.
+    // Mint matches the open music stand. Amber stays with danger.
     // The floor route remains visible when a nearer enemy owns the lock.
     const p=f.surface;
     if(f.compact&&p.type==='court'&&f.ringing(p.index)&&!f.approach){
@@ -767,10 +767,10 @@ export class CityView{
         const x=f.hero.x+sin(a)*k,z=f.hero.z+cos(a)*k;
         const alpha=.89*sin(PI*(j+phase)/3);
         d.arrow(x,z,a,1.12,ink,alpha);
-        d.arrow(x,z,a,.82,0xffd85a,alpha);
+        d.arrow(x,z,a,.82,mint,alpha);
       }
       // An open music stand, never another round blast radius. The
-      // warm route ends here. The inked quaver matches the gate inlays.
+      // mint route ends here. The inked quaver matches the gate inlays.
       const x=p.bx,z=p.bz;
       for(const rim of [true,false]){
         const c=rim?rail:mint,w=rim?.32:.16;

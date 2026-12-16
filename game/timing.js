@@ -4,7 +4,7 @@ import {snapIn} from './poles.js';
 import {skateIn} from './rotor.js';
 import {KILN} from './kiln.js';
 import {starIn} from './spellguard.js';
-import {STEP,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,STAMP,CAST,frostDistance,PINCH,PARADE,SALVO,POP,JAB,HOOK,railDistance} from './fight.js';
+import {STEP,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,STAMP,CAST,frostDistance,PINCH,PARADE,SALVO,POP,JAB,HOOK,railDistance,ECHO,RING} from './fight.js';
 
 const {abs,sin,cos,min,max,hypot,sqrt}=Math;
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
@@ -105,6 +105,13 @@ export function catchIn(f){
     if(f.gate?.saw===a&&!f.gate.used&&distance(a,f.gate.entrance)<distance(a,h)-1.53)continue;
     next=min(next,fromFoe(a,h));
   }
-  for(const w of f.rings)if(!w.passed)next=min(next,(distance(w,h)-w.r-.28)/8);
+  // Near the landing point the catch diamonds must start closing before
+  // the third bell. At range they follow the actual arriving edge.
+  const e=f.crownEcho;
+  if(e?.phase==='cue'){
+    const travel=max(0,distance(e,h)-RING.start-RING.edge)/RING.speed;
+    next=min(next,e.at+ECHO.cue-f.time+travel);
+  }
+  for(const w of f.rings)if(!w.passed)next=min(next,(distance(w,h)-w.r-RING.edge)/RING.speed);
   return next;
 }

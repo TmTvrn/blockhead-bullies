@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {OrthographicCamera,Vector3} from 'three';
 import {makeActor} from './cast.js';
-import {gloveSweep} from './crownFx.js';
+import {gloveSweep,punchGlint} from './crownFx.js';
+import {JAB,HOOK} from './fight.js';
 
 test('the jab drives the loaded glove onto the marked centerline',()=>{
   const {root,pose}=makeActor('bruiser');
@@ -19,6 +20,59 @@ test('the jab drives the loaded glove onto the marked centerline',()=>{
   }
 });
 
+test('the live jab stays straight and the right glove sweeps inside the hook disk',()=>{
+  const {root,pose}=makeActor('bruiser');
+  let time=0;
+  for(const [mode,move] of [['jab',JAB],['hook',HOOK]]){
+    const fist=root.getObjectByName(mode+'Glove');
+    for(const yaw of [0,-1.2,2.93]){
+      root.rotation.y=yaw;
+      const forward=new Vector3(Math.sin(yaw),0,Math.cos(yaw));
+      const right=new Vector3(forward.z,0,-forward.x);
+      function at(phase,p){
+        time+=.2;
+        pose({mode,phase,p,time,yaw,guarded:true});
+        return fist.getWorldPosition(new Vector3());
+      }
+      const loaded=at('wind',1);
+      assert.ok(loaded.distanceTo(at(mode,0))<1e-6);
+      if(mode==='jab')assert.ok(loaded.y>2.5);
+      else assert.ok(loaded.y<2.2&&loaded.dot(right)>1.8);
+      let lastX=Infinity;
+      for(let i=0;i<=20;i++){
+        const hand=at(mode,move.start+(move.end-move.start)*i/20);
+        const x=hand.dot(right),z=hand.dot(forward);
+        assert.ok(Math.hypot(x,z-move.reach)<move.r);
+        if(mode==='jab')assert.ok(Math.abs(x)<1e-6&&Math.abs(z-2.13)<.01);
+        else{
+          assert.ok(x<lastX);
+          if(i===0)assert.ok(x>1.2);
+          if(i===10)assert.ok(z>2.4);
+          if(i===20)assert.ok(x< -1.2);
+          lastX=x;
+        }
+      }
+    }
+  }
+});
+
+test('locked jab arrows follow the aim and hook arrows follow the sweep inside the warning ring',()=>{
+  const yaw=.68;
+  for(const mode of ['jab','hook']){
+    const r=(mode==='jab'?JAB:HOOK).r+.56;
+    for(const p of [.42,.9,1]){
+      const arrows=[],d={arc(){},strip(){},arrow(x,z,angle,size){
+        arrows.push(angle);
+        assert.ok(Math.hypot(x,z)+.54*size<r);
+        if(mode==='jab')assert.equal(angle,yaw);
+        else assert.ok(x*Math.cos(angle)-z*Math.sin(angle)>1);
+      }};
+      punchGlint(d,{mode,yaw,p},0,0,r,false);
+      assert.equal(new Set(arrows).size,mode==='jab'?1:2);
+    }
+  }
+});
+
 test('speed lines meet the posed fists and stop on a catch or in reduced motion',()=>{
   const {root,pose}=makeActor('bruiser');
   const path=Array.from({length:17},()=>new Vector3());
@@ -32,6 +86,9 @@ test('speed lines meet the posed fists and stop on a catch or in reduced motion'
       assert.ok(width>0&&alpha>0&&alpha<=1);
       assert.ok(path.every(v=>Number.isFinite(v.length())&&v.y>.6));
       if(phase==='spin')assert.ok(path[0].distanceTo(path.at(-1))>2);
+      const midpoint=path[0].clone().lerp(path.at(-1),.5);
+      if(phase==='jab')assert.ok(midpoint.distanceTo(path[8])<1e-6);
+      if(phase==='hook')assert.ok(midpoint.distanceTo(path[8])>.3);
       tips.push(path.at(-1).clone());
     }};
     gloveSweep(d,a,root,camera,path,true);

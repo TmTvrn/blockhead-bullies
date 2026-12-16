@@ -4,7 +4,8 @@ import {drawFace} from './faces.js';
 import {buildKiln} from './kiln.js';
 import {buildConductor} from './spellguard.js';
 import {FIELD} from './poles.js';
-import {SALVO,STAMP,CAST,KO,PINCH,PARADE} from './fight.js';
+import {punchPath} from './crownFx.js';
+import {SALVO,STAMP,CAST,KO,PINCH,PARADE,JAB,HOOK} from './fight.js';
 
 const {red,blue,gold,ink}=classic;
 const ice=0x75eaff;
@@ -663,6 +664,7 @@ function buildWizard(part,body,face){
 }
 
 function buildBruiser(part,body,face){
+  const arm=new THREE.Vector3(),unwind=new THREE.Quaternion();
   // Four triangular flaps meet at one point. Open the same hinges into a sliding net.
   const chest=part(body,({box})=>{
     for(const d of sides){
@@ -715,18 +717,23 @@ function buildBruiser(part,body,face){
     // the striking arm up and back without moving the upcoming attack.
     const blocked=c.deflected&&(k==='jab'||k==='hook')?ease((c.time-c.deflectAt)/.057):0;
     const recoilArm=blocked*(1-ease((p-.74)/.26));
-    const jab=k==='jab'||k==='strike'?pulse(p,.181,.397)*(1-blocked):0;
-    const hook=k==='hook'?pulse(p,.261,.708)*(1-blocked):0;
+    const jab=k==='jab'||k==='strike'?pulse(p,JAB.start,JAB.end)*(1-blocked):0;
+    const hook=k==='hook'?pulse(p,HOOK.start,HOOK.end)*(1-blocked):0;
     const firing=max(jab,hook);
     const cock=mode==='hook'||k==='hook'?1:-1;
-    const load=mode==='spin'||mode==='flat'?0:w;
+    const loading=k==='wind'&&(mode==='jab'||mode==='hook');
+    const load=loading?ease(p/.51):k==='jab'||k==='hook'?1-ease(p/(cock<0?JAB.start:HOOK.start)):
+      mode==='spin'||mode==='flat'?0:w;
     const follow=recover&&(mode==='hook'||mode==='jab')?pulse(p,.224,.54):0;
     const coil=mode==='spin'&&k==='wind'?w:k==='spin'?1-ease(p/.18):0;
     const spin=k==='spin'?pulse(p,.14,.874):0;
     const flat=k==='flat' ? .64+.36*ease(p/.145):k==='wind'&&mode==='flat' ? .64*w:
       recover&&mode==='flat'?1-ease((p-.168)/.376):0;
     const refold=recover&&mode==='flat'?beat(p,.411,.574,.603,.94):0;
-    const flop=recover&&mode==='spin'?pulse(p,.263,.571):0;
+    const count=c.echo;
+    const clap=count>=0?beat(count,.73,.983,1.014,1.23):0;
+    const lift=count>=0?beat(count,.008,.59,.74,.976):0;
+    const flop=recover&&mode==='spin'&&count<0?pulse(p,.263,.571):0;
     const reel=recover&&mode==='spin'?recoil(p,2.19):0;
     const inhale=k==='roar'?beat(p,0,.143,.182,.358):0;
     const shake=roar*sin(38*t);
@@ -739,10 +746,10 @@ function buildBruiser(part,body,face){
     const turn=k==='spin'?(6+2*anger)*PI*ease(p):0;
     // Retract the shoulder on the loaded side. Drive it through the
     // centerline on release while the head tracks the promised strike.
-    const twist=.51*load*cock+.57*jab-.5*hook;
+    const twist=(cock>0?.72:-.51)*load+.57*jab-(.15+.78*ease(p/HOOK.end))*hook;
     chest.rotation.set(.068*(1-flat)+.127*firing-.185*roar+.1*inhale-.19*recoilArm+.11*spin,
       -1.594*coil+twist+turn+.174*reel,
-      .17*load*cock+1.454*flop+.074*shake+.146*follow+.21*recoilArm*cock+.137*spin);
+      (cock>0?-.07:-.17)*load+1.454*flop+.074*shake+.146*follow+.21*recoilArm*cock+.137*spin);
     chest.scale.set(1-.265*flat+.128*roar,1-.764*flat+.087*roar,1-.265*flat);
     for(const flap of wings)flap.rotation.x=.461-2.032*flat-.094*roar;
     // Keep the head looking down the lane while the pyramid spins independently.
@@ -772,23 +779,39 @@ function buildBruiser(part,body,face){
       chest.position.y-=.104*answer;
       head.scale.multiplyScalar(1.057);
     }
-    act(call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
+    if(count>=0){
+      // Conduct with both hands, then crack the stage on the downbeat.
+      chest.position.y+=.19*lift-.397*clap;
+      chest.rotation.x+=.28*clap;
+      chest.scale.y*=1+.052*lift-.15*clap;
+      head.rotation.z+=.143*lift;
+    }
+    act(clap>.52?'bellow':lift>.23?'smug':call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
       anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
     for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
       fist.geometry=c.guarded?cuff:bare;
-      const punch=d<0?jab:hook;
-      const sweep=d>0&&k==='hook'?ease((p-.236)/.457):0;
       const pull=load*(d===cock?1:-.72);
-      const swing=d<0?1.275:.74+1.19*sweep;
-      shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.566*pull+punch*swing+.501*inhale);
-      shoulder.rotation.z=d*(.066+.104*sin(t*5+d)*free+.385*pull+.227*punch+
+      shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.566*pull+.501*inhale);
+      shoulder.rotation.z=d*(.066+.104*sin(t*5+d)*free+.385*pull+
         .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow+
         (d===cock?.91:-.36)*recoilArm);
-      const stretch=1+punch*1.581+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale;
+      shoulder.rotation.z+=d*(.83*lift-1.347*clap);
+      let stretch=1+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale+.26*lift+.47*clap;
+      if(d===cock&&(loading||k==='jab'||k==='hook'||k==='strike')){
+        // Solve the telescoping arm in shoulder space. Body twist must
+        // never bend the jab or pull the hook away from the painted arc.
+        const end=d<0?JAB.end:HOOK.end;
+        const weight=loading?load:(1-blocked)*(1-ease((p-end)/(1-end)));
+        punchPath(arm,d<0,loading?0:p).sub(chest.position)
+          .applyQuaternion(unwind.copy(chest.quaternion).invert()).sub(shoulder.position);
+        shoulder.rotation.y+=(Math.atan2(-d*arm.z,d*arm.x)-shoulder.rotation.y)*weight;
+        shoulder.rotation.z+=(Math.atan2(d*arm.y,Math.hypot(arm.x,arm.z))-shoulder.rotation.z)*weight;
+        stretch+=(1+(arm.length()-.788)/.716-stretch)*weight;
+      }
       stem.scale.x=stretch;
       fist.position.x=d*(.788+.716*(stretch-1));
       fist.rotation.x=.384*pull*d+(k==='spin'?p*4*PI:0)+.543*roar;
-      fist.scale.setScalar(1+.212*anger+.185*roar+.113*firing);
+      fist.scale.setScalar(1+.212*anger+.185*roar+(d===cock?.155*load+.113*firing:0));
       foot.rotation.z=d*(.452+.493*spin+.249*roar);
       foot.rotation.x=.503*m*d*sin(t*11)+spin*1.32+coil+.884*tuck+.531*reel*d;
       foot.position.y=-1.349+.21*load+.31*spin+1.198*flat+.132*m*max(0,d*sin(t*11))+.284*inhale;
@@ -1548,7 +1571,7 @@ export function makeActor(kind,element){
   let lastRig=kind,stagger=0;
   function pose({time:t=0,phase:k='idle',p=0,move:m=0,flash=0,mode='',swing=0,jump=0,enraged=false,yaw=0,locked=false,travel=0,stamp,
                  moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind,
-                 deflected=false,deflectAt=-Infinity,guarded=false}={}){
+                 deflected=false,deflectAt=-Infinity,guarded=false,echo=-1}={}){
     // City names copies kind#1, kind#2, ... Offset blinks and walking
     // cycles while keeping attack progress and hit-stop on the shared clock.
     if(lastRig!==rigKey){
@@ -1557,7 +1580,7 @@ export function makeActor(kind,element){
     }
     const loop=t+stagger;
     c.time=t;
-    c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;
+    c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;c.echo=echo;
     if(previous!==k||t<lastT){
       blendStart=-Infinity;
       const cancel=kind==='hero'&&previous==='fire'&&(k==='parry'||k==='dash');

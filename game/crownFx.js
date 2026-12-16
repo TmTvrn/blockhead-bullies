@@ -3,13 +3,14 @@
 // All strokes share the existing court-marking batch, in both cameras.
 import {classic,ivory} from './palette.js';
 import {Vector3} from 'three';
+import {JAB,HOOK} from './fight.js';
 
 const {sin,cos,PI,min,max}=Math;
 const clamp=t=>min(1,max(0,t));
 const ease=t=>(t=clamp(t),t*t*(3-2*t));
 const sides=[-1,1];
 const ink=0x321737,amber=0xffad32;
-const cameraAxis=new Vector3(),tip=new Vector3();
+const cameraAxis=new Vector3(),tip=new Vector3(),origin=new Vector3();
 const points=[[0,0],[.77,0],[1.03,.77],[.45,.42],[0,1.02]];
 const edges=points.slice(1).map(([x,y],i)=>{
   const [a,b]=points[i];
@@ -67,6 +68,47 @@ export function breakCrown(d,x,y,z,release){
     size,spread,1.46*t,1-ease((t-.65)/.35));
 }
 
+// The floor still shows the whole contact disk and the same lock clock.
+// Run the jab arrows down either side so Pip can stand on the centerline.
+// On the hook both curved arrows travel from the right arm across the body.
+export function punchGlint(d,{mode,yaw,p},x,z,r,reduce){
+  const move=reduce?0:ease((p-.4)/.6);
+  d.arc(x,z,r-.27,.068,classic.gold,.97,PI,2*PI*p);
+  const u=sin(yaw),v=cos(yaw);
+  for(const side of sides){
+    if(mode==='jab'){
+      const offset=.91*side,lead=.73+.11*move;
+      const cx=x+offset*v,cz=z-offset*u;
+      d.strip(cx,cz,.205,2*lead,yaw,ink);
+      d.strip(cx,cz,.107,2*lead,yaw,classic.gold);
+      d.arrow(cx+lead*u,cz+lead*v,yaw,.8,ink);
+      d.arrow(cx+lead*u,cz+lead*v,yaw,.59,ivory);
+    }else{
+      const angle=yaw+side*1.15-.09-.44*move,span=1.43+.29*move;
+      const radius=1.65;
+      d.arc(x,z,radius+.125,.25,ink,1,angle,span);
+      d.arc(x,z,radius+.064,.128,classic.gold,1,angle,span);
+      const cx=x+radius*sin(angle),cz=z+radius*cos(angle);
+      d.arrow(cx,cz,angle-PI/2,1.03,ink);
+      d.arrow(cx,cz,angle-PI/2,.79,ivory);
+    }
+  }
+}
+
+// Local knuckle positions. The jab snaps onto the centerline by the first
+// active frame. The right arm winds in from a wider radius, then sweeps a
+// constant distance inside the hook's live edge. The trail uses this too.
+export function punchPath(out,jab,p){
+  if(jab){
+    const t=ease(p/JAB.start);
+    return out.set(-1.72*(1-t),2.76-.99*t,-.58+2.71*t);
+  }
+  // Negative samples continue the same curve up behind the loaded arm.
+  const t=ease(p/HOOK.start),angle=2.5-3.7*min(1,p/HOOK.end);
+  const radius=HOOK.r-.51+1.83*(1-t);
+  return out.set(radius*sin(angle),2.07-.52*t,HOOK.reach+radius*cos(angle));
+}
+
 // Anchor the ribbon to the posed glove even when the arena camera turns.
 // Reconstruct its short sweep from attack progress, so a pause, replay or
 // frame skip never leaves a streak from a previous punch on the screen.
@@ -77,38 +119,43 @@ export function gloveSweep(d,a,root,camera,path,reduce){
   if(!spin&&phase!=='jab'&&phase!=='hook'&&!(wind&&(mode==='jab'||mode==='hook')))return;
   const jab=mode==='jab';
   const strength=wind?1:spin?ease(p/.13)*(1-ease((p-.84)/.16)):
-    jab?ease(p/.14)*(1-ease((p-.28)/.21)):ease(p/.23)*(1-ease((p-.61)/.14));
+    jab?ease(p/.08)*(1-ease((p-.28)/(JAB.end-.28))):1-ease((p-.61)/(HOOK.end-.61));
   if(!strength)return;
   camera.getWorldDirection(cameraAxis);
   for(const side of sides){
     if(!spin&&side!==(jab?-1:1))continue;
     root.getObjectByName(side<0?'jabGlove':'hookGlove').getWorldPosition(tip);
-    if(wind){
-      // Tightening ticks call out which glove will fire. Keep them aloft,
-      // clear of the floor countdown and the hero's two catch diamonds.
-      const gap=.78+.41*(1-p);
-      for(const dir of [-1,1]){
-        const x=tip.x+.33*dir*gap,y=tip.y+.74*gap,z=tip.z-.59*gap;
-        d.fleck(x,y,z,.34*dir,.16,.51,ink);
-        d.fleck(x,y,z,.34*dir,.086,.42,classic.gold);
+    if(wind&&jab){
+      // Two parallel speed lines behind the jab. The hook already
+      // describes its crescent as the shoulder draws back.
+      const gap=1.06+.28*(1-p);
+      for(const dir of sides){
+        const h=gap+.11*dir,x=tip.x+.23*dir-.19*h,y=tip.y+.78*h,z=tip.z-.63*h;
+        const length=.73+.19*dir;
+        d.fleck(x,y,z,-.19,.19,length,ink);
+        d.fleck(x,y,z,-.19,.104,length-.1,classic.gold);
       }
       return;
     }
     const dx=tip.x-root.position.x,dz=tip.z-root.position.z;
     const reach=spin?min(2.12,(a.enraged?8:6)*PI*(ease(p)-ease(p-.088))):0;
+    const t=wind?0:p;
+    const u=sin(yaw),v=cos(yaw);
+    if(!spin)punchPath(origin,jab,jab?JAB.start:t);
     for(let i=0;i<path.length;i++){
-      const u=1-i/(path.length-1);
+      const back=1-i/(path.length-1);
       if(spin){
-        const angle=-reach*u,s=sin(angle),c=cos(angle);
-        path[i].set(root.position.x+dx*c+dz*s,tip.y-.28*side*u,
+        const angle=-reach*back,s=sin(angle),c=cos(angle);
+        path[i].set(root.position.x+dx*c+dz*s,tip.y-.28*side*back,
           root.position.z+dz*c-dx*s);
       }else{
-        const back=(jab?2.58:1.02)*u,across=(jab?-1.32:2.08)*u;
-        path[i].set(tip.x+across*cos(yaw)-back*sin(yaw),tip.y+.42*u,
-          tip.z-across*sin(yaw)-back*cos(yaw));
+        const q=path[i];
+        if(jab)punchPath(q,true,0).sub(origin).multiplyScalar(back);
+        else punchPath(q,false,t-.247*back).sub(origin);
+        q.set(tip.x+q.x*v+q.z*u,tip.y+q.y,tip.z-q.x*u+q.z*v);
       }
     }
-    const width=(spin?.19:.22)*strength;
+    const width=(spin?.19:wind?.15:.22)*strength;
     d.streak(cameraAxis,width,ink,.84*strength,true);
     d.streak(cameraAxis,.76*width,classic.gold,strength,true);
     d.streak(cameraAxis,.32*width,ivory,strength,true);

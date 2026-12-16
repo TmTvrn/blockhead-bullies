@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Camera,Color,InstancedMesh,Matrix4,Vector3} from 'three';
+import {Camera,Color,InstancedMesh,Matrix4,Raycaster,Vector3} from 'three';
 import {classic,ivory} from './palette.js';
 import {Fight,STEP,vaultArc} from './fight.js';
 import {flyRocket,makeFire,makeRocket} from './rockets.js';
@@ -27,6 +27,32 @@ test('the airborne collar has a dark rim and stays within the original two mesh 
   };
   assert.ok(radius(classic.ink)>radius(ivory));
   assert.ok(radius(ivory)>radius(classic.red));
+});
+
+test('the nose, fins and white flame have visible ink edges as the shot turns',()=>{
+  const rocket=makeRocket(),fire=makeFire();
+  // Sample visible paint. A reversed winding regression would hide the
+  // whole flame even though the geometry still contained all its colours.
+  for(const angle of [0,Math.PI/4,Math.PI/2]){
+    const u=Math.sin(angle),v=Math.cos(angle);
+    const ray=new Raycaster(new Vector3(),new Vector3(-u,0,-v));
+    function section(mesh,y){
+      const paints=[];
+      for(let i=-40;i<=40;i++){
+        const x=i*.02;
+        ray.ray.origin.set(2*u+x*v,y,2*v-x*u);
+        const hit=ray.intersectObject(mesh)[0];
+        if(hit)paints.push(new Color().fromBufferAttribute(mesh.geometry.attributes.color,hit.face.a).getHex());
+      }
+      assert.equal(paints[0],classic.ink);
+      assert.equal(paints.at(-1),classic.ink);
+      return paints;
+    }
+    assert.ok(section(rocket,.4).includes(classic.red));
+    assert.ok(section(rocket,-.35).includes(classic.blue));
+    const flame=section(fire,-.42);
+    assert.equal(flame[Math.floor(flame.length/2)],0xfffcdc);
+  }
 });
 
 test('the launch flare stretches along the flight axis and holds steady in reduced motion',()=>{
@@ -94,5 +120,36 @@ for(const kind of ['walker','vault']){
     }
     assert.ok(peak>=2);
     assert.equal(a.shots.filter(b=>b.landed).length,4);
+  });
+}
+
+for(const kind of ['walker','vault']){
+  test(kind+' spreads Lava Launch shots without moving a single landing or changing the clock',()=>{
+    const base=new Fight(undefined,kind),lava=new Fight(undefined,kind);
+    lava.foes[0].element='lava';
+    let launch=0,impact=0;
+    lava.emit=e=>{launch+=Number(e.type==='launch');impact+=Number(e.type==='blast')};
+    for(let tick=0;tick<8/STEP;tick++){
+      for(const f of [base,lava])f.step({x:0,z:0});
+      const b=base.foes[0],a=lava.foes[0];
+      assert.equal(b.phase,a.phase);
+      assert.equal(base.hero.hp,lava.hero.hp);
+      if(a.phase==='recover')break;
+      if(!a.shots)continue;
+      for(const [i,shot] of a.shots.entries()){
+        const origin=b.shots[i];
+        for(const key of ['aim','from','p','landed','launched'])assert.deepEqual(shot[key],origin[key]);
+        if(!shot.launched)continue;
+        const at={};
+        vaultArc(shot,shot.p,at);
+        assert.deepEqual(at,{x:shot.x,y:shot.y,z:shot.z});
+        if(shot.p===1)assert.ok(Math.hypot(at.x-shot.aim.x,at.z-shot.aim.z)<1e-6);
+        else if(shot.p>.4&&shot.p<.6){
+          assert.ok(shot.y-origin.y>1.4);
+          assert.ok(Math.hypot(shot.x-origin.x,shot.z-origin.z)>1);
+        }
+      }
+    }
+    assert.equal(launch,4);assert.equal(impact,4);
   });
 }

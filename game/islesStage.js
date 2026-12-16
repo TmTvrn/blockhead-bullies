@@ -227,7 +227,9 @@ export function makeRecital(){
       pose.updateMatrix();
       keys.setMatrixAt(i,pose.matrix);
       light.copy(chord[x< -3?0:x>3?2:1]).lerp(fury,heat);
-      lamp.copy(off).lerp(light,sat(.29+p*.83+win*.22));
+      const e=f.crownEcho,group=x< -3?0:x>3?2:1;
+      if(e?.phase==='cue'&&group<e.beat)lamp.copy(chord[group]);
+      else lamp.copy(off).lerp(light,sat(.29+p*.83+win*.22));
       keys.setColorAt(i,lamp);
     }
     keys.instanceMatrix.needsUpdate=true;

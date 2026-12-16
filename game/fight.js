@@ -25,6 +25,8 @@ export const POP={r:3.36,wind:1.3,recover:1.18};
 // The timing diamonds and the actual glove use the same travel and hit window.
 export const JAB={duration:.34,reach:1.42,r:1.2,start:.16,end:.48,speed:5.3,stop:.4};
 export const HOOK={duration:.56,reach:1.07,r:1.98,start:.25,end:.74};
+export const RING={start:.1,speed:8,edge:.28};
+export const ECHO={beats:3,cue:1,rest:.24};
 const CROWN={range:3,hookWind:.67,furyWind:.63,step:9};
 export const roster = {
   bonk:    ['Pogo Bonk',     20,.95, 3.05,8.8,1.06, 'Catch the hammer with Prism, then shoot both hands.'],
@@ -109,9 +111,13 @@ export const enemy=(kind,x,z,wait)=>{
 
 // Derive the warning and the actual motion from the same locked coordinates.
 const mix=(x,y,p)=>x+(y-x)*p;
-export function vaultArc({from,aim},p,out){
-  out.x=mix(from.x,aim.x,p);out.z=mix(from.z,aim.z,p);
-  out.y=mix(from.y,.18,p)+4*1.43*p*(1-p);
+export function vaultArc({from,aim,fan},p,out){
+  // Lava shots peel out to alternate sides, clear of the next tube.
+  // All offsets vanish at both endpoints. Only the marked landing hits.
+  const arc=4*p*(1-p);
+  out.x=mix(from.x,aim.x,p)+arc*(fan?.x||0);
+  out.z=mix(from.z,aim.z,p)+arc*(fan?.z||0);
+  out.y=mix(from.y,.18,p)+arc*(fan?fan.height:1.43);
 }
 export function railDistance(from,dx,dz,margin,b=arena){
   const tx=abs(dx)<1e-8?Infinity:(b.w/2-margin-Math.sign(dx)*(from.x-b.x))/abs(dx);
@@ -154,7 +160,8 @@ function planVault(a,h){
     const side=i%2?1:-1,upper=i<2;
     const from={...socket(a,.39*side,upper?.66:.91),y:upper?2.30:1.56};
     const aim={x:x+1.12*side,z:z+(upper?-1.12:1.12)};
-    return {...from,from,aim,p:0,launched:false,landed:false};
+    const fan=a.element==='lava'?{x:1.16*side,z:upper?-.67:.67,height:upper?3.51:2.97}:null;
+    return {...from,from,aim,fan,p:0,launched:false,landed:false};
   });
 }
 // Walk a row of impacts through the target. Slide the entire row back
@@ -171,7 +178,9 @@ function planParade(a,h){
     const from={...socket(a,i%2?.90:-.90,.82),y:i<2?2.61:2.03};
     const offset=start+gap*i;
     const aim={x:origin.x+u*offset,z:origin.z+v*offset};
-    return {...from,from,aim,p:0,launched:false,landed:false};
+    const side=i%2?1.27:-1.27;
+    const fan=a.element==='lava'?{x:v*side,z:-u*side,height:i<2?3.59:3.12}:null;
+    return {...from,from,aim,fan,p:0,launched:false,landed:false};
   });
 }
 export class Fight {
@@ -202,6 +211,7 @@ export class Fight {
   spawn(index,pack){
     this.index=index;
     this.foes=[];this.rings=[];this.gate=null;
+    this.crownEcho=null;
     this.status='live';
     this.timer=0;this.nextAttack=0;this.entryCount=0;
     this.chapter(index,pack);
@@ -279,12 +289,17 @@ export class Fight {
       if(this.gate.life<=0||!this.gate.wizard.hp||!this.gate.saw.hp)this.gate=null;
     }
     for(const a of this.foes)if(!a.dormant||!a.hp)this.tick(a,dt);
+    if(this.crownEcho?.phase==='cue')this.countEcho(dt);
     for(const w of this.rings){
-      w.r+=dt*8;
+      w.r+=dt*RING.speed;
       const h=this.hero;
-      if(!w.passed&&dist(h,w)<=w.r+.28){
+      if(!w.passed&&dist(h,w)<=w.r+RING.edge){
         w.passed=true;
         this.threat(w,true);
+        if(w.echo){
+          this.crownEcho=null;
+          this.nextAttack=this.time+ECHO.rest;
+        }
       }
     }
     this.rings=this.rings.filter(w=>w.r<(this.city?11:22));
@@ -294,6 +309,21 @@ export class Fight {
       this.status='lose';
       this.event('lose',this.hero);
     }else this.schedule();
+  }
+  // The rescued singers count off a single low wave at the landing point.
+  // Use the combat clock so the count, warning and sound pause in hit-stop.
+  countEcho(dt){
+    const e=this.crownEcho;
+    const age=this.time-e.at+1e-9;
+    if(e.beat<ECHO.beats&&age>=e.beat*ECHO.cue/ECHO.beats){
+      this.event('echoBell',e,'',++e.beat);
+    }
+    if(age<ECHO.cue)return;
+    e.phase='ring';e.at=this.time;
+    // The shared ring loop advances this one on the launch step too.
+    e.wave={x:e.x,z:e.z,r:RING.start-dt*RING.speed,echo:true,passed:false};
+    this.rings.push(e.wave);
+    this.event('echoRing',e);
   }
   player(input,dt){
     const h=this.hero;
@@ -492,6 +522,11 @@ export class Fight {
     this.freeze=max(this.freeze,!a.hp?KO.stop:n>1?.049:.024);
     if(!a.hp){
       const finale=a.kind==='bruiser';
+      if(finale&&this.crownEcho){
+        // A knockout during the count or wave earns a clean finish.
+        if(this.crownEcho.wave)this.crownEcho.wave.passed=true;
+        this.crownEcho=null;
+      }
       a.deflected=false;
       phase(a,'die',finale?KO.boss:KO.regular);this.kos++;
       if(this.targetFoe===a)acquire(this);
@@ -568,6 +603,10 @@ export class Fight {
     a.length=reach[a.mode];
     a.aim=along(a,a.length);
     constrain(a.aim,a.r,a.zone||arena);
+    if(this.crownEcho?.phase==='spin'){
+      // The spin stops at the first rail, even when aiming diagonally.
+      Object.assign(this.crownEcho,rayEnd(a,sin(a.yaw),cos(a.yaw),a.r,a.zone,a.length));
+    }
     a.from={x:a.x,z:a.z};
   }
   lock(a){
@@ -591,6 +630,9 @@ export class Fight {
   prepare(a,follow=false){
     const sequence=a.enraged?['spin','jab','flat','jab']:['jab','spin','flat'];
     a.mode=follow?'hook':a.kind==='bruiser'?sequence[a.cycle++%sequence.length]:a.kind;
+    if(a===this.crownDuel&&a.enraged&&a.mode==='spin'&&a.cycle===1){
+      this.crownEcho={phase:'spin',at:this.time,beat:0,wave:null};
+    }
     if(a.kind==='bunker'||a.kind==='rotor')a.cycle++;
     if(a.kind==='pincer')a.swing=a.cycle++%2?-1:1;
     if(a.kind==='stepper'&&a.element==='arcane'){
@@ -662,7 +704,15 @@ export class Fight {
   }
   recover(a){
     const duration={pincer:PINCH.recover,walker:PARADE.recover,stepper:1.25,flame:1,frost:1,hook:.86,spin:1.08,flat:1.23,mimic:.83,bonk:1.06,wizard:.78,drill:1.1,wheel:1.50,bunker:1.08,vault:1.2};
-    phase(a,'recover',(duration[a.mode]||.94)*(a.enraged?.82:1));
+    const e=this.crownEcho;
+    if(e?.phase==='spin'){
+      // Plant on the exact marker. Recoil can move the Bruiser afterwards,
+      // but the delayed wave still belongs to the spot where he fell.
+      a.x=e.x;a.z=e.z;
+      a.echoAt=this.time;
+      e.phase='cue';e.at=this.time;
+      phase(a,'recover',ECHO.cue+ECHO.rest);
+    }else phase(a,'recover',(duration[a.mode]||.94)*(a.enraged?.82:1));
     a.deflected=false;
     a.y=0;
     a.contacts.clear();
@@ -766,7 +816,7 @@ export class Fight {
       const target=atan2(h.x-a.x,h.z-a.z);
       a.yaw=a.from.yaw*(1-ease)+target*max(0,(a.p-.78)/.22);
       if(last<.67&&a.p>=.67){
-        this.rings.push({x:a.x,z:a.z,r:.1,passed:false});
+        this.rings.push({x:a.x,z:a.z,r:RING.start,passed:false});
         this.event('spell',a);
       }
       if(a.p===1)phase(a,'idle',.12);
@@ -791,7 +841,7 @@ export class Fight {
       }
       cap(a);
       const active=this.foes.filter(b=>b.hp&&['wind','strike','bounce'].includes(b.phase)).length;
-      if(a.p===1&&d<=range&&this.time>=this.nextAttack&&active<2)this.prepare(a);
+      if(a.p===1&&d<=range&&!this.crownEcho&&this.time>=this.nextAttack&&active<2)this.prepare(a);
     }else if(a.phase==='wind'){
       if(a.mode==='bomb'){
         if(last<1/3&&a.p>=1/3)this.event('swell',a);
@@ -882,7 +932,7 @@ export class Fight {
               a.duration=1.25;
               this.event('trip',a);
             }else if(s.second){
-              this.rings.push({...a.aim,r:.1,passed:a.contacts.has(h)});
+              this.rings.push({...a.aim,r:RING.start,passed:a.contacts.has(h)});
             }
           }
           if(a.phase==='strike'&&!a.stamp.second&&p>=.57){
@@ -932,7 +982,7 @@ export class Fight {
           if(last<FIELD.snap&&p>=FIELD.snap&&repel(this,a))phase(a,'stun',1.28);
           break;
         case 'gate':case 'wizard':
-          if(a.mode==='wizard'&&last<.23&&p>=.23)this.rings.push({x:a.x,z:a.z,r:.1,passed:false});
+          if(a.mode==='wizard'&&last<.23&&p>=.23)this.rings.push({x:a.x,z:a.z,r:RING.start,passed:false});
           break;
         case 'drill':{
           // Bite the floor, tunnel beneath the locked line, then burst up at its end.

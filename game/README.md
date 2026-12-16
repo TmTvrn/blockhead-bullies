@@ -16,7 +16,7 @@ Double-click `dist/index.html` in a WebGL 2 browser. To choose a different desti
 
 ## First run
 
-Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, catch a hit with X as the two diamonds meet your feet. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the gold marks and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
+Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, catch a hit with X as the two diamonds meet your feet. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the mint arrows and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
 
 - **Breaker Beach** starts you between two giant presses. Sidestep a Pogo Bonk so he lands on his twin. Claw Pincer Crawler and the tide pools click twice before they snap. Jump or catch the claws to reach Kit.
 - **Sawtooth Glacier** is west. Run north over the spring or use C at the gap. Jump the moving saw, sidestep the Frost Dasher and watch for the Bunker's returning ice blades. Move diagonally out of Death Roll's ice cross. Get off the snowflake before the ice falls, or catch it with X. Free Otto.
@@ -27,6 +27,8 @@ Choose **Crash Isles** or press Enter. The bullies wait for your first input. On
 Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an orange flame. Each rescue adds a part to the running score. All three singers sit ringside for the duel. The Bruiser’s raised glove marks the next blow. His cyan cuffs block normal shots while the gauge says **Guard**. Encore and Slip counters pierce it. Catch the jab, let go of V and catch the hook for a Duet. When the gauge says **Open**, fire your return shot. His crown rises at half health and splits on the final blow. The fight tracks boss points separately and adds 250 per health block left.
 
 Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
+
+At half health the Bruiser’s first spin leaves **Crown Echo** behind. The singers call out three beats in gate order. Their colors fill the organ keys from left to right. Jump the wave or catch its edge when the two diamonds meet your feet. Knocking out the Bruiser silences the wave.
 
 Press **F** to see the islands, the heart and the two routes into Crown Peak. When a bell opens you can choose whether to fight the remaining bullies or make a run for it.
 

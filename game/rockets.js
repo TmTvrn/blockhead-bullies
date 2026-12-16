@@ -5,34 +5,39 @@ import {solid} from './relayView.js';
 
 const {sin,cos,min,PI}=Math;
 const {red:scarlet,blue,gold,ink}=classic;
-const ember=0xff4711,flame=0xffa21b,hot=0xfffbac;
+const ember=0xff4711,flame=0xffa21b,hot=0xfffcdc;
 const up=new T.Vector3(0,1,0),axis=new T.Vector3(),sample=new T.Vector3();
 const pose=new T.Object3D();
 
-// Red nose like the loaded Vault, with an ivory collar visible from the
-// front or side. Ink on both edges separates it from the launcher's paint.
+// Negative heights wind the outer faces backwards. Only their far sides
+// draw, leaving a contour around the smaller solid in the same batch.
 export function makeRocket(){
   return solid((box,drum)=>{
-    drum(0,.37,0,.405,.063,.38,scarlet,4);
-    box(0,.141,0,.637,.092,.637,ink);
-    box(0,.008,0,.747,.185,.747,ivory);
-    box(0,-.128,0,.799,.098,.799,ink);
-    box(0,-.274,0,.54,.2,.54,gold);
-    box(0,-.396,0,.445,.08,.445,ink);
-    for(const side of [-1,1]){
-      box(.348*side,-.335,0,.224,.32,.135,blue,0,.38*side);
-      box(0,-.335,.348*side,.135,.32,.224,blue);
+    // Match the Vault's red pyramids. Keep the broad ivory band framed
+    // in ink as the shot crosses the primary colours of its launcher.
+    drum(0,.57,0,.073,.557,-.572,ink,4);
+    drum(0,.55,0,.474,.04,.5,scarlet,4);
+    box(0,.25,0,.862,.114,.862,ink);
+    box(0,.035,0,.826,.33,.826,ivory);
+    box(0,-.18,0,.897,.115,.897,ink);
+    box(0,-.357,0,.551,.244,.551,gold);
+    box(0,-.525,0,.49,.107,.49,ink);
+    // The fins break the silhouette even looking straight up the plume.
+    for(const yaw of [0,PI/2]){
+      box(0,-.453,0,1.28,-.397,.22,ink,0,0,yaw);
+      box(0,-.44,0,1.134,.288,.13,blue,0,0,yaw);
     }
   },new T.MeshLambertMaterial({vertexColors:true}));
 }
 
 export function makeFire(){
   return solid((box,drum)=>{
-    // One long taper gives even a crossing pair two clear exhaust axes.
-    drum(0,-.88,0,.012,.34,1.28,ember,6);
-    drum(0,-.55,0,.04,.403,.83,flame,6);
-    drum(0,-.19,0,.353,.22,.38,hot,6);
-    for(const s of [-1,1])drum(.232*s,-.41,0,.018,.143,.56,hot,4);
+    // Nest the same reversed tapers around a solid white core. The hot
+    // centre stays exposed through the entire turn over the court.
+    drum(0,-.75,0,.44,.026,-1.58,ink,6);
+    drum(0,-.69,0,.378,.012,-1.42,ember,6);
+    drum(0,-.59,0,.314,.012,-1.2,flame,6);
+    drum(0,-.48,0,.012,.237,.96,hot,6);
   },new T.MeshBasicMaterial({vertexColors:true}));
 }
 
@@ -51,7 +56,7 @@ export function flyRocket(body,fire,shot,level,reduce){
   pose.updateMatrix();
   body.setMatrixAt(body.count++,pose.matrix);
 
-  pose.position.addScaledVector(axis,-.43*pose.scale.y);
+  pose.position.addScaledVector(axis,-.57*pose.scale.y);
   const pulse=reduce?0:sin(42*p+shot.from.y*4)+.45*sin(67*p);
   const width=.91+.085*pulse;
   const kick=reduce?0:sin(PI*min(1,p/.29));

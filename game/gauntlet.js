@@ -15,6 +15,7 @@ const samples=[
   ['otto',f=>f.voices===2,40],
   ['crossing',f=>f.voices===2&&Math.abs(f.hero.x)<3],
   ['salvo',f=>f.voices===2&&f.foes.some(a=>a.shots?.filter(b=>b.launched&&!b.landed).length>=2),6],
+  ['flight',()=>true,30],
   ['third_voice',f=>f.voices===3,52],
   ['heart',f=>f.heart>0],
   ['conductor',f=>f.foes.some(a=>a.mode==='conductor'&&a.phase==='strike'&&a.p>.22)],
@@ -28,6 +29,9 @@ const samples=[
   ['slip',f=>f.hero.counter>0&&f.hero.y>.42,6],
   ['fury',f=>boss(f)?.phase==='roar'&&boss(f).p>=.62],
   ['fury_attack',f=>boss(f)?.enraged&&['spin','flat','hook','jab'].includes(boss(f).phase)&&boss(f).p>.24],
+  ['count_in',f=>f.crownEcho?.phase==='cue'&&f.crownEcho.beat===3,9],
+  ['echo',f=>f.crownEcho?.wave?.r>1.25],
+  ['echo_return',f=>f.parries>=3&&!f.crownEcho,16],
   ['knockout',f=>boss(f)?.phase==='die'&&boss(f).p>=.46],
   ['chorus',f=>f.status==='win']
 ];
@@ -85,6 +89,7 @@ export function createRun({current,reset,frame,drive,view,finish}){
     return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
       scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,tuned:f.tuned,
       guard:f.crownGuard,charge:f.hero.chord,parries:f.parries+(f.city?0:f.short.parries),
+      echo:f.crownEcho&&{phase:f.crownEcho.phase,beat:f.crownEcho.beat,r:f.crownEcho.wave?.r},
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
       hud,calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
       sparkCapacity:view.sparks.instanceMatrix.count,choir:view.singerCount,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,

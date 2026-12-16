@@ -13,7 +13,9 @@ const minGap = {
 
 // One mono sample per cue. Wrap releases across the groove's loop boundary.
 function sampler(context, seconds, loop = false) {
-  const sound = context.createBuffer(1, Math.round(seconds * RATE), RATE)
+  const length = Math.round(seconds * RATE)
+  const sound = context ? context.createBuffer(1, length, RATE)
+    : new AudioBuffer({ numberOfChannels: 1, length, sampleRate: RATE })
   const data = sound.getChannelData(0)
   let seed = 317, end = 0
   function note(time, length, from, to, gain, voice = 'sine', decay = 3, attack = .002) {
@@ -168,6 +170,16 @@ function effect(ctx, name) {
     case 'relayLand':
       thump(0, 136, .145, .11)
       n(.014, .48, hz(69), hz(69), .28, 'bell', 3)
+      break
+    case 'echoBell':
+      thump(0, 137, .19, .11)
+      n(.004,.42,hz(74),hz(74),.34,'bell',2.6,.003)
+      n(.007,.28,hz(62),hz(62),.16,'reed',2.4,.011)
+      break
+    case 'echoRing':
+      thump(0,78,.52,.26)
+      n(.004,.48,hz(86),hz(74),.35,'bell',3)
+      rush(.37,.39,.012)
       break
     case 'relayPulse':
       n(0, .61, hz(74), hz(74), .26, 'bell', 2)
@@ -456,7 +468,7 @@ function effect(ctx, name) {
 }
 
 // Eight bars of swung sixteenths. D minor, G13, a turnaround on A7.
-function groove(ctx) {
+function* groove(ctx) {
   const step = 60 / 111 / 4
   const { sound, note, noise, thump } = sampler(ctx, step * 128, true)
   const lead = sampler(ctx, step * 256, true)
@@ -478,16 +490,19 @@ function groove(ctx) {
     for (const i of (bar % 2 ? [0, 3, 7, 10] : [0, 6, 8, 11])) {
       thump(at(i), 67, .45, .217)
       note(at(i), .169, 77, 47, .34)
+      yield
     }
     for (const i of [4, 12]) {
       note(at(i), .121, 218, 153, .255, 'sine', 4)
       noise(at(i), .149, 4670, 1950, .268)
       noise(at(i) + .014, .145, 3540, 1300, .136)
+      yield
     }
     for (let i = 0; i < 16; i++) {
       if (i % 2 && i !== 3 && i !== 15) continue
       noise(at(i), i === 14 ? .174 : .063, 7500, 5400, i % 4 === 2 ? .108 : .064)
     }
+    yield
     const line = bar % 2
       ? [[0, 0], [3, 12], [6, 7], [7, 10], [10, 0], [14, 7], [15, 8]]
       : [[0, 0], [3, 12], [5, 10], [6, 7], [8, 0], [11, 12], [14, 3]]
@@ -496,18 +511,22 @@ function groove(ctx) {
       const d = step * (i % 4 === 0 ? 2.55 : 1.05)
       note(at(i), d, f * 1.012, f, .347, 'pluck', 1.83)
       note(at(i), d, f * 2, f * 2, .124, 'brass')
+      yield
     }
     for (const i of (bar % 2 ? [2, 9, 11, 14] : [2, 7, 10])) {
       for (const m of chord) note(at(i), i === 9 ? .26 : .117, hz(m), hz(m), .069, 'pluck', 2)
+      yield
     }
     // Trade the high riff for short chord answers on alternate passes.
     for (const [i, m] of riffs[bar]) {
       lead.note(at(i), .208, hz(m - .5), hz(m), .128, 'reed', 2, .008)
       lead.note(at(i + 3), .212, hz(m), hz(m), .031, 'reed')
+      yield
     }
     for (const i of (bar % 2 ? [5, 8] : [11])) {
       for (const m of chord.slice(1)) {
         lead.note(at(i + 128), .311, hz(m), hz(m), .071, 'bell', 3)
+        yield
       }
     }
     // Muted octave stabs and a tom fill replace the lead at boss intensity.
@@ -515,12 +534,14 @@ function groove(ctx) {
       for (const m of [root + 12, root + 19]) {
         boss.note(at(i), .21, hz(m + .23), hz(m), .151, 'brass', 2)
       }
+      yield
     }
     if (bar % 2) {
       for (const i of [11, 14, 15]) {
         const f = hz(root + 28 - (i - 11) * 2)
         boss.note(at(i), .155, f, f * .59, .281, 'pluck', 3)
       }
+      yield
     }
   }
   return [sound, lead.sound, boss.sound]
@@ -543,7 +564,7 @@ export function choir(ctx,count) {
 
 // Each island answers in the gaps of the existing lead. Play all three
 // stems on the same downbeat, so any rescue order is a valid arrangement.
-function islandPart(ctx, singer) {
+function* islandPart(ctx, singer) {
   const step=60/111/4
   const part=sampler(ctx,step*128,true)
   const chords=[[62,65,69,72],[59,64,67,69],[57,60,62,65],[61,64,67,69]]
@@ -567,6 +588,7 @@ function islandPart(ctx, singer) {
       play(3,1,-12,5,.176,'reed',.041)
       play(10,bar%2?3:2,-12,5.5,.161,'reed',.032)
     }
+    yield
   }
   return part.sound
 }
@@ -599,6 +621,44 @@ export class ArcadeAudio {
     this.loop?.islandParts?.forEach((node,i)=>{
       if(changed & (1<<i))node.gain.setTargetAtTime(mask & (1<<i)?1:0,this.ctx.currentTime,.032)
     })
+  }
+
+  // Yield between phrases, keeping both the accumulated samples and the
+  // percussion noise seed intact if the player starts partway through.
+  *compose() {
+    if (!this.track) {
+      this.track = yield* groove(this.ctx)
+      yield
+    }
+    const parts = []
+    for (let i = 0; i < 3; i++) parts.push(yield* islandPart(this.ctx, i))
+    this.parts = parts
+  }
+
+  warmup() {
+    if (!this.enabled || this.warming || this.loop || this.parts ||
+        !globalThis.requestIdleCallback || !globalThis.AudioBuffer) return
+    this.warming = true
+    const slice = deadline => {
+      if (!this.enabled || this.loop || this.parts) {
+        this.warming = false
+        return
+      }
+      const stop = performance.now() + 4
+      this.score ??= this.compose()
+      try {
+        while (!this.parts && deadline.timeRemaining() > 1 && performance.now() < stop)
+          this.score.next()
+      } catch {
+        // Some browsers can only allocate buffers through a live context.
+        this.score = null
+        this.warming = false
+        return
+      }
+      if (this.parts) this.warming = false
+      else requestIdleCallback(slice)
+    }
+    requestIdleCallback(slice)
   }
 
   start() {
@@ -650,7 +710,8 @@ export class ArcadeAudio {
       return
     }
     if (this.loop) return
-    this.track ??= groove(ctx)
+    this.score ??= this.compose()
+    while (!this.track || (this.islandMask !== null && !this.parts)) this.score.next()
     const gain = ctx.createGain()
     gain.gain.value = 0
     gain.gain.setTargetAtTime(1, ctx.currentTime, .012)
@@ -664,7 +725,6 @@ export class ArcadeAudio {
     const tracks=this.track.slice()
     let islandParts
     if(this.islandMask!==null){
-      this.parts??=[0,1,2].map(i=>islandPart(ctx,i))
       islandParts=this.parts.map((_,i)=>{
         const node=ctx.createGain()
         node.gain.value=this.islandMask & (1<<i)?1:0
@@ -721,6 +781,7 @@ export class ArcadeAudio {
     src.buffer = buffer.sound
     if (name === 'parry'||name === 'encore')src.playbackRate.value=[1,1,1.189,1.498][power]||1
     if (name === 'relayLand') src.playbackRate.value=2**(([0,0,3,5,7,10][power]||0)/12)
+    if (name === 'echoBell') src.playbackRate.value=2**([0,0,3,7][power]/12)
     if (name === 'vaultWind' || name === 'walkerWind') this.launchIndex = 0
     if (name === 'launch') src.playbackRate.value = [1, 1.189, 1.335, 1.122][this.launchIndex++ % 4]
     if (swing || ['hit', 'jab', 'hook', 'land', 'smash'].includes(name)) {

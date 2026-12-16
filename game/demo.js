@@ -120,7 +120,13 @@ export function demoInput(f){
     if(phase==='hook'&&a.p>.1&&a.p<.25&&d<4)guard(a);
     if((phase==='spin'||phase==='flat'&&a.p>.04)&&d<4.6)move.jump=true;
   }
-  if(!move.parry&&!h.jump){
+  if(f.crownEcho&&f.crownEcho.phase!=='spin'){
+    // Jump the first sweep, then catch its echo on the diamond cue.
+    const due=catchIn(f);
+    if(f.crownEcho.beat>=2)move.hit=false;
+    if(due<.42)steer(0,0);
+    if(due<.08)guard(f.crownEcho);
+  }else if(!move.parry&&!h.jump){
     for(const wave of f.rings)if(!wave.passed&&distance(wave)-wave.r<1.82)move.jump=true;
   }
   return move;
