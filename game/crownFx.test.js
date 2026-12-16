@@ -57,3 +57,18 @@ test('Pip opens the visor in profile without changing the direction of a catch',
     assert.equal(root.rotation.y,yaw);
   }
 });
+
+test('both cuffs reflect the guard and retract immediately when a blow is caught',()=>{
+  const {root,pose}=makeActor('bruiser');
+  const gloves=['jabGlove','hookGlove'].map(name=>root.getObjectByName(name));
+  const bare=gloves.map(m=>m.geometry);
+  pose({time:.1,phase:'wind',mode:'jab',p:.72,guarded:true});
+  const cuffs=gloves.map(m=>m.geometry);
+  assert.ok(cuffs.every((g,i)=>g!==bare[i]));
+  pose({time:.2,phase:'jab',mode:'jab',p:.12,deflected:true,deflectAt:.2});
+  assert.ok(gloves.every((m,i)=>m.geometry===bare[i]));
+  pose({time:.3,phase:'wind',mode:'hook',p:.3,guarded:true});
+  assert.ok(gloves.every((m,i)=>m.geometry===cuffs[i]));
+  pose({time:.4,phase:'marquee',p:0});
+  assert.ok(gloves.every((m,i)=>m.geometry===bare[i]));
+});

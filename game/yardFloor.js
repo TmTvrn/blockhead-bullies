@@ -166,9 +166,24 @@ function paving(index,w,d){
   return tile(rect(0,0,w,d,.62),rail,edge);
 }
 
+// The book folds away for the encore. Two shallow fans echo the organ
+// wings, keeping the strike lanes uninterrupted and the border readable.
+function recitalFloor(w,d){
+  const marks=[];
+  for(const s of [-1,1]){
+    const ray=(points,color)=>tile(points.map(([x,z])=>[s*x,z]),color);
+    marks.push(ray([[3.06,-5.95],[4.93,-5.95],[9.94,2.29],[9.94,4.72]],0x634478),
+      ray([[5.42,-5.95],[6.95,-5.95],[9.94,-1.33],[9.94,1.2]],0x604174),
+      ray([[7.5,-5.95],[9.94,-5.95],[9.94,-2.37]],0x69497b));
+  }
+  return tile(rect(0,0,w,d,.62),0x211536,[
+    tile(rect(0,0,20.21,12.21),0x56386c,marks)
+  ]);
+}
+
 // Cut every inlay out of its parent plate. All visible top triangles share
 // y=0 with no overlapping paint, depth bias or extra material passes.
-export function yardFloor(index,w,d){
+export function yardFloor(index,w,d,concert=false){
   const {rim}=courts[index];
   const mesh=solid(box=>{
     box(0,-.85,0,w-.46,.7,d-.46,rim,.72);
@@ -196,11 +211,11 @@ export function yardFloor(index,w,d){
     }
     tile.parts.forEach(fill);
   }
-  fill(paving(index,w,d));
+  fill(concert?recitalFloor(w,d):paving(index,w,d));
   g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
   g.deleteAttribute('normal');
   g.computeVertexNormals();
-  mesh.name=['Palm fronds','Ice saw','Fire pit'][index]||'Star songbook';
+  mesh.name=concert?'Concert floor':['Palm fronds','Ice saw','Fire pit'][index]||'Star songbook';
   return mesh;
 }

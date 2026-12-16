@@ -11,16 +11,26 @@
 <canvas id="world"></canvas><canvas id="labels" width="1600" height="1000"></canvas>
 <div class="shade" id="shade"></div>
 <div id="home">
-  <div id="record">HI-SCORE <b id="recordVal">000000</b></div>
+  <div id="record">Arcade best <b id="recordVal">000000</b></div>
   <h1 aria-label="Blockhead Bullies"><svg id="logo" viewBox="0 0 610 216" aria-hidden="true"></svg></h1>
-  <div class="actions">
-    <button id="alley" class="gold"><i>▶</i> Crash Isles</button>
-    <button id="story">City</button>
-    <button id="play">Arcade</button>
-    <button id="train">Practice</button>
-    <button id="watch">Watch demo</button>
+  <div class="actions" role="group" aria-label="Choose a mode">
+    <button id="alley" class="gold" data-pitch="Fire your fists. Steal back the chorus.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 22 12 6 22Z"/></svg>Crash Isles
+    </button>
+    <button id="story" data-pitch="Find 24 voices before the city strikes midnight.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M1 22V9H7V22ZM9 22V2H17V22ZM11 5V8H15V5ZM11 11V14H15V11ZM19 22V13H23V22Z"/></svg>City
+    </button>
+    <button id="play" data-pitch="Take on 26 bullies in one high-score run.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 10 1H14L17 4V8L14 11V15H10V11L7 8ZM4 14H8V17H16V14H20L23 18V22H1V18Z"/></svg>Arcade
+    </button>
+    <button id="train" data-pitch="Pick a bully. Learn every tell with unlimited health.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 0H14V3L21 10H24V14H21L14 21V24H10V21L3 14H0V10H3ZM12 6 6 12 12 18 18 12ZM12 9 15 12 12 15 9 12Z"/></svg>Practice
+    </button>
+    <button id="watch" data-pitch="Watch the arcade run. Take over whenever you like.">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M0 12 7 4H17L24 12 17 20H7ZM7 10V14L10 17H14L17 14V10L14 7H10ZM10 10H14V14H10Z"/></svg>Watch demo
+    </button>
   </div>
-  <div class="edition">✦ &nbsp; The Stolen Chorus &nbsp; ✦</div>
+  <div id="pitch" aria-live="polite"></div>
 </div>
 <section id="album" hidden>
   <div class="bill"><h3><span id="hour">11:59 PM</span> &nbsp; / &nbsp; <span id="saved">0</span> of 24 voices</h3>
@@ -39,7 +49,20 @@
   <div class="actions"><button id="spar" class="gold">Spar</button><button class="back">Back</button></div>
 </section>
 <section id="hud" hidden>
-  <div class="stats"><div class="life"><span id="total" hidden></span><strong id="pilot">Pip</strong><div id="health" role="meter" aria-label="Pip health" aria-valuemin="0"></div><span id="spare" hidden aria-label="Spare heart">♥</span></div><div id="route"><span id="round"></span><div id="steps" aria-hidden="true"></div></div><div class="tally"><span id="score"></span> <span id="unit">PTS</span></div></div>
+  <div class="stats">
+    <div class="life">
+      <span id="chorus" role="img" hidden></span><span id="total" hidden></span>
+      <strong id="pilot">Pip</strong>
+      <div id="health" role="meter" aria-label="Pip health" aria-valuemin="0"></div>
+      <span id="spare" hidden aria-label="Spare heart">♥</span>
+    </div>
+    <div id="route"><span id="round"></span><div id="steps" aria-hidden="true"></div></div>
+    <div class="tally"><span id="score"></span> <span id="unit">PTS</span></div>
+  </div>
+  <div id="brief" hidden>
+    <span id="kit" aria-hidden="true"></span>
+    <div><span>The Crown stole three voices.</span><strong>Free Kit first!</strong></div>
+  </div>
   <div id="combo"></div>
   <aside id="prompt" hidden></aside>
   <div id="boss" hidden><strong>Vertex Bruiser</strong><div id="bar" role="meter" aria-label="Vertex Bruiser health" aria-valuemin="0"><div></div></div><span id="form"></span></div>

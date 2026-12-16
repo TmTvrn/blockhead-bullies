@@ -691,11 +691,23 @@ function buildBruiser(part,body,face){
       drum(blue,0,0,0,.516,.516,.42,6,0,0,half);
     },.819*d);
     fist.name=d<0?'jabGlove':'hookGlove';
+    // The cuff locks over the blue fist on the first guarded frame.
+    // Swap the baked shape so the glove still takes one draw and stays
+    // a single piece during the final knockout.
+    const bare=fist.geometry;
+    const cuff=shape('crown-cuff/'+d,({drum})=>{
+      drum(blue,0,0,0,.564,.564,.56,6,0,0,half);
+      drum(ink,d*.08,0,0,.602,.602,.245,6,0,0,half);
+      drum(ice,d*.08,0,0,.612,.612,.142,6,0,0,half);
+      drum(ink,d*.31,0,0,.563,.563,.095,6,0,0,half);
+      drum(ice,d*.376,0,0,.467,.467,.053,6,0,0,half);
+      drum(blue,d*.409,0,0,.32,.32,.059,6,0,0,half);
+    });
     const foot=part(chest,({drum})=>{
       drum(red,0,-.079,0,.146,.21,.249,5);
       drum(gold,0,-.523,0,0,.174,.682,4);
     },.341*d,-1.349,0);
-    return {d,shoulder,stem,fist,foot};
+    return {d,shoulder,stem,fist,foot,bare,cuff};
   });
   return (t,k,p,m,w,c)=>{
     const {mode,anger,roar,tuck}=c, recover=k==='recover';
@@ -749,9 +761,21 @@ function buildBruiser(part,body,face){
       chest.position.y-=.34*nod;
       chest.position.z=.33*nod;
     }else chest.position.z=0;
-    act(k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
+    const marquee=k==='marquee',bar=p*8;
+    const call=marquee?beat(bar,3.62,4.16,4.58,5.6):0;
+    const answer=marquee?beat(bar,5.35,5.86,6.02,6.65):0;
+    if(marquee){
+      chest.rotation.z=.072-.147*call+.098*answer;
+      chest.rotation.y=-.14+.375*call-.276*answer;
+      head.rotation.y-=chest.rotation.y*.9;
+      head.rotation.z=-.053+.11*call-.091*answer;
+      chest.position.y-=.104*answer;
+      head.scale.multiplyScalar(1.057);
+    }
+    act(call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
       anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
-    for(const {d,shoulder,stem,fist,foot} of limbs){
+    for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
+      fist.geometry=c.guarded?cuff:bare;
       const punch=d<0?jab:hook;
       const sweep=d>0&&k==='hook'?ease((p-.236)/.457):0;
       const pull=load*(d===cock?1:-.72);
@@ -768,6 +792,12 @@ function buildBruiser(part,body,face){
       foot.rotation.z=d*(.452+.493*spin+.249*roar);
       foot.rotation.x=.503*m*d*sin(t*11)+spin*1.32+coil+.884*tuck+.531*reel*d;
       foot.position.y=-1.349+.21*load+.31*spin+1.198*flat+.132*m*max(0,d*sin(t*11))+.284*inhale;
+      if(marquee){
+        const up=d>0?1-call:call;
+        shoulder.rotation.z=d*(.39+up*.42+.2*answer+.07*sin(bar*PI+d));
+        shoulder.rotation.y=-d*(.39+.39*up);
+        fist.scale.setScalar(1.13+.094*up);
+      }
     }
   };
 }
@@ -1518,7 +1548,7 @@ export function makeActor(kind,element){
   let lastRig=kind,stagger=0;
   function pose({time:t=0,phase:k='idle',p=0,move:m=0,flash=0,mode='',swing=0,jump=0,enraged=false,yaw=0,locked=false,travel=0,stamp,
                  moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind,
-                 deflected=false,deflectAt=-Infinity}={}){
+                 deflected=false,deflectAt=-Infinity,guarded=false}={}){
     // City names copies kind#1, kind#2, ... Offset blinks and walking
     // cycles while keeping attack progress and hit-stop on the shared clock.
     if(lastRig!==rigKey){
@@ -1527,7 +1557,7 @@ export function makeActor(kind,element){
     }
     const loop=t+stagger;
     c.time=t;
-    c.deflected=deflected;c.deflectAt=deflectAt;
+    c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;
     if(previous!==k||t<lastT){
       blendStart=-Infinity;
       const cancel=kind==='hero'&&previous==='fire'&&(k==='parry'||k==='dash');

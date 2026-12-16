@@ -2,6 +2,7 @@ import * as T from 'three';
 import {solid,bell} from './relayView.js';
 import {makeSawRail} from './sawRail.js';
 import {yardFloor} from './yardFloor.js';
+import {highTide,makeRecital} from './islesStage.js';
 import {makeCrownSweep,drawCrownWarning} from './crownSweep.js';
 import {makeIslands,spareHeart,voiceMotifs} from './islands.js';
 import {courts as paints,rail,ivory,voiceColors} from './palette.js';
@@ -329,25 +330,8 @@ function gate(){
     for(const s of ends)box(0,1,.41,.88,.18,.13,ink,0,s*PI/4);
   },lit);
 }
-function fence(isles=false){
+function fence(){
   return solid((box,drum)=>{
-    if(isles){
-      for(const s of ends){
-        for(const [y,w,c] of [[.06,.41,0x142143],[.19,.14,0xff438b]]){
-          box(0,y,6.14*s,20.47,.22,w,c);
-          box(10.14*s,y,0,w,.22,12.24,c);
-        }
-        for(const t of ends){
-          const x=10.14*s,z=6.14*t;
-          drum(x,.19,z,.54,.45,.51,0x142143,6);
-          drum(x,.5,z,.39,.24,.22,0xff4b9f,6);
-          drum(x,.68,z,.24,0,.18,cream,6);
-        }
-        for(let j=-4;j<=4;j++)box(j*2,.311,s*6.14,.67,.043,.15,cream);
-        for(let j=-2;j<=2;j++)box(s*10.14,.311,2*j,.15,.043,.67,cream);
-      }
-      return;
-    }
     for(const s of ends){
       for(const [v,h,c] of [[.04,.3,petrol],[.2,.085,peach]]){
         box(0,v,s*6.1,20.62,h,.33,c);
@@ -631,57 +615,6 @@ function canal(){
     }
   },flat);
 }
-// Three static batches, vertex colours only. The sky follows the camera
-// slowly enough to give the nearer cloud bars some parallax.
-function highTide(){
-  const root=new T.Group(),mat=new T.MeshBasicMaterial({vertexColors:true,fog:false});
-  const sheet=(w,d,bands)=>{
-    const g=new T.PlaneGeometry(w,d,1,bands.length-1);
-    const c=bands.flatMap(hex=>{const rgb=new T.Color(hex).toArray();return [...rgb,...rgb]});
-    g.setAttribute('color',new T.Float32BufferAttribute(c,3));
-    const mesh=new T.Mesh(g,mat);
-    root.add(mesh);return mesh;
-  };
-  const backdrop=sheet(292,77,[0x147bc4,0x1ea8cc,0x6de0eb,0xffefc9,0xffbd91]);
-  backdrop.position.set(0,11,-102);
-  const sea=sheet(292,164,[0xffbc97,0x64d8da,0x21a4b4,0x107d9c,0x135879]);
-  sea.rotation.x=-PI/2;sea.position.set(0,-13,-21);
-  const clouds=solid((box,drum,panel)=>{
-    for(let i=0;i<23;i++){
-      const x=sin(i*13.7)*77,y=3.85+i*7%19,z=-84+i*15%31;
-      const c=i%3?0xd4ffef:0xfff3cb,w=3+i%6;
-      panel(x,y,z,2*w,.52,c,true);
-      panel(x+w*.14,y+.62,z,w,.74,c,true);
-      panel(x+w*.22,y+1.41,z,w*.55,.88,c,true);
-      panel(x-w*1.54,y,z,w*.81,.22,c,true);
-    }
-    for(let i=0;i<213;i++){
-      const x=sin(i*97.1)*86,z=-33+cos(i*29)*59;
-      panel(x,-12.99,z,1.62+(i%7)*.53,.32,i%4?0x49bbbf:0xb9f8de,false,.042);
-    }
-  },mat);
-  root.add(clouds);
-  // Tint the horizon as Pip climbs into the spell. The island materials,
-  // enemy colors and all timing cues are independent of the sky.
-  const twilight=[[backdrop,[0x17112d,0x2d1c52,0x553481,0xab5da3,0xffac9b]],
-    [sea,[0xd183a7,0x7358a1,0x423a75,0x332858,0x131b40]]].map(([mesh,hex])=>{
-    const color=mesh.geometry.attributes.color;
-    return {color,day:color.array.slice(),night:hex.flatMap(c=>{
-      const rgb=new T.Color(c).toArray();return [...rgb,...rgb];
-    })};
-  });
-  let last=-1;
-  root.dusk=amount=>{
-    if(amount===last)return;
-    last=amount;
-    for(const {color,day,night} of twilight){
-      for(let i=0;i<day.length;i++)color.array[i]=day[i]*(1-amount)+night[i]*amount;
-      color.needsUpdate=true;
-    }
-    mat.color.setRGB(1-amount*.5,1-amount*.53,1);
-  };
-  return root;
-}
 function sky(){
   const mesh=solid((box,drum)=>{
     for(let i=1;i<=114;i++){
@@ -709,10 +642,9 @@ export class CityView{
     this.fog=new T.Fog(0x477e82,24,74);
     this.districts=[];
     this.rim=fence();
-    this.crownRim=fence(true);
     this.canal=canal();
     this.sky=sky();
-    this.root.add(this.rim,this.crownRim,this.canal,this.sky);
+    this.root.add(this.rim,this.canal,this.sky);
     this.pool=[];
     this.nearSingers=[];
     this.bells={open:singer('open'),saved:singer('saved'),locked:singer('locked')};
@@ -862,24 +794,29 @@ export class CityView{
     const heroZ=explore?f.hero.z:z;
     this.nearSingers.length=0;
     this.root.position.set(-x,-y,-z);
-    this.crownRim.visible=isles&&!explore;
+    if(isles&&(!explore||f.approach)&&!this.recital){
+      const p=yard.last;
+      this.recital=put(this.root,makeRecital(),p.x,p.y,p.z);
+    }
+    if(this.recital){
+      this.recital.visible=isles&&(!explore||!!f.approach);
+      if(this.recital.visible)this.recital.play(f,explore&&!reduce?ease(f.approach/entryTime):1,reduce);
+    }
     this.rim.visible=!isles&&!explore&&!f.relay;
-    const rim=isles?this.crownRim:this.rim;
-    rim.position.set(x,y,z);
-    rim.scale.y=reduce?1:.1+.9*ease(f.time*2.8);
+    this.rim.position.set(x,y,z);
+    this.rim.scale.y=reduce?1:.1+.9*ease(f.time*2.8);
     this.canal.position.z=Math.round(heroZ/50)*50;
     this.sky.visible=!isles&&explore&&!overview;
     this.canal.visible=!isles;
     if(isles&&!this.tide)this.root.add(this.tide=highTide());
     if(this.tide){
       this.tide.visible=isles;
-      this.tide.position.z=overview?-20:heroZ;
-      if(isles)this.tide.dusk(overview?0:ease((-heroZ-32)/10));
+      if(isles)this.tide.dusk(overview?0:ease((-heroZ-32)/10),t,overview);
     }
-    this.fog.color.setHex(isles?0x8bced2:0x477e82);
+    this.fog.color.setHex(isles?0x86a3bf:0x477e82);
     this.sky.position.set(f.hero.x*.82,0,heroZ-38);
     this.fog.near=overview?95:isles?26:explore?30:34;
-    this.fog.far=overview?165:isles?87:explore?79:60;
+    this.fog.far=overview?165:isles?127:explore?79:60;
     const d=f.district;
     for(const district of this.districts)if(district)district.group.visible=false;
     for(const block of isles?[yard]:blocks){
@@ -930,6 +867,10 @@ export class CityView{
       for(const slot of stages){
         const {p,floor}=slot;
         floor.visible=!(f.relay&&stage===p);
+        if(block.compact&&p===yard.last){
+          slot.street??=floor.geometry;
+          floor.geometry=explore?slot.street:(slot.recital??=yardFloor(p.index,p.w,p.d,true).geometry);
+        }
         if(!explore){
           if(slot.singer)slot.singer.visible=false;
           continue;

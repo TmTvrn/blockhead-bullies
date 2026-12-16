@@ -229,3 +229,28 @@ test('bridge titles follow travel direction and reserve Spike Crossing for the W
     assert.equal(f.title,'Heart Hop');
   }
 });
+
+for(const i of [1,2]){
+  test(yard.decks[i].name+' rewards an Encore hit or a Duet, even before a KO',()=>{
+    for(const duet of [false,true]){
+      const f=build();
+      const deck=yard.decks[i],guard=f.patrols.find(a=>a.voice===i);
+      const catchOne=()=>{
+        Object.assign(f.hero,{phase:'parry',p:0,duration:.28});
+        assert.ok(f.threat(guard,false));
+      };
+      position(f,deck.x,deck.z);
+      catchOne();
+      assert.equal(f.hero.chord,1);
+      assert.ok(!f.ringing(i));
+      f.damage(guard,1,f.hero);
+      assert.ok(!f.ringing(i));
+      if(duet)catchOne();
+      else f.damage(guard,2,f.hero,'',true);
+      assert.ok(guard.hp);
+      assert.ok(f.ringing(i));
+      assert.equal(f.mask,0);
+      assert.ok(!f.ringing(3-i));
+    }
+  });
+}

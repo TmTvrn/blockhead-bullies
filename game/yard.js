@@ -112,14 +112,15 @@ export function yardTip(f){
     return f.heart?'C to jump back to an island':'C across the pads   ·   Spare heart revives you once';
   if(i===finale&&Math.abs(h.x)<8&&h.z>-54.7&&f.nearby.some(m=>m.kind==='crown'&&(m.phase==='wind'||m.phase==='strike')))
     return 'Jump the roller   ·   X catches the spikes';
-  if(h.riposte>0&&f.targetFoe)return 'Caught!   ·   V fires both hands';
+  if(h.riposte>0&&f.targetFoe)return h.chord>1?'Duet!   ·   V fires a stronger Encore':'Caught!   ·   V fires both hands for an Encore';
   if(f.flashTime>0&&i===f.checkpoint&&f.time-(f.sungAt||0)<1.85)return f.message;
   if(i===finale)return f.ringing(i)?'Ring the bell to challenge the Bruiser':
     'Catch one hit or beat a guard to challenge the Bruiser';
   if(f.mask===7)return 'Both bridges are up   ·   Head north to the Bruiser';
   if(i!=null&&yardOpen(f.mask,i)){
     if(f.ringing(i))return 'Follow the gold marks   ·   V near '+singers[i];
-    return ['Catch a hammer or beat a guard   ·   Jump the claws','C over the saws   ·   Dodge the ice cross diagonally','Leave the blast marks   ·   X catches a rocket'][i];
+    if(i===0)return 'Catch a hammer or beat a guard   ·   Jump the claws';
+    return (i===1?'Jump the saws':'Catch a rocket')+'   ·   Land an Encore or beat a guard';
   }
   if(f.targetFoe?.kind==='wheel')return 'Watch the rebound   ·   X stops the wheel';
   if(!(f.mask&1))return 'Kit is waiting on Breaker Beach';

@@ -173,6 +173,9 @@ try{
   ])await captureAlley(label,()=>p.evaluate(a=>window.qa.alley(...a),[n,delay]));
   if(results.captures.heart_hop.spare!==1||results.captures.crown_peak.spare!==1)
     throw Error('Lost the spare heart on the way into the finale');
+  await p.keyboard.press('f');
+  await captureAlley('crown_close',()=>p.evaluate(()=>window.qa.stepSim(2.12)));
+  await p.keyboard.press('f');
   const sliceEnd=await p.evaluate(()=>window.qa.complete());
   if(sliceEnd.cleared||sliceEnd.unlocked)throw Error('Short run wrote a campaign save');
   await p.screenshot({path:resolve(dir,'alley_end.png')});

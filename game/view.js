@@ -11,6 +11,7 @@ import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
 import {knockout,reassemble} from './knockout.js';
 import {crownRoar,gloveSweep} from './crownFx.js';
 import {makeRoom} from './room.js';
+import {makeOverture,overture} from './overture.js';
 import {CityView,voiceCrest} from './cityView.js';
 import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc} from './fight.js';
 
@@ -443,18 +444,13 @@ export class View {
         {time:t,yaw,phase:'wind',p:.5+.47*sin(t*3)});
       return;
     }
-    this.actor('saw',-4.71,-.55,0,.47+.075*sin(t*2),1.23,
-      {time:t,phase:'wind',p:.38+.28*cos(t*3)});
-    this.actor('bonk',4.54,-.38,.35*abs(sin(t*2.7)),-.47+.09*cos(t*1.4),1.18,
-      {time:t,phase:'wind',p:.24+.22*sin(t*5.4)});
-    this.actor('bruiser',0,.97,.1+.09*sin(t*3),-.24+.17*sin(t*2),1.28,
-      {time:t,phase:'show',p:.5,move:.33});
+    overture(this,t);
   }
   event(e){
     const {x,z,type,label,power=1}=e;
     const brilliant=type==='repulse'||type==='parry'||type==='encore'||type==='rescue';
     const color=brilliant?mint:type==='hurt'||type==='roar'||type==='fireClack'?coral:
-      type==='iceClack'||type==='ice'?0x4cd7ff:
+      type==='iceClack'||type==='ice'||type==='clink'?0x75eaff:
       ['heal','perfect','dash','skid','guard'].includes(type)?mint:
       type==='spell'?0xe79aff:['arrive','land','jump'].includes(type)?cream:gold;
     if(type==='hurt')this.red=.2;
@@ -463,12 +459,14 @@ export class View {
       this.texts.push({x,z,label,time,duration:time,
         color:type==='hurt'?'#ff9066':label.includes('BANK')||color===mint?'#70ffe1':'#ffea53'});
     }
-    const count={pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
+    const count={clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
       fireClack:9,iceClack:9,heel:11,stamp:18,ice:15,parry:23,encore:11,guard:3,relayLand:4,rescue:24,bounce:12,blast:8,catch:5,
       jump:5,wall:7,spell:9,land:10,roar:25,boss:18,perfect:10,heal:8,lock:4,arrive:4}[type];
     if(!count)return;
     const heavy=['pinch','pop','snap','stamp','parry','ko','bonk','erupt','smash','hurt','wall','roar','land','bounce'].includes(type);
-    if(heavy&&!this.reduce)this.shake=max(this.shake,power*(type==='land'||type==='smash'?.047:.091));
+    // Damage can reach 18 on a Chorus. Keep the rail in frame as the
+    // player chains catches and let the rays carry the extra weight.
+    if(heavy&&!this.reduce)this.shake=max(this.shake,type==='smash'?min(.185,power*.047):power*(type==='land'?.047:.091));
     const soft=['plant','skid','jump','land','dash','arrive','heal','heel','fireClack','iceClack'].includes(type);
     const rise=type==='rescue'||type==='heal'||type==='roar'||type==='boss';
     const n=this.reduce?Math.ceil(count*.42):count;
@@ -485,16 +483,17 @@ export class View {
       }
       const speed=rise?1.4:soft?3.5:3+this.random()*5;
       const shell=type==='parry'?1.58:0;
-      this.bits.push({x:x+sin(angle)*shell,z:z+cos(angle)*shell,y:(e.y||0)+(soft?.1:1.05),angle,
+      this.bits.push({x:x+sin(angle)*shell,z:z+cos(angle)*shell,y:(e.y||0)+(type==='clink'?0:soft?.1:1.05),angle,
         dx:sin(angle)*speed,dz:cos(angle)*speed,dy:(soft?1:3)+this.random()*(heavy?6:2),
         life:(rise?.58:heavy?.32:.17)+this.random()*.12,age:0,
         color:brilliant?spectrum[i%8]:i%3===0?cream:type==='ko'&&i%3===1?coral:color,
         size:heavy?.156:.097,rise});
     }
     if(this.bits.length>128)this.bits.splice(0,this.bits.length-128);
-    if(['lock','skid','guard','encore','hit','catch'].includes(type))return;
+    if(['lock','skid','guard','encore','hit','catch','clink'].includes(type))return;
     const blast=type==='blast'||type==='pop'||type==='pinch';
-    this.hits.push({x,z,color,impact:type==='bonk'||type==='erupt'||blast,r:blast?power:type==='roar'?5:type==='bonk'?2.54:type==='erupt'?2.24:
+    this.hits.push({x,z,y:e.y||0,color,returnPower:type==='smash'&&power>=5?power:0,
+      impact:type==='bonk'||type==='erupt'||blast,r:blast?power:type==='roar'?5:type==='bonk'?2.54:type==='erupt'?2.24:
       type==='ko'?2.75:type==='smash'?1.06:soft?1.24:1.68,age:0,life:rise?.53:.25,heavy:heavy&&type!=='smash'});
   }
   effects(dt,f){
@@ -527,6 +526,7 @@ export class View {
     }
     for(const e of this.hits){
       const p=min(1,(e.age+=dt)/e.life),r=e.r*(1-.76*(1-p)**2);
+      if(e.returnPower)this.returnBurst(e,p);
       if(e.impact){
         // Keep the actual damage boundary visible as the inner ripple expands.
         this.floor.disk(e.x,e.z,e.r,coral,.28*(1-p));
@@ -542,6 +542,27 @@ export class View {
     this.hits=this.hits.filter(e=>e.age<e.life);
     this.red=max(0,this.red-dt);this.shake=max(0,this.shake-1.65*dt);
     this.texts=this.texts.filter(e=>(e.time-=dt)>0);
+  }
+
+  // The two flight ribbons split apart at contact. Keep the center open
+  // so the expression and the next incoming fist stay readable.
+  returnBurst(e,p){
+    const duet=e.returnPower>6;
+    const strength=1-ease((p-.34)/.66);
+    const step=this.reduce?.38:1-(1-p)**3;
+    const count=duet&&!this.reduce?10:6;
+    for(let j=0;j<count;j++){
+      const angle=.27+2*PI*j/count;
+      const long=j%2===0;
+      const gap=1.04+step*(duet?1.28:.87);
+      const radius=gap*(long?1.11:.86);
+      const x=e.x+radius*sin(angle),y=e.y+1.18+.78*radius*cos(angle),z=e.z-.63*radius*cos(angle);
+      const color=j<count/2?0xff80df:gold;
+      const length=(duet?1.06:.78)*(long?1:.58)*strength;
+      this.floor.fleck(x,y,z,angle,.245*strength,length,dark,strength);
+      this.floor.fleck(x,y,z,angle,.156*strength,.88*length,color,strength);
+      if(long)this.floor.fleck(x,y,z,angle,.07*strength,.72*length,cream,strength);
+    }
   }
 
   // The painted edge is the last unsafe position for the hero's center.
@@ -1072,10 +1093,10 @@ export class View {
         m.position.set(x,1.68+hop*.37,-3.86);
         m.rotation.set(-.24,-x*.046,-.17+.34*hop);
       }else{
-        m.position.set(side*10.76,.84+.14*hop,i===1?-3.34:-5.45);
+        m.position.set(side*10.98,1.02+.14*hop,i===1?-1.92:-4.56);
         m.rotation.set(-.46,-side*.47,side*(.09-.17*hop));
       }
-      m.scale.setScalar(bow?.84:.5);
+      m.scale.setScalar(bow?.84:.54);
     }
   }
   audience(count,t,short){
@@ -1214,7 +1235,8 @@ export class View {
       }
       if(sweep||(a.phase==='strike'&&['kick','saw','mimic'].includes(a.mode)))this.wake(a,gold,.86);
       const standby=f.compact&&a.dormant&&a.hp>0&&hypot(a.x-h.x,a.z-h.z)>18;
-      this.actor(a.kind,a.x,a.z,a.y+(a.level||0),a.yaw,1,{...a,time:t,standby,flash:a.flash*12});
+      const guarded=a===f.crownDuel&&f.crownGuard;
+      this.actor(a.kind,a.x,a.z,a.y+(a.level||0),a.yaw,1,{...a,time:t,standby,guarded,flash:a.flash*12});
       if(a.kind==='bruiser')gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
     }
     if(f.city)d.surface(f.surface,f.height);
@@ -1547,7 +1569,10 @@ export class View {
     this.floor.mesh.material.clippingPlanes=f?.city?null:this.floor.planes;
     this.streetHeight=f?.height||0;
     this.floor.surface(f?.city?f.surface:null,this.streetHeight);
-    this.room.visible=!inCity;
+    const title=!f&&!practice;
+    if(title&&!this.theatre)this.scene.add(this.theatre=makeOverture());
+    if(this.theatre)this.theatre.visible=title;
+    this.room.visible=!inCity&&!title;
     if(inCity){
       const town=this.town??=new CityView(this.scene);
       town.root.visible=true;

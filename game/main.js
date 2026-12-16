@@ -5,6 +5,7 @@ import {Song,code,districts,route,finale,place} from './song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js';
 import {View} from './view.js';
 import {logo} from './logo.js';
+import {makeMarquee,makeSingers,duetCue} from './marquee.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
@@ -17,6 +18,8 @@ let view;
 try{view=new View($('world'),$('labels'))}
 catch(err){show('error',true);throw err}
 logo($('logo'));
+const marquee=makeMarquee($('home'),$('pitch'));
+const singers=makeSingers($('chorus'),$('kit'),$('route'));
 let checkpoint=0,game=null,demo=false,assisted=false,screen='home',high=Number(load('arcadeBest'))||0,mute=load('mute')==='true',close=false;
 const keys=new Set(),options=Object.keys(roster);
 let pick=options.indexOf('wheel');
@@ -84,7 +87,8 @@ function select(next){
   }
   paused=next==='paused';
   release();
-  show('album',next==='album');show('home',next==='home');show('select',next==='select');show('shade',!game);
+  if(next==='home')marquee.reset();
+  show('album',next==='album');show('home',next==='home');show('select',next==='select');show('shade',!game&&next!=='home');
   show('hud',next==='fight');show('pause',next==='fight');
   show('modal',paused||next==='end');
   write('recordVal',pad(high));
@@ -115,7 +119,7 @@ function explore(at=nextStop(mask),returning=false,short=null){
   view.clear();
   demo=assisted=overview=false;
   snd.intensity(false);
-  snd.voices=short?count(short.mask):unlocked;
+  if(short)snd.singers(short.mask);else snd.voices=unlocked;
   show('menu',true);
   show('demoBar',false);
   $('hud').classList.remove('watching');
@@ -140,7 +144,7 @@ function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
   show('demoBar',demo);
   $('hud').classList.toggle('watching',demo);
   view.clear();
-  snd.voices=story?unlocked:0;
+  if(short)snd.singers(short.mask);else snd.voices=story?unlocked:0;
   $('modal').classList.toggle('story',story);
   write('menu',story?watch?'Route':'City':'Menu');
   game=story?new Song(emit,from,pack):new Fight(emit,practice,from);
@@ -149,7 +153,7 @@ function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
     game.short=short;
     game.mask=short.mask;game.heart=short.heart;
     game.title='Crown Peak  /  Last laugh';
-    game.voices=snd.voices=3;
+    game.voices=3;
     write('menu','Title');
   }
   select('fight');lag=0;
@@ -184,10 +188,14 @@ function pause(){
   write('again','Resume');write('reset','Restart');show('reset',true);
   if(game.short){
     write('menu','Title');write('reset','Restart isles');
+    const ring=touch?'Tap Ring':'Press V';
     write('recap',game.city?
-      'Catch a hit or beat a guard. '+(touch?'Tap Ring by the bell.':'Shoot the bell up close.')+' Three voices raise the bridges to Crown Peak. The spare heart revives Pip once.\n'+
-      (touch?'Use the stick with Prism to dash. Tap Map to see the route.':'Tap X to catch · Move + X to dash · C jumps · Hold V to shoot · F opens the map'):
-      'Catch the jab and the hook separately. Jump the slide. Fire when the Bruiser topples.');
+      'One catch unlocks the beach bell. '+ring+' up close to free Kit.\n'+
+      'For Otto and Nell, fire after a catch to land an Encore. Two catches in a row also work.\n'+
+      'A knockout opens any bell. Free all three to reach Crown Peak.\n'+
+      (touch?'Tap Prism to catch · Move + Prism to dash · Hold Shoot to fire · Map shows the route':
+        'Tap X to catch · Move + X to dash · C jumps · Hold V to shoot · F opens the map'):
+      'Catch the jab, then the hook, to earn a Duet. Jump the slide. Fire a counter through Guard or wait for Open.');
     return;
   }
   if(game.city){
@@ -283,7 +291,8 @@ function end(){
 function touchPrompt(tip,shot){
   return tip.replace(/\bX\b/g,'Prism').replace(/\bC jumps /g,'Jump over ').replace(/\bC\b/g,'Jump')
     .replace('Hold ↑','Move up').replace(/\bHold V\b/g,'Hold '+shot).replace('V near ','Tap Ring near ')
-    .replace(/\bV (?:fires|to fire) both hands(?: · Encore!)?/,'Tap '+shot+' to fire both hands')
+    .replace(/\bV (?:fires|to fire) both hands(?: for an Encore| · Encore!)?/,'Tap '+shot+' to fire both hands')
+    .replace('V fires a stronger Encore','Tap '+shot+' to fire both hands')
     .replace(/\bV to /g,'Tap '+shot+' to ').replace(/\bV\b/g,shot);
 }
 function healthMeter(id,hp,max,unlimited=false){
@@ -298,6 +307,9 @@ function hud(){
   $('hud').classList.toggle('exploring',!!f.city);
   $('hud').classList.toggle('isles',!!f.compact);
   show('pilot',!f.city);show('health',true);show('total',!!f.city);
+  show('brief',f.compact&&!f.started&&!overview);
+  show('chorus',f.compact);
+  if(f.compact)singers(f);
   write('score',f.compact?f.kos:f.city?count(records)+' / 6':pad(f.score));
   write('unit',f.compact?f.kos===1?'KO':'KOs':f.city?'Records':f.short?'Boss pts':'PTS');
   show('spare',f.heart===1);
@@ -305,18 +317,22 @@ function hud(){
   show('touchMap',!!f.city);
   write('touchMap',overview?f.compact?'Play':'Street':'Map');
   if(f.city)write('total',f.compact?f.voices+' / 3 voices':unlocked+' / 24 voices');
-  const r=f.relay;
+  const r=f.relay,cue=duetCue(f);
   $('hud').classList.toggle('crossing',!!r);
+  $('route').classList.toggle('duel',!!f.crownDuel);
+  $('route').classList.toggle('cue',!!cue);
   write('round',r?'Free '+f.stop.name+'  /  '+(r.furthest+1)+' of '+r.pads.length:
-    f.practice?'Practice  /  '+f.title:f.title);
-  show('steps',!f.practice);
-  const current=f.city?voicesIn(f.mask,f.district):r?r.furthest:f.stop?f.pack:f.index;
-  const visible=f.compact?3:f.city?4:r?r.pads.length:f.stop?f.stop.packs.length:rounds.length;
-  steps.forEach((b,i)=>{
-    if(b.hidden!==(i>=visible))b.hidden=i>=visible;
-    const state=i===current?'now':i<current?'done':'';
-    if(b.className!==state)b.className=state;
-  });
+    f.practice?'Practice  /  '+f.title:cue||f.title);
+  show('steps',!f.practice&&!f.compact);
+  if(!f.practice&&!f.compact){
+    const current=f.city?voicesIn(f.mask,f.district):r?r.furthest:f.stop?f.pack:f.index;
+    const visible=f.city?4:r?r.pads.length:f.stop?f.stop.packs.length:rounds.length;
+    steps.forEach((b,i)=>{
+      if(b.hidden!==(i>=visible))b.hidden=i>=visible;
+      const state=i===current?'now':i<current?'done':'';
+      if(b.className!==state)b.className=state;
+    });
+  }
   life.forEach((e,i)=>e.classList.toggle('full',i<f.hero.hp));
   healthMeter('health',f.hero.hp,MAX_HP,f.practice);
   if(f.practice)write('health','∞');
@@ -340,21 +356,26 @@ function hud(){
     $('boss').classList.toggle('fury',boss.enraged);
     const fill=$('bar').firstElementChild,scale='scaleX('+boss.hp/boss.max+')';
     if(fill.style.transform!==scale)fill.style.transform=scale;
-    const open=boss.hp>0&&(boss.deflected||boss.phase==='recover'||boss.phase==='stun');
+    const guarded=boss.hp>0&&!!f.crownGuard;
+    const open=!guarded&&boss.hp>0&&(boss.deflected||boss.phase==='recover'||boss.phase==='stun');
+    $('boss').classList.toggle('guarded',guarded);
     $('boss').classList.toggle('open',open);
-    write('form',!boss.hp?'KO':open?'Open':boss.enraged?'Fury':'Calm');
+    write('form',!boss.hp?'KO':guarded?'Guard':open?'Open':boss.enraged?'Fury':'Calm');
   }
   const left=f.city?f.approach?0:1:r?1:f.notice-f.time;
   show('prompt',!boss&&left>0);
   if(left>0){
     let tip=r?r.tip:f.tip;
     if(touch)tip=touchPrompt(tip,shot);
+    // Keep each half of a two-part island hint on its own line.
+    else if(f.compact&&tip.length>36&&tip.indexOf('·')===tip.lastIndexOf('·'))
+      tip=tip.replace(/ +· +/,'\n');
     write('prompt',tip);
     $('prompt').style.opacity=Math.min(1,Math.max(0,left*3));
   }
 }
 function confirm(){
-  if(screen==='home')alley();
+  if(screen==='home')marquee.confirm();
   else if(screen==='album')explore(stop);
   else if(screen==='select')start(options[pick]);
   else if(paused)pause();
@@ -393,6 +414,10 @@ document.addEventListener('keydown',e=>{
   if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
   if(e.repeat)return;
   snd.start();keys.add(k);
+  if(screen==='home'){
+    if(k==='ArrowRight'||k==='ArrowDown')marquee.move(1);
+    if(k==='ArrowLeft'||k==='ArrowUp')marquee.move(-1);
+  }
   if(k==='KeyM')$('sound').click();
   if(k==='Enter'){
     if(demo&&screen==='fight')takeover();else confirm();
@@ -471,7 +496,7 @@ function tick(){
   if(game.city){
     if(game.short){
       const s=game.short;
-      if(game.mask!==s.mask)snd.voices=game.voices;
+      if(game.mask!==s.mask)snd.singers(game.mask);
       s.mask=game.mask;
       s.parries=game.parries;s.kos=game.kos;
     }else if(game.mask!==mask){

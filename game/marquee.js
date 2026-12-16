@@ -1,0 +1,89 @@
+import {voiceMotifs} from './islands.js';
+import {courts,voiceColors} from './palette.js';
+import {HOOK,JAB} from './fight.js';
+
+// Use the existing round banner for one lesson on the opening pair.
+// If Pip spent the catch on an Encore, a Duet is no longer possible.
+export function duetCue(f){
+  const a=f.crownDuel;
+  if(!a||a.cycle!==1||!a.hp||f.status!=='live')return '';
+  if(a.mode==='jab'&&!a.deflected&&(a.phase==='wind'||a.phase==='jab'&&a.p<JAB.end))
+    return 'Catch twice for a Duet';
+  if(f.hero.riposte>0&&f.hero.chord===1&&
+    (a.phase==='jab'&&a.deflected||a.mode==='hook'&&(a.phase==='wind'||a.phase==='hook'&&a.p<HOOK.end)))
+    return 'Catch the hook for a Duet';
+  return '';
+}
+
+// Hover and keyboard share the same yellow selection. A touch goes straight
+// into the mode. Native button activation still works from the tab order.
+export function makeMarquee(home,pitch){
+  const buttons=Array.from(home.querySelectorAll('.actions button'));
+  let index=-1;
+  function choose(n){
+    if(n===index)return;
+    buttons[index]?.classList.remove('gold');
+    index=n;
+    buttons[index].classList.add('gold');
+    pitch.textContent=buttons[index].dataset.pitch;
+  }
+  buttons.forEach((button,i)=>{
+    button.onfocus=()=>choose(i);
+    button.onpointerenter=e=>{
+      if(e.pointerType==='touch')return;
+      // Let an Enter press activate the button the mouse just picked.
+      if(buttons.includes(document.activeElement))button.focus({preventScroll:true});
+      choose(i);
+    };
+  });
+  return {
+    reset:()=>choose(0),
+    confirm:()=>buttons[index].click(),
+    move:n=>buttons[(index+n+buttons.length)%buttons.length].focus({preventScroll:true})
+  };
+}
+
+const hex=color=>'#'+color.toString(16).padStart(6,'0');
+const names=['Kit','Otto','Nell'];
+const gate=[1,0,2];
+
+// Cut the crests from the same shapes as the bridge locks. The bell body
+// is wide enough to read even at the smaller sizes in the rescue counter.
+function portrait(id){
+  const crest=voiceMotifs[id].map(([x,y,w,h,angle,light])=>
+    '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+
+    '" transform="translate('+x+' '+y+') rotate('+(angle*180/Math.PI)+')"'+
+    (light?' fill="#fff0c9"':'')+'/>').join('');
+  return '<svg viewBox="0 0 44 48" focusable="false" aria-hidden="true" style="--paint:'+hex(voiceColors[id])+'">'+
+    '<path fill="#10152c" d="M0 43V36L3 33 6 20 14 12H30L38 20 41 33 44 36V43H28L25 48H19L16 43Z"/>'+
+    '<g fill="currentColor"><g transform="translate(22 15) scale(20 -18)">'+crest+'</g>'+
+    '<path d="M3 40V37L6 34 9 21 15 15H29L35 21 38 34 41 37V40ZM18 42H26L24 45H20Z"/></g>'+
+    '<path fill="#141629" d="M8 34 10 21H34L36 34Z"/>'+
+    '<path fill="currentColor" d="M13 24H18V30H13ZM26 24H31V30H26Z"/></svg>';
+}
+
+export function makeSingers(chorus,kit,route){
+  kit.innerHTML=portrait(0);
+  chorus.innerHTML=gate.map(portrait).join('');
+  let rescued,tuned,location;
+  return f=>{
+    const zone=f.surface.index;
+    if(rescued===f.mask&&tuned===f.tuned&&location===zone)return;
+    rescued=f.mask;tuned=f.tuned;
+    if(location!==zone){
+      location=zone;
+      route.style.setProperty('--paint',hex(courts[zone]?.accent??0xfff0c9));
+    }
+    const status=[];
+    for(let i=0;i<gate.length;i++){
+      const id=gate[i],mask=1<<id;
+      const saved=!!(f.mask&mask),open=!!(f.tuned&mask);
+      const badge=chorus.children[i];
+      badge.classList.toggle('here',id===zone);
+      badge.classList.toggle('open',open);
+      badge.classList.toggle('saved',saved);
+      status.push(names[id]+(saved?' rescued':open?' ready to ring':' captive'));
+    }
+    chorus.setAttribute('aria-label',status.join(', '));
+  };
+}

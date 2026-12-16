@@ -2,6 +2,7 @@ import {PINCH, PARADE, STAMP, CAST, BLAST_RADIUS, POP} from './fight.js';
 import {relayInput} from './relay.js';
 import {skateIn} from './rotor.js';
 import {snapIn} from './poles.js';
+import {catchIn} from './timing.js';
 
 const impact={pincer:PINCH.beat,bonk:.61,stepper:STAMP.beat,drill:.755,flame:CAST.beat,frost:CAST.beat};
 const radius={pincer:PINCH.r,bonk:1.98,drill:1.68,stepper:STAMP.r,flame:CAST.circle};
@@ -33,6 +34,12 @@ export function demoInput(f){
     // In the boss duel hold back on his windup to catch the whole pattern.
     move.hit=aim.phase!=='roar'&&(h.riposte>0||open(aim)||aim.phase==='idle'||
       aim.kind!=='bruiser'&&(aim.phase!=='strike'||['bunker','vault','walker','wizard'].includes(aim.kind)));
+    if(aim===f.crownDuel){
+      // A jab and hook are close enough to bank a Duet. Show the player
+      // how to hold the first catch, then fire both hands on the second.
+      if(h.chord===1&&!open(aim)&&(aim.mode==='jab'||aim.mode==='hook'&&!aim.deflected))move.hit=false;
+      if(h.counter&&f.crownGuard)move.hit=true;
+    }
   }
 
   function guard(a,glide=false){
@@ -47,6 +54,14 @@ export function demoInput(f){
     const k=a.mode,phase=a.phase,d=distance(a);
     const wind=phase==='wind'&&a.locked,strike=phase==='strike';
     const left=(1-a.p)*a.duration;
+    if(a===f.crownDuel&&(wind||phase===k)){
+      const due=catchIn(f);
+      if(!a.contacts.has(h))steer(0,0);
+      if(k==='jab'||k==='hook'){
+        if(due<.08)guard(a);
+      }else if(due<.17)move.jump=true;
+      continue;
+    }
     if(wind||strike){
       // Sidestep the Dasher into a portal or let a solo wheel rebound.
       if((f.gate?.saw===a&&!f.gate.used)||(k==='wheel'&&!a.leg&&enemies.length===1)){

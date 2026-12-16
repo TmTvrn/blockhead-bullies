@@ -239,8 +239,8 @@ export class City extends Fight {
     }
     this.settle(floor);
   }
-  // In the compact cut a single local catch opens the bell. Players who
-  // prefer to shoot can break the same lock by knocking out its defender.
+  // Kit teaches the catch. The two side islands ask for a follow-up:
+  // land the return shot or bank a second catch. A KO always works.
   tune(i){
     if(!this.compact||i==null||found(this.tuned,i))return;
     this.tuned|=bit(i);
@@ -250,12 +250,13 @@ export class City extends Fight {
   }
   threat(origin,low){
     const caught=super.threat(origin,low);
-    if(caught&&this.compact)this.tune(this.surface.index);
+    const i=this.surface.index;
+    if(caught&&this.compact&&(i===0||i===finale||this.hero.chord>=2))this.tune(i);
     return caught;
   }
-  damage(a,...args){
-    super.damage(a,...args);
-    if(!a.hp)this.tune(a.voice);
+  damage(a,n,source,label,encore=false){
+    super.damage(a,n,source,label);
+    if(!a.hp||encore&&source===this.hero)this.tune(a.voice);
   }
   get block(){return this.compact?yard:blocks[this.district]}
   ringing(i){

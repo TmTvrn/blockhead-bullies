@@ -541,6 +541,36 @@ export function choir(ctx,count) {
   return part.sound
 }
 
+// Each island answers in the gaps of the existing lead. Play all three
+// stems on the same downbeat, so any rescue order is a valid arrangement.
+function islandPart(ctx, singer) {
+  const step=60/111/4
+  const part=sampler(ctx,step*128,true)
+  const chords=[[62,65,69,72],[59,64,67,69],[57,60,62,65],[61,64,67,69]]
+  for (let bar=0;bar<8;bar++) {
+    const chord=chords[[0,1,0,1,0,1,2,3][bar]]
+    const play=(i,n,offset,length,amp,voice,attack)=>{
+      const t=(16*bar+i+(i%2)*.114)*step, f=hz(chord[n]+offset)
+      part.note(t,length*step,voice==='reed'?f*.976:f,f,amp,voice,2,attack)
+    }
+    if(singer===0){
+      // Kit taps a syncopated reply on the offbeats.
+      play(1,0,0,1.9,.159,'pluck',.004)
+      play(9,2,0,2.1,.142,'pluck',.004)
+      if(bar%2)play(12,1,0,2.8,.168,'pluck',.005)
+    }else if(singer===1){
+      // Otto's glass chimes alternate open fifths and a high answer.
+      play(6,bar%2?0:2,12,3,.106,'bell',.012)
+      play(13,bar%2?2:1,12,2.7,.09,'bell',.01)
+    }else{
+      // Nell sustains a warm lower harmony through the short staccato riff.
+      play(3,1,-12,5,.176,'reed',.041)
+      play(10,bar%2?3:2,-12,5.5,.161,'reed',.032)
+    }
+  }
+  return part.sound
+}
+
 export class ArcadeAudio {
   constructor() {
     this.voices = 0
@@ -553,6 +583,22 @@ export class ArcadeAudio {
     this.cache = new Map()
     this.last = new Map()
     this.active = new Set()
+  }
+
+  get voices() { return this._voices }
+  set voices(n) {
+    this._voices=n
+    this.islandMask=null
+  }
+
+  singers(mask) {
+    mask &= 7
+    const changed=mask^this.islandMask
+    this.islandMask=mask
+    this._voices=(mask&1)+(mask>>1&1)+(mask>>2&1)
+    this.loop?.islandParts?.forEach((node,i)=>{
+      if(changed & (1<<i))node.gain.setTargetAtTime(mask & (1<<i)?1:0,this.ctx.currentTime,.032)
+    })
   }
 
   start() {
@@ -616,7 +662,17 @@ export class ArcadeAudio {
     lead.connect(gain)
     boss.connect(gain)
     const tracks=this.track.slice()
-    if(this.voices){
+    let islandParts
+    if(this.islandMask!==null){
+      this.parts??=[0,1,2].map(i=>islandPart(ctx,i))
+      islandParts=this.parts.map((_,i)=>{
+        const node=ctx.createGain()
+        node.gain.value=this.islandMask & (1<<i)?1:0
+        node.connect(gain)
+        return node
+      })
+      tracks.push(...this.parts)
+    }else if(this.voices){
       if(this.voices!==this.recorded){
         this.chorus=choir(ctx,this.voices)
         this.recorded=this.voices
@@ -627,12 +683,12 @@ export class ArcadeAudio {
       const src = ctx.createBufferSource()
       src.buffer = buffer
       src.loop = true
-      src.connect([gain, lead, boss, gain][i])
+      src.connect(i<3?[gain,lead,boss][i]:islandParts?.[i-3]??gain)
       return src
     })
     const start = ctx.currentTime + .012
     for (const src of sources) src.start(start)
-    this.loop = { sources, gain, lead, boss }
+    this.loop = { sources, gain, lead, boss, islandParts }
   }
 
   intensity(on) {

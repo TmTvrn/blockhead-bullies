@@ -21,6 +21,11 @@ export const CAST={cross:.6,circle:2.05,beat:.28,land:.46};
 export const PINCH={wind:1.18,clicks:[.19,.44],reach:2.65,r:1.36,lock:.52,duration:.54,beat:.38,recover:1.12};
 export const PARADE={wind:1.48,stamps:[.08,.28,.48,.68],lock:.474,duration:1.72,interval:.27,flight:.69,r:1,recover:1.24};
 export const POP={r:3.36,wind:1.3,recover:1.18};
+// A jab can land anywhere from the first active frame to full extension.
+// The timing diamonds and the actual glove use the same travel and hit window.
+export const JAB={duration:.34,reach:1.42,r:1.2,start:.16,end:.48,speed:5.3,stop:.4};
+export const HOOK={duration:.56,reach:1.07,r:1.98,start:.25,end:.74};
+const CROWN={range:3,hookWind:.67,furyWind:.63,step:9};
 export const roster = {
   bonk:    ['Pogo Bonk',     20,.95, 3.05,8.8,1.06, 'Catch the hammer with Prism, then shoot both hands.'],
   kick:    ['Dropkick',      18,.89, 3.9, 8,   .96, 'Catch the boots just before impact, then fire an Encore.'],
@@ -108,10 +113,13 @@ export function vaultArc({from,aim},p,out){
   out.x=mix(from.x,aim.x,p);out.z=mix(from.z,aim.z,p);
   out.y=mix(from.y,.18,p)+4*1.43*p*(1-p);
 }
-function rayEnd(from,dx,dz,margin,b=arena,limit=Infinity){
+export function railDistance(from,dx,dz,margin,b=arena){
   const tx=abs(dx)<1e-8?Infinity:(b.w/2-margin-Math.sign(dx)*(from.x-b.x))/abs(dx);
   const tz=abs(dz)<1e-8?Infinity:(b.d/2-margin-Math.sign(dz)*(from.z-b.z))/abs(dz);
-  const d=max(0,min(tx,tz,limit));
+  return min(tx,tz);
+}
+function rayEnd(from,dx,dz,margin,b=arena,limit=Infinity){
+  const d=max(0,min(railDistance(from,dx,dz,margin,b),limit));
   return {x:from.x+d*dx,z:from.z+d*dz};
 }
 function planWheel(a){
@@ -180,6 +188,15 @@ export class Fight {
     this.targetFoe=null;
     this.encoreHits=new Set();
     this.spawn(startIndex,pack);
+  }
+  // Crash Isles ends in a solo duel. The same Bruiser still plays his
+  // Arcade pattern in Practice and in the longer city campaign.
+  get crownDuel(){
+    return this.short&&!this.city&&this.foes[0]?.kind==='bruiser'?this.foes[0]:null;
+  }
+  get crownGuard(){
+    const a=this.crownDuel;
+    return !!(a&&!a.deflected&&['wind','jab','hook','spin','flat'].includes(a.phase));
   }
   // One continuous run. The schedule advances in place and never resets the hero.
   spawn(index,pack){
@@ -585,7 +602,8 @@ export class Fight {
     a.contacts.clear();
     a.deflected=false;
     a.locked=false;
-    const duration=(follow?.61:a.wind+(a.mode==='flat'?.17:0))*(a.enraged?.85:1);
+    const duration=follow&&a===this.crownDuel?(a.enraged?CROWN.furyWind:CROWN.hookWind):
+      (follow?.61:a.wind+(a.mode==='flat'?.17:0))*(a.enraged?.85:1);
     a.lockTime=follow?.39:a.enraged?.44:({saw:.67,wheel:.58,bunker:.61,vault:.56,pincer:PINCH.lock,walker:PARADE.lock}[a.mode]??.54);
     if(a.kind==='rotor')a.lockTime=SKATE.lock;
     if(a.mode==='kiln')a.lockTime=KILN.lock;
@@ -638,7 +656,7 @@ export class Fight {
       return;
     }
     if(a.mode==='bunker')for(const b of a.blades)b.contacts=new Set();
-    const duration={pincer:PINCH.duration,stepper:.6,flame:.6,frost:.6,jab:.34,hook:.56,spin:1.24,flat:1.02,bonk:.72,drill:1.33,kick:.59,mimic:.4,saw:1.28,wizard:.45,gate:.45,bunker:1.42};
+    const duration={pincer:PINCH.duration,stepper:.6,flame:.6,frost:.6,jab:JAB.duration,hook:HOOK.duration,spin:1.24,flat:1.02,bonk:.72,drill:1.33,kick:.59,mimic:.4,saw:1.28,wizard:.45,gate:.45,bunker:1.42};
     phase(a,a.kind==='bruiser'?a.mode:'strike',duration[a.mode]);
     this.event(({wizard:'spell',gate:'spell',mimic:'bite',kick:'hook',bonk:'jump'})[a.mode]||a.mode,a);
   }
@@ -757,8 +775,11 @@ export class Fight {
     if(a.phase==='idle'){
       face(a,h);
       const d=dist(a,h);
+      // Get inside the first punch's reach before committing. A stationary
+      // stream of shots used to hold him outside the whole combination.
+      const range=a===this.crownDuel?CROWN.range:a.range;
       const retreat=d<(a.element==='arcane'?5.8:({wizard:5.8,rotor:5.5,saw:3,bunker:4,walker:4.5,vault:4.7,wheel:3.5}[a.kind]??1.36));
-      if(d>a.range*.83||retreat){
+      if(d>range*.83||retreat){
         const step=(retreat?-1:1)*a.speed*dt;
         advance(a,step);a.move=1;
         if(a.kind==='wheel')a.travel+=step;
@@ -770,7 +791,7 @@ export class Fight {
       }
       cap(a);
       const active=this.foes.filter(b=>b.hp&&['wind','strike','bounce'].includes(b.phase)).length;
-      if(a.p===1&&d<=a.range&&this.time>=this.nextAttack&&active<2)this.prepare(a);
+      if(a.p===1&&d<=range&&this.time>=this.nextAttack&&active<2)this.prepare(a);
     }else if(a.phase==='wind'){
       if(a.mode==='bomb'){
         if(last<1/3&&a.p>=1/3)this.event('swell',a);
@@ -792,6 +813,17 @@ export class Fight {
       if(a.mode==='walker')for(const beat of PARADE.stamps)
         if(last<beat&&a.p>=beat)this.event('plant',a);
       if(!a.locked){
+        // Step into the hook before planting. Even if the jab drove Pip
+        // back, the second catch is within reach. Once locked, never track.
+        if(a.mode==='hook'&&a===this.crownDuel){
+          const d=dist(a,h)-CROWN.range;
+          if(d>0){
+            const u=min(1,a.p*a.duration/(a.duration-a.lockTime));
+            a.move=sin(PI*u);
+            face(a,h);
+            advance(a,min(d,CROWN.step*dt*a.move));
+          }
+        }
         this.aim(a);
         if((1-a.p)*a.duration<=a.lockTime)this.lock(a);
       }
@@ -926,12 +958,12 @@ export class Fight {
           break;
         }
         case 'jab':
-          if(p<.4)advance(a,5.3*dt);
-          if(p>.16&&p<.48)this.contact(a,along(a,1.42),1.2);
+          if(p<JAB.stop)advance(a,JAB.speed*dt);
+          if(p>JAB.start&&p<JAB.end)this.contact(a,along(a,JAB.reach),JAB.r);
           if(p>=1){this.prepare(a,true);return}
           break;
         case 'hook':
-          if(p>.25&&p<.74)this.contact(a,along(a,1.07),1.98);
+          if(p>HOOK.start&&p<HOOK.end)this.contact(a,along(a,HOOK.reach),HOOK.r);
           break;
         default:{
           const speed={saw:19,spin:9,flat:17,mimic:13,kick:16}[a.mode];

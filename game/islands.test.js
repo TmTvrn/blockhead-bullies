@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Color} from 'three';
+import {Color,Scene} from 'three';
+import {City} from './city.js';
+import {Song,finale} from './song.js';
+import {CityView} from './cityView.js';
+import {makeRecital} from './islesStage.js';
+import {JAB,HOOK,KO} from './fight.js';
 import {makeIslands} from './islands.js';
 import {yardFloor} from './yardFloor.js';
 import {yard} from './yard.js';
@@ -27,9 +32,9 @@ test('the three bells follow the actual rescued voices on both routes and on ret
 });
 
 test('all decorative inlays exactly cover a single clipped walking surface',()=>{
-  for(const {w,d,index,name,type} of yard.decks){
+  for(const {w,d,index,name,type,concert} of [...yard.decks,{...yard.last,concert:true}]){
     if(type!=='court')continue;
-    const p=yardFloor(index,w,d).geometry.attributes.position;
+    const p=yardFloor(index,w,d,concert).geometry.attributes.position;
     let area=0;
     for(let i=0;i<p.count;i+=3){
       if(p.getY(i)||p.getY(i+1)||p.getY(i+2))continue;
@@ -50,4 +55,71 @@ test('the glacier trio uses the cold primaries for body, limbs and face with no 
     for(const hex of [0xf52b45,0x2057ef,0xffe632,0x100e20])assert.ok(colors.has(hex),kind);
     assert.ok(!colors.has(0xff0a83)&&!colors.has(0xffdf08),kind);
   }
+});
+
+
+test('the three instruments change in place on rescue, map and retry',()=>{
+  const {root,update}=makeIslands();
+  const parts=['Shell pipes','Crystal harp','Lava horns'].map(name=>root.getObjectByName(name));
+  const bound=parts.map(m=>m.geometry),heights=parts.map(m=>m.scale.y);
+  for(const mask of [1,3,7,0,5]){
+    update(4,mask,false,-24,false,0);
+    parts.forEach((m,i)=>{
+      assert.equal(m.geometry!==bound[i],!!(mask&(1<<i)),m.name);
+      assert.equal(m.visible,true);
+    });
+  }
+  update(5.13,7,false,-27,false,-23,1,5);
+  assert.ok(parts[1].scale.y>heights[1]);
+  update(5.13,7,true,-27,true,-23,1,5);
+  assert.deepEqual(parts.map(m=>m.scale.y),heights);
+  assert.ok(parts.every(m=>!m.visible));
+  update(0,0,false,0,false,0);
+  parts.forEach((m,i)=>assert.equal(m.geometry,bound[i]));
+});
+
+test('the pipes answer attacks and the keys answer catches, with a stationary reduced motion option',()=>{
+  const group=makeRecital(),pipes=group.getObjectByName('Echo pipes'),keys=group.getObjectByName('Answering keys');
+  const boss={kind:'bruiser',phase:'idle',p:0},f={foes:[boss],time:5,hero:{x:0,catchAt:-Infinity}};
+  group.play(f,1,false);
+  const base=pipes.instanceMatrix.array.slice();
+  for(const [phase,q] of [['jab',JAB.start],['hook',HOOK.start],['flat',.15],['spin',0],['die',KO.split],['roar',.67]]){
+    boss.phase=phase;boss.p=q+.16;
+    group.play(f,1,false);
+    assert.ok(pipes.instanceMatrix.array.some((h,i)=>i%16===5&&h>base[i]),phase);
+    group.play(f,1,true);
+    assert.deepEqual(pipes.instanceMatrix.array,base);
+  }
+  boss.phase='jab';boss.p=JAB.start-.001;
+  group.play(f,1,false);
+  assert.deepEqual(pipes.instanceMatrix.array,base);
+  const idle=keys.instanceMatrix.array.slice();
+  f.hero.catchAt=f.time-.08;f.hero.catchX=8;
+  group.play(f,1,false);
+  const reaction=i=>keys.instanceMatrix.array[16*i+13]-idle[16*i+13];
+  assert.ok(reaction(20)>.15&&reaction(0)===0);
+  group.play(f,1,true);
+  const still=keys.instanceMatrix.array.slice();
+  f.time+=.52;
+  group.play(f,1,true);
+  assert.deepEqual(keys.instanceMatrix.array,still);
+});
+
+test('the concert transforms only Crown Peak and restores the songbook on restart',()=>{
+  const scene=new Scene(),view=new CityView(scene),isles=new City(()=>{},0,0,0,false,true);
+  view.update(isles,false,false);
+  const book=scene.getObjectByName('Star songbook'),street=book.geometry;
+  const duel=new Song(()=>{},finale);
+  duel.short=true;
+  view.update(duel,false,false);
+  assert.notEqual(book.geometry,street);
+  assert.equal(view.recital.visible,true);
+  assert.equal(view.rim.visible,false);
+  view.update(isles,false,false);
+  assert.equal(book.geometry,street);
+  assert.equal(view.recital.visible,false);
+  view.update(new Song(()=>{},finale),false,false);
+  assert.equal(view.recital.visible,false);
+  assert.equal(view.rim.visible,true);
+  assert.equal(view.tide.visible,false);
 });

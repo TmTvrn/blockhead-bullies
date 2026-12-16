@@ -16,7 +16,7 @@ Double-click `dist/index.html` in a WebGL 2 browser. To choose a different desti
 
 ## First run
 
-Choose **Crash Isles** or press Enter. The bullies wait for your first input. Each island has three guards. Catch a hit with X as the two diamonds meet your feet, or knock out one guard with V. Follow the gold marks and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
+Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, catch a hit with X as the two diamonds meet your feet. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the gold marks and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
 
 - **Breaker Beach** starts you between two giant presses. Sidestep a Pogo Bonk so he lands on his twin. Claw Pincer Crawler and the tide pools click twice before they snap. Jump or catch the claws to reach Kit.
 - **Sawtooth Glacier** is west. Run north over the spring or use C at the gap. Jump the moving saw, sidestep the Frost Dasher and watch for the Bunker's returning ice blades. Move diagonally out of Death Roll's ice cross. Get off the snowflake before the ice falls, or catch it with X. Free Otto.
@@ -24,11 +24,11 @@ Choose **Crash Isles** or press Enter. The bullies wait for your first input. Ea
 - **Spike Crossing** links the two islands. Spike Wheel Charger can rebound the length of the bridge. Jump the mint pads behind it for a spare heart. The pink heart beside your health means Pip will reboot once with three health blocks, even in the boss fight.
 - **Crown Peak** opens after all three rescues. The Star Conductors open their books and trace three stars across the floor. Catch any one to silence that caster for 1.25 seconds. Jump or catch the spiked roller and watch for the Bell Wizard’s low ring. The outside lanes are clear of the roller. Ring the last bell to fight the Bruiser alone. Retry at the last rescued singer or at the boss. The slice leaves City and Arcade saves alone.
 
-Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an orange flame. They sit ringside after their rescue. The Bruiser’s raised glove marks the next blow. When the gauge says **Open**, fire your return shot. Catching the jab still leaves you a hook to defend. His crown rises at half health and splits on the final blow. The fight tracks boss points separately and adds 250 per health block left.
+Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an orange flame. Each rescue adds a part to the running score. All three singers sit ringside for the duel. The Bruiser’s raised glove marks the next blow. His cyan cuffs block normal shots while the gauge says **Guard**. Encore and Slip counters pierce it. Catch the jab, let go of V and catch the hook for a Duet. When the gauge says **Open**, fire your return shot. His crown rises at half health and splits on the final blow. The fight tracks boss points separately and adds 250 per health block left.
 
 Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
 
-Press **F** to see the islands, the heart and the two routes into Crown Peak. A catch or knockout unlocks the local bell, so you can choose whether to fight the remaining bullies or make a run for it.
+Press **F** to see the islands, the heart and the two routes into Crown Peak. When a bell opens you can choose whether to fight the remaining bullies or make a run for it.
 
 ## Other modes
 

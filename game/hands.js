@@ -122,7 +122,10 @@ function contact(f,hand){
     if(!valid(a)||hand.power&&encoreHits.has(a))continue;
     if(hypot(hand.x-a.x,hand.z-a.z)>a.r+.30||abs(hand.y-(a.y+(a.level||0)+1))>1.35)continue;
     const ranged=a.kind==='bunker'||a.kind==='vault'||a.kind==='walker';
-    const armor=a.phase==='strike'&&!ranged||['spin','flat','jab','hook'].includes(a.phase);
+    // At Crown Peak, both a successful Slip and a caught Encore pierce
+    // the guard. Movement and patience still earn the double-damage opening.
+    const armor=a===f.crownDuel?f.crownGuard&&!h.counter:
+      a.phase==='strike'&&!ranged||['spin','flat','jab','hook'].includes(a.phase);
     if(a.phase==='roar'||armor&&!hand.power){
       // A normal shot bounces off committed attacks. Never cancel their route.
       f.event('clink',hand);
@@ -132,7 +135,7 @@ function contact(f,hand){
     const bonus=hand.power?4+6*(hand.chord-1):h.counter?2:0;
     const label=hand.power?'ENCORE!':bonus?'COUNTER!':'';
     h.counter=0;
-    f.damage(a,(open?2:1)+bonus,h,label);
+    f.damage(a,(open?2:1)+bonus,h,label,hand.power);
     if(!hand.power)return true;
     encoreHits.add(a);
   }

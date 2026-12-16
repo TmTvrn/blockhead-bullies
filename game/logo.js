@@ -13,7 +13,14 @@ const glyphs={
   I:'M0 0H24V70H0Z',
   S:'M10 0H43L52 9V22H33V15H18V26L43 28L52 37V60L42 70H9L0 61V47H19V55H33V44L9 42L0 33V10Z'
 };
-function line(word,x,y,sx,sy,top,bottom){
+// Duplicate stops make two hard planes in the enamel. Every letter
+// catches the same edge light regardless of its width.
+function face(id,rim,high,low){
+  return '<linearGradient id="'+id+'" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="70">'+
+    '<stop offset="5%" stop-color="'+rim+'"/><stop offset="5%" stop-color="'+high+'"/>'+
+    '<stop offset="51%" stop-color="'+high+'"/><stop offset="51%" stop-color="'+low+'"/></linearGradient>';
+}
+function line(word,x,y,sx,sy,bottom){
   let pos=0,letters='';
   for(const char of word){
     letters+='<path transform="translate('+pos+' 0)" d="'+glyphs[char]+'"/>';
@@ -22,10 +29,11 @@ function line(word,x,y,sx,sy,top,bottom){
   const layer=(dy,color,size=0,stroke=color)=>'<g transform="translate(0 '+dy+')" fill="'+color+'" stroke="'+stroke+'" stroke-width="'+size+'">'+letters+'</g>';
   const ink='#190d2a';
   return '<g transform="translate('+x+' '+y+') skewX(-7) scale('+sx+' '+sy+')" fill-rule="evenodd" stroke-linejoin="round">'+
-    layer(9,ink,12)+layer(0,ink,12)+layer(7,bottom)+layer(2,bottom)+layer(0,top)+
+    layer(9,ink,12)+layer(0,ink,12)+layer(7,bottom)+layer(2,bottom)+layer(0,'url(#'+word+')')+
     '</g>';
 }
 export function logo(svg){
-  svg.innerHTML=line('BLOCKHEAD',36,12,1.08,1.04,'#ffe537','#f37a10')+
-    line('BULLIES',62,92,1.37,1.36,'#ff4331','#a3193a');
+  svg.innerHTML='<defs>'+face('BLOCKHEAD','#fff4af','#ffea39','#ffce17')+
+    face('BULLIES','#ffac73','#ff5633','#ff362b')+'</defs>'+
+    line('BLOCKHEAD',36,12,1.08,1.04,'#e2730d')+line('BULLIES',62,92,1.37,1.36,'#a3183e');
 }

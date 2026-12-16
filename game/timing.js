@@ -4,7 +4,7 @@ import {snapIn} from './poles.js';
 import {skateIn} from './rotor.js';
 import {KILN} from './kiln.js';
 import {starIn} from './spellguard.js';
-import {WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,STAMP,CAST,frostDistance,PINCH,PARADE,SALVO,POP} from './fight.js';
+import {STEP,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,STAMP,CAST,frostDistance,PINCH,PARADE,SALVO,POP,JAB,HOOK,railDistance} from './fight.js';
 
 const {abs,sin,cos,min,max,hypot,sqrt}=Math;
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
@@ -70,20 +70,32 @@ function fromFoe(a,h){
       WHEEL_RADIUS+h.r,16,distance(a,end)/16);
   }
   if(k==='hook'||k==='jab'){
-    const jab=k==='jab',offset=jab?1.42:1.07;
+    const punch=k==='jab'?JAB:HOOK;
     const elapsed=preparing?0:a.p*a.duration;
-    const due=(jab?.16*.34:.25*.56)-elapsed;
-    const dx=h.x-a.x-u*offset,dz=h.z-a.z-v*offset;
-    if(due<0||hypot(dx,dz)>(jab?1.2:1.98)+h.r+(jab?5.3*due:0))return Infinity;
-    return wait+due;
+    if(elapsed>=punch.end*punch.duration)return Infinity;
+    const due=max(0,punch.start*punch.duration-elapsed);
+    if(punch===HOOK)return hypot(h.x-a.x-u*HOOK.reach,h.z-a.z-v*HOOK.reach)<=HOOK.r+h.r?wait+due:Infinity;
+    // The glove keeps travelling once live. Check the swept path as well
+    // as the first contact, especially when firing recoil puts Pip at its tip.
+    const start=JAB.reach+JAB.speed*due;
+    const span=max(0,JAB.stop*JAB.duration-elapsed-due);
+    return wait+due+pass(h,a.x+u*start,a.z+v*start,u,v,JAB.r+h.r,JAB.speed,span);
   }
   const low=k==='flat'||k==='spin',offset=low?0:.51;
   const speed=k==='saw'?19:k==='mimic'?13:k==='kick'?16:k==='flat'?17:9;
   const span=k==='mimic'?.24:k==='flat'?.85*1.02:preparing?1.24:a.duration;
   const elapsed=preparing?0:a.p*a.duration;
   const delay=k==='flat'?max(0,.15*1.02-elapsed):0;
+  let travel=span-elapsed-delay;
+  if(low){
+    // At the rail the last fixed step checks contacts before folding back.
+    // Don't ask for a catch beyond the end of the painted warning lane.
+    if(travel<=0)return Infinity;
+    const wall=max(0,railDistance(a,u,v,a.r,a.zone));
+    travel=min(travel,(Math.floor(wall/(speed*STEP))+1)*STEP);
+  }
   return wait+delay+pass(h,a.x+u*offset,a.z+v*offset,u,v,(low?1.65:1.02)+h.r,
-    speed,span-elapsed-delay);
+    speed,travel);
 }
 export function catchIn(f){
   if(f.relay)return f.relay.rescued||f.relay.missed?Infinity:f.relay.until;

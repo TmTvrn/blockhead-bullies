@@ -9,14 +9,23 @@ const samples=[
   ['beach',()=>true],
   ['locked',f=>f.foes.some(a=>a.locked&&a.phase==='wind'&&a.p>=.84)],
   ['catch',f=>f.parries>0,13],
+  ['kit',f=>f.voices===1,45],
   ['glacier',f=>f.surface?.index===1,122],
+  ['return_hit',f=>f.surface?.index===1&&f.ringing(1),6],
+  ['otto',f=>f.voices===2,40],
   ['crossing',f=>f.voices===2&&Math.abs(f.hero.x)<3],
   ['salvo',f=>f.voices===2&&f.foes.some(a=>a.shots?.filter(b=>b.launched&&!b.landed).length>=2),6],
   ['third_voice',f=>f.voices===3,52],
   ['heart',f=>f.heart>0],
   ['conductor',f=>f.foes.some(a=>a.mode==='conductor'&&a.phase==='strike'&&a.p>.22)],
   ['windup',f=>boss(f)?.phase==='wind'&&boss(f).locked],
+  ['jab',f=>boss(f)?.phase==='jab'&&boss(f).p>.07],
   ['reply',f=>!f.city&&f.parries>0,26],
+  ['hook',f=>boss(f)?.phase==='wind'&&boss(f).mode==='hook'&&boss(f).locked],
+  ['duet',f=>f.hero.chord===2,16],
+  ['counter',f=>f.hands.some(h=>h.phase==='out'&&h.chord===2),4],
+  ['opening',f=>boss(f)?.phase==='recover',8],
+  ['slip',f=>f.hero.counter>0&&f.hero.y>.42,6],
   ['fury',f=>boss(f)?.phase==='roar'&&boss(f).p>=.62],
   ['fury_attack',f=>boss(f)?.enraged&&['spin','flat','hook','jab'].includes(boss(f).phase)&&boss(f).p>.24],
   ['knockout',f=>boss(f)?.phase==='die'&&boss(f).p>=.46],
@@ -24,13 +33,15 @@ const samples=[
 ];
 
 function hudText(){
-  const fields=['total','round','score','unit','combo','prompt','attackName','form','banner','recap'];
+  const fields=['total','round','score','unit','combo','prompt','attackName','form','brief','banner','recap'];
   const result={};
   for(const name of fields){
     const e=document.getElementById(name);
     if(e.getClientRects().length&&e.textContent)result[name]=e.textContent;
   }
   const bar=document.getElementById('bar');
+  const icons=document.getElementById('chorus');
+  if(icons.getClientRects().length)result.voices=icons.getAttribute('aria-label');
   if(bar.getClientRects().length){
     const ratio=new DOMMatrixReadOnly(getComputedStyle(bar.firstElementChild).transform).a;
     const hp=Number(bar.getAttribute('aria-valuenow')),max=Number(bar.getAttribute('aria-valuemax'));
@@ -72,7 +83,8 @@ export function createRun({current,reset,frame,drive,view,finish}){
     if(hud.bossBar&&hud.bossBar.hp!==boss(f)?.hp)throw Error('HUD reports stale boss health');
     if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
     return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
-      scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,parries:f.parries+(f.city?0:f.short.parries),
+      scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,tuned:f.tuned,
+      guard:f.crownGuard,charge:f.hero.chord,parries:f.parries+(f.city?0:f.short.parries),
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
       hud,calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
       sparkCapacity:view.sparks.instanceMatrix.count,choir:view.singerCount,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,

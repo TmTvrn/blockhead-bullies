@@ -217,6 +217,7 @@ function glacial(draw){
     const y=1.65,r=4*k;
     stack([[x,-8,z,0,ink],[x,y-.75,z,r,0x0c7194],
       [x,y-.5,z,r*1.07,0x5095b4],[x,y,z,r*.98,0xb6dbe2]],7);
+    if(x===-26.32)continue; // the harp stands here
     crystal(draw,x,y,z,1.79*k,10.94*k,-2.33*k);
     crystal(draw,x-1.75*k,y,z+.54*k,1.1*k,4.78*k,-2.14*k);
     crystal(draw,x+1.67*k,y,z+.83*k,1.02*k,6.65*k,1.43*k);
@@ -237,6 +238,7 @@ function volcanic(draw){
   for(const [x,z,k] of [[36,-16,.74],[38.44,-24.59,1.13],[37.44,-33,.86],
     [22.5,-40.3,.78],[16.88,-39.52,.4],[4.17,-37.8,.33]]){
     stack([[x,-7,z,0,ash],[x,1.2,z,3.84*k,stone],[x,1.43,z,3.93*k,heat],[x,1.7,z,3.76*k,hot]],7);
+    if(x===22.5)continue; // the horns stand here
     for(let i=-1;i<=1;i++){
       const u=x+i*1.88*k,v=z+1.15*i*i*k,h=(i>0?4.61:i?3.5:7.35)*k;
       stack([[u,1.17,v,1.64*k,ash],[u,1.7+h*.51,v,1.44*k,i?stone:ash],
@@ -259,7 +261,7 @@ for(const [x,z,k] of cones)for(let i=-1;i<=1;i++){
   const a=PI/2+i*PI/4;
   falls.push({x:x+k*.72,z,k,dx:cos(a),dz:sin(a),w:i?.72:1.46});
 }
-for(const [x,z,k] of [[38.44,-24.59,1.13],[37.44,-33,.86],[22.5,-40.3,.78]])
+for(const [x,z,k] of [[38.44,-24.59,1.13],[37.44,-33,.86]])
   falls.push({x,z,k,dx:0,dz:1,w:.94,small:true});
 for(const x of [17.34,24.83,29.74])
   falls.push({x,z:-14.44,k:1,dx:0,dz:1,w:x>20?.92:1.26,lip:true});
@@ -444,6 +446,97 @@ function chime(draw,index,open){
   }
 }
 
+// The island's instrument and the matching bell are silenced by the
+// same crossed bands. The clasp comes off here as the note flies home.
+function binding(draw,x,y,z,k,index){
+  for(const s of ends){
+    const corners=[[-1.62,-.87],[-1.36,-1.34],[1.62,.87],[1.36,1.34]];
+    draw.cut(corners.map(([u,v])=>[x+u*k*s,y+v*k]),z+s*.037,.17,night,amethyst);
+  }
+  jewel(draw,x,y,z+.12,.58*k,.72*k,[berry,rose,pink,voiceColors[index]]);
+}
+
+// A scallop's seven ribs form a fan of pipes. Kit's pearl rises out
+// of the clasp when the Beach starts to sing.
+function shells(draw,free){
+  const {cut}=draw;
+  for(const s of ends){
+    const x=s*17.88;
+    for(let i=-3;i<=3;i++){
+      const angle=i*.322,len=3.46-i*i*.068,z=.18-Math.abs(i)*.17;
+      const rim=[[-.44,len-.29],[-.32,len],[.29,len],[.44,len-.29],[.13,0],[-.13,0]];
+      const rotate=(u,v)=>[x+u*cos(angle)+v*sin(angle),u*-sin(angle)+v*cos(angle)];
+      cut(rim.map(([u,v])=>rotate(u,v)),z,.62,i%2?0xef9569:0xffbf88,0xb76556);
+      cut([[-.16,len-.54],[.16,len-.54],[.16,len-.25],[-.16,len-.25]]
+        .map(([u,v])=>rotate(u,v)),z+.04,.06,free?white:0x623342);
+    }
+    cut([[-1.52,1.41],[-1.34,.49],[-.82,0],[.82,0],[1.34,.49],[1.52,1.41],[0,1.06]]
+      .map(([u,v])=>[x+u,v]),.36,.89,teal,ink);
+    if(free)jewel(draw,x,1.77,.69,.68,.78,[teal,mint,white,voiceColors[0]]);
+    else binding(draw,x,1.37,.58,.88,0);
+  }
+}
+
+function harp(draw,free){
+  const {cut}=draw;
+  const line=free?white:0x99d2dc;
+  cut([[-3.11,6.29],[-1.56,4.65],[.29,4.53],[3.17,5.23],[2.11,.27],[1.17,.43]],-.36,.81,0x173655,ink);
+  for(let i=0;i<6;i++){
+    const x=-2.2+.82*i,top=4.69+Math.max(0,2-i)**2*.26+Math.max(0,i-3)*.32;
+    const base=3.92-.75*i;
+    cut([[x-.088,top],[x+.088,top],[x+.088,base],[x-.088,base]],.15,.19,line,teal);
+  }
+  const ice=0x6ab4cb,shade=0x236987;
+  cut([[-3.83,6.24],[-3.19,7.63],[-1.22,5.52],[.53,5.39],[2.85,6.57],[3.41,5.63],
+    [1.17,4.41],[-1.71,4.37]],.72,1.62,ice,shade);
+  cut([[1.7,.15],[2.62,5.96],[3.9,7.13],[3.66,5.03],[2.99,.39]],.81,1.84,0x57a5c5,shade);
+  cut([[-3.78,6.62],[2.65,.79],[2.94,0],[-1.37,0],[-1.72,1.32],[-3.27,4.62]],.88,1.92,shade,0x17445f);
+  cut([[-3.63,6.19],[2.25,.68],[.43,1.18],[-3.17,4.84]],.95,.18,ice,shade);
+  cut([[-3.17,7.31],[-1.11,5.36],[.49,5.23],[2.65,6.21],[1.14,4.87],[-1.42,4.93]],
+    .77,.18,free?white:0xb5e2eb);
+  if(free){
+    for(const s of ends)sparkle(draw,s*1.56,3.22-s*.57,1.13,.46,white);
+    jewel(draw,.64,1.08,1.07,.59,.74,[shade,ice,white,voiceColors[1]]);
+  }else binding(draw,.47,2.43,1.07,1.21,1);
+}
+
+function horns(draw,free){
+  const copper=0xce5632,ember=0xfa803a,coal=0x472435,gold=0xffbf73;
+  for(let i=-1;i<=1;i++){
+    const x=i*1.7,v=i*i*.7,h=i?4.04+i*.59:6.28;
+    const pipe=(dx,y,r,c)=>[x+i*dx,y,v,r,c];
+    const lip=x+i*.95;
+    draw.stack([pipe(0,0,.73,coal),pipe(0,.64,.87,0x872d36),pipe(0,1.05,.65,ember),
+      pipe(.19,h-1.96,.61,coal),pipe(.24,h-1.79,.71,copper),pipe(.34,h-1.1,.69,0x802938),
+      pipe(.95,h-.17,1.34,ember),pipe(.95,h,1.37,gold),pipe(.95,h+.01,1.05,free?gold:copper),
+      pipe(.95,h+.02,.86,free?white:coal)],8);
+    if(free)jewel(draw,lip,h+.34,v,.52,.98,[copper,ember,gold,white]);
+  }
+  if(!free)binding(draw,0,2.05,1.54,1.5,2);
+}
+
+function instruments(root){
+  const parts=[['Shell pipes',shells,0,.21,-4.16],['Crystal harp',harp,-26.32,1.65,-40.74],
+    ['Lava horns',horns,22.5,1.7,-40.3]].map(([name,build,x,y,z])=>{
+    const mesh=batch(name,draw=>build(draw,false));
+    const free=batch(name,draw=>build(draw,true));
+    mesh.position.set(x,y,z);
+    if(build===harp)mesh.scale.y=.88;
+    root.add(mesh);
+    return {mesh,height:mesh.scale.y,locked:mesh.geometry,free:free.geometry};
+  });
+  return (t,mask,reduce,overview,last,at)=>{
+    for(let i=0;i<parts.length;i++){
+      const {mesh,height,locked,free}=parts[i],saved=mask&(1<<i);
+      mesh.visible=!overview;
+      mesh.geometry=saved?free:locked;
+      const age=t-at;
+      const chime=saved&&!reduce&&i===last&&age>=0&&age<.9?sin(age*PI/.3)*(1-age/.9):0;
+      mesh.scale.y=height*(1+.146*chime);
+    }
+  };
+}
+
 // Only a fresh rescue sends a note across the gap. Reloads and reduced
 // motion restore the same three bells directly from the rescue mask.
 function songNote(color){
@@ -503,7 +596,7 @@ function belfry(){
 export function makeIslands(){
   const root=new T.Group(),embers=firelight();
   root.name='The high islands';
-  const crown=belfry();
+  const crown=belfry(),play=instruments(root);
   const surf=batch('Whitecaps',breakers);
   const peaks=batch('Ice peaks',glacial),lava=batch('Lava fields',volcanic);
   root.add(surf,batch('Island roots',draw=>{
@@ -512,6 +605,7 @@ export function makeIslands(){
   }),peaks,lava,crown.root,embers.mesh);
   return {root,update(t,mask,reduce,z,overview,x,last,at){
     crown.update(t,mask,reduce,last,at);
+    play(t,mask,reduce,overview,last,at);
     embers.update(t,reduce,z,overview,x);
     // The volcano craters and snowy peaks read as extra destinations
     // from overhead. Leave only the playable land and the belfry on the map.
