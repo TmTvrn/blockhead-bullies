@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {FIELD} from './poles.js';
+import {drawCatchCue} from './firstCatch.js';
 import {catchIn} from './timing.js';
 import {SKATE} from './rotor.js';
 import {KILN,coalArc} from './kiln.js';
@@ -9,7 +10,7 @@ import {makeRocket,makeFire,flyRocket,rocketBursts} from './rockets.js';
 import {makePrism,posePrism,spectrum} from './prism.js';
 import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
 import {knockout,reassemble} from './knockout.js';
-import {crownRoar,gloveSweep,punchGlint} from './crownFx.js';
+import {crownRoar,gloveSweep,punchGlint,spinArrows} from './crownFx.js';
 import {makeRoom} from './room.js';
 import {makeOverture,overture} from './overture.js';
 import {CityView,voiceCrest} from './cityView.js';
@@ -947,6 +948,18 @@ export class View {
       for(let i=0;i<4;i++)d.arc(b.x,b.z,r+.12+(1-p/.78)*.68,.082,cream,.87,i*PI/2,.85);
       return;
     }
+    if(phase==='bound'){
+      // A dark target shadow marks a harmless landing. The scarlet lane
+      // appears only on the following tell.
+      const b=a.landing;
+      d.disk(b.x,b.z,a.r+.19,dark,.32);
+      for(const side of [-1,1]){
+        const x=b.x+side*(1.66+.75*(1-p));
+        d.arrow(x,b.z,-side*PI/2,.83,dark);
+        d.arrow(x,b.z,-side*PI/2,.57,cream);
+      }
+      return;
+    }
     if(phase==='roar'){
       crownRoar(d,a,this.reduce);
       // The boss hops to this exact point before releasing the shockwave.
@@ -1331,13 +1344,37 @@ export class View {
           d.arc(a.x,a.z,1.48,.08,gold,.92,angle,.39);
         }
       }
-      const sweep=!a.deflected&&(a.phase==='spin'||(a.phase==='flat'&&a.p>=.15&&a.p<.85));
+      // The solo sweep can hit Pip only once. Its cuffs still block stray
+      // shots after a slip, but the floor is safe until the next attack.
+      const spent=a===lead&&(a.phase==='spin'||a.phase==='flat')&&a.contacts.has(h);
+      const sweep=!spent&&!a.deflected&&(a.phase==='spin'||(a.phase==='flat'&&a.p>=.15&&a.p<.85));
+      if(a===lead&&a.phase==='wind'&&a.mode==='spin'&&a.locked)
+        spinArrows(d,a,1.65+h.r,this.reduce);
       if(sweep){
         const r=1.65+h.r;
+        if(a===lead&&f.crownEcho?.phase==='spin'){
+          // The disk is the live hit. Keep only the untravelled segment
+          // of the locked lane until Pip clears it, even on a short sweep.
+          const len=hypot(f.crownEcho.x-a.x,f.crownEcho.z-a.z);
+          const u=sin(a.yaw),v=cos(a.yaw);
+          if(len>.15){
+            const cx=a.x+u*len*.5,cz=a.z+v*len*.5;
+            d.strip(cx,cz,2*r,len,a.yaw,berry,.18);
+            for(const side of [-1,1]){
+              const dx=v*side*(r-.07),dz=-u*side*(r-.07);
+              d.strip(cx+dx,cz+dz,.135,len,a.yaw,coral,.81);
+            }
+            for(let i=r+.41;i<len-.34;i+=1.57){
+              d.arrow(a.x+u*i,a.z+v*i,a.yaw,.96,berry,.85);
+              d.arrow(a.x+u*i,a.z+v*i,a.yaw,.72,cream,.89);
+            }
+          }
+        }
         d.disk(a.x,a.z,r,coral,.33);
         d.arc(a.x,a.z,r,.2,berry);
         d.arc(a.x,a.z,r-.043,.11,gold);
-        for(let j=0;j<4;j++)d.arc(a.x,a.z,r-.19,.095,cream,.97,j*PI/2+t*9,.87);
+        if(a===lead&&a.phase==='spin')spinArrows(d,a,r,this.reduce);
+        else for(let j=0;j<4;j++)d.arc(a.x,a.z,r-.19,.095,cream,.97,j*PI/2+t*9,.87);
       }
       if(sweep||(a.phase==='strike'&&['kick','saw','mimic'].includes(a.mode)))this.wake(a,gold,.86);
       // Wake the sentry rig a little before the 11.5-unit trigger.
@@ -1350,8 +1387,8 @@ export class View {
       const yaw=turn?a.yaw-turn*Math.atan2(sin(a.yaw),cos(a.yaw)):a.yaw;
       const duetAge=a===lead&&a.hp&&t-a.duetAt<.42?t-a.duetAt:Infinity;
       this.actor(a.kind,bow?leadX:a.x,bow?leadZ:a.z,a.y+(a.level||0),yaw,1,
-        {...a,time:t,yaw,standby,guarded,echo,duetAge,reduce:this.reduce,flash:a.flash*12});
-      if(a.kind==='bruiser')gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
+        {...a,time:t,yaw,standby,guarded,crown:a===lead,echo,duetAge,reduce:this.reduce,flash:a.flash*12});
+      if(a.kind==='bruiser'&&!spent)gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
     }
     if(f.city)d.surface(f.surface,f.height);
     if(f.crownEcho)this.echoMarks(f.crownEcho,t);
@@ -1391,7 +1428,7 @@ export class View {
         d.arc(wave.x,wave.z,r-.43,.093,cream,a,i*PI/3,.73);
     }
     const aim=f.targetFoe;
-    if(aim?.hp&&aim.y>=-.35&&(!f.crownEcho||f.crownEcho.phase==='spin')){
+    if(aim?.hp&&aim.y>=-.35&&!f.crownEcho){
       // Two open brackets, never a second complete danger ring.
       const r=aim.r+.33+.05*sin(t*7);
       for(const side of [-1,1]){
@@ -1593,7 +1630,12 @@ export class View {
     const h=f.hero,due=catchIn(f);
     if(h.hp&&h.y>=0&&due<.42&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'){
       const early=clamp((due-GUARD)/(.42-GUARD));
-      const [cx]=this.screen(h.x,.093,h.z);
+      const [cx,cy]=this.screen(h.x,.093,h.z);
+      if(f.lesson?.label){
+        const y=min(850,cy+98);
+        const w=drawCatchCue(c,f.lesson,cx,y,this.reduce);
+        reserve(cx,y,w,39);
+      }
       for(const side of [-1,1]){
         const [x,y]=this.screen(h.x+side*(1.03+.74*early),.093,h.z);
         const r=clamp(abs(x-cx)*.29,17,27)*(early?.78:1);

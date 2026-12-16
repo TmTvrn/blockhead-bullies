@@ -99,7 +99,11 @@ export function yardTip(f){
   // Match the foot diamonds for both incoming attacks and machinery.
   if(!h.parry&&h.phase!=='dash'&&h.phase!=='stun'&&catchIn(f)<.42)
     return 'Tap X when the diamonds turn mint';
-  if(f.bell)return f.bell.index===finale?'V to challenge the Bruiser':'V to free '+singers[f.bell.index];
+  if(f.bell){
+    if(f.bell.index===finale)return 'V to challenge the Bruiser';
+    const charged=h.riposte>0;
+    return 'V to free '+singers[f.bell.index]+'   ·   '+(charged?'Encore earns gold!':'Save a catch for gold');
+  }
   // Warn on approach. A singer can still be talking as Pip reaches the gap.
   if(Math.abs(h.x-spring.x)<spring.w/2){
     const south=h.move&&Math.cos(h.moveYaw)>.45;

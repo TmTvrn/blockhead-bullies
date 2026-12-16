@@ -172,6 +172,10 @@ nav button{padding:0}
 
 /* Keep the route name over the right wing, clear of the Crown and the
    top of the overhead map. Each bell matches its lock on the bridge. */
+#hud.catchNow #guard kbd,#hud.catchNow #parry{
+  color:#10162e;background:var(--mint);opacity:1;
+  outline:.32cqw solid white;outline-offset:.16cqw;box-shadow:0 0 0 .72cqw #11162f
+}
 #hud.isles .stats{gap:.72cqw}
 #hud.isles .stats>div{display:flex;align-items:center;justify-content:center;height:3.16cqw;background:#171c36ed;box-shadow:0 .22cqw #0c1026}
 #hud.isles #route{position:relative;left:auto;translate:none;margin-left:auto;min-width:17.4cqw;font-size:1.33cqw;box-shadow:0 .22cqw var(--paint,#fff0c9)}

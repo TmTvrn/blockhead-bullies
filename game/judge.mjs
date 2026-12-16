@@ -24,7 +24,7 @@ export async function runGauntlet(chromium,dir,file,continuous=false){
     await page.goto(pathToFileURL(file).href+'?qa=1');
     if(await page.evaluate(()=>navigator.onLine))throw Error('Offline browser required');
     const log=[];
-    for(let i=0;i<32;i++){
+    for(let i=0;i<64;i++){
       const {continuous:report,...state}=await page.evaluate(([i,mode])=>window.qa.run(i,mode),[i,continuous]);
       const key=String(i).padStart(2,'0')+'_'+state.label;
       const {submitMs,calls,triangles,sparks,warningVertices,...simulation}=state;

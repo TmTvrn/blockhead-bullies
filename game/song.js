@@ -103,7 +103,8 @@ export class Song extends Fight {
     }
     if(more||this.foes.length)return;
     if(this.index===finale){
-      this.score+=this.hero.hp*250;
+      this.healthBonus=this.hero.hp*250;
+      this.score+=this.healthBonus;
       this.status='win';
       this.event('win',this.hero);
       return;

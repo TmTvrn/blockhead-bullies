@@ -55,3 +55,17 @@ test('the curtain call explains the catch, names a missing singer or celebrates 
   assert.match(goldRecap(6),/Kit/);
   assert.match(goldRecap(7),/All three/);
 });
+
+test('an Encore already flying at a defender is no longer banked for the bell',()=>{
+  const f=new City(undefined,1,0,0,true,true);
+  const deck=f.layout.decks[1];
+  Object.assign(f.hero,{x:deck.bx,z:deck.bz+1,chord:1,riposte:1});
+  f.settle({p:deck,y:deck.y});
+  f.tune(1);
+  f.guide();
+  assert.match(f.tip,/Encore earns gold/);
+  f.hero.riposte=f.hero.chord=0;
+  for(const hand of f.hands)Object.assign(hand,{phase:'out',power:true});
+  f.guide();
+  assert.match(f.tip,/Save a catch for gold/);
+});

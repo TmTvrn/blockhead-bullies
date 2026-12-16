@@ -205,3 +205,40 @@ test('only a successful Echo catch plays the collected gold voices',()=>{
     assert.deepEqual(heard,golden&&parry?[golden]:[]);
   }
 });
+
+test('the opening Fury leap lands opposite Pip before the spin begins tracking',()=>{
+  for(const side of [-1,1]){
+    const f=duel(),a=f.foes[0],events=[];
+    f.emit=e=>events.push(e);
+    Object.assign(f.hero,{x:side*3,z:1.5});
+    Object.assign(a,{enraged:true,phase:'roar',p:.995,duration:1.25,cycle:0,from:{x:0,z:0,yaw:0}});
+    const idle={x:0,z:0};
+    f.step(idle);
+    assert.equal(a.phase,'bound');
+    const goal={...a.landing};
+    assert.equal(Math.sign(goal.x),-side);
+    let peak=0;
+    for(let n=0;n<80&&a.phase==='bound';n++){
+      assert.ok(f.crownGuard);
+      assert.equal(catchIn(f),Infinity);
+      assert.deepEqual(a.landing,goal);
+      peak=Math.max(peak,a.y);
+      f.step(idle);
+    }
+    assert.ok(peak>1.5);
+    assert.deepEqual([a.x,a.z,a.y],[goal.x,goal.z,0]);
+    assert.equal(a.phase,'wind');
+    assert.equal(a.mode,'spin');
+    assert.ok(!a.locked&&f.crownEcho.phase==='spin');
+    assert.equal(events.filter(e=>e.type==='land').length,1);
+    for(let n=0;n<90&&!a.locked;n++)f.step(idle);
+    const mark=[a.yaw,f.crownEcho.x,f.crownEcho.z];
+    assert.ok(a.locked);
+    assert.ok(Math.hypot(f.crownEcho.x-a.x,f.crownEcho.z-a.z)>9);
+    for(let n=0;n<50;n++){
+      f.step({x:0,z:1});
+      assert.deepEqual([a.yaw,f.crownEcho.x,f.crownEcho.z],mark);
+    }
+    assert.equal(f.hero.hp,f.hero.max);
+  }
+});

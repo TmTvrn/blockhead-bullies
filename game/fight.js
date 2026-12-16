@@ -205,7 +205,7 @@ export class Fight {
   }
   get crownGuard(){
     const a=this.crownDuel;
-    return !!(a&&!a.deflected&&['wind','jab','hook','spin','flat'].includes(a.phase));
+    return !!(a&&!a.deflected&&['bound','wind','jab','hook','spin','flat'].includes(a.phase));
   }
   // One continuous run. The schedule advances in place and never resets the hero.
   spawn(index,pack){
@@ -839,7 +839,31 @@ export class Fight {
         this.rings.push({x:a.x,z:a.z,r:RING.start,passed:false});
         this.event('spell',a);
       }
-      if(a.p===1)phase(a,'idle',.12);
+      if(a.p===1){
+        if(a===this.crownDuel){
+          // Push off the downbeat and land on the open wing. This gives
+          // the first Fury spin a runway even when Pip hugged the center.
+          a.from={x:a.x,z:a.z,yaw:a.yaw};
+          a.landing={x:h.x<0?6.3:-6.3,z:clamp(.43*h.z,1.85)};
+          a.contacts.clear();
+          a.locked=a.deflected=false;
+          phase(a,'bound',60/111);
+          this.event('jump',a);
+        }else phase(a,'idle',.12);
+      }
+      return;
+    }
+    if(a.phase==='bound'){
+      const u=min(1,a.p/.84),drift=u*u*(3-2*u);
+      a.x=mix(a.from.x,a.landing.x,drift);
+      a.z=mix(a.from.z,a.landing.z,drift);
+      a.y=6.4*u*(1-u);
+      const turn=max(0,(a.p-.55)/.45);
+      const facing=atan2(h.x-a.landing.x,h.z-a.landing.z);
+      a.yaw=a.from.yaw*(1-drift)+facing*turn*turn*(3-2*turn);
+      a.vx=a.vz=0;
+      if(last<.84&&a.p>=.84)this.event('land',a,'',.72);
+      if(a.p===1)this.prepare(a);
       return;
     }
     if(a.phase==='idle'){

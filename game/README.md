@@ -16,7 +16,7 @@ Double-click `dist/index.html` in a WebGL 2 browser. To choose a different desti
 
 ## First run
 
-Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, catch a hit with X as the two diamonds turn mint. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the mint arrows and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
+Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, release movement and tap X as the two diamonds turn mint. The first chance to catch a blow slows down and shows the button below Pip. The lesson runs once per page load. On touch, tap Prism. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the mint arrows and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
 
 - **Breaker Beach** starts you between two giant presses. Sidestep a Pogo Bonk so he lands on his twin. Claw Pincer Crawler and the tide pools click twice before they snap. Jump or catch the claws to reach Kit.
 - **Sawtooth Glacier** is west. Run north over the spring or use C at the gap. Jump the moving saw, sidestep the Frost Dasher and watch for the Bunker's returning ice blades. Move diagonally out of Death Roll's ice cross. Get off the snowflake before the ice falls, or catch it with X. Free Otto.
@@ -30,7 +30,7 @@ Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an o
 
 Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
 
-At half health the Bruiser’s first spin leaves **Crown Echo** behind. The singers call out three beats in gate order. Their colors fill the organ keys from left to right. Jump the wave or catch its edge when the two diamonds turn mint. Knocking out the Bruiser silences the wave.
+At half health, clear the shockwave and watch the Bruiser leap to one side. Jump or catch his spin across the stage. The landing leaves **Crown Echo** behind. The singers call out three beats in gate order. Their colors fill the organ keys from left to right. Jump the wave or catch its edge when the two diamonds turn mint. Knocking out the Bruiser silences the wave.
 
 Press **F** to see the islands, the heart and the two routes into Crown Peak. When a bell opens you can choose whether to fight the remaining bullies or make a run for it.
 

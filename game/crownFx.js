@@ -95,6 +95,21 @@ export function punchGlint(d,{mode,yaw,p},x,z,r,reduce){
   }
 }
 
+// Two opposing curved arrows show the spin inside its existing lane.
+// Keep the tips on the outer flanks where the two bodies can't hide both.
+export function spinArrows(d,a,r,reduce){
+  const move=reduce?0:a.phase==='wind'?ease((a.p-.51)/.49)-1:sin(a.p*4*PI);
+  const radius=r-.49;
+  for(const side of sides){
+    const angle=a.yaw+side*PI/2+.37+.34*move;
+    d.arc(a.x,a.z,radius+.18,.36,ink,1,angle-1.13,1.13);
+    d.arc(a.x,a.z,radius+.082,.164,ivory,1,angle-1.07,1.06);
+    const x=a.x+radius*sin(angle),z=a.z+radius*cos(angle);
+    d.arrow(x,z,angle+PI/2,.98,ink);
+    d.arrow(x,z,angle+PI/2,.7,classic.gold);
+  }
+}
+
 // Local knuckle positions. The jab snaps onto the centerline by the first
 // active frame. The right arm winds in from a wider radius, then sweeps a
 // constant distance inside the hook's live edge. The trail uses this too.

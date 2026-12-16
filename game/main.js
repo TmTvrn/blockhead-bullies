@@ -1,3 +1,4 @@
+import {FirstCatch} from './firstCatch.js';
 import {demoInput} from './demo.js';
 import {ArcadeAudio} from './audio.js';
 import {Fight,STEP,PARRY,MAX_HP,roster,rounds} from './fight.js';
@@ -29,6 +30,7 @@ let mask=readVoices(load('chorus'),load('voices')),records=Number(load('records'
 let unlocked=count(mask),cleared=load('dawn')==='yes',stop=nextStop(mask);
 const rescued=i=>i===finale?cleared:found(mask,i);
 const touch=matchMedia('(pointer:coarse)').matches;
+const firstCatch=new FirstCatch(touch);
 const chapters=[];
 for(const [index,[title]] of districts.entries()){
   const row=$('songs').appendChild(document.createElement('div'));
@@ -132,6 +134,10 @@ function explore(at=nextStop(mask),returning=false,short=null){
     new City(emit,mask,records,at,returning||found(mask,at));
   game.short=short;
   if(short)game.heart=short.heart;
+  if(short&&!short.mask&&!firstCatch.done){
+    firstCatch.reset();
+    game.lesson=firstCatch;
+  }
   select('fight');lag=0;
   if(!returning)snd.play('start');
   hud();
@@ -262,7 +268,7 @@ function end(){
     write('banner',win?'Crown down!':'One more time!');
     write('recap',win?goldRecap(s.golden)+'\n'+
       (game.parries+s.parries)+' catches   ·   '+(game.kos+s.kos)+' KOs'+(s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':'')+
-      '   ·   '+game.score.toLocaleString('en-US')+' boss pts':
+      '   ·   '+game.score.toLocaleString('en-US')+' boss pts ('+game.healthBonus.toLocaleString('en-US')+' health bonus)':
       (game.city?'Retry at your last bell with full health.':'Retry the Bruiser with full health.'));
     write('again',win?'Play again':'Retry');write('reset','Restart isles');
     write('menu','Title');show('reset',!win);
@@ -346,6 +352,7 @@ function hud(){
   $('guard').classList.toggle('charging',!!f.hero.parry);
   $('guard').style.setProperty('--ready',(100-100*f.hero.parry/PARRY)+'%');
   $('parry').classList.toggle('charging',!!f.hero.parry);
+  $('hud').classList.toggle('catchNow',!!f.lesson?.ready&&!overview);
   const primed=f.hero.riposte>0;
   $('strike').classList.toggle('primed',primed);
   $('punch').classList.toggle('primed',primed);
@@ -496,6 +503,7 @@ function tick(){
   const press={...heading(),guardDirection,hit:hitTouch||keys.has('KeyV')||tap>0,
     dash:dash>0,dashDirection,jump:jump>0,parry};
   game.step(demo?demoInput(game):press);
+  game.lesson?.step(game,overview);
   if(game.short)game.short.heart=game.heart;
   if(game.city){
     if(game.short){
@@ -529,7 +537,10 @@ function frame(now){
   const dt=Math.min(.085,(now-old)/1000);
   old=now;clock+=dt;
   if(screen==='fight'){
-    lag+=dt;
+    // Exit the lesson on the input edge. Even the first guard or jump
+    // after a slow frame is accepted at the regular tick rate.
+    const rate=parry||dash>0||jump>0||overview?1:game.lesson?.rate??1;
+    lag+=dt*rate;
     while(lag>=STEP){lag-=STEP;tick()}
     hud();
     if(game.status==='win'||game.powerDown>=.91)end();

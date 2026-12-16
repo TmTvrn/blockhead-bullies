@@ -39,6 +39,9 @@ export function demoInput(f){
       // how to hold the first catch, then fire both hands on the second.
       if(h.chord===1&&!open(aim)&&(aim.mode==='jab'||aim.mode==='hook'&&!aim.deflected))move.hit=false;
       if(h.counter&&f.crownGuard)move.hit=true;
+      // Don't chase the leap. Stay on the open side and make the boss
+      // come to us, with room to jump the incoming sweep on reaction.
+      if(aim.phase==='bound'||aim.phase==='wind'&&f.crownEcho?.phase==='spin')steer(0,0);
     }
   }
 
@@ -124,8 +127,13 @@ export function demoInput(f){
     // Jump the first sweep, then catch its echo on the diamond cue.
     const due=catchIn(f);
     if(f.crownEcho.beat>=2)move.hit=false;
+    // Back off the landing during the count. A little space gives the
+    // wave time to travel and keeps the player outside the following jab.
+    const e=f.crownEcho;
+    const safeX=e.x+(e.x>0?-5:5);
+    steer(safeX-h.x,Math.min(3.3,e.z+2.5)-h.z);
     if(due<.42)steer(0,0);
-    if(due<.08)guard(f.crownEcho);
+    if(due<.08)guard(e);
   }else if(!move.parry&&!h.jump){
     for(const wave of f.rings)if(!wave.passed&&distance(wave)-wave.r<1.82)move.jump=true;
   }

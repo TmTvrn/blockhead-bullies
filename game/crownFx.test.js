@@ -175,3 +175,21 @@ test('Duet recoil yields to attack tells, the echo count, roar, knockout and bow
     assert.deepEqual(sample(.13),sample(),phase);
   }
 });
+
+test('the Crown spin holds eye contact from either wing without stopping the fists',()=>{
+  const {root,pose}=makeActor('bruiser');
+  const face=root.getObjectByName('face'),hand=root.getObjectByName('hookGlove');
+  for(const yaw of [-3.13,-1.6,0,1.6,3.13]){
+    root.rotation.y=yaw;
+    let last,travel=0;
+    for(let i=0;i<=60;i++){
+      pose({phase:'spin',mode:'spin',crown:true,guarded:true,enraged:true,yaw,p:i/60,time:i/60});
+      const front=face.getWorldDirection(new Vector3());
+      assert.ok(front.dot(new Vector3(0,19,24).normalize())>.84);
+      const tip=hand.getWorldPosition(new Vector3());
+      if(last)travel+=tip.distanceTo(last);
+      last=tip;
+    }
+    assert.ok(travel>36);
+  }
+});
