@@ -49,8 +49,8 @@ export function populateYard(mask){
   // Keep the first two hammers a beat apart. The crab guards the tide
   // pools beyond the presses and joins only as Pip approaches the bell.
   bully('bonk',start,-2.65,.67,1.32);
-  bully('bonk',start,2.82,-.93,2.64);
-  bully('pincer',start,-.86,-7.23,.76);
+  bully('bonk',start,3.4,-2.2,2.64);
+  bully('pincer',start,-4.3,-8.8,.76);
 
   bully('saw',left,-10.45,-24.7,.67,'frost');
   bully('bunker',left,-26.8,-23.5,1.24,'frost');
@@ -98,7 +98,7 @@ export function yardTip(f){
   if(!f.started)return 'X catches   ·   Move + X dashes   ·   Hold V to fire';
   // Match the foot diamonds for both incoming attacks and machinery.
   if(!h.parry&&h.phase!=='dash'&&h.phase!=='stun'&&catchIn(f)<.42)
-    return 'Tap X when the diamonds meet';
+    return 'Tap X when the diamonds turn mint';
   if(f.bell)return f.bell.index===finale?'V to challenge the Bruiser':'V to free '+singers[f.bell.index];
   // Warn on approach. A singer can still be talking as Pip reaches the gap.
   if(Math.abs(h.x-spring.x)<spring.w/2){

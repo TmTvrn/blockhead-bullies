@@ -278,7 +278,7 @@ export class City extends Fight {
     const west=!found(this.mask,base+1), enemy=this.targetFoe;
     const trap=this.nearby.find(m=>m.phase==='wind'&&distance(m,h)<m.r+1.8);
     this.tip=near?i===finale?'V to ring midnight':'V to free '+route[i].name:
-      trap?trap.kind==='saw'?'C over the teeth · X to catch':'Catch with X as the diamonds meet':
+      trap?trap.kind==='saw'?'C over the teeth · X to catch':'X when diamonds turn mint':
       h.riposte>0?'V to fire both hands · Encore!':
       p.gap?'Run over the spring · C or dash across the break':
       this.flashTime>0?this.message:
@@ -305,12 +305,20 @@ export class City extends Fight {
     }
     // A bell has targeting priority. Let a banked Encore carry through
     // the rescue and make breathing room without cancelling locked attacks.
-    if(power&&this.compact)this.pulse={x:bell.x,z:bell.z,at:this.time,hit:new Set(),bell:true};
+    const gold=power&&this.compact;
+    if(gold){
+      this.pulse={x:bell.x,z:bell.z,at:this.time,hit:new Set(),bell:true};
+      // Like the rescued singers, gold notes survive a retry at this bell.
+      if(this.short)this.short.golden|=bit(i);
+    }
     this.mask|=bit(i);this.voices=count(this.mask);this.checkpoint=i;
     this.sungAt=this.time;
     h.hp=min(MAX_HP,h.hp+1);h.inv=max(h.inv,.64);
     this.event('rescue',bell,route[i].name.toUpperCase()+'!');
-    this.say(route[i].name+'   “'+(this.compact?islandLines[i]:route[i].line)+'”',3.15);
+    if(gold)this.event('goldNote',bell,'',1+i);
+    const line=gold&&this.short?.golden===bit(i)?'A gold note! You saved that catch for me!':
+      this.compact?islandLines[i]:route[i].line;
+    this.say(route[i].name+'   “'+line+'”',3.15);
   }
   step(input,dt=STEP){
     if(this.status!=='live')return;

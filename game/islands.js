@@ -590,7 +590,7 @@ function belfry(){
       hinge.rotation.z=awake&&!reduce?(.26+swing)*sin(PI*t*111/60-i*1.87):0;
     }
   }
-  return {root,update};
+  return {root,note,update};
 }
 
 export function makeIslands(){
@@ -603,7 +603,7 @@ export function makeIslands(){
     for(const p of yard.decks)if(p.type==='court')shelf(draw,p);
     beach(draw);
   }),peaks,lava,crown.root,embers.mesh);
-  return {root,update(t,mask,reduce,z,overview,x,last,at){
+  return {root,note:crown.note,update(t,mask,reduce,z,overview,x,last,at){
     crown.update(t,mask,reduce,last,at);
     play(t,mask,reduce,overview,last,at);
     embers.update(t,reduce,z,overview,x);

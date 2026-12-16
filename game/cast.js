@@ -713,6 +713,16 @@ function buildBruiser(part,body,face){
   });
   return (t,k,p,m,w,c)=>{
     const {mode,anger,roar,tuck}=c, recover=k==='recover';
+    // Hit-stop holds the wince at age zero. The second beat can continue
+    // from a caught hook into its opening, but never through the next tell.
+    const age=c.duetAge;
+    const duet=age>=0&&age<.42&&c.echo<0&&(k==='idle'||recover&&mode!=='flat'||
+      c.deflected&&(k==='jab'||k==='hook'));
+    const crush=duet?1-ease((age-.021)/.07):0;
+    const spring=duet&&!c.reduce?beat(age,.021,.13,.158,.314):0;
+    const settle=duet&&!c.reduce?beat(age,.265,.333,.34,.42):0;
+    const press=(c.reduce?.36:1)*crush+.23*settle;
+    const jolt=press+spring;
     // A caught punch is spent, but a second punch may still follow. Fold
     // the striking arm up and back without moving the upcoming attack.
     const blocked=c.deflected&&(k==='jab'||k==='hook')?ease((c.time-c.deflectAt)/.057):0;
@@ -786,7 +796,29 @@ function buildBruiser(part,body,face){
       chest.scale.y*=1+.052*lift-.15*clap;
       head.rotation.z+=.143*lift;
     }
-    act(clap>.52?'bellow':lift>.23?'smug':call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
+    chest.position.x=0;
+    if(duet){
+      // Pitch the pyramid along the shot without moving its floor anchor.
+      // Open both shoulders toward the camera and let the head lag behind.
+      const side=sin(c.duetYaw-c.yaw),ahead=cos(c.duetYaw-c.yaw);
+      const bend=.32*spring-.13*press,open=-.68*sin(c.yaw)*jolt;
+      chest.position.x=side*.48*spring;
+      chest.position.z=ahead*.48*spring;
+      chest.position.y+=.45*spring-.5*press;
+      chest.scale.x*=1+.22*press;
+      chest.scale.y*=1-.255*press+.118*spring;
+      chest.scale.z*=1+.16*press;
+      chest.rotation.x+=ahead*bend;
+      chest.rotation.z-=side*bend;
+      chest.rotation.y+=open;
+      head.position.y+=.145*spring;
+      head.scale.multiplyScalar(1+.173*jolt);
+      head.rotation.x-=.77*ahead*bend;
+      head.rotation.y-=.81*open;
+      head.rotation.z+=side*bend-.18*spring;
+    }
+    if(duet&&age<.35)act(age<.052?'stun':age<.26?'shock':'dazed');
+    else act(clap>.52?'bellow':lift>.23?'smug':call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
       anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
     for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
       fist.geometry=c.guarded?cuff:bare;
@@ -808,13 +840,18 @@ function buildBruiser(part,body,face){
         shoulder.rotation.z+=(Math.atan2(d*arm.y,Math.hypot(arm.x,arm.z))-shoulder.rotation.z)*weight;
         stretch+=(1+(arm.length()-.788)/.716-stretch)*weight;
       }
+      if(duet){
+        shoulder.rotation.y*=1-jolt;
+        shoulder.rotation.z=shoulder.rotation.z*(1-jolt)+d*(.87*spring-.41*press);
+        stretch+=.41*spring+.23*press;
+      }
       stem.scale.x=stretch;
       fist.position.x=d*(.788+.716*(stretch-1));
       fist.rotation.x=.384*pull*d+(k==='spin'?p*4*PI:0)+.543*roar;
       fist.scale.setScalar(1+.212*anger+.185*roar+(d===cock?.155*load+.113*firing:0));
-      foot.rotation.z=d*(.452+.493*spin+.249*roar);
+      foot.rotation.z=d*(.452+.493*spin+.249*roar+.43*spring);
       foot.rotation.x=.503*m*d*sin(t*11)+spin*1.32+coil+.884*tuck+.531*reel*d;
-      foot.position.y=-1.349+.21*load+.31*spin+1.198*flat+.132*m*max(0,d*sin(t*11))+.284*inhale;
+      foot.position.y=-1.349+.21*load+.31*spin+1.198*flat+.132*m*max(0,d*sin(t*11))+.284*inhale+.24*press;
       if(marquee){
         const up=d>0?1-call:call;
         shoulder.rotation.z=d*(.39+up*.42+.2*answer+.07*sin(bar*PI+d));
@@ -1638,7 +1675,7 @@ export function makeActor(kind,element){
   let lastRig=kind,stagger=0;
   function pose({time:t=0,phase:k='idle',p=0,move:m=0,flash=0,mode='',swing=0,jump=0,enraged=false,yaw=0,locked=false,travel=0,stamp,
                  moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind,
-                 deflected=false,deflectAt=-Infinity,guarded=false,echo=-1}={}){
+                 deflected=false,deflectAt=-Infinity,guarded=false,echo=-1,duetAge=Infinity,duetYaw=yaw+PI,reduce=false}={}){
     // City names copies kind#1, kind#2, ... Offset blinks and walking
     // cycles while keeping attack progress and hit-stop on the shared clock.
     if(lastRig!==rigKey){
@@ -1648,6 +1685,7 @@ export function makeActor(kind,element){
     const loop=t+stagger;
     c.time=t;
     c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;c.echo=echo;
+    c.duetAge=duetAge;c.duetYaw=duetYaw;c.reduce=reduce;
     if(previous!==k||t<lastT){
       blendStart=-Infinity;
       const cancel=kind==='hero'&&previous==='fire'&&(k==='parry'||k==='dash');

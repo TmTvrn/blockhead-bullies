@@ -5,7 +5,7 @@ import {Song,code,districts,route,finale,place} from './song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js';
 import {View} from './view.js';
 import {logo} from './logo.js';
-import {makeMarquee,makeSingers,duelCue} from './marquee.js';
+import {makeMarquee,makeSingers,duelCue,goldRecap} from './marquee.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
@@ -93,6 +93,7 @@ function select(next){
   show('hud',next==='fight');show('pause',next==='fight');
   show('modal',paused||next==='end');
   write('recordVal',pad(high));
+  snd.golden=view.golden=game?.short?.golden||0;
   snd.music(next==='fight');
   if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur();
 }
@@ -104,6 +105,7 @@ function change(n){
 }
 function emit(e){
   if(e.type==='boss')snd.intensity(true);
+  if(e.type==='rescue')snd.golden=view.golden=game?.short?.golden||0;
   view.event(e);
   const pan=e.type==='echoBell'?[0,-.72,-.45,.72][e.power]:
     game?.city?Math.max(-1,Math.min(1,(e.x-game.hero.x)/11)):e.x/10;
@@ -135,7 +137,7 @@ function explore(at=nextStop(mask),returning=false,short=null){
   hud();
 }
 function alley(){
-  explore(0,false,{mask:0,heart:0,parries:0,kos:0});
+  explore(0,false,{mask:0,golden:0,heart:0,parries:0,kos:0});
 }
 function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
   show('menu',true);
@@ -210,7 +212,7 @@ function pause(){
   const controls=touch?'Aim follows the nearest bully. Hold Shoot to fire. Jump over low attacks.':'Arrows or WASD move  ·  C jumps  ·  Hold V to shoot  ·  Auto-aim nearest  ·  F changes view';
   const guard=touch?'Tap Prism':'Tap X';
   const lesson=game.relay?'Jump across the keys. Stand still on the last one. '+guard+' as the ring touches you.':
-    controls+'\n'+guard+' at impact to catch. Move with it to dash. Fire after a catch for Encore.\nMint diamonds meet your feet on the catch. Save two catches for a Duet or three for a heal.';
+    controls+'\n'+guard+' at impact to catch. Move with it to dash. Fire after a catch for Encore.\nTap when the diamonds turn mint. Save two catches for a Duet or three for a heal.';
   write('recap',game.relay?lesson:(touch?touchPrompt(game.tip,$('punch').textContent):game.tip)+'\n'+lesson);
 }
 function finishStop(win){
@@ -256,9 +258,9 @@ function end(){
       $('modal').classList.add('dawn');
       snd.intensity(false);snd.music(true);
     }
-    write('result',win?'Crash Isles   /   Crown Peak':game.title);
+    write('result',win?'Crash Isles   /   '+(s.golden===7?'Golden chorus':'All three voices rescued'):game.title);
     write('banner',win?'Crown down!':'One more time!');
-    write('recap',win?'Kit, Otto and Nell are singing. Even the Bruiser knows the tune.\n'+
+    write('recap',win?goldRecap(s.golden)+'\n'+
       (game.parries+s.parries)+' catches   ·   '+(game.kos+s.kos)+' KOs'+(s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':'')+
       '   ·   '+game.score.toLocaleString('en-US')+' boss pts':
       (game.city?'Retry at your last bell with full health.':'Retry the Bruiser with full health.'));

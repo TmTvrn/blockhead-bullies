@@ -4,7 +4,7 @@ import {catchIn} from './timing.js';
 import {SKATE} from './rotor.js';
 import {KILN,coalArc} from './kiln.js';
 import {SCORE} from './spellguard.js';
-import {makeRelayView,solid,bell} from './relayView.js';
+import {makeRelayView,solid,bell,note} from './relayView.js';
 import {makeRocket,makeFire,flyRocket,rocketBursts} from './rockets.js';
 import {makePrism,posePrism,spectrum} from './prism.js';
 import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
@@ -13,7 +13,7 @@ import {crownRoar,gloveSweep,punchGlint} from './crownFx.js';
 import {makeRoom} from './room.js';
 import {makeOverture,overture} from './overture.js';
 import {CityView,voiceCrest} from './cityView.js';
-import {voiceColors} from './palette.js';
+import {voiceColors,stageOrder} from './palette.js';
 import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc,ECHO} from './fight.js';
 
 const {sin,cos,PI,min,max,abs,hypot}=Math;
@@ -229,7 +229,12 @@ export class View {
     this.choir=instances(this.scene,singer(),24);
     this.choir.name='Rescued singers';
     // Left to right as on the Crown gate. Each crest is part of the bell.
-    this.trio=[1,0,2].map(singer);
+    this.trio=stageOrder.map(singer);
+    const prize=solid((box,drum)=>note(box,drum,gold),new T.MeshBasicMaterial({vertexColors:true}));
+    for(const singer of this.trio){
+      singer.userData.prize=prize.clone();
+      singer.add(singer.userData.prize);
+    }
     this.scene.add(...this.trio);
     this.hands=[makeHand(-1),makeHand(1)];
     this.prism=makePrism();
@@ -469,11 +474,11 @@ export class View {
       type==='spell'?0xe79aff:['arrive','land','jump'].includes(type)?cream:gold;
     if(type==='hurt')this.red=.2;
     if(label){
-      const time=type==='ko'?.77:.53;
+      const time=type==='ko'?.77:type==='rescue'?.76:.53;
       this.texts.push({x,z,label,time,duration:time,
         color:type==='hurt'?'#ff9066':label.includes('BANK')||color===mint?'#70ffe1':'#ffea53'});
     }
-    const count={clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
+    const count={goldNote:9,duetHit:14,clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
       fireClack:9,iceClack:9,heel:11,stamp:18,ice:15,parry:23,encore:11,guard:3,relayLand:4,rescue:24,bounce:12,blast:8,catch:5,
       jump:5,wall:7,spell:9,land:10,roar:25,boss:18,perfect:10,heal:8,lock:4,arrive:4}[type];
     if(!count)return;
@@ -481,11 +486,26 @@ export class View {
     // Damage can reach 18 on a Chorus. Keep the rail in frame as the
     // player chains catches and let the rays carry the extra weight.
     if(heavy&&!this.reduce)this.shake=max(this.shake,type==='smash'?min(.185,power*.047):power*(type==='land'?.047:.091));
+    if(type==='duetHit'&&!this.reduce)this.shake=max(this.shake,.187);
     const soft=['plant','skid','jump','land','dash','arrive','heal','heel','fireClack','iceClack'].includes(type);
     const rise=type==='rescue'||type==='heal'||type==='roar'||type==='boss';
     const n=this.reduce?Math.ceil(count*.42):count;
     for(let i=0;i<n;i++){
       const angle=i*2.4+this.random()*.32;
+      if(type==='goldNote'){
+        const dir=i*2*PI/n,dx=sin(dir),dz=cos(dir);
+        this.bits.push({x:x+dx*1.06,z:z+dz*1.06,y:(e.y||0)+1.17,angle:dir,dx:dx*2,dz:dz*2,
+          dy:5.5+1.16*cos(i*3),life:.59,age:0,color:i%3?gold:cream,size:.16,rise:true});
+        continue;
+      }
+      if(type==='duetHit'&&!this.reduce){
+        const yaw=e.yaw+1.15*sin(i*4.54),dx=sin(yaw),dz=cos(yaw);
+        const speed=5.7+4.8*this.random(),pitch=.72*sin(angle);
+        this.bits.push({x:x+dx*.81,z:z+dz*.81,y:e.y+1.6+pitch,
+          angle:yaw,pitch,dx:dx*speed,dz:dz*speed,dy:2+pitch*speed,
+          life:.22+.13*this.random(),age:0,color:i%3===1?cream:i%3?gold:0xff80df,size:.117});
+        continue;
+      }
       // Burst from the shell rather than inside Pip. A second and third
       // catch add more rays without a separate mesh or a full-screen flash.
       if(type==='parry'&&!this.reduce&&i<8+3*power){
@@ -504,7 +524,11 @@ export class View {
         size:heavy?.156:.097,rise});
     }
     if(this.bits.length>128)this.bits.splice(0,this.bits.length-128);
-    if(['lock','skid','guard','encore','hit','catch','clink'].includes(type))return;
+    if(type==='duetHit'){
+      this.hits.push({x,z,y:e.y||0,yaw:e.yaw,returnPower:power,color:mint,age:0,life:.399,r:2.46});
+      return;
+    }
+    if(['goldNote','lock','skid','guard','encore','hit','catch','clink'].includes(type))return;
     const blast=type==='blast'||type==='pop'||type==='pinch';
     this.hits.push({x,z,y:e.y||0,color,returnPower:type==='smash'&&power>=5?power:0,
       impact:type==='bonk'||type==='erupt'||blast,r:blast?power:type==='roar'?5:type==='bonk'?2.54:type==='erupt'?2.24:
@@ -561,18 +585,19 @@ export class View {
   // The two flight ribbons split apart at contact. Keep the center open
   // so the expression and the next incoming fist stay readable.
   returnBurst(e,p){
-    const duet=e.returnPower>6;
+    const duet=e.returnPower>6&&Number.isFinite(e.yaw);
     const strength=1-ease((p-.34)/.66);
     const step=this.reduce?.38:1-(1-p)**3;
-    const count=duet&&!this.reduce?10:6;
+    const count=duet&&!this.reduce?12:6;
+    const heading=duet?Math.atan2(sin(e.yaw),-.63*cos(e.yaw)):.27;
     for(let j=0;j<count;j++){
-      const angle=.27+2*PI*j/count;
+      const angle=heading+2*PI*j/count;
       const long=j%2===0;
-      const gap=1.04+step*(duet?1.28:.87);
+      const gap=(duet?1.53:1.04)+step*(duet?1.57:.87);
       const radius=gap*(long?1.11:.86);
       const x=e.x+radius*sin(angle),y=e.y+1.18+.78*radius*cos(angle),z=e.z-.63*radius*cos(angle);
       const color=j<count/2?0xff80df:gold;
-      const length=(duet?1.06:.78)*(long?1:.58)*strength;
+      const length=(duet?1.48:.78)*(long?1:.58)*strength;
       this.floor.fleck(x,y,z,angle,.245*strength,length,dark,strength);
       this.floor.fleck(x,y,z,angle,.156*strength,.88*length,color,strength);
       if(long)this.floor.fleck(x,y,z,angle,.07*strength,.72*length,cream,strength);
@@ -1115,6 +1140,15 @@ export class View {
         m.rotation.set(-.46,-side*.47,side*(.09-.17*hop-.32*sing));
       }
       m.scale.setScalar(bow?.84:.54+.15*sing);
+      const prize=m.userData.prize;
+      prize.visible=!!(this.golden&(1<<stageOrder[i]));
+      if(prize.visible){
+        // Keep quavers beside the crests, clear of the curtain-call title.
+        if(bow)prize.position.set(1.03,.53+.08*hop,.82);
+        else prize.position.set(.56,1.31+.14*hop,.35);
+        prize.rotation.z=-m.rotation.z-.13;
+        prize.scale.setScalar(bow?1.04:1.22+.29*sing);
+      }
     }
   }
   audience(count,t,short,echo){
@@ -1145,7 +1179,7 @@ export class View {
     const r=rise?e.wave.r:1.59+.57*(1-charge);
     for(let j=0;j<3;j++){
       const offset=j*arc-arc*1.5+.049;
-      const color=voiceColors[j===0?1:j===1?0:2];
+      const color=voiceColors[stageOrder[j]];
       if(rise){
         // The three notes leave a band of short piano keys inside
         // the moving wave. Its outside edge is still the collision line.
@@ -1276,7 +1310,7 @@ export class View {
         const r=a.r+.51;
         d.arc(a.x,a.z,r,.2,emerald,.89);
         d.arc(a.x,a.z,r-.038,.12,mint,1,PI,2*PI*(1-a.p));
-        if(a.phase==='stun'||a.deflected){
+        if((a.phase==='stun'||a.deflected)&&!(t-a.duetAt<.42)){
           // An inked pair of sparks rotates over a broken guard. Keep the
           // incoming attack paint on any other opponent that is still live.
           const spin=this.reduce?.5:t*8;
@@ -1290,7 +1324,7 @@ export class View {
             }
           }
         }
-      }else if(a.enraged&&a.hp){
+      }else if(a.enraged&&a.hp&&!f.crownEcho){
         for(let i=0;i<8;i++){
           const angle=i*PI/4+t*.84;
           d.arc(a.x,a.z,1.57,.22,coral,.98,angle,.53);
@@ -1314,7 +1348,9 @@ export class View {
       const echo=a===lead&&a.phase==='recover'&&t-a.echoAt<=ECHO.cue+ECHO.rest?(t-a.echoAt)/ECHO.cue:-1;
       const turn=echo<0?0:ease(echo/.29)*(1-ease((echo-1.01)/.23));
       const yaw=turn?a.yaw-turn*Math.atan2(sin(a.yaw),cos(a.yaw)):a.yaw;
-      this.actor(a.kind,bow?leadX:a.x,bow?leadZ:a.z,a.y+(a.level||0),yaw,1,{...a,time:t,yaw,standby,guarded,echo,flash:a.flash*12});
+      const duetAge=a===lead&&a.hp&&t-a.duetAt<.42?t-a.duetAt:Infinity;
+      this.actor(a.kind,bow?leadX:a.x,bow?leadZ:a.z,a.y+(a.level||0),yaw,1,
+        {...a,time:t,yaw,standby,guarded,echo,duetAge,reduce:this.reduce,flash:a.flash*12});
       if(a.kind==='bruiser')gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
     }
     if(f.city)d.surface(f.surface,f.height);
@@ -1355,7 +1391,7 @@ export class View {
         d.arc(wave.x,wave.z,r-.43,.093,cream,a,i*PI/3,.73);
     }
     const aim=f.targetFoe;
-    if(aim?.hp&&aim.y>=-.35){
+    if(aim?.hp&&aim.y>=-.35&&(!f.crownEcho||f.crownEcho.phase==='spin')){
       // Two open brackets, never a second complete danger ring.
       const r=aim.r+.33+.05*sin(t*7);
       for(const side of [-1,1]){

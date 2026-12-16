@@ -173,3 +173,35 @@ test('a slide clipped by the rail never advertises an impossible catch',()=>{
   assert.equal(a.phase,'recover');
   assert.equal(f.hero.hp,f.hero.max);
 });
+
+test('a caught hook recoils with the Duet while an active locked glove stays planted',()=>{
+  const f=duel(),a=f.foes[0],events=[];
+  f.emit=e=>{if(e.type==='duetHit')events.push(e)};
+  for(let n=0;n<7/STEP&&!events.length;n++)f.step(demoInput(f));
+  assert.equal(events.length,1);
+  assert.equal(events[0].power,11);
+  assert.equal(events[0].yaw,a.duetYaw);
+  assert.equal(a.duetAt,f.time);
+  assert.ok(a.deflected&&a.locked&&a.phase==='hook');
+  assert.ok(f.freeze>=.08);
+  assert.ok(a.vx*Math.sin(a.duetYaw)+a.vz*Math.cos(a.duetYaw)>7);
+  const distance=()=>Math.hypot(a.x-f.hero.x,a.z-f.hero.z);
+  const start=distance();
+  for(let n=0;n<.29/STEP;n++)f.step({x:0,z:0});
+  assert.ok(distance()>start+.45);
+  const live=duel(),foe=live.foes[0];
+  Object.assign(foe,{phase:'hook',locked:true,deflected:false,vx:0,vz:0});
+  live.damage(foe,11,live.hero,'',true,.5);
+  assert.deepEqual([foe.vx,foe.vz],[0,0]);
+});
+
+test('only a successful Echo catch plays the collected gold voices',()=>{
+  for(const [golden,parry] of [[0,true],[5,true],[7,true],[7,false]]){
+    const {f}=landing();
+    f.short.golden=golden;
+    const heard=[];
+    f.emit=e=>{if(e.type==='harmony')heard.push(e.power)};
+    for(let n=0;n<4/STEP&&f.crownEcho;n++)f.step({x:0,z:0,parry:parry&&catchIn(f)<.08});
+    assert.deepEqual(heard,golden&&parry?[golden]:[]);
+  }
+});

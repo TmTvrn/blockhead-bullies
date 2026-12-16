@@ -12,4 +12,6 @@ export const courts={
   2:{field:0x753b32,stamp:0x653239,rim:0x4c2630,accent:0xff9751,rock:0x492537},
   24:{field:0x614d80,stamp:0x715b90,rim:0x45346a,accent:0xff91ae,rock:0x392954}
 };
+// The physical order of the singers at the gate and on the Crown stage.
+export const stageOrder=[1,0,2];
 export const voiceColors=[courts[0].accent,courts[1].accent,courts[2].accent];

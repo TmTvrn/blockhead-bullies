@@ -183,6 +183,8 @@ nav button{padding:0}
 #chorus svg{display:block;width:2.15cqw;height:2.4cqw;color:#8b8599;transform:skew(6deg)}
 #chorus svg.here{color:#c3bdd0}
 #chorus svg.open,#chorus svg.saved{color:var(--paint)}
+#kit .note,#chorus svg:not(.golden) .note{display:none}
+#chorus .note{fill:var(--gold);stroke:#10152c;stroke-width:5;paint-order:stroke fill}
 #chorus svg.open:not(.saved){animation:ring .62s ease-in-out infinite alternate}
 @keyframes ring{to{transform:skew(6deg) translateY(-.32cqw) rotate(12deg)}}
 #brief{position:absolute;bottom:8.7%;left:50%;translate:-50% 0;display:flex;align-items:center;gap:1.1cqw;background:#171c36f5;transform:skew(-6deg);border-left:.38cqw solid var(--mint);box-shadow:0 .33cqw #0c1026;text-align:left;padding:.34cqw 1.6cqw .34cqw .92cqw;font-size:1.13cqw;letter-spacing:.04em;line-height:1.2}

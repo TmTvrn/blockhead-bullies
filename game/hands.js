@@ -135,7 +135,7 @@ function contact(f,hand){
     const bonus=hand.power?4+6*(hand.chord-1):h.counter?2:0;
     const label=hand.power?'ENCORE!':bonus?'COUNTER!':'';
     h.counter=0;
-    f.damage(a,(open?2:1)+bonus,h,label,hand.power);
+    f.damage(a,(open?2:1)+bonus,h,label,hand.power,hand.yaw);
     if(!hand.power)return true;
     encoreHits.add(a);
   }

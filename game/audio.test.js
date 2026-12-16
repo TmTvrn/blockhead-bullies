@@ -15,6 +15,7 @@ function studio(audio=new ArcadeAudio()){
       return {length,rate,getChannelData:()=>data};
     },
     createBufferSource:()=>({
+      playbackRate:{value:1},
       connect(channel){this.channel=channel},
       start(t){this.at=t},
       stop(t){this.off=t}
@@ -159,4 +160,33 @@ test('each rescue joins the running score on the original beat in either gate or
   audio.music(true);
   assert.equal(audio.loop.sources.length,4);
   assert.equal(audio.loop.islandParts,undefined);
+});
+
+test('gold bells keep their place in the count and add a harmonic to their own note',()=>{
+  const a=studio();
+  const play=(name,power)=>{
+    a.ctx.currentTime+=2;
+    a.play(name,0,power);
+    return Array.from(a.active).at(-1);
+  };
+  const plain=play('echoBell',2);
+  const ordinary=play('win');
+  a.golden=1;
+  const otto=play('echoBell',1),kit=play('echoBell',2),nell=play('echoBell',3);
+  assert.equal(otto.buffer,plain.buffer);
+  assert.equal(nell.buffer,plain.buffer);
+  assert.equal(kit.playbackRate.value,plain.playbackRate.value);
+  assert.equal(play('goldNote',1).playbackRate.value,kit.playbackRate.value);
+  assert.ok(otto.playbackRate.value<kit.playbackRate.value&&kit.playbackRate.value<nell.playbackRate.value);
+  const pcm=source=>source.buffer.getChannelData(0);
+  assert.equal(pcm(kit).length,pcm(plain).length);
+  assert.ok(pcm(kit).some((v,i)=>v!==pcm(plain)[i]));
+  assert.equal(kit.buffer,play('echoBell',2).buffer);
+  assert.equal(ordinary.buffer,play('win').buffer);
+  a.golden=7;
+  assert.notEqual(ordinary.buffer,play('win').buffer);
+  const chord=pcm(play('harmony',7));
+  const single=[1,2,4].map(i=>pcm(play('harmony',i)));
+  assert.ok(single.every(s=>s.some(Boolean)));
+  assert.ok(chord.every((v,i)=>Math.abs(v-single[0][i]-single[1][i]-single[2][i])<1e-6));
 });

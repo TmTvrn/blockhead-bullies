@@ -25,6 +25,8 @@ const samples=[
   ['hook',f=>boss(f)?.phase==='wind'&&boss(f).mode==='hook'&&boss(f).locked],
   ['duet',f=>f.hero.chord===2,16],
   ['counter',f=>f.hands.some(h=>h.phase==='out'&&h.chord===2),4],
+  ['contact',f=>boss(f)?.duetAt!=null,3],
+  ['recoil',f=>f.time-boss(f)?.duetAt>=.123],
   ['opening',f=>boss(f)?.phase==='recover',8],
   ['slip',f=>f.hero.counter>0&&f.hero.y>.42,6],
   ['fury',f=>boss(f)?.phase==='roar'&&boss(f).p>=.62],
@@ -128,7 +130,7 @@ export function createRun({current,reset,drawGame,snapshot,drive,view,finish}){
     if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
     const last=index===samples.length-1;
     return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
-      scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,tuned:f.tuned,
+      scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,tuned:f.tuned,golden:f.short?.golden||0,
       guard:f.crownGuard,charge:f.hero.chord,parries:f.parries+(f.city?0:f.short.parries),
       echo:f.crownEcho&&{phase:f.crownEcho.phase,beat:f.crownEcho.beat,r:f.crownEcho.wave?.r},
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,

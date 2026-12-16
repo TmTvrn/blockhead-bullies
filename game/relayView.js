@@ -87,13 +87,13 @@ export function bell(box,drum){
   for(const s of [-1,1])box(s*.48,-.16,.828,.14,.07,.04,copper);
 }
 
-function note(box,drum){
+export function note(box,drum,color=cream){
   box(-.08,-.14,-.095,.47,.375,.15,grape,.07);
   box(.065,.16,-.095,.197,.75,.15,grape);
   box(.22,.39,-.095,.46,.27,.15,grape,0,-.36);
-  box(-.08,-.14,0,.39,.29,.15,cream,.07);
-  box(.065,.16,0,.104,.65,.15,cream);
-  box(.22,.39,0,.37,.18,.15,cream,0,-.36);
+  box(-.08,-.14,0,.39,.29,.15,color,.07);
+  box(.065,.16,0,.104,.65,.15,color);
+  box(.22,.39,0,.37,.18,.15,color,0,-.36);
 }
 
 function batch(parent,part){
@@ -125,7 +125,7 @@ export function makeRelayView(scene) {
       box(s*.149,.011,-.29,.43,.01,.13,jade,0,0,s*.62);
     }
   },lit));
-  const guide=solid(note,glow);
+  const guide=solid((box,drum)=>note(box,drum),glow);
   const socket=solid((box,drum)=>{
     drum(0,.006,0,1.49,1.49,.004,bronze);
     drum(0,.01,0,1.39,1.39,.004,apricot);

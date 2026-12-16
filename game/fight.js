@@ -295,8 +295,9 @@ export class Fight {
       const h=this.hero;
       if(!w.passed&&dist(h,w)<=w.r+RING.edge){
         w.passed=true;
-        this.threat(w,true);
+        const caught=this.threat(w,true);
         if(w.echo){
+          if(caught&&this.short?.golden)this.event('harmony',h,'',this.short.golden);
           this.crownEcho=null;
           this.nextAttack=this.time+ECHO.rest;
         }
@@ -501,7 +502,7 @@ export class Fight {
       this.event('heal',h,'REBOOT! +3');
     }else this.event('hurt',h,early?'TOO EARLY!':'OUCH!');
   }
-  damage(a,n,source,label){
+  damage(a,n,source,label,charged=false,travelYaw){
     if(!a.hp)return;
     a.dormant=false;
     const bank=source!==this.hero;
@@ -512,14 +513,20 @@ export class Fight {
     this.score+=(n*100+(bank?300:0)+(!a.hp?300:0))*min(5,this.chain);
     a.flash=.085;
     const dir=atan2(a.x-source.x,a.z-source.z);
+    const duet=charged&&!bank&&n>=11&&a===this.crownDuel&&a.hp>0;
+    if(duet){
+      a.duetAt=this.time;
+      a.duetYaw=travelYaw??dir;
+    }
     const weak=a.phase==='wind'||a.kind==='bruiser';
-    const push=!a.hp?14:bank?17:weak?2.8:n>=5?14:n>=2?9:5;
+    const push=!a.hp?14:bank?17:duet?7.45:weak?2.8:n>=5?14:n>=2?9:5;
     const planted=a.locked&&['wind','jab','hook','spin','flat','bounce','strike'].includes(a.phase)||
       a.kind==='die'&&a.mode!=='kiln'&&a.phase==='wind'&&a.p>=CAST.land;
-    if(!planted||bank||!a.hp){
+    // A spent hook can give ground. Never move a live glove after lock.
+    if(!planted||bank||!a.hp||duet&&a.phase==='hook'&&a.deflected){
       a.vx=sin(dir)*push;a.vz=cos(dir)*push;
     }
-    this.freeze=max(this.freeze,!a.hp?KO.stop:n>1?.049:.024);
+    this.freeze=max(this.freeze,!a.hp?KO.stop:duet?.083:n>1?.049:.024);
     if(!a.hp){
       const finale=a.kind==='bruiser';
       if(finale&&this.crownEcho){
@@ -536,7 +543,8 @@ export class Fight {
       }
     }else{
       if(bank)phase(a,'stun',.91);
-      this.event(n>1?'smash':'hit',a,label,n);
+      if(duet)this.emit({type:'duetHit',x:a.x,y:a.y,z:a.z,yaw:a.duetYaw,label:'−'+n,power:n});
+      else this.event(n>1?'smash':'hit',a,label,n);
     }
     if(this.chain%5===0)this.event('combo',a);
   }

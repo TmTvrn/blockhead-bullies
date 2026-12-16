@@ -1,4 +1,5 @@
 import {KO} from './fight.js'
+import {stageOrder} from './palette.js'
 
 // Sample the voices at arcade-board rates. All times below are in seconds.
 const RATE = 24000
@@ -171,7 +172,12 @@ function effect(ctx, name) {
       thump(0, 136, .145, .11)
       n(.014, .48, hz(69), hz(69), .28, 'bell', 3)
       break
+    case 'goldNote':
+      melody([0,0,0,0,0,74,81,86],.092,'bell',.53,.182)
+      break
+    case 'goldBell':
     case 'echoBell':
+      if(name==='goldBell')n(.012,.39,hz(86),hz(86),.18,'bell',2.2,.007)
       thump(0, 137, .19, .11)
       n(.004,.42,hz(74),hz(74),.34,'bell',2.6,.003)
       n(.007,.28,hz(62),hz(62),.16,'reed',2.4,.011)
@@ -294,6 +300,15 @@ function effect(ctx, name) {
       rush(.091, .419, .038)
       break
     case 'hit': blow(138, .58); break
+    case 'duetHit':
+      // Left hand, right hand, then the struck organ answers the octave.
+      blow(87,.68)
+      blow(110,.56,.043)
+      thump(.048,69,.61,.31)
+      noise(.042,.137,5470,700,.38)
+      melody([62,69,74],.049,'brass',.34,.31)
+      melody([81,86],.087,'bell',.39,.185)
+      break
     case 'smash':
       blow(78, .76)
       noise(.013, .31, 4400, 310, .39)
@@ -457,12 +472,19 @@ function effect(ctx, name) {
       n(.08, .415, 68, 165, .207, 'brass', .3, .128)
       break
     case 'clear': melody([62, 65, 69, 72, 76], .083, 'pluck', .359); break
+    case 'goldWin':
     case 'win':
+      if(name==='goldWin')melody([0,74,77,81,0,86,89,93],.108,'bell',.58,.16)
       melody([62, 65, 69, 72, 0, 74, 0, 81], .108, 'brass', .44)
       melody([50, 0, 57, 60, 0, 62, 0, 74], .108, 'bell', .6, .21)
       break
     case 'lose': melody([62, 60, 57, 53, 52, 50], .159, 'brass', .399); break
-    default: return null
+    default:
+      if(!/^harmony[1-7]$/.test(name))return null
+      // Each rescued gold note contributes its own part to the answer.
+      for(const [i,key] of [74,77,81].entries()){
+        if(Number(name.at(-1))&(1<<stageOrder[i]))n(.072+i*.048,.72,hz(key),hz(key),.175,'brass',2.2,.024)
+      }
   }
   return { sound, duration: duration() }
 }
@@ -764,6 +786,9 @@ export class ArcadeAudio {
     const ctx = this.ctx
     if (!ctx || !this.enabled) return
     if(name==='ko'&&power===3)name='bossKO'
+    if(name==='echoBell'&&this.golden&(1<<stageOrder[power-1]))name='goldBell'
+    if(name==='win'&&this.golden===7)name='goldWin'
+    if(name==='harmony')name+=power
     const now = ctx.currentTime
     const swing = shots.has(name)
     const gap = minGap[name] ?? (swing ? .08 : .045)
@@ -781,7 +806,10 @@ export class ArcadeAudio {
     src.buffer = buffer.sound
     if (name === 'parry'||name === 'encore')src.playbackRate.value=[1,1,1.189,1.498][power]||1
     if (name === 'relayLand') src.playbackRate.value=2**(([0,0,3,5,7,10][power]||0)/12)
-    if (name === 'echoBell') src.playbackRate.value=2**([0,0,3,7][power]/12)
+    if (name==='echoBell'||name==='goldBell'||name==='goldNote'){
+      const index=name==='goldNote'?stageOrder.indexOf(power-1):power-1
+      src.playbackRate.value=2**(([0,3,7][index]||0)/12)
+    }
     if (name === 'vaultWind' || name === 'walkerWind') this.launchIndex = 0
     if (name === 'launch') src.playbackRate.value = [1, 1.189, 1.335, 1.122][this.launchIndex++ % 4]
     if (swing || ['hit', 'jab', 'hook', 'land', 'smash'].includes(name)) {
@@ -796,7 +824,7 @@ export class ArcadeAudio {
     src.onended = () => this.active.delete(src)
     if (this.loop && !swing && !['land', 'arrive', 'dash', 'skid', 'jump', 'jab', 'guard', 'launch', 'blast'].includes(name)) {
       const g = this.backing.gain
-      const strong = ['smash', 'ko', 'bossKO', 'clear', 'win', 'lose', 'go', 'boss', 'roar', 'lock', 'perfect', 'parry','encore','rescue'].includes(name)
+      const strong = ['smash', 'duetHit', 'ko', 'bossKO', 'clear', 'win', 'goldWin', 'lose', 'go', 'boss', 'roar', 'lock', 'perfect', 'parry','encore','rescue'].includes(name)
       const t = ctx.currentTime
       if (strong || t >= this.duckUntil) {
         if (strong) this.duckUntil = t + .211

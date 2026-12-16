@@ -1,5 +1,5 @@
 import {voiceMotifs} from './islands.js';
-import {courts,voiceColors} from './palette.js';
+import {courts,voiceColors,stageOrder as gate} from './palette.js';
 import {HOOK,JAB} from './fight.js';
 
 // Use the existing round banner for one lesson on the opening pair.
@@ -8,7 +8,7 @@ export function duelCue(f){
   const a=f.crownDuel;
   if(f.status==='live'&&f.crownEcho){
     if(f.crownEcho.phase==='spin')return 'Crown Echo  /  Three bells';
-    if(f.crownEcho.phase==='cue')return ['','1','1  ·  2','1  ·  2  ·  3'][f.crownEcho.beat]+'   /   Jump the ring';
+    if(f.crownEcho.phase==='cue')return ['','1','1  ·  2','1  ·  2  ·  3'][f.crownEcho.beat]+'   /   Jump or catch';
     return 'Jump or catch the ring';
   }
   if(!a||a.cycle!==1||!a.hp||f.status!=='live')return '';
@@ -50,7 +50,14 @@ export function makeMarquee(home,pitch){
 
 const hex=color=>'#'+color.toString(16).padStart(6,'0');
 const names=['Kit','Otto','Nell'];
-const gate=[1,0,2];
+
+export function goldRecap(golden){
+  if(!golden)return 'Try for a gold note! Catch a hit, then ring a bell with your Encore.';
+  const missing=names.filter((_,i)=>!(golden&1<<i));
+  if(!missing.length)return 'All three gold notes! Even the Bruiser sings along.';
+  const earned=missing.length===1?'2 gold notes!':'1 gold note!';
+  return earned+' Next run, ring '+missing[0]+'’s bell with an Encore.';
+}
 
 // Cut the crests from the same shapes as the bridge locks. The bell body
 // is wide enough to read even at the smaller sizes in the rescue counter.
@@ -64,17 +71,18 @@ function portrait(id){
     '<g fill="currentColor"><g transform="translate(22 15) scale(20 -18)">'+crest+'</g>'+
     '<path d="M3 40V37L6 34 9 21 15 15H29L35 21 38 34 41 37V40ZM18 42H26L24 45H20Z"/></g>'+
     '<path fill="#141629" d="M8 34 10 21H34L36 34Z"/>'+
-    '<path fill="currentColor" d="M13 24H18V30H13ZM26 24H31V30H26Z"/></svg>';
+    '<path fill="currentColor" d="M13 24H18V30H13ZM26 24H31V30H26Z"/>'+
+    '<path class="note" d="M32 3V13H28L25 16V19L28 22H34L37 19V10L42 13V7L35 3Z"/></svg>';
 }
 
 export function makeSingers(chorus,kit,route){
   kit.innerHTML=portrait(0);
   chorus.innerHTML=gate.map(portrait).join('');
-  let rescued,tuned,location;
+  let rescued,tuned,golden,location;
   return f=>{
-    const zone=f.surface.index;
-    if(rescued===f.mask&&tuned===f.tuned&&location===zone)return;
-    rescued=f.mask;tuned=f.tuned;
+    const zone=f.surface.index,notes=f.short?.golden||0;
+    if(rescued===f.mask&&tuned===f.tuned&&golden===notes&&location===zone)return;
+    rescued=f.mask;tuned=f.tuned;golden=notes;
     if(location!==zone){
       location=zone;
       route.style.setProperty('--paint',hex(courts[zone]?.accent??0xfff0c9));
@@ -87,7 +95,8 @@ export function makeSingers(chorus,kit,route){
       badge.classList.toggle('here',id===zone);
       badge.classList.toggle('open',open);
       badge.classList.toggle('saved',saved);
-      status.push(names[id]+(saved?' rescued':open?' ready to ring':' captive'));
+      badge.classList.toggle('golden',!!(golden&mask));
+      status.push(names[id]+(golden&mask?' rescued with a gold note':saved?' rescued':open?' ready to ring':' captive'));
     }
     chorus.setAttribute('aria-label',status.join(', '));
   };

@@ -2,7 +2,7 @@
 // entirely outside the 20 by 12 combat rectangle, in Crown Peak coordinates.
 import * as T from 'three';
 import {solid} from './relayView.js';
-import {voiceColors} from './palette.js';
+import {voiceColors,stageOrder} from './palette.js';
 import {JAB,HOOK,KO,ECHO} from './fight.js';
 import {makeFacade} from './crownFacade.js';
 
@@ -186,7 +186,8 @@ export function makeRecital(){
   const hushed=new T.Color(0x724685),roar=new T.Color(0xae4565);
   const live=new T.Color(0xffac6d);
   const drape=[2.04,2.68,2.22,1.75,1.41,1.83,2.51,3.36];
-  const chord=[1,0,2].map(i=>new T.Color(voiceColors[i]));
+  const prize=new T.Color(0xffdb55);
+  const chord=stageOrder.map(i=>new T.Color(voiceColors[i]));
   root.play=(f,entry,reduce)=>{
     root.scale.y=.01+.99*entry;
     const boss=f.foes.find(a=>a.kind==='bruiser');
@@ -246,6 +247,10 @@ export function makeRecital(){
       light.copy(chord[group]).lerp(fury,heat*(1-travel));
       if(e?.phase==='cue'&&group<e.beat)lamp.copy(chord[group]);
       else lamp.copy(off).lerp(light,sat(.29+p*.83+win*.22));
+      if(f.short?.golden&(1<<stageOrder[group])){
+        const singing=e?.phase==='cue'&&group===e.beat-1;
+        lamp.lerp(prize,singing?.74:.58*max(travel,win*wave));
+      }
       keys.setColorAt(i,lamp);
     }
     keys.instanceMatrix.needsUpdate=true;

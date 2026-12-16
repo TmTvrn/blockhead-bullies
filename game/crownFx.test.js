@@ -129,3 +129,49 @@ test('both cuffs reflect the guard and retract immediately when a blow is caught
   pose({time:.4,phase:'marquee',p:0});
   assert.ok(gloves.every((m,i)=>m.geometry===bare[i]));
 });
+
+test('a Duet holds compression through hit-stop, then recoils along the shot and settles',()=>{
+  const {root,pose}=makeActor('bruiser');
+  const face=root.getObjectByName('face'),chest=face.parent.parent;
+  const yaw=-1.2,duetYaw=2.18;
+  const shot=new Vector3(Math.sin(duetYaw),0,Math.cos(duetYaw));
+  root.rotation.y=yaw;
+  function sample(duetAge,reduce=false){
+    pose({phase:'hook',mode:'hook',p:.71,deflected:true,deflectAt:.72,time:1,yaw,duetAge,duetYaw,reduce});
+    return {center:chest.getWorldPosition(new Vector3()),face:face.geometry.id,
+      left:root.getObjectByName('jabGlove').getWorldPosition(new Vector3()),
+      right:root.getObjectByName('hookGlove').getWorldPosition(new Vector3())};
+  }
+  const rest=sample(),impact=sample(0);
+  assert.deepEqual(sample(0),impact);
+  assert.ok(impact.center.y<rest.center.y-.4);
+  const peak=sample(.13);
+  assert.notEqual(peak.face,impact.face);
+  assert.ok(peak.center.dot(shot)>.4&&peak.center.y>rest.center.y+.35);
+  assert.ok(peak.left.y>impact.left.y&&peak.right.y>impact.right.y);
+  assert.ok(face.getWorldDirection(new Vector3()).dot(new Vector3(0,19,24).normalize())>.9);
+  assert.ok(sample(.33).center.y<rest.center.y);
+  assert.deepEqual(sample(.42),rest);
+  const reduced=sample(.13,true);
+  assert.equal(reduced.face,peak.face);
+  assert.deepEqual(reduced.center,rest.center);
+  assert.equal(root.rotation.y,yaw);
+  assert.equal(root.position.length(),0);
+});
+
+test('Duet recoil yields to attack tells, the echo count, roar, knockout and bows',()=>{
+  const {root,pose}=makeActor('bruiser');
+  let time=0;
+  for(const phase of ['wind','jab','hook','flat','spin','recover','roar','die','bow','marquee']){
+    time++;
+    function sample(duetAge){
+      pose({phase,mode:phase==='wind'?'jab':phase,p:.5,time,
+        echo:phase==='recover'?.52:-1,duetAge});
+      root.updateMatrixWorld(true);
+      const rig=[];
+      root.traverse(m=>rig.push([m.geometry?.id,...m.matrixWorld.elements]));
+      return rig;
+    }
+    assert.deepEqual(sample(.13),sample(),phase);
+  }
+});

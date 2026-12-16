@@ -862,7 +862,10 @@ export class CityView{
         pickup.scale.setScalar(1+.107*thump);
       }
       if(!block.compact)landmark.root.visible=overview||heroZ>block.front-16;
-      if(block.compact)landmark.update(t,explore?mask:7,reduce,heroZ,overview,f.hero.x,f.checkpoint,f.sungAt);
+      if(block.compact){
+        landmark.update(t,explore?mask:7,reduce,heroZ,overview,f.hero.x,f.checkpoint,f.sungAt);
+        if(landmark.note.visible)this.nearSingers.push(landmark.note);
+      }
       else landmark.update(t,voicesIn(mask,block.district),reduce,heroZ,overview);
       for(const slot of stages){
         const {p,floor}=slot;
