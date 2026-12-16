@@ -254,3 +254,30 @@ for(const i of [1,2]){
     }
   });
 }
+
+test('a partial stick clears the spring from Kit in one bounce, even under firing recoil',()=>{
+  for(const speed of [.45,.65,.8,.9,1])for(const hit of [false,true]){
+    const events=[];
+    const f=new City(e=>events.push(e),1,0,0,true,true);
+    advance(f,189*STEP,{x:-1,z:0});
+    for(let n=0;n<4/STEP&&f.surface.index!==1;n++)f.step({x:0,z:-speed,hit});
+    assert.equal(f.surface,yard.decks[1]);
+    assert.equal(events.filter(e=>e.label==='BOING!').length,1);
+    assert.ok(!events.some(e=>e.type==='relayDrop'));
+  }
+});
+
+test('centering or reversing the stick cancels spring carry without a jump in position',()=>{
+  const f=new City(undefined,1,0,0,true,true);
+  advance(f,189*STEP,{x:-1,z:0});
+  for(let i=0;i<2/STEP&&!f.spring;i++)f.step({x:0,z:-.8});
+  assert.ok(f.spring);
+  const start=f.hero.z;
+  advance(f,.08,idle);
+  assert.equal(f.hero.z,start);
+  advance(f,.08,{x:0,z:1});
+  const before=f.hero.z;
+  assert.ok(before>start);
+  f.step({x:0,z:-.8});
+  assert.ok(f.hero.z<before&&f.hero.z>=before-.13);
+});

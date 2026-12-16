@@ -388,7 +388,19 @@ export class Fight {
       if(!waiting&&input.hit&&!h.fist)windShot(this);
       h.moveYaw=angle;
       const speed=h.phase==='parry'&&h.p*h.duration<GUARD-1e-9?0:RUN;
-      h.x+=v*sin(angle)*speed*dt;h.z+=v*cos(angle)*speed*dt;
+      let sideways=v*sin(angle);
+      h.z+=v*cos(angle)*speed*dt;
+      // The beach spring has to carry Pip 4.60 units from its near edge.
+      // Only assist a forward lean. Release or reverse to cancel the carry.
+      if(this.compact&&this.spring&&speed&&v&&cos(angle)<-.45){
+        const carry=this.safeZ-.97*RUN*(JUMP-h.jump);
+        if(h.z>carry){
+          // If the stick came back to center, never warp to catch up.
+          h.z=max(h.z-RUN*dt,carry);
+          sideways=max(-.4,min(.4,sideways));
+        }
+      }
+      h.x+=sideways*speed*dt;
     }
     this.slide(h,dt);
     // The larger glacier blades need clearance. Keep the flight time and
