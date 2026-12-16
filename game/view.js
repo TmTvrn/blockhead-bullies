@@ -9,9 +9,9 @@ import {makeRocket,makeFire,flyRocket,rocketBursts} from './rockets.js';
 import {makePrism,posePrism,spectrum} from './prism.js';
 import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
 import {knockout,reassemble} from './knockout.js';
-import {crownRoar} from './crownFx.js';
+import {crownRoar,gloveSweep} from './crownFx.js';
 import {makeRoom} from './room.js';
-import {CityView} from './cityView.js';
+import {CityView,voiceCrest} from './cityView.js';
 import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc} from './fight.js';
 
 const {sin,cos,PI,min,max,abs,hypot}=Math;
@@ -217,13 +217,18 @@ export class View {
     this.room=makeRoom();
     this.scene.add(this.room);
     this.relay=makeRelayView(this.scene);
-    this.choir=instances(this.scene,solid((box,drum)=>{
+    const singer=index=>solid((box,drum)=>{
       bell(box,drum);
       for(const side of [-1,1])box(.28*side,.06,.85,.15,.24,.044,0x90ffef);
       box(0,-.18,.85,.16,.1,.044,cream);
-      box(0,.74,0,.31,.31,.3,cream,0,PI/4);
-    },new T.MeshLambertMaterial({vertexColors:true})),24);
+      if(index==null)box(0,.74,0,.31,.31,.3,cream,0,PI/4);
+      else voiceCrest(box,drum,index);
+    },new T.MeshLambertMaterial({vertexColors:true}));
+    this.choir=instances(this.scene,singer(),24);
     this.choir.name='Rescued singers';
+    // Left to right as on the Crown gate. Each crest is part of the bell.
+    this.trio=[1,0,2].map(singer);
+    this.scene.add(...this.trio);
     this.hands=[makeHand(-1),makeHand(1)];
     this.prism=makePrism();
     this.scene.add(this.prism,...this.hands);
@@ -254,6 +259,7 @@ export class View {
   clear(){
     this.focus=null;
     this.choir.count=0;
+    for(const bell of this.trio)bell.visible=false;
     this.seed=0xc0ffee;
     this.spentWaves=new WeakMap();
     this.lift=this.lastFrameTime=0;
@@ -368,13 +374,14 @@ export class View {
       // Only the rescued singers come down for the curtain call.
       const short=practice==='alleyDawn';
       const beat=t*111/60;
-      this.choir.count=short?3:24;
+      if(short)this.performTrio(t,true);
+      this.choir.count=short?0:24;
       for(let i=0;i<this.choir.count;i++){
-        const x=short?(i-1)*2.8:i%12-5.5,j=i<12?1:0;
+        const x=i%12-5.5,j=i<12?1:0;
         const hop=this.reduce?0:max(0,sin(beat*2*PI-x*.53))**3;
         pose.position.set(x*1.07,j*1.05+.65+hop*.37,-2.26-j*1.6);
         pose.rotation.set(-.24,-x*.046,-.17+.34*hop);
-        pose.scale.setScalar(short?.82:.56);
+        pose.scale.setScalar(.56);
         pose.updateMatrix();
         this.choir.setMatrixAt(i,pose.matrix);
       }
@@ -490,13 +497,18 @@ export class View {
     this.hits.push({x,z,color,impact:type==='bonk'||type==='erupt'||blast,r:blast?power:type==='roar'?5:type==='bonk'?2.54:type==='erupt'?2.24:
       type==='ko'?2.75:type==='smash'?1.06:soft?1.24:1.68,age:0,life:rise?.53:.25,heavy:heavy&&type!=='smash'});
   }
-  effects(dt){
+  effects(dt,f){
+    const clear=f&&f.time-f.hero.catchAt<.3?f.hero:null;
     let count=0;
     for(let i=this.bits.length-1;i>=0;i--){
       const b=this.bits[i],t=b.age+=dt;
       if(t>=b.life){this.bits.splice(i,1);continue}
       const p=t/b.life,size=b.size*min(1,2.1*(1-p));
       pose.position.set(b.x+t*b.dx,max(.06,b.y+t*(b.dy-(b.rise?3:15)*t)),b.z+t*b.dz);
+      // Leave the visor legible through the shell. In the fixed camera
+      // plane an upward spark can cross Pip even several feet in front.
+      if(clear&&abs(pose.position.x-clear.x)<.83&&
+         abs((pose.position.y-clear.y-1.41)*.78-(pose.position.z-clear.z)*.63)<.8)continue;
       if(b.pitch!==undefined){
         pose.rotation.set(-b.pitch,b.angle,.79,'YXZ');
         pose.scale.set(size,size,size*7*(1-p));
@@ -537,9 +549,9 @@ export class View {
   outline(x,z,r,start,angle,locked,beat,offset=0){
     const d=this.floor;
     if(locked){
-      d.arc(x,z,r,.24,berry,1,start,angle);
-      d.arc(x,z,r-.039,.15,danger,1,start,angle);
-      d.arc(x,z,r-.17,.06+.061*beat,cream,1,start,angle);
+      d.arc(x,z,r,.28,berry,1,start,angle);
+      d.arc(x,z,r-.039,.19,danger,1,start,angle);
+      d.arc(x,z,r-.17,.085+.061*beat,cream,1,start,angle);
       return;
     }
     const n=Math.ceil(angle*r/1.07),step=angle/n;
@@ -552,7 +564,7 @@ export class View {
   target(x,z,r,locked,progress,t){
     const d=this.floor,beat=ease((progress-.78)/.22);
     const offset=locked||this.reduce?0:t*.45;
-    d.disk(x,z,r,locked?danger:honey,locked?.35+.17*beat:.15);
+    d.disk(x,z,r,locked?berry:honey,locked?.48+.21*beat:.15);
     this.outline(x,z,r,0,2*PI,locked,beat,offset);
     if(!locked)return;
     for(let i=0;i<4;i++){
@@ -566,7 +578,7 @@ export class View {
   lane(x,z,angle,length,r,locked,p,t,preview=false,flatEnds=false){
     const d=this.floor,u=sin(angle),v=cos(angle);
     const cx=x+u*length/2,cz=z+v*length/2,beat=ease((p-.78)/.22);
-    const fill=locked?danger:honey,alpha=preview?.14:locked?.35+.17*beat:.15;
+    const fill=locked?berry:honey,alpha=preview?.14:locked?.47+.21*beat:.15;
     d.strip(cx,cz,r*2,length,angle,fill,alpha);
     for(const s of [-1,1]){
       const start=angle+(s>0?0:PI)-PI/2;
@@ -1048,7 +1060,27 @@ export class View {
     const len=g?hypot(x-g.entrance.x,z-g.entrance.z):min(a.length,wall+offset);
     this.lane(x+u*offset,z+v*offset,yaw,max(0,len-offset),heroRadius+(low?1.65:1.02),locked,sliding?1:p,t);
   }
-  audience(count,t){
+  get singerCount(){
+    return this.choir.count+this.trio.filter(m=>m.visible).length;
+  }
+  performTrio(t,bow){
+    for(let i=0;i<3;i++){
+      const m=this.trio[i],x=(i-1)*3,side=i===2?1:-1;
+      const hop=this.reduce?0:max(0,sin(t*111/60*2*PI-x*.53))**3;
+      m.visible=true;
+      if(bow){
+        m.position.set(x,1.68+hop*.37,-3.86);
+        m.rotation.set(-.24,-x*.046,-.17+.34*hop);
+      }else{
+        m.position.set(side*10.76,.84+.14*hop,i===1?-3.34:-5.45);
+        m.rotation.set(-.46,-side*.47,side*(.09-.17*hop));
+      }
+      m.scale.setScalar(bow?.84:.5);
+    }
+  }
+  audience(count,t,short){
+    if(short){this.choir.count=0;this.performTrio(t,false);return}
+    for(const bell of this.trio)bell.visible=false;
     // Two seats per row. Fill the quiet back rows first and keep all
     // twenty-four singers in one draw, even during the last chorus.
     this.choir.count=count;
@@ -1065,7 +1097,7 @@ export class View {
     this.choir.instanceMatrix.needsUpdate=true;
   }
   battle(f,dt,close){
-    this.effects(dt);
+    this.effects(dt,f);
     const h=f.hero,t=f.time;
     this.camera=f.city?this.town.follow(f,dt,close,this.reduce):close?this.perspective:this.cam;
     const c=this.camera;
@@ -1183,6 +1215,7 @@ export class View {
       if(sweep||(a.phase==='strike'&&['kick','saw','mimic'].includes(a.mode)))this.wake(a,gold,.86);
       const standby=f.compact&&a.dormant&&a.hp>0&&hypot(a.x-h.x,a.z-h.z)>18;
       this.actor(a.kind,a.x,a.z,a.y+(a.level||0),a.yaw,1,{...a,time:t,standby,flash:a.flash*12});
+      if(a.kind==='bruiser')gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
     }
     if(f.city)d.surface(f.surface,f.height);
     for(const w of f.rings){
@@ -1526,7 +1559,7 @@ export class View {
       this.scene.background.setHex(0x261e39);
       this.scene.fog=null;
     }
-    if(f)this.audience(f.stop&&!f.relay?f.voices:0,f.time);
+    if(f)this.audience(f.stop&&!f.relay?f.voices:0,f.time,f.short&&!f.city);
     this.relay.update(f?.relay||null,f?.time||0);
     this.prism.visible=this.hands[0].visible=this.hands[1].visible=false;
     if(f)this.battle(f,dt,close&&!f.relay);

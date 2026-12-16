@@ -64,7 +64,7 @@ export function createRun({current,reset,frame,drive,view,finish}){
     if(snap.tickNumber!==ticks)throw Error('Incorrect frame index');
     if(f.status==='win'){
       finish();
-      if(view.choir.count!==3||!view.actors.bruiser.root.visible)throw Error('Incomplete curtain call');
+      if(view.singerCount!==3||!view.actors.bruiser.root.visible)throw Error('Incomplete curtain call');
     }
     const {calls,triangles}=view.renderer.info.render;
     const submitMs=+(performance.now()-start).toFixed(2);
@@ -72,10 +72,10 @@ export function createRun({current,reset,frame,drive,view,finish}){
     if(hud.bossBar&&hud.bossBar.hp!==boss(f)?.hp)throw Error('HUD reports stale boss health');
     if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
     return {label,...snap,seconds:+(ticks*STEP).toFixed(3),status:f.status,inputs,
-      voices:f.voices,mask:f.mask,parries:f.parries+(f.city?0:f.short.parries),
+      scoreScope:f.city?"islands":"boss",voices:f.voices,mask:f.mask,parries:f.parries+(f.city?0:f.short.parries),
       kos:f.kos+(f.city?0:f.short.kos),hands:f.hands.map(h=>h.phase),target:f.targetFoe?.kind,
       hud,calls,triangles,rockets:view.rockets.count,sparks:view.sparks.count,
-      sparkCapacity:view.sparks.instanceMatrix.count,choir:view.choir.count,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,
+      sparkCapacity:view.sparks.instanceMatrix.count,choir:view.singerCount,warningVertices:view.floor.n,warningCapacity:view.floor.pos.count,
       submitMs,last:index===samples.length-1};
   };
 }

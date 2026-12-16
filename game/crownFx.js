@@ -2,12 +2,14 @@
 // emblem as mirrored strokes so the same two halves can fly apart on defeat.
 // All strokes share the existing court-marking batch, in both cameras.
 import {classic,ivory} from './palette.js';
+import {Vector3} from 'three';
 
 const {sin,cos,PI,min,max}=Math;
 const clamp=t=>min(1,max(0,t));
 const ease=t=>(t=clamp(t),t*t*(3-2*t));
 const sides=[-1,1];
 const ink=0x321737,amber=0xffad32;
+const cameraAxis=new Vector3(),tip=new Vector3();
 const points=[[0,0],[.77,0],[1.03,.77],[.45,.42],[0,1.02]];
 const edges=points.slice(1).map(([x,y],i)=>{
   const [a,b]=points[i];
@@ -63,4 +65,52 @@ export function breakCrown(d,x,y,z,release){
   const limit=10-spread-1.53*size;
   crown(d,max(-limit,min(limit,x)),y+3.82-2.97*t*t+5.46*t*(1-t),z,
     size,spread,1.46*t,1-ease((t-.65)/.35));
+}
+
+// Anchor the ribbon to the posed glove even when the arena camera turns.
+// Reconstruct its short sweep from attack progress, so a pause, replay or
+// frame skip never leaves a streak from a previous punch on the screen.
+export function gloveSweep(d,a,root,camera,path,reduce){
+  if(reduce||a.deflected)return;
+  const {phase,mode,p,yaw}=a;
+  const spin=phase==='spin',wind=phase==='wind'&&a.locked;
+  if(!spin&&phase!=='jab'&&phase!=='hook'&&!(wind&&(mode==='jab'||mode==='hook')))return;
+  const jab=mode==='jab';
+  const strength=wind?1:spin?ease(p/.13)*(1-ease((p-.84)/.16)):
+    jab?ease(p/.14)*(1-ease((p-.28)/.21)):ease(p/.23)*(1-ease((p-.61)/.14));
+  if(!strength)return;
+  camera.getWorldDirection(cameraAxis);
+  for(const side of sides){
+    if(!spin&&side!==(jab?-1:1))continue;
+    root.getObjectByName(side<0?'jabGlove':'hookGlove').getWorldPosition(tip);
+    if(wind){
+      // Tightening ticks call out which glove will fire. Keep them aloft,
+      // clear of the floor countdown and the hero's two catch diamonds.
+      const gap=.78+.41*(1-p);
+      for(const dir of [-1,1]){
+        const x=tip.x+.33*dir*gap,y=tip.y+.74*gap,z=tip.z-.59*gap;
+        d.fleck(x,y,z,.34*dir,.16,.51,ink);
+        d.fleck(x,y,z,.34*dir,.086,.42,classic.gold);
+      }
+      return;
+    }
+    const dx=tip.x-root.position.x,dz=tip.z-root.position.z;
+    const reach=spin?min(2.12,(a.enraged?8:6)*PI*(ease(p)-ease(p-.088))):0;
+    for(let i=0;i<path.length;i++){
+      const u=1-i/(path.length-1);
+      if(spin){
+        const angle=-reach*u,s=sin(angle),c=cos(angle);
+        path[i].set(root.position.x+dx*c+dz*s,tip.y-.28*side*u,
+          root.position.z+dz*c-dx*s);
+      }else{
+        const back=(jab?2.58:1.02)*u,across=(jab?-1.32:2.08)*u;
+        path[i].set(tip.x+across*cos(yaw)-back*sin(yaw),tip.y+.42*u,
+          tip.z-across*sin(yaw)-back*cos(yaw));
+      }
+    }
+    const width=(spin?.19:.22)*strength;
+    d.streak(cameraAxis,width,ink,.84*strength,true);
+    d.streak(cameraAxis,.76*width,classic.gold,strength,true);
+    d.streak(cameraAxis,.32*width,ivory,strength,true);
+  }
 }

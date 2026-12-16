@@ -28,9 +28,9 @@ function bed(box,drum,panel){
   box(0,-.033,0,10.95,.13,1.92,ink,.32);
   for(const s of sides){
     box(0,.072,s*.631,10.55,.105,.553,deep);
-    // Five chunky arrows align with the stroke. Keep the centre slot dark.
-    for(let i=-2;i<=2;i++)for(const d of sides)
-      panel(1.91*i,.129,s*.631+d*.096,.442,.18,snow,false,d*.61);
+    // Quiet quarter marks on the fixed rails. Only the moving carriage
+    // cue below points across the glacier, and only during its windup.
+    for(const x of [-2.25,0,2.25])panel(x,.129,s*.631,.15,.37,jade);
     for(const end of sides){
       const x=5.112*end;
       box(x,.174,s*.625,.44,.34,.675,ink,.106);
@@ -108,7 +108,7 @@ function build(){
   },lit);
   const cue=solid((box,drum,panel)=>{
     for(const s of sides)for(const d of sides)
-      panel(s*.24,.044,d*.14,.56,.18,snow,false,d*.61);
+      panel(s*.31,.049,d*.167,.67,.2,s>0?snow:coral,false,d*.61);
   },glow);
   return {track,wheel,sled,cue,spray};
 }

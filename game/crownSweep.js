@@ -68,16 +68,19 @@ export function drawCrownWarning(f,m,d){
     const x=m.x+s*half;
     d.strip(x,mid,.24,len,0,ink);
     d.strip(x,mid,.11,len,0,color);
-    // The double chevrons point in the direction of travel.
-    for(let z=end-1;z>front+.55;z-=2.75){
-      d.arrow(x-s*.94,z,0,1.13,ink);
-      d.arrow(x-s*.94,z,0,.82,ivory);
+    // Keep the middle clear for the Conductor's spell. One moving pair
+    // tracks the actual teeth instead of a repeated pattern on the floor.
+    if(end-front>1.35){
+      d.arrow(x-s*.81,front+.86,0,1.16,ink);
+      d.arrow(x-s*.81,front+.86,0,.83,caught?mint:ivory);
     }
   }
-  for(const z of [front,end]){
-    d.strip(m.x,z,w,.23,0,ink);
-    d.strip(m.x,z,w,.109,0,color);
-  }
+  // A quiet stop line at the far slot and a solid, bright advancing edge.
+  // Keep the whole stroke inside the same leading bound as the simulation.
+  d.strip(m.x,end-.08,w,.16,0,ink,.76);
+  d.strip(m.x,front-.19,w,.38,0,ink);
+  d.strip(m.x,front-.19,w,.26,0,color);
+  if(!caught&&(hit||m.p>.79))d.strip(m.x,front-.19,w,.094,0,ivory);
 }
 
 // Three distinct crowns, with a quarter turn of dark barrel between
@@ -136,8 +139,7 @@ function parts(){
       box(0,-.037,z,14.58,.09,1.71,ink,.38);
       for(const s of sides){
         panel(0,.014,z+s*.682,13.66,.12,berry);
-        for(const x of [-4,0,4])
-          panel(x+s*.31,.018,z,.82,.23,ivory,false,s*.59);
+        panel(s*6.42,.018,z,.43,.8,plum);
       }
     }
   },lit);

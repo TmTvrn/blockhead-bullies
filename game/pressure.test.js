@@ -115,3 +115,24 @@ test('the Bruiser reacts without breaking the locked jab into hook',()=>{
   assert.equal(boss.mode,'hook');
   assert.ok(boss.x>-2.32);
 });
+
+test('a caught Pogo uncoils away from the visor during the first few live frames',()=>{
+  const a=enemy('bonk',1.72,0,3);
+  const {f,h,hits}=encounter(a);
+  a.phase='stun';
+  f.player(guard,STEP);
+  assert.ok(f.threat(a,true));
+  for(let n=0;n<4;n++){
+    f.pressure(STEP);
+    f.time+=STEP;
+  }
+  assert.equal(hits.length,1);
+  assert.ok(a.x-h.x>3.25);
+  for(let n=0;n<40;n++){
+    f.pressure(STEP);
+    f.time+=STEP;
+  }
+  assert.equal(hits.length,1);
+  assert.ok(a.x>5&&a.x<5.6);
+  assert.equal(a.kickback,null);
+});

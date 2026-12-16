@@ -348,6 +348,29 @@ function sparkle({cut},x,y,z,r,c){
 // Otto and Nell face their own islands, regardless of rescue order.
 const niches=[0,-7.85,7.85];
 
+// Profiles in the singer's local XY plane. Kit's forked frond, Otto's
+// cut ice and Nell's flame also fit the small locks at either bridge.
+// Each stroke is [x, y, width, height, angle, highlight].
+export const voiceMotifs=[
+  [[-.32,.24,.77,.33,-.50],[.265,.31,.72,.36,.78]],
+  [[0,.29,.62,.62,PI/4],[0,.31,.26,.26,PI/4,true]],
+  [[-.29,.22,.33,.57,.56],[.06,.31,.37,.84,-.32],[.33,.17,.28,.48,-.64],
+    [0,.16,.265,.33,PI/4,true]]
+];
+
+function crest({cut},index){
+  // Stamp the front below the lintel so even the central niche reads.
+  let z=1.28;
+  for(const [x,y,w,h,a,gleam] of voiceMotifs[index]){
+    const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[
+      1.42*(x+(u*w*cos(a)-v*h*sin(a))*.5),
+      -1.58+1.42*(y+(v*h*cos(a)+u*w*sin(a))*.5)
+    ]);
+    cut(points,z,gleam?.06:.35,gleam?white:night,night);
+    z+=.025;
+  }
+}
+
 function royal(draw){
   const {stack,cut}=draw;
   for(const [i,x] of niches.entries()){
@@ -400,8 +423,9 @@ function royal(draw){
   sparkle(draw,0,11.34,-52.34,.61,white);
 }
 
-function chime(draw,light,open){
+function chime(draw,index,open){
   const {stack,cut}=draw;
+  const light=voiceColors[index];
   const shell=open?light:0x794e94,trim=open?white:iris;
   stack([[0,-2.87,0,.18,night],[0,-2.53,0,.43,trim],[0,-2.25,0,.24,light],
     [0,-2.23,0,1.52,night],[0,-1.97,0,1.64,trim],[0,-1.77,0,1.57,shell],
@@ -412,7 +436,7 @@ function chime(draw,light,open){
       .map(([x,y])=>[x*d,y]),1.58,.23,night);
     jewel(draw,0,-1.33,1.69,.51,.66,[berry,rose,pink,light]);
   }else{
-    sparkle(draw,0,-1.2,1.19,.68,night);
+    crest(draw,index);
     for(const s of ends){
       cut([[1.01,-.94],[2.36,-.25],[2,-.99],[1.51,-1.1],[1.99,-1.21],[1.53,-1.63],[1.06,-1.48]]
         .map(([x,y])=>[x*s,y]),.34,.38,white,light);
@@ -422,27 +446,28 @@ function chime(draw,light,open){
 
 // Only a fresh rescue sends a note across the gap. Reloads and reduced
 // motion restore the same three bells directly from the rescue mask.
-function songNote(){
+function songNote(color){
   const note=batch('Returning voice',({cut})=>{
     const quaver=[[-.14,-.34],[-.14,1.04],[.92,.69],[.92,.21],[.26,.39],[.26,-.73],
       [-.04,-1.01],[-.67,-1.01],[-.92,-.73],[-.92,-.42],[-.62,-.21],[-.3,-.21]];
     cut(quaver.map(([x,y])=>[1.26*x,1.26*y]),0,.29,night,amethyst);
-    cut(quaver,.05,.09,white,rimLight);
+    cut(quaver,.05,.09,color,rimLight);
     for(const s of ends)cut(twinkle.map(([x,y])=>[1.28*s+x*.32,.33*s+y*.32]),0,.11,white,iris);
   },bright);
-  note.visible=false;
-  return note;
+  return note.geometry;
 }
 
 function belfry(){
   const root=new T.Group();
   root.name='Crown Peak';
   root.position.z=yard.last.z-yard.last.d/2+52;
-  const note=songNote();
+  const notes=voiceColors.map(songNote),note=new T.Mesh(notes[0],bright);
+  note.name='Returning voice';
+  note.visible=false;
   root.add(batch('The silent court',royal),note);
   const bells=niches.map((x,i)=>{
-    const mute=batch('Bound bell',draw=>chime(draw,voiceColors[i],false));
-    const free=batch('Singing bell',draw=>chime(draw,voiceColors[i],true));
+    const mute=batch('Bound bell',draw=>chime(draw,i,false));
+    const free=batch('Singing bell',draw=>chime(draw,i,true));
     const hinge=new T.Mesh(mute.geometry,lit);
     hinge.position.set(x,i?8.07:7.36,-53.94);
     root.add(hinge);
@@ -458,6 +483,7 @@ function belfry(){
       const awake=(mask&(1<<i))&&!traveling;
       if(traveling){
         const p=yard.decks[i],q=elapsed/1.62,u=q*q*(3-2*q);
+        note.geometry=notes[i];
         note.visible=true;
         note.position.set(p.bx*(1-u)+hinge.position.x*u,
           (p.y+2.25)*(1-u)+(hinge.position.y-1.12)*u+3.98*sin(PI*q),

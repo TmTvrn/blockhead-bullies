@@ -120,6 +120,7 @@ function buildHero(part,body){
   const eyes=part(bell,({poly})=>{
     for(const d of sides)poly(0xb5fff1,[-.054,-.112,.054,-.112,.054,.112,-.054,.112],0,0,.171*d);
   },0,.01,.357);
+  eyes.name='visorEyes';
   const limbs=sides.map((d,i)=>{
     const boot=part(body,({shell})=>shell([
       [-.43,.197,.291,deep,.08],[-.32,.197,.291,mint,.08],
@@ -168,12 +169,15 @@ function buildHero(part,body){
       .125*step+.379*tilt+.28*carve,-.162*run*x-lean*dx+.22*carve+.057*step-.168*tilt);
     // Favor the camera slightly in profile. The fork swivels on top so its
     // notch stays open while Pip aims and strafes independently.
-    bell.rotation.set(-.14-.59*core.rotation.x+.122*brace+.075*kick,
-      -.421*sin(c.yaw)*profile-.84*core.rotation.y+.066*sin(t*2.62)*(1-m),-.088*air+.061*sway-.53*core.rotation.z);
+    // Lift the visor above the near hand on a catch. Only the head turns
+    // slightly toward the camera. The gloves still point down the aim lane.
+    const glance=profile*(deflect?1-ease((p-.52)/.48):.46*brace);
+    bell.rotation.set(-.14-.59*core.rotation.x+.122*brace+.075*kick-.37*glance,
+      -(.421*profile+.27*glance)*sin(c.yaw)-.84*core.rotation.y+.066*sin(t*2.62)*(1-m),-.088*air+.061*sway-.53*core.rotation.z);
     const lag=.57*trail-.31*brake+.102*settleBoots;
     fork.rotation.set(.085-.216*draw+.38*kick-.149*settle-.326*peal-dz*lag,
       -c.yaw+.551*sin(c.yaw),-.32+.08*sway+.107*step+.354*tilt+dx*lag);
-    eyes.scale.y=sin(3*t)>.989&&!m&&!fire&&!parry?.084:1-.53*kick-.574*brace+.216*peal;
+    eyes.scale.y=sin(3*t)>.989&&!m&&!fire&&!parry&&!deflect?.084:1-.53*kick-.574*brace+.216*peal+.19*glance;
     eyes.scale.x=1+.31*kick+.427*brace;
     eyes.position.x=.045*sin(2.62*t)*(1-max(m,+fire));
     for(const {d,i,boot,mitt} of limbs){
@@ -686,6 +690,7 @@ function buildBruiser(part,body,face){
     const fist=part(shoulder,({drum})=>{
       drum(blue,0,0,0,.516,.516,.42,6,0,0,half);
     },.819*d);
+    fist.name=d<0?'jabGlove':'hookGlove';
     const foot=part(chest,({drum})=>{
       drum(red,0,-.079,0,.146,.21,.249,5);
       drum(gold,0,-.523,0,0,.174,.682,4);
@@ -715,14 +720,17 @@ function buildBruiser(part,body,face){
     const shake=roar*sin(38*t);
     // Wind the arms wide, then throw both fists up on the shockwave.
     const cheer=k==='roar'?beat(p,.528,.67,.729,.893):0;
-    const free=1-max(load,coil,spin,flat,roar);
+    const free=1-max(load,coil,spin,flat,roar,firing);
     const stomp=m*Math.abs(sin(t*5));
     chest.position.y=2.147+.064*stomp-.123*load-.23*spin-1.889*flat-(.267-.119*anger)*flop+.075*follow+
       .255*sin(PI*flop)+.495*sin(PI*flat)+.142*refold+.313*roar-.194*inhale+.044*shake;
     const turn=k==='spin'?(6+2*anger)*PI*ease(p):0;
-    chest.rotation.set(.068*(1-flat)+.127*firing-.185*roar+.1*inhale-.19*recoilArm,
-      -1.594*coil-.434*load*cock-.295*jab+.352*hook+turn+.174*reel,
-      .121*load*cock+1.454*flop+.074*shake+.146*follow+.21*recoilArm*cock);
+    // Retract the shoulder on the loaded side. Drive it through the
+    // centerline on release while the head tracks the promised strike.
+    const twist=.51*load*cock+.57*jab-.5*hook;
+    chest.rotation.set(.068*(1-flat)+.127*firing-.185*roar+.1*inhale-.19*recoilArm+.11*spin,
+      -1.594*coil+twist+turn+.174*reel,
+      .17*load*cock+1.454*flop+.074*shake+.146*follow+.21*recoilArm*cock+.137*spin);
     chest.scale.set(1-.265*flat+.128*roar,1-.764*flat+.087*roar,1-.265*flat);
     for(const flap of wings)flap.rotation.x=.461-2.032*flat-.094*roar;
     // Keep the head looking down the lane while the pyramid spins independently.
@@ -733,7 +741,7 @@ function buildBruiser(part,body,face){
     head.position.y=.498-.049*load+.111*anger+.133*roar-.074*inhale+.079*flat;
     head.scale.setScalar(size);
     head.rotation.set(pitch*(1-flat)-1.47*flat-.068*roar+.03*shake,
-      .287*jab+.418*load*cock-.339*hook+.11*follow+1.51*coil-turn-(.676+.39*recoilArm)*sin(c.yaw),
+      -.96*twist+.11*follow+1.51*coil-turn-(.676+.39*recoilArm)*sin(c.yaw),
       .052*sin(3*t)*free+.211*flop+.244*reel-.226*follow);
     if(k==='bow'){
       const nod=beat(p,.12,.34,.47,.73);
@@ -747,11 +755,12 @@ function buildBruiser(part,body,face){
       const punch=d<0?jab:hook;
       const sweep=d>0&&k==='hook'?ease((p-.236)/.457):0;
       const pull=load*(d===cock?1:-.72);
-      shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.849*pull+punch*(1.286+sweep*1.323)+.501*inhale);
+      const swing=d<0?1.275:.74+1.19*sweep;
+      shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.566*pull+punch*swing+.501*inhale);
       shoulder.rotation.z=d*(.066+.104*sin(t*5+d)*free+.385*pull+.227*punch+
         .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow+
         (d===cock?.91:-.36)*recoilArm);
-      const stretch=1+punch*1.581+.312*spin+.4*coil+.573*roar+.142*load-.318*inhale;
+      const stretch=1+punch*1.581+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale;
       stem.scale.x=stretch;
       fist.position.x=d*(.788+.716*(stretch-1));
       fist.rotation.x=.384*pull*d+(k==='spin'?p*4*PI:0)+.543*roar;

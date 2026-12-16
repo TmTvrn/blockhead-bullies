@@ -414,7 +414,9 @@ export class Fight {
         // combination keep their promised paths. Let the rig sell the hit.
         const braced=a.kind==='bruiser'||a.phase==='strike'||a.phase==='bounce'||
           a.phase==='wind'&&a.locked;
-        const strength=braced?0:(3.55-.28*d)*(a.kind==='bunker'?.68:1);
+        // A compressed Pogo spring kicks back harder than a solid body.
+        const spring=a.kind==='bonk'&&a.phase==='stun';
+        const strength=braced?0:(3.55-.28*d)*(a.kind==='bunker'?.68:spring?1.22:1);
         a.kickback={at:this.time,yaw,strength};
         if(!braced){
           if(a.phase!=='stun')phase(a,'stun',.58);
@@ -429,7 +431,8 @@ export class Fight {
       if(!k)continue;
       const u=(this.time-k.at)/.32;
       if(!a.hp||u>=1){a.kickback=null;continue}
-      const step=k.strength*((1-u)**3-max(0,1-u-dt/.32)**3);
+      const falloff=a.kind==='bonk'?6:3;
+      const step=k.strength*((1-u)**falloff-max(0,1-u-dt/.32)**falloff);
       a.x+=sin(k.yaw)*step;a.z+=cos(k.yaw)*step;
       cap(a);
     }

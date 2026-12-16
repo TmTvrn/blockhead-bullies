@@ -3,7 +3,7 @@ import {solid,bell} from './relayView.js';
 import {makeSawRail} from './sawRail.js';
 import {yardFloor} from './yardFloor.js';
 import {makeCrownSweep,drawCrownWarning} from './crownSweep.js';
-import {makeIslands,spareHeart} from './islands.js';
+import {makeIslands,spareHeart,voiceMotifs} from './islands.js';
 import {courts as paints,rail,ivory,voiceColors} from './palette.js';
 import {yard} from './yard.js';
 import {SCORE} from './spellguard.js';
@@ -189,11 +189,12 @@ function ramp(r){
         box(s*(width/2-.68),.012,0,.17,.023,L-.06,ivory);
         box(s*(width/2-.24),.052,0,.23,.02,L*.61,edge);
       }
-      const n=r.broken?0:Math.max(2,Math.floor(L/2.9));
+      // Leave the middle of Spike Crossing clear for the Wheel's lane.
+      const n=r.broken?0:along?Math.max(2,Math.floor(L/2.9)):2;
       for(let j=0;j<n;j++)for(const s of ends){
-        const z=(j+.5)*L/n-L/2;
-        box(s*.45,.012,z,1.26,.024,.46,dark,0,0,.55*s);
-        box(s*.45,.03,z,.99,.018,.24,ivory,0,0,.55*s);
+        const z=along?(j+.5)*L/n-L/2:(2*j-1)*(L/2-1.5);
+        box(s*.45,.012,z,1.26,.024,along?.46:.34,dark,0,0,.55*s);
+        box(s*.45,.03,z,.99,.018,along?.24:.18,along?ivory:0x8dc9bc,0,0,.55*s);
       }
       return;
     }
@@ -273,6 +274,23 @@ function backdrop(block){
     }
   },lit);
 }
+function motif(box,index,x,y,z,scale,depth){
+  for(const [dx,dy,w,h,angle,gleam] of voiceMotifs[index]){
+    box(x+dx*scale,y+dy*scale,z+(gleam?depth*.25:0),w*scale,h*scale,gleam?depth*.6:depth,
+      gleam?ivory:voiceColors[index],0,angle);
+    z+=.024;
+  }
+}
+
+// The cap and lip share one paint even when the bell is only a few
+// pixels high. These parts bake into the bell mesh at all three stages.
+export function voiceCrest(box,drum,index,caged=false){
+  const color=voiceColors[index];
+  drum(0,-.47,0,1.005,.956,.21,color);
+  drum(0,.415,0,.696,.425,.275,color);
+  motif(box,index,0,caged?.888:.5,.19,1,.42);
+}
+
 // A lock for each missing note. Read these from either approach, in the
 // same left-to-right order as the belfry. Both gates share the baked mesh.
 function chorusGate(mask){
@@ -288,6 +306,7 @@ function chorusGate(mask){
       box(x,1.02,.32,1.34,1.43,.15,lit?c:0x714585,.16);
       box(x,1.02,.39,1.17,1.27,.18,0x251640,.13);
       if(lit){
+        motif(box,i,x,1.85,.29,.86,.27);
         box(x-.13,.75,.52,.51,.37,.13,c,.03);
         box(x+.05,1.05,.52,.15,.82,.14,c);
         box(x+.18,1.4,.52,.44,.17,.13,c,0,-.31);
@@ -352,6 +371,8 @@ function fence(isles=false){
 function singer(style,island){
   return solid((box,drum)=>{
     bell(box,drum);
+    const local=voiceMotifs[island]!=null;
+    if(local)voiceCrest(box,drum,island,style==='locked');
     for(const s of ends){
       box(.285*s,.071,.845,.12,.26,.075,mint,0,.19*s);
       if(style!=='locked'){
@@ -366,9 +387,10 @@ function singer(style,island){
       for(const rim of [true,false]){
         const shade=rim?rail:voiceColors[island]??ivory;
         const pad=rim?.15:0,z=rim?0:.12;
-        box(-.21,1.16,z,.67+pad,.43+pad,.14,shade,0,.24);
-        box(.01,1.57,z,.2+pad,.95+pad,.14,shade);
-        box(.21,1.93,z,.61+pad,.28+pad,.14,shade,0,-.31);
+        const lift=local?.62:0;
+        box(-.21,1.16+lift,z,.67+pad,.43+pad,.14,shade,0,.24);
+        box(.01,1.57+lift,z,.2+pad,.95+pad,.14,shade);
+        box(.21,1.93+lift,z,.61+pad,.28+pad,.14,shade,0,-.31);
       }
     }else if(style==='open'){
       for(const s of ends)box(s*.221,1.23,0,.65,.26,.2,cream,0,s*.63);
@@ -401,7 +423,7 @@ function singer(style,island){
     }else if(style==='locked'){
       for(const s of ends)box(.85*s,0,0,.4,1.58,.98,wallLock,.1);
       box(0,.74,0,1.98,.4,.83,petrol,.1);
-    }else{
+    }else if(!local){
       box(.1,1,0,.16,.72,.15,mint);
       box(.231,1.3,0,.44,.24,.18,mint,0,-.29);
       box(-.035,.71,0,.41,.26,.22,mint,.06);
@@ -788,10 +810,6 @@ export class CityView{
           d.strip((end+x)/2,z+side*r,len,.19,0,ink);
           d.strip((end+x)/2,z+side*r,len,.1,0,color);
         }
-        for(let i=1;i<len;i+=1.58){
-          d.arrow(x+i,z-.83,PI/2,.83,ink);
-          d.arrow(x+i,z-.83,PI/2,.59,cream);
-        }
       }
       if(wind)for(let j=0;j<4;j++){
         const a=j*PI/2,l=r+.47+.63*(1-p);
@@ -916,9 +934,8 @@ export class CityView{
         if(style!==slot.style){
           if(slot.singer)group.remove(slot.singer);
           slot.style=style;
-          const local=block.compact&&p.index!==finale&&style==='locked';
-          const model=local?(slot.cage??=singer(style,p.index)):
-            block.compact&&style==='open'?(slot.call??=singer(style,p.index)):this.bells[style];
+          const local=block.compact&&(p.index!==finale||style==='open');
+          const model=local?((slot.models??={})[style]??=singer(style,p.index)):this.bells[style];
           slot.singer=model.clone();
           group.add(slot.singer);
         }

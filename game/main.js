@@ -249,7 +249,8 @@ function end(){
     write('result',win?'Crash Isles   /   Crown Peak':game.title);
     write('banner',win?'Crown down!':'One more time!');
     write('recap',win?'Kit, Otto and Nell are singing. Even the Bruiser knows the tune.\n'+
-      (game.parries+s.parries)+' catches   ·   '+(game.kos+s.kos)+' KOs'+(s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':''):
+      (game.parries+s.parries)+' catches   ·   '+(game.kos+s.kos)+' KOs'+(s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':'')+
+      '   ·   '+game.score.toLocaleString('en-US')+' boss pts':
       (game.city?'Retry at your last bell with full health.':'Retry the Bruiser with full health.'));
     write('again',win?'Play again':'Retry');write('reset','Restart isles');
     write('menu','Title');show('reset',!win);
@@ -298,7 +299,7 @@ function hud(){
   $('hud').classList.toggle('isles',!!f.compact);
   show('pilot',!f.city);show('health',true);show('total',!!f.city);
   write('score',f.compact?f.kos:f.city?count(records)+' / 6':pad(f.score));
-  write('unit',f.compact?f.kos===1?'KO':'KOs':f.city?'Records':'PTS');
+  write('unit',f.compact?f.kos===1?'KO':'KOs':f.city?'Records':f.short?'Boss pts':'PTS');
   show('spare',f.heart===1);
   write('viewName',f.city?overview?f.compact?'Play':'Street':'Map':'View');
   show('touchMap',!!f.city);

@@ -93,7 +93,7 @@ if(location.search==='?qa=1'){
       if(game.city)stepSim(.06);
       if(dawn!==null){
         view.render(.78,0,null,game.short?'alleyDawn':'dawn',false);
-        if(view.choir.count!==(game.short?3:24)||!view.actors.bruiser.root.visible)throw Error('Missing curtain call');
+        if(view.singerCount!==(game.short?3:24)||!view.actors.bruiser.root.visible)throw Error('Missing curtain call');
       }
       return {unlocked,cleared,assisted};
     },
