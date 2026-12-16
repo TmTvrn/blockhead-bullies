@@ -51,6 +51,29 @@ function scenery(name,draw){
   return mesh;
 }
 
+// Long before the curtain rises, the thin moon above Crown Peak shows
+// through the pipes. Match the halo’s position when the sky opens in Fury.
+function nocturne(cut){
+  const violet=0x36235c,indigo=0x241840;
+  cut([[-14,0,0x795083],[14,0,0x795083],[14,3.4,indigo],[-14,3.4,indigo]],-8.986);
+  cut([[-14,3.4],[14,3.4],[14,6.6],[-14,6.6]],-8.986,indigo);
+  for(const side of sides){
+    const line=path=>path.map(([x,y])=>[x*side,y]);
+    cut(line([[.29,.17],[2.71,.61],[4.53,1.31],[8,.91],[13,3.5],[14,3],[14,0],[.29,0]]),-8.954,violet);
+    cut(line([[.18,.19],[3.71,.76],[5.06,.42],[4.02,.68]]),-8.938,0x9970b1);
+    for(const [x,y,r] of [[1.62,1.32,.15],[2.83,2.08,.074],[3.76,1.8,.136],[5.81,2.82,.17],[8.25,3.53,.089]]){
+      const h=y+(side<0?.45:0);
+      cut(line([[x-r,h],[x-r*.24,h+r*.32],[x,h+r*1.61],[x+r*.24,h+r*.32],
+        [x+r,h],[x+r*.24,h-r*.32],[x,h-r*1.61],[x-r*.24,h-r*.32]]),-8.906,0xcd96c5);
+    }
+  }
+  // A shallow cutout. Avoid a full bright circle behind the first leap.
+  cut([[-.35,2.63],[-.46,2.12],[-.29,1.71],[.12,1.45],[.57,1.45],[1,1.7],[.72,1.1],
+    [.22,.82],[-.31,.85],[-.83,1.24],[-.94,1.82],[-.77,2.3]],-8.902,0xffb888);
+  cut([[-.35,2.63],[-.46,2.12],[-.29,1.71],[.12,1.45],[.57,1.45],[1,1.7],[.52,1.18],
+    [.04,1.15],[-.48,1.47],[-.65,2.08]],-8.88,0xffdfad);
+}
+
 function sunset(cut){
   const stops=[[0,0xc44e69,0xfd9a81],[1.54,0xff9465,0xecaf9f],[2.25,0xec6f75,0x80caba],
     [3.68,0x722f6e,0x367599],[6.53,0x23163d,0x2f2053]];
@@ -93,8 +116,11 @@ function coronet(cut){
 export function makeFacade(){
   const sky=scenery('Last sunset',sunset),crown=scenery('Three voices',coronet);
   const gallery=new T.Group();
-  gallery.add(sky,crown);
-  gallery.play=(open,win,beat)=>{
+  const moon=scenery('Before dawn',nocturne);
+  gallery.add(moon,sky,crown);
+  gallery.play=(open,win,beat,dusk)=>{
+    moon.visible=!open;
+    if(moon.visible)moon.light(1-dusk,0,0);
     sky.visible=open>0;
     if(sky.visible)sky.light(open,win,0);
     const rise=open*(1-win);

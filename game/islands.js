@@ -70,6 +70,31 @@ function batch(name,build,material=lit){
   return mesh;
 }
 
+// The Bruiser played one note before he stole the choir. Use this same
+// bent piece of brass at the challenge and in his hand after the bow.
+// The gap on the right must survive the wide camera and small prop scale.
+export function makeTriangle(open=true){
+  return batch('The Bruiser’s triangle',draw=>{
+    const {cut}=draw;
+    const metal=open?0xffc657:0xc78563,side=open?0xa64731:0x60324b;
+    cut([[-.14,.97],[-.14,2.03],[.14,2.03],[.14,.97]],.015,.19,night);
+    cut([[-.055,1],[-.055,2],[.055,2],[.055,1]],.03,0,pink);
+    const pipe=(r,z,d,c,e)=>{
+      const h=1.31+r,b=-.94-r,tip=1.14+r*.85;
+      cut([[-1.42-r*.86,b+.27],[-.18,h],[.18,h],[1.09+r*.86,-.16+r*.5],
+        [1.09-r*.86,-.16-r*.5],[0,1.31-r*1.96],[-1.32+r*1.67,-.94+r],
+        [tip,-.94+r],[tip,b],[-1.32-r*.61,b]],z,d,c,e);
+    };
+    pipe(.295,.13,.39,night,night);
+    pipe(.196,.245,.119,metal,side);
+    cut([[-1.11,-.89],[-1.03,-.77],[1.29,-.77],[1.29,-.89]],.25,0,open?white:rimLight);
+    cut([[-1.51,-.96],[-.17,1.49],[.016,1.49],[-1.32,-.86]],.256,0,open?white:rimLight);
+    cut([[-.39,1.82],[0,2.2],[.39,1.82],[0,1.45]],.28,.39,night);
+    cut([[-.24,1.82],[0,2.06],[.24,1.82],[0,1.58]],.29,0,open?mint:rose);
+    if(open)sparkle(draw,1.23,-.72,.32,.39,white);
+  },bright);
+}
+
 // A two-lobed silhouette, cut bevel and a medical plus that stays legible
 // when the floating repair part is only a handful of pixels on the map.
 export function spareHeart(){
@@ -348,7 +373,7 @@ function sparkle({cut},x,y,z,r,c){
 
 // Three vaulted niches, one for each stolen voice. The centre is Kit;
 // Otto and Nell face their own islands, regardless of rescue order.
-const niches=[0,-7.85,7.85];
+export const niches=[0,-7.85,7.85];
 
 // Profiles in the singer's local XY plane. Kit's forked frond, Otto's
 // cut ice and Nell's flame also fit the small locks at either bridge.
@@ -380,7 +405,7 @@ function royal(draw){
     for(const [k,z,c] of [[1,-56,amethyst],[.93,-55.8,iris],[.86,-55.6,night]]){
       cut(arch.map(([a,b])=>[x+a*k,3.5+b*k]),z,k===1?2:.22,c,night);
     }
-    const h=i?9.69:8.87;
+    const h=i?9.69:8.81;
     cut([[x-.15,6],[x+.15,6],[x+.15,h],[x-.15,h]],-55.32,.12,iris);
     for(const side of ends){
       for(const [u,y,r] of [[2.6,5.23,.23],[2.14,7.15,.41],[2.6,8.25,.18],[1.95,9.41,.16]])
@@ -413,7 +438,7 @@ function royal(draw){
   // The keeper's crown hangs above the bells, leaving a dark recess
   // directly behind the small, bright face of the hovering wizard.
   const outline=[[-5,.38],[-7.54,9.02],[-3.05,6.28],[0,10.84],[3.05,6.28],[7.54,9.02],[5,.38]];
-  const face=(pts,z,c,d=.19,e=berry)=>cut(pts.map(([x,y])=>[.71*x,7.32+.59*y]),z,d,c,e);
+  const face=(pts,z,c,d=.19,e=berry)=>cut(pts.map(([x,y])=>[.71*x,8.51+.51*y]),z,d,c,e);
   for(const [k,z,c] of [[1,-53,night],[.92,-52.83,rose],[.81,-52.67,white],[.75,-52.5,rimLight]])
     face(outline.map(([x,y])=>[x*k,4.98+(y-4.98)*k]),z,c,k===1?2.69:.2,k===1?amethyst:berry);
   for(const s of ends){
@@ -422,7 +447,7 @@ function royal(draw){
   }
   face([[-2.2,3.59],[-1.13,3.13],[0,3.53],[1.13,3.13],[2.2,3.59],[1.13,2.27],[0,2.69],[-1.13,2.27]],-52.41,night);
   face([[-5.14,-.57],[5.14,-.57],[5.33,.14],[-5.33,.14]],-52.6,rose,.91,berry);
-  sparkle(draw,0,11.34,-52.34,.61,white);
+  sparkle(draw,0,11.98,-52.34,.61,white);
 }
 
 function chime(draw,index,open){
@@ -562,15 +587,17 @@ function belfry(){
     const mute=batch('Bound bell',draw=>chime(draw,i,false));
     const free=batch('Singing bell',draw=>chime(draw,i,true));
     const hinge=new T.Mesh(mute.geometry,lit);
-    hinge.position.set(x,i?8.07:7.36,-53.94);
+    hinge.position.set(x,i?8.07:8.27,-53.94);
+    if(!i)hinge.scale.setScalar(.8);
     root.add(hinge);
     return {mute,free,hinge};
   });
-  function update(t,mask,reduce,last,at){
+  function update(t,mask,reduce,last,at,departed){
     const elapsed=at?t-at:Infinity;
     note.visible=false;
     for(let i=0;i<bells.length;i++){
       const {hinge,free,mute}=bells[i];
+      hinge.visible=!departed;
       const ringing=!reduce&&last===i&&elapsed>=0&&!!(mask&(1<<i));
       const traveling=ringing&&elapsed<1.62;
       const awake=(mask&(1<<i))&&!traveling;
@@ -603,8 +630,8 @@ export function makeIslands(){
     for(const p of yard.decks)if(p.type==='court')shelf(draw,p);
     beach(draw);
   }),peaks,lava,crown.root,embers.mesh);
-  return {root,note:crown.note,update(t,mask,reduce,z,overview,x,last,at){
-    crown.update(t,mask,reduce,last,at);
+  return {root,note:crown.note,update(t,mask,reduce,z,overview,x,last,at,departed=false){
+    crown.update(t,mask,reduce,last,at,departed);
     play(t,mask,reduce,overview,last,at);
     embers.update(t,reduce,z,overview,x);
     // The volcano craters and snowy peaks read as extra destinations

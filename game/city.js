@@ -300,7 +300,7 @@ export class City extends Fight {
       this.entering=this.compact?yard.last:courts[i];this.approach=STEP;
       this.foes=[];this.rings=[];
       recallHands(h);
-      this.event('relayLand',bell,'',4);
+      this.event(this.compact?'triangle':'relayLand',bell,'',4);
       return;
     }
     // A bell has targeting priority. Let a banked Encore carry through
@@ -316,7 +316,8 @@ export class City extends Fight {
     h.hp=min(MAX_HP,h.hp+1);h.inv=max(h.inv,.64);
     this.event('rescue',bell,route[i].name.toUpperCase()+'!');
     if(gold)this.event('goldNote',bell,'',1+i);
-    const line=gold&&this.short?.golden===bit(i)?'A gold note! You saved that catch for me!':
+    const line=this.compact&&this.mask===7?'His triangle! That’s how we call him!':
+      gold&&this.short?.golden===bit(i)?'A gold note! You saved that catch for me!':
       this.compact?islandLines[i]:route[i].line;
     this.say(route[i].name+'   “'+line+'”',3.15);
   }

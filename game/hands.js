@@ -65,6 +65,7 @@ function release(f){
   for(const hand of hands){
     if(!power&&hand.side!==h.side)continue;
     dock(hand,h);
+    hand.bell=target?.kind==='bell'?target.index:null;
     hand.phase='out';hand.age=0;hand.power=power;hand.chord=power?h.chord:0;
     // Both Encore hands fly parallel down the same lane and share a hit list.
     if(target&&!power)hand.yaw=atan2(target.x-hand.x,target.z-hand.z);

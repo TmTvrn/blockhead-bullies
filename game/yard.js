@@ -44,6 +44,9 @@ export function populateYard(mask){
     a.range=Math.min(a.range,10);
     if(element==='arcane')Object.assign(a,{name:'Star Conductor',range:11.5,speed:3.1,wind:1.25});
     if(element==='kiln')a.name='Big Bellows';
+    // Vault guards the back corner. Keep a clear lane between its rack
+    // and Nell so the player can see the rockets on either approach.
+    if(kind==='vault'&&element==='lava')a.speed=1.3;
     patrols.push(Object.assign(a,{zone,voice,element,dormant:true,locked:false,enraged:false}));
   }
   // Keep the first two hammers a beat apart. The crab guards the tide
@@ -59,7 +62,7 @@ export function populateYard(mask){
   // Launchers cover different lanes. Take the inner path to fight
   // Walker first, or run wide to interrupt Vault's four landings.
   bully('walker',right,16.5,-22.6,.54,'lava');
-  bully('vault',right,27.4,-23.7,1.25,'lava');
+  bully('vault',right,31.5,-33.7,1.25,'lava');
   bully('die',right,18.8,-31.8,.83,'kiln');
 
   bully('stepper',crown,-10.1,-46.7,.65,'arcane');
@@ -96,35 +99,38 @@ const singers=['Kit','Otto','Nell'];
 export function yardTip(f){
   const h=f.hero,p=f.surface,i=p.index;
   if(!f.started)return 'X catches   ·   Move + X dashes   ·   Hold V to fire';
-  // Match the foot diamonds for both incoming attacks and machinery.
-  if(!h.parry&&h.phase!=='dash'&&h.phase!=='stun'&&catchIn(f)<.42)
-    return 'Tap X when the diamonds turn mint';
+  // Teach the diamonds on the beach. After that they carry the timing
+  // themselves. A salvo can change the hand state four times a second.
+  if(!f.mask&&!f.tuned&&i===0&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'&&catchIn(f)<.42)
+    return 'Tap X as the diamonds meet';
   if(f.bell){
     if(f.bell.index===finale)return 'V to challenge the Bruiser';
-    const charged=h.riposte>0;
+    const charged=h.riposte>0||f.hands.some(hand=>hand.phase==='out'&&hand.power&&hand.bell===f.bell.index);
     return 'V to free '+singers[f.bell.index]+'   ·   '+(charged?'Encore earns gold!':'Save a catch for gold');
   }
   // Warn on approach. A singer can still be talking as Pip reaches the gap.
   if(Math.abs(h.x-spring.x)<spring.w/2){
     const south=h.move&&Math.cos(h.moveYaw)>.45;
-    if(p===left&&south&&h.z> -16.6||p===spring&&h.z<spring.z&&!f.air)
+    if(p===left&&south&&h.z> -16.6||p===spring&&h.z<spring.z&&!f.air&&(!h.move||south))
       return 'C at the edge   ·   Jump back to the beach';
     if(p===spring||p===start&&h.z< -5)return 'Hold ↑ over the spring   ·   C jumps the gap';
   }
-  if(f.heart===1&&f.time-f.pickedAt<2.6)return 'Spare heart   ·   Revive once with 3 health';
+  if(i!==finale&&f.heart===1&&f.time-f.pickedAt<2.6)return 'Spare heart   ·   Revive once with 3 health';
   if(p===key||p===heart||!f.heart&&Math.abs(h.z-key.z)<2.5&&Math.abs(h.x)<10)
     return f.heart?'C to jump back to an island':'C across the pads   ·   Spare heart revives you once';
   if(i===finale&&Math.abs(h.x)<8&&h.z>-54.7&&f.nearby.some(m=>m.kind==='crown'&&(m.phase==='wind'||m.phase==='strike')))
     return 'Jump the roller   ·   X catches the spikes';
-  if(h.riposte>0&&f.targetFoe)return h.chord>1?'Duet!   ·   V fires a stronger Encore':'Caught!   ·   V fires both hands for an Encore';
   if(f.flashTime>0&&i===f.checkpoint&&f.time-(f.sungAt||0)<1.85)return f.message;
-  if(i===finale)return f.ringing(i)?'Move to the mint note   ·   V calls the Bruiser':
-    'Catch one hit or beat a guard to challenge the Bruiser';
-  if(f.mask===7)return 'Both bridges are up   ·   Head north to the Bruiser';
+  if(i===finale)return f.ringing(i)?'Follow the arrows   ·   Strike his triangle':
+    'Catch one hit or KO a guard to unlock the triangle';
+  if(f.mask===7)return 'Head north   ·   Find the Bruiser’s triangle';
   if(i!=null&&yardOpen(f.mask,i)){
     if(f.ringing(i))return 'Follow the mint arrows   ·   V near '+singers[i];
     if(i===0)return 'Catch a hammer or beat a guard   ·   Jump the claws';
-    return (i===1?'Jump the saws':'Catch a rocket')+'   ·   Land an Encore or beat a guard';
+    if(i===1)return 'Jump the saws   ·   Fire after a catch or KO a guard';
+    if(f.foes.some(a=>a.element==='lava'&&a.shots&&a.hp&&(a.phase==='strike'||a.phase==='wind')))
+      return 'Release V   ·   Catch two blasts for a Duet';
+    return 'Catch a rocket   ·   Land an Encore or KO a guard';
   }
   if(f.targetFoe?.kind==='wheel')return 'Watch the rebound   ·   X stops the wheel';
   if(!(f.mask&1))return 'Kit is waiting on Breaker Beach';

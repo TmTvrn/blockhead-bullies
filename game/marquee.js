@@ -4,7 +4,7 @@ import {HOOK,JAB} from './fight.js';
 
 // Use the existing round banner for one lesson on the opening pair.
 // If Pip spent the catch on an Encore, a Duet is no longer possible.
-export function duelCue(f){
+export function duelCue(f,touch=false){
   const a=f.crownDuel;
   if(f.status==='live'&&f.crownEcho){
     if(f.crownEcho.phase==='spin')return 'Crown Echo  /  Three bells';
@@ -13,7 +13,7 @@ export function duelCue(f){
   }
   if(!a||a.cycle!==1||!a.hp||f.status!=='live')return '';
   if(a.mode==='jab'&&!a.deflected&&(a.phase==='wind'||a.phase==='jab'&&a.p<JAB.end))
-    return 'Catch twice for a Duet';
+    return touch?'Release Shoot   /   Catch twice':'Release V   /   Catch twice for a Duet';
   if(f.hero.riposte>0&&f.hero.chord===1&&
     (a.phase==='jab'&&a.deflected||a.mode==='hook'&&(a.phase==='wind'||a.phase==='hook'&&a.p<HOOK.end)))
     return 'Catch the hook for a Duet';

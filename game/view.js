@@ -13,6 +13,7 @@ import {knockout,reassemble} from './knockout.js';
 import {crownRoar,gloveSweep,punchGlint,spinArrows} from './crownFx.js';
 import {makeRoom} from './room.js';
 import {makeOverture,overture} from './overture.js';
+import {makeTriangle,niches} from './islands.js';
 import {CityView,voiceCrest} from './cityView.js';
 import {voiceColors,stageOrder} from './palette.js';
 import {prismRadius,KO,GUARD,RIPOSTE,STAMP,CAST,POP,PINCH,PARADE,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,vaultArc,ECHO} from './fight.js';
@@ -236,7 +237,8 @@ export class View {
       singer.userData.prize=prize.clone();
       singer.add(singer.userData.prize);
     }
-    this.scene.add(...this.trio);
+    this.bowTriangle=makeTriangle();
+    this.scene.add(...this.trio,this.bowTriangle);
     this.hands=[makeHand(-1),makeHand(1)];
     this.prism=makePrism();
     this.scene.add(this.prism,...this.hands);
@@ -267,6 +269,7 @@ export class View {
   clear(){
     this.focus=null;
     this.choir.count=0;
+    this.bowTriangle.visible=false;
     for(const bell of this.trio)bell.visible=false;
     this.seed=0xc0ffee;
     this.spentWaves=new WeakMap();
@@ -408,8 +411,19 @@ export class View {
       }
       this.choir.instanceMatrix.needsUpdate=true;
       this.actor('bruiser',1.6,1.61,0,-.19,1.1,
-        {time:t,phase:'bow',p:(beat%8)/8});
-      this.actor('hero',-1.82,1.93,this.reduce?0:.24*abs(sin(beat*PI)),.25,1.44,
+        {time:t,phase:'bow',p:(beat%8)/8,triangle:short});
+      if(short){
+        const m=this.bowTriangle;
+        const swing=this.reduce?0:.19*sin(beat*PI);
+        m.visible=true;
+        this.actors.bruiser.root.getObjectByName('hookGlove').getWorldPosition(m.position);
+        m.position.x+=.9*sin(swing);
+        m.position.y-=1.18;
+        m.position.z+=.31;
+        m.rotation.set(-.29,0,swing);
+        m.scale.setScalar(.48);
+      }
+      this.actor('hero',short?-2.15:-1.82,1.93,this.reduce?0:.24*abs(sin(beat*PI)),.25,1.44,
         {time:t,yaw:.25,phase:'show',p:.5});
       for(const m of this.outlineMeshes)m.visible=false;
       return;
@@ -479,7 +493,7 @@ export class View {
       this.texts.push({x,z,label,time,duration:time,
         color:type==='hurt'?'#ff9066':label.includes('BANK')||color===mint?'#70ffe1':'#ffea53'});
     }
-    const count={goldNote:9,duetHit:14,clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
+    const count={triangle:12,goldNote:9,duetHit:14,clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
       fireClack:9,iceClack:9,heel:11,stamp:18,ice:15,parry:23,encore:11,guard:3,relayLand:4,rescue:24,bounce:12,blast:8,catch:5,
       jump:5,wall:7,spell:9,land:10,roar:25,boss:18,perfect:10,heal:8,lock:4,arrive:4}[type];
     if(!count)return;
@@ -493,7 +507,7 @@ export class View {
     const n=this.reduce?Math.ceil(count*.42):count;
     for(let i=0;i<n;i++){
       const angle=i*2.4+this.random()*.32;
-      if(type==='goldNote'){
+      if(type==='goldNote'||type==='triangle'){
         const dir=i*2*PI/n,dx=sin(dir),dz=cos(dir);
         this.bits.push({x:x+dx*1.06,z:z+dz*1.06,y:(e.y||0)+1.17,angle:dir,dx:dx*2,dz:dz*2,
           dy:5.5+1.16*cos(i*3),life:.59,age:0,color:i%3?gold:cream,size:.16,rise:true});
@@ -607,12 +621,14 @@ export class View {
 
   // The painted edge is the last unsafe position for the hero's center.
   // Gold dashes track. A solid red rail closes at lock, then flashes at impact.
-  outline(x,z,r,start,angle,locked,beat,offset=0){
+  outline(x,z,r,start,angle,locked,beat,offset=0,lava=false){
     const d=this.floor;
     if(locked){
-      d.arc(x,z,r,.28,berry,1,start,angle);
-      d.arc(x,z,r-.039,.19,danger,1,start,angle);
-      d.arc(x,z,r-.17,.085+.061*beat,cream,1,start,angle);
+      // On Lava Launch the rocks and caldera are already orange.
+      // Ink the outside of each landing and keep all paint inside r.
+      d.arc(x,z,r,lava?.35:.28,lava?0x100e20:berry,1,start,angle);
+      d.arc(x,z,r-(lava?.09:.039),.19,lava?0xff1749:danger,1,start,angle);
+      d.arc(x,z,r-(lava?.216:.17),(lava?.108:.085)+.061*beat,cream,1,start,angle);
       return;
     }
     const n=Math.ceil(angle*r/1.07),step=angle/n;
@@ -783,12 +799,12 @@ export class View {
   }
   // The salvo footprints overlap. Split them at perpendicular bisectors so
   // every patch of floor gets one coat of tint and only exposed edges get ink.
-  salvoZone(shot,live,locked,next,t,r){
+  salvoZone(shot,live,locked,next,t,r,lava=false){
     const {x,z}=shot.aim,d=this.floor;
     const steps=72,angle=PI*2/steps;
     const p=shot.launched?shot.p:0;
     let start=-1;
-    tint.setHex(locked?danger:honey);
+    tint.setHex(locked?(lava?0xff1749:danger):honey);
     for(let i=0;i<=steps;i++){
       const u=sin(i*angle),v=cos(i*angle);
       let size=r;
@@ -797,7 +813,7 @@ export class View {
         const dx=other.aim.x-x,dz=other.aim.z-z,k=dx*u+dz*v;
         if(k>0)size=min(size,(dx*dx+dz*dz)/(2*k));
       }
-      const opacity=locked?.22+.21*p:.15;
+      const opacity=locked?(lava?.35+.18*p:.22+.21*p):.15;
       d.point(x,z,opacity);
       d.point(x+size*u,z+size*v,opacity);
       if(i)d.quad(d.n-4);
@@ -810,13 +826,13 @@ export class View {
       const edge=hypot(d.pos.getX(k)-x,d.pos.getZ(k)-z)>r-.001;
       if(start<0&&edge)start=i;
       if(start>=0&&(!edge||i===steps)){
-        this.outline(x,z,r,start*angle,(i-start)*angle,locked,ease((p-.71)/.29));
+        this.outline(x,z,r,start*angle,(i-start)*angle,locked,ease((p-.71)/.29),0,lava);
         start=-1;
       }
     }
     const active=shot===next;
-    const size=active?.51:.32;
-    d.strip(x,z,size,size,PI/4,locked?berry:dark);
+    const size=active?(lava?.63:.51):.32;
+    d.strip(x,z,size,size,PI/4,lava?0x100e20:locked?berry:dark);
     d.strip(x,z,size*.62,size*.62,PI/4,locked?cream:gold);
     if(active||shot.launched){
       const rad=active?.74+.045*sin(t*15):.57;
@@ -834,7 +850,7 @@ export class View {
         d.arrow(x,z,a.yaw,.81,dark);
         d.arrow(x,z,a.yaw,.55,cream);
       }
-      this.salvoZone(b,live,a.locked||a.phase==='strike',live[0],t,r);
+      this.salvoZone(b,live,a.locked||a.phase==='strike',live[0],t,r,lava);
       if(!b.launched)continue;
       if(lava)flyRocket(this.rockets,this.plumes,b,level,this.reduce);
       else{
@@ -1146,7 +1162,7 @@ export class View {
       const sing=this.reduce?0:sin(PI*u);
       m.visible=true;
       if(bow){
-        m.position.set(x,1.68+hop*.37,-3.86);
+        m.position.set(x*1.37-.18,1.87+hop*.37,-3.86);
         m.rotation.set(-.24,-x*.046,-.17+.34*hop);
       }else{
         m.position.set(side*10.98,1.02+.14*hop+.69*sing,i===1?-1.92:-4.56);
@@ -1162,6 +1178,20 @@ export class View {
         prize.rotation.z=-m.rotation.z-.13;
         prize.scale.setScalar(bow?1.04:1.22+.29*sing);
       }
+    }
+  }
+  // The three instruments leave the belfry for their seats. While the
+  // camera pulls back, the arena is still in island coordinates.
+  seatTrio(f){
+    this.performTrio(f.time,false);
+    for(const [i,m] of this.trio.entries()){
+      const p=this.reduce?1:ease((f.approach-.09-.018*i)/.34);
+      const u=1-p,hop=sin(p*PI),start=niches[stageOrder[i]];
+      m.position.x+=u*(start-m.position.x);
+      m.position.y+=u*(3.27-m.position.y)+hop*(i===1?2.18:.74);
+      m.position.z+=f.entering.z+u*(-11.43-m.position.z)+1.46*hop;
+      m.rotation.z+=hop*(i===2?-.45:.45);
+      m.scale.multiplyScalar(1+u*.49);
     }
   }
   audience(count,t,short,echo){
@@ -1756,6 +1786,7 @@ export class View {
       this.scene.fog=null;
     }
     if(f)this.audience(f.stop&&!f.relay?f.voices:0,f.time,f.short&&!f.city,f.crownEcho);
+    if(f?.compact&&f.approach>=.09)this.seatTrio(f);
     this.relay.update(f?.relay||null,f?.time||0);
     this.prism.visible=this.hands[0].visible=this.hands[1].visible=false;
     if(f)this.battle(f,dt,close&&!f.relay);

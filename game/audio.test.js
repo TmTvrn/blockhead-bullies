@@ -190,3 +190,16 @@ test('gold bells keep their place in the count and add a harmonic to their own n
   assert.ok(single.every(s=>s.some(Boolean)));
   assert.ok(chord.every((v,i)=>Math.abs(v-single[0][i]-single[1][i]-single[2][i])<1e-6));
 });
+
+test('the Bruiser’s triangle has an audible, unclipped strike and a decaying metal tail',()=>{
+  const a=studio();
+  a.play('triangle');
+  const {buffer}=Array.from(a.active)[0],data=buffer.getChannelData(0);
+  assert.ok(data.every(n=>Number.isFinite(n)&&Math.abs(n)<1));
+  const energy=time=>{
+    const start=Math.floor(buffer.rate*time);
+    return data.slice(start,start+1200).reduce((sum,n)=>sum+n*n,0);
+  };
+  assert.ok(energy(0)>energy(.38)&&energy(.38)>energy(1.1)&&energy(1.1)>.025);
+  assert.equal(energy(1.55),0);
+});

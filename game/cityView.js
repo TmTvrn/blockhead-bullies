@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {solid,bell} from './relayView.js';
 import {makeSawRail} from './sawRail.js';
-import {yardFloor} from './yardFloor.js';
+import {yardFloor,concertFloor} from './yardFloor.js';
 import {highTide,makeRecital} from './islesStage.js';
 import {makeCrownSweep,drawCrownWarning} from './crownSweep.js';
-import {makeIslands,spareHeart,voiceMotifs} from './islands.js';
+import {makeIslands,makeTriangle,spareHeart,voiceMotifs} from './islands.js';
 import {courts as paints,rail,ivory,voiceColors} from './palette.js';
 import {yard} from './yard.js';
 import {SCORE} from './spellguard.js';
@@ -656,7 +656,7 @@ export class CityView{
     const blend=stage?ease(f.approach/entryTime):0;
     if(f!==this.last){
       this.x=h.x;this.z=h.z;this.y=f.height;
-      this.last=f;
+      this.last=f;this.trail=0;
       this.vista=ease((h.z+2)/9.65);
     }
     // Follow a burst promptly without pitching the horizon at dash speed.
@@ -683,7 +683,20 @@ export class CityView{
     const angle=(degrees+(37.76-degrees)*blend)*PI/180;
     const dist=16.7+16*blend;
     const elevation=this.y-f.height;
-    const centerZ=this.z+pull;
+    // Let the rear of the shot linger for a knockout if Pip sprints
+    // away. Never pan to a remote defeat or change the horizon pitch.
+    let tail=0;
+    if(f.compact&&!reduce&&!stage){
+      for(const a of f.foes){
+        if(a.phase!=='die')continue;
+        const depth=a.z-h.z,far=max(abs(a.x-h.x)-4,depth-11);
+        tail=max(tail,3.42*ease((depth-6.8)/4.1)*(1-ease(far/6))*(1-ease((a.p-.63)/.3)));
+      }
+    }
+    const focus=tail-this.trail;
+    const follow=focus>0?8.1:4.5;
+    this.trail+=reduce||!dt?focus:Math.sign(focus)*min(8.7*dt,abs(focus)*(1-Math.exp(-dt*follow)));
+    const centerZ=this.z+pull+this.trail;
     cam.position.set(this.x+(stage?stage.x-this.x:0)*blend,
       (11.7+elevation+.39*pull-(f.compact?1.55:2.05)*vista)*(1-blend)+(1.14+dist*sin(angle))*blend,
       centerZ+(stage?stage.z-centerZ:0)*blend+(13.4*(1-blend)+dist*cos(angle)*blend));
@@ -772,6 +785,15 @@ export class CityView{
       // An open music stand, never another round blast radius. The
       // mint route ends here. The inked quaver matches the gate inlays.
       const x=p.bx,z=p.bz;
+      if(p===yard.last){
+        for(const rim of [true,false]){
+          const c=rim?rail:mint,w=rim?.38:.17;
+          d.strip(x-.72,z,w,2.45+w,-.63,c);
+          d.strip(x+.51,z-.29,w,1.73+w,.63,c);
+          d.strip(x,z+.99,2.88+w,w,0,c);
+        }
+        return;
+      }
       for(const rim of [true,false]){
         const c=rim?rail:mint,w=rim?.32:.16;
         for(const s of ends){
@@ -863,7 +885,7 @@ export class CityView{
       }
       if(!block.compact)landmark.root.visible=overview||heroZ>block.front-16;
       if(block.compact){
-        landmark.update(t,explore?mask:7,reduce,heroZ,overview,f.hero.x,f.checkpoint,f.sungAt);
+        landmark.update(t,explore?mask:7,reduce,heroZ,overview,f.hero.x,f.checkpoint,f.sungAt,!explore||f.approach>=.09);
         if(landmark.note.visible)this.nearSingers.push(landmark.note);
       }
       else landmark.update(t,voicesIn(mask,block.district),reduce,heroZ,overview);
@@ -871,8 +893,7 @@ export class CityView{
         const {p,floor}=slot;
         floor.visible=!(f.relay&&stage===p);
         if(block.compact&&p===yard.last){
-          slot.street??=floor.geometry;
-          floor.geometry=explore?slot.street:(slot.recital??=yardFloor(p.index,p.w,p.d,true).geometry);
+          concertFloor(slot,!explore?1:reduce?Number(!!f.approach):ease(f.approach/entryTime));
         }
         if(!explore){
           if(slot.singer)slot.singer.visible=false;
@@ -883,8 +904,8 @@ export class CityView{
         if(style!==slot.style){
           if(slot.singer)group.remove(slot.singer);
           slot.style=style;
-          const local=block.compact&&(p.index!==finale||style==='open');
-          const model=local?((slot.models??={})[style]??=singer(style,p.index)):this.bells[style];
+          const model=block.compact?((slot.models??={})[style]??=
+            p===yard.last?makeTriangle(style==='open'):singer(style,p.index)):this.bells[style];
           slot.singer=model.clone();
           group.add(slot.singer);
         }
@@ -904,7 +925,16 @@ export class CityView{
         m.position.y+=unlock*.77+clear*(2.14+.54*max(0,h.y));
         m.scale.setScalar(s*(1+.31*rescue+.26*unlock-.19*clear));
         if(block.compact&&m.visible&&hypot(h.x-p.bx,h.z-p.bz)<11)this.nearSingers.push(m);
-        m.rotation.set(-.32,saved?.34*sin(t*4):.17*sin(t*1.8),active?.115*sin(t*4):0);
+        if(p===yard.last){
+          // The arch is already full. Swing beneath Kit’s alcove, then
+          // kick back and lift away as the concert stage folds out.
+          const strike=f.approach,hit=reduce?0:sin(PI*sat(strike/.22));
+          const swing=reduce?0:.074*sin(t*3);
+          m.scale.setScalar((active?.88:.72)*(1+.19*unlock+.21*hit)*(1-ease((strike-.135)/.2)));
+          m.position.y=p.y+1.59+1.48*clear+.42*unlock+1.29*ease(strike/.3);
+          m.position.x+=1.37*swing+.51*hit;
+          m.rotation.set(-.56-.24*hit,.76*hit,swing+.42*hit);
+        }else m.rotation.set(-.32,saved?.34*sin(t*4):.17*sin(t*1.8),active?.115*sin(t*4):0);
       }
     }
   }
@@ -931,7 +961,7 @@ export class CityView{
       if(!overview&&(!active||f.targetFoe&&f.targetFoe.kind!=='bell'||hypot(h.x-p.x,h.z-p.z)>24||abs(h.x-p.x)<2.1&&h.z<p.z-1))continue;
       point.set(p.bx??p.x,p.y-f.height+(overview?4.8:5.25),p.bz??p.z).project(view.camera);
       if(point.z>1||point.z< -1||point.y>.89)continue;
-      const title=block.compact&&n===finale?'CROWN PEAK':(saved?'♫  ':'')+route[n].name.toUpperCase();
+      const title=block.compact&&n===finale?(overview?'CROWN PEAK':'DUEL'):(saved?'♫  ':'')+route[n].name.toUpperCase();
       tag(800+point.x*800,overview?max(114,500-point.y*500-(block.compact&&n===finale?69:39)):500-point.y*500,title,saved?mint:active?gold:'#91b5b5');
     }
     if(overview){
@@ -978,6 +1008,12 @@ export class CityView{
           floor(p,saved?'#5fdaba':open?'#f7d86a':'#79a399');
           floor(p,'#'+paints[p.index].field.toString(16),.8);
           c.fillStyle=saved?mint:open?gold:p.index===finale?'#8da1a1':pale;
+          if(p===yard.last){
+            c.beginPath();c.moveTo(p.bx+2.8,p.bz+.39);c.lineTo(p.bx,p.bz-4.28);
+            c.lineTo(p.bx-3.6,p.bz+1.94);c.lineTo(p.bx+3.6,p.bz+1.94);
+            c.strokeStyle=open?mint:gold;c.lineWidth=1.37;c.lineJoin='round';c.stroke();
+            continue;
+          }
           c.save();c.translate(p.bx,p.bz);c.rotate(PI/4);
           c.fillRect(-2,-2,4,4);
           if(!saved&&!open){c.fillStyle=panel;c.fillRect(-1,-1,2,2)}

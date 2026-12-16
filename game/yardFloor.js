@@ -166,15 +166,25 @@ function paving(index,w,d){
   return tile(rect(0,0,w,d,.62),rail,edge);
 }
 
-// The book folds away for the encore. Two shallow fans echo the organ
-// wings, keeping the strike lanes uninterrupted and the border readable.
+// The book folds away for the encore. Keep the middle of the stage quiet.
+// At the keyboard, cut the hall's faceted sun into three bands, one per
+// singer. The low flutes on either side run right under the front rail.
 function recitalFloor(w,d){
-  const marks=[];
+  const front=6.03;
+  const marks=[
+    tile([[0,2.95],[.78,3.05],[1.52,3.36],[2.15,3.84],[2.63,4.47],
+      [-2.63,4.47],[-2.15,3.84],[-1.52,3.36],[-.78,3.05]],0x674578),
+    tile([[-2.72,4.69],[2.72,4.69],[2.94,5.23],[-2.94,5.23]],0x634478),
+    tile([[-2.98,5.45],[2.98,5.45],[3.05,front],[-3.05,front]],0x604174)
+  ];
   for(const s of [-1,1]){
     const ray=(points,color)=>tile(points.map(([x,z])=>[s*x,z]),color);
     marks.push(ray([[3.06,-5.95],[4.93,-5.95],[9.94,2.29],[9.94,4.72]],0x634478),
       ray([[5.42,-5.95],[6.95,-5.95],[9.94,-1.33],[9.94,1.2]],0x604174),
       ray([[7.5,-5.95],[9.94,-5.95],[9.94,-2.37]],0x69497b));
+    marks.push(ray([[3.71,3.21],[4.93,3.21],[4.35,front],[3.34,front]],0x634478),
+      ray([[5.14,3.91],[6.59,3.91],[5.68,front],[4.62,front]],0x604174),
+      ray([[6.65,4.61],[8.38,4.61],[7.24,front],[5.97,front]],0x604174));
   }
   return tile(rect(0,0,w,d,.62),0x211536,[
     tile(rect(0,0,20.21,12.21),0x56386c,marks)
@@ -218,4 +228,28 @@ export function yardFloor(index,w,d,concert=false){
   g.computeVertexNormals();
   mesh.name=concert?'Concert floor':['Palm fronds','Ice saw','Fire pit'][index]||'Star songbook';
   return mesh;
+}
+
+// Fade the two different cuts of the floor to the same unmarked plate
+// before switching meshes. No second surface, extra draw or opacity pass.
+const dim=new T.Color(0x3e2859);
+export function concertFloor(slot,p){
+  const {floor,p:{index,w,d}}=slot;
+  slot.street??=floor.geometry;
+  const concert=p>=.5;
+  floor.geometry=concert?(slot.recital??=yardFloor(index,w,d,true).geometry):slot.street;
+  const fade=Math.min(1,1.16*(1-Math.abs(2*p-1)));
+  const g=floor.geometry;
+  if((g.userData.fade||0)===fade)return;
+  const {color,position}=g.attributes;
+  const raw=g.userData.paint??=color.array.slice();
+  if(!fade)color.array.set(raw);
+  else for(let i=0;i<color.count;i++){
+    if(position.getY(i)!==0)continue;
+    const k=3*i;
+    color.setXYZ(i,raw[k]+(dim.r-raw[k])*fade,raw[k+1]+(dim.g-raw[k+1])*fade,
+      raw[k+2]+(dim.b-raw[k+2])*fade);
+  }
+  g.userData.fade=fade;
+  color.needsUpdate=true;
 }

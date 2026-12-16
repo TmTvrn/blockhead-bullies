@@ -846,7 +846,9 @@ function buildBruiser(part,body,face){
         .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow+
         (d===cock?.91:-.36)*recoilArm);
       shoulder.rotation.z+=d*(.83*lift-1.347*clap);
+      if(k==='bow'&&d>0&&c.triangle)shoulder.rotation.z+=.49;
       let stretch=1+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale+.26*lift+.47*clap;
+      if(k==='bow'&&d>0&&c.triangle)stretch+=.62;
       if(d===cock&&(loading||k==='jab'||k==='hook'||k==='strike')){
         // Solve the telescoping arm in shoulder space. Body twist must
         // never bend the jab or pull the hook away from the painted arc.
@@ -1705,7 +1707,7 @@ export function makeActor(kind,element){
   let lastRig=kind,stagger=0;
   function pose({time:t=0,phase:k='idle',p=0,move:m=0,flash=0,mode='',swing=0,jump=0,enraged=false,yaw=0,locked=false,travel=0,stamp,
                  moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind,
-                 deflected=false,deflectAt=-Infinity,guarded=false,crown=false,echo=-1,duetAge=Infinity,duetYaw=yaw+PI,reduce=false}={}){
+                 deflected=false,deflectAt=-Infinity,guarded=false,crown=false,triangle=false,echo=-1,duetAge=Infinity,duetYaw=yaw+PI,reduce=false}={}){
     // City names copies kind#1, kind#2, ... Offset blinks and walking
     // cycles while keeping attack progress and hit-stop on the shared clock.
     if(lastRig!==rigKey){
@@ -1714,7 +1716,7 @@ export function makeActor(kind,element){
     }
     const loop=t+stagger;
     c.time=t;
-    c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;c.crown=crown;c.echo=echo;
+    c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;c.crown=crown;c.triangle=triangle;c.echo=echo;
     c.duetAge=duetAge;c.duetYaw=duetYaw;c.reduce=reduce;
     if(previous!==k||t<lastT){
       blendStart=-Infinity;

@@ -162,7 +162,7 @@ function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
   if(short){
     game.short=short;
     game.mask=short.mask;game.heart=short.heart;
-    game.title='Crown Peak  /  Last laugh';
+    game.title='Crown Peak  /  One last note';
     game.voices=3;
     write('menu','Title');
   }
@@ -202,10 +202,10 @@ function pause(){
     write('recap',game.city?
       'One catch unlocks the beach bell. '+ring+' up close to free Kit.\n'+
       'For Otto and Nell, fire after a catch to land an Encore. Two catches in a row also work.\n'+
-      'A knockout opens any bell. Free all three to reach Crown Peak.\n'+
+      'A KO opens any bell. Free all three, then strike the Bruiser’s triangle on Crown Peak.\n'+
       (touch?'Tap Prism to catch · Move + Prism to dash · Hold Shoot to fire · Map shows the route':
         'Tap X to catch · Move + X to dash · C jumps · Hold V to shoot · F opens the map'):
-      'Catch the jab, then the hook, to earn a Duet. Jump the slide. Fire a counter through Guard or wait for Open.');
+      (touch?'Release Shoot':'Release V')+'. Catch the jab and hook to earn a Duet. Jump the slide. Fire a counter through Guard or wait for Open.');
     return;
   }
   if(game.city){
@@ -261,6 +261,7 @@ function end(){
     select('end');
     if(win){
       dawn=clock;
+      snd.play('triangle');
       $('modal').classList.add('dawn');
       snd.intensity(false);snd.music(true);
     }
@@ -299,7 +300,7 @@ function end(){
   write('reset','New run');show('reset',retry);
 }
 function touchPrompt(tip,shot){
-  return tip.replace(/\bX\b/g,'Prism').replace(/\bC jumps /g,'Jump over ').replace(/\bC\b/g,'Jump')
+  return tip.replace('Release V','Release Shoot').replace(/\bX\b/g,'Prism').replace(/\bC jumps /g,'Jump over ').replace(/\bC\b/g,'Jump')
     .replace('Hold ↑','Move up').replace(/\bHold V\b/g,'Hold '+shot).replace('V near ','Tap Ring near ')
     .replace(/\bV (?:fires|to fire) both hands(?: for an Encore| · Encore!)?/,'Tap '+shot+' to fire both hands')
     .replace('V fires a stronger Encore','Tap '+shot+' to fire both hands')
@@ -327,7 +328,7 @@ function hud(){
   show('touchMap',!!f.city);
   write('touchMap',overview?f.compact?'Play':'Street':'Map');
   if(f.city)write('total',f.compact?f.voices+' / 3 voices':unlocked+' / 24 voices');
-  const r=f.relay,cue=duelCue(f);
+  const r=f.relay,cue=duelCue(f,touch);
   $('hud').classList.toggle('crossing',!!r);
   $('route').classList.toggle('duel',!!f.crownDuel);
   $('route').classList.toggle('cue',!!cue);
@@ -356,7 +357,7 @@ function hud(){
   const primed=f.hero.riposte>0;
   $('strike').classList.toggle('primed',primed);
   $('punch').classList.toggle('primed',primed);
-  const shot=f.bell?'Ring':primed?['','Encore','Duet','Chorus'][f.hero.chord]:'Shoot';
+  const shot=f.bell?(f.compact&&f.bell.index===finale?'Duel':'Ring'):primed?['','Encore','Duet','Chorus'][f.hero.chord]:'Shoot';
   write('attackName',shot);
   write('punch',shot);
   write('combo',f.chain>1?f.chain+' hits':'');

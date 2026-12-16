@@ -177,3 +177,47 @@ test('Fury opens the hall until knockout, with a stone for each of the three voi
   assert.ok(!sky.visible&&!crown.visible);
   assert.equal(inner(),home);
 });
+
+test('the triangle replaces the captive on Crown Peak and the singers leave for the concert',()=>{
+  const scene=new Scene(),view=new CityView(scene);
+  const events=[],f=new City(e=>events.push(e.type),7,0,finale,true,true);
+  view.update(f,false,false);
+  const instrument=()=>scene.getObjectByName('The Bruiser’s triangle');
+  const dormant=instrument().geometry;
+  assert.ok(dormant&&!f.bell);
+  f.tune(finale);f.guide();
+  view.update(f,false,false);
+  const active=instrument();
+  assert.notEqual(active.geometry,dormant);
+  assert.equal(f.bell.index,finale);
+  const book=scene.getObjectByName('Star songbook'),paint=book.geometry.attributes.color.array.slice();
+  f.ring();f.ring();
+  assert.equal(events.filter(e=>e==='triangle').length,1);
+  const bells=scene.getObjectsByProperty('name','Singing bell');
+  assert.equal(bells.length,3);
+  f.approach=.17;view.update(f,false,false);
+  assert.ok(active.visible&&bells.every(m=>!m.visible));
+  assert.notDeepEqual(book.geometry.attributes.color.array,paint);
+  f.approach=.43;view.update(f,false,false);
+  assert.ok(!active.visible);
+  const retry=new City(undefined,7,0,finale,true,true);
+  view.update(retry,false,true);
+  assert.equal(instrument().geometry,dormant);
+  assert.deepEqual(book.geometry.attributes.color.array,paint);
+  assert.ok(bells.every(m=>m.visible));
+});
+
+test('the concert changes from moonlight to sunset and restores the moon on retry',()=>{
+  const stage=makeRecital(),moon=stage.getObjectByName('Before dawn');
+  const boss={kind:'bruiser',phase:'idle',p:0},f={foes:[boss],time:1,hero:{x:0,catchAt:-Infinity}};
+  stage.play(f,1,false);
+  const night=moon.geometry.attributes.color.array.slice();
+  assert.ok(moon.visible);
+  boss.enraged=true;
+  stage.play(f,1,false);
+  assert.ok(!moon.visible);
+  boss.enraged=false;
+  stage.play(f,1,true);
+  assert.ok(moon.visible);
+  assert.deepEqual(moon.geometry.attributes.color.array,night);
+});

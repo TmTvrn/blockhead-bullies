@@ -2,6 +2,7 @@
 // and simulation as play. Each sample is the first match after the last one.
 import {alleyPilot} from './coursePilot.js';
 import {demoInput} from './demo.js';
+import {finale} from './song.js';
 import {STEP} from './fight.js';
 
 const boss=f=>!f.city&&f.foes.find(a=>a.kind==='bruiser');
@@ -24,6 +25,11 @@ const samples=[
   ['island_split',f=>f.city&&f.foes.some(a=>a.phase==='die'&&a.p>=.44)],
   ['advance',f=>f.city&&!f.foes.some(a=>a.phase==='die'),7],
   ['conductor',f=>f.foes.some(a=>a.mode==='conductor'&&a.phase==='strike'&&a.p>.22)],
+  ['duel',f=>f.city&&f.bell?.index===finale,8],
+  ['ding',f=>f.city&&f.approach>.092],
+  ['seating',f=>f.city&&f.approach>.288],
+  ['changeover',f=>f.city&&f.approach>.42],
+  ['champion',f=>boss(f)?.phase==='enter'&&boss(f).p>=.51],
   ['windup',f=>boss(f)?.phase==='wind'&&boss(f).locked],
   ['jab',f=>boss(f)?.phase==='jab'&&boss(f).p>.07],
   ['reply',f=>!f.city&&f.parries>0,26],
@@ -130,11 +136,13 @@ export function createRun({current,reset,drawGame,snapshot,drive,view,finish}){
     if(snap.tickNumber!==ticks)throw Error('Incorrect frame index');
     if(f.status==='win'){
       if(!frames)finish();
-      if(view.singerCount!==3||!view.actors.bruiser.root.visible)throw Error('Incomplete curtain call');
+      if(!view.bowTriangle.visible||view.singerCount!==3||!view.actors.bruiser.root.visible)throw Error('Incomplete curtain call');
     }
     const {calls,triangles}=view.renderer.info.render;
     const submitMs=+(performance.now()-start).toFixed(2);
     const hud=hudText();
+    if(label==='duel'&&hud.attackName!=='Duel')throw Error('Missing triangle prompt');
+    if(f.approach>.14&&view.singerCount!==3)throw Error('Incomplete audience');
     if(hud.bossBar&&hud.bossBar.hp!==boss(f)?.hp)throw Error('HUD reports stale boss health');
     if(view.sparks.count>view.sparks.instanceMatrix.count)throw Error('Particle capacity exceeded');
     const last=index===samples.length-1;

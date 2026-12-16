@@ -281,3 +281,34 @@ test('centering or reversing the stick cancels spring carry without a jump in po
   f.step({x:0,z:-.8});
   assert.ok(f.hero.z<before&&f.hero.z>=before-.13);
 });
+
+test('a rocket salvo leaves the catch lesson in place through repeated parries',()=>{
+  const f=build();
+  let longest=0,hold=0,changes=0,prior='';
+  for(const input of alleyPilot(f,-1,true)){
+    f.step(input);
+    if(f.tip!==prior){prior=f.tip;changes++}
+    hold=f.tip.includes('Catch two blasts')?hold+STEP:0;
+    longest=Math.max(longest,hold);
+  }
+  assert.ok(longest>=1.25);
+  assert.ok(changes<=33,'brief hand states should not replace the route prompt');
+});
+
+test('rear knockouts stay in shot without pitching the horizon or changing reduced motion',()=>{
+  const f=build(),view=new CityView(new Scene());
+  position(f,10,-35);
+  const a=f.foes[0];
+  Object.assign(a,{phase:'die',p:.33,x:14,z:-23});
+  const tick=()=>view.follow(f,1/30,false,false);
+  const c=view.follow(f,0,false,true);
+  const pitch=c.rotation.x,z=c.position.z;
+  for(let i=0;i<10;i++)tick();
+  assert.equal(c.rotation.x,pitch);
+  assert.ok(c.position.z>z+1.7);
+  view.follow(f,1/30,false,true);
+  assert.equal(c.position.z,z);
+  a.z=-10;
+  for(let i=0;i<10;i++)tick();
+  assert.equal(c.position.z,z);
+});

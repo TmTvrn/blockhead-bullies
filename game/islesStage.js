@@ -197,9 +197,14 @@ export function makeRecital(){
     const win=phase==='die'?(reduce?1:ease((q-KO.split)/.3)):0;
     const open=!boss?.enraged?0:phase==='roar'&&!reduce?ease((q-.18)/.48):1;
     const heat=open*(1-win);
+    // The triangle strike lights the keys from the middle out. Continue
+    // the same impulse up the pipes while the Bruiser is still airborne.
+    const fanfare=!reduce&&(f.approach||phase==='enter');
+    const downbeat=f.approach?entry-1:q*2;
     const time=f.time,beat=time*111/60,e=f.crownEcho;
     const bells=e?.phase==='cue'?e.beat:e?.phase==='ring'?ECHO.beats:0;
-    hall.play(open,win,bells);
+    const dusk=phase==='roar'&&!reduce?ease((q-.03)/.145):open;
+    hall.play(open,win,bells,dusk);
     // Catch the same light on the wooden frame and foreground piano.
     // The combat floor, strike markings and singer models stay untouched.
     frame.material.color.setRGB(1+.64*heat-.13*win,1-.15*heat+.27*win,1-.38*heat+.14*win);
@@ -209,10 +214,11 @@ export function makeRecital(){
     // the Bruiser's face clear at the highest point of his entrance.
     for(let i=0;i<8;i++){
       const rest=(1.07+i*.38)*(1-open)+drape[i]*open;
+      const rise=fanfare?swell(downbeat+.41-i*.108,.68):0;
       const hit=reduce?0:echo(phase,q,i);
       const prep=!reduce&&phase==='wind'?ease((q-.27-i*.032)/.41)*(1-ease((q-.85)/.15)):0;
       const middle=count?.55*swell(count-1-i*.04,.72):0;
-      const h=rest*(1-.26*prep)+hit*(.88+.39*heat)+.65*middle;
+      const h=rest*(1-.26*prep)+rise*1.07+hit*(.88+.39*heat)+.65*middle;
       for(let j=0;j<2;j++){
         const slot=i+8*j;
         const answer=count?swell(count-2*j-i*.04,.72):0;
@@ -224,7 +230,7 @@ export function makeRecital(){
         pipes.setMatrixAt(slot,pose.matrix);
         lamp.copy(hushed).lerp(roar,heat).multiplyScalar(i%2?.79:1)
           .lerp(live,.19*prep+.83*hit).lerp(chord[1],middle)
-          .lerp(chord[j*2],max(win*(.29+.44*hit),.78*answer));
+          .lerp(chord[j*2],max(win*(.29+.44*hit),.78*answer,rise));
         pipes.setColorAt(slot,lamp);
       }
     }
@@ -238,7 +244,8 @@ export function makeRecital(){
       // Their answer starts at the point of contact and ripples outward.
       const travel=!reduce&&age>=0&&age<1?
         sat(1-abs(age-abs(x-(f.hero.catchX??f.hero.x))*.027-.07)*6.2):0;
-      const p=(.29+.19*heat+.26*win)*wave+travel*.92;
+      const overture=fanfare?swell(downbeat+.89-abs(x)*.061,.55):0;
+      const p=(.29+.19*heat+.26*win)*wave+travel*.92+overture;
       pose.position.set(x,.122+p*.26,-7.32);
       pose.rotation.x=-p*.23;
       pose.updateMatrix();
