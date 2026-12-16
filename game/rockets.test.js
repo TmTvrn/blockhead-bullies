@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Camera,InstancedMesh,Matrix4,Vector3} from 'three';
+import {Camera,Color,InstancedMesh,Matrix4,Vector3} from 'three';
+import {classic,ivory} from './palette.js';
 import {Fight,STEP,vaultArc} from './fight.js';
 import {flyRocket,makeFire,makeRocket} from './rockets.js';
 import {View} from './view.js';
@@ -10,6 +11,39 @@ function batch(mesh){
   b.count=0;
   return b;
 }
+
+test('the airborne collar has a dark rim and stays within the original two mesh budget',()=>{
+  const rocket=makeRocket(),fire=makeFire();
+  const {position,color}=rocket.geometry.attributes;
+  assert.equal(rocket.children.length+fire.children.length,0);
+  assert.ok((position.count+fire.geometry.attributes.position.count)/3<=216);
+  const radius=paint=>{
+    let extent=0;
+    for(let i=0;i<color.count;i++){
+      if(new Color().fromBufferAttribute(color,i).getHex()===paint)
+        extent=Math.max(extent,Math.abs(position.getX(i)));
+    }
+    return extent;
+  };
+  assert.ok(radius(classic.ink)>radius(ivory));
+  assert.ok(radius(ivory)>radius(classic.red));
+});
+
+test('the launch flare stretches along the flight axis and holds steady in reduced motion',()=>{
+  const body=batch(makeRocket()),fire=batch(makeFire());
+  function plume(p,reduce){
+    const shot={from:{x:1,y:2.61,z:3},aim:{x:4,z:-6},p};
+    vaultArc(shot,p,shot);
+    flyRocket(body,fire,shot,0,reduce);
+    const matrix=new Matrix4();
+    fire.getMatrixAt(fire.count-1,matrix);
+    return new Vector3().setFromMatrixScale(matrix);
+  }
+  const launch=plume(.145,false);
+  assert.ok(launch.y>1.25*launch.x);
+  assert.ok(launch.y>plume(.145,true).y);
+  assert.ok(plume(.145,true).distanceTo(plume(.82,true))<1e-5);
+});
 
 test('the flame stays behind the red tip on ascent, descent and a vertical toss',()=>{
   const body=batch(makeRocket()),fire=batch(makeFire());

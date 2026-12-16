@@ -27,7 +27,7 @@ const road=(a,b,x,w,locked=false)=>{
 const spring=road(start,left,-10,8);
 spring.gap={start:-11.16,end:-13.34};
 const stairs=road(start,right,10,8);
-const crossing={name:'Spike Crossing',axis:'x',span:'w',dir:1,x:0,z:-23,w:12,d:8,from:-6,to:6,
+const crossing={name:'Spike Crossing',axis:'x',span:'w',dir:1,x:0,y:left.y,z:-23,w:12,d:8,from:-6,to:6,
   a:left,b:right,gate:-1,district:0};
 export const yard={
   compact:true,district:0,front:0,back:crown.z,first:start,last:crown,

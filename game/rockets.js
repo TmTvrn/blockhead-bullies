@@ -1,4 +1,4 @@
-import {classic} from './palette.js';
+import {classic,ivory} from './palette.js';
 import * as T from 'three';
 import {PARADE,SALVO,vaultArc} from './fight.js';
 import {solid} from './relayView.js';
@@ -9,31 +9,30 @@ const ember=0xff4711,flame=0xffa21b,hot=0xfffbac;
 const up=new T.Vector3(0,1,0),axis=new T.Vector3(),sample=new T.Vector3();
 const pose=new T.Object3D();
 
-// The square red tip matches the diamonds still loaded in Vault's chest.
-// Separate the fire so it can stretch independently, anchored to the tail.
+// Red nose like the loaded Vault, with an ivory collar visible from the
+// front or side. Ink on both edges separates it from the launcher's paint.
 export function makeRocket(){
   return solid((box,drum)=>{
-    drum(0,.295,0,.44,.075,.37,scarlet,4);
-    box(0,.062,0,.625,.1,.625,ink);
-    box(0,-.094,0,.54,.22,.54,gold);
-    box(0,-.29,0,.54,.18,.54,scarlet);
+    drum(0,.37,0,.405,.063,.38,scarlet,4);
+    box(0,.141,0,.637,.092,.637,ink);
+    box(0,.008,0,.747,.185,.747,ivory);
+    box(0,-.128,0,.799,.098,.799,ink);
+    box(0,-.274,0,.54,.2,.54,gold);
     box(0,-.396,0,.445,.08,.445,ink);
     for(const side of [-1,1]){
-      box(.325*side,-.248,0,.19,.365,.135,blue,0,.38*side);
-      box(0,-.25,.325*side,.135,.34,.19,blue);
+      box(.348*side,-.335,0,.224,.32,.135,blue,0,.38*side);
+      box(0,-.335,.348*side,.135,.32,.224,blue);
     }
   },new T.MeshLambertMaterial({vertexColors:true}));
 }
 
 export function makeFire(){
   return solid((box,drum)=>{
-    drum(0,-.72,0,.012,.34,1.08,ember,6);
-    drum(0,-.5,0,.04,.36,.69,flame,6);
-    drum(0,-.19,0,.32,.22,.38,hot,6);
-    for(const s of [-1,1]){
-      drum(.24*s,-.46,0,.018,.142,.58,flame,4);
-      drum(0,-.36,s*.23,.018,.13,.46,hot,4);
-    }
+    // One long taper gives even a crossing pair two clear exhaust axes.
+    drum(0,-.88,0,.012,.34,1.28,ember,6);
+    drum(0,-.55,0,.04,.403,.83,flame,6);
+    drum(0,-.19,0,.353,.22,.38,hot,6);
+    for(const s of [-1,1])drum(.232*s,-.41,0,.018,.143,.56,hot,4);
   },new T.MeshBasicMaterial({vertexColors:true}));
 }
 
@@ -48,14 +47,15 @@ export function flyRocket(body,fire,shot,level,reduce){
   axis.normalize();
   pose.position.set(shot.x,shot.y+level,shot.z);
   pose.quaternion.setFromUnitVectors(up,axis);
-  pose.scale.setScalar(.72+.28*min(1,p*8));
+  pose.scale.setScalar(.9+.1*min(1,p*8));
   pose.updateMatrix();
   body.setMatrixAt(body.count++,pose.matrix);
 
   pose.position.addScaledVector(axis,-.43*pose.scale.y);
   const pulse=reduce?0:sin(42*p+shot.from.y*4)+.45*sin(67*p);
   const width=.91+.085*pulse;
-  const length=(1.28-.22*pulse)*(.22+.78*min(1,p*7));
+  const kick=reduce?0:sin(PI*min(1,p/.29));
+  const length=(1.19-.15*pulse+.39*kick)*(.42+.58*min(1,p*11));
   pose.scale.set(width,length,width);
   pose.updateMatrix();
   fire.setMatrixAt(fire.count++,pose.matrix);

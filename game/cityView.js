@@ -585,6 +585,11 @@ function cutaway(rig,m,f,overview,pull){
       ease((top-low)/1.05)*ease((high-base)/1.03);
   }
   let fade=enabled?cover(h):0;
+  // A guard thrown behind the plume keeps its health bar and can recover
+  // into another attack. Keep the figure visible through the entire hit.
+  if(enabled&&kind==='flame')for(const a of f.foes){
+    if(!a.dormant&&a.hp)fade=max(fade,.69*cover(a));
+  }
   // See the next star through a passing roller without losing its leading
   // teeth or its own lane. Ignore notes that have already sounded.
   if(enabled&&kind==='crown'&&m.phase!=='idle')for(const a of f.foes){

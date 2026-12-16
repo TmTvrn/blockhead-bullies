@@ -17,6 +17,16 @@ function position(f,x,z){
   Object.assign(f.hero,{x,z});
   f.settle(ground(x,z,f.mask,0,0,yard));
 }
+test('the Wheel stays on the bridge as the camera climbs from the beach to the heart',()=>{
+  const f=build(),crossing=yard.roads[2];
+  const wheel=f.foes.find(a=>a.kind==='wheel');
+  for(const deck of [yard.first,yard.decks[1],crossing,yard.heart,yard.decks[2]]){
+    position(f,deck.x,deck.z);
+    f.step(idle);
+    assert.ok(f.foes.every(a=>Number.isFinite(a.level)));
+    assert.ok(Math.abs(f.height+wheel.level-crossing.a.y)<.0001);
+  }
+});
 test('a forward dash leaves the horizon steady and the opening view eases toward combat',()=>{
   const f=build(),view=new CityView(new Scene());
   const dt=2*STEP,cam=view.follow(f,dt,false,false),start=cam.rotation.x;

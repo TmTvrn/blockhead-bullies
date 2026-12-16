@@ -164,3 +164,18 @@ nav button{padding:0}
 #hud.isles .tally{min-width:7.6cqw}
 #hud.isles #steps{margin:.24cqw 0 .14cqw;gap:.38cqw}
 #hud.isles #prompt{background:#171c36ed;color:#fff0c9}
+
+/* Keep the near lane visible even when the roller reaches its end stop.
+   The keyboard strip reserves space for two lines of advice and the combo. */
+@media not (pointer:coarse){
+  #hud.isles .guide{padding:0 48% 0 1.3%;justify-content:space-between;gap:0;white-space:nowrap;font-size:1.24cqw}
+  #hud.isles kbd{font-size:1.17cqw;padding-inline:.41cqw}
+  #hud.isles #guard,#hud.isles #strike{min-width:11.8cqw}
+  #hud.isles #guardName{min-width:0}
+  #hud.isles #prompt{
+    z-index:1;left:53%;bottom:0;translate:none;width:35%;height:6.7%;
+    display:grid;place-items:center;padding:0 .72cqw;border-radius:0;
+    background:#26334c;color:#fff4d6;font-size:1.34cqw;line-height:1.18
+  }
+  #hud.isles #combo{right:1.6%;font-size:1.74cqw}
+}
