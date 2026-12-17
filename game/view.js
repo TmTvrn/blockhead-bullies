@@ -262,6 +262,7 @@ export class View {
     this.plumes=instances(this.scene,makeFire(),8);
     this.clear();
     this.reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.touch=matchMedia('(pointer:coarse)').matches;
     new ResizeObserver(()=>this.size()).observe(canvas);
     this.size();
   }
@@ -419,7 +420,7 @@ export class View {
       }
       this.choir.instanceMatrix.needsUpdate=true;
       this.actor('bruiser',1.6,1.61,0,-.19,1.1,
-        {time:t,phase:'bow',p:(beat%8)/8,triangle:short});
+        {time:t,phase:'bow',p:(beat%8)/8,triangle:short,reduce:this.reduce});
       if(short){
         const m=this.bowTriangle;
         const swing=this.reduce?0:.19*sin(beat*PI);
@@ -429,10 +430,22 @@ export class View {
         m.position.y-=1.18;
         m.position.z+=.31;
         m.rotation.set(-.29,0,swing);
-        m.scale.setScalar(.48);
+        m.scale.setScalar(.48*(this.reduce?1:ease((t-.35)/.175)));
       }
-      this.actor('hero',short?-2.15:-1.82,1.93,this.reduce?0:.24*abs(sin(beat*PI)),.25,1.44,
-        {time:t,yaw:.25,phase:'show',p:.5});
+      const yaw=.25+(short&&!this.reduce?.68*(1-ease((t-.43)/.35)):0);
+      const reach=short&&!this.reduce?1-ease((t-.54)/.27):0;
+      this.actor('hero',short?-2.15-.44*reach:-1.82,1.93,this.reduce?0:.24*abs(sin(beat*PI)),yaw,1.44,
+        {time:t,yaw,phase:'show',p:.5,triangle:short,reduce:this.reduce});
+      if(short&&!this.reduce&&t>.515&&t<.705){
+        // A fist bump echoes the opening jab.
+        const u=(t-.515)/.19,s=ease(u*6)*(1-u);
+        this.actors.bruiser.root.getObjectByName('jabGlove').getWorldPosition(v);
+        for(let j=0;j<4;j++){
+          const a=j*PI/2+.23,l=.61+.39*u;
+          this.floor.fleck(v.x-.41+sin(a)*l,v.y+.32+.78*cos(a)*l,v.z+1-.63*cos(a)*l,
+            a,.156*s,.62*s,j%2?mint:gold);
+        }
+      }
       for(const m of this.outlineMeshes)m.visible=false;
       return;
     }
@@ -703,6 +716,23 @@ export class View {
       d.arrow(px,pz,angle,locked?1.12:.76,locked?berry:dark,opacity);
       d.arrow(px,pz,angle,locked?.91:.58,locked?cream:gold,opacity);
     }
+  }
+  crownSpin(a,r,t,end){
+    if(end){
+      // Keep the locked rails and far cap until Pip clears the hit.
+      this.lane(a.x,a.z,a.yaw,hypot(end.x-a.x,end.z-a.z),r,true,1,t,{from:a.from});
+    }
+    // The curved arrows belong to the windup. On release they give way
+    // to one bright leading edge. Its outer radius is always the contact
+    // radius. The weight of the stroke settles inward after takeoff.
+    const d=this.floor,front=a.yaw-PI/2,back=a.yaw+PI/2;
+    const snap=this.reduce?0:1-ease(a.p/.16);
+    d.disk(a.x,a.z,r,coral,.58+.25*snap);
+    d.arc(a.x,a.z,r,.2,berry,1,back,PI);
+    d.arc(a.x,a.z,r-.043,.11,gold,1,back,PI);
+    d.arc(a.x,a.z,r,.49+.22*snap,dark,1,front,PI);
+    d.arc(a.x,a.z,r-.07,.34+.18*snap,gold,1,front,PI);
+    d.arc(a.x,a.z,r-.07,.15+.11*snap,cream,1,front,PI);
   }
   route(from,to,r,locked,progress,t,preview=false){
     const dx=to.x-from.x,dz=to.z-from.z;
@@ -1177,14 +1207,26 @@ export class View {
       const u=echo?.phase==='cue'?clamp((t-echo.at)*ECHO.beats/ECHO.cue-i):0;
       const sing=this.reduce?0:sin(PI*u);
       m.visible=true;
+      m.scale.setScalar(bow?.84:.54+.15*sing);
       if(bow){
         m.position.set(x*1.37-.18,1.87+hop*.37,-3.86);
         m.rotation.set(-.24,-x*.046,-.17+.34*hop);
+        if(!this.reduce&&t<.58){
+          // One spark from each singer on the three notes before the chime.
+          const p=clamp((t-i*.108)/.324),arc=sin(p*PI);
+          m.scale.setScalar(.84+.13*arc);
+          if(p>0&&p<1){
+            const cx=m.position.x*(1-p)+1.6*p,cy=1.82+.66*arc,cz=-3.62+6.58*p;
+            const color=voiceColors[stageOrder[i]];
+            this.floor.fleck(cx,cy,cz,PI/4,.55*arc,.55*arc,dark);
+            this.floor.fleck(cx,cy,cz,PI/4,.42*arc,.42*arc,color);
+            this.floor.fleck(cx,cy,cz,0,.1*arc,.33*arc,cream);
+          }
+        }
       }else{
         m.position.set(side*10.98,1.02+.14*hop+.69*sing,i===1?-1.92:-4.56);
         m.rotation.set(-.46,-side*.47,side*(.09-.17*hop-.32*sing));
       }
-      m.scale.setScalar(bow?.84:.54+.15*sing);
       const prize=m.userData.prize;
       prize.visible=!!(this.golden&(1<<stageOrder[i]));
       if(prize.visible){
@@ -1288,9 +1330,13 @@ export class View {
       this.town.warnings(this.floor,f);
     }else if(close){
       // Frame both ends of the shot without ever rotating the player's axes.
-      const a=f.targetFoe||f.foes.find(a=>a.phase==='die')||h;
+      // The opening jump starts outside targeting range. Frame the pair
+      // from takeoff so the close view can follow the whole landing.
+      const a=lead||f.targetFoe||f.foes.find(a=>a.phase==='die')||h;
+      const lift=lead?.phase==='enter'?1-ease((lead.p-.5)/.31):
+        lead?.phase==='conduct'?ease(lead.y/1.1):0;
       const x=(h.x+(finale?leadX:a.x))*.5,z=(h.z+(finale?leadZ:a.z))*.5;
-      const span=max(1,(abs(h.x-a.x)+5)/13,(abs(h.z-a.z)+5)/9);
+      const span=max(1,(abs(h.x-a.x)+5)/13,(abs(h.z-a.z)+5)/9)+.21*lift;
       const focus=this.focus??={x,z,span};
       const chase=this.reduce?1:1-Math.exp(-dt*8);
       focus.x+=(x-focus.x)*chase;focus.z+=(z-focus.z)*chase;
@@ -1406,25 +1452,14 @@ export class View {
         spinArrows(d,a,1.65+h.r,this.reduce);
       if(sweep){
         const r=1.65+h.r;
-        const pathEnd=a===lead&&f.crownEcho?.phase==='spin'?f.crownEcho:null;
-        if(pathEnd){
-          // Keep the exact locked rails, including the rounded far end,
-          // until Pip clears the hit. Only the disk itself is live.
-          const len=hypot(pathEnd.x-a.x,pathEnd.z-a.z);
-          this.lane(a.x,a.z,a.yaw,len,r,true,1,t,{from:a.from});
+        if(a===lead&&a.phase==='spin'){
+          this.crownSpin(a,r,t,f.crownEcho?.phase==='spin'?f.crownEcho:null);
+        }else{
+          d.disk(a.x,a.z,r,coral,.33);
+          d.arc(a.x,a.z,r,.2,berry);
+          d.arc(a.x,a.z,r-.043,.11,gold);
+          for(let j=0;j<4;j++)d.arc(a.x,a.z,r-.19,.095,cream,.97,j*PI/2+t*9,.87);
         }
-        d.disk(a.x,a.z,r,coral,.33);
-        const back=pathEnd?a.yaw+PI/2:0,span=pathEnd?PI:2*PI;
-        d.arc(a.x,a.z,r,.2,berry,1,back,span);
-        d.arc(a.x,a.z,r-.043,.11,gold,1,back,span);
-        if(pathEnd){
-          const start=a.yaw-PI/2;
-          d.arc(a.x,a.z,r,.32,dark,1,start,PI);
-          d.arc(a.x,a.z,r-.05,.21,gold,1,start,PI);
-          d.arc(a.x,a.z,r-.05,.105,cream,1,start,PI);
-        }
-        if(a===lead&&a.phase==='spin')spinArrows(d,a,r,this.reduce);
-        else for(let j=0;j<4;j++)d.arc(a.x,a.z,r-.19,.095,cream,.97,j*PI/2+t*9,.87);
       }
       if(sweep||(a.phase==='strike'&&['kick','saw','mimic'].includes(a.mode)))this.wake(a,gold,.86);
       // Wake the sentry rig a little before the 11.5-unit trigger.

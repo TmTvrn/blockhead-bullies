@@ -241,10 +241,10 @@ export class City extends Fight {
   }
   // Kit teaches the catch. The two side islands ask for a follow-up:
   // land the return shot or bank a second catch. A KO always works.
-  tune(i){
+  tune(i,spent=false){
     if(!this.compact||i==null||found(this.tuned,i))return;
     this.tuned|=bit(i);
-    this.opened=i;this.openedAt=this.time;
+    this.opened=i;this.openedAt=this.time;this.spentEncore=spent;
     const {bx:x,bz:z}=i===finale?yard.last:this.layout.decks[i];
     this.event('relayLand',{x,z});
   }
@@ -256,7 +256,8 @@ export class City extends Fight {
   }
   damage(a,n,source,label,encore=false){
     super.damage(a,n,source,label);
-    if(!a.hp||encore&&source===this.hero)this.tune(a.voice);
+    const spent=encore&&source===this.hero;
+    if(!a.hp||spent)this.tune(a.voice,spent);
   }
   get block(){return this.compact?yard:blocks[this.district]}
   ringing(i){

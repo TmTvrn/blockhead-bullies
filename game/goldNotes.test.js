@@ -69,3 +69,20 @@ test('an Encore already flying at a defender is no longer banked for the bell',(
   f.guide();
   assert.match(f.tip,/Catch a hit for gold/);
 });
+
+test('a charged hit that opened a bell explains the spent shot until a fresh catch',()=>{
+  const f=new City(undefined,1,0,0,true,true);
+  const deck=f.layout.decks[1];
+  Object.assign(f.hero,{x:deck.bx,z:deck.bz+1});
+  f.settle({p:deck,y:deck.y});
+  f.tune(1,true);
+  f.guide();
+  assert.match(f.tip,/Encore spent/);
+  f.hero.riposte=.76;
+  f.guide();
+  assert.match(f.tip,/Gold note ready/);
+  f.hero.riposte=0;
+  f.time+=2.1;
+  f.guide();
+  assert.doesNotMatch(f.tip,/Encore spent/);
+});

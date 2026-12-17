@@ -1,0 +1,8 @@
+#record .bests{display:flex;gap:1.56cqw}
+#record .voices{display:flex;justify-content:space-between;gap:.36cqw;margin-top:.13cqw}
+#record .voices svg{display:block;width:2.1cqw;height:2.3cqw;color:#bcb4cd;transform:skew(6deg);overflow:visible}
+#record .voices.missing svg{width:2.75cqw;height:3cqw}
+#record .voices g g{fill:var(--paint)}
+#record .earned svg{color:var(--gold)}
+#record .voices .note{display:none}
+#record .earned .note{display:block;fill:var(--gold);stroke:var(--ink);stroke-width:5;paint-order:stroke fill;transform:translateY(1px) scale(1.2)}

@@ -210,6 +210,20 @@ function buildHero(part,body){
       const size=1+.098*trail+.115*wind+.161*ready+.178*catchUp+.194*peal;
       mitt.scale.set(size,size,size-.244*wind-.269*catchUp);
     }
+    if(k==='show'&&c.triangle&&!c.reduce&&t<.82){
+      // Pip conducts the last notes with the same two flying hands.
+      const flick=beat(t,0,.093,.136,.278)+beat(t,.216,.302,.342,.48)+beat(t,.432,.51,.565,.79);
+      fork.rotation.z+=.45*flick;
+      bell.rotation.z-=.13*flick;
+      eyes.scale.y=1+.19*flick;
+      for(const {d,mitt} of limbs){
+        const cue=d>0?beat(t,0,.11,.135,.31)+beat(t,.406,.536,.58,.82):beat(t,.181,.315,.35,.6);
+        mitt.position.y+=(d>0?.73:.51)*cue;
+        if(d<0)mitt.position.x-=.48*cue;
+        mitt.position.z+=.45*cue;
+        mitt.rotation.z-=d*.71*cue;
+      }
+    }
     if(k==='powerdown'){
       // The two clappers go silent a beat apart, then the fork droops.
       const down=ease((p-.26)/.35), bounce=beat(p,.57,.68,.7,.83);
@@ -796,6 +810,20 @@ function buildBruiser(part,body,face){
       chest.position.y-=.34*nod;
       chest.position.z=.33*nod;
     }else chest.position.z=0;
+    // The chorus folds the hinged panels back into a pyramid.
+    // The head pops into place on the high D.
+    const repair=k==='bow'&&c.triangle&&!c.reduce&&t<.76;
+    const down=repair?1-ease((t-.065)/.29):0;
+    const loose=repair?1-ease((t-.23)/.22):0;
+    if(repair){
+      const up=beat(t,.105,.26,.31,.44),pop=beat(t,.358,.492,.514,.623);
+      chest.position.y+=.27*up-1.26*down;
+      chest.rotation.x-=.068*down;
+      for(const flap of wings)flap.rotation.x-=2.032*(1-ease((t-.163)/.238));
+      head.position.y+=.57*pop-.12*down;
+      head.rotation.z+=.34*(1-ease((t-.298)/.215))-.19*pop;
+      head.scale.multiplyScalar(1+.15*pop-.086*beat(t,.515,.544,.553,.692));
+    }
     const marquee=k==='marquee',bar=p*8;
     const call=marquee?beat(bar,3.62,4.16,4.58,5.6):0;
     const answer=marquee?beat(bar,5.35,5.86,6.02,6.65):0;
@@ -835,7 +863,8 @@ function buildBruiser(part,body,face){
       head.rotation.y-=.81*open;
       head.rotation.z+=side*bend-.18*spring;
     }
-    if(duet&&age<.35)act(age<.052?'stun':age<.26?'shock':'dazed');
+    if(repair&&t<.535)act(t<.26?'dazed':'shock');
+    else if(duet&&age<.35)act(age<.052?'stun':age<.26?'shock':'dazed');
     else act(clap>.52?'bellow':lift>.23?'smug':call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
       anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
     for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
@@ -872,6 +901,14 @@ function buildBruiser(part,body,face){
       foot.rotation.z=d*(.452+.493*spin+.249*roar+.43*spring);
       foot.rotation.x=.503*m*d*sin(t*11)+spin*1.32+coil+.884*tuck+.531*reel*d;
       foot.position.y=-1.349+.21*load+.31*spin+1.198*flat+.132*m*max(0,d*sin(t*11))+.284*inhale+.24*press;
+      if(repair){
+        foot.position.y+=1.17*down;
+        foot.rotation.z+=.87*d*down;
+        shoulder.rotation.z+=d*(.31*down-(d>0?.49:0)*loose-.49*beat(t,.207,.29,.33,.48));
+        stem.scale.x*=1-.999*loose;
+        fist.position.x+=d*(d>0?.14:.61)*loose;
+        fist.rotation.x+=d*2.35*loose;
+      }
       if(marquee){
         const up=d>0?1-call:call;
         shoulder.rotation.z=d*(.39+up*.42+.2*answer+.07*sin(bar*PI+d));

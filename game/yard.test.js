@@ -207,7 +207,7 @@ test('the gap and spare heart prompts take priority over the departing singer',(
   position(f,yard.heart.x,yard.heart.z);f.heart=1;f.pickedAt=f.time;f.guide();
   assert.match(f.tip,/Revive once/);
   f.time+=3;f.guide();
-  assert.match(f.tip,/jump back/);
+  assert.match(f.tip,/return to an island/);
 });
 
 test('bridge titles follow travel direction and reserve Spike Crossing for the Wheel',()=>{

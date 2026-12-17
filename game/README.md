@@ -30,6 +30,8 @@ Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an o
 
 Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
 
+After a win, highlight **Crash Isles** on the title screen. **Boss best** includes the health bonus. **Gold notes** shows the most singers you rescued with charged shots in one run. The two records can come from different wins. They save locally when browser storage is available.
+
 The Bruiser tries to cut off a runner. His sweep aims ahead while the line is dashed. Reverse direction when the lane turns solid, jump it or meet it with Prism.
 
 At half health, clear the shockwave and watch the Bruiser leap to one side. Jump or catch his spin across the stage. The landing leaves **Crown Echo** behind. The singers call out three beats in gate order. Their colors fill the organ keys from left to right. Jump the wave or catch its edge when the two diamonds turn mint. Knocking out the Bruiser silences the wave.
@@ -57,7 +59,7 @@ Press **F** to see the islands, the heart and the two routes into Crown Peak. Wh
 | Toggle sound | M |
 | Browse the Route or Practice | Arrows, then Enter |
 
-On touchscreens, use the stick and the three buttons in landscape. The stick also sets the dash direction. The close view frames Pip and the current target. The organ-key challenge uses the wide camera. Add `?isles=1` or `?city=1` to open the corresponding route directly. To start on a specific Practice preview add `?practice=pincer`, `?practice=walker`, `?practice=stepper`, `?practice=die`, `?practice=rotor`, `?practice=bomb`, `?practice=poles` or another roster key to the game URL.
+On touchscreens, use the stick and the three buttons in landscape. The stick also sets the dash direction. Tap **Map** on the islands or **Close** and **Wide** in combat. The close view frames Pip and the current target. The organ-key challenge uses the wide camera. Add `?isles=1` or `?city=1` to open the corresponding route directly. To start on a specific Practice preview add `?practice=pincer`, `?practice=walker`, `?practice=stepper`, `?practice=die`, `?practice=rotor`, `?practice=bomb`, `?practice=poles` or another roster key to the game URL.
 
 ## Read the fight
 

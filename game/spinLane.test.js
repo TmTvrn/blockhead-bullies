@@ -46,3 +46,36 @@ test('a reduced-motion spin overtakes stationary chevrons without dragging them'
   assert.ok(live.length&&live.length<start.length);
   assert.ok(live.every(at=>start.some(mark=>close(mark,at))));
 });
+
+test('Crown launch thickens the leading edge inward without overstating its reach',()=>{
+  for(const yaw of [-Math.PI/2,.63,2.73]){
+    const view=Object.create(View.prototype),from={x:0,z:0};
+    const sample=(p,reduce,echo)=>{
+      const arcs=[],a={yaw,p,x:3,z:1,from};
+      let fill;
+      view.reduce=reduce;
+      view.floor={
+        disk(x,z,r,c,alpha){fill={x,z,r,alpha}},
+        arc(x,z,r,w,c,alpha,start,span){arcs.push({x,z,r,w,start,span})}
+      };
+      const end=echo?{x:3+6*Math.sin(yaw),z:1+6*Math.cos(yaw)}:null;
+      let lane;
+      view.lane=(...args)=>{lane=args};
+      view.crownSpin(a,radius,1,end);
+      if(echo){
+        assert.ok(close(lane[3],6));
+        assert.equal(lane[8].from,from);
+      }else assert.equal(lane,undefined);
+      assert.ok(fill.x===3&&fill.z===1&&fill.r===radius);
+      assert.ok(arcs.every(m=>m.x===3&&m.z===1&&m.r<=radius&&m.span===Math.PI));
+      const front=arcs.filter(m=>close(m.start,yaw-Math.PI/2));
+      const rear=arcs.filter(m=>close(m.start,yaw+Math.PI/2));
+      assert.ok(front[0].r===radius&&front[0].w>2*rear[0].w);
+      return {front,fill};
+    };
+    const launch=sample(0,false,true),travel=sample(.5,false,true);
+    assert.ok(launch.front[0].w>travel.front[0].w&&launch.fill.alpha>travel.fill.alpha);
+    assert.deepEqual(sample(0,true,true),travel);
+    assert.deepEqual(sample(.5,true,false),travel);
+  }
+});

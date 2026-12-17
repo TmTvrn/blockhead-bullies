@@ -181,16 +181,19 @@ function effect(ctx, name) {
     case 'keyReturn':
       melody([74,77,81,86],.036,'bell',.42,.2)
       break
-    case 'triangle':
+    case 'curtain':
+    case 'triangle': {
       // One D, with slightly detuned metal overtones and a hard contact.
       // The same note closes the concert after the crown comes off.
-      thump(0, 182, .13, .06)
-      noise(0, .048, 5250, 2350, .147)
+      const hit = name === 'curtain' ? .54 : 0
+      thump(hit, 182, .13, .06)
+      noise(hit, .048, 5250, 2350, .147)
       for (const [ratio, gain, sustain] of [[1,.32,1.49],[2.012,.174,1.31],[2.739,.097,.81],[4.36,.054,.59]]) {
         const f = hz(86) * ratio
-        n(.003, sustain, f, f, gain, 'sine', 3.6, .001)
+        n(hit+.003, Math.min(sustain,1.64-hit), f, f, gain, 'sine', 3.6, .001)
       }
       break
+    }
     case 'relayLand':
       thump(0, 136, .145, .11)
       n(.014, .48, hz(69), hz(69), .28, 'bell', 3)

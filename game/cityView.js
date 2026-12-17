@@ -619,12 +619,13 @@ function cutaway(rig,m,f,overview,pull){
     if(run<.1||dz<=-depth||dz>=run+depth)return 0;
     const ratio=max(0,dz)/run;
     const dx=abs(a.x+(h.x-a.x)*ratio-m.x);
-    if(dx>=radius+1.3)return 0;
+    const margin=kind==='hammer'&&a!==h?1.96:1.3;
+    if(dx>=radius+margin)return 0;
     const floor=f.height+a.y+(a.level||0);
     const slope=(f.height+11.7+.39*pull-floor)/run;
     const low=floor+max(0,dz-depth)*slope;
     const high=floor+2.2+(dz+depth)*slope;
-    return ease((radius+1.3-dx)/1.38)*ease((dz+depth)/min(1,depth+.32))*
+    return ease((radius+margin-dx)/1.38)*ease((dz+depth)/min(1,depth+.32))*
       ease((top-low)/1.05)*ease((high-base)/1.03);
   }
   let fade=enabled?cover(h):0;
@@ -633,10 +634,15 @@ function cutaway(rig,m,f,overview,pull){
   if(enabled&&kind==='flame')for(const a of f.foes){
     if(!a.dormant&&a.hp)fade=max(fade,.69*cover(a));
   }
+  // The pools stay solid. Cut away only the raised claws in front of
+  // the blue crab. A closing snap still shows the full warning footprint.
+  if(enabled&&kind==='clam'&&f.started)for(const a of f.foes){
+    if(a.kind==='pincer'&&a.hp&&!a.dormant)fade=max(fade,.91*cover(a));
+  }
   if(enabled&&kind==='hammer'&&f.started)for(const a of f.foes){
     if(a.dormant||!a.hp)continue;
     const near=1-ease((hypot(h.x-a.x,h.z-a.z)-4.5)/2.5);
-    fade=max(fade,.66*near*cover(a));
+    fade=max(fade,.64*near*cover(a));
   }
   // See the next star through a passing roller without losing its leading
   // teeth or its own lane. Ignore notes that have already sounded.
@@ -1025,7 +1031,8 @@ export class CityView{
     if(!this.tagged)return;
     const {m,id,intro,charged}=this.tagged,c=view.ctx;
     const {top,left,right,bottom}=view.meshBox(m);
-    const name=charged?'GOLD READY':route[id].name.toUpperCase();
+    const singer=route[id].name.toUpperCase();
+    const name=intro?singer:charged?'GOLD READY':view.touch?'TAP RING':'V  ·  FREE '+singer;
     c.save();
     c.font='italic 1000 30px Arial Black, sans-serif';
     const w=Math.ceil(c.measureText(name).width/2)+19;

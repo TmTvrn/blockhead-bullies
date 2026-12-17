@@ -216,3 +216,16 @@ test('the piano lift, sweep and reversal have distinct unclipped cues',()=>{
   });
   for(const [i,pcm] of notes.entries())assert.notDeepEqual(pcm,notes[(i+1)%3]);
 });
+
+test('the closing triangle hits on the Bruiser smile, with an immediate version for reduced motion',()=>{
+  const a=studio();
+  for(const name of ['triangle','curtain']){
+    a.play(name);
+    const {sound}=a.cache.get(name);
+    const samples=sound.getChannelData(0);
+    const hit=samples.findIndex(x=>Math.abs(x)>.01)/sound.rate;
+    assert.ok(Math.abs(hit-(name==='triangle'?0:.54))<.004);
+    assert.ok(samples.every(Number.isFinite));
+    assert.ok(Math.abs(samples.at(-1))<.001);
+  }
+});

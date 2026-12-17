@@ -193,3 +193,19 @@ test('the Crown spin holds eye contact from either wing without stopping the fis
     assert.ok(travel>36);
   }
 });
+
+test('the last three voices rebuild the Bruiser, then the reduced and full poses agree',()=>{
+  const {root,pose}=makeActor('bruiser');
+  const face=root.getObjectByName('face');
+  function sample(time,reduce=false){
+    pose({time,phase:'bow',p:time*111/480,triangle:true,reduce});
+    return {id:face.geometry.id,center:face.getWorldPosition(new Vector3()),
+      hook:root.getObjectByName('hookGlove').getWorldPosition(new Vector3())};
+  }
+  const folded=sample(0),surprise=sample(.32),smile=sample(.54);
+  assert.ok(folded.center.y<surprise.center.y-1);
+  assert.equal(new Set([folded.id,surprise.id,smile.id]).size,3);
+  assert.equal(sample(0,true).id,smile.id);
+  assert.deepEqual(sample(.85),sample(.85,true));
+  assert.deepEqual(sample(0),folded);
+});

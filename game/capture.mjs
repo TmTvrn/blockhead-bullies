@@ -57,14 +57,20 @@ if(location.search==='?qa=1'){
     advanceTick(continuous);
     touchX=touchZ=0;
   }
-  window.qa={restoreState,stepSim,restartIsles:()=>{tickNumber=clock=0;alley()},album:()=>view.render(2.2,0,null,'album',false),
+  window.qa={restoreState,stepSim,
+    title:()=>view.render(0,0,null,null,false),
+    curtain:t=>{
+      if(!game.short||game.status!=='win')throw Error('Curtain before victory');
+      view.render(t,0,null,'alleyDawn',false);
+    },
+    restartIsles:()=>{tickNumber=clock=0;alley()},album:()=>view.render(2.2,0,null,'album',false),
     alley:(()=>{
       let route,owner;
       return (n,delay=0)=>{
         if(owner!==game){owner=game;route=alleyPilot(game,-1,true)}
         let wait=delay;
         for(let i=0;i<120*50&&game.city;i++){
-          const reached=n==='heart'?game.heart:n==='peak'?game.surface===game.layout.last:
+          const reached=n==='entry'?game.approach>=.53:n==='heart'?game.heart:n==='peak'?game.surface===game.layout.last:
             n===0?game.parries>0:game.voices>=n;
           if(reached&&!wait--)break;
           const {value:input}=route.next();
@@ -186,7 +192,14 @@ try{
   const sliceEnd=await p.evaluate(()=>window.qa.complete());
   if(sliceEnd.cleared||sliceEnd.unlocked)throw Error('Short run wrote a campaign save');
   await p.screenshot({path:resolve(dir,'alley_end.png')});
+  for(const ms of [0,142,295,478,540,870]){
+    await p.evaluate(ms=>window.qa.curtain(ms/1000),ms);
+    await p.screenshot({path:resolve(dir,'curtain_'+ms+'.png')});
+  }
   await p.click('#menu');
+  if(!await p.locator('#record .bests').isVisible())throw Error('Missing isles record');
+  await p.evaluate(()=>window.qa.title());
+  await p.screenshot({path:resolve(dir,'title_return.png')});
   await p.click('#story');
   const frame=async(label,seconds=0)=>{
     results.captures[label]=await p.evaluate(s=>window.qa.stepSim(s),seconds);
@@ -368,6 +381,21 @@ try{
   await mobile.evaluate(()=>window.qa.alley(0,8));
   if(await mobile.textContent('#punch')!==await mobile.textContent('#attackName'))throw Error('Stale touch action');
   await mobile.screenshot({path:resolve(dir,'touch_catch.png')});
+  // A player can still be steering and firing as the stage unfolds. The
+  // held buttons survive, but a last-moment jump belongs to the islands.
+  await mobile.evaluate(()=>window.qa.alley('entry'));
+  await mobile.keyboard.down('d');
+  await mobile.keyboard.down('v');
+  await mobile.keyboard.press('c');
+  const carry=await mobile.evaluate(()=>window.qa.stepSim(.135));
+  if(carry.hero.x<.15||carry.hero.y!==0||carry.hero.phase!=='fire'||carry.foes[0]?.kind!=='bruiser')
+    throw Error('Lost held controls or buffered a jump at Crown Peak '+JSON.stringify(carry.hero));
+  await mobile.keyboard.up('d');
+  await mobile.keyboard.up('v');
+  await mobile.tap('#touchMap');
+  await mobile.evaluate(()=>window.qa.stepSim(.05));
+  if(await mobile.textContent('#touchMap')!=='Wide')throw Error('No close touch camera');
+  await mobile.screenshot({path:resolve(dir,'touch_duel.png')});
   await mobile.reload();
   await mobile.tap('#story');
   await mobile.evaluate(()=>window.qa.stepSim(.06));

@@ -96,6 +96,7 @@ export const islandLines=[
 ];
 export const yardOpen=(mask,i)=>i===finale?mask===7:!(mask&1<<i);
 const singers=['Kit','Otto','Nell'];
+export const salvoLesson='Catch two blasts for a Duet';
 // Once both fists have left, only a pair actually aimed at this stand
 // keeps its note gold. A hit on a defender can open a bell without gold.
 export function goldReady(f,i){
@@ -112,7 +113,9 @@ export function yardTip(f){
   if(f.bell){
     if(f.bell.index===finale)return 'V to challenge the Bruiser';
     const i=f.bell.index;
-    return 'V to free '+singers[i]+'   ·   '+(goldReady(f,i)?'Gold note ready!':'Catch a hit for gold');
+    const spent=f.spentEncore&&f.opened===i&&f.time-f.openedAt<2;
+    const hint=goldReady(f,i)?'Gold note ready!':spent?'Encore spent! Catch for gold':'Catch a hit for gold';
+    return 'V to free '+singers[i]+'   ·   '+hint;
   }
   // Warn on approach. A singer can still be talking as Pip reaches the gap.
   if(Math.abs(h.x-spring.x)<spring.w/2){
@@ -123,7 +126,7 @@ export function yardTip(f){
   }
   if(i!==finale&&f.heart===1&&f.time-f.pickedAt<2.6)return 'Spare heart   ·   Revive once with 3 health';
   if(p===key||p===heart||!f.heart&&Math.abs(h.z-key.z)<2.5&&Math.abs(h.x)<10)
-    return f.heart?'C to jump back to an island':'C across the pads   ·   Spare heart revives you once';
+    return f.heart?'C to return to an island':'C across the pads   ·   Spare heart revives you once';
   if(i===finale&&Math.abs(h.x)<8&&h.z>-54.7&&f.nearby.some(m=>m.kind==='crown'&&(m.phase==='wind'||m.phase==='strike')))
     return 'Jump the roller   ·   X catches the spikes';
   if(f.flashTime>0&&i===f.checkpoint&&f.time-(f.sungAt||0)<1.85)return f.message;
@@ -135,7 +138,7 @@ export function yardTip(f){
     if(i===0)return 'Catch a hammer or beat a guard   ·   Jump the claws';
     if(i===1)return 'Jump the saws   ·   Fire after a catch or KO a guard';
     if(f.foes.some(a=>a.element==='lava'&&a.shots&&a.hp&&(a.phase==='strike'||a.phase==='wind')))
-      return 'Release V   ·   Catch two blasts for a Duet';
+      return salvoLesson;
     return 'Catch a rocket   ·   Land an Encore or KO a guard';
   }
   if(f.targetFoe?.kind==='wheel')return 'Watch the rebound   ·   X stops the wheel';

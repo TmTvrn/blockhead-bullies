@@ -6,7 +6,8 @@ import {Song,code,districts,route,finale,place} from './song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js';
 import {View} from './view.js';
 import {logo} from './logo.js';
-import {makeMarquee,makeSingers,duelCue,goldRecap} from './marquee.js';
+import {makePlaybill} from './playbill.js';
+import {makeMarquee,makeSingers,heldShot,islandCue,duelCue,goldRecap} from './marquee.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
@@ -19,7 +20,8 @@ let view;
 try{view=new View($('world'),$('labels'))}
 catch(err){show('error',true);throw err}
 logo($('logo'));
-const marquee=makeMarquee($('home'),$('pitch'));
+const bill=makePlaybill($('record'),load('islesBest'));
+const marquee=makeMarquee($('home'),$('pitch'),id=>bill.show(id));
 const singers=makeSingers($('chorus'),$('kit'),$('route'));
 let checkpoint=0,game=null,demo=false,assisted=false,screen='home',high=Number(load('arcadeBest'))||0,mute=load('mute')==='true',close=false;
 const keys=new Set(),options=Object.keys(roster);
@@ -77,24 +79,31 @@ function sound(){
 sound();
 const life=Array.from({length:MAX_HP},()=>$('health').appendChild(document.createElement('b')));
 const steps=rounds.map(()=>$('steps').appendChild(document.createElement('b')));
-function release(){
-  guardDirection=dashDirection=null;keys.clear();
-  dash=jump=tap=touchX=touchZ=0;hitTouch=parry=false;
+function release(carry=false){
+  guardDirection=dashDirection=null;
+  dash=jump=tap=0;parry=false;
+  // At the automatic duel handoff, carry continuous inputs only. A
+  // held key will not send another down edge until it has been released.
+  if(carry)return;
+  keys.clear();
+  touchX=touchZ=0;hitTouch=false;
   $('stick').firstElementChild.style.transform='';
 }
-function select(next){
+function select(next,carry=false){
   screen=next;
   if(next!=='end'){
     dawn=null;
     $('modal').classList.remove('dawn');
   }
   paused=next==='paused';
-  release();
-  if(next==='home')marquee.reset();
+  release(carry);
+  if(next==='home'){
+    bill.show('alley',high);
+    marquee.reset();
+  }
   show('album',next==='album');show('home',next==='home');show('select',next==='select');show('shade',!game&&next!=='home');
   show('hud',next==='fight');show('pause',next==='fight');
   show('modal',paused||next==='end');
-  write('recordVal',pad(high));
   snd.golden=view.golden=game?.short?.golden||0;
   snd.music(next==='fight');
   if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur();
@@ -146,6 +155,7 @@ function alley(){
   explore(0,false,{mask:0,golden:0,heart:0,parries:0,kos:0});
 }
 function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
+  const carry=game?.city&&game.status==='arrived';
   show('menu',true);
   checkpoint=from;
   demo=watch;
@@ -166,7 +176,7 @@ function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
     game.voices=3;
     write('menu','Title');
   }
-  select('fight');lag=0;
+  select('fight',carry);lag=0;
   snd.play('start');
   hud();
 }
@@ -260,8 +270,10 @@ function end(){
     const win=game.status==='win',s=game.short;
     select('end');
     if(win){
+      const best=bill.win(game.score,s.golden);
+      if(best)save('islesBest',best);
       dawn=clock;
-      snd.play('triangle');
+      snd.play(view.reduce?'triangle':'curtain');
       $('modal').classList.add('dawn');
       snd.intensity(false);snd.music(true);
     }
@@ -325,10 +337,11 @@ function hud(){
   write('unit',f.compact?f.kos===1?'KO':'KOs':f.city?'Records':f.short?'Boss pts':'PTS');
   show('spare',f.heart===1);
   write('viewName',f.city?overview?f.compact?'Play':'Street':'Map':'View');
-  show('touchMap',!!f.city);
-  write('touchMap',overview?f.compact?'Play':'Street':'Map');
+  show('touchMap',!f.relay);
+  write('touchMap',f.city?(overview?f.compact?'Play':'Street':'Map'):close?'Wide':'Close');
   if(f.city)write('total',f.compact?f.voices+' / 3 voices':unlocked+' / 24 voices');
-  const r=f.relay,cue=duelCue(f,touch);
+  const held=heldShot(touch,keys.has('KeyV'),hitTouch);
+  const r=f.relay,cue=duelCue(f,held);
   $('hud').classList.toggle('crossing',!!r);
   $('route').classList.toggle('duel',!!f.crownDuel);
   $('route').classList.toggle('cue',!!cue);
@@ -378,7 +391,7 @@ function hud(){
   const left=f.city?f.approach?0:1:r?1:f.notice-f.time;
   show('prompt',!boss&&left>0);
   if(left>0){
-    let tip=r?r.tip:f.tip;
+    let tip=r?r.tip:f.compact?islandCue(f.tip,held):f.tip;
     if(touch)tip=touchPrompt(tip,shot);
     // Keep each half of a two-part island hint on its own line.
     else if(f.compact&&(tip.length>36||f.bell)&&tip.indexOf('·')===tip.lastIndexOf('·'))
@@ -454,7 +467,7 @@ document.addEventListener('keydown',e=>{
     if(k==='KeyC')jump=.22;
     if(k==='KeyX')guardPress();
     if(k==='KeyV')tap=.2;
-    if(k==='KeyF'&&!game.relay){if(game.city)overview=!overview;else close=!close}
+    if(k==='KeyF')toggleView();
   }
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
@@ -468,7 +481,12 @@ $('world').onmousedown=e=>{
 };
 $('world').oncontextmenu=e=>{if(screen==='fight')e.preventDefault()};
 window.addEventListener('mouseup',e=>{if(e.button===0)hitTouch=false});
-$('touchMap').onclick=()=>{overview=!overview;$('touchMap').blur()};
+function toggleView(){
+  if(screen!=='fight'||game.relay)return;
+  if(game.city)overview=!overview;
+  else close=!close;
+}
+$('touchMap').onclick=()=>{toggleView();$('touchMap').blur()};
 $('jump').onpointerdown=()=>jump=.22;
 $('parry').onpointerdown=guardPress;
 $('punch').onpointerdown=e=>{hitTouch=true;tap=.2;e.currentTarget.setPointerCapture(e.pointerId)};
@@ -520,10 +538,7 @@ function tick(){
     }
     if(!game.short&&game.records!==records){records=game.records;save('records',records)}
     if(game.status==='arrived'){
-      const firing=keys.has('KeyV'),pointer=hitTouch;
       start('',false,game.entering.index,true,0,game.short);
-      if(firing)keys.add('KeyV');
-      hitTouch=pointer;
       return;
     }
   }

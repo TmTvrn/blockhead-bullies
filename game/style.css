@@ -1,3 +1,4 @@
+@import './playbill.css';
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1e1031;--mint:#74ffe2;--gold:#ffe438;--cream:#fff5cb;color:var(--cream);background:#130e22;font-family:"Arial Black","Avenir Next",Arial,sans-serif;font-weight:950;text-transform:uppercase}
 body{display:grid;place-items:center;height:100dvh;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -171,7 +172,7 @@ nav button{padding:0}
 #album .actions button.gold{min-width:11.4cqw}
 @media(pointer:coarse){
 #hud.exploring #prompt{bottom:1%;max-width:55%}
-#hud.exploring #combo{right:11.5cqw}
+#hud:not(.crossing) #combo{right:11.5cqw}
 }
 
 #touch #touchMap{top:.2cqw;right:1.6cqw;bottom:auto;min-width:7.7cqw;width:auto;height:4.3cqw;border-radius:.58cqw;font-size:1.38cqw}

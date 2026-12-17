@@ -1,34 +1,48 @@
 import {voiceMotifs} from './islands.js';
 import {courts,voiceColors,stageOrder as gate} from './palette.js';
 import {HOOK,JAB} from './fight.js';
+import {salvoLesson} from './yard.js';
+
+// The short firing buffer can outlive a tap. Only the physical switch
+// matters for a release instruction, including during a frozen hit.
+export function heldShot(touch,keyDown,pointerDown){
+  if(touch&&(pointerDown||keyDown))return 'Shoot';
+  return pointerDown?'Mouse':keyDown?'V':'';
+}
+export function islandCue(tip,held){
+  return held&&tip===salvoLesson?'Release '+held+' to save a catch   ·   Catch twice for a Duet':tip;
+}
 
 // Use the existing round banner for one lesson on the opening pair.
 // If Pip spent the catch on an Encore, a Duet is no longer possible.
-export function duelCue(f,touch=false){
+export function duelCue(f,held=''){
   const a=f.crownDuel;
   if(f.status==='live'&&f.backbeat){
     const b=f.backbeat;
-    if(b.returned)return 'Reversed!  /  Fire your Encore';
-    if(b.row===2&&b.passed)return 'Both rows clear';
+    if(b.returned)return f.hero.riposte&&!held?'Reversed!  /  Fire both hands':'Reversed!';
+    if(b.row===2&&b.passed)return '';
     return b.row===1&&!b.passed?'Backbeat  /  Jump twice or catch':'Last row  /  Jump or catch';
   }
   if(f.status==='live'&&f.crownEcho){
-    if(f.crownEcho.phase==='spin')return 'Crown Echo  /  Three bells';
-    if(f.crownEcho.phase==='cue')return ['','1','1  ·  2','1  ·  2  ·  3'][f.crownEcho.beat]+'   /   Jump or catch';
+    if(f.crownEcho.phase==='spin')return a.contacts.has(f.hero)?
+      'Crown Echo  /  Three bells':'Spin  /  Jump or catch';
+    if(f.crownEcho.phase==='cue')return ['','1','1  ·  2','1  ·  2  ·  3'][f.crownEcho.beat]+'   /   Ring on 4';
     return 'Jump or catch the ring';
   }
   if(!a||a.cycle!==1||!a.hp||f.status!=='live')return '';
-  if(a.mode==='jab'&&!a.deflected&&(a.phase==='wind'||a.phase==='jab'&&a.p<JAB.end))
-    return touch?'Release Shoot   /   Catch twice':'Release V   /   Catch twice for a Duet';
+  if(a.mode==='jab'&&!a.contacts.has(f.hero)&&(a.phase==='wind'||a.phase==='jab'&&a.p<JAB.end))
+    return held?'Release '+held+'   /   Catch twice':'Catch jab + hook for a Duet';
   if(f.hero.riposte>0&&f.hero.chord===1&&
     (a.phase==='jab'&&a.deflected||a.mode==='hook'&&(a.phase==='wind'||a.phase==='hook'&&a.p<HOOK.end)))
-    return 'Catch the hook for a Duet';
+    return held?'Release '+held+'   /   Catch the hook':'Catch the hook for a Duet';
+  if(!held&&a.mode==='hook'&&a.deflected&&f.hero.riposte>0&&f.hero.chord===2)
+    return 'Duet ready  /  Fire both hands';
   return '';
 }
 
 // Hover and keyboard share the same yellow selection. A touch goes straight
 // into the mode. Native button activation still works from the tab order.
-export function makeMarquee(home,pitch){
+export function makeMarquee(home,pitch,onChoose){
   const buttons=Array.from(home.querySelectorAll('.actions button'));
   let index=-1;
   function choose(n){
@@ -37,6 +51,7 @@ export function makeMarquee(home,pitch){
     index=n;
     buttons[index].classList.add('gold');
     pitch.textContent=buttons[index].dataset.pitch;
+    onChoose?.(buttons[index].id);
   }
   buttons.forEach((button,i)=>{
     button.onfocus=()=>choose(i);
@@ -67,7 +82,7 @@ export function goldRecap(golden){
 
 // Cut the crests from the same shapes as the bridge locks. The bell body
 // is wide enough to read even at the smaller sizes in the rescue counter.
-function portrait(id){
+export function portrait(id){
   const crest=voiceMotifs[id].map(([x,y,w,h,angle,light])=>
     '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+
     '" transform="translate('+x+' '+y+') rotate('+(angle*180/Math.PI)+')"'+
