@@ -14,6 +14,7 @@ function setup(index=0){
   Object.assign(h,r.spawn);
   function step(input=idle){
     if(f.freeze>0){f.freeze-=STEP;return}
+    f.time+=STEP;
     f.player(input,STEP);
     tickRelay(f,STEP);
   }

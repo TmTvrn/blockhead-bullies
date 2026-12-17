@@ -115,7 +115,7 @@ export class Song extends Fight {
     this.chain=0;
     const h=this.hero;
     Object.assign(h,this.relay.spawn,{y:0,jump:0,vx:0,vz:0,dash:0,parry:0,phase:'idle',mode:'',
-      p:0,duration:1,move:0,glide:false,queuedGuard:null,launch:null,catchAt:-Infinity,counter:0,riposte:0,chord:0,flash:0,inv:0,fist:0,yaw:0});
+      p:0,duration:1,move:0,glide:false,queuedGuard:null,launch:null,guardAt:-Infinity,catchAt:-Infinity,counter:0,riposte:0,chord:0,flash:0,inv:0,fist:0,yaw:0});
     this.hands=h.hands=equip(h);
     this.event('clear',h);
   }

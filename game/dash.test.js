@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Fight,GLIDE,GUARD,STEP} from './fight.js';
+import {Fight,GLIDE,PRISM_MOVE,STEP} from './fight.js';
 import {makeActor} from './cast.js';
 
-const right={x:1,z:0},idle={x:0,z:0},ticks=Math.round(GUARD/STEP);
+const right={x:1,z:0},idle={x:0,z:0},ticks=Math.round(PRISM_MOVE/STEP);
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,`${x} should be ${y}`);
 
 test('both dashes cancel shot recoil, peak after takeoff and blend into a held stride',()=>{

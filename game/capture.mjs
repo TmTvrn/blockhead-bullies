@@ -180,6 +180,24 @@ try{
   const {bank,exit}=results.captures;
   if(bank.hero.phase!=='parry'||exit.hero.x!==4.2||exit.hero.y<=0||exit.hero.phase!=='fire')
     throw Error('Lost dash, jump or fire input '+JSON.stringify([bank.hero,exit.hero]));
+  // Queue a second tap with 53 ms of recharge left. Release everything
+  // before the next tick. A pause must discard the pending dash.
+  for(const pause of [false,true]){
+    await p.evaluate(()=>window.qa.restartIsles());
+    await p.keyboard.press('x');
+    await p.evaluate(()=>window.qa.stepSim(68/120));
+    await p.keyboard.down('d');
+    await p.keyboard.press('x');
+    await p.keyboard.up('d');
+    const queued=await p.evaluate(()=>window.qa.stepSim(1/120));
+    if(queued.hero.x!==0||queued.hero.phase==='parry')throw Error('Guard bypassed recharge');
+    if(pause){
+      await p.keyboard.press('Escape');
+      await p.keyboard.press('Escape');
+    }
+    const {hero}=await p.evaluate(()=>window.qa.stepSim(26/120));
+    if(hero.x!==(pause?0:4.2))throw Error('Unexpected buffered guard after pause='+pause);
+  }
   for(const key of ['Space','ShiftLeft']){
     await p.evaluate(()=>window.qa.restartIsles());
     await p.keyboard.down('a');

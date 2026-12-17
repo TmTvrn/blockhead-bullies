@@ -236,7 +236,8 @@ for(const i of [1,2]){
       const f=build();
       const deck=yard.decks[i],guard=f.patrols.find(a=>a.voice===i);
       const catchOne=()=>{
-        Object.assign(f.hero,{phase:'parry',p:0,duration:.28});
+        for(let n=0;n<.4/STEP&&f.hero.parry;n++)f.step(idle);
+        f.step({...idle,parry:true});
         assert.ok(f.threat(guard,false));
       };
       position(f,deck.x,deck.z);

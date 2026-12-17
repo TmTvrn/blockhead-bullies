@@ -1,16 +1,20 @@
 import * as T from 'three';
-import {GUARD,PRISM_TIME,prismRadius} from './fight.js';
+import {GUARD,PRISM_MOVE,PRISM_TIME,prismRadius} from './fight.js';
 
 export const spectrum=[0x46ffec,0x4ec9ff,0x8872ff,0xf687ff,0xff7daf,0xffcf61,0xfffa99,0x86ffb4];
 
 const ease=t=>T.MathUtils.smoothstep(t,0,1);
 const shellRadius=prismRadius(0);
+const missDuration=.30;
 
 // Use simulation time so hitstop holds the catch on the exact impact frame.
-// The last half of a miss is a visual tail, even if the player is firing again.
+// Keep the full animation at 300 ms. Only the time after the mint rails
+// expire goes into the fold, so the next action stays easy to read.
 export function posePrism(mesh,h,t,reduced=false){
   const caught=h.catchAt>=h.guardAt;
-  const age=caught?(t-h.catchAt)/PRISM_TIME:(t-(h.guardAt??-Infinity))/GUARD;
+  const elapsed=t-h.guardAt;
+  const age=caught?(t-h.catchAt)/PRISM_TIME:
+    elapsed<=GUARD?elapsed/GUARD:1+(elapsed-GUARD)/(missDuration-GUARD);
   mesh.visible=age>=0&&age<(caught?1:2)-1e-9;
   if(!mesh.visible)return false;
 
@@ -44,7 +48,7 @@ export function posePrism(mesh,h,t,reduced=false){
   }
   // The moving guard banks into the push. Both versions are perfectly
   // upright at the closing beat, with identical active timing and radius.
-  const rush=h.glide&&!caught&&!reduced?Math.sin(Math.PI*Math.min(age,1)):0;
+  const rush=h.glide&&!caught&&!reduced?Math.sin(Math.PI*Math.min((t-h.guardAt)/PRISM_MOVE,1)):0;
   const pitch=.26*rush;
   mesh.rotation.set(pitch*Math.cos(h.dashYaw||0),turn,-pitch*Math.sin(h.dashYaw||0),'ZXY');
   height*=1-.14*rush;

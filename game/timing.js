@@ -38,7 +38,10 @@ function fromFoe(a,h){
   const preparing=p==='wind'||p==='bounce';
   if(!a.hp||!a.locked||a.contacts.has(h)&&p!=='bounce')return Infinity;
   if(!preparing&&!['strike','jab','hook','flat','spin'].includes(p))return Infinity;
-  const wait=preparing?left:0;
+  // Releasing an attack consumes a whole tick. Fractions of the last
+  // windup step cannot advance the strike or turn its cue mint early.
+  const windTicks=preparing?Math.ceil(left/STEP):0;
+  const wait=windTicks*STEP;
   if(wait>.45)return Infinity;
   if(k==='conductor')return starIn(a,h);
   if(k==='bomb')return distance(h,a)<=POP.r+h.r?left:Infinity;
@@ -74,7 +77,7 @@ function fromFoe(a,h){
     const punch=k==='jab'?JAB:HOOK;
     // Release consumes the last windup tick. The glove advances on the
     // next tick and can still reach a recoiling Pip after it goes live.
-    let ticks=Math.ceil(wait/STEP),progress=preparing?0:a.p;
+    let ticks=windTicks,progress=preparing?0:a.p;
     let x=a.x+u*punch.reach,z=a.z+v*punch.reach;
     while((progress+=STEP/punch.duration)<punch.end){
       ticks++;

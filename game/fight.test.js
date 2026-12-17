@@ -1,7 +1,7 @@
 import {demoInput} from './demo.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Fight, STEP, MAX_HP, GUARD, GLIDE, PARRY, RIPOSTE, roster, rounds } from './fight.js';
+import { Fight, STEP, MAX_HP, GUARD, PRISM_MOVE, GUARD_BUFFER, GLIDE, PARRY, RIPOSTE, roster, rounds } from './fight.js';
 
 const idle = { x: 0, z: 0, hit: false, dash: false, jump: false };
 const fire = { ...idle, hit: true };
@@ -437,7 +437,8 @@ test('the attract run clears all rounds with finite positions and a legal score'
   assert.ok(fight.bank>0&&fight.score>0&&fight.hero.hp>0);
 });
 
-test('a guard protects for 18 steps, then leaves a punishable recovery',()=>{
+test('a guard protects for 22 steps, then leaves a punishable recovery',()=>{
+  assert.equal(GUARD,22*STEP);
   for(const offset of [0,Math.round(GUARD/STEP)-1,Math.round(GUARD/STEP)]){
     const {fight,hero,foe}=start();
     fight.step(guard);
@@ -673,6 +674,7 @@ test('directional Prism accelerates immediately, brakes into a run and exposes l
   fight.step({...idle,z:-1});
   assert.ok(Math.abs(z-hero.z-STEP*7.6)<1e-6);
   assert.equal(hero.glide,false);
+  for(let i=0;i<4;i++)fight.step(idle);
   fight.contact(foe,hero,1);
   assert.equal(hero.hp,MAX_HP-1);
   assert.equal(fight.parries,0);
@@ -683,11 +685,31 @@ test('standing Prism plants both feet, even after recoil or a late directional p
   const {x,z}=hero;
   hero.vx=3;
   fight.step(guard);
-  for(let i=1;i<Math.round(GUARD/STEP);i++)fight.step({...idle,x:1});
+  for(let i=1;i<Math.round(PRISM_MOVE/STEP);i++)fight.step({...idle,x:1});
   assert.equal(hero.glide,false);
   assert.equal(hero.x,x);
   assert.equal(hero.z,z);
   assert.equal(events.filter(e=>e.type==='dash').length,0);
+  fight.step({...idle,x:1});
+  assert.ok(hero.x>x);
+  assert.ok(fight.threat(fight.foes[0],false));
+});
+
+test('the last four Prism ticks overlap running, jumping and firing, but each tap catches only once',()=>{
+  assert.equal(PRISM_MOVE,.15);
+  for(const move of [{x:1},{jump:true},{hit:true}])for(let offset=18;offset<=22;offset++){
+    const {fight,hero,foe}=start();
+    fight.step({...guard,x:1});
+    for(let i=1;i<=offset;i++)fight.step({...idle,...move});
+    assert.ok(!hero.glide);
+    if(move.x)assert.ok(hero.x>GLIDE);
+    if(move.jump)assert.ok(hero.jump);
+    if(move.hit)assert.equal(hero.phase,'fire');
+    assert.equal(!!fight.threat(foe,false),offset<22);
+    assert.ok(!fight.threat(foe,false));
+    assert.equal(fight.parries,Number(offset<22));
+    assert.equal(hero.hp,MAX_HP-Number(offset===22));
+  }
 });
 
 test('a diagonal dash covers the same distance in air and cannot be redirected by a late turn',()=>{
@@ -702,17 +724,18 @@ test('a diagonal dash covers the same distance in air and cannot be redirected b
   assert.equal(events.filter(e=>e.type==='dash').length,1);
 });
 
-test('an early re-tap remembers the intended direction during the last 50 ms of recharge',()=>{
+test('an early re-tap remembers the intended direction during the last eight ticks of recharge',()=>{
   const {fight,hero,events}=start();
   fight.nextAttack=100;
   fight.step(guard);
   until(fight,()=>hero.parry<.12,1);
   fight.step({...guard,x:-1});
-  until(fight,()=>hero.parry<.05,.15);
+  until(fight,()=>hero.parry<GUARD_BUFFER+STEP,.15);
   assert.equal(hero.queuedGuard,null);
   fight.step({...guard,x:1});
   assert.ok(!hero.glide&&hero.parry>0);
-  until(fight,()=>hero.glide,.06);
+  assert.ok(hero.parry>.05);
+  until(fight,()=>hero.glide,GUARD_BUFFER);
   assert.ok(hero.x>0);
   assert.equal(events.filter(e=>e.type==='dash').length,1);
 });

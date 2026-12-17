@@ -83,6 +83,7 @@ const steps=rounds.map(()=>$('steps').appendChild(document.createElement('b')));
 function release(carry=false){
   guardDirection=dashDirection=null;
   dash=jump=tap=0;parry=false;
+  if(game?.hero)game.hero.queuedGuard=null;
   // At the automatic duel handoff, carry continuous inputs only. A
   // held key will not send another down edge until it has been released.
   if(carry)return;

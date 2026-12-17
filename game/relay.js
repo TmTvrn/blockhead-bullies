@@ -1,4 +1,4 @@
-import { GUARD, JUMP } from './fight.js';
+import { guarding, JUMP } from './fight.js';
 
 // The keys sit a full running jump apart, including the 45° hops. The
 // second half reverses each route and sets more of the organ in motion.
@@ -62,7 +62,7 @@ function echo(f,r,h,dt) {
     if(r.until<-.115){
       r.missed=true;
       r.tip=h.parry ? 'Too soon · Tap X just as the ring arrives' : 'Tap X when the ring touches your feet';
-    }else if(h.phase==='parry' && h.p*h.duration<GUARD-1e-9 && f.threat(r.bell,true)){
+    }else if(guarding(h,f.time) && f.threat(r.bell,true)){
       r.rescued=true;
       r.tip='Voice restored!';
       r.holdX=h.x;
@@ -113,7 +113,7 @@ export function tickRelay(f,dt) {
       h.z=key.z;
       h.y=h.vx=h.vz=h.dash=h.parry=0;
       h.phase='idle';
-      h.glide=false;h.queuedGuard=null;
+      h.glide=false;h.queuedGuard=null;h.guardAt=-Infinity;
       h.p=0;
       h.duration=1;
       f.event('land',h,'',.35);

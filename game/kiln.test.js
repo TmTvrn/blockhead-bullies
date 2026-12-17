@@ -55,7 +55,7 @@ test('Bellows gives a single catch on impact and an interrupted lob never lands'
     until(()=>a.phase==='strike');
     assert.equal(catchIn(f),KILN.flight);
     until(()=>catchIn(f)<.09);
-    if(result==='catch')Object.assign(f.hero,{phase:'parry',p:.1,duration:.32});
+    if(result==='catch')f.player({x:0,z:0,parry:true},STEP);
     if(result==='interrupt')f.damage(a,3,enemy('walker',0,0,1));
     for(let i=0;i<20;i++)f.tick(a,STEP);
     assert.equal(f.parries,Number(result==='catch'));

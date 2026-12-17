@@ -65,14 +65,16 @@ test('invalid saves start safely and a retry resumes its pack with no leftover a
   }
 });
 
-test('all practice openers give a stationary target a playable catch cue',()=>{
+test('a single tap on the first mint cue catches every practice opener',()=>{
   for(const kind of Object.keys(roster)){
     const f=new Fight(()=>{},kind);
-    let warnings=0;
+    let warnings=0,pressed=false;
     until(f,()=>f.parries>0,10,()=>{
       const left=catchIn(f);
-      if(left>.15&&left<.42)warnings++;
-      return {...idle,parry:left<GUARD-.025};
+      if(left>GUARD&&left<.42)warnings++;
+      const parry=!pressed&&left<=GUARD;
+      pressed||=parry;
+      return {...idle,parry};
     });
     assert.ok(warnings>0,kind);
     assert.equal(f.hero.phase,'deflect');

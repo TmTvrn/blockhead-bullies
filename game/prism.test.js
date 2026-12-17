@@ -65,7 +65,7 @@ test('Prism crests and settles, with timing marks only while it can catch',t=>{
     fight.step({x,z:0,parry:true});
     const end=Math.round(GUARD/STEP);
     let peak=0,previous=Infinity;
-    for(let i=0;i<2*end;i++){
+    for(let i=0;i<Math.round(.30/STEP);i++){
       marks=0;
       View.prototype.guard.call(view,h,fight.time);
       assert.equal(marks>0,i<end);
@@ -122,7 +122,7 @@ test('A second tap takes priority over the old pulse, including with reduced mot
   assert.equal(u.caught.value,0);
   assert.equal(u.age.value,0);
   assert.ok(mesh.position.x>h.catchX);
-  for(let i=0;i<22;i++)fight.step(idle);
+  for(let i=0;i<Math.round(GUARD/STEP)+4;i++)fight.step(idle);
   assert.ok(posePrism(mesh,h,fight.time,true));
   assert.ok(u.opacity.value<.3);
   assert.equal(mesh.scale.x,prismRadius(0));

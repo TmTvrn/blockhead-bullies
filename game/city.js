@@ -360,7 +360,7 @@ export class City extends Fight {
     if(this.fall){
       this.fall+=dt;h.y=-36*this.fall*this.fall;
       if(this.fall>=.32){
-        Object.assign(h,{x:this.safeX,z:this.safeZ,y:0,phase:'idle',launch:null,vx:0,vz:0,dash:0,parry:0,queuedGuard:null});
+        Object.assign(h,{x:this.safeX,z:this.safeZ,y:0,phase:'idle',launch:null,vx:0,vz:0,dash:0,parry:0,guardAt:-Infinity,queuedGuard:null});
         this.fall=0;this.air=this.spring=false;this.height=this.safeY;h.inv=max(.55,h.inv);
         this.event('land',h,'',.3);
       }

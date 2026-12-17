@@ -82,7 +82,7 @@ test('recoil at the tip of the jab still gives a full warning and two distinct c
   let locked;
   for(let n=0;n<7/STEP&&f.parries<2;n++){
     const cue=catchIn(f);
-    if(cue<.42&&cue>.15)warnings[a.mode]+=STEP;
+    if(cue<.42&&cue>GUARD)warnings[a.mode]+=STEP;
     if(a.mode==='hook'&&a.phase==='wind'&&a.locked){
       const pose=[a.x,a.z,a.yaw];
       locked??=pose;
@@ -90,7 +90,8 @@ test('recoil at the tip of the jab still gives a full warning and two distinct c
     }
     f.step({x:0,z:0,hit:!f.parries,parry:cue<.08&&!f.hero.parry});
   }
-  assert.ok(warnings.jab>.24&&warnings.hook>.24);
+  const lead=.42-GUARD-3*STEP;
+  assert.ok(warnings.jab>lead&&warnings.hook>lead);
   assert.ok(locked&&a.deflected&&!f.crownGuard);
   assert.equal(f.hero.chord,2);
   assert.equal(f.hero.hp,f.hero.max);

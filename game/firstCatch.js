@@ -36,7 +36,8 @@ export class FirstCatch {
     // Ease only the last fraction of the tell. A player has just over
     // half a second to recognize mint. Hitstop always runs at normal speed.
     const p=Math.min(1,(.42-due)/(.42-GUARD));
-    this.rate=f.freeze>0?1:1-.74*p*p*(3-2*p);
+    const mintRate=GUARD/.58;
+    this.rate=f.freeze>0?1:1-(1-mintRate)*p*p*(3-2*p);
   }
 }
 

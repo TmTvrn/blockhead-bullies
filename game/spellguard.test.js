@@ -42,7 +42,8 @@ test('each star matches the catch cue and a single parry stops all remaining bea
     assert.equal(catchIn(f),beat);
     while(a.p<beat-.06)f.tick(a,STEP);
     assert.ok(catchIn(f)>0&&catchIn(f)<=.06);
-    Object.assign(f.hero,{phase:'parry',p:0});
+    // Tick the spell alone. Fight.player would clamp these island coordinates to Arcade.
+    f.hero.guardAt=f.time;
     for(let j=0;j<120;j++)f.tick(a,STEP);
     assert.equal(a.phase,'stun');
     assert.equal(f.parries,1);

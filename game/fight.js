@@ -9,8 +9,11 @@ import {SCORE,planStars} from './spellguard.js';
 
 // Metres and seconds. The renderer, controls and sound consume this fixed-step simulation.
 export const STEP = 1/120, DASH = 0.84, JUMP = .64, MAX_HP = 6;
-export const PARRY = .62, GUARD = .15, RIPOSTE = 1.25;
-export const guarding=h=>h.phase==='parry'&&h.p*h.duration<GUARD-1e-9;
+export const PARRY = .62, GUARD = 22*STEP, RIPOSTE = 1.25;
+export const PRISM_MOVE = 18*STEP, GUARD_BUFFER = 8*STEP;
+// The final four ticks can overlap the next stride, jump or shot.
+// Use the same clock as the shell. A catch spends the entire tap.
+export const guarding=(h,t)=>h.guardAt>h.catchAt && t-h.guardAt<GUARD-1e-9;
 export const PRISM_TIME=.32;
 export const prismRadius=age=>1.88+3.22*(1-(1-min(1,age/PRISM_TIME))**2.3);
 // The split and second impact are shared beats for the rig and the sound.
@@ -208,7 +211,7 @@ export class Fight {
     this.score=this.chain=this.bestChain=this.chainTime=this.bank=this.kos=this.freeze=0;
     this.hero={kind:'hero',counter:0,chord:0,side:0,nextSide:-1,moveYaw:PI,x:0,z:3,y:0,r:.56,yaw:PI,hp:MAX_HP,max:MAX_HP,
       phase:'idle',mode:'',duration:1,p:0,move:0,jump:0,dash:0,inv:0,fist:0,flash:0,vx:0,vz:0,
-      parry:0,guardHeld:false,queuedGuard:null,riposte:0,glide:false,catchAt:-Infinity,launch:null};
+      parry:0,guardHeld:false,queuedGuard:null,riposte:0,glide:false,guardAt:-Infinity,catchAt:-Infinity,launch:null};
     this.hands=this.hero.hands=equip(this.hero);
     this.targetFoe=null;
     this.encoreHits=new Set();
@@ -354,11 +357,11 @@ export class Fight {
     if(h.p>=1-1e-9&&h.phase!=='idle')phase(h,'idle',1);
     const d=hypot(input.x,input.z),v=min(d,1);
     const angle=d?atan2(input.x,input.z):h.yaw;
-    // Accept a fresh press up to three 60 Hz frames before recharge. Save
+    // Accept a fresh press up to four 60 Hz frames before recharge. Save
     // its direction so releasing the stick cannot turn a dash into a block.
     const blocked=h.phase==='dash'||h.phase==='stun';
     if(blocked)h.queuedGuard=null;
-    else if(input.parry&&!h.guardHeld&&h.parry<=.05){
+    else if(input.parry&&!h.guardHeld&&h.parry<=GUARD_BUFFER+1e-9){
       const direction=input.guardDirection||input;
       const moving=!!(direction.x||direction.z);
       h.queuedGuard={moving,angle:moving?atan2(direction.x,direction.z):h.yaw};
@@ -375,7 +378,7 @@ export class Fight {
       if(h.glide){h.dash=PARRY;h.dashYaw=h.queuedGuard.angle}
       h.queuedGuard=null;
       cancelWindup(h,previous);
-      phase(h,'parry',h.glide?GUARD:.28);
+      phase(h,'parry',h.glide?PRISM_MOVE:.28);
       this.event('guard',h);
     }else if(input.dash&&!h.dash&&h.phase!=='parry'&&h.phase!=='stun'){
       const dir=input.dashDirection;
@@ -384,7 +387,7 @@ export class Fight {
       cancelWindup(h,previous);
       phase(h,'dash',.175);
     }
-    if(h.phase!=='parry'||h.p*h.duration>=GUARD-1e-9)h.glide=false;
+    if(h.phase!=='parry')h.glide=false;
     const travelling=h.phase==='dash'||h.glide;
     let landed=false;
     if(travelling){
@@ -406,7 +409,7 @@ export class Fight {
       }
       if(!waiting&&input.hit&&!h.fist)windShot(this);
       h.moveYaw=angle;
-      const speed=guarding(h)?0:RUN;
+      const speed=h.phase==='parry'&&h.p*h.duration<PRISM_MOVE-1e-9?0:RUN;
       let sideways=v*sin(angle);
       h.z+=v*cos(angle)*speed*dt;
       // The beach spring has to carry Pip 4.60 units from its near edge.
@@ -442,7 +445,7 @@ export class Fight {
   }
   threat(origin,low){
     const h=this.hero;
-    if(guarding(h)){
+    if(guarding(h,this.time)){
       this.parries++;
       // A spark races out from the facet facing the incoming hit.
       h.catchAt=this.time;

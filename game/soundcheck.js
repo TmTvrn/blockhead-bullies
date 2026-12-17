@@ -51,7 +51,7 @@ export function soundcheck(f){
     return;
   }
   b.passed=true;
-  if(guarding(h)&&f.threat({x:h.x,z:b.z-.6},true)){
+  if(guarding(h,t)&&f.threat({x:h.x,z:b.z-.6},true)){
     b.from=b.z;
     b.end=f.block.last.z+f.block.last.d/2-2;
     b.returned=t;

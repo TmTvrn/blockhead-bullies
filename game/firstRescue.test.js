@@ -64,7 +64,8 @@ test('a nearby catch, a second catch and a catch after a KO keep the regular cha
     const pogo=f.patrols.find(a=>a.kind==='bonk');
     if(scenario==='near')Object.assign(h,{x:yard.first.bx,z:yard.first.bz});
     if(scenario==='ko')f.damage(pogo,pogo.hp,h);
-    Object.assign(h,{phase:'parry',p:0,duration:.28});
+    for(let n=0;n<.4/STEP&&(h.parry||f.freeze>0);n++)f.step(still);
+    f.step({...still,parry:true});
     assert.ok(f.threat(pogo,false));
     assert.equal(h.riposte,RIPOSTE);
     assert.equal(h.riposteSpan,RIPOSTE);
