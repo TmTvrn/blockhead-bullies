@@ -29,7 +29,10 @@ export class FirstCatch {
       return;
     }
     this.ready=due<=GUARD;
-    this.label=this.ready?this.tap:h.move?'STOP MOVING':'GET READY';
+    // Running straight through the first windup can put the water within
+    // dash range. Keep the stop instruction until the stick is neutral.
+    this.label=this.ready?(h.move?'STOP THEN '+this.tap:this.tap):
+      h.move?'STOP MOVING':'GET READY';
     // Ease only the last fraction of the tell. A player has just over
     // half a second to recognize mint. Hitstop always runs at normal speed.
     const p=Math.min(1,(.42-due)/(.42-GUARD));

@@ -37,13 +37,33 @@ test('the first standing catch follows the real contact on two approaches and bo
   for(const forward of [true,false])for(const touch of [true,false]){
     for(const delay of [0,.22,.49]){
       const {f,lesson,trace,warning}=attempt({touch,delay,forward});
-      assert.deepEqual(trace,[forward?'STOP MOVING':'GET READY',touch?'TAP PRISM':'TAP X']);
+      const tap=touch?'TAP PRISM':'TAP X';
+      assert.deepEqual(trace,forward?['STOP MOVING','STOP THEN '+tap]:['GET READY',tap]);
       assert.ok(warning>.28);
       assert.ok(lesson.done);
       assert.equal(f.parries,1);
       assert.equal(f.tuned,1);
       assert.equal(f.hero.hp,f.hero.max);
     }
+  }
+});
+test('the moving lesson shows the standstill tap as soon as the player releases the stick',()=>{
+  for(const touch of [true,false]){
+    const lesson=new FirstCatch(touch);
+    const f=new City(undefined,0,0,0,false,true);
+    for(let i=0;i<7/STEP&&!lesson.ready;i++){
+      f.step({x:0,z:-1});
+      lesson.step(f);
+    }
+    assert.equal(lesson.label,touch?'STOP THEN TAP PRISM':'STOP THEN TAP X');
+    f.step({x:0,z:0});
+    lesson.step(f);
+    assert.equal(lesson.label,touch?'TAP PRISM':'TAP X');
+    f.step({x:0,z:0,parry:true});
+    assert.equal(f.hero.glide,false);
+    for(let i=0;i<.22/STEP;i++)f.step({x:0,z:0});
+    assert.equal(f.parries,1);
+    assert.ok(!f.fall);
   }
 });
 test('the mint window is readable once and never auto-catches a blow',()=>{

@@ -210,12 +210,12 @@ function pause(){
     write('menu','Title');write('reset','Restart isles');
     const ring=touch?'Tap Ring':'Press V';
     write('recap',game.city?
-      'One catch unlocks the beach bell. '+ring+' up close to free Kit.\n'+
+      'Catch the hammer as the diamonds close. '+ring+' to free Kit up close.\n'+
       'For Otto and Nell, fire after a catch to land an Encore. Two catches in a row also work.\n'+
       'A KO opens any bell. Free all three, then strike the Bruiser’s triangle on Crown Peak.\n'+
       (touch?'Tap Prism to catch · Move + Prism to dash · Hold Shoot to fire · Map shows the route':
         'Tap X to catch · Move + X to dash · C jumps · Hold V to shoot · F opens the map'):
-      (touch?'Release Shoot':'Release V')+'. Catch the jab and hook to earn a Duet. Jump the slide. Fire a counter through Guard or wait for Open.');
+      (touch?'Release Shoot':'Release V')+'. Time each catch as the diamonds close. Catch the jab and hook for a Duet. Jump the slide. Fire through Guard with an Encore.');
     return;
   }
   if(game.city){
@@ -228,7 +228,7 @@ function pause(){
   const controls=touch?'Aim follows the nearest bully. Hold Shoot to fire. Jump over low attacks.':'Arrows or WASD move  ·  C jumps  ·  Hold V to shoot  ·  Auto-aim nearest  ·  F changes view';
   const guard=touch?'Tap Prism':'Tap X';
   const lesson=game.relay?'Jump across the keys. Stand still on the last one. '+guard+' as the ring touches you.':
-    controls+'\n'+guard+' at impact to catch. Move with it to dash. Fire after a catch for Encore.\nTap when the diamonds turn mint. Save two catches for a Duet or three for a heal.';
+    controls+'\n'+guard+' at impact to catch. Move with it to dash. Fire after a catch for Encore.\nTime your tap as the diamonds close. Save two catches for a Duet or three for a heal.';
   write('recap',game.relay?lesson:(touch?touchPrompt(game.tip,$('punch').textContent):game.tip)+'\n'+lesson);
 }
 function finishStop(win){
