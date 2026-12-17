@@ -104,8 +104,8 @@ kbd{display:inline-block;font:inherit;font-size:1.1cqw;color:var(--ink);text-sha
 #error{background:var(--ink);padding:14%;font-size:2cqw;text-transform:none}
 @media(pointer:coarse){
 .guide{display:none}
-#combo{top:9.6%;bottom:auto}#touch{display:block;pointer-events:all;position:absolute;inset:11% 0 0}
-#touch button,#stick{position:absolute;border-radius:50%;font-size:1.9cqw;width:9cqw;height:9cqw;min-width:0;padding:0;bottom:3cqw;right:4cqw;opacity:.82;transform:none}
+#combo{top:9.6%;bottom:auto}#touch{display:block;position:absolute;inset:11% 0 0}
+#touch button,#stick{pointer-events:auto;position:absolute;border-radius:50%;font-size:1.9cqw;width:9cqw;height:9cqw;min-width:0;padding:0;bottom:3cqw;right:4cqw;opacity:.82;transform:none}
 #touch #punch{background:var(--gold);color:var(--ink);text-shadow:none}
 #touch #jump{bottom:13cqw}
 #touch #parry{right:14cqw;bottom:3cqw;background:var(--mint);color:var(--ink);text-shadow:none}
@@ -116,6 +116,7 @@ kbd{display:inline-block;font:inherit;font-size:1.1cqw;color:var(--ink);text-sha
 }
 
 #hud.watching .guide,#hud.watching #touch{display:none}
+#hud.watching #prompt,#hud.watching #boss{bottom:8.9%}
 #demoBar{position:absolute;bottom:0;width:100%;display:flex;gap:1.5cqw;align-items:center;justify-content:center;background:#1d102ef2;height:7.8%;font-size:1.45cqw;color:var(--mint);letter-spacing:.07em}
 #demoBar button{font-size:1.32cqw;min-width:6cqw;padding:.4cqw 1cqw}
 #take{background:#ffdc33;color:var(--ink);text-shadow:none}

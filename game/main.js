@@ -13,6 +13,7 @@ const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
 const write=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text};
 const pad=n=>String(n).padStart(6,'0');
+const tally=(n,word,plural=word+'s')=>n+' '+(n===1?word:plural);
 const load=key=>{try{return localStorage.getItem('bb.'+key)}catch{return null}};
 const save=(key,value)=>{try{localStorage.setItem('bb.'+key,value)}catch{}};
 const snd=new ArcadeAudio();
@@ -27,7 +28,7 @@ let checkpoint=0,game=null,demo=false,assisted=false,screen='home',high=Number(l
 const keys=new Set(),options=Object.keys(roster);
 let pick=options.indexOf('wheel');
 let touchX=0,touchZ=0,hitTouch=false,parry=false,dash=0,jump=0,tap=0,clock=0,lag=0,old=performance.now(),paused=false;
-let dawn=null,guardDirection=null,dashDirection=null;
+let dawn=null,guardDirection=null,dashDirection=null,graphicsLost=false;
 let mask=readVoices(load('chorus'),load('voices')),records=Number(load('records'))&63;
 let unlocked=count(mask),cleared=load('dawn')==='yes',stop=nextStop(mask);
 const rescued=i=>i===finale?cleared:found(mask,i);
@@ -143,7 +144,11 @@ function explore(at=nextStop(mask),returning=false,short=null){
   game=short?new City(emit,short.mask,0,at,returning,true):
     new City(emit,mask,records,at,returning||found(mask,at));
   game.short=short;
-  if(short)game.heart=short.heart;
+  if(short){
+    game.heart=short.heart;
+    game.parries=short.parries;
+    game.kos=short.kos;
+  }
   if(short&&!short.mask&&!firstCatch.done){
     firstCatch.reset();
     game.lesson=firstCatch;
@@ -248,7 +253,7 @@ function finishStop(win){
     $('modal').classList.add('dawn');
     snd.voices=finale;
     snd.intensity(false);
-    snd.music(true);
+    snd.music(!document.hidden);
   }
   write('result',assisted?'Demo  /  Progress unchanged':win?unlocked+' of 24 voices restored':game.title);
   write('banner',!win?'Try again':closing?'Good morning!':stage.name+' sings!');
@@ -267,19 +272,20 @@ function end(){
     const win=game.status==='win',s=game.short;
     select('end');
     if(win){
-      const best=bill.win(game.score,s.golden);
+      const best=bill.win(game.score,s.golden,load('islesBest'));
       if(best)save('islesBest',best);
       dawn=clock;
       snd.play(view.reduce?'triangle':'curtain');
       $('modal').classList.add('dawn');
-      snd.intensity(false);snd.music(true);
+      snd.intensity(false);snd.music(!document.hidden);
     }
     write('result',win?'Crash Isles   /   '+(s.golden===7?'Golden chorus':'All three voices rescued'):game.title);
     write('banner',win?'Crown down!':'One more time!');
     write('recap',win?goldRecap(s.golden)+'\n'+
-      (game.parries+s.parries)+' catches   ·   '+(game.kos+s.kos)+' KOs'+(s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':'')+
+      tally(game.parries+s.parries,'catch','catches')+'   ·   '+tally(game.kos+s.kos,'KO')+
+      (s.heart===2?'   ·   1 reboot':s.heart?'   ·   Spare heart saved':'')+
       '   ·   '+game.score.toLocaleString('en-US')+' boss pts ('+game.healthBonus.toLocaleString('en-US')+' health bonus)':
-      (game.city?'Retry at your last bell with full health.':'Retry the Bruiser with full health.'));
+      'Retry '+(game.city?s.mask?'at your last bell':'on Breaker Beach':'the Bruiser')+' with full health.');
     write('again',win?'Play again':'Retry');write('reset','Restart isles');
     write('menu','Title');show('reset',!win);
     return;
@@ -389,6 +395,8 @@ function hud(){
   show('prompt',!boss&&left>0);
   if(left>0){
     let tip=r?r.tip:f.compact?islandCue(f.tip,held):f.tip;
+    if(f.compact&&overview)tip=(f.started?'Action stays live':'Find Kit on Breaker Beach')+
+      (touch?'   ·   Tap Play to return':'   ·   F to return');
     if(touch)tip=touchPrompt(tip,shot);
     // Keep each half of a two-part island hint on its own line.
     else if(f.compact&&(tip.length>36||f.bell)&&tip.indexOf('·')===tip.lastIndexOf('·'))
@@ -432,6 +440,7 @@ for(const b of document.querySelectorAll('.back'))b.onclick=menu;
 document.addEventListener('pointerdown',()=>snd.start());
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(graphicsLost){e.preventDefault();return}
   const k=e.code;
   if(e.target instanceof HTMLButtonElement&&(k==='Enter'||k==='Space'))return;
   if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
@@ -469,7 +478,28 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{release();if(screen==='fight')pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='fight')pause()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&screen==='fight')pause();
+  if(dawn!==null)snd.music(!document.hidden&&!graphicsLost);
+});
+// Three restores the GPU resources. Keep the encounter frozen until the
+// player can see the next tell and explicitly chooses to resume.
+$('world').addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  graphicsLost=true;
+  if(screen==='fight')pause();
+  if(dawn!==null)snd.music(false);
+  write('error','Graphics interrupted. Waiting for the display to return.');
+  show('error',true);
+});
+$('world').addEventListener('webglcontextrestored',()=>{
+  graphicsLost=false;
+  show('error',false);
+  if(paused)view.render(clock,0,game,null,game.city?overview:close);
+  if(dawn!==null)snd.music(!document.hidden);
+});
+// On hybrid devices a touch outside the controls is not a mouse shot.
+$('world').onpointerdown=e=>{if(e.pointerType==='touch')e.preventDefault()};
 // Mouse events still report the second button when the first is held.
 $('world').onmousedown=e=>{
   if(screen!=='fight'||demo)return;
@@ -488,6 +518,15 @@ $('jump').onpointerdown=()=>jump=.22;
 $('parry').onpointerdown=guardPress;
 $('punch').onpointerdown=e=>{hitTouch=true;tap=.2;e.currentTarget.setPointerCapture(e.pointerId)};
 $('punch').onlostpointercapture=()=>hitTouch=false;
+// Keyboard and assistive button activation have no pointerdown. Physical
+// taps were already queued at contact, so never repeat them on release.
+for(const id of ['jump','parry','punch'])$(id).onclick=e=>{
+  if(e.detail!==0||screen!=='fight'||demo)return;
+  snd.start();
+  if(id==='jump')jump=.22;
+  else if(id==='parry')guardPress();
+  else tap=.2;
+};
 const stick=$('stick');
 function drag(e){
   if(!stick.hasPointerCapture(e.pointerId))return;
@@ -526,8 +565,12 @@ function tick(){
     if(game.short){
       const s=game.short;
       if(game.mask!==s.mask)snd.singers(game.mask);
-      s.mask=game.mask;
-      s.parries=game.parries;s.kos=game.kos;
+      // Bank at the rescue and again at duel entry. A retry rewinds
+      // the failed stretch, including progress toward a third-KO heal.
+      if(game.mask!==s.mask||game.status==='arrived'){
+        s.mask=game.mask;
+        s.parries=game.parries;s.kos=game.kos;
+      }
     }else if(game.mask!==mask){
       mask=game.mask;
       unlocked=snd.voices=game.voices;
@@ -548,6 +591,7 @@ function tick(){
   }
 }
 function frame(now){
+  if(graphicsLost){old=now;requestAnimationFrame(frame);return}
   const dt=Math.min(.085,(now-old)/1000);
   old=now;clock+=dt;
   if(screen==='fight'){

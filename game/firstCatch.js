@@ -24,7 +24,7 @@ export class FirstCatch {
     if(due<=0||due>=.42){
       // A passing white preview may disappear as Pip walks out of range.
       // Only spend the lesson on a real mint window, a catch or a KO.
-      this.done=this.ready||!!(f.tuned&1);
+      this.done=(!overview&&this.ready)||!!(f.tuned&1);
       this.reset();
       return;
     }

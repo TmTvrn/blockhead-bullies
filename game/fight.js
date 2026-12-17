@@ -27,6 +27,7 @@ export const POP={r:3.36,wind:1.3,recover:1.18};
 export const JAB={duration:.34,reach:1.42,r:1.2,start:.16,end:.48,speed:5.3,stop:.4};
 export const HOOK={duration:.56,reach:1.07,r:1.98,start:.25,end:.74};
 export const RING={start:.1,speed:8,edge:.28};
+export const ringLimit=f=>f.city?11:22;
 export const ECHO={beats:3,cue:1,rest:.24};
 const CROWN={sweep:9,range:3,hookWind:.67,furyWind:.63,step:9};
 export const roster = {
@@ -317,7 +318,7 @@ export class Fight {
         }
       }
     }
-    this.rings=this.rings.filter(w=>w.r<(this.city?11:22));
+    this.rings=this.rings.filter(w=>w.r<ringLimit(this));
     if(this.backbeat&&tickRoll(this,this.crownDuel)){
       phase(this.crownDuel,'stun',1.23);
     }

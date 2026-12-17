@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ECHO,Fight,STEP,rounds} from './fight.js';
+import {ECHO,Fight,GUARD,RING,STEP,rounds} from './fight.js';
+import {City} from './city.js';
 import {Song,finale} from './song.js';
 import {catchIn} from './timing.js';
 import {demoInput} from './demo.js';
@@ -12,6 +13,44 @@ function duel(heart=0){
   f.heart=heart;
   return f;
 }
+
+// Standing still puts Pip inside the opening jab on the Isles. In
+// Practice the jab falls short and the hook is the first real threat.
+for(const [move,create] of [['jab',duel],['hook',()=>new Fight(undefined,'bruiser')]]){
+  test('the first mint frame catches the Bruiser’s '+move,()=>{
+    const f=create(),idle={x:0,z:0};
+    for(let n=0;n<5/STEP&&catchIn(f)>GUARD;n++)f.step(idle);
+    assert.equal(f.foes[0].mode,move);
+    assert.ok(catchIn(f)<=GUARD);
+    // A correct warning gives the full window, down to its final tick.
+    for(let n=0;n<GUARD/STEP-1;n++)f.step({...idle,parry:n===0});
+    assert.equal(f.parries,0);
+    f.step(idle);
+    assert.equal(f.parries,1);
+    assert.ok(f.foes[0].deflected);
+    assert.equal(f.hero.hp,f.hero.max);
+  });
+}
+
+test('the Crown Peak wizard warns through the last ring step and no farther',()=>{
+  // The last check is at radius 11.033… plus the 0.28 leading edge.
+  for(const [distance,reachable] of [[11.3,true],[11.32,false],[12,false]]){
+    const f=new City(undefined,7,0,finale,true,true);
+    f.patrols=[];f.machines=[];
+    f.rings.push({x:f.hero.x-distance,z:f.hero.z,r:RING.start,passed:false});
+    let warned=false;
+    for(let n=0;n<2/STEP&&f.rings.length;n++){
+      const due=catchIn(f);
+      if(!reachable)assert.equal(due,Infinity);
+      const parry=!warned&&due<=GUARD;
+      warned||=parry;
+      f.step({x:0,z:0,parry});
+    }
+    assert.equal(f.rings.length,0);
+    assert.equal(warned,reachable);
+    assert.equal(f.parries,Number(reachable));
+  }
+});
 
 test('only the Crash Isles windup guards, and both kinds of counters pass through',()=>{
   for(const [f,charge,damage] of [

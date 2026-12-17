@@ -5,7 +5,7 @@ import {snapIn} from './poles.js';
 import {skateIn} from './rotor.js';
 import {KILN} from './kiln.js';
 import {starIn} from './spellguard.js';
-import {STEP,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,STAMP,CAST,frostDistance,PINCH,PARADE,SALVO,POP,JAB,HOOK,railDistance,ECHO,RING} from './fight.js';
+import {STEP,WHEEL_RADIUS,BLADE_RADIUS,BLAST_RADIUS,STAMP,CAST,frostDistance,PINCH,PARADE,SALVO,POP,JAB,HOOK,railDistance,ECHO,RING,ringLimit} from './fight.js';
 
 const {abs,sin,cos,min,max,hypot,sqrt}=Math;
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
@@ -72,15 +72,20 @@ function fromFoe(a,h){
   }
   if(k==='hook'||k==='jab'){
     const punch=k==='jab'?JAB:HOOK;
-    const elapsed=preparing?0:a.p*a.duration;
-    if(elapsed>=punch.end*punch.duration)return Infinity;
-    const due=max(0,punch.start*punch.duration-elapsed);
-    if(punch===HOOK)return hypot(h.x-a.x-u*HOOK.reach,h.z-a.z-v*HOOK.reach)<=HOOK.r+h.r?wait+due:Infinity;
-    // The glove keeps travelling once live. Check the swept path as well
-    // as the first contact, especially when firing recoil puts Pip at its tip.
-    const start=JAB.reach+JAB.speed*due;
-    const span=max(0,JAB.stop*JAB.duration-elapsed-due);
-    return wait+due+pass(h,a.x+u*start,a.z+v*start,u,v,JAB.r+h.r,JAB.speed,span);
+    // Release consumes the last windup tick. The glove advances on the
+    // next tick and can still reach a recoiling Pip after it goes live.
+    let ticks=Math.ceil(wait/STEP),progress=preparing?0:a.p;
+    let x=a.x+u*punch.reach,z=a.z+v*punch.reach;
+    while((progress+=STEP/punch.duration)<punch.end){
+      ticks++;
+      if(punch===JAB&&progress<JAB.stop){
+        x+=u*JAB.speed*STEP;z+=v*JAB.speed*STEP;
+      }
+      if(progress<=punch.start)continue;
+      if(hypot(h.x-x,h.z-z)<=punch.r+h.r)return ticks*STEP;
+      if(punch===HOOK||progress>=JAB.stop)break;
+    }
+    return Infinity;
   }
   const low=k==='flat'||k==='spin',offset=low?0:.51;
   const speed=k==='saw'?19:k==='mimic'?13:k==='kick'?16:k==='flat'?17:9;
@@ -113,6 +118,11 @@ export function catchIn(f){
     const travel=max(0,distance(e,h)-RING.start-RING.edge)/RING.speed;
     next=min(next,e.at+ECHO.cue-f.time+travel);
   }
-  for(const w of f.rings)if(!w.passed)next=min(next,(distance(w,h)-w.r-RING.edge)/RING.speed);
+  for(const w of f.rings)if(!w.passed){
+    // The final step still checks contact before removing the ring.
+    const step=RING.speed*STEP,remaining=Math.ceil((ringLimit(f)-w.r)/step);
+    const gap=distance(w,h)-w.r-RING.edge;
+    if(gap<=remaining*step)next=min(next,gap/RING.speed);
+  }
   return next;
 }

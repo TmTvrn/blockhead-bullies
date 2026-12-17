@@ -83,3 +83,19 @@ test('the map cannot slow or spend the lesson',()=>{
   assert.equal(lesson.rate,1);
   assert.ok(!lesson.done);
 });
+
+test('a quick look at the map during mint returns to the same live lesson',()=>{
+  const f=new City(undefined,0,0,0,false,true),lesson=new FirstCatch();
+  for(let i=0;i<5/STEP&&!lesson.ready;i++){
+    f.step({x:0,z:0,hit:i===0});
+    lesson.step(f);
+  }
+  assert.equal(lesson.label,'TAP X');
+  f.step({x:0,z:0});lesson.step(f,true);
+  assert.equal(lesson.rate,1);
+  assert.equal(lesson.label,'');
+  f.step({x:0,z:0});lesson.step(f);
+  assert.equal(lesson.label,'TAP X');
+  for(let i=0;i<.2/STEP;i++)f.step({x:0,z:0,parry:i===0});
+  assert.equal(f.parries,1);
+});

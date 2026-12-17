@@ -57,3 +57,13 @@ test('invalid or incomplete records leave a fresh title and cannot replace a win
   for(const mask of [-1,3.5,8,null,'7'])assert.equal(bill.win(20000,mask),null);
   assert.equal(el.innerHTML,first);
 });
+
+test('a tab finishing later keeps the higher score and best single set of notes',()=>{
+  const here={},other=makePlaybill({},null),bill=makePlaybill(here,null);
+  const high=other.win(31000,5);
+  assert.equal(bill.win(28000,3,high),null);
+  assert.match(here.innerHTML,/031000/);
+  const gold=bill.win(30000,7,high);
+  assert.deepEqual(JSON.parse(gold),{score:31000,golden:7});
+  assert.deepEqual(JSON.parse(other.win(31500,2,gold)),{score:31500,golden:7});
+});

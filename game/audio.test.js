@@ -49,6 +49,17 @@ function title(t){
   return {step,pending,buffers};
 }
 
+function musicTimers(t){
+  const pending=[];
+  t.mock.method(globalThis,'setTimeout',fn=>pending.push(fn));
+  const step=()=>pending.shift()();
+  const finish=()=>{
+    for(let i=0;i<500&&pending.length;i++)step();
+    assert.equal(pending.length,0);
+  };
+  return {pending,step,finish};
+}
+
 test('idle title prepares the exact score silently, once, in resumable slices',t=>{
   const {step,pending,buffers}=title(t);
   const audio=new ArcadeAudio();
@@ -72,11 +83,14 @@ test('idle title prepares the exact score silently, once, in resumable slices',t
   assert.equal(audio.ctx,undefined);
   assert.equal(audio.loop,undefined);
 
-  const cold=studio();
+  const timers=musicTimers(t),cold=studio();
   for(const player of [cold,studio(audio)]){
     player.singers(0);
     player.music(true);
   }
+  assert.ok(audio.loop);
+  assert.equal(cold.loop,undefined);
+  timers.finish();
   audio.loop.sources.forEach(({buffer,at},i)=>{
     assert.equal(buffer,buffers[i]);
     assert.equal(at,audio.loop.sources[0].at);
@@ -86,6 +100,7 @@ test('idle title prepares the exact score silently, once, in resumable slices',t
 
 test('starting during warmup reuses partial buffers and retires the queued idle callback',t=>{
   const {step,pending,buffers}=title(t);
+  const timers=musicTimers(t);
   const audio=new ArcadeAudio();
   audio.warmup();
   step(1);
@@ -93,17 +108,20 @@ test('starting during warmup reuses partial buffers and retires the queued idle 
   studio(audio);
   audio.singers(3);
   audio.music(true);
+  assert.equal(audio.loop,undefined);
+  step();
+  assert.equal(pending.length,0);
+  timers.finish();
   const {sources}=audio.loop;
   assert.equal(sources.length,6);
   buffers.forEach((buffer,i)=>assert.equal(sources[i].buffer,buffer));
   assert.ok(sources.every(s=>s.buffer.getChannelData(0).some(Boolean)));
-  step();
-  assert.equal(pending.length,0);
-  assert.equal(audio.loop.sources,sources);
+  assert.deepEqual(audio.loop.islandParts.map(p=>p.gain.value),[1,1,0]);
 });
 
 test('a browser requiring a context can still synthesize the music at start',t=>{
   const {step,pending}=title(t);
+  const timers=musicTimers(t);
   globalThis.AudioBuffer=class {constructor(){throw new TypeError('Illegal constructor')}};
   const audio=new ArcadeAudio();
   audio.warmup();
@@ -112,14 +130,77 @@ test('a browser requiring a context can still synthesize the music at start',t=>
   assert.equal(audio.ctx,undefined);
   studio(audio);
   audio.music(true);
+  timers.finish();
   assert.equal(audio.loop.sources.length,3);
   assert.ok(audio.loop.sources.every(s=>s.buffer.getChannelData(0).some(Boolean)));
 });
 
-test('each rescue joins the running score on the original beat in either gate order',()=>{
+test('cold play yields between phrases and observes mute, pause and late rescues',t=>{
+  const timers=musicTimers(t),audio=studio();
+  // Charge each phrase the full time budget to force one per task.
+  let now=0;
+  t.mock.method(performance,'now',()=>now+=4);
+  audio.singers(0);
+  audio.music(true);
+  audio.music(true);
+  assert.equal(timers.pending.length,1);
+  assert.equal(audio.score,undefined);
+  audio.play('shoot');
+  assert.equal(audio.active.size,1);
+  timers.step();
+  const partial=audio.score;
+  assert.ok(partial);
+  assert.equal(audio.track,undefined);
+  assert.equal(timers.pending.length,1);
+  audio.enable(false);
+  timers.finish();
+  assert.equal(audio.loop,undefined);
+  audio.enable(true);
+  timers.step();
+  audio.music(false);
+  timers.finish();
+  assert.equal(audio.loop,undefined);
+  audio.music(true);
+  timers.step();
+  assert.equal(audio.score,partial);
+  audio.singers(5);
+  audio.intensity(true);
+  audio.ctx.currentTime=8;
+  timers.finish();
+  assert.equal(audio.loop.sources.length,6);
+  assert.ok(audio.loop.sources.every(s=>s.at===8.012));
+  assert.deepEqual(audio.loop.islandParts.map(p=>p.gain.value),[1,0,1]);
+  assert.equal(audio.loop.boss.gain.value,1);
+  assert.equal(audio.loop.lead.gain.value,0);
+});
+
+test('switching modes during startup plays only the requested arrangement',t=>{
+  const timers=musicTimers(t),audio=studio();
+  audio.singers(1);
+  audio.music(true);
+  audio.music(false);
+  audio.voices=0;
+  audio.music(true);
+  assert.equal(timers.pending.length,1);
+  timers.finish();
+  const arcade=audio.loop.sources;
+  assert.equal(arcade.length,3);
+  assert.equal(audio.parts,undefined);
+  audio.music(false);
+  audio.singers(2);
+  audio.music(true);
+  timers.finish();
+  assert.equal(audio.loop.sources.length,6);
+  assert.ok(arcade.every((s,i)=>s.off&&audio.loop.sources[i].buffer===s.buffer));
+  assert.deepEqual(audio.loop.islandParts.map(p=>p.gain.value),[0,1,0]);
+});
+
+test('each rescue joins the running score on the original beat in either gate order',t=>{
+  const timers=musicTimers(t);
   const audio=studio();
   audio.singers(0);
   audio.music(true);
+  timers.finish();
   const {islandParts:parts,sources}=audio.loop;
   assert.equal(sources.length,6);
   assert.ok(sources.every(s=>s.at===sources[0].at&&s.loop));

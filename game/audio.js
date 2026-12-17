@@ -684,11 +684,11 @@ export class ArcadeAudio {
   }
 
   warmup() {
-    if (!this.enabled || this.warming || this.loop || this.parts ||
+    if (!this.enabled || this.warming || this.preparing || this.loop || this.parts ||
         !globalThis.requestIdleCallback || !globalThis.AudioBuffer) return
     this.warming = true
     const slice = deadline => {
-      if (!this.enabled || this.loop || this.parts) {
+      if (!this.enabled || this.preparing || this.loop || this.parts) {
         this.warming = false
         return
       }
@@ -707,6 +707,31 @@ export class ArcadeAudio {
       else requestIdleCallback(slice)
     }
     requestIdleCallback(slice)
+  }
+
+  get needsScore() {
+    return !this.track || (this.islandMask !== null && !this.parts)
+  }
+
+  // Starting before the title has finished composing must leave the input
+  // handler free to launch the game. Timers also progress without idle time.
+  // Recheck the live arrangement between slices in case the player switches
+  // modes, pauses or mutes while the same generator is still in flight.
+  prepareMusic() {
+    if (this.preparing) return
+    this.preparing = true
+    const slice = () => {
+      this.preparing = false
+      if (!this.enabled || !this.wantsMusic || this.loop) return
+      this.score ??= this.compose()
+      const stop = performance.now() + 4
+      while (this.needsScore) {
+        this.score.next()
+        if (performance.now() >= stop) break
+      }
+      this.music(true)
+    }
+    setTimeout(slice, 0)
   }
 
   start() {
@@ -758,8 +783,7 @@ export class ArcadeAudio {
       return
     }
     if (this.loop) return
-    this.score ??= this.compose()
-    while (!this.track || (this.islandMask !== null && !this.parts)) this.score.next()
+    if (this.needsScore) return this.prepareMusic()
     const gain = ctx.createGain()
     gain.gain.value = 0
     gain.gain.setTargetAtTime(1, ctx.currentTime, .012)

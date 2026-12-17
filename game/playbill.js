@@ -41,15 +41,20 @@ export function makePlaybill(el,stored,arcadeBest=0){
 
   // Score already includes the health bonus. The notes are a second record.
   // Keep a single winning performance intact even when two runs tie.
-  function win(score,golden){
+  function win(score,golden,latest){
     if(!valid(score,golden))return null;
-    if(best){
-      if(notes(golden)<=notes(best.golden))golden=best.golden;
-      if(score<=best.score&&golden===best.golden)return null;
-      score=Math.max(score,best.score);
+    // A second tab can finish a run while this one is still fighting.
+    // On ties preserve the stored performance, never union both masks.
+    const saved=read(latest);
+    for(const prior of [best,saved]){
+      if(!prior)continue;
+      score=Math.max(score,prior.score);
+      if(notes(prior.golden)>=notes(golden))golden=prior.golden;
     }
+    const previous=saved||best;
     best={score,golden};
     if(mode==='alley')show(mode);
+    if(previous?.score===score&&previous.golden===golden)return null;
     return JSON.stringify(best);
   }
   show('alley');

@@ -70,7 +70,8 @@ if(location.search==='?qa=1'){
         if(owner!==game){owner=game;route=alleyPilot(game,-1,true)}
         let wait=delay;
         for(let i=0;i<120*50&&game.city;i++){
-          const reached=n==='entry'?game.approach>=.53:n==='heart'?game.heart:n==='peak'?game.surface===game.layout.last:
+          const reached=n==='east'?game.surface.index===2:
+            n==='entry'?game.approach>=.53:n==='heart'?game.heart:n==='peak'?game.surface===game.layout.last:
             n===0?game.parries>0:game.voices>=n;
           if(reached&&!wait--)break;
           const {value:input}=route.next();
@@ -82,6 +83,15 @@ if(location.search==='?qa=1'){
         return stepSim(0);
       };
     })(),
+    loseIsles:()=>{
+      for(let i=0;i<120*90&&game.status==='live';i++)advanceTick();
+      if(game.status!=='lose'||!game.short)throw Error('Idle player did not lose on the islands');
+      end();
+    },
+    checkpoint:()=>{
+      const {mask,parries,kos,heart}=game;
+      return {mask,parries,kos,heart,golden:game.short.golden};
+    },
     // Advance with real inputs through the street. Every save is made
     // by main.tick(), including one restored from storage after a reload.
     advance:(()=>{
@@ -200,6 +210,26 @@ try{
   if(!await p.locator('#record .bests').isVisible())throw Error('Missing isles record');
   await p.evaluate(()=>window.qa.title());
   await p.screenshot({path:resolve(dir,'title_return.png')});
+  // Lose after leaving Otto. The first live tick used to wipe both saved
+  // counters, so compare to the instant the bell rang, after resuming.
+  await p.click('#alley');
+  const banked=await p.evaluate(()=>{
+    window.qa.alley(2);
+    const bell=window.qa.checkpoint();
+    window.qa.alley('east');
+    window.qa.loseIsles();
+    return bell;
+  });
+  await p.click('#again');
+  const restored=await p.evaluate(()=>{
+    window.qa.stepSim(1/120);
+    return window.qa.checkpoint();
+  });
+  if(!banked.parries||!banked.golden||JSON.stringify(restored)!==JSON.stringify(banked))
+    throw Error('Lost a bell checkpoint '+JSON.stringify({banked,restored}));
+  results.retry=restored;
+  await p.keyboard.press('Escape');
+  await p.click('#menu');
   await p.click('#story');
   const frame=async(label,seconds=0)=>{
     results.captures[label]=await p.evaluate(s=>window.qa.stepSim(s),seconds);
@@ -378,6 +408,15 @@ try{
   await mobile.tap('#alley');
   await mobile.evaluate(()=>window.qa.stepSim(.06));
   await mobile.screenshot({path:resolve(dir,'touch_isles.png')});
+  for(const [id,key] of [['punch','Enter'],['parry','Space'],['jump','Enter']]){
+    await mobile.evaluate(()=>window.qa.restartIsles());
+    await mobile.focus('#'+id);
+    await mobile.keyboard.press(key);
+    const {hero}=await mobile.evaluate(()=>window.qa.stepSim(.05));
+    if(id==='jump'?hero.y<=0:hero.phase!==(id==='parry'?'parry':'fire'))
+      throw Error('Button activation lost on '+id+' '+JSON.stringify(hero));
+  }
+  await mobile.evaluate(()=>window.qa.restartIsles());
   await mobile.evaluate(()=>window.qa.alley(0,8));
   if(await mobile.textContent('#punch')!==await mobile.textContent('#attackName'))throw Error('Stale touch action');
   await mobile.screenshot({path:resolve(dir,'touch_catch.png')});
@@ -406,6 +445,11 @@ try{
   await mobile.tap('#touchMap');
   await mobile.evaluate(()=>window.qa.stepSim(0));
   if(await mobile.textContent('#touchMap')!=='Map')throw Error('No touch street view');
+  await mobile.reload();
+  await mobile.tap('#watch');
+  await mobile.evaluate(()=>window.qa.stepSim(.05));
+  const tip=await mobile.locator('#prompt').boundingBox(),bar=await mobile.locator('#demoBar').boundingBox();
+  if(!tip||!bar||tip.y+tip.height>bar.y)throw Error('Demo bar covers the touch hint');
 }finally{
   await b.close();
   await writeFile(resolve(dir,'telemetry.json'),JSON.stringify(results,null,2));

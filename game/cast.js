@@ -870,6 +870,10 @@ function buildBruiser(part,body,face){
     for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
       fist.geometry=c.guarded?cuff:bare;
       const pull=load*(d===cock?1:-.72);
+      // The costume is reused after the curtain. Quaternion blends can
+      // rotate the unused axes too, so author the whole pose every time.
+      shoulder.rotation.x=0;
+      foot.rotation.y=0;
       shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.566*pull+.501*inhale);
       shoulder.rotation.z=d*(.066+.104*sin(t*5+d)*free+.385*pull+
         .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow+

@@ -543,8 +543,9 @@ function districtView(root,block){
         box(x,y-.65,z,w,1.22,d,0x193756,.49);
         box(x,y-.51,z,w+.08,.21,d+.08,cream,.48);
         box(x,y-.18,z,w,.34,d,0x007f84,.49);
-        box(x,y-.046,z,w-.3,.091,d-.3,0x7ffadc,.39);
-        drum(x,y,z,1.23,1.23,.021,0x147379,8);
+        // Keep the mint rim, with a dark landing field behind Pip's mitts.
+        box(x,y-.046,z,w-.3,.091,d-.3,0x58dec4,.39);
+        drum(x,y,z,1.52,1.52,.021,0x134456,8);
         if(p===block.heart){
           box(x,y+.024,z,1.74,.026,.54,cream);
           box(x,y+.029,z,.54,.026,1.74,cream);

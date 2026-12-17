@@ -847,9 +847,12 @@ export class View {
   salvoZone(shot,live,locked,next,t,r,lava=false){
     const {x,z}=shot.aim,d=this.floor;
     const steps=72,angle=PI*2/steps;
-    const p=shot.launched?shot.p:0;
+    const p=shot.launched?shot.p:0,active=shot===next;
     let start=-1;
-    tint.setHex(locked?(lava?0xff1749:danger):honey);
+    // Keep the shared perimeter intact. Give the next impact a hotter
+    // patch so the order still reads when Pip covers its center mark.
+    tint.setHex(locked?(lava?active?0xff4823:0xf01448:danger):honey);
+    const opacity=locked?(lava?.32+.18*p+(active?.21:0):.22+.21*p):.15;
     for(let i=0;i<=steps;i++){
       const u=sin(i*angle),v=cos(i*angle);
       let size=r;
@@ -858,7 +861,6 @@ export class View {
         const dx=other.aim.x-x,dz=other.aim.z-z,k=dx*u+dz*v;
         if(k>0)size=min(size,(dx*dx+dz*dz)/(2*k));
       }
-      const opacity=locked?(lava?.35+.18*p:.22+.21*p):.15;
       d.point(x,z,opacity);
       d.point(x+size*u,z+size*v,opacity);
       if(i)d.quad(d.n-4);
@@ -875,10 +877,10 @@ export class View {
         start=-1;
       }
     }
-    const active=shot===next;
-    const size=active?(lava?.63:.51):.32;
+    const size=active?(lava?.63:.51):lava?.42:.32;
     d.strip(x,z,size,size,PI/4,lava?0x100e20:locked?berry:dark);
     d.strip(x,z,size*.62,size*.62,PI/4,locked?cream:gold);
+    if(lava&&!active&&!shot.launched)d.arc(x,z,.5,.083,berry);
     if(active||shot.launched){
       const rad=active?.74+.045*sin(t*15):.57;
       d.arc(x,z,rad,.136,berry);
@@ -1302,7 +1304,8 @@ export class View {
       d.arc(e.x,e.z,r-.055,.149,on?color:cream,on?1:.45,offset+.035,arc-.168);
       if(!on)continue;
       const pulse=this.reduce?0:sin(PI*clamp(charge*3-j));
-      const x=e.x+(e.x>0?-3.55:3.55)+(j-1)*.82,z=min(5.6,e.z+1.43),y=1.35+.41*pulse;
+      // Float above a standing Pip's raised glove in both cameras.
+      const x=e.x+(e.x>0?-3.55:3.55)+(j-1)*.82,z=min(5.6,e.z+1.43),y=2.96+.41*pulse;
       for(const pad of [.095,0]){
         const ink=pad?dark:color;
         d.fleck(x,y,z,-.42,.41+pad,.298+pad,ink);
