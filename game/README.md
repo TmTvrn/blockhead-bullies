@@ -14,6 +14,8 @@ npm run build
 
 Double-click `dist/index.html` in a WebGL 2 browser. To choose a different destination, run `npm run build -- "/path/to/Blockhead Bullies Arcade.html"`. Keep dependencies and builds out of Git. The distributable includes the Three.js license.
 
+See the [Crash Isles level design notes](LEVEL_DESIGN.md) for the route, design sources and first-play questions.
+
 ## First run
 
 Choose **Crash Isles** or press Enter. The bullies wait for your first input. On the beach, stop moving and watch the two white diamonds pull back. Time your X press to land as they close on Pip and turn solid mint. Moving while pressing X sends you dashing, even over an edge. The first chance to catch a blow slows down and shows the button below Pip. The lesson runs once per page load. On touch, tap Prism. On the ice and lava islands, follow your catch with V to land an Encore on a defender, or save the shot and catch again for a Duet. Knocking out one local guard also works on every island. Follow the mint arrows and shoot the bell at close range. The other guards can still attack. Ring a rescue bell with an Encore to send a shockwave through nearby guards.
@@ -21,14 +23,15 @@ Choose **Crash Isles** or press Enter. The bullies wait for your first input. On
 - **Breaker Beach** starts you between two giant presses. Sidestep a Pogo Bonk so he lands on his twin. Claw Pincer Crawler and the tide pools click twice before they snap. Jump or catch the claws to reach Kit.
 - **Sawtooth Glacier** is west. Run north over the spring or use C at the gap. Jump the moving saw, sidestep the Frost Dasher and watch for the Bunker's returning ice blades. Move diagonally out of Death Roll's ice cross. Get off the snowflake before the ice falls, or catch it with X. Free Otto.
 - **Lava Launch** is east. Step off Salvo Walker’s line of four and slip past Rocket Vault’s four corners. Big Bellows pumps his cheeks twice, then coughs up a coal. Watch the marked landing and catch it with X. The largest vent erupts first. The two smaller vents follow. Rescue Nell.
-- **Spike Crossing** links the two islands. Spike Wheel Charger can rebound the length of the bridge. Jump the mint pads behind it for a spare heart. The pink heart beside your health means Pip will reboot once with three health blocks, even in the boss fight.
-- **Crown Peak** opens after all three rescues. The Star Conductors open their books and trace three stars across the floor. Catch any one to silence that caster for 1.25 seconds. Jump or catch the spiked roller and watch for the Bell Wizard’s low ring. The outside lanes are clear of the roller. Before he wore a crown, the Bruiser played a single note on his triangle. Catch a blow or knock out a guard, then strike the triangle with **V** or **Duel** to call him out. Retry at the last rescued singer or at the boss. The slice leaves City and Arcade saves alone.
+- **Spike Crossing** links the two islands. Spike Wheel Charger can rebound the length of the bridge. For a quieter crossing, follow the notes behind the bridge. Three jumps across **Heart Hop** take you to the opposite island and a spare heart. The pink heart beside your health means Pip will reboot once with three health blocks, even in the boss fight.
+- **Soundcheck** rises north of Heart Hop after the third rescue. Jump from either pad onto the little keyboard. Let the row pass safely, or stand still and tap X as it reaches you. A catch lights the tracks, stops the roller and unlocks the triangle for this attempt. Jump north again to reach the peak. You can also take either north bridge.
+- **Crown Peak** opens after all three rescues. The Star Conductors open their books and trace three stars across the floor. Catch any one to silence that caster for 1.25 seconds. Jump or catch the spiked roller and watch for the Bell Wizard’s low ring. The outside lanes are clear of the roller. Before he wore a crown, the Bruiser played a single note on his triangle. If you skipped the practice catch, catch a blow or knock out a guard to unlock the triangle. Strike it with **V** or **Duel** to call him out. Retry at the last rescued singer or at the boss. The slice leaves City and Arcade saves alone.
 
 **Retry** restores full health and the catches and KOs you had at the last rescue, or at the start of the duel if you reached the Bruiser. A used spare heart stays spent. **Restart isles** clears the run.
 
 Watch the three crests. Kit wears mint leaves, Otto an ice diamond and Nell an orange flame. Each rescue adds a part to the running score. All three singers sit ringside for the duel. The Bruiser’s raised glove marks the next blow. His cyan cuffs block normal shots while the gauge says **Guard**. Encore and Slip counters pierce it. Release **V** before the jab, then catch both the jab and the hook to bank a Duet. When the gauge says **Open**, fire your return shot. His crown rises at half health and splits on the final blow. The fight tracks boss points separately and adds 250 per health block left.
 
-**Golden Chorus** rewards a trickier rescue. Save a charged shot for the open bell to earn a gold note. Watch the gold bar under Shoot. You have 1.25 seconds to spend the charge or renew it with another catch. If you hit a guard with your Encore to open the cage, catch again before ringing the bell. When **Gold ready** appears, fire at the singer. A single Encore, a Duet or a Chorus all count. Your notes stay through retries and clear on a new run. Each gold singer adds a harmony when you catch the Crown Echo. Earn all three to hear the full chord and a new ending flourish.
+**Golden Chorus** rewards a trickier rescue. Save a charged shot for the open bell to earn a gold note. Watch the gold bar under Shoot. You normally have 1.25 seconds to spend the charge or renew it with another catch. If you make your first catch far from Kit on the beach, the shot lasts up to 1.95 seconds so you can run to the bell. If you hit a guard with your Encore to open the cage, catch again before ringing the bell. When **Gold ready** appears, fire at the singer. A single Encore, a Duet or a Chorus all count. Your notes stay through retries and clear on a new run. Each gold singer adds a harmony when you catch the Crown Echo. Earn all three to hear the full chord and a new ending flourish.
 
 Every rescue sends a note to a bound bell under the Crown. The two bridge locks show the same three voices, with Otto on the left, Kit in the middle and Nell on the right.
 
@@ -40,7 +43,7 @@ At half health, clear the shockwave and watch the Bruiser leap to one side. Jump
 
 After his first Fury combination, the Bruiser can leap to the organ for **Backbeat**. Two rows of keys sweep toward you three beats apart. Jump the leading red edge of each row, or catch either one with Prism to turn the keys mint and stun him. A first-row catch cancels the second. His normal opening after the hook still gives you time to finish the fight before Backbeat.
 
-Press **F** to see the islands, the heart and the two routes into Crown Peak. When a bell opens you can choose whether to fight the remaining bullies or make a run for it.
+Press **F** to see the islands, the heart, both north bridges and the keyboard when it rises. When a bell opens you can choose whether to fight the remaining bullies or make a run for it.
 
 ## Other modes
 

@@ -4,6 +4,7 @@ import {makeSawRail} from './sawRail.js';
 import {yardFloor,concertFloor} from './yardFloor.js';
 import {highTide,makeRecital} from './islesStage.js';
 import {makeCrownSweep,drawCrownWarning} from './crownSweep.js';
+import {makeSoundcheck,drawCrossing} from './soundcheckView.js';
 import {makeIslands,makeTriangle,spareHeart,voiceMotifs} from './islands.js';
 import {courts as paints,rail,ivory,voiceColors,goldNote} from './palette.js';
 import {yard,goldReady} from './yard.js';
@@ -576,7 +577,8 @@ function districtView(root,block){
     stages.push({p,floor});
   }
   const bulbs=d===5?organ(group):null;
-  return {group,stages,gates,locks,landmark,pickup,bonus,bulbs,crossing};
+  const instrument=block.compact?makeSoundcheck(group,block.soundcheck,lit):null;
+  return {group,stages,gates,locks,landmark,pickup,bonus,bulbs,crossing,instrument};
 }
 // On reaching a bell, Pip can face threats from either side, or a full
 // court behind on Crown Peak. Bias the shot toward the middle of the deck.
@@ -593,7 +595,7 @@ function courtPull(z){
 // The deck hardware stays solid so a cutaway never erases the foothold
 // or turns a dormant vent into a stack of overlapping transparent faces.
 const fixtures=new Set(['Obsidian vent','Frozen fault','Tide pool','Split shoe','Rail bed','Crown bed']);
-function cutaway(rig,m,f,overview,pull){
+function cutaway(rig,m,f,overview,pull,{x:pan=0,y:lift=0,z:back=0}={}){
   const h=f.hero,kind=m.kind;
   const tall=kind==='hammer'||kind==='flame'||kind==='icicle';
   const radius=m.halfWidth||m.r;
@@ -615,15 +617,15 @@ function cutaway(rig,m,f,overview,pull){
   // Sample the sightline at the obstacle's depth. Allow for a character's
   // shoulders and for the depth of the solid, especially on the wide press.
   function cover(a){
-    const dz=m.z-a.z,run=h.z+13.4+pull-a.z;
+    const dz=m.z-a.z,run=h.z+13.4+pull+back-a.z;
     const depth=kind==='rail'||kind==='saw'?.28:m.r*.74;
     if(run<.1||dz<=-depth||dz>=run+depth)return 0;
     const ratio=max(0,dz)/run;
-    const dx=abs(a.x+(h.x-a.x)*ratio-m.x);
+    const dx=abs(a.x+(h.x+pan-a.x)*ratio-m.x);
     const margin=kind==='hammer'&&a!==h?1.96:1.3;
     if(dx>=radius+margin)return 0;
     const floor=f.height+a.y+(a.level||0);
-    const slope=(f.height+11.7+.39*pull-floor)/run;
+    const slope=(f.height+11.7+.39*pull+lift-floor)/run;
     const low=floor+max(0,dz-depth)*slope;
     const high=floor+2.2+(dz+depth)*slope;
     return ease((radius+margin-dx)/1.38)*ease((dz+depth)/min(1,depth+.32))*
@@ -725,8 +727,10 @@ export class CityView{
     const block=f.block,h=f.hero;
     const cam=this.camera,stage=f.entering;
     const blend=stage?ease(f.approach/entryTime):0;
-    if(f!==this.last){
+    const fresh=f!==this.last;
+    if(fresh){
       this.x=h.x;this.z=h.z;this.y=f.height;
+      this.fork=new T.Vector3();
       this.last=f;this.trail=0;
       this.vista=ease((h.z+2)/9.65);
     }
@@ -771,6 +775,20 @@ export class CityView{
     cam.position.set(this.x+(stage?stage.x-this.x:0)*blend,
       (11.7+elevation+.39*pull-(f.compact?1.55:2.05)*vista)*(1-blend)+(1.14+dist*sin(angle))*blend,
       centerZ+(stage?stage.z-centerZ:0)*blend+(13.4*(1-blend)+dist*cos(angle)*blend));
+    // From the first freed side bell, show the two ways across. Slide
+    // inward at walking speed and ease back along the same sightline.
+    // The extra room at the north rim keeps the bridge above the HUD.
+    const fork=this.fork;
+    const wings=f.mask&6,side=wings===2?-1:wings===4?1:0;
+    const target=f.compact&&!reduce&&!stage?
+      -side*8*ease((side*this.x-12)/16)*ease((-18-this.z)/10):0;
+    const depth=hypot(fork.y,fork.z);
+    const dx=target-fork.x,dz=abs(target)*(.46+.5*ease((-30-this.z)/5.5))-depth;
+    const travel=hypot(dx,dz);
+    const pan=fresh||reduce||stage||travel<.0001?1:min(7.2*dt/travel,1-Math.exp(-dt*6));
+    const back=depth+dz*pan;
+    fork.set(fork.x+dx*pan,back*sin(angle),back*cos(angle));
+    cam.position.add(fork);
     cam.rotation.set(-angle,0,0);
     cam.fov=50+6*vista-(50+6*vista-25.75)*blend;
     cam.updateProjectionMatrix();
@@ -798,8 +816,8 @@ export class CityView{
       root.rotation.set(r.axis==='z'?-angle:0,0,r.axis==='x'?angle:0);
       if(m.kind==='spring'&&r.axis==='x')root.rotateY(-r.dir*PI/2);
       else if(m.kind==='saw'&&r.axis==='x')root.rotateY(PI/2);
-      rig.update(m.phase,m.p,f.time,reduce);
-      cutaway(rig,m,f,overview||!f.compact,pull);
+      rig.update(m.phase,m.p,f.time,reduce,m.phase==='muted'?m.z-m.from:0);
+      cutaway(rig,m,f,overview||!f.compact,pull,!reduce&&this.last===f?this.fork:undefined);
       if(f.compact&&f.approach){
         // Sink the roller into the arena on the way into the solo fight.
         root.scale.y*=max(.001,1-ease(f.approach/(entryTime*.65)));
@@ -809,11 +827,12 @@ export class CityView{
   }
   warnings(d,f){
     if(f.approach)return;
+    if(f.compact)drawCrossing(this.districts[6].instrument,d,f,this.still);
     for(const m of f.nearby){
       const {x,z,r,p,phase}=m;
       if(abs(x-f.hero.x)>17||abs(z-f.hero.z)>19||m.kind==='spring')continue;
       d.surface(m.surface,f.height);
-      if(m.kind==='crown'){drawCrownWarning(f,m,d);continue}
+      if(m.kind==='crown'){drawCrownWarning(f,m,d,this.still);continue}
       const hit=phase==='strike',wind=phase==='wind';
       if(!wind&&!hit)continue;
       const caught=hit&&m.contacts.has(f.hero)&&f.hero.inv&&f.hero.riposte;
@@ -921,6 +940,7 @@ export class CityView{
       const {group,gates,landmark,stages,pickup,bonus}=district;
       group.visible=true;
       if(district.crossing){
+        district.instrument.update(f,explore&&!f.approach&&mask===7,reduce);
         // Send the arrows toward the missing singer whichever side Pip took.
         const west=!!(mask&2),east=!!(mask&4);
         // With two equal choices, keep the last direction on the bridge.
@@ -1131,6 +1151,15 @@ export class CityView{
         }
         for(const p of block.decks){
           if(p.type!=='court'){
+            if(p.requires&&!openRoad(f.mask,p))continue;
+            if(p===block.soundcheck){
+              floor(p,f.soundcheck?.returned?'#67f8c4':'#ffeacc');
+              for(const x of [-2,0,2]){
+                c.fillStyle=panel;
+                c.fillRect(x-.48,p.z-p.d*.5,.96,2.18);
+              }
+              continue;
+            }
             floor(p,p===block.heart&&!f.heart?'#ff6493':'#7ad6be');
             if(p===block.heart&&!f.heart){
               c.fillStyle='#fffbe8';c.fillRect(p.x-1.45,p.z-.47,2.9,.94);c.fillRect(p.x-.47,p.z-1.45,.94,2.9);

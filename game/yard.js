@@ -19,6 +19,11 @@ crown.name='Crown Peak';
 const key=deck(undefined,-2.48,2.76,-31,3.8,4,0,0,'key');
 const heart=deck(undefined,2.48,3.34,-31,3.8,4,0,0,'heart');
 key.name=heart.name='Heart Hop';
+// One normal forward jump from either Heart Hop pad and one more to
+// Crown Peak. The singers raise this last instrument together.
+const soundcheck=deck(undefined,0,3.5,-36,9,4.3,0,0,'soundcheck');
+soundcheck.name='Soundcheck';
+soundcheck.requires=7;
 const road=(a,b,x,w,locked=false)=>{
   const from=a.z-a.d/2,to=b.z+b.d/2;
   return {axis:'z',span:'d',dir:-1,x,y:a.y,z:(from+to)/2,w,d:from-to,from,to,
@@ -31,7 +36,7 @@ const crossing={name:'Spike Crossing',axis:'x',span:'w',dir:1,x:0,y:left.y,z:-23
   a:left,b:right,gate:-1,district:0};
 export const yard={
   compact:true,district:0,front:0,back:crown.z,first:start,last:crown,
-  decks:[start,left,right,crown,key,heart],heart,steps:[left,key,heart],
+  decks:[start,left,right,crown,key,heart,soundcheck],heart,steps:[left,key,heart],soundcheck,
   roads:[spring,stairs,crossing,road(left,crown,-10,7,true),road(right,crown,10,7,true)]
 };
 
@@ -124,15 +129,30 @@ export function yardTip(f){
       return 'C at the edge   ·   Jump back to the beach';
     if(p===spring||p===start&&h.z< -5)return 'Hold ↑ over the spring   ·   C jumps the gap';
   }
-  if(i!==finale&&f.heart===1&&f.time-f.pickedAt<2.6)return 'Spare heart   ·   Revive once with 3 health';
-  if(p===key||p===heart||!f.heart&&Math.abs(h.z-key.z)<2.5&&Math.abs(h.x)<10)
-    return f.heart?'C to return to an island':'C across the pads   ·   Spare heart revives you once';
+  if(p===soundcheck){
+    if(f.soundcheck?.hit)return 'Roller stopped!   ·   C toward the triangle';
+    if(f.soundcheck?.returned)return 'Keys reversed!   ·   C toward the triangle';
+    return 'Practice   ·   X catches the keys to stop the roller';
+  }
+  if(f.soundcheck?.hit&&(p===key||p===heart))return 'Roller stopped!   ·   C north to Crown Peak';
+  if(i!==finale&&f.heart===1&&f.time-f.pickedAt<2.6)
+    return f.mask===7?'Spare heart   ·   Revive once! C north to the keys':'Spare heart   ·   Revive once with 3 health';
+  if(p===key||p===heart||Math.abs(h.z-key.z)<2.5&&Math.abs(h.x)<10&&(i===1||i===2)&&((f.mask&1<<i)||!f.heart)){
+    if(f.mask===7)return p===key||p===heart?'C north to the keys   ·   Try a practice catch':
+      (f.heart?'Heart Hop':'Spare heart')+'   ·   C to the pad, then north';
+    if(!f.heart)return 'C across the pads   ·   Spare heart revives you once';
+    return f.mask===3?'C east to Nell':f.mask===5?'C west to Otto':'C to return to an island';
+  }
   if(i===finale&&Math.abs(h.x)<8&&h.z>-54.7&&f.nearby.some(m=>m.kind==='crown'&&(m.phase==='wind'||m.phase==='strike')))
     return 'Jump the roller   ·   X catches the spikes';
   if(f.flashTime>0&&i===f.checkpoint&&f.time-(f.sungAt||0)<1.85)return f.message;
   if(i===finale)return f.ringing(i)?'Follow the arrows   ·   Strike his triangle':
     'Catch one hit or KO a guard to unlock the triangle';
-  if(f.mask===7)return 'Head north   ·   Find the Bruiser’s triangle';
+  if(f.mask===7){
+    if((p===left||p===right)&&!f.soundcheck?.hit)
+      return 'North bridge to Crown Peak   ·   Or hop the pads to stop the roller';
+    return 'Head north   ·   Find the Bruiser’s triangle';
+  }
   if(i!=null&&yardOpen(f.mask,i)){
     if(f.ringing(i))return (h.riposte>0?'Save your shot for gold':'Follow the mint arrows')+'   ·   V near '+singers[i];
     if(i===0)return 'Catch a hammer or beat a guard   ·   Jump the claws';
@@ -144,5 +164,5 @@ export function yardTip(f){
   if(f.targetFoe?.kind==='wheel')return 'Watch the rebound   ·   X stops the wheel';
   if(!(f.mask&1))return 'Kit is waiting on Breaker Beach';
   if(f.mask===1)return 'Choose a side   ·   Spring on the left, ramp on the right';
-  return f.mask&2?'Cross east to Nell   ·   C jumps the teeth':'Cross west to Otto   ·   X catches the wheel';
+  return (f.mask&2?'East to Nell':'West to Otto')+'   ·   Take the bridge or jump the pads';
 }

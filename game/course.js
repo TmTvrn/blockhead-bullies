@@ -3,6 +3,7 @@
 import {updateCrownSweep} from './crownSweep.js';
 import {railOffset,RAIL_RADIUS} from './sawRail.js';
 import {enemy,JUMP,PINCH} from './fight.js';
+import {soundcheck} from './soundcheck.js';
 
 const {abs,hypot,min,max}=Math;
 const beat=60/111;
@@ -126,6 +127,7 @@ export function machinery(f){
   const h=f.hero;
   f.nearby=f.compact?f.machines:f.machines.filter(m=>abs(h.z-m.z)<33&&abs(h.x-m.x)<33);
   f.dangerIn=Infinity;
+  if(f.compact)soundcheck(f);
   for(const m of f.nearby){
     if(m.kind==='crown'){updateCrownSweep(f,m);continue}
     const before=m.phase,prev=m.p;

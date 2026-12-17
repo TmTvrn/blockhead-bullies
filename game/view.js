@@ -1584,7 +1584,7 @@ export class View {
         d.strip(x,h.z+.96,.37,.37,PI/4,dark,1,.08);
         d.strip(x,h.z+.96,.24,.24,PI/4,spectrum[i*3],1,.085);
       }
-      const left=clamp(h.riposte/RIPOSTE);
+      const left=clamp(h.riposte/(h.riposteSpan||RIPOSTE));
       d.arc(h.x,h.z,1.06,.205,dark,.97);
       d.arc(h.x,h.z,1.018,.122,gold,1,PI,2*PI*left);
       if(due>.42)for(const side of [-1,1]){

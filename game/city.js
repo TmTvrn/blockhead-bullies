@@ -2,6 +2,7 @@
 // rooftops use the same dimensions for walking, rendering and the pocket map.
 import {yard,populateYard,yardTip,yardOpen,islandLines} from './yard.js';
 import {Fight,STEP,MAX_HP} from './fight.js';
+import {RUN} from './dash.js';
 import {route,finale,districts,validStop} from './song.js';
 import {acquire,recallHands} from './hands.js';
 import {heightAt,buildCourse,patrol,machinery} from './course.js';
@@ -120,7 +121,7 @@ export function openRoad(mask,r,records=0){
 const within=(p,x,z,slop)=>abs(x-p.x)<=p.w/2+slop&&abs(z-p.z)<=p.d/2+slop;
 const streets={decks,roads};
 export function ground(x,z,mask,slop=0,records=0,{decks,roads}=streets){
-  for(const p of decks)if(within(p,x,z,slop))return {p,y:p.y};
+  for(const p of decks)if((!p.requires||openRoad(mask,p))&&within(p,x,z,slop))return {p,y:p.y};
   for(const p of roads){
     if(!openRoad(mask,p,records)||!within(p,x,z,slop))continue;
     const u=p.axis==='x'?x:z;
@@ -130,6 +131,7 @@ export function ground(x,z,mask,slop=0,records=0,{decks,roads}=streets){
   return null;
 }
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+const bellRange=3.7;
 export const ready=(mask,i)=>available(mask,i)&&!found(mask,i);
 const note='Move up · Hold V to fire · X catches the hammer';
 export const entryTime=.56;
@@ -250,8 +252,17 @@ export class City extends Fight {
   }
   threat(origin,low){
     const caught=super.threat(origin,low);
-    const i=this.surface.index;
-    if(caught&&this.compact&&(i===0||i===finale||this.hero.chord>=2))this.tune(i);
+    if(caught&&this.compact){
+      const h=this.hero,{index:i,bx,bz}=this.surface;
+      // The first standing catch can happen all the way back at spawn.
+      // Allow a direct run to Kit plus time to start moving and fire.
+      if(i===0&&!this.tuned&&this.parries===1){
+        const run=(hypot(bx-h.x,bz-h.z)-bellRange)/RUN;
+        h.riposte=max(h.riposte,min(1.95,run+.6));
+      }
+      h.riposteSpan=h.riposte;
+      if(i===0||i===finale||h.chord>=2)this.tune(i);
+    }
     return caught;
   }
   damage(a,n,source,label,encore=false){
@@ -267,7 +278,11 @@ export class City extends Fight {
     const h=this.hero,p=this.surface,i=p.index;
     const active=p.type==='court'&&this.ringing(i);
     const spot=this.compact?{x:p.bx,z:p.bz}:p;
-    const near=active&&distance(spot,h)<(i===finale&&!this.compact?7.5:3.7)&&!this.fall;
+    // Keep a singer targeted through recoil at the edge of the circle.
+    // Only a hand released at that bell can keep it live until contact.
+    const aimed=this.compact&&i<3&&this.bell?.index===i&&
+      this.hands.some(hand=>hand.phase==='out'&&hand.bell===i);
+    const near=active&&!this.fall&&(aimed||distance(spot,h)<(i===finale&&!this.compact?7.5:bellRange));
     this.index=i??this.district*4;
     if(!near)this.bell=null;
     else if(this.bell?.index!==i){

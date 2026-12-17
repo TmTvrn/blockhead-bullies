@@ -10,6 +10,7 @@ import {SCORE,planStars} from './spellguard.js';
 // Metres and seconds. The renderer, controls and sound consume this fixed-step simulation.
 export const STEP = 1/120, DASH = 0.84, JUMP = .64, MAX_HP = 6;
 export const PARRY = .62, GUARD = .15, RIPOSTE = 1.25;
+export const guarding=h=>h.phase==='parry'&&h.p*h.duration<GUARD-1e-9;
 export const PRISM_TIME=.32;
 export const prismRadius=age=>1.88+3.22*(1-(1-min(1,age/PRISM_TIME))**2.3);
 // The split and second impact are shared beats for the rig and the sound.
@@ -405,7 +406,7 @@ export class Fight {
       }
       if(!waiting&&input.hit&&!h.fist)windShot(this);
       h.moveYaw=angle;
-      const speed=h.phase==='parry'&&h.p*h.duration<GUARD-1e-9?0:RUN;
+      const speed=guarding(h)?0:RUN;
       let sideways=v*sin(angle);
       h.z+=v*cos(angle)*speed*dt;
       // The beach spring has to carry Pip 4.60 units from its near edge.
@@ -441,7 +442,7 @@ export class Fight {
   }
   threat(origin,low){
     const h=this.hero;
-    if(h.phase==='parry'&&h.p*h.duration<GUARD-1e-9){
+    if(guarding(h)){
       this.parries++;
       // A spark races out from the facet facing the incoming hit.
       h.catchAt=this.time;

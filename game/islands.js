@@ -238,7 +238,7 @@ function crystal(draw,x,y,z,r,h,sway){
 function glacial(draw){
   const {stack}=draw;
   for(const [x,z,k] of [[-36.5,-16.07,.7],[-38.52,-24.7,1.15],[-36.9,-33.26,.8],
-    [-26.32,-40.74,.95],[-17.33,-40.16,.67],[-4.17,-37.8,.34]]){
+    [-26.32,-40.74,.95],[-17.33,-40.16,.67],[-5.47,-38.11,.23]]){
     const y=1.65,r=4*k;
     stack([[x,-8,z,0,ink],[x,y-.75,z,r,0x0c7194],
       [x,y-.5,z,r*1.07,0x5095b4],[x,y,z,r*.98,0xb6dbe2]],7);
@@ -261,7 +261,7 @@ function volcanic(draw){
   const ash=0x271f36,stone=0x3c2236,slag=0x633041,heat=0xff602e,hot=0xffb45e;
   // Streams of molten rock run in the seams between obsidian pinnacles.
   for(const [x,z,k] of [[36,-16,.74],[38.44,-24.59,1.13],[37.44,-33,.86],
-    [22.5,-40.3,.78],[16.88,-39.52,.4],[4.17,-37.8,.33]]){
+    [22.5,-40.3,.78],[16.88,-39.52,.4],[5.47,-38.11,.23]]){
     stack([[x,-7,z,0,ash],[x,1.2,z,3.84*k,stone],[x,1.43,z,3.93*k,heat],[x,1.7,z,3.76*k,hot]],7);
     if(x===22.5)continue; // the horns stand here
     for(let i=-1;i<=1;i++){

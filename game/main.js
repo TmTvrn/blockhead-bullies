@@ -371,7 +371,7 @@ function hud(){
   $('parry').classList.toggle('charging',!!f.hero.parry);
   $('hud').classList.toggle('catchNow',!!f.lesson?.ready&&!overview);
   const primed=f.hero.riposte>0;
-  if(primed)$(touch?'punch':'strike').style.setProperty('--bank',f.hero.riposte/RIPOSTE);
+  if(primed)$(touch?'punch':'strike').style.setProperty('--bank',f.hero.riposte/(f.hero.riposteSpan||RIPOSTE));
   $('strike').classList.toggle('primed',primed);
   $('punch').classList.toggle('primed',primed);
   const shot=f.bell?(f.compact&&f.bell.index===finale?'Duel':'Ring'):primed?['','Encore','Duet','Chorus'][f.hero.chord]:'Shoot';

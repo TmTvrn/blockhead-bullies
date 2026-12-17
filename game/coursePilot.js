@@ -37,9 +37,9 @@ export function* coursePilot(f,side='west'){
   yield* walk(courts[finale],true);
 }
 
-// Same buttons, shorter route. Traverse the moving rail and cross the
-// Wheel's lane in both directions, with a live defender on either side.
-export function* alleyPilot(f,first=-1,detour=false){
+// The usual route crosses the Wheel's lane and optionally doubles back
+// for the heart. viaPads takes the heart on the way to the third singer.
+export function* alleyPilot(f,first=-1,detour=false,{viaPads=false,soundcheck=false}={}){
   const h=f.hero;
   const steer=d=>Math.abs(d)>.14?Math.sign(d):0;
   function* go(x,z,bell=-1){
@@ -51,36 +51,53 @@ export function* alleyPilot(f,first=-1,detour=false){
     }
     if(f.status!=='arrived')throw Error(f.status+' heading to '+[x,z,bell]+' at '+[h.x,h.z]);
   }
+  function* hop(dir,count,z=0){
+    for(let i=0;i<count;i++){
+      for(let wait=0;wait<180&&!h.jump;wait++)yield {x:0,z:0,jump:true};
+      if(!h.jump)throw Error('Jump never started');
+      while(h.jump&&f.status==='live')yield {x:dir,z};
+      if(f.fall)throw Error('Missed the heart pads');
+    }
+    if(!f.heart)throw Error('Heart was not picked up');
+  }
   const [beach,west,east,peak]=yard.decks;
   const [spring,ramp,crossing]=yard.roads;
+  const near=first<0?west:east,far=first<0?east:west;
+  const entry=first<0?spring:ramp,exit=first<0?ramp:spring;
   yield* go(beach.bx,beach.bz,beach.index);
-  for(const s of [first,-first]){
-    const deck=s<0?west:east,road=s<0?spring:ramp;
-    if(s===first)yield* go(road.x,beach.bz);
-    yield* go(road.x,crossing.z);
-    yield* go(deck.bx,deck.bz,deck.index);
-    if(s===first)yield* go(road.x,crossing.z);
+  yield* go(entry.x,beach.bz);
+  // Cut toward the first bell as soon as we land to leave the Wheel asleep.
+  yield* go(entry.x,viaPads?entry.to-1:crossing.z);
+  yield* go(near.bx,near.bz,near.index);
+  if(viaPads){
+    yield* go(first*7.25,yard.heart.z);
+    yield* hop(-first,3);
+  }else{
+    yield* go(entry.x,crossing.z);
+    yield* go(exit.x,crossing.z);
   }
-  if(detour){
-    // Take the optional repair route from either direction. Release jump
-    // between hops. The return trip starts on the same landing.
-    const z=yard.heart.z,x=-first*7.25;
-    yield* go(x,z);
-    for(const dir of [first,-first]){
-      const hops=first<0?1:2;
-      for(let i=0;i<hops;i++){
-        for(let wait=0;wait<180&&!h.jump;wait++)yield {x:0,z:0,jump:true};
-        if(!h.jump)throw Error('Jump never started');
-        while(h.jump&&f.status==='live')yield {x:dir,z:0};
-        if(f.fall)throw Error('Missed the heart pads');
-      }
-      if(!f.heart)throw Error('Heart was not picked up');
-    }
-  }
+  yield* go(far.bx,far.bz,far.index);
   const rise=yard.roads.find(r=>r.b===peak&&Math.sign(r.x)===-first);
-  // Cut behind Big Bellows on the return trip. This keeps the takedown
-  // in view instead of walking straight off the top of the island.
-  if(detour&&first<0)yield* go(east.bx-2,rise.from+2);
+  if(soundcheck){
+    yield* go(-first*7.25,yard.heart.z);
+    yield* hop(first,first<0||f.heart?1:2);
+    yield* hop(0,1,-1);
+    if(f.surface!==yard.soundcheck)throw Error('Missed Soundcheck');
+    for(let n=0;n<5/STEP&&!f.soundcheck?.hit;n++)
+      yield {x:0,z:0,parry:catchIn(f)<.078&&!h.parry&&!h.guardHeld};
+    if(!f.soundcheck?.hit)throw Error('Missed the practice catch');
+    yield* go(h.x,yard.soundcheck.z-.78);
+    yield* hop(0,1,-1);
+    if(f.surface!==peak)throw Error('Missed Crown Peak');
+    yield* go(peak.bx,peak.bz,finale);
+    return;
+  }
+  if(detour&&!viaPads){
+    yield* go(-first*7.25,yard.heart.z);
+    for(const dir of [first,-first])yield* hop(dir,first<0?1:2);
+    // Cut behind Big Bellows on the return to keep the takedown in view.
+    if(first<0)yield* go(east.bx-2,rise.from+2);
+  }
   yield* go(rise.x,rise.from+2);
   yield* go(rise.x,rise.to-2);
   yield* go(peak.bx,peak.bz,finale);

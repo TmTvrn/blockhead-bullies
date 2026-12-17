@@ -139,6 +139,9 @@ function paving(index,w,d){
     gate(side*9.5,d/2-.33,8);
     gate(side*9.5,-d/2+.33,7);
     gate(side*(w/2-.33),2,8,PI/2);
+    // Match the split piano-key takeoff on both sides of Heart Hop.
+    for(const dz of [-1.12,0,1.12])
+      edge.push(tile(rect(side*(w/2-.33),-6+dz,.39,.86,.086),dz?0x64edd0:ivory));
   }
   for(const s of [-1,1]){
     if(!wing)gate(s*10,(boss?1:-1)*(d/2-.33),boss?7:8);

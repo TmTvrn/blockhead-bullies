@@ -144,8 +144,16 @@ export function islesHint(f,touch){
   if(i===0&&!(f.tuned&1)&&!(f.mask&1))
     return 'Stand still. Tap '+guard+' as the diamonds close.\nCatch a hit or score a KO, then tap '+ring+' near Kit.';
   if(f.mask===7){
-    if(f.surface!==f.layout.last)return 'Take either north bridge to Crown Peak.\nJump the spiked roller or catch its teeth with '+guard+'.';
     const strike='Tap '+(touch?'Duel':'V')+' beside the triangle to call the Bruiser.';
+    if(f.soundcheck?.hit)return f.surface===f.layout.last?
+      'The roller is silent. Watch the stars.\n'+strike:
+      'The roller is silent and the triangle is open.\nJump north or take a bridge to Crown Peak.';
+    if(f.surface.type==='soundcheck')return f.soundcheck?.returned?
+      'The keys are heading for the roller.\nJump north, then tap '+(touch?'Duel':'V')+' by the triangle.':
+      'Stand still. Tap '+guard+' as the keys reach Pip.\nA catch stops the roller. You can also jump north.';
+    if(f.surface.type==='heart'||f.surface.type==='key')
+      return 'Jump north to the little keyboard.\nCatch its practice sweep to silence the roller.';
+    if(f.surface!==f.layout.last)return 'Take either north bridge to Crown Peak.\nOr jump to the heart pads to try Soundcheck.';
     if(f.ringing(i))return strike+'\nStay outside the roller’s lane on your way in.';
     return 'Catch one hit or score a KO to unlock the triangle.\n'+strike;
   }
@@ -158,5 +166,5 @@ export function islesHint(f,touch){
   if(!(f.mask&1))return 'Find Kit on Breaker Beach.\nCatch a hammer or knock out a guard to open the bell.';
   if(f.mask===1)return 'Take the spring to Otto or the ramp to Nell.\nThe west path leads to ice. The east path leads to lava.';
   return (f.mask&2?'Head east to Nell on Lava Launch.':'Head west to Otto on Sawtooth Glacier.')+
-    '\nWatch for the Wheel on the bridge. It bounces back.';
+    '\nCross the Wheel’s bridge or jump the heart pads.';
 }

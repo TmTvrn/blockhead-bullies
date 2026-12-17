@@ -22,6 +22,19 @@ function distance(phase,p){
 }
 
 export function updateCrownSweep(f,m){
+  if(f.soundcheck?.hit){
+    // The returning keyboard drops the spikes where they are. Retire
+    // the warning and collision on the same frame.
+    if(m.phase!=='muted'){
+      m.drop=m.phase==='strike'?1:m.phase==='wind'?ease(m.p/.52):
+        m.phase==='recover'?1-ease(m.p/.46):0;
+      m.contacts.clear();
+      m.phase='muted';
+      m.until=Infinity;
+    }
+    m.p=m.drop*(1-ease((f.time-f.soundcheck.hit)/.31));
+    return;
+  }
   const h=f.hero,t=f.time/beat%cycle,start=idle+wind,end=start+roll;
   const last=m.phase;
   m.phase=t<idle?'idle':t<start?'wind':t<end?'strike':'recover';
@@ -55,7 +68,19 @@ export function updateCrownSweep(f,m){
   }
 }
 
-export function drawCrownWarning(f,m,d){
+export function drawCrownWarning(f,m,d,still=false){
+  if(m.phase==='muted'){
+    // The keys land in the near slot. Light both tracks from the middle
+    // out, so even an already retracted roller visibly switches off.
+    const age=f.time-f.soundcheck.hit;
+    for(const z of [m.from+travel,m.from]){
+      const u=still?1:ease((age-(z===m.from?.11:0))/.28);
+      if(!u)continue;
+      d.strip(m.x,z,13.64*u,.46,0,mint,.88);
+      d.strip(m.x,z,13.64*u,.13,0,ivory,.9);
+    }
+    return;
+  }
   const wind=m.phase==='wind',hit=m.phase==='strike';
   if(!wind&&!hit)return;
   const h=f.hero,caught=hit&&m.contacts.has(h)&&h.inv&&h.riposte;
@@ -158,12 +183,12 @@ export function makeCrownSweep(){
   const root=new T.Group(),bed=source.bed.clone(),spray=source.spray.clone(),barrel=source.barrel.clone();
   root.name='crown';barrel.name='Crown roller';
   root.add(bed,barrel,spray);
-  function update(phase,p,t,reduce){
+  function update(phase,p,t,reduce,stoppedAt=0){
     const wind=phase==='wind',hit=phase==='strike',back=phase==='recover';
-    const run=distance(phase,p);
+    const run=phase==='muted'?stoppedAt:distance(phase,p);
     // Keep both slots riveted to the ground while the root follows contact.
     bed.position.z=-run;
-    const lift=wind?ease(p/.52):hit?1:back?1-ease(p/.46):0;
+    const lift=wind?ease(p/.52):hit?1:back?1-ease(p/.46):phase==='muted'&&!reduce?p:0;
     const cock=wind?ease((p-.33)/.45)*(1-ease((p-.86)/.14)):0;
     const snap=wind&&!reduce?sin(PI*clamp((p-.17)/.44)):0;
     barrel.visible=lift>0;
