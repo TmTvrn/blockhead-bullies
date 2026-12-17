@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {heldShot,duelCue,islandCue} from './marquee.js';
+import {islesHint,heldShot,duelCue,islandCue} from './marquee.js';
 import {salvoLesson} from './yard.js';
 
 test('a release instruction expires on physical key up, even with a buffered shot',()=>{
@@ -38,4 +38,47 @@ test('spin prompts teach the immediate response before the count, a passed row p
   assert.equal(duelCue(f),'');
   f.backbeat.returned=true;
   assert.match(duelCue(f),/^Reversed/);
+});
+
+test('pause follows either route and switches to the correct bell or triangle input',()=>{
+  const layout={last:{index:24}};
+  const f={city:true,layout,mask:0,tuned:0,surface:{index:0},hero:{},ringing:i=>!!(f.tuned&1<<i)};
+  assert.match(islesHint(f,false),/Tap X.*\n.*Kit/);
+  assert.match(islesHint(f,true),/Tap Prism.*\n.*Ring/);
+  f.tuned=1;
+  assert.match(islesHint(f,true),/Tap Ring beside Kit/);
+  f.mask=1;
+  assert.match(islesHint(f,false),/spring.*ramp/);
+  for(const [i,name] of [[1,'Otto'],[2,'Nell']]){
+    f.mask=f.tuned=7^(1<<i);
+    f.surface={};
+    assert.ok(islesHint(f,false).includes(name));
+    f.surface.index=i;
+    assert.match(islesHint(f,false),/Encore/);
+    f.tuned=7;
+    assert.ok(islesHint(f,false).includes('Tap V beside '+name));
+  }
+  f.mask=7;
+  assert.match(islesHint(f,false),/north bridge/);
+  f.surface=layout.last;
+  assert.match(islesHint(f,true),/unlock the triangle/);
+  f.tuned|=1<<24;
+  assert.match(islesHint(f,true),/Tap Duel beside/);
+  assert.doesNotMatch(islesHint(f,false),/unlock/);
+});
+
+test('pause gives the current boss answer without a future attack spoiling the opening',()=>{
+  const f={city:false,crownDuel:{phase:'wind',mode:'jab'}};
+  assert.match(islesHint(f,true),/Duet.*\nRelease Shoot/);
+  f.crownDuel.phase='roar';
+  assert.match(islesHint(f,false),/shockwave/);
+  f.crownDuel.phase='recover';
+  f.crownEcho={phase:'cue'};
+  assert.match(islesHint(f,false),/three bells/);
+  f.crownEcho.phase='ring';
+  assert.match(islesHint(f,false),/edge/);
+  f.crownEcho=null;f.backbeat={};
+  assert.match(islesHint(f,true),/each row/);
+  f.backbeat.returned=true;
+  assert.match(islesHint(f,false),/reversed keys/);
 });

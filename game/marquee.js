@@ -122,3 +122,41 @@ export function makeSingers(chorus,kit,route){
     chorus.setAttribute('aria-label',status.join(', '));
   };
 }
+
+// Keep the pause screen useful as a quick reminder at the current obstacle.
+// Progress and attack state come from the live run, including checkpoint retries.
+export function islesHint(f,touch){
+  const guard=touch?'Prism':'X',fire=touch?'Shoot':'V',ring=touch?'Ring':'V';
+  if(!f.city){
+    if(f.crownDuel?.phase==='die')return 'The crown is broken.\nThe three singers are ready for their last note.';
+    if(f.crownDuel?.phase==='roar')return 'Jump the shockwave or catch it with '+guard+'.\nWatch where the Bruiser lands. His spin comes next.';
+    if(f.backbeat?.returned)return 'The reversed keys stun the Bruiser.\nFire both hands before he recovers.';
+    if(f.backbeat)return 'Jump the red edge of each row.\nOr catch one with '+guard+' to turn the keys against him.';
+    if(f.crownEcho?.phase==='ring')return 'Jump the ring or catch its edge.\nTime the catch as the white diamonds close.';
+    if(f.crownEcho?.phase==='cue')return 'Count three bells. The ring starts on four.\nJump the ring or catch its edge with '+guard+'.';
+    if(f.crownEcho||f.crownDuel?.phase==='bound'||f.crownDuel?.mode==='spin')
+      return 'Jump the spin or catch the leading edge.\nThe white diamonds close as the hit reaches Pip.';
+    if(f.crownDuel?.mode==='flat')return 'Jump the slide or catch it with '+guard+'.\nFire when the Bruiser opens up.';
+    return 'Catch the jab and hook for a Duet.\nRelease '+fire+' to save the first catch. Fire after the second.';
+  }
+  if(f.approach)return 'The Bruiser heard his triangle.\nThe three singers will join you at ringside.';
+  const i=f.surface.index;
+  if(i===0&&!(f.tuned&1)&&!(f.mask&1))
+    return 'Stand still. Tap '+guard+' as the diamonds close.\nCatch a hit or score a KO, then tap '+ring+' near Kit.';
+  if(f.mask===7){
+    if(f.surface!==f.layout.last)return 'Take either north bridge to Crown Peak.\nJump the spiked roller or catch its teeth with '+guard+'.';
+    const strike='Tap '+(touch?'Duel':'V')+' beside the triangle to call the Bruiser.';
+    if(f.ringing(i))return strike+'\nStay outside the roller’s lane on your way in.';
+    return 'Catch one hit or score a KO to unlock the triangle.\n'+strike;
+  }
+  if(i>=0&&i<3&&!(f.mask&1<<i)){
+    if(f.ringing(i))return 'Tap '+ring+' beside '+names[i]+' to free the singer.\n'+
+      (f.hero.riposte?'Ring the bell before your charge fades for a gold note.':
+        'For a gold note, save a catch for the bell.');
+    return 'Catch a hit, then shoot a guard with your Encore.\nTwo catches in a row or one KO also open '+names[i]+'’s bell.';
+  }
+  if(!(f.mask&1))return 'Find Kit on Breaker Beach.\nCatch a hammer or knock out a guard to open the bell.';
+  if(f.mask===1)return 'Take the spring to Otto or the ramp to Nell.\nThe west path leads to ice. The east path leads to lava.';
+  return (f.mask&2?'Head east to Nell on Lava Launch.':'Head west to Otto on Sawtooth Glacier.')+
+    '\nWatch for the Wheel on the bridge. It bounces back.';
+}

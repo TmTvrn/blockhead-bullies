@@ -221,3 +221,8 @@ nav button{padding:0}
   button,#prompt{transition:none}
   #chorus svg.open:not(.saved){animation:none;transform:skew(6deg) translateY(-.22cqw)}
 }
+
+#pauseKeys{display:none}
+#modal.islesPause #recap{font-size:1.78cqw;line-height:1.6}
+#modal.islesPause #recap::first-line{color:var(--mint);font-size:2.07cqw}
+#modal.islesPause #pauseKeys{display:block;font-size:1.31cqw;text-transform:none;background:#160b2dc9;padding:.73cqw 1.67cqw;transform:skew(-5deg);color:#f7e9fb}

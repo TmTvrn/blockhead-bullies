@@ -7,7 +7,7 @@ import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js
 import {View} from './view.js';
 import {logo} from './logo.js';
 import {makePlaybill} from './playbill.js';
-import {makeMarquee,makeSingers,heldShot,islandCue,duelCue,goldRecap} from './marquee.js';
+import {makeMarquee,makeSingers,heldShot,islandCue,islesHint,duelCue,goldRecap} from './marquee.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible};
@@ -96,6 +96,7 @@ function select(next,carry=false){
     $('modal').classList.remove('dawn');
   }
   paused=next==='paused';
+  $('modal').classList.toggle('islesPause',paused&&!!game?.short);
   release(carry);
   if(next==='home'){
     bill.show('alley',high);
@@ -204,18 +205,14 @@ function pause(){
   snd.play('pause');
   if(paused){select('fight');return}
   select('paused');
-  write('result',game.title);write('banner','Time out');
+  write('result',game.title);write('banner','Paused');
   write('again','Resume');write('reset','Restart');show('reset',true);
   if(game.short){
     write('menu','Title');write('reset','Restart isles');
-    const ring=touch?'Tap Ring':'Press V';
-    write('recap',game.city?
-      'Catch the hammer as the diamonds close. '+ring+' to free Kit up close.\n'+
-      'For Otto and Nell, fire after a catch to land an Encore. Two catches in a row also work.\n'+
-      'A KO opens any bell. Free all three, then strike the Bruiser’s triangle on Crown Peak.\n'+
-      (touch?'Tap Prism to catch · Move + Prism to dash · Hold Shoot to fire · Map shows the route':
-        'Tap X to catch · Move + X to dash · C jumps · Hold V to shoot · F opens the map'):
-      (touch?'Release Shoot':'Release V')+'. Time each catch as the diamonds close. Catch the jab and hook for a Duet. Jump the slide. Fire through Guard with an Encore.');
+    write('recap',islesHint(game,touch));
+    write('pauseKeys',touch?
+      'Prism catches   ·   Move + Prism dashes   ·   Jump clears low hits   ·   Hold Shoot to fire':
+      'WASD move   ·   X catches   ·   Move + X dashes   ·   C jumps   ·   Hold V to fire   ·   F '+(game.city?'map':'view'));
     return;
   }
   if(game.city){
