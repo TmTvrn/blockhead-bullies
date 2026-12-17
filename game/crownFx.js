@@ -124,16 +124,20 @@ export function punchPath(out,jab,p){
   return out.set(radius*sin(angle),2.07-.52*t,HOOK.reach+radius*cos(angle));
 }
 
+// Release most of the quarter turn on the first few active frames.
+// Motion and the glove ribbons share this curve, including on a replay.
+export const uncoil=p=>.68*ease(p/.043)+.32*ease(p/.18);
+
 // Anchor the ribbon to the posed glove even when the arena camera turns.
 // Reconstruct its short sweep from attack progress, so a pause, replay or
 // frame skip never leaves a streak from a previous punch on the screen.
-export function gloveSweep(d,a,root,camera,path,reduce){
+export function gloveSweep(d,a,root,camera,path,reduce,crown=false){
   if(reduce||a.deflected)return;
   const {phase,mode,p,yaw}=a;
   const spin=phase==='spin',wind=phase==='wind'&&a.locked;
   if(!spin&&phase!=='jab'&&phase!=='hook'&&!(wind&&(mode==='jab'||mode==='hook')))return;
   const jab=mode==='jab';
-  const strength=wind?1:spin?ease(p/.13)*(1-ease((p-.84)/.16)):
+  const strength=wind?1:spin?ease(p/(crown?.025:.13))*(1-ease((p-.84)/.16)):
     jab?ease(p/.08)*(1-ease((p-.28)/(JAB.end-.28))):1-ease((p-.61)/(HOOK.end-.61));
   if(!strength)return;
   camera.getWorldDirection(cameraAxis);
@@ -153,7 +157,8 @@ export function gloveSweep(d,a,root,camera,path,reduce){
       return;
     }
     const dx=tip.x-root.position.x,dz=tip.z-root.position.z;
-    const reach=spin?min(2.12,(a.enraged?8:6)*PI*(ease(p)-ease(p-.088))):0;
+    const twist=crown&&spin?1.594*(uncoil(p)-uncoil(p-.088)):0;
+    const reach=spin?min(2.12,twist+(a.enraged?8:6)*PI*(ease(p)-ease(p-.088))):0;
     const t=wind?0:p;
     const u=sin(yaw),v=cos(yaw);
     if(!spin)punchPath(origin,jab,jab?JAB.start:t);

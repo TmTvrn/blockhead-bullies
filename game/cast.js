@@ -4,7 +4,7 @@ import {drawFace} from './faces.js';
 import {buildKiln} from './kiln.js';
 import {buildConductor} from './spellguard.js';
 import {FIELD} from './poles.js';
-import {punchPath} from './crownFx.js';
+import {punchPath,uncoil} from './crownFx.js';
 import {SALVO,STAMP,CAST,KO,PINCH,PARADE,JAB,HOOK} from './fight.js';
 
 const {red,blue,gold,ink}=classic;
@@ -735,7 +735,7 @@ function buildBruiser(part,body,face){
     const load=loading?ease(p/.51):k==='jab'||k==='hook'?1-ease(p/(cock<0?JAB.start:HOOK.start)):
       mode==='spin'||mode==='flat'?0:w;
     const follow=recover&&(mode==='hook'||mode==='jab')?pulse(p,.224,.54):0;
-    const coil=mode==='spin'&&k==='wind'?w:k==='spin'?1-ease(p/.18):0;
+    const coil=mode==='spin'&&k==='wind'?w:k==='spin'?1-(c.crown&&!c.reduce?uncoil(p):ease(p/.18)):0;
     const spin=k==='spin'?pulse(p,.14,.874):0;
     const flat=k==='flat' ? .64+.36*ease(p/.145):k==='wind'&&mode==='flat' ? .64*w:
       recover&&mode==='flat'?1-ease((p-.168)/.376):0;
@@ -1126,16 +1126,17 @@ function buildBunker(part,body,face,element){
 
 function buildVault(part,body,face,element){
   const lava=element==='lava';
-  const chest=part(body,({box,drum})=>{
+  const chest=part(body,({box,drum,poly})=>{
     // Recess the spine into the four square pods.
     box(ink,0,0,0,1.457,1.457,.76);
     drum(blue,0,-.854,0,.362,.766,.302,6);
     for(const d of sides){
-      // One broad shoulder on either side keeps the upper corners
-      // square and leaves a notch over each heel.
       if(lava){
-        box(ink,.834*d,.112,-.067,.264,1.12,.88);
-        box(blue,.971*d,.207,-.074,.416,1.07,1.011,0,0,-.166*d);
+        // Swept fins repeat the rocket's tail even in profile. The
+        // central notch keeps the head separate from both red tips.
+        const x=1.016*d-.282,y=.102*d;
+        poly(blue,[-.37,-.43,.47,-.43,.74,.72,-.068,.72,-.37,.217],0,.6,x,y,0,half,-.35*d);
+        poly(red,[-.068,.72,.74,.72,.87,1.315,.338,1.315],0,.6,x,y,0,half,-.35*d);
       }
       else{
         drum(ink,.862*d,0,0,.311,.311,.221,6,0,0,half);
@@ -1176,7 +1177,7 @@ function buildVault(part,body,face,element){
   const ammo=[];
   for(let i=0;i<4;i++){
     const tip=part(chest,({drum,box})=>{
-      drum(red,0,0,0,.343,0,.343,4,half,0,PI/4);
+      drum(red,0,0,0,lava?.432:.343,0,.343,4,half,0,PI/4);
       // Each red square on the back empties with its matching corner.
       if(lava)box(red,0,0,-1.208,.447,.447,.113);
     },i%2 ? .39:-.39,i<2 ? .39:-.39,.659);
@@ -1382,22 +1383,28 @@ function buildWalker(part,body,face,element){
     });
     if(lava)foot.scale.set(1.32,1.19,1.21);
     foot.name='walkerBoot'+i;
-    const port=part(hips,({drum,add})=>{
-      drum(blue,0,0,-.954,.335,.335,.583,6,half,0,PI/6);
+    const barrel=loaded=>({drum,add})=>{
       if(lava){
-        // Stagger the lower pair toward the camera. Ink around the
-        // hexagonal plugs separates the two rows even in the high view.
-        const depth=i<2?.236:.472;
-        add(new THREE.CylinderGeometry(.296,.296,depth,6,1,true),red,0,0,-1.217-depth/2,half,0,PI/6);
-        add(new THREE.CircleGeometry(.296,6),ink,0,0,-1.217-depth,0,PI);
-        add(new THREE.CircleGeometry(.167,6),gold,0,0,-1.224-depth,0,PI);
-      }else drum(red,0,0,-1.311,.26,.26,.188,6,half,0,PI/6);
+        // Stagger the lower pair toward the camera. Broad flared mouths
+        // keep all four plugs legible even from high behind the Walker.
+        const depth=i<2?.39:.75;
+        add(new THREE.CylinderGeometry(.32,.29,.592,6,1,true),blue,0,0,-.944,half,0,PI/6);
+        add(new THREE.CylinderGeometry(.29,.368,depth,6,1,true),red,0,0,-1.24-depth/2,half,0,PI/6);
+        add(new THREE.CircleGeometry(.368,6),ink,0,0,-1.24-depth,0,PI);
+        if(loaded)add(new THREE.CircleGeometry(.209,6),gold,0,0,-1.247-depth,0,PI);
+      }else{
+        drum(blue,0,0,-.954,.335,.335,.583,6,half,0,PI/6);
+        drum(red,0,0,-1.311,.26,.26,.188,6,half,0,PI/6);
+      }
       const lip=[[.296,-.702],[.296,0],[.184,0],[.184,-.121]].map(([x,y])=>new THREE.Vector2(x,y));
       add(new THREE.LatheGeometry(lip,6,PI/6),red,0,0,0,half);
       add(new THREE.CircleGeometry(.185,6),ink,0,0,-.121);
-    });
+    };
+    const port=part(hips,barrel(true));
+    // Reuse the two spent shells. No per-frame geometry or extra draws.
+    const loaded=port.geometry,empty=lava?shape('lava/walker/spent/'+f,barrel(false)):loaded;
     port.name='walkerPort'+i;
-    legs.push({i,d,f,thigh,shin,foot,port});
+    legs.push({i,d,f,thigh,shin,foot,port,loaded,empty});
   }
   const hip=new THREE.Vector3(),ankle=new THREE.Vector3(),knee=new THREE.Vector3();
   const between=linkage();
@@ -1433,7 +1440,7 @@ function buildWalker(part,body,face,element){
     head.position.y=.78+.079*kick+.072*step;
     act(fold>.3?'shock':recover&&p<.68?'dazed':strike?kick>.33?'chuckle':'manic':
       wind?p>.69?'angry':p>.4?'grit':'wink':'idle');
-    for(const {i,d,f,thigh,shin,foot,port} of legs){
+    for(const {i,d,f,thigh,shin,foot,port,loaded,empty} of legs){
       const land=PARADE.stamps[i];
       const up=wind?beat(p,max(0,land-.154),land-.046,land-.028,land):0;
       const planted=wind?ease((p-land+.105)/.105):brace;
@@ -1446,11 +1453,17 @@ function buildWalker(part,body,face,element){
       foot.position.set(d*(1.077-.107*f+.238*planted+.094*up+.162*fire),rise,
         f*(.89+.154*planted+.247*fire)+.287*swing);
       if(lava){
+        // The matching tube snaps up before its shot and goes dark at
+        // launch. It reloads in stamping order as the legs straighten.
+        const lead=strike?i*PARADE.interval-sec:wind?i*PARADE.interval+(1-p)*PARADE.wind:1;
+        const aim=beat(-lead,-.22,-.085,-.058,0);
+        port.geometry=(strike&&lead<=0||k==='recover'&&p<.36+i*.117)?empty:loaded;
         foot.position.x+=d*(.094+.206*fire);
         foot.position.z+=f*(.129-.49*fire)+.144*swing;
-        port.position.x+=d*(.189*(1-brace)+.209*fire);
+        port.position.x+=d*(.189*(1-brace)+.209*fire+.092*aim);
         port.position.z-=.216*fire;
-        port.rotation.y-=d*(.19*(1-brace)+.214*up);
+        port.rotation.x+=(i<2?.223:.097)+.113*aim;
+        port.rotation.y-=d*(.124+.19*(1-brace)+.214*up+.179*fire);
       }
       foot.rotation.set(-.26*rise,-.053*d+d*(f>0?.59:2.54),.257*d*rise,'YXZ');
       // Solve a two-link knee in its radial plane. Planting another

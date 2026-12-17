@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Color,Raycaster,Vector3} from 'three';
 import {makeActor} from './cast.js';
-import {SALVO} from './fight.js';
+import {Fight,SALVO,STEP} from './fight.js';
 import {classic} from './palette.js';
 
 // Look down from behind. Checking the first visible surface also catches
@@ -30,6 +30,38 @@ test('the Walker shows four separate gold plugs inside ink rims from behind',()=
     }
   }
 });
+
+for(const kind of ['walker','vault']){
+  test(kind+' loses one rear plug on each real launch tick and reloads in order',()=>{
+    const f=new Fight(undefined,kind),a=f.foes[0],walker=kind==='walker';
+    Object.assign(a,{element:'lava',x:0,z:-3});
+    const {root,pose}=makeActor(kind,'lava');
+    const ports=Array.from({length:4},(_,i)=>root.getObjectByName((walker?'walkerPort':'vaultTip')+i));
+    const ready=ports.map(o=>o.geometry);
+    const paint=walker?classic.gold:classic.red;
+    const visible=()=>ports.map((o,i)=>walker?o.geometry===ready[i]:o.visible);
+    f.prepare(a);f.lock(a);
+    for(let tick=0;tick<5/STEP;tick++){
+      f.tick(a,STEP);
+      pose({...a,time:tick*STEP});
+      if(a.phase==='strike')assert.deepEqual(visible(),a.shots.map(b=>!b.launched));
+      if(a.phase==='recover')break;
+    }
+    assert.equal(a.phase,'recover');
+    assert.deepEqual(visible(),[false,false,false,false]);
+    for(let n=0;n<=4;n++){
+      pose({phase:'recover',p:(walker?.32:.228)+.117*n,time:7+n});
+      root.updateMatrixWorld(true);
+      const plugs=ports.map(o=>{
+        if(!walker)return rearPaint(root,o.parent.localToWorld(new Vector3(o.position.x,o.position.y,-.55)));
+        o.geometry.computeBoundingBox();
+        const at=o.localToWorld(new Vector3(0,0,o.geometry.boundingBox.min.z));
+        return rearPaint(root,at);
+      });
+      assert.deepEqual(plugs,ports.map((_,i)=>i<n?paint:classic.ink));
+    }
+  });
+}
 
 test('the Vault shows each spent corner from behind until that square reloads',()=>{
   const {root,pose}=makeActor('vault','lava');

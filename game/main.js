@@ -1,7 +1,7 @@
 import {FirstCatch} from './firstCatch.js';
 import {demoInput} from './demo.js';
 import {ArcadeAudio} from './audio.js';
-import {Fight,STEP,PARRY,MAX_HP,roster,rounds} from './fight.js';
+import {Fight,STEP,PARRY,RIPOSTE,MAX_HP,roster,rounds} from './fight.js';
 import {Song,code,districts,route,finale,place} from './song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './city.js';
 import {View} from './view.js';
@@ -355,6 +355,7 @@ function hud(){
   $('parry').classList.toggle('charging',!!f.hero.parry);
   $('hud').classList.toggle('catchNow',!!f.lesson?.ready&&!overview);
   const primed=f.hero.riposte>0;
+  if(primed)$(touch?'punch':'strike').style.setProperty('--bank',f.hero.riposte/RIPOSTE);
   $('strike').classList.toggle('primed',primed);
   $('punch').classList.toggle('primed',primed);
   const shot=f.bell?(f.compact&&f.bell.index===finale?'Duel':'Ring'):primed?['','Encore','Duet','Chorus'][f.hero.chord]:'Shoot';
@@ -380,7 +381,7 @@ function hud(){
     let tip=r?r.tip:f.tip;
     if(touch)tip=touchPrompt(tip,shot);
     // Keep each half of a two-part island hint on its own line.
-    else if(f.compact&&tip.length>36&&tip.indexOf('·')===tip.lastIndexOf('·'))
+    else if(f.compact&&(tip.length>36||f.bell)&&tip.indexOf('·')===tip.lastIndexOf('·'))
       tip=tip.replace(/ +· +/,'\n');
     write('prompt',tip);
     $('prompt').style.opacity=Math.min(1,Math.max(0,left*3));

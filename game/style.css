@@ -83,6 +83,12 @@ kbd{display:inline-block;font:inherit;font-size:1.1cqw;color:var(--ink);text-sha
 #strike{min-width:13.5cqw;text-align:left}
 #strike.primed{color:var(--gold)}
 #strike.primed kbd{background:var(--gold)}
+#strike.primed{position:relative}
+#strike.primed::after,#touch #punch.primed::after{
+  content:"";position:absolute;left:0;bottom:-.63cqw;width:100%;height:.32cqw;
+  transform-origin:left;transform:scaleX(var(--bank));background:var(--gold)
+}
+#touch #punch.primed::after{left:12%;width:76%;bottom:22%;background:#a45117;height:.46cqw}
 #guard kbd{background:var(--mint);box-shadow:0 .17cqw #3f9d93}
 .guide .charging kbd{background:linear-gradient(to right,#69cbb3 var(--ready),#937f9e var(--ready));color:#fff;box-shadow:0 .17cqw #704677}
 #recap{white-space:pre-line;max-width:86cqw}

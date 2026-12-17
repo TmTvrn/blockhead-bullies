@@ -5,8 +5,8 @@ import {yardFloor,concertFloor} from './yardFloor.js';
 import {highTide,makeRecital} from './islesStage.js';
 import {makeCrownSweep,drawCrownWarning} from './crownSweep.js';
 import {makeIslands,makeTriangle,spareHeart,voiceMotifs} from './islands.js';
-import {courts as paints,rail,ivory,voiceColors} from './palette.js';
-import {yard} from './yard.js';
+import {courts as paints,rail,ivory,voiceColors,goldNote} from './palette.js';
+import {yard,goldReady} from './yard.js';
 import {SCORE} from './spellguard.js';
 import {makeMachine} from './machinery.js';
 import {heightAt} from './course.js';
@@ -352,13 +352,87 @@ function fence(){
     }
   },lit);
 }
-function singer(style,island){
+// Reuse the exact coral, icicles or vent that held the singer. The
+// two sides are baked into the cage until the frame the lock breaks.
+function cageSide(box,drum,island,s,shell){
+  const light=voiceColors[island];
+  const x=s*.88;
+  box(x,0,0,.43,1.63,1.13,shell,.09);
+  if(island===1){
+    box(x,.24,.64,.34,1.4,.42,0x1baad0,.09,-.17*s);
+    drum(x+s*.13,1.26,.64,.32,0,.71,light,4);
+    drum(x+s*.06,.07,.68,0,.27,.99,cream,4);
+  }else if(island===2){
+    for(let i=0;i<3;i++){
+      box(x,-.45+i*.57,0,.54,.14,1.22,light,.07);
+      box(x,.32+i*.3,0,.51,.11,1.21,0x76363d,.06);
+    }
+    drum(x,1.17,0,.35,.3,.46,shell,6);
+    drum(x,1.42,0,.28,.28,.06,light,6);
+  }else{
+    box(x,.56,.34,.26,1.21,.62,light,.08,.16*s);
+    box(x+s*.22,.72,.34,.49,.28,.6,light,.08,.52*s);
+    box(x+s*.39,.95,.34,.26,.61,.59,light,.07,-.12*s);
+  }
+}
+const shellPaint=[0x086464,0x155281,0x34203b];
+function freeCage(slot,group,age,y,scale){
+  const p=slot.p;
+  if(age>=.38)return;
+  slot.sides??=ends.map(s=>{
+    const m=solid((box,drum)=>cageSide(box,drum,p.index,s,shellPaint[p.index]),lit);
+    m.name='Broken clasp';
+    group.add(m);
+    return m;
+  });
+  const u=sat(age/.38),pop=1-(1-u)**3;
+  for(let i=0;i<2;i++){
+    const s=ends[i],m=slot.sides[i];
+    m.visible=true;
+    m.position.set(p.bx+s*(.53+1.82*pop),y+2.63*u-3.44*u*u,p.bz-.35*u);
+    m.rotation.set(-.32-.91*u,s*.46*u,-s*(.13+1.74*u));
+    m.scale.setScalar(scale*(1-ease((u-.13)/.87)));
+  }
+}
+function clearance(h,x,z){
+  return (1-ease((abs(h.x-x)-.65)/1.84))*(1-ease((abs(h.z-z+.36)-1.18)/1.52));
+}
+function stand(p,t,h,clear,age,locked){
+  const height=p.y+clear*.54*max(0,h.y);
+  const held=3.07+.11*sin(t*2.7)+clear*1.65,base=1-.19*clear;
+  const open=locked?0:ease(age/.39),pop=sin(PI*sat(age/.39));
+  const hover=1.72+.19*sin(t*3)+clear*2.14;
+  const lift=held+(hover-held)*open+.54*pop;
+  return {height,base,held,lift,size:base*(1.14-.06*open+.19*pop)};
+}
+function noteOrigin(f){
+  const h=f.ringFrom,p=yard.decks[f.checkpoint],t=f.sungAt;
+  const {height,lift,size}=stand(p,t,h,clearance(h,p.bx,p.bz),h.age,false);
+  const tilt=new T.Euler(-.32,.17*sin(t*1.8),.115*sin(t*4));
+  const spot=new T.Vector3(0,2.13,.12).multiplyScalar(size).applyEuler(tilt);
+  return {x:p.bx+spot.x,y:height+lift+spot.y,z:p.bz+spot.z,size:size*.49,tilt};
+}
+function islandSinger(slot,group,f,clear,reduce){
+  const {p,singer:m}=slot,t=reduce?0:f.time;
+  const age=!reduce&&p.index===f.opened?f.time-f.openedAt:Infinity;
+  const saved=slot.style==='saved',locked=slot.style==='locked';
+  const {height,base,held,lift,size}=stand(p,t,f.hero,clear,age,locked);
+  freeCage(slot,group,age,height+held,1.14*base);
+  // A hand can arrive during the pop. Blend the bell continuously from
+  // the same height whether the rescue is immediate or several bars later.
+  const arrival=saved&&!reduce&&f.sungAt&&p.index===f.checkpoint?f.time-f.sungAt:Infinity;
+  const home=saved?ease(arrival/.52):0,bow=sin(PI*sat(arrival/.52));
+  const rest=1.21+.42*max(0,sin(t*11.62))**3+clear*2.14;
+  m.position.y=height+lift+(rest-lift)*home+1.14*bow;
+  m.scale.setScalar(size+(.73*base-size)*home+.12*bow);
+}
+function singer(style,island,charged=false){
   return solid((box,drum)=>{
     bell(box,drum);
     const local=voiceMotifs[island]!=null;
     if(local)voiceCrest(box,drum,island,style==='locked');
     for(const s of ends){
-      box(.285*s,.071,.845,.12,.26,.075,mint,0,.19*s);
+      box(.285*s,.071,.845,local?.16:.12,.26,.075,mint,0,(local&&style==='locked'?-.32:.19)*s);
       if(style!=='locked'){
         box(.98*s,.22,0,.71,.26,.21,cream,0,.45*s);
         box(1.08*s,.043,0,.46,.19,.2,peach,0,.32*s);
@@ -369,7 +443,7 @@ function singer(style,island){
       // The same note is carried from its cage to its slot on the gate.
       // It is part of the singer's rigid mesh, even while the bell bobs.
       for(const rim of [true,false]){
-        const shade=rim?rail:voiceColors[island]??ivory;
+        const shade=rim?rail:charged?goldNote:voiceColors[island]??ivory;
         const pad=rim?.15:0,z=rim?0:.12;
         const lift=local?.62:0;
         box(-.21,1.16+lift,z,.67+pad,.43+pad,.14,shade,0,.24);
@@ -381,29 +455,14 @@ function singer(style,island){
       box(0,1.96,0,.44,.44,.28,peach,0,PI/4);
     }else if(style==='locked'&&island!=null){
       // Keep the eyes and mouth clear behind coral, frost or a hot vent.
-      const shell=[0x086464,0x155281,0x34203b][island];
-      const light=voiceColors[island];
+      const shell=shellPaint[island];
+      // The small shackle carries the same silent X as the two bridges.
+      // All three cages come off in one motion when a voice is unlocked.
+      box(0,-.75,0,2.14,.27,1.19,shell,.09);
+      box(0,-.84,.69,.86,.86,.21,rail,0,PI/4);
+      for(const s of ends)box(0,-.84,.83,.77,.17,.12,ivory,0,PI/4*s);
       box(0,.74,0,1.98,.4,.83,shell,.1);
-      for(const s of ends){
-        const x=s*.88;
-        box(x,0,0,.43,1.63,1.13,shell,.09);
-        if(island===1){
-          box(x,.24,.64,.34,1.4,.42,0x1baad0,.09,-.17*s);
-          drum(x+s*.13,1.26,.64,.32,0,.71,light,4);
-          drum(x+s*.06,.07,.68,0,.27,.99,cream,4);
-        }else if(island===2){
-          for(let i=0;i<3;i++){
-            box(x,-.45+i*.57,0,.54,.14,1.22,light,.07);
-            box(x,.32+i*.3,0,.51,.11,1.21,0x76363d,.06);
-          }
-          drum(x,1.17,0,.35,.3,.46,shell,6);
-          drum(x,1.42,0,.28,.28,.06,light,6);
-        }else{
-          box(x,.56,.34,.26,1.21,.62,light,.08,.16*s);
-          box(x+s*.22,.72,.34,.49,.28,.6,light,.08,.52*s);
-          box(x+s*.39,.95,.34,.26,.61,.59,light,.07,-.12*s);
-        }
-      }
+      for(const s of ends)cageSide(box,drum,island,s,shell);
     }else if(style==='locked'){
       for(const s of ends)box(.85*s,0,0,.4,1.58,.98,wallLock,.1);
       box(0,.74,0,1.98,.4,.83,petrol,.1);
@@ -573,6 +632,11 @@ function cutaway(rig,m,f,overview,pull){
   // into another attack. Keep the figure visible through the entire hit.
   if(enabled&&kind==='flame')for(const a of f.foes){
     if(!a.dormant&&a.hp)fade=max(fade,.69*cover(a));
+  }
+  if(enabled&&kind==='hammer'&&f.started)for(const a of f.foes){
+    if(a.dormant||!a.hp)continue;
+    const near=1-ease((hypot(h.x-a.x,h.z-a.z)-4.5)/2.5);
+    fade=max(fade,.66*near*cover(a));
   }
   // See the next star through a passing roller without losing its leading
   // teeth or its own lane. Ignore notes that have already sounded.
@@ -809,6 +873,7 @@ export class CityView{
   }
   update(f,overview,reduce){
     this.still=reduce;
+    this.tagged=null;
     this.machinery(f,overview,reduce);
     const explore=!!f.city,isles=!!(f.compact||f.short),stage=explore?null:isles?yard.last:courts[f.index];
     const mask=f.mask||0,t=reduce?0:f.time;
@@ -881,16 +946,23 @@ export class CityView{
       if(block.compact&&pickup.visible){
         const pulse=t*1.36%1;
         const thump=sin(PI*sat(pulse/.18))+.51*sin(PI*sat((pulse-.24)/.16));
-        pickup.scale.setScalar(1+.107*thump);
+        const near=overview?1:ease((12-hypot(f.hero.x-bonus.x,heroZ-bonus.z))/5);
+        pickup.scale.setScalar(.63+near*(.37+.107*thump));
       }
       if(!block.compact)landmark.root.visible=overview||heroZ>block.front-16;
       if(block.compact){
-        landmark.update(t,explore?mask:7,reduce,heroZ,overview,f.hero.x,f.checkpoint,f.sungAt,!explore||f.approach>=.09);
+        if(this.ringFrom!==f.ringFrom){
+          this.ringFrom=f.ringFrom;
+          this.origin=f.ringFrom?noteOrigin(f):null;
+        }
+        landmark.update(t,explore?mask:7,reduce,heroZ,overview,f.hero.x,f.checkpoint,f.sungAt,
+          !explore||f.approach>=.09,{golden:f.short?.golden,origin:this.origin});
         if(landmark.note.visible)this.nearSingers.push(landmark.note);
       }
       else landmark.update(t,voicesIn(mask,block.district),reduce,heroZ,overview);
       for(const slot of stages){
         const {p,floor}=slot;
+        if(slot.sides)for(const part of slot.sides)part.visible=false;
         floor.visible=!(f.relay&&stage===p);
         if(block.compact&&p===yard.last){
           concertFloor(slot,!explore?1:reduce?Number(!!f.approach):ease(f.approach/entryTime));
@@ -901,29 +973,37 @@ export class CityView{
         }
         const style=f.ringing(p.index)?
           'open':found(mask,p.index)?'saved':'locked';
-        if(style!==slot.style){
+        const charged=block.compact&&style==='open'&&goldReady(f,p.index);
+        const key=charged?'gold':style;
+        if(key!==slot.style){
           if(slot.singer)group.remove(slot.singer);
-          slot.style=style;
-          const model=block.compact?((slot.models??={})[style]??=
-            p===yard.last?makeTriangle(style==='open'):singer(style,p.index)):this.bells[style];
-          slot.singer=model.clone();
+          slot.style=key;
+          slot.singer=block.compact?((slot.models??={})[key]??=
+            p===yard.last?makeTriangle(style==='open'):singer(style,p.index,charged)):this.bells[style].clone();
           group.add(slot.singer);
         }
         const m=slot.singer, active=style==='open', saved=style==='saved';
+        const captive=block.compact&&style==='locked'&&p!==yard.last;
         m.visible=p!==f.entering||f.approach<.31;
-        m.position.set(p.bx??p.x,p.y+(saved?1.21:active?1.72:.97)+(saved?.42*max(0,sin(t*11.62))**3:active?.19*sin(t*3):0),p.bz??p.z);
-        const s=(active?1.08:saved?.73:.87)*(p===f.entering?1-ease(f.approach/.31):1);
-        const rescue=saved&&f.checkpoint===p.index&&f.sungAt&&!reduce?
-          sin(PI*sat((f.time-f.sungAt)/.52)):0;
-        m.position.y+=rescue*1.76;
-        const unlock=!reduce&&active&&f.opened===p.index?sin(PI*sat((f.time-f.openedAt)/.38)):0;
+        m.position.set(p.bx??p.x,p.y,p.bz??p.z);
         // A singer floats above Pip when he runs underneath. Leave the
         // hit point, feet and Prism readable even on a point-blank rescue.
         const h=f.hero;
-        const clear=overview?0:(1-ease((abs(h.x-m.position.x)-.65)/1.84))*
-          (1-ease((abs(h.z-m.position.z+.36)-1.18)/1.52));
-        m.position.y+=unlock*.77+clear*(2.14+.54*max(0,h.y));
-        m.scale.setScalar(s*(1+.31*rescue+.26*unlock-.19*clear));
+        const clear=overview?0:clearance(h,m.position.x,m.position.z);
+        const unlock=!reduce&&active&&f.opened===p.index?sin(PI*sat((f.time-f.openedAt)/.38)):0;
+        if(block.compact&&p!==yard.last)islandSinger(slot,group,f,clear,reduce||overview);
+        else if(!block.compact){
+          const lift=saved?.42*max(0,sin(t*11.62))**3:active?.19*sin(t*3):0;
+          const s=(active?1.08:saved?.73:.87)*(p===f.entering?1-ease(f.approach/.31):1);
+          const rescue=saved&&f.checkpoint===p.index&&f.sungAt&&!reduce?
+            sin(PI*sat((f.time-f.sungAt)/.52)):0;
+          m.position.y+= (saved?1.21:active?1.72:.97)+lift+rescue*1.76+unlock*.77+clear*(2.14+.54*max(0,h.y));
+          m.scale.setScalar(s*(1+.31*rescue+.26*unlock-.19*clear));
+        }
+        if(block.compact&&!overview&&!f.approach&&p!==yard.last){
+          const intro=p===yard.first&&captive&&(!f.started||f.time-f.startedAt<.9);
+          if(intro||f.bell?.index===p.index)this.tagged={m,id:p.index,intro,charged};
+        }
         if(block.compact&&m.visible&&hypot(h.x-p.bx,h.z-p.bz)<11)this.nearSingers.push(m);
         if(p===yard.last){
           // The arch is already full. Swing beneath Kit’s alcove, then
@@ -937,6 +1017,38 @@ export class CityView{
         }else m.rotation.set(-.32,saved?.34*sin(t*4):.17*sin(t*1.8),active?.115*sin(t*4):0);
       }
     }
+  }
+  // Anchor the first introduction and the rescue prompt to the projected
+  // singer. Unlock, jump and rescue can move its crest by several metres.
+  // The bar and the action pose take priority over the name.
+  rescueTag(view,free,reserve){
+    if(!this.tagged)return;
+    const {m,id,intro,charged}=this.tagged,c=view.ctx;
+    const {top,left,right,bottom}=view.meshBox(m);
+    const name=charged?'GOLD READY':route[id].name.toUpperCase();
+    c.save();
+    c.font='italic 1000 30px Arial Black, sans-serif';
+    const w=Math.ceil(c.measureText(name).width/2)+19;
+    const x=(left+right)/2+(intro?18:0),y=top-42;
+    const ink='#10162e',color=charged?'#ffde43':'#73ffe0';
+    // If the open note is against the HUD, tuck the name on the
+    // outside of the stand instead of drawing it through the note.
+    const side=id===2?1:-1;
+    const poses=[[x,y,0]];
+    if(!intro)poses.push([side>0?right+w+25:left-w-25,(top+bottom)/2,side]);
+    for(const [px,py,edge] of poses){
+      if(px<w+20||px>1580-w||py<117||py>818||!free(px,py,w+8,31))continue;
+      reserve(px,py,w+8,31);
+      c.translate(px,py);
+      c.beginPath();c.moveTo(7-w,-23);c.lineTo(w+7,-23);c.lineTo(w-7,23);
+      if(!edge){c.lineTo(10,23);c.lineTo(0,34);c.lineTo(-10,23)}
+      c.lineTo(-w-7,23);c.closePath();
+      c.lineWidth=6;c.strokeStyle=ink;c.stroke();
+      c.fillStyle=intro||charged?color:ink;c.fill();
+      c.fillStyle=intro||charged?ink:color;c.fillText(name,0,1);
+      break;
+    }
+    c.restore();
   }
   labels(view,f,overview){
     if(f.approach)return;
@@ -957,6 +1069,7 @@ export class CityView{
     for(const p of block.decks){
       if(p.type!=='court')continue;
       const n=p.index, active=f.ringing(n), saved=found(f.mask,n);
+      if(block.compact&&!overview&&n!==finale)continue;
       const h=f.hero;
       if(!overview&&(!active||f.targetFoe&&f.targetFoe.kind!=='bell'||hypot(h.x-p.x,h.z-p.z)>24||abs(h.x-p.x)<2.1&&h.z<p.z-1))continue;
       point.set(p.bx??p.x,p.y-f.height+(overview?4.8:5.25),p.bz??p.z).project(view.camera);
@@ -976,6 +1089,19 @@ export class CityView{
       // The street map uses the collision graph. No separate waypoint list.
       const mid=block.compact?-24.8:min((block.front+block.back)/2+3,f.hero.z+22);
       const scale=block.compact?2.16:2.8;
+      if(block.compact){
+        // Clear a sightline while the local cage or an attacking guard
+        // crosses under the map. The full map is always available on F.
+        const clear=(x,y,z)=>{
+          point.set(x,y,z).project(view.camera);
+          const dx=abs(680+point.x*800),dy=abs(300-point.y*500);
+          c.globalAlpha=min(c.globalAlpha,ease((max(dx,dy)-109)/69));
+        };
+        const p=f.surface;
+        if(p.type==='court'&&!found(f.mask,p.index))clear(p.bx,2.7,p.bz);
+        for(const a of f.foes)if(!a.dormant&&a.hp&&(a.phase==='wind'||a.phase==='strike'))
+          clear(a.x,1.65+a.y+a.level,a.z);
+      }
       c.translate(block.compact?120:177,200);
       c.fillStyle=block.compact?'rgba(17,22,47,.87)':'rgba(14,45,47,.88)';
       const half=block.compact?87:146;

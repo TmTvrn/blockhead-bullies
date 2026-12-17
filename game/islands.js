@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {yard} from './yard.js';
-import {courts,rail,ivory,voiceColors} from './palette.js';
+import {courts,rail,ivory,voiceColors,goldNote} from './palette.js';
 
 // Color is baked into the faces. One draw per rigid layer, regardless of how
 // many sides, fronds or shards belong to it. The walking surfaces live in
@@ -579,7 +579,7 @@ function belfry(){
   const root=new T.Group();
   root.name='Crown Peak';
   root.position.z=yard.last.z-yard.last.d/2+52;
-  const notes=voiceColors.map(songNote),note=new T.Mesh(notes[0],bright);
+  const notes=[...voiceColors,goldNote].map(songNote),note=new T.Mesh(notes[0],bright);
   note.name='Returning voice';
   note.visible=false;
   root.add(batch('The silent court',royal),note);
@@ -592,7 +592,7 @@ function belfry(){
     root.add(hinge);
     return {mute,free,hinge};
   });
-  function update(t,mask,reduce,last,at,departed){
+  function update(t,mask,reduce,last,at,departed,{golden,origin}){
     const elapsed=at?t-at:Infinity;
     note.visible=false;
     for(let i=0;i<bells.length;i++){
@@ -602,14 +602,19 @@ function belfry(){
       const traveling=ringing&&elapsed<1.62;
       const awake=(mask&(1<<i))&&!traveling;
       if(traveling){
-        const p=yard.decks[i],q=elapsed/1.62,u=q*q*(3-2*q);
-        note.geometry=notes[i];
+        const p=yard.decks[i],q=elapsed/1.62;
+        // Hold the note near its singer for the first beat. A linear
+        // launch takes it behind the score before the bell can answer.
+        const flight=origin?q*q*(2-q):q,u=flight*flight*(3-2*flight);
+        note.geometry=notes[golden&(1<<i)?3:i];
         note.visible=true;
-        note.position.set(p.bx*(1-u)+hinge.position.x*u,
-          (p.y+2.25)*(1-u)+(hinge.position.y-1.12)*u+3.98*sin(PI*q),
-          (p.bz-root.position.z)*(1-u)+(hinge.position.z+1.97)*u);
-        note.rotation.set(-.32,0,.28*sin(3*PI*q));
-        note.scale.setScalar(min(1,q*6,(1-q)*9)*(1+u*.67));
+        const start=origin||{x:p.bx,y:p.y+2.25,z:p.bz,size:0};
+        const hold=1-min(1,q*5),arc=origin?1.55:3.98;
+        note.position.set(start.x*(1-u)+hinge.position.x*u,
+          start.y*(1-u)+(hinge.position.y-1.12)*u+arc*sin(PI*flight),
+          (start.z-root.position.z)*(1-u)+(hinge.position.z+1.97)*u);
+        note.rotation.set(-.32,(origin?.tilt.y||0)*hold,(origin?.tilt.z||0)*hold+.28*sin(3*PI*q));
+        note.scale.setScalar(min(1-(1-start.size)*hold,(1-q)*9)*(1+u*.67));
       }
       hinge.geometry=awake?free.geometry:mute.geometry;
       hinge.name=awake?free.name:mute.name;
@@ -630,8 +635,8 @@ export function makeIslands(){
     for(const p of yard.decks)if(p.type==='court')shelf(draw,p);
     beach(draw);
   }),peaks,lava,crown.root,embers.mesh);
-  return {root,note:crown.note,update(t,mask,reduce,z,overview,x,last,at,departed=false){
-    crown.update(t,mask,reduce,last,at,departed);
+  return {root,note:crown.note,update(t,mask,reduce,z,overview,x,last,at,departed=false,flight={}){
+    crown.update(t,mask,reduce,last,at,departed,flight);
     play(t,mask,reduce,overview,last,at);
     embers.update(t,reduce,z,overview,x);
     // The volcano craters and snowy peaks read as extra destinations

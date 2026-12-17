@@ -6,6 +6,7 @@ export const glacier={red:0xf52b45,blue:0x2057ef,gold:0xffe632,ink:classic.ink};
 // Dark footing and a single ivory seam recur at every walkable edge.
 // Accents mark connected thresholds. Inlays stay close to the field value.
 export const rail=0x172039,ivory=0xfff0c9;
+export const goldNote=0xffde43;
 export const courts={
   0:{field:0x418f74,stamp:0x337e6c,rim:0x236658,accent:0x71e1ab,rock:0x205959},
   1:{field:0x508da9,stamp:0x417f9d,rim:0x2f6586,accent:0x90e9f5,rock:0x365577},

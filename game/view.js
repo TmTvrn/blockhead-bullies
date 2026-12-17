@@ -374,10 +374,15 @@ export class View {
     if(state.phase==='die'){
       // Snap the reaction toward the audience before the parts separate.
       const face=1-ease(state.p/KO.split);
-      root.rotation.y*=face;
+      // On an island the final blow can come from behind. Hold the
+      // expression in three-quarter view during the hit stop, then let
+      // the head square up as the body pops apart.
+      const island=this.isles&&kind!=='bruiser';
+      root.rotation.y=(island?.61*sin(yaw):root.rotation.y)*face;
       // Keep the launch pose beneath the flight so procedural idles
       // cannot change the trajectory once a piece is loose.
-      model.pose({...state,yaw:state.yaw*face,time:state.time-state.duration*max(0,state.p-KO.split)});
+      model.pose({...state,yaw:island?root.rotation.y:state.yaw*face,
+        time:state.time-state.duration*max(0,state.p-KO.split)});
       knockout(model,state,this.floor,this.reduce);
       return;
     }
@@ -494,7 +499,8 @@ export class View {
     if(label){
       const time=type==='ko'?.77:type==='rescue'?.76:.53;
       this.texts.push({x,z,label,time,duration:time,
-        color:type==='hurt'?'#ff9066':label.includes('BANK')||color===mint?'#70ffe1':'#ffea53'});
+        color:type==='hurt'?'#ff9066':label.includes('+ GOLD')?'#ffea53':
+          label.includes('BANK')||color===mint?'#70ffe1':'#ffea53'});
     }
     const count={keyReturn:16,triangle:12,goldNote:9,duetHit:14,clink:6,pinch:16,plant:4,repulse:10,pop:24,snap:13,ko:10,bonk:16,erupt:19,smash:10,hit:5,hurt:9,dash:5,skid:5,
       fireClack:9,iceClack:9,heel:11,stamp:18,ice:15,parry:23,encore:11,guard:3,relayLand:4,rescue:24,bounce:12,blast:8,catch:5,
@@ -656,7 +662,7 @@ export class View {
     d.arc(x,z,r-.27,.068,gold,.97,PI,2*PI*progress);
     d.arc(x,z,.24+(r-.58)*(1-progress),.091+.055*beat,cream,.94);
   }
-  lane(x,z,angle,length,r,locked,p,t,preview=false,flatEnds=false){
+  lane(x,z,angle,length,r,locked,p,t,{preview,flatEnds,from}={}){
     const d=this.floor,u=sin(angle),v=cos(angle);
     const cx=x+u*length/2,cz=z+v*length/2,beat=ease((p-.78)/.22);
     const fill=locked?berry:honey,alpha=preview?.14:locked?.47+.21*beat:.15;
@@ -666,7 +672,8 @@ export class View {
       const ex=cx+s*u*length/2,ez=cz+s*v*length/2;
       if(!flatEnds){
         d.arc(ex,ez,r,r,fill,alpha,start,PI);
-        this.outline(ex,ez,r,start,PI,locked,beat);
+        // During the Crown spin the live disk closes the near end.
+        if(!from||s>0)this.outline(ex,ez,r,start,PI,locked,beat);
       }
       const dx=s*v,dz=-s*u;
       if(locked){
@@ -685,8 +692,13 @@ export class View {
       }
     }
     const gap=locked?1.56:2.45,pulse=this.reduce?0:t*(locked?3.75:1.45);
-    for(let n=.32+pulse%gap;n<length;n+=gap){
-      const opacity=min(1,n,length-n)*(preview?.63:1);
+    // Let the spinner overtake the chevrons at their original speed.
+    // In reduced motion the chevrons remain fixed to the floor.
+    const travelled=from?hypot(x-from.x,z-from.z):0;
+    for(let n=.32+pulse%gap-travelled;n<length;n+=gap){
+      const ahead=from?n-r-.27:n;
+      if(ahead<=0)continue;
+      const opacity=min(1,ahead,length-n)*(preview?.63:1);
       const px=x+u*n,pz=z+v*n;
       d.arrow(px,pz,angle,locked?1.12:.76,locked?berry:dark,opacity);
       d.arrow(px,pz,angle,locked?.91:.58,locked?cream:gold,opacity);
@@ -694,7 +706,7 @@ export class View {
   }
   route(from,to,r,locked,progress,t,preview=false){
     const dx=to.x-from.x,dz=to.z-from.z;
-    this.lane(from.x,from.z,Math.atan2(dx,dz),hypot(dx,dz),r,locked,progress,t,preview);
+    this.lane(from.x,from.z,Math.atan2(dx,dz),hypot(dx,dz),r,locked,progress,t,{preview});
   }
   magnet(a,t,r){
     const {x,z,p,yaw}=a,d=this.floor,u=sin(yaw),v=cos(yaw);
@@ -1053,8 +1065,9 @@ export class View {
       }
       if(mode==='frost'){
         const r=CAST.cross+heroRadius;
-        this.lane(q.x,b.z-b.d/2,0,b.d,r,locked,progress,t,false,!!a.zone);
-        this.lane(b.x-b.w/2,q.z,PI/2,b.w,r,locked,progress,t,false,!!a.zone);
+        const ends={flatEnds:!!a.zone};
+        this.lane(q.x,b.z-b.d/2,0,b.d,r,locked,progress,t,ends);
+        this.lane(b.x-b.w/2,q.z,PI/2,b.w,r,locked,progress,t,ends);
       }else{
         this.target(q.x,q.z,(step?STAMP.r:CAST.circle)+heroRadius,locked,progress,t);
         if(step){
@@ -1393,27 +1406,23 @@ export class View {
         spinArrows(d,a,1.65+h.r,this.reduce);
       if(sweep){
         const r=1.65+h.r;
-        if(a===lead&&f.crownEcho?.phase==='spin'){
-          // The disk is the live hit. Keep only the untravelled segment
-          // of the locked lane until Pip clears it, even on a short sweep.
-          const len=hypot(f.crownEcho.x-a.x,f.crownEcho.z-a.z);
-          const u=sin(a.yaw),v=cos(a.yaw);
-          if(len>.15){
-            const cx=a.x+u*len*.5,cz=a.z+v*len*.5;
-            d.strip(cx,cz,2*r,len,a.yaw,berry,.18);
-            for(const side of [-1,1]){
-              const dx=v*side*(r-.07),dz=-u*side*(r-.07);
-              d.strip(cx+dx,cz+dz,.135,len,a.yaw,coral,.81);
-            }
-            for(let i=r+.41;i<len-.34;i+=1.57){
-              d.arrow(a.x+u*i,a.z+v*i,a.yaw,.96,berry,.85);
-              d.arrow(a.x+u*i,a.z+v*i,a.yaw,.72,cream,.89);
-            }
-          }
+        const pathEnd=a===lead&&f.crownEcho?.phase==='spin'?f.crownEcho:null;
+        if(pathEnd){
+          // Keep the exact locked rails, including the rounded far end,
+          // until Pip clears the hit. Only the disk itself is live.
+          const len=hypot(pathEnd.x-a.x,pathEnd.z-a.z);
+          this.lane(a.x,a.z,a.yaw,len,r,true,1,t,{from:a.from});
         }
         d.disk(a.x,a.z,r,coral,.33);
-        d.arc(a.x,a.z,r,.2,berry);
-        d.arc(a.x,a.z,r-.043,.11,gold);
+        const back=pathEnd?a.yaw+PI/2:0,span=pathEnd?PI:2*PI;
+        d.arc(a.x,a.z,r,.2,berry,1,back,span);
+        d.arc(a.x,a.z,r-.043,.11,gold,1,back,span);
+        if(pathEnd){
+          const start=a.yaw-PI/2;
+          d.arc(a.x,a.z,r,.32,dark,1,start,PI);
+          d.arc(a.x,a.z,r-.05,.21,gold,1,start,PI);
+          d.arc(a.x,a.z,r-.05,.105,cream,1,start,PI);
+        }
         if(a===lead&&a.phase==='spin')spinArrows(d,a,r,this.reduce);
         else for(let j=0;j<4;j++)d.arc(a.x,a.z,r-.19,.095,cream,.97,j*PI/2+t*9,.87);
       }
@@ -1431,14 +1440,17 @@ export class View {
       const duetAge=a===lead&&a.hp&&t-a.duetAt<.42?t-a.duetAt:Infinity;
       this.actor(a.kind,bow?leadX:a.x,bow?leadZ:a.z,a.y+(a.level||0),yaw,1,
         {...a,time:t,yaw,standby,guarded,crown:a===lead,echo,duetAge,reduce:this.reduce,flash:a.flash*12});
-      if(a.kind==='bruiser'&&!spent)gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce);
+      if(a.kind==='bruiser'&&!spent)gloveSweep(d,a,this.actors[a.rigKey||a.kind].root,this.camera,path,this.reduce,a===lead);
     }
     if(f.city)d.surface(f.surface,f.height);
     if(f.backbeat){
       if(!this.roll)this.scene.add(this.roll=makeRoll());
       drawRoll(this.roll,d,f.backbeat,t,this.reduce);
     }
-    if(f.crownEcho)this.echoMarks(f.crownEcho,t);
+    // The next three notes take over the end of the lane only after the
+    // sweep no longer threatens Pip. Never paint over its active rail.
+    if(f.crownEcho&&(f.crownEcho.phase!=='spin'||lead.contacts.has(h)))
+      this.echoMarks(f.crownEcho,t);
     for(const w of f.rings){
       if(w.passed){
         if(!this.spentWaves.has(w))this.spentWaves.set(w,t);
@@ -1690,7 +1702,7 @@ export class View {
     if(h.hp&&h.y>=0&&due<.42&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'){
       const [cx,cy]=this.screen(h.x,.093,h.z);
       if(f.lesson?.label){
-        const y=min(850,cy+98);
+        const y=min(850,cy+156);
         const w=drawCatchCue(c,f.lesson,cx,y,this.reduce);
         reserve(cx,y,w,39);
       }
@@ -1763,6 +1775,7 @@ export class View {
     if(this.texts.length)for(const a of f.foes){
       if(a.phase==='die'&&a.p<.83)busy.push(this.box(a));
     }
+    if(f.compact)this.town.rescueTag(this,free,reserve);
     for(const e of this.texts){
       const [sx,sy]=this.screen(e.x,2.44,e.z);
       if(sx<-80||sx>1680||sy>1100)continue;
@@ -1770,8 +1783,12 @@ export class View {
       const w=c.measureText(e.label).width/2+13,h=35+.09*w;
       const x=clamp(sx,w+28,1572-w);
       const y=clamp(sy-120-112*(e.duration-e.time),110+h,848-h);
-      const spot=[[x,y],[x,y-80],[x,y-160],[sx-w-117,y+46],[sx+w+117,y+46],[x,sy+224]]
-        .find(([px,py])=>px>w+12&&px<1588-w&&py>94+h&&py<866-h&&free(px,py,w,h));
+      const options=[[x,y],[x,y-80],[x,y-160],[sx-w-117,y+46],[sx+w+117,y+46],[x,sy+224]];
+      if(f.crownDuel&&e.label==='SLIP!'){
+        const hero=busy[0],mid=(hero.top+hero.bottom)/2;
+        options.push([hero.left-20-w,mid],[hero.right+20+w,mid]);
+      }
+      const spot=options.find(([px,py])=>px>w+12&&px<1588-w&&py>94+h&&py<866-h&&free(px,py,w,h));
       if(!spot)continue;
       reserve(...spot,w,h);
       c.save();

@@ -63,9 +63,9 @@ test('an Encore already flying at a defender is no longer banked for the bell',(
   f.settle({p:deck,y:deck.y});
   f.tune(1);
   f.guide();
-  assert.match(f.tip,/Encore earns gold/);
+  assert.match(f.tip,/Gold note ready/);
   f.hero.riposte=f.hero.chord=0;
   for(const hand of f.hands)Object.assign(hand,{phase:'out',power:true});
   f.guide();
-  assert.match(f.tip,/Save a catch for gold/);
+  assert.match(f.tip,/Catch a hit for gold/);
 });

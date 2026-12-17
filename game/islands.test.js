@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Color,Scene} from 'three';
+import {Color,Scene,Vector3} from 'three';
 import {City} from './city.js';
 import {Song,finale} from './song.js';
 import {CityView} from './cityView.js';
 import {makeRecital} from './islesStage.js';
 import {JAB,HOOK,KO,ECHO} from './fight.js';
-import {voiceColors} from './palette.js';
+import {voiceColors,goldNote} from './palette.js';
 import {makeIslands} from './islands.js';
 import {yardFloor} from './yardFloor.js';
 import {yard} from './yard.js';
@@ -220,4 +220,69 @@ test('the concert changes from moonlight to sunset and restores the moon on retr
   stage.play(f,1,true);
   assert.ok(moon.visible);
   assert.deepEqual(moon.geometry.attributes.color.array,night);
+});
+
+test('the airborne note departs from the raised stand and carries only its own earned color',()=>{
+  const scene=new Scene(),view=new CityView(scene);
+  for(const gold of [true,false])for(const i of [0,1,2]){
+    const prior=7^(1<<i);
+    const f=new City(undefined,prior,0,i,true,true);
+    f.short={golden:prior};f.time=5;
+    const p=yard.decks[i];
+    const h=f.hero;
+    Object.assign(h,{x:p.bx,z:p.bz+.4,y:.67,riposte:gold?1:0});
+    f.tune(i);f.guide();
+    view.update(f,false,false);
+    const clasp=()=>scene.getObjectsByProperty('name','Broken clasp').filter(m=>m.visible);
+    assert.equal(clasp().length,2);
+    f.time+=.13;
+    view.update(f,false,false);
+    assert.equal(view.tagged.charged,gold);
+    const stand=view.tagged.m;
+    const start=stand.localToWorld(new Vector3(0,2.13,.12));
+    f.ring(gold);
+    view.update(f,false,false);
+    const note=scene.getObjectByName('Returning voice');
+    assert.ok(note.visible);
+    assert.ok(note.getWorldPosition(new Vector3()).distanceTo(start)<1e-5);
+    const color=new Color(),attr=note.geometry.attributes.color;
+    const paint=new Set();
+    for(let j=0;j<attr.count;j++)paint.add(color.fromBufferAttribute(attr,j).getHex());
+    assert.equal(paint.has(goldNote),gold);
+    if(!gold)assert.ok(paint.has(voiceColors[i]));
+    h.x+=4;h.z-=5;h.y=0;
+    view.update(f,false,false);
+    assert.ok(note.getWorldPosition(new Vector3()).distanceTo(start)<1e-5);
+    f.time+=.4;
+    view.update(f,false,false);
+    assert.equal(clasp().length,0);
+    assert.ok(note.getWorldPosition(new Vector3()).z<start.z);
+    view.update(f,false,true);
+    assert.ok(!note.visible);
+  }
+});
+
+test('the cage stays solid while waiting for input and opening it never leaves debris on retry',()=>{
+  const scene=new Scene(),view=new CityView(scene);
+  const f=new City(undefined,0,0,0,false,true);
+  f.time=50;
+  view.update(f,false,false);
+  assert.ok(view.tagged.intro);
+  assert.equal(view.tagged.id,0);
+  f.step({x:0,z:-1});
+  view.update(f,false,false);
+  assert.ok(view.tagged.intro);
+  f.time+=1;
+  view.update(f,false,false);
+  assert.equal(view.tagged,null);
+  f.tune(0);
+  view.update(f,false,false);
+  const count=()=>scene.getObjectsByProperty('name','Broken clasp').filter(m=>m.visible).length;
+  assert.equal(count(),2);
+  view.update(f,true,false);
+  assert.equal(count(),0);
+  view.update(f,false,true);
+  assert.equal(count(),0);
+  view.update(new City(undefined,0,0,0,false,true),false,false);
+  assert.equal(count(),0);
 });

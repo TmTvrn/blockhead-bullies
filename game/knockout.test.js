@@ -166,3 +166,16 @@ test('Pip drops both hands and can fire on a fresh attempt',()=>{
   model.pose({phase:'fire',side:-1,p:.6,time:0,hands:[{phase:'out'},{phase:'dock',age:1}]});
   assert.equal(mitt.visible,false);
 });
+
+test('a rear island knockout reveals the shocked face even in the first frozen frame',()=>{
+  const scene=new Scene(),view={scene,floor:{disk(){}},actors:{},isles:true};
+  const eye=new Vector3(0,.64,1).normalize();
+  for(const [kind,element] of [['bonk'],['die','kiln'],['vault','lava'],['walker','lava']]){
+    for(const yaw of [Math.PI,1.67,-1.67]){
+      View.prototype.actor.call(view,kind,0,0,0,yaw,1,
+        {kind,element,time:1,phase:'die',p:0,duration:KO.regular,yaw});
+      const face=scene.getObjectByName(kind).getObjectByName('face');
+      assert.ok(face.getWorldDirection(new Vector3()).dot(eye)>.54,kind);
+    }
+  }
+});

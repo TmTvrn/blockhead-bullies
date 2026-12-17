@@ -96,17 +96,23 @@ export const islandLines=[
 ];
 export const yardOpen=(mask,i)=>i===finale?mask===7:!(mask&1<<i);
 const singers=['Kit','Otto','Nell'];
+// Once both fists have left, only a pair actually aimed at this stand
+// keeps its note gold. A hit on a defender can open a bell without gold.
+export function goldReady(f,i){
+  return i<3&&f.surface.index===i&&f.ringing(i)&&
+    (f.hero.riposte>0||f.hands.some(hand=>hand.phase==='out'&&hand.power&&hand.bell===i));
+}
 export function yardTip(f){
   const h=f.hero,p=f.surface,i=p.index;
   if(!f.started)return 'X catches   ·   Move + X dashes   ·   Hold V to fire';
   // Teach the diamonds on the beach. After that they carry the timing
   // themselves. A salvo can change the hand state four times a second.
   if(!f.mask&&!f.tuned&&i===0&&!h.parry&&h.phase!=='dash'&&h.phase!=='stun'&&catchIn(f)<.42)
-    return 'Tap X as the diamonds meet';
+    return 'Tap X when the diamonds fill';
   if(f.bell){
     if(f.bell.index===finale)return 'V to challenge the Bruiser';
-    const charged=h.riposte>0||f.hands.some(hand=>hand.phase==='out'&&hand.power&&hand.bell===f.bell.index);
-    return 'V to free '+singers[f.bell.index]+'   ·   '+(charged?'Encore earns gold!':'Save a catch for gold');
+    const i=f.bell.index;
+    return 'V to free '+singers[i]+'   ·   '+(goldReady(f,i)?'Gold note ready!':'Catch a hit for gold');
   }
   // Warn on approach. A singer can still be talking as Pip reaches the gap.
   if(Math.abs(h.x-spring.x)<spring.w/2){
@@ -125,7 +131,7 @@ export function yardTip(f){
     'Catch one hit or KO a guard to unlock the triangle';
   if(f.mask===7)return 'Head north   ·   Find the Bruiser’s triangle';
   if(i!=null&&yardOpen(f.mask,i)){
-    if(f.ringing(i))return 'Follow the mint arrows   ·   V near '+singers[i];
+    if(f.ringing(i))return (h.riposte>0?'Save your shot for gold':'Follow the mint arrows')+'   ·   V near '+singers[i];
     if(i===0)return 'Catch a hammer or beat a guard   ·   Jump the claws';
     if(i===1)return 'Jump the saws   ·   Fire after a catch or KO a guard';
     if(f.foes.some(a=>a.element==='lava'&&a.shots&&a.hp&&(a.phase==='strike'||a.phase==='wind')))

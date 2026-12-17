@@ -313,8 +313,11 @@ export class City extends Fight {
     }
     this.mask|=bit(i);this.voices=count(this.mask);this.checkpoint=i;
     this.sungAt=this.time;
+    // The note leaves the raised stand exactly where the hands touched
+    // it. Sprinting away or jumping after the rescue mustn't drag it.
+    if(this.compact)this.ringFrom={x:h.x,y:h.y,z:h.z,age:this.opened===i?this.time-this.openedAt:Infinity};
     h.hp=min(MAX_HP,h.hp+1);h.inv=max(h.inv,.64);
-    this.event('rescue',bell,route[i].name.toUpperCase()+'!');
+    this.event('rescue',bell,route[i].name.toUpperCase()+(gold?' + GOLD!':'!'));
     if(gold)this.event('goldNote',bell,'',1+i);
     const line=this.compact&&this.mask===7?'His triangle! That’s how we call him!':
       gold&&this.short?.golden===bit(i)?'A gold note! You saved that catch for me!':
@@ -347,7 +350,9 @@ export class City extends Fight {
       }
       return;
     }
-    if(input.x||input.z||input.hit||input.jump||input.parry||input.dash)this.started=true;
+    if(!this.started&&(input.x||input.z||input.hit||input.jump||input.parry||input.dash)){
+      this.started=true;this.startedAt=this.time;
+    }
     patrol(this);
     this.guide();
     this.player(input,dt);

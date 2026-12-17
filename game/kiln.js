@@ -35,15 +35,17 @@ export function buildKiln(part,body,face){
   const head=part(belly,({box})=>box(gold,0,0,0,1.16,1.16,1.16));
   const act=face(head,1.16,undefined,'kiln');
   const sides=[-1,1].map(s=>{
-    const bellows=part(belly,({drum})=>{
+    const bellows=part(belly,({drum,poly})=>{
       // Sawtooth folds terminate in broad red end plates.
       for(let i=0;i<2;i++){
         drum(ink,.118+i*.43,0,0,.42,.67,.236,6,0,0,-PI/2);
         drum(blue,.333+i*.43,0,0,.67,.42,.194,6,0,0,-PI/2);
       }
       drum(red,.938,0,0,.682,.65,.227,6,0,0,-PI/2);
-      drum(ink,1.068,0,0,.4,.4,.056,6,0,0,-PI/2);
-      drum(gold,1.1,0,0,.218,.218,.034,6,0,0,-PI/2);
+      // The vent's flame stays visible when the firebox turns away.
+      drum(ink,1.068,0,0,.527,.527,.056,6,0,0,-PI/2);
+      poly(gold,[-.31,-.148,-.32,.163,-.178,.05,-.031,.399,.153,.05,.315,.155,
+        .31,-.148,.143,-.307,-.143,-.307],0,0,1.102,0,0,PI/2);
     },.689*s,0,0);
     bellows.name='bellows';
     const boot=part(body,({shell})=>{
