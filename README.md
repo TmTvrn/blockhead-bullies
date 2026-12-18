@@ -6,6 +6,16 @@ A flat-shaded arcade brawler about reading an enemy’s next move from its shape
 
 **Start with the [current roster](ROSTER.md)** for the six favorites, the redesign queue and the ideas worth carrying forward. [HANDOFF.md](HANDOFF.md) covers the visual direction and prompt templates.
 
+## Playable Game (`game/`)
+
+The browser prototype lives under [`game/`](game/README.md) with Crash Isles, City, Arcade, Practice, and Watch Demo modes. From `game/` with Node.js 22+:
+
+```sh
+npm ci && npm test && npm run build
+```
+
+Open `game/dist/index.html` in a WebGL 2 browser. Design and QA docs: [Game README](game/README.md) · [Crash Isles level design](game/docs/LEVEL_DESIGN.md) · [Playtest gauntlet rubric](game/docs/GAUNTLET.md).
+
 ## Character references
 
 | Bell Wizard | Sawblade Arm Dasher | Helicopter Prop Imp |
