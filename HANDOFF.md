@@ -2,6 +2,8 @@
 
 Read the [character review](ROSTER.md) first. It records the current votes and separates the design proposals from the approved references. The original wave catalogs and contact sheets preserve earlier explorations, including retired characters.
 
+> **Status note:** [`game/`](game/README.md) now implements the playable WebGL 2 prototype featuring **Pip** and the **Crash Isles**, **City**, and **Arcade** modes (plus Practice and Watch Demo). The original art-bible direction, prompt templates, and next-test notes below are preserved as the baseline reference.
+
 ## 1. Current direction
 
 - **Shape and color.** Start with massive, flat-shaded, untextured geometric forms. Use primary red, cobalt blue, bright yellow and crisp black. Keep the 1993 arcade economy of shapes even when a character has moving parts.

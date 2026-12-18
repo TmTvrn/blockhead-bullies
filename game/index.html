@@ -35,7 +35,7 @@
 <section id="album" hidden>
   <div class="bill"><h3><span id="hour">11:59 PM</span> &nbsp; / &nbsp; <span id="saved">0</span> of 24 voices</h3>
     <h2>The Stolen Chorus</h2>
-    <div id="songs" aria-label="Rescue route"></div>
+    <div id="songs" role="group" aria-label="Rescue route"></div>
     <button id="finale">Midnight &nbsp; ★ &nbsp; Finale</button>
   </div>
   <div class="sleeve"><h3 id="place"></h3><h2 id="goal"></h2><p id="lore"></p></div>
@@ -75,17 +75,17 @@
   </div>
   <div id="touch"><button id="touchMap" hidden>Map</button><div id="stick"><div></div></div><button id="jump">Jump</button><button id="punch">Shoot</button><button id="parry">Prism</button></div>
 </section>
-<section id="modal" hidden>
+<section id="modal" role="dialog" aria-modal="true" aria-labelledby="banner" hidden>
   <h3 id="result"></h3><h2 id="banner"></h2>
   <div id="recap"></div>
   <div id="pauseKeys"></div>
   <div class="actions"><button id="again" class="gold">Continue</button><button id="reset">Retry</button><button id="menu" class="back">Menu</button></div>
 </section>
 <nav>
-<button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 32 32"><path fill="currentColor" d="M2 11h6l8-7v24l-8-7H2z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="3" d="M19 10q6 6 0 12m5-17q11 11 0 22"/></svg></button>
+<button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 11h6l8-7v24l-8-7H2z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="3" d="M19 10q6 6 0 12m5-17q11 11 0 22"/></svg></button>
 <button id="pause" title="Pause (Escape)" aria-label="Pause" hidden>Ⅱ</button>
 </nav>
-<div id="error" hidden>WebGL 2 is unavailable. Open this file in a browser with hardware acceleration enabled.</div>
+<div id="error" role="alert" hidden>WebGL 2 is unavailable. Open this file in a browser with hardware acceleration enabled.</div>
 </main>
 <!--SCRIPT-->
 </body>

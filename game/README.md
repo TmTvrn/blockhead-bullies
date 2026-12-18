@@ -14,7 +14,7 @@ npm run build
 
 Double-click `dist/index.html` in a WebGL 2 browser. To choose a different destination, run `npm run build -- "/path/to/Blockhead Bullies Arcade.html"`. Keep dependencies and builds out of Git. The distributable includes the Three.js license.
 
-See the [Crash Isles level design notes](LEVEL_DESIGN.md) for the route, design sources and first-play questions.
+See the [Crash Isles level design notes](docs/LEVEL_DESIGN.md) for the route, design sources and first-play questions.
 
 ## First run
 
@@ -103,8 +103,7 @@ Try catching the four landings in **Practice → Rocket Vault**. Listen for the 
 
 ## Character design
 
-The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 18 faces, including both Pole Pals. The mask for each character defines its own eyelids, tooth spacing, tilt and reaction shapes. The Mimic keeps a working jaw and Death Roll keeps its skull. A knockout turns surprise into crossed eyes, separates the moving parts and bounces the head into a musical chord. On Pip’s last hit the mitts drop one beat apart and the tuning fork sags.
-
+The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 20 faces, including both Pole Pals. The mask for each character defines its own eyelids, tooth spacing, tilt and reaction shapes. The Mimic keeps a working jaw and Death Roll keeps its skull. A knockout turns surprise into crossed eyes, separates the moving parts and bounces the head into a musical chord. On Pip’s last hit the mitts drop one beat apart and the tuning fork sags.
 
 [IBM’s pictogram guide](https://www.ibm.com/design/language/iconography/pictograms/design/) suggests consistent proportions and deliberate detail at small sizes. Pip repeats the same broad cuts on the helmet and boots. [Anthony Wong’s posing lesson](https://www.animationmentor.com/blog/tutorial-building-appealing-character-poses-for-animation/) shows how the camera and negative space affect readability. The mitts separate in profile, the fork stays visible from behind and the eyes compress during recoil. Check these as solid silhouettes at gameplay scale. The previous model used 432 triangles. Pip uses 214 including both hands.
 
@@ -116,15 +115,23 @@ The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 18
 
 ## Development and pacing
 
-- `fight.js` runs combat at 120 fixed steps per second. `dash.js` integrates travel and records the path for the ribbons. `hands.js` owns the two physical projectiles. `timing.js` projects incoming attacks for display only.
-- `yard.js`, `yardFloor.js` and `islands.js` define the compact layout, platform meshes and scenery. `course.js` owns patrols and machinery timing. `machinery.js`, `sawRail.js` and `crownSweep.js` pose the moving parts.
-- `kiln.js` and `spellguard.js` define the two island specialists. The launchers in `rockets.js` use the same shot paths and impact times as Arcade. Only the airborne pieces and effects change.
-- `song.js` arranges the challenge replays and finale. `relay.js` controls jumps, moving keys and the returning call. `demo.js` drives ordinary controls.
-- `city.js` shares the walking surfaces and gates with `cityView.js` and its map. Street combat uses world coordinates. Each patrol has bounds on a deck or bridge. `landmarks.js` builds the six animated skyline models. Districts load on approach and are reused on return.
-- `cast.js`, `faces.js` and `knockout.js` own the rigs, expressions and finish poses. `room.js` builds the two static batches in Arcade. `relayView.js` builds the rescue keys. The City audience uses one instanced draw. The three Crash Isles singers each carry their own crest. `view.js` handles cameras and overlays. `prism.js` builds a closed shell with 20 hexagonal panes and 12 pentagonal joints. The single 180-triangle mesh draws the rear and front in two passes. Its shader uses the triangle edges to draw the colored seams without textures.
-- `audio.js` synthesizes the score, a growing 24-note countermelody and the effects. `main.js` owns menus, controls and saves.
-- Run `npm test` for full-route simulation, controls, guard timing, friendly fire and movement checks. The tests play Crash Isles and City in both directions. The longer timings from `song.test.js` measure the optional challenge scores. The one-hour target still needs a larger campaign and human playtesting.
-- Run `node --input-type=module -e "import {measure} from './measure.mjs'; console.log(measure())"` for Arcade timings with several input policies. These include 20 Hz polling with periodic 150 ms defensive delays.
-- For optional Chrome checks, set `PLAYWRIGHT_PATH` to an installed Playwright package and `CHROME_PATH` to a Chromium executable. Run `node capture.mjs`. The separate QA page checks Crash Isles through its curtain call, the City save and reload path, demo exclusion, keyboard parity, takeover, all Story stops and both cameras. Captures stay under `dist/qa/`. The offline build excludes the test driver.
-- For the scored [Crash Isles gauntlet](GAUNTLET.md), run `node capture.mjs dist/gauntlet --gauntlet` with the same Chrome settings. From a fresh offline browser the pilot takes the spring, crosses to Lava Launch, picks up the heart and fights the Bruiser. It samples the first matching gameplay events and repeats on a clean page. The check compares simulation and HUD snapshots and verifies the rendered boss bar against HP. Read `telemetry.json` alongside the numbered PNGs. Timings include software rendering overhead and cannot predict hardware frame rate.
-- Add `--continuous` to the gauntlet command to submit every fourth simulation step and each exact checkpoint to WebGL. This advances the camera, pose blends and effects between screenshots. The two passes record their own peak draw, resource and buffer counts under `continuous` in the report. The 30 Hz sampling rate describes the test cadence. Hardware frame rates need a separate measurement.
+- `src/core/`: shared constants and helpers (`math.js`, `palette.js`, `timing.js` attack projection for display only, `voiceMotifs.js`).
+- `src/combat/`: `fight.js` runs combat at 120 fixed steps per second; `dash.js` integrates travel and records the path for ribbons; `hands.js` owns the two physical projectiles; `demo.js` drives ordinary controls; `backbeat.js`, `kiln.js`, `poles.js`, `rotor.js`, and `spellguard.js` implement specialist encounters and attacks.
+- `src/world/`: `yard.js` defines the compact Crash Isles layout; `course.js` owns patrols and machinery timing; `song.js` arranges the challenge replays and finale; `relay.js` controls jumps, moving keys, and the returning call; `city.js` shares walking surfaces and gates with the renderer and map; `soundcheck.js` runs the keyboard practice crossing; `crownSweepSim.js` and `sawRailMath.js` hold world simulation math.
+- `src/render/`: `cast.js`, `faces.js`, and `knockout.js` own rigs, expressions, and finish poses; `room.js` builds the two static batches in Arcade; `relayView.js`, `backbeatView.js`, and `soundcheckView.js` render musical props; `yardFloor.js`, `islands.js`, `islesStage.js`, `machinery.js`, `sawRail.js`, `crownSweep.js`, `crownFacade.js`, `crownFx.js`, `rockets.js`, `cityView.js`, `landmarks.js`, and `overture.js` stage the environments and moving parts; `geometry.js` holds shared solid builders; `view.js` handles cameras and overlays; `prism.js` builds the 180-triangle hex/pentagonal shield shell.
+- `src/audio/`: `audio.js` synthesizes the score, a growing 24-note countermelody, and effects.
+- `src/ui/`: `logo.js`, `marquee.js`, `catchCue.js`, `firstCatch.js`, `playbill.js`, `style.css`, and `playbill.css`.
+- `src/qa/`: `coursePilot.js` and `gauntlet.js` (development-only drivers excluded from production builds).
+- `src/main.js` and `index.html`: menus, controls, saves, and offline HTML shell.
+- `scripts/`: `build.mjs`, `measure.mjs`, `capture.mjs`, and `judge.mjs`.
+- `docs/`: `LEVEL_DESIGN.md` and `GAUNTLET.md`.
+- `test/`: unit and full-route simulation tests (`*.test.js` plus shared `helpers.js`).
+
+### Checks and tools
+
+- Run `npm test` for full-route simulation, controls, guard timing, friendly fire and movement checks. The tests play Crash Isles and City in both directions. The longer timings from `test/song.test.js` measure the optional challenge scores. The one-hour target still needs a larger campaign and human playtesting.
+- Run `npm run lint` to run ESLint across `src/`, `scripts/`, and `test/`, or `npm run check` to run lint, tests, and the production build together.
+- Run `npm run measure` for Arcade timings with several input policies. These include 20 Hz polling with periodic 150 ms defensive delays.
+- For optional Chrome checks, set `PLAYWRIGHT_PATH` to an installed Playwright package and `CHROME_PATH` to a Chromium executable, then run `npm run capture`. The separate QA page checks Crash Isles through its curtain call, the City save and reload path, demo exclusion, keyboard parity, takeover, all Story stops and both cameras. Captures stay under `dist/qa/`. The offline build excludes the test driver.
+- For the scored [Crash Isles gauntlet](docs/GAUNTLET.md), run `npm run gauntlet` with the same Chrome settings. From a fresh offline browser the pilot takes the spring, crosses to Lava Launch, picks up the heart and fights the Bruiser. It samples the first matching gameplay events and repeats on a clean page. The check compares simulation and HUD snapshots and verifies the rendered boss bar against HP. Read `telemetry.json` alongside the numbered PNGs. Timings include software rendering overhead and cannot predict hardware frame rate.
+- Run `npm run gauntlet:continuous` to submit every fourth simulation step and each exact checkpoint to WebGL. This advances the camera, pose blends and effects between screenshots. The two passes record their own peak draw, resource and buffer counts under `continuous` in the report. The 30 Hz sampling rate describes the test cadence. Hardware frame rates need a separate measurement.

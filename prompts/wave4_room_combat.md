@@ -24,7 +24,7 @@
 Low-poly 3D 1993 arcade video game key art and title screen render for the game titled "BLOCKHEAD BULLIES", matching the exact 1993 flat-shaded untextured geometric style of the reference image. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, massive oversized chunky blocky shapes. Centered across the upper third is bold chunky 3D extruded geometric blocky lettering reading "BLOCKHEAD BULLIES" in bright yellow with crisp cobalt-blue extruded sides and thick black outline bevels. Below the logo, the exact red-yellow-blue geometric golem brute from the reference image strikes a cocky fighting pose in the foreground flanked by two cheeky yellow-headed chunky minions (a red flying drill bomber and a blue 4-tube rocket walker) popping vibrantly against a contrasting secondary-palette background room of muted sage-green, burnt-orange, teal, and deep-violet geometric arches and pillars under a soft lavender sky. Crisp bright 1993 Sega arcade lighting. No extra UI buttons or watermarks. Wide 16:9 key art.
 ```
 
-### 1.2 FPS: Drill Corridor (`16:9`, `Ref: flying_drill_bomber`)
+### 1.2 FPS: Drill Corridor (`16:9`, `Ref: flying_drill_bomber` — retired in `cc7c4ff`, see [Wave 3 catalog](wave3_expressions_contrast.md))
 
 ![FPS Drill Corridor](../assets/wave4/fps_drill_corridor.jpg)
 
@@ -56,7 +56,7 @@ Low-poly 3D video game FIRST-PERSON POV gameplay screenshot render from the play
 Low-poly 3D video game FIRST-PERSON POV gameplay screenshot render from the player's eye level inside a narrow enclosed geometric stone corridor, with the bold primary red, cobalt blue, and bright yellow bellows blast puffer enemy from the reference image puffed up huge right in front of the camera about to unleash a shockwave blast straight at the viewer. Style: 1993 arcade flat-shaded polygons, no textures at all, hard-edged facets, bold flat colours, extremely low polygon count, massive oversized chunky blocky shapes. Its red accordion-pleated body fills the hallway width, yellow arms thrown up, panicked shocked yellow face with wide-open hexagonal black shout-mouth aimed directly at the camera. The narrow enclosed corridor uses STRICTLY the opposite secondary color wheel palette — muted sage-green stone floor, deep-violet arched ceiling ribs, warm terracotta-orange wall alcoves, and emerald-teal corner pillars (strictly NO red, blue, or yellow in the corridor architecture). No HUD, no hands, no text, no UI elements. Crisp even 1993 arcade lighting. Wide 16:9 first-person perspective.
 ```
 
-### 1.6 TPS: Golem & Anvil Chamber (`16:9`, `Ref: IMG_0416 + anvil_slam_hopper`)
+### 1.6 TPS: Golem & Anvil Chamber (`16:9`, `Ref: IMG_0416 + anvil_slam_hopper` — retired in `cc7c4ff`, see [Wave 3 catalog](wave3_expressions_contrast.md))
 
 ![TPS Golem Chamber](../assets/wave4/tps_golem_chamber.jpg)
 

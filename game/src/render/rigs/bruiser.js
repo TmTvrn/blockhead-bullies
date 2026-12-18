@@ -1,0 +1,256 @@
+import * as T from 'three';
+import {classic} from '../../core/palette.js';
+import {JAB,HOOK} from '../../combat/fight.js';
+import {punchPath,uncoil} from '../crownFx.js';
+import {
+  PI,sin,cos,max,min,half,sides,ease,pulse,beat,recoil,
+  ice,ink,joint,shape
+} from './builder.js';
+
+const {red,blue,gold}=classic;
+
+export function buildBruiser(part,body,face){
+  const arm=new T.Vector3(),unwind=new T.Quaternion();
+  // Four triangular flaps meet at one point. Open the same hinges into a sliding net.
+  const chest=part(body,({box})=>{
+    for(const d of sides){
+      box(red,0,0,.779*d,1.864,.175,.31);
+      box(red,d*.779,0,0,.31,.175,1.256);
+    }
+    box(0xa21831,0,-.07,0,1.26,.042,1.26);
+  });
+  const head=part(chest,({box})=>box(gold,0,0,0,.775,.775,.775),0,.349,0);
+  const act=face(head,.775);
+  head.rotation.order='YXZ';
+  const wings=[];
+  for(let i=0;i<4;i++){
+    const corner=joint(chest);
+    corner.rotation.y=i*half;
+    wings.push(part(corner,({poly})=>{
+      poly(red,[-.929,0,.929,0,0,-2.052],-.049,.098);
+    },0,-.049,.914));
+  }
+  const limbs=sides.map(d=>{
+    const shoulder=joint(chest,d*.759,-.281,0);
+    const stem=part(shoulder,({drum})=>{
+      drum(red,d*.297,0,0,.234,.234,.806,5,0,0,half);
+    });
+    const fist=part(shoulder,({drum})=>{
+      drum(blue,0,0,0,.516,.516,.42,6,0,0,half);
+    },.819*d);
+    fist.name=d<0?'jabGlove':'hookGlove';
+    // The cuff locks over the blue fist on the first guarded frame.
+    // Swap the baked shape so the glove still takes one draw and stays
+    // a single piece during the final knockout.
+    const bare=fist.geometry;
+    const cuff=shape('crown-cuff/'+d,({drum})=>{
+      drum(blue,0,0,0,.564,.564,.56,6,0,0,half);
+      drum(ink,d*.08,0,0,.602,.602,.245,6,0,0,half);
+      drum(ice,d*.08,0,0,.612,.612,.142,6,0,0,half);
+      drum(ink,d*.31,0,0,.563,.563,.095,6,0,0,half);
+      drum(ice,d*.376,0,0,.467,.467,.053,6,0,0,half);
+      drum(blue,d*.409,0,0,.32,.32,.059,6,0,0,half);
+    });
+    const foot=part(chest,({drum})=>{
+      drum(red,0,-.079,0,.146,.21,.249,5);
+      drum(gold,0,-.523,0,0,.174,.682,4);
+    },.341*d,-1.349,0);
+    return {d,shoulder,stem,fist,foot,bare,cuff};
+  });
+  return (t,k,p,m,w,c)=>{
+    const {mode,anger,roar,tuck}=c, recover=k==='recover';
+    // Hit-stop holds the wince at age zero. The second beat can continue
+    // from a caught hook into its opening, but never through the next tell.
+    const age=c.duetAge;
+    const duet=age>=0&&age<.42&&c.echo<0&&(k==='idle'||recover&&mode!=='flat'||
+      c.deflected&&(k==='jab'||k==='hook'));
+    const crush=duet?1-ease((age-.021)/.07):0;
+    const spring=duet&&!c.reduce?beat(age,.021,.13,.158,.314):0;
+    const settle=duet&&!c.reduce?beat(age,.265,.333,.34,.42):0;
+    const press=(c.reduce?.36:1)*crush+.23*settle;
+    const jolt=press+spring;
+    // A caught punch is spent, but a second punch may still follow. Fold
+    // the striking arm up and back without moving the upcoming attack.
+    const blocked=c.deflected&&(k==='jab'||k==='hook')?ease((c.time-c.deflectAt)/.057):0;
+    const recoilArm=blocked*(1-ease((p-.74)/.26));
+    const jab=k==='jab'||k==='strike'?pulse(p,JAB.start,JAB.end)*(1-blocked):0;
+    const hook=k==='hook'?pulse(p,HOOK.start,HOOK.end)*(1-blocked):0;
+    const firing=max(jab,hook);
+    const cock=mode==='hook'||k==='hook'?1:-1;
+    const loading=k==='wind'&&(mode==='jab'||mode==='hook');
+    const load=loading?ease(p/.51):k==='jab'||k==='hook'?1-ease(p/(cock<0?JAB.start:HOOK.start)):
+      mode==='spin'||mode==='flat'?0:w;
+    const follow=recover&&(mode==='hook'||mode==='jab')?pulse(p,.224,.54):0;
+    const coil=mode==='spin'&&k==='wind'?w:k==='spin'?1-(c.crown&&!c.reduce?uncoil(p):ease(p/.18)):0;
+    const spin=k==='spin'?pulse(p,.14,.874):0;
+    const flat=k==='flat' ? .64+.36*ease(p/.145):k==='wind'&&mode==='flat' ? .64*w:
+      recover&&mode==='flat'?1-ease((p-.168)/.376):0;
+    const refold=recover&&mode==='flat'?beat(p,.411,.574,.603,.94):0;
+    const count=c.echo;
+    const bound=k==='bound'?sin(PI*min(1,p/.84)):0;
+    const clap=count>=0?beat(count,.73,.983,1.014,1.23):0;
+    const lift=count>=0?beat(count,.008,.59,.74,.976):0;
+    const flop=recover&&mode==='spin'&&count<0?pulse(p,.263,.571):0;
+    const reel=recover&&mode==='spin'?recoil(p,2.19):0;
+    const inhale=k==='roar'?beat(p,0,.143,.182,.358):0;
+    const shake=roar*sin(38*t);
+    // Wind the arms wide, then throw both fists up on the shockwave.
+    const cheer=k==='roar'?beat(p,.528,.67,.729,.893):0;
+    const free=1-max(load,coil,spin,flat,roar,firing);
+    const stomp=m*Math.abs(sin(t*5));
+    chest.position.y=2.147+.064*stomp-.123*load-.23*spin-1.889*flat-(.267-.119*anger)*flop+.075*follow+
+      .255*sin(PI*flop)+.495*sin(PI*flat)+.142*refold+.313*roar-.194*inhale+.044*shake;
+    const turn=k==='spin'?(6+2*anger)*PI*ease(p):0;
+    // Retract the shoulder on the loaded side. Drive it through the
+    // centerline on release while the head tracks the promised strike.
+    const twist=(cock>0?.72:-.51)*load+.57*jab-(.15+.78*ease(p/HOOK.end))*hook;
+    chest.rotation.set(.068*(1-flat)+.127*firing-.185*roar+.1*inhale-.19*recoilArm+.11*spin,
+      -1.594*coil+twist+turn+.174*reel,
+      (cock>0?-.07:-.17)*load+1.454*flop+.074*shake+.146*follow+.21*recoilArm*cock+.137*spin);
+    chest.scale.set(1-.265*flat+.128*roar,1-.764*flat+.087*roar,1-.265*flat);
+    for(const flap of wings)flap.rotation.x=.461-2.032*flat-.094*roar;
+    // Keep the head looking down the lane while the pyramid spins independently.
+    // On Unfold the face hinges up to become the centre tile of the sliding net.
+    const size=1.132+.178*anger+.147*roar+.082*cheer+.219*flat;
+    const bank=.5*(1-cos(c.yaw));
+    const pitch=-.382-.79*bank-.126*anger+.112*refold;
+    head.position.y=.498-.049*load+.111*anger+.133*roar-.074*inhale+.079*flat;
+    head.scale.setScalar(size);
+    head.rotation.set(pitch*(1-flat)-1.47*flat-.068*roar+.03*shake,
+      -.96*twist+.11*follow+1.51*coil-turn-(.676+.39*recoilArm)*sin(c.yaw),
+      .052*sin(3*t)*free+.211*flop+.244*reel-.226*follow);
+    if(bound){
+      const tilt=Math.sign(c.yaw)*bound;
+      chest.rotation.z+=.29*tilt;
+      chest.rotation.x+=.14*bound;
+      head.rotation.z-=.41*tilt;
+      head.rotation.x-=.19*bound;
+      head.rotation.y-=.38*c.yaw*bound;
+    }
+    // The head faces the audience while the gloves describe the spin.
+    // Wait for yaw to lock before blending through a possible ±π seam.
+    if(c.crown&&mode==='spin'){
+      const faceOn=k==='wind'?ease((p-.51)/.26):k==='spin'?1:
+        recover?1-ease(p/(count>=0?.23:.13)):0;
+      head.rotation.x+=(-.65-head.rotation.x)*faceOn;
+      head.rotation.y+=(-chest.rotation.y-c.yaw+.25*sin(c.yaw)-head.rotation.y)*faceOn;
+      head.position.y+=.14*faceOn;
+    }
+    if(k==='bow'){
+      const nod=beat(p,.12,.34,.47,.73);
+      chest.rotation.x+=.58*nod;
+      chest.position.y-=.34*nod;
+      chest.position.z=.33*nod;
+    }else chest.position.z=0;
+    // The chorus folds the hinged panels back into a pyramid.
+    // The head pops into place on the high D.
+    const repair=k==='bow'&&c.triangle&&!c.reduce&&t<.76;
+    const down=repair?1-ease((t-.065)/.29):0;
+    const loose=repair?1-ease((t-.23)/.22):0;
+    if(repair){
+      const up=beat(t,.105,.26,.31,.44),pop=beat(t,.358,.492,.514,.623);
+      chest.position.y+=.27*up-1.26*down;
+      chest.rotation.x-=.068*down;
+      for(const flap of wings)flap.rotation.x-=2.032*(1-ease((t-.163)/.238));
+      head.position.y+=.57*pop-.12*down;
+      head.rotation.z+=.34*(1-ease((t-.298)/.215))-.19*pop;
+      head.scale.multiplyScalar(1+.15*pop-.086*beat(t,.515,.544,.553,.692));
+    }
+    const marquee=k==='marquee',bar=p*8;
+    const call=marquee?beat(bar,3.62,4.16,4.58,5.6):0;
+    const answer=marquee?beat(bar,5.35,5.86,6.02,6.65):0;
+    if(marquee){
+      chest.rotation.z=.072-.147*call+.098*answer;
+      chest.rotation.y=-.14+.375*call-.276*answer;
+      head.rotation.y-=chest.rotation.y*.9;
+      head.rotation.z=-.053+.11*call-.091*answer;
+      chest.position.y-=.104*answer;
+      head.scale.multiplyScalar(1.057);
+    }
+    if(count>=0){
+      // Conduct with both hands, then crack the stage on the downbeat.
+      chest.position.y+=.19*lift-.397*clap;
+      chest.rotation.x+=.28*clap;
+      chest.scale.y*=1+.052*lift-.15*clap;
+      head.rotation.z+=.143*lift;
+    }
+    chest.position.x=0;
+    if(duet){
+      // Pitch the pyramid along the shot without moving its floor anchor.
+      // Open both shoulders toward the camera and let the head lag behind.
+      const side=sin(c.duetYaw-c.yaw),ahead=cos(c.duetYaw-c.yaw);
+      const bend=.32*spring-.13*press,open=-.68*sin(c.yaw)*jolt;
+      chest.position.x=side*.48*spring;
+      chest.position.z=ahead*.48*spring;
+      chest.position.y+=.45*spring-.5*press;
+      chest.scale.x*=1+.22*press;
+      chest.scale.y*=1-.255*press+.118*spring;
+      chest.scale.z*=1+.16*press;
+      chest.rotation.x+=ahead*bend;
+      chest.rotation.z-=side*bend;
+      chest.rotation.y+=open;
+      head.position.y+=.145*spring;
+      head.scale.multiplyScalar(1+.173*jolt);
+      head.rotation.x-=.77*ahead*bend;
+      head.rotation.y-=.81*open;
+      head.rotation.z+=side*bend-.18*spring;
+    }
+    if(repair&&t<.535)act(t<.26?'dazed':'shock');
+    else if(duet&&age<.35)act(age<.052?'stun':age<.26?'shock':'dazed');
+    else act(clap>.52?'bellow':lift>.23?'smug':call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
+      anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
+    for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
+      fist.geometry=c.guarded?cuff:bare;
+      const pull=load*(d===cock?1:-.72);
+      // The costume is reused after the curtain. Quaternion blends can
+      // rotate the unused axes too, so author the whole pose every time.
+      shoulder.rotation.x=0;
+      foot.rotation.y=0;
+      shoulder.rotation.y=-d*(.102+.061*sin(t*4)*d*free-.566*pull+.501*inhale);
+      shoulder.rotation.z=d*(.066+.104*sin(t*5+d)*free+.385*pull+
+        .674*roar+.341*cheer+.068*shake+.245*anger*(1-max(flat,spin,coil,firing,roar))+.325*tuck-.371*follow+
+        (d===cock?.91:-.36)*recoilArm);
+      shoulder.rotation.z+=d*(.83*lift-1.347*clap);
+      if(k==='bow'&&d>0&&c.triangle)shoulder.rotation.z+=.49;
+      let stretch=1+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale+.26*lift+.47*clap;
+      if(k==='bow'&&d>0&&c.triangle)stretch+=.62;
+      if(d===cock&&(loading||k==='jab'||k==='hook'||k==='strike')){
+        // Solve the telescoping arm in shoulder space. Body twist must
+        // never bend the jab or pull the hook away from the painted arc.
+        const end=d<0?JAB.end:HOOK.end;
+        const weight=loading?load:(1-blocked)*(1-ease((p-end)/(1-end)));
+        punchPath(arm,d<0,loading?0:p).sub(chest.position)
+          .applyQuaternion(unwind.copy(chest.quaternion).invert()).sub(shoulder.position);
+        shoulder.rotation.y+=(Math.atan2(-d*arm.z,d*arm.x)-shoulder.rotation.y)*weight;
+        shoulder.rotation.z+=(Math.atan2(d*arm.y,Math.hypot(arm.x,arm.z))-shoulder.rotation.z)*weight;
+        stretch+=(1+(arm.length()-.788)/.716-stretch)*weight;
+      }
+      if(duet){
+        shoulder.rotation.y*=1-jolt;
+        shoulder.rotation.z=shoulder.rotation.z*(1-jolt)+d*(.87*spring-.41*press);
+        stretch+=.41*spring+.23*press;
+      }
+      stem.scale.x=stretch;
+      fist.position.x=d*(.788+.716*(stretch-1));
+      fist.rotation.x=.384*pull*d+(k==='spin'?p*4*PI:0)+.543*roar;
+      fist.scale.setScalar(1+.212*anger+.185*roar+(d===cock?.155*load+.113*firing:0));
+      foot.rotation.z=d*(.452+.493*spin+.249*roar+.43*spring);
+      foot.rotation.x=.503*m*d*sin(t*11)+spin*1.32+coil+.884*tuck+.531*reel*d;
+      foot.position.y=-1.349+.21*load+.31*spin+1.198*flat+.132*m*max(0,d*sin(t*11))+.284*inhale+.24*press;
+      if(repair){
+        foot.position.y+=1.17*down;
+        foot.rotation.z+=.87*d*down;
+        shoulder.rotation.z+=d*(.31*down-(d>0?.49:0)*loose-.49*beat(t,.207,.29,.33,.48));
+        stem.scale.x*=1-.999*loose;
+        fist.position.x+=d*(d>0?.14:.61)*loose;
+        fist.rotation.x+=d*2.35*loose;
+      }
+      if(marquee){
+        const up=d>0?1-call:call;
+        shoulder.rotation.z=d*(.39+up*.42+.2*answer+.07*sin(bar*PI+d));
+        shoulder.rotation.y=-d*(.39+.39*up);
+        fist.scale.setScalar(1.13+.094*up);
+      }
+    }
+  };
+}
