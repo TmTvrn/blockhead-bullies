@@ -101,7 +101,7 @@ export class View {
     this.renderer.dispose();
   }
   size(){
-    const c=this.renderer.domElement,dpr=min(devicePixelRatio,2,2048/max(1,c.clientWidth));
+    const c=this.renderer.domElement,dpr=min(devicePixelRatio,2,2048/max(1,c.clientWidth))*(this.sharp??1);
     this.renderer.setSize(max(1,c.clientWidth*dpr),max(1,c.clientHeight*dpr),false);
   }
   clear(){

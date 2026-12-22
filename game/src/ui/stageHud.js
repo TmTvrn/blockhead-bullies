@@ -1,7 +1,7 @@
 // Spring Valley's interface. Pip's things are round, ivory, mint and ink.
 // The bullies' things are square. update() runs every frame, so it only
 // writes to the DOM when a value has changed.
-import {icons} from './stageInput.js';
+import {gamepads,icons} from './stageInput.js';
 
 export const HEALTH=6;
 
@@ -267,7 +267,7 @@ export function makeStageHud(host,{device='keys',release}={}){
 
   function padState(){
     const down=new Set();
-    for(const g of win.navigator.getGamepads?.()??[]){
+    for(const g of gamepads(win)){
       if(!g?.connected)continue;
       const b=i=>!!g.buttons[i]?.pressed;
       if(b(12)||b(14)||g.axes[1]<-.6||g.axes[0]<-.6)down.add('prev');

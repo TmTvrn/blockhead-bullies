@@ -6,6 +6,7 @@ import {Song,code,districts,route,finale,place} from './world/song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './world/city.js';
 import {Color} from 'three';
 import {View} from './render/view.js';
+import {makePace} from './render/pace.js';
 import {logo} from './ui/logo.js';
 import {makePlaybill} from './ui/playbill.js';
 import {makeMarquee,makeSingers,heldShot,islandCue,islesHint,duelCue,goldRecap} from './ui/marquee.js';
@@ -110,6 +111,7 @@ function release(carry=false){
 // The title and Spring Valley borrow the older modes' renderer. Take its state
 // down before the first loan and put it back when an older mode comes on.
 let title=null,lent=null,wide=false;
+const pace=makePace(sharp=>{view.sharp=sharp;view.size();});
 function lend(){
   if(lent)return;
   const r=view.renderer;
@@ -134,7 +136,8 @@ function select(next,carry=false){
   // The title and the valley fill the window. The older modes keep the cabinet.
   document.body.classList.toggle('home',next==='home');
   document.body.classList.toggle('stage',next==='stage');
-  if((next==='home'||next==='stage')!==wide){wide=!wide;view.size();}
+  if((next==='home'||next==='stage')!==wide){wide=!wide;view.sharp=wide?pace.scale:1;view.size();}
+  pace.rest();
   if(next!=='end'){
     dawn=null;
     $('modal').classList.remove('dawn');
@@ -708,6 +711,7 @@ function tick(){
 function frame(now){
   if(graphicsLost||opening){old=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(.085,(now-old)/1000);
+  if(wide&&!paused)pace.sample((now-old)/1000);
   old=now;clock+=dt;
   if(inValley()){
     valley.frame(dt);

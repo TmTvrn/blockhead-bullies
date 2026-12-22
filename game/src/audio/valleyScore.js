@@ -318,7 +318,7 @@ function* lawnBar(voice, bar) {
   }
   for (let i = 0; i < 8; i++) {
     if (bridge && i % 2 === 0) continue;
-    play('shaker', at + i / 2, 0, i % 2 ? 0.16 : 0.08);
+    play('shaker', at + i / 2, 0, i % 2 ? 0.3 : 0.15);
   }
   if (bar === 23) for (const [i, m] of [50, 47, 43].entries()) play('tom', at + 2 + i * 0.5, m, 0.24);
   yield;
@@ -362,7 +362,7 @@ function* skyBar(play, bar) {
   }
   yield;
   for (const beat of [0.5, 1.5, 2.5, 3.5]) play('openHat', at + beat, 0, 0.11);
-  for (let i = 1; i < 16; i += 2) play('shaker', at + i / 4, 0, 0.08);
+  for (let i = 1; i < 16; i += 2) play('shaker', at + i / 4, 0, 0.14);
   for (const [i, m] of voicing(chordAt(chords, 0), 72).entries()) play('whistle', at, m, 0.035 - i * 0.004, 3.8);
   if (bar % 8 === 7) for (let i = 0; i < 4; i++) play('tom', at + 3 + i / 4, 55 + i * 3, 0.14 + i * 0.03);
   yield;

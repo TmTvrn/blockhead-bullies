@@ -95,3 +95,11 @@ test('a button still down across release() is not a new press',()=>{
   push(0,false);input.read();push(0);
   assert.equal(input.read().jump,true);
 });
+
+test('a page that may not use gamepads still plays',()=>{
+  const {win,input,key}=rig();
+  win.navigator={getGamepads(){throw new DOMException('Access denied','SecurityError');}};
+  key('keydown','Space');
+  assert.equal(input.read().jump,true);
+  input.release();
+});

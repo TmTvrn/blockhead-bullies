@@ -18,6 +18,11 @@ export const PAD={jump:[0],hand:[2,1],clap:[5,7,3],pause:[9]};
 const ACTIONS=['jump','hand','clap'];
 const INNER=.22,OUTER=.94;
 
+// An embedded page that may not use gamepads throws where others return none.
+export function gamepads(win){
+  try{return win.navigator?.getGamepads?.()??[];}catch{return [];}
+}
+
 // Radial, rescaled so the first movement past the dead zone is gentle.
 export function deadzone(x,y,out={x:0,y:0}){
   const d=Math.hypot(x,y);
@@ -53,7 +58,7 @@ export function makeStageInput({canvas,touchRoot,win=globalThis.window}){
   };
 
   function pollPad(){
-    const list=win.navigator?.getGamepads?.()??[];
+    const list=gamepads(win);
     pad.x=pad.y=0;
     const now=new Set();
     let active=false;

@@ -551,6 +551,20 @@ function effect(ctx, name) {
   return { sound, duration: duration() };
 }
 
+// How far the valley's tune stands above the older score's level.
+const VALLEY_MUSIC = 1.7;
+
+// A treble shelf in front of a bus, or the bus itself where there is no filter.
+function shelf(ctx, bus, hertz, decibels) {
+  if (!ctx.createBiquadFilter) return bus;
+  const node = ctx.createBiquadFilter();
+  node.type = 'highshelf';
+  node.frequency.value = hertz;
+  node.gain.value = decibels;
+  node.connect(bus);
+  return node;
+}
+
 export class ArcadeAudio {
   constructor() {
     this._voices = 0;
@@ -777,6 +791,10 @@ export class ArcadeAudio {
         this.master = master;
         this.limit = limit;
         this.backing = backing;
+        // The valley is made of soft round tones, which small speakers swallow.
+        // A lift above the voice keeps its claps, clicks and shakers in the picture.
+        this.valleyMusic = shelf(ctx, backing, 2200, 6);
+        this.valleyCues = shelf(ctx, master, 2800, 4);
       } catch {
         try {
           ctx?.close?.()?.catch?.(() => {});
@@ -849,12 +867,14 @@ export class ArcadeAudio {
     }
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(1, ctx.currentTime, 0.012);
-    gain.connect(this.backing);
     if (this.sceneName === 'valley') {
+      gain.gain.setTargetAtTime(VALLEY_MUSIC, ctx.currentTime, 0.012);
+      gain.connect(this.valleyMusic);
       this.startValley(ctx, gain);
       return;
     }
+    gain.gain.setTargetAtTime(1, ctx.currentTime, 0.012);
+    gain.connect(this.backing);
     const lead = ctx.createGain();
     const boss = ctx.createGain();
     lead.gain.value = this.intense ? 0 : 1;
@@ -1082,7 +1102,7 @@ export class ArcadeAudio {
       tail.connect(stereo);
       nodes.push(tail = stereo);
     }
-    tail.connect(this.master);
+    tail.connect(this.valleyCues);
     if (nodes.length) this.panners.set(src, { disconnect: () => nodes.forEach((node) => node.disconnect?.()) });
     this.active.add(src);
     src.onended = () => this.releaseVoice(src);
@@ -1133,11 +1153,15 @@ export class ArcadeAudio {
     this.valleyCache.clear();
     this.pull = null;
     this.last.clear();
+    this.valleyMusic?.disconnect?.();
+    this.valleyCues?.disconnect?.();
     this.backing?.disconnect?.();
     this.master?.disconnect?.();
     this.limit?.disconnect?.();
     const ctx = this.ctx;
     this.ctx = null;
+    this.valleyMusic = null;
+    this.valleyCues = null;
     this.backing = null;
     this.master = null;
     this.limit = null;
