@@ -7,7 +7,7 @@ import { Solid, floorAt, rect } from './solids.js';
 import {
   bounce, caughtBlow, clapping, hurt, isFree, makePipState, press, setState, tickPip,
 } from './pip.js';
-import { makeMitts, sendHome, tickMitts } from './mitts.js';
+import { launch, makeMitts, sendHome, tickMitts } from './mitts.js';
 import { pickUp, tickHands } from './hands.js';
 import { Camera, Rail } from './camera.js';
 import { Boing, Bomb, Bonk, Rotor, Saw, Timber } from './bullies.js';
@@ -284,11 +284,13 @@ export class Stage {
     const h = this.hero;
     if (h.hp <= 0 || this.status !== 'live') return 'miss';
     if (o.clap !== false && clapping(h)) {
-      caughtBlow(this, o.at || from);
+      caughtBlow(this, o.at || from, o.silent);
       if (!o.silent) from.stun?.(this);
       return 'caught';
     }
-    return hurt(this, o.at || from, o) ? 'hurt' : 'miss';
+    if (!hurt(this, o.at || from, o)) return 'miss';
+    if (this.boss) this.cheer('cheer');
+    return 'hurt';
   }
 
   flip() {
@@ -360,6 +362,21 @@ export class Stage {
     this.boss = foe;
   }
 
+  // The bench behind the ropes has opinions, all of them wrong.
+  cheer(kind, time = 1.8) {
+    const again = this.bench?.kind === kind && this.bench.until > this.time;
+    this.bench = { kind, until: this.time + time };
+    if (!again && this.boss) this.emit({ type: 'crowd', kind, x: this.boss.home.x, y: this.boss.home.y + 2, z: this.boss.home.z - 14 });
+  }
+
+  // idle before the fight, a wave while it lasts, and nobody left after it.
+  get mood() {
+    const { boss, bench } = this;
+    if (!boss) return 'idle';
+    if (boss.finished) return 'gone';
+    return bench && bench.until > this.time ? bench.kind : 'cheer';
+  }
+
   crownFalls(boss) {
     this.crown = { x: boss.x, y: boss.y + 4.4, z: boss.z, age: 0, from: { x: boss.x, y: boss.y + 4.4, z: boss.z }, time: 3.1 };
   }
@@ -379,7 +396,7 @@ export class Stage {
       if (!own) {
         pad.x = f.x;
         pad.z = f.z;
-        pad.r = f.r + (f.minor ? 0.52 : 0.12);
+        pad.r = f.r + (f.line ? 0.72 : f.minor ? 0.52 : 0.12);
         pad.top = f.top();
       }
       if (before < pad.top - 0.14 || h.y > pad.top || hypot(h.x - pad.x, h.z - pad.z) > pad.r) continue;
@@ -390,6 +407,31 @@ export class Stage {
       return true;
     }
     return false;
+  }
+
+  // Coming down near somebody who is only there to be landed on, the air
+  // leans a little that way. The hopping line is kinder still: however they
+  // meet, he goes up.
+  lure(dt) {
+    const h = this.hero;
+    const low = h.state === 'ground' || (h.state === 'air' && h.vy <= 0);
+    if (!low) return;
+    for (const f of this.foes) {
+      if (f.dead || !(f.line || f.sleep)) continue;
+      const d = hypot(f.x - h.x, f.z - h.z);
+      const up = h.y - f.top();
+      if (f.line && d < 0.95 && up < 0 && h.y + PIP.h > f.y + 0.1) {
+        const act = f.stomp(this);
+        bounce(this, h, act.height, act.power, f);
+        return;
+      }
+      if (h.state !== 'air' || h.vy > -1) continue;
+      if (d > 1.9 || d < 0.05 || up < -0.1 || up > 3.4) continue;
+      const k = min(d, 2.4 * dt) / d;
+      h.x += (f.x - h.x) * k;
+      h.z += (f.z - h.z) * k;
+      return;
+    }
   }
 
   // ---- One step -----------------------------------------------------------
@@ -410,6 +452,7 @@ export class Stage {
     this.populate();
     this.moveCourse(dt);
     tickPip(this, dt);
+    this.lure(dt);
     tickHands(this, dt);
     tickMitts(this, dt);
     if (this.hero.carry) this.hoistCargo();
@@ -417,7 +460,8 @@ export class Stage {
       if (f.dead || !(this.near(f, AWAKE) || f.phase === 'edge' || f.boss)) continue;
       f.tick(this, dt);
     }
-    this.jostle();
+    this.jostle(dt);
+    this.ropes();
     this.moveShots(dt);
     this.moveWaves(dt);
     this.collect(dt);
@@ -541,11 +585,33 @@ export class Stage {
   }
 
   // Bodies do not overlap. Nobody is hurt by a shoulder.
-  jostle() {
+  // The ropes have closed. Nobody leaves until somebody is flat.
+  ropes() {
+    const h = this.hero;
+    const b = this.boss;
+    if (!b?.arena || b.dead || h.state === 'sling' || h.state === 'dead') return;
+    const dx = h.x - b.home.x;
+    const dz = h.z - b.home.z;
+    const d = hypot(dx, dz);
+    const rim = b.arena + 0.5;
+    if (d <= rim || d > rim + 4) return;
+    const nx = dx / d;
+    const nz = dz / d;
+    const out = h.vx * nx + h.vz * nz;
+    h.x = b.home.x + nx * rim;
+    h.z = b.home.z + nz * rim;
+    if (out <= 0) return;
+    h.vx -= nx * out;
+    h.vz -= nz * out;
+    if (out > 6.5) this.emit({ type: 'rope', x: h.x, y: h.y + 0.9, z: h.z, power: out });
+  }
+
+  jostle(dt) {
     const h = this.hero;
     if (!isFree(h) && h.state !== 'hurt') return;
     for (const f of this.foes) {
-      if (f.dead || f.ghost || f.taxi || f.kind === 'rotor') continue;
+      // A tower lying down has left the spot where he stood.
+      if (f.dead || f.ghost || f.taxi || f.line || f.kind === 'rotor' || (f.kind === 'timber' && f.phase === 'down')) continue;
       const dx = h.x - f.x;
       const dz = h.z - f.z;
       const d = hypot(dx, dz);
@@ -553,8 +619,9 @@ export class Stage {
       if (d >= r || h.y > f.top() - 0.25 || h.y + PIP.h < f.y) continue;
       const nx = d > 0.01 ? dx / d : 0;
       const nz = d > 0.01 ? dz / d : 1;
-      h.x += nx * (r - d);
-      h.z += nz * (r - d);
+      const push = min(r - d, 10 * dt);
+      h.x += nx * push;
+      h.z += nz * push;
     }
     for (let i = 0; i < this.foes.length; i++) {
       const a = this.foes[i];
@@ -633,15 +700,14 @@ export class Stage {
         const r = s.r + PIP.r + (clapping(h) ? CLAP.reach * 0.35 : -0.06);
         if (dx * dx + dz * dz < r * r && h.y < s.y + 0.42 && h.y + PIP.h > s.y - 0.4) {
           if (clapping(h)) {
-            caughtBlow(this, s);
+            caughtBlow(this, s, true);
             s.dead = true;
             pickUp(this, { kind: s.kind, wide: s.kind === 'cube' ? 0.46 : 0.4 }, s);
           } else if (h.carry && h.carry.kind !== 'bomb') {
             // Cargo makes a decent shield, once.
-            h.carry = null;
+            this.drop(h);
             sendHome(this);
             h.inv = max(h.inv, 0.35);
-            this.emit({ type: 'crate', kind: 'cube', x: h.x, y: h.y + 2, z: h.z });
             this.shatter(s);
           } else if (this.blow(s.from || s, { push: 8, at: s, silent: true }) === 'hurt') this.shatter(s);
         }
@@ -729,9 +795,13 @@ export class Stage {
     }
     for (const b of this.bells) {
       b.age += dt;
-      if (b.rung || hypot(b.x - h.x, b.z - h.z) > 2.1 || abs(b.y - h.y) > 2.2) continue;
+      const d = hypot(b.x - h.x, b.z - h.z);
+      if (b.rung || d > 5.2 || abs(b.y - h.y) > 3 || h.state === 'fly') continue;
       b.rung = true;
       b.age = 0;
+      // Nobody has to walk up to it. A mitten pops over and taps it in passing.
+      const m = isFree(h) && this.mitts.find((o) => o.phase === 'dock');
+      if (m) launch(this, m, { x: b.x, y: b.y + 1.7, z: b.z }, { range: max(1, d - 0.3) });
       this.checkpoint = max(this.checkpoint, b.index);
       h.hp = h.max;
       this.emit({ type: 'checkpoint', x: b.x, y: b.y, z: b.z, power: b.index });
@@ -785,7 +855,10 @@ export class Stage {
     this.hint = null;
     if (this.status === 'live') {
       for (const s of this.signs) {
-        if ((this.learned[s.hint] || 0) >= (s.count ?? 1) || !this.near(s, s.r ?? 4.5) || abs(s.y - h.y) > 3.5) continue;
+        if (!this.near(s, s.r ?? 4.5) || abs(s.y - h.y) > 3.5) continue;
+        // Most signs go quiet once the move is learned, some once the bully
+        // they warn about has gone.
+        if (s.foe ? !this.foes.some((f) => f.kind === s.foe && !f.dead && this.near(f, 15)) : (this.learned[s.hint] || 0) >= (s.count ?? 1)) continue;
         this.hint = s;
         break;
       }

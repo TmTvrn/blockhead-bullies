@@ -536,17 +536,19 @@ function clap(s, h) {
 }
 
 // A blow landed between the palms.
-export function caughtBlow(s, from) {
+// A caught blow goes into his mitts and comes back as one enormous punch. A
+// caught thing is its own reward: it goes back where it came from.
+export function caughtBlow(s, from, thing = false) {
   const h = s.hero;
   h.caught = 0;
   h.clapWait = CLAP.hit;
-  h.charged = CLAP.charge;
+  h.charged = thing ? 0 : CLAP.charge;
   h.catches = (h.catches || 0) + 1;
   h.inv = max(h.inv, 0.32);
   s.freeze = max(s.freeze, CLAP.stop);
   if (from) h.yaw = atan2(from.x - h.x, from.z - h.z);
   s.emit({ type: 'catch', x: h.x, y: h.y + 0.95, z: h.z, yaw: h.yaw, power: h.catches });
-  s.emit({ type: 'bigmitts', x: h.x, y: h.y, z: h.z });
+  if (!thing) s.emit({ type: 'bigmitts', x: h.x, y: h.y, z: h.z });
   s.learn('clap');
 }
 

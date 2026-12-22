@@ -6,14 +6,17 @@ import { pickUp } from './hands.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, PI } = Math;
 
-// What he does, in order. A round loops until its share of health is gone.
+// What he does, in order. A round loops until its share of health is gone, and
+// no opening is worth more than FILL, so everybody gets to see every move.
 const PLAN = {
-  1: ['lane', 'lane', 'slam'],
-  2: ['pair', 'slam', 'spin'],
-  3: ['loose', 'slam', 'loose', 'spin'],
+  1: ['lane', 'slam', 'lane'],
+  2: ['pair', 'spin', 'slam'],
+  3: ['loose', 'slam', 'spin'],
 };
 const REACH = 9.4;
-const HP = 36;
+const HP = 54;
+const FILL = 6;
+const OPEN = new Set(['recover', 'stun', 'reel', 'dizzy']);
 
 export class Bruiser extends Foe {
   constructor(o) {
@@ -24,12 +27,18 @@ export class Bruiser extends Foe {
     }, o);
     this.round = 1;
     this.step = 0;
+    this.taken = 0;
     this.fists = [-1, 1].map((side) => ({ side, on: false, phase: 'home', age: 0, x: 0, y: 0, z: 0, yaw: 0, r: 0.8 }));
     this.go('taunt', 1);
   }
 
   get open() {
-    return ['recover', 'stun', 'reel', 'dizzy'].includes(this.phase);
+    return OPEN.has(this.phase);
+  }
+
+  go(phase, time) {
+    if (!OPEN.has(phase)) this.taken = 0;
+    super.go(phase, time);
   }
 
   // Fists up. Only a tired, dizzy or stunned Bruiser can be hurt.
@@ -57,11 +66,14 @@ export class Bruiser extends Foe {
 
   hit(s, b) {
     // Rounds end on their own beat, so no single blow skips one.
-    const floorHp = this.round === 1 ? 24 : this.round === 2 ? 12 : 0;
+    const floorHp = HP / 3 * (3 - this.round);
     const dmg = min(b.dmg, max(0, this.hp - floorHp));
     if (this.dead || this.phase === 'last' || this.phase === 'rip' || this.phase === 'roar') return null;
     const out = super.hit(s, { ...b, dmg, push: 0 });
-    if (out === 'hit' && this.hp <= floorHp && !this.dead) this.turnPage(s);
+    if (out !== 'hit' || this.dead) return out;
+    this.taken += dmg;
+    if (this.hp <= floorHp) this.turnPage(s);
+    else if (this.open && this.taken >= FILL) this.shrug(s);
     return out;
   }
 
@@ -71,6 +83,18 @@ export class Bruiser extends Foe {
       this.hp = 0;
       this.turnPage(s);
     }
+  }
+
+  // Enough. Arms out, chest up, guard back.
+  shrug(s) {
+    this.extra.reach = 0;
+    this.go('shrug', 0.62);
+    s.emit({ type: 'shrug', kind: 'bruiser', x: this.x, y: this.y, z: this.z });
+    s.cheer('cheer');
+  }
+
+  on_shrug() {
+    if (this.p >= 1) this.go('walk', 0.25);
   }
 
   turnPage(s) {
@@ -83,6 +107,7 @@ export class Bruiser extends Foe {
       this.step = 0;
       this.go(this.round === 3 ? 'rip' : 'roar', this.round === 3 ? 3 : 1.7);
       s.emit({ type: 'bossPhase', x: this.x, y: this.y + 2, z: this.z, power: this.round });
+      s.cheer('ooh', 1.5);
     } else this.lastStand(s);
   }
 
@@ -115,6 +140,7 @@ export class Bruiser extends Foe {
         this.go('roar', 1.9);
         s.emit({ type: 'roar', kind: 'bruiser', x: this.x, y: this.y, z: this.z });
         s.startBoss(this);
+        s.cheer('cheer');
       }
       return;
     }
@@ -149,7 +175,12 @@ export class Bruiser extends Foe {
       this.z += cos(this.yaw) * v;
       this.move = 1;
     }
-    if (this.p >= 1 && h.hp > 0 && h.state !== 'dead') this.next(s);
+    // One thing at a time: nothing new while a fist is still out hunting.
+    if (this.p >= 1 && h.hp > 0 && h.state !== 'dead' && !this.hunting) this.next(s);
+  }
+
+  get hunting() {
+    return this.fists.some((f) => f.on && f.phase !== 'home' && f.phase !== 'held');
   }
 
   on_wind(s, dt, h) {
@@ -286,7 +317,7 @@ export class Bruiser extends Foe {
       if (out > 0) {
         this.vx -= 1.9 * out * dx / d;
         this.vz -= 1.9 * out * dz / d;
-        s.emit({ type: 'clink', kind: 'bruiser', x: this.x, y: this.y + 1, z: this.z });
+        s.emit({ type: 'rope', kind: 'bruiser', x: this.x + 1.2 * dx / d, y: this.y + 1, z: this.z + 1.2 * dz / d, power: 6 + out });
       }
     }
     if (this.gap(h) < 2.15 && h.y < this.y + 1.7 && s.blow(this, { push: 11 }) === 'caught') return;
@@ -294,6 +325,7 @@ export class Bruiser extends Foe {
       this.vx = this.vz = 0;
       this.go('dizzy', this.round === 3 ? 2.5 : 3);
       s.emit({ type: 'topple', x: this.x, y: this.y, z: this.z });
+      s.cheer('ooh', 1.3);
     }
   }
 
@@ -316,6 +348,7 @@ export class Bruiser extends Foe {
   stun(s, time = 2.5) {
     this.y = this.home.y;
     super.stun(s, time);
+    s.cheer('ooh', 1.3);
   }
 
   // Round three. The fists hunt on their own and he conducts.
@@ -331,8 +364,7 @@ export class Bruiser extends Foe {
       }
       this.volley++;
     }
-    const busy = this.fists.some((f) => f.phase !== 'home');
-    if (this.p >= 1 && !busy) this.go('recover', 1.3);
+    if (this.p >= 1 && !this.hunting) this.go('recover', 1.3);
   }
 
   fistHome(f, k) {
@@ -428,6 +460,7 @@ export class Bruiser extends Foe {
       },
     };
     startSling(s, this.duel);
+    s.cheer('ooh', 99);
     s.emit({ type: 'tugStart', x: this.x, y: this.y + 2, z: this.z });
     s.snapCamera();
   }
@@ -446,6 +479,8 @@ export class Bruiser extends Foe {
         return 'recover';
       case 'dizzy':
         return 'recover';
+      case 'shrug':
+        return 'roar';
       case 'last':
         return 'tug';
       default:

@@ -143,7 +143,7 @@ const kinds={
     c.lathe(0,0,0,[[3.75,-.45],[3.9,-1],[3.7,-1.8],[3.55,-1.9],[3.4,-2.7],[2.7,-3.5],[2.5,-3.55],[1.5,-4.6],[0,-5.2]],28,
       (_,y)=>(y>-1.85?valley.clay:y>-3.52?blend(valley.clay,valley.path[1],.38):valley.clayBand),[0,0,0,0],y=>.72+.28*min(1,-y/1.4));
   },
-  castle(c,b){castle(c,b);}
+  castle(c,b,v,s){castle(c,b,v,s);}
 };
 
 // Bruiser's own face, laid flat on a wall whose front is at z.
@@ -198,7 +198,7 @@ function flank(c,b,band){
     for(let i=0;i<3;i++)bolt(deg+((i-1)*w*.3)/span(y,1)*180/PI,y,.26,h,.72,K);
     bolt(deg,y-h/2-.55,w+1.4,.42,1,R);
   };
-  const buttress=(deg,y,list,w=2.9)=>list.forEach((k,i)=>bolt(deg+(i&1?.5:-.4),y-i*w,w*(1-.1*i),w,2.3-.55*i,k,{cell:w/2}));
+  const buttress=(deg,y,list,w=2.9)=>list.forEach((k,i)=>bolt(deg+(i&1?.5:-.4),y-i*w,w*(1-.1*i),w,2.15-.5*i,k,{cell:w/2}));
   const banner=(deg,y,w,h,k,mark)=>{
     bolt(deg,y,w+1.5,.5,1.3,K);
     bolt(deg,y-h/2-.2,w,h,.9,k);
@@ -224,13 +224,63 @@ function flank(c,b,band){
   buttress(-28.4,-5.6,[B,R,B,G]);banner(-21.6,-5,3.4,5.6,R,G);
   window(-21.6,-14.2,2.3,2.1);turf(-26,-16.6,2.3,1);
   // The drain pipe: two square runs with an elbow, dripping onto the turf.
-  bolt(-13.6,-7.2,.95,6.2,1.1,K);bolt(-13.6,-4.7,1.35,.5,1.3,G);bolt(-13.6,-8.6,1.35,.5,1.3,G);
+  bolt(-13.6,-7.2,.95,6.2,1.1,K);bolt(-13.6,-4.9,1.35,.5,1.2,G);bolt(-13.6,-8.6,1.35,.5,1.3,G);
   bolt(-12.2,-10.3,2.6,.95,1.1,K);bolt(-10.6,-11.8,.95,2.6,1.1,K);bolt(-10.6,-13.2,1.4,.5,1.3,G);
   turf(-10.4,-14.6,2.5,.9);
-  gear(-4,-10,2.2,B,G);window(1.5,-13.4,2.2,2);buttress(5,-5.6,[R,B,R]);buttress(-4,-4.8,[G]);
+  gear(-4,-10,2.2,B,G);window(1.5,-13.4,2.2,2);buttress(5,-5.6,[R,B,R]);
 }
 
-function castle(c,b){
+// Coursed valley stone, x0..x1 by z0..z1, open below. Side faces count stones
+// along the wall, tops take the checker, and a pale nose runs along the front.
+const wallStone=0x9f8d76;
+function ashlar(s,x0,x1,y0,y1,z0,z1,{sides=true,nose=.3,course=.7,k=1}={}){
+  const wallTint=shadeTint(wallStone,k),top=shadeTint(valley.stone[0],k),lip=shadeTint(valley.stoneLip,k);
+  const wall=(a,b)=>{
+    const l=hypot(b[0]-a[0],b[1]-a[1])/1.5,at=(x,y)=>[x,y/course,0,0];
+    s.face([[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]]],wallTint,[at(0,y0),at(l,y0),at(l,y1),at(0,y1)],[.7,.7,1,1]);
+  };
+  wall([x0,z1],[x1,z1]);
+  if(sides){wall([x1,z1],[x1,z0]);wall([x1,z0],[x0,z0]);wall([x0,z0],[x0,z1]);}
+  const n=z1-nose,h=y1;
+  s.face([[x0,h,n],[x1,h,n],[x1,h,z0],[x0,h,z0]],top,[0,0,2,0]);
+  s.box((x0+x1)/2,h-.06,z1-nose/2+.05,x1-x0,.2,nose+.1,lip,{aux:[0,.5,1,0]});
+}
+// The front of the house, between their gate and the ring: three broad steps
+// cut into the footing, and a clipped hedge either side of the lawn Pip comes
+// in by. The hedge stands exactly on the walls of the walkable ground.
+function forecourt(c,s){
+  const W=4.9,F=21,D=1.05,Y=1.4;
+  ashlar(s,-28.5,-W,-.6,Y,-21,F);ashlar(s,W,28.5,-.6,Y,-21,F);
+  ashlar(s,-W,W,Y*.7,Y,-21,F-3*D,{sides:false,k:.62});
+  // Worn darker than the rest: the champion's gold head is seen against them.
+  for(let i=0;i<3;i++)ashlar(s,-W,W,i?Y*i/4-.05:-.6,Y*(i+1)/4,F-(i+1)*D-.02,F-i*D,{sides:false,course:Y/4,k:.62});
+
+  // Metres from here on: x from the middle, z from the hill's centre.
+  const M=1/1.75,line=[],leaf=blend(valley.leafDeep,valley.leaf,.42);
+  for(let i=0;i<=20;i++)line.push([13.6,67.4-i*.565,0]);
+  for(let i=1;i<=5;i++){const a=i*PI/10;line.push([13.6-1*(1-cos(a)),56.1-1*sin(a),a]);}
+  line.push([12.3,55.1,PI/2],[11.95,55.1,PI/2]);
+  for(const side of [-1,1]){
+    const n=12,rows=line.map(([x,z,a],i)=>{
+      // Both ends round off; between them the shears wandered a little.
+      const e=min(i,line.length-1-i),end=e===0?.55:e===1?.93:1,h=(1.2+.045*sin(i*1.7+side)+.03*sin(i*.6))*(.55+.45*end),w=(.5+.02*sin(i*2.3+side))*end;
+      return Array.from({length:n+1},(_,k)=>{
+        const t=k/n*PI,u=cos(t),v=sin(t),q=(abs(u)**5+v**5)**-.2;
+        const o=u*q*w,X=x+o*cos(a),Z=z-o*sin(a);
+        return [side*X*M,(v*q*h-.05)*M,Z*M];
+      });
+    });
+    if(side>0)rows.forEach(r=>r.reverse());
+    c.sheet(rows,false,(r,k)=>blend(leaf,valley.leafPale,.3*sin(k/n*PI)**3),()=>[0,.7,0,0],(r,k)=>.6+.4*sin(k/n*PI)**.7);
+    for(const [r,flip] of [[rows[0],side>0],[rows[rows.length-1],side<0]])c.face(flip?[...r].reverse():r,leaf,[0,.4,0,0],.8);
+    const plant=(kind,v,x,z,k,yaw)=>{const one=new Bin();kinds[kind](one,one,v);c.stamp(one,side*x*M,0,z*M,yaw,k*M);};
+    plant('bush',1,15.4,63.4,1.25,.4);plant('bush',2,15.2,55.6,1.1,2);
+    if(side<0){plant('blossom',0,17.2,54,1.25,1);plant('cone',0,17.4,66.6,1.1,0);}
+    else{plant('cone',1,16.9,54.4,1.15,0);plant('tree',0,18,66.2,1.15,2);}
+  }
+}
+
+function castle(c,b,_v,s){
   // They stomped it onto a hill that was here first: felt rim, clay belly.
   const R=39,band=[valley.clay,valley.clayBand,blend(valley.clay,valley.path[1],.4)];
   c.lathe(0,0,0,[[0,0],[R-2.5,0],[R-.6,-.5],[R,-1.6],[R-.1,-3.2],[R-1.6,-3.6]],48,(i)=>valley.lawn[i<1?0:1],[0,.3,0,0]);
@@ -238,7 +288,7 @@ function castle(c,b){
   for(const [x,z,r] of [[-33,-6,3],[33.5,-4,3.4],[-31,20,2.6],[30.5,21,2.8],[-12,34,2.4],[16,33,2.2]])crown(c,x,r*.5,z,r,valley.leaf,0,.86,14);
   const tier=(x,z,w,d,y0,y1,k,cell)=>b.box(x,(y0+y1)/2,z,w,y1-y0,d,k,{cell});
   // Pale stone footing keeps the primaries off the grass.
-  tier(0,0,57,42,-.6,1.4,valley.stone[1],4.2);
+  forecourt(c,s);
   // The stepped keep is a Blockhead too: two shoulders, one huge head, one crown.
   tier(0,-3,36,26,1,11,red,3.4);b.box(0,11.4,-3,37,.9,27,ink);
   tier(0,-3,27,20,11.8,18,blue,3.1);b.box(0,18.3,-3,22,.9,20.6,ink);
@@ -341,22 +391,29 @@ function cog(rim=gold,hub=blue){
   return b;
 }
 
+// How far the castle has stepped back as a backdrop: 0 raw paint, 1 all dust.
+// Takes the root of the scenery that holds it. Shared by that finish.
+export function dustCastle(root,k){
+  root.userData.dust.value=max(0,min(1,k));
+}
+
 export function makeScenery(solids,{decor=[],clear=[],seed=1,finish}={}){
   const root=new T.Group(),batch=new Batch(),rnd=random(seed*7919+17),baked=new Map();
-  root.name='scenery';
+  root.name='scenery';root.userData.dust=finish.uniforms.uDust;
   const template=(table,kind,v)=>{
     const key=kind+v;
     if(!baked.has(key)){
-      const craft=new Bin(),block=new Bin();
-      table[kind](craft,table===small?v:block,v);
-      baked.set(key,{craft,block});
+      const craft=new Bin(),block=new Bin(),stone=new Bin();
+      table[kind](craft,table===small?v:block,v,stone);
+      baked.set(key,{craft,block,stone});
     }
     return baked.get(key);
   };
   function place(layer,table,kind,v,x,y,z,yaw,s,tint){
     const t=template(table,kind,v);
     if(t.craft.n)layer.bin('craft',x,z).stamp(t.craft,x,y,z,yaw,s,s,tint);
-    if(t.block.n)layer.bin('block',x,z).stamp(t.block,x,y,z,yaw,s);
+    if(t.block.n)layer.bin(kind==='castle'?'dusty':'block',x,z).stamp(t.block,x,y,z,yaw,s);
+    if(t.stone.n)layer.bin('stone',x,z).stamp(t.stone,x,y,z,yaw,s);
   }
 
   const gears=[],trees=[];

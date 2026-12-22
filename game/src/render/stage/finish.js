@@ -145,6 +145,21 @@ float cut=max(seam(vAux.x,.026/max(vAux.z,.01)),seam(vAux.y,.026/max(vAux.w,.01)
 diffuseColor.rgb=mix(diffuseColor.rgb,uInk,cut*step(.01,vAux.z));
 `;
 
+// The castle's own paint. Dust fades every colour towards one grey-teal of its
+// own value and pulls the values together, so whoever stands in front keeps the
+// only raw primaries. Ink blocks stay the darkest thing there, ink seams do not.
+const dusty=`
+float cut=max(seam(vAux.x,.026/max(vAux.z,.01)),seam(vAux.y,.026/max(vAux.w,.01)))*step(.01,vAux.z);
+vec3 raw=diffuseColor.rgb;
+float value=dot(raw,vec3(.2126,.7152,.0722)),painted=smoothstep(.012,.04,value);
+// Greener blue first. Straight towards grey it would turn purple on the way.
+float dust=1.-pow(1.-uDust,1.35);
+raw.g+=dust*.42*max(0.,raw.b-raw.g);
+vec3 quiet=vec3(.80,1.,.95)*mix(.012,.115+.30*sqrt(value),painted);
+raw=mix(raw,quiet,dust);
+diffuseColor.rgb=mix(raw,mix(uInk,raw*.62,min(1.,uDust*1.5)),cut);
+`;
+
 const sway=still=>`
 #include <begin_vertex>
 {
@@ -157,7 +172,7 @@ const sway=still=>`
 export function makeFinish({crafted=true}={}){
   const noise=makeNoise();
   const uniforms={
-    uCraft:{value:crafted?1:0},uTime:{value:0},uNoise:{value:noise},
+    uCraft:{value:crafted?1:0},uTime:{value:0},uDust:{value:0},uNoise:{value:noise},
     uLawnMate:{value:ratio(valley.lawn)},uPathMate:{value:ratio(valley.path)},uStoneMate:{value:ratio(valley.stone)},
     uClay:{value:lin(valley.clay)},uBand:{value:lin(valley.clayBand)},
     uPale:{value:lin(valley.clay).lerp(lin(valley.path[1]),.38)},
@@ -171,10 +186,10 @@ export function makeFinish({crafted=true}={}){
       s.vertexShader=s.vertexShader
         .replace('#include <common>','#include <common>\nattribute vec4 grain;attribute vec4 aux;uniform float uTime;'+varyings)
         .replace('#include <begin_vertex>',(moves?sway(moves):'#include <begin_vertex>')+'\nvGrain=grain;vAux=aux;');
-      const facet=name==='block'?'':`
+      const facet=name==='block'||name==='dusty'?'':`
         if(uCraft<.5)normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));`;
       s.fragmentShader=s.fragmentShader
-        .replace('#include <common>','#include <common>\nuniform vec3 uLawnMate,uPathMate,uStoneMate,uClay,uBand,uPale,uDeep,uInk;'+varyings+helpers)
+        .replace('#include <common>','#include <common>\nuniform float uDust;uniform vec3 uLawnMate,uPathMate,uStoneMate,uClay,uBand,uPale,uDeep,uInk;'+varyings+helpers)
         .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{'+facet+body+'}');
     };
     m.customProgramCacheKey=()=>'valley/'+name;
@@ -187,10 +202,10 @@ export function makeFinish({crafted=true}={}){
   contact.name='finish/contact';
   const f={
     earth:make('earth',earth),stone:make('stone',stone),wood:make('wood',wood),
-    craft:make('craft',craft,'1.'),block:make('block',block,'step(aux.z,.001)'),contact,uniforms,
+    craft:make('craft',craft,'1.'),block:make('block',block,'step(aux.z,.001)'),dusty:make('dusty',dusty),contact,uniforms,
     get crafted(){return uniforms.uCraft.value>.5;},
     setCrafted(on){uniforms.uCraft.value=on?1:0;contact.opacity=on?1:0;contact.visible=!!on;},
-    dispose(){noise.dispose();for(const k of ['earth','stone','wood','craft','block','contact'])f[k].dispose();}
+    dispose(){noise.dispose();for(const k of ['earth','stone','wood','craft','block','dusty','contact'])f[k].dispose();}
   };
   f.setCrafted(crafted);
   return f;

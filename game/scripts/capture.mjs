@@ -82,6 +82,10 @@ if(location.search==='?qa=1'){
   }
   window.qa={restoreState,stepSim,
     title:()=>drawTitle(0),
+    valleyBest:time=>{
+      if(time)save('valleyBest',time);else localStorage.removeItem('bb.valleyBest');
+      select('home');
+    },
     curtain:t=>{
       if(!game.short||game.status!=='win')throw Error('Curtain before victory');
       view.render(t,0,null,'alleyDawn',false);
@@ -267,7 +271,18 @@ async function main() {
     await p.screenshot({path:resolve(dir,'curtain_'+ms+'.png')});
   }
   await p.click('#menu');
-  if(!await p.locator('#record .bests').isVisible())throw Error('Missing isles record');
+  // Home belongs to Spring Valley: no record until there is a best time, then
+  // that time. The Isles record this run just set shows on its own button.
+  const record=p.locator('#record');
+  if(await record.isVisible())throw Error('Home shows a record before any Valley run: '+await record.textContent());
+  await p.focus('#alley');
+  if(!await record.locator('.bests').isVisible())throw Error('Missing isles record');
+  await p.focus('#valley');
+  await p.evaluate(()=>window.qa.valleyBest('83.50'));
+  if(!await record.isVisible()||!/^Spring Valley best\s*1:23$/.test(await record.textContent()))
+    throw Error('Wrong Valley record: '+await record.textContent());
+  await p.evaluate(()=>window.qa.valleyBest(null));
+  if(await record.isVisible())throw Error('Valley record outlived its save');
   await p.evaluate(()=>window.qa.title());
   await p.screenshot({path:resolve(dir,'title_return.png')});
   // Lose after leaving Otto. The first live tick used to wipe both saved
@@ -507,10 +522,16 @@ async function main() {
   await mobile.evaluate(()=>window.qa.stepSim(0));
   if(await mobile.textContent('#touchMap')!=='Map')throw Error('No touch street view');
   await mobile.reload();
-  await mobile.tap('#watch');
-  await mobile.evaluate(()=>window.qa.stepSim(.05));
+  await mobile.evaluate(()=>{window.qa.restoreState();window.qa.stepSim(.05);});
   const tip=await mobile.locator('#prompt').boundingBox(),bar=await mobile.locator('#demoBar').boundingBox();
   if(!tip||!bar||tip.y+tip.height>bar.y)throw Error('Demo bar covers the touch hint');
+  // Watch on the home screen plays Spring Valley, and Take over hands it back.
+  await mobile.reload();
+  await mobile.tap('#watch');
+  const watching=()=>mobile.evaluate(()=>document.body.classList.contains('stage')&&document.body.classList.contains('watching'));
+  if(!await watching()||!await mobile.locator('#demoBar').isVisible())throw Error('Watch does not play the valley');
+  await mobile.tap('#take');
+  if(await watching()||await mobile.locator('#demoBar').isVisible())throw Error('No take over in the valley');
   } finally {
     await b.close();
     await writeFile(resolve(dir, 'telemetry.json'), JSON.stringify(results, null, 2));

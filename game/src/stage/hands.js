@@ -35,6 +35,22 @@ export function aim(s, range, wide = 1) {
   return best;
 }
 
+// Nobody ahead, somebody at his back: the hands go for whoever is close, so
+// backing off and punching works.
+function behind(s) {
+  const h = s.hero;
+  let best = null;
+  let near = MITT.rear;
+  for (const t of s.targets) {
+    if (t.dead || t.ghost || t.minor || !t.hp || abs(t.y - h.y) > 2.5) continue;
+    const d = hypot(t.x - h.x, t.z - h.z) - t.r;
+    if (d >= near) continue;
+    near = d;
+    best = t;
+  }
+  return best;
+}
+
 // The best thing to hold on to. The view rings it in mint before you press.
 export function focus(s) {
   const h = s.hero;
@@ -85,7 +101,7 @@ function punch(s) {
   if (h.chain <= 0) h.combo = 0;
   const pair = big || h.combo === 2;
   if (pair ? !both : !near(a) && !near(b)) return false;
-  const t = aim(s, big ? MITT.range + 3 : MITT.range);
+  const t = aim(s, big ? MITT.range + 3 : MITT.range) || behind(s);
   const yaw = t ? atan2(t.x - h.x, t.z - h.z) : heading(s);
   face(h, yaw);
   const reach = big ? MITT.range + 3 : MITT.range;

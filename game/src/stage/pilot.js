@@ -2,8 +2,9 @@
 //
 // He sees what a player sees: where he stands, where the ground ends, and the
 // tell of whoever is winding up. He presses the same buttons. If a jump is too
-// long or a bully unfair, he falls or bleeds, and the stage test fails.
-import { floorAt } from '../stage/solids.js';
+// long or a bully unfair, he falls or bleeds, and the stage test fails. He also
+// plays the demo on the title screen.
+import { floorAt } from './solids.js';
 
 const { sin, cos, hypot, atan2, abs, min, max } = Math;
 const spot = {};
@@ -118,7 +119,7 @@ export class Pilot {
         used = true;
       }
       if (h.state === 'fall' || h.state === 'dead') this.fail(`fell short of ${x.toFixed(1)}, ${z.toFixed(1)} from ${base.toFixed(1)}`);
-      if (!land && h.vy < 0) return;
+      if (!land && h.state === 'press') return;
       yield;
     }
     if (h.state !== 'ground') this.fail('never landed');
@@ -266,6 +267,20 @@ export class Pilot {
     }
   }
 
+  // Wait for the rail saw to run away, then hop its groove.
+  * cross(rail, x, z) {
+    const { h } = this;
+    const mid = { x: h.x, z: h.z };
+    let last = Infinity;
+    yield* this.until(() => {
+      const d = hypot(rail.now.x - mid.x, rail.now.z - mid.z);
+      const go = d > last && d > 2;
+      last = d;
+      return go;
+    }, 6, 'the rail saw never left');
+    yield* this.leap(x, z, { still: true });
+  }
+
   // Straight line at full speed, hopping any saw that comes.
   * dash(x, z, limit = 4) {
     const { s, h, keys } = this;
@@ -312,7 +327,7 @@ export class Pilot {
       const u = max(0, min(1, (k - i - 0.42) / 0.58));
       const p = posts[i % posts.length];
       const q = posts[(i + 1) % posts.length];
-      return { x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u, rest: u <= 0 };
+      return { x: p.x + (q.x - p.x) * u, z: p.z + (q.z - p.z) * u, rest: u <= 0, with: (q.x - p.x) * dir };
     };
     while (abs(h.x - x) > 3.6 || h.state !== 'ground') {
       if (s.time > end) this.fail('lost in the conga line');
@@ -333,7 +348,8 @@ export class Pilot {
           const to = due(f, t);
           const far = (to.x - h.x) * dir;
           if (far < 1.4 || hypot(to.x - h.x, to.z - h.z) > reach) continue;
-          const v = far - (to.rest ? 0 : 4);
+          // One row travels his way and the other comes at him.
+          const v = far - (to.rest ? 0 : 1.5) + (to.with > 0 ? 6 : to.with < 0 ? -6 : 0);
           if (v > score) {
             score = v;
             best = f;
@@ -362,7 +378,7 @@ export class Pilot {
         continue;
       }
       const d = this.gap(foe);
-      const range = foe.kind === 'timber' ? foe.length + 1.4 : foe.kind === 'bonk' ? 5 : foe.kind === 'saw' ? 6 : 4.4;
+      const range = foe.kind === 'timber' ? min(4.8, foe.length + 1.4) : 4.4 + foe.r * 0.5;
       if (foe.phase === 'edge') {
         yield;
         continue;
@@ -380,6 +396,12 @@ export class Pilot {
         else this.to(foe.x + sin(foe.yaw) * 3.4, foe.z + cos(foe.yaw) * 3.4, 0.8);
       } else if (foe.kind === 'saw' && (foe.phase === 'wind' || foe.phase === 'strike') && !foe.patrol) {
         this.push(cos(foe.yaw), -sin(foe.yaw), 0);
+      } else if (foe.open === false && !h.charged) {
+        // His guard is up. Stay near enough to tempt him and clap the blow.
+        const tempt = foe.boss ? 5 : foe.big ? 3.6 : 3.2;
+        if (d > tempt + 0.5) this.to(foe.x, foe.z, 0.9);
+        else if (d < tempt - 0.7) this.retreat(foe, 0.8);
+        else this.to(foe.x, foe.z, 0.05);
       } else if (d > range) this.to(foe.x, foe.z, 1);
       else {
         this.to(foe.x, foe.z, 0.32);
@@ -431,9 +453,15 @@ export class Pilot {
     }
   }
 
-  * play() {
+  // One leg from every bell, so he can start wherever Pip wakes up.
+  * play(from = -1) {
+    const legs = ['lawn', 'yard', 'shelf', 'works', 'presses', 'foreman', 'skyline', 'dance', 'chain', 'launch', 'climb', 'crown'];
+    for (const leg of legs.slice(from + 1)) yield* this[leg]();
+  }
+
+  * lawn() {
     const { s, h } = this;
-    let at = this.act(0);
+    const at = this.act(0);
     this.mark('first jump');
     yield* this.wait(0.4);
     yield* this.walk(...at(0, -3));
@@ -442,10 +470,20 @@ export class Pilot {
     yield* this.hopOn(this.s.foes.find((f) => f.kind === 'boing' && f.sleep), ...at(3, -25));
     this.mark('two boings');
     yield* this.clear(...at(0, -32), 8);
+    this.mark('first shooter');
+    yield* this.walk(...at(-7.4, -37));
+    yield* this.leap(...at(-12.4, -44.6), { up: true });
+    yield* this.until(() => s.shooters[0], 1, 'no shooter');
     this.mark('hand-up gap');
-    yield* this.walk(...at(0, -37));
-    yield* this.leap(...at(0, -51), { up: true });
+    yield* this.leap(...at(-4.8, -44.2), { land: false });
+    yield* this.until(() => h.state === 'air', 3, 'the spring did nothing');
+    yield* this.glide(...at(-2, -51), { up: true });
     yield* this.walk(...at(-3.4, -53.4));
+  }
+
+  * yard() {
+    const { s } = this;
+    const at = this.act(0);
     this.mark('first bonk');
     yield* this.walk(...at(1.4, -56));
     yield* this.leap(...at(1.4, -61.4));
@@ -455,8 +493,11 @@ export class Pilot {
     yield* this.walk(...at(0, -80));
     yield* this.leap(...at(0, -85.6));
     yield* this.sling(s.gates[0]);
+  }
 
-    at = this.act(1);
+  * shelf() {
+    const { s, h } = this;
+    const at = this.act(1);
     this.mark('drawer');
     yield* this.walk(...at(3.8, 1));
     yield* this.walk(...at(0, -2.6));
@@ -465,7 +506,8 @@ export class Pilot {
     yield* this.leap(...at(0, -6), { still: true });
     yield* this.leap(...at(0, -9.6), { still: true });
     this.mark('shelf boings');
-    yield* this.clear(...at(-3, -16.5), 7);
+    yield* this.clear(...at(-3, -16.5), 5);
+    yield* this.clear(...at(9.4, -16.2), 3);
     this.mark('first grip');
     yield* this.walk(...at(12.6, -14.4));
     yield* this.swing(s.grips[0], ...at(30, -14.4));
@@ -474,7 +516,12 @@ export class Pilot {
     yield* this.walk(...at(34, -14.4));
     yield* this.grab(s.grips[1]);
     yield* this.until(() => h.state === 'air', 3, 'stuck on a grip');
-    yield* this.swing(s.grips[2], ...at(59.6, -14.4));
+    yield* this.grab(s.grips[2]);
+    yield* this.until(() => h.state === 'air', 3, 'stuck on a grip');
+    this.mark('second shooter');
+    yield* this.swing(s.grips[3], ...at(51.4, -30.4), { up: true });
+    yield* this.until(() => s.shooters[1], 1, 'no shooter');
+    yield* this.leap(...at(58.6, -17.2), { up: true });
     this.mark('door on the bridge');
     yield* this.walk(...at(60, -18.6));
     yield* this.clear(...at(60, -28), 4);
@@ -487,8 +534,7 @@ export class Pilot {
     const giant = this.foe('timber', ...at(60, -60.7), 4);
     yield* this.until(() => giant.phase === 'down', 9, 'the giant never fell');
     yield* this.leap(...at(60, -51), { still: true });
-    yield* this.walk(...at(60, -58));
-    yield* this.leap(...at(60, -65), { edge: 0.1 });
+    yield* this.leap(...at(60, -64), { edge: 0.1 });
     this.mark('prop imp');
     yield* this.clear(...at(63.4, -66), 4);
     this.mark('taxi');
@@ -497,13 +543,32 @@ export class Pilot {
     yield* this.until(() => h.state === 'ride', 3, 'missed the boots');
     yield* this.until(() => h.state !== 'ride', 16, 'the taxi never stopped');
     yield* this.glide(...this.act(2)(5.6, 2.4));
+  }
 
-    at = this.act(2);
+  * works() {
+    const { s, h } = this;
+    const at = this.act(2);
     this.mark('first achoo');
     yield* this.walk(...at(1, 4.7));
     yield* this.walk(...at(-5, 3));
     yield* this.walk(...at(-9, 0));
     yield* this.clear(...at(-29.4, 0), 4);
+    this.mark('third shooter');
+    yield* this.walk(...at(-35, -1.6));
+    const bomb = s.foes.find((f) => f.kind === 'bomb');
+    yield* this.until(() => {
+      if (bomb.dead) this.fail('the bomb went off alone');
+      if (s.focus === bomb.grab) this.keys.hand = true;
+      else this.to(bomb.x, bomb.z, 0.5);
+      return h.carry;
+    }, 6, 'no bomb');
+    yield* this.until(() => {
+      this.to(...at(-43, 0.6), 0.6);
+      if (h.fetch <= 0 && this.gap(s.walls[0]) < 5.4) this.keys.hand = true;
+      return s.walls[0].dead;
+    }, 6, 'the wall held');
+    yield* this.walk(...at(-44, 0.6));
+    yield* this.until(() => s.shooters[2], 1, 'no shooter');
     this.mark('clap stairs');
     yield* this.walk(...at(-36, -2));
     yield* this.walk(...at(-38.4, -4.6));
@@ -526,9 +591,15 @@ export class Pilot {
     yield* this.flipTo(...at(-36, -31.4), 0);
     yield* this.flipTo(...at(-36, -35.9), 1);
     yield* this.leap(...at(-36, -41));
+  }
+
+  * presses() {
+    const { s } = this;
+    const at = this.act(2);
     this.mark('three presses');
     yield* this.walk(...at(-38.4, -42));
-    yield* this.walk(...at(-36, -45));
+    yield* this.walk(...at(-36, -43.4));
+    yield* this.cross(s.rails[0], ...at(-36, -47.6));
     const press = s.foes.filter((f) => f.kind === 'thud').slice(0, 4);
     for (const t of press.slice(0, 3)) {
       yield* this.until(() => t.phase === 'slam' || t.phase === 'rise' && t.p < 0.2, 9, 'the press never fell');
@@ -542,6 +613,7 @@ export class Pilot {
     yield* this.leap(lift.x, lift.z, { still: true });
     yield* this.until(() => lift.phase === 'idle', 6, 'the lift press never rose');
     yield* this.leap(...at(-37, -79.6), { still: true });
+    yield* this.clear(...at(-33.6, -81), 4);
     this.mark('clap and catch');
     yield* this.walk(...at(-32, -80.6));
     if (s.phase) {
@@ -554,6 +626,11 @@ export class Pilot {
     }
     yield* this.leap(...at(-6.6, -79.6), { edge: 0.3 });
     yield* this.clear(...at(-4.6, -80.6), 4);
+  }
+
+  * foreman() {
+    const { s } = this;
+    const at = this.act(2);
     this.mark('walker');
     yield* this.walk(...at(-3.6, -84));
     yield* this.walk(...at(-3.4, -92));
@@ -564,8 +641,11 @@ export class Pilot {
     yield* this.until(() => cab.ride === 0, 9, 'the lift never came');
     yield* this.walk(...at(-3.4, -115.6));
     yield* this.until(() => cab.ride === 1, 9, 'the lift never went');
+  }
 
-    at = this.act(3);
+  * skyline() {
+    const { s, h } = this;
+    const at = this.act(3);
     this.mark('first saw');
     yield* this.walk(...at(0, -4.6));
     yield* this.leap(...at(0, -11.4));
@@ -578,8 +658,15 @@ export class Pilot {
       yield* this.dash(...at(side, z));
     }
     yield* this.walk(...at(2, -51.6));
+    yield* this.clear(...at(2.4, -55), 4);
+  }
+
+  * dance() {
+    const { s } = this;
+    const at = this.act(3);
     this.mark('conga line');
     yield* this.conga(...at(-36, -53));
+    yield* this.clear(...at(-37.6, -56), 4);
     this.mark('moving platforms');
     yield* this.walk(...at(-37.4, -56.4));
     const [a, b] = s.movers.filter((m) => !m.lock);
@@ -589,6 +676,12 @@ export class Pilot {
     yield* this.board(b);
     yield* this.until(() => abs(b.x - at(-37.4, 0)[0]) < 2.4, 9, 'platform two never came');
     yield* this.leap(...at(-37.4, -73.4), { edge: 0.3 });
+    yield* this.clear(...at(-35.4, -77), 4);
+  }
+
+  * chain() {
+    const { s, h } = this;
+    const at = this.act(3);
     this.mark('hand chain');
     yield* this.walk(...at(-39.4, -74.6));
     yield* this.walk(...at(-37.4, -78.4));
@@ -599,14 +692,22 @@ export class Pilot {
     yield* this.grab(s.grips.at(-3));
     yield* this.until(() => h.state === 'air', 3, 'stuck on a grip');
     yield* this.swing(s.grips.at(-2), ...at(-37.4, -118.6));
+  }
+
+  * launch() {
+    const { s } = this;
     this.mark('second sling');
     yield* this.sling(s.gates[1]);
+  }
 
+  * climb() {
+    const { s } = this;
     this.mark('sleepy again');
     const round = (deg, r) => {
       const { keep } = s.course;
       return [keep.x + r * sin(deg * Math.PI / 180), keep.z + r * cos(deg * Math.PI / 180)];
     };
+    yield* this.clear(...round(-61.6, 75), 3);
     yield* this.hopOn(s.foes.filter((f) => f.kind === 'boing' && f.sleep).at(-1), ...round(-54, 77));
     this.mark('clap corner');
     yield* this.walk(...round(-51.4, 76.8));
@@ -617,10 +718,14 @@ export class Pilot {
     yield* this.leap(...round(-47.6, 76.5), { edge: 0.3 });
     yield* this.flipTo(...round(-44, 76.5), 1);
     yield* this.flipTo(...round(-40.4, 76.5), 0);
-    yield* this.leap(...round(-36, 76), { still: true });
+    yield* this.leap(...round(-38.4, 76), { still: true });
+    this.mark('rail pair');
+    yield* this.walk(...round(-38.2, 76));
+    yield* this.cross(s.rails[1], ...round(-36, 76));
+    yield* this.cross(s.rails[2], ...round(-33.8, 76));
     this.mark('press up');
     const last = s.foes.filter((f) => f.kind === 'thud').at(-1);
-    yield* this.walk(...round(-34, 75.4));
+    yield* this.walk(...round(-33.4, 75.4));
     yield* this.until(() => last.phase === 'slam' && last.p < 0.3, 12, 'the last press never fell');
     yield* this.leap(last.x, last.z, { still: true });
     yield* this.until(() => last.phase === 'idle', 6, 'the last press never rose');
@@ -638,6 +743,10 @@ export class Pilot {
     yield* this.until(() => s.drawers[1].out > 0.98, 4, 'the drawer stuck');
     yield* this.leap(...round(1.8, 68.4), { still: true });
     yield* this.leap(...round(2, 64), { still: true });
+  }
+
+  * crown() {
+    const { s, h } = this;
     this.mark('vertex bruiser');
     const { keep } = s.course;
     yield* this.walk(keep.x + 2.6, keep.z + 60);

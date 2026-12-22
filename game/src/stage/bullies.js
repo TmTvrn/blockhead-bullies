@@ -125,6 +125,21 @@ export class Bonk extends Foe {
     super({ kind: 'bonk', hp: 3, r: 0.86, h: 2.7, aimY: 1.5, sight: 9.5, pay: 3, weight: 1.35, reach: 2.05, blast: 1.6 }, o);
   }
 
+  // Punches ring off the hammer until he has nailed himself down. Let him
+  // miss, or catch the hammer.
+  get open() {
+    return this.phase === 'recover' || this.phase === 'stun';
+  }
+
+  guard(s, b) {
+    if (this.open || b.big || b.kind === 'throw' || b.kind === 'boom') return false;
+    if (this.phase === 'walk' || this.phase === 'rest') {
+      this.vx += sin(b.yaw) * 1.6;
+      this.vz += cos(b.yaw) * 1.6;
+    }
+    return true;
+  }
+
   // Nailed to the floor by his own hammer, his foot flies up on its spring.
   // The sole has the same badge as every other bounce pad.
   get upended() {
@@ -231,7 +246,16 @@ export class Timber extends Foe {
   }
 
   top() {
-    return this.y + this.length;
+    return this.y + (this.phase === 'down' ? 1.15 * this.scale : this.length);
+  }
+
+  // The giant is a landmark. Mittens only make him itch.
+  guard() {
+    return !!this.bridge;
+  }
+
+  stomp(s) {
+    return this.phase === 'down' ? null : super.stomp(s);
   }
 
   settle(s, dt) {
@@ -273,12 +297,16 @@ export class Timber extends Foe {
       case 'strike':
         if (this.p >= 1) this.crash(s);
         break;
-      case 'down':
-        if (this.p >= 1) {
+      case 'down': {
+        // A bridge stays down while Pip is on it, and once he is past it.
+        const ahead = (h.x - this.x) * sin(this.yaw) + (h.z - this.z) * cos(this.yaw);
+        const used = this.bridge && (h.floor === this.solid || ahead < 1.5);
+        if (this.p >= 1 && !used) {
           this.solid.on = false;
           this.go('recover', 0.9);
         }
         break;
+      }
       default:
         if (this.p >= 1) this.go('rest', 0.8 / this.quick);
     }
@@ -303,7 +331,6 @@ export class Timber extends Foe {
   die(s, b) {
     this.solid.on = false;
     super.die(s, b);
-    if (this.bridge && this.again) s.later(3, () => s.revive(this));
   }
 
   marks(m) {

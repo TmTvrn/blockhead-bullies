@@ -204,10 +204,9 @@ export function makeFx(scene,{reduce=false}={}){
     catch(e){
       const k=1+.16*(min(5,e.power||1)-1),floor=e.groundY??e.y-1;
       // A flash the size of Pip, a ring the size of the moment.
-      ring(false,e.x,e.y,e.z,.3,1.05*k,1.05*k,.3,ivory).edge=mint;
-      let o=ring(false,e.x,e.y,e.z,.4,1.75*k,.2,.62,mint,ivory);o.hold=.3;o.edge=mintDeep;
-      o=ring(true,e.x,floor,e.z,.5,3.7*k,.46,.78,mint,ivory);o.hold=.3;o.edge=mintDeep;
-      o=ring(true,e.x,floor,e.z,.3,2.5*k,.12,.5,ivory);o.age=-.12;
+      ring(false,e.x,e.y,e.z,.25,.8*k,.8*k,.17,ivory).edge=mint;
+      let o=ring(false,e.x,e.y,e.z,.4,1.35*k,.13,.4,mint,ivory);o.edge=mintDeep;
+      o=ring(true,e.x,floor,e.z,.5,2.9*k,.28,.55,mint,ivory);o.hold=.15;o.edge=mintDeep;
       rays(e.x,e.y,e.z,14,12*k,.1,[ivory,mint],.42,2);
       dots(e.x,floor+.15,e.z,16,8*k,.105,[mint,ivory],.6,2.4,8);
       thump(.5);
@@ -317,7 +316,7 @@ export function makeFx(scene,{reduce=false}={}){
       confetti(e.x,e.y,e.z,34,6.5);
     },
     win(e){
-      shower(e.x,e.groundY??e.y,e.z,3.4,95,5.5,true);
+      shower(e.x,e.groundY??e.y,e.z,3.4,64,5.5,true);
       confetti(e.x,e.y+1,e.z,44,9);
       const o=ring(true,e.x,e.groundY??e.y,e.z,.5,5,.5,1,mint,ivory);o.hold=.3;o.edge=mintDeep;
     },
@@ -437,6 +436,72 @@ export function makeFx(scene,{reduce=false}={}){
     fistOff(e){on.doorBash(e);chips(e.x,e.y,e.z,8,5,.13,[red,ink,gold]);},
     fistOut(e){sparks(e,6,4);},
     fistBack(e){const o=ring(false,e.x,e.y,e.z,.7,.2,.14,.2,red);o.square=true;},
+    shrug(e){
+      // Off! Square, loud and outwards.
+      const y=e.groundY??e.y,o=ring(true,e.x,y,e.z,.8,3.4,.3,.34,red,gold);o.square=true;o.edge=ink;
+      for(let i=0;i<some(12);i++){
+        const a=i*TAU/12,p=emit(CUBE,i%2?gold:ivory,e.x+1.1*sin(a),y+2.2,e.z+1.1*cos(a),6.5*sin(a),2.4,6.5*cos(a),.13,.34);p.g=12;p.spin=14;
+      }
+      thump(.22);
+    },
+    spin(e){
+      const y=e.groundY??e.y;
+      for(let i=0;i<3;i++){const o=ring(true,e.x,y,e.z,.9+.3*i,2.4+.4*i,.16,.4,i%2?ivory:gold);o.age=-i*.1;o.edge=ink;}
+      for(let i=0;i<some(14);i++){
+        // Dust is dragged round with him.
+        const a=i*TAU/14,o=emit(PUFF,i%3?grit:dust,e.x+1.6*sin(a),y+.12,e.z+1.6*cos(a),5*cos(a),.8,-5*sin(a),.24+.1*random(),.5);o.drag=3;o.swell=true;
+      }
+    },
+    topple(e){
+      const y=e.groundY??e.y;
+      puffs(e.x,y,e.z,12,4.6,.3);
+      const o=ring(true,e.x,y,e.z,.6,2.6,.26,.36,ivory,gold);o.edge=ink;
+      thump(.4);
+    },
+    stun(e){
+      // Stars go round, the way they have to.
+      for(let i=0;i<some(5);i++){
+        const a=i*TAU/5,o=emit(STAR,0xffffff,e.x+.7*sin(a),e.y+.3,e.z+.7*cos(a),2.6*cos(a),.7,-2.6*sin(a),.3,.85);o.spin=5;o.drag=1.2;
+      }
+      ring(false,e.x,e.y,e.z,.15,.95,.2,.3,gold,ivory).edge=ink;
+    },
+    buckle(e){
+      const y=e.groundY??e.y;
+      const o=ring(true,e.x,y,e.z,.6,2.8,.28,.34,ivory,gold);o.square=true;o.edge=ink;
+      chips(e.x,y+.8,e.z,12,5.5,.17,bully,null,y,.8);puffs(e.x,y,e.z,8,3.8,.26);
+      thump(.35);
+    },
+    rocket(e){
+      const s=sin(e.yaw||0),c=cos(e.yaw||0);
+      for(let i=0;i<some(7);i++){const o=emit(PUFF,i%2?dust:ivory,e.x-s*.2,e.y,e.z-c*.2,-s*(1.5+2*random())+random()-.5,1+random(),-c*(1.5+2*random())+random()-.5,.2+.08*random(),.5);o.drag=3.5;o.swell=true;}
+      sparks(e,6,5);
+      const o=ring(false,e.x,e.y,e.z,.1,.6,.2,.2,gold,red);o.square=true;
+    },
+    grab(e){ring(false,e.x,e.y,e.z,.15,.72,.16,.24,mint,ivory).edge=mintDeep;dots(e.x,e.y,e.z,6,3,.055,[mint,ivory],.28);},
+    drawer(e){
+      const s=sin(e.yaw||0),c=cos(e.yaw||0);
+      for(let i=0;i<some(10);i++){
+        const w=i%2?1:-1,o=emit(PUFF,dust,e.x-s*(.3+.2*(i>>1))+c*1.5*w,e.y-.3+.5*random(),e.z-c*(.3+.2*(i>>1))-s*1.5*w,c*2.2*w+s,.7,-s*2.2*w+c,.2+.08*random(),.5);
+        o.drag=4;o.swell=true;
+      }
+      ring(false,e.x,e.y,e.z,.15,.9,.18,.32,mint,ivory).edge=mintDeep;
+      thump(.2);
+    },
+    wallBreak(e){
+      const y=e.groundY??e.y-1.4;
+      ring(false,e.x,e.y,e.z,.3,2.2,.7,.26,ivory,gold).edge=ink;
+      chips(e.x,e.y+.5,e.z,22,7.5,.34,[red,blue,red,blue,ink],e.yaw??null,y,1.1);
+      chips(e.x,e.y-.6,e.z,14,5,.24,[red,blue,ink],null,y,1);
+      puffs(e.x,y,e.z,14,4.4,.36);
+      thump(.6);
+    },
+    revive(e){puffs(e.x,e.groundY??e.y,e.z,6,2,.17);const o=ring(true,e.x,e.groundY??e.y,e.z,.2,.95,.14,.26,ivory);o.square=true;},
+    rope(e){
+      const k=min(1.4,(e.power||8)/9);
+      ring(false,e.x,e.y,e.z,.15,.6+.3*k,.2,.24,ivory,red);
+      puffs(e.x,e.groundY??e.y-.9,e.z,5,2.4,.16);
+      thump(.16*k);
+    },
     tugStart(e){ring(false,e.x,e.y,e.z,.2,1.4,.34,.4,mint,ivory).edge=ink;rays(e.x,e.y,e.z,12,7,.08,[mint,gold],.35);thump(.3);},
     snap(e){
       ring(false,e.x,e.y,e.z,.2,2.2,.8,.4,ivory,mint).edge=mintDeep;

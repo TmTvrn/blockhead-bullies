@@ -169,7 +169,7 @@ function emit(e){
 // and controls. It is built on first use.
 let valley=null,stageHud=null,stageInput=null;
 const inValley=()=>screen==='stage';
-function startValley(){
+function startValley(watch=false){
   if(graphicsLost)return;
   snd.start();
   if(!valley){
@@ -185,14 +185,17 @@ function startValley(){
   document.body.classList.add('stage');
   stageInput.attach();
   stageHud.show(true);
-  valley.start({fromStart:true});
+  show('demoBar',watch);
+  document.body.classList.toggle('watching',watch);
+  valley.start({watch});
 }
 function leaveValley(){
   if(!inValley())return;
   valley.stop();
   stageInput.detach();
   stageHud.show(false);
-  document.body.classList.remove('stage');
+  show('demoBar',false);
+  document.body.classList.remove('stage','watching');
   select('home');
 }
 let overview=false;
@@ -258,6 +261,15 @@ function start(practice='',watch=false,from=0,story=false,pack=0,short=null){
   hud();
 }
 function takeover(){
+  if(inValley()){
+    if(!valley.demo)return;
+    valley.takeover();
+    $('take').blur();
+    show('demoBar',false);
+    document.body.classList.remove('watching');
+    snd.play('select');
+    return;
+  }
   if(!demo||screen!=='fight')return;
   demo=false;
   $('take').blur();
@@ -266,6 +278,7 @@ function takeover(){
   snd.play('select');
 }
 function menu(){
+  if(inValley())return leaveValley();
   if(game?.stop&&!game.short){
     demo=false;
     if(assisted||game.index===finale&&game.status==='win')album();
@@ -494,14 +507,14 @@ function confirm(){
   }
   else if(screen==='end')start(game.practice,false,game.status==='lose'?game.index:0);
 }
-$('valley').onclick=startValley;
+$('valley').onclick=()=>startValley();
 $('alley').onclick=alley;
 $('story').onclick=()=>explore();
 $('replay').onclick=()=>start('',false,stop,true);
 $('go').onclick=confirm;
 $('listen').onclick=()=>start('',true,stop,true);
 $('play').onclick=()=>start();
-$('watch').onclick=()=>start('',true);
+$('watch').onclick=()=>startValley(true);
 $('take').onclick=takeover;
 $('train').onclick=()=>{select('select');change(0);};
 $('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
@@ -519,6 +532,7 @@ document.addEventListener('keydown',e=>{
   if(inValley()){
     snd.start();
     if(k==='KeyM'&&!e.repeat)$('sound').click();
+    if(k==='Enter'&&!e.repeat&&!(e.target instanceof HTMLButtonElement))takeover();
     return;
   }
   if(e.target instanceof HTMLButtonElement&&(k==='Enter'||k==='Space'))return;
@@ -706,7 +720,8 @@ const preview=options.indexOf(params.get('practice'));
 if(preview>=0){
   pick=preview;
   select('select');change(0);
-}else if(params.has('valley'))startValley();
+}else if(params.has('valley'))startValley(params.has('demo'));
+else if(params.has('demo'))start('',true);
 else if(params.has('isles')||params.has('alley'))alley();
 else if(params.has('city'))explore();
 else select('home');

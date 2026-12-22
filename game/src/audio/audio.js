@@ -40,16 +40,16 @@ const MAX_ACTIVE_VOICES = 32;
 
 // Valley cues live apart from play(): several names (jump, catch, win...) exist
 // in both, and each must keep its own sound.
-const CUE_GAP = { step: 0.09, skid: 0.12, slingPull: 0.12, tug: 0.15, flap: 0.09, marble: 0.045, ko: 0.08, wave: 0.12 };
+const CUE_GAP = { step: 0.09, skid: 0.12, slingPull: 0.12, tug: 0.15, flap: 0.09, marble: 0.045, ko: 0.08, wave: 0.12, rope: 0.12, crowd: 0.7 };
 const CUE_PRIORITY = new Set([
-  'catch', 'clap', 'hurt', 'fall', 'dead', 'checkpoint', 'crown', 'win', 'slingGo', 'achoo', 'ah', 'lock', 'bossKO',
+  'catch', 'clap', 'hurt', 'fall', 'dead', 'checkpoint', 'crown', 'win', 'slingGo', 'achoo', 'ah', 'lock', 'bossKO', 'crowd',
 ]);
 const CUE_DUCK = new Set(['catch', 'slam', 'boom', 'ko', 'bossKO']);
 const CUE_FANFARE = { win: 3.6, crown: 1.6 };
 // Repeated knocks move a little in pitch; anything musical stays in tune.
 const CUE_WOBBLES = new Set([
   'step', 'land', 'skid', 'punch', 'hit', 'clink', 'mittBack', 'clap', 'cube', 'flap', 'crate', 'swap', 'throw',
-  'strike', 'slam', 'thudSlam', 'doorBash', 'ko', 'fistBack',
+  'strike', 'slam', 'thudSlam', 'doorBash', 'ko', 'fistBack', 'rope', 'revive',
 ]);
 const WOBBLE = [1, 1.045, 0.962, 1.022, 0.981];
 const PENTATONIC = [0, 2, 4, 7, 9];
@@ -999,7 +999,7 @@ export class ArcadeAudio {
     const now = ctx.currentTime;
 
     let name = type + cueVariant(type, power);
-    if (kind && (type === 'wind' || type === 'strike' || type === 'ko')) {
+    if (kind && (type === 'wind' || type === 'strike' || type === 'ko' || type === 'crowd')) {
       if (this.valleySound(`${type}:${kind}`)) name = `${type}:${kind}`;
     }
     // Bullies of different kinds may tell at once; the same cue may not stutter.

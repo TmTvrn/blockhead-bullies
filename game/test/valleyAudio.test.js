@@ -9,7 +9,8 @@ import {VALLEY_EFFECTS, VALLEY_LOUDNESS, VALLEY_VARIANTS, valleyEffect, valleyFa
 const EVENTS=('jump handup land skid step ledge hoist punch double mittBack hit clink clap catch bigmitts zip fling tug yank '
   +'slingPull slingGo throw hurt fall respawn dead checkpoint marble bigMarble yarn bounce swap crate crown win '
   +'notice wind lock strike slam wave timberFall thudSlam ah achoo cube sawRev sawGo sawStop edge flap fuse boom '
-  +'doorBash doorOff ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap').split(' ');
+  +'doorBash doorOff ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap '
+  +'shrug spin topple stun buckle rocket grab drawer wallBreak revive rope crowd').split(' ');
 
 const context={createBuffer(channels,length,rate){
   const data=new Float32Array(length);

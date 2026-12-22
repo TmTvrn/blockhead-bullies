@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
 import * as T from 'three';
+import {VALLEY_EFFECTS} from '../src/audio/valleyFx.js';
 import {makeFx} from '../src/render/stage/fx.js';
 import {LIMIT} from '../src/render/stage/motes.js';
 import * as props from '../src/render/stage/props.js';
@@ -9,7 +11,8 @@ import {makeActor} from '../src/render/cast.js';
 const names=(`jump handup land skid step ledge hoist punch double mittBack hit clink clap catch bigmitts zip fling tug yank
 slingPull slingGo throw hurt fall respawn dead checkpoint marble bigMarble yarn bounce swap crate crown win
 notice wind lock strike slam wave timberFall thudSlam ah achoo cube sawRev sawGo sawStop edge flap fuse boom doorBash doorOff
-ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap`).split(/\s+/);
+ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap
+shrug spin topple stun buckle rocket grab drawer wallBreak revive rope`).split(/\s+/);
 const lens=()=>{const c=new T.PerspectiveCamera();c.position.set(0,9,11);c.lookAt(0,0,0);c.updateMatrixWorld();return c;};
 const finite=a=>a.every(Number.isFinite);
 
@@ -85,4 +88,20 @@ test('props build, share geometry and survive unset ages',()=>{
   const spring=props.makeSpring();
   spring.update({press:0,age:Infinity},0,0);
   assert.ok(Math.abs(new T.Box3().setFromObject(spring.root).max.y-.55)<.02);
+});
+
+test('nothing in the valley happens silently or unseen',()=>{
+  const said=new Set();
+  const dir=new URL('../src/stage/',import.meta.url);
+  for(const file of readdirSync(dir)){
+    const text=readFileSync(new URL(file,dir),'utf8');
+    for(const [,name] of text.matchAll(/type: '([a-zA-Z]+)'/g))said.add(name);
+    for(const [,a,b] of text.matchAll(/type: [^,]*\? '([a-zA-Z]+)' : '([a-zA-Z]+)'/g))said.add(a).add(b);
+  }
+  assert.ok(said.size>60);
+  const fx=makeFx(new T.Scene());
+  // A title card, a crowd that moves by itself and a telegraph on the ground.
+  const drawn=new Set([...fx.handles,'act','crowd','wind']),heard=new Set([...VALLEY_EFFECTS,'act']);
+  assert.deepEqual([...said].filter(n=>!drawn.has(n)),[]);
+  assert.deepEqual([...said].filter(n=>!heard.has(n)),[]);
 });

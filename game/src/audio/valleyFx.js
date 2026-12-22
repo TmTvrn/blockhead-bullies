@@ -326,6 +326,41 @@ const EFFECTS = {
   fistOff: ['hit', (k) => { k.block(0, 250, 0.7); k.spring(0.02, 500, 140, 0.45, 0.55); k.thump(0, 85, 0.6); }],
   fistOut: ['move', (k) => { k.block(0, 320, 0.4); k.air(0, 500, 2600, 0.36, 0.7, 0.03); k.honk(0, 147, 220, 0.3, 0.2); }],
   fistBack: ['move', (k) => { k.air(0, 2200, 700, 0.2, 0.4, 0.05); k.block(0.19, 280, 0.7); k.thump(0.19, 110, 0.4); }],
+  shrug: ['tell', (k) => { k.honk(0, 98, 165, 0.26, 0.4, 0.05); k.thump(0.04, 82, 0.5); k.air(0.02, 500, 1500, 0.22, 0.4); k.block(0.24, 210, 0.4); }],
+  spin: ['tell', (k) => {
+    // One slow turn, then faster than you can count.
+    for (const [i, t] of [0, 0.22, 0.38, 0.5, 0.59, 0.66, 0.72].entries()) { k.air(t, 400 + i * 90, 1500 + i * 260, 0.16, 0.45, 0.02); k.thump(t, 92 + i * 9, 0.35, 0.09); }
+  }],
+  topple: ['hit', (k) => {
+    k.whistle(0, 880, 300, 0.42, 0.2); k.honk(0, 262, 104, 0.44, 0.3, 0.14);
+    k.thump(0.44, 60, 0.9, 0.3); k.block(0.44, 190, 0.6); k.clatter(0.5, 4, 0.22, 0.3, 480);
+  }],
+  // Birds, but made of blocks.
+  stun: ['move', (k) => { k.block(0, 300, 0.5); for (const [i, m] of [88, 84, 91, 86, 88].entries()) k.bell(0.05 + i * 0.09, m, 0.26 - i * 0.03, 0.4); }],
+  buckle: ['hit', (k) => { k.block(0, 250, 0.7); k.honk(0.02, 247, 139, 0.28, 0.3, 0.08); k.thump(0.1, 78, 0.7); k.clatter(0.12, 3, 0.16, 0.3, 420); }],
+  rocket: ['move', (k) => { k.thump(0, 118, 0.6); k.air(0, 700, 3400, 0.42, 0.8, 0.008); k.honk(0, 220, 494, 0.26, 0.2, 0.05); }],
+  grab: ['move', (k) => { k.yarn(0, 330, 523, 0.13, 0.45); k.wood(0.03, 67, 0.4); k.clap(0.03, 0.18, 1.2); }],
+  drawer: ['move', (k) => {
+    k.block(0, 175, 0.5); k.air(0, 700, 380, 0.24, 0.5, 0.01); k.thump(0.22, 92, 0.7); k.block(0.22, 230, 0.5);
+    k.wood(0.3, 67, 0.4); k.wood(0.38, 76, 0.45);
+  }],
+  wallBreak: ['hit', (k) => {
+    k.thump(0, 62, 1, 0.34); k.clatter(0, 13, 0.62, 0.75, 440); k.hiss(0, 1400, 0.4, 0.8, { to: 300, type: 'low', decay: 9 });
+    for (const [i, m] of [67, 72, 79].entries()) k.wood(0.42 + i * 0.08, m, 0.3);
+  }],
+  revive: ['soft', (k) => { k.spring(0, 190, 430, 0.22, 0.5); k.block(0, 520, 0.35); }],
+  rope: ['hit', (k) => { k.thump(0, 72, 0.6); k.spring(0, 92, 170, 0.42, 0.6); k.yarn(0.02, 247, 185, 0.32, 0.3, 0.09); }],
+  // The bench behind the ropes: thirty small square throats.
+  crowd: ['soft', (k, kind) => {
+    const up = kind !== 'ooh';
+    for (let i = 0; i < 14; i++) {
+      const f = [262, 294, 330, 392, 440, 523][(i * 5) % 6] * (1 + 0.03 * ((i * 7) % 5 - 2));
+      const t = up ? ((i * 11) % 14) * 0.035 : ((i * 5) % 14) * 0.006;
+      if (up) k.honk(t, f * 0.8, f * 1.3, 0.3 + 0.03 * (i % 4), 0.12, 0.03);
+      else k.note(t, f * 1.05, 0.75, 0.12, [[1, 1, 1.6], [2, 0.5, 2], [3, 0.12, 3]], { to: f * 0.72, attack: 0.02, release: 0.2, vib: 0.02, vibRate: 7 });
+    }
+    if (up) for (let i = 0; i < 9; i++) k.clap(0.12 + i * 0.075 + 0.02 * (i % 3), 0.1, 0.9 + 0.05 * (i % 5));
+  }],
   tugStart: ['tell', (k) => { k.block(0, 300, 0.5); k.yarn(0, 110, 262, 0.6, 0.45, 0.05); k.honk(0.1, 147, 175, 0.45, 0.2, 0.05); }],
   snap: ['hit', (k) => { k.hiss(0, 3200, 0.05, 1.2, { q: 0.6, decay: 80, attack: 0.0003 }); k.block(0, 720, 0.6); k.yarn(0.01, 700, 160, 0.3, 0.45, 0.1); }],
 };
@@ -334,9 +369,10 @@ export const VALLEY_EFFECTS = Object.keys(EFFECTS);
 export const WIND_KINDS = ['boing', 'bonk', 'timber', 'thud', 'blockade', 'achoo', 'saw', 'rotor', 'bomb', 'walker', 'bruiser'];
 export const STRIKE_KINDS = ['boing', 'bonk', 'timber', 'thud', 'blockade', 'achoo', 'saw', 'rotor', 'bruiser'];
 export const KO_KINDS = ['timber', 'boing'];
+export const CROWD_KINDS = ['cheer', 'ooh'];
 export const VALLEY_VARIANTS = {
   land: ['soft', 'hard'], bounce: ['1', '2', '3'], slingPull: ['0', '1', '2', '3'], ah: ['1', '2', '3'],
-  fuse: ['1', '2', '3'], bossPhase: ['2', '3'], wind: WIND_KINDS, strike: STRIKE_KINDS, ko: KO_KINDS,
+  fuse: ['1', '2', '3'], bossPhase: ['2', '3'], wind: WIND_KINDS, strike: STRIKE_KINDS, ko: KO_KINDS, crowd: CROWD_KINDS,
 };
 
 export const valleyFamily = (name) => EFFECTS[name.split(':')[0]]?.[0] ?? null;

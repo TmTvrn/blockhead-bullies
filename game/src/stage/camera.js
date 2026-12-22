@@ -49,7 +49,7 @@ export class Rail {
     const b = this.points[i + 1];
     out.yaw = a.yaw + wrapAngle(b.yaw - a.yaw) * u;
     out.y = mix(a.y, b.y, u);
-    for (const k of ['pitch', 'dist', 'kill', 'lift', 'pull']) out[k] = mix(a[k], b[k], u);
+    for (const k of ['pitch', 'dist', 'kill', 'lift', 'hold']) out[k] = mix(a[k], b[k], u);
     return out;
   }
 }
@@ -82,17 +82,18 @@ export class Camera {
     // Hold the horizon while he hops. Follow once he lands somewhere new.
     const rest = h.state !== 'air' && h.state !== 'press' && h.state !== 'hurt' && h.state !== 'fall';
     if (rest) this.floor = h.y;
-    else this.floor = max(h.y - 2.3, min(h.y + 0.9, this.floor));
+    else this.floor = max(h.y - want.hold, min(h.y + 0.9, this.floor));
     let tx = h.x;
     let tz = h.z;
     let ty = this.floor + 1 + want.lift;
     let { dist } = want;
     if (duel) {
-      const share = boss.phase === 'last' || boss.dead ? 0.5 : 0.36;
+      // Both of them, always. Never lower the lens for a hop.
+      const share = boss.phase === 'last' ? 0.5 : 0.4;
       tx = mix(h.x, boss.x, share);
       tz = mix(h.z, boss.z, share);
-      ty = mix(ty, boss.home.y + 1.4, 0.5);
-      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.28);
+      ty = boss.home.y + 1.5 + want.lift;
+      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.24);
     }
     if (h.state === 'fall') ty = this.y;
     if (h.state === 'fly') dist += 4.5;

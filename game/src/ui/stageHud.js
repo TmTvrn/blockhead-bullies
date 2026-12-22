@@ -321,9 +321,9 @@ export function makeStageHud(host,{device='keys',release}={}){
     if(!r){if(open===endBox)present(null);return;}
     const best=r.best==null?r.time:Math.min(r.best,r.time);
     $('.sh-time strong').textContent=formatTime(r.time);
-    const record=r.best==null||r.time<=r.best;
+    const record=!r.assisted&&(r.best==null||r.time<=r.best);
     $('.sh-time').classList.toggle('record',record);
-    $('.sh-time em').textContent=record?'New best!':'Best '+formatTime(best);
+    $('.sh-time em').textContent=r.assisted?'Demo run':record?'New best!':'Best '+formatTime(best);
     for(const el of endBox.querySelectorAll('[data-k]')){
       const k=el.dataset.k;
       el.textContent=k==='marbles'&&r.total?r.marbles+' / '+r.total:r[k]??0;

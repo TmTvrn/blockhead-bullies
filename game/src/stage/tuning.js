@@ -19,7 +19,7 @@ export const PIP = {
 };
 
 export const MITT = {
-  speed: 27, home: 34, range: 7, close: 1.35, r: 0.42,
+  speed: 27, home: 34, range: 5.2, rear: 3, close: 1.35, r: 0.42,
   recharge: 0.1, chain: 0.42, big: 1.7,
   grip: 11, knob: 6.4, grab: 4.6,
   zip: 27, zipMin: 11, flingUp: 9.4, fling: 8.4,
