@@ -29,7 +29,7 @@ body.home #world{left:50%;top:50%;width:100vw;height:100dvh;translate:-50% -50%}
 body.home #labels{display:none}
 #home{isolation:isolate}
 #home::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:100vw;height:100dvh;translate:-50% -50%;background:linear-gradient(transparent 76%,#24483c66 88%,#17332dcc 99%)}
-#home #record{color:#14121f}
+#home #record{color:#14121f;text-shadow:none}
 #home #record b{color:#14121f}
 #home #pitch{color:#fff4df;text-shadow:0 .16cqw #14121f}
 body.home nav button{background:#2b2833;border-color:#14121f}
@@ -54,6 +54,17 @@ body.home nav{top:calc((62.5cqw - 100dvh)/2 + 1.3cqw + env(safe-area-inset-top,0
 }
 #pitch{position:absolute;bottom:1.7%;width:100%;display:flex;align-items:center;justify-content:center;gap:1.55cqw;line-height:1.16;font-size:1.5cqw;letter-spacing:.024em;color:var(--cream);transform:skew(-6deg)}
 #pitch::before,#pitch::after{content:'';width:.42cqw;height:1.16cqw;background:var(--gold);box-shadow:-.74cqw 0 0 -.095cqw var(--gold),.74cqw 0 0 -.095cqw var(--gold)}
+/* An upright phone gets the same pieces, larger and stacked round the line-up,
+   whose crown is 12vw above the middle and whose boots are 21vw below it. */
+@media(max-aspect-ratio:4/5){
+  body.home{grid-template-columns:100vw}
+  body.home main{width:min(240vw,110dvh)}
+  #home h1{width:min(38cqw,92vw);left:50%;translate:-50%;top:auto;bottom:calc(31.25cqw + 13vw)}
+  #home .actions{grid-template-columns:repeat(2,min(17.6cqw,43vw));justify-content:center;gap:1.1cqw;top:calc(31.25cqw + 23vw);bottom:auto}
+  #home .actions #watch{grid-column:1/-1;justify-self:center;width:min(17.6cqw,43vw)}
+  #home #pitch{width:100vw;left:50%;translate:-50%;padding:0 6vw;bottom:calc((62.5cqw - 100dvh)/2 + 1.6cqw + env(safe-area-inset-bottom,0px));font-size:1.25cqw;text-wrap:balance}
+  body.home nav button{width:4.4cqw;height:4.4cqw}
+}
 #record{position:absolute;top:2.25%;left:1.9%;line-height:1.19;font-size:1.07cqw;letter-spacing:.08em;color:var(--mint);transform:skew(-6deg)}
 #record b{display:block;font-size:2cqw;letter-spacing:.04em;color:var(--cream);font-variant-numeric:tabular-nums}
 section{text-align:center}

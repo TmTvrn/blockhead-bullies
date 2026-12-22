@@ -27,13 +27,28 @@ A turned-ivory chess pawn in a knitted mint scarf. Big round head, no neck, a fl
 
 | Job | Button | What happens |
 | --- | --- | --- |
-| **Punch** | V, tap | A mitten flies out and comes back. Left, right, then a two-handed finish. Standing closer brings it home sooner. |
+| **Punch** | V, tap | A mitten flies out five metres and comes back. Left, right, then both for double. Standing closer brings it home sooner. With nobody ahead it goes for whoever is close behind, so backing off and swinging works. |
 | **Hand-up** | Jump again in the air | Pip stands on his own mittens and throws himself higher. |
-| **Grab** | V at a knob, grip or door | The mitten holds on. Loose things come to Pip. Fixed things pull Pip to them. Ledges are caught automatically. |
-| **Clap** | X, timed | Pip catches a blow between his palms. A caught shot is held overhead and thrown back. A caught punch stuns the bully and pumps up **Big Mitts** for the next hit. Clapping also flips every clap block. |
+| **Grab** | V at a knob, grip or pair of boots | The mitten holds on. Loose things come to Pip. Fixed things pull Pip to them. Ledges are caught automatically. |
+| **Clap** | X, timed | Pip catches it between his palms. Catch a **blow** and the bully is stunned and the mittens swell up: the next punch is worth four. Catch a **thing** (a cube, a rocket, a loose fist) and it sits overhead until he throws it back. Clapping also flips every clap block. |
 | **Sling** | Hold V between two posts, let go | Both mittens hold the posts, the yarn stretches and Pip becomes the shot. |
 
-Health is six ivory beads. A ball of mint yarn mends one. Falling costs one bead and puts you back on the last safe ground.
+One rule covers every guard in the game. **If punches clank, let him finish or clap.** A bully who has just missed is open, and so is one whose blow was caught. The Blockade has a door instead of a guard, so Pip takes the door.
+
+Health is six ivory beads. A ball of mint yarn mends one. Falling costs one bead and puts Pip back on the last safe ground.
+
+### How far he reaches
+
+Every gap is built from these. They live in `src/stage/tuning.js`.
+
+| Move | Up | Across |
+| --- | ---: | ---: |
+| Jump | 2.1 m | 6 m |
+| Jump and hand-up | 3.8 m | 10 m |
+| Ledge catch | 1.7 m above his boots | |
+| Bounce on a Boing | 4.7 m | |
+| Bounce on an upended Pogo Bonk | 6.4 m | |
+| Zip to a grip | | 11 m |
 
 ## Color and value
 
@@ -81,23 +96,52 @@ Eleven bullies. Each has one obvious feature that tells you what it does.
 
 ## The stage
 
+Five acts, 11 bells, 232 marbles and three hidden shooter marbles. A clean run takes about four minutes. A first run should take three or four times that.
+
 Each act gives Pip's hands one new job. It is introduced where failing costs nothing, tested where it costs a little, then turned on its head.
 
-1. **Front Lawn: up.** Jumping, ledges and the hand-up. A sleeping Boing is the first spring in the game. The first real fight is one Bonk. A sling launches Pip across the valley, over the whole route he is about to run.
-2. **High Shelf: grab.** Pull a drawer out of a cliff to make a step. Zip between grips. Then the same grab takes a door off a Blockade. A falling Timber becomes a bridge. A Prop Imp becomes a lift.
-3. **The Works: clap.** Achoo teaches the catch down a long bowling lane. Clap blocks teach that the same clap flips the floor. Thuds teach patience. Then Achoo sneezes at you while you stand on clap blocks, so every catch drops the ground you are on. The Salvo Walker is the exam.
-4. **Skyline: all of it, fast.** Saws on a causeway with no rails. Boings in a conga line. Zips, springs and hand-ups in one long chain, then the big sling.
-5. **Crown Keep.** The castle climb runs back through every idea in a new order. Then the top.
+| Act | The hands learn to | First, safely | Then | Then with company |
+| --- | --- | --- | --- | --- |
+| **1. Front Lawn** | go up | A sleeping Boing under a ledge that can also be climbed | An eight metre gap with a lawn underneath | One Pogo Bonk. Upend him and he throws Pip to the marbles in the sky. |
+| **2. High Shelf** | grab | One drawer in a cliff. Pull it out and it is a step. | Grips, first over a ledge, then over nothing | Take a Blockade's door. Drop a Timber across a gap. Ride a Prop Imp by the boots. |
+| **3. The Works** | clap | Achoo at the far end of a long lane | Clap blocks over a floor, then over nothing | Achoo sneezes while Pip stands on clap blocks, so every catch flips the floor. The Salvo Walker is the exam. |
+| **4. Skyline** | do it all, fast | One Saw Dasher who cannot stop at an edge | Two saws on a causeway with no rails | Six Boings in a conga line. One beat of the dance is one bounce. Then grips, a spring and a sling in one breath. |
+| **5. Crown Keep** | remember | The sleeping Boing again | Clap blocks round a corner, a press to ride | A charging Blockade with Achoo behind him, one last drawer, one last ledge |
 
-**The castle is visible from the first step.** It grows as you climb, the blocks get thicker on the ground and the light warms.
+**The castle is visible from the first step.** It grows as Pip climbs, blocks get thicker on the ground and the light warms.
+
+**Bells ring in passing.** Run within five metres and a mitten pops over to tap it. Nobody has to stop for a checkpoint.
+
+**Secrets are in plain sight.** Every shooter marble can be seen from the main path before it can be reached.
 
 ## Vertex Bruiser
 
-An arena on top of the castle. Neutral floor, nothing hiding.
+A boxing ring on the castle's front lawn. Neutral floor, red, blue and yellow ropes, and every bully Pip has met standing round it to watch. The gap in the ropes closes behind him.
+
+The Bruiser keeps his fists up. Plain punches clank until he is tired, dizzy or stunned, and one opening is never worth more than a third of a round. After that he shrugs it off and the guard goes back up, so everybody gets to see every move.
 
 - **Round one.** A boxing glove on a spring, straight down a lane. Sidestep it or clap it. Then a hop and a slam with one ring to jump.
 - **Round two.** Two gloves, left then right. The slam sends two rings. Then he folds up and spins across the floor until he falls over dizzy.
 - **Round three.** He has seen what Pip can do. He pulls his own fists off. They fly on their own and come back, unless Pip catches one and returns it.
 - **The finish.** Both fists grab for Pip and Pip grabs back. Hold V. The yarn stretches. Let go and Pip is the last punch.
 
-The crown goes up. It comes down on Pip.
+Every blow in the stage is announced for at least 0.69 seconds. Dashed gold means it is still aiming. Solid red means it has decided.
+
+## The end
+
+The castle takes the last punch personally. Its face is knocked out, the crown goes up, and the whole keep loses its colour until Pip catches what comes down. Then the colour returns, the bullies' flags roll up and mint ones roll down.
+
+The crown comes down on Pip. That is why his head was bare.
+
+## How much detail?
+
+The question was whether the valley should be as plain as the Blockheads. It should not. When everything is plain, nothing looks like it invaded. The valley gets soft edges, wood grain, felt and shadows. The bullies get none of that, so they stay the hardest and brightest shapes on screen.
+
+The grain is small and low in contrast. It is made in the shader, with no image files. **Pause → Finish** switches between Crafted and Flat, so the two can be compared in the middle of a run.
+
+## How it is built
+
+- `src/stage/` is the simulation. It runs at 120 fixed steps a second and knows nothing about pictures or sound. `course.js` is the whole level, written in metres. `tuning.js` holds every number that decides how Pip feels.
+- `src/render/stage/` draws it. `src/audio/valleyFx.js` is the sound of it. `src/ui/stageHud.js`, `stageInput.js` and `stage.css` are the screen furniture and the controls.
+- `pilot.js` plays the stage with the same buttons a person has. It drives **Watch demo**, and the tests use it to finish the valley from the start and from every bell.
+- Every event the simulation sends out must have both a sound and a picture. A test reads the source and checks.

@@ -1,17 +1,26 @@
 # BLOCKHEAD BULLIES · Art and combat handoff
 
-Read the [character review](ROSTER.md) first. It records the current votes and separates the design proposals from the approved references. The original wave catalogs and contact sheets preserve earlier explorations, including retired characters.
+Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direction, playable from start to finish. The [roster](ROSTER.md) lists who is in it, with the original character review underneath. The wave catalogs and contact sheets preserve earlier explorations, including retired characters.
 
-> **Status note:** [`game/`](game/README.md) now implements the playable WebGL 2 prototype featuring **Pip** and the **Crash Isles**, **City**, and **Arcade** modes (plus Practice and Watch Demo). The original art-bible direction, prompt templates, and next-test notes below are preserved as the baseline reference.
+## Where things stand
 
-## 1. Current direction
+- **Settled.** The bullies keep one palette and one face style in every world. The world is built to suit them: middle values, low color, no purple, soft shapes and fine grain against their hard flat boxes. Pip is an ivory chess pawn with floating mittens and a mint scarf. The camera follows from behind and above. The game is a 3D platform brawler, one crafted stage at a time.
+- **Rule for color.** Choose the lightness first. Anything you stand on sits in the middle, so yellow heads, blue bodies and Pip all separate from it without outlines. `game/src/core/valley.js` holds the palette and a test holds the gaps.
+- **Rule for design.** Round, ivory and mint help. Square, red, blue and yellow hurt.
+- **Next.** Put it in front of people. Watch where they stop, what they miss and which sign they never read. Then a second world for the benched bullies.
+
+The sections below are the original art bible. They still describe the bullies. The player, camera, environment and format questions in them have since been answered above.
+
+---
+
+## 1. Original direction
 
 - **Shape and color.** Start with massive, flat-shaded, untextured geometric forms. Use primary red, cobalt blue, bright yellow and crisp black. Keep the 1993 arcade economy of shapes even when a character has moving parts.
 - **Expression.** Start with a square yellow head and a simple black face. Vary the acting. The Dasher has a sly grin, the Rocket Salvo Walker laughs, and the Grapple Hook Yanker lifts one brow. The review also favored integrated yellow face panels. Compare these against the cube before making a new exception. A working jaw can do the acting for the Chomper.
 - **Silhouette.** Let the largest feature explain what the enemy does. Use the [Bell Wizard](assets/wave2/primary_bell_wizard.jpg) for simplicity and the [Four-Legged Walker on the right](assets/wave3/contrast_squad_battle.jpg) for articulated designs. Test the pose at actual gameplay size.
 - **Attack pattern.** Follow the [Vertex Bruiser](assets/reference/IMG_0416.jpeg) from *Esper Elfy Save Sparky*. Hex Hook opens with a jab and commits to a wider hook before the sneer. Top Spin pivots on the pyramid and ends in a helpless topple. Unfold flattens the body into a sliding net and then folds it upright. Each attack needs a recognizable preparation, a committed direction or area, a fair dodge and a visible opening afterward.
 - **Rank experiments.** The [Frost Shard Wraith](assets/wave1/frost_shard_wraith.jpg) and [Crown Obelisk Boss](assets/wave1/crown_obelisk_boss.jpg) are studies for stronger enemies. Test palette and geometry changes separately. Neither is a final style rule.
-- **Open questions.** Player costume, camera, environment and game format remain open. The earlier white-and-teal player needs a redesign. The bellhop model was cut. Treat the Wave 4 room template below as a contrast study.
+- **Open at the time.** Player costume, camera, environment and game format. Treat the Wave 4 room template below as a contrast study only. Its violet rooms are what Spring Valley moved away from.
 
 ---
 
@@ -33,6 +42,6 @@ Low-poly 3D video game <FIRST-PERSON POV / THIRD-PERSON over-the-shoulder Roblox
 
 ---
 
-## 3. Next test
+## 3. First test at the time
 
 Start with the Wizard and Dasher interaction in the [roster](ROSTER.md#first-encounter-to-test). Then isolate the four-legged version of the Walker for a stance and footwork test. Keep alternate renderings labeled by source so a vote on one variant never silently replaces another.

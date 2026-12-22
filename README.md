@@ -2,19 +2,21 @@
 
 ![Blockhead Bullies title art](assets/wave4/blockhead_bullies_title.jpg)
 
-A flat-shaded arcade brawler about reading an enemy’s next move from its shape, expression and windup.
+The bullies are building blocks. They have stomped into a toy valley, taken everybody's marbles and stacked a castle on top of it. **Pip** is a chess pawn, the smallest piece on the board, and his hands come off.
 
-**Start with the [current roster](ROSTER.md)** for the six favorites, the redesign queue and the ideas worth carrying forward. [HANDOFF.md](HANDOFF.md) covers the visual direction and prompt templates.
+**Start with [Spring Valley](game/docs/SPRING_VALLEY.md)**, the first finished stage: the design, the hands, the cast, the colors and the boss. [ROSTER.md](ROSTER.md) says which bullies are in, which are waiting and which are out. [HANDOFF.md](HANDOFF.md) covers the visual direction and the prompt templates.
 
-## Playable Game (`game/`)
+## Playable game (`game/`)
 
-The browser prototype lives under [`game/`](game/README.md) with Crash Isles, City, Arcade, Practice, and Watch Demo modes. From `game/` with Node.js 22+:
+A 3D platform brawler for the browser that builds to one offline HTML file. **Play** opens Spring Valley. **Watch demo** plays the whole stage by itself and hands over whenever you like. The earlier prototypes, Crash Isles, City, Arcade and Practice, are still on the menu.
+
+From `game/` with Node.js 22+:
 
 ```sh
 npm ci && npm test && npm run build
 ```
 
-Open `game/dist/index.html` in a WebGL 2 browser. Design and QA docs: [Game README](game/README.md) · [Crash Isles level design](game/docs/LEVEL_DESIGN.md) · [Playtest gauntlet rubric](game/docs/GAUNTLET.md).
+Open `game/dist/index.html` in a WebGL 2 browser. More: [Game README](game/README.md) · [Spring Valley design](game/docs/SPRING_VALLEY.md) · [Crash Isles level design](game/docs/LEVEL_DESIGN.md) · [Playtest gauntlet rubric](game/docs/GAUNTLET.md).
 
 ## Character references
 

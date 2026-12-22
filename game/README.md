@@ -1,6 +1,8 @@
-# Blockhead Bullies · The Stolen Chorus
+# Blockhead Bullies
 
-The Crown stole the singers’ voices. Pip, a white and seafoam repair robot, fires two floating hands, catches hits in a prismatic shield and rings the bells that free the singers.
+**Spring Valley** is the game: one stage, start to finish, with a boss. Pip is a chess pawn with two mittens on a string. The bullies are building blocks. [The design notes](docs/SPRING_VALLEY.md) cover the hands, the cast, the colors and the route.
+
+The earlier prototypes are still on the menu. **Crash Isles**, **City**, **Arcade** and **Practice** share the older story, The Stolen Chorus, in which Pip is a repair robot who catches hits in a prismatic shield. They are described further down.
 
 ## Build and play
 
@@ -14,7 +16,31 @@ npm run build
 
 Double-click `dist/index.html` in a WebGL 2 browser. To choose a different destination, run `npm run build -- "/path/to/Blockhead Bullies Arcade.html"`. Keep dependencies and builds out of Git. The distributable includes the Three.js license.
 
-See the [Crash Isles level design notes](docs/LEVEL_DESIGN.md) for the route, design sources and first-play questions.
+## Spring Valley
+
+Press **Play**, or Enter on the title.
+
+| Action | Keyboard or mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Move | WASD or arrows | Left stick or d-pad | Left thumb, anywhere on that side |
+| Jump, and again in the air for a hand-up | Space or C | A | Jump |
+| Hands: punch, grab, zip, throw | V, J or left mouse | X or B | Hand |
+| Clap: catch a blow, flip clap blocks | X, K or right mouse | Right bumper, right trigger or Y | Clap |
+| Sling | Hold the hands button between two posts, let go | Same | Same |
+| Pause | Esc or P | Start | Ⅱ |
+| Sound | M | | Speaker |
+
+- Six ivory beads are your health. Mint yarn mends one. A fall costs one.
+- Bells are checkpoints and ring as you pass. **Pause** has the last bell, a fresh start and the world finish.
+- **World finish** switches the valley between Crafted and Flat. The bullies stay flat in both.
+- There are 232 marbles and three big shooter marbles to find. The best time saves on this device.
+- The valley fills the window, in any shape, upright phones included.
+- **Watch demo** plays the whole stage on the same buttons you have. Take Over, or Enter, puts you in charge where it stands. A demo or a takeover never sets a best time.
+- `?valley=1` in the address starts the stage directly and `?valley=1&demo=1` starts the demo.
+
+# The earlier modes
+
+The rest of this page covers the prototypes that came before. See the [Crash Isles level design notes](docs/LEVEL_DESIGN.md) for that route, its design sources and first-play questions.
 
 ## First run
 
@@ -49,7 +75,7 @@ Press **F** to see the islands, the heart, both north bridges and the keyboard w
 
 **City** explores six districts above the canals. Shoot a bell at close range to rescue a singer. The first rescue wakes the side streets. Saving both sides opens the north bell, which lowers the bridge to the next district. Six lost records open shortcuts. Each rescue and every third knockout restores a health block. **Pause → Route** offers travel, challenge replays and demos. The optional challenges retain the earlier encounters and organ-key jumps. Progress saves locally when browser storage is available. Older Story saves carry over.
 
-**Arcade** runs sixteen continuous encounters in Crown Court. Beat 26 opponents for a local high score. A retry starts from the current encounter and excludes the run from the high score. **Practice** gives unlimited health against one chosen rival. **Watch Demo** uses the same combat inputs and damage as the player. Enter or Take Over lets you take control. Demo runs and takeovers leave both scores and rescues unchanged.
+**Arcade** runs sixteen continuous encounters in Crown Court. Beat 26 opponents for a local high score. A retry starts from the current encounter and excludes the run from the high score. **Practice** gives unlimited health against one chosen rival. Add `?demo=1` to the address to watch Arcade play itself, with the same combat inputs and damage as the player. Enter or Take Over lets you take control. Demo runs and takeovers leave both scores and rescues unchanged.
 
 | Action | Keyboard or mouse |
 | --- | --- |
@@ -115,7 +141,10 @@ The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 20
 
 ## Development and pacing
 
-- `src/core/`: shared constants and helpers (`math.js`, `palette.js`, `timing.js` attack projection for display only, `voiceMotifs.js`).
+- `src/stage/`: Spring Valley's simulation, at 120 fixed steps per second, with no pictures or sound in it. `course.js` is the level, `tuning.js` the feel, `stage.js` the rules, `pip.js`, `hands.js` and `mitts.js` the hero, `bullies.js`, `walker.js` and `bruiser.js` the cast, `camera.js` the lens and `pilot.js` the demo player. `play.js` joins it to the screen.
+- `src/render/stage/`: the valley, its light, props, marks and effects, the title picture, the boxing ring and its crowd. `src/render/rigs/`: one file per character.
+- `src/audio/valleyFx.js`, `src/ui/stageHud.js`, `stageInput.js` and `stage.css`: the valley's sound, screen furniture and controls.
+- `src/core/`: shared constants and helpers (`math.js`, `palette.js`, `valley.js` for the Spring Valley palette, `timing.js` attack projection for display only, `voiceMotifs.js`).
 - `src/combat/`: `fight.js` runs combat at 120 fixed steps per second; `dash.js` integrates travel and records the path for ribbons; `hands.js` owns the two physical projectiles; `demo.js` drives ordinary controls; `backbeat.js`, `kiln.js`, `poles.js`, `rotor.js`, and `spellguard.js` implement specialist encounters and attacks.
 - `src/world/`: `yard.js` defines the compact Crash Isles layout; `course.js` owns patrols and machinery timing; `song.js` arranges the challenge replays and finale; `relay.js` controls jumps, moving keys, and the returning call; `city.js` shares walking surfaces and gates with the renderer and map; `soundcheck.js` runs the keyboard practice crossing; `crownSweepSim.js` and `sawRailMath.js` hold world simulation math.
 - `src/render/`: `cast.js`, `faces.js`, and `knockout.js` own rigs, expressions, and finish poses; `room.js` builds the two static batches in Arcade; `relayView.js`, `backbeatView.js`, and `soundcheckView.js` render musical props; `yardFloor.js`, `islands.js`, `islesStage.js`, `machinery.js`, `sawRail.js`, `crownSweep.js`, `crownFacade.js`, `crownFx.js`, `rockets.js`, `cityView.js`, and `landmarks.js` stage the environments and moving parts; `geometry.js` holds shared solid builders; `view.js` handles cameras and overlays; `prism.js` builds the 180-triangle hex/pentagonal shield shell.
@@ -124,12 +153,12 @@ The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 20
 - `src/qa/`: `coursePilot.js` and `gauntlet.js` (development-only drivers excluded from production builds).
 - `src/main.js` and `index.html`: menus, controls, saves, and offline HTML shell.
 - `scripts/`: `build.mjs`, `measure.mjs`, `capture.mjs`, and `judge.mjs`.
-- `docs/`: `LEVEL_DESIGN.md` and `GAUNTLET.md`.
+- `docs/`: `SPRING_VALLEY.md`, `LEVEL_DESIGN.md` and `GAUNTLET.md`.
 - `test/`: unit and full-route simulation tests (`*.test.js` plus shared `helpers.js`).
 
 ### Checks and tools
 
-- Run `npm test` for full-route simulation, controls, guard timing, friendly fire and movement checks. The tests play Crash Isles and City in both directions. The longer timings from `test/song.test.js` measure the optional challenge scores. The one-hour target still needs a larger campaign and human playtesting.
+- Run `npm test` for full-route simulation, controls, guard timing, friendly fire and movement checks. A pilot finishes Spring Valley from the start and from every bell, and the palette is checked for contrast. The tests play Crash Isles and City in both directions. The longer timings from `test/song.test.js` measure the optional challenge scores. The one-hour target still needs a larger campaign and human playtesting.
 - Run `npm run lint` to run ESLint across `src/`, `scripts/`, and `test/`, or `npm run check` to run lint, tests, and the production build together.
 - Run `npm run measure` for Arcade timings with several input policies. These include 20 Hz polling with periodic 150 ms defensive delays.
 - For optional Chrome checks, set `PLAYWRIGHT_PATH` to an installed Playwright package and `CHROME_PATH` to a Chromium executable, then run `npm run capture`. The separate QA page checks Crash Isles through its curtain call, the City save and reload path, demo exclusion, keyboard parity, takeover, all Story stops and both cameras. Captures stay under `dist/qa/`. The offline build excludes the test driver.

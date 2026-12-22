@@ -1,4 +1,36 @@
-# Blockhead Bullies · Character review
+# Blockhead Bullies · Roster
+
+## In Spring Valley
+
+Eleven bullies, one face style, one palette: red, blue, yellow and black, everywhere. The world changes around them. They do not. A new area gets new jobs and new company for them, never a recolor.
+
+| Bully | One obvious feature | Status |
+| --- | --- | --- |
+| **Vertex Bruiser** · boss | Two enormous fists | **Rebuilt hands.** Three clear finger blocks, a wedge of a thumb that locks them shut, real cuffs, and coiled springs for arms. They come off at the wrist in round three and open into claws for the finish. |
+| **Pogo Bonk** | A hammer on a spring | Kept. Cleaner spring, longer squash, and his head ends up stuck in the ground after a miss. Upend him and he is a trampoline. |
+| **Saw Dasher** | A blade on each arm | Kept and polished. Same swagger, clearer rev, and he teeters at an edge before he goes over it. |
+| **Prop Imp** | A beanie with boots | Kept. The boots are now something to grab. |
+| **Bomb Roller** | A fuse on legs | Kept. Now something to carry and throw. |
+| **Salvo Walker** · mid-boss | Four legs, four barrels | Kept. Four stamps, then four rockets. |
+| **Boing** | A head on a spring | **New.** The first bully in the game and the first trampoline. Six of them make a conga line. |
+| **Achoo** | A cannon for a nose | **New**, from #32. Ah, ah, CHOO. |
+| **Blockade** | A door with eyes | **New.** Take the door and he is embarrassed. |
+| **Timber** | A tower of blocks | **New**, from #08. Falls on you, then becomes your bridge. |
+| **Thud** | A press with a face | **New.** A hazard with an opinion, and later a lift. |
+
+**Benched for other worlds.** Good characters without a job in this one: Zipper Mimic, Dropkick, Bell Wizard, Corkscrew, Claw Pincer Crawler.
+
+**Retired.** Sawblade Bunker and Spike Wheel, because the Saw Dasher does it better. Rocket Vault, because the Salvo Walker does it better. Pole Pals, High Stepper and Death Roll, because their tells need a rulebook.
+
+Benched and retired bullies still appear in the older modes.
+
+**More facets, more trouble.** This survives as a quiet second signal. Regulars are plain boxes. The Walker and the Bruiser carry extra cuts and joints. Size and silhouette give the warning first.
+
+---
+
+# The first character review
+
+This is the vote on the concept art that led here. It is kept for its reasoning and its reference images.
 
 The review covered 73 images and variants. **6 Keep · 33 Rework · 31 Cut · 3 unrated.** Numbers match the voting gallery. Votes apply to individual renders. The moves and combinations below are proposals for playtesting.
 
