@@ -1,7 +1,7 @@
 /* Spring Valley. Round, ivory, mint and ink for Pip. Square for bullies.
    The picture fills the window. One --u is a hundredth of the widest 16:10
    box that fits, so the interface keeps its size on any shape of screen. */
-body.stage{--u:min(1vw,1.6dvh);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--foot:env(safe-area-inset-bottom,0px)}
+body.stage{--u:min(1vw,1.6dvh);--head:env(safe-area-inset-top,0px);--left:env(safe-area-inset-left,0px);--right:env(safe-area-inset-right,0px);--foot:env(safe-area-inset-bottom,0px)}
 body.stage main{width:100vw;height:100dvh;aspect-ratio:auto}
 .sh,#stageTouch{
   --ink:#14121f;--ivory:#fff4df;--mint:#2fe0bd;--deep:#159a86;--sand:#cbbca2;--yellow:#ffdf08;
@@ -12,12 +12,11 @@ body.stage main{width:100vw;height:100dvh;aspect-ratio:auto}
   body.stage .sh{--u:min(1.4vw,2.24dvh)}
   body.stage .sh-sheet{--u:min(1.14vw,1.824dvh)}
 }
-@media(max-aspect-ratio:1/1){body.stage .sh-sheet{--u:1.3vw}}
 body.stage #labels,body.stage #shade,#stageTouch{display:none}
 body.stage .sh svg{display:block}
 
 /* Health: Pip's face and six beads. */
-.sh-life{position:absolute;left:calc(var(--u)*1.6 + var(--left));top:calc(var(--u)*1.6);display:flex;align-items:center}
+.sh-life{position:absolute;left:calc(var(--u)*1.6 + var(--left));top:calc(var(--u)*1.6 + var(--head));display:flex;align-items:center}
 .sh-face{position:relative;width:calc(var(--u)*7.2);height:calc(var(--u)*7.2);border-radius:50%;background:var(--sand);border:calc(var(--u)*.3) solid var(--ink);box-shadow:0 calc(var(--u)*.35) 0 var(--ink);z-index:1}
 .sh-face svg{width:100%;height:100%}
 .sh-face::before{content:'';position:absolute;inset:calc(var(--u)*-.95);border-radius:50%;background:conic-gradient(var(--mint) var(--charge,0deg),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 82%,#000 83%);mask:radial-gradient(closest-side,#0000 82%,#000 83%);opacity:0;transition:opacity .2s}
@@ -38,7 +37,7 @@ body.stage .sh svg{display:block}
 .sh-beads.last{box-shadow:0 0 0 calc(var(--u)*.3) var(--ivory)}
 
 /* Marbles. The buttons sit at the far right, so the count stops short. */
-.sh-loot{position:absolute;right:calc(var(--u)*11.4 + var(--right));top:calc(var(--u)*1.7);display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*.65)}
+.sh-loot{position:absolute;right:calc(var(--u)*11.4 + var(--right));top:calc(var(--u)*1.7 + var(--head));display:flex;flex-direction:column;align-items:flex-end;gap:calc(var(--u)*.65)}
 .sh-count{display:flex;align-items:center;gap:calc(var(--u)*.6);height:calc(var(--u)*3.9);padding:0 calc(var(--u)*1.25) 0 calc(var(--u)*.45);background:var(--ink);border-radius:9em;color:var(--ivory);transform-origin:80% 50%}
 .sh-count.bump{animation:sh-bump .3s}
 .sh .sh-marble{width:calc(var(--u)*3);height:calc(var(--u)*3)}
@@ -54,7 +53,7 @@ body.stage .sh svg{display:block}
 .sh-shooters i:nth-child(3) svg{filter:brightness(.66) saturate(1.3)}
 .sh-shooters i.new{animation:sh-arrive .7s cubic-bezier(.2,1.6,.4,1)}
 
-.sh-check{position:absolute;top:calc(var(--u)*9.8);left:calc(var(--u)*1.6 + var(--left));padding:calc(var(--u)*.45) calc(var(--u)*1.3);border-radius:9em;background:var(--mint);border:calc(var(--u)*.26) solid var(--ink);font-size:calc(var(--u)*1.35);opacity:0}
+.sh-check{position:absolute;top:calc(var(--u)*9.8 + var(--head));left:calc(var(--u)*1.6 + var(--left));padding:calc(var(--u)*.45) calc(var(--u)*1.3);border-radius:9em;background:var(--mint);border:calc(var(--u)*.26) solid var(--ink);font-size:calc(var(--u)*1.35);opacity:0}
 .sh-check.on{animation:sh-toast 2.2s ease both}
 
 /* Boss health is the bullies' own stuff: square blocks. */
@@ -139,7 +138,7 @@ body.stage .sh button:active{translate:0 calc(var(--u)*.3);box-shadow:none}
 body.stage .sh .sh-row button{min-width:calc(var(--u)*18)}
 
 /* Pause and sound stay top right, as round ink buttons. */
-body.stage nav{z-index:3;gap:calc(var(--u)*.8);top:calc(var(--u)*1.8);right:calc(var(--u)*1.6 + var(--right))}
+body.stage nav{z-index:3;gap:calc(var(--u)*.8);top:calc(var(--u)*1.8 + var(--head));right:calc(var(--u)*1.6 + var(--right))}
 body.stage nav button{width:calc(var(--u)*3.9);height:calc(var(--u)*3.9);border-radius:50%;background:#14121f;color:#fff4df;border:calc(var(--u)*.24) solid #fff4df;box-shadow:0 calc(var(--u)*.25) #14121f}
 body.stage.sh-open nav{display:none}
 @media(pointer:coarse){
@@ -147,7 +146,7 @@ body.stage.sh-open nav{display:none}
 }
 
 /* Watching the demo: one small pill between the beads and the marbles. */
-body.stage #demoBar{--ink:#14121f;top:calc(var(--u)*1.7);bottom:auto;left:50%;translate:-50% 0;width:auto;height:auto;z-index:3;gap:calc(var(--u)*.7);padding:calc(var(--u)*.45) calc(var(--u)*.5) calc(var(--u)*.45) calc(var(--u)*1.6);border-radius:9em;background:var(--ink);color:#fff4df;font-family:ui-rounded,"Arial Rounded MT Bold","Nunito","Avenir Next",Arial,sans-serif;font-weight:900;font-size:calc(var(--u)*1.35);letter-spacing:.06em;white-space:nowrap}
+body.stage #demoBar{--ink:#14121f;top:calc(var(--u)*1.7 + var(--head));bottom:auto;left:50%;translate:-50% 0;width:auto;height:auto;z-index:3;gap:calc(var(--u)*.7);padding:calc(var(--u)*.45) calc(var(--u)*.5) calc(var(--u)*.45) calc(var(--u)*1.6);border-radius:9em;background:var(--ink);color:#fff4df;font-family:ui-rounded,"Arial Rounded MT Bold","Nunito","Avenir Next",Arial,sans-serif;font-weight:900;font-size:calc(var(--u)*1.35);letter-spacing:.06em;white-space:nowrap}
 body.stage #demoBar b{margin-right:calc(var(--u)*.6)}
 body.stage #demoBar button{min-width:0;height:calc(var(--u)*2.9);padding:0 calc(var(--u)*1.3);border:0;border-radius:9em;background:#4a4553;color:#fff4df;font:inherit;font-size:calc(var(--u)*1.3);letter-spacing:0;text-transform:none;text-shadow:none;box-shadow:none;transform:none;filter:none}
 body.stage #demoBar #take{background:#2fe0bd;color:var(--ink)}
@@ -185,6 +184,21 @@ body.stage.sh-open #stageTouch,body.stage.watching #stageTouch{display:none}
 #stageTouch.on .sh-tap-jump{--d:min(22vmin,108px);background:#2fe0bde6;right:calc(env(safe-area-inset-right) + 4vmin);bottom:calc(env(safe-area-inset-bottom) + 6vmin)}
 #stageTouch.on .sh-tap-hand{right:calc(env(safe-area-inset-right) + min(31vmin,150px));bottom:calc(env(safe-area-inset-bottom) + 4vmin)}
 #stageTouch.on .sh-tap-clap{right:calc(env(safe-area-inset-right) + 5vmin);bottom:calc(env(safe-area-inset-bottom) + min(33vmin,164px))}
+
+/* Upright: bigger pieces, thumb-sized buttons and the demo pill on its own row. */
+@media(max-aspect-ratio:1/1){
+  body.stage,body.stage .sh{--u:min(1.9vw,1.2dvh)}
+  body.stage .sh-sheet{--u:min(1.66vw,1.1dvh)}
+  .sh-pause .sh-panel{width:calc(var(--u)*50)}
+  .sh-cols{grid-template-columns:1fr;gap:calc(var(--u)*2.2)}
+  body.stage .sh .sh-sheet button{min-height:calc(var(--u)*7)}
+  .sh-loot{right:calc(var(--u)*15.6 + var(--right))}
+  .sh-card{--u:1.4vw;top:27%}
+  .sh-card.act{top:calc(var(--u)*24 + var(--head))}
+  body.stage #demoBar{top:calc(var(--u)*11 + var(--head))}
+  body.watching .sh-check{top:calc(var(--u)*17 + var(--head))}
+  #curtain{--u:min(2vw,1.6dvh)}
+}
 
 @keyframes curtain-hop{to{transform:translateY(-14%)}}
 @keyframes curtain-up{to{transform:translateY(-101%)}}

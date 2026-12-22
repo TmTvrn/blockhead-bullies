@@ -2,8 +2,8 @@
 @import './stage.css';
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1e1031;--mint:#74ffe2;--gold:#ffe438;--cream:#fff5cb;color:var(--cream);background:#130e22;font-family:"Arial Black","Avenir Next",Arial,sans-serif;font-weight:950;text-transform:uppercase}
-body{display:grid;place-items:center;height:100dvh;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-main{width:min(100vw,160dvh);aspect-ratio:1.6;position:relative;container-type:inline-size;overflow:hidden}
+body{--top:env(safe-area-inset-top,0px);padding-top:var(--top);display:grid;place-items:center;height:100dvh;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+main{width:min(100vw,160dvh - 1.6*var(--top));aspect-ratio:1.6;position:relative;container-type:inline-size;overflow:hidden}
 canvas,.shade,section,#home,#error{position:absolute;inset:0;width:100%;height:100%}
 [hidden]{display:none!important}
 #labels,.shade,#home,#hud{pointer-events:none}
@@ -22,20 +22,23 @@ nav button svg{width:73%}
 #sound.off::after{content:'';position:absolute;width:2.7cqw;height:.25cqw;background:#ff7054;transform:rotate(-49deg)}
 .actions{position:absolute;left:0;right:0;bottom:10.8%;display:flex;justify-content:center;gap:1.12cqw}
 #pitch,h3,.stats,#record,#combo,#pickTip,.guide{text-shadow:.1cqw .19cqw var(--ink),-.1cqw -.06cqw var(--ink)}
-/* The title is a full-window picture. The menu keeps its 16:10 box on top. */
+/* The title is a full-window picture. The menu keeps its 16:10 box on top, as
+   far below an app's own bar as --top asks, which moves its middle by half. */
+body.stage{padding-top:0}
 body.home{background:#9cc4bd}
 body.home main{overflow:visible}
-body.home #world{left:50%;top:50%;width:100vw;height:100dvh;translate:-50% -50%}
+body.home #world{left:50%;top:calc(50% - var(--top)/2);width:100vw;height:100dvh;translate:-50% -50%}
 body.home #labels{display:none}
+#home h1{width:calc(47.5% - var(--top)*.9);left:50%;translate:-50%}
 #home{isolation:isolate}
-#home::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:100vw;height:100dvh;translate:-50% -50%;background:linear-gradient(transparent 76%,#24483c66 88%,#17332dcc 99%)}
+#home::before{content:'';position:absolute;z-index:-1;left:50%;top:calc(50% - var(--top)/2);width:100vw;height:100dvh;translate:-50% -50%;background:linear-gradient(transparent 76%,#24483c66 88%,#17332dcc 99%)}
 #home #record{color:#14121f;text-shadow:none}
 #home #record b{color:#14121f}
 #home #pitch{color:#fff4df;text-shadow:0 .16cqw #14121f}
 body.home nav button{background:#2b2833;border-color:#14121f}
 /* The two corner pieces belong to the window, not to the menu's box. */
-body.home nav{top:calc((62.5cqw - 100dvh)/2 + 1.3cqw + env(safe-area-inset-top,0px));right:calc((100cqw - 100vw)/2 + 1.6cqw + env(safe-area-inset-right,0px))}
-#home #record{top:calc((62.5cqw - 100dvh)/2 + 1.4cqw + env(safe-area-inset-top,0px));left:calc((100cqw - 100vw)/2 + 1.9cqw + env(safe-area-inset-left,0px))}
+body.home nav{top:calc((62.5cqw - 100dvh + var(--top))/2 + 1.3cqw);right:calc((100cqw - 100vw)/2 + 1.6cqw + env(safe-area-inset-right,0px))}
+#home #record{top:calc((62.5cqw - 100dvh + var(--top))/2 + 1.4cqw);left:calc((100cqw - 100vw)/2 + 1.9cqw + env(safe-area-inset-left,0px))}
 /* Spring Valley is the game: one big gold button, the older modes below. */
 #home .actions{display:grid;grid-template-columns:repeat(5,13.6cqw);gap:1.25cqw .72cqw;bottom:7.1%}
 #home .actions button{display:flex;align-items:center;justify-content:center;gap:.6cqw;min-width:0;height:3.5cqw;padding:0 .3cqw .1cqw;font-size:1.22cqw;white-space:nowrap}
@@ -59,10 +62,10 @@ body.home nav{top:calc((62.5cqw - 100dvh)/2 + 1.3cqw + env(safe-area-inset-top,0
 @media(max-aspect-ratio:4/5){
   body.home{grid-template-columns:100vw}
   body.home main{width:min(240vw,110dvh)}
-  #home h1{width:min(38cqw,92vw);left:50%;translate:-50%;top:auto;bottom:calc(31.25cqw + 13vw)}
-  #home .actions{grid-template-columns:repeat(2,min(17.6cqw,43vw));justify-content:center;gap:1.1cqw;top:calc(31.25cqw + 23vw);bottom:auto}
+  #home h1{width:min(38cqw,92vw);left:50%;translate:-50%;top:auto;bottom:calc(31.25cqw + var(--top)/2 + 13vw)}
+  #home .actions{grid-template-columns:repeat(2,min(17.6cqw,43vw));justify-content:center;gap:1.1cqw;top:calc(31.25cqw - var(--top)/2 + 23vw);bottom:auto}
   #home .actions #watch{grid-column:1/-1;justify-self:center;width:min(17.6cqw,43vw)}
-  #home #pitch{width:100vw;left:50%;translate:-50%;padding:0 6vw;bottom:calc((62.5cqw - 100dvh)/2 + 1.6cqw + env(safe-area-inset-bottom,0px));font-size:1.25cqw;text-wrap:balance}
+  #home #pitch{width:100vw;left:50%;translate:-50%;padding:0 6vw;bottom:calc((62.5cqw - 100dvh + var(--top))/2 + 1.6cqw + env(safe-area-inset-bottom,0px));font-size:1.25cqw;text-align:center;text-wrap:balance}
   body.home nav button{width:4.4cqw;height:4.4cqw}
 }
 #record{position:absolute;top:2.25%;left:1.9%;line-height:1.19;font-size:1.07cqw;letter-spacing:.08em;color:var(--mint);transform:skew(-6deg)}
