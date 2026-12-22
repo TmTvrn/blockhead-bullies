@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {makeFx} from '../src/render/stage/fx.js';
+import {LIMIT} from '../src/render/stage/motes.js';
+import * as props from '../src/render/stage/props.js';
+import {makeActor} from '../src/render/cast.js';
+
+const names=(`jump handup land skid step ledge hoist punch double mittBack hit clink clap catch bigmitts zip fling tug yank
+slingPull slingGo throw hurt fall respawn dead checkpoint marble bigMarble yarn bounce swap crate crown win
+notice wind lock strike slam wave timberFall thudSlam ah achoo cube sawRev sawGo sawStop edge flap fuse boom doorBash doorOff
+ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap`).split(/\s+/);
+const lens=()=>{const c=new T.PerspectiveCamera();c.position.set(0,9,11);c.lookAt(0,0,0);c.updateMatrixWorld();return c;};
+const finite=a=>a.every(Number.isFinite);
+
+test('every contract event draws something finite and the pool holds its cap',()=>{
+  for(const reduce of [false,true]){
+    const scene=new T.Scene(),fx=makeFx(scene,{reduce}),camera=lens(),still=scene.children.length;
+    for(const type of names){
+      if(type!=='wind')assert.ok(fx.handles.includes(type),type);
+      fx.event({type,x:1,y:2,z:3});
+      fx.event({type,x:1,y:2,z:3,power:3,yaw:.4,groundY:0});
+      fx.update(1/60,camera);
+      assert.ok(fx.count<=LIMIT);
+      if(reduce)assert.equal(fx.kick,0);
+      for(const m of scene.children)if(m.isInstancedMesh)
+        assert.ok(finite(m.instanceMatrix.array.subarray(0,m.count*16)),type);
+    }
+    fx.event({type:'nonsense',x:0,y:0,z:0});
+    for(let i=0;i<500;i++)fx.update(1/60,camera);
+    assert.equal(fx.count,0);
+    assert.equal(scene.children.length,still);
+  }
+});
+
+test('ground marks stay finite and inside their buffers when a frame asks for too many',()=>{
+  const scene=new T.Scene(),fx=makeFx(scene);
+  fx.update(0,lens());
+  fx.begin(1/60);
+  for(let i=0;i<120;i++){
+    fx.disc(i,0,0,1.5,{p:i/120});fx.disc(i,0,0,1.5,{locked:true});fx.disc(i,0,0,1,{safe:true});
+    fx.lane(i,0,0,1,6,1.2,{p:.5});fx.lane(i,0,0,1,6,1.2,{locked:true});fx.wave(i,0,0,i*.1,{fade:i/120});
+    fx.shadow(i,0,0,.5,.4);fx.landing(i,0,0,.4);
+    fx.reticle(i,1,0,.4,{kind:'grab',p:.5});fx.reticle(i,1,0,.4,{kind:'foe',p:1});
+  }
+  fx.end();
+  for(const m of scene.children){
+    if(!m.isMesh||m.isInstancedMesh)continue;
+    const {position,color}=m.geometry.attributes,range=m.geometry.drawRange.count;
+    assert.ok(range<=m.geometry.index.count);
+    for(let i=0;i<range;i++)assert.ok(m.geometry.index.array[i]<position.count);
+    assert.ok(finite(position.array)&&finite(color.array));
+  }
+});
+
+test('a burst never outlives its bully, keeps his face and lands the head last',()=>{
+  const scene=new T.Scene(),fx=makeFx(scene),camera=lens();
+  for(const [kind,boss,life] of [['bonk',false,1],['bruiser',true,1.9]]){
+    const actor=makeActor(kind),before=scene.children.length;
+    actor.pose({phase:'die',p:.1,time:1});
+    const b=fx.burst(actor.root,{x:0,y:0,z:0,groundY:0,yaw:0,power:1,boss});
+    const head=b.parts.find(a=>a.head);
+    assert.ok(head&&head.meshes.length>1,kind);
+    assert.ok(b.parts.every(a=>a.head||a.land<head.land));
+    let peak=0;const start=head.y;
+    for(let t=0;t<life;t+=1/60){fx.update(1/60,camera);peak=Math.max(peak,head.y);}
+    assert.ok(peak>start+.5,kind+' head pops up');
+    assert.equal(scene.children.length,before);
+  }
+});
+
+test('props build, share geometry and survive unset ages',()=>{
+  const makers=[['makeSpring'],['makeGrip','post'],['makeGrip','hang'],['makeGrip','float'],['makeGate'],['makeDrawer',2,1,2],
+    ['makeBell'],['makeShooter'],['makeYarn'],['makeMallet',2,3],['makeSawRail',4],['makeRailSaw'],['makeCrate'],['makeWall',3,3,1],
+    ['makeRocket'],['makeFlag'],...'jump handup punch grab clap sling bounce'.split(' ').map(k=>['makeSign',k])];
+  for(const [name,...args] of makers){
+    const a=props[name](...args),b=props[name](...args);
+    for(const state of [undefined,{age:Infinity,rung:true,press:0},{age:.1,rung:true,press:.4,near:1,held:true,pull:1,x:0,y:1,z:2,hit:1},{pull:0}])
+      for(let i=0;i<8;i++)a.update(state,i/60,1/60);
+    a.root.updateMatrixWorld(true);
+    const box=new T.Box3().setFromObject(a.root);
+    assert.ok(finite([...box.min.toArray(),...box.max.toArray()]),name);
+    if(name!=='makeGate')assert.equal(a.root.getObjectByProperty('isMesh',true).geometry,b.root.getObjectByProperty('isMesh',true).geometry,name);
+  }
+  const spring=props.makeSpring();
+  spring.update({press:0,age:Infinity},0,0);
+  assert.ok(Math.abs(new T.Box3().setFromObject(spring.root).max.y-.55)<.02);
+});

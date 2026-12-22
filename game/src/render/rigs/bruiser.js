@@ -3,11 +3,15 @@ import {classic} from '../../core/palette.js';
 import {JAB,HOOK} from '../../combat/fight.js';
 import {punchPath,uncoil} from '../crownFx.js';
 import {
-  PI,sin,cos,max,min,half,sides,ease,pulse,beat,recoil,
-  ice,ink,joint,shape
+  PI,sin,cos,max,min,half,sides,ease,pulse,beat,recoil,ink,joint
 } from './builder.js';
+import {WRIST,crownShape,fistShape,guardShape,grabShape,springGeometry} from './bruiserHands.js';
+import {stageActing} from './bruiserStage.js';
 
-const {red,blue,gold}=classic;
+export {makeFist,makeCrown} from './bruiserHands.js';
+export {LANE} from './bruiserStage.js';
+
+const {red,gold}=classic;
 
 export function buildBruiser(part,body,face){
   const arm=new T.Vector3(),unwind=new T.Quaternion();
@@ -30,34 +34,34 @@ export function buildBruiser(part,body,face){
       poly(red,[-.929,0,.929,0,0,-2.052],-.049,.098);
     },0,-.049,.914));
   }
+  const crown=part(head,()=>{},0,.38);
+  crown.geometry=crownShape();
+  crown.name='crown';
   const limbs=sides.map(d=>{
     const shoulder=joint(chest,d*.759,-.281,0);
+    // One unit long, the animator sets the length. The arm ends at the wrist
+    // joint and the hand turns around it, so it can look at you or down the arm.
     const stem=part(shoulder,({drum})=>{
-      drum(red,d*.297,0,0,.234,.234,.806,5,0,0,half);
+      drum(red,d*.5,0,0,.3,.25,1,6,0,0,-d*half);
     });
-    const fist=part(shoulder,({drum})=>{
-      drum(blue,0,0,0,.516,.516,.42,6,0,0,half);
-    },.819*d);
+    const fist=part(shoulder,()=>{});
     fist.name=d<0?'jabGlove':'hookGlove';
     // The cuff locks over the blue fist on the first guarded frame.
     // Swap the baked shape so the glove still takes one draw and stays
     // a single piece during the final knockout.
-    const bare=fist.geometry;
-    const cuff=shape('crown-cuff/'+d,({drum})=>{
-      drum(blue,0,0,0,.564,.564,.56,6,0,0,half);
-      drum(ink,d*.08,0,0,.602,.602,.245,6,0,0,half);
-      drum(ice,d*.08,0,0,.612,.612,.142,6,0,0,half);
-      drum(ink,d*.31,0,0,.563,.563,.095,6,0,0,half);
-      drum(ice,d*.376,0,0,.467,.467,.053,6,0,0,half);
-      drum(blue,d*.409,0,0,.32,.32,.059,6,0,0,half);
-    });
+    const bare=fist.geometry=fistShape(d),cuff=guardShape(d),open=grabShape(d);
     const foot=part(chest,({drum})=>{
-      drum(red,0,-.079,0,.146,.21,.249,5);
-      drum(gold,0,-.523,0,0,.174,.682,4);
+      drum(red,0,-.06,0,.18,.23,.27,5);
+      drum(ink,0,-.21,0,.2,.2,.06,5);
+      drum(gold,0,-.545,0,0,.2,.64,4);
     },.341*d,-1.349,0);
-    return {d,shoulder,stem,fist,foot,bare,cuff};
+    const spring=part(body,()=>{});
+    spring.geometry=springGeometry();
+    spring.name=d<0?'jabSpring':'hookSpring';
+    return {d,shoulder,stem,fist,foot,bare,cuff,open,spring};
   });
-  return (t,k,p,m,w,c)=>{
+  const acting=stageActing({body,chest,head,crown,wings,limbs,act});
+  function stance(t,k,p,m,w,c){
     const {mode,anger,roar,tuck}=c, recover=k==='recover';
     // Hit-stop holds the wince at age zero. The second beat can continue
     // from a caught hook into its opening, but never through the next tell.
@@ -212,8 +216,12 @@ export function buildBruiser(part,body,face){
         (d===cock?.91:-.36)*recoilArm);
       shoulder.rotation.z+=d*(.83*lift-1.347*clap);
       if(k==='bow'&&d>0&&c.triangle)shoulder.rotation.z+=.49;
-      let stretch=1+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale+.26*lift+.47*clap;
-      if(k==='bow'&&d>0&&c.triangle)stretch+=.62;
+      const stretch=1+.548*spin+.4*coil+.573*roar+.24*load-.318*inhale+.26*lift+.47*clap;
+      // Knuckles to the crowd at rest, straight down the arm for anything thrown.
+      let along=max(spin,coil,flat);
+      let length=.52+.62*(stretch-1);
+      length+=(.27+.716*(stretch-1)-length)*along;
+      if(k==='bow'&&d>0&&c.triangle)length+=.4;
       if(d===cock&&(loading||k==='jab'||k==='hook'||k==='strike')){
         // Solve the telescoping arm in shoulder space. Body twist must
         // never bend the jab or pull the hook away from the painted arc.
@@ -223,16 +231,18 @@ export function buildBruiser(part,body,face){
           .applyQuaternion(unwind.copy(chest.quaternion).invert()).sub(shoulder.position);
         shoulder.rotation.y+=(Math.atan2(-d*arm.z,d*arm.x)-shoulder.rotation.y)*weight;
         shoulder.rotation.z+=(Math.atan2(d*arm.y,Math.hypot(arm.x,arm.z))-shoulder.rotation.z)*weight;
-        stretch+=(1+(arm.length()-.788)/.716-stretch)*weight;
+        length+=(arm.length()-WRIST-length)*weight;
+        along+=(1-along)*weight;
       }
       if(duet){
         shoulder.rotation.y*=1-jolt;
         shoulder.rotation.z=shoulder.rotation.z*(1-jolt)+d*(.87*spring-.41*press);
-        stretch+=.41*spring+.23*press;
+        length+=.3*spring+.16*press;
       }
-      stem.scale.x=stretch;
-      fist.position.x=d*(.788+.716*(stretch-1));
-      fist.rotation.x=.384*pull*d+(k==='spin'?p*4*PI:0)+.543*roar;
+      stem.scale.x=length;
+      const bend=1.22*(1-along),tilt=.12+.3*max(0,pull)+(k==='spin'?p*4*PI:0)-.2*roar;
+      fist.rotation.set(tilt,d*(half-bend),0);
+      fist.position.set(d*(length+WRIST*cos(bend)),-sin(tilt)*sin(bend)*WRIST,cos(tilt)*sin(bend)*WRIST);
       fist.scale.setScalar(1+.212*anger+.185*roar+(d===cock?.155*load+.113*firing:0));
       foot.rotation.z=d*(.452+.493*spin+.249*roar+.43*spring);
       foot.rotation.x=.503*m*d*sin(t*11)+spin*1.32+coil+.884*tuck+.531*reel*d;
@@ -245,12 +255,18 @@ export function buildBruiser(part,body,face){
         fist.position.x+=d*(d>0?.14:.61)*loose;
         fist.rotation.x+=d*2.35*loose;
       }
-      if(marquee){
-        const up=d>0?1-call:call;
-        shoulder.rotation.z=d*(.39+up*.42+.2*answer+.07*sin(bar*PI+d));
-        shoulder.rotation.y=-d*(.39+.39*up);
-        fist.scale.setScalar(1.13+.094*up);
-      }
     }
+    if(marquee)acting.poster(call,answer,sin(bar*PI));
+  }
+  return (t,k,p,m,w,c)=>{
+    acting.reset();
+    if(!c.extra.stage)return stance(t,k,p,m,w,c);
+    // Nobody reads his face on the back of a cube, so the stage always borrows
+    // the crown duel's spin with its eyes on the camera.
+    if(c.mode==='spin')c.crown=true;
+    if(k==='roar'&&!c.extra.enraged)c.anger*=1-ease((p-.8)/.2);
+    if(acting.owns(k,c))stance(t,'idle',0,0,0,c);
+    else stance(t,k,p,m,w,c);
+    acting.pose(t,k,p,m,c);
   };
 }

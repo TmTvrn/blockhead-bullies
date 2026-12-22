@@ -7,20 +7,35 @@ import {
 } from './rigs/builder.js';
 import {buildHero} from './rigs/hero.js';
 import {buildBruiser} from './rigs/bruiser.js';
+import {buildBonk} from './rigs/bonk.js';
+import {buildSaw} from './rigs/saw.js';
+import {buildRotor} from './rigs/rotor.js';
+import {buildBomb} from './rigs/bomb.js';
+import {buildWalker} from './rigs/walker.js';
+import {buildBoing} from './rigs/boing.js';
+import {buildTimber} from './rigs/timber.js';
+import {buildThud} from './rigs/thud.js';
+import {buildBlockade} from './rigs/blockade.js';
+import {buildAchoo} from './rigs/achoo.js';
 import {
-  buildPincer,buildWalker,buildBomb,buildPoles,buildStepper,buildDie,
-  buildWheel,buildBunker,buildVault,buildDrill,buildKick,buildBonk,
-  buildSaw,buildMimic,buildWizard,buildRotor
+  buildPincer,buildPoles,buildStepper,buildDie,
+  buildWheel,buildBunker,buildVault,buildDrill,buildKick,
+  buildMimic,buildWizard
 } from './rigs/enemies.js';
 
 export {makeHand,makeBlade};
+
+// Stage bullies read their own numbers (coil length, blocks left) from here.
+const none=Object.freeze({});
 
 const models={
   pincer:buildPincer,walker:buildWalker,bomb:buildBomb,poles:buildPoles,
   stepper:buildStepper,die:buildDie,wheel:buildWheel,bunker:buildBunker,
   vault:buildVault,drill:buildDrill,kick:buildKick,hero:buildHero,
   bonk:buildBonk,saw:buildSaw,bruiser:buildBruiser,mimic:buildMimic,
-  wizard:buildWizard,rotor:buildRotor
+  wizard:buildWizard,rotor:buildRotor,
+  boing:buildBoing,timber:buildTimber,thud:buildThud,
+  blockade:buildBlockade,achoo:buildAchoo
 };
 
 export function makeActor(kind,element){
@@ -69,7 +84,7 @@ export function makeActor(kind,element){
   let lastRig=kind,stagger=0;
   function pose({time:t=0,phase:k='idle',p=0,move:m=0,flash=0,mode='',swing=0,jump=0,enraged=false,yaw=0,locked=false,travel=0,stamp,
                  moveYaw=yaw,hands,side=0,launch,dashYaw=moveYaw,catchAt=-Infinity,riposte=0,rigKey=kind,
-                 deflected=false,deflectAt=-Infinity,guarded=false,crown=false,triangle=false,echo=-1,duetAge=Infinity,duetYaw=yaw+PI,reduce=false}={}){
+                 deflected=false,deflectAt=-Infinity,guarded=false,crown=false,triangle=false,echo=-1,duetAge=Infinity,duetYaw=yaw+PI,reduce=false,extra=none}={}){
     // City names copies kind#1, kind#2, ... Offset blinks and walking
     // cycles while keeping attack progress and hit-stop on the shared clock.
     if(lastRig!==rigKey){
@@ -77,7 +92,7 @@ export function makeActor(kind,element){
       stagger=.217*(Number(rigKey.split('#')[1])||0);
     }
     const loop=t+stagger;
-    c.time=t;
+    c.time=t;c.extra=extra;
     c.deflected=deflected;c.deflectAt=deflectAt;c.guarded=guarded;c.crown=crown;c.triangle=triangle;c.echo=echo;
     c.duetAge=duetAge;c.duetYaw=duetYaw;c.reduce=reduce;
     if(previous!==k||t<lastT){

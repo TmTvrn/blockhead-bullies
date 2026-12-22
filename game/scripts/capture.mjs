@@ -81,7 +81,7 @@ if(location.search==='?qa=1'){
     touchX=touchZ=0;
   }
   window.qa={restoreState,stepSim,
-    title:()=>view.render(0,0,null,null,false),
+    title:()=>drawTitle(0),
     curtain:t=>{
       if(!game.short||game.status!=='win')throw Error('Curtain before victory');
       view.render(t,0,null,'alleyDawn',false);
@@ -154,8 +154,8 @@ if(location.search==='?qa=1'){
     preview:()=>view.render(1.92,0,null,options[pick],false)};
   window.qa.run=createRun({current:()=>game,drive,view,drawGame,snapshot,
     reset:window.qa.restartIsles,finish:()=>{end();view.render(.78,0,null,'alleyDawn',false)}});
-  view.render(0,0,null,null,false);
-  if(!view.actors.bruiser.root.visible||view.actors.hero?.root.visible)throw Error('Wrong title cast');
+  drawTitle(0);
+  if(!['bruiser','bonk','saw','pip'].every(name=>title.scene.getObjectByName(name)?.visible))throw Error('Wrong title cast');
 }else requestAnimationFrame(frame);`;
 async function main() {
   const { dir, gauntlet, continuous, help } = parseArgs(process.argv.slice(2));

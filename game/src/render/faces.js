@@ -25,6 +25,7 @@ const cuts={
 
 // The bite, corner heights and spacing of the teeth belong to the actor.
 // Side picks the lid that leads an expression. It also tilts the mouth.
+// Rigs in their own files add an entry with registerMask().
 const masks={
   bruiser:{
     eyes:['wedge','wedge'],tense:['blade','wedge'],
@@ -102,6 +103,8 @@ const masks={
   },
   die:{eyes:['glare','hook'],tense:['wedge','hook']}
 };
+
+export function registerMask(id,mask){masks[id]=mask;}
 
 const gasps=[
   [-16,-15,-7,-7,7,-8,17,-17,11,-34,0,-38,-13,-31],

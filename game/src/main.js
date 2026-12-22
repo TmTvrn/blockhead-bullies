@@ -4,11 +4,16 @@ import {ArcadeAudio} from './audio/audio.js';
 import {Fight,STEP,PARRY,RIPOSTE,MAX_HP,roster,rounds} from './combat/fight.js';
 import {Song,code,districts,route,finale,place} from './world/song.js';
 import {City,readVoices,nextStop,available,count,found,voicesIn} from './world/city.js';
+import {Color} from 'three';
 import {View} from './render/view.js';
 import {logo} from './ui/logo.js';
 import {makePlaybill} from './ui/playbill.js';
 import {makeMarquee,makeSingers,heldShot,islandCue,islesHint,duelCue,goldRecap} from './ui/marquee.js';
 import {load,save,readNonNegInt} from './ui/storage.js';
+import {makeStageHud,formatTime} from './ui/stageHud.js';
+import {makeStageInput} from './ui/stageInput.js';
+import {makeValley} from './stage/play.js';
+import {makeTitle} from './render/stage/title.js';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{const el=$(id);if(el.hidden!==!visible)el.hidden=!visible;};
@@ -21,7 +26,15 @@ try{view=new View($('world'),$('labels'));}
 catch(err){show('error',true);throw err;}
 logo($('logo'));
 const bill=makePlaybill($('record'),load('islesBest'));
-const marquee=makeMarquee($('home'),$('pitch'),id=>bill.show(id));
+// The playbill knows the older modes. Spring Valley only has a best time.
+function playbill(id,best){
+  bill.show(id,best);
+  const time=id==='valley'?Number(load('valleyBest')):0;
+  if(!(time>0))return;
+  $('record').hidden=false;
+  $('record').innerHTML='Spring Valley best<b>'+formatTime(time)+'</b>';
+}
+const marquee=makeMarquee($('home'),$('pitch'),id=>playbill(id));
 const singers=makeSingers($('chorus'),$('kit'),$('route'));
 let checkpoint=0,game=null,demo=false,assisted=false,screen='home',high=readNonNegInt('arcadeBest'),mute=load('mute')==='true',close=false;
 const keys=new Set(),options=Object.keys(roster);
@@ -34,7 +47,7 @@ const rescued=i=>i===finale?cleared:found(mask,i);
 const reduceQuery=matchMedia('(prefers-reduced-motion: reduce)');
 const coarseQuery=matchMedia('(pointer:coarse)');
 let touch=coarseQuery.matches;
-reduceQuery.addEventListener?.('change',e=>{view.reduce=e.matches;});
+reduceQuery.addEventListener?.('change',e=>{view.reduce=e.matches;title?.dispose();title=null;});
 coarseQuery.addEventListener?.('change',e=>{touch=view.touch=e.matches;});
 const firstCatch=new FirstCatch(touch);
 const chapters=[];
@@ -94,8 +107,32 @@ function release(carry=false){
   touchX=touchZ=0;hitTouch=false;
   $('stick').firstElementChild.style.transform='';
 }
+// The title and Spring Valley borrow the older modes' renderer. Take its state
+// down before the first loan and put it back when an older mode comes on.
+let title=null,lent=null,wide=false;
+function lend(){
+  if(lent)return;
+  const r=view.renderer;
+  lent={shadows:r.shadowMap.enabled,type:r.shadowMap.type,clear:r.autoClear,tone:r.toneMapping,
+    color:r.getClearColor(new Color()).getHex(),alpha:r.getClearAlpha()};
+}
+function reclaim(){
+  if(!lent)return;
+  const r=view.renderer;
+  r.shadowMap.enabled=lent.shadows;r.shadowMap.type=lent.type;r.autoClear=lent.clear;r.toneMapping=lent.tone;
+  r.setClearColor(lent.color,lent.alpha);
+  r.setRenderTarget(null);r.setScissorTest(false);
+  lent=null;
+}
+function drawTitle(dt){
+  title??=makeTitle(view.renderer,{reduce:view.reduce});
+  title.draw(dt);
+}
 function select(next,carry=false){
   screen=next;
+  if(next==='home'||next==='stage')lend();else reclaim();
+  // The title picture fills the window. The other screens keep the cabinet.
+  if(document.body.classList.toggle('home',next==='home')!==wide){wide=!wide;view.size();}
   if(next!=='end'){
     dawn=null;
     $('modal').classList.remove('dawn');
@@ -104,11 +141,11 @@ function select(next,carry=false){
   $('modal').classList.toggle('islesPause',paused&&!!game?.short);
   release(carry);
   if(next==='home'){
-    bill.show('alley',high);
+    playbill('valley',high);
     marquee.reset();
   }
-  show('album',next==='album');show('home',next==='home');show('select',next==='select');show('shade',!game&&next!=='home');
-  show('hud',next==='fight');show('pause',next==='fight');
+  show('album',next==='album');show('home',next==='home');show('select',next==='select');show('shade',!game&&next!=='home'&&next!=='stage');
+  show('hud',next==='fight');show('pause',next==='fight'||next==='stage');
   show('modal',paused||next==='end');
   snd.golden=view.golden=game?.short?.golden||0;
   snd.music(next==='fight');
@@ -127,6 +164,36 @@ function emit(e){
   const pan=e.type==='echoBell'?[0,-.72,-.45,.72][e.power]:
     game?.city?Math.max(-1,Math.min(1,(e.x-game.hero.x)/11)):e.x/10;
   snd.play(e.type==='wall'?'smash':e.type,pan,e.power);
+}
+// Spring Valley runs on the same renderer and canvas with its own loop, HUD
+// and controls. It is built on first use.
+let valley=null,stageHud=null,stageInput=null;
+const inValley=()=>screen==='stage';
+function startValley(){
+  if(graphicsLost)return;
+  snd.start();
+  if(!valley){
+    stageInput=makeStageInput({canvas:$('world'),touchRoot:$('stageTouch')});
+    stageHud=makeStageHud($('cabinet'),{device:()=>stageInput.device,release:()=>stageInput.release()});
+    valley=makeValley({renderer:view.renderer,canvas:$('world'),audio:snd,hud:stageHud,
+      input:stageInput,reduce:view.reduce,onExit:leaveValley});
+  }
+  view.clear();
+  game=null;demo=false;
+  snd.intensity(false);
+  select('stage');
+  document.body.classList.add('stage');
+  stageInput.attach();
+  stageHud.show(true);
+  valley.start({fromStart:true});
+}
+function leaveValley(){
+  if(!inValley())return;
+  valley.stop();
+  stageInput.detach();
+  stageHud.show(false);
+  document.body.classList.remove('stage');
+  select('home');
 }
 let overview=false;
 // A saved bell is a checkpoint. Choosing an unheard voice plots the
@@ -411,6 +478,7 @@ function hud(){
 }
 function confirm(){
   if(screen==='home')marquee.confirm();
+  else if(inValley())return;
   else if(screen==='album')explore(stop);
   else if(screen==='select')start(options[pick]);
   else if(paused)pause();
@@ -426,6 +494,7 @@ function confirm(){
   }
   else if(screen==='end')start(game.practice,false,game.status==='lose'?game.index:0);
 }
+$('valley').onclick=startValley;
 $('alley').onclick=alley;
 $('story').onclick=()=>explore();
 $('replay').onclick=()=>start('',false,stop,true);
@@ -438,7 +507,7 @@ $('train').onclick=()=>{select('select');change(0);};
 $('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
 $('spar').onclick=$('again').onclick=confirm;
 $('reset').onclick=()=>game.short?alley():game.city?album(nextStop(mask)):game.stop?start('',false,game.index,true):start(game.practice);
-$('pause').onclick=pause;
+$('pause').onclick=()=>{if(!inValley())return pause();$('pause').blur();valley.pause();};
 $('sound').onclick=()=>{mute=!mute;sound();snd.play('select');$('sound').blur();};
 for(const b of document.querySelectorAll('.back'))b.onclick=menu;
 document.addEventListener('pointerdown',()=>snd.start());
@@ -446,6 +515,12 @@ document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(graphicsLost){e.preventDefault();return;}
   const k=e.code;
+  // The stage reads its own controls. Only sound stays global.
+  if(inValley()){
+    snd.start();
+    if(k==='KeyM'&&!e.repeat)$('sound').click();
+    return;
+  }
   if(e.target instanceof HTMLButtonElement&&(k==='Enter'||k==='Space'))return;
   if(k.startsWith('Arrow')||k==='Space')e.preventDefault();
   if(e.repeat)return;
@@ -481,10 +556,11 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{release();if(screen==='fight')pause();});
+window.addEventListener('blur',()=>{release();if(screen==='fight')pause();else if(inValley())valley.pause();});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     if(screen==='fight')pause();
+    else if(inValley())valley.pause();
     snd.suspend?.();
   }
   if(dawn!==null)snd.music(!document.hidden&&!graphicsLost);
@@ -495,6 +571,7 @@ $('world').addEventListener('webglcontextlost',e=>{
   e.preventDefault();
   graphicsLost=true;
   if(screen==='fight')pause();
+  else if(inValley())valley.pause();
   if(dawn!==null)snd.music(false);
   write('error','Graphics interrupted. Waiting for the display to return.');
   show('error',true);
@@ -601,6 +678,16 @@ function frame(now){
   if(graphicsLost){old=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(.085,(now-old)/1000);
   old=now;clock+=dt;
+  if(inValley()){
+    valley.frame(dt);
+    requestAnimationFrame(frame);
+    return;
+  }
+  if(screen==='home'){
+    drawTitle(dt);
+    requestAnimationFrame(frame);
+    return;
+  }
   if(screen==='fight'){
     // Exit the lesson on the input edge. Even the first guard or jump
     // after a slow frame is accepted at the regular tick rate.
@@ -619,7 +706,8 @@ const preview=options.indexOf(params.get('practice'));
 if(preview>=0){
   pick=preview;
   select('select');change(0);
-}else if(params.has('isles')||params.has('alley'))alley();
+}else if(params.has('valley'))startValley();
+else if(params.has('isles')||params.has('alley'))alley();
 else if(params.has('city'))explore();
 else select('home');
 requestAnimationFrame(frame);

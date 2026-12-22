@@ -2,6 +2,8 @@ import { ALL_ISLAND_MASK, KO } from '../core/math.js';
 import { stageOrder } from '../core/palette.js';
 import { clampUnit, hz, sampler } from './sampler.js';
 import { choir, groove, islandPart } from './score.js';
+import { valleyScore } from './valleyScore.js';
+import { valleyEffect } from './valleyFx.js';
 
 export { choir };
 
@@ -36,6 +38,44 @@ const MIN_GAP = {
 };
 const MAX_ACTIVE_VOICES = 32;
 
+// Valley cues live apart from play(): several names (jump, catch, win...) exist
+// in both, and each must keep its own sound.
+const CUE_GAP = { step: 0.09, skid: 0.12, slingPull: 0.12, tug: 0.15, flap: 0.09, marble: 0.045, ko: 0.08, wave: 0.12 };
+const CUE_PRIORITY = new Set([
+  'catch', 'clap', 'hurt', 'fall', 'dead', 'checkpoint', 'crown', 'win', 'slingGo', 'achoo', 'ah', 'lock', 'bossKO',
+]);
+const CUE_DUCK = new Set(['catch', 'slam', 'boom', 'ko', 'bossKO']);
+const CUE_FANFARE = { win: 3.6, crown: 1.6 };
+// Repeated knocks move a little in pitch; anything musical stays in tune.
+const CUE_WOBBLES = new Set([
+  'step', 'land', 'skid', 'punch', 'hit', 'clink', 'mittBack', 'clap', 'cube', 'flap', 'crate', 'swap', 'throw',
+  'strike', 'slam', 'thudSlam', 'doorBash', 'ko', 'fistBack',
+]);
+const WOBBLE = [1, 1.045, 0.962, 1.022, 0.981];
+const PENTATONIC = [0, 2, 4, 7, 9];
+const CATCH_STEPS = [0, 0, 2, 4, 7];
+
+const VALLEY_FIRST = [
+  'jump', 'land:soft', 'step', 'marble', 'punch', 'hit', 'clap', 'catch', 'handup', 'bounce:1', 'mittBack', 'hurt',
+];
+
+// The streak climbs two octaves of the scale, then circles in the upper one.
+function marbleRate(streak) {
+  let step = Math.max(0, Math.round(streak) - 1);
+  if (step > 9) step = 5 + ((step - 10) % 5);
+  return 2 ** ((12 * Math.floor(step / 5) + PENTATONIC[step % 5]) / 12);
+}
+
+// The variants of a cue that are chosen by the event's numbers.
+function cueVariant(type, power) {
+  if (type === 'land') return power >= 9 ? ':hard' : ':soft';
+  if (type === 'slingPull') return `:${Math.round(Math.min(1, Math.max(0, power || 0)) * 3)}`;
+  const top = { bounce: 3, ah: 3, fuse: 3 }[type];
+  if (top) return `:${Math.min(top, Math.max(1, Math.round(power || 1)))}`;
+  if (type === 'bossPhase') return power >= 3 ? ':3' : ':2';
+  return '';
+}
+
 const nowMs = () => (
   globalThis.performance?.now ? globalThis.performance.now() : Date.now()
 );
@@ -49,6 +89,9 @@ function disconnectLoopNodes(loop) {
   }
   loop.lead?.disconnect?.();
   loop.boss?.disconnect?.();
+  if (loop.layers) {
+    for (const node of Object.values(loop.layers)) node.disconnect?.();
+  }
   if (loop.islandParts) {
     for (const node of loop.islandParts) node.disconnect?.();
   }
@@ -528,6 +571,12 @@ export class ArcadeAudio {
     this.active = new Set();
     this.panners = new WeakMap();
     this.stoppingLoops = new Set();
+    this.sceneName = null;
+    this.levels = { works: 0, sky: 0, boss: 0 };
+    this.valleyCache = new Map();
+    this.recent = [];
+    this.wobbleIndex = 0;
+    this.pull = null;
   }
 
   get voices() {
@@ -551,6 +600,72 @@ export class ArcadeAudio {
     });
   }
 
+  // 'valley' swaps the soundtrack, null brings the arcade score back.
+  scene(name) {
+    const next = name === 'valley' ? 'valley' : null;
+    if (next === this.sceneName) return;
+    this.sceneName = next;
+    const ctx = this.ctx;
+    if (this.loop && ctx) {
+      const loop = this.loop;
+      this.loop = null;
+      this.stopLoop(loop, ctx);
+    }
+    if (this.wantsMusic) this.music(true);
+  }
+
+  mix(levels) {
+    for (const key of Object.keys(this.levels)) {
+      const value = levels?.[key];
+      if (!Number.isFinite(value)) continue;
+      const level = Math.min(1, Math.max(0, value));
+      // Safe to call every frame: only real changes are scheduled.
+      const step = Math.abs(level - this.levels[key]);
+      if (step === 0 || (step < 0.005 && level > 0 && level < 1)) continue;
+      this.levels[key] = level;
+      if (this.loop?.layers) this.blend(key === 'boss' ? ['lawn', 'boss'] : [key], 0.35);
+    }
+  }
+
+  // The base and boss stems trade places at equal power.
+  layerLevel(name) {
+    const { boss } = this.levels;
+    if (name === 'lawn') return Math.cos(boss * Math.PI / 2) * (boss < 1 ? 1 : 0);
+    if (name === 'boss') return Math.sin(boss * Math.PI / 2);
+    return this.levels[name];
+  }
+
+  blend(names, glide) {
+    for (const name of names) {
+      this.loop.layers[name].gain.setTargetAtTime(this.layerLevel(name), this.ctx.currentTime, glide);
+    }
+  }
+
+  // The generator for whichever score the current scene still needs.
+  composer() {
+    if (this.sceneName === 'valley') return (this.valleyGen ??= this.composeValley());
+    return (this.score ??= this.compose());
+  }
+
+  dropComposer() {
+    if (this.sceneName === 'valley') this.valleyGen = null;
+    else this.score = null;
+  }
+
+  *composeValley() {
+    const tracks = yield* valleyScore(this.ctx);
+    // The sounds of the first few steps, so no cue has to be built mid-jump.
+    for (const name of VALLEY_FIRST) {
+      this.valleySound(name);
+      yield;
+    }
+    this.valleyTracks = tracks;
+  }
+
+  get composed() {
+    return this.sceneName === 'valley' ? !!this.valleyTracks : !!this.parts;
+  }
+
   // Yield between phrases, keeping both the accumulated samples and the
   // percussion noise seed intact if the player starts partway through.
   *compose() {
@@ -565,35 +680,36 @@ export class ArcadeAudio {
 
   warmup() {
     if (
-      !this.enabled || this.warming || this.preparing || this.loop || this.parts
+      !this.enabled || this.warming || this.preparing || this.loop || this.composed
       || !globalThis.requestIdleCallback || typeof globalThis.AudioBuffer !== 'function'
     ) return;
     this.warming = true;
     const slice = (deadline) => {
       this.warmupHandle = null;
-      if (!this.enabled || this.preparing || this.loop || this.parts) {
+      if (!this.enabled || this.preparing || this.loop || this.composed) {
         this.warming = false;
         return;
       }
       const stop = nowMs() + 4;
-      this.score ??= this.compose();
+      const score = this.composer();
       try {
-        while (!this.parts && deadline.timeRemaining() > 1 && nowMs() < stop) {
-          this.score.next();
+        while (!this.composed && deadline.timeRemaining() > 1 && nowMs() < stop) {
+          score.next();
         }
       } catch {
         // Some browsers can only allocate buffers through a live context.
-        this.score = null;
+        this.dropComposer();
         this.warming = false;
         return;
       }
-      if (this.parts) this.warming = false;
+      if (this.composed) this.warming = false;
       else this.warmupHandle = globalThis.requestIdleCallback(slice);
     };
     this.warmupHandle = globalThis.requestIdleCallback(slice);
   }
 
   get needsScore() {
+    if (this.sceneName === 'valley') return !this.valleyTracks;
     return !this.track || (this.islandMask !== null && !this.parts);
   }
 
@@ -608,15 +724,15 @@ export class ArcadeAudio {
       this.prepareTimer = null;
       this.preparing = false;
       if (!this.enabled || !this.wantsMusic || this.loop) return;
-      this.score ??= this.compose();
+      const score = this.composer();
       const stop = nowMs() + 4;
       try {
         while (this.needsScore) {
-          this.score.next();
+          score.next();
           if (nowMs() >= stop) break;
         }
       } catch {
-        this.score = null;
+        this.dropComposer();
         this.preparing = false;
         return;
       }
@@ -735,6 +851,10 @@ export class ArcadeAudio {
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(1, ctx.currentTime, 0.012);
     gain.connect(this.backing);
+    if (this.sceneName === 'valley') {
+      this.startValley(ctx, gain);
+      return;
+    }
     const lead = ctx.createGain();
     const boss = ctx.createGain();
     lead.gain.value = this.intense ? 0 : 1;
@@ -771,10 +891,27 @@ export class ArcadeAudio {
     this.loop = { sources, gain, lead, boss, islandParts, cleaned: false };
   }
 
+  startValley(ctx, gain) {
+    const layers = {};
+    const sources = Object.entries(this.valleyTracks).map(([name, buffer]) => {
+      const node = layers[name] = ctx.createGain();
+      node.gain.value = this.layerLevel(name);
+      node.connect(gain);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      src.connect(node);
+      return src;
+    });
+    const start = ctx.currentTime + 0.012;
+    for (const src of sources) src.start(start);
+    this.loop = { sources, gain, layers, cleaned: false };
+  }
+
   intensity(on) {
     if (this.intense === !!on) return;
     this.intense = !!on;
-    if (!this.loop) return;
+    if (!this.loop?.lead) return;
     const now = this.ctx.currentTime;
     this.loop.lead.gain.setTargetAtTime(on ? 0 : 1, now, 0.09);
     this.loop.boss.gain.setTargetAtTime(on ? 1 : 0, now, 0.09);
@@ -809,16 +946,7 @@ export class ArcadeAudio {
     }
     const buffer = this.cache.get(name);
     this.last.set(name, now);
-    if (this.active.size >= MAX_ACTIVE_VOICES) {
-      const oldest = this.active.values().next().value;
-      oldest.onended = null;
-      try {
-        oldest.stop();
-      } catch {
-        // Ignore sources that already ended.
-      }
-      this.releaseVoice(oldest);
-    }
+    this.makeRoom();
     const src = ctx.createBufferSource();
     src.buffer = buffer.sound;
     if (name === 'parry' || name === 'encore') {
@@ -862,6 +990,118 @@ export class ArcadeAudio {
     src.start(0, 0, buffer.duration);
   }
 
+  // A valley event: {type, x, z, power, kind}. Unknown types stay silent.
+  cue(e, listener) {
+    const ctx = this.ctx;
+    if (!ctx || !this.enabled || !e?.type) return;
+    const { type, kind } = e;
+    const power = Number.isFinite(e.power) ? e.power : 1;
+    const now = ctx.currentTime;
+
+    let name = type + cueVariant(type, power);
+    if (kind && (type === 'wind' || type === 'strike' || type === 'ko')) {
+      if (this.valleySound(`${type}:${kind}`)) name = `${type}:${kind}`;
+    }
+    // Bullies of different kinds may tell at once; the same cue may not stutter.
+    if (now - (this.last.get(`cue ${name}`) ?? -1) < (CUE_GAP[type] ?? 0.05)) return;
+
+    const dx = Number.isFinite(e.x) && listener ? e.x - listener.x : 0;
+    const dz = Number.isFinite(e.z) && listener ? e.z - listener.z : 0;
+    const far = Math.max(0, Math.hypot(dx, dz) - 14);
+    let level = 1 / (1 + far / 10);
+
+    this.recent = this.recent.filter((t) => now - t < 0.045);
+    const crowd = this.recent.length;
+    if (!CUE_PRIORITY.has(type)) {
+      if (crowd >= 4) return;
+      level /= Math.sqrt(1 + crowd * 0.6);
+    }
+    const sound = this.valleySound(name);
+    if (!sound) return;
+    this.last.set(`cue ${name}`, now);
+    this.recent.push(now);
+
+    let rate = 1;
+    if (type === 'marble') {
+      rate = marbleRate(power);
+      level /= Math.sqrt(rate);
+    } else if (type === 'catch') {
+      rate = 2 ** (CATCH_STEPS[Math.min(4, Math.max(0, Math.round(power)))] / 12);
+    } else if (CUE_WOBBLES.has(type)) {
+      rate = WOBBLE[this.wobbleIndex++ % WOBBLE.length];
+    }
+
+    // The stretch creak gives way to the next one, or to the release.
+    if (this.pull && (type === 'slingPull' || type === 'slingGo')) {
+      try {
+        this.pull.stop();
+      } catch {
+        // Already ended.
+      }
+      this.releaseVoice(this.pull);
+      this.pull = null;
+    }
+    const src = this.voice(sound, clampUnit(dx / 14), level, rate);
+    if (type === 'slingPull') this.pull = src;
+
+    const hold = CUE_FANFARE[type];
+    if (this.loop && (hold || CUE_DUCK.has(type))) {
+      // A small duck must not cut short the room made for a fanfare.
+      if (hold || now >= this.duckUntil) {
+        const g = this.backing.gain;
+        if (hold) this.duckUntil = now + hold;
+        g.cancelScheduledValues?.(now);
+        g.setTargetAtTime(hold ? 0.09 : 0.24, now, 0.012);
+        g.setTargetAtTime(0.4, now + (hold ?? 0.16), 0.14);
+      }
+    }
+  }
+
+  valleySound(name) {
+    if (!this.valleyCache.has(name)) this.valleyCache.set(name, valleyEffect(this.ctx, name));
+    return this.valleyCache.get(name);
+  }
+
+  voice({ sound, duration }, pan, level, rate) {
+    const ctx = this.ctx;
+    this.makeRoom();
+    const src = ctx.createBufferSource();
+    src.buffer = sound;
+    src.playbackRate.value = rate;
+    let tail = src;
+    const nodes = [];
+    if (level < 0.999) {
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      tail.connect(gain);
+      nodes.push(tail = gain);
+    }
+    if (ctx.createStereoPanner) {
+      const stereo = ctx.createStereoPanner();
+      stereo.pan.value = pan * 0.76;
+      tail.connect(stereo);
+      nodes.push(tail = stereo);
+    }
+    tail.connect(this.master);
+    if (nodes.length) this.panners.set(src, { disconnect: () => nodes.forEach((node) => node.disconnect?.()) });
+    this.active.add(src);
+    src.onended = () => this.releaseVoice(src);
+    src.start(0, 0, duration);
+    return src;
+  }
+
+  makeRoom() {
+    if (this.active.size < MAX_ACTIVE_VOICES) return;
+    const oldest = this.active.values().next().value;
+    oldest.onended = null;
+    try {
+      oldest.stop();
+    } catch {
+      // Ignore sources that already ended.
+    }
+    this.releaseVoice(oldest);
+  }
+
   suspend() {
     this.cancelTimers();
     this.music(false);
@@ -890,6 +1130,8 @@ export class ArcadeAudio {
       this.releaseVoice(src);
     }
     this.cache.clear();
+    this.valleyCache.clear();
+    this.pull = null;
     this.last.clear();
     this.backing?.disconnect?.();
     this.master?.disconnect?.();

@@ -1,4 +1,5 @@
 @import './playbill.css';
+@import './stage.css';
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1e1031;--mint:#74ffe2;--gold:#ffe438;--cream:#fff5cb;color:var(--cream);background:#130e22;font-family:"Arial Black","Avenir Next",Arial,sans-serif;font-weight:950;text-transform:uppercase}
 body{display:grid;place-items:center;height:100dvh;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -21,15 +22,34 @@ nav button svg{width:73%}
 #sound.off::after{content:'';position:absolute;width:2.7cqw;height:.25cqw;background:#ff7054;transform:rotate(-49deg)}
 .actions{position:absolute;left:0;right:0;bottom:10.8%;display:flex;justify-content:center;gap:1.12cqw}
 #pitch,h3,.stats,#record,#combo,#pickTip,.guide{text-shadow:.1cqw .19cqw var(--ink),-.1cqw -.06cqw var(--ink)}
-#home{background:linear-gradient(transparent 74%,#17132cdb 88%,#130f2b)}
-#home .actions{display:grid;grid-template-columns:20.5cqw 12cqw 15cqw 17.4cqw 20.6cqw;gap:.72cqw;bottom:10.4%}
-#home .actions button{display:flex;align-items:center;justify-content:center;gap:.7cqw;min-width:0;height:4.93cqw;padding:0 .3cqw .1cqw;font-size:1.56cqw;white-space:nowrap}
-#home .actions button:not(.gold){background:#332546;box-shadow:inset 0 .24cqw #6c536b,inset 0 -.35cqw #24172e,0 .41cqw var(--ink)}
-#home .actions .gold{transform:skew(-6deg) translateY(-.28cqw);filter:none}
-#home .actions button:active{transform:skew(-6deg) translateY(.26cqw);box-shadow:inset 0 .28cqw #40212240}
-#home .actions svg{width:1.94cqw;height:1.94cqw;flex:none;fill:var(--mint)}
+/* The title is a full-window picture. The menu keeps its 16:10 box on top. */
+body.home{background:#9cc4bd}
+body.home main{overflow:visible}
+body.home #world{left:50%;top:50%;width:100vw;height:100dvh;translate:-50% -50%}
+body.home #labels{display:none}
+#home{isolation:isolate}
+#home::before{content:'';position:absolute;z-index:-1;left:50%;top:50%;width:100vw;height:100dvh;translate:-50% -50%;background:linear-gradient(transparent 76%,#24483c66 88%,#17332dcc 99%)}
+#home #record{color:#14121f}
+#home #record b{color:#14121f}
+#home #pitch{color:#fff4df;text-shadow:0 .16cqw #14121f}
+body.home nav button{background:#2b2833;border-color:#14121f}
+/* Spring Valley is the game: one big gold button, the older modes below. */
+#home .actions{display:grid;grid-template-columns:repeat(5,13.6cqw);gap:1.25cqw .72cqw;bottom:7.1%}
+#home .actions button{display:flex;align-items:center;justify-content:center;gap:.6cqw;min-width:0;height:3.5cqw;padding:0 .3cqw .1cqw;font-size:1.22cqw;white-space:nowrap}
+#home .actions button:not(.gold){background:#2b2833;box-shadow:inset 0 .2cqw #ffffff24,inset 0 -.26cqw #0004,0 .34cqw #14121f}
+#home .actions button{border-color:#14121f}
+#home .actions button:not(#valley).gold{transform:skew(-6deg) translateY(-.28cqw);filter:none}
+#home .actions #valley{grid-column:1/-1;justify-self:center;width:30cqw;height:6.6cqw;font-size:3.3cqw;gap:1.1cqw;color:#14121f;background:var(--gold);text-shadow:0 .14cqw white;border-width:.42cqw;border-radius:.9cqw;box-shadow:inset 0 .4cqw #fff996,inset 0 -.6cqw #ffa720,0 .6cqw #14121f}
+#home .actions #valley svg{width:3.2cqw;height:3.2cqw;fill:#14121f}
+#home .actions #valley.gold{outline:.34cqw solid #fff4df;outline-offset:.34cqw;transform:skew(-6deg) translateY(-.2cqw)}
+#home .actions button:active,#home .actions #valley:active{transform:skew(-6deg) translateY(.26cqw);box-shadow:inset 0 .28cqw #40212240}
+#home .actions svg{width:1.5cqw;height:1.5cqw;flex:none;fill:#2fe0bd}
 #home .actions .gold svg{fill:currentColor}
-#pitch{position:absolute;bottom:3.3%;width:100%;display:flex;align-items:center;justify-content:center;gap:1.55cqw;line-height:1.16;font-size:1.5cqw;letter-spacing:.024em;color:var(--cream);transform:skew(-6deg)}
+@media(pointer:coarse){
+  #home .actions button{height:4.8cqw;font-size:1.32cqw}
+  #home .actions #valley{height:7cqw}
+}
+#pitch{position:absolute;bottom:1.7%;width:100%;display:flex;align-items:center;justify-content:center;gap:1.55cqw;line-height:1.16;font-size:1.5cqw;letter-spacing:.024em;color:var(--cream);transform:skew(-6deg)}
 #pitch::before,#pitch::after{content:'';width:.42cqw;height:1.16cqw;background:var(--gold);box-shadow:-.74cqw 0 0 -.095cqw var(--gold),.74cqw 0 0 -.095cqw var(--gold)}
 #record{position:absolute;top:2.25%;left:1.9%;line-height:1.19;font-size:1.07cqw;letter-spacing:.08em;color:var(--mint);transform:skew(-6deg)}
 #record b{display:block;font-size:2cqw;letter-spacing:.04em;color:var(--cream);font-variant-numeric:tabular-nums}

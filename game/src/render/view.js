@@ -15,7 +15,6 @@ import {makeActor,makeStandby,makeBlade,makeHand} from './cast.js';
 import {knockout,reassemble} from './knockout.js';
 import {crownRoar,gloveSweep,punchGlint,spinArrows} from './crownFx.js';
 import {makeRoom} from './room.js';
-import {makeOverture,overture} from './overture.js';
 import {makeTriangle,niches} from './islands.js';
 import {CityView,voiceCrest} from './cityView.js';
 import {voiceColors,stageOrder} from '../core/palette.js';
@@ -339,9 +338,7 @@ export class View {
       const yaw=.4*sin(t*1.3)-.12;
       this.actor(practice,0,0,0,yaw,1.23,
         {time:t,yaw,phase:'wind',p:.5+.47*sin(t*3)});
-      return;
     }
-    overture(this,t);
   }
   event(e){
     const {x,z,type,label,power=1}=e;
@@ -1549,10 +1546,7 @@ export class View {
     this.floor.mesh.material.clippingPlanes=f?.city?null:this.floor.planes;
     this.streetHeight=f?.height||0;
     this.floor.surface(f?.city?f.surface:null,this.streetHeight);
-    const title=!f&&!practice;
-    if(title&&!this.theatre)this.scene.add(this.theatre=makeOverture());
-    if(this.theatre)this.theatre.visible=title;
-    this.room.visible=!inCity&&!title;
+    this.room.visible=!inCity;
     if(inCity){
       const town=this.town??=new CityView(this.scene);
       town.root.visible=true;
