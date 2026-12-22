@@ -529,6 +529,10 @@ async function main() {
   await mobile.reload();
   await mobile.tap('#watch');
   const watching=()=>mobile.evaluate(()=>document.body.classList.contains('stage')&&document.body.classList.contains('watching'));
+  // The curtain covers the wait while the valley is built, then gets out of the way.
+  if(!await mobile.locator('#curtain').isVisible())throw Error('No curtain over the wait');
+  await mobile.waitForFunction(()=>document.body.classList.contains('stage'),null,{timeout:60000});
+  await mobile.locator('#curtain').waitFor({state:'hidden',timeout:60000});
   if(!await watching()||!await mobile.locator('#demoBar').isVisible())throw Error('Watch does not play the valley');
   await mobile.tap('#take');
   if(await watching()||await mobile.locator('#demoBar').isVisible())throw Error('No take over in the valley');

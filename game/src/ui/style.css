@@ -33,6 +33,9 @@ body.home #labels{display:none}
 #home #record b{color:#14121f}
 #home #pitch{color:#fff4df;text-shadow:0 .16cqw #14121f}
 body.home nav button{background:#2b2833;border-color:#14121f}
+/* The two corner pieces belong to the window, not to the menu's box. */
+body.home nav{top:calc((62.5cqw - 100dvh)/2 + 1.3cqw + env(safe-area-inset-top,0px));right:calc((100cqw - 100vw)/2 + 1.6cqw + env(safe-area-inset-right,0px))}
+#home #record{top:calc((62.5cqw - 100dvh)/2 + 1.4cqw + env(safe-area-inset-top,0px));left:calc((100cqw - 100vw)/2 + 1.9cqw + env(safe-area-inset-left,0px))}
 /* Spring Valley is the game: one big gold button, the older modes below. */
 #home .actions{display:grid;grid-template-columns:repeat(5,13.6cqw);gap:1.25cqw .72cqw;bottom:7.1%}
 #home .actions button{display:flex;align-items:center;justify-content:center;gap:.6cqw;min-width:0;height:3.5cqw;padding:0 .3cqw .1cqw;font-size:1.22cqw;white-space:nowrap}

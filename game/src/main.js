@@ -10,7 +10,7 @@ import {logo} from './ui/logo.js';
 import {makePlaybill} from './ui/playbill.js';
 import {makeMarquee,makeSingers,heldShot,islandCue,islesHint,duelCue,goldRecap} from './ui/marquee.js';
 import {load,save,readNonNegInt} from './ui/storage.js';
-import {makeStageHud,formatTime} from './ui/stageHud.js';
+import {makeStageHud,formatTime,pawn} from './ui/stageHud.js';
 import {makeStageInput} from './ui/stageInput.js';
 import {makeValley} from './stage/play.js';
 import {makeTitle} from './render/stage/title.js';
@@ -131,8 +131,10 @@ function drawTitle(dt){
 function select(next,carry=false){
   screen=next;
   if(next==='home'||next==='stage')lend();else reclaim();
-  // The title picture fills the window. The other screens keep the cabinet.
-  if(document.body.classList.toggle('home',next==='home')!==wide){wide=!wide;view.size();}
+  // The title and the valley fill the window. The older modes keep the cabinet.
+  document.body.classList.toggle('home',next==='home');
+  document.body.classList.toggle('stage',next==='stage');
+  if((next==='home'||next==='stage')!==wide){wide=!wide;view.size();}
   if(next!=='end'){
     dawn=null;
     $('modal').classList.remove('dawn');
@@ -167,11 +169,27 @@ function emit(e){
 }
 // Spring Valley runs on the same renderer and canvas with its own loop, HUD
 // and controls. It is built on first use.
-let valley=null,stageHud=null,stageInput=null;
+let valley=null,stageHud=null,stageInput=null,opening=false;
 const inValley=()=>screen==='stage';
+// Building it takes a moment, so a curtain answers the button at once and goes
+// up on the finished picture.
 function startValley(watch=false){
-  if(graphicsLost)return;
+  if(graphicsLost||opening)return;
   snd.start();
+  if(valley){enterValley(watch);return;}
+  opening=true;
+  const curtain=$('curtain');
+  curtain.innerHTML='<div>'+pawn()+'</div><b>Spring Valley</b>';
+  curtain.hidden=false;
+  curtain.onanimationend=e=>{if(e.target===curtain)curtain.hidden=true;};
+  // The first frame paints it. The second is free to take its time.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    opening=false;
+    enterValley(watch);
+    curtain.classList.add('up');
+  }));
+}
+function enterValley(watch){
   if(!valley){
     stageInput=makeStageInput({canvas:$('world'),touchRoot:$('stageTouch')});
     stageHud=makeStageHud($('cabinet'),{device:()=>stageInput.device,release:()=>stageInput.release()});
@@ -182,7 +200,6 @@ function startValley(watch=false){
   game=null;demo=false;
   snd.intensity(false);
   select('stage');
-  document.body.classList.add('stage');
   stageInput.attach();
   stageHud.show(true);
   show('demoBar',watch);
@@ -195,7 +212,7 @@ function leaveValley(){
   stageInput.detach();
   stageHud.show(false);
   show('demoBar',false);
-  document.body.classList.remove('stage','watching');
+  document.body.classList.remove('watching');
   select('home');
 }
 let overview=false;
@@ -689,7 +706,7 @@ function tick(){
   }
 }
 function frame(now){
-  if(graphicsLost){old=now;requestAnimationFrame(frame);return;}
+  if(graphicsLost||opening){old=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(.085,(now-old)/1000);
   old=now;clock+=dt;
   if(inValley()){

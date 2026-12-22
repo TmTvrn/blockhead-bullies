@@ -29,6 +29,11 @@ test('every contract event draws something finite and the pool holds its cap',()
       for(const m of scene.children)if(m.isInstancedMesh)
         assert.ok(finite(m.instanceMatrix.array.subarray(0,m.count*16)),type);
     }
+    // The winner is rained on for as long as he stands there. A new run ends it.
+    for(let i=0;i<500;i++)fx.update(1/60,camera);
+    assert.ok(fx.count>0);
+    fx.clear();
+    for(const type of names)if(type!=='win')fx.event({type,x:1,y:2,z:3});
     fx.event({type:'nonsense',x:0,y:0,z:0});
     for(let i=0;i<500;i++)fx.update(1/60,camera);
     assert.equal(fx.count,0);

@@ -16,7 +16,7 @@ import {
 } from './props.js';
 import { makeCrowd } from './crowd.js';
 import { makeRing } from './ring.js';
-import { dustCastle, makeScenery } from './scenery.js';
+import { dustCastle, makeTrophy, makeScenery } from './scenery.js';
 import { makeSky } from './sky.js';
 import { makeSolid, makeTerrain, setSwap } from './terrain.js';
 
@@ -26,6 +26,8 @@ const FAR = 58;
 // on screen, so it stands in front of the hills from the very first step.
 const LANDMARK = 235;
 const CROWN = 0.46;
+// The top of the face on the keep, in castle units.
+const BROW = { y: 34.4, z: 6 };
 // Up close the castle steps back so the champion can stand in front of it.
 const DUST = { from: 132, to: 74, most: 0.55 };
 
@@ -38,6 +40,12 @@ const seats = (ring, home) => {
     return { x, y: home.y + 2.45, z, yaw: atan2(ring.x - x, ring.z - z), kind: kinds[(i * 2 + row * 3 + (side > 0 ? 4 : 0)) % kinds.length], s: 1.12 + row * 0.16 };
   })));
 };
+
+// Every picture is composed for 16:10. A wider window sees more to the sides.
+// A narrower one opens the lens to win back most of the lost width.
+const BOX = 1.6;
+const framed = (fov, aspect) => (aspect >= BOX ? fov :
+  (2 * Math.atan(Math.tan((fov * PI) / 360) * (BOX / aspect) ** 0.62) * 180) / PI);
 
 const casts = (root) => {
   root.traverse((o) => {
@@ -98,6 +106,8 @@ export class StageView {
         o.castShadow = false;
       });
       this.home = home;
+      this.trophy = makeTrophy(finish);
+      this.castle.add(this.trophy.root);
       scene.add(this.castle);
     }
     if (course.ring) {
@@ -152,6 +162,46 @@ export class StageView {
     scene.add(this.marbles.mesh);
   }
 
+  // One hidden frame with everything in it. All the shaders the valley needs
+  // are compiled here, so that nobody's entrance makes the picture catch.
+  warm() {
+    const { renderer, scene, camera, spare } = this;
+    const hidden = [];
+    const culled = [];
+    const extras = ['cube', 'rocket'].map((k) => this.shotModel(k));
+    extras.push(casts(makeDoor()), casts(makeFist(1)));
+    for (const kind of new Set(this.course.foes.map((f) => f.kind))) {
+      const a = makeActor(kind);
+      casts(a.root);
+      a.root.visible = false;
+      scene.add(a.root);
+      spare.set(kind, [a]);
+    }
+    scene.add(...extras);
+    scene.traverse((o) => {
+      if (!o.visible) hidden.push(o);
+      if (o.frustumCulled) culled.push(o);
+      o.visible = true;
+      o.frustumCulled = false;
+    });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    renderer.toneMapping = T.NoToneMapping;
+    renderer.setScissorTest(true);
+    renderer.setScissor(0, 0, 1, 1);
+    // Twice: the shadow shaders only count the lights from the second one on.
+    renderer.render(scene, camera);
+    renderer.render(scene, camera);
+    renderer.setScissorTest(false);
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
+    for (const o of extras) {
+      o.removeFromParent();
+      const { key } = o.userData;
+      if (key) spare.set(key, [o]);
+    }
+  }
+
   // A fresh try. Same valley, everybody back on their feet.
   bind(stage) {
     this.stage = stage;
@@ -166,6 +216,8 @@ export class StageView {
     this.crown.scale.setScalar(1);
     this.worn = false;
     this.won = 0;
+    this.free = 0;
+    this.flinch = 9;
     if (this.ring) this.ring.k = 0;
     this.warmth = stage.course.acts[stage.act].warmth;
   }
@@ -385,9 +437,15 @@ export class StageView {
     crowd.root.visible = near;
     if (near) crowd.draw(stage.time, dt, stage.mood, h);
     if (!this.castle) return;
+    // His face on the wall goes down with him. Then the colours change hands
+    // and the dust blows off.
     const { keep } = course;
+    const cold = stage.mood === 'gone';
+    this.flinch = cold ? this.flinch + dt : 0;
+    if (h.crowned) this.free = min(1, this.free + dt / 1.6);
+    this.trophy.pose(cold, this.free);
     const d = hypot(h.x - keep.x, h.z - keep.z);
-    dustCastle(this.castle, DUST.most * ease((DUST.from - d) / (DUST.from - DUST.to)));
+    dustCastle(this.castle, DUST.most * ease((DUST.from - d) / (DUST.from - DUST.to)) * (1 - 0.8 * this.free));
   }
 
   drawHero(stage, dt) {
@@ -473,9 +531,17 @@ export class StageView {
       const dz = (b.z - h.z) / l;
       shot.set(h.x - dx * 7 + dz * 2.5, h.y + 0.95, h.z - dz * 7 - dx * 2.5, h.x + dx * 12, h.y + 6.4, h.z + dz * 12, 62);
     } else {
-      // In front of the new king, drifting past.
+      // From the boards up past the falling crown to the castle, out cold.
+      // Once it lands, come round to the front of the new king.
       const t = min(1, h.age / 6);
-      shot.set(h.x + mix(2.2, -1.2, t), h.y + 0.95, h.z + mix(6, 5.2, t), h.x - 0.15, h.y + 1.62, h.z, 46);
+      const k = ease((h.age - 2.35) / 1.4);
+      const { keep } = stage.course;
+      // Wide enough for his boots and the top of that face, from anywhere.
+      const top = atan2(keep.y + BROW.y * keep.s - h.y, h.z + 4.5 - keep.z - BROW.z * keep.s);
+      const tilt = (top - 0.11) / 2;
+      shot.set(h.x + mix(1.1, mix(1.8, -1, t), k), h.y + mix(0.42, 0.95, k), h.z + mix(4.5, 5.1, k),
+        h.x - mix(0.3, 0.1, k), h.y + mix(0.42 + Math.tan(tilt) * 4.5, 1.42, k), h.z,
+        mix(min(80, ((top + 0.16) * 180) / PI), 43, k));
     }
     return shot;
   }
@@ -509,6 +575,7 @@ export class StageView {
     camera.lookAt(tx, ty, tz);
     const { width, height } = this.renderer.domElement;
     const aspect = width / (height || 1);
+    fov = framed(fov, aspect);
     if (camera.aspect !== aspect || camera.fov !== fov) {
       camera.aspect = aspect;
       camera.fov = fov;
@@ -521,7 +588,8 @@ export class StageView {
       const dy = home.y - y;
       const dz = home.z - z;
       const k = min(1, LANDMARK / hypot(dx, dz));
-      this.castle.position.set(x + dx * k, y + dy * k, z + dz * k);
+      const jolt = this.flinch < 0.7 && !reduce ? sin(this.flinch * 52) * 0.9 * (1 - this.flinch / 0.7) ** 2 : 0;
+      this.castle.position.set(x + dx * k + jolt, y + dy * k, z + dz * k);
       this.castle.scale.setScalar((home.s || 1) * k);
     }
   }
@@ -529,7 +597,7 @@ export class StageView {
   draw(stage, dt, { cine = null } = {}) {
     this.time += dt;
     if (stage.hero.state === 'win') {
-      this.won = this.reduce ? 1 : min(1, this.won + dt / 1.5);
+      this.won = this.reduce ? 1 : min(1, this.won + dt / 1.15);
       cine = { kind: 'win', k: this.won };
     }
     const { fx, renderer, scene, camera, lights } = this;

@@ -127,6 +127,7 @@ export function makeValley({ renderer, audio, hud, input, reduce = false, onExit
         course = buildCourse();
         view = new StageView(renderer, { reduce, crafted: load('valleyFinish') !== 'flat' });
         view.build(course);
+        view.warm();
       }
       active = true;
       met = false;

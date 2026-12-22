@@ -118,7 +118,10 @@ export function makeFx(scene,{reduce=false}={}){
       while(s.owed>=1){
         s.owed--;
         const a=random()*TAU,r=s.spread*Math.sqrt(random()),i=(random()*party.length)|0;
-        const x=s.x+r*sin(a),z=s.z-1.5+r*cos(a);
+        const x=s.x+r*sin(a);
+        let z=s.z-1.5+r*cos(a);
+        // Behind him, never on the lens or in front of his face.
+        if(z>s.z+(Math.abs(x-s.x)<1.1?-.6:1.2))z-=5;
         if(s.rain&&random()<.42){
           const o=emit(GLASS,[mint,0x4fd8ee,ivory][i%3],x,s.y+7+2*random(),z,0,-2,0,.17+.05*random(),2);
           o.g=15;o.floor=s.y;o.bounce=.55;
@@ -311,12 +314,14 @@ export function makeFx(scene,{reduce=false}={}){
     crate(e){chips(e.x,e.y,e.z,20,6.5,.27,wood,null,e.groundY??e.y-.7,.9);puffs(e.x,e.y-.4,e.z,8,3.4,.27,dust);
       ring(false,e.x,e.y,e.z,.2,1.05,.4,.24,ivory);thump(.2);},
     crown(e){
-      const o=ring(false,e.x,e.y,e.z,.3,2.2,.4,.8,gold,ivory);o.hold=.3;
+      const o=ring(false,e.x,e.y,e.z,.3,2,.24,.55,gold,ivory);o.hold=.1;
       rays(e.x,e.y,e.z,18,9,.11,[ivory,gold,mint],.6);
       confetti(e.x,e.y,e.z,34,6.5);
     },
     win(e){
       shower(e.x,e.groundY??e.y,e.z,3.4,64,5.5,true);
+      // And a few for as long as anybody is still looking.
+      shower(e.x,e.groundY??e.y,e.z,90,7,6);
       confetti(e.x,e.y+1,e.z,44,9);
       const o=ring(true,e.x,e.groundY??e.y,e.z,.5,5,.5,1,mint,ivory);o.hold=.3;o.edge=mintDeep;
     },

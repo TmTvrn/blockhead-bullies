@@ -1,7 +1,8 @@
 // Dressing. Nothing here blocks movement. Natural kinds are turned and soft,
 // bully kinds are square, flat and hard. Everything merges per region.
 import * as T from 'three';
-import {valley,red,blue,gold,ink} from '../../core/valley.js';
+import {valley,red,blue,gold,ink,mint} from '../../core/valley.js';
+import {ease} from '../../core/math.js';
 import {Bin,Batch} from './finish.js';
 import {drawFace} from '../faces.js';
 import {outline,topAt,inside} from './terrain.js';
@@ -280,12 +281,38 @@ function forecourt(c,s){
   }
 }
 
+// The felt rim is looked up at for most of the last climb, so it has a life of
+// its own: moss cushions, round bushes and big daisies that face the climber.
+function meadow(c,R){
+  const rnd=random(4021),lerp=(a,b)=>a+(b-a)*rnd();
+  const at=(deg,y,out=0)=>{const a=deg*PI/180,r=R-.1-.5*max(0,(y+1.6)/1.1)+out;return [sin(a)*r,y,cos(a)*r,a];};
+  for(let deg=-82;deg<30;deg+=lerp(2.6,4.6)){
+    const [x,y,z]=at(deg,lerp(-3,-1.1)),w=lerp(.7,1.7);
+    c.ball(x,y,z,w,w*lerp(.3,.42),w,blend(valley.lawn[1],rnd()<.5?valley.leaf:valley.leafPale,lerp(.3,.6)),
+      {seg:12,rings:6,aux:[0,.5,0,0],ao:h=>.7+.3*max(0,min(1,(h-y)/.4+.5))});
+  }
+  for(let deg=-79;deg<28;deg+=lerp(9,15)){
+    const [x,y,z]=at(deg,lerp(-2.2,-1.3),.1),r=lerp(.55,.85);
+    crown(c,x,y+r*.4,z,r,blend(valley.leaf,valley.leafDeep,lerp(.1,.5)),0,.9,12);
+    crown(c,x+r*.9,y+r*.15,z,r*.62,blend(valley.leaf,valley.leafPale,.2),0,.9,10);
+  }
+  for(let deg=-80;deg<28;deg+=lerp(3.4,6.4)){
+    const [x,y,z,a]=at(deg,lerp(-2.7,-.9),.12),s=lerp(.16,.25),turn=rnd()*PI,petal=blend(rnd()<.7?valley.cloud:valley.blossom,valley.leafPale,.2);
+    for(let i=0;i<6;i++){
+      const t=turn+i*PI/3,u=1.35*s*cos(t);
+      c.ball(x+u*cos(a),y+1.35*s*sin(t),z-u*sin(a),s*.82,s*.82,s*.82,petal,{seg:6,rings:4});
+    }
+    c.ball(x+.55*s*sin(a),y,z+.55*s*cos(a),s*.8,s*.8,s*.8,0xdfa45c,{seg:8,rings:5});
+  }
+}
+
 function castle(c,b,_v,s){
   // They stomped it onto a hill that was here first: felt rim, clay belly.
   const R=39,band=[valley.clay,valley.clayBand,blend(valley.clay,valley.path[1],.4)];
   c.lathe(0,0,0,[[0,0],[R-2.5,0],[R-.6,-.5],[R,-1.6],[R-.1,-3.2],[R-1.6,-3.6]],48,(i)=>valley.lawn[i<1?0:1],[0,.3,0,0]);
   flank(c,b,band);
   for(const [x,z,r] of [[-33,-6,3],[33.5,-4,3.4],[-31,20,2.6],[30.5,21,2.8],[-12,34,2.4],[16,33,2.2]])crown(c,x,r*.5,z,r,valley.leaf,0,.86,14);
+  meadow(c,R);
   const tier=(x,z,w,d,y0,y1,k,cell)=>b.box(x,(y0+y1)/2,z,w,y1-y0,d,k,{cell});
   // Pale stone footing keeps the primaries off the grass.
   forecourt(c,s);
@@ -395,6 +422,47 @@ function cog(rim=gold,hub=blue){
 // Takes the root of the scenery that holds it. Shared by that finish.
 export function dustCastle(root,k){
   root.userData.dust.value=max(0,min(1,k));
+}
+
+// What the castle looks like once its champion is down: the same face knocked
+// cold, and Pip's colours over the gate. In castle units, to hang on its root.
+export function makeTrophy(finish){
+  const root=new T.Group();
+  const mesh=(fill,x=0,y=0,z=0)=>{
+    const b=new Bin();fill(b);
+    const m=new T.Mesh(b.geometry(),finish.block);
+    m.position.set(x,y,z);m.frustumCulled=false;root.add(m);
+    return m;
+  };
+  mesh(b=>{b.box(0,26.55,6.3,19,15.9,.5,gold);mural(b,0,26.4,6.6,18,'bruiser','ko');});
+  // A pawn on a pennant: a long one unrolled down each curtain wall, and a
+  // slim one either side of the gate.
+  const pennant=(w,h,p)=>b=>{
+    const z=.16,ivory=valley.cloud,flat=(pts,k,d)=>b.face(pts.map(([x,y])=>[x,y,z+d]),k);
+    b.box(0,-.05,0,w+.7,.45,.7,ink);
+    b.box(0,-h/2,0,w,h,.3,mint);
+    flat([[-w/2,-h],[0,-h-w*.32],[w/2,-h]],mint,-.02);
+    flat([[-w/2,-h+.1],[w/2,-h+.1],[w/2,-h+.1+w*.16],[-w/2,-h+.1+w*.16]],ivory,.02);
+    const y=-h*.42,disc=[];
+    for(let i=0;i<18;i++)disc.push([p*cos(i*PI/9),y+p*(.9+sin(i*PI/9))]);
+    flat(disc,ivory,.03);
+    flat([[-1.29*p,y-2.1*p],[1.29*p,y-2.1*p],[.48*p,y+.1*p],[-.48*p,y+.1*p]],ivory,.03);
+  };
+  const banners=[-1,1].flatMap(d=>[mesh(pennant(5.4,7.4,1.05),d*13.4,9.9,15.75),mesh(pennant(2.5,7.6,.62),d*4.62,11.3,14.25)]);
+  const flags=[[-24,14,16],[24,14,16],[-23,-14,23],[23,-14,23]].map(([x,z,h])=>
+    mesh(b=>b.box(2.75,0,0,5.9,4,.6,mint),x+.15,h+9.6,z));
+  return {
+    root,
+    // `cold` is on or off. `k` unrolls the colours, 0 to 1.
+    pose(cold,k){
+      root.visible=cold;
+      if(!cold)return;
+      const roll=min(1,k*1.25),back=1+.12*sin(PI*min(1,roll*1.35))*(roll>.4?1:0);
+      for(const m of banners){m.visible=k>0;m.scale.y=max(.01,ease(roll)*back);}
+      for(const m of flags){m.visible=k>.3;m.scale.x=max(.01,ease((k-.3)/.5));}
+    },
+    dispose(){root.traverse(o=>o.geometry?.dispose());root.removeFromParent();}
+  };
 }
 
 export function makeScenery(solids,{decor=[],clear=[],seed=1,finish}={}){

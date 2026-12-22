@@ -624,7 +624,8 @@ export function makePip(L=look){
     const shuffle=sin(t*17)*beat(t,.25,.4,CROWN_AT-.35,CROWN_AT-.1);
     P.px+=.05*sin(t*5.6)*see;P.roll+=.06*sin(t*5.6)*see;P.hx-=.52*see;P.gy+=.024*see;P.pupil+=.35*see;P.lean-=.1*see;
     boot1(0,see,.16,max(0,shuffle)*.07,.03,0,.2);boot1(1,see,.16,max(0,-shuffle)*.07,.03,0,.2);
-    both(mitt1,see,.64,1.5+.05*sin(t*9),.16,-1.05,.1,.2);both(fingers,see,'flat');
+    // One hand shades his eyes. Two beside his head would be ears.
+    mitt1(1,see,.24,1.5,.4,-.15,1.35,.3);fingers(1,see,'flat');mitt1(0,see,R-.02,.6,.1,1.2,.1,.22);
     if(u<0)return;
     // The weight of it.
     const thud=beat(u,-.01,.04,.09,.26),pop=beat(u,.2,.3,.32,.45);
@@ -635,7 +636,7 @@ export function makePip(L=look){
     P.py+=.42*air*(reduce?.3:1)*cheer;P.sq+=(.13*air-.16*(k>0&&k<3)*(1-air)**4)*cheer;
     for(const i of [0,1]){
       const flick=sin(u*15+i*2)*.05;
-      mitt1(i,cheer,R-.04+flick,1.62+.12*air,.05,-1.35,-.15+flick,.1);fingers(i,cheer,air>.5?'flat':'fist');
+      mitt1(i,cheer,.88+flick,1.98+.16*air,.05,-1.35,-.15+flick,.3);fingers(i,cheer,air>.5?'flat':'fist');
       boot1(i,cheer*air,.24,.05,.06*(i?1:-1),.4,.4);
     }
     P.hx-=.16*cheer;P.roll+=.07*sin(PI*k)*cheer*(k<3);

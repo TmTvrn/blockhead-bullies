@@ -210,7 +210,7 @@ export function buildCourse() {
   way(46, 7, -14.4);
   lawn(60.6, 7.5, -14.4, 10, 11, 5.6, 2.4);
   yarn(62.8, 7.5, -11.6);
-  decor('blossom', 63.4, 7.5, -17.6, 1);
+  decor('blossom', 56.9, 7.5, -18.3, 1);
 
   // A bridge, and somebody who thinks he owns it.
   way(60, 7.5, -15, { yaw: -0.2, dist: 12.7 });
