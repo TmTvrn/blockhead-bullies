@@ -142,7 +142,7 @@ The Bruiser’s triangular eyes and carved zigzag teeth set the style for all 20
 ## Development and pacing
 
 - `src/stage/`: Spring Valley's simulation, at 120 fixed steps per second, with no pictures or sound in it. `course.js` is the level, `tuning.js` the feel, `stage.js` the rules, `pip.js`, `hands.js` and `mitts.js` the hero, `bullies.js`, `walker.js` and `bruiser.js` the cast, `camera.js` the lens and `pilot.js` the demo player. `play.js` joins it to the screen.
-- `src/render/stage/`: the valley, its light, props, marks and effects, the title picture, the boxing ring and its crowd. `src/render/rigs/`: one file per character.
+- `src/render/stage/`: the valley, its light, props, marks and effects, the title picture, the boxing ring and its crowd. `src/render/pace.js` draws the valley with fewer pixels when a machine can't keep up. `src/render/rigs/`: one file per character.
 - `src/audio/valleyFx.js`, `src/ui/stageHud.js`, `stageInput.js` and `stage.css`: the valley's sound, screen furniture and controls.
 - `src/core/`: shared constants and helpers (`math.js`, `palette.js`, `valley.js` for the Spring Valley palette, `timing.js` attack projection for display only, `voiceMotifs.js`).
 - `src/combat/`: `fight.js` runs combat at 120 fixed steps per second; `dash.js` integrates travel and records the path for ribbons; `hands.js` owns the two physical projectiles; `demo.js` drives ordinary controls; `backbeat.js`, `kiln.js`, `poles.js`, `rotor.js`, and `spellguard.js` implement specialist encounters and attacks.

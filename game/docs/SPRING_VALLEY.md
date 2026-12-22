@@ -112,7 +112,7 @@ Each act gives Pip's hands one new job. It is introduced where failing costs not
 
 **Bells ring in passing.** Run within five metres and a mitten pops over to tap it. Nobody has to stop for a checkpoint.
 
-**Secrets are in plain sight.** Every shooter marble can be seen from the main path before it can be reached.
+**Secrets are in plain sight.** Two of the three shooter marbles can be seen from the main path before they can be reached. The third sits behind a cracked wall, and the clue is the Bomb Roller posted right beside it.
 
 ## Vertex Bruiser
 
@@ -129,7 +129,7 @@ Every blow in the stage is announced for at least 0.69 seconds. Dashed gold mean
 
 ## The end
 
-The castle takes the last punch personally. Its face is knocked out, the crown goes up, and the whole keep loses its colour until Pip catches what comes down. Then the colour returns, the bullies' flags roll up and mint ones roll down.
+The castle takes the last punch personally. Its face is knocked out, the crown goes up, and the whole keep loses its colour until Pip catches what comes down. Then the colour returns, mint banners with a pawn on them unroll down the walls and mint flags go up.
 
 The crown comes down on Pip. That is why his head was bare.
 
