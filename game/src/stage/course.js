@@ -155,7 +155,7 @@ export function buildCourse() {
 
   way(0, 5, -83, { pitch: 0.4, dist: 12.7 });
   stone(0, 5, -88, 9, 9, 3.4, 1.6);
-  sign('sling', 'Hold, then let go', -3.4, 5, -86, { r: 5.5 });
+  sign('sling', 'Stretch, then let go', -3.4, 5, -86, { r: 5.5 });
   gate(0, 5, -88.6, N, { x: 0, y: 9.4, z: -139 }, { arc: 9.5, time: 2.3 });
   trail(0, 10.2, -100, 0, 13.4, -127, 7, 4.3);
 

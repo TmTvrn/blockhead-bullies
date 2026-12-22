@@ -58,6 +58,7 @@ body.stage .sh svg{display:block}
 
 /* Boss health is the bullies' own stuff: square blocks. */
 .sh-boss{position:absolute;bottom:calc(var(--u)*1.8 + var(--foot));left:50%;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.35)}
+.sh-boss.spent{opacity:0;transition:opacity .12s}
 .sh-boss strong{font-family:"Arial Black","Avenir Next",Arial,sans-serif;text-transform:uppercase;font-size:calc(var(--u)*2.2);line-height:1.1;letter-spacing:.02em;color:var(--yellow);-webkit-text-stroke:calc(var(--u)*.52) var(--ink);paint-order:stroke fill;text-shadow:0 calc(var(--u)*.3) var(--ink);transform:skew(-7deg);white-space:nowrap}
 .sh-blocks{--hp:var(--yellow);--hpShade:#d89a00;display:flex;gap:calc(var(--u)*.3);padding:calc(var(--u)*.35);background:var(--ink)}
 .sh-boss[data-phase="2"] .sh-blocks{--hp:#ff8a14;--hpShade:#cc5200}
@@ -74,6 +75,8 @@ body.stage .sh svg{display:block}
 .sh-hint.on{opacity:1;translate:0 0;animation:sh-rise .42s cubic-bezier(.2,1.5,.4,1)}
 .sh-pill{display:flex;align-items:center;gap:calc(var(--u)*1);min-height:calc(var(--u)*4.7);padding:calc(var(--u)*.45) calc(var(--u)*1.7) calc(var(--u)*.45) calc(var(--u)*.7);background:var(--ivory);border:calc(var(--u)*.3) solid var(--ink);border-radius:9em;box-shadow:0 calc(var(--u)*.4) var(--ink);white-space:nowrap}
 .sh-glyphs{display:flex;align-items:center;gap:calc(var(--u)*.35)}
+.sh-glyphs:empty{display:none}
+.sh-pill:has(.sh-glyphs:empty){padding-left:calc(var(--u)*1.7)}
 .sh-glyphs em{font-style:normal;font-size:calc(var(--u)*1.2);color:var(--deep);text-transform:uppercase;letter-spacing:.06em;padding-left:calc(var(--u)*.6)}
 .sh-say{font-size:calc(var(--u)*1.95)}
 .sh kbd{display:inline-grid;place-items:center;min-width:calc(var(--u)*3.2);height:calc(var(--u)*3.2);padding:0 calc(var(--u)*.8);border-radius:calc(var(--u)*.8);background:var(--ink);color:var(--ivory);font:inherit;font-size:calc(var(--u)*1.5);line-height:1;margin:0;text-shadow:none;box-shadow:none}

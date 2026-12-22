@@ -25,6 +25,7 @@ export function cardLines({title='',sub='',act,small}){
 
 const cap=label=>({cap:label}),pic=name=>({pic:name});
 export function glyphs(action,device){
+  if(action==='release')return {keys:[],hold:false};
   const verb={jump:'jump',bounce:'jump',handup:'jump',punch:'hand',grab:'hand',sling:'hand',clap:'clap'}[action]??'jump';
   const one=device==='touch'?pic(verb):
     cap(device==='pad'?{jump:'A',hand:'X',clap:'RB'}[verb]:{jump:'Space',hand:'V',clap:'X'}[verb]);
@@ -151,6 +152,9 @@ export function makeStageHud(host,{device='keys',release}={}){
     last.bossFull=full;
     blocks.setAttribute('aria-valuemax',b.max);
     blocks.setAttribute('aria-valuenow',Math.max(0,b.hp));
+    // An empty bar has nothing left to say. Its place goes to the last prompt.
+    bossBox.classList.toggle('spent',full===0);
+    root.classList.toggle('dueling',full>0);
   }
 
   function update(s){

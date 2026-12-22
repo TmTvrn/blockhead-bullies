@@ -119,7 +119,12 @@ test('three rounds: no single opening ends one and no blow skips one', () => {
   assert.equal(boss.phase, 'last', 'nobody wins without the last sling');
   assert.equal(s.hero.state, 'sling');
   assert.equal(s.status, 'live');
-  const end = run(s, 12, () => ({ hand: true, handHeld: s.hero.state === 'sling' && s.hero.stretch < 1, z: -1 }), () => s.status === 'win');
+  const said = [];
+  const end = run(s, 12, () => {
+    if (s.hint && said.at(-1) !== s.hint.text) said.push(s.hint.text);
+    return { hand: true, handHeld: s.hero.state === 'sling' && s.hero.stretch < 1, z: -1 };
+  }, () => s.status === 'win');
+  assert.deepEqual(said.slice(0, 2), ['Stretch the yarn', 'Let go!']);
   assert.equal(named(end, 'bossKO').length, 1);
   assert.equal(s.status, 'win');
 });

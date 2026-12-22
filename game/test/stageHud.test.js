@@ -25,4 +25,5 @@ test('glyphs follow the device in use',()=>{
   assert.deepEqual(glyphs('punch','pad').keys,[{cap:'X'}]);
   assert.deepEqual(glyphs('handup','touch').keys,[{pic:'jump'},{pic:'jump'}]);
   assert.equal(glyphs('sling','keys').hold,true);
+  assert.deepEqual(glyphs('release','keys'),{keys:[],hold:false},'no key to hold once it is time to let go');
 });

@@ -89,7 +89,8 @@ export class Camera {
     let { dist } = want;
     if (duel) {
       // Both of them, always. Never lower the lens for a hop.
-      const share = boss.phase === 'last' ? 0.5 : 0.4;
+      // For the last sling it leans towards Pip, who backs away down the screen.
+      const share = boss.phase === 'last' ? 0.36 : 0.4;
       tx = mix(h.x, boss.x, share);
       tz = mix(h.z, boss.z, share);
       ty = boss.home.y + 1.5 + want.lift;

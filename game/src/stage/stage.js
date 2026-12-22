@@ -863,7 +863,11 @@ export class Stage {
         break;
       }
     }
-    if (h.state === 'sling' && h.gate.duel) this.hint = { hint: 'sling', text: h.stretch > 0.92 ? 'Let go!' : 'Hold on tight' };
+    // The first sling and the last one talk him through it. Once the yarn is
+    // tight the key picture goes, so nothing on screen still says hold.
+    if (h.state === 'sling' && (h.gate.duel || !this.learned.sling)) {
+      this.hint = h.stretch > 0.92 ? { hint: 'release', text: 'Let go!' } : { hint: 'sling', text: 'Stretch the yarn' };
+    }
     const act = this.actAt(this.camera.spot.s);
     if (act > this.act && h.state !== 'fly') {
       this.act = act;
