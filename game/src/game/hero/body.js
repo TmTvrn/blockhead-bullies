@@ -1,10 +1,11 @@
 // Pip's body: what he is made of, and the few things that can happen to it in
 // any state.
 import { PIP } from '../tuning.js';
+import { sendHome } from './mitts.js';
 
-const { max, sqrt, PI } = Math;
+const { atan2, max, sqrt, PI } = Math;
 
-const NEVER = Infinity;
+export const NEVER = Infinity;
 
 const FREE = new Set(['ground', 'air']);
 
@@ -81,4 +82,17 @@ export function land(s, h, floor, y) {
     h.land = 0;
     s.emit({ type: 'land', x: h.x, y, z: h.z, power: speed });
   }
+}
+
+// Letting go of a thing at speed.
+export function fling(s, h, kind) {
+  h.air = 0.1;
+  h.spent = false;
+  h.cut = true;
+  h.handup = NEVER;
+  h.stall = 0;
+  h.yaw = atan2(h.vx, h.vz);
+  sendHome(s);
+  setState(h, 'air');
+  s.emit({ type: 'fling', kind, x: h.x, y: h.y + 1, z: h.z, yaw: h.yaw });
 }

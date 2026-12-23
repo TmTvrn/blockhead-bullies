@@ -5,7 +5,7 @@ import { FINALE, POUND } from '../beats.js';
 import { Foe, inDisc } from '../foes/foe.js';
 import { startFinale, tickFinale } from './finale.js';
 import { farewell } from '../camera/royalShots.js';
-import { startSling } from '../hero/hold.js';
+import { startSling } from '../hero/holds/sling.js';
 import { pickUp } from '../hero/carry.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, PI } = Math;

@@ -1,18 +1,17 @@
-// On his own two feet: running, jumping, the hand-up and grabbing a ledge in
-// passing.
+// On his own two feet: running, jumping and the hand-up.
 import { wrapAngle } from '../../core/math.js';
-import { CABLE, FLOW, PIP, SWING } from '../tuning.js';
+import { FLOW, PIP, SWING } from '../tuning.js';
 import { ceilingAt, floorAt, pushOut } from '../course/solids.js';
 import { dropMitts } from './mitts.js';
-import { land, leave, setState } from './body.js';
-import { startCable } from './hold.js';
+import { NEVER, land, leave } from './body.js';
+import { reachCable } from './holds/cable.js';
+import { reachLedge } from './holds/ledge.js';
 
 const { atan2, hypot, max, min, abs, sign } = Math;
 
-const NEVER = Infinity;
 const under = {};
 
-export function jump(s, h) {
+function jump(s, h) {
   h.vy = 0;
   leave(s, h);
   h.vy += PIP.jump;
@@ -84,54 +83,6 @@ function steer(s, h, dt) {
 
 const wall = { solid: null, nx: 0, nz: 0, top: 0 };
 
-export const wire = {};
-
-// A cable within reach of a raised fist is as good as held.
-function reachCable(s, h) {
-  if (!s.cables || h.vy > 3 || h.carry || h.offLine > 0) return false;
-  for (const c of s.cables) {
-    c.near(h.x, h.y + CABLE.drop, h.z, wire);
-    if (wire.s > c.length - 4 || hypot(wire.x - h.x, wire.z - h.z) > CABLE.wide || abs(wire.y - h.y - CABLE.drop) > CABLE.tall) continue;
-    startCable(s, c, wire.s);
-    return true;
-  }
-  return false;
-}
-
-// Hands reach first. If the top of the wall is within reach they take it.
-function reachLedge(s, h) {
-  const a = wall.solid;
-  if (!a || a.slick || h.vy > 2.6 || h.carry) return false;
-  const lift = wall.top - h.y;
-  if (lift < PIP.step * 0.9 || lift > PIP.reachHigh) return false;
-  const push = -(s.stick.x * wall.nx + s.stick.z * wall.nz);
-  if (push < 0.2) return false;
-  const ix = h.x - wall.nx * (PIP.r + 0.42);
-  const iz = h.z - wall.nz * (PIP.r + 0.42);
-  const top = floorAt(s.solids, ix, iz, wall.top, 0.05, 0.3, under);
-  if (!top || top.solid !== a || abs(top.y - wall.top) > 0.4) return false;
-  if (ceilingAt(s.solids, ix, iz, top.y + 0.1, 0.2) < top.y + 1.3) return false;
-  h.hold = { solid: a, x: h.x - a.x, z: h.z - a.z, nx: wall.nx, nz: wall.nz, lift: a.topAt(h.x, h.z) - a.top, from: h.y };
-  h.vx = h.vy = h.vz = 0;
-  h.floor = null;
-  h.yaw = atan2(-wall.nx, -wall.nz);
-  dropMitts(s, 'ledge');
-  if (lift < PIP.reachLow + 0.3) hoist(s, h, PIP.mantle);
-  else {
-    setState(h, 'hang');
-    s.emit({ type: 'ledge', x: h.x, y: wall.top, z: h.z });
-  }
-  return true;
-}
-
-export function hoist(s, h, time) {
-  const { hold } = h;
-  h.climb = { time, y: h.y, x: hold.x, z: hold.z };
-  h.spent = false;
-  setState(h, 'hoist');
-  s.emit({ type: 'hoist', x: h.x, y: h.y, z: h.z });
-}
-
 export function moveFree(s, h, dt) {
   steer(s, h, dt);
   const ground = h.state === 'ground';
@@ -167,7 +118,7 @@ export function moveFree(s, h, dt) {
   // wall and throws him out sideways.
   const step = h.state === 'ground' ? PIP.step : h.vy <= 0 ? max(0.16, before - h.y + 0.03) : 0.02;
   pushOut(s.solids, h, PIP.r, PIP.h, step, wall);
-  if (h.state === 'air' && wall.solid && reachLedge(s, h)) return;
+  if (h.state === 'air' && wall.solid && reachLedge(s, h, wall)) return;
   if (h.vy > 0) {
     const roof = ceilingAt(s.solids, h.x, h.z, before + PIP.h - 0.05, 0.2);
     if (h.y + PIP.h > roof) {

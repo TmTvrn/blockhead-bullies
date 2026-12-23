@@ -4,7 +4,9 @@
 import { FLOW, FOLLOW, MITT, RIP, THROW } from '../tuning.js';
 import { dropMitts, launch, sendHome } from './mitts.js';
 import { isFree } from './body.js';
-import { follow, startSling, startTug, startZip } from './hold.js';
+import { startSling } from './holds/sling.js';
+import { startTug } from './holds/tug.js';
+import { follow, startZip } from './holds/zip.js';
 import { aim, behind, chase, focus, gateHere, heading, UP } from './aim.js';
 import { haul, hurl, moveHurled, snatch } from './carry.js';
 
