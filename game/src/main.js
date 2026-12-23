@@ -1,12 +1,12 @@
 // The front door: a title, the modes behind it, and the few things that belong
 // to neither (sound, focus, a lost display).
+import { makeSession } from './app/session.js';
 import { makeAudio } from './audio/desk.js';
 import { makeMusic } from './audio/music/music.js';
 import { best } from './modes/best.js';
 import { MODES, ORDER } from './modes/index.js';
 import { makeDevice } from './view/device.js';
 import { makeTitle } from './view/title.js';
-import { makePlay } from './app/session.js';
 import { makeFront } from './ui/front/front.js';
 import { makeStageHud } from './ui/hud/hud.js';
 import { makeStageInput } from './ui/input/controls.js';
@@ -66,7 +66,10 @@ function enter(id, options = {}) {
     audio.prepare(400);
     title?.dispose();
     title = null;
-    play ??= makePlay({ renderer: device.renderer, audio, hud, input, reduce: reduceQuery.matches, onExit: home });
+    play ??= makeSession({
+      renderer: device.renderer, audio, hud, input, reduce: reduceQuery.matches, onExit: home, onPlay: enter,
+      onHands: () => document.body.classList.remove('watching', 'reel'),
+    });
     device.pace.rest();
     front.leave();
     document.body.className = options.trailer ? 'stage watching reel' : options.watch ? 'stage watching' : 'stage';
@@ -89,14 +92,7 @@ function home() {
   front.home();
 }
 
-function takeover() {
-  if (!play?.demo) return;
-  // Out of the trailer it goes to the first page, not into the clip.
-  if (play.film) return void enter('valley');
-  play.takeover();
-  document.body.classList.remove('watching', 'reel');
-  audio.play('select');
-}
+const takeover = () => play?.takeover();
 hud.onTakeover = takeover;
 hud.onExit = home;
 hud.onSound = () => sound();
