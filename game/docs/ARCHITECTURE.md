@@ -81,7 +81,7 @@ An object with `{ root, update(stage, t, dt) }` and, if it needs them, `bind`, `
 
 ## Speed
 
-Aim: at most 190 draw calls and 300,000 triangles in a frame, shadows included. What keeps it there:
+Aim: at most 190 draw calls and 300,000 triangles in a frame, shadows included. At the bells where we counted, the most was 114 calls and 185,000 triangles, at the start of Bully City. What keeps it there:
 
 - **One paint.** Colour sits in the corners of the shapes, so nearly everything shares a material. No textures on the world, no shaders of our own.
 - **Few, large batches.** The land and the iron are a handful of draws. Each block in a batch is still left out by itself when the camera or the sun cannot see it.
