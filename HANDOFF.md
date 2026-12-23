@@ -4,12 +4,20 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 
 ## Where things stand
 
+- **Done and playable:** Spring Valley from start to boss, Crash Isles, Bully City, Arcade, Practice, a trailer that plays itself and a full run to watch.
+- **Done: the screens.** [Design](game/docs/DESIGN.md) says how menus, HUD and cards are laid out, for every shape of window. Tests hold it.
+- **Open: the material of the world.** The owner finds that paper, dots and comic graphics bleed too much into the world. They stay in menus and in the entrances of the villains, where they are liked, and leave the world. The favourite so far is soft clay: soft is a friend, corners are a bully. There is a [look test](studies/clay-valley/README.md), and no go-ahead yet to rebuild the valley with it. **Ask before starting.**
+- **Not checked yet:** a real phone, a real gamepad, frame rates on real machines, the sound by ear.
+- **Planned: Roblox.** Keep the triangle count down, and let no look depend on a custom shader.
+
 - **Settled: the bullies.** One palette and one face style in every world.
-- **Settled: the world.** It has a design language of its own now, round, ringed and alive, and the bullies' straight iron cuts into it. Simple shapes, plain colour, no textures. No purple.
+- **Settled: the shapes of the world.** Round, ringed and alive, and the bullies' straight iron cuts into it. No purple. Its material is open, see above.
 - **Settled: Pip.** Round like the good ones, one edge like nobody else. Black, white and hot pink belong to him alone. The floating hands stay.
 - **Settled: the format.** A 3D platform brawler, camera behind and above, one crafted stage at a time.
 - **Rule for colour.** Three families that never mix: the valley, the bullies, Pip. `game/src/core/palette.js` holds them and a test holds the gaps between them.
 - **Rule for design.** Round is home, straight is theirs, pink helps.
+- **Rule for music.** Modes, and never C major.
+- **Rule for villains.** Light-hearted. Nobody gets hurt for real.
 - **Next.** Put it in front of people, on a phone and with the sound on. Watch where they stop and what they miss. Then the Roblox port: the look needs no special shaders and no textures, so it should travel.
 
 The sections below are the original art bible. They still describe the bullies. The player, camera, environment and format questions in them have since been answered above. King Vertex used to be called the Vertex Bruiser.
