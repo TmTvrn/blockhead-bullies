@@ -4,7 +4,7 @@
 
 The bullies are building blocks. They are cutting a round valley into slices and carrying the slices off, and they bully whoever lives there while they are at it. **Pip** is small, round and has one sharp edge, and his hands come off.
 
-Start with [Spring Valley](game/docs/SPRING_VALLEY.md) for the design, [Architecture](game/docs/ARCHITECTURE.md) for the code, [Design](game/docs/DESIGN.md) for the screens, and [the roster](ROSTER.md) for the cast. [HANDOFF.md](HANDOFF.md) has the art direction and the prompt templates.
+Start with [Spring Valley](game/docs/SPRING_VALLEY.md) for the design, [Architecture](game/docs/ARCHITECTURE.md) for the code, [Design](game/docs/DESIGN.md) for the screens, and [the roster](ROSTER.md) for the cast. [TODO.md](TODO.md) is what waits. [HANDOFF.md](HANDOFF.md) has the art direction and the prompt templates.
 
 ## The game (`game/`)
 
@@ -38,5 +38,6 @@ Waves 1–4 produced 99 renders. The working tree retains 37 standalone portrait
 | [Wave 2 · Primary forms](prompts/wave2_primary_chunky.md) | 18 | 9 |
 | [Wave 3 · Expressions and contrast](prompts/wave3_expressions_contrast.md) | 13 | 3 |
 | [Wave 4 · Room combat](prompts/wave4_room_combat.md) | 11 | 5 |
+| [Wave 5 · Approved characters](prompts/wave5_approved.md) | 6 | |
 
 [Wave 3 and 4 contact sheets](assets/sheets/) · [Room combat overview](assets/sheets/wave4_rooms_sheet.jpg)

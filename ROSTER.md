@@ -23,7 +23,9 @@ Thirteen bullies, a King, a Queen and her two inventors. One face style, one pal
 
 **The household.** Queen Trapezia has the plans, the fan and the laugh. Nut and Bolt build what she draws: a crane, a machine that eats the floor, an airship. They always lose, always together, and always come back.
 
-**Not in the game any more.** The older modes used to have these. Good characters without a job right now: Zipper Mimic, Dropkick, Bell Wizard, Corkscrew, Claw Pincer Crawler. Retired, because somebody else does it better or their signals need a rulebook: Sawblade Bunker, Spike Wheel, Rocket Vault, Pole Pals, High Stepper, Death Roll.
+**Approved and set aside.** [High Stepper](assets/wave5/high_stepper.jpg), [Pole Pals](assets/wave5/pole_pals.jpg), [Zipper Mimic](assets/wave5/zipper_mimic.jpg) and [Death Roll](assets/wave5/death_roll.jpg) were in the older modes and have approved portraits. Pogo Bonk and the Salvo Walker have approved portraits too, still to be compared with the game. All six are in [TODO.md](TODO.md).
+
+**Not in the game any more.** The older modes used to have these. Good characters without a job right now: Dropkick, Bell Wizard, Corkscrew, Claw Pincer Crawler. Retired, because somebody else does it better or their signals need a rulebook: Sawblade Bunker, Spike Wheel, Rocket Vault.
 
 What a new bully needs is in [Architecture](game/docs/ARCHITECTURE.md#a-new-bully).
 
