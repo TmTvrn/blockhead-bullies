@@ -1,8 +1,57 @@
 # Blockhead Bullies · Character review
 
-The review covered 73 images and variants. **6 Keep · 33 Rework · 31 Cut · 3 unrated.** Numbers match the voting gallery. Votes apply to individual renders. The moves and combinations below are proposals for playtesting.
+The first review covered 73 images and variants. **6 Keep · 33 Rework · 31 Cut · 3 unrated.** Numbers match the voting gallery. Votes apply to individual renders. The moves and combinations below are proposals for playtesting.
 
-## Six to build around
+**Playable in Crash Isles** — [Claw Pincer Crawler #39](assets/wave2/claw_pincer_crawler.jpg) guards Breaker Beach alongside the Pogo twins. [Salvo Walker #74](assets/wave5/quad_salvo.jpg) guards Lava Launch with Rocket Vault and Big Bellows. Walker and Pincer appear together in Arcade’s Snap Parade and separately in Practice. Sawtooth Glacier has frost versions of Saw Dasher, Sawblade Bunker and Death Roll. At Crown Peak, twin Star Conductors guard the Bell Wizard. High Stepper and the alternating Death Roll remain available in Practice and Arcade.
+
+| Island specialist | Tell | Response |
+| --- | --- | --- |
+| Big Bellows | The accordion cheeks pump twice. A single coal arcs out of the furnace. | Leave the marked circle or catch the landing. Lead it onto a launcher for friendly fire. |
+| Star Conductor | The songbook opens. The wand marks a zigzag that ends at Pip. | Move after the lock or catch any star. The caster loses the rest of the spell and is stunned. |
+
+The original votes and motion proposals are preserved below.
+
+## Wave 5 · Three keeps and three reworks
+
+Use the [approved portraits and prompts](prompts/wave5_approved.md) for these three characters. Earlier references below show where they started.
+
+| # | Keep | Motion test |
+|---|---|---|
+| 74 | [Four-Legged Salvo Walker](assets/wave5/quad_salvo.jpg) | The standalone version of #68. Plant the feet one at a time, pause on the fourth stamp, then kick one foot up per laugh. |
+| 76 | [Zipper Mimic](assets/wave5/zipper_mimic.jpg) | The new #11. The legs spread as the jaw opens. On a miss it bites the floor and scuttles in place. |
+| 77 | [High Stepper](assets/wave5/high_stepper.jpg) | Combines #17 and #42. One wink, one raised boot, one enormous stomp. |
+
+## Wave 5B · Two keeps and one rework
+
+| # | Keep | Motion test |
+|---|---|---|
+| 81 | [Pole Pals](assets/wave5/pole_pals.jpg) | Revises #78 Polar Panic. The grinning pole pulls, the scowling pole pushes. Slip through the gap and the two faces snap together. |
+| 82 | [Death Roll](assets/wave5/death_roll.jpg) | Revises #79 Snake Eyes. Spell icons replace pips. Pause after each roll so the player can read the top symbol before the spell starts. |
+
+**#80 Bonk · Rework.** The walking mallet replaced #75 Mallet Magus. Wave 5C tested two ways to put a claw hammer on a spring.
+
+## Wave 5C · One keep and one cut
+
+| # | Keep | Motion test |
+|---|---|---|
+| 83 | [Bonk · Pogo](assets/wave5/bonk_pogo.jpg) | Revises #80. Plant the single foot, squash the spring, hop high and slam sideways. On a miss, Bonk levers himself upright with the claw. |
+
+**#84 Bonk · Work Boots · Cut.** Save the boots for another character. Keep the broad red toe caps, flared cuffs and thick cobalt soles with a distinct heel.
+
+## Wave 6 · Awaiting review
+
+The six 2K Nano Banana 3 portraits and exact prompts are in the local voting gallery. Two have motion studies in [Crown Court](game/README.md).
+
+| # | Study | Read to test |
+|---|---|---|
+| 85 | Dropkick | #84’s boots lead a flying double kick. His backside takes the landing. Try Practice or rounds two and five. |
+| 86 | Reel Menace | Revisit #55 with one hook and an exposed crank. The white around the eyes needs a black-only pass if retained. |
+| 87 | Jackpot | #45’s accordion arms telegraph their range one fold at a time. |
+| 88 | Corkscrew | #18 and #40 combine into a digging crab. Try the underground approach and eruption in Practice or round four. |
+| 89 | Road Rage | #52 lifts both brakes before the spiked wheel takes over. |
+| 90 | The Clacker | Two hinged panels spread as he laughs and clap on the silent beat. |
+
+## First review · Six to build around
 
 | # | Keep | What to preserve | First motion test |
 |---|---|---|---|
@@ -31,7 +80,7 @@ All six have simple black features against yellow. Three have a distinct cube he
 | 03 | [Drum Cannon Boss](assets/wave1/drum_cannon_boss.jpg) | Notes only. Test a new expression and a pair of chunky rollers before building full tracks. Give the rollers a short backward skid on every beat. |
 | 07 | [Prism Turret Walker](assets/wave1/prism_turret_walker.jpg) | Notes only. Try a red barrel, cobalt supports and a yellow rim. Two black eyes above the opening turn it into a shouting mouth. |
 
-## Rework queue
+## First review · Rework queue
 
 Each row records a requested direction or a proposed experiment. A shared test can resolve several designs without building multiple near-identical enemies.
 
@@ -57,9 +106,9 @@ Each row records a requested direction or a proposed experiment. A shared test c
 | # | Concept | Next test |
 |---|---|---|
 | 21 | [Laser Pylon Sniper](assets/wave1/laser_pylon_sniper.jpg) | One shrinking black pupil on a yellow plane. Its final blink locks the beam path. |
-| 22 | [Magnet Horseshoe Golem](assets/wave1/magnet_horseshoe_golem.jpg) | Frame the yellow face between the poles. Show nearby boots sliding before the full pull. |
+| 22 | [Magnet Horseshoe Golem](assets/wave1/magnet_horseshoe_golem.jpg) | The approved #81 puts a face on each pole. Show nearby boots sliding before the full pull. |
 | 24 | [Star Prism Titan](assets/wave1/star_prism_titan.jpg) | Retain the flying fists, simplify the core and return to primaries. Each fist draws back separately before departing. |
-| 26 | [Dice Cube Gambler](assets/wave1/dice_cube_gambler.jpg) | Rebuild the art. Let the upward pips predict the number of pulses. Hold the result long enough for the player to count. |
+| 26 | [Dice Cube Gambler](assets/wave1/dice_cube_gambler.jpg) | Keep the roll. #82 uses the upper face to show which spell comes next. Drop the numbered attack concept. |
 | 32 | [Cannon Head Sniper](assets/wave2/cannon_head_sniper.jpg) | Keep the nose gag. Scrunch two eyes on a yellow cube before a sneeze. Compare against #07’s open mouth. |
 | 45 | [Accordion Fist Boxer](assets/wave2/accordion_fist_boxer.jpg) | Preserve the folding arms. Compress one fold at a time to show stored reach. |
 | 48, 69 | [Rocket Salvo Walker](assets/wave3/rocket_salvo_walker.jpg) + [Shoulder Pod Walker](assets/wave4/blockhead_bullies_title.jpg) | Try #48’s manic laugh and #69’s separated pods on #68. Each laugh punctuates one launch. |
@@ -82,7 +131,7 @@ Each row records a requested direction or a proposed experiment. A shared test c
 
 ## What survives the cuts
 
-- **#14 Pendulum Hammer Brute** → keep the hammer. Try a floating pair of Wizard hands swinging it like a bell clapper.
+- **#14 Pendulum Hammer Brute** → keep the hammer. The #75 wizard treatment sent the wrong signal. The walking mallet in #80 needs a clearer claw hammer silhouette.
 - **#29 Rocket Boot Imp** → keep the boots and devil horns. Try the boots on a variant of #34 only if the rotor stays readable.
 - **#59 Wrecking Chain Flail** → keep the mace head. Try it as an alternate load for #62.
 - **#66 Blue Boot Imp** shares an image with #67. Retain the source scene for the turret.
