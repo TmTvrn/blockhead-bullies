@@ -18,3 +18,7 @@ game/dist/
 game/dist/qa/
 game/dist/gauntlet/
 coverage/
+
+# Agent Kit and Design Kit, refreshed by tools/refresh-kits.mjs
+/kits/agent-kit/
+/kits/design-kit/
