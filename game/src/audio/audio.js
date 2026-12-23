@@ -46,6 +46,7 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
       if (name) music?.play(name);
       else music?.stop(0.6);
     },
+    clock: () => music?.info().time ?? null,
     pause(on) {
       if (on === paused) return;
       paused = on;
@@ -94,6 +95,10 @@ export function makeAudio(options) {
   return {
     start,
     get on() { return on; },
+    // The recordings are there. Without a sound card there is nothing to wait for.
+    get ready() { return desk?.ready ?? Promise.resolve(); },
+    // Where the band is, in seconds, or null while it is not playing.
+    get clock() { return ctx?.state === 'running' ? desk.clock() : null; },
     enable(value) {
       on = !!value;
       desk?.loud(on);

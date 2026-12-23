@@ -130,9 +130,10 @@ export function makeMarks(scene,lens){
     for(let i=0;i<count;i++)floor.arc(r0,r1,(i+shift)*step,(i+shift+.6)*step,2);
   }
   // A trap that shuts. Ink teeth on yellow grow in from the rim, and when they
-  // meet, he lands. Dark on light, so it reads on grass, iron and in grey.
+  // are half way in, he lands. The middle stays light: Pip is black, and he is
+  // the one thing that must never get lost in there.
   function jaws(r,p,locked){
-    const count=max(8,round(r*6.5)),step=TAU/count,bite=(r-.1)*(.16+.8*p);
+    const count=max(8,round(r*6.5)),step=TAU/count,bite=(r-.1)*(.12+.44*p);
     floor.tint(locked?red:gold,locked?1:.5).arc(0,r);
     if(!locked)floor.tint(gold,.96).arc(max(0,r-.12-bite*.45),r);
     else floor.tint(gold).arc(r*.34,r);
@@ -147,7 +148,7 @@ export function makeMarks(scene,lens){
   }
   // The same bite for whatever comes down square.
   function crate(w,p,locked){
-    const count=max(3,round(w*3)),step=2*w/count,bite=w*(.16+.8*p);
+    const count=max(3,round(w*3)),step=2*w/count,bite=w*(.12+.44*p);
     floor.tint(gold,locked?1:.5).rect(0,0,2*w,2*w);
     if(locked)floor.tint(red).rect(0,0,w*.7,w*.7);
     floor.tint(ink);

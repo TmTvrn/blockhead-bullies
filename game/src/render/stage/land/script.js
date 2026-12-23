@@ -1,0 +1,66 @@
+// The colour script. One place, five times of day. The quilt keeps its drawing
+// and changes its ink; the sky and the light change with it.
+//
+//   meadow  mint morning, cream sun
+//   row     butter noon
+//   works   apricot dust, a furnace glowing from below
+//   haul    peach and cream, so high up that the drop is a floor of cloud
+//   keep    petrol dusk, a cream moon, floodlights and embers
+//
+// `haze` is where the mist begins and where it has swallowed everything.
+export const AIR = {
+  meadow: {
+    rings: [0xfffdf2, 0xfff6dc, 0xeafae0, 0xd2f5e2, 0xb8eee0, 0x9fe6dc, 0x86dcd8], mist: 0xb4efdf, haze: [60, 450],
+    sun: 0xfff0d0, sunI: 2.1, sky: 0xe6fbff, ground: 0xffd2a0, skyI: 1.72, rim: 0xd6f3ff, cloud: 0xffffff,
+  },
+  row: {
+    rings: [0xffffff, 0xfffbe6, 0xfff5c8, 0xffefae, 0xffe898, 0xffe18a, 0xffd97c], mist: 0xffefb8, haze: [80, 560],
+    sun: 0xfff4d2, sunI: 2.3, sky: 0xfffbe8, ground: 0xffd89a, skyI: 1.62, rim: 0xfff0c0, cloud: 0xfffcf0,
+  },
+  works: {
+    rings: [0xfff6dc, 0xffe9c0, 0xffd9a4, 0xffc88e, 0xffb67c, 0xffa56e, 0xf5946a], mist: 0xffc18c, haze: [75, 520],
+    sun: 0xffe8c6, sunI: 2.2, sky: 0xfff4e4, ground: 0xff9a50, skyI: 1.6, rim: 0xffc080, cloud: 0xffe0bc,
+  },
+  haul: {
+    rings: [0xffffff, 0xfffaee, 0xfff3de, 0xffeace, 0xffe0be, 0xffd4ae, 0xffc79f], mist: 0xffe9cf, haze: [110, 720],
+    sun: 0xfff0d6, sunI: 2.15, sky: 0xfff6ea, ground: 0xffe0b8, skyI: 1.78, rim: 0xffffff, cloud: 0xffffff,
+  },
+  keep: {
+    rings: [0xfff6d8, 0xfff0c4, 0x5fa0a4, 0x43858f, 0x2f7080, 0x215c70, 0x174a60], mist: 0x2a6a86, haze: [90, 620],
+    sun: 0xffeccc, sunI: 2.05, sky: 0xdcf0f2, ground: 0xff9a58, skyI: 1.66, rim: 0x9fe4f0, cloud: 0x7fb6bc,
+  },
+};
+
+// Ink for the drop. The print is a factor, so a field needs only its ground.
+// `warm` and `light` are the rarer districts.
+export const QUILT = {
+  meadow: {
+    base: 0x0b4a5c, field: [0x17757a, 0x1a7f7c, 0x146c78, 0x1f8a80], warm: [0x4a9f78, 0x79bd86], light: [0x3aa788, 0x6cc493],
+    hill: [0x167479, 0x1f8a83, 0x2f9f8b, 0x48b590], side: 0x0f5d69, edge: 0xa9e6b4, river: 0xffeccb, bank: 0x083c4c, tree: [0x2a9880, 0xe9c98c], soil: 0xf09a5e,
+  },
+  row: {
+    base: 0x0f5a5c, field: [0x23847a, 0x2b9180, 0x1c7874, 0x35a084], warm: [0xd6a650, 0xe6bf6c], light: [0x7cc583, 0xa8d487],
+    hill: [0x1f8279, 0x2f9a80, 0x4fb084, 0x86c98a], side: 0x166a6a, edge: 0xf2f2ac, river: 0xfff3d0, bank: 0x0c4a50, tree: [0x3fa67c, 0xf6cf7c], soil: 0xf2a25e,
+  },
+  works: {
+    base: 0x93472f, field: [0xcc7748, 0xbd683f, 0xd88754, 0xb05c39], warm: [0xeda960, 0xe39650], light: [0xf3c484, 0x2f7f78],
+    hill: [0xc26a42, 0xd6814e, 0xe99f62, 0xf7c284], side: 0xa04f35, edge: 0xffe2b0, river: 0xffe0a8, bank: 0x5a2424, tree: [0x2f7f78, 0xf2b468], soil: 0xffb060,
+  },
+  haul: {
+    base: 0xf2b88c, field: [0xffdcb6, 0xffd2a6, 0xffe4c4, 0xffcb9c], warm: [0xffbe8a, 0xffb27c], light: [0xffedd4, 0xfff3e0],
+    hill: [0xffd4a8, 0xffdfba, 0xffe9ce, 0xfff3e2], side: 0xf6b98c, edge: 0xfffaf0, river: 0xfff8ea, bank: 0xf2b088, tree: [0xffc896, 0xffe9cc], soil: 0xffa566, cloud: true,
+  },
+  keep: {
+    base: 0x072e3c, field: [0x0f5060, 0x135c68, 0x0c4555, 0x176a70], warm: [0x7d3a30, 0xb85a34], light: [0x1f7d78, 0x2a9080],
+    hill: [0x0f4f5e, 0x155f6a, 0x1c7074, 0x2a8780], side: 0x0a3d4c, edge: 0x7fd6b4, river: 0xffa860, bank: 0x05232f, tree: [0x1a6a6c, 0xd98a52], soil: 0xff8a40,
+  },
+};
+
+const LOOKS = Object.keys(AIR);
+// An act may name its `look`, and so may a whole course. Along a route the
+// others take the times of day in turn. A place without one has one weather.
+export const lookOf = (course, i) => {
+  const look = course.acts[i]?.look || course.look;
+  if (AIR[look]) return look;
+  return course.route?.length ? LOOKS[Math.min(i, LOOKS.length - 1)] : LOOKS[0];
+};

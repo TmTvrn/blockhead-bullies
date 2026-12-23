@@ -3,6 +3,7 @@
 import { wrapAngle } from '../core/math.js';
 import { LAUGH } from './beats.js';
 import { Foe } from './foe.js';
+import { Duel } from './queenDuel.js';
 
 const { abs, min, max } = Math;
 // Every bully can laugh and gasp. Hers take longer and go by another name.
@@ -19,6 +20,20 @@ export class Queen extends Foe {
     this.size = this.scale;
     this.away = 0;
     this.beat = 0;
+    // `duel: true` and she takes off her gloves.
+    this.fight = o.duel ? new Duel(this) : null;
+  }
+
+  guard() {
+    return true;
+  }
+
+  stun(s) {
+    this.fight?.stun(s);
+  }
+
+  marks(m) {
+    this.fight?.marks(m);
   }
 
   // Nobody makes her jump, fall or feel sorry.
@@ -40,6 +55,10 @@ export class Queen extends Foe {
   }
 
   think(s, dt) {
+    if (this.fight) {
+      this.fight.tick(s, dt);
+      return;
+    }
     const h = s.hero;
     const { phase } = this;
     if (phase === 'gone') return;
@@ -76,6 +95,15 @@ export class Queen extends Foe {
     if (this.quiet) return;
     this.do(s, 'howl');
     this.say(s, 'entrance', { foe: this, title: this.title, sub: this.sub || 'The brains' });
+  }
+
+  // On the dot, whoever is or is not looking: the third HO comes 1.93 s after
+  // this call. For staged pieces, near or far.
+  cue(s) {
+    this.awake = this.boss = true;
+    this.hurts = (s.hero.hits || 0) + (s.hero.falls || 0);
+    this.rest = 5;
+    this.do(s, 'howl');
   }
 
   laugh(s) {

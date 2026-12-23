@@ -3,15 +3,18 @@
 //   { x, y, z,  tick?(stage, dt), solid? | solids?, hold? | holds?,
 //     target? | targets?, event?(e, stage), save?(), load?(saved), always? }
 // `hold` is something the hands can take, `target` something a punch can hit.
+import { skit } from './gags.js';
 import { cable, hook } from './lines.js';
-import { bridge, hill, trial } from './setpieces.js';
+import { bridge, hill, trial, winch } from './setpieces.js';
 
 export const THINGS = {
   bridge,
   cable,
   hill,
   hook,
+  skit,
   trial,
+  winch,
 };
 
 const RANGE = 27;

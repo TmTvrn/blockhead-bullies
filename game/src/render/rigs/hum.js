@@ -41,12 +41,17 @@ const ARM = {
   hum: [0.98, -0.05, 0.35, 0.4], curious: [0.92, -0.02, 0.55, 0.9], startled: [1.12, 0.25, 0.15, 1.3], whimper: [0.62, -0.18, 0.86, 0.6],
   cower: [0.5, 0.02, 1, 1.2], toss: [1.18, 0.35, 0.1, 1.7], joy: [1.08, 0.5, 0.12, 2.2], asleep: [0.96, -0.12, 0.4, 0.2], strain: [1.1, 0.05, 0.2, 1],
 };
-const LIKE = { sad: 'whimper', smug: 'hum' };
-const like = (mood) => (EAR[mood] ? mood : LIKE[mood] || 'hum');
-export const MOODS = ['hum', 'curious', 'startled', 'whimper', 'cower', 'toss', 'joy', 'asleep', 'sad', 'smug', 'strain'];
+// Every mood is ears, arms and a face. Most have their own of each.
+const MOOD = {
+  sad: ['whimper', 'whimper', 'sad'], smug: ['hum', 'hum', 'smug'], reach: ['startled', 'joy', 'curious'], march: ['whimper', 'strain', 'whimper'],
+  ball: ['toss', 'cower', 'toss'], caught: ['strain', 'toss', 'toss'], scared: ['cower', 'cower', 'cower'], squashed: ['strain', 'strain', 'strain'],
+  peek: ['curious', 'curious', 'curious'], cheer: ['joy', 'joy', 'joy'], count: ['cower', 'cower', 'hum'],
+};
+for (const k in EAR) MOOD[k] = [k, k, k];
+export const MOODS = Object.keys(MOOD);
 
 // Half width of the body at height y, both in half sizes.
-const outline = (y) => {
+export const outline = (y) => {
   const low = y < -0.22;
   const q = min(1, low ? (-0.22 - y) / 0.78 : (y + 0.22) / 1.22);
   const e = low ? 2.1 : 2.35;
@@ -64,7 +69,7 @@ const keep = (key, make) => {
 };
 
 // Paints on the skin of one breed.
-function painter({ w, h }, b) {
+export function painter({ w, h }, b) {
   const on = (x, y, out = 1.012, turn = 0) => {
     const r = max(0.05, outline(y)) * w;
     const a = x * w / r + turn;
@@ -259,8 +264,8 @@ export class Hum {
 
   // Where point j of ear e wants to be, in the frame of the body.
   aim(e, j, out) {
-    const { mood, k } = this;
-    const m = like(mood);
+    const { k } = this;
+    const m = MOOD[this.mood][0];
     let pose = EAR[m];
     let side = e ? -1 : 1;
     let wide = 1;
@@ -286,7 +291,8 @@ export class Hum {
   // o: x, y (his hem), z, yaw, mood, squash, spin, roll, scale, lookX, lookY.
   draw(soup, o, t, dt, far = false) {
     const { k, last, fast, at, speed } = this;
-    const mood = MOODS.includes(o.mood) ? o.mood : 'hum';
+    const mood = MOOD[o.mood] ? o.mood : 'hum';
+    const [ears, arms, look] = MOOD[mood];
     if (mood !== this.mood) {
       this.mood = mood;
       this.age = 0;
@@ -310,13 +316,13 @@ export class Hum {
     }
     soup.add(body(this.breed, !far), root);
     const near = !far;
-    const shut = near && !['hum', 'asleep', 'joy'].includes(mood) && (t * 0.31 + this.phase) % 1 < 0.036;
-    if (near) soup.add(face(this.breed, mood, Math.round(o.lookX || 0), Math.round(o.lookY || 0), shut), root);
-    else soup.add(face(this.breed, mood === 'joy' || mood === 'hum' ? mood : 'curious', 0, 0, false), root);
+    const shut = near && !['hum', 'asleep', 'joy'].includes(look) && (t * 0.31 + this.phase) % 1 < 0.036;
+    if (near) soup.add(face(this.breed, look, Math.round(o.lookX || 0), Math.round(o.lookY || 0), shut), root);
+    else soup.add(face(this.breed, look === 'joy' || look === 'hum' ? look : 'curious', 0, 0, false), root);
 
-    const want = ARM[like(mood)];
+    const want = ARM[arms];
     for (let i = 0; i < 4; i++) this.arm[i] += (want[i] - this.arm[i]) * (cut ? 1 : 1 - exp(-16 * dt));
-    const wave = mood === 'joy' ? 0.35 * sin(t * 13 + this.phase) : 0;
+    const wave = look === 'joy' ? 0.35 * sin(t * 13 + this.phase) : 0;
     for (const s of [-1, 1]) {
       const a = this.arm;
       euler.set(-0.2, 0, s * (a[3] + wave * s), 'XYZ');
@@ -329,9 +335,9 @@ export class Hum {
       for (let j = 0; j < 4; j++) {
         this.aim(e, j, spot);
         // Content ears sway on his own slow beat.
-        if (mood === 'hum' || mood === 'curious' || mood === 'asleep') spot.x += 0.03 * j * k.w * sin(t * 2.6 + this.phase + e);
-        else if (mood === 'whimper') spot.x += 0.014 * j * k.w * sin(t * 31 + e * 2);
-        else if (mood === 'joy') spot.y += 0.09 * j * k.h * sin(t * 13 + this.phase + e * PI);
+        if (ears === 'hum' || ears === 'curious' || ears === 'asleep') spot.x += 0.03 * j * k.w * sin(t * 2.6 + this.phase + e);
+        else if (ears === 'whimper') spot.x += 0.014 * j * k.w * sin(t * 31 + e * 2);
+        else if (ears === 'joy') spot.y += 0.09 * j * k.h * sin(t * 13 + this.phase + e * PI);
         spot.applyMatrix4(root);
         const i = (e * 4 + j) * 3;
         if (cut || !j || dt <= 0) {

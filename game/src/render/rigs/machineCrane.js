@@ -54,6 +54,8 @@ export function buildCrane(part,body,face){
       box(gold,i*.62,.42,-1.16,.6,.34,.52,-.5,0,-i*.3);box(gold,i*.82,.95,-1.42,.6,.34,.52,-.5,0,-i*.3);
     }
   },0,4.2,-1.6);
+  // For whoever hangs underneath.
+  const rope=part(body,({box})=>{box(ink,0,-.75,0,.07,1.5,.07);box(gold,0,0,0,.24,.2,.24);},0,4.3,-2.9);
   const tub=joint(frame,0,TUB.y-.85,TUB.f);
   part(tub,({shell,box})=>{
     shell([[0,1.0,.72,wine],[.1,1.1,.8,red],[1.0,1.42,.98,red]]);
@@ -105,6 +107,7 @@ export function buildCrane(part,body,face){
     frame.position.set(0,0,0);frame.rotation.set(0,0,0);tail.rotation.set(.05*sin(t*2),0,0);
     pupils.position.set(0,0,0);tub.rotation.set(0,0,0);hook.rotation.x=.12*sin(t*2.3);
     for(const r of riders)r.seat.visible=!extra.empty;
+    rope.visible=!!extra.load;
     stand();
     if(k==='wind'){
       // Up, up, and a look down the beak first.

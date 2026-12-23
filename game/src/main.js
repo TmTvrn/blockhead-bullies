@@ -1,6 +1,7 @@
 // The front door: a title, the modes behind it, and the few things that belong
 // to neither (sound, focus, a lost display).
 import { makeAudio } from './audio/audio.js';
+import { makeMusic } from './audio/music/index.js';
 import { best } from './modes/best.js';
 import { MODES, ORDER } from './modes/index.js';
 import { makeDevice } from './render/device.js';
@@ -12,7 +13,10 @@ import { makeStageInput } from './ui/stageInput.js';
 import { load, save } from './ui/storage.js';
 
 const $ = (id) => document.getElementById(id);
-const audio = makeAudio();
+const audio = makeAudio({ makeMusic });
+const blip = (name, more) => audio.play(name, more);
+// At home nobody moves and nothing is dangerous, but the wind still blows.
+const still = { x: 0, y: 0, z: 0, height: 0, act: 0, works: 0, flow: 0, speed: 0, freed: 1, hums: 0, round: 0, danger: 0, quiet: true, machines: [] };
 const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
 let muted = load('mute') === 'true';
 let title = null;
@@ -40,8 +44,8 @@ try {
 
 const input = makeStageInput({ canvas: $('world'), touchRoot: $('touch') });
 const look = { renderer: device.renderer, reduce: reduceQuery.matches };
-const hud = makeStageHud($('play'), { ...look, device: () => input.device, release: () => input.release() });
-const front = makeFront($('front'), { ...look, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
+const hud = makeStageHud($('play'), { ...look, play: blip, device: () => input.device, release: () => input.release() });
+const front = makeFront($('front'), { ...look, play: blip, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
 
 function sound(on = muted) {
   muted = !on;
@@ -56,7 +60,9 @@ function enter(id, options = {}) {
   busy = true;
   audio.start();
   audio.play('select');
-  front.curtain(() => {
+  front.curtain(async () => {
+    // The first press may have been this one. Give the recordings a moment.
+    await Promise.race([audio.ready, new Promise((r) => setTimeout(r, 300))]);
     audio.prepare(400);
     title?.dispose();
     title = null;
@@ -68,7 +74,7 @@ function enter(id, options = {}) {
     hud.show(true);
     play.start(id, options);
     busy = false;
-  });
+  }, options.watch ? 'Watch' : MODES[id].name);
 }
 
 function home() {
@@ -126,11 +132,17 @@ function frame(now) {
   title ??= makeTitle(device.renderer, { reduce: reduceQuery.matches });
   title.draw(dt);
   front.tick(dt);
+  // The sounds are made here, a few milliseconds at a time.
+  audio.prepare(3);
+  audio.live(still);
 }
 
 sound(!muted);
 home();
 const params = new URLSearchParams(location.search);
 const asked = params.has('watch') || params.has('trailer') ? 'valley' : ORDER.find((id) => params.has(id));
-if (asked) enter(asked, { watch: params.has('watch') || params.has('demo'), trailer: params.has('trailer') });
+if (asked) {
+  // Any bell of a stage can be the start: ?valley&bell=4
+  enter(asked, { watch: params.has('watch') || params.has('demo'), trailer: params.has('trailer'), from: Number(params.get('bell') || -1) });
+}
 requestAnimationFrame(frame);

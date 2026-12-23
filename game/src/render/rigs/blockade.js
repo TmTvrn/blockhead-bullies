@@ -6,6 +6,7 @@ import {registerMask} from '../faces.js';
 import {
   PI,sin,cos,max,abs,half,sides,ease,beat,recoil,ink,shape,sharedPaint,linkage
 } from './builder.js';
+import {DIP,offer} from '../../stage/acts.js';
 import {feel,knock as bump,now as every,span,tumble,wear} from './feel.js';
 
 const {red,blue,gold}=classic,pink=0xff2f9a;
@@ -245,6 +246,13 @@ export function buildBlockade(part,body,face){
         doorYaw=.38;doorX=-.3;doorZ=-.04;raise=.02;side=.12;
         lend(1,1,.52,1.02,1.02-.3*back+.62*jab,1.35,0,0);
         return jab>.3?'haha':'smug';
+      }
+      if(what==='tease'){
+        // One hand is quite enough door. The other one is having fun.
+        const low=offer(p);
+        doorTip=-.06;doorRoll=.04*sin(p*2*PI);raise=.12*(1-low);tip=.12*low;nod=-.2*(1-low)+.16*low;side=.25;
+        lend(1,1,.95,2.62-DIP.blockade*low,.75,low>.5?1.4:.2,0,0);
+        return low>.5?'wink':'haha';
       }
       if(what==='bounce'){
         const air=hop((p+.5)%1),land=bump(p,.5,.17);

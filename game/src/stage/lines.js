@@ -103,6 +103,8 @@ export function cable(stage, data) {
   line.tick = (s) => {
     const h = s.hero;
     const { hold } = line;
+    // On his way up he goes to where he aimed, not to wherever it is nearest.
+    if (h.state === 'zip') return;
     line.near(h.x + 3 * Math.sin(h.yaw), h.y + 2, h.z + 3 * Math.cos(h.yaw), spot);
     // Nobody is helped by the last two metres.
     hold.off = spot.d > 9 || spot.s > length - 5;

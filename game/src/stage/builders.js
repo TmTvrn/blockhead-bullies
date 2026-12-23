@@ -155,6 +155,10 @@ export class Achoo extends Foe {
     super({ kind: 'achoo', hp: 2, r: 0.82, h: 1.95, aimY: 1, sight: 17, pay: 4, weight: 3, shot: 10.5, volley: 1 }, o);
   }
 
+  get light() {
+    return !this.fixed;
+  }
+
   think(s, dt) {
     const h = s.hero;
     if (!this.sense(s, this.drop ?? 4) && this.phase !== 'notice') return;
@@ -297,6 +301,7 @@ export class Thud extends Foe {
         if (this.p >= 1) {
           this.y = this.ground;
           this.heave = 0;
+          this.clobber(s, (f) => this.beneath(f, 0.1) && abs(f.y - this.ground) < 1, 3);
           this.go('slam', this.rests ?? 1);
           s.emit({ type: 'thudSlam', x: this.x, y: this.y, z: this.z, power: this.w / 2 });
         }

@@ -27,9 +27,9 @@ function fakeContext() {
   };
   return ctx;
 }
-const booth = (key) => {
+const booth = (key, more) => {
   const ctx = fakeContext();
-  return { ctx, sounds: makeSounds(ctx, ctx.createGain(), key ? { key: () => key } : {}) };
+  return { ctx, sounds: makeSounds(ctx, ctx.createGain(), { ...(key && { key: () => key }), ...more }) };
 };
 
 test('every take is finite, audible, unclipped and ends without a click', () => {
@@ -55,7 +55,7 @@ test('hits land within a few milliseconds of the event', () => {
 });
 
 test('every cue plays, from every kind of bully, without an error', () => {
-  const kinds = [undefined, 'bonk', 'boing', 'timber', 'thud', 'saw', 'rotor', 'bomb', 'achoo', 'blockade', 'walker', 'builder', 'king', 'bruiser', 'queen', 'nut', 'bolt'];
+  const kinds = [undefined, 'bonk', 'boing', 'timber', 'thud', 'saw', 'rotor', 'bomb', 'achoo', 'blockade', 'walker', 'builder', 'oi', 'yoink', 'conk', 'king', 'bruiser', 'queen', 'nut', 'bolt'];
   const { ctx, sounds } = booth();
   let t = 0;
   for (const type of Object.keys(CUES)) {
@@ -105,6 +105,16 @@ test('tuned sounds stay in the key they are given', () => {
   }
 });
 
+test('long streaks and full gardens never run off the end of the keyboard', () => {
+  const { ctx, sounds } = booth();
+  for (let n = 1; n < 60; n++) for (const type of ['marble', 'hit', 'ko', 'bowl', 'humFree', 'flowUp', 'catch']) {
+    ctx.currentTime += 0.15;
+    const from = ctx.made.length;
+    sounds.play(type, { power: type === 'marble' || type === 'humFree' ? n : 1 + (n % 3) });
+    for (const src of ctx.made.slice(from)) assert.ok(src.playbackRate.value > 0.25 && src.playbackRate.value < 4, `${type} ${n}: ${src.playbackRate.value}`);
+  }
+});
+
 test('a big fight stays within its voices and keeps the important sounds', () => {
   const { ctx, sounds } = booth();
   for (let i = 0; i < 300; i++) {
@@ -115,6 +125,19 @@ test('a big fight stays within its voices and keeps the important sounds', () =>
   const from = ctx.made.length;
   sounds.play('catch', { power: 1 });
   assert.ok(ctx.made.length > from);
+});
+
+test('the band is not pumped by one bully who keeps stamping', () => {
+  const asked = [];
+  const { ctx, sounds } = booth(null, { onDuck: (depth, hold) => asked.push([depth, hold]) });
+  for (let i = 0; i < 8; i++) { ctx.currentTime += 1.1; sounds.play('slam', { kind: 'timber', power: 3 }); }
+  assert.ok(asked.length >= 1 && asked.length <= 4, `${asked.length} times`);
+  asked.length = 0;
+  sounds.play('bossKO', { kind: 'king', power: 3 });
+  const long = asked.at(-1)[1];
+  ctx.currentTime += 0.1;
+  sounds.play('slam', { kind: 'thud', power: 3 });
+  assert.ok(asked.length === 1 || asked.at(-1)[1] > long - 0.2);
 });
 
 test('far sounds are dropped and one bully says one thing at a time', () => {
@@ -142,8 +165,21 @@ test('beds start, follow the act and stop', () => {
 test('everything the stage says has a sound', () => {
   const dir = new URL('../src/stage/', import.meta.url);
   const missing = new Set();
-  for (const file of readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+  for (const file of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.js'))) {
     for (const [, type] of readFileSync(new URL(file, dir), 'utf8').matchAll(/emit\(\{\s*type: '(\w+)'/g)) if (!CUES[type]) missing.add(type);
   }
   assert.deepEqual([...missing], []);
+});
+
+test('every noise in a gag has a sound', async () => {
+  const { GAGS, SKITS } = await import('../src/stage/gags.js');
+  const { ctx, sounds } = booth();
+  const kinds = new Set([...Object.values(GAGS), ...Object.values(SKITS)].flatMap((g) => g.cues.map((c) => c[1])));
+  const faces = new Set(['laugh', 'gasp', 'fume', 'panic', 'ouch', 'giggle']);
+  for (const kind of kinds) if (!faces.has(kind)) {
+    ctx.currentTime += 3;
+    const from = ctx.made.length;
+    sounds.play('gag', { type: 'gag', kind, who: 'boing', x: 0, y: 0, z: 0 });
+    assert.ok(ctx.made.length > from, kind);
+  }
 });

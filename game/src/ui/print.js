@@ -76,7 +76,8 @@ void main() {
 const VERT = 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const paint = (hex) => new T.Vector3((hex >> 16) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255);
 
-// Shares of the picture's height, so a sticker looks the same at any size.
+// Shares of the picture's height for a sticker of 300 pixels. Larger prints get
+// finer lines and dots, the way a poster has more detail than a stamp.
 const LOOK = {
   pitch: 0.027, outline: 0.02, cut: 0.019, line: 0.0045, tone: [0.04, 0.6], shine: 0, deep: true,
   ink: 0x14121f, cream: 0xfdf8ea, shade: 0x14121f, map: null,
@@ -105,7 +106,8 @@ export function makePrinter(renderer) {
   };
 
   function print({ root, camera, w, h, sun = [-5, 6, 4], only }, look = {}) {
-    const o = { ...LOOK, ...look };
+    const fine = Math.min(1, Math.sqrt(300 / h));
+    const o = { ...LOOK, ...Object.fromEntries(['pitch', 'outline', 'cut', 'line'].map((k) => [k, LOOK[k] * fine])), ...look };
     const pad = Math.ceil((o.outline + o.cut) * h) + 3;
     const W = Math.ceil(w) + pad * 2;
     const H = Math.ceil(h) + pad * 2;

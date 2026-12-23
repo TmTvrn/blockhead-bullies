@@ -51,19 +51,21 @@ export class Roam {
     let tx = h.x;
     let tz = h.z;
     let { dist } = want;
+    let tall = 0;
     const { boss } = s;
     if (boss && !boss.dead && boss.awake) {
       const share = boss.phase === 'last' ? 0.36 : 0.4;
       tx = mix(h.x, boss.x, share);
       tz = mix(h.z, boss.z, share);
-      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.24);
+      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.24) + (boss.view?.dist || 0);
+      tall = boss.view?.lift || 0;
     } else if (zone && want.lean) {
       tx = mix(h.x, zone.x, want.lean);
       tz = mix(h.z, zone.z, want.lean);
     }
     if (h.state === 'fly') dist += 4.5;
     if (h.state === 'sling') dist += h.stretch * 2.2;
-    const ty = h.state === 'fall' ? this.y : this.floor + 1 + want.lift;
+    const ty = h.state === 'fall' ? this.y : this.floor + 1 + want.lift + tall;
     const soft = (rate) => (this.fresh ? 1 : 1 - exp(-rate * dt));
     this.lead.x += ((v > 1 ? h.vx * 0.26 : 0) - this.lead.x) * soft(2.4);
     this.lead.z += ((v > 1 ? h.vz * 0.26 : 0) - this.lead.z) * soft(2.4);

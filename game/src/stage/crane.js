@@ -3,6 +3,7 @@
 import { clamp01, ease, mix, wrapAngle } from '../core/math.js';
 import { NECK, REACH, TUB, bend } from './craneShape.js';
 import { Foe, inDisc } from './foe.js';
+import { Freight } from './freight.js';
 import { riseTo, setState } from './pip.js';
 import { farewell } from './royalShots.js';
 import { eject } from './trio.js';
@@ -24,6 +25,8 @@ export class Crane extends Foe {
     this.x += this.from.x;
     this.z += this.from.z;
     this.round = 1;
+    this.freight = new Freight(o.hums);
+    this.extra.load = o.hums?.length || 0;
     this.left = 0;
     this.turnsTaken = 0;
     this.grab = { kind: 'hook', x: this.x, y: this.y, z: this.z, vx: 0, vz: 0, range: 12, cone: 2.4, bias: -2, held: false, off: true };
@@ -57,9 +60,12 @@ export class Crane extends Foe {
 
   think(s, dt) {
     const h = s.hero;
+    if (this.extra.load) this.freight.ride(s, this.yaw, (i) => this.spot(-2.9 - i, 2));
     if (!this.awake) {
       if (this.gap(h) > this.sight || abs(h.y - this.y) > 3.5 || h.state === 'fly' || h.state === 'swing') return;
       this.awake = true;
+      this.hum = 'engine';
+      s.emit({ type: 'engineOn', kind: 'crane', x: this.x, y: this.y + 3, z: this.z });
       s.startBoss(this);
       this.go('roar', 2.2);
       s.emit({ type: 'entrance', who: 'nut', kind: 'crane', foe: this, title: 'Nut and Bolt', sub: 'Certified crane operators', x: this.x, y: this.y + 5, z: this.z });
@@ -230,6 +236,8 @@ export class Crane extends Foe {
     const tub = this.spot(TUB.f, TUB.y - 0.7);
     const one = eject(s, tub, this.yaw, { x: -8, y: 30, z: -34 });
     s.kos++;
+    this.freight.open(s, this.yaw);
+    this.extra.load = 0;
     s.emit({ type: 'bossKO', kind: 'crane', x: tub.x, y: tub.y, z: tub.z, yaw: this.yaw, power: 2, moment: farewell(one) });
     s.emit({ type: 'blastOff', who: 'trio', kind: 'crane', x: tub.x, y: tub.y, z: tub.z, power: 2 });
     s.pay(this, this.pay);
@@ -240,6 +248,8 @@ export class Crane extends Foe {
   // Nobody at the levers.
   on_sway(s) {
     if (this.p < 1) return;
+    this.hum = null;
+    s.emit({ type: 'engineOff', kind: 'crane', x: this.x, y: this.y + 3, z: this.z });
     this.go('topple', 0.95);
     s.emit({ type: 'timberFall', kind: 'crane', x: this.x, y: this.y, z: this.z });
   }

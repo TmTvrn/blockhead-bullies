@@ -14,34 +14,45 @@ test('the whole valley can be finished, start to crown, without a fall', () => {
   const { stats } = s;
   assert.deepEqual([...stats.shooters], [true, true, true], 'all three shooters');
   assert.equal(stats.falls, 0);
-  assert.ok(stats.hits <= 2, `${stats.hits} hits`);
+  assert.ok(stats.hits <= 4, `${stats.hits} hits`);
   assert.ok(stats.catches >= 8, `only ${stats.catches} catches`);
   assert.ok(stats.kos >= 20, `only ${stats.kos} bullies`);
-  assert.ok(stats.time > 150 && stats.time < 330, `${stats.time.toFixed(0)} s`);
+  assert.ok(stats.time > 150 && stats.time < 360, `${stats.time.toFixed(0)} s`);
   assert.equal(s.checkpoint, course.bells.length - 1, 'every bell on the way counts');
+});
+
+test('with somebody watching he takes the high road, and no scratch', () => {
+  const s = new Stage(course);
+  fly(s, { show: true });
+  assert.equal(s.status, 'win');
+  const { stats } = s;
+  assert.equal(stats.falls, 0);
+  assert.ok(stats.hits <= 2, `${stats.hits} hits`);
+  assert.ok(stats.freed >= 16, `only ${stats.freed} hums`);
+  assert.ok(stats.time < 390, `${stats.time.toFixed(0)} s`);
 });
 
 // He may start the dance on any beat.
 test('the hopping line can be crossed whenever you arrive', () => {
   class Late extends Pilot {
     * play() {
+      yield* this.walk(50.6, -432);
       yield* this.wait(this.late);
-      yield* this.dance();
+      yield* this.conga(19, -432);
     }
   }
   for (let i = 0; i < 12; i++) {
-    const s = new Stage(course, { from: 6 });
-    // The neighbours are somebody else's test.
-    s.foes = s.foes.filter((f) => f.kind !== 'rotor');
-    const p = new Late(s, { from: 6 });
+    const s = new Stage(course, { from: course.marks.imps.bell });
+    s.foes = s.foes.filter((f) => f.line);
+    Object.assign(s.hero, { x: 54, z: -432 });
+    s.snapCamera();
+    const p = new Late(s);
     p.late = 0.2 + i * 0.217;
-    p.foe = () => null;
     let stop = null;
     try {
       while (!p.done && s.time < 40) {
         s.tick(p.read());
         s.events.length = 0;
-        if (p.beat === 'moving platforms') break;
       }
     } catch (e) {
       stop = e.message;

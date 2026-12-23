@@ -98,7 +98,11 @@ Eleven bullies. Each has one obvious feature that tells you what it does.
 
 **They enjoy it.** When Pip is hurt, everybody near him points and laughs, each in his own way. A laughing bully is wide open: a plain punch does two extra. The last one standing panics, and a flattened friend makes the others gasp or stamp.
 
-**Every blow has an answer you can see.** Ink teeth close on yellow, and when they meet, it lands. Red means he can no longer change his mind. Pink arrows lead out, or up if the answer is a jump.
+**Every blow has an answer you can see.** Ink teeth close on yellow, and when they are half way in, it lands. The middle stays light so that black Pip never gets lost in it. Nothing lands sooner than 0.6 seconds after its first sign, and the slow, heavy blows (Thud, the walker's rockets, Bonk's second slam at tier 3) cost two beads. Red means he can no longer change his mind. Pink arrows lead out, or up if the answer is a jump.
+
+**The small ones are luggage.** Boing, Rotor, Short Fuse, Achoo and a dizzy Saw Dasher can be caught, carried and thrown (`light`).
+
+**They were busy before Pip came.** `src/stage/gags.js` holds a loop for every scene with a Hum, each with a beginning, a twist and an end. The Hum always wins a round. Its `SKITS` (`girder`, `rock`, `sneeze`) need no Hum. As a `skit` thing they play where Pip cannot go.
 
 **They are clumsy with each other.** Charges, slams and beaten bullies knock down whoever is in the way.
 

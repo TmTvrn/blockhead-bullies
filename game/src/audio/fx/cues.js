@@ -6,7 +6,9 @@ const SKINS = {
   grate: 'grate', chain: 'chain',
 };
 const ground = (e) => SKINS[e.skin] ?? 'land';
-const BIG = new Set(['timber', 'thud', 'walker', 'blockade', 'king', 'bruiser']);
+const BIG = new Set(['timber', 'thud', 'walker', 'blockade', 'king', 'bruiser', 'conk']);
+// Whoever sits in one of these speaks for himself, see `blastOff`.
+const MACHINES = new Set(['crane', 'airship', 'muncher']);
 const isKing = (kind) => kind === 'king' || kind === 'bruiser';
 
 // Wind-ups have to be told apart with eyes shut.
@@ -16,10 +18,30 @@ const WIND = {
 };
 const STRIKE = {
   boing: ['boing'], bonk: ['lash'], timber: ['lash'], saw: ['sawGo'], rotor: ['lash'], thud: ['coilDrop'], blockade: ['lash'],
-  bruiser: ['fistOut'], king: ['fistOut'], fist: ['lash'], bomb: ['hop'], crane: ['sweep'],
+  conk: ['chainOut'], yoink: ['throw'], bruiser: ['fistOut'], king: ['fistOut'], fist: ['lash'], bomb: ['hop'], crane: ['sweep'],
+};
+
+const GAG = {
+  toss: ['throw', 0.6, 4], catch: ['dock', 1.7], squeak: ['toy', 0.8], tap: ['dock', 1.3, 6], pop: ['pop2', 0.8], slam: ['land:wood:hard', 1], thump: ['land:land:hard', 0.8],
+  whoosh: ['whooshBig', 0.9], clink: ['clink', 0.8], yank: ['yank', 0.8], boing: ['bounce', 0.7], inhale: ['sniff', 1, -4], knock: ['land:wood:soft', 1.2],
+  hop: ['hop', 0.8], snatch: ['whoosh', 1, 3], ah: ['sniff', 0.8, 2], achoo: ['achoo', 0.9],
 };
 
 export const CUES = {
+  // Oi has a megaphone. Clap at the right moment and it is his problem.
+  inhale: (a, e, kind) => { a.hit('sniff', { bend: -3, prio: 5 }); a.say(kind === 'oi' ? 'oi' : kind, kind === 'oi' ? 'breathe' : 'effort', { prio: 5, force: true }); },
+  shout: (a) => { a.hit('megaphone', { prio: 7, wet: 0.4 }); a.say('oi', 'shout', { prio: 8, force: true, wet: 0.4 }); a.duck(0.5, 0.4); },
+  feedback: (a) => { a.hit('feedback', { prio: 8, wet: 0.3 }); a.say('oi', 'yelp', { delay: 0.5, prio: 7, force: true }); a.duck(0.4, 0.8); },
+  ladder: (a) => { a.hit('ladder', { prio: 6 }); a.say('oi', 'yelp', { delay: 0.28, force: true }); },
+  net: (a) => { a.hit('net', { prio: 6 }); },
+  hooded: (a) => { a.hit('hooded', { prio: 7 }); a.say('yoink', 'muffled', { delay: 0.35, prio: 6, force: true }); },
+  // The best thing you can do to a wrecking ball.
+  conkBack: (a) => {
+    a.hit('ballPunch', { tune: [0, 60], prio: 9, wet: 0.4 }); a.say('pip', 'haa');
+    a.hit('helmet', { tune: [4, 67], delay: 0.3, prio: 9, wet: 0.5 });
+    a.say('conk', 'yelp', { delay: 0.36, prio: 8, force: true });
+    a.duck(0.35, 0.7);
+  },
   // Pip
   jump: (a, e, kind) => {
     if (kind) { a.hit('launch', { gain: 0.7 }); a.say(kind, 'effort'); return; }
@@ -69,7 +91,7 @@ export const CUES = {
   },
   bossKO: (a, e, kind) => {
     a.hit('massive', { prio: 10, wet: 0.8 });
-    a.say(isKing(kind) || !kind ? 'king' : kind, 'fall', { delay: 0.12, prio: 9, force: true });
+    if (!MACHINES.has(kind)) a.say(isKing(kind) || !kind ? 'king' : kind, 'fall', { delay: 0.12, prio: 9, force: true });
     a.hit('bits', { delay: 0.5 }); a.hit('bits', { delay: 0.8, bend: -5 });
     a.duck(0.2, 0.9);
   },
@@ -116,7 +138,8 @@ export const CUES = {
   cageRip: (a) => { a.hit('yank', { prio: 6 }); a.hit('cage', { prio: 7, wet: 0.3 }); a.say('pip', 'hah'); },
 
   // Finding things
-  marble: (a, e, kind, p) => a.hit('note', { tune: [p - 1, 71, true], prio: 3, gain: 0.95 }),
+  // Two octaves up, then round and round in the upper one.
+  marble: (a, e, kind, p) => a.hit('note', { tune: [p <= 10 ? p - 1 : 5 + ((p - 11) % 5), 71, true], prio: 3, gain: 0.95 }),
   bigMarble: (a) => { a.hit('gem', { tune: [0, 72], prio: 7, wet: 0.5 }); a.duck(0.5, 0.5); },
   yarn: (a) => a.hit('yarn', { tune: [2, 76], prio: 4 }),
   checkpoint: (a) => { a.stinger('checkpoint'); a.duck(0.4, 0.8); },
@@ -142,15 +165,23 @@ export const CUES = {
 
   // The biggest Hum of all, asleep under the fortress.
   oomBreath: (a) => a.say('oom', 'breath', { wet: 0.5, prio: 2, carry: 0.25 }),
-  oomStir: (a) => a.say('oom', 'stir', { wet: 0.5, prio: 6, carry: 0.25 }),
+  oomStir: (a, e) => a.say('oom', e.finale ? 'inhale' : 'stir', { wet: e.finale ? 0.15 : 0.5, gain: e.finale ? 0.55 : 1, prio: e.finale ? 9 : 6, force: !!e.finale, carry: 0.2 }),
+  // FINALE in beats.js keeps the time: he goes, they fly, the hat slides for
+  // three seconds. Once it is quiet up there, the yawn of a hundred years.
   oomWake: (a) => {
-    a.hit('rumble', { carry: 0.2, prio: 9, wet: 0.4 });
-    a.hit('bounce', { tune: [0, 54], delay: 1.1, gain: 0.5, carry: 0.2 }); a.hit('bounce', { tune: [0, 54], delay: 1.45, gain: 0.5, carry: 0.2 }); // blink, blink
-    a.say('oom', 'yawn', { delay: 2, wet: 0.6, prio: 9, force: true, carry: 0.2 });
-    a.duck(0.35, 5);
+    a.hit('gale', { carry: 0.15, prio: 10, wet: 0.6 });
+    a.say('oom', 'sneeze', { prio: 10, force: true, wet: 0.5, carry: 0.15 });
+    a.hit('hatSlide', { delay: 0.3, gain: 0.5, carry: 0.3, prio: 8, wet: 0.4 });
+    for (const delay of [1.1, 1.45]) a.hit('bounce', { tune: [0, 54], delay, gain: 0.5, carry: 0.2 }); // blink, blink
+    a.hit('rumble', { delay: 2.8, gain: 0.35, carry: 0.3, prio: 7 });
+    a.say('oom', 'yawn', { delay: 3.3, gain: 0.55, prio: 9, force: true, wet: 0.6, carry: 0.2 });
+    a.hit('petal', { tune: [4, 65], delay: 3.4, prio: 7, carry: 0.2, wet: 0.5 }); // a flower, out of his head
+    for (let i = 0; i < 5; i++) a.hit('flop', { delay: 6.45 + i * 0.22, bend: i % 2 ? -5 : -3, gain: 0.55 - i * 0.06, side: i % 2 ? 0.4 : -0.4, carry: 0.2, prio: 5 }); // ears
+    a.duck(0.25, 3);
   },
-  // The hat comes off.
-  hatOff: (a) => { a.hit('chainSnap', { carry: 0.2, prio: 9, wet: 0.6 }); a.hit('far:groan', { delay: 0.25, gain: 3, carry: 0.2, prio: 8, wet: 0.5 }); a.hit('blast', { delay: 0.6, bend: -7, gain: 0.7, carry: 0.2, prio: 7 }); a.say('oom', 'stir', { delay: 0.8, carry: 0.2 }); },
+  oomSmile: (a) => { a.say('oom', 'content', { prio: 8, force: true, wet: 0.5, carry: 0.2 }); a.duck(0.6, 1.4); },
+  bump: (a) => { a.hit('flop', { prio: 8, gain: 1.4 }); a.hit('heavy', { prio: 7, gain: 0.7 }); a.say('king', 'hurt', { delay: 0.03, prio: 7 }); a.say('queen', 'gasp', { delay: 0.12, prio: 8, force: true }); a.duck(0.5, 0.4); },
+  chainsOff: (a) => { [0, 0.14, 0.36].forEach((delay, i) => a.hit('chainSnap', { delay, gain: 0.6 - 0.1 * i, bend: -2 * i, carry: 0.4, prio: 8, wet: 0.4 })); a.duck(0.45, 1.6); },
 
   // Hums. e.note is the MIDI note of this one, if it has its own.
   hum: (a, e) => a.say('hum', 'hum', { note: e.note }),
@@ -174,6 +205,9 @@ export const CUES = {
   giggle: (a, e, kind) => a.say(kind, 'snicker'),
   gang: (a, e, kind, p) => a.gang(e.mood ?? 'laugh', p || 3),
   jeer: (a, e, kind) => a.say(kind, 'jeer'),
+  // What they do to a Hum while they think nobody is looking. The Hums and the
+  // faces answer for themselves, this is only the noise in between.
+  gag: (a, e, kind) => { const g = GAG[kind]; if (g) a.hit(g[0], { gain: g[1], bend: g[2] ?? 0, carry: 0.6, prio: 3, group: 'gag' }); if (kind === 'laugh' || kind === 'notice') a.say(e.who, kind, { carry: 0.6 }); },
   gasp: (a, e, kind, p) => {
     if ((e.who ?? kind) !== 'queen') { a.say(kind, 'notice'); return; }
     a.say('queen', 'gasp', { force: true });
@@ -238,6 +272,8 @@ export const CUES = {
   hoho: (a) => { a.say('queen', 'hoho', { prio: 9, force: true, wet: 0.6 }); a.duck(0.45, 1.6); },
   // Three on their own, as she throws her head back. The third is the big one.
   ho: (a, e, kind, p) => {
+    // From somewhere over the hills, and higher up every time.
+    if (e.far) { a.say('queen', 'ho2', { prio: 9, force: true, wet: 0.7, carry: 0.1, gain: 0.7 + 0.2 * p, bend: 5 - p }); return; }
     const n = Math.min(3, Math.max(1, Math.round(p)));
     a.say('queen', `ho${n}`, { prio: 9, force: true, wet: 0.35 + n * 0.12 });
     a.duck(0.5, n === 3 ? 0.9 : 0.4);
@@ -254,6 +290,13 @@ export const CUES = {
   },
   // Over the horizon. `twinkle` is the last word.
   blastOff: (a, e) => {
+    // All four of them. The sneeze has already made the bang.
+    if (e.who === 'all') {
+      a.say('king', 'fall', { prio: 8, force: true, carry: 0.2 });
+      a.say('nut', 'fall', { delay: 0.12, prio: 7, force: true, carry: 0.2 }); a.say('bolt', 'fall', { delay: 0.2, prio: 7, force: true, carry: 0.2 });
+      a.hit('blast', { prio: 7, gain: 0.6, carry: 0.2 });
+      return;
+    }
     a.hit('massive', { prio: 10, wet: 0.6 }); a.hit('blast', { delay: 0.1, prio: 7 });
     a.say('queen', 'shriek', { delay: 0.2, prio: 8 }); a.duck(0.3, 1.8);
     if (e.who !== 'trio') return;
@@ -269,7 +312,8 @@ export const CUES = {
     else if (who === 'nut' || who === 'bolt') { a.say('nut', 'laugh', { delay: 0.3, prio: 8 }); a.say('bolt', 'laugh', { delay: 0.55, prio: 8 }); } else a.say(who, 'belly', { delay: 0.3, prio: 8 });
     a.duck(0.35, 1.8);
   },
-  twinkle: (a) => a.hit('star', { tune: [4, 96], prio: 9, wet: 0.7 }),
+  twinkle: (a) => a.hit('star', { tune: [4, 96], prio: 9, wet: 0.7, carry: 0.1 }),
+  squeak: (a) => a.hit('toy', { prio: 9, wet: 0.7, carry: 0.1 }),
   // The hill at the start. First the shadow, then the claw, then no hill.
   clawShade: (a) => { a.hit('loom', { prio: 7, wet: 0.5, carry: 0.5 }); a.duck(0.5, 1.5); },
   clawGrab: (a) => { a.hit('claw', { prio: 9, wet: 0.6, carry: 0.4 }); a.duck(0.35, 0.6); },
@@ -277,7 +321,7 @@ export const CUES = {
 
   // What Nut and Bolt drive, whichever it is this time.
   engineOn: (a) => { a.hit('cough', { prio: 7 }); a.say('nut', 'laugh', { delay: 1 }); },
-  engineOff: (a) => { a.hit('dying', { prio: 7 }); a.say('nut', 'huh', { delay: 1.7 }); },
+  engineOff: (a, e, kind) => { a.hit('dying', { prio: 7 }); if (kind !== 'muncher') a.say('nut', 'huh', { delay: 1.7 }); },
   honk: (a) => a.hit('honk', { prio: 6 }),
   clawOpen: (a) => { a.hit('coilDrop', { bend: -5 }); a.hit('far:chain', { gain: 1.4, prio: 4 }); },
   clawShut: (a) => { a.hit('claw', { gain: 0.85, prio: 7, wet: 0.3 }); a.duck(0.55, 0.2); },
@@ -290,7 +334,18 @@ export const CUES = {
   // The crane: Nut pulls the levers, Bolt has opinions.
   stuck: (a) => { a.hit('far:groan', { gain: 2, prio: 6 }); a.hit('coilDrop', { bend: -6 }); a.say('nut', 'huh', { delay: 0.25, force: true }); a.say('bolt', 'bicker', { delay: 0.75, force: true }); },
   unstuck: (a) => { a.hit('yank', { prio: 6 }); a.hit('far:chain', { gain: 1.6, prio: 4 }); a.say('bolt', 'laugh', { delay: 0.2 }); },
-  haywire: (a) => {
+  leak: (a, e, kind, p) => { a.hit('leak', { bend: p * 2 - 2, prio: 7, wet: 0.2 }); a.say(p % 2 ? 'nut' : 'bolt', p > 1 ? 'yelp' : 'huh', { delay: 0.35 }); },
+  // One bite of road.
+  munch: (a) => a.hit('munch', { prio: 4, group: 'foot' }),
+  muncherDown: (a) => a.hit('fallAir', { delay: 0.4, bend: -4, prio: 7, wet: 0.5 }),
+  airshipDown: (a) => a.hit('fizzle', { prio: 4 }),
+  haywire: (a, e, kind) => {
+    if (kind === 'airship') {
+      a.hit('raspberry', { prio: 9, wet: 0.2, carry: 0.5 });
+      a.say('nut', 'ko', { delay: 0.3, prio: 7, force: true }); a.say('bolt', 'ko', { delay: 0.7, prio: 7, force: true });
+      a.duck(0.45, 2.6);
+      return;
+    }
     a.hit('rattle', { prio: 7 }); a.hit('sawRev', { bend: -4, prio: 6 }); a.hit('steam', { delay: 0.5 }); a.hit('sawRev', { bend: 1, delay: 1, prio: 6 }); a.hit('steam', { delay: 1.4, bend: 4 });
     a.say('nut', 'yelp', { delay: 0.2, force: true }); a.say('bolt', 'ko', { delay: 0.6, force: true }); a.say('nut', 'ko', { delay: 1.5, force: true });
   },
@@ -328,7 +383,7 @@ export const CUES = {
 };
 // Seconds before the same thing may be heard again.
 export const GAPS = {
-  step: 0.07, land: 0.06, skid: 0.14, tug: 0.16, slingPull: 0.1, rope: 0.12, flap: 0.1, marble: 0.035, wave: 0.1, hit: 0.035, ko: 0.06,
+  step: 0.07, munch: 0.12, land: 0.06, skid: 0.14, tug: 0.16, slingPull: 0.1, rope: 0.12, flap: 0.1, marble: 0.035, wave: 0.1, hit: 0.035, ko: 0.06,
   laugh: 0.12, whimper: 0.35, crowd: 0.7, tick: 0.03, move: 0.03, lock: 0.06, clink: 0.06, poke: 0.1,
 };
 

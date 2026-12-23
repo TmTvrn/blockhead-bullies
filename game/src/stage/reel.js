@@ -2,7 +2,7 @@
 // out. While one clip is on the screen the next is played in the dark, a few
 // milliseconds a frame, up to the moment it wants to be seen.
 //
-// A clip: { name, from: bell to start at, ready(stage), time, shots, card, run }.
+// A clip: { name, from: the bell to start at, ready(stage), time, shots, card }.
 import { Pilot } from './pilot.js';
 import { Stage } from './stage.js';
 
@@ -24,9 +24,11 @@ export class Reel {
       this.next = null;
       return;
     }
-    const { from = -1, keep = null } = clip;
+    const { keep = null } = clip;
+    // A clip says which bell by name. Rooms move, names stay.
+    const from = typeof clip.from === 'string' ? this.course.marks[clip.from].bell : clip.from ?? -1;
     const stage = new Stage(this.course, { from, keep });
-    this.next = { clip, stage, pilot: new Pilot(stage, { from }), ready: !clip.ready, lost: false };
+    this.next = { clip, stage, pilot: new Pilot(stage, { from, show: true }), ready: !clip.ready, lost: false };
   }
 
   step(n) {

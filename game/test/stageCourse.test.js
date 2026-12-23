@@ -36,11 +36,15 @@ test('he always wakes up on solid ground, and nobody is standing there', () => {
   }
 });
 
+// These fly, hang or come up from below.
+const AFLOAT = new Set(['rotor', 'thud', 'muncher', 'airship']);
+
 test('bullies start with their feet on something', () => {
   const s = fresh();
   const out = {};
+  const cast = new Set(s.hums.scenes.flatMap((o) => o.foes));
   for (const [i, f] of s.foes.entries()) {
-    if (f.kind === 'rotor' || f.kind === 'thud' || f.taxi || f.line) continue;
+    if (cast.has(f) || AFLOAT.has(f.kind) || f.taxi || f.line) continue;
     assert.ok(floorAt(s.solids, f.x, f.z, f.y + 0.1, 0.1, 0.4, out, f.solid), `${f.kind} ${i} has no floor`);
     assert.ok(abs(out.y - f.y) < 0.4, `${f.kind} ${i} floats ${(f.y - out.y).toFixed(2)} m`);
   }

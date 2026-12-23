@@ -3,33 +3,39 @@
 // together by neighbourhood, everything that turns is one instanced mesh.
 import * as T from 'three';
 import { accent, primer as P } from '../../core/valley.js';
+import { FINALE } from '../../stage/beats.js';
 import { crew, deck, swapDeck, swapGhost } from './decks.js';
 import { Forge, rng } from './forge.js';
 import { makeHolds } from './holds.js';
-import { blades } from './iron.js';
+import { blades, lifter } from './iron.js';
+import { clearView, ironPaint } from './ironPaint.js';
+import { lowPost, post } from './rigging.js';
 import { makeSite } from './site.js';
+import { tower } from './skyline.js';
 
-const { hypot, min, max, sin, floor } = Math;
+const { hypot, min, max, sin, cos, floor } = Math;
 const BLOCK = 56;
-const SEEN = 230;
+const SEEN = 175;
 const LIVE = 130;
 const CRUMBS = 36;
 
 export const iron = () => new T.MeshLambertMaterial({ vertexColors: true });
 
-export function makeWorks({ course, reduce }) {
+export function makeWorks(ctx) {
+  const { course, reduce } = ctx;
   const root = new T.Group();
   const paint = iron();
+  const steel = ironPaint({ floors: true });
+  const loosePaint = ironPaint();
   const bins = new Map();
-  const bin = (x, z) => {
-    const i = floor(x / BLOCK);
-    const j = floor(z / BLOCK);
-    const key = i + '/' + j;
-    if (!bins.has(key)) bins.set(key, { f: new Forge(), x: (i + 0.5) * BLOCK, z: (j + 0.5) * BLOCK });
+  const inBlock = (cast, castle = false) => (x, z) => {
+    const key = `${floor(x / BLOCK)}/${floor(z / BLOCK)}/${cast}/${castle}`;
+    if (!bins.has(key)) bins.set(key, { f: new Forge(), cast, castle });
     return bins.get(key).f;
   };
+  const bin = inBlock(true);
   const site = makeSite(course);
-  const holds = makeHolds(site, bin, { fort: course.fort || course.keep });
+  const holds = makeHolds(site, bin, inBlock(false), inBlock(false, true), { fort: course.fort || course.keep });
 
   // ---- Floors ----------------------------------------------------------------
   const theirs = (s) => crew[s.skin] && !s.part;
@@ -37,10 +43,62 @@ export function makeWorks({ course, reduce }) {
     if (s.path || s.swap !== undefined) continue;
     if (theirs(s)) {
       const f = bin(s.x, s.z).push(s.x, s.top, s.z);
+      f.solid = true;
       deck(f, s);
+      f.solid = false;
       f.pop();
     }
     holds.hold(s);
+  }
+  // ---- What his hands borrow --------------------------------------------------
+  // The pictures in rigging.js ask here how high up they are fastened.
+  const rigs = ctx.rigs = new Map();
+  // Hooks in a row share one rail.
+  const hooks = (course.things || []).filter((o) => o.kind === 'hook' && !o.path);
+  const rows = [];
+  for (const o of hooks) {
+    const row = rows.find((r) => hypot(r.at(-1).x - o.x, r.at(-1).z - o.z) < 19 && (r.length < 2 || inLine(r[0], r.at(-1), o)));
+    if (row) row.push(o);
+    else rows.push([o]);
+  }
+  const rail = (a, b, y) => {
+    const l = hypot(b.x - a.x, b.z - a.z) || 1;
+    const u = [(b.x - a.x) / l, (b.z - a.z) / l];
+    const f = bin((a.x + b.x) / 2, (a.z + b.z) / 2);
+    f.truss(P.red, [a.x - u[0] * 4, y + 0.9, a.z - u[1] * 4], [b.x + u[0] * 4, y + 0.9, b.z + u[1] * 4], 1.7, { bay: 2.4, web: P.redDeep });
+    for (const [q, k] of [[a, -2.5], [b, 2.5]]) for (const h of lifter(f, q.x + u[0] * k, y + 3.4, q.z + u[1] * k, 0.2 * k, 1.1)) holds.hubs.push({ x: h[0], y: h[1], z: h[2], s: 1, w: 8 });
+  };
+  for (const row of rows) {
+    if (row.length < 2) {
+      const [o] = row;
+      rigs.set(o, (holds.boom(o.x, o.y, o.z) ?? o.y + 9) - o.y);
+      continue;
+    }
+    const y = max(...row.map((o) => o.y)) + 9;
+    rail(row[0], row.at(-1), y);
+    for (const o of row) rigs.set(o, y - o.y);
+  }
+  const ending = (q, yaw) => {
+    const f = bin(q.x, q.z);
+    const at = [q.x, q.y, q.z];
+    if (cos(yaw) > 0.3) for (let u = 0.6; u < 6; u += 0.4) {
+      const x = q.x + sin(yaw) * u + cos(yaw) * 0.85;
+      const z = q.z + cos(yaw) * u - sin(yaw) * 0.85;
+      const foot = site.under(x, q.y, z);
+      if (q.y - foot > 9) return lowPost(f, at, [x, z], yaw, foot);
+    }
+    return post(f, at, yaw, site.under(q.x, q.y, q.z));
+  };
+  for (const o of course.things || []) {
+    if (o.kind === 'hook' && o.path) {
+      const [a, b] = [o.path[0], o.path.at(-1)];
+      const y = max(a.y, b.y) + 8;
+      rail(a, b, y);
+      rigs.set(o, y - a.y);
+    } else if (o.kind === 'cable') {
+      const p = o.points;
+      for (const [q, r] of [[p[0], p[1]], [p.at(-1), p.at(-2)]]) ending(q, Math.atan2(r.x - q.x, r.z - q.z));
+    }
   }
   const mesh = (build, s) => {
     const f = new Forge(256);
@@ -70,17 +128,29 @@ export function makeWorks({ course, reduce }) {
   });
 
   const still = [...bins.values()].filter((b) => b.f.n).map((b) => {
-    const m = b.f.mesh(paint);
+    const m = b.f.mesh(steel, { floors: true, cast: b.cast });
     m.name = 'iron';
     root.add(m);
-    return Object.assign(m, { at: m.geometry.boundingSphere });
+    return Object.assign(m, { at: m.geometry.boundingSphere, castle: b.castle });
   });
+
+  // ---- Their town, far outside of everything -----------------------------------
+  const town = (course.decor || []).filter((o) => o.kind === 'tower');
+  if (town.length) {
+    const f = new Forge(12000);
+    const glow = new Forge(1024);
+    town.forEach((o, i) => tower(f, glow, o, i, holds.hubs));
+    const lamps = new T.MeshBasicMaterial({ vertexColors: true });
+    const walls = f.mesh(paint, { cast: false, receive: false });
+    walls.name = 'town';
+    root.add(walls, glow.mesh(lamps, { cast: false, receive: false }));
+  }
 
   // ---- Moving parts ----------------------------------------------------------
   const { hubs, loose } = holds;
   const wheel = new Forge(128);
   blades(wheel);
-  const rotors = new T.InstancedMesh(wheel.geometry(), paint, max(1, hubs.length));
+  const rotors = new T.InstancedMesh(wheel.geometry(), loosePaint, max(1, hubs.length));
   const crumb = new Forge(16);
   crumb.box(0xffffff, 0, 0, 0, 1, 1, 1);
   const crumbs = new T.InstancedMesh(crumb.geometry(), paint, CRUMBS);
@@ -105,12 +175,19 @@ export function makeWorks({ course, reduce }) {
   return {
     root,
     site,
+    // What there is to hear, for whoever plays it.
+    machines: hubs.map(({ x, y, z }) => ({ kind: 'prop', x, y, z })),
     bind(stage) {
       stage.swaps.forEach((s, i) => (swaps[i].on = s.on ? 1 : 0));
     },
     update(stage, t, dt) {
       const h = stage.hero;
-      for (const m of still) m.visible = hypot(m.at.center.x - h.x, m.at.center.z - h.z) < SEEN + m.at.radius;
+      // Seconds since the castle had to let go.
+      const free = stage.finale ? max(0, stage.time - stage.finale.from - FINALE.chains) : 0;
+      for (const m of still) {
+        m.visible = hypot(m.at.center.x - h.x, m.at.center.z - h.z) < SEEN + m.at.radius && !(m.castle && free > 2.6);
+        if (m.castle) m.position.y = -16 * free * free;
+      }
       stage.movers.forEach((s, i) => {
         movers[i].position.set(s.x, s.top, s.z);
         movers[i].visible = !s.part && dist(s, h) < LIVE;
@@ -125,7 +202,7 @@ export function makeWorks({ course, reduce }) {
       let n = 0;
       for (let i = 0; i < hubs.length; i++) {
         const b = hubs[i];
-        if (dist(b, h) > LIVE) continue;
+        if (!b.far && dist(b, h) > LIVE) continue;
         const turn = t * (reduce ? 2 : b.w) * (i % 2 ? 1 : -1) + i;
         set(rotors, n++, b.x, b.y, b.z, 0, turn, 0, b.s);
       }
@@ -148,7 +225,16 @@ export function makeWorks({ course, reduce }) {
       crumbs.count = near && !reduce ? n : 0;
       crumbs.instanceMatrix.needsUpdate = crumbs.count > 0;
     },
+    frame(camera, stage) {
+      clearView(camera, stage.hero);
+    },
   };
+}
+
+// Is c on the straight way on from a through b?
+function inLine(a, b, c) {
+  const dot = (b.x - a.x) * (c.x - b.x) + (b.z - a.z) * (c.z - b.z);
+  return dot > 0.97 * hypot(b.x - a.x, b.z - a.z) * hypot(c.x - b.x, c.z - b.z);
 }
 
 // 1 is a block, 0 only its outline. `lit` 0 to 1 is how hot the pink burns.

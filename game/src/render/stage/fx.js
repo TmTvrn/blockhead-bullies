@@ -9,7 +9,7 @@ import {makeMotes,DOT,CUBE,GLASS} from './motes.js';
 import {makeBursts} from './burst.js';
 import {makeCuts} from './cuts.js';
 
-const {sin,cos,PI,max,min,ceil,floor,random,exp,hypot,tan}=Math,TAU=2*PI;
+const {sin,cos,abs,PI,max,min,ceil,floor,random,exp,hypot,tan}=Math,TAU=2*PI;
 const white=0xffffff,pink=0xff2f9a,rose=0xc4126f;
 const dust=0xfff1d6,shade=0xe2bd92,soot=0x4a4358;
 const bully=[red,gold,blue,red,ink,gold],party=[pink,white,ink,white,pink],wood=[0xd98e4f,0x9c5a3a,red,gold];
@@ -22,12 +22,27 @@ export function makeFx(scene,{reduce=false}={}){
   const marks=makeMarks(scene,lens),motes=makeMotes(scene),cuts=makeCuts(scene,lens,{reduce});
   const {cut,facing,streak}=cuts,{emit}=motes,some=n=>reduce?ceil(n*.4):n;
   const bursts=makeBursts(scene,{reduce,cut});
-  let kick=0,flow=0,clock=0;
+  let kick=0,flow=0,clock=0,gust=0;
+  // What makes him faster also makes the frame of the picture surge.
+  const boosts=new Set(['flowUp','fling','slingGo','follow','hook','cable','counter','kick','bounce']);
   const thump=k=>{if(!reduce)kick=max(kick,k);};
   const ground=(e,below=1)=>e.groundY??e.y-below;
 
   // ---------------------------------------------------------------- phrases
   function star(x,y,z,r,life,a=white,b=pink,n=9){const o=cut('star',x,y,z,r,life,a,b);o.n=n;return o;}
+  // One blow, one star. A hit, a counter and a knock-out can all land on the same
+  // spot at once, and only the greatest of them is drawn.
+  const last={o:null,rank:0,x:0,y:0,z:0,at:-1,life:0};
+  function blow(rank,e,r,life,n=9,a=white,b=pink){
+    const fresh=last.o&&clock-last.at<.07&&hypot(e.x-last.x,e.y-last.y,e.z-last.z)<1.8;
+    if(fresh&&last.rank>rank)return null;
+    // The pool hands shapes out again: only end the one it still is.
+    if(fresh&&last.o.kind==='star'&&last.o.life===last.life)last.o.live=false;
+    const o=star(e.x,e.y,e.z,r,life,a,b,n);
+    o.aim=facing(e.yaw||0);o.pull=1.2;
+    last.o=o;last.rank=rank;last.x=e.x;last.y=e.y;last.z=e.z;last.at=clock;last.life=life;
+    return o;
+  }
   function shards(x,y,z,r,life,n,w=.05,a=white,b=pink){const o=cut('shards',x,y,z,r,life,a,b);o.n=some(n);o.w=w;return o;}
   function ring(x,y,z,r,life,w,a=white,b=pink){const o=cut('ring',x,y,z,r,life,a,b);o.w=w;return o;}
   function floorRing(x,y,z,r,life,w,a=white,b=pink){const o=ring(x,y,z,r,life,w,a,b);o.flat=true;o.aim=random()*TAU;return o;}
@@ -84,7 +99,7 @@ export function makeFx(scene,{reduce=false}={}){
         const x=s.x+r*sin(a);
         let z=s.z-1.5+r*cos(a);
         // Behind him, never on the lens or in front of his face.
-        if(z>s.z+(Math.abs(x-s.x)<1.1?-.6:1.2))z-=5;
+        if(z>s.z+(abs(x-s.x)<1.1?-.6:1.2))z-=5;
         if(s.rain&&random()<.42){
           const o=emit(GLASS,[pink,white,rose][i%3],x,s.y+7+2*random(),z,0,-2,0,.17+.05*random(),2);
           o.g=15;o.floor=s.y;o.bounce=.55;
@@ -145,7 +160,8 @@ export function makeFx(scene,{reduce=false}={}){
     hit(e){
       const k=min(1.6,e.power||1),aim=facing(e.yaw||0);
       // A star that leans the way the blow was going, and splinters ahead of it.
-      const o=star(e.x,e.y,e.z,.6+.24*k,.2+.03*k);o.aim=aim;o.wide=.55;o.hold=.45;
+      const o=blow(1,e,.42+.17*k,.2+.03*k);
+      if(o){o.wide=.55;o.hold=.45;}
       const s=shards(e.x,e.y,e.z,1.35+.4*k,.24,4+k,.075);s.aim=aim;s.fan=1.5;s.r0=.42;
       chips(e.x,e.y,e.z,3+3*k,5.5,.16,bully,e.yaw??null,ground(e));
       thump(.16*k);
@@ -153,9 +169,10 @@ export function makeFx(scene,{reduce=false}={}){
     // He read the bully right. The best hit in the game.
     counter(e){
       const k=e.power>1?1.25:1,aim=facing(e.yaw||0);
-      let o=cut('slash',e.x,e.y,e.z,3.3*k,.3,white,pink);o.aim=aim;o.w=.2*k;o.hold=.35;
-      o=cut('slash',e.x,e.y,e.z,1.8*k,.26,white,0);o.aim=aim+PI/2;o.w=.13*k;o.hold=.3;
-      o=star(e.x,e.y,e.z,1.3*k,.34,white,pink,12);o.r0=.4;o.aim=aim;o.wide=.5;o.hold=.5;
+      let o=cut('slash',e.x,e.y,e.z,3.3*k,.3,white,pink);o.aim=aim;o.w=.17*k;o.hold=.35;o.pull=1.2;
+      o=cut('slash',e.x,e.y,e.z,1.8*k,.26,white,0);o.aim=aim+PI/2;o.w=.11*k;o.hold=.3;o.pull=1.2;
+      o=blow(3,e,1.1*k,.32,12);
+      if(o){o.r0=.4;o.wide=.5;o.hold=.45;}
       o=shards(e.x,e.y,e.z,2.5*k,.36,11,.09);o.r0=.5;
       floorRing(e.x,ground(e),e.z,2.2*k,.4,.26);
       thump(.42*k);
@@ -231,8 +248,9 @@ export function makeFx(scene,{reduce=false}={}){
 
     // ------------------------------------------------------------ Pip gets hurt
     hurt(e){
-      const y=e.y+.25,o=star(e.x,y,e.z,1.05,.3,gold,red,9);o.hold=.55;
-      box(e.x,y,e.z,1.15,.3,.14,red,0);
+      // Behind him: the face he makes is the point.
+      const y=e.y+.35,o=star(e.x,y,e.z,1.5,.32,gold,red,10);o.hold=.5;o.r0=.58;o.core=.7;o.pull=-.7;
+      box(e.x,y,e.z,1.35,.3,.12,red,0).pull=-.6;
       chips(e.x,y,e.z,6,5,.11,[pink,white],null,ground(e),.8);
       thump(.45);
     },
@@ -279,7 +297,7 @@ export function makeFx(scene,{reduce=false}={}){
       const y=ground(e,0);
       box(e.x,y,e.z,5,.4,.3,white,blue,true);box(e.x,y,e.z,5,.4,.22,red,0,true).age=-.07;
     },
-    crate(e){chips(e.x,e.y,e.z,18,6.5,.27,wood,null,ground(e,.7),.9);star(e.x,e.y,e.z,.95,.24,white,gold);puffs(e.x,e.y-.4,e.z,5,3.4,.27,.36);thump(.2);},
+    crate(e){chips(e.x,e.y,e.z,18,6.5,.27,wood,null,ground(e,.7),.9);star(e.x,e.y,e.z,.95,.24,white,gold).pull=.4;puffs(e.x,e.y-.4,e.z,5,3.4,.27,.36);thump(.2);},
     // Fingers find the bars.
     cageGrab(e){for(const d of [-1,1]){const c=cos(e.yaw||0),s=sin(e.yaw||0);star(e.x+d*.45*c,e.y,e.z-d*.45*s,.32,.18,white,pink,6);}},
     cageRip(e){
@@ -323,9 +341,10 @@ export function makeFx(scene,{reduce=false}={}){
     },
 
     // ------------------------------------------------------------ bullies
-    notice(e){const o=cut('shards',e.x,e.y+.1,e.z,e.power>1?1.1:.8,.24,gold,white);o.n=3;o.aim=PI/2;o.fan=1.5;o.w=.075;o.r0=.4;},
+// The mark over his head is in emotes.js.
+    notice:quiet,
     lock(e){const o=box(e.x,e.y,e.z,.6,.18,.1,red,0);o.r0=1.8;},
-    ouch:quiet,laugh:quiet,gasp:quiet,panic:quiet,fume:quiet,
+    gag:quiet,ouch:quiet,laugh:quiet,gasp:quiet,panic:quiet,fume:quiet,
     hop(e){puffs(e.x,e.y,e.z,3,2,.17,.28);},
     foeDrop(e){puffs(e.x,ground(e,0),e.z,5,3,.24,.36);crack(e.x,ground(e,0),e.z,.8,5,.05,.6);thump(.12);},
     drop(e){box(e.x,e.y,e.z,1,.34,.16,gold,0,true);puffs(e.x,e.y,e.z,5,3,.24,.36);thump(.1);},
@@ -396,8 +415,8 @@ export function makeFx(scene,{reduce=false}={}){
         const a=i*2.4,v=r*(1.6+1.6*random()),o=cut('cloud',e.x+.3*sin(a),y+.2+.5*random(),e.z+.3*cos(a),r*(.34+.2*random()),.62+.2*random(),i%3?soot:ink,i%3?ink:0,0);
         o.vx=v*sin(a);o.vz=v*cos(a);o.vy=1.4+random();o.n=7;o.hold=.34;o.age=-.03*(i%3);
       }
-      let o=star(e.x,y,e.z,r*1.25,.4,gold,white,13);o.hold=.45;o.r0=.58;o.core=.62;
-      o=star(e.x,y,e.z,r*1.55,.3,red,0,15);o.r0=.62;o.hold=.3;o.age=-.02;
+      let o=star(e.x,y,e.z,r*1.3,.34,red,0,15);o.r0=.66;o.hold=.4;
+      o=star(e.x,y,e.z,r*.98,.4,gold,white,13);o.hold=.45;o.r0=.58;o.core=.62;
       box(e.x,floorY,e.z,r*1.35,.42,.4,red,gold,true);
       crack(e.x,floorY,e.z,r*1.1,9,.12,1.3);
       chips(e.x,y,e.z,14,9,.18,[ink,red,gold],null,floorY,.9);
@@ -412,14 +431,16 @@ export function makeFx(scene,{reduce=false}={}){
     // Off he goes. The strokes behind him are drawn while he flies.
     knock(e){
       const k=e.power||1,aim=facing(e.yaw||0,.35);
-      const o=star(e.x,e.y,e.z,1.05+.25*k,.26,white,pink,11);o.aim=aim;o.wide=.4;
+      const o=blow(2,e,.8+.18*k,.26,11);
+      if(o)o.wide=.4;
       const s=shards(e.x,e.y,e.z,1.9+.5*k,.28,6,.1);s.aim=aim+PI;s.fan=1.7;s.r0=.4;
       puffs(e.x,ground(e),e.z,5,4,.26,.36);
       thump(.25+.1*k);
     },
     // Skittles.
     bowl(e){
-      const o=star(e.x,e.y,e.z,1.15,.3,gold,white,10);o.aim=facing(e.yaw||0);o.wide=.6;
+      const o=blow(2,e,1,.28,10,gold,white);
+      if(o)o.wide=.6;
       shards(e.x,e.y,e.z,2,.3,8,.09,gold,red);
       chips(e.x,e.y,e.z,6,6,.16,bully,e.yaw??null,ground(e));
       thump(.35);
@@ -454,26 +475,57 @@ export function makeFx(scene,{reduce=false}={}){
     },
     // Far away and very small, and still the last word.
     twinkle(e){
-      const o=star(e.x,e.y,e.z,2.3,.72,white,gold,4);
+      const k=e.power>2?1.5:1,o=star(e.x,e.y,e.z,2.3*k,.72+.2*(k-1),white,gold,4);
       o.even=true;o.r0=.17;o.spin=PI/2;o.hold=.5;o.close=true;o.edge=.16;o.core=.5;
-      const s=shards(e.x,e.y,e.z,2.8,.5,8,.07,gold,white);s.r0=.72;s.age=-.1;s.edge=.12;
+      const s=shards(e.x,e.y,e.z,2.8*k,.5,8,.07,gold,white);s.r0=.72;s.age=-.1;s.edge=.12;
     },
     roar(e){for(let i=0;i<3;i++)box(e.x,e.y,e.z,1.5+.7*i,.44,.24,i%2?red:gold,0).age=-i*.1;thump(.35);},
     // HO, HO, HO.
     ho(e){const k=e.power||1,o=box(e.x,e.y,e.z,.45+.3*k,.32,.09+.03*k,gold,0);o.hold=.45;},
+    // The airship: a hole in the bag, a bully out of the hatch, and down.
+    leak(e){
+      star(e.x,e.y,e.z,1.8,.34,gold,white,12);
+      const o=shards(e.x,e.y,e.z,3.4,.5,8,.14,white,gold);o.aim=PI/2;o.fan=1.2;
+      puffs(e.x,e.y,e.z,8,5,.6,.7);thump(.4);
+    },
+    foeOut(e){puffs(e.x,e.y,e.z,3,2.4,.24,.34);},
+    airshipDown(e){on.boom({...e,power:4});puffs(e.x,e.y,e.z,12,8,.9,.9);},
+    // The muncher bites a piece out of the floor, and chokes on the last one.
+    munch(e){
+      box(e.x,e.y,e.z,1.6,.3,.24,gold,red);
+      chips(e.x,e.y,e.z,10,7,.24,[ink,gold,red],null,ground(e,2),.9);
+      puffs(e.x,e.y,e.z,5,4,.4,.45);thump(.3);
+    },
+    muncherDown(e){on.boom({...e,power:3.4});},
+    oomSmile:quiet,
+    // The Queen fights with her fan, and loses her hair, a shoe and the argument.
+    gust(e){const o=shards(e.x,e.y,e.z,2.4,.34,7,.1,white,gold);o.aim=facing(e.yaw||0);o.fan=1;puffs(e.x,ground(e),e.z,4,3.4,.24,.36);},
+    hairOff(e){star(e.x,e.y,e.z,1.1,.3,gold,red,10);chips(e.x,e.y,e.z,10,6,.18,[red,gold,red],null,ground(e,2),.9);thump(.2);},
+    shoeOff(e){star(e.x,e.y,e.z,.6,.24,gold,white,8);puffs(e.x,ground(e),e.z,3,2.4,.18,.3);},
+    queenDown(e){on.topple(e);star(e.x,e.y+1,e.z,2,.36,white,pink,13);},
+    // The ending: he lands on a soft mountain, the chains go, the mountain wakes.
+    bump(e){star(e.x,e.y,e.z,1.6,.32,gold,white,12);puffs(e.x,ground(e,.5),e.z,8,5,.45,.5);thump(.4);},
+    chainsOff(e){
+      star(e.x,e.y,e.z,1.7,.36,white,pink,13).hold=.5;
+      shards(e.x,e.y,e.z,3.4,.42,13,.11).r0=.5;
+      chips(e.x,e.y,e.z,16,8,.2,[ink,gold,ink],null,ground(e,1.5),1.2);thump(.45);
+    },
+    oomStir(e){puffs(e.x,e.y,e.z,10,5,.6,.8);thump(.35);},
+    oomWake(e){puffs(e.x,e.y,e.z,14,8,.9,1);const o=floorRing(e.x,ground(e,.5),e.z,8,1,.6);o.hold=.55;confetti(e.x,e.y+1,e.z,36,9);thump(.8);},
+    squeak(e){star(e.x,e.y+.6,e.z,.4,.2,gold,white,6);},
     // The hired hands: a shouter, a net, a pair of juggling balls.
     inhale(e){on.ah({...e,power:2});},
     shout(e){
       const aim=facing(e.yaw||0),o=star(e.x,e.y,e.z,.8,.24,gold,white,9);o.aim=aim;o.wide=1;
-      const s=shards(e.x,e.y,e.z,min(4,e.power||3),.32,9,.1,gold,white);s.aim=aim;s.fan=.9;s.r0=.3;
+      const s=shards(e.x,e.y,e.z,1.8,.26,7,.09,gold,white);s.aim=aim;s.fan=.9;s.r0=.3;
       thump(.25);
     },
     // His own voice comes back out of the horn.
-    feedback(e){for(let i=0;i<3;i++){const o=box(e.x,e.y,e.z,1.1+.6*i,.4,.16,i%2?white:gold,0);o.r0=1.4;o.age=-i*.07;}star(e.x,e.y,e.z,1,.3,white,pink,10);thump(.3);},
+    feedback(e){for(let i=0;i<3;i++){const o=box(e.x,e.y,e.z,1.1+.6*i,.4,.16,i%2?white:gold,0);o.r0=1.4;o.age=-i*.07;}star(e.x,e.y,e.z,1,.3,white,pink,10);const f=floorRing(e.x,ground(e,2.4),e.z,e.power||8,.5,.5,gold,white);f.r0=.1;f.hold=.5;thump(.3);},
     ladder(e){puffs(e.x,e.y,e.z,3,2.2,.18,.3);},
     net(e){box(e.x,e.y+.05,e.z,1.05,.3,.18,gold,red,true);puffs(e.x,e.y,e.z,5,2.8,.2,.32);thump(.14);},
     hooded(e){star(e.x,e.y,e.z,1.1,.3,white,pink,10).hold=.5;thump(.2);},
-    conkBack(e){on.counter({...e,power:1});},
+    conkBack(e){on.counter(e);},
     // A claw out of the sky takes the hill away.
     clawShade:quiet,
     clawGrab(e){
@@ -484,7 +536,7 @@ export function makeFx(scene,{reduce=false}={}){
     hillLift(e){puffs(e.x,e.y,e.z,12,8,.9,.8);chips(e.x,e.y,e.z,20,9,.35,wood,null,e.y-6,1.3);thump(.8);},
     trialWon(e){on.checkpoint(e);},
     // The crane, and the two who drive it.
-    entrance:quiet,bicker:quiet,
+    entrance:quiet,bicker:quiet,engineOn:quiet,engineOff:quiet,
     stuck(e){
       const y=e.y,o=star(e.x,y+.5,e.z,1.8,.32,gold,white,12);o.r0=.5;
       crack(e.x,y,e.z,3,9,.12,2);puffs(e.x,y,e.z,8,5,.4,.5);
@@ -492,7 +544,15 @@ export function makeFx(scene,{reduce=false}={}){
     },
     unstuck(e){puffs(e.x,e.y,e.z,5,3,.3,.4);chips(e.x,e.y+.2,e.z,6,5,.15,[ink,gold],null,e.y,.7);thump(.2);},
     haywire(e){sparks(e,14,7);star(e.x,e.y,e.z,1.5,.3,gold,red,12);on.roar(e);},
-    boomDown(e){on.slam({...e,power:3.4});thump(.8);},
+    boomDown(e){
+      const s=sin(e.yaw||0),c=cos(e.yaw||0);
+      on.slam({...e,power:3});
+      for(let i=1;i<some(9);i++)for(const w of [-1,1]){
+        const o=cut('cloud',e.x-s*1.5*i+c*w*.6,e.y+.3,e.z-c*1.5*i-s*w*.6,.45+.2*random(),.55,dust,shade,0);
+        o.vx=c*w*5;o.vz=-s*w*5;o.vy=.8;o.n=6;o.hold=.3;o.age=-.012*i;
+      }
+      thump(.8);
+    },
     tantrum:quiet,cry:quiet,order:quiet,shriek:quiet,crownOff:quiet,queenOff:quiet,
     bossPhase(e){on.roar(e);chips(e.x,e.y,e.z,18,8,.22,bully,null,ground(e,1.5),1);star(e.x,e.y,e.z,2.2,.36,gold,red,13);thump(.7);},
     fistOff(e){on.doorBash(e);chips(e.x,e.y,e.z,8,5,.13,[red,ink,gold]);},
@@ -586,39 +646,60 @@ export function makeFx(scene,{reduce=false}={}){
       }
     }
   }
-  // The faster he is, the more the edges of the picture lean in. The middle,
-  // where he has to look, stays empty.
+  // What the shouter shouts is the attack: three walls of sound on the floor.
+  function shouts(stage){
+    for(const f of stage.foes){
+      if(f.kind!=='oi'||f.phase!=='strike'||!(f.front>0))continue;
+      for(let i=0;i<3;i++){
+        const r=f.front-i*.75;
+        if(r<.6)continue;
+        const l=cuts.low.flat(f.x,f.y+.04,f.z,f.yaw),w=.3-.07*i;
+        l.tint(ink);l.arc(r-w-.05,r+.05,PI/2-.44,PI/2+.44);
+        l.tint(i?gold:white);l.arc(r-w,r,PI/2-.42,PI/2+.42);
+      }
+    }
+  }
+  // The faster he is, the more the frame of the picture leans in: the outer
+  // quarter only, and never where he is.
   function rush(stage,camera){
-    const h=stage.hero,v=hypot(h.vx||0,h.vz||0),k=clamp01((flow-.6)/.38)*clamp01((v-4.5)/4);
+    const h=stage.hero,v=hypot(h.vx||0,h.vz||0),k=clamp01((flow-.6)/.38)*clamp01((v-4.5)/4)*(.35+.65*gust);
     if(reduce||k<=.04)return;
     const e=lens.elements,l=cuts.top,H=tan(camera.fov*PI/360),A=camera.aspect,frame=floor(clock*15);
+    const dx=h.x-e[12],dy=h.y+.7-e[13],dz=h.z-e[14],deep=-(dx*e[8]+dy*e[9]+dz*e[10])||1;
+    const px=(dx*e[0]+dy*e[1]+dz*e[2])/deep,py=(dx*e[4]+dy*e[5]+dz*e[6])/deep,clear=1.5/deep;
     l.upright(e[12]-e[8],e[13]-e[9],e[14]-e[10],lens);
-    const n=ceil(8+16*k);
+    const n=ceil(9+15*k);
     for(let i=0;i<n;i++){
-      const g=sin(frame*37.7+i*91.3)*4375.5,r=g-floor(g),q=(g*7.13)%1,a=(i+r)*TAU/n,c=cos(a),s=sin(a);
-      const inner=1-(.12+.2*k)*(.4+.6*Math.abs(q)),w=(.006+.013*r)*(1+.6*k);
+      const g=sin(frame*37.7+i*91.3)*4375.5,r=g-floor(g),q=abs(g*7.13%1),a=(i+r)*TAU/n,c=cos(a),s=sin(a);
+      const edge=1/max(abs(c),abs(s)),reach=1-.24*(.35+.65*k)*(.35+.65*q),w=(.004+.009*r)*(1+.5*k);
+      const x0=A*H*c*edge*1.1,y0=H*s*edge*1.1,x1=A*H*c*edge*reach,y1=H*s*edge*reach,d=hypot(x1-x0,y1-y0)||1;
+      // Nearest point of the stroke to him.
+      const u=clamp01(((px-x0)*(x1-x0)+(py-y0)*(y1-y0))/(d*d));
+      if(hypot(x0+(x1-x0)*u-px,y0+(y1-y0)*u-py)<clear)continue;
+      const ux=-(y1-y0)/d*w,uy=(x1-x0)/d*w;
       l.tint(i%4===0?pink:white);
-      // Along an ellipse, so the corners get no more than the sides.
-      const x0=A*H*c*1.42,y0=H*s*1.42,x1=A*H*c*inner*1.12,y1=H*s*inner*1.12,d=hypot(x1-x0,y1-y0)||1,ux=-(y1-y0)/d*w,uy=(x1-x0)/d*w;
       l.tri(x0+ux,y0+uy,x0-ux,y0-uy,x1,y1);
     }
   }
 
   const {begin,end,shadow,disc,lane,wave,reticle,landing}=marks;
   return {
-    event(e){if(Object.hasOwn(on,e.type))on[e.type](e);},
+    event(e){
+      if(boosts.has(e.type))gust=1;
+      if(Object.hasOwn(on,e.type))on[e.type](e);
+    },
     // `stage` lets fists, flying bullies and flow leave their own marks.
     update(dt,camera,stage){
       if(camera)lens.copy(camera.matrixWorld);
       clock+=dt;
-      kick*=exp(-7*dt);
+      kick*=exp(-7*dt);gust*=exp(-1.1*dt);
       if(kick<.004)kick=0;
       pour(dt);
       motes.step(dt,lens);
       cuts.begin(dt);
       if(stage){
-        flow+=((stage.flow?.value??0)-flow)*min(1,dt*8);
-        smears(stage);comets(stage);
+        flow+=((stage.flow||0)-flow)*min(1,dt*8);
+        smears(stage);comets(stage);shouts(stage);
         if(camera)rush(stage,camera);
       }
       cuts.end();
@@ -630,7 +711,7 @@ export function makeFx(scene,{reduce=false}={}){
     get kick(){return kick;},
     get count(){return motes.alive;},
     clear(){
-      motes.clear();bursts.clear();cuts.clear();kick=0;flow=0;
+      motes.clear();bursts.clear();cuts.clear();kick=0;flow=gust=0;last.o=null;
       for(const s of showers)s.left=0;
     }
   };

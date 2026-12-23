@@ -67,12 +67,13 @@ export class Sheet {
     });
   }
 
+  // Corners run clockwise as you look at the face.
   quad(a, b, c, d, k, t = plain, n = null) {
     const many = Array.isArray(k[0]);
     const tiled = Array.isArray(t[0]);
     const pick = (list, on, i, j, m) => (on ? [list[i], list[j], list[m]] : list);
-    this.tri(a, b, c, pick(k, many, 0, 1, 2), pick(t, tiled, 0, 1, 2), n && pick(n, true, 0, 1, 2));
-    this.tri(a, c, d, pick(k, many, 0, 2, 3), pick(t, tiled, 0, 2, 3), n && pick(n, true, 0, 2, 3));
+    this.tri(a, c, b, pick(k, many, 0, 2, 1), pick(t, tiled, 0, 2, 1), n && pick(n, true, 0, 2, 1));
+    this.tri(a, d, c, pick(k, many, 0, 3, 2), pick(t, tiled, 0, 3, 2), n && pick(n, true, 0, 3, 2));
   }
 
   // A flat piece, seen from above. y is a height or a function of x and z.
@@ -145,6 +146,8 @@ export const pebble = (r, seed, n = 20) => Array.from({ length: n }, (_, i) => {
 });
 export const moved = (poly, x, z) => poly.map((p) => [p[0] + x, p[1] + z]);
 export const sized = (poly, k) => poly.map((p) => [p[0] * k, p[1] * k]);
+// How far an outline reaches from its own centre.
+export const reach = (poly) => max(...poly.map((p) => hypot(p[0], p[1])));
 export const middle = (poly) => [0, 1].map((i) => poly.reduce((s, p) => s + p[i], 0) / poly.length);
 
 // Keep the side where nx*x + nz*z <= d.
@@ -212,6 +215,17 @@ export const rounded = (poly, k = 0.27) => poly.flatMap((a, i) => {
   const b = poly[(i + 1) % poly.length];
   return [k, 1 - k].map((t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
 });
+// Three points for one, each pushed out by up to `most` metres towards the
+// circle the outline stands for.
+export const smooth = (poly, most = Infinity) => {
+  const n = sides(poly);
+  return poly.flatMap((a, i) => {
+    const b = poly[(i + 1) % poly.length];
+    const [nx, nz, , l] = n[i];
+    const d = Math.min(most, l * Math.tan(PI / poly.length / 2) / 2 * 0.89);
+    return [a, ...[1 / 3, 2 / 3].map((t) => [a[0] + (b[0] - a[0]) * t + nx * d, a[1] + (b[1] - a[1]) * t + nz * d])];
+  });
+};
 // How sharply the outline turns at each corner, in radians.
 export const turns = (poly) => {
   const n = sides(poly);

@@ -14,7 +14,7 @@ const under = {};
 const UP = new Set(['grip', 'hook', 'cable']);
 const PEACE = new Set([...UP, 'cage']);
 // Whoever is this busy does not see two hands coming.
-const OFF = new Set(['act', 'laugh', 'stun', 'notice', 'squash', 'gasp', 'ouch']);
+export const OFF = new Set(['act', 'laugh', 'stun', 'notice', 'squash', 'gasp', 'ouch']);
 
 const heading = (s) => (s.stick.m > 0.3 ? atan2(s.stick.x, s.stick.z) : s.hero.yaw);
 
@@ -83,8 +83,10 @@ export function focus(s) {
     }
   }
   if (!best || !PEACE.has(best.kind)) return best;
-  // In a brawl the button means fight.
-  const foe = aim(s, 4, 0.8);
+  // In a brawl the button means fight, and one punch too many is not a wish to
+  // leave.
+  if (h.brawl > 0 && best.kind !== 'cage' && h.state === 'ground') return null;
+  const foe = aim(s, best.kind === 'cage' ? 4 : 6.5, 0.8);
   return foe && !foe.minor ? null : best;
 }
 
@@ -249,6 +251,7 @@ function punch(s) {
     h.wait = MITT.recharge;
   }
   h.chain = MITT.chain;
+  if (t?.bully) h.brawl = MITT.chain;
   // The first swing in the air holds him up for a moment.
   if (h.state === 'air' && !h.stall) {
     h.stall = 1;
@@ -300,6 +303,7 @@ export function tickHands(s, dt) {
   const h = s.hero;
   h.wait = max(0, (h.wait || 0) - dt);
   h.chain = max(0, (h.chain || 0) - dt);
+  h.brawl = max(0, (h.brawl || 0) - dt);
   h.fetch = max(0, (h.fetch || 0) - dt);
   if (s.hurled?.length) moveHurled(s, dt);
   if (h.ripping) tear(s, dt);

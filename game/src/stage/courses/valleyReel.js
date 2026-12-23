@@ -8,15 +8,15 @@ const sum = (shots) => shots.reduce((n, s) => n + s.time, 0);
 
 const moments = () => [
   {
-    name: 'run', cut: 1, from: -1, ready: (s) => s.time > 1.2 && Math.hypot(s.hero.vx, s.hero.vz) > 6,
+    name: 'run', cut: 1, from: 'home', ready: (s) => s.time > 1.2 && Math.hypot(s.hero.vx, s.hero.vz) > 6,
     shots: [lead({ time: 1.8 }), trail({ time: 1.6 })],
   },
   {
-    name: 'sling', cut: 2, from: 0, ready: on('sling'),
+    name: 'sling', cut: 2, from: 'cave', ready: on('sling'),
     shots: [orbit({ who: ({ hero }) => hero, r: 4.6, up: 0.9, lift: 0.7, from: 2.6, to: 3.5, time: 1.1 }), dolly({ off: [9, 3, 2], to: [6, 1, 7], time: 2.2 })],
   },
   {
-    name: 'boss', cut: 3, from: 10, ready: (s) => s.boss?.awake && s.time > 6,
+    name: 'boss', cut: 3, from: 'crown', ready: (s) => s.boss?.awake && s.time > 6,
     shots: [orbit({ r: 10, up: 1.4, lift: 2.2, time: 2.6 })],
   },
 ];

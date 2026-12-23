@@ -3,7 +3,9 @@ import { Boing, Bomb, Bonk, Rotor, Saw, Timber } from './bullies.js';
 import { Achoo, Blockade, Thud } from './builders.js';
 import { Walker } from './walker.js';
 import { Bruiser } from './bruiser.js';
+import { Airship } from './airship.js';
 import { Crane } from './crane.js';
+import { Muncher } from './muncher.js';
 import { Conk, Oi, Yoink } from './crew/hires.js';
 import { Queen } from './queen.js';
 import { Helper } from './trio.js';
@@ -23,6 +25,8 @@ export const ROSTER = {
   oi: Oi,
   yoink: Yoink,
   conk: Conk,
+  airship: Airship,
+  muncher: Muncher,
   queen: Queen,
   crane: Crane,
   nut: Helper,

@@ -9,10 +9,10 @@ const {PI,sin,cos,abs,max,min,hypot,sqrt,exp,floor}=Math, sides=[-1,1];
 // ------------------------------------------------------------------- eyes
 // An eye is one brush stroke with a left and a right edge. Every mood is the
 // same stroke in another shape, so any mood can flow into any other.
-const STROKE=18, EYE={x:.158,y:.062,w:.102,h:.172};
+const STROKE=18, EYE={x:.172,y:.066,w:.142,h:.19};
 export const moods=['blink','happy','strain','shock','dizzy'];
 const make=fn=>Float32Array.from({length:(STROKE+1)*4},(_,i)=>fn(floor(i/4)/STROKE)[i%4]);
-const oval=(a,b)=>s=>{const t=s*PI;return [-a*sin(t),b*cos(t),a*sin(t),b*cos(t)];};
+const oval=(a,b)=>s=>{const t=s*PI;const w=a*sin(t)**.62;return [-w,b*cos(t),w,b*cos(t)];};
 const line=(path,thick)=>s=>{
   const e=1e-3,[x,y]=path(s),[x0,y0]=path(max(0,s-e)),[x1,y1]=path(min(1,s+e));
   const l=hypot(x1-x0,y1-y0)||1,cap=thick*sqrt(max(0,1-max(0,abs(2*s-1)-.82)**2/.0324));
@@ -30,7 +30,7 @@ const strokes={
 
 const SMILE=12, AROUND=36, DROP=5, ROWS=14, YARN=18, YS=5;
 export const NODES=7;
-const SEG=.215;
+const SEG=.235;
 const breeze=(t,i)=>sin(t*1.7-i*.7)+.6*sin(t*2.9-i*1.1);
 
 export function makeSoft(L){
@@ -68,10 +68,10 @@ export function makeSoft(L){
   function face(m,P){
     let open=1;for(const k of moods)open-=P[k];
     open=max(0,open);
-    const big=1+.2*P.pupil,lid=(.26+.62*P.lid)*(1-P.shock),slope=.42-.5*P.slope;
+    const big=1+.2*P.pupil,lid=(.26+.62*P.lid)*(1-P.shock),slope=P.slope<0?.44-.16*P.slope:.44-.56*P.slope;
     const top=EYE.h*big*(1-2*lid);
     for(let e=0;e<2;e++){
-      const s=sides[e],o=eye[e],cx=s*EYE.x+P.gx,cy=EYE.y+P.gy;
+      const sill=mix(-1,-.055-EYE.y,ease(P.mask*4)),s=sides[e],o=eye[e],cx=s*EYE.x+P.gx,cy=EYE.y+P.gy;
       // One brow can sit lower than the other.
       const own=top-.09*max(0,s*P.smirk);
       for(let i=0;i<=STROKE;i++){
@@ -86,6 +86,8 @@ export function makeSoft(L){
         // It lifts out of the way while another mood takes over.
         const up=.5*(1-min(1,open*1.4));
         ay=min(ay,own+slope*ax*s+up);by=min(by,own+slope*bx*s+up);
+        // Without the cloth over them his eyes still end above the grin.
+        ay=max(ay,sill);by=max(by,sill);
         // The middle point keeps the white on top of the curve of the skull.
         stamp(o+i*3,m,cx+ax,cy+ay,.007);stamp(o+i*3+1,m,cx+(ax+bx)/2,cy+(ay+by)/2,.009);stamp(o+i*3+2,m,cx+bx,cy+by,.007);
       }
@@ -130,11 +132,11 @@ export function makeSoft(L){
     a.set(...L.knot).applyMatrix4(m);
     want[0]=a.x;want[1]=a.y;want[2]=a.z;
     for(let i=1;i<NODES;i++){
-      const u=(i-.5)/(NODES-1),el=P.bel+P.bhook*(u*u)+P.bcoil*4.6*u,az=P.baz*(1-.35*u);
+      const u=(i-.5)/(NODES-1),el=P.bel+P.bhook*(u*u)+.5*P.bess*cos(2*PI*u)+P.bcoil*4.6*u,az=P.baz*(1-.35*u);
       // -x is his right, which is the right of the screen from behind.
       step.set(-sin(az)*cos(el),sin(el),-cos(az)*cos(el)).applyQuaternion(aim);
       if(P.stream>0)step.lerp(n2.copy(back).setY(back.y+.35*(u-.4)),min(1,P.stream)).normalize();
-      step.multiplyScalar(SEG*(1-.45*P.bcoil));
+      step.multiplyScalar(SEG*(1+P.long-.45*P.bcoil));
       a.add(step);want[i*3]=a.x;want[i*3+1]=a.y;want[i*3+2]=a.z;
     }
   }
@@ -173,7 +175,7 @@ export function makeSoft(L){
       for(let it=0;it<4;it++){
         x[0]=rx;x[1]=ry;x[2]=rz;
         for(let i=1;i<NODES;i++){
-          const k=i*3,j=k-3,ex=x[k]-x[j],ey=x[k+1]-x[j+1],ez=x[k+2]-x[j+2],l=hypot(ex,ey,ez)||1e-5,seg=SEG*(1-.45*P.bcoil),q=(l-seg)/l*(i===1?1:.5);
+          const k=i*3,j=k-3,ex=x[k]-x[j],ey=x[k+1]-x[j+1],ez=x[k+2]-x[j+2],l=hypot(ex,ey,ez)||1e-5,seg=SEG*(1+P.long-.45*P.bcoil),q=(l-seg)/l*(i===1?1:.5);
           x[k]-=ex*q;x[k+1]-=ey*q;x[k+2]-=ez*q;
           if(i>1){x[j]+=ex*q;x[j+1]+=ey*q;x[j+2]+=ez*q;}
         }
@@ -191,8 +193,10 @@ export function makeSoft(L){
     }
     root0.set(want[0],want[1],want[2]);
   }
-  function skinBlade(m){
-    ref.set(-.12,.62,-.78).transformDirection(m);
+  function skinBlade(m,P){
+    // The broad side goes to the camera: behind and above him in the game, in
+    // front of him for a print.
+    ref.set(mix(-.12,.1,P.front),mix(.62,.3,P.front),mix(-.78,1,P.front)).transformDirection(m);
     for(let i=0;i<=ROWS;i++){
       const u=i/ROWS,f0=u*(NODES-1),s=min(NODES-2,floor(f0)),f=f0-s,i0=max(0,s-1)*3,i1=s*3,i2=i1+3,i3=min(NODES-1,s+2)*3;
       for(let k=0;k<3;k++){
@@ -201,14 +205,13 @@ export function makeSoft(L){
         b.setComponent(k,(p2-p1)*.7+(v0*(1-f)+v1*f)*.3);
       }
       b.normalize();
-      // The broad side faces up and back, where the camera is. The frame is
-      // carried along, so a sharp bend never twists it.
+      // The frame is carried along, so a sharp bend never twists it.
       c.crossVectors(b,ref);
       const l=c.length();if(l>.001)c.divideScalar(l);
       if(!i)width.copy(c);
       else{if(c.dot(width)<0)c.negate();width.lerp(c,min(1,l*1.3));width.addScaledVector(b,-width.dot(b)).normalize();}
       d.crossVectors(width,b);
-      const k=u<.3?mix(.36,1,ease(u/.3)):max(0,1-((u-.3)/.7)**1.6),w=.255*k+.001,t=.085*k+.002,q=blade+i*8;
+      const k=u<.3?mix(.36,1,ease(u/.3)):max(0,1-((u-.3)/.7)**1.6),w=.275*(1+P.long*.6)*k+.001,t=.085*k+.002,q=blade+i*8;
       // left rim, ridge, right rim, belly
       for(let j=0;j<4;j++)for(let e=0;e<2;e++){
         const n=(j+e)%4;

@@ -16,6 +16,9 @@ export const SPEAKERS = {
   bomb: { f0: 222, size: 1.16, tilt: 2900, breath: 0.09, grit: 0.2, laugh: 'A', gait: 6.6 },
   walker: { f0: 118, size: 0.9, tilt: 2100, breath: 0.08, grit: 0.2, laugh: 'u', gait: 4.2 },
   builder: { f0: 142, size: 0.98, tilt: 2300, breath: 0.08, grit: 0.08, laugh: 'a', gait: 5 },
+  oi: { f0: 188, size: 0.96, tilt: 3400, breath: 0.07, grit: 0.35, nasal: 0.55, laugh: 'e', gait: 5.2, drive: 1.6 },
+  yoink: { f0: 262, size: 1.12, tilt: 2300, breath: 0.12, grit: 0.05, nasal: 0.4, laugh: 'i', gait: 7.2 },
+  conk: { f0: 88, size: 0.8, tilt: 1700, breath: 0.08, grit: 0.2, laugh: 'u', gait: 3.5 },
   // Above them all.
   king: { f0: 122, size: 0.78, tilt: 2300, breath: 0.09, grit: 0.38, laugh: 'a', gait: 3.6, drive: 1.9 },
   queen: { f0: 415, size: 1.15, tilt: 2500, breath: 0.07, grit: 0, vib: 0.3, vibRate: 6.2, laugh: 'o', gait: 4.7 },
@@ -26,7 +29,7 @@ export const SPEAKERS = {
   oom: { f0: 58, size: 0.62, tilt: 900, breath: 0.12, grit: 0, vib: 0.25, vibRate: 3.2, oq: 0.7 },
   pip: { f0: 205, size: 1.2, tilt: 2000, breath: 0.28, grit: 0.06 },
 };
-const CREW = new Set(['bonk', 'boing', 'timber', 'thud', 'saw', 'blockade', 'achoo', 'rotor', 'bomb', 'walker', 'builder']);
+const CREW = new Set(['bonk', 'boing', 'timber', 'thud', 'saw', 'blockade', 'achoo', 'rotor', 'bomb', 'walker', 'builder', 'oi', 'yoink', 'conk']);
 
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 const some = (r, a, b) => a + (b - a) * r();
@@ -179,9 +182,23 @@ const own = {
     giggle: (r) => Array.from({ length: 5 }, (_, i) => ({ d: 0.065, gap: 0.045, v: 'i', p: [7 - i + some(r, 0, 1), 10 - i], nz: 0.2, g: 0.8, h: 0.25, hd: 0.025, a: 0.008, r: 0.025 })),
     sleep: () => [{ d: 0.8, v: 'm', p: [-5, -5], nz: 1, g: 0.5, b: 0.12, a: 0.3, r: 0.4, gap: 0.2 }],
   },
+  oi: {
+    // "OI!", and all of the valley is meant.
+    shout: () => [{ d: 0.62, v: 'oai', p: [6, 13, 12, 7], h: 0.15, hd: 0.01, g: 1.2, k: 0.5, a: 0.006, r: 0.09, vib: 0.25 }],
+    breathe: () => [{ d: 0.85, v: '@a', quiet: true, b: 0.5, a: 0.3, r: 0.03 }],
+  },
+  yoink: {
+    // Under a net, in the dark, and cross about it.
+    muffled: (r) => Array.from({ length: 9 }, (_, i) => ({ d: some(r, 0.12, 0.24), gap: some(r, 0.03, 0.14), v: pick(r, ['m', 'mu', 'um', 'mo']), p: [some(r, 0, 8), some(r, 0, 9)], nz: 0.8, g: i % 3 ? 0.7 : 1, k: 0.2, a: 0.02, r: 0.03 })),
+  },
   oom: {
     breath: () => [{ d: 1.9, v: 'uo', quiet: true, b: 0.3, a: 0.9, r: 0.8, gap: 0.35 }, { d: 2.3, v: 'mu', p: [2, 3, 0, -2], nz: 0.8, g: 0.9, a: 0.6, r: 1.3, b: 0.18 }],
     stir: () => [{ d: 1.1, v: 'mum', p: [3, 7, 4, 0], nz: 0.9, a: 0.25, r: 0.5, gap: 0.1 }, { d: 0.9, v: 'u', quiet: true, b: 0.35, a: 0.05, r: 0.7 }],
+    // "Mm-hmmm."
+    content: () => [{ d: 0.4, v: 'm', p: [4, 7], nz: 1, a: 0.12, r: 0.1, gap: 0.08 }, { d: 1.3, v: 'mu', p: [9, 12, 7], nz: 0.8, a: 0.12, r: 0.7, vib: 0.4 }],
+    // Ah... aah... and then the whole hill goes.
+    inhale: () => [{ d: 0.5, v: '@a', p: [2, 5], b: 0.35, g: 0.6, a: 0.1, r: 0.05, gap: 0.12 }, { d: 0.72, v: 'aA', p: [5, 13], b: 0.45, g: 0.9, a: 0.1, r: 0.04 }],
+    sneeze: () => [{ d: 0.16, v: 'aA', p: [16, 10], h: 0.9, hd: 0.02, g: 1.1, a: 0.008, r: 0.03, gap: 0.01 }, { d: 0.95, v: 'uo', p: [12, 2, -4], h: 1, hd: 0.05, b: 0.4, g: 1, a: 0.01, r: 0.6 }],
     yawn: () => [{ d: 0.9, v: 'ua', quiet: true, b: 0.4, a: 0.5, r: 0.1 }, { d: 2.2, v: 'uoaaom', p: [5, 14, 12, 3, -1], a: 0.2, r: 0.8, vib: 0.5, b: 0.15 }],
   },
   // Pip has no voice, only breath with a chest behind it.
@@ -199,7 +216,7 @@ const own = {
 // How close to the ear each mood sits.
 const LEVEL = {
   snicker: 0.085, grunt: 0.1, sulk: 0.11, hum: 0.05, sleep: 0.03, whimper: 0.11, sob: 0.1, curious: 0.075, startle: 0.09, giggle: 0.08,
-  ooh: 0.045, breath: 0.05, stir: 0.08, yawn: 0.16, hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, ho1: 0.13, ho2: 0.14, ho3: 0.16, shriek: 0.13,
+  ooh: 0.045, content: 0.05, shout: 0.2, breathe: 0.06, muffled: 0.09, inhale: 0.12, sneeze: 0.2, breath: 0.05, stir: 0.08, yawn: 0.16, hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, ho1: 0.13, ho2: 0.14, ho3: 0.16, shriek: 0.13,
 };
 
 export function moodsOf(who) {

@@ -20,11 +20,18 @@ export const legs = [
     p.mark('keep-away');
     yield* p.clear(0, -45.6, 8);
     p.mark('first shooter');
+    if (p.show) yield* p.rip(-8, -39);
     yield* p.walk(-7.6, -51);
     yield* p.leap(-12.9, -56.6, { up: true });
     yield* p.until(() => s.shooters[0], 1, 'no shooter');
+    if (p.show) {
+      p.mark('the cave');
+      yield* p.leap(-2, -58.6);
+      yield* p.walk(0, -64.4);
+      yield* p.walk(-3, -59);
+    }
     p.mark('hand-up gap');
-    yield* p.leap(-5.4, -57.6, { land: false });
+    yield* p.leap(-5.4, -57.6, { land: false, still: p.show });
     yield* p.until(() => h.state === 'air', 3, 'the spring did nothing');
     yield* p.glide(-2, -66, { up: true });
   },
@@ -52,23 +59,38 @@ export const legs = [
   function* girder(p) {
     p.mark('pinata');
     yield* p.clear(107, -161, 6);
+    p.mark('second shooter');
+    yield* p.walk(99.6, -164.8);
+    yield* p.hooks([hold(p, 4)], 88.6, -185.8, { up: true });
+    yield* p.until(() => p.s.shooters[1], 1, 'no shooter');
+    yield* p.leap(100, -188, { up: true });
     p.mark('door on the girder');
-    yield* p.walk(106, -165);
-    yield* p.walk(106, -182);
+    yield* p.walk(106, -186.4);
     yield* p.clear(106, -189.6, 4);
     p.mark('drawer');
+    if (p.show) yield* p.rip(111, -195.4);
     yield* p.walk(104, -196.4);
     yield* p.drawer(p.s.drawers[0], 104, -202.4);
   },
   function* trolley(p) {
-    const { s } = p;
+    const { s, h } = p;
     p.mark('cliff');
     yield* p.clear(98, -208, 6);
+    if (p.show) {
+      p.mark('taxi');
+      const [taxi] = kind(p, 'rotor', (f) => f.taxi);
+      yield* p.walk(114.6, -205.8);
+      yield* p.grab(taxi.grab);
+      yield* p.until(() => h.state === 'ground', 14, 'the taxi never got there');
+      yield* p.rip(142.4, -197);
+      yield* p.wait(0.4);
+      yield* p.ride(thing(p, 'cable')[0], 110, -205);
+    }
     p.mark('trolley');
     yield* p.walk(94, -208);
     const t = hold(p, 5);
-    yield* p.until(() => t.x < 84 && t.vx < -1, 8, 'the trolley never went');
-    yield* p.hooks([t], 58, -216);
+    yield* p.until(() => t.x > 82 && t.vx >= 0, 8, 'the trolley never came');
+    yield* p.hooks([t], 56, -217, { until: () => t.x < 73 });
     p.mark('the crane');
     yield* p.crane(kind(p, 'crane')[0]);
     p.mark('boom');
@@ -129,6 +151,15 @@ export const legs = [
     yield* p.walk(-47, -355);
   },
   function* press(p) {
+    if (p.show) {
+      p.mark("foreman's yard");
+      yield* p.walk(-52, -358.6);
+      yield* p.hooks([hold(p, 6)], -70, -358.6);
+      yield* p.clear(-77, -360, 6);
+      yield* p.rip(-79, -365);
+      yield* p.walk(-68, -358.6);
+      yield* p.hooks([hold(p, 6)], -49.6, -356.6);
+    }
     p.mark('press lift');
     yield* p.walk(-49.4, -356.6);
     yield* p.lifted(kind(p, 'thud')[3], -49, -365.6);
@@ -177,20 +208,29 @@ export const legs = [
     p.mark('trampoline');
     yield* p.clear(56.6, -433.6, 5);
     p.mark('conga line');
-    yield* p.walk(51.2, -432);
+    yield* p.walk(50.6, -432);
     yield* p.conga(19, -432);
     s;
   },
   function* cables(p) {
     p.mark('long cable');
     yield* p.clear(13.4, -431, 5);
+    if (p.show) {
+      yield* p.walk(12, -434.6);
+      yield* p.ride(thing(p, 'cable')[4], -1, -478, { off: 34, onto: thing(p, 'cable')[5] });
+      yield* p.ride(thing(p, 'cable')[5], -55, -497);
+      yield* p.walk(-55, -499);
+      yield* p.ride(thing(p, 'cable')[6], -38, -541);
+      return;
+    }
     yield* p.walk(16, -434.6);
     yield* p.ride(thing(p, 'cable')[3], -36, -543);
   },
   function* airship(p) {
     p.mark('airship');
-    yield* p.clear(-38, -549, 10);
-    yield* p.until(() => p.s.won.airship, 3, 'nobody opened the way');
+    yield* p.walk(-38, -545);
+    yield* p.airship(kind(p, 'airship')[0]);
+    yield* p.until(() => p.s.won.airship, 6, 'nobody opened the way');
     p.mark('three hooks');
     yield* p.walk(-38, -555.6);
     yield* p.hooks([8, 9, 10].map((i) => hold(p, i)), -38, -607, { up: true });
@@ -226,6 +266,15 @@ export const legs = [
     yield* p.hooks([hold(p, 11)], ...round(-7, 73));
     p.mark('door and nose');
     yield* p.clear(...round(-2, 72), 9);
+    if (p.show) {
+      p.mark('wardrobe');
+      const [grip] = p.s.grips;
+      yield* p.walk(...round(1.8, 71.6));
+      yield* p.swing(grip, ...round(13.4, 71));
+      yield* p.walk(...round(13.6, 70.6));
+      yield* p.walk(...round(11.8, 71));
+      yield* p.swing(grip, ...round(2.4, 71.2));
+    }
     p.mark('last drawer');
     yield* p.walk(...round(1.4, 71.2));
     yield* p.drawer(p.s.drawers[1], 1.4, -686);

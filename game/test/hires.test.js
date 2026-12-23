@@ -16,6 +16,21 @@ test('Oi: standing in front of the horn hurts, and it is told in time', () => {
   assert.ok(named(events, 'hurt')[0].at - named(events, 'wind')[0].at > 0.8);
 });
 
+test('Oi: whoever stands beside the mark is safe', () => {
+  const { s, foe } = meet('oi', 5);
+  let drawn = null;
+  const events = run(s, 6, () => {
+    foe.marks({ lane: (...a) => {
+      drawn = a;
+    } });
+    return { x: foe.phase === 'wind' && foe.p > 0.71 && Math.abs(s.hero.x) < SHOUT.wide / 2 + 0.6 ? 1 : 0 };
+  }, () => foe.phase === 'recover');
+  assert.equal(drawn[4], SHOUT.reach);
+  assert.equal(drawn[5], SHOUT.wide);
+  assert.equal(named(events, 'shout').length, 1);
+  assert.equal(s.hero.hits || 0, 0);
+});
+
 test('Oi: a clap sends it back and stuns everybody near him', () => {
   const { s, foe } = meet('oi', 5, [{ kind: 'boing', x: 3, y: 0, z: -7, yaw: 0 }]);
   const events = run(s, 8, () => ({ clap: foe.phase === 'strike' && foe.gap(s.hero) - foe.front < SHOUT.speed * 0.08 }), () => foe.phase === 'stun');
@@ -64,6 +79,16 @@ test('Conk: a fist sends the ball home and he goes with it', () => {
   assert.equal(named(events, 'conkBack').length, 1);
   assert.ok(foe.doomed || foe.dead);
   assert.equal(s.hero.hits || 0, 0);
+});
+
+test('Conk: on its way home the ball takes his friends along', () => {
+  const { s, foe } = meet('conk', 6, [{ kind: 'boing', x: 0.3, y: 0, z: -3.4, yaw: 0, sight: 0.1 }]);
+  foe.awake = true;
+  foe.ball = { x: 0, y: 1, z: -1 };
+  foe.sendBack(s);
+  run(s, 0.6);
+  const friend = s.foes.find((f) => f.kind === 'boing');
+  assert.ok(!friend || friend.doomed || friend.dead);
 });
 
 test('Conk: nobody punches, somebody gets hurt', () => {

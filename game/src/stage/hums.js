@@ -19,23 +19,28 @@ const SLOTS = [[-1.55, 1.75, 0.1], [1.6, 2.05, -0.25], [-0.5, 2.75, -1.1]];
 // What he sings. His breed decides, see render/rigs/hum.js for the bodies.
 const NOTES = [69, 78, 73, 71, 74];
 // What the ones without a cage are up to when nobody is looking.
-const ALONE = { hide: 'cower', deck: 'asleep', wig: 'sad', sandwich: 'whimper', anchor: 'strain', scarf: 'smug', conduct: 'hum', bully: 'smug', paint: 'hum' };
+const ALONE = { hider: 'count', painter: 'hum', sandwich: 'whimper', waiter: 'sad', anchor: 'strain', conductor: 'hum', dancer: 'smug', knitter: 'smug', wigstand: 'sad' };
+
+// Old Oom's breath. In, a moment of nothing, out, and a long rest.
+export const SNORE = { every: 7.2, in: 1.9, out: 2.25, end: 4.5 };
 
 export class Hums {
   constructor(stage, course) {
     this.stage = stage;
     this.party = 0;
+    this.itch = 0;
     this.crew = [];
     this.list = (course.hums || []).map((data, index) => this.make(data, index));
-    const named = (ids, all) => (ids || []).map((id) => all.find((o) => (o.data?.id ?? o.id) === id)).filter(Boolean);
-    this.scenes = (course.scenes || []).map((data) => new Scene(stage, data, named(data.foes, stage.foes), named(data.hums, this.list)));
+    // By id, or by its place in the course, which is what courseKit writes.
+    const cast = (who, all, at) => (who || []).map((id) => all.find((o) => (typeof id === 'number' ? o[at] : o.data.id) === id)).filter(Boolean);
+    this.scenes = (course.scenes || []).map((data) => new Scene(stage, data, cast(data.foes, stage.foes, 'place'), cast(data.hums, this.list, 'index')));
   }
 
   make(data, index) {
     const large = data.kind === 'large';
-    const size = large ? 1.9 : 1;
+    const size = large ? 2.5 : 1;
     const hum = {
-      ...data, data, index, large, free: false, state: data.held ? 'held' : 'idle', age: index * 0.7, act: '', p: 0, yaw: data.yaw || 0,
+      ...data, data, index, large, h: 1.3 * (large ? 1.64 : 1), free: false, state: data.held ? 'held' : 'idle', age: index * 0.7, act: '', p: 0, yaw: data.yaw || 0,
       mood: '', squash: 0, spin: 0, roll: 0, scale: 1, lookX: 0, lookY: 0, vx: 0, vy: 0, vz: 0, note: large ? 57 : NOTES[index % 5],
       sob: 9, wait: 1 + (index * 0.83) % 2.4, grab: 9, seen: false, hp: large ? 3 : 1, home: { x: data.x, y: data.y, z: data.z, yaw: data.yaw || 0 },
     };
@@ -81,12 +86,15 @@ export class Hums {
     hum.from = { x: hum.x, y: hum.y, z: hum.z, yaw: b?.yaw ?? hum.yaw, spin: hum.spin };
     if (caged) stage.emit({ type: 'cageBreak', kind: hum.held, x: hum.x, y: hum.y, z: hum.z, yaw: b?.yaw ?? 0, power: hum.large ? 2 : 1 });
     this.say('humFree', hum, { power: this.freed });
+    // Every one would be a nuisance. The first, and then now and again.
+    if (this.freed % 4 === 1) this.itch = 2.2;
   }
 
   tick(dt) {
     const { stage } = this;
     const { hero } = stage;
     for (const s of this.scenes) if (!s.over) s.tick(dt);
+    if (stage.course.oom && !stage.finale) this.snore(dt);
     const party = stage.boss?.kind === 'bruiser' && stage.course.ring;
     if (party && !this.party) this.gatherRound(stage.course.ring);
     for (const h of this.list) {
@@ -100,6 +108,15 @@ export class Hums {
     }
   }
 
+  // The hill under it all. He feels it when small ones come home.
+  snore(dt) {
+    const { stage } = this;
+    const { oom } = stage.course;
+    const say = (type, power) => stage.emit({ type, kind: 'oom', x: oom.x, y: oom.y + 60, z: oom.z, power });
+    if (stage.time % SNORE.every < dt) say('oomBreath', 1);
+    if (this.itch > 0 && (this.itch -= dt) <= 0) say('oomStir', this.freed / this.total);
+  }
+
   // ---- Waiting ----------------------------------------------------------------
 
   wait(h, dt) {
@@ -108,13 +125,21 @@ export class Hums {
     const d = hypot(hero.x - h.x, hero.y - h.y, hero.z - h.z);
     const trouble = stage.foes.some((f) => f.awake && !f.dead && !f.doomed && !f.numb && hypot(f.x - h.x, f.z - h.z) < 8);
     const close = d < SEEN && !trouble;
-    if (close && !h.seen && !h.joke) this.say('humCurious', h);
+    if (close && !h.seen && !ALONE[h.kind]) this.say('humCurious', h);
     h.seen = close;
-    const { joke } = h;
+    const alone = ALONE[h.kind];
     h.squash = h.sob < 1 ? 0.13 * abs(sin(h.sob * 3 * PI)) * (1 - h.sob) : 0;
     h.y = h.home.y;
+    // Nobody walks through a cage.
+    const room = 0.62 * (h.large ? 2.5 : 1) + 0.42;
+    const flat = hypot(hero.x - h.x, hero.z - h.z);
+    if (h.held && flat < room && abs(hero.y - h.y) < 1.4 && (hero.state === 'ground' || hero.state === 'air')) {
+      const k = room / (flat || 1);
+      hero.x = h.x + (hero.x - h.x || 1e-3) * k;
+      hero.z = h.z + (hero.z - h.z) * k;
+    }
     if (h.grab < 0.35) h.mood = 'startled';
-    else if (joke) h.mood = close && joke !== 'hide' ? 'curious' : ALONE[joke] || 'hum';
+    else if (alone) h.mood = close && h.kind !== 'hider' ? 'curious' : alone;
     else if (!h.held) h.mood = trouble ? 'cower' : close ? 'curious' : 'hum';
     else if (trouble) h.mood = 'cower';
     else if (close) {
@@ -124,12 +149,12 @@ export class Hums {
     } else h.mood = h.secret ? 'hum' : 'whimper';
     if (close || (h.held && d < 12)) this.turn(h, atan2(hero.x - h.x, hero.z - h.z), 5, dt);
     else this.turn(h, h.home.yaw, 3, dt);
-    if (joke === 'conduct') h.p = (stage.time / 1.2) % 1;
+    this.habit(h, close, dt);
     h.wait -= dt;
     if (h.wait <= 0 && d < HEAR + 6) {
       // A hidden one hums. That is how he is found.
       if (h.secret || !h.held) {
-        this.say(joke === 'hide' ? 'humCheer' : 'hum', h, { power: max(0, 1 - d / HEAR) });
+        this.say(h.kind === 'hider' ? 'humCheer' : 'hum', h, { power: max(0, 1 - d / HEAR) });
         h.wait = 2.6;
       } else if (h.mood === 'whimper') {
         this.say('whimper', h);
@@ -138,6 +163,25 @@ export class Hums {
       } else h.wait = 0.8;
     }
     if (!h.held && d < FOUND && !trouble && hero.hp > 0) this.release(h);
+  }
+
+  // What a hidden one does all day.
+  habit(h, close, dt) {
+    const beat = this.stage.time / 1.2;
+    h.p = beat % 1;
+    if (h.kind === 'conductor') {
+      // For an audience, one deep bow.
+      if (close) h.bow ??= 0;
+      if (h.bow < 1) {
+        h.bow = min(1, h.bow + dt / 1.1);
+        h.spin = 0.75 * sin(PI * h.bow);
+        h.mood = 'hum';
+      }
+    } else if (h.kind === 'dancer') {
+      // Everybody else is down when he is up.
+      h.y += 0.3 * abs(sin(((beat + 0.5) % 1) * PI));
+      h.roll = 0.16 * sin(beat * PI);
+    }
   }
 
   // ---- Free -------------------------------------------------------------------

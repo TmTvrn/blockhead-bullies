@@ -4,13 +4,18 @@ import * as T from 'three';
 import {makePrinter} from '../../ui/print.js';
 import {makeActor} from '../cast.js';
 import {makePip} from '../rigs/pip.js';
+import {HINTS} from './hints.js';
 
 const {max,min,tan,sin,cos,PI}=Math;
 const LENS=24;
 // phase, how far through it, how far he turns away, how far the lens looks up.
 const MOODS={
-  ready:['idle',0,.42,.06],laugh:['laugh',.35,.34,-.1],hurt:['ouch',.3,.5,.08],angry:['fume',.45,.3,.02],scared:['panic',.4,.42,.1],ko:['die',.6,.4,.12]
+  ready:['idle',0,.42,.06],laugh:['laugh',.35,.34,-.1],hurt:['ouch',.3,.5,.08],angry:['fume',.45,.3,.02],scared:['panic',.4,.42,.1],ko:['die',.42,.4,.05]
 };
+// What somebody never goes out without.
+const DRESS={bruiser:{stage:true,side:1,reach:0,both:false,fists:[true,true],strain:0,crown:true}};
+// Hats and crowns need headroom.
+const ROOM={bruiser:2.5,queen:2.5,bolt:2.1,timber:2};
 const faces=new Set(['face','eyes']);
 
 function limits(root,pick){
@@ -32,7 +37,9 @@ function headOf(root){
   root.traverse(m=>{if(m.isMesh&&faces.has(m.name)&&m.visible)face??=m;});
   if(!face)return null;
   const box=limits(root,m=>m===face),reach=box.getSize(new T.Vector3()).length();
-  return {center:box.getCenter(new T.Vector3()),reach};
+  // Wherever he turns it in this pose, the lens goes with him.
+  const e=face.matrixWorld.elements,l=Math.hypot(e[8],e[9],e[10])||1;
+  return {center:box.getCenter(new T.Vector3()),reach,yaw:Math.atan2(e[8],e[10]),pitch:Math.asin(max(-1,min(1,e[9]/l)))};
 }
 
 export function makePortraits(renderer){
@@ -58,27 +65,42 @@ export function makePortraits(renderer){
     if(!actor)cast.set(kind,actor=makeActor(kind));
     const [phase,p,yaw,pitch]=MOODS[mood]??MOODS.ready;
     // The first call after another mood eases over; the second one has arrived.
-    actor.pose({time:0,phase,p,move:'',mode:kind,yaw:0,extra:{}});
-    actor.pose({time:9.31,phase,p,move:'',mode:kind,yaw:0,extra:{}});
+    actor.pose({time:0,phase,p,move:'',mode:kind,yaw:0,extra:DRESS[kind]??{}});
+    actor.pose({time:9.31,phase,p,move:'',mode:kind,yaw:0,extra:DRESS[kind]??{}});
     const box=limits(actor.root),head=frame==='full'?null:headOf(actor.root);
     box.getCenter(middle);box.getSize(size);
     if(head){
-      middle.copy(head.center);
-      aim(middle,min(head.reach*1.75,max(size.x,size.y)*1.1),yaw,pitch);
+      middle.copy(head.center);middle.y+=head.reach*((ROOM[kind]??1.75)-1.75)*.32;
+      aim(middle,min(head.reach*(ROOM[kind]??1.75),max(size.x,size.y)*1.1),head.yaw+yaw,head.pitch*.6+pitch);
     }else aim(middle,max(size.y,size.x*.95)*1.12,yaw*.8,pitch-.06);
     return print(actor.root,px,{},[5,5,2.4]);
+  }
+  // One of his moves, whole, with whatever he needs for it.
+  function hintPicture(name,px){
+    const hint=HINTS[name],scene=new T.Group(),props=new T.Group();
+    for(const m of hint.props())props.add(m);
+    pip??=makePip();
+    pip.portrait(hint);
+    scene.add(pip.root,props);
+    const box=limits(scene);
+    box.getCenter(middle);box.getSize(size);
+    aim(middle,max(size.y,size.x*cos(hint.yaw)+size.z*sin(hint.yaw))*1.1,hint.yaw,hint.lift??.02);
+    const picture=print(scene,px,{shine:1},[5*sin(hint.yaw+.45),4.5,5*cos(hint.yaw+.45)]);
+    scene.remove(pip.root);
+    props.traverse(m=>{m.geometry?.dispose();m.material?.dispose();});
+    return picture;
   }
   function pipPicture(mood,px,frame){
     pip??=makePip();
     pip.portrait(mood);
     const full=frame==='full';
-    if(full){const box=limits(pip.root);box.getCenter(middle);box.getSize(size);}else pip.head.getWorldPosition(middle);
-    aim(middle,full?max(size.x,size.y)*1.12:2.05,.34,full?-.04:.04);
+    if(full){const box=limits(pip.root);box.getCenter(middle);box.getSize(size);}else{pip.head.getWorldPosition(middle);middle.y-=.05;}
+    aim(middle,full?max(size.x,size.y)*1.12:1.8,full?.1:-.1,-.04);
     return print(pip.root,px,{shine:1},[5,5,2.4]);
   }
 
   return {
-    pip:(mood='ready',px=256,frame='head')=>kindly('pip/'+mood+px+frame,()=>pipPicture(mood,px,frame)),
+    pip:(mood='ready',px=256,frame='head')=>kindly('pip/'+mood+px+frame,()=>HINTS[mood]?hintPicture(mood,px):pipPicture(mood,px,frame)),
     foe:(kind,mood='ready',px=256,frame='head')=>kindly(kind+'/'+mood+px+frame,()=>foePicture(kind,mood,px,frame)),
     dispose(){printer.dispose();kept.clear();cast.clear();pip?.dispose?.();pip=null;}
   };

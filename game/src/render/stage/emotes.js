@@ -54,7 +54,7 @@ const acts={
   startled:{life:.75,copies:[(t,p)=>[.03*sin(t*46)*(1-p),.12*(1-ease(p*4)),1.2,-.1]]},
   puzzled:{life:1.2,copies:[t=>[0,bob(t),1.1,.14*sin(t*4)]]},
   sulk:{life:2.2,copies:[t=>[.05*sin(t*2),bob(t*.5),1.1,0]]},
-  heart:{life:1.5,copies:[(t,p)=>[-.1+.12*sin(t*5),.1+.9*p,1,.18*sin(t*5)],(t,p)=>[.62+.1*sin(t*5+2),-.25+.8*p,.6,.3],(t,p)=>[-.72-.1*sin(t*4),-.3+.7*p,.48,-.3]]},
+  heart:{life:1.5,copies:[(t,p)=>[.12*sin(t*5),.35+.9*p,1.1,.18*sin(t*5)],(t,p)=>[1.25+.1*sin(t*5+2),-.25+.8*p,.6,.3],(t,p)=>[-1.2-.1*sin(t*4),-.4+.7*p,.5,-.3]]},
   grudge:{life:1.2,copies:[t=>[.5,.1,.92+.16*abs(sin(t*9)),.2]]},
   bulb:{life:1.1,copies:[t=>[0,bob(t),1.15,-.08]]},
   snore:{life:3,copies:[0,1,2].map(i=>t=>{const p=(t/2.1+i/3)%1;return [-.1+.95*p+.1*sin(p*9),-.45+1.6*p,(.3+.62*p)*clamp01(p*6)*clamp01((1-p)*6),.2*sin(p*7)];})},
@@ -88,9 +88,9 @@ export function makeEmotes({scene,reduce=false}){
   function near(list,e,far=1.6){
     let best=null;
     for(const f of list||[]){
-      if(f.dead||f.free&&e.type!=='humFree')continue;
+      if(f.dead)continue;
       const d=hypot(f.x-e.x,f.z-e.z);
-      if(d<far&&(!e.kind||!f.kind||f.kind===e.kind||e.type==='humFree')){far=d;best=f;}
+      if(d<far&&(!e.kind||!f.kind||f.kind===e.kind||e.type.startsWith('hum'))){far=d;best=f;}
     }
     return best;
   }

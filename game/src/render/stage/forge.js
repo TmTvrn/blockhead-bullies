@@ -49,6 +49,9 @@ export function rail(A, B, up = [0, 1, 0]) {
 export class Forge {
   constructor(room = 2048) {
     this.n = 0;
+    // Set while something is made that must never thin out before the lens.
+    this.solid = false;
+    this.whole = [];
     this.grow(room);
     this.m = new T.Matrix4();
     this.stack = [];
@@ -78,6 +81,7 @@ export class Forge {
     if (this.n === this.room) this.grow(this.room * 2);
     const { xyz, nrm, rgb } = this;
     const e = this.m.elements;
+    this.whole.push(this.solid ? 1 : 0);
     const i = this.n++ * 9;
     let j = i;
     for (const q of [a, b, d]) {
@@ -131,6 +135,7 @@ export class Forge {
     const n = cos(ry);
     const r = (a, b, e) => [x + a * n + e * s, y + b, z + e * n - a * s];
     this.hexa(col, [r(-u, -v, k), r(u, -v, k), r(u, -v, -k), r(-u, -v, -k), r(-u, v, k), r(u, v, k), r(u, v, -k), r(-u, v, -k)], top);
+    return this;
   }
 
   beam(col, A, B, w, h = w, top = col, up, ends = true) {
@@ -182,7 +187,7 @@ export class Forge {
         this.beam(web, f ? q(i, a, b) : q(i, a2, b2), f ? q(i + 1, a2, b2) : q(i + 1, a, b), bar * 0.85, bar * 0.85, web, undefined, false);
       }
     }
-    if (joints) for (let i = 0; i <= n; i++) for (const [a, b] of cor) this.box(ink, ...q(i, a, b), bar * 1.9, bar * 1.9, bar * 1.9);
+    if (joints) for (let i = 0; i <= n; i += joints === true ? 2 : joints) for (const [a, b] of cor) this.box(ink, ...q(i, a, b), bar * 1.9, bar * 1.9, bar * 1.9);
     return k;
   }
 
@@ -204,7 +209,8 @@ export class Forge {
     }
   }
 
-  // Even their chains are square. A link is a flat frame of 32 triangles.
+  // Even their chains are square. A link is a flat frame of 24 triangles, the
+  // walls inside the hole are left to the imagination.
   chain(col, A, B, s = 0.5, { colB = col, thick = 0.24 } = {}) {
     const k = rail(A, B);
     const n = max(1, round(k.l / (s * 0.74)));
@@ -224,7 +230,6 @@ export class Forge {
         this.quad(c, q(...o[g], t), q(...o[j], t), q(...e[j], t), q(...e[g], t));
         this.quad(c, q(...o[j], -t), q(...o[g], -t), q(...e[g], -t), q(...e[j], -t));
         this.quad(c, q(...o[j], t), q(...o[g], t), q(...o[g], -t), q(...o[j], -t));
-        this.quad(c, q(...e[g], t), q(...e[j], t), q(...e[j], -t), q(...e[g], -t));
       }
     }
   }
@@ -261,20 +266,22 @@ export class Forge {
       const b = flat[(i + 1) % flat.length];
       this.quad(col, [a.x, a.y, z], [b.x, b.y, z], [b.x, b.y, z + d], [a.x, a.y, z + d]);
     });
+    return this;
   }
 
-  geometry() {
+  geometry({ floors = false } = {}) {
     const g = new T.BufferGeometry();
     const cut = (k) => new T.BufferAttribute(this[k].slice(0, this.n * 9), 3);
     g.setAttribute('position', cut('xyz'));
     g.setAttribute('normal', cut('nrm'));
     g.setAttribute('color', cut('rgb'));
+    if (floors) g.setAttribute('whole', new T.BufferAttribute(Uint8Array.from({ length: this.n * 3 }, (_, i) => this.whole[Math.floor(i / 3)]), 1));
     g.computeBoundingSphere();
     return g;
   }
 
-  mesh(material, { cast = true, receive = true } = {}) {
-    const m = new T.Mesh(this.geometry(), material);
+  mesh(material, { cast = true, receive = true, floors = false } = {}) {
+    const m = new T.Mesh(this.geometry({ floors }), material);
     m.castShadow = cast;
     m.receiveShadow = receive;
     return m;

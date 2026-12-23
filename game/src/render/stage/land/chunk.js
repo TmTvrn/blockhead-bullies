@@ -2,23 +2,24 @@
 // hem and a row of stitches. Below it the land is cut open like a fruit.
 import { valley } from '../../../core/valley.js';
 import { PRINT, TRIM, onTrim } from './print.js';
-import { blend, grown, inset, moved, paint, shade, sides, sized, turns } from './shape.js';
+import { blend, cut, grown, moved, paint, shade, sides, sized, smooth, turns } from './shape.js';
 
-const { max, min, round } = Math;
+const { PI, cos, hypot, max, min, round, sin } = Math;
 const SHARP = 0.6;
 const LIP = 0.32;
 const HEM = 1.02;
 const v = valley;
 
 const SKINS = {
-  lawn: { top: v.lawn, lip: v.lawnLip, print: PRINT.petals, size: 4.4, short: v.lawnLip, long: v.hem, stitch: true },
-  stone: { top: v.stone, lip: v.stoneLip, print: PRINT.fans, size: 4.4, short: v.stoneLip, long: v.terra },
-  clay: { top: v.path, lip: v.stoneLip, print: PRINT.fans, size: 4.4, short: v.stoneLip, long: v.fleshDeep },
+  lawn: { top: v.lawn, lip: v.lawnLip, print: PRINT.petals, size: 2.7, short: v.lawnLip, long: v.hem, stitch: true },
+  stone: { top: v.stone, lip: v.stoneLip, print: PRINT.fans, size: 3.4, short: v.stoneLip, long: v.terra },
+  wound: { top: [v.flesh, v.fleshDeep], lip: v.pith, print: PRINT.fans, size: 3.4, short: v.pith, long: v.terra },
+  clay: { top: v.path, lip: v.stoneLip, print: PRINT.fans, size: 3.4, short: v.stoneLip, long: v.fleshDeep },
 };
 
 // Walks round an outline side by side. `u` counts `step` metres along it and
 // starts afresh at every real corner, so a pattern is never folded in half.
-function* round_(poly, step) {
+function* around(poly, step) {
   const n = poly.length;
   const bend = turns(poly);
   const len = sides(poly);
@@ -37,6 +38,52 @@ function* round_(poly, step) {
   }
 }
 
+// A row of half circles cut from cloth, `wide` metres each, hanging from the
+// loop at `y`. Real corners start a fresh one, so none is folded round them.
+function scallops(sheet, loop, at, y, wide, tall, k, { steps = 5, all = true } = {}) {
+  const bend = turns(loop);
+  const len = sides(loop);
+  const n = loop.length;
+  const first = max(0, bend.findIndex((a) => a > SHARP));
+  for (let done = 0; done < n;) {
+    const run = [];
+    let total = 0;
+    do {
+      const i = (first + done) % n;
+      run.push([i, total]);
+      total += len[i][3];
+      done++;
+    } while (done < n && bend[(first + done) % n] <= SHARP);
+    const count = max(1, round(total / wide));
+    const w = total / count;
+    let j = 0;
+    const spot = (s) => {
+      while (j > 0 && run[j][1] > s) j--;
+      while (j < run.length - 1 && run[j + 1][1] <= s) j++;
+      const [i, from] = run[j];
+      const a = loop[i];
+      const b = loop[(i + 1) % n];
+      const u = min(1, (s - from) / len[i][3]);
+      return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    };
+    for (let c = 0; c < count; c++) {
+      const mid = spot((c + 0.5) * w);
+      const [nx, nz] = len[run[j][0]];
+      // Nobody ever sees the far side of the lower rows.
+      if (!all && nz < -0.35) continue;
+      const face = [nx, 0, nz];
+      const hub = at(mid, y);
+      let last = null;
+      for (let q = 0; q <= steps; q++) {
+        const a = PI * q / steps;
+        const p = at(spot((c + 0.5 - 0.5 * cos(a)) * w), y + sin(a) * tall);
+        if (last) sheet.tri(hub, p, last, k, undefined, [face, face, face]);
+        last = p;
+      }
+    }
+  }
+}
+
 // Which way a wall faces at each end of a side. Round land shades smoothly.
 function facing(poly) {
   const n = sides(poly);
@@ -46,24 +93,27 @@ function facing(poly) {
     const p = n[(i + n.length - 1) % n.length];
     const x = p[0] + n[i][0];
     const z = p[1] + n[i][1];
-    const l = Math.hypot(x, z) || 1;
+    const l = hypot(x, z) || 1;
     return [x / l, 0, z / l];
   };
   return poly.map((_, i) => [at(i, i), at((i + 1) % n.length, i)]);
 }
 
-// `solid` is a course solid. `foot` is how far down its column has to reach,
-// if it stands on one. Returns how low the piece hangs.
-export function cutChunk(sheet, solid, foot = null) {
+// `solid` is a course solid. `foot` is how far down its column has to reach, if
+// it stands on one. `body` gets everything that throws a shadow, `lace` the
+// trimmings. A `slab` ends where its depth says and hangs no lower.
+export function cutChunk({ body: sheet, lace }, solid, { foot = null, slab = false } = {}) {
   const { x, z, gx = 0, gz = 0, top } = solid;
   const skin = SKINS[solid.skin] || SKINS.lawn;
-  const poly = moved(solid.poly, x, z);
+  // A round lawn is drawn a little rounder than it is walked on.
+  const shape = solid.round ? smooth(solid.poly, 0.06) : solid.poly;
+  const poly = moved(shape, x, z);
   const h = (px, pz) => top + gx * (px - x) + gz * (pz - z);
   const at = (p, down) => [p[0], h(p[0], p[1]) - down, p[1]];
 
   // ---- The top, all of it exactly as high as Pip's boots.
   const band = (a, b, colour, trim) => {
-    for (const s of round_(a, trim ? 0.86 : 1)) {
+    for (const s of around(a, trim ? 0.86 : 1)) {
       const { i, j } = s;
       const lean = (p, q, near) => (near ? s.per * ((p[0] - q[0]) * -s.n[1] + (p[1] - q[1]) * s.n[0]) : 0);
       const uv = trim && [
@@ -87,8 +137,9 @@ export function cutChunk(sheet, solid, foot = null) {
   if (solid.round && thin > 2.6) {
     // Rings that follow the outline, like a tree's.
     let d = thin - edge - 0.62;
+    const full = smooth(solid.poly);
     for (let i = 0; d > 1.7; i++, d -= 1.35) {
-      const next = grown(inner, -1.35);
+      const next = moved(sized(full, (d - 1.35) / thin), x, z);
       band(inner, next, i % 2 ? second : ground);
       inner = next;
     }
@@ -99,22 +150,28 @@ export function cutChunk(sheet, solid, foot = null) {
   // ---- The cloth over the edge.
   const wall = (a, ya, b, yb, ka, kb = ka, trim = null, step = 1) => {
     const face = facing(a);
-    for (const s of round_(a, step)) {
+    for (const s of around(a, step)) {
       const { i, j } = s;
       const uv = trim ? [onTrim(trim, s.u0, 0), onTrim(trim, s.u0, 1), onTrim(trim, s.u1, 1), onTrim(trim, s.u1, 0)] : undefined;
       const [p, q] = face[i];
       sheet.quad(at(a[i], ya), at(b[i], yb), at(b[j], yb), at(a[j], ya), ka === kb ? ka : [ka, kb, kb, ka], uv, [p, p, q, q]);
     }
   };
-  const lace = (loop, y, tall, colour, step = HEM, flare = 0.03) => wall(loop, y, grown(loop, flare), y + tall, paint(colour), paint(colour), TRIM.scallop, step);
   const deep = solid.depth;
   const small = min(1, deep / 1.6);
-  wall(poly, 0, poly, 0.13 * small, paint(skin.lip));
-  lace(grown(poly, 0.07), 0.06 * small, 0.52 * small, skin.short, HEM, 0.03);
-  lace(grown(poly, 0.035), 0.1 * small, 0.98 * small, skin.long, HEM, 0.025);
+  // The lip curls over, and two rows of cloth hang from it.
+  const curl = grown(poly, 0.07);
+  const row = (loop, y, cloth, tall, k) => {
+    wall(loop, y, loop, y + cloth, k);
+    scallops(lace, loop, at, y + cloth, HEM, tall, k);
+  };
+  wall(poly, 0, curl, 0.05 * small, paint(skin.lip));
+  row(curl, 0.05 * small, 0.16 * small, 0.34 * small, paint(skin.short));
+  row(grown(poly, 0.035), 0.1 * small, 0.42 * small, 0.42 * small, paint(skin.long));
 
   // ---- The fruit.
-  const tail = foot === null ? min(4.4, 1.2 + wide * 0.24) : 0;
+  const tail = foot === null && !slab ? min(4.4, 1.2 + wide * 0.24) : 0;
+  const hangs = foot === null && !slab;
   const total = deep + tail;
   const layers = [
     { k: v.pith, h: 0.26, w: 1 },
@@ -125,7 +182,7 @@ export function cutChunk(sheet, solid, foot = null) {
   ];
   let y = 0;
   layers.forEach((l, i) => {
-    const loop = moved(sized(solid.poly, foot === null ? l.w : 1 - (1 - l.w) * 0.5), x, z);
+    const loop = moved(sized(solid.poly, hangs ? l.w : 1 - (1 - l.w) * 0.4), x, z);
     const next = layers[i + 1];
     const tall = total * l.h;
     const k = paint(l.k);
@@ -133,26 +190,23 @@ export function cutChunk(sheet, solid, foot = null) {
     const breath = min(0.55, tall * 0.4);
     wall(loop, y, loop, y + breath, shade(k, i ? 0.62 : 0.5), k);
     wall(loop, y + breath, loop, y + tall, k, k, l.seeds && tall > 0.7 ? TRIM.seeds : null, 1.15);
-    if (next || foot === null) lace(grown(loop, 0.03), y + tall - 0.12, min(0.8, tall * 0.7), k, 1.02 + i * 0.16, -0.02);
+    if (next || hangs) scallops(lace, grown(loop, 0.015), at, y + tall - 0.02, 1.1 + i * 0.22, min(0.66, tall * 0.6), k, { steps: 4, all: false });
     y += tall;
-    const floor = moved(sized(solid.poly, l.w), x, z).reverse();
-    sheet.flat(floor.map((p) => p), (px, pz) => h(px, pz) - y, shade(l.k, 0.55));
+    const floor = loop.slice().reverse();
+    sheet.flat(floor, (px, pz) => h(px, pz) - y, shade(l.k, 0.55));
   });
-  if (foot === null) return top - y - 0.8;
+  if (foot === null) return;
 
   // ---- The column it still stands on, wrapped in the same cloth.
   const bands = [v.core, v.terra, v.core, v.coreDeep];
   const low = top - y;
-  const waist = 0.72;
+  const loop = moved(sized(solid.poly, 0.76), x, z);
   bands.forEach((k, i) => {
     const a = low - (low - foot) * i / bands.length;
     const b = low - (low - foot) * (i + 1) / bands.length;
-    const w = waist + 0.06 * i;
-    const loop = moved(sized(solid.poly, w), x, z);
     wall(loop, top - a, loop, top - b, paint(k), blend(k, v.floor, 0.35));
-    if (i < bands.length - 1) lace(grown(loop, 0.05), top - b - 0.4, 1.5, k, 2, 0);
+    if (i < bands.length - 1) scallops(lace, grown(loop, 0.06), at, top - b - 0.05, 2.2, 1.1, paint(k), { steps: 4, all: false });
   });
-  return foot;
 }
 
 // Boards on two beams.
@@ -168,10 +222,8 @@ export function cutPlank(sheet, solid) {
   for (let i = 0; i < n; i++) {
     const a = (long ? min(...xs) : min(...zs)) + (long ? w : d) * i / n + 0.03;
     const b = a + (long ? w : d) / n - 0.06;
-    const board = inset(poly.map((p) => p), 0).filter(Boolean);
-    const strip = long
-      ? board.map((p) => [min(b, max(a, p[0])), p[1]])
-      : board.map((p) => [p[0], min(b, max(a, p[1]))]);
+    const strip = long ? cut(cut(poly, 1, 0, b), -1, 0, -a) : cut(cut(poly, 0, 1, b), 0, -1, -a);
+    if (strip.length < 3) continue;
     const k = paint(v.plank[i % 2]);
     sheet.flat(strip, h, k);
     strip.forEach((p, j) => {
@@ -181,8 +233,8 @@ export function cutPlank(sheet, solid) {
     });
   }
   for (const side of [-0.32, 0.32]) {
-    const u = long ? w * 0.48 : 0.16;
-    const t = long ? 0.16 : d * 0.48;
+    const u = long ? w * 0.4 : 0.16;
+    const t = long ? 0.16 : d * 0.4;
     const cx = x + (long ? 0 : w * side);
     const cz = z + (long ? d * side : 0);
     const beam = [[cx - u, cz - t], [cx + u, cz - t], [cx + u, cz + t], [cx - u, cz + t]];

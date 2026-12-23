@@ -8,7 +8,7 @@ import { Stage } from '../src/stage/stage.js';
 // side by side.
 const course = buildCourse();
 
-for (const from of [1, 2, 3, 5, 6, 8, 9]) {
+for (const from of [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]) {
   test(`from bell ${from} to the next leg`, () => {
     const s = new Stage(course, { from });
     const p = new Pilot(s, { from });

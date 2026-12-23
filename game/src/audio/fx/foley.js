@@ -170,6 +170,35 @@ export const FOLEY = {
   liftStop: [0.18, 0.9, 2, (k) => { k.tone(0, 104, 52, 0.4, 0.5, { partials: [1, 0.7, 0.5, 0.3], decay: 0.8 }); kick(k, 0.36, 0.9, 1); k.clip(0.36, 'drumA', 0.3, 0.5); k.struck(0.36, 170, 'girder', 0.4, { ring: 0.3 }); k.tumble(0.4, 5, 0.3, 1200, 'link', 0.2); }],
   rumble: [0.16, 4, 1, (k) => { k.air(0, 3.8, 1, [90, 190, 110], { q: 0.8, attack: 1, decay: 0.8, rough: 0.6 }); k.air(0, 3.8, 0.4, [380, 520, 300], { q: 0.8, attack: 1.2, decay: 1, rough: 0.9 }); k.tumble(0.8, 16, 2.6, 560, 'stone', 0.25); }],
 
+  // --- A megaphone, a net and a ball on a chain.
+  megaphone: [0.14, 0.75, 2, (k) => { k.thud(0, 120, 0.7, 0.1); k.clip(0, 'blat', 0.35, 1.05, { dur: 0.5 }); k.struck(0, 540, 'hollow', 0.5, { ring: 1.2 }); k.air(0, 0.6, 0.5, [900, 1700, 700], { q: 1, attack: 0.005, rough: 0.6, decay: 2 }); }],
+  // His own voice comes home. Low enough to be funny and not a dentist's drill.
+  feedback: [0.1, 1.15, 2, (k) => { k.tone(0, 420, 1180, 1, 0.8, { bend: 0.16, attack: 0.03, decay: 0.7, partials: [1, 0.25, 0.1], vib: 0.02, vibRate: 13 }); k.tone(0.04, 432, 1205, 0.96, 0.6, { bend: 0.16, attack: 0.05, decay: 0.7, partials: [1, 0.2] }); k.tone(0.95, 900, 180, 0.17, 0.5, { partials: rubber }); k.struck(0, 540, 'hollow', 0.3); }],
+  ladder: [0.13, 1, 2, (k) => { k.creak(0, 0.24, 0.6, [40, 90], 520, 'link', { ring: 0.4 }); for (const t of [0.26, 0.31]) { k.struck(t, k.near(410, 0.1), 'iron', 0.7, { ring: 0.6 }); k.clip(t, 'anvil', 0.1, 0.8, { tail: 0.15 }); } k.thud(0.27, 95, 0.8, 0.14); k.tumble(0.36, 6, 0.4, 900, 'link', 0.3); }],
+  net: [0.13, 0.55, 3, (k) => { k.clip(0, 'slapB', 0.4, 0.7); k.thud(0, 115, 0.6, 0.1); k.air(0, 0.2, 0.9, [3200, 900], { q: 0.6, rough: 0.9, decay: 3 }); k.struck(0, 420, 'wood', 0.4); k.tumble(0.04, 5, 0.2, 1100, 'crate', 0.15); }],
+  hooded: [0.11, 0.6, 2, (k) => { swish(k, 0, 0.16, 0.7, 600, 2600, 900); k.air(0.13, 0.2, 0.8, [1900, 500], { q: 0.7, rough: 0.8, decay: 3 }); k.tone(0.14, 640, 150, 0.22, 0.5, { partials: rubber }); k.struck(0.14, 240, 'hollow', 0.5); }],
+  // Fist against iron: it rings, it goes, it arrives.
+  ballPunch: [0.24, 1.7, 2, (k) => { const f = hz(60); k.clip(0, 'slapA', 0.4, 0.8); kick(k, 0, 1, 1); k.thud(0, 72, 1, 0.2); k.struck(0.002, f, 'bell', 0.75, { ring: 1.3, spread: 0.01 }); k.struck(0.002, f / 2, 'girder', 0.4, { ring: 0.8 }); swish(k, 0.03, 0.27, 0.6, 500, 3200, 1800); k.tumble(0.03, 7, 0.24, 1300, 'link', 0.18); }, 60],
+  helmet: [0.22, 1.4, 2, (k) => { const f = hz(67); k.thud(0, 84, 1, 0.16); k.clip(0, 'cowbell', 0.35, 0.7); k.struck(0, f, 'bell', 0.8, { ring: 1.1, spread: 0.01 }); k.tone(0.02, f, f, 0.9, 0.3, { vib: 0.03, vibRate: 11, decay: 3, partials: [1, 0.3] }); k.struck(0, 260, 'hollow', 0.5); }, 67],
+  chainOut: [0.1, 0.6, 3, (k) => { swish(k, 0, 0.45, 0.8, 260, 1500, 600); k.tumble(0, 12, 0.45, 1250, 'link', 0.4); }],
+
+  // --- A tin pig full of hot air, and a road roller with teeth.
+  leak: [0.09, 2.2, 3, (k) => { k.clip(0, 'tink', 0.25, 1.1); k.snap(0, 0.5, 3000); const f = k.rnd(1500, 1900); k.air(0, 2, 0.7, [f * 1.3, f, f * 0.7], { q: 5, attack: 0.02, decay: 1.4 }); k.air(0, 2, 0.35, [3200, 2000], { q: 0.7, attack: 0.02, decay: 1.8 }); k.tone(0.02, f * 0.62, f * 0.4, 1.8, 0.22, { vib: 0.05, vibRate: 9, attack: 0.05, decay: 1.4 }); }],
+  // A balloon, let go of. It gets faster and higher and ruder.
+  raspberry: [0.15, 2.95, 2, (k) => {
+    let t = 0;
+    while (t < 2.75) { const x = t / 2.75, g = 0.75 + 0.25 * Math.sin(t * 9); k.struck(t, k.near(260 + 420 * x, 0.05), 'hollow', 0.5 * g, { ring: 0.35 }); k.thud(t, 120 + 120 * x, 0.55 * g, 0.022); t += 1 / ((24 + 40 * x) * (1 + 0.22 * Math.sin(t * 7.3))); }
+    k.tone(0, 105, 390, 2.75, 0.5, { partials: [1, 0.8, 0.7, 0.5, 0.4, 0.3, 0.2], vib: 0.12, vibRate: 1.9, attack: 0.05, decay: 0.2 });
+    k.air(0, 2.8, 0.4, [900, 1700, 3000], { q: 0.8, attack: 0.05, decay: 0.1, flutter: 0.8, rate: 30 });
+  }],
+  // Road, by the mouthful. Heard five times a second, so it is only a biscuit.
+  munch: [0.075, 0.24, 6, (k) => { const f = k.rnd(0.85, 1.15); k.thud(0, 100 * f, 0.7, 0.07); k.struck(0, 330 * f, 'stone', 0.9); k.air(0, 0.09, 0.7, [1500 * f, 600], { q: 0.7, rough: 0.9, decay: 3 }); for (let i = 0; i < 4; i++) k.struck(0.02 + 0.1 * k.rnd(0, 1), k.near(700 * f, 0.3), 'stone', 0.4); }],
+
+  // --- The hat comes off a hill.
+  gale: [0.24, 2.6, 1, (k) => { k.air(0, 0.5, 1.1, [5200, 1500], { q: 0.6, attack: 0.004, decay: 3 }); kick(k, 0.01, 1.2, 0.7); k.thud(0.01, 46, 1.2, 0.6); k.clip(0.01, 'bark', 0.4, 0.55); k.clip(0.06, 'blatLow', 0.35, 0.7); k.air(0.1, 2.4, 0.8, [2400, 900, 300], { q: 0.6, attack: 0.05, decay: 2.4, rough: 0.5 }); }],
+  hatSlide: [0.15, 3.6, 1, (k) => { k.creak(0, 2.7, 0.9, [9, 46], 170, 'girder', { ring: 0.5 }); k.air(0, 3.2, 0.6, [200, 520, 160], { q: 0.7, attack: 0.3, decay: 1, rough: 0.8 }); k.tumble(0.3, 12, 2.4, 420, 'girder', 0.3); k.tumble(0.6, 16, 2.4, 1300, 'link', 0.2); k.tone(2.4, 520, 130, 1.1, 0.35, { partials: rubber, attack: 0.1, decay: 1 }); }],
+  toy: [0.085, 0.45, 4, (k) => { const f = k.rnd(0.94, 1.08); k.tone(0, 720 * f, 1240 * f, 0.1, 0.8, { attack: 0.006, partials: [1, 0.5, 0.45, 0.2], decay: 0.6 }); k.tone(0.12, 1080 * f, 620 * f, 0.17, 0.6, { attack: 0.012, partials: [1, 0.5, 0.4, 0.2], decay: 1.3 }); k.air(0, 0.25, 0.16, [2600, 1500], { q: 1.4 }); }],
+
   // --- The King's own drawer.
   fistOff: [0.17, 0.7, 2, (k) => { k.tone(0, 420, 130, 0.12, 0.6); k.struck(0.03, 300, 'hollow', 1); k.clip(0.03, 'slapA', 0.35, 0.7); sproing(k, 0.05, 190, 0.45, 0.5); }],
   fistOut: [0.18, 0.7, 2, (k) => { sproing(k, 0, 130, 0.4, 0.6); swish(k, 0, 0.45, 1, 200, 1800, 400); k.thud(0, 70, 0.8, 0.16); }],

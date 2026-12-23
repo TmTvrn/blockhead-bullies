@@ -29,3 +29,25 @@ export function record(id, run) {
   save(`best.${id}`, JSON.stringify(now));
   return { was, now, fresh };
 }
+
+// ---- A run that goes on another day -------------------------------------------
+
+// A course that has been rebuilt since cannot use what was kept.
+const print = (c) => [c.solids, c.foes, c.hums, c.marbles, c.bells, c.things].map((l) => l.length).join('.');
+
+export function keep(id, course, stage) {
+  save(`run.${id}`, JSON.stringify({ print: print(course), at: stage.checkpoint, stage: stage.snapshot() }));
+}
+
+export function recall(id, course) {
+  try {
+    const kept = JSON.parse(load(`run.${id}`) || 'null');
+    return kept?.print === print(course) ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+export function forget(id) {
+  save(`run.${id}`, '');
+}

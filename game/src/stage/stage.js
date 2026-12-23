@@ -59,8 +59,16 @@ export class Stage {
     this.movers = this.solids.filter((s) => s.path);
     this.swaps = this.solids.filter((s) => s.swap !== undefined);
     for (const s of this.swaps) s.on = s.swap === 0;
-    this.foes = course.foes.map(makeFoe);
-    for (const f of this.foes) if (f.solid) this.solids.push(f.solid);
+    // Off the rails nobody who has been beaten comes back.
+    this.beaten = course.roam ? new Set(keep?.beaten) : null;
+    this.foes = [];
+    course.foes.forEach((o, i) => {
+      if (this.beaten?.has(i)) return;
+      const foe = makeFoe(o);
+      foe.place = i;
+      this.foes.push(foe);
+      if (foe.solid) this.solids.push(foe.solid);
+    });
     this.shots = [];
     this.waves = [];
     this.loose = [];
@@ -93,6 +101,7 @@ export class Stage {
     this.camera.find(this.hero);
     this.camera.tick(this, STEP);
     this.act = this.actAt(this.camera.spot.s);
+    this.acts = new Set([this.act]);
     this.populate();
     this.rules.begin?.();
   }
@@ -104,6 +113,7 @@ export class Stage {
       shooters: this.shooters, learned: this.learned, kos: this.kos, clock: this.clock,
       falls: this.hero.falls || 0, catches: this.hero.catches || 0, hits: this.hero.hits || 0,
       things: this.things.save(), hums: this.hums.save(), rules: this.rules.save?.(),
+      ...(this.beaten ? { beaten: [...this.beaten], bells: this.bells.map((b) => b.rung) } : {}),
     };
   }
 
@@ -118,6 +128,7 @@ export class Stage {
     this.past = k;
     if (k.things) this.things.load(k.things);
     if (k.hums) this.hums.load(k.hums);
+    if (k.bells) this.bells.forEach((b, i) => { b.rung = k.bells[i]; });
     this.rules.load?.(k.rules);
   }
 
@@ -219,6 +230,7 @@ export class Stage {
     // Two of a kind are still two people. The sounds keep them apart.
     const who = e.foe || this.speaker;
     if (who?.kind) e.id ??= who.uid ??= ++this.uids;
+    if (e.type === 'ko' && this.beaten && e.foe?.place !== undefined && !e.foe.data.again) this.beaten.add(e.foe.place);
     this.events.push(e);
     this.run.event(e);
     this.hums.event(e);
@@ -741,7 +753,7 @@ export class Stage {
             sendHome(this);
             h.inv = max(h.inv, 0.35);
             this.shatter(s);
-          } else if (this.blow(s.from || s, { push: 8, at: s, silent: true }) === 'hurt') this.shatter(s);
+          } else if (this.blow(s.from || s, { push: 8, at: s, silent: true, dmg: s.dmg }) === 'hurt') this.shatter(s);
         }
       }
       if (s.dead) continue;
@@ -828,13 +840,15 @@ export class Stage {
     for (const b of this.bells) {
       b.age += dt;
       const d = hypot(b.x - h.x, b.z - h.z);
-      if (b.rung || d > 5.2 || abs(b.y - h.y) > 3 || h.state === 'fly') continue;
+      // Along a line a bell rings once. Where he can come and go it rings
+      // whenever he has been to another one in between.
+      if (b.rung && (this.rail || this.checkpoint === b.index) || d > 5.2 || abs(b.y - h.y) > 3 || h.state === 'fly') continue;
       b.rung = true;
       b.age = 0;
       // Nobody has to walk up to it. A mitten pops over and taps it in passing.
       const m = isFree(h) && this.mitts.find((o) => o.phase === 'dock');
       if (m) launch(this, m, { x: b.x, y: b.y + 1.7, z: b.z }, { range: max(1, d - 0.3) });
-      this.checkpoint = max(this.checkpoint, b.index);
+      this.checkpoint = this.rail ? max(this.checkpoint, b.index) : b.index;
       h.hp = h.max;
       this.emit({ type: 'checkpoint', x: b.x, y: b.y, z: b.z, power: b.index });
     }
@@ -903,9 +917,11 @@ export class Stage {
       this.hint = h.stretch > 0.92 ? { hint: 'release', text: 'Let go!' } : { hint: 'sling', text: 'Stretch the yarn' };
     }
     const act = this.actAt(this.camera.spot.s);
-    if (act > this.act && h.state !== 'fly') {
+    // On the rails there is no way back. Elsewhere only the first visit counts.
+    if (h.state !== 'fly' && (this.rail ? act > this.act : act !== this.act)) {
       this.act = act;
-      this.emit({ type: 'act', x: h.x, y: h.y, z: h.z, power: act });
+      if (!this.acts.has(act)) this.emit({ type: 'act', x: h.x, y: h.y, z: h.z, power: act });
+      this.acts.add(act);
     }
     if (this.crown) this.dropCrown(dt);
     if (h.state === 'dead' && this.status === 'live' && h.age > 1.5) this.status = 'dead';
@@ -914,10 +930,20 @@ export class Stage {
   actAt(s) {
     const { acts } = this.course;
     let n = 0;
-    // Off the rails, a place is wherever Pip is closest to.
-    if (!this.rail) return this.camera.zone ?? 0;
+    // Off the rails, a place is wherever Pip is closest to. Once the way is
+    // open, morning comes, and every place has a second page for that.
+    if (!this.rail) return (this.camera.zone ?? 0) + (this.won?.rescue ? this.course.dawn || 0 : 0);
     for (let i = 0; i < acts.length; i++) if (s >= this.rail.at[acts[i].at]) n = i;
     return n;
+  }
+
+  // Hands empty, chest out, facing whoever is watching.
+  bow() {
+    const h = this.hero;
+    h.carry = null;
+    setState(h, 'win');
+    h.vx = h.vz = 0;
+    h.yaw = this.camera.yaw;
   }
 
   // Up it goes, over and over, and there is only one bare head up here.
@@ -964,7 +990,7 @@ export class Stage {
       charged: h.charged / CLAP.charge, carrying: !!h.carry, checkpoint: this.checkpoint, time: this.clock,
       flow: this.run.value, combo: this.run.combo, freed: this.hums.freed, hums: this.hums.total,
       mode: this.rules.view?.() || null,
-      boss: b ? { name: b.title, hp: b.hp, max: b.max, phase: b.round, open: !!b.open } : null,
+      boss: b ? { kind: b.kind, name: b.title, hp: b.hp, max: b.max, phase: b.round, open: !!b.open } : null,
     };
   }
 }

@@ -3,6 +3,8 @@
 // belong to one screen only are framed here.
 import * as T from 'three';
 import { makeActor } from '../render/cast.js';
+import { BREEDS, Hum } from '../render/rigs/hum.js';
+import { Soup } from '../render/rigs/humBake.js';
 import { makePip } from '../render/rigs/pip.js';
 import { makePortraits } from '../render/stage/portraits.js';
 import { makePrinter } from './print.js';
@@ -31,16 +33,19 @@ export function makeStickers(renderer) {
     if (!made.has(key)) made.set(key, make());
     return made.get(key);
   };
-  const SIZES = { page: [820, 'full'], card: [900, 'full'], full: [420, 'full'], face: [300, 'head'], thumb: [190, 'head'] };
+  const SIZES = { page: [820, 'full'], card: [900, 'full'], full: [420, 'full'], face: [300, 'head'], thumb: [190, 'head'], hint: [250] };
 
   // Pip bursting through the title, his near fist apart so that it can move.
   const burst = () => once('burst', () => {
     const pip = makePip();
     const root = pip.portrait('lunge');
-    const shot = { root, camera: lens([-0.25, 0.95, 3.5], [0, 0.82, 0], 45, -0.08), w: 1500, h: 1300, sun: [5, 6, 3.4] };
+    const near = pip.mitts[0];
+    const shot = { root, camera: lens([-0.25, 0.95, 3.5], [0, 0.82, 0], 45, -0.08), w: 1800, h: 1300, sun: [5, 6, 3.4] };
     const look = { shine: 1, cut: 0, pitch: 0.0105, outline: 0.0085, line: 0.0018 };
-    const body = print({ ...shot, only: (o) => !within(o, pip.mitts[0]) }, look);
-    const fist = print({ ...shot, only: (o) => within(o, pip.mitts[0]) }, look);
+    const fist = print({ ...shot, only: (o) => within(o, near) }, look);
+    near.visible = false;
+    pip.sync();
+    const body = print(shot, look);
     pip.dispose();
     return { body, fist };
   });
@@ -49,6 +54,25 @@ export function makeStickers(renderer) {
     pip: (mood, size = 'face') => people.pip(mood, ...SIZES[size]),
     foe: (kind, mood = 'ready', size = 'face') => people.foe(kind, mood, ...SIZES[size]),
     burst,
+    // Where his crown sits in that picture, in shares of its height from the
+    // middle, and how far his head is tipped.
+    top: (mood) => ({ win: [-0.035, -0.205, -6], low: [0, -0.2, 0] })[mood] || [0, -0.25, 0],
+    // The natives: one of each breed, singing. Never the same one twice running.
+    hum: (i = 0, mood = 'joy') => once(`hum ${i} ${mood}`, () => {
+      const breed = Object.keys(BREEDS).filter((k) => k !== 'oom')[i % 5];
+      const soup = new Soup(6000, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+      const one = new Hum(breed);
+      for (let n = 0; n < 2; n++) {
+        soup.begin();
+        one.draw(soup, { x: 0, y: 0, z: 0, yaw: 0.25, mood }, 0.4 + n, 1);
+      }
+      for (const a of soup.parts) a.needsUpdate = true;
+      soup.mesh.geometry.setDrawRange(0, soup.i);
+      const { k } = one;
+      const c = print({ root: soup.mesh, camera: lens([0.4, k.h * 1.9 + 0.3, 5], [0, k.h * 1.75, 0], 23), w: 200, h: 200, sun: [-4, 6, 5] }, { shade: 0x8a3a24 });
+      soup.mesh.geometry.dispose();
+      return c;
+    }),
     // The same fist, straight at the lens, for tearing through a page.
     fist: () => once('fist', () => {
       const pip = makePip();

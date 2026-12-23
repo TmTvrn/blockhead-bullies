@@ -47,6 +47,13 @@ export function loudness(data, rate = RATE) {
   return Math.sqrt(top / window);
 }
 
+// One turn of a sine, looked up. `x` counts turns.
+const TURN = Float32Array.from({ length: 4097 }, (_, i) => Math.sin((TAU * i) / 4096));
+function sine(x) {
+  const at = (x - Math.floor(x)) * 4096, i = at | 0;
+  return TURN[i] + (TURN[i + 1] - TURN[i]) * (at - i);
+}
+
 export class Take {
   // Decoded recordings, name -> { data, rate }. The bench works without them.
   static clips = null;
@@ -72,17 +79,21 @@ export class Take {
     const rel = Math.min(n * 0.4, 0.03 * RATE);
     const norm = 1 / partials.reduce((a, b) => a + Math.abs(b), 0);
     let ph = this.roll() * 0.01, w = 0;
+    const heard = partials.map((g, k) => [g * norm * gain, k + 1]).filter(([g]) => g);
+    // What falls evenly is multiplied along. This runs millions of times.
+    const glide = (to / from) ** (1 / (dur * RATE)), fade = Math.exp(-decay / (dur * RATE));
+    let even = from, body = 1;
     for (let i = 0; i < n; i++) {
       const s = i / RATE;
-      const x = s / dur;
-      const at = bend ? 1 - Math.exp(-s / bend) : x;
-      let f = from * (to / from) ** at;
-      if (vib) f *= 1 + vib * Math.sin(w += TAU * vibRate / RATE);
+      let f = bend ? from * (to / from) ** (1 - Math.exp(-s / bend)) : even;
+      even *= glide;
+      if (vib) f *= 1 + vib * sine((w += vibRate / RATE));
       ph += f / RATE;
       let v = 0;
-      if (fm) v = Math.sin(TAU * ph + fm * Math.exp(-4 * x) * Math.sin(TAU * ph * ratio));
-      else for (let k = 0; k < partials.length; k++) if (partials[k] && f * (k + 1) < 14000) v += partials[k] * Math.sin(TAU * ph * (k + 1));
-      this.data[start + i] += v * norm * gain * Math.min(1, s / attack) * Math.exp(-decay * x) * Math.min(1, (n - i) / rel);
+      if (fm) v = norm * gain * Math.sin(TAU * ph + fm * Math.exp((-4 * s) / dur) * Math.sin(TAU * ph * ratio));
+      else for (const [g, k] of heard) if (f * k < 14000) v += g * sine(ph * k);
+      this.data[start + i] += v * body * Math.min(1, s / attack) * Math.min(1, (n - i) / rel);
+      body *= fade;
     }
     return this;
   }

@@ -7,6 +7,10 @@ import {makeFx} from '../src/render/stage/fx.js';
 import {LIMIT} from '../src/render/stage/motes.js';
 import * as props from '../src/render/stage/props.js';
 import {makeActor} from '../src/render/cast.js';
+import {EMOTES,makeEmotes} from '../src/render/stage/emotes.js';
+import {drawEmblem,emblemGeometry} from '../src/render/stage/emblem.js';
+import {Stage} from '../src/stage/stage.js';
+import {buildPractice} from '../src/stage/courses/arena.js';
 
 const names=(`jump handup land skid step ledge hoist punch double mittBack hit clink clap catch bigmitts zip fling tug yank
 slingPull slingGo throw hurt fall respawn dead checkpoint marble bigMarble yarn bounce swap crate crown win
@@ -111,4 +115,55 @@ test('nothing in the valley happens silently or unseen',()=>{
   const drawn=new Set([...fx.handles,'act','crowd','wind']),heard=new Set([...Object.keys(CUES),'act']);
   assert.deepEqual([...said].filter(n=>!drawn.has(n)),[]);
   assert.deepEqual([...said].filter(n=>!heard.has(n)),[]);
+});
+
+test('fists smear, flying bullies trail and a run at full flow leans in, from what the stage really holds',()=>{
+  const scene=new T.Scene(),fx=makeFx(scene),camera=lens();
+  const paper=scene.children.find(m=>m.name==='Paper in the air'),drawn=(stage,n=40)=>{
+    for(let i=0;i<n;i++)fx.update(1/60,camera,stage);
+    return paper.geometry.drawRange.count;
+  };
+  const stage=new Stage(buildPractice('bonk'));
+  assert.equal(typeof stage.flow,'number');
+  assert.equal(drawn(stage),0);
+  const run={flow:1,foes:[],mitts:[],hero:{vx:9,vz:0}};
+  assert.ok(drawn(run)>0,'speed lines');
+  assert.equal(drawn({...run,flow:0}),0);
+  const fist={phase:'out',dist:2,big:0,x:0,y:1,z:0,dx:1,dy:0,dz:0};
+  assert.ok(drawn({...run,flow:0,mitts:[fist]})>0,'smear');
+});
+
+test('feelings follow whoever has them, one at a time, and end',()=>{
+  const scene=new T.Scene(),em=makeEmotes({scene}),camera=lens(),layer=scene.children[0];
+  const bonk={kind:'bonk',x:0,y:0,z:0,h:1.7},boing={kind:'boing',x:3,y:0,z:0,h:1,emote:'snore'},stage={foes:[bonk,boing],hums:{list:[]}};
+  const run=t=>{for(let i=0;i<t*60;i++)em.frame(camera,stage,0,1/60);};
+  for(const name of EMOTES){
+    em.show(bonk,name);run(.2);
+    assert.equal(em.active,1,name);
+    const {position,color}=layer.geometry.attributes;
+    assert.ok(layer.geometry.drawRange.count>0&&finite(position.array)&&finite(color.array),name);
+  }
+  run(4);assert.equal(em.active,0);
+  em.event({type:'panic',kind:'bonk',x:.2,y:1.7,z:0},stage);bonk.x=5;run(.1);
+  assert.equal(em.active,1);
+  // One that is worn stays as long as he wants it.
+  bonk.emote='sulk';run(6);assert.equal(em.active,1);
+  bonk.emote=null;run(1);assert.equal(em.active,0);
+  bonk.emote='sulk';run(.2);bonk.dead=true;run(.1);assert.equal(em.active,0);
+  // Freed and cheering in the same breath is still one Hum with one feeling.
+  stage.hums.list.push({kind:'loo',x:0,y:0,z:0,free:true});
+  em.event({type:'humFree',kind:'loo',x:0,y:1,z:0},stage);em.event({type:'humCheer',kind:'x',x:0,y:0,z:0},stage);run(.1);
+  assert.equal(em.active,1);
+});
+
+test('the emblem is the same on a flag, a button and a bell',()=>{
+  const g=emblemGeometry();
+  assert.equal(emblemGeometry(),g);
+  assert.ok(g.attributes.position.count<400&&finite(g.attributes.position.array));
+  g.computeBoundingBox();
+  assert.ok(g.boundingBox.min.y<-1.4&&g.boundingBox.max.y<1.01);
+  let fills=0;
+  const quiet=()=>{},ctx=new Proxy({},{get:(o,k)=>k==='fill'?()=>{fills++;}:o[k]??quiet,set:(o,k,v)=>{o[k]=v;return true;}});
+  drawEmblem(ctx,0,0,20,{ring:3});
+  assert.equal(fills,4);
 });

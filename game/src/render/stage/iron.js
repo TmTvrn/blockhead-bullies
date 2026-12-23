@@ -45,15 +45,16 @@ export function hook(f, x, y, z, s = 1, ry = 0, { grip = false } = {}) {
 
 // Tower, cab, counterweight and one long red diagonal. `foot` is where the
 // tower stands, `drop` where its ropes go down to.
-export function crane(f, { base, tip, foot = -30, girth = 2.4, jib = 1.9, cab = 1, drop, eyes = true }) {
+// Whatever stands lower than the land around it goes to `deep`.
+export function crane(f, { base, tip, foot = -30, girth = 2.4, jib = 1.9, cab = 1, drop, eyes = true, deep = f }) {
   const [x, y, z] = base;
   const dir = atan2(tip[0] - x, tip[2] - z);
   const s = sin(dir);
   const c = cos(dir);
   // Only the part of the tower that anybody sees is lattice all round.
-  const knee = max(foot, y - 26);
-  f.truss(P.iron, [x, knee, z], [x, y - 1.4, z], girth, { bar: girth * 0.13, top: P.ironLight });
-  if (knee > foot) f.truss(P.ironDeep, [x, foot, z], [x, knee, z], girth * 1.3, { bar: girth * 0.16, bay: girth * 3.4, joints: false });
+  const knee = max(foot, y - 17);
+  deep.truss(P.iron, [x, knee, z], [x, y - 1.4, z], girth, { bar: girth * 0.14, bay: girth * 1.25, top: P.ironLight });
+  if (knee > foot) deep.truss(P.ironDeep, [x, foot, z], [x, knee, z], girth * 1.3, { bar: girth * 0.16, bay: girth * 3.4, joints: false });
   f.box(ink, x, y - 1.1, z, girth * 1.5, 0.7, girth * 1.5, ink, dir);
   f.push(x, y, z, dir, 0, 0, cab);
   f.box(P.blue, 0, 0.9, -1.2, 3.4, 3.2, 4.6);
@@ -116,7 +117,8 @@ export function scaffold(f, { x, z, yaw = 0, foot, top, w, d, cols = 2, walk = t
   const X = (i) => -w / 2 + (w * i) / cols;
   f.push(x, 0, z, yaw);
   for (const v of [-d / 2, d / 2]) for (let i = 0; i <= cols; i++) {
-    f.beam(P.iron, [X(i), foot, v], [X(i), top, v], 0.34, 0.34, undefined, undefined, false);
+    const post = i % cols === 0;
+    f.beam(P.iron, [X(i), post ? foot : low - 0.5, v], [X(i), top, v], post ? 0.44 : 0.3, post ? 0.44 : 0.3, undefined, undefined, !post);
     f.box(ink, X(i), top + 0.1, v, 0.95, 0.3, 0.95);
     f.box(P.red, X(i), top - 0.4, v, 0.55, 0.5, 0.55);
   }

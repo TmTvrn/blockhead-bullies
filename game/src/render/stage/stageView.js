@@ -14,14 +14,25 @@ import {
   makeBell, makeCrate, makeDrawer, makeGate, makeGrip, makeMallet, makeMarbles, makeRailSaw, makeRocket,
   makeSawRail, makeShooter, makeSign, makeSpring, makeWall, makeYarn,
 } from './props.js';
+import { makeEmotes } from './emotes.js';
 import { makeFauna } from './fauna.js';
 import { makeFlora } from './flora.js';
 import { makeFortress } from './fortress.js';
 import { makeHums } from './hums.js';
 import { makeLand } from './land.js';
+import { makeOom } from './oom.js';
 import { makeThingViews } from './things.js';
 import { makeWorks } from './works.js';
 import { cache } from '../rigs/builder.js';
+
+// A staged moment lies over the win picture and hands back to it, never to the
+// play camera underneath.
+const over = (base, top) => {
+  if (!top?.k) return base;
+  for (const key of ['x', 'y', 'z', 'tx', 'ty', 'tz', 'fov']) base[key] = mix(base[key], top[key], top.k);
+  base.k = Math.max(base.k, top.k);
+  return base;
+};
 
 const { sin, cos, hypot, min, max, PI, atan2 } = Math;
 const FAR = 58;
@@ -117,7 +128,7 @@ export class StageView {
         return a;
       },
     };
-    for (const make of [makeLand, makeWorks, makeFortress, makeFlora, makeFauna, makeThingViews, makeHums]) this.add(make(ctx));
+    for (const make of [makeLand, makeWorks, makeFortress, makeOom, makeFlora, makeFauna, makeThingViews, makeHums, makeEmotes]) this.add(make(ctx));
   }
 
   // Whatever else is drawn: { root, bind?(stage), update(stage, t, dt),
@@ -126,6 +137,11 @@ export class StageView {
     this.parts.push(part);
     if (part.root && !part.root.parent) this.scene.add(part.root);
     return part;
+  }
+
+  // Whatever makes a noise all day long. The sound engine wants to know.
+  get machines() {
+    return this.parts.flatMap((p) => p.machines || []);
   }
 
   // Another place is about to be built. Shapes the rigs share stay.
@@ -266,6 +282,7 @@ export class StageView {
       if (!f.floor && f.y > f.home.y + 0.25 && f.kind !== 'thud' && f.phase !== 'held') this.fx.shadow(f.x, f.home.y, f.z, f.r * 0.9, 0.3);
       f.marks(this.fx);
     }
+    stage.rules.marks?.(this.fx);
     this.flyDebris(dt);
   }
 
@@ -404,7 +421,7 @@ export class StageView {
       pose.state = 'ground';
       pose.land = min(h.land, 0.03);
     } else if (h.state === 'fall') pose.state = 'air';
-    this.pip.update(pose, stage.mitts, dt, { reduce: this.reduce });
+    this.pip.update(pose, stage.mitts, dt, { reduce: this.reduce, eye: this.camera.position });
     this.pip.root.visible = !(h.state === 'fall' && h.age > 0.34);
     const { fx } = this;
     const drop = h.y - h.groundY;
@@ -526,7 +543,7 @@ export class StageView {
     this.time += dt;
     if (stage.hero.state === 'win') {
       this.won = this.reduce ? 1 : min(1, this.won + dt / 1.15);
-      if (stage.course.keep) shot = Object.assign(this.winShot(stage), { k: ease(this.won) });
+      if (stage.course.keep) shot = over(Object.assign(this.winShot(stage), { k: ease(this.won) }), shot);
     }
     const { fx, renderer, scene, camera } = this;
     fx.begin(dt);
@@ -538,7 +555,7 @@ export class StageView {
     for (const w of stage.waves) fx.wave(w.x, w.y, w.z, w.r, { fade: 1 - ease((w.r / w.limit - 0.8) / 0.2) });
     fx.end();
     this.look(stage, dt, shot);
-    fx.update(dt, camera);
+    fx.update(dt, camera, stage);
     for (const p of this.parts) p.frame?.(camera, stage, this.time, dt);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;

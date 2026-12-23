@@ -2,13 +2,15 @@
 // hang, prop or dig in asks here first, so no crane ever stands in Pip's way
 // and nothing crosses the picture between him and the lens.
 import { outline } from './decks.js';
+import { lieOfLand } from './land/lie.js';
 
 const { hypot, max, min, sin, cos, atan2, abs, PI } = Math;
-export const FOOT = -46;
 
 const wrap = (a) => atan2(sin(a), cos(a));
 
 export function makeSite(course) {
+  // The floor of the valley. Walks the whole way, so only while building.
+  const floorY = lieOfLand(course);
   const solids = course.solids.filter((s) => s.skin !== 'none').map((s) => {
     const p = outline(s.poly);
     // Something that moves takes up its whole way.
@@ -39,6 +41,24 @@ export function makeSite(course) {
       return { x: g.x + (g.to.x - g.x) * u, y: g.y + (g.to.y - g.y) * u + up * 4 * u * (1 - u), z: g.z + (g.to.z - g.z) * u };
     }), 1);
   }
+
+  // Where the lens travels: behind him and above him, all the way.
+  const eyes = [];
+  course.route.forEach((b, i) => {
+    const a = course.route[max(0, i - 1)];
+    const n = max(1, Math.ceil(hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 2));
+    for (let j = 1; j <= n; j++) {
+      const u = j / n;
+      const yaw = (a.yaw || 0) + wrap((b.yaw || 0) - (a.yaw || 0)) * u;
+      const pitch = a.pitch + (b.pitch - a.pitch) * u;
+      const d = a.dist + (b.dist - a.dist) * u;
+      const x = a.x + (b.x - a.x) * u;
+      const y = a.y + (b.y - a.y) * u + 1;
+      const z = a.z + (b.z - a.z) * u;
+      // From the glass three quarters of the way down to him.
+      for (const k of [1, 0.75, 0.5, 0.25]) eyes.push([x + k * d * cos(pitch) * sin(yaw), y + k * d * sin(pitch), z + k * d * cos(pitch) * cos(yaw)]);
+    }
+  });
 
   // Metres from a place to the outline of a solid, negative inside.
   const gap = (o, x, z) => {
@@ -73,6 +93,7 @@ export function makeSite(course) {
 
   const site = {
     solids,
+    floorY,
     gap,
     // Room around an upright pole.
     room(x, z, low, high, skip) {
@@ -99,9 +120,20 @@ export function makeSite(course) {
       return yaw;
     },
     // The top of what is under a place, or the floor of the valley.
-    under(x, y, z, foot = FOOT) {
-      let best = foot;
+    under(x, y, z) {
+      let best = floorY(x, z);
       for (const o of solids) if (!o.s.path && o.s.swap === undefined && o.high < y && o.high > best && gap(o, x, z) < 0) best = o.high;
+      return best;
+    },
+    // How close a straight piece of anything comes to the line of sight.
+    glass(A, B) {
+      const e = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
+      const l = e[0] ** 2 + e[1] ** 2 + e[2] ** 2 || 1;
+      let best = Infinity;
+      for (const q of eyes) {
+        const u = max(0, min(1, ((q[0] - A[0]) * e[0] + (q[1] - A[1]) * e[1] + (q[2] - A[2]) * e[2]) / l));
+        best = min(best, hypot(q[0] - A[0] - e[0] * u, q[1] - A[1] - e[1] * u, q[2] - A[2] - e[2] * u));
+      }
       return best;
     },
     // Free air above a solid, up to `most`.
@@ -152,15 +184,18 @@ export function makeSite(course) {
       return out;
     },
     // A place for a tower beside (x, z), as far behind it as can be.
-    tower(x, z, y, { from, to, foot = FOOT, clear = 4.5, taken = [], lens }) {
+    // `tip` is how far above `y` its jib ends.
+    tower(x, z, y, { from, to, clear = 4.5, taken = [], lens, tip = 0 }) {
       const yaw = lens ?? site.lens(x, y, z);
       let best = null;
       for (let r = from; r <= to; r += 3) {
         for (const b of [2.5, -2.5, 2.1, -2.1, 2.9, -2.9, 1.7, -1.7, 1.4, -1.4]) {
           const q = { x: x + r * sin(yaw + b), z: z + r * cos(yaw + b) };
-          const free = min(site.room(q.x, q.z, foot, y + 8), ...taken.map((t) => hypot(t.x - q.x, t.z - q.z) - 5));
+          const free = min(site.room(q.x, q.z, y - 60, y + 8), site.glass([q.x, y - 60, q.z], [q.x, y + 6, q.z]) - 3, ...taken.map((t) => hypot(t.x - q.x, t.z - q.z) - 12));
           if (free < clear) continue;
-          const score = min(free, 9) - r * 0.25 - abs(abs(b) - 2.4) * 3;
+          const jib = site.glass([q.x, y + tip - 7, q.z], [x, y + tip, z]);
+          if (jib < 1.8) continue;
+          const score = min(free, 9) + min(jib, 6) - r * 0.25 - abs(abs(b) - 2.4) * 3;
           if (!best || score > best.score) best = Object.assign(q, { score });
         }
       }

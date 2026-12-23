@@ -17,7 +17,7 @@ export function courseKit() {
   const course = {
     solids: [], foes: [], springs: [], grips: [], gates: [], drawers: [], bells: [], marbles: [], shooters: [],
     yarns: [], mallets: [], rails: [], crates: [], walls: [], signs: [], decor: [], route: [], acts: [],
-    frames: [], things: [], hums: [], scenes: [],
+    frames: [], things: [], hums: [], scenes: [], marks: {},
   };
   let ox = 0;
   let oy = 0;
@@ -82,7 +82,11 @@ export function courseKit() {
   const spring = (x, y, z, height) => put('springs', { x, y, z, ...(height ? { height } : {}) });
   const grip = (x, y, z, more = {}) => put('grips', { x, y, z, style: 'float', ...more });
   const crate = (x, y, z) => put('crates', { x, y, z });
-  const bell = (x, y, z, sx, sz, yaw = N) => put('bells', { x, y, z, spawn: { ...world(sx, y, sz), yaw: yaw + turn } });
+  // A bell with a name is also a mark: a place other files can ask for.
+  const bell = (x, y, z, sx, sz, yaw = N, name = '') => put('bells', { x, y, z, name, spawn: { ...world(sx, y, sz), yaw: yaw + turn } });
+  const mark = (name, x, y, z) => {
+    course.marks[name] = world(x, y, z);
+  };
   const sign = (hint, text, x, y, z, more = {}) => put('signs', { kind: hint, hint, text, x, y, z, yaw: 0, ...more });
   const yarn = (x, y, z) => put('yarns', { x, y, z });
   const rail = (a, b, y, more = {}) => course.rails.push({ from: world(a[0], y, a[1]), to: world(b[0], y, b[1]), y: oy + y, ...more });
@@ -112,6 +116,6 @@ export function courseKit() {
   return {
     course, frame, world, hang, put, solid, lawn, knoll, stone, plaza, plank,
     block, swap, mover, foe, gem, trail, ring, spring, grip, hook, cable, crate,
-    bell, sign, yarn, rail, decor, gate, way, act, thing, hum, scene,
+    bell, sign, yarn, rail, decor, gate, way, act, thing, hum, scene, mark,
   };
 }

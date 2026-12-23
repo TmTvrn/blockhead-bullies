@@ -90,10 +90,10 @@ export function buildQueen(part,body){
   },d*.51,-.2,.1));
   // Three storeys, each wider than the last. The dress upside down.
   const sizes=[[.46,.57,.4],[.55,.68,.44],[.66,.82,.48]];
-  const tiers=[];let parent=head,y=.46;
+  const tiers=[],boxes=[];let parent=head,y=.46;
   sizes.forEach(([a,b,h],i)=>{
     const j=joint(parent,0,y,i?0:-.02);
-    part(j,({shell,box})=>{
+    boxes[i]=part(j,({shell,box})=>{
       box(ink,0,.03,0,a*1.86,.06,a*1.78);
       shell([[.05,a,a*.95,red],[h,b,b*.95,red]]);
       if(i===1)box(gold,0,h*.52,b*.9,.2,.2,.1,0,0,PI/4);
@@ -119,6 +119,13 @@ export function buildQueen(part,body){
   });
   const spread=(a)=>{blades.forEach((b,i)=>b.rotation.z=-(i-(BLADES-1)/2)*.29*a);grin.visible=a>.6;grin.scale.set(ramp((a-.5)*2),1,1);};
 
+  // What she loses on the way: three boxes and one shoe.
+  const loose=[...boxes,shoes[1]].map(o=>{const l=o.clone();l.visible=false;body.add(l);return l;});
+  // Her wind, as wide as the mark on the floor.
+  const wind=[red,gold,ink].map((color,i)=>part(body,({box})=>{
+    for(let j=0;j<7;j++){const a=(j-3)*.42;box(color,1.55*sin(a),.9+.5*Math.cos(a)-.18*i,.7*Math.cos(a),.66,.2,.2,0,a,-a*.3);}
+  }));
+  let lost=0;
   function pose(o){
     const {lean=0,tilt=0,nod=0,roll=0,turn=0,squash=0,lift=0,pop=[0,0,0],tower=0,sway=0,crownUp=0,crownRoll=-.16,
       hand=[.62,-.1,.3],handRot=[0,0,0],pole=[1,-.4,-.4],fanAt=[-.95,.1,.35],fanRot=[0,.3,.3],fanPole=[-1,-.3,-.4],open=0,mood='idle',tip=0,ears=0}=o;
@@ -126,8 +133,8 @@ export function buildQueen(part,body){
     skirt.scale.set(1+.22*squash,1-.2*squash,1+.22*squash);
     waist.position.y=1.84*(1-.2*squash);waist.rotation.set(lean,turn,roll);
     neck.rotation.set(tilt,nod,sway);neck.position.z=-.12;
-    tiers.forEach((j,i)=>{const h=[.46,.4,.44][i];j.position.y=h+pop[i];j.rotation.set(tower*(i+1)*.5,0,-sway*.45-roll*.2);});
-    crown.position.y=.48+crownUp;crown.rotation.set(-crownUp*.5,0,crownRoll);
+    tiers.forEach((j,i)=>{const h=i&&lost>=i?0:[.46,.4,.44][i];boxes[i].visible=lost<=i;j.position.y=h+pop[i];j.rotation.set(tower*(i+1)*.5,0,-sway*.45-roll*.2);});
+    crown.position.y=(lost>2?0:.48)+crownUp;crown.rotation.set(-crownUp*.5,0,crownRoll);
     puffs.forEach(p=>p.position.y=.34+.05*(-squash));
     arms[1].send(...hand,...pole,...handRot);
     arms[0].send(...fanAt,...fanPole,...fanRot);
@@ -176,7 +183,15 @@ export function buildQueen(part,body){
   const REST={open:1,sway:.07,roll:.03,fanAt:[-1.02,.22,.36],fanRot:[-.1,.35,.42],hand:[.62,-.13,.18],handRot:[0,0,2.7],pole:[1,.15,-.3]};
   return (t,k,p,m,w,c)=>{
     const look=c.extra.look||0,still=c.reduce?.25:1,nod=look*.8;
-    fan.scale.x=1;
+    fan.scale.x=1;lost=c.extra.lost||0;shoes[1].visible=!c.extra.shoe;
+    loose.forEach((l,i)=>{
+      l.visible=i<3?k==='gasp'&&c.extra.loose===i+1&&p<.95:!!c.extra.shoe;
+      if(!l.visible)return;
+      if(i>2){const [x,y,z,size]=c.extra.shoe;l.position.set(x,y,z);l.scale.setScalar(1.7*size);l.rotation.set(t*7*still,0,t*4*still);return;}
+      const u=p*1.5;l.position.set(.6+3.6*u,2.5+6*u-6.4*u*u,1+1.6*u);l.rotation.set(u*7*still,0,u*4*still);
+    });
+    const front=k==='gust'?c.extra.front||0:0;
+    wind.forEach((g,i)=>{const z=front-i*.9;g.visible=z>1;g.position.set(0,0,z-.7);});
     if(k==='laugh')laugh(p,nod);
     else if(k==='fan'){
       // The fan smiles. She does not.
@@ -196,6 +211,36 @@ export function buildQueen(part,body){
       const a=beat(p,0,.08,.9,1);
       pose({nod,mood:'shock',open:1,lean:-.12*a,tilt:-.1*a,squash:-.2*a,hand:lerp3(REST.hand,[.3,.62,.72],a),handRot:lerp3(REST.handRot,[0,-.4,.5],a),pole:[1,-.6,0],
         fanAt:lerp3(REST.fanAt,[-1.2,.7,.2],a),fanRot:[0,.2,.8],pop:[.06*a,.12*a,.2*a],crownUp:.4*a});
+    }else if(k==='wind'){
+      const a=ease(p/.6),trick=c.extra.act,shake=still*sin(t*46)*.03*ramp((p-.68)/.1);
+      if(trick==='gust')pose({nod,mood:'rage',open:1,lean:-.18*a,turn:-.7*a,squash:.15*a,roll:shake,fanAt:lerp3(REST.fanAt,[-1.25,.75,-.35],a),fanRot:lerp3(REST.fanRot,[-.4,-.5,.6],a),hand:lerp3(REST.hand,[.8,.6,.8],a)});
+      else if(trick==='shriek')pose({nod,mood:'gasp',open:1,lean:-.3*a,tilt:-.35*a,squash:.5*a,roll:shake,pop:[.05*a,.1*a,.16*a],hand:lerp3(REST.hand,[.5,.8,.4],a),fanAt:lerp3(REST.fanAt,[-.6,.8,.4],a)});
+      else if(trick==='rush')pose({nod,mood:'rage',open:1-a,lean:.2*a,roll:shake,hand:lerp3(REST.hand,[.5,.75,1.2],a),handRot:[1.5*a,0,0],fanAt:lerp3(REST.fanAt,[-.9,.9,-.2],a),fanRot:[-.5*a,0,.3]});
+      else pose({nod,mood:'sly',open:1,squash:.35*a,turn:-1.1*a,roll:shake,hand:lerp3(REST.hand,[1.0,.95,.1],a),handRot:[0,0,-.7*a],fanAt:lerp3(REST.fanAt,[-1.05,.8,.1],a),fanRot:[0,.2,.6]});
+    }else if(k==='waltz'){
+      pose({mood:'sly',open:1,lift:.12*Math.abs(sin(p*PI*6)),squash:-.25,roll:.1*sin(p*PI*6),hand:[1.15,.55,0],handRot:[0,0,-1.3],fanAt:[-1.2,.5,0],fanRot:[0,0,1.3],pop:[.03,.06,.1],sway:.12});
+    }else if(k==='rush'||k==='pant'){
+      const go=k==='rush'?1:0,j=Math.abs(sin(t*(go?17:7)));
+      pose({nod,mood:go?'ho':'pout',open:go?0:1,lift:.1*j,lean:go?.22:0,roll:.05*sin(t*(go?17:7)),hand:go?[.5,.8+.1*j,1.2]:[.72,-.12,.2],handRot:go?[1.5,0,0]:[0,0,2.8],
+        fanAt:go?[-.9,1.0,-.1]:[-.5,.4,.7],fanRot:go?[-.5,0,.3]:[0,.2,.3*sin(t*13)],pop:[.03*j,.06*j,.1*j]});
+    }else if(k==='gust'){
+      const a=1-ease((p-.5)/.5);
+      pose({mood:'rage',open:1,lean:.28*a,turn:.5*a,squash:-.1*a,fanAt:lerp3(REST.fanAt,[-.3,.5,1.0],a),fanRot:lerp3(REST.fanRot,[.9,.2,0],a),hand:lerp3(REST.hand,[.9,.2,-.5],a)});
+    }else if(k==='shriek'){
+      const u=(p/.36)%1,a=1-ease(u/.7);
+      pose({mood:p<.95?'HO':'pout',open:1,lean:.3*a,tilt:-.2*a,squash:.1-.2*a,pop:[.08*a,.16*a,.26*a],crownUp:.2*a,hand:[1.1,.7,.2],handRot:[0,0,-.8],fanAt:[-1.2,.7,.2],fanRot:[0,.2,.9],roll:.03*sin(t*50)*still});
+    }else if(k==='dizzy'){
+      // The room goes on dancing. The boxes come down to where he can reach.
+      const tug=c.extra.tug||0,r=.17*(1-.6*tug)*still;
+      pose({mood:tug>.15?'shock':'gasp',open:.45,lean:.42+.4*r*Math.cos(t*4.2)+.12*tug,tilt:.22,roll:r*sin(t*4.2),sway:r*1.2*sin(t*4.2+1),tower:.12+.12*tug,pop:[0,.05+.3*tug,.05+.1*tug],hand:[.9,.1,.5],handRot:[0,0,2.4],fanAt:[-1.05,-.05,.5],fanRot:[.6,.2,1.4],crownUp:.05});
+    }else if(k==='huff'){
+      // Chin first. The last one comes out wrong and she hides it behind the fan.
+      const up=ease(p/.16),oops=ease((p-.56)/.04)*(1-ease((p-.86)/.1)),ho=beat(p,.17,.2,.22,.32)+beat(p,.33,.36,.38,.48);
+      pose({mood:oops>.5?'shock':ho>.4?'ho':'pout',open:1,lean:-.12*up-.12*ho,tilt:-.42*up+.35*oops-.1*ho,squash:.15*ho-.12*oops,hand:[.72,-.12,.2],handRot:[0,0,2.8],pole:[1,.1,-.4],
+        fanAt:lerp3(REST.fanAt,[-.2,.85,.7],oops),fanRot:lerp3(REST.fanRot,[0,.1,0],oops),crownUp:.12*ho+.2*oops});
+    }else if(k==='leave'){
+      // The fan is a propeller. Of course it is.
+      pose({mood:'pout',tip:-.12,open:1,tilt:-.45,lean:-.05,sway:.05*sin(t*6),hand:[.72,-.12,.2],handRot:[0,0,2.8],pole:[1,.1,-.4],fanAt:[-.45,1.35,.1],fanRot:[-half,t*26*(c.reduce?.2:1),0],fanPole:[-1,0,-.4]});
     }else if(k==='gone'){
       pose({mood:'shock',open:1,lean:-.3,tip:-.35,hand:[1.2,.9,.2],handRot:[0,0,-.8],fanAt:[-1.25,.85,.1],fanRot:[0,.2,1.1+.3*sin(t*21)],pop:[.1,.2,.32],crownUp:.5,sway:.2*sin(t*13)});
     }else{

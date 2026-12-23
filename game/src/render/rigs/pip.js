@@ -21,7 +21,7 @@ const JOY=1.2;
 // Conventions the sim relies on: mitt.pitch > 0 aims up, mitt.big is 0..1 (or a
 // boolean), and pip.head is where a crown band about .42 m across comes to rest.
 const KEYS=('px py pz rx ry rz pivot lean roll twist sq hx hy hz hup stick mp '+
-  'lid slope gx gy pupil smirk brow mask bel baz bhook bcoil blimp stream blink happy strain shock dizzy').split(' ');
+  'lid slope gx gy pupil smirk brow mask bel baz bhook bess bcoil blimp stream front long blink happy strain shock dizzy').split(' ');
 for(const i of [0,1])for(const k of ['fx','fy','fz','fp','fr','mx','my','mz','ma','mb','mc','ms','fist','grip','flat','up'])KEYS.push(k+i);
 const TURNS=new Set(['rx','ry','ma0','mb0','mc0','ma1','mb1','mc1']);
 const UP=new T.Vector3(0,1,0),DOWN=new T.Vector3(0,-1,0),REAR=new T.Vector3(0,0,-1);
@@ -65,7 +65,7 @@ export function makePip(L=look){
   const sp={x:0,y:0,z:0,ax:0,ay:0,az:0};       // sprung copy of his velocity
   const nod={x:0,z:0,vx:0,vz:0};               // sprung head
   let clock=0,stride=0,pace=0,held=false,since=9,state='',yaw=0,yawOff=0,rate=0,impact=0,falling=0,first=true,lx=0,ly=0,lz=0,joy=99,still=null;
-  const look0=0;                               // the camera sits to the south
+  let look0=0;                                 // where the camera is, south unless told
   let lastLand=0;
   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler();
 
@@ -85,7 +85,9 @@ export function makePip(L=look){
     const lf=(h.vx-sp.x)*sy+(h.vz-sp.z)*cy,ls=(h.vx-sp.x)*cy-(h.vz-sp.z)*sy;
     const vf=h.vx*sy+h.vz*cy,big=clamp01(max(hold[0].swell,hold[1].swell));
     const wave=sin(T0*2.7),late=sin(T0*2.7-.9);
-    P.pivot=.5;P.bel=1.12;P.baz=.62;P.bhook=.75;P.lid=.04;
+    // An actor's trick: seen from the side he turns his eyes a little to the lens.
+    const side=sin(look0-yaw),cheat=Math.sign(side)*ease((abs(side)-.25)/.5);
+    P.pivot=.5;P.bel=1.02;P.baz=.98;P.bhook=.6;P.bess=.22;P.lid=.04;
     // Base: at ease. Breath rises through the bell, then the head, then hands.
     P.sq=.016*wave;P.hup=.008*late;
     for(const i of [0,1]){
@@ -141,7 +143,7 @@ export function makePip(L=look){
         to('slope',-.35,.6*w);to('lid',.1,w);
         // Flat out the blade lies on the wind, off to one side so it draws a
         // slash across the picture and never hides his feet.
-        P.stream+=.92*w;P.brow+=.25*w;
+        P.stream+=.92*w;P.hy+=.34*cheat*w;P.brow+=.25*w;
       }
       // Speed changes throw his weight about.
       const push=clampSym(lf*.075,.42);
@@ -227,7 +229,10 @@ export function makePip(L=look){
       P.pivot=.75;
       P.rx=min(dive,1.75)*ease(t/.13+.12);
       P.sq=.13+.15*beat(t,-.01,.05,.1,.3);P.mp=1;
-      P.hx=-1.02*sin(min(dive,PI/2));P.hup=.02;P.stream=ease(t/.06);
+      
+      // Neck back first, then round to the lens, so his eyes stay level.
+      e.set(-mix(1.02,1.32,abs(cheat))*sin(min(dive,PI/2)),.95*cheat,0,'XYZ');q.setFromEuler(e);e.setFromQuaternion(q,'YXZ');
+      P.hx=e.x;P.hy=e.y;P.hz=e.z;P.hup=.02;P.stream=ease(t/.06);
       const k=sin(T0*26);
       boot1(0,1,.1,-.06,-.02+.07*k,1.05+.3*k,.05);boot1(1,1,.1,-.06,-.02-.07*k,1.05-.3*k,.05);
       if(s==='zip'){
@@ -257,7 +262,7 @@ export function makePip(L=look){
       // Boots lead on the way out and trail on the way back.
       boot1(0,1,.12,.02+.16*front,-.03+.36*front-.2*rear,-.75*front+.8*rear,.08);boot1(1,1,.12,-.04+.1*front,-.05+.26*front-.3*rear,-.55*front+.95*rear,.08);
       both(mitt1,1,.25,2,.05,-1.4,0,.2);both(fingers,1,'grip');
-      to('slope',-.55,1);to('lid',.1,1);P.brow+=.35;P.bel=.9;P.bhook=.5;P.baz=.6;P.stream=.85*abs(go);
+      to('slope',-.55,1);to('lid',.1,1);P.brow+=.35;P.bel=.9;P.bhook=.5;P.baz=.6;P.stream=.85*abs(go);P.hy+=.5*cheat;
     }
 
     if(s==='cable'){
@@ -268,7 +273,7 @@ export function makePip(L=look){
       P.hx=.24*v-.05;P.hz=-.1*sw;P.lean=.06*sw;
       boot1(0,1,.13,.1+.03*sw,.34,-.75,.1);boot1(1,1,.13,.02-.03*sw,.22,-.6,.14);
       for(const i of [0,1]){mitt1(i,1,.98,.98+.05*sin(T0*4.3+i),-.12,-.35,-.35,.35);fingers(i,1,'flat');}
-      to('slope',-.5,1);to('lid',.08,1);P.brow+=.3;P.stream=.95;
+      to('slope',-.5,1);to('lid',.08,1);P.brow+=.3;P.stream=.95;P.hy+=.5*cheat;
     }
 
     if(s==='sling'||s==='tug'){
@@ -377,7 +382,7 @@ export function makePip(L=look){
     if(joy<JOY&&s!=='hurt'&&s!=='dead'&&s!=='win'){
       const u=joy,k=beat(u,.02,.16,.96,1.18),nod1=beat(u,.42,.54,.58,.74),busy=s==='ground'?1-.55*run:.35;
       const back=clampSym(wrapAngle(look0-yaw),2.35);
-      P.mask=k;P.hy+=(back-P.hy)*k*mix(1,.82,run)*(s==='ground'||s==='air'?1:.6);P.hx+=-.1*k+.34*nod1;P.hz+=.14*k*Math.sign(back||1);
+      P.mask=k;P.hy+=(back-P.hy)*k*(s==='ground'||s==='air'?1:.6);P.hx+=-.1*k+.34*nod1;P.hz+=.14*k*Math.sign(back||1);
       mood('happy',k);P.brow=mix(P.brow,-.8,k);P.bel+=.5*beat(u,.1,.22,.5,.9);
       // The hand that pulls it down, and up.
       const tug=max(beat(u,-.02,.08,.14,.3),beat(u,.86,.98,1.04,1.2))*busy;
@@ -574,12 +579,14 @@ export function makePip(L=look){
   }
   const cord={};
 
-  function update(h,hs,dt,{reduce=false}={}){
+  function update(h,hs,dt,{reduce=false,eye=null}={}){
     dt=min(max(dt||0,0),.1);clock+=dt;since+=dt;joy+=dt;seenMitts=hs;
     const dx=h.x-lx,dy=h.y-ly,dz=h.z-lz,jump=!first&&hypot(dx,dy,dz)>3;
     if(first||jump){sp.x=h.vx;sp.y=h.vy;sp.z=h.vz;sp.ax=sp.ay=sp.az=0;}
     lx=h.x;ly=h.y;lz=h.z;
 
+    const see=eye?atan2(eye.x-h.x,eye.z-h.z):0;
+    look0+=wrapAngle(see-look0)*(first?1:1-exp(-9*dt));
     // A snap turn becomes a very quick one.
     const raw=first?0:wrapAngle(h.yaw-yaw+yawOff);
     if(abs(raw)>.45&&!jump)yawOff=clampSym(wrapAngle(yaw-h.yaw),PI);
@@ -632,7 +639,7 @@ export function makePip(L=look){
     const m=skull.matrixWorld;
     soft.face(m,P);soft.bandana(m,P,clampSym(-nod.z*.05-rate*.02,.35));
     c.set(0,L.ballY,0).applyMatrix4(trunk.matrixWorld);
-    soft.fly(m,P,h,sp,dt,clock,jump,dx,dy,dz,reduce,c);soft.skinBlade(m);
+    soft.fly(m,P,h,sp,dt,clock,jump,dx,dy,dz,reduce,c);soft.skinBlade(m,P);
     cords(h,hs);soft.light();
     // A soft flicker while he can not be hit again. Hurt itself stays solid.
     all.visible=!(h.inv>0&&h.state!=='hurt'&&h.state!=='dead'&&sin(clock*(reduce?16:44))>.45);
@@ -649,13 +656,13 @@ export function makePip(L=look){
   }
 
   // One still for a print, at the origin and facing the camera. `mood` is a name
-  // from pip/moods.js, `t` lets the cloth and the breathing move on.
+  // from pip/moods.js or an entry of the same shape, `t` lets the cloth and the breathing move on.
   function portrait(name,t=0){
-    if(!Object.hasOwn(MOODS,name))throw new Error('No such mood '+name);
-    const far=Infinity,{act:bend,wind=0}=MOODS[name];
+    if(typeof name==='string'&&!Object.hasOwn(MOODS,name))throw new Error('No such mood '+name);
+    const far=Infinity,{act:bend,wind=0}=typeof name==='string'?MOODS[name]:name;
     const h={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,run:0,state:'ground',age:.3,air:far,land:far,handup:far,clap:far,caught:far,punch:[far,far],charged:0,carry:null,inv:0,stretch:0,groundY:0,crowned:false};
     const hs=sides.map(side=>({side,phase:'dock',role:'',age:9,x:0,y:0,z:0,yaw:0,pitch:0,big:0}));
-    first=true;joy=99;clock=t;still=bend;soft.reset();
+    first=true;joy=99;clock=t;look0=0;still=bend;soft.reset();
     // The cloth needs a moment to settle, and the wind is only pretended.
     for(let i=0;i<50;i++){soft.wind.set(0,0,-wind);update(h,hs,1/60);clock=t;}
     soft.wind.set(0,0,0);still=null;first=true;

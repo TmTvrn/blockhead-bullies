@@ -237,7 +237,9 @@ function moveFree(s, h, dt) {
   h.z += h.vz * dt;
   if (h.state === 'air') h.y += h.vy * dt;
   wall.solid = null;
-  const step = h.state === 'ground' ? PIP.step : h.vy <= 0 ? 0.16 : 0.02;
+  // As much as he falls in a tick, or a floor he comes down on hard counts as a
+  // wall and throws him out sideways.
+  const step = h.state === 'ground' ? PIP.step : h.vy <= 0 ? max(0.16, before - h.y + 0.03) : 0.02;
   pushOut(s.solids, h, PIP.r, PIP.h, step, wall);
   if (h.state === 'air' && wall.solid && reachLedge(s, h)) return;
   if (h.vy > 0) {
@@ -571,7 +573,8 @@ const states = {
     h.vx = -t.dx * 3;
     h.vz = -t.dz * 3;
     sendHome(s);
-    setState(h, 'ground');
+    // A knob can be caught in mid-air as well.
+    setState(h, h.floor ? 'ground' : 'air');
     s.emit({ type: 'yank', x: t.target.x, y: t.target.y, z: t.target.z, yaw: h.yaw });
     s.learn('grab');
     t.done();
@@ -818,7 +821,7 @@ export function startTug(s, target) {
   const dz = target.z - h.z;
   const l = hypot(dx, dz) || 1;
   h.tugging = { target, p: 0, dx: dx / l, dz: dz / l, x: h.x, z: h.z, pull: target.pull, done: target.done };
-  h.vx = h.vz = 0;
+  h.vx = h.vy = h.vz = 0;
   setState(h, 'tug');
   dropMitts(s, 'latch', target);
   s.emit({ type: 'tug', x: target.x, y: target.y, z: target.z });

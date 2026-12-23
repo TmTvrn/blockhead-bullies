@@ -62,7 +62,12 @@ export function bake(parts){
 const ball=(r,a,b)=>new T.SphereGeometry(r,a,b);
 const warp=(g,fn)=>{const p=g.attributes.position,v=V();for(let i=0;i<p.count;i++){fn(v.fromBufferAttribute(p,i));p.setXYZ(i,v.x,v.y,v.z);}g.computeVertexNormals();return g;};
 
-export const headShape=L=>bake([[ball(L.head,24,15),tones.black]]);
+// The crown is a touch lighter, or he drowns on anything dark.
+export const headShape=L=>{
+  const g=bake([[ball(L.head,24,15),tones.black]]),p=g.attributes.position,c=g.attributes.color;
+  for(let i=0;i<p.count;i++){const k=1+1.3*ease(p.getY(i)/L.head);c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k);}
+  return g;
+};
 export const bodyShape=L=>{const g=ball(L.ball,18,11);g.scale(1,1.04,.94);g.translate(0,L.ballY,0);return bake([[g,tones.white]]);};
 export const knotShape=()=>{const g=ball(.13,10,7);g.scale(1.15,1,.85);return bake([[g,tones.deep]]);};
 // One metre long, hanging down from the hip. The rig scales it to reach.

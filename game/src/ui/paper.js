@@ -1,7 +1,7 @@
 // Whole-screen paper: the page Pip slams over the picture while a place is
 // being built, the poster a villain arrives on, the last page of the trailer.
 // All of them leave the same way. A fist comes through and the pieces fly.
-import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, SMALL, brush, clamp, dice, dots, edge, getGrain, lay, piece, setGrain, sheet, step, stick, trace, type, word } from './press.js';
+import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, clamp, dice, dots, edge, getGrain, lay, piece, setGrain, sheet, slip, step, stick, trace, type, word } from './press.js';
 
 const { sin, cos, PI, min, max, hypot, abs } = Math;
 const lin = (t, a, b) => clamp((t - a) / (b - a));
@@ -52,7 +52,7 @@ function shatter(whole, W, H, cx, cy) {
   return out;
 }
 
-export function makePaper(parent, { reduce = false, art } = {}) {
+export function makePaper(parent, { reduce = false, art, play = () => {} } = {}) {
   const c = parent.appendChild(document.createElement('canvas'));
   c.className = 'paper';
   c.hidden = true;
@@ -268,22 +268,6 @@ export function makePaper(parent, { reduce = false, art } = {}) {
     };
   }
 
-  // A line of small type on a slip of paper.
-  function slip(text) {
-    const y = brush(sheet(8, 8));
-    y.font = `38px "${SMALL}"`;
-    const w = y.measureText(text.toUpperCase()).width + 60;
-    return piece({
-      w, h: 62, pts: [[8, 4], [w - 6, -4], [w, 56], [0, 64]], sides: 'ctct', seed: 44, fill: PAPER, amp: 4, core: 0, fold: 0.35, shadow: [5, 8, 6, 0.5],
-      paint: (z, _, h) => {
-        z.fillStyle = INK;
-        z.font = y.font;
-        z.textBaseline = 'middle';
-        z.fillText(text.toUpperCase(), 28, h / 2 + 3);
-      },
-    });
-  }
-
   // ---- The projector -------------------------------------------------------
 
   function burst(t) {
@@ -337,7 +321,8 @@ export function makePaper(parent, { reduce = false, art } = {}) {
 
   function tick(now) {
     raf = requestAnimationFrame(tick);
-    const dt = min(0.05, (now - last) / 1000);
+    // After a long freeze the frame's own clock can lie behind ours.
+    const dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
     if (!scene) return;
     scene.t += dt;
@@ -355,7 +340,7 @@ export function makePaper(parent, { reduce = false, art } = {}) {
     shards = null;
     const make = { pink, red }[page.kind];
     return new Promise((done) => {
-      scene = { kind: page.kind, page: make(page), t: 0, till: reduce ? 0.2 : till, done };
+      scene = { kind: page.kind, page: make(page), t: page.from || 0, till: reduce ? 0.2 : till, done };
       c.hidden = false;
       last = performance.now();
       cancelAnimationFrame(raf);
@@ -372,6 +357,7 @@ export function makePaper(parent, { reduce = false, art } = {}) {
   // The fist comes through whatever is up.
   function tear() {
     if (!scene || shards || scene.fade) return Promise.resolve();
+    play('tear');
     const whole = sheet(W, H, scale);
     whole.k = scale;
     brush(whole).drawImage(c, 0, 0, W, H);
@@ -401,8 +387,16 @@ export function makePaper(parent, { reduce = false, art } = {}) {
 
   return {
     get up() { return !!scene; },
-    page: (title) => show({ kind: 'pink', title: title.toUpperCase() }, 0.55),
-    villain: (card) => show({ kind: 'red', ...card }, 0.85),
-    tear, clear, slip,
+    page(title) {
+      play('through');
+      return show({ kind: 'pink', title: title.toUpperCase() }, 0.55);
+    },
+    villain: (card) => show({ ...card, kind: 'red' }, 0.85),
+    tear, clear,
+    // Prints a villain's poster ahead of his cue.
+    prepare(card) {
+      fit();
+      red(card);
+    },
   };
 }

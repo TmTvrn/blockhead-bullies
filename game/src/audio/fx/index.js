@@ -9,13 +9,16 @@ import { dice, semis } from './synth.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const E_DORIAN = { root: 4, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.5 };
 const VOICES = 26; // sounds at once, all told
-const GROUPS = { voice: 6, foot: 3, far: 3, bloom: 14 };
+const GROUPS = { voice: 6, foot: 3, far: 3, gag: 4, bloom: 14 };
 const ALIAS = { bruiser: 'king', fist: 'king', crane: 'bolt' };
 const FIRST = [
   'whoosh', 'connect', 'pop', 'jump', 'land:land:soft', 'step:land', 'dock', 'note', 'clap', 'caught', 'shine', 'handup', 'hurt', 'grab', 'zip', 'bounce', 'heavy', 'bits', 'crate',
   'ui:move', 'ui:select', 'ui:back', 'ui:tick', 'ui:stamp', 'ui:slam', 'voice:pip:hah', 'voice:pip:hup', 'voice:pip:hurt', 'voice:hum:whimper', 'voice:hum:joy', 'voice:hum:squeak',
   'voice:boing:notice', 'petal', 'voice:hum:ooh', 'blossom', 'voice:boing:yelp', 'voice:boing:ko', 'voice:bonk:notice', 'voice:bonk:laugh', 'voice:bonk:yelp', 'voice:bonk:ko', 'voice:queen:hoho',
 ];
+
+// These take longest to make, so they are made while nobody is moving.
+const LONG = ['raspberry', 'uproot', 'hatSlide', 'gale', 'rumble', 'loom', 'leak', 'feedback', 'massive', 'voice:oom:breath', 'voice:oom:yawn', 'voice:oom:sneeze', 'voice:oom:inhale', 'voice:oom:stir'];
 
 // What the air is full of, act by act: loops, then [sound, every so many seconds].
 const PLACES = [
@@ -166,8 +169,28 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
     for (const v of live) if (v.choke === tag) drop(v, 0.03);
   }
 
+  // The event being played, and where it is from here.
+  let e = null, pan = 0, dist = 0;
+
+  // Everybody steps back for a moment. A blow a long way off, or the same one
+  // again and again, asks for less, or the band would pump along with it. And
+  // a quick one never cuts a long one short.
+  const down = { depth: 1, until: 0, tired: new Map() };
   function duck(depth, hold) {
     const t = now();
+    if (hold < 0.6 && e) {
+      const [seen, times] = down.tired.get(e.type) ?? [-9, 0];
+      const again = t - seen < 3 ? times + 1 : 0;
+      down.tired.set(e.type, [t, again]);
+      depth = 1 - (1 - depth) * clamp(1.2 - dist / 20, 0, 1) * 0.6 ** again;
+      if (depth > 0.9) return;
+    }
+    if (t < down.until) {
+      depth = Math.min(depth, down.depth);
+      hold = Math.max(hold, down.until - t);
+    }
+    down.depth = depth;
+    down.until = t + hold;
     for (const [name, to] of [['bed', depth * 0.7], ['voice', 0.4 + 0.6 * depth]]) {
       const g = buses[name].gain;
       g.cancelScheduledValues?.(t);
@@ -178,7 +201,6 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
   }
 
   // One event's helper. It is reused, so nothing may keep it.
-  let e = null, pan = 0, dist = 0;
   const booth = {
     get combo() { return Math.max(1, streak); },
     chance: (p) => (e?.sure ? true : roll() < p),
@@ -225,7 +247,7 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
       for (let i = 0; i < petals; i++) {
         const x = i / (petals - 1);
         const wing = i % 2 ? 1 : -1;
-        booth.hit('petal', { tune: [i, 65, true], delay: at, gain: 0.95 - 0.5 * x, side: wing * (0.1 + 0.8 * x), wet: 0.25 + 0.45 * x, prio: 7, group: 'bloom' });
+        booth.hit('petal', { tune: [i < 11 ? i : 20 - i, 65, true], delay: at, gain: 0.95 - 0.5 * x, side: wing * (0.1 + 0.8 * x), wet: 0.25 + 0.45 * x, prio: 7, group: 'bloom' });
         at += 0.062 + 0.075 * x * x;
       }
       for (let i = 0; i < Math.min(4, 2 + Math.floor(freed / 3)); i++) {
@@ -294,6 +316,7 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
     load() {
       const ready = bench.load();
       bench.warm(FIRST, 2);
+      bench.warm(LONG, 1);
       // Then one of everything, so nothing has to be built in the middle of a
       // fight, and more takes of what is heard most.
       bench.warm([...Object.keys(PLACE), ...names()], 1);

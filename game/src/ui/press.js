@@ -423,3 +423,20 @@ export function word(text, {
   stick(x, inked);
   return c;
 }
+
+// A line of small type on a slip of paper.
+export function slip(text, { h = 62, fill = PAPER, ink = INK, seed = 44 } = {}) {
+  const said = text.toUpperCase();
+  ruler ??= document.createElement('canvas').getContext('2d');
+  const font = `${h * 0.62}px "${SMALL}", "Arial Narrow", sans-serif`;
+  ruler.font = font;
+  const w = ruler.measureText(said).width + h;
+  return piece({
+    w, h, pts: [[h * 0.12, 4], [w - 5, -4], [w, h * 0.92], [0, h + 2]], sides: 'ctct', seed, fill, amp: 4, core: 0, fold: 0.32, shadow: [5, 8, 6, 0.5], pad: 24, paint(x) {
+      x.fillStyle = ink;
+      x.font = font;
+      x.textBaseline = 'middle';
+      x.fillText(said, h * 0.46, h / 2 + h * 0.05);
+    },
+  });
+}

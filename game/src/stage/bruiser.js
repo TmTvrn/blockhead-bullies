@@ -1,8 +1,9 @@
 // King Vertex, the last bully. Three rounds, and every one of them is about
 // hands. The Queen watches, and that does not help him.
 import { ease, hop, mix, wrapAngle } from '../core/math.js';
-import { POUND } from './beats.js';
+import { FINALE, POUND } from './beats.js';
 import { Foe, inDisc } from './foe.js';
+import { startFinale, tickFinale } from './finale.js';
 import { farewell } from './royalShots.js';
 import { startSling } from './pip.js';
 import { pickUp } from './hands.js';
@@ -153,11 +154,11 @@ export class Bruiser extends Foe {
     if (act === 'lane' || act === 'pair') {
       this.extra.side = act === 'pair' ? -1 : this.extra.side * -1;
       this.swings = act === 'pair' ? 2 : 1;
-      this.tell(s, 1.05 / quick);
+      this.tell(s, 1.05 / quick, this.mode);
     } else if (act === 'slam') {
-      this.tell(s, 0.62 / quick);
+      this.tell(s, 0.62 / quick, this.mode);
     } else if (act === 'spin') {
-      this.tell(s, 1.05 / quick);
+      this.tell(s, 1.05 / quick, this.mode);
     } else if (act === 'tantrum') {
       this.pounds = 0;
       this.go('tantrum', this.round === 3 ? 3.7 : 4.2);
@@ -318,7 +319,7 @@ export class Bruiser extends Foe {
       if (this.swings > 0) {
         this.extra.side *= -1;
         this.extra.reach = 0;
-        this.tell(s, 0.52);
+        this.tell(s, 0.52, 'lane');
       } else this.go('reel', this.round === 1 ? 1.7 : 1.4);
     }
   }
@@ -552,11 +553,16 @@ export class Bruiser extends Foe {
     this.fled = { x: this.x, y: home.y, z: this.z, tx: q?.x ?? this.x, ty: (q?.y ?? home.y) + 1.2, tz: q ? q.z + 1.6 : this.z - 8, size: this.scale };
     this.go('blast', AWAY);
     s.hero.inv = AWAY + 1;
+    const moment = q && s.course.oom ? startFinale(s, this) : farewell(this);
     s.kos++;
-    s.emit({ type: 'bossKO', kind: 'bruiser', x: this.x, y: home.y + 1.6, z: this.z, yaw: PI, power: 2, moment: farewell(this) });
+    s.emit({ type: 'bossKO', kind: 'bruiser', x: this.x, y: home.y + 1.6, z: this.z, yaw: PI, power: 2, moment });
   }
 
   on_blast(s) {
+    if (this.exit) {
+      tickFinale(s, this);
+      return;
+    }
     const { x, y, z, tx, ty, tz, size } = this.fled;
     const { p, home } = this;
     const q = this.lady;
@@ -605,6 +611,9 @@ export class Bruiser extends Foe {
         return 'roar';
       case 'last':
         return 'tug';
+      case 'blast':
+        // In her lap, waiting for it.
+        return this.exit && this.age > FINALE.bump && this.age < FINALE.sneeze ? 'meek' : 'blast';
       default:
         return this.phase;
     }

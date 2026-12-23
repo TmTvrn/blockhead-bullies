@@ -16,7 +16,7 @@ export const offer = (p) => {
   const u = Math.max(0, Math.min(1, (p < 0.5 ? p - 0.27 : 0.68 - p) / 0.14));
   return u * u * (3 - 2 * u);
 };
-export const DIP = { boing: 0.24, timber: 0, rotor: 0.75, achoo: 0.85 };
+export const DIP = { boing: 0.24, timber: 0, rotor: 0.75, achoo: 0.85, blockade: 1.05 };
 
 // Who can do what, and where the Hum belongs while he does it: metres from the
 // bully's feet at scale 1, z ahead of him. For a toss or a pass this is where
@@ -31,6 +31,6 @@ export const HOLD = {
   bomb: { bounce: [0, 0, 0], shove: [0, 0.5, 1.15], march: [0, 1.2, -0.8] },
   rotor: { tease: [0, 0.95, 0.1], pass: [0, 0.45, 0.6], poke: [0, 0.5, 0.85], bounce: [0, 0, 0] },
   achoo: { toss: [0, 1.95, 0.15], pass: [0, 1.05, 0.95], poke: [0.8, 0.9, 1.15], tease: [0.1, 2.35, 0.1] },
-  blockade: { shove: [0, 0.8, 1.6], poke: [0.45, 0.9, 1.7], bounce: [0, 0, 0], march: [0.95, 1.3, -0.5] },
+  blockade: { tease: [0.95, 2.95, 0.75], shove: [0, 0.8, 1.6], poke: [0.45, 0.9, 1.7], bounce: [0, 0, 0], march: [0.95, 1.3, -0.5] },
   walker: { march: [0, 1.3, -1.1], poke: [0.9, 0.7, 1.95], bounce: [0, 0, 0] },
 };

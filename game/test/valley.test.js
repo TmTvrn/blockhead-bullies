@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as V from '../src/core/valley.js';
+import { AIR, QUILT } from '../src/render/stage/land/script.js';
 
 // CIELAB, D65. L is how light a colour looks, C how colourful.
 function lab(hex) {
@@ -15,43 +16,49 @@ function lab(hex) {
   const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
   const a = 500 * (x - y);
   const q = 200 * (y - z);
-  return { L: 116 * y - 16, a, b: q, C: Math.hypot(a, q), h: (Math.atan2(q, a) * 180 / Math.PI + 360) % 360 };
+  return { L: 116 * y - 16, C: Math.hypot(a, q), h: (Math.atan2(q, a) * 180 / Math.PI + 360) % 360 };
 }
-const apart = (p, q) => Math.hypot(p.L - q.L, p.a - q.a, p.b - q.b);
-const all = Object.entries(V.valley).flatMap(([name, v]) => (Array.isArray(v) ? v.map((c, i) => [`${name}${i}`, lab(c)]) : [[name, lab(v)]]));
+const flat = (o, path = '') => Object.entries(o).flatMap(([k, v]) => {
+  // Strengths and distances are numbers too.
+  if (k === 'haze' || k === 'sunI' || k === 'skyI') return [];
+  if (typeof v === 'number') return [[path + k, lab(v)]];
+  return v && typeof v === 'object' ? flat(v, `${path + k}.`) : [];
+});
 const tops = ['lawn', 'stone', 'plank', 'path'].flatMap((k) => V.valley[k].map((c) => [k, lab(c)]));
-const cast = { red: lab(V.red), blue: lab(V.blue), gold: lab(V.gold), ink: lab(V.ink), ivory: lab(V.ivory), mint: lab(V.mint) };
 
-test('everything you can stand on is a middle grey', () => {
-  for (const [name, c] of tops) assert.ok(c.L > 56 && c.L < 72, `${name} is L ${c.L.toFixed(0)}`);
-});
-
-test('heads, bodies and Pip all separate from the ground by value alone', () => {
-  for (const [name, c] of tops) {
-    for (const who of ['blue', 'gold', 'ink', 'ivory']) {
-      const gap = Math.abs(cast[who].L - c.L);
-      assert.ok(gap > 16, `${who} on ${name}: only ${gap.toFixed(0)} L apart`);
-    }
-    assert.ok(apart(cast.red, c) > 60, `red on ${name}`);
+test('everything you can stand on is light, and its print stays quiet', () => {
+  for (const [name, c] of tops) assert.ok(c.L >= 62 && c.L <= 82, `${name} is L ${c.L.toFixed(0)}`);
+  for (const k of ['lawn', 'stone', 'plank', 'path']) {
+    const [a, b] = V.valley[k].map(lab);
+    assert.ok(Math.abs(a.L - b.L) <= 7, `${k} print`);
   }
 });
 
-test('only bullies and helpers are loud', () => {
-  const loudest = Math.max(...all.map(([, c]) => c.C));
-  for (const [name, c] of all) assert.ok(c.C < 38, `${name} has chroma ${c.C.toFixed(0)}`);
-  for (const who of ['red', 'blue', 'gold']) assert.ok(cast[who].C > loudest * 2, `${who} should be at least twice as loud as the world`);
-  assert.ok(cast.mint.C > loudest, 'mint stands out too');
-});
-
-test('there is no purple in Spring Valley', () => {
-  for (const [name, c] of [...all, ...Object.entries(V.keep).map(([k, v]) => [`keep ${k}`, lab(v)])]) {
-    assert.ok(c.C < 6 || c.h < 275 || c.h > 345, `${name} is purple: hue ${c.h.toFixed(0)}, chroma ${c.C.toFixed(0)}`);
+test('a black head stands out on every floor, and every rim is lighter than its floor', () => {
+  for (const [name, c] of tops) assert.ok(c.L - lab(V.ink).L > 50, name);
+  for (const [lip, top] of [['lawnLip', 'lawn'], ['stoneLip', 'stone'], ['plankLip', 'plank']]) {
+    assert.ok(lab(V.valley[lip]).L > lab(V.valley[top][0]).L + 8, lip);
   }
 });
 
-test('cliffs are darker than tops and the drop is darker still', () => {
-  const lightest = (names) => Math.max(...names.map((k) => lab(V.valley[k]).L));
+test('pink is Pip\'s and nothing in the valley is purple', () => {
+  const world = [...flat(V.valley, 'valley.'), ...flat(V.keep, 'keep.'), ...flat(AIR, 'air.'), ...flat(QUILT, 'quilt.')];
+  assert.ok(world.length > 120);
+  for (const [name, c] of world) {
+    const say = `${name}: L ${c.L.toFixed(0)}, hue ${c.h.toFixed(0)}, chroma ${c.C.toFixed(0)}`;
+    if (c.C < 9) continue;
+    assert.ok(c.h < 275 || c.h > 345, say);
+    // Between purple and red lies maroon while it is dark, and pink once it is not.
+    assert.ok((c.h > 25 && c.h < 275) || c.L < 45, say);
+  }
+  assert.equal(V.mint, V.accent);
+});
+
+test('the drop is darker than the floors, except up above the clouds', () => {
   const darkest = Math.min(...tops.map(([, c]) => c.L));
-  assert.ok(lightest(['clay', 'clayBand', 'clayDeep']) < darkest);
-  assert.ok(lightest(['pit', 'pitDeep']) < lab(V.valley.clay).L + 2);
+  for (const [look, q] of Object.entries(QUILT)) {
+    const Ls = q.field.map((c) => lab(c).L);
+    if (q.cloud) assert.ok(Math.min(...Ls) > 80, look);
+    else assert.ok(Math.max(...Ls) < darkest - 3, `${look}: ${Math.max(...Ls).toFixed(0)} against ${darkest.toFixed(0)}`);
+  }
 });

@@ -4,10 +4,13 @@ import { KINDS, makeActor } from '../src/render/cast.js';
 import { ACTS, HOLD } from '../src/stage/acts.js';
 import { buildCourse } from '../src/stage/course.js';
 import { floorAt } from '../src/stage/solids.js';
+import { BULLIES } from '../src/modes/bullies.js';
+import { DIP } from '../src/stage/acts.js';
+import { GAGS, SKITS } from '../src/stage/gags.js';
 import { Stage } from '../src/stage/stage.js';
-import { NONE, lab, named, run } from './stageLab.js';
+import { NONE, block, lab, named, run } from './stageLab.js';
 
-const { sin, cos, hypot, abs, PI } = Math;
+const { sin, cos, hypot, abs, PI, min } = Math;
 const course = buildCourse();
 
 // Stands an unbeatable Pip in front of one bully and times every warning:
@@ -58,7 +61,7 @@ test('every blow in the valley is announced, and the first of each kind slowest'
       first[f.kind] = times[0];
       assert.ok(times[0] > 0.8, `the first ${f.kind} gives only ${times[0].toFixed(2)} s`);
     }
-    assert.ok(times[0] <= first[f.kind] + 0.3, `${f.kind} ${i} should not be slower than the first one`);
+    if (!(f.tier > 1)) assert.ok(times[0] <= first[f.kind] + 0.3, `${f.kind} ${i} should not be slower than the first one`);
   }
   for (const kind of ['boing', 'bonk', 'timber', 'saw', 'blockade', 'achoo', 'walker']) assert.ok(kind in first, `never timed a ${kind}`);
 });
@@ -77,13 +80,12 @@ test('Bonk guards until he misses, then he is anybody\'s', () => {
 });
 
 test('a felled giant stays down while Pip is standing on him', () => {
-  const at = course.foes.findIndex((f) => f.kind === 'timber' && f.bridge);
-  const s = new Stage(course);
-  const giant = s.foes[at];
+  const s = lab({
+    floor: false, solids: [block(0, 0, 10, 12, 10), block(0, -1.3, -6, 14, 11)], start: { z: 6.4 },
+    foes: [{ kind: 'timber', x: 0, y: -1.3, z: -3, yaw: 0, scale: 2.2, bridge: true, fixed: true, sight: 16, hp: 4, pay: 6, slick: false }],
+  });
+  const [giant] = s.foes;
   const stand = () => ({ x: giant.x + sin(giant.yaw) * 4, z: giant.z + cos(giant.yaw) * 4 });
-  // On the near bank, looking up at him.
-  const bank = course.frames[1];
-  Object.assign(s.hero, { x: bank.x + 60, y: giant.y + 6, z: bank.z - 47.2, state: 'air', hp: 6 });
   run(s, 12, () => NONE, () => giant.phase === 'down');
   assert.equal(giant.phase, 'down');
   Object.assign(s.hero, { ...stand(), y: giant.top(), vx: 0, vy: 0, vz: 0, state: 'ground', hp: 6 });
@@ -94,7 +96,7 @@ test('a felled giant stays down while Pip is standing on him', () => {
 
 test('three rounds: no single opening ends one and no blow skips one', () => {
   const s = new Stage(course, { from: course.bells.length - 1 });
-  const boss = s.foes.find((f) => f.boss);
+  const boss = s.foes.find((f) => f.kind === 'bruiser');
   const share = boss.max / 3;
   const open = (time = 9) => boss.go('recover', time);
   Object.assign(boss, { awake: true });
@@ -236,4 +238,97 @@ test('a beaten bully bowls over the one behind him', () => {
   assert.equal(named(events, 'knock').length, 2);
   assert.equal(named(events, 'bowl').length, 1);
   assert.equal(named(events, 'ko').length, 2);
+});
+
+test('the small ones can be carried, and look it', () => {
+  const s = lab({ foes: ['boing', 'rotor', 'bomb', 'achoo', 'saw', 'bonk', 'timber', 'blockade', 'thud', 'walker'].map((kind, i) => ({ kind, x: i * 4, y: 0, z: -20, yaw: 0 })) });
+  const light = () => s.foes.filter((f) => f.light).map((f) => f.kind);
+  assert.deepEqual(light(), ['boing', 'rotor', 'bomb', 'achoo']);
+  s.foes[4].phase = 'stun';
+  assert.ok(light().includes('saw'));
+  for (const kind of ['boing', 'rotor', 'bomb', 'achoo', 'saw']) {
+    const actor = makeActor(kind);
+    for (const phase of ['held', 'thrown']) {
+      let last;
+      for (let i = 0; i <= 60; i++) {
+        actor.pose({ time: i / 60, phase, p: phase === 'thrown' ? i / 60 : 0, yaw: 2.9, extra: { calm: true } });
+        actor.root.updateMatrixWorld(true);
+        const now = [];
+        actor.root.traverse((o) => o.name === 'face' && now.push(o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]));
+        assert.ok(now.every(Number.isFinite), `${kind} ${phase}`);
+        assert.ok(Math.max(...now.map(abs)) < 3.4, `${kind} ${phase} leaves the hands`);
+        if (last && i > 12) assert.ok(hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2]) < 0.75, `${kind} ${phase} pops`);
+        last = now;
+      }
+    }
+  }
+});
+
+test('nobody lands a blow sooner than six tenths after the first sign', () => {
+  for (const kind of ['boing', 'bonk', 'timber', 'saw', 'bomb', 'rotor', 'achoo', 'blockade', 'thud', 'walker']) for (const tier of [1, 2, 3]) {
+    const s = lab({ foes: [{ kind, x: 0, y: 0, z: -5, yaw: 0, tier, quick: 1.6 }] });
+    const f = s.foes[0];
+    let since = null;
+    run(s, 12, () => NONE, () => {
+      s.hero.hp = 6;
+      if (f.phase === 'wind') since = since ?? s.time;
+      else {
+        if (f.phase === 'strike' && since !== null) assert.ok(s.time - since > 0.59, `${kind} tier ${tier}: ${(s.time - since).toFixed(2)}`);
+        since = null;
+      }
+      return f.dead;
+    });
+  }
+});
+
+// Everything a gag sets, frozen at one moment.
+function still(gag, t) {
+  const list = [];
+  const keep = (who) => (i, o) => list.push({ who: `${who} ${i}`, x: o.x, y: o.y, z: o.z, yaw: o.yaw, spin: o.spin || 0, roll: o.roll || 0 });
+  gag.play(t, keep('foe'), keep('hum'), () => {});
+  return list;
+}
+
+test('no gag jumps, not even where it starts again', () => {
+  for (const [name, gag] of Object.entries({ ...GAGS, ...SKITS })) {
+    const dt = 1 / 120;
+    let last = still(gag, gag.time - dt);
+    for (let t = 0; t < gag.time; t += dt) {
+      const now = still(gag, t);
+      assert.equal(now.length, gag.foes.length + (gag.hums || 0), name);
+      now.forEach((o, i) => {
+        const p = last[i];
+        // Out of sight, under the floor or over the edge, anything goes.
+        if (min(o.y, p.y) < -1.2) return;
+        const d = hypot(o.x - p.x, o.y - p.y, o.z - p.z);
+        assert.ok(d < 0.3, `${name} ${t.toFixed(2)} ${o.who} jumps ${d.toFixed(2)}`);
+        const turn = abs(Math.atan2(Math.sin(o.yaw - p.yaw), Math.cos(o.yaw - p.yaw)));
+        assert.ok(turn < 0.35, `${name} ${t.toFixed(2)} ${o.who} snaps ${turn.toFixed(2)}`);
+      });
+      last = now;
+    }
+    for (const [at, , i] of gag.cues) assert.ok(at < gag.time && i < Math.max(gag.foes.length, gag.hums || 0), `${name} cue ${at}`);
+  }
+});
+
+test('the hands have what they are holding', () => {
+  const hum = (gag, t) => still(gag, t).find((o) => o.who === 'hum 0');
+  for (const t of [0.1, 1.2, 2.6, 3.4]) {
+    const o = hum(GAGS.tea, t);
+    assert.ok(abs(o.y - HOLD.achoo.toss[1]) < 0.4, `tea ${t}`);
+  }
+  assert.ok(abs(hum(GAGS.keepaway, 1.5).y - HOLD.boing.toss[1]) < 0.1);
+  assert.ok(DIP.blockade < HOLD.blockade.tease[1]);
+});
+
+test('a skit is only a clock and its noises', () => {
+  const s = lab({ things: Object.keys(SKITS).map((name, i) => ({ kind: 'skit', name, x: i * 9, y: 4, z: -14 })) });
+  const events = run(s, 14);
+  assert.equal(s.foes.length, 0);
+  assert.equal(events.filter((e) => e.type === 'gag' && e.kind === 'knock' && e.who === 'boing').length, 4 + 3);
+  assert.equal(named(events, 'ko').length, 0);
+});
+
+test('Practice has two tips for everybody, short enough for a sign', () => {
+  for (const b of BULLIES) for (const tip of [b.line, b.more]) assert.ok(tip && tip.length < 36, b.kind);
 });

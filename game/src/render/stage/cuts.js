@@ -24,7 +24,7 @@ export function makeCuts(scene,lens,{reduce=false}={}){
     const o=pool[next];next=(next+1)%POOL;
     o.live=true;o.kind=kind;o.x=x;o.y=y;o.z=z;o.r=r;o.life=life;o.a=a;o.b=b;o.c=c;
     o.age=0;o.seed=seed=seed%997+1;o.flat=false;o.n=9;o.r0=.46;o.w=.2;o.hold=.42;o.aim=0;o.wide=0;o.turn=0;
-    o.spin=0;o.fan=TAU;o.square=false;o.close=false;o.core=.56;o.edge=EDGE;o.vx=o.vy=o.vz=0;o.drag=5;o.yaw=0;o.even=false;
+    o.spin=0;o.fan=TAU;o.square=false;o.close=false;o.core=.56;o.edge=EDGE;o.vx=o.vy=o.vz=0;o.drag=5;o.yaw=0;o.even=false;o.pull=0;
     return o;
   }
 
@@ -53,8 +53,9 @@ export function makeCuts(scene,lens,{reduce=false}={}){
   }
 
   const draw={
+    // Small ones are drawn twice and wobble. A big one would flicker.
     star(l,o,p){
-      const n=o.n,m=n*2,drawing=o.even||reduce?0:floor(o.age*20)%2,s=o.seed+drawing*31;
+      const n=o.n,m=n*2,drawing=o.even||reduce||o.r>1.8?0:floor(o.age*20)%2,s=o.seed+drawing*31;
       const up=snap(p,.16),q=ease((p-o.hold)/(1-o.hold)),ca=cos(o.aim),sa=sin(o.aim),turn=o.turn+o.spin*p;
       const size=o.close?up*(1-q):.62+.38*up+.1*q;
       if(size<.02)return;
@@ -172,8 +173,10 @@ export function makeCuts(scene,lens,{reduce=false}={}){
           const k=exp(-o.drag*dt);
           o.vx*=k;o.vy*=k;o.vz*=k;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;
         }
-        const l=o.kind==='cloud'?low:o.flat?low:top;
-        if(o.flat)l.flat(o.x,o.y+.012,o.z,o.yaw);else l.upright(o.x,o.y,o.z,lens);
+        // Pulled towards the lens it covers the one who was hit, and still not
+        // the one who stands in front of him.
+        const l=o.kind==='cloud'||o.flat||o.pull?low:top,e=lens.elements;
+        if(o.flat)l.flat(o.x,o.y+.012,o.z,o.yaw);else l.upright(o.x+e[8]*o.pull,o.y+e[9]*o.pull,o.z+e[10]*o.pull,lens);
         draw[o.kind](l,o,o.age/o.life);
       }
     },

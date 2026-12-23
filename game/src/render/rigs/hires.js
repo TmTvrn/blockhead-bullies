@@ -2,7 +2,7 @@
 // Conk is the smaller end of a chain.
 import * as T from 'three';
 import {classic} from '../../core/palette.js';
-import {NET} from '../../stage/crew/hires.js';
+import {NET,SHOUT} from '../../stage/crew/hires.js';
 import {registerMask} from '../faces.js';
 import {PI,sin,cos,max,min,abs,half,sides,ramp,ease,beat,ink,joint} from './builder.js';
 import {feel,tumble,wear} from './feel.js';
@@ -56,6 +56,12 @@ export function buildOi(part,body,face){
     drum(gold,0,0,1.18,.16,.05,.1,8,half);
     box(ink,0,-.24,.3,.1,.3,.12);
   },0,.5,.32);
+  // The shout itself. The sim says how far it has come, and it is as wide as
+  // the mark on the floor.
+  const rings=[red,gold,ink].map((color,i)=>part(body,({box})=>{
+    const n=8,r=SHOUT.wide/2-.08-i*.1;
+    for(let j=0;j<n;j++){const a=(j+.5)*PI/4;box(color,r*sin(a),r*cos(a),0,2*r*sin(PI/n)+.1,.2,.26,0,0,-a);}
+  }));
   const arm=limb(part,top,[.3,.3,.05],.32,.34,{upper:bar(blue,.11),lower:bar(blue,.11),hand:mitt(red,1,.55)});
   const fist=limb(part,top,[-.3,.3,.05],.32,.34,{upper:bar(blue,.11),lower:bar(blue,.11),hand:mitt(red,-1,.55)});
   return (t,k,p,m,w,c)=>{
@@ -64,6 +70,11 @@ export function buildOi(part,body,face){
     rig.rotation.set(0,0,0);rig.position.set(0,0,0);top.position.set(0,1.78,0);top.rotation.set(0,0,0);
     horn.scale.setScalar(1);horn.rotation.set(.12,0,0);horn.position.set(0,.5,.32);man.scale.set(1,1,1);head.rotation.set(0,0,0);
     let spread=.17,stride=0,mood;
+    const front=k==='strike'?c.extra.front||0:0;
+    rings.forEach((g,i)=>{
+      const z=front-i*.8;
+      g.visible=z>1&&front<SHOUT.reach;g.position.set(0,1.3,z);g.scale.setScalar(min(1,.35+z*.22)*(1-.08*i));
+    });
     if(k==='wind'){
       // All the air there is goes into a man this size.
       const u=ease(p/.68),hold=ramp((p-.7)/.3);
@@ -191,8 +202,8 @@ export function buildConk(part,body,face){
   const arms=sides.map(d=>limb(part,rig,[d*.56,.95,.02],.42,.44,{upper:bar(blue,.2),lower:bar(blue,.2),hand:mitt(red,d,.95)}));
   const ball=part(body,({drum,box})=>{
     // Eight-sided, three rings high, so it stays a ball at any size.
-    drum(ink,0,-.5,0,.34,.62,.3,8);drum(ink,0,0,0,.7,.7,.72,8);drum(ink,0,.5,0,.62,.34,.3,8);
-    drum(red,0,0,0,.725,.725,.2,8);
+    drum(ink,0,-.5,0,.34,.62,.3,8);drum(red,0,0,0,.7,.7,.72,8);drum(ink,0,.5,0,.62,.34,.3,8);
+    drum(gold,0,0,0,.725,.725,.16,8);
     box(gold,0,.72,0,.26,.2,.26);
   });
   const links=Array.from({length:LINKS},(_,i)=>part(body,({box})=>{

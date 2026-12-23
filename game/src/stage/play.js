@@ -1,7 +1,7 @@
 // Runs a mode: input in, simulation, picture and sound out.
 import { StageView } from '../render/stage/stageView.js';
 import { gradeArena, gradeRun } from '../modes/grade.js';
-import { record } from '../modes/best.js';
+import { forget, keep, record, recall } from '../modes/best.js';
 import { MODES } from '../modes/index.js';
 import { Director } from './director.js';
 import { facing } from './moments.js';
@@ -12,6 +12,8 @@ import { STEP } from './tuning.js';
 
 const { ceil, min, max } = Math;
 const EDGES = ['jump', 'hand', 'clap'];
+// What is worth writing down at once.
+const KEEP = new Set(['humFree', 'bell', 'gateOpen']);
 
 export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }) {
   const director = new Director({ reduce });
@@ -38,6 +40,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
   let lost = false;
   let lag = 0;
   let met = new Set();
+  // Everything that hums: what the view hung up, and things on the course.
   const ear = { machines: [] };
 
   function setPaused(on) {
@@ -48,14 +51,14 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     audio.pause(on);
   }
 
-  function begin(from, keep) {
-    stage = new Stage(course, { from, keep });
+  function begin(from, past) {
+    stage = new Stage(course, { from, keep: past });
     view.bind(stage);
     director.stop();
     gone = 0;
     over = false;
     paused = false;
-    pilot = demo ? new Pilot(stage, { from }) : null;
+    pilot = demo ? new Pilot(stage, { from, show: true }) : null;
     lost = false;
     lag = 0;
     input.release();
@@ -91,9 +94,18 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     if (clip.card) hud.trailer?.(clip.card);
   }
 
+  // A long night is kept from one visit to the next.
+  const kept = () => mode.keeps && !assisted;
+
   // From the top, with the opening picture.
   function open(from = -1) {
     met = new Set();
+    const was = kept() && from < 0 ? recall(id, course) : null;
+    if (was) {
+      begin(was.at, was.stage);
+      hud.card({ title: mode.name, sub: `${stage.freed} of ${stage.hums.total} are home` });
+      return;
+    }
     begin(from);
     cues = demo && !reduce && mode.shots ? mode.shots() : [];
     if (from < 0 && mode.open && !reduce) director.play(mode.open, stage);
@@ -115,13 +127,16 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     const s = stage.stats;
     const { rules } = stage;
     const run = { mode: id, won, assisted, ...s, par: mode.par };
+    // Whoever is still missing is worth going back for.
+    if (course.roam) run.more = s.freed < s.hums;
     if (rules.score !== undefined) {
       Object.assign(run, { score: rules.score, round: rules.index + 1, rounds: rules.rounds.length, chain: rules.best });
       delete run.time;
       Object.assign(run, gradeArena(run));
     } else Object.assign(run, gradeRun(run));
-    const kept = assisted ? null : record(id, run);
-    hud.results({ ...run, time: s.time, best: kept?.was ?? null, fresh: kept?.fresh ?? {} });
+    const book = assisted ? null : record(id, run);
+    if (kept()) keep(id, course, stage);
+    hud.results({ ...run, time: s.time, best: book?.was ?? null, fresh: book?.fresh ?? {} });
   }
 
   function handle(e) {
@@ -130,6 +145,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     hud.event?.(e, stage);
     // The trailer brings its own cards and angles.
     if (reel) return;
+    if (KEEP.has(e.type) && kept()) keep(id, course, stage);
     // Whoever sends an event may bring the picture for it along.
     if (e.moment && e.type !== 'entrance' && !reduce) director.play(e.moment, stage);
     if (e.type === 'act' && course.acts[e.power] && !course.acts[e.power].boss) {
@@ -147,8 +163,11 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
 
   // What the band and the sounds want to know, once a frame.
   function listen() {
-    const { hero: h, boss, hums } = stage;
+    const { hero: h, boss, hums, things } = stage;
     const fight = boss && !boss.dead;
+    ear.machines.length = 0;
+    for (const m of view.machines) if (stage.near(m, 28)) ear.machines.push(m);
+    for (const t of things.all) if (t.hum && stage.near(t, 28)) ear.machines.push({ kind: t.hum, x: t.x, y: t.y, z: t.z, load: t.load });
     Object.assign(ear, {
       x: h.x, y: h.y, z: h.z, height: h.y, act: stage.act, works: course.acts[stage.act].works,
       flow: stage.flow, speed: Math.hypot(h.vx, h.vz) / 14, freed: hums.total ? stage.freed / hums.total : 1, hums: hums.total,
@@ -162,8 +181,10 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     const { rules } = stage;
     if (name === 'resume') setPaused(false);
     else if (name === 'checkpoint') begin(stage.checkpoint, stage.snapshot());
+    else if (name === 'on') begin(stage.checkpoint, stage.snapshot());
     else if (name === 'restart' || name === 'again') {
       demo = assisted = false;
+      forget(id);
       open();
     } else if (name === 'title') onExit();
     else if (name === 'spar' && rules.call) rules.call(value.kind, value.tier);
@@ -192,7 +213,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       hud.trailer?.(null);
       input.release();
     },
-    start(next, { from = -1, watch: self = false, trailer = false, foe } = {}) {
+    start(next, { from = -1, watch: self = false, trailer = false, foe, tier } = {}) {
       demo = assisted = self || trailer;
       if (next !== id || !view) {
         stopBuild();
@@ -203,7 +224,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
         view.build(course);
         view.warm();
       }
-      if (foe) course.rules.foe = foe;
+      if (foe) Object.assign(course.rules, { foe, tier });
       active = true;
       input.onPause = () => active && !over && setPaused(!paused);
       hud.onAction = act;

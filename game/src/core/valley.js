@@ -24,10 +24,10 @@ export const primer={
 
 export const valley={
   // Walkable tops: a ground and a print on it, at most 7 L apart.
-  lawn:[0x5cc78f,0x4fb984],lawnLip:0xdcf58c,stitch:0xc3ecae,
-  stone:[0xe6cd9f,0xd9bd8d],stoneLip:0xfff1cf,
+  lawn:[0x5cc78f,0x55be88],lawnLip:0xdcf58c,stitch:0xc3ecae,
+  stone:[0xc9ccc2,0xc0c3b8],stoneLip:0xfff1cf,
   plank:[0xe3a86c,0xd6995c],plankLip:0xffe0ab,
-  path:[0xe8c890,0xdcb97f],
+  path:[0xe2c48e,0xd7b77e],
   // The hem of grass that hangs over a cut, short row and long row.
   hem:0x1c8268,hemDeep:0x125f58,
   // Cut land, from the rind to the core.

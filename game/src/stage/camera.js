@@ -96,8 +96,8 @@ export class Camera {
       const share = boss.phase === 'last' ? 0.36 : 0.4;
       tx = mix(h.x, boss.x, share);
       tz = mix(h.z, boss.z, share);
-      ty = boss.home.y + 1.5 + want.lift;
-      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.24);
+      ty = boss.home.y + 1.5 + want.lift + (boss.view?.lift || 0);
+      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.24) + (boss.view?.dist || 0);
     }
     if (h.state === 'fall') ty = this.y;
     if (h.state === 'fly') dist += 4.5;

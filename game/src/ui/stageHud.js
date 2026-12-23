@@ -1,361 +1,707 @@
-// Spring Valley's interface. Pip's things are round, ivory, mint and ink.
-// The bullies' things are square. update() runs every frame, so it only
-// writes to the DOM when a value has changed.
-import {gamepads,icons} from './stageInput.js';
+// What you see while you play. Pip's things are white, black and pink, the
+// bullies' are red and yellow, and nothing stands in the middle. Every sheet
+// is printed before the picture opens. update() runs every frame and only
+// moves sheets, and only when a value has changed.
+import { DEEP, GOLD, INK, IVORY, PINK, RED, brush, dots, piece, setGrain, sheet, slip, step, trace, type, word } from './press.js';
+import { DROP, SLAM, copy, el, mover, pin, put } from './desk.js';
+import { cardLines, makeCards } from './cards.js';
+import { makeDigits } from './digits.js';
+import { makePad, KEYMAP } from './pad.js';
+import { makePaper } from './paper.js';
+import { makeSheets, formatTime } from './sheets.js';
+import { makeStickers } from './stickers.js';
+import { disc, glyphs, key, marble, row, sign } from './tokens.js';
+import { drawEmblem } from '../render/stage/emblem.js';
 
-export const HEALTH=6;
+export { cardLines, formatTime, glyphs };
+export const HEALTH = 6;
 
-export function formatTime(seconds){
-  const s=Math.max(0,Math.floor(seconds||0));
-  return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+const { min, max, round, ceil } = Math;
+const MOODS = ['ready', 'hurt', 'low', 'flow', 'grin', 'win'];
+// Which bully faces fit which moment.
+const FOE = { ready: 'ready', open: 'scared', hurt: 'hurt', angry: 'angry' };
+
+export function bossBlocks(hp, most) {
+  const n = most > 0 && most <= 16 ? round(most) : 12;
+  return { n, full: hp > 0 && most > 0 ? min(n, ceil((hp / most) * n - 1e-6)) : 0 };
 }
-export function bossBlocks(hp,max){
-  const n=max>0&&max<=16?Math.round(max):12;
-  return {n,full:hp>0&&max>0?Math.min(n,Math.ceil(hp/max*n-1e-6)):0};
+
+// The stage the interface is laid out on. `g` makes the corners larger on a
+// phone, where a tenth of the screen is not much.
+export function stageOf(w, h) {
+  const tall = h > w;
+  const u = tall ? w / 1000 : min(w / 1600, h / 1000);
+  return { u, W: w / u, H: h / u, tall, g: min(w, h) < 560 ? (tall ? 1.14 : 1.42) : 1 };
 }
-// "World 1 / Spring Valley" reads the same whichever way round it arrives.
-export function cardLines({title='',sub='',act,small}){
-  const eyebrow=/^(world|act)\b/i;
-  const flip=sub&&eyebrow.test(title);
-  return {
-    top:flip?title:'',main:flip?sub:title,under:flip?'':sub,
-    act:!!(act||small||/^act\b/i.test(title))
+
+export function makeStageHud(host, { device = 'keys', release, reduce = false, renderer, play = () => {} } = {}) {
+  const now = () => (typeof device === 'function' ? device() : device);
+  const root = el('div', 'sh', host);
+  const board = el('div', 'board', root);
+  const corner = el('div', 'corners', board);
+  const art = makeStickers(renderer);
+  const paper = makePaper(root, { reduce, art, play });
+  const animate = mover(reduce);
+  const pad = makePad();
+  let S = null;
+  let built = '';
+  let P = {};
+  let last = {};
+  let live = false;
+  let current = {};
+  let id = '';
+  let quietUntil = 0;
+  let moodTimer = 0;
+  let mood = '';
+  let passing = '';
+  let foeTimer = 0;
+  let hintKey = '';
+  let hintState = null;
+  let shownFor = '';
+  let poll = 0;
+  root.hidden = true;
+
+  const api = {
+    show, update, card, hint, event, mode, trailer,
+    pause: (on, options) => sheets.pause(on, { ...options, id, view: current }),
+    results: (run) => {
+      if (run) {
+        hint(null);
+        cards.clear();
+        paper.clear();
+      }
+      sheets.results(run);
+    },
+    muted: (on) => sheets.muted(on),
+    onAction: null, onTakeover: null, onExit: null, onSound: null,
   };
-}
+  const takeover = () => api.onTakeover?.();
+  const cards = makeCards({ board, plan: () => S, art, paper, animate, reduce, play, onPlay: takeover });
+  const sheets = makeSheets(root, { plan: () => S, grain, art, animate, reduce, play, device: now, release, api });
 
-const cap=label=>({cap:label}),pic=name=>({pic:name});
-export function glyphs(action,device){
-  if(action==='release')return {keys:[],hold:false};
-  const verb={jump:'jump',bounce:'jump',handup:'jump',punch:'hand',grab:'hand',sling:'hand',clap:'clap'}[action]??'jump';
-  const one=device==='touch'?pic(verb):
-    cap(device==='pad'?{jump:'A',hand:'X',clap:'RB'}[verb]:{jump:'Space',hand:'V',clap:'X'}[verb]);
-  return {keys:action==='handup'?[one,one]:[one],hold:action==='sling'};
-}
-
-const CONTROLS={
-  keys:[['Move',['WASD','Arrows']],['Jump',['Space','C']],['Hand-up',['Jump again']],
-    ['Punch and grab',['V','J','Left click']],['Sling',['Hold V']],['Clap',['X','K','Right click']]],
-  pad:[['Move',['Left stick','D-pad']],['Jump',['A']],['Hand-up',['Jump again']],
-    ['Punch and grab',['X','B']],['Sling',['Hold X']],['Clap',['RB','RT','Y']]],
-  touch:[['Move',['Left thumb']],['Jump',['@jump']],['Hand-up',['@jump','@jump']],
-    ['Punch and grab',['@hand']],['Sling',['Hold','@hand']],['Clap',['@clap']]]
-};
-
-const mitten='<path d="M-9 9C-13 5-13-1-9-2L-7-1C-7-12 10-12 10 0V6C10 14-3 15-9 9Z" fill="#fff4df" stroke="#14121f" stroke-width="3" stroke-linejoin="round"/>';
-export function pawn(crown=false){
-  return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
-    '<g stroke="#14121f" stroke-width="3.5" stroke-linejoin="round">'+
-    '<path d="M34 62H66L76 93Q50 101 24 93Z" fill="#fff4df"/>'+
-    '<circle cx="50" cy="39" r="29" fill="#fff4df"/>'+
-    '<path d="M29 59Q50 72 71 59L74 68Q50 82 26 68Z" fill="#2fe0bd"/>'+
-    '<path d="M67 68 88 72 84 82 66 75Z" fill="#2fe0bd"/></g>'+
-    '<g fill="#14121f"><ellipse cx="40" cy="39" rx="5" ry="10"/><ellipse cx="60" cy="39" rx="5" ry="10"/></g>'+
-    '<g fill="#fff4df"><circle cx="41.5" cy="34.5" r="2"/><circle cx="61.5" cy="34.5" r="2"/></g>'+
-    (crown?'<path d="M31 17 29 1H38V8H45V0H55V8H62V1H71L69 17Q50 10 31 17Z" fill="#ffdf08" stroke="#14121f" stroke-width="3.5" stroke-linejoin="round"/>':'')+
-    '<g class="sh-mitt sh-mitt-l" transform="translate(13 75)">'+mitten+'</g>'+
-    '<g class="sh-mitt sh-mitt-r" transform="translate(87 57) scale(-1 1)">'+mitten+'</g></svg>';
-}
-const marble=cls=>'<svg class="'+cls+'" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+
-  '<circle cx="16" cy="16" r="13.5" fill="#2fe0bd" stroke="#14121f" stroke-width="3"/>'+
-  '<path d="M6 20C12 24 14 10 27 11C26 25 14 31 6 20Z" fill="#159a86"/>'+
-  '<path d="M8 17C13 19 17 9 25 9" fill="none" stroke="#fff4df" stroke-width="2.6" stroke-linecap="round"/>'+
-  '<circle cx="11" cy="10" r="3" fill="#fff"/></svg>';
-
-const sheet=(cls,id,body)=>'<div class="sh-sheet '+cls+'" role="dialog" aria-modal="true" aria-labelledby="'+id+'" hidden>'+
-  '<div class="sh-panel">'+body+'</div></div>';
-const action=(name,label,cls='')=>'<button type="button" class="'+cls+'" data-action="'+name+'">'+label+'</button>';
-
-const markup=
-  '<div class="sh-life"><div class="sh-face">'+pawn()+'</div>'+
-    '<div class="sh-beads" role="meter" aria-label="Pip health" aria-valuemin="0">'+'<i></i>'.repeat(HEALTH)+'</div></div>'+
-  '<div class="sh-loot"><div class="sh-count">'+marble('sh-marble')+'<b></b><small></small></div>'+
-    '<div class="sh-shooters" role="img">'+('<i>'+marble('')+'</i>').repeat(3)+'</div></div>'+
-  '<div class="sh-check" role="status">Checkpoint</div>'+
-  '<div class="sh-boss" hidden><strong></strong><div class="sh-blocks" role="meter" aria-valuemin="0"></div></div>'+
-  '<div class="sh-hint" role="status" aria-live="polite"><div class="sh-pill"><span class="sh-glyphs" aria-hidden="true"></span><span class="sh-say"></span></div></div>'+
-  '<div class="sh-card" aria-live="polite" hidden><small></small><strong></strong><span></span></div>'+
-  sheet('sh-pause','sh-paused',
-    '<h2 id="sh-paused">Paused</h2><div class="sh-cols"><div class="sh-menu">'+
-    action('resume','Resume','sh-primary')+action('checkpoint','Restart from checkpoint')+action('restart','Restart stage')+
-    action('finish','<span>World finish</span><em><b>Crafted</b><b>Flat</b></em>','sh-finish')+action('title','Title')+
-    '</div><dl class="sh-controls"></dl></div>')+
-  sheet('sh-results','sh-promoted',
-    '<div class="sh-hero">'+pawn(true)+'</div><h2 id="sh-promoted">Promoted!</h2>'+
-    '<div class="sh-time"><span>Time</span><strong></strong><em></em></div>'+
-    '<div class="sh-stats"><div class="sh-got"><span>Marbles</span><strong data-k="marbles"></strong></div>'+
-      '<div class="sh-got"><span>Shooters</span><p class="sh-shooters" role="img">'+('<i>'+marble('')+'</i>').repeat(3)+'</p></div>'+
-      '<div><span>KOs</span><strong data-k="kos"></strong></div>'+
-      '<div><span>Catches</span><strong data-k="catches"></strong></div>'+
-      '<div><span>Falls</span><strong data-k="falls"></strong></div></div>'+
-    '<div class="sh-row">'+action('again','Play again','sh-primary')+action('title','Title')+'</div>');
-
-export function makeStageHud(host,{device='keys',release}={}){
-  const doc=host.ownerDocument,win=doc.defaultView;
-  const root=host.appendChild(doc.createElement('div'));
-  root.className='sh';
-  root.hidden=true;
-  root.innerHTML=markup;
-  const $=q=>root.querySelector(q);
-  const face=$('.sh-face'),beadBox=$('.sh-beads'),beads=[...beadBox.children];
-  const count=$('.sh-count'),countNow=count.querySelector('b'),countAll=count.querySelector('small');
-  const shooterBox=$('.sh-loot .sh-shooters'),slots=[...shooterBox.children];
-  const check=$('.sh-check'),bossBox=$('.sh-boss'),bossName=bossBox.firstElementChild,blocks=bossBox.lastElementChild;
-  const hintBox=$('.sh-hint'),hintGlyphs=$('.sh-glyphs'),hintSay=$('.sh-say');
-  const cardBox=$('.sh-card'),pauseBox=$('.sh-pause'),endBox=$('.sh-results'),controls=$('.sh-controls');
-  const now=()=>typeof device==='function'?device():device;
-
-  const last={},was={shooters:[]};
-  let hintState=null,hintKey='',open=null,opened=0,poll=0,finish='crafted',held=new Set(),shownFor='';
-
-  // Restarting a CSS animation needs the old class gone and a style flush.
-  function replay(el,cls){
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
-  }
-  const changed=(key,value)=>{
-    if(last[key]===value)return false;
-    last[key]=value;return true;
+  const changed = (name, value) => {
+    if (last[name] === value) return false;
+    last[name] = value;
+    return true;
   };
-
-  function health(hp,max){
-    const before=last.hp;
-    if(!changed('hp',hp))return;
-    beads.forEach((b,i)=>{
-      b.classList.toggle('lost',i>=hp);
-      if(before!==undefined&&i>=hp&&i<before)replay(b,'pop');
-      else if(before!==undefined&&i<hp&&i>=before)replay(b,'mend');
-      else b.classList.remove('pop','mend');
-    });
-    beadBox.classList.toggle('last',hp===1);
-    beadBox.setAttribute('aria-valuemax',max);
-    beadBox.setAttribute('aria-valuenow',hp);
-  }
-  function boss(b){
-    if(changed('bossOn',!!b)){
-      bossBox.hidden=!b;
-      root.classList.toggle('dueling',!!b);
-      delete last.bossFull;delete last.bossHp;
-    }
-    if(!b)return;
-    if(changed('bossName',b.name)){bossName.textContent=b.name;blocks.setAttribute('aria-label',b.name+' health');}
-    if(changed('bossPhase',b.phase))bossBox.dataset.phase=Math.max(1,Math.min(3,Number(b.phase)||1));
-    if(changed('bossOpen',!!b.open))bossBox.classList.toggle('open',!!b.open);
-    if(!changed('bossHp',b.hp+'/'+b.max))return;
-    const {n,full}=bossBlocks(b.hp,b.max);
-    if(blocks.children.length!==n){blocks.innerHTML='<i></i>'.repeat(n);delete last.bossFull;}
-    const before=last.bossFull??full;
-    Array.from(blocks.children).forEach((c,i)=>{
-      c.classList.toggle('gone',i>=full);
-      if(i>=full&&i<before)replay(c,'break');
-    });
-    last.bossFull=full;
-    blocks.setAttribute('aria-valuemax',b.max);
-    blocks.setAttribute('aria-valuenow',Math.max(0,b.hp));
-    // An empty bar has nothing left to say. Its place goes to the last prompt.
-    bossBox.classList.toggle('spent',full===0);
-    root.classList.toggle('dueling',full>0);
+  const watching = () => document.body.classList.contains('watching');
+  const reeling = () => document.body.classList.contains('reel');
+  function grain(k = 1) {
+    setGrain(S.u * k * min(devicePixelRatio || 1, 2));
   }
 
-  function update(s){
-    health(s.hp,s.max??HEALTH);
-    const marbles=s.marbles??0,before=last.marbles;
-    if(changed('marbles',marbles)){
-      countNow.textContent=marbles;
-      if(before!==undefined&&marbles>before)replay(count,'bump');
+  // ---- Printing ------------------------------------------------------------
+
+  // Pip's face on a torn round, and his health on a torn strip behind it.
+  function printLife(g) {
+    const me = el('div', 'me', g);
+    const W = 60 * HEALTH + 44;
+    put(piece({ w: W + 96, h: 84, pts: [[0, 10], [W + 40, -4], [W + 96, 34], [W + 52, 76], [0, 88]], sides: 'ctTtc', seed: 51, fill: INK, core: 9, fold: 0.3, shadow: [5, 9, 7, 0.5] }), 92, 40, me, { rot: -2.5 });
+    const bar = el('div', 'cells', me);
+    bar.setAttribute('role', 'meter');
+    bar.setAttribute('aria-label', 'Pip health');
+    bar.setAttribute('aria-valuemin', 0);
+    const cell = (fill, tone) => {
+      const c = sheet(58, 56);
+      const x = brush(c);
+      trace(x, [[9, 2], [56, 0], [48, 54], [1, 56]]);
+      x.save();
+      x.clip();
+      x.fillStyle = fill;
+      x.fillRect(0, 0, 58, 56);
+      if (tone) dots(x, 58, 56, { pitch: 8, color: tone, tone: (u, v) => step(0.25, 1.2, v + u * 0.3) });
+      x.restore();
+      return c;
+    };
+    const full = cell(PINK, DEEP);
+    const none = cell('#343046');
+    P.cells = Array.from({ length: HEALTH }, (_, i) => {
+      put(copy(none), 178 + i * 58, 59 - i * 2.5, bar).style.cssText += ';width:58px;height:56px';
+      const c = put(copy(full), 178 + i * 58, 59 - i * 2.5, bar, { z: 2 });
+      c.style.width = '58px';
+      c.style.height = '56px';
+      return c;
+    });
+    P.bar = bar;
+    // What he winds up shows as a star growing out from behind him.
+    const star = Array.from({ length: 22 }, (_, i) => {
+      const a = (i / 22) * Math.PI * 2;
+      const k = i % 2 ? 76 : 106;
+      return [110 + Math.cos(a) * k, 110 + Math.sin(a) * k];
+    });
+    P.star = put(piece({ w: 220, h: 220, pts: star, sides: 'c', seed: 4, fill: GOLD, amp: 3, core: 0, fold: 0, shadow: null, paint: (x, w, h) => dots(x, w, h, { pitch: 12, color: '#ff9a00', tone: (u, v) => step(0.4, 1, v) }) }), -14, -22, me);
+    P.star.classList.add('charge');
+    put(disc(176, 170), 14, 6, me, { z: 2 });
+    P.head = el('div', 'head', me);
+    P.faces = Object.fromEntries(MOODS.map((m) => [m, pin(art.pip(m, 'face'), 106, 62, 236, P.head)]));
+    for (const c of Object.values(P.faces)) c.classList.add('mood');
+    P.me = me;
+    mood = '';
+    passing = '';
+    look();
+  }
+
+  // Marbles, the three big ones, and the friends who are out.
+  function printLoot(g) {
+    const loot = el('div', 'loot', g);
+    const W = 300;
+    P.lootStrip = put(piece({ w: W + 60, h: 200, pts: [[40, 6], [W + 60, -10], [W + 60, 170], [96, 176], [0, 96]], sides: 'tcctT', seed: 63, fill: INK, core: 9, fold: 0.3, shadow: [5, 9, 7, 0.5] }), -W, -6, loot, { rot: 2 });
+    P.ball = put(marble(70), -270, 16, loot, { z: 2 });
+    P.marbles = put(makeDigits({ h: 54, chars: 3, fill: IVORY, worn: 0.3 }), -188, 24, loot, { z: 2 });
+    P.shooters = [0, 1, 2].map((i) => {
+      const s = el('i', 'slot', loot);
+      s.style.cssText = `left:${-246 + i * 64}px;top:${104 - i * 2}px;width:54px;height:54px`;
+      put(marble(54, false), 0, 0, s).classList.add('shut');
+      put(marble(54), 0, 0, s).classList.add('free');
+      return s;
+    });
+    P.friend = el('div', 'friend', loot);
+    put(disc(104, 96, { fill: IVORY, tone: '#e9cfa6', seed: 8 }), -236, 180, P.friend);
+    pin(art.hum(0), -184, 226, 176, P.friend, { z: 2 });
+    P.freed = put(makeDigits({ h: 54, chars: 2, fill: IVORY, line: 6, worn: 0.2 }), -124, 206, P.friend, { z: 3 });
+    P.loot = loot;
+    P.arena = null;
+    P.crew = null;
+  }
+
+  // The yard: how many points, which round, how long the streak lasts.
+  function printArena(g, m) {
+    P.loot.hidden = true;
+    const box = el('div', 'arena', g);
+    put(piece({ w: 420, h: 150, pts: [[34, 4], [420, -10], [420, 128], [70, 146], [0, 70]], sides: 'tcctT', seed: 68, fill: INK, core: 9, fold: 0.3, shadow: [5, 9, 7, 0.5] }), -400, -6, box, { rot: 2 });
+    P.score = flush(makeDigits({ h: 60, chars: 6, right: true, fill: IVORY, worn: 0.3 }), 26, 18, box, { z: 2 });
+    P.score.style.rotate = '1.5deg';
+    // One tick per round, struck through as they fall.
+    P.rounds = Array.from({ length: m.rounds }, (_, i) => {
+      const s = el('i', 'round', box);
+      const w = min(30, 290 / m.rounds - 6);
+      s.style.cssText = `left:${-326 + i * (w + 6)}px;top:${96 - i * 0.5}px;width:${w}px;height:28px`;
+      for (const [cls, fill] of [['shut', '#4a4560'], ['free', PINK]]) {
+        const c = sheet(w, 28);
+        const x = brush(c);
+        x.fillStyle = fill;
+        trace(x, [[4, 0], [w, 0], [w - 4, 28], [0, 28]]);
+        x.fill();
+        put(c, 0, 0, s).classList.add(cls);
+      }
+      return s;
+    });
+    P.arena = box;
+    P.times.style.translate = '0 -130px';
+  }
+
+  // Practice: the face you are fighting, his level, and how often he lost.
+  function printSpar(g, m) {
+    P.loot.hidden = true;
+    const box = el('div', 'arena', g);
+    put(piece({ w: 330, h: 130, pts: [[34, 4], [330, -10], [330, 112], [70, 128], [0, 60]], sides: 'tcctT', seed: 69, fill: INK, core: 9, fold: 0.3, shadow: [5, 9, 7, 0.5] }), -310, 0, box, { rot: 2 });
+    const face = el('div', 'rival', box);
+    pin(art.foe(m.foe, 'ready', 'thumb'), 100, 96, 190, face, { rot: 4 });
+    P.score = put(makeDigits({ h: 72, chars: 2, fill: IVORY, worn: 0.3 }), -138, 24, box, { z: 2 });
+    for (let i = 0; i < m.tier; i++) {
+      const c = sheet(34, 22);
+      const x = brush(c);
+      x.fillStyle = RED;
+      trace(x, [[0, 0], [17, 10], [34, 0], [34, 12], [17, 22], [0, 12]]);
+      x.fill();
+      put(c, -50, 74 - i * 20, box, { z: 2 });
     }
-    if(changed('total',s.total))countAll.textContent=s.total?'/ '+s.total:'';
-    let got=0,fresh=false;
-    for(let i=0;i<3;i++){
-      const has=!!s.shooters?.[i];
-      if(has)got++;
-      if(has===was.shooters[i])continue;
-      slots[i].classList.toggle('got',has);
-      slots[i].classList.toggle('new',has&&was.shooters[i]===false);
-      was.shooters[i]=has;fresh=true;
+    P.arena = box;
+  }
+
+  // One cage for everybody who is needed. They spring open one by one.
+  function printCrew(m) {
+    P.friend.hidden = true;
+    P.crew?.remove();
+    const per = m.need > 7 ? 7 : m.need;
+    const size = m.need > 7 ? 46 : 78;
+    P.crew = row(P.loot, art, m.need, size, per);
+    P.crew.style.cssText = `left:${-P.crew.w - 24}px;top:190px`;
+    P.crew.setAttribute('role', 'img');
+  }
+
+  // The bully's own bar: his face, his name, his stripes running out.
+  const BAR = 520;
+  function printBoss(b) {
+    P.boss?.remove();
+    grain(S.g);
+    const box = el('div', 'boss', board);
+    const tall = S.tall;
+    const W = BAR + 250;
+    const g = tall ? 1.12 : S.g;
+    box.style.cssText = tall ? `left:${(S.W - W * g) / 2 + 20}px;top:${510 * S.g}px;scale:${g}` : `left:${(S.W - W * g) / 2}px;top:${S.H - 176 * g}px;scale:${g}`;
+    put(piece({ w: BAR + 80, h: 74, pts: [[0, 6], [BAR + 60, -8], [BAR + 80, 40], [BAR + 30, 72], [0, 80]], sides: 'ctTtc', seed: 71, fill: INK, core: 10, fold: 0.3 }), 150, 80, box);
+    const well = el('div', 'well', box);
+    well.style.cssText = `left:178px;top:92px;width:${BAR}px;height:46px`;
+    const c = sheet(BAR, 46);
+    const x = brush(c);
+    x.fillStyle = GOLD;
+    x.fillRect(0, 0, BAR, 46);
+    x.fillStyle = RED;
+    for (let i = -1; i < BAR / 60 + 1; i++) {
+      trace(x, [[i * 60, 46], [i * 60 + 30, 46], [i * 60 + 58, 0], [i * 60 + 28, 0]]);
+      x.fill();
     }
-    if(fresh)shooterBox.setAttribute('aria-label',got+' of 3 shooter marbles');
-    const charge=Math.ceil(Math.max(0,Math.min(1,s.charged||0))*48);
-    if(changed('charge',charge)){
-      face.classList.toggle('charged',charge>0);
-      face.style.setProperty('--charge',charge/48*360+'deg');
+    dots(x, BAR, 46, { pitch: 8, color: '#a80615', tone: (u, v) => step(0.5, 1.3, v) });
+    P.hurt = el('b', 'lost', well);
+    P.stripes = put(c, 0, 0, well, { z: 2 });
+    P.well = well;
+    well.setAttribute('role', 'meter');
+    well.setAttribute('aria-label', `${b.name} health`);
+    well.setAttribute('aria-valuemin', 0);
+    // Where one round ends and the next begins.
+    P.notches = [1, 2].map((i) => {
+      const n = sheet(12, 58);
+      const y = brush(n);
+      y.fillStyle = INK;
+      trace(y, [[5, 0], [12, 0], [7, 58], [0, 58]]);
+      y.fill();
+      put(n, (BAR * i) / 3 - 6, -6, well, { z: 3 });
+      return n;
+    });
+    const name = word(b.name.toUpperCase(), { h: 54, top: [4, -6], depth: [5, 7], line: 6, cut: 5, worn: 0.4, seed: 7 });
+    put(name, 176, 26, box, { z: 3, rot: -1.5, size: min(1, (BAR * 0.86) / name.W) });
+    put(piece({
+      w: 178, h: 170, pts: [[6, 10], [172, 0], [178, 164], [0, 172]], sides: 'ccct', seed: 73, fill: RED, core: 9, fold: 0.34, paint: (z, a, d) => dots(z, a, d, { pitch: 12, color: '#a80615', tone: (e, f) => step(0.9, 0, f) * 0.8 }),
+    }), 6, -6, box, { rot: -4, z: 2 });
+    P.foes = {};
+    P.foeBox = el('div', 'head', box);
+    P.kind = b.kind;
+    P.boss = box;
+    P.foe = '';
+    glare('ready');
+    animate(box, [{ transform: `translateY(${tall ? -900 : 420}px) rotate(5deg)` }, { transform: 'none' }], { duration: 260, easing: SLAM });
+  }
+
+  function glare(name) {
+    if (!P.kind || P.foe === name) return;
+    P.foe = name;
+    P.foes[name] ??= pin(art.foe(P.kind, name, 'face'), 92, 44, 226, P.foeBox, { rot: -4 });
+    for (const [k, c] of Object.entries(P.foes)) c.style.visibility = k === name ? 'visible' : 'hidden';
+  }
+
+  function printPrompt() {
+    const box = el('div', 'hint', board);
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    P.hint = box;
+    hintKey = '';
+  }
+
+  // Take over: small, in the corner, always there while he plays himself.
+  function printTakeover() {
+    const b = el('button', 'again takeover', board, 'Take over');
+    const g = S.tall ? 1.5 : S.g;
+    b.style.cssText = `right:${56 * g}px;bottom:${24 * g}px;width:300px;height:92px;scale:${g}`;
+    put(piece({ w: 300, h: 92, pts: [[0, 12], [292, -4], [300, 80], [10, 94]], sides: 'tctc', seed: 24, fill: PINK, core: 9, fold: 0.3, shadow: [5, 8, 6, 0.5], paint: (x, w, h) => dots(x, w, h, { pitch: 10, color: DEEP, tone: (u, v) => step(0.4, 1.2, u * 0.6 + v * 0.5) }) }), 0, 0, b, { rot: -2 });
+    put(word('PLAY', { h: 46, w: 138, worn: 0.25 }), 26, 24, b, { rot: -2, z: 2 });
+    P.keycap = el('span', 'cap', b);
+    P.capFor = '';
+    b.onclick = takeover;
+    P.takeover = b;
+  }
+
+  // The thumbs get the same stickers as everybody else.
+  function dressThumbs() {
+    const px = min(innerWidth, innerHeight) / 100;
+    for (const b of document.querySelectorAll('.sh-tap')) {
+      const verb = b.dataset.act;
+      const d = verb === 'jump' ? min(22 * px, 108) : min(17 * px, 84);
+      b.querySelector('canvas')?.remove();
+      setGrain(min(devicePixelRatio || 1, 2));
+      put(disc(d, d, { fill: verb === 'jump' ? PINK : IVORY, tone: verb === 'jump' ? DEEP : '#e9cfa6', seed: verb.length + 2, paint(x) {
+        x.translate(d * 0.21, d * 0.21);
+        sign(x, verb, d * 0.58, verb === 'jump' ? IVORY : INK);
+      } }), 0, 0, b);
     }
-    if(changed('carrying',!!s.carrying))face.classList.toggle('carrying',!!s.carrying);
+    const knob = document.querySelector('.sh-stick i');
+    if (!knob) return;
+    const d = 13 * px;
+    knob.replaceChildren();
+    setGrain(min(devicePixelRatio || 1, 2));
+    put(disc(d, d, { fill: IVORY, tone: '#e9cfa6', seed: 3, paint: (x) => drawEmblem(x, d / 2, d * 0.44, d * 0.27) }), 0, 0, knob);
+  }
+
+  function build() {
+    const w = innerWidth;
+    const h = innerHeight;
+    const shape = `${w}x${h}`;
+    if (built === shape || !w) return;
+    built = shape;
+    S = stageOf(w, h);
+    const probe = el('div', 'probe', root);
+    const pads = getComputedStyle(probe);
+    const inset = ['Top', 'Right', 'Left'].map((k) => (parseFloat(pads[`padding${k}`]) || 0) / S.u);
+    probe.remove();
+    board.style.cssText = `width:${S.W}px;height:${S.H}px;scale:${S.u}`;
+    grain(S.g);
+    corner.replaceChildren();
+    P.boss?.remove();
+    P.hint?.remove();
+    P.takeover?.remove();
+    P = {};
+    const tl = el('div', 'corner', corner);
+    tl.style.cssText = `left:${20 + inset[2]}px;top:${16 + inset[0]}px;scale:${S.g}`;
+    const tr = el('div', 'corner', corner);
+    tr.style.cssText = `left:${S.W - 6 - inset[1]}px;top:${16 + inset[0]}px;scale:${S.g}`;
+    P.tr = tr;
+    printLife(tl);
+    printLoot(tr);
+    P.times = flush(makeDigits({ h: 104, chars: 3, right: true, fill: PINK, side: DEEP, depth: [7, 10], line: 8, cut: 6, worn: 0.3 }), 40, 320, tr, { rot: -9, z: 4 });
+    P.times.classList.add('times');
+    printPrompt();
+    printTakeover();
+    dressThumbs();
+    last = {};
+  }
+
+  // ---- Faces ---------------------------------------------------------------
+
+  function look() {
+    const next = passing || (last.hp === 1 ? 'low' : last.top ? 'flow' : 'ready');
+    if (next === mood || !P.faces) return;
+    mood = next;
+    for (const [k, c] of Object.entries(P.faces)) c.style.visibility = k === next ? 'visible' : 'hidden';
+  }
+  function pull(face, seconds) {
+    clearTimeout(moodTimer);
+    passing = face;
+    look();
+    moodTimer = setTimeout(() => {
+      passing = '';
+      look();
+    }, seconds * 1000);
+  }
+  // Numbers that grow to the left end at the same line.
+  const flush = (c, right, y, parent, more) => put(c, -right - c.w + c.pad * 2, y, parent, more);
+  const jolt = (e, n = 12, ms = 260) => animate(e, [0, -n, n * 0.8, -n * 0.5, n * 0.3, 0].map((d) => ({ transform: `translate(${d}px,${d * 0.4}px) rotate(${d * 0.4}deg)` })), { duration: ms });
+  const hop = (e, k = 1.3) => animate(e, [{ transform: 'none' }, { transform: `scale(${k}) rotate(-5deg)`, offset: 0.3 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' });
+
+  // ---- Every frame ---------------------------------------------------------
+
+  // Between his health and his marbles, or under them on a narrow screen.
+  const lane = () => (S.tall ? { y: 420 } : { y: 34, h: 70, from: 600 * S.g, to: S.W - 340 * S.g });
+
+  function health(hp, most) {
+    const before = last.hp;
+    if (!changed('hp', hp)) return;
+    P.cells.forEach((c, i) => {
+      const on = i < hp;
+      c.style.visibility = on ? 'visible' : 'hidden';
+      if (before === undefined) return;
+      if (!on && i < before) {
+        // The piece he lost comes off the strip and falls.
+        c.style.visibility = 'visible';
+        const fly = animate(c, [{ transform: 'none', opacity: 1 }, { transform: `translate(${20 + i * 4}px,-46px) rotate(50deg) scale(1.3)`, opacity: 1, offset: 0.35 }, { transform: `translate(${60 + i * 8}px,180px) rotate(190deg)`, opacity: 0 }], { duration: 480, easing: 'ease-out' });
+        const gone = () => (c.style.visibility = i < last.hp ? 'visible' : 'hidden');
+        if (fly) fly.onfinish = gone;
+        else gone();
+      } else if (on && i >= before) animate(c, [{ transform: 'scale(2.2) rotate(-20deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: DROP });
+    });
+    P.bar.setAttribute('aria-valuemax', most);
+    P.bar.setAttribute('aria-valuenow', hp);
+    if (before !== undefined && hp < before) {
+      pull('hurt', 0.7);
+      jolt(P.me, 16);
+    } else if (before !== undefined) pull('grin', 0.8);
+    P.me.classList.toggle('last', hp === 1 && !reduce);
+    look();
+  }
+
+  function boss(b) {
+    const on = !!b;
+    if (changed('boss', on ? b.kind : '')) {
+      if (on) printBoss(b);
+      else if (P.boss) {
+        const old = P.boss;
+        P.boss = P.kind = null;
+        const fall = animate(old, [{ transform: 'none' }, { transform: `translateY(${S.tall ? -900 : 460}px) rotate(-14deg)` }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+        if (fall) fall.onfinish = () => old.remove();
+        else old.remove();
+      }
+      delete last.bossHp;
+    }
+    if (!on) return;
+    const { n, full } = bossBlocks(b.hp, b.max);
+    const before = last.bossHp;
+    if (changed('bossHp', b.hp)) {
+      const at = n ? max(full / n, b.hp / b.max) : 0;
+      const to = `translateX(${-(1 - at) * BAR}px)`;
+      P.stripes.style.transform = to;
+      P.hurt.style.transform = to;
+      P.well.setAttribute('aria-valuemax', b.max);
+      P.well.setAttribute('aria-valuenow', max(0, b.hp));
+      if (before !== undefined && b.hp < before) {
+        jolt(P.foeBox, 20, 300);
+        glare(FOE.hurt);
+        clearTimeout(foeTimer);
+        foeTimer = setTimeout(() => {
+          last.open = null;
+          foeTimer = 0;
+        }, 700);
+      }
+    }
+    if (!foeTimer && changed('open', `${!!b.open} ${b.phase}`)) glare(b.open ? FOE.open : b.phase > 1 ? FOE.angry : FOE.ready);
+  }
+
+  function goal(m) {
+    const kind = m ? (m.kind === 'spar' ? `${m.foe} ${m.tier}` : `${m.kind} ${m.need || ''}`) : '';
+    if (changed('goal', kind)) {
+      P.arena?.remove();
+      P.crew?.remove();
+      P.arena = P.crew = null;
+      P.loot.hidden = false;
+      // A phone on its side has a thumb button where the streak would be.
+      P.times.style.translate = now() === 'touch' && !S.tall ? '-250px -140px' : '';
+      P.friend.hidden = false;
+      grain(S.g);
+      if (m?.kind === 'arena') printArena(P.tr, m);
+      else if (m?.kind === 'spar') printSpar(P.tr, m);
+      else if (m?.kind === 'rescue') printCrew(m);
+      for (const k of ['score', 'round', 'crew', 'place']) delete last[k];
+    }
+    if (!m) return;
+    if (m.kind === 'arena') {
+      if (changed('score', m.score) && P.score.set(m.score) && m.score) hop(P.score, 1.14);
+      if (changed('round', m.round * 2 + (m.phase === 'clear'))) P.rounds.forEach((s, i) => s.classList.toggle('out', i < m.round - (m.phase === 'clear' ? 0 : 1)));
+    } else if (m.kind === 'spar') {
+      if (changed('score', m.wins) && P.score.set(m.wins) && m.wins) hop(P.score, 1.4);
+    } else if (m.kind === 'rescue') {
+      if (changed('crew', m.freed)) {
+        for (const s of P.crew.set(m.freed)) hop(s, 1.7);
+        P.crew.setAttribute('aria-label', `${m.freed} of ${m.need} Hums free`);
+      }
+      const was = last.place;
+      if (changed('place', m.place) && m.place && was !== undefined && !reeling()) cards.place(m.place, m.here ? `${m.home} of ${m.here} free` : '', { ...lane(), hold: 1500 });
+    }
+  }
+
+  function update(s) {
+    if (!P.me) return;
+    current = s;
+    if (reeling()) return;
+    health(s.hp, s.max ?? HEALTH);
+    if (changed('top', (s.flow || 0) >= 0.85)) look();
+    const charge = round(max(0, min(1, s.charged || 0)) * 40);
+    if (changed('charge', charge)) P.star.style.transform = `scale(${charge ? 0.72 + charge * 0.0125 : 0.5}) rotate(${charge * 2}deg)`;
+    const marbles = s.marbles ?? 0;
+    const had = last.marbles;
+    if (changed('marbles', marbles)) {
+      P.marbles.set(marbles);
+      if (had !== undefined && marbles > had) hop(P.ball, 1.22);
+    }
+    for (let i = 0; i < 3; i++) {
+      const was = last[`big${i}`];
+      if (!changed(`big${i}`, !!s.shooters?.[i])) continue;
+      P.shooters[i].classList.toggle('out', !!s.shooters?.[i]);
+      if (was === false) hop(P.shooters[i], 2);
+    }
+    const out = last.freed;
+    if (changed('freed', s.freed || 0)) {
+      P.freed.set(s.freed || 0);
+      if (out !== undefined && s.freed > out) {
+        hop(P.friend, 1.25);
+        pull('grin', 1);
+      }
+    }
+    goal(s.mode);
+    // The streak. In the yard it is what everything is multiplied by.
+    const yard = s.mode?.kind === 'arena';
+    const n = yard ? (s.mode.times > 1 ? s.mode.times : 0) : s.combo >= 3 ? s.combo : 0;
+    const was = last.times;
+    if (changed('times', n)) {
+      if (n) {
+        P.times.set(yard ? `×${n}` : n);
+        P.times.style.visibility = 'visible';
+        animate(P.times, [{ transform: 'scale(1.7) rotate(-10deg)' }, { transform: 'scale(.94)', offset: 0.6 }, { transform: 'none' }], { duration: 170, easing: DROP });
+      } else if (was) {
+        const fall = animate(P.times, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(260px) rotate(40deg)', opacity: 0 }], { duration: 320, easing: 'ease-in' });
+        const gone = () => !last.times && (P.times.style.visibility = 'hidden');
+        if (fall) fall.onfinish = gone;
+        else gone();
+      }
+    }
+    if (yard && changed('calm', round(s.mode.calm * 24))) P.times.style.opacity = 0.45 + 0.55 * s.mode.calm;
     boss(s.boss);
-    const mark=last.checkpoint;
-    if(changed('checkpoint',s.checkpoint)&&mark!==undefined&&s.checkpoint>mark)replay(check,'on');
-    if(hintState&&now()!==shownFor)drawHint();
-    if(open===pauseBox&&now()!==last.controls)drawControls();
+    if (hintState && now() !== shownFor) drawHint();
   }
 
-  const glyphHtml=g=>g.cap?'<kbd class="'+(shownFor==='pad'?'sh-pad sh-pad-'+g.cap:'')+'">'+g.cap+'</kbd>':
-    '<i class="sh-touchcap sh-touchcap-'+g.pic+'">'+icons[g.pic]+'</i>';
-  function drawHint(){
-    shownFor=now();
-    const {keys,hold}=glyphs(hintState.action,shownFor);
-    hintGlyphs.innerHTML=(hold?'<em>Hold</em>':'')+keys.map(glyphHtml).join('');
-    hintSay.textContent=hintState.text;
-  }
-  function hint(h){
-    const key=h?h.action+'|'+h.text:'';
-    if(key===hintKey){if(hintState&&now()!==shownFor)drawHint();return;}
-    hintKey=key;
-    hintState=h?{action:h.action,text:h.text}:null;
-    // The old words stay while the pill fades out.
-    if(!h){hintBox.classList.remove('on');return;}
-    drawHint();
-    replay(hintBox,'on');
-  }
+  // ---- Prompts -------------------------------------------------------------
 
-  function card(data){
-    const c=cardLines(data);
-    cardBox.hidden=false;
-    cardBox.classList.toggle('act',c.act);
-    cardBox.children[0].textContent=c.top;
-    cardBox.children[1].textContent=c.main;
-    cardBox.children[2].textContent=c.under;
-    replay(cardBox,'on');
-  }
-  cardBox.addEventListener('animationend',e=>{if(e.target===cardBox)cardBox.hidden=true;});
-
-  function drawControls(){
-    last.controls=now();
-    controls.innerHTML=CONTROLS[last.controls].map(([name,keys])=>'<div><dt>'+name+'</dt><dd>'+keys.map(k=>
-      k[0]==='@'?'<i class="sh-touchcap sh-touchcap-'+k.slice(1)+'">'+icons[k.slice(1)]+'</i>':
-        k==='Jump again'||k==='Hold'||k==='Left thumb'?'<span>'+k+'</span>':
-          '<kbd class="'+(last.controls==='pad'&&k.length<3?'sh-pad sh-pad-'+k:'')+'">'+k+'</kbd>').join('')+'</dd></div>').join('');
-  }
-
-  const buttons=()=>Array.from(open?.querySelectorAll('button')??[]);
-  const focus=el=>el?.focus({preventScroll:true});
-  function move(step){
-    const all=buttons();
-    if(!all.length)return;
-    const i=all.indexOf(doc.activeElement);
-    focus(all[i<0?0:(i+step+all.length)%all.length]);
-  }
-  function emit(name){
-    if(name==='finish'){
-      setFinish(finish==='crafted'?'flat':'crafted');
+  // The move as a picture, the button under it, one word at most.
+  function drawHint() {
+    shownFor = now();
+    const { keys, hold } = glyphs(hintState.action, shownFor);
+    const { hint: box } = P;
+    const touch = shownFor === 'touch';
+    const g = S.tall ? 1.25 : S.g;
+    grain(g);
+    box.replaceChildren();
+    box.style.cssText = touch || S.tall ? `left:${20 * g}px;top:${(S.tall ? 200 : 196) * S.g}px;scale:${g * 0.86}` : `left:${34 * g}px;top:${S.H - 330 * g}px;scale:${g}`;
+    put(piece({
+      w: 270, h: 236, pts: [[8, 14], [262, -4], [270, 226], [0, 240]], sides: 'ctct', seed: 80 + hintState.action.length, fill: GOLD, core: 8, fold: 0.34,
+      paint: (x, w, h) => dots(x, w, h, { pitch: 12, color: '#ffa800', tone: (u, v) => step(0.35, 1.2, v + u * 0.2) * 0.85 }),
+    }), 0, 0, box, { rot: -3 });
+    pin(art.pip(hintState.action === 'release' ? 'sling' : hintState.action, 'hint'), 134, 112, 262, box, { z: 2 });
+    let X = 150;
+    for (const k of keys) {
+      const c = key(k, 76, shownFor);
+      c.style.left = `${X}px`;
+      c.style.top = '168px';
+      c.classList.toggle('hold', hold);
+      box.appendChild(c);
+      X += 84;
     }
-    api.onAction?.(name);
+    put(slip(hintState.text, { h: 48, seed: 45 }), 4, keys.length ? 262 : 222, box, { rot: -2, z: 3 });
+    box.setAttribute('aria-label', hintState.text);
   }
-  function setFinish(next){
-    finish=next==='flat'?'flat':'crafted';
-    const b=$('.sh-finish');
-    b.dataset.finish=finish;
-    b.setAttribute('aria-label','World finish: '+(finish==='flat'?'Flat':'Crafted'));
-  }
-  setFinish(finish);
-  root.addEventListener('click',e=>{
-    const b=e.target.closest('button[data-action]');
-    if(!b)return;
-    // A thumb still jumping as the results appear must not restart.
-    if(open===endBox&&Date.now()-opened<500)return;
-    emit(b.dataset.action);
-  });
-  root.addEventListener('pointerover',e=>{
-    const b=e.target.closest('button[data-action]');
-    if(b&&e.pointerType!=='touch')focus(b);
-  });
-  // Capture first, so menu keys never reach the game as jumps.
-  function onKey(e){
-    if(!open)return;
-    const step={ArrowUp:-1,KeyW:-1,ArrowLeft:-1,KeyA:-1,ArrowDown:1,KeyS:1,ArrowRight:1,KeyD:1,Tab:e.shiftKey?-1:1}[e.code];
-    if(step){e.preventDefault();e.stopPropagation();move(step);}
-    else if(e.code==='Enter'||e.code==='Space'){
-      e.stopPropagation();
-      if(!buttons().includes(doc.activeElement)){e.preventDefault();focus(buttons()[0]);}
-    }
-  }
-
-  function padState(){
-    const down=new Set();
-    for(const g of gamepads(win)){
-      if(!g?.connected)continue;
-      const b=i=>!!g.buttons[i]?.pressed;
-      if(b(12)||b(14)||g.axes[1]<-.6||g.axes[0]<-.6)down.add('prev');
-      if(b(13)||b(15)||g.axes[1]>.6||g.axes[0]>.6)down.add('next');
-      if(b(0))down.add('ok');
-      if(b(1))down.add('back');
-    }
-    return down;
-  }
-  function watchPad(){
-    const down=padState(),pressed=name=>down.has(name)&&!held.has(name);
-    const prev=pressed('prev'),next=pressed('next'),ok=pressed('ok'),back=pressed('back');
-    held=down;
-    poll=win.requestAnimationFrame(watchPad);
-    if(prev)move(-1);
-    if(next)move(1);
-    if(ok&&buttons().includes(doc.activeElement))doc.activeElement.click();
-    else if(back&&open===pauseBox)emit('resume');
-  }
-
-  function present(next){
-    if(open===next)return;
-    const had=open;
-    if(poll)win.cancelAnimationFrame(poll);
-    poll=0;
-    if(had){
-      had.hidden=true;
-      if(had.contains(doc.activeElement))doc.activeElement.blur();
-    }else if(next)win.addEventListener('keydown',onKey,true);
-    open=next;
-    root.classList.toggle('sheeted',!!next);
-    doc.body.classList.toggle('sh-open',!!next);
-    if(!next){
-      win.removeEventListener('keydown',onKey,true);
-      if(had)release?.();
+  function hint(h) {
+    const asked = h ? `${h.action}|${h.text}` : '';
+    if (asked === hintKey || !P.hint) return;
+    hintKey = asked;
+    if (!h) {
+      hintState = null;
+      const { hint: box } = P;
+      const off = animate(box, [{ transform: 'none' }, { transform: 'translate(-60px,520px) rotate(-24deg)' }], { duration: 260, easing: 'ease-in' });
+      const gone = () => !hintState && box.replaceChildren();
+      if (off) off.onfinish = gone;
+      else gone();
       return;
     }
-    next.hidden=false;
-    opened=Date.now();
-    held=padState();
-    focus(next.querySelector('button'));
-    poll=win.requestAnimationFrame(watchPad);
+    hintState = { action: h.action, text: h.text };
+    drawHint();
+    animate(P.hint, [{ transform: 'translateX(-520px) rotate(-12deg)' }, { transform: 'none' }], { duration: 210, easing: SLAM });
   }
 
-  function pause(on,options){
-    if(options?.finish)setFinish(options.finish);
-    if(on){drawControls();present(pauseBox);}
-    else if(open===pauseBox)present(null);
+  // ---- Things that happen --------------------------------------------------
+
+  // Who arrives is told by his kind, a place by its name.
+  function card(data) {
+    if (reeling()) return;
+    if (data.kind) cards.villain(data);
+    else cards.act(data, lane());
   }
-  function results(r){
-    if(!r){if(open===endBox)present(null);return;}
-    const best=r.best==null?r.time:Math.min(r.best,r.time);
-    $('.sh-time strong').textContent=formatTime(r.time);
-    const record=!r.assisted&&(r.best==null||r.time<=r.best);
-    $('.sh-time').classList.toggle('record',record);
-    $('.sh-time em').textContent=r.assisted?'Demo run':record?'New best!':'Best '+formatTime(best);
-    for(const el of endBox.querySelectorAll('[data-k]')){
-      const k=el.dataset.k;
-      el.textContent=k==='marbles'&&r.total?r.marbles+' / '+r.total:r[k]??0;
+
+  function checkpoint() {
+    grain(S.g);
+    const box = el('div', 'stamp', board);
+    const d = 190;
+    const g = S.g;
+    box.style.cssText = `left:${S.W / 2 - (d * g) / 2}px;top:${S.tall ? S.H * 0.62 : S.H - 230 * g}px;scale:${g}`;
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-label', 'Checkpoint');
+    put(disc(d, d * 0.95, { paint: (x) => drawEmblem(x, d / 2, d * 0.42, d * 0.27, { ring: 7 }) }), 0, 0, box);
+    animate(box, [{ transform: 'scale(2.6) rotate(20deg)', opacity: 0 }, { transform: 'scale(.94) rotate(-9deg)', opacity: 1, offset: 0.6 }, { transform: 'rotate(-7deg)' }], { duration: 230, easing: DROP });
+    setTimeout(() => {
+      const off = animate(box, [{ transform: 'rotate(-7deg)' }, { transform: 'translateY(-420px) rotate(-26deg)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+      if (off) off.onfinish = () => box.remove();
+      else box.remove();
+    }, 1000);
+  }
+
+  function event(e, stage) {
+    if (!live || reeling()) return;
+    if (e.type === 'checkpoint') checkpoint();
+    else if (e.type === 'round') {
+      const r = stage?.rules?.round;
+      cards.place(r?.name || `Round ${e.power + 1}`, r?.sub, { ...lane(), hold: 1500 });
+    } else if (e.type === 'roundClear') {
+      cards.place(e.kind === 'clean' ? 'Not a scratch' : 'Clear', '', { ...lane(), hold: 1300, fill: PINK });
+      pull('win', 1.6);
+    } else if (e.type === 'gateOpen') cards.place('Way open', '', { ...lane(), hold: 1600, fill: PINK });
+    else if (e.type === 'bossKO' || e.type === 'win') pull('win', 3);
+    else if (e.type === 'catch' || e.type === 'ko') pull('grin', 0.6);
+  }
+
+  function trailer(data) {
+    if (S) cards.trailer(data);
+  }
+
+  function mode(next, data) {
+    id = next;
+    last = {};
+    if (!live) return;
+    if (reeling()) {
+      cards.bars();
+      grain();
+      cards.prepare((data?.trailer?.() || []).map((c) => c.card));
+    } else if (watching()) grain();
+  }
+
+  // ---- Being watched -------------------------------------------------------
+
+  // Nobody reads the pad while he plays himself, so this does.
+  function watch() {
+    poll = requestAnimationFrame(watch);
+    const on = watching();
+    if (P.takeover) P.takeover.hidden = !on || cards.ended;
+    if (!on) {
+      if (last.wasReel) {
+        last.wasReel = false;
+        cards.clear();
+      }
+      return;
     }
-    const row=endBox.querySelector('.sh-shooters');
-    Array.from(row.children).forEach((slot,i)=>slot.classList.toggle('got',!!r.shooters?.[i]));
-    row.setAttribute('aria-label',Array.from(row.children).filter(c=>c.classList.contains('got')).length+' of 3 shooter marbles');
-    hint(null);
-    present(endBox);
+    last.wasReel = reeling();
+    if (P.capFor !== now()) {
+      P.capFor = now();
+      grain(S.g);
+      P.keycap.replaceChildren();
+      const cap = { keys: { cap: 'Enter' }, pad: { cap: 'A' }, touch: { pic: 'hand' } }[P.capFor];
+      P.keycap.appendChild(key(cap, 50, P.capFor));
+    }
+    if (!sheets.open && performance.now() > quietUntil && pad.read().includes('ok')) takeover();
+  }
+
+  function onKey(e) {
+    if (!live || !sheets.open) return;
+    const name = KEYMAP[e.code];
+    if (!name) return;
+    // Menu keys must never reach the game as jumps.
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat || name !== 'ok') sheets.act(name);
   }
 
   // Also forgets the last run, so a fresh start never replays its pops.
-  function show(on){
-    if(root.hidden===!on)return;
-    root.hidden=!on;
-    if(!on){
-      present(null);
-      hint(null);
-      cardBox.hidden=true;
-      for(const key of Object.keys(last))delete last[key];
-      was.shooters.length=0;
-      bossBox.hidden=true;
-      root.classList.remove('dueling');
-      check.classList.remove('on');
-      count.classList.remove('bump');
+  function show(on) {
+    live = on;
+    root.hidden = !on;
+    cancelAnimationFrame(poll);
+    cards.clear();
+    sheets.close();
+    removeEventListener('keydown', onKey, true);
+    if (!on) {
+      built = '';
+      corner.replaceChildren();
+      P.boss?.remove();
+      P.hint?.remove();
+      P.takeover?.remove();
+      P = {};
+      last = {};
+      return;
     }
+    // The faces were asked for by the title long before. Fonts too.
+    type();
+    build();
+    addEventListener('keydown', onKey, true);
+    quietUntil = performance.now() + 900;
+    pad.settle();
+    poll = requestAnimationFrame(watch);
   }
 
-  const api={show,update,card,hint,pause,results,onAction:null};
+  let wait = 0;
+  addEventListener('resize', () => {
+    if (!live) return;
+    clearTimeout(wait);
+    wait = setTimeout(() => {
+      if (!live) return;
+      cards.clear();
+      build();
+      if (reeling()) cards.bars();
+      sheets.redraw();
+    }, 120);
+  });
+
   return api;
 }

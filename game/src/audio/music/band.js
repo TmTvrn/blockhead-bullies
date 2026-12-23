@@ -41,6 +41,6 @@ export const BAND = {
 
 // Struck things ring out by themselves. Pitch 60 means "as recorded".
 export const KIT = {
-  kick: 1, boom: 1, snare: 0.7, cajon: 0.8, clap: 0.6, hat: 0.8, open: 0.6, crash: 0.42, gong: 0.7, shaker: 0.9, tamb: 0.7,
+  kick: 0.8, boom: 0.75, snare: 0.7, cajon: 0.8, clap: 0.6, hat: 0.8, open: 0.6, crash: 0.42, gong: 0.7, shaker: 0.9, tamb: 0.7,
   conga: 0.75, quinto: 0.7, slap: 0.55, tom: 0.85, rope: 0.95, log: 0.8, block: 0.5, anvil: 0.36, brake: 0.42, ratchet: 0.4, triangle: 0.25,
 };

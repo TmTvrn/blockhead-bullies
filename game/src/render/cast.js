@@ -11,6 +11,8 @@ import { buildBomb } from './rigs/bomb.js';
 import { buildBonk } from './rigs/bonk.js';
 import { buildBruiser } from './rigs/bruiser.js';
 import { buildBolt } from './rigs/bolt.js';
+import { buildAirship } from './rigs/machineAirship.js';
+import { buildMuncher } from './rigs/machineMuncher.js';
 import { buildConk, buildOi, buildYoink } from './rigs/hires.js';
 import { buildCrane } from './rigs/machineCrane.js';
 import { buildNut } from './rigs/nut.js';
@@ -39,6 +41,8 @@ const models = {
   oi: buildOi,
   yoink: buildYoink,
   conk: buildConk,
+  airship: buildAirship,
+  muncher: buildMuncher,
   queen: buildQueen,
   nut: buildNut,
   bolt: buildBolt,

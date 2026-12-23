@@ -1,5 +1,5 @@
 // Everything printed on the valley, in one picture: two prints for the tops,
-// four for the fields in the drop, and trims that run round an edge for ever.
+// four for the fields in the drop, and trims that run along an edge for ever.
 // The picture is computed, not drawn, so it needs no page and is the same
 // everywhere. A texel is a factor: 1 leaves the paint alone.
 import * as T from 'three';
@@ -44,9 +44,9 @@ const dots = (u, v) => {
   const x = mod(u * 3 + (mod(floor(y), 2) ? 0.5 : 0), 1) - 0.5;
   return (0.3 - hypot(x, (mod(y, 1) - 0.5) * 0.75)) / 3;
 };
-const LAWN = [0.72, 0.85, 0.83];
-const SAND = [0.88, 0.85, 0.79];
-const DEEP = [0.6, 0.77, 0.82];
+const LAWN = [0.85, 0.92, 0.91];
+const SAND = [0.91, 0.9, 0.87];
+const DEEP = [0.68, 0.76, 0.78];
 
 export const PRINT = {
   petals: { x: 0, y: 0, size: 512, of: petals, tint: LAWN },
@@ -61,8 +61,6 @@ export const PRINT = {
 // `u` counts shapes, v runs 0 at the top to 1 at the bottom.
 const half = (u) => mod(u, 1) - 0.5;
 export const TRIM = {
-  // A cut-out edge: straight cloth above, a half circle below.
-  scallop: { y: 772, h: 96, per: 8, alpha: (u, v) => (v < 0.28 ? 1 : 0.5 - hypot(half(u), (v - 0.28) * 0.66)) },
   // Seeds in the flesh, two rows, leaning on each other.
   seeds: {
     y: 876, h: 80, per: 8, tint: [0.4, 0.26, 0.3], of: (u, v) => {
@@ -81,10 +79,9 @@ const WHITE = [512, 1014];
 
 function paint() {
   const data = new Uint8Array(SIZE * SIZE * 4).fill(255);
-  const put = (x, y, k, tint, a = 255) => {
+  const put = (x, y, k, tint) => {
     const i = (x + y * SIZE) * 4;
     for (let c = 0; c < 3; c++) data[i + c] = round(255 * (1 - k * (1 - tint[c])));
-    data[i + 3] = a;
   };
   const soft = (d, px) => min(1, max(0, d * px + 0.5));
   for (const p of Object.values(PRINT)) {
@@ -98,8 +95,7 @@ function paint() {
     for (let y = -4; y < t.h + 4; y++) for (let x = 0; x < SIZE; x++) {
       const u = (x + 0.5) / wide;
       const v = min(1, max(0, (y + 0.5) / t.h));
-      if (t.of) put(x, t.y + y, soft(t.of(u, v), wide), t.tint);
-      else put(x, t.y + y, 0, [1, 1, 1], 255 * soft(t.alpha(u, v), wide));
+      put(x, t.y + y, soft(t.of(u, v), wide), t.tint);
     }
   }
   return data;

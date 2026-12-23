@@ -1,7 +1,7 @@
 // The new hires. Each has one tool, one bad habit and one thing Pip's hands
 // can do about it. Oi is answered with a clap, Yoink with a grab, Conk with
 // a punch.
-import { mix, wrapAngle } from '../../core/math.js';
+import { mix } from '../../core/math.js';
 import { Foe, inDisc } from '../foe.js';
 
 const { sin, cos, hypot, atan2, abs, min, max, PI } = Math;
@@ -36,7 +36,8 @@ class Hire extends Foe {
 
 // ---- Oi ---------------------------------------------------------------------
 
-export const SHOUT = { reach: 9, half: 0.42, speed: 17 };
+// A lane, so that the mark on the floor is the whole truth.
+export const SHOUT = { reach: 9, wide: 2.4, speed: 17 };
 
 // The smallest foreman on the tallest ladder. His shout blows Pip off his
 // feet. Clapped straight back into the horn, it takes out the whole site.
@@ -70,8 +71,12 @@ export class Oi extends Hire {
   on_strike(s, dt, h) {
     const was = this.front;
     this.front = min(SHOUT.reach, was + SHOUT.speed * dt);
-    const gap = this.gap(h);
-    if (gap >= was - 0.3 && gap < this.front + 0.1 && this.front < SHOUT.reach && abs(wrapAngle(this.toward(h) - this.yaw)) < SHOUT.half && abs(h.y - this.y) < 2.2) {
+    this.extra.front = this.front;
+    const dx = h.x - this.x;
+    const dz = h.z - this.z;
+    const along = dx * sin(this.yaw) + dz * cos(this.yaw);
+    const off = abs(dx * cos(this.yaw) - dz * sin(this.yaw));
+    if (along >= was - 0.3 && along < this.front + 0.1 && along < SHOUT.reach && off < SHOUT.wide / 2 + 0.15 && abs(h.y - this.y) < 2.2) {
       const at = { x: mix(h.x, this.x, 0.2), y: h.y, z: mix(h.z, this.z, 0.2) };
       if (s.blow(this, { at, push: 12 }) === 'caught') return;
     }
@@ -104,7 +109,7 @@ export class Oi extends Hire {
 
   marks(m) {
     if (this.phase !== 'wind') return;
-    m.lane?.(this.x, this.y, this.z, this.yaw, 1, SHOUT.reach, 1.5, { p: this.p, locked: this.p > 0.7 });
+    m.lane(this.x, this.y, this.z, this.yaw, SHOUT.reach, SHOUT.wide, { p: this.p, locked: this.p > 0.7 });
   }
 }
 
@@ -275,6 +280,7 @@ export class Conk extends Hire {
   sendBack(s) {
     const { ball } = this;
     this.from = { ...ball };
+    this.struckBy = [];
     this.go('returned', 0.3);
     s.freeze = max(s.freeze, 0.08);
     s.emit({ type: 'conkBack', kind: 'conk', x: ball.x, y: ball.y, z: ball.z, yaw: atan2(this.x - ball.x, this.z - ball.z), power: 2 });
@@ -285,6 +291,8 @@ export class Conk extends Hire {
     ball.x = mix(from.x, this.x, p);
     ball.z = mix(from.z, this.z, p);
     ball.y = mix(from.y, this.y + 1.2, p) + 0.5 * sin(PI * p);
+    // His friends should not have stood there.
+    this.clobber(s, (f) => hypot(f.x - ball.x, f.z - ball.z) < BALL.r + f.r && abs(f.y - this.y) < 2.5, 3);
     if (p < 1) return;
     const yaw = atan2(this.x - from.x, this.z - from.z);
     this.hit(s, { dmg: 3, big: true, kind: 'throw', yaw, x: this.x, y: this.y + 1.2, z: this.z });
