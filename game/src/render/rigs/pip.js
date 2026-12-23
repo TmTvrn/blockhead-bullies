@@ -456,7 +456,7 @@ export function makePip(L=look){
     // The crown gets the middle, so the blade flies out beside it.
     P.front=P.mask;P.baz+=.5*P.mask;P.bel-=.3*P.mask;P.bess+=.5*P.mask;P.long=.2*P.mask;
     mood('happy',max(cheer,ease((u-1.8)/.07)*(1-ease((u-3.1)/.1)*(sin(u*1.3)>0))));
-    P.wink=beat(u,2.75,2.84,3.5,3.62);
+    P.wink=beat(u,2.04,2.12,2.95,3.05);
   }
 
   // ------------------------------------------------------- placing the parts
