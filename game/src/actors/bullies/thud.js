@@ -45,7 +45,7 @@ export function buildThud(part,body,face){
     add(new T.TubeGeometry(new T.CatmullRomCurve3(curve),TURNS*7,.14,5,false),blue,0,0,0);
   });
   const wire=spring.geometry=spring.geometry.clone();
-  const at=wire.attributes.position,along=new Float32Array(at.count),off=new Float32Array(at.count);
+  const at=wire.attributes.position.setUsage(T.DynamicDrawUsage),along=new Float32Array(at.count),off=new Float32Array(at.count);
   for(let i=0;i<at.count;i++){
     const y=at.getY(i),a=Math.atan2(at.getZ(i),at.getX(i))/(2*PI);
     const centre=(a+Math.round(y/PITCH-a))*PITCH;

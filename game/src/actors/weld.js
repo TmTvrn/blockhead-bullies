@@ -1,6 +1,7 @@
 // Welds a rig into one picture. Every part stays a joint that the animation
 // moves as before, but the whole body reaches the screen in a single draw.
-// A part that changes its shape in the middle of a move draws itself.
+// A part that changes its shape in the middle of a move draws itself, and so
+// does a spring, which is never the same shape twice.
 import * as T from 'three';
 
 const welded = new Map();
@@ -8,6 +9,7 @@ const inverse = new T.Matrix4();
 const local = new T.Matrix4();
 const KEYS = ['position', 'normal', 'color'];
 const version = (g) => g.attributes.position.version;
+const restless = (g) => g.attributes.position?.usage === T.DynamicDrawUsage;
 
 // The parts one after the other, each vertex marked with its joint.
 function join(parts) {
@@ -71,7 +73,7 @@ export function weld(root, material) {
   root.traverse((mesh) => {
     if (!mesh.isMesh || mesh.material !== material) return;
     mesh.material = loose;
-    if (mesh.geometry.attributes.position?.count) parts.push({ mesh, shape: mesh.geometry, made: version(mesh.geometry), on: true });
+    if (mesh.geometry.attributes.position?.count && !restless(mesh.geometry)) parts.push({ mesh, shape: mesh.geometry, made: version(mesh.geometry), on: true });
   });
   const body = new T.SkinnedMesh(join(parts), material);
   body.name = 'weld';

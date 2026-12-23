@@ -102,13 +102,21 @@ const key=(name,s)=>'king/'+name+(s<0?'/l':'/r');
 export const fistShape=s=>shape(key('fist',s),b=>fist(s,b));
 export const grabShape=s=>shape(key('grab',s),b=>grab(s,b));
 
+// The end of spring he tears off with it. It never changes again.
+let torn=null;
+function tornSpring(){
+  if(torn)return torn;
+  const v=(x,y,z)=>new T.Vector3(x,y,z);
+  torn=springGeometry();
+  torn.userData.shared=true;
+  windSpring(torn,v(0,0,0),v(0,0,-.25),v(0,-.05,-.45),v(.06,-.16,-.68),{turns:3.5,radius:.23,gauge:.15});
+  return torn;
+}
 // The flying fist. Forward is +z, the origin is the middle of the knuckle
 // block. `tail` is the torn-off end of spring, free for the caller to wag.
 export function makeFist(d){
   const root=new T.Group(),hand=new T.Mesh(fistShape(d),sharedPaint);
-  const tail=new T.Mesh(springGeometry(),sharedPaint);
-  const v=(x,y,z)=>new T.Vector3(x,y,z);
-  windSpring(tail.geometry,v(0,0,0),v(0,0,-.25),v(0,-.05,-.45),v(.06,-.16,-.68),{turns:3.5,radius:.23,gauge:.15});
+  const tail=new T.Mesh(tornSpring(),sharedPaint);
   tail.position.z=-WRIST;
   tail.name='tail';hand.name='fist';
   root.name=d<0?'flyingFistL':'flyingFistR';
