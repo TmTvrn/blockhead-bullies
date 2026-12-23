@@ -1,5 +1,5 @@
 // What the device remembers about each mode.
-import { load, save } from '../ui/storage.js';
+import { load, save } from '../core/storage.js';
 
 export function best(id) {
   try {

@@ -1,18 +1,18 @@
 // Every way to play. They all run on the same stage, with the same Pip, the
 // same hands and the same bullies. Only the place and the terms change.
-import { buildCourse } from '../stage/course.js';
-import { buildArcade, buildPractice } from '../stage/courses/arena.js';
-import { buildCity } from '../stage/courses/city.js';
-import { buildIsles } from '../stage/courses/isles.js';
-import { trailer } from '../stage/courses/trailer.js';
-import { walkthrough } from '../stage/courses/walkthrough.js';
-import { opening, survey } from '../stage/moments.js';
+import { buildValley } from './valley/course.js';
+import { buildArcade, buildPractice } from './yard/course.js';
+import { buildCity } from './city/course.js';
+import { buildIsles } from './isles/course.js';
+import { trailer } from './trailer/script.js';
+import { walkthrough } from './valley/walkthrough.js';
+import { opening, survey } from '../game/camera/moments.js';
 
 const yard = survey({ x: 0, y: 0, z: -1 });
 
 export const MODES = {
   valley: {
-    name: 'Spring Valley', world: 'World 1', pitch: 'Take the valley back.', build: buildCourse, open: opening, music: 'valley', par: 330,
+    name: 'Spring Valley', world: 'World 1', pitch: 'Take the valley back.', build: buildValley, open: opening, music: 'valley', par: 330,
     shots: walkthrough, trailer,
   },
   isles: { name: 'Crash Isles', world: 'Side trip', pitch: 'Three crates. Three friends. Any way you like.', build: buildIsles, open: survey({ x: 0, y: 3, z: -42 }), music: 'isles' },

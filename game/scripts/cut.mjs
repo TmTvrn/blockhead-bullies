@@ -4,8 +4,8 @@
 //   npm run cut
 import { writeFile } from 'node:fs/promises';
 import { MODES } from '../src/modes/index.js';
-import { trailer } from '../src/stage/courses/trailer.js';
-import { seek } from '../src/stage/reel.js';
+import { trailer } from '../src/modes/trailer/script.js';
+import { seek } from '../src/modes/trailer/reel.js';
 
 const { clips } = trailer();
 const courses = {};
@@ -16,7 +16,7 @@ clips.forEach((c, i) => {
 });
 const rows = [];
 for (let i = 0; i < found.length; i += 11) rows.push(`  ${found.slice(i, i + 11).map(String).join(', ')},`);
-await writeFile(new URL('../src/stage/courses/trailerCut.js', import.meta.url), `// Written by scripts/cut.mjs: how many ticks after its bell the moment of each
+await writeFile(new URL('../src/modes/trailer/marks.js', import.meta.url), `// Written by scripts/cut.mjs: how many ticks after its bell the moment of each
 // clip of the trailer comes.
 export const FOUND = [
 ${rows.join('\n')}

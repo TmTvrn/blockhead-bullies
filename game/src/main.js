@@ -1,16 +1,16 @@
 // The front door: a title, the modes behind it, and the few things that belong
 // to neither (sound, focus, a lost display).
-import { makeAudio } from './audio/audio.js';
-import { makeMusic } from './audio/music/index.js';
+import { makeAudio } from './audio/desk.js';
+import { makeMusic } from './audio/music/music.js';
 import { best } from './modes/best.js';
 import { MODES, ORDER } from './modes/index.js';
-import { makeDevice } from './render/device.js';
-import { makeTitle } from './render/stage/title.js';
-import { makePlay } from './stage/play.js';
-import { makeFront } from './ui/front.js';
-import { makeStageHud } from './ui/stageHud.js';
-import { makeStageInput } from './ui/stageInput.js';
-import { load, save } from './ui/storage.js';
+import { makeDevice } from './view/device.js';
+import { makeTitle } from './view/title.js';
+import { makePlay } from './app/session.js';
+import { makeFront } from './ui/front/front.js';
+import { makeStageHud } from './ui/hud/hud.js';
+import { makeStageInput } from './ui/input/controls.js';
+import { load, save } from './core/storage.js';
 
 const $ = (id) => document.getElementById(id);
 const audio = makeAudio({ makeMusic });

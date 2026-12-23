@@ -1,18 +1,42 @@
-// Materials sample these sRGB paints once when a mesh is baked.
-// Match the roles across districts. Never recolor a whole actor with light.
-export const classic={red:0xff2029,blue:0x193ef5,gold:0xffdf08,ink:0x100e20};
-export const glacier={red:0xf52b45,blue:0x2057ef,gold:0xffe632,ink:classic.ink};
+// Three families, never mixed. Value first (CIELAB L*), hue second.
+//
+//   The valley   teal and leaf greens, cream, and the fruit inside the land:
+//                apricot, orange, terracotta, maroon. Never black, never pink.
+//   The bullies  red, blue, yellow and ink at full strength. What they BUILD
+//                wears primer, a step or two darker.
+//   Pip          white, black and hot pink. Round and pink means "this helps you".
+//
+// What you stand on is light (L 62 to 82). What lies below it is dark (L 25
+// to 45). A pale rim runs along every edge you can fall off.
+export const ivory=0xfffaf0, ink=0x14121f;
+export const pink=0xff2f9a, pinkDeep=0xc4126f;
 
-// Dark footing and a single ivory seam recur at every walkable edge.
-// Accents mark connected thresholds. Inlays stay close to the field value.
-export const rail=0x172039,ivory=0xfff0c9;
-export const goldNote=0xffde43;
-export const courts={
-  0:{field:0x418f74,stamp:0x337e6c,rim:0x236658,accent:0x71e1ab,rock:0x205959},
-  1:{field:0x508da9,stamp:0x417f9d,rim:0x2f6586,accent:0x90e9f5,rock:0x365577},
-  2:{field:0x753b32,stamp:0x653239,rim:0x4c2630,accent:0xff9751,rock:0x492537},
-  24:{field:0x614d80,stamp:0x715b90,rim:0x45346a,accent:0xff91ae,rock:0x392954}
+// Paint: the bullies themselves. The ink on their bodies is a touch colder.
+export const red=0xff2029, blue=0x193ef5, gold=0xffdf08, bodyInk=0x100e20;
+// Primer: their cranes, floors, chains and castle.
+export const primer={
+  red:0xc9212c,redDeep:0x8d1424,blue:0x1d42bd,blueLight:0x2a52d8,amber:0xf7b80c,
+  iron:0x26305c,ironDeep:0x191d3a,ironLight:0x44558f,
+  plate:0xb9c3cf,plateEdge:0xdfe6ea,timber:0xe0b272,timberDeep:0xc4925a,bone:0xfff1cf
 };
-// The physical order of the singers at the gate and on the Crown stage.
-export const stageOrder=[1,0,2];
-export const voiceColors=[courts[0].accent,courts[1].accent,courts[2].accent];
+
+export const valley={
+  // Walkable tops: a ground and a print on it, at most 7 L apart.
+  lawn:[0x5cc78f,0x55be88],lawnLip:0xdcf58c,
+  stone:[0xc9ccc2,0xc0c3b8],stoneLip:0xfff1cf,
+  plank:[0xe3a86c,0xd6995c],
+  path:[0xe2c48e,0xd7b77e],
+  // The hem of grass that hangs over a cut, short row and long row.
+  hem:0x1c8268,
+  // Cut land, from the rind to the core.
+  pith:0xffedbd,flesh:0xff9c62,fleshDeep:0xf07f4e,terra:0xc75845,core:0x7d3145,coreDeep:0x4e2136,
+  // What a column fades into on its way down. The drop has its own inks, in
+  // view/land/script.js.
+  floor:0x0b4a5c,
+  cloud:0xfff6e2,cloudDeep:0xffdcb4,
+  // Everything that grows.
+  leafDeep:0x137061,leaf:0x2fa37a,leafPale:0x9adf86,lime:0xd2f47c,
+  apricot:0xffbe86,butter:0xffe08f,cream:0xfff0d2,coral:0xff8a5c,
+  trunk:0x7d3145,wood:0xe0a56b,rope:0xffedbd,
+  clayBand:0xf07f4e, clayDeep:0xc75845
+};
