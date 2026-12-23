@@ -1,22 +1,28 @@
 // Marbles, small and big. A course has hundreds of the small ones in one mesh.
 import * as T from 'three';
-import {ink,ivory} from '../../core/palette.js';
-import {ease} from '../../core/math.js';
-import {bake,group,put} from './kit.js';
-import {idle} from './parts.js';
+import { ink, ivory } from '../../core/palette.js';
+import { ease } from '../../core/math.js';
+import { bake, group, put } from './kit.js';
+import { idle } from './parts.js';
 
-const {PI,sin,min}=Math;
+const { PI, sin, min } = Math;
 
 // Swirls are traced through the glass, so they slide as the marble turns.
-function glass(eye){
+function glass(eye) {
   return new T.ShaderMaterial({
-    fog:true,
-    uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{
-      uGlass:{value:new T.Color(0x35e8c6)},uDeep:{value:new T.Color(0x0b7f7c)},
-      uAqua:{value:new T.Color(0x4fd8ee)},uIvory:{value:new T.Color(ivory)},uInk:{value:new T.Color(ink)}
-    }]),
-    defines:eye?{EYE:1}:{},
-    vertexShader:`
+    fog: true,
+    uniforms: T.UniformsUtils.merge([
+      T.UniformsLib.fog,
+      {
+        uGlass: { value: new T.Color(0x35e8c6) },
+        uDeep: { value: new T.Color(0x0b7f7c) },
+        uAqua: { value: new T.Color(0x4fd8ee) },
+        uIvory: { value: new T.Color(ivory) },
+        uInk: { value: new T.Color(ink) },
+      },
+    ]),
+    defines: eye ? { EYE: 1 } : {},
+    vertexShader: `
       varying vec3 vP,vV,vN;
       #include <fog_pars_vertex>
       void main(){
@@ -30,7 +36,7 @@ function glass(eye){
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
       }`,
-    fragmentShader:`
+    fragmentShader: `
       uniform vec3 uGlass,uDeep,uAqua,uIvory,uInk;
       varying vec3 vP,vV,vN;
       #include <common>
@@ -69,35 +75,50 @@ function glass(eye){
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
         #include <fog_fragment>
-      }`
+      }`,
   });
 }
-const sphere=()=>bake('marble',({add})=>add(new T.SphereGeometry(1,20,13),ivory));
-let swirl,catseye;
-const seat=new T.Matrix4(),place=new T.Vector3(),turnQ=new T.Quaternion(),tilt=new T.Euler(),size=new T.Vector3();
+const sphere = () => bake('marble', ({ add }) => add(new T.SphereGeometry(1, 20, 13), ivory));
+let swirl, catseye;
+const seat = new T.Matrix4(),
+  place = new T.Vector3(),
+  turnQ = new T.Quaternion(),
+  tilt = new T.Euler(),
+  size = new T.Vector3();
 
-export function makeMarbles(count=64){
-  const mesh=new T.InstancedMesh(sphere(),swirl??=glass(false),count);
+export function makeMarbles(count = 64) {
+  const mesh = new T.InstancedMesh(sphere(), (swirl ??= glass(false)), count);
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  mesh.frustumCulled=false;mesh.castShadow=true;mesh.count=0;
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.count = 0;
   return {
     mesh,
-    set(i,x,y,z,spin=0,scale=1){
-      turnQ.setFromEuler(tilt.set(.35,spin,.25));
-      mesh.setMatrixAt(i,seat.compose(place.set(x,y,z),turnQ,size.setScalar(.21*scale)));
-      mesh.instanceMatrix.needsUpdate=true;
+    set(i, x, y, z, spin = 0, scale = 1) {
+      turnQ.setFromEuler(tilt.set(0.35, spin, 0.25));
+      mesh.setMatrixAt(i, seat.compose(place.set(x, y, z), turnQ, size.setScalar(0.21 * scale)));
+      mesh.instanceMatrix.needsUpdate = true;
     },
-    get count(){return mesh.count;},
-    set count(n){mesh.count=min(n,count);}
+    get count() {
+      return mesh.count;
+    },
+    set count(n) {
+      mesh.count = min(n, count);
+    },
   };
 }
-export function makeShooter(){
-  const root=group(),orb=put(root,sphere(),catseye??=glass(true));
-  orb.scale.setScalar(.45);
-  return {root,update(state=idle,t=0){
-    // Mostly watching the lens, with one full turn now and then.
-    const lap=(t*.28)%1,spin=state.spin??(ease((lap-.7)/.3)*2*PI+.35*sin(t*1.4));
-    orb.rotation.set(-.45,spin,.12*sin(t*1.1));
-    orb.position.y=.06*sin(t*2.2);
-  }};
+export function makeShooter() {
+  const root = group(),
+    orb = put(root, sphere(), (catseye ??= glass(true)));
+  orb.scale.setScalar(0.45);
+  return {
+    root,
+    update(state = idle, t = 0) {
+      // Mostly watching the lens, with one full turn now and then.
+      const lap = (t * 0.28) % 1,
+        spin = state.spin ?? ease((lap - 0.7) / 0.3) * 2 * PI + 0.35 * sin(t * 1.4);
+      orb.rotation.set(-0.45, spin, 0.12 * sin(t * 1.1));
+      orb.position.y = 0.06 * sin(t * 2.2);
+    },
+  };
 }
