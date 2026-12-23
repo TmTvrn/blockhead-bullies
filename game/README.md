@@ -27,7 +27,7 @@ npm run check
 | **Arcade** | Ten rounds in one yard, for points. |
 | **Practice** | One bully of your choice, at one of three levels. |
 
-**Trailer** on the title page is 89 seconds of the game playing itself, cut to the music. **Watch** plays a whole run. Take over at any moment: press Enter. A run that was watched or taken over sets no record.
+**Watch** on the title page has two choices. **Trailer** is 89 seconds of the game playing itself, cut to the music. **Full run** is the whole valley. Take over at any moment: press Enter. A run that was watched or taken over sets no record.
 
 ## Controls
 
