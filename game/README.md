@@ -3,6 +3,7 @@
 A 3D platform brawler for the browser. It builds to one HTML file that runs offline.
 
 - [Spring Valley](docs/SPRING_VALLEY.md): the design. World, hero, bullies, villains, the route and its secrets.
+- [Design](docs/DESIGN.md): how the screens are laid out. Space, sizes for fingers and eyes, every shape of window.
 - [Architecture](docs/ARCHITECTURE.md): how the code is laid out, and where to add a bully, a prop, a sound or a place.
 - [Credits](CREDITS.md): fonts and instrument recordings, and their licences.
 

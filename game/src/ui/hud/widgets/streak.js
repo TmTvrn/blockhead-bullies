@@ -1,17 +1,27 @@
 // The streak. In the yard it is what everything is multiplied by.
 import { DEEP, PINK } from '../../../print/ink.js';
+import { put } from '../../kit/desk.js';
 import { makeDigits, putRight } from '../../kit/digits.js';
 import { DROP, after } from '../../kit/motion.js';
+import { spotsOf } from '../taken.js';
 
-export function streak({ S, right, animate, device }) {
-  const times = putRight(makeDigits({ h: 104, chars: 3, right: true, fill: PINK, side: DEEP, depth: [7, 10], line: 8, cut: 6, worn: 0.3 }), 40, 320, right, { rot: -9, z: 4 });
-  times.classList.add('times');
+const STYLE = { h: 104, chars: 3, fill: PINK, side: DEEP, depth: [7, 10], line: 8, cut: 6, worn: 0.3 };
+
+export function streak({ S, touch, corner, animate, sharpen }) {
+  let times = null;
   let kind = null;
   let n = 0;
   let calm = -1;
 
-  // A phone on its side has a thumb button where the streak would be.
-  const spot = () => (kind === 'arena' ? '0 -130px' : device() === 'touch' && !S.tall ? '-250px -140px' : '');
+  // It grows away from the edge it hangs at.
+  function print(mode) {
+    const spot = spotsOf(S, touch, mode?.kind, mode?.need).streak;
+    const box = corner(spot);
+    times?.parentNode.remove();
+    sharpen();
+    times = spot.onRight ? putRight(makeDigits({ ...STYLE, right: true }), 12, 18, box, { rot: -9 }) : put(makeDigits(STYLE), 0, 18, box, { rot: -9 });
+    times.classList.add('times');
+  }
 
   function set(next) {
     n = next;
@@ -28,9 +38,9 @@ export function streak({ S, right, animate, device }) {
 
   return {
     update({ mode, combo }) {
-      if (mode?.kind !== kind) {
+      if (!times || mode?.kind !== kind) {
         kind = mode?.kind;
-        times.style.translate = spot();
+        print(mode);
       }
       const yard = kind === 'arena';
       const next = yard ? (mode.times > 1 ? mode.times : 0) : combo >= 3 ? combo : 0;

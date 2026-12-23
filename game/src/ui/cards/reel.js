@@ -8,6 +8,7 @@ import { copy, el, put } from '../kit/desk.js';
 import { DROP } from '../kit/motion.js';
 import { sharpen } from '../kit/window.js';
 import { printFinale, showFinale } from './finale.js';
+import { LEAST } from './lanes.js';
 
 const LOUD = [IVORY, PINK, GOLD];
 
@@ -38,11 +39,14 @@ export function makeReel({ board, slate, strips, paper, plan, once, art, animate
   }
 
   // A long line is set smaller, so that the picture keeps its half.
-  const size = (text) => (plan().tall ? 130 : text.length > 14 ? 112 : 142);
+  const spot = (text) => {
+    const { tall, room } = plan();
+    return { h: tall ? 130 : text.length > 14 ? 112 : 142, x: room.left, to: room.right, least: LEAST.title };
+  };
   function showTitle({ text, title, sub, high, seconds = 0 }) {
     const { H, tall } = plan();
     const main = text || title;
-    strips.place(main, sub, { h: size(main), x: 60, y: H * (high ? 0.13 : tall ? 0.6 : 0.56), hold: seconds * 1000, low: true });
+    strips.place(main, sub, { ...spot(main), y: H * (high ? 0.13 : tall ? 0.6 : 0.56), hold: seconds * 1000, low: true });
   }
 
   // Dark paper above and below, the way films have it.
@@ -109,7 +113,7 @@ export function makeReel({ board, slate, strips, paper, plan, once, art, animate
       for (const c of cards) {
         if (c.kind === 'word') shout(c.text, n++);
         else if (c.kind === 'name') paper.prepare(c);
-        else if (c.kind !== 'end') strips.prepare(c.text || c.title, size(c.text || c.title));
+        else if (c.kind !== 'end') strips.prepare(c.text || c.title, spot(c.text || c.title));
         if (c.tear) white();
       }
       art.burst();

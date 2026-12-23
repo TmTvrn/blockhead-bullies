@@ -5,7 +5,7 @@ import { brush, clamp, getGrain, setGrain, sheet, stick } from '../../print/ink.
 import { type } from '../../print/type.js';
 import { el } from '../kit/desk.js';
 import { makeShelf } from '../kit/shelf.js';
-import { boardOf } from '../kit/window.js';
+import { boardOf, safeArea } from '../kit/window.js';
 import { paste, quick, span } from './moves.js';
 import { ownPage } from './ownPage.js';
 import { fly, shatter } from './shatter.js';
@@ -29,7 +29,7 @@ export function makePaper(parent, { reduce, art, play }) {
 
   function fit() {
     const k = min(devicePixelRatio || 1, 1.25);
-    S = boardOf(innerWidth, innerHeight);
+    S = boardOf(innerWidth, innerHeight, safeArea());
     c.width = round(innerWidth * k);
     c.height = round(innerHeight * k);
     scale = S.u * k;
@@ -68,7 +68,11 @@ export function makePaper(parent, { reduce, art, play }) {
     done();
   }
 
+  // The thumbs make room for a villain: the HUD fades them.
+  const pose = (on) => document.body.classList.toggle('posing', on);
+
   function clear() {
+    pose(false);
     cancelAnimationFrame(raf);
     scene = null;
     c.hidden = true;
@@ -89,6 +93,7 @@ export function makePaper(parent, { reduce, art, play }) {
           },
         });
       }
+      pose(kind === 'villain');
       c.hidden = false;
       last = performance.now();
       cancelAnimationFrame(raf);
@@ -118,6 +123,7 @@ export function makePaper(parent, { reduce, art, play }) {
   function tear() {
     if (!scene || scene.whole) return Promise.resolve();
     play('tear');
+    pose(false);
     const { W, H } = S;
     const whole = sheet(W, H, scale);
     whole.k = scale;

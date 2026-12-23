@@ -1,4 +1,5 @@
 // The bully's own bar: his face, his name, his stripes running out.
+import { GAP } from '../../../core/space.js';
 import { GOLD, INK, RED, brush, sheet, step } from '../../../print/ink.js';
 import { dots, piece, trace } from '../../../print/paper.js';
 import { RUST } from '../../../print/tones.js';
@@ -7,9 +8,11 @@ import { el, put, seat } from '../../kit/desk.js';
 import { makeFaces } from '../../kit/faces.js';
 import { cutout } from '../../kit/marks.js';
 import { SLAM, after, jolt } from '../../kit/motion.js';
+import { BOSS } from '../taken.js';
 
 const { ceil, max, min, round } = Math;
-const BAR = 520;
+const BAR = BOSS.bar;
+const [FACE, HIGH] = BOSS.face;
 
 export function bossBlocks(hp, most) {
   const n = most > 0 && most <= 16 ? round(most) : 12;
@@ -30,8 +33,8 @@ function printStripes() {
   return c;
 }
 
-function printWell(box, name) {
-  const well = seat(el('div', 'well', box), 178, 92, BAR, 46);
+function printWell(box, name, x, y) {
+  const well = seat(el('div', 'well', box), x, y, BAR, 46);
   well.setAttribute('role', 'meter');
   well.setAttribute('aria-label', `${name} health`);
   well.setAttribute('aria-valuemin', 0);
@@ -42,19 +45,29 @@ function printWell(box, name) {
   return { well, moving: [stripes, lost] };
 }
 
-function makeBar({ S, floor, art, animate }, { kind, name }) {
-  const box = el('div', 'boss', floor);
-  const g = S.tall ? 1.12 : S.g;
-  const side = (S.W - (BAR + 250) * g) / 2;
-  seat(box, side + (S.tall ? 20 : 0), S.tall ? 640 * S.g : S.H - 176 * g).style.scale = g;
-  put(piece({ w: BAR + 80, h: 74, pts: [[0, 6], [BAR + 60, -8], [BAR + 80, 40], [BAR + 30, 72], [0, 80]], sides: 'ctTtc', seed: 71, fill: INK, core: 10, fold: 0.3 }), 150, 80, box);
-  const { well, moving } = printWell(box, name);
-  const title = word(name.toUpperCase(), { h: 54, top: [4, -6], depth: [5, 7], line: 6, cut: 5, worn: 0.4, seed: 7 });
-  put(title, 176, 26, box, { z: 3, rot: -1.5, size: min(1, (BAR * 0.86) / title.W) });
+// His face on a torn scrap. It is smaller where the bar is slim.
+function printMug(box, f) {
+  const mug = seat(el('div', 'mug', box), 0, 0);
+  mug.style.scale = f;
   put(piece({
-    w: 178, h: 170, pts: [[6, 10], [172, 0], [178, 164], [0, 172]], sides: 'ccct', seed: 73, fill: RED, core: 9, fold: 0.34, paint: (z, a, d) => dots(z, a, d, { pitch: 12, color: RUST, tone: (e, f) => step(0.9, 0, f) * 0.8 }),
-  }), 6, -6, box, { rot: -4, z: 2 });
-  const head = el('div', 'head', box);
+    w: FACE, h: HIGH, pts: [[6, 10], [172, 0], [178, 164], [0, 172]], sides: 'ccct', seed: 73, fill: RED, core: 9, fold: 0.34, paint: (z, a, d) => dots(z, a, d, { pitch: 12, color: RUST, tone: (e, v) => step(0.9, 0, v) * 0.8 }),
+  }), 6, -6, mug, { rot: -4, z: 2 });
+  return el('div', 'head', mug);
+}
+
+function makeBar({ S, spots: { boss: { x, y, s, f, named } }, floor, art, animate }, { kind, name }) {
+  const box = seat(el('div', 'boss', floor), x, y);
+  box.style.scale = s;
+  // The bar begins behind his shoulder and ends level with it.
+  const from = FACE * f;
+  const top = HIGH * f - 78;
+  put(piece({ w: BAR + 64, h: 74, pts: [[0, 6], [BAR + 44, -8], [BAR + 64, 40], [BAR + 30, 72], [0, 80]], sides: 'ctTtc', seed: 71, fill: INK, core: 10, fold: 0.3 }), from - 28, top - 12, box);
+  const { well, moving } = printWell(box, name, from, top);
+  if (named) {
+    const title = word(name.toUpperCase(), { h: 54, top: [4, -6], depth: [5, 7], line: 6, cut: 5, worn: 0.4, seed: 7 });
+    put(title, from + GAP.group, top - 66, box, { z: 3, rot: -1.5, size: min(1, (BAR * 0.86) / title.W) });
+  }
+  const head = printMug(box, f);
   const face = makeFaces(head, (mood) => art.foe(kind, mood, 'face'), 92, 44, 226, { rot: -4 });
   face('ready');
   const away = S.tall ? -900 : 420;

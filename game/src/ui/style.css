@@ -28,7 +28,7 @@ button{appearance:none;border:0;background:none;color:inherit;font:inherit;curso
 .mode.on{z-index:3}
 .mode:active{scale:.97}
 .friends,.friends i{position:absolute;display:block}
-.key{position:absolute;display:block}
+.key,.keys{position:absolute;display:block}
 .key b{position:absolute;inset:0;z-index:2}
 .key.hold b{animation:press .9s ease-in-out infinite}
 @keyframes press{0%,30%{transform:none}45%,90%{transform:translateY(11px)}}
@@ -36,26 +36,32 @@ button{appearance:none;border:0;background:none;color:inherit;font:inherit;curso
 
 /* The title. */
 .layer.body,.layer.head,.layer.fist{will-change:transform}
-.loud{position:absolute;pointer-events:auto;rotate:-6deg}
+.loud{position:absolute;border-radius:50%;pointer-events:auto;rotate:-6deg}
 .loud .off,.loud.silent .live{visibility:hidden}
 .loud.silent .off{visibility:visible}
-.loud:hover,.loud:focus-visible{scale:1.14}
+.loud:is(:focus-visible,.on){scale:1.2}
 
 /* The staff wall. */
 .wanted,.tier,.go,.back{position:absolute;z-index:2}
 .picker .layer{z-index:1}
 .hud .picker{pointer-events:auto;z-index:9;isolation:isolate}
-.wanted.on{scale:1.24;z-index:5}
+.wanted.on{scale:1.12;z-index:5}
 .go:hover,.back:hover,.tier.near.on{scale:1.1}
 :is(.loud,.go:not(.again),.back,.tier):focus-visible{outline:6px solid #ff2f9a;outline-offset:6px}
 :is(.wanted,.tier,.go,.back):active{scale:.95}
+
+/* How it went. */
+.figures{position:absolute;transform-origin:0 0;rotate:-1.5deg;z-index:4}
 
 /* While you play: corners for what matters, the bottom edge for the bully.
    Nothing but transforms, opacity and visibility changes here. */
 .hud{position:absolute;inset:0;overflow:hidden}
 .corners,.cards,.reel,.floor{position:absolute;inset:0}
 .corner,.boss,.hint,.stamp{position:absolute;transform-origin:0 0}
-.me,.loot,.arena,.head,.friend,.cells{position:absolute}
+.me,.loot,.arena,.head,.friend,.cells,.mug{position:absolute}
+.mug{transform-origin:0 0;z-index:2}
+.gathered{transition:opacity .2s,translate .2s ease-in}
+.fight .gathered{opacity:0;translate:0 -60px}
 .me{transform-origin:94px 84px}
 .me .head{left:-20px;top:-60px;width:260px;height:260px;z-index:4;clip-path:path('M0 0H260V146H208C208 196 170 230 122 230C74 230 34 196 34 146H0Z')}
 .me .head canvas{translate:20px 60px}
@@ -63,16 +69,16 @@ button{appearance:none;border:0;background:none;color:inherit;font:inherit;curso
 @keyframes alarm{to{opacity:.35}}
 .charge{transform-origin:50% 50%;transform:scale(.5)}
 .slot,.round{position:absolute;display:block}
-.friend{transform-origin:-144px 226px;left:0;top:0}
-.rival{position:absolute;left:-326px;top:-30px;width:240px;height:240px;z-index:2;clip-path:polygon(0 0,240px 0,240px 143px,0 152px)}
+.friend{transform-origin:60px 60px}
+.rival{position:absolute;left:-352px;top:-30px;width:240px;height:240px;z-index:2;clip-path:polygon(0 0,240px 0,240px 143px,0 152px)}
 .times{visibility:hidden}
 .well{position:absolute;overflow:hidden;contain:strict;z-index:2}
 .well canvas:first-of-type{transition:transform .12s ease-out}
 .lost{position:absolute;inset:0;background:#fff4df;transition:transform .5s .28s ease-in}
 .boss .head{left:-60px;top:-120px;width:340px;height:400px;z-index:4;clip-path:polygon(0 0,340px 0,340px 264px,240px 270px,64px 282px,64px 0)}
 .boss .head canvas{translate:60px 120px}
-.hint{width:270px;height:300px}
-.hint .key{z-index:5}
+.hint{width:270px;height:300px;z-index:4}
+.hint .keys{z-index:5}
 
 /* Cards, and the lettering of the trailer. */
 .strip,.shout{position:absolute}
@@ -87,9 +93,8 @@ body.paged :is(.corners,.boss,.hint,.cards,.takeover){opacity:0}
 
 /* The pause and the results. */
 .pages{pointer-events:auto;z-index:8;overflow:hidden;isolation:isolate}
+.pages .loud:focus-visible{outline-color:#fff4df}
 .moves,.move,.figure{position:absolute}
-.caps{position:absolute;left:0;right:0;top:146px;display:flex;justify-content:center;gap:6px;transform-origin:50% 0}
-.caps .key{position:relative;flex:none}
 .breathe{animation:breathe 3.4s ease-in-out infinite;transform-origin:50% 100%}
 
 /* Two thumbs. The stickers themselves are printed by the HUD. */
@@ -100,9 +105,9 @@ body:is(.watching,.paged) #touch{display:none}
 .stick.live{opacity:1}
 .stick::before{content:'';position:absolute;border-radius:50%;width:27vmin;height:27vmin;left:-13.5vmin;top:-13.5vmin;background:#14121f66;border:.9vmin solid #fff4df}
 .stick i{position:absolute;width:13vmin;height:13vmin;left:-6.5vmin;top:-6.5vmin}
-.tap{--d:min(17vmin,84px);position:absolute;width:var(--d);height:var(--d)}
+.tap{position:absolute;transition:opacity .15s}
 .tap.down{scale:.88;rotate:-6deg}
-.tap-jump{--d:min(22vmin,108px);right:calc(env(safe-area-inset-right) + 4vmin);bottom:calc(env(safe-area-inset-bottom) + 6vmin)}
-.tap-hand{right:calc(env(safe-area-inset-right) + min(31vmin,150px));bottom:calc(env(safe-area-inset-bottom) + 4vmin)}
-.tap-clap{right:calc(env(safe-area-inset-right) + 5vmin);bottom:calc(env(safe-area-inset-bottom) + min(33vmin,164px))}
+.tap .ring{visibility:hidden}
+.tap.down .ring{visibility:visible}
+body.posing .tap{opacity:0}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

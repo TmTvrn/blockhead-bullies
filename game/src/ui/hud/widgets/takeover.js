@@ -13,7 +13,7 @@ const QUIET = 900;
 export function takeover({ S, floor, cards, device, sharpen, busy, onTakeover }) {
   const b = el('button', 'again takeover', floor, 'Take over');
   const g = S.tall ? 1.5 : S.g;
-  b.style.cssText = `right:${56 * g}px;bottom:${24 * g}px;width:300px;height:92px;scale:${g}`;
+  b.style.cssText = `right:${S.W - S.room.right}px;bottom:${S.H - S.room.bottom}px;width:300px;height:92px;scale:${g}`;
   put(piece({
     w: 300, h: 92, pts: [[0, 12], [292, -4], [300, 80], [10, 94]], sides: 'tctc', seed: 24, fill: PINK, core: 9, fold: 0.3, shadow: [5, 8, 6, 0.5],
     paint: (x, w, h) => dots(x, w, h, { pitch: 10, color: DEEP, tone: (u, v) => step(0.4, 1.2, u * 0.6 + v * 0.5) }),

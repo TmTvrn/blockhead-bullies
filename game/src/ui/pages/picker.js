@@ -7,29 +7,15 @@ import { RUST, STONE } from '../../print/tones.js';
 import { slip, word } from '../../print/type.js';
 import { copy, el, put, seat } from '../kit/desk.js';
 import { age } from '../kit/ground.js';
-import { scaled } from '../kit/marks.js';
 import { DROP, SLAM, mover } from '../kit/motion.js';
-import { onReshape, sharpen } from '../kit/window.js';
+import { onReshape, safeArea, sharpen } from '../kit/window.js';
+import { nameLines, pickerPlan } from './pickerPlan.js';
 
-const { floor, min } = Math;
+const { min } = Math;
 const TIERS = ['Easy', 'Rough', 'Brutal'];
 const TILTS = [-3, 2, -1, 3, -2, 1];
 const BROW = [[0.16, -0.12], [0.5, 0.06], [0.84, -0.12], [0.84, 0.03], [0.5, 0.21], [0.16, 0.03]];
 const ARROW = [[0.14, 0.5], [0.52, 0.12], [0.52, 0.36], [0.86, 0.36], [0.86, 0.64], [0.52, 0.64], [0.52, 0.88]];
-
-// Where everything hangs. `cols` faces in a row, every one `cell` wide.
-function planOf(w, h) {
-  if (h > w) {
-    const u = min(w / 1000, h / 1750);
-    const W = w / u;
-    const H = h / u;
-    return { u, W, H, tall: true, cols: 5, cell: 170, grid: [80, H - 745], hero: [W / 2 + 60, H * 0.32, H * 0.42], name: [60, H * 0.45], tiers: [96, H - 170], go: [W - 450, H - 196], k: 1.3 };
-  }
-  const u = min(w / 1480, h / 860);
-  const W = w / u;
-  const H = h / u;
-  return { u, W, H, cols: 7, cell: 118, grid: [62, H - 384], hero: [W - 370, H * 0.48, H * 0.92], name: [56, 128], tiers: [70, H - 106], go: [560, H - 132], k: 1 };
-}
 
 function fillShape(x, pts, fill) {
   x.fillStyle = fill;
@@ -38,22 +24,22 @@ function fillShape(x, pts, fill) {
   x.fill();
 }
 
-function printPage(wall, { W, H, tall }) {
+// The gold half is his, so its edge follows where he stands.
+function printPage(wall, { W, H, tall, hero, name }) {
   const page = sheet(W, H);
   const x = brush(page);
   x.fillStyle = RED;
   x.fillRect(0, 0, W, H);
   dots(x, W, H, { pitch: 26, angle: 0.42, color: RUST, tone: (u, v) => step(0.3, 1.1, v * 0.6 + (1 - u) * 0.55) * 0.95 });
-  fillShape(x, tall ? [[0, H * 0.13], [W, H * 0.03], [W, H * 0.44], [0, H * 0.53]] : [[W * 0.63, 0], [W, 0], [W, H], [W * 0.5, H]], GOLD);
+  fillShape(x, tall ? [[0, H * 0.13], [W, H * 0.03], [W, name.bottom - H * 0.09], [0, name.bottom]] : [[hero.x + 20, 0], [W, 0], [W, H], [hero.x - 170, H]], GOLD);
   age(x, W, H, { fold: 0.36, ox: 300, oy: 140, scale: 2.4 });
   return put(page, 0, 0, wall, { z: 0 });
 }
 
-function printFace(wall, { cell, cols, grid: [gx, gy] }, art, { kind, name }, i) {
-  const c = i % cols;
-  const r = floor(i / cols);
-  const s = cell - 14;
-  const card = seat(el('button', 'wanted', wall, name), gx + c * cell + (r % 2) * cell * 0.3, gy + r * cell + (c % 2) * 8, s, s, `rotate:${TILTS[(i * 5) % 6]}deg`);
+function printFace(wall, { grid }, art, { kind, name }, i) {
+  const s = grid.size;
+  const [x, y] = grid.at(i);
+  const card = seat(el('button', 'wanted', wall, name), grid.x + x, grid.y + y, s, s, `rotate:${TILTS[(i * 5) % 6]}deg`);
   const scrap = (fill) => piece({ w: s, h: s, pts: [[3, 0], [s, 4], [s - 4, s], [0, s - 3]], sides: 'cctc', seed: 50 + i, fill, amp: 4, core: 8, shadow: [4, 7, 6, 0.45], fold: 0.35, pad: 24 });
   put(scrap(IVORY), 0, 0, card).classList.add('idle');
   put(scrap(GOLD), 0, 0, card).classList.add('hot');
@@ -64,9 +50,8 @@ function printFace(wall, { cell, cols, grid: [gx, gy] }, art, { kind, name }, i)
 }
 
 // One, two or three angry brows. No words needed.
-function printTier(wall, { tiers: [x, y], k }, name, i) {
-  const s = 84 * k;
-  const b = seat(el('button', 'tier', wall, name), x + i * (s + 10), y - i * 8, s, s);
+function printTier(wall, { tiers: { x, y, size: s, step: far } }, name, i) {
+  const b = seat(el('button', 'tier', wall, name), x + i * far, y, s, s, `rotate:${TILTS[i]}deg`);
   for (const on of [false, true]) {
     put(piece({
       w: s, h: s, pts: [[0, 4], [s - 4, 0], [s, s - 4], [5, s]], sides: 'cctc', seed: 70 + i, fill: on ? GOLD : INK, amp: 4, core: 7, shadow: [4, 7, 5, 0.5], fold: 0.3, pad: 20, paint(z, w, h) {
@@ -80,16 +65,15 @@ function printTier(wall, { tiers: [x, y], k }, name, i) {
   return b;
 }
 
-function printGo(wall, { go: [x, y], k }) {
-  const go = seat(el('button', 'go', wall, 'Fight'), x, y, 330 * k, 108 * k);
-  put(piece({ w: 330 * k, h: 108 * k, pts: scaled([[0, 12], [322, 0], [330, 96], [12, 108]], k), sides: 'tctc', seed: 31, fill: INK, core: 10 }), 0, 0, go, { rot: -3 });
-  put(word('FIGHT', { w: 270 * k, h: 66 * k, fill: GOLD, worn: 0.3, seed: 6 }), 32 * k, 20 * k, go, { rot: -3, z: 2 });
+function printGo(wall, { go: { x, y, w, h } }) {
+  const go = seat(el('button', 'go', wall, 'Fight'), x, y, w, h);
+  put(piece({ w, h, pts: [[0, h * 0.11], [w * 0.97, 0], [w, h * 0.89], [w * 0.04, h]], sides: 'tctc', seed: 31, fill: INK, core: 10 }), 0, 0, go, { rot: -3 });
+  put(word('FIGHT', { w: w * 0.82, h: h * 0.62, fill: GOLD, worn: 0.3, seed: 6 }), w * 0.09, h * 0.18, go, { rot: -3, z: 2 });
   return go;
 }
 
-function printBack(wall, { k }) {
-  const [w, h] = [84 * k, 72 * k];
-  const back = seat(el('button', 'back', wall, 'Back'), 22 * k, 18 * k, w, h);
+function printBack(wall, { back: { x, y, w, h } }) {
+  const back = seat(el('button', 'back', wall, 'Back'), x, y, w, h);
   put(piece({ w, h, sides: 'ctcc', seed: 9, fill: PAPER, amp: 4, core: 6, shadow: [4, 7, 5, 0.5], fold: 0.3, paint: (z) => fillShape(z, ARROW.map(([a, b]) => [a * w, b * h]), INK) }), 0, 0, back, { rot: -4 });
   return back;
 }
@@ -110,7 +94,7 @@ export function makePicker(root, { art, reduce, play, onPick }) {
   const fight = () => onPick(BULLIES[at].kind, tier);
 
   function build() {
-    S = planOf(innerWidth, innerHeight);
+    S = pickerPlan(innerWidth, innerHeight, safeArea(), BULLIES.length);
     sharpen(S.u);
     wall.replaceChildren();
     wall.style.cssText = `width:${S.W}px;height:${S.H}px;scale:${S.u}`;
@@ -156,16 +140,14 @@ export function makePicker(root, { art, reduce, play, onPick }) {
     sharpen(S.u);
     const c = copy(art.foe(kind, 'laugh', 'card'));
     parts.hero.replaceChildren(c);
-    const [hx, hy, hh] = S.hero;
-    const size = hh / c.height;
-    put(c, hx - (c.width * size) / 2 + c.pad * size, hy - hh / 2 + c.pad * size, parts.hero, { size, rot: 3 });
+    // As large as his place allows, whether he is a spring or all fists.
+    const { x, y, w, h: high } = S.hero;
+    const size = min(high / c.height, w / (c.width - c.pad * 2));
+    put(c, x + (w - c.width * size) / 2 + c.pad * size, y + (high - c.height * size) / 2 + c.pad * size, parts.hero, { size, rot: 3 });
     parts.name.replaceChildren();
-    const words = name.toUpperCase().split(' ');
-    const [nx, ny] = S.name;
-    const h = words.length > 1 ? 130 : 190;
-    words.forEach((t, i) => {
-      const n = word(t, { w: min(S.tall ? 860 : 700, t.length * h * 0.82 + 30), h, top: [14, -10], bot: [0, 6], fill: i || words.length === 1 ? GOLD : IVORY, side: INK, depth: [8, 11], line: 8, seed: 20 + at + i, worn: 0.45 });
-      put(n, nx + i * 34, ny + i * h * 1.06, parts.name, { rot: -4 });
+    nameLines(name.toUpperCase().split(' '), S).forEach((line, i, all) => {
+      const n = word(line.text, { w: line.w, h: line.h, top: [14, -10], bot: [0, 6], fill: i || all.length === 1 ? GOLD : IVORY, side: INK, depth: [8, 11], line: 8, seed: 20 + at + i, worn: 0.45 });
+      put(n, line.x, line.y, parts.name, { rot: -4 });
       if (!still) animate(n, [{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: i * 40, duration: 130, easing: DROP });
     });
     if (!still) animate(c, [{ transform: 'translateX(60%) skewX(-10deg)' }, { transform: 'none' }], { duration: 200, easing: SLAM });
@@ -173,11 +155,11 @@ export function makePicker(root, { art, reduce, play, onPick }) {
 
   // One tip per bully and level, from the people who built him.
   function tip() {
-    const { name, line, more } = BULLIES[at];
+    const { line, more } = BULLIES[at];
     const text = tier > 1 ? more : line;
     parts.tip?.remove();
     sharpen(S.u);
-    parts.tip = put(slip(text, { h: S.tall ? 70 : 54, seed: 40 + at }), S.name[0] + 16, S.name[1] + (name.includes(' ') ? 295 : 222), parts.name, { rot: -3, z: 4 });
+    parts.tip = put(slip(text, { h: S.tip.h, seed: 40 + at }), S.tip.x, S.tip.y, parts.name, { rot: -2, z: 4 });
     parts.tip.setAttribute('role', 'img');
     parts.tip.setAttribute('aria-label', text);
     animate(parts.tip, [{ transform: 'translateX(-420px)' }, { transform: 'none' }], { delay: 90, duration: 150, easing: SLAM });
@@ -213,8 +195,8 @@ export function makePicker(root, { art, reduce, play, onPick }) {
     if (row === 'faces') {
       if (name === 'left') choose((at - 1 + n) % n);
       else if (name === 'right') choose((at + 1) % n);
-      else if (name === 'up') choose(at >= S.cols ? at - S.cols : at);
-      else if (at + S.cols < n) choose(at + S.cols);
+      else if (name === 'up') choose(at >= S.grid.cols ? at - S.grid.cols : at);
+      else if (at + S.grid.cols < n) choose(at + S.grid.cols);
       else row = 'tiers';
     } else if (name === 'up') row = 'faces';
     else if (name !== 'down') tier = clamp(tier + (name === 'left' ? -1 : 1), 1, TIERS.length);

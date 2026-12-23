@@ -1,4 +1,5 @@
 // Wood type and small type.
+import { READ, atLeast } from '../core/space.js';
 import { ANTON, GASOEK } from './fonts.js';
 import { brush, dice, INK, IVORY, PAPER, sheet, step, stick } from './ink.js';
 import { dots, piece } from './paper.js';
@@ -111,6 +112,10 @@ export function word(text, {
   stick(x, inked);
   return c;
 }
+
+// How high a slip has to be for its capitals to be read, where a unit is `u`
+// pixels. The letters are about half as high as the paper.
+export const slipHeight = (h, u) => atLeast(h, READ / 0.53, u);
 
 // A line of small type on a slip of paper.
 export function slip(text, { h = 62, fill = PAPER, ink = INK, seed = 44 } = {}) {

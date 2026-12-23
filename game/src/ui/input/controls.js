@@ -163,6 +163,7 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
     listen(win, 'keyup', (e) => keys.delete(e.code));
     listen(win, 'mouseup', (e) => mouse.delete(e.button));
     listen(win, 'blur', release);
+    if (touch) listen(win, 'pointerdown', touch.feel);
     listen(doc, 'visibilitychange', () => doc.hidden && release());
     for (const e of [canvas, touchRoot]) {
       listen(e, 'mousedown', onMouseDown);

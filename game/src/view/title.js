@@ -198,11 +198,13 @@ export function makeTitle(renderer, { reduce = false } = {}) {
 
   // Puts the middle of the lens into the middle of the free part.
   let shape = '';
-  function frame() {
+  let laid = null;
+  function frame(plan) {
     const [w, h] = [innerWidth, innerHeight];
-    if (shape === `${w}x${h}`) return;
+    if (shape === `${w}x${h}` && laid === plan) return;
     shape = `${w}x${h}`;
-    const { u, tall, hole: [cx, cy, rx, ry] } = titlePlan(w, h);
+    laid = plan;
+    const { u, tall, hole: [cx, cy, rx, ry] } = plan ?? titlePlan(w, h);
     const [x, y, fw, fh] = FREE[tall ? 'tall' : 'wide'];
     const lens = min((fw * rx * u) / VIEW.w, (fh * ry * u) / VIEW.h);
     camera.aspect = w / h;
@@ -213,9 +215,10 @@ export function makeTitle(renderer, { reduce = false } = {}) {
   let clock = 0;
   return {
     scene, camera,
-    draw(dt) {
+    // `plan` is how the poster in front of it is laid out, once it hangs.
+    draw(dt, plan = null) {
       clock += dt;
-      frame();
+      frame(plan);
       // A slow walk from one side of them to the other.
       const a = reduce ? 0 : 0.055 * sin(clock * 0.17);
       camera.position.set(AT[0] + AT[2] * sin(a), AT[1] + (reduce ? 0 : 0.25 * sin(clock * 0.23)), AT[2] * cos(a));

@@ -10,6 +10,7 @@ import { makePicker } from './picker.js';
 import { drawResults } from './results.js';
 
 // Every page prints itself into the box and hands back its column of choices.
+// The plan it gets says where words and buttons may be: `S.room`.
 const PAGES = { pause: { label: 'Paused', draw: drawPause }, results: { label: 'Results', draw: drawResults } };
 // A thumb still jumping as the page lands must not restart, in milliseconds.
 const GRACE = 350;

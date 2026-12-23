@@ -50,6 +50,22 @@ Where a thing has a game side and a picture side, both have the same name: `game
 | Answers to events: seen, heard | `view/fx/answers/`, `audio/sounds/book/` |
 | Modes | `modes/index.js` |
 
+## Where things go on a screen
+
+**A plan decides, a page prints.** Every page has a plan: a plain function that takes the window and gives back places and sizes. It touches no page and prints nothing, so a test lays out every shape of window in a moment and checks that nothing overlaps and every button fits a thumb.
+
+| Screen | Plan |
+| --- | --- |
+| Title, and the hole Pip comes through | `print/titlePlan.js` |
+| Any column of choices | `print/columnPlan.js` |
+| Pause | `print/pausePlan.js` |
+| Practice, results | `ui/pages/pickerPlan.js`, `ui/pages/resultsPlan.js` |
+| Villains, loading, finale | `ui/paper/posterPlan.js` |
+| While you play: corners, thumbs, the bully's bar | `ui/hud/taken.js` |
+| Names of places and prompts between all that | `ui/cards/lanes.js` |
+
+All of them take their gaps and least sizes from `core/space.js`. Why they are what they are is in [Design](DESIGN.md).
+
 ## How to add
 
 ### A new bully

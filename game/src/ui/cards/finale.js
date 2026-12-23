@@ -19,9 +19,9 @@ export function printFinale({ W, H }) {
   return page;
 }
 
-function printPlay(g, { W, H, tall }) {
+function printPlay(g, { W, H, tall, room }) {
   const k = tall ? 1.4 : 1.15;
-  const go = seat(el('button', 'go again', g, 'Play'), tall ? W / 2 - 330 : 70, tall ? H - 460 : H * 0.62, 470 * k, 170 * k, 'z-index:6');
+  const go = seat(el('button', 'go again', g, 'Play'), tall ? W / 2 - 330 : room.left, tall ? H - 460 : H * 0.62, 470 * k, 170 * k, 'z-index:6');
   put(piece({
     w: 470 * k, h: 170 * k, pts: scaled([[0, 24], [440, -6], [470, 80], [430, 158], [16, 170]], k), sides: 'ctTtc', seed: 31, fill: PINK, core: 15,
     paint: (z, a, b) => dots(z, a, b, { pitch: 13, color: DEEP, tone: (u, v) => step(0.4, 1.1, u * 0.7 + v * 0.4) }),
@@ -31,13 +31,13 @@ function printPlay(g, { W, H, tall }) {
 }
 
 export function showFinale({ box, S, art, sheet: page, animate, onPlay }) {
-  const { W, H, tall } = S;
+  const { W, H, tall, room } = S;
   const g = el('div', 'finale', box);
   put(page, 0, 0, g, { z: 0 });
   const { body, fist } = art.burst();
   const at = tall ? [W * 0.53, H * 0.52, 1050] : [W * 0.71, H * 0.53, H * 1.24];
   const him = [pin(body, ...at, g, { z: 1 }), pin(fist, ...at, g, { z: 4 })];
-  const logo = printLogo(g, tall ? (W - 860) / 2 : 40, tall ? 90 : 70, tall ? 1.06 : 1.08);
+  const logo = printLogo(g, tall ? (W - 860) / 2 : room.left, tall ? 90 : 70, tall ? 1.06 : 1.08);
   logo.style.zIndex = 3;
   const go = printPlay(g, S);
   g.onclick = onPlay;

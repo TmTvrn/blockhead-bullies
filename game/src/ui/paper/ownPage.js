@@ -5,8 +5,9 @@ import { dots, trace } from '../../print/paper.js';
 import { word } from '../../print/type.js';
 import { age } from '../kit/ground.js';
 import { over, paste, span, stamp } from './moves.js';
+import { placePlan } from './posterPlan.js';
 
-const { PI, abs, cos, hypot, min, sin } = Math;
+const { PI, abs, cos, hypot, sin } = Math;
 const TILT = -0.08;
 const GIVE = { size: 0.04, time: 0.16 };
 
@@ -33,9 +34,8 @@ function printPage({ W, H }, cx, cy) {
   return p;
 }
 
-const printWords = ({ W, tall }, words) => words.map((t, i) => word(t, {
-  w: min(W * (tall ? 0.9 : 0.62), t.length * (tall ? 128 : 158) + 60), h: tall ? 190 : 230, top: [22, -14], bot: [-4, 10], fill: IVORY, side: INK, depth: [12, 17], line: 11, cut: 0,
-  worn: 0.45, seed: 5 + i,
+const printWords = (words, rows) => words.map((t, i) => word(t, {
+  w: rows[i].w, h: rows[i].h, top: [22, -14], bot: [-4, 10], fill: IVORY, side: INK, depth: [12, 17], line: 11, cut: 0, worn: 0.45, seed: 5 + i,
 }));
 
 // The hole a fist makes, one unit in size.
@@ -51,14 +51,13 @@ const STAR = jagged();
 
 // -> draw(t), with t in seconds since the fist.
 export function ownPage({ x, S, once, art }, { title }) {
-  const { W, H, tall } = S;
-  const cx = tall ? W * 0.5 : W * 0.6;
-  const cy = H * 0.5;
-  const page = once('own', () => printPage(S, cx, cy));
+  const { W, H } = S;
   const words = title.split(' ');
-  const big = once(`own ${title}`, () => printWords(S, words));
+  const { cx, cy, hero: at, rows } = placePlan(S, words);
+  const page = once('own', () => printPage(S, cx, cy));
+  const big = once(`own ${title}`, () => printWords(words, rows));
   const hero = art.pip('ready', 'page');
-  const size = (tall ? 760 : 900) / hero.height;
+  const size = at.size / hero.height;
   const star = (R) => trace(x, STAR.map(([a, b]) => [cx + a * R, cy + b * R]));
 
   // The page grows out of the place he hit.
@@ -81,12 +80,7 @@ export function ownPage({ x, S, once, art }, { title }) {
     if (k < 1) strike(k);
     else stick(x, page);
     const h = span(t, 0.13, 0.25);
-    if (h) paste(x, hero, cx + (tall ? 0 : W * 0.17), cy - (tall ? H * 0.12 : 0) + (1 - over(h)) * 500, 0.02, size * (1 + 0.004 * sin(t * 5)));
-    big.forEach((b, i) => {
-      const row = i - (words.length - 1) / 2;
-      const X = tall ? W / 2 : 70 + b.W / 2 + i * 60;
-      const Y = tall ? H * 0.7 + row * 205 : H * 0.62 + row * 225;
-      stamp(x, b, X, Y, TILT, t, 0.17 + i * 0.06, 1.2, GIVE);
-    });
+    if (h) paste(x, hero, at.x, at.y + (1 - over(h)) * 500, 0.02, size * (1 + 0.004 * sin(t * 5)));
+    big.forEach((b, i) => stamp(x, b, rows[i].x, rows[i].y, TILT, t, 0.17 + i * 0.06, 1.2, GIVE));
   };
 }

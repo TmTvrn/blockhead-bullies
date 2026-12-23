@@ -2,10 +2,11 @@
 import { GOLD, INK, RED, brush, sheet, step, stick } from '../../print/ink.js';
 import { dots, piece, trace } from '../../print/paper.js';
 import { ORANGE, RUST } from '../../print/tones.js';
-import { slip, word } from '../../print/type.js';
+import { slip, slipHeight, word } from '../../print/type.js';
 import { over, paste, quick, span, stamp } from './moves.js';
+import { villainPlan } from './posterPlan.js';
 
-const { PI, hypot, max, min, sin } = Math;
+const { PI, hypot, max, sin } = Math;
 const TILT = -0.1;
 const GIVE = { size: 0.05, time: 0.15 };
 // How far every length is off level, and where it is cut.
@@ -53,27 +54,29 @@ function printVeil({ W, H }) {
   return v;
 }
 
-function printName(tall, title, sub) {
+const partsOf = (title) => {
   const lines = title.toUpperCase().split(' ');
-  const last = lines.pop();
-  const first = lines.join(' ');
+  return { last: lines.pop(), first: lines.join(' ') };
+};
+
+function printName({ last, first }, { w, h }, sub, u) {
+  const k = h / 250;
   return {
-    big: word(last, { w: min(tall ? 900 : 940, last.length * 150 + 20), h: 250, top: [34, -26], bot: [-6, 18], fill: GOLD, side: RUST, depth: [13, 20], line: 12, cut: 9, seed: 9, worn: 0.55, wornColor: ORANGE, shade: { color: ORANGE, pitch: 13 } }),
-    small: first && word(first, { h: 128, top: [10, -6], bot: [0, -2], side: INK, depth: [10, 13], line: 9, seed: 4, worn: 0.4 }),
-    line: sub && slip(sub),
+    big: word(last, { w, h, top: [34, -26], bot: [-6, 18], fill: GOLD, side: RUST, depth: [13, 20], line: 12, cut: 9, seed: 9, worn: 0.55, wornColor: ORANGE, shade: { color: ORANGE, pitch: 13 } }),
+    small: first && word(first, { h: 128 * k, top: [10, -6], bot: [0, -2], side: INK, depth: [10, 13], line: 9, seed: 4, worn: 0.4 }),
+    line: sub && slip(sub, { h: slipHeight(62 * k, u) }),
   };
 }
 
 // Prints everything the poster needs. -> draw(t)
 export function villainPage({ x, S, once, art }, { who, title, sub }) {
-  const { W, H, tall } = S;
-  const mid = tall ? H * 0.42 : H * 0.47;
-  const lengths = once('lengths', () => printLengths(hypot(W, 300) + 200, tall ? 760 : 660, tall ? 3 : 4));
+  const { W, tall, u } = S;
+  const parts = partsOf(title);
+  const { mid, high, hero: at, name, first, line: under } = villainPlan(S, parts.last.length);
+  const lengths = once('lengths', () => printLengths(hypot(W, 300) + 200, high, tall ? 3 : 4));
   const veil = once('veil', () => printVeil(S));
-  const { big, small, line } = once(`villain ${title}`, () => printName(tall, title, sub));
+  const { big, small, line } = once(`villain ${title} ${sub}`, () => printName(parts, name, sub, u));
   const hero = art.foe(who, 'laugh', 'card');
-  const bx = tall ? 40 : 84;
-  const by = tall ? mid + 400 : 742;
 
   function pasteLength(p, i, t) {
     const k = span(t, 0.02 + i * 0.045, 0.17 + i * 0.045);
@@ -89,9 +92,9 @@ export function villainPage({ x, S, once, art }, { who, title, sub }) {
 
   function enter(k, t, breathe) {
     const e = quick(k);
-    const X = (tall ? W * 0.56 : W * 0.66) + (1 - e) * 620 - breathe * 9;
-    const Y = (tall ? mid - 40 : 480) - (1 - e) * 220;
-    const z = ((tall ? 900 : 1180) / hero.height) * (1.55 - 0.55 * e - 0.035 * sin(span(t, 0.36, 0.5) * PI) + 0.012 * breathe);
+    const X = at.x + (1 - e) * 620 - breathe * 9;
+    const Y = at.y - (1 - e) * 220;
+    const z = (at.size / hero.height) * (1.55 - 0.55 * e - 0.035 * sin(span(t, 0.36, 0.5) * PI) + 0.012 * breathe);
     // He is fast enough to be seen in three more places.
     x.globalAlpha = 0.16;
     for (let i = 3; k < 1 && i; i--) paste(x, hero, X + i * 70 * (1 - k), Y - i * 26 * (1 - k), 0, z);
@@ -108,9 +111,9 @@ export function villainPage({ x, S, once, art }, { who, title, sub }) {
     const k = span(t, 0.24, 0.36);
     if (k) enter(k, t, breathe);
     const drift = breathe * 4;
-    if (small) stamp(x, small, bx + small.W / 2 - drift, by - 184, TILT * 0.9, t, 0.42, 1.3, GIVE);
-    stamp(x, big, bx + big.W / 2 - drift, by, TILT * 0.9, t, 0.5, 1.3, GIVE);
+    if (small) stamp(x, small, name.x + small.W / 2 - drift, name.y - first, TILT * 0.9, t, 0.42, 1.3, GIVE);
+    stamp(x, big, name.x + big.W / 2 - drift, name.y, TILT * 0.9, t, 0.5, 1.3, GIVE);
     const s = span(t, 0.66, 0.8);
-    if (line && s) paste(x, line, bx + 20 + line.w / 2 - (1 - over(s)) * 700, by + 180, TILT * 0.9);
+    if (line && s) paste(x, line, name.x + 20 + line.w / 2 - (1 - over(s)) * 700, name.y + under, TILT * 0.9);
   };
 }

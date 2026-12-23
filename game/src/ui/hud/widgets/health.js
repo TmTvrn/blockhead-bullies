@@ -1,7 +1,7 @@
 // Pip's face on a torn round, and his health on a torn strip behind it.
 import { DEEP, GOLD, PINK, brush, sheet, step } from '../../../print/ink.js';
 import { dots, piece, trace } from '../../../print/paper.js';
-import { ORANGE } from '../../../print/tones.js';
+import { OFF, ORANGE } from '../../../print/tones.js';
 import { copy, el, put } from '../../kit/desk.js';
 import { makeFaces } from '../../kit/faces.js';
 import { disc } from '../../kit/marks.js';
@@ -13,14 +13,22 @@ const HEALTH = 6;
 // Faces he pulls, and for how many seconds.
 const PULLS = { roundClear: ['win', 1.6], bossKO: ['win', 3], win: ['win', 3], catch: ['grin', 0.6], ko: ['grin', 0.6] };
 
+const CELL = [[9, 2], [56, 0], [48, 54], [1, 56]];
+
 function cell(fill, tone) {
   const c = sheet(58, 56);
   const x = brush(c);
-  trace(x, [[9, 2], [56, 0], [48, 54], [1, 56]]);
+  trace(x, CELL);
   x.clip();
   x.fillStyle = fill;
   x.fillRect(0, 0, 58, 56);
   if (tone) dots(x, 58, 56, { pitch: 8, color: tone, tone: (u, v) => step(0.25, 1.2, v + u * 0.3) });
+  else {
+    x.strokeStyle = OFF;
+    x.lineWidth = 8;
+    trace(x, CELL);
+    x.stroke();
+  }
   return c;
 }
 
@@ -55,7 +63,7 @@ function printStar(me) {
 export function health({ left, art, animate, reduce }) {
   const me = el('div', 'me', left);
   const W = 60 * HEALTH + 44;
-  put(ribbon(W + 96, 84, [[0, 10], [W + 40, -4], [W + 96, 34], [W + 52, 76], [0, 88]], 51, 'ctTtc'), 92, 40, me, { rot: -2.5 });
+  put(ribbon(W + 64, 84, [[0, 10], [W + 16, -4], [W + 64, 34], [W + 26, 76], [0, 88]], 51, 'ctTtc'), 92, 40, me, { rot: -2.5 });
   const { bar, cells } = printCells(me);
   const star = printStar(me);
   put(disc(176, 170), 14, 6, me, { z: 2 });

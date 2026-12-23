@@ -69,11 +69,17 @@ export function makeTouch({ root, win, press, pause, use }) {
     knob.style.transform = '';
   }
 
-  function onDown(e) {
-    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-    e.preventDefault();
+  // Any finger anywhere says that thumbs are playing, even while the buttons
+  // are away, or they would never come back.
+  function feel(e) {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return false;
     touched = Date.now();
     use();
+    return true;
+  }
+  function onDown(e) {
+    if (!feel(e)) return;
+    e.preventDefault();
     const button = e.target?.closest?.('[data-act]');
     if (button) {
       const { act } = button.dataset;
@@ -107,7 +113,7 @@ export function makeTouch({ root, win, press, pause, use }) {
   const LISTEN = [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onEnd], ['pointercancel', onEnd], ['lostpointercapture', onEnd], ['touchmove', swallow, SWALLOW]];
 
   return {
-    stick, holds,
+    stick, holds, feel,
     // Touch screens replay taps as mouse events.
     recent: () => Date.now() - touched < 800,
     show: (on) => root.classList.toggle('on', on),

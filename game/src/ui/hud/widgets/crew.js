@@ -1,12 +1,16 @@
 // A rescue: one cage for everybody who is needed. They spring open one by one.
 import { makeFriends } from '../../kit/friends.js';
+import { put } from '../../kit/desk.js';
 import { hop } from '../../kit/motion.js';
-import { during } from '../parts.js';
+import { during, ribbon } from '../parts.js';
+import { ROW, cagesOf, spotsOf } from '../taken.js';
 
-export const crew = during('rescue', ({ right, art, animate, cards, lane, seen }, { need }) => {
-  const many = need > 7;
-  const box = makeFriends(right, art, need, many ? 46 : 78, many ? 7 : need);
-  box.style.cssText = `left:${-box.w - 24}px;top:190px`;
+export const crew = during('rescue', ({ S, touch, corner, art, animate, cards, lane, seen }, { need }) => {
+  const { size, w, h } = cagesOf(S, need);
+  const box = corner(spotsOf(S, touch, 'rescue', need).cages);
+  box.classList.add('gathered');
+  put(ribbon(w + 24, h + 20, [[14, 0], [w + 24, -6], [w + 18, h + 20], [0, h + 14]], 64), -14, -12, box, { rot: -0.6, z: 0 });
+  const friends = makeFriends(box, art, need, size, ROW);
   let freed;
   let place;
   return {
@@ -15,8 +19,8 @@ export const crew = during('rescue', ({ right, art, animate, cards, lane, seen }
     update(m) {
       if (m.freed !== freed) {
         freed = m.freed;
-        for (const s of box.set(freed)) hop(animate, s, 1.7);
-        box.setAttribute('aria-label', `${freed} of ${need} Hums free`);
+        for (const s of friends.set(freed)) hop(animate, s, 1.7);
+        friends.setAttribute('aria-label', `${freed} of ${need} Hums free`);
       }
       if (m.place === place) return;
       place = m.place;

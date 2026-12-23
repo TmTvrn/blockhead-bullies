@@ -126,7 +126,7 @@ function frame(now) {
     return;
   }
   title ??= makeTitle(device.renderer, { reduce: reduceQuery.matches });
-  title.draw(dt);
+  title.draw(dt, front.plan);
   front.tick(dt);
   // The sounds are made here, a few milliseconds at a time.
   audio.prepare(3);

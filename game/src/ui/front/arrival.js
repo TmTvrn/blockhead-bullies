@@ -5,7 +5,7 @@ import { DROP, SLAM } from '../kit/motion.js';
 const FIST = 480;
 export const SOUNDS = [['paste', 90], ['through', FIST], ['stamp', FIST + 330], ['uiSlam', FIST + 420]];
 
-export function arrive({ L, wall, layers, poster: { page, plug, flaps }, logo, menu, speaker, animate }) {
+export function arrive({ L, wall, layers, poster: { page, plug, flaps }, logo, menu, stickers, animate }) {
   const { hole: [cx, cy] } = L;
   const at = `${cx}px ${cy}px`;
   for (const c of [page, plug]) animate(c, [{ transform: 'translateY(-104%) skewX(3deg)' }, { transform: 'none' }], { duration: 230, easing: DROP });
@@ -22,5 +22,5 @@ export function arrive({ L, wall, layers, poster: { page, plug, flaps }, logo, m
   animate(wall, [0, 18, -14, 9, -5, 0].map((d) => ({ transform: `translate(${d}px,${-d * 0.7}px)` })), { delay: FIST + 60, duration: 260 });
   [...logo.children].forEach((c, i) => animate(c, [{ transform: i ? 'scale(2.4)' : 'translateX(-110%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { delay: FIST + 180 + i * 90, duration: 130, easing: i ? DROP : SLAM }));
   menu.flyIn(FIST + 330);
-  animate(speaker, [{ scale: 0 }, { scale: 1 }], { delay: FIST + 620, duration: 200, easing: SLAM });
+  stickers.forEach(({ b }, i) => animate(b, [{ scale: 0 }, { scale: 1 }], { delay: FIST + 580 + i * 70, duration: 200, easing: SLAM }));
 }

@@ -1,6 +1,7 @@
 // Who is out, and who is still locked up.
 import { INK, IVORY, brush, sheet } from '../../print/ink.js';
 import { trace } from '../../print/paper.js';
+import { OFF } from '../../print/tones.js';
 import { copy, el, pin, put, seat } from './desk.js';
 
 const { floor, min } = Math;
@@ -18,7 +19,7 @@ function cage(size) {
   x.fillStyle = INK;
   trace(x, [[1, s * 0.14], [s * 0.5, 0], [s - 1, s * 0.14], [s - 2, s], [2, s]]);
   x.fill();
-  x.fillStyle = '#4a4560';
+  x.fillStyle = OFF;
   for (let i = 0; i < 3; i++) x.fillRect(s * (0.17 + i * 0.25), s * 0.27, s * 0.16, s * 0.56);
   return c;
 }

@@ -1,5 +1,6 @@
 // What you see while you play. Pip's things are white, black and pink, the
 // bullies' are red and yellow, and nothing stands in the middle.
+import { GAP } from '../../core/space.js';
 import { makeCards } from '../cards/cards.js';
 import { makePaper } from '../paper/paper.js';
 import { makePages } from '../pages/pages.js';
@@ -8,6 +9,7 @@ import { mover } from '../kit/motion.js';
 import { boardOf, onReshape, safeArea, sharpen } from '../kit/window.js';
 import { makeStickers } from '../../print/stickers.js';
 import { type } from '../../print/type.js';
+import { spotsOf, takenOf } from './taken.js';
 import { arena } from './widgets/arena.js';
 import { bell } from './widgets/bell.js';
 import { boss } from './widgets/boss.js';
@@ -25,9 +27,12 @@ import { thumbs } from './widgets/thumbs.js';
 //   update(view)     every frame. It moves sheets only when a value has changed.
 //   event(e, stage)  something happened.
 //   hint(asked)      every frame: the prompt that is due, or null.
-// It lives until the next run or the next shape of window, so whatever it
-// remembers starts afresh with it.
+// It lives until the next run, the next shape of window or a change between
+// thumbs and anything else, so whatever it remembers starts afresh with it.
 const WIDGETS = [health, loot, arena, spar, crew, streak, hint, boss, bell, calls, thumbs];
+
+// How much of its height the streak needs, tilt and all.
+const STREAK = 160;
 
 const watching = () => document.body.classList.contains('watching');
 const reeling = () => document.body.classList.contains('reel');
@@ -44,6 +49,8 @@ export function makeHud(host, { device, release, reduce = false, renderer, play 
   let live = false;
   let id = '';
   let view = null;
+  // Whether thumbs are playing. Their buttons need room.
+  let touch = false;
   // The places he has been to on this run.
   let seen = new Set();
   root.hidden = true;
@@ -78,8 +85,14 @@ export function makeHud(host, { device, release, reduce = false, renderer, play 
     plan: () => S, art, animate, reduce, play, device, release, onAction: (...said) => api.onAction?.(...said), onSound: () => api.onSound?.(),
   });
 
-  // Between his health and his marbles, or under them on a narrow screen.
-  const lane = () => (S.tall ? { y: 640 } : { y: 34, h: 70, from: (device() === 'touch' ? 710 : 600) * S.g, to: S.W - 340 * S.g });
+  // Where a name goes past: between the corners, or under them and the streak on
+  // a narrow screen. `kind` and `need` say what hangs in the corners.
+  function lane() {
+    const { kind, need } = view?.mode ?? {};
+    const t = takenOf(S, touch, kind, need);
+    if (S.tall) return { y: t.top + STREAK * S.g, kind, need };
+    return { y: S.room.top, h: 70, from: t.left + GAP.snug, to: S.W - t.right - GAP.snug, kind, need };
+  }
 
   function clear() {
     widgets = [];
@@ -87,7 +100,8 @@ export function makeHud(host, { device, release, reduce = false, renderer, play 
     floor.replaceChildren();
   }
 
-  function corner(x, y) {
+  // A place to print on, as large as the corners are on this screen.
+  function corner({ x, y }) {
     const c = el('div', 'corner', corners);
     c.style.cssText = `left:${x}px;top:${y}px;scale:${S.g}`;
     return c;
@@ -95,13 +109,13 @@ export function makeHud(host, { device, release, reduce = false, renderer, play 
 
   function build() {
     if (!innerWidth) return;
-    S = boardOf(innerWidth, innerHeight);
-    const safe = safeArea(root);
-    const [top, right, left] = [safe.top, safe.right, safe.left].map((px) => px / S.u);
+    S = boardOf(innerWidth, innerHeight, safeArea());
+    touch = device() === 'touch';
     board.style.cssText = `width:${S.W}px;height:${S.H}px;scale:${S.u}`;
     clear();
+    const spots = spotsOf(S, touch);
     const desk = {
-      S, inset: left, left: corner(20 + left, 16 + top), right: corner(S.W - 6 - right, 16 + top), floor, art, animate, reduce, device, cards, lane, seen, onTakeover, busy: () => pages.up,
+      S, touch, spots, corner, left: corner(spots.health), right: corner({ x: spots.panel.right, y: spots.panel.y }), floor, art, animate, reduce, device, cards, lane, seen, onTakeover, busy: () => pages.up,
       // For whatever is printed later than now.
       sharpen: (g = S.g) => sharpen(S.u * g),
     };
@@ -115,6 +129,9 @@ export function makeHud(host, { device, release, reduce = false, renderer, play 
 
   function update(now) {
     view = now;
+    if ((device() === 'touch') !== touch) build();
+    // Upright, the bully's bar goes where Pip's finds are.
+    corners.classList.toggle('fight', S.tall && !!now.boss);
     for (const w of widgets) w.update?.(now);
   }
 

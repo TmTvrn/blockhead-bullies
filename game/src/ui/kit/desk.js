@@ -31,8 +31,9 @@ export function copy(src) {
 // Puts a print's middle at x, y, `tall` units high.
 export function pin(src, x, y, tall, parent, more = {}) {
   const c = copy(src);
-  const size = tall / c.height;
-  return put(c, x - (c.width / 2 - c.pad) * size, y - (c.height / 2 - c.pad) * size, parent, { ...more, size });
+  const [w, h, pad] = [c.w || c.width, c.h || c.height, c.pad || 0];
+  const size = tall / h;
+  return put(c, x - (w / 2 - pad) * size, y - (h / 2 - pad) * size - (c.lo || 0) * size, parent, { ...more, size });
 }
 
 // A box for sheets, or something to press. Without a size it is as large as

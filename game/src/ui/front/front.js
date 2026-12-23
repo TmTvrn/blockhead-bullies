@@ -3,28 +3,26 @@
 // else is paper, printed once and moved as sheets.
 import { IVORY, PINK, RED } from '../../print/ink.js';
 import { makeStickers } from '../../print/stickers.js';
-import { titlePlan } from '../../print/titlePlan.js';
+import { TILT, titlePlan } from '../../print/titlePlan.js';
 import { RUST } from '../../print/tones.js';
 import { type } from '../../print/type.js';
 import { KEYMAP, makeMenuKeys } from '../input/menuKeys.js';
 import { makeColumn } from '../kit/column.js';
-import { copy, el, put } from '../kit/desk.js';
+import { copy, el, put, seat } from '../kit/desk.js';
 import { printLogo } from '../kit/logo.js';
 import { mover } from '../kit/motion.js';
+import { makeSpeaker } from '../kit/sticker.js';
 import { onReshape, safeArea, sharpen } from '../kit/window.js';
 import { makePicker } from '../pages/picker.js';
 import { makePaper } from '../paper/paper.js';
 import { SOUNDS, arrive } from './arrival.js';
 import { hangPoster } from './poster.js';
-import { makeSpeaker } from './speaker.js';
+import { arrow, clapper, makeWatch } from './signs.js';
 
 const { max, sin } = Math;
 
-// Who stands for each choice, for everybody who cannot read yet.
-const FACES = {
-  valley: ['foe', 'king'], watch: ['pip', 'win'], isles: ['foe', 'queen'], city: ['foe', 'crane'], arcade: ['foe', 'bonk'], practice: ['foe', 'boing'],
-  trailer: ['pip', 'flow'], full: ['pip', 'win'],
-};
+// Who stands for each place, for everybody who cannot read yet.
+const FACES = { valley: 'king', isles: 'queen', city: 'crane', arcade: 'bonk', practice: 'boing' };
 const WATCH = ['trailer', 'full', 'back'];
 // From the lowest to the top. His head comes out in front of the poster, his
 // feet stay behind it.
@@ -34,18 +32,16 @@ const HEAD = 'polygon(0 0,100% 0,100% 30%,68.6% 37%,68.6% 50%,0 50%)';
 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
 export function makeFront(root, { modes, order, best, onStart, onSound, reduce = false, renderer, play }) {
-  const doc = root.ownerDocument;
   const art = makeStickers(renderer);
   const paper = makePaper(root.parentNode, { reduce, art, play });
   const pad = makeMenuKeys();
   const wall = el('div', 'wall', root);
   const animate = mover(reduce);
-  const names = { watch: 'Watch', trailer: 'Trailer', full: 'Full run', back: 'Back' };
+  const names = { trailer: 'Trailer', full: 'Full run', back: 'Back' };
   for (const id of order) names[id] = modes[id].name;
-  // The first page of choices. The other one is WATCH.
-  const main = [order[0], 'watch', ...order.slice(1)];
-  let list = main;
-  let last = main[0];
+  // The places to play. The other column is WATCH.
+  let list = order;
+  let last = order[0];
   // Everything that hangs on the wall now, or null.
   let title = null;
   let picker = null;
@@ -64,16 +60,40 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
     put(copy(fist), x, y, near, { size });
   }
 
+  function faceOf(id) {
+    if (id === 'trailer') return clapper();
+    if (id === 'back') return arrow();
+    if (id === 'full') return art.pip('win', 'thumb');
+    return art.foe(FACES[id], 'ready', 'thumb');
+  }
+
+  // Watching and the sound are no places, so they are not in the column. They
+  // belong to its ring all the same, for whoever has no finger to point with.
+  function printCorner() {
+    const { L: { corner }, layers, stickers } = title;
+    for (const { b } of stickers ?? []) b.remove();
+    const hang = (b, { x, y, d }) => seat(b, x, y, d, d);
+    const watch = hang(makeWatch(layers.front, corner.watch.d, () => pick('watch')), corner.watch);
+    const speaker = makeSpeaker(layers.front, corner.speaker.d, () => onSound());
+    hang(speaker.b, corner.speaker);
+    title.muted = speaker.muted;
+    title.muted(silent);
+    title.stickers = [{ id: 'watch', b: watch }, { id: 'sound', b: speaker.b }];
+  }
+
+  // The column listens to the round buttons, so they are new when it is.
   function printMenu(at) {
     const { L, layers, menu } = title;
     menu?.nav.remove();
+    printCorner();
     title.menu = makeColumn(layers.front, {
-      m: { ...L.menu, long: L.tall ? 480 : 600 }, slab: { fill: RED, dots: RUST, ink: IVORY }, onPick: pick, play, animate, list: list.map((id) => {
-        const [who, name] = FACES[id] || [];
+      m: { ...L.menu, tilt: -TILT }, slab: { fill: RED, dots: RUST, ink: IVORY }, more: title.stickers, onPick: pick, play, animate, list: list.map((id) => {
         const letter = modes[id] && best(id)?.letter;
-        return { id, name: names[id], face: who && (who === 'pip' ? art.pip(name, 'thumb') : art.foe(name, 'ready', 'thumb')), stamp: letter && { text: letter, fill: PINK } };
+        return { id, name: names[id], face: faceOf(id), stamp: letter && { text: letter, fill: PINK } };
       }),
     });
+    // Tab goes the way the eye does: the places first, then the corner.
+    layers.front.append(...title.stickers.map(({ b }) => b));
     title.menu.start(at);
   }
 
@@ -85,11 +105,11 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
     title.menu.flyIn();
     title.menu.grab();
   }
-  const turnBack = () => turn(main, main.indexOf('watch'));
+  const turnBack = () => turn(order, order.length);
 
   // Everything is printed for one shape of window, and again when it changes.
   function build() {
-    const L = titlePlan(innerWidth, innerHeight, main.length, safeArea(root));
+    const L = titlePlan(innerWidth, innerHeight, order.length, safeArea());
     sharpen(L.u);
     wall.replaceChildren();
     wall.style.cssText = `width:${L.W}px;height:${L.H}px;scale:${L.u}`;
@@ -100,19 +120,15 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
     printPip(L, layers);
     title.logo = printLogo(layers.front, ...L.logo);
     printMenu(max(0, list.indexOf(last)));
-    const speaker = makeSpeaker(layers.front, L.tall ? 1.3 : 0.9, () => onSound());
-    title.speaker = speaker.b;
-    title.muted = speaker.muted;
-    title.muted(silent);
   }
 
   function pick(id) {
     if (!open || going || picker?.open) return;
-    if (list === main) last = id;
-    if (id === 'watch') {
+    if (order.includes(id)) last = id;
+    if (id === 'watch' && list === order) {
       play('select');
       turn(WATCH);
-    } else if (id === 'back') {
+    } else if (id === 'watch' || id === 'back') {
       play('back');
       turnBack();
     } else if (id === 'trailer') start(order[0], { trailer: true });
@@ -138,7 +154,7 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
     if (!open || going) return;
     if (picker?.open) picker.act(name);
     else if (name !== 'back') title.menu.act(name);
-    else if (list !== main) turnBack();
+    else if (list !== order) turnBack();
   }
 
   // He hangs there and breathes, his fist a little ahead of him.
@@ -151,6 +167,7 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
   onReshape(() => title && build());
 
   return {
+    get plan() { return title?.L ?? null; },
     async home() {
       open = true;
       going = '';
@@ -159,7 +176,7 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
       root.hidden = false;
       await type();
       if (!open) return;
-      list = main;
+      list = order;
       build();
       if (!reduce) {
         arrive(title);
@@ -193,7 +210,6 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
     key(e) {
       const name = KEYMAP[e.code];
       if (!name || !title) return false;
-      if (name === 'ok' && doc.activeElement === title.speaker) return false;
       e.preventDefault();
       if (!e.repeat || name !== 'ok') act(name);
       return true;
