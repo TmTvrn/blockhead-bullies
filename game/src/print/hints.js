@@ -2,9 +2,9 @@
 // mood in actors/pip/moods.js does, brings its own props, and says from where it
 // is best seen. They have to work at the size of a thumbnail.
 import * as T from 'three';
-import {ink,red,blue,gold} from '../core/palette.js';
+import {ink,red,blue,gold,pink} from '../core/palette.js';
 
-const {PI,cos,sin}=Math,pink=0xff2f9a,white=0xffffff,cream=0xfff4df;
+const {PI,cos,sin}=Math,white=0xffffff,cream=0xfff4df;
 const both=(fn,...r)=>{fn(0,...r);fn(1,...r);};
 const mesh=(geo,color,x=0,y=0,z=0)=>{const m=new T.Mesh(geo,new T.MeshLambertMaterial({color,side:T.DoubleSide}));m.position.set(x,y,z);return m;};
 function rod(ax,ay,az,bx,by,bz,r,color){

@@ -7,7 +7,7 @@
 // pose, and here it is put on: joints, hands, face and cloth.
 import * as T from 'three';
 import { clampSym } from '../../core/math.js';
-import { sides } from '../kit/builder.js';
+import { sides } from '../kit/curves.js';
 import { weld } from '../weld.js';
 import { act } from './acting.js';
 import { makeArms, makeCords } from './arms.js';

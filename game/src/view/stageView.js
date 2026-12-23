@@ -7,8 +7,8 @@
 // To put something new in the world, write a part and add it to PARTS.
 import * as T from 'three';
 import { ease } from '../core/math.js';
-import { makeActor } from '../actors/cast.js';
 import { cache } from '../actors/kit/builder.js';
+import { makeActor } from '../actors/cast.js';
 import { makeBullies } from './bullies.js';
 import { makeFittings } from './fittings.js';
 import { makeFortress } from './fortress/fortress.js';
@@ -130,7 +130,9 @@ export class StageView {
     const shared = new Set(cache.values());
     const gone = new Set();
     this.scene.traverse((o) => {
-      if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
+      // A batch keeps textures of its own, next to its shapes.
+      if (o.isBatchedMesh) o.dispose();
+      else if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
       o.skeleton?.dispose();
       for (const m of [].concat(o.material || [])) gone.add(m);
       o.shadow?.map?.dispose();

@@ -1,9 +1,11 @@
-import { inDisc } from './foe.js';
-import { Hire } from './hire.js';
+import { Hire } from './base/hire.js';
+import { inDisc } from './base/reach.js';
 
 const { sin, cos, abs, min, PI } = Math;
 
 export const NET = { reach: 2.7, r: 1.25 };
+
+const at = {};
 
 // Everything he sees is his. The net lies on the floor for a moment after he
 // misses, and it fits over his own head.
@@ -25,8 +27,9 @@ export class Yoink extends Hire {
 
   always(s) {
     this.world = s;
-    const at = this.ahead(NET.reach);
-    Object.assign(this.grab, { x: at.x, y: this.y + 0.35, z: at.z, off: this.phase !== 'recover' });
+    this.ahead(NET.reach, 0, at);
+    this.handle(at.x, this.y + 0.35, at.z);
+    this.grab.off = this.phase !== 'recover';
   }
 
   on_wind(s, dt, h) {
@@ -36,7 +39,7 @@ export class Yoink extends Hire {
 
   on_strike(s, dt, h) {
     if (this.p < 1) return;
-    const at = this.ahead(NET.reach);
+    this.ahead(NET.reach, 0, at);
     s.emit({ type: 'net', kind: 'yoink', x: at.x, y: this.y, z: at.z, power: 1 });
     this.extra.tug = 0;
     this.go('recover', 2.1);
@@ -82,7 +85,7 @@ export class Yoink extends Hire {
 
   marks(m) {
     if (this.phase !== 'wind') return;
-    const at = this.ahead(NET.reach);
+    this.ahead(NET.reach, 0, at);
     m.disc(at.x, this.y, at.z, NET.r, { p: this.p, locked: this.p > 0.66 });
   }
 }

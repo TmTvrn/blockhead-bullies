@@ -1,7 +1,7 @@
 // The mixing desk: the band, the sounds, and the few levels that have to be
 // right between them. A desk works on any context, so a film can be mixed
 // offline with the very same one the game plays through.
-import { makeSounds } from './sounds/booth.js';
+import { makeSounds } from './sounds/sounds.js';
 
 const LOUD = 0.72;
 // How loud the band is against the sounds. In a film it leads.
@@ -25,7 +25,7 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
   band.connect(wall).connect(master);
 
   const music = makeMusic?.(ctx, band) ?? null;
-  const sounds = makeSounds(ctx, master, { key: () => music?.key(), onDuck: (depth, hold) => music?.duck(1 - depth, hold) });
+  const sounds = makeSounds(ctx, master, { key: () => music?.key() ?? null, onDuck: (depth, hold) => music?.duck(1 - depth, hold) });
   const ready = sounds.load();
   let scene = null;
   let paused = false;
@@ -40,8 +40,7 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
     },
     // Once a frame, with everything either of them wants to know.
     live(now) {
-      sounds.listen(now);
-      sounds.bed(now);
+      sounds.live(now);
       music?.live(now);
     },
     scene(name) {
@@ -52,7 +51,7 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
       if (name) music?.play(name);
       else music?.stop(0.6);
     },
-    clock: () => music?.info().time ?? null,
+    clock: () => music?.time() ?? null,
     pause(on) {
       if (on === paused) return;
       paused = on;
@@ -69,60 +68,5 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
       sounds.dispose();
       for (const n of [master, limit, wall, band]) n.disconnect();
     },
-  };
-}
-
-// The desk behind the browser's rules: silent until the first press, asleep
-// while nobody is looking. Whatever was asked for before that is remembered.
-export function makeAudio(options) {
-  let ctx = null;
-  let desk = null;
-  let on = true;
-  let scene = null;
-
-  function start() {
-    const Context = globalThis.AudioContext || globalThis.webkitAudioContext;
-    if (!Context) return;
-    if (!ctx) {
-      try {
-        ctx = new Context();
-        desk = makeDesk(ctx, ctx.destination, options);
-        desk.loud(on);
-        desk.scene(scene);
-      } catch {
-        // No sound card, or no permission. The game is just as playable.
-        ctx = desk = null;
-        return;
-      }
-    }
-    if (ctx.state !== 'running') ctx.resume?.()?.catch?.(() => {});
-  }
-
-  return {
-    start,
-    get on() { return on; },
-    // The recordings are there. Without a sound card there is nothing to wait for.
-    get ready() { return desk?.ready ?? Promise.resolve(); },
-    // Where the band is, in seconds, or null while it is not playing.
-    get clock() { return ctx?.state === 'running' ? desk.clock() : null; },
-    enable(value) {
-      on = !!value;
-      desk?.loud(on);
-    },
-    scene(name) {
-      scene = name;
-      desk?.scene(name);
-    },
-    wake() {
-      if (ctx) start();
-    },
-    suspend() {
-      ctx?.suspend?.()?.catch?.(() => {});
-    },
-    prepare: (ms) => desk?.prepare(ms),
-    play: (name, more) => desk?.play(name, more),
-    cue: (e) => desk?.cue(e),
-    live: (now) => desk?.live(now),
-    pause: (value) => desk?.pause(value),
   };
 }

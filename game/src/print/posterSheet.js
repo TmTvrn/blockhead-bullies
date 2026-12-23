@@ -3,10 +3,11 @@
 import { BLUE, GOLD, INK, IVORY, RED, brush, getGrain, setGrain, sheet, step } from './ink.js';
 import { dots, trace } from './paper.js';
 import { lay } from './texture.js';
+import { AMBER, RUST } from './tones.js';
 import { type, word } from './type.js';
 import { makeStickers } from './stickers.js';
 
-const LIST = [['king', 'MINE', GOLD, '#ffa800', RED], ['queen', 'OBEY', RED, '#a80615', GOLD], ['king', 'SMILE', BLUE, '#0a1f96', IVORY], ['boing', 'KEEP OUT', GOLD, '#ffa800', INK]];
+const LIST = [['king', 'MINE', GOLD, AMBER, RED], ['queen', 'OBEY', RED, RUST, GOLD], ['king', 'SMILE', BLUE, '#0a1f96', IVORY], ['boing', 'KEEP OUT', GOLD, AMBER, INK]];
 
 // -> canvas, 1024 x 384. Poster n covers u from n / 4 to (n + 1) / 4.
 export async function printPosters(renderer) {

@@ -68,7 +68,7 @@ test('left, right, both: four hits in half a second', () => {
   const s = lab({ foes: [{ kind: 'timber', x: 0, y: 0, z: -3.6, yaw: 0, hp: 40, sight: 0 }] });
   run(s, 0.1);
   const [foe] = s.foes;
-  foe.flinch = null;
+  foe.flinch = () => {};
   const hp = foe.hp;
   const events = run(s, 0.62, () => ({ ...north, z: -0.2, hand: true }));
   const swings = events.filter((e) => e.type === 'punch' || e.type === 'double').map((e) => e.type);

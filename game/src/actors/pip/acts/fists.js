@@ -1,6 +1,6 @@
 // What his hands do to the rest of him: load, swell, hit, clap, and gloat.
 import { ease, mix } from '../../../core/math.js';
-import { beat, sides } from '../../kit/builder.js';
+import { beat, sides } from '../../kit/curves.js';
 import { look } from '../parts.js';
 import { MITT, PAIR, both } from '../pose.js';
 

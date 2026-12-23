@@ -2,8 +2,8 @@
 // somebody goes down, because somebody just like him is around the corner.
 import { clamp01, ease } from '../core/math.js';
 import { makeActor } from '../actors/cast.js';
-import { makeDoor } from '../actors/bullies/blockade.js';
-import { makeFist } from '../actors/royals/king.js';
+import { makeDoor } from '../actors/props/door.js';
+import { makeFist } from '../actors/royals/king/hands.js';
 import { makePool, shade } from './pool.js';
 
 const { sin, cos, hypot, min, max, PI } = Math;

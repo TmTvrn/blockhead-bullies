@@ -2,11 +2,11 @@
 // for a beak, and a counterweight where the tail feathers go.
 import {blue,gold,pink,red} from '../../core/palette.js';
 import {NECK,TUB,bend} from '../../game/machines/craneShape.js';
-import {PI,sin,cos,max,abs,half,sides,ramp,ease,beat,ink,joint} from '../kit/builder.js';
-import {limb,mix,navy,wine} from '../kit/limbs.js';
-import {buildBolt} from '../royals/bolt.js';
-import {buildNut} from '../royals/nut.js';
-
+import {clamp01,ease,mix} from '../../core/math.js';
+import {ink,joint} from '../kit/builder.js';
+import {PI,sin,cos,max,abs,half,sides,beat} from '../kit/curves.js';
+import {limb,navy,wine} from '../kit/limbs.js';
+import {seatDrivers} from './drivers.js';
 
 // Four rails and a zigzag, from 0 down to -l.
 const lattice=(color,l,w,to=w)=>({box})=>{
@@ -60,10 +60,7 @@ export function buildCrane(part,body,face){
     box(ink,0,1.0,0,2.9,.14,2.02);
     for(const d of sides)box(gold,d*.9,.55,.93,.3,.3,.08,0,0,PI/4);
   });
-  const riders=[buildNut,buildBolt].map((make,i)=>{
-    const seat=joint(tub,sides[i]*.62,i?-.5:.3,0);seat.scale.setScalar(i?.82:.7);
-    return {seat,play:make(part,seat,face)};
-  });
+  const SEAT=[.3,-.5],drivers=seatDrivers(part,face,tub,{apart:.62,at:SEAT,size:[.7,.82]});
   const upper=part(frame,lattice(blue,NECK.upper,.72,.6));
   const lower=part(frame,lattice(red,NECK.lower-2,.6,.42));
   // The way up. Everything Pip can use wears pink.
@@ -104,12 +101,12 @@ export function buildCrane(part,body,face){
     let act='idle',ap=p,wild=0,duck=0;
     frame.position.set(0,0,0);frame.rotation.set(0,0,0);tail.rotation.set(.05*sin(t*2),0,0);
     pupils.position.set(0,0,0);tub.rotation.set(0,0,0);hook.rotation.x=.12*sin(t*2.3);
-    for(const r of riders)r.seat.visible=!extra.empty;
+    for(const seat of drivers.seats)seat.visible=!extra.empty;
     rope.visible=!!extra.load;
     stand();
     if(k==='wind'){
       // Up, up, and a look down the beak first.
-      const u=ease(p/.62),q=ramp((p-.64)/.36);
+      const u=ease(p/.62),q=clamp01((p-.64)/.36);
       reach(mix(7.6,7.1,u),mix(5.3,9.6,u)+.06*still*sin(t*44)*q,.5*u);
       frame.rotation.x=-.07*u;act='heave';
     }else if(k==='strike'){
@@ -125,7 +122,7 @@ export function buildCrane(part,body,face){
     }else if(k==='free'){
       const u=ease(p/.5);reach(mix(far,7.6,u),mix(.1,6,u)-1.1*beat(p,.4,.6,.7,1),.6*beat(p,.2,.3,.5,.8));frame.rotation.x=-.12*beat(p,.1,.3,.5,1);
     }else if(k==='stomp'){
-      const u=ease(p/.55),q=ramp((p-.86)/.14);
+      const u=ease(p/.55),q=clamp01((p-.86)/.14);
       reach(7.5-.3*u,5.4+1.6*u);frame.rotation.z=.16*u*(1-q);frame.position.y=.25*u*(1-q)-.25*q;
       legs[1].send(1.05,2*u*(1-q*q),.3*u,0,.2,-1);act='laugh';ap=(p*2)%1;
     }else if(k==='roar'){
@@ -140,7 +137,7 @@ export function buildCrane(part,body,face){
     }else if(k==='haywire'){
       // It has bitten something. It is its own tail. It lifts.
       const u=ease(p/.26),lift=ease((p-.36)/.2),kick=t*15;
-      reach(mix(7,-4.2,u),mix(8,6.5,u)+3*sin(PI*u)+.2*lift,.5*(1-ramp((p-.24)/.05)));
+      reach(mix(7,-4.2,u),mix(8,6.5,u)+3*sin(PI*u)+.2*lift,.5*(1-clamp01((p-.24)/.05)));
       tail.rotation.x=.55*lift;
       frame.position.y=1.5*lift;frame.rotation.z=.16*still*sin(t*5)*lift;frame.rotation.x=.12*sin(t*3.1)*lift;
       legs.forEach((l,i)=>l.send(sides[i],mix(0,1.6+.45*sin(kick+i*PI)*still,lift),-.1+.8*cos(kick+i*PI)*still*lift,0,.2,-1));
@@ -164,10 +161,12 @@ export function buildCrane(part,body,face){
       if(m)legs.forEach((l,i)=>{const a=t*1.5*PI+i*PI;l.send(sides[i]*1.05,.02+.7*max(0,sin(a)),-.1+.6*cos(a),0,.2,-1);});
       act=t%9<2.6?'bicker':'idle';ap=(t%9)/2.6;
     }
-    if(!extra.empty)riders.forEach((r,i)=>{
-      r.play(t+i*.4,act==='heave'&&i?'laugh':act,ap,0,0,c);
-      r.seat.rotation.z=.12*wild*sin(t*8+i)*still;
-      r.seat.position.y=(i?-.5:.3)+(act==='panic'?.12*abs(sin(t*11+i*1.7))*still:0)-.75*duck;
+    if(extra.empty)return;
+    // Nut does the lifting.
+    drivers.play(t,act,act==='heave'?'laugh':act,ap,c);
+    drivers.seats.forEach((seat,i)=>{
+      seat.rotation.z=.12*wild*sin(t*8+i)*still;
+      seat.position.y=SEAT[i]+(act==='panic'?.12*abs(sin(t*11+i*1.7))*still:0)-.75*duck;
     });
   };
 }

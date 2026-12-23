@@ -8,7 +8,7 @@ const PHASE = { ledge: 'ledge', clap: 'clap', latch: 'latch', post: 'latch', boo
 const at = { x: 0, y: 0, z: 0 };
 
 // A point carried by Pip: `out` to the side, `forward` along his facing.
-export function socket(h, side, forward = 0.1, up = 0.82, out = 0.74, to = at) {
+function socket(h, side, forward = 0.1, up = 0.82, out = 0.74, to = at) {
   const s = sin(h.yaw);
   const c = cos(h.yaw);
   to.x = h.x + c * side * out + s * forward;

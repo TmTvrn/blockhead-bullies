@@ -1,5 +1,6 @@
 import { mix } from '../../core/math.js';
-import { Hire } from './hire.js';
+import { Hire } from './base/hire.js';
+import { ahead, beside } from './base/reach.js';
 
 const { sin, cos, hypot, atan2, abs, min, max, PI } = Math;
 
@@ -24,20 +25,18 @@ export class Conk extends Hire {
 
   // Where the ball is, for the picture: forward and sideways from him.
   always() {
-    const { ball, extra } = this;
-    if (!['strike', 'returned', 'recover'].includes(this.phase)) {
-      const spin = this.phase === 'wind' ? this.age * mix(5, 15, this.p) : 0;
-      const wide = this.phase === 'wind' ? 1.7 : 0.95;
-      const a = this.phase === 'wind' ? spin + 0.8 : 0.85;
-      Object.assign(ball, this.ahead(cos(a) * wide, sin(a) * wide), { y: this.y + (this.phase === 'wind' ? 2.3 : BALL.r) });
-    }
-    const dx = ball.x - this.x;
-    const dz = ball.z - this.z;
-    const c = cos(this.yaw);
-    const n = sin(this.yaw);
-    extra.f = dx * n + dz * c;
-    extra.s = dx * c - dz * n;
+    const { ball, extra, phase } = this;
+    if (phase === 'wind') this.swing(this.age * mix(5, 15, this.p) + 0.8, 1.7, 2.3);
+    else if (phase !== 'strike' && phase !== 'returned' && phase !== 'recover') this.swing(0.85, 0.95, BALL.r);
+    extra.f = ahead(ball, this.x, this.z, this.yaw);
+    extra.s = beside(ball, this.x, this.z, this.yaw);
     extra.y = ball.y - this.y;
+  }
+
+  // On the end of its chain: which way, how far out and how high.
+  swing(turn, wide, up) {
+    this.ahead(cos(turn) * wide, sin(turn) * wide, this.ball);
+    this.ball.y = this.y + up;
   }
 
   on_wind(s, dt, h) {

@@ -1,17 +1,10 @@
+// Parts and paint: small baked shapes, the joints they hang from, and the drawn
+// faces. Everything here is made once and shared by everybody who looks alike.
 import * as T from 'three';
 import {bodyInk,gold} from '../../core/palette.js';
 import {drawFace} from '../faces.js';
-import {clamp01,ease} from '../../core/math.js';
 
 export {bodyInk as ink};
-export const ice=0x75eaff;
-export const {PI,sin,cos,max,min,abs}=Math, half=PI/2, sides=[-1,1];
-export const ramp=clamp01;
-export {ease};
-export const pulse=(p,a=.25,b=.6)=>ease(p/a)*(1-ease((p-b)/(1-b)));
-// Phase curves are evaluated from the combat clock, including during hit-stop.
-export const beat=(p,start,peak,hold,end)=>ease((p-start)/(peak-start))*(1-ease((p-hold)/(end-hold)));
-export const recoil=(p,hits=2)=>sin(2*PI*hits*p)*(1-p)**2;
 
 export const cache=new Map();
 // Use the same ink for every expression, independent of hit lighting.

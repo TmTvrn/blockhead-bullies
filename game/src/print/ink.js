@@ -3,6 +3,7 @@
 // folded and torn on 2D canvases once, then only moved. Every size here is in
 // design units. `grain` is how many real pixels one of them gets.
 
+import { dice as roll } from '../core/math.js';
 import { blue, gold, ink, pink, pinkDeep, red } from '../core/palette.js';
 
 const { ceil, min, max } = Math;
@@ -27,15 +28,7 @@ export const step = (a, b, x) => {
   return u * u * (3 - 2 * u);
 };
 
-export function dice(seed) {
-  let a = (seed * 2654435761) >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const dice = (seed) => roll((seed * 2654435761) >>> 0 || 1);
 
 // A canvas measured in design units. It remembers its own size in them.
 export function sheet(w, h, k = grain) {

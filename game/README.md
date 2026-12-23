@@ -57,7 +57,7 @@ For looking at one thing quickly. They work on the built file too.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | All tests. The pilot finishes every place, from the start and from the bells. About a minute. |
+| `npm test` | All tests. In many of them the pilot plays the game from start to finish. |
 | `npm run lint` | ESLint |
 | `npm run build` | `dist/index.html` |
 | `npm run cut` | Finds the moments of the trailer again. Run it after a change to a place, the pilot or the clip list. A test says so if you forget. |

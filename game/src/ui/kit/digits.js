@@ -1,23 +1,29 @@
 // Numbers that change while you play. Every figure is one block of wood type,
 // cut once per style, and a number is set from those blocks when it changes.
-import { getGrain, sheet, brush, stick } from '../../print/ink.js';
+import { brush, getGrain, setGrain, sheet, stick } from '../../print/ink.js';
 import { word } from '../../print/type.js';
+import { put } from './desk.js';
 
 export function makeDigits({ h, chars = 6, right = false, ...style }) {
   const cut = new Map();
+  const fine = getGrain();
   const block = (ch) => {
-    if (!cut.has(ch)) cut.set(ch, word(ch, { h, seed: 4 + (ch.charCodeAt(0) % 9), ...style }));
+    if (!cut.has(ch)) {
+      setGrain(fine);
+      cut.set(ch, word(ch, { h, seed: 4 + (ch.charCodeAt(0) % 9), ...style }));
+    }
     return cut.get(ch);
   };
   const probe = block('0');
-  const c = sheet(probe.W * 1.12 * chars + probe.pad * 2, probe.h, getGrain());
+  const c = sheet(probe.W * 1.12 * chars + probe.pad * 2, probe.h);
   c.pad = probe.pad;
   c.lo = probe.lo;
   let was = null;
+  // Says whether anything had to be set.
   c.set = (value) => {
+    if (value === was) return false;
+    was = value;
     const text = String(value).toUpperCase();
-    if (text === was) return false;
-    was = text;
     const x = brush(c);
     const blocks = [...text].map((ch) => (ch === ' ' ? { W: h * 0.3 } : block(ch)));
     const gap = h * 0.05;
@@ -33,3 +39,6 @@ export function makeDigits({ h, chars = 6, right = false, ...style }) {
   };
   return c;
 }
+
+// Numbers that grow to the left all end at the same line.
+export const putRight = (c, right, y, parent, more) => put(c, -right - c.w + c.pad * 2, y, parent, more);

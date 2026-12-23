@@ -4,7 +4,7 @@ import * as T from 'three';
 import { MODES } from '../../src/modes/index.js';
 import { buildValley } from '../../src/modes/valley/course.js';
 import { disc as round, rect } from '../../src/game/course/solids.js';
-import { OURS, layGround } from '../../src/view/land/land.js';
+import { OURS, layGround } from '../../src/view/land/ground.js';
 import { makeAir } from '../../src/view/land/air.js';
 import { cutChunk, cutPlank } from '../../src/view/land/chunk.js';
 import { makeDrop } from '../../src/view/land/drop.js';

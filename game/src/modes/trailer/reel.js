@@ -14,11 +14,11 @@
 //   setup  changes the stage before the first tick
 //   shots  camera moves (see shots.js). The last one holds until the next cut
 //   card   what is written over it, `cards` for later ones: [[seconds, card]]
+import { NONE } from '../../pilot/fingers.js';
 import { Pilot } from '../../pilot/pilot.js';
 import { Stage } from '../../game/stage.js';
 import { STEP } from '../../game/tuning.js';
 
-const NONE = { x: 0, z: 0, jump: false, jumpHeld: false, hand: false, handHeld: false, clap: false };
 // Nobody waits longer than this for a moment, in seconds of play.
 const PATIENCE = 100;
 // This many clips are kept standing at their first frame.

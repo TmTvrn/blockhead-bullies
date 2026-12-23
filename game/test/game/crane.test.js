@@ -55,8 +55,8 @@ test('from wherever Pip takes the hook, he reaches the tub', () => {
     const a = n * Math.PI / 6;
     Object.assign(s.hero, { x: crane.x + Math.sin(a) * 5, z: crane.z + Math.cos(a) * 5, y: 0, vx: 0, vz: 0, yaw: a + Math.PI, state: 'ground' });
     if (Math.hypot(s.hero.x, s.hero.z) > 9.5) continue;
-    run(s, 4, (_, i) => ({ hand: s.focus === crane.grab && i % 6 === 0 }), () => crane.kicks > 0);
-    assert.equal(crane.kicks, 1, `from ${n * 30} degrees`);
+    run(s, 4, (_, i) => ({ hand: s.focus === crane.grab && i % 6 === 0 }), () => crane.hits > 0);
+    assert.equal(crane.hits, 1, `from ${n * 30} degrees`);
   }
 });
 

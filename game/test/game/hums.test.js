@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildValley } from '../../src/modes/valley/course.js';
 import { makeFlora } from '../../src/view/nature/flora.js';
+import { leave } from '../../src/game/hums/company.js';
 import { GAGS, SKITS } from '../../src/game/hums/gags.js';
 import { Stage } from '../../src/game/stage.js';
 import { NONE, block, lab, named, run } from '../lab.js';
@@ -66,7 +67,7 @@ test('company never stands between Pip and the lens, and keeps its side', () => 
     return { x: Math.sin((time - from) * 2.2) > 0 ? 1 : -1, z: -1 };
   });
   assert.ok(hidden < 12, `${hidden} ticks`);
-  s.hums.leave(list[0]);
+  leave(s.hums, list[0]);
   run(s, 0.1);
   assert.deepEqual([list[1].slot, list[2].slot], slots.slice(1));
 });

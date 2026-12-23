@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { names, take, takesOf } from '../../src/audio/sounds/bench.js';
-import { CUES, STINGERS } from '../../src/audio/sounds/cues.js';
-import { makeSounds } from '../../src/audio/sounds/booth.js';
-import { loudness } from '../../src/audio/sounds/synth.js';
+import { names, take, takesOf } from '../../src/audio/sounds/takes.js';
+import { CUES, STINGERS } from '../../src/audio/sounds/book.js';
+import { makeSounds } from '../../src/audio/sounds/sounds.js';
+import { loudness } from '../../src/audio/sounds/signal.js';
+import { makeTuner } from '../../src/audio/sounds/tuner.js';
 
 function fakeContext() {
   const param = (value) => ({ value, setTargetAtTime() {}, cancelScheduledValues() {} });
@@ -13,7 +14,7 @@ function fakeContext() {
     sampleRate: 48000, currentTime: 0, made: [],
     createBuffer(channels, length, sampleRate) {
       const data = Array.from({ length: channels }, () => new Float32Array(length));
-      return { length, sampleRate, getChannelData: (i) => data[i] };
+      return { length, sampleRate, duration: length / sampleRate, getChannelData: (i) => data[i] };
     },
     createGain: () => wire({ gain: param(1) }),
     createStereoPanner: () => wire({ pan: param(0) }),
@@ -92,16 +93,16 @@ test('tuned sounds stay in the key they are given', () => {
     { root: 4, scale: [0, 2, 3, 5, 7, 9, 10] }, { root: 10, scale: [0, 2, 4, 6, 7, 9, 11] }, { root: 6, scale: [0, 1, 3, 5, 7, 8, 10] },
     { root: 2, scale: [0, 1, 4, 5, 7, 8, 10], chord: [0, 4, 7] },
   ]) {
-    const { sounds } = booth(key);
+    const pitch = makeTuner(() => key);
     const inKey = (note) => key.scale.includes((((note - key.root) % 12) + 12) % 12);
     let below = -Infinity;
     for (let step = 0; step < 12; step++) {
-      const note = sounds.pitch(step, 69, true);
+      const note = pitch(step, 69, true);
       assert.ok(note > below, 'a streak only climbs');
       assert.ok(inKey(note), `${note} is outside the key`);
       below = note;
     }
-    for (const list of Object.values(STINGERS)) for (const [, step, base, who] of list) assert.ok(who === 'drum' || inKey(sounds.pitch(step, base)));
+    for (const list of Object.values(STINGERS)) for (const [, step, base, who] of list) assert.ok(who === 'drum' || inKey(pitch(step, base)));
   }
 });
 
@@ -142,19 +143,24 @@ test('the band is not pumped by one bully who keeps stamping', () => {
 
 test('far sounds are dropped and one bully says one thing at a time', () => {
   const { ctx, sounds } = booth();
-  sounds.listen({ x: 0, y: 0, z: 0 });
   sounds.play('laugh', { kind: 'bonk', x: 190, y: 0, z: 0 });
   assert.equal(ctx.made.length, 0);
-  assert.equal(sounds.voice('bonk', 'laugh', { id: 5 }), true);
-  assert.equal(sounds.voice('bonk', 'laugh', { id: 5 }), false);
-  assert.equal(sounds.voice('bonk', 'yelp', { id: 5, force: true }), true);
+  const says = (type) => {
+    ctx.currentTime += 0.2;
+    const from = ctx.made.length;
+    sounds.play(type, { kind: 'bonk', id: 5, sure: true });
+    return ctx.made.length - from;
+  };
+  assert.equal(says('laugh'), 1);
+  assert.equal(says('laugh'), 0);
+  assert.equal(says('ouch'), 1);
 });
 
 test('beds start, follow the act and stop', () => {
   const { ctx, sounds } = booth();
   for (let i = 0; i < 1200; i++) {
     ctx.currentTime += 0.05;
-    sounds.bed({ act: Math.floor(i / 200), height: 12, speed: 0.6, machines: [{ kind: 'saw', x: 3, y: 0, z: 0 }] });
+    sounds.live({ x: 0, y: 0, z: 0, act: Math.floor(i / 200), height: 12, speed: 0.6, machines: [{ kind: 'saw', x: 3, y: 0, z: 0 }] });
   }
   assert.ok(ctx.made.length > 10);
   sounds.stop();

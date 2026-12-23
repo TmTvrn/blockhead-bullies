@@ -2,10 +2,10 @@
 import { mix } from '../../core/math.js';
 
 // Low behind Pip while they get smaller and smaller.
-export const farewell = (king) => {
+export const farewell = (who) => {
   let last = null;
   const at = () => {
-    if (!king.dead) last = [king.x, king.y + 1.4 * king.scale, king.z];
+    if (!who.dead) last = [who.x, who.y + 1.4 * who.scale, who.z];
     return last;
   };
   return {

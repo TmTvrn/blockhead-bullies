@@ -1,10 +1,11 @@
 // Pig Iron: a tin pig, blown up until it floats. Patches where it has burst
 // before, a propeller for a tail and a bathtub for a gondola.
 import {blue,gold,red} from '../../core/palette.js';
-import {PI,sin,cos,max,abs,half,sides,ease,beat,ink,joint} from '../kit/builder.js';
-import {drawnFace,mix,navy,pair,wine} from '../kit/limbs.js';
-import {buildBolt} from '../royals/bolt.js';
-import {buildNut} from '../royals/nut.js';
+import {ease,mix} from '../../core/math.js';
+import {ink,joint} from '../kit/builder.js';
+import {PI,sin,cos,max,abs,half,sides,beat} from '../kit/curves.js';
+import {drawnFace,navy,pair,wine} from '../kit/limbs.js';
+import {seatDrivers} from './drivers.js';
 
 const eye=[[10,8,40,20,36,34,14,26]],shut=[[8,14,38,20,40,14,10,8]],wide=[[8,4,36,4,40,36,10,36]];
 const moods={
@@ -53,10 +54,7 @@ export function buildAirship(part,body,face){
   });
   const flap=part(tub,({box})=>{box(gold,0,-.35,0,.8,.7,.08);box(ink,0,-.35,.05,.5,.1,.03);},0,-.3,.6);
   const lines=sides.map(d=>part(tub,({box})=>box(ink,0,-.4,0,.06,.9,.06),d*1.1,-.25,0));
-  const riders=[buildNut,buildBolt].map((make,i)=>{
-    const seat=joint(tub,sides[i]*.55,i?-.55:.05,0);seat.scale.setScalar(i?.66:.52);
-    return {seat,play:make(part,seat,face)};
-  });
+  const SEAT=[.05,-.55],drivers=seatDrivers(part,face,tub,{apart:.55,at:SEAT,size:[.52,.66]});
   const patches=[[.95,.95,.9],[-1.2,.5,-.7]].map(([x,y,z])=>part(bag,({box})=>{box(gold,0,0,0,.5,.13,.18,0,.6);box(gold,0,0,0,.5,.13,.18,0,-.6);},x,y*1.25,z));
   return (t,k,p,m,w,c)=>{
     const {extra,reduce}=c,still=reduce?.3:1,hits=extra.hits||0;
@@ -78,7 +76,9 @@ export function buildAirship(part,body,face){
     flap.rotation.x=-1.5*(extra.hatch||0);
     lines.forEach((l,i)=>l.visible=(extra.load||0)>i);
     patches.forEach((g,i)=>g.visible=hits>i);
-    riders.forEach((r,i)=>{r.play(t+i*.4,ride==='laugh'&&!i?'bicker':ride,rp,0,0,c);r.seat.position.y=(i?-.55:.05)+(ride==='panic'?.12*abs(sin(t*12+i))*still:.04*max(0,sin(t*6+i*PI)));});
+    // Somebody has to pedal, and he has something to say about it.
+    drivers.play(t,ride==='laugh'?'bicker':ride,ride,rp,c);
+    drivers.seats.forEach((seat,i)=>seat.position.y=SEAT[i]+(ride==='panic'?.12*abs(sin(t*12+i))*still:.04*max(0,sin(t*6+i*PI))));
     act(mood);
     head.position.z=.85+.03*cos(t*2.2);
   };

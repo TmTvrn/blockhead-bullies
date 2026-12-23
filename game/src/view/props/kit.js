@@ -1,8 +1,7 @@
 // Workbench for stage props. One bake per design carries colour AND normals, so
 // smooth turned ivory and hard bully blocks can share a single mesh.
 import * as T from 'three';
-import {ivory,ink,pink,pinkDeep,red} from '../../core/palette.js';
-import {EMBLEM} from '../../print/emblem.js';
+import {ivory} from '../../core/palette.js';
 
 const {PI,sin,cos,hypot,round}=Math;
 export const ivoryShade=0xdccbab;
@@ -129,41 +128,4 @@ export function roundRect(w,h,r){
   s.lineTo(-x+r,y);s.absarc(-x+r,y-r,r,PI/2,PI);
   s.lineTo(-x,-y+r);s.absarc(-x+r,-y+r,r,PI,PI*1.5);
   return s;
-}
-
-// Cut-paper pictograms. The same little Pip and fists on every sign.
-export function pictures({add},z0=0){
-  let z=z0;
-  const layer=()=>{z+=.004;return z;};
-  const shape=(color,s,x,y,turn=0,flat=layer())=>add(new T.ShapeGeometry(s,8),color,x,y,flat,0,0,turn);
-  function dot(color,x,y,rx,ry=rx,turn=0){
-    const s=new T.Shape();s.absellipse(0,0,rx,ry,0,2*PI);
-    shape(color,s,x,y,turn);
-  }
-  function poly(color,pts,x=0,y=0,turn=0){
-    const s=new T.Shape();
-    for(let i=0;i<pts.length;i+=2)s[i?'lineTo':'moveTo'](pts[i],pts[i+1]);
-    shape(color,s,x,y,turn);
-  }
-  const bar=(color,x,y,w,h,turn=0,r=Math.min(w,h)*.49)=>shape(color,roundRect(w,h,r),x,y,turn);
-  // Pip: the mark he leaves everywhere, on two boots.
-  function pip(x,y,s=1){
-    for(const e of [-1,1])bar(ink,x+.085*e*s,y-.27*s,.13*s,.1*s);
-    const k=.215*s;
-    for(const {color,points} of EMBLEM)poly(color,points.flat().map(v=>v*k),x,y+.07*s);
-  }
-  function mitt(x,y,s=1,turn=0,flip=1){
-    const co=cos(turn),si=sin(turn),at=(u,v)=>[x+(u*co-v*si)*s,y+(u*si+v*co)*s];
-    for(const [paint,pad] of [[ink,.032],[pink,0]]){
-      dot(paint,...at(-.11*flip,-.01),.052*s+pad*s,.075*s+pad*s,turn+.75*flip);
-      dot(paint,...at(0,0),.115*s+pad*s,.13*s+pad*s,turn);
-    }
-    bar(ivory,...at(0,-.115),.17*s,.06*s,turn);
-  }
-  // A block arrow. Points up at turn 0.
-  function arrow(x,y,s=1,turn=0,color=pinkDeep){
-    poly(color,[-.055*s,-.17*s,.055*s,-.17*s,.055*s,.01*s,.145*s,.01*s,0,.18*s,-.145*s,.01*s,-.055*s,.01*s],x,y,turn);
-  }
-  const block=(x,y,s,color=red,turn=0)=>{bar(ink,x,y,s+.05,s+.05,turn,.004);bar(color,x,y,s,s,turn,.004);};
-  return {dot,poly,bar,pip,mitt,arrow,block};
 }

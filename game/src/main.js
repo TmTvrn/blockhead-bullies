@@ -1,15 +1,15 @@
 // The front door: a title, the modes behind it, and the few things that belong
 // to neither (sound, focus, a lost display).
 import { makeSession } from './app/session.js';
-import { makeAudio } from './audio/desk.js';
+import { makeAudio } from './audio/audio.js';
 import { makeMusic } from './audio/music/music.js';
 import { best } from './modes/best.js';
 import { MODES, ORDER } from './modes/index.js';
 import { makeDevice } from './view/device.js';
 import { makeTitle } from './view/title.js';
 import { makeFront } from './ui/front/front.js';
-import { makeStageHud } from './ui/hud/hud.js';
-import { makeStageInput } from './ui/input/controls.js';
+import { makeHud } from './ui/hud/hud.js';
+import { makeControls } from './ui/input/controls.js';
 import { load, save } from './core/storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -42,9 +42,9 @@ try {
   throw err;
 }
 
-const input = makeStageInput({ canvas: $('world'), touchRoot: $('touch') });
+const input = makeControls({ canvas: $('world'), touchRoot: $('touch') });
 const look = { renderer: device.renderer, reduce: reduceQuery.matches };
-const hud = makeStageHud($('play'), { ...look, play: blip, device: () => input.device, release: () => input.release() });
+const hud = makeHud($('play'), { ...look, play: blip, device: () => input.device, release: () => input.release() });
 const front = makeFront($('front'), { ...look, play: blip, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
 
 function sound(on = muted) {
@@ -72,7 +72,7 @@ function enter(id, options = {}) {
     });
     device.pace.rest();
     front.leave();
-    document.body.className = options.trailer ? 'stage watching reel' : options.watch ? 'stage watching' : 'stage';
+    document.body.className = options.trailer ? 'watching reel' : options.watch ? 'watching' : '';
     input.attach();
     hud.show(true);
     play.start(id, options);
@@ -87,14 +87,13 @@ function home() {
     hud.show(false);
   }
   device.pace.rest();
-  document.body.className = 'home';
+  document.body.className = '';
   audio.scene('title');
   front.home();
 }
 
 const takeover = () => play?.takeover();
 hud.onTakeover = takeover;
-hud.onExit = home;
 hud.onSound = () => sound();
 
 document.addEventListener('pointerdown', () => audio.start());

@@ -1,10 +1,11 @@
 // The Muncher: a road roller that grew teeth. Two spiked drums for a mouth,
 // headlights for eyes, and a hopper at the back that is always full.
 import {blue,gold,red} from '../../core/palette.js';
-import {PI,sin,cos,max,abs,half,sides,ease,beat,ink,joint} from '../kit/builder.js';
+import {ease} from '../../core/math.js';
+import {ink,joint} from '../kit/builder.js';
+import {PI,sin,cos,max,abs,half,sides,beat} from '../kit/curves.js';
 import {drawnFace,navy,pair,wine} from '../kit/limbs.js';
-import {buildBolt} from '../royals/bolt.js';
-import {buildNut} from '../royals/nut.js';
+import {seatDrivers} from './drivers.js';
 
 const lamp=pts=>pair(pts,gold,.01),lid=pts=>pair(pts,ink);
 const moods={
@@ -52,7 +53,7 @@ export function buildMuncher(part,body,face){
   const stack=part(hull,({drum:d,box})=>{d(ink,0,.7,0,.28,.24,1.5,8);d(gold,0,1.45,0,.36,.36,.2,8);box(ink,0,0,0,.8,.2,.8);},2.0,3.9,-3.4);
   const cab=joint(hull,-.4,3.85,-4.2);
   part(cab,({box})=>{box(red,0,.3,0,3.0,.8,1.7);box(ink,0,.74,0,3.1,.12,1.8);for(const d of sides)box(ink,d*1.45,1.8,-.75,.12,2.2,.12);box(gold,0,2.95,-.2,3.4,.18,2.2);});
-  const riders=[buildNut,buildBolt].map((make,i)=>{const seat=joint(cab,sides[i]*.75,i?-.35:.3,.1);seat.scale.setScalar(i?.78:.66);return {seat,play:make(part,seat,face)};});
+  const drivers=seatDrivers(part,face,cab,{apart:.75,at:[.3,-.35],size:[.66,.78],z:.1});
   const boom=part(hull,({box})=>{box(ink,1.5,0,0,3.4,.2,.2);box(gold,3.1,0,0,.3,.34,.34);box(ink,3.2,-.55,0,.07,1.1,.07);},.1,4.7,-6.4);
   return (t,k,p,m,w,c)=>{
     const {extra,reduce}=c,still=reduce?.3:1,speed=extra.speed||0;
@@ -77,7 +78,8 @@ export function buildMuncher(part,body,face){
     tracks.forEach((g,i)=>g.position.y=.02*sin(t*23+i*2)*go*still);
     stack.scale.y=1+.12*sin(t*19)*(go+.2)*still;
     boom.visible=!!extra.load;
-    riders.forEach((r,i)=>{r.seat.visible=!extra.empty;if(extra.empty)return;r.play(t+i*.4,ride==='laugh'&&!i&&t%5>3?'bicker':ride,rp,0,0,c);});
+    for(const seat of drivers.seats)seat.visible=!extra.empty;
+    if(!extra.empty)drivers.play(t,ride==='laugh'&&t%5>3?'bicker':ride,ride,rp,c);
     act(mood);
   };
 }

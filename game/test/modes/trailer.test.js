@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Director } from '../../src/game/camera/director.js';
-import { CUTS, LENGTH } from '../../src/audio/music/music.js';
+import { CUTS, LENGTH } from '../../src/audio/music/score/trailer.js';
 import { Reel, schedule, seek } from '../../src/modes/trailer/reel.js';
 import { FOUND } from '../../src/modes/trailer/marks.js';
 import { STEP } from '../../src/game/tuning.js';

@@ -1,8 +1,8 @@
 // Old Oom in pieces, in metres from the middle of the fortress on his head.
 // He is a Hum the size of a hill: the same dome, the same ears, moss on top.
 import { valley as V } from '../../core/palette.js';
-import { outline, painter } from './hum.js';
-import { bake } from './bake.js';
+import { bake, shelf } from './bake.js';
+import { outline, painter } from './skin.js';
 
 const { PI, sin, cos, abs, max } = Math;
 const INK = 0x1f2b3a;
@@ -17,14 +17,8 @@ export const SHAPE = { w: 112, h: 97, flat: 0.85, y: -135, z: -43, floor: -150 }
 const EYE = { x: 0.27, y: 0.4 };
 const MOUTH = { y: 0.06 };
 
-const made = {};
-const once = (key, fn, smooth) => {
-  if (!made[key]) {
-    made[key] = bake(fn, smooth);
-    made[key].userData.shared = true;
-  }
-  return made[key];
-};
+const keep = shelf();
+const once = (key, fn, smooth) => keep(key, () => bake(fn, smooth));
 const onHim = (key, fn, smooth) => once(key, (b) => b.at(0, SHAPE.y, SHAPE.z, { s: [1, 1, SHAPE.flat] }, fn), smooth);
 
 // A place on his skin, at a turn `a` and half height `y`.

@@ -1,7 +1,7 @@
 // His face: two eyes, a grin, and the bandana whose top edge is his brow.
 import * as T from 'three';
 import { clamp01, ease, mix } from '../../core/math.js';
-import { sides } from '../kit/builder.js';
+import { sides } from '../kit/curves.js';
 import { look, tones } from './parts.js';
 import { FACES } from './pose.js';
 

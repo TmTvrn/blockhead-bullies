@@ -1,12 +1,13 @@
 import { clamp01, hop, mix } from '../../core/math.js';
-import { Foe } from './foe.js';
 import { floorAt } from '../course/solids.js';
 import { pickUp } from '../hero/carry.js';
+import { Foe } from './foe.js';
 
 const { sin, cos, min, floor } = Math;
 
 const under = {};
 
+const FUSE = 3;
 const LEAP = 0.85;
 
 // A fuse on legs. Run, or grab him and make him somebody else's problem.
@@ -19,29 +20,87 @@ export class Bomb extends Foe {
     };
   }
 
-  take(s) {
-    this.grab.off = true;
-    this.ghost = true;
-    this.phase = 'held';
-    this.fuse = min(this.fuse ?? 3, 3);
-    this.lit = true;
-    pickUp(s, { kind: 'bomb', foe: this, wide: 0.5 }, this);
-    s.emit({ type: 'grab', x: this.x, y: this.y, z: this.z });
-    s.learn('grab');
+  get due() {
+    return this.lit && this.phase !== 'held' ? this.fuse : Infinity;
+  }
+
+  get light() {
+    return this.phase !== 'strike';
   }
 
   settle(s, dt) {
     if (this.phase !== 'held') super.settle(s, dt);
   }
 
-  get due() {
-    return this.lit && this.phase !== 'held' ? this.fuse : Infinity;
+  take(s) {
+    this.grab.off = true;
+    this.ghost = true;
+    this.phase = 'held';
+    this.fuse = min(this.fuse ?? FUSE, FUSE);
+    this.lit = true;
+    pickUp(s, { kind: 'bomb', foe: this, wide: 0.5 }, this);
+    s.emit({ type: 'grab', x: this.x, y: this.y, z: this.z });
+    s.learn('grab');
+  }
+
+  // Whatever hits him only makes it worse.
+  hit(s, b) {
+    if (this.dead || this.ghost) return null;
+    this.flash = 1;
+    this.lit = true;
+    this.fuse = min(this.fuse ?? 1.2, 0.75);
+    if (this.phase !== 'strike') {
+      this.go('wind', FUSE);
+      this.age = FUSE - this.fuse;
+    }
+    this.vx = sin(b.yaw) * 11;
+    this.vz = cos(b.yaw) * 11;
+    this.vy = 4;
+    this.floor = null;
+    s.emit({ type: 'hit', kind: 'bomb', x: b.x, y: b.y, z: b.z, yaw: b.yaw, power: 1 });
+    return 'hit';
+  }
+
+  // He burns in anybody's hands, so the fuse comes before everything else.
+  think(s, dt) {
+    this.handle(this.x, this.y + 0.9, this.z);
+    if (this.lit) this.burn(s, dt);
+    if (this.dead || this.phase === 'held') return;
+    if (this.phase === 'strike') this.soar();
+    else super.think(s, dt);
+  }
+
+  burn(s, dt) {
+    const before = this.fuse;
+    this.fuse -= dt;
+    this.extra.fuse = clamp01(1 - this.fuse / FUSE);
+    if (floor(before) !== floor(this.fuse) && this.fuse > 0) s.emit({ type: 'fuse', x: this.x, y: this.y, z: this.z, power: 3 - floor(this.fuse) });
+    if (this.fuse <= 0) this.pop(s);
+  }
+
+  // He never stops coming, whatever else he is up to.
+  carryOn(s, dt) {
+    const h = s.hero;
+    this.grab.off = false;
+    const gap = this.gap(h);
+    this.turn(this.toward(h), 5, dt);
+    if (this.phase === 'notice' && this.p < 1) return;
+    if (this.lit && this.tier > 1 && this.floor && this.fuse < 1 && this.fuse > 0.75 && gap > 1.6 && gap < 7) {
+      this.leap(s, h, gap);
+      return;
+    }
+    if (!this.lit && gap < 4.2) {
+      this.lit = true;
+      this.fuse = 2.6;
+      this.go('wind', 2.6);
+      s.emit({ type: 'fuse', x: this.x, y: this.y, z: this.z, power: 1 });
+    } else if (this.phase === 'notice') this.go('walk');
+    if (gap > 1.2 && (!this.lit || this.fuse > 0.8)) this.walk(s, this.yaw, this.lit ? 3.4 : 2.6, dt);
   }
 
   // The last second is not for walking.
-  leap(s) {
-    const h = s.hero;
-    const d = min(6, this.gap(h));
+  leap(s, h, gap) {
+    const d = min(6, gap);
     const a = this.toward(h);
     const x = this.x + sin(a) * d;
     const z = this.z + cos(a) * d;
@@ -57,71 +116,11 @@ export class Bomb extends Foe {
   }
 
   soar() {
-    const { arc } = this;
-    this.x = mix(arc.x, arc.tx, this.p);
-    this.z = mix(arc.z, arc.tz, this.p);
-    this.y = mix(arc.y, arc.ty, this.p) + 2.6 * hop(this.p);
+    const { arc, p } = this;
+    this.x = mix(arc.x, arc.tx, p);
+    this.z = mix(arc.z, arc.tz, p);
+    this.y = mix(arc.y, arc.ty, p) + 2.6 * hop(p);
     this.vx = this.vz = this.vy = 0;
-  }
-
-  hit(s, b) {
-    if (this.dead || this.ghost) return null;
-    this.flash = 1;
-    this.lit = true;
-    this.fuse = min(this.fuse ?? 1.2, 0.75);
-    if (this.phase !== 'strike') {
-      this.go('wind', 3);
-      this.age = 3 - this.fuse;
-    }
-    this.vx = sin(b.yaw) * 11;
-    this.vz = cos(b.yaw) * 11;
-    this.vy = 4;
-    this.floor = null;
-    s.emit({ type: 'hit', kind: 'bomb', x: b.x, y: b.y, z: b.z, yaw: b.yaw, power: 1 });
-    return 'hit';
-  }
-
-  think(s, dt) {
-    const h = s.hero;
-    Object.assign(this.grab, { x: this.x, y: this.y + 0.9, z: this.z });
-    if (this.lit) {
-      const before = this.fuse;
-      this.fuse -= dt;
-      const total = 3;
-      this.extra.fuse = clamp01(1 - this.fuse / total);
-      if (floor(before) !== floor(this.fuse) && this.fuse > 0) {
-        s.emit({ type: 'fuse', x: this.x, y: this.y, z: this.z, power: 3 - floor(this.fuse) });
-      }
-      if (this.fuse <= 0) {
-        this.pop(s);
-        return;
-      }
-    }
-    if (this.phase === 'held') return;
-    if (this.phase === 'strike') {
-      this.soar();
-      return;
-    }
-    if (!this.sense(s) && this.phase !== 'notice') return;
-    this.grab.off = false;
-    const gap = this.gap(h);
-    this.turn(this.toward(h), 5, dt);
-    if (this.phase === 'notice' && this.p < 1) return;
-    if (this.lit && this.tier > 1 && this.floor && this.fuse < 1 && this.fuse > 0.75 && gap > 1.6 && gap < 7) {
-      this.leap(s);
-      return;
-    }
-    if (!this.lit && gap < 4.2) {
-      this.lit = true;
-      this.fuse = 2.6;
-      this.go('wind', 2.6);
-      s.emit({ type: 'fuse', x: this.x, y: this.y, z: this.z, power: 1 });
-    } else if (this.phase === 'notice') this.go('walk');
-    if (gap > 1.2 && (!this.lit || this.fuse > 0.8)) this.walk(s, this.yaw, this.lit ? 3.4 : 2.6, dt);
-  }
-
-  get light() {
-    return this.phase !== 'strike';
   }
 
   // Thrown at somebody. That was the whole point of him.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { forget, keep, recall } from '../../src/modes/best.js';
 import { MODES } from '../../src/modes/index.js';
-import { DISTRICTS } from '../../src/modes/city/names.js';
+import { DISTRICTS } from '../../src/modes/city/course.js';
 import { Pilot } from '../../src/pilot/pilot.js';
 import { Stage } from '../../src/game/stage.js';
 import { NONE } from '../lab.js';

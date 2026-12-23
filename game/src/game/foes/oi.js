@@ -1,7 +1,8 @@
 import { mix } from '../../core/math.js';
-import { Hire } from './hire.js';
+import { ahead, beside } from './base/reach.js';
+import { Hire } from './base/hire.js';
 
-const { sin, cos, abs, min, max } = Math;
+const { abs, min, max } = Math;
 
 // A lane, so that the mark on the floor is the whole truth.
 export const SHOUT = { reach: 9, wide: 2.4, speed: 17 };
@@ -39,11 +40,10 @@ export class Oi extends Hire {
     const was = this.front;
     this.front = min(SHOUT.reach, was + SHOUT.speed * dt);
     this.extra.front = this.front;
-    const dx = h.x - this.x;
-    const dz = h.z - this.z;
-    const along = dx * sin(this.yaw) + dz * cos(this.yaw);
-    const off = abs(dx * cos(this.yaw) - dz * sin(this.yaw));
-    if (along >= was - 0.3 && along < this.front + 0.1 && along < SHOUT.reach && off < SHOUT.wide / 2 + 0.15 && abs(h.y - this.y) < 2.2) {
+    const along = ahead(h, this.x, this.z, this.yaw);
+    const off = abs(beside(h, this.x, this.z, this.yaw));
+    const heard = along >= was - 0.3 && along < this.front + 0.1 && along < SHOUT.reach && off < SHOUT.wide / 2 + 0.15 && abs(h.y - this.y) < 2.2;
+    if (heard) {
       const at = { x: mix(h.x, this.x, 0.2), y: h.y, z: mix(h.z, this.z, 0.2) };
       if (s.blow(this, { at, push: 12 }) === 'caught') return;
     }

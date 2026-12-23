@@ -2,7 +2,7 @@
 // audio/music/score/trailer.js. What happens in it is the real game: the pilot
 // plays, and a clip joins him just before something worth seeing. Where a word
 // is on the screen, the blow it stands for falls on the next beat.
-import { CUTS, LENGTH } from '../../audio/music/music.js';
+import { CUTS, LENGTH } from '../../audio/music/score/trailer.js';
 import { beside, dolly, foe, head, lead, scene, slow, trail, travel } from '../../game/camera/shots.js';
 import { STEP } from '../../game/tuning.js';
 import { FOUND } from './marks.js';

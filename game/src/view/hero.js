@@ -1,7 +1,7 @@
 // Pip, his shadow, what his hands are pointing at, and the crown.
 import { clamp01, ease, mix } from '../core/math.js';
 import { makePip } from '../actors/pip/pip.js';
-import { makeCrown } from '../actors/royals/king.js';
+import { makeCrown } from '../actors/royals/king/crown.js';
 import { aim } from '../game/hero/aim.js';
 import { shade } from './pool.js';
 

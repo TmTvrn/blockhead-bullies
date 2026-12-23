@@ -1,7 +1,8 @@
-// The invaders' workshop. Everything they build is flat faces in flat colours,
-// so a whole building bakes down to one triangle list and one material.
+// The invaders' workshop: the shapes that everything of theirs is made of. All
+// of it is flat faces in flat colours.
 import * as T from 'three';
 import { ink, primer } from '../../core/palette.js';
+import { Triangles } from './triangles.js';
 
 const { sin, cos, PI, max, min, abs, hypot, round } = Math;
 
@@ -17,20 +18,15 @@ const unit = (v) => {
 };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-const tints = new Map();
-const tint = (hex) => {
-  let c = tints.get(hex);
-  if (!c) tints.set(hex, c = new T.Color(hex));
-  return c;
-};
-const step = new T.Matrix4();
-const spin = new T.Quaternion();
-const turn = new T.Euler();
-const at = new T.Vector3();
-const size = new T.Vector3();
+// Sides of a block that nobody will ever see, to be added up.
+const LID = 1;
+export const FOOT = 2;
+const NEAR = 4;
+const FAR = 8;
+const NONE = 0;
 
 // The way from A to B, what is left and right of it and which way is up.
-export function rail(A, B, up = [0, 1, 0]) {
+function rail(A, B, up = [0, 1, 0]) {
   const l = away(A, B) || 1e-6;
   const f = [(B[0] - A[0]) / l, (B[1] - A[1]) / l, (B[2] - A[2]) / l];
   if (abs(f[0] * up[0] + f[1] * up[1] + f[2] * up[2]) > 0.98) up = abs(f[0]) > 0.9 ? [0, 0, 1] : [0, 0, -1];
@@ -46,95 +42,26 @@ export function rail(A, B, up = [0, 1, 0]) {
   };
 }
 
-export class Forge {
-  constructor(room = 2048) {
-    this.n = 0;
-    // Set while something is made that must never thin out before the lens.
-    this.solid = false;
-    this.whole = [];
-    this.grow(room);
-    this.m = new T.Matrix4();
-    this.stack = [];
-  }
-
-  grow(room) {
-    this.room = room;
-    for (const k of ['xyz', 'nrm', 'rgb']) {
-      const next = new Float32Array(room * 9);
-      if (this[k]) next.set(this[k]);
-      this[k] = next;
-    }
-  }
-
-  push(x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, s = 1) {
-    this.stack.push(this.m.clone());
-    this.m.multiply(step.compose(at.set(x, y, z), spin.setFromEuler(turn.set(rx, ry, rz, 'YXZ')), size.setScalar(s)));
-    return this;
-  }
-
-  pop() {
-    this.m = this.stack.pop();
-    return this;
-  }
-
-  tri(col, a, b, d) {
-    if (this.n === this.room) this.grow(this.room * 2);
-    const { xyz, nrm, rgb } = this;
-    const e = this.m.elements;
-    this.whole.push(this.solid ? 1 : 0);
-    const i = this.n++ * 9;
-    let j = i;
-    for (const q of [a, b, d]) {
-      xyz[j++] = e[0] * q[0] + e[4] * q[1] + e[8] * q[2] + e[12];
-      xyz[j++] = e[1] * q[0] + e[5] * q[1] + e[9] * q[2] + e[13];
-      xyz[j++] = e[2] * q[0] + e[6] * q[1] + e[10] * q[2] + e[14];
-    }
-    const ux = xyz[i + 3] - xyz[i];
-    const uy = xyz[i + 4] - xyz[i + 1];
-    const uz = xyz[i + 5] - xyz[i + 2];
-    const vx = xyz[i + 6] - xyz[i];
-    const vy = xyz[i + 7] - xyz[i + 1];
-    const vz = xyz[i + 8] - xyz[i + 2];
-    const nx = uy * vz - uz * vy;
-    const ny = uz * vx - ux * vz;
-    const nz = ux * vy - uy * vx;
-    const l = hypot(nx, ny, nz) || 1;
-    const c = tint(col);
-    for (let k = i; k < i + 9; k += 3) {
-      nrm[k] = nx / l;
-      nrm[k + 1] = ny / l;
-      nrm[k + 2] = nz / l;
-      rgb[k] = c.r;
-      rgb[k + 1] = c.g;
-      rgb[k + 2] = c.b;
-    }
-  }
-
-  quad(col, a, b, d, e) {
-    this.tri(col, a, b, d);
-    this.tri(col, a, d, e);
-  }
-
+export class Forge extends Triangles {
   // Eight corners: bottom ring, then top ring, counter-clockwise from above.
-  hexa(col, [a, b, d, e, f, g, h, i], top = col, ends = true) {
-    this.quad(top, f, g, h, i);
-    this.quad(col, e, d, b, a);
-    if (ends) {
-      this.quad(col, a, b, g, f);
-      this.quad(col, d, e, i, h);
-    }
+  // NEAR is the side between the first two of them, FAR the one across.
+  hexa(col, [a, b, d, e, f, g, h, i], top = col, hidden = NONE) {
+    if (!(hidden & LID)) this.quad(top, f, g, h, i);
+    if (!(hidden & FOOT)) this.quad(col, e, d, b, a);
+    if (!(hidden & NEAR)) this.quad(col, a, b, g, f);
+    if (!(hidden & FAR)) this.quad(col, d, e, i, h);
     this.quad(col, b, d, h, g);
     this.quad(col, e, a, f, i);
   }
 
-  box(col, x, y, z, w, h, d, top = col, ry = 0) {
+  box(col, x, y, z, w, h, d, top = col, ry = 0, hidden = NONE) {
     const u = w / 2;
     const v = h / 2;
     const k = d / 2;
     const s = sin(ry);
     const n = cos(ry);
     const r = (a, b, e) => [x + a * n + e * s, y + b, z + e * n - a * s];
-    this.hexa(col, [r(-u, -v, k), r(u, -v, k), r(u, -v, -k), r(-u, -v, -k), r(-u, v, k), r(u, v, k), r(u, v, -k), r(-u, v, -k)], top);
+    this.hexa(col, [r(-u, -v, k), r(u, -v, k), r(u, -v, -k), r(-u, -v, -k), r(-u, v, k), r(u, v, k), r(u, v, -k), r(-u, v, -k)], top, hidden);
     return this;
   }
 
@@ -158,16 +85,19 @@ export class Forge {
   girder(col, A, B, h = 1, w = h * 0.62, { pace = h * 1.7, rib = ink, top = col, caps = true } = {}) {
     const { at: p, l } = rail(A, B);
     const th = h * 0.17;
-    const bar = (c, a0, a1, b0, b1, d0, d1, tc) => this.hexa(c, [p(a0, b0, d0), p(a0, b1, d0), p(a1, b1, d0), p(a1, b0, d0), p(a0, b0, d1), p(a0, b1, d1), p(a1, b1, d1), p(a1, b0, d1)], tc);
-    bar(col, 0, l, -w / 2, w / 2, h / 2 - th, h / 2, top);
-    bar(col, 0, l, -w / 2, w / 2, -h / 2, -h / 2 + th);
-    bar(rib, 0, l, -w * 0.12, w * 0.12, -h / 2 + th, h / 2 - th);
+    const v = h / 2 - th;
+    const bar = (c, a0, a1, b, d0, d1, hidden, tc) => this.hexa(c, [p(a0, -b, d0), p(a0, b, d0), p(a1, b, d0), p(a1, -b, d0), p(a0, -b, d1), p(a0, b, d1), p(a1, b, d1), p(a1, -b, d1)], tc, hidden);
+    // The caps go over the ends of everything.
+    const ends = caps ? NEAR + FAR : NONE;
+    bar(col, 0, l, w / 2, v, h / 2, ends, top);
+    bar(col, 0, l, w / 2, -h / 2, -v, ends);
+    bar(rib, 0, l, w * 0.12, -v, v, LID + FOOT + ends);
     const n = max(1, round(l / pace));
-    for (let i = 0; i <= n; i++) {
+    for (let i = caps ? 1 : 0; i <= n - (caps ? 1 : 0); i++) {
       const a = min(l - 0.12 * h, max(0, (l * i) / n - 0.06 * h));
-      bar(col, a, a + 0.12 * h, -w * 0.45, w * 0.45, -h / 2 + th, h / 2 - th);
+      bar(col, a, a + 0.12 * h, w * 0.45, -v, v, LID + FOOT);
     }
-    if (caps) for (const a of [-0.02 * h, l - 0.2 * h]) bar(ink, a, a + 0.22 * h, -w * 0.54, w * 0.54, -h * 0.54, h * 0.54);
+    if (caps) for (const a of [-0.02 * h, l - 0.2 * h]) bar(ink, a, a + 0.22 * h, w * 0.54, -h * 0.54, h * 0.54, NONE);
   }
 
   // Square lattice: four chords, one zigzag a side, joint plates.
@@ -178,7 +108,10 @@ export class Forge {
     const w = (i) => h * (1 + ((taper - 1) * i) / n);
     const q = (i, a, b) => k.at((k.l * i) / n, a * w(i), b * w(i));
     const cor = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    for (const [a, b] of cor) this.beam(col, q(0, a, b), q(n, a, b), bar * 1.25, bar * 1.25, b > 0 ? top : col);
+    // Where both ends sit in a joint nobody sees them.
+    const every = joints === true ? 2 : joints;
+    const open = !every || n % every > 0;
+    for (const [a, b] of cor) this.beam(col, q(0, a, b), q(n, a, b), bar * 1.25, bar * 1.25, b > 0 ? top : col, undefined, open);
     for (let i = 0; i < n; i++) {
       for (let e = 0; e < 4; e++) {
         const [a, b] = cor[e];
@@ -187,7 +120,7 @@ export class Forge {
         this.beam(web, f ? q(i, a, b) : q(i, a2, b2), f ? q(i + 1, a2, b2) : q(i + 1, a, b), bar * 0.85, bar * 0.85, web, undefined, false);
       }
     }
-    if (joints) for (let i = 0; i <= n; i += joints === true ? 2 : joints) for (const [a, b] of cor) this.box(ink, ...q(i, a, b), bar * 1.9, bar * 1.9, bar * 1.9);
+    if (every) for (let i = 0; i <= n; i += every) for (const [a, b] of cor) this.box(ink, ...q(i, a, b), bar * 1.9, bar * 1.9, bar * 1.9);
     return k;
   }
 
@@ -205,7 +138,9 @@ export class Forge {
       const hi0 = cl((l * i) / n + s);
       const hi1 = cl((l * (i + 1)) / n + s);
       if (lo1 - lo0 < 0.001 && hi1 - hi0 < 0.001) continue;
-      this.hexa(i & 1 ? b : a, [p(lo0, -u, -v), p(lo0, u, -v), p(lo1, u, -v), p(lo1, -u, -v), p(hi0, -u, v), p(hi0, u, v), p(hi1, u, v), p(hi1, -u, v)]);
+      // One stripe hides the ends of the next.
+      const hidden = (i >= 0 && hi0 > 0 ? NEAR : NONE) + (i < n && lo1 < l ? FAR : NONE);
+      this.hexa(i & 1 ? b : a, [p(lo0, -u, -v), p(lo0, u, -v), p(lo1, u, -v), p(lo1, -u, -v), p(hi0, -u, v), p(hi0, u, v), p(hi1, u, v), p(hi1, -u, v)], undefined, hidden);
     }
   }
 
@@ -234,7 +169,7 @@ export class Forge {
     }
   }
 
-  drum(col, x, y, z, r0, r1, h, n = 8, top = col, axis = 'y', ph = 0) {
+  drum(col, x, y, z, r0, r1, h, n = 8, top = col, axis = 'y', ph = 0, hidden = NONE) {
     const lo = [];
     const hi = [];
     const o = (a, r, v) => {
@@ -252,7 +187,7 @@ export class Forge {
       this.quad(col, lo[i], lo[j], hi[j], hi[i]);
       if (i > 1) {
         this.tri(top, hi[0], hi[i - 1], hi[i]);
-        this.tri(col, lo[0], lo[i], lo[i - 1]);
+        if (!(hidden & FOOT)) this.tri(col, lo[0], lo[i], lo[i - 1]);
       }
     }
   }
@@ -268,22 +203,16 @@ export class Forge {
     });
     return this;
   }
+}
 
-  geometry({ floors = false } = {}) {
-    const g = new T.BufferGeometry();
-    const cut = (k) => new T.BufferAttribute(this[k].slice(0, this.n * 9), 3);
-    g.setAttribute('position', cut('xyz'));
-    g.setAttribute('normal', cut('nrm'));
-    g.setAttribute('color', cut('rgb'));
-    if (floors) g.setAttribute('whole', new T.BufferAttribute(Uint8Array.from({ length: this.n * 3 }, (_, i) => this.whole[Math.floor(i / 3)]), 1));
-    g.computeBoundingSphere();
-    return g;
-  }
-
-  mesh(material, { cast = true, receive = true, floors = false } = {}) {
-    const m = new T.Mesh(this.geometry({ floors }), material);
-    m.castShadow = cast;
-    m.receiveShadow = receive;
-    return m;
-  }
+// One thing, made on the spot.
+export function shapeOf(build) {
+  const f = new Forge(256);
+  build(f);
+  return f.geometry();
+}
+export function meshOf(build, material, more) {
+  const f = new Forge(256);
+  build(f);
+  return f.mesh(material, more);
 }

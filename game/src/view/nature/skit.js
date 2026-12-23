@@ -1,5 +1,5 @@
 // Bullies who only have each other. They are drawn straight from the script in
-// src/game/hums/gags.js, and nothing in the game knows they are there.
+// game/hums/gags.js, and nothing in the game knows they are there.
 import * as T from 'three';
 import { SKITS } from '../../game/hums/gags.js';
 import { prop } from '../../actors/natives/props.js';

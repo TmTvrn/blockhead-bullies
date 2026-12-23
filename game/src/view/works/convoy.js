@@ -2,12 +2,15 @@
 // a house, a tree or a slice of meadow underneath, past everything Pip does all
 // day, and up to the fists of the Overhang.
 import * as T from 'three';
+import { mix } from '../../core/math.js';
 import { valley as v } from '../../core/palette.js';
 import { FINALE } from '../../game/beats.js';
-import { Forge } from './forge.js';
-import { blades, lifter, links } from './iron.js';
+import { Swarm } from './batch.js';
+import { away, shapeOf } from './forge.js';
+import { lifter, links } from './iron.js';
+import { rotorShape } from './turning.js';
 
-const { sin, cos, atan2, hypot, min, max, PI } = Math;
+const { sin, cos, atan2, hypot, min, max, floor, PI } = Math;
 const EVERY = 74;
 const PACE = 5.5;
 const DROP = 9;
@@ -42,20 +45,23 @@ const LOADS = [
   },
 ];
 
-export function makeConvoy(course, paint, reduce) {
-  const root = new T.Group();
-  const { fort } = course;
+// Where they are out of 0 to 1 between two stops, and past which stop.
+function along(at, s) {
+  let j = 0;
+  while (j < at.length - 2 && at[j + 1] < s) j++;
+  return [j, min(1, (s - at[j]) / (at[j + 1] - at[j]))];
+}
+
+export function makeConvoy({ fort }, paint, reduce) {
   // Along the west side, below eye level first, then up to the left fist.
   const way = [[-118, -14, -20], [-100, -6, -180], [-104, 2, -330], [-112, 14, -480], [-112, 52, -610], [fort.x - 92, fort.y + 8, fort.z - 34]];
   const at = [0];
-  for (let i = 1; i < way.length; i++) at.push(at[i - 1] + hypot(...way[i].map((n, k) => n - way[i - 1][k])));
-  const long = at.at(-1);
-  const n = Math.floor(long / EVERY);
-  const hubs = [];
-  const loads = LOADS.map((load) => {
-    const f = new Forge(1024);
-    const fans = lifter(f, 0, 0, 0, 0, 0.9);
-    if (!hubs.length) hubs.push(...fans);
+  for (let i = 1; i < way.length; i++) at.push(at[i - 1] + away(way[i], way[i - 1]));
+  const n = floor(at.at(-1) / EVERY);
+  const long = n * EVERY;
+  let hubs;
+  const shapes = LOADS.map((load) => shapeOf((f) => {
+    hubs = lifter(f, 0, 0, 0, 0, 0.9);
     for (let i = 0; i < 3; i++) {
       const a = (i * 2 * PI) / 3;
       links(f, [2.6 * sin(a), -DROP + 0.2, 2.6 * cos(a)], [0.5 * sin(a), -1.2, 0.5 * cos(a)], 1.5);
@@ -63,63 +69,34 @@ export function makeConvoy(course, paint, reduce) {
     f.push(0, -DROP, 0, 0.6);
     load(f);
     f.pop();
-    const m = new T.InstancedMesh(f.geometry(), paint, Math.ceil(n / LOADS.length));
-    m.frustumCulled = false;
-    root.add(m);
-    return m;
-  });
-  const wheel = new Forge(128);
-  blades(wheel);
-  const fans = new T.InstancedMesh(wheel.geometry(), paint, n * hubs.length);
-  fans.frustumCulled = false;
-  root.add(fans);
-  const m4 = new T.Matrix4();
-  const e = new T.Euler(0, 0, 0, 'YXZ');
-  const q = new T.Quaternion();
+  }));
+  const root = new Swarm([...shapes, rotorShape()], n * (1 + hubs.length), paint, { cast: false, receive: false });
+  const seat = new T.Matrix4();
   const p = new T.Vector3();
-  const one = new T.Vector3();
-  const count = LOADS.map(() => 0);
   return {
     root,
     update(stage, t) {
       const h = stage.hero;
-      const over = stage.finale && stage.time - stage.finale.from > FINALE.chains;
-      root.visible = !over;
-      if (over) return;
-      count.fill(0);
-      let k = 0;
+      root.visible = !(stage.finale && stage.time - stage.finale.from > FINALE.chains);
+      if (!root.visible) return;
+      root.begin();
       for (let i = 0; i < n; i++) {
-        const s = (i * EVERY + t * PACE * (reduce ? 0.3 : 1)) % (n * EVERY);
-        let j = 0;
-        while (j < at.length - 2 && at[j + 1] < s) j++;
-        const u = min(1, (s - at[j]) / (at[j + 1] - at[j]));
+        const s = (i * EVERY + t * PACE * (reduce ? 0.3 : 1)) % long;
+        const [j, u] = along(at, s);
         const [a, b] = [way[j], way[j + 1]];
-        const x = a[0] + (b[0] - a[0]) * u;
-        const z = a[2] + (b[2] - a[2]) * u;
+        const x = mix(a[0], b[0], u);
+        const z = mix(a[2], b[2], u);
         if (hypot(x - h.x, z - h.z) > NEAR) continue;
-        const y = a[1] + (b[1] - a[1]) * u + 0.7 * sin(t * 0.7 + i * 2);
-        const yaw = atan2(b[0] - a[0], b[2] - a[2]) + PI;
         // Out of nothing at one end, into the fist at the other.
-        const size = max(0.001, min(1, s / 20, (n * EVERY - s) / 14));
-        const kind = i % LOADS.length;
-        q.setFromEuler(e.set(0.05, yaw, 0.03 * sin(t * 0.9 + i)));
-        loads[kind].setMatrixAt(count[kind]++, m4.compose(p.set(x, y, z), q, one.setScalar(size)));
-        for (let c = 0; c < hubs.length; c++) {
-          const [hx, hy, hz] = hubs[c];
-          p.set(hx * size, hy * size, hz * size).applyQuaternion(q);
-          p.x += x;
-          p.y += y;
-          p.z += z;
-          fans.setMatrixAt(k++, m4.compose(p, q.setFromEuler(e.set(0, t * (reduce ? 2 : 10) * (c % 2 ? 1 : -1), 0)), one.setScalar(0.9 * size)));
-          q.setFromEuler(e.set(0.05, yaw, 0.03 * sin(t * 0.9 + i)));
-        }
+        const size = max(0.001, min(1, s / 20, (long - s) / 14));
+        root.put(x, mix(a[1], b[1], u) + 0.7 * sin(t * 0.7 + i * 2), z, size, atan2(b[0] - a[0], b[2] - a[2]) + PI, 0.05, 0.03 * sin(t * 0.9 + i), i % LOADS.length);
+        root.getMatrixAt(root.n - 1, seat);
+        hubs.forEach((o, c) => {
+          p.copy(o).applyMatrix4(seat);
+          root.put(p.x, p.y, p.z, 0.9 * size, t * (reduce ? 2 : 10) * (c % 2 ? 1 : -1), 0, 0, LOADS.length);
+        });
       }
-      loads.forEach((m, i) => {
-        m.count = count[i];
-        m.instanceMatrix.needsUpdate = m.count > 0;
-      });
-      fans.count = k;
-      fans.instanceMatrix.needsUpdate = k > 0;
+      root.end();
     },
   };
 }

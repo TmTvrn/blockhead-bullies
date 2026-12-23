@@ -1,6 +1,6 @@
 // On his feet: running, braking, ploughing the floor, and coming down on it.
 import { clamp01, clampSym, ease } from '../../../core/math.js';
-import { beat } from '../../kit/builder.js';
+import { beat } from '../../kit/curves.js';
 import { look } from '../parts.js';
 import { BOOT, MITT, PAIR, both } from '../pose.js';
 import { idle } from './idle.js';

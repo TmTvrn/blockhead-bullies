@@ -5,21 +5,24 @@
 import * as T from 'three';
 import { ease } from '../core/math.js';
 import { LAUGH } from '../game/beats.js';
-import { plan } from '../ui/front/front.js';
+import { titlePlan } from '../print/titlePlan.js';
 import { makeActor } from '../actors/cast.js';
+import { cache } from '../actors/kit/builder.js';
 import { Forge } from './works/forge.js';
-import { blades, clamp, crane, links } from './works/iron.js';
+import { clamp, crane, links } from './works/iron.js';
+import { makeRotors } from './works/turning.js';
 import { makeAir } from './land/air.js';
-import { makeDrop, cutCloud } from './land/drop.js';
+import { cutCloud } from './land/cloud.js';
+import { makeDrop } from './land/drop.js';
 import { makePrint } from './land/print.js';
+import { layGround } from './land/ground.js';
 import { Sheet, disc } from './land/shape.js';
-import { layGround } from './land/land.js';
 import { makeLights } from './light.js';
-import { chin, hat, makeOom } from './nature/oom.js';
-import { EYE, FIST, STACKS, overhang, shopping } from './fortress/overhang.js';
+import { hat, makeOom } from './nature/oom.js';
+import { EYE, FIST, overhang, shopping, strap } from './fortress/overhang.js';
+import { makeSmoke } from './fortress/smoke.js';
 
 const { PI, atan, floor, min, sin, cos } = Math;
-const PUFFS = 5;
 // The free part of the hole, in its own radii: middle and size. Upright, Pip
 // sits lower and farther to the right.
 const FREE = { wide: [-0.32, -0.4, 0.88, 1.24], tall: [-0.47, -0.42, 1.1, 1.15] };
@@ -114,16 +117,11 @@ export function makeTitle(renderer, { reduce = false } = {}) {
     m.position.set(k * EYE.x, EYE.y, EYE.z);
     return m;
   });
-  bake(far, (f) => {
-    const line = [[-26, -23, 16], ...chin, [26, -23, 16]];
-    for (let i = 1; i < line.length; i++) links(f, line[i - 1], line[i], 6);
-  });
-  const smoke = new T.InstancedMesh(keep(new T.BoxGeometry()), keep(new T.MeshLambertMaterial({ color: 0xffe3bd })), PUFFS * STACKS.length);
-  const wheel = new Forge(128);
-  blades(wheel);
-  const rotors = new T.InstancedMesh(keep(wheel.geometry()), iron, FIST.length);
-  smoke.frustumCulled = rotors.frustumCulled = false;
-  castle.add(smoke, rotors);
+  bake(far, strap);
+  const smoke = makeSmoke(5, reduce);
+  keep(smoke.root.material);
+  const rotors = makeRotors(FIST.length, keep(new T.MeshLambertMaterial({ vertexColors: true })), { cast: false });
+  castle.add(smoke.root, rotors);
 
   // ---- The gang
   const cast = {};
@@ -142,7 +140,6 @@ export function makeTitle(renderer, { reduce = false } = {}) {
     scene.add(a.root);
     cast[name] = a;
   }
-  cast.king.state.extra = { stage: true, crown: true };
   const act = (a, time, phase = 'idle', p = 0) => {
     Object.assign(a.state, { time, phase, p });
     a.pose(a.state);
@@ -175,12 +172,6 @@ export function makeTitle(renderer, { reduce = false } = {}) {
   // Nobody is there for him to notice, so he sleeps like up close.
   const quiet = { hero: { x: 0, y: 80, z: -700 }, freed: 6, hums: { total: 10 }, time: 0, finale: null };
   oom.bind(quiet);
-  const m4 = new T.Matrix4();
-  const at = new T.Vector3();
-  const size = new T.Vector3();
-  const quat = new T.Quaternion();
-  const up = new T.Vector3(0, 1, 0);
-  const put = (mesh, i, x, y, z, ry, s) => mesh.setMatrixAt(i, m4.compose(at.set(x, y, z), quat.setFromAxisAngle(up, ry), size.setScalar(s)));
   let peeked = 0;
   function horizon(t, dt) {
     quiet.time = t;
@@ -196,17 +187,13 @@ export function makeTitle(renderer, { reduce = false } = {}) {
       const k = i ? 1 : -1;
       o.position.x = k * EYE.x + (reduce ? 1 : 1.7 * ease(sin(t * 0.7) * 2 + 0.5));
     });
+    rotors.begin();
     loot.forEach((o, i) => {
       o.rotation.z = (reduce ? 0.3 : 1) * 0.03 * sin(t * 0.5 + i * 2);
-      put(rotors, i, FIST[i].x + FIST[i].k * 0.7, FIST[i].y + 15, FIST[i].z, t * (reduce ? 1.4 : 5) * FIST[i].k, 5.6);
+      rotors.put(FIST[i].x + FIST[i].k * 0.7, FIST[i].y + 15, FIST[i].z, 5.6, t * (reduce ? 1.4 : 5) * FIST[i].k);
     });
-    STACKS.forEach(([x, y, z], j) => {
-      for (let i = 0; i < PUFFS; i++) {
-        const u = (t * (reduce ? 0.03 : 0.07) + i / PUFFS + j * 0.07) % 1;
-        put(smoke, j * PUFFS + i, x + 9 * u * u, y + 26 * u, z - 6 * u, i + u * 1.5, 5.4 * (1 - u) * min(1, u * 6) + 0.01);
-      }
-    });
-    smoke.instanceMatrix.needsUpdate = rotors.instanceMatrix.needsUpdate = true;
+    rotors.end();
+    smoke.update(t);
   }
 
   // Puts the middle of the lens into the middle of the free part.
@@ -215,7 +202,7 @@ export function makeTitle(renderer, { reduce = false } = {}) {
     const [w, h] = [innerWidth, innerHeight];
     if (shape === `${w}x${h}`) return;
     shape = `${w}x${h}`;
-    const { u, tall, hole: [cx, cy, rx, ry] } = plan(w, h);
+    const { u, tall, hole: [cx, cy, rx, ry] } = titlePlan(w, h);
     const [x, y, fw, fh] = FREE[tall ? 'tall' : 'wide'];
     const lens = min((fw * rx * u) / VIEW.w, (fh * ry * u) / VIEW.h);
     camera.aspect = w / h;
@@ -248,9 +235,13 @@ export function makeTitle(renderer, { reduce = false } = {}) {
     dispose() {
       for (const o of own) o.dispose();
       lights.sun.shadow.map?.dispose();
-      // The gang's shapes are shared with the game, these are only ours.
-      for (const o of scene.children) if (o.isMesh) o.geometry.dispose();
-      far.traverse((o) => o.geometry?.dispose());
+      // Shapes the rigs share stay. A batch keeps textures next to its shapes.
+      const shared = new Set(cache.values());
+      scene.traverse((o) => {
+        if (o.isBatchedMesh) o.dispose();
+        else if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
+        o.skeleton?.dispose();
+      });
       scene.clear();
     },
   };

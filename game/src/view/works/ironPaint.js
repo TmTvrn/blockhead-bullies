@@ -20,15 +20,15 @@ float grid(vec2 p) {
   return (4. * mod(2. * a.x + 3. * a.y, 4.) + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.;
 }`;
 
-// With `floors` the mesh says itself which parts stay (see Forge.solid).
-export function ironPaint({ floors = false, ...more } = {}) {
-  const m = new T.MeshLambertMaterial({ vertexColors: true, ...more });
+// The mesh says itself which parts always stay (see Forge.solid).
+export function ironPaint() {
+  const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     s.uniforms.uReach = reach;
-    if (floors) s.vertexShader = `attribute float whole;\nvarying float vWhole;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWhole = whole;')}`;
-    s.fragmentShader = `uniform float uReach;\n${floors ? 'varying float vWhole;\n' : ''}${holes}\n${s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (${floors ? 'vWhole < .5 && ' : ''}(length(vViewPosition) / max(uReach, .01) - .55) / .2 < grid(gl_FragCoord.xy)) discard;`)}`;
+    s.vertexShader = `attribute float whole;\nvarying float vWhole;\n${s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWhole = whole;')}`;
+    s.fragmentShader = `uniform float uReach;\nvarying float vWhole;\n${holes}\n${s.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (vWhole < .5 && (length(vViewPosition) / max(uReach, .01) - .55) / .2 < grid(gl_FragCoord.xy)) discard;`)}`;
   };
-  m.customProgramCacheKey = () => `iron${floors}`;
+  m.customProgramCacheKey = () => 'iron';
   return m;
 }

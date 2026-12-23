@@ -85,10 +85,46 @@ const LOOK = {
   ink: 0x14121f, cream: 0xfdf8ea, shade: 0x14121f, map: null,
 };
 
+const UNIFORMS = ['flat_', 'lit', 'nor', 'mark', 'size', 'sheet', 'pad', 'pitch', 'outline_', 'cut', 'line_', 'shine', 'deep', 'tone', 'ink', 'cream', 'shade', 'map', 'mapped'];
+
+// Lends the game's renderer and gives it back exactly as it was.
+function borrow(r) {
+  const was = {
+    target: r.getRenderTarget(), color: r.getClearColor(new T.Color()), alpha: r.getClearAlpha(), auto: r.autoClear,
+    tone: r.toneMapping, on: r.shadowMap.enabled, type: r.shadowMap.type,
+  };
+  r.autoClear = true;
+  r.toneMapping = T.NoToneMapping;
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = T.PCFShadowMap;
+  r.setClearColor(0, 0);
+  return () => {
+    r.setRenderTarget(was.target);
+    r.setClearColor(was.color, was.alpha);
+    r.autoClear = was.auto;
+    r.toneMapping = was.tone;
+    r.shadowMap.enabled = was.on;
+    r.shadowMap.type = was.type;
+  };
+}
+
+// The pixels of a plate as a canvas.
+function develop(r, plate, W, H) {
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const img = new ImageData(W, H);
+  r.readRenderTargetPixels(plate, 0, 0, W, H, new Uint8Array(img.data.buffer));
+  c.getContext('2d', { willReadFrequently: true }).putImageData(img, 0, 0);
+  return c;
+}
+
+// -> print({ root, camera, w, h, sun, only }, look), which hands back a canvas.
+// `only(mesh)` leaves out the rest, `look` is any part of LOOK.
 export function makePrinter(renderer) {
   const quad = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
     vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false, blending: T.NoBlending,
-    uniforms: Object.fromEntries(['flat_', 'lit', 'nor', 'mark', 'size', 'sheet', 'pad', 'pitch', 'outline_', 'cut', 'line_', 'shine', 'deep', 'tone', 'ink', 'cream', 'shade', 'map', 'mapped'].map((k) => [k, { value: null }])),
+    uniforms: Object.fromEntries(UNIFORMS.map((k) => [k, { value: null }])),
   }));
   quad.frustumCulled = false;
   const page = new T.Scene().add(quad);
@@ -99,58 +135,14 @@ export function makePrinter(renderer) {
   sunlight.castShadow = true;
   sunlight.shadow.mapSize.set(1024, 1024);
   sunlight.shadow.bias = -0.001;
-  const materials = {
-    black: new T.MeshBasicMaterial({ color: 0 }),
-    flag: new T.MeshBasicMaterial({ color: 0xffffff }),
-    none: new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-    nor: new T.MeshNormalMaterial({ side: T.DoubleSide }),
-    lit: new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide }),
-  };
+  const black = new T.MeshBasicMaterial({ color: 0 });
+  const flag = new T.MeshBasicMaterial({ color: 0xffffff });
+  const none = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  const normal = new T.MeshNormalMaterial({ side: T.DoubleSide });
+  const white = new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide });
 
-  function print({ root, camera, w, h, sun = [-5, 6, 4], only }, look = {}) {
-    const fine = Math.min(1, Math.sqrt(300 / h));
-    const o = { ...LOOK, ...Object.fromEntries(['pitch', 'outline', 'cut', 'line'].map((k) => [k, LOOK[k] * fine])), ...look };
-    const pad = Math.ceil((o.outline + o.cut) * h) + 3;
-    const W = Math.ceil(w) + pad * 2;
-    const H = Math.ceil(h) + pad * 2;
-    const r = renderer;
-    const was = {
-      target: r.getRenderTarget(), color: r.getClearColor(new T.Color()), alpha: r.getClearAlpha(), auto: r.autoClear,
-      tone: r.toneMapping, on: r.shadowMap.enabled, type: r.shadowMap.type,
-    };
-    r.autoClear = true;
-    r.toneMapping = T.NoToneMapping;
-    r.shadowMap.enabled = true;
-    r.shadowMap.type = T.PCFShadowMap;
-    r.setClearColor(0, 0);
-    const home = root.parent;
-    scene.add(root);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    root.updateMatrixWorld(true);
-    camera.updateMatrixWorld();
-
-    const kept = [];
-    root.traverse((m) => {
-      if (m.isMesh) kept.push({ m, material: m.material, visible: m.visible, cast: m.castShadow, take: m.receiveShadow, ink: isInk(m) });
-    });
-    const targets = [];
-    const plate = () => {
-      const t = new T.WebGLRenderTarget(w, h, { samples: 4, type: T.HalfFloatType });
-      targets.push(t);
-      r.setRenderTarget(t);
-      r.render(scene, camera);
-      return t.texture;
-    };
-    if (only) for (const k of kept) k.m.visible &&= only(k.m);
-    scene.add(flood);
-    const flat = plate();
-    for (const k of kept) k.m.material = k.ink && k.m.name !== 'face' ? materials.flag : materials.black;
-    const mark = plate();
-    scene.remove(flood);
-    for (const k of kept) k.m.material = k.ink ? materials.none : materials.nor;
-    const nor = plate();
-    // Light what the lens sees: welded models have no honest bounding box.
+  // Lights what the lens sees: welded models have no honest bounding box.
+  function aimSun(root, camera, sun) {
     const ahead = camera.getWorldDirection(new T.Vector3());
     const far = Math.max(0.5, root.getWorldPosition(new T.Vector3()).sub(camera.position).dot(ahead));
     const at = camera.position.clone().addScaledVector(ahead, far);
@@ -160,53 +152,76 @@ export function makePrinter(renderer) {
     sunlight.shadow.normalBias = reach * 0.006;
     Object.assign(sunlight.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.05, far: reach * 4 });
     sunlight.shadow.camera.updateProjectionMatrix();
+  }
+
+  // Four plates of one pose: its colours, what is ink, which way it faces, and
+  // the sun on it. `plate()` takes the picture.
+  function expose({ root, camera, sun, only }, plate) {
+    const meshes = [];
+    root.traverse((m) => {
+      if (m.isMesh) meshes.push({ m, material: m.material, visible: m.visible, castShadow: m.castShadow, receiveShadow: m.receiveShadow, ink: isInk(m) });
+    });
+    const dress = (pick) => {
+      for (const k of meshes) k.m.material = pick(k);
+    };
+    if (only) for (const { m } of meshes) m.visible &&= only(m);
+    scene.add(flood);
+    const flat = plate();
+    dress(({ m, ink }) => (ink && m.name !== 'face' ? flag : black));
+    const mark = plate();
+    scene.remove(flood);
+    dress(({ ink }) => (ink ? none : normal));
+    const nor = plate();
+    aimSun(root, camera, sun);
     scene.add(sunlight, sunlight.target);
-    for (const k of kept) {
-      k.m.material = k.ink ? materials.none : materials.lit;
-      k.m.castShadow = k.m.receiveShadow = !k.ink;
-    }
+    dress(({ ink }) => (ink ? none : white));
+    for (const { m, ink } of meshes) m.castShadow = m.receiveShadow = !ink;
     const lit = plate();
     scene.remove(sunlight, sunlight.target);
-    for (const { m, material, visible, cast, take } of kept) Object.assign(m, { material, visible, castShadow: cast, receiveShadow: take });
+    for (const { m, material, visible, castShadow, receiveShadow } of meshes) Object.assign(m, { material, visible, castShadow, receiveShadow });
+    return { flat_: flat, mark, nor, lit };
+  }
+
+  return function print({ root, camera, w, h, sun = [-5, 6, 4], only }, look = {}) {
+    const fine = Math.min(1, Math.sqrt(300 / h));
+    const o = { ...LOOK, ...Object.fromEntries(['pitch', 'outline', 'cut', 'line'].map((k) => [k, LOOK[k] * fine])), ...look };
+    const pad = Math.ceil((o.outline + o.cut) * h) + 3;
+    const W = Math.ceil(w) + pad * 2;
+    const H = Math.ceil(h) + pad * 2;
+    const giveBack = borrow(renderer);
+    const home = root.parent;
+    scene.add(root);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    root.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+
+    const targets = [];
+    const plates = expose({ root, camera, sun, only }, () => {
+      const t = new T.WebGLRenderTarget(w, h, { samples: 4, type: T.HalfFloatType });
+      targets.push(t);
+      renderer.setRenderTarget(t);
+      renderer.render(scene, camera);
+      return t.texture;
+    });
     if (home) home.add(root);
     else scene.remove(root);
 
-    const u = quad.material.uniforms;
     const set = {
-      flat_: flat, lit, nor, mark, size: new T.Vector2(w, h), sheet: new T.Vector2(W, H), pad, pitch: o.pitch * h, outline_: o.outline * h, cut: o.cut * h,
+      ...plates, size: new T.Vector2(w, h), sheet: new T.Vector2(W, H), pad, pitch: o.pitch * h, outline_: o.outline * h, cut: o.cut * h,
       line_: o.line ? Math.max(0.75, o.line * h) : 0, shine: o.shine, deep: o.deep && !o.map ? 1 : 0, tone: new T.Vector2(...o.tone),
       ink: paint(o.ink), cream: paint(o.cream), shade: paint(o.shade), mapped: o.map ? 1 : 0,
       map: new T.Matrix3().fromArray((o.map || [0, 0, 0]).flatMap((c) => paint(c).toArray())),
     };
-    for (const k of Object.keys(set)) u[k].value = set[k];
+    for (const k of UNIFORMS) quad.material.uniforms[k].value = set[k];
     const out = new T.WebGLRenderTarget(W, H, { depthBuffer: false });
     targets.push(out);
-    r.setRenderTarget(out);
-    r.render(page, eye);
-    const c = document.createElement('canvas');
-    c.width = W;
-    c.height = H;
-    const img = new ImageData(W, H);
-    r.readRenderTargetPixels(out, 0, 0, W, H, new Uint8Array(img.data.buffer));
-    c.getContext('2d', { willReadFrequently: true }).putImageData(img, 0, 0);
-    for (const t of targets) t.dispose();
-    r.setRenderTarget(was.target);
-    r.setClearColor(was.color, was.alpha);
-    r.autoClear = was.auto;
-    r.toneMapping = was.tone;
-    r.shadowMap.enabled = was.on;
-    r.shadowMap.type = was.type;
+    renderer.setRenderTarget(out);
+    renderer.render(page, eye);
+    const c = develop(renderer, out, W, H);
     c.pad = pad;
+    for (const t of targets) t.dispose();
+    giveBack();
     return c;
-  }
-
-  return {
-    print,
-    dispose() {
-      quad.geometry.dispose();
-      quad.material.dispose();
-      sunlight.dispose();
-      for (const m of Object.values(materials)) m.dispose();
-    },
   };
 }

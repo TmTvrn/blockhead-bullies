@@ -1,6 +1,6 @@
 // Hanging from something, or leaning against it: hooks, swings, cables, slings.
 import { clamp01, clampSym, ease, mix, wrapAngle } from '../../../core/math.js';
-import { beat } from '../../kit/builder.js';
+import { beat } from '../../kit/curves.js';
 import { PAIR, both } from '../pose.js';
 
 const { sin, cos, abs, max, exp, atan2 } = Math;

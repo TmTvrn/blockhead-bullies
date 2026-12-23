@@ -3,37 +3,20 @@
 import * as T from 'three';
 import { mix } from '../../core/math.js';
 import { makeAir } from './air.js';
-import { cutChunk, cutPlank } from './chunk.js';
-import { cutCloud, dropShadows, makeDrop } from './drop.js';
+import { within } from './batch.js';
+import { cutCloud } from './cloud.js';
+import { dropShadows, makeDrop } from './drop.js';
+import { OURS, layGround } from './ground.js';
 import { hisRoom, waysOf } from './lie.js';
 import { makePrint } from './print.js';
 import { dyeAt } from './script.js';
+import { Sheet, chance, reach } from './shape.js';
 import { makeTornHill, wound } from './torn.js';
-import { Atlas, Sheet, dice, reach } from './shape.js';
-
-// Farther off than this a scallop is a few pixels wide.
-const COUNTABLE = 68;
-
-export const OURS = new Set(['lawn', 'stone', 'clay', 'plank']);
-
-// Ground, one mesh for every patch of country, all in one material.
-export function layGround(solids, lie, paper) {
-  const bodies = new Atlas(62);
-  const laces = new Atlas(62);
-  for (const s of solids) {
-    const to = { body: bodies.at(s.x, s.z), lace: laces.at(s.x, s.z) };
-    // Somebody lives under this one. Its walls and roof hang on nothing.
-    const slab = s.role === 'roof' || (s.role === 'cave' && s.skin === 'stone');
-    if (s.skin === 'plank') cutPlank(to.body, s);
-    else cutChunk(to, s, { slab, foot: s.held === 'root' && !slab ? lie(s.x, s.z) - 1 : null });
-  }
-  return { bodies: bodies.meshes(paper, 'ground'), laces: laces.meshes(paper, 'lace') };
-}
 
 // Clouds keep to both sides of the way and leave the north to the castle.
 function hangClouds(course) {
   const sheet = new Sheet();
-  const roll = dice(23);
+  const roll = chance(23);
   const way = waysOf(course);
   const his = hisRoom(course);
   const end = way.at(-1);
@@ -67,13 +50,15 @@ export function makeLand(ctx) {
   const still = course.solids.filter((s) => OURS.has(s.skin) && !s.path && s.swap === undefined);
   const torn = course.things.filter((o) => o.kind === 'hill');
   const paper = new T.MeshLambertMaterial({ vertexColors: true, map });
+  // These move, so they are not in the batch and need a program of their own.
+  const loose = paper.clone();
   const near = new T.Group();
-  const { bodies, laces } = layGround([...still, ...torn.map(wound)], drop.lie, paper);
-  near.add(...bodies, ...laces);
+  const ground = layGround([...still, ...torn.map(wound)], drop.lie, paper);
+  near.add(...ground.bodies, ...ground.laces);
   shade(near);
-  for (const m of laces) m.castShadow = false;
+  for (const m of ground.laces) m.castShadow = false;
   const hills = torn.map((data) => {
-    const view = makeTornHill(data, paper);
+    const view = makeTornHill(data, loose);
     shade(view.root);
     root.add(view.root);
     return { view, at: course.things.indexOf(data) };
@@ -109,13 +94,9 @@ export function makeLand(ctx) {
     },
     frame(camera) {
       air.frame(camera);
-      // Half circles nobody could count, and fields the mist has swallowed.
-      const within = (m, d) => {
-        const { center, radius } = m.geometry.boundingSphere;
-        m.visible = camera.position.distanceTo(center) - radius < d;
-      };
-      for (const m of laces) within(m, COUNTABLE);
-      for (const m of cloth) within(m, lights.now.far);
+      ground.look(camera.position);
+      // Fields the mist has swallowed. A few more, so none goes while he looks.
+      for (const m of cloth) within(m, camera.position, lights.now.far + 80);
     },
   };
 }

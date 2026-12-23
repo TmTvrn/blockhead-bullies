@@ -1,7 +1,7 @@
 // At ease, never at rest: what he does with nothing to hit, and the grin for a
 // friend who is free.
 import { clampSym, mix } from '../../../core/math.js';
-import { beat } from '../../kit/builder.js';
+import { beat } from '../../kit/curves.js';
 import { both } from '../pose.js';
 import { JOY } from '../motion.js';
 

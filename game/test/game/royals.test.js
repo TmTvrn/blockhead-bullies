@@ -43,7 +43,7 @@ test('what he winds up for is what he does, in every round', () => {
     let told = null;
     run(s, 40, () => {
       s.hero.hp = 6;
-      if (boss.phase === 'wind' && !told) told = boss.act === 'pair' ? 'lane' : boss.act;
+      if (boss.phase === 'wind' && !told) told = boss.mode;
       if (boss.phase === 'wind' || !told) return;
       seen.add(told);
       const done = ['punch', 'strike'].includes(boss.phase) ? 'lane' : boss.phase;

@@ -1,11 +1,11 @@
 // Shared by the royal household and the building crew: arms and legs with two
 // bones, block hands, and faces that are drawn one mood at a time.
 import * as T from 'three';
-import {PI,max,min,ink,facePaint,shape} from './builder.js';
+import {ink,facePaint,shape} from './builder.js';
+import {max,min} from './curves.js';
 
 export const wine=0xb3141f,navy=0x1129b8;
-export const mix=(a,b,u)=>a+(b-a)*u;
-export const flip=p=>p.map((v,i)=>i%2?v:-v);
+const flip=p=>p.map((v,i)=>i%2?v:-v);
 // The same cut on both sides of the nose.
 export const pair=(p,color=ink,z=0)=>[[color,p,z],[color,flip(p),z]];
 
@@ -48,4 +48,4 @@ export const mitt=(color,s,k=1)=>({box})=>{
   box(color,0,.17*k,0,.34*k,.3*k,.3*k);
   box(color,-s*.22*k,.13*k,.04*k,.13*k,.2*k,.16*k,0,0,s*.3);
 };
-export {PI};
+export const shoe=(color,s=1)=>({box})=>{box(ink,0,.05*s,.08*s,.34*s,.1*s,.52*s);box(color,0,.17*s,.05*s,.3*s,.16*s,.42*s);};

@@ -5,12 +5,13 @@ import * as T from 'three';
 import { clamp01, ease, mix } from '../../core/math.js';
 import { FINALE as F } from '../../game/beats.js';
 import { SNORE } from '../../game/hums/hums.js';
-import { Soup } from '../../actors/natives/bake.js';
+import { Soup, bend } from '../../actors/natives/soup.js';
 import { BACK, SHAPE, TIP, arm, bubble, cheeks, eye, hill, moss, mouth, mouthAt, puff, skin, sprout, tip } from '../../actors/natives/oom.js';
+import { Sight } from './sight.js';
 
 const { sin, cos, PI, min, max, hypot, exp, floor } = Math;
 // The middle of the fortress. Everything here is measured from it.
-export const HEAD = { x: 0, y: 80, z: -727 };
+const HEAD = { x: 0, y: 80, z: -727 };
 // Farther than this he is drawn nearer and smaller, together with his hat.
 const LANDMARK = 235;
 // While somebody climbs on him he holds his breath.
@@ -56,9 +57,12 @@ export function makeOom({ course, reduce }) {
   root.add(flesh);
 
   const ear = Float32Array.from({ length: 24 }, (_, i) => EAR.asleep[floor(i / 3) % 4][i % 3] * (i > 11 && i % 3 === 0 ? -1 : 1));
+  const chains = [ear.subarray(0, 12), ear.subarray(12)];
   const speed = new Float32Array(24);
   const hand = [...NAP];
   const line = new Float32Array(9 * 3);
+  const collar = line.subarray(12, 18);
+  const end = line.subarray(15);
   const m = new T.Matrix4();
   const at = new T.Vector3();
   const quat = new T.Quaternion();
@@ -71,8 +75,7 @@ export function makeOom({ course, reduce }) {
   let stir = 9;
   let calm = 0;
   let near = 0;
-  const view = new T.Frustum();
-  const all = new T.Sphere();
+  const sight = new Sight();
 
   const lay = (g, x, y, z, s, rx = 0, ry = 0, rz = 0) => soup.add(g, m.compose(at.set(x, y, z), quat.setFromEuler(turn.set(rx, ry, rz)), size.setScalar(s)));
   const stick = (g) => soup.add(g, m.identity());
@@ -132,19 +135,10 @@ export function makeOom({ course, reduce }) {
       }
     }
     for (let e = 0; e < 2; e++) {
-      for (let i = 0; i < 9; i++) {
-        const u = min(2.9999, i * 3 / 8);
-        const j = floor(u);
-        const f = u - j;
-        for (let k = 0; k < 3; k++) {
-          const p = (n) => ear[(e * 4 + max(0, min(3, n))) * 3 + k];
-          const [a, b, c, d] = [p(j - 1), p(j), p(j + 1), p(j + 2)];
-          line[i * 3 + k] = b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
-        }
-      }
-      soup.tube(line, 5, 21, 17, () => back, 9);
-      soup.tube(line.subarray(12, 18), 2, 18, 17.4, () => band, 9);
-      soup.tube(line.subarray(15), 4, 16.4, 12, () => back, 9);
+      bend(chains[e], line);
+      soup.tube(line, 5, 21, 17, back, 9);
+      soup.tube(collar, 2, 18, 17.4, band, 9);
+      soup.tube(end, 4, 16.4, 12, back, 9);
       const i = e * 12 + 9;
       lay(tip(), ear[i], ear[i + 1], ear[i + 2], 1);
     }
@@ -220,9 +214,9 @@ export function makeOom({ course, reduce }) {
       const k = min(1, LANDMARK / hypot(HEAD.x - x, HEAD.y - y, HEAD.z - z));
       root.position.set(x + (HEAD.x - x) * k, y + (HEAD.y - y) * k, z + (HEAD.z - z) * k);
       root.scale.setScalar(k);
-      all.center.set(0, -60, -40).multiplyScalar(k).add(root.position);
-      all.radius = 245 * k;
-      root.visible = view.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsSphere(all);
+      sight.look(camera);
+      const p = root.position;
+      root.visible = sight.sees(p.x, p.y - 60 * k, p.z - 40 * k, 245 * k);
     },
     event(e) {
       if (e.type === 'oomStir' && !e.finale) stir = 0;

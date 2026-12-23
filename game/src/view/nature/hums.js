@@ -1,10 +1,12 @@
 // The Hums on screen, with whatever holds them. All of it is one mesh, written
 // fresh each frame, plus one for the glass.
 import * as T from 'three';
-import { Soup } from '../../actors/natives/bake.js';
+import { Soup } from '../../actors/natives/soup.js';
 import { cage, glass } from '../../actors/natives/cage.js';
-import { Hum, breedOf } from '../../actors/natives/hum.js';
+import { breedOf } from '../../actors/natives/breeds.js';
+import { Hum } from '../../actors/natives/hum.js';
 import { prop } from '../../actors/natives/props.js';
+import { Sight } from './sight.js';
 
 const { PI, sin, cos, min, max, hypot } = Math;
 const FAR = 64;
@@ -55,9 +57,7 @@ export function makeHums({ course, reduce }) {
   const roofed = list.map((h) => course.solids.some((s) => s.role === 'cave' && hypot(s.x - h.x, s.z - h.z) < 6));
   const shown = {};
   const bits = [];
-  const view = new T.Frustum();
-  const whole = new T.Matrix4();
-  const ball = new T.Sphere();
+  const sight = new Sight();
   const m = new T.Matrix4();
   const base = new T.Matrix4();
   const at = new T.Vector3();
@@ -88,11 +88,13 @@ export function makeHums({ course, reduce }) {
 
   // The room he has made himself. It stays when he has gone.
   function drawRoom(h) {
-    place(base, h.home.x, h.home.y, h.home.z, 0, h.home.yaw, 0, 1);
     const anchor = h.kind === 'anchor';
     // Freed, the chain goes home without him.
     if (anchor && h.free && h.state !== 'pop') return;
     const up = anchor && h.free ? 13 * h.age ** 2 : 0;
+    // Hers reaches out along the cables.
+    if (!sight.sees(h.home.x, h.home.y + 3 + up, h.home.z, h.kind === 'knitter' ? 18 : 9)) return;
+    place(base, h.home.x, h.home.y, h.home.z, 0, h.home.yaw, 0, 1);
     const loose = h.kind === 'painter' && !roofed[h.index];
     for (const [kind, x, y, z, yaw] of loose ? LEAN : HOBBY[h.kind].set) soup.add(prop(kind), place(m, x, y + up, z, loose && y ? -0.22 : 0, yaw, 0, 1).premultiply(base));
     if (anchor) for (let i = 0; i < 18; i++) soup.add(prop('bigLink'), place(m, 0, 2.16 + i * 0.36 + up, 0, PI / 2, i % 2 * PI / 2, 0, 1).premultiply(base));
@@ -206,16 +208,14 @@ export function makeHums({ course, reduce }) {
     frame(camera, stage, t, dt) {
       soup.begin();
       panes.begin();
-      view.setFromProjectionMatrix(whole.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      sight.look(camera);
       stage.hums.list.forEach((h, i) => {
         const eye = camera.position;
         if (HOBBY[h.kind] && hypot(h.home.x - eye.x, h.home.y - eye.y, h.home.z - eye.z) < FAR * 0.7) drawRoom(h);
         if (h.state === 'gone') return;
         const d = hypot(h.x - camera.position.x, h.y - camera.position.y, h.z - camera.position.z);
         const s = h.large ? LARGE : 1;
-        ball.center.set(h.x, h.y + s, h.z);
-        ball.radius = 1.9 * s;
-        if (d > FAR || !view.intersectsSphere(ball)) return;
+        if (d > FAR || !sight.sees(h.x, h.y + s, h.z, 1.9 * s)) return;
         Object.assign(shown, { x: h.x, y: h.y, z: h.z, yaw: h.yaw, mood: h.mood, squash: h.squash, spin: h.spin, roll: h.roll, scale: h.scale, lookX: h.lookX, lookY: h.lookY });
         const caged = h.held && h.held !== 'scene' && !h.free;
         if (caged) shown.y += h.kind === 'dancer' ? 0.42 : 0.14 * s;

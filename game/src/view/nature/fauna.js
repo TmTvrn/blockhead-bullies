@@ -1,21 +1,22 @@
 // Animals, up in the air and down in the grass, all in one mesh. They are here
 // to be startled, to come back, and to be glad when somebody is free.
 import * as T from 'three';
+import { dice, wrapAngle } from '../../core/math.js';
 import { floorAt } from '../../game/course/solids.js';
-import { Soup } from '../../actors/natives/bake.js';
+import { Soup } from '../../actors/natives/soup.js';
 import { beast } from '../../actors/natives/beasts.js';
-import { clearing, dice, inside } from './flora.js';
+import { clearing, inside } from './garden.js';
+import { Sight } from './sight.js';
 
 const { PI, sin, cos, min, max, abs, hypot, atan2, floor } = Math;
 const FAR = { drift: 72, loll: 55, eek: 38 };
 const FLOCK = 13;
-const wrap = (a) => atan2(sin(a), cos(a));
 
 // Somewhere to live for each of them.
 function settle(course) {
   const list = [];
   const free = clearing(course);
-  const roll = dice(77);
+  const roll = dice(77 * 7919 + 13);
   course.solids.forEach((s, n) => {
     if (s.skin !== 'lawn' || s.path || s.swap !== undefined || s.gx || s.gz) return;
     const wide = Math.sqrt(abs(s.poly.reduce((a, [x, z], i) => a + x * s.poly[(i + 1) % s.poly.length][1] - z * s.poly[(i + 1) % s.poly.length][0], 0)) / 2);
@@ -59,10 +60,14 @@ function settle(course) {
 export function makeFauna({ course, reduce }) {
   const root = new T.Group();
   const list = settle(course);
-  const soup = new Soup(9000, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  soup.mesh.name = 'fauna';
+  const paint = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  // Jellies hang over the drop and have nothing to throw a shadow on.
+  const soup = new Soup(5000, paint);
+  const air = new Soup(5000, paint);
+  soup.mesh.name = air.mesh.name = 'fauna';
   soup.mesh.castShadow = true;
-  root.add(soup.mesh);
+  root.add(soup.mesh, air.mesh);
+  const sight = new Sight();
   const flock = Array.from({ length: FLOCK }, (_, i) => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, i }));
   const lead = { x: 0, y: 0, z: 0, fear: 0, joy: 0, to: null };
   const m = new T.Matrix4();
@@ -74,9 +79,14 @@ export function makeFauna({ course, reduce }) {
   const under = {};
   const place = (o, x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) => o.compose(at.set(x, y, z), quat.setFromEuler(turn.set(rx, ry, rz, 'YXZ')), size.set(sx, sy, sz));
 
+  // They go on living out of the picture, but nobody paints them there.
+  const draw = (to, kind, how) => {
+    const e = how.elements;
+    if (sight.sees(e[12], e[13], e[14], 4)) to.add(beast(kind), how);
+  };
   const bully = (stage, x, y, z, r) => stage.foes.some((f) => !f.dead && !f.doomed && !f.sleep && abs(f.y - y) < 5 && hypot(f.x - x, f.z - z) < r);
   const turnTo = (o, yaw, k, dt) => {
-    o.yaw += wrap(yaw - o.yaw) * min(1, k * dt);
+    o.yaw += wrapAngle(yaw - o.yaw) * min(1, k * dt);
   };
 
   const live = {
@@ -89,9 +99,9 @@ export function makeFauna({ course, reduce }) {
       const s = o.size;
       const tilt = reduce ? 0 : 0.1 * sin(t * 0.6 + o.phase);
       place(m, x, y, o.home.z, tilt, o.yaw + t * 0.1, tilt * 0.7, s * (1 + 0.1 * p), s * (1 - 0.13 * p), s * (1 + 0.1 * p));
-      soup.add(beast('bell'), m);
+      draw(air, 'bell', m);
       place(m, x, y + 0.05, o.home.z, tilt * 1.8 + 0.1 * sin(o.beat - 1), o.yaw + t * 0.1, tilt, s, s * (1 + 0.16 * sin(o.beat - 0.8)), s);
-      soup.add(beast('arms'), m);
+      draw(air, 'arms', m);
     },
     loll(o, stage, t, dt) {
       const h = stage.hero;
@@ -111,7 +121,7 @@ export function makeFauna({ course, reduce }) {
       const q = 1 - 0.42 * o.shut;
       const shake = o.shut > 0.5 ? 0.02 * sin(t * 44) : 0;
       place(m, o.x + shake, o.y + 0.9 * sin(PI * o.hop), o.z, look ? -0.06 : 0.03 * w, o.yaw, 0.03 * sin(t * 1.1 + o.phase), 1 + 0.12 * o.shut, q * (1 + 0.03 * w), (1 - 0.22 * o.shut) * (1 - 0.04 * w));
-      soup.add(beast('loll'), m);
+      draw(soup, 'loll', m);
     },
     eek(o, stage, t, dt) {
       const h = stage.hero;
@@ -165,7 +175,7 @@ export function makeFauna({ course, reduce }) {
       const shake = o.mode === 'hide' ? 0.014 * sin(t * 50 + o.phase) : 0;
       const q = 1 - o.low + (go ? step * 0.5 : 0);
       place(m, o.x + shake, o.y + max(0, step) + 1.1 * abs(sin(PI * 2 * o.hop)), o.z, 0, o.yaw, 0.1 * sin(t * 13 + o.phase) * (go ? 1 : 0), 1.1 * (1 + 0.4 * o.low), 1.1 * q, 1.1 * (1 + 0.4 * o.low));
-      soup.add(beast('eek'), m);
+      draw(soup, 'eek', m);
     },
   };
 
@@ -197,8 +207,8 @@ export function makeFauna({ course, reduce }) {
       if (hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) < 7) continue;
       const flap = sin(t * (9 + f.i % 3) + k) * 0.75 + 0.15;
       place(m, f.x, f.y, f.z, max(-0.7, min(0.7, -f.vy * 0.09)), atan2(f.vx, f.vz), max(-0.6, min(0.6, -0.05 * f.vx)), 0.85);
-      soup.add(beast('flit'), m);
-      for (const s of [-1, 1]) soup.add(beast('wing'), place(n, 0, 0, 0, 0, 0, s * flap, s, 1, 1).premultiply(m));
+      draw(soup, 'flit', m);
+      for (const s of [-1, 1]) draw(soup, 'wing', place(n, 0, 0, 0, 0, 0, s * flap, s, 1, 1).premultiply(m));
     }
   }
 
@@ -213,10 +223,13 @@ export function makeFauna({ course, reduce }) {
     update() {},
     frame(camera, stage, t, dt) {
       const { x, y, z } = camera.position;
+      sight.look(camera);
       soup.begin();
+      air.begin();
       for (const o of list) if (hypot(o.x - x, o.y - y, o.z - z) < FAR[o.kind]) live[o.kind](o, stage, t, dt);
       if (list.length) fly(stage, camera.position, t, dt);
       soup.end();
+      air.end();
     },
     event(e) {
       if (e.type === 'humFree') {

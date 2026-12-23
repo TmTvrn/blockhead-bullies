@@ -28,7 +28,7 @@ const ACTS={
   bomb:{blows:['pop']},
   imp:{blows:['','drop']},
   achoo:{blows:['','fan']},
-  king:{blows:['jab','hook','flat','spin']},
+  king:{phases:['wind','punch','roar','leap','slam','spin','tug'],blows:['lane','slam','spin']},
   nut:{phases:['laugh','panic','bicker','bonk'],blows:[]},
   bolt:{phases:['laugh','panic','bicker','bonk'],blows:[]},
   crane:{phases:['wind','strike','lift','stuck','free','stomp','roar','reel','haywire'],blows:['']},

@@ -3,13 +3,14 @@
 // the roof. It is scenery, so it is cheap: about 700 triangles a tower.
 import * as T from 'three';
 import { ink, primer as P, valley } from '../../core/palette.js';
-import { rng } from './forge.js';
+import { Still } from './batch.js';
+import { Forge, rng } from './forge.js';
 
 const { max, min, round, floor, PI } = Math;
 
 // The town is a crowd in the dark behind the decks. Walls sink into the colour
 // of the evening, deeper down and farther back more of it. The rims do not.
-export function nightPaint(lights) {
+function nightPaint(lights) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   const air = { value: lights.now?.mist || new T.Color(0x2a5f70) };
   m.onBeforeCompile = (s) => {
@@ -98,8 +99,29 @@ const ROOFS = [
   },
 ];
 
-// `hubs` collects the propellers, somebody else turns them.
-export function tower(f, glow, { x, y, z, s = 1, yaw = 0, w = 9, d = 9, h = 30, skin = 'red' }, i, hubs) {
+// `hubs` collects the propellers, turning.js turns them.
+export function makeTown(course, lights, hubs) {
+  const towers = (course.decor || []).filter((o) => o.kind === 'tower');
+  if (!towers.length) return null;
+  const f = new Forge(12000);
+  const glow = new Forge(1024);
+  towers.forEach((o, i) => {
+    f.next();
+    tower(f, glow, o, i, hubs);
+  });
+  const root = new T.Group();
+  const lamps = glow.mesh(new T.MeshBasicMaterial({ vertexColors: true }), { cast: false, receive: false });
+  root.add(new Still(f, nightPaint(lights), { cast: false, receive: false, name: 'town' }), lamps);
+  return {
+    root,
+    update() {
+      // Everybody goes to bed when the morning comes.
+      lamps.visible = (lights.now?.dusk ?? 1) > 0.35;
+    },
+  };
+}
+
+function tower(f, glow, { x, y, z, s = 1, yaw = 0, w = 9, d = 9, h = 30, skin = 'red' }, i, hubs) {
   const R = rng(911 + i * 137);
   const paint = PAINT[skin] || PAINT.red;
   const n = max(3, round(h / 8.2));

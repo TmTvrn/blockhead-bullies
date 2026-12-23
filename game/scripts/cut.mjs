@@ -1,6 +1,6 @@
 // Plays every run the trailer is cut from and writes down when the moment of
 // each clip comes. Run it whenever the way through a place has changed: the
-// test in test/reel.test.js says when.
+// test in test/modes/trailer.test.js says when.
 //   npm run cut
 import { writeFile } from 'node:fs/promises';
 import { MODES } from '../src/modes/index.js';

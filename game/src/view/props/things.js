@@ -2,12 +2,13 @@
 // A kind is a function from (data, ctx) to { root, update(thing, t, dt, stage) }.
 // The root starts at the thing's place and bearing. After that it is yours.
 import * as T from 'three';
-import { bridgeView } from '../works/bridge.js';
-import { clawView } from '../works/claw.js';
-import { cableView, hookView } from './rigging.js';
 import { skit } from '../nature/skit.js';
+import { bridgeView } from './bridge.js';
+import { cableView } from './cable.js';
+import { clawView } from './claw.js';
+import { hookView } from './hook.js';
 
-export const VIEWS = {
+const VIEWS = {
   bridge: bridgeView,
   cable: cableView,
   hill: clawView,

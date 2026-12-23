@@ -1,9 +1,11 @@
 import * as T from 'three';
 import {blue,gold,red} from '../../core/palette.js';
 import {registerMask} from '../faces.js';
-import {PI,sin,cos,half,sides,ramp,ease,beat,recoil,ink} from '../kit/builder.js';
-import {feel,now} from '../kit/feel.js';
-
+import {clamp01,ease} from '../../core/math.js';
+import {ink} from '../kit/builder.js';
+import {PI,sin,cos,max,abs,half,sides,beat,recoil,now} from '../kit/curves.js';
+import {stand} from '../kit/body.js';
+import {feel} from '../kit/feel.js';
 
 // A long shift, a low brow and a full set of blocks for teeth.
 registerMask('thud',{
@@ -51,7 +53,7 @@ export function buildThud(part,body,face){
   }
   let length=-1;
   function stretch(to){
-    if(Math.abs(to-length)<1e-4)return;
+    if(abs(to-length)<1e-4)return;
     length=to;
     for(let i=0;i<at.count;i++)at.setY(i,along[i]*to+off[i]);
     at.needsUpdate=true;
@@ -63,10 +65,10 @@ export function buildThud(part,body,face){
     drum(ink,0,-.06,0,.6,.6,.12,8);
   });
   return (t,k,p,m,w,c)=>{
-    const coil=Math.max(.3,c.extra.coil??1.6),rider=!!c.extra.rider;
+    const coil=max(.3,c.extra.coil??1.6),rider=!!c.extra.rider;
     const wind=k==='wind',strike=k==='strike',slam=k==='slam'||k==='recover',rise=k==='rise',stun=k==='stun';
     // The anchor never moves, so the block is squashed here and not by the cast.
-    body.scale.setScalar(1);body.rotation.set(0,0,0);body.position.set(0,0,0);
+    stand(body);
     let lift=0,tall=1,shake=0,rock=0,peek=0,tip=.05,roll=0,out=0,mood='idle';
     if(wind){
       // Double take, rattle, then up on the spring for a run at it.
@@ -81,9 +83,9 @@ export function buildThud(part,body,face){
       lift=.34*(1-go);tall=1-.09*(1-go)+.17*go;tip=.17-.02*go;
       mood='bellow';
     }else if(slam){
-      const hit=beat(p,0,.06,.11,.27),ring=recoil(ramp((p-.2)/.4),2),smug=ease((p-.36)/.14);
+      const hit=beat(p,0,.06,.11,.27),ring=recoil(clamp01((p-.2)/.4),2),smug=ease((p-.36)/.14);
       tall=1+.17*(1-ease(p/.05))-.27*hit+.06*ring;
-      tip=.15-.23*smug+.1*ease((p-.88)/.12);peek=(.05+.025*Math.abs(sin(p*15)))*smug*(1-ease((p-.88)/.12));
+      tip=.15-.23*smug+.1*ease((p-.88)/.12);peek=(.05+.025*abs(sin(p*15)))*smug*(1-ease((p-.88)/.12));
       roll=.11*smug*(1-ease((p-.88)/.12));
       mood=p<.18?'grit':p<.36?'blink':'smug';
     }else if(rise){
@@ -105,7 +107,7 @@ export function buildThud(part,body,face){
     }
     const joy=k==='laugh'?1:c.extra.joy||0;
     if(joy&&!rider&&!wind&&!strike){
-      const f=feel(t,'laugh',p,c,{rate:9});
+      const f=feel(t,'laugh',p,c,9);
       tall+=(.035-.07*f.ha)*joy;rock+=.022*sin(t*9)*joy;peek+=(.05+.05*f.ha)*joy;roll+=.12*sin(t*3.7)*joy;tip-=.16*f.back*joy;mood=f.mood;
     }else if(k==='idle'&&!rider&&(c.extra.coil??9)<9){
       // Hanging about all day is tiring.
@@ -120,12 +122,12 @@ export function buildThud(part,body,face){
     block.rotation.z=rock;
     block.scale.set(wide,tall,wide);
     // Rocking digs a corner into the floor unless he is lifted by as much.
-    block.position.y+=1.2*Math.abs(sin(rock));
+    block.position.y+=1.2*abs(sin(rock));
     mug.position.set(0,1.08+peek,1.25+out);
     mug.rotation.set(tip,0,roll);
     const deck=block.position.y+TALL*tall-.02,top=TALL+coil;
     spring.position.set(shake*.5,deck,0);
-    stretch(Math.max(.12,top-deck-.08));
+    stretch(max(.12,top-deck-.08));
     plate.position.y=top;
     act(mood);
   };

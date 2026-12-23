@@ -1,7 +1,8 @@
 // Bullies at play, seen from two rooms away. A scene runs until somebody in it
 // spots Pip. Then the Hum is dropped, and once the last bully is down he is free.
-import { GAGS, SKITS, step } from './gags.js';
 import { floorAt } from '../course/solids.js';
+import { GAGS, SKITS, step } from './gags.js';
+import { turn } from './hum.js';
 
 const { sin, cos, atan2, hypot, max, min, PI } = Math;
 const under = {};
@@ -160,6 +161,6 @@ export class Scene {
     h.squash = h.flop < 0.45 ? 0.5 * sin(h.flop * PI / 0.45) : 0;
     const d = hypot(stage.hero.x - h.x, stage.hero.z - h.z);
     h.mood = !down ? 'toss' : (this.alarm + h.index) % 2.6 > 2 && d < 9 ? 'curious' : 'cower';
-    stage.hums.turn(h, atan2(stage.hero.x - h.x, stage.hero.z - h.z), 5, dt);
+    turn(h, atan2(stage.hero.x - h.x, stage.hero.z - h.z), 5, dt);
   }
 }

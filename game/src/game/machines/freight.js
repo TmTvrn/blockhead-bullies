@@ -6,15 +6,15 @@ export class Freight {
     this.list = null;
   }
 
-  // `at(i)` is where the i-th net hangs.
-  ride(s, yaw, at) {
+  // The machine says where its i-th net hangs.
+  ride(s, machine) {
     this.list ||= s.hums.list.filter((h) => this.ids.includes(h.data.id));
     this.list.forEach((h, i) => {
       if (h.free) return;
-      const p = at(i);
+      const { x, y, z, yaw } = machine.net(i);
       h.hold.off = h.target.dead = true;
-      Object.assign(h, { x: p.x, y: p.y, z: p.z });
-      Object.assign(h.home, { x: p.x, y: p.y, z: p.z, yaw });
+      Object.assign(h, { x, y, z });
+      Object.assign(h.home, { x, y, z, yaw });
     });
   }
 

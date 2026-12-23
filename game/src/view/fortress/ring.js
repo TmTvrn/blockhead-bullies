@@ -5,7 +5,7 @@
 // call (and one in the shadow pass) and nothing on the CPU.
 import * as T from 'three';
 import {red,blue,gold,ink,ivory} from '../../core/palette.js';
-import {Bin} from './bin.js';
+import {Forge} from '../works/forge.js';
 
 const {PI,sin,cos,abs,max,min,atan2,hypot,round}=Math;
 const NORTH=1.02,SOUTH=.76,STRIPES=8,HITS=4;
@@ -45,20 +45,21 @@ const move=s=>{
 };
 
 function build(r,posts,gap){
-  const b=new Bin(),angles=postAngles(posts,gap),wrap=a=>(a>PI?a-2*PI:a);
-  const paints=[red,blue].map(k=>new T.Color(k)),stripes=[ivory,red].map(k=>new T.Color(k));
-  // aux: x place in the wave (0 at the sides, 1 due south), y height to sink,
+  const f=new Forge(),aux=[],angles=postAngles(posts,gap),wrap=a=>(a>PI?a-2*PI:a);
+  const paints=[red,blue],stripes=[ivory,red];
+  // aux, four numbers a corner: x place in the wave (0 at the sides, 1 due south), y height to sink,
   // z how freely it swings, w 1 for the part that opens.
   const place=a=>1-min(1,abs(wrap(a))/gap);
   angles.forEach((a,i)=>{
     const h=postHeight(a),w=.3+.13*(h-SOUTH)/(NORTH-SOUTH)-.04,x=r*sin(a),z=r*cos(a);
-    const opens=abs(a)<gap-1e-6?1:0,aux=[place(a),h,0,opens];
-    const part=(y0,y1,s,k)=>b.box(x,(y0+y1)/2,z,s,y1-y0,s,k,{yaw:a,aux});
+    const post=[place(a),h,0,abs(a)<gap-1e-6?1:0];
+    const part=(y0,y1,s,k)=>f.box(k,x,(y0+y1)/2,z,s,y1-y0,s,k,a);
     // The base goes on down past the floor, the ring stands on grass 0.2 lower.
     part(-.32,.1,w*1.3,ink);
     part(.1,h*.83,w,paints[i&1]);
     part(h*.83,h-.17,w*1.12,ink);
     part(h-.17,h,w*1.32,gold);
+    while(aux.length<f.n*12)aux.push(...post);
 
     let step=angles[(i+1)%posts]-a;
     if(step<0)step+=2*PI;
@@ -74,13 +75,14 @@ function build(r,posts,gap){
         const p=at(j/STRIPES),q=at((j+1)/STRIPES);
         for(let k=0;k<4;k++){
           const l=(k+1)%4;
-          b.face([corner(p,k),corner(q,k),corner(q,l),corner(p,l)],stripes[j&1],[p.aux,q.aux,q.aux,p.aux]);
+          f.quad(stripes[j&1],corner(p,k),corner(q,k),corner(q,l),corner(p,l));
+          for(const o of [p,q,q,p,q,p])aux.push(...o.aux);
         }
       }
     }
   });
-  const g=b.geometry();
-  g.deleteAttribute('grain');
+  const g=f.geometry();
+  g.setAttribute('aux',new T.Float32BufferAttribute(aux,4));
   return g;
 }
 

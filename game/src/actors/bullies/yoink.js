@@ -2,11 +2,12 @@ import * as T from 'three';
 import { blue, gold, red } from '../../core/palette.js';
 import { NET } from '../../game/foes/yoink.js';
 import { registerMask } from '../faces.js';
-import { cos, ease, ink, joint, max, PI, ramp, sides, sin } from '../kit/builder.js';
-import { feel, tumble, wear } from '../kit/feel.js';
-import { bar, limb, mitt, mix, navy } from '../kit/limbs.js';
-
-const shoe=(color,s=1)=>({box})=>{box(ink,0,.05*s,.08*s,.34*s,.1*s,.52*s);box(color,0,.17*s,.05*s,.3*s,.16*s,.42*s);};
+import { ease, clamp01, mix } from '../../core/math.js';
+import { ink, joint } from '../kit/builder.js';
+import { cos, max, PI, sides, sin } from '../kit/curves.js';
+import { stand, tumble, wear } from '../kit/body.js';
+import { feel } from '../kit/feel.js';
+import { bar, limb, mitt, navy, shoe } from '../kit/limbs.js';
 
 registerMask('yoink',{ // He has already counted your marbles
   eyes:['arch','peak'],tense:['hook','peak'],side:-1,gasp:0,
@@ -47,12 +48,12 @@ export function buildYoink(part,body,face){
   const grip=new T.Vector3();
   return (t,k,p,m,w,c)=>{
     const f=feel(t,k,p,c),still=c.reduce?.3:1,tug=c.extra.tug||0;
-    body.rotation.set(0,0,0);body.position.set(0,0,0);body.scale.set(1,1,1);
+    stand(body);
     trunk.rotation.set(.1,0,0);head.rotation.set(0,0,0);head.position.y=.78;bag.scale.set(1,1,1);bag.visible=true;
     // Height and pitch of the pole, and how much the net hangs.
     let y=1.3,z=.2,pitch=-2.05,roll=0,puff=1,run=m*sin(t*13),mood=m?'smug':'idle',sink=0;
     if(k==='wind'){
-      const u=ease(p/.6),q=ramp((p-.66)/.34);
+      const u=ease(p/.6),q=clamp01((p-.66)/.34);
       y=mix(1.3,2.05,u);z=mix(.2,-.05,u);pitch=mix(-2.05,-2.45,u)+.03*sin(t*50)*q*still;trunk.rotation.x=-.2*u;mood=p<.35?'smug':p<.7?'chuckle':'angry';
     }else if(k==='strike'){
       const u=p*p;y=mix(2.05,.42,u);z=mix(-.05,.5,u);pitch=mix(-2.45,.1,u);trunk.rotation.x=mix(-.2,.42,u);mood='bellow';puff=1.3;
@@ -70,18 +71,19 @@ export function buildYoink(part,body,face){
     if(k!=='stun')trunk.rotation.z=.05*run;
     if(k==='die')tumble(body,p,c,2.3,.9,.2);
     else if(f.mood)wear(body,f,.2);
-    pole.position.set(.28*(k==='hooded'?0:1),y,z);pole.rotation.set(pitch,k==='wind'||k==='strike'||k==='recover'||k==='hooded'?0:-.35,roll);
+    const hood=k==='hooded';
+    pole.position.set(hood?0:.28,y,z);pole.rotation.set(pitch,k==='wind'||k==='strike'||k==='recover'||hood?0:-.35,roll);
     // The hoop swings level on its way down and hangs open the rest of the time.
-    bag.scale.y=puff;hoop.rotation.x=k==='hooded'?0:k==='recover'?-.1:.12*sin(t*4);
-    const hood=k==='hooded'?1:0;
+    bag.scale.y=puff;hoop.rotation.x=hood?0:k==='recover'?-.1:.12*sin(t*4);
     trunk.position.y=.88-sink;
-    legs.forEach((l,i)=>l.send(sides[i]*.24,.02+.24*max(0,run*sides[i]),-.32*run*sides[i]*(1-.2*i),0,.2,1));
-    arms.forEach((a,i)=>{
-      if(hood){a.at.set(sides[i]*.46,1.5,0);a.send(sides[i]*.85,1.7+.2*sin(t*17+i*2),.4,sides[i],-.4,-.2,0,0,sides[i]*-.4);return;}
+    for(let i=0;i<2;i++){
+      const d=sides[i],a=arms[i];
+      legs[i].send(d*.24,.02+.24*max(0,run*d),-.32*run*d*(1-.2*i),0,.2,1);
+      if(hood){a.at.set(d*.46,1.5,0);a.send(d*.85,1.7+.2*sin(t*17+i*2),.4,d,-.4,-.2,0,0,d*-.4);continue;}
       grip.set(0,0,i?-.2:.4).applyEuler(pole.rotation).add(pole.position);
       a.at.y=.88+.62*cos(trunk.rotation.x);a.at.z=.62*sin(trunk.rotation.x);
-      a.send(grip.x,grip.y-.08,grip.z,sides[i],-.6,-.2,pitch+.4,0,0);
-    });
+      a.send(grip.x,grip.y-.08,grip.z,d,-.6,-.2,pitch+.4,0,0);
+    }
     act(f.mood||mood);
   };
 }

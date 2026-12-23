@@ -1,6 +1,6 @@
 // One primitive for everything you can stand on, bump into or hang from: a
-// convex outline extruded downward from a flat or sloped top. Islands, ramps,
-// bridges, lifts, presses and a fallen Timber are all the same shape.
+// convex outline extruded downward from a flat top. Islands, bridges, lifts,
+// presses and a fallen Timber are all the same shape.
 const { hypot, max, min, abs, sin, cos, PI } = Math;
 
 // Outlines run clockwise seen from above (north is -z), relative to x and z.
@@ -17,48 +17,25 @@ export const disc = (r, n = 18, rz = r) => Array.from({ length: n }, (_, i) => {
   return [r * sin(a), -rz * cos(a)];
 });
 
-// A soft, slightly irregular island. Superellipse with a gentle wobble that
-// stays convex, so the collision outline is exactly the drawn outline.
-export const isle = (w, d, seed = 1, n = 22) => {
-  const pts = Array.from({ length: n }, (_, i) => {
-    const a = i * 2 * PI / n;
-    const s = sin(a);
-    const c = -cos(a);
-    const k = (abs(s) ** 3.2 + abs(c) ** 3.2) ** (-1 / 3.2);
-    const wob = 1 - 0.045 * (1 + sin(a * 2 + seed * 1.7)) - 0.02 * (1 + sin(a * 3 + seed * 2.9));
-    return [w / 2 * k * s * wob, d / 2 * k * c * wob];
-  });
-  return hull(pts);
-};
-
 export const turned = (poly, yaw) => {
   const s = sin(yaw);
   const c = cos(yaw);
   return poly.map(([x, z]) => [x * c + z * s, z * c - x * s]);
 };
 
-function hull(points) {
-  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const half = (list) => {
-    const out = [];
-    for (const q of list) {
-      while (out.length > 1 && cross(out[out.length - 2], out[out.length - 1], q) <= 1e-9) out.pop();
-      out.push(q);
-    }
-    out.pop();
-    return out;
-  };
-  // Lower then upper chain runs clockwise on a map whose z axis points down.
-  return [...half(p), ...half(p.reverse())];
-}
+// Every field anybody ever sets. The loops at the bottom run past all solids
+// many times a tick, and that is quick only as long as they all look the same.
+//   swap    on which beat it is there     slick   nothing for the hands
+//   path    where it goes, `period` seconds for one way, `wake` once he is on it
+const BLANK = {
+  id: '', skin: 'lawn', x: 0, z: 0, top: 0, depth: 1.5, gx: 0, gz: 0, on: true, vx: 0, vy: 0, vz: 0, round: false, seed: 1,
+  poly: null, slick: undefined, held: undefined, act: undefined, role: undefined, part: undefined, prop: undefined, swap: undefined,
+  path: undefined, period: undefined, offset: undefined, move: undefined, wake: undefined, ride: undefined, idle: undefined, foe: undefined, drawer: undefined, cut: undefined,
+};
 
 export class Solid {
   constructor(o) {
-    Object.assign(this, {
-      id: '', skin: 'lawn', x: 0, z: 0, top: 0, depth: 1.5, gx: 0, gz: 0,
-      on: true, vx: 0, vy: 0, vz: 0, round: false, seed: 1,
-    }, o);
+    Object.assign(this, BLANK, o);
     this.shape(this.poly);
   }
 
@@ -102,17 +79,25 @@ export class Solid {
       return best;
     }
     let near = Infinity;
+    let limit = Infinity;
     let ox = 0;
     let oz = 0;
     for (let i = 0; i < poly.length; i++) {
-      const [ax, az] = poly[i];
+      const ax = poly[i][0];
+      const az = poly[i][1];
       const tx = -nz[i];
       const tz = nx[i];
       const u = max(0, min(len[i], (px - ax) * tx + (pz - az) * tz));
       const dx = px - ax - tx * u;
       const dz = pz - az - tz * u;
+      // Squares are cheap. Only what beats the best so far is measured exactly.
+      if (dx * dx + dz * dz > limit) continue;
       const d = hypot(dx, dz);
-      if (d < near) { near = d; ox = dx; oz = dz; }
+      if (d >= near) continue;
+      near = d;
+      limit = d * d * (1 + 1e-9);
+      ox = dx;
+      oz = dz;
     }
     if (out) {
       out.d = near;
@@ -153,7 +138,7 @@ export function floorAt(solids, x, z, y, foot = 0, up = 0.05, out = {}, skip = n
 export function pushOut(solids, b, r, h, step, out) {
   let hits = 0;
   for (const s of solids) {
-    if (!s.on || s.soft) continue;
+    if (!s.on) continue;
     const dx = b.x - s.x;
     const dz = b.z - s.z;
     const far = s.reach + r;
@@ -185,7 +170,7 @@ export function pushOut(solids, b, r, h, step, out) {
 export function ceilingAt(solids, x, z, y, r) {
   let best = Infinity;
   for (const s of solids) {
-    if (!s.on || s.soft) continue;
+    if (!s.on) continue;
     const under = s.topAt(x, z) - s.depth;
     if (under < y || under >= best) continue;
     const dx = x - s.x;

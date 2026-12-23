@@ -3,8 +3,11 @@
 // free. The camera only follows how far along he is.
 import { mix, wrapAngle } from '../../core/math.js';
 import { SWING } from '../tuning.js';
+import { Follow } from './follow.js';
 
-const { sin, cos, hypot, exp, min, max } = Math;
+const { hypot, min, max } = Math;
+// How far ahead of him it looks, in seconds, where that is not the usual.
+const LOOK = { fly: 0.12, cable: 0.42, swing: 0.12 };
 
 export class Rail {
   constructor(points) {
@@ -50,18 +53,20 @@ export class Rail {
     const b = this.points[i + 1];
     out.yaw = a.yaw + wrapAngle(b.yaw - a.yaw) * u;
     out.y = mix(a.y, b.y, u);
-    for (const k of ['pitch', 'dist', 'kill', 'lift', 'hold']) out[k] = mix(a[k], b[k], u);
+    out.pitch = mix(a.pitch, b.pitch, u);
+    out.dist = mix(a.dist, b.dist, u);
+    out.kill = mix(a.kill, b.kill, u);
+    out.lift = mix(a.lift, b.lift, u);
+    out.hold = mix(a.hold, b.hold, u);
     return out;
   }
 }
 
-export class Camera {
+export class Camera extends Follow {
   constructor(rail) {
+    super();
     this.rail = rail;
-    this.spot = { i: 0, u: 0, s: 0 };
     this.want = {};
-    this.fresh = true;
-    Object.assign(this, { yaw: 0, pitch: 0.6, dist: 13, x: 0, y: 0, z: 0, lead: { x: 0, z: 0 }, floor: 0 });
   }
 
   // Looks for Pip anywhere on the line. Used after a respawn or a restart.
@@ -71,59 +76,28 @@ export class Camera {
   }
 
   tick(s, dt) {
-    const h = s.hero;
-    this.rail.project(h.x, h.y, h.z, this.spot.i, this.spot, h.state === 'fly' ? 4 : 2);
-    const want = this.rail.sample(this.spot.i, this.spot.u, this.want);
-    const { boss } = s;
-    const duel = boss && !boss.dead && boss.awake;
-    const v = hypot(h.vx, h.vz);
-    const ahead = h.state === 'fly' ? 0.12 : h.state === 'cable' ? 0.42 : h.state === 'swing' ? 0.12 : 0.26;
-    const lx = v > 1 ? h.vx * ahead : 0;
-    const lz = v > 1 ? h.vz * ahead : 0;
-    // Hold the horizon while he hops. Follow once he lands somewhere new.
-    const rest = h.state !== 'air' && h.state !== 'press' && h.state !== 'hurt' && h.state !== 'fall';
-    if (rest) this.floor = h.y;
-    else this.floor = max(h.y - want.hold, min(h.y + 0.9, this.floor));
+    const { hero: h, boss } = s;
+    const { goal, spot } = this;
+    const { state } = h;
+    this.rail.project(h.x, h.y, h.z, spot.i, spot, state === 'fly' ? 4 : 2);
+    const want = this.rail.sample(spot.i, spot.u, this.want);
+    this.horizon(h, want.hold);
     // The pendulum moves, the horizon does not.
-    if (h.state === 'swing') this.floor = h.swing.hook.y - SWING.yarn;
-    let tx = h.x;
-    let tz = h.z;
-    let ty = this.floor + 1 + want.lift;
-    let { dist } = want;
-    if (duel) {
-      // Both of them, always. Never lower the lens for a hop.
-      // For the last sling it leans towards Pip, who backs away down the screen.
-      const share = boss.phase === 'last' ? 0.36 : 0.4;
-      tx = mix(h.x, boss.x, share);
-      tz = mix(h.z, boss.z, share);
-      ty = boss.home.y + 1.5 + want.lift + (boss.view?.lift || 0);
-      dist += min(5, hypot(h.x - boss.x, h.z - boss.z) * 0.24) + (boss.view?.dist || 0);
+    if (state === 'swing') this.floor = h.swing.hook.y - SWING.yarn;
+    goal.x = h.x;
+    goal.y = state === 'fall' ? this.y : this.floor + 1 + want.lift;
+    goal.z = h.z;
+    goal.dist = want.dist;
+    if (boss && !boss.dead && boss.awake) {
+      this.both(h, boss);
+      // Never lower the lens for a hop.
+      if (state !== 'fall') goal.y = boss.home.y + 1.5 + want.lift + (boss.view?.lift || 0);
     }
-    if (h.state === 'fall') ty = this.y;
-    if (h.state === 'fly') dist += 4.5;
-    if (h.state === 'cable') dist += 2.4;
+    if (state === 'fly') goal.dist += 4.5;
+    if (state === 'cable') goal.dist += 2.4;
     // A little air when he is really moving.
-    dist += 1.1 * s.flow;
-    if (h.state === 'sling') dist += h.stretch * (h.gate.duel ? -2.5 : 2.2);
-    const soft = (rate) => (this.fresh ? 1 : 1 - exp(-rate * dt));
-    this.lead.x += (lx - this.lead.x) * soft(2.4);
-    this.lead.z += (lz - this.lead.z) * soft(2.4);
-    const k = soft(h.state === 'zip' || h.state === 'fly' || h.state === 'cable' ? 12 : 8.5);
-    this.x += (tx + this.lead.x - this.x) * k;
-    this.z += (tz + this.lead.z - this.z) * k;
-    this.y += (ty - this.y) * soft(rest ? 5 : 7);
-    this.yaw += wrapAngle(want.yaw - this.yaw) * soft(1.9);
-    this.pitch += (want.pitch - this.pitch) * soft(1.9);
-    this.dist += (dist - this.dist) * soft(2.2);
-    this.fresh = false;
-  }
-
-  // Eye position for the renderer.
-  eye(out) {
-    const c = cos(this.pitch) * this.dist;
-    out.x = this.x + sin(this.yaw) * c;
-    out.y = this.y + sin(this.pitch) * this.dist;
-    out.z = this.z + cos(this.yaw) * c;
-    return out;
+    goal.dist += 1.1 * s.flow;
+    if (state === 'sling') goal.dist += h.stretch * (h.gate.duel ? -2.5 : 2.2);
+    this.glide(h, dt, want, LOOK[state], state === 'zip' || state === 'fly' || state === 'cable');
   }
 }

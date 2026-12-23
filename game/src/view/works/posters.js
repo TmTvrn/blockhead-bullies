@@ -9,9 +9,17 @@ const { hypot, min, max, floor } = Math;
 const KINDS = 4;
 let sheet = null;
 
+export function makePosters(solids, renderer) {
+  const walls = wallsOf(solids);
+  if (!walls.length) return null;
+  const mesh = posterMesh(walls);
+  hang(mesh, renderer);
+  return mesh;
+}
+
 // Walls of theirs that look at the camera, as { x, y, z, nx, nz, w, h }: the
 // middle of the top edge, which way it looks, how much room there is.
-export function wallsOf(solids) {
+function wallsOf(solids) {
   const out = [];
   for (const s of solids) {
     if (!['red', 'blue', 'gold'].includes(s.skin) || s.part || s.path || s.swap !== undefined || (s.depth || 0) < 3) continue;
@@ -29,7 +37,7 @@ export function wallsOf(solids) {
   return out;
 }
 
-export function posterMesh(walls, seed = 3) {
+function posterMesh(walls, seed = 3) {
   const R = rng(seed);
   const xyz = [];
   const uv = [];
@@ -83,7 +91,7 @@ export function posterMesh(walls, seed = 3) {
 
 // They are printed once, whenever the fonts are there. Until then the walls are
 // bare.
-export async function hang(mesh, renderer) {
+async function hang(mesh, renderer) {
   sheet ??= printPosters(renderer);
   const map = new T.CanvasTexture(await sheet);
   map.colorSpace = T.SRGBColorSpace;

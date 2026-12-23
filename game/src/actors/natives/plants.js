@@ -2,7 +2,7 @@
 // stands still, and what opens. Round and ringed, dark at the foot, cream at
 // the rim, warm in the middle, and drawn from above first.
 import { valley as V } from '../../core/palette.js';
-import { bake } from './bake.js';
+import { bake, shelf } from './bake.js';
 
 const { PI, sin, cos } = Math;
 const WHITE = 0xffffff;
@@ -89,14 +89,8 @@ const PIECES = {
   },
 };
 
-const made = {};
-export const piece = (kind) => {
-  if (!made[kind]) {
-    made[kind] = bake(PIECES[kind]);
-    made[kind].userData.shared = true;
-  }
-  return made[kind];
-};
+const keep = shelf();
+export const piece = (kind) => keep(kind, () => bake(PIECES[kind]));
 
 // A plant is a list of its pieces: which, how many, where they sit and how
 // they move between shut (0) and open (1, a little more while it overshoots).

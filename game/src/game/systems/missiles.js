@@ -1,14 +1,13 @@
 // Whatever flies: blocks, rockets, bombs and loose fists, the bang at the end,
 // and the rings that run along the floor.
-import { mix } from '../../core/math.js';
+import { clampSym, mix, wrapAngle } from '../../core/math.js';
 import { floorAt } from '../course/solids.js';
-import { seek } from '../foes/walker.js';
 import { caughtBlow, clapping } from '../hero/blows.js';
 import { pickUp } from '../hero/carry.js';
 import { sendHome } from '../hero/mitts.js';
 import { CLAP, PIP } from '../tuning.js';
 
-const { sin, atan2, hypot, abs, min, max, PI } = Math;
+const { sin, cos, atan2, hypot, abs, min, max, PI } = Math;
 const under = {};
 // How high over his head Pip holds it.
 const LIFT = { bomb: 1.72, fist: 2.3, rocket: 2.02 };
@@ -88,6 +87,16 @@ function home(s, dt) {
   s.vx = mix(s.vx, dx / l * v, k);
   s.vy = mix(s.vy, dy / l * v, k);
   s.vz = mix(s.vz, dz / l * v, k);
+}
+
+// A rocket turns towards Pip, and never faster than `s.seek`.
+function seek(s, h, dt) {
+  const have = atan2(s.vx, s.vz);
+  const yaw = have + clampSym(wrapAngle(atan2(h.x - s.x, h.z - s.z) - have), s.seek * dt);
+  const v = hypot(s.vx, s.vz);
+  s.vx = sin(yaw) * v;
+  s.vz = cos(yaw) * v;
+  s.y = mix(s.y, h.y + 0.95, min(1, dt * 2.6));
 }
 
 function steer(stage, s, dt) {

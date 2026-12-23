@@ -1,10 +1,11 @@
 import * as T from 'three';
 import {blue,gold,red} from '../../core/palette.js';
 import {registerMask} from '../faces.js';
-import {PI,sin,cos,max,half,sides,ramp,ease,beat,recoil,ink} from '../kit/builder.js';
-import {feel,now,span,tumble,wear} from '../kit/feel.js';
-import {mix,hop} from '../../core/math.js';
-
+import {clamp01,ease,mix,hop} from '../../core/math.js';
+import {ink} from '../kit/builder.js';
+import {PI,sin,cos,max,min,abs,half,sides,beat,recoil,now,span} from '../kit/curves.js';
+import {tumble,wear} from '../kit/body.js';
+import {feel} from '../kit/feel.js';
 
 // He admires himself down the length of his nose.
 registerMask('timber',{
@@ -14,10 +15,12 @@ registerMask('timber',{
 
 const S=1.15,H=S/2,X=new T.Vector3(1,0,0),Y=new T.Vector3(0,1,0);
 // How badly each block was stacked: sideways, fore and aft, twist.
-const SLOP=[[0,0,.05],[.085,-.05,-.13],[-.13,.06,.1],[.1,.02,-.09]];
+const SLOP=[{x:0,z:0,twist:.05},{x:.085,z:-.05,twist:-.13},{x:-.13,z:.06,twist:.1},{x:.1,z:.02,twist:-.09}];
 // Fewer blocks have to try harder to look dangerous.
 const NERVE=[1,2.6,1.7,1.25,1];
-const SWAYS=[[0,-.026],[.19,.05],[.39,-.082]];
+const SWAYS=[{from:0,size:-.026},{from:.19,size:.05},{from:.39,size:-.082}];
+// How far a hole of one block has closed for the j-th block above it.
+const closed=(fallen,j)=>S*(1-clamp01(fallen/.42-j*.17)**2);
 
 export function buildTimber(part,body,face){
   const blocks=[
@@ -48,16 +51,51 @@ export function buildTimber(part,body,face){
   const act=face(blocks[3],S*.97,H+.007);
   const base=new T.Vector3(),step=new T.Vector3(),lie=new T.Vector3(),
     turn=new T.Quaternion(),tip=new T.Quaternion(),spin=new T.Quaternion(),e=new T.Euler();
+  // One block on its neighbour: how it tips, where it slides, how far it
+  // jumps and turns. `n` counts from the bottom, the boss is the one with the face.
+  let ax,az,slide,side,rise,spinY;
+
+  function emote(t,k,p,n,count,boss,f,from){
+    if(f.on){
+      // The laugh starts in his boots and climbs. The quiff does the pointing.
+      const h=t*10-n*1.15;
+      rise=.11*max(0,sin(h));az+=.075*sin(h*.5+.6);spinY=.13*sin(h*.5);
+      ax+=boss?.34*(1-f.back)-.3*f.back:.035*(1-f.back)-.03*f.back;
+    }else if(k==='panic'){slide=.05*sin(t*40+n*2.4);if(boss)spinY=f.look*.8;}
+    else if(k==='fume'){rise=n===0?0:.12*beat(p%.3,.04+n*.02,.1+n*.02,.12+n*.02,.24);az+=.03*sin(t*30+n);}
+    else if(k==='gasp'||k==='notice'){rise=(.1+.16*n/count)*max(0,-f.squash*4)*(n?1:0);if(boss)spinY=f.look;}
+    else if(k==='ouch'){const q=beat(p,-.02+n*.04,.1+n*.04,.25,1);az-=.1*q*sin(from);ax+=.1*q*cos(from);}
+  }
+
+  function poke(p,n,boss){
+    // He has no finger. He has a bottom block.
+    if(!n)slide=.85*beat(p,.36,.5,.55,.76)-.16*span(p,.2,.34,.1);
+    ax+=(boss?.42:.06)*span(p,.3,.75,.16)*(n?1:0);
+  }
+
+  function glance(u){
+    // Nothing to the left, nothing to the right, nothing behind him either.
+    spinY=1.3*beat(u,.02,.1,.2,.26)-1.3*beat(u,.24,.33,.43,.5)+2*PI*ease((u-.55)/.33);
+    rise=.09*beat(u,.55,.6,.82,.9);
+  }
+
+  function takeAim(t,u,n,boss){
+    // Weight back, and the bottom block rattles like a loose tooth.
+    if(!n){slide=-.52*ease((u-.1)/.45)+.06*sin(t*70)*ease((u-.5)/.2);side=.3*sin(u*PI*6)*beat(u,.05,.25,.7,.95);}
+    else ax+=boss?.3*ease(u/.3)-.5*ease((u-.8)/.2):-.03;
+    if(!n)ax-=.09*ease((u-.1)/.45);
+  }
+
   return (t,k,p,m,w,c)=>{
-    const boot=c.mode==='kick',f=feel(t,k,p,c,{rate:8,size:.6}),what=k==='act'?c.extra.act:'';
+    const boot=c.mode==='kick',f=feel(t,k,p,c,8,.6),what=k==='act'?c.extra.act:'';
     const wind=k==='wind'&&!boot,strike=k==='strike'&&!boot,down=k==='down',recover=k==='recover',stun=k==='stun';
-    const count=Math.max(1,Math.min(4,c.extra.blocks??4)),gone=4-count,nerve=NERVE[count];
+    const count=max(1,min(4,c.extra.blocks??4)),gone=4-count,nerve=NERVE[count];
     const drop=c.extra.drop||0,fallen=1-drop;
     const back=wind?ease((p-.61)/.2)+.09*beat(p,.75,.84,.86,1):strike?1-ease(p/.4):0;
     const loose=down?0:strike?1-ease(p/.35):1;
     const fall=strike?half*p**2.5:0;
     const alarm=drop?beat(fallen,.2,.42,.78,1):0;
-    const jolt=drop?recoil(ramp((fallen-.5)/.5),2.5):0;
+    const jolt=drop?recoil(clamp01((fallen-.5)/.5),2.5):0;
     const calm=wind?1-ease(p/.2):strike?0:1;
     // The blend at a phase change must not add a squash to a rigid tower.
     if(!stun&&k!=='die'){body.scale.setScalar(1);body.rotation.set(0,0,0);body.position.y=0;}
@@ -65,68 +103,46 @@ export function buildTimber(part,body,face){
     const aim=k==='wind'&&boot?p:-1;
     base.set(0,0,0);turn.identity();
     let height=0,slideLast=0,sideLast=0;
-    blocks.forEach((b,i)=>{
+    for(let i=0;i<4;i++){
+      const b=blocks[i];
       b.visible=i>=gone;
-      if(!b.visible)return;
+      if(!b.visible)continue;
       const n=i-gone,boss=i===3;
       const s=stun?1-ease((p-.6)/.4):0;
-      let ax=0,az=calm*(.011*sin(t*1.7-n*.55)+m*.06*sin(t*7-n*1.1)*(n?-.5:1));
+      ax=slide=side=rise=spinY=0;
+      az=calm*(.011*sin(t*1.7-n*.55)+m*.06*sin(t*7-n*1.1)*(n?-.5:1));
       // Later blocks answer late, so the sway travels up the tower like a whip.
       if(wind){
         const q=p-n*.018;
-        for(const [from,size] of SWAYS)az+=size*nerve*beat(q,from,from+.1,from+.13,from+.235);
+        for(const {from,size} of SWAYS)az+=size*nerve*beat(q,from,from+.1,from+.13,from+.235);
       }
       ax-=back*nerve*(n?.1:.06);
       if(stun)az+=.1*s*sin(p*PI*6-n*1.3);
-      let slide=0,side=0,rise=0,spinY=0;
-      if(f.on){
-        // The laugh starts in his boots and climbs. The quiff does the pointing.
-        const h=t*10-n*1.15;
-        rise=.11*max(0,sin(h));az+=.075*sin(h*.5+.6);spinY=.13*sin(h*.5);
-        ax+=boss?.34*(1-f.back)-.3*f.back:.035*(1-f.back)-.03*f.back;
-      }else if(k==='panic'){slide=.05*sin(t*40+n*2.4);if(boss)spinY=f.look*.8;}
-      else if(k==='fume'){rise=n===0?0:.12*beat(p%.3,.04+n*.02,.1+n*.02,.12+n*.02,.24);az+=.03*sin(t*30+n);}
-      else if(k==='gasp'||k==='notice'){rise=(.1+.16*n/count)*max(0,-f.squash*4)*(n?1:0);if(boss)spinY=f.look;}
-      else if(k==='ouch'){const a=c.extra.from||0,q=beat(p,-.02+n*.04,.1+n*.04,.25,1);az-=.1*q*sin(a);ax+=.1*q*cos(a);}
+      if(f.mood)emote(t,k,p,n,count,boss,f,c.extra.from||0);
       if(what==='poke'){
-        // He has no finger. He has a bottom block.
-        if(!n)slide=.85*beat(p,.36,.5,.55,.76)-.16*span(p,.2,.34,.1);
-        ax+=(boss?.42:.06)*span(p,.3,.75,.16)*(n?1:0);
+        poke(p,n,boss);
       }else if(what){
         az+=.085*sin(p*PI*2-n*.4);rise=n?.07*(.5-.5*cos(p*PI*4-n*.6)):0;
         if(boss)ax+=.2*sin(p*PI*2);
       }
-      if(look>=0&&boss){
-        // Nothing to the left, nothing to the right, nothing behind him either.
-        spinY=1.3*beat(look,.02,.1,.2,.26)-1.3*beat(look,.24,.33,.43,.5)+2*PI*ease((look-.55)/.33);
-        rise=.09*beat(look,.55,.6,.82,.9);
-      }
+      if(look>=0&&boss)glance(look);
       if(preen>=0){
         const q=beat(preen,n*.09,.12+n*.09,.15+n*.09,.34+n*.09);
         rise=n?.13*q:0;spinY=(n%2?1:-1)*.25*q;
       }
-      if(aim>=0){
-        // Weight back, and the bottom block rattles like a loose tooth.
-        if(!n){slide=-.52*ease((aim-.1)/.45)+.06*sin(t*70)*ease((aim-.5)/.2);side=.3*sin(aim*PI*6)*beat(aim,.05,.25,.7,.95);}
-        else ax+=boss?.3*ease(aim/.3)-.5*ease((aim-.8)/.2):-.03;
-        if(!n)ax-=.09*ease((aim-.1)/.45);
-      }
+      if(aim>=0)takeAim(t,aim,n,boss);
       if(boss)ax+=.36*alarm+.05*calm*(1+sin(t*.9))*(1-m);
       // After a punch the stack drops in order, bottom block first.
-      let gap=0;
-      if(drop){
-        const y=j=>S*(1-ramp(fallen/.42-j*.17)**2);
-        gap=y(n)-(n?y(n-1):0);
-      }
-      const [ox,oz,twist]=SLOP[i],kick=loose*(1+1.6*jolt*(n%2?-1:1));
+      const gap=drop?closed(fallen,n)-(n?closed(fallen,n-1):0):0;
+      const slop=SLOP[i],kick=loose*(1+1.6*jolt*(n%2?-1:1));
       // Tilt over an edge, like a real block. Nothing sinks into its neighbour.
-      step.set((n?ox*kick:0)+(n===1?-sideLast:0)+side,gap+rise+H*(sin(Math.abs(ax))+sin(Math.abs(az))),(n?oz*kick:0)+(n===1?-slideLast:0)+slide);
+      step.set((n?slop.x*kick:0)+(n===1?-sideLast:0)+side,gap+rise+H*(sin(abs(ax))+sin(abs(az))),(n?slop.z*kick:0)+(n===1?-slideLast:0)+slide);
       slideLast=slide;sideLast=side;
       base.add(step.applyQuaternion(turn));
       turn.multiply(tip.setFromEuler(e.set(ax,0,az)));
       b.position.copy(step.set(0,H,0).applyQuaternion(turn)).add(base);
       base.add(step.set(0,S,0).applyQuaternion(turn));
-      b.quaternion.copy(turn).multiply(tip.setFromAxisAngle(Y,twist*loose+spinY));
+      b.quaternion.copy(turn).multiply(tip.setFromAxisAngle(Y,slop.twist*loose+spinY));
       let squash=0,seated=1;
       if(fall){
         // Rigid topple over the front bottom edge.
@@ -135,10 +151,10 @@ export function buildTimber(part,body,face){
         b.quaternion.premultiply(tip.setFromAxisAngle(X,fall));
       }else if(down||recover){
         // The head clatters round to face the sky, so nobody misses the look.
-        const q=recover?ramp((p-.05-n*.17)/.33):0,u=ease(q);
+        const q=recover?clamp01((p-.05-n*.17)/.33):0,u=ease(q);
         const roll=boss?PI*(down?ease((p-.015)/.12):1):0;
-        const air=down?(boss?.3*hop(ramp(p/.15)):.075*hop(ramp((p-.004-n*.008)/.055))):0;
-        const shiver=down?.018*sin(t*52+n*2)*ease((p-.86)/.1):.018*sin(t*52+n*2)*(1-ramp(p/.05+n*.4));
+        const air=down?(boss?.3*hop(clamp01(p/.15)):.075*hop(clamp01((p-.004-n*.008)/.055))):0;
+        const shiver=down?.018*sin(t*52+n*2)*ease((p-.86)/.1):.018*sin(t*52+n*2)*(1-clamp01(p/.05+n*.4));
         lie.set(shiver,H+air,H+S*(n+.5));
         b.position.set(mix(lie.x,b.position.x,u),mix(lie.y,b.position.y,ease(q*1.25))+(.42+.12*n)*hop(q)+H*(cos(half*(1-u))+sin(half*(1-u))-1),mix(lie.z,b.position.z,u));
         e.set(half*(1-u),0,0);
@@ -151,10 +167,10 @@ export function buildTimber(part,body,face){
       b.scale.set(1+.5*squash,1-squash,1+.5*squash);
       b.position.y-=squash*H+height*seated;
       height+=squash*S;
-    });
+    }
     if(k==='die'){
       // The stack goes every way at once and the head drops straight down.
-      blocks.forEach((b,i)=>{if(i<3)b.position.x+=(i%2?1:-1)*.9*p*(i+1)*.5;});
+      for(let i=0;i<3;i++)blocks[i].position.x+=(i%2?1:-1)*.9*p*(i+1)*.5;
       tumble(body,p,c,S*count,.2);
     }else if(k==='idle'||f.mood||what)wear(body,f,k==='ouch'?0:.2);
     act(f.mood?f.mood:what?(what==='poke'?(p>.4&&p<.8?'haha':'smug'):p<.5?'smug':'haha'):aim>=0?(p<.5?'smug':'angry'):boot&&k==='strike'?'bellow':

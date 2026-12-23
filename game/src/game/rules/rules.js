@@ -11,6 +11,6 @@ class Journey {
   }
 }
 
-export const RULES = { journey: Journey, arena: Arena, spar: Spar, rescue: Rescue };
+const RULES = { journey: Journey, arena: Arena, spar: Spar, rescue: Rescue };
 
 export const makeRules = (stage, data) => new RULES[data?.kind || 'journey'](stage, data || {});

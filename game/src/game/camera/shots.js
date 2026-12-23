@@ -32,7 +32,7 @@ const heading = (rate = 3.4) => {
 
 // Turns a camera at `eye` so that `who` stands at `put` in the picture: [0, 0]
 // is the middle, [1, 1] the corner at the top right.
-export const framed = (eye, who, [px, py], fov = 46, aspect = 16 / 9) => {
+const framed = (eye, who, [px, py], fov = 46, aspect = 16 / 9) => {
   const x = who[0] - eye[0], y = who[1] - eye[1], z = who[2] - eye[2];
   const t = tan((fov * PI) / 360);
   const flat = hypot(x, z);
@@ -141,7 +141,7 @@ export const post = ({ spot, size = 0.26, near = 26, wide = 74, chase = 14, who 
     at: (c, u) => (p = at(c, u)),
     fov: () => {
       const d = hypot(p[0] - spot[0], p[1] - spot[1], p[2] - spot[2]);
-      return max(near, min(wide, (2 * Math.atan(0.85 / size / d) * 180) / PI));
+      return max(near, min(wide, (2 * atan(0.85 / size / d) * 180) / PI));
     },
   });
 };
@@ -175,8 +175,8 @@ export const orbit = ({ who = ({ boss, hero }) => boss || hero, r = 9, up = 2.2,
 };
 
 // Slow at the instant that matters, then back up to speed.
-export const slow = (at, { to = 0.25, before = 0.12, hold = 0.35, after = 0.3 } = {}) => (c) => {
-  const t = c.t - at;
+export const slow = (at, { to = 0.25, before = 0.12, hold = 0.35, after = 0.3 } = {}) => (age) => {
+  const t = age - at;
   if (t < -before || t > hold + after) return 1;
   if (t < 0) return mix(1, to, clamp01(1 + t / before));
   return t < hold ? to : mix(to, 1, ease((t - hold) / after));

@@ -7,7 +7,8 @@ import { MODES, ORDER } from '../../src/modes/index.js';
 import { ROSTER } from '../../src/game/foes/roster.js';
 import { fly } from '../../src/pilot/pilot.js';
 import { Stage } from '../../src/game/stage.js';
-import { buildArcade, buildPractice, ROUNDS } from '../../src/modes/yard/course.js';
+import { buildArcade, buildPractice } from '../../src/modes/yard/course.js';
+import { ROUNDS } from '../../src/modes/yard/rounds.js';
 
 const { hypot, abs } = Math;
 const quiet = { x: 0, z: 0, jump: false, jumpHeld: false, hand: false, handHeld: false, clap: false };

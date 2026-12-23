@@ -1,7 +1,8 @@
 // Bolt. All thread, no grip.
 import {blue,gold,red} from '../../core/palette.js';
 import {registerMask} from '../faces.js';
-import {PI,sin,sides,ink,joint} from '../kit/builder.js';
+import {ink,joint} from '../kit/builder.js';
+import {PI,sin,sides} from '../kit/curves.js';
 import {bar,limb,mitt} from '../kit/limbs.js';
 
 registerMask('bolt',{ // Wide awake, wobbly mouth

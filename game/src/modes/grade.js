@@ -4,7 +4,7 @@ const { min, max, round } = Math;
 const clamp = (v) => min(1, max(0, v));
 const LETTERS = [[92, 'S'], [78, 'A'], [60, 'B'], [0, 'C']];
 
-export const letter = (points) => LETTERS.find(([least]) => points >= least)[1];
+const letter = (points) => LETTERS.find(([least]) => points >= least)[1];
 
 export function gradeRun({ time, hits = 0, falls = 0, freed = 0, hums = 0, par = 330 }) {
   const care = clamp(1 - (hits + falls) / 14);

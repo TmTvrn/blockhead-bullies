@@ -1,6 +1,6 @@
 // What has the last word: a hit, a rest, the end of him, and the crown.
 import { clamp01, ease, mix } from '../../../core/math.js';
-import { beat } from '../../kit/builder.js';
+import { beat } from '../../kit/curves.js';
 import { look } from '../parts.js';
 import { PAIR, both } from '../pose.js';
 

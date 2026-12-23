@@ -50,7 +50,7 @@ function texture(n, shade) {
 }
 
 // Paper tooth: fibres and flecks around mid grey, laid on as an overlay.
-export const tooth = once('tooth', () => {
+const tooth = once('tooth', () => {
   const n = 512;
   const r = dice(5);
   const f = clouds(9, n);
@@ -78,7 +78,7 @@ export const tooth = once('tooth', () => {
 });
 
 // Wheat paste: bubbles, and folds, which are hard creases between two planes.
-export const folds = once('folds', () => {
+const folds = once('folds', () => {
   const n = 512;
   const r = dice(23);
   const f = clouds(31, n);
@@ -116,7 +116,7 @@ export const folds = once('folds', () => {
 });
 
 // Where the ink never reached the paper. Used as an eraser on type.
-export const wear = once('wear', () => {
+const wear = once('wear', () => {
   const n = 512;
   const r = dice(77);
   const f = clouds(41, n);

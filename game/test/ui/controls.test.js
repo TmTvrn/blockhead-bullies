@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeStageInput,deadzone} from '../../src/ui/input/controls.js';
+import {makeControls} from '../../src/ui/input/controls.js';
+import {deadzone} from '../../src/ui/input/gamepad.js';
 
 const event=(type,data={})=>Object.assign(new Event(type,{cancelable:true}),data);
 const button=()=>({pressed:false,value:0});
@@ -8,7 +9,7 @@ function rig(){
   const win=new EventTarget(),doc=new EventTarget(),canvas=new EventTarget();
   const pad={connected:true,axes:[0,0],buttons:Array.from({length:17},button)};
   Object.assign(win,{document:doc,navigator:{getGamepads:()=>[pad]},innerWidth:800,innerHeight:400});
-  const input=makeStageInput({canvas,touchRoot:null,win});
+  const input=makeControls({canvas,touchRoot:null,win});
   input.attach();
   const key=(type,code,more)=>win.dispatchEvent(event(type,{code,...more}));
   const push=(i,on=true)=>{pad.buttons[i].pressed=on;};

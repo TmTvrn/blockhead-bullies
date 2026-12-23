@@ -18,7 +18,9 @@ export const blend = (a, b, t) => {
 };
 export const shade = (a, k) => paint(a).map((v) => v * k);
 
-export const dice = (seed) => {
+// Same every time. The whole valley was drawn from these numbers, so it keeps
+// them and does not use the dice in core.
+export const chance = (seed) => {
   let s = (seed * 9301 + 49297) % 233280;
   return () => {
     s = (s * 9301 + 49297) % 233280;
@@ -103,7 +105,7 @@ export class Sheet {
     }
   }
 
-  mesh(material) {
+  shape() {
     const g = new T.BufferGeometry();
     const put = (name, list, n) => g.setAttribute(name, new T.Float32BufferAttribute(list, n));
     put('position', this.at, 3);
@@ -111,25 +113,11 @@ export class Sheet {
     put('uv', this.uv, 2);
     put('color', this.color, 3);
     g.computeBoundingSphere();
-    return new T.Mesh(g, material);
-  }
-}
-
-// Sheets by place, so that whatever is behind the camera is never drawn.
-export class Atlas {
-  constructor(span) {
-    this.span = span;
-    this.sheets = new Map();
+    return g;
   }
 
-  at(x, z) {
-    const key = `${floor(x / this.span)},${floor(z / this.span)}`;
-    if (!this.sheets.has(key)) this.sheets.set(key, new Sheet());
-    return this.sheets.get(key);
-  }
-
-  meshes(material, name) {
-    return [...this.sheets.values()].filter((s) => s.at.length).map((s) => Object.assign(s.mesh(material), { name }));
+  mesh(material) {
+    return new T.Mesh(this.shape(), material);
   }
 }
 

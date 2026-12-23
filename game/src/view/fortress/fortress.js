@@ -4,12 +4,15 @@ import * as T from 'three';
 import { ink } from '../../core/palette.js';
 import { FINALE } from '../../game/beats.js';
 import { makeCrowd } from './crowd.js';
-import { Forge } from '../works/forge.js';
-import { blades, links } from '../works/iron.js';
+import { Still } from '../works/batch.js';
+import { Forge, meshOf } from '../works/forge.js';
 import { ironPaint } from '../works/ironPaint.js';
-import { chin, hat } from '../nature/oom.js';
-import { crownFloor, EYE, FIST, HEAD, nose, overhang, portrait, royalBox, shopping, STACKS, tongue } from './overhang.js';
+import { makeRotors } from '../works/turning.js';
+import { hat } from '../nature/oom.js';
+import { EYE, FIST, HEAD, overhang, shopping, strap } from './overhang.js';
 import { makeRing } from './ring.js';
+import { crownFloor, nose, portrait, royalBox, tongue } from './rooms.js';
+import { makeSmoke } from './smoke.js';
 
 const { sin, cos, hypot, min, max, atan2, floor, PI } = Math;
 // Farther than this it is drawn closer and smaller, at the same size on
@@ -19,7 +22,6 @@ const LANDMARK = 235;
 const NEAR = 190;
 // It leans back over this point, the crown of somebody's head.
 const PIVOT = -38;
-const PUFFS = 7;
 
 const seats = (c, ring) => {
   const kinds = ['boing', 'bonk', 'boing', 'timber', 'achoo', 'boing', 'bonk'];
@@ -37,16 +39,9 @@ export function makeFortress({ course, lights, reduce, scene }) {
   if (!fort) return { root, update() {} };
   const c = { x: fort.x, y: fort.y, z: fort.z - HEAD.d / 2 };
 
-  const steel = ironPaint({ floors: true });
   const paint = new T.MeshLambertMaterial({ vertexColors: true });
   const lamps = new T.MeshBasicMaterial({ vertexColors: true });
-  const bake = (build, { material = paint, cast = false, floors = false } = {}) => {
-    const f = new Forge(1024);
-    build(f);
-    const m = f.mesh(material, { cast, receive: cast, floors });
-    m.frustumCulled = false;
-    return m;
-  };
+  const flat = { cast: false, receive: false };
 
   // castle: where it is drawn. lid: what leaves with the hat.
   const castle = new T.Group();
@@ -59,57 +54,48 @@ export function makeFortress({ course, lights, reduce, scene }) {
 
   // One building for every act seen from afar, and the real one.
   const looks = [];
-  const look = (grown, far) => {
+  const look = (build) => {
     const g = new T.Group();
+    const f = new Forge();
     const glow = new Forge(256);
-    g.add(bake((f) => overhang(f, { glow, grown, far }), { material: far ? paint : steel, cast: !far, floors: !far }), glow.mesh(lamps, { cast: false, receive: false }));
-    for (const o of g.children) o.frustumCulled = false;
-    g.visible = false;
+    g.add(build(f, glow), glow.mesh(lamps, flat));
     body.add(g);
     return g;
   };
-  for (let i = 1; i <= 5; i++) looks.push(look(i, true));
-  const real = look(5, false);
-  const rooms = bake((f) => {
+  for (let grown = 1; grown <= 5; grown++) looks.push(look((f, glow) => {
+    overhang(f, { glow, grown, far: true });
+    return f.mesh(paint, flat);
+  }));
+  const real = look((f, glow) => {
+    overhang(f, { glow });
     f.solid = true;
-    f.push(fort.tongue.x - c.x, fort.tongue.y - c.y, fort.tongue.to - c.z);
-    tongue(f, fort.tongue);
-    f.pop();
-    f.push(fort.crown.x - c.x, fort.crown.y - c.y, fort.crown.z - c.z);
-    crownFloor(f, fort.crown);
-    f.pop();
-    f.push(fort.box.x - c.x, fort.box.y - c.y, fort.box.z - c.z);
-    royalBox(f, fort.box);
-    f.pop();
-  }, { material: steel, cast: true, floors: true });
-  body.add(rooms);
-  const lift = bake(nose, { cast: true });
+    for (const [build, o, z] of [[tongue, fort.tongue, fort.tongue.to], [crownFloor, fort.crown], [royalBox, fort.box]]) {
+      f.push(o.x - c.x, o.y - c.y, (z ?? o.z) - c.z);
+      build(f, o);
+      f.pop();
+    }
+    return new Still(f, ironPaint(), { name: 'castle' });
+  });
+  const lift = meshOf(nose, paint);
   body.add(lift);
   const hills = FIST.map((o) => {
-    const m = bake((f) => shopping(f, o, true));
+    const m = meshOf((f) => shopping(f, o, true), paint, flat);
     m.position.set(o.x, o.y, o.z);
     body.add(m);
     return m;
   });
   const pupils = [-1, 1].map((k) => {
-    const m = bake((f) => f.box(ink, 0, 0, 0, 2.1, 2.7, 0.24));
+    const m = meshOf((f) => f.box(ink, 0, 0, 0, 2.1, 2.7, 0.24), paint, flat);
     m.position.set(k * EYE.x, EYE.y, EYE.z);
     body.add(m);
     return m;
   });
-  const strap = bake((f) => {
-    const line = [[-26, -23, 16], ...chin, [26, -23, 16]];
-    for (let i = 1; i < line.length; i++) links(f, line[i - 1], line[i], 6);
-  });
-  castle.add(strap);
+  const band = meshOf(strap, paint, flat);
+  castle.add(band);
 
-  // Smoke comes in blocks here.
-  const smoke = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshLambertMaterial({ color: 0xffe3bd }), PUFFS * STACKS.length);
-  const wheel = new Forge(128);
-  blades(wheel);
-  const rotors = new T.InstancedMesh(wheel.geometry(), paint, 6);
-  smoke.frustumCulled = rotors.frustumCulled = false;
-  body.add(smoke);
+  const smoke = makeSmoke(7, reduce);
+  body.add(smoke.root);
+  const rotors = makeRotors(FIST.length + 4, new T.MeshLambertMaterial({ vertexColors: true }), { cast: false });
   scene.add(rotors);
 
   let ring = null;
@@ -119,8 +105,7 @@ export function makeFortress({ course, lights, reduce, scene }) {
     ring = makeRing({ r: spot.r, gap: spot.gap, reduce });
     ring.root.position.set(spot.x, spot.y, spot.z);
     ring.k = 0;
-    floorArt = bake((f) => portrait(f, 12.4));
-    floorArt.receiveShadow = true;
+    floorArt = meshOf((f) => portrait(f, 12.4), paint, { cast: false });
     floorArt.position.copy(ring.root.position);
     crowd = makeCrowd(seats(c, spot), { dust: 0.12 });
     root.add(ring.root, floorArt);
@@ -129,12 +114,7 @@ export function makeFortress({ course, lights, reduce, scene }) {
     body.add(crowd.root);
   }
 
-  const m4 = new T.Matrix4();
-  const e = new T.Euler();
-  const q = new T.Quaternion();
   const at = new T.Vector3();
-  const size = new T.Vector3();
-  const put = (mesh, i, x, y, z, ry, s) => mesh.setMatrixAt(i, m4.compose(at.set(x, y, z), q.setFromEuler(e.set(0, ry, 0)), size.setScalar(s)));
   let mover = null;
   let hx = 0;
   let hz = 0;
@@ -158,7 +138,7 @@ export function makeFortress({ course, lights, reduce, scene }) {
       const grown = max(0, min(4, floor(stage.act)));
       real.visible = near;
       looks.forEach((o, i) => { o.visible = !near && i === grown; });
-      rooms.visible = lift.visible = near;
+      lift.visible = near;
       pupils[0].visible = near || grown > 0;
       pupils[1].visible = near || grown > 1;
 
@@ -176,8 +156,8 @@ export function makeFortress({ course, lights, reduce, scene }) {
         o.position.y = f.y - 9 * drop * drop;
         o.rotation.z = (reduce ? 0.3 : 1) * 0.03 * sin(t * 0.5 + i * 2) + 0.06 * drop * f.k;
       });
-      strap.visible = drop < 2.2;
-      strap.position.y = -16 * drop * drop;
+      band.visible = drop < 2.2;
+      band.position.y = -16 * drop * drop;
 
       // His eyes keep to Pip, even when his head has not been built yet.
       const px = max(-1, min(1, (h.x - c.x) / 40));
@@ -189,16 +169,8 @@ export function makeFortress({ course, lights, reduce, scene }) {
       const { dusk = 0 } = lights.now || {};
       lamps.color.setScalar(0.82 + 0.5 * dusk);
 
-      smoke.visible = near || grown > 1;
-      if (smoke.visible) {
-        STACKS.forEach(([x, y, z], j) => {
-          for (let i = 0; i < PUFFS; i++) {
-            const u = (t * (reduce ? 0.03 : 0.07) + i / PUFFS + j * 0.07) % 1;
-            put(smoke, j * PUFFS + i, x + 9 * u * u, y + 26 * u, z - 6 * u, i + u * 1.5, 5.4 * (1 - u) * min(1, u * 6) + 0.01);
-          }
-        });
-        smoke.instanceMatrix.needsUpdate = true;
-      }
+      smoke.root.visible = near || grown > 1;
+      if (smoke.root.visible) smoke.update(t);
 
       if (!ring) return;
       const boss = stage.foes.find((f) => f.kind === 'king');
@@ -220,13 +192,13 @@ export function makeFortress({ course, lights, reduce, scene }) {
       // The fists fly on their own two rotors, the ring on four of its own that
       // die one after the other.
       castle.updateMatrixWorld();
-      let n = 0;
+      rotors.begin();
       const speed = reduce ? 1.4 : 5;
       if (castle.visible && (stage.act > 3 || hypot(hx - c.x, hz - c.z) < NEAR)) {
         for (const o of FIST) {
           at.set(o.x + o.k * 0.7, o.y + 15, o.z);
           body.localToWorld(at);
-          put(rotors, n++, at.x, at.y, at.z, t * speed * o.k, 5.6 * k);
+          rotors.put(at.x, at.y, at.z, 5.6 * k, t * speed * o.k);
         }
       }
       const age = stage.finale ? stage.time - stage.finale.from : -1;
@@ -234,12 +206,10 @@ export function makeFortress({ course, lights, reduce, scene }) {
         for (let i = 0; i < 4; i++) {
           const a = PI / 4 + (i * PI) / 2;
           const left = max(0.02, 1 - max(0, age - FINALE.crown - i * 1.6) / 1.4);
-          put(rotors, n++, spot.x + 11 * sin(a), spot.y - 3.4, spot.z + 11 * cos(a), t * speed * 2 * left, 1.1);
+          rotors.put(spot.x + 11 * sin(a), spot.y - 3.4, spot.z + 11 * cos(a), 1.1, t * speed * 2 * left);
         }
       }
-      rotors.count = n;
-      rotors.instanceMatrix.needsUpdate = n > 0;
-      rotors.visible = n > 0;
+      rotors.end();
     },
     event(ev) {
       if (ev.type === 'rope') ring?.bump(ev.x, ev.z, (ev.power || 8) / 8);

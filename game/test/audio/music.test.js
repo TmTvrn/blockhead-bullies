@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CUTS, LENGTH, makeMusic } from '../../src/audio/music/music.js';
+import { makeMusic } from '../../src/audio/music/music.js';
+import { CUTS, LENGTH } from '../../src/audio/music/score/trailer.js';
 import { ZONES, BYTES } from '../../src/audio/music/bank.js';
 import { BAND, KIT } from '../../src/audio/music/band.js';
 import { fromText, pack, unpack } from '../../src/audio/music/brr.js';
-import { compile, parseChord } from '../../src/audio/music/notation.js';
-import { PIECES } from '../../src/audio/music/score/index.js';
+import { parseChord } from '../../src/audio/music/chords.js';
+import { compile } from '../../src/audio/music/notation.js';
+import { PIECES } from '../../src/audio/music/score/pieces.js';
 import { LAUGH } from '../../src/game/beats.js';
 
 // A clock and something to plug into. Every source that starts is remembered.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { makeAudio, makeDesk } from '../../src/audio/desk.js';
+import { makeAudio } from '../../src/audio/audio.js';
+import { makeDesk } from '../../src/audio/desk.js';
 
 // Just enough of a browser to plug things into.
 const param = () => ({ value: 0, set: [], setTargetAtTime(v) { this.value = v; this.set.push(v); }, setValueAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
@@ -15,6 +16,8 @@ class Context {
     this.createGain = node(['gain']);
     this.createDynamicsCompressor = node(['threshold', 'knee', 'ratio', 'attack', 'release']);
     this.createBiquadFilter = node(['frequency', 'Q', 'gain']);
+    this.createStereoPanner = node(['pan']);
+    this.createConvolver = node([]);
     this.createBufferSource = node(['playbackRate', 'detune']);
     this.createBuffer = (channels, length, rate) => {
       const data = Array.from({ length: channels }, () => new Float32Array(length));

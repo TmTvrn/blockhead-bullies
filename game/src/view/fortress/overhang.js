@@ -7,10 +7,11 @@
 // looks along +z. The mouth, the slot, the crown floor and the box are where
 // the course says they are (`course.fort`).
 import { ink, primer as P, red, valley } from '../../core/palette.js';
+import { chin } from '../nature/oom.js';
 import { rng } from '../works/forge.js';
 import { flood, links, scaffold } from '../works/iron.js';
 
-const { abs, max, min, round, floor, PI, sin, cos, sign } = Math;
+const { abs, max, round, floor, PI, sin, sign } = Math;
 
 const FACE = 0xf5b70d;
 const FACE2 = 0xffc62a;
@@ -24,9 +25,9 @@ export const FIST = [{ k: -1, x: -88, y: 24, z: -17, r: 15, drop: 24 }, { k: 1, 
 export const STACKS = [[24, 16.8, -15.6], [31, 23.8, -15.6]];
 // The corners of the mouth, left and right of the slot that the lift runs in.
 const MOUTH = [[[-15.4, 9.6], [-10.6, 6.9], [-7.6, 9.8], [-2.4, 7.4], [-2.4, -0.4], [-13, -0.4]], [[2.4, 7.4], [7.8, 9.4], [10.8, 7], [15, 8.6], [13, -0.4], [2.4, -0.4]]];
-const both = [-1, 1];
+export const both = [-1, 1];
 const corners = both.flatMap((a) => both.map((b) => [a, b]));
-const mirrored = (k, pts) => pts.map(([x, y]) => [x * k, y]);
+export const mirrored = (k, pts) => pts.map(([x, y]) => [x * k, y]);
 
 // `grown` 1 to 5 is how far they have got. `far` leaves out what nobody can see
 // from another act. Eyes and windows go to `glow`.
@@ -261,6 +262,12 @@ export function shopping(f, { k, r, drop }, far) {
   f.pop();
 }
 
+// The strap under his chin, in the frame of the whole hat.
+export function strap(f) {
+  const line = [[-26, -23, 16], ...chin, [26, -23, 16]];
+  for (let i = 1; i < line.length; i++) links(f, line[i - 1], line[i], 6);
+}
+
 // It is still a building site: a tower crane out of the back, chimneys, and a
 // scaffold up one cheek.
 function yard(f, glow, grown, far) {
@@ -283,80 +290,4 @@ function yard(f, glow, grown, far) {
   for (const [a, r] of [[-30, -0.5], [31, 0.5]]) flood(f, a, -1.3, 18, r, 5, 2.2, glow);
   // Somebody left the shopping on the terrace.
   for (const a of [-14, 15]) for (let i = 0; i < 3; i++) f.box([P.red, P.blue, P.amber][i], a + (i % 2) * 1.6, -0.5 + i * 1.5, 19.5, 2.6 - i * 0.3, 1.5, 2, undefined, i * 0.4);
-}
-
-// ---- What Pip gets to stand on ----------------------------------------------
-// Light boards on a red back. The origin is the root of the tongue, on top.
-export function tongue(f, { w, from, to }) {
-  const l = from - to;
-  const n = round(l / 2.6);
-  const edge = w / 2 - 0.36;
-  f.box(P.red, 0, -4, l / 2, w, 7.9, l, P.timber);
-  for (let i = 0; i < n; i++) f.box(i % 2 ? P.timber : 0xdca96b, 0, -0.06, (l * (i + 0.5)) / n, w - 1.5, 0.12, l / n - 0.05);
-  for (const k of both) {
-    f.hazard([k * edge, -0.11, 0], [k * edge, -0.11, l], 0.72, 0.22, { pitch: 1.1 });
-    for (let i = 0; i < 7; i++) f.box(P.redDeep, k * (w / 2 + 0.05), -3.4, (l * (i + 0.5)) / 7, 0.3, 5, l / 7 - 0.5);
-    f.drum(ink, k * 3.2, -2.6, l + 0.2, 0.4, 0.4, 0.4, 6, ink, 'z');
-  }
-  f.hazard([-w / 2, -0.11, l - 0.3], [w / 2, -0.11, l - 0.3], 0.62, 0.23, { pitch: 1.1 });
-  f.box(P.redDeep, 0, -4.4, l + 0.05, w - 1.2, 5.4, 0.3);
-}
-
-export function crownFloor(f, { w, d }) {
-  const n = 8;
-  const { slot, deep } = HEAD;
-  const back = d / 2 - deep;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const x0 = -w / 2 + (w * i) / n;
-    const x1 = x0 + w / n;
-    const z0 = -d / 2 + (d * j) / n;
-    const z1 = z0 + d / n;
-    const col = (i + j) % 2 ? P.plate : 0xb0bbc8;
-    const lay = (a, b, c, e) => {
-      if (b - a > 0.01 && e - c > 0.01) f.quad(col, [a, 0, e], [b, 0, e], [b, 0, c], [a, 0, c]);
-    };
-    // Everything but the slot that the lift comes up through.
-    lay(x0, x1, z0, min(z1, back));
-    lay(x0, min(x1, -slot), max(z0, back), z1);
-    lay(max(x0, slot), x1, max(z0, back), z1);
-  }
-  for (const k of both) f.hazard([k * slot, 0.03, d / 2 - 0.45], [(k * w) / 2, 0.03, d / 2 - 0.45], 0.9, 0.12, { pitch: 1.3 });
-}
-
-export function royalBox(f, { w, d }) {
-  f.box(P.red, 0, -0.6, 0, w, 1.2, d, P.plate);
-  f.hazard([-w / 2, -0.12, d / 2 - 0.15], [w / 2, -0.12, d / 2 - 0.15], 0.4, 0.26, { pitch: 0.6 });
-  for (const k of both) {
-    f.box(P.amber, k * (w / 2 - 0.1), 0.5, 0, 0.36, 1, d, 0xffcf33);
-    f.drum(P.amber, k * (w / 2 - 0.1), 1.6, d / 2 - 0.2, 0.34, 0.05, 0.9, 4, P.amber, 'y', 0.5);
-    f.beam(P.iron, [k * 2, -1.1, d / 2 - 0.4], [k * 2, -3, -d / 2], 0.4);
-  }
-  // A curtain made of blocks, because cloth is for the valley.
-  for (let i = 0; i < 7; i++) f.box(i % 2 ? P.redDeep : P.red, -w / 2 + (w * (i + 0.5)) / 7, 1.1, -d / 2 + 0.2, w / 7 - 0.06, 2.4 - 0.12 * abs(i - 3), 0.4);
-}
-
-// The nose. Pip stands on it all the way up, with an eye on either side.
-export function nose(f) {
-  const u = 2.2;
-  const v = 2.1;
-  f.box(P.plate, 0, -0.1, 0, u * 2 - 0.9, 0.2, v * 2 - 0.9);
-  for (const k of both) {
-    f.hazard([-u, -0.11, k * (v - 0.22)], [u, -0.11, k * (v - 0.22)], 0.44, 0.22, { pitch: 0.6 });
-    f.hazard([k * (u - 0.22), -0.11, 0.44 - v], [k * (u - 0.22), -0.11, v - 0.44], 0.44, 0.22, { pitch: 0.6 });
-    f.box(ink, k, -2.5, v + 0.42, 0.8, 0.6, 0.3);
-  }
-  f.box(P.red, 0, -1.7, 0.3, u * 2 - 0.5, 3, v * 2 - 0.2);
-  f.box(P.redDeep, 0, -3.3, 0.6, u * 2 - 1.3, 0.5, v * 2 - 1.2);
-}
-
-// ---- The ring ----------------------------------------------------------------
-// It stands on stolen land. He painted his own portrait on it himself.
-export function portrait(f, r) {
-  const [light, dark] = valley.stone;
-  const flat = (c, a, y) => f.push(0, y, 0, 0, -PI / 2).paper(c, Array.from({ length: 32 }, (_, i) => [a * sin((i * PI) / 16), a * cos((i * PI) / 16)]), 0).pop();
-  flat(dark, r * 0.8, 0.012);
-  flat(light, r * 0.76, 0.02);
-  flat(dark, r * 0.56, 0.028);
-  for (const k of both) f.push(k * 2.2, 0.04, -1.4, 0, -PI / 2).paper(light, mirrored(k, [[-1.4, -0.8], [1.6, 0.9], [1.4, -0.7], [0, -1.1]]), 0).pop();
-  f.push(0, 0.04, 2, 0, -PI / 2).paper(light, [[-4, 0.6], [-2.6, -0.4], [-1.2, 0.5], [0, -0.4], [1.2, 0.5], [2.6, -0.4], [4, 0.6], [3.2, -1.7], [-3.2, -1.7]], 0).pop();
 }

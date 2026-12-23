@@ -1,10 +1,8 @@
 // The Muncher. It eats roads. It is always just behind, it waits for nobody
 // except somebody who has tripped, and it has never once looked where it goes.
 import { mix } from '../../core/math.js';
-import { Foe } from '../foes/foe.js';
-import { Freight } from './freight.js';
-import { farewell, stare } from '../camera/royalShots.js';
-import { eject } from '../royals/helpers.js';
+import { stare } from '../camera/royalShots.js';
+import { Machine } from './machine.js';
 
 const { sin, abs, min, max, PI } = Math;
 const TOP = 11.5;
@@ -14,25 +12,19 @@ const WIDE = 4.4;
 const POLITE = 4.2;
 const LAST = 9;
 
-export class Muncher extends Foe {
+export class Muncher extends Machine {
   // `x` is its front teeth. `track` is [[x, height], ...] where the road
   // changes level, `to` where the road ends, `wake` how far Pip has to be.
   constructor(o) {
     super({
-      kind: 'muncher', title: 'The Muncher', boss: true, big: true, hp: 1, r: 1, h: 5, weight: 99, pay: 24, ghost: true, yaw: PI / 2,
+      kind: 'muncher', title: 'The Muncher', sub: 'Nut and Bolt, road works', low: 2, high: 3, hp: 1, r: 1, h: 5, pay: 24, ghost: true, yaw: PI / 2,
       to: 80, lead: 9, wake: 12, extra: { chew: 0, load: 0 },
     }, o);
     this.track ||= [[this.home.x, this.home.y]];
-    this.freight = new Freight(o.hums);
-    this.extra.load = o.hums?.length || 0;
     this.speed = 0;
     this.eaten = this.home.x;
     this.y = this.home.y - 14;
   }
-
-  settle() {}
-
-  stun() {}
 
   hit() {
     return null;
@@ -49,19 +41,21 @@ export class Muncher extends Foe {
     return track[0][1];
   }
 
+  net(i) {
+    return { x: this.x - 6.4 - 2 * i, y: this.y + 3.1, z: this.z + 3.3, yaw: 0 };
+  }
+
+  sees(h) {
+    return h.x >= this.home.x + this.wake && h.x <= this.to && abs(h.z - this.z) <= 8 && abs(h.y - this.home.y) <= 3;
+  }
+
+  // Not a boss with a name on a bar. Nobody can hit it, only outrun it.
+  start(s) {
+    super.start(s, 2, this.home.y);
+  }
+
   think(s, dt) {
-    const h = s.hero;
-    if (this.extra.load) this.freight.ride(s, 0, (i) => ({ x: this.x - 6.4 - 2 * i, y: this.y + 3.1, z: this.z + 3.3 }));
-    if (!this.awake) {
-      if (h.x < this.home.x + this.wake || h.x > this.to || abs(h.z - this.z) > 8 || abs(h.y - this.home.y) > 3) return;
-      this.awake = true;
-      this.hum = 'engine';
-      this.go('roar', 2);
-      s.emit({ type: 'engineOn', kind: 'muncher', x: this.x, y: this.home.y + 2, z: this.z });
-      s.emit({ type: 'entrance', who: 'nut', kind: 'muncher', foe: this, title: 'The Muncher', sub: 'Nut and Bolt, road works', x: this.x, y: this.home.y + 3, z: this.z });
-      return;
-    }
-    this[`on_${this.phase}`]?.(s, dt, h);
+    super.think(s, dt);
     this.extra.speed = this.speed;
   }
 
@@ -95,9 +89,8 @@ export class Muncher extends Foe {
     // It keeps the look on its face for when he has time to see it.
     if (this.x >= this.to && h.state === 'ground') {
       this.speed = 0;
-      this.hum = null;
       this.go('edge', 1.7);
-      s.emit({ type: 'engineOff', kind: 'muncher', x: this.x, y: this.y + 2, z: this.z, moment: stare(this) });
+      this.stopEngine(s, stare(this));
       return;
     }
     if (down || h.x - this.x > 0.5 || h.x - this.x < -1.5 || abs(h.z - this.z) > WIDE || h.y > this.y + 4.4 || h.y < this.y - 1.5) return;
@@ -126,13 +119,8 @@ export class Muncher extends Foe {
   on_edge(s) {
     if (this.p < 1) return;
     this.from = { x: this.x, y: this.y };
-    const one = eject(s, { x: this.x - 4, y: this.y + 5, z: this.z }, 0, { x: -10, y: 30, z: -36 });
-    this.freight.open(s, 0);
-    this.extra.load = 0;
-    this.extra.empty = true;
-    s.kos++;
-    s.emit({ type: 'bossKO', kind: 'muncher', x: this.x - 4, y: this.y + 3, z: this.z, yaw: PI / 2, power: 2, groundY: this.y, moment: farewell(one) });
-    s.emit({ type: 'blastOff', who: 'trio', kind: 'muncher', x: this.x - 4, y: this.y + 5, z: this.z, power: 2 });
+    const seat = { x: this.x - 4, y: this.y + 5, z: this.z };
+    this.abandon(s, seat, { x: -10, y: 30, z: -36 }, { yaw: PI / 2, at: { ...seat, y: this.y + 3 }, groundY: this.y });
     s.emit({ type: 'muncherDown', kind: 'muncher', x: this.x, y: this.y, z: this.z });
     this.go('topple', 2.2);
   }
@@ -143,9 +131,5 @@ export class Muncher extends Foe {
     this.y = from.y - 60 * max(0, p - 0.12) ** 2;
     this.extra.tip = min(1, p * 2) * 0.5 + 0.06 * sin(p * 20) * (1 - p);
     if (p >= 1) this.dead = true;
-  }
-
-  rig() {
-    return this.phase;
   }
 }

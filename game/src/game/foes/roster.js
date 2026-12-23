@@ -9,15 +9,15 @@ import { Achoo } from './achoo.js';
 import { Blockade } from './blockade.js';
 import { Thud } from './thud.js';
 import { Walker } from './walker.js';
-import { King } from '../royals/king.js';
+import { King } from '../royals/king/king.js';
 import { Airship } from '../machines/airship.js';
 import { Crane } from '../machines/crane.js';
 import { Muncher } from '../machines/muncher.js';
 import { Conk } from './conk.js';
 import { Oi } from './oi.js';
 import { Yoink } from './yoink.js';
-import { Queen } from '../royals/queen.js';
-import { Helper } from '../royals/helpers.js';
+import { Queen } from '../royals/queen/queen.js';
+import { Helper } from '../royals/nutAndBolt.js';
 
 export const ROSTER = {
   boing: Boing,

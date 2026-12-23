@@ -1,0 +1,90 @@
+// The spring glove. Straight down a painted lane, and then slowly home again,
+// which is when to hit him.
+import { ease } from '../../../core/math.js';
+
+const { sin, cos, hypot } = Math;
+const REACH = 9.4;
+const WARN = 1.05;
+
+export const lane = {
+  // Left and right take turns.
+  begin(king, s, quick) {
+    king.extra.side *= -1;
+    king.swings = 1;
+    king.tell(s, WARN / quick, 'lane');
+  },
+  wind(king, s, dt, h) {
+    if (king.p < 0.68) king.turn(king.toward(h), 5, dt);
+    else if (!king.locked) {
+      king.locked = true;
+      s.emit({ type: 'lock', kind: 'king', x: king.x, y: king.y, z: king.z });
+    }
+    if (king.p < 1) return;
+    king.locked = false;
+    king.go('punch', 0.72);
+    king.extra.reach = 0;
+    king.struck = false;
+    s.emit({ type: 'strike', kind: 'king', x: king.x, y: king.y, z: king.z, yaw: king.yaw });
+  },
+  mark(king, m) {
+    const g = glove(king, 0.2);
+    m.lane(g.x, king.y, g.z, king.yaw, REACH + 0.7, 1.9, { p: king.p, locked: king.p > 0.68 });
+  },
+};
+
+// Both of them, one after the other.
+export const pair = {
+  begin(king, s, quick) {
+    king.extra.side = -1;
+    king.swings = 2;
+    king.tell(s, WARN / quick, 'lane');
+  },
+};
+
+export const laneStates = {
+  punch(king, s, dt, h) {
+    const before = king.extra.reach;
+    // Out like a jack-in-the-box, a long wobble, then slowly home.
+    king.extra.reach = REACH * ease(king.age / 0.19);
+    if (!king.struck && king.age < 0.24 && reaches(king, h, before)) {
+      king.struck = true;
+      if (s.blow(king, { push: 11, at: { ...spot } }) === 'caught') return;
+    }
+    if (king.p < 1) return;
+    king.swings--;
+    if (king.swings > 0) {
+      king.extra.side *= -1;
+      king.extra.reach = 0;
+      king.tell(s, 0.52, 'lane');
+    } else king.go('reel', king.round === 1 ? 1.7 : 1.4);
+  },
+  // Reeling the spring back in. This is the opening.
+  reel(king) {
+    king.extra.reach = REACH * (1 - ease((king.p - 0.35) / 0.65));
+    if (king.p < 1) return;
+    king.extra.reach = 0;
+    king.go('walk', 0.45);
+  },
+};
+
+// Where the glove is right now: down the lane, a little to one side.
+const spot = { x: 0, y: 0, z: 0 };
+function glove(king, reach) {
+  const s = sin(king.yaw);
+  const c = cos(king.yaw);
+  const side = king.extra.side * 1.365;
+  spot.x = king.x + c * side + s * reach;
+  spot.y = king.y + 1.235;
+  spot.z = king.z - s * side + c * reach;
+  return spot;
+}
+
+// Everything it went past since the last tick. Leaves `spot` where it hit.
+function reaches(king, h, from) {
+  if (h.y >= king.y + 1.95) return false;
+  for (let r = from; r <= king.extra.reach + 0.01; r += 0.5) {
+    glove(king, r);
+    if (hypot(spot.x - h.x, spot.z - h.z) < 1.18) return true;
+  }
+  return false;
+}

@@ -2,12 +2,12 @@
 // of yellow and black along every edge, and the colour of the crew on the
 // sides. The top is exactly the authored prism. Pip's head is black, so the
 // dark iron stays under the floor.
-import { pink, ink, primer as P } from '../../core/palette.js';
+import { ink, primer as P } from '../../core/palette.js';
 
 const { hypot, max, min, round, abs, floor } = Math;
 
 const EDGE = 0.34;
-const PLATE = [P.plate, 0xb0bbc8];
+export const PLATE = [P.plate, 0xb0bbc8];
 const BOARD = [P.timber, 0xd8a867, 0xe4b97c];
 export const crew = {
   red: [P.red, P.redDeep], blue: [P.blue, 0x163391], gold: [P.amber, 0xc98f0a], lift: [P.red, P.redDeep],
@@ -27,7 +27,7 @@ export function outline(poly) {
 }
 
 // Keep the side of a line where nx * x + nz * z <= d.
-export function clip(p, nx, nz, d) {
+function clip(p, nx, nz, d) {
   const out = [];
   p.forEach((a, i) => {
     const b = p[(i + 1) % p.length];
@@ -79,13 +79,13 @@ export function grain(p) {
 }
 
 // A flat piece of a floor. `y` finds the height, because floors can slope.
-const lay = (f, col, p, y, lift = 0) => {
+export const lay = (f, col, p, y, lift = 0) => {
   for (let i = 2; i < p.length; i++) {
     f.tri(col, ...[p[0], p[i], p[i - 1]].map((q) => [q[0], y(q) + lift, q[1]]));
   }
 };
 
-function tiles(f, p, y, cols, su, sv, shift = 0) {
+export function tiles(f, p, y, cols, su, sv, shift = 0) {
   const g = grain(p);
   const nu = max(1, round((g.u1 - g.u0) / su));
   const nv = max(1, round((g.v1 - g.v0) / sv));
@@ -154,7 +154,7 @@ export function deck(f, s, { belly = true } = {}) {
 }
 
 // Solid colour, cut into blocks with black gaps, on a plinth a size smaller.
-function blocks(f, p, y, D, lip, main, deep) {
+export function blocks(f, p, y, D, lip, main, deep) {
   const core = inset(p, 0.22);
   const wall = (q, d0, d1, col, t = 0) => q.forEach((a, i) => {
     const b = q[(i + 1) % q.length];
@@ -200,41 +200,4 @@ function beamwork(f, p, y, D, lip, main, deep) {
   for (const k of [-1, 1]) f.girder(main, at(g.u0 + 0.15, c + k * W * 0.36, m), at(g.u1 - 0.15, c + k * W * 0.36, m), h, min(0.5, W * 0.2), { rib: deep });
   const n = max(2, floor(L / 3));
   for (let i = 1; i < n; i++) f.beam(P.iron, at(g.u0 + (L * i) / n, c - W * 0.36, m), at(g.u0 + (L * i) / n, c + W * 0.36, m), 0.22);
-}
-
-// A block that is only there every other clap. Pink inside the colour: this
-// one answers to Pip's hands.
-export function swapDeck(f, s) {
-  const p = outline(s.poly);
-  const y = () => 0;
-  const [main, deep] = crew[s.skin];
-  const D = max(0.4, s.depth || 1);
-  const a = inset(p, 0.42);
-  lay(f, main, p, y);
-  lay(f, pink, inset(p, 0.34), y, 0.004);
-  tiles(f, a, () => 0.008, PLATE, 2, 2);
-  // Two mitts about to meet.
-  for (const k of [-1, 1]) f.drum(pink, k * 0.36, 0.02, 0, 0.27, 0.27, 0.03, 12);
-  f.box(pink, 0, 0.02, 0, 0.08, 0.03, 0.8);
-  blocks(f, p, y, D, 0.06, main, deep);
-}
-
-// What is left of it while it is away: the outline, where it will be.
-export function swapGhost(f, s) {
-  const p = outline(s.poly);
-  const [main] = crew[s.skin];
-  const ring = (e0, e1, h, d, col) => {
-    const o = inset(p, e0);
-    const q = inset(p, e1);
-    if (o.length !== q.length) return;
-    o.forEach((a, i) => {
-      const n = (i + 1) % o.length;
-      const b = o[n];
-      f.quad(col, [b[0], h, b[1]], [a[0], h, a[1]], [q[i][0], h, q[i][1]], [q[n][0], h, q[n][1]]);
-      f.quad(col, [a[0], h, a[1]], [b[0], h, b[1]], [b[0], h - d, b[1]], [a[0], h - d, a[1]]);
-      f.quad(col, [q[n][0], h, q[n][1]], [q[i][0], h, q[i][1]], [q[i][0], h - d, q[i][1]], [q[n][0], h - d, q[n][1]]);
-    });
-  };
-  ring(0, 0.13, 0, 0.16, main);
-  ring(0.13, 0.2, 0.002, 0.1, pink);
 }

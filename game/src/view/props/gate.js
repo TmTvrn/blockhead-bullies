@@ -15,7 +15,7 @@ function makeBand(){
   const pos=new T.BufferAttribute(new Float32Array(rows*SIDES*3),3).setUsage(T.DynamicDrawUsage);
   const nor=new T.BufferAttribute(new Float32Array(rows*SIDES*3),3).setUsage(T.DynamicDrawUsage);
   const col=new T.BufferAttribute(new Float32Array(rows*SIDES*3),3);
-  const a=new T.Color(pink),b=new T.Color(0x7ff0d8),d=new T.Color(pinkDeep),index=[];
+  const a=new T.Color(pink),b=new T.Color(ivory),d=new T.Color(pinkDeep),index=[];
   for(let i=0;i<rows;i++)for(let j=0;j<SIDES;j++){
     const c=(i+j)%SIDES<2?b:(i+j)%SIDES>5?d:a;
     col.setXYZ(i*SIDES+j,c.r,c.g,c.b);

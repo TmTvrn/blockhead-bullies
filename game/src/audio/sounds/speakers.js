@@ -1,8 +1,10 @@
 // Who sounds like what, and what they have to say about it. No words.
-import { dice } from './synth.js';
+import { mix } from '../../core/math.js';
+import { salt, seeded } from './signal.js';
 import { sing } from './throat.js';
 
-// f0 is where a voice sits, size how small the head is, tilt how bright.
+// f0 is where a voice sits, size how small the head is, tilt how bright. The
+// chance in a line comes from the speaker's name, or from `seed`.
 export const SPEAKERS = {
   // The crew. Big ones go "hur hur", small ones "hee hee".
   bonk: { f0: 128, size: 0.94, tilt: 2300, breath: 0.07, grit: 0.12, laugh: 'a', gait: 4.6 },
@@ -12,7 +14,7 @@ export const SPEAKERS = {
   saw: { f0: 158, size: 1.02, tilt: 3200, breath: 0.16, grit: 0.5, laugh: 'e', gait: 5.6 },
   blockade: { f0: 104, size: 0.86, tilt: 1800, breath: 0.06, grit: 0.1, laugh: 'o', gait: 4 },
   achoo: { f0: 172, size: 1.04, tilt: 2400, breath: 0.1, grit: 0.1, nasal: 0.85, laugh: '@', gait: 4.8 },
-  imp: { f0: 285, size: 1.32, tilt: 3000, breath: 0.1, grit: 0, laugh: 'i', gait: 7 },
+  imp: { seed: 35102, f0: 285, size: 1.32, tilt: 3000, breath: 0.1, grit: 0, laugh: 'i', gait: 7 },
   bomb: { f0: 222, size: 1.16, tilt: 2900, breath: 0.09, grit: 0.2, laugh: 'A', gait: 6.6 },
   walker: { f0: 118, size: 0.9, tilt: 2100, breath: 0.08, grit: 0.2, laugh: 'u', gait: 4.2 },
   builder: { f0: 142, size: 0.98, tilt: 2300, breath: 0.08, grit: 0.08, laugh: 'a', gait: 5 },
@@ -30,9 +32,11 @@ export const SPEAKERS = {
   pip: { f0: 205, size: 1.2, tilt: 2000, breath: 0.28, grit: 0.06 },
 };
 const CREW = new Set(['bonk', 'boing', 'timber', 'thud', 'saw', 'blockade', 'achoo', 'imp', 'bomb', 'walker', 'builder', 'oi', 'yoink', 'conk']);
+// These go down with a crash.
+export const BIG = new Set(['timber', 'thud', 'walker', 'blockade', 'king', 'conk']);
 
 const pick = (r, list) => list[Math.floor(r() * list.length)];
-const some = (r, a, b) => a + (b - a) * r();
+const some = (r, a, b) => mix(a, b, r());
 
 // A real laugh: short calls about five a second, each with a puff of air in
 // front, jumping up at the start, sinking and slowing as the breath runs out.
@@ -230,8 +234,6 @@ export function utter(who, mood, variant = 0) {
   const w = SPEAKERS[who];
   const line = w && write(who, mood);
   if (!line) return null;
-  let salt = 7;
-  for (const c of who + mood) salt = (salt * 31 + c.charCodeAt(0)) % 99991;
-  const seed = salt * 8 + variant;
-  return sing(w, line(dice(seed), w), seed, LEVEL[mood] ?? 0.12);
+  const seed = salt(mood, 31, 99991, w.seed ?? salt(who, 31, 99991, 7)) * 8 + variant;
+  return sing(w, line(seeded(seed), w), seed, LEVEL[mood] ?? 0.12);
 }

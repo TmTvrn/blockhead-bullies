@@ -1,9 +1,12 @@
 import { blue, gold, red } from '../../core/palette.js';
 import { SHOUT } from '../../game/foes/oi.js';
 import { registerMask } from '../faces.js';
-import { PI, sin, cos, max, min, abs, half, sides, ramp, ease, beat, ink, joint } from '../kit/builder.js';
-import { feel, tumble, wear } from '../kit/feel.js';
-import { bar, limb, mitt, mix, navy, wine } from '../kit/limbs.js';
+import { clamp01, ease, mix } from '../../core/math.js';
+import { ink, joint } from '../kit/builder.js';
+import { PI, sin, cos, max, min, abs, half, sides, beat } from '../kit/curves.js';
+import { stand, tumble, wear } from '../kit/body.js';
+import { feel } from '../kit/feel.js';
+import { bar, limb, mitt, navy, wine } from '../kit/limbs.js';
 
 registerMask('oi',{ // All of the anger, a quarter of the room
   eyes:['blade','blade'],tense:['wedge','wedge'],side:1,gasp:1,
@@ -48,19 +51,19 @@ export function buildOi(part,body,face){
   const arm=limb(part,top,[.3,.3,.05],.32,.34,{upper:bar(blue,.11),lower:bar(blue,.11),hand:mitt(red,1,.55)});
   const fist=limb(part,top,[-.3,.3,.05],.32,.34,{upper:bar(blue,.11),lower:bar(blue,.11),hand:mitt(red,-1,.55)});
   return (t,k,p,m,w,c)=>{
-    const f=feel(t,k,p,c,{size:.8}),still=c.reduce?.3:1;
-    body.rotation.set(0,0,0);body.position.set(0,0,0);body.scale.set(1,1,1);
+    const f=feel(t,k,p,c,11,.8),still=c.reduce?.3:1;
+    stand(body);
     rig.rotation.set(0,0,0);rig.position.set(0,0,0);top.position.set(0,1.78,0);top.rotation.set(0,0,0);
     horn.scale.setScalar(1);horn.rotation.set(.12,0,0);horn.position.set(0,.5,.32);man.scale.set(1,1,1);head.rotation.set(0,0,0);
     let spread=.17,stride=0,mood;
     const front=k==='strike'?c.extra.front||0:0;
-    rings.forEach((g,i)=>{
-      const z=front-i*.8;
+    for(let i=0;i<3;i++){
+      const g=rings[i],z=front-i*.8;
       g.visible=z>1&&front<SHOUT.reach;g.position.set(0,1.3,z);g.scale.setScalar(min(1,.35+z*.22)*(1-.08*i));
-    });
+    }
     if(k==='wind'){
       // All the air there is goes into a man this size.
-      const u=ease(p/.68),hold=ramp((p-.7)/.3);
+      const u=ease(p/.68),hold=clamp01((p-.7)/.3);
       man.scale.set(1+.45*u,1+.12*u,1+.45*u);top.rotation.x=-.3*u;
       horn.position.set(0,.5+.12*u,.32-.1*u);horn.scale.setScalar(1-.12*u+.03*sin(t*60)*hold*still);
       mood=p<.3?'angry':p<.72?'grit':'stun';
@@ -82,7 +85,10 @@ export function buildOi(part,body,face){
     }
     if(k==='die')tumble(body,p,c,2.9,.7,.3);
     else if(f.mood){wear(body,f,.3);horn.rotation.x=.6;}
-    frames.forEach((g,i)=>{g.position.y=max(.12,1.74*cos(spread+.12*abs(stride)));g.rotation.x=sides[i]*-(spread+.16*stride*sides[i]);});
+    for(let i=0;i<2;i++){
+      frames[i].position.y=max(.12,1.74*cos(spread+.12*abs(stride)));
+      frames[i].rotation.x=sides[i]*-(spread+.16*stride*sides[i]);
+    }
     arm.send(.2,horn.position.y-.2,.48,1,-.6,-.2,-.4,0,0);
     fist.send(k==='wind'?-.42:-.5,k==='strike'?.75:.2,k==='strike'?.35:.2,-1,-.2,-.3,0,0,.3);
     act(f.mood||mood);

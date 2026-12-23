@@ -3,7 +3,7 @@
 // of the pull between him and a hand that is away.
 import * as T from 'three';
 import { clamp01, clampSym, ease, mix } from '../../core/math.js';
-import { sides } from '../kit/builder.js';
+import { sides } from '../kit/curves.js';
 import { SHAPES, look, tones } from './parts.js';
 import { GRIP, MITT, PAIR } from './pose.js';
 

@@ -1,6 +1,6 @@
 // Sample packing in the manner of the console this score looks up to: 16 steps in
 // 9 bytes, each step a 4-bit guess correction against the two steps before it.
-export const BLOCK = 16;
+const BLOCK = 16;
 const PREDICT = [[0, 0], [15 / 16, 0], [61 / 32, -15 / 16], [115 / 64, -13 / 16]];
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz.-:+=^!/*?&_()[]{}@%~#,';
 
@@ -61,18 +61,8 @@ export function pack(data) {
   return out;
 }
 
-// Five characters for four bytes, none of which a script or an HTML page minds.
-export function toText(bytes) {
-  let text = '';
-  for (let i = 0; i < bytes.length; i += 4) {
-    let n = ((bytes[i] << 24) | ((bytes[i + 1] ?? 0) << 16) | ((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0)) >>> 0;
-    let five = '';
-    for (let k = 0; k < 5; k++) { five = DIGITS[n % 85] + five; n = Math.floor(n / 85); }
-    text += five;
-  }
-  return text;
-}
-
+// Bytes as text, five characters for four of them, none of which a script or an
+// HTML page minds.
 export function fromText(text) {
   const value = new Uint8Array(128);
   for (let i = 0; i < 85; i++) value[DIGITS.charCodeAt(i)] = i;

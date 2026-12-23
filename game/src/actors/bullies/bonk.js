@@ -1,11 +1,16 @@
 import * as T from 'three';
 import {blue,gold,red} from '../../core/palette.js';
-import {wrapAngle} from '../../core/math.js';
-import {
-  PI,sin,cos,max,abs,half,sides,ramp,ease,beat,recoil,ink
-} from '../kit/builder.js';
-import {feel,knock,now,span,tumble,wear} from '../kit/feel.js';
+import {wrapAngle,clamp01,ease} from '../../core/math.js';
+import {registerMask} from '../faces.js';
+import {ink} from '../kit/builder.js';
+import {PI,sin,cos,max,abs,half,sides,beat,recoil,knock,now,span} from '../kit/curves.js';
+import {tumble,wear} from '../kit/body.js';
+import {feel} from '../kit/feel.js';
 
+registerMask('bonk',{ // A spring pulled a little too tight
+  eyes:['high','blade'],tense:['glare','hook'],side:1,gasp:1,
+  teeth:[-38,-29,-26,-8,-14,-16,0,-6,13,-16,26,-9,39,-30,25,-24,13,-34,0,-23,-14,-33,-25,-22]
+});
 
 export function buildBonk(part,body,face){
   const foot=part(body,({drum,poly})=>{
@@ -46,12 +51,65 @@ export function buildBonk(part,body,face){
   // Shear along the spring's axis to keep both ends attached during the swing.
   spring.name='spring';
   spring.matrixAutoUpdate=false;
+  // Everything he does for fun is a pose of the hammer: how it hangs, how high,
+  // where it points and how far it reaches.
+  let dAng,dy,dYaw,dNod,reach,fun;
+
+  function spin(k,p){
+    const low=k==='wind'?ease(p/.35):k==='strike'?1:k==='recover'?1-ease(p/.16):0;
+    const cock=k==='wind'?ease((p-.12)/.5)+.12*beat(p,.72,.84,.88,1):0,go=k==='strike'?ease(p/.9):0;
+    // Coiled up like a discus thrower, then once round at shin height.
+    dAng=.62*low;dy=-.92*low;dYaw=-1.9*cock-(k==='strike'?1.9*(1-ease(p/.1)):0)+go*4*PI;
+    dNod=.1*low;fun=k==='wind'?(p<.55?'smug':'angry'):k==='strike'?'bellow':'';
+    if(k==='recover'){
+      // It is hard to stop a hammer. It is harder to stop the room.
+      const dizzy=beat(p,.05,.16,.6,.92),a=p*30;
+      dYaw=2.2*(1-ease(p/.6))*sin(a*.5);dAng=.34*dizzy*sin(a)-.25*dizzy;dNod=.24*dizzy*cos(a);dy=-.3*dizzy;
+      fun=p<.88?'dazed':'idle';
+    }
+  }
+
+  function play(what,p){
+    if(what==='poke'){
+      // The claw end, one tine, right in the belly.
+      const lean=span(p,.2,.36,.12),jab=beat(p,.38,.5,.55,.78);
+      dYaw=-1.25;dAng=.12*lean-.12*jab;dy=-1.15-.05*lean;reach=-.35*lean+.55*jab;
+      fun=jab>.3?'haha':'smug';
+    }else if(what==='shove'){
+      const back=span(p,.12,.3,.14),go=ease((p-.27)/.13)*(1-ease((p-.62)/.3)),land=beat(p,.34,.4,.44,.62);
+      dYaw=-.55*back+1.6*go;dAng=.75*max(back,go);dy=-1.05*max(back,go);reach=.25*land;
+      fun=land>.2||p>.4&&p<.75?'haha':back>.4?'grit':'smug';
+    }else{
+      // Flat of the hammer up, like a waiter with a tray.
+      const dip=span(p,.09,.2,.1),toss=beat(p,.18,.25,.3,.5),grab=knock(p,.89,.14);
+      dAng=-1.12+.2*dip-.22*toss+.16*grab;dy=-.05-.32*dip+.3*toss-.3*grab;dNod=-.16*span(p,.35,.8,.1);
+      fun=toss>.4||p>.35&&p<.75?'haha':'grit';
+    }
+  }
+
+  function laugh(t,f){
+    // He cannot point without a finger, so the claw has to do.
+    const jab=1-f.back;
+    dYaw=-.95*jab+.1;dAng=.16*sin(t*19)*jab-.32*f.back+.1*f.ha;dy=-.28*jab-.1+.12*f.ha;dNod=-.26*f.back;reach=.16*jab*abs(sin(t*9.5));
+    fun=f.mood;
+  }
+
+  function fidget(t){
+    // Two practice swings, a kiss for the hammer, and one enormous yawn.
+    const swing=now(t,9.4,2.6,1),yawn=now(t,9.4,2.1,5.6);
+    if(swing>=0){
+      const tap=beat(swing,.04,.16,.2,.32)+beat(swing,.3,.42,.46,.58),love=beat(swing,.62,.72,.9,1);
+      dAng=.55*tap-.2*love;dy=-.3*tap;dYaw=.3*love;dNod=.1*tap;fun=love>.3?'wink':tap>.3?'grit':'smug';
+    }else if(yawn>=0){
+      const gape=beat(yawn,0,.35,.6,.9);
+      dNod=-.4*gape;dy=.16*gape-.2*beat(yawn,.72,.85,.88,1);dAng=-.18*gape;fun=yawn>.12&&yawn<.74?'yawn':'sleepy';
+    }
+  }
+
   return (t,k,p,m,w,c)=>{
-    const sweep=c.mode==='sweep',f=feel(t,k,p,c,{rate:9.5,size:.9});
+    const sweep=c.mode==='sweep',f=feel(t,k,p,c,9.5,.9);
     const strike=k==='strike'&&!sweep, recover=k==='recover'&&!sweep;
-    // Everything he does for fun is a pose of the hammer: how it hangs, how high,
-    // where it points and how far it reaches.
-    let dAng=0,dy=0,dYaw=0,dNod=0,reach=0,fun='';
+    dAng=dy=dYaw=dNod=reach=0;fun='';
     if(sweep&&k==='wind')w=0;
     // The hammer stays nailed to the floor and his foot flies up instead, sole
     // to the sky. He kicks, drops the foot, strains, then breaks loose.
@@ -60,7 +118,7 @@ export function buildBonk(part,body,face){
     const daze=recover?beat(p,.02,.13,.44,.54):0;
     const pull=recover?beat(p,.47,.55,.58,.67):0;
     const pop=recover?beat(p,.587,.69,.71,.915):0;
-    const ring=recover?recoil(ramp((p-.663)/.337),1.5):0;
+    const ring=recover?recoil(clamp01((p-.663)/.337),1.5):0;
     // The spring stretches before the hammer's heavy end swings through at .61.
     const hit=strike?ease((p-.232)/.37):stuck;
     const flight=strike?beat(p,0,.246,.304,.599):0;
@@ -70,51 +128,15 @@ export function buildBonk(part,body,face){
     const slack=k==='stun'?1-ease((p-.62)/.38):0;
     const nod=slack*sin(p*PI*4)*(1-p);
     if(sweep){
-      const low=k==='wind'?ease(p/.35):k==='strike'?1:k==='recover'?1-ease(p/.16):0;
-      const cock=k==='wind'?ease((p-.12)/.5)+.12*beat(p,.72,.84,.88,1):0,go=k==='strike'?ease(p/.9):0;
-      // Coiled up like a discus thrower, then once round at shin height.
-      dAng=.62*low;dy=-.92*low;dYaw=-1.9*cock-(k==='strike'?1.9*(1-ease(p/.1)):0)+go*4*PI;
-      dNod=.1*low;fun=k==='wind'?(p<.55?'smug':'angry'):k==='strike'?'bellow':'';
-      if(k==='recover'){
-        // It is hard to stop a hammer. It is harder to stop the room.
-        const dizzy=beat(p,.05,.16,.6,.92),a=p*30;
-        dYaw=2.2*(1-ease(p/.6))*sin(a*.5);dAng=.34*dizzy*sin(a)-.25*dizzy;dNod=.24*dizzy*cos(a);dy=-.3*dizzy;
-        fun=p<.88?'dazed':'idle';
-      }
+      spin(k,p);
     }else if(k==='act'){
-      const what=c.extra.act;
-      if(what==='poke'){
-        // The claw end, one tine, right in the belly.
-        const back=span(p,.2,.36,.12),jab=beat(p,.38,.5,.55,.78);
-        dYaw=-1.25;dAng=.12*back-.12*jab;dy=-1.15-.05*back;reach=-.35*back+.55*jab;
-        fun=jab>.3?'haha':'smug';
-      }else if(what==='shove'){
-        const back=span(p,.12,.3,.14),go=ease((p-.27)/.13)*(1-ease((p-.62)/.3)),land=beat(p,.34,.4,.44,.62);
-        dYaw=-.55*back+1.6*go;dAng=.75*max(back,go);dy=-1.05*max(back,go);reach=.25*land;
-        fun=land>.2||p>.4&&p<.75?'haha':back>.4?'grit':'smug';
-      }else{
-        // Flat of the hammer up, like a waiter with a tray.
-        const dip=span(p,.09,.2,.1),toss=beat(p,.18,.25,.3,.5),grab=knock(p,.89,.14);
-        dAng=-1.12+.2*dip-.22*toss+.16*grab;dy=-.05-.32*dip+.3*toss-.3*grab;dNod=-.16*span(p,.35,.8,.1);
-        fun=toss>.4||p>.35&&p<.75?'haha':'grit';
-      }
+      play(c.extra.act,p);
     }else if(f.on){
-      // He cannot point without a finger, so the claw has to do.
-      const jab=1-f.back;
-      dYaw=-.95*jab+.1;dAng=.16*sin(t*19)*jab-.32*f.back+.1*f.ha;dy=-.28*jab-.1+.12*f.ha;dNod=-.26*f.back;reach=.16*jab*abs(sin(t*9.5));
-      fun=f.mood;
+      laugh(t,f);
     }else if(f.mood){
       dYaw=f.look;dy=-1.4*f.squash;dAng=k==='fume'?.5*beat(p%.3,.02,.1,.14,.24):k==='notice'?-.3*beat(p,.02,.2,.5,1):0;fun=f.mood;
     }else if(k==='idle'&&c.extra.calm){
-      // Two practice swings, a kiss for the hammer, and one enormous yawn.
-      const swing=now(t,9.4,2.6,1),yawn=now(t,9.4,2.1,5.6);
-      if(swing>=0){
-        const tap=beat(swing,.04,.16,.2,.32)+beat(swing,.3,.42,.46,.58),love=beat(swing,.62,.72,.9,1);
-        dAng=.55*tap-.2*love;dy=-.3*tap;dYaw=.3*love;dNod=.1*tap;fun=love>.3?'wink':tap>.3?'grit':'smug';
-      }else if(yawn>=0){
-        const gape=beat(yawn,0,.35,.6,.9);
-        dNod=-.4*gape;dy=.16*gape-.2*beat(yawn,.72,.85,.88,1);dAng=-.18*gape;fun=yawn>.12&&yawn<.74?'yawn':'sleepy';
-      }
+      fidget(t);
     }
     const free=1-max(w,hit,flight);
     const sway=(.047*sin(t*3.4)+.086*m*sin(t*11))*free;
@@ -128,9 +150,9 @@ export function buildBonk(part,body,face){
     const glance=recover||slack?Math.atan2(sin(look),cos(look)):0;
     // He swivels on the buried hammer until his foot swings clear of the claws
     // and his face is three-quarters to the crowd.
-    const spin=up?wrapAngle(c.yaw+yaw+PI/4):0;
+    const swivel=up?wrapAngle(c.yaw+yaw+PI/4):0;
     head.rotation.set(-.13+.21*hit-.176*flight-.408*pull-.254*pop-.46*slack+dNod,
-      yaw+dYaw-spin*up-glance*((1-up)*.3*daze+.52*pull+.86*slack),ang);
+      yaw+dYaw-swivel*up-glance*((1-up)*.3*daze+.52*pull+.86*slack),ang);
     // With the hammer planted, his foot is the end that comes loose.
     const kick=up*(.13*sin(p*47)+.1*sin(p*29));
     const flip=PI*up+kick,arc=sin(PI*up),out=head.rotation.y;
@@ -153,6 +175,6 @@ export function buildBonk(part,body,face){
       head.rotation.set(-.2,3*p,-1.1*ease(p/.3));
       tumble(body,p,c,2.6,.75,1.2);
     }else wear(body,f,.5);
-    act(fun?fun:recover&&p<.13?'shock':daze>.16?(p%.12<.06?'dazed':'stun'):pull>.2?'grit':hit>.87||pop>.12?'shock':flight>.28?'smug':w>.55?'angry':'idle');
+    act(fun||(recover&&p<.13?'shock':daze>.16?(p%.12<.06?'dazed':'stun'):pull>.2?'grit':hit>.87||pop>.12?'shock':flight>.28?'smug':w>.55?'angry':'idle'));
   };
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as T from 'three';
-import {CUES} from '../../src/audio/sounds/cues.js';
+import {CUES} from '../../src/audio/sounds/book.js';
 import {makeCuts} from '../../src/view/fx/cuts.js';
 import {makeFx} from '../../src/view/fx/fx.js';
 import {LIMIT} from '../../src/view/fx/motes.js';

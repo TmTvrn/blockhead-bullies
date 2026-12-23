@@ -1,7 +1,7 @@
 // Off his feet: jumping, falling, hauling himself up, and flying as an arrow.
 import * as T from 'three';
 import { clamp01, clampSym, ease, mix } from '../../../core/math.js';
-import { beat } from '../../kit/builder.js';
+import { beat } from '../../kit/curves.js';
 import { look } from '../parts.js';
 import { both } from '../pose.js';
 

@@ -1,7 +1,7 @@
 // The other animals. None of them is good for anything, and all of them have
 // an opinion about you.
 import { valley as V } from '../../core/palette.js';
-import { bake } from './bake.js';
+import { bake, shelf } from './bake.js';
 
 const { PI, sin, max, sqrt } = Math;
 const INK = 0x14121f;
@@ -57,11 +57,5 @@ const PIECES = {
   },
 };
 
-const made = {};
-export const beast = (kind) => {
-  if (!made[kind]) {
-    made[kind] = bake(PIECES[kind], ['bell', 'loll', 'eek'].includes(kind));
-    made[kind].userData.shared = true;
-  }
-  return made[kind];
-};
+const keep = shelf();
+export const beast = (kind) => keep(kind, () => bake(PIECES[kind], ['bell', 'loll', 'eek'].includes(kind)));

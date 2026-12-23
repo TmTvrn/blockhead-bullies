@@ -51,7 +51,7 @@ A round black head, a pink mask that ends in a point, two sharp eyes, a blade of
 | **Clap** | Clap, in time | Catches a blow and stuns whoever dealt it, or catches a thing and keeps it. Also flips the clap blocks. |
 | **Sling** | Hold Hands between two posts | He is the shot. |
 
-**Flow.** Doing things without stopping, and doing something different each time, makes him faster, by a fifth at most. It never makes him jump higher, so no gap needs it. The tests cross the stage with none.
+**Flow.** Doing things without stopping, and doing something different each time, makes him faster, by a fifth at most. It never makes him jump higher, so no gap needs it.
 
 Six beads of health. The heavy blows cost two. A fall costs one.
 

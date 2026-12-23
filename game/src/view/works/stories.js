@@ -8,7 +8,7 @@ const { sin, cos, hypot, max, PI } = Math;
 const FAR_RIM = [2.75, -2.75, 2.35, -2.35, 3.1];
 
 // The hands are a fork and a knife. They have pointed at twelve ever since.
-export function lunchClock(f, x, y, z, ry) {
+function lunchClock(f, x, y, z, ry) {
   f.push(x, y, z, ry);
   f.box(ink, 0, 0.2, 0, 2.2, 0.4, 1.6);
   f.truss(P.iron, [0, 0.3, 0], [0, 1.6, 0], 1, { bay: 1.1, top: P.ironLight });
@@ -41,7 +41,7 @@ export function lunchClock(f, x, y, z, ry) {
 }
 
 // Returns the drums of the winches, for whoever turns them.
-export function furnish(site, course, bin, glow) {
+export function furnish(site, course, f, glow) {
   const drums = [];
   let n = 0;
   let clock = false;
@@ -54,7 +54,7 @@ export function furnish(site, course, bin, glow) {
     const x = q.x - sin(q.ry) * 1.3;
     const z = q.z - cos(q.ry) * 1.3;
     if (site.under(x, q.y + 1, z) < q.y - 0.1) continue;
-    const f = bin(x, z);
+    f.next();
     // They all look back at whoever is coming.
     const ry = site.lens(x, q.y, z) * 0.6;
     if (!clock && act.works >= 0.9) {

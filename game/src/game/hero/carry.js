@@ -1,6 +1,7 @@
 // Whatever is overhead: picked up, put down or thrown through a crowd.
 import { wrapAngle } from '../../core/math.js';
 import { floorAt } from '../course/solids.js';
+import { limp, rouse } from '../foes/base/limp.js';
 import { HAUL } from '../tuning.js';
 import { dropMitts } from './mitts.js';
 import { heading, OFF, small } from './aim.js';
@@ -17,18 +18,17 @@ export function snatch(s) {
     && abs(t.y - h.y) < 1 && abs(wrapAngle(atan2(t.x - h.x, t.z - h.z) - base)) < 1.1) || null;
 }
 
-const LIMP = { think() {}, settle() {}, watch() {} };
-
 // Up he goes. While he is overhead or in the air he has no say in anything.
 export function haul(s, foe) {
-  Object.assign(foe, LIMP, { ghost: true, awake: true, driven: false, vx: 0, vy: 0, vz: 0, floor: null });
+  limp(foe);
+  Object.assign(foe, { driven: false, vx: 0, vy: 0, vz: 0, floor: null });
   pickUp(s, { kind: 'bully', foe, wide: 0.5 }, foe);
   s.emit({ type: 'haul', kind: foe.kind, x: foe.x, y: foe.y, z: foe.z });
   s.learn('haul');
 }
 
 function wake(foe) {
-  for (const k of Object.keys(LIMP)) delete foe[k];
+  rouse(foe);
   foe.ghost = false;
 }
 

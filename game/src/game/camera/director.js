@@ -4,16 +4,17 @@
 // whoever it is about. `in` and `out` ease from and to the camera on its rail,
 // `move` travels from the shot before instead of cutting. While a shot holds,
 // the buttons rest, and any press skips to the end. `rate` slows the world
-// down, never the shot.
+// down, never the shot: a number, or what it is so many seconds into it.
 import { clamp01, ease, mix } from '../../core/math.js';
 
 const KEYS = ['x', 'y', 'z', 'tx', 'ty', 'tz', 'fov'];
 
 export class Director {
   constructor({ reduce = false } = {}) {
-    this.reduce = reduce;
     this.shot = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, fov: 46, k: 0 };
     this.from = { ...this.shot };
+    // What a shot is told every frame.
+    this.now = { stage: null, hero: null, boss: null, dt: 0, aspect: 1, reduce };
     this.moment = null;
   }
 
@@ -64,7 +65,7 @@ export class Director {
   get rate() {
     const s = this.moment?.shots[this.i];
     if (s?.rate === undefined) return 1;
-    return typeof s.rate === 'function' ? s.rate({ t: this.age, time: s.time }) : s.rate;
+    return typeof s.rate === 'function' ? s.rate(this.age) : s.rate;
   }
 
   tick(stage, dt, aspect = 16 / 9) {
@@ -79,11 +80,22 @@ export class Director {
       s = this.moment.shots[this.i];
     }
     const { shot, from } = this;
-    const c = { stage, hero: stage.hero, boss: stage.boss, t: this.age, dt, aspect, reduce: this.reduce };
+    const c = this.now;
+    c.stage = stage;
+    c.hero = stage.hero;
+    c.boss = stage.boss;
+    c.dt = dt;
+    c.aspect = aspect;
     const u = clamp01(this.age / s.time);
     const [x, y, z] = s.eye(c, u);
     const [tx, ty, tz] = s.at(c, u);
-    Object.assign(shot, { x, y, z, tx, ty, tz, fov: typeof s.fov === 'function' ? s.fov(c, u) : s.fov ?? 46 });
+    shot.x = x;
+    shot.y = y;
+    shot.z = z;
+    shot.tx = tx;
+    shot.ty = ty;
+    shot.tz = tz;
+    shot.fov = typeof s.fov === 'function' ? s.fov(c, u) : s.fov ?? 46;
     if (s.move && this.i > 0) {
       const k = ease(this.age / s.move);
       for (const key of KEYS) shot[key] = mix(from[key], shot[key], k);

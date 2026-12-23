@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildValley } from '../../src/modes/valley/course.js';
+import { conga } from '../../src/pilot/conga.js';
 import { Pilot, fly } from '../../src/pilot/pilot.js';
 import { Stage } from '../../src/game/stage.js';
 
@@ -38,7 +39,7 @@ test('the hopping line can be crossed whenever you arrive', () => {
     * play() {
       yield* this.walk(50.6, -432);
       yield* this.wait(this.late);
-      yield* this.conga(19, -432);
+      yield* conga(this, 19, -432);
     }
   }
   for (let i = 0; i < 12; i++) {

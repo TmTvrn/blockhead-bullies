@@ -1,7 +1,7 @@
 // Whatever is in the air or over Pip's head and is not a person.
 import * as T from 'three';
 import { clamp01 } from '../core/math.js';
-import { makeCube } from '../actors/bullies/achoo.js';
+import { makeCube } from '../actors/props/cube.js';
 import { makeRocket } from './props/hazards.js';
 import { makePool, shade } from './pool.js';
 

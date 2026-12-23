@@ -101,12 +101,13 @@ function facing(poly) {
 
 // `solid` is a course solid. `foot` is how far down its column has to reach, if
 // it stands on one. `body` gets everything that throws a shadow, `lace` the
-// trimmings. A `slab` ends where its depth says and hangs no lower.
-export function cutChunk({ body: sheet, lace }, solid, { foot = null, slab = false } = {}) {
+// trimmings. A `slab` ends where its depth says and hangs no lower. `plain` is
+// round land seen from so far away that its rings are one colour.
+export function cutChunk({ body: sheet, lace }, solid, { foot = null, slab = false, plain = false } = {}) {
   const { x, z, gx = 0, gz = 0, top } = solid;
   const skin = SKINS[solid.skin] || SKINS.lawn;
   // A round lawn is drawn a little rounder than it is walked on.
-  const shape = solid.round ? smooth(solid.poly, 0.06) : solid.poly;
+  const shape = solid.round && !plain ? smooth(solid.poly, 0.06) : solid.poly;
   const poly = moved(shape, x, z);
   const h = (px, pz) => top + gx * (px - x) + gz * (pz - z);
   const at = (p, down) => [p[0], h(p[0], p[1]) - down, p[1]];
@@ -134,7 +135,8 @@ export function cutChunk({ body: sheet, lace }, solid, { foot = null, slab = fal
     band(inner, next, ground.map((c, i) => c / TRIM.stitch.tint[i]), TRIM.stitch);
     inner = next;
   }
-  if (solid.round && thin > 2.6) {
+  if (plain) sheet.flat(inner, h, blend(ground, second, 0.5));
+  else if (solid.round && thin > 2.6) {
     // Rings that follow the outline, like a tree's.
     let d = thin - edge - 0.62;
     const full = smooth(solid.poly);

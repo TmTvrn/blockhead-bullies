@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatTime,bossBlocks,cardLines,glyphs} from '../../src/ui/hud/hud.js';
+import {cardLines} from '../../src/ui/cards/cards.js';
+import {bossBlocks} from '../../src/ui/hud/widgets/boss.js';
+import {glyphs} from '../../src/ui/kit/keys.js';
+import {formatTime} from '../../src/ui/pages/results.js';
 
 test('times read as minutes and seconds',()=>{
   assert.equal(formatTime(0),'0:00');
@@ -15,7 +18,7 @@ test('boss blocks never show a living boss as empty',()=>{
 
 test('a world card leads with the place, an act card is smaller',()=>{
   const world=cardLines({title:'World 1',sub:'Spring Valley'});
-  assert.deepEqual([world.top,world.main,world.act],['World 1','Spring Valley',false]);
+  assert.deepEqual([world.main,world.under,world.act],['Spring Valley','World 1',false]);
   assert.deepEqual(cardLines({title:'Spring Valley',sub:'World 1'}).main,'Spring Valley');
   assert.equal(cardLines({title:'Act 2',sub:'High Shelf'}).act,true);
 });

@@ -1,7 +1,9 @@
 // Nut. Exactly what it says: a nut with a head in the hole.
 import {blue,gold,red} from '../../core/palette.js';
 import {registerMask} from '../faces.js';
-import {PI,sin,ramp,sides,ink,joint} from '../kit/builder.js';
+import {clamp01} from '../../core/math.js';
+import {ink,joint} from '../kit/builder.js';
+import {PI,sin,sides} from '../kit/curves.js';
 import {bar,limb,navy,wine} from '../kit/limbs.js';
 
 registerMask('nut',{ // Two small eyes a long way apart from any idea, and an underbite
@@ -41,7 +43,7 @@ export function buildNut(part,body,face){
       const jab=Math.abs(sin(p*PI*4));rig.rotation.y=.5;head.rotation.x=.1-.2*jab;head.position.y=1.7+.05*jab;
       arms[0].send(-1.3,.5,.3,-1,.3,-.4,PI,0,-.1);arms[1].send(.75,1.05,.85+.4*jab,1,-.2,-.3,1.5,0,0);act('angry');
     }else if(k==='bonk'){
-      head.position.y=1.7-.5*(1-ramp(p*3-1.6));head.rotation.z=.25*sin(t*9)*(1-p);
+      head.position.y=1.7-.5*(1-clamp01(p*3-1.6));head.rotation.z=.25*sin(t*9)*(1-p);
       arms.forEach((a,i)=>a.send(sides[i]*1.42,.34,.24,sides[i],.3,-.4,PI,0,sides[i]*.1));act('dazed');
     }else{
       head.position.y=1.7-.03*sin(t*2);head.rotation.z=.09;

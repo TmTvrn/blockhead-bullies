@@ -22,11 +22,14 @@ export const hop = (p) => 4 * p * (1 - p);
 export const dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
 export const wrapAngle = (a) => atan2(sin(a), cos(a));
 
-export function socket(actor, side, forward) {
-  const s = sin(actor.yaw);
-  const c = cos(actor.yaw);
-  return {
-    x: actor.x + c * side + s * forward,
-    z: actor.z - s * side + c * forward,
+// Chance that comes out the same every time. A caller with its own way from a
+// seed to a start keeps its own numbers.
+export function dice(start) {
+  let a = start | 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }

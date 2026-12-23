@@ -1,6 +1,6 @@
 // Small things that turn up around the Hums: what they own, and what the
 // bullies brought along to tease them with.
-import { bake } from './bake.js';
+import { bake, shelf } from './bake.js';
 
 const { PI, sin, cos } = Math;
 const WHITE = 0xffffff;
@@ -203,11 +203,5 @@ const make = {
   ring: (b) => b.lathe([[0.56, -0.05, AMBER], [0.62, -0.05, AMBER], [0.62, 0.05, IRON], [0.56, 0.05, IRON]], 12),
 };
 
-const made = {};
-export const prop = (kind) => {
-  if (!made[kind]) {
-    made[kind] = bake(make[kind]);
-    made[kind].userData.shared = true;
-  }
-  return made[kind];
-};
+const keep = shelf();
+export const prop = (kind) => keep(kind, () => bake(make[kind]));

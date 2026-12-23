@@ -1,37 +1,18 @@
 import * as T from 'three';
 import {blue,gold,ivory,red} from '../../core/palette.js';
-import {mix} from '../../core/math.js';
+import {ease,mix} from '../../core/math.js';
 import {DIP,offer} from '../../game/hums/teasing.js';
-import {drawFace,registerMask} from '../faces.js';
-import {
-  PI,sin,cos,max,half,sides,ease,beat,recoil,ink,shape,sharedPaint,joint
-} from '../kit/builder.js';
-import {aloft,feel,knock,now,span,tumble,wear} from '../kit/feel.js';
-
+import {registerMask} from '../faces.js';
+import {back,jab,stamp} from '../kit/acts.js';
+import {aloft,tumble,wear} from '../kit/body.js';
+import {ink,joint} from '../kit/builder.js';
+import {PI,abs,beat,clock,cos,half,knock,max,now,recoil,sides,sin,span} from '../kit/curves.js';
+import {feel} from '../kit/feel.js';
 
 registerMask('achoo',{ // Puffy lids up top, and what little mouth shows under the barrel
-  eyes:['drop','low'],tense:['pinch','pinch'],side:1,gasp:2,
+  eyes:['drop','low'],tense:['pinch','pinch'],side:1,gasp:2,muzzled:true,
   teeth:[-41,-56,-29,-46,-14,-51,0,-47,14,-52,28,-46,41,-55,29,-59,12,-56,-2,-59,-16,-56,-30,-60]
 });
-registerMask('cube',{
-  eyes:['cross','cross'],side:1,gasp:3,
-  teeth:[-24,-16,-10,-22,4,-15,20,-22,22,-28,5,-23,-9,-31,-25,-24]
-});
-
-// The block he fires. Origin in the middle, 0.8 m on a side. One of its
-// faces did not enjoy the trip.
-export function makeCube(){
-  const g=shape('achoo/cube',({box,poly})=>{
-    box(ink,0,0,0,.76,.76,.76);
-    for(const [x,y,z] of [[1,0,0],[0,1,0],[0,0,1]])
-      box(blue,0,0,0,x?.8:.6,y?.8:.6,z?.8:.6);
-    poly(gold,[-.26,-.26,.26,-.26,.26,.26,-.26,.26],.404);
-    drawFace((color,pts,z=0)=>poly(color,pts.map(n=>n*.62),z+.409),'cube','idle',ink,gold);
-  });
-  const m=new T.Mesh(g,sharedPaint);
-  m.name='cube';
-  return m;
-}
 
 export function buildAchoo(part,body,face){
   const rig=joint(body);
@@ -74,20 +55,18 @@ export function buildAchoo(part,body,face){
     [0,.25,.33,ink,.1],[.07,.25,.33,red,.1],[.19,.22,.27,red,.07],[.25,.17,.17,red,-.03]
   ])));
 
-  let was='',last=-9,entered=-9;
   // Where a hand goes: x out from the shoulder, up, and ahead of him. The arm
   // stretches to get there. Nobody has ever complained.
   const reach=(i,x,y,z,w=1)=>{
-    const d=sides[i],a=arms[i],dx=x*d-a.position.x,dy=y-a.position.y,dz=z-a.position.z;
+    const a=arms[i],dx=x*sides[i]-a.position.x,dy=y-a.position.y,dz=z-a.position.z;
     const l=Math.hypot(dx,dy,dz);
     a.rotation.set(mix(a.rotation.x,-Math.atan2(dz,Math.hypot(dx,dy)),w),0,mix(a.rotation.z,Math.atan2(dx,-dy),w),'ZXY');
     a.scale.y=mix(a.scale.y,max(.7,l/.46),w);
   };
-  return (t,k,p,m,_w,c)=>{
-    for(const a of arms)a.rotation.order='XYZ';
-    if(k!==was||t<last){entered=t-last>=0&&t-last<.1?t:-9;was=k;}
-    last=t;
-    const wind=k==='wind',strike=k==='strike',recover=k==='recover',stun=k==='stun';
+
+  // The sneeze, the walk and everything else he does for a living.
+  function work(t,k,p,m,c,age){
+    const wind=k==='wind',strike=k==='strike',recover=k==='recover',stun=k==='stun',idle=k==='idle'?1:0;
     // ah, ah, AAAH. Every breath falls most of the way back, so there are
     // three separate silhouettes. The whip fits in the last tenth: the muzzle
     // is level again exactly when the shot leaves.
@@ -105,9 +84,9 @@ export function buildAchoo(part,body,face){
     const woozy=strike?ease((p-.45)/.5):recover?1-ease((p-.3)/.22):stun?1-ease((p-.7)/.3):0;
     const orbit=t*11;
     const sniff=recover?beat(p,.5,.57,.62,.7)+.8*beat(p,.72,.78,.82,.92):0;
-    const itch=k==='idle'?beat(t%3.7,2.2,2.32,2.7,3)*ease((t-entered)/.5):0;      // a false alarm now and then
-    const gait=t*12,walk=max(m,recover?beat(p,.4,.5,.85,.96):0),busy=Math.abs(sin(gait));
-    const breath=(1-swell)*(k==='idle'?1:0)*sin(t*2.6);
+    const itch=idle?beat(t%3.7,2.2,2.32,2.7,3)*ease(age/.5):0;      // a false alarm now and then
+    const gait=t*12,walk=max(m,recover?beat(p,.4,.5,.85,.96):0),busy=abs(sin(gait));
+    const breath=(1-swell)*idle*sin(t*2.6);
 
     rig.position.set(.05*walk*sin(gait)+.02*tremble,
       .02*breath+.05*one+.1*two+.17*big-.09*snap-.05*skid+.05*walk*busy-.06*woozy+.04*sniff,
@@ -117,7 +96,7 @@ export function buildAchoo(part,body,face){
     belly.scale.set(fat,1+.05*two+.12*big-.14*snap,fat);
 
     neck.rotation.set(-.2*one-.36*two-.74*big-.1*full+.32*snap-.3*sniff-.14*itch+.14*woozy*cos(orbit)+.05*breath+.12*woozy,
-      .03*tremble+.16*woozy*sin(orbit)+.05*sin(t*1.3)*(1-swell)*(k==='idle'?1:0),
+      .03*tremble+.16*woozy*sin(orbit)+.05*sin(t*1.3)*(1-swell)*idle,
       .035*tremble+.2*woozy*sin(orbit+.7)+.05*walk*sin(gait));
     neck.position.y=.6+.05*two+.1*big-.06*snap;
     head.scale.set(1-.05*big+.07*snap,1+.05*two+.1*big-.1*snap,1-.04*big);
@@ -154,97 +133,109 @@ export function buildAchoo(part,body,face){
       feet[i].position.set(d*(.31+.1*skid+.03*big),lift+sin(toes)*.23,
         .02-.62*kick+.14*skid-.14*walk*d*cos(gait));
     }
+    return stun?'dazed':wind?(big>.55||two>.6||whip>.3?'grit':one>.4||p>.27&&p<.42||p>.57?'shock':'angry'):
+      strike?(p<.42?'stun':'dazed'):recover?(sniff>.35?'blink':p<.5?'dazed':'idle'):itch>.4?'grit':'idle';
+  }
 
-    const f=feel(t,k,p,c,{rate:10});
-    if(k==='die'){
-      // All that air has to go somewhere.
-      const leak=p<.2?1:1-ease((p-.2)/.8);
-      head.scale.multiplyScalar(.72+.5*leak);bag.scale.setScalar(.6+1.1*leak);mouth.scale.setScalar(1+.35*sin(p*60)*leak);
-      reach(0,1,1.2,.2);reach(1,1,1.2,.2);
-      tumble(body,p,c,1.9,.9,.8);
-      act('ko');
-      return;
+  function burst(p,c){
+    // All that air has to go somewhere.
+    const leak=p<.2?1:1-ease((p-.2)/.8);
+    head.scale.multiplyScalar(.72+.5*leak);bag.scale.setScalar(.6+1.1*leak);mouth.scale.setScalar(1+.35*sin(p*60)*leak);
+    reach(0,1,1.2,.2);reach(1,1,1.2,.2);
+    tumble(body,p,c,1.9,.9,.8);
+  }
+
+  // Overhead or in the air: everything he has is waving.
+  function struggle(t,k,f){
+    const wild=k==='thrown'?27:15;
+    for(let i=0;i<2;i++){
+      const d=sides[i],s=sin(t*wild+i*PI);
+      if(k==='held')reach(i,.95+.12*s,.8+.3*s,.35);else reach(i,1.2,1.1+.12*s,.1);
+      feet[i].rotation.x=.9*s;feet[i].position.z+=.25*s;feet[i].position.y=.08+.1*s*d;
     }
-    if(aloft(body,k,t,p,c,.95,.6)){
-      const wild=k==='thrown'?27:15;
-      for(let i=0;i<2;i++){
-        const d=sides[i],s=sin(t*wild+i*PI);
-        if(k==='held')reach(i,.95+.12*s,.8+.3*s,.35);else reach(i,1.2,1.1+.12*s,.1);
-        feet[i].rotation.x=.9*s;feet[i].position.z+=.25*s;feet[i].position.y=.08+.1*s*d;
-      }
-      bag.scale.multiplyScalar(k==='held'?1.12+.1*sin(t*9):.8);neck.rotation.y+=f.look*.6;
-      act(f.mood);
-      return;
+    bag.scale.multiplyScalar(k==='held'?1.12+.1*sin(t*9):.8);neck.rotation.y+=f.look*.6;
+  }
+
+  function laugh(t,p,f){
+    // He laughs until it goes up his nose.
+    const tickle=span(p,.62,.76,.08),choo=beat(p,.77,.81,.84,.97),fun=1-max(tickle,choo);
+    neck.rotation.x+=(-.24*f.back+.12)*fun-.5*tickle+.55*choo;neck.rotation.z+=.1*sin(t*3.7)*fun;
+    head.scale.y*=1+.05*f.ha*fun-.1*choo;
+    bag.scale.multiplyScalar(1+.06*f.ha+.38*tickle-.12*choo);mouth.scale.multiplyScalar(1+.3*choo-.12*tickle);
+    pack.position.y+=.09*f.ha+.4*choo;
+    rig.position.z-=.24*choo;body.position.y+=.06*choo;
+    reach(1,1.05,1.12+.05*f.ha,1.05,fun);reach(0,.86,.5+.08*f.ha,.5,fun);          // points, and holds his belly
+    return choo>.25?'stun':tickle>.4?'shock':f.mood;
+  }
+
+  function emote(t,k,p,f){
+    neck.rotation.y+=f.look*.8;head.scale.y*=1-f.squash*.6;
+    const up=max(0,-f.squash)*4;
+    for(let i=0;i<2;i++){
+      if(k==='panic')reach(i,.6+.16*sin(t*31+i),1.35+.18*cos(t*27+i*2),.3);
+      else if(k==='fume')reach(i,.62,.25+.12*sin(t*30),-.05);
+      else arms[i].rotation.z+=sides[i]*1.7*up;
+      if(k==='fume')feet[i].position.y+=i?.3*stamp(p):0;
     }
-    wear(body,f,.3);
-    if(f.on){
-      // He laughs until it goes up his nose.
-      const tickle=span(p,.62,.76,.08),choo=beat(p,.77,.81,.84,.97),fun=1-max(tickle,choo);
-      neck.rotation.x+=(-.24*f.back+.12)*fun-.5*tickle+.55*choo;neck.rotation.z+=.1*sin(t*3.7)*fun;
-      head.scale.y*=1+.05*f.ha*fun-.1*choo;
-      bag.scale.multiplyScalar(1+.06*f.ha+.38*tickle-.12*choo);mouth.scale.multiplyScalar(1+.3*choo-.12*tickle);
-      pack.position.y+=.09*f.ha+.4*choo;
-      rig.position.z-=.24*choo;body.position.y+=.06*choo;
-      reach(1,1.05,1.12+.05*f.ha,1.05,fun);reach(0,.86,.5+.08*f.ha,.5,fun);          // points, and holds his belly
-      act(choo>.25?'stun':tickle>.4?'shock':f.mood);
-      return;
+  }
+
+  const acts={
+    toss(p){
+      const dip=span(p,.06,.17,.1),up=beat(p,.15,.25,.3,.5),wait=span(p,.4,.8,.12),grab=knock(p,.9,.12);
+      const y=1.72-.62*dip+.3*up+.1*wait-.5*grab;
+      reach(0,.4,y,.28);reach(1,.4,y,.28);
+      neck.rotation.x-=.3*wait+.2*up-.12*dip;rig.position.y+=.13*up-.13*dip-.12*grab;
+      for(const foot of feet)foot.rotation.x+=.4*up;
+      return up>.3||wait>.4&&p<.7?'haha':dip>.4||grab>.4?'grit':'smug';
+    },
+    pass(p){
+      const lean=span(p,.05,.12,.07),out=beat(p,.12,.2,.26,.42),grab=knock(p,.75,.13),ready=span(p,.45,.72,.1);
+      const z=.55-.3*lean+.62*out+.3*ready-.2*grab;
+      reach(0,.36,.9,z);reach(1,.36,.9,z);
+      rig.rotation.x+=.16*out-.1*lean-.14*grab;rig.position.z+=.1*out-.12*grab;
+      return out>.2||p<.5?'haha':grab>.3?'grit':'smug';
+    },
+    tease(p){
+      // Up on his toes. Down it comes, nearly, and up it goes.
+      const low=offer(p);
+      reach(1,mix(.1,.32,low),2.2-DIP.achoo*low,mix(.12,.95,low));reach(0,.5,.5,.05);
+      rig.position.y+=.12*(1-low);neck.rotation.x+=.24*low-.1;neck.rotation.z-=.1*sin(p*2*PI);
+      for(const foot of feet){foot.rotation.x=.42*(1-low);foot.position.y+=.09*(1-low);}
+      return low>.5?'wink':'haha';
+    },
+    poke(p){
+      const lean=back(p),out=jab(p);
+      reach(1,.78,.85,.55-.26*lean+.62*out);reach(0,.62,.34,-.05);
+      rig.rotation.y=-.2*out+.12*lean;rig.position.z+=.12*out;neck.rotation.x+=.1;
+      return out>.3?'haha':'smug';
     }
-    if(f.mood){
-      neck.rotation.y+=f.look*.8;head.scale.y*=1-f.squash*.6;
-      const up=max(0,-f.squash)*4;
-      for(let i=0;i<2;i++){
-        if(k==='panic')reach(i,.6+.16*sin(t*31+i),1.35+.18*cos(t*27+i*2),.3);
-        else if(k==='fume')reach(i,.62,.25+.12*sin(t*30),-.05);
-        else arms[i].rotation.z+=sides[i]*1.7*up;
-        if(k==='fume')feet[i].position.y+=i?.3*beat(p%.3,.05,.12,.16,.25):0;
-      }
-      act(f.mood);
-      return;
+  };
+
+  // Everybody has done it. Not everybody has this much nose.
+  function pick(t,dig){
+    const deep=span(dig,.1,.5,.1),found=span(dig,.55,.82,.06),flick=beat(dig,.84,.88,.9,.97);
+    const y=.98+.06*sin(t*17)*deep,x=.08+.06*cos(t*17)*deep;
+    reach(1,mix(x,.5,max(found,flick)),mix(y,1.15,found)-.2*flick,mix(1.42-.22*deep,.95,max(found,flick))+.3*flick,span(dig,.04,.96,.06));
+    neck.rotation.x-=.16*deep;neck.rotation.y+=.34*found;neck.rotation.z+=.12*sin(t*8.5)*deep;
+    bag.scale.multiplyScalar(1+.13*deep*(.6+.4*sin(t*17)));
+    return flick>.3?'haha':found>.4?'smug':deep>.4?'grit':'idle';
+  }
+
+  const since=clock();
+  return (t,k,p,m,_w,c)=>{
+    for(const a of arms)a.rotation.order='XYZ';
+    let mood=work(t,k,p,m,c,since(t,k));
+    const f=feel(t,k,p,c,10);
+    if(k==='die')burst(p,c);
+    else if(aloft(body,k,t,p,c,.95,.6)){struggle(t,k,f);mood=f.mood;}
+    else{
+      wear(body,f,.3);
+      const dig=k==='idle'&&c.extra.calm?now(t,9.5,3.6,3.9):-1;
+      if(f.on)mood=laugh(t,p,f);
+      else if(f.mood){emote(t,k,p,f);mood=f.mood;}
+      else if(k==='act')mood=acts[c.extra.act]?.(p)??acts.poke(p);
+      else if(dig>=0)mood=pick(t,dig);
     }
-    if(k==='act'){
-      const what=c.extra.act;
-      if(what==='toss'){
-        const dip=span(p,.06,.17,.1),up=beat(p,.15,.25,.3,.5),wait=span(p,.4,.8,.12),grab=knock(p,.9,.12);
-        const y=1.72-.62*dip+.3*up+.1*wait-.5*grab;
-        reach(0,.4,y,.28);reach(1,.4,y,.28);
-        neck.rotation.x-=.3*wait+.2*up-.12*dip;rig.position.y+=.13*up-.13*dip-.12*grab;
-        for(const foot of feet)foot.rotation.x+=.4*up;
-        act(up>.3||wait>.4&&p<.7?'haha':dip>.4||grab>.4?'grit':'smug');
-      }else if(what==='pass'){
-        const back=span(p,.05,.12,.07),push=beat(p,.12,.2,.26,.42),grab=knock(p,.75,.13),ready=span(p,.45,.72,.1);
-        const z=.55-.3*back+.62*push+.3*ready-.2*grab;
-        reach(0,.36,.9,z);reach(1,.36,.9,z);
-        rig.rotation.x+=.16*push-.1*back-.14*grab;rig.position.z+=.1*push-.12*grab;
-        act(push>.2||p<.5?'haha':grab>.3?'grit':'smug');
-      }else if(what==='tease'){
-        // Up on his toes. Down it comes, nearly, and up it goes.
-        const low=offer(p);
-        reach(1,mix(.1,.32,low),2.2-DIP.achoo*low,mix(.12,.95,low));reach(0,.5,.5,.05);
-        rig.position.y+=.12*(1-low);neck.rotation.x+=.24*low-.1;neck.rotation.z-=.1*sin(p*2*PI);
-        for(const foot of feet){foot.rotation.x=.42*(1-low);foot.position.y+=.09*(1-low);}
-        act(low>.5?'wink':'haha');
-      }else{
-        const back=span(p,.16,.34,.1),jab=beat(p,.37,.5,.55,.8);
-        reach(1,.78,.85,.55-.26*back+.62*jab);reach(0,.62,.34,-.05);
-        rig.rotation.y=-.2*jab+.12*back;rig.position.z+=.12*jab;neck.rotation.x+=.1;
-        act(jab>.3?'haha':'smug');
-      }
-      return;
-    }
-    if(k==='idle'&&c.extra.calm){
-      // Everybody has done it. Not everybody has this much nose.
-      const dig=now(t,9.5,3.6,3.9);
-      if(dig>=0){
-        const deep=span(dig,.1,.5,.1),found=span(dig,.55,.82,.06),flick=beat(dig,.84,.88,.9,.97);
-        const y=.98+.06*sin(t*17)*deep,x=.08+.06*cos(t*17)*deep;
-        reach(1,mix(x,.5,max(found,flick)),mix(y,1.15,found)-.2*flick,mix(1.42-.22*deep,.95,max(found,flick))+.3*flick,span(dig,.04,.96,.06));
-        neck.rotation.x-=.16*deep;neck.rotation.y+=.34*found;neck.rotation.z+=.12*sin(t*8.5)*deep;
-        bag.scale.multiplyScalar(1+.13*deep*(.6+.4*sin(t*17)));
-        act(flick>.3?'haha':found>.4?'smug':deep>.4?'grit':'idle');
-        return;
-      }
-    }
-    act(stun?'dazed':wind?(big>.55||two>.6||whip>.3?'grit':one>.4||p>.27&&p<.42||p>.57?'shock':'angry'):
-      strike?(p<.42?'stun':'dazed'):recover?(sniff>.35?'blink':p<.5?'dazed':'idle'):itch>.4?'grit':'idle');
+    act(mood);
   };
 }

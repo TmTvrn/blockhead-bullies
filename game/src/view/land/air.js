@@ -28,7 +28,7 @@ const inkOf = (look) => {
   return ready[look];
 };
 
-export function mixNow(now, from, to, k) {
+function mixNow(now, from, to, k) {
   const a = inkOf(from);
   const b = inkOf(to);
   now.look = k < 0.5 ? from : to;

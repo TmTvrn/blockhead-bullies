@@ -2,12 +2,15 @@
 // and stripes sit only where iron touches land. Every part has one diagonal
 // and is a size too big for its job.
 import { pink, ink, ivory, primer as P, red } from '../../core/palette.js';
-import { mid } from './forge.js';
+import { FOOT, mid } from './forge.js';
 
 const { sin, cos, PI, max, round, atan2 } = Math;
 const CHAIN = { colB: P.iron, thick: 0.27 };
 
 export const links = (f, A, B, s = 0.9) => f.chain(P.ironLight, A, B, s, CHAIN);
+
+// The head of a bolt in a wall that looks along +z.
+const bolt = (f, x, y, z, r = 0.13, h = 0.1, n = 6, col = ink) => f.drum(col, x, y, z, r, r, h, n, col, 'z', 0, FOOT);
 
 // Bites the rim. The origin is on the top edge and +z points off the land.
 export function clamp(f, x, y, z, ry, s = 1, { lug = true, scar = true } = {}) {
@@ -19,7 +22,7 @@ export function clamp(f, x, y, z, ry, s = 1, { lug = true, scar = true } = {}) {
   f.hazard([-0.72, 0.12, -0.42], [0.72, 0.12, -0.42], 1, 0.24, { pitch: 0.36 });
   f.box(P.red, 0, -0.62, 0.2, 1.44, 1.72, 0.3);
   f.box(P.redDeep, 0, -1.36, 0.04, 1.1, 0.42, 0.5);
-  for (const u of [-0.45, 0.45]) for (const v of [-0.15, -0.85]) f.drum(ink, u, v, 0.38, 0.13, 0.13, 0.1, 6, ink, 'z');
+  for (const u of [-0.45, 0.45]) for (const v of [-0.15, -0.85]) bolt(f, u, v, 0.38);
   if (lug) f.box(ink, 0, 0.42, -0.42, 0.5, 0.4, 0.36);
   f.pop();
 }
@@ -31,8 +34,8 @@ export function hook(f, x, y, z, s = 1, ry = 0, { grip = false } = {}) {
   f.box(P.blue, 0, 0.75, 0, 1.5, 1, 0.8);
   f.hazard([-0.78, 0.3, 0], [0.78, 0.3, 0], 0.86, 0.26, { pitch: 0.36 });
   for (const k of [-1, 1]) {
-    f.drum(ink, 0.4 * k, 0.85, 0.43, 0.3, 0.3, 0.1, 8, ink, 'z');
-    f.drum(P.amber, 0.4 * k, 0.85, 0.5, 0.12, 0.12, 0.08, 6, P.amber, 'z');
+    bolt(f, 0.4 * k, 0.85, 0.43, 0.3, 0.1, 8);
+    bolt(f, 0.4 * k, 0.85, 0.5, 0.12, 0.08, 6, P.amber);
   }
   f.box(ink, 0, 0.02, 0, 0.36, 0.4, 0.36);
   f.box(P.red, -0.1, -0.5, 0, 0.44, 1.1, 0.42);
@@ -78,12 +81,12 @@ export function crane(f, { base, tip, foot = -30, girth = 2.4, jib = 1.9, cab = 
   if (drop) for (const k of [-0.22, 0.22]) f.beam(ink, [tip[0] + k, tip[1], tip[2]], [drop[0] + k, drop[1], drop[2]], 0.1);
 }
 
-// What a rotor sits on. The blades are not here, they turn (see `blades`).
+// What a rotor sits on. The blades are not here, they turn (see turning.js).
 // Returns where the hub is, in the frame the forge is in.
 export function outrigger(f, x, y, z, ry, { s = 1, arm = 2.2 } = {}) {
   f.push(x, y, z, ry, 0, 0, s);
   f.box(P.red, 0, -0.9, 0.1, 1.3, 1.5, 0.34);
-  for (const u of [-0.42, 0.42]) for (const v of [-0.5, -1.3]) f.drum(ink, u, v, 0.32, 0.13, 0.13, 0.12, 6, ink, 'z');
+  for (const u of [-0.42, 0.42]) for (const v of [-0.5, -1.3]) bolt(f, u, v, 0.32, 0.13, 0.12);
   f.girder(P.iron, [0, -0.7, 0.2], [0, -0.7, arm + 0.6], 0.7, 0.6, { top: P.ironLight, pace: 0.9 });
   f.beam(P.iron, [0, -1.6, 0.25], [0, -0.95, arm], 0.26);
   f.box(P.blue, 0, 0.2, arm, 1.25, 1.5, 1.25);
@@ -91,20 +94,7 @@ export function outrigger(f, x, y, z, ry, { s = 1, arm = 2.2 } = {}) {
   f.hazard([-0.68, -0.67, arm], [0.68, -0.67, arm], 1.36, 0.3, { pitch: 0.4 });
   f.drum(ink, 0, 1.5, arm, 0.16, 0.16, 1.1, 6);
   f.pop();
-  return [x + sin(ry) * arm * s, y + 2.05 * s, z + cos(ry) * arm * s];
-}
-
-// Three blades, 3 m long, stripes at the tips.
-export function blades(f, n = 3) {
-  f.drum(P.red, 0, 0.12, 0, 0.5, 0.26, 0.5, 6);
-  for (let i = 0; i < n; i++) {
-    f.push(0, 0, 0, (i * 2 * PI) / n, 0, 0.16);
-    f.box(P.ironLight, 0, 0, 1.2, 0.44, 0.1, 1.8);
-    f.box(P.amber, 0, 0, 2.2, 0.5, 0.13, 0.34);
-    f.box(ink, 0, 0, 2.5, 0.5, 0.13, 0.3);
-    f.box(P.amber, 0, 0, 2.78, 0.5, 0.13, 0.3);
-    f.pop();
-  }
+  return { x: x + sin(ry) * arm * s, y: y + 2.05 * s, z: z + cos(ry) * arm * s };
 }
 
 // Legs from the ground to the underside of something: a dense cage right under
@@ -187,18 +177,13 @@ export function sign(f, x, y, z, ry, k = 0, s = 1) {
   f.pop().pop();
 }
 
-// The frame of a winch. The drum is a moving part.
+// The frame of a winch. The drum turns (see turning.js).
 export function winch(f, x, y, z, ry, s = 1) {
   f.push(x, y, z, ry, 0, 0, s);
   f.box(ink, 0, 0.15, 0, 2.6, 0.3, 1.8);
   for (const k of [-1, 1]) f.box(P.blue, k * 1.05, 0.95, 0, 0.35, 1.5, 1.3);
   f.box(P.red, 1.3, 1.9, 0, 0.3, 0.4, 0.8);
   f.pop();
-}
-export function winchDrum(f) {
-  f.drum(P.redDeep, 0, 0, 0, 0.5, 0.5, 1.7, 8, P.redDeep, 'x');
-  for (let i = 0; i < 4; i++) f.drum(i % 2 ? P.iron : P.ironLight, -0.6 + i * 0.4, 0, 0, 0.62, 0.62, 0.2, 8, P.iron, 'x');
-  f.beam(P.amber, [1.35, 0, 0], [1.35, 0.7, 0.35], 0.16);
 }
 
 // A flying winch: four rotors, one block, no licence. Lifts what has nothing
@@ -218,7 +203,7 @@ export function lifter(f, x, y, z, ry, s = 1) {
     f.drum(ink, a * 3.7, 1.8, b * 3.7, 0.14, 0.14, 0.7, 6);
     const c = cos(ry);
     const n = sin(ry);
-    hubs.push([x + (a * 3.7 * c + b * 3.7 * n) * s, y + 2.15 * s, z + (b * 3.7 * c - a * 3.7 * n) * s]);
+    hubs.push({ x: x + (a * 3.7 * c + b * 3.7 * n) * s, y: y + 2.15 * s, z: z + (b * 3.7 * c - a * 3.7 * n) * s });
   }
   f.pop();
   return hubs;

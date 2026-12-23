@@ -4,9 +4,10 @@
 //   v vowel path ('ia'), g loudness, a / r attack and release, h breathy onset,
 //   b breath all along, k grit, nz through the nose, quiet = breath only,
 //   on = a consonant: p t k s
-import { dice, finish, semis } from './synth.js';
+import { ease, mix } from '../../core/math.js';
+import { Filter, finish, seeded, semis } from './signal.js';
 
-export const VOICE_RATE = 24000;
+const RATE = 24000;
 const TAU = Math.PI * 2;
 const STEP = 24; // one millisecond
 
@@ -20,12 +21,21 @@ const POP = { p: [900, 0.9, 0.012], t: [4200, 1, 0.02], k: [2100, 1.6, 0.022], s
 const along = (path, x) => {
   if (!Array.isArray(path)) return path;
   const at = x * (path.length - 1), i = Math.min(path.length - 2, Math.floor(at)), k = at - i;
-  return path.length < 2 ? path[0] : path[i] + (path[i + 1] - path[i]) * k * k * (3 - 2 * k);
+  return path.length < 2 ? path[0] : mix(path[i], path[i + 1], ease(k));
 };
 
 export function sing(who, line, seed = 1, level = 0.12) {
-  const { f0, size = 1, tilt = 2600, breath = 0.06, grit = 0, vib = 0, vibRate = 6, nasal = 0, drive = 1.3, oq = 0.62 } = who;
-  const roll = dice(seed);
+  const roll = seeded(seed);
+  const plan = rehearse(who, line);
+  const out = voice(who, plan, roll);
+  let top = 1e-6;
+  for (let i = 0; i < out.length; i++) top = Math.max(top, Math.abs(out[i]));
+  for (const p of plan.pops) pop(out, p, who.size ?? 1, top, roll);
+  return finish(out, RATE, level, who.drive ?? 1.3, 0.78, 0.35);
+}
+
+// The whole line on paper: where pitch, mouth and breath are at every millisecond.
+function rehearse({ breath = 0.06, grit = 0, vib = 0, nasal = 0 }, line) {
   let total = 0.03;
   for (const s of line) total += s.d + (s.gap ?? 0);
   const ms = Math.ceil(total * 1000) + 40;
@@ -54,7 +64,7 @@ export function sing(who, line, seed = 1, level = 0.12) {
       // Between two calls of a laugh the air keeps leaking out.
       if (j >= n) { if (s.leak) breathy[i] = g * s.leak; continue; }
       const shape = Math.min(1, Math.max(0, j - onset * 0.6) / a) * Math.min(1, (n - j) / r);
-      voiced[i] = s.quiet ? 0 : g * shape * shape * (3 - 2 * shape);
+      voiced[i] = s.quiet ? 0 : g * ease(shape);
       const air = Math.min(1, j / 12) * Math.min(1, (n - j) / r);
       breathy[i] = g * air * ((s.b ?? breath) + (s.h ?? 0) * Math.max(0, 1 - j / (onset * 1.8 + 1)));
     }
@@ -67,12 +77,16 @@ export function sing(who, line, seed = 1, level = 0.12) {
     pitch[i] = pitch[t - 1];
     for (let q = 0; q < 3; q++) F[q][i] = F[q][t - 1];
   }
+  return { ms, pitch, voiced, breathy, rough, nose, wave, F, pops };
+}
 
+// The voice itself. This runs for every sample, twice over for the pulse.
+function voice({ f0, size = 1, tilt = 2600, vibRate = 6, oq = 0.62 }, { ms, pitch, voiced, breathy, rough, nose, wave, F }, roll) {
   const out = new Float32Array(ms * STEP);
   const now = [F[0][0], F[1][0], F[2][0]];
   const B = [0, 0, 0, 0, 0], C = [0, 0, 0, 0, 0], A = [0, 0, 0, 0, 0], y1 = [0, 0, 0, 0, 0], y2 = [0, 0, 0, 0, 0];
   let p = pitch[0], ph = 0, beat = 0, soft = 0, wob = 0, drift = 0, purr = 0, odd = 1, av = 0, ah = 0, nzl = 0, pre = 0, spin = roll() * TAU;
-  const roof = 1 - Math.exp(-TAU * tilt / (VOICE_RATE * 2));
+  const roof = 1 - Math.exp(-TAU * tilt / (RATE * 2));
   for (let m = 0; m < ms; m++) {
     p += 0.12 * (pitch[m] - p);
     drift += 0.06 * ((roll() * 2 - 1) - drift);
@@ -85,9 +99,9 @@ export function sing(who, line, seed = 1, level = 0.12) {
     const freqs = [first, Math.max(now[1], first * 1.25), Math.max(now[2], first * 1.7), 3500 * size, 4600 * size];
     const wide = [70 + 90 * nzl + first * 0.05, 95 + 60 * nzl, 140, 230, 320];
     for (let q = 0; q < 5; q++) {
-      const fr = Math.min(freqs[q], 10800), rr = Math.exp(-Math.PI * wide[q] / VOICE_RATE);
+      const fr = Math.min(freqs[q], 10800), rr = Math.exp(-Math.PI * wide[q] / RATE);
       C[q] = -rr * rr;
-      B[q] = 2 * rr * Math.cos(TAU * fr / VOICE_RATE);
+      B[q] = 2 * rr * Math.cos(TAU * fr / RATE);
       A[q] = 1 - B[q] - C[q];
     }
     const k = rough[m];
@@ -97,7 +111,7 @@ export function sing(who, line, seed = 1, level = 0.12) {
       ah += 0.01 * (breathy[m] - ah);
       let pulse = 0, open = 0;
       for (let o = 0; o < 2; o++) {
-        ph += f / (VOICE_RATE * 2);
+        ph += f / (RATE * 2);
         if (ph >= 1) {
           ph -= 1;
           beat++;
@@ -124,19 +138,16 @@ export function sing(who, line, seed = 1, level = 0.12) {
       out[m * STEP + i] = bright * (1 - 0.3 * nzl) + v * 0.22 * nzl;
     }
   }
-  let top = 1e-6;
-  for (let i = 0; i < out.length; i++) top = Math.max(top, Math.abs(out[i]));
-  for (const [at, fr, gain, len, g] of pops) {
-    let a = 0, b = 0;
-    const w = Math.tan(Math.PI * Math.min(9000, fr * size) / VOICE_RATE), h = 1 / (1 + w * (w + 0.8));
-    const n = Math.round(len * VOICE_RATE);
-    for (let i = 0; i < n * 3 && at * STEP + i < out.length; i++) {
-      const hp = ((roll() * 2 - 1) - (w + 0.8) * a - b) * h, bp = w * hp + a;
-      a = bp + w * hp;
-      const lp = w * bp + b;
-      b = lp + w * bp;
-      out[at * STEP + i] += bp * 0.8 * gain * g * top * 0.8 * Math.min(1, i / 20) * Math.exp(-i / n);
-    }
+  return out;
+}
+
+// A consonant: a puff of noise where the lips or the tongue let go.
+function pop(out, [at, f, gain, len, g], size, top, roll) {
+  const lips = new Filter();
+  lips.tune(Math.min(9000, f * size), RATE, 0.8);
+  const n = Math.round(len * RATE);
+  for (let i = 0; i < n * 3 && at * STEP + i < out.length; i++) {
+    lips.run(roll() * 2 - 1);
+    out[at * STEP + i] += lips.band * 0.8 * gain * g * top * 0.8 * Math.min(1, i / 20) * Math.exp(-i / n);
   }
-  return finish(out, VOICE_RATE, level, drive, 0.78, 0.35);
 }

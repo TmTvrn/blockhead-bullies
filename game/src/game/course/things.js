@@ -3,29 +3,25 @@
 //   { x, y, z,  tick?(stage, dt), solid? | solids?, hold? | holds?,
 //     target? | targets?, event?(e, stage), save?(), load?(saved), always? }
 // `hold` is something the hands can take, `target` something a punch can hit.
-import { skit } from '../hums/gags.js';
-import { cable, hook } from './lines.js';
-import { bridge, hill, hush, trial, winch } from './setpieces.js';
+import { skit } from '../hums/skit.js';
+import { bridge } from './things/bridge.js';
+import { cable } from './things/cable.js';
+import { hill } from './things/hill.js';
+import { hook } from './things/hook.js';
+import { hush } from './things/hush.js';
+import { trial } from './things/trial.js';
+import { winch } from './things/winch.js';
 
-export const THINGS = {
-  bridge,
-  cable,
-  hill,
-  hook,
-  hush,
-  skit,
-  trial,
-  winch,
-};
-
+const KINDS = { bridge, cable, hill, hook, hush, skit, trial, winch };
 const RANGE = 27;
-const list = (one, many) => many || (one ? [one] : []);
+const NONE = [];
+const list = (one, many) => many || (one ? [one] : NONE);
 
 export class Things {
   constructor(stage, course = []) {
     this.stage = stage;
     this.all = course.map((data) => {
-      const make = THINGS[data.kind];
+      const make = KINDS[data.kind];
       if (!make) throw new Error(`Unknown thing ${data.kind}`);
       const thing = make(stage, data);
       thing.kind = data.kind;

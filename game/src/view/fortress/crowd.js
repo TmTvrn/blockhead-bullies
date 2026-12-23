@@ -3,10 +3,12 @@
 // and its head. They are dusted toward the air so the boss in raw paint wins.
 import * as T from 'three';
 import {red,blue,gold,ink} from '../../core/palette.js';
-import {clamp01,mix,wrapAngle} from '../../core/math.js';
+import {clamp01,mix,wrapAngle,ease} from '../../core/math.js';
+import {shape} from '../../actors/kit/builder.js';
+import {PI,sin,cos,half,beat} from '../../actors/kit/curves.js';
 import {drawFace} from '../../actors/faces.js';
-import {PI,sin,cos,half,ease,beat,shape} from '../../actors/kit/builder.js';
 import '../../actors/bullies/boing.js';
+import '../../actors/bullies/bonk.js';
 import '../../actors/bullies/timber.js';
 import '../../actors/bullies/achoo.js';
 

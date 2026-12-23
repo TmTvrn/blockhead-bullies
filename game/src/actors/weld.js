@@ -52,16 +52,17 @@ class Joints extends T.Skeleton {
   update() {
     const { parts, boneMatrices, boneTexture } = this;
     inverse.copy(this.root.matrixWorld).invert();
-    parts.forEach((p, i) => {
-      if (p.on) local.multiplyMatrices(inverse, p.mesh.matrixWorld).toArray(boneMatrices, i * 16);
+    for (let i = 0; i < parts.length; i++) {
+      const { on, mesh } = parts[i];
+      if (on) local.multiplyMatrices(inverse, mesh.matrixWorld).toArray(boneMatrices, i * 16);
       else boneMatrices.fill(0, i * 16, i * 16 + 16);
-    });
+    }
     if (boneTexture) boneTexture.needsUpdate = true;
   }
 }
 
 // `material` is the paint most of the rig shares. Call sync() after every pose.
-export function weld(root, material, { reach = 4 } = {}) {
+export function weld(root, material) {
   // Its own paint, so the two never fight over one shader. The tint is shared.
   const loose = material.clone();
   loose.color = material.color;
@@ -75,7 +76,7 @@ export function weld(root, material, { reach = 4 } = {}) {
   const body = new T.SkinnedMesh(join(parts), material);
   body.name = 'weld';
   body.matrixAutoUpdate = false;
-  body.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, 0), reach);
+  body.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, 0), 4);
   // The joints are already measured from the root.
   body.bindMode = T.DetachedBindMode;
   body.bind(new Joints(root, parts), new T.Matrix4());

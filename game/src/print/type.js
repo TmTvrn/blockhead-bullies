@@ -7,7 +7,7 @@ import { lay } from './texture.js';
 const { sin, cos, PI, abs, ceil, min, max, hypot } = Math;
 
 const FACE = 'Gasoek One';
-export const SMALL = 'Anton SC';
+const SMALL = 'Anton SC';
 let ruler;
 let ready;
 
@@ -34,7 +34,7 @@ function dye(c, color) {
   x.globalCompositeOperation = 'source-over';
   return c;
 }
-export function grow(src, n, color) {
+function grow(src, n, color) {
   const c = copy(src);
   const x = brush(c);
   for (let k = 0; k < 32; k++) stick(x, src, cos((k * PI) / 16) * n, sin((k * PI) / 16) * n);

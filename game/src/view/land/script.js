@@ -60,7 +60,7 @@ export const QUILT = {
 // So where the last act follows on another, its country is printed in that one's
 // ink and the whole quilt is dyed as the dusk comes in. A town that starts out
 // at night is dyed the other way when the sun comes up. Factors, linear.
-export const DYE = { dusk: [0.028, 0.16, 0.24], dawn: [1.9, 2.3, 1.75] };
+const DYE = { dusk: [0.028, 0.16, 0.24], dawn: [1.9, 2.3, 1.75] };
 export const inkFor = (course) => {
   const before = course.route?.length && course.acts.some((_, i) => lookOf(course, i) !== 'keep');
   return (look) => QUILT[before && look === 'keep' ? 'haul' : look];
