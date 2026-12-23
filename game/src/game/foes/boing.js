@@ -59,9 +59,6 @@ export class Boing extends Foe {
     if (this.p >= 1) this.go('rest', 0.7);
   }
 
-  // Dizzy for good. Nobody winds him up again.
-  on_stun() {}
-
   on_wind(s, dt, h) {
     this.turn(this.toward(h), 9, dt);
     if (this.p < 1) return;
