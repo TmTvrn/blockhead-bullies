@@ -51,7 +51,8 @@ export function sing(who, line, seed = 1, level = 0.12) {
       rough[i] = s.k ?? grit;
       nose[i] = s.nz ?? nasal;
       wave[i] = s.vib ?? vib;
-      if (j >= n) continue;
+      // Between two calls of a laugh the air keeps leaking out.
+      if (j >= n) { if (s.leak) breathy[i] = g * s.leak; continue; }
       const shape = Math.min(1, Math.max(0, j - onset * 0.6) / a) * Math.min(1, (n - j) / r);
       voiced[i] = s.quiet ? 0 : g * shape * shape * (3 - 2 * shape);
       const air = Math.min(1, j / 12) * Math.min(1, (n - j) / r);
@@ -137,5 +138,5 @@ export function sing(who, line, seed = 1, level = 0.12) {
       out[at * STEP + i] += bp * 0.8 * gain * g * top * 0.8 * Math.min(1, i / 20) * Math.exp(-i / n);
     }
   }
-  return finish(out, VOICE_RATE, level, drive, 0.78);
+  return finish(out, VOICE_RATE, level, drive, 0.78, 0.35);
 }

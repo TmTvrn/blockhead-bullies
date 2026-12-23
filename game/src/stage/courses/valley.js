@@ -465,10 +465,14 @@ export function buildValley() {
     put('yarns', { x: keep.x - 5, y: keep.y, z });
   }
   way(keep.x, keep.y, keep.z + 63, { pitch: 0.3, dist: 14.6, yaw: 0, lift: 0.5 });
-  act('Act 5', 'Vertex Bruiser', { boss: true, warmth: 1 });
+  act('Act 5', 'King Vertex', { boss: true, warmth: 1 });
   const ringside = keep.z + 50.2;
   solid('stone', keep.x, keep.y + 0.2, ringside, disc(12.4, 32), 2, { round: true });
   add('foes', 0, 50.2, 0.2, { kind: 'bruiser', yaw: 0, arena: 11.8 });
+  // The royal box. Somebody has to tell him what he is doing wrong. Nothing
+  // solid goes north of it: that is the King's way out.
+  solid('gold', keep.x, keep.y + 3.2, ringside - 16, rect(5.4, 3.6), 1.2);
+  foe('queen', keep.x, keep.y + 3.2, ringside - 16, { quiet: true });
   way(keep.x, keep.y + 0.2, ringside, { pitch: 0.28 });
   way(keep.x, keep.y + 0.2, ringside - 12);
   // Hedges and ropes, as far as boots are concerned.

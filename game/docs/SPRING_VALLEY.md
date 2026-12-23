@@ -94,6 +94,25 @@ Eleven bullies. Each has one obvious feature that tells you what it does.
 
 **Retired:** Sawblade Bunker and Spike Wheel (Saw Dasher does it better), Rocket Vault (Salvo Walker does it better), Pole Pals, High Stepper and Death Roll (their tells need a rulebook).
 
+### How they behave
+
+**They enjoy it.** When Pip is hurt, everybody near him points and laughs, each in his own way. A laughing bully is wide open: a plain punch does two extra. The last one standing panics, and a flattened friend makes the others gasp or stamp.
+
+**Every blow has an answer you can see.** Ink teeth close on yellow, and when they meet, it lands. Red means he can no longer change his mind. Pink arrows lead out, or up if the answer is a jump.
+
+**They are clumsy with each other.** Charges, slams and beaten bullies knock down whoever is in the way.
+
+| | Second trick (`tier` 2 and up) | Answer |
+| --- | --- | --- |
+| Boing | Jumps high and dives | Leave the ring, punch him while he is dizzy |
+| Bonk | Swings the hammer all the way round, twice as eager at tier 3 | Jump it |
+| Timber | Kicks out his own bottom block | Catch it and throw it back |
+| Saw Dasher | Turns round and comes back | Sidestep twice, then he rests |
+| Short Fuse | Jumps after you when the fuse runs out | Keep moving |
+| Rotor | Hovers over Pip and sits down hard | Step out, then punch, he is on the floor |
+| Achoo | Sneezes three cubes in a fan | Stand between them |
+| Blockade | Charges with the door | Sidestep |
+
 ## The stage
 
 Five acts, 11 bells, 232 marbles and three hidden shooter marbles. A clean run takes about four minutes. A first run should take three or four times that.

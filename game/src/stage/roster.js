@@ -3,6 +3,9 @@ import { Boing, Bomb, Bonk, Rotor, Saw, Timber } from './bullies.js';
 import { Achoo, Blockade, Thud } from './builders.js';
 import { Walker } from './walker.js';
 import { Bruiser } from './bruiser.js';
+import { Crane } from './crane.js';
+import { Queen } from './queen.js';
+import { Helper } from './trio.js';
 
 export const ROSTER = {
   boing: Boing,
@@ -16,6 +19,10 @@ export const ROSTER = {
   thud: Thud,
   walker: Walker,
   bruiser: Bruiser,
+  queen: Queen,
+  crane: Crane,
+  nut: Helper,
+  bolt: Helper,
 };
 
 export const makeFoe = (data) => {

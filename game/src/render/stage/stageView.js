@@ -14,36 +14,20 @@ import {
   makeBell, makeCrate, makeDrawer, makeGate, makeGrip, makeMallet, makeMarbles, makeRailSaw, makeRocket,
   makeSawRail, makeShooter, makeSign, makeSpring, makeWall, makeYarn,
 } from './props.js';
-import { makeCrowd } from './crowd.js';
-import { makeRing } from './ring.js';
-import { dustCastle, makeTrophy, makeScenery } from './scenery.js';
-import { makeSky } from './sky.js';
-import { makeSolid, makeTerrain, setSwap } from './terrain.js';
+import { makeFauna } from './fauna.js';
+import { makeFlora } from './flora.js';
+import { makeFortress } from './fortress.js';
 import { makeHums } from './hums.js';
+import { makeLand } from './land.js';
 import { makeThingViews } from './things.js';
+import { makeWorks } from './works.js';
 import { cache } from '../rigs/builder.js';
 
 const { sin, cos, hypot, min, max, PI, atan2 } = Math;
 const FAR = 58;
-// Farther than this the castle is drawn closer and smaller, at the same size
-// on screen, so it stands in front of the hills from the very first step.
-const LANDMARK = 235;
 const CROWN = 0.46;
 // The top of the face on the keep, in castle units.
 const BROW = { y: 34.4, z: 6 };
-// Up close the castle steps back so the champion can stand in front of it.
-const DUST = { from: 132, to: 74, most: 0.55 };
-
-// Two rows of bullies on the castle step, either side of the stair.
-const seats = (ring, home) => {
-  const kinds = ['boing', 'bonk', 'boing', 'timber', 'achoo', 'boing', 'bonk', 'timber', 'boing'];
-  return [-1, 1].flatMap((side) => [0, 1].flatMap((row) => kinds.map((_, i) => {
-    const x = home.x + side * (10 + i * 1.9 + row * 0.95);
-    const z = home.z + 34.2 - row * 2.7;
-    return { x, y: home.y + 2.45, z, yaw: atan2(ring.x - x, ring.z - z), kind: kinds[(i * 2 + row * 3 + (side > 0 ? 4 : 0)) % kinds.length], s: 1.12 + row * 0.16 };
-  })));
-};
-
 // Every picture is composed for 16:10. A wider window sees more to the sides.
 // A narrower one opens the lens to win back most of the lost width.
 const BOX = 1.6;
@@ -58,14 +42,13 @@ const casts = (root) => {
 };
 
 export class StageView {
-  constructor(renderer, { reduce = false, crafted = true } = {}) {
+  constructor(renderer, { reduce = false } = {}) {
     this.renderer = renderer;
     this.reduce = reduce;
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(46, 1.6, 0.3, 900);
     this.lights = makeLights(this.scene);
-    this.finish = makeFinish({ crafted });
-    this.sky = makeSky(this.scene);
+    this.finish = makeFinish();
     this.fx = makeFx(this.scene, { reduce });
     this.pip = makePip();
     casts(this.pip.root);
@@ -80,8 +63,6 @@ export class StageView {
     this.parts = [];
     this.shown = {};
     this.time = 0;
-    this.warmth = 0;
-    this.shake = 0;
     this.eye = { x: 0, y: 0, z: 0 };
     this.lens = 46;
     this.shot = {
@@ -89,48 +70,12 @@ export class StageView {
         return Object.assign(this, { x, y, z, tx, ty, tz, fov });
       },
     };
-    this.sunny = { from: this.lights.sun.color.clone(), to: new T.Color(0xffdca8) };
   }
 
   // Everything that never changes between tries.
   build(course) {
     this.course = course;
     const { scene, finish } = this;
-    const still = course.solids.filter((s) => !s.path && s.swap === undefined);
-    scene.add(makeTerrain(still, finish).root);
-    this.scenery = makeScenery(course.solids, {
-      decor: course.decor.filter((d) => d.kind !== 'castle'), clear: course.clear, seed: 7, finish,
-    });
-    scene.add(this.scenery.root);
-    const home = course.decor.find((d) => d.kind === 'castle');
-    if (home) {
-      this.castle = makeScenery([], { decor: [{ kind: 'castle', x: 0, y: 0, z: 0 }], finish }).root;
-      this.castle.traverse((o) => {
-        o.frustumCulled = false;
-        o.castShadow = false;
-      });
-      this.home = home;
-      this.trophy = makeTrophy(finish);
-      this.castle.add(this.trophy.root);
-      scene.add(this.castle);
-    }
-    if (course.ring) {
-      this.ring = makeRing({ r: course.ring.r, gap: course.ring.gap, reduce: this.reduce });
-      this.ring.root.position.set(course.ring.x, course.ring.y, course.ring.z);
-      this.ring.k = 0;
-      scene.add(this.ring.root);
-      this.crowd = makeCrowd(seats(course.ring, course.keep));
-      scene.add(this.crowd.root);
-    }
-    const moving = (solid) => {
-      const o = makeSolid(solid, finish);
-      casts(o);
-      scene.add(o);
-      return o;
-    };
-    this.movers = course.solids.filter((s) => s.path).map(moving);
-    this.swaps = course.solids.filter((s) => s.swap !== undefined).map((s) => ({ root: moving(s), on: s.swap === 0 ? 1 : 0 }));
-
     const place = (list, make) => list.map((o) => {
       const prop = make(o);
       casts(prop.root);
@@ -165,17 +110,18 @@ export class StageView {
     this.marbles.mesh.castShadow = false;
     scene.add(this.marbles.mesh);
     const ctx = {
-      scene, renderer: this.renderer, course, lights: this.lights, reduce: this.reduce, eye: this.eye, finish,
+      scene, renderer: this.renderer, course, lights: this.lights, reduce: this.reduce, eye: this.eye, finish, shade: casts,
       actor: (kind) => {
         const a = makeActor(kind);
         casts(a.root);
         return a;
       },
     };
-    for (const make of [makeThingViews, makeHums]) this.add(make(ctx));
+    for (const make of [makeLand, makeWorks, makeFortress, makeFlora, makeFauna, makeThingViews, makeHums]) this.add(make(ctx));
   }
 
-  // Anything else that is drawn: { root, bind?, update, event?, dispose? }.
+  // Whatever else is drawn: { root, bind?(stage), update(stage, t, dt),
+  // frame?(camera, stage, t, dt) once the camera stands, event?(e, stage), dispose? }.
   add(part) {
     this.parts.push(part);
     if (part.root && !part.root.parent) this.scene.add(part.root);
@@ -254,10 +200,6 @@ export class StageView {
     this.crown.scale.setScalar(1);
     this.worn = false;
     this.won = 0;
-    this.free = 0;
-    this.flinch = 9;
-    if (this.ring) this.ring.k = 0;
-    this.warmth = stage.course.acts[stage.act].warmth;
   }
 
   // ---- Bullies ------------------------------------------------------------
@@ -401,13 +343,6 @@ export class StageView {
     const t = this.time;
     const h = stage.hero;
     const near = (o, d = FAR) => hypot(o.x - h.x, o.z - h.z) < d;
-    stage.movers.forEach((s, i) => this.movers[i].position.set(s.x, s.top, s.z));
-    stage.swaps.forEach((s, i) => {
-      const w = this.swaps[i];
-      w.on += ((s.on ? 1 : 0) - w.on) * min(1, dt * 26);
-      const age = stage.time - (stage.flipped ?? -9);
-      setSwap(w.root, w.on, s.on && age < 0.3 ? 1 - age / 0.3 : 0);
-    });
     const each = (models, states, state, range) => states.forEach((s, i) => {
       const m = models[i];
       m.root.visible = !s.taken && !s.dead && near(s, range);
@@ -459,31 +394,6 @@ export class StageView {
     });
     for (const g of stage.loose) if (g.age >= 0 && n < this.course.marbles.length + 48) bead(g.x, g.y, g.z, n, 0.86);
     this.marbles.count = n;
-  }
-
-  // The ropes shut behind Pip, the bench has an opinion, and the castle fades
-  // back behind both.
-  drawArena(stage, dt) {
-    const { ring, crowd, course } = this;
-    if (!ring) return;
-    const h = stage.hero;
-    const near = hypot(h.x - course.ring.x, h.z - course.ring.z) < 90;
-    const boss = stage.foes.find((f) => f.boss);
-    ring.root.visible = near;
-    ring.k += ((boss?.awake ? 1 : 0) - ring.k) * min(1, dt * 5);
-    if (near) ring.pose(ring.k > 0.995 ? 1 : ring.k, this.time);
-    crowd.root.visible = near;
-    if (near) crowd.draw(stage.time, dt, stage.mood, h);
-    if (!this.castle) return;
-    // His face on the wall goes down with him. Then the colours change hands
-    // and the dust blows off.
-    const { keep } = course;
-    const cold = stage.mood === 'gone';
-    this.flinch = cold ? this.flinch + dt : 0;
-    if (h.crowned) this.free = min(1, this.free + dt / 1.6);
-    this.trophy.pose(cold, this.free);
-    const d = hypot(h.x - keep.x, h.z - keep.z);
-    dustCastle(this.castle, DUST.most * ease((DUST.from - d) / (DUST.from - DUST.to)) * (1 - 0.8 * this.free));
   }
 
   drawHero(stage, dt) {
@@ -551,7 +461,6 @@ export class StageView {
       this.debris.push({ root, age: 0, vx: sin(e.yaw) * 6.5 + cos(e.yaw) * 3.2, vy: 8.5, vz: cos(e.yaw) * 6.5 - sin(e.yaw) * 3.2, spin: 9, floor: e.groundY });
     }
     for (const p of this.parts) p.event?.(e, this.stage);
-    if (e.type === 'rope') this.ring?.bump(e.x, e.z, (e.power || 8) / 8);
     this.fx.event(e);
   }
 
@@ -609,16 +518,6 @@ export class StageView {
       camera.updateProjectionMatrix();
     }
     camera.updateMatrixWorld();
-    if (this.castle) {
-      const { home } = this;
-      const dx = home.x - x;
-      const dy = home.y - y;
-      const dz = home.z - z;
-      const k = min(1, LANDMARK / hypot(dx, dz));
-      const jolt = this.flinch < 0.7 && !reduce ? sin(this.flinch * 52) * 0.9 * (1 - this.flinch / 0.7) ** 2 : 0;
-      this.castle.position.set(x + dx * k + jolt, y + dy * k, z + dz * k);
-      this.castle.scale.setScalar((home.s || 1) * k);
-    }
   }
 
   draw(stage, dt, { shot = null } = {}) {
@@ -627,34 +526,23 @@ export class StageView {
       this.won = this.reduce ? 1 : min(1, this.won + dt / 1.15);
       if (stage.course.keep) shot = Object.assign(this.winShot(stage), { k: ease(this.won) });
     }
-    const { fx, renderer, scene, camera, lights } = this;
-    const h = stage.hero;
+    const { fx, renderer, scene, camera } = this;
     fx.begin(dt);
     this.drawFoes(stage, dt);
     this.drawShots(stage);
     this.drawCourse(stage, dt);
     this.drawHero(stage, dt);
-    this.drawArena(stage, dt);
     for (const p of this.parts) p.update(stage, this.time, dt);
     for (const w of stage.waves) fx.wave(w.x, w.y, w.z, w.r, { fade: 1 - ease((w.r / w.limit - 0.8) / 0.2) });
     fx.end();
     this.look(stage, dt, shot);
     fx.update(dt, camera);
-    const { warmth } = stage.course.acts[stage.act];
-    this.warmth += (warmth - this.warmth) * min(1, dt * 0.6);
-    lights.sun.color.lerpColors(this.sunny.from, this.sunny.to, this.warmth);
-    lights.follow(mix(stage.camera.x, h.x, 0.5), stage.camera.y, stage.camera.z - 2);
-    this.scenery.update(this.time, h, { reduce: this.reduce });
-    this.sky.update(this.time, camera, this.warmth);
+    for (const p of this.parts) p.frame?.(camera, stage, this.time, dt);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.autoClear = true;
     renderer.toneMapping = T.NoToneMapping;
     renderer.setRenderTarget(null);
     renderer.render(scene, camera);
-  }
-
-  setCrafted(on) {
-    this.finish.setCrafted(on);
   }
 }

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { KINDS, makeActor } from '../src/render/cast.js';
+import { ACTS, HOLD } from '../src/stage/acts.js';
 import { buildCourse } from '../src/stage/course.js';
 import { floorAt } from '../src/stage/solids.js';
 import { Stage } from '../src/stage/stage.js';
@@ -134,4 +136,104 @@ test('a knocked-out Pip wakes at the last bell with full hearts', () => {
   assert.equal(s.hero.hp, s.hero.max);
   const { spawn } = course.bells[3];
   assert.ok(hypot(s.hero.x - spawn.x, s.hero.z - spawn.z) < 0.01);
+});
+
+// Pip never dodges. Times each kind of blow from the wind-up to the strike.
+const spar = (kind, tier, z, seconds = 14, press = () => NONE) => {
+  const s = lab({ foes: [{ kind, x: 0, y: kind === 'rotor' ? 2 : 0, z, yaw: 0, tier }] });
+  const seen = {};
+  let was = '';
+  let from = 0;
+  run(s, seconds, (_, i) => {
+    s.hero.hp = 6;
+    return press(s, i);
+  }, () => {
+    const f = s.foes[0];
+    if (!f) return true;
+    const now = `${f.phase}/${f.mode || ''}`;
+    if (now === was) return false;
+    if (f.phase === 'wind') from = s.time;
+    if (f.phase === 'strike') seen[f.mode || 'main'] = Math.min(seen[f.mode || 'main'] ?? 9, s.time - from);
+    was = now;
+    return false;
+  });
+  return seen;
+};
+
+test('a second trick arrives with the third act, never before, and it is always announced', () => {
+  for (const [kind, mode, z] of [['boing', 'sky', -6], ['bonk', 'sweep', -2.4], ['timber', 'kick', -7], ['saw', 'back', -7], ['rotor', 'drop', -5], ['achoo', 'fan', -7]]) {
+    assert.ok(!(mode in spar(kind, 1, z)), `${kind} knows ${mode} too early`);
+    const seen = spar(kind, 2, z);
+    assert.ok(seen[mode] > 0.55, `${kind} ${mode}: ${JSON.stringify(seen)}`);
+  }
+  const backOff = (s) => (s.foes[0]?.fuse < 1.5 ? { x: 0, z: 1 } : {});
+  assert.ok(!('leap' in spar('bomb', 1, -4, 5, backOff)));
+  assert.ok('leap' in spar('bomb', 2, -4, 5, backOff), 'a lit bomb jumps after whoever runs');
+});
+
+test('they laugh when Pip is hurt, and a laugher is wide open', () => {
+  const s = lab({ foes: [{ kind: 'boing', x: 5, y: 0, z: -2, yaw: 0 }, { kind: 'bonk', x: -5, y: 0, z: -2, yaw: 0 }] });
+  run(s, 1);
+  s.blow({ x: 0, z: -2 });
+  const laughs = named(run(s, 1.2), 'laugh');
+  assert.ok(laughs.length > 0, 'nobody laughed');
+  assert.ok(s.foes.filter((f) => f.phase === 'laugh').every((f) => f.soft));
+});
+
+test('every act a bully can do has a pose, a hold and a seamless loop', () => {
+  const snap = (actor) => {
+    const all = [];
+    actor.root.updateMatrixWorld(true);
+    actor.root.traverse((o) => { if (o.isMesh && o.visible && o.name !== 'face') all.push(...o.matrixWorld.elements); });
+    return all;
+  };
+  for (const [kind, acts] of Object.entries(HOLD)) for (const act of Object.keys(acts)) {
+    assert.ok(act in ACTS, act);
+    // Rolling wheels, blades and flames turn on the clock, so the clock stands still here.
+    const at = (p) => {
+      const actor = makeActor(kind);
+      actor.pose({ time: 1, phase: 'act', p, extra: { act } });
+      return snap(actor);
+    };
+    const a = at(0);
+    const b = at(0.9999);
+    assert.ok(a.every(Number.isFinite), `${kind} ${act}`);
+    const gap = Math.max(...a.map((v, i) => abs(v - b[i])));
+    assert.ok(gap < 0.06, `${kind} ${act} jumps ${gap.toFixed(2)} at the seam`);
+  }
+});
+
+test('no bully pops when one mood cuts into another', () => {
+  const phases = ['idle', 'laugh', 'gasp', 'panic', 'fume', 'ouch', 'notice', 'wind', 'stun'];
+  for (const kind of KINDS.filter((k) => k in HOLD)) {
+    const actor = makeActor(kind);
+    let time = 0;
+    for (const a of phases) for (const b of phases) {
+      if (a === b) continue;
+      const heads = [];
+      for (const [phase, n] of [[a, 24], [b, 3]]) for (let i = 0; i < n; i++) {
+        time += 1 / 60;
+        actor.pose({ time, phase, p: i / 60, yaw: 0.3, extra: { calm: true, from: 1 } });
+        actor.root.updateMatrixWorld(true);
+        actor.root.traverse((o) => {
+          if (o.isMesh) assert.ok(o.matrixWorld.elements.every(Number.isFinite), `${kind} ${phase}`);
+          if (o.name === 'face') heads.push([o.matrixWorld.elements[12], o.matrixWorld.elements[13], o.matrixWorld.elements[14]]);
+        });
+      }
+      const wide = heads.length / 27;
+      const [p, q] = [heads[23 * wide], heads[24 * wide]];
+      const jump = hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+      assert.ok(jump < 0.4, `${kind} ${a} to ${b} jumps ${jump.toFixed(2)}`);
+    }
+  }
+});
+
+test('a beaten bully bowls over the one behind him', () => {
+  const s = lab({ foes: [{ kind: 'boing', x: 0, y: 0, z: -1.5, yaw: 0 }, { kind: 'boing', x: 0, y: 0, z: -3.4, yaw: 0 }] });
+  s.foes[0].hp = 1;
+  s.foes[0].hit(s, { x: 0, y: 1, z: -1, yaw: PI, dmg: 2, kind: 'punch' });
+  const events = run(s, 1);
+  assert.equal(named(events, 'knock').length, 2);
+  assert.equal(named(events, 'bowl').length, 1);
+  assert.equal(named(events, 'ko').length, 2);
 });

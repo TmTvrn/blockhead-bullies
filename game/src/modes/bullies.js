@@ -11,5 +11,5 @@ export const BULLIES = [
   { kind: 'blockade', name: 'Blockade', line: 'Take the door away.' },
   { kind: 'thud', name: 'Thud', line: 'He needs a moment to get up.' },
   { kind: 'walker', name: 'Salvo Walker', line: 'Four rockets, four legs.' },
-  { kind: 'bruiser', name: 'Vertex Bruiser', line: 'All fists.' },
+  { kind: 'bruiser', name: 'King Vertex', line: 'All fists.' },
 ];

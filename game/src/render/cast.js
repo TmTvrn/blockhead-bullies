@@ -10,6 +10,7 @@ import { buildBoing } from './rigs/boing.js';
 import { buildBomb } from './rigs/bomb.js';
 import { buildBonk } from './rigs/bonk.js';
 import { buildBruiser } from './rigs/bruiser.js';
+import { buildQueen } from './rigs/queen.js';
 import { buildRotor } from './rigs/rotor.js';
 import { buildSaw } from './rigs/saw.js';
 import { buildThud } from './rigs/thud.js';
@@ -30,6 +31,7 @@ const models = {
   thud: buildThud,
   walker: buildWalker,
   bruiser: buildBruiser,
+  queen: buildQueen,
 };
 
 export const KINDS = Object.keys(models);

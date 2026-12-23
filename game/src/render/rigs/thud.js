@@ -2,6 +2,7 @@ import * as T from 'three';
 import {classic} from '../../core/palette.js';
 import {registerMask} from '../faces.js';
 import {PI,sin,cos,half,sides,ramp,ease,beat,recoil,ink} from './builder.js';
+import {feel,now} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -102,6 +103,15 @@ export function buildThud(part,body,face){
     if(bored){
       const sag=ease((t*.31)%1/.7)*(1-ease(((t*.31)%1-.82)/.18));
       peek-=.09*sag*bored;tip+=.1*sag*bored;roll+=.055*sin(t*.8)*bored;
+    }
+    const joy=k==='laugh'?1:c.extra.joy||0;
+    if(joy&&!rider&&!wind&&!strike){
+      const f=feel(t,'laugh',p,c,{rate:9});
+      tall+=(.035-.07*f.ha)*joy;rock+=.022*sin(t*9)*joy;peek+=(.05+.05*f.ha)*joy;roll+=.12*sin(t*3.7)*joy;tip-=.16*f.back*joy;mood=f.mood;
+    }else if(k==='idle'&&!rider&&(c.extra.coil??9)<9){
+      // Hanging about all day is tiring.
+      const yawn=now(t,11,2.4,3);
+      if(yawn>=0){const gape=beat(yawn,0,.35,.62,.9);peek+=.1*gape;tall+=.05*gape;tip-=.12*gape;mood=yawn>.1&&yawn<.76?'yawn':'sleepy';}
     }
     if(rider){
       peek=.09+.015*sin(t*17);tip=-.24;out=.17;roll=.07*sin(t*3.1);mood='shock';

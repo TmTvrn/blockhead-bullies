@@ -66,11 +66,13 @@ export function buildBruiser(part,body,face){
       }
     }
   });
-  // Never wider than his shoulders: the triangle has to survive from behind.
-  const cape=part(chest,({poly,box})=>{
-    poly(blue,[-1.02,.05,1.02,.05,.92,-1.6,-.92,-1.6],-.05,.1);
-    poly(gold,[-.92,-1.6,.92,-1.6,.91,-1.84,-.91,-1.84],-.06,.12);
-    for(let i=-2;i<3;i++)box(ink,i*.37,-1.72,0,.13,.14,.14);
+  // The cape is his own triangle again, so he keeps his outline from behind,
+  // with a crown on it for anyone who has not noticed the one on his head.
+  const cape=part(chest,({poly})=>{
+    poly(gold,[-1.04,.05,1.04,.05,.34,-1.86,-.34,-1.86],-.04,.08);
+    poly(blue,[-.88,-.02,.88,-.02,.26,-1.7,-.26,-1.7],-.055,.11);
+    poly(ink,[-.5,-.86,-.56,-.2,-.25,-.42,0,-.12,.25,-.42,.56,-.2,.5,-.86],-.07,.02);
+    poly(gold,[-.41,-.78,-.45,-.36,-.22,-.54,0,-.28,.22,-.54,.45,-.36,.41,-.78],-.085,.02);
   },0,.02,-1);
   const crown=part(head,()=>{},0,.38);
   crown.geometry=crownShape();
@@ -241,8 +243,8 @@ export function buildBruiser(part,body,face){
     else if(duet&&age<.35)act(age<.052?'stun':age<.26?'shock':'dazed');
     else act(clap>.52?'bellow':lift>.23?'smug':call>.53?'wink':answer>.42?'grit':k==='bow'?'chuckle':roar>.16?'bellow':flop>.177||recoilArm>.05?'shock':refold>.17?'dazed':follow>.24?(c.deflected?'dazed':'smug'):
       anger>.45?'rage':spin>.42?'smug':firing>.15?'grit':load>.71&&cock>0?'wink':load>.71?'angry':'idle');
-    for(const {d,shoulder,stem,fist,foot,bare,cuff} of limbs){
-      fist.geometry=c.guarded?cuff:bare;
+    for(const {d,shoulder,stem,fist,foot,bare:knuckles,cuff} of limbs){
+      fist.geometry=c.guarded?cuff:knuckles;
       const pull=load*(d===cock?1:-.72);
       // The costume is reused after the curtain. Quaternion blends can
       // rotate the unused axes too, so author the whole pose every time.

@@ -39,8 +39,9 @@ try {
 }
 
 const input = makeStageInput({ canvas: $('world'), touchRoot: $('touch') });
-const hud = makeStageHud($('play'), { device: () => input.device, release: () => input.release() });
-const front = makeFront($('front'), { modes: MODES, order: ORDER, best, onStart: enter, onSound: sound, reduce: reduceQuery.matches });
+const look = { renderer: device.renderer, reduce: reduceQuery.matches };
+const hud = makeStageHud($('play'), { ...look, device: () => input.device, release: () => input.release() });
+const front = makeFront($('front'), { ...look, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
 
 function sound(on = muted) {
   muted = !on;

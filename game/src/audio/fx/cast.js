@@ -23,6 +23,7 @@ export const SPEAKERS = {
   bolt: { f0: 268, size: 1.1, tilt: 3300, breath: 0.12, grit: 0.28, nasal: 0.6, laugh: 'e', gait: 6.8 },
   // From here.
   hum: { f0: 440, size: 1.5, tilt: 1100, breath: 0.035, grit: 0, vib: 0.16, vibRate: 5.4, drive: 0.8, oq: 0.75 },
+  oom: { f0: 58, size: 0.62, tilt: 900, breath: 0.12, grit: 0, vib: 0.25, vibRate: 3.2, oq: 0.7 },
   pip: { f0: 205, size: 1.2, tilt: 2000, breath: 0.28, grit: 0.06 },
 };
 const CREW = new Set(['bonk', 'boing', 'timber', 'thud', 'saw', 'blockade', 'achoo', 'rotor', 'bomb', 'walker', 'builder']);
@@ -32,14 +33,14 @@ const some = (r, a, b) => a + (b - a) * r();
 
 // A real laugh: short calls about five a second, each with a puff of air in
 // front, jumping up at the start, sinking and slowing as the breath runs out.
-function ha(r, { n, gait, v, up = 5, fall = 9, g = 1, breathy = 0.5, k, swell = 0.25, curl = 2.5, gasp = false, short = 0.55 }) {
+function ha(r, { n, gait, v, up = 5, fall = 9, g = 1, breathy = 0.5, k, swell = 0.25, curl = 2.5, gasp = false, short = 0.55, hd = 0.05 }) {
   const line = [];
   for (let i = 0; i < n; i++) {
     const x = n > 1 ? i / (n - 1) : 0;
     const span = (1 / gait) * (1 + 0.35 * x * x) * some(r, 0.92, 1.08);
     const p = up * Math.sin(Math.PI * Math.min(1, 0.35 + x * 0.6)) - fall * x * x + some(r, -0.8, 0.8);
     const loud = g * Math.min(1, 0.55 + (x / Math.max(0.05, swell)) * 0.45) * (1 - 0.55 * Math.max(0, x - 0.45) / 0.55);
-    line.push({ d: span * short, gap: span * (1 - short), v, p: [p - 0.5, p + curl, p - 1.5], g: loud, h: breathy, hd: 0.05, a: 0.02, r: 0.045, k });
+    line.push({ d: span * short, gap: span * (1 - short), v, p: [p - 0.5, p + curl, p - 1.5], g: loud, h: breathy, hd, a: 0.02, r: 0.045, k, leak: 0.16 * breathy });
   }
   if (gasp) line.push({ d: 0.34, v: 'i@', quiet: true, b: 0.34, g: 0.7, a: 0.1, r: 0.12, h: 0 });
   return line;
@@ -63,7 +64,7 @@ const crew = {
   laugh: (r, w) => ha(r, { n: 5 + Math.floor(r() * 4), gait: w.gait, v: w.laugh, gasp: r() < 0.45, breathy: 0.5 }),
   belly: (r, w) => ha(r, { n: 7 + Math.floor(r() * 3), gait: w.gait * 0.86, v: w.laugh, up: 7, fall: 11, breathy: 0.65, gasp: true, swell: 0.4, curl: 3.5 }),
   // Through the teeth, behind a hand.
-  snicker: (r, w) => ha(r, { n: 4 + Math.floor(r() * 3), gait: w.gait * 1.35, v: pick(r, ['n', 'i', 'm']), up: 3, fall: 3, g: 0.7, breathy: 0.9, short: 0.42, curl: 1 }),
+  snicker: (r, w) => ha(r, { n: 4 + Math.floor(r() * 3), gait: w.gait * 1.35, v: pick(r, ['n', 'i', 'm']), up: 3, fall: 3, g: 0.7, breathy: 0.5, hd: 0.025, short: 0.5, curl: 1 }),
   snort: (r) => [{ d: 0.16, v: '@', p: [-3, -6], k: 0.95, nz: 1, h: 0.6, b: 0.3, gap: 0.04 }, ...ha(r, { n: 3, gait: 6, v: '@', up: 2, fall: 4, g: 0.7 })],
   // The oldest tune in the playground: sol sol mi la sol mi.
   jeer: (r) => {
@@ -129,6 +130,10 @@ const own = {
         vib: i === 0 || i === steps.length - 1 ? 0.55 : 0.1,
       }));
     },
+    // The same laugh in three separate pieces, for when the picture times it.
+    ho1: () => [{ d: 0.26, v: 'uo', p: [0, 5, 3], h: 0.45, a: 0.025, r: 0.08, vib: 0.2 }],
+    ho2: () => [{ d: 0.31, v: 'uo', p: [3, 8, 6], h: 0.5, a: 0.025, r: 0.09, vib: 0.3 }],
+    ho3: () => [{ d: 0.82, v: 'uoao', p: [6, 12, 12, 10], h: 0.6, a: 0.03, r: 0.3, vib: 0.7, g: 1.1 }],
     giggle: (r) => ha(r, { n: 5, gait: 7, v: 'u', up: 4, fall: 5, g: 0.7, breathy: 0.5, curl: 1.5 }),
     gasp: () => [{ d: 0.3, v: '@a', quiet: true, b: 0.75, h: 0, a: 0.03, r: 0.05, gap: 0.03 }, { d: 0.13, v: 'o', p: [5, 9], g: 0.55, h: 0.2 }],
     // Furious, still a lady: it climbs, it wobbles, it never screeches.
@@ -172,6 +177,11 @@ const own = {
     giggle: (r) => Array.from({ length: 5 }, (_, i) => ({ d: 0.065, gap: 0.045, v: 'i', p: [7 - i + some(r, 0, 1), 10 - i], nz: 0.2, g: 0.8, h: 0.25, hd: 0.025, a: 0.008, r: 0.025 })),
     sleep: () => [{ d: 0.8, v: 'm', p: [-5, -5], nz: 1, g: 0.5, b: 0.12, a: 0.3, r: 0.4, gap: 0.2 }],
   },
+  oom: {
+    breath: () => [{ d: 1.9, v: 'uo', quiet: true, b: 0.3, a: 0.9, r: 0.8, gap: 0.35 }, { d: 2.3, v: 'mu', p: [2, 3, 0, -2], nz: 0.8, g: 0.9, a: 0.6, r: 1.3, b: 0.18 }],
+    stir: () => [{ d: 1.1, v: 'mum', p: [3, 7, 4, 0], nz: 0.9, a: 0.25, r: 0.5, gap: 0.1 }, { d: 0.9, v: 'u', quiet: true, b: 0.35, a: 0.05, r: 0.7 }],
+    yawn: () => [{ d: 0.9, v: 'ua', quiet: true, b: 0.4, a: 0.5, r: 0.1 }, { d: 2.2, v: 'uoaaom', p: [5, 14, 12, 3, -1], a: 0.2, r: 0.8, vib: 0.5, b: 0.15 }],
+  },
   // Pip has no voice, only breath with a chest behind it.
   pip: {
     hup: (r) => [{ d: some(r, 0.07, 0.1), v: pick(r, ['@', 'u']), p: [2, 5], h: 0.5, g: 0.6, a: 0.01, r: 0.03 }],
@@ -186,8 +196,8 @@ const own = {
 
 // How close to the ear each mood sits.
 const LEVEL = {
-  snicker: 0.085, grunt: 0.1, sulk: 0.11, hum: 0.05, sleep: 0.03, whimper: 0.095, sob: 0.09, curious: 0.075, startle: 0.09, giggle: 0.08,
-  hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, shriek: 0.13,
+  snicker: 0.085, grunt: 0.1, sulk: 0.11, hum: 0.05, sleep: 0.03, whimper: 0.11, sob: 0.1, curious: 0.075, startle: 0.09, giggle: 0.08,
+  breath: 0.05, stir: 0.08, yawn: 0.16, hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, ho1: 0.13, ho2: 0.14, ho3: 0.16, shriek: 0.13,
 };
 
 export function moodsOf(who) {

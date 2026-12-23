@@ -2,7 +2,7 @@ import * as T from 'three';
 import {classic} from '../../core/palette.js';
 import {wrapAngle} from '../../core/math.js';
 import {
-  PI,sin,cos,max,half,sides,ramp,ease,beat,recoil,ink
+  PI,sin,cos,max,abs,half,sides,ramp,ease,beat,recoil,ink
 } from './builder.js';
 import {feel,knock,now,span,tumble,wear} from './feel.js';
 
@@ -83,21 +83,21 @@ export function buildBonk(part,body,face){
         fun=p<.88?'dazed':'idle';
       }
     }else if(k==='act'){
-      const {act}=c.extra;
-      if(act==='poke'){
+      const what=c.extra.act;
+      if(what==='poke'){
         // The claw end, one tine, right in the belly.
         const back=span(p,.2,.36,.12),jab=beat(p,.38,.5,.55,.78);
         dYaw=-1.25;dAng=.12*back-.12*jab;dy=-1.15-.05*back;reach=-.35*back+.55*jab;
         fun=jab>.3?'haha':'smug';
-      }else if(act==='shove'){
+      }else if(what==='shove'){
         const back=span(p,.12,.3,.14),go=ease((p-.27)/.13)*(1-ease((p-.62)/.3)),land=beat(p,.34,.4,.44,.62);
         dYaw=-.55*back+1.6*go;dAng=.75*max(back,go);dy=-1.05*max(back,go);reach=.25*land;
         fun=land>.2||p>.4&&p<.75?'haha':back>.4?'grit':'smug';
       }else{
         // Flat of the hammer up, like a waiter with a tray.
-        const dip=span(p,.09,.2,.1),pop=beat(p,.18,.25,.3,.5),grab=knock(p,.89,.14);
-        dAng=-1.12+.2*dip-.22*pop+.16*grab;dy=-.35-.32*dip+.3*pop-.3*grab;dNod=-.16*span(p,.35,.8,.1);
-        fun=pop>.4||p>.35&&p<.75?'haha':'grit';
+        const dip=span(p,.09,.2,.1),toss=beat(p,.18,.25,.3,.5),grab=knock(p,.89,.14);
+        dAng=-1.12+.2*dip-.22*toss+.16*grab;dy=-.05-.32*dip+.3*toss-.3*grab;dNod=-.16*span(p,.35,.8,.1);
+        fun=toss>.4||p>.35&&p<.75?'haha':'grit';
       }
     }else if(f.on){
       // He cannot point without a finger, so the claw has to do.
@@ -113,8 +113,8 @@ export function buildBonk(part,body,face){
         const tap=beat(swing,.04,.16,.2,.32)+beat(swing,.3,.42,.46,.58),love=beat(swing,.62,.72,.9,1);
         dAng=.55*tap-.2*love;dy=-.3*tap;dYaw=.3*love;dNod=.1*tap;fun=love>.3?'wink':tap>.3?'grit':'smug';
       }else if(yawn>=0){
-        const up=beat(yawn,0,.35,.6,.9);
-        dNod=-.4*up;dy=.16*up-.2*beat(yawn,.72,.85,.88,1);dAng=-.18*up;fun=yawn>.12&&yawn<.74?'yawn':'sleepy';
+        const gape=beat(yawn,0,.35,.6,.9);
+        dNod=-.4*gape;dy=.16*gape-.2*beat(yawn,.72,.85,.88,1);dAng=-.18*gape;fun=yawn>.12&&yawn<.74?'yawn':'sleepy';
       }
     }
     const free=1-max(w,hit,flight);

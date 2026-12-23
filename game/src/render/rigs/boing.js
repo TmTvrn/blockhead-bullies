@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {classic} from '../../core/palette.js';
 import {hop} from '../../core/math.js';
+import {DIP,offer} from '../../stage/acts.js';
 import {registerMask} from '../faces.js';
 import {PI,sin,cos,half,ramp,ease,beat,recoil,ink} from './builder.js';
 import {feel,knock,now,span,tumble,wear} from './feel.js';
@@ -99,22 +100,22 @@ export function buildBoing(part,body,face){
     }
     // Idle jiggle. A landing or a bounce fades back into it.
     if(k==='act'){
-      const {act}=c.extra;
-      if(act==='toss'){
+      const what=c.extra.act;
+      if(what==='toss'){
         // A header, a proud look up, and a catch on the cushion.
         const dip=span(p,.08,.2,.1),pop=beat(p,.17,.25,.3,.48),grab=knock(p,.89,.13);
         coil+=-.2*dip+.32*pop-.2*grab;fat=.12*dip-.12*pop+.14*grab;
         nod=-.55*span(p,.32,.8,.14);tilt=.1*sin(p*PI*4)*span(p,.35,.8,.1);
         mood=pop>.4?'haha':grab>.3?'grit':'smug';
-      }else if(act==='bounce'){
+      }else if(what==='bounce'){
         const air=hop((p+.5)%1),land=knock(p,.5,.17);
         lift=.62*air;coil+=.12*air-.27*land;fat=.24*land-.06*air;
         kick=.35*sin(p*PI*2);nod=.12-.25*air;tilt=.1*sin(p*PI*2);
         mood=land>.2||air<.5?'haha':'chuckle';
       }else{
         // As tall as a spring can stand, swaying, and still pretending to hand it over.
-        const dare=span(p,.35,.6,.12);
-        coil+=.36-.24*dare;tilt=.24*sin(p*PI*2);nod=.28*dare+.1;
+        const dare=offer(p);
+        coil+=.36-DIP.boing*dare;tilt=.24*sin(p*PI*2);nod=.28*dare+.1;
         mood=dare>.4?'smug':'haha';
       }
     }else if(f.on){

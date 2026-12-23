@@ -4,6 +4,9 @@ import {clampSym,wrapAngle} from '../../core/math.js';
 import {
   PI,sin,cos,max,half,sides,ease,pulse,beat,recoil,ink,joint
 } from './builder.js';
+import {hop} from '../../core/math.js';
+import {DIP,offer} from '../../stage/acts.js';
+import {feel,knock,now,span,tumble} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -49,18 +52,19 @@ export function buildRotor(part,body,face){
     box(ink,0,-.42,-.3,.2,.3,.1);
   },.32*d,-.58,0));
   return (t,k,p,m,_w,c)=>{
-    const carry=k==='carry',wind=k==='wind',pass=k==='strike',down=k==='recover'||k==='stun';
+    const plunge=c.mode==='drop';
+    const carry=k==='carry',wind=k==='wind'&&!plunge,pass=k==='strike'&&!plunge,down=(k==='recover'&&!plunge)||k==='stun';
     const bank=c.swing||1;
     const ready=wind?ease(p/.6):0;
     const lift=wind?beat(p,.18,.52,.81,1):0;
     const kick=pass?1:wind?ease((p-.74)/.26):down?1-ease(p/.18):0;
     const flop=down?pulse(p,.18,.61):0;
     const bob=sin(5.43*t)*(1-max(ready,kick,flop));
-    rig.position.y=1.78+.093*bob-.106*kick-.33*flop-.087*c.land;
+    rig.position.y=1.78+.093*bob-.106*kick-.33*flop;
     head.rotation.set(-.15-.191*lift+.12*m+.217*flop,
       -c.yaw+.68*sin(c.yaw)+.257*bank*flop,
       .066*bob+bank*(.235*lift-.233*kick+.256*flop)+.37*(down?recoil(p):0),'YXZ');
-    rotor.rotation.set(-.122,c.travel||t*7,.071*bob+.352*flop*sin(18*t));
+    rotor.rotation.set(-.122,t*7,.071*bob+.352*flop*sin(18*t));
     hips.rotation.y=-.48*sin(c.yaw)*(1-kick);
     for(let i=0;i<2;i++){
       const d=sides[i],boot=boots[i];
@@ -82,7 +86,87 @@ export function buildRotor(part,body,face){
       mood(fret>.5?'grit':'shock');
       return;
     }
-    head.scale.set(1,1,1);hips.position.y=0;
+    head.scale.set(1,1,1);hips.position.y=0;rig.position.x=rig.position.z=0;rotor.position.y=1.067;
+    const f=feel(t,k,p,c,{rate:12}),calm=k==='idle'&&c.extra.calm?now(t,8,2.6,2):-1;
+    const boot=(i,pitch,out=.1,twist=.1)=>boots[i].rotation.set(pitch,twist*sides[i],out*sides[i]);
+    body.position.x=body.position.z=0;
+    if(k==='die'){
+      // Hat first. The blades never believed in him anyway.
+      rotor.position.y=1.067+1.7*ease(p);rotor.rotation.y=t*30;
+      boot(0,-1.2*sin(p*20),.3);boot(1,1.2*sin(p*20),.3);
+      tumble(body,p,c,2.6,.8);mood('ko');
+      return;
+    }
+    if(plunge&&(k==='wind'||k==='strike'||k==='recover')){
+      if(k==='wind'){
+        // Right overhead, feet together, waving goodbye with them.
+        const set=ease((p-.55)/.2);
+        rig.position.y=1.78+.25*set+.05*sin(t*14);
+        head.rotation.set(.06,-c.yaw+.68*sin(c.yaw),.12*sin(t*6)*(1-set));
+        rotor.rotation.set(0,t*24,0);
+        boot(0,(.5*sin(t*13))*(1-set)-1.1*set,.06);boot(1,-(.5*sin(t*13))*(1-set)-1.1*set,.06);
+        mood(p<.55?'haha':'smug');
+      }else if(k==='strike'){
+        rig.position.y=1.78+.1*(1-p);head.rotation.set(.1,-c.yaw+.68*sin(c.yaw),0);head.scale.set(.93,1.12,.93);
+        rotor.rotation.set(0,.5,0);boot(0,0,0);boot(1,0,0);mood('bellow');
+      }else{
+        // Sat down harder than he meant to. The blades try, and try again.
+        const up=ease((p-.8)/.2),sit=1-up,try1=beat(p,.38,.45,.5,.58)+beat(p,.62,.68,.72,.8);
+        const ring=recoil(ease(p/.3),2);
+        rig.position.y=1.78-.98*sit+.1*ring+.1*try1;
+        head.rotation.set(-.1+.12*sit*sin(t*5),-c.yaw+.68*sin(c.yaw),.2*sit*cos(t*5));head.scale.set(1+.14*ring,1-.2*ring,1+.14*ring);
+        rotor.rotation.set(.26*sit,p<.8?6*ease((p-.38)/.1)+7*ease((p-.62)/.1):t*22,.24*sit);
+        boot(0,-1.42*sit,.4*sit);boot(1,-1.42*sit,.4*sit);
+        mood(p<.36?'dazed':p<.8?(try1>.2?'grit':'stun'):'idle');
+      }
+      return;
+    }
+    if(f.on||f.mood){
+      rig.position.y+=f.hop*1.6-.5*f.squash;
+      head.rotation.x+=1.5*f.lean;head.rotation.z+=f.roll*1.5;head.rotation.y+=f.look;
+      head.scale.set(1+.6*f.squash,1-f.squash,1+.6*f.squash);
+      if(f.on){boot(0,-.25-.6*sin(t*12),.14);boot(1,-1.35-.18*f.ha,.02,0);rotor.rotation.y=t*(6+12*f.ha);}
+      else if(k==='panic'){boot(0,.9*sin(t*30));boot(1,-.9*sin(t*30));rotor.rotation.y=t*34;}
+      else if(k==='fume'){const s=beat(p%.3,.05,.12,.16,.26);boot(0,-1.2*s);boot(1,0);rig.position.y+=.15*s;}
+      else if(k==='ouch'){boot(0,.8*sin(p*30),.4);boot(1,-.8*sin(p*30),.4);}
+      else{boot(0,-.5,.7*max(0,-f.squash)*4);boot(1,.4,.7*max(0,-f.squash)*4);}
+      mood(f.mood);
+      return;
+    }
+    if(k==='act'){
+      const what=c.extra.act;
+      if(what==='tease'){
+        // Hands you your friend, then remembers he can fly.
+        const low=offer(p);
+        rig.position.y=1.78+DIP.rotor*(1-low);
+        head.rotation.x=-.1;head.rotation.z=.14*sin(p*2*PI);rotor.rotation.y=t*(low>.5?7:18);
+        boot(0,-.08,-.1);boot(1,-.08,-.1);mood(low>.5?'wink':'haha');
+      }else if(what==='pass'){
+        const back=span(p,.06,.13,.08),throwIt=beat(p,.13,.2,.25,.42),grab=knock(p,.74,.12);
+        boot(1,.85*back-1.5*throwIt-.7*grab,.02,0);boot(0,.3*throwIt-.6*grab,.05);
+        head.rotation.x+=.2*back-.28*throwIt;rig.position.y+=.12*throwIt-.16*grab;
+        mood(throwIt>.2||p<.5?'haha':grab>.2?'grit':'smug');
+      }else if(what==='bounce'){
+        const air=hop((p+.5)%1),land=knock(p,.5,.15);
+        rig.position.y=1.6+.7*air-.28*land;boot(0,-.7*air,.12+.25*land);boot(1,-.7*air,.12+.25*land);
+        head.scale.set(1+.13*land,1-.2*land,1+.13*land);rotor.rotation.y=t*(5+12*air);
+        mood(land>.2||p<.25?'haha':'chuckle');
+      }else{
+        const jab=beat(p,.36,.5,.55,.8),back=span(p,.16,.34,.1);
+        boot(1,.4*back-1.15*jab,.02,0);boot(0,.2);head.rotation.x=-.08;rig.position.z=.16*jab;
+        mood(jab>.3?'haha':'smug');
+      }
+      return;
+    }
+    if(calm>=0){
+      // Look, no blades. He forgets every time that they were doing the work.
+      const off=span(calm,.12,.5,.08),fall=ease((calm-.28)/.24)*(1-ease((calm-.52)/.12)),puff=span(calm,.7,.95);
+      rig.position.y-=.62*fall;rotor.rotation.y=calm<.5?t*7*(1-off):t*32;
+      if(fall>.2){boot(0,.9*sin(t*32));boot(1,-.9*sin(t*32));}
+      head.rotation.x-=.2*off*(1-fall)+.12*puff;
+      mood(calm<.3?'smug':calm<.7?'shock':'wink');
+      return;
+    }
     mood(down?'dazed':pass?'manic':wind?(p<.5?'wink':'grit'):'idle');
   };
 }

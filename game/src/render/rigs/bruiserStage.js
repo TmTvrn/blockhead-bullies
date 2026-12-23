@@ -2,8 +2,9 @@
 // stance, already posed, and pulls the joints towards marks in body space, so a
 // weight of zero always hands back to the old rig without a pop.
 import * as T from 'three';
-import {PI,sin,cos,max,min,half,ramp,ease,beat} from './builder.js';
+import {PI,sin,cos,max,min,half,ramp,ease,beat,shape,sharedPaint} from './builder.js';
 import {WRIST,windSpring} from './bruiserHands.js';
+import {POUND} from '../../stage/beats.js';
 
 const {abs,sign}=Math;
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -56,7 +57,12 @@ function track(rows,p){
   return mark;
 }
 
-export function stageActing({body,chest,head,crown,wings,limbs,act}){
+export function stageActing({body,chest,head,crown,cape,wings,limbs,act}){
+  // Square tears. They fly in arcs, one eye after the other.
+  const tears=Array.from({length:8},()=>{
+    const m=new T.Mesh(shape('bruiser/tear',({box})=>box(0x3b68ff,0,0,0,.17,.17,.17)),sharedPaint);
+    m.visible=false;body.add(m);return m;
+  });
   const center=new T.Vector3(),wrist=new T.Vector3(),goal=new T.Vector3();
   const frame=new T.Matrix4(),inverse=new T.Matrix4();
   const aim=new T.Quaternion(),hold=new T.Quaternion(),turn=new T.Euler(0,0,0,'YXZ');
@@ -326,6 +332,95 @@ export function stageActing({body,chest,head,crown,wings,limbs,act}){
     act(knock>.3?'chuckle':call>.6?(flick>.45?'wink':'smug'):'idle');
   }
 
+  function weep(t,x,y,z,k){
+    tears.forEach((m,i)=>{
+      const d=i%2?1:-1,u=(t*1.15+i/8)%1;
+      m.visible=k>.05;
+      m.position.set(x+d*(.34+1.6*u),y+2.3*u-3.7*u*u,z+.8*u);
+      m.rotation.set(u*5,0,d*u*6);
+      m.scale.setScalar(k*(1.5-.5*u));
+    });
+  }
+  // Down on his tummy. The tip of the pyramid points at the sky behind him and
+  // his feet kick on the end of it.
+  function floor(t,a,kick){
+    chest.position.set(0,mix(chest.position.y,1,a),mix(chest.position.z,-.55,a));
+    chest.rotation.set(mix(chest.rotation.x,1.28,a),mix(chest.rotation.y,0,a),chest.rotation.z*(1-a));
+    chest.scale.lerp(center.set(1,1,1),a);
+    head.position.y+=.12*a;
+    head.rotation.set(mix(head.rotation.x,-1.56,a),mix(head.rotation.y,0,a),head.rotation.z*(1-a));
+    head.scale.lerp(center.set(1.3,1.3,1.3),a);
+    settle();
+    limbs.forEach(({d,foot})=>{
+      foot.rotation.x+=a*(.5+kick*.75*sin(t*17+d*half));
+      foot.rotation.z+=a*d*.35;
+    });
+  }
+  function tantrum(t,p,c){
+    const still=c.reduce?.3:1,a=ease(p/.05),u=(p*POUND.count)%1;
+    const up=ease(u/.42)*(1-ramp((u-.6)/(POUND.at-.6))**2),hit=beat(u,POUND.at-.03,POUND.at+.02,POUND.at+.06,1);
+    floor(t,a,still);
+    chest.position.y+=.22*hit-.1*up;
+    chest.rotation.x-=.24*up;
+    head.rotation.x+=.1*up-.2*hit;head.rotation.z+=.16*still*sin(t*13);
+    head.scale.y*=1-.16*hit;
+    settle();
+    for(const limb of limbs){
+      limb.fist.scale.multiplyScalar(1.2+.12*up);
+      send(limb,limb.d*mix(1.5,1.9,up),mix(.62,3.5,up),mix(1.65,1.1,up),0,mix(.5,-.9,up),0,a);
+    }
+    weep(t,0,2,1,a);
+    act('bawl');
+  }
+  // Cried out. One cheek on the floor, one fist giving up.
+  function sob(t,p,c){
+    const a=1-ease((p-.86)/.14),still=c.reduce?.3:1,heave=still*max(0,sin(t*7))**3;
+    floor(t,a,.18);
+    chest.position.y+=.1*heave*a;head.position.z+=.03;
+    head.rotation.z+=.34*a;head.rotation.x+=.3*a-.16*heave*a;
+    settle();
+    for(const limb of limbs)
+      send(limb,limb.d*1.85,.62+(limb.d>0?.5*max(0,sin(t*3.4))**8:0),1.2,limb.d*.5,.4,0,a);
+    weep(t,.1,1.6,1.1,.75*a);
+    act(p>.88?'angry':'bawl');
+  }
+  // She is up there. Fists under the chin, no idea what he is standing on.
+  function adore(t,c){
+    const aside=c.extra.look||0,sway=.09*sin(t*2.1);
+    chest.position.y+=.05*sin(t*4.2);chest.rotation.y+=aside*.35;chest.rotation.z+=sway;
+    settle();
+    head.rotation.y+=aside*.6;head.rotation.x-=.12;head.rotation.z+=.2+sway;
+    for(const limb of limbs){
+      const x=limb.d*.52,a=aside*.7;
+      send(limb,x*cos(a)+1.35*sin(a),1.72+.05*sin(t*4.2),1.35*cos(a)-x*sin(a),a-limb.d*.7,-.9,0,1);
+    }
+    act('love');
+  }
+  // One word from her and he fits into half of himself.
+  function meek(t,p,c){
+    const a=beat(p,0,.12,.72,.95),aside=c.extra.look||0,still=c.reduce?0:1;
+    chest.position.y-=.5*a;chest.scale.y*=1-.12*a;chest.position.x+=.02*a*still*sin(t*47);
+    settle();
+    head.position.y-=.2*a;head.rotation.y+=aside*.75*a;head.rotation.x-=.16*a;
+    stand(a,.5);
+    for(const limb of limbs)send(limb,limb.d*.5,.95,1.3,0,.5,0,a);
+    crown.position.y+=.12*beat(p,.04,.1,.12,.24);
+    act(a>.2?'meek':'angry');
+  }
+  // Backwards through the sky by his own springs.
+  function blast(t,p,c){
+    const flap=c.reduce?0:sin(t*31);
+    chest.rotation.x=-.5;chest.rotation.y=0;
+    settle();
+    head.rotation.x+=.3;head.rotation.y=0;
+    for(const limb of limbs){
+      limb.coil=1;limb.ripple=.14;limb.shape=limb.open;
+      send(limb,limb.d*1.7,2.6+.25*flap*limb.d,2.3,limb.d*.4,-.4,flap*.3,1);
+      limb.foot.rotation.x+=.9*sin(t*23+limb.d);
+    }
+    act('shock');
+  }
+
   // Seeing stars: everything that can hang, hangs.
   function reel(t,p,c){
     const a=ease(p/.12)*(1-ease((p-.84)/.16)),still=c.reduce?.25:1;
@@ -366,7 +461,7 @@ export function stageActing({body,chest,head,crown,wings,limbs,act}){
   // on their first frame, and the actor already covers the rest.
   const joints=[chest,head,...wings,...limbs.flatMap(l=>[l.shoulder,l.fist,l.foot])]
     .map(o=>({o,pos:new T.Vector3(),q:new T.Quaternion(),scale:new T.Vector3()}));
-  const crisp=new Set(['punch','slam','leap','spin','flat','jab','hook','die']);
+  const crisp=new Set(['punch','slam','leap','spin','flat','jab','hook','die','blast']);
   let last='',lastT=-Infinity,since=-Infinity;
   function fade(t,k){
     if(k!==last){
@@ -444,13 +539,14 @@ export function stageActing({body,chest,head,crown,wings,limbs,act}){
     }
   }
 
-  const own=new Set(['punch','leap','slam','loose','rip','tug','taunt','lane']);
+  const own=new Set(['punch','leap','slam','loose','rip','tug','taunt','lane','tantrum','sob','adore','meek','blast']);
   const hops=new Set(['leap','slam']);
   return {
     poster,
     // Phases the old rig has never heard of start from his idle stance.
     owns:(k,c)=>own.has(k)||(k==='wind'||k==='recover')&&(c.mode==='lane'||hops.has(c.mode)),
     reset(){
+      crown.position.y=.38;
       for(const limb of limbs){
         limb.coil=0;limb.off=false;limb.shape=null;limb.ripple=0;limb.radius=.33;limb.whip=0;
         limb.fist.visible=true;limb.spring.visible=false;
@@ -459,6 +555,8 @@ export function stageActing({body,chest,head,crown,wings,limbs,act}){
       }
       head.position.x=head.position.z=0;
       crown.visible=false;
+      cape.rotation.set(.2,0,0);
+      if(tears[0].visible)for(const m of tears)m.visible=false;
     },
     pose(t,k,p,m,c){
       settle();
@@ -474,15 +572,24 @@ export function stageActing({body,chest,head,crown,wings,limbs,act}){
       else if(k==='loose')loose(t,c);
       else if(k==='tug')tug(t,c);
       else if(k==='taunt')taunt(t,c);
+      else if(k==='tantrum')tantrum(t,p,c);
+      else if(k==='sob')sob(t,p,c);
+      else if(k==='adore')adore(t,c);
+      else if(k==='meek')meek(t,p,c);
+      else if(k==='blast')blast(t,p,c);
       else if(k==='recover'&&mode==='spin')prop();
       else if(k==='stun')reel(t,p,c);
       else if(k==='die')burst(t,p,c);
       fade(t,k);
       arms(t);
+      // The cape is a board with a hinge. It hangs, streams and slaps.
+      cape.rotation.x=k==='tantrum'||k==='sob'?.12+.3*abs(sin(t*9)):k==='leap'?1.5*sin(PI*p):
+        .2+.12*sin(t*2.7)+.3*m+(k==='spin'?.9:k==='roar'?.7*beat(p,.2,.34,.7,.95):k==='blast'?1.2+.3*sin(t*29):0);
       if(c.extra.crown){
+        const ring=crown.position.y;
         crown.visible=true;
         // It is not his size. It rides a beat behind the head.
-        crown.position.y=.38+.05*abs(sin(t*4.3))*sign(m)+(k==='slam'?.34*beat(p,.02,.12,.14,.3):k==='roar'?.2*beat(p,.2,.34,.4,.6):0);
+        crown.position.y=.38+(k==='meek'?ring-.38:0)+.05*abs(sin(t*4.3))*sign(m)+(k==='slam'?.34*beat(p,.02,.12,.14,.3):k==='roar'?.2*beat(p,.2,.34,.4,.6):0);
         crown.rotation.set(.02,.06,-.07+.05*sin(t*3.1));
       }
     }

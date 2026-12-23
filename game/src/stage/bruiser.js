@@ -1,6 +1,9 @@
-// The last bully. Three rounds, and every one of them is about hands.
+// King Vertex, the last bully. Three rounds, and every one of them is about
+// hands. The Queen watches, and that does not help him.
 import { ease, hop, mix, wrapAngle } from '../core/math.js';
+import { POUND } from './beats.js';
 import { Foe, inDisc } from './foe.js';
+import { farewell } from './royalShots.js';
 import { startSling } from './pip.js';
 import { pickUp } from './hands.js';
 
@@ -10,18 +13,21 @@ const { sin, cos, atan2, hypot, abs, min, max, PI } = Math;
 // no opening is worth more than FILL, so everybody gets to see every move.
 const PLAN = {
   1: ['lane', 'slam', 'lane'],
-  2: ['pair', 'spin', 'slam'],
-  3: ['loose', 'slam', 'spin'],
+  2: ['tantrum', 'pair', 'spin', 'slam'],
+  3: ['loose', 'tantrum', 'spin', 'slam'],
 };
 const REACH = 9.4;
 const HP = 54;
 const FILL = 6;
-const OPEN = new Set(['recover', 'stun', 'reel', 'dizzy']);
+const OPEN = new Set(['recover', 'stun', 'reel', 'dizzy', 'sob']);
+
+// Seconds from the last sling to the twinkle.
+const AWAY = 2.5;
 
 export class Bruiser extends Foe {
   constructor(o) {
     super({
-      kind: 'bruiser', title: 'Vertex Bruiser', boss: true, big: true, hp: HP, r: 1.35, h: 3.7, aimY: 2.1, scale: 1.3, sight: 12,
+      kind: 'bruiser', title: 'King Vertex', boss: true, big: true, hp: HP, r: 1.35, h: 3.7, aimY: 2.1, scale: 1.3, sight: 12,
       weight: 60, pay: 0, arena: 11,
       extra: { stage: true, side: 1, reach: 0, both: false, fists: [true, true], strain: 0, crown: true },
     }, o);
@@ -30,6 +36,16 @@ export class Bruiser extends Foe {
     this.taken = 0;
     this.fists = [-1, 1].map((side) => ({ side, on: false, phase: 'home', age: 0, x: 0, y: 0, z: 0, yaw: 0, r: 0.8 }));
     this.go('taunt', 1);
+  }
+
+  get lady() {
+    return this.wife?.dead ? null : this.wife;
+  }
+
+  // Which way she is, from where his face points.
+  glance() {
+    const q = this.lady;
+    this.extra.look = q ? max(-1.1, min(1.1, wrapAngle(this.toward(q) - this.yaw))) : 0;
   }
 
   get open() {
@@ -47,10 +63,11 @@ export class Bruiser extends Foe {
   }
 
   stomp() {
-    return this.phase === 'dizzy' ? { height: 3, power: 0 } : { height: 2.2, power: 0 };
+    return this.phase === 'dizzy' || this.phase === 'sob' ? { height: 3, power: 0 } : { height: 2.2, power: 0 };
   }
 
   settle(s) {
+    if (this.phase === 'blast') return false;
     // The arena rim holds him, whatever he does.
     const dx = this.x - this.home.x;
     const dz = this.z - this.home.z;
@@ -68,7 +85,7 @@ export class Bruiser extends Foe {
     // Rounds end on their own beat, so no single blow skips one.
     const floorHp = HP / 3 * (3 - this.round);
     const dmg = min(b.dmg, max(0, this.hp - floorHp));
-    if (this.dead || this.phase === 'last' || this.phase === 'rip' || this.phase === 'roar') return null;
+    if (this.dead || this.phase === 'last' || this.phase === 'rip' || this.phase === 'roar' || this.phase === 'meek' || this.phase === 'blast') return null;
     const out = super.hit(s, { ...b, dmg, push: 0 });
     if (out !== 'hit' || this.dead) return out;
     this.taken += dmg;
@@ -105,10 +122,26 @@ export class Bruiser extends Foe {
     if (this.round < 3) {
       this.round++;
       this.step = 0;
-      this.go(this.round === 3 ? 'rip' : 'roar', this.round === 3 ? 3 : 1.7);
+      // First she tells him what she thinks of that.
+      if (this.lady) {
+        this.lady.do(s, 'scold');
+        this.go('meek', 1.7);
+      } else this.rouse();
       s.emit({ type: 'bossPhase', x: this.x, y: this.y + 2, z: this.z, power: this.round });
       s.cheer('ooh', 1.5);
     } else this.lastStand(s);
+  }
+
+  rouse() {
+    this.go(this.round === 3 ? 'rip' : 'roar', this.round === 3 ? 3 : 1.7);
+  }
+
+  on_meek(s, dt, h) {
+    this.turn(this.toward(h), 2, dt);
+    this.glance();
+    if (this.p < 1) return;
+    if (s.boss === this) this.rouse();
+    else this.enter(s);
   }
 
   next(s) {
@@ -125,6 +158,10 @@ export class Bruiser extends Foe {
       this.tell(s, 0.62 / quick);
     } else if (act === 'spin') {
       this.tell(s, 1.05 / quick);
+    } else if (act === 'tantrum') {
+      this.pounds = 0;
+      this.go('tantrum', this.round === 3 ? 3.7 : 4.2);
+      s.emit({ type: 'tantrum', who: 'king', kind: 'bruiser', x: this.x, y: this.y, z: this.z, power: this.round });
     } else {
       this.go('loose', 5.2);
       this.volley = 0;
@@ -134,18 +171,52 @@ export class Bruiser extends Foe {
   think(s, dt) {
     const h = s.hero;
     if (this.phase === 'taunt') {
-      this.turn(this.toward(h), 3, dt);
+      this.wife ??= s.foes.find((f) => f.kind === 'queen' && f.gap(this) < 30) || null;
+      const q = this.lady;
+      this.glance();
+      // Half turned towards her, so that everybody can see what it does to him.
+      this.turn(q ? this.toward(q) + 1.75 : this.toward(h), 3, dt);
       if (this.gap(h) < this.sight && abs(h.y - this.y) < 1.5 && h.state !== 'fly') {
         this.awake = true;
-        this.go('roar', 1.9);
-        s.emit({ type: 'roar', kind: 'bruiser', x: this.x, y: this.y, z: this.z });
-        s.startBoss(this);
-        s.cheer('cheer');
+        if (q) {
+          q.awake = true;
+          q.do(s, 'point');
+          this.go('meek', 1.2);
+        } else this.enter(s);
       }
       return;
     }
     this.moveFists(s, dt);
     this[`on_${this.phase}`]?.(s, dt, h);
+  }
+
+  enter(s) {
+    this.go('roar', 1.9);
+    s.emit({ type: 'roar', kind: 'bruiser', x: this.x, y: this.y, z: this.z });
+    s.startBoss(this);
+    s.cheer('cheer');
+  }
+
+  // Flat on his tummy, and the whole ring has to jump.
+  on_tantrum(s, dt, h) {
+    const { count, at } = POUND;
+    if (this.pounds < count && this.p >= (this.pounds + at) / count) {
+      this.pounds++;
+      const x = this.x + sin(this.yaw) * 1.6;
+      const z = this.z + cos(this.yaw) * 1.6;
+      s.emit({ type: 'slam', kind: 'bruiser', x, y: this.y, z, power: 2 });
+      if (inDisc(h, x, this.y, z, 2.6)) s.blow(this, { push: 10, clap: false });
+      s.wave(x, this.y, z, 14, 8.6, this);
+    }
+    if (this.p >= 1) {
+      this.go('sob', 2.6);
+      s.emit({ type: 'cry', who: 'king', kind: 'bruiser', x: this.x, y: this.y + 1, z: this.z });
+      s.cheer('ooh', 1.6);
+    }
+  }
+
+  on_sob() {
+    if (this.p >= 1) this.go('walk', 0.4);
   }
 
   on_roar(s, dt, h) {
@@ -454,12 +525,12 @@ export class Bruiser extends Foe {
         this.finished = true;
         s.later(0.2, () => {
           s.freeze = 0.3;
-          super.die(s, { yaw: PI, big: true, dmg: 99 });
-          s.crownFalls(this);
+          this.launchOff(s);
         });
       },
     };
     startSling(s, this.duel);
+    this.lady?.do(s, 'aghast');
     s.cheer('ooh', 99);
     s.emit({ type: 'tugStart', x: this.x, y: this.y + 2, z: this.z });
     s.snapCamera();
@@ -471,8 +542,59 @@ export class Bruiser extends Foe {
     this.extra.reach = 3.1 + 0.5 * this.extra.strain;
   }
 
+  // His own springs throw him through the royal box and over the horizon. The
+  // crown was never his size and stays behind.
+  launchOff(s) {
+    const q = this.lady;
+    const { home } = this;
+    this.ghost = true;
+    this.awake = false;
+    this.fled = { x: this.x, y: home.y, z: this.z, tx: q?.x ?? this.x, ty: (q?.y ?? home.y) + 1.2, tz: q ? q.z + 1.6 : this.z - 8, size: this.scale };
+    this.go('blast', AWAY);
+    s.hero.inv = AWAY + 1;
+    s.kos++;
+    s.emit({ type: 'bossKO', kind: 'bruiser', x: this.x, y: home.y + 1.6, z: this.z, yaw: PI, power: 2, moment: farewell(this) });
+  }
+
+  on_blast(s) {
+    const { x, y, z, tx, ty, tz, size } = this.fled;
+    const { p, home } = this;
+    const q = this.lady;
+    const near = 0.17;
+    this.yaw = 0;
+    if (p < near) {
+      const u = p / near;
+      this.x = mix(x, tx, u);
+      this.y = mix(y, ty, u) + 1.4 * sin(PI * u);
+      this.z = mix(z, tz, u);
+      return;
+    }
+    if (q && q.phase !== 'gone') {
+      q.sweep(s);
+      s.emit({ type: 'blastOff', who: 'king', kind: 'bruiser', x: tx, y: ty, z: tz, power: 2 });
+    }
+    // Past the castle, not into it. Shrinking does the last three hundred metres.
+    const u = (p - near) / (1 - near);
+    this.x = tx - 34 * u;
+    this.y = ty + 33 * u ** 0.8;
+    this.z = tz - 3 * u;
+    this.scale = size * (1 - 0.9 * u ** 0.6);
+    // Together at last.
+    if (q) {
+      const k = this.scale / size;
+      Object.assign(q, { x: this.x + 0.6 * k, y: this.y + 1.9 * k, z: this.z - 1.7 * k, yaw: this.age * 6, scale: q.size * k });
+    }
+    if (p < 1) return;
+    s.emit({ type: 'twinkle', who: 'king', x: this.x, y: this.y, z: this.z, power: 2, groundY: home.y });
+    this.dead = true;
+    if (q) q.dead = true;
+    if ((s.course.rules?.kind || 'journey') === 'journey') s.crownFalls({ x: home.x, y: home.y + 7, z: home.z - 6 });
+  }
+
   rig() {
     switch (this.phase) {
+      case 'taunt':
+        return this.lady ? 'adore' : 'taunt';
       case 'walk':
         return 'idle';
       case 'reel':

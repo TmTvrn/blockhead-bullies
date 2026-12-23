@@ -23,7 +23,7 @@ export const MODES = {
   crate: [[1, 1, 0.045], [1.58, 0.7, 0.034], [2.31, 0.5, 0.022], [3.4, 0.35, 0.013], [4.9, 0.2, 0.008]],
   hollow: [[1, 1, 0.08], [2.02, 0.3, 0.04], [3.3, 0.16, 0.02]],
   iron: [[1, 0.8, 0.3], [1.52, 0.6, 0.24], [2.67, 0.55, 0.16], [3.94, 0.35, 0.1], [5.43, 0.24, 0.07], [7.1, 0.12, 0.04]],
-  girder: [[1, 1, 0.75], [2.76, 0.5, 0.42], [5.4, 0.32, 0.22], [8.93, 0.16, 0.1]],
+  girder: [[1, 1, 0.6], [2.76, 0.5, 0.36], [5.4, 0.32, 0.2], [8.93, 0.16, 0.09]],
   link: [[1, 0.7, 0.05], [1.37, 0.8, 0.045], [2.2, 0.5, 0.03], [3.1, 0.3, 0.02]],
   bell: [[1, 1, 0.42], [2.005, 0.36, 0.28], [3.01, 0.14, 0.14], [4.2, 0.07, 0.07]],
   stone: [[1, 1, 0.022], [1.72, 0.8, 0.016], [2.9, 0.5, 0.01], [4.4, 0.3, 0.007]],
@@ -48,6 +48,9 @@ export function loudness(data, rate = RATE) {
 }
 
 export class Take {
+  // Decoded recordings, name -> { data, rate }. The bench works without them.
+  static clips = null;
+
   constructor(seconds, seed = 1) {
     this.data = new Float32Array(Math.ceil(seconds * RATE));
     this.roll = dice(seed);
@@ -92,7 +95,7 @@ export class Take {
       if (w > 2.7) continue;
       const amp = gain * this.near(g, 0.25) * (ratio === 1 ? 1 : hard);
       const life = tail * ring * RATE;
-      const n = Math.min(Math.round(life * 6), this.data.length - start);
+      const n = Math.min(Math.round(life * 5), this.data.length - start);
       for (let i = 0; i < n; i++) {
         this.data[start + i] += amp * Math.sin(w * i) * Math.exp(-i / life) * Math.min(1, i / 12);
       }
@@ -128,6 +131,21 @@ export class Take {
       const v = type === 'band' ? bp * k : type === 'low' ? lp : hp;
       const beat = flutter ? 1 - flutter * (0.5 + 0.5 * Math.sin(TAU * rate * s)) : 1;
       this.data[start + i] += v * gain * lump * beat * Math.min(1, s / attack) * Math.exp(-decay * x) * Math.min(1, (n - i) / rel);
+    }
+    return this;
+  }
+
+  // A piece of a real recording, at any speed.
+  clip(t, name, gain, speed = 1, { from = 0, dur = Infinity, tail = 0 } = {}) {
+    const real = Take.clips?.[name];
+    if (!real) return this;
+    const start = Math.round(t * RATE), step = speed * real.rate / RATE;
+    const n = Math.min(Math.round(dur * RATE), Math.floor((real.data.length - 2 - from * real.rate) / step), this.data.length - start);
+    const rel = Math.min(n * 0.3, 0.02 * RATE);
+    for (let i = 0, at = from * real.rate; i < n; i++, at += step) {
+      const j = Math.floor(at), x = at - j;
+      const v = real.data[j] + (real.data[j + 1] - real.data[j]) * x;
+      this.data[start + i] += v * gain * (tail ? Math.exp(-i / (tail * RATE)) : 1) * Math.min(1, (n - i) / rel);
     }
     return this;
   }
@@ -182,8 +200,8 @@ export class Take {
   }
 
   // Trim, round off lone spikes, set the level.
-  done(level, { drive = 1.6, peak = 0.8 } = {}) {
-    return finish(this.data, RATE, level, drive, peak);
+  done(level, { drive = 1.6, peak = 0.8, air = 1 } = {}) {
+    return finish(this.data, RATE, level, drive, peak, air);
   }
 
   // A bed without a seam: the end melts into the beginning.
@@ -206,7 +224,7 @@ export class Take {
   }
 }
 
-export function finish(data, rate, level, drive = 1.6, ceiling = 0.8) {
+export function finish(data, rate, level, drive = 1.6, ceiling = 0.8, air = 0) {
   const keep = Math.exp(-TAU * 38 / rate);
   let x1 = 0, y1 = 0, top = 1e-9;
   for (let i = 0; i < data.length; i++) {
@@ -214,6 +232,17 @@ export function finish(data, rate, level, drive = 1.6, ceiling = 0.8) {
     x1 = data[i];
     data[i] = y1;
     top = Math.max(top, Math.abs(y1));
+  }
+  // Small speakers and soft round tones: the top needs a lift to be heard.
+  if (air) {
+    const k = 1 - Math.exp(-TAU * 2600 / rate);
+    let low = 0;
+    top = 1e-9;
+    for (let i = 0; i < data.length; i++) {
+      low += k * (data[i] - low);
+      data[i] += air * (data[i] - low);
+      top = Math.max(top, Math.abs(data[i]));
+    }
   }
   if (drive) for (let i = 0; i < data.length; i++) data[i] = Math.tanh(drive * data[i] / top);
   let end = data.length;

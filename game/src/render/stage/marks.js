@@ -1,12 +1,12 @@
 // Ground marks, target brackets and contact shadows. Everything here is redrawn
 // from scratch each frame into two dynamic meshes, so there is nothing to track.
 import * as T from 'three';
-import {ivory,ink,mint,mintDeep,red,gold} from '../../core/valley.js';
+import {ivory,ink,red,gold} from '../../core/valley.js';
 import {clamp01,ease} from '../../core/math.js';
 import {bake} from './propKit.js';
 
-const {PI,sin,cos,max,min,round,sqrt,ceil}=Math,TAU=2*PI;
-const night=0x14262c;
+const {PI,sin,cos,abs,max,min,round,ceil}=Math,TAU=2*PI;
+const night=0x14262c,pink=0xff2f9a,pinkDeep=0xc4126f;
 const paints=new Map();
 const paint=hex=>{
   let c=paints.get(hex);
@@ -73,6 +73,12 @@ export class Layer{
     const ix=this.idx.array;
     ix[this.i++]=n;ix[this.i++]=n+1;ix[this.i++]=n+2;ix[this.i++]=n;ix[this.i++]=n+2;ix[this.i++]=n+3;
   }
+  tri(x0,y0,x1,y1,x2,y2){
+    if(!this.room(3))return;
+    const n=this.dot(x0,y0),ix=this.idx.array;
+    this.dot(x1,y1);this.dot(x2,y2);
+    ix[this.i++]=n;ix[this.i++]=n+1;ix[this.i++]=n+2;
+  }
   rect(x,y,w,h,turn=0){
     const c=cos(turn),s=sin(turn),a=w/2,b=h/2;
     this.quad(x-a*c+b*s,y-a*s-b*c,x+a*c+b*s,y+a*s-b*c,x+a*c-b*s,y+a*s+b*c,x-a*c-b*s,y-a*s+b*c);
@@ -123,11 +129,60 @@ export function makeMarks(scene,lens){
     const count=max(8,round(TAU*r/.52)),step=TAU/count;
     for(let i=0;i<count;i++)floor.arc(r0,r1,(i+shift)*step,(i+shift+.6)*step,2);
   }
-  // Diagonal hatching clipped to a circle.
-  function hatch(r){
-    for(let c=-r+.22;c<r;c+=.62){
-      const lo=c,hi=min(r,c+.2),a=sqrt(max(0,r*r-lo*lo)),b=sqrt(max(0,r*r-hi*hi)),k=Math.SQRT1_2;
-      floor.quad((lo-a)*k,(lo+a)*k,(lo+a)*k,(lo-a)*k,(hi+b)*k,(hi-b)*k,(hi-b)*k,(hi+b)*k);
+  // A trap that shuts. Ink teeth on yellow grow in from the rim, and when they
+  // meet, he lands. Dark on light, so it reads on grass, iron and in grey.
+  function jaws(r,p,locked){
+    const count=max(8,round(r*6.5)),step=TAU/count,bite=(r-.1)*(.16+.8*p);
+    floor.tint(locked?red:gold,locked?1:.5).arc(0,r);
+    if(!locked)floor.tint(gold,.96).arc(max(0,r-.12-bite*.45),r);
+    else floor.tint(gold).arc(r*.34,r);
+    floor.tint(ink);
+    for(let i=0;i<count;i++){
+      const a=i*step,b=a+step,m=a+step/2,tip=r-.1-bite*(i%2?.86:1);
+      floor.tri((r-.1)*sin(a),(r-.1)*cos(a),(r-.1)*sin(b),(r-.1)*cos(b),tip*sin(m),tip*cos(m));
+    }
+    floor.arc(r-.13,r+.03);
+    if(locked)floor.tint(red).arc(r-.03,r+.07);
+    floor.tint(ivory).arc(r+.05,r+.12);
+  }
+  // The same bite for whatever comes down square.
+  function crate(w,p,locked){
+    const count=max(3,round(w*3)),step=2*w/count,bite=w*(.16+.8*p);
+    floor.tint(gold,locked?1:.5).rect(0,0,2*w,2*w);
+    if(locked)floor.tint(red).rect(0,0,w*.7,w*.7);
+    floor.tint(ink);
+    for(let k=0;k<4;k++){
+      const c=[1,0,-1,0][k],s=[0,1,0,-1][k];
+      for(let i=0;i<count;i++){
+        const a=-w+i*step,m=a+step/2,tip=w-bite*max(.2,1-abs(m)/w);
+        floor.tri(a*c+w*s,w*c-a*s,(a+step)*c+w*s,w*c-(a+step)*s,m*c+tip*s,tip*c-m*s);
+      }
+      floor.rect(w*s,w*c,c?2*w+.13:.13,c?.13:2*w+.13);
+    }
+    floor.tint(ivory);
+    for(const e of [-1,1]){floor.rect(0,e*(w+.1),2*w+.27,.07);floor.rect(e*(w+.1),0,.07,2*w+.27);}
+  }
+  // What to do about it, in the colour that means help: arrows leading out.
+  function out(x,y,dx,dy,s){
+    const slide=.12*sin(clock*9);
+    x+=dx*slide;y+=dy*slide;
+    for(const [k,hex] of [[1.5,ivory],[1,pink]]){
+      floor.tint(hex);
+      const w=s*k,f=s*(.62+.35*(k-1)),b=s*.38*k;
+      floor.tri(x+dx*f,y+dy*f,x-dy*w-dx*b,y+dx*w-dy*b,x+dy*w-dx*b,y-dx*w-dy*b);
+    }
+  }
+  // Stay, but not on the floor: arrows standing up on the rim.
+  function up(x,y,z,r){
+    const bob=.1*sin(clock*9);
+    for(let i=0;i<4;i++){
+      const a=i*PI/2+PI/4;
+      over.upright(x+r*sin(a),y+.62+bob,z+r*cos(a),lens);
+      for(const [k,hex] of [[1.42,ivory],[1,pink]]){
+        over.tint(hex);
+        over.tri(0,.3*k,-.27*k,-.03*k,.27*k,-.03*k);
+        over.quad(-.1*k,-.02,.1*k,-.02,.1*k,-.27*k,-.1*k,-.27*k);
+      }
     }
   }
   return {
@@ -144,70 +199,50 @@ export function makeMarks(scene,lens){
       floor.tint(night,alpha*.8);
       floor.arc(r*.5,r,0,TAU,20,0);
     },
-    disc(x,y,z,r,{p=0,locked=false,safe=false}={}){
+    disc(x,y,z,r,{p=0,locked=false,safe=false,jump=false,square=0}={}){
       floor.flat(x,y,z);
       if(safe){
-        floor.tint(mint,.24).arc(0,r);
-        floor.tint(mintDeep,.95).arc(r-.15,r+.03);
+        floor.tint(pink,.2).arc(0,r);
+        floor.tint(pinkDeep,.95).arc(r-.15,r+.03);
         floor.tint(ivory).arc(r-.12,r);
         const count=max(6,round(r*5));
-        floor.tint(mint);
+        floor.tint(pink);
         for(let i=0;i<count;i++){
           const a=i*TAU/count+clock*.4;
           floor.round((r-.34)*sin(a),(r-.34)*cos(a),.075,10);
         }
         return;
       }
-      if(locked){
-        floor.tint(red,.96).arc(0,r);
-        floor.tint(ink,.5);hatch(r-.1);
-        floor.tint(ink).arc(r-.13,r+.05);
-        floor.tint(gold).arc(r-.23,r-.13);
-        return;
-      }
       p=clamp01(p);
-      floor.tint(ink,.2).arc(0,r);
-      const fill=(r-.16)*p;
-      floor.tint(red,.8).arc(0,fill);
-      if(p>.03)floor.tint(ink,.85).arc(max(0,fill-.06),fill);
-      floor.tint(ink,.82).arc(r-.2,r+.04);
-      floor.tint(gold);dashes(r-.155,r-.005,r,p*2.5);
+      if(square)crate(square/2,p,locked);
+      else jaws(r,p,locked);
+      if(jump)up(x,y,z,r);
+      else if(r>.7)for(let i=0;i<4;i++){
+        const a=i*PI/2,d=r+.45;
+        out(d*sin(a),d*cos(a),sin(a),cos(a),.2);
+      }
     },
+    // The front runs down the lane. When it gets to the end, so does he.
     lane(x,y,z,yaw,len,width,{p=0,locked=false}={}){
       floor.flat(x,y,z,yaw);
-      const w=width/2;
-      const box=(a,b,c,d)=>floor.quad(a,b,c,b,c,d,a,d);
-      const chevron=(at,s,t)=>{
-        for(const e of [-1,1])floor.quad(0,at+s*.5,0,at+s*.5-t,e*s*.72,at-s*.35-t,e*s*.72,at-s*.35);
-      };
-      if(locked){
-        floor.tint(ink);box(-w-.05,-.05,w+.05,len+.05);
-        floor.tint(gold);box(-w+.08,.08,w-.08,len-.08);
-        floor.tint(red);box(-w+.17,.17,w-.17,len-.17);
-        floor.tint(ink,.55);
-        const s=min(.95,w*.95);
-        for(let at=.75;at<len-.45;at+=.95)chevron(at,s,.24);
-        return;
-      }
       p=clamp01(p);
-      floor.tint(ink,.2);box(-w,0,w,len);
-      floor.tint(red,.8);box(-w+.12,.12,w-.12,.12+(len-.24)*p);
-      if(p>.03){floor.tint(ink,.85);box(-w+.12,.06+(len-.24)*p,w-.12,.12+(len-.24)*p);}
-      floor.tint(ink,.82);
-      box(-w-.04,-.04,-w+.19,len+.04);box(w-.19,-.04,w+.04,len+.04);
-      box(-w,-.04,w,.19);box(-w,len-.19,w,len+.04);
-      floor.tint(gold);
-      const along=max(2,round(len/.62)),across=max(2,round(width/.62));
-      for(let i=0;i<along;i++){
-        const at=(i+.5)*len/along;
-        for(const e of [-1,1])floor.rect(e*(w-.075),at,.13,len/along*.6);
+      const w=width/2,box=(a,b,c,d)=>floor.quad(a,b,c,b,c,d,a,d),front=locked?len:len*p;
+      floor.tint(ivory);box(-w-.1,-.1,-w-.03,len+.1);box(w+.03,-.1,w+.1,len+.1);box(-w-.1,len+.03,w+.1,len+.1);
+      floor.tint(gold,.5);if(front<len)box(-w,front,w,len);
+      floor.tint(locked?red:gold,.98);box(-w,0,w,front);
+      if(locked){floor.tint(gold);box(-w+.2,0,w-.2,len);}
+      // Fat arrows, the way he will go, marching faster once he has made up his mind.
+      const pitch=max(.9,w*1.5),t=pitch*.42,rise=w*.72,shift=(clock*(locked?5:1.4))%pitch;
+      for(let at=shift-pitch;at<len;at+=pitch){
+        const a=max(0,at),live=at+rise+t<=len;
+        if(!live||at<0)continue;
+        floor.tint(ink,a+rise<front?1:.42);
+        for(const e of [-1,1])floor.quad(0,at+rise,0,at+rise+t,e*(w-.1),at+t,e*(w-.1),at);
       }
-      for(let i=0;i<across;i++){
-        const at=-w+(i+.5)*width/across;
-        floor.rect(at,.075,width/across*.6,.13);floor.rect(at,len-.075,width/across*.6,.13);
-      }
-      const s=min(.7,w*.75);
-      for(let i=0;i<3;i++)chevron(len*(.25+.25*i),s,.17);
+      floor.tint(ink);
+      box(-w-.03,-.03,-w+.1,len+.03);box(w-.1,-.03,w+.03,len+.03);box(-w,len-.1,w,len+.03);
+      if(front<len&&front>.1)box(-w,front-.07,w,front+.07);
+      for(const u of len>5?[.3,.68]:[.5])for(const e of [-1,1])out(e*(w+.46),len*u,e,0,.2);
     },
     // A rolling ring of blocks 0.45 m tall. What you see is what you must clear.
     wave(x,y,z,r,{fade=0}={}){
@@ -246,13 +281,13 @@ export function makeMarks(scene,lens){
       for(let i=0;i<4;i++){
         const a=i*PI/2+turn;
         over.tint(ink,.9*seen).arc(r-.075,r+.075,a-half-.05,a+half+.05,8);
-        over.tint(mint,seen).arc(r-.042,r+.042,a-half,a+half,8);
+        over.tint(pink,seen).arc(r-.042,r+.042,a-half,a+half,8);
       }
     },
     landing(x,y,z,r=.42){
       floor.flat(x,y,z);
       floor.tint(ink,.32).arc(r-.075,r+.075);
-      floor.tint(mint).arc(r-.05,r+.05);
+      floor.tint(pink).arc(r-.05,r+.05);
       floor.tint(ivory).arc(r-.028,r+.02);
       floor.tint(ivory).round(0,0,.06,12);
     }

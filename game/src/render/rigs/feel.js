@@ -40,7 +40,7 @@ export function feel(t,k,p,c,{rate=11,size=1}={}){
   }else if(k==='panic'){
     // Nobody left. Nobody left. Left, right, left.
     const on=ease(p/.08)*(1-ease((p-.9)/.1));
-    F.look=on*1.05*(ease(((t*1.9)%1)/.16)-ease(((t*1.9)%1-.5)/.16)-.5)*2;
+    F.look=on*.62*(ease(((t*1.9)%1)/.16)-ease(((t*1.9)%1-.5)/.16)-.5)*2;
     F.roll=.035*sin(t*47)*on*calm;F.squash=(.05+.05*sin(t*31))*on;
     F.hop=.1*abs(sin(t*17))*on*calm;F.lean=-.08*on;
     F.mood=(t*3)%1<.6?'shock':'stun';

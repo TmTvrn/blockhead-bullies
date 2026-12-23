@@ -93,6 +93,8 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     view.event(e);
     audio.cue(e, stage.hero);
     hud.event?.(e, stage);
+    // Whoever sends an event may bring the picture for it along.
+    if (e.moment && e.type !== 'entrance' && !reduce) director.play(e.moment, stage);
     if (e.type === 'act' && course.acts[e.power] && !course.acts[e.power].boss) {
       const a = course.acts[e.power];
       hud.card({ title: a.title, sub: a.sub });
@@ -101,7 +103,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       const kind = e.who || e.kind;
       if (met.has(kind)) return;
       met.add(kind);
-      hud.card({ title: e.title || 'Vertex Bruiser', sub: e.sub || 'All fists', act: true, kind });
+      hud.card({ title: e.title || 'King Vertex', sub: e.sub || 'All fists', act: true, kind });
       if (!reduce) director.play(e.moment || facing((s) => e.foe || s.boss), stage);
     }
   }
@@ -201,7 +203,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       const shot = director.tick(stage, dt);
       const a = course.acts[stage.act];
       const fight = stage.boss && !stage.boss.dead;
-      audio.mix({ works: a.works, sky: a.sky, boss: fight ? 1 : 0 });
+      audio.mix?.({ works: a.works, sky: a.sky, boss: fight ? 1 : 0 });
       audio.live?.({ act: stage.act, flow: stage.flow, freed: stage.freed, hums: stage.hums.total, round: fight ? stage.boss.round : 0, y: stage.hero.y });
       hud.update(stage.view);
       hud.hint(stage.hint && !director.hold ? { action: stage.hint.hint, text: stage.hint.text } : null);

@@ -1,0 +1,183 @@
+// Shapes cut from paper: stars, crescents, blades, clouds and cracks. Each one
+// snaps to full size, holds for a beat, then is eaten away from the inside.
+// Edges stay hard from first frame to last, so nothing here ever fades.
+import {clamp01,ease} from '../../core/math.js';
+import {ink} from '../../core/valley.js';
+import {Layer} from './marks.js';
+
+const {sin,cos,PI,abs,max,min,floor,hypot,atan2,exp}=Math,TAU=2*PI;
+const POOL=72,EDGE=.052;
+// The same shape for the same seed, without a random generator to keep.
+const grain=(seed,i)=>{const v=sin(seed*12.9898+i*78.233)*43758.5453;return v-floor(v);};
+const snap=(p,by)=>1-(1-clamp01(p/by))**3;
+
+const rimR=new Float32Array(96),rimA=new Float32Array(96);
+
+export function makeCuts(scene,lens,{reduce=false}={}){
+  const low=new Layer(scene,'Paper on the ground',{verts:9000,order:3});
+  const top=new Layer(scene,'Paper in the air',{verts:12000,overlay:true,order:9});
+  const pool=Array.from({length:POOL},()=>({live:false}));
+  let next=0,seed=1;
+
+  // a: main colour, b: second tone, c: edge (0 for none).
+  function cut(kind,x,y,z,r,life,a,b=0,c=ink){
+    const o=pool[next];next=(next+1)%POOL;
+    o.live=true;o.kind=kind;o.x=x;o.y=y;o.z=z;o.r=r;o.life=life;o.a=a;o.b=b;o.c=c;
+    o.age=0;o.seed=seed=seed%997+1;o.flat=false;o.n=9;o.r0=.46;o.w=.2;o.hold=.42;o.aim=0;o.wide=0;o.turn=0;
+    o.spin=0;o.fan=TAU;o.square=false;o.close=false;o.core=.56;o.edge=EDGE;o.vx=o.vy=o.vz=0;o.drag=5;o.yaw=0;o.even=false;
+    return o;
+  }
+
+  // A band between two copies of one outline, k0 and k1 times its size.
+  function band(l,m,k0,k1,out=0){
+    if((k1<=k0&&!out)||!l.room(m*2+2))return;
+    const ix=l.idx.array;
+    for(let i=0;i<=m;i++){
+      const j=i%m,a=rimA[j],r=rimR[j],p=max(0,r*k0-(k0>0?out*.6:0)),q=r*k1+out,s=sin(a),c=cos(a);
+      const n=l.dot(p*c,p*s);l.dot(q*c,q*s);
+      if(i<m){ix[l.i++]=n;ix[l.i++]=n+1;ix[l.i++]=n+3;ix[l.i++]=n;ix[l.i++]=n+3;ix[l.i++]=n+2;}
+    }
+  }
+  function layers(l,o,m,hole,size=1){
+    if(hole>=1)return;
+    if(o.c){l.tint(o.c);band(l,m,hole,size,o.edge);}
+    l.tint(o.a);band(l,m,hole,size);
+    if(o.b&&hole<o.core){l.tint(o.b);band(l,m,hole,size*o.core);}
+  }
+  // A flat kite from one point to another, fattest at `belly` along the way.
+  function blade(l,x0,y0,x1,y1,w,out=0,belly=.34){
+    const dx=x1-x0,dy=y1-y0,d=hypot(dx,dy)||1e-6,ux=dx/d,uy=dy/d;
+    x0-=ux*out*2;y0-=uy*out*2;x1+=ux*out*2.4;y1+=uy*out*2.4;w+=out;
+    const mx=x0+(x1-x0)*belly,my=y0+(y1-y0)*belly;
+    l.quad(x0,y0,mx-uy*w,my+ux*w,x1,y1,mx+uy*w,my-ux*w);
+  }
+
+  const draw={
+    star(l,o,p){
+      const n=o.n,m=n*2,drawing=o.even||reduce?0:floor(o.age*20)%2,s=o.seed+drawing*31;
+      const up=snap(p,.16),q=ease((p-o.hold)/(1-o.hold)),ca=cos(o.aim),sa=sin(o.aim),turn=o.turn+o.spin*p;
+      const size=o.close?up*(1-q):.62+.38*up+.1*q;
+      if(size<.02)return;
+      for(let i=0;i<m;i++){
+        const a=turn+i*PI/n+(o.even?0:(grain(s,i)-.5)*.5/n*PI),tip=i%2===0;
+        let r=o.r*size*(tip?(o.even?1:.7+.42*grain(s,i+50)):o.r0*(o.even?1:.86+.28*grain(s,i+90)));
+        if(o.wide&&tip){
+          // Longer where the blow was going, stubby where it came from.
+          const along=cos(a)*ca+sin(a)*sa;r*=1+o.wide*(along>0?along*along:-.35*along*along);
+        }
+        rimA[i]=a;rimR[i]=r;
+      }
+      layers(l,o,m,o.close?0:q*1.02);
+    },
+    // Thick on one side, thin on the other: a ring drawn by hand.
+    ring(l,o,p){
+      const q=snap(p,.42),thin=1-ease((p-o.hold)/(1-o.hold)),steps=o.square?24:46,r=o.r*(o.r0+(1-o.r0)*q);
+      if(thin<.02)return;
+      for(let pass=0;pass<3;pass++){
+        const hue=pass===0?o.c:pass===1?o.a:o.b;
+        if(!hue)continue;
+        if(!l.room(steps*2+2))return;
+        l.tint(hue);
+        const ix=l.idx.array,out=pass===0?o.edge*min(1,thin*2):0,share=pass===2?.42:1;
+        for(let i=0;i<=steps;i++){
+          const a=o.turn+i*TAU/steps,k=o.square?1/max(abs(cos(a-o.turn)),abs(sin(a-o.turn))):1,c=cos(a),s=sin(a);
+          const w=share*o.w*thin*k*(o.even?1:.42+.58*(.5+.5*cos(a-o.aim))),R=r*k,far=R+out,near=max(0,R-w-out);
+          const n=l.dot(near*c,near*s);l.dot(far*c,far*s);
+          if(i<steps){ix[l.i++]=n;ix[l.i++]=n+1;ix[l.i++]=n+3;ix[l.i++]=n;ix[l.i++]=n+3;ix[l.i++]=n+2;}
+        }
+      }
+    },
+    // Blades that leave the centre and thin out on the way.
+    shards(l,o,p){
+      const q=snap(p,.8),thin=1-ease((p-.35)/.65);
+      if(thin<.03)return;
+      for(let pass=o.c?0:1;pass<2;pass++)for(let i=0;i<o.n;i++){
+        const g=grain(o.seed,i),a=o.aim+(o.fan>6?i*TAU/o.n:o.fan*((i+.5)/o.n-.5))+(g-.5)*.34,k=.62+.6*grain(o.seed,i+40);
+        const r1=o.r*k*(.35+.65*q),r0=min(r1,o.r*k*(o.r0+.75*ease((p-.15)/.85)));
+        l.tint(pass?(o.b&&i%2?o.b:o.a):o.c);
+        blade(l,r0*cos(a),r0*sin(a),r1*cos(a),r1*sin(a),o.w*thin*(.7+.6*g),pass?0:o.edge*.7*thin);
+      }
+    },
+    // One long stroke straight through the middle.
+    slash(l,o,p){
+      const q=snap(p,.18),thin=1-ease((p-o.hold)/(1-o.hold)),c=cos(o.aim),s=sin(o.aim);
+      const a=-o.r*(.3+.7*q)*(1-.8*ease((p-.4)/.6)),b=o.r*(.5+.5*q);
+      if(thin<.03)return;
+      if(o.c){l.tint(o.c);blade(l,a*c,a*s,b*c,b*s,o.w*thin,o.edge*thin,.5);}
+      l.tint(o.a);blade(l,a*c,a*s,b*c,b*s,o.w*thin,0,.5);
+      if(o.b){l.tint(o.b);blade(l,a*.7*c,a*.7*s,b*.7*c,b*.7*s,o.w*.4*thin,0,.5);}
+    },
+    // Dust: a scalloped blob with one shadow tone. The hole opens at the top.
+    cloud(l,o,p){
+      const up=snap(p,.3),q=ease((p-o.hold)/(1-o.hold)),m=36,R=o.r*(.45+.55*up+.18*q);
+      if(q>=1)return;
+      for(let i=0;i<m;i++){
+        const a=i*TAU/m;rimA[i]=a;rimR[i]=R*(.8+.24*abs(cos(a*o.n/2+o.seed)));
+      }
+      const x=l.ox,y=l.oy,z=l.oz;
+      if(o.c){l.tint(o.c);band(l,m,q,1,o.edge);}
+      l.tint(o.b||o.a);band(l,m,q,1);
+      if(o.b){
+        const d=o.r*.13*(1-q);
+        l.ox+=l.vx*d;l.oy+=l.vy*d;l.oz+=l.vz*d;
+        l.tint(o.a);band(l,m,min(1,q*1.12),.86);
+        l.ox=x;l.oy=y;l.oz=z;
+      }
+    },
+    // Jagged lines in the floor. They stay a little longer than the noise.
+    crack(l,o,p){
+      const up=snap(p,.08),gone=ease((p-o.hold)/(1-o.hold));
+      if(gone>=1)return;
+      l.tint(o.a);
+      for(let i=0;i<o.n;i++){
+        const a=o.turn+i*TAU/o.n+(grain(o.seed,i)-.5)*.7,L=o.r*(.55+.5*grain(o.seed,i+9))*up;
+        let x=o.r*.16*cos(a),y=o.r*.16*sin(a),was=o.w*(1-gone);
+        for(let k=1;k<=3;k++){
+          const t=k/3,b=a+(k<3?(grain(o.seed,i*7+k)-.5)*.55:0),nx=L*t*cos(b),ny=L*t*sin(b),w=o.w*(1-t)*(1-gone);
+          const d=hypot(nx-x,ny-y)||1,ux=-(ny-y)/d,uy=(nx-x)/d;
+          l.quad(x+ux*was,y+uy*was,nx+ux*w,ny+uy*w,nx-ux*w,ny-uy*w,x-ux*was,y-uy*was);
+          x=nx;y=ny;was=w;
+        }
+      }
+    }
+  };
+
+  // Which way a direction in the world points on the screen.
+  function facing(yaw,up=0){
+    const e=lens.elements,x=sin(yaw),z=cos(yaw);
+    return atan2(x*e[4]+up*e[5]+z*e[6],x*e[0]+up*e[1]+z*e[2]);
+  }
+  // A tapered stroke between two points in the world, turned to face the lens.
+  function streak(l,x0,y0,z0,x1,y1,z1,w0,w1,color){
+    const e=lens.elements,dx=x1-x0,dy=y1-y0,dz=z1-z0;
+    const X=dx*e[0]+dy*e[1]+dz*e[2],Y=dx*e[4]+dy*e[5]+dz*e[6],d=hypot(X,Y);
+    if(d<1e-4)return;
+    l.upright(x0,y0,z0,lens).tint(color);
+    const nx=-Y/d,ny=X/d;
+    l.quad(nx*w0,ny*w0,X+nx*w1,Y+ny*w1,X-nx*w1,Y-ny*w1,-nx*w0,-ny*w0);
+  }
+
+  return {
+    cut,facing,streak,blade,low,top,
+    begin(dt){
+      low.reset();top.reset();
+      for(let i=0;i<POOL;i++){
+        // Oldest first, so the newest blow is always on top.
+        const o=pool[(next+i)%POOL];
+        if(!o.live)continue;
+        o.age+=dt;
+        if(o.age>=o.life){o.live=false;continue;}
+        if(o.age<0)continue;
+        if(o.vx||o.vy||o.vz){
+          const k=exp(-o.drag*dt);
+          o.vx*=k;o.vy*=k;o.vz*=k;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;
+        }
+        const l=o.kind==='cloud'?low:o.flat?low:top;
+        if(o.flat)l.flat(o.x,o.y+.012,o.z,o.yaw);else l.upright(o.x,o.y,o.z,lens);
+        draw[o.kind](l,o,o.age/o.life);
+      }
+    },
+    end(){low.flush();top.flush();},
+    clear(){for(const o of pool)o.live=false;low.reset();top.reset();low.flush();top.flush();}
+  };
+}
