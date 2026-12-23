@@ -1,7 +1,7 @@
 // One primitive for everything you can stand on, bump into or hang from: a
 // convex outline extruded downward from a flat or sloped top. Islands, ramps,
 // bridges, lifts, presses and a fallen Timber are all the same shape.
-const { hypot, max, min, sin, cos, PI } = Math;
+const { hypot, max, min, abs, sin, cos, PI } = Math;
 
 // Outlines run clockwise seen from above (north is -z), relative to x and z.
 export const rect = (w, d, cut = 0) => {
@@ -24,7 +24,7 @@ export const isle = (w, d, seed = 1, n = 22) => {
     const a = i * 2 * PI / n;
     const s = sin(a);
     const c = -cos(a);
-    const k = (Math.abs(s) ** 3.2 + Math.abs(c) ** 3.2) ** (-1 / 3.2);
+    const k = (abs(s) ** 3.2 + abs(c) ** 3.2) ** (-1 / 3.2);
     const wob = 1 - 0.045 * (1 + sin(a * 2 + seed * 1.7)) - 0.02 * (1 + sin(a * 3 + seed * 2.9));
     return [w / 2 * k * s * wob, d / 2 * k * c * wob];
   });
@@ -195,4 +195,13 @@ export function ceilingAt(solids, x, z, y, r) {
     if (s.probe(x, z) < r) best = under;
   }
   return best;
+}
+
+// The solid a point is inside of, if any.
+export function wallAt(solids, x, y, z) {
+  for (const s of solids) {
+    if (!s.on || abs(x - s.x) > s.reach || abs(z - s.z) > s.reach) continue;
+    if (s.top > y + 0.15 && s.top - s.depth < y && s.probe(x, z) < 0) return s;
+  }
+  return null;
 }
