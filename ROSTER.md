@@ -1,30 +1,31 @@
 # Blockhead Bullies · Roster
 
-## In Spring Valley
+## In the game
 
-Eleven bullies, one face style, one palette: red, blue, yellow and black, everywhere. The world changes around them. They do not. A new area gets new jobs and new company for them, never a recolor.
+Thirteen bullies, a King, a Queen and her two inventors. One face style, one palette: red, blue, yellow and black, everywhere. The world changes around them. They do not. A new area gets new jobs and new company for them, never a recolor.
 
-| Bully | One obvious feature | Status |
-| --- | --- | --- |
-| **Vertex Bruiser** · boss | Two enormous fists | **Rebuilt hands.** Three clear finger blocks, a wedge of a thumb that locks them shut, real cuffs, and coiled springs for arms. They come off at the wrist in round three and open into claws for the finish. |
-| **Pogo Bonk** | A hammer on a spring | Kept. Cleaner spring, longer squash, and his head ends up stuck in the ground after a miss. Upend him and he is a trampoline. |
-| **Saw Dasher** | A blade on each arm | Kept and polished. Same swagger, clearer rev, and he teeters at an edge before he goes over it. |
-| **Prop Imp** | A beanie with boots | Kept. The boots are now something to grab. |
-| **Bomb Roller** | A fuse on legs | Kept. Now something to carry and throw. |
-| **Salvo Walker** · mid-boss | Four legs, four barrels | Kept. Four stamps, then four rockets. |
-| **Boing** | A head on a spring | **New.** The first bully in the game and the first trampoline. Six of them make a conga line. |
-| **Achoo** | A cannon for a nose | **New**, from #32. Ah, ah, CHOO. |
-| **Blockade** | A door with eyes | **New.** Take the door and he is embarrassed. |
-| **Timber** | A tower of blocks | **New**, from #08. Falls on you, then becomes your bridge. |
-| **Thud** | A press with a face | **New.** A hazard with an opinion, and later a lift. |
+| Bully | One obvious feature | What to know | From the review below |
+| --- | --- | --- | --- |
+| **Boing** | A head on a spring | Land on his head. Six of them make a conga line. | |
+| **Pogo Bonk** | A hammer on a spring | Let him miss, then hit him. Upended, he is a trampoline. | yes |
+| **Timber** | A tower of blocks | Step aside and he falls for it. Then he is a bridge. | #08 |
+| **Saw Dasher** | A blade on each arm | Clap between his blades. He always comes back. | #49 |
+| **Bomb Roller** | A fuse on legs | Pick him up. Give him back. | #44 |
+| **Prop Imp** | A beanie with boots | Grab his boots for a ride. | #34 |
+| **Achoo** | A cannon for a nose | Ah, ah, CHOO. Catch it, return it. | #32 |
+| **Blockade** | A door with eyes | Take the door and he is embarrassed. | |
+| **Oi** | A megaphone for a mouth | Clap, and the shout goes back. | |
+| **Yoink** | A net on a stick | He missed? Pull the net over his own head. | |
+| **Conk** | A ball on a chain | Punch the ball back. | |
+| **Thud** | A press with a face | Wait. He needs a rest after that, and his head is a step up. | |
+| **Salvo Walker** | Four legs, four barrels | Four stamps, four rockets. Send one home. | #68 |
+| **King Vertex** · boss | Two enormous fists | Three rounds. In the last he takes the fists off. | #01 |
 
-**Benched for other worlds.** Good characters without a job in this one: Zipper Mimic, Dropkick, Bell Wizard, Corkscrew, Claw Pincer Crawler.
+**The household.** Queen Trapezia has the plans, the fan and the laugh. Nut and Bolt build what she draws: a crane, a machine that eats the floor, an airship. They always lose, always together, and always come back.
 
-**Retired.** Sawblade Bunker and Spike Wheel, because the Saw Dasher does it better. Rocket Vault, because the Salvo Walker does it better. Pole Pals, High Stepper and Death Roll, because their tells need a rulebook.
+**Not in the game any more.** The older modes used to have these. Good characters without a job right now: Zipper Mimic, Dropkick, Bell Wizard, Corkscrew, Claw Pincer Crawler. Retired, because somebody else does it better or their signals need a rulebook: Sawblade Bunker, Spike Wheel, Rocket Vault, Pole Pals, High Stepper, Death Roll.
 
-Benched and retired bullies still appear in the older modes.
-
-**More facets, more trouble.** This survives as a quiet second signal. Regulars are plain boxes. The Walker and the Bruiser carry extra cuts and joints. Size and silhouette give the warning first.
+What a new bully needs is in [Architecture](game/docs/ARCHITECTURE.md#a-new-bully).
 
 ---
 

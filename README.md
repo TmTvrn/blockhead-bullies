@@ -2,21 +2,21 @@
 
 ![Blockhead Bullies title art](assets/wave4/blockhead_bullies_title.jpg)
 
-The bullies are building blocks. They have stomped into a toy valley, taken everybody's marbles and stacked a castle on top of it. **Pip** is a chess pawn, the smallest piece on the board, and his hands come off.
+The bullies are building blocks. They are cutting a round valley into slices and carrying the slices off, and they bully whoever lives there while they are at it. **Pip** is small, round and has one sharp edge, and his hands come off.
 
-**Start with [Spring Valley](game/docs/SPRING_VALLEY.md)**, the first finished stage: the design, the hands, the cast, the colors and the boss. [ROSTER.md](ROSTER.md) says which bullies are in, which are waiting and which are out. [HANDOFF.md](HANDOFF.md) covers the visual direction and the prompt templates.
+Start with [Spring Valley](game/docs/SPRING_VALLEY.md) for the design, [Architecture](game/docs/ARCHITECTURE.md) for the code, and [the roster](ROSTER.md) for the cast. [HANDOFF.md](HANDOFF.md) has the art direction and the prompt templates.
 
-## Playable game (`game/`)
+## The game (`game/`)
 
-A 3D platform brawler for the browser that builds to one offline HTML file. **Play** opens Spring Valley. **Watch demo** plays the whole stage by itself and hands over whenever you like. The earlier prototypes, Crash Isles, City, Arcade and Practice, are still on the menu.
+A 3D platform brawler for the browser that builds to one offline HTML file. **Spring Valley** is the full stage with its boss. **Crash Isles**, **Bully City**, **Arcade** and **Practice** run on the same engine. The title page also has a trailer that plays itself and a full run to watch, and you can take over from it at any moment.
 
-From `game/` with Node.js 22+:
+From `game/` with Node.js 22 or newer:
 
 ```sh
-npm ci && npm test && npm run build
+npm ci && npm run check
 ```
 
-Open `game/dist/index.html` in a WebGL 2 browser. More: [Game README](game/README.md) · [Spring Valley design](game/docs/SPRING_VALLEY.md) · [Crash Isles level design](game/docs/LEVEL_DESIGN.md) · [Playtest gauntlet rubric](game/docs/GAUNTLET.md).
+Then open `game/dist/index.html`. Controls and more: [game README](game/README.md).
 
 ## Character references
 

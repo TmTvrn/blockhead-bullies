@@ -4,12 +4,15 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 
 ## Where things stand
 
-- **Settled.** The bullies keep one palette and one face style in every world. The world is built to suit them: middle values, low color, no purple, soft shapes and fine grain against their hard flat boxes. Pip is an ivory chess pawn with floating mittens and a mint scarf. The camera follows from behind and above. The game is a 3D platform brawler, one crafted stage at a time.
-- **Rule for color.** Choose the lightness first. Anything you stand on sits in the middle, so yellow heads, blue bodies and Pip all separate from it without outlines. `game/src/core/valley.js` holds the palette and a test holds the gaps.
-- **Rule for design.** Round, ivory and mint help. Square, red, blue and yellow hurt.
-- **Next.** Put it in front of people. Watch where they stop, what they miss and which sign they never read. Then a second world for the benched bullies.
+- **Settled: the bullies.** One palette and one face style in every world.
+- **Settled: the world.** It has a design language of its own now, round, ringed and alive, and the bullies' straight iron cuts into it. Simple shapes, plain colour, no textures. No purple.
+- **Settled: Pip.** Round like the good ones, one edge like nobody else. Black, white and hot pink belong to him alone. The floating hands stay.
+- **Settled: the format.** A 3D platform brawler, camera behind and above, one crafted stage at a time.
+- **Rule for colour.** Three families that never mix: the valley, the bullies, Pip. `game/src/core/palette.js` holds them and a test holds the gaps between them.
+- **Rule for design.** Round is home, straight is theirs, pink helps.
+- **Next.** Put it in front of people, on a phone and with the sound on. Watch where they stop and what they miss. Then the Roblox port: the look needs no special shaders and no textures, so it should travel.
 
-The sections below are the original art bible. They still describe the bullies. The player, camera, environment and format questions in them have since been answered above.
+The sections below are the original art bible. They still describe the bullies. The player, camera, environment and format questions in them have since been answered above. King Vertex used to be called the Vertex Bruiser.
 
 ---
 
