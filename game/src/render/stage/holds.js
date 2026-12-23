@@ -3,6 +3,7 @@
 // has touched yet and none of their business.
 import { ink, primer as P } from '../../core/valley.js';
 import { grain, outline } from './decks.js';
+import { away, mid } from './forge.js';
 import { clamp, crane, hook, lifter, links, outrigger, rope, scaffold } from './iron.js';
 
 const { hypot, max, min, sin, cos, round, PI } = Math;
@@ -18,6 +19,15 @@ export function makeHolds(site, bin, deep, castle, { fort, seed = 5 } = {}) {
   const towers = [];
   let lean = seed;
 
+  // Only the first few metres throw a shadow anybody can place.
+  const hangs = (f, a, b, size) => {
+    const l = away(a, b);
+    const k = min(1, 9 / l);
+    if (k > 0.8) return links(f, a, b, size);
+    const m = mid(a, b, k);
+    links(f, a, m, size);
+    return links(deep(a[0], a[2]), m, b, size);
+  };
   // Chains from the rim to one point overhead.
   const sling = (f, s, to, size, bearings) => {
     const rim = site.rim(s, bearings, { room: 0.7 });
@@ -31,7 +41,7 @@ export function makeHolds(site, bin, deep, castle, { fort, seed = 5 } = {}) {
       const dx = q.x - to[0];
       const dz = q.z - to[2];
       const l = hypot(dx, dz) || 1;
-      links(f, [q.x - sin(q.ry) * 0.42 * k, q.y + 0.5 * k, q.z - cos(q.ry) * 0.42 * k], [to[0] + (dx / l) * 0.35, to[1], to[2] + (dz / l) * 0.35], size);
+      hangs(f, [q.x - sin(q.ry) * 0.42 * k, q.y + 0.5 * k, q.z - cos(q.ry) * 0.42 * k], [to[0] + (dx / l) * 0.35, to[1], to[2] + (dz / l) * 0.35], size);
     }
     return n;
   };
@@ -62,7 +72,7 @@ export function makeHolds(site, bin, deep, castle, { fort, seed = 5 } = {}) {
       const at = site.tower(x, z, y + 4, { from: r + 6, to: r + 27, taken: towers, tip: 1 });
       if (!at) return holds.chain(s);
       towers.push(at);
-      const size = min(1.45, 0.8 + r * 0.06);
+      const size = min(1.7, 1 + r * 0.06);
       if (!sling(f, s, [x, y - 1, z], size, PAIRS)) return holds.scaffold(s);
       if (site.glass([x, y - 2, z], [x, y + 2, z]) > 3) hook(f, x, y, z, 1 + r * 0.05, site.lens(s.x, s.top, s.z) + 0.25);
       crane(f, { base: [at.x, y - 7, at.z], tip: [x, y + 5, z], foot: site.floorY(at.x, at.z), girth: 2.6, jib: 1.9, drop: [x, y + 1.2, z], deep: deep(at.x, at.z) });
@@ -73,15 +83,18 @@ export function makeHolds(site, bin, deep, castle, { fort, seed = 5 } = {}) {
       const f = bin(s.x, s.z);
       const r = reachOf(s);
       const [x, z] = centre(s);
-      const size = min(1.9, 0.85 + r * 0.075);
+      const size = min(2.2, 1.05 + r * 0.075);
       // Under the arms of their castle it hangs from those, and one day the
       // castle will leave.
       const arm = fort && armOver(fort, x);
       if (arm && arm[1] - s.top > 9 && hypot(x - arm[0], z - arm[2]) < 27) {
         const g = castle(s.x, s.z);
         for (const q of site.rim(s, deg([84, -84, 140, -140]), { room: 0.7 })) {
+          const a = [q.x - sin(q.ry) * 0.5, q.y + 0.6, q.z - cos(q.ry) * 0.5];
+          const b = [arm[0] + (q.x - x) * 0.4, arm[1], arm[2] + (q.z - z) * 0.2];
+          if (site.glass(a, b) < 1.9) continue;
           clamp(f, q.x, q.y, q.z, q.ry, 1.3, { scar: s.skin === 'lawn' });
-          links(g, [q.x - sin(q.ry) * 0.5, q.y + 0.6, q.z - cos(q.ry) * 0.5], [arm[0] + (q.x - x) * 0.4, arm[1], arm[2] + (q.z - z) * 0.2], size);
+          links(g, a, b, size);
         }
         return undefined;
       }

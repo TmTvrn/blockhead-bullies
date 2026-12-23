@@ -8,7 +8,7 @@ const STEPS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 const DEGREES = { 1: 0, b2: 1, 2: 2, 9: 14, b3: 3, 3: 4, 4: 5, '#4': 6, 5: 7, b6: 8, 6: 9, b7: 10, 7: 11, 8: 12, b9: 13, 10: 16, 12: 19 };
 const QUALITY = {
   '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], dim: [0, 3, 6], aug: [0, 4, 8], sus: [0, 5, 7], sus2: [0, 2, 7],
-  6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 69: [0, 4, 7, 9, 14], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10],
+  6: [0, 4, 7, 9], m6: [0, 3, 7, 9], m69: [0, 3, 7, 9, 14], 69: [0, 4, 7, 9, 14], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10],
   add9: [0, 4, 7, 14], madd9: [0, 3, 7, 14], mM7: [0, 3, 7, 11], o7: [0, 3, 6, 9], m7b5: [0, 3, 6, 10],
   9: [0, 4, 7, 10, 14], maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], 'maj7#11': [0, 4, 11, 14, 18], 13: [0, 4, 10, 14, 21],
   m11: [0, 3, 10, 14, 17], '9sus': [0, 5, 7, 10, 14], '7sus': [0, 5, 7, 10], '7b9': [0, 4, 7, 10, 13], '7#9': [0, 4, 10, 15], '7#5': [0, 4, 8, 10],
@@ -120,7 +120,7 @@ export function compile(piece) {
       for (const part of parts) {
         if (typeof part === 'string') line(bars, part, channel, setup, chordAt, nextChord, steps, up, `${piece.name} ${name} ${channel}`);
         else if (part.hits) hits(bars, part, channel, steps);
-        else comp(bars, part, channel, setup, chordAt, steps);
+        else comp(bars, part, channel, setup, chordAt, chords, steps);
       }
     }
     for (const bar of bars) {
@@ -197,7 +197,7 @@ function hits(bars, part, channel, steps) {
   }
 }
 
-function comp(bars, part, channel, setup, chordAt, steps) {
+function comp(bars, part, channel, setup, chordAt, chords, steps) {
   const voice = voicings(null, { lo: part.lo ?? setup.lo, hi: part.hi ?? setup.hi, voices: part.voices ?? setup.voices });
   const written = split(part.play);
   for (let b = 0; b < bars.length; b++) {
@@ -216,8 +216,13 @@ function comp(bars, part, channel, setup, chordAt, steps) {
         const n = Number(c);
         bars[b].notes.push({ channel, at: i, pitch: notes[n % notes.length] + 12 * Math.floor(n / notes.length) + (part.up ?? 0), loud: i % 4 ? 0.62 : 0.8, steps: length, slide: null, still: true });
       } else {
-        for (const [k, p] of notes.entries()) {
-          bars[b].notes.push({ channel, at: i + k * (part.strum ?? 0), pitch: p + (part.up ?? 0), loud: LOUD[c], steps: length, slide: null, voice: k, still: part.still });
+        // A chord held into the next one changes with it.
+        const turns = part.long ? [] : chords[b].map((x) => x.at).filter((at) => at > i && at < i + held);
+        for (const [j, from] of [i, ...turns].entries()) {
+          const until = turns[j] ?? i + length;
+          for (const [k, p] of (j ? voice(chordAt(b, from)) : notes).entries()) {
+            bars[b].notes.push({ channel, at: from + k * (part.strum ?? 0), pitch: p + (part.up ?? 0), loud: LOUD[c], steps: until - from, slide: null, voice: k, still: part.still });
+          }
         }
       }
     }

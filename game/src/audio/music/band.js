@@ -9,7 +9,6 @@ export const BAND = {
   bassoon: { a: 0.012, r: 0.06, gain: 0.8 },
   clarinet: { a: 0.02, r: 0.08, vib: [8, 5, 0.4], gain: 0.75 },
   flute: { a: 0.03, r: 0.1, gain: 0.85 },
-  oboe: { a: 0.02, r: 0.08, gain: 0.7 },
   ocarina: { a: 0.03, r: 0.1, vib: [18, 5.2, 0.25], gain: 0.75 },
   sax: { a: 0.014, r: 0.08, gain: 0.7 },
   harmonica: { a: 0.02, r: 0.06, gain: 0.5 },
@@ -29,7 +28,6 @@ export const BAND = {
   clav: { r: 0.05, gain: 0.55 },
   fmkey: { r: 0.18, gain: 0.7 },
   ebass: { a: 0.002, r: 0.05, gain: 1 },
-  thumb: { a: 0.001, r: 0.05, gain: 0.95 },
   growl: { a: 0.004, r: 0.07, gain: 0.62 },
   pad: { a: 0.22, r: 0.5, gain: 0.5 },
   ooh: { a: 0.09, r: 0.3, gain: 0.7 },
@@ -41,6 +39,6 @@ export const BAND = {
 
 // Struck things ring out by themselves. Pitch 60 means "as recorded".
 export const KIT = {
-  kick: 0.8, boom: 0.75, snare: 0.7, cajon: 0.8, clap: 0.6, hat: 0.8, open: 0.6, crash: 0.42, gong: 0.7, shaker: 0.9, tamb: 0.7,
+  kick: 0.8, boom: 0.6, snare: 0.7, cajon: 0.8, clap: 0.6, hat: 1.25, open: 0.75, crash: 0.42, shaker: 1.2, tamb: 1,
   conga: 0.75, quinto: 0.7, slap: 0.55, tom: 0.85, rope: 0.95, log: 0.8, block: 0.5, anvil: 0.36, brake: 0.42, ratchet: 0.4, triangle: 0.25,
 };

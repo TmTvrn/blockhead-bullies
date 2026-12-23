@@ -25,22 +25,25 @@ export function buildIsles() {
   course.bells.forEach((b, i) => {
     course.marks[b.name] = { ...b.spawn, bell: i };
   });
-  // North is always up. Each place only says how much of it he needs to see.
+  // North is up, nearly always. Each place only says how much of it he needs to see.
   const zones = [
     { x: 0, y: 0, z: -4, r: 17, pitch: 0.46, dist: 13.4 },
     { x: 0, y: 3, z: -42, r: 14, pitch: 0.47, dist: 14.4, kill: 15 },
     { x: -38, y: 3, z: -56, r: 16, pitch: 0.48, dist: 14.4, kill: 15 },
-    { x: 38, y: 3, z: -58, r: 17, pitch: 0.49, dist: 14.4 },
+    { x: 39, y: 3, z: -43, r: 9, pitch: 0.49, dist: 14.4 },
+    // From the side, or the presses stand in front of him.
+    { x: 40, y: 3, z: -58, r: 9, yaw: 0.62, pitch: 0.48, dist: 14.4 },
+    { x: 40, y: 3, z: -78, r: 11, pitch: 0.49, dist: 14.4 },
     { ...TOP, r: 13, pitch: 0.5, dist: 15.6 },
   ];
   course.roam = { yaw: 0, pitch: 0.47, dist: 14, kill: 11, hold: 2.6, zones };
-  course.rules = { kind: 'rescue', need: 3, last: 'queen', places: ['Breaker Beach', 'The Wreck', 'Sawtooth', 'The Boiler', 'Foreman’s Peak'] };
+  course.rules = { kind: 'rescue', need: 3, last: 'queen', places: ['Breaker Beach', 'The Wreck', 'Sawtooth', 'The Boiler', 'Vanity Peak'] };
   const act = { at: 0, sub: 'Crash Isles', warmth: 0.12, sky: 0 };
   course.acts = course.rules.places.map((title, i) => ({ ...act, title, works: [0, 0.3, 0.4, 0.7, 0.6][i] }));
   return course;
 }
 
-// ---- Breaker Beach. Kit is right there, and so are two who found him first --
+// ---- Breaker Beach. Fig is right there, and so are two who found him first --
 function beach({ hang, knoll, block, foe, gem, trail, ring, spring, crate, sign, decor, hum, scene, put }) {
   hang('root');
   knoll(0, 0, 0, 14, 6);
@@ -48,7 +51,7 @@ function beach({ hang, knoll, block, foe, gem, trail, ring, spring, crate, sign,
   sign('jump', 'Jump', 4.4, 0, 4, { r: 5 });
   sign('punch', 'Throw a punch', -4.6, 0, -1.4, { r: 6 });
   scene('keepaway', 0, 0, -6.4, {
-    foes: [foe('boing', -3.8, 0, -6.4, { yaw: E }), foe('boing', 3.8, 0, -6.4, { yaw: W })], hums: [hum(0, 0, -6.4, { held: 'scene', name: 'Kit', place: 0 })],
+    foes: [foe('boing', -3.8, 0, -6.4, { yaw: E }), foe('boing', 3.8, 0, -6.4, { yaw: W })], hums: [hum(0, 0, -6.4, { held: 'scene', name: 'Fig', place: 0 })],
   });
   decor('blossom', -10, 0, 3, 1.1);
   decor('flowers', 9.6, 0, 5.4, 1);
@@ -114,7 +117,7 @@ function wreck({ hang, knoll, solid, block, foe, trail, spring, crate, sign, bel
   });
 }
 
-// ---- Sawtooth. Otto hangs at the far end ------------------------------------
+// ---- Sawtooth. Bram hangs at the far end ------------------------------------
 function sawtooth({ hang, lawn, knoll, stone, foe, gem, trail, ring, crate, bell, yarn, rail, decor, hum, scene, hook, cable }) {
   hang('crane');
   lawn(-38, 3, -42, 16, 14, 5.4, 2.6);
@@ -135,7 +138,7 @@ function sawtooth({ hang, lawn, knoll, stone, foe, gem, trail, ring, crate, bell
   yarn(-44, 4.4, -70);
   scene('pinata', -38, 4.4, -77.4, {
     foes: [foe('bonk', -41.4, 4.4, -77.4, { yaw: E, sight: 8.6 }), foe('bonk', -34.6, 4.4, -77.4, { yaw: W, sight: 8.6 })],
-    hums: [hum(-38, 5.8, -77.4, { held: 'hook', name: 'Otto', place: 2 })],
+    hums: [hum(-38, 5.8, -77.4, { held: 'hook', name: 'Bram', place: 2 })],
   });
   decor('tree', -44.4, 4.4, -80.4, 1);
   crate(-31.4, 4.4, -80.6);
@@ -148,9 +151,15 @@ function sawtooth({ hang, lawn, knoll, stone, foe, gem, trail, ring, crate, bell
   // Home in one ride.
   cable([[-30.6, 7.2, -73], [-25.6, 7.5, -66.6], [-19, 7, -56.6], [-9.6, 5.9, -47]]);
   trail(-25, 5, -65.6, -14, 4.4, -51.4, 5);
+  // The mast line. All the way across to the Boiler, over the top of everything,
+  // for whoever does not want to go home first.
+  cable([[-38.6, 7.2, -82.4], [-29, 9.4, -78], [-14, 13.2, -67], [2, 14, -62.4], [18, 12, -65], [33.6, 6, -74]], { saws: [44], speed: 17 });
+  foe('rotor', -6, 11, -64.4, { sight: 0, quiet: true });
+  trail(-26, 7.6, -75.8, -12, 11, -65.6, 4);
+  trail(8, 11.6, -63, 26, 7, -69.4, 4);
 }
 
-// ---- The Boiler. Nell is behind the wall ------------------------------------
+// ---- The Boiler. Olive is behind the wall ------------------------------------
 function boiler({ hang, stone, block, foe, gem, trail, crate, bell, yarn, sign, hum, gate, put, knoll }) {
   hang('scaffold');
   stone(40, 3, -42, 16.6, 14, 4, 0.8);
@@ -163,7 +172,7 @@ function boiler({ hang, stone, block, foe, gem, trail, crate, bell, yarn, sign, 
   hang('girder');
   stone(40, 3, -58, 4.8, 18.4, 3, 0);
   foe('thud', 40, 3, -53.4, { cycle: 3.4, lift: 3.3, rests: 0.8 });
-  foe('thud', 40, 3, -59.4, { cycle: 3.4, offset: 1.7, lift: 3.3, rests: 0.8 });
+  foe('thud', 40, 3, -59.4, { cycle: 3.4, offset: -0.71, lift: 3.3, rests: 0.8 });
   for (let i = 0; i < 3; i++) gem(40, 3, -50.6 - i * 5.8);
   hang('scaffold');
   stone(40, 3, -75.6, 18, 17, 4, 0.8);
@@ -178,7 +187,7 @@ function boiler({ hang, stone, block, foe, gem, trail, crate, bell, yarn, sign, 
   block('red', 44.5, 6.6, -88, 2, 8, 6.8);
   block('gold', 40, 6.6, -92.8, 11, 1.8, 6.8);
   put('walls', { x: 40, y: 3, z: -84.2, w: 7, h: 4.4, d: 0.9, yaw: 0 });
-  hum(40, 3, -88, { held: 'box', name: 'Nell', place: 3 });
+  hum(40, 3, -88, { held: 'box', name: 'Olive', place: 3 });
   crate(42, 3, -90);
   // On the roof of it, somebody who came for the view.
   hum(44.5, 6.6, -88.4, { kind: 'dancer', secret: true, name: 'Pim', place: 3 });
@@ -190,7 +199,7 @@ function boiler({ hang, stone, block, foe, gem, trail, crate, bell, yarn, sign, 
   trail(27, 10, -68.4, 9, 10, -50.6, 4, 2);
 }
 
-// ---- Foreman's Peak ---------------------------------------------------------
+// ---- Vanity Peak ------------------------------------------------------------
 function peak({ hang, solid, foe, bell, yarn, crate, ring, decor }) {
   hang('chain');
   const { x, y, z } = TOP;

@@ -4,6 +4,8 @@
 import { makeSounds } from './fx/index.js';
 
 const LOUD = 0.72;
+// How loud the band is against the sounds. In a film it leads.
+const BAND = { play: 0.5, film: 0.9 };
 // What the band plays on top when something happens.
 const STINGS = { checkpoint: 'checkpoint', humFree: 'free', secret: 'secret', bossKO: 'ko', act: 'act', entrance: 'entrance' };
 
@@ -18,6 +20,8 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
   wall.type = 'lowpass';
   wall.frequency.value = 20000;
   const band = ctx.createGain();
+  let level = BAND.play;
+  band.gain.value = level;
   band.connect(wall).connect(master);
 
   const music = makeMusic?.(ctx, band) ?? null;
@@ -43,6 +47,8 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
     scene(name) {
       if (name === scene) return;
       scene = name;
+      level = name === 'trailer' ? BAND.film : BAND.play;
+      band.gain.setTargetAtTime(level, ctx.currentTime, 0.05);
       if (name) music?.play(name);
       else music?.stop(0.6);
     },
@@ -52,7 +58,7 @@ export function makeDesk(ctx, out = ctx.destination, { makeMusic = null } = {}) 
       paused = on;
       const t = ctx.currentTime;
       wall.frequency.setTargetAtTime(on ? 480 : 20000, t, 0.05);
-      band.gain.setTargetAtTime(on ? 0.5 : 1, t, 0.05);
+      band.gain.setTargetAtTime(on ? level / 2 : level, t, 0.05);
       if (on) sounds.stop();
     },
     loud(on) {

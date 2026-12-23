@@ -64,7 +64,7 @@ export function makePip(L=look){
   const hold=sides.map(()=>({p:new T.Vector3(),q:new T.Quaternion(),op:new T.Vector3(),oq:new T.Quaternion(),since:9,span:.08,phase:'',swell:0,sv:0,last:new T.Vector3(),drift:new T.Vector3()}));
   const sp={x:0,y:0,z:0,ax:0,ay:0,az:0};       // sprung copy of his velocity
   const nod={x:0,z:0,vx:0,vz:0};               // sprung head
-  let clock=0,stride=0,pace=0,held=false,since=9,state='',yaw=0,yawOff=0,rate=0,impact=0,falling=0,first=true,lx=0,ly=0,lz=0,joy=99,still=null;
+  let clock=0,stride=0,pace=0,held=false,since=9,state='',yaw=0,yawOff=0,rate=0,impact=0,falling=0,first=true,lx=0,ly=0,lz=0,joy=99,still=null,sore=false,rolls=true;
   let look0=0;                                 // where the camera is, south unless told
   let lastLand=0;
   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler();
@@ -98,7 +98,7 @@ export function makePip(L=look){
     }
     // Blink on a loose rhythm: usually one, sometimes two.
     const beatNo=floor(T0/2.9),bt=T0-beatNo*2.9-.7*abs(sin(beatNo*12.9)),bl=x=>x>0&&x<.13?sin(PI*x/.13):0;
-    let blink=max(bl(bt),beatNo%3===1?bl(bt-.21):0);
+    let blink=still?0:max(bl(bt),beatNo%3===1?bl(bt-.21):0);
 
     if(s==='ground'){
       const idle=1-run;
@@ -230,8 +230,10 @@ export function makePip(L=look){
       P.rx=min(dive,1.75)*ease(t/.13+.12);
       P.sq=.13+.15*beat(t,-.01,.05,.1,.3);P.mp=1;
       
-      // Neck back first, then round to the lens, so his eyes stay level.
-      e.set(-mix(1.02,1.32,abs(cheat))*sin(min(dive,PI/2)),.95*cheat,0,'XYZ');q.setFromEuler(e);e.setFromQuaternion(q,'YXZ');
+      // Neck back first, then round to the lens, so his eyes stay level. With
+      // the lens behind him he looks over his shoulder once: did you see that?
+      const boast=s==='fly'?beat(t,.5,.64,1,1.16)*ease((-cos(look0-yaw)-.1)/.5):0;
+      e.set(-mix(1.02,1.32,abs(cheat))*sin(min(dive,PI/2)),mix(.95*cheat,clampSym(wrapAngle(look0-yaw),2.3),boast),0,'XYZ');q.setFromEuler(e);e.setFromQuaternion(q,'YXZ');
       P.hx=e.x;P.hy=e.y;P.hz=e.z;P.hup=.02;P.stream=ease(t/.06);
       const k=sin(T0*26);
       boot1(0,1,.1,-.06,-.02+.07*k,1.05+.3*k,.05);boot1(1,1,.1,-.06,-.02-.07*k,1.05-.3*k,.05);
@@ -248,8 +250,11 @@ export function makePip(L=look){
       }else{
         // Superhero: one fist leads, the other a hand behind it.
         mitt1(0,1,.33,2.02,.1,-1.5,.05,.3);mitt1(1,1,.36,1.72,.1,-1.5,.05,.3);both(fingers,1,'fist');
-        if(!reduce)P.ry=2*PI*(1-ease(t/.5));
-        to('slope',-.55,1);to('lid',.12,1);
+        // One roll for a camera behind him. From the side it would only hide his
+        // face, and that is where the great moments are filmed from.
+        if(t<.05)rolls=!reduce&&abs(cheat)<.5;
+        if(rolls)P.ry=2*PI*(1-ease(t/.5));
+        to('slope',-.55,1);to('lid',.12,1);P.smirk=boast;
       }
     }
 
@@ -444,10 +449,12 @@ export function makePip(L=look){
     }
     P.hx-=.16*cheer;P.roll+=.07*sin(PI*k)*cheer*(k<3);
     const thumb=ease((u-1.72)/.16),snap=beat(u,1.74,1.88,1.92,2.1);
-    mitt1(1,thumb,.68,.98+.09*snap+.015*sin(clock*3),.5,-.05,.35,PI/2-.1);fingers(1,thumb,'up');P.ms1+=.16*snap+.1*thumb;
+    mitt1(1,thumb,1.0,.84+.09*snap+.015*sin(clock*3),.32,-.05,.35,PI/2-.1);fingers(1,thumb,'up');P.ms1+=.16*snap+.1*thumb;
     mitt1(0,thumb,.5,.62,.1,.3,.6,.6);fingers(0,thumb,'fist');
     P.hz+=.13*thumb;P.roll-=.05*thumb;P.lean-=.07*thumb;P.sq+=.04*thumb+.05*snap;
-    P.mask=max(cheer,ease((u-1.72)/.16));P.bel+=.35*cheer;P.brow=-.6*P.mask;
+    P.mask=max(cheer,ease((u-1.72)/.16));P.brow=-.6*P.mask;
+    // The crown gets the middle, so the blade flies out beside it.
+    P.front=P.mask;P.baz+=.5*P.mask;P.bel-=.3*P.mask;P.bess+=.5*P.mask;P.long=.2*P.mask;
     mood('happy',max(cheer,ease((u-1.8)/.07)*(1-ease((u-3.1)/.1)*(sin(u*1.3)>0))));
   }
 
@@ -586,7 +593,9 @@ export function makePip(L=look){
     lx=h.x;ly=h.y;lz=h.z;
 
     const see=eye?atan2(eye.x-h.x,eye.z-h.z):0;
-    look0+=wrapAngle(see-look0)*(first?1:1-exp(-9*dt));
+    const swing=wrapAngle(see-look0);
+    // A cut in the film is a cut for him too.
+    look0+=swing*(first||abs(swing)>.7?1:1-exp(-9*dt));
     // A snap turn becomes a very quick one.
     const raw=first?0:wrapAngle(h.yaw-yaw+yawOff);
     if(abs(raw)>.45&&!jump)yawOff=clampSym(wrapAngle(yaw-h.yaw),PI);
@@ -642,7 +651,9 @@ export function makePip(L=look){
     soft.fly(m,P,h,sp,dt,clock,jump,dx,dy,dz,reduce,c);soft.skinBlade(m,P);
     cords(h,hs);soft.light();
     // A soft flicker while he can not be hit again. Hurt itself stays solid.
-    all.visible=!(h.inv>0&&h.state!=='hurt'&&h.state!=='dead'&&sin(clock*(reduce?16:44))>.45);
+    // He is also safe after a clean clap or at the end of a duel. Only pain blinks.
+    if(!(h.inv>0))sore=false;
+    all.visible=!(sore&&h.state!=='hurt'&&h.state!=='dead'&&sin(clock*(reduce?16:44))>.45);
     whole.sync();
     first=false;
   }
@@ -650,6 +661,7 @@ export function makePip(L=look){
 
   // Things that happened to somebody else but show on his face.
   function event(ev){
+    if(ev.type==='hurt')sore=true;
     if(ev.type!=='humFree')return;
     // Two friends at once hold the grin, they do not start it over.
     joy=joy<.96?min(joy,.5):joy<JOY?.3:0;
@@ -662,7 +674,7 @@ export function makePip(L=look){
     const far=Infinity,{act:bend,wind=0}=typeof name==='string'?MOODS[name]:name;
     const h={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,run:0,state:'ground',age:.3,air:far,land:far,handup:far,clap:far,caught:far,punch:[far,far],charged:0,carry:null,inv:0,stretch:0,groundY:0,crowned:false};
     const hs=sides.map(side=>({side,phase:'dock',role:'',age:9,x:0,y:0,z:0,yaw:0,pitch:0,big:0}));
-    first=true;joy=99;clock=t;look0=0;still=bend;soft.reset();
+    first=true;joy=99;sore=false;clock=t;look0=0;still=bend;soft.reset();
     // The cloth needs a moment to settle, and the wind is only pretended.
     for(let i=0;i<50;i++){soft.wind.set(0,0,-wind);update(h,hs,1/60);clock=t;}
     soft.wind.set(0,0,0);still=null;first=true;

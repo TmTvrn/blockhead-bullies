@@ -183,7 +183,7 @@ function gardens({ hang, lawn, knoll, foe, gem, trail, spring, crate, bell, sign
 }
 
 // ---- Spindle Mill. Everything that turns ------------------------------------
-function mill({ hang, stone, block, knoll, foe, gem, trail, crate, bell, yarn, rail, hum, scene, gate, mover, put }) {
+function mill({ hang, stone, block, knoll, foe, gem, trail, crate, bell, yarn, rail, hum, scene, gate, mover, put, cable }) {
   hang('scaffold');
   stone(49, 8, -54, 22, 18, 4.4, 1);
   bell(41.6, 8, -47.4, 43.4, -46.8, E, 'mill');
@@ -220,6 +220,10 @@ function mill({ hang, stone, block, knoll, foe, gem, trail, crate, bell, yarn, r
   stone(56, 4.4, -24.6, 6, 6, 3, 0.6);
   gem(56, 7.4, -39);
   gem(56, 5.8, -31);
+  // Or with the freight, which does not wait for anybody.
+  cable([[57.6, 10.8, -46.6], [61.6, 10, -40], [64.4, 8, -30], [62.6, 5.9, -19]], { saws: [13] });
+  foe('rotor', 63.4, 7.2, -27.4, { sight: 0, quiet: true });
+  trail(62.6, 8.4, -36.6, 64, 5.4, -25, 4);
   gate(40.6, 8, -56.4, atan2(-36.6, 60), { x: 4, y: 0, z: 3.6 }, { arc: 11, time: 2.6 });
 }
 
@@ -252,7 +256,7 @@ function harbor({ hang, solid, knoll, foe, gem, trail, spring, crate, bell, yarn
 }
 
 // ---- Crown Court. Nut and Bolt are waiting -----------------------------------
-function court({ hang, solid, knoll, foe, gem, bell, yarn, crate, ring, hum, spring, decor }) {
+function court({ hang, solid, knoll, foe, gem, bell, yarn, crate, ring, hum, spring, decor, cable, hook, trail }) {
   const { x, y, z } = COURT;
   hang('chain');
   solid('stone', x, y, z, disc(15.4, 34), 6, { round: true, role: 'arena' });
@@ -264,6 +268,16 @@ function court({ hang, solid, knoll, foe, gem, bell, yarn, crate, ring, hum, spr
   crate(-10.4, y, z - 6.6);
   ring(x, y, z, 8.4, 8);
   decor('bush', 9.6, y, z + 9, 0.8);
+  // The quick way: a line from the tower to a balcony under the Court. Whoever
+  // lets go of the Skyway above it lands there as well. The last hook only
+  // comes down with the stair.
+  cable([[13.4, 11.4, -24.6], [12, 11.6, -34], [9.6, 12.2, -43.4]]);
+  hang('root');
+  knoll(9, 9.4, -47, 3.4, 3.4);
+  gem(9, 9.4, -47);
+  hang('crane');
+  hook(7, 18, -57, { after: 'rescue' });
+  trail(8.2, 13, -52, 6, 16, -61.4, 3, 0.4);
   // Two on the battlements.
   spring(-11.6, y, z - 3, 8.6);
   hang('prop');

@@ -6,7 +6,9 @@ export { CUTS, LENGTH } from './score/trailer.js';
 
 // Which piece belongs to a scene. The valley has one for each act.
 const SCENES = { title: 'title', isles: 'isles', city: 'city', arcade: 'boots', practice: 'practice', results: 'dawn', trailer: 'trailer', queen: 'queen' };
-const ACTS = ['meadow', 'cranes', 'works', 'haul', 'fortress'];
+const ACTS = ['meadow', 'cranes', 'works', 'haul', 'fortress', 'fortress'];
+// And to whoever is being fought, wherever that is.
+const FIGHTS = { bruiser: 'king', queen: 'queen', crane: 'boots', muncher: 'boots', airship: 'boots' };
 
 // Everybody's four notes, in half steps above the root of the key.
 const NAMES = {
@@ -47,11 +49,14 @@ export function makeMusic(ctx, out) {
     if (scene === 'trailer' || scene === 'results') return SCENES[scene];
     if (scene === 'valley' && over) return 'dawn';
     if (ctx.currentTime < guest) return 'queen';
-    const { act, round } = player.live;
-    if (round > 0 && who === 'king') return 'king';
-    if (scene !== 'valley') return SCENES[scene];
-    if (round > 0) return who ? 'boots' : act >= ACTS.length - 1 ? 'king' : 'boots';
-    return ACTS[Math.max(0, Math.min(ACTS.length - 1, act | 0))];
+    const { act, round, boss } = player.live;
+    const last = ACTS.length - 1;
+    if (round > 0) {
+      if (FIGHTS[boss]) return FIGHTS[boss];
+      if (scene === 'valley') return act >= last ? 'king' : 'boots';
+      if (who === 'queen') return 'queen';
+    }
+    return scene === 'valley' ? ACTS[Math.max(0, Math.min(last, act | 0))] : SCENES[scene];
   }
   function start() {
     // Frames stop when the tab is busy; the band must not.

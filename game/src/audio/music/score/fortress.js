@@ -6,7 +6,7 @@ import { octave } from './king.js';
 const TUNE = `
   -:2 a4:2 d5:3 e5:3 b4:6 | -:2 bb4:2 a4:3 g4:3 eb4:6 | -:2 a4:2 d5:3 e5:3 g5:6~ | f5:3 eb5:3 c5:6 -:2 a4:2 |
   d5:3 e5:3 a5:8^ -:2 | g5:3 f5:3 d5:6 -:2 bb4:2 | bb4:3 d5:3 g5:4 f5:2 e5:4 | c#5:6> eb5:4 g4:6`;
-const CHORDS = 'D5 | Eb/D | D5 | Cm/D | Dm7 | Bbmaj7 | Gm6 | A7b9';
+const CHORDS = 'D5 | Ebmaj7#11/D | D5 | Cm/D | Dm9 | Bbmaj7 | Gm6 | A7b5';
 const TREAD = `d2:4> -:4 d2:2 eb2:2 d2:2 a1:2 | d2:4> -:4 eb2:2 d2:2 bb1:4 | d2:4> -:4 d2:2 eb2:2 f#2:2 g2:2 | c2:4> -:4 eb2:2 d2:2 c2:4 |
   d2:4> -:4 d2:2 eb2:2 d2:2 a1:2 | bb1:4> -:4 d2:2 f2:2 bb2:2 a2:2 | g1:4> -:4 g2:2 d2:2 bb1:2 g1:2 | a1:4> -:4 eb2:4> c#2:4>`;
 const SAW = `d3:2> d3:1 eb3:1 d3:2 a2:2 d3:2> d3:1 eb3:1 f#3:2 eb3:2 | d3:2> d3:1 eb3:1 d3:2 g3:2 bb3:2> g3:1 eb3:1 d3:2 eb3:2 | d3:2> d3:1 eb3:1 d3:2 a2:2 d3:2> d3:1 eb3:1 f#3:2 a3:2 | c4:2> bb3:1 g3:1 eb3:2 g3:2 c4:2> bb3:1 g3:1 eb3:2 c3:2 |
@@ -21,7 +21,7 @@ const TOLL = 'd5:16 | -:16 | -:16 | -:16 | d5:16 | -:16 | -:16 | c#5:16';
 const HALL = { bars: 8, chords: CHORDS, lead: TUNE, saw: SAW, tuba: TREAD, growl: TREAD, feet: FEET, push: PUSH, organ: HELD, hum: HELD, bell: TOLL };
 
 export const fortress = {
-  name: 'fortress', bpm: 100, key: [2, 'spanish'], gain: 0.72, oom: true,
+  name: 'fortress', bpm: 100, key: [2, 'spanish'], gain: 0.9, oom: true,
   echo: { steps: 3, again: 0.5, wet: 0.55, top: 2500 },
   levels: { hall: 0.95, light: 0.95 },
   channels: {

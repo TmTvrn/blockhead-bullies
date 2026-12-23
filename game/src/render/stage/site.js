@@ -55,8 +55,8 @@ export function makeSite(course) {
       const x = a.x + (b.x - a.x) * u;
       const y = a.y + (b.y - a.y) * u + 1;
       const z = a.z + (b.z - a.z) * u;
-      // From the glass three quarters of the way down to him.
-      for (const k of [1, 0.75, 0.5, 0.25]) eyes.push([x + k * d * cos(pitch) * sin(yaw), y + k * d * sin(pitch), z + k * d * cos(pitch) * cos(yaw)]);
+      // From the glass all the way down to him.
+      for (const k of [1, 0.75, 0.5, 0.25, 0]) eyes.push([x + k * d * cos(pitch) * sin(yaw), y + k * d * sin(pitch), z + k * d * cos(pitch) * cos(yaw)]);
     }
   });
 

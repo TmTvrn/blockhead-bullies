@@ -225,6 +225,12 @@ export function makeFlora({ course, shade, reduce }) {
 
   // Shut fast, open slowly and a little too far.
   function grow(p, dt) {
+    if (p.open === p.want) return;
+    if (abs(p.want - p.open) < 0.002 && abs(p.speed) < 0.01) {
+      p.open = p.want;
+      p.speed = 0;
+      return;
+    }
     if (p.want < p.open && p.want < 0.3) {
       p.open += (p.want - p.open) * min(1, dt * 19);
       p.speed = 0;
@@ -248,11 +254,14 @@ export function makeFlora({ course, shade, reduce }) {
   function push(p, h, dt) {
     const dx = p.x - h.x;
     const dz = p.z - h.z;
-    const d = hypot(dx, dz);
     const reach = 1.15 + 0.2 * p.plan.size;
+    const near = dx * dx + dz * dz < reach * reach;
+    // Nothing pushes it and it has stopped swinging.
+    if (!near && abs(p.bx) + abs(p.bz) + abs(p.vx) + abs(p.vz) < 0.002) return;
+    const d = hypot(dx, dz);
     let fx = 0;
     let fz = 0;
-    if (d < reach && h.y < p.y + p.plan.size && h.y > p.y - 0.6) {
+    if (near && h.y < p.y + p.plan.size && h.y > p.y - 0.6) {
       const k = (1 - d / reach) * 1.5 / (0.6 + 0.35 * p.plan.size);
       fx = dx / (d || 1) * k;
       fz = dz / (d || 1) * k;
@@ -276,6 +285,7 @@ export function makeFlora({ course, shade, reduce }) {
   }
 
   function open(stage, x, y, z, power, now) {
+    if (!meshes.bloom) return;
     const roll = dice(floor(abs(x) * 7 + abs(z) * 3) + 1);
     const { first, last, far, wide } = RING;
     const when = (d) => (now ? -1 : first + (last - first) * min(1.6, d / far));
@@ -336,8 +346,8 @@ export function makeFlora({ course, shade, reduce }) {
             p.speed = max(p.speed, 7);
           } else if (list === carpet) continue;
         }
-        const d = hypot(p.x - c.x, p.y - c.y, p.z - c.z);
-        if (d > plan.see * s) continue;
+        const far = (p.x - c.x) ** 2 + (p.y - c.y) ** 2 + (p.z - c.z) ** 2;
+        if (far > (plan.see * s) ** 2) continue;
         ball.center.set(p.x, p.y + plan.size * s * 0.5, p.z);
         ball.radius = plan.size * s;
         if (!view.intersectsSphere(ball)) continue;

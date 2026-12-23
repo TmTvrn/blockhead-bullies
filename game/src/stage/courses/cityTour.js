@@ -97,14 +97,9 @@ export const legs = [
     yield* p.walk(42, -62);
     yield* fetch(p, 'Wren');
     yield* p.walk(42, -60);
-    p.mark('two lifts');
-    const [lift] = p.s.movers;
-    yield* p.walk(56, -46.2);
-    yield* p.until(() => lift.z < -40.4, 8, 'the lift never came');
-    yield* p.board(lift);
-    yield* p.until(() => lift.z > -31.6, 8, 'the lift never went');
-    yield* p.leap(56, -25);
-    yield* p.leap(56, -15);
+    p.mark('with the freight');
+    yield* p.walk(55.4, -49);
+    yield* p.ride(thing(p, 'cable')[3], 60, -15);
     p.mark('harbor');
     yield* p.walk(53.4, -5);
   },
@@ -130,8 +125,12 @@ export const legs = [
     yield* p.walk(-8.4, -9.6);
     yield* p.leap(-9.6, -14.4, { early: 3.4 });
     yield* p.leap(-4, -19, { early: 4 });
-    yield* p.walk(0, -22);
-    for (const z of [-29.1, -36.1, -43.1, -50.1, -57.1, -65]) yield* p.leap(0, z);
+    yield* p.walk(5.6, -20.6);
+    yield* p.leap(9.8, -20.6, { early: 3.6 });
+    yield* p.leap(14.2, -17.6, { early: 3.8 });
+    yield* p.leap(15, -21.8, { early: 3.6 });
+    yield* p.ride(thing(p, 'cable')[4], 9, -47.4);
+    yield* p.hooks([thing(p, 'hook')[3].hold], 3, -67, { up: true });
     yield* p.walk(-4, -66);
   },
   function* court(p) {

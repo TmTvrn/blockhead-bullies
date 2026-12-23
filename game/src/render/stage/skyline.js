@@ -1,16 +1,35 @@
 // Bully City. Crates on crates, one storey always crooked, and between them
 // whatever they could carry home: a slice of somebody's meadow, a garden for
 // the roof. It is scenery, so it is cheap: about 700 triangles a tower.
+import * as T from 'three';
 import { ink, primer as P, valley } from '../../core/valley.js';
 import { rng } from './forge.js';
 
 const { max, min, round, floor, PI } = Math;
+
+// The town is a crowd in the dark behind the decks. Walls sink into the colour
+// of the evening, deeper down and farther back more of it. The rims do not.
+export function nightPaint(lights) {
+  const m = new T.MeshLambertMaterial({ vertexColors: true });
+  const air = { value: lights.now?.mist || new T.Color(0x2a5f70) };
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uAir = air;
+    s.vertexShader = `attribute float whole;\nvarying float vAir;\n${s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vAir = (1. - whole) * min(.88, .5 + .26 * smoothstep(16., -26., position.y) + .2 * smoothstep(-50., -125., position.z));`)}`;
+    s.fragmentShader = `uniform vec3 uAir;\nvarying float vAir;\n${s.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, uAir * .62, vAir);`)}`;
+  };
+  m.customProgramCacheKey = () => 'town';
+  return m;
+}
 const LAMP = 0xffc94d;
+// Their red would turn to plum in the blue of the evening. Brick stays brick.
+const BRICK = 0xc4562c;
 const both = [-1, 1];
 const PAINT = {
-  red: [P.red, 0xb51c28, P.blue, P.red, P.amber],
-  blue: [P.blue, P.blueLight, P.red, P.blue, P.amber],
-  gold: [P.amber, 0xefae08, P.blue, P.amber, P.red],
+  red: [BRICK, 0xad4a26, P.blue, BRICK, P.amber],
+  blue: [P.blue, P.blueLight, BRICK, P.blue, P.amber],
+  gold: [P.amber, 0xefae08, P.blue, P.amber, BRICK],
 };
 
 // A tile on the wall that looks along +z. Two triangles.
@@ -26,8 +45,8 @@ function windows(f, glow, R, w, h, z) {
   for (let i = 0; i < n; i++) {
     const x = ((i + 0.5) / n - 0.5) * w * 0.92;
     tile(f, ink, x, h * 0.52, z, s + 0.6, h * 0.48);
-    if (R() < 0.62) tile(glow, LAMP, x, h * 0.52, z + 0.03, s, h * 0.38);
-    else tile(f, P.ironLight, x, h * 0.52, z + 0.03, s, h * 0.38);
+    tile(f, P.ironLight, x, h * 0.52, z + 0.03, s, h * 0.38);
+    if (R() < 0.62) tile(glow, LAMP, x, h * 0.52, z + 0.06, s, h * 0.38);
   }
 }
 
@@ -35,8 +54,9 @@ function windows(f, glow, R, w, h, z) {
 function face(f, glow, w, h, z) {
   for (const k of both) {
     tile(f, ink, k * w * 0.24, h * 0.64, z, w * 0.32, h * 0.34);
-    tile(glow, LAMP, k * w * 0.24, h * 0.6, z + 0.03, w * 0.23, h * 0.22);
-    tile(f, ink, k * w * 0.24, h * 0.8, z + 0.06, w * 0.38, h * 0.13, k * h * 0.055);
+    tile(f, P.ironLight, k * w * 0.24, h * 0.6, z + 0.03, w * 0.23, h * 0.22);
+    tile(glow, LAMP, k * w * 0.24, h * 0.6, z + 0.06, w * 0.23, h * 0.22);
+    tile(f, ink, k * w * 0.24, h * 0.8, z + 0.09, w * 0.38, h * 0.13, k * h * 0.055);
   }
   tile(f, ink, 0, h * 0.24, z, w * 0.66, h * 0.26);
   for (let i = 0; i < 5; i++) tile(f, P.bone, (i - 2) * w * 0.12, h * 0.24, z + 0.03, w * 0.075, h * 0.17);
@@ -113,7 +133,9 @@ export function tower(f, glow, { x, y, z, s = 1, yaw = 0, w = 9, d = 9, h = 30, 
     for (const g of [f, glow]) g.pop();
   }
   f.push(0, h, 0);
+  f.solid = true;
   f.hazard([-w / 2, 0.2, d / 2], [w / 2, 0.2, d / 2], 0.5, 0.9, { pitch: 1.6 });
+  f.solid = false;
   ROOFS[i % ROOFS.length](f, w, d, R, (up, size) => hubs.push({ x, y: y + (h + up) * s, z, s: size * s, w: 3, far: true }));
   f.pop();
   for (const g of [f, glow]) g.pop();

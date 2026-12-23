@@ -59,6 +59,7 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
   let hintState = null;
   let shownFor = '';
   let poll = 0;
+  let seen = new Set();
   root.hidden = true;
 
   const api = {
@@ -229,7 +230,7 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
     const tall = S.tall;
     const W = BAR + 250;
     const g = tall ? 1.12 : S.g;
-    box.style.cssText = tall ? `left:${(S.W - W * g) / 2 + 20}px;top:${510 * S.g}px;scale:${g}` : `left:${(S.W - W * g) / 2}px;top:${S.H - 176 * g}px;scale:${g}`;
+    box.style.cssText = tall ? `left:${(S.W - W * g) / 2 + 20}px;top:${640 * S.g}px;scale:${g}` : `left:${(S.W - W * g) / 2}px;top:${S.H - 176 * g}px;scale:${g}`;
     put(piece({ w: BAR + 80, h: 74, pts: [[0, 6], [BAR + 60, -8], [BAR + 80, 40], [BAR + 30, 72], [0, 80]], sides: 'ctTtc', seed: 71, fill: INK, core: 10, fold: 0.3 }), 150, 80, box);
     const well = el('div', 'well', box);
     well.style.cssText = `left:178px;top:92px;width:${BAR}px;height:46px`;
@@ -301,11 +302,27 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
     P.takeover = b;
   }
 
+  // Stop the game with a thumb: beside his health, or under it when narrow.
+  function printPause(b) {
+    const d = min(60, 104 * S.g * S.u);
+    b.querySelector('canvas')?.remove();
+    setGrain(min(devicePixelRatio || 1, 2));
+    b.style.cssText = S.tall ? `left:${24 * S.u}px;top:${190 * S.g * S.u}px;--d:${d}px` : `left:${(596 * S.g + S.inset) * S.u}px;top:${22 * S.g * S.u}px;--d:${d}px`;
+    put(disc(d, d, { fill: IVORY, tone: '#e9cfa6', seed: 6, paint(x) {
+      x.fillStyle = INK;
+      for (const k of [0.32, 0.55]) x.fillRect(d * k, d * 0.3, d * 0.14, d * 0.4);
+    } }), 0, 0, b);
+  }
+
   // The thumbs get the same stickers as everybody else.
   function dressThumbs() {
     const px = min(innerWidth, innerHeight) / 100;
     for (const b of document.querySelectorAll('.sh-tap')) {
       const verb = b.dataset.act;
+      if (verb === 'pause') {
+        printPause(b);
+        continue;
+      }
       const d = verb === 'jump' ? min(22 * px, 108) : min(17 * px, 84);
       b.querySelector('canvas')?.remove();
       setGrain(min(devicePixelRatio || 1, 2));
@@ -332,6 +349,7 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
     const probe = el('div', 'probe', root);
     const pads = getComputedStyle(probe);
     const inset = ['Top', 'Right', 'Left'].map((k) => (parseFloat(pads[`padding${k}`]) || 0) / S.u);
+    S.inset = inset[2];
     probe.remove();
     board.style.cssText = `width:${S.W}px;height:${S.H}px;scale:${S.u}`;
     grain(S.g);
@@ -380,7 +398,7 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
   // ---- Every frame ---------------------------------------------------------
 
   // Between his health and his marbles, or under them on a narrow screen.
-  const lane = () => (S.tall ? { y: 420 } : { y: 34, h: 70, from: 600 * S.g, to: S.W - 340 * S.g });
+  const lane = () => (S.tall ? { y: 640 } : { y: 34, h: 70, from: (now() === 'touch' ? 710 : 600) * S.g, to: S.W - 340 * S.g });
 
   function health(hp, most) {
     const before = last.hp;
@@ -471,8 +489,11 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
         for (const s of P.crew.set(m.freed)) hop(s, 1.7);
         P.crew.setAttribute('aria-label', `${m.freed} of ${m.need} Hums free`);
       }
-      const was = last.place;
-      if (changed('place', m.place) && m.place && was !== undefined && !reeling()) cards.place(m.place, m.here ? `${m.home} of ${m.here} free` : '', { ...lane(), hold: 1500 });
+      // The first visit is announced as an act. After that a strip will do.
+      if (changed('place', m.place) && m.place) {
+        if (seen.has(m.place)) cards.place(m.place, m.here ? `${m.home} of ${m.here} free` : '', { ...lane(), hold: 1500 });
+        seen.add(m.place);
+      }
     }
   }
 
@@ -534,10 +555,10 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
     const { keys, hold } = glyphs(hintState.action, shownFor);
     const { hint: box } = P;
     const touch = shownFor === 'touch';
-    const g = S.tall ? 1.25 : S.g;
+    const g = S.tall ? 1 : S.g;
     grain(g);
     box.replaceChildren();
-    box.style.cssText = touch || S.tall ? `left:${20 * g}px;top:${(S.tall ? 200 : 196) * S.g}px;scale:${g * 0.86}` : `left:${34 * g}px;top:${S.H - 330 * g}px;scale:${g}`;
+    box.style.cssText = touch || S.tall ? `left:${20 * g}px;top:${(S.tall ? 310 : 196) * S.g}px;scale:${g * 0.86}` : `left:${34 * g}px;top:${S.H - 330 * g}px;scale:${g}`;
     put(piece({
       w: 270, h: 236, pts: [[8, 14], [262, -4], [270, 226], [0, 240]], sides: 'ctct', seed: 80 + hintState.action.length, fill: GOLD, core: 8, fold: 0.34,
       paint: (x, w, h) => dots(x, w, h, { pitch: 12, color: '#ffa800', tone: (u, v) => step(0.35, 1.2, v + u * 0.2) * 0.85 }),
@@ -620,11 +641,13 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
   function mode(next, data) {
     id = next;
     last = {};
+    seen = new Set();
     if (!live) return;
     if (reeling()) {
       cards.bars();
       grain();
-      cards.prepare((data?.trailer?.() || []).map((c) => c.card));
+      const clips = data?.trailer?.().clips || [];
+      cards.prepare(clips.flatMap((c) => [c.card, ...(c.cards || []).map((c2) => c2[1])]));
     } else if (watching()) grain();
   }
 

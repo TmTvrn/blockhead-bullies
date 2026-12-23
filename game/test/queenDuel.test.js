@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { buildIsles } from '../src/stage/courses/isles.js';
+import { fly, Pilot } from '../src/stage/pilot.js';
+import { Stage } from '../src/stage/stage.js';
 import { lab, named, run } from './stageLab.js';
 
 const set = () => {
@@ -87,4 +90,18 @@ test('without a duel she stays the lady on the balcony', () => {
   const events = run(s, 20);
   assert.equal(named(events, 'strike').length, 0);
   assert.equal(s.hero.hits || 0, 0);
+});
+
+test('on her peak in Crash Isles the pilot sends her home', () => {
+  const course = buildIsles();
+  const from = course.bells.findIndex((b) => b.name === 'peak');
+  const s = new Stage(course, { from });
+  class Peak extends Pilot {
+    constructor(stage, o) {
+      super(stage, { ...o, from });
+    }
+  }
+  fly(s, { Script: Peak, limit: 120 });
+  assert.equal(s.status, 'win');
+  assert.ok((s.hero.hits || 0) <= 1 && !s.hero.falls);
 });

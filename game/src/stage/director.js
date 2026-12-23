@@ -67,7 +67,7 @@ export class Director {
     return typeof s.rate === 'function' ? s.rate({ t: this.age, time: s.time }) : s.rate;
   }
 
-  tick(stage, dt) {
+  tick(stage, dt, aspect = 16 / 9) {
     if (!this.moment) return null;
     this.age += dt;
     let s = this.moment.shots[this.i];
@@ -79,7 +79,7 @@ export class Director {
       s = this.moment.shots[this.i];
     }
     const { shot, from } = this;
-    const c = { stage, hero: stage.hero, boss: stage.boss, t: this.age, dt, reduce: this.reduce };
+    const c = { stage, hero: stage.hero, boss: stage.boss, t: this.age, dt, aspect, reduce: this.reduce };
     const u = clamp01(this.age / s.time);
     const [x, y, z] = s.eye(c, u);
     const [tx, ty, tz] = s.at(c, u);

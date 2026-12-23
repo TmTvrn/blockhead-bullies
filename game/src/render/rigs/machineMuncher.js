@@ -69,7 +69,7 @@ export function buildMuncher(part,body,face){
       // Down. Then at us, for as long as it takes.
       const u=ease((p-.12)/.15)*(1-ease((p-.42)/.12)),us=ease((p-.5)/.14);
       head.rotation.x=.32*u;head.rotation.y=-.5*us;all.rotation.x=.05*sin(p*14)*still;
-      mood=p<.45?'down':'shock';ride='panic';chew=0;roll=0;
+      mood=p<.45?'down':'shock';ride=p<.45?'bicker':'panic';chew=0;roll=0;
     }else if(k==='topple'){all.rotation.x=(extra.tip||0)*2.2;mood='sorry';chew=0;}
     else if(k==='idle'){mood='idle';ride='idle';}
     head.position.y=2.2+.12*max(0,sin(t*15))*chew*still;

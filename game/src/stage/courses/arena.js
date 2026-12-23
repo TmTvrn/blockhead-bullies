@@ -29,7 +29,7 @@ function deck(course) {
   solid('gold', 0, 3, BACK - 4.4, 6, 4, 1.1);
   course.grips.push({ x: 0, y: 5.4, z: BACK - 3.4, style: 'float' });
   course.start = { x: 0, y: 0, z: 4.6, yaw: N };
-  course.roam = { yaw: 0, pitch: 0.56, dist: 15.5, kill: 9, hold: 3.2, zones: [{ x: 0, y: 0, z: -0.6, r: 30, lean: 0.55 }] };
+  course.roam = { yaw: 0, pitch: 0.5, dist: 16, kill: 9, hold: 3.2, zones: [{ x: 0, y: 0, z: -0.6, r: 30, lean: 0.55 }] };
   return solid;
 }
 
@@ -42,9 +42,11 @@ function machines(course, solid) {
   saw('gates', [-6.4, -6.6], [-6.4, 6.6], { period: 4.4 });
   saw('gates', [6.4, 6.6], [6.4, -6.6], { period: 4.4 });
   course.mallets.push({ prop: 'mallet', x: 0, y: 0, z: -1, arms: 2, len: 3, speed: 1.5 });
+  // One ball of yarn on the step, fresh every round once it gets rough.
+  course.yarns.push({ x: -YARD.w / 2 - 2.6, y: 1.5, z: -3 });
   // Two floors behind the deck. One clap and the other one is there.
   for (const side of [-1, 1]) solid(side < 0 ? 'swapRed' : 'swapBlue', side * 6.4, 0, BACK - 2.5, 5, 5, 1.1, { swap: side < 0 ? 0 : 1, prop: 'trap' });
-  course.things.push({ kind: 'hook', x: -7, y: 6.4, z: -5.6, after: 'hook', path: [{ x: -7, y: 6.4, z: -5.6 }, { x: 7, y: 6.4, z: -5.6 }], period: 3.4 });
+  course.things.push({ kind: 'hook', x: -7, y: 3.6, z: -10, after: 'hook', path: [{ x: -7, y: 3.6, z: -10 }, { x: 7, y: 3.6, z: -10 }], period: 3.4 });
 }
 
 const w = (kind, x, z, more) => ({ kind, x, z, ...more });
@@ -100,7 +102,7 @@ export const ROUNDS = [
     [w('walker', 0, -6, three), w('boing', -6, -3, three), w('boing', 6, -3, three)],
   ] },
   { name: 'His Turn', sub: 'Mind the ropes', use: ['king'], waves: [
-    [w('bruiser', 0, 0, { arena: 8.4 }), w('queen', 0, BACK - 4.4, { y: 3, quiet: true, stays: true })],
+    [w('bruiser', 0, 0, { arena: 8.4, view: { dist: 3.5, lift: 1.7 } }), w('queen', 0, BACK - 4.4, { y: 3, quiet: true, stays: true })],
   ] },
 ];
 

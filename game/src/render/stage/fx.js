@@ -22,7 +22,7 @@ export function makeFx(scene,{reduce=false}={}){
   const marks=makeMarks(scene,lens),motes=makeMotes(scene),cuts=makeCuts(scene,lens,{reduce});
   const {cut,facing,streak}=cuts,{emit}=motes,some=n=>reduce?ceil(n*.4):n;
   const bursts=makeBursts(scene,{reduce,cut});
-  let kick=0,flow=0,clock=0,gust=0;
+  let kick=0,flow=0,clock=0,gust=0,felled=-9;
   // What makes him faster also makes the frame of the picture surge.
   const boosts=new Set(['flowUp','fling','slingGo','follow','hook','cable','counter','kick','bounce']);
   const thump=k=>{if(!reduce)kick=max(kick,k);};
@@ -196,8 +196,9 @@ export function makeFx(scene,{reduce=false}={}){
       thump(.5);
     },
     bigmitts(e){
+      // Only sparkles: his new hands are the picture.
       const s=sin(e.yaw||0),c=cos(e.yaw||0);
-      for(const d of [-1,1]){const o=star(e.x+d*.6*c,e.y,e.z-d*.6*s,.85,.36,white,pink,8);o.hold=.5;}
+      for(const d of [-1,1]){const o=shards(e.x+d*.7*c,e.y,e.z-d*.7*s,1,.36,7,.06);o.r0=.7;}
       floorRing(e.x,ground(e,.8),e.z,1.6,.4,.24);
       thump(.2);
     },
@@ -455,20 +456,28 @@ export function makeFx(scene,{reduce=false}={}){
       crack(e.x,floorY,e.z,1.3*k,7,.07,.9);
       thump(.45);
     },
+    // The one picture everybody should remember. For a beat the world behind him
+    // is only ink, and everything white in it points at the blow.
     bossKO(e){
       const floorY=ground(e,1.5);
-      star(e.x,e.y,e.z,4.4,.6,white,gold,17).hold=.5;
-      let o=star(e.x,e.y,e.z,2.6,.5,gold,red,13);o.age=-.1;o.hold=.5;
-      o=shards(e.x,e.y,e.z,7.5,.7,18,.24,gold,white);o.r0=.5;
+      felled=clock;
+      const wall=(o,pull,edge)=>{o.pull=pull;o.wall=true;o.edge=edge;if(!edge)o.c=0;return o;};
+      // A picture that goes dark all at once is not for everybody.
+      if(!reduce){
+        let o=wall(star(e.x,e.y,e.z,70,.52,ink,0,20),-4.6,0);o.r0=.99;o.hold=.66;
+        for(let i=0;i<2;i++){o=wall(shards(e.x,e.y,e.z,26+10*i,.62,22,.5,white,i?gold:pink),-4.2,0);o.r0=.32;}
+      }
+      let o=wall(star(e.x,e.y,e.z,7.4,.62,white,gold,15),-3,.14);o.r0=.6;o.hold=.6;o.core=.74;
+      o=shards(e.x,e.y,e.z,7.5,.7,18,.2,gold,white);o.r0=.6;o.pull=-2.6;
       o=floorRing(e.x,floorY,e.z,6.5,1,.6,white,gold);o.hold=.55;
-      o=floorRing(e.x,floorY,e.z,4,.7,.4,gold,red);o.age=-.12;
       crack(e.x,floorY,e.z,4.5,11,.18,1.8);
       chips(e.x,e.y,e.z,30,11,.27,bully,null,floorY,1.3);
       puffs(e.x,floorY,e.z,12,8,.6,.6);
       thump(1);
     },
     blastOff(e){
-      star(e.x,e.y,e.z,2.6,.42,white,gold,15).hold=.5;
+      // Whoever goes up with the big picture already has his star.
+      if(clock-felled>.1)star(e.x,e.y,e.z,2.6,.42,white,gold,15).hold=.5;
       shards(e.x,e.y,e.z,4.4,.5,14,.15,gold,white).r0=.5;
       chips(e.x,e.y,e.z,16,9,.22,bully,null,ground(e,1.5),1.1);
       thump(.7);
@@ -479,7 +488,8 @@ export function makeFx(scene,{reduce=false}={}){
       o.even=true;o.r0=.17;o.spin=PI/2;o.hold=.5;o.close=true;o.edge=.16;o.core=.5;
       const s=shards(e.x,e.y,e.z,2.8*k,.5,8,.07,gold,white);s.r0=.72;s.age=-.1;s.edge=.12;
     },
-    roar(e){for(let i=0;i<3;i++)box(e.x,e.y,e.z,1.5+.7*i,.44,.24,i%2?red:gold,0).age=-i*.1;thump(.35);},
+    // Behind him, so that his face stays in the middle of the noise.
+    roar(e){for(let i=0;i<3;i++){const o=box(e.x,e.y,e.z,1.7+.8*i,.44,.2,i%2?red:gold,0);o.age=-i*.1;o.pull=-1.6;}thump(.35);},
     // HO, HO, HO.
     ho(e){const k=e.power||1,o=box(e.x,e.y,e.z,.45+.3*k,.32,.09+.03*k,gold,0);o.hold=.45;},
     // The airship: a hole in the bag, a bully out of the hatch, and down.
@@ -543,7 +553,7 @@ export function makeFx(scene,{reduce=false}={}){
       chips(e.x,y+.3,e.z,10,6,.2,[ink,gold,red],null,y,.8);thump(.6);
     },
     unstuck(e){puffs(e.x,e.y,e.z,5,3,.3,.4);chips(e.x,e.y+.2,e.z,6,5,.15,[ink,gold],null,e.y,.7);thump(.2);},
-    haywire(e){sparks(e,14,7);star(e.x,e.y,e.z,1.5,.3,gold,red,12);on.roar(e);},
+    haywire(e){sparks(e,14,7);star(e.x,e.y,e.z,.9,.2,gold,red,10).pull=1.2;on.roar(e);},
     boomDown(e){
       const s=sin(e.yaw||0),c=cos(e.yaw||0);
       on.slam({...e,power:3});
@@ -554,7 +564,7 @@ export function makeFx(scene,{reduce=false}={}){
       thump(.8);
     },
     tantrum:quiet,cry:quiet,order:quiet,shriek:quiet,crownOff:quiet,queenOff:quiet,
-    bossPhase(e){on.roar(e);chips(e.x,e.y,e.z,18,8,.22,bully,null,ground(e,1.5),1);star(e.x,e.y,e.z,2.2,.36,gold,red,13);thump(.7);},
+    bossPhase(e){on.roar(e);chips(e.x,e.y,e.z,18,8,.22,bully,null,ground(e,1.5),1);const o=star(e.x,e.y+.4,e.z,4.2,.44,gold,red,15);o.pull=-1.8;o.r0=.6;o.hold=.5;thump(.7);},
     fistOff(e){on.doorBash(e);chips(e.x,e.y,e.z,8,5,.13,[red,ink,gold]);},
     fistOut(e){sparks(e,6,4);const o=cut('slash',e.x,e.y,e.z,1.5,.2,gold,white);o.aim=facing(e.yaw||0);o.w=.14;},
     fistBack(e){box(e.x,e.y,e.z,.3,.18,.12,red,0).r0=2.2;},
@@ -696,7 +706,7 @@ export function makeFx(scene,{reduce=false}={}){
       if(kick<.004)kick=0;
       pour(dt);
       motes.step(dt,lens);
-      cuts.begin(dt);
+      cuts.begin(dt,stage?.hero);
       if(stage){
         flow+=((stage.flow||0)-flow)*min(1,dt*8);
         smears(stage);comets(stage);shouts(stage);
@@ -711,7 +721,7 @@ export function makeFx(scene,{reduce=false}={}){
     get kick(){return kick;},
     get count(){return motes.alive;},
     clear(){
-      motes.clear();bursts.clear();cuts.clear();kick=0;flow=gust=0;last.o=null;
+      motes.clear();bursts.clear();cuts.clear();kick=0;felled=-9;flow=gust=0;last.o=null;
       for(const s of showers)s.left=0;
     }
   };

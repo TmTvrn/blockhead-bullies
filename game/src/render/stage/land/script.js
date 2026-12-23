@@ -47,13 +47,28 @@ export const QUILT = {
     hill: [0xc26a42, 0xd6814e, 0xe99f62, 0xf7c284], side: 0xa04f35, edge: 0xffe2b0, river: 0xffe0a8, bank: 0x5a2424, tree: [0x2f7f78, 0xf2b468], soil: 0xffb060,
   },
   haul: {
-    base: 0xf2b88c, field: [0xffdcb6, 0xffd2a6, 0xffe4c4, 0xffcb9c], warm: [0xffbe8a, 0xffb27c], light: [0xffedd4, 0xfff3e0],
-    hill: [0xffd4a8, 0xffdfba, 0xffe9ce, 0xfff3e2], side: 0xf6b98c, edge: 0xfffaf0, river: 0xfff8ea, bank: 0xf2b088, tree: [0xffc896, 0xffe9cc], soil: 0xffa566, cloud: true,
+    base: 0xf5c69c, field: [0xffeed8, 0xffe9cd, 0xfff4e4, 0xffe3c2], warm: [0xffd6ae, 0xffcda0], light: [0xfff6ea, 0xfffaf2],
+    hill: [0xffe2c2, 0xffecd4, 0xfff4e4, 0xfffaf2], side: 0xf8c79f, edge: 0xfffaf0, river: 0xfff8ea, bank: 0xf2b088, tree: [0xffc896, 0xffe9cc], soil: 0xffa566, cloud: true,
   },
   keep: {
     base: 0x072e3c, field: [0x0f5060, 0x135c68, 0x0c4555, 0x176a70], warm: [0x7d3a30, 0xb85a34], light: [0x1f7d78, 0x2a9080],
     hill: [0x0f4f5e, 0x155f6a, 0x1c7074, 0x2a8780], side: 0x0a3d4c, edge: 0x7fd6b4, river: 0xffa860, bank: 0x05232f, tree: [0x1a6a6c, 0xd98a52], soil: 0xff8a40,
   },
+};
+
+// Petrol country seen through peach mist is only grey, and the other way round.
+// So where the last act follows on another, its country is printed in that one's
+// ink and the whole quilt is dyed as the dusk comes in. A town that starts out
+// at night is dyed the other way when the sun comes up. Factors, linear.
+export const DYE = { dusk: [0.028, 0.16, 0.24], dawn: [1.9, 2.3, 1.75] };
+export const inkFor = (course) => {
+  const before = course.route?.length && course.acts.some((_, i) => lookOf(course, i) !== 'keep');
+  return (look) => QUILT[before && look === 'keep' ? 'haul' : look];
+};
+export const dyeAt = (course) => {
+  const looks = new Set(course.acts.map((_, i) => lookOf(course, i)));
+  if (!looks.has('keep') || looks.size < 2) return () => [1, 1, 1];
+  return course.route?.length ? (dusk) => DYE.dusk.map((k) => 1 + (k - 1) * dusk) : (dusk) => DYE.dawn.map((k) => k + (1 - k) * dusk);
 };
 
 const LOOKS = Object.keys(AIR);

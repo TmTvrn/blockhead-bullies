@@ -51,7 +51,7 @@ export function makePlayer(ctx, out, pieces) {
     g.connect(master);
     return { setup, gain: g, level: 1, sway: null, vib: null, seats: new Map() };
   }
-  const giant = extra(0.32, { inst: 'ooh', a: 1.6, r: 2.4 });
+  const giant = extra(0.15, { inst: 'ooh', a: 1.6, r: 2.4 });
   const fan = extra(0.62, {});
   const boots = extra(0.42, {});
 
@@ -266,9 +266,9 @@ export function makePlayer(ctx, out, pieces) {
       const now = score.bars[bar];
       if (index === 0) {
         if (next) {
-          const name = next;
+          const { name, from } = next;
           next = null;
-          begin(name, barTime);
+          begin(name, barTime, from);
           continue;
         }
         openBar(barTime);
@@ -322,7 +322,7 @@ export function makePlayer(ctx, out, pieces) {
     get parts() { return deck?.channels; },
     play(name, { when, from, now = false } = {}) {
       if (!pieces[name]) throw new Error(`No music called ${name}`);
-      if (score && !now) { next = pieces[name] === piece ? null : name; return; }
+      if (score && !now) { next = pieces[name] === piece ? null : { name, from }; return; }
       next = null;
       begin(name, when ?? ctx.currentTime + 0.06, from);
     },

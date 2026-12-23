@@ -5,8 +5,8 @@ const TUNE = `
   ab5:6> bb5:6 f5:4 | f5:4 g5:2 eb5:10 | d5:6 f5:6 bb5:4~ | bb5:4 ab5:4 f5:4 d5:4 | c5:6 eb5:6 g5:4 | ab5:4 g5:2 c5:10 | g5:6 f5:6 c5:4 | f5:10 -:2 eb5:4 |
   ab5:6> bb5:6 c6:4 | bb5:4 g5:2 eb5:10 | d5:4 f5:4 bb5:4 d6:4~ | d6:6 bb5:2 g5:8 | c6:6 ab5:6 g5:4 | f5:4 bb5:4 d6:8~ | c6:6 ab5:2 g5:4 f5:4 | bb5:10 -:2 eb5:4`;
 const LOW = `
-  c5:6 d5:6 bb4:4 | c5:16 | bb4:12 d5:4 | f5:8 bb4:8 | ab4:12 c5:4 | c5:16 | f4:12 ab4:4 | ab4:8 bb4:8 | c5:6 d5:6 eb5:4 | d5:6 bb4:10 | bb4:8 f5:8 | g5:8 d5:8 | ab5:6 c5:10 | d5:8 f5:8 | eb5:8 c5:8 | ab4:8 db5:8`;
-const CHORDS = 'Abmaj9 | Abmaj9 | Bb/Ab | Bb/Ab | Fm9 | Fm9 | Dbmaj7#11 | Eb9sus | Abmaj9 | Cm7 | Bb/D | Ebmaj9 | Fm9 | Gm7 | Dbmaj9 | Eb9sus';
+  c5:6 d5:6 bb4:4 | c5:16 | bb4:12 d5:4 | f5:8 bb4:8 | ab4:12 c5:4 | c5:16 | f4:12 g4:4 | ab4:8 bb4:8 | c5:6 d5:6 eb5:4 | d5:6 bb4:10 | bb4:8 f5:8 | g5:8 d5:8 | ab5:6 c5:10 | d5:8 f5:8 | eb5:8 c5:8 | ab4:8 db5:8`;
+const CHORDS = 'Abmaj7#11 | Abmaj9 | Bb/Ab | Bb/Ab | Fm9 | Fm9 | Dbmaj7#11 | Eb9sus | Abmaj7#11 | Cm9 | Bb/D | Ebmaj9 | Fm9 | Gm7 | Dbmaj7#11 | Eb9sus';
 const ROOTS = 'ab1 ab1 ab1 ab1 f1 f1 db2 eb2 ab1 c2 d2 eb2 f2 g2 db2 eb2'.split(' ');
 // Straight eighths that never stop, an octave thrown in on the way.
 const run = (roots) => roots.map((r) => { const up = r.replace(/\d/, (d) => Number(d) + 1); return `${r}:2> ${r}:2' ${r}:2' ${up}:2' ${r}:2' ${r}:2' ${up}:1' ${up}:1' ${r}:2'`; }).join(' | ');
@@ -19,7 +19,7 @@ const HELD = { play: 'x---------------', still: true };
 const FAST = '0123432123454321 | 1234543212343210';
 
 export const haul = {
-  name: 'haul', bpm: 140, key: [8, 'lydian'], gain: 0.6, oom: true,
+  name: 'haul', bpm: 140, key: [8, 'lydian'], gain: 0.94, oom: true,
   echo: { steps: 6, again: 0.42, wet: 0.5, top: 3400 },
   levels: { open: 0.9, chase: 0.97, last: 1.05 },
   channels: {

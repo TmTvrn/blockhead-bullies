@@ -101,6 +101,9 @@ export function makeCards({ board, plan, art, paper, animate, reduce, play, onPl
     });
   });
 
+  // A long line is set smaller, so that the picture keeps its half.
+  const size = (text) => (plan().tall ? 130 : text.length > 14 ? 112 : 142);
+
   function bars() {
     const { W, H, tall } = plan();
     reel.replaceChildren();
@@ -182,27 +185,31 @@ export function makeCards({ board, plan, art, paper, animate, reduce, play, onPl
       if (!card) return;
       const { H, tall } = plan();
       if (card.tear) wipe();
-      if (card.kind === 'title' || card.kind === 'card') place(card.text || card.title, card.sub, { h: tall ? 130 : 168, x: 60, y: tall ? H * 0.6 : H * 0.56, hold: (card.seconds || 0) * 1000, low: true });
+      if (card.kind === 'title' || card.kind === 'card') place(card.text || card.title, card.sub, { h: size(card.text || card.title), x: 60, y: tall ? H * 0.6 : H * 0.56, hold: (card.seconds || 0) * 1000, low: true });
       else if (card.kind === 'word') {
         const { W } = plan();
         const c = twin(shout(card.text, turn++));
         shown = el('div', 'shout', box);
         put(c, (W - c.w) / 2 + c.pad, (H - c.h) / 2 + c.pad, shown, { rot: turn % 2 ? -5 : 4 });
         animate(c, [{ transform: 'scale(1.9)', opacity: 0.2 }, { transform: 'scale(.97)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 110, easing: DROP });
-        timer = setTimeout(wipeSlate, (card.seconds || 0.5) * 1000);
+        // Gone as fast as it came: the picture has something to show.
+        const gone = shown;
+        timer = setTimeout(() => {
+          if (shown === gone) shown = null;
+          gone.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.22)', opacity: 0 }], { duration: 90, easing: 'ease-in', fill: 'forwards' }).onfinish = () => gone.remove();
+        }, (card.seconds || 0.5) * 1000);
       } else if (card.kind === 'name') paper.villain({ ...card, from: 0.17 });
       else if (card.kind === 'end') shown = end();
     },
     // What the cuts will need, before the music starts.
     prepare(cards) {
-      const { tall } = plan();
       turn = 0;
       let n = 0;
       for (const c of cards) {
         if (!c) continue;
         if (c.kind === 'word') shout(c.text, n++);
         else if (c.kind === 'name') paper.prepare(c);
-        else if (c.kind !== 'end') strip(c.text || c.title, tall ? 130 : 168);
+        else if (c.kind !== 'end') strip(c.text || c.title, size(c.text || c.title));
         if (c.tear) curtain();
       }
       art.burst();

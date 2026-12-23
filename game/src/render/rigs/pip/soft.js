@@ -83,8 +83,9 @@ export function makeSoft(L){
           else{ax-=w*S[n+2];ay+=w*S[n+3];bx-=w*S[n];by+=w*S[n+1];}
         }
         // The lid is one straight cut, and its slope is his eyebrow.
-        // It lifts out of the way while another mood takes over.
-        const up=.5*(1-min(1,open*1.4));
+        // It lifts out of the way while another mood takes over, but a blink
+        // closes under it: his eyes never go round on the way.
+        const up=.5*(1-min(1,(open+P.blink)*1.4));
         ay=min(ay,own+slope*ax*s+up);by=min(by,own+slope*bx*s+up);
         // Without the cloth over them his eyes still end above the grin.
         ay=max(ay,sill);by=max(by,sill);
@@ -154,7 +155,7 @@ export function makeSoft(L){
     for(let n=0;n<sub;n++){
       const f=(n+1)/sub,rx=mix(root0.x,want[0],f),ry=mix(root0.y,want[1],f),rz=mix(root0.z,want[2],f),back=1-f;
       for(let i=1;i<NODES;i++){
-        const k=i*3,pull=mix(620,130,ease((i-1)/(NODES-2)))*(1-.985*P.blimp);
+        const k=i*3,pull=mix(620,130+260*max(0,P.stream-.92)/.08,ease((i-1)/(NODES-2)))*(1-.985*P.blimp);
         // Some drag against the air, more against his own head.
         const vx=(mx+(x[k]-o[k]-mx)*loose)*keep,vy=(my+(x[k+1]-o[k+1]-my)*loose)*keep,vz=(mz+(x[k+2]-o[k+2]-mz)*loose)*keep;
         o[k]=x[k];o[k+1]=x[k+1];o[k+2]=x[k+2];

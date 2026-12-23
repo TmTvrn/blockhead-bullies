@@ -50,7 +50,9 @@ void main() {
     if (mapped > .5) col = col.g > .59 ? map[0] : col.b > .59 ? map[1] : col.r > .59 ? map[2] : shade;
     vec4 l = texture2D(lit, uv(p));
     float v = srgb(l.rgb / max(.004, l.a)).r;
-    if (texture2D(mark, uv(p)).r < .4) {
+    // What glows on the model stays bare paper: his eyes read at any size.
+    if (min(c.r, min(c.g, c.b)) > 1.7) col = vec3(1.);
+    else if (texture2D(mark, uv(p)).r < .4) {
       float dark = 1. - s(tone.x, tone.y, v);
       float k = dark > .995 ? 1. : dark < .005 ? 0. : s(d - soft, d + soft, dark);
       // A colour darkens into its own deep tone, not into ink. Yellow goes amber.

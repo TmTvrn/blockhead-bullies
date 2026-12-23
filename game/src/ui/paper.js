@@ -134,7 +134,7 @@ export function makePaper(parent, { reduce = false, art, play = () => {} } = {})
     });
     const words = title.split(' ');
     const big = once(`pink ${title}`, () => words.map((t, i) => word(t, {
-      w: min(W * 0.9, t.length * (tall ? 128 : 158) + 60), h: tall ? 190 : 230, top: [22, -14], bot: [-4, 10], fill: IVORY, side: INK, depth: [12, 17], line: 11, cut: 0,
+      w: min(W * (tall ? 0.9 : 0.62), t.length * (tall ? 128 : 158) + 60), h: tall ? 190 : 230, top: [22, -14], bot: [-4, 10], fill: IVORY, side: INK, depth: [12, 17], line: 11, cut: 0,
       worn: 0.45, seed: 5 + i,
     })));
     const star = once('star', () => {
@@ -162,7 +162,7 @@ export function makePaper(parent, { reduce = false, art, play = () => {} } = {})
       } else stick(x, page);
       const hero = art?.pip?.('ready', 'page');
       const h = lin(t, 0.13, 0.25);
-      if (hero && h) put(hero, cx + (tall ? 0 : W * 0.13), cy - (tall ? H * 0.12 : 0) + (1 - over(h)) * 500, 0.02, ((tall ? 760 : 900) / hero.height) * (1 + 0.004 * sin(t * 5)));
+      if (hero && h) put(hero, cx + (tall ? 0 : W * 0.17), cy - (tall ? H * 0.12 : 0) + (1 - over(h)) * 500, 0.02, ((tall ? 760 : 900) / hero.height) * (1 + 0.004 * sin(t * 5)));
       big.forEach((b, i) => {
         const a = 0.17 + i * 0.06;
         const u = lin(t, a, a + 0.09);

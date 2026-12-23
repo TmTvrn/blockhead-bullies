@@ -26,6 +26,7 @@ const READY = 1.5;
 const ROOM = 3.4;
 // Out of the way is out of sight, and too far off to answer a clap.
 const AWAY = 500;
+const FAR = 24;
 
 // Under one of a mallet's arms.
 const swept = (m, f) => {
@@ -110,6 +111,7 @@ class Arena {
         stage.emit({ type: 'foeDrop', kind: prop, x: p.x, y: p.y, z: p.z });
       }
     }
+    for (const y of stage.yarns) y.taken = index < 2;
     stage.won.hook = use.includes('hook');
     stage.emit({ type: 'round', power: index, x: this.at.x, y: this.at.y, z: this.at.z });
   }
@@ -156,8 +158,8 @@ class Arena {
   // Somewhere else on the deck if Pip is standing there, or a friend.
   spot(o, taken) {
     const { stage: { hero: h, swaps }, at } = this;
-    const floor = o.trap && swaps.find((s) => s.on && s.prop);
-    if (floor) return { x: floor.x + o.x, z: floor.z + o.z };
+    const trap = o.trap && swaps.find((s) => s.on && s.prop);
+    if (trap) return { x: trap.x + o.x, z: trap.z + o.z };
     for (const [i, k] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
       const p = { x: at.x + o.x * i, z: at.z + o.z * k };
       if (hypot(p.x - h.x, p.z - h.z) >= ROOM && !taken.some((q) => hypot(p.x - q.x, p.z - q.z) < 1.6)) return p;
@@ -190,7 +192,10 @@ class Arena {
   // A king does not fall by himself. He is let down, and not on to Pip.
   land(dt) {
     const { stage, at } = this;
-    for (const f of stage.foes) if (f.dropping && (f.floor || f.flies || f.y < at.y + 0.1)) f.ghost = f.dropping = false;
+    for (const f of stage.foes) if (f.dropping && (f.floor || f.flies || f.y < at.y + 0.1)) {
+      f.ghost = f.dropping = false;
+      if (!f.awake) f.wake(stage);
+    }
     const king = stage.foes.find((f) => f.boss && !f.awake && f.y > at.y && f.kind === 'bruiser');
     if (!king || king.y < at.y + 5 && stage.near(king, 2.6)) return;
     king.y = max(at.y, king.y - 15 * dt);
@@ -210,6 +215,7 @@ class Arena {
     this.given.tick(stage.hero);
     this.setUp(dt);
     this.share();
+    this.sweep();
     if (this.phase === 'ready') {
       if (this.age < READY) return;
       this.phase = 'fight';
@@ -223,6 +229,12 @@ class Arena {
       }
     } else if (this.phase === 'clear' && this.age > BREATH && this.index < this.rounds.length - 1) this.call(this.index + 1);
     else if (this.phase === 'clear' && this.age > 0.6 && this.index === this.rounds.length - 1 && stage.hero.state === 'ground') this.win();
+  }
+
+  // Whoever has flown clean out of the picture has had it.
+  sweep() {
+    const { stage, at } = this;
+    for (const f of stage.foes) if (!f.dead && !f.boss && !f.data?.stays && (hypot(f.x - at.x, f.z - at.z) > FAR || f.y < at.y - 9)) f.burst(stage);
   }
 
   over() {

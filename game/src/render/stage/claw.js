@@ -6,11 +6,15 @@ import { Forge } from './forge.js';
 import { links } from './iron.js';
 import { ironPaint } from './ironPaint.js';
 
-const { PI, min } = Math;
-const FINGERS = 4;
+const { sin, cos, hypot, min } = Math;
+// Bearings from the south. The gap in front is the widest: whoever stands there
+// has to see the house going up between two fingers.
+const FINGERS = [58, 122, -122, -58].map((a) => (a * Math.PI) / 180);
 // Open and shut, in radians from straight down.
-const WIDE = 0.95;
+const WIDE = 0.75;
 const TIGHT = 0.12;
+// The head stays this much above the roofs, or it would hide what it steals.
+const CLEAR = 3.6;
 
 export function clawView(data) {
   const root = new T.Group();
@@ -31,24 +35,24 @@ export function clawView(data) {
     for (const k of [-1, 1]) f.paper(P.amber, [[k * 0.7, 5.5], [k * 0.7, 6.1], [k * 2.6, 6.7], [k * 2.4, 5.6]], 2.52, 0.06);
     for (const [a, b] of [[-2, -1.4], [2, -1.4], [-2, 1.4], [2, 1.4]]) links(f, [a, 8, b], [a * 1.4, 64, b * 1.4], 2.2);
   });
+  head.position.y = CLEAR;
   root.add(head);
   // A finger is hinged at the head and bends in at the knuckle.
-  const fingers = Array.from({ length: FINGERS }, (_, i) => {
-    const long = i % 2;
-    const reach = long ? rz : rx;
+  const fingers = FINGERS.map((a) => {
+    const reach = 1 / hypot(sin(a) / rx, cos(a) / rz);
     const arm = new T.Group();
-    arm.rotation.y = (i * PI) / 2 + PI / 2;
-    arm.position.y = 4.4;
+    arm.rotation.y = a;
+    arm.position.y = 4.4 + CLEAR;
     const hinge = new T.Group();
-    hinge.position.z = long ? 2.2 : 3.2;
+    hinge.position.z = 2.9;
     const out = reach - hinge.position.z + 0.7;
     const top = mesh((f) => {
       f.beam(P.red, [0, 0, 0], [0, 0.4, out], 1.7, 1.3, P.red);
       f.drum(ink, 0, 0, 0, 0.95, 0.95, 2.2, 8, ink, 'x');
-      f.beam(P.red, [0, 0.4, out - 0.3], [0, -6.4, out + 0.5], 1.7, 1.2);
+      f.beam(P.red, [0, 0.4, out - 0.3], [0, -6.4 - CLEAR, out + 0.5], 1.7, 1.2);
       f.drum(ink, 0, 0.4, out, 1, 1, 2.2, 8, ink, 'x');
-      f.hazard([0, -3.6, out + 0.1], [0, -6.6, out + 0.5], 2, 1.5, { pitch: 0.9 });
-      f.beam(P.ironLight, [0, -6.4, out + 0.5], [0, -8, out - 1.6], 1.6, 0.8);
+      f.hazard([0, -3.2 - CLEAR, out + 0.1], [0, -6.6 - CLEAR, out + 0.5], 2, 1.5, { pitch: 0.9 });
+      f.beam(P.ironLight, [0, -6.4 - CLEAR, out + 0.5], [0, -8 - CLEAR, out - 1.6], 1.6, 0.8);
     });
     hinge.add(top);
     arm.add(hinge);

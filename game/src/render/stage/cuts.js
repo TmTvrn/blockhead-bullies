@@ -23,7 +23,7 @@ export function makeCuts(scene,lens,{reduce=false}={}){
   function cut(kind,x,y,z,r,life,a,b=0,c=ink){
     const o=pool[next];next=(next+1)%POOL;
     o.live=true;o.kind=kind;o.x=x;o.y=y;o.z=z;o.r=r;o.life=life;o.a=a;o.b=b;o.c=c;
-    o.age=0;o.seed=seed=seed%997+1;o.flat=false;o.n=9;o.r0=.46;o.w=.2;o.hold=.42;o.aim=0;o.wide=0;o.turn=0;
+    o.age=0;o.back=o.wall=false;o.seed=seed=seed%997+1;o.flat=false;o.n=9;o.r0=.46;o.w=.2;o.hold=.42;o.aim=0;o.wide=0;o.turn=0;
     o.spin=0;o.fan=TAU;o.square=false;o.close=false;o.core=.56;o.edge=EDGE;o.vx=o.vy=o.vz=0;o.drag=5;o.yaw=0;o.even=false;o.pull=0;
     return o;
   }
@@ -158,9 +158,18 @@ export function makeCuts(scene,lens,{reduce=false}={}){
     l.quad(nx*w0,ny*w0,X+nx*w1,Y+ny*w1,X-nx*w1,Y-ny*w1,-nx*w0,-ny*w0);
   }
 
+  // Whatever lands on top of him goes behind him instead and frames him, for
+  // the rest of its life and from wherever the camera is by then.
+  function behind(o,h){
+    if(!o.back&&(o.kind==='cloud'||o.flat||o.pull||o.r<.55))return;
+    const e=lens.elements,dx=h.x-o.x,dy=h.y+.75-o.y,dz=h.z-o.z,Z=dx*e[8]+dy*e[9]+dz*e[10];
+    if(!o.back&&(abs(Z)>4||hypot(dx*e[0]+dy*e[1]+dz*e[2],dx*e[4]+dy*e[5]+dz*e[6])>o.r*.62+.45))return;
+    o.back=true;o.pull=max(-4,min(-.01,Z-.75));
+  }
+
   return {
     cut,facing,streak,blade,low,top,
-    begin(dt){
+    begin(dt,hero=null){
       low.reset();top.reset();
       for(let i=0;i<POOL;i++){
         // Oldest first, so the newest blow is always on top.
@@ -169,6 +178,7 @@ export function makeCuts(scene,lens,{reduce=false}={}){
         o.age+=dt;
         if(o.age>=o.life){o.live=false;continue;}
         if(o.age<0)continue;
+        if(hero)behind(o,hero);
         if(o.vx||o.vy||o.vz){
           const k=exp(-o.drag*dt);
           o.vx*=k;o.vy*=k;o.vz*=k;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt;
@@ -176,8 +186,12 @@ export function makeCuts(scene,lens,{reduce=false}={}){
         // Pulled towards the lens it covers the one who was hit, and still not
         // the one who stands in front of him.
         const l=o.kind==='cloud'||o.flat||o.pull?low:top,e=lens.elements;
-        if(o.flat)l.flat(o.x,o.y+.012,o.z,o.yaw);else l.upright(o.x+e[8]*o.pull,o.y+e[9]*o.pull,o.z+e[10]*o.pull,lens);
-        draw[o.kind](l,o,o.age/o.life);
+        if(o.flat){l.flat(o.x,o.y+.012,o.z,o.yaw);draw[o.kind](l,o,o.age/o.life);continue;}
+        // Paper that comes at the lens stays out of its eye.
+        const deep=(e[12]-o.x)*e[8]+(e[13]-o.y)*e[9]+(e[14]-o.z)*e[10]-o.pull,r=o.r,w=o.w,k=o.wall||o.kind==='cloud'?1:min(1,deep/(r*1.7));
+        if(deep<1)continue;
+        l.upright(o.x+e[8]*o.pull,o.y+e[9]*o.pull,o.z+e[10]*o.pull,lens);
+        o.r=r*k;o.w=w*k;draw[o.kind](l,o,o.age/o.life);o.r=r;o.w=w;
       }
     },
     end(){low.flush();top.flush();},

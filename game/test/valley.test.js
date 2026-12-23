@@ -36,13 +36,13 @@ test('everything you can stand on is light, and its print stays quiet', () => {
 
 test('a black head stands out on every floor, and every rim is lighter than its floor', () => {
   for (const [name, c] of tops) assert.ok(c.L - lab(V.ink).L > 50, name);
-  for (const [lip, top] of [['lawnLip', 'lawn'], ['stoneLip', 'stone'], ['plankLip', 'plank']]) {
+  for (const [lip, top] of [['lawnLip', 'lawn'], ['stoneLip', 'stone']]) {
     assert.ok(lab(V.valley[lip]).L > lab(V.valley[top][0]).L + 8, lip);
   }
 });
 
 test('pink is Pip\'s and nothing in the valley is purple', () => {
-  const world = [...flat(V.valley, 'valley.'), ...flat(V.keep, 'keep.'), ...flat(AIR, 'air.'), ...flat(QUILT, 'quilt.')];
+  const world = [...flat(V.valley, 'valley.'), ...flat(AIR, 'air.'), ...flat(QUILT, 'quilt.')];
   assert.ok(world.length > 120);
   for (const [name, c] of world) {
     const say = `${name}: L ${c.L.toFixed(0)}, hue ${c.h.toFixed(0)}, chroma ${c.C.toFixed(0)}`;

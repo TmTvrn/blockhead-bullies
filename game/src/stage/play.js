@@ -6,7 +6,7 @@ import { MODES } from '../modes/index.js';
 import { Director } from './director.js';
 import { facing } from './moments.js';
 import { Pilot } from './pilot.js';
-import { Reel } from './reel.js';
+import { Reel, schedule } from './reel.js';
 import { Stage } from './stage.js';
 import { STEP } from './tuning.js';
 
@@ -32,11 +32,14 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
   let demo = false;
   let assisted = false;
   let pilot = null;
-  // The trailer, or the same shots waiting for their moment in a full run.
+  // The trailer: a list of clips cut to the music, from more than one place.
   let reel = null;
-  let cues = [];
-  let due = false;
+  let film = null;
+  let clock = 0;
+  let cards = [];
   let ended = false;
+  // A full run has a camera crew that waits for its moments.
+  let cues = [];
   let lost = false;
   let lag = 0;
   let met = new Set();
@@ -70,28 +73,38 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
   // The next clip of the trailer, on the beat of a cut.
   function cut() {
     const next = reel.take();
-    if (!next) {
-      ended = over = true;
-      hud.trailer?.({ kind: 'end' });
-      return;
-    }
-    ({ stage, pilot } = next);
+    const { clip } = next;
+    if (next.lost && stage) return;
+    ({ stage } = next);
+    pilot = clip.rest !== undefined || !next.pilot ? { read: () => quiet } : next.pilot;
+    ({ course, view } = film.places[clip.mode || 'valley']);
     lag = 0;
     lost = false;
     view.bind(stage);
-    // Cut between two frames, not in the middle of one.
-    director.play(next.clip, stage, () => { due = true; });
-    hud.trailer?.(next.clip.card || null);
+    director.play({ shots: clip.shots, firm: true }, stage);
+    cards = (clip.cards || []).map(([at, card]) => ({ at: clip.at + at, card }));
+    // What is written may stay over the next picture.
+    if (!clip.keep) hud.trailer?.(clip.card || null);
   }
 
-  // A full run is shown with the same shots, each when its moment comes.
+  // Picture follows sound. Without sound it keeps its own time.
+  function roll(dt) {
+    clock += dt;
+    const heard = audio.clock;
+    if (heard !== null && heard !== undefined) clock = Math.abs(heard - clock) > 0.2 ? heard : clock + (heard - clock) * 0.12;
+    while (clock >= reel.due) cut();
+    while (cards.length && clock >= cards[0].at) hud.trailer?.(cards.shift().card);
+    if (clock < film.length || ended) return;
+    ended = over = true;
+  }
+
+  // The crew of a full run: every one gets his picture once.
   function watch() {
     if (director.on) return;
-    const i = cues.findIndex((c) => c.ready?.(stage));
+    const i = cues.findIndex((c) => c.ready(stage));
     if (i < 0) return;
     const [clip] = cues.splice(i, 1);
     director.play(clip, stage);
-    if (clip.card) hud.trailer?.(clip.card);
   }
 
   // A long night is kept from one visit to the next.
@@ -171,7 +184,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     Object.assign(ear, {
       x: h.x, y: h.y, z: h.z, height: h.y, act: stage.act, works: course.acts[stage.act].works,
       flow: stage.flow, speed: Math.hypot(h.vx, h.vz) / 14, freed: hums.total ? stage.freed / hums.total : 1, hums: hums.total,
-      round: fight ? boss.round || 1 : 0, quiet: director.hold,
+      round: fight ? boss.round || 1 : 0, boss: fight ? boss.kind : null, quiet: director.hold,
       danger: stage.foes.some((f) => !f.dead && f.awake && !f.sleep && stage.near(f, 13)) ? 1 : 0,
     });
     audio.live(ear);
@@ -190,9 +203,38 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     else if (name === 'spar' && rules.call) rules.call(value.kind, value.tier);
   }
 
+  function build(of) {
+    const c = MODES[of].build();
+    const v = new StageView(renderer, { reduce });
+    v.build(c);
+    v.warm();
+    return { course: c, view: v };
+  }
+
   function stopBuild() {
-    view?.dispose();
-    view = null;
+    if (film) for (const f of Object.values(film.places)) f.view.dispose();
+    else view?.dispose();
+    film = view = null;
+    id = '';
+  }
+
+  // Everything the trailer visits is built before the paper opens.
+  function openFilm({ clips, length, from = 0 }) {
+    stopBuild();
+    const places = {};
+    const courses = {};
+    for (const { mode: of = 'valley' } of clips) {
+      places[of] ||= build(of);
+      courses[of] = places[of].course;
+    }
+    film = { places, length };
+    reel = new Reel(courses, schedule(clips, length));
+    stage = null;
+    clock = from;
+    cards = [];
+    over = paused = false;
+    reel.prepare(1200);
+    cut();
   }
 
   return {
@@ -202,7 +244,8 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     get mode() { return id; },
     get demo() { return demo; },
     get director() { return director; },
-    // The trailer has shown its last card.
+    // The trailer is on, or has shown its last card.
+    get film() { return !!film; },
     get ended() { return ended; },
     // Hands off the pilot. Pip stands exactly where he left him.
     takeover() {
@@ -215,27 +258,28 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     },
     start(next, { from = -1, watch: self = false, trailer = false, foe, tier } = {}) {
       demo = assisted = self || trailer;
-      if (next !== id || !view) {
-        stopBuild();
+      const wants = MODES[next];
+      if (trailer && wants.trailer) {
+        mode = wants;
+        openFilm(wants.trailer(max(0, from)));
         id = next;
-        mode = MODES[id];
-        course = mode.build();
-        view = new StageView(renderer, { reduce });
-        view.build(course);
-        view.warm();
+      } else {
+        reel = null;
+        if (next !== id || !view || film) {
+          stopBuild();
+          id = next;
+          mode = wants;
+          ({ course, view } = build(id));
+        }
+        if (foe) Object.assign(course.rules, { foe, tier });
       }
-      if (foe) Object.assign(course.rules, { foe, tier });
       active = true;
+      ended = false;
       input.onPause = () => active && !over && setPaused(!paused);
       hud.onAction = act;
       hud.mode?.(id, mode);
-      reel = trailer && mode.trailer ? new Reel(course, mode.trailer()) : null;
-      ended = due = false;
       audio.scene(reel ? 'trailer' : mode.music);
-      if (reel) {
-        over = paused = false;
-        cut();
-      } else open(from);
+      if (!reel) open(from);
     },
     stop() {
       active = false;
@@ -265,6 +309,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
         if (!pilot && (now.any || edges.jump || edges.hand || edges.clap)) director.skip(stage);
         held = quiet;
       }
+      if (reel && !over) roll(dt);
       // Whole steps of 120 Hz where the display allows it, slightly shorter
       // ones where it does not, so motion never beats against the refresh.
       const real = dt;
@@ -284,13 +329,8 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       for (const e of stage.events) handle(e);
       stage.events.length = 0;
       if (cues.length) watch();
-      let shot = director.tick(stage, real);
-      if (due) {
-        due = false;
-        cut();
-        shot = director.tick(stage, real);
-      }
-      if (reel && !over) reel.prepare(3);
+      const shot = director.tick(stage, real, view.camera.aspect);
+      if (reel && !over) reel.prepare(4);
       listen();
       hud.update(stage.view);
       hud.hint(stage.hint && !demo && !director.hold ? { action: stage.hint.hint, text: stage.hint.text } : null);

@@ -32,6 +32,7 @@ button{appearance:none;border:0;background:none;color:inherit;font:inherit;curso
 .loud:hover,.loud:focus-visible{scale:1.14}
 .wanted,.tier,.go,.back{position:absolute;z-index:2}
 .picker .layer{z-index:1}
+.sh .picker{pointer-events:auto;z-index:9;isolation:isolate}
 .wanted.on{scale:1.24;z-index:5}
 .go:hover,.back:hover,.go.near,.tier.near.on{scale:1.1}
 :is(.loud,.go:not(.again),.back,.tier):focus-visible{outline:6px solid #ff2f9a;outline-offset:6px}

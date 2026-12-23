@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Director } from '../src/stage/director.js';
-import { Reel } from '../src/stage/reel.js';
+import { CUTS, LENGTH } from '../src/audio/music/index.js';
+import { Reel, schedule } from '../src/stage/reel.js';
+import { STEP } from '../src/stage/tuning.js';
 import { dolly, lead, orbit, post, slow, trail, travel } from '../src/stage/shots.js';
 import { MODES } from '../src/modes/index.js';
 
@@ -43,28 +45,54 @@ test('slow motion dips and comes back, on the clock of the shot', () => {
   assert.equal(seen.at(-1).rate, 1);
 });
 
-test('a reel finds its moments in the dark, skips what never comes and ends', () => {
-  const course = MODES.valley.build();
-  const at = (time) => (s) => s.time >= time;
-  const reel = new Reel(course, [
-    { name: 'a', time: 1, shots: [], ready: at(0.5) },
-    { name: 'never', time: 1, shots: [], ready: () => false },
-    { name: 'b', time: 1, shots: [], ready: at(1) },
-  ]);
-  while (!reel.prepare(5));
+test('a reel joins the pilot just before something happens, as often as you like', () => {
+  const courses = { valley: MODES.valley.build() };
+  const clips = [
+    { at: 0, from: 'home', time: 0.5, still: true, shots: [] },
+    { at: 1, from: 'home', on: 'hillLift', lead: 1, shots: [] },
+    { at: 2, from: 'home', on: 'no such thing', shots: [] },
+    { at: 3, from: 'home', on: 'hillLift', lead: -0.5, shots: [] },
+  ];
+  const reel = new Reel(courses, clips);
+  assert.equal(reel.due, 0);
   const a = reel.take();
-  assert.equal(a.clip.name, 'a');
-  assert.ok(a.stage.time >= 0.5 && a.stage.time < 0.6);
-  const b = reel.take();
-  assert.equal(b.clip.name, 'b');
-  assert.notEqual(a.stage, b.stage);
+  assert.ok(Math.abs(a.stage.time - 0.5) < 0.02);
+  assert.equal(a.pilot, null);
+  assert.equal(reel.due, 1);
+  const wait = (n, type) => {
+    for (let t = 0; t < 4 / STEP; t++) {
+      n.stage.tick(n.pilot.read());
+      const hit = n.stage.events.some((e) => e.type === type);
+      n.stage.events.length = 0;
+      if (hit) return t * STEP;
+    }
+    return null;
+  };
+  // One second from here it comes. Half a second after it, it does not.
+  assert.ok(Math.abs(wait(reel.take(), 'hillLift') - 1) < 0.03);
+  assert.ok(reel.take().lost);
+  assert.equal(wait(reel.take(), 'hillLift'), null);
   assert.equal(reel.take(), null);
   assert.equal(reel.prepare(1), true);
+  assert.equal(reel.due, Infinity);
 });
 
-test('every clip of the trailer is found, in order', () => {
-  const { build, trailer } = MODES.valley;
-  const clips = trailer();
-  const reel = new Reel(build(), clips);
-  for (const { name } of clips) assert.equal(reel.take()?.clip.name, name);
+test('the trailer is cut to its music', () => {
+  const { clips, length } = MODES.valley.trailer();
+  assert.equal(length, LENGTH);
+  assert.deepEqual(clips.map((c) => c.at), CUTS.map((c) => c.at));
+  schedule(clips, length);
+  let t = 0;
+  for (const c of clips) {
+    assert.ok(Math.abs(c.at - t) < 1e-6);
+    t += c.length;
+    const time = c.shots.reduce((n, s) => n + s.time, 0);
+    assert.ok(time > c.length, 'the camera is there until the cut');
+    assert.ok(c.shots.every((s) => s.eye && s.at && s.hold === false));
+    assert.ok(MODES[c.mode || 'valley']);
+  }
+  assert.ok(Math.abs(t - length) < 1e-6);
+  // Joining in the middle starts on the clip that is on the screen then.
+  const half = MODES.valley.trailer(45);
+  assert.ok(half.from <= 45 && half.clips[1].at > 45);
 });

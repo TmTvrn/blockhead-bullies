@@ -7,11 +7,12 @@ import { cutChunk, cutPlank } from './land/chunk.js';
 import { cutCloud, dropShadows, makeDrop } from './land/drop.js';
 import { hisRoom, waysOf } from './land/lie.js';
 import { makePrint } from './land/print.js';
+import { dyeAt } from './land/script.js';
 import { makeTornHill, wound } from './land/torn.js';
 import { Atlas, Sheet, dice, reach } from './land/shape.js';
 
 // Farther off than this a scallop is a few pixels wide.
-const COUNTABLE = 80;
+const COUNTABLE = 68;
 
 export const OURS = new Set(['lawn', 'stone', 'clay', 'plank']);
 
@@ -81,7 +82,9 @@ export function makeLand(ctx) {
   const quilt = new T.MeshBasicMaterial({ vertexColors: true, map });
   const cloth = drop.books.meshes(quilt, 'drop');
   root.add(near, ...cloth);
-  const dark = dropShadows(course, drop).mesh(new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false }));
+  const murk = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.42, depthWrite: false });
+  const dark = dropShadows(course, drop).mesh(murk);
+  const dye = dyeAt(course);
   dark.name = 'shadows';
   const puff = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   const clouds = hangClouds(course).mesh(puff);
@@ -100,6 +103,8 @@ export function makeLand(ctx) {
       air.update(stage, dt);
       for (const { view, at } of hills) view.update(stage.things.all[at], t);
       puff.color.copy(lights.now.cloud);
+      quilt.color.setRGB(...dye(lights.now.dusk));
+      murk.color.copy(quilt.color);
       lights.follow(mix(stage.camera.x, h.x, 0.5), stage.camera.y, stage.camera.z - 2);
     },
     frame(camera) {

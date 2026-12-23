@@ -16,7 +16,7 @@ const NUDGE = { play: '.....X.....x | ..x.....X...', long: 1.4 };
 const HELD = { play: 'x-----------', still: true };
 
 export const cranes = {
-  name: 'cranes', bpm: 108, beat: 3, steps: 12, key: [10, 'lydian'], gain: 0.62, oom: true,
+  name: 'cranes', bpm: 108, beat: 3, steps: 12, key: [10, 'lydian'], gain: 0.95, oom: true,
   echo: { steps: 3, again: 0.42, wet: 0.45, top: 3200 },
   levels: { open: 0.9, over: 0.95 },
   channels: {

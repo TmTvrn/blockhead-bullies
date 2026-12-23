@@ -1,10 +1,11 @@
 // The valley far below: a quilt of printed fields, a river on its way to the
 // castle, hills like stacked plates and square holes where land was torn out.
 // None of it is lit and none of it casts, so it stays behind the toys.
+import { Color } from 'three';
 import { valley } from '../../../core/valley.js';
 import { bedOf, hisRoom, lieOfLand, waysOf } from './lie.js';
 import { PRINT } from './print.js';
-import { QUILT, lookOf } from './script.js';
+import { inkFor, lookOf } from './script.js';
 import { Atlas, Sheet, blend, clip, cut, dice, disc, grown, inset, middle, moved, paint, pebble, reach, rounded, shade, sized, without } from './shape.js';
 
 const { abs, ceil, hypot, sin, cos, floor, min, max, PI } = Math;
@@ -14,31 +15,64 @@ const GRID = 30;
 // He looks north and down, so the floor he sees lies this far ahead of him for
 // every metre he is above it.
 const AHEAD = 1.95;
+// How much nearer one act has to be than the next before its ink is pure.
+const RUN = 130;
 // So far to the side the haze has eaten every print and every rim.
 const PLAIN = 165;
 
-// The act whose stretch of the way is nearest, so the ink changes with the land.
+// Streets under a city: their slant, a block, a street, how far they run.
+const TOWN = { turn: 0.3, block: 44, wide: 7, reach: 176, lamp: 0xffc65c };
+
+// The act whose stretch of the way is nearest, so the ink changes with the land,
+// and how far its neighbour's ink has run into it: 0 to 0.5.
 function lookAt(course, lie) {
   const line = waysOf(course).map((p) => ({ ...p, z: p.z - (p.y - lie(p.x, p.z)) * AHEAD }));
   const looks = line.map((p) => lookOf(course, p.act));
+  const names = [...new Set(looks)];
   return (x, z) => {
-    let best = Infinity;
-    let look = looks[0];
+    const near = names.map(() => Infinity);
     line.forEach((p, i) => {
-      const d = (p.x - x) ** 2 + (p.z - z) ** 2;
-      if (d < best) {
-        best = d;
-        look = looks[i];
-      }
+      const n = names.indexOf(looks[i]);
+      near[n] = min(near[n], (p.x - x) ** 2 + (p.z - z) ** 2);
     });
-    return { look, d: Math.sqrt(best) };
+    let a = 0;
+    let b = -1;
+    near.forEach((d, n) => {
+      if (n && d < near[a]) [a, b] = [n, a];
+      else if (n && (b < 0 || d < near[b])) b = n;
+    });
+    const d = Math.sqrt(near[a]);
+    const run = b < 0 ? 0 : max(0, 0.5 - (Math.sqrt(near[b]) - d) / RUN);
+    return { look: names[a], d, next: names[b], run };
+  };
+}
+
+// One ink partly run into another, in steps, so there are few of them. Only
+// inside a family: teal and orange make mud, so there the border just frays.
+const WARM = new Set(['works', 'haul']);
+function mixer(inkOf) {
+  const made = new Map();
+  const mixed = (a, b, k) => {
+    if (typeof a === 'number') return new Color(a).lerp(new Color(b), k).getHex();
+    return Array.isArray(a) ? a.map((c, i) => mixed(c, b[i], k)) : a;
+  };
+  return ({ look, next, run }) => {
+    const step = floor(run * 8) / 8;
+    if (!step || WARM.has(look) !== WARM.has(next) || inkOf(look) === inkOf(next)) return inkOf(look);
+    const key = `${look} ${next} ${step}`;
+    if (!made.has(key)) {
+      const [a, b] = [inkOf(look), inkOf(next)];
+      made.set(key, Object.fromEntries(Object.keys(a).map((n) => [n, mixed(a[n], b[n] ?? a[n], step)])));
+    }
+    return made.get(key);
   };
 }
 
 export function makeDrop({ course, seed = 7 }) {
   const lie = lieOfLand(course);
   const look = lookAt(course, lie);
-  const inkAt = (x, z) => QUILT[look(x, z).look];
+  const inkOf = mixer(inkFor(course));
+  const inkAt = (x, z) => inkOf(look(x, z));
   const roll = dice(seed);
   const books = new Atlas(300);
   const line = waysOf(course);
@@ -210,7 +244,7 @@ export function makeDrop({ course, seed = 7 }) {
     const sheet = books.at(h.x, h.z);
     const ink = inkAt(h.x, h.z);
     const set = h.warm ? [ink.warm[0], ink.warm[0], ink.warm[1], blend(ink.warm[1], ink.edge, 0.35)] : ink.hill;
-    const loopAt = (i) => moved(pebble(h.r * (1 - i / (h.n + 0.35)), h.seed, h.plain ? 13 : h.r > 30 ? 22 : 17), h.x, h.z);
+    const loopAt = (i) => moved(pebble(h.r * (1 - i / (h.n + 0.35)), h.seed, h.plain ? 11 : h.r > 30 ? 19 : 14), h.x, h.z);
     let y = lie(h.x, h.z) - 3;
     for (let i = 0; i < h.n; i++) {
       const top = y + h.tall / h.n + (i ? 0 : 3);
@@ -255,16 +289,59 @@ export function makeDrop({ course, seed = 7 }) {
       }
     }
   }
+  // ---- Where towers stand, the fields have been built over: streets pressed
+  // straight through them, lamps down the middle, low houses with somebody in.
+  if (course.decor?.some((o) => o.kind === 'tower')) {
+    const [mx, mz] = [(min(...xs) + max(...xs)) / 2, (min(...zs) + max(...zs)) / 2];
+    const [c, s] = [cos(TOWN.turn), sin(TOWN.turn)];
+    const at = (u, w) => [mx + u * c - w * s, mz + u * s + w * c];
+    const { block, wide, reach: ends } = TOWN;
+    const slab = (u0, u1, w0, w1, lift, k) => {
+      const loop = [at(u0, w0), at(u1, w0), at(u1, w1), at(u0, w1)];
+      books.at(...middle(loop)).flat(loop, ground(lift), paint(k));
+    };
+    for (let a = -ends; a <= ends; a += block) for (let b = -ends; b < ends; b += block) for (const across of [false, true]) {
+      const lay = (from, to, half, lift, k) => (across ? slab(a - half, a + half, from, to, lift, k) : slab(from, to, a - half, a + half, lift, k));
+      const [x, z] = across ? at(a, b + block / 2) : at(b + block / 2, a);
+      if (inPit(x, z, block / 2)) continue;
+      const ink = inkAt(x, z);
+      lay(b - wide / 2, b + block + wide / 2, wide / 2, across ? 2.05 : 2.2, ink.bank);
+      for (let i = 0; i < 4; i++) lay(b + (i + 0.35) * block / 4, b + (i + 0.62) * block / 4, 0.4, 2.5, ink.river);
+    }
+    for (let a = -ends; a < ends; a += block) for (let b = -ends; b < ends; b += block) for (const [u, w] of [[0.27, 0.3], [0.72, 0.28], [0.3, 0.73], [0.7, 0.7]]) {
+      const [x, z] = at(a + u * block, b + w * block);
+      const [r, tall] = [4 + roll() * 2.5, 6 + roll() * 9];
+      if (roll() < 0.25 || inPit(x, z, r + 3) || shore(x, z) < r + 4 || hills.some((h) => hypot(h.x - x, h.z - z) < h.r + r)) continue;
+      const ink = inkAt(x, z);
+      const sheet = books.at(x, z);
+      const loop = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([p, q]) => [x + p * c - q * s, z + p * s + q * c]);
+      const y = lie(x, z);
+      const top = y + tall;
+      sheet.flat(loop, top, paint(ink.hill[1 + floor(roll() * 3)]));
+      loop.forEach((p, i) => {
+        const q = loop[(i + 1) % 4];
+        const wall = (from, to, low, high, out, k) => {
+          const on = (t, h) => [p[0] + (q[0] - p[0]) * t + (q[1] - p[1]) / r * -out, h, p[1] + (q[1] - p[1]) * t + (q[0] - p[0]) / r * out];
+          sheet.quad(on(from, high), on(from, low), on(to, low), on(to, high), paint(k));
+        };
+        wall(0, 1, y - 2, top, 0, ink.side);
+        // Only the sides the camera ever sees have windows.
+        if (i !== 1 && i !== 2) return;
+        for (const t of [0.16, 0.58]) for (let h = 3; h < tall - 2.4; h += 4) if (roll() < 0.6) wall(t, t + 0.26, y + h, y + h + 2, -0.1, TOWN.lamp);
+      });
+    }
+  }
   return { books, lie, look, pits, hills, river };
 }
 
 // Printed shadows: every big piece of land leaves its shape on the quilt.
 export function dropShadows(course, { lie, look }) {
   const sheet = new Sheet();
+  const inkOf = inkFor(course);
   for (const s of course.solids) {
     if (reach(s.poly) < 4 || s.path || s.skin === 'none') continue;
     const at = [s.x + 7, s.z - 9];
-    sheet.flat(moved(sized(s.poly, 1.15), ...at), (x, z) => lie(x, z) + 1.9, paint(QUILT[look(...at).look].bank));
+    sheet.flat(moved(sized(s.poly, 1.15), ...at), (x, z) => lie(x, z) + 1.9, paint(inkOf(look(...at).look).bank));
   }
   return sheet;
 }

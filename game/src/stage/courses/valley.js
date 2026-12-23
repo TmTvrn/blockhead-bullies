@@ -173,7 +173,7 @@ function cranes({
   // Pinata.
   lawn(106, 12, -160, 15, 13, 6, 2.6);
   scene('pinata', 107, 12, -161.6, {
-    r: 8, yaw: W, foes: [foe('bonk', 107, 12, -164.2, { yaw: S }), foe('bonk', 107, 12, -159, { yaw: N, sight: 9 })], hums: [hum(107, 13.4, -161.6, { held: 'hook' })],
+    r: 8, foes: [foe('bonk', 104.4, 12, -161.6, { yaw: E }), foe('bonk', 109.6, 12, -161.6, { yaw: W, sight: 9 })], hums: [hum(107, 13.4, -161.6, { held: 'hook' })],
   });
   bell(110.6, 12, -155.8, 108.6, -156, W, 'pinata');
   yarn(101, 12, -155.6);
@@ -472,7 +472,7 @@ function haul({
   way(-37, 38, -536, { yaw: 0, pitch: 0.42, dist: 15.5, kill: 10, lift: 1 });
   solid('stone', -38, 38, -546, disc(11.5, 32), 5, { round: true, role: 'arena' });
   bell(-44, 38, -540.4, -42, -540.6, N, 'airship');
-  foe('airship', -38, 38, -546, { tier: 1, hums: [-3, 3].map((x) => hum(-38 + x, 38, -559, { held: 'net' }).id) });
+  foe('airship', -38, 38, -546, { tier: 1, sight: 7, hums: [-3, 3].map((x) => hum(-38 + x, 38, -559, { held: 'net' }).id) });
   thing('trial', -38, 38, -546, { name: 'airship', on: 'airshipDown', r: 11.5 });
   yarn(-31, 38, -543);
 

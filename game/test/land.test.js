@@ -9,6 +9,7 @@ import { makeAir } from '../src/render/stage/land/air.js';
 import { cutChunk, cutPlank } from '../src/render/stage/land/chunk.js';
 import { makeDrop } from '../src/render/stage/land/drop.js';
 import { lieOfLand } from '../src/render/stage/land/lie.js';
+import { dyeAt, inkFor } from '../src/render/stage/land/script.js';
 import { Sheet, inset, reach, sides, without } from '../src/render/stage/land/shape.js';
 import { makeLights } from '../src/render/stage/light.js';
 
@@ -161,4 +162,24 @@ test('light glides from act to act and settles', () => {
   assert.equal(lights.now.mist.getHex(), before);
   for (let i = 0; i < 600; i++) air.update({ act: 2, camera: {} }, 1 / 60);
   assert.equal(lights.now.look, 'works');
+});
+
+test('no country shows its night by day, or its day by night', () => {
+  const valley = buildCourse();
+  const ink = inkFor(valley);
+  assert.equal(ink('keep'), ink('haul'), 'act 5 lies on the same paper as act 4');
+  assert.deepEqual(dyeAt(valley)(0), [1, 1, 1]);
+  assert.ok(dyeAt(valley)(1).every((k) => k < 0.4), 'the dusk dyes it dark');
+  const city = MODES.city.build();
+  assert.notEqual(inkFor(city)('keep'), inkFor(city)('haul'));
+  assert.deepEqual(dyeAt(city)(1).map((k) => +k.toFixed(6)), [1, 1, 1]);
+  assert.ok(dyeAt(city)(0).every((k) => k > 1), 'the morning dyes it light');
+});
+
+test('every place gets a floor it can afford', () => {
+  for (const [id, mode] of Object.entries(MODES)) {
+    const drop = makeDrop({ course: mode.build() });
+    const n = [...drop.books.sheets.values()].reduce((sum, s) => sum + s.triangles, 0);
+    assert.ok(n > 1000 && n < 56000, `${id}: ${n} triangles`);
+  }
 });

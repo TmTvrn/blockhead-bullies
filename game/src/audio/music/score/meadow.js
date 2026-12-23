@@ -7,7 +7,7 @@ const PIP = `
 const PIP_UP = `
   e5:3 f#5:3 c#5:6 -:2 b4:2 | d5:3 e5:3 b4:5 -:1 a4:1, b4:1, e5:2 | f#5:3 a5:3 f#5:4 e5:1 d5:1 b4:2 a4:2 | b4:3 c#5:3 f#5:6^ -:2 b4:2 |
   e5:3 f#5:3 b5:6 -:2 b5:2 | a5:3 g5:3 e5:4 d5:2 c#5:2 e5:2 | b5:3> f#5:9 -:4 | a5:3> e5:9 -:4`;
-const CHORDS_A = 'Em9 | A13/E | Gmaj9 | A69 | Em9 | Bm11 | Cmaj7#11 | D69/F#';
+const CHORDS_A = 'Em69 | A9sus/E | Gmaj9 | A69 | Em9 | Bm11 | Cmaj7#11 | D69/F#';
 
 const BASS_A = `
   e2:3> -:1 e2:1 -:1 b1:2 d2:1 e2:2 -:1 g2:2 e2:2 | e2:3> -:1 e2:1 -:1 e3:2' c#3:1 b2:2 -:1 a2:2 f#2:2 |
@@ -35,7 +35,7 @@ const FIGURE = '0241.324130241.3 | 0241.32413.24130';
 const PUSH = '...x-----.x---.. | ......x---..x--.';
 
 export const meadow = {
-  name: 'meadow', bpm: 122, key: [4, 'dorian'], swing: 0.12, gain: 0.6, oom: true,
+  name: 'meadow', bpm: 122, key: [4, 'dorian'], swing: 0.12, gain: 0.78, oom: true,
   echo: { steps: 3, again: 0.5, wet: 0.55, top: 3400 },
   levels: { open: 0.95, B: 0.86, C: 0.95, A3: 1.06 },
   channels: {
@@ -54,9 +54,9 @@ export const meadow = {
     crewLow: { inst: 'tuba', gain: 0.45, pan: 0.2 },
     bass: { inst: 'ebass', gain: 0.26, pan: 0, top: 4200 },
     drums: { gain: 0.31, flow: [-0.5, 0.35], pan: 0, echo: 0.05 },
-    hats: { gain: 0.87, pan: 0.1, flow: [0.2, 0.45] },
+    hats: { gain: 0.57, pan: 0.1, flow: [0.2, 0.45] },
     hands: { gain: 0.66, pan: 0, echo: 0.18 },
-    shake: { gain: 1.8, pan: 0, flow: [0.35, 0.65] },
+    shake: { gain: 1.4, pan: 0, flow: [0.35, 0.65] },
   },
   form: ['open', 'A', 'A2', 'B', 'C', 'B2', 'A3', 'turn'],
   loop: 1,
@@ -74,7 +74,7 @@ export const meadow = {
       hum: { play: 'x---------------' },
     },
     A2: {
-      bars: 8, chords: 'Em9 | A13/E | Gmaj9 | A69 | Em9 | C#m7b5 | Cmaj7#11 | Bbmaj7#11', lead: PIP_UP, edge: PIP_UP, double: PIP_UP,
+      bars: 8, chords: 'Em69 | A9sus/E | Gmaj9 | A69 | Em9 | C#m7b5 | Cmaj7#11 | Bbmaj7#11', lead: PIP_UP, edge: PIP_UP, double: PIP_UP,
       bass: `
         e2:3> -:1 e2:1 -:1 b1:2 d2:1 e2:2 -:1 g2:2 e2:2 | e2:3> -:1 e2:1 -:1 e3:2' c#3:1 b2:2 -:1 a2:2 f#2:2 |
         g2:3> -:1 g2:1 -:1 d2:2 f#2:1 g2:2 -:1 b2:2 g2:2 | a2:3> -:1 a2:1 -:1 e2:2 g2:1 a2:2 -:1 f#2:1 g2:1 f#2:2 |
@@ -84,7 +84,7 @@ export const meadow = {
       figure: { play: FIGURE }, pad: { play: 'x---------------', still: true }, keys: { play: PUSH },
       hum: { play: 'x---------------' },
       answer: `-:10 b5:1 c#6:1 d6:4~ | -:16 | -:16 | -:12 e6:1 d6:1 b5:2 | -:12 f#5:1 g5:1 b5:2 | -:16 | -:4 e5:1 f#5:1 b5:2 g5:2 f#5:6 | -:4 d5:1 e5:1 a5:2 f5:2 e5:6`,
-      strings: `b4:8 a4:8 | g4:8 f#4:8 | b4:8 a4:8 | a4:4 g4:4 e4:8 | g4:8 b4:8 | b4:8 g4:8 | e4:12 d4:4 | d4:12 e4:4`,
+      strings: `b4:8 a4:8 | g4:8 f#4:8 | b4:8 a4:8 | a4:4 f#4:4 e4:8 | g4:8 b4:8 | b4:8 g4:8 | e4:12 d4:4 | d4:12 e4:4`,
     },
     // The Hums' song: a hair down, back, then the fifth they reach for.
     // It never touches its home note; that is kept for the day Oom wakes up.
@@ -131,7 +131,7 @@ export const meadow = {
       keys: { play: PUSH }, drums: DRUMS, hats: HATS, hands: HANDS, shake: SHAKE,
     },
     A3: {
-      bars: 8, chords: 'Em9 | A13/E | Gmaj9 | A69 | Em9 | Bm11 | Cmaj7#11 | D69/F#', lead: PIP, edge: PIP, double: PIP, bass: BASS_A,
+      bars: 8, chords: 'Em69 | A9sus/E | Gmaj9 | A69 | Em9 | Bm11 | Cmaj7#11 | D69/F#', lead: PIP, edge: PIP, double: PIP, bass: BASS_A,
       drums: [...DRUMS, { inst: 'crash', hits: 'x...............', bars: [0], pan: -0.3 }], hats: HATS, hands: HANDS, shake: SHAKE,
       figure: { play: FIGURE }, pad: { play: 'x---------------', still: true }, keys: { play: PUSH }, hum: { play: 'x---------------' },
       strings: `b5:12 a5:4 | g5:8 f#5:8 | b5:12 a5:4 | f#5:8 e5:8 | g5:12 f#5:4 | d5:8 f#5:8 | e5:8 b5:8 | a5:8 f#5:8`,

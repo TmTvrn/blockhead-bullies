@@ -18,6 +18,9 @@ const STILL = { from: 125, to: 165 };
 // From the valley floor up to where the hat sits.
 const TALL = -SHAPE.floor - 38;
 
+// He is already smiling when the picture cuts to him.
+const GLAD = F.smile - F.sneeze - 0.15;
+
 // How far the hat has moved with his head, and how it leans.
 export const hat = { x: 0, y: 0, z: 0, rx: 0, rz: 0 };
 // Where the strap runs, under his mouth.
@@ -106,8 +109,8 @@ export function makeOom({ course, reduce }) {
       const g = sin(PI * clamp01(u)) ** 0.7;
       Object.assign(o, { ears: u > 0.12 && u < 0.86 ? 'out' : 'asleep', mouth: 'open', gape: 0.12 + 0.95 * g, flat: -0.075 * g, tilt: 0.03 * sin(u * PI) });
       o.eyes.fill(u > 0.16 && u < 0.84 ? 'squeeze' : 'shut');
-    } else if (w < 7.9) {
-      Object.assign(o, { ears: 'out', mouth: 'wavy', tilt: 0.1 * sin((w - 6.8) * 17) * (1 - (w - 6.8) / 1.1) });
+    } else if (w < GLAD) {
+      Object.assign(o, { ears: 'out', mouth: 'wavy', tilt: 0.1 * sin((w - 6.8) * 17) * (1 - (w - 6.8) / (GLAD - 6.8)) });
       o.eyes.fill('squeeze');
     } else {
       Object.assign(o, { ears: 'joy', mouth: 'smile', x: floor(now / 2.7) % 3 - 1 });
@@ -168,7 +171,7 @@ export function makeOom({ course, reduce }) {
       const b = stage.time % SNORE.every;
       const out = ease(clamp01((b - SNORE.out) / (SNORE.end - SNORE.out)));
       const lung = b < SNORE.in ? ease(b / SNORE.in) : 1 - out;
-      const want = o.flat - (asleep || c > F.sneeze + 7.9 ? 0.022 * lung * near : 0);
+      const want = o.flat - (asleep || c > F.sneeze + GLAD ? 0.022 * lung * near : 0);
       const step = min(dt, 0.04);
       push += ((want - flat) * (asleep ? 60 : 210) - (asleep ? 14 : 11) * push) * step;
       flat += push * step;

@@ -3,7 +3,7 @@
 import { OFF, small } from '../hands.js';
 import { floorAt } from '../solids.js';
 
-const { sin, cos, hypot, atan2, abs, min, max } = Math;
+const { sin, cos, hypot, abs, min, max } = Math;
 const under = {};
 const BUSY = new Set(['wind', 'strike', 'spin', 'charge']);
 const LOOSE = new Set(['ground', 'air']);
@@ -14,7 +14,7 @@ const live = (p) => p.s.foes.filter((f) => !f.dead && !f.doomed && !f.ghost && f
 // them to have a go.
 const HIRE = { oi: 5.6, conk: 5.2, yoink: 2.8 };
 // In Practice everybody gets his turn, that is what it is for.
-const TURN = { ...HIRE, boing: 3.4, bonk: 3.2, timber: 4, saw: 5, rotor: 3, achoo: 6, blockade: 3.6, bomb: 4 };
+const TURN = { ...HIRE, boing: 3.4, bonk: 3.2, timber: 4, saw: 5, achoo: 6, blockade: 3.6 };
 const met = new WeakMap();
 
 const shy = (p, f) => {
@@ -74,7 +74,7 @@ function answer(p) {
   };
   if (!s.swaps.includes(h.floor) && s.foes.some((f) => !f.dead && f.awake && trapped(p, f)) && calm(p)) clap();
   for (const f of s.foes) {
-    if (f.dead || f.ghost) continue;
+    if (f.dead || f.ghost && f.kind !== 'thud') continue;
     const d = p.gap(f);
     if (f.kind === 'oi' && f.phase === 'strike') {
       const along = (h.x - f.x) * sin(f.yaw) + (h.z - f.z) * cos(f.yaw);
@@ -86,7 +86,7 @@ function answer(p) {
     } else if (f.kind === 'yoink' && f.phase === 'recover' && d < 5 && !h.carry && !UPSET.has(h.state)) {
       p.to(f.grab.x, f.grab.z, 0.5);
       keys.hand = s.focus === f.grab;
-    } else if (f.kind === 'thud' && f.beneath(h, 1.2) && h.y < f.y) p.push(h.x - f.x || 0.1, h.z - f.z);
+    } else if (f.kind === 'thud' && f.beneath(h, 1.2) && h.y < f.y && !(p.fair && f.phase === 'idle')) p.push(h.x - f.x || 0.1, h.z - f.z);
   }
 }
 const calm = (p) => !p.s.foes.some((f) => !f.dead && !f.ghost && BUSY.has(f.phase) && p.gap(f) < 4);
@@ -166,8 +166,11 @@ function stay(p) {
 
 // While nobody is there: to the middle, or to the side of whatever is in it.
 function idle(p) {
+  if (p.h.carry) p.keys.hand = p.h.fetch <= 0;
   const m = p.s.mallets.find((o) => !o.dead);
-  const to = { x: 0, z: m ? 5.6 : 3.4 };
+  // Somebody has to stand under a Thud, or he never falls for it.
+  const thud = p.fair && p.s.foes.find((f) => f.kind === 'thud' && f.phase === 'idle');
+  const to = thud || { x: 0, z: m ? 5.6 : 3.4 };
   if (p.gap(to) > 0.5) p.to(to.x, to.z, min(1, p.gap(to) * 0.6));
 }
 
@@ -198,6 +201,15 @@ function* bout(p, foe) {
   while (!fight.next().done) yield;
 }
 
+// Down to his last beads he goes for the yarn on the step, and comes back.
+function* mend(p, yarn) {
+  const inside = yarn.x - Math.sign(yarn.x) * 4.4;
+  p.loose = true;
+  yield* p.walk(inside, yarn.z, { near: 0.7, limit: 3 });
+  yield* p.leap(yarn.x, yarn.z, { early: 4, limit: 3 });
+  yield* p.leap(inside - Math.sign(yarn.x) * 1.5, yarn.z, { still: true, limit: 3 });
+}
+
 function* fights(p) {
   const { s, h } = p;
   while (s.status === 'live') {
@@ -206,12 +218,15 @@ function* fights(p) {
     else if (foe && ready(foe)) {
       p.show = small(foe) && !s.rails.some((r) => !r.dead) && !s.mallets.some((m) => !m.dead);
       try {
-        if (shy(p, foe) && !h.carry) yield* tempt(p, foe);
+        const yarn = h.hp < 4 && !h.carry && h.state === 'ground' && !s.boss && s.yarns.find((y) => !y.taken);
+        if (yarn) yield* mend(p, yarn);
+        else if (shy(p, foe) && !h.carry) yield* tempt(p, foe);
         else yield* bout(p, foe);
       } catch (e) {
         // One he cannot get at is no reason to go home.
         if (h.hp <= 0) throw e;
       }
+      p.loose = false;
       if (s.status !== 'live') return;
     } else {
       p.react();
@@ -221,14 +236,23 @@ function* fights(p) {
   }
 }
 
-// `after` is a last look at the buttons before they are pressed.
+// From the ledge, or from somebody's head.
+function climbDown(p) {
+  p.to(0, p.h.z < -9 ? 0 : 4);
+  p.keys.jump = p.keys.jumpHeld = p.h.z < -9;
+}
+
+// A last look at the buttons before they are pressed.
 function* minded(p) {
   const fight = fights(p);
   while (!fight.next().done) {
     if (LOOSE.has(p.h.state)) {
-      answer(p);
-      mind(p);
-      stay(p);
+      if (p.h.y > 2.4 && p.h.state === 'ground') climbDown(p);
+      else {
+        answer(p);
+        mind(p);
+        if (!p.loose) stay(p);
+      }
     }
     yield;
   }

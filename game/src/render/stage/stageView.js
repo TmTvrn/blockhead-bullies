@@ -7,7 +7,6 @@ import { makeDoor } from '../rigs/blockade.js';
 import { makeCrown, makeFist } from '../rigs/bruiser.js';
 import { makePip } from '../rigs/pip.js';
 import { aim } from '../../stage/hands.js';
-import { makeFinish } from './finish.js';
 import { makeFx } from './fx.js';
 import { makeLights } from './light.js';
 import {
@@ -59,7 +58,6 @@ export class StageView {
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(46, 1.6, 0.3, 900);
     this.lights = makeLights(this.scene);
-    this.finish = makeFinish();
     this.fx = makeFx(this.scene, { reduce });
     this.pip = makePip();
     casts(this.pip.root);
@@ -86,7 +84,7 @@ export class StageView {
   // Everything that never changes between tries.
   build(course) {
     this.course = course;
-    const { scene, finish } = this;
+    const { scene } = this;
     const place = (list, make) => list.map((o) => {
       const prop = make(o);
       casts(prop.root);
@@ -121,7 +119,7 @@ export class StageView {
     this.marbles.mesh.castShadow = false;
     scene.add(this.marbles.mesh);
     const ctx = {
-      scene, renderer: this.renderer, course, lights: this.lights, reduce: this.reduce, eye: this.eye, finish, shade: casts,
+      scene, renderer: this.renderer, course, lights: this.lights, reduce: this.reduce, eye: this.eye, shade: casts,
       actor: (kind) => {
         const a = makeActor(kind);
         casts(a.root);

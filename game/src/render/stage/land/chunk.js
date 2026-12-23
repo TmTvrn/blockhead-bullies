@@ -12,9 +12,9 @@ const v = valley;
 
 const SKINS = {
   lawn: { top: v.lawn, lip: v.lawnLip, print: PRINT.petals, size: 2.7, short: v.lawnLip, long: v.hem, stitch: true },
-  stone: { top: v.stone, lip: v.stoneLip, print: PRINT.fans, size: 3.4, short: v.stoneLip, long: v.terra },
-  wound: { top: [v.flesh, v.fleshDeep], lip: v.pith, print: PRINT.fans, size: 3.4, short: v.pith, long: v.terra },
-  clay: { top: v.path, lip: v.stoneLip, print: PRINT.fans, size: 3.4, short: v.stoneLip, long: v.fleshDeep },
+  stone: { top: v.stone, lip: v.stoneLip, print: PRINT.fans, size: 3.4, short: v.stoneLip, long: v.core },
+  wound: { top: [v.flesh, v.fleshDeep], lip: v.pith, print: PRINT.fans, size: 3.4, short: v.pith, long: v.core },
+  clay: { top: v.path, lip: v.stoneLip, print: PRINT.fans, size: 3.4, short: v.stoneLip, long: v.core },
 };
 
 // Walks round an outline side by side. `u` counts `step` metres along it and

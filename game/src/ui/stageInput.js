@@ -178,6 +178,7 @@ export function makeStageInput({canvas,touchRoot,win=globalThis.window}){
     const button=e.target?.closest?.('[data-act]');
     if(button){
       const action=button.dataset.act;
+      if(action==='pause'){api.onPause?.();return;}
       if(!touching(action))press(action);
       pointers.set(e.pointerId,action);
       button.classList.add('down');
@@ -212,8 +213,8 @@ export function makeStageInput({canvas,touchRoot,win=globalThis.window}){
     base=make('div','sh-stick','<i></i>');
     knob=base.firstElementChild;
     base.setAttribute('aria-hidden','true');
-    for(const [action,label] of [['jump','Jump'],['hand','Hand'],['clap','Clap']]){
-      const b=buttons[action]=make('button','sh-tap sh-tap-'+action,icons[action]+'<span>'+label+'</span>');
+    for(const [action,label] of [['jump','Jump'],['hand','Hand'],['clap','Clap'],['pause','Pause']]){
+      const b=buttons[action]=make('button','sh-tap sh-tap-'+action,(icons[action]??'')+'<span>'+label+'</span>');
       b.type='button';
       b.dataset.act=action;
       b.tabIndex=-1;

@@ -4,7 +4,8 @@ import { buildCourse } from '../stage/course.js';
 import { buildArcade, buildPractice } from '../stage/courses/arena.js';
 import { buildCity } from '../stage/courses/city.js';
 import { buildIsles } from '../stage/courses/isles.js';
-import { trailer, walkthrough } from '../stage/courses/valleyReel.js';
+import { trailer } from '../stage/courses/trailer.js';
+import { walkthrough } from '../stage/courses/walkthrough.js';
 import { opening, survey } from '../stage/moments.js';
 
 const yard = survey({ x: 0, y: 0, z: -1 });

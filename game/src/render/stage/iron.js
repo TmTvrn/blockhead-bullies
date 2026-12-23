@@ -4,7 +4,7 @@
 import { accent, ink, ivory, primer as P, red } from '../../core/valley.js';
 import { mid } from './forge.js';
 
-const { sin, cos, PI, max, hypot, round, atan2 } = Math;
+const { sin, cos, PI, max, round, atan2 } = Math;
 const CHAIN = { colB: P.iron, thick: 0.27 };
 
 export const links = (f, A, B, s = 0.9) => f.chain(P.ironLight, A, B, s, CHAIN);
@@ -187,20 +187,6 @@ export function sign(f, x, y, z, ry, k = 0, s = 1) {
   f.pop().pop();
 }
 
-// Two lattice posts, a beam with a brow and a portcullis that never closes.
-export function gate(f, x, y, z, ry, { w = 6, h = 5, s = 1, open = 0.5 } = {}) {
-  f.push(x, y, z, ry, 0, 0, s);
-  for (const k of [-1, 1]) {
-    f.truss(P.iron, [(k * w) / 2, 0, 0], [(k * w) / 2, h, 0], 1.1, { bar: 0.15, top: P.ironLight });
-    f.box(ink, (k * w) / 2, 0.2, 0, 1.7, 0.5, 1.7);
-  }
-  f.box(P.red, 0, h + 0.5, 0, w + 2.4, 1.1, 1.6);
-  f.hazard([-w / 2 - 1.25, h - 0.2, 0], [w / 2 + 1.25, h - 0.2, 0], 1.7, 0.4);
-  for (let i = 0; i < 5; i++) f.box(ink, -w / 2 + 1.1 + (i * (w - 2.2)) / 4, h - 0.4 - open * 1.2, 0, 0.4, h * 0.9 - open * 2, 0.3);
-  for (const k of [-1, 1]) f.paper(ink, [[k * 0.3, h + 0.2], [k * 1.7, h + 0.8], [k * 1.5, h + 0.1]], 0.82, 0.05);
-  f.pop();
-}
-
 // The frame of a winch. The drum is a moving part.
 export function winch(f, x, y, z, ry, s = 1) {
   f.push(x, y, z, ry, 0, 0, s);
@@ -213,24 +199,6 @@ export function winchDrum(f) {
   f.drum(P.redDeep, 0, 0, 0, 0.5, 0.5, 1.7, 8, P.redDeep, 'x');
   for (let i = 0; i < 4; i++) f.drum(i % 2 ? P.iron : P.ironLight, -0.6 + i * 0.4, 0, 0, 0.62, 0.62, 0.2, 8, P.iron, 'x');
   f.beam(P.amber, [1.35, 0, 0], [1.35, 0.7, 0.35], 0.16);
-}
-
-export function pipe(f, pts, r = 0.5, col = P.blue) {
-  for (let i = 1; i < pts.length; i++) {
-    f.beam(col, pts[i - 1], pts[i], r * 2);
-    f.beam(ink, mid(pts[i - 1], pts[i], 0.46), mid(pts[i - 1], pts[i], 0.54), r * 2.35);
-  }
-  for (const p of pts) f.box(P.amber, ...p, r * 2.5, r * 2.5, r * 2.5);
-}
-
-// A birdcage by somebody who only owns a ruler. A pink ring on top says pull.
-export function cage(f, x, y, z, s = 1, ry = 0) {
-  f.push(x, y, z, ry, 0, 0, s);
-  f.hazard([-0.75, 0.1, 0], [0.75, 0.1, 0], 1.5, 0.2, { pitch: 0.34 });
-  f.box(P.red, 0, 1.62, 0, 1.6, 0.22, 1.6);
-  f.drum(accent, 0, 1.86, 0, 0.3, 0.3, 0.26, 10, ivory);
-  for (const [a, b] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [-1, 1], [-1, 0]]) f.box(ink, a * 0.68, 0.88, b * 0.68, 0.11, 1.4, 0.11);
-  f.pop();
 }
 
 // A flying winch: four rotors, one block, no licence. Lifts what has nothing
@@ -258,4 +226,3 @@ export function lifter(f, x, y, z, ry, s = 1) {
 
 // Rope or rod between two points, as thin as they dare.
 export const rope = (f, A, B, w = 0.12) => f.beam(ink, A, B, w, w, undefined, undefined, false);
-export const span = (a, b) => hypot(a[0] - b[0], a[2] - b[2]);

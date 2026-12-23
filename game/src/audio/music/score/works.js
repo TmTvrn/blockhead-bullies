@@ -4,7 +4,7 @@
 const TUNE = `
   f#5:3> g5:3 d5:4 -:2 c#5:2 | b4:3 c#5:3 d5:4 -:2 b4:2 | a4:2 c#5:2 e5:2 g5:2 f#5:6~ | e5:3 d5:3 b4:6 -:2 |
   f#5:3> g5:3 b5:4^ -:2 a5:2 | g5:3 d5:3 b4:2 d5:2 g5:4 | f#5:3 e5:3 d5:2 c#5:2 a4:4 | b4:3> d5:3 f5:4> g#5:2 c#5:2`;
-const CHORDS = 'F#m7 | G/F# | F#m7 | Em9 | F#m7 | G/F# | Bm9 | C#7b9';
+const CHORDS = 'Gmaj7/F# | Bm7/F# | F#m7 | Em9 | Gmaj7/F# | G/F# | Bm9 | C#7b9';
 const PRESS = `f#2:2> f#2:1' f#3:1' e3:2 c#3:2 g2:3> f#2:3> | f#2:2> f#2:1' f#3:1' e3:2 b2:2 a2:3> g2:3> | f#2:2> f#2:1' f#3:1' e3:2 c#3:2 g2:3> f#2:3> | e2:2> e2:1' e3:1' d3:2 b2:2 g2:3> e2:3> |
   f#2:2> f#2:1' f#3:1' e3:2 c#3:2 g2:3> f#2:3> | f#2:2> f#2:1' f#3:1' e3:2 b2:2 a2:3> g2:3> | b1:2> b1:1' b2:1' a2:2 f#2:2 d2:3> b1:3> | c#2:2> c#2:1' c#3:1' b2:2 g#2:2 f2:3> d2:3>`;
 const BEAT = [
@@ -20,7 +20,7 @@ const STAB = { play: 'X.....x.X..... | ..x...x.X..x..', long: 1.3 };
 const COGS = '01230123012012 | 12341234123123';
 
 export const works = {
-  name: 'works', bpm: 134, steps: 14, key: [6, 'phrygian'], gain: 0.6, oom: true,
+  name: 'works', bpm: 134, steps: 14, key: [6, 'phrygian'], gain: 0.91, oom: true,
   echo: { steps: 3, again: 0.44, wet: 0.45, top: 2800 },
   levels: { open: 0.92, glow: 0.94 },
   channels: {
@@ -51,7 +51,7 @@ export const works = {
     },
     // The furnaces, seen from above: for a moment it is simply beautiful.
     glow: {
-      bars: 8, key: [2, 'lydian'], chords: 'Dmaj9 | E6/D | C#m7 | F#m9 | Bm9 | Gmaj7#11 | Dmaj9/F# | C#7#9',
+      bars: 8, key: [2, 'lydian'], chords: 'Dmaj9 | E6/D | C#m7 | F#m9 | Bm9 | Gmaj9 | Dmaj9/F# | C#7#9',
       song: `a5:8 f#5:6 | g#5:8 b5:6 | e5:4 g#5:4 b5:6 | a5:10 c#5:4 | d5:4 f#5:4 a5:6 | b5:8 c#6:6 | c#6:6 a5:4 f#5:4 | e5:7 f5:7`,
       songLow: `f#5:8 c#5:6 | e5:8 g#5:6 | b4:8 e5:6 | c#5:10 a4:4 | a4:8 c#5:6 | d5:8 f#5:6 | a5:6 f#5:4 c#5:4 | b4:7 c#5:7`,
       bass: `d2:8> a2:3 d2:3 | d2:8> b2:3 d2:3 | c#2:8> g#2:3 c#2:3 | f#2:8> c#2:3 f#2:3 | b1:8> f#2:3 b1:3 | g2:8> d2:3 g2:3 | f#2:8> a2:3 d2:3 | c#2:8> g#2:3 f2:3`,
@@ -67,7 +67,7 @@ export const works = {
       beat: BEAT, shop: [...SHOP, { inst: 'boom', hits: 'X...X.........', bars: [0, 2, 4] }], clav: { play: '.............. | X.x...x.X..x..', long: 1.2 }, hum: HELD,
     },
     glow2: {
-      bars: 8, key: [2, 'lydian'], chords: 'Dmaj9 | E6/D | C#m7 | F#m9 | Bm9 | Gmaj7#11 | Dmaj9/F# | C#7#9',
+      bars: 8, key: [2, 'lydian'], chords: 'Dmaj9 | E6/D | C#m7 | F#m9 | Bm9 | Gmaj9 | Dmaj9/F# | C#7#9',
       song: `a5:8 f#5:6 | g#5:8 b5:6 | e5:4 g#5:4 b5:6 | a5:4 b5:2 c#6:8 | d6:4 a5:4 f#5:6 | b5:8 d6:6 | c#6:6 a5:4 e5:4 | e5:7 f5:7`,
       songLow: `f#5:8 c#5:6 | e5:8 g#5:6 | b4:8 e5:6 | c#5:10 a4:4 | a4:8 c#5:6 | d5:8 f#5:6 | a5:6 f#5:4 c#5:4 | b4:7 c#5:7`,
       double: `-:14 | -:14 | -:8 g#4:3 b4:3 | c#5:10 -:4 | -:8 f#5:3 a5:3 | f#5:10 -:4 | -:14 | -:14`,

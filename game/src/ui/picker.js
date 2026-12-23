@@ -1,4 +1,4 @@
-// Practice: the bullies' own staff wall. Eleven faces, one of them blown up to
+// Practice: the bullies' own staff wall. Everybody's face, one of them blown up to
 // the size of the screen, and how rough he is allowed to be.
 import { DROP, SLAM, copy, el, mover, put } from './desk.js';
 import { BULLIES } from '../modes/bullies.js';
@@ -26,12 +26,12 @@ export function makePicker(root, { art, reduce, play, onPick }) {
     if (h > w) {
       const u = min(w / 1000, h / 1750);
       const H = h / u;
-      return { u, W: w / u, H, tall: true, cols: 4, cell: 196, grid: [96, H - 790], hero: [w / u / 2 + 60, H * 0.32, H * 0.42], name: [60, H * 0.45], tiers: [96, H - 170], go: [w / u - 450, H - 196], k: 1.3 };
+      return { u, W: w / u, H, tall: true, cols: 5, cell: 170, grid: [80, H - 745], hero: [w / u / 2 + 60, H * 0.32, H * 0.42], name: [60, H * 0.45], tiers: [96, H - 170], go: [w / u - 450, H - 196], k: 1.3 };
     }
     const u = min(w / 1480, h / 860);
     const W = w / u;
     const H = h / u;
-    return { u, W, H, cols: 6, cell: 134, grid: [70, H - 410], hero: [W - 370, H * 0.48, H * 0.92], name: [56, 128], tiers: [70, H - 106], go: [560, H - 132], k: 1 };
+    return { u, W, H, cols: 7, cell: 118, grid: [62, H - 384], hero: [W - 370, H * 0.48, H * 0.92], name: [56, 128], tiers: [70, H - 106], go: [560, H - 132], k: 1 };
   }
 
   function build() {

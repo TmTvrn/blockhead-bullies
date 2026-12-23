@@ -2,7 +2,7 @@
 // the buttons: he plays on, somebody else holds the camera.
 import { clamp01, ease, mix, wrapAngle } from '../core/math.js';
 
-const { sin, cos, hypot, atan2, exp, max, min, PI } = Math;
+const { sin, cos, tan, hypot, atan, atan2, exp, max, min, PI } = Math;
 const body = ({ hero: h }) => [h.x, h.y + 0.75, h.z];
 
 // Whatever it reads, without its every twitch.
@@ -28,6 +28,18 @@ const heading = (rate = 3.4) => {
     yaw += wrapAngle(to - yaw) * (1 - exp(-rate * dt));
     return yaw;
   };
+};
+
+// Turns a camera at `eye` so that `who` stands at `put` in the picture: [0, 0]
+// is the middle, [1, 1] the corner at the top right.
+export const framed = (eye, who, [px, py], fov = 46, aspect = 16 / 9) => {
+  const x = who[0] - eye[0], y = who[1] - eye[1], z = who[2] - eye[2];
+  const t = tan((fov * PI) / 360);
+  const flat = hypot(x, z);
+  const yaw = atan2(x, z) + atan(px * t * min(aspect, 1.78));
+  const pitch = atan2(y, flat) - atan(py * t);
+  const d = max(1, hypot(flat, y));
+  return [eye[0] + sin(yaw) * cos(pitch) * d, eye[1] + sin(pitch) * d, eye[2] + cos(yaw) * cos(pitch) * d];
 };
 
 const live = (shot) => ({ hold: false, fov: 46, ...shot });
@@ -65,24 +77,27 @@ export const lead = ({ dist = 5.4, up = 0.7, side = 1.5, lift = 0.35, ...more } 
   });
 };
 
-// Alongside on rails. `off` is where the camera is from Pip, `to` where it ends up.
-export const dolly = ({ off = [12, 2.5, 3], to = off, aim = [0, 0.3, 0], rate = 7, ...more } = {}) => {
-  const at = steady(rate, body);
+// Alongside on rails. `off` is where the camera is from Pip, `to` where it ends
+// up, `put` where he stands in the picture, `chase` how closely it follows him.
+export const dolly = ({ off = [12, 2.5, 3], to = off, put = [0, 0], who = body, chase = 7, fov = 46, ...more } = {}) => {
+  const at = steady(chase, who);
   let p = null;
+  let e = null;
   return live({
-    ...more,
+    fov, ...more,
     eye: (c, u) => {
       p = at(c);
       const k = ease(u);
-      return [p[0] + mix(off[0], to[0], k), p[1] + mix(off[1], to[1], k), p[2] + mix(off[2], to[2], k)];
+      e = [p[0] + mix(off[0], to[0], k), p[1] + mix(off[1], to[1], k), p[2] + mix(off[2], to[2], k)];
+      return e;
     },
-    at: () => [p[0] + aim[0], p[1] + aim[1], p[2] + aim[2]],
+    at: (c) => framed(e, p, put, fov, c.aspect),
   });
 };
 
 // Planted somewhere, following him past. Keeps him `size` of the picture high.
-export const post = ({ spot, size = 0.26, near = 26, wide = 74, rate = 14, who = body, ...more }) => {
-  const at = steady(rate, who);
+export const post = ({ spot, size = 0.26, near = 26, wide = 74, chase = 14, who = body, ...more }) => {
+  const at = steady(chase, who);
   let p = null;
   return live({
     ...more,

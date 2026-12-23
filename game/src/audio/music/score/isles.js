@@ -16,7 +16,7 @@ const CREW = 'a3:3 a3:3 e4:3 d4:3 | d4:6 e4:6 | a3:3 c4:3 d4:3 d4:3 | b3:6 a3:6 
 const SONG = { bars: 8, chords: CHORDS, lead: TUNE, lead2: TUNE, bass: ROW, squeeze: { play: '..x..x..x..x', long: 1 }, deck: DECK, hum: HELD };
 
 export const isles = {
-  name: 'isles', bpm: 112, beat: 3, steps: 12, key: [9, 'dorian'], gain: 0.66,
+  name: 'isles', bpm: 112, beat: 3, steps: 12, key: [9, 'dorian'], gain: 0.95,
   echo: { steps: 2, again: 0.36, wet: 0.4, top: 3000 },
   levels: { tide: 0.88 },
   channels: {

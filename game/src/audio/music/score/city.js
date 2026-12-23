@@ -13,7 +13,7 @@ const HELD = { play: 'x---------------' };
 const STROLL = { bars: 8, chords: CHORDS, lead: TUNE, bass: WALK, vibes: COMP, drums: BRUSH, snap: SNAP, hum: HELD };
 
 export const city = {
-  name: 'city', bpm: 104, key: [5, 'harmonic'], swing: 0.3, gain: 0.8,
+  name: 'city', bpm: 104, key: [5, 'harmonic'], swing: 0.3, gain: 0.89,
   echo: { steps: 3, again: 0.4, wet: 0.45, top: 2700 },
   channels: {
     lead: { inst: 'clarinet', gain: 0.56, pan: 0.05, echo: 0.35 },

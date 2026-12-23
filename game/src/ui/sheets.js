@@ -7,7 +7,7 @@ import { makePad } from './pad.js';
 import { makePicker } from './picker.js';
 import { glyphs, key, marble, row } from './tokens.js';
 
-const { min, max, round, floor } = Math;
+const { min, max, round, floor, ceil } = Math;
 
 export function formatTime(seconds) {
   const s = max(0, floor(seconds || 0));
@@ -255,6 +255,10 @@ export function makeSheets(root, { plan, grain, art, animate, reduce, play, devi
       friends.style.cssText = `left:${fx - 6}px;top:${fy + h + 100}px;z-index:4`;
       friends.setAttribute('role', 'img');
       friends.setAttribute('aria-label', `${r.freed} of ${n} Hums free`);
+      if (r.more) {
+        const left = put(slip(`${n - r.freed} ${n - r.freed === 1 ? 'is' : 'are'} still out there`, { h: 42, fill: PINK, ink: IVORY, seed: 47 }), fx + 4, fy + h + 98 + ceil(n / per) * size * 1.16, box, { rot: -1.5, z: 5 });
+        animate(left, [{ transform: 'translateX(-900px)' }, { transform: 'none' }], { delay: 1300, duration: 180, easing: SLAM });
+      }
       const each = min(70, 900 / n);
       if (reduce) friends.set(r.freed);
       else for (let i = 1; i <= r.freed; i++) later(() => {
@@ -274,8 +278,10 @@ export function makeSheets(root, { plan, grain, art, animate, reduce, play, devi
     }, reduce ? 0 : 1500);
 
     const size = tall ? 1.25 : 1;
+    const pitch = r.more ? 64 : 76;
+    const choices = [...(r.more ? [{ id: 'on', name: 'Keep looking' }] : []), { id: 'again', name: 'Again' }, { id: 'title', name: 'Title' }];
     menu = makeColumn(box, {
-      m: { x: 0, y: tall ? H - 390 : H - 300, pitch: 76 * size, hot: 150 * size, size, tilt: -3 }, ink, slab: { fill: RED, dots: '#a80615', ink: IVORY }, onPick: pick, play, animate, list: [{ id: 'again', name: 'Again' }, { id: 'title', name: 'Title' }],
+      m: { x: 0, y: H - (tall ? 108 : 74) - (150 + pitch * (choices.length - 1)) * size, pitch: pitch * size, hot: 150 * size, size, tilt: -3 }, ink, slab: { fill: RED, dots: '#a80615', ink: IVORY }, onPick: pick, play, animate, list: choices,
     });
     menu.nav.style.zIndex = 6;
     menu.flyIn(700);

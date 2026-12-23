@@ -187,7 +187,7 @@ export function buildQueen(part,body){
     loose.forEach((l,i)=>{
       l.visible=i<3?k==='gasp'&&c.extra.loose===i+1&&p<.95:!!c.extra.shoe;
       if(!l.visible)return;
-      if(i>2){const [x,y,z,size]=c.extra.shoe;l.position.set(x,y,z);l.scale.setScalar(1.7*size);l.rotation.set(t*7*still,0,t*4*still);return;}
+      if(i>2){const [dx,dy,dz,size]=c.extra.shoe;l.position.set(dx,dy,dz);l.scale.setScalar(1.7*size);l.rotation.set(t*7*still,0,t*4*still);return;}
       const u=p*1.5;l.position.set(.6+3.6*u,2.5+6*u-6.4*u*u,1+1.6*u);l.rotation.set(u*7*still,0,u*4*still);
     });
     const front=k==='gust'?c.extra.front||0:0;

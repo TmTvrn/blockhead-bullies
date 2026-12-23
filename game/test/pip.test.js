@@ -81,6 +81,22 @@ test('a freed friend gets a grin that never moves his feet',()=>{
   assert.ok(Math.max(...bandana)>1,'he looks back');assert.ok(bandana.at(-1)<.02,'and it is over');
 });
 
+test('he blinks after a hit and at no other time',()=>{
+  const pip=makePip(),h=still(),blinks=()=>{let n=0;for(let i=0;i<40;i++){pip.update(h,pair(),dt);n+=!pip.root.children[0].visible;}return n;};
+  h.inv=1;assert.equal(blinks(),0,'safe is not hurt');
+  pip.event({type:'hurt'});assert.ok(blinks()>5);
+  h.inv=0;blinks();h.inv=1;assert.equal(blinks(),0,'and it is forgotten');
+});
+
+test('a print never catches him in the middle of a blink',()=>{
+  const pip=makePip();
+  for(let t=0;t<9;t+=.05){
+    let shut=1;
+    pip.portrait({act(P,fns){MOODS.ready.act(P,fns);shut=P.blink;}},t);
+    assert.equal(shut,0,`at ${t}`);
+  }
+});
+
 test('every portrait mood stands at the origin, and only those exist',()=>{
   const pip=makePip();
   for(const mood of Object.keys(MOODS)){

@@ -4,14 +4,17 @@
 import * as T from 'three';
 import { accent, primer as P } from '../../core/valley.js';
 import { FINALE } from '../../stage/beats.js';
+import { makeConvoy } from './convoy.js';
 import { crew, deck, swapDeck, swapGhost } from './decks.js';
 import { Forge, rng } from './forge.js';
 import { makeHolds } from './holds.js';
-import { blades, lifter } from './iron.js';
+import { blades, lifter, winchDrum } from './iron.js';
 import { clearView, ironPaint } from './ironPaint.js';
+import { hang, posterMesh, wallsOf } from './posters.js';
 import { lowPost, post } from './rigging.js';
 import { makeSite } from './site.js';
-import { tower } from './skyline.js';
+import { nightPaint, tower } from './skyline.js';
+import { furnish } from './stories.js';
 
 const { hypot, min, max, sin, cos, floor } = Math;
 const BLOCK = 56;
@@ -22,7 +25,7 @@ const CRUMBS = 36;
 export const iron = () => new T.MeshLambertMaterial({ vertexColors: true });
 
 export function makeWorks(ctx) {
-  const { course, reduce } = ctx;
+  const { course, lights, reduce } = ctx;
   const root = new T.Group();
   const paint = iron();
   const steel = ironPaint({ floors: true });
@@ -100,6 +103,15 @@ export function makeWorks(ctx) {
       for (const [q, r] of [[p[0], p[1]], [p.at(-1), p.at(-2)]]) ending(q, Math.atan2(r.x - q.x, r.z - q.z));
     }
   }
+  // ---- What lies about ---------------------------------------------------------
+  const shine = new Forge(256);
+  const winches = furnish(site, course, bin, shine);
+  if (shine.n) root.add(shine.mesh(new T.MeshBasicMaterial({ vertexColors: true }), { cast: false, receive: false }));
+  const spool = new Forge(256);
+  winchDrum(spool);
+  const drums = new T.InstancedMesh(spool.geometry(), loosePaint, max(1, winches.length));
+  drums.frustumCulled = false;
+  root.add(drums);
   const mesh = (build, s) => {
     const f = new Forge(256);
     build(f, s);
@@ -136,15 +148,26 @@ export function makeWorks(ctx) {
 
   // ---- Their town, far outside of everything -----------------------------------
   const town = (course.decor || []).filter((o) => o.kind === 'tower');
+  let lamps = null;
   if (town.length) {
     const f = new Forge(12000);
     const glow = new Forge(1024);
     town.forEach((o, i) => tower(f, glow, o, i, holds.hubs));
-    const lamps = new T.MeshBasicMaterial({ vertexColors: true });
-    const walls = f.mesh(paint, { cast: false, receive: false });
-    walls.name = 'town';
-    root.add(walls, glow.mesh(lamps, { cast: false, receive: false }));
+    const houses = f.mesh(nightPaint(lights), { cast: false, receive: false, floors: true });
+    houses.name = 'town';
+    lamps = glow.mesh(new T.MeshBasicMaterial({ vertexColors: true }), { cast: false, receive: false });
+    root.add(houses, lamps);
   }
+
+  const walls = ctx.renderer ? wallsOf(course.solids) : [];
+  if (walls.length) {
+    const paper = posterMesh(walls);
+    root.add(paper);
+    hang(paper, ctx.renderer);
+  }
+
+  const convoy = course.fort ? makeConvoy(course, loosePaint, reduce) : null;
+  if (convoy) root.add(convoy.root);
 
   // ---- Moving parts ----------------------------------------------------------
   const { hubs, loose } = holds;
@@ -182,6 +205,8 @@ export function makeWorks(ctx) {
     },
     update(stage, t, dt) {
       const h = stage.hero;
+      // Everybody goes to bed when the morning comes.
+      if (lamps) lamps.visible = (lights.now?.dusk ?? 1) > 0.35;
       // Seconds since the castle had to let go.
       const free = stage.finale ? max(0, stage.time - stage.finale.from - FINALE.chains) : 0;
       for (const m of still) {
@@ -208,6 +233,11 @@ export function makeWorks(ctx) {
       }
       rotors.count = n;
       rotors.instanceMatrix.needsUpdate = n > 0;
+      convoy?.update(stage, t);
+      n = 0;
+      for (const o of winches) if (dist(o, h) < LIVE) set(drums, n++, o.x, o.y, o.z, t * (reduce ? 0.3 : 1.6), o.ry, 0, o.s);
+      drums.count = n;
+      drums.instanceMatrix.needsUpdate = n > 0;
       // Whatever was torn out keeps dropping bits of itself.
       let near = null;
       const gap = 60;

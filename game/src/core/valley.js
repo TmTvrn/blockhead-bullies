@@ -24,29 +24,21 @@ export const primer={
 
 export const valley={
   // Walkable tops: a ground and a print on it, at most 7 L apart.
-  lawn:[0x5cc78f,0x55be88],lawnLip:0xdcf58c,stitch:0xc3ecae,
+  lawn:[0x5cc78f,0x55be88],lawnLip:0xdcf58c,
   stone:[0xc9ccc2,0xc0c3b8],stoneLip:0xfff1cf,
-  plank:[0xe3a86c,0xd6995c],plankLip:0xffe0ab,
+  plank:[0xe3a86c,0xd6995c],
   path:[0xe2c48e,0xd7b77e],
   // The hem of grass that hangs over a cut, short row and long row.
-  hem:0x1c8268,hemDeep:0x125f58,
+  hem:0x1c8268,
   // Cut land, from the rind to the core.
-  pith:0xffedbd,flesh:0xff9c62,fleshDeep:0xf07f4e,terra:0xc75845,core:0x7d3145,coreDeep:0x4e2136,seed:0x8a3a3f,
-  // The drop, near to far.
-  floor:0x0b4a5c,field:[0x0f5a69,0x12666f,0x177677],fieldPrint:[0x187079,0x1c7d7d,0x2a8f86],
-  hill:[0x15757c,0x1f8d89,0x34a893],hillSide:[0x15727a,0x105f6c,0x0c4f5f],ring:0x8fe0b8,
-  river:0xffeccb,flow:0xffcf9f,bank:0x083c4c,mist:0xb9eedb,
+  pith:0xffedbd,flesh:0xff9c62,fleshDeep:0xf07f4e,terra:0xc75845,core:0x7d3145,coreDeep:0x4e2136,
+  // What a column fades into on its way down. The drop has its own inks, in
+  // render/stage/land/script.js.
+  floor:0x0b4a5c,
   cloud:0xfff6e2,cloudDeep:0xffdcb4,
   // Everything that grows.
   leafDeep:0x137061,leaf:0x2fa37a,leafPale:0x9adf86,lime:0xd2f47c,
-  apricot:0xffbe86,butter:0xffe08f,cream:0xfff0d2,aqua:0xa9e6dc,coral:0xff8a5c,
+  apricot:0xffbe86,butter:0xffe08f,cream:0xfff0d2,coral:0xff8a5c,
   trunk:0x7d3145,wood:0xe0a56b,rope:0xffedbd,
-
-  // Names from the first round, for the modules that still use them.
-  clay:0xff9c62,clayBand:0xf07f4e,clayDeep:0xc75845,
-  pit:0x0f5a69,pitDeep:0x0b4a5c,skyTop:0x86dfd9,skyLow:0xfff6dc,
-  hillNear:0x1f8d89,hillFar:0x34a893,blossom:0xffbe86,blossomPale:0xfff0d2
+  clayBand:0xf07f4e, clayDeep:0xc75845
 };
-
-// Late in the stage the light warms.
-export const keep={skyTop:0x144166,skyLow:0xfff0c4,mist:0x2a6a86,pit:0x0c4f5f,pitDeep:0x083c4c};

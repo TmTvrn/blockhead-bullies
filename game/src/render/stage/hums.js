@@ -22,7 +22,7 @@ const BODY = 1.3;
 // how it is turned, seen from him.
 const HOBBY = {
   hider: { set: [['tally', 1.5, 0, -0.7, -0.35]] },
-  painter: { set: [['easel', -1.5, 0, 0.2, 0.5], ['paintingA', -3.3, 1.5, -4.16, 0], ['paintingB', 0.1, 1.6, -4.16, 0], ['paintingC', 3.2, 1.4, -4.16, 0]], wear: 'beret', hold: 'brush' },
+  painter: { set: [['easel', -1.5, 0, 0.2, 0.5], ['paintingA', -3.3, 1.15, -4.16, 0], ['paintingB', 0.1, 1.25, -4.16, 0], ['paintingC', 3.2, 1.1, -4.16, 0]], wear: 'beret', hold: 'brush' },
   sandwich: { set: [['breadLow', 0, 0.14, 0, 0]], wear: 'bread', cage: 'lunch' },
   waiter: { set: [['deckchair', -1.62, 0, 0.1, 0.5], ['parasol', -2, 0, -0.9, 0], ['drink', -0.9, 0, 1.1, 0]], wear: 'bow', hold: 'fan' },
   anchor: { set: [['shackle', 0, 1.5, 0, 0]] },

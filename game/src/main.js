@@ -91,7 +91,8 @@ function home() {
 
 function takeover() {
   if (!play?.demo) return;
-  if (play.ended) return void enter('valley');
+  // Out of the trailer it goes to the first page, not into the clip.
+  if (play.film) return void enter('valley');
   play.takeover();
   document.body.classList.remove('watching', 'reel');
   audio.play('select');

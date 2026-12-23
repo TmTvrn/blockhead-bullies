@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCourse } from '../src/stage/course.js';
 import { courseKit } from '../src/stage/courseKit.js';
+import { buildIsles } from '../src/stage/courses/isles.js';
+import { Pilot } from '../src/stage/pilot.js';
 import { Stage } from '../src/stage/stage.js';
 import { NONE, block, lab, named, run } from './stageLab.js';
 
@@ -43,4 +45,24 @@ test('a frame turns everything that is put into it', () => {
   const [solid] = kit.course.solids;
   assert.ok(Math.abs(solid.x - 6) < 1e-6 && Math.abs(solid.z + 5) < 1e-6, `${solid.x}, ${solid.z}`);
   assert.equal(solid.top ?? solid.y, 2);
+});
+
+test('the mast line carries him from Sawtooth to the Boiler, which no tour does', () => {
+  const course = buildIsles();
+  const { bell } = course.marks.sawtooth;
+  class Rider extends Pilot {
+    * play() {
+      yield* this.walk(-37, -79);
+      yield* this.ride(this.s.cables[1], 37, -74);
+    }
+  }
+  const s = new Stage(course, { from: bell });
+  s.foes = s.foes.filter((f) => f.kind !== 'bonk');
+  const p = new Rider(s, { from: bell });
+  while (!p.done && s.time < 20) {
+    s.tick(p.read());
+    s.events.length = 0;
+  }
+  assert.ok(p.done && s.hero.state === 'ground' && s.hero.x > 31, `${s.hero.state} at ${s.hero.x.toFixed(1)}`);
+  assert.equal(s.stats.falls, 0);
 });

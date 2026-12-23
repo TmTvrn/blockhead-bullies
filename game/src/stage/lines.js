@@ -10,7 +10,7 @@ export function hook(stage, data) {
   const { path, period = 3, offset = 0 } = data;
   const hold = { kind: 'hook', range: 12, held: false, x: data.x, y: data.y, z: data.z, vx: 0, vz: 0 };
   const thing = { x: data.x, y: data.y, z: data.z, hold, age: 9, reach: 24 };
-  if (path) thing.always = true;
+  if (path) Object.assign(thing, { always: true, hum: 'winch' });
   if (data.after) hold.off = true;
   thing.tick = (s, dt) => {
     // Out of reach until somebody has been beaten for it.
@@ -109,6 +109,8 @@ export function cable(stage, data) {
     // Nobody is helped by the last two metres.
     hold.off = spot.d > 9 || spot.s > length - 5;
     Object.assign(hold, { x: spot.x, y: spot.y, z: spot.z, s: spot.s });
+    // It runs all day. He hears it where he is closest to it.
+    Object.assign(line, { x: spot.x, y: spot.y, z: spot.z, hum: spot.d < 20 ? 'winch' : '', load: h.line?.cable === line && h.state === 'cable' ? 1 : 0 });
   };
   (stage.cables ||= []).push(line);
   return line;

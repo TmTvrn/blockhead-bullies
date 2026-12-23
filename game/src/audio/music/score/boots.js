@@ -26,7 +26,7 @@ const DODGE = `e5:3 f#5:3 c#5:6 -:2 b4:2 | d5:3 e5:3 g5:4 f#5:2 e5:2 c#5:2 | b4:
 const BIG = 'e2:4> -:4 e2:4> -:4 | g2:4> -:4 g2:4> -:4 | a2:4> -:4 a2:4> -:4 | c2:4> -:4 c2:4> -:4 | e2:4> -:4 e2:4> -:4 | g2:4> -:4 g2:4> -:4 | f2:4> -:4 f2:4> -:4 | b2:4> b2:4> b2:8>';
 
 export const boots = {
-  name: 'boots', bpm: 150, key: [4, 'phrygian'], gain: 0.56, swing: 0.05,
+  name: 'boots', bpm: 150, key: [4, 'phrygian'], gain: 0.83, swing: 0.05,
   echo: { steps: 3, again: 0.36, wet: 0.36, top: 2800 },
   levels: { dodge: 0.97 },
   channels: {
@@ -66,7 +66,7 @@ export const boots = {
     chase: {
       bars: 8, chords: 'Em7 | Gm7 | Am7 | Cm6 | Em7 | Gm7 | Fmaj7#11 | B7#5', runs: { play: '0123432101234321 | 2345432123454321' }, chug: BIG, chug2: BIG,
       crew: `-:8 e4:2> e4:2> g4:4> | bb4:8> -:8 | -:8 a4:2> a4:2> c5:4> | eb5:8> -:8 | -:8 e4:2> e4:2> g4:4> | bb4:8>~ d5:8> | c5:4> e5:4> b4:8> | d#5:4> g5:4> a5:8>v`,
-      strings: `b5:12 a5:4 | bb5:8 g5:8 | c6:12 b5:4 | c6:8 a5:8 | b5:12 d6:4 | d6:8 bb5:8 | b5:8 c6:8 | a5:8 g5:8`,
+      strings: `b5:12 a5:4 | bb5:8 g5:8 | c6:12 b5:4 | c6:8 a5:8 | b5:12 d6:4 | d6:8 bb5:8 | b5:8 a5:8 | a5:8 g5:8`,
       bass: `e2:2> e2:2' e2:2' e3:2' e2:2' e2:2' d3:2' b2:2' | g2:2> g2:2' g2:2' g3:2' g2:2' g2:2' f3:2' d3:2' | a2:2> a2:2' a2:2' a3:2' a2:2' a2:2' g3:2' e3:2' | c2:2> c2:2' c2:2' c3:2' c2:2' c2:2' eb3:2' c3:2' | e2:2> e2:2' e2:2' e3:2' e2:2' e2:2' d3:2' b2:2' | g2:2> g2:2' g2:2' g3:2' g2:2' g2:2' f3:2' d3:2' | f2:2> f2:2' f2:2' f3:2' f2:2' f2:2' e3:2' c3:2' | b1:2> b1:2' b1:2' b2:2' d#2:2> g2:2> a2:2> b2:2>`,
       drums: [{ inst: 'kick', hits: 'X.x.X.x.X.x.X.x.' }, { inst: 'snare', hits: '..X...X...X...X.', gain: 0.8, not: [7] }, { inst: 'snare', hits: 'x.x.x.x.xxxxXXXX', bars: [7] }, HAT], yard: YARD[0],
     },
@@ -76,6 +76,6 @@ export const boots = {
       bass: `e2:2> e2:1' e2:1' b2:2 e2:2 d3:2 b2:2 g2:2 e2:2 | e2:2> e2:1' e2:1' c#3:2 e2:2 g2:2 a2:2 b2:2 a2:2 | g2:2> g2:1' g2:1' d3:2 g2:2 f#2:2 d2:2 b1:2 d2:2 | f#2:2> f#2:1' f#2:1' c#3:2 f#2:2 e3:2 c#3:2 a2:2 f#2:2 | c2:2> c2:1' c2:1' g2:2 c2:2 b2:2 g2:2 e2:2 c2:2 | d2:2> d2:1' d2:1' a2:2 d2:2 b2:2 a2:2 f#2:2 d2:2 | e2:2> e2:1' e2:1' b2:2 e2:2 d3:2 b2:2 g2:2 e2:2 | b1:4> d#2:4> f#2:4> a2:4>`,
       drums: [...STOMP, CRASH, { inst: 'tamb', hits: 'o.x.o.x.o.x.o.x.', pan: 0.45 }], yard: YARD[2],
     },
-    gang3: { ...MARCH, crew: GANG, runs: FAST, strings: `b4:16 | c5:16 | e5:16 | d5:8 f5:8 | g5:16 | bb5:8 g5:8 | a5:8 b5:8 | a5:8 d#5:8` },
+    gang3: { ...MARCH, crew: GANG, runs: FAST, strings: `g4:16 | c5:16 | e5:16 | d5:8 f5:8 | g5:16 | bb5:8 g5:8 | a5:8 b5:8 | a5:8 d#5:8` },
   },
 };

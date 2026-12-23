@@ -16,7 +16,7 @@ const RUSH = `b4:2 e5:2 f#5:2 c#5:2 b4:2 e5:2 f#5:2 a5:2 | d5:2 g5:2 a5:2 e5:2 d
 const RUSH_LOW = `e2:2> e2:1 e2:1 e2:2 e2:1 e2:1 e2:2> e2:2 b2:2 d3:2 | g2:2> g2:1 g2:1 g2:2 g2:1 g2:1 g2:2> g2:2 d3:2 f3:2 | bb2:2> bb2:1 bb2:1 bb2:2 bb2:1 bb2:1 bb2:2> bb2:2 f2:2 ab2:2 | a2:2> a2:1 a2:1 a2:2 a2:1 a2:1 b2:2> -:2 b2:2> -:2`;
 
 export const trailer = {
-  name: 'trailer', bpm: 126, key: [4, 'dorian'], swing: 0.08, gain: 0.52, loop: null, levels: { pip: 0.94, pip2: 1.05, king: 0.94, rush: 0.97 }, fixed: { flow: 1, danger: 1, round: 1 },
+  name: 'trailer', bpm: 126, key: [4, 'dorian'], swing: 0.08, gain: 0.85, loop: null, levels: { pip: 0.94, pip2: 1.05, king: 0.94, rush: 0.97 }, fixed: { flow: 1, danger: 1, round: 1 },
   echo: { steps: 3, again: 0.46, wet: 0.5, top: 3200 },
   channels: Object.fromEntries(Object.entries({
     answer, strings, song, songLow, figure, pad, hum, hands, hats, shake, bass, drums, lead, edge, double, crew, crewLow,

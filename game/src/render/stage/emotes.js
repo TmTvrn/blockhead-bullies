@@ -99,7 +99,8 @@ export function makeEmotes({scene,reduce=false}){
     const name=FEELS[e.type];
     if(!name)return;
     const big=e.kind==='bruiser'||e.kind==='blockade'||e.kind==='crane';
-    show(e.foe??near(stage?.foes,e)??near(stage?.hums?.list,e)??e,name,{size:big?2:1});
+    // A machine reaches far, and its feelings live on top of it.
+    show(e.foe??near(stage?.foes,e,big?14:undefined)??near(stage?.hums?.list,e)??e,name,{size:big?2:1});
   }
   function wear(list){
     if(list)for(const f of list){

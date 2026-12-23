@@ -15,7 +15,7 @@ const { sin, cos, PI, min, max, hypot, atan2 } = Math;
 
 // Who stands for each choice, for everybody who cannot read yet.
 const FACES = {
-  valley: ['foe', 'bruiser'], watch: ['pip', 'win'], isles: ['foe', 'rotor'], city: ['foe', 'walker'], arcade: ['foe', 'bonk'], practice: ['foe', 'boing'],
+  valley: ['foe', 'bruiser'], watch: ['pip', 'win'], isles: ['foe', 'queen'], city: ['foe', 'crane'], arcade: ['foe', 'bonk'], practice: ['foe', 'boing'],
   trailer: ['pip', 'flow'], full: ['pip', 'win'],
 };
 const WATCH = ['trailer', 'full', 'back'];
@@ -39,7 +39,7 @@ export function plan(w, h, rows = 6, inset = { top: 0, left: 0, bottom: 0 }) {
   const x = inset.left / u;
   return short
     ? { u, W, H, short, logo: [30 + x, 24, 0.7], menu: { x, y: 282, pitch: 62, hot: 122, size: 0.9 }, hole: [W - 370, H * 0.48, 330, 318], pip: 0.72 }
-    : { u, W, H, logo: [32 + x, 58, 1], menu: { x, y: H * 0.505, pitch: 66, hot: 150, size: 1 }, hole: [W - 450, H * 0.48, 430, 425], pip: 0.92 };
+    : { u, W, H, logo: [32 + x, 58, 1], menu: { x, y: H * 0.505, pitch: 66, hot: 150, size: 1, dent: [22, 34, 40, 24, 36, 28] }, hole: [W - 450, H * 0.48, 430, 425], pip: 0.92 };
 }
 
 export function makeFront(root, { modes, order, best, onStart, onSound, reduce = false, renderer, play = () => {} }) {
@@ -257,8 +257,8 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
     wall.replaceChildren();
     wall.style.cssText = `width:${L.W}px;height:${L.H}px;scale:${L.u}`;
     layers = Object.fromEntries(['under', 'body', 'poster', 'head', 'front', 'fist'].map((n) => [n, el('div', `layer ${n}`, wall)]));
-    // Upright, the column runs over his fist instead of beside it.
-    if (L.tall) layers.front.style.zIndex = 1;
+    // The name in focus is long, his fist is large. The name wins.
+    layers.front.style.zIndex = 1;
     printWall();
     printPip();
     printLogo(layers.front, ...L.logo);

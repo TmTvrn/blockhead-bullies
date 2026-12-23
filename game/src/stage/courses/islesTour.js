@@ -7,7 +7,7 @@ export const legs = [
     p.mark('keep-away');
     yield* p.wait(0.4);
     yield* p.clear(0, -6.4, 7);
-    yield* p.until(free(p, 'Kit'), 3, 'Kit is not free');
+    yield* p.until(free(p, 'Fig'), 3, 'Fig is not free');
     p.mark('stepping stones');
     yield* p.walk(-1, -10);
     yield* p.leap(-2, -19);
@@ -32,7 +32,7 @@ export const legs = [
   function* otto(p) {
     p.mark('pinata');
     yield* p.clear(-38, -77.4, 6);
-    yield* p.until(free(p, 'Otto'), 3, 'Otto is not free');
+    yield* p.until(free(p, 'Bram'), 3, 'Bram is not free');
     p.mark('cable home');
     yield* p.walk(-33.4, -73.4);
     yield* p.ride(thing(p, 'cable')[0], -5, -42);
@@ -70,8 +70,8 @@ export const legs = [
     yield* p.until(() => {
       p.to(40, -88, 0.3);
       p.keys.hand = s.time % 0.4 < 0.01;
-      return free(p, 'Nell')();
-    }, 6, 'Nell is not free');
+      return free(p, 'Olive')();
+    }, 6, 'Olive is not free');
     p.mark('sling home');
     yield* p.walk(40, -80);
     yield* p.sling(s.gates[0]);

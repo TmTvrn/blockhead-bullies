@@ -169,7 +169,7 @@ export function makeFauna({ course, reduce }) {
     },
   };
 
-  function fly(stage, t, dt) {
+  function fly(stage, eye, t, dt) {
     const h = stage.hero;
     lead.fear = max(0, lead.fear - dt);
     lead.joy = max(0, lead.joy - dt);
@@ -193,6 +193,8 @@ export function makeFauna({ course, reduce }) {
       f.x += f.vx * step;
       f.y += f.vy * step;
       f.z += f.vz * step;
+      // Lovely, but not in anybody's face.
+      if (hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) < 7) continue;
       const flap = sin(t * (9 + f.i % 3) + k) * 0.75 + 0.15;
       place(m, f.x, f.y, f.z, max(-0.7, min(0.7, -f.vy * 0.09)), atan2(f.vx, f.vz), max(-0.6, min(0.6, -0.05 * f.vx)), 0.85);
       soup.add(beast('flit'), m);
@@ -213,7 +215,7 @@ export function makeFauna({ course, reduce }) {
       const { x, y, z } = camera.position;
       soup.begin();
       for (const o of list) if (hypot(o.x - x, o.y - y, o.z - z) < FAR[o.kind]) live[o.kind](o, stage, t, dt);
-      if (list.length) fly(stage, t, dt);
+      if (list.length) fly(stage, camera.position, t, dt);
       soup.end();
     },
     event(e) {

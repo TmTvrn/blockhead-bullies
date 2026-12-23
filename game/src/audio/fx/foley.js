@@ -194,6 +194,11 @@ export const FOLEY = {
   // Road, by the mouthful. Heard five times a second, so it is only a biscuit.
   munch: [0.075, 0.24, 6, (k) => { const f = k.rnd(0.85, 1.15); k.thud(0, 100 * f, 0.7, 0.07); k.struck(0, 330 * f, 'stone', 0.9); k.air(0, 0.09, 0.7, [1500 * f, 600], { q: 0.7, rough: 0.9, decay: 3 }); for (let i = 0; i < 4; i++) k.struck(0.02 + 0.1 * k.rnd(0, 1), k.near(700 * f, 0.3), 'stone', 0.4); }],
 
+  // --- Three storeys of hair.
+  gust: [0.15, 1.1, 3, (k) => { k.clip(0, 'slapB', 0.35, 1); swish(k, 0, 1, 1, 260, 2100, 500); k.air(0, 0.9, 0.35, [1500, 4200, 1800], { q: 1.6, attack: 0.08, flutter: 0.4, rate: 11 }); }],
+  hairOff: [0.21, 1.3, 2, (k) => { k.tone(0, 300, 1500, 0.09, 0.7, { attack: 0.002, decay: 1 }); k.struck(0.08, 520, 'hollow', 0.9); k.clip(0.08, 'slapA', 0.35, 1.2); k.thud(0.08, 100, 0.8, 0.12); k.air(0.09, 0.45, 0.4, [3400, 1100], { q: 0.7, decay: 2 }); for (let i = 0; i < 7; i++) k.struck(0.3 + i * 0.09 * (1 - i * 0.05), k.near(2300, 0.2), 'bell', 0.16, { ring: 0.12 }); k.tone(0.3, 760, 300, 0.5, 0.25, { partials: rubber, vib: 0.06, vibRate: 8 }); }],
+  shoe: [0.13, 1, 1, (k) => { for (const [t, f, g] of [[0, 900, 1], [0.2, 760, 0.7], [0.34, 840, 0.45]]) { k.struck(t, f, 'wood', g, { ring: 1.4 }); k.thud(t, 170, 0.4 * g, 0.05); } }],
+
   // --- The hat comes off a hill.
   gale: [0.24, 2.6, 1, (k) => { k.air(0, 0.5, 1.1, [5200, 1500], { q: 0.6, attack: 0.004, decay: 3 }); kick(k, 0.01, 1.2, 0.7); k.thud(0.01, 46, 1.2, 0.6); k.clip(0.01, 'bark', 0.4, 0.55); k.clip(0.06, 'blatLow', 0.35, 0.7); k.air(0.1, 2.4, 0.8, [2400, 900, 300], { q: 0.6, attack: 0.05, decay: 2.4, rough: 0.5 }); }],
   hatSlide: [0.15, 3.6, 1, (k) => { k.creak(0, 2.7, 0.9, [9, 46], 170, 'girder', { ring: 0.5 }); k.air(0, 3.2, 0.6, [200, 520, 160], { q: 0.7, attack: 0.3, decay: 1, rough: 0.8 }); k.tumble(0.3, 12, 2.4, 420, 'girder', 0.3); k.tumble(0.6, 16, 2.4, 1300, 'link', 0.2); k.tone(2.4, 520, 130, 1.1, 0.35, { partials: rubber, attack: 0.1, decay: 1 }); }],

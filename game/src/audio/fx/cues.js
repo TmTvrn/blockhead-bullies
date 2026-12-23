@@ -13,12 +13,12 @@ const isKing = (kind) => kind === 'king' || kind === 'bruiser';
 
 // Wind-ups have to be told apart with eyes shut.
 const WIND = {
-  boing: ['coil'], bonk: ['windup'], timber: ['timber'], saw: ['sawRev'], bomb: ['fuse'], rotor: ['flap'],
+  queen: ['fan'], boing: ['coil'], bonk: ['windup'], timber: ['timber'], saw: ['sawRev'], bomb: ['fuse'], rotor: ['flap'],
   achoo: ['sniff'], blockade: ['windup'], thud: ['coil'], walker: ['far:crane', 1.6], crane: ['far:crane', 1.6], bruiser: ['windup', 1.3], king: ['windup', 1.3],
 };
 const STRIKE = {
   boing: ['boing'], bonk: ['lash'], timber: ['lash'], saw: ['sawGo'], rotor: ['lash'], thud: ['coilDrop'], blockade: ['lash'],
-  conk: ['chainOut'], yoink: ['throw'], bruiser: ['fistOut'], king: ['fistOut'], fist: ['lash'], bomb: ['hop'], crane: ['sweep'],
+  queen: ['sweep'], conk: ['chainOut'], yoink: ['throw'], bruiser: ['fistOut'], king: ['fistOut'], fist: ['lash'], bomb: ['hop'], crane: ['sweep'],
 };
 
 const GAG = {
@@ -282,6 +282,11 @@ export const CUES = {
   crownOff: (a) => { a.hit('pop2', { prio: 6 }); a.hit('fly', { gain: 0.7, bend: 5 }); },
   crownLand: (a) => { a.hit('crown', { tune: [0, 79], gain: 0.7, prio: 7 }); a.hit('dock', { gain: 1.6 }); },
   shriek: (a) => { a.say('queen', 'shriek', { prio: 8, force: true }); a.hit('fan', { delay: 0.1 }); },
+  gust: (a) => { a.hit('gust', { prio: 8, wet: 0.3 }); a.say('queen', 'huff', { gain: 0.8 }); a.duck(0.6, 0.3); },
+  hairOff: (a, e, kind, p) => { a.hit('hairOff', { bend: p * 2 - 3, prio: 9, wet: 0.3 }); a.say('queen', 'shriek', { delay: 0.25, prio: 9, force: true }); a.duck(0.4, 0.8); },
+  // Everything has gone quiet. Then the shoe.
+  shoeOff: (a) => a.hit('fly', { gain: 0.4, bend: 7, carry: 0.2 }),
+  queenDown: (a) => a.hit('shoe', { prio: 8, wet: 0.4, carry: 0.3 }),
   fan: (a, e, kind, p) => a.hit('fan', { prio: 6, gain: p > 1 ? 1.35 : 1 }),
   order: (a) => { a.hit('fan', { prio: 5 }); a.say('queen', 'order', { delay: 0.12 }); },
   bicker: (a) => {

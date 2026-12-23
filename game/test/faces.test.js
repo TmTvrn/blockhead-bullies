@@ -33,7 +33,7 @@ const ACTS={
   bolt:{phases:['laugh','panic','bicker','bonk'],blows:[]},
   crane:{phases:['wind','strike','lift','stuck','free','stomp','roar','reel','haywire'],blows:['']},
   airship:{phases:['roar','wind','hang','hurt','haywire'],blows:[''],ko:[['roar',.5],['haywire',.9]]},
-  muncher:{phases:['roar','walk','spit','edge','topple'],blows:[''],ko:[['walk',.5],['edge',.8]]},
+  muncher:{phases:['roar','walk','spit','edge','topple'],blows:[''],ko:[['edge',.2],['edge',.8]]},
   queen:{phases:['laugh','fan','point','scold','gasp','gone'],blows:[],ko:[['gasp',.5],['scold',.5]]}
 };
 const DIE=[['die',KO.split-.001],['die',KO.split]];

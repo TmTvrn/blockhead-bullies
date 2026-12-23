@@ -4,7 +4,7 @@
 import { octave } from './king.js';
 
 const HELD = { play: 'x---------------', still: true };
-const SONG = `b4:3 a#4:1 b4:4 f#5:8 | -:4 g#5:2 d#5:2 c#5:2 b4:6 | c#5:3 b4:1 c#5:4 g#5:8 | -:4 a#5:2 g#5:2 f#5:2 d#5:6 | b5:3 a#5:1 b5:4 f#6:8 | -:4 g#6:2 f#6:2 d#6:2 b5:6 | c#6:4 b5:4 a5:4 f#5:4 | e5:14 -:2`;
+const SONG = `b4:3 a#4:1 b4:4 f#5:8 | -:4 g#5:2 d#5:2 c#5:2 a#4:6 | c#5:3 b4:1 c#5:4 g#5:8 | -:4 a#5:2 g#5:2 f#5:2 d#5:6 | b5:3 a#5:1 b5:4 f#6:8 | -:4 g#6:2 f#6:2 d#6:2 b5:6 | c#6:4 b5:4 a5:4 f#5:4 | e5:14 -:2`;
 const PIPS = `b4:2 e5:3 f#5:3 c#5:8 | -:16 | -:2 c#5:2 f#5:3 g#5:3 d#5:6 | -:16 | b4:2 e5:3 f#5:3 b5:8 | -:16 | -:16 | -:2 b4:2 e5:3 f#5:3 g#5:6`;
 const CHORDS = 'Emaj9 | F#/E | C#m9 | G#m7 | Amaj9 | G#m7 C#m9@8 | F#m9 A6@8 | E69';
 const GROOVE = [{ inst: 'kick', hits: 'X.....x...x..... | X..x......x..x..' }, { inst: 'snare', hits: '....X..o.o..X..o' }, { inst: 'hat', hits: 'x.oxx.oxx.oxx.o.', pan: 0.3 }, { inst: 'tamb', hits: '..x...x...x...x.', pan: -0.4 }, { inst: 'shaker', hits: 'xoXoxoXoxoXoxoXo', pan: 0.45 }];
@@ -16,7 +16,7 @@ const ALL = { bars: 8, chords: CHORDS, song: SONG, hum: HELD, choir: HELD, pad: 
 const REST = { bars: 8, chords: CHORDS, hum: HELD, pad: HELD, bass: LONG, oom: SNORE, drums: [{ inst: 'cajon', hits: 'x.........x...o.' }, { inst: 'shaker', hits: 'x.oxx.oxx.oxx.ox', pan: 0.4, gain: 0.7 }] };
 
 export const dawn = {
-  name: 'dawn', bpm: 120, key: [4, 'lydian'], gain: 0.62, fixed: { flow: 1, danger: 0, round: 1 },
+  name: 'dawn', bpm: 120, key: [4, 'lydian'], gain: 0.84, fixed: { flow: 1, danger: 0, round: 1 },
   echo: { steps: 3, again: 0.5, wet: 0.55, top: 3400 },
   levels: { quiet: 0.8, quiet2: 0.8 },
   channels: {
