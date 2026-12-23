@@ -1,6 +1,9 @@
 // The two pages that stop the game: Pip leaning in when you pause, and how it
 // went. Both are laid out for lying and standing screens.
-import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, dots, lay, piece, sheet, slip, step, trace, word } from '../../print/press.js';
+import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, sheet, step } from '../../print/ink.js';
+import { dots, piece, trace } from '../../print/paper.js';
+import { lay } from '../../print/texture.js';
+import { slip, word } from '../../print/type.js';
 import { DROP, SLAM, el, makeColumn, pin, put } from '../kit/desk.js';
 import { makeDigits } from '../kit/digits.js';
 import { makePad } from '../input/pad.js';

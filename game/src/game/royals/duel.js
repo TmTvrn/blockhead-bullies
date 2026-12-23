@@ -3,7 +3,7 @@
 // with her dizzy and the bottom box loose.
 import { ease, mix } from '../../core/math.js';
 import { LAUGH } from '../beats.js';
-import { Boing } from '../foes/bullies.js';
+import { Boing } from '../foes/boing.js';
 import { farewell } from '../camera/royalShots.js';
 
 const { sin, cos, hypot, abs, min, max, sqrt, PI } = Math;

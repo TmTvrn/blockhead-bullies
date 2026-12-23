@@ -1,15 +1,17 @@
 // Pip's mark: the ball, two white slashes, the pink bandana with its V. On bells,
 // flags, marbles, buttons. Six flat shapes, so it can be painted, cut or built.
 import * as T from 'three';
+import {ink,pink} from '../core/palette.js';
+import {css} from './ink.js';
 
 const {sin,cos,PI}=Math,TAU=2*PI;
-const black='#14121f',white='#ffffff',pink='#ff2f9a';
+const white=0xffffff;
 const arc=(a0,a1,n,r=1)=>Array.from({length:n+1},(_,i)=>{const a=a0+(a1-a0)*i/n;return [r*cos(a),r*sin(a)];});
 const brow=-.1,dip=-.3,side=Math.asin(brow);
 
 // One unit is the radius of the ball, y up. The top edge of the bandana is his frown.
 export const EMBLEM=[
-  {color:black,points:arc(0,TAU,48).slice(0,-1)},
+  {color:ink,points:arc(0,TAU,48).slice(0,-1)},
   {color:pink,points:[...arc(PI-side,PI*1.36,8,1.03),[0,-1.5],...arc(TAU-PI*.36,TAU+side,8,1.03),[0,dip]]},
   {color:white,points:[[-.74,.4],[-.16,.06],[-.18,-.2],[-.66,-.06]]},
   {color:white,points:[[.74,.4],[.16,.06],[.18,-.2],[.66,-.06]]}
@@ -22,7 +24,7 @@ export function drawEmblem(ctx,x,y,r,{ring=0,ringColor='#fff4df',flat=null}={}){
   if(ring)for(const {points} of EMBLEM.slice(0,2)){path(points);ctx.lineWidth=ring*2/r;ctx.strokeStyle=ringColor;ctx.stroke();}
   for(const [i,{color,points}] of EMBLEM.entries()){
     if(flat&&i>1){ctx.globalCompositeOperation='destination-out';}
-    ctx.fillStyle=flat??color;path(points);ctx.fill();
+    ctx.fillStyle=flat??css(color);path(points);ctx.fill();
   }
   ctx.restore();
 }

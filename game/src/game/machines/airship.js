@@ -1,7 +1,7 @@
 // Pig Iron. A pig full of hot air, with Nut on the pedals and Bolt at the
 // hatch. It is out of reach, but everything it drops can go back up.
 import { ease, mix } from '../../core/math.js';
-import { Boing } from '../foes/bullies.js';
+import { Boing } from '../foes/boing.js';
 import { Foe } from '../foes/foe.js';
 import { Freight } from './freight.js';
 import { farewell } from '../camera/royalShots.js';

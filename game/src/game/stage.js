@@ -4,18 +4,19 @@
 import { clamp01, ease, mix } from '../core/math.js';
 import { CLAP, HEIGHTS, PIP, STEP } from './tuning.js';
 import { Solid, floorAt, rect } from './course/solids.js';
-import {
-  bounce, caughtBlow, clapping, hurt, isFree, makePipState, press, setState, tickPip,
-} from './hero/pip.js';
+import { caughtBlow, clapping, hurt } from './hero/blows.js';
+import { bounce, isFree, makePipState, press, setState } from './hero/body.js';
+import { tickPip } from './hero/pip.js';
 import { launch, makeMitts, sendHome, tickMitts } from './hero/mitts.js';
-import { pickUp, tickHands } from './hero/hands.js';
+import { pickUp } from './hero/carry.js';
+import { tickHands } from './hero/hands.js';
 import { Camera, Rail } from './camera/rail.js';
 import { seek } from './foes/walker.js';
 import { Flow } from './hero/flow.js';
 import { Hums } from './hums/hums.js';
 import { Roam } from './camera/roam.js';
 import { makeFoe } from './foes/roster.js';
-import { makeRules } from './rules.js';
+import { makeRules } from './rules/rules.js';
 import { Things } from './course/things.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math;

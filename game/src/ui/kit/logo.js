@@ -1,5 +1,7 @@
 // The name of the game, in type the bullies cut themselves.
-import { INK, RED, piece, word } from '../../print/press.js';
+import { INK, RED } from '../../print/ink.js';
+import { piece } from '../../print/paper.js';
+import { word } from '../../print/type.js';
 import { el, put } from './desk.js';
 
 export function printLogo(parent, x, y, scale) {

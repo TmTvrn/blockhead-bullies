@@ -1,5 +1,7 @@
 // Where printed sheets become things on the screen. Used by every screen.
-import { INK, brush, dots, piece, step, word } from '../../print/press.js';
+import { INK, brush, step } from '../../print/ink.js';
+import { dots, piece } from '../../print/paper.js';
+import { word } from '../../print/type.js';
 
 export const SLAM = 'cubic-bezier(.2,1.5,.35,1)';
 export const DROP = 'cubic-bezier(.1,.9,.2,1)';

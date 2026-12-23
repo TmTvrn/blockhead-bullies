@@ -2,7 +2,10 @@
 // the size of the screen, and how rough he is allowed to be.
 import { DROP, SLAM, copy, el, mover, put } from '../kit/desk.js';
 import { BULLIES } from '../../game/foes/lineup.js';
-import { GOLD, INK, IVORY, PAPER, RED, brush, dots, lay, piece, setGrain, sheet, slip, step, word } from '../../print/press.js';
+import { GOLD, INK, IVORY, PAPER, RED, brush, setGrain, sheet, step } from '../../print/ink.js';
+import { dots, piece } from '../../print/paper.js';
+import { lay } from '../../print/texture.js';
+import { slip, word } from '../../print/type.js';
 
 const { min, floor } = Math;
 const TIERS = ['Easy', 'Rough', 'Brutal'];

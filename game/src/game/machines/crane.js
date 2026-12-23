@@ -4,7 +4,7 @@ import { clamp01, ease, mix, wrapAngle } from '../../core/math.js';
 import { NECK, REACH, TUB, bend } from './craneShape.js';
 import { Foe, inDisc } from '../foes/foe.js';
 import { Freight } from './freight.js';
-import { riseTo, setState } from '../hero/pip.js';
+import { riseTo, setState } from '../hero/body.js';
 import { farewell } from '../camera/royalShots.js';
 import { eject } from '../royals/helpers.js';
 import { SWING } from '../tuning.js';

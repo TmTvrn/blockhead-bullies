@@ -1,12 +1,21 @@
 // Every bully the stage knows. One line per kind.
-import { Boing, Bomb, Bonk, Imp, Saw, Timber } from './bullies.js';
-import { Achoo, Blockade, Thud } from './builders.js';
+import { Boing } from './boing.js';
+import { Bomb } from './bomb.js';
+import { Bonk } from './bonk.js';
+import { Imp } from './imp.js';
+import { Saw } from './saw.js';
+import { Timber } from './timber.js';
+import { Achoo } from './achoo.js';
+import { Blockade } from './blockade.js';
+import { Thud } from './thud.js';
 import { Walker } from './walker.js';
 import { King } from '../royals/king.js';
 import { Airship } from '../machines/airship.js';
 import { Crane } from '../machines/crane.js';
 import { Muncher } from '../machines/muncher.js';
-import { Conk, Oi, Yoink } from './hires.js';
+import { Conk } from './conk.js';
+import { Oi } from './oi.js';
+import { Yoink } from './yoink.js';
 import { Queen } from '../royals/queen.js';
 import { Helper } from '../royals/helpers.js';
 

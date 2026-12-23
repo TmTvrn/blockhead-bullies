@@ -4,7 +4,7 @@
 import * as T from 'three';
 import {ink,red,blue,gold} from '../../core/palette.js';
 import {clamp01} from '../../core/math.js';
-import {SHOUT} from '../../game/foes/hires.js';
+import {SHOUT} from '../../game/foes/oi.js';
 import {makeMarks} from './marks.js';
 import {makeMotes,DOT,CUBE,GLASS} from './motes.js';
 import {makeBursts} from './burst.js';

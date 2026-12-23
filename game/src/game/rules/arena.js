@@ -1,20 +1,8 @@
-// What a place asks of you. A journey only wants you at the far end. The
-// yard sends rounds of bullies. Practice sends the same one until you have
-// had enough. A rescue wants the Hums out before the boss will see you.
-import { sendHome } from './hero/mitts.js';
-import { setState } from './hero/pip.js';
-import { makeFoe } from './foes/roster.js';
+// The yard sends rounds of bullies, and every one counts for more in a chain.
+import { makeFoe } from '../foes/roster.js';
+import { Given } from './given.js';
 
-const { sin, cos, atan2, hypot, abs, min, max, floor, PI, round: near } = Math;
-
-// Journey: the course and its boss decide everything.
-class Journey {
-  view() {
-    return null;
-  }
-}
-
-// ---- The yard ---------------------------------------------------------------
+const { sin, cos, atan2, hypot, abs, min, max, floor, PI, round } = Math;
 
 const POINTS = {
   boing: 100, bomb: 150, imp: 200, oi: 250, yoink: 250, bonk: 250, saw: 250, achoo: 300, blockade: 300, conk: 300, timber: 350, thud: 200, walker: 1200, king: 5000,
@@ -40,20 +28,7 @@ const swept = (m, f) => {
   return false;
 };
 
-// A bomb goes off, it does not go down. It counts if Pip gave it back.
-class Given {
-  tick({ carry }) {
-    if (carry?.kind === 'bomb') this.foe = carry.foe;
-  }
-
-  back(e) {
-    if (e.type !== 'boom' || !this.foe?.dead) return false;
-    this.foe = null;
-    return true;
-  }
-}
-
-class Arena {
+export class Arena {
   constructor(stage, { rounds, drop = 9, at = { x: 0, y: 0, z: 0 } }) {
     Object.assign(this, { stage, rounds, drop, at, index: 0, wave: -1, phase: 'ready', age: 0, score: 0, chain: 0, best: 0, calm: 0, clean: true, given: new Given() });
   }
@@ -265,7 +240,7 @@ class Arena {
   }
 
   add(points) {
-    this.score += near(points);
+    this.score += round(points);
   }
 
   event(e) {
@@ -295,152 +270,3 @@ class Arena {
     };
   }
 }
-
-// ---- Practice ---------------------------------------------------------------
-
-// The King wants the middle of the floor, and ropes that fit on it.
-const BY = { king: { z: 4, arena: 8.4 } };
-const HOLDING = new Set(['sling', 'tug', 'ride', 'zip', 'press']);
-
-class Spar {
-  constructor(stage, { foe, tier = 1, at = { x: 0, y: 0, z: -4 } }) {
-    Object.assign(this, { stage, foe, at, wait: 0.9, wins: 0, hits: 0, catches: 0, tier, given: new Given() });
-  }
-
-  call(foe, tier = this.tier) {
-    const { stage } = this;
-    this.foe = foe;
-    this.tier = tier;
-    this.wins = this.hits = this.catches = 0;
-    stage.clearShots();
-    for (const f of stage.foes) f.dead = true;
-    stage.boss = null;
-    // Whatever he was holding has just gone.
-    const { hero: h } = stage;
-    h.carry = null;
-    sendHome(stage);
-    if (HOLDING.has(h.state)) setState(h, 'air');
-    this.wait = 0.5;
-  }
-
-  tick(dt) {
-    const { stage, at } = this;
-    const h = stage.hero;
-    this.given.tick(h);
-    if (h.hp > 0 && h.hp < h.max && !(h.inv > 0)) h.hp = h.max;
-    if (stage.foes.some((f) => !f.dead)) return;
-    this.wait -= dt;
-    if (this.wait > 0) return;
-    const o = { ...(this.foe.kind ? this.foe : { kind: this.foe }), ...BY[this.foe.kind || this.foe] };
-    const foe = makeFoe({ yaw: 0, ...o, x: at.x + (o.x || 0), y: at.y + (o.y || 0), z: at.z + (o.z || 0), extra: { tier: this.tier } });
-    foe.born = stage.time;
-    foe.pay = 0;
-    if (foe.solid) stage.solids.push(foe.solid);
-    stage.foes.push(foe);
-    // The grip hangs outside his ropes.
-    for (const g of stage.grips) g.dead = g.off = !!foe.arena;
-    this.wait = 1.4;
-  }
-
-  event(e) {
-    if (e.type === 'ko' || e.type === 'bossKO' || this.given.back(e)) this.wins++;
-    else if (e.type === 'hurt') this.hits++;
-    else if (e.type === 'catch') this.catches++;
-  }
-
-  view() {
-    const { foe, tier, wins, hits, catches } = this;
-    return { kind: 'spar', foe: foe.kind || foe, tier, wins, hits, catches };
-  }
-}
-
-// ---- Rescue -----------------------------------------------------------------
-
-// Free enough Hums and the way to the last one opens. `last` is who has to be
-// beaten there. Then everybody comes back to cheer.
-
-// Off the rails: enough friends open the way to whoever has the key, and after
-// him the place is theirs. Whoever wants everybody home may keep looking.
-class Rescue {
-  constructor(stage, { need, places = [], last }) {
-    Object.assign(this, { stage, need, places, last, open: false, told: false, beaten: false, all: false, cheer: 0 });
-    stage.won ||= {};
-    stage.won.rescue = false;
-  }
-
-  tick(dt) {
-    const { stage } = this;
-    if (this.cheer > 0) {
-      // Nobody cheers under a crane that is still coming down.
-      if (stage.foes.some((f) => f.boss && !f.dead)) this.cheer = max(this.cheer, 0.6);
-      else if ((this.cheer -= dt) <= 0) this.party();
-      return;
-    }
-    if (stage.status !== 'live') return;
-    if (this.beaten && !this.all && stage.freed === stage.hums.total) this.finish(2.2);
-    if (this.open || this.told || stage.freed < this.need) return;
-    this.told = true;
-    // The last one gets his moment first, then everybody looks north.
-    stage.later(1.6, () => {
-      const h = stage.hero;
-      stage.emit({ type: 'gateOpen', x: h.x, y: h.y, z: h.z, power: this.need, moment: stage.course.reveal });
-      stage.later(0.5, () => this.unlock());
-    });
-  }
-
-  unlock() {
-    this.open = this.stage.won.rescue = true;
-  }
-
-  event(e) {
-    if (e.type !== 'ko' && e.type !== 'bossKO' || e.kind !== this.last || this.stage.status !== 'live') return;
-    this.beaten = true;
-    // A machine goes down in pieces and never says who it was.
-    const boss = this.stage.foes.find((f) => f.kind === e.kind && f.place !== undefined);
-    if (boss) this.stage.beaten?.add(boss.place);
-    this.finish(1.4);
-  }
-
-  finish(wait) {
-    this.stage.status = 'won';
-    this.cheer = wait;
-  }
-
-  party() {
-    const { stage } = this;
-    const { ring } = stage.course;
-    this.all = stage.freed === stage.hums.total;
-    if (ring && stage.near(ring, ring.r + 5)) stage.hums.gatherRound(ring);
-    stage.bow();
-    stage.emit({ type: 'win', x: stage.hero.x, y: stage.hero.y, z: stage.hero.z, moment: stage.course.cheer });
-    stage.later(5.2, () => {
-      stage.status = 'win';
-    });
-  }
-
-  save() {
-    return { open: this.open || this.told, beaten: this.beaten, all: this.all };
-  }
-
-  load(k) {
-    this.told = !!k?.open;
-    this.beaten = !!k?.beaten;
-    this.all = !!k?.all;
-    if (this.told) this.unlock();
-  }
-
-  view() {
-    const { stage, need, open, places } = this;
-    const i = stage.camera.zone;
-    const here = places[i];
-    const mine = here ? stage.hums.list.filter((h) => h.data.place === i) : [];
-    return {
-      kind: 'rescue', need, freed: stage.freed, total: stage.hums.total, open, beaten: this.beaten,
-      place: here || '', here: mine.length, home: mine.filter((h) => h.free).length,
-    };
-  }
-}
-
-export const RULES = { journey: Journey, arena: Arena, spar: Spar, rescue: Rescue };
-
-export const makeRules = (stage, data) => new RULES[data?.kind || 'journey'](stage, data || {});

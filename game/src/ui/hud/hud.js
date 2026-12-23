@@ -2,7 +2,9 @@
 // bullies' are red and yellow, and nothing stands in the middle. Every sheet
 // is printed before the picture opens. update() runs every frame and only
 // moves sheets, and only when a value has changed.
-import { DEEP, GOLD, INK, IVORY, PINK, RED, brush, dots, piece, setGrain, sheet, slip, step, trace, type, word } from '../../print/press.js';
+import { DEEP, GOLD, INK, IVORY, PINK, RED, brush, setGrain, sheet, step } from '../../print/ink.js';
+import { dots, piece, trace } from '../../print/paper.js';
+import { slip, type, word } from '../../print/type.js';
 import { DROP, SLAM, copy, el, mover, pin, put } from '../kit/desk.js';
 import { cardLines, makeCards } from './cards.js';
 import { makeDigits } from '../kit/digits.js';

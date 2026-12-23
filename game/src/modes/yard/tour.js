@@ -1,6 +1,6 @@
 // How the pilot fights in the yard: whoever is worth hitting next, with an eye
 // on everybody else, on whatever is spinning, and on the edge.
-import { OFF, small } from '../../game/hero/hands.js';
+import { OFF, small } from '../../game/hero/aim.js';
 import { floorAt } from '../../game/course/solids.js';
 
 const { sin, cos, hypot, abs, min, max } = Math;

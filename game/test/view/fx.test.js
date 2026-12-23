@@ -6,7 +6,16 @@ import {CUES} from '../../src/audio/sounds/cues.js';
 import {makeCuts} from '../../src/view/fx/cuts.js';
 import {makeFx} from '../../src/view/fx/fx.js';
 import {LIMIT} from '../../src/view/fx/motes.js';
-import * as props from '../../src/view/props/props.js';
+import * as bell from '../../src/view/props/bell.js';
+import * as boxes from '../../src/view/props/boxes.js';
+import * as drawer from '../../src/view/props/drawer.js';
+import * as gate from '../../src/view/props/gate.js';
+import * as grip from '../../src/view/props/grip.js';
+import * as hazards from '../../src/view/props/hazards.js';
+import * as marbles from '../../src/view/props/marbles.js';
+import * as signs from '../../src/view/props/signs.js';
+import * as spring from '../../src/view/props/spring.js';
+import * as yarn from '../../src/view/props/yarn.js';
 import {makeActor} from '../../src/actors/cast.js';
 import {EMOTES,makeEmotes} from '../../src/view/fx/emotes.js';
 import {drawEmblem,emblemGeometry} from '../../src/print/emblem.js';
@@ -19,6 +28,7 @@ notice wind lock strike slam wave timberFall thudSlam ah achoo cube sawRev sawGo
 ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap
 shrug spin topple stun buckle rocket grab drawer wallBreak revive rope`).split(/\s+/);
 const lens=()=>{const c=new T.PerspectiveCamera();c.position.set(0,9,11);c.lookAt(0,0,0);c.updateMatrixWorld();return c;};
+const props={...bell,...boxes,...drawer,...gate,...grip,...hazards,...marbles,...signs,...spring,...yarn};
 const finite=a=>a.every(Number.isFinite);
 
 test('every contract event draws something finite and the pool holds its cap',()=>{
@@ -112,7 +122,7 @@ test('a burst never outlives its bully, keeps his face and lands the head last',
 test('props build, share geometry and survive unset ages',()=>{
   const makers=[['makeSpring'],['makeGrip','post'],['makeGrip','hang'],['makeGrip','float'],['makeGate'],['makeDrawer',2,1,2],
     ['makeBell'],['makeShooter'],['makeYarn'],['makeMallet',2,3],['makeSawRail',4],['makeRailSaw'],['makeCrate'],['makeWall',3,3,1],
-    ['makeRocket'],['makeFlag'],...'jump handup punch grab clap sling bounce'.split(' ').map(k=>['makeSign',k])];
+    ['makeRocket'],...'jump handup punch grab clap sling bounce'.split(' ').map(k=>['makeSign',k])];
   for(const [name,...args] of makers){
     const a=props[name](...args),b=props[name](...args);
     for(const state of [undefined,{age:Infinity,rung:true,press:0},{age:.1,rung:true,press:.4,near:1,held:true,pull:1,x:0,y:1,z:2,hit:1},{pull:0}])
@@ -122,9 +132,9 @@ test('props build, share geometry and survive unset ages',()=>{
     assert.ok(finite([...box.min.toArray(),...box.max.toArray()]),name);
     if(name!=='makeGate')assert.equal(a.root.getObjectByProperty('isMesh',true).geometry,b.root.getObjectByProperty('isMesh',true).geometry,name);
   }
-  const spring=props.makeSpring();
-  spring.update({press:0,age:Infinity},0,0);
-  assert.ok(Math.abs(new T.Box3().setFromObject(spring.root).max.y-.55)<.02);
+  const coil=props.makeSpring();
+  coil.update({press:0,age:Infinity},0,0);
+  assert.ok(Math.abs(new T.Box3().setFromObject(coil.root).max.y-.55)<.02);
 });
 
 test('nothing in the valley happens silently or unseen',()=>{

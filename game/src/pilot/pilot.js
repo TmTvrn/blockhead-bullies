@@ -4,7 +4,7 @@
 // tell of whoever is winding up. He presses the same buttons. If a jump is too
 // long or a bully unfair, he falls or bleeds, and the stage test fails. He also
 // plays the demo on the title screen.
-import { OFF, small } from '../game/hero/hands.js';
+import { OFF, small } from '../game/hero/aim.js';
 import { floorAt } from '../game/course/solids.js';
 
 const { sin, cos, hypot, atan2, abs, min, max } = Math;

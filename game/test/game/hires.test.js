@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SHOUT } from '../../src/game/foes/hires.js';
+import { SHOUT } from '../../src/game/foes/oi.js';
 import { lab, named, run } from '../lab.js';
 
 const meet = (kind, gap, more = []) => {

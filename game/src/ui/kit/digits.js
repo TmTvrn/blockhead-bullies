@@ -1,6 +1,7 @@
 // Numbers that change while you play. Every figure is one block of wood type,
 // cut once per style, and a number is set from those blocks when it changes.
-import { getGrain, sheet, brush, stick, word } from '../../print/press.js';
+import { getGrain, sheet, brush, stick } from '../../print/ink.js';
+import { word } from '../../print/type.js';
 
 export function makeDigits({ h, chars = 6, right = false, ...style }) {
   const cut = new Map();

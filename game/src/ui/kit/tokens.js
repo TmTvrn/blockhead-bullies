@@ -1,5 +1,7 @@
 // Small printed things that turn up on more than one screen.
-import { DEEP, INK, IVORY, PINK, brush, dots, piece, sheet, step, trace, word } from '../../print/press.js';
+import { DEEP, INK, IVORY, PINK, brush, sheet, step } from '../../print/ink.js';
+import { dots, piece, trace } from '../../print/paper.js';
+import { word } from '../../print/type.js';
 import { el, pin, put } from './desk.js';
 
 const { cos, sin, PI, min } = Math;

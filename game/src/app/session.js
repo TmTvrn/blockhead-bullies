@@ -207,10 +207,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
 
   function build(of) {
     const c = MODES[of].build();
-    const v = new StageView(renderer, { reduce });
-    v.build(c);
-    v.warm();
-    return { course: c, view: v };
+    return { course: c, view: new StageView(renderer, c, { reduce }) };
   }
 
   function stopBuild() {

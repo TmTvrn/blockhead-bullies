@@ -1,6 +1,9 @@
 // Everything that announces something: places, acts, rounds, villains, and the
 // lettering of the trailer. `board` is the scaled stage they are laid out on.
-import { DEEP, GOLD, INK, IVORY, PAPER, PINK, brush, dots, lay, piece, sheet, slip, step, word } from '../../print/press.js';
+import { DEEP, GOLD, INK, IVORY, PAPER, PINK, brush, sheet, step } from '../../print/ink.js';
+import { dots, piece } from '../../print/paper.js';
+import { lay } from '../../print/texture.js';
+import { slip, word } from '../../print/type.js';
 import { DROP, SLAM, copy, el, pin, put } from '../kit/desk.js';
 import { printLogo } from '../kit/logo.js';
 

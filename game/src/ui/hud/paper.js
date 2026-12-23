@@ -1,7 +1,10 @@
 // Whole-screen paper: the page Pip slams over the picture while a place is
 // being built, the poster a villain arrives on, the last page of the trailer.
 // All of them leave the same way. A fist comes through and the pieces fly.
-import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, clamp, dice, dots, edge, getGrain, lay, piece, setGrain, sheet, slip, step, stick, trace, type, word } from '../../print/press.js';
+import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, clamp, dice, getGrain, setGrain, sheet, step, stick } from '../../print/ink.js';
+import { dots, edge, piece, trace } from '../../print/paper.js';
+import { lay } from '../../print/texture.js';
+import { slip, type, word } from '../../print/type.js';
 
 const { sin, cos, PI, min, max, hypot, abs } = Math;
 const lin = (t, a, b) => clamp((t - a) / (b - a));

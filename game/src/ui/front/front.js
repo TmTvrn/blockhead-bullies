@@ -1,9 +1,10 @@
 // The front door. The bullies have pasted their king over the whole valley and
 // Pip has just come through him. Behind the hole is the live scene; everything
 // else is paper, printed once and moved as sheets.
-import {
-  DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, dice, dots, edge, lay, piece, setGrain, sheet, step, stick, trace, type,
-} from '../../print/press.js';
+import { DEEP, GOLD, INK, IVORY, PAPER, PINK, RED, brush, dice, setGrain, sheet, step, stick } from '../../print/ink.js';
+import { dots, edge, piece, trace } from '../../print/paper.js';
+import { lay } from '../../print/texture.js';
+import { type } from '../../print/type.js';
 import { KEYMAP, makePad } from '../input/pad.js';
 import { DROP, SLAM, copy, el, makeColumn, mover, put } from '../kit/desk.js';
 import { printLogo } from '../kit/logo.js';

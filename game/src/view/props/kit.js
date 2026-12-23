@@ -2,6 +2,7 @@
 // smooth turned ivory and hard bully blocks can share a single mesh.
 import * as T from 'three';
 import {ivory,ink,pink,pinkDeep,red} from '../../core/palette.js';
+import {EMBLEM} from '../../print/emblem.js';
 
 const {PI,sin,cos,hypot,round}=Math;
 export const ivoryShade=0xdccbab;
@@ -130,7 +131,7 @@ export function roundRect(w,h,r){
   return s;
 }
 
-// Cut-paper pictograms. The same little pawn and mittens on every sign.
+// Cut-paper pictograms. The same little Pip and fists on every sign.
 export function pictures({add},z0=0){
   let z=z0;
   const layer=()=>{z+=.004;return z;};
@@ -145,18 +146,11 @@ export function pictures({add},z0=0){
     shape(color,s,x,y,turn);
   }
   const bar=(color,x,y,w,h,turn=0,r=Math.min(w,h)*.49)=>shape(color,roundRect(w,h,r),x,y,turn);
-  function pawn(x,y,s=1,turn=0){
-    const co=cos(turn),si=sin(turn),at=(u,v)=>[x+(u*co-v*si)*s,y+(u*si+v*co)*s];
-    const body=new T.Shape();
-    body.moveTo(-.2*s,-.3*s);
-    body.quadraticCurveTo(-.09*s,-.2*s,-.08*s,.02*s);body.lineTo(.08*s,.02*s);
-    body.quadraticCurveTo(.09*s,-.2*s,.2*s,-.3*s);
-    body.quadraticCurveTo(0,-.36*s,-.2*s,-.3*s);
-    shape(ink,body,x,y,turn);
-    dot(ink,...at(0,.17),.175*s);
-    bar(pink,...at(0,0),.27*s,.085*s,turn);
-    bar(pink,...at(-.17,-.05),.17*s,.07*s,turn+.7);
-    for(const e of [-1,1])dot(ivory,...at(.062*e,.18),.024*s,.055*s,turn);
+  // Pip: the mark he leaves everywhere, on two boots.
+  function pip(x,y,s=1){
+    for(const e of [-1,1])bar(ink,x+.085*e*s,y-.27*s,.13*s,.1*s);
+    const k=.215*s;
+    for(const {color,points} of EMBLEM)poly(color,points.flat().map(v=>v*k),x,y+.07*s);
   }
   function mitt(x,y,s=1,turn=0,flip=1){
     const co=cos(turn),si=sin(turn),at=(u,v)=>[x+(u*co-v*si)*s,y+(u*si+v*co)*s];
@@ -171,5 +165,5 @@ export function pictures({add},z0=0){
     poly(color,[-.055*s,-.17*s,.055*s,-.17*s,.055*s,.01*s,.145*s,.01*s,0,.18*s,-.145*s,.01*s,-.055*s,.01*s],x,y,turn);
   }
   const block=(x,y,s,color=red,turn=0)=>{bar(ink,x,y,s+.05,s+.05,turn,.004);bar(color,x,y,s,s,turn,.004);};
-  return {dot,poly,bar,pawn,mitt,arrow,block};
+  return {dot,poly,bar,pip,mitt,arrow,block};
 }
