@@ -3,95 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Blockhead Bullies • Spring Valley</title>
+<title>Blockhead Bullies</title>
 <!--STYLE-->
 </head>
 <body>
 <main id="cabinet" aria-label="Blockhead Bullies">
-<canvas id="world"></canvas><canvas id="labels" width="1600" height="1000"></canvas>
-<div class="shade" id="shade"></div>
-<div id="home">
-  <div id="record"></div>
-  <h1 aria-label="Blockhead Bullies"><svg id="logo" viewBox="0 0 610 216" aria-hidden="true"></svg></h1>
-  <div class="actions" role="group" aria-label="Choose a mode">
-    <button id="valley" class="gold" data-pitch="Two mittens. One valley. Get your marbles back.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 22 12 6 22Z"/></svg>Play
-    </button>
-    <button id="alley" data-pitch="Fire your fists. Steal back the chorus.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 17 11H7ZM2 14H11V22H2ZM13 14H22V22H13Z"/></svg>Crash Isles
-    </button>
-    <button id="story" data-pitch="Find 24 voices before the city strikes midnight.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M1 22V9H7V22ZM9 22V2H17V22ZM11 5V8H15V5ZM11 11V14H15V11ZM19 22V13H23V22Z"/></svg>City
-    </button>
-    <button id="play" data-pitch="Take on 26 bullies in one high-score run.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 10 1H14L17 4V8L14 11V15H10V11L7 8ZM4 14H8V17H16V14H20L23 18V22H1V18Z"/></svg>Arcade
-    </button>
-    <button id="train" data-pitch="Pick a bully. Learn every tell with unlimited health.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 0H14V3L21 10H24V14H21L14 21V24H10V21L3 14H0V10H3ZM12 6 6 12 12 18 18 12ZM12 9 15 12 12 15 9 12Z"/></svg>Practice
-    </button>
-    <button id="watch" data-pitch="Watch the whole valley. Take over whenever you like.">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M0 12 7 4H17L24 12 17 20H7ZM7 10V14L10 17H14L17 14V10L14 7H10ZM10 10H14V14H10Z"/></svg>Watch demo
-    </button>
-  </div>
-  <div id="pitch" aria-live="polite"></div>
-</div>
-<section id="album" hidden>
-  <div class="bill"><h3><span id="hour">11:59 PM</span> &nbsp; / &nbsp; <span id="saved">0</span> of 24 voices</h3>
-    <h2>The Stolen Chorus</h2>
-    <div id="songs" role="group" aria-label="Rescue route"></div>
-    <button id="finale">Midnight &nbsp; ★ &nbsp; Finale</button>
-  </div>
-  <div class="sleeve"><h3 id="place"></h3><h2 id="goal"></h2><p id="lore"></p></div>
-  <div class="actions"><button class="gold" id="go">Travel</button><button id="replay">Replay</button><button id="listen">Demo</button><button class="back">Back</button></div>
-</section>
-<section id="select" hidden>
-  <h3>Practice &nbsp; / &nbsp; Free play</h3><h2 id="pick"></h2>
-  <button aria-label="Previous fighter" id="prev">◀</button>
-  <button aria-label="Next fighter" id="next">▶</button>
-  <div id="pickTip"></div>
-  <div class="actions"><button id="spar" class="gold">Spar</button><button class="back">Back</button></div>
-</section>
-<section id="hud" hidden>
-  <div class="stats">
-    <div class="life">
-      <span id="chorus" role="img" hidden></span><span id="total" hidden></span>
-      <strong id="pilot">Pip</strong>
-      <div id="health" role="meter" aria-label="Pip health" aria-valuemin="0"></div>
-      <span id="spare" hidden aria-label="Spare heart">♥</span>
-    </div>
-    <div id="route"><span id="round"></span><div id="steps" aria-hidden="true"></div></div>
-    <div class="tally"><span id="score"></span> <span id="unit">PTS</span></div>
-  </div>
-  <div id="brief" hidden>
-    <span id="kit" aria-hidden="true"></span>
-    <div><span>The Crown stole three voices.</span><strong>Free Kit first!</strong></div>
-  </div>
-  <div id="combo"></div>
-  <aside id="prompt" hidden></aside>
-  <div id="boss" hidden><strong>Vertex Bruiser</strong><div id="bar" role="meter" aria-label="Vertex Bruiser health" aria-valuemin="0"><div></div></div><span id="form"></span></div>
-  <div class="guide">
-    <span><kbd>↑←↓→</kbd> Move</span><span id="guard"><kbd>X</kbd> <span id="guardName">Prism</span></span>
-    <span><kbd>C</kbd> Jump</span>
-    <span id="strike"><kbd>V</kbd> <span id="attackName">Shoot</span><span id="ammo"><b></b><b></b></span></span>
-    <span id="camera"><kbd>F</kbd> <span id="viewName">View</span></span>
-  </div>
-  <div id="touch"><button id="touchMap" hidden>Map</button><div id="stick"><div></div></div><button id="jump">Jump</button><button id="punch">Shoot</button><button id="parry">Prism</button></div>
-</section>
-<div id="demoBar" hidden><b>CPU DEMO</b> <button id="take">Take over</button> <button class="back">Exit</button></div>
-<section id="modal" role="dialog" aria-modal="true" aria-labelledby="banner" hidden>
-  <h3 id="result"></h3><h2 id="banner"></h2>
-  <div id="recap"></div>
-  <div id="pauseKeys"></div>
-  <div class="actions"><button id="again" class="gold">Continue</button><button id="reset">Retry</button><button id="menu" class="back">Menu</button></div>
-</section>
-<nav>
-<button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 11h6l8-7v24l-8-7H2z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="3" d="M19 10q6 6 0 12m5-17q11 11 0 22"/></svg></button>
-<button id="pause" title="Pause (Escape)" aria-label="Pause" hidden>Ⅱ</button>
-</nav>
-<div id="error" role="alert" hidden>WebGL 2 is unavailable. Open this file in a browser with hardware acceleration enabled.</div>
+<canvas id="world"></canvas>
+<div id="front"></div>
+<div id="play"></div>
+<div id="touch"></div>
+<div id="error" role="alert" hidden></div>
 </main>
-<div id="stageTouch"></div>
-<div id="curtain" role="status" hidden></div>
 <!--SCRIPT-->
 </body>
 </html>

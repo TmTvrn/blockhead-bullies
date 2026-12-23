@@ -1,10 +1,10 @@
 // Two hands with a life of their own. Each is always in exactly one place:
 // docked beside Pip, flying out, coming home, or holding on to something.
 import { ease, mix } from '../core/math.js';
-import { CLAP, MITT, PIP } from './tuning.js';
+import { CLAP, FLOW, MITT, PIP, RIP } from './tuning.js';
 
 const { sin, cos, atan2, hypot, min, max } = Math;
-const PHASE = { ledge: 'ledge', clap: 'clap', latch: 'latch', post: 'latch', boots: 'latch', under: 'under', hold: 'hold' };
+const PHASE = { ledge: 'ledge', clap: 'clap', latch: 'latch', post: 'latch', boots: 'latch', under: 'under', hold: 'hold', cable: 'latch', rip: 'latch' };
 const at = { x: 0, y: 0, z: 0 };
 
 // A point carried by Pip: `out` to the side, `forward` along his facing.
@@ -59,6 +59,13 @@ export function dropMitts(s, role, target = null) {
   b.post = target.posts[swap ? 0 : 1];
 }
 
+// One hand takes the job, the other comes home.
+export function oneHand(s, m, role, target = null) {
+  for (const o of s.mitts) if (o !== m && o.phase !== 'dock') begin(o, 'back', '', null);
+  m.big = 0;
+  begin(m, PHASE[role], role, target);
+}
+
 export function sendHome(s, now = false) {
   for (const m of s.mitts) {
     if (now) {
@@ -107,7 +114,7 @@ function fly(s, m, dt) {
       m.dz /= n;
     }
   }
-  const step = MITT.speed * dt;
+  const step = MITT.speed * (1 + FLOW.fists * s.flow) * dt;
   m.x += m.dx * step;
   m.y += m.dy * step;
   m.z += m.dz * step;
@@ -115,7 +122,12 @@ function fly(s, m, dt) {
   m.yaw = atan2(m.dx, m.dz);
   m.pitch = Math.asin(max(-1, min(1, m.dy)));
   const hit = s.strike(m, m.big ? 0.92 : MITT.r);
-  if ((hit && (!m.big || hit === 'clink')) || m.dist >= m.range || s.blocked(m)) {
+  // In full flow a fist that has floored somebody keeps going.
+  const last = m.struck.at(-1);
+  const down = !!last && (last.dead || last.doomed);
+  const on = hit === 'hit' && (m.big || (s.run?.tier && down));
+  if (on && down) m.target = null;
+  if ((hit && !on) || m.dist >= m.range || s.blocked(m)) {
     begin(m, 'back', '', null);
   }
 }
@@ -185,6 +197,24 @@ const hold = {
     at.z = t.z - sin(h.yaw) * m.side * 0.16;
     m.yaw = h.yaw;
     if (m.age > 0.17) begin(m, 'back', '', null);
+  },
+  // The fist over the cable, a little ahead of him.
+  cable(s, m) {
+    const l = s.hero.line;
+    at.x = l.x;
+    at.y = l.y;
+    at.z = l.z;
+    m.yaw = s.hero.yaw;
+  },
+  // One hand on either side, then apart. Pip does not have to stand still.
+  rip(s, m) {
+    const t = m.target;
+    const u = ease((m.age - RIP.grip) / (RIP.time - RIP.grip));
+    const out = m.side * ((t.w ?? 1.2) / 2 + 0.7 * u);
+    at.x = t.x + cos(s.hero.ripping?.yaw ?? 0) * out;
+    at.y = t.y;
+    at.z = t.z - sin(s.hero.ripping?.yaw ?? 0) * out;
+    m.yaw = s.hero.ripping?.yaw ?? s.hero.yaw;
   },
   hold(s, m) {
     const h = s.hero;

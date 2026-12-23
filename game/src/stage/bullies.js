@@ -1,5 +1,5 @@
 // The regulars. Each has one move. The first time you meet him it is slow and
-// he is alone.
+// he is alone. From the second tier on he has learned another one.
 import { clamp01, ease, hop, mix, wrapAngle } from '../core/math.js';
 import { HEIGHTS } from './tuning.js';
 import { Foe, inDisc, inLane } from './foe.js';
@@ -8,6 +8,9 @@ import { pickUp } from './hands.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math;
 const under = {};
+
+const SKY = 1.2;
+const DIVE = 1.05;
 
 // A head on a spring. Asleep he is a trampoline. Awake he is a rude one.
 export class Boing extends Foe {
@@ -33,6 +36,10 @@ export class Boing extends Foe {
     if (!this.line && !this.sleep) super.settle(s, dt);
   }
 
+  get lag() {
+    return this.mode === 'sky' ? SKY : 0.29;
+  }
+
   think(s, dt) {
     if (this.press !== undefined) {
       this.press += dt;
@@ -49,17 +56,26 @@ export class Boing extends Foe {
       if (this.p >= 1) this.go('rest', 0.7);
     } else if (this.phase === 'notice' || this.phase === 'rest' || this.phase === 'idle') {
       this.turn(this.toward(h), 9, dt);
-      if (this.p >= 1 && this.floor && this.gap(h) < this.sight + 4 && s.mayAttack(this)) this.tell(s, 0.46 / this.quick);
+      if (this.p >= 1 && this.floor && this.gap(h) < this.sight + 4 && s.mayAttack(this)) {
+        const sky = this.second(s);
+        this.tell(s, (sky ? 0.6 : 0.46) / this.quick, sky ? 'sky' : '');
+      }
     } else if (this.phase === 'wind') {
       this.turn(this.toward(h), 9, dt);
       if (this.p >= 1) this.spring(s);
-    } else if (this.phase === 'strike') this.fly(s, dt);
+    } else if (this.phase === 'strike') this.hopOver(s, dt);
     else if (this.phase === 'recover' && this.p >= 1) this.go('rest', 0.5 / this.quick);
     return undefined;
   }
 
   spring(s) {
     const h = s.hero;
+    if (this.mode === 'sky') {
+      this.jump = { x: this.x, y: this.y, z: this.z, tx: this.x, tz: this.z, locked: false };
+      this.go('strike', SKY);
+      s.emit({ type: 'hop', kind: 'boing', x: this.x, y: this.y, z: this.z, power: 2 });
+      return;
+    }
     const reach = min(this.reach ?? 3, this.gap(h));
     const yaw = this.toward(h);
     let d = reach;
@@ -72,7 +88,47 @@ export class Boing extends Foe {
     s.emit({ type: 'strike', kind: 'boing', x: this.x, y: this.y, z: this.z });
   }
 
-  fly(s) {
+  // Out of the picture, a look round, and down on whoever is under him.
+  dive(s, dt) {
+    const j = this.jump;
+    const h = s.hero;
+    if (this.p < 0.52) {
+      const d = min(7, hypot(h.x - j.x, h.z - j.z));
+      const a = atan2(h.x - j.x, h.z - j.z);
+      const x = j.x + sin(a) * d;
+      const z = j.z + cos(a) * d;
+      if (floorAt(s.solids, x, z, j.y, 0, 0.5, under) && under.y > j.y - 0.6) {
+        j.tx = x;
+        j.tz = z;
+      }
+    } else if (!j.locked) {
+      j.locked = true;
+      s.emit({ type: 'lock', kind: 'boing', x: j.tx, y: j.y, z: j.tz });
+    }
+    const k = min(1, dt * 9);
+    this.x += (j.tx - this.x) * k;
+    this.z += (j.tz - this.z) * k;
+    this.vy = 0;
+    this.y = j.y + 4.6 * (this.p < 0.28 ? ease(this.p / 0.28) : this.p < 0.68 ? 1 : 1 - ((this.p - 0.68) / 0.32) ** 2);
+    if (this.p < 1) return;
+    s.emit({ type: 'slam', kind: 'boing', x: this.x, y: j.y, z: this.z, power: DIVE });
+    this.struckBy = [];
+    this.clobber(s, (f) => inDisc(f, this.x, j.y, this.z, DIVE));
+    if (inDisc(h, this.x, j.y, this.z, DIVE) && s.blow(this, { push: 8 }) === 'caught') return;
+    this.go('recover', 1.05);
+    this.floor = null;
+  }
+
+  marks(m) {
+    const j = this.jump;
+    if (this.phase === 'strike' && this.mode === 'sky') m.disc(j.tx, j.y, j.tz, DIVE, { p: this.p, locked: j.locked });
+  }
+
+  hopOver(s, dt) {
+    if (this.mode === 'sky') {
+      this.dive(s, dt);
+      return;
+    }
     const j = this.jump;
     this.x = j.x + j.dx * this.p;
     this.z = j.z + j.dz * this.p;
@@ -119,6 +175,8 @@ export class Boing extends Foe {
   }
 }
 
+const SWEEP = 2.55;
+
 // A hammer on a spring. Everything about him says "stand somewhere else".
 export class Bonk extends Foe {
   constructor(o) {
@@ -128,7 +186,20 @@ export class Bonk extends Foe {
   // Punches ring off the hammer until he has nailed himself down. Let him
   // miss, or catch the hammer.
   get open() {
-    return this.phase === 'recover' || this.phase === 'stun';
+    return this.soft;
+  }
+
+  // The slam wants a step aside. The sweep comes in at the shins.
+  get asks() {
+    return this.mode === 'sweep' ? 'jump' : 'side';
+  }
+
+  get lag() {
+    return this.mode === 'sweep' ? 0.1 : 0.14;
+  }
+
+  get stuck() {
+    return this.mode !== 'sweep';
   }
 
   guard(s, b) {
@@ -143,7 +214,7 @@ export class Bonk extends Foe {
   // Nailed to the floor by his own hammer, his foot flies up on its spring.
   // The sole has the same badge as every other bounce pad.
   get upended() {
-    return this.phase === 'recover' && this.p > 0.13 && this.p < 0.47;
+    return this.phase === 'recover' && this.stuck && this.p > 0.13 && this.p < 0.47;
   }
 
   pad(out) {
@@ -177,12 +248,25 @@ export class Bonk extends Foe {
         this.turn(this.toward(h), 6, dt);
         if (gap > this.reach + 0.5 && gap < this.sight + 5) this.walk(s, this.toward(h), 2.5 * this.quick, dt);
         if (gap < this.reach + 1.1 && this.floor && abs(h.y - this.y) < 2.6 && s.mayAttack(this)) {
-          this.count = this.twice ? 2 : 1;
+          if (gap < SWEEP + 0.7 && this.second(s, 'side', 'jump')) {
+            this.tell(s, 0.88 / this.quick, 'sweep');
+            break;
+          }
+          this.count = this.twice || this.tier > 2 ? 2 : 1;
           this.tell(s, 0.84 / this.quick);
           this.mark = { x: h.x, z: h.z, locked: false };
         }
         break;
       case 'wind': {
+        if (this.mode === 'sweep') {
+          this.turn(this.toward(h), 6, dt);
+          if (this.p >= 1) {
+            this.go('strike', 0.52);
+            this.struckBy = [];
+            s.emit({ type: 'sweep', kind: 'bonk', x: this.x, y: this.y, z: this.z, power: SWEEP });
+          }
+          break;
+        }
         const m = this.mark;
         if (this.p < 0.62) {
           const a = this.toward(h);
@@ -204,10 +288,21 @@ export class Bonk extends Foe {
         break;
       }
       case 'strike':
+        if (this.mode === 'sweep') {
+          const low = (o) => this.gap(o) < SWEEP + 0.2 && o.y < this.y + 0.62 && o.y > this.y - 0.6;
+          if (this.p > 0.18 && this.p < 0.8) {
+            this.clobber(s, low);
+            if (low(h) && s.blow(this, { push: 9 }) === 'caught') return;
+          }
+          if (this.p >= 1) this.go('recover', 1.5);
+          break;
+        }
         if (this.p > 0.58 && !this.struck) {
           this.struck = true;
           const m = this.mark;
           s.emit({ type: 'slam', kind: 'bonk', x: m.x, y: this.y, z: m.z, power: this.blast });
+          this.struckBy = [];
+          this.clobber(s, (f) => inDisc(f, m.x, this.y, m.z, this.blast));
           if (inDisc(h, m.x, this.y, m.z, this.blast) && s.blow(this, { push: 9 }) === 'caught') return;
           if (this.ring) s.wave(m.x, this.y, m.z, this.ring, 7.6, this);
         }
@@ -225,7 +320,11 @@ export class Bonk extends Foe {
   }
 
   marks(m) {
-    if (this.phase === 'wind') m.disc(this.mark.x, this.y, this.mark.z, this.blast, { p: this.p, locked: this.mark.locked });
+    if (this.mode === 'sweep') {
+      if (this.phase === 'wind' || (this.phase === 'strike' && this.p < 0.8)) {
+        m.disc(this.x, this.y, this.z, SWEEP, { p: this.phase === 'wind' ? this.p : 1, locked: this.phase === 'strike' || this.p > 0.7, jump: true });
+      }
+    } else if (this.phase === 'wind') m.disc(this.mark.x, this.y, this.mark.z, this.blast, { p: this.p, locked: this.mark.locked });
   }
 }
 
@@ -270,7 +369,6 @@ export class Timber extends Foe {
       this.extra.blocks = max(1, this.hp);
       this.extra.drop = 1;
       this.h = 1.15 * this.scale * this.hp;
-      if (this.phase === 'wind') this.go('rest', 0.7);
     }
     return out;
   }
@@ -286,8 +384,16 @@ export class Timber extends Foe {
       case 'idle':
         if (!this.fixed) this.turn(this.toward(h), 2.6, dt);
         if (this.p >= 1 && this.gap(h) < reach + (this.bridge ? 3.4 : 1.2) && abs(h.y - this.y) < 3 && s.mayAttack(this)) this.tell(s, (this.bridge ? 1.45 : 1.2) / this.quick);
+        else if (this.p >= 1 && this.tier > 1 && !this.bridge && !this.fixed && this.extra.blocks > 2 && this.gap(h) < 11 && abs(h.y - this.y) < 1.4 && s.mayAttack(this)) {
+          this.tell(s, 1.05 / this.quick, 'kick');
+        }
         break;
       case 'wind':
+        if (this.mode === 'kick') {
+          if (this.p < 0.72) this.turn(this.toward(h), 3.4, dt);
+          if (this.p >= 1) this.boot(s);
+          break;
+        }
         if (this.p < 0.66 && !this.fixed) this.turn(this.toward(h), 2.6, dt);
         if (this.p >= 1) {
           this.go('strike', 0.42);
@@ -295,7 +401,9 @@ export class Timber extends Foe {
         }
         break;
       case 'strike':
-        if (this.p >= 1) this.crash(s);
+        if (this.p < 1) break;
+        if (this.mode === 'kick') this.go('recover', 0.8);
+        else this.crash(s);
         break;
       case 'down': {
         // A bridge stays down while Pip is on it, and once he is past it.
@@ -312,12 +420,34 @@ export class Timber extends Foe {
     }
   }
 
+  // Out of reach? Then he spends a block of himself. It makes him shorter, and
+  // Pip can catch it.
+  boot(s) {
+    const { yaw } = this;
+    this.hp--;
+    this.extra.blocks = this.hp;
+    this.extra.drop = 1;
+    this.h = 1.15 * this.scale * this.hp;
+    this.go('strike', 0.45);
+    s.emit({ type: 'kick', kind: 'timber', x: this.x + sin(yaw), y: this.y + 0.6, z: this.z + cos(yaw), yaw });
+    s.launch({
+      kind: 'cube', owner: 'foe', from: this, x: this.x + sin(yaw) * 1.1, y: this.y + 0.78, z: this.z + cos(yaw) * 1.1,
+      vx: sin(yaw) * 11, vy: 0, vz: cos(yaw) * 11,
+    });
+  }
+
+  get lag() {
+    return this.mode === 'kick' ? 0.3 : 0.42;
+  }
+
   crash(s) {
     const { yaw } = this;
     const near = 0.575 * this.scale;
     const far = near + this.length;
     const half = 0.575 * this.scale;
     s.emit({ type: 'timberFall', x: this.x + sin(yaw) * far * 0.7, y: this.y, z: this.z + cos(yaw) * far * 0.7, yaw, power: this.length });
+    this.struckBy = [];
+    this.clobber(s, (f) => inLane(f, this.x, this.y, this.z, yaw, near, far, half));
     const got = inLane(s.hero, this.x, this.y, this.z, yaw, near, far, half, 1.15 * this.scale) && s.blow(this, { push: 8 });
     if (got === 'caught') return;
     this.go('down', this.bridge ? 3.4 : 2.4);
@@ -335,6 +465,10 @@ export class Timber extends Foe {
 
   marks(m) {
     if (this.phase !== 'wind') return;
+    if (this.mode === 'kick') {
+      m.lane(this.x + sin(this.yaw) * 0.8, this.y, this.z + cos(this.yaw) * 0.8, this.yaw, 9, 0.95, { p: this.p, locked: this.p > 0.72 });
+      return;
+    }
     const near = 0.575 * this.scale;
     m.lane(this.x + sin(this.yaw) * near, this.y, this.z + cos(this.yaw) * near, this.yaw, this.length, 1.15 * this.scale, { p: this.p, locked: this.p > 0.66 });
   }
@@ -382,6 +516,7 @@ export class Saw extends Foe {
           s.emit({ type: 'sawRev', x: this.x, y: this.y, z: this.z });
           this.path = go;
           this.lock = false;
+          this.encore = this.tier > 1 && !this.patrol;
         }
         break;
       }
@@ -397,6 +532,7 @@ export class Saw extends Foe {
           this.yaw = this.path.yaw;
           this.go('strike', this.path.len / this.speed);
           this.dashed = 0;
+          this.struckBy = [];
           s.emit({ type: 'sawGo', x: this.x, y: this.y, z: this.z, yaw: this.yaw });
         }
         break;
@@ -414,6 +550,7 @@ export class Saw extends Foe {
           s.emit({ type: 'edge', kind: 'saw', x: this.x, y: this.y, z: this.z });
           break;
         }
+        if (!this.patrol) this.clobber(s, (f) => this.gap(f) < this.r + f.r * 0.8 && abs(f.y - this.y) < 1.4);
         if (this.gap(h) < this.r + 0.5 && h.y < this.y + 1.5 && h.y > this.y - 1.2 && s.blow(this, { push: 9 }) === 'caught') break;
         const wall = s.wallAt(this.x + sin(this.yaw) * 0.7, this.y + 0.9, this.z + cos(this.yaw) * 0.7);
         if (this.dashed >= this.path.len || wall) {
@@ -422,8 +559,14 @@ export class Saw extends Foe {
             this.z = pz;
           }
           this.back = !this.back;
-          this.go('recover', this.patrol ? 0.85 : 1.15);
           s.emit({ type: 'sawStop', x: this.x, y: this.y, z: this.z });
+          // Round again before he has even stopped. After that he is spent.
+          if (this.encore && !wall) {
+            this.encore = false;
+            this.tell(s, 0.7, 'back');
+            this.path = this.lane();
+            this.lock = false;
+          } else this.go('recover', this.patrol ? 0.85 : this.mode === 'back' ? 1.5 : 1.15);
         }
         break;
       }
@@ -444,6 +587,8 @@ export class Saw extends Foe {
     if (this.phase === 'wind') m.lane(this.x, this.y, this.z, this.path.yaw, this.path.len, this.half * 2, { p: this.p, locked: this.lock });
   }
 }
+
+const LEAP = 0.85;
 
 // A fuse on legs. Run, or grab him and make him somebody else's problem.
 export class Bomb extends Foe {
@@ -470,11 +615,45 @@ export class Bomb extends Foe {
     if (this.phase !== 'held') super.settle(s, dt);
   }
 
+  get due() {
+    return this.lit && this.phase !== 'held' ? this.fuse : Infinity;
+  }
+
+  // The last second is not for walking.
+  leap(s) {
+    const h = s.hero;
+    const d = min(6, this.gap(h));
+    const a = this.toward(h);
+    const x = this.x + sin(a) * d;
+    const z = this.z + cos(a) * d;
+    if (!floorAt(s.solids, x, z, this.y, 0, 0.6, under) || under.y < this.y - 1) return;
+    this.arc = { x: this.x, y: this.y, z: this.z, tx: x, ty: under.y, tz: z };
+    this.yaw = a;
+    this.fuse = LEAP;
+    this.grab.off = true;
+    this.mode = 'leap';
+    this.go('strike', LEAP);
+    s.emit({ type: 'hop', kind: 'bomb', x: this.x, y: this.y, z: this.z, power: 1 });
+    s.emit({ type: 'lock', kind: 'bomb', x, y: under.y, z });
+  }
+
+  soar() {
+    const { arc } = this;
+    this.x = mix(arc.x, arc.tx, this.p);
+    this.z = mix(arc.z, arc.tz, this.p);
+    this.y = mix(arc.y, arc.ty, this.p) + 2.6 * hop(this.p);
+    this.vx = this.vz = this.vy = 0;
+  }
+
   hit(s, b) {
     if (this.dead || this.ghost) return null;
     this.flash = 1;
     this.lit = true;
     this.fuse = min(this.fuse ?? 1.2, 0.75);
+    if (this.phase !== 'strike') {
+      this.go('wind', 3);
+      this.age = 3 - this.fuse;
+    }
     this.vx = sin(b.yaw) * 11;
     this.vz = cos(b.yaw) * 11;
     this.vy = 4;
@@ -500,11 +679,19 @@ export class Bomb extends Foe {
       }
     }
     if (this.phase === 'held') return;
+    if (this.phase === 'strike') {
+      this.soar();
+      return;
+    }
     if (!this.sense(s) && this.phase !== 'notice') return;
     this.grab.off = false;
     const gap = this.gap(h);
     this.turn(this.toward(h), 5, dt);
     if (this.phase === 'notice' && this.p < 1) return;
+    if (this.lit && this.tier > 1 && this.floor && this.fuse < 1 && this.fuse > 0.75 && gap > 1.6 && gap < 7) {
+      this.leap(s);
+      return;
+    }
     if (!this.lit && gap < 4.2) {
       this.lit = true;
       this.fuse = 2.6;
@@ -524,9 +711,12 @@ export class Bomb extends Foe {
   }
 
   marks(m) {
-    if (this.lit && this.phase !== 'held' && this.fuse < 1.6) m.disc(this.x, this.y, this.z, this.blast, { p: 1 - this.fuse / 1.6, locked: this.fuse < 0.5 });
+    if (this.phase === 'strike') m.disc(this.arc.tx, this.arc.ty, this.arc.tz, this.blast, { p: this.p, locked: true });
+    else if (this.lit && this.phase !== 'held' && this.fuse < 1.6) m.disc(this.x, this.y, this.z, this.blast, { p: 1 - this.fuse / 1.6, locked: this.fuse < 0.5 });
   }
 }
+
+const STAMP = 1.15;
 
 // A beanie with boots. He swoops at your head. His boots are right there.
 export class Rotor extends Foe {
@@ -544,8 +734,52 @@ export class Rotor extends Foe {
 
   settle() {}
 
+  get flies() {
+    return true;
+  }
+
+  get lag() {
+    return this.mode === 'drop' ? 0.3 : 0.32;
+  }
+
   stomp() {
     return { height: 2.4, power: 0 };
+  }
+
+  always() {
+    Object.assign(this.grab, { x: this.x, y: this.y - 0.42, z: this.z });
+  }
+
+  // Straight up over Pip's head, a wave, and then no propeller at all.
+  hover(s, dt) {
+    const h = s.hero;
+    const d = this.path;
+    if (this.p < 0.7) {
+      if (floorAt(s.solids, h.x, h.z, h.y, 0, 0.4, under) && under.y > h.y - 2.5) Object.assign(d, { x: h.x, y: under.y, z: h.z });
+    } else if (!this.lock) {
+      this.lock = true;
+      s.emit({ type: 'lock', kind: 'rotor', x: d.x, y: d.y, z: d.z });
+    }
+    const k = min(1, dt * 7);
+    this.x += (d.x - this.x) * k;
+    this.z += (d.z - this.z) * k;
+    this.y += (d.y + 3.1 - this.y) * k;
+    this.turn(this.toward(h), 5, dt);
+    if (this.p < 1) return;
+    Object.assign(this, { x: d.x, z: d.z, from: { y: this.y } });
+    this.go('strike', 0.3);
+    s.emit({ type: 'foeDrop', kind: 'rotor', x: this.x, y: this.y, z: this.z });
+  }
+
+  stamp(s) {
+    const d = this.path;
+    this.y = mix(this.from.y, d.y, this.p ** 2);
+    if (this.p < 1) return;
+    s.emit({ type: 'slam', kind: 'rotor', x: d.x, y: d.y, z: d.z, power: STAMP });
+    this.struckBy = [];
+    this.clobber(s, (f) => inDisc(f, d.x, d.y, d.z, STAMP));
+    if (inDisc(s.hero, d.x, d.y, d.z, STAMP) && s.blow(this, { push: 8 }) === 'caught') return;
+    this.go('recover', 1.6);
   }
 
   guard() {
@@ -554,13 +788,14 @@ export class Rotor extends Foe {
 
   think(s, dt) {
     const h = s.hero;
-    Object.assign(this.grab, { x: this.x, y: this.y - 0.42, z: this.z });
     if (this.taxi) {
       this.drive(s, dt);
       return;
     }
     const bob = 0.16 * sin(s.time * 3.1 + this.home.x);
-    if (this.phase !== 'strike') {
+    // Down on his boots after a stamp, or on his way there.
+    const low = this.mode === 'drop' && this.phase !== 'rest' && this.phase !== 'idle';
+    if (this.phase !== 'strike' && !low) {
       const k = min(1, dt * 2.2);
       this.y += (this.home.y + bob - this.y) * k;
       if (this.phase !== 'wind') {
@@ -576,12 +811,17 @@ export class Rotor extends Foe {
       case 'idle':
         this.turn(this.toward(h), 5, dt);
         if (this.p >= 1 && this.gap(h) < this.sight + 2 && s.mayAttack(this)) {
-          this.tell(s, 0.85 / this.quick);
+          const drop = this.second(s) && floorAt(s.solids, h.x, h.z, h.y, 0, 0.4, under) && under.y > h.y - 2.5;
+          this.tell(s, (drop ? 1.05 : 0.85) / this.quick, drop ? 'drop' : '');
           this.lock = false;
-          this.path = { yaw: this.toward(h), x: h.x, y: h.y, z: h.z };
+          this.path = { yaw: this.toward(h), x: h.x, y: drop ? under.y : h.y, z: h.z };
         }
         break;
       case 'wind': {
+        if (this.mode === 'drop') {
+          this.hover(s, dt);
+          break;
+        }
         const a = this.toward(h);
         if (this.p < 0.66) this.path = { yaw: a, x: h.x, y: h.y, z: h.z };
         else if (!this.lock) {
@@ -600,6 +840,10 @@ export class Rotor extends Foe {
         break;
       }
       case 'strike': {
+        if (this.mode === 'drop') {
+          this.stamp(s);
+          break;
+        }
         // One long scoop through the spot where Pip stood.
         const f = this.from;
         this.x = f.x + sin(this.path.yaw) * f.d * this.p;
@@ -673,7 +917,9 @@ export class Rotor extends Foe {
   }
 
   marks(m) {
-    if (this.phase === 'wind' && !this.taxi) {
+    if (this.mode === 'drop') {
+      if (this.phase === 'wind' || this.phase === 'strike') m.disc(this.path.x, this.path.y, this.path.z, STAMP, { p: this.phase === 'wind' ? this.p : 1, locked: this.lock });
+    } else if (this.phase === 'wind' && !this.taxi) {
       const d = hypot(this.path.x - this.x, this.path.z - this.z);
       m.lane(this.x, this.path.y, this.z, this.path.yaw, 2 * d + 1.5, 1.5, { p: this.p, locked: this.lock });
     }

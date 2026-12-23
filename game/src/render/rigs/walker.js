@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {classic} from '../../core/palette.js';
-import {PARADE} from '../../combat/fight.js';
+import {PARADE} from './timing.js';
 import {ivory} from '../../core/valley.js';
 import {
   PI,sin,cos,max,min,half,ease,beat,recoil,ink,ramp,shape,linkage

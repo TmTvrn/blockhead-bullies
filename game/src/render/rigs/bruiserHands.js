@@ -198,27 +198,22 @@ export function makeFist(d){
   return root;
 }
 
-// Square-cut battlements on a square band. The origin sits at the brim. The ink
-// line keeps gold off his gold head and the wine cap fills the ring from above.
-export const crownShape=()=>shape('bruiser/crown',({add,box})=>{
-  const w=.47;
-  box(ink,0,.035,0,2*w+.05,.07,2*w+.05);
-  box(wine,0,.13,0,2*w-.1,.16,2*w-.1);
-  const post=(x,z,h,r,lean)=>{
-    const ring=(y,s,k)=>[x*k-s,y,z*k-s, x*k+s,y,z*k-s, x*k+s,y,z*k+s, x*k-s,y,z*k+s];
-    loft(add,same(gold,4),[ring(.07,r,1),ring(h*.62,r*1.08,1+lean*.6),ring(h,r*.2,1+lean)]);
-  };
-  for(const [x,z] of [[0,1],[0,-1],[1,0],[-1,0]]){
-    box(gold,x*(w-.045),.18,z*(w-.045),x?.09:2*w,.25,z?.09:2*w);
-    if(!z)post(x*(w-.05),0,.5,.1,.12);
-  }
-  for(const x of [-1,1])for(const z of [-1,1])post(x*(w-.06),z*(w-.06),.66,.115,.2);
-  // One stone for each half of his paint. Red leads, blue is what a follower sees.
-  for(const [z,c,b] of [[1,red,0xff5a5f],[-1,blue,lit]]){
-    const gem=(s,d)=>[0,.25+s,z*(w+d), s,.25,z*(w+d), 0,.25-s,z*(w+d), -s,.25,z*(w+d)];
-    loft(add,same(gold,4),[gem(.29,-.1),gem(.31,.03)]);
-    loft(add,same(ink,4),[gem(.23,.02),gem(.23,.075)]);
-    loft(add,[b,c,c,b,c],[gem(.18,.06),gem(.09,.14)]);
+// The one every child draws: a band, tall points and a stone in front. Two
+// sizes too big for him. The origin sits at the brim, the ink line keeps gold
+// off his gold head and the wine floor fills the ring from above.
+export const crownShape=()=>shape('bruiser/crown',({box,poly})=>{
+  box(ink,0,.02,0,1,.1,1);
+  box(gold,0,.19,0,1.08,.26,1.08);
+  box(wine,0,.325,0,.86,.02,.86);
+  const points=[-.54,.3,-.63,.78,-.27,.5,0,.95,.27,.5,.63,.78,.54,.3];
+  for(const d of [-1,1]){
+    poly(gold,points,d*.49-.05,.1);
+    poly(gold,points,0,.1,d*.49-.05,0,0,half);
+    // Red leads, blue is what a follower sees.
+    box(ink,0,.22,d*.55,.37,.37,.05,0,0,PI/4);
+    box(d>0?red:blue,0,.22,d*.58,.25,.25,.08,0,0,PI/4);
+    for(const s of [-1,1])box(d>0?blue:red,s*.38,.18,d*.55,.15,.15,.05);
+    box(blue,d*.55,.18,0,.05,.2,.2);
   }
 });
 

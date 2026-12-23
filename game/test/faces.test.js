@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeActor} from '../src/render/cast.js';
-import {KO,roster} from '../src/combat/fight.js';
+import {KINDS,makeActor} from '../src/render/cast.js';
+import {ROSTER} from '../src/stage/roster.js';
+import {KO} from '../src/core/math.js';
 
 function faces(actor){
   const list=[];
@@ -10,11 +11,15 @@ function faces(actor){
 }
 const contour=panel=>panel.geometry.attributes.position.array.join();
 
-test('Every idle face has its own cut, including the two Pole Pals',()=>{
+test('Every bully in the game has a body',()=>{
+  assert.deepEqual(Object.keys(ROSTER).filter(kind=>!KINDS.includes(kind)),[]);
+});
+
+test('Every idle face has its own cut',()=>{
   const signatures=new Set();
-  for(const kind of Object.keys(roster)){
+  for(const kind of KINDS){
     const list=faces(makeActor(kind));
-    assert.equal(list.length,kind==='poles'?2:1,kind);
+    assert.ok(list.length>=1,kind);
     for(const panel of list){
       assert.ok(panel.material.isMeshBasicMaterial,kind);
       assert.ok(!signatures.has(contour(panel)),kind);
@@ -24,7 +29,7 @@ test('Every idle face has its own cut, including the two Pole Pals',()=>{
 });
 
 test('Each actor has distinct attack poses and a two-beat KO on a single face mesh',()=>{
-  for(const kind of Object.keys(roster)){
+  for(const kind of KINDS){
     const actor=makeActor(kind);
     for(const panel of faces(actor)){
       const idle=panel.geometry;

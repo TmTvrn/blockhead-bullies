@@ -149,6 +149,45 @@ export class Pilot {
     return s;
   }
 
+  // Hook after hook. He lets go at the best moment, tucks a hand-up in where
+  // the last flight is long, and is on the next one before he comes down.
+  * hooks(list, x, z, { up = false } = {}) {
+    const { h } = this;
+    for (const hold of list) {
+      yield* this.grab(hold);
+      yield* this.until(() => h.state !== 'zip', 3, 'stuck on the way to a hook');
+      yield* this.until(() => h.state !== 'swing', 4, 'never let go of a hook');
+    }
+    yield* this.glide(x, z, { up });
+  }
+
+  // Up to a cable and along it, over the saws, fist out for anybody in reach.
+  // `off` jumps clear at that distance instead of riding to the end.
+  * ride(line, x, z, { off = Infinity, up = false } = {}) {
+    const { h, s } = this;
+    const end = s.time + 30;
+    if (h.state === 'ground') yield* this.grab(line.hold);
+    while (h.state !== 'cable' || h.line.s < min(off, line.length)) {
+      if (s.time > end) this.fail('never got off the cable');
+      if (h.state === 'fall' || h.state === 'dead') this.fail('lost the cable');
+      this.keys.jumpHeld = h.state === 'air';
+      if (h.state === 'cable') {
+        const { v } = h.line;
+        if (line.saws.some((w) => w.at > h.line.s && w.at - h.line.s < v * 0.24)) this.keys.jump = this.keys.jumpHeld = true;
+      } else if (h.state === 'air') {
+        // Over a saw: stay above the cable and let it come back up to him.
+        const p = line.at(h.line.s + h.age * h.line.v + 3, {});
+        this.to(p.x, p.z);
+        if (h.line.s > line.length - 1 || h.age > 1.2) break;
+      }
+      if (h.state === 'ground') break;
+      yield;
+    }
+    if (h.state === 'cable') this.keys.jump = this.keys.jumpHeld = true;
+    yield;
+    yield* this.glide(x, z, { up });
+  }
+
   // Already in the air: steer until something is underfoot.
   * glide(x, z, { up = false, limit = 5, stop = null } = {}) {
     const { h, s } = this;
@@ -254,6 +293,14 @@ export class Pilot {
       return true;
     }
     return false;
+  }
+
+  // After somebody, but never over an edge for him.
+  stalk(foe) {
+    const { h } = this;
+    const d = this.gap(foe) || 1;
+    const ahead = 0.5 + 0.14 * hypot(h.vx, h.vz);
+    if (h.state !== 'ground' || this.ground(h.x + (foe.x - h.x) / d * ahead, h.z + (foe.z - h.z) / d * ahead)) this.to(foe.x, foe.z);
   }
 
   // Stay inside the ground while backing away from a point.
@@ -402,7 +449,7 @@ export class Pilot {
         if (d > tempt + 0.5) this.to(foe.x, foe.z, 0.9);
         else if (d < tempt - 0.7) this.retreat(foe, 0.8);
         else this.to(foe.x, foe.z, 0.05);
-      } else if (d > range) this.to(foe.x, foe.z, 1);
+      } else if (d > range) this.stalk(foe);
       else {
         this.to(foe.x, foe.z, 0.32);
         if (d < range * 0.5 && foe.kind !== 'bonk') this.retreat(foe, 0.6);

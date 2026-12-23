@@ -10,32 +10,27 @@ import {
 import { launch, makeMitts, sendHome, tickMitts } from './mitts.js';
 import { pickUp, tickHands } from './hands.js';
 import { Camera, Rail } from './camera.js';
-import { Boing, Bomb, Bonk, Rotor, Saw, Timber } from './bullies.js';
-import { Achoo, Blockade, Thud } from './builders.js';
-import { Walker, seek } from './walker.js';
-import { Bruiser } from './bruiser.js';
+import { seek } from './walker.js';
+import { Flow } from './flow.js';
+import { Hums } from './hums.js';
+import { Roam } from './roam.js';
+import { makeFoe } from './roster.js';
+import { makeRules } from './rules.js';
+import { Things } from './things.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, floor, PI } = Math;
-const CAST = {
-  boing: Boing, bonk: Bonk, timber: Timber, saw: Saw, bomb: Bomb, rotor: Rotor,
-  achoo: Achoo, blockade: Blockade, thud: Thud, walker: Walker, bruiser: Bruiser,
-};
 const AWAKE = 27;
 // Pip's win pose expects the crown this many seconds in.
 const CROWN = 1.4;
 const pad = {};
 const under = {};
 
-export const makeFoe = (data) => {
-  const foe = new CAST[data.kind](data);
-  foe.data = data;
-  return foe;
-};
+export { makeFoe };
 
 export class Stage {
   constructor(course, { from = -1, keep = null } = {}) {
     this.course = course;
-    this.rail = course.rail || (course.rail = new Rail(course.route));
+    this.rail = course.roam ? null : course.rail || (course.rail = new Rail(course.route));
     this.time = 0;
     this.freeze = 0;
     this.status = 'live';
@@ -83,16 +78,21 @@ export class Stage {
     this.total = course.marbles.length + this.foes.reduce((n, f) => n + f.pay, 0) + course.crates.length * 2;
     this.targets = [];
     this.holds = [];
+    this.things = new Things(this, course.things);
+    this.hums = new Hums(this, course);
+    this.run = new Flow(this);
+    this.rules = makeRules(this, course.rules);
 
     if (keep) this.restore(keep);
     const spawn = from >= 0 ? this.bells[from].spawn : course.start;
     this.hero = makePipState(spawn);
     this.mitts = makeMitts(this.hero);
-    this.camera = new Camera(this.rail);
+    this.camera = course.roam ? new Roam(course.roam) : new Camera(this.rail);
     this.camera.find(this.hero);
     this.camera.tick(this, STEP);
     this.act = this.actAt(this.camera.spot.s);
     this.populate();
+    this.rules.begin?.();
   }
 
   // Restarting from a bell keeps what was found and what was learned.
@@ -101,6 +101,7 @@ export class Stage {
       gems: this.gems.map((g) => g.taken), bigs: this.bigs.map((g) => g.taken), marbles: this.marbles,
       shooters: this.shooters, learned: this.learned, kos: this.kos, clock: this.clock,
       falls: this.hero.falls || 0, catches: this.hero.catches || 0, hits: this.hero.hits || 0,
+      things: this.things.save(), hums: this.hums.save(), rules: this.rules.save?.(),
     };
   }
 
@@ -113,6 +114,9 @@ export class Stage {
     this.kos = k.kos;
     this.clock = k.clock;
     this.past = k;
+    if (k.things) this.things.load(k.things);
+    if (k.hums) this.hums.load(k.hums);
+    this.rules.load?.(k.rules);
   }
 
   get stats() {
@@ -120,6 +124,7 @@ export class Stage {
     const h = this.hero;
     return {
       time: this.clock, marbles: this.marbles, total: this.total, shooters: this.shooters, kos: this.kos,
+      freed: this.hums.freed, hums: this.hums.total,
       catches: p.catches + (h.catches || 0), falls: p.falls + (h.falls || 0), hits: p.hits + (h.hits || 0),
     };
   }
@@ -209,6 +214,19 @@ export class Stage {
       e.groundY = f && f.y > e.y - 8 ? f.y : e.y - 1;
     }
     this.events.push(e);
+    this.run.event(e);
+    this.hums.event(e);
+    this.things.event(e);
+    this.rules.event?.(e);
+  }
+
+  // How fast and unbroken the run is, 0 to 1.
+  get flow() {
+    return this.run.value;
+  }
+
+  get freed() {
+    return this.hums.freed;
   }
 
   learn(name) {
@@ -243,8 +261,8 @@ export class Stage {
   }
 
   danger(h) {
-    return this.mallets.some((m) => hypot(h.x - m.x, h.z - m.z) < m.len + 1.4 && abs(h.y - m.y) < 2)
-      || this.rails.some((r) => abs(r.now?.x - h.x) < 3.4 && abs(r.now?.z - h.z) < 3.4)
+    return this.mallets.some((m) => !m.dead && hypot(h.x - m.x, h.z - m.z) < m.len + 1.4 && abs(h.y - m.y) < 2)
+      || this.rails.some((r) => !r.dead && abs(r.now?.x - h.x) < 3.4 && abs(r.now?.z - h.z) < 3.4)
       || this.foes.some((f) => !f.dead && f.kind === 'thud' && f.beneath(h, 0.9));
   }
 
@@ -466,6 +484,10 @@ export class Stage {
     this.moveWaves(dt);
     this.collect(dt);
     this.hazards(dt);
+    this.things.tick(dt);
+    this.hums.tick(dt);
+    this.run.tick(dt);
+    this.rules.tick?.(dt);
     this.stageHands(dt);
     if (this.foes.some((f) => f.dead)) {
       for (const f of this.foes) {
@@ -515,6 +537,8 @@ export class Stage {
     for (const w of this.walls) if (!w.dead && this.near(w, 18)) targets.push(w);
     for (const g of this.grips) if (this.near(g, 12)) holds.push(g);
     for (const d of this.drawers) if (!d.open && this.near(d, 9)) holds.push(d.knob);
+    this.things.gather(targets, holds);
+    this.hums.gather(targets, holds);
   }
 
   moveCourse(dt) {
@@ -814,6 +838,7 @@ export class Stage {
     for (const p of this.springs) p.age += dt;
     for (const g of this.grips) g.age += dt;
     for (const m of this.mallets) {
+      if (m.dead) continue;
       m.angle += m.speed * dt;
       if (!live || h.y > m.y + 1.28 || h.y < m.y - 1.2) continue;
       const dx = h.x - m.x;
@@ -830,6 +855,7 @@ export class Stage {
       }
     }
     for (const r of this.rails) {
+      if (r.dead) continue;
       const t = (this.time + r.offset) / r.period;
       const u = 0.5 - 0.5 * cos(t * 2 * PI);
       const l = hypot(r.to.x - r.from.x, r.to.z - r.from.z);
@@ -880,6 +906,8 @@ export class Stage {
   actAt(s) {
     const { acts } = this.course;
     let n = 0;
+    // Off the rails, a place is wherever Pip is closest to.
+    if (!this.rail) return this.camera.zone ?? 0;
     for (let i = 0; i < acts.length; i++) if (s >= this.rail.at[acts[i].at]) n = i;
     return n;
   }
@@ -926,6 +954,8 @@ export class Stage {
     return {
       hp: h.hp, max: h.max, marbles: this.marbles, total: this.total, shooters: this.shooters,
       charged: h.charged / CLAP.charge, carrying: !!h.carry, checkpoint: this.checkpoint, time: this.clock,
+      flow: this.run.value, combo: this.run.combo, freed: this.hums.freed, hums: this.hums.total,
+      mode: this.rules.view?.() || null,
       boss: b ? { name: b.title, hp: b.hp, max: b.max, phase: b.round, open: !!b.open } : null,
     };
   }

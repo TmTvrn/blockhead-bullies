@@ -1,17 +1,32 @@
 import * as T from 'three';
 import {classic} from '../../core/palette.js';
-import {JAB,HOOK} from '../../combat/fight.js';
-import {punchPath,uncoil} from '../crownFx.js';
+import {JAB,HOOK,punchPath,uncoil} from './timing.js';
 import {
   PI,sin,cos,max,min,half,sides,ease,pulse,beat,recoil,ink,joint
 } from './builder.js';
 import {WRIST,crownShape,fistShape,guardShape,grabShape,springGeometry} from './bruiserHands.js';
 import {stageActing} from './bruiserStage.js';
+import {drawnFace,pair} from './limbs.js';
 
 export {makeFist,makeCrown} from './bruiserHands.js';
 export {LANE} from './bruiserStage.js';
 
-const {red,gold}=classic;
+const {red,blue,gold}=classic;
+
+// What only his wife and his bedtime can do to him.
+const royal={
+  love:[
+    ...pair([23,3,43,24,38,36,30,37,23,29,16,37,8,36,3,24]),
+    ...pair([23,10,36,24,33,30,29,30,23,23,17,30,13,30,10,24],red,.004),
+    [ink,[-30,-12,-18,-10,-6,-17,6,-17,18,-10,30,-12,17,-29,-15,-29]]
+  ],
+  bawl:[
+    ...pair([4,10,20,31,42,20,40,10,22,20,8,3]),
+    [ink,[-34,-4,34,-4,42,-46,-42,-46]],
+    ...pair([24,-4,13,-4,18,-15],gold,.004),[red,[-26,-43,26,-43,12,-28,-10,-27],.004]
+  ],
+  meek:[...pair([8,6,8,27,31,27,31,6]),[ink,[-15,-22,15,-22,15,-28,-15,-28]]]
+};
 
 export function buildBruiser(part,body,face){
   const arm=new T.Vector3(),unwind=new T.Quaternion();
@@ -24,7 +39,14 @@ export function buildBruiser(part,body,face){
     box(0xa21831,0,-.07,0,1.26,.042,1.26);
   });
   const head=part(chest,({box})=>box(gold,0,0,0,.775,.775,.775),0,.349,0);
-  const act=face(head,.775);
+  const plain=face(head,.775),bare=head.children[head.children.length-1];
+  const mug=drawnFace(head,.775,.395,'king',royal);
+  const act=mood=>{
+    const own=mood in royal;
+    bare.visible=!own;mug.mesh.visible=own;
+    if(own)mug.wear(mood);
+    else plain(mood);
+  };
   head.rotation.order='YXZ';
   const wings=[];
   for(let i=0;i<4;i++){
@@ -34,6 +56,22 @@ export function buildBruiser(part,body,face){
       poly(red,[-.929,0,.929,0,0,-2.052],-.049,.098);
     },0,-.049,.914));
   }
+  // Ermine is hard to come by on a building site. Hazard tape is not.
+  part(chest,({box})=>{
+    for(const d of sides){
+      box(gold,0,.03,.8*d,2.06,.2,.42);box(gold,.82*d,.03,0,.42,.2,1.3);
+      for(let i=-2;i<3;i++){
+        box(ink,i*.42,.04,.8*d,.13,.21,.44);
+        if(max(i,-i)<2)box(ink,.82*d,.04,i*.42,.44,.21,.13);
+      }
+    }
+  });
+  // Never wider than his shoulders: the triangle has to survive from behind.
+  const cape=part(chest,({poly,box})=>{
+    poly(blue,[-1.02,.05,1.02,.05,.92,-1.6,-.92,-1.6],-.05,.1);
+    poly(gold,[-.92,-1.6,.92,-1.6,.91,-1.84,-.91,-1.84],-.06,.12);
+    for(let i=-2;i<3;i++)box(ink,i*.37,-1.72,0,.13,.14,.14);
+  },0,.02,-1);
   const crown=part(head,()=>{},0,.38);
   crown.geometry=crownShape();
   crown.name='crown';
@@ -49,7 +87,7 @@ export function buildBruiser(part,body,face){
     // The cuff locks over the blue fist on the first guarded frame.
     // Swap the baked shape so the glove still takes one draw and stays
     // a single piece during the final knockout.
-    const bare=fist.geometry=fistShape(d),cuff=guardShape(d),open=grabShape(d);
+    const knuckles=fist.geometry=fistShape(d),cuff=guardShape(d),open=grabShape(d);
     const foot=part(chest,({drum})=>{
       drum(red,0,-.06,0,.18,.23,.27,5);
       drum(ink,0,-.21,0,.2,.2,.06,5);
@@ -58,9 +96,9 @@ export function buildBruiser(part,body,face){
     const spring=part(body,()=>{});
     spring.geometry=springGeometry();
     spring.name=d<0?'jabSpring':'hookSpring';
-    return {d,shoulder,stem,fist,foot,bare,cuff,open,spring};
+    return {d,shoulder,stem,fist,foot,bare:knuckles,cuff,open,spring};
   });
-  const acting=stageActing({body,chest,head,crown,wings,limbs,act});
+  const acting=stageActing({body,chest,head,crown,cape,wings,limbs,act});
   function stance(t,k,p,m,w,c){
     const {mode,anger,roar,tuck}=c, recover=k==='recover';
     // Hit-stop holds the wince at age zero. The second beat can continue

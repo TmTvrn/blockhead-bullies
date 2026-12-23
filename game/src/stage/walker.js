@@ -20,7 +20,7 @@ export class Walker extends Foe {
 
   // Steel shins. He is soft while he cools down, and softer on his knees.
   get open() {
-    return this.phase === 'recover' || this.phase === 'buckle' || this.phase === 'stun';
+    return ['recover', 'buckle', 'stun', 'laugh', 'gasp', 'panic'].includes(this.phase);
   }
 
   guard(s, b) {
@@ -29,6 +29,10 @@ export class Walker extends Foe {
 
   stomp() {
     return { height: 2.2, power: 0 };
+  }
+
+  get lag() {
+    return 0;
   }
 
   foot(i) {

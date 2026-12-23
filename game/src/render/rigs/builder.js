@@ -6,7 +6,7 @@ import {clamp01,ease} from '../../core/math.js';
 export const {ink}=classic;
 export const ice=0x75eaff;
 export const snow=0xf8ffff, mint=0x35e6ca, deep=0x105969, glass=0x092138;
-export const {PI,sin,cos,max,min}=Math, half=PI/2, sides=[-1,1];
+export const {PI,sin,cos,max,min,abs}=Math, half=PI/2, sides=[-1,1];
 export const ramp=clamp01;
 export {ease};
 export const pulse=(p,a=.25,b=.6)=>ease(p/a)*(1-ease((p-b)/(1-b)));

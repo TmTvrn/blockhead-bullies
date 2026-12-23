@@ -19,6 +19,9 @@ import { makeRing } from './ring.js';
 import { dustCastle, makeTrophy, makeScenery } from './scenery.js';
 import { makeSky } from './sky.js';
 import { makeSolid, makeTerrain, setSwap } from './terrain.js';
+import { makeHums } from './hums.js';
+import { makeThingViews } from './things.js';
+import { cache } from '../rigs/builder.js';
 
 const { sin, cos, hypot, min, max, PI, atan2 } = Math;
 const FAR = 58;
@@ -74,6 +77,7 @@ export class StageView {
     this.spare = new Map();
     this.shots = new Map();
     this.debris = [];
+    this.parts = [];
     this.shown = {};
     this.time = 0;
     this.warmth = 0;
@@ -160,6 +164,39 @@ export class StageView {
     this.marbles = makeMarbles(course.marbles.length + 48);
     this.marbles.mesh.castShadow = false;
     scene.add(this.marbles.mesh);
+    const ctx = {
+      scene, renderer: this.renderer, course, lights: this.lights, reduce: this.reduce, eye: this.eye, finish,
+      actor: (kind) => {
+        const a = makeActor(kind);
+        casts(a.root);
+        return a;
+      },
+    };
+    for (const make of [makeThingViews, makeHums]) this.add(make(ctx));
+  }
+
+  // Anything else that is drawn: { root, bind?, update, event?, dispose? }.
+  add(part) {
+    this.parts.push(part);
+    if (part.root && !part.root.parent) this.scene.add(part.root);
+    return part;
+  }
+
+  // Another place is about to be built. Shapes the rigs share stay.
+  dispose() {
+    for (const p of this.parts) p.dispose?.();
+    const shared = new Set(cache.values());
+    const gone = new Set();
+    this.scene.traverse((o) => {
+      if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose();
+      for (const m of [].concat(o.material || [])) gone.add(m);
+      o.shadow?.map?.dispose();
+    });
+    for (const m of gone) {
+      m.map?.dispose();
+      m.dispose();
+    }
+    this.renderer.renderLists.dispose();
   }
 
   // One hidden frame with everything in it. All the shaders the valley needs
@@ -205,6 +242,7 @@ export class StageView {
   // A fresh try. Same valley, everybody back on their feet.
   bind(stage) {
     this.stage = stage;
+    for (const p of this.parts) p.bind?.(stage);
     for (const [foe, actor] of this.actors) this.retire(foe, actor);
     for (const [id, m] of this.shots) this.dropShot(id, m);
     for (const d of this.debris) d.root.removeFromParent();
@@ -404,7 +442,7 @@ export class StageView {
     each(this.walls, stage.walls, () => ({}));
     stage.rails.forEach((r, i) => {
       const [rail, saw] = this.rails[i];
-      rail.root.visible = saw.root.visible = near(r.from);
+      rail.root.visible = saw.root.visible = !r.dead && near(r.from);
       if (saw.root.visible) saw.update({ x: r.at, spin: t * 14 }, t, dt);
     });
     let n = 0;
@@ -512,42 +550,31 @@ export class StageView {
       this.scene.add(root);
       this.debris.push({ root, age: 0, vx: sin(e.yaw) * 6.5 + cos(e.yaw) * 3.2, vy: 8.5, vz: cos(e.yaw) * 6.5 - sin(e.yaw) * 3.2, spin: 9, floor: e.groundY });
     }
+    for (const p of this.parts) p.event?.(e, this.stage);
     if (e.type === 'rope') this.ring?.bump(e.x, e.z, (e.power || 8) / 8);
     this.fx.event(e);
   }
 
-  // Staged pictures. Each one is an eye, a point to look at and a lens.
-  frameShot(stage, kind) {
+  // The last picture. Every other one is a shot for the Director.
+  winShot(stage) {
     const { shot } = this;
     const h = stage.hero;
-    if (kind === 'open') {
-      // Low behind Pip, looking up the whole valley at the castle.
-      shot.set(h.x + 2.6, h.y + 1.05, h.z + 6.4, h.x - 0.4, h.y + 2.7, h.z - 8, this.lens);
-    } else if (kind === 'boss') {
-      // Low over Pip's shoulder: a champion, and his face on the wall above.
-      const b = stage.boss || h;
-      const l = hypot(b.x - h.x, b.z - h.z) || 1;
-      const dx = (b.x - h.x) / l;
-      const dz = (b.z - h.z) / l;
-      shot.set(h.x - dx * 7 + dz * 2.5, h.y + 0.95, h.z - dz * 7 - dx * 2.5, h.x + dx * 12, h.y + 6.4, h.z + dz * 12, 62);
-    } else {
-      // From the boards up past the falling crown to the castle, out cold.
-      // Once it lands, come round to the front of the new king.
-      const t = min(1, h.age / 6);
-      const k = ease((h.age - 2.35) / 1.4);
-      const { keep } = stage.course;
-      // Wide enough for his boots and the top of that face, from anywhere.
-      const top = atan2(keep.y + BROW.y * keep.s - h.y, h.z + 4.5 - keep.z - BROW.z * keep.s);
-      const tilt = (top - 0.11) / 2;
-      shot.set(h.x + mix(1.1, mix(1.8, -1, t), k), h.y + mix(0.42, 0.95, k), h.z + mix(4.5, 5.1, k),
-        h.x - mix(0.3, 0.1, k), h.y + mix(0.42 + Math.tan(tilt) * 4.5, 1.42, k), h.z,
-        mix(min(80, ((top + 0.16) * 180) / PI), 43, k));
-    }
+    // From the boards up past the falling crown to the castle, out cold.
+    // Once it lands, come round to the front of the new king.
+    const t = min(1, h.age / 6);
+    const k = ease((h.age - 2.35) / 1.4);
+    const { keep } = stage.course;
+    // Wide enough for his boots and the top of that face, from anywhere.
+    const top = atan2(keep.y + BROW.y * keep.s - h.y, h.z + 4.5 - keep.z - BROW.z * keep.s);
+    const tilt = (top - 0.11) / 2;
+    shot.set(h.x + mix(1.1, mix(1.8, -1, t), k), h.y + mix(0.42, 0.95, k), h.z + mix(4.5, 5.1, k),
+      h.x - mix(0.3, 0.1, k), h.y + mix(0.42 + Math.tan(tilt) * 4.5, 1.42, k), h.z,
+      mix(min(80, ((top + 0.16) * 180) / PI), 43, k));
     return shot;
   }
 
-  // `cine` is { kind, k }: k 1 is the staged picture, 0 the camera on its rail.
-  look(stage, dt, cine) {
+  // `shot` is an eye, a target, a lens and k: 1 is all shot, 0 the play camera.
+  look(stage, dt, shot) {
     const cam = stage.camera;
     const { camera, eye, reduce } = this;
     cam.eye(eye);
@@ -560,9 +587,9 @@ export class StageView {
     const lens = this.lens + (stage.hero.state === 'fly' ? 7 : 0);
     this.fov = mix(this.fov ?? lens, lens, 1 - Math.exp(-4 * dt));
     let { fov } = this;
-    if (cine?.k > 0) {
-      const k = ease(cine.k);
-      const c = this.frameShot(stage, cine.kind);
+    if (shot?.k > 0) {
+      const { k } = shot;
+      const c = shot;
       x = mix(x, c.x, k);
       y = mix(y, c.y, k);
       z = mix(z, c.z, k);
@@ -594,11 +621,11 @@ export class StageView {
     }
   }
 
-  draw(stage, dt, { cine = null } = {}) {
+  draw(stage, dt, { shot = null } = {}) {
     this.time += dt;
     if (stage.hero.state === 'win') {
       this.won = this.reduce ? 1 : min(1, this.won + dt / 1.15);
-      cine = { kind: 'win', k: this.won };
+      if (stage.course.keep) shot = Object.assign(this.winShot(stage), { k: ease(this.won) });
     }
     const { fx, renderer, scene, camera, lights } = this;
     const h = stage.hero;
@@ -608,9 +635,10 @@ export class StageView {
     this.drawCourse(stage, dt);
     this.drawHero(stage, dt);
     this.drawArena(stage, dt);
+    for (const p of this.parts) p.update(stage, this.time, dt);
     for (const w of stage.waves) fx.wave(w.x, w.y, w.z, w.r, { fade: 1 - ease((w.r / w.limit - 0.8) / 0.2) });
     fx.end();
-    this.look(stage, dt, cine);
+    this.look(stage, dt, shot);
     fx.update(dt, camera);
     const { warmth } = stage.course.acts[stage.act];
     this.warmth += (warmth - this.warmth) * min(1, dt * 0.6);

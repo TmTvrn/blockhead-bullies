@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {classic} from '../../core/palette.js';
 import {registerMask} from '../faces.js';
-import {PI,sin,cos,half,sides,ramp,ease,beat,recoil,ink} from './builder.js';
+import {PI,sin,cos,max,half,sides,ramp,ease,beat,recoil,ink} from './builder.js';
+import {feel,knock,now,span,tumble,wear} from './feel.js';
 import {mix,hop} from '../../core/math.js';
 
 const {red,blue,gold}=classic;
@@ -49,7 +50,8 @@ export function buildTimber(part,body,face){
   const base=new T.Vector3(),step=new T.Vector3(),lie=new T.Vector3(),
     turn=new T.Quaternion(),tip=new T.Quaternion(),spin=new T.Quaternion(),e=new T.Euler();
   return (t,k,p,m,w,c)=>{
-    const wind=k==='wind',strike=k==='strike',down=k==='down',recover=k==='recover',stun=k==='stun';
+    const boot=c.mode==='kick',f=feel(t,k,p,c,{rate:8,size:.6}),what=k==='act'?c.extra.act:'';
+    const wind=k==='wind'&&!boot,strike=k==='strike'&&!boot,down=k==='down',recover=k==='recover',stun=k==='stun';
     const count=Math.max(1,Math.min(4,c.extra.blocks??4)),gone=4-count,nerve=NERVE[count];
     const drop=c.extra.drop||0,fallen=1-drop;
     const back=wind?ease((p-.61)/.2)+.09*beat(p,.75,.84,.86,1):strike?1-ease(p/.4):0;
@@ -60,8 +62,10 @@ export function buildTimber(part,body,face){
     const calm=wind?1-ease(p/.2):strike?0:1;
     // The blend at a phase change must not add a squash to a rigid tower.
     if(!stun&&k!=='die'){body.scale.setScalar(1);body.rotation.set(0,0,0);body.position.y=0;}
+    const look=k==='idle'&&c.extra.calm?now(t,8.2,2.4,2):-1,preen=k==='idle'&&c.extra.calm?now(t,8.2,1.9,5.6):-1;
+    const aim=k==='wind'&&boot?p:-1;
     base.set(0,0,0);turn.identity();
-    let height=0;
+    let height=0,slideLast=0;
     blocks.forEach((b,i)=>{
       b.visible=i>=gone;
       if(!b.visible)return;
@@ -75,6 +79,38 @@ export function buildTimber(part,body,face){
       }
       ax-=back*nerve*(n?.1:.06);
       if(stun)az+=.1*s*sin(p*PI*6-n*1.3);
+      let slide=0,rise=0,spinY=0;
+      if(f.on){
+        // The laugh starts in his boots and climbs. The quiff does the pointing.
+        const h=t*10-n*1.15;
+        rise=.11*max(0,sin(h));az+=.075*sin(h*.5+.6);spinY=.13*sin(h*.5);
+        ax+=boss?.34*(1-f.back)-.3*f.back:.035*(1-f.back)-.03*f.back;
+      }else if(k==='panic'){slide=.05*sin(t*40+n*2.4);if(boss)spinY=f.look*1.3;}
+      else if(k==='fume'){rise=n===0?0:.12*beat(p%.3,.04+n*.02,.1+n*.02,.12+n*.02,.24);az+=.03*sin(t*30+n);}
+      else if(k==='gasp'||k==='notice'){rise=(.1+.16*n/count)*max(0,-f.squash*4)*(n?1:0);if(boss)spinY=f.look;}
+      else if(k==='ouch'){const a=c.extra.from||0,q=beat(p,-.02+n*.04,.1+n*.04,.25,1);az-=.1*q*sin(a);ax+=.1*q*cos(a);}
+      if(what==='poke'){
+        // He has no finger. He has a bottom block.
+        if(!n)slide=.72*beat(p,.36,.5,.55,.76)-.16*span(p,.2,.34,.1);
+        ax+=(boss?.42:.06)*span(p,.3,.75,.16)*(n?1:0);
+      }else if(what){
+        az+=.085*sin(p*PI*2-n*.4);rise=n?.07*(.5-.5*cos(p*PI*4-n*.6)):0;
+        if(boss)ax+=.2*sin(p*PI*2);
+      }
+      if(look>=0&&boss){
+        // Nothing to the left, nothing to the right, nothing behind him either.
+        spinY=1.3*beat(look,.02,.1,.2,.26)-1.3*beat(look,.24,.33,.43,.5)+2*PI*ease((look-.55)/.33);
+        rise=.09*beat(look,.55,.6,.82,.9);
+      }
+      if(preen>=0){
+        const q=beat(preen,n*.09,.12+n*.09,.15+n*.09,.34+n*.09);
+        rise=n?.13*q:0;spinY=(n%2?1:-1)*.25*q;
+      }
+      if(aim>=0){
+        // Weight back, and the bottom block rattles like a loose tooth.
+        if(!n){slide=-.34*ease((aim-.1)/.5)+.05*sin(t*70)*ease((aim-.5)/.2);}
+        else ax+=boss?.3*ease(aim/.3)-.5*ease((aim-.8)/.2):-.05*ease((aim-.1)/.5);
+      }
       if(boss)ax+=.36*alarm+.05*calm*(1+sin(t*.9))*(1-m);
       // After a punch the stack drops in order, bottom block first.
       let gap=0;
@@ -84,12 +120,13 @@ export function buildTimber(part,body,face){
       }
       const [ox,oz,twist]=SLOP[i],kick=loose*(1+1.6*jolt*(n%2?-1:1));
       // Tilt over an edge, like a real block. Nothing sinks into its neighbour.
-      step.set(n?ox*kick:0,gap+H*(sin(Math.abs(ax))+sin(Math.abs(az))),n?oz*kick:0);
+      step.set(n?ox*kick:0,gap+rise+H*(sin(Math.abs(ax))+sin(Math.abs(az))),(n?oz*kick:0)+(n===1?-slideLast:0)+slide);
+      slideLast=slide;
       base.add(step.applyQuaternion(turn));
       turn.multiply(tip.setFromEuler(e.set(ax,0,az)));
       b.position.copy(step.set(0,H,0).applyQuaternion(turn)).add(base);
       base.add(step.set(0,S,0).applyQuaternion(turn));
-      b.quaternion.copy(turn).multiply(tip.setFromAxisAngle(Y,twist*loose));
+      b.quaternion.copy(turn).multiply(tip.setFromAxisAngle(Y,twist*loose+spinY));
       let squash=0,seated=1;
       if(fall){
         // Rigid topple over the front bottom edge.
@@ -115,7 +152,13 @@ export function buildTimber(part,body,face){
       b.position.y-=squash*H+height*seated;
       height+=squash*S;
     });
-    act(alarm>.1?'shock':wind?(p<.6?'smug':p<.8?'shock':'grit'):strike?'bellow':
+    if(k==='die'){
+      // The stack goes every way at once and the head drops straight down.
+      blocks.forEach((b,i)=>{if(i<3)b.position.x+=(i%2?1:-1)*.9*p*(i+1)*.5;});
+      tumble(body,p,c,S*count,.32);
+    }else if(k==='idle'||f.mood||what)wear(body,f,k==='ouch'?0:.2);
+    act(f.mood?f.mood:what?(what==='poke'?(p>.4&&p<.8?'haha':'smug'):p<.5?'smug':'haha'):aim>=0?(p<.5?'smug':'angry'):boot&&k==='strike'?'bellow':
+      look>=0?(look<.5?'angry':'shock'):preen>=0?'smug':alarm>.1?'shock':wind?(p<.6?'smug':p<.8?'shock':'grit'):strike?'bellow':
       down?(p<.5?'dazed':'angry'):recover?(p<.7?'grit':'idle'):stun?'dazed':'idle');
   };
 }

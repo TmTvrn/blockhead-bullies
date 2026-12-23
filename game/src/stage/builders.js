@@ -21,6 +21,10 @@ export class Blockade extends Foe {
     };
   }
 
+  get lag() {
+    return 0.2;
+  }
+
   guard(s, b) {
     if (!this.extra.door) return false;
     // From behind he is just a man in his underwear.
@@ -45,22 +49,29 @@ export class Blockade extends Foe {
     s.emit({ type: 'doorOff', x: this.x + sin(this.yaw) * out, y: this.y + 1.11, z: this.z + cos(this.yaw) * out, yaw: this.yaw, foe: this });
   }
 
-  think(s, dt) {
+  // Busy laughing is a fine time to lose a door.
+  always(s) {
     this.world = s;
+    const { grab } = this;
+    const sx = sin(this.yaw);
+    const cz = cos(this.yaw);
+    Object.assign(grab, { x: this.x + sx * 1.13, y: this.y + 1.02, z: this.z + cz * 1.13 });
+    grab.front.x = -sx;
+    grab.front.z = -cz;
+    if (this.extra.door && this.phase !== 'tug' && s.hero.state === 'tug' && s.hero.tugging.target === grab) this.go('tug');
+  }
+
+  think(s, dt) {
     const h = s.hero;
     const sx = sin(this.yaw);
     const cz = cos(this.yaw);
     const { grab } = this;
-    Object.assign(grab, { x: this.x + sx * 1.13, y: this.y + 1.02, z: this.z + cz * 1.13 });
-    grab.front.x = -sx;
-    grab.front.z = -cz;
     if (this.phase === 'bare') {
       this.extra.since += dt;
       this.panic(s, dt);
       return;
     }
     if (h.state === 'tug' && h.tugging.target === grab) {
-      if (this.phase !== 'tug') this.go('tug', 1);
       this.x += (h.x - this.x) * dt * 0.3;
       this.z += (h.z - this.z) * dt * 0.3;
       return;
@@ -80,7 +91,7 @@ export class Blockade extends Foe {
       case 'walk':
         this.turn(this.toward(h), 2.5, dt);
         if (this.p < 1 && this.phase !== 'idle') break;
-        if (this.rush && gap > 3.2 && gap < this.sight + 3 && facing < 0.3 && s.mayAttack(this)) {
+        if ((this.rush || (this.tier > 1 && !this.post)) && gap > 3.2 && gap < this.sight + 3 && facing < 0.3 && s.mayAttack(this)) {
           this.charge = min(9, gap + 2.5);
           this.tell(s, 0.85 / this.quick);
         } else if (gap < 2.7 && facing < 0.7 && s.mayAttack(this)) {
@@ -135,6 +146,9 @@ export class Blockade extends Foe {
   }
 }
 
+const ONE = [0];
+const FAN = [-0.46, 0, 0.46];
+
 // Bless him. He sneezes blocks.
 export class Achoo extends Foe {
   constructor(o) {
@@ -153,7 +167,8 @@ export class Achoo extends Foe {
         if (this.p >= 1 && gap < this.sight + 4 && this.sees(h) && (this.fixed || s.mayAttack(this))) {
           this.left = this.volley;
           this.sniff = 0;
-          this.tell(s, 1.15 / this.quick);
+          this.prey = h;
+          this.tell(s, 1.15 / this.quick, !this.fixed && this.second(s) ? 'fan' : '');
         }
         break;
       case 'wind': {
@@ -180,6 +195,10 @@ export class Achoo extends Foe {
     }
   }
 
+  get lag() {
+    return max(0, this.gap(this.prey ?? this) - 2) / this.shot;
+  }
+
   sees(h) {
     return !this.fixed || abs(wrapAngle(this.toward(h) - this.yaw)) < 0.6;
   }
@@ -188,15 +207,25 @@ export class Achoo extends Foe {
     const { yaw } = this;
     this.go('strike', this.left > 1 ? 0.24 : 0.45);
     s.emit({ type: 'achoo', x: this.x + sin(yaw) * 1.3, y: this.y + 1, z: this.z + cos(yaw) * 1.3, yaw });
-    s.launch({
-      kind: 'cube', owner: 'foe', from: this, x: this.x + sin(yaw) * 1.7, y: this.y + 0.82, z: this.z + cos(yaw) * 1.7,
-      vx: sin(yaw) * this.shot, vy: 0, vz: cos(yaw) * this.shot,
-    });
+    for (const a of this.spread) {
+      s.launch({
+        kind: 'cube', owner: 'foe', from: this, x: this.x + sin(yaw + a) * 1.7, y: this.y + 0.82, z: this.z + cos(yaw + a) * 1.7,
+        vx: sin(yaw + a) * this.shot, vy: 0, vz: cos(yaw + a) * this.shot,
+      });
+    }
+  }
+
+  // A shaken head sprays. There is room for one Pip between two cubes.
+  get spread() {
+    return this.mode === 'fan' ? FAN : ONE;
   }
 
   marks(m) {
     if (this.phase === 'wind') {
-      m.lane(this.x + sin(this.yaw) * 1.4, this.y, this.z + cos(this.yaw) * 1.4, this.yaw, this.fixed ? this.sight : min(this.sight, 12), 0.95, { p: this.p, locked: this.p > 0.76 });
+      for (const a of this.spread) {
+        const yaw = this.yaw + a;
+        m.lane(this.x + sin(yaw) * 1.4, this.y, this.z + cos(yaw) * 1.4, yaw, this.fixed ? this.sight : min(this.sight, a ? 9 : 12), 0.95, { p: this.p, locked: this.p > 0.76 });
+      }
     }
   }
 }
@@ -233,6 +262,10 @@ export class Thud extends Foe {
     const { solid } = this;
     const before = this.y;
     this.extra.rider = h.floor === solid;
+    // He cannot leave his post, but he can enjoy the view.
+    if (h.state === 'hurt' && s.near(this, 14)) this.fun = 1.6;
+    this.fun = max(0, (this.fun || 0) - dt);
+    this.extra.joy = min(1, this.fun * 4);
     switch (this.phase) {
       case 'idle': {
         // On a beat he keeps time for you. Otherwise he waits for company.

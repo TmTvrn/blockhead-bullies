@@ -113,6 +113,8 @@ const gasps=[
   [-19,-13,-9,-8,-2,-16,8,-10,19,-16,8,-34,-7,-32]
 ];
 const howl=[-41,-6,-26,-10,-17,-23,-9,-13,9,-13,18,-22,26,-10,41,-6,30,-33,12,-44,0,-37,-12,-44,-30,-33];
+const guffaw=[-39,-5,-22,-9,0,-6,22,-9,39,-5,31,-30,14,-46,-12,-46,-29,-32];
+const yawn=[-13,-10,1,-5,14,-11,19,-28,9,-45,-8,-45,-18,-29];
 const roar=[-37.4,-9,-23.7,-4.8,0,-13.4,23.7,-4.8,37.4,-9,26.9,-37.5,0,-44.7,-26.9,-37.5];
 
 // Death Roll's two skulls keep their separate hinged jaws. The eye cuts
@@ -140,10 +142,11 @@ export function drawFace(poly,id,mood,ink,gold){
     let cut=resting;
     if(fired)cut='fire';
     else if(knock)cut='cross';
-    else if(mood==='blink')cut='shut';
+    else if(mood==='blink'||mood==='yawn'||mood==='sniff')cut='shut';
     else if(mood==='wink'&&s===side)cut='pinch';
     else if(mood==='grit'||mood==='angry')cut=tense[index];
-    else if(mood==='chuckle')cut='laugh';
+    else if(mood==='chuckle'||mood==='haha')cut='laugh';
+    else if(mood==='sleepy')cut=s===side?'shut':'low';
     else if(mood==='smug')cut=s===side?'arch':'low';
     else if(mood==='dazed')cut=s===side?(gasp===1?'shut':'pinch'):gasp===2?'low':gasp===3?'peak':'drop';
     else if(mood==='stun')cut='wince';
@@ -164,6 +167,11 @@ export function drawFace(poly,id,mood,ink,gold){
     if(id==='bruiser'||id==='vault')mouth=howl;
     else y=1.32;
     tilt=.061*side;
+  }else if(mood==='haha'){
+    // Wide open, tongue of gold: two teeth left hanging from the top.
+    mouth=id==='achoo'?teeth:guffaw;y=id==='achoo'?1.3:1;tilt=.05*side;
+  }else if(mood==='yawn'){
+    mouth=id==='achoo'?teeth:yawn;
   }else if(mood==='chatter'){
     y=1.29;tilt=.056;
   }else if(mood==='grit'||mood==='stun'){
@@ -174,5 +182,6 @@ export function drawFace(poly,id,mood,ink,gold){
     tilt=-.102*side;
   }
   poly(ink,mouth.map((n,i)=>i%2?((n+20)*y-20+mouth[i-1]*tilt)*.01:n*x*.01));
+  if(mood==='haha'&&id!=='achoo')for(const d of [-1,1])poly(gold,[d*.02,-.075+d*tilt*.02,d*.13,-.085,d*.12,-.18,d*.03,-.17],.003);
   if(mood==='bellow')for(const d of [-1,1])poly(gold,[d*.263,-.064,d*.18,-.103,d*.21,-.237],.003);
 }

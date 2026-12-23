@@ -98,7 +98,8 @@ test('props build, share geometry and survive unset ages',()=>{
 test('nothing in the valley happens silently or unseen',()=>{
   const said=new Set();
   const dir=new URL('../src/stage/',import.meta.url);
-  for(const file of readdirSync(dir)){
+  for(const file of readdirSync(dir,{recursive:true})){
+    if(!file.endsWith('.js'))continue;
     const text=readFileSync(new URL(file,dir),'utf8');
     for(const [,name] of text.matchAll(/type: '([a-zA-Z]+)'/g))said.add(name);
     for(const [,a,b] of text.matchAll(/type: [^,]*\? '([a-zA-Z]+)' : '([a-zA-Z]+)'/g))said.add(a).add(b);

@@ -1,4 +1,3 @@
-@import './playbill.css';
 @import './stage.css';
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--ink:#1e1031;--mint:#74ffe2;--gold:#ffe438;--cream:#fff5cb;color:var(--cream);background:#130e22;font-family:"Arial Black","Avenir Next",Arial,sans-serif;font-weight:950;text-transform:uppercase}

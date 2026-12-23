@@ -1,7 +1,9 @@
 import * as T from 'three';
 import {classic} from '../../core/palette.js';
+import {hop} from '../../core/math.js';
 import {registerMask} from '../faces.js';
 import {PI,sin,cos,half,ramp,ease,beat,recoil,ink} from './builder.js';
+import {feel,knock,now,span,tumble,wear} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -44,6 +46,7 @@ export function buildBoing(part,body,face){
   spring.matrixAutoUpdate=false;
   return (t,k,p,m,w,c)=>{
     const sleep=k==='sleep',strike=k==='strike',recover=k==='recover',squash=k==='squash',wind=k==='wind';
+    const sky=strike&&c.mode==='sky',f=feel(t,k,p,c,{rate:13});
     const breath=.5-.5*cos(t*1.9);
     let coil=REST,lift=0,fat=0,nod=0,tilt=0,turn=0,kick=0,mood='idle';
     if(sleep){
@@ -56,7 +59,15 @@ export function buildBoing(part,body,face){
       const q=ease((p-.1)/.6);
       coil+=.05*beat(p,0,.1,.12,.3)-.29*q+.012*sin(p*70)*q;
       fat=.13*q;nod=-.2*q;
+      if(c.mode==='sky'){coil-=.06*q;fat+=.12*q;nod-=.5*q;}
       mood=p<.2?'shock':'grit';
+    }else if(sky){
+      // Up like a cork, a look down, then foot first.
+      const go=beat(p,0,.06,.16,.3),fall=ease((p-.7)/.1),peek=span(p,.3,.7);
+      coil+=.75*go-.12*peek+.45*fall;fat=-.2*go+.1*peek-.1*fall;
+      nod=.55*peek+.1*fall;turn=.7*sin(p*24)*peek*(1-fall);kick=.5*go-.5*peek;
+      tilt=.12*sin(p*30)*peek;
+      mood=p<.3?'haha':p<.7?'smug':'bellow';
     }else if(strike){
       const long=beat(p,0,.17,.26,.52),tuck=beat(p,.24,.5,.6,.86),reach=ease((p-.68)/.32);
       coil+=-.29*w+.42*long-.17*tuck+.17*reach;
@@ -69,7 +80,13 @@ export function buildBoing(part,body,face){
       coil+=.17*fall-.32*land+.1*ring;
       fat=-.05*fall+.24*land-.1*ring;
       nod=-.09*fall+.17*land;tilt=.1*ring;kick=-.12*fall;
+      if(c.mode==='sky'){
+        // Rattled to the last tooth by his own landing.
+        const dizzy=beat(p,.2,.3,.7,.95);
+        coil-=.12*dizzy;tilt+=.38*dizzy*sin(p*22);nod+=.3*dizzy*cos(p*22);
+      }
       mood=p<.55?'grit':'idle';
+      if(c.mode==='sky')mood=p<.2?'grit':p<.85?'dazed':'idle';
     }else if(squash){
       const flat=beat(p,0,.26,.4,.56),over=beat(p,.42,.62,.66,1);
       coil+=-.385*flat+.36*over;
@@ -81,13 +98,46 @@ export function buildBoing(part,body,face){
       mood='dazed';
     }
     // Idle jiggle. A landing or a bounce fades back into it.
-    const rest=recover?ease((p-.55)/.45):squash?ease((p-.7)/.3):sleep||wind||strike||k==='stun'||k==='die'?0:1;
+    if(k==='act'){
+      const {act}=c.extra;
+      if(act==='toss'){
+        // A header, a proud look up, and a catch on the cushion.
+        const dip=span(p,.08,.2,.1),pop=beat(p,.17,.25,.3,.48),grab=knock(p,.89,.13);
+        coil+=-.2*dip+.32*pop-.2*grab;fat=.12*dip-.12*pop+.14*grab;
+        nod=-.55*span(p,.32,.8,.14);tilt=.1*sin(p*PI*4)*span(p,.35,.8,.1);
+        mood=pop>.4?'haha':grab>.3?'grit':'smug';
+      }else if(act==='bounce'){
+        const air=hop((p+.5)%1),land=knock(p,.5,.17);
+        lift=.62*air;coil+=.12*air-.27*land;fat=.24*land-.06*air;
+        kick=.35*sin(p*PI*2);nod=.12-.25*air;tilt=.1*sin(p*PI*2);
+        mood=land>.2||air<.5?'haha':'chuckle';
+      }else{
+        // As tall as a spring can stand, swaying, and still pretending to hand it over.
+        const dare=span(p,.35,.6,.12);
+        coil+=.36-.24*dare;tilt=.24*sin(p*PI*2);nod=.28*dare+.1;
+        mood=dare>.4?'smug':'haha';
+      }
+    }else if(f.on){
+      coil+=.13*f.ha-.07;nod=-.32*f.back+.2*(1-f.back);tilt=.16*sin(t*3.7);
+      mood=f.mood;
+    }else if(f.mood){
+      coil-=.9*f.squash;turn=f.look;mood=f.mood;
+    }
+    const nap=k==='idle'&&c.extra.calm?now(t,8.5,.62*8.5):-1;
+    if(nap>=0){
+      // He nods off on his own spring, and it wakes him every time.
+      const sag=ease(nap/.75)*(1-ease((nap-.84)/.03)),jolt=beat(nap,.84,.87,.89,.98);
+      coil-=.17*sag-.22*jolt;fat+=.05*sag;nod+=.3*sag;tilt+=.2*sag;
+      mood=nap<.3?'sleepy':nap<.84?'blink':nap<.95?'shock':'idle';
+    }
+    const rest=k==='act'||f.mood||nap>=0?0:recover?ease((p-.55)/.45):squash?ease((p-.7)/.3):sleep||wind||strike||k==='stun'||k==='die'?0:1;
     if(rest){
       const calm=c.extra.awake===false?1:0,step=Math.abs(sin(t*9))*m;
       coil+=rest*(.028*sin(t*4.4)-.05*calm+.1*step);
       fat-=rest*(.03*sin(t*4.4)+.04*step);
       tilt+=rest*(.045*sin(t*2.2)+.1*m*sin(t*9));nod+=rest*(.05+.08*calm);turn=rest*.12*sin(t*1.3)*(1-m);
     }
+    if(k==='die'){coil=REST+.75*beat(p,.02,.3,.5,1);tilt=.3*sin(p*9);nod=0;}
     const tall=1-fat,wide=1+.58*fat;
     const lean=SIZE*.5*sin(Math.abs(nod)+Math.abs(tilt))*.55;
     const y=lift+SOLE+coil+SIZE*.5*tall+lean*(sleep?.6:1);
@@ -112,6 +162,10 @@ export function buildBoing(part,body,face){
       puff.rotation.set(-.5,a,.16*sin(u*7),'YXZ');
       puff.scale.setScalar(s*ease(u/.15)*(1-ease((u-.75)/.25))+.001);
     });
+    if(k==='die'){
+      // The head leaves first. The foot hears about it later.
+      tumble(body,p,c,1.3,1.1);
+    }else wear(body,f,.3);
     act(mood);
   };
 }

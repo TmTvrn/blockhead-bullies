@@ -2,6 +2,7 @@
 // arena, and every point on it says how the view should feel there. Pip is
 // free. The camera only follows how far along he is.
 import { mix, wrapAngle } from '../core/math.js';
+import { SWING } from './tuning.js';
 
 const { sin, cos, hypot, exp, min, max } = Math;
 
@@ -76,13 +77,15 @@ export class Camera {
     const { boss } = s;
     const duel = boss && !boss.dead && boss.awake;
     const v = hypot(h.vx, h.vz);
-    const ahead = h.state === 'fly' ? 0.12 : 0.26;
+    const ahead = h.state === 'fly' ? 0.12 : h.state === 'cable' ? 0.42 : h.state === 'swing' ? 0.12 : 0.26;
     const lx = v > 1 ? h.vx * ahead : 0;
     const lz = v > 1 ? h.vz * ahead : 0;
     // Hold the horizon while he hops. Follow once he lands somewhere new.
     const rest = h.state !== 'air' && h.state !== 'press' && h.state !== 'hurt' && h.state !== 'fall';
     if (rest) this.floor = h.y;
     else this.floor = max(h.y - want.hold, min(h.y + 0.9, this.floor));
+    // The pendulum moves, the horizon does not.
+    if (h.state === 'swing') this.floor = h.swing.hook.y - SWING.yarn;
     let tx = h.x;
     let tz = h.z;
     let ty = this.floor + 1 + want.lift;
@@ -98,11 +101,14 @@ export class Camera {
     }
     if (h.state === 'fall') ty = this.y;
     if (h.state === 'fly') dist += 4.5;
+    if (h.state === 'cable') dist += 2.4;
+    // A little air when he is really moving.
+    dist += 1.1 * s.flow;
     if (h.state === 'sling') dist += h.stretch * (h.gate.duel ? -2.5 : 2.2);
     const soft = (rate) => (this.fresh ? 1 : 1 - exp(-rate * dt));
     this.lead.x += (lx - this.lead.x) * soft(2.4);
     this.lead.z += (lz - this.lead.z) * soft(2.4);
-    const k = soft(h.state === 'zip' || h.state === 'fly' ? 12 : 8.5);
+    const k = soft(h.state === 'zip' || h.state === 'fly' || h.state === 'cable' ? 12 : 8.5);
     this.x += (tx + this.lead.x - this.x) * k;
     this.z += (tz + this.lead.z - this.z) * k;
     this.y += (ty - this.y) * soft(rest ? 5 : 7);

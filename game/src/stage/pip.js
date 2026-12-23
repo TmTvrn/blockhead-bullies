@@ -1,14 +1,15 @@
 // Pip's body. The hands live in mitts.js, but most states here exist because
 // a hand is holding something: a ledge, a grip, two posts, a doorknob.
 import { clamp01, ease, mix, wrapAngle } from '../core/math.js';
-import { CLAP, HEIGHTS, MITT, PIP, SLING, TUG } from './tuning.js';
+import { CABLE, CLAP, FLOW, FOLLOW, HEIGHTS, MITT, PIP, SLING, SWING, TUG } from './tuning.js';
 import { ceilingAt, floorAt, pushOut } from './solids.js';
-import { dropMitts, sendHome } from './mitts.js';
+import { dropMitts, oneHand, sendHome } from './mitts.js';
+import { haul, letGo, small } from './hands.js';
 
 const { sin, cos, atan2, hypot, max, min, abs, sqrt, sign, PI } = Math;
 const NEVER = Infinity;
 const FREE = new Set(['ground', 'air']);
-const SAFE = new Set(['zip', 'fly', 'hoist', 'dead', 'win', 'rest', 'tug', 'ride', 'fall']);
+const SAFE = new Set(['zip', 'swing', 'fly', 'hoist', 'dead', 'win', 'rest', 'tug', 'ride', 'fall']);
 
 export const isFree = (h) => FREE.has(h.state);
 export const riseTo = (height) => sqrt(2 * PIP.up * height);
@@ -39,6 +40,7 @@ function leave(s, h) {
   h.floor = null;
   h.coyote = 0;
   h.air = 0;
+  h.soar = false;
   setState(h, 'air');
 }
 
@@ -103,6 +105,7 @@ export function land(s, h, floor, y) {
   h.spent = false;
   h.stall = 0;
   h.handup = NEVER;
+  h.soar = false;
   if (h.state !== 'ground') {
     setState(h, 'ground');
     h.land = 0;
@@ -113,17 +116,25 @@ export function land(s, h, floor, y) {
 function steer(s, h, dt) {
   const { x, z, m } = s.stick;
   const ground = h.state === 'ground';
-  const top = PIP.run * (h.carry ? 0.92 : 1);
+  const top = PIP.run * (1 + FLOW.legs * s.flow) * (h.carry ? 0.92 : 1);
   const tx = x * top;
   const tz = z * top;
   let dx = tx - h.vx;
   let dz = tz - h.vz;
-  const gap = hypot(dx, dz);
   const speed = hypot(h.vx, h.vz);
   const ahead = speed > 0.1 ? (h.vx * x + h.vz * z) / speed : 1;
-  let rate = m ? (ground ? PIP.accel : PIP.airAccel) : (ground ? PIP.brake : PIP.airBrake);
-  // A fling or a spring should keep its reach unless Pip pulls against it.
-  if (!ground && speed > top && ahead > 0.2) rate *= 0.18;
+  const rate = m ? (ground ? PIP.accel : PIP.airAccel) : (ground ? PIP.brake : PIP.airBrake);
+  // A fling keeps its reach and its landing keeps its speed, unless Pip pulls
+  // against it. Only what slows him is held back. He can always steer.
+  if (m && speed > top && ahead > 0.2) {
+    const ux = h.vx / speed;
+    const uz = h.vz / speed;
+    const slow = min(0, dx * ux + dz * uz);
+    const spare = slow - max(slow, -(ground ? PIP.glide : PIP.airAccel * 0.18) * dt);
+    dx -= ux * spare;
+    dz -= uz * spare;
+  }
+  const gap = hypot(dx, dz);
   if (gap > rate * dt) {
     dx *= rate * dt / gap;
     dz *= rate * dt / gap;
@@ -147,6 +158,19 @@ function steer(s, h, dt) {
 
 const wall = { solid: null, nx: 0, nz: 0, top: 0 };
 const under = {};
+const wire = {};
+
+// A cable within reach of a raised fist is as good as held.
+function reachCable(s, h) {
+  if (!s.cables || h.vy > 3 || h.carry || h.offLine > 0) return false;
+  for (const c of s.cables) {
+    c.near(h.x, h.y + CABLE.drop, h.z, wire);
+    if (wire.s > c.length - 4 || hypot(wire.x - h.x, wire.z - h.z) > CABLE.wide || abs(wire.y - h.y - CABLE.drop) > CABLE.tall) continue;
+    startCable(s, c, wire.s);
+    return true;
+  }
+  return false;
+}
 
 // Hands reach first. If the top of the wall is within reach they take it.
 function reachLedge(s, h) {
@@ -204,7 +228,9 @@ function moveFree(s, h, dt) {
       h.cut = true;
     }
     const float = abs(h.vy) < 2.4 && (s.input.jumpHeld || h.cut) ? PIP.hang : 1;
-    h.vy = max(-PIP.fallMax, h.vy - (h.vy > 0 ? PIP.up : PIP.down) * float * dt);
+    h.offLine = max(0, (h.offLine || 0) - dt);
+    if (reachCable(s, h)) return;
+    h.vy = max(-PIP.fallMax, h.vy - (h.vy > 0 ? PIP.up : PIP.down) * float * (h.soar ? SWING.soar : 1) * dt);
   }
   const before = h.y;
   h.x += h.vx * dt;
@@ -300,29 +326,41 @@ const states = {
       h.vz *= 0.9;
       h.vy *= 0.86;
       h.y += h.vy * dt;
-      return;
+      return undefined;
     }
+    const { kind } = z.grip;
     const tx = z.grip.x;
-    const ty = z.grip.y - 1.08;
+    const ty = z.grip.y - (kind === 'cable' ? CABLE.drop : 1.08);
     const tz = z.grip.z;
     const dx = tx - h.x;
     const dy = ty - h.y;
     const dz = tz - h.z;
     const gap = hypot(dx, dy, dz);
     const v = min(MITT.zip, MITT.zipMin + 95 * (h.age - 0.06));
-    if (gap > v * dt + 0.12) {
+    // The arms are long. He is swinging well before he gets there.
+    if (kind === 'hook' && hypot(z.grip.x - h.x, z.grip.y - h.y, z.grip.z - h.z) <= SWING.yarn) return startSwing(s, z);
+    if (kind === 'foe' && (z.grip.foe.dead || z.grip.foe.ghost || h.age > 0.9)) {
+      sendHome(s);
+      h.air = 0.1;
+      return setState(h, 'air');
+    }
+    if (gap > v * dt + (kind === 'foe' ? 0.7 : 0.12)) {
       h.vx = dx / gap * v;
       h.vy = dy / gap * v;
       h.vz = dz / gap * v;
       h.x += h.vx * dt;
       h.y += h.vy * dt;
       h.z += h.vz * dt;
-      return;
+      return undefined;
+    }
+    if (kind === 'foe') return kick(s, z);
+    if (kind === 'cable') {
+      z.grip.held = false;
+      return startCable(s, z.grip.cable, z.grip.cable.near(tx, z.grip.y, tz, wire).s);
     }
     if (z.grip.kind === 'boots') {
       z.grip.held = false;
-      startRide(s, z.grip.foe);
-      return;
+      return startRide(s, z.grip.foe);
     }
     // Arrive, swing over the top and let go.
     const m = s.stick.m > 0.4 ? 0.65 : 0;
@@ -334,8 +372,9 @@ const states = {
     h.x = tx;
     h.y = ty;
     h.z = tz;
-    h.vx = fx * MITT.fling;
-    h.vz = fz * MITT.fling;
+    const far = MITT.fling * (1 + 0.5 * FLOW.legs * s.flow);
+    h.vx = fx * far;
+    h.vz = fz * far;
     h.vy = MITT.flingUp;
     h.yaw = atan2(fx, fz);
     h.air = 0.1;
@@ -347,6 +386,93 @@ const states = {
     sendHome(s);
     setState(h, 'air');
     s.emit({ type: 'fling', x: tx, y: z.grip.y, z: tz, yaw: h.yaw });
+    return undefined;
+  },
+  // Both hands on a hook and a long way down. A tap lets go by itself at the
+  // best moment. Held, he swings until the button comes up, and an early let-go
+  // waits until he is moving the way he is leaning.
+  swing(s, h, dt) {
+    const g = h.swing;
+    const { hook } = g;
+    const lean = s.stick.x * g.dx + s.stick.z * g.dz;
+    if (s.stick.m > 0.4 && lean > -0.3) {
+      const turn = wrapAngle(atan2(s.stick.x, s.stick.z) - atan2(g.dx, g.dz));
+      const yaw = atan2(g.dx, g.dz) + sign(turn) * min(abs(turn), SWING.turn * dt);
+      g.dx = sin(yaw);
+      g.dz = cos(yaw);
+    }
+    const stiff = max(0, abs(g.a) - SWING.most) * 90 * sign(g.a);
+    g.w -= (SWING.pull / SWING.yarn * sin(g.a) + stiff) * dt;
+    // He pumps. The swing never dies.
+    const least = sqrt(max(0, 2 * SWING.pull / SWING.yarn * (cos(g.a) - cos(SWING.most))));
+    if (abs(g.w) < least) g.w = least * (sign(g.w) || 1);
+    g.a += g.w * dt;
+    if (!s.input.handHeld) g.free = true;
+    if (s.buffer.jump > 0) {
+      s.buffer.jump = 0;
+      g.free = g.hop = true;
+    }
+    const k = min(1, h.age / 0.12);
+    const out = sin(g.a) * SWING.yarn;
+    h.x = mix(g.x, hook.x + g.dx * out, k);
+    h.y = mix(g.y, hook.y - cos(g.a) * SWING.yarn, k);
+    h.z = mix(g.z, hook.z + g.dz * out, k);
+    g.x += h.vx * dt;
+    g.y += h.vy * dt;
+    g.z += h.vz * dt;
+    const v = g.w * SWING.yarn;
+    h.vx = g.dx * v * cos(g.a) + hook.vx;
+    h.vz = g.dz * v * cos(g.a) + hook.vz;
+    h.vy = v * sin(g.a);
+    const back = lean < -0.4;
+    h.yaw = atan2(g.dx, g.dz);
+    if (!g.free) return;
+    const way = back ? -1 : 1;
+    if (g.w * way <= 0 || g.a * way < (g.hop ? 0.2 : SWING.let)) return;
+    const a = max(0.5, min(0.8, abs(g.a)));
+    const go = SWING.out * (1 + 0.5 * FLOW.legs * s.flow);
+    h.vx = way * g.dx * go * cos(a) + hook.vx;
+    h.vz = way * g.dz * go * cos(a) + hook.vz;
+    h.vy = go * sin(a) + SWING.lift;
+    hook.held = false;
+    fling(s, h, 'hook');
+    h.soar = true;
+  },
+  // One fist over a cable, the other one free. The cable does the running.
+  cable(s, h, dt) {
+    const l = h.line;
+    l.v = min(l.v + CABLE.pull * dt, (l.cable.speed ?? CABLE.speed) * (1 + 0.5 * FLOW.legs * s.flow));
+    l.s += l.v * dt;
+    l.cable.at(l.s, l);
+    // The last of the reach is taken up while he is already on his way.
+    const k = max(0, 1 - h.age / 0.16);
+    h.x = l.x + l.ox * k;
+    h.y = l.y - CABLE.drop + l.oy * k;
+    h.z = l.z + l.oz * k;
+    h.vx = l.dx * l.v;
+    h.vy = l.dy * l.v;
+    h.vz = l.dz * l.v;
+    h.yaw = atan2(l.dx, l.dz);
+    for (const f of s.foes) {
+      if (f.dead || f.ghost || f.taxi || hypot(f.x - h.x, f.z - h.z) > f.r + CABLE.kick - 0.5 || f.y > h.y + 1.7 || f.y + f.h < h.y - 0.2) continue;
+      if (l.kicked === f && h.age - l.kickedAt < 0.4) continue;
+      l.kicked = f;
+      l.kickedAt = h.age;
+      f.hit(s, { dmg: 3, big: true, kind: 'kick', yaw: h.yaw, x: f.x, y: h.y + 0.6, z: f.z });
+      s.emit({ type: 'kick', x: h.x, y: h.y + 0.5, z: h.z, yaw: h.yaw });
+    }
+    for (const w of l.cable.saws) {
+      if (abs(w.at - l.s) < 0.75) s.blow(w, { clap: false });
+    }
+    if (h.state !== 'cable') return;
+    const end = l.s >= l.cable.length - 0.4;
+    if (!end && s.buffer.jump <= 0) return;
+    s.buffer.jump = 0;
+    h.offLine = CABLE.off;
+    h.vy = max(0, h.vy) + (end ? CABLE.end : PIP.jump);
+    fling(s, h, 'cable');
+    h.cut = end;
+    if (!end) s.emit({ type: 'jump', x: h.x, y: h.y, z: h.z });
   },
   // Walk back between the posts while the yarn stretches. Let go to fly.
   sling(s, h, dt) {
@@ -451,6 +577,7 @@ const states = {
     t.done();
   },
   hurt(s, h, dt) {
+    h.soar = false;
     moveFree(s, h, dt);
     if (h.age >= PIP.hurt && h.state === 'hurt') setState(h, h.floor ? 'ground' : 'air');
   },
@@ -492,14 +619,51 @@ const states = {
   },
 };
 
+function fling(s, h, kind) {
+  h.air = 0.1;
+  h.spent = false;
+  h.cut = true;
+  h.handup = NEVER;
+  h.stall = 0;
+  h.yaw = atan2(h.vx, h.vz);
+  sendHome(s);
+  setState(h, 'air');
+  s.emit({ type: 'fling', kind, x: h.x, y: h.y + 1, z: h.z, yaw: h.yaw });
+}
+
+// The fist got there first. The rest of Pip arrives boots forward and uses
+// what is left as a step.
+function kick(s, z) {
+  const h = s.hero;
+  const { foe } = z.grip;
+  const { dx, dz } = z;
+  const m = s.stick.m > 0.4 ? 0.75 : 0;
+  const fx = mix(dx, s.stick.x, m);
+  const fz = mix(dz, s.stick.z, m);
+  const l = hypot(fx, fz) || 1;
+  foe.hit(s, { dmg: 3, big: true, kind: 'kick', yaw: atan2(dx, dz), x: foe.x, y: foe.y + foe.h * 0.6, z: foe.z });
+  h.vx = fx / l * FOLLOW.on;
+  h.vz = fz / l * FOLLOW.on;
+  h.vy = FOLLOW.up;
+  s.emit({ type: 'follow', x: foe.x, y: foe.y + foe.h * 0.6, z: foe.z, yaw: h.yaw });
+  fling(s, h, 'foe');
+}
+
 export function hurt(s, from, { push = 7.5, flat = false } = {}) {
   const h = s.hero;
   if (h.inv > 0 || h.hp <= 0 || SAFE.has(h.state) || s.status !== 'live') return false;
   h.hp--;
   h.inv = PIP.mercy;
   h.charged = 0;
+  // On a cable it costs a bead, never the grip. There is nothing below.
+  if (h.state === 'cable' && h.hp > 0) {
+    h.hits = (h.hits || 0) + 1;
+    s.freeze = max(s.freeze, 0.05);
+    s.emit({ type: 'hurt', x: h.x, y: h.y + 0.9, z: h.z, yaw: h.yaw });
+    return true;
+  }
   h.stretch = 0;
-  if (h.carry) s.drop(h);
+  if (h.carry) spill(s, h);
   const a = from ? atan2(h.x - from.x, h.z - from.z) : h.yaw + PI;
   h.vx = sin(a) * push;
   h.vz = cos(a) * push;
@@ -521,6 +685,12 @@ export function hurt(s, from, { push = 7.5, flat = false } = {}) {
   return true;
 }
 
+// Whatever was overhead goes its own way.
+function spill(s, h) {
+  if (h.carry.kind === 'bully') letGo(s);
+  else s.drop(h);
+}
+
 export function clapping(h) {
   return h.clap < CLAP.window && h.caught > h.clap;
 }
@@ -540,15 +710,18 @@ function clap(s, h) {
 // caught thing is its own reward: it goes back where it came from.
 export function caughtBlow(s, from, thing = false) {
   const h = s.hero;
+  // Somebody small enough is not a blow. He is a thing.
+  const light = !thing && !!from?.kind && small(from);
   h.caught = 0;
   h.clapWait = CLAP.hit;
-  h.charged = thing ? 0 : CLAP.charge;
+  h.charged = thing || light ? 0 : CLAP.charge;
   h.catches = (h.catches || 0) + 1;
   h.inv = max(h.inv, 0.32);
   s.freeze = max(s.freeze, CLAP.stop);
   if (from) h.yaw = atan2(from.x - h.x, from.z - h.z);
   s.emit({ type: 'catch', x: h.x, y: h.y + 0.95, z: h.z, yaw: h.yaw, power: h.catches });
-  if (!thing) s.emit({ type: 'bigmitts', x: h.x, y: h.y, z: h.z });
+  if (light) haul(s, from);
+  else if (!thing) s.emit({ type: 'bigmitts', x: h.x, y: h.y, z: h.z });
   s.learn('clap');
 }
 
@@ -577,7 +750,7 @@ export function tickPip(s, dt) {
   if (h.y < drop && h.state !== 'fall' && h.state !== 'dead' && h.state !== 'fly') {
     h.hp--;
     h.falls = (h.falls || 0) + 1;
-    if (h.carry) s.drop(h);
+    if (h.carry) spill(s, h);
     sendHome(s, true);
     setState(h, 'fall');
     s.emit({ type: 'fall', x: h.x, y: h.y, z: h.z });
@@ -597,6 +770,46 @@ export function startZip(s, grip) {
   dropMitts(s, 'latch', grip);
   s.emit({ type: 'zip', x: h.x, y: h.y + 0.9, z: h.z, yaw: h.yaw });
   s.learn('grab');
+}
+
+function startSwing(s, z) {
+  const h = s.hero;
+  const hook = z.grip;
+  const along = (h.x - hook.x) * z.dx + (h.z - hook.z) * z.dz;
+  const a = atan2(along, hook.y - h.y);
+  const speed = max(SWING.enter, hypot(h.vx, h.vz) * 0.5);
+  h.swing = { hook, dx: z.dx, dz: z.dz, a, w: speed / SWING.yarn, x: h.x, y: h.y, z: h.z, free: false, hop: false };
+  h.vx *= 0.5;
+  h.vy *= 0.5;
+  h.vz *= 0.5;
+  setState(h, 'swing');
+  s.emit({ type: 'hook', x: hook.x, y: hook.y, z: hook.z, yaw: h.yaw });
+}
+
+function startCable(s, cable, at) {
+  const h = s.hero;
+  const l = cable.at(at, { cable, s: at });
+  const along = h.vx * l.dx + h.vy * l.dy + h.vz * l.dz;
+  Object.assign(l, { v: max(CABLE.from, along), ox: h.x - l.x, oy: h.y + CABLE.drop - l.y, oz: h.z - l.z });
+  h.line = l;
+  h.floor = null;
+  h.spent = false;
+  h.soar = false;
+  // The hand on the outside of the bend stays free to punch.
+  setState(h, 'cable');
+  oneHand(s, s.mitts.find((m) => m.phase === 'dock' || m.phase === 'back' || m.phase === 'latch') || s.mitts[0], 'cable');
+  s.emit({ type: 'cable', x: h.x, y: l.y, z: h.z, yaw: atan2(l.dx, l.dz) });
+  s.learn('cable');
+}
+
+// One tap in the air: the fist flies, holds on, and Pip comes after it.
+export function follow(s, foe) {
+  startZip(s, {
+    kind: 'foe', foe, held: false,
+    get x() { return foe.x; },
+    get y() { return foe.y + foe.h * 0.6; },
+    get z() { return foe.z; },
+  });
 }
 
 export function startTug(s, target) {
