@@ -66,18 +66,20 @@ export function makeSoft(L){
   const stamp=(k,m,x,y,lift)=>{const u=x/R,v=y/R,r=R+lift;store(k,a.set(r*sin(u)*cos(v),r*sin(v),r*cos(u)*cos(v)).applyMatrix4(m));};
 
   function face(m,P){
-    let open=1;for(const k of moods)open-=P[k];
-    open=max(0,open);
+    let rest=1;for(const k of moods)rest-=P[k];
+    rest=max(0,rest);
     const big=1+.2*P.pupil,lid=(.26+.62*P.lid)*(1-P.shock),slope=P.slope<0?.44-.16*P.slope:.44-.56*P.slope;
     const top=EYE.h*big*(1-2*lid);
     for(let e=0;e<2;e++){
       const sill=mix(-1,-.055-EYE.y,ease(P.mask*4)),s=sides[e],o=eye[e],cx=s*EYE.x+P.gx,cy=EYE.y+P.gy;
+      // A wink is a happy face with one eye open.
+      const wide=s<0?P.wink*P.happy:0,open=rest+wide;
       // One brow can sit lower than the other.
       const own=top-.09*max(0,s*P.smirk);
       for(let i=0;i<=STROKE;i++){
         const n=i*4;let ax=0,ay=0,bx=0,by=0;
         for(let k=-1;k<5;k++){
-          const w=k<0?open*big:P[moods[k]];if(!w)continue;
+          const w=k<0?open*big:P[moods[k]]-(k===1?wide:0);if(!w)continue;
           const S=strokes[k<0?'open':moods[k]],f=k===2||k===4?-s:1;
           if(f>0){ax+=w*S[n];ay+=w*S[n+1];bx+=w*S[n+2];by+=w*S[n+3];}
           else{ax-=w*S[n+2];ay+=w*S[n+3];bx-=w*S[n];by+=w*S[n+1];}

@@ -394,6 +394,7 @@ function haul({
   lawn(98, 26, -368, 14, 12, 5, 2);
   bell(102.4, 26, -365, 100.4, -365.4, N, 'haul');
   foe('yoink', 95, 26, -371, { sight: 7.4, tier: 1 });
+  thing('hush', 95, 26, -371, { until: 'muncher' });
   sign('grab', 'Pull the net over him', 92.6, 26, -367, { r: 8, foe: 'yoink' });
   mover(98, 26, -376.2, 4.4, 4.4, [[98, 26, -376.2], [98, 38, -384.6]], 2.8, { wake: true, role: 'lift' });
   thing('winch', 98, 26, -376.2, { role: 'lift', index: 0 });

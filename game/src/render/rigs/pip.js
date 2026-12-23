@@ -21,7 +21,7 @@ const JOY=1.2;
 // Conventions the sim relies on: mitt.pitch > 0 aims up, mitt.big is 0..1 (or a
 // boolean), and pip.head is where a crown band about .42 m across comes to rest.
 const KEYS=('px py pz rx ry rz pivot lean roll twist sq hx hy hz hup stick mp '+
-  'lid slope gx gy pupil smirk brow mask bel baz bhook bess bcoil blimp stream front long blink happy strain shock dizzy').split(' ');
+  'lid slope gx gy pupil smirk brow mask bel baz bhook bess bcoil blimp stream front long wink blink happy strain shock dizzy').split(' ');
 for(const i of [0,1])for(const k of ['fx','fy','fz','fp','fr','mx','my','mz','ma','mb','mc','ms','fist','grip','flat','up'])KEYS.push(k+i);
 const TURNS=new Set(['rx','ry','ma0','mb0','mc0','ma1','mb1','mc1']);
 const UP=new T.Vector3(0,1,0),DOWN=new T.Vector3(0,-1,0),REAR=new T.Vector3(0,0,-1);
@@ -456,6 +456,7 @@ export function makePip(L=look){
     // The crown gets the middle, so the blade flies out beside it.
     P.front=P.mask;P.baz+=.5*P.mask;P.bel-=.3*P.mask;P.bess+=.5*P.mask;P.long=.2*P.mask;
     mood('happy',max(cheer,ease((u-1.8)/.07)*(1-ease((u-3.1)/.1)*(sin(u*1.3)>0))));
+    P.wink=beat(u,2.75,2.84,3.5,3.62);
   }
 
   // ------------------------------------------------------- placing the parts

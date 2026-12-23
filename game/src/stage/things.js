@@ -5,13 +5,14 @@
 // `hold` is something the hands can take, `target` something a punch can hit.
 import { skit } from './gags.js';
 import { cable, hook } from './lines.js';
-import { bridge, hill, trial, winch } from './setpieces.js';
+import { bridge, hill, hush, trial, winch } from './setpieces.js';
 
 export const THINGS = {
   bridge,
   cable,
   hill,
   hook,
+  hush,
   skit,
   trial,
   winch,

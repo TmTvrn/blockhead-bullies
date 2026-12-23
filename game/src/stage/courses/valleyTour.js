@@ -189,6 +189,7 @@ export const legs = [
   function* saws(p) {
     const { s, h } = p;
     p.mark('yoink');
+    yield* p.until(() => p.foe('yoink', 95, -371, 2)?.sight, 9, 'nobody looks up');
     yield* p.fool('yoink', 95, -371);
     p.mark('all aboard');
     yield* p.walk(98, -372.4);

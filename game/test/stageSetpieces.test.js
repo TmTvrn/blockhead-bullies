@@ -74,3 +74,20 @@ test('a place off the rails has one camera zone, and the light and its name go b
     assert.equal(acts.length, rules.places.length + (dawn || 0));
   }
 });
+
+test('nobody on the lawn after the chase looks up while the camera is with the muncher', () => {
+  const course = buildCourse();
+  const at = course.things.find((o) => o.kind === 'hush');
+  const s = new Stage(course, { from: course.marks.chase.bell });
+  const yoink = s.foes.find((f) => f.kind === 'yoink' && f.home.x === at.x);
+  const muncher = s.foes.find((f) => f.kind === 'muncher');
+  const still = { x: 0, z: 0 };
+  muncher.awake = true;
+  s.tick(still);
+  Object.assign(s.hero, { x: at.x + 3, y: at.y, z: at.z });
+  for (let i = 0; i < 60; i++) s.tick(still);
+  assert.equal(yoink.awake, false);
+  muncher.dead = true;
+  for (let i = 0; i < 120; i++) s.tick(still);
+  assert.equal(yoink.awake, true);
+});
