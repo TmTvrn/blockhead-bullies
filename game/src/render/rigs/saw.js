@@ -4,7 +4,7 @@ import {registerMask} from '../faces.js';
 import {
   PI,sin,cos,max,abs,half,sides,ease,beat,recoil,ink
 } from './builder.js';
-import {feel,now,span,tumble,wear} from './feel.js';
+import {aloft,feel,now,span,tumble,wear} from './feel.js';
 
 registerMask('saw',{ // One lazy lid, one raised brow and a grin that climbs up his cheek
   eyes:['low','peak'],tense:['blade','hook'],side:1,gasp:3,
@@ -62,20 +62,21 @@ export function buildSaw(part,body,face){
     const drive=roll?ease(p/.09):brake;
     const ready=roll?1-drive:w;
     const loose=1-tuck;
+    hull.position.x=hull.position.z=0;
     hull.position.y=1.07+loose*(.11+.033+.047*Math.abs(sin(t*10))*m+.018*(1+sin(t*4)))+.073*Math.abs(skid);
     // At rest he leans into a race nobody else is running.
     const lean=.17*loose*(1-ready)*(edge?0:1)+.1*m*loose;
-    hull.rotation.x=lean-.176*ready+.286*drive-.61*skid;
+    hull.rotation.set(lean-.176*ready+.286*drive-.61*skid,0,0);
     head.rotation.set(-.179-.8*lean+.067*ready-.194*drive+.229*skid,
       -.123*sin(t*3)*loose+.488*skid,.108-.24*ready+.42*skid);
     head.position.y=.92-.104*ready+.108*drive;
     act(edge?'shock':recover&&p<.47?'shock':recover&&p<.74?'dazed':drive>.24?'wink':ready>.54?'grit':'idle');
     for(const {leg,blade,d} of wheels){
-      leg.rotation.x=.3*d*loose*(1-m)*(1-ready)+d*.462*sin(t*12)*m*loose+.917*skid*d;
+      leg.rotation.set(.3*d*loose*(1-m)*(1-ready)+d*.462*sin(t*12)*m*loose+.917*skid*d,0,0);
       leg.position.y=-.492+.514*tuck+.11*Math.abs(sin(t*12))*m*loose;
       leg.scale.y=1-tuck*.72;
       blade.position.x=d*(1.603+.147*ready-.158*drive);
-      blade.position.y=.133-.094*tuck;
+      blade.position.y=.133-.094*tuck;blade.position.z=0;
       blade.rotation.set(t*1.79+rev*4*PI,d*.205*loose,d*(.285*ready-.087*drive+.317*skid),'ZXY');
     }
     if(edge){
@@ -100,6 +101,16 @@ export function buildSaw(part,body,face){
       // His wheels have somewhere else to be.
       for(const {blade,leg,d} of wheels){blade.position.x=d*(1.6+.95*ease(p));blade.rotation.x=t*31;leg.rotation.x=d*1.1*sin(p*23);}
       tumble(body,p,c,2,.7);
+      return;
+    }
+    if(aloft(body,k,t,p,c,1.15,.6)){
+      // His feet still think this is a race.
+      for(const {leg,blade,d} of wheels){
+        const s=sin(t*19+d);
+        leg.rotation.x=.95*s*d;leg.scale.y=1.08;
+        blade.rotation.set(t*(k==='held'?9:30),0,d*(k==='held'?.35*s:-.2),'ZXY');blade.position.y=.133+(k==='held'?.2*s:.1);
+      }
+      head.rotation.y+=f.look;act(f.mood);
       return;
     }
     wear(body,f,.3);

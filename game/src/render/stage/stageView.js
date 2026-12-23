@@ -134,7 +134,8 @@ export class StageView {
     const shared = new Set(cache.values());
     const gone = new Set();
     this.scene.traverse((o) => {
-      if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose();
+      if (o.geometry && !shared.has(o.geometry) && !o.geometry.userData.shared) o.geometry.dispose();
+      o.skeleton?.dispose();
       for (const m of [].concat(o.material || [])) gone.add(m);
       o.shadow?.map?.dispose();
     });
@@ -443,6 +444,7 @@ export class StageView {
   // ---- Events and frames ----------------------------------------------------
 
   event(e) {
+    this.pip.event?.(e);
     if (e.type === 'ko' || e.type === 'bossKO') {
       const actor = this.actors.get(e.foe);
       if (actor) {

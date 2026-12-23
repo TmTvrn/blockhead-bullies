@@ -10,7 +10,7 @@ const set = (at = { x: 5, z: 4 }) => {
 };
 
 // Steps out of the ring on the floor, hops the waves, takes the hook.
-function play(s) {
+function play(s, i) {
   const h = s.hero;
   const c = s.foes.find((f) => f.kind === 'crane');
   if (!c) return {};
@@ -22,14 +22,17 @@ function play(s) {
     if (h.state === 'ground') {
       const a = Math.atan2(c.x - h.x, c.z - h.z);
       Object.assign(keys, { x: Math.sin(a) * 0.3, z: Math.cos(a) * 0.3 });
-      if (s.focus === c.grab) keys.hand = true;
+      keys.hand = s.focus === c.grab && i % 6 === 0;
     }
     return keys;
   }
-  // Round and round the middle, and never over the edge.
-  const r = Math.hypot(h.x, h.z) || 1;
-  const out = r > 6 ? -0.5 : 0.25;
-  if (h.state === 'ground' || h.state === 'air') Object.assign(keys, { x: h.z / r + h.x / r * out, z: -h.x / r + h.z / r * out });
+  // Across the floor from it, and one step aside for a peck.
+  const away = Math.hypot(c.x, c.z) || 1;
+  const side = c.phase === 'wind' && c.p > 0.6 ? 6 : 0;
+  const dx = -c.x / away * 3.5 + c.z / away * side - h.x;
+  const dz = -c.z / away * 3.5 - c.x / away * side - h.z;
+  const l = Math.hypot(dx, dz);
+  if (l > 0.3 && !wave) Object.assign(keys, { x: dx / l, z: dz / l });
   return keys;
 }
 
@@ -45,15 +48,15 @@ test('three kicks, the two of them in the sky and the boom on the ground', () =>
 });
 
 test('from wherever Pip takes the hook, he reaches the tub', () => {
-  for (let i = 0; i < 12; i++) {
+  for (let n = 0; n < 12; n++) {
     const { s, crane } = set();
     s.hero.inv = 99;
     run(s, 12, () => ({}), () => crane.phase === 'stuck');
-    const a = i * Math.PI / 6;
+    const a = n * Math.PI / 6;
     Object.assign(s.hero, { x: crane.x + Math.sin(a) * 5, z: crane.z + Math.cos(a) * 5, y: 0, vx: 0, vz: 0, yaw: a + Math.PI, state: 'ground' });
     if (Math.hypot(s.hero.x, s.hero.z) > 9.5) continue;
-    run(s, 4, () => ({ hand: s.focus === crane.grab }), () => crane.kicks > 0);
-    assert.equal(crane.kicks, 1, `from ${i * 30} degrees`);
+    run(s, 4, (_, i) => ({ hand: s.focus === crane.grab && i % 6 === 0 }), () => crane.kicks > 0);
+    assert.equal(crane.kicks, 1, `from ${n * 30} degrees`);
   }
 });
 

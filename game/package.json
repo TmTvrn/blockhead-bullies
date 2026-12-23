@@ -11,10 +11,6 @@
     "test:coverage": "node --test --experimental-test-coverage test/*.test.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "measure": "node scripts/measure.mjs",
-    "capture": "node scripts/capture.mjs",
-    "gauntlet": "node scripts/capture.mjs dist/gauntlet --gauntlet",
-    "gauntlet:continuous": "node scripts/capture.mjs dist/gauntlet --gauntlet --continuous",
     "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {

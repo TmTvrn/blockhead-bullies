@@ -11,7 +11,10 @@ export function hook(stage, data) {
   const hold = { kind: 'hook', range: 12, held: false, x: data.x, y: data.y, z: data.z, vx: 0, vz: 0 };
   const thing = { x: data.x, y: data.y, z: data.z, hold, age: 9, reach: 24 };
   if (path) thing.always = true;
+  if (data.after) hold.off = true;
   thing.tick = (s, dt) => {
+    // Out of reach until somebody has been beaten for it.
+    if (data.after) hold.off = !s.won?.[data.after];
     thing.age = hold.held ? 0 : thing.age + dt;
     if (!path) return;
     const { x, z } = hold;

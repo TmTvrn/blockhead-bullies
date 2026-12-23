@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as T from 'three';
-import {VALLEY_EFFECTS} from '../src/audio/valleyFx.js';
+import {CUES} from '../src/audio/fx/cues.js';
 import {makeFx} from '../src/render/stage/fx.js';
 import {LIMIT} from '../src/render/stage/motes.js';
 import * as props from '../src/render/stage/props.js';
@@ -53,7 +53,7 @@ test('ground marks stay finite and inside their buffers when a frame asks for to
   }
   fx.end();
   for(const m of scene.children){
-    if(!m.isMesh||m.isInstancedMesh)continue;
+    if(!m.isMesh||m.isInstancedMesh||!m.geometry.index)continue;
     const {position,color}=m.geometry.attributes,range=m.geometry.drawRange.count;
     assert.ok(range<=m.geometry.index.count);
     for(let i=0;i<range;i++)assert.ok(m.geometry.index.array[i]<position.count);
@@ -63,12 +63,13 @@ test('ground marks stay finite and inside their buffers when a frame asks for to
 
 test('a burst never outlives its bully, keeps his face and lands the head last',()=>{
   const scene=new T.Scene(),fx=makeFx(scene),camera=lens();
-  for(const [kind,boss,life] of [['bonk',false,1],['bruiser',true,1.9]]){
+  for(const [kind,boss,life] of [['bonk',false,1.1],['bruiser',true,1.9]]){
     const actor=makeActor(kind),before=scene.children.length;
     actor.pose({phase:'die',p:.1,time:1});
     const b=fx.burst(actor.root,{x:0,y:0,z:0,groundY:0,yaw:0,power:1,boss});
     const head=b.parts.find(a=>a.head);
-    assert.ok(head&&head.meshes.length>1,kind);
+    assert.ok(head?.face,kind);
+    assert.ok(b.parts.length>4&&b.parts.length<=14,kind+' is made of '+b.parts.length+' blocks');
     assert.ok(b.parts.every(a=>a.head||a.land<head.land));
     let peak=0;const start=head.y;
     for(let t=0;t<life;t+=1/60){fx.update(1/60,camera);peak=Math.max(peak,head.y);}
@@ -107,7 +108,7 @@ test('nothing in the valley happens silently or unseen',()=>{
   assert.ok(said.size>60);
   const fx=makeFx(new T.Scene());
   // A title card, a crowd that moves by itself and a telegraph on the ground.
-  const drawn=new Set([...fx.handles,'act','crowd','wind']),heard=new Set([...VALLEY_EFFECTS,'act']);
+  const drawn=new Set([...fx.handles,'act','crowd','wind']),heard=new Set([...Object.keys(CUES),'act']);
   assert.deepEqual([...said].filter(n=>!drawn.has(n)),[]);
   assert.deepEqual([...said].filter(n=>!heard.has(n)),[]);
 });

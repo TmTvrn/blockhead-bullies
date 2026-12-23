@@ -1,7 +1,7 @@
 // The booth. Takes what happened, finds the sound, places it in the picture
 // and keeps a big fight readable.
 import { CUES, GAPS, STINGERS } from './cues.js';
-import { makeBench, takesOf, tunedTo } from './bench.js';
+import { makeBench, names, tunedTo } from './bench.js';
 import { SPEAKERS } from './cast.js';
 import { PLACE } from './foley.js';
 import { dice, semis } from './synth.js';
@@ -9,12 +9,12 @@ import { dice, semis } from './synth.js';
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const E_DORIAN = { root: 4, scale: [0, 2, 3, 5, 7, 9, 10], beat: 0.5 };
 const VOICES = 26; // sounds at once, all told
-const GROUPS = { voice: 6, foot: 3, far: 3 };
-const ALIAS = { bruiser: 'king', walker: 'walker', fist: 'king' };
+const GROUPS = { voice: 6, foot: 3, far: 3, bloom: 14 };
+const ALIAS = { bruiser: 'king', fist: 'king', crane: 'bolt' };
 const FIRST = [
   'whoosh', 'connect', 'pop', 'jump', 'land:land:soft', 'step:land', 'dock', 'note', 'clap', 'caught', 'shine', 'handup', 'hurt', 'grab', 'zip', 'bounce', 'heavy', 'bits', 'crate',
   'ui:move', 'ui:select', 'ui:back', 'ui:tick', 'ui:stamp', 'ui:slam', 'voice:pip:hah', 'voice:pip:hup', 'voice:pip:hurt', 'voice:hum:whimper', 'voice:hum:joy', 'voice:hum:squeak',
-  'voice:boing:notice', 'voice:boing:yelp', 'voice:boing:ko', 'voice:bonk:notice', 'voice:bonk:laugh', 'voice:bonk:yelp', 'voice:bonk:ko', 'voice:queen:hoho',
+  'voice:boing:notice', 'petal', 'voice:hum:ooh', 'blossom', 'voice:boing:yelp', 'voice:boing:ko', 'voice:bonk:notice', 'voice:bonk:laugh', 'voice:bonk:yelp', 'voice:bonk:ko', 'voice:queen:hoho',
 ];
 
 // What the air is full of, act by act: loops, then [sound, every so many seconds].
@@ -26,7 +26,7 @@ const PLACES = [
   { wind: 1.4, meadow: 0, works: 0.3, wet: 0.1, far: [['far:groan', 11], ['far:chain', 8], ['far:horn', 24], ['far:trill', 21]] },
   { wind: 0.9, meadow: 0, works: 0.8, wet: 0.4, far: [['far:groan', 8], ['far:hammer', 8], ['far:anvil', 11], ['far:horn', 21], ['far:steam', 12]] },
 ];
-const MACHINES = new Set(['prop', 'saw', 'winch']);
+const MACHINES = new Set(['prop', 'saw', 'winch', 'engine', 'furnace']);
 
 export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed = 1 } = {}) {
   const bench = makeBench(ctx);
@@ -190,14 +190,14 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
       streak = t - streakAt < 1.5 ? (streak < 8 ? streak + 1 : 6) : 1;
       streakAt = t;
     },
-    hit(name, { gain = 1, bend, tune, delay = 0, prio = 3, group = 'fx', take, wet: send = 0.1, choke } = {}) {
+    hit(name, { gain = 1, bend, tune, delay = 0, prio = 3, group = 'fx', take, wet: send = 0.1, choke, side = 0, carry = 1 } = {}) {
       const rate = tune ? semis(pitch(tune[0], tune[1], tune[2]) - tunedTo(name)) : semis((bend ?? 0) + (roll() - 0.5) * 0.9);
       // A crowd of quiet things must not add up to one loud thing.
       const thin = prio >= 7 ? 1 : 1 / Math.sqrt(1 + Math.max(0, recent - 2) * 0.35);
-      return sound(name, { gain: gain * thin * (e?.gain ?? 1) * (0.94 + 0.12 * roll()), rate, delay, pan, dist, prio, group, take, send, choke });
+      return sound(name, { gain: gain * thin * (e?.gain ?? 1) * (0.94 + 0.12 * roll()), rate, delay, pan: clamp(pan + side, -1, 1), dist: dist * carry, prio, group, take, send, choke });
     },
     say(who, mood, opts = {}) {
-      return speak(who, mood, { pan, dist, id: e?.id, ...opts });
+      return speak(who, mood, { id: e?.id, ...opts, pan: clamp(pan + (opts.side ?? 0), -1, 1), dist: dist * (opts.carry ?? 1) });
     },
     gang(mood, count = 3) {
       const crew = ['bonk', 'rotor', 'timber', 'saw', 'boing', 'builder', 'thud', 'bomb'];
@@ -216,6 +216,24 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
     stinger,
     duck,
     hush,
+    // A Hum is free and the ground answers: flowers open in a ring that runs
+    // outward, each one a note up the chord, while his friends hold it for him.
+    // The more are free, the longer the run and the fuller the choir.
+    bloom(freed = 1) {
+      const petals = 9 + Math.min(5, freed);
+      let at = 0.16;
+      for (let i = 0; i < petals; i++) {
+        const x = i / (petals - 1);
+        const wing = i % 2 ? 1 : -1;
+        booth.hit('petal', { tune: [i, 65, true], delay: at, gain: 0.95 - 0.5 * x, side: wing * (0.1 + 0.8 * x), wet: 0.25 + 0.45 * x, prio: 7, group: 'bloom' });
+        at += 0.062 + 0.075 * x * x;
+      }
+      for (let i = 0; i < Math.min(4, 2 + Math.floor(freed / 3)); i++) {
+        speak('hum', 'ooh', { note: pitch(i, 64), delay: 0.22 + i * 0.09, gain: 0.8, pan: clamp(pan + [-0.35, 0.35, -0.7, 0.7][i], -1, 1), dist: dist * 0.6, id: `choir${i}`, prio: 6, wet: 0.6 });
+      }
+      booth.hit('blossom', { tune: [0, 53], delay: 0.1, prio: 6, wet: 0.4 });
+      booth.hit('shine', { tune: [petals % 5, 88], delay: at + 0.05, gain: 0.4, prio: 6, wet: 0.7 });
+    },
   };
 
   function speak(name, mood, { gain = 1, delay = 0, bend = 0, note, pan: side = 0, dist: d = 0, id = name, prio = 5, force = false, take, wet: send = 0.12 } = {}) {
@@ -275,11 +293,15 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
     // Ask for the recordings and get the common sounds ready.
     load() {
       const ready = bench.load();
+      bench.warm(FIRST, 2);
+      // Then one of everything, so nothing has to be built in the middle of a
+      // fight, and more takes of what is heard most.
+      bench.warm([...Object.keys(PLACE), ...names()], 1);
       bench.warm(FIRST);
       return ready;
     },
-    warm: (list) => bench.warm(list),
-    work: (ms) => bench.work(ms),
+    // True while there is more to do. Give it a few hundred ms behind a curtain.
+    work: (ms = 3) => bench.work(ms),
 
     // { x, y, z } or { pan, dist }, then power, kind, skin, note, id. False if
     // nobody has a sound for it.
@@ -315,7 +337,8 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
     },
 
     // Call it every frame. Everything is optional: act 0..5, height in metres,
-    // works 0..1, speed 0..1, freed 0..1, machines [{ kind, x, y, z, load }].
+    // works 0..1, speed 0..1, freed 0..1, flow 0..1,
+    // machines [{ kind, x, y, z, load }].
     bed(state = {}) {
       const t = now();
       bench.work(2.5);
@@ -333,7 +356,8 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
       loop('works', where.works * (state.works ?? 1) * 0.8);
       // The scarf and the air past his ears.
       const speed = clamp(state.speed ?? 0, 0, 1);
-      loop('rush', speed ** 2 * 1.3, 0.8 + 0.5 * speed);
+      const flow = clamp(state.flow ?? 0, 0, 1);
+      loop('rush', speed ** 2 * (0.9 + 0.7 * flow), 0.8 + 0.4 * speed + 0.15 * flow);
 
       near.length = 0;
       for (const m of state.machines ?? []) if (MACHINES.has(m.kind)) near.push(m);
@@ -413,8 +437,6 @@ export function makeSounds(ctx, out, { key = () => E_DORIAN, onDuck = null, seed
 // The Queen does not yelp.
 const POLITE = { yelp: 'gasp', notice: 'gasp', laugh: 'giggle', snicker: 'giggle', belly: 'hoho', ko: 'shriek', fall: 'shriek', effort: 'huff', grunt: 'huff', strike: 'order', stun: 'huff', jeer: 'giggle', cheer: 'hoho' };
 const known = (who, mood) => (who === 'queen' ? POLITE[mood] ?? mood : mood);
-
-export { takesOf };
 
 // Five notes that cannot clash: the scale without its two sharpest corners.
 function pentatonic(scale) {

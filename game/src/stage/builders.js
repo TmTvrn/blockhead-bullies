@@ -288,7 +288,7 @@ export class Thud extends Foe {
         this.y = this.from + (this.ground - this.from) * this.p ** 2;
         this.heave = 0.34 * (1 - ease(this.p / 0.3));
         if (this.beneath(h, 0.12) && h.y > this.ground - 0.7 && h.y + 1.3 > this.y && h.y < this.y + 0.3) {
-          if (s.blow(this, { push: 8, flat: true, clap: false }) === 'hurt') {
+          if (s.blow(this, { push: 8, flat: true, clap: false, dmg: 2 }) === 'hurt') {
             const side = abs(h.x - this.x) / this.w > abs(h.z - this.z) / this.d;
             if (side) h.vx = (h.x < this.x ? -1 : 1) * 9;
             else h.vz = (h.z < this.z ? -1 : 1) * 9;

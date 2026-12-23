@@ -4,6 +4,7 @@ import { Achoo, Blockade, Thud } from './builders.js';
 import { Walker } from './walker.js';
 import { Bruiser } from './bruiser.js';
 import { Crane } from './crane.js';
+import { Conk, Oi, Yoink } from './crew/hires.js';
 import { Queen } from './queen.js';
 import { Helper } from './trio.js';
 
@@ -19,6 +20,9 @@ export const ROSTER = {
   thud: Thud,
   walker: Walker,
   bruiser: Bruiser,
+  oi: Oi,
+  yoink: Yoink,
+  conk: Conk,
   queen: Queen,
   crane: Crane,
   nut: Helper,

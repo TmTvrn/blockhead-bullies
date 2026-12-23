@@ -96,8 +96,14 @@ export class Take {
       const amp = gain * this.near(g, 0.25) * (ratio === 1 ? 1 : hard);
       const life = tail * ring * RATE;
       const n = Math.min(Math.round(life * 5), this.data.length - start);
-      for (let i = 0; i < n; i++) {
-        this.data[start + i] += amp * Math.sin(w * i) * Math.exp(-i / life) * Math.min(1, i / 12);
+      // A ringing filter is a sine that dies on its own, and costs a fifth.
+      const a = Math.exp(-1 / life), b = 2 * a * Math.cos(w), c = -a * a;
+      let y1 = a * Math.sin(w), y2 = 0;
+      for (let i = 1; i < n; i++) {
+        this.data[start + i] += amp * y1 * (i < 12 ? i / 12 : 1);
+        const y = b * y1 + c * y2;
+        y2 = y1;
+        y1 = y;
       }
     }
     return this;

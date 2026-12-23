@@ -6,6 +6,7 @@ import { Foe, inDisc } from './foe.js';
 import { riseTo, setState } from './pip.js';
 import { farewell } from './royalShots.js';
 import { eject } from './trio.js';
+import { SWING } from './tuning.js';
 
 const { sin, cos, hypot, atan2, abs, min, max } = Math;
 const PECK = 1.75;
@@ -17,8 +18,8 @@ export class Crane extends Foe {
   // begin with, `fall` the way it goes over in the end, `roam` how far it walks.
   constructor(o) {
     super({
-      kind: 'crane', title: 'Nut and Bolt', boss: true, big: true, hp: 3, r: 1.5, h: 5.4, aimY: 3.4, weight: 99, sight: 11, pay: 20,
-      from: { x: -4.4, z: -4.4 }, fall: { x: -22, z: -28 }, roam: 5, extra: { reach: 6.5, hits: 0 },
+      kind: 'crane', title: 'Nut and Bolt', boss: true, big: true, hp: 3, r: 1.5, h: 5.4, aimY: 3.4, weight: 99, sight: 17, pay: 20,
+      from: { x: -4.4, z: -4.4 }, fall: { x: -22, z: -28 }, roam: 5, view: { lift: 2, dist: 5 }, extra: { reach: 6.5, hits: 0 },
     }, o);
     this.x += this.from.x;
     this.z += this.from.z;
@@ -50,11 +51,7 @@ export class Crane extends Foe {
     return { x: this.x + sin(this.yaw) * f, y: this.y + y, z: this.z + cos(this.yaw) * f };
   }
 
-  stomp(s) {
-    if (this.phase === 'stuck') {
-      this.kicked(s);
-      return null;
-    }
+  stomp() {
     return { height: 2, power: 0 };
   }
 
@@ -131,6 +128,8 @@ export class Crane extends Foe {
       this.go('lift', 0.34);
       return;
     }
+    // Nothing to punch now, so that the hands go for the hook.
+    this.ghost = true;
     this.go('stuck', 3.4 - 0.3 * this.kicks);
     bend(this.extra.reach, FLOOR, joint);
     Object.assign(this.grab, this.spot(joint.f, joint.y - 0.55), { off: false, held: false });
@@ -145,8 +144,8 @@ export class Crane extends Foe {
     const swings = h.state === 'swing' && h.swing.hook === this.grab;
     const flies = h.state === 'air' && h.soar && this.riding;
     if (swings) {
+      if (!this.riding) this.aimSwing(h.swing);
       this.riding = true;
-      this.steer(h.swing, dt);
     } else if (!flies && h.state !== 'zip') this.riding = false;
     if (swings || flies) {
       const tub = this.spot(TUB.f, TUB.y);
@@ -157,16 +156,17 @@ export class Crane extends Foe {
     }
     if (this.p < 1 || this.grab.held || this.riding) return;
     this.grab.off = true;
+    this.ghost = false;
     this.go('free', 0.7);
     s.emit({ type: 'unstuck', kind: 'crane', x: this.x, y: this.y, z: this.z });
   }
 
-  // Whichever way he came in, the swing comes round to the tub.
-  steer(g, dt) {
-    const d = wrapAngle(this.yaw + Math.PI - atan2(g.dx, g.dz));
-    const yaw = atan2(g.dx, g.dz) + max(-5 * dt, min(5 * dt, d));
-    g.dx = sin(yaw);
-    g.dz = cos(yaw);
+  // Whichever way he came in, this hook only swings at the tub.
+  aimSwing(g) {
+    g.dx = -sin(this.yaw);
+    g.dz = -cos(this.yaw);
+    g.a = min(-0.5, -abs(g.a));
+    g.w = SWING.enter / SWING.yarn;
   }
 
   // Boots first, straight through the management.
@@ -190,6 +190,7 @@ export class Crane extends Foe {
     s.emit({ type: 'hit', kind: 'crane', x: tub.x, y: tub.y, z: tub.z, yaw: this.yaw + Math.PI, power: 3 });
     if (this.hp > 0) {
       s.emit({ type: 'bicker', kind: 'crane', who: 'nut', x: tub.x, y: tub.y + 1, z: tub.z });
+      this.ghost = false;
       this.go('reel', 2);
       return;
     }

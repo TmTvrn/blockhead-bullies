@@ -171,6 +171,8 @@ const own = {
       }));
     },
     sob: () => [0, 1, 2].map((i) => ({ d: 0.07, gap: 0.05, v: '@', quiet: true, b: 0.3 + i * 0.08, r: 0.02 })).concat({ d: 0.36, v: 'um', p: [6, 5, 0], nz: 0.7, g: 0.8, h: 0.2, r: 0.14, vib: 0.7 }),
+    // Held for somebody else.
+    ooh: (r) => [{ d: some(r, 1.7, 2.1), v: 'uou', p: [-0.4, 0, 0, 0, -0.1], nz: 0.25, g: 0.9, a: 0.3, r: 1, b: 0.06, vib: 0.2 }],
     squeak: (r) => [{ d: some(r, 0.12, 0.19), v: 'ui', p: [2, 13, 9], nz: 0.1, a: 0.008, r: 0.05 }],
     whee: () => [{ d: 0.6, v: 'uiu', p: [0, 12, 12, 5], nz: 0.1, a: 0.03, r: 0.2, vib: 0.3 }],
     joy: () => [{ d: 0.1, v: 'u', p: [0, 0], gap: 0.02, a: 0.012 }, { d: 0.1, v: 'i', p: [4, 4], gap: 0.02, a: 0.012 }, { d: 0.42, v: 'iai', p: [7, 12, 12], nz: 0.1, a: 0.015, r: 0.2, vib: 0.4 }],
@@ -197,7 +199,7 @@ const own = {
 // How close to the ear each mood sits.
 const LEVEL = {
   snicker: 0.085, grunt: 0.1, sulk: 0.11, hum: 0.05, sleep: 0.03, whimper: 0.11, sob: 0.1, curious: 0.075, startle: 0.09, giggle: 0.08,
-  breath: 0.05, stir: 0.08, yawn: 0.16, hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, ho1: 0.13, ho2: 0.14, ho3: 0.16, shriek: 0.13,
+  ooh: 0.045, breath: 0.05, stir: 0.08, yawn: 0.16, hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, ho1: 0.13, ho2: 0.14, ho3: 0.16, shriek: 0.13,
 };
 
 export function moodsOf(who) {

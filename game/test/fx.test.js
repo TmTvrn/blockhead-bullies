@@ -74,7 +74,7 @@ test('every cue plays, from every kind of bully, without an error', () => {
 
 test('the same take never plays twice running', () => {
   const { ctx, sounds } = booth();
-  sounds.warm(['connect']);
+  sounds.load();
   while (sounds.work(50)) { /* until everything is ready */ }
   let last = null;
   for (let i = 0; i < 40; i++) {

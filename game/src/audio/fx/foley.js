@@ -149,6 +149,27 @@ export const FOLEY = {
   star: [0.1, 1.9, 1, (k) => { k.struck(0, hz(96), 'bell', 0.6, { ring: 1.4 }); k.clip(0.02, 'twinkle', 0.5, 1); }, 96],
   blast: [0.15, 1.8, 2, (k) => { swish(k, 0, 1.4, 0.8, 300, 3200, 1400); k.clip(0, 'siren', 0.5, 0.9, { from: 0.1, dur: 1.6 }); }],
 
+  // --- The reward. A bud, a pop too soft to be one, and a note that opens.
+  petal: [0.07, 1.5, 3, (k) => { const f = hz(72); k.tone(0, f * 0.94, f, 1.3, 0.8, { bend: 0.02, attack: 0.006, decay: 5.5, partials: [1, 0.2, 0.06] }); k.struck(0.004, f, 'mallet', 0.5, { ring: 1.2 }); k.struck(0.012, f * 2, 'bell', 0.13, { ring: 1.3, spread: 0.002 }); k.air(0, 0.16, 0.12, [1400, 4200], { q: 0.8, attack: 0.03 }); }, 72],
+  blossom: [0.06, 2.4, 1, (k) => { const f = hz(53); for (const [d, g] of [[1, 1], [1.004, 0.8], [2.003, 0.4], [0.5, 0.5]]) k.tone(0, f * d, f * d, 2.3, g * 0.4, { attack: 0.45, decay: 2.4, partials: [1, 0.3, 0.1] }); k.air(0.05, 1.6, 0.12, [500, 2600, 5200], { q: 0.7, attack: 0.5, decay: 2 }); }, 53],
+
+  // --- Going faster: the scarf cracks, then the air catches.
+  crack: [0.09, 0.35, 4, (k) => { k.clip(0.05, 'slapB', 0.35, 1.5); swish(k, 0, 0.24, 0.7, 500, 3600, 1500); k.snap(0.05, 0.25, 5000); }],
+  ignite: [0.16, 1.2, 1, (k) => { k.thud(0, 66, 0.9, 0.24); k.air(0, 1, 0.9, [280, 2400, 900], { q: 0.7, attack: 0.03, decay: 2.4 }); k.tone(0, 98, 392, 0.4, 0.4, { partials: [1, 0.6, 0.4, 0.25, 0.15], decay: 1.2, attack: 0.02 }); k.clip(0.02, 'slapA', 0.3, 0.9); }],
+  fizzle: [0.045, 0.6, 2, (k) => { k.tone(0, 420, 150, 0.35, 0.6, { partials: rubber, vib: 0.05, vibRate: 15, decay: 1.4 }); k.air(0, 0.3, 0.4, [1800, 500], { q: 0.8 }); }],
+
+  // --- Nut and Bolt build machines. They run on noise.
+  cough: [0.14, 1.5, 3, (k) => { let t = 0; for (let i = 0; i < 9; i++) { k.thud(t, 78 + i * 3, 0.8, 0.09); k.air(t, 0.07, 0.6, [900, 300], { q: 0.7 }); k.struck(t, k.near(310, 0.1), 'iron', 0.12, { ring: 0.2 }); t += i < 3 ? k.rnd(0.18, 0.3) : 0.2 - i * 0.012; } k.clip(0.5, 'blatLow', 0.12, 1.3); }],
+  dying: [0.14, 1.9, 1, (k) => { let t = 0; for (let i = 0; i < 9; i++) { k.thud(t, 86 - i * 5, 0.8 - i * 0.05, 0.1); k.air(t, 0.08, 0.5, [800 - i * 50, 260], { q: 0.7 }); t += 0.07 + i * 0.026; } k.struck(1.5, 260, 'iron', 0.4); k.clip(1.52, 'cowbell', 0.12, 0.6); }],
+  honk: [0.13, 0.7, 3, (k) => { const f = k.rnd(0.9, 1.1); for (const [t, m, d] of [[0, 330, 0.13], [0.17, 262, 0.36]]) k.tone(t, m * f, m * f * 0.97, d, 0.35, { partials: [0.6, 1, 0.9, 0.7, 0.5, 0.3], attack: 0.012, decay: 0.8 }); k.clip(0, 'blat', 0.5, 1.5 * f, { dur: 0.2 }); k.clip(0.17, 'blat', 0.6, 1.2 * f, { dur: 0.4 }); }],
+  claw: [0.22, 1.2, 2, (k) => { k.clip(0, 'drumA', 0.45, 0.42); k.clip(0, 'anvil', 0.12, 0.5, { tail: 0.2 }); kick(k, 0, 1, 0.9); k.thud(0, 56, 1, 0.3); k.struck(0.004, 150, 'girder', 0.45, { ring: 0.5 }); k.tumble(0.05, 8, 0.45, 1150, 'link', 0.3); k.creak(0.25, 0.6, 0.35, [44, 22], 230, 'girder', { ring: 0.12 }); }],
+  loom: [0.07, 2.4, 1, (k) => { k.creak(0, 2, 0.6, [10, 17], 520, 'link', { ring: 1.6 }); k.tone(0, 62, 88, 2.1, 0.7, { partials: [1, 0.6, 0.7, 0.35, 0.3, 0.1], attack: 0.7, decay: 0.3, vib: 0.02, vibRate: 5 }); }],
+  // Roots go first, one by one, and then the whole hill lets go.
+  uproot: [0.23, 3.6, 1, (k) => { k.air(0, 3.3, 0.9, [120, 260, 150], { q: 0.7, attack: 0.5, decay: 1, rough: 0.7 }); k.creak(0, 1.5, 0.8, [7, 30], 230, 'crate', { ring: 2 }); for (let i = 0; i < 9; i++) { const t = 0.3 + 1.25 * (i / 9) ** 0.7; k.snap(t, 0.7, 2200); k.struck(t, k.near(240 + i * 20, 0.2), 'wood', 0.8, { ring: 1.4 }); k.tone(t, 260, 520, 0.09, 0.3, { partials: rubber }); } kick(k, 1.62, 1.2, 0.7); k.thud(1.62, 42, 1.2, 0.6); k.air(1.62, 1.6, 0.9, [1500, 200], { q: 0.6, rough: 0.8, decay: 3 }); k.tumble(1.75, 14, 1.4, 640, 'stone', 0.4); }],
+  liftGo: [0.17, 1.5, 2, (k) => { k.struck(0, 200, 'crate', 0.8); k.clip(0, 'drumB', 0.3, 0.6); k.thud(0, 74, 0.8, 0.18); k.clip(0.15, 'ratchet', 0.35, 0.8); k.tone(0.1, 54, 108, 1.2, 0.5, { partials: [1, 0.7, 0.6, 0.35, 0.25], attack: 0.2, decay: 0.8 }); }],
+  liftStop: [0.18, 0.9, 2, (k) => { k.tone(0, 104, 52, 0.4, 0.5, { partials: [1, 0.7, 0.5, 0.3], decay: 0.8 }); kick(k, 0.36, 0.9, 1); k.clip(0.36, 'drumA', 0.3, 0.5); k.struck(0.36, 170, 'girder', 0.4, { ring: 0.3 }); k.tumble(0.4, 5, 0.3, 1200, 'link', 0.2); }],
+  rumble: [0.16, 4, 1, (k) => { k.air(0, 3.8, 1, [90, 190, 110], { q: 0.8, attack: 1, decay: 0.8, rough: 0.6 }); k.air(0, 3.8, 0.4, [380, 520, 300], { q: 0.8, attack: 1.2, decay: 1, rough: 0.9 }); k.tumble(0.8, 16, 2.6, 560, 'stone', 0.25); }],
+
   // --- The King's own drawer.
   fistOff: [0.17, 0.7, 2, (k) => { k.tone(0, 420, 130, 0.12, 0.6); k.struck(0.03, 300, 'hollow', 1); k.clip(0.03, 'slapA', 0.35, 0.7); sproing(k, 0.05, 190, 0.45, 0.5); }],
   fistOut: [0.18, 0.7, 2, (k) => { sproing(k, 0, 130, 0.4, 0.6); swish(k, 0, 0.45, 1, 200, 1800, 400); k.thud(0, 70, 0.8, 0.16); }],
@@ -164,6 +185,9 @@ export const PLACE = {
   meadow: [0.013, 7.5, (k) => { for (let i = 0; i < 9; i++) { const f = 2600 + 330 * (i % 4); for (let j = 0; j < 7; j++) k.tone(0.3 + i * 0.72 + j * 0.055, f, f * 1.04, 0.035, 0.3, { attack: 0.008, decay: 1 }); } k.air(0, 7.5, 0.1, [2400, 3100, 2200, 2400], { q: 0.7, attack: 0.001, decay: 0, rough: 0.7 }); }],
   works: [0.022, 6.5, (k) => { for (let i = 0; i < 12; i++) { const t = 0.02 + i * 0.5; k.thud(t, 58, 0.8, 0.12); k.struck(t + 0.25, 260 + 40 * (i % 3), 'iron', 0.14, { ring: 0.3 }); k.air(t + 0.25, 0.16, 0.3, [1300, 500], { q: 0.7 }); } k.air(0, 6.5, 0.3, [170, 210, 170], { q: 2.5, attack: 0.001, decay: 0 }); k.air(0, 6.5, 0.1, [420, 420], { q: 1, attack: 0.001, decay: 0 }); }],
   prop: [0.035, 2.5, (k) => { k.air(0, 2.5, 1, [480, 480], { q: 0.8, attack: 0.001, decay: 0, flutter: 0.85, rate: 14 }); k.tone(0, 56, 56, 2.5, 0.5, { partials: [1, 0.7, 0.4, 0.3, 0.1], decay: 0, attack: 0.001 }); }],
+  // Two strokes and a hiccup.
+  engine: [0.045, 2.5, (k) => { for (let i = 0; i < 18; i++) { const t = 0.01 + i * 0.111, g = i % 9 === 7 ? 0.25 : 1; k.thud(t, i % 9 === 8 ? 104 : 82, 0.8 * g, 0.08); k.air(t, 0.05, 0.5 * g, [1000, 400], { q: 0.7 }); k.struck(t + 0.05, 620, 'link', 0.12); } }],
+  furnace: [0.04, 5.5, (k) => { k.air(0, 5.5, 1, [150, 210, 130, 190, 150], { q: 0.7, attack: 0.001, decay: 0 }); k.air(0, 5.5, 0.3, [620, 820, 560, 620], { q: 0.8, attack: 0.001, decay: 0, rough: 0.7 }); }],
   saw: [0.032, 2.5, (k) => { for (const f of [196, 198.4]) k.tone(0, f, f, 2.5, 0.4, { partials: [1, 0.5, 0.5, 0.3, 0.25, 0.2], decay: 0, attack: 0.001 }); k.air(0, 2.5, 0.35, [2300, 2300], { q: 1.6, attack: 0.001, decay: 0, flutter: 0.6, rate: 32 }); }],
   winch: [0.03, 2.5, (k) => { for (let i = 0; i < 20; i++) k.struck(0.01 + i * 0.122, 700 + 60 * (i % 2), 'link', 0.6); k.tone(0, 92, 92, 2.5, 0.5, { partials: [1, 0.5, 0.6, 0.3, 0.3], decay: 0, attack: 0.001, vib: 0.02, vibRate: 8 }); }],
 };
@@ -196,6 +220,12 @@ export const DESK = {
   // Ka-chunk.
   'ui:stamp': [0.16, 0.5, 4, (k) => { k.struck(0, 620, 'link', 0.35); k.snap(0.055, 0.5, 2600); k.thud(0.055, 84, 1, 0.13); k.struck(0.055, 240, 'crate', 0.8); k.air(0.06, 0.07, 0.3, [1500, 600], { rough: 0.5 }); k.struck(0.2, 760, 'link', 0.14); }],
   'ui:tick': [0.042, 0.08, 5, (k) => { k.struck(0, k.near(1500, 0.03), 'link', 0.7, { ring: 0.5 }); k.snap(0, 0.3, 5000); }],
+  // The bullies' posters: slapped up wet, and they do not come off politely.
+  'ui:paste': [0.17, 0.6, 4, (k) => { k.clip(0, 'slapA', 0.45, 0.75); k.thud(0, 90, 0.8, 0.12); k.air(0, 0.1, 0.8, [2400, 900], { q: 0.7, decay: 4 }); k.air(0.1, 0.3, 0.2, [1300, 2600], { q: 1.4, attack: 0.05, rough: 0.6 }); k.struck(0, 220, 'crate', 0.4); }],
+  'ui:tear': [0.13, 0.75, 4, (k) => { const d = k.rnd(0.36, 0.5); k.air(0, d, 0.9, [1500, 4600, 6200], { q: 0.8, attack: 0.02, rough: 0.95, decay: 0.8 }); for (let t = 0; t < d; t += k.rnd(0.003, 0.013)) k.air(t, 0.006, k.rnd(0.3, 1.2), [k.rnd(1800, 5500), 1500], { q: 0.8, attack: 0.0004, decay: 5 }); k.snap(d, 0.8, 4000); k.air(d, 0.16, 0.25, [900, 300], { q: 0.7, flutter: 0.8, rate: 24 }); }],
+  'ui:peel': [0.075, 0.95, 3, (k) => { let t = 0; while (t < 0.75) { k.air(t, 0.012, k.rnd(0.4, 1), [1700 + 2600 * t, 1300], { q: 1.6, attack: 0.0006, decay: 4 }); t += (0.034 - 0.032 * t) * k.rnd(0.6, 1.3); } k.air(0, 0.8, 0.2, [1000, 3600], { q: 1.4, attack: 0.2, decay: 0.3, rough: 0.8 }); k.snap(0.78, 0.7, 3200); }],
+  // Knuckles first, then the paper finds out.
+  'ui:through': [0.23, 1, 3, (k) => { k.clip(0, 'slapA', 0.5, 0.75); kick(k, 0, 0.9, 1.2); k.thud(0, 80, 1, 0.16); k.snap(0, 0.6, 3400); k.air(0.005, 0.34, 0.9, [2600, 5600, 3200], { q: 0.7, rough: 0.95, decay: 2.2 }); for (let i = 0; i < 26; i++) k.air(0.01 + 0.4 * (i / 26) ** 1.5, 0.007, k.rnd(0.4, 1), [k.rnd(1800, 5000), 1500], { q: 0.8, attack: 0.0005, decay: 5 }); for (let i = 0; i < 4; i++) k.air(0.36 + i * 0.1, 0.09, 0.3 - i * 0.05, [900, 380], { q: 0.8, attack: 0.03 }); }],
   'ui:pause': [0.12, 0.7, 2, (k) => { k.clip(0, 'ratchet', 0.25, 1, { dur: 0.22 }); k.struck(0.2, 210, 'crate', 0.9); k.thud(0.2, 80, 0.8, 0.16); k.tone(0.02, 300, 90, 0.2, 0.3, { partials: rubber }); }],
   'ui:resume': [0.11, 0.5, 2, (k) => { k.tone(0, 90, 330, 0.16, 0.4, { partials: rubber }); k.clip(0, 'ratchet', 0.18, 1.3, { dur: 0.14 }); k.struck(0.15, 340, 'crate', 0.8); k.thud(0.15, 110, 0.6, 0.1); }],
 

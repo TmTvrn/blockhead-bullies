@@ -49,6 +49,12 @@ export function feel(t,k,p,c,{rate=11,size=1}={}){
     const land=beat(p,.27,.31,.33,.4)+beat(p,.57,.61,.63,.7)+beat(p,.85,.89,.9,.98);
     F.hop=.26*stamp;F.squash=.17*land-.07*stamp;F.lean=.14*beat(p,0,.1,.85,1);
     F.roll=.05*sin(t*38)*calm*beat(p,0,.1,.8,1);F.mood=stamp>.4?'grit':'angry';
+  }else if(k==='held'){
+    // Overhead, against his will, and he wants somebody's name.
+    F.roll=.1*sin(t*13);F.squash=.05*sin(t*21);F.look=.35*sin(t*5.2);
+    F.mood=(t*1.7)%1<.45?'bellow':(t*1.7)%1<.7?'stun':'angry';
+  }else if(k==='thrown'){
+    F.mood='shock';
   }else if(k==='ouch'){
     const hit=beat(p,-.02,.06,.24,1),a=c.extra.from||0;
     F.lean=.42*hit*cos(a);F.roll=-.42*hit*sin(a);F.squash=.2*beat(p,-.01,.02,.1,.4)-.12*beat(p,.15,.35,.45,.8);
@@ -80,4 +86,26 @@ export function tumble(body,p,c,tall,spins=.8,twist=0){
   const h=tall/2;
   v.set(0,h*body.scale.y,0).applyQuaternion(body.quaternion);
   body.position.set(-v.x,h-v.y,-v.z);
+}
+
+// In Pip's hands or on his way out of them. `mid` is the height of his middle,
+// `deep` half of what is under it when he lies down.
+const up=new T.Vector3(),out=new T.Vector3(),side=new T.Vector3(),m=new T.Matrix4();
+export function aloft(body,k,t,p,c,mid,deep=.45){
+  if(k==='held'){
+    // Flat on his back across two fists, face to the camera, feet in the air.
+    out.set(-sin(c.yaw)*.75,.66,cos(c.yaw)*.75).normalize();
+    up.set(-cos(c.yaw),.18,-sin(c.yaw)).normalize();
+    side.crossVectors(up,out).normalize();up.crossVectors(out,side);
+    body.quaternion.setFromRotationMatrix(m.makeBasis(side,up,out));
+    body.quaternion.multiply(q.setFromEuler(e.set(.12*sin(t*11),.1*sin(t*7),.12*sin(t*13))));
+  }else if(k==='thrown'){
+    // Head over heels, long in the way he goes, with the wind in his face.
+    body.scale.set(.9,.88,1.2);
+    body.quaternion.setFromAxisAngle(v.set(1,0,0),(c.reduce?.2:2.2)*2*PI*p+.5);
+    deep=mid;
+  }else return false;
+  v.set(0,mid*body.scale.y,0).applyQuaternion(body.quaternion);
+  body.position.set(-v.x,deep-v.y,-v.z);
+  return true;
 }

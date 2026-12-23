@@ -4,7 +4,7 @@ import {hop} from '../../core/math.js';
 import {DIP,offer} from '../../stage/acts.js';
 import {registerMask} from '../faces.js';
 import {PI,sin,cos,half,ramp,ease,beat,recoil,ink} from './builder.js';
-import {feel,knock,now,span,tumble,wear} from './feel.js';
+import {aloft,feel,knock,now,span,tumble,wear} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -123,6 +123,8 @@ export function buildBoing(part,body,face){
       mood=f.mood;
     }else if(f.mood){
       coil-=.9*f.squash;turn=f.look;mood=f.mood;
+      if(k==='held'){coil+=.12+.16*sin(t*17);kick=.7*sin(t*17);}
+      else if(k==='thrown'){coil+=.3;kick=.6*sin(t*31);}
     }
     const nap=k==='idle'&&c.extra.calm?now(t,8.5,.62*8.5):-1;
     if(nap>=0){
@@ -146,7 +148,7 @@ export function buildBoing(part,body,face){
     head.rotation.set(nod,turn,tilt);
     head.scale.set(wide,tall,wide);
     // The arrow always points down the screen, whichever way he faces.
-    badge.rotation.y=-c.yaw-turn;
+    badge.rotation.set(0,-c.yaw-turn,0);
     const back=-.17*sin(kick);
     foot.position.set(0,lift+.42*Math.abs(sin(kick)),back);
     foot.rotation.x=kick;
@@ -166,7 +168,7 @@ export function buildBoing(part,body,face){
     if(k==='die'){
       // The head leaves first. The foot hears about it later.
       tumble(body,p,c,1.3,1.1);
-    }else wear(body,f,.3);
+    }else if(!aloft(body,k,t,p,c,.85))wear(body,f,.3);
     act(mood);
   };
 }

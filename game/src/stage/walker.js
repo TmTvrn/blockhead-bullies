@@ -110,7 +110,7 @@ export class Walker extends Foe {
     s.emit({ type: 'rocket', x, y: this.y + 2.6, z, yaw: this.yaw, power: i });
     s.launch({
       kind: 'rocket', owner: 'foe', from: this, x, y: this.y + 2.6, z,
-      vx: sy * 8.6, vy: 0, vz: cy * 8.6, seek: 1.75, life: 4.6,
+      vx: sy * 8.6, vy: 0, vz: cy * 8.6, seek: 1.75, life: 4.6, dmg: 2,
     });
   }
 

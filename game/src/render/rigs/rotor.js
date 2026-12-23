@@ -6,7 +6,7 @@ import {
 } from './builder.js';
 import {hop} from '../../core/math.js';
 import {DIP,offer} from '../../stage/acts.js';
-import {feel,knock,now,span,tumble} from './feel.js';
+import {aloft,feel,knock,now,span,tumble} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -95,6 +95,19 @@ export function buildRotor(part,body,face){
       rotor.position.y=1.067+1.7*ease(p);rotor.rotation.y=t*30;
       boot(0,-1.2*sin(p*20),.3);boot(1,1.2*sin(p*20),.3);
       tumble(body,p,c,2.6,.8);mood('ko');
+      return;
+    }
+    if(k==='held'){
+      // Full throttle, and still not going anywhere.
+      rig.position.y=1.5+.09*sin(t*8.3);rig.position.x=.09*sin(t*6.1);
+      head.rotation.set(-.22+.1*sin(t*9),-c.yaw+.68*sin(c.yaw)+.3*sin(t*5),.17*sin(t*7.7));
+      rotor.rotation.set(-.12,t*30,.12*sin(t*21));
+      boot(0,1.1*sin(t*16),.2);boot(1,-1.1*sin(t*16),.2);mood(f.mood);
+      return;
+    }
+    if(k==='thrown'){
+      aloft(body,k,t,p,c,1.7);head.rotation.set(0,0,0);rotor.rotation.set(.3,t*9,.3*sin(t*25));
+      boot(0,.4*sin(t*31),1);boot(1,.4*sin(t*27),1);mood('shock');
       return;
     }
     if(plunge&&(k==='wind'||k==='strike'||k==='recover')){

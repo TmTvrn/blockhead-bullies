@@ -10,12 +10,17 @@ import { buildBoing } from './rigs/boing.js';
 import { buildBomb } from './rigs/bomb.js';
 import { buildBonk } from './rigs/bonk.js';
 import { buildBruiser } from './rigs/bruiser.js';
+import { buildBolt } from './rigs/bolt.js';
+import { buildConk, buildOi, buildYoink } from './rigs/hires.js';
+import { buildCrane } from './rigs/machineCrane.js';
+import { buildNut } from './rigs/nut.js';
 import { buildQueen } from './rigs/queen.js';
 import { buildRotor } from './rigs/rotor.js';
 import { buildSaw } from './rigs/saw.js';
 import { buildThud } from './rigs/thud.js';
 import { buildTimber } from './rigs/timber.js';
 import { buildWalker } from './rigs/walker.js';
+import { weld } from './weld.js';
 
 const { sin } = Math;
 
@@ -31,7 +36,13 @@ const models = {
   thud: buildThud,
   walker: buildWalker,
   bruiser: buildBruiser,
+  oi: buildOi,
+  yoink: buildYoink,
+  conk: buildConk,
   queen: buildQueen,
+  nut: buildNut,
+  bolt: buildBolt,
+  crane: buildCrane,
 };
 
 export const KINDS = Object.keys(models);
@@ -81,6 +92,7 @@ export function makeActor(kind) {
   }
 
   const animate = models[kind](part, body, face);
+  const skin = weld(root, material);
   const c = { extra: none, mode: '', yaw: 0, time: 0, roar: 0, anger: 0, reduce: false, tuck: 0, land: 0, swing: 0, travel: 0, duetAge: Infinity, duetYaw: 0, echo: -1, deflectAt: -Infinity };
 
   // A wall can cut short any dash. Save the last transforms only for a short
@@ -144,6 +156,7 @@ export function makeActor(kind) {
       j.o.quaternion.slerp(j.q, blend);
       j.o.scale.lerp(j.scale, blend);
     }
+    skin.sync();
   }
   pose();
   return { root, pose };

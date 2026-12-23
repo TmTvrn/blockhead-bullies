@@ -32,6 +32,10 @@ export class Boing extends Foe {
     return { height: this.lift ?? HEIGHTS.boing, power: 1, press: 0.13, low: 0.52 };
   }
 
+  get light() {
+    return !this.line && !this.sleep && this.scale < 1.3;
+  }
+
   settle(s, dt) {
     if (!this.line && !this.sleep) super.settle(s, dt);
   }
@@ -58,7 +62,7 @@ export class Boing extends Foe {
       this.turn(this.toward(h), 9, dt);
       if (this.p >= 1 && this.floor && this.gap(h) < this.sight + 4 && s.mayAttack(this)) {
         const sky = this.second(s);
-        this.tell(s, (sky ? 0.6 : 0.46) / this.quick, sky ? 'sky' : '');
+        this.tell(s, 0.6 / this.quick, sky ? 'sky' : '');
       }
     } else if (this.phase === 'wind') {
       this.turn(this.toward(h), 9, dt);
@@ -303,13 +307,13 @@ export class Bonk extends Foe {
           s.emit({ type: 'slam', kind: 'bonk', x: m.x, y: this.y, z: m.z, power: this.blast });
           this.struckBy = [];
           this.clobber(s, (f) => inDisc(f, m.x, this.y, m.z, this.blast));
-          if (inDisc(h, m.x, this.y, m.z, this.blast) && s.blow(this, { push: 9 }) === 'caught') return;
+          if (inDisc(h, m.x, this.y, m.z, this.blast) && s.blow(this, { push: 9, dmg: this.tier > 2 ? 2 : 1 }) === 'caught') return;
           if (this.ring) s.wave(m.x, this.y, m.z, this.ring, 7.6, this);
         }
         if (this.p >= 1) {
           this.count--;
           if (this.count > 0) {
-            this.tell(s, 0.5);
+            this.tell(s, 0.62);
             this.mark = { x: h.x, z: h.z, locked: false };
           } else this.go('recover', 2 / this.quick);
         }
@@ -484,6 +488,11 @@ export class Saw extends Foe {
 
   guard() {
     return this.phase === 'strike';
+  }
+
+  // With his wheels turning he is nobody's ball.
+  get light() {
+    return this.phase === 'stun' || this.phase === 'recover';
   }
 
   settle(s, dt) {
@@ -701,10 +710,20 @@ export class Bomb extends Foe {
     if (gap > 1.2 && (!this.lit || this.fuse > 0.8)) this.walk(s, this.yaw, this.lit ? 3.4 : 2.6, dt);
   }
 
-  pop(s) {
+  get light() {
+    return this.phase !== 'strike';
+  }
+
+  // Thrown at somebody. That was the whole point of him.
+  die(s) {
+    this.pop(s, true);
+  }
+
+  pop(s, own = false) {
+    if (this.dead) return;
     if (s.hero.carry?.foe === this) s.drop(s.hero);
     this.dead = true;
-    s.boom(this.x, this.y + 0.4, this.z, this.blast);
+    s.boom(this.x, this.y + 0.4, this.z, this.blast, own);
     s.kos++;
     s.pay(this, this.pay);
     if (this.again) s.later(3.4, () => s.revive(this));
@@ -736,6 +755,10 @@ export class Rotor extends Foe {
 
   get flies() {
     return true;
+  }
+
+  get light() {
+    return !this.taxi;
   }
 
   get lag() {

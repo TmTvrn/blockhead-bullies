@@ -7,7 +7,7 @@ import {drawFace,registerMask} from '../faces.js';
 import {
   PI,sin,cos,max,half,sides,ease,beat,recoil,ink,shape,sharedPaint,joint
 } from './builder.js';
-import {feel,knock,now,span,tumble,wear} from './feel.js';
+import {aloft,feel,knock,now,span,tumble,wear} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -165,6 +165,17 @@ export function buildAchoo(part,body,face){
       reach(0,1,1.2,.2);reach(1,1,1.2,.2);
       tumble(body,p,c,1.9,.9,.8);
       act('ko');
+      return;
+    }
+    if(aloft(body,k,t,p,c,.95,.6)){
+      const wild=k==='thrown'?27:15;
+      for(let i=0;i<2;i++){
+        const d=sides[i],s=sin(t*wild+i*PI);
+        if(k==='held')reach(i,.95+.12*s,.8+.3*s,.35);else reach(i,1.2,1.1+.12*s,.1);
+        feet[i].rotation.x=.9*s;feet[i].position.z+=.25*s;feet[i].position.y=.08+.1*s*d;
+      }
+      bag.scale.multiplyScalar(k==='held'?1.12+.1*sin(t*9):.8);neck.rotation.y+=f.look*.6;
+      act(f.mood);
       return;
     }
     wear(body,f,.3);

@@ -3,7 +3,7 @@ import { clamp01, wrapAngle } from '../core/math.js';
 import { ACTS } from './acts.js';
 import { floorAt, pushOut } from './solids.js';
 
-const { sin, cos, atan2, hypot, abs, min, max, sign, PI } = Math;
+const { sin, cos, atan2, hypot, abs, min, max, sign, PI, round } = Math;
 const under = {};
 const FREE = new Set(['idle', 'rest', 'walk']);
 const FEEL = { laugh: 1.7, gasp: 0.55, panic: 1.15, fume: 0.95, ouch: 0.34 };
@@ -11,6 +11,8 @@ const FEEL = { laugh: 1.7, gasp: 0.55, panic: 1.15, fume: 0.95, ouch: 0.34 };
 const SOFT = new Set(['recover', 'stun', 'down', 'bare', 'edge', 'act', 'laugh', 'gasp', 'panic', 'fume']);
 // How long a beaten bully is in the air before he comes apart.
 const FLY = 0.34;
+// Nobody is ever hit sooner than this after the first sign of it.
+const WARN = 0.6;
 
 export class Foe {
   constructor(defaults, o) {
@@ -25,7 +27,9 @@ export class Foe {
     this.extra.tier = this.tier;
     this.max = this.hp;
     this.home = { x: this.x, y: this.y, z: this.z, yaw: this.yaw };
-    this.turns = 0;
+    // Most do not live to see their second attack, so half of them open with the
+    // new trick, and in the last act all of them do.
+    this.turns = this.tier > 2 || (this.tier > 1 && round(abs(this.x) + abs(this.z)) % 2) ? 1 : 0;
     this.mood = null;
     if (o.act) this.play(o.act);
   }
@@ -49,15 +53,22 @@ export class Foe {
       this.p = min(1, this.age / this.time);
     }
     this.extra.calm = !this.awake;
+    // On a string: somebody else writes the lines.
+    if (this.driven) return;
     this.always?.(s, dt);
     if (!this.numb) this.watch(s, dt);
     if (this.phase === 'act') this.perform(s);
     else if (this.phase in FEEL) this.emote(s, dt);
     else this.think(s, dt);
-    if (!this.dead && !this.driven) this.settle(s, dt);
+    if (!this.dead) this.settle(s, dt);
   }
 
   think() {}
+
+  // Small enough for Pip to follow through the air, catch and throw.
+  get light() {
+    return false;
+  }
 
   // ---- Feelings -------------------------------------------------------------
 
@@ -120,8 +131,21 @@ export class Foe {
     if (this.driven) this.p = p;
   }
 
+  // The same for anything he can do. The scene moves him, he only acts.
+  pose(o) {
+    this.driven = true;
+    this.x = o.x;
+    this.y = o.y;
+    this.z = o.z;
+    this.yaw = o.yaw;
+    this.move = o.move || 0;
+    this.mode = o.mode || '';
+    this.phase = o.act ? 'act' : o.phase || 'idle';
+    this.extra.act = o.act;
+    this.p = o.p || 0;
+  }
+
   perform(s) {
-    if (this.driven) return;
     if (this.age >= this.time) {
       this.age -= this.time;
       this.p = this.age / this.time;
@@ -223,9 +247,10 @@ export class Foe {
   // Two blows never land on the same beat.
   tell(s, time, mode = '') {
     const rival = this.rival(s);
-    const clash = rival && !this.fixed && !this.boss && abs(rival.due - time - this.lag) < 0.28;
+    const clash = rival && !this.fixed && !this.boss && abs(rival.due - max(WARN, time) - this.lag) < 0.28;
     this.mode = mode;
-    this.go('wind', clash ? time + 0.34 : time);
+    const fair = max(WARN, time);
+    this.go('wind', clash ? fair + 0.34 : fair);
     s.emit({ type: 'wind', kind: this.kind, x: this.x, y: this.y, z: this.z });
   }
 

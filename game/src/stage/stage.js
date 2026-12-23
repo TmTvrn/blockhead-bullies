@@ -52,6 +52,8 @@ export class Stage {
     this.crown = null;
     this.hint = null;
     this.clock = 0;
+    this.speaker = null;
+    this.uids = 0;
 
     this.solids = course.solids.map((o) => new Solid(o));
     this.movers = this.solids.filter((s) => s.path);
@@ -212,7 +214,11 @@ export class Stage {
     if (e.groundY === undefined) {
       const f = floorAt(this.solids, e.x, e.z, e.y + 0.3, 0.1, 0, under);
       e.groundY = f && f.y > e.y - 8 ? f.y : e.y - 1;
+      if (f) e.skin ??= f.solid.skin;
     }
+    // Two of a kind are still two people. The sounds keep them apart.
+    const who = e.foe || this.speaker;
+    if (who?.kind) e.id ??= who.uid ??= ++this.uids;
     this.events.push(e);
     this.run.event(e);
     this.hums.event(e);
@@ -476,8 +482,10 @@ export class Stage {
     if (this.hero.carry) this.hoistCargo();
     for (const f of this.foes) {
       if (f.dead || !(this.near(f, AWAKE) || f.phase === 'edge' || f.boss)) continue;
+      this.speaker = f;
       f.tick(this, dt);
     }
+    this.speaker = null;
     this.jostle(dt);
     this.ropes();
     this.moveShots(dt);

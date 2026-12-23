@@ -3,7 +3,7 @@ import {
   PI,sin,cos,max,abs,half,sides,ease,beat,pulse,ink,joint,ramp
 } from './builder.js';
 import {hop} from '../../core/math.js';
-import {feel,knock,now,span,tumble,wear} from './feel.js';
+import {aloft,feel,knock,now,span,tumble,wear} from './feel.js';
 
 const {red,blue,gold}=classic;
 
@@ -51,8 +51,9 @@ export function buildBomb(part,body,face){
     const run=wind?ease((tick-2)/.983):0;
     const panic=wind&&tick>=2;
     // Escape screen-left or screen-right even while the body faces Pip.
-    rig.rotation.y=-c.yaw;
+    rig.rotation.set(0,-c.yaw,0);
     const roll=.36*sin(c.yaw),flick=wind||held?.065*tick*sin(29*tick)*tick/3:0;
+    orb.position.x=orb.position.z=0;
     orb.position.y=1.352+.054*sin(4.2*t)+.116*m*Math.abs(sin(t*11))+.33*blink+.362*tick/3;
     orb.rotation.set(-.31+.072*blink,roll,
       .096*m*sin(11*t)+flick+.095*sin(3.52*t));
@@ -69,7 +70,7 @@ export function buildBomb(part,body,face){
       boot.position.set(4.76*run+d*(.581-.213*run)+.328*step*turn,
         .218+.041*pace+.246*Math.abs(step)+.173*max(0,step),
         .129+.293*d*run+.256*step*(1-run));
-      boot.rotation.set(-.598*step,turn*half+roll*(1-run)+.145*d,-.192*d*pace);
+      boot.rotation.set(-.598*step,turn*half+roll*(1-run)+.145*d,-.192*d*pace,'XYZ');
     }
     if(held){
       // Upstairs and helpless. The kicks get faster as the wick gets shorter.
@@ -91,6 +92,12 @@ export function buildBomb(part,body,face){
       boots[i].rotation.set(pitch,c.yaw*.8,0,'YXZ');
     };
     if(k==='die'){tumble(body,p,c,2,.9);return;}
+    if(k==='thrown'){
+      aloft(body,k,t,p,c,1.3);
+      for(let i=0;i<2;i++)put(i,.35*sin(t*31+i*PI),.1,-.9*sin(t*31+i*PI),.7);
+      star.scale.setScalar(1.6);act('shock');
+      return;
+    }
     wear(body,f,.3);
     if(f.on){
       // The lid flaps. One boot drums on the floor, the other one says who.
@@ -98,7 +105,7 @@ export function buildBomb(part,body,face){
       orb.position.y+=.1*f.ha-.12;orb.rotation.x-=.24*f.back-.06;
       put(0,-.1,.2*abs(sin(t*12)),.3*sin(t*12));put(1,.78+.1*sin(t*9),.42+.06*f.ha,-1.05,.36);
       act(f.mood);
-    }else if(f.mood){
+    }else if(f.mood&&!held){
       upper.position.y=max(0,-f.squash)*1.1;orb.rotation.y+=f.look;act(f.mood);
       if(k==='panic')for(let i=0;i<2;i++)put(i,.2*sin(t*30+i*PI),.16*abs(sin(t*30+i*PI)),-.4*sin(t*30+i*PI));
     }else if(k==='strike'){

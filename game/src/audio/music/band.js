@@ -29,7 +29,7 @@ export const BAND = {
   clav: { r: 0.05, gain: 0.55 },
   fmkey: { r: 0.18, gain: 0.7 },
   ebass: { a: 0.002, r: 0.05, gain: 1 },
-  slapbass: { zones: ['slap'], a: 0.001, r: 0.05, gain: 0.95 },
+  thumb: { a: 0.001, r: 0.05, gain: 0.95 },
   growl: { a: 0.004, r: 0.07, gain: 0.62 },
   pad: { a: 0.22, r: 0.5, gain: 0.5 },
   ooh: { a: 0.09, r: 0.3, gain: 0.7 },
@@ -41,6 +41,6 @@ export const BAND = {
 
 // Struck things ring out by themselves. Pitch 60 means "as recorded".
 export const KIT = {
-  kick: 1, boom: 1, snare: 0.7, cajon: 0.8, clap: 0.6, hat: 0.34, open: 0.32, crash: 0.42, gong: 0.7, shaker: 0.36, tamb: 0.34,
+  kick: 1, boom: 1, snare: 0.7, cajon: 0.8, clap: 0.6, hat: 0.8, open: 0.6, crash: 0.42, gong: 0.7, shaker: 0.9, tamb: 0.7,
   conga: 0.75, quinto: 0.7, slap: 0.55, tom: 0.85, rope: 0.95, log: 0.8, block: 0.5, anvil: 0.36, brake: 0.42, ratchet: 0.4, triangle: 0.25,
 };

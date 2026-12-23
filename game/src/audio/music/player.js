@@ -23,16 +23,23 @@ export function makePlayer(ctx, out, pieces) {
   const state = { flow: 0, freed: 0, hums: 0, danger: 0, round: 1, act: 0, y: 0 };
   let piece = null, score = null, deck = null;
   let bar = 0, index = 0, barTime = 0, next = null;
+  // The boss's rounds push the same music up and on.
+  let lift = 0, step = 0.125, dice = 1;
   const heard = { root: 4, scale: MODES.dorian, chord: [0, 3, 7], beat: 0.5, next: 0 };
   const shown = [];
 
   const master = ctx.createGain();
   const ducker = ctx.createGain();
-  const round = ctx.createBiquadFilter();
-  round.type = 'lowpass';
-  round.frequency.value = 12500;
-  round.Q.value = 0.4;
+  const round = filter('lowpass', 14500);
   master.connect(round).connect(ducker).connect(out);
+
+  function filter(type, frequency) {
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = frequency;
+    f.Q.value = 0.4;
+    return f;
+  }
 
   // One dark echo for the whole band, its repeats losing their top each time round.
   function makeDeck(p) {
@@ -40,22 +47,27 @@ export function makePlayer(ctx, out, pieces) {
     const root = ctx.createGain();
     root.gain.value = p.gain ?? 1;
     const send = ctx.createGain();
-    const delay = ctx.createDelay(1);
-    delay.delayTime.value = step * (p.echo?.steps ?? 3);
-    const dark = ctx.createBiquadFilter();
-    dark.type = 'lowpass';
-    dark.frequency.value = p.echo?.top ?? 2900;
-    dark.Q.value = 0.3;
-    const thin = ctx.createBiquadFilter();
-    thin.type = 'highpass';
-    thin.frequency.value = 230;
-    thin.Q.value = 0.3;
-    const again = ctx.createGain();
-    again.gain.value = p.echo?.again ?? 0.36;
-    const wet = ctx.createGain();
-    wet.gain.value = p.echo?.wet ?? 0.5;
-    send.connect(delay).connect(dark).connect(thin).connect(wet).connect(root);
-    thin.connect(again).connect(delay);
+    // It answers left, then right, a little darker and thinner each time.
+    const sides = [-0.75, 0.75].map((side) => {
+      const delay = ctx.createDelay(1.5);
+      delay.delayTime.value = step * (p.echo?.steps ?? 3);
+      const dark = filter('lowpass', p.echo?.top ?? 2900);
+      const thin = filter('highpass', 230);
+      const wet = ctx.createGain();
+      wet.gain.value = p.echo?.wet ?? 0.5;
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = side;
+      const again = ctx.createGain();
+      again.gain.value = p.echo?.again ?? 0.5;
+      delay.connect(dark).connect(thin).connect(again);
+      thin.connect(wet).connect(pan).connect(root);
+      return { delay, again };
+    });
+    send.channelCount = 1;
+    send.channelCountMode = 'explicit';
+    send.connect(sides[0].delay);
+    sides[0].again.connect(sides[1].delay);
+    sides[1].again.connect(sides[0].delay);
     root.connect(master);
     const channels = {};
     for (const [name, setup] of Object.entries(p.channels)) {
@@ -63,20 +75,8 @@ export function makePlayer(ctx, out, pieces) {
       const level = layer(setup);
       gain.gain.value = level * (setup.gain ?? 1);
       let tail = gain;
-      if (setup.top) {
-        tail = ctx.createBiquadFilter();
-        tail.type = 'lowpass';
-        tail.frequency.value = setup.top;
-        tail.Q.value = 0.5;
-        gain.connect(tail);
-      }
-      if (setup.cut) {
-        const high = ctx.createBiquadFilter();
-        high.type = 'highpass';
-        high.frequency.value = setup.cut;
-        tail.connect(high);
-        tail = high;
-      }
+      if (setup.top) tail = tail.connect(filter('lowpass', setup.top));
+      if (setup.cut) tail = tail.connect(filter('highpass', setup.cut));
       const pan = ctx.createStereoPanner();
       pan.pan.value = setup.pan ?? 0;
       tail.connect(pan).connect(root);
@@ -92,7 +92,7 @@ export function makePlayer(ctx, out, pieces) {
         sway.frequency.value = vib[1];
         sway.start();
       }
-      channels[name] = { setup, gain, level, sway, vib, voices: new Set() };
+      channels[name] = { setup, gain, level, sway, vib, seats: new Map() };
     }
     return { root, channels, live: true };
   }
@@ -124,17 +124,19 @@ export function makePlayer(ctx, out, pieces) {
     const name = note.inst ?? channel.setup.inst;
     const kit = KIT[name] !== undefined && !BAND[name];
     const how = kit ? { gain: KIT[name] } : BAND[name];
-    const zone = kit ? bank.get(name)[0] : zoneFor(name, note.pitch);
-    const pitch = kit ? note.pitch - 60 : note.pitch - zone.root;
-    const rate = 2 ** (pitch / 12);
-    const length = Math.max(0.03, note.steps * score.seconds);
+    const zone = kit ? bank.get(name)[0] : zoneFor(name, note.pitch + lift);
+    const base = kit ? 60 : zone.root - lift - (channel.setup.tune ?? 0) / 100;
+    // Nobody hits a drum twice in quite the same place.
+    dice = (dice * 16807) % 2147483647;
+    const luck = kit ? dice / 2147483647 - 0.5 : 0;
+    const rate = 2 ** ((note.pitch - base + luck * 0.3) / 12);
+    const length = Math.max(0.03, note.steps * step);
     const source = ctx.createBufferSource();
     source.buffer = zone.buffer;
     const speed = source.playbackRate;
     speed.setValueAtTime(rate, time);
     if (note.slide !== null && note.slide !== undefined) {
-      const from = kit ? note.slide - 60 : note.slide - zone.root;
-      speed.setValueAtTime(2 ** (from / 12), time);
+      speed.setValueAtTime(2 ** ((note.slide - base) / 12), time);
       speed.exponentialRampToValueAtTime(rate, time + Math.min(0.09, length * 0.5));
     }
     if (note.fall) {
@@ -147,7 +149,7 @@ export function makePlayer(ctx, out, pieces) {
       source.loopEnd = zone.to;
     }
     const env = ctx.createGain();
-    const peak = (how.gain ?? 1) * note.loud ** 1.35;
+    const peak = (how.gain ?? 1) * note.loud ** 1.35 * (1 + luck * 0.35);
     const attack = channel.setup.a ?? how.a ?? 0.001;
     const release = channel.setup.r ?? how.r ?? 0.1;
     const g = env.gain;
@@ -175,15 +177,22 @@ export function makePlayer(ctx, out, pieces) {
       channel.sway.connect(deep).connect(speed);
       source.onended = () => { deep.disconnect(); env.disconnect(); };
     } else source.onended = () => env.disconnect();
-    source.connect(env);
-    if (note.pan) {
-      const pan = ctx.createStereoPanner();
-      pan.pan.value = note.pan;
-      env.connect(pan).connect(into);
-    } else env.connect(into);
+    source.connect(env).connect(into);
     source.start(time);
     source.stop(end);
     return source;
+  }
+
+  // Drums sit in different places of one part. A place is made once and stays.
+  function seat(channel, pan) {
+    let place = channel.seats.get(pan);
+    if (!place) {
+      place = ctx.createStereoPanner();
+      place.pan.value = pan;
+      place.connect(channel.gain);
+      channel.seats.set(pan, place);
+    }
+    return place;
   }
 
   function begin(name, time) {
@@ -205,18 +214,21 @@ export function makePlayer(ctx, out, pieces) {
 
   function openBar(time) {
     const now = score.bars[bar];
-    heard.beat = score.seconds * 4;
-    const step = piece.levels?.[now.section] ?? 1;
+    const push = piece.rounds?.[Math.min(piece.rounds.length, Math.max(1, state.round)) - 1];
+    lift = push?.up ?? 0;
+    step = score.seconds / (push?.pace ?? 1);
+    heard.beat = step * 4;
+    const swell = piece.levels?.[now.section] ?? 1;
     for (const c of Object.values(deck.channels)) {
       const level = layer(c.setup);
-      const want = level * (c.setup.gain ?? 1) * step;
+      const want = level * (c.setup.gain ?? 1) * swell;
       if (want !== c.want) {
         c.gain.gain.setTargetAtTime(want, time, 0.12);
         c.want = want;
       }
       c.level = level;
     }
-    for (const c of now.chords) shown.push({ time: time + c.at * score.seconds, chord: c.chord, key: now.key });
+    for (const c of now.chords) shown.push({ time: time + c.at * step, chord: c.chord, key: now.key, lift });
     while (shown.length > 12) shown.shift();
   }
 
@@ -235,16 +247,16 @@ export function makePlayer(ctx, out, pieces) {
       }
       while (index < now.notes.length) {
         const n = now.notes[index];
-        const time = barTime + n.at * score.seconds;
+        const time = barTime + n.at * step;
         if (time >= until) return;
         index++;
         const c = deck.channels[n.channel];
         if (c.level < 0.02) continue;
         // Hums: a voice sounds once enough of them are free.
         if (c.setup.hum && n.voice !== undefined && n.voice >= Math.ceil(share() * (c.setup.voices ?? 4))) continue;
-        sound(c, n, time);
+        sound(c, n, time, n.pan ? seat(c, n.pan) : c.gain);
       }
-      barTime += score.steps * score.seconds;
+      barTime += score.steps * step;
       index = 0;
       bar = bar + 1 >= score.bars.length ? score.loopBar : bar + 1;
       if (barTime >= until) return;
@@ -254,6 +266,7 @@ export function makePlayer(ctx, out, pieces) {
   return {
     state,
     get piece() { return piece; },
+    get parts() { return deck?.channels; },
     play(name, { when, now = false } = {}) {
       if (!pieces[name]) throw new Error(`No music called ${name}`);
       if (piece && !now) { if (pieces[name] !== piece) next = name; return; }
@@ -279,7 +292,7 @@ export function makePlayer(ctx, out, pieces) {
       const t = ctx.currentTime;
       const at = shown.findLast((s) => s.time <= t + 0.02) ?? shown[0];
       if (at) {
-        heard.root = at.key[0];
+        heard.root = (at.key[0] + at.lift) % 12;
         heard.scale = MODES[at.key[1]];
         heard.chord = at.chord.set.map((x) => (x + at.chord.root - at.key[0] + 12) % 12);
       }

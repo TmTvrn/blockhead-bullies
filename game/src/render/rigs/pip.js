@@ -1,342 +1,73 @@
-// Pip: a turned-ivory chess pawn in a knitted mint scarf, with two mittens
-// that go wherever they like. Smooth shaded on purpose. Everything around him
-// is matte felt or flat plastic, so the polish alone says who the hero is.
+// Pip, the outlaw: a black ball in a pink bandana, one blade of cloth flying
+// from the knot, and two fists that go wherever they like. The bandana's top
+// edge is his brow. The camera lives behind him, so the blade has to say the
+// same thing from the back.
 import * as T from 'three';
-import {ivory,ink,mint,mintDeep} from '../../core/valley.js';
 import {clamp01,clampSym,ease,mix,wrapAngle} from '../../core/math.js';
+import {weld} from '../weld.js';
 import {beat} from './builder.js';
+import {SHAPES,bodyShape,bootShape,headShape,knotShape,legShape,look,mittShape,tieShape} from './pip/parts.js';
+import {makeSoft,moods} from './pip/soft.js';
+import {MOODS} from './pip/moods.js';
 
 const {PI,sin,cos,abs,max,min,hypot,sqrt,exp,atan2,floor}=Math, sides=[-1,1];
-const shade=0xdcc7a4, felt=mintDeep, wool=0x24c9a8;
+
+export {look};
+// He takes the crown on his head this long after `win` begins.
+export const CROWN_AT=1.4;
+// How long the bandana stays out of his face for a friend.
+const JOY=1.2;
 
 // Conventions the sim relies on: mitt.pitch > 0 aims up, mitt.big is 0..1 (or a
 // boolean), and pip.head is where a crown band about .42 m across comes to rest.
-// Proportions live here so the toy can be re-cut without touching the acting.
-export const look={
-  head:.42,wide:1.04,headY:1.115,     // skull radius, sideways stretch, centre height
-  base:.465,waist:.175,neckY:.725,       // bell
-  eyeX:.162,eyeY:-.065,eyeW:.07,eyeH:.137,
-  mitt:1.14,reach:.73
-};
-// He takes the crown on his head this long after `win` begins.
-export const CROWN_AT=1.4;
-
-// ---------------------------------------------------------------- modelling
-
-const tint=new T.Color(), tone=new T.Color(), v=new T.Vector3();
-
-// Merge smooth indexed parts into one mesh. `paint(x,y,z,color)` may shade
-// a vertex, which is how grooves and knit get their depth without textures.
-function bake(parts){
-  const xyz=[],nor=[],rgb=[],idx=[];
-  for(const [g,color,paint] of parts){
-    const p=g.attributes.position,n=g.attributes.normal,o=xyz.length/3;
-    for(let i=0;i<p.count;i++){
-      xyz.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(n.getX(i),n.getY(i),n.getZ(i));
-      tint.setHex(color);paint?.(p.getX(i),p.getY(i),p.getZ(i),tint,i);
-      rgb.push(tint.r,tint.g,tint.b);
-    }
-    for(let i=0;i<g.index.count;i++)idx.push(o+g.index.getX(i));
-    g.dispose();
-  }
-  const out=new T.BufferGeometry();
-  out.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  out.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
-  out.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  out.setIndex(idx);
-  return out;
-}
-const darken=(c,hex,w)=>c.lerp(tone.setHex(hex),clamp01(w));
-
-// A closed grid: `at(u,a,out)` for u in 0..1 along and a in 0..2PI around.
-// Seam and pole vertices share one normal so nothing shows a crease.
-function sweep(rows,cols,at,flip=false){
-  const xyz=[],idx=[];
-  for(let i=0;i<=rows;i++)for(let j=0;j<cols;j++){at(i/rows,j/cols*2*PI,v);xyz.push(v.x,v.y,v.z);}
-  for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
-    const a=i*cols+j,b=i*cols+(j+1)%cols,c=a+cols,d=b+cols;
-    if(flip)idx.push(a,c,b,b,c,d);else idx.push(a,b,c,b,d,c);
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setIndex(idx);
-  g.computeVertexNormals();
-  const n=g.attributes.normal,p=g.attributes.position;
-  for(const row of [0,rows]){
-    let x=0,y=0,z=0;
-    for(let j=0;j<cols;j++){const k=row*cols+j;x+=n.getX(k);y+=n.getY(k);z+=n.getZ(k);}
-    // Only a real pole gets merged. An open rim keeps its own normals.
-    if(hypot(p.getX(row*cols)-p.getX(row*cols+1),p.getY(row*cols)-p.getY(row*cols+1),p.getZ(row*cols)-p.getZ(row*cols+1))>1e-4)continue;
-    const l=hypot(x,y,z)||1;
-    for(let j=0;j<cols;j++)n.setXYZ(row*cols+j,x/l,y/l,z/l);
-  }
-  return g;
-}
-
-function bodyGeometry(L){
-  const b=L.base,w=L.waist,n=L.neckY;
-  const profile=new T.CatmullRomCurve3([
-    [b*.84,.155],[b*.95,.167],[b*1.005,.21],[b*1.005,.25],[b*.95,.293],[b*.865,.309],
-    [b*.845,.327],[b*.79,.365],[mix(w,b,.58),.43],[mix(w,b,.35),.505],[mix(w,b,.17),.585],[mix(w,b,.05),.665],[w,n],[w,n+.09]
-  ].map(([r,y])=>new T.Vector3(r,y,0)),false,'catmullrom',.5).getPoints(24);
-  const lathe=new T.LatheGeometry(profile.map(p=>new T.Vector2(p.x,p.y)),26);
-  const foot=new T.LatheGeometry([new T.Vector2(.001,.17),new T.Vector2(b*.84,.155)],14);
-  return bake([
-    [lathe,ivory,(x,y,z,c)=>{
-      const r=hypot(x,z);
-      darken(c,shade,.9*exp(-(((y-.314)/.014)**2))+.55*clamp01((y-n+.17)/.15)+.25*clamp01((.2-y)/.04)*(r<b));
-    }],
-    [foot,felt]
-  ]);
-}
-
-// Cable knit: the ridges wind round the collar like rope, so it still reads as
-// wool from thirteen metres away.
-function scarfGeometry(L){
-  const R=.235,r=.118,turns=13;
-  const ring=(cy,rad,tube,tilt,rows,phase)=>sweep(rows,8,(u,a,o)=>{
-    const t=u*2*PI,k=1+.1*cos(turns*t+2*a+phase),rr=rad+tube*k*cos(a);
-    o.set(rr*sin(t),cy+tube*.92*k*sin(a)+tilt*rr*cos(t),rr*cos(t));
-  },true);
-  const knit=(x,y,z,c,i)=>{
-    const col=i%8,row=(i-col)/8,t=row/52*2*PI,a=col/8*2*PI;
-    darken(c,mintDeep,.42*(.5-.5*cos(turns*t+2*a))+.35*clamp01((L.neckY-.03-y)/.09));
-  };
-  const knot=new T.SphereGeometry(1,10,7);
-  knot.scale(.135,.115,.1);knot.rotateX(-.25);knot.translate(0,L.neckY+.03,-.335);
-  return bake([[ring(L.neckY+.035,R,r,.05,52,0),mint,knit],[knot,mint,(x,y,z,c)=>darken(c,mintDeep,.55*clamp01(abs(x)/.03-.0)*clamp01((.035-abs(x))/.02)+.3*clamp01((L.neckY-y)/.06))]]);
-}
-
-function headGeometry(L){
-  const g=new T.SphereGeometry(L.head,28,17);g.scale(L.wide,1,1);
-  return bake([[g,ivory,(x,y,z,c)=>darken(c,shade,.5*clamp01((-y/L.head-.55)/.4))]]);
-}
-
-function bootGeometry(){
-  const g=new T.SphereGeometry(1,14,9),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){
-    let x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-    const toe=clamp01(z*.5+.5);
-    x*=.112+.03*toe;z=z*.165+.035;
-    y=max(y*(.15-.03*toe),-.075)+.075;
-    p.setXYZ(i,x,y,z);
-  }
-  g.computeVertexNormals();
-  return bake([[g,ink]]);
-}
-
-// One mitten, five hands. All shapes share a topology, so a fist opens by
-// morphing instead of swapping. Local +z is where the fingers go, -y the palm.
-const hands={
-  //      half width, half depth, length, curl, squareness, thumb: root z, yaw, drop, curl, length
-  open:{w:.215,h:.15,l:.44,curl:.75,q:2.35,t:[-.045,.95,.12,.35,.21]},
-  fist:{w:.225,h:.2,l:.385,curl:.32,q:2.9,t:[.02,.02,.62,1.5,.23]},
-  grip:{w:.215,h:.145,l:.5,curl:2.35,q:2.5,t:[-.03,.45,.75,.8,.2]},
-  flat:{w:.232,h:.1,l:.47,curl:-.12,q:2.4,t:[-.06,1.12,.0,.05,.23]},
-  up:{w:.225,h:.2,l:.385,curl:.32,q:2.9,t:[-.02,1.57,-.05,-.1,.29]}
-};
-const ROWS=10,COLS=14;
-function handPart(h,side){
-  const pow=(x,e)=>Math.sign(x)*abs(x)**e;
-  const palm=sweep(ROWS,COLS,(u,a,o)=>{
-    // The spine curls down towards the palm after the knuckles.
-    const s=u*u*(3-2*u)*.25+u*.75,bend=h.curl*max(0,s-.22)/.78;
-    let y=0,z=-.2;
-    const steps=8,ds=s/steps*h.l;
-    for(let i=0;i<steps;i++){const b=h.curl*max(0,(i+.5)/steps*s-.22)/.78;y-=sin(b)*ds;z+=cos(b)*ds;}
-    const round=sqrt(max(0,1-max(0,(s-.55)/.45)**2.3)),wrist=mix(.66,1,ease(s/.38));
-    const w=h.w*round*wrist,d=h.h*round*mix(.74,1,ease(s/.38));
-    const x=w*pow(cos(a),2/h.q),n=d*pow(sin(a),2/h.q);
-    o.set(x*side,y+n*cos(bend),z+n*sin(bend));
-  },side<0);
-  const [rz,yaw,drop,curl,len]=h.t;
-  const thumb=sweep(7,9,(u,a,o)=>{
-    let x=.11,y=-.015-.03*drop,z=rz-.03;
-    const ds=u*len/6;
-    for(let i=0;i<6;i++){
-      const g=yaw-curl*.55*(i/6)*u,e=drop+curl*.35*(i/6)*u;
-      x+=sin(g)*cos(e)*ds;z+=cos(g)*cos(e)*ds;y-=sin(e)*ds;
-    }
-    const r=.093*sqrt(max(0,1-max(0,(u-.55)/.45)**2.2)),g=yaw-curl*.55*u;
-    o.set(-side*(x+r*cos(a)*cos(g)),y+r*sin(a),z-r*cos(a)*sin(g));
-  },side>0);
-  return [palm,thumb];
-}
-function mittGeometry(side){
-  const cuff=sweep(24,6,(u,a,o)=>{
-    const t=u*2*PI,k=1+.1*cos(8*t);
-    const r=.13+.066*k*cos(a);
-    o.set(r*1.08*cos(t),r*.93*sin(t),-.215+.075*sin(a));
-  },true);
-  const plug=new T.SphereGeometry(.135,10,3,0,2*PI,0,PI/2);plug.scale(1,.5,1);plug.rotateX(-PI/2);plug.translate(0,0,-.222);
-  const build=h=>{
-    const [palm,thumb]=handPart(h,side);
-    return [[palm,ivory,(x,y,z,c)=>darken(c,shade,.45*clamp01((-.1-z)/.07))],[thumb,ivory]];
-  };
-  const base=bake([...build(hands.open),[cuff.clone(),mint,(x,y,z,c,i)=>darken(c,mintDeep,.32*(.5-.5*cos(floor(i/6)*2*PI/3)))],[plug,wool]]);
-  const count=base.attributes.position.count;
-  base.morphTargetsRelative=true;
-  base.morphAttributes.position=[];base.morphAttributes.normal=[];
-  for(const id of ['fist','grip','flat','up']){
-    const g=bake(build(hands[id]));
-    for(const key of ['position','normal']){
-      const from=base.attributes[key].array,to=g.attributes[key].array,d=new Float32Array(count*3);
-      for(let i=0;i<to.length;i++)d[i]=to[i]-from[i];
-      base.morphAttributes[key].push(new T.BufferAttribute(d,3));
-    }
-    g.dispose();
-  }
-  cuff.dispose();
-  return base;
-}
-
-// ------------------------------------------------------------------- eyes
-
-// An eye is one brush stroke with a left and a right edge. Every mood is the
-// same stroke in another shape, so any mood can flow into any other.
-const STROKE=22, moods=['blink','happy','strain','shock','dizzy'];
-function strokes(L){
-  const {eyeW:w,eyeH:h}=L,make=fn=>Float32Array.from({length:(STROKE+1)*4},(_,i)=>fn(floor(i/4)/STROKE)[i%4]);
-  const oval=(a,b)=>s=>{const t=s*PI;return [-a*sin(t),b*cos(t),a*sin(t),b*cos(t)];};
-  const line=(path,thick)=>s=>{
-    const e=1e-3,[x,y]=path(s),[x0,y0]=path(max(0,s-e)),[x1,y1]=path(min(1,s+e));
-    const l=hypot(x1-x0,y1-y0)||1,cap=thick*sqrt(max(0,1-max(0,abs(2*s-1)-.82)**2/.0324));
-    const nx=(y1-y0)/l*cap,ny=-(x1-x0)/l*cap;
-    return [x+nx,y+ny,x-nx,y-ny];
-  };
-  return {
-    open:make(oval(w,h)),
-    shock:make(oval(w*1.42,h*1.16)),
-    blink:make(line(s=>[.078*(2*s-1),-.03-.022*(1-(2*s-1)**2)],.017)),
-    happy:make(line(s=>[.084*(2*s-1),-.045+.085*(1-(2*s-1)**2)],.024)),
-    strain:make(line(s=>[.07-.15*abs(2*s-1),.085*(1-2*s)],.024)),
-    dizzy:make(line(s=>{const r=.012+.088*s,t=s*4.1*PI;return [r*cos(t),r*1.1*sin(t)];},.0135))
-  };
-}
-
-// ------------------------------------------------------------------ the rig
-
 const KEYS=('px py pz rx ry rz pivot lean roll twist sq hx hy hz hup stick mp '+
-  'lid slope gx gy pupil blink happy strain shock dizzy').split(' ');
+  'lid slope gx gy pupil smirk brow mask bel baz bhook bcoil blimp stream blink happy strain shock dizzy').split(' ');
 for(const i of [0,1])for(const k of ['fx','fy','fz','fp','fr','mx','my','mz','ma','mb','mc','ms','fist','grip','flat','up'])KEYS.push(k+i);
-const NODES=7, ROWS_T=2*(NODES-1)+5, SEG=[.156,.126], YARN=18;
-const up=new T.Vector3(0,1,0);
+const TURNS=new Set(['rx','ry','ma0','mb0','mc0','ma1','mb1','mc1']);
+const UP=new T.Vector3(0,1,0),DOWN=new T.Vector3(0,-1,0),REAR=new T.Vector3(0,0,-1);
+
+// Every Pip is cut from the same cloth: shapes are baked once and outlive him.
+const baked=new Map();
+function shared(key,L,shape){
+  if(!baked.has(L))baked.set(L,{});
+  const set=baked.get(L);
+  if(!set[key]){set[key]=shape();set[key].userData.shared=true;}
+  return set[key];
+}
 
 export function makePip(L=look){
   const root=new T.Group(),all=new T.Group();root.name='pip';root.add(all);
-  const polish=new T.MeshPhongMaterial({vertexColors:true,specular:0x4a453c,shininess:42,emissive:0x14130f});
-  const knit=new T.MeshLambertMaterial({vertexColors:true,emissive:0x0a3329});
-  const paint=new T.MeshBasicMaterial({vertexColors:true});
+  const paint=new T.MeshLambertMaterial({vertexColors:true,emissive:0x100e18});
+  const skin=paint.clone();skin.emissive.set(0x26263a);
+  const cloth=paint.clone();cloth.emissive.set(0x3a0822);cloth.side=T.DoubleSide;
   const mesh=(parent,g,m,name)=>{const o=new T.Mesh(g,m);o.castShadow=true;o.name=name;parent.add(o);return o;};
 
-  // body: where he stands. pose: the whole piece tips about a pivot.
-  // trunk: bell, collar and head lean and squash above planted boots.
+  // body: where he stands. pose: the whole of him tips about a pivot.
+  // trunk: ball, head and knot lean and squash above planted boots.
   const body=new T.Group(),pose=new T.Group(),trunk=new T.Group(),skull=new T.Group(),head=new T.Group();
   all.add(body);body.add(pose);pose.add(trunk);trunk.add(skull);skull.add(head);
   pose.rotation.order='XZY';skull.rotation.order='YXZ';
   head.position.y=L.head*.86;
-  mesh(trunk,bodyGeometry(L),polish,'bell');
-  mesh(trunk,scarfGeometry(L),knit,'scarf');
-  mesh(skull,headGeometry(L),polish,'head');
-  const boot=bootGeometry(),boots=sides.map(d=>{const b=mesh(pose,boot,polish,d<0?'bootL':'bootR');b.rotation.order='YXZ';return b;});
-  const mitts=sides.map(d=>{const m=mesh(all,mittGeometry(d),polish,d<0?'mittL':'mittR');m.frustumCulled=false;m.updateMorphTargets();return m;});
-
-  // --- eyes
-  const S=strokes(L),EV=(STROKE+1)*3,GV=2*9,eyeGeo=new T.BufferGeometry();
-  const eyePos=new Float32Array(2*(EV+GV)*3),eyeRgb=new Float32Array(eyePos.length),eyeIdx=[];
-  for(let e=0;e<2;e++){
-    const o=e*(EV+GV);
-    for(let i=0;i<STROKE;i++)for(let j=0;j<2;j++){
-      const a=o+i*3+j,b=a+1,c=a+3,d=b+3;
-      eyeIdx.push(a,c,b,b,c,d);
-    }
-    for(let k=0;k<2;k++)for(let i=0;i<8;i++){const c=o+EV+k*9;eyeIdx.push(c,c+1+i,c+1+(i+1)%8);}
-    for(let i=0;i<EV+GV;i++){tint.setHex(i<EV?ink:ivory);tint.toArray(eyeRgb,(o+i)*3);}
-  }
-  eyeGeo.setAttribute('position',new T.BufferAttribute(eyePos,3).setUsage(T.DynamicDrawUsage));
-  eyeGeo.setAttribute('color',new T.BufferAttribute(eyeRgb,3));eyeGeo.setIndex(eyeIdx);
-  const eyes=mesh(skull,eyeGeo,paint,'eyes');eyes.frustumCulled=false;
-  const stamp=(k,x,y,lift)=>{
-    const a=x/L.head,b=y/L.head,r=L.head+lift;
-    eyePos[k]=r*sin(a)*cos(b)*L.wide;eyePos[k+1]=r*sin(b);eyePos[k+2]=r*cos(a)*cos(b);
-  };
-  function drawEyes(P){
-    let open=1;for(const m of moods)open-=P[m];
-    open=max(0,open);
-    for(let e=0;e<2;e++){
-      const d=sides[e],o=e*(EV+GV)*3,cx=d*L.eyeX+P.gx,cy=L.eyeY+P.gy;
-      const fat=1+.28*P.pupil,top=L.eyeH*fat*(1-2*P.lid);
-      for(let i=0;i<=STROKE;i++){
-        const n=i*4;let ax=0,ay=0,bx=0,by=0;
-        for(let m=-1;m<5;m++){
-          const w=m<0?open*fat:P[moods[m]];if(!w)continue;
-          const s=S[m<0?'open':moods[m]];
-          // Mirror so that > and < both point at the nose.
-          const f=m===2||m===4?-d:1;
-          if(f>0){ax+=w*s[n];ay+=w*s[n+1];bx+=w*s[n+2];by+=w*s[n+3];}
-          else{ax-=w*s[n+2];ay+=w*s[n+3];bx-=w*s[n];by+=w*s[n+1];}
-        }
-        // The lid is a straight cut. Its slope does the job of an eyebrow.
-        const cut=w=>top+P.slope*w*d;
-        if(P.lid||P.slope){ay=min(ay,cut(ax));by=min(by,cut(bx));}
-        const k=o+i*9;
-        stamp(k,cx+ax,cy+ay,.004);stamp(k+3,cx+(ax+bx)/2,cy+(ay+by)/2,.0085);stamp(k+6,cx+bx,cy+by,.004);
-      }
-      // Both glints sit on the sun's side, never mirrored.
-      const g=clamp01(open*1.4-.4)*(1-.5*P.lid)+.72*P.shock;
-      for(let k=0;k<2;k++){
-        const q=o+(EV+k*9)*3,rx=(k?.012:.024)*g,ry=(k?.0145:.034)*g;
-        const x=cx+(k?.45:-.33)*L.eyeW*fat+.12*P.gx,y=cy+(k?-.5:.42-.7*P.lid)*L.eyeH*fat;
-        stamp(q,x,y,.0125);
-        for(let i=0;i<8;i++)stamp(q+3+i*3,x+rx*cos(i*PI/4),y+ry*sin(i*PI/4),.0115);
-      }
-    }
-    eyeGeo.attributes.position.needsUpdate=true;
-  }
-
-  // --- scarf tails: two verlet chains skinned as one soft ribbon mesh
-  const HEX=6,tailPos=new Float32Array(2*ROWS_T*HEX*3),tailNor=new Float32Array(tailPos.length),tailRgb=new Float32Array(tailPos.length),tailIdx=[];
-  // Rows double up at a stripe so its edge stays crisp.
-  const rowAt=[];for(let i=0;i<ROWS_T;i++)rowAt.push(0);
-  {const cuts=[.62,.72,.8,.9],plain=ROWS_T-8;let n=0;
-    for(let i=0;i<plain;i++)rowAt[n++]=i<plain-1?i/(plain-1)*.56:1;
-    for(const c of cuts){rowAt[n++]=c-1e-4;rowAt[n++]=c+1e-4;}
-    rowAt.sort((a,b)=>a-b);}
-  for(let t=0;t<2;t++)for(let i=0;i<ROWS_T;i++)for(let j=0;j<HEX;j++){
-    const k=t*ROWS_T*HEX+i*HEX+j,u=rowAt[i],pale=(u>.62&&u<.72)||(u>.8&&u<.9);
-    tint.setHex(pale?ivory:mint);if(!pale)darken(tint,mintDeep,.02+.2*(i%2)*(u<.6)+.25*(u<.05));
-    tint.toArray(tailRgb,k*3);
-    if(i<ROWS_T-1){const n=t*ROWS_T*HEX+i*HEX+(j+1)%HEX;tailIdx.push(k,k+HEX,n,n,k+HEX,n+HEX);}
-  }
-  for(let t=0;t<2;t++)for(const i of [0,ROWS_T-1]){
-    const o=(t*ROWS_T+i)*HEX;for(let j=1;j<HEX-1;j++)if(i)tailIdx.push(o,o+j+1,o+j);else tailIdx.push(o,o+j,o+j+1);
-  }
-  const ribbon=(pos,nor,rgb,idx,mat,name)=>{
-    const g=new T.BufferGeometry();
-    g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('normal',new T.BufferAttribute(nor,3).setUsage(T.DynamicDrawUsage));
-    g.setAttribute('color',new T.BufferAttribute(rgb,3));g.setIndex(idx);
-    const m=mesh(all,g,mat,name);m.frustumCulled=false;return m;
-  };
-  const tails=ribbon(tailPos,tailNor,tailRgb,tailIdx,knit,'tails');
-  const chain=sides.map(()=>({x:new Float32Array(NODES*3),o:new Float32Array(NODES*3),a:new T.Vector3(),b:new T.Vector3()}));
-
-  // --- yarn: one tube per hand, redrawn between collar and cuff
-  const YS=5,yarnPos=new Float32Array(2*(YARN+1)*YS*3),yarnNor=new Float32Array(yarnPos.length),yarnRgb=new Float32Array(yarnPos.length),yarnIdx=[];
-  for(let t=0;t<2;t++)for(let i=0;i<=YARN;i++)for(let j=0;j<YS;j++){
-    const k=(t*(YARN+1)+i)*YS+j;tint.setHex(i%2?mint:wool).toArray(yarnRgb,k*3);
-    if(i<YARN){const n=(t*(YARN+1)+i)*YS+(j+1)%YS;yarnIdx.push(k,k+YS,n,n,k+YS,n+YS);}
-  }
-  const yarn=ribbon(yarnPos,yarnNor,yarnRgb,yarnIdx,knit,'yarn');
+  mesh(trunk,shared('body',L,()=>bodyShape(L)),paint,'body');
+  mesh(skull,shared('head',L,()=>headShape(L)),paint,'head');
+  const knot=mesh(skull,shared('knot',L,knotShape),paint,'knot');knot.position.set(...L.knot);
+  const boot=shared('boot',L,bootShape),boots=sides.map(d=>{const b=mesh(pose,boot,paint,d<0?'bootL':'bootR');b.rotation.order='YXZ';return b;});
+  const leg=shared('leg',L,legShape),legs=sides.map(d=>mesh(pose,leg,paint,d<0?'legL':'legR'));
+  const mitts=sides.map(d=>{const m=mesh(all,shared('mitt'+d,L,()=>mittShape(d)),skin,d<0?'mittL':'mittR');m.frustumCulled=false;m.updateMorphTargets();return m;});
+  const ties=sides.map((d,i)=>{const t=mesh(mitts[i],shared('tie'+d,L,()=>tieShape(d)),paint,d<0?'tieL':'tieR');t.position.set(d*.09,.13,-.13);return t;});
+  const soft=makeSoft(L),rag=mesh(all,soft.geometry,cloth,'soft');rag.frustumCulled=false;
+  // Ball, head, knot, boots, legs and ties reach the screen in one draw.
+  const whole=weld(all,paint);whole.body.frustumCulled=false;whole.body.castShadow=true;
 
   // --- state that outlives a frame
   const P={},was={},off={};for(const k of KEYS)P[k]=was[k]=off[k]=0;
-  const hold=sides.map(()=>({p:new T.Vector3(),q:new T.Quaternion(),op:new T.Vector3(),oq:new T.Quaternion(),since:9,span:.08,phase:'',swell:0,sv:0}));
+  const hold=sides.map(()=>({p:new T.Vector3(),q:new T.Quaternion(),op:new T.Vector3(),oq:new T.Quaternion(),since:9,span:.08,phase:'',swell:0,sv:0,last:new T.Vector3(),drift:new T.Vector3()}));
   const sp={x:0,y:0,z:0,ax:0,ay:0,az:0};       // sprung copy of his velocity
   const nod={x:0,z:0,vx:0,vz:0};               // sprung head
-  let clock=0,stride=0,pace=0,held=false,since=9,state='',yaw=0,yawOff=0,rate=0,impact=0,falling=0,first=true,lx=0,ly=0,lz=0;
+  let clock=0,stride=0,pace=0,held=false,since=9,state='',yaw=0,yawOff=0,rate=0,impact=0,falling=0,first=true,lx=0,ly=0,lz=0,joy=99,still=null;
   const look0=0;                               // the camera sits to the south
   let lastLand=0;
-  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),d3=new T.Vector3(),n1=new T.Vector3(),n2=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler();
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),q=new T.Quaternion(),e=new T.Euler();
 
   // --- layering helpers. Each blends the pose so far towards a new one.
   const to=(k,x,w)=>{P[k]+=(x-P[k])*w;};
@@ -354,7 +85,7 @@ export function makePip(L=look){
     const lf=(h.vx-sp.x)*sy+(h.vz-sp.z)*cy,ls=(h.vx-sp.x)*cy-(h.vz-sp.z)*sy;
     const vf=h.vx*sy+h.vz*cy,big=clamp01(max(hold[0].swell,hold[1].swell));
     const wave=sin(T0*2.7),late=sin(T0*2.7-.9);
-    P.pivot=.55;
+    P.pivot=.5;P.bel=1.12;P.baz=.62;P.bhook=.75;P.lid=.04;
     // Base: at ease. Breath rises through the bell, then the head, then hands.
     P.sq=.016*wave;P.hup=.008*late;
     for(const i of [0,1]){
@@ -371,22 +102,27 @@ export function makePip(L=look){
       const idle=1-run;
       const calm=clamp01(1-run*8)*ease((h.land-.35)/.4)*ease((h.clap-.6)/.5)*ease((min(h.punch[0],h.punch[1])-.6)/.5)*(1-big);
       if(calm>0&&!h.carry){
-        // Shift the weight, then look about. The camera is behind him, so
-        // every so often he checks on whoever is holding the controller.
-        const w=ease(t/.6)*calm,sway=sin(T0*.9);
-        P.roll+=.045*sway*w;P.px+=.018*sway*w;P.hz-=.05*sway*w;
-        const u=(t+1.2)%7.4,peek=beat(u,2.6,2.95,4.3,4.65),scan=beat(u,5.3,5.55,5.95,6.2)-beat(u,6.15,6.4,6.85,7.2);
-        const back=clampSym(wrapAngle(look0-yaw),2.35);
-        P.hy+=(back*.86*peek+.75*scan)*w;P.twist+=(back*.14*peek+.16*scan)*w;
-        P.hz+=.13*peek*w*Math.sign(back||1);P.gx+=.016*scan*w;
-        mood('happy',beat(u,3.35,3.43,3.85,3.93)*w);
-        const f=(t%19)-14.5;
-        // Bored hands: one mitten pats the other over his head.
-        if(f>0){
-          const k=beat(f,0,.3,1.5,1.9)*w,tap=abs(sin(f*PI*2.3));
-          mitt1(0,k,.17+.07*tap,1.66+.05*tap,.05,-.5,.1,1.4);mitt1(1,k,.17+.07*tap,1.66+.05*tap,.05,-.5,.1,1.4);
-          both(fingers,k,'flat');P.hx-=.35*k;P.gy+=.02*k;
-        }
+        // At ease, never at rest. Weight on one leg, chin up, hands with
+        // nothing to hit.
+        const w=ease(t/.6)*calm,sway=sin(T0*.9),u=t%17;
+        P.roll+=.045*sway*w;P.px+=.018*sway*w;P.hz-=.05*sway*w;P.hx-=.05*w;P.bhook+=.25*sway*w;
+        boot1(1,.8*w,.2,0,.1,0,.5);
+        // A look back at whoever holds the controller. One lid drops.
+        const peek=beat(u,2.4,2.62,3.7,3.95),back=clampSym(wrapAngle(look0-yaw),2.2),way=Math.sign(back||1);
+        P.hy+=back*.8*peek*w;P.twist+=back*.2*peek*w;P.hx-=.12*peek*w;P.hz-=.12*way*peek*w;
+        P.smirk=way*beat(u,2.8,2.9,3.5,3.62)*w;P.hx+=.2*beat(u,3.0,3.12,3.16,3.36)*w;
+        P.bel+=.3*beat(u,3.5,3.62,3.7,4.1)*w;P.baz-=.7*way*beat(u,2.4,2.7,3.6,4.1)*w;
+        // Rolls a fist at the wrist, twice round, and watches it.
+        {const f=u-5.2,k=beat(f,0,.2,1.35,1.6)*w;
+          if(k>0){mitt1(1,k,.62,.92,.42,-.5+.3*sin(f*9.5),.25,.3+.45*cos(f*9.5));fingers(1,k,'fist');P.hy+=.35*k;P.hx+=.1*k;P.twist+=.1*k;}}
+        // Cracks his knuckles: palm over fist, neck to the left, to the right.
+        {const f=u-8.6,k=beat(f,0,.22,1.35,1.6)*w,squeeze=beat(f,.35,.42,.5,.62)+beat(f,.85,.92,1,1.15);
+          if(k>0){mitt1(0,k,.2-.03*squeeze,.72,.6,-.25,-1.2,.2);mitt1(1,k,.2-.05*squeeze,.72,.6,-.4,-.9,.9);fingers(0,k,'fist');fingers(1,k,'grip');
+            P.hz+=k*(.24*beat(f,.3,.42,.6,.78)-.24*beat(f,.78,.92,1.1,1.3));P.sq-=.05*squeeze;P.lid+=.12*k;P.bel-=.25*squeeze;}}
+        // Tugs the knot tight behind his head. The blade snaps to attention.
+        {const f=u-12.4,k=beat(f,0,.24,1.05,1.35)*w,pull=beat(f,.34,.42,.46,.62)+beat(f,.68,.76,.8,1);
+          if(k>0){both(mitt1,k,.2+.13*pull,1.03+.03*pull,-.62,-.2,-2.5,.3);both(fingers,k,'grip');
+            P.hx+=.22*k-.1*pull;P.bel+=.35*pull;P.bhook-=.5*pull;P.lid+=.1*k;P.brow+=.5*pull;}}
       }
       if(run>0){
         const w=run,ph=stride,sn=sin(ph),bob=abs(cos(ph));
@@ -402,7 +138,10 @@ export function makePip(L=look){
           mitt1(i,w,R-.05-.07*g,.62+.16*g*g+.09*g,.03+.35*g,.85-.7*g,.25+.25*g,.62);
           fingers(i,.72*w,'fist');
         }
-        to('slope',-.35,.5*w);to('lid',.07,w);
+        to('slope',-.35,.6*w);to('lid',.1,w);
+        // Flat out the blade lies on the wind, off to one side so it draws a
+        // slash across the picture and never hides his feet.
+        P.stream+=.92*w;P.brow+=.25*w;
       }
       // Speed changes throw his weight about.
       const push=clampSym(lf*.075,.42);
@@ -411,7 +150,16 @@ export function makePip(L=look){
       if(skid>0){
         boot1(0,skid,.2,.02,.3,-.5,.25);boot1(1,skid,.18,0,.16,-.3,.25);
         P.lean-=.16*skid;P.py-=.05*skid;P.hx+=.2*skid;
-        both(mitt1,.85*skid,R+.12,.86,.24,-.55,0,.3);both(fingers,skid,'flat');to('strain',1,ease(skid*2-1));
+        both(mitt1,.85*skid,R+.12,.86,.24,-.55,0,.3);both(fingers,skid,'flat');to('slope',-.6,skid);to('lid',.2,skid);P.bel+=.5*skid;P.baz-=.5*skid;
+      }
+      // Down at more than running speed: one knee deep, one fist ploughing the
+      // floor, and out of it at a run.
+      const fast=clamp01((vf-7.8)/4)*(h.carry?0:1),slide=beat(h.land,-.02,.05,.2,.46)*fast;
+      if(slide>0){
+        P.py-=.15*slide;P.lean+=.3*slide;P.sq-=.06*slide;P.hx-=.42*slide;P.roll-=.1*slide;
+        boot1(0,slide,.26,0,-.34,.6,.2);boot1(1,slide,.18,0,.36,-.12,.2);
+        mitt1(0,slide,.66,.17,.2,.35,.2,.1);fingers(0,slide,'fist');mitt1(1,slide,.86,.95,-.42,-.5,-.3,.6);fingers(1,slide,'flat');
+        to('slope',-.7,slide);to('lid',.18,slide);P.brow+=.5*slide;
       }
       // Lean into a turn, head first.
       const turn=clampSym(rate,9);
@@ -437,6 +185,7 @@ export function makePip(L=look){
         P.hx+=.2*fall;P.hup+=.03*fall;P.gy-=.022*fall;P.pupil+=.25*fall;
       }
       P.hx-=.16*rise;P.gy+=.016*rise;P.hup+=.02*apex;
+      P.bel+=-.5*rise+.2*apex+.35*fall;P.baz-=.3*fall;P.bhook-=.3*rise;
       both(fingers,.6*rise*(1-fall),'fist');
       if(n<.3)blink=0;
       // Thrown by his own hands: crouch on the palms, then unwind like a top.
@@ -445,7 +194,7 @@ export function makePip(L=look){
         const sit=beat(u,-.02,.045,.075,.14),go=beat(u,.08,.16,.2,.5);
         P.sq+=-.3*sit+.24*go;P.py-=.05*sit;
         boot1(0,max(sit,go*.8),.13,0,.05*sit,.1*go,.1);boot1(1,max(sit,go*.8),.13,0,.05*sit,.35*go,.1);
-        P.hx+=.2*sit-.35*go;to('strain',1,sit);to('happy',1,.9*beat(u,.12,.18,.42,.52));
+        P.hx+=.2*sit-.35*go;to('strain',1,sit);to('slope',-.7,go);P.bcoil+=.5*sit;P.stream=.9*go;
         if(!reduce&&u>.09)P.ry+=2*PI*(1-ease((u-.09)/.46));
         both(mitt1,.8*go,R+.1,.4,-.05,1.35,-.1,.2);both(fingers,.9*go,'flat');
       }
@@ -467,9 +216,9 @@ export function makePip(L=look){
       P.rz=clampSym(ls*-.08,.5)+.05*sin(T0*1.7);
       P.sq=.09+.06*exp(-7*t)*cos(16*t);
       boot1(0,1,.12,-.05+.1*max(0,k),.03+.13*k,.55+.5*k,.1);boot1(1,1,.12,-.05+.1*max(0,-k),.03-.13*k,.55-.5*k,.1);
-      P.hx=-.42;P.hup=-.01;P.gy=.022;
+      P.hx=-.42;P.hup=-.01;P.gy=.022;P.bel=-.5+.5*exp(-5*t);P.bhook=.9;P.baz=.45;
       to('slope',.3*kick,1);to('pupil',.2*kick,1);
-      if(s==='ride'){P.hx=-.18;P.hy=.25*sin(T0*1.3);to('happy',1,ease((t-.45)/.15)*(sin(T0*.8)>-.4?1:0));}
+      if(s==='ride'){P.hx=-.18;P.hy=.25*sin(T0*1.3);P.bel=.35;to('slope',.1,1);P.smirk=ease((t-.45)/.15);P.brow=-.3;}
     }
 
     if(s==='zip'||s==='fly'){
@@ -478,11 +227,18 @@ export function makePip(L=look){
       P.pivot=.75;
       P.rx=min(dive,1.75)*ease(t/.13+.12);
       P.sq=.13+.15*beat(t,-.01,.05,.1,.3);P.mp=1;
-      P.hx=-1.02*sin(min(dive,PI/2));P.hup=.02;
+      P.hx=-1.02*sin(min(dive,PI/2));P.hup=.02;P.stream=ease(t/.06);
       const k=sin(T0*26);
       boot1(0,1,.1,-.06,-.02+.07*k,1.05+.3*k,.05);boot1(1,1,.1,-.06,-.02-.07*k,1.05-.3*k,.05);
       if(s==='zip'){
-        P.rz=.06*sin(T0*19);to('shock',1,.85);P.gy=.01;
+        P.rz=.06*sin(T0*19);to('slope',-.6,1);to('lid',.06,1);P.brow+=.4;
+        const g=h.zip?.grip;
+        if(g?.kind==='foe'){
+          // After his own fist, and over the top of it: boots first.
+          const near=1-clamp01((hypot(g.x-h.x,g.y-h.y-.9,g.z-h.z)-.8)/2.6),k2=ease(near);
+          P.rx+=PI*k2*(reduce?.6:1);P.hx=mix(P.hx,.5,k2);P.sq-=.1*k2;to('lid',.2,k2);
+          boot1(0,k2,.12,.0,.02,.2,.05);boot1(1,k2,.12,-.02,.05,.1,.05);
+        }
         both(mitt1,1,.3,1.9,.05,-1.4,0,.2);both(fingers,1,'grip');
       }else{
         // Superhero: one fist leads, the other a hand behind it.
@@ -492,15 +248,39 @@ export function makePip(L=look){
       }
     }
 
+    if(s==='swing'){
+      // The whole of him hangs in line with his arms and kicks the swing on.
+      const g=h.swing,face=cos(wrapAngle(atan2(g?.dx??sy,g?.dz??cy)-yaw)),an=(g?.a??0)*face,go=clampSym((g?.w??0)*face*.32,1);
+      const front=max(0,go),rear=max(0,-go),in_=ease(t/.12);
+      P.pivot=1.3;P.rx=-(an+.28*go)*in_;P.sq=.13+.05*abs(go)+.1*exp(-7*t)*cos(15*t);P.lean=-.1*go;
+      P.hx=.2*go-.12;P.gy=.012;P.hup=.02;
+      // Boots lead on the way out and trail on the way back.
+      boot1(0,1,.12,.02+.16*front,-.03+.36*front-.2*rear,-.75*front+.8*rear,.08);boot1(1,1,.12,-.04+.1*front,-.05+.26*front-.3*rear,-.55*front+.95*rear,.08);
+      both(mitt1,1,.25,2,.05,-1.4,0,.2);both(fingers,1,'grip');
+      to('slope',-.55,1);to('lid',.1,1);P.brow+=.35;P.bel=.9;P.bhook=.5;P.baz=.6;P.stream=.85*abs(go);
+    }
+
+    if(s==='cable'){
+      // One fist does the work. Leaning back, boots out front, and the free
+      // hand has time to wave at the view or hit something.
+      const v=clamp01((h.line?.v??9)/16),in_=ease(t/.14),hum=(reduce?.3:1)*sin(T0*47)*.008*v,sw=sin(T0*3.1);
+      P.pivot=1.25;P.rx=(-.42*v-.1)*in_+.05*sw+.3*exp(-6*t)*cos(13*t)*(1-in_);P.rz=.1*sin(T0*2.3)+hum;P.sq=.1+hum;
+      P.hx=.24*v-.05;P.hz=-.1*sw;P.lean=.06*sw;
+      boot1(0,1,.13,.1+.03*sw,.34,-.75,.1);boot1(1,1,.13,.02-.03*sw,.22,-.6,.14);
+      for(const i of [0,1]){mitt1(i,1,.98,.98+.05*sin(T0*4.3+i),-.12,-.35,-.35,.35);fingers(i,1,'flat');}
+      to('slope',-.5,1);to('lid',.08,1);P.brow+=.3;P.stream=.95;
+    }
+
     if(s==='sling'||s==='tug'){
       const x=clamp01(h.stretch),shake=(reduce?.25:1)*x*x*sin(T0*61)*.014;
       const heave=s==='tug'?.5+.5*sin(T0*7.5):0;
       P.pivot=.1;P.rx=-(.12+.5*x)-.12*heave;P.px=shake;P.pz=-.05*x;P.rz=shake*1.5;
       P.sq=-.09*x-.06*heave+shake;P.lean=.12+.1*x;P.hx=.26*x-.08*heave;P.hz=shake*3;
+      if(s==='sling'){P.bcoil=ease(x*1.15);P.bel=mix(1.1,.35,x);}else{P.bel=1.1-.8*heave;P.bhook=.3;}P.brow+=.6*x;
       // Heels in, toes up. The boots stay flat to the floor as the body goes.
       boot1(0,1,.2,.0,.2+.1*x,-.35-.25*x,.3);boot1(1,1,.17,.0,.05+.08*x,-.1-.3*x,.3);
       both(mitt1,1,.5,.75,.5,.1,.1,.4);both(fingers,1,'grip');
-      to('slope',-.5,1);to('lid',.16,1);mood('strain',ease((x-.45)/.2+.4*heave*(x>.3)));
+      to('slope',-.5,1);to('lid',.16,1);if(s==='tug')mood('strain',ease((x-.45)/.2+.4*heave*(x>.3)));else to('lid',.24,x);
     }
 
     if(h.carry&&(s==='ground'||s==='air')){
@@ -509,6 +289,10 @@ export function makePip(L=look){
       both(boot1,(1-run)*(s==='ground'),.21,0,.04,0,.35);
       both(mitt1,1,.33,1.86,.02,-.2,.25,PI-.35);both(fingers,1,'flat');
       to('slope',-.3,1);to('lid',.1,1);
+      if(h.carry.kind==='bully'){
+        // This one kicks. Wide hands, wide stance, quite a grin in the eyes.
+        const k=sin(T0*15)*.05;P.roll+=k;P.px+=.4*k;P.hz-=1.2*k;P.sq-=.04;P.smirk=1;both(boot1,.6*(1-run)*(s==='ground'),.27,0,.05,0,.45);
+      }
     }
 
     // Big Mitts: fists up, chest out, bouncing on his toes.
@@ -538,7 +322,7 @@ export function makePip(L=look){
         // The hand that stays home winds up for its turn.
         mitt1(1-i,.85*hit,R-.06,.78,-.2,-.1,.3,.7);fingers(1-i,hit,'fist');
       }
-      to('slope',-.65,hit);to('lid',.17,hit);
+      to('slope',-.65,hit);to('lid',.17,hit);P.brow+=.7*hit;P.baz+=.9*d*hit-.5*d*back;P.bhook+=.8*back;
     }
 
     // Clap: knees soft, chin down, arms do the work. Then see if it stuck.
@@ -547,14 +331,14 @@ export function makePip(L=look){
       P.sq-=.15*hit-.05*ring;P.lean+=.12*hit-.16*beat(u,.05,.1,.16,.4);P.hx+=.1*hit;
       if(s==='ground'){boot1(0,hit,.24,0,.13,-.05,.35);boot1(1,hit,.22,0,-.12,.1,.35);}
       const gap=mix(.62,.1,ease(u/.05))+.5*ease((u-.17)/.16);
-      both(mitt1,1-ease((u-.2)/.2),gap,.8,.62,-.55,.1,PI/2);both(fingers,1-ease((u-.2)/.2),'flat');
+      both(mitt1,1-ease((u-.2)/.2),max(gap,.14),.8,.62,-.55,.1,PI/2);both(fingers,1-ease((u-.2)/.2),'flat');
       to('blink',1,beat(u,.02,.05,.08,.15));to('slope',-.5,hit);to('lid',.14,hit);
     }
     if(h.caught<.75&&s==='ground'&&h.clap>=h.caught){
       // Got it. Chest out, chin up, and a hop he can not quite hide.
       const u=h.caught,w=beat(u,.1,.2,.5,.72);
       P.sq+=.11*w-.1*beat(u,0,.03,.06,.14);P.lean-=.2*w;P.hx-=.16*w;P.py+=.13*max(0,sin(PI*(u-.14)/.24))*(u>.14&&u<.38);
-      mood('happy',w);
+      P.smirk=w;P.bel+=.3*w;
     }
 
     // Landing squash, scaled by the drop, with one rebound.
@@ -572,7 +356,7 @@ export function makePip(L=look){
       P.mp=1;P.sq=.17*star-.14*beat(t,.15,.25,.35,.5);
       boot1(0,1,.15+.17*star,.06*star+.1,.06+.1*star,-.6*star,.7*star);boot1(1,1,.15+.17*star,.06*star+.1,.06+.1*star,-.6*star,.7*star);
       both(mitt1,1,R-.05+.2*star,.75+.52*star,.15,-1.1*star,-.6*star,.2);both(fingers,1,'flat');
-      P.hz=.2*sin(t*30)*star;mood('shock',star);to('strain',1,ease((t-.12)/.1)*(1-ease((t-.44)/.1)));
+      P.hz=.2*sin(t*30)*star;P.bel=1.5*star-.2;P.bhook=-1.4*star;P.brow=-.6;mood('shock',star);to('strain',1,ease((t-.12)/.1)*(1-ease((t-.44)/.1)));
     }
 
     if(s==='dead')topple(t);
@@ -588,6 +372,18 @@ export function makePip(L=look){
 
     if(s==='win')promote(t,reduce);
 
+    // Somebody is free. Bandana down, a grin over the shoulder, a nod, bandana
+    // up. It lies on top of whatever he is doing and never costs him a step.
+    if(joy<JOY&&s!=='hurt'&&s!=='dead'&&s!=='win'){
+      const u=joy,k=beat(u,.02,.16,.96,1.18),nod1=beat(u,.42,.54,.58,.74),busy=s==='ground'?1-.55*run:.35;
+      const back=clampSym(wrapAngle(look0-yaw),2.35);
+      P.mask=k;P.hy+=(back-P.hy)*k*mix(1,.82,run)*(s==='ground'||s==='air'?1:.6);P.hx+=-.1*k+.34*nod1;P.hz+=.14*k*Math.sign(back||1);
+      mood('happy',k);P.brow=mix(P.brow,-.8,k);P.bel+=.5*beat(u,.1,.22,.5,.9);
+      // The hand that pulls it down, and up.
+      const tug=max(beat(u,-.02,.08,.14,.3),beat(u,.86,.98,1.04,1.2))*busy;
+      if(!h.carry){mitt1(1,tug,.14,.86,.62,.3,-.9,.2);fingers(1,tug,'grip');}
+    }
+
     // Eyes: a blink sits on top of any open mood.
     const shut=max(P.happy,P.strain,P.blink,P.dizzy);
     if(blink>shut&&s!=='dead')to('blink',1,blink*(1-shut)*(1-P.shock));
@@ -597,32 +393,34 @@ export function makePip(L=look){
     P.hup+=clampSym(-(h.vy-sp.y)*.006,.05)*free;
   }
 
-  // A chess piece going over: teeter, tip on the base ring, clack, then roll
-  // to and fro on ring and skull until it lies still.
+  // The knees go, he goes over backwards, boots in the air. One fist still
+  // wants to argue, and then that is down too.
   function topple(t){
-    const wob=beat(t,0,.1,.16,.34),u=clamp01((t-.2)/.42),fall=u*u*(.55+.45*u);
-    const knock=t>.62?abs(sin((t-.62)*13))*exp(-(t-.62)*7)*.16:0;
+    const wob=beat(t,0,.1,.16,.34),u=clamp01((t-.18)/.4),fall=u*u*(.55+.45*u),hit=t-.58;
+    const knock=hit>0?abs(sin(hit*12))*exp(-hit*6)*.13:0;
     P.stick=1;P.pivot=0;
-    P.rz=-(PI/2-.02)*(fall-knock)+.2*wob*sin(t*30)*.6;
-    // Roll so the face ends up towards the sky and the camera.
-    const rest=-(1.57-.6*cos(yaw-look0))*ease((t-.5)/.5);
-    P.ry=rest+(t>.62?.85*exp(-(t-.62)*2.1)*sin((t-.62)*6.2):0);
-    P.sq=.1*beat(t,0,.07,.12,.25)-.09*beat(t,.6,.64,.67,.85);
-    boot1(0,1,.15,-.03,.03,.4,.3);boot1(1,1,.15,-.03,.03,.4,.3);
-    P.hz=-.1*beat(t,.6,.66,.7,.95);
-    // The mittens let go of the idea of floating and drop a beat later.
+    P.rx=-(PI/2-.3)*(fall-knock)+.14*wob*sin(t*30);P.rz=.16*wob*sin(t*23);P.ry=.18*ease(hit/.3);
+    P.sq=.1*beat(t,0,.07,.12,.25)-.12*beat(t,.18,.26,.3,.45)-.09*beat(t,.56,.6,.63,.8);
+    const up=beat(t,.34,.6,.72,1.12);
+    for(const i of [0,1])boot1(i,1,.15+.08*fall,-.02+.1*up,.05+.42*up+(i?.03:-.02)*sin(t*20)*up,-.5*up+.1*fall,.25+.3*fall);
+    P.hx=.3*wob-.12*beat(t,.56,.62,.66,.9);P.hy=.35*ease((t-1.5)/.3);
+    // The hands let go of the idea of floating and drop a beat later.
     for(const i of [0,1]){
-      const dt=t-.3-.09*i,g=clamp01(dt/.34),y=mix(1.15,.16,g*g)+(dt>.34?abs(sin((dt-.34)*15))*exp(-(dt-.34)*9)*.16:0);
-      mitt1(i,1,i?.62:.95,mix(y,.9,1-ease(t/.14)),i?.5:.42,.1+.4*(1-g),-.3-.5*i,.05);fingers(i,1-.6*ease((t-.7)/.3),'flat');
+      const n=t-.32-.09*i,g=clamp01(n/.34),y=mix(1.15,.17,g*g)+(n>.34?abs(sin((n-.34)*15))*exp(-(n-.34)*9)*.16:0);
+      mitt1(i,1,i?.8:.92,mix(y,.9,1-ease(t/.14)),-.62-.2*i,.1+.4*(1-g),-.3-.5*i,.05);fingers(i,1-.6*ease((t-.7)/.3),'flat');
     }
-    mood('shock',1-ease((t-.6)/.05));to('dizzy',1,ease((t-.62)/.07)*(1-ease((t-1.75)/.15)));to('blink',1,ease((t-1.75)/.15));
+    const last=beat(t,.95,1.2,1.42,1.6);
+    if(last>0){mitt1(0,last,.8,.72+.03*sin(t*31),-.5,-1.3,-.2,.2);fingers(0,last,'fist');}
+    // Even the blade gives up.
+    P.blimp=ease((t-.2)/.4);P.bel=.4;P.brow=-.5;
+    mood('shock',1-ease((t-.56)/.05));to('dizzy',1,ease((t-.6)/.07)*(1-ease((t-1.6)/.15)));to('blink',1,ease((t-1.6)/.15));
   }
 
   // Promotion. He sees it, he reaches, it lands, and he is somebody else.
   function promote(t,reduce){
     const see=ease(t/.25)*(1-ease((t-CROWN_AT)/.06)),u=t-CROWN_AT;
     const shuffle=sin(t*17)*beat(t,.25,.4,CROWN_AT-.35,CROWN_AT-.1);
-    P.px+=.05*sin(t*5.6)*see;P.roll+=.06*sin(t*5.6)*see;P.hx-=.52*see;P.gy+=.024*see;P.pupil+=.35*see;P.lean-=.1*see;
+    P.px+=.05*sin(t*5.6)*see;P.roll+=.06*sin(t*5.6)*see;P.hx-=.52*see;P.gy+=.024*see;P.pupil+=.35*see;P.lean-=.1*see;P.slope+=.7*see;P.brow-=.7*see;
     boot1(0,see,.16,max(0,shuffle)*.07,.03,0,.2);boot1(1,see,.16,max(0,-shuffle)*.07,.03,0,.2);
     // One hand shades his eyes. Two beside his head would be ears.
     mitt1(1,see,.24,1.5,.4,-.15,1.35,.3);fingers(1,see,'flat');mitt1(0,see,R-.02,.6,.1,1.2,.1,.22);
@@ -644,6 +442,7 @@ export function makePip(L=look){
     mitt1(1,thumb,.68,.98+.09*snap+.015*sin(clock*3),.5,-.05,.35,PI/2-.1);fingers(1,thumb,'up');P.ms1+=.16*snap+.1*thumb;
     mitt1(0,thumb,.5,.62,.1,.3,.6,.6);fingers(0,thumb,'fist');
     P.hz+=.13*thumb;P.roll-=.05*thumb;P.lean-=.07*thumb;P.sq+=.04*thumb+.05*snap;
+    P.mask=max(cheer,ease((u-1.72)/.16));P.bel+=.35*cheer;P.brow=-.6*P.mask;
     mood('happy',max(cheer,ease((u-1.8)/.07)*(1-ease((u-3.1)/.1)*(sin(u*1.3)>0))));
   }
 
@@ -653,14 +452,6 @@ export function makePip(L=look){
     pose.position.set(P.px,P.pivot+P.py,P.pz);
     pose.rotation.set(P.rx,P.ry,P.rz);
     trunk.position.y=-P.pivot;
-    for(const i of [0,1]){
-      const d=sides[i],f=boots[i];
-      f.position.set(d*P['fx'+i],P['fy'+i]-P.pivot,P['fz'+i]);f.rotation.set(P['fp'+i],d*P['fr'+i],0);
-      // A tilting sole pivots on toe or heel instead of digging in.
-      f.position.y+=abs(sin(P['fp'+i]))*.1;
-    }
-    // Boots do not ride along with a bob, they reach for the floor.
-    if(P.py&&!P.rx&&!P.rz)for(const f of boots)f.position.y-=P.py*.55;
     const s=1+max(-.42,min(.24,P.sq)),w=1/sqrt(max(.4,s));
     trunk.scale.set(w,s,w);
     trunk.rotation.set(P.lean,P.twist,P.roll);
@@ -670,9 +461,21 @@ export function makePip(L=look){
     skull.scale.set(hw/w,hs/s,hw/w);
     skull.rotation.set(P.hx,P.hy,P.hz);
     if(P.stick>0){
-      // Lying down, ring and skull carry him. Drop him onto whichever is lower.
-      const z=abs(P.rz),low=min(cos(z)*L.headY-L.head,cos(z)*.17-sin(z)*L.base*1.01,cos(z)*0-sin(z)*.2);
+      // Lying down, head and ball carry him. Drop him onto whichever is lower.
+      const z=min(PI/2,hypot(P.rx,P.rz)),low=min(cos(z)*L.headY-L.head,cos(z)*L.ballY-L.ball,-sin(z)*.13);
       pose.position.y+=(-low-pose.position.y)*P.stick;
+    }
+    // Boots do not ride along with a bob, they reach for the floor.
+    const bob=P.py&&!P.rx&&!P.rz?P.py*.8:0;
+    trunk.updateMatrix();
+    for(const i of [0,1]){
+      const d=sides[i],f=boots[i],l=legs[i];
+      f.position.set(d*(P['fx'+i]+L.stance),P['fy'+i]-P.pivot-bob,P['fz'+i]);f.rotation.set(P['fp'+i],d*P['fr'+i],0);
+      // A tilting sole pivots on toe or heel instead of digging in.
+      f.position.y+=abs(sin(P['fp'+i]))*.13;
+      a.set(d*L.hipX,L.hipY,0).applyMatrix4(trunk.matrix);
+      b.set(0,.12,-.03).applyEuler(f.rotation).add(f.position).sub(a);
+      const n=b.length();l.position.copy(a);l.scale.set(1,max(.05,n),1);l.quaternion.setFromUnitVectors(DOWN,b.divideScalar(n||1));
     }
   }
 
@@ -689,11 +492,11 @@ export function makePip(L=look){
         a.lerp(b,P.mp);
         tilt.identity().slerp(pose.quaternion,P.mp);q.premultiply(tilt);
       }
-      a.applyAxisAngle(up,yaw);q.premultiply(turn);
+      a.applyAxisAngle(UP,yaw);q.premultiply(turn);
       a.x+=h.x;a.y+=h.y;a.z+=h.z;
       // Nothing holds them on, so they arrive late and overshoot.
       if(h.state!=='dead'){a.x-=clampSym((h.vx-sp.x)*.032,.24);a.y-=clampSym((h.vy-sp.y)*.02,.2);a.z-=clampSym((h.vz-sp.z)*.032,.24);}
-      if(h.state==='dead'||h.state==='ground')a.y=max(a.y,h.groundY+.14);
+      if(h.state==='dead'||h.state==='ground')a.y=max(a.y,h.groundY+.17);
     }else{
       a.set(m.x,m.y,m.z);
       const y=m.yaw??h.yaw,pt=m.pitch||0;
@@ -701,6 +504,7 @@ export function makePip(L=look){
       const ax=m.x-h.x,ay=m.y-h.y-.7,az=m.z-h.z,flat=hypot(ax,az),ay0=flat>.05?atan2(ax,az):y,ap=atan2(ay,max(flat,.001));
       if(phase==='out'){e.set(-pt,y,-d*.25,'YXZ');sz=1.16;sx=sy=.95;}
       else if(phase==='back'){e.set(.35+.25*sin(m.age*22),ay0+.3*sin(m.age*17+i),-d*.2+.3*sin(m.age*15),'YXZ');}
+      else if(m.role==='rip'){e.set(-.2,y-d*.5,-d*1.2,'YXZ');}
       else if(phase==='latch'){e.set(-ap,ay0,-d*.15,'YXZ');}
       else if(phase==='ledge'){e.set(-.85,y,-d*.06,'YXZ');}
       else if(phase==='under'){e.set(-.05,y+d*.55,PI,'YXZ');sz=1.05;}
@@ -709,7 +513,7 @@ export function makePip(L=look){
       if(phase==='clap'){
         // Palms may meet but never pass through each other.
         const cx=(seenMitts[0].x+seenMitts[1].x)/2,cz=(seenMitts[0].z+seenMitts[1].z)/2,rx=cos(y),rz=-sin(y);
-        const g=((a.x-cx)*rx+(a.z-cz)*rz)*d,need=.095*(1+.5*w)-g;
+        const g=((a.x-cx)*rx+(a.z-cz)*rz)*d,need=.135*(1+.5*w)-g;
         if(need>0){a.x+=rx*d*need;a.z+=rz*d*need;}
       }
       q.setFromEuler(e);
@@ -725,137 +529,53 @@ export function makePip(L=look){
     me.position.copy(a);me.quaternion.copy(q);
     const size=L.mitt*(phase==='dock'?P['ms'+i]:1)*(1+.5*w);
     me.scale.set(size*sx,size*sy,size*sz);
-    const inf=me.morphTargetInfluences,want=phase==='dock'?-1:phase==='out'?0:phase==='latch'||phase==='ledge'?1:phase==='back'?-2:2;
+    const inf=me.morphTargetInfluences,want=phase==='dock'?-1:m.role==='rip'?1:phase==='out'?0:phase==='latch'||phase==='ledge'?1:phase==='back'?-2:2;
     const blend=1-exp(-dt/.022);
     for(let n=0;n<4;n++){
       const x=want===-1?P[SHAPES[n]+i]:n===want?1:0;
       inf[n]=first?x:inf[n]+(x-inf[n])*blend;
     }
   }
-  const turn=new T.Quaternion(),tilt=new T.Quaternion(),SHAPES=['fist','grip','flat','up'];
+  const turn=new T.Quaternion(),tilt=new T.Quaternion();
   let seenMitts=null;
 
-  function flutter(h,dt,jump,dx,dy,dz){
-    const sub=max(1,min(8,Math.ceil(dt*120))),dts=dt/sub;
-    for(let t=0;t<2;t++){
-      const {x,o}=chain[t],seg=SEG[t],d=sides[t];
-      a.set(d*.05,L.neckY+.0,-.345).applyMatrix4(trunk.matrixWorld);
-      // The second node keeps the cloth leaving the knot backwards.
-      b.set(d*.12,L.neckY-.05,-.345-seg*.8).applyMatrix4(trunk.matrixWorld);
-      if(first)for(let i=0;i<NODES;i++){x[i*3]=o[i*3]=a.x+(b.x-a.x)*i;x[i*3+1]=o[i*3+1]=max(a.y-seg*i*.6,h.groundY+.04);x[i*3+2]=o[i*3+2]=a.z+(b.z-a.z)*i;}
-      const pa=chain[t].a,pb=chain[t].b;
-      if(first){pa.copy(a);pb.copy(b);}
-      if(jump){
-        for(let i=0;i<NODES*3;i+=3){x[i]+=dx;o[i]+=dx;x[i+1]+=dy;o[i+1]+=dy;x[i+2]+=dz;o[i+2]+=dz;}
-        c.set(dx,dy,dz);pa.add(c);pb.add(c);
-      }
-      if(dt<=0)continue;
-      for(let n=0;n<sub;n++){
-        // A light breeze keeps the tails alive when he is not.
-        const gust=sin(clock*1.7+t)+.6*sin(clock*2.9+t*2),keep_=exp(-8.5*dts),f1=(n+1)/sub;
-        for(let i=1;i<NODES;i++){
-          const k=i*3,vx=(x[k]-o[k])*keep_,vy=(x[k+1]-o[k+1])*keep_,vz=(x[k+2]-o[k+2])*keep_;
-          o[k]=x[k];o[k+1]=x[k+1];o[k+2]=x[k+2];
-          const rip=sin(clock*12-i*.8+t*1.9)*min(4.2,.9+hypot(h.vx,h.vz)*.42);
-          x[k]+=vx+(1.5+.9*gust+rip*cos(yaw))*dts*dts*1.4;
-          x[k+1]+=vy-(15-1.2*abs(rip))*dts*dts;
-          x[k+2]+=vz+(.5*gust-rip*sin(yaw))*dts*dts*1.4;
-        }
-        for(let it=0;it<5;it++){
-          x[0]=mix(pa.x,a.x,f1);x[1]=mix(pa.y,a.y,f1);x[2]=mix(pa.z,a.z,f1);
-          x[3]+=(mix(pb.x,b.x,f1)-x[3])*.35;x[4]+=(mix(pb.y,b.y,f1)-x[4])*.35;x[5]+=(mix(pb.z,b.z,f1)-x[5])*.35;
-          for(let i=1;i<NODES;i++){
-            const k=i*3,j=k-3,ex=x[k]-x[j],ey=x[k+1]-x[j+1],ez=x[k+2]-x[j+2],l=hypot(ex,ey,ez)||1e-5,f=(l-seg)/l*(i===1?1:.5);
-            x[k]-=ex*f;x[k+1]-=ey*f;x[k+2]-=ez*f;
-            if(i>1){x[j]+=ex*f;x[j+1]+=ey*f;x[j+2]+=ez*f;}
-          }
-          // Wool is thick. It curves, it does not crumple.
-          for(let i=2;i<NODES;i++){
-            const k=i*3,j=k-6,ex=x[k]-x[j],ey=x[k+1]-x[j+1],ez=x[k+2]-x[j+2],l=hypot(ex,ey,ez)||1e-5,f=(l-seg*1.72)/l*.35;
-            if(f<0){x[k]-=ex*f;x[k+1]-=ey*f;x[k+2]-=ez*f;}
-          }
-          // Drape over the bell instead of falling through it.
-          for(let i=1;i<NODES;i++){
-            const k=i*3;
-            c.set(x[k],x[k+1],x[k+2]);trunk.worldToLocal(c);
-            const r=hypot(c.x,c.z),ring=c.y<.12||c.y>L.headY+L.head?0:c.y>L.neckY+.1?sqrt(max(0,L.head**2-(c.y-L.headY)**2)):mix(L.base,L.waist+.12,ease((c.y-.26)/.42));
-            if(ring&&r<ring+.055){const f=(ring+.055)/max(r,.01);c.x*=f;c.z*=f;trunk.localToWorld(c);x[k]=c.x;x[k+1]=c.y;x[k+2]=c.z;}
-            x[k+1]=max(x[k+1],h.groundY+.045);
-          }
-        }
-      }
-      pa.copy(a);pb.copy(b);
-    }
+  // The loose ends on his wrists blow away from wherever the fist is going.
+  function blow(i,dt,jump){
+    const o=hold[i],tie=ties[i];
+    if(first||jump||dt<=0)o.last.copy(o.p);
+    if(dt>0){a.subVectors(o.p,o.last).divideScalar(dt);o.drift.lerp(a,1-exp(-dt/.05));}
+    o.last.copy(o.p);
+    q.copy(o.q).invert();
+    b.copy(o.drift).multiplyScalar(-.16);b.y-=.3;b.applyQuaternion(q);b.z-=.7;
+    // At rest they stick out to the side, a little crooked.
+    b.x+=sides[i]*.75*exp(-o.drift.length()*.6);
+    b.x+=.14*sin(clock*11+i*2);b.y+=.12*sin(clock*9+i);b.normalize();
+    // Never forward through his own knuckles.
+    b.z=min(b.z,-.3);
+    tie.quaternion.setFromUnitVectors(REAR,b.normalize());
   }
 
-  function skin(h){
-    const right=n1.set(cos(yaw),0,-sin(yaw));
-    for(let t=0;t<2;t++){
-      const {x}=chain[t];
-      for(let i=0;i<ROWS_T;i++){
-        const u=rowAt[i]*(NODES-1),s=min(NODES-2,floor(u)),f=u-s;
-        const i0=max(0,s-1)*3,i1=s*3,i2=i1+3,i3=min(NODES-1,s+2)*3;
-        for(let k=0;k<3;k++){
-          const p0=x[i0+k],p1=x[i1+k],p2=x[i2+k],p3=x[i3+k];
-          const v0=(p2-p0)*.5,v1=(p3-p1)*.5;
-          a.setComponent(k,p1+v0*f+(3*(p2-p1)-2*v0-v1)*f*f+(2*(p1-p2)+v0+v1)*f*f*f);
-          b.setComponent(k,(p2-p1)*.7+(v0*(1-f)+v1*f)*.3);
-        }
-        b.normalize();
-        // Carry the frame along the cloth, so a sharp bend never twists it.
-        if(!i)c.copy(right);
-        c.addScaledVector(b,-c.dot(b));
-        if(c.lengthSq()<.02)c.set(0,1,0).addScaledVector(b,-b.y);
-        c.normalize();d3.crossVectors(b,c);
-        const wide=mix(.07,.115,ease(rowAt[i]*2.2)),thick=.024;
-        for(let j=0;j<HEX;j++){
-          const g=j/HEX*2*PI,cg=cos(g),sg=sin(g),k=(t*ROWS_T*HEX+i*HEX+j)*3;
-          const nx=c.x*cg*.35+d3.x*sg,ny=c.y*cg*.35+d3.y*sg,nz=c.z*cg*.35+d3.z*sg,l=hypot(nx,ny,nz);
-          tailPos[k]=a.x+c.x*cg*wide+d3.x*sg*thick;
-          tailPos[k+1]=max(a.y+c.y*cg*wide+d3.y*sg*thick,h.groundY+.012);
-          tailPos[k+2]=a.z+c.z*cg*wide+d3.z*sg*thick;
-          tailNor[k]=nx/l;tailNor[k+1]=ny/l;tailNor[k+2]=nz/l;
-        }
-      }
-    }
-    tails.geometry.attributes.position.needsUpdate=tails.geometry.attributes.normal.needsUpdate=true;
-  }
-
-  function spin(h,hs){
-    let any=false;
+  function cords(h,hs){
     for(let t=0;t<2;t++){
       const d=sides[t],o=hold[t],phase=hs[t].phase||'dock';
-      a.set(d*.24,L.neckY+.02,.04).applyMatrix4(trunk.matrixWorld);
-      b.set(0,0,-.25*mitts[t].scale.z).applyQuaternion(o.q).add(o.p);
-      const span=a.distanceTo(b),taut=phase==='latch'?(h.state==='sling'||h.state==='tug'?.55+.45*clamp01(h.stretch):.9):phase==='out'?.72:phase==='ledge'||phase==='hold'?1:0;
-      const thick=(span<.5||(phase==='hold'&&span<1.4)?0:.033)*max(.5,ease((span-.5)/.2))*mix(1,.68,taut*clamp01(span/4))*(phase==='dock'&&h.state!=='dead'?1-ease(o.since/.14):1);
-      if(thick>0)any=true;
-      n1.subVectors(b,a).normalize();
-      n2.set(-n1.z,0,n1.x);if(n2.lengthSq()<.01)n2.set(1,0,0);n2.normalize();d3.crossVectors(n2,n1).normalize();
+      a.set(d*.2,.66,.02).applyMatrix4(trunk.matrixWorld);
+      b.set(0,0,-.24*mitts[t].scale.z).applyQuaternion(o.q).add(o.p);
+      const span=a.distanceTo(b),pulled=h.state==='sling'||h.state==='tug',taut=phase==='latch'?(pulled?.55+.45*clamp01(h.stretch):.9):phase==='out'?.72:phase==='ledge'||phase==='hold'?1:0;
+      const thick=(span<.5||(phase==='hold'&&span<1.4)?0:.034)*max(.5,ease((span-.5)/.2))*mix(1,.68,taut*clamp01(span/4))*(phase==='dock'&&h.state!=='dead'?1-ease(o.since/.14):1);
+      if(thick<=.001||still){soft.hide(t,a);continue;}
+      cord.thick=thick;cord.taut=taut;cord.age=hs[t].age;cord.clock=clock;cord.yaw=yaw;
+      cord.slack=(1-taut)*min(.4,.1+.09*span,max(.1,(a.y+b.y)/2-h.groundY)*.6);
+      cord.buzz=taut*clamp01(h.stretch||0)*.022;
       // Close overhead, the strand goes round his head and not through it.
-      const bow=.2*d*clamp01((b.y-a.y)/.5)*clamp01((1.9-span)/.5);
-      const slack=(1-taut)*min(.4,.1+.09*span,max(.1,(a.y+b.y)/2-h.groundY)*.6),buzz=taut*clamp01(h.stretch||0)*.022;
-      for(let i=0;i<=YARN;i++){
-        const u=i/YARN,arch=sin(PI*u);
-        // Loose yarn sags and wiggles. Under load only a hum is left.
-        const wav=slack*.55*sin(u*9.5-hs[t].age*17+t)*arch+buzz*sin(u*3*PI)*sin(clock*90);
-        c.lerpVectors(a,b,u).addScaledVector(n2,wav).addScaledVector(d3,.45*slack*sin(u*12-clock*13)*arch);
-        c.x+=bow*arch*cos(yaw);c.z-=bow*arch*sin(yaw);c.y-=slack*1.25*arch;
-        const floorY=h.y>=h.groundY-.05?h.groundY+.03:-1e9;if(c.y<floorY)c.y=floorY;
-        for(let j=0;j<YS;j++){
-          const g=j/YS*2*PI,k=((t*(YARN+1)+i)*YS+j)*3,cg=cos(g),sg=sin(g);
-          const nx=n2.x*cg+d3.x*sg,ny=n2.y*cg+d3.y*sg,nz=n2.z*cg+d3.z*sg;
-          yarnPos[k]=c.x+nx*thick;yarnPos[k+1]=c.y+ny*thick;yarnPos[k+2]=c.z+nz*thick;
-          yarnNor[k]=nx;yarnNor[k+1]=ny;yarnNor[k+2]=nz;
-        }
-      }
+      cord.bow=.56*d*clamp01((b.y-a.y)/.5)*clamp01((2.2-span)/.5);
+      cord.floorY=h.y>=h.groundY-.05?h.groundY+.03:-1e9;
+      soft.strand(t,a,b,cord);
     }
-    yarn.visible=any;
-    if(any)yarn.geometry.attributes.position.needsUpdate=yarn.geometry.attributes.normal.needsUpdate=true;
   }
+  const cord={};
 
   function update(h,hs,dt,{reduce=false}={}){
-    dt=min(max(dt||0,0),.1);clock+=dt;since+=dt;seenMitts=hs;
+    dt=min(max(dt||0,0),.1);clock+=dt;since+=dt;joy+=dt;seenMitts=hs;
     const dx=h.x-lx,dy=h.y-ly,dz=h.z-lz,jump=!first&&hypot(dx,dy,dz)>3;
     if(first||jump){sp.x=h.vx;sp.y=h.vy;sp.z=h.vz;sp.ax=sp.ay=sp.az=0;}
     lx=h.x;ly=h.y;lz=h.z;
@@ -866,7 +586,7 @@ export function makePip(L=look){
     yawOff*=exp(-dt/.035);if(jump||first)yawOff=0;
     const face=h.yaw+yawOff;
     if(dt>0){const r=wrapAngle(face-yaw)/dt;rate+=(clampSym(first?0:r,14)-rate)*(1-exp(-dt/.06));}
-    yaw=face;turn.setFromAxisAngle(up,yaw);
+    yaw=face;turn.setFromAxisAngle(UP,yaw);
 
     // Second-order springs in small steps: they lag, overshoot and settle.
     const n=max(1,Math.ceil(dt*120)),s=dt/n;
@@ -890,13 +610,14 @@ export function makePip(L=look){
 
     pace=first||jump?clamp01(h.run||0):pace+(clamp01(h.run||0)-pace)*(1-exp(-dt/.045));
     act(h,hs,reduce);
+    still?.(P,{boot1,mitt1,fingers,mood,to});
     // Inertial blending. Poses are exact functions of time, and only the seam
     // between two of them is bridged, so contact frames never arrive late.
     let seam=h.state!==state||held!==!!h.carry;held=!!h.carry;
     for(let i=0;i<7;i++){const x=i<5?h[EVENTS[i]]:h.punch[i-5];if(x<seenAge[i])seam=true;seenAge[i]=x;}
     lastLand=h.land;
     if(seam&&!first&&!jump){
-      for(const k of KEYS){off[k]=was[k]-P[k];if(k==='ry'||k==='rx')off[k]=wrapAngle(off[k]);}
+      for(const k of KEYS){off[k]=was[k]-P[k];if(TURNS.has(k))off[k]=wrapAngle(off[k]);}
       since=0;
     }else if(first||jump)since=9;
     state=h.state;
@@ -907,13 +628,40 @@ export function makePip(L=look){
     seat();
     root.updateMatrixWorld(true);
     placeMitt(0,h,hs[0],dt,jump);placeMitt(1,h,hs[1],dt,jump);
-    drawEyes(P);
-    flutter(h,dt,jump,dx,dy,dz);skin(h);spin(h,hs);
+    blow(0,dt,jump);blow(1,dt,jump);
+    const m=skull.matrixWorld;
+    soft.face(m,P);soft.bandana(m,P,clampSym(-nod.z*.05-rate*.02,.35));
+    c.set(0,L.ballY,0).applyMatrix4(trunk.matrixWorld);
+    soft.fly(m,P,h,sp,dt,clock,jump,dx,dy,dz,reduce,c);soft.skinBlade(m);
+    cords(h,hs);soft.light();
     // A soft flicker while he can not be hit again. Hurt itself stays solid.
     all.visible=!(h.inv>0&&h.state!=='hurt'&&h.state!=='dead'&&sin(clock*(reduce?16:44))>.45);
+    whole.sync();
     first=false;
   }
   const AXES=[['x','ax','vx'],['y','ay','vy'],['z','az','vz']],EVENTS=['air','land','handup','clap','caught'],seenAge=new Float64Array(7).fill(Infinity);
 
-  return {root,update,head,body,mitts,crownAt:CROWN_AT};
+  // Things that happened to somebody else but show on his face.
+  function event(ev){
+    if(ev.type!=='humFree')return;
+    // Two friends at once hold the grin, they do not start it over.
+    joy=joy<.96?min(joy,.5):joy<JOY?.3:0;
+  }
+
+  // One still for a print, at the origin and facing the camera. `mood` is a name
+  // from pip/moods.js, `t` lets the cloth and the breathing move on.
+  function portrait(name,t=0){
+    if(!Object.hasOwn(MOODS,name))throw new Error('No such mood '+name);
+    const far=Infinity,{act:bend,wind=0}=MOODS[name];
+    const h={x:0,y:0,z:0,yaw:0,vx:0,vy:0,vz:0,run:0,state:'ground',age:.3,air:far,land:far,handup:far,clap:far,caught:far,punch:[far,far],charged:0,carry:null,inv:0,stretch:0,groundY:0,crowned:false};
+    const hs=sides.map(side=>({side,phase:'dock',role:'',age:9,x:0,y:0,z:0,yaw:0,pitch:0,big:0}));
+    first=true;joy=99;clock=t;still=bend;soft.reset();
+    // The cloth needs a moment to settle, and the wind is only pretended.
+    for(let i=0;i<50;i++){soft.wind.set(0,0,-wind);update(h,hs,1/60);clock=t;}
+    soft.wind.set(0,0,0);still=null;first=true;
+    return root;
+  }
+
+  return {root,update,event,portrait,sync:whole.sync,nodes:soft.nodes,head,body,mitts,crownAt:CROWN_AT,dispose};
+  function dispose(){rag.geometry.dispose();paint.dispose();skin.dispose();cloth.dispose();}
 }

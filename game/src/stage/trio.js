@@ -34,7 +34,7 @@ export class Helper extends Foe {
     this.x = from.x + off.x * p;
     this.y = from.y + off.y * p ** 0.8;
     this.z = from.z + off.z * p;
-    this.scale = from.scale * (1 - 0.9 * p ** 0.6);
+    this.scale = from.scale * (1 - 0.86 * p ** 0.8);
     this.yaw = this.age * (this.kind === 'nut' ? 5 : -7);
     if (p < 1) return;
     this.dead = true;

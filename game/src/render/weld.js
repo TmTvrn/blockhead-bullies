@@ -76,6 +76,8 @@ export function weld(root, material, { reach = 4 } = {}) {
   body.name = 'weld';
   body.matrixAutoUpdate = false;
   body.boundingSphere = new T.Sphere(new T.Vector3(0, 1.2, 0), reach);
+  // The joints are already measured from the root.
+  body.bindMode = T.DetachedBindMode;
   body.bind(new Joints(root, parts), new T.Matrix4());
   root.add(body);
 

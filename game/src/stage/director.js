@@ -1,9 +1,10 @@
 // Points the camera when a moment deserves it. A moment is a list of shots:
-//   { time, eye(c, u), at(c, u), fov, in, out, move, hold, cue(stage) }
+//   { time, eye(c, u), at(c, u), fov, in, out, move, hold, rate, cue(stage) }
 // eye and at return [x, y, z] and are asked every frame, so a shot can follow
 // whoever it is about. `in` and `out` ease from and to the camera on its rail,
 // `move` travels from the shot before instead of cutting. While a shot holds,
-// the buttons rest, and any press skips to the end.
+// the buttons rest, and any press skips to the end. `rate` slows the world
+// down, never the shot.
 import { clamp01, ease, mix } from '../core/math.js';
 
 const KEYS = ['x', 'y', 'z', 'tx', 'ty', 'tz', 'fov'];
@@ -58,6 +59,12 @@ export class Director {
 
   get on() {
     return !!this.moment;
+  }
+
+  get rate() {
+    const s = this.moment?.shots[this.i];
+    if (s?.rate === undefined) return 1;
+    return typeof s.rate === 'function' ? s.rate({ t: this.age, time: s.time }) : s.rate;
   }
 
   tick(stage, dt) {

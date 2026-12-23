@@ -1,6 +1,6 @@
 // The front door: a title, the modes behind it, and the few things that belong
 // to neither (sound, focus, a lost display).
-import { ArcadeAudio } from './audio/audio.js';
+import { makeAudio } from './audio/audio.js';
 import { best } from './modes/best.js';
 import { MODES, ORDER } from './modes/index.js';
 import { makeDevice } from './render/device.js';
@@ -12,7 +12,7 @@ import { makeStageInput } from './ui/stageInput.js';
 import { load, save } from './ui/storage.js';
 
 const $ = (id) => document.getElementById(id);
-const audio = new ArcadeAudio();
+const audio = makeAudio();
 const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
 let muted = load('mute') === 'true';
 let title = null;
@@ -55,14 +55,15 @@ function enter(id, options = {}) {
   if (busy || device.lost) return;
   busy = true;
   audio.start();
-  audio.play?.('select');
+  audio.play('select');
   front.curtain(() => {
+    audio.prepare(400);
     title?.dispose();
     title = null;
     play ??= makePlay({ renderer: device.renderer, audio, hud, input, reduce: reduceQuery.matches, onExit: home });
     device.pace.rest();
     front.leave();
-    document.body.className = options.watch ? 'stage watching' : 'stage';
+    document.body.className = options.trailer ? 'stage watching reel' : options.watch ? 'stage watching' : 'stage';
     input.attach();
     hud.show(true);
     play.start(id, options);
@@ -78,14 +79,16 @@ function home() {
   }
   device.pace.rest();
   document.body.className = 'home';
+  audio.scene('title');
   front.home();
 }
 
 function takeover() {
   if (!play?.demo) return;
+  if (play.ended) return void enter('valley');
   play.takeover();
-  document.body.classList.remove('watching');
-  audio.play?.('select');
+  document.body.classList.remove('watching', 'reel');
+  audio.play('select');
 }
 hud.onTakeover = takeover;
 hud.onExit = home;
@@ -102,9 +105,9 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('blur', () => play?.pause());
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) return;
+  if (!document.hidden) return audio.wake();
   play?.pause();
-  audio.suspend?.();
+  return audio.suspend();
 });
 reduceQuery.addEventListener?.('change', () => location.reload());
 
@@ -128,6 +131,6 @@ function frame(now) {
 sound(!muted);
 home();
 const params = new URLSearchParams(location.search);
-const asked = params.has('watch') ? 'valley' : ORDER.find((id) => params.has(id));
-if (asked) enter(asked, { watch: params.has('watch') || params.has('demo') });
+const asked = params.has('watch') || params.has('trailer') ? 'valley' : ORDER.find((id) => params.has(id));
+if (asked) enter(asked, { watch: params.has('watch') || params.has('demo'), trailer: params.has('trailer') });
 requestAnimationFrame(frame);

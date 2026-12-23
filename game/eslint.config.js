@@ -42,13 +42,4 @@ export default [
       'no-console': 'off',
     },
   },
-  {
-    files: ['scripts/capture.mjs', 'scripts/judge.mjs'],
-    languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.browser,
-      },
-    },
-  },
 ];

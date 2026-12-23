@@ -6,7 +6,7 @@ export const NECK = { f: 0.6, y: 4.4, upper: 3.9, lower: 8 };
 export const TUB = { f: -0.9, y: 5.7 };
 export const REACH = { near: 4.8, far: 8.8 };
 
-// The bend between the two booms, always up.
+// The bend between the two booms.
 export function bend(f, y, out = {}) {
   const { upper: a, lower: b } = NECK;
   const df = f - NECK.f;
@@ -17,9 +17,10 @@ export function bend(f, y, out = {}) {
   const off = sqrt(max(0, a * a - along * along));
   const uf = df / gap;
   const uy = dy / gap;
-  // Up for a neck in front of him, over his own back for one behind.
-  out.f = NECK.f + uf * along - uy * off;
-  out.y = NECK.y + uy * along + uf * off;
+  // In front or behind, the bend is on top.
+  const up = uf < 0 ? -off : off;
+  out.f = NECK.f + uf * along - uy * up;
+  out.y = NECK.y + uy * along + uf * up;
   out.ef = NECK.f + uf * l;
   out.ey = NECK.y + uy * l;
   return out;

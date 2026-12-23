@@ -649,17 +649,17 @@ function kick(s, z) {
   fling(s, h, 'foe');
 }
 
-export function hurt(s, from, { push = 7.5, flat = false } = {}) {
+export function hurt(s, from, { push = 7.5, flat = false, dmg = 1 } = {}) {
   const h = s.hero;
   if (h.inv > 0 || h.hp <= 0 || SAFE.has(h.state) || s.status !== 'live') return false;
-  h.hp--;
+  h.hp = max(0, h.hp - dmg);
   h.inv = PIP.mercy;
   h.charged = 0;
   // On a cable it costs a bead, never the grip. There is nothing below.
   if (h.state === 'cable' && h.hp > 0) {
     h.hits = (h.hits || 0) + 1;
     s.freeze = max(s.freeze, 0.05);
-    s.emit({ type: 'hurt', x: h.x, y: h.y + 0.9, z: h.z, yaw: h.yaw });
+    s.emit({ type: 'hurt', x: h.x, y: h.y + 0.9, z: h.z, yaw: h.yaw, power: dmg });
     return true;
   }
   h.stretch = 0;
@@ -677,7 +677,7 @@ export function hurt(s, from, { push = 7.5, flat = false } = {}) {
   h.hits = (h.hits || 0) + 1;
   sendHome(s);
   s.freeze = max(s.freeze, 0.07);
-  s.emit({ type: 'hurt', x: h.x, y: h.y + 0.9, z: h.z, yaw: a });
+  s.emit({ type: 'hurt', x: h.x, y: h.y + 0.9, z: h.z, yaw: a, power: dmg });
   if (h.hp <= 0) {
     setState(h, 'dead');
     s.emit({ type: 'dead', x: h.x, y: h.y, z: h.z });

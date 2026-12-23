@@ -12,11 +12,11 @@ const isKing = (kind) => kind === 'king' || kind === 'bruiser';
 // Wind-ups have to be told apart with eyes shut.
 const WIND = {
   boing: ['coil'], bonk: ['windup'], timber: ['timber'], saw: ['sawRev'], bomb: ['fuse'], rotor: ['flap'],
-  achoo: ['sniff'], blockade: ['windup'], thud: ['coil'], walker: ['far:crane', 1.6], bruiser: ['windup', 1.3], king: ['windup', 1.3],
+  achoo: ['sniff'], blockade: ['windup'], thud: ['coil'], walker: ['far:crane', 1.6], crane: ['far:crane', 1.6], bruiser: ['windup', 1.3], king: ['windup', 1.3],
 };
 const STRIKE = {
   boing: ['boing'], bonk: ['lash'], timber: ['lash'], saw: ['sawGo'], rotor: ['lash'], thud: ['coilDrop'], blockade: ['lash'],
-  bruiser: ['fistOut'], king: ['fistOut'], fist: ['lash'], bomb: ['hop'],
+  bruiser: ['fistOut'], king: ['fistOut'], fist: ['lash'], bomb: ['hop'], crane: ['sweep'],
 };
 
 export const CUES = {
@@ -83,7 +83,7 @@ export const CUES = {
   bigmitts: (a) => { a.hit('power', { prio: 7 }); a.say('pip', 'strain', { delay: 0.05 }); },
   grab: (a) => a.hit('grab', { prio: 5 }),
   zip: (a) => { a.hit('grab', { gain: 0.6 }); a.hit('zip', { prio: 4 }); },
-  fling: (a) => { a.hit('fling', { prio: 4 }); a.say('pip', 'hah'); },
+  fling: (a, e, kind) => { a.hit('fling', { prio: 4, bend: kind === 'cable' ? 3 : 0 }); if (kind === 'hook' || kind === 'cable') a.hit('step:chain', { gain: 2, bend: 3 }); a.hit('crack', { delay: 0.06, gain: 0.7 }); a.say('pip', 'hah'); },
   throw: (a) => { a.hit('throw', { prio: 5 }); a.say('pip', 'hah'); },
   tug: (a) => { a.hit('tug'); if (a.chance(0.3)) a.say('pip', 'strain'); },
   tugStart: (a) => { a.hit('grab'); a.say('king', 'notice'); },
@@ -127,14 +127,30 @@ export const CUES = {
   gateOpen: (a) => { a.hit('gate', { prio: 7, wet: 0.5 }); a.stinger('open', 1.05); },
   cageHit: (a, e) => { a.hit('clank', { prio: 5 }); a.say('hum', 'startle', { delay: 0.06, note: e.note }); },
   cageBreak: (a, e, kind) => a.hit(kind === 'jar' ? 'jar' : 'cage', { prio: 8, wet: 0.3 }),
-  flowUp: (a, e, kind, p) => a.hit('shine', { tune: [p * 2, 81], gain: 0.4, prio: 3 }),
+  // Three gears. The last one catches fire.
+  flowUp: (a, e, kind, p) => {
+    a.hit('crack', { bend: p * 2 - 3, prio: 4, gain: 0.7 + p * 0.15 });
+    for (let i = 0; i < p; i++) a.hit('pop', { tune: [p + i, 69, true], delay: 0.05 + i * 0.07, gain: 0.6, prio: 4 });
+    if (p < 3) return;
+    a.hit('ignite', { prio: 7 });
+    a.hit('shine', { tune: [3, 84], delay: 0.2, gain: 0.7, prio: 5 });
+    a.say('pip', 'haa', { delay: 0.05 });
+    a.duck(0.6, 0.25);
+  },
 
-  flowDown: (a) => a.hit('dock', { bend: -8, gain: 0.8 }),
+  flowDown: (a, e, kind, p) => a.hit('fizzle', { bend: p * 2, gain: p ? 0.7 : 1 }),
 
   // The biggest Hum of all, asleep under the fortress.
-  oomBreath: (a) => a.say('oom', 'breath', { wet: 0.5, prio: 2 }),
-  oomStir: (a) => a.say('oom', 'stir', { wet: 0.5, prio: 6 }),
-  oomWake: (a) => { a.say('oom', 'yawn', { wet: 0.6, prio: 9, force: true }); a.duck(0.4, 2.4); },
+  oomBreath: (a) => a.say('oom', 'breath', { wet: 0.5, prio: 2, carry: 0.25 }),
+  oomStir: (a) => a.say('oom', 'stir', { wet: 0.5, prio: 6, carry: 0.25 }),
+  oomWake: (a) => {
+    a.hit('rumble', { carry: 0.2, prio: 9, wet: 0.4 });
+    a.hit('bounce', { tune: [0, 54], delay: 1.1, gain: 0.5, carry: 0.2 }); a.hit('bounce', { tune: [0, 54], delay: 1.45, gain: 0.5, carry: 0.2 }); // blink, blink
+    a.say('oom', 'yawn', { delay: 2, wet: 0.6, prio: 9, force: true, carry: 0.2 });
+    a.duck(0.35, 5);
+  },
+  // The hat comes off.
+  hatOff: (a) => { a.hit('chainSnap', { carry: 0.2, prio: 9, wet: 0.6 }); a.hit('far:groan', { delay: 0.25, gain: 3, carry: 0.2, prio: 8, wet: 0.5 }); a.hit('blast', { delay: 0.6, bend: -7, gain: 0.7, carry: 0.2, prio: 7 }); a.say('oom', 'stir', { delay: 0.8, carry: 0.2 }); },
 
   // Hums. e.note is the MIDI note of this one, if it has its own.
   hum: (a, e) => a.say('hum', 'hum', { note: e.note }),
@@ -143,7 +159,8 @@ export const CUES = {
   humToss: (a, e) => a.say('hum', a.chance(0.4) ? 'whee' : 'squeak', { note: e.note }),
   humStartle: (a, e) => a.say('hum', 'startle', { note: e.note }),
   whimper: (a, e) => a.say('hum', a.chance(0.75) ? 'whimper' : 'sob', { note: e.note }),
-  humFree: (a, e) => { a.say('hum', 'joy', { note: e.note, prio: 8, force: true, delay: 0.12 }); a.hit('shine', { tune: [4, 84], gain: 0.55, delay: 0.1 }); a.duck(0.5, 0.5); },
+  humFree: (a, e, kind, p) => { a.say('hum', 'joy', { note: e.note, prio: 9, force: true, delay: 0.1, wet: 0.3 }); a.bloom(p); a.duck(0.45, 1.5); },
+  bloom: (a, e, kind, p) => a.bloom(p),
   humCheer: (a, e) => a.say('hum', a.chance(0.5) ? 'joy' : 'giggle', { note: e.note }),
   humSleep: (a, e) => a.say('hum', 'sleep', { note: e.note }),
 
@@ -253,6 +270,31 @@ export const CUES = {
     a.duck(0.35, 1.8);
   },
   twinkle: (a) => a.hit('star', { tune: [4, 96], prio: 9, wet: 0.7 }),
+  // The hill at the start. First the shadow, then the claw, then no hill.
+  clawShade: (a) => { a.hit('loom', { prio: 7, wet: 0.5, carry: 0.5 }); a.duck(0.5, 1.5); },
+  clawGrab: (a) => { a.hit('claw', { prio: 9, wet: 0.6, carry: 0.4 }); a.duck(0.35, 0.6); },
+  hillLift: (a) => { a.hit('uproot', { prio: 9, wet: 0.4, carry: 0.4 }); a.hit('far:crane', { delay: 1.7, gain: 2.4, prio: 6, carry: 0.4 }); a.duck(0.35, 2.4); },
+
+  // What Nut and Bolt drive, whichever it is this time.
+  engineOn: (a) => { a.hit('cough', { prio: 7 }); a.say('nut', 'laugh', { delay: 1 }); },
+  engineOff: (a) => { a.hit('dying', { prio: 7 }); a.say('nut', 'huh', { delay: 1.7 }); },
+  honk: (a) => a.hit('honk', { prio: 6 }),
+  clawOpen: (a) => { a.hit('coilDrop', { bend: -5 }); a.hit('far:chain', { gain: 1.4, prio: 4 }); },
+  clawShut: (a) => { a.hit('claw', { gain: 0.85, prio: 7, wet: 0.3 }); a.duck(0.55, 0.2); },
+  foeOut: (a, e, kind) => { a.hit('pop2', { prio: 5 }); a.say(kind, 'fall', { gain: 0.7 }); },
+  liftGo: (a) => a.hit('liftGo', { prio: 6, wet: 0.4 }),
+  liftStop: (a) => a.hit('liftStop', { prio: 6, wet: 0.4 }),
+  trialWon: (a) => { a.stinger('newBest'); a.duck(0.4, 1.2); },
+  secret: (a) => { a.hit('gem', { tune: [1, 72], prio: 7, wet: 0.7 }); a.duck(0.5, 0.8); },
+
+  // The crane: Nut pulls the levers, Bolt has opinions.
+  stuck: (a) => { a.hit('far:groan', { gain: 2, prio: 6 }); a.hit('coilDrop', { bend: -6 }); a.say('nut', 'huh', { delay: 0.25, force: true }); a.say('bolt', 'bicker', { delay: 0.75, force: true }); },
+  unstuck: (a) => { a.hit('yank', { prio: 6 }); a.hit('far:chain', { gain: 1.6, prio: 4 }); a.say('bolt', 'laugh', { delay: 0.2 }); },
+  haywire: (a) => {
+    a.hit('rattle', { prio: 7 }); a.hit('sawRev', { bend: -4, prio: 6 }); a.hit('steam', { delay: 0.5 }); a.hit('sawRev', { bend: 1, delay: 1, prio: 6 }); a.hit('steam', { delay: 1.4, bend: 4 });
+    a.say('nut', 'yelp', { delay: 0.2, force: true }); a.say('bolt', 'ko', { delay: 0.6, force: true }); a.say('nut', 'ko', { delay: 1.5, force: true });
+  },
+  boomDown: (a) => { a.hit('timberFall', { prio: 8, bend: -3, wet: 0.6 }); a.hit('chainSnap', { delay: 0.1, gain: 0.7, prio: 6 }); },
   crown: (a) => { a.hit('crown', { tune: [0, 79], prio: 9, wet: 0.5 }); a.duck(0.4, 1); },
   win: (a) => { a.stinger('win'); a.say('pip', 'haa', { delay: 0.2 }); a.duck(0.15, 3); },
   round: (a) => { a.stinger('round'); a.duck(0.45, 0.8); },
@@ -274,6 +316,10 @@ export const CUES = {
   back: (a) => a.hit('ui:back', { prio: 9 }),
   slide: (a) => a.hit('ui:slide', { prio: 7 }),
   uiSlam: (a) => a.hit('ui:slam', { prio: 8 }),
+  paste: (a) => a.hit('ui:paste', { prio: 8 }),
+  tear: (a) => a.hit('ui:tear', { prio: 8 }),
+  peel: (a) => a.hit('ui:peel', { prio: 7 }),
+  through: (a) => { a.hit('ui:through', { prio: 9, wet: 0.2 }); a.say('pip', 'hah'); },
   stamp: (a) => a.hit('ui:stamp', { prio: 8 }),
   tick: (a) => a.hit('ui:tick', { prio: 6 }),
   pause: (a) => a.hit('ui:pause', { prio: 9 }),

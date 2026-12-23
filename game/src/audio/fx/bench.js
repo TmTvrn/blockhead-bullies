@@ -7,7 +7,7 @@ import { Take } from './synth.js';
 
 const BOOK = { ...FOLEY, ...FAR, ...DESK };
 const LINES = 3; // takes of every voice line
-const ROOM = 9e6; // samples kept before the oldest go
+const ROOM = 12e6; // samples kept before the oldest go
 
 export const takesOf = (name) => (name.startsWith('voice:') ? LINES : BOOK[name]?.[2] ?? 0);
 export const tunedTo = (name) => BOOK[name]?.[4];
@@ -116,8 +116,8 @@ export function makeBench(ctx) {
       return buffer;
     },
 
-    warm(list) {
-      for (const name of list) for (let v = 0; v < Math.max(1, Math.min(4, takesOf(name))); v++) queue.push(`${name}#${v}`);
+    warm(list, takes = 4) {
+      for (const name of list) for (let v = 0; v < Math.max(1, Math.min(takes, takesOf(name))); v++) queue.push(`${name}#${v}`);
     },
 
     // A few milliseconds between frames. True while there is more to do.

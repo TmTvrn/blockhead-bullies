@@ -1,109 +1,72 @@
-// The stage answers every action. Pip's answers are round, ivory and mint. The
-// bullies' answers are square, red, gold and ink.
+// The stage answers every action, in cut paper. Pip's answers are round or
+// bladed, white and pink. The bullies' answers are square, yellow and red.
+// Everything snaps open, holds for a beat and is gone.
 import * as T from 'three';
-import {valley,ivory,ink,mint,mintDeep,red,blue,gold} from '../../core/valley.js';
-import {clamp01,ease} from '../../core/math.js';
-import {Layer,makeMarks} from './marks.js';
-import {makeMotes,DOT,PUFF,CUBE,STAR,GLASS} from './motes.js';
+import {ink,red,blue,gold} from '../../core/valley.js';
+import {clamp01} from '../../core/math.js';
+import {makeMarks} from './marks.js';
+import {makeMotes,DOT,CUBE,GLASS} from './motes.js';
 import {makeBursts} from './burst.js';
+import {makeCuts} from './cuts.js';
 
-const {sin,cos,PI,max,min,ceil,random,exp}=Math,TAU=2*PI;
-const mintPale=0x9af5e2,dust=0xf3e6cb,grit=0xd8c39c;
-const bully=[red,gold,blue,red,ink,gold],party=[mint,ivory,mintPale,ivory,mintDeep];
-const wood=[valley.wood,valley.plank[1],valley.trunk,red,gold];
-const RINGS=40;
+const {sin,cos,PI,max,min,ceil,floor,random,exp,hypot,tan}=Math,TAU=2*PI;
+const white=0xffffff,pink=0xff2f9a,rose=0xc4126f;
+const dust=0xfff1d6,shade=0xe2bd92,soot=0x4a4358;
+const bully=[red,gold,blue,red,ink,gold],party=[pink,white,ink,white,pink],wood=[0xd98e4f,0x9c5a3a,red,gold];
+const quiet=()=>{};
+// One long smear in three bristles: across, how far back, how wide, colour.
+const bristles=[[0,1,.27,white],[.15,.78,.1,pink],[-.17,.6,.08,white]];
 
 export function makeFx(scene,{reduce=false}={}){
   const lens=new T.Matrix4().makeRotationX(-.6);
-  const marks=makeMarks(scene,lens),motes=makeMotes(scene),bursts=makeBursts(scene,{reduce});
-  const ground=new Layer(scene,'Stage rings',{verts:7000,order:3});
-  const air=new Layer(scene,'Stage flashes',{verts:7000,overlay:true,order:9});
-  const {emit}=motes,some=n=>reduce?ceil(n*.4):n;
-  let kick=0;
+  const marks=makeMarks(scene,lens),motes=makeMotes(scene),cuts=makeCuts(scene,lens,{reduce});
+  const {cut,facing,streak}=cuts,{emit}=motes,some=n=>reduce?ceil(n*.4):n;
+  const bursts=makeBursts(scene,{reduce,cut});
+  let kick=0,flow=0,clock=0;
+  const thump=k=>{if(!reduce)kick=max(kick,k);};
+  const ground=(e,below=1)=>e.groundY??e.y-below;
 
-  // Rings are strokes that race out, then thin to nothing.
-  const rings=Array.from({length:RINGS},()=>({live:false}));
-  let nextRing=0;
-  function ring(flat,x,y,z,r0,r1,w,life,outer,inner=0){
-    const o=rings[nextRing];nextRing=(nextRing+1)%RINGS;
-    o.live=true;o.flat=flat;o.x=x;o.y=y;o.z=z;o.r0=r0;o.r1=r1;o.w=w;o.life=life;o.age=0;
-    o.outer=outer;o.inner=inner;o.square=false;o.hold=0;o.turn=0;o.edge=0;
-    return o;
-  }
-  function drawRings(dt){
-    ground.reset();air.reset();
-    for(let i=0;i<RINGS;i++){
-      const o=rings[i];
-      if(!o.live)continue;
-      o.age+=dt;
-      if(o.age>=o.life){o.live=false;continue;}
-      if(o.age<0)continue;
-      let p=o.age/o.life;
-      // A held ring snaps to size, waits a beat for the eye, then lets go.
-      let q=1-(1-p)**3,thin=1-p*p;
-      if(o.hold){
-        const a=o.hold;
-        q=p<.2?.72*(1-(1-p/.2)**3):p<.2+a?.72+.05*(p-.2)/a:.77+.23*ease((p-.2-a)/(.8-a));
-        thin=p<.2+a?1:1-((p-.2-a)/(.8-a))**1.5;
-      }
-      p=o.r0+(o.r1-o.r0)*q;
-      const w=o.w*thin,l=o.flat?ground.flat(o.x,o.y+.01,o.z):air.upright(o.x,o.y,o.z,lens);
-      if(w<.004)continue;
-      const lo=max(0,p-w),steps=o.square?4:44,a0=o.square?PI/4+o.turn:0,a1=a0+TAU;
-      if(o.edge)l.tint(o.edge).arc(max(0,lo-.045*thin),p+.045*thin,a0,a1,steps);
-      l.tint(o.outer).arc(lo,p,a0,a1,steps);
-      if(o.inner)l.tint(o.inner).arc(lo,lo+(p-lo)*.5,a0,a1,steps);
-    }
-    ground.flush();air.flush();
-  }
-
-  // Small phrases the events are built from.
-  function puffs(x,y,z,n,speed,size,color=dust,up=.5,life=.42){
+  // ---------------------------------------------------------------- phrases
+  function star(x,y,z,r,life,a=white,b=pink,n=9){const o=cut('star',x,y,z,r,life,a,b);o.n=n;return o;}
+  function shards(x,y,z,r,life,n,w=.05,a=white,b=pink){const o=cut('shards',x,y,z,r,life,a,b);o.n=some(n);o.w=w;return o;}
+  function ring(x,y,z,r,life,w,a=white,b=pink){const o=cut('ring',x,y,z,r,life,a,b);o.w=w;return o;}
+  function floorRing(x,y,z,r,life,w,a=white,b=pink){const o=ring(x,y,z,r,life,w,a,b);o.flat=true;o.aim=random()*TAU;return o;}
+  // The bullies' own ring is a box.
+  function box(x,y,z,r,life,w,a=gold,b=red,flat=false){const o=ring(x,y,z,r,life,w,a,b);o.square=true;o.even=true;o.turn=PI/4;o.flat=flat;if(flat)o.turn=0;return o;}
+  function puffs(x,y,z,n,speed,size,life=.42,a=dust,b=shade){
     n=some(n);
     const turn=random()*TAU;
     for(let i=0;i<n;i++){
-      const a=turn+i*TAU/n,v=speed*(.8+.4*random());
-      const o=emit(PUFF,color,x+.16*sin(a),y+size*.5,z+.16*cos(a),v*sin(a),up*(.6+random()),v*cos(a),size*(.75+.5*random()),life*(.8+.4*random()));
-      o.drag=6;o.swell=true;
+      const t=turn+i*TAU/n,v=speed*(.8+.4*random()),k=size*(.75+.5*random());
+      const o=cut('cloud',x+.2*sin(t),y+k*.7,z+.2*cos(t),k,life*(.8+.4*random()),a,b,0);
+      o.vx=v*sin(t);o.vz=v*cos(t);o.vy=.5;o.n=5+i%3;o.hold=.3;o.drag=6;
     }
   }
-  function dots(x,y,z,n,speed,size,palette,life=.45,up=0,g=0){
-    n=some(n);
-    const turn=random()*TAU;
-    for(let i=0;i<n;i++){
-      const a=turn+i*TAU/n,v=speed*(i%2?.72:1);
-      const o=emit(DOT,palette[i%palette.length],x,y,z,v*sin(a),up+v*.25*random(),v*cos(a),size*(i%2?.7:1),life);
-      o.drag=4.5;o.g=g;
-    }
-  }
-  // The same burst in the plane of the lens, so it reads at full size.
-  function rays(x,y,z,n,speed,size,palette,life=.35,stretch=1.6,shape=DOT){
-    n=some(n);
-    const e=lens.elements,turn=random()*TAU;
-    for(let i=0;i<n;i++){
-      const a=turn+i*TAU/n,c=cos(a),s=sin(a),v=speed*(i%2?.7:1);
-      const dx=e[0]*c+e[4]*s,dy=e[1]*c+e[5]*s,dz=e[2]*c+e[6]*s;
-      const o=emit(shape,palette[i%palette.length],x+dx*.2,y+dy*.2,z+dz*.2,dx*v,dy*v,dz*v,size,life);
-      o.drag=5;o.stretch=stretch;
-    }
-  }
-  function chips(x,y,z,n,speed,size,palette=bully,yaw=null,floor=y-1.2,life=.7){
+  function chips(x,y,z,n,speed,size,palette=bully,yaw=null,floorY=y-1.2,life=.7){
     n=some(n);
     for(let i=0;i<n;i++){
       const a=yaw===null?random()*TAU:yaw+(random()-.5)*1.9,v=speed*(.55+.7*random());
       const o=emit(CUBE,palette[i%palette.length],x,y,z,v*sin(a),speed*(.55+.55*random()),v*cos(a),size*(.6+.8*random()),life*(.75+.5*random()));
-      o.g=22;o.spin=(random()-.5)*26;o.floor=floor;
+      o.g=22;o.spin=(random()-.5)*26;o.floor=floorY;
     }
   }
   function confetti(x,y,z,n,speed,palette=party){
     n=some(n);
     for(let i=0;i<n;i++){
       const a=random()*TAU,v=speed*random()*.55;
-      const o=emit(DOT,palette[i%palette.length],x,y,z,v*sin(a),speed*(.6+.5*random()),v*cos(a),.045+.05*random(),1+.7*random());
+      const o=emit(DOT,palette[i%palette.length],x,y,z,v*sin(a),speed*(.6+.5*random()),v*cos(a),.05+.05*random(),1+.7*random());
       o.g=6.5;o.drag=1.3;
     }
   }
-  const thump=k=>{if(!reduce)kick=max(kick,k);};
+  // Square sparks off iron: hot, thin, thrown backwards.
+  function sparks(e,n,v,hot=gold){
+    const s=sin(e.yaw||0),c=cos(e.yaw||0);
+    for(let i=0;i<some(n);i++){
+      const w=(random()-.5)*v,o=emit(CUBE,i%2?hot:white,e.x,e.y+.12,e.z,-s*v+c*w,1.5+2.5*random(),-c*v-s*w,.055,.3);
+      o.g=14;o.stretch=2;
+    }
+  }
+  function crack(x,y,z,r,n=6,w=.07,life=.9){const o=cut('crack',x,y,z,r,life,ink,0,0);o.flat=true;o.n=n;o.w=w;o.hold=.62;o.turn=random()*TAU;return o;}
 
   // Long celebrations run themselves.
   const showers=Array.from({length:3},()=>({left:0}));
@@ -123,7 +86,7 @@ export function makeFx(scene,{reduce=false}={}){
         // Behind him, never on the lens or in front of his face.
         if(z>s.z+(Math.abs(x-s.x)<1.1?-.6:1.2))z-=5;
         if(s.rain&&random()<.42){
-          const o=emit(GLASS,[mint,0x4fd8ee,ivory][i%3],x,s.y+7+2*random(),z,0,-2,0,.17+.05*random(),2);
+          const o=emit(GLASS,[pink,white,rose][i%3],x,s.y+7+2*random(),z,0,-2,0,.17+.05*random(),2);
           o.g=15;o.floor=s.y;o.bounce=.55;
         }else{
           const o=emit(DOT,party[i],x,s.y+5+3*random(),z,random()-.5,-1,random()-.5,.05+.05*random(),2.1);
@@ -133,407 +96,533 @@ export function makeFx(scene,{reduce=false}={}){
     }
   }
 
-  function along(e,n,reach,size,palette,gap=.012,stretch=0){
-    const s=sin(e.yaw||0),c=cos(e.yaw||0);
-    n=some(n);
-    for(let i=0;i<n;i++){
-      const d=reach*(i+.4)/n;
-      const o=emit(DOT,palette[i%palette.length],e.x+s*d,e.y,e.z+c*d,s*.8,0,c*.8,size*(1-.45*i/n),.24);
-      o.age=-i*gap;o.stretch=stretch;
-    }
-  }
-  function speedlines(e,n,speed,palette){
-    const s=sin(e.yaw||0),c=cos(e.yaw||0);
-    n=some(n);
-    for(let i=0;i<n;i++){
-      const a=i*TAU/n+random(),r=.45+.3*random(),u=r*cos(a),v=r*sin(a);
-      const o=emit(DOT,palette[i%palette.length],e.x+c*u-s*.6,e.y+v,e.z-s*u-c*.6,-s*speed,0,-c*speed,.045,.26);
-      o.stretch=9;o.drag=2;o.age=-i*.012;
-    }
-  }
-
   const on={
-    // ------------------------------------------------------------ Pip
-    jump(e){puffs(e.x,e.y,e.z,8,3.2,.17);ring(true,e.x,e.y,e.z,.2,.85,.13,.26,ivory);},
+    // ------------------------------------------------------------ Pip moves
+    jump(e){puffs(e.x,e.y,e.z,4,3,.19,.3);floorRing(e.x,e.y,e.z,.8,.24,.12,white,0).c=0;},
     handup(e){
-      // Two palm prints: a pad and four fingertips each.
+      // His own two palms were the step.
       const s=sin(e.yaw||0),c=cos(e.yaw||0);
-      for(const d of [-1,1]){
-        for(let i=0;i<5;i++){
-          const u=d*.36+(i?(i-2.5)*.13:0),v=i?.24-.03*Math.abs(i-2.5):0;
-          const o=emit(DOT,i?mintPale:mint,e.x+c*u+s*v,e.y-.02,e.z-s*u+c*v,0,-.9,0,i?.075:.19,.46);
-          o.drag=4;
-        }
-      }
-      puffs(e.x,e.y-.15,e.z,8,6,.14,ivory,-.6);
-      ring(true,e.x,e.y-.1,e.z,.25,1.15,.2,.34,mint,ivory);
+      for(const d of [-1,1]){const o=star(e.x+d*.34*c,e.y-.05,e.z-d*.34*s,.34,.24,white,pink,6);o.r0=.6;}
+      floorRing(e.x,e.y-.1,e.z,1.2,.34,.2);
     },
     land(e){
       const k=clamp01(((e.power??5)-2)/14);
       if(k<=0)return;
-      puffs(e.x,e.y,e.z,6+8*k,2.2+4*k,.13+.16*k);
-      if(k>.3)ring(true,e.x,e.y,e.z,.3,.8+1.1*k,.16,.3,ivory);
-      if(k>.75)thump(.25*k);
+      puffs(e.x,e.y,e.z,4+4*k,2.4+4*k,.17+.17*k,.34+.1*k);
+      if(k>.3)floorRing(e.x,e.y,e.z,.9+1.1*k,.28,.15,white,0);
+      if(k>.75){crack(e.x,e.y,e.z,.8+.5*k,5,.05,.6);thump(.25*k);}
     },
-    skid(e){const s=sin(e.yaw||0),c=cos(e.yaw||0);for(let i=0;i<some(4);i++){
-      const o=emit(PUFF,dust,e.x+(random()-.5)*.3,e.y+.08,e.z+(random()-.5)*.3,s*2.4,.8+random(),c*2.4,.13+.08*random(),.38);o.drag=5;o.swell=true;}},
-    step(e){const o=emit(PUFF,dust,e.x,e.y+.05,e.z,(random()-.5)*.6,.55,(random()-.5)*.6,.1,.3);o.swell=true;o.drag=3;},
-    ledge(e){dots(e.x,e.y+.05,e.z,6,2,.055,party,.3,1);puffs(e.x,e.y,e.z,3,1.2,.1);},
-    hoist(e){puffs(e.x,e.y,e.z,6,2.2,.14);},
-    punch(e){along(e,7,1.7,.1,[mint,ivory,mintPale]);},
-    double(e){along(e,11,2.3,.15,[ivory,mint]);ring(false,e.x,e.y,e.z,.1,.6,.2,.2,ivory,mint);},
-    mittBack(e){dots(e.x,e.y,e.z,3,1.1,.04,[mintPale,ivory],.22);},
-    hit(e){
-      const k=min(1.6,e.power||1);
-      ring(false,e.x,e.y,e.z,.12,.62+.3*k,.5+.2*k,.24,ivory,mint).edge=ink;
-      rays(e.x,e.y,e.z,10,7+3*k,.075,[ivory,mint],.28,2.2);
-      chips(e.x,e.y,e.z,5+3*k,5.5,.15,bully,e.yaw??null,e.groundY??e.y-1);
-      thump(.16*k);
-    },
-    clink(e){
-      // Square and hollow: that did nothing, try another way.
-      ring(false,e.x,e.y,e.z,.1,.58,.16,.26,gold,ivory).edge=ink;
-      rings[(nextRing+RINGS-1)%RINGS].square=true;
-      const o=ring(false,e.x,e.y,e.z,.1,.88,.06,.3,ink);o.square=true;o.turn=PI/4;
-      for(let i=0;i<some(6);i++){
-        const a=i*TAU/6,p=emit(CUBE,i%2?gold:ivory,e.x,e.y,e.z,5*sin(a),2+3*random(),5*cos(a),.085,.3);
-        p.g=14;p.spin=18;
+    skid(e){
+      const s=sin(e.yaw||0),c=cos(e.yaw||0);
+      for(let i=0;i<some(3);i++){
+        const o=cut('cloud',e.x+(random()-.5)*.3,e.y+.14,e.z+(random()-.5)*.3,.17+.08*random(),.34,dust,shade,0);
+        o.vx=s*2.4;o.vz=c*2.4;o.vy=.8;o.n=5;o.hold=.3;
       }
     },
-    clap(e){
-      ring(false,e.x,e.y,e.z,.12,.62,.13,.22,ivory).edge=mintDeep;
-      rays(e.x,e.y,e.z,6,4.5,.045,[ivory,mint],.2,1.6);
+    step(e){const o=cut('cloud',e.x,e.y+.1,e.z,.11,.24,dust,shade,0);o.n=5;o.hold=.25;o.vy=.4;},
+    ledge(e){shards(e.x,e.y+.05,e.z,.42,.18,5,.035);puffs(e.x,e.y,e.z,2,1.2,.11,.28);},
+    hoist(e){puffs(e.x,e.y,e.z,3,2.2,.15,.3);},
+    bounce(e){
+      const k=e.power||1;
+      floorRing(e.x,e.y,e.z,.9+.45*k,.32,.2+.05*k);
+      const o=shards(e.x,e.y+.1,e.z,1+.5*k,.26,3+2*k,.05);o.aim=PI/2;o.fan=1.3;
+      puffs(e.x,e.y,e.z,3+k,2.6+k,.17+.03*k,.32);
+      if(k>1)thump(.08*k);
     },
-    catch(e){
-      const k=1+.16*(min(5,e.power||1)-1),floor=e.groundY??e.y-1;
-      // A flash the size of Pip, a ring the size of the moment.
-      ring(false,e.x,e.y,e.z,.25,.8*k,.8*k,.17,ivory).edge=mint;
-      let o=ring(false,e.x,e.y,e.z,.4,1.35*k,.13,.4,mint,ivory);o.edge=mintDeep;
-      o=ring(true,e.x,floor,e.z,.5,2.9*k,.28,.55,mint,ivory);o.hold=.15;o.edge=mintDeep;
-      rays(e.x,e.y,e.z,14,12*k,.1,[ivory,mint],.42,2);
-      dots(e.x,floor+.15,e.z,16,8*k,.105,[mint,ivory],.6,2.4,8);
-      thump(.5);
-    },
-    bigmitts(e){
-      for(const d of [-1,1]){
-        const x=e.x+d*.55*cos(e.yaw||0),z=e.z-d*.55*sin(e.yaw||0);
-        ring(false,x,e.y,z,.1,.62,.3,.36,mint,ivory);
-        puffs(x,e.y-.1,z,6,1.8,.17,mintPale,1);
-      }
-      for(let i=0;i<some(10);i++){
-        const a=i*TAU/10,o=emit(DOT,i%2?mint:ivory,e.x+.7*sin(a),e.y-.5,e.z+.7*cos(a),0,3.2,0,.06,.5);
-        o.age=-i*.02;o.drag=2;
-      }
-    },
-    zip(e){speedlines(e,14,9,[ivory,mint]);ring(false,e.x,e.y,e.z,.1,.75,.16,.28,mint,ivory);},
-    fling(e){dots(e.x,e.y,e.z,10,4.5,.075,party,.4,2,7);puffs(e.x,e.y-.3,e.z,5,2.2,.14);},
-    tug(e){rays(e.x,e.y,e.z,5,2.6,.04,[mint,ivory],.22,1);},
-    yank(e){ring(false,e.x,e.y,e.z,.1,.8,.24,.26,ivory,mint);rays(e.x,e.y,e.z,10,7,.07,[ivory,mint],.3);thump(.18);},
-    slingPull(e){
-      const k=e.power??.5;
-      const a=random()*TAU,o=emit(DOT,random()<.5?mint:ivory,e.x+.9*sin(a),e.y+.3*random(),e.z+.9*cos(a),-3.4*sin(a),0,-3.4*cos(a),.035+.04*k,.24);
-      o.stretch=1;
-    },
-    slingGo(e){
-      speedlines(e,22,13,[ivory,mint,ivory]);
-      ring(false,e.x,e.y,e.z,.2,1.6,.5,.4,ivory,mint).edge=mintDeep;
-      ring(true,e.x,e.groundY??e.y-.6,e.z,.3,2.3,.24,.45,ivory,mint);
-      puffs(e.x,(e.groundY??e.y-.6),e.z,12,5,.26);
-      thump(.55);
-    },
-    throw(e){along(e,6,1.2,.09,[ivory,mint]);ring(false,e.x,e.y,e.z,.1,.6,.14,.22,ivory);},
-    hurt(e){
-      const o=emit(STAR,0xffffff,e.x,e.y+.25,e.z,0,.8,0,.62,.4);o.spin=3;o.swell=true;
-      ring(false,e.x,e.y+.25,e.z,.2,.95,.22,.3,ivory).edge=red;
-      for(let i=0;i<some(4);i++){
-        const a=i*TAU/4+.6,s=emit(STAR,0xffffff,e.x,e.y+.2,e.z,4*sin(a),4,4*cos(a),.16,.6);s.g=12;s.spin=9;
-      }
-      // Tufts of yarn drift after everything else has gone.
-      for(let i=0;i<some(9);i++){
-        const a=random()*TAU,s=emit(PUFF,i%3?mint:mintPale,e.x,e.y+.1,e.z,2.4*sin(a),2+2*random(),2.4*cos(a),.07+.05*random(),.9);
-        s.drag=3;s.g=2.6;
-      }
-      thump(.45);
-    },
-    fall(e){puffs(e.x,e.y,e.z,7,2,.22,ivory,2.4,.7);},
+    fall(e){puffs(e.x,e.y,e.z,5,2,.3,.6,white,0xffc2dd);},
     respawn(e){
-      const o=ring(true,e.x,e.y,e.z,.2,1.5,.24,.6,mint,ivory);o.hold=.2;
-      for(let i=0;i<some(14);i++){
-        const a=i*TAU/7,s=emit(DOT,party[i%5],e.x+.6*sin(a),e.y+.1,e.z+.6*cos(a),0,3.4,0,.07,.55);
+      const o=floorRing(e.x,e.y,e.z,1.5,.6,.24);o.hold=.5;
+      for(let i=0;i<some(12);i++){
+        const a=i*TAU/6,s=emit(DOT,party[i%5],e.x+.6*sin(a),e.y+.1,e.z+.6*cos(a),0,3.4,0,.07,.55);
         s.age=-i*.022;s.drag=1.5;
       }
     },
-    dead(e){on.hurt(e);puffs(e.x,e.y,e.z,12,3.4,.24,ivory);},
+
+    // ------------------------------------------------------------ Pip's fists
+    punch:quiet,
+    double(e){const o=shards(e.x,e.y,e.z,1.1,.18,4,.07);o.aim=facing(e.yaw||0);o.fan=.8;},
+    mittBack(e){const o=star(e.x,e.y,e.z,.17,.12,white,0,5);o.edge=.03;},
+    hit(e){
+      const k=min(1.6,e.power||1),aim=facing(e.yaw||0);
+      // A star that leans the way the blow was going, and splinters ahead of it.
+      const o=star(e.x,e.y,e.z,.6+.24*k,.2+.03*k);o.aim=aim;o.wide=.55;o.hold=.45;
+      const s=shards(e.x,e.y,e.z,1.35+.4*k,.24,4+k,.075);s.aim=aim;s.fan=1.5;s.r0=.42;
+      chips(e.x,e.y,e.z,3+3*k,5.5,.16,bully,e.yaw??null,ground(e));
+      thump(.16*k);
+    },
+    // He read the bully right. The best hit in the game.
+    counter(e){
+      const k=e.power>1?1.25:1,aim=facing(e.yaw||0);
+      let o=cut('slash',e.x,e.y,e.z,3.3*k,.3,white,pink);o.aim=aim;o.w=.2*k;o.hold=.35;
+      o=cut('slash',e.x,e.y,e.z,1.8*k,.26,white,0);o.aim=aim+PI/2;o.w=.13*k;o.hold=.3;
+      o=star(e.x,e.y,e.z,1.3*k,.34,white,pink,12);o.r0=.4;o.aim=aim;o.wide=.5;o.hold=.5;
+      o=shards(e.x,e.y,e.z,2.5*k,.36,11,.09);o.r0=.5;
+      floorRing(e.x,ground(e),e.z,2.2*k,.4,.26);
+      thump(.42*k);
+    },
+    clink(e){
+      // Square and hollow: that did nothing, try another way.
+      const o=box(e.x,e.y,e.z,.5,.24,.15,white,gold);o.hold=.5;
+      const s=cut('shards',e.x,e.y,e.z,.95,.2,gold,white);s.n=4;s.turn=PI/4;s.w=.04;s.aim=PI/4;s.r0=.7;
+      sparks(e,6,3);
+    },
+    clap(e){
+      for(let i=0;i<2;i++){const o=ring(e.x,e.y,e.z,.62+.42*i,.24,.15-.05*i,i?pink:white,0);o.age=-.045*i;}
+      const s=shards(e.x,e.y,e.z,1,.22,8,.045);s.r0=.55;
+    },
+    catch(e){
+      const k=1+.16*(min(5,e.power||1)-1),floorY=ground(e);
+      const o=star(e.x,e.y,e.z,1.05*k,.3,white,pink,10);o.hold=.5;o.r0=.55;
+      ring(e.x,e.y,e.z,1.75*k,.36,.17).r0=.6;
+      const f=floorRing(e.x,floorY,e.z,2.9*k,.5,.34);f.hold=.5;
+      shards(e.x,e.y,e.z,2.3*k,.34,12,.07).r0=.55;
+      thump(.5);
+    },
+    bigmitts(e){
+      const s=sin(e.yaw||0),c=cos(e.yaw||0);
+      for(const d of [-1,1]){const o=star(e.x+d*.6*c,e.y,e.z-d*.6*s,.85,.36,white,pink,8);o.hold=.5;}
+      floorRing(e.x,ground(e,.8),e.z,1.6,.4,.24);
+      thump(.2);
+    },
+    grab(e){ring(e.x,e.y,e.z,.6,.24,.15).r0=.7;shards(e.x,e.y,e.z,.75,.2,6,.045).r0=.6;},
+    throw(e){const o=shards(e.x,e.y,e.z,1.3,.22,5,.07);o.aim=facing(e.yaw||0);o.fan=.9;o.r0=.2;ring(e.x,e.y,e.z,.65,.2,.14);},
+    // Up, over the head and after him.
+    haul(e){const o=cut('slash',e.x,e.y+.8,e.z,1.5,.24,white,pink);o.aim=PI/2;o.w=.16;puffs(e.x,e.y,e.z,5,2.8,.2,.34);thump(.12);},
+    follow(e){
+      const aim=facing(e.yaw||0);
+      const o=cut('slash',e.x,e.y,e.z,2.4,.26,white,pink);o.aim=aim;o.w=.15;
+      const s=shards(e.x,e.y,e.z,1.5,.24,6,.07);s.aim=aim;s.fan=1.1;
+    },
+    kick(e){
+      if(e.kind){on.strike(e);const o=star(e.x,e.y,e.z,.5,.18,gold,white,7);o.aim=facing(e.yaw||0);o.wide=.5;return;}
+      const aim=facing(e.yaw||0),o=star(e.x,e.y,e.z,.75,.22);o.aim=aim;o.wide=.7;
+      const s=shards(e.x,e.y,e.z,1.6,.24,6,.08);s.aim=aim;s.fan=1.2;thump(.22);
+    },
+
+    // ------------------------------------------------------------ lines, hooks, slings
+    hook(e){star(e.x,e.y,e.z,.5,.2,white,pink,7);sparks(e,8,4,pink);},
+    cable(e){star(e.x,e.y,e.z,.55,.2,white,pink,7);sparks(e,12,6,pink);},
+    zip(e){const o=cut('slash',e.x,e.y,e.z,1.9,.24,white,pink);o.aim=facing(e.yaw||0);o.w=.12;ring(e.x,e.y,e.z,.7,.24,.14);},
+    fling(e){
+      const o=shards(e.x,e.y,e.z,1.4,.28,7,.07);o.aim=facing(e.yaw||0,.6);o.fan=2;
+      puffs(e.x,e.y-.3,e.z,3,2.2,.17,.32,white,0xffc2dd);
+    },
+    tug(e){shards(e.x,e.y,e.z,.6,.16,5,.035);},
+    yank(e){star(e.x,e.y,e.z,.85,.24);shards(e.x,e.y,e.z,1.6,.28,8,.06);thump(.18);},
+    slingPull(e){
+      const k=e.power??.5,a=random()*TAU;
+      const o=cut('shards',e.x+.9*sin(a),e.y+.3*random(),e.z+.9*cos(a),.3+.25*k,.16,random()<.5?pink:white,0,0);
+      o.n=1;o.w=.03+.03*k;o.aim=facing(a+PI);o.fan=.1;o.r0=.1;
+    },
+    slingGo(e){
+      const aim=facing(e.yaw||0,.5),y=ground(e,.6);
+      let o=star(e.x,e.y,e.z,1.35,.32,white,pink,12);o.aim=aim;o.wide=1.1;o.hold=.4;
+      o=cut('slash',e.x,e.y,e.z,3.6,.32,white,pink);o.aim=aim;o.w=.2;
+      floorRing(e.x,y,e.z,2.5,.44,.3);
+      puffs(e.x,y,e.z,8,5.5,.34,.44);crack(e.x,y,e.z,1.2,6);
+      thump(.55);
+    },
+    tugStart(e){star(e.x,e.y,e.z,1,.28,white,pink,10);ring(e.x,e.y,e.z,1.6,.36,.2);thump(.3);},
+    snap(e){
+      star(e.x,e.y,e.z,1.8,.36,white,pink,13).hold=.5;
+      shards(e.x,e.y,e.z,3.4,.42,14,.1).r0=.5;
+      thump(.7);
+    },
+
+    // ------------------------------------------------------------ Pip gets hurt
+    hurt(e){
+      const y=e.y+.25,o=star(e.x,y,e.z,1.05,.3,gold,red,9);o.hold=.55;
+      box(e.x,y,e.z,1.15,.3,.14,red,0);
+      chips(e.x,y,e.z,6,5,.11,[pink,white],null,ground(e),.8);
+      thump(.45);
+    },
+    dead(e){on.hurt(e);puffs(e.x,e.y,e.z,9,3.4,.34,.5);const o=ring(e.x,e.y+.4,e.z,2.2,.5,.2,white,0);o.age=-.06;},
+    // Everything he had stays in the air for one more moment.
+    flowDown:quiet,
+    flowUp(e){
+      const k=e.power||1,y=ground(e,0);
+      const o=floorRing(e.x,y,e.z,1.4+.55*k,.44,.2+.06*k);o.hold=.5;
+      const s=shards(e.x,e.y+.8,e.z,1.3+.6*k,.34,6+3*k,.05+.015*k);s.r0=.55;
+      if(k>2){star(e.x,e.y+.8,e.z,1.5,.34,white,pink,13).core=.7;thump(.2);}
+    },
+
+    // ------------------------------------------------------------ finding and freeing
     checkpoint(e){
       const y=e.y+2;
-      confetti(e.x,y,e.z,46,7.5);
-      const o=ring(true,e.x,e.y,e.z,.4,2.9,.3,.8,mint,ivory);o.hold=.2;o.edge=mintDeep;
-      for(let i=0;i<3;i++){const r=ring(false,e.x,y,e.z,.3,1.5,.1,.5,i%2?mint:ivory);r.age=-i*.13;}
-      rays(e.x,y,e.z,10,7,.08,[ivory,mint],.4);
+      confetti(e.x,y,e.z,40,7.5);
+      star(e.x,y,e.z,1.3,.36,white,pink,12);
+      const o=floorRing(e.x,e.y,e.z,2.9,.7,.32);o.hold=.55;
+      for(let i=0;i<2;i++){const r=ring(e.x,y,e.z,1.7+.5*i,.44,.13);r.age=-.1-i*.13;}
     },
     marble(e){
       // Every marble in a streak throws its sparkle a little higher.
-      const k=min(10,e.power||1);
-      ring(false,e.x,e.y,e.z,.08,.42+.02*k,.16,.24,ivory,mint);
-      const n=some(5+(k>>1));
+      const k=min(10,e.power||1),o=star(e.x,e.y,e.z,.3+.02*k,.2,white,0,4);o.even=true;o.r0=.3;o.spin=.8;o.close=true;o.edge=.035;
+      const n=some(3+(k>>1));
       for(let i=0;i<n;i++){
-        const a=i*TAU/n+k,o=emit(DOT,i%2?ivory:mint,e.x+.2*sin(a),e.y,e.z+.2*cos(a),1.1*sin(a),2.2+.42*k,1.1*cos(a),.068+.003*k,.42+.02*k);
-        o.age=-i*.018;o.drag=2.5;
+        const a=i*TAU/n+k,d=emit(DOT,i%2?white:pink,e.x+.2*sin(a),e.y,e.z+.2*cos(a),1.1*sin(a),2.2+.42*k,1.1*cos(a),.066,.4+.02*k);
+        d.age=-i*.018;d.drag=2.5;
       }
     },
     bigMarble(e){
-      const o=ring(false,e.x,e.y,e.z,.3,2,.42,.7,mint,ivory);o.hold=.25;o.edge=mintDeep;
-      rays(e.x,e.y,e.z,16,10,.11,[ivory,mint],.5);
-      confetti(e.x,e.y,e.z,30,6.5);
-      const s=emit(STAR,0xffffff,e.x,e.y+.4,e.z,0,2.4,0,.5,.7);s.spin=2;s.drag=2;s.swell=true;
+      const o=star(e.x,e.y,e.z,1.7,.5,white,pink,4);o.even=true;o.r0=.24;o.spin=PI/2;o.hold=.55;o.close=true;
+      ring(e.x,e.y,e.z,2.1,.5,.24).age=-.06;
+      confetti(e.x,e.y,e.z,26,6.5);
     },
     yarn(e){
-      for(let i=0;i<some(16);i++){
-        // One strand of fluff winds itself up around Pip.
-        const a=i*.8,o=emit(PUFF,i%3?mint:mintPale,e.x+.62*sin(a),e.y-.4+i*.07,e.z+.62*cos(a),1.4*cos(a),1.1,-1.4*sin(a),.085,.55);
+      for(let i=0;i<some(12);i++){
+        const a=i*.9,o=emit(DOT,i%3?pink:white,e.x+.62*sin(a),e.y-.4+i*.09,e.z+.62*cos(a),1.4*cos(a),1.1,-1.4*sin(a),.075,.5);
         o.age=-i*.022;
       }
-      ring(true,e.x,e.y-.5,e.z,.2,1.2,.2,.45,mint,ivory);
-    },
-    bounce(e){
-      const k=e.power||1;
-      ring(true,e.x,e.y,e.z,.25,1+.5*k,.2+.05*k,.34,ivory,mint);
-      if(k>1)ring(true,e.x,e.y+.35,e.z,.2,.7+.4*k,.15,.4,ivory).age=-.05;
-      puffs(e.x,e.y,e.z,6+2*k,2.6+k,.16+.02*k,ivory);
-      for(let i=0;i<some(3+3*k);i++){
-        const a=random()*TAU,o=emit(DOT,i%2?mint:ivory,e.x+.4*sin(a),e.y,e.z+.4*cos(a),0,6+3*k*random(),0,.045,.3);
-        o.stretch=6;o.drag=3;
-      }
-      if(k>1)thump(.08*k);
+      floorRing(e.x,ground(e,.5),e.z,1.3,.42,.2);
     },
     swap(e){
-      const o=ring(true,e.x,e.groundY??e.y,e.z,.4,6,.3,.5,ivory,blue);o.square=true;
-      const s=ring(true,e.x,e.groundY??e.y,e.z,.4,6,.22,.5,red);s.square=true;s.age=-.08;
-      rays(e.x,e.y,e.z,8,6,.06,[ivory],.25);
+      const y=ground(e,0);
+      box(e.x,y,e.z,5,.4,.3,white,blue,true);box(e.x,y,e.z,5,.4,.22,red,0,true).age=-.07;
     },
-    crate(e){chips(e.x,e.y,e.z,20,6.5,.27,wood,null,e.groundY??e.y-.7,.9);puffs(e.x,e.y-.4,e.z,8,3.4,.27,dust);
-      ring(false,e.x,e.y,e.z,.2,1.05,.4,.24,ivory);thump(.2);},
+    crate(e){chips(e.x,e.y,e.z,18,6.5,.27,wood,null,ground(e,.7),.9);star(e.x,e.y,e.z,.95,.24,white,gold);puffs(e.x,e.y-.4,e.z,5,3.4,.27,.36);thump(.2);},
+    // Fingers find the bars.
+    cageGrab(e){for(const d of [-1,1]){const c=cos(e.yaw||0),s=sin(e.yaw||0);star(e.x+d*.45*c,e.y,e.z-d*.45*s,.32,.18,white,pink,6);}},
+    cageRip(e){
+      const o=cut('slash',e.x,e.y+.3,e.z,2.2,.3,white,pink);o.aim=PI/2+.18;o.w=.24;
+      shards(e.x,e.y+.3,e.z,2,.32,9,.08);
+      chips(e.x,e.y+.4,e.z,12,7,.16,[ink,red,gold],e.yaw??null,ground(e),.9);
+      thump(.32);
+    },
+    cageBreak(e){
+      star(e.x,e.y+.7,e.z,1.25,.3,white,pink,11);
+      chips(e.x,e.y+.7,e.z,20,7,.2,[ink,red,gold,ink],null,ground(e,0),.95);
+      puffs(e.x,ground(e,0),e.z,6,3.2,.24,.36);
+      thump(.28);
+    },
+    humFree(e){
+      const o=ring(e.x,e.y,e.z,1.5,.5,.2);o.age=-.08;
+      confetti(e.x,e.y,e.z,22,5.5,[pink,white]);
+      shards(e.x,e.y,e.z,1.7,.4,10,.045).age=-.08;
+    },
+    gateOpen(e){floorRing(e.x,e.y,e.z,3,.7,.3).hold=.55;confetti(e.x,e.y+1.5,e.z,24,7);},
+    round(e){const o=floorRing(e.x,e.y,e.z,4.5,.6,.34);o.hold=.5;},
+    roundClear(e){
+      confetti(e.x,e.y+1.4,e.z,e.kind==='clean'?44:22,8);
+      floorRing(e.x,e.y,e.z,3.2,.6,.32).hold=.5;
+      if(e.kind==='clean')star(e.x,e.y+1.2,e.z,1.7,.4,white,pink,13);
+    },
     crown(e){
-      const o=ring(false,e.x,e.y,e.z,.3,2,.24,.55,gold,ivory);o.hold=.1;
-      rays(e.x,e.y,e.z,18,9,.11,[ivory,gold,mint],.6);
-      confetti(e.x,e.y,e.z,34,6.5);
+      const o=star(e.x,e.y,e.z,1.9,.55,gold,white,4);o.even=true;o.r0=.22;o.spin=PI/2;o.close=true;
+      shards(e.x,e.y,e.z,2.6,.5,12,.06,gold,white);
+      confetti(e.x,e.y,e.z,30,6.5);
     },
+    crownLand(e){const o=star(e.x,e.y,e.z,.5,.3,gold,white,4);o.even=true;o.r0=.26;o.spin=PI/2;o.close=true;},
     win(e){
-      shower(e.x,e.groundY??e.y,e.z,3.4,64,5.5,true);
+      const y=ground(e,0);
+      shower(e.x,y,e.z,3.4,64,5.5,true);
       // And a few for as long as anybody is still looking.
-      shower(e.x,e.groundY??e.y,e.z,90,7,6);
+      shower(e.x,y,e.z,90,7,6);
       confetti(e.x,e.y+1,e.z,44,9);
-      const o=ring(true,e.x,e.groundY??e.y,e.z,.5,5,.5,1,mint,ivory);o.hold=.3;o.edge=mintDeep;
+      const o=floorRing(e.x,y,e.z,5,1,.5);o.hold=.5;
+      star(e.x,e.y+1,e.z,2.4,.45,white,pink,14);
     },
 
     // ------------------------------------------------------------ bullies
-    notice(e){for(const [d,l] of [[-.5,1],[0,1.3],[.5,1]]){
-      const o=emit(CUBE,gold,e.x+d*.5,e.y+.35,e.z,d*3,4.2*l,0,.075,.26);o.stretch=2.5;o.drag=5;}},
-    lock(e){const o=ring(false,e.x,e.y,e.z,1.1,.35,.1,.22,red);o.square=true;o.edge=ink;},
-    strike(e){chips(e.x,e.y,e.z,4,3.4,.1,[grit,dust],e.yaw??null,e.groundY??e.y-.6,.4);},
+    notice(e){const o=cut('shards',e.x,e.y+.1,e.z,e.power>1?1.1:.8,.24,gold,white);o.n=3;o.aim=PI/2;o.fan=1.5;o.w=.075;o.r0=.4;},
+    lock(e){const o=box(e.x,e.y,e.z,.6,.18,.1,red,0);o.r0=1.8;},
+    ouch:quiet,laugh:quiet,gasp:quiet,panic:quiet,fume:quiet,
+    hop(e){puffs(e.x,e.y,e.z,3,2,.17,.28);},
+    foeDrop(e){puffs(e.x,ground(e,0),e.z,5,3,.24,.36);crack(e.x,ground(e,0),e.z,.8,5,.05,.6);thump(.12);},
+    drop(e){box(e.x,e.y,e.z,1,.34,.16,gold,0,true);puffs(e.x,e.y,e.z,5,3,.24,.36);thump(.1);},
+    strike(e){puffs(e.x,ground(e,.6),e.z,3,3.2,.2,.32);},
+    // The hammer comes round low.
+    sweep(e){
+      const y=e.y+.1,r=e.power||2;
+      const o=floorRing(e.x,y,e.z,r,.34,.5,white,gold);o.r0=.85;
+      puffs(e.x,e.y,e.z,7,r*2,.24,.36);
+    },
     slam(e){
       const r=e.power||2;
-      const o=ring(true,e.x,e.y,e.z,.4,r*1.25,.34,.36,gold,red);o.square=true;o.edge=ink;
-      const n=some(16);
-      for(let i=0;i<n;i++){
-        const a=i*TAU/n,p=emit(CUBE,i%3?grit:dust,e.x+.5*sin(a),e.y+.15,e.z+.5*cos(a),r*2.9*sin(a),1.6+random(),r*2.9*cos(a),.24+.16*random(),.5);
-        p.drag=4.5;p.swell=true;p.spin=5;
-      }
-      chips(e.x,e.y+.1,e.z,8,5,.15,[ink,gold,red],null,e.y,.6);
+      box(e.x,e.y,e.z,r*.95,.34,.3,gold,red,true);
+      const o=star(e.x,e.y+.35,e.z,.55*r,.24,gold,white,10);o.r0=.5;
+      crack(e.x,e.y,e.z,r*.95,8,.09,1.1);
+      puffs(e.x,e.y,e.z,9,r*3,.3+.04*r,.44);
+      chips(e.x,e.y+.1,e.z,8,5,.16,[ink,gold,red],null,e.y,.6);
       thump(min(.8,.3+.12*r));
     },
-    wave(e){const o=ring(true,e.x,e.y,e.z,.3,1.3,.3,.2,gold);o.square=true;},
+    wave(e){box(e.x,e.y,e.z,1.2,.2,.24,gold,0,true);},
     timberFall(e){
-      const s=sin(e.yaw||0),c=cos(e.yaw||0),n=some(18);
+      const s=sin(e.yaw||0),c=cos(e.yaw||0),n=some(10);
       for(let i=0;i<n;i++){
-        const d=.4+4.2*(i>>1)/(n/2),w=i%2?1:-1;
-        const o=emit(CUBE,i%3?grit:dust,e.x+s*d+c*.55*w,e.y+.12,e.z+c*d-s*.55*w,c*4.2*w,1.4+random(),-s*4.2*w,.26+.14*random(),.55);
-        o.drag=4.5;o.swell=true;o.spin=4;
+        const d=.5+4.2*(i>>1)/(n/2),w=i%2?1:-1;
+        const o=cut('cloud',e.x+s*d+c*.55*w,e.y+.2,e.z+c*d-s*.55*w,.3+.14*random(),.46,dust,shade,0);
+        o.vx=c*4.4*w;o.vz=-s*4.4*w;o.vy=.8;o.n=6;o.hold=.3;
       }
+      for(let i=1;i<4;i++)crack(e.x+s*1.3*i,e.y,e.z+c*1.3*i,.9,5,.06,1);
+      const o=star(e.x+s*3.4,e.y+.4,e.z+c*3.4,1,.22,gold,white,9);o.r0=.5;
       thump(.6);
     },
     thudSlam(e){
-      const n=some(20);
+      const n=some(12);
       for(let i=0;i<n;i++){
         // Dust leaves by the four sides of the block, not in a circle.
-        const side=i%4,u=((i>>2)/(n/4)-.4)*2.4,h=side*PI/2,s=sin(h),c=cos(h);
-        const o=emit(CUBE,i%3?grit:dust,e.x+s*1.35+c*u,e.y+.14,e.z+c*1.35-s*u,s*5,1+random(),c*5,.28+.14*random(),.5);
-        o.drag=4.5;o.swell=true;o.spin=4;
+        const h=(i%4)*PI/2,u=((i>>2)/(n/4)-.33)*2.2,s=sin(h),c=cos(h);
+        const o=cut('cloud',e.x+s*1.35+c*u,e.y+.25,e.z+c*1.35-s*u,.32+.12*random(),.44,dust,shade,0);
+        o.vx=s*5.4;o.vz=c*5.4;o.vy=.7;o.n=6;o.hold=.3;
       }
-      const o=ring(true,e.x,e.y,e.z,1.6,3,.26,.3,gold);o.square=true;o.edge=ink;
+      box(e.x,e.y,e.z,2.3,.32,.26,gold,red,true).r0=.7;
+      crack(e.x,e.y,e.z,2.4,8,.09,1);
       thump(.55);
     },
     ah(e){
-      const k=e.power||1,n=some(3+2*k);
-      for(let i=0;i<n;i++){
-        // Air is drawn in towards the nose.
-        const a=i*TAU/n+k,r=.8+.15*k,o=emit(CUBE,k>2?gold:ivory,e.x+r*cos(a),e.y+r*sin(a),e.z+.3,-r*4*cos(a),-r*4*sin(a),-1,.07+.02*k,.24);
-        o.spin=6;
-      }
+      const k=e.power||1;
+      // Air is drawn in towards the nose.
+      const o=box(e.x,e.y,e.z,.35,.2,.07,k>2?gold:white,0);o.r0=2.6+.5*k;
     },
     achoo(e){
-      const s=sin(e.yaw||0),c=cos(e.yaw||0);
-      for(let i=0;i<some(14);i++){
-        const w=(random()-.5)*4.5,o=emit(CUBE,[gold,ivory,red][i%3],e.x,e.y,e.z,s*(5+5*random())+c*w,(random()-.3)*3.4,c*(5+5*random())-s*w,.13+.1*random(),.4);
-        o.drag=4;o.spin=12;
-      }
-      const o=ring(false,e.x,e.y,e.z,.2,1.05,.34,.22,gold,ivory);o.square=true;o.edge=ink;
+      const aim=facing(e.yaw||0),o=star(e.x,e.y,e.z,.9,.24,gold,white,10);o.aim=aim;o.wide=1;
+      const s=shards(e.x,e.y,e.z,2.3,.3,9,.09,white,gold);s.aim=aim;s.fan=1.1;
       thump(.2);
     },
-    cube(e){chips(e.x,e.y,e.z,12,5.5,.2,[blue,blue,ink,gold],null,e.groundY??e.y-.4);
-      const o=ring(false,e.x,e.y,e.z,.15,.8,.3,.22,ivory);o.square=true;},
+    cube(e){chips(e.x,e.y,e.z,12,5.5,.2,[blue,blue,ink,gold],null,ground(e,.4));star(e.x,e.y,e.z,.7,.2,gold,white,8);},
     sawRev(e){sparks(e,4,3);},
-    sawGo(e){sparks(e,10,6);const s=sin(e.yaw||0),c=cos(e.yaw||0);
-      for(let i=0;i<some(5);i++){const o=emit(CUBE,grit,e.x,e.y+.1,e.z,-s*4+random()-.5,1+random(),-c*4+random()-.5,.2,.45);o.swell=true;o.drag=4;o.spin=4;}},
-    sawStop(e){sparks(e,8,4);on.strike(e);},
-    edge(e){for(let i=0;i<some(4);i++){const o=emit(CUBE,ivory,e.x+(i-1.5)*.35,e.y+1.6,e.z,(i-1.5)*1.2,2.6,0,.08,.4);o.stretch=2;o.drag=3;}},
-    flap(e){const o=emit(CUBE,dust,e.x,e.y,e.z,(random()-.5)*2,-1.6,(random()-.5)*2,.1,.3);o.swell=true;},
+    sawGo(e){sparks(e,10,6);const o=cut('slash',e.x,e.y+.2,e.z,1.7,.22,gold,white);o.aim=facing(e.yaw||0);o.w=.1;puffs(e.x,ground(e,.5),e.z,3,2.5,.2,.3);},
+    sawStop(e){sparks(e,10,4);on.strike(e);star(e.x,e.y+.2,e.z,.6,.2,gold,white,8);},
+    edge(e){const o=cut('shards',e.x,e.y+1.6,e.z,.8,.3,white,0);o.n=4;o.aim=PI/2;o.fan=2.2;o.w=.05;o.r0=.5;},
+    flap:quiet,
     fuse(e){
-      const k=e.power||1;
-      for(let i=0;i<some(3+2*k);i++){const o=emit(CUBE,i%2?gold:red,e.x,e.y,e.z,(random()-.5)*4,2+3*random(),(random()-.5)*4,.07,.35);o.g=12;o.spin=14;}
-      const o=ring(false,e.x,e.y,e.z,.1,.3+.16*k,.09,.2,k>2?red:gold);o.square=true;
+      const k=e.power||1,o=star(e.x,e.y,e.z,.24+.12*k,.16,k>2?red:gold,white,7);o.edge=.035;
+      for(let i=0;i<some(2+2*k);i++){const p=emit(CUBE,i%2?gold:red,e.x,e.y,e.z,(random()-.5)*4,2+3*random(),(random()-.5)*4,.07,.35);p.g=12;p.spin=14;}
     },
     boom(e){
-      const r=e.power||2,y=e.y;
-      // Three nested squares, hot to cold. Then soot, then nothing.
-      let o=ring(false,e.x,y,e.z,.5,r*1.2,r*.7,.2,gold,ivory);o.square=true;o.edge=ink;
-      o=ring(true,e.x,e.groundY??y-.5,e.z,.4,r*1.45,.4,.4,red,gold);o.square=true;o.edge=ink;
-      for(let i=0;i<some(26);i++){
-        const a=i*2.4,u=random(),v=(1.5+u*4)*r,hot=i<8?gold:i<17?red:ink;
-        const p=emit(CUBE,hot,e.x,y,e.z,v*sin(a),(.4+random())*r*2.1,v*cos(a),(i<8?.72:.54)*(.6+.5*random())*r*.5,.34+.2*random());
-        p.drag=4.5;p.swell=true;p.spin=5;p.age=i<8?0:-.03*(i%3);
+      const r=e.power||2,y=e.y,floorY=ground(e,.5);
+      // Soot first, so the fire lies on top of it. The star eats itself, the soot stays.
+      for(let i=0;i<some(9);i++){
+        const a=i*2.4,v=r*(1.6+1.6*random()),o=cut('cloud',e.x+.3*sin(a),y+.2+.5*random(),e.z+.3*cos(a),r*(.34+.2*random()),.62+.2*random(),i%3?soot:ink,i%3?ink:0,0);
+        o.vx=v*sin(a);o.vz=v*cos(a);o.vy=1.4+random();o.n=7;o.hold=.34;o.age=-.03*(i%3);
       }
-      for(let i=0;i<some(14);i++){
-        const a=i*TAU/14,v=r*(.3+2.4*random()),p=emit(CUBE,i%3?dust:grit,e.x+.4*sin(a),y,e.z+.4*cos(a),v*sin(a),1.2+1.6*random(),v*cos(a),.34+.26*random(),.75);
-        p.age=-.16-.08*random();p.drag=3;p.swell=true;p.spin=2.5;
-      }
-      chips(e.x,y,e.z,12,9,.16,[ink,red,gold],null,e.groundY??y-.5,.9);
+      let o=star(e.x,y,e.z,r*1.25,.4,gold,white,13);o.hold=.45;o.r0=.58;o.core=.62;
+      o=star(e.x,y,e.z,r*1.55,.3,red,0,15);o.r0=.62;o.hold=.3;o.age=-.02;
+      box(e.x,floorY,e.z,r*1.35,.42,.4,red,gold,true);
+      crack(e.x,floorY,e.z,r*1.1,9,.12,1.3);
+      chips(e.x,y,e.z,14,9,.18,[ink,red,gold],null,floorY,.9);
       thump(1);
     },
-    doorBash(e){on.strike(e);const o=ring(false,e.x,e.y,e.z,.2,.95,.24,.24,gold);o.square=true;o.edge=ink;thump(.25);},
+    doorBash(e){on.strike(e);const o=star(e.x,e.y,e.z,.95,.24,gold,red,9);o.aim=facing(e.yaw||0);o.wide=.6;thump(.25);},
     doorOff(e){
-      chips(e.x,e.y,e.z,16,6,.16,[valley.wood,valley.trunk,red,ink],null,e.groundY??e.y-1,.8);
-      for(let i=0;i<some(9);i++){
-        // Long splinters.
-        const a=random()*TAU,o=emit(CUBE,i%2?valley.wood:valley.plank[0],e.x,e.y,e.z,6*sin(a),2+5*random(),6*cos(a),.06,.5);
-        o.stretch=4;o.g=14;
-      }
-      ring(false,e.x,e.y,e.z,.2,1.1,.36,.26,ivory,mint);
+      chips(e.x,e.y,e.z,14,6,.17,[blue,blue,gold,ink],null,ground(e),.8);
+      star(e.x,e.y,e.z,1.25,.3,white,pink,11);shards(e.x,e.y,e.z,2.2,.32,9,.07);
       thump(.25);
     },
+    // Off he goes. The strokes behind him are drawn while he flies.
+    knock(e){
+      const k=e.power||1,aim=facing(e.yaw||0,.35);
+      const o=star(e.x,e.y,e.z,1.05+.25*k,.26,white,pink,11);o.aim=aim;o.wide=.4;
+      const s=shards(e.x,e.y,e.z,1.9+.5*k,.28,6,.1);s.aim=aim+PI;s.fan=1.7;s.r0=.4;
+      puffs(e.x,ground(e),e.z,5,4,.26,.36);
+      thump(.25+.1*k);
+    },
+    // Skittles.
+    bowl(e){
+      const o=star(e.x,e.y,e.z,1.15,.3,gold,white,10);o.aim=facing(e.yaw||0);o.wide=.6;
+      shards(e.x,e.y,e.z,2,.3,8,.09,gold,red);
+      chips(e.x,e.y,e.z,6,6,.16,bully,e.yaw??null,ground(e));
+      thump(.35);
+    },
     ko(e){
-      ring(false,e.x,e.y,e.z,.3,1.5,.55,.24,ivory,gold).edge=ink;
-      rays(e.x,e.y,e.z,12,11,.1,[ivory,gold],.34,2.4);
-      chips(e.x,e.y,e.z,10,7,.17,bully,e.yaw??null,e.groundY??e.y-1,.8);
-      puffs(e.x,(e.groundY??e.y-1),e.z,8,3.6,.25);
-      thump(.4);
+      const y=e.y+.7,floorY=e.groundY??e.y,k=e.power>1?1.2:1;
+      let o=star(e.x,y+.25,e.z,2.5*k,.36,white,pink,15);o.hold=.42;o.r0=.52;o.core=.6;
+      o=shards(e.x,y,e.z,3.6*k,.42,13,.12,gold,white);o.r0=.5;o.age=-.03;
+      const f=floorRing(e.x,floorY,e.z,2.7*k,.42,.3);f.hold=.45;
+      chips(e.x,y,e.z,9,8,.17,bully,null,floorY,.8);
+      puffs(e.x,floorY,e.z,6,4.6,.3,.42);
+      crack(e.x,floorY,e.z,1.3*k,7,.07,.9);
+      thump(.45);
     },
     bossKO(e){
-      let o=ring(false,e.x,e.y,e.z,.5,4.4,1.5,.42,ivory,gold);o.edge=ink;
-      o=ring(true,e.x,e.groundY??e.y-1.5,e.z,.6,6.5,.6,1,gold,ivory);o.hold=.25;o.edge=ink;
-      rays(e.x,e.y,e.z,22,17,.17,[ivory,gold,red],.55,2.6);
-      chips(e.x,e.y,e.z,34,11,.27,bully,null,e.groundY??e.y-1.5,1.3);
-      puffs(e.x,(e.groundY??e.y-1.5),e.z,16,7,.5,dust,1,.8);
+      const floorY=ground(e,1.5);
+      star(e.x,e.y,e.z,4.4,.6,white,gold,17).hold=.5;
+      let o=star(e.x,e.y,e.z,2.6,.5,gold,red,13);o.age=-.1;o.hold=.5;
+      o=shards(e.x,e.y,e.z,7.5,.7,18,.24,gold,white);o.r0=.5;
+      o=floorRing(e.x,floorY,e.z,6.5,1,.6,white,gold);o.hold=.55;
+      o=floorRing(e.x,floorY,e.z,4,.7,.4,gold,red);o.age=-.12;
+      crack(e.x,floorY,e.z,4.5,11,.18,1.8);
+      chips(e.x,e.y,e.z,30,11,.27,bully,null,floorY,1.3);
+      puffs(e.x,floorY,e.z,12,8,.6,.6);
       thump(1);
     },
-    roar(e){for(let i=0;i<3;i++){const o=ring(false,e.x,e.y,e.z,.4,2.8,.2,.5,i%2?gold:red);o.square=true;o.age=-i*.12;o.edge=ink;}thump(.35);},
-    bossPhase(e){on.roar(e);chips(e.x,e.y,e.z,18,8,.22,bully,null,e.groundY??e.y-1.5,1);thump(.7);},
+    blastOff(e){
+      star(e.x,e.y,e.z,2.6,.42,white,gold,15).hold=.5;
+      shards(e.x,e.y,e.z,4.4,.5,14,.15,gold,white).r0=.5;
+      chips(e.x,e.y,e.z,16,9,.22,bully,null,ground(e,1.5),1.1);
+      thump(.7);
+    },
+    // Far away and very small, and still the last word.
+    twinkle(e){
+      const o=star(e.x,e.y,e.z,2.3,.72,white,gold,4);
+      o.even=true;o.r0=.17;o.spin=PI/2;o.hold=.5;o.close=true;o.edge=.16;o.core=.5;
+      const s=shards(e.x,e.y,e.z,2.8,.5,8,.07,gold,white);s.r0=.72;s.age=-.1;s.edge=.12;
+    },
+    roar(e){for(let i=0;i<3;i++)box(e.x,e.y,e.z,1.5+.7*i,.44,.24,i%2?red:gold,0).age=-i*.1;thump(.35);},
+    // HO, HO, HO.
+    ho(e){const k=e.power||1,o=box(e.x,e.y,e.z,.45+.3*k,.32,.09+.03*k,gold,0);o.hold=.45;},
+    // The hired hands: a shouter, a net, a pair of juggling balls.
+    inhale(e){on.ah({...e,power:2});},
+    shout(e){
+      const aim=facing(e.yaw||0),o=star(e.x,e.y,e.z,.8,.24,gold,white,9);o.aim=aim;o.wide=1;
+      const s=shards(e.x,e.y,e.z,min(4,e.power||3),.32,9,.1,gold,white);s.aim=aim;s.fan=.9;s.r0=.3;
+      thump(.25);
+    },
+    // His own voice comes back out of the horn.
+    feedback(e){for(let i=0;i<3;i++){const o=box(e.x,e.y,e.z,1.1+.6*i,.4,.16,i%2?white:gold,0);o.r0=1.4;o.age=-i*.07;}star(e.x,e.y,e.z,1,.3,white,pink,10);thump(.3);},
+    ladder(e){puffs(e.x,e.y,e.z,3,2.2,.18,.3);},
+    net(e){box(e.x,e.y+.05,e.z,1.05,.3,.18,gold,red,true);puffs(e.x,e.y,e.z,5,2.8,.2,.32);thump(.14);},
+    hooded(e){star(e.x,e.y,e.z,1.1,.3,white,pink,10).hold=.5;thump(.2);},
+    conkBack(e){on.counter({...e,power:1});},
+    // A claw out of the sky takes the hill away.
+    clawShade:quiet,
+    clawGrab(e){
+      star(e.x,e.y,e.z,3,.4,gold,red,14).hold=.5;
+      const o=shards(e.x,e.y,e.z,5,.45,12,.16,gold,white);o.r0=.55;
+      puffs(e.x,e.y,e.z,9,6,.7,.6);chips(e.x,e.y,e.z,12,8,.3,wood,null,e.y-2,1.1);thump(.7);
+    },
+    hillLift(e){puffs(e.x,e.y,e.z,12,8,.9,.8);chips(e.x,e.y,e.z,20,9,.35,wood,null,e.y-6,1.3);thump(.8);},
+    trialWon(e){on.checkpoint(e);},
+    // The crane, and the two who drive it.
+    entrance:quiet,bicker:quiet,
+    stuck(e){
+      const y=e.y,o=star(e.x,y+.5,e.z,1.8,.32,gold,white,12);o.r0=.5;
+      crack(e.x,y,e.z,3,9,.12,2);puffs(e.x,y,e.z,8,5,.4,.5);
+      chips(e.x,y+.3,e.z,10,6,.2,[ink,gold,red],null,y,.8);thump(.6);
+    },
+    unstuck(e){puffs(e.x,e.y,e.z,5,3,.3,.4);chips(e.x,e.y+.2,e.z,6,5,.15,[ink,gold],null,e.y,.7);thump(.2);},
+    haywire(e){sparks(e,14,7);star(e.x,e.y,e.z,1.5,.3,gold,red,12);on.roar(e);},
+    boomDown(e){on.slam({...e,power:3.4});thump(.8);},
+    tantrum:quiet,cry:quiet,order:quiet,shriek:quiet,crownOff:quiet,queenOff:quiet,
+    bossPhase(e){on.roar(e);chips(e.x,e.y,e.z,18,8,.22,bully,null,ground(e,1.5),1);star(e.x,e.y,e.z,2.2,.36,gold,red,13);thump(.7);},
     fistOff(e){on.doorBash(e);chips(e.x,e.y,e.z,8,5,.13,[red,ink,gold]);},
-    fistOut(e){sparks(e,6,4);},
-    fistBack(e){const o=ring(false,e.x,e.y,e.z,.7,.2,.14,.2,red);o.square=true;},
+    fistOut(e){sparks(e,6,4);const o=cut('slash',e.x,e.y,e.z,1.5,.2,gold,white);o.aim=facing(e.yaw||0);o.w=.14;},
+    fistBack(e){box(e.x,e.y,e.z,.3,.18,.12,red,0).r0=2.2;},
     shrug(e){
       // Off! Square, loud and outwards.
-      const y=e.groundY??e.y,o=ring(true,e.x,y,e.z,.8,3.4,.3,.34,red,gold);o.square=true;o.edge=ink;
-      for(let i=0;i<some(12);i++){
-        const a=i*TAU/12,p=emit(CUBE,i%2?gold:ivory,e.x+1.1*sin(a),y+2.2,e.z+1.1*cos(a),6.5*sin(a),2.4,6.5*cos(a),.13,.34);p.g=12;p.spin=14;
-      }
+      const y=e.groundY??e.y;
+      box(e.x,y,e.z,3,.36,.34,red,gold,true);
+      const o=shards(e.x,y+1.8,e.z,3.2,.34,10,.1,gold,white);o.r0=.6;
       thump(.22);
     },
     spin(e){
       const y=e.groundY??e.y;
-      for(let i=0;i<3;i++){const o=ring(true,e.x,y,e.z,.9+.3*i,2.4+.4*i,.16,.4,i%2?ivory:gold);o.age=-i*.1;o.edge=ink;}
-      for(let i=0;i<some(14);i++){
-        // Dust is dragged round with him.
-        const a=i*TAU/14,o=emit(PUFF,i%3?grit:dust,e.x+1.6*sin(a),y+.12,e.z+1.6*cos(a),5*cos(a),.8,-5*sin(a),.24+.1*random(),.5);o.drag=3;o.swell=true;
-      }
+      for(let i=0;i<2;i++){const o=floorRing(e.x,y,e.z,2.2+.6*i,.36,.34,i?white:gold,0);o.r0=.8;o.age=-i*.1;}
+      puffs(e.x,y,e.z,7,5,.3,.42);
     },
     topple(e){
       const y=e.groundY??e.y;
-      puffs(e.x,y,e.z,12,4.6,.3);
-      const o=ring(true,e.x,y,e.z,.6,2.6,.26,.36,ivory,gold);o.edge=ink;
-      thump(.4);
+      puffs(e.x,y,e.z,9,5,.38,.46);crack(e.x,y,e.z,2.2,8,.1,1.2);
+      box(e.x,y,e.z,2.2,.36,.26,white,gold,true);thump(.4);
     },
-    stun(e){
-      // Stars go round, the way they have to.
-      for(let i=0;i<some(5);i++){
-        const a=i*TAU/5,o=emit(STAR,0xffffff,e.x+.7*sin(a),e.y+.3,e.z+.7*cos(a),2.6*cos(a),.7,-2.6*sin(a),.3,.85);o.spin=5;o.drag=1.2;
-      }
-      ring(false,e.x,e.y,e.z,.15,.95,.2,.3,gold,ivory).edge=ink;
-    },
+    stun(e){star(e.x,e.y-.4,e.z,.95,.3,white,pink,10).hold=.5;},
     buckle(e){
       const y=e.groundY??e.y;
-      const o=ring(true,e.x,y,e.z,.6,2.8,.28,.34,ivory,gold);o.square=true;o.edge=ink;
-      chips(e.x,y+.8,e.z,12,5.5,.17,bully,null,y,.8);puffs(e.x,y,e.z,8,3.8,.26);
+      star(e.x,y+1,e.z,1.5,.32,white,pink,12);
+      box(e.x,y,e.z,2.4,.34,.28,white,gold,true);
+      chips(e.x,y+.8,e.z,12,5.5,.17,bully,null,y,.8);puffs(e.x,y,e.z,6,3.8,.3,.4);
       thump(.35);
     },
     rocket(e){
       const s=sin(e.yaw||0),c=cos(e.yaw||0);
-      for(let i=0;i<some(7);i++){const o=emit(PUFF,i%2?dust:ivory,e.x-s*.2,e.y,e.z-c*.2,-s*(1.5+2*random())+random()-.5,1+random(),-c*(1.5+2*random())+random()-.5,.2+.08*random(),.5);o.drag=3.5;o.swell=true;}
-      sparks(e,6,5);
-      const o=ring(false,e.x,e.y,e.z,.1,.6,.2,.2,gold,red);o.square=true;
+      for(let i=0;i<some(5);i++){
+        const o=cut('cloud',e.x-s*.2,e.y,e.z-c*.2,.22+.08*random(),.4,dust,shade,0);
+        o.vx=-s*(2+2*random())+random()-.5;o.vz=-c*(2+2*random())+random()-.5;o.vy=1;o.n=5;o.hold=.3;
+      }
+      sparks(e,6,5);star(e.x,e.y,e.z,.5,.18,gold,red,7);
     },
-    grab(e){ring(false,e.x,e.y,e.z,.15,.72,.16,.24,mint,ivory).edge=mintDeep;dots(e.x,e.y,e.z,6,3,.055,[mint,ivory],.28);},
     drawer(e){
       const s=sin(e.yaw||0),c=cos(e.yaw||0);
-      for(let i=0;i<some(10);i++){
-        const w=i%2?1:-1,o=emit(PUFF,dust,e.x-s*(.3+.2*(i>>1))+c*1.5*w,e.y-.3+.5*random(),e.z-c*(.3+.2*(i>>1))-s*1.5*w,c*2.2*w+s,.7,-s*2.2*w+c,.2+.08*random(),.5);
-        o.drag=4;o.swell=true;
+      for(let i=0;i<some(6);i++){
+        const w=i%2?1:-1,o=cut('cloud',e.x-s*(.3+.2*(i>>1))+c*1.5*w,e.y-.3+.5*random(),e.z-c*(.3+.2*(i>>1))-s*1.5*w,.22+.08*random(),.4,dust,shade,0);
+        o.vx=c*2.2*w+s;o.vz=-s*2.2*w+c;o.vy=.7;o.n=5;o.hold=.3;
       }
-      ring(false,e.x,e.y,e.z,.15,.9,.18,.32,mint,ivory).edge=mintDeep;
+      ring(e.x,e.y,e.z,.9,.3,.18);
       thump(.2);
     },
     wallBreak(e){
-      const y=e.groundY??e.y-1.4;
-      ring(false,e.x,e.y,e.z,.3,2.2,.7,.26,ivory,gold).edge=ink;
+      const y=ground(e,1.4);
+      star(e.x,e.y,e.z,2,.34,white,pink,13);
       chips(e.x,e.y+.5,e.z,22,7.5,.34,[red,blue,red,blue,ink],e.yaw??null,y,1.1);
       chips(e.x,e.y-.6,e.z,14,5,.24,[red,blue,ink],null,y,1);
-      puffs(e.x,y,e.z,14,4.4,.36);
+      puffs(e.x,y,e.z,9,4.4,.42,.5);
       thump(.6);
     },
-    revive(e){puffs(e.x,e.groundY??e.y,e.z,6,2,.17);const o=ring(true,e.x,e.groundY??e.y,e.z,.2,.95,.14,.26,ivory);o.square=true;},
+    revive(e){const y=e.groundY??e.y;puffs(e.x,y,e.z,4,2,.2,.32);box(e.x,y,e.z,.8,.26,.14,white,0,true);},
     rope(e){
       const k=min(1.4,(e.power||8)/9);
-      ring(false,e.x,e.y,e.z,.15,.6+.3*k,.2,.24,ivory,red);
-      puffs(e.x,e.groundY??e.y-.9,e.z,5,2.4,.16);
+      star(e.x,e.y,e.z,.6+.3*k,.22,white,red,8);puffs(e.x,ground(e,.9),e.z,4,2.4,.2,.34);
       thump(.16*k);
-    },
-    tugStart(e){ring(false,e.x,e.y,e.z,.2,1.4,.34,.4,mint,ivory).edge=ink;rays(e.x,e.y,e.z,12,7,.08,[mint,gold],.35);thump(.3);},
-    snap(e){
-      ring(false,e.x,e.y,e.z,.2,2.2,.8,.4,ivory,mint).edge=mintDeep;
-      rays(e.x,e.y,e.z,18,14,.1,[ivory,mint],.4,2.6);
-      for(let i=0;i<some(12);i++){const a=random()*TAU,o=emit(PUFF,mint,e.x,e.y,e.z,3*sin(a),1+3*random(),3*cos(a),.1,.8);o.drag=3;o.g=3;}
-      thump(.7);
     }
   };
-  function sparks(e,n,v){
-    const s=sin(e.yaw||0),c=cos(e.yaw||0);
-    for(let i=0;i<some(n);i++){
-      const w=(random()-.5)*v,o=emit(CUBE,i%2?gold:ivory,e.x,e.y+.12,e.z,-s*v+c*w,1.5+2.5*random(),-c*v-s*w,.055,.28);
-      o.g=14;o.stretch=2;
+
+  // ---------------------------------------------------------------- what moves by itself
+  // A thrown fist drags a smear behind it: longer, wider and edged at full flow.
+  function smears(stage){
+    const e=lens.elements;
+    for(const m of stage.mitts){
+      if(m.phase!=='out'||m.dist<.25)continue;
+      const k=.55+.45*flow,big=1+(m.big||0)*.9,back=min(m.dist,(1.5+1.7*flow)*big);
+      // Across the flight, as the lens sees it.
+      const X=m.dx*e[0]+m.dy*e[1]+m.dz*e[2],Y=m.dx*e[4]+m.dy*e[5]+m.dz*e[6],d=hypot(X,Y)||1,nx=-Y/d,ny=X/d;
+      for(let pass=flow>.6?0:1;pass<2;pass++)for(const [off,len,w,color] of bristles){
+        const o=off*big*k,l=back*len,ox=(e[0]*nx+e[4]*ny)*o,oy=(e[1]*nx+e[5]*ny)*o,oz=(e[2]*nx+e[6]*ny)*o;
+        const x=m.x+ox,y=m.y+oy,z=m.z+oz,edge=pass?0:.045;
+        streak(cuts.top,x,y,z,x-m.dx*(l+edge*3),y-m.dy*(l+edge*3),z-m.dz*(l+edge*3),w*big*k+edge,edge*.4,pass?color:ink);
+      }
+    }
+  }
+  // Three strokes behind anybody on his way out.
+  function comets(stage){
+    for(const f of stage.foes){
+      if(!f.doomed||f.dead||f.big||f.age>.4)continue;
+      const t=min(f.age,.17);
+      if(t<.02)continue;
+      const c=cos(f.out||0),s=sin(f.out||0);
+      for(let i=-1;i<2;i++){
+        const w=i*.42*f.r/.6,y=f.y+f.h*(.5+.24*(i&1)),l=t*(i?.75:1.15);
+        const x=f.x+c*w,z=f.z-s*w;
+        streak(cuts.low,x,y,z,x-f.vx*l,y-(f.vy+12*l)*l,z-f.vz*l,i?.07:.13,0,i?white:pink);
+      }
+    }
+  }
+  // The faster he is, the more the edges of the picture lean in. The middle,
+  // where he has to look, stays empty.
+  function rush(stage,camera){
+    const h=stage.hero,v=hypot(h.vx||0,h.vz||0),k=clamp01((flow-.6)/.38)*clamp01((v-4.5)/4);
+    if(reduce||k<=.04)return;
+    const e=lens.elements,l=cuts.top,H=tan(camera.fov*PI/360),A=camera.aspect,frame=floor(clock*15);
+    l.upright(e[12]-e[8],e[13]-e[9],e[14]-e[10],lens);
+    const n=ceil(8+16*k);
+    for(let i=0;i<n;i++){
+      const g=sin(frame*37.7+i*91.3)*4375.5,r=g-floor(g),q=(g*7.13)%1,a=(i+r)*TAU/n,c=cos(a),s=sin(a);
+      const inner=1-(.12+.2*k)*(.4+.6*Math.abs(q)),w=(.006+.013*r)*(1+.6*k);
+      l.tint(i%4===0?pink:white);
+      // Along an ellipse, so the corners get no more than the sides.
+      const x0=A*H*c*1.42,y0=H*s*1.42,x1=A*H*c*inner*1.12,y1=H*s*inner*1.12,d=hypot(x1-x0,y1-y0)||1,ux=-(y1-y0)/d*w,uy=(x1-x0)/d*w;
+      l.tri(x0+ux,y0+uy,x0-ux,y0-uy,x1,y1);
     }
   }
 
   const {begin,end,shadow,disc,lane,wave,reticle,landing}=marks;
   return {
     event(e){if(Object.hasOwn(on,e.type))on[e.type](e);},
-    update(dt,camera){
+    // `stage` lets fists, flying bullies and flow leave their own marks.
+    update(dt,camera,stage){
       if(camera)lens.copy(camera.matrixWorld);
+      clock+=dt;
       kick*=exp(-7*dt);
       if(kick<.004)kick=0;
       pour(dt);
       motes.step(dt,lens);
-      drawRings(dt);
-      bursts.step(dt);
+      cuts.begin(dt);
+      if(stage){
+        flow+=((stage.flow?.value??0)-flow)*min(1,dt*8);
+        smears(stage);comets(stage);
+        if(camera)rush(stage,camera);
+      }
+      cuts.end();
+      bursts.step(dt,lens);
     },
     begin,end,shadow,disc,lane,wave,reticle,landing,
     burst:bursts.burst,
@@ -541,8 +630,7 @@ export function makeFx(scene,{reduce=false}={}){
     get kick(){return kick;},
     get count(){return motes.alive;},
     clear(){
-      motes.clear();bursts.clear();kick=0;
-      for(const o of rings)o.live=false;
+      motes.clear();bursts.clear();cuts.clear();kick=0;flow=0;
       for(const s of showers)s.left=0;
     }
   };

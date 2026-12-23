@@ -6,6 +6,7 @@ import { MODES } from '../modes/index.js';
 import { Director } from './director.js';
 import { facing } from './moments.js';
 import { Pilot } from './pilot.js';
+import { Reel } from './reel.js';
 import { Stage } from './stage.js';
 import { STEP } from './tuning.js';
 
@@ -29,16 +30,22 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
   let demo = false;
   let assisted = false;
   let pilot = null;
+  // The trailer, or the same shots waiting for their moment in a full run.
+  let reel = null;
+  let cues = [];
+  let due = false;
+  let ended = false;
   let lost = false;
   let lag = 0;
   let met = new Set();
+  const ear = { machines: [] };
 
   function setPaused(on) {
     if (over) return;
     paused = on;
     input.release();
     hud.pause(on, { mode: id, name: mode.name, stats: stage.stats });
-    audio.music(!on);
+    audio.pause(on);
   }
 
   function begin(from, keep) {
@@ -54,13 +61,41 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     input.release();
     hud.pause(false);
     hud.results(null);
-    audio.music(true);
+    audio.pause(false);
+  }
+
+  // The next clip of the trailer, on the beat of a cut.
+  function cut() {
+    const next = reel.take();
+    if (!next) {
+      ended = over = true;
+      hud.trailer?.({ kind: 'end' });
+      return;
+    }
+    ({ stage, pilot } = next);
+    lag = 0;
+    lost = false;
+    view.bind(stage);
+    // Cut between two frames, not in the middle of one.
+    director.play(next.clip, stage, () => { due = true; });
+    hud.trailer?.(next.clip.card || null);
+  }
+
+  // A full run is shown with the same shots, each when its moment comes.
+  function watch() {
+    if (director.on) return;
+    const i = cues.findIndex((c) => c.ready?.(stage));
+    if (i < 0) return;
+    const [clip] = cues.splice(i, 1);
+    director.play(clip, stage);
+    if (clip.card) hud.trailer?.(clip.card);
   }
 
   // From the top, with the opening picture.
   function open(from = -1) {
     met = new Set();
     begin(from);
+    cues = demo && !reduce && mode.shots ? mode.shots() : [];
     if (from < 0 && mode.open && !reduce) director.play(mode.open, stage);
     const a = course.acts[stage.act];
     hud.card(from < 0 ? { title: mode.world, sub: mode.name } : { title: a.title, sub: a.sub });
@@ -91,8 +126,10 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
 
   function handle(e) {
     view.event(e);
-    audio.cue(e, stage.hero);
+    audio.cue(e);
     hud.event?.(e, stage);
+    // The trailer brings its own cards and angles.
+    if (reel) return;
     // Whoever sends an event may bring the picture for it along.
     if (e.moment && e.type !== 'entrance' && !reduce) director.play(e.moment, stage);
     if (e.type === 'act' && course.acts[e.power] && !course.acts[e.power].boss) {
@@ -106,6 +143,19 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       hud.card({ title: e.title || 'King Vertex', sub: e.sub || 'All fists', act: true, kind });
       if (!reduce) director.play(e.moment || facing((s) => e.foe || s.boss), stage);
     }
+  }
+
+  // What the band and the sounds want to know, once a frame.
+  function listen() {
+    const { hero: h, boss, hums } = stage;
+    const fight = boss && !boss.dead;
+    Object.assign(ear, {
+      x: h.x, y: h.y, z: h.z, height: h.y, act: stage.act, works: course.acts[stage.act].works,
+      flow: stage.flow, speed: Math.hypot(h.vx, h.vz) / 14, freed: hums.total ? stage.freed / hums.total : 1, hums: hums.total,
+      round: fight ? boss.round || 1 : 0, quiet: director.hold,
+      danger: stage.foes.some((f) => !f.dead && f.awake && !f.sleep && stage.near(f, 13)) ? 1 : 0,
+    });
+    audio.live(ear);
   }
 
   function act(name, value) {
@@ -131,15 +181,19 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     get mode() { return id; },
     get demo() { return demo; },
     get director() { return director; },
+    // The trailer has shown its last card.
+    get ended() { return ended; },
     // Hands off the pilot. Pip stands exactly where he left him.
     takeover() {
       demo = false;
-      pilot = null;
-      director.skip(stage);
+      pilot = reel = null;
+      cues = [];
+      director.stop();
+      hud.trailer?.(null);
       input.release();
     },
-    start(next, { from = -1, watch = false, foe } = {}) {
-      demo = assisted = watch;
+    start(next, { from = -1, watch: self = false, trailer = false, foe } = {}) {
+      demo = assisted = self || trailer;
       if (next !== id || !view) {
         stopBuild();
         id = next;
@@ -154,18 +208,24 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       input.onPause = () => active && !over && setPaused(!paused);
       hud.onAction = act;
       hud.mode?.(id, mode);
-      audio.scene(mode.music);
-      open(from);
+      reel = trailer && mode.trailer ? new Reel(course, mode.trailer()) : null;
+      ended = due = false;
+      audio.scene(reel ? 'trailer' : mode.music);
+      if (reel) {
+        over = paused = false;
+        cut();
+      } else open(from);
     },
     stop() {
       active = false;
       paused = false;
+      reel = null;
       director.stop();
+      hud.trailer?.(null);
       hud.pause(false);
       hud.results(null);
       hud.hint(null);
-      audio.scene(null);
-      audio.music(false);
+      audio.pause(false);
     },
     pause() {
       if (active && !paused && !over) setPaused(true);
@@ -186,6 +246,8 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       }
       // Whole steps of 120 Hz where the display allows it, slightly shorter
       // ones where it does not, so motion never beats against the refresh.
+      const real = dt;
+      dt *= director.rate;
       const n = max(1, min(11, ceil(dt / STEP - 0.02)));
       if (pilot) {
         // He learned to play at exactly 120 Hz.
@@ -200,14 +262,20 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
       for (const k of EDGES) edges[k] = false;
       for (const e of stage.events) handle(e);
       stage.events.length = 0;
-      const shot = director.tick(stage, dt);
-      const a = course.acts[stage.act];
-      const fight = stage.boss && !stage.boss.dead;
-      audio.mix?.({ works: a.works, sky: a.sky, boss: fight ? 1 : 0 });
-      audio.live?.({ act: stage.act, flow: stage.flow, freed: stage.freed, hums: stage.hums.total, round: fight ? stage.boss.round : 0, y: stage.hero.y });
+      if (cues.length) watch();
+      let shot = director.tick(stage, real);
+      if (due) {
+        due = false;
+        cut();
+        shot = director.tick(stage, real);
+      }
+      if (reel && !over) reel.prepare(3);
+      listen();
       hud.update(stage.view);
-      hud.hint(stage.hint && !director.hold ? { action: stage.hint.hint, text: stage.hint.text } : null);
-      if (lost) begin(stage.checkpoint, stage.snapshot());
+      hud.hint(stage.hint && !demo && !director.hold ? { action: stage.hint.hint, text: stage.hint.text } : null);
+      if (reel || over) {
+        // The trailer moves on by itself, whatever happens in the clip.
+      } else if (lost) begin(stage.checkpoint, stage.snapshot());
       else if (stage.status === 'dead') {
         gone += dt;
         if (stage.rules.score !== undefined) {
