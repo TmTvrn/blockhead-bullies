@@ -47,6 +47,39 @@ test('one punch opens a cage, a big one takes three', () => {
   assert.ok(large.free);
 });
 
+test('company never stands between Pip and the lens, and keeps its side', () => {
+  const s = lab({ hums: [-2, 0, 2].map((x, i) => hum({ id: `h${i}`, x })) });
+  const { list } = s.hums;
+  for (const h of list) s.hums.release(h);
+  run(s, 2.6);
+  const slots = list.map((h) => h.slot);
+  assert.equal(new Set(slots).size, 3);
+  let hidden = 0;
+  const from = s.time;
+  run(s, 6, ({ hero, time }) => {
+    // The play camera is due south and 34 degrees up.
+    for (const h of list) {
+      const y = h.y - hero.y;
+      const z = h.z - hero.z;
+      if (Math.abs(h.x - hero.x) < 0.9 && Math.abs(y * 0.83 - z * 0.56) < 1 && y * 0.56 + z * 0.83 > 0.3) hidden++;
+    }
+    return { x: Math.sin((time - from) * 2.2) > 0 ? 1 : -1, z: -1 };
+  });
+  assert.ok(hidden < 12, `${hidden} ticks`);
+  s.hums.leave(list[0]);
+  run(s, 0.1);
+  assert.deepEqual([list[1].slot, list[2].slot], slots.slice(1));
+});
+
+test('freed between Pip and the lens, he steps out of the picture', () => {
+  const s = lab({ hums: [hum({ z: 2 })] });
+  const [h] = s.hums.list;
+  s.hums.release(h);
+  run(s, 1);
+  assert.equal(h.state, 'cheer');
+  assert.ok(Math.abs(h.x - s.hero.x) > 1.3);
+});
+
 test('free, he cheers, keeps Pip company and flies home', () => {
   const s = lab({ hums: [hum()] });
   const [h] = s.hums.list;

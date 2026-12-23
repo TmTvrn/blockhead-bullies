@@ -56,9 +56,12 @@ export function makeColumn(parent, { list, m, ink = INK, slab: paint, onPick, pl
   const items = list.map(({ id, name, face, stamp }, i) => {
     const b = el('button', 'mode', nav, name);
     const text = name.toUpperCase();
-    const hot = word(text, {
-      w: text.length > 11 ? (m.long ?? 560) * k : null, h: 98 * k, top: [0, -10 * k], bot: [0, 8 * k], fill: paint.ink, depth: paint.flat ? [0, 0] : [6 * k, 8 * k], line: paint.flat ? 0 : 6 * k, seed: 12 + i, worn: 0.35, squeeze: 0.8,
+    const cut = (w) => word(text, {
+      w, h: 98 * k, top: [0, -10 * k], bot: [0, 8 * k], fill: paint.ink, depth: paint.flat ? [0, 0] : [6 * k, 8 * k], line: paint.flat ? 0 : 6 * k, seed: 12 + i, worn: 0.35, squeeze: 0.8,
     });
+    // Long names are set narrower, so that every one of them fits.
+    let hot = cut(null);
+    if (hot.W > (m.long ?? 600) * k) hot = cut((m.long ?? 600) * k);
     put(word(text, { h: (m.dent ? 54 : 58) * k, fill: ink, worn: 0.22, seed: 14 + i, squeeze: 0.92 }), (m.dent ?? [40, 74, 104, 46, 124, 70])[i % 6] * k, (m.pitch - 58 * k) / 2, b).classList.add('idle');
     put(hot, 40 * k, 20 * k, b).classList.add('hot');
     let wide = hot.W + 130 * k;

@@ -190,7 +190,7 @@ export function cutChunk({ body: sheet, lace }, solid, { foot = null, slab = fal
     const breath = min(0.55, tall * 0.4);
     wall(loop, y, loop, y + breath, shade(k, i ? 0.62 : 0.5), k);
     wall(loop, y + breath, loop, y + tall, k, k, l.seeds && tall > 0.7 ? TRIM.seeds : null, 1.15);
-    if (next || hangs) scallops(lace, grown(loop, 0.015), at, y + tall - 0.02, 1.1 + i * 0.22, min(0.66, tall * 0.6), k, { steps: 4, all: false });
+    if (next || hangs) scallops(lace, grown(loop, 0.015), at, y + tall - 0.02, 1.1 + i * 0.22, min(0.66, tall * 0.6), k, { steps: i > 1 ? 3 : 4, all: false });
     y += tall;
     const floor = loop.slice().reverse();
     sheet.flat(floor, (px, pz) => h(px, pz) - y, shade(l.k, 0.55));

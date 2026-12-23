@@ -1,7 +1,7 @@
 // The natives. They wait in cages, get picked on in scenes, and once somebody
 // frees them they fly along for a while and then home. In the last ring every
 // one of them is back.
-import { ease, mix, wrapAngle } from '../core/math.js';
+import { clamp01, ease, mix, wrapAngle } from '../core/math.js';
 import { Scene } from './scenes.js';
 
 const { sin, cos, atan2, hypot, abs, min, max, sign, PI, floor } = Math;
@@ -16,6 +16,8 @@ const STAY = 13;
 const HOME = 3.4;
 const CREW = 3;
 const SLOTS = [[-1.55, 1.75, 0.1], [1.6, 2.05, -0.25], [-0.5, 2.75, -1.1]];
+// So far to the side Pip can be seen past him.
+const WIDE = 1.7;
 // What he sings. His breed decides, see render/rigs/hum.js for the bodies.
 const NOTES = [69, 78, 73, 71, 74];
 // What the ones without a cage are up to when nobody is looking.
@@ -162,6 +164,11 @@ export class Hums {
         h.wait = 3.1 + (h.index % 3) * 0.4;
       } else h.wait = 0.8;
     }
+    // A place that is on nobody's way, and somebody found it.
+    if (h.secret && !h.spotted && d < 8 && abs(hero.y - h.y) < 3) {
+      h.spotted = true;
+      this.stage.emit({ type: 'secret', x: h.x, y: h.y, z: h.z });
+    }
     if (!h.held && d < FOUND && !trouble && hero.hp > 0) this.release(h);
   }
 
@@ -193,6 +200,7 @@ export class Hums {
       const u = min(1, age / POP);
       const up = 1 - (1 - u) ** 2;
       h.y = from.y + 2.3 * up;
+      from.x += this.aside(h, dt);
       h.x = from.x + sin(from.yaw) * 0.9 * u;
       h.z = from.z + cos(from.yaw) * 0.9 * u;
       h.spin = -2 * PI * ease(u);
@@ -209,6 +217,7 @@ export class Hums {
       const u = age / CHEER;
       const hop = abs(sin(min(1, u / 0.62) * 2 * PI));
       h.y = h.at.y - 0.5 * ease(u * 3) + 0.62 * hop;
+      h.x += this.aside(h, dt);
       h.squash = -0.2 * hop + 0.16 * (1 - hop) * (u < 0.62 ? 1 : 0);
       h.mood = 'joy';
       if (u < 0.62) this.turn(h, atan2(hero.x - h.x, hero.z - h.z), 14, dt);
@@ -219,23 +228,40 @@ export class Hums {
       h.vx = h.vy = h.vz = 0;
       if (h.large) this.leave(h);
       else {
+        if (this.crew.length >= CREW) this.leave(this.crew[0]);
         h.state = 'follow';
+        // The nearest place that is free, and he keeps it. Nobody changes sides.
+        const off = (slot) => abs(hero.x + slot[0] - h.x);
+        h.slot = SLOTS.filter((slot) => !this.crew.some((o) => o.slot === slot)).reduce((a, b) => (off(b) < off(a) ? b : a));
         this.crew.push(h);
-        if (this.crew.length > CREW) this.leave(this.crew[0]);
       }
     } else if (h.state === 'follow') this.follow(h, dt);
     else this.fly(h, dt);
   }
 
+  // He cheers where he was freed, and that may be right in front of the lens,
+  // which looks north and down.
+  aside(h, dt) {
+    const { hero } = this.stage;
+    const size = h.large ? 1.64 : 1;
+    const x = h.x - hero.x;
+    const z = h.z - hero.z;
+    if (z < 0.1 || z > 7 || abs(x) > WIDE * size || abs(0.83 * (h.y - hero.y) - 0.56 * z) > 1.5 * size) return 0;
+    return ((x || h.index % 2 - 0.5) > 0 ? WIDE * size - x : -WIDE * size - x) * 6 * dt;
+  }
+
   follow(h, dt) {
     const { hero } = this.stage;
-    const slot = this.crew.indexOf(h);
-    const [dx, dy, dz] = SLOTS[max(0, slot) % CREW];
+    const [dx, dy, dz] = h.slot;
     const lift = 0.14 * sin(h.age * 3.1 + h.index * 2);
     // On a spring, so he swings wide in the bends and is late for every stop.
     const k = 34;
     const c = 8.5;
-    h.vx += (k * (hero.x + dx - h.x) - c * h.vx) * dt;
+    // Late means south of Pip, and there is the lens. He goes round the picture
+    // on his own side, not through it.
+    const front = clamp01((h.z - hero.z - 0.1) / 0.4);
+    const wide = sign(dx) * max(abs(dx), WIDE * front);
+    h.vx += (k * (1 + 2 * front) * (hero.x + wide - h.x) - c * (1 + 0.7 * front) * (h.vx - hero.vx * front)) * dt;
     h.vy += (k * (hero.y + dy + lift - h.y) - c * h.vy) * dt;
     h.vz += (k * (hero.z + dz - h.z) - c * h.vz) * dt;
     h.x += h.vx * dt;

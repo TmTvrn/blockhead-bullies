@@ -233,7 +233,7 @@ export function makePip(L=look){
       // Neck back first, then round to the lens, so his eyes stay level. With
       // the lens behind him he looks over his shoulder once: did you see that?
       const boast=s==='fly'?beat(t,.5,.64,1,1.16)*ease((-cos(look0-yaw)-.1)/.5):0;
-      e.set(-mix(1.02,1.32,abs(cheat))*sin(min(dive,PI/2)),mix(.95*cheat,clampSym(wrapAngle(look0-yaw),2.3),boast),0,'XYZ');q.setFromEuler(e);e.setFromQuaternion(q,'YXZ');
+      e.set(-mix(1.02,1.32,abs(cheat))*sin(min(dive,PI/2)),mix(cheat*min(1.4,.63*abs(wrapAngle(look0-yaw))),clampSym(wrapAngle(look0-yaw),2.3),boast),0,'XYZ');q.setFromEuler(e);e.setFromQuaternion(q,'YXZ');
       P.hx=e.x;P.hy=e.y;P.hz=e.z;P.hup=.02;P.stream=ease(t/.06);
       const k=sin(T0*26);
       boot1(0,1,.1,-.06,-.02+.07*k,1.05+.3*k,.05);boot1(1,1,.1,-.06,-.02-.07*k,1.05-.3*k,.05);
@@ -593,9 +593,11 @@ export function makePip(L=look){
     lx=h.x;ly=h.y;lz=h.z;
 
     const see=eye?atan2(eye.x-h.x,eye.z-h.z):0;
-    const swing=wrapAngle(see-look0);
-    // A cut in the film is a cut for him too.
-    look0+=swing*(first||abs(swing)>.7?1:1-exp(-9*dt));
+    // A cut in the film is a cut for him too: nothing eases in, because the
+    // clock may be standing still on that very frame.
+    const swing=wrapAngle(see-look0),cut=first||jump||abs(swing)>.7;
+    look0+=swing*(cut?1:1-exp(-9*dt));
+    if(cut&&abs(sin(look0-h.yaw))>.5)rolls=false;
     // A snap turn becomes a very quick one.
     const raw=first?0:wrapAngle(h.yaw-yaw+yawOff);
     if(abs(raw)>.45&&!jump)yawOff=clampSym(wrapAngle(yaw-h.yaw),PI);
@@ -635,7 +637,8 @@ export function makePip(L=look){
     if(seam&&!first&&!jump){
       for(const k of KEYS){off[k]=was[k]-P[k];if(TURNS.has(k))off[k]=wrapAngle(off[k]);}
       since=0;
-    }else if(first||jump)since=9;
+    }
+    if(cut)since=9;
     state=h.state;
     const w=1-ease(since/.09);
     for(const k of KEYS){if(w>0)P[k]+=off[k]*w;was[k]=P[k];}

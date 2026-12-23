@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Director } from '../src/stage/director.js';
 import { CUTS, LENGTH } from '../src/audio/music/index.js';
-import { Reel, schedule } from '../src/stage/reel.js';
+import { Reel, schedule, seek } from '../src/stage/reel.js';
+import { FOUND } from '../src/stage/courses/trailerCut.js';
 import { STEP } from '../src/stage/tuning.js';
 import { dolly, lead, orbit, post, slow, trail, travel } from '../src/stage/shots.js';
 import { MODES } from '../src/modes/index.js';
@@ -45,36 +46,72 @@ test('slow motion dips and comes back, on the clock of the shot', () => {
   assert.equal(seen.at(-1).rate, 1);
 });
 
+const shots = [{ time: 9 }];
+const cutting = (clips, courses = { valley: MODES.valley.build() }) => {
+  const found = seek(courses, clips);
+  clips.forEach((c, i) => { if (c.on) c.found = found[i] === null ? undefined : found[i] * STEP; });
+  return new Reel(courses, clips);
+};
+// Plays a clip for so long, and says when things of this type happened in it.
+const play = ({ run }, seconds, type) => {
+  const seen = [];
+  for (let t = 0; t < seconds / STEP; t++) {
+    run.step();
+    if (run.stage.events.some((e) => e.type === type)) seen.push(t * STEP);
+    run.stage.events.length = 0;
+  }
+  return seen;
+};
+
 test('a reel joins the pilot just before something happens, as often as you like', () => {
-  const courses = { valley: MODES.valley.build() };
-  const clips = [
-    { at: 0, from: 'home', time: 0.5, still: true, shots: [] },
-    { at: 1, from: 'home', on: 'hillLift', lead: 1, shots: [] },
-    { at: 2, from: 'home', on: 'no such thing', shots: [] },
-    { at: 3, from: 'home', on: 'hillLift', lead: -0.5, shots: [] },
-  ];
-  const reel = new Reel(courses, clips);
+  const reel = cutting([
+    { at: 0, length: 1, from: 'home', time: 0.5, still: true, shots },
+    { at: 1, length: 1, from: 'home', on: 'hillLift', lead: 1, shots },
+    { at: 2, length: 1, from: 'home', on: 'no such thing', shots },
+    { at: 3, length: 1, from: 'home', on: 'hillLift', lead: -0.5, rest: 0.2, shots },
+  ]);
   assert.equal(reel.due, 0);
   const a = reel.take();
-  assert.ok(Math.abs(a.stage.time - 0.5) < 0.02);
-  assert.equal(a.pilot, null);
+  assert.ok(Math.abs(a.run.stage.time - 0.5) < 0.02);
+  assert.equal(a.run.pilot, null);
   assert.equal(reel.due, 1);
-  const wait = (n, type) => {
-    for (let t = 0; t < 4 / STEP; t++) {
-      n.stage.tick(n.pilot.read());
-      const hit = n.stage.events.some((e) => e.type === type);
-      n.stage.events.length = 0;
-      if (hit) return t * STEP;
-    }
-    return null;
-  };
   // One second from here it comes. Half a second after it, it does not.
-  assert.ok(Math.abs(wait(reel.take(), 'hillLift') - 1) < 0.03);
+  const [at] = play(reel.take(), 3, 'hillLift');
+  assert.ok(Math.abs(at - 1) < 0.03);
   assert.ok(reel.take().lost);
-  assert.equal(wait(reel.take(), 'hillLift'), null);
+  const d = reel.take();
+  assert.deepEqual(play(d, 3, 'hillLift'), []);
+  // He is having a look, so he stays where he is.
+  const { x, z } = d.run.stage.hero;
+  play(d, 1);
+  assert.ok(Math.hypot(d.run.stage.hero.x - x, d.run.stage.hero.z - z) < 0.2);
   assert.equal(reel.take(), null);
   assert.equal(reel.prepare(1), true);
   assert.equal(reel.due, Infinity);
+});
+
+test('clips of one run go on where the last one stopped, and show the same as from the bell', () => {
+  const clips = () => [
+    { at: 0, length: 1, from: 'home', on: 'hillLift', lead: 0.5, shots },
+    { at: 1, length: 3, from: 'cave', time: 0.2, still: true, shots },
+    { at: 4, length: 1, from: 'home', on: 'crownLand', lead: 0.4, shots },
+    { at: 5, length: 1, from: 'home', on: 'cageRip', lead: 0.5, shots },
+  ];
+  const courses = { valley: MODES.valley.build() };
+  const reel = cutting(clips(), courses);
+  const seen = [];
+  for (let i = 0; i < 4; i++) {
+    const n = reel.take();
+    seen.push({ run: n.run, tick: n.run.tick, x: n.run.stage.hero.x, z: n.run.stage.hero.z });
+    play(n, 1);
+  }
+  // The crown lands before the hill goes, so that clip needs a run of its own.
+  assert.notEqual(seen[2].run, seen[0].run);
+  assert.ok(seen[3].run === seen[0].run || seen[3].run === seen[2].run);
+  const alone = cutting([{ ...clips()[3], at: 0 }], courses).take();
+  assert.equal(alone.run.tick, seen[3].tick);
+  assert.equal(alone.run.stage.hero.x, seen[3].x);
+  assert.equal(alone.run.stage.hero.z, seen[3].z);
 });
 
 test('the trailer is cut to its music', () => {
@@ -95,4 +132,13 @@ test('the trailer is cut to its music', () => {
   // Joining in the middle starts on the clip that is on the screen then.
   const half = MODES.valley.trailer(45);
   assert.ok(half.from <= 45 && half.clips[1].at > 45);
+});
+
+// If this fails, the way through a place has changed: npm run cut
+test('the cut list of the trailer is up to date', () => {
+  const { clips } = MODES.valley.trailer();
+  const courses = {};
+  for (const { mode = 'valley' } of clips) courses[mode] ||= MODES[mode].build();
+  assert.deepEqual(seek(courses, clips), FOUND);
+  clips.forEach((c, i) => assert.ok(!c.on || FOUND[i] !== null, `clip ${i} never finds ${c.on}`));
 });

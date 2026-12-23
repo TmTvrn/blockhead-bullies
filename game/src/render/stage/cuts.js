@@ -161,9 +161,11 @@ export function makeCuts(scene,lens,{reduce=false}={}){
   // Whatever lands on top of him goes behind him instead and frames him, for
   // the rest of its life and from wherever the camera is by then.
   function behind(o,h){
-    if(!o.back&&(o.kind==='cloud'||o.flat||o.pull||o.r<.55))return;
+    // One that was aimed at somebody else has to hit him in the middle for that.
+    const mine=!o.pull;
+    if(!o.back&&(o.kind==='cloud'||o.flat||o.wall||o.pull<0||o.r<.55))return;
     const e=lens.elements,dx=h.x-o.x,dy=h.y+.75-o.y,dz=h.z-o.z,Z=dx*e[8]+dy*e[9]+dz*e[10];
-    if(!o.back&&(abs(Z)>4||hypot(dx*e[0]+dy*e[1]+dz*e[2],dx*e[4]+dy*e[5]+dz*e[6])>o.r*.62+.45))return;
+    if(!o.back&&(abs(Z)>(mine?4:1.6)||hypot(dx*e[0]+dy*e[1]+dz*e[2],dx*e[4]+dy*e[5]+dz*e[6])>o.r*(mine?.62:.4)+(mine?.45:.3)))return;
     o.back=true;o.pull=max(-4,min(-.01,Z-.75));
   }
 
@@ -187,9 +189,10 @@ export function makeCuts(scene,lens,{reduce=false}={}){
         // the one who stands in front of him.
         const l=o.kind==='cloud'||o.flat||o.pull?low:top,e=lens.elements;
         if(o.flat){l.flat(o.x,o.y+.012,o.z,o.yaw);draw[o.kind](l,o,o.age/o.life);continue;}
-        // Paper that comes at the lens stays out of its eye.
-        const deep=(e[12]-o.x)*e[8]+(e[13]-o.y)*e[9]+(e[14]-o.z)*e[10]-o.pull,r=o.r,w=o.w,k=o.wall||o.kind==='cloud'?1:min(1,deep/(r*1.7));
-        if(deep<1)continue;
+        // Paper that comes at the lens stays out of its eye. A wall is as big as it
+        // likes, until the lens itself flies past whoever stands before it.
+        const deep=(e[12]-o.x)*e[8]+(e[13]-o.y)*e[9]+(e[14]-o.z)*e[10]-o.pull,r=o.r,w=o.w,k=o.wall?clamp01((deep+o.pull-1.5)/3):o.kind==='cloud'?1:min(1,deep/(r*1.7));
+        if(deep<1||k<=0)continue;
         l.upright(o.x+e[8]*o.pull,o.y+e[9]*o.pull,o.z+e[10]*o.pull,lens);
         o.r=r*k;o.w=w*k;draw[o.kind](l,o,o.age/o.life);o.r=r;o.w=w;
       }

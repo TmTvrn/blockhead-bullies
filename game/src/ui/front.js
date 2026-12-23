@@ -30,7 +30,7 @@ export function plan(w, h, rows = 6, inset = { top: 0, left: 0, bottom: 0 }) {
     const menu = { x: 0, pitch: 96, hot: 184, size: 1.4 };
     menu.y = H - inset.bottom / u - 60 - menu.hot - menu.pitch * (rows - 1);
     const y = 60 + inset.top / u;
-    return { u, W, H, tall: true, logo: [(W - 860) / 2, y, 1.06], menu, hole: [W * 0.52, (y + 330 + menu.y) / 2 + 20, min(500, W * 0.47), min(520, (menu.y - y - 200) / 2)], pip: 0.84 };
+    return { u, W, H, tall: true, logo: [(W - 860) / 2, y, 1.06], menu, hole: [W * 0.52, (y + 330 + menu.y) / 2 - 62, min(500, W * 0.47), min(520, (menu.y - y - 200) / 2)], pip: 0.75 };
   }
   const short = h < 560;
   const u = min(w / 1480, h / (short ? 720 : 1000));
@@ -38,7 +38,7 @@ export function plan(w, h, rows = 6, inset = { top: 0, left: 0, bottom: 0 }) {
   const H = h / u;
   const x = inset.left / u;
   return short
-    ? { u, W, H, short, logo: [30 + x, 24, 0.7], menu: { x, y: 282, pitch: 62, hot: 122, size: 0.9 }, hole: [W - 370, H * 0.48, 330, 318], pip: 0.72 }
+    ? { u, W, H, short, logo: [30 + x, 10, 0.68], menu: { x, y: 306, pitch: 57, hot: 122, size: 0.9 }, hole: [W - 370, H * 0.48, 330, 318], pip: 0.72 }
     : { u, W, H, logo: [32 + x, 58, 1], menu: { x, y: H * 0.505, pitch: 66, hot: 150, size: 1, dent: [22, 34, 40, 24, 36, 28] }, hole: [W - 450, H * 0.48, 430, 425], pip: 0.92 };
 }
 
@@ -181,7 +181,7 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
   function printMenu(i = 0) {
     menu?.nav.remove();
     menu = makeColumn(layers.front, {
-      m: { ...L.menu, long: L.tall ? 480 : 560 }, slab: { fill: RED, dots: '#a80615', ink: IVORY }, onPick: pick, play, animate, list: list.map((id) => {
+      m: { ...L.menu, long: L.tall ? 480 : 600 }, slab: { fill: RED, dots: '#a80615', ink: IVORY }, onPick: pick, play, animate, list: list.map((id) => {
         const [who, name] = FACES[id] || [];
         const letter = modes[id] && best(id)?.letter;
         return { id, name: names[id], face: who && (who === 'pip' ? art.pip(name, 'thumb') : art.foe(name, 'ready', 'thumb')), stamp: letter && { text: letter, fill: PINK } };

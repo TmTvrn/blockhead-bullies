@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as T from 'three';
 import {CUES} from '../src/audio/fx/cues.js';
+import {makeCuts} from '../src/render/stage/cuts.js';
 import {makeFx} from '../src/render/stage/fx.js';
 import {LIMIT} from '../src/render/stage/motes.js';
 import * as props from '../src/render/stage/props.js';
@@ -43,6 +44,32 @@ test('every contract event draws something finite and the pool holds its cap',()
     assert.equal(fx.count,0);
     assert.equal(scene.children.length,still);
   }
+});
+
+test('no star hides Pip, whichever way the camera looks at him',()=>{
+  const cam=lens(),cuts=makeCuts(new T.Scene(),cam.matrixWorld),hero={x:0,y:0,z:0};
+  const deep=o=>o.pull-(hero.x-o.x)*cam.matrixWorld.elements[8]-(hero.y+.75-o.y)*cam.matrixWorld.elements[9]-(hero.z-o.z)*cam.matrixWorld.elements[10];
+  const own=cuts.cut('star',.2,.9,.4,1.5,1,1),far=cuts.cut('star',5,.9,.4,1.5,1,1);
+  const blow=cuts.cut('star',0,1,-1.5,.6,1,1);blow.pull=1.2;
+  cuts.begin(.01,hero);
+  assert.ok(deep(own)<-.5,'on him: behind him');
+  assert.equal(far.pull,0,'elsewhere: left alone');
+  assert.equal(blow.pull,1.2,'on a bully beyond him: in front of the bully');
+  cam.position.set(9,1,0);cam.lookAt(0,1,0);cam.updateMatrixWorld();
+  cuts.begin(.01,hero);
+  assert.ok(deep(own)<-.5,'still behind him after a cut');
+});
+
+test('the world goes dark behind a beaten boss, and not for those who asked for less',()=>{
+  const reach=reduce=>{
+    const scene=new T.Scene(),fx=makeFx(scene,{reduce}),cam=lens();
+    fx.event({type:'bossKO',x:0,y:1.5,z:0,groundY:0,power:2});fx.update(1/60,cam);
+    const {geometry:g}=scene.getObjectByName('Paper on the ground'),p=g.attributes.position;
+    let far=0;for(let i=0;i<g.drawRange.count;i++)far=Math.max(far,Math.abs(p.getX(g.index.getX(i))));
+    return far;
+  };
+  assert.ok(reach(false)>25);
+  assert.ok(reach(true)<12);
 });
 
 test('ground marks stay finite and inside their buffers when a frame asks for too many',()=>{

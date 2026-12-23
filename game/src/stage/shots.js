@@ -44,6 +44,40 @@ export const framed = (eye, who, [px, py], fov = 46, aspect = 16 / 9) => {
 
 const live = (shot) => ({ hold: false, fov: 46, ...shot });
 
+// ---- Who a picture is about ---------------------------------------------------
+
+export const head = ({ hero: h }) => [h.x, h.y + 1.05, h.z];
+
+export const foe = (kind, up = 1) => {
+  let o = null;
+  return ({ stage }) => {
+    o ||= stage.foes.find((f) => f.kind === kind);
+    return [o.x, o.y + up, o.z];
+  };
+};
+
+export const scene = (kind, up = 1) => ({ stage }) => {
+  const s = stage.course.scenes.find((o) => o.kind === kind);
+  return [s.x, s.y + up, s.z];
+};
+
+// ---- Ways of looking ------------------------------------------------------------
+
+// A camera put up next to somebody, or at a place, that looks at somebody else.
+export const beside = ({ who, from = who, off, to = off, put = [0, 0], fov = 46, ...more }) => {
+  let e = null;
+  let still = null;
+  return live({
+    fov, ...more,
+    eye: (c, u) => {
+      still ||= typeof from === 'function' ? [...from(c)] : from;
+      e = still.map((v, i) => v + mix(off[i], to[i], ease(u)));
+      return e;
+    },
+    at: (c) => framed(e, typeof who === 'function' ? who(c) : who, put, fov, c.aspect),
+  });
+};
+
 // Low behind him, the whole road ahead over his shoulder.
 export const trail = ({ back = 5.2, up = 1.5, side = 1.2, far = 9, lift = 1.4, ...more } = {}) => {
   const at = steady(11, body);
@@ -62,18 +96,20 @@ export const trail = ({ back = 5.2, up = 1.5, side = 1.2, far = 9, lift = 1.4, .
 };
 
 // Running backwards in front of him, his face first and everything he leaves behind.
-export const lead = ({ dist = 5.4, up = 0.7, side = 1.5, lift = 0.35, ...more } = {}) => {
+export const lead = ({ dist = 5.4, up = 0.7, side = 1.5, lift = 0.35, put = [0, 0], fov = 48, ...more } = {}) => {
   const at = steady(12, body);
   const turn = heading(4);
   let p = null;
+  let e = null;
   return live({
-    fov: 48, ...more,
+    fov, ...more,
     eye: (c) => {
       const yaw = turn(c);
       p = at(c);
-      return [p[0] + sin(yaw) * dist + cos(yaw) * side, p[1] + up, p[2] + cos(yaw) * dist - sin(yaw) * side];
+      e = [p[0] + sin(yaw) * dist + cos(yaw) * side, p[1] + up, p[2] + cos(yaw) * dist - sin(yaw) * side];
+      return e;
     },
-    at: () => [p[0], p[1] + lift, p[2]],
+    at: (c) => framed(e, [p[0], p[1] + lift, p[2]], put, fov, c.aspect),
   });
 };
 

@@ -88,6 +88,14 @@ test('he blinks after a hit and at no other time',()=>{
   h.inv=0;blinks();h.inv=1;assert.equal(blinks(),0,'and it is forgotten');
 });
 
+test('after a cut to the side of a flight his face is there at once, even in a freeze',()=>{
+  const pip=makePip(),h=still(),head=find(pip,'head'),face=()=>{const e=head.matrixWorld.elements;return e[8]/Math.hypot(e[8],e[9],e[10]);};
+  Object.assign(h,{state:'fly',yaw:Math.PI,vz:-14,y:2,air:0});
+  for(let i=0;i<12;i++){h.age=i*dt;h.z-=14*dt;pip.update(h,pair(),dt,{eye:{x:0,y:4,z:h.z+12}});}
+  pip.update(h,pair(),0,{eye:{x:7,y:2,z:h.z-1}});
+  assert.ok(face()>.45,`turned ${face()} to the lens`);
+});
+
 test('a print never catches him in the middle of a blink',()=>{
   const pip=makePip();
   for(let t=0;t<9;t+=.05){

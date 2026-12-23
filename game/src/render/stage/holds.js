@@ -104,7 +104,7 @@ export function makeHolds(site, bin, deep, castle, { fort, seed = 5 } = {}) {
       const hang = sling(f, s, [x, s.top + up, z], size, PAIRS);
       if (!hang) return holds.prop(s);
       lean++;
-      for (const h of lifter(f, x, s.top + up + 0.9 * k, z, site.lens(s.x, s.top, s.z) + 0.2 * (lean % 3 - 1), k)) hubs.push({ x: h[0], y: h[1], z: h[2], s: k * 0.95, w: 8 });
+      for (const h of lifter(deep(s.x, s.z), x, s.top + up + 0.9 * k, z, site.lens(s.x, s.top, s.z) + 0.2 * (lean % 3 - 1), k)) hubs.push({ x: h[0], y: h[1], z: h[2], s: k * 0.95, w: 8 });
       return undefined;
     },
 

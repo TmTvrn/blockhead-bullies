@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {ink,red,blue,gold} from '../../core/valley.js';
 import {clamp01} from '../../core/math.js';
+import {SHOUT} from '../../stage/crew/hires.js';
 import {makeMarks} from './marks.js';
 import {makeMotes,DOT,CUBE,GLASS} from './motes.js';
 import {makeBursts} from './burst.js';
@@ -33,15 +34,18 @@ export function makeFx(scene,{reduce=false}={}){
   // One blow, one star. A hit, a counter and a knock-out can all land on the same
   // spot at once, and only the greatest of them is drawn.
   const last={o:null,rank:0,x:0,y:0,z:0,at:-1,life:0};
-  function blow(rank,e,r,life,n=9,a=white,b=pink){
-    const fresh=last.o&&clock-last.at<.07&&hypot(e.x-last.x,e.y-last.y,e.z-last.z)<1.8;
-    if(fresh&&last.rank>rank)return null;
+  const fresh=e=>last.o&&clock-last.at<.07&&hypot(e.x-last.x,e.y-last.y,e.z-last.z)<1.8;
+  function claim(o,rank,e){
     // The pool hands shapes out again: only end the one it still is.
-    if(fresh&&last.o.kind==='star'&&last.o.life===last.life)last.o.live=false;
+    if(fresh(e)&&last.o!==o&&last.o.kind==='star'&&last.o.life===last.life)last.o.live=false;
+    last.o=o;last.rank=rank;last.x=e.x;last.y=e.y;last.z=e.z;last.at=clock;last.life=o.life;
+    return o;
+  }
+  function blow(rank,e,r,life,n=9,a=white,b=pink){
+    if(fresh(e)&&last.rank>rank)return null;
     const o=star(e.x,e.y,e.z,r,life,a,b,n);
     o.aim=facing(e.yaw||0);o.pull=1.2;
-    last.o=o;last.rank=rank;last.x=e.x;last.y=e.y;last.z=e.z;last.at=clock;last.life=life;
-    return o;
+    return claim(o,rank,e);
   }
   function shards(x,y,z,r,life,n,w=.05,a=white,b=pink){const o=cut('shards',x,y,z,r,life,a,b);o.n=some(n);o.w=w;return o;}
   function ring(x,y,z,r,life,w,a=white,b=pink){const o=cut('ring',x,y,z,r,life,a,b);o.w=w;return o;}
@@ -226,7 +230,7 @@ export function makeFx(scene,{reduce=false}={}){
       puffs(e.x,e.y-.3,e.z,3,2.2,.17,.32,white,0xffc2dd);
     },
     tug(e){shards(e.x,e.y,e.z,.6,.16,5,.035);},
-    yank(e){star(e.x,e.y,e.z,.85,.24);shards(e.x,e.y,e.z,1.6,.28,8,.06);thump(.18);},
+    yank(e){blow(2,e,.85,.24);shards(e.x,e.y,e.z,1.6,.28,8,.06);thump(.18);},
     slingPull(e){
       const k=e.power??.5,a=random()*TAU;
       const o=cut('shards',e.x+.9*sin(a),e.y+.3*random(),e.z+.9*cos(a),.3+.25*k,.16,random()<.5?pink:white,0,0);
@@ -287,6 +291,8 @@ export function makeFx(scene,{reduce=false}={}){
       ring(e.x,e.y,e.z,2.1,.5,.24).age=-.06;
       confetti(e.x,e.y,e.z,26,6.5);
     },
+    // He found what nobody was meant to find.
+    secret(e){on.bigMarble({...e,y:e.y+1});floorRing(e.x,e.y,e.z,2.4,.6,.28).hold=.5;},
     yarn(e){
       for(let i=0;i<some(12);i++){
         const a=i*.9,o=emit(DOT,i%3?pink:white,e.x+.62*sin(a),e.y-.4+i*.09,e.z+.62*cos(a),1.4*cos(a),1.1,-1.4*sin(a),.075,.5);
@@ -509,8 +515,9 @@ export function makeFx(scene,{reduce=false}={}){
     muncherDown(e){on.boom({...e,power:3.4});},
     oomSmile:quiet,
     // The Queen fights with her fan, and loses her hair, a shoe and the argument.
+    // What is left of her without it is the joke, so the star stays behind her.
     gust(e){const o=shards(e.x,e.y,e.z,2.4,.34,7,.1,white,gold);o.aim=facing(e.yaw||0);o.fan=1;puffs(e.x,ground(e),e.z,4,3.4,.24,.36);},
-    hairOff(e){star(e.x,e.y,e.z,1.1,.3,gold,red,10);chips(e.x,e.y,e.z,10,6,.18,[red,gold,red],null,ground(e,2),.9);thump(.2);},
+    hairOff(e){claim(star(e.x,e.y,e.z,1.9,.34,gold,red,12),4,e).pull=-1.1;chips(e.x,e.y,e.z,10,6,.18,[red,gold,red],null,ground(e,2),.9);thump(.2);},
     shoeOff(e){star(e.x,e.y,e.z,.6,.24,gold,white,8);puffs(e.x,ground(e),e.z,3,2.4,.18,.3);},
     queenDown(e){on.topple(e);star(e.x,e.y+1,e.z,2,.36,white,pink,13);},
     // The ending: he lands on a soft mountain, the chains go, the mountain wakes.
@@ -531,7 +538,7 @@ export function makeFx(scene,{reduce=false}={}){
       thump(.25);
     },
     // His own voice comes back out of the horn.
-    feedback(e){for(let i=0;i<3;i++){const o=box(e.x,e.y,e.z,1.1+.6*i,.4,.16,i%2?white:gold,0);o.r0=1.4;o.age=-i*.07;}star(e.x,e.y,e.z,1,.3,white,pink,10);const f=floorRing(e.x,ground(e,2.4),e.z,e.power||8,.5,.5,gold,white);f.r0=.1;f.hold=.5;thump(.3);},
+    feedback(e){for(let i=0;i<3;i++){const o=box(e.x,e.y,e.z,1.1+.6*i,.4,.16,i%2?white:gold,0);o.r0=1.4;o.age=-i*.07;o.pull=-1.2;}const f=floorRing(e.x,ground(e,2.4),e.z,e.power||8,.5,.5,gold,white);f.r0=.1;f.hold=.5;thump(.3);},
     ladder(e){puffs(e.x,e.y,e.z,3,2.2,.18,.3);},
     net(e){box(e.x,e.y+.05,e.z,1.05,.3,.18,gold,red,true);puffs(e.x,e.y,e.z,5,2.8,.2,.32);thump(.14);},
     hooded(e){star(e.x,e.y,e.z,1.1,.3,white,pink,10).hold=.5;thump(.2);},
@@ -585,7 +592,7 @@ export function makeFx(scene,{reduce=false}={}){
       puffs(e.x,y,e.z,9,5,.38,.46);crack(e.x,y,e.z,2.2,8,.1,1.2);
       box(e.x,y,e.z,2.2,.36,.26,white,gold,true);thump(.4);
     },
-    stun(e){star(e.x,e.y-.4,e.z,.95,.3,white,pink,10).hold=.5;},
+    stun(e){star(e.x,e.y-.4,e.z,.75,.24,white,pink,9).hold=.45;},
     buckle(e){
       const y=e.groundY??e.y;
       star(e.x,y+1,e.z,1.5,.32,white,pink,12);
@@ -656,16 +663,21 @@ export function makeFx(scene,{reduce=false}={}){
       }
     }
   }
-  // What the shouter shouts is the attack: three walls of sound on the floor.
+  // What the shouter shouts is the attack: walls of sound running down his lane,
+  // exactly as wide as it hurts.
   function shouts(stage){
     for(const f of stage.foes){
-      if(f.kind!=='oi'||f.phase!=='strike'||!(f.front>0))continue;
+      if(f.kind!=='oi'||f.phase!=='strike'||!(f.front>0)||f.front>=SHOUT.reach)continue;
+      const half=SHOUT.wide/2;
       for(let i=0;i<3;i++){
-        const r=f.front-i*.75;
+        const r=f.front-i*.75,w=.3-.07*i;
         if(r<.6)continue;
-        const l=cuts.low.flat(f.x,f.y+.04,f.z,f.yaw),w=.3-.07*i;
-        l.tint(ink);l.arc(r-w-.05,r+.05,PI/2-.44,PI/2+.44);
-        l.tint(i?gold:white);l.arc(r-w,r,PI/2-.42,PI/2+.42);
+        const l=cuts.low.flat(f.x,f.y+.04,f.z,f.yaw);
+        for(let pass=0;pass<2;pass++){
+          const e=pass?0:.05;
+          l.tint(pass?(i?gold:white):ink);
+          l.quad(-half-e,r-w-.3-e,-half-e,r-.3+e,0,r+e,0,r-w-e);l.quad(0,r-w-e,0,r+e,half+e,r-.3+e,half+e,r-w-.3-e);
+        }
       }
     }
   }

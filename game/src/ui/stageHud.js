@@ -77,7 +77,7 @@ export function makeStageHud(host, { device = 'keys', release, reduce = false, r
     onAction: null, onTakeover: null, onExit: null, onSound: null,
   };
   const takeover = () => api.onTakeover?.();
-  const cards = makeCards({ board, plan: () => S, art, paper, animate, reduce, play, onPlay: takeover });
+  const cards = makeCards({ board, plan: () => S, art, paper, animate, reduce, onPlay: takeover });
   const sheets = makeSheets(root, { plan: () => S, grain, art, animate, reduce, play, device: now, release, api });
 
   const changed = (name, value) => {

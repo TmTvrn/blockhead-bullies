@@ -18,7 +18,7 @@ export function cardLines({ title = '', sub = '', act, small }) {
 
 const LOUD = [[IVORY, INK], [PINK, IVORY], [GOLD, INK]];
 
-export function makeCards({ board, plan, art, paper, animate, reduce, play, onPlay }) {
+export function makeCards({ board, plan, art, paper, animate, reduce, onPlay }) {
   const box = el('div', 'cards', board);
   const reel = el('div', 'reel', board);
   box.setAttribute('aria-live', 'polite');
@@ -185,7 +185,7 @@ export function makeCards({ board, plan, art, paper, animate, reduce, play, onPl
       if (!card) return;
       const { H, tall } = plan();
       if (card.tear) wipe();
-      if (card.kind === 'title' || card.kind === 'card') place(card.text || card.title, card.sub, { h: size(card.text || card.title), x: 60, y: tall ? H * 0.6 : H * 0.56, hold: (card.seconds || 0) * 1000, low: true });
+      if (card.kind === 'title' || card.kind === 'card') place(card.text || card.title, card.sub, { h: size(card.text || card.title), x: 60, y: card.high ? H * 0.13 : tall ? H * 0.6 : H * 0.56, hold: (card.seconds || 0) * 1000, low: true });
       else if (card.kind === 'word') {
         const { W } = plan();
         const c = twin(shout(card.text, turn++));
@@ -222,7 +222,6 @@ export function makeCards({ board, plan, art, paper, animate, reduce, play, onPl
       const sub = c.under || c.top;
       if (c.act) place(c.main, sub, { ...lane, hold: 1700 });
       else place(c.main, sub, { h: tall ? 140 : 170, x: tall ? 40 : 70, y: tall ? H * 0.52 : H * 0.6, hold: 2600, low: true });
-      play('uiSlam');
     },
     // Up while the camera goes round him, gone before he swings.
     async villain(data) {

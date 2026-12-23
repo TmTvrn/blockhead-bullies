@@ -21,6 +21,9 @@ const within = (o, parent) => {
   return false;
 };
 
+// A machine that is all chain and girder is known by who drives it.
+const DRIVER = { crane: 'nut' };
+
 const kept = new WeakMap();
 
 // One set per renderer, shared by the title, the HUD and the pages.
@@ -52,7 +55,7 @@ export function makeStickers(renderer) {
 
   const api = {
     pip: (mood, size = 'face') => people.pip(mood, ...SIZES[size]),
-    foe: (kind, mood = 'ready', size = 'face') => people.foe(kind, mood, ...SIZES[size]),
+    foe: (kind, mood = 'ready', size = 'face') => people.foe(DRIVER[kind] || kind, mood, ...SIZES[size]),
     burst,
     // Where his crown sits in that picture, in shares of its height from the
     // middle, and how far his head is tipped.

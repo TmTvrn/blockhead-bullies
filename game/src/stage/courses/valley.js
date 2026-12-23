@@ -144,7 +144,9 @@ function cranes({
   way(30, 10, -158, { yaw: -0.2, pitch: 0.44, dist: 13.4 });
   lawn(30, 10, -158, 16, 14, 6, 3);
   bell(27, 10, -154.6, 28.4, -155.6, E, 'cranes');
-  foe('boing', 34, 10, -161);
+  // The one with the ladder is off the way: whoever wakes up here has other plans.
+  foe('oi', 24.5, 10, -162.5, { sight: 7.4 });
+  sign('clap', 'Clap his shout back', 22.8, 10, -159.6, { r: 7, foe: 'oi' });
   decor('blossom', 24.6, 10, -162, 1.1);
 
   // One hook over a lawn, two over nothing, and from the second one up to a
@@ -288,6 +290,8 @@ function works({
   stone(-19, 26.6, -261.6, 13, 11, 10, 0.8);
   bell(-14.6, 26.6, -261, -16.6, -261, W, 'stairs');
   yarn(-14, 26.6, -265);
+  foe('conk', -19.4, 26.6, -265.2, { sight: 8, tier: 1 });
+  sign('punch', 'Punch the ball', -23.6, 26.6, -260.4, { r: 8, foe: 'conk' });
   way(-19, 26.6, -260, { lift: 0, dist: 13.2 });
 
   // The same blocks with nothing under them. And others, that only show in the
@@ -389,6 +393,8 @@ function haul({
   way(94, 26, -368, { yaw: 0, pitch: 0.4, dist: 14, kill: 11 });
   lawn(98, 26, -368, 14, 12, 5, 2);
   bell(102.4, 26, -365, 100.4, -365.4, N, 'haul');
+  foe('yoink', 95, 26, -371, { sight: 7.4, tier: 1 });
+  sign('grab', 'Pull the net over him', 92.6, 26, -367, { r: 8, foe: 'yoink' });
   mover(98, 26, -376.2, 4.4, 4.4, [[98, 26, -376.2], [98, 38, -384.6]], 2.8, { wake: true, role: 'lift' });
   thing('winch', 98, 26, -376.2, { role: 'lift', index: 0 });
   way(98, 27, -375, { pitch: 0.36 });
@@ -486,9 +492,13 @@ function haul({
   trail(-38, 46.4, -591, -38, 46.4, -597, 3, -0.4);
   hang('chain');
   way(-38, 43, -600);
-  lawn(-38, 43.4, -609, 12, 11, 4, 1.6);
+  lawn(-38, 43.4, -608.4, 18, 13, 4.6, 2);
   way(-38, 43.4, -608, { pitch: 0.28 });
   bell(-42, 43.4, -607.4, -40, -606.8, N, 'lastSling');
+  // Two of the new ones, well off the yarn: between the posts a fist holds on
+  // to that and nothing else.
+  foe('oi', -31, 43.4, -610.4, { sight: 9 });
+  foe('yoink', -45, 43.4, -611, { sight: 10 });
   const land = polar(-64, 78, -21);
   gate(-38, 43.4, -611, atan2(land.x + 38, land.z + 611), { x: land.x, y: land.y, z: land.z }, { arc: 11, time: 2.6 });
 }
@@ -531,7 +541,7 @@ function climb({ course, hang, put, solid, gem, way, act, hum, scene }) {
   slab('lawn', -64, 78, -21, 14, 12, 5);
   toll('overhang', -66, 81, -21, -64, 79, E);
   for (const d of [-65.6, -64, -62.4]) bead(d, 78, -21);
-  add('foes', -61.6, 75, -21, { kind: 'boing', quick: 1.15 });
+  add('foes', -61.6, 75, -21, { kind: 'conk' });
 
   // Every idea once more, at double speed. Sleepy first, as at the start.
   slab('stone', -53, 77, -16.4, 9, 8, 4);
@@ -575,7 +585,7 @@ function climb({ course, hang, put, solid, gem, way, act, hum, scene }) {
       r: 7, yaw: at.a, foes: [add('foes', -4.4, 72.8, -6, { kind: 'blockade', rush: true, sight: 10 })], hums: [hum(at.x, at.y, at.z, { held: 'scene' })],
     });
   }
-  add('foes', 2.6, 71, -6, { kind: 'achoo', sight: 14, volley: 2, pause: 1.2 });
+  add('foes', 1.6, 71, -6, { kind: 'oi', sight: 10 });
   // Behind the portrait of the Queen.
   slab('stone', 14, 71, -6, 7, 7, 4, { role: 'wardrobe' });
   add('grips', 9.4, 71.6, -2.4, { kind: 'grip', style: 'float' });

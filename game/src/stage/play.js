@@ -73,10 +73,10 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
   // The next clip of the trailer, on the beat of a cut.
   function cut() {
     const next = reel.take();
-    const { clip } = next;
-    if (next.lost && stage) return;
-    ({ stage } = next);
-    pilot = clip.rest !== undefined || !next.pilot ? { read: () => quiet } : next.pilot;
+    if (next.lost) return;
+    const { clip, run } = next;
+    ({ stage } = run);
+    pilot = run;
     ({ course, view } = film.places[clip.mode || 'valley']);
     lag = 0;
     lost = false;
@@ -98,10 +98,11 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     ended = over = true;
   }
 
-  // The crew of a full run: every one gets his picture once.
-  function watch() {
+  // The crew of a full run: every one gets his picture once. Some wait for
+  // something to happen, the others look around once a frame.
+  function watch(e) {
     if (director.on) return;
-    const i = cues.findIndex((c) => c.ready(stage));
+    const i = cues.findIndex((c) => (e ? c.on === e.type || c.on === `${e.type}/${e.kind}` : !c.on) && (!c.ready || c.ready(stage)));
     if (i < 0) return;
     const [clip] = cues.splice(i, 1);
     director.play(clip, stage);
@@ -161,6 +162,7 @@ export function makePlay({ renderer, audio, hud, input, reduce = false, onExit }
     if (KEEP.has(e.type) && kept()) keep(id, course, stage);
     // Whoever sends an event may bring the picture for it along.
     if (e.moment && e.type !== 'entrance' && !reduce) director.play(e.moment, stage);
+    if (cues.length) watch(e);
     if (e.type === 'act' && course.acts[e.power] && !course.acts[e.power].boss) {
       const a = course.acts[e.power];
       hud.card({ title: a.title, sub: a.sub });

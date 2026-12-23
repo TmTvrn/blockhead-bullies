@@ -45,7 +45,8 @@ export const legs = [
     yield* p.walk(0, -95.4);
     yield* p.leap(0, -100.4);
     yield* p.sling(p.s.gates[0]);
-    yield* p.clear(34, -161, 5);
+    p.mark('oi');
+    yield* p.fool('oi', 24.5, -162.5);
   },
   function* row(p) {
     p.mark('hook row');
@@ -130,6 +131,8 @@ export const legs = [
     yield* p.flipTo(-17, -254.6, 1);
     yield* p.flipTo(-21.2, -254.6, 0);
     yield* p.leap(-20.6, -259, { still: true });
+    p.mark('conk');
+    yield* p.fool('conk', -19.4, -265.2);
   },
   function* bridge(p) {
     p.mark('clap bridge');
@@ -185,6 +188,8 @@ export const legs = [
   },
   function* saws(p) {
     const { s, h } = p;
+    p.mark('yoink');
+    yield* p.fool('yoink', 95, -371);
     p.mark('all aboard');
     yield* p.walk(98, -372.4);
     yield* p.lift(s.movers.filter((m) => m.role === 'lift')[0]);
@@ -236,12 +241,16 @@ export const legs = [
     yield* p.hooks([8, 9, 10].map((i) => hold(p, i)), -38, -607, { up: true });
   },
   function* sling(p) {
+    p.mark('oi and yoink');
+    yield* p.fool('oi', -31, -610.4);
+    yield* p.fool('yoink', -45, -611);
     p.mark('second sling');
     yield* p.sling(p.s.gates[1]);
   },
   function* climb(p) {
+    p.mark('conk again');
+    yield* p.fool('conk', ...round(-61.6, 75));
     p.mark('sleepy again');
-    yield* p.clear(...round(-61.6, 75), 3);
     yield* p.hopOn(kind(p, 'boing', (f) => f.sleep).at(-1), ...round(-54, 77));
     p.mark('clap corner');
     yield* p.walk(...round(-51.4, 76.8));
@@ -264,7 +273,9 @@ export const legs = [
     p.mark('last hook');
     yield* p.walk(...round(-21.4, 74.4));
     yield* p.hooks([hold(p, 11)], ...round(-7, 73));
-    p.mark('door and nose');
+    p.mark('door and horn');
+    yield* p.fool('blockade', ...round(-4.4, 72.8));
+    yield* p.fool('oi', ...round(1.6, 71));
     yield* p.clear(...round(-2, 72), 9);
     if (p.show) {
       p.mark('wardrobe');

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCourse } from '../src/stage/course.js';
 import { courseKit } from '../src/stage/courseKit.js';
+import { buildCity } from '../src/stage/courses/city.js';
 import { buildIsles } from '../src/stage/courses/isles.js';
 import { Pilot } from '../src/stage/pilot.js';
 import { Stage } from '../src/stage/stage.js';
@@ -65,4 +66,11 @@ test('the mast line carries him from Sawtooth to the Boiler, which no tour does'
   }
   assert.ok(p.done && s.hero.state === 'ground' && s.hero.x > 31, `${s.hero.state} at ${s.hero.x.toFixed(1)}`);
   assert.equal(s.stats.falls, 0);
+});
+
+test('a place off the rails has one camera zone, and the light and its name go by that', () => {
+  for (const { roam, rules, acts, dawn } of [buildIsles(), buildCity()]) {
+    assert.equal(roam.zones.length, rules.places.length);
+    assert.equal(acts.length, rules.places.length + (dawn || 0));
+  }
 });

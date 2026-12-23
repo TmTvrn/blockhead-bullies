@@ -1,4 +1,5 @@
 import { LAUGH } from '../../stage/beats.js';
+import { compile } from './notation.js';
 import { makePlayer } from './player.js';
 import { PIECES } from './score/index.js';
 
@@ -41,6 +42,7 @@ const STINGS = {
 
 export function makeMusic(ctx, out) {
   const player = makePlayer(ctx, out, PIECES);
+  const unread = Object.values(PIECES);
   let scene = null, timer = 0;
   // Who walked in last, until when the Queen has the floor, and whether the King is gone.
   let who = null, guest = 0, over = false;
@@ -60,7 +62,11 @@ export function makeMusic(ctx, out) {
   }
   function start() {
     // Frames stop when the tab is busy; the band must not.
-    if (!timer) timer = setInterval(player.tick, 110);
+    if (!timer) timer = setInterval(() => {
+      player.tick();
+      // Reading a score takes a frame. Read them all early, one at a time.
+      if (unread.length) compile(unread.shift());
+    }, 110);
   }
 
   return {

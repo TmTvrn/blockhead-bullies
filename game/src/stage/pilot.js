@@ -12,6 +12,9 @@ const spot = {};
 const UP = new Set(['grip', 'hook', 'cable']);
 // How far he stays off a boss who is busy.
 const ROUND = { spin: 5.6, tantrum: 7, wind: 4.6 };
+// The new hires fall for a bit of patience: how far off he waits for each.
+const HIRE = { oi: 5.6, conk: 5.2, yoink: 2.8 };
+const FOOLED = new Set(['stun', 'returned', 'hooded', 'down']);
 const NONE = { x: 0, z: 0, jump: false, jumpHeld: false, hand: false, handHeld: false, clap: false };
 
 export class Pilot {
@@ -282,6 +285,87 @@ export class Pilot {
       foe = left()[0];
     }
     yield* this.wait(0.25);
+  }
+
+  // One of the three, or somebody next to them: his own shout, ball or net first,
+  // fists for what is left. With nobody watching the fists have to do.
+  * fool(kind, x, z, limit = 9) {
+    const { s } = this;
+    const foe = this.foe(kind, x, z, 2);
+    if (!foe) return;
+    const far = HIRE[kind];
+    const end = s.time + (this.show && far ? limit : 0);
+    const out = () => foe.dead || foe.doomed;
+    while (!out() && !FOOLED.has(foe.phase) && s.time < end) {
+      if (!this.answer() && !this.react()) {
+        const d = this.gap(foe);
+        if (d > far + 0.4) this.stalk(foe);
+        else if (d < far - 0.6) this.retreat(foe, 0.8);
+        else this.face(foe);
+      }
+      yield;
+    }
+    // Under his own net he does not need any help.
+    while (!out() && foe.phase === 'hooded') {
+      if (!this.answer() && !this.react() && this.gap(foe) < 2.4) this.retreat(foe);
+      yield;
+    }
+    const fight = this.duel(foe, out);
+    while (!fight.next().done) {
+      this.answer();
+      yield;
+    }
+    yield* this.wait(0.25);
+  }
+
+  // One small step is enough to turn round.
+  face(o) {
+    const { h } = this;
+    const d = this.gap(o) || 1;
+    if (sin(h.yaw) * (o.x - h.x) + cos(h.yaw) * (o.z - h.z) < 0.96 * d) this.to(o.x, o.z, 0.32);
+  }
+
+  // Shouts are clapped back, balls punched back, nets stepped round and pulled.
+  answer() {
+    const { s, h, keys } = this;
+    const free = h.state === 'ground' || h.state === 'air';
+    for (const f of s.foes) {
+      if (!HIRE[f.kind] || f.dead || f.doomed || !free || h.carry) continue;
+      const d = this.gap(f);
+      const { phase, p } = f;
+      if (f.kind === 'oi' && phase === 'strike') {
+        const along = (h.x - f.x) * sin(f.yaw) + (h.z - f.z) * cos(f.yaw);
+        if (d > 9.6 || along < f.front - 0.4 || along - f.front > 2.4 || h.clapWait > 0) continue;
+        keys.clap = true;
+        keys.hand = false;
+        return true;
+      }
+      if (f.kind === 'conk' && phase === 'strike' && hypot(f.aim.x - h.x, f.aim.z - h.z) < 1.6) {
+        // It comes from above: too early and the fist goes under it.
+        this.face(f);
+        if (p > 0.5 && s.time > (this.tried || 0)) {
+          this.tried = s.time + 0.07;
+          keys.hand = true;
+        }
+        return true;
+      }
+      if (f.kind !== 'yoink') continue;
+      const net = f.ahead(2.7);
+      if ((phase === 'wind' && p > 0.6 || phase === 'strike') && hypot(net.x - h.x, net.z - h.z) < 2) {
+        const c = cos(f.yaw);
+        const n = sin(f.yaw);
+        let k = (h.x - f.x) * c - (h.z - f.z) * n >= 0 ? 1 : -1;
+        if (!this.ground(h.x + c * k * 1.8, h.z - n * k * 1.8)) k = -k;
+        this.push(c * k, -n * k);
+        return true;
+      }
+      if (phase === 'recover' && d < 5) {
+        this.to(f.grab.x, f.grab.z, 0.5);
+        keys.hand = s.focus === f.grab;
+        return true;
+      }
+    }
+    return false;
   }
 
   // A blow is coming that a clap would stop.

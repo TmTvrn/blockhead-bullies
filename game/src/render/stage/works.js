@@ -69,7 +69,7 @@ export function makeWorks(ctx) {
     const u = [(b.x - a.x) / l, (b.z - a.z) / l];
     const f = bin((a.x + b.x) / 2, (a.z + b.z) / 2);
     f.truss(P.red, [a.x - u[0] * 4, y + 0.9, a.z - u[1] * 4], [b.x + u[0] * 4, y + 0.9, b.z + u[1] * 4], 1.7, { bay: 2.4, web: P.redDeep });
-    for (const [q, k] of [[a, -2.5], [b, 2.5]]) for (const h of lifter(f, q.x + u[0] * k, y + 3.4, q.z + u[1] * k, 0.2 * k, 1.1)) holds.hubs.push({ x: h[0], y: h[1], z: h[2], s: 1, w: 8 });
+    for (const [q, k] of [[a, -2.5], [b, 2.5]]) for (const h of lifter(inBlock(false)(q.x, q.z), q.x + u[0] * k, y + 3.4, q.z + u[1] * k, 0.2 * k, 1.1)) holds.hubs.push({ x: h[0], y: h[1], z: h[2], s: 1, w: 8 });
   };
   for (const row of rows) {
     if (row.length < 2) {

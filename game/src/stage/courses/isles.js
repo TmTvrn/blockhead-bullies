@@ -25,15 +25,14 @@ export function buildIsles() {
   course.bells.forEach((b, i) => {
     course.marks[b.name] = { ...b.spawn, bell: i };
   });
-  // North is up, nearly always. Each place only says how much of it he needs to see.
+  // North is up, nearly always. Each place says how much of it he needs to see.
+  // One zone for one place, in the same order.
   const zones = [
     { x: 0, y: 0, z: -4, r: 17, pitch: 0.46, dist: 13.4 },
     { x: 0, y: 3, z: -42, r: 14, pitch: 0.47, dist: 14.4, kill: 15 },
     { x: -38, y: 3, z: -56, r: 16, pitch: 0.48, dist: 14.4, kill: 15 },
-    { x: 39, y: 3, z: -43, r: 9, pitch: 0.49, dist: 14.4 },
     // From the side, or the presses stand in front of him.
-    { x: 40, y: 3, z: -58, r: 9, yaw: 0.62, pitch: 0.48, dist: 14.4 },
-    { x: 40, y: 3, z: -78, r: 11, pitch: 0.49, dist: 14.4 },
+    { x: 38, y: 3, z: -58, r: 17, yaw: 0.45, pitch: 0.49, dist: 14.4 },
     { ...TOP, r: 13, pitch: 0.5, dist: 15.6 },
   ];
   course.roam = { yaw: 0, pitch: 0.47, dist: 14, kill: 11, hold: 2.6, zones };
