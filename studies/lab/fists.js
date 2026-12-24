@@ -4,6 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../common/pbr.js';
 import { ball, melt, mesh, rod } from '../hero/solid.js';
+import { LIGHT, chrome, lampLit } from './light.js';
 import { mist } from './mist.js';
 import { SHOT, ray } from './place.js';
 
@@ -26,7 +27,7 @@ const dip = (folds, x, y) => {
     }
     // Two round fingers side by side: steep at the fold, level where the finger is thickest.
     const u = max(0, 1 - best / (wide * 2.7));
-    s = max(s, deep * (0.62 * (1 - Math.sqrt(1 - min(0.98, u * u))) + (wide > 0.1 ? 0.05 : 0.0) * exp(-best / (wide * 0.3))));
+    s = max(s, deep * (0.62 * (1 - Math.sqrt(1 - min(0.72, u * u))) + (wide > 0.1 ? 0.012 : 0.0) * exp(-best / (wide * 0.3))));
   }
   return s;
 };
@@ -43,6 +44,7 @@ const FISTS = [
   {
     // His left fist, right in front of us.
     at: [955, 331, 6.3],
+    move: [1, 4.5],
     folds: [
       { wide: 0.13, pts: 9, line: [[986, 264, 0], [980, 284, 0.1], [968, 314, 0.2], [946, 342, 0.24], [921, 362, 0.26]] },
       { wide: 0.13, pts: 10, line: [[1032, 298, 0], [1026, 318, 0.1], [1015, 350, 0.2], [990, 383, 0.24], [958, 399, 0.26], [930, 400, 0.26]] },
@@ -97,19 +99,19 @@ function vinyl(folds, grain, k, glints) {
             const a = line[i];
             return `b=vec2(${f(q[0] - a[0])},${f(q[1] - a[1])});d=p-vec2(${f(a[0])},${f(a[1])});t=clamp(dot(d,b)/dot(b,b),0.,1.);e=length(d-b*t);if(e<n){n=e;g=mix(${f(a[2])},${f(q[2])},t);}`;
           })
-          .join('')}s=max(s,smoothstep(.0,.16,g)*exp(-n*${f(46 / k)}));w=max(w,smoothstep(.0,.2,g)*exp(-n*${f(8 / k)}));}`,
+          .join('')}s=max(s,smoothstep(.0,.16,g)*exp(-n*${f(34 / k)}));w=max(w,smoothstep(.0,.2,g)*exp(-n*${f(8 / k)}));}`,
     )
     .join('\n')}return vec2(s,w);}float fold(vec2 p){return fold2(p).x;}`;
   m.onBeforeCompile = (s) => {
     s.vertexShader = 'varying vec3 vO,vN0;varying mat3 vTo;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;vN0=normal;vTo=normalMatrix;');
-    s.fragmentShader = (`varying vec3 vO,vN0;varying mat3 vTo;float gFold,gSoft;${NOISE}${near}\n` + s.fragmentShader)
+    s.fragmentShader = (`varying vec3 vO,vN0;varying mat3 vTo;float gFold,gSoft;vec2 both0;${NOISE}${LIGHT}${near}\n` + s.fragmentShader)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float front=smoothstep(-.1,.25,vN0.z);vec2 both=fold2(vO.xy)*front;gFold=both.x;gSoft=both.y;
+        float front=smoothstep(-.1,.25,vN0.z);both0=fold2(vO.xy);vec2 both=both0*front;gFold=both.x;gSoft=both.y;
         vec3 mp=vO*${f(3 / k)};float cloud=fbm(mp),speck=smoothstep(.80,.86,n3(vO*${f(34 / k)}))*smoothstep(.55,.7,cloud);
-        diffuseColor.rgb*=.93+.14*cloud;diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.36,.38),gFold*.8);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.28,.30),speck*.4);
+        diffuseColor.rgb*=.93+.14*cloud;diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.44,.46),gFold*.8);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.28,.30),speck*.12);
         // Light sinks in and comes out again: the shaded side stays warm.
         diffuseColor.rgb*=mix(vec3(1.),vec3(1.0,.94,.98),smoothstep(.2,-.6,vN0.y));`,
       )
@@ -119,10 +121,10 @@ function vinyl(folds, grain, k, glints) {
         vec2 al=vec2(${f(grain[0])},${f(grain[1])}),ac=vec2(-al.y,al.x);vec2 q=vec2(dot(vO.xy,al),dot(vO.xy,ac));
         float where=smoothstep(.45,.68,n3(vec3(q*${f(2.6 / k)},3.)))*front;
         vec3 a=vec3(q.y*${f(44 / k)},q.x*${f(7 / k)},1.),c=vec3(q.y*${f(13 / k)},q.x*${f(30 / k)},5.);
-        float n0=n3(a),n1=n3(c);vec2 g=vec2(n3(a+vec3(.3,0.,0.))-n0,0.)*.09+vec2(0.,n3(c+vec3(0.,.3,0.))-n1)*.06;
+        float n0=n3(a),n1=n3(c);vec2 g=vec2(n3(a+vec3(.3,0.,0.))-n0,0.)*.05+vec2(0.,n3(c+vec3(0.,.3,0.))-n1)*.03;
         vec3 t=vec3(al*g.y+ac*g.x,0.)*where;
         // The sharp heart of a fold.
-        float h=${f(0.012 * k)};vec2 fg=vec2(fold(vO.xy+vec2(h,0.)),fold(vO.xy+vec2(0.,h)))-gFold/max(front,.01);t+=vec3(fg*front,0.)*.5;
+        float h=${f(0.012 * k)};vec2 fx=fold2(vO.xy+vec2(h,0.))-both0,fy=fold2(vO.xy+vec2(0.,h))-both0;t+=vec3(vec2(fx.x,fy.x)*.16+vec2(fx.y,fy.y)*1.5,0.)*front;
         vec3 b_=vec3((n3(vO*${f(5 / k)}+vec3(.3,0.,0.))-n3(vO*${f(5 / k)})),(n3(vO*${f(5 / k)}+vec3(0.,.3,0.))-n3(vO*${f(5 / k)})),0.)*.10;t+=b_;
         normal=normalize(normal+vTo*t);}`,
       )
@@ -132,10 +134,22 @@ function vinyl(folds, grain, k, glints) {
     // Sharp little lamps in the glossy skin, broken by the stretch lines; lime from the pool below; a bright skin line.
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{vec3 nw=inverseTransformDirection(normal,viewMatrix),nb=inverseTransformDirection(normalize(vTo*normalize(vO*vec3(1.,1.15,.9))),viewMatrix);float nv=clamp(dot(normalize(vTo*vN0),normalize(vViewPosition)),0.,1.);
       vec2 al=vec2(${f(grain[0])},${f(grain[1])}),ac=vec2(-al.y,al.x);vec3 l=vec3(0.);float fr=smoothstep(0.,.2,vN0.z);
-      ${glints.map(([x, y, a, b, c, streak]) => `{vec2 q=vO.xy-vec2(${f(x)},${f(y)});q=vec2(dot(q,al),dot(q,ac))/vec2(${f(a)},${f(b)});float br=${streak ? `mix(1.,smoothstep(.40,.75,n3(vec3(dot(vO.xy,ac)*${f(16 / k)},dot(vO.xy,al)*${f(62 / k)},2.))*.6+n3(vO*${f(24 / k)})*.4),${f(streak)})` : '1.'};l+=vec3(1.,.97,.98)*exp(-dot(q,q))*br*${f(c)};}`).join('')}
-      outgoingLight=outgoingLight*.86+diffuseColor.rgb*vec3(.23,.19,.18)*(1.-gFold*.7);outgoingLight+=l*fr*(1.-gFold);
-      float low=smoothstep(-.30,-.95,nb.y);outgoingLight=mix(outgoingLight,outgoingLight*vec3(.95,.96,.30)+vec3(.07,.09,.0),low*.75*(1.-gFold*.5));
-      outgoingLight+=mix(vec3(1.,.96,1.),vec3(.95,1.,.25),smoothstep(.1,-.5,nb.y))*pow(1.-nv,5.)*.55;}
+      ${glints.map(([x, y, a, b, c, streak]) => `{vec2 q=vO.xy-vec2(${f(x)},${f(y)});q=vec2(dot(q,al),dot(q,ac))/vec2(${f(a)},${f(b)});float br=${streak ? `mix(1.,smoothstep(.40,.75,n3(vec3(dot(vO.xy,ac)*${f(22 / k)},dot(vO.xy,al)*${f(95 / k)},2.))*.6+n3(vO*${f(24 / k)})*.4),${f(streak)})` : '1.'};l+=vec3(1.,.97,.98)*exp(-dot(q,q)*1.7)*br*${f(c)};}`).join('')}
+      vec3 ve=normalize(cameraPosition-vWorld),ns=normalize(mix(nb,nw,.55));
+      // Skin that light sinks into: a wide soft light from the front and above, warm where it turns away.
+      float wrap=clamp(dot(ns,normalize(vec3(-.28,.62,.74)))*.62+.38,0.,1.),sky=.5+.5*nw.y;
+      vec3 skin=diffuseColor.rgb*vec3(1.02,1.0,.97);
+      vec3 c=skin*(vec3(.20,.18,.18)+vec3(.80,.77,.77)*wrap*wrap+vec3(.10,.10,.20)*sky*sky);
+      c*=mix(vec3(1.),vec3(.60,.50,.50),gSoft*.75);c*=mix(vec3(1.),vec3(.34,.27,.24),gFold*.8);
+      // Lime from below comes through the edge of it.
+      float low=smoothstep(-.35,-.95,nb.y),pool=clamp(limeOn(vWorld,nw)*1.6,0.,1.);
+      c=mix(c,c*vec3(1.02,1.08,.20)+vec3(.16,.20,.01)*(.5+pool),low*.80*(1.-gFold*.4));
+      c+=vec3(.66,.74,.10)*pow(1.-nv,2.6)*smoothstep(-.1,-.7,nb.y)*1.0;
+      // The lamp behind: a bright, slightly violet edge; a rosy one on the side of the floor.
+      c+=vec3(1.05,.98,1.35)*lampRim(vWorld,nb,ve,2.8)*1.7;
+      c+=vec3(.95,.52,.62)*pow(1.-nv,3.)*smoothstep(.1,.8,nb.x)*.55;
+      c+=skin*vec3(.55,.60,.95)*lampOn(vWorld,nb)*.55;
+      outgoingLight=c+l*fr*(1.-gFold)*vec3(1.05,1.03,1.);}
       #include <opaque_fragment>`);
     mist(s);
   };
@@ -147,7 +161,8 @@ export function makeFists() {
   const root = new T.Group(),
     steel = new T.MeshStandardMaterial({ color: '#b3a6ae', metalness: 1, roughness: 0.2, envMapIntensity: 1.7, emissive: '#4a3d48', emissiveIntensity: 0.22 }),
     pink = new T.MeshPhysicalMaterial({ color: '#ea0880', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
-  for (const m of [steel, pink]) m.onBeforeCompile = (s) => mist(s);
+  for (const m of [steel, pink]) m.onBeforeCompile = (s) => (mist(s), lampLit(s));
+  steel.onBeforeCompile = (s) => (mist(s), chrome(s));
   steel.customProgramCacheKey = () => 'cuff-steel';
   pink.customProgramCacheKey = () => 'cuff-pink';
   const all = FISTS.map((o, n) => {
@@ -184,7 +199,7 @@ export function makeFists() {
       root.visible = on;
       if (!on) return;
       all.forEach(({ g, o }, i) => {
-        const p = ray(...o.at);
+        const p = ray(o.at[0] + (o.move?.[0] ?? 0), o.at[1] + (o.move?.[1] ?? 0), o.at[2]);
         g.up.set(0, 1, 0);
         g.position.copy(p);
         g.lookAt(eye);

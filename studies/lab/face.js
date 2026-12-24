@@ -81,7 +81,7 @@ export function makeFace({ P, V, MID: middle, FAR, add, turned, stand, cross, vi
         l+=vec3(.70,.80,1.)*(.8*spotA(pix,vec2(787.,250.),-1.0,vec2(7.,1.8))+.28*spotA(pix,vec2(790.,232.),1.0,vec2(20.,6.)));
         l+=vec3(.62,.52,.60)*.42*spotA(pix,vec2(682.,241.),.42,vec2(24.,2.2))+vec3(.42,.46,.62)*.16*spotA(pix,vec2(678.,205.),-.4,vec2(40.,13.))*brush;
         l+=vec3(.9,.03,.32)*(.26*spotA(pix,vec2(622.,206.),-.75,vec2(30.,7.))+.20*spotA(pix,vec2(640.,196.),-.5,vec2(12.,5.))+.16*spotA(pix,vec2(596.,240.),-1.2,vec2(24.,7.)));
-        l+=vec3(.35,.55,.02)*(.42*spotA(pix,vec2(618.,346.),.75,vec2(9.,2.4))+.07*spotA(pix,vec2(640.,335.),.7,vec2(40.,16.))+.05*spotA(pix,vec2(745.,364.),-.2,vec2(40.,9.)));
+        l+=vec3(.35,.55,.02)*(.42*spotA(pix,vec2(618.,346.),.75,vec2(9.,2.4)));
         l+=vec3(.55,.5,.6)*.35*spotA(pix,vec2(648.,353.),-.2,vec2(5.,2.4));
         l*=(1.-line)*(1.-gEye)*front*(1.-.9*ringE);
         // Dust and hairlines.
@@ -95,7 +95,7 @@ export function makeFace({ P, V, MID: middle, FAR, add, turned, stand, cross, vi
       .replace('#include <opaque_fragment>', `{float nv=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);vec3 up_=inverseTransformDirection(normal,viewMatrix);
         // Not all of the hall: a dark sheen in the middle, the cool lamp behind him along the top, a little lime below.
         vec3 own=totalEmissiveRadiance+totalDiffuse;outgoingLight=mix(own+max(outgoingLight-own,0.)*.09,own*1.12,gEye);
-        outgoingLight+=vec3(.62,.72,1.)*pow(1.-nv,3.2)*smoothstep(-.1,.75,up_.y+up_.x*.35)*.95+vec3(.28,.24,.32)*pow(1.-nv,4.)*.35+vec3(.30,.42,.02)*pow(1.-nv,3.)*smoothstep(-.35,-.95,up_.y)*.30;outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.34,.30,.34))),.75*(1.-gEye)*smoothstep(.2,-.3,up_.y));}
+        outgoingLight+=vec3(.62,.72,1.)*pow(1.-nv,3.2)*smoothstep(-.1,.75,up_.y+up_.x*.35)*.95+vec3(.28,.24,.32)*pow(1.-nv,4.)*.35+vec3(.30,.42,.02)*pow(1.-nv,3.5)*smoothstep(-.45,-.95,up_.y)*.20;outgoingLight=mix(outgoingLight,vec3(dot(outgoingLight,vec3(.34,.30,.34))),.75*(1.-gEye)*smoothstep(.2,-.3,up_.y));}
         #include <opaque_fragment>`);
     mist(s);
   };

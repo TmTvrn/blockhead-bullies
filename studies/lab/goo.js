@@ -47,7 +47,7 @@ function makePool(mist, rings, domes) {
     n = domes.value.length,
     more = `uniform vec4 domes[${n}];`;
   const m = slime({
-    mist, light: 0.20, thin: 0.10, top: 0, strip: 0.12, scale: 0.62, depth: 0.9, veins: 0.55, beads: 0.7, beadScale: 2.1, bump: 0.045, rough: 0.12, envMapIntensity: 0.5, shine: 0.45, flow: [0.07, 0, 0.12],
+    mist, light: 0.20, thin: 0.10, top: 0, strip: 0.12, scale: 0.62, depth: 0.9, veins: 0.55, beads: 0.7, beadScale: 2.1, bump: 0.045, rough: 0.12, envMapIntensity: 0.15, shine: 0.03, flow: [0.07, 0, 0.12],
     uniforms: { rings, domes },
     vertexHead: WAVES + SWELL + more,
     vertex: `{vec2 p=position.xz;transformed.y+=swell(p,slimeT).x+ringing(p).x;
@@ -63,8 +63,8 @@ function makePool(mist, rings, domes) {
       // Bands of light that the waves gather, and slow, darker deeps.
       vec2 cp=wp.xz*1.05+vec2(a1,a2)*1.9;float c1=n3d(vec3(cp,slimeT*.16)).x,c2=n3d(vec3(cp*1.9+5.,slimeT*.22)).x;
       float lace=ridge(c1,.035)*smoothstep(.3,.65,c2)+ridge(c2,.03)*.5*smoothstep(.45,.7,a1);
-      light-=(smoothstep(.2,.8,swirl)-.5)*.42;light=.20+(light-.20)*.55;light+=crest*.07+lace*.34*smoothstep(.3,.62,a2+a1*.3)+ringLight*.8+under*.05;
-      light-=.34*smoothstep(-9.5,-14.,wp.z)-.10*smoothstep(-9.5,-6.5,wp.z);
+      light-=(smoothstep(.2,.8,swirl)-.5)*.42;light=.31+(light-.20)*.6;light+=crest*.07+lace*.34*smoothstep(.3,.62,a2+a1*.3)+ringLight*.8+under*.05;
+      light-=.36*smoothstep(-10.,-13.5,wp.z)-.10*smoothstep(-9.5,-6.5,wp.z);
       light+=.35*exp(-dot(wp.xz-vec2(3.6,-13.2),wp.xz-vec2(3.6,-13.2))*.5);`,
     key: 'pool',
   });
@@ -138,8 +138,10 @@ function makeBubbles(mist, domes) {
 // ---- the pour out of the big pipe
 function makeFall(mist) {
   const D = 17,
-    line = [[150, 48, 0.56], [205, 62, 0.62], [243, 72, 0.64], [287, 92, 0.65], [322, 122, 0.64], [342, 160, 0.63], [348, 205, 0.6], [346, 255, 0.57], [342, 310, 0.57], [343, 344, 0.55], [345, 356, 0.4], [347, 372, 0.12], [346, 470, 0.11], [347, 550, 0.12], [348, 592, 0.32]],
-    c = new T.CatmullRomCurve3(line.map(([x, y]) => ray(x, y, D))),
+    // It lands inside the basin, behind the near glass.
+    far = (y) => D + 4 * soft(110, 330, y),
+    line = [[150, 48, 0.56], [205, 62, 0.62], [243, 72, 0.64], [287, 92, 0.65], [322, 122, 0.64], [342, 160, 0.63], [348, 205, 0.6], [347, 255, 0.585], [345, 310, 0.59], [345, 350, 0.58], [346, 385, 0.52], [347, 415, 0.36], [347, 450, 0.14], [347, 550, 0.12], [348, 592, 0.32]].map(([x, y, r]) => [x, y, (r * far(y)) / D]),
+    c = new T.CatmullRomCurve3(line.map(([x, y]) => ray(x, y, far(y)))),
     N = 72,
     M = 36,
     long = c.getLength(),
@@ -151,7 +153,7 @@ function makeFall(mist) {
     Z = new T.Vector3(0, 0, 1),
     tan = new T.Vector3(),
     // Radius by nearest listed point: read it off along the curve.
-    keys = line.map(([x, y, r]) => ({ p: ray(x, y, D), r })),
+    keys = line.map(([x, y, r]) => ({ p: ray(x, y, far(y)), r })),
     wide = (i) => {
       const p = pts[clamp(i, 0, N)];
       let a = 0;
@@ -176,7 +178,7 @@ function makeFall(mist) {
     const side = new T.Vector3().crossVectors(Z, tan).normalize(),
       f = soft(0.1, 0.45, t),
       // Folds: ropes that run with the stream, twist a little and deepen as it stretches.
-      r = R[j] * (1 + (0.03 + 0.05 * f) * sin(a * 5 + t * 5) + 0.045 * f * sin(a * 8 - t * 7 + 1) + 0.03 * f * sin(a * 13 + t * 9 + 2.2) + 0.03 * sin(t * 22 + a * 2));
+      r = R[j] * (1 + (0.03 + 0.05 * f) * sin(a * 5 + t * 5) + 0.03 * f * sin(a * 8 - t * 7 + 1) + 0.02 * f * sin(a * 13 + t * 9 + 2.2) + 0.004 * sin(t * 22 + a * 2));
     return new T.Vector3().copy(p).addScaledVector(side, cos(a) * r).addScaledVector(Z, sin(a) * r * mix(0.86, 0.7, f));
   };
   const n = new T.Vector3();
@@ -212,10 +214,10 @@ function makeFall(mist) {
     g.setIndex(index);
   }
   const m = slime({
-    mist, tube: { r: 0.55, long }, stretch: [1.25, 0.24, 1.25], flow: 1.7, light: 0.33, thin: 0.42, top: 0.05, scale: 1.7, depth: 0.32, veins: 0.85, beads: 0.6, beadScale: 2.6, bump: 0.045, rough: 0.1, envMapIntensity: 0.8,
+    mist, tube: { r: 0.55, long }, stretch: [1.25, 0.24, 1.25], flow: 1.7, light: 0.26, thin: 0.52, top: 0.02, strip: 0.3, scale: 1.7, depth: 0.32, veins: 1.0, beads: 0.6, beadScale: 2.6, bump: 0.045, rough: 0.1, envMapIntensity: 0.45,
     vertex: `{float l=uv.x*${long.toFixed(3)},a=uv.y*6.2831853,k=smoothstep(.12,.35,uv.x);
-      transformed+=normal*k*(.022*sin(l*3.1-slimeT*5.+sin(a*3.)*1.2)+.014*sin(l*5.3-slimeT*7.6+a*2.));}`,
-    paint: `light-=.1*smoothstep(.35,.0,vQ.y/${long.toFixed(3)});`,
+      transformed+=normal*k*(.010*sin(l*3.1-slimeT*5.+sin(a*3.)*1.2)+.007*sin(l*5.3-slimeT*7.6+a*2.));}`,
+    paint: `light-=.06*smoothstep(.35,.0,vQ.y/${long.toFixed(3)});float e_=1.-ndv;light+=.55*exp(-pow((e_-.62)/.10,2.))*smoothstep(.3,.6,a2)+.22*smoothstep(.55,.80,n3d(vec3(vM.x*5.,vQ.y*.30-slimeT*.5,vM.z*5.)).x);`,
     key: 'fall',
   });
   const mesh = new T.Mesh(g, m);
@@ -326,12 +328,8 @@ function makeLumps(mist, rings, ties) {
     string(bend([L(0.55, -0.35, 0.03, 0.09), L(0.42, 0.0, 0.05, 0.1), L(0.3, 0.24, -0.1, 0.1), L(0.16, 0.28, -0.5, 0.08), L(0.04, 0.27, -0.95, 0.08)], 11), 0.2),
   ];
   const two = skin(floor(bombEdge, 0.05, 0.05), bomb, [-1.3, -1.95, -16.0], [5.1, 1.45, -10.9], 0.046, (p, i) => p[i * 3 + 1] < 0.004 && !inside(HOLE, p[i * 3], p[i * 3 + 2]) && p[i * 3 + 1] > -0.2);
-  // The thick rope that hangs from the lip all the way down.
-  const F = spot(1379, 955, SLIME), T0 = spot(1376, 728),
-    q = (t, y, r) => [mix(T0.x, F.x, t), y, mix(T0.z, F.z, t), r],
-    rope = [string(bend([q(0.36, -0.5, 0.1), q(0.48, -0.7, 0.16), q(0.62, -0.92, 0.13), q(0.78, -1.2, 0.108), q(0.93, -1.6, 0.115), q(1, SLIME + 0.02, 0.2)], 14), 0.2)],
-    three = skin((x, z) => (y) => 9, rope, [min(T0.x, F.x) - 0.6, SLIME - 0.3, min(T0.z, F.z) - 0.5], [max(T0.x, F.x) + 0.6, -0.3, F.z + 0.5], 0.06);
-  const g = mergeGeometries([one, two, three]);
+  const F = spot(1379, 955, SLIME);
+  const g = mergeGeometries([one, two]);
   const m = slime({
     mist, light: 0.26, thin: 0.8, top: 0.0, scale: 1.7, depth: 0.16, veins: 0.7, beads: 0.6, beadScale: 5, bump: 0.02, rough: 0.15, flow: [0.02, -0.12, 0.03],
     uniforms: { rings },
@@ -339,7 +337,7 @@ function makeLumps(mist, rings, ties) {
     bend: `{vec4 f1=n3d(vec3(wp.x*2.4,slimeT*.3,wp.z*5.5)),f2=n3d(vec3(wp.x*6.,slimeT*.4,wp.z*13.));g+=(vec3(f1.y*2.4,0.,f1.w*5.5)*.022+vec3(f2.y*6.,0.,f2.w*13.)*.005)*smoothstep(.6,.95,normalize(vM).y);}
       float lying=smoothstep(.6,.95,normalize(vM).y);vec3 rr=ringing(wp.xz)*lying;g+=vec3(rr.y,0.,rr.z)*.6;ROPE`.replace('ROPE', `{float on=smoothstep(.75,.45,length(wp.xz-vec2(${F.x.toFixed(3)},${F.z.toFixed(3)})));vec4 a=n3d(vec3(wp.x*11.,wp.y*2.4+slimeT*.5,wp.z*11.));g+=a.yzw*vec3(1.,.25,1.)*.32*on;}`),
     // Lying flat it is deeper green, with light gathered along the rim. Standing up it glows.
-    paint: `light+=mix(-.02,-.18,lying)+.12*smoothstep(.1,.6,wp.y)+max(rr.x,0.)*3.;`,
+    paint: `light+=mix(-.02,-.25,lying)+.12*smoothstep(.1,.6,wp.y)+max(rr.x,0.)*3.;`,
     key: 'lumps',
   });
   const mesh = new T.Mesh(g, m);

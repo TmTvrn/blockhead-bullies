@@ -6,10 +6,11 @@ import { NOISE, pbr } from '../common/pbr.js';
 import { slime as juice } from './goo-shader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ray, SHOT, spot } from './place.js';
+import { FOAM } from './ground-shade.js';
 import { Bag, V, bend, round, stand } from './machines-shapes.js';
 
 const { cos, sin, PI, min, max, hypot, tan } = Math;
-const TONE = { purple: '#5c1d64', plum: '#320f40', rose: '#6e3074', dark: '#0d0a18', black: '#08070c', wall: '#0f1226', rib: '#171b36', pipe: '#1f1b38' };
+const TONE = { purple: '#4c1854', plum: '#320f40', rose: '#6e3074', dark: '#0d0a18', black: '#08070c', wall: '#0f1226', rib: '#171b36', pipe: '#1f1b38' };
 const MID = V(0, 0, -14), // the hall is round
   WIDE = 31,
   TALL = 19.5,
@@ -184,8 +185,8 @@ export function makeMachines({ mist, calm }) {
       },
       at = new T.Matrix4().makeTranslation(D.x, D.y, D.z),
       o = shell(R),
-      n = shell(R * 0.965);
-    clear.add(o.pos, o.idx, null, { at, k: 0.93, axis: V(0, 0, 0), tint: '#d5ccf6', shade: 0.6 });
+      n = shell(R * 0.94);
+    clear.add(o.pos, o.idx, null, { at, k: 0.93, axis: V(0, 0, 0), tint: '#d5ccf6', shade: 0.22 });
     // The broken edge: the thickness of the plastic, bright where it splinters.
     const pos = [], idx = [], row = rows * seg * 3;
     for (let j = 0; j < seg; j++) pos.push(...o.pos.slice(row + j * 3, row + j * 3 + 3));
@@ -194,16 +195,16 @@ export function makeMachines({ mist, calm }) {
       const k = (j + 1) % seg;
       idx.push(j, j + seg, k, k, j + seg, k + seg);
     }
-    clear.add(pos, idx, (i) => ({ tint: new T.Color(i % 5 ? '#e9dcff' : '#ffd79a') }), { at, k: 2.8, axis: V(0, 0, 0) });
+    clear.add(pos, idx, (i) => ({ tint: new T.Color(i % 5 ? '#f3eaff' : '#ffd79a') }), { at, k: 2.95, axis: V(0, 0, 0) });
     // The stand.
     const s = V(D.x - 0.62, 0, D.z);
-    solid.lathe(round([[0.66, D.y - 1.9], [0.66, D.y - 0.55], [0.86, D.y - 0.5], [0.86, D.y - 0.15], [0, D.y - 0.15]], 0.06), 56, { at: stand(s), tint: '#7a2a8c', rough: -0.08 });
+    solid.lathe(round([[0.66, D.y - 1.9], [0.66, D.y - 0.55], [0.86, D.y - 0.5], [0.86, D.y - 0.15], [0, D.y - 0.15]], 0.06), 56, { at: stand(s), tint: '#3f1444', rough: -0.08 });
     collar(V(s.x, D.y - 1.86, s.z), V(0, 1, 0), 0.92, 0.72, { tint: '#8a5a9c', flange: 1.05 });
     near_.forEach(([b, m0], i) => i < 2 && b.push(m0, EYE, FAR_));
     // The milky drum the foam lies on, behind Saw.
     const c = ray(84, 400, 17.2).setY(0),
       top = ray(84, 377, 16).y;
-    vessel(c, round([[1.56, 0], [1.64, top, 0.42], [0, top + 0.05]], 0.42, 6), 56, { k: 0.93, tint: '#dcd2fa', shade: 0.8 });
+    vessel(c, round([[1.56, 0], [1.64, top, 0.42], [0, top + 0.05]], 0.42, 6), 56, { k: 0.93, tint: '#c9b2dc', shade: 0.55 });
     solid.lathe(round([[1.2, 0], [1.66, 0], [1.66, 0.12], [1.5, 0.2, 0], [1.2, 0.2, 0]], 0.05), 48, { at: stand(c), tint: TONE.purple });
     blocks.push({ x: c.x, z: c.z, r: 1.2, y: 4 });
 
@@ -269,27 +270,27 @@ export function makeMachines({ mist, calm }) {
   }
   // The basin that catches the fall: open, and cut higher at the back.
   {
-    const c = ray(229, 380, 19).setY(0),
-      R = 3.2,
+    const c = ray(229, 380, 21.5).setY(0),
+      R = 3.5,
       // The rim as the picture draws it: heights by pixel column, the near side hidden behind Saw.
-      RIM = [[0, 300], [60, 288], [155, 283], [200, 287], [260, 301], [310, 319], [360, 342], [395, 368], [412, 392], [430, 420]],
+      RIM = [[0, 300], [60, 288], [155, 283], [200, 287], [260, 301], [310, 319], [360, 341], [388, 358], [404, 373], [412, 385], [418, 396], [430, 402]],
       cut = (t) => {
-        const x = c.x + cos(t) * R, z = c.z + sin(t) * R, front = max(0, sin(t));
+        const x = c.x + cos(t) * R, z = c.z + sin(t) * R, back = max(0, -sin(t));
         let px = 200, py = 300;
         for (let i = 0; i < 6; i++) {
           px += ((x - ray(px, py, -z).x) * 1100) / -z;
           const k = max(0, min(RIM.length - 2, RIM.findIndex((q) => q[0] > px) - 1)), [a, b] = [RIM[k], RIM[k + 1]];
           py = a[1] + (b[1] - a[1]) * max(0, min(1, (px - a[0]) / (b[0] - a[0])));
         }
-        return ray(px, py + front * 260, -z).y;
+        return ray(px, py + back * 34, -z).y;
       };
-    clear.lathe([[R - 0.02, 0.2, 0], [R, 1, 0], [R, 1.9, 0], [R, 3, 0]], 80, { at: stand(c), lift: (t, r, y) => (y > 2 ? cut(t) : y), k: 0.93, tint: '#e0f2f0', shade: 0.9 });
+    clear.lathe([[R - 0.02, 0.2, 0], [R, 1, 0], [R, 1.9, 0], [R, 3, 0]], 80, { at: stand(c), lift: (t, r, y) => (y > 2 ? cut(t) : y), k: 0.93, tint: '#b4e4da', shade: 0.5 });
     clear.lathe([[R + 0.05, 3, 0], [R + 0.065, 3, 0], [R + 0.05, 3, 0], [R, 3, 0], [R - 0.07, 3, 0], [R - 0.12, 3, 0], [R - 0.12, 3, 0]].map((p, i) => [p[0], p[1], 0, i]), 80, {
-      at: stand(c), k: 2.09, tint: '#b8bfe0', shade: 0.6,
+      at: stand(c), k: 1.95, tint: '#d4e0f0', shade: 0.12,
       lift: ((h) => { let i = 0; return (t) => cut(t) + h[Math.floor(i++ / 80)]; })([-0.12, -0.05, 0.03, 0.06, 0.04, -0.03, -0.12]),
     });
     clear.lathe([[R + 0.02, 3, 0], [R + 0.05, 3, 0], [R + 0.02, 3, 0]], 80, { at: stand(c), k: 2.07, lift: ((h) => { let i = 0; return (t) => cut(t) + h[Math.floor(i++ / 80)]; })([-0.5, -0.46, -0.42]) });
-    solid.lathe(round([[2.7, 0], [R + 0.08, 0], [R + 0.08, 0.1], [R + 0.03, 0.16], [2.7, 0.16]], 0.04), 72, { at: stand(c), tint: TONE.rose });
+    solid.lathe(round([[3.1, 0], [R + 0.08, 0], [R + 0.08, 0.1], [R + 0.03, 0.16], [3.1, 0.16]], 0.04), 72, { at: stand(c), tint: TONE.rose });
     blocks.push({ x: c.x, z: c.z, r: R + 0.25, y: 5 });
   }
 
@@ -316,8 +317,6 @@ export function makeMachines({ mist, calm }) {
     clear.lathe([[1.82, y0, 0], [1.82, y1, 0]], 64, { at, k: 0.94 });
         for (const [x, z, r, h] of [[0, 0, 1.74, 0.42], [-0.1, 0.3, 0.85, 1.05], [-0.95, 0.4, 0.62, 0.62], [0.75, 0.5, 0.7, 0.72], [0.2, 0.1, 0.42, 1.38], [-0.55, 0.8, 0.45, 0.72], [1.2, 0.1, 0.4, 0.62]])
       still.lathe(Array.from({ length: 8 }, (_, i) => { const a = (i / 7) * PI * 0.5; return [r * cos(a) ** 0.7 * (i === 7 ? 0 : 1), y0 + 0.02 + h * sin(a), 0]; }), 32, { at: stand(V(c.x + x, 0, c.z + z)) });
-    // It hangs from the roof on three thin rods.
-    for (const a of [0.5, 2.6, 4.7]) clear.tube([V(c.x + cos(a) * 2, y1 + 0.3, c.z + sin(a) * 2), V(c.x + cos(a) * 2, TALL, c.z + sin(a) * 2)], 0.04, 8, { k: 0.9 });
   }
 
   // ==== right: pipes full of slime that cross the corner
@@ -397,10 +396,10 @@ export function makeMachines({ mist, calm }) {
         m = new T.Matrix4().makeRotationY(Math.atan2(-d.z, d.x)).setPosition(a.clone().lerp(b, 0.5).setY(up / 2 + 0.05));
       for (const w of [0, PI]) clear.geo(new T.PlaneGeometry(L - 0.04, up).applyMatrix4(m.clone().multiply(new T.Matrix4().makeRotationY(w))), { k: 0.97, axis: V(0, 0, 0), shade: 0.28 });
       const c = a.clone().setY(0);
-      if (i % 2 === 0) far.lathe(round([[0.26, 0], [0.24, 0.24], [0, 0.28]], 0.06, 1), 16, { at: stand(c), tint: TONE.purple });
+      if (i % 3 === 0) far.lathe(round([[0.12, 0], [0.1, 0.08], [0, 0.1]], 0.03, 1), 12, { at: stand(c), tint: '#8f86b4' });
     }
     line(up + 0.05, 0.1, '#ffffff', clear, { k: 0.4 });
-    line(0.07, 0.1, TONE.plum, far, {});
+    line(0.03, 0.05, '#8f86b4', far, {});
   };
   for (let k = 0; k < 8; k++) fence(Array.from({ length: 4 }, (_, i) => around(((k + 0.02 + (i / 3) * 0.96) / 8) * 2 * PI, WIDE - 2.3)), 1.35);
   {
@@ -463,13 +462,12 @@ export function makeMachines({ mist, calm }) {
   root.add(walls);
 
   const orange = pbr({
-    color: '#f0903c', color2: '#f6a24c', drift: 1.2, grain: 26, height: 0.006, roughness: 0.42, vary: 0.12, scratches: 0, scale: 3, grime: 0.35, grimeColor: '#a8400c', dust: 0, coat: 0.75,
-    head: `float cells(vec3 p){vec3 i=floor(p),f=fract(p);float d=9.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(x,y,z),c=i+g;
-      vec3 o=vec3(h31(c),h31(c+17.3),h31(c+41.7));float r=h31(c+5.5);d=min(d,length(g+o-f)-.34*r*r);}return d;}`,
-    paint: `float hole=1.-smoothstep(.0,.07,cells(p*7.));hole*=smoothstep(.42,.6,n3(p*2.7+3.));float pin=1.-smoothstep(.0,.08,cells(p*19.));pin*=near;
-      up-=hole*.02+pin*.004;col*=1.-hole*vec3(.32,.5,.62)-pin*vec3(.08,.16,.2);rough+=hole*.2;
-      col=mix(col,vec3(.98,.55,.2),.35*pow(1.-abs(dot(normalize(cameraPosition-p),n)),2.));glowing+=vec3(.10,.028,.004);`,
-    mist, key: 'foam',
+    ...FOAM.look, key: 'foam2', head: FOAM.head, paint: FOAM.paint,
+    mist: (s) => {
+      FOAM.bend(s);
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{float cr=n3(vP*vec3(9.,15.,9.))*.6+n3(vP*23.)*.4,t_=smoothstep(.1,.9,normalize(vN).y);outgoingLight=outgoingLight*(1.02+.25*t_)+vec3(.55,.34,.18)*t_*smoothstep(.45,.75,cr)*.55;}\n#include <opaque_fragment>`);
+      mist(s);
+    },
   });
   mesh(foam, ['edge', 'shade'], orange, 0, true);
 
@@ -510,6 +508,7 @@ export function makeMachines({ mist, calm }) {
           // Green from the slime below.
           body=mix(body,body*vec3(.72,1.25,.42),.55*smoothstep(4.5,0.,vOn.y));
           vec3 spec=totalSpecular*(1.-.5*lip)*${back ? '.5' : '1.'};float sp=min(.95,dot(spec,vec3(.3,.5,.2)));
+          {float lg=step(vOn.z,-22.)*step(4.,vOn.y)*exp(-pow((vOn.x-4.1)/1.9,2.));a+=lg*.34;body+=vec3(.62,.66,.80)*lg;}
           a=clamp(a,0.,.92);float A=clamp(a+sp*(1.-a),0.,.97);
           outgoingLight=(body*a+spec)/max(A,.02);diffuseColor.a=A;
           #include <opaque_fragment>`);
@@ -535,9 +534,9 @@ export function makeMachines({ mist, calm }) {
       vertexShader: 'varying vec2 q;void main(){q=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 q;uniform float t;${NOISE}
         void main(){float y=-q.y+3.2,x=q.x,r=length(vec2(x,y)),a=x/max(y,.3);
-          float rays=.72+.34*n3(vec3(a*9.,1.,t*.05))+.24*n3(vec3(a*23.,5.,t*.07));
-          float cone=exp(-a*a*5.5)*.80+exp(-a*a*1.5)*.42;
-          float g=cone*mix(1.,rays,.75)*(1.25*exp(-max(0.,y-3.2)*.27)+.13*exp(-max(0.,y-3.)*.05))*smoothstep(0.,1.,y);
+          float rays=.74+.42*n3(vec3(a*5.,1.,t*.05))+.10*n3(vec3(a*17.,5.,t*.07));
+          float cone=exp(-a*a*4.2)*.88+exp(-a*a*1.1)*.36;
+          float g=cone*mix(1.,rays,.75)*(1.25*exp(-max(0.,y-3.2)*.27)+.12*exp(-max(0.,y-3.)*.05))*smoothstep(0.,1.,y);
           gl_FragColor=vec4(vec3(.62,.74,1.)*g*.74,1.);}`,
     }),
   );

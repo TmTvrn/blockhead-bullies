@@ -25,7 +25,9 @@ export class Solid extends Toy {
             const m0 = inward[(i + L - 1) % L],
               m1 = inward[i],
               k = w / max(0.3, 1 + m0.dot(m1));
-            return this.put(V().addVectors(m0, m1).multiplyScalar(k).add(P[q]), f.n, o, edge);
+            // Faces swell a little toward their corners, so that light changes across them.
+            const at = V().addVectors(m0, m1).multiplyScalar(k).add(P[q]);
+            return this.put(at, V().subVectors(at, mid).normalize().multiplyScalar(o.swell ?? 0.13).add(f.n).normalize(), o, edge);
           });
       const r1 = ring(b1, 1),
         r2 = ring(b2, 0);

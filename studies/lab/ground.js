@@ -10,20 +10,20 @@ const { sin, cos, min, max, hypot, exp, PI, abs } = Math;
 
 // Loaves of foam: middle, half length, half width, height, turn. Each one a step up from the last.
 const LOAVES = [
-  { x: -2.2, z: -6.12, a: 1.27, b: 0.46, h: 0.68, t: 0.56 },
-  { x: -2.8, z: -6.42, a: 1.12, b: 0.5, h: 1.03, t: 0.44 },
-  { x: -4.8, z: -7.6, a: 1.06, b: 0.52, h: 1.24, t: -0.05 },
-  { x: -6.73, z: -9.1, a: 1.18, b: 0.52, h: 1.24, t: -0.01 },
-  { x: -4.2, z: -8.98, a: 0.72, b: 0.5, h: 0.5, t: 0 },
+  { x: -2.2, z: -6.49, a: 1.32, b: 0.37, h: 0.51, t: 0.67, R: 0.17, k: 0.27 },
+  { x: -3.12, z: -6.95, a: 1.19, b: 0.44, h: 0.83, t: 0.37, R: 0.19, k: 0.3 },
+  { x: -4.86, z: -7.27, a: 1.24, b: 0.36, h: 1.31, t: 0.099, R: 0.22, k: 0.3 },
+  { x: -6.56, z: -9.2, a: 1.09, b: 0.36, h: 1.25, t: -0.156, R: 0.22, k: 0.3 },
+  { x: -4.23, z: -9.26, a: 0.7, b: 0.36, h: 0.476, t: 0, R: 0.16, k: 0.24 },
 ].map((l) => ({ ...l, c: cos(l.t), s: sin(l.t), dip: 0, v: 0, px: l.x, pz: l.z }));
 const across = (l, x, z) => [(x - l.x) * l.c - (z - l.z) * l.s, (x - l.x) * l.s + (z - l.z) * l.c];
 const solid = (l, i) => (x, y, z) => {
   const [u, v] = across(l, x, z),
     lump = (noise(x * 1.5 + i * 9, y * 1.5, z * 1.5) - 0.5) * 0.06 + (noise(x * 3.4, y * 3.4 + i * 5, z * 3.4) - 0.5) * 0.025,
-    R = min(0.32, l.h * 0.5), k = min(l.b * 0.75, 0.34);
+    { R, k } = l;
   // Round in plan, then round over the top.
   const du = max(abs(u) - l.a + k, 0), dv = max(abs(v) - l.b + k, 0), plan = hypot(du, dv) - k + min(max(abs(u) - l.a + k, abs(v) - l.b + k), 0),
-    p = plan + 0.05 * y - 0.05 * sin(PI * clamp(y / l.h)), q = y - l.h + 0.05 * hypot(u / l.a, v / l.b) ** 2;
+    p = plan + 0.03 * y - 0.035 * sin(PI * clamp(y / l.h)), q = y - l.h + 0.05 * hypot(u / l.a, v / l.b) ** 2;
   return hypot(max(p + R, 0), max(q + R, 0)) + min(max(p, q) + R, 0) - R - lump;
 };
 const TOPS = LOAVES.map(solid);
@@ -43,7 +43,7 @@ const top = (i, x, z) => {
 function bread() {
   const all = LOAVES.map((l, i) => {
     const w = hypot(l.a, l.b) + 0.15,
-      m = nets(TOPS[i], [l.x - w, -0.1, l.z - w], [l.x + w, l.h + 0.2, l.z + w], 0.115),
+      m = nets(TOPS[i], [l.x - w, -0.1, l.z - w], [l.x + w, l.h + 0.2, l.z + w], 0.105),
       g = new T.BufferGeometry(), n = m.pos.length / 3, shade = new Float32Array(n), nor = new Float32Array(n * 3);
     for (let j = 0; j < n; j++) {
       const p = m.pos.slice(j * 3, j * 3 + 3), k = m.nor.slice(j * 3, j * 3 + 3), s = hypot(...k) || 1;
@@ -141,7 +141,21 @@ export function makeGround({ mist, scene }) {
     strip((u, y) => [o.x + 1.3 * cos(u * 2 * PI), y, o.z + 1.3 * sin(u * 2 * PI)], 32, [-0.44, -1, SLIME - 0.1]),
     new T.CircleGeometry(1.31, 32).rotateX(-PI / 2).translate(o.x, SLIME, o.z).deleteAttribute('uv'),
   ]);
-  add(mergeGeometries([strip((u, y) => { const p = rim(u * LONG, 0.6 + 0.07 * sin(u * 40)); return [p.x, y, p.z]; }, 180, [-0.2, -0.7, -1.2, -1.8, SLIME - 0.4]), ...wells]), wallCoat(mist));
+  // The shaft under the slab is wider than the hole and rounder: seen from its middle, as far out as the rim ever
+  // reaches in that direction, and farther still behind on the left.
+  const C = [4.9, -9.9], far = Array.from({ length: 180 }, () => 0);
+  for (let i = 0; i < 1200; i++) {
+    const q = rim((i / 1200) * LONG, 0.6), a = Math.atan2(q.z - C[1], q.x - C[0]), l = hypot(q.x - C[0], q.z - C[1]);
+    for (let k = -9; k <= 9; k++) { const at = (((Math.round((a / (2 * PI)) * 180) + k) % 180) + 180) % 180; far[at] = max(far[at], l * cos(k * 0.035)); }
+  }
+  const shaft = (u) => {
+    let l = 0;
+    for (let k = -6; k <= 6; k++) l += far[(((Math.round(u * 180) + k) % 180) + 180) % 180] / 13;
+    const a = u * 2 * PI, d = hypot(cos(a) + 0.72, sin(a) + 0.7);
+    l += 1.1 * exp(-d * d * 3);
+    return { x: C[0] + cos(a) * l, z: C[1] + sin(a) * l };
+  };
+  add(mergeGeometries([strip((u, y) => { const p = shaft(1 - u); return [p.x, y, p.z]; }, 180, [-0.2, -0.7, -1.2, -1.8, SLIME - 0.4]), ...wells]), wallCoat(mist));
 
   // ---- foam
   const give = { value: LOAVES.map(() => new T.Vector4()) },

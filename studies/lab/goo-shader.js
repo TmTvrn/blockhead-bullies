@@ -121,8 +121,8 @@ export function slime(o = {}) {
       )
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=slimeGlow;')
       // Only lamps leave white marks. What is dimmer comes back green, as from inside.
-      .replace('#include <opaque_fragment>', `{vec3 sh=reflectedLight.directSpecular+reflectedLight.indirectSpecular;sh*=${f(shine)};float k=smoothstep(.12,.55,sh.g);
-        outgoingLight+=mix(sh*vec3(.35,.8,0.),sh*1.35,k)-sh/${f(shine)};}
+      .replace('#include <opaque_fragment>', `{vec3 sh=reflectedLight.directSpecular+reflectedLight.indirectSpecular;sh=min(sh*${f(shine)},vec3(${shine < 0.1 ? '.10' : '9.'}));vec3 raw_=reflectedLight.directSpecular+reflectedLight.indirectSpecular;float k=smoothstep(.12,.55,sh.g);
+        outgoingLight+=mix(sh*vec3(.35,.8,0.),sh*1.35,k)-raw_;}
         #include <opaque_fragment>`);
     mist?.(s);
     // It glows, so the haze takes less of it.

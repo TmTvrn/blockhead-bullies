@@ -4,6 +4,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE } from '../common/pbr.js';
 import { ball, melt, mesh, rod } from '../hero/solid.js';
+import { LIGHT, chrome, lampLit } from './light.js';
 import { mist } from './mist.js';
 import { makeFace } from './face.js';
 import { SHOT, ray } from './place.js';
@@ -48,9 +49,9 @@ const plain = (g) => (g = g.index ? g.toNonIndexed() : g, g.deleteAttribute('uv'
 
 // ---- materials
 const HOT = P(590, 192, 0.2); // where the lamp shines through the horn
-const vinyl = (o, key) => {
+const vinyl = (o, key, last = lampLit) => {
   const m = new T.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, ...o });
-  m.onBeforeCompile = (s) => mist(s);
+  m.onBeforeCompile = (s) => (mist(s), last(s));
   m.customProgramCacheKey = () => 'flight' + key;
   return m;
 };
@@ -71,6 +72,7 @@ const resin = () =>
       vec3 c=mix(pink,deep,smoothstep(.10,.32,s)*(1.-smoothstep(.45,.72,s))*smoothstep(-.55,-.2,a)*(1.-smoothstep(.45,.8,a)));
       c=mix(c,hot,smoothstep(.62,.95,s)*.8);c*=.90+.22*cloud;
       c=mix(c,vec3(.98,.03,.46),smoothstep(.2,.55,a)*(1.-smoothstep(.55,.85,a))*(1.-smoothstep(.25,.5,s))*.8);
+      c=mix(c,vec3(1.,.30,.86),smoothstep(.15,.75,a)*smoothstep(.30,.62,s)*(1.-smoothstep(.92,1.,s))*.8);c=mix(c,vec3(1.,.16,.70),smoothstep(-.6,-.95,a)*.5);
       // Bright skin: light runs round the edges.
       float edge=1.-f;
       c=mix(c,vec3(1.,.36,.86),smoothstep(.62,.86,edge)*.85);c=mix(c,vec3(.98,.10,.62),smoothstep(.90,.97,edge)*.6);
@@ -116,12 +118,12 @@ const cross = (r) => [turned([[r, -r * 0.3], [r, r * 0.1], [r * 0.86, r * 0.3], 
 
 export function makeFlight() {
   const root = new T.Group(),
-    black = vinyl({ color: '#0c0a10', envMapIntensity: 1.0 }, 'black'),
-    pink = vinyl({ color: '#cf0068', roughness: 0.3 }, 'pink'),
-    white = vinyl({ color: '#d8c9d6', roughness: 0.45, clearcoat: 0.5 }, 'white'),
-    lime = vinyl({ color: '#8f9c30', roughness: 0.55, clearcoat: 0.15 }, 'lime'),
-    steel = vinyl({ color: '#cbbdb4', metalness: 1, roughness: 0.2, clearcoat: 0 }, 'steel'),
-    brass = vinyl({ color: '#d2ac86', metalness: 1, roughness: 0.2, clearcoat: 0, envMapIntensity: 2.2 }, 'spring'),
+    black = vinyl({ color: '#0c0a10', envMapIntensity: 1.0 }, 'black', (s) => lampLit(s, { lime: 0.45, rim: 1.1, thin: 3.2 })),
+    pink = vinyl({ color: '#cf0068', roughness: 0.3 }, 'pink', (s) => lampLit(s, { lime: 0.12, rim: 0.5 })),
+    white = vinyl({ color: '#b5a0a6', roughness: 0.45, clearcoat: 0.5 }, 'white'),
+    lime = vinyl({ color: '#7f8a30', roughness: 0.55, clearcoat: 0.15 }, 'lime'),
+    steel = vinyl({ color: '#cbbdb4', metalness: 1, roughness: 0.2, clearcoat: 0 }, 'steel', (s) => chrome(s, 'vec3(1.25,1.18,1.14)')),
+    brass = vinyl({ color: '#d2ac86', metalness: 1, roughness: 0.2, clearcoat: 0, envMapIntensity: 2.2 }, 'spring', (s) => chrome(s, 'vec3(1.05,.92,.84)')),
     rib = vinyl({ color: '#5f6b1c', roughness: 0.6, clearcoat: 0 }, 'lime'),
     ink = vinyl({ color: '#050407', roughness: 0.6, clearcoat: 0 }, 'ink');
   const add = (g, m) => {
@@ -206,9 +208,10 @@ export function makeFlight() {
     add(cap, lime);
     for (const [r, w] of [[along(zoom([[700, 985], [712, 940], [790, 868], [900, 770], [1000, 700], [1090, 668], [1150, 672], [1160, 715], [1110, 790], [1030, 850], [940, 905], [860, 950], [780, 985], [720, 1000], [700, 985]]), 50), 0.004], [zoom([[828, 822], [950, 835], [1075, 850]]), 0.007], [zoom([[745, 912], [850, 922], [962, 935]]), 0.007], [zoom([[692, 985], [780, 989], [850, 990]]), 0.005], [zoom([[935, 730], [1060, 746], [1163, 770]]), 0.005]]) ribs.push(tube(r.map((p) => on(p.isVector3 ? [p.x, p.y] : p, -0.012)), w * 1.3, 40, 4));
     // The shoe above it.
-    const back = (p) => (p[0] - q0.x) * n.x + (p[1] - q0.y) * n.y + (p[2] - q0.z) * n.z, q0 = on([c.x, c.y], -0.25);
+    const smax = (a, b, k) => { const h = max(k - Math.abs(a - b), 0) / k; return max(a, b) + h * h * k * 0.25; };
+    const back = (p) => (p[0] - q0.x) * n.x + (p[1] - q0.y) * n.y + (p[2] - q0.z) * n.z, q0 = on([c.x, c.y], -0.12);
     const shoe = melt(0.05, melt(0.1, ball(...p3(733, 543, 0.10), 0.63, 0.59, 0.52), ball(...p3(684, 590, 0.2), 0.5, 0.5, 0.42)), ball(...p3(656, 583, 0.22), 0.36, 0.46, 0.4), rod(p3(652, 540, 0.0), p3(662, 560, 0.1), 0.24, 0.27));
-    blacks.push(mesh((p) => max(shoe(p), back(p)), [-0.2, -2.6, -0.7], [1.75, -0.7, 1.1], 0.05));
+    blacks.push(mesh((p) => smax(shoe(p) + 0.012, back(p), 0.22), [-0.2, -2.6, -0.7], [1.75, -0.7, 1.1], 0.05));
     const b = stand(P(653, 565, 0.56), [-0.5, 0.12, 0.85]);
     blacks.push(turned([[0.15, -0.12], [0.145, 0.0], [0.125, 0.025], [0.105, 0.02], [0.1, 0.0], [0, 0.0]].reverse(), 32).scale(0.85, 1, 1.1).applyMatrix4(b));
     const [head, ...slots] = cross(0.088);

@@ -165,11 +165,11 @@ export function bomb() {
   block(pts([...z([[662, 256], [708, 262], [640, 294], [694, 322]]).map(([x, y]) => [x, y, 14.2]), ...z([[748, 262], [720, 334], [660, 300]]).map(([x, y]) => [x, y, 14.55])]), { paint: black });
   on('star');
   {
-    const F = looking([1069, 425.5, 14.0], [-0.1, 0.08, 1]), mid = V(0, 0, 0.2), o = { paint: { ...yellow, glow: 0.3 }, at: F.at },
+    const F = looking([1069, 425.5, 14.0], [-0.1, 0.08, 1]), mid = V(0, 0, 0.3), o = { paint: { ...yellow, glow: 0.11 }, at: F.at },
       p = F.flat(z([[598, 25], [667, 89], [742, 35], [722, 124], [792, 160], [708, 172], [712, 250], [655, 188], [553, 236], [606, 164], [537, 123], [612, 118]])).map(([x, y]) => V(x, y, 0));
     for (const s of [1, -1])
       for (let i = 0; i < 12; i++) {
-        const [a, b] = [p[i], p[(i + 1) % 12]].map((q) => q.clone().setZ(s > 0 ? 0 : -0.14)), m = mid.clone().setZ(s > 0 ? 0.22 : -0.34),
+        const [a, b] = [p[i], p[(i + 1) % 12]].map((q) => q.clone().setZ(s > 0 ? 0 : -0.14)), m = mid.clone().setZ(s > 0 ? 0.42 : -0.5),
           n = V().subVectors(b, a).cross(V().subVectors(m, a)).normalize();
         if (n.z * s < 0) n.negate();
         const v = [t.put(a, n, o, 0.9), t.put(b, n, o, 0.9), t.put(m, n, o, 0.5)], cw = V().subVectors(b, a).cross(V().subVectors(m, a)).z * s > 0;

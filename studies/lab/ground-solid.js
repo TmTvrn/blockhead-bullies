@@ -128,7 +128,7 @@ export function meltedRim(slime, step = 0.0715) {
   // [pixel, pixel of the tip, half width at the root, at the tip]
   for (const [px, py, a, b] of [[702, 915, 0.16, 0.07], [772, 934, 0.34, 0.125], [735, 870, 0.12, 0.07], [905, 880, 0.27, 0.085], [970, 838, 0.1, 0.055], [985, 826, 0.12, 0.08], [1034, 850, 0.17, 0.08], [1122, 799, 0.26, 0.095], [1160, 777, 0.13, 0.075], [1194, 746, 0.1, 0.07], [1262, 797, 0.27, 0.1], [1232, 757, 0.1, 0.07], [1314, 790, 0.12, 0.075], [1352, 864, 0.12, 0.075], [1404, 826, 0.11, 0.07]]) drip(...hang(px, py), a, b);
   const main = hang(1376, 900)[0];
-  drip(main, -1.25, 0.5, 0.1);
+  drip(main, slime - 0.12, 0.44, 0.1);
   const near = (s) => drips.some((d) => abs(((s - d.s + LONG * 1.5) % LONG) - LONG / 2) < 0.42);
   const from = hang(1535, 850)[0], to = hang(694, 900)[0], dir = turnWay(from, main);
   for (let s = 0.3 + r(); s < LONG; s += 0.55 + r() * 1.3) {
@@ -150,7 +150,7 @@ export function meltedRim(slime, step = 0.0715) {
     const a = (s / LONG) * 2 * PI;
     return noise(cos(a) * k + 20, sin(a) * k + 20, o) - 0.5;
   };
-  const swell = Float32Array.from({ length: 1025 }, (_, i) => 0.1 + 0.06 * wave((i / 1024) * LONG, 9, 1) + 0.035 * wave((i / 1024) * LONG, 24, 4)),
+  const swell = Float32Array.from({ length: 1025 }, (_, i) => 0.1 + 0.03 * wave((i / 1024) * LONG, 9, 1) + 0.02 * wave((i / 1024) * LONG, 24, 4)),
     thick = Float32Array.from({ length: 1025 }, (_, i) => 0.66 + 0.14 * wave((i / 1024) * LONG, 8, 7) + 0.09 * wave((i / 1024) * LONG, 22, 9));
   const pick = (a, s) => {
     const u = clamp((((s % LONG) + LONG) % LONG) / LONG) * 1024, i = min(1023, floor(u));
@@ -159,7 +159,7 @@ export function meltedRim(slime, step = 0.0715) {
   const solid = (s, y, q) => {
     const out = pick(swell, s), h = pick(thick, s), top = -0.016 * ease(0.42, 0.7, q) + 0.012 * exp(-(((q - 0.02) / 0.16) ** 2));
     // A slab with a round nose.
-    const R = min(0.2, h * 0.45), dx = R - out - q, dy = abs(y - top + h / 2) - h / 2 + R;
+    const R = min(0.13, h * 0.45), dx = R - out - q, dy = abs(y - top + h / 2) - h / 2 + R;
     let d = hypot(max(dx, 0), max(dy, 0)) + min(max(dx, dy), 0) - R;
     const u = (((s % LONG) + LONG) % LONG) / LONG;
     for (const o of bins[min(255, floor(u * 256))]) {
@@ -168,7 +168,7 @@ export function meltedRim(slime, step = 0.0715) {
       const t = clamp((y + 0.22) / (o.tip + 0.22)), px = ds - o.lean * t, pz = q - (o.in - out + 0.17 - 0.1 * t);
       const y0 = -max(0.22, o.a * 1.1), yy = clamp(y, o.tip + o.drop, y0), n = o.big ? 1.5 : 0.75;
       let w = o.b + (o.a - o.b) * (1 - clamp((yy - y0) / (o.tip - y0))) ** (n * 2);
-      if (o.big) w += 0.2 * ease(slime + 0.5, slime, y);
+      if (o.big) w += 0.12 * ease(slime + 0.4, slime, y);
       let e = (hypot(px, pz, y - yy) - w) * 0.92;
       e = melt(e, hypot(px, pz, y - (o.tip + o.drop)) - o.drop, 0.08);
       d = melt(d, e, 0.12 + 0.24 * ease(-1.0, -0.5, y));
@@ -183,7 +183,15 @@ export function meltedRim(slime, step = 0.0715) {
     const a = tx * gs + o.nx * gr, b = gy, c = tz * gs + o.nz * gr, k = hypot(a, b, c) || 1;
     pos.set([o.x, y, o.z], i * 3);
     nor.set([a / k, b / k, c / k], i * 3);
-    lip[i] = 1 - ease(-0.02, 0.4, q) * ease(-0.12, -0.02, y);
+    // Above 1: how close to the lower edge or to the tip of a drip, where the lime gathers.
+    let tip = ease(pick(thick, s) - 0.16, pick(thick, s) + 0.02, -y) * 0.5;
+    for (const d of bins[min(255, floor(((((s % LONG) + LONG) % LONG) / LONG) * 256))]) {
+      let ds = s - d.s;
+      ds -= LONG * Math.round(ds / LONG);
+      const w = 1 - ease(d.a * 0.9 + 0.02, d.a * 1.3 + 0.12, abs(ds)), low = clamp(y / d.tip);
+      tip = tip * (1 - w) + w * ease(0.35, 1, low) * ease(0.3, 0.75, -y);
+    }
+    lip[i] = 1 - ease(-0.02, 0.4, q) * ease(-0.12, -0.02, y) + tip;
   }
   g.setAttribute('position', new T.BufferAttribute(pos, 3));
   g.setAttribute('normal', new T.BufferAttribute(nor, 3));

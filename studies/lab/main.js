@@ -79,8 +79,8 @@ runStage({
       // The great lamp behind everybody: a cool rim on every shoulder.
       back: far('#c4dcff', 5, 0.05, 0.5, -0.86),
       // And the slime throws its lime up from below.
-      lime: far('#a6ff10', 0.6, 0.0, -1, -0.35),
-      pool: new T.PointLight('#a8ff20', 24, 13, 1.8),
+      lime: far('#a6ff10', 0.25, 0.0, -1, -0.35),
+      pool: new T.PointLight('#a8ff20', 0, 13, 1.8),
     };
     LIGHTS.pool.position.set(3.5, -0.9, -11.5);
     scene.add(LIGHTS.fill, LIGHTS.pool);
