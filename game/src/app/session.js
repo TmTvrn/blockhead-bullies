@@ -127,6 +127,11 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
       const { hold } = director;
       if (hold && pressed && show.skips) director.skip(show.stage);
       show.before(dt);
+    // Lets go of every place, so that the next session builds its own.
+    dispose() {
+      this.stop();
+      visit(new Set());
+    },
       const slow = dt * director.rate;
       show.play(slow, hold);
       person.done();

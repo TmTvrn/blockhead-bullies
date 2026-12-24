@@ -43,9 +43,29 @@ try {
 }
 
 const input = makeControls({ canvas: $('world'), touchRoot: $('touch') });
-const look = { renderer: device.renderer, reduce: reduceQuery.matches };
-const hud = makeHud($('play'), { ...look, play: blip, device: () => input.device, release: () => input.release() });
-const front = makeFront($('front'), { ...look, play: blip, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
+// The motion setting each was built with. A change is taken up at the next
+// place entered, and nothing reloads, so a run is not lost to it.
+let hud, front, hudStill, frontStill;
+function makeScreens() {
+  if (frontStill !== reduceQuery.matches) {
+    front?.dispose();
+    frontStill = reduceQuery.matches;
+    front = makeFront($('front'), { renderer: device.renderer, reduce: frontStill, play: blip, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
+    front.muted(muted);
+  }
+}
+function makePlayScreen() {
+  if (hudStill === reduceQuery.matches) return;
+  play?.dispose();
+  play = null;
+  hud?.show(false);
+  $('play').replaceChildren();
+  hudStill = reduceQuery.matches;
+  hud = makeHud($('play'), { renderer: device.renderer, reduce: hudStill, play: blip, device: () => input.device, release: () => input.release() });
+  hud.muted(muted);
+  hud.onTakeover = takeover;
+  hud.onSound = () => sound();
+}
 
 function sound(on = muted) {
   muted = !on;
@@ -67,6 +87,7 @@ function enter(id, options = {}) {
     audio.prepare(400);
     title?.dispose();
     title = null;
+    makePlayScreen();
     play ??= makeSession({
       renderer: device.renderer, audio, hud, input, reduce: reduceQuery.matches, onExit: home, onPlay: enter,
       onHands: () => document.body.classList.remove('watching', 'reel'),
@@ -107,12 +128,13 @@ function home() {
   device.pace.rest();
   document.body.className = '';
   audio.scene('title');
+  makeScreens();
   front.home();
 }
 
-const takeover = () => play?.takeover();
-hud.onTakeover = takeover;
-hud.onSound = () => sound();
+function takeover() {
+  play?.takeover();
+}
 
 document.addEventListener('pointerdown', () => audio.start());
 document.addEventListener('keydown', (e) => {
@@ -129,7 +151,6 @@ document.addEventListener('visibilitychange', () => {
   play?.pause();
   return audio.suspend();
 });
-reduceQuery.addEventListener?.('change', () => location.reload());
 
 let old = performance.now();
 function frame(now) {
@@ -151,6 +172,8 @@ function frame(now) {
   audio.live(still);
 }
 
+makeScreens();
+makePlayScreen();
 sound(!muted);
 home();
 const params = new URLSearchParams(location.search);

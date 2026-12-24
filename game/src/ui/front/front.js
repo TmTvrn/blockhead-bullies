@@ -168,6 +168,12 @@ export function makeFront(root, { modes, order, best, onStart, onSound, reduce =
 
   return {
     get plan() { return title?.L ?? null; },
+    // Makes room for a new front door, built another way.
+    dispose() {
+      this.leave();
+      paper.dispose();
+      root.replaceChildren();
+    },
     async home() {
       open = true;
       going = '';

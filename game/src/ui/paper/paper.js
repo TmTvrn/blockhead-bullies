@@ -156,6 +156,10 @@ export function makePaper(parent, { reduce, art, play }) {
     },
     villain: (card) => show('villain', villainPage, card, 0.85),
     tear, clear,
+    dispose() {
+      clear();
+      c.remove();
+    },
     // Prints a villain's poster ahead of his cue.
     prepare(card) {
       fit();
