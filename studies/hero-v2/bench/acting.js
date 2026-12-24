@@ -10,6 +10,7 @@ import { makeFace } from '../face.js';
 import { makeMoves } from '../moves.js';
 import { makePlace } from '../place.js';
 import { makeActing, SCALE } from '../acting.js';
+import { plays } from './plays.js';
 
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(22, 1, 0.1, 200);
 renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
@@ -36,37 +37,11 @@ const blocks = place.blocks.map((b) => prop(new T.BoxGeometry(b.w, b.top, b.d), 
 prop(new T.TorusGeometry(0.16, 0.05, 8, 20), place.hook.x, place.hook.y, place.hook.z);
 for (const p of place.gate.posts) prop(new T.CylinderGeometry(0.08, 0.08, p.y, 12), p.x, p.y / 2, p.z);
 const dolls = place.dummies.map((d) => prop(new T.CylinderGeometry(d.r, d.r, d.h, 16).translate(0, d.h / 2, 0), d.x, d.y, d.z, new T.MeshBasicMaterial({ color: '#555', wireframe: true })));
-const step = (dt, want) => {
-  const { me } = moves; moves.tick(dt, want); acting.tick(me, dt); acting.pose(me); root.updateMatrixWorld(true);
+const step = (dt, want, fake) => {
+  let { me } = moves; moves.tick(dt, want); if (fake) me = { ...me, ...fake }; acting.tick(me, dt); acting.pose(me); root.updateMatrixWorld(true);
   horn.tick(dt, node.head.matrixWorld, rig.horn); place.dummies.forEach((d, i) => dolls[i].position.set(d.x, d.y, d.z));
 };
-const hook = place.hook, gate = place.gate, near = (o, d, yaw) => ({ x: o.x - Math.sin(yaw) * d, z: o.z - Math.cos(yaw) * d, yaw });
-const N = 1 / 60, at = (t, a) => Math.abs(t - a) < N / 2, run = { x: 0, z: 1 }, no = {};
-// from: where he starts; each(t): what the player does; view: camera yaw against his facing; a: first picture, b: last one.
-const S = {
-  walk: { a: 0, b: 0.4, view: 1.35, each: () => ({ x: 0, z: 0.35 }) },
-  start: { a: 0, b: 0.4, view: 1.35, each: () => run },
-  run: { a: 0.8, b: 1.036, view: 1.57, n: 12, each: () => run },
-  runFront: { a: 0.8, b: 1.036, view: 0.45, n: 12, each: () => run },
-  runBack: { a: 0.8, b: 1.036, view: 2.7, n: 12, each: () => run },
-  stop: { a: 0.68, b: 1.5, view: 1.35, each: (t) => (t < 0.7 ? run : no) },
-  turn: { a: 0.68, b: 1.1, view: 0.6, fix: 1, each: (t) => (t < 0.7 ? run : { x: -1, z: 0.1 }) },
-  back: { a: 0.68, b: 1.2, view: 1.2, fix: 1, each: (t) => (t < 0.7 ? run : { x: 0, z: -1 }) },
-  jump: { a: 0.08, b: 1.05, view: 0.9, each: (t) => (at(t, 0.1) && moves.press.jump(), at(t, 0.45) && moves.release.jump(), no) },
-  runJump: { a: 0.6, b: 1.6, view: 1.3, each: (t) => (at(t, 0.65) && moves.press.jump(), at(t, 1) && moves.release.jump(), run) },
-  handUp: { a: 0.35, b: 1.5, view: 0.7, each: (t) => (at(t, 0.1) && moves.press.jump(), at(t, 0.3) && moves.release.jump(), at(t, 0.42) && moves.press.jump(), no) },
-  punch: { a: 0.08, b: 0.75, n: 12, far: 8.5, view: 1.0, each: (t) => (at(t, 0.1) && (moves.press.hands(), moves.release.hands()), no) },
-  double: { a: 0.7, b: 1.4, n: 12, far: 9, view: 1.2, each: (t) => ([0.1, 0.42, 0.74].some((x) => at(t, x)) && (moves.press.hands(), moves.release.hands()), no) },
-  punchRun: { a: 0.6, b: 1.2, view: 1.2, each: (t) => (at(t, 0.62) && (moves.press.hands(), moves.release.hands()), run) },
-  clap: { a: 0.08, b: 0.75, view: 0.7, each: (t) => (at(t, 0.1) && moves.press.clap(), no) },
-  charged: { a: 0.08, b: 1.3, view: 0.7, from: () => near(place.dummies[2], 1.7, 0), each: (t) => (at(t, 0.1) && moves.press.clap(), at(t, 0.8) && (moves.press.hands(), moves.release.hands()), no) },
-  hook: { a: 0.05, b: 1.4, n: 12, view: 1.45, far: 17, up: 2.4, from: () => near(hook, 5, 0.3), each: (t) => (at(t, 0.05) && moves.press.jump(), at(t, 0.2) && moves.release.jump(), at(t, 0.3) && moves.press.hands(), at(t, 1.12) && moves.release.hands(), t < 0.4 ? { x: 0.3, z: 0.95 } : { x: 0.3, z: 0.95 }) },
-  carry: { a: 0.08, b: 1.0, view: 0.7, from: () => near(place.dummies[1], 1.5, 0), each: (t) => (at(t, 0.1) && moves.press.clap(), t > 0.5 ? run : no) },
-  throw: { a: 0.6, b: 1.2, view: 1.2, from: () => near(place.dummies[1], 1.5, 0), each: (t) => (at(t, 0.1) && moves.press.clap(), at(t, 0.65) && (moves.press.hands(), moves.release.hands()), no) },
-  ledge: { blocks: 1, a: 0.15, b: 1.3, n: 12, view: 2.3, far: 10, from: () => ({ x: 1.6, z: -8.2, yaw: Math.PI }), each: (t) => (at(t, 0.05) && moves.press.jump(), at(t, 0.35) && moves.release.jump(), at(t, 0.95) && (moves.press.jump(), moves.release.jump()), t < 0.6 ? { x: 0, z: -1 } : no) },
-  sling: { a: 0.1, b: 1.5, view: 1.2, far: 10, from: () => ({ x: gate.x - Math.sin(gate.yaw) * 0.6, z: gate.z - Math.cos(gate.yaw) * 0.6, yaw: gate.yaw }), each: (t) => (at(t, 0.1) && moves.press.hands(), at(t, 0.95) && moves.release.hands(), no) },
-  drop: { blocks: 0, a: 0.4, b: 1.5, view: 0.8, far: 9, from: () => ({ x: 3, y: 7, z: 2, yaw: 0 }), each: () => no },
-};
+const S = plays(moves, place), no = {};
 const shots = document.createElement('canvas'), pen = shots.getContext('2d');
 function frame(x, y, z, yaw, pitch, far, up = 0.78) {
   const c = Math.cos(pitch); camera.position.set(x + Math.sin(yaw) * c * far, y + up + Math.sin(pitch) * far, z + Math.cos(yaw) * c * far); camera.lookAt(x, y + up, z);
@@ -89,7 +64,7 @@ const go = (window.go = { moves, get acting() { return acting; }, calm(on) { act
         frame(me.x, me.y * 0.75, me.z, Y + (view ?? o.view), pitch, far ?? o.far ?? 6.6, o.up ?? (o.far ? 1.1 : 0.9));
         cell(i++, cols, `${name} ${t.toFixed(2)} ${me.act}`); if (i > n - 1) break;
       }
-      step(DT, o.each(t)); t += DT;
+      step(DT, o.each(t), o.fake?.(t)); t += DT;
     }
     go.shot = () => shots.toDataURL('image/png');
   },
@@ -105,7 +80,7 @@ const go = (window.go = { moves, get acting() { return acting; }, calm(on) { act
     go.shot = () => shots.toDataURL('image/png');
   },
   // Numbers over time, to see springs settle and boots stay put.
-  trace(name, read, every = 3, DT = 1 / 60) { const o = S[name], r = []; moves.reset(); let t = 0; for (let i = 0; t < o.b + 1.2; i++, t += DT) { step(DT, o.each(t)); if (i % every === 0) r.push(read(acting, moves.me, node, t)); } return r; },
+  trace(name, read, every = 3, DT = 1 / 60) { const o = S[name], r = []; moves.reset(); let t = 0; for (let i = 0; t < o.b + 1.2; i++, t += DT) { step(DT, o.each(t), o.fake?.(t)); if (i % every === 0) r.push(read(acting, moves.me, node, t)); } return r; },
 });
 step(DT, no); frame(0, 0, 0, 0.5, 0.1, 6.6); document.body.classList.add('ready');
 if (!location.search.includes('still')) {

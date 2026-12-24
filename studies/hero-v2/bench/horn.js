@@ -21,6 +21,10 @@ const MOVES = {
   stop: (t, o) => (o.position.z += t < 0.8 ? -14 + 18 * t : 0.4),
   turn: (t, o) => (o.rotation.y = 2.6 * Math.min(1, Math.max(0, t - 0.2) / 0.16)),
   jump: (t, o) => (o.position.y += Math.max(0, 14 * t - 22 * t * t)),
+  // Chin up at once: the horn is thrown against the crown of his head.
+  nodup: (t, o) => (o.rotation.x = -0.9 * Math.min(1, Math.max(0, t - 0.2) / 0.1)),
+  // Backwards, then a dead stop: it is pressed flat against him.
+  halt: (t, o) => (o.position.z -= t < 0.5 ? 18 * t : 9),
   nod: (t, o) => (o.rotation.x = 0.5 * Math.sin(t * 9)),
 };
 go.whip = (kind, until, p = {}, fps = 60) => {

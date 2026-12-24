@@ -16,6 +16,7 @@ function start() {
   const room = makeRoom(renderer, scene), hero = build(renderer, { size, rays: q.has('still') ? 24 : 64 }), { rig, skin } = hero, place = makePlace(), moves = makeMoves(place, calm), acting = makeActing(rig, calm), props = makeProps(place), sparks = makeSparks(calm), { me } = moves;
   scene.add(sparks.root, rig.nodes.root, props.root, ...hero.under);
   props.root.visible = false; sparks.watch(moves.events, camera);
+  for (const [name, k] of [['hit', 0.5], ['clap', 1], ['catch', 0.7], ['handup', 1], ['jump', 0.6], ['land', 0.7], ['sling', 1]]) moves.events.on(name, () => hero.surge(k));
   // The pointer's camera, in metres. `k` glides from the photo stand to the original's follow camera.
   const view = { yaw: 0.42, pitch: 0.06, far: 6.4, y: 1.0, k: 0, dyaw: 0, dpitch: 0, spin: false }, at = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3();
   let playing = false, hurting = false, pixel = min(devicePixelRatio, 2);
@@ -117,7 +118,7 @@ function start() {
   function step(dt) {
     if (playing) { steer(); moves.tick(dt, want); acting.tick(me, dt); acting.pose(me); props.tick(); } else acting.idle(dt);
     look(dt); flash *= exp(-14 * dt); skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.10);
-    hero.floor = playing ? me.groundY : 0; hero.tick(dt, camera); sparks.tick(dt, me, [rig.nodes.handR, rig.nodes.handL], rig.nodes.body, playing);
+    hero.floor = playing ? me.groundY : 0; me.fists.forEach((f, i) => { const v = hero.rig.hands[i].portal.push; v.value += ((playing && f.away ? 1 : 0) - v.value) * Math.min(1, dt * 12); }); hero.tick(dt, camera); sparks.tick(dt, me, [rig.nodes.handR, rig.nodes.handL], rig.nodes.body, playing);
   }
   const draw = () => renderer.render(scene, camera);
   window.go = { T, renderer, scene, camera, room, hero, rig, skin, moves, me, place, acting, view, play, strike, step, draw, info: renderer.info, set: (o) => Object.assign(view, o),

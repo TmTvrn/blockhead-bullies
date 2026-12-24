@@ -33,7 +33,7 @@ export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1
     sets.get(key).list.push(p);
   }
   // Every kind keeps its own share of the sheet, so parts are laid out one by one and joined afterwards.
-  const flat = [...sets.values()].flatMap((s) => s.list.map((p) => ({ s, p, geometry: p.geometry, dense: DENSE[p.kind] * (p.dense ?? 1), bend: BEND[p.kind] })));
+  const flat = [...sets.values()].flatMap((s) => s.list.map((p) => ({ s, p, geometry: p.geometry, dense: DENSE[p.kind] * (p.dense ?? (/collar/.test(p.name) ? 0.7 : 1)), bend: BEND[p.kind] })));
   for (const f of flat) { const m = (f.mesh = new T.Mesh(f.geometry)); m.name = f.p.name ?? f.p.kind; joints[f.s.joint].add(m); }
   root.updateMatrixWorld(true);
   for (const side of NODES) { const l = flat.filter((f) => f.s.joint === side).map((f) => f.mesh); if (l.length) shade(l, l); }

@@ -4,6 +4,7 @@ import { makeBody, REST } from './body.js';
 import { makeHands } from './hands.js';
 import { makeHorn } from './horn.js';
 import { makeFace, MOODS } from './face.js';
+import { flow, tick as flowTick } from './portal.js';
 import { dress, SCALE } from './rig.js';
 import { HISTORY } from './skin/history.js';
 
@@ -21,15 +22,15 @@ export function build(renderer, { size = 2048, rays = 64, wear = 1, history = HI
     hands.hands[i].bind(J[side]);
   }
   skin.root.scale.setScalar(SCALE);
-  let forced = null;
+  let forced = null, push = 0;
   const gentle = { ...face, express: (goal, k) => face.express(forced ?? goal, forced ? 0.16 : k) };
   const rig = { REST, SCALE, nodes: { root: skin.root, body: J.body, head: J.head, bootL: J.bootL, bootR: J.bootR, handL: J.handL, handR: J.handR }, hands: hands.hands, face: gentle, horn: { stream: 0, flare: 0, charge: 0 },
     wind() { J.body.updateMatrix(); J.head.updateMatrix(); body.wind(J.body.matrix, J.head.matrix); } };
   // Where a boot is close to the floor, no light gets under it.
   const under = [J.bootL, J.bootR].map(() => { const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float k;void main(){float r=length(u);gl_FragColor=vec4(vec3(.02,.015,.02),k*(.62*smoothstep(.80,.52,r)+.34*pow(max(0.,1.-r),1.4)));}' })); m.renderOrder = -1; return m; }), at = new T.Vector3(), turn = new T.Quaternion(), e = new T.Euler();
   const { iris, irisDeep } = face.uniforms;
-  return { rig, skin, horn, under, floor: 0, face, MOODS: ['cocky', 'determined', 'rage', 'shout', 'hurt', 'delight', 'sleepy', 'wink', 'oh'], mood(n) { forced = n; },
+  return { rig, skin, horn, under, floor: 0, face, MOODS: ['cocky', 'determined', 'rage', 'shout', 'hurt', 'delight', 'sleepy', 'wink', 'oh'], mood(n) { forced = n; }, surge(k) { push = Math.max(push, k); },
     eyes(hex) { iris.value.set(hex).multiplyScalar(0.62); irisDeep.value.copy(iris.value).multiplyScalar(0.3); },
-    tick(dt, camera) { J.head.updateWorldMatrix(true, false); horn.tick(dt, J.head.matrixWorld, rig.horn); face.glints(camera); skin.sync();
+    tick(dt, camera) { J.head.updateWorldMatrix(true, false); horn.tick(dt, J.head.matrixWorld, rig.horn); push = Math.max(push * Math.exp(-dt * 4), rig.cushion ?? 0); flow.uPush.value = Math.min(1, push); flowTick(dt); face.glints(camera); skin.sync();
       [J.bootL, J.bootR].forEach((b, i) => { const m = under[i]; b.getWorldPosition(at); e.setFromQuaternion(b.getWorldQuaternion(turn), 'YXZ'); const h = Math.max(0, at.y - this.floor); m.material.uniforms.k.value = Math.exp(-h * 9); m.position.set(at.x + Math.sin(e.y) * 0.02, this.floor + 0.004, at.z + Math.cos(e.y) * 0.02); m.rotation.y = e.y; const s = 1 + h * 1.6; m.scale.set(0.56 * s, 1, 0.64 * s); }); } };
 }

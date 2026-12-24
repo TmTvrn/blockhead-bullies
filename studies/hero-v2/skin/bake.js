@@ -21,20 +21,31 @@ export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear
   scene.updateMatrixWorld(true);
   const go = (rt, mat, clear = true) => { for (const m of meshes) (m.material = mat), (m.visible = true); renderer.setRenderTarget(rt); if (clear) renderer.clear(); renderer.render(scene, cam); };
   const screen = (rt, mat) => { plane.material = mat; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(flat, cam); };
-  // Colours run on over the border of every piece.
+  // Every empty spot takes the paint of the nearest piece, so that neither filtering nor small mip levels ever show a border.
+  // `near` holds the way to that piece (rg, in texels), found by jump flooding: steps of 32, 16 ... 1.
+  const jump = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, uniforms: { t: { value: null }, hop: { value: 0 } }, vertexShader: FULL,
+    fragmentShader: `in vec2 u;uniform sampler2D t;uniform int hop;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy),z=textureSize(t,0)-1;
+      if(hop==0){o=vec4(128./255.,128./255.,0.,step(.5,texelFetch(t,p,0).a));return;}
+      o=texelFetch(t,p,0);if(o.a>.5&&o.rg==vec2(128./255.))return;float best=o.a>.5?length(o.rg*255.-128.):1e9;
+      for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=p+ivec2(x,y)*hop;if(any(lessThan(q,ivec2(0)))||any(greaterThan(q,z)))continue;vec4 c=texelFetch(t,q,0);if(c.a<.5)continue;
+        vec2 w=floor(c.rg*255.+.5)-128.+vec2(x,y)*float(hop);float d=length(w);if(d<best&&d<126.){best=d;o=vec4((w+128.)/255.,0.,1.);}}}` });
+  const nearest = (mask) => {
+    let a = target(mask.width), b = target(mask.width); for (const x of [a, b]) x.texture.minFilter = x.texture.magFilter = T.NearestFilter;
+    for (const hop of [0, 32, 16, 8, 4, 2, 1]) { jump.uniforms.t.value = hop ? a.texture : mask.texture; jump.uniforms.hop.value = hop; screen(b, jump); [a, b] = [b, a]; }
+    b.dispose(); return a;
+  };
   const spreadMat = (n) => new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, uniforms: { t: { value: [] } }, vertexShader: FULL,
     fragmentShader: `in vec2 u;uniform sampler2D t[${n + 1}];${[...Array(n)].map((_, i) => `layout(location=${i}) out vec4 o${i};`).join('')}
-      void main(){ivec2 p=ivec2(gl_FragCoord.xy),q=p;ivec2 z=textureSize(t[${n}],0)-1;
-        if(texelFetch(t[${n}],p,0).a<.5){float best=1e9;for(int y=-4;y<=4;y++)for(int x=-4;x<=4;x++){ivec2 r=clamp(p+ivec2(x,y),ivec2(0),z);float d=float(x*x+y*y);if(d<best&&texelFetch(t[${n}],r,0).a>.5){best=d;q=r;}}}
-        ${[...Array(n)].map((_, i) => `o${i}=texelFetch(t[${i}],q,0);`).join('')}}` });
-  const finish = (rt, n, mask, spaces, mips = true, type) => {
+      void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec4 w=texelFetch(t[${n}],p,0);if(w.a>.5)p+=ivec2(floor(w.rg*255.+.5)-128.);
+        ${[...Array(n)].map((_, i) => `o${i}=texelFetch(t[${i}],p,0);`).join('')}}` });
+  const finish = (rt, n, near, spaces, mips = true, type) => {
     const end = target(rt.width, { count: n, generateMipmaps: mips, minFilter: mips ? T.LinearMipmapLinearFilter : T.LinearFilter, type: type ?? T.UnsignedByteType }), m = spreadMat(n);
     end.textures.forEach((x, i) => { x.anisotropy = 8; x.colorSpace = spaces?.[i] ?? T.NoColorSpace; if (type?.[i]) x.type = type[i]; });
-    m.uniforms.t.value = [...rt.textures.slice(0, n), mask]; screen(end, m); m.dispose(); return end;
+    m.uniforms.t.value = [...rt.textures.slice(0, n), near.texture]; screen(end, m); m.dispose(); return end;
   };
 
   // ---- 1. the open sky, seen from every spot
-  const half = Math.min(1024, size), sky0 = target(half, { type: T.HalfFloatType }), depth = new T.DepthTexture(768, 768, T.UnsignedIntType), eye = target(768, { depthBuffer: true, depthTexture: depth });
+  const half = Math.min(1536, size * 0.75), sky0 = target(half, { type: T.HalfFloatType }), depth = new T.DepthTexture(768, 768, T.UnsignedIntType), eye = target(768, { depthBuffer: true, depthTexture: depth });
   depth.minFilter = depth.magFilter = T.NearestFilter;
   const see = new T.OrthographicCamera(-4.2, 4.2, 4.2, -4.2, 0.1, 20), black = new T.MeshBasicMaterial({ side: T.DoubleSide, colorWrite: false }),
     look = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation,
@@ -60,7 +71,11 @@ export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear
   }
   const maskMat = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, vertexShader: 'void main(){gl_Position=vec4(uv*2.-1.,0.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(1.);}' }), maskHalf = target(half), mask = target(size);
   go(maskHalf, maskMat); go(mask, maskMat);
-  const sky = finish(sky0, 1, maskHalf.texture, null, true, T.HalfFloatType);
+  // Smooth out the grain of so few directions, only inside each piece.
+  const sky1 = target(half, { type: T.HalfFloatType }), calm = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, uniforms: { t: { value: null }, m: { value: maskHalf.texture } }, vertexShader: FULL,
+    fragmentShader: 'in vec2 u;uniform sampler2D t,m;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=vec4(0.);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=p+ivec2(x,y);float k=texelFetch(m,q,0).a*(x==0?4.:1.)*(y==0?4.:1.);o+=texelFetch(t,q,0)*k;w+=k;}o/=max(w,1e-3);}' });
+  for (const [from, to] of [[sky0, sky1], [sky1, sky0]]) { calm.uniforms.t.value = from.texture; screen(to, calm); }
+  const nearHalf = nearest(maskHalf), near = nearest(mask), sky = finish(sky0, 1, nearHalf, null, true, T.HalfFloatType);
   before?.();
 
   // ---- 2. the paint
@@ -75,7 +90,7 @@ export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear
   raw.textures[0].type = raw.textures[2].type = T.HalfFloatType;
   go(raw, coat);
   before?.();
-  const done = finish(raw, 3, mask.texture, [T.SRGBColorSpace, T.NoColorSpace], true, [T.UnsignedByteType, T.UnsignedByteType, T.HalfFloatType]);
+  const done = finish(raw, 3, near, [T.SRGBColorSpace, T.NoColorSpace], true, [T.UnsignedByteType, T.UnsignedByteType, T.HalfFloatType]);
 
   // ---- 3. relief into a normal map, in the very frame three.js will read it with
   const bend = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, depthTest: false, uniforms: { h: { value: done.textures[2] }, c: { value: raw.textures[3] }, px: { value: 1 / size } },
@@ -86,14 +101,16 @@ export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear
         vec2 g=vec2(H(1.,0.)-H(-1.,0.),H(0.,1.)-H(0.,-1.))*.5;
         vec3 r1=cross(dy,N),r2=cross(N,dx);float det=dot(dx,r1);vec3 m=normalize(abs(det)*N-sign(det)*(g.x*r1+g.y*r2));
         // three.js: T and B from the slope of uv over the surface, scaled by the longer one.
-        float s=1./sqrt(max(dot(r1,r1),dot(r2,r2)));vec3 t=r1*s,v=r2*s;
+        float s=sign(det)/sqrt(max(dot(r1,r1),dot(r2,r2)));vec3 t=r1*s,v=r2*s;
         float a=dot(t,t),d=dot(v,v),e=dot(t,v),w=max(a*d-e*e,1e-8),mt=dot(m,t),mv=dot(m,v);
-        vec3 l=vec3((mt*d-mv*e)/w,(mv*a-mt*e)/w,dot(m,N));l=normalize(l);o=vec4(l*.5+.5,texture(c,u).r);
+        vec3 l=vec3((mt*d-mv*e)/w,(mv*a-mt*e)/w,dot(m,N));l=normalize(l);
+        // A little noise under the last bit, so that 8 bits never show as steps in a mirror image.
+        vec2 e2=fract(52.9829189*fract(gl_FragCoord.xy*.06711056+gl_FragCoord.yx*.00583715+vec2(0.,.37)))-.5;o=vec4(l*.5+.5+vec3(e2,0.)/255.,texture(c,u).r);
         vec3 q=normalize(x-N*dot(x,N)+1e-6);vec2 z=normalize(vec2(dot(q,t),dot(q,v))+1e-6);b=vec4(z*.5+.5,textureLod(h,u,0.).g,1.);}` });
   const raw2 = target(size, { count: 2 });
   go(raw2, bend);
-  const last = finish(raw2, 2, mask.texture);
-  for (const x of [sky0, eye, depth, maskHalf, mask, raw, raw2, look, black, coat, bend, maskMat, ...trash]) x.dispose();
+  const last = finish(raw2, 2, near);
+  for (const x of [sky0, sky1, calm, eye, depth, maskHalf, mask, nearHalf, near, jump, raw, raw2, look, black, coat, bend, maskMat, ...trash]) x.dispose();
   Object.assign(renderer.shadowMap, { autoUpdate: old.shadow }); renderer.autoClear = old.clear; renderer.toneMapping = old.tone; renderer.setClearColor(old.color, old.a); renderer.setRenderTarget(old.rt);
   const px = size * size * (4 / 3);
   return { color: done.textures[0], orm: done.textures[1], relief: done.textures[2], normal: last.textures[0], brush: last.textures[1], sky: sky.texture, size, texels,

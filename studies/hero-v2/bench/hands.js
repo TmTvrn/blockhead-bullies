@@ -2,14 +2,15 @@ import * as T from 'three';
 import { stand, ready } from './kit.js';
 import { plain } from '../paint.js';
 import { makeHands, BAR } from '../hands.js';
+import { flow } from '../portal.js';
 const go = stand(), t0 = performance.now(), { parts, hands } = makeHands();
-const n = parts.map((p) => [p.side, p.name, p.geometry.index.count / 3]);
+const n = parts.map((p) => [p.side, p.name, (p.geometry ?? p.mesh.geometry).index.count / 3]);
 console.log(Math.round(performance.now() - t0), 'ms', n.reduce((a, b) => a + b[2], 0), 'triangles', JSON.stringify(n.filter((x) => x[0] > 0)));
 const paint = { ...plain, white: plain.white.clone() };
 paint.white.vertexColors = true; paint.white.color.set('#cfc6c8');
 go.show(parts, paint);
 hands.forEach((h) => h.bind(go.nodes['hand' + h.side]));
-go.hands = hands;
+go.hands = hands; go.flow = flow; flow.uTime.value = 5;
 // One sheet: rows of closings, columns of sides, his left hand only.
 const VIEWS = { front: [0, 0.05], back: [Math.PI, 0.05], thumb: [-Math.PI / 2, 0.05], out: [Math.PI / 2, 0.05], end: [0, -1.35], above: [2.6, 0.75], b: [-2.35, -0.6] };
 go.sheet = (closings, views, size = 300, bar = 0, side = 1) => {

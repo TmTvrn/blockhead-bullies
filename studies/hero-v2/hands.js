@@ -7,6 +7,8 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ball, melt, mesh, rod } from '../hero/solid.js';
 import { edges } from '../hero/surface.js';
+import { makePortal } from './portal.js';
+import { bolt } from './body.js';
 
 const { PI, abs, cos, exp, hypot, max, min, sin, sqrt } = Math;
 const mix = (a, b, t) => a + (b - a) * t,
@@ -169,7 +171,7 @@ const ROUND = [[0, -0.18, -0.09], [0.47, 0.465, 0.49]];
 
 // ---- the glove
 const SHUT = (o) => smooth(0.55, 0.66, o.t) * (o.path ? 0 : 1);
-const CELL = 0.053, EYE = [-0.4, -0.27, -0.18], SHELL = 0.945;
+const CELL = 0.048, EYE = [-0.4, -0.27, -0.18], SHELL = 0.945;
 function glove() {
   const open = pose(0),
     W0 = open.wrist,
@@ -300,7 +302,7 @@ function glove() {
     const settle = smooth(0.1, 0.42, t), skin = hull(o);
     relax(X, 0.55, 3);
     // The eye of the rolled forefinger, where tip, palm and web meet, is left alone and then calmed into one dimple.
-    const roll = smooth(0.55, 0.66, t), eye = V(EYE),
+    const roll = smooth(0.26, 0.42, t), eye = V([EYE[0], mix(-0.36, EYE[1], smooth(0.42, 0.61, t)), mix(-0.13, EYE[2], smooth(0.42, 0.61, t))]),
       near = (a, b) => X.map((x) => roll * (1 - smooth(a, b, x.distanceTo(eye)))), calm = near(0.03, 0.085);
     if (settle) for (let k = 0; k < 13; k++) {
       if (k < 12) relax(X, 0.6, 1, null, true);
@@ -319,7 +321,7 @@ function glove() {
       d0.near(x, max(0, min(0.9, s - 0.12)), 1);
       const k = shut * smooth(0.3, 0.7, hold);
       const a = d0.at(s), inside = smooth(0.05, -0.35, to.subVectors(x, d0.spot).normalize().dot(a.U));
-      to.multiplyScalar(a.r * (SHELL - 0.05 * smooth(0.62, 0.72, s) - 0.25 * max(inside, smooth(0.74, 0.86, s)))).add(d0.spot);
+      to.multiplyScalar(a.r * (SHELL - 0.05 * smooth(0.62, 0.72, s) - 0.3 * max(inside, smooth(0.74, 0.86, s)))).add(d0.spot);
       x.lerp(to, k * smooth(0.32, 0.62, s));
     });
     return { X, free };
@@ -355,23 +357,77 @@ function glove() {
     prepare();
   }
   // The hem: a soft roll that lies under the pink ring and moves with the wrist.
-  const hem = new T.TorusGeometry(0.262, 0.038, 7, 30).rotateX(PI / 2).translate(0, -0.052, 0),
+  const hem = new T.TorusGeometry(0.274, 0.046, 9, 40).rotateX(PI / 2).translate(0, -0.06, 0),
     hn = hem.attributes.position.count,
     // The rolled forefinger ends in a round tip of its own. It lies inside the finger until the hand closes.
-    TIP = [10, 14],
+    TIP = [13, 24],
     tip = new T.SphereGeometry(1, TIP[1], TIP[0]),
     fn = tip.attributes.position.count,
     index = [...keep, ...Array.from(hem.index.array, (v) => v + n), ...Array.from(tip.index.array, (v) => v + n + hn)];
+  // Three darts sewn on the back of the hand: slim welts tied to the skin's own triangles, so that they go wherever it goes.
+  const DART = [[[-0.135, 0.05], [-0.195, -0.17]], [[-0.035, 0.09], [-0.01, -0.16]], [[0.06, 0.06], [0.155, -0.16]]], LONG = 14, ACROSS = 6, darts = [], ties = [], dn = DART.length * (LONG + 1) * (ACROSS + 1);
+  const pin = (x, y) => {
+    let best = null;
+    for (let i = 0; i < keep.length; i += 3) {
+      const [a, b, c] = [X0[keep[i]], X0[keep[i + 1]], X0[keep[i + 2]]], D = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+      if (abs(D) < 1e-9) continue;
+      const v = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / D, w = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / D, z = a.z + v * (b.z - a.z) + w * (c.z - a.z);
+      if (v >= -1e-6 && w >= -1e-6 && v + w <= 1.000001 && (!best || z > best.z)) best = { z, id: [keep[i], keep[i + 1], keep[i + 2]], k: [1 - v - w, v, w] };
+    }
+    return best;
+  };
+  const from = n + hn + fn;
+  DART.forEach(([a, b], j) => {
+    for (let i = 0; i <= LONG; i++) {
+      const s = i / LONG, bow = sin(s * PI) * 0.01 * (1 - j);
+      ties.push(pin(mix(a[0], b[0], s) + bow, mix(a[1], b[1], s)));
+      for (let k = 0; k <= ACROSS; k++) if (i < LONG && k < ACROSS) { const v = from + (j * (LONG + 1) + i) * (ACROSS + 1) + k; darts.push(v, v + 1, v + ACROSS + 1, v + 1, v + ACROSS + 2, v + ACROSS + 1); }
+    }
+  });
+  index.push(...darts);
+  // The welts of one pose: places, normals and the shade beside them.
+  const sew = (X, N_, put) => {
+    const P = ties.map(({ id, k }) => new T.Vector3().addScaledVector(X[id[0]], k[0]).addScaledVector(X[id[1]], k[1]).addScaledVector(X[id[2]], k[2])),
+      M = ties.map(({ id, k }) => new T.Vector3().addScaledVector(N_[id[0]], k[0]).addScaledVector(N_[id[1]], k[1]).addScaledVector(N_[id[2]], k[2]).normalize());
+    for (let pass = 0; pass < 8; pass++) for (const L of [P, M]) { const C = L.map((v) => v.clone()); L.forEach((v, i) => { const e = i % (LONG + 1); if (e && e < LONG) v.multiplyScalar(0.5).addScaledVector(C[i - 1], 0.25).addScaledVector(C[i + 1], 0.25); }); }
+    P.forEach((p, i) => {
+      const e = i % (LONG + 1), run = P[e < LONG ? i + 1 : i].clone().sub(P[e ? i - 1 : i]).normalize(), m = M[i].normalize(), side = new T.Vector3().crossVectors(run, m).normalize(), end = sqrt(max(0, 1 - (2 * e / LONG - 1) ** 6));
+      for (let k = 0; k <= ACROSS; k++) {
+        const u = (k / ACROSS) * 2 - 1, up = sqrt(1 - u * u * 0.98), wide = 0.021 * (0.35 + 0.65 * end), high = 0.031 * end;
+        put(i * (ACROSS + 1) + k, p.clone().addScaledVector(side, u * wide).addScaledVector(m, (up - 0.42) * high - 0.004 * (1 - end)), m.clone().multiplyScalar(up).addScaledVector(side, u * 0.95).normalize(), mix(0.42, 1, smooth(0.15, 0.95, up)));
+      }
+    });
+  };
+  // Cloth: gathers under the hem, and soft folds across a finger where it bends.
+  const crease = (o, X) => {
+    const { t, digits, wrist } = o, un = wrist.clone().invert(), l = new T.Vector3(), d = new T.Vector3();
+    return X.map((x, i) => {
+      const { w, own, hold, s, wrist: ww } = place[i];
+      if (rim.has(i)) return x;
+      l.copy(x).applyMatrix4(un);
+      const a = Math.atan2(l.x, l.z), g = exp(-(((l.y + 0.115) / 0.06) ** 2)), y = x.clone();
+      y.addScaledVector(d.set(l.x, 0, l.z).normalize().transformDirection(wrist), g * 0.0105 * (sin(a * 7 + 1.3 * sin(a * 2 + 0.6) + l.y * 5) - 0.2));
+      if (hold > 0.4 && (own || t < 0.2)) {
+        const f = digits[own].at(s), k = min(1, f.k / 4.5) * smooth(0.4, 0.75, hold) * smooth(0.12, 0.25, s) * smooth(0.92, 0.75, s);
+        d.subVectors(x, f.p); const b = d.dot(f.U) / f.r, e = d.normalize();
+        // On the back the cloth is stretched; at the sides it gathers.
+        y.addScaledVector(e, k * 0.011 * smooth(0.75, 0.1, b) * smooth(-0.9, -0.3, b) * sin(s * 34 + b * 2.4 + own));
+      }
+      return y;
+    });
+  };
   const finish = (o, before) => {
-    const made = shape(o, before), { X } = made, hg = hem.clone().applyMatrix4(o.wrist), g = new T.BufferGeometry(), a = new Float32Array((n + hn + fn) * 3);
+    const made = shape(o, before), X = crease(o, made.X), hg = hem.clone().applyMatrix4(o.wrist), g = new T.BufferGeometry(), a = new Float32Array((n + hn + fn + dn) * 3);
     X.forEach((x, i) => x.toArray(a, i * 3));
     a.set(hg.attributes.position.array, n * 3);
-    const shut = SHUT(o), d0 = o.digits[0], q0 = new T.Vector3(), n0 = [];
+    const shut = SHUT(o), d0 = o.digits[0], q0 = new T.Vector3(), n0 = [], shown = [];
     for (let i = 0; i < fn; i++) {
       // North is the end of the finger: a cap, then a sleeve down to s = .6.
       const u = tip.attributes.position, up = u.getY(i), f = d0.at(up > 0 ? 1 : 1 + up * 0.42), flat = up > 0 ? sqrt(1 - up * up) : up < -0.99 ? 0 : 1, ang = Math.atan2(u.getZ(i), u.getX(i)), back = sin(ang), out = cos(ang);
-      const r0 = f.r * mix(0.7, SHELL - 0.1 * smooth(-0.7, -1, up), shut);
+      const r0 = f.r * mix(0.4, SHELL - 0.12 * smooth(-0.45, -1, up) - 0.42 * smooth(0.8, -0.8, back) * smooth(0.75, -0.85, up), shut);
       q0.copy(f.p).addScaledVector(d0.S, out * flat * r0).addScaledVector(f.U, back * flat * r0).addScaledVector(f.D, max(0, up) * r0).toArray(a, (n + hn + i) * 3);
+      // Hidden or not, it is shaded as the skin it is about to become.
+      shown.push(f.p.clone().addScaledVector(d0.S, out * flat * f.r).addScaledVector(f.U, back * flat * f.r).addScaledVector(f.D, max(0, up) * f.r));
       n0.push(new T.Vector3().addScaledVector(d0.S, out * flat).addScaledVector(f.U, back * flat).addScaledVector(f.D, up > 0 ? up : 0).normalize());
     }
     g.setAttribute('position', new T.BufferAttribute(a, 3));
@@ -385,10 +441,14 @@ function glove() {
     nrm.forEach((v, i) => g.attributes.normal.setXYZ(i, v.x, v.y, v.z));
     g.attributes.normal.array.set(hg.attributes.normal.array, n * 3);
     n0.forEach((v, i) => g.attributes.normal.setXYZ(n + hn + i, v.x, v.y, v.z));
+    const tint = [];
+    sew(X, nrm, (i, p, m, k) => { p.toArray(a, (from + i) * 3); g.attributes.normal.setXYZ(from + i, m.x, m.y, m.z); tint[from + i] = k; });
     // Shade in the folds: how much of the way out of the skin is taken by something else.
-    const c = new Float32Array((n + hn + fn) * 3).fill(1), p = new T.Vector3(), nn = new T.Vector3(), y = new T.Vector3(), un = o.wrist.clone().invert(), l = new T.Vector3();
-    for (let i = 0; i < n + hn + fn; i++) {
-      p.fromBufferAttribute(g.attributes.position, i);
+    const c = new Float32Array((from + dn) * 3).fill(1), p = new T.Vector3(), nn = new T.Vector3(), y = new T.Vector3(), un = o.wrist.clone().invert(), l = new T.Vector3();
+    for (let i = 0; i < from + dn; i++) {
+      if (i >= n + hn && i < from) p.copy(shown[i - n - hn]); else p.fromBufferAttribute(g.attributes.position, i);
+      // The finger's skin that dives under the tip keeps the shade it had on the outside.
+      if (i < n && shut && place[i].own === 0) { const { s: at, hold } = place[i], w = shut * smooth(0.3, 0.55, at) * smooth(0.3, 0.7, hold); if (w) { d0.near(p, max(0, min(0.9, at - 0.12)), 1); p.lerp(q0.subVectors(p, d0.spot).normalize().multiplyScalar(d0.at(at).r).add(d0.spot), w); } }
       nn.fromBufferAttribute(g.attributes.normal, i);
       // The bowl of the open palm is a hollow, not a fold.
       const low = i < n ? min(0, o.palm(p.toArray())) * place[i].bowl * (1 - smooth(0.2, 0.8, o.t)) : 0;
@@ -401,7 +461,7 @@ function glove() {
         d = min(d, hypot(hypot(l.x, l.z) - 0.3, l.y - 0.012) - 0.056);
         s += clamp((h - d) / h - 0.12) * k;
       }
-      c.fill(1 - 0.68 * min(1, s * 1.15), i * 3, i * 3 + 3);
+      c.fill((1 - 0.68 * min(1, s * 1.15)) * (tint[i] ?? 1), i * 3, i * 3 + 3);
     }
     g.setAttribute('color', new T.BufferAttribute(c, 3));
     g.userData.made = made;
@@ -462,34 +522,39 @@ function brushed(g) {
   g.setAttribute('tangent', new T.Float32BufferAttribute(t, 4));
   return g;
 }
-const SCREWS = [0.12, PI - 0.35]; // angles around the cuff from +z: on the back of the hand and on the palm's side
-function cuff() {
-  const R = 0.334;
-  const steel = brushed(turned([
-    [0.27, 0.078], [R - 0.004, 0.078, 0.016], [R - 0.004, 0.105, 0.004], [R - 0.016, 0.109], [R - 0.016, 0.116], [R - 0.004, 0.121, 0.005], [R + 0.006, 0.1665, 0.17],
-    [R - 0.004, 0.212, 0.005], [R - 0.016, 0.217], [R - 0.016, 0.224], [R + 0.004, 0.23, 0.007], [R + 0.004, 0.286, 0.021],
-    [0.281, 0.286, 0.013], [0.262, 0.262, 0.006], [0.262, 0.196, 0.006], [0.226, 0.19, 0.005], [0.226, 0.16],
-  ], 44, 2));
-  const hub = turned([[0.23, 0.165], [0.17, 0.165, 0.01], [0.16, 0.178, 0.006], [0.1, 0.178, 0.01], [0.09, 0.166], [0, 0.166]], 24, 1),
-    pink = new T.TorusGeometry(0.302, 0.056, 12, 40).rotateX(PI / 2).translate(0, 0.012, 0),
-    heads = [], holes = [hub, turned([[0.283, 0.03], [0.283, 0.085]], 24)];
-  for (const a of SCREWS) {
-    const m = new T.Matrix4().compose(new T.Vector3(sin(a) * (R - 0.001), 0.1665, cos(a) * (R - 0.001)), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(sin(a), 0, cos(a))), new T.Vector3(1, 1, 1));
-    heads.push(turned([[0.031, 0], [0.031, 0.011, 0.005], [0.015, 0.0145, 0.004], [0, 0.0145]], 16).applyMatrix4(m));
-    holes.push(turned([[0.0385, 0.002], [0.0385, 0.0045], [0.028, 0.0045]], 16).applyMatrix4(m));
-    for (const s of [0.5, 0.5 + PI / 2]) holes.push(slot().rotateY(s).translate(0, 0.0149, 0).applyMatrix4(m));
+// SETTLED shape, free to use: the jewel of his joints, shared by hands and ankles (makeCuff + makePortal). Its corners as [radius, height, how round], for an outer radius of 1,
+// from the hand (or boot) side at y = 0 up to the open rim: a slim bead, a groove, a softly swollen band, a groove, a strong collar
+// with a wide bevel, then the inner wall down to the goo.
+export const cuffProfile = [
+  [0.80, 0.0], [0.955, 0.0, 0.012], [0.985, 0.03, 0.02], [0.985, 0.066, 0.012], [0.955, 0.09, 0.008],
+  [0.905, 0.094], [0.905, 0.116], [0.945, 0.12, 0.008], [0.968, 0.142, 0.015], [0.982, 0.25, 0.35], [0.968, 0.358, 0.015], [0.945, 0.38, 0.008],
+  [0.905, 0.384], [0.905, 0.406], [0.965, 0.41, 0.008], [1.0, 0.444, 0.012], [1.0, 0.566, 0.014], [0.945, 0.624, 0.014],
+  [0.875, 0.624, 0.014], [0.81, 0.565, 0.012], [0.80, 0.40],
+];
+const CUFF = { r: 0.338, high: 0.624, portal: { r: 0.802, y: 0.43, wall: 0.2 } };
+/** One cuff around y, its lower edge at y = 0, its rim at y = .624 r. `r` outer radius, `tall` stretches it along y, `screws` angles from +z.
+ *  Gives { steel, chrome, dark } geometries and `portal`: { r, y, wall } for makePortal(portal.r, portal) at that height. */
+export function makeCuff(r = CUFF.r, { tall = 1, screws = [0.12, PI - 0.35], round = 42 } = {}) {
+  const steel = brushed(turned(cuffProfile.map(([x, y, f]) => [x * r, y * r * tall, f && f * r]), round, 2)), heads = [], holes = [], u = r / 0.338, mid = 0.25 * r * tall, R = 0.979 * r;
+  for (const a of screws) {
+    const m = new T.Matrix4().compose(new T.Vector3(sin(a) * R, mid, cos(a) * R), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(sin(a), 0, cos(a))), new T.Vector3(u, u, u));
+    // The body's own bolt, a size smaller.
+    const b = bolt(0.0335, false).rotateY(0.5).applyMatrix4(m);
+    heads.push(b);
+    holes.push(turned([[0.0395, 0.0], [0.0395, 0.0022], [0.028, 0.0022]], 20).applyMatrix4(m));
   }
-  const g = { steel, chrome: mergeGeometries(heads), dark: mergeGeometries(holes), enamel: pink };
-  g.enamel.deleteAttribute('uv');
-  edges(steel, 30, 120); edges(g.chrome, 60, 200); edges(g.dark, 40, 160); edges(pink, 14, 30);
-  return g;
+  const g = { steel, chrome: mergeGeometries(heads), dark: mergeGeometries(holes) };
+  edges(steel, 30, 120); edges(g.chrome, 60, 200); edges(g.dark, 40, 160);
+  return Object.assign(g, { portal: { r: CUFF.portal.r * r, y: CUFF.portal.y * r * tall, wall: CUFF.portal.wall * tall, lining: [[0.80, 0.43], [0.81, 0.565], [0.872, 0.621]].map(([x, y]) => [x / CUFF.portal.r, ((y - CUFF.portal.y) * tall) / CUFF.portal.r]) } });
 }
-const slot = () => {
-  const g = new T.PlaneGeometry(0.038, 0.0085).rotateX(-PI / 2);
-  g.deleteAttribute('uv');
-  return g;
-};
-
+const FOOT = 0.078; // where the cuff starts above the wrist
+function cuff() {
+  const g = makeCuff(), at = g.portal, pink = new T.TorusGeometry(0.302, 0.056, 10, 40).rotateX(PI / 2).translate(0, 0.012, 0);
+  delete g.portal;
+  for (const k in g) g[k].translate(0, FOOT, 0);
+  pink.deleteAttribute('uv'); edges(pink, 14, 30);
+  return { metal: { ...g, enamel: pink }, at: { ...at, y: at.y + FOOT } };
+}
 // The right hand: everything looked at in a mirror.
 function mirrored(g) {
   const m = g.clone();
@@ -499,10 +564,10 @@ function mirrored(g) {
   return m;
 }
 
-const NAMES = { steel: 'cuff', chrome: 'cuff-screws', dark: 'cuff-hub', enamel: 'ring' };
+const NAMES = { steel: 'cuff', chrome: 'cuff-screws', dark: 'cuff-holes', enamel: 'ring' };
 export function makeHands() {
   const skin = glove(),
-    metal = cuff(),
+    { metal, at: goo } = cuff(),
     rest = pose(0).wrist,
     unrest = rest.clone().invert(),
     parts = [];
@@ -511,11 +576,15 @@ export function makeHands() {
   metal.steel.attributes.axisdir.transformDirection(rest);
   const hands = [-1, 1].map((side) => {
     const own = (g) => (side > 0 ? g : mirrored(g)),
-      mine = [{ node: 'hand', side, kind: 'white', name: 'glove', geometry: own(skin) }, ...Object.keys(NAMES).map((kind) => ({ node: 'hand', side, kind, name: NAMES[kind], geometry: own(metal[kind]) }))];
+      mine = [{ node: 'hand', side, kind: 'white', name: 'glove', geometry: own(skin) }, ...Object.keys(metal).map((kind) => ({ node: 'hand', side, kind, name: NAMES[kind], geometry: own(metal[kind]) }))];
+    // The portal hangs in a holder of its own, so that it can follow the wrist.
+    const portal = makePortal(goo.r, { ...goo, turn: side, seed: side > 0 ? 0 : 1 }), hold = new T.Matrix4().makeTranslation(0, goo.y, 0);
+    portal.matrixAutoUpdate = false;
+    mine.push({ node: 'hand', side, mesh: portal, name: 'portal' });
     parts.push(...mine);
     const gloves = [], cuffs = [], wrist = new T.Matrix4(), flip = new T.Matrix4().makeScale(side, 1, 1), turn = new T.Quaternion(), at = new T.Vector3(), z = new T.Vector3(0, 0, 1), one = new T.Vector3(1, 1, 1);
     const hand = {
-      side, t: 0, bar: { ...BAR, at: [BAR.at[0] * side, BAR.at[1], BAR.at[2]] },
+      side, t: 0, portal, bar: { ...BAR, at: [BAR.at[0] * side, BAR.at[1], BAR.at[2]] },
       // Give it the group (or the meshes) that were made from its parts, once.
       bind(...from) {
         for (const o of from) o.traverse((m) => {
@@ -547,6 +616,7 @@ export function makeHands() {
         wrist.multiply(unrest);
         if (side < 0) wrist.premultiply(flip).multiply(flip), hand.wrist.premultiply(flip).multiply(flip);
         for (const m of cuffs) { m.matrix.copy(wrist); m.matrixWorldNeedsUpdate = true; }
+        portal.matrix.copy(hand.wrist).multiply(hold); portal.matrixWorldNeedsUpdate = true;
         return hand;
       },
       grip: (k = 1) => hand.close(mix(LOOSE, 1, clamp(k)), 1),
