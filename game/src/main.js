@@ -1,5 +1,5 @@
 // The front door: a title, the modes behind it, and the few things that belong
-// to neither (sound, focus, a lost display).
+// to neither (sound, focus, a lost display, a fault).
 /* global __BUILD__ */
 import { makeSession } from './app/session.js';
 import { makeAudio } from './audio/audio.js';
@@ -26,10 +26,41 @@ let muted = load('mute') === 'true';
 let title = null;
 let play = null;
 let busy = false;
+let broken = false;
+let loop = 0;
 
-function trouble(text) {
-  $('error').replaceChildren(...(text ? [tag('p', text), tag('small', `Version ${BUILD}`)] : []));
+// The yellow box: what is wrong, perhaps a way out, and which build this is.
+// After a fault it stays as it is.
+function trouble(text, ...more) {
+  if (broken && !more.length) return;
   $('error').hidden = !text;
+  $('error').replaceChildren(...(text ? [tag('p', text), ...more, tag('small', `Version ${BUILD}`)] : []));
+}
+
+// Something broke while it was running. Stop once, say so, and leave what is
+// saved where it is. Only a fresh page goes on from here.
+function crash(err) {
+  if (broken) return;
+  broken = true;
+  console.error(err);
+  const again = tag('button', 'Reload');
+  again.onclick = () => location.reload();
+  trouble('Something went wrong and the game has stopped. What you saved is still there.', again);
+  again.focus();
+  // Whatever else is broken, each of these gets its turn.
+  for (const stop of [
+    () => cancelAnimationFrame(loop),
+    () => audio.enable(false),
+    () => audio.suspend(),
+    () => input.detach(),
+    () => { for (const id of ['front', 'play', 'touch']) $(id).inert = true; },
+  ]) {
+    try {
+      stop();
+    } catch (more) {
+      console.warn(more);
+    }
+  }
 }
 
 let device;
@@ -45,6 +76,12 @@ try {
   trouble('This game needs WebGL 2. Try a browser with hardware acceleration turned on.');
   throw err;
 }
+
+window.addEventListener('error', (e) => e.error && crash(e.error));
+window.addEventListener('unhandledrejection', (e) => crash(e.reason));
+// A stopped game takes no more keys. The reload button still does: it is the
+// browser that presses it.
+window.addEventListener('keydown', (e) => broken && e.stopImmediatePropagation(), true);
 
 const input = makeControls({ canvas: $('world'), touchRoot: $('touch') });
 // The motion setting each was built with. A change is taken up at the next
@@ -109,6 +146,7 @@ function enter(id, options = {}) {
 // Something broke on the way in, at the curtain or behind it. Back to the title,
 // and say so until the next press or key.
 function giveUp(err) {
+  if (broken) return;
   console.error(err);
   trouble('That did not start. You are back at the title, so you can try again or pick another place.');
   busy = false;
@@ -140,7 +178,7 @@ function takeover() {
   play?.takeover();
 }
 
-document.addEventListener('pointerdown', () => audio.start());
+document.addEventListener('pointerdown', () => broken || audio.start());
 document.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   audio.start();
@@ -149,16 +187,26 @@ document.addEventListener('keydown', (e) => {
     if (e.code === 'Enter' && !e.repeat && !(e.target instanceof HTMLButtonElement)) takeover();
   } else front.key(e);
 });
-window.addEventListener('blur', () => play?.pause());
+window.addEventListener('blur', () => broken || play?.pause());
 document.addEventListener('visibilitychange', () => {
+  if (broken) return;
   if (!document.hidden) return audio.wake();
   play?.pause();
   return audio.suspend();
 });
 
 let old = performance.now();
+// The next frame is only asked for when this one came through.
 function frame(now) {
-  requestAnimationFrame(frame);
+  try {
+    step(now);
+  } catch (err) {
+    return crash(err);
+  }
+  if (!broken) loop = requestAnimationFrame(frame);
+}
+
+function step(now) {
   const real = (now - old) / 1000;
   old = now;
   if (device.lost || busy) return;
@@ -187,4 +235,4 @@ if (asked) {
   // Any bell of a stage can be the start: ?valley&bell=4
   enter(asked, { watch: params.has('watch') || params.has('demo'), trailer: params.has('trailer'), from: Number(params.get('bell') || -1) });
 }
-requestAnimationFrame(frame);
+loop = requestAnimationFrame(frame);
