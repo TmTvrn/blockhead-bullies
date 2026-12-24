@@ -56,7 +56,7 @@ runStage({
   bullies: [
     { kind: 'saw', size: 1, turn: 0.1, leash: 2 },
     { kind: 'bomb', size: 0.72, turn: -0.3, leash: 3 },
-    { kind: 'walker', size: 2, turn: -0.12, leash: 2, pace: 1.2 },
+    { kind: 'walker', size: 1.6, turn: -0.12, leash: 2, pace: 1.2 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
   lamps: { halo: 0.5 },
   hold: true,
@@ -67,7 +67,9 @@ runStage({
   pose({ pip, me, bullies }) {
     pip.reset();
     for (let i = 0; i < 60; i++) pip.update(1 / 60, { x: 0, z: 0 }, []);
-    Object.assign(me, { turn: 1.1 });
+    Object.assign(me, { turn: 1.1, still: false, flare: 0.3 });
+    Object.assign(pip.S.stream, { x: 0.25 });
+    Object.assign(pip.S.trailX, { x: 0 });
     for (const b of bullies) {
       Object.assign(b, { x: b.home.x, y: b.home.y, z: b.home.z, face: b.first, t: 0 });
       for (let i = 0; i < 80; i++) b.toy.update(1 / 60, 0, false);

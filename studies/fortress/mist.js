@@ -4,7 +4,7 @@ vec3 haze(vec3 c){vec3 d=vWorld-cameraPosition;float far=length(d);vec3 n=d/far;
 float low=exp(-max(0.,vWorld.y+1.)*.16);
 float f=1.-exp(-pow(max(0.,far-9.)*.0125,1.35)*(1.+2.2*low));
 vec3 warm=mix(vec3(.62,.25,.13),vec3(.36,.20,.24),smoothstep(-.1,.45,abs(n.x)));
-return mix(c,mix(warm,vec3(.17,.11,.22),smoothstep(0.,16.,vWorld.y)),f*.92);}
+return mix(c,mix(warm,vec3(.11,.07,.11),smoothstep(0.,16.,vWorld.y)),f*.92);}
 `;
 export function mist(s) {
   s.vertexShader =
