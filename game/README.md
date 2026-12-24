@@ -24,9 +24,11 @@ npm run check
 | --- | --- |
 | **Spring Valley** | The game. Five acts from the meadow up to the King's own head. |
 | **Crash Isles** | Islands around a wreck, in any order. Three crates to open, then the Queen. |
-| **Bully City** | Six districts at night and 24 Hums to find. What you have found is kept between visits. |
+| **Bully City** | Six districts at night and 24 Hums to find. |
 | **Arcade** | Ten rounds in one yard, for points. |
 | **Practice** | One bully of your choice, at one of three levels. |
+
+Spring Valley, Crash Isles and Bully City keep your run between visits: at every bell, every friend freed, a way opened and a boss or machine beaten. A win ends it, except where friends are still out there to find. **Restart** and **Again** want a second press when they would throw a kept run away. A run that was watched, taken over or started from a bell in the address leaves your own alone.
 
 **Watch** on the title page has two choices. **Trailer** is 89 seconds of the game playing itself, cut to the music. **Full run** is the whole valley. Take over at any moment: press Enter. A run that was watched or taken over sets no record.
 

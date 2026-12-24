@@ -58,6 +58,7 @@ function sound(on = muted) {
 function enter(id, options = {}) {
   if (busy || device.lost) return;
   busy = true;
+  trouble('');
   audio.start();
   audio.play('select');
   front.curtain(async () => {
@@ -77,7 +78,24 @@ function enter(id, options = {}) {
     hud.show(true);
     play.start(id, options);
     busy = false;
-  }, options.watch ? 'Watch' : MODES[id].name);
+  }, options.watch ? 'Watch' : MODES[id].name).catch(giveUp);
+}
+
+// Something broke on the way in, at the curtain or behind it. Back to the title,
+// and say so until the next press or key.
+function giveUp(err) {
+  console.error(err);
+  trouble('That did not start. You are back at the title, so you can try again or pick another place.');
+  busy = false;
+  play?.stop();
+  input.detach();
+  hud.show(false);
+  home();
+  const clear = () => {
+    trouble('');
+    for (const type of ['pointerdown', 'keydown']) document.removeEventListener(type, clear);
+  };
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, clear);
 }
 
 function home() {

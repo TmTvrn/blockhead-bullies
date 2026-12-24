@@ -49,8 +49,9 @@ function printChoice(b, { name, face, stamp }, i, m, ink, slab) {
 
 // `m` says where it hangs and how large, a choice with `apart` keeps away from
 // the one above it, and `more` are the buttons elsewhere: { id, b }. Those say
-// themselves what happens when they are pressed.
-export function makeColumn(parent, { list, more = [], m, ink = INK, slab: look, onPick, play, animate }) {
+// themselves what happens when they are pressed. `onMove` hears that the cursor
+// has gone somewhere else.
+export function makeColumn(parent, { list, more = [], m, ink = INK, slab: look, onPick, onMove, play, animate }) {
   const k = m.size;
   const nav = seat(el('nav', 'modes', parent, 'Choices'), m.x, m.y);
   nav.style.rotate = `${m.tilt ?? -5}deg`;
@@ -105,6 +106,7 @@ export function makeColumn(parent, { list, more = [], m, ink = INK, slab: look, 
     at = n;
     if (n < items.length) row = n;
     arrange(still);
+    onMove?.();
   }
   function focus(n) {
     if (n === at) return;
@@ -117,6 +119,19 @@ export function makeColumn(parent, { list, more = [], m, ink = INK, slab: look, 
   return {
     nav, grab,
     get at() { return at; },
+    // Puts another word on a choice, where it stands, and its own one back
+    // without a word. The button never shrinks: the next thumb comes down
+    // where the last one did.
+    say(id, text) {
+      const i = items.findIndex((it) => it.id === id);
+      const it = items[i];
+      const { name } = list[i];
+      it.b.replaceChildren();
+      it.b.setAttribute('aria-label', text ? `${text} ${name}` : name);
+      it.wide = Math.max(it.wide, printChoice(it.b, { ...list[i], name: text || name }, i, m, ink, look));
+      arrange(true);
+      if (text) slam(it.b);
+    },
     start(i) {
       go(clamp(i, 0, ring.length - 1), true);
     },

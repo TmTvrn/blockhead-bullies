@@ -193,8 +193,8 @@ const choices = ({ more }, art) => [
   { id: 'again', name: 'Again', face: badge('again') }, { id: 'title', name: 'Title', face: badge('home') },
 ];
 
-function printChoices({ box, animate, play, onPick }, list, ink, { menu: m }) {
-  const menu = makeColumn(box, { m: { ...m, tilt: -3 }, ink, slab: { fill: RED, dots: RUST, ink: IVORY }, onPick, play, animate, list });
+function printChoices({ box, animate, play, onPick, onMove }, list, ink, { menu: m }) {
+  const menu = makeColumn(box, { m: { ...m, tilt: -3 }, ink, slab: { fill: RED, dots: RUST, ink: IVORY }, onPick, onMove, play, animate, list });
   menu.nav.style.zIndex = 6;
   menu.flyIn(700);
   return menu;

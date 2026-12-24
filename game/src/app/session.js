@@ -26,7 +26,12 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
   // Builds what is missing and lets go of what is not needed any more. What
   // the trailer has shown is ready to be played.
   function visit(wanted) {
-    for (const [of, place] of Object.entries(places)) if (!wanted.has(of)) place.view.dispose();
+    for (const [of, place] of Object.entries(places)) {
+      if (wanted.has(of)) continue;
+      place.view.dispose();
+      // Gone at once, so a build that fails cannot hand it out again.
+      delete places[of];
+    }
     places = Object.fromEntries([...wanted].map((of) => {
       if (places[of]) return [of, places[of]];
       const course = MODES[of].build();
@@ -39,7 +44,7 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
     if (!show || show.over || paused === on) return;
     paused = on;
     input.release();
-    hud.pause(on, { mode: id, name: MODES[id].name, stats: show.stage.stats });
+    hud.pause(on, { mode: id, name: MODES[id].name, stats: show.stage.stats, atStake: show.atStake });
     audio.pause(on);
   }
 

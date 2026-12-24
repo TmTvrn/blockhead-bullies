@@ -3,6 +3,7 @@
 import { brush, sheet } from '../../print/ink.js';
 import { lay } from '../../print/texture.js';
 import { KEYMAP, makeMenuKeys } from '../input/menuKeys.js';
+import { press } from '../kit/arm.js';
 import { el, put } from '../kit/desk.js';
 import { sharpen } from '../kit/window.js';
 import { drawPause } from './pause.js';
@@ -14,6 +15,8 @@ import { drawResults } from './results.js';
 const PAGES = { pause: { label: 'Paused', draw: drawPause }, results: { label: 'Results', draw: drawResults } };
 // A thumb still jumping as the page lands must not restart, in milliseconds.
 const GRACE = 350;
+// These start over. With a kept run at stake they want a second press.
+const RISKY = new Set(['restart', 'again']);
 
 export function makePages(root, { plan, art, animate, reduce, play, device, release, onAction, onSound }) {
   const box = el('div', 'pages', root);
@@ -25,6 +28,8 @@ export function makePages(root, { plan, art, animate, reduce, play, device, rele
   let quiet = false;
   let raf = 0;
   let opened = 0;
+  // The button that waits to be pressed again.
+  let armed = null;
   let clocks = [];
   box.hidden = true;
   box.setAttribute('role', 'dialog');
@@ -35,6 +40,13 @@ export function makePages(root, { plan, art, animate, reduce, play, device, rele
     clocks = [];
     box.replaceChildren();
     menu = null;
+    armed = null;
+  }
+
+  function disarm() {
+    if (!armed) return;
+    menu.say(armed.id);
+    armed = null;
   }
 
   // The sheet everything lies on. `paint` puts its colours and folds there.
@@ -57,7 +69,7 @@ export function makePages(root, { plan, art, animate, reduce, play, device, rele
       sharpen(S.u);
       fn();
     }, ms));
-    menu = PAGES[name].draw({ box, S, ground, later, art, animate, reduce, play, device, quiet, onPick: pick }, about);
+    menu = PAGES[name].draw({ box, S, ground, later, art, animate, reduce, play, device, quiet, onPick: pick, onMove: disarm }, about);
   }
 
   function openPicker() {
@@ -70,7 +82,18 @@ export function makePages(root, { plan, art, animate, reduce, play, device, rele
   }
 
   function pick(choice) {
-    if (performance.now() - opened < GRACE) return;
+    const now = performance.now();
+    if (now - opened < GRACE) return;
+    const next = press(armed, choice, now, RISKY.has(choice) && !!about?.atStake, GRACE);
+    if (next.armed?.id !== armed?.id) {
+      disarm();
+      armed = next.armed;
+      if (armed) {
+        menu.say(armed.id, 'Sure?');
+        play('move');
+      }
+    }
+    if (!next.act) return;
     if (choice === 'bullies') openPicker();
     else if (choice === 'sound') {
       // Says the opposite now, with the cursor where it was.

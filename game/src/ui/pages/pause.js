@@ -54,7 +54,7 @@ function choices(art, id, foe) {
 }
 
 export function drawPause(desk, { id, foe = 'boing' }) {
-  const { box, S, ground, art, animate, play, quiet, onPick } = desk;
+  const { box, S, ground, art, animate, play, quiet, onPick, onMove } = desk;
   const page = ground((x, W, H) => {
     x.fillStyle = INK;
     x.fillRect(0, 0, W, H);
@@ -70,7 +70,7 @@ export function drawPause(desk, { id, foe = 'boing' }) {
   speaker.muted(quiet);
   Object.assign(speaker.b.style, { left: `${plan.speaker.x}px`, top: `${plan.speaker.y}px`, zIndex: 5 });
   const menu = makeColumn(box, {
-    m: plan.menu, ink: IVORY, slab: { fill: PINK, dots: DEEP, ink: INK, flat: true }, list, more: [{ id: 'sound', b: speaker.b }], onPick, play, animate,
+    m: plan.menu, ink: IVORY, slab: { fill: PINK, dots: DEEP, ink: INK, flat: true }, list, more: [{ id: 'sound', b: speaker.b }], onPick, onMove, play, animate,
   });
   menu.nav.style.zIndex = 4;
   // Tab comes to it last.
