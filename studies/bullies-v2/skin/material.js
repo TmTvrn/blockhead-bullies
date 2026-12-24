@@ -11,7 +11,7 @@ export function makeMaterials(maps, damage, extra = {}) {
   if (damage) { const { hit, clear } = damage; damage.hit = (...a) => { shared.uHurt.value = 1; hit.apply(damage, a); }; damage.clear = () => { shared.uHurt.value = 0; clear(); }; }
   const make = (metal, glove) => {
     const live = metal ? METAL : SOFT;
-    const m = new T.MeshPhysicalMaterial({ map: maps.color, normalMap: maps.normal, roughness: 1, metalness: 1, vertexColors: !!glove, ...(metal ? { anisotropy: 1 } : { clearcoat: 1, clearcoatRoughness: 0.1 }) });
+    const m = new T.MeshPhysicalMaterial({ map: maps.color, normalMap: maps.normal, roughness: 1, metalness: 1, vertexColors: !!glove, ...(metal ? { anisotropy: 1 } : { clearcoat: 1, clearcoatRoughness: 0.1, specularIntensity: 0.45 }) /* under lacquer the color itself hardly mirrors: that keeps it deep */ });
     Object.assign(m.userData, metal ? {} : extra);
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared, m.userData.uniforms);
