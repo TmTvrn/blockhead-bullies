@@ -96,6 +96,10 @@ Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float see
     k.rough=.42+.10*(low-.5)+.06*(fine-.5);k.coat=.72;k.coatRough=.075+.12*wipe+.07*low;k.high=(noise(q*24.)-.5)*.0016+(noise(q*9.)-.5)*.0016;
     float ragged=rim*.95+.62*(fbm(q*13.)-.5)+.30*(noise(q*60.)-.5),hit=nick.x*(.6+rim);
     float bare=max(max(smoothstep(.80,.88,ragged)*uWear,s.chip),smoothstep(.30,.42,hit)),prim=max(max(smoothstep(.69,.75,ragged)*uWear,smoothstep(.01,.25,s.chip)),smoothstep(.10,.18,hit)),lift=max(smoothstep(.60,.69,ragged)*uWear,smoothstep(.02,.10,hit))*(1.-prim);
+    // The rings under the cuffs rub on leather and take every knock: dull, raked round and across, worn to the primer on the bulge.
+    float hoop=pink&&node>1.5?uWear:0.,rake=0.,worn=0.;
+    if(hoop>0.){rake=clamp(2.1*max(hairs(q,9.,.040,41.),max(hairs(q,18.,.065,43.),hairs(q,13.,.050,47.))),0.,1.);float rub=smoothstep(.62,.80,noise(vec3(q.x*6.,q.y*95.,q.z*6.)))*smoothstep(.40,.62,fbm(q*6.+21.));rake=max(rake,rub*.75);worn=smoothstep(.47,.66,fbm(q*5.5+9.)*.75+.25*noise(q*38.));
+      float flake=smoothstep(.60,.66,fbm(q*9.+3.)*.72+.28*noise(q*44.)+.10*rim);prim=max(prim,flake);bare=max(bare,smoothstep(.665,.71,fbm(q*9.+3.)*.72+.28*noise(q*44.)+.10*rim));}
     bare=max(bare,smoothstep(.55,.9,s.cut));prim=max(prim,smoothstep(.15,.5,s.cut));
     k.col*=1.-lift*.35;k.high+=lift*.0008;
     k.col=mix(k.col,pink?mix(vec3(.60,.50,.52),vec3(.52,.30,.36),fine):vec3(.33,.285,.29),prim);k.rough=mix(k.rough,.70,prim);k.coat*=1.-prim;
@@ -103,6 +107,7 @@ Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float see
     k.col=mix(k.col,iron,bare);k.metal=bare*(1.-oxide*.6)*.55;k.rough=mix(k.rough,mix(.40,.78,oxide),bare);
     float fade=clamp(lines*.8+haze*.12+s.scrape*.6,0.,1.)*(1.-prim);k.col=mix(k.col,pink?vec3(.62,.16,.27):vec3(.40,.36,.36),fade*.50);k.coat*=1.-clamp(fade*.8+haze*.2,0.,1.);k.coatRough+=fade*.3+haze*.14;k.rough+=fade*.2;
     k.col*=mix(vec3(1.),vec3(.72,.62,.58),clamp(tide*.35+wipe*.2+haze*.15,0.,1.));
+    if(hoop>0.){float on=1.-prim;k.col=mix(mix(k.col,vec3(.50,.10,.20),worn*.55*on),vec3(.74,.36,.45),rake*.85*on);k.col*=1.-.30*smoothstep(.35,.8,tuck+.4*(fine-.4));k.rough+=(worn*.20+rake*.16+(grit-.5)*.10)*on;k.coat*=1.-clamp(.35+worn*.5+rake,0.,1.);k.coatRough+=.12+worn*.15;k.high+=-rake*.0034+((noise(q*58.)-.5)*.0016+(fine-.5)*.0022)*on;}
     k.high+=-prim*.0024-bare*.0026-s.cut*.004-s.scrape*.0010-lines*.0011;k.worn=bare;
   }else if(sole){ // soles: chalky rubber, dirt trodden into every pore, edges walked off
     float pore=noise(q*64.),grain=fbm(q*22.);k.col=mix(vec3(.47,.43,.415),vec3(.58,.545,.525),cloud);k.rough=.80+.12*(fine-.5)-.06;k.high=(pore-.5)*.0009+(grain-.5)*.0011;

@@ -14,14 +14,14 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const V = (x, y, z) => new T.Vector3(x, y, z);
 
-export const REST = { head: 2.86, bowl: 1.36, hand: [1.24, 1.42, 0.12], foot: [0.53, 0, 0.06] };
+export const REST = { head: 2.91, bowl: 1.41, hand: [1.24, 1.47, 0.12], foot: [0.53, 0, 0.06] };
 export const E = [1.0, 0.91, 0.98];
 // The white band runs from here (body space) down over BAND.
 export const RIM = -0.064, BAND = 0.108;
 // Where the ends of the spring lie: in the bowl's collar, in the head's collar.
 export const SEAT = { bowl: 0.004, head: -0.862 };
 // The ankle cuff in the space of his left boot: middle of its top rim, the way it faces, outer radius. Its shape is the hands' own cuff.
-export const ANKLE = { at: V(-0.012, 0.592, -0.075), up: V(-0.1, 1, 0).normalize(), r: 0.27, high: 0.168 };
+export const ANKLE = { at: V(-0.012, 0.642, -0.105), up: V(-0.1, 1, 0).normalize(), r: 0.27, high: 0.168 };
 // A point on the head, by degrees around and up, lifted off the surface.
 export function onHead(lon, lat, off = 0, v = new T.Vector3()) {
   const c = cos(lat * RAD);
@@ -193,13 +193,31 @@ function covered(x, y, z) {
   return (lat > 45 && lat < 74 && lon < 70) || hypot((lon - 34) / 25, (lat + 2) / 23) < 1 || (hypot(x / E[0], y / E[1], z / E[2]) < 1.015 && abs(lon - EAR.lon) < 7 && abs(lat - EAR.lat) < 9.5);
 }
 // Where the toe cap ends, by degrees from its middle.
-const lip = (a) => { const up = max(0, sin(a)); return 95 - 14 * up * up + 13 * cos(a) + 8 * exp(-pow((a > PI ? a - TAU : a) - 0.2, 2) / 0.12); };
+const lip = (a) => { const up = max(0, sin(a)); return 95 - 14 * up * up + 13 * cos(a); };
 // The neck of a boot stands inside the ring of its ankle; its front lies under the toe cap.
 const inBoot = (side) => (x, y, z) => {
   const a = (x * side - TOE[0]) / TOER[0], b = (y - TOE[1]) / TOER[1], c = (z - TOE[2]) / TOER[2];
   if (hypot(a, b, c) < 0.99 && atan2(hypot(a, b), c) < (lip(atan2(b, a)) - 12) * RAD) return true;
-  const v = V(x * side, y, z).sub(ANKLE.at), h = v.dot(ANKLE.up); return h > -0.235 && v.addScaledVector(ANKLE.up, -h).length() < 0.27;
+  const v = V(x * side, y, z).sub(ANKLE.at), h = v.dot(ANKLE.up); return h > -0.275 && v.addScaledVector(ANKLE.up, -h).length() < 0.225;
 };
+// The leather is pressed down where the ring sits on it: flat under the ring, then rising softly into toe and heel.
+const SEATED = -0.246, press = (p) => {
+  const v = p.clone().sub(ANKLE.at), h = v.dot(ANKLE.up), d = v.addScaledVector(ANKLE.up, -h).length(), top = SEATED + 0.16 * pow(max(0, d - 0.285) / 0.2, 1.7), k = 0.035, over = h - top;
+  return over < -k ? p : p.addScaledVector(ANKLE.up, -(over > k ? over : (over + k) ** 2 / (4 * k)));
+};
+function seat(g) {
+  const P = g.attributes.position, N = g.attributes.normal, p = V(), n = V(), a = V(), b = V(), c = V(), q = V(), e = 1e-3;
+  for (let i = 0; i < P.count; i++) {
+    p.fromBufferAttribute(P, i); n.fromBufferAttribute(N, i); q.copy(press(p.clone()));
+    if (q.distanceToSquared(p) > 1e-10) {
+      a.set(abs(n.x) < 0.8 ? 1 : 0, abs(n.x) < 0.8 ? 0 : 1, 0).cross(n).normalize(); b.crossVectors(n, a);
+      const u = press(p.clone().addScaledVector(a, e)).sub(press(p.clone().addScaledVector(a, -e))), w = press(p.clone().addScaledVector(b, e)).sub(press(p.clone().addScaledVector(b, -e)));
+      c.crossVectors(u, w); if (c.length() > 1e-9) n.copy(c.normalize());
+    }
+    P.setXYZ(i, q.x, q.y, q.z); N.setXYZ(i, n.x, n.y, n.z);
+  }
+  return g;
+}
 export const EAR = { lon: SEAM, lat: -16 };
 // A thick shield, even on both sides of the seam: wide shoulders, a rolled bevel and a shallow dish for the bolt.
 function makeEar(d) {
@@ -263,10 +281,10 @@ const onBowl = (lon, y) => { const r = dish(y), at = V(sin(lon * RAD) * r, y, co
 const TOE = [0.02, 0.22, 0.155], TOER = [0.41, 0.26, 0.45];
 const heel = melt(0.08, ball(TOE[0], TOE[1], TOE[2] + 0.045, TOER[0] - 0.004, TOER[1] - 0.012, TOER[2] - 0.055), ball(-0.005, 0.215, -0.105, 0.418, 0.19, 0.375),
   // The shaft: a soft neck that goes up into the ring of the cuff.
-  rod(ANKLE.at.clone().addScaledVector(ANKLE.up, -0.42).toArray(), ANKLE.at.clone().addScaledVector(ANKLE.up, -0.38).toArray(), 0.235));
-const PAD = { at: V(0.36, 0.285, -0.165) };
+  rod(ANKLE.at.clone().addScaledVector(ANKLE.up, -0.42).toArray(), ANKLE.at.clone().addScaledVector(ANKLE.up, -0.38).toArray(), 0.265));
+// The bolt of the boot: right under the middle of the ankle, clear of the toe cap's lip, halfway between sole and ring.
+const PAD = { at: V(0.4, 0.268, -0.112) };
 const slope = (f, p) => { const e = 1e-3, g = V(); for (const [i, k] of ['x', 'y', 'z'].entries()) { const a = [p.x, p.y, p.z], b = [p.x, p.y, p.z]; a[i] += e; b[i] -= e; g[k] = f(a) - f(b); } return g.normalize(); };
-// The bolt of the boot sits where the toe cap laps over the heel.
 { let d = 1; for (let i = 0; i < 20 && abs(d) > 1e-5; i++) PAD.at.addScaledVector(slope(heel, PAD.at), -(d = heel(PAD.at.toArray()))); PAD.up = slope(heel, PAD.at); }
 function makeBoot() {
   const keep = (P, i) => P[i + 1] > 0.1;
@@ -295,7 +313,7 @@ function makeBoot() {
     return v;
   };
   const cap = patch(range(0, TAU, 40).slice(0, -1), spots.map((_, i) => i), shell, { loop: true, inside: V(TOE[0], TOE[1], TOE[2] + 0.25), keep, e: 0.02 });
-  const boss = turned([[0.125, -0.05], [0.122, 0.018, 0.014], [0.1, 0.019], [0.092, 0.008], [0, 0.008]], 28).applyMatrix4(stand(PAD.at, PAD.up));
+  const boss = turned([[0.098, -0.05], [0.092, 0.007, 0.01], [0.076, 0.008, 0.005], [0.071, -0.008], [0, -0.008]], 32).applyMatrix4(stand(PAD.at, PAD.up));
   // Sole: a rounded slab. A step at the top leaves a dark gap around the shoe; below, a rim around the tread.
   const SX = 0.458, SZ = 0.55, SQ = 2.45, oval = (a) => { const s = sin(a), c = cos(a); return [SX * sign(s) * pow(abs(s), 2 / SQ), 0.05 + SZ * sign(c) * pow(abs(c), 2 / SQ)]; };
   const slab = (path, n) => {
@@ -318,14 +336,14 @@ function makeBoot() {
     const w = SX * pow(max(0.02, 1 - pow(abs((z - 0.05) / (SZ - 0.03)), SQ)), 1 / SQ) - 0.045, near = min(...bars.map((b) => abs(z - b))) / 0.016;
     return v.set(t * max(w, 0.02), 0.012 + 0.022 * exp(-pow(near, 4)) * ease(0.77, 0.68, abs(t)), z);
   }, { inside: V(0, 0.4, 0), e: 4e-3 });
-  return { vinyl: merge([back, cap, boss]), rubber: merge([side, tread]), chrome: screw(PAD.at.clone().addScaledVector(PAD.up, 0.007), PAD.up, 0.076, 0.35) };
+  return { vinyl: merge([seat(back), seat(cap), boss]), rubber: merge([side, tread]), chrome: screw(PAD.at.clone().addScaledVector(PAD.up, -0.008), PAD.up, 0.054, 0.35) };
 }
 
 // ---- ankle cuffs: the hands' cuff, smaller, on a pink ring
 function makeAnkle() {
   const K = ANKLE.r / 0.338, m = stand(ANKLE.at, ANKLE.up).multiply(new T.Matrix4().makeTranslation(0, -ANKLE.high, 0)), { portal, ...g } = makeCuff(ANKLE.r, { screws: [1.15, 1.15 + PI], round: 36 });
   // A soft ring, half sunk into the shaft of the boot; and a floor under the light.
-  g.enamel = turned([[0.302, -0.122], [0.358, -0.122, 0.055], [0.358, -0.01, 0.055], [0.302, -0.01]].map((c) => c.map((x) => x * K)), 40);
+  g.enamel = turned([[0.296, -0.108], [0.356, -0.108, 0.05], [0.356, -0.01, 0.05], [0.302, -0.01]].map((c) => c.map((x) => x * K)), 40);
   g.hole = turned([[0.216, portal.y - 0.075], [0, portal.y - 0.075]], 24);
   for (const k in g) g[k].applyMatrix4(m);
   g.steel.attributes.axisdir.transformDirection(m); g.steel.deleteAttribute('tangent');

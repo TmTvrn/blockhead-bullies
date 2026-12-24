@@ -25,7 +25,7 @@ const FINGER = {
     [[-0.268, -0.195, 0.02], [-0.13, -1, 0], [0, 0, 1], 0.425, 0.1, 0.24, [0.122, 0.144]],
     [[0, -0.215, 0.025], [0, -1, 0], [0, 0, 1], 0.49, 0.1, 0.24, [0.124, 0.147]],
     [[0.268, -0.195, 0.02], [0.13, -1, 0], [0, 0, 1], 0.425, 0.1, 0.24, [0.12, 0.142]],
-    [[-0.25, 0.09, 0], [-0.9, -0.43, -0.04], [-0.45, 0.85, 0.25], 0.44, 0.2, -0.3, [0.132, 0.164]],
+    [[-0.25, 0.055, 0], [-0.9, -0.43, -0.04], [-0.45, 0.85, 0.25], 0.44, 0.2, -0.3, [0.132, 0.164]],
   ],
   loose: [
     [[-0.26, -0.17, 0.05], [-0.08, -1, 0.04], [0, 0, 1], 0.47, 0.75, 0.95, [0.13, 0.143]],
@@ -54,10 +54,10 @@ const FINGER = {
   ],
 };
 export const BAR = { at: [0, -0.24, -0.16], axis: [1, 0, 0], r: 0.09 };
-// The palm, a round block: [middle], [half sizes], how round, how deep its hollow is.
+// The palm, a round block: [middle], [half sizes], how round, how deep its hollow is, how far the back puffs out.
 const PALM = {
-  open: [[0, -0.08, 0], [0.37, 0.235, 0.195], 0.19, 0.07], loose: [[0, -0.07, 0.02], [0.375, 0.23, 0.22], 0.215, 0.05],
-  shut: [[0, -0.07, 0.045], [0.365, 0.265, 0.275], 0.26, 0], fist: [[0, -0.05, 0.055], [0.35, 0.28, 0.305], 0.278, 0], bar: [[0, -0.05, 0.08], [0.395, 0.25, 0.22], 0.2, 0],
+  open: [[0, -0.08, 0], [0.37, 0.235, 0.195], 0.19, 0.07, 0.075], loose: [[0, -0.07, 0.02], [0.375, 0.23, 0.22], 0.215, 0.05, 0.05],
+  shut: [[0, -0.07, 0.045], [0.365, 0.265, 0.275], 0.26, 0, 0], fist: [[0, -0.05, 0.055], [0.35, 0.28, 0.305], 0.278, 0, 0], bar: [[0, -0.05, 0.08], [0.395, 0.25, 0.22], 0.2, 0, 0],
 };
 const WRIST = { open: [[-0.115, 0.27, -0.005], 0.4], loose: [[-0.05, 0.25, 0], 0.18], fist: [[0, 0.235, 0], 0], bar: [[0, 0.235, 0], 0] };
 const LEAN = { open: 0.17, loose: 0.08, shut: 0, fist: 0, bar: 0 };
@@ -124,7 +124,7 @@ function digit([root, dir, back, long, knuckle, joint, [ra, rb]], taper = 0) {
 // Signed distances. Two shapes run into each other over a width of k.
 const join = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; };
 const pose = (t, path = 0) => {
-  const [wp, tilt] = between(WRIST, t, path), [c, half, round, hollow] = between(PALM, t, path), lean = between(LEAN, t, path), pivot = V([-0.06, 0.2, 0]), Z = new T.Vector3(0, 0, 1),
+  const [wp, tilt] = between(WRIST, t, path), [c, half, round, hollow, puff] = between(PALM, t, path), lean = between(LEAN, t, path), pivot = V([-0.06, 0.2, 0]), Z = new T.Vector3(0, 0, 1),
     set = (p) => V(p).sub(pivot).applyAxisAngle(Z, lean).add(pivot).toArray(), way = (d) => V(d).applyAxisAngle(Z, lean).toArray(),
     wrist = new T.Matrix4().compose(V(wp), new T.Quaternion().setFromAxisAngle(Z, tilt), new T.Vector3(1, 1, 1)), un = wrist.clone().invert(), l = new T.Vector3(),
     digits = between(FINGER, t, path).map(([p, d, b, ...more]) => digit([set(p), way(d), way(b), ...more], 1.5 * smooth(0.55, 1, t))), C = set(c), cs = cos(lean), sn = sin(lean);
@@ -136,11 +136,13 @@ const pose = (t, path = 0) => {
       ax = abs(x) - half[0] + round, ay = abs(y) - half[1] + round, az = abs(z) - half[2] + round,
       box = hypot(max(ax, 0), max(ay, 0), max(az, 0)) + min(max(ax, ay, az), 0) - round;
     l.copy(q).applyMatrix4(un);
-    const h = l.y - max(-0.13, min(0.2, l.y)), d = join(box, hypot(l.x, h, l.z) - 0.283, 0.13);
+    const h = l.y - max(-0.13, min(0.2, l.y)), d = join(box, hypot(l.x, h, l.z) - 0.283, 0.13) - (puff && puff * smooth(0, 0.14, z) * exp(-(x * x) / 0.075 - (y * y) / 0.05));
     if (!hollow) return d;
     return -join(-d, hypot(x * 0.8, y, z + half[2] + 0.42 - hollow) - 0.42, 0.13);
   };
-  return { t, path, digits, palm, wrist, lean, C: V(C), wide: 0.055 };
+  // The groove the hem lies in: palm and thumb give way around it, so that its whole roll and its stitches stay in sight.
+  const neck = (q) => { l.copy(q).applyMatrix4(un); return 0.062 - hypot(max(0, hypot(l.x, l.z) - 0.3), l.y + 0.052 - max(0, min(0.2, l.y + 0.052))); };
+  return { t, path, digits, palm, neck, wrist, lean, C: V(C), wide: 0.055 };
 };
 const FROM = [0.5, 0.5, 0.5, 0.62]; // where on each digit its sleeve begins
 // The skin over palm and finger roots of a pose, seen from point q. The far halves of the digits only lie against it: `own` says how
@@ -150,7 +152,7 @@ function skin(o, q, own = ALL) {
   const firm = smooth(0.4, 0.8, o.t), k = ([u], wide) => mix(wide, 0.024, smooth(0.15, 0.42, u)), d = o.digits.map((f, i) => f.near(q, -BACK, mix(0.36, FROM[i] + 0.18, own[i])));
   let f = join(o.palm(q), d[3][1], k(d[3], mix(0.17, 0.09, firm)));
   for (let i = 0; i < 3; i++) f = join(f, d[i][1], k(d[i], o.wide));
-  return f;
+  return -join(-f, -o.neck(q), 0.05);
 }
 
 // ---- the glove: one net. Palm and finger roots come out of the open hand's field; from there on every digit is a clean sleeve of rings,

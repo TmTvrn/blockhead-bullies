@@ -69,18 +69,18 @@ class Loose {
 const ROUND = {
   bowl: [0, 0.02, 0, 0.56, 0.55, 0.56, 2.12], lid: [0, 0, 0, 0.56, 0.075, 0.56, 0, 0.06],
   skull: [0, 0, 0, 1.02, 0.94, 1.0, 2], ears: [0, -0.24, 0, 1.075, 0.26, 0.3, 3], neck: [0, -0.78, 0, 0.5, 0.16, 0.5, 0, 0.08],
-  shoe: [0.01, 0.27, 0.07, 0.455, 0.245, 0.565, 2.2], sole: [0, 0.08, 0.05, 0.465, 0.085, 0.555, 0, 0.05], cuff: [0, 0.45, -0.07, 0.29, 0.175, 0.29, 0, 0.05],
+  shoe: [0.01, 0.27, 0.07, 0.455, 0.245, 0.565, 2.2], sole: [0, 0.08, 0.05, 0.465, 0.085, 0.555, 0, 0.05], cuff: [0, 0.5, -0.1, 0.29, 0.175, 0.29, 0, 0.05],
 };
 // The glove as nine balls, open, half closed and shut (fitted to the mesh to about .03), and points on the rims of its cuff.
 const BALLS = [
-  [-0.12, -0.15, 0.02, 0.22, -0.11, 0.11, 0.02, 0.28, 0.24, -0.06, 0.02, 0.23, 0.43, -0.46, -0.02, 0.19, 0.14, -0.64, -0.03, 0.18, -0.18, -0.61, -0.03, 0.17, 0.11, -0.4, 0.02, 0.16, -0.52, -0.17, -0.02, 0.21, -0.19, -0.41, 0.01, 0.16],
-  [-0.12, 0.01, 0.02, 0.29, 0.18, -0.04, 0.04, 0.25, 0.34, -0.32, 0, 0.16, 0.35, -0.4, -0.19, 0.17, 0.08, -0.52, -0.19, 0.18, -0.22, -0.53, -0.15, 0.17, 0.06, -0.4, 0.01, 0.17, -0.44, -0.26, -0.17, 0.21, -0.22, -0.37, 0.02, 0.17],
+  [-0.1, -0.14, 0.04, 0.23, -0.1, 0.08, 0.05, 0.31, 0.23, -0.11, 0.05, 0.24, 0.45, -0.46, -0.02, 0.2, 0.14, -0.64, -0.03, 0.18, -0.18, -0.62, -0.03, 0.17, 0.11, -0.43, 0.02, 0.16, -0.52, -0.2, -0.03, 0.22, -0.19, -0.42, 0.02, 0.16],
+  [-0.12, 0, 0.04, 0.31, 0.18, -0.07, 0.06, 0.25, 0.34, -0.34, 0, 0.16, 0.35, -0.4, -0.2, 0.17, 0.07, -0.52, -0.2, 0.18, -0.22, -0.53, -0.15, 0.18, 0.06, -0.41, 0.03, 0.18, -0.44, -0.26, -0.18, 0.22, -0.23, -0.37, 0.03, 0.17],
   [-0.17, -0.11, 0.17, 0.25, 0.02, 0.24, 0.01, 0.34, 0.24, -0.2, 0.14, 0.23, 0.27, -0.21, -0.17, 0.2, 0.01, -0.37, -0.13, 0.16, -0.34, -0.06, -0.18, 0.18, 0.01, -0.41, 0.08, 0.19, -0.14, -0.17, -0.33, 0.19, -0.29, -0.35, -0.03, 0.19]];
 const RIMS = [[0.31, 0.29], [0.34, 0.12], [0.33, 0]], // half width and height of the cuff's rims and of the pink roll, along the wrist
   // The boot: four balls, the edge of the sole, the rims of its cuff.
   BOOT = [0, 0.28, 0.28, 0.32, 0.11, 0.27, 0.1, 0.33, -0.1, 0.27, 0.1, 0.32, -0.03, 0.28, -0.14, 0.33],
-  TOP = 0.62, AIR = 0.06, DEEP = 0.535, SOFT = 0.16;
-for (let i = 0; i < 12; i++) { const c = cos((i * PI) / 6), n = sin((i * PI) / 6); BOOT.push(0.41 * n, 0.08, 0.05 + 0.5 * c, 0.05, 0.265 * n, 0.605, -0.07 + 0.265 * c, 0.02); }
+  TOP = 0.67, AIR = 0.06, DEEP = 0.535, SOFT = 0.16;
+for (let i = 0; i < 12; i++) { const c = cos((i * PI) / 6), n = sin((i * PI) / 6); BOOT.push(0.41 * n, 0.08, 0.05 + 0.5 * c, 0.05, 0.265 * n, 0.655, -0.1 + 0.265 * c, 0.02); }
 class Solid {
   constructor(shape, from) { this.s = shape; this.from = from; this.off = 0; }
   // How far the point is outside, and the way out into `n`.
@@ -898,19 +898,19 @@ export function makeActing(rig, calm = false) {
       else shove(p, S_, n, reach[i], ph === 'latch' || ph === 'ledge' ? 1 - ease((m.age - 0.03) / 0.06) : 1);
       push[i].copy(p).sub(hv); p.copy(hv);
     }
-    // Two hands meet halfway, unless they are meant to touch.
+    // Two hands meet halfway. Meant to touch, they may press into each other, as far as leather gives.
     const join = clamp(P.join + (me.fists?.[0]?.phase === 'clap' && !hold ? 1 : 0)); S.join = join;
     for (const i of [0, 1]) out.hands[i][0].add(push[i]);
-    if (join < 0.99) {
+    {
       const [p, q] = [out.hands[0][0], out.hands[1][0]], A = balls[0], C = balls[1];
       for (let it = 0; it < 4; it++) {
         let s2 = 0, s3 = 0; sm.set(0, 0, 0);
         for (let a = 0; a < 132; a += 4) for (let b = 0; b < 132; b += 4) {
-          sn.set(p.x + A[a] - q.x - C[b], p.y + A[a + 1] - q.y - C[b + 1], p.z + A[a + 2] - q.z - C[b + 2]); const l = max(sn.length(), 1e-4), g = l - A[a + 3] - C[b + 3]; if (g >= 0.05) continue;
+          sn.set(p.x + A[a] - q.x - C[b], p.y + A[a + 1] - q.y - C[b + 1], p.z + A[a + 2] - q.z - C[b + 2]); const l = max(sn.length(), 1e-4), g = l - A[a + 3] - C[b + 3] + 0.1 * join; if (g >= 0.05) continue;
           const s = g > -0.05 ? (0.05 - g) ** 2 / 0.2 : -g; s2 += s * s; s3 += s * s * s; sm.addScaledVector(sn, (s * s) / l);
         }
         if (s2 < 1e-12 || sm.length() < 1e-9) break;
-        sm.normalize().multiplyScalar((0.5 * (1 - join) * s3) / s2); p.add(sm); q.sub(sm);
+        sm.normalize().multiplyScalar((0.5 * s3) / s2); p.add(sm); q.sub(sm);
       }
     }
   }
