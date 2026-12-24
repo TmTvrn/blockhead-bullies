@@ -19,9 +19,29 @@ Notes from the owner, December 24, 2026. A direction, not yet a go-ahead to rebu
 - **The horn moves like a flame.** It keeps its curve and point but sways left and right, trails behind him when he runs, and never stays on one side.
 - **The star-headed character is a friend you meet.** [Pink resin head with a star inside](../../assets/requests/hero-concepts/cloud-gpt-v1/hero-C-glow-core.png).
 
+- **The bullies are worn metal toys.** Thick, glossy enamel over cast metal, chipped to bare steel along the edges, with scuffs, dents and a little rust. They get a few more polygons for narrow, rounded edges and stay blocky. Same faces, same colors. A stage can add its own touch, such as brass wind-up keys in the valley or bolted strips in the fortress.
+
+## The look to match
+
+The owner approved all four scenes and wants the game as close to them as we can get.
+
+| Wind-up valley | Slime lab |
+| --- | --- |
+| ![Valley](../../assets/requests/toy-scenes/v1/scene-A-wind-up-valley.png) | ![Slime lab](../../assets/requests/toy-scenes/v1/scene-B-slime-lab.png) |
+| **Toy car canyon** | **Magnet fortress** |
+| ![Canyon](../../assets/requests/toy-scenes/v1/scene-C-car-canyon.png) | ![Fortress](../../assets/requests/toy-scenes/v1/scene-D-magnet-fortress.png) |
+
+What they have in common:
+
+- **Quiet world, loud toys.** Each place has two or three main colors: sage, honey and pale blue; violet, slime green and foam orange; orange and teal; indigo and amber. Pure red, blue and yellow belong to the bullies, hot pink with black to the hero.
+- **One strong light with a color,** low and from one side, with long shadows. The far distance fades into haze.
+- **Every edge catches light.** Big, simple shapes with narrow, rounded, worn edges.
+- **Floors shine a little.** They pick up the light and a trace of the hero's pink.
+- **Few big things.** Large screws, gears and rivets set the scale. Small detail stays in the surface.
+- **His horn becomes a flame** and streams behind him when he moves.
+
 ## Open
 
-- Which toy the bullies are: painted tin, die-cast metal or glossy plastic. Slightly rounded edges or razor-sharp ones.
 - The hero's name, and the star-headed friend's name and role.
 - How far goo and physics can go on a phone and on Roblox.
 
