@@ -110,4 +110,6 @@ Aim: at most 190 draw calls and 300,000 triangles in a frame, shadows included. 
 
 `npm run check` runs lint, tests and build. The tests that matter most play the game: the pilot finishes Spring Valley from the start and from its bells, the Isles, the City and the Arcade. They need no browser.
 
+`npm run smoke` is the one check in a browser. It opens the built file, goes into every mode and fails on an error, the yellow box or a request to the network. CI runs it after the others and keeps the file. A fault while the game runs is caught in `main.js`: the loop and the sound stop, and the box offers a reload.
+
 If a change moves something in a place, in Pip or in the pilot, the trailer may miss its moments. A test says so, and `npm run cut` finds them again.

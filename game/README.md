@@ -18,6 +18,18 @@ npm run check
 
 `check` runs the linter, the tests and the build. Then open `dist/index.html` in a browser with WebGL 2. To build to another place: `npm run build -- "/path/to/Blockhead Bullies.html"`.
 
+## For testers
+
+You need one file, `index.html`, and a browser with WebGL 2. It needs no installing and no network.
+
+1. On GitHub, open **Actions**, then **CI**, then the newest run of the branch you were asked to test.
+2. At the bottom of the run, under **Artifacts**, download `blockhead-bullies-<commit>`. **Downloading an Actions artifact needs a GitHub login.** Without an account, ask somebody to send you the file. CI keeps it for 30 days.
+3. It arrives as a zip. Unpack it and open `index.html` (double-click on a computer; on a phone, open it from the Files app in a browser).
+
+When you report something, read out the **version** in the top right corner of the title page, for example `1a2b3c4 2026-05-01`: the commit and its date. A `+` after the commit means it was built from a copy with changes of its own, and `no-git` with a date means it was built outside git. The same line is in the yellow box if something goes wrong.
+
+If the game stops with a yellow box, press **Reload**. What was saved stays.
+
 ## Modes
 
 | Mode | What it is |
@@ -63,4 +75,7 @@ For looking at one thing quickly. They work on the built file too.
 | `npm test` | All tests. In many of them the pilot plays the game from start to finish. |
 | `npm run lint` | ESLint |
 | `npm run build` | `dist/index.html` |
+| `npm run smoke` | Opens the built file in a headless Chromium, goes into every mode, pauses and restarts, then breaks it on purpose. Takes a minute or so. Build first. |
 | `npm run cut` | Finds the moments of the trailer again. Run it after a change to a place, the pilot or the clip list. A test says so if you forget. |
+
+`smoke` needs Playwright, which `npm ci` does not install. CI uses a fixed version, written in `.github/workflows/ci.yml`: `npm install --no-save playwright@<that version> && npx playwright install chromium`. It draws only one frame in thirty, so it finds faults and not wrong pictures.

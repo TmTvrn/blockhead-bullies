@@ -16,7 +16,7 @@ From `game/` with Node.js 22 or newer:
 npm ci && npm run check
 ```
 
-Then open `game/dist/index.html`. Controls and more: [game README](game/README.md).
+Then open `game/dist/index.html`. Testers can download the file CI built instead, see [For testers](game/README.md#for-testers). Controls and more: [game README](game/README.md).
 
 ## Character references
 
