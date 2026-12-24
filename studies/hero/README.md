@@ -42,8 +42,8 @@ out from the shape, and wear and dirt gather there.
 
 | Light | Draw calls | Triangles |
 | --- | --- | --- |
-| Studio | 48 | 91,548 |
-| Morning | 78 | 141,256 |
+| Studio | 48 | 93,708 |
+| Morning | 78 | about 144,000 (estimated) |
 
 Both count the shadow pass. Morning also draws him a third time for the floor's
 reflection. That suits a viewer. In the game he should be merged and thinned out.
@@ -54,3 +54,8 @@ The button puts the camera 17 back and 8.67 up with the 46 degree lens, and
 scales for Pip's height (1.52 units to the top of the head). The white band is
 then about 4 pixels tall in a window 1170 pixels high, and 2 to 3 in one of 780.
 It now reads as a white stripe from the front and from behind.
+
+## Hands and horn
+
+- **Hands:** the palm is hollow like the inside of a bowl. Fingers and thumb have two joints and fold into it in eight steps, from open to fist: `hand(t)` in `hero.js`.
+- **Horn:** the one part with subsurface scattering. Light sinks into the pink resin, spreads, and shines through from behind. It is worked out from the width of the horn in its own shader, without extra passes. `dye` sets how fast each color is swallowed.

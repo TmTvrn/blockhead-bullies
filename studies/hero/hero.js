@@ -180,20 +180,41 @@ export function makeHero(tex) {
     scale: 0.7,
     uniforms: { uCharge: U.charge, uFlare: U.flare, uTime: U.time },
     head: 'uniform float uCharge,uFlare,uTime;',
-    // Candy with a light inside: a white-hot heart near the root, wisps that
-    // drift up it, and a bright rim where the wall is seen edge on.
-    paint: `float f=abs(dot(normalize(vNormal),normalize(vViewPosition)));float s=vAlong.x,a=vAlong.y*6.28318;
+    // Subsurface scattering, for this one part. The horn is close to a tube, so
+    // the way light travels through it follows from its width: DYE takes out
+    // green first, then blue, and thin places turn light while thick ones go deep.
+    paint: `vec3 n=normalize(vNormal),v=normalize(vViewPosition);n*=dot(n,v)<0.?-1.:1.;
+      float f=dot(n,v),s=vAlong.x,a=vAlong.y*6.28318;
+      float thick=.95*max(1.-pow(abs(s-.4)/.62,2.2),.05);
       vec3 wisp=texture2D(tSkin2,vec2(vAlong.y*2.,s*.55-uTime*.05)).rgb;
-      float cloud=clamp((wisp.g*.5+wisp.b*.8+col.b*.7-.16)*1.6,0.,1.4);
-      float heart=exp(-pow((s-.27)/.15,2.));
-      float glow=heart*pow(f,2.2),spark=heart*pow(f,11.);
-      float rim=smoothstep(.55,.82,1.-f),moat=smoothstep(.28,.50,1.-f)*(1.-rim);
+      float cloud=clamp((wisp.g*.5+wisp.b*.8+col.b*.7-.16)*1.1,0.,1.);
+      vec3 dye=vec3(.30,7.6,1.75)*(1.45-.85*cloud);
+      vec3 through=exp(-dye*(thick*f+.22));
+      vec3 seen=vec3(0.);
+      #if NUM_DIR_LIGHTS > 0
+      for(int i=0;i<NUM_DIR_LIGHTS;i++){
+        vec3 l=directionalLights[i].direction;float nl=dot(n,l);
+        // Light that sinks in and comes out next to where it fell, red furthest.
+        vec3 soft=clamp((nl+vec3(.75,.30,.45))/(1.+vec3(.75,.30,.45)),0.,1.);
+        // Light that went in on the far side and shines through.
+        vec3 passed=exp(-dye*(thick*max(-nl,0.)+.16));
+        float toward=pow(clamp(dot(v,-normalize(l+n*.35)),0.,1.),3.);
+        seen+=directionalLights[i].color*(soft*soft*vec3(.24,.008,.06)+passed*(.05+.55*toward));
+      }
+      #endif
+      // What stands behind him, bent and dyed.
+      #ifdef ENVMAP_TYPE_PMREM
+      vec3 bent=transformDirectionByInverseViewMatrix(refract(-v,n,.67),viewMatrix);
+      seen+=textureLod(envMap,envMapRotation*bent,roughnessToMip(.42)).rgb*envMapIntensity*through*.8;
+      #endif
+      // The light of his own that lives inside, near the root.
+      float heart=exp(-pow((s-.27)/.17,2.)),deep=thick*.5*(1.-.55*f);
+      vec3 inner=exp(-dye*(deep+.10))*(.10+.95*heart*pow(f,2.2))*(.7+.6*cloud);
+      float rim=smoothstep(.45,.95,1.-f);
       float crest=pow(abs(sin(a+.5)),160.)*smoothstep(.2,.45,s)*(1.-smoothstep(.82,1.,s));
-      vec3 hot=vec3(1.,.016,.27),light=vec3(1.,.15,.42),deep=vec3(.56,.012,.19);
-      vec3 body=mix(mix(hot,light,cloud*.25),deep,smoothstep(.36,.75,s)*.62*f)*(.42+.62*cloud);
-      col=body*.40*(1.-.5*moat);
-      gGlow=body*(.46-.24*moat)+vec3(1.,.13,.40)*rim*.62+vec3(1.,.17,.42)*glow*.55+vec3(1.,.80,.88)*spark*.95+vec3(1.,.30,.62)*crest*.38;
-      gGlow*=1.+uFlare*.22;gGlow+=vec3(1.,.24,.20)*uCharge*(.20+.5*heart)+vec3(1.,.75,.82)*uCharge*glow*.9;`,
+      col=vec3(.30,.008,.09);
+      gGlow=seen+inner+vec3(.17,.002,.040)+vec3(1.,.10,.36)*(rim*.45+crest*.2)+vec3(1.,.72,.84)*heart*pow(f,12.)*.42;
+      gGlow*=1.-.30*smoothstep(.30,.50,1.-f)*(1.-smoothstep(.55,.82,1.-f));gGlow*=1.+uFlare*.22;gGlow+=vec3(1.,.13,.10)*uCharge*(.20+.45*heart)+vec3(1.,.55,.50)*uCharge*heart*pow(f,2.)*.7;`,
   });
   // The light it throws into the air around itself.
   const halo = new T.MeshBasicMaterial({ color: '#ff2a86', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false });
@@ -580,32 +601,52 @@ export function makeHero(tex) {
 
   // ---- hands, the same way. The thumb points at his body.
   const wrist = new T.Matrix4().compose(new T.Vector3(-0.12, 0.275, -0.01), new T.Quaternion().setFromEuler(new T.Euler(-0.02, 0, 0.4)), new T.Vector3(1.13, 1, 1.05));
-  const loose = melt(
-    0.045,
-    melt(0.2, ball(0, 0.0, 0, 0.36, 0.33, 0.25), ball(-0.07, 0.16, 0, 0.28, 0.2, 0.215)),
-    rod([-0.16, 0.0, 0.03], [-0.43, -0.215, 0.1], 0.155, 0.17),
-    rod([-0.09, -0.16, 0], [-0.19, -0.605, 0.06], 0.15, 0.176),
-    rod([0.13, -0.16, 0], [0.24, -0.6, 0.06], 0.15, 0.176),
-    rod([0.18, 0.0, 0], [0.51, -0.2, 0.03], 0.155, 0.17),
-  );
-  // Closed: three fat fingers rolled under, the thumb laid across them.
-  const curl = (x, y) => [rod([x * 0.9, -0.1, 0.15], [x, y, 0.09], 0.165, 0.178), rod([x, y, 0.09], [x * 0.95, y + 0.03, -0.13], 0.178, 0.16)];
-  const shut = melt(
-    0.022,
-    melt(0.16, ball(0, 0.0, 0.0, 0.37, 0.31, 0.32), ball(-0.07, 0.16, 0, 0.28, 0.2, 0.215)),
-    ...curl(-0.205, -0.265),
-    ...curl(0.015, -0.305),
-    ...curl(0.23, -0.255),
-    melt(0.05, rod([-0.33, -0.02, 0.0], [-0.3, -0.2, -0.17], 0.13, 0.135), rod([-0.3, -0.2, -0.17], [-0.06, -0.27, -0.29], 0.135, 0.12)),
-  );
-  // Closing the hand flips through the shapes in between.
-  const CLOSE = [0, 0.3, 0.62, 1].map((t) =>
-    edges(
-      mesh(t === 0 ? loose : t === 1 ? shut : (p) => mix(loose(p), shut(p), t), [-0.7, -0.88, -0.52], [0.78, 0.46, 0.46], t % 1 ? 0.06 : 0.044),
-      2.6,
-      6.5,
-    ),
-  );
+  // The palm (-z) is hollow like the inside of a bowl. Each finger has two joints
+  // and folds into it. t is 0 for the open hand and 1 for the fist.
+  const FINGERS = [
+    // knuckle and lean of the open finger, then of the closed one, and its length
+    [[-0.165, -0.29, 0.03], -0.14, [-0.215, -0.17, 0.06], 0.0, 0.235],
+    [[0.145, -0.29, 0.03], 0.13, [0.01, -0.19, 0.07], 0.0, 0.235],
+    [[0.31, -0.08, 0.02], 0.98, [0.23, -0.16, 0.05], 0.0, 0.2],
+  ];
+  const THUMB = [
+    [[-0.29, 0.03, -0.02], [-0.4, -0.09, -0.08], [-0.49, -0.21, -0.17]],
+    [[-0.26, 0.05, -0.08], [-0.33, -0.09, -0.21], [-0.12, -0.17, -0.335]],
+  ];
+  const hand = (t) => {
+    // The open fingers start further out, so their first bone is shorter.
+    const lerp3 = (a, b) => a.map((v, n) => mix(v, b[n], t));
+    const bones = FINGERS.map(([a, la, b, lb, len]) => {
+      const lean = mix(la, lb, t),
+        first = mix(0.12, 1.3, t),
+        second = first + mix(0.42, 1.65, t),
+        along = (o, f, l) => [o[0] + sin(lean) * cos(f) * l, o[1] - cos(lean) * cos(f) * l, o[2] - sin(f) * l],
+        k = lerp3(a, b),
+        m = along(k, first, len * mix(0.68, 1, t)),
+        e = along(m, second, len * 0.92);
+      return melt(0.03, rod(k, m, 0.15, 0.158), rod(m, e, 0.158, 0.17));
+    });
+    const [a, b, c] = THUMB[0].map((v, n) => lerp3(v, THUMB[1][n])),
+      thumb = melt(0.05, rod(a, b, 0.135, 0.14), rod(b, c, 0.14, 0.15)),
+      palm = melt(0.14, ball(0, -0.02, 0, 0.385, mix(0.35, 0.31, t), mix(0.215, 0.27, t)), ball(-0.05, 0.17, 0, 0.27, 0.19, 0.205)),
+      solid = melt(mix(0.062, 0.022, t), palm, ...bones, thumb),
+      digits = melt(mix(0.062, 0.022, t), ...bones, thumb),
+      bowl = ball(0.01, mix(-0.05, 0, t), -0.31, 0.29, 0.275, 0.315);
+    // Scooped out with a soft lip.
+    return (p) => {
+      const d = solid(p),
+        e = -bowl(p),
+        h = max(0.09 - abs(d - e), 0) / 0.09,
+        cut = max(d, e) + h * h * 0.09 * 0.25;
+      // The fingers and thumb lie in the bowl, so they are never cut away.
+      const own = digits(p),
+        j = max(0.05 - abs(cut - own), 0) / 0.05;
+      return min(cut, own) - j * j * 0.05 * 0.25;
+    };
+  };
+  // Closing the hand flips through eight steps of the fold.
+  const STEPS = 8;
+  const CLOSE = Array.from({ length: STEPS }, (_, n) => edges(mesh(hand(n / (STEPS - 1)), [-0.72, -0.86, -0.7], [0.8, 0.46, 0.36], 0.044), 2.6, 6.5));
   const cuff = (m) => ({
     steel: mergeGeometries([
       tint(lathe([[0.285, 0.07], [0.312, 0.075], [0.318, 0.095], [0.318, 0.215], [0.312, 0.235], [0.292, 0.24], [0.272, 0.228], [0.268, 0.1]], 40), '#ffffff'),
@@ -624,7 +665,7 @@ export function makeHero(tex) {
     add(g, pick(band.pink), pink, 'ring');
     root.add(g);
     // 0 is open, 1 a fist.
-    const close = (t) => mitts.forEach((m, n) => (m.visible = n === Math.round(clamp(t) * 3)));
+    const close = (t) => mitts.forEach((m, n) => (m.visible = n === Math.round(clamp(t) * (STEPS - 1))));
     close(0);
     return { g, close, d };
   });

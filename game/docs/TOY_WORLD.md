@@ -20,6 +20,8 @@ Notes from the owner, December 24, 2026. A direction, not yet a go-ahead to rebu
 - **The star-headed character is a friend you meet.** [Pink resin head with a star inside](../../assets/requests/hero-concepts/cloud-gpt-v1/hero-C-glow-core.png).
 
 - **The bullies are worn metal toys.** Thick, glossy enamel over cast metal, chipped to bare steel along the edges, with scuffs, dents and a little rust. They get a few more polygons for narrow, rounded edges and stay blocky. Same faces, same colors. A stage can add its own touch, such as brass wind-up keys in the valley or bolted strips in the fortress.
+- **Very few things let light through them.** Subsurface scattering is saved for special parts. His horn is the first.
+- **His palms are hollow** like the inside of a bowl, with thick, jointed fingers that fold into them.
 
 ## The look to match
 
