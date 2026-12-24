@@ -13,10 +13,15 @@ const { PI, sin, cos, min, max, hypot, floor, abs, atan2 } = Math;
 const RING = { first: 0.16, last: 1.3, far: 10.5, wide: 34 };
 const CARPET = 420;
 
+// Every plant, sown with the place or grown for a Hum, is made here with the same
+// fields in the same order. Then the engine knows one shape of plant, and reads
+// its numbers without copying each one first, many thousand times a frame.
+const sprout = (kind, x, y, z, s, yaw, k) => ({ kind, x, y, z, s, yaw, k, plan: PLANTS[kind], open: HALF, speed: 0, want: HALF, woken: false, wake: -1, bx: 0, bz: 0, vx: 0, vz: 0, phase: 0 });
+
 export function makeFlora({ course, shade, reduce }) {
   const root = new T.Group();
   const paint = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
-  const plants = sow(course).map((p) => ({ ...p, plan: PLANTS[p.kind], open: HALF, speed: 0, want: HALF, woken: false, wake: -1, bx: 0, bz: 0, vx: 0, vz: 0, phase: (p.x * 1.7 + p.z * 2.3) % 6.3 }));
+  const plants = sow(course).map((o) => Object.assign(sprout(o.kind, o.x, o.y, o.z, o.s, o.yaw, o.k), { phase: (o.x * 1.7 + o.z * 2.3) % 6.3 }));
   const carpet = [];
   let laid = 0;
 
@@ -97,7 +102,7 @@ export function makeFlora({ course, shade, reduce }) {
   function plant(stage, x, y, z, s, k, wake) {
     const f = floorAt(stage.solids, x, z, y + 0.6, -0.25, 0.1, under);
     if (!f || f.y < y - 3.5 || f.solid.vx || f.solid.vz || f.solid.path || f.solid.skin === 'none') return;
-    const p = carpet[laid % CARPET] ||= { kind: 'bloom', plan: PLANTS.bloom };
+    const p = carpet[laid % CARPET] ||= sprout('bloom', 0, 0, 0, 1, 0, 0);
     laid++;
     Object.assign(p, { x, y: f.y, z, s, k, yaw: k * 1.3, wake, want: wake < 0 ? 1 : 0, open: wake < 0 ? 1 : 0, speed: 0, woken: true, bx: 0, bz: 0, vx: 0, vz: 0, phase: k });
   }

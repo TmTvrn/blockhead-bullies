@@ -77,7 +77,14 @@ function makeDome(bearing) {
     mesh,
     ink(rings) {
       const { color } = shape.attributes;
-      ring.forEach((r, n) => rings[r].toArray(color.array, n * 3));
+      // Written out, not toArray: that copies every number on the way, for thousands of corners.
+      const to = color.array;
+      for (let n = 0; n < ring.length; n++) {
+        const c = rings[ring[n]];
+        to[n * 3] = c.r;
+        to[n * 3 + 1] = c.g;
+        to[n * 3 + 2] = c.b;
+      }
       color.needsUpdate = true;
     },
   };
