@@ -12,6 +12,7 @@
     "test:coverage": "node --test --experimental-test-coverage \"test/**/*.test.js\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "smoke": "node scripts/smoke.mjs",
     "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
