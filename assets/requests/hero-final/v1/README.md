@@ -1,6 +1,6 @@
 # Spring waist v1
 
-**The design to follow is `hero-spring-nb3-pink.png`.** The owner prefers the Nano Banana sheet, without the white chest. Its white bottom looked like a diaper, so it was recolored hot pink by hand in all three views. Nothing else was changed.
+**The design to follow is `hero-final.png`.** The owner prefers the Nano Banana sheet, without the white chest. Its plain white bottom looked like a diaper, so the bowl was repainted by hand in all three views: a black rim on top, a white band right under it, and hot pink below. Nothing else was changed.
 
 ## Nano Banana 3: `hero-spring-nb3.png`
 
