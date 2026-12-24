@@ -14,7 +14,6 @@ export function startRide(s, imp) {
   setState(h, 'ride');
   dropMitts(s, 'boots', imp);
   s.emit({ type: 'zip', x: h.x, y: h.y + 1, z: h.z, yaw: h.yaw });
-  s.learn('grab');
 }
 
 export function ride(s, h, dt) {

@@ -37,6 +37,5 @@ export function tug(s, h, dt) {
   // A knob can be caught in mid-air as well.
   setState(h, h.floor ? 'ground' : 'air');
   s.emit({ type: 'yank', x: t.target.x, y: t.target.y, z: t.target.z, yaw: h.yaw });
-  s.learn('grab');
   t.done();
 }

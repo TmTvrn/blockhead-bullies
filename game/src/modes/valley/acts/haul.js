@@ -48,7 +48,7 @@ export function ground({
   // Imps over nothing. Fist first, boots after. Whoever would rather wait
   // takes the raft.
   way(96, 38, -432, { yaw: 0.1, pitch: 0.46, dist: 15.5, kill: 11 });
-  sign('grab', 'Fist first, then you', 93.4, 38, -428.6, { r: 6, count: 9 });
+  sign('grab', 'Fist first, then you', 93.4, 38, -428.6, { r: 6, move: 'follow', count: 3 });
   for (const [x, z] of [[84.6, -432], [77, -433], [69.4, -432]]) foe('imp', x, 40, z, { sight: 0, again: true, post: true, tier: 1 });
   mover(89.4, 36.8, -435.4, 3.4, 3.4, [[89.4, 36.8, -435.4], [67, 36.8, -435.4]], 5);
   way(70, 38, -432);

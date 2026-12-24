@@ -21,7 +21,6 @@ export function startZip(s, grip) {
   setState(h, 'zip');
   dropMitts(s, 'latch', grip);
   s.emit({ type: 'zip', x: h.x, y: h.y + 0.9, z: h.z, yaw: h.yaw });
-  s.learn('grab');
 }
 
 // One tap in the air: the fist flies, holds on, and Pip comes after it.
@@ -120,4 +119,5 @@ function kick(s, z) {
   h.vy = FOLLOW.up;
   s.emit({ type: 'follow', x: foe.x, y: foe.y + foe.h * 0.6, z: foe.z, yaw: h.yaw });
   fling(s, h, 'foe');
+  s.learn('follow');
 }

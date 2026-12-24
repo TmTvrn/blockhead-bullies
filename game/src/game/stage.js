@@ -381,6 +381,7 @@ export class Stage {
     this.phase ^= 1;
     for (const s of this.swaps) s.on = s.swap === this.phase;
     this.flipped = this.time;
+    this.learn('flip');
     const h = this.hero;
     this.emit({ type: 'swap', x: h.x, y: h.y, z: h.z, power: this.phase });
   }

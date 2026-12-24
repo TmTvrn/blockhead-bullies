@@ -121,6 +121,7 @@ export class Blockade extends Foe {
     this.vx = sin(this.yaw) * 3;
     this.vz = cos(this.yaw) * 3;
     s.emit({ type: 'doorOff', ...this.ahead(1.47), y: this.y + 1.11, yaw: this.yaw, foe: this });
+    s.learn('door');
   }
 
   // First he notices. Then he runs in circles, both hands busy.

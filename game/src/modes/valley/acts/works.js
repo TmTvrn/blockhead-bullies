@@ -39,7 +39,7 @@ export function ground({
   way(-18, 20, -246.4, { yaw: 0, pitch: 0.46, dist: 13.6 });
 
   // Clap blocks, over a floor. Clap in the air and the next one is there.
-  sign('clap', 'Clap flips the blocks', -15, 20, -252, { r: 7, count: 3 });
+  sign('clap', 'Clap flips the blocks', -15, 20, -252, { r: 7, move: 'flip', count: 3 });
   swap(0, -21.4, 21.8, -254.6, 3, 3);
   swap(1, -16.8, 23.7, -254.6, 3, 3);
   swap(0, -21.4, 25.6, -254.6, 3, 3);
@@ -84,7 +84,7 @@ export function ground({
   way(-26, 27, -302, { yaw: 0.3, pitch: 0.42, dist: 15.5, kill: 16 });
   cable([[-23, 29.6, -299], [-27, 29.2, -303], [-38, 25.6, -314], [-46, 22.8, -326]]);
   foe('imp', -35, 24.2, -311, { sight: 0, tier: 1, quiet: true });
-  sign('grab', 'Fist over the cable', -20, 26.6, -300.4, { r: 6, count: 6 });
+  sign('grab', 'Fist over the cable', -20, 26.6, -300.4, { r: 6, move: 'cable' });
   trail(-30, 26.6, -306, -42, 22.6, -319.6, 6);
   way(-46, 21, -324, { yaw: 0.1, kill: 10, dist: 14 });
   stone(-48, 19.6, -329.4, 9, 9, 3, 0.8);

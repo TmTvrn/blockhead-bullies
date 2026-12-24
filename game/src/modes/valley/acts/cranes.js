@@ -23,7 +23,7 @@ export function ground({
 
   // One hook over a lawn, two over nothing, and from the second one up to a
   // fourth that only shows from there.
-  sign('grab', 'Grab the hook', 35.6, 10, -155.6, { r: 7, count: 2 });
+  sign('grab', 'Grab the hook', 35.6, 10, -155.6, { r: 7, move: 'hook', count: 2 });
   way(38, 10, -160, { yaw: -0.36, dist: 14.4, kill: 12 });
   hook(47, 16.4, -160);
   lawn(47, 1, -160, 14, 10, 4, 2);
@@ -66,7 +66,7 @@ export function ground({
   way(106, 12, -184);
   lawn(106, 12, -192.6, 18, 14, 6, 2.6);
   foe('blockade', 106, 12, -189.6, { post: true, sight: 9 });
-  sign('grab', 'Take his door', 109.4, 12, -186.6, { r: 8, count: 4 });
+  sign('grab', 'Take his door', 109.4, 12, -186.6, { r: 8, move: 'door', foe: 'blockade' });
   hum(111, 12, -195.4, { held: 'box' });
   crate(100, 12, -190);
   crate(100, 12, -196.4);

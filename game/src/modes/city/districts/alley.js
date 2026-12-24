@@ -44,12 +44,12 @@ export function ground({ hang, solid, block, knoll, foe, gem, trail, ring, sprin
   decor('bush', -10.4, 0, 6.6, 0.8);
 
   // West by cable, east by hook.
-  sign('grab', 'Grab the cable', -10.4, 0, 0.6, { r: 6, count: 1 });
+  sign('grab', 'Grab the cable', -10.4, 0, 0.6, { r: 6, move: 'cable' });
   cable([[-12.2, 2.8, -2.4], [-22, 4.8, -4.2], [-36, 6.4, -7.4], [-48.2, 5.9, -9]], { saws: [21] });
   foe('imp', -31, 7.4, -9.8, { sight: 12 });
   trail(-18, 2.4, -3.6, -40, 4.4, -8, 6, 0.3);
   hang('crane');
-  sign('grab', 'Grab the hook', 10.6, 0, -6.4, { r: 6, count: 1 });
+  sign('grab', 'Grab the hook', 10.6, 0, -6.4, { r: 6, move: 'hook' });
   hook(21.6, 7.6, -3.4);
   hook(37.4, 9, -6.4, { path: [[34.4, 9, -5.8], [41, 9, -7]], period: 2.6 });
   trail(15, 2.2, -2.6, 28.6, 3, -4.6, 4, -0.5);

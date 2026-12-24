@@ -2,10 +2,11 @@
 const { abs } = Math;
 
 // Most signs go quiet once the move is learned, some once the bully they warn
-// about has gone.
-const quiet = (stage, s) => (s.foe
-  ? !stage.foes.some((f) => f.kind === s.foe && !f.dead && stage.near(f, 15))
-  : (stage.learned[s.hint] || 0) >= (s.count ?? 1));
+// about has gone, and one for either. A sign's `hint` is the button it draws,
+// so where several moves share a button its `move` says which one it teaches.
+const learned = (stage, s) => (stage.learned[s.move ?? s.hint] || 0) >= (s.count ?? 1);
+const gone = (stage, s) => !stage.foes.some((f) => f.kind === s.foe && !f.dead && stage.near(f, 15));
+const quiet = (stage, s) => (s.foe ? gone(stage, s) || (!!s.move && learned(stage, s)) : learned(stage, s));
 
 const STRETCH = { hint: 'sling', text: 'Stretch the yarn' };
 const RELEASE = { hint: 'release', text: 'Let go!' };

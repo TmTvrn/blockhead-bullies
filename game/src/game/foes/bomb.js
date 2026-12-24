@@ -40,7 +40,6 @@ export class Bomb extends Foe {
     this.lit = true;
     pickUp(s, { kind: 'bomb', foe: this, wide: 0.5 }, this);
     s.emit({ type: 'grab', x: this.x, y: this.y, z: this.z });
-    s.learn('grab');
   }
 
   // Whatever hits him only makes it worse.

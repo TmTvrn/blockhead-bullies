@@ -17,6 +17,7 @@ export function startSwing(s, z) {
   h.vz *= 0.5;
   setState(h, 'swing');
   s.emit({ type: 'hook', x: hook.x, y: hook.y, z: hook.z, yaw: h.yaw });
+  s.learn('hook');
 }
 
 // Both hands on a hook and a long way down. A tap lets go by itself at the

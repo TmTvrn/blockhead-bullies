@@ -25,7 +25,7 @@ export function ground({ hang, knoll, solid, block, foe, trail, spring, crate, s
 
   // West: a hook, and a lawn underneath for whoever lets go too early.
   hang('crane');
-  sign('grab', 'Grab the hook', -9.6, 3, -39.4, { r: 6.4, count: 2 });
+  sign('grab', 'Grab the hook', -9.6, 3, -39.4, { r: 6.4, move: 'hook', count: 2 });
   hook(-21.6, 9.4, -42);
   trail(-14.6, 5, -42, -28.6, 5.4, -42, 5, -0.5);
   hang('root');
@@ -37,7 +37,7 @@ export function ground({ hang, knoll, solid, block, foe, trail, spring, crate, s
 
   // East: the clap. Nothing under it, but the blocks are wide.
   hang('girder');
-  sign('clap', 'Clap flips the blocks', 9.4, 3, -38.6, { r: 6.4, count: 3 });
+  sign('clap', 'Clap flips the blocks', 9.4, 3, -38.6, { r: 6.4, move: 'flip', count: 3 });
   for (let i = 0; i < 4; i++) swap(i % 2, 15.6 + i * 4.6, 3, -42, 3.6, 4.4);
   trail(17.9, 4.2, -42, 27.1, 4.2, -42, 3);
 
