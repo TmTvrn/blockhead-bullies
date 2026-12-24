@@ -229,8 +229,12 @@ export function makeHero(tex) {
       float rim=smoothstep(.45,.95,1.-f);
       float crest=pow(abs(sin(a+.5)),160.)*smoothstep(.2,.45,s)*(1.-smoothstep(.82,1.,s));
       col=vec3(.30,.008,.09);
+      // In strong sun the resin fills up with light, but never blows out.
+      float most=max(seen.r,max(seen.g,seen.b));seen/=1.+1.5*max(most-.12,0.);
+      float bright=smoothstep(.5,2.5,most);col*=1.-.8*bright;inner*=1.-.45*bright;
+      seen*=mix(vec3(1.),mix(vec3(.62,.35,.5),vec3(1.25),clamp(cloud*1.1,0.,1.)*pow(f,.7)),bright);
       gGlow=seen+inner+vec3(.17,.002,.040)+vec3(1.,.10,.36)*(rim*.45+crest*.2)+vec3(1.,.72,.84)*heart*pow(f,12.)*.42;
-      gGlow*=1.-.30*smoothstep(.30,.50,1.-f)*(1.-smoothstep(.55,.82,1.-f));gGlow*=1.+uFlare*.22;gGlow+=vec3(1.,.13,.10)*uCharge*(.20+.45*heart)+vec3(1.,.55,.50)*uCharge*heart*pow(f,2.)*.7;`,
+      gGlow*=1.-.30*smoothstep(.30,.50,1.-f)*(1.-smoothstep(.55,.82,1.-f));gGlow*=mix(1.,.30+.95*heart*f*f+.75*rim+.55*cloud*cloud*f+1.2*crest,bright);gGlow+=vec3(1.,.42,.66)*heart*pow(f,4.)*.55*bright;gGlow*=1.+uFlare*.22;gGlow+=vec3(1.,.13,.10)*uCharge*(.20+.45*heart)+vec3(1.,.55,.50)*uCharge*heart*pow(f,2.)*.7;`,
   });
   // The light it throws into the air around itself.
   const halo = new T.MeshBasicMaterial({ color: '#ff2a86', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false });

@@ -25,7 +25,7 @@ export const air = { warm: { value: new T.Color(WARM) }, cool: { value: new T.Co
 const HAZE = `varying vec3 vWorld;uniform vec3 uWarm,uCool,uSun;uniform float uThick;
 vec3 hazeOf(vec3 d){float s=max(0.,dot(normalize(d.xz+1e-5),normalize(uSun.xz)));return mix(uCool,uWarm,pow(s,2.5));}
 vec3 haze(vec3 c){vec3 d=vWorld-cameraPosition;float far=length(d);
-float f=1.-exp(-pow(far*.0078*uThick,1.9));f+=(1.-f)*smoothstep(3.,-4.,vWorld.y)*smoothstep(24.,58.,far)*.62*min(1.,uThick);
+float f=1.-exp(-pow(far*.0060*uThick,1.9));f+=(1.-f)*smoothstep(3.,-4.,vWorld.y)*smoothstep(24.,58.,far)*.42*min(1.,uThick);
 return mix(c,hazeOf(d),f);}
 `;
 export function mist(s) {
