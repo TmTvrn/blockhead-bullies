@@ -1,7 +1,8 @@
 import { floorAt } from '../course/solids.js';
+import { ahead, flight } from './base/reach.js';
 import { Foe } from './foe.js';
 
-const { sin, cos, abs, min } = Math;
+const { sin, cos, abs, min, max, sqrt } = Math;
 
 const under = {};
 const RUN = 12;
@@ -106,7 +107,21 @@ export class Saw extends Foe {
     if (this.p >= 1 && this.y < this.home.y - 9) this.lost(s);
   }
 
-  marks(m) {
-    if (this.phase === 'wind') m.lane(this.x, this.y, this.z, this.path.yaw, this.path.len, 1.9, { p: this.p, locked: this.lock });
+  // Seconds to run `far` metres, getting up to speed as on_strike does.
+  dash(far) {
+    const start = this.speed * 0.0878;
+    return far < start ? (sqrt(0.1225 + 10 * far / this.speed) - 0.35) / 5 : 0.13 + (far - start) / this.speed;
+  }
+
+  marks(m, h) {
+    const { phase, path } = this;
+    if (phase === 'wind') {
+      const left = h && this.time - this.age + this.dash(max(0, min(path.len, ahead(h, this.x, this.z, path.yaw) - this.r - 0.5)));
+      m.lane(this.x, this.y, this.z, path.yaw, path.len, 1.9, { p: this.p, locked: this.lock, left });
+    } else if (phase === 'strike' && h && ahead(h, this.x, this.z, this.yaw) > 0) {
+      const far = max(0, path.len - this.dashed);
+      const left = flight(h, this.x, this.z, this.yaw, this.r + 0.5, this.speed);
+      m.lane(this.x, this.y, this.z, this.yaw, far, 1.9, { p: 1, locked: true, left });
+    }
   }
 }

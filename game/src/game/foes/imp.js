@@ -1,6 +1,6 @@
 import { clampSym, ease, mix } from '../../core/math.js';
 import { floorAt } from '../course/solids.js';
-import { inDisc } from './base/reach.js';
+import { ahead, flight, inDisc } from './base/reach.js';
 import { Foe } from './foe.js';
 
 const { sin, cos, atan2, hypot, min, max, PI } = Math;
@@ -8,6 +8,8 @@ const { sin, cos, atan2, hypot, min, max, PI } = Math;
 const under = {};
 
 const STAMP = 1.15;
+const SWOOP = 12.5;
+const DROP = 0.3;
 
 // Is there a floor he could come down on where Pip is?
 const landing = (s, h) => floorAt(s.solids, h.x, h.z, h.y, 0, 0.4, under) && under.y > h.y - 2.5;
@@ -116,7 +118,7 @@ export class Imp extends Foe {
     if (this.p < 1) return;
     const { reach } = this;
     this.from = { x: this.x, y: this.y, z: this.z, reach };
-    this.go('strike', max(0.75, reach / 12.5));
+    this.go('strike', max(0.75, reach / SWOOP));
     s.emit({ type: 'strike', kind: 'imp', x: this.x, y: this.y, z: this.z });
   }
 
@@ -157,7 +159,7 @@ export class Imp extends Foe {
     this.x = d.x;
     this.z = d.z;
     this.from = { y: this.y };
-    this.go('strike', 0.3);
+    this.go('strike', DROP);
     s.emit({ type: 'foeDrop', kind: 'imp', x: this.x, y: this.y, z: this.z });
   }
 
@@ -240,12 +242,23 @@ export class Imp extends Foe {
     return this.phase === 'gone' ? 'recover' : super.rig();
   }
 
-  marks(m) {
-    const { path, phase, p, lock: locked } = this;
+  marks(m, h) {
+    const { path, phase, p, age, lock: locked } = this;
     const wind = phase === 'wind';
+    const rest = wind ? this.time - age : -age;
     if (this.mode === 'drop') {
-      if (wind || phase === 'strike') m.disc(path.x, path.y, path.z, STAMP, { p: wind ? p : 1, locked });
-    } else if (wind && !this.taxi) m.lane(this.x, path.y, this.z, path.yaw, this.reach, 1.5, { p, locked });
+      if (wind || phase === 'strike') m.disc(path.x, path.y, path.z, STAMP, { p: wind ? p : 1, locked, left: max(0, wind ? rest + DROP : this.time - age) });
+    } else if (wind && !this.taxi) {
+      // He covers the whole lane in one swoop, however long it is.
+      const speed = this.reach / max(0.75, this.reach / SWOOP);
+      const left = h && rest + flight(h, this.x, this.z, path.yaw, 0.95, speed);
+      m.lane(this.x, path.y, this.z, path.yaw, this.reach, 1.5, { p, locked, left });
+    } else if (phase === 'strike' && h && !this.taxi) {
+      const { from } = this;
+      const all = from.reach * (1 - p);
+      const left = flight(h, this.x, this.z, path.yaw, 0.95, from.reach / this.time);
+      if (ahead(h, this.x, this.z, path.yaw) > 0) m.lane(this.x, path.y, this.z, path.yaw, all, 1.5, { p: 1, locked: true, left });
+    }
   }
 
   die(s, b) {

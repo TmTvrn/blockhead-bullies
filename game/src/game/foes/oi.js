@@ -1,5 +1,5 @@
 import { mix } from '../../core/math.js';
-import { ahead, beside } from './base/reach.js';
+import { ahead, beside, flight } from './base/reach.js';
 import { Hire } from './base/hire.js';
 
 const { abs, min, max } = Math;
@@ -74,8 +74,14 @@ export class Oi extends Hire {
     if (this.p >= 1) this.go('walk', 0.8);
   }
 
-  marks(m) {
-    if (this.phase !== 'wind') return;
-    m.lane(this.x, this.y, this.z, this.yaw, SHOUT.reach, SHOUT.wide, { p: this.p, locked: this.p > 0.7 });
+  marks(m, h) {
+    const wind = this.phase === 'wind';
+    if (!wind && !(h && this.phase === 'strike')) return;
+    const from = wind ? 1.2 : this.front + 0.1;
+    const rest = wind ? this.time - this.age : 0;
+    const left = h && rest + flight(h, this.x, this.z, this.yaw, from, SHOUT.speed, SHOUT.reach);
+    // Once the shout is past him there is nothing left to say.
+    if (!wind && ahead(h, this.x, this.z, this.yaw) < from - 0.6) return;
+    m.lane(this.x, this.y, this.z, this.yaw, SHOUT.reach, SHOUT.wide, { p: wind ? this.p : 1, locked: !wind || this.p > 0.7, left });
   }
 }

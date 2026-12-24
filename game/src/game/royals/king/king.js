@@ -258,9 +258,10 @@ export class King extends Foe {
     return POSE[this.phase] || this.phase;
   }
 
-  marks(m) {
-    if (this.phase === 'wind' && this.mode === 'lane') lane.mark(this, m);
+  marks(m, h) {
+    const jab = this.phase === 'wind' && this.mode === 'lane';
+    if (jab || (h && this.phase === 'punch' && !this.struck)) lane.mark(this, m, h);
     if (this.phase === 'leap') leap.mark(this, m);
-    for (const f of this.fists) f.mark(m);
+    for (const f of this.fists) f.mark(m, h);
   }
 }

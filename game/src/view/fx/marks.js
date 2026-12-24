@@ -187,6 +187,12 @@ export class Layer {
   }
 }
 
+// Seconds over which a mark's teeth close on a blow that a clap can stop. The
+// same for every one, so the eye learns the pace; a clap works for the last
+// fifth of a second.
+const CLOSE = 0.6;
+const closing = (left) => (left === undefined ? undefined : clamp01(1 - left / CLOSE));
+
 const TEETH = 28,
   MAX_TEETH = TEETH * 12;
 const tooth = () =>
@@ -219,7 +225,8 @@ export function makeMarks(scene, lens) {
   // A trap that shuts. Ink teeth on yellow grow in from the rim, and when they
   // are half way in, he lands. The middle stays light: Pip is black, and he is
   // the one thing that must never get lost in there.
-  function jaws(r, p, locked) {
+  function jaws(r, p, locked, shut) {
+    if (shut !== undefined) return snap(r, locked, shut);
     const count = max(8, round(r * 6.5)),
       step = TAU / count,
       bite = (r - 0.1) * (0.12 + 0.44 * p);
@@ -237,6 +244,45 @@ export function makeMarks(scene, lens) {
     floor.arc(r - 0.13, r + 0.03);
     if (locked) floor.tint(red).arc(r - 0.03, r + 0.07);
     floor.tint(ivory).arc(r + 0.05, r + 0.12);
+  }
+  // The same trap with a lower jaw. Two rows of teeth close on one line and
+  // touch at the moment the blow lands: that is when to clap. It is all shape,
+  // so it reads without the colour, which only says whether to get out.
+  function snap(r, locked, shut) {
+    const count = max(7, round(r * 5)),
+      step = TAU / count,
+      rim = r - 0.1,
+      // Wide of the middle, so that Pip stands on a clear spot.
+      meet = max(0.76, r * 0.68),
+      hub = meet * 0.66,
+      gone = 0.1 + 0.9 * shut;
+    floor.tint(locked ? red : gold, locked ? 1 : 0.5).arc(0, r);
+    floor.tint(gold, locked ? 1 : 0.96).arc(r * 0.3, rim);
+    const fang = (base, tip, i, width) => {
+      const m = (i + 0.5) * step,
+        a = m - step * width,
+        b = m + step * width;
+      floor.tri(base * sin(a), base * cos(a), base * sin(b), base * cos(b), tip * sin(m), tip * cos(m));
+    };
+    floor.tint(ink);
+    for (let i = 0; i < count; i++) {
+      fang(rim, rim - (rim - meet) * gone, i, 0.45);
+      fang(hub, hub + (meet - hub) * gone, i, 0.45);
+    }
+    floor.arc(hub - 0.07, hub);
+    floor.arc(r - 0.13, r + 0.03);
+    if (locked) floor.tint(red).arc(r - 0.03, r + 0.07);
+    floor.tint(ivory).arc(r + 0.05, r + 0.12);
+    // Shut.
+    if (shut > 0.95) floor.tint(ivory).arc(meet - 0.07, meet + 0.07);
+  }
+  // The jaws of a lane: from both edges, meeting in the middle.
+  function teethAcross(len, w, shut) {
+    const gone = 0.14 + 0.86 * shut;
+    floor.tint(ink);
+    for (let at = 0.3; at + 0.36 < len; at += 0.8)
+      for (const e of [-1, 1]) floor.tri(e * w, at, e * w, at + 0.36, e * w * (1 - gone), at + 0.18);
+    if (shut > 0.95) floor.tint(ivory).quad(-0.06, 0, 0.06, 0, 0.06, len, -0.06, len);
   }
   // The same bite for whatever comes down square.
   function crate(w, p, locked) {
@@ -318,7 +364,7 @@ export function makeMarks(scene, lens) {
       floor.tint(night, alpha * 0.8);
       floor.arc(r * 0.5, r, 0, TAU, 20, 0);
     },
-    disc(x, y, z, r, { p = 0, locked = false, safe = false, jump = false, square = 0 } = {}) {
+    disc(x, y, z, r, { p = 0, locked = false, safe = false, jump = false, square = 0, left } = {}) {
       floor.flat(x, y, z);
       if (safe) {
         floor.tint(pink, 0.2).arc(0, r);
@@ -334,7 +380,7 @@ export function makeMarks(scene, lens) {
       }
       p = clamp01(p);
       if (square) crate(square / 2, p, locked);
-      else jaws(r, p, locked);
+      else jaws(r, p, locked, closing(left));
       if (jump) up(x, y, z, r);
       else if (r > 0.7)
         for (let i = 0; i < 4; i++) {
@@ -344,7 +390,7 @@ export function makeMarks(scene, lens) {
         }
     },
     // The front runs down the lane. When it gets to the end, so does he.
-    lane(x, y, z, yaw, len, width, { p = 0, locked = false } = {}) {
+    lane(x, y, z, yaw, len, width, { p = 0, locked = false, left } = {}) {
       floor.flat(x, y, z, yaw);
       p = clamp01(p);
       const w = width / 2,
@@ -362,7 +408,10 @@ export function makeMarks(scene, lens) {
         floor.tint(gold);
         box(-w + 0.2, 0, w - 0.2, len);
       }
-      // Fat arrows, the way he will go, marching faster once he has made up his mind.
+      const shut = closing(left);
+      // Fat arrows, the way he will go, marching faster once he has made up his
+      // mind. They step back when the teeth start to close.
+      const arrows = shut > 0 ? 0.2 : 1;
       const pitch = max(0.9, w * 1.5),
         t = pitch * 0.42,
         rise = w * 0.72,
@@ -371,9 +420,10 @@ export function makeMarks(scene, lens) {
         const a = max(0, at),
           live = at + rise + t <= len;
         if (!live || at < 0) continue;
-        floor.tint(ink, a + rise < front ? 1 : 0.42);
+        floor.tint(ink, (a + rise < front ? 1 : 0.42) * arrows);
         for (const e of [-1, 1]) floor.quad(0, at + rise, 0, at + rise + t, e * (w - 0.1), at + t, e * (w - 0.1), at);
       }
+      if (shut !== undefined) teethAcross(len, w, shut);
       floor.tint(ink);
       box(-w - 0.03, -0.03, -w + 0.1, len + 0.03);
       box(w - 0.1, -0.03, w + 0.03, len + 0.03);

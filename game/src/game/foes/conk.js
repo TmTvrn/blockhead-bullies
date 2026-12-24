@@ -112,7 +112,14 @@ export class Conk extends Hire {
     if (p >= 1) this.go('walk', this.pause);
   }
 
+  // The ball meets him a little before it gets where it is going.
   marks(m) {
-    if (this.phase === 'wind' && this.p > 0.15) m.disc(this.aim.x, this.y, this.aim.z, BALL.r + 0.4, { p: this.p, locked: this.p > 0.72 });
+    const wind = this.phase === 'wind';
+    if (wind ? this.p <= 0.15 : !(this.phase === 'strike' && this.hurtful)) return;
+    const from = wind ? this : this.from;
+    const way = hypot(this.aim.x - from.x, this.aim.z - from.z) || 1;
+    const meets = BALL.out * max(0.5, 1 - (BALL.r + 0.4) / way);
+    const left = max(0, wind ? this.time - this.age + meets : meets - this.age);
+    m.disc(this.aim.x, this.y, this.aim.z, BALL.r + 0.4, { p: wind ? this.p : 1, locked: !wind || this.p > 0.72, left });
   }
 }

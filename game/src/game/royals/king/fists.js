@@ -2,7 +2,7 @@
 import { mix, wrapAngle } from '../../../core/math.js';
 import { pickUp } from '../../hero/carry.js';
 
-const { sin, cos, atan2, hypot, min } = Math;
+const { sin, cos, atan2, hypot, min, max } = Math;
 const AIM = { time: 0.8, lock: 0.55 };
 const DASH = { speed: 17, far: 13 };
 const VOLLEY = 4;
@@ -127,8 +127,13 @@ export class Fist {
     s.emit({ type: 'fistBack', x: this.x, y: this.y, z: this.z });
   }
 
-  mark(m) {
-    if (!this.on || this.phase !== 'aim') return;
-    m.lane(this.x, this.king.home.y, this.z, this.yaw, DASH.far, 1.6, { p: min(1, this.age / AIM.time), locked: this.age > AIM.lock });
+  mark(m, h) {
+    const aim = this.phase === 'aim';
+    if (!this.on || !(aim || (h && this.phase === 'dash'))) return;
+    const along = h && (h.x - this.x) * sin(this.yaw) + (h.z - this.z) * cos(this.yaw);
+    if (!aim && along < 0) return;
+    const left = h && (aim ? AIM.time - this.age : 0) + min(DASH.far, max(0, along - 1.1)) / DASH.speed;
+    const far = aim ? DASH.far : DASH.far - this.went;
+    m.lane(this.x, this.king.home.y, this.z, this.yaw, far, 1.6, { p: aim ? min(1, this.age / AIM.time) : 1, locked: !aim || this.age > AIM.lock, left });
   }
 }

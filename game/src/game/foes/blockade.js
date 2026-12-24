@@ -1,5 +1,5 @@
 import { wrapAngle } from '../../core/math.js';
-import { ahead, beside } from './base/reach.js';
+import { ahead, beside, flight } from './base/reach.js';
 import { Foe } from './foe.js';
 
 const { sin, cos, abs, min, max, PI } = Math;
@@ -137,9 +137,17 @@ export class Blockade extends Foe {
     }
   }
 
-  marks(m) {
-    if (this.phase !== 'wind') return;
+  marks(m, h) {
+    const wind = this.phase === 'wind';
+    if (!wind && !(h && this.phase === 'strike')) return;
+    // The door meets him this far in front of where Blockade stands.
+    const FRONT = 1.55;
+    if (!wind && ahead(h, this.x, this.z, this.yaw) < 0) return;
+    const speed = this.charge / max(0.35, this.charge / 8.5);
+    const rest = wind ? this.time - this.age : 0;
+    const left = h && rest + flight(h, this.x, this.z, this.yaw, FRONT, speed, FRONT + this.charge);
     this.ahead(0.7, 0, at);
-    m.lane(at.x, this.y, at.z, this.yaw, this.charge + 0.6, 2, { p: this.p, locked: this.p > 0.6 });
+    const far = wind ? this.charge : this.charge - this.went;
+    m.lane(at.x, this.y, at.z, this.yaw, far + 0.6, 2, { p: wind ? this.p : 1, locked: !wind || this.p > 0.6, left });
   }
 }

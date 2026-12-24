@@ -143,7 +143,7 @@ export class Boing extends Foe {
 
   marks(m) {
     const j = this.jump;
-    if (this.phase === 'strike' && this.mode === 'sky') m.disc(j.tx, j.y, j.tz, DIVE, { p: this.p, locked: j.locked });
+    if (this.phase === 'strike' && this.mode === 'sky') m.disc(j.tx, j.y, j.tz, DIVE, { p: this.p, locked: j.locked, left: this.time - this.age });
   }
 
   // The conga line. Everybody hops to the next post on the same beat.

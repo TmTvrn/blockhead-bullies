@@ -19,7 +19,7 @@ export const leap = {
     s.emit({ type: 'jump', kind: 'king', x: king.x, y: king.y, z: king.z });
   },
   mark(king, m) {
-    m.disc(king.leap.tx, king.home.y, king.leap.tz, 2.5, { p: king.p, locked: king.p > 0.5 });
+    m.disc(king.leap.tx, king.home.y, king.leap.tz, 2.5, { p: king.p, locked: king.p > 0.5, left: king.time - king.age });
   },
 };
 

@@ -32,8 +32,8 @@ export class Queen extends Foe {
     this.fight?.stun(s);
   }
 
-  marks(m) {
-    this.fight?.marks(m);
+  marks(m, h) {
+    this.fight?.marks(m, h);
   }
 
   // Nobody makes her jump, fall or feel sorry.

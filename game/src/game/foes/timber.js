@@ -1,10 +1,12 @@
 import { rect, Solid, turned } from '../course/solids.js';
-import { ahead, inLane } from './base/reach.js';
+import { ahead, flight, inLane } from './base/reach.js';
 import { Foe } from './foe.js';
 
 const { abs, max } = Math;
 
 const BLOCK = 1.15;
+const FALL = 0.42;
+const CUBE = 11;
 
 const at = {};
 
@@ -86,7 +88,7 @@ export class Timber extends Foe {
     }
     if (this.p < 0.66 && !this.fixed) this.turn(this.toward(h), 2.6, dt);
     if (this.p < 1) return;
-    this.go('strike', 0.42);
+    this.go('strike', FALL);
     s.emit({ type: 'strike', kind: 'timber', x: this.x, y: this.y, z: this.z });
   }
 
@@ -114,7 +116,7 @@ export class Timber extends Foe {
     this.shrink();
     this.go('strike', 0.45);
     s.emit({ type: 'kick', kind: 'timber', x: foot.x, y: this.y + 0.6, z: foot.z, yaw });
-    s.launch({ kind: 'cube', owner: 'foe', from: this, x, y: this.y + 0.78, z, vx: Math.sin(yaw) * 11, vy: 0, vz: Math.cos(yaw) * 11 });
+    s.launch({ kind: 'cube', owner: 'foe', from: this, x, y: this.y + 0.78, z, vx: Math.sin(yaw) * CUBE, vy: 0, vz: Math.cos(yaw) * CUBE });
   }
 
   // Everything he is, flat on the floor in front of him.
@@ -138,12 +140,18 @@ export class Timber extends Foe {
     super.die(s, b);
   }
 
-  marks(m) {
-    if (this.phase !== 'wind') return;
-    const { y, yaw, side, p } = this;
+  marks(m, h) {
+    const wind = this.phase === 'wind';
+    if (!wind && this.phase !== 'strike') return;
+    const { y, yaw, side, age } = this;
+    const p = wind ? this.p : 1;
     const kick = this.mode === 'kick';
     this.ahead(kick ? 0.8 : side / 2, 0, at);
-    if (kick) m.lane(at.x, y, at.z, yaw, 9, 0.95, { p, locked: p > 0.72 });
-    else m.lane(at.x, y, at.z, yaw, this.length, side, { p, locked: p > 0.66 });
+    const rest = wind ? this.time - age : -age;
+    if (kick) {
+      // The cube leaves from a metre out and is wide enough to meet him early.
+      const left = h && rest + flight(h, this.x, this.z, yaw, 1.96, CUBE, 9.8);
+      if (!(left < 0)) m.lane(at.x, y, at.z, yaw, 9, 0.95, { p, locked: !wind || p > 0.72, left });
+    } else m.lane(at.x, y, at.z, yaw, this.length, side, { p, locked: !wind || p > 0.66, left: wind ? rest + FALL : this.time - age });
   }
 }

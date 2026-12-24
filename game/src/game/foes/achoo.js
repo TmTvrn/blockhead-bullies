@@ -4,6 +4,8 @@ import { Foe } from './foe.js';
 const { sin, cos, abs, min, max } = Math;
 
 const ONE = [0];
+// How long the sneeze itself lasts.
+const BLOWN = 0.45;
 const FAN = [-0.46, 0, 0.46];
 
 // Bless him. He sneezes blocks.
@@ -48,7 +50,7 @@ export class Achoo extends Foe {
 
   sneeze(s) {
     const { x, y, z, yaw, shot } = this;
-    this.go('strike', 0.45);
+    this.go('strike', BLOWN);
     s.emit({ type: 'achoo', x: x + sin(yaw) * 1.3, y: y + 1, z: z + cos(yaw) * 1.3, yaw });
     for (const a of this.spread) {
       const sx = sin(yaw + a);
@@ -62,12 +64,20 @@ export class Achoo extends Foe {
     return this.mode === 'fan' ? FAN : ONE;
   }
 
-  marks(m) {
-    if (this.phase !== 'wind') return;
+  // The cubes outlive the sneeze, so the lane stays until they are past him.
+  marks(m, h) {
+    const { phase, age } = this;
+    const wind = phase === 'wind';
+    if (!wind && !(h && (phase === 'strike' || phase === 'recover'))) return;
+    const since = wind ? age - this.time : phase === 'strike' ? age : BLOWN + age;
     for (const a of this.spread) {
       const yaw = this.yaw + a;
       const far = this.fixed ? this.sight : min(this.sight, a ? 9 : 12);
-      m.lane(this.x + sin(yaw) * 1.4, this.y, this.z + cos(yaw) * 1.4, yaw, far, 0.95, { p: this.p, locked: this.p > 0.76 });
+      // A cube leaves 1.7 m out and reaches him 0.86 m before its middle does.
+      // How far off he is, is how far down his own lane he stands.
+      const left = h && max(0, this.gap(h) - 2.56) / this.shot - since;
+      if (!wind && left < 0) continue;
+      m.lane(this.x + sin(yaw) * 1.4, this.y, this.z + cos(yaw) * 1.4, yaw, far, 0.95, { p: wind ? this.p : 1, locked: !wind || this.p > 0.76, left });
     }
   }
 }

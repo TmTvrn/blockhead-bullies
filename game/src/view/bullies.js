@@ -60,7 +60,7 @@ export function makeBullies({ scene, course, fx, reduce }) {
       m.rotation.y = fist.yaw;
     });
     if (!f.floor && f.y > f.home.y + 0.25 && f.kind !== 'thud' && f.phase !== 'held') fx.shadow(f.x, f.home.y, f.z, f.r * 0.9, 0.3);
-    f.marks(fx);
+    f.marks(fx, stage.hero);
   }
 
   // The door sails off and lands flat, somewhere behind Pip.

@@ -2,8 +2,9 @@
 // which is when to hit him.
 import { ease } from '../../../core/math.js';
 
-const { sin, cos, asin, hypot, min } = Math;
+const { sin, cos, asin, hypot, min, max } = Math;
 const REACH = 9.4;
+const JAB = 0.19;
 const WARN = 1.05;
 // The pair's second warning. The first has already said what is coming.
 const SECOND = 0.75;
@@ -36,9 +37,15 @@ export const lane = {
     king.struck = false;
     s.emit({ type: 'strike', kind: 'king', x: king.x, y: king.y, z: king.z, yaw: king.yaw });
   },
-  mark(king, m) {
+  mark(king, m, h) {
+    const wind = king.phase === 'wind';
     const g = glove(king, 0.2);
-    m.lane(g.x, king.y, g.z, king.yaw, REACH + 0.7, 1.9, { p: king.p, locked: settled(king) });
+    let left;
+    if (h) {
+      const along = (h.x - king.x) * sin(king.yaw) + (h.z - king.z) * cos(king.yaw);
+      left = (wind ? king.time - king.age : -king.age) + out(along - 1.1);
+    }
+    if (wind || left > -0.06) m.lane(g.x, king.y, g.z, king.yaw, REACH + 0.7, 1.9, { p: wind ? king.p : 1, locked: !wind || settled(king), left });
   },
 };
 
@@ -55,7 +62,7 @@ export const laneStates = {
   punch(king, s, dt, h) {
     const before = king.extra.reach;
     // Out like a jack-in-the-box, a long wobble, then slowly home.
-    king.extra.reach = REACH * ease(king.age / 0.19);
+    king.extra.reach = REACH * ease(king.age / JAB);
     if (!king.struck && king.age < 0.24 && reaches(king, h, before)) {
       king.struck = true;
       if (s.blow(king, { push: 11, at: { ...spot } }) === 'caught') return;
@@ -76,6 +83,9 @@ export const laneStates = {
     king.go('walk', 0.45);
   },
 };
+
+// How long the glove takes to get `far` metres out: the ease, run backwards.
+const out = (far) => JAB * (0.5 - sin(asin(1 - 2 * min(1, max(0, far / REACH))) / 3));
 
 const settled = (king) => king.time - king.age <= LOCK;
 

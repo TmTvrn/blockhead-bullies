@@ -124,7 +124,7 @@ export class Walker extends Foe {
       const lead = (STAMPS[i] - this.p) * this.time;
       if (lead >= 0.75) continue;
       this.foot(i, at);
-      m.disc(at.x, this.y, at.z, 1.3, { p: 1 - lead / 0.75, locked: lead < RED });
+      m.disc(at.x, this.y, at.z, 1.3, { p: 1 - lead / 0.75, locked: lead < RED, left: lead });
     }
   }
 }

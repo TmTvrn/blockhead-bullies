@@ -37,8 +37,13 @@ export const TRICKS = {
       q.go('gust', (GUST.long - 1) / GUST.speed + 0.2);
       s.emit({ type: 'gust', kind: 'queen', who: 'queen', x: q.x, y: q.y + 1.4, z: q.z, yaw: q.yaw, power: GUST.long });
     },
-    mark({ q }, m, look) {
-      m.lane(q.x, q.y, q.z, q.yaw, GUST.long, GUST.wide, look);
+    mark({ q, front }, m, look, h) {
+      // The only one of hers that a clap answers, so its teeth keep time.
+      const blowing = q.phase === 'gust';
+      const from = blowing ? front + 0.1 : 1.1;
+      if (blowing && !(h && ahead(h, q.x, q.z, q.yaw) >= from)) return;
+      const left = h && (blowing ? 0 : q.time - q.age) + max(0, min(GUST.long, ahead(h, q.x, q.z, q.yaw)) - from) / GUST.speed;
+      m.lane(q.x, q.y, q.z, q.yaw, GUST.long, GUST.wide, { ...look, left });
     },
   },
   shriek: {

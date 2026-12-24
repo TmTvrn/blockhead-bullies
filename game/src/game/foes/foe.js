@@ -129,7 +129,9 @@ export class Foe extends Temper {
 
   // ---- For the picture ------------------------------------------------------
 
-  // Where his next blow lands, drawn on the floor.
+  // Where his next blow lands, drawn on the floor. A blow that a clap can stop
+  // passes `left`, the seconds until it reaches `h`, and the mark's teeth meet
+  // at nought.
   marks() {}
 
   // The phase his model plays.

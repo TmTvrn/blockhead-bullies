@@ -188,8 +188,9 @@ export class Duel {
     q.go('huff', 2.4);
   }
 
-  marks(m) {
+  marks(m, h) {
     const { q } = this;
-    if (q.phase === 'wind') TRICKS[this.act].mark(this, m, { p: q.p, locked: q.p > LOCK });
+    if (q.phase === 'wind') TRICKS[this.act].mark(this, m, { p: q.p, locked: q.p > LOCK }, h);
+    else if (q.phase === 'gust') TRICKS.gust.mark(this, m, { p: 1, locked: true }, h);
   }
 }

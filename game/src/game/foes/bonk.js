@@ -8,6 +8,10 @@ const { sin, cos, atan2, abs, min, max } = Math;
 const REACH = 2.05;
 const BLAST = 1.6;
 const SWEEP = 2.55;
+// The head takes this long to come down and hurts from this far through it. The
+// sweep takes longer and catches sooner.
+const SLAM = { time: 0.24, lands: 0.58 };
+const ROUND = { time: 0.52, lands: 0.18 };
 
 // A hammer on a spring. Everything about him says "stand somewhere else".
 export class Bonk extends Foe {
@@ -100,13 +104,13 @@ export class Bonk extends Foe {
     // The hammer swings across his body, so he turns a little past Pip.
     this.turn(atan2(m.x - this.x, m.z - this.z) + 0.45, 10, dt);
     if (this.p < 1) return;
-    this.go('strike', 0.24);
+    this.go('strike', SLAM.time);
     this.struck = false;
     s.emit({ type: 'strike', kind: 'bonk', x: this.x, y: this.y, z: this.z });
   }
 
   slam(s, h) {
-    if (this.p > 0.58 && !this.struck) {
+    if (this.p > SLAM.lands && !this.struck) {
       const { x, z } = this.mark;
       this.struck = true;
       s.emit({ type: 'slam', kind: 'bonk', x, y: this.y, z, power: BLAST });
@@ -146,13 +150,13 @@ export class Bonk extends Foe {
   coil(s, dt, h) {
     this.turn(this.toward(h), 6, dt);
     if (this.p < 1) return;
-    this.go('strike', 0.52);
+    this.go('strike', ROUND.time);
     this.struckBy = [];
     s.emit({ type: 'sweep', kind: 'bonk', x: this.x, y: this.y, z: this.z, power: SWEEP });
   }
 
   sweep(s, h) {
-    if (this.p > 0.18 && this.p < 0.8) {
+    if (this.p > ROUND.lands && this.p < 0.8) {
       const low = (o) => this.gap(o) < SWEEP + 0.2 && o.y < this.y + 0.62 && o.y > this.y - 0.6;
       this.clobber(s, low);
       if (low(h) && s.blow(this, { push: 9 }) === 'caught') return;
@@ -161,10 +165,12 @@ export class Bonk extends Foe {
   }
 
   marks(m) {
-    const { phase, p, x, y, z, mark } = this;
+    const { phase, p, x, y, z, mark, age } = this;
     const wind = phase === 'wind';
+    const { time, lands } = this.mode === 'sweep' ? ROUND : SLAM;
+    const left = max(0, (wind ? this.time - age + time * lands : time * lands - age));
     if (this.mode !== 'sweep') {
-      if (wind) m.disc(mark.x, y, mark.z, BLAST, { p, locked: mark.locked });
-    } else if (wind || (phase === 'strike' && p < 0.8)) m.disc(x, y, z, SWEEP, { p: wind ? p : 1, locked: !wind || p > 0.7, jump: true });
+      if (wind || (phase === 'strike' && !this.struck)) m.disc(mark.x, y, mark.z, BLAST, { p: wind ? p : 1, locked: !wind || mark.locked, left });
+    } else if (wind || (phase === 'strike' && p < 0.8)) m.disc(x, y, z, SWEEP, { p: wind ? p : 1, locked: !wind || p > 0.7, jump: true, left });
   }
 }
