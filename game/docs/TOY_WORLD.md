@@ -15,7 +15,7 @@ Notes from the owner, December 24, 2026. A direction, not yet a go-ahead to rebu
 - **Damage shows, and stays.** Every punch dents a bully, crumples it and chips the paint down to bare metal.
 - **Secondary motion everywhere. High priority.** Screws rattle, springs quiver, antennas wobble, keys turn.
 - **The stage can break.** Acid melts holes in it, and not every block is fixed in place. Magnets are in.
-- **The hero is chosen.** The black head, huge eyes and single glowing pink horn of [this sheet](../../assets/requests/hero-concepts/cloud-gpt-v1/hero-A-from-reference.png), nearly as is. He stays tiny. He gets a [spring waist](../../assets/requests/hero-final/REQUEST.md) and is about a tenth taller for it. His body stays white.
+- **The hero is chosen.** [This sheet](../../assets/requests/hero-final/v1/hero-spring-nb3-pink.png): black head, huge eyes and one glowing pink horn, sitting straight on a steel spring in a hot pink bowl. No chest. Big white floating hands, black boots. He stays tiny.
 - **The horn moves like a flame.** It keeps its curve and point but sways left and right, trails behind him when he runs, and never stays on one side.
 - **The star-headed character is a friend you meet.** [Pink resin head with a star inside](../../assets/requests/hero-concepts/cloud-gpt-v1/hero-C-glow-core.png).
 

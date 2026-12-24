@@ -1,9 +1,18 @@
 # Spring waist v1
 
+**The design to follow is `hero-spring-nb3-pink.png`.** The owner prefers the Nano Banana sheet, without the white chest. Its white bottom looked like a diaper, so it was recolored hot pink by hand in all three views. Nothing else was changed.
+
+## Nano Banana 3: `hero-spring-nb3.png`
+
+Nano Banana 3 via Antigravity `generate_image` (exact model build undisclosed). One independent run using the exact `REQUEST.md` prompt, with `ref-1-hero.png` first and `ref-2-spring.png` second. Aspect ratio `3:2` landscape; the tool exposed no 4K resolution, format, or opacity controls. Output was returned as a `1248 × 832` JPEG and saved losslessly as PNG without resizing or pixel edits.
+
+- Hero identity (horn, eyes, grin, floating hands, boots, wear, and framing) is preserved across all three views, with nothing cropped.
+- One polished steel spring appears at the same height in all three views, with gray visible between the coils, **but** it replaces the upper white chest rather than sitting between two white pieces (so the spring connects the black head directly to the lower white cup).
+- Overall figure height is unchanged (~0% taller relative to frame height, vs. the requested ~10%).
+- Background is a near-flat neutral gray around RGB (123, 122, 121) rather than exact `#808080`.
+
+## GPT: `hero-spring-gpt.png`
+
 OpenAI GPT Image via ImageGen (exact version undisclosed). One independent edit using the exact REQUEST.md prompt, with the hero first and spring second. Opaque 3:2 landscape, automatic size, 1536 × 1024 pixels. The tool offered no separate chat or resolution controls.
 
 The untouched PNG shows three complete views with aligned springs and about 12% more height. The spring spans roughly three quarters of the torso. The gray varies slightly from #808080.
-
-## Without the chest
-
-The owner prefers the Nano Banana version, which has no white chest piece: the head sits straight on the spring. Its white bottom looks like a diaper, so its color is being changed. That sheet is not in the repository yet. `mockup-bottoms.png` is a rough stand-in cut from the GPT sheet to compare colors, not final art.
