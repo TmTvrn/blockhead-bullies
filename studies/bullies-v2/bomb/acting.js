@@ -7,10 +7,11 @@ import { PI, sin, cos, max, min, abs, sides, beat, pulse, knock, now, span } fro
 import { air, gloat } from '../../../game/src/actors/kit/acts.js';
 import { feel } from '../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../rig.js';
-import { HULL, HIP, MID, ANKLE, LEG, PETALS } from './model.js';
+import { HULL, HIP, MID, ANKLE, LEG, PETALS, SOLE, SOLIDS } from './model.js';
 const { exp, floor, round, hypot, atan2 } = Math, U = 1 / SCALE, NONE = Object.freeze({}), V = () => new T.Vector3(), mix = (a, b, k) => a + (b - a) * k;
 const KEEL = -1.81, STRIDE = 14 / (2 * PI), STAND = 0.56, WALK = 2.6 * U, HURRY = 3.4 * U, REACH = 1.8;
-const SOLE = [[-0.655, -0.66], [0.655, -0.66], [0.655, 0.8], [-0.655, 0.8], [0.41, 1.24], [-0.41, 1.24]].map(([x, z]) => new T.Vector3(x, 0, z)), BALLS = HULL.map((p) => p.clone().setY(p.y - MID));
+const UNDER = (([w, back, mid, tip]) => [[-w, back], [w, back], [w, mid], [-w, mid], [w * 0.82, tip], [-w * 0.82, tip]])(SOLE).map(([x, z]) => new T.Vector3(x, 0, z)), BALLS = HULL.map((p) => p.clone().setY(p.y - MID));
+const BUMPS = [[0.48, 1.21, -0.54], [0.48, 1.21, 0.42], [0.57, 0.86, -0.65], [0.57, 0.86, 0.51], [0.72, 0.48, -0.73], [0.72, 0.48, 1.09], [0.59, 0.48, 1.33], [0.725, 0.05, -0.75], [0.73, 0.05, 1.12], [0.6, 0.05, 1.38], [0.65, 0.67, 0.8], [0.6, 0.86, 0], [0.48, 1.21, 0]].flatMap(([x, y, z]) => [new T.Vector3(x, y, z), new T.Vector3(-x, y, z)]);
 // One loose thing: how far it is behind where the pose wants it. `lag` = how much of a sudden move it misses.
 const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
 function run(s, dt, want, push = 0) {
@@ -38,7 +39,7 @@ export function makeActing(me) {
     for (let i = 0; i < 2; i++) {
       const u = (((t * STRIDE + i / 2) % 1) + 1) % 1;
       if (u < STAND) put(i, a * (1 - (2 * u) / STAND));
-      else { const s = (u - STAND) / (1 - STAND); put(i, -a * cos(PI * s), 0.5 * up * sin(PI * s), 0.62 * up * sin(2 * PI * s)); }
+      else { const s = (u - STAND) / (1 - STAND); put(i, -a * cos(PI * s), 0.32 * up * sin(PI * s), 0.42 * up * sin(2 * PI * s)); }
     }
     const q = (t * STRIDE - STAND / 2) * 2 * PI; // the first boot stands in the middle of its step at q = 0
     P.x = sides[0] * 0.17 * up * cos(q); P.rz += -sides[0] * 0.12 * up * cos(q - 0.35); P.ry += 0.09 * up * sin(q); P.y += 0.05 * up + 0.10 * up * abs(cos(q)); P.rx += (lit ? 0.13 : 0.07) * up + 0.03 * up * cos(2 * q);
@@ -49,7 +50,7 @@ export function makeActing(me) {
     const F = { ...F0 }, calm = reduce ? 0.35 : 1, held = k === 'held', wind = k === 'wind', tick = held ? 3 * clamp01(extra.fuse ?? 0) : wind ? p * 3 : 0, blink = wind || held ? pulse(tick % 1, 0.137, 0.235) : 0;
     const lit = wind || held || k === 'strike' || k === 'thrown', last = wind ? ease((p - 0.882) / 0.118) : 0;
     // Standing about: he breathes, and his weight goes from boot to boot.
-    P.y = (0.015 + 0.04 * sin(4.2 * t)) * calm; P.rx = -0.05; P.rz = 0.045 * sin(3.52 * t) * calm; P.x = -0.06 * sin(3.52 * t) * calm;
+    P.y = (0.02 + 0.02 * sin(4.2 * t)) * calm; P.rx = -0.05; P.rz = 0.045 * sin(3.52 * t) * calm; P.x = -0.06 * sin(3.52 * t) * calm;
     P.w0 = -0.13; P.w1 = 0.13;
     walk(t, m, wind);
     F.mood = tick > 2 ? 'shock' : tick > 1 ? 'grit' : tick > 0.15 ? 'angry' : 'idle';
@@ -99,7 +100,7 @@ export function makeActing(me) {
       P.lid = 0.1 + 0.5 * f.ha; P.y = 0.12 * f.ha; P.x = sides[0] * 0.3; P.rx = -0.24 * f.back + 0.03 - 0.06 * f.ha; P.rz = f.roll - sides[0] * 0.09; F.up = 0.4 * f.back;
       put(0, 0, 0, -0.42 * abs(sin(t * 12)), 0, -0.13); put(1, 1.3 + 0.12 * sin(t * 9), 0.7 + 0.14 * f.ha, -1.0, -0.12, 0.05);
     } else if (k === 'panic') {
-      for (let i = 0; i < 2; i++) { const s = sin(t * 30 + i * PI); put(i, 0.3 * s * calm, 0.36 * max(0, s) * calm, 0.4 * max(0, s) * calm, 0, sides[i] * 0.13); }
+      for (let i = 0; i < 2; i++) { const s = sin(t * 30 + i * PI); put(i, 0.3 * s * calm, 0.24 * max(0, s) * calm, 0.25 * max(0, s) * calm, 0, sides[i] * 0.13); }
       P.shake = 0.3; P.lid = 0.12 + 0.1 * abs(sin(t * 15));
     } else if (k === 'fume') {
       // Three stamps, all of him in the air for each.
@@ -142,7 +143,7 @@ export function makeActing(me) {
       put(1, -0.95 * back + 1.36 * kick, 0.6 * back + 0.62 * kick, 0.75 * back - 0.75 * kick, -0.2 * max(back, kick)); P.rx += 0.2 * back - 0.3 * kick; P.z = -0.3 * kick + 0.12 * back; P.lid = 0.4 * span(p, 0.42, 0.8) * (0.6 + 0.4 * abs(sin(p * 40)));
       F.mood = p < 0.32 ? 'grit' : p < 0.84 ? 'haha' : 'smug';
     } else {
-      const a = p * 2 * PI; for (let i = 0; i < 2; i++) { const s = max(0, sin(a + i * PI)); put(i, 0.62 * cos(a + i * PI), 0.72 * s, -0.55 * s, 0, sides[i] * 0.1); }
+      const a = p * 2 * PI; for (let i = 0; i < 2; i++) { const s = max(0, sin(a + i * PI)); put(i, 0.62 * cos(a + i * PI), 0.5 * s, -0.4 * s, 0, sides[i] * 0.1); }
       P.y = 0.06 + 0.18 * abs(cos(a)); P.rz = 0.11 * sin(a) * -sides[0]; P.x = 0.15 * sin(a) * -sides[0]; P.rx = -0.2; F.mood = 'smug';
     }
   }
@@ -153,28 +154,50 @@ export function makeActing(me) {
     if (yawn >= 0) { const gape = beat(yawn, 0, 0.35, 0.62, 0.88); P.lid = 0.72 * gape; P.rx -= 0.2 * gape; P.y += 0.16 * gape; P.droop = 0.5 * gape; F.mood = yawn > 0.1 && yawn < 0.76 ? 'yawn' : 'sleepy'; }
     else if (wick >= 0) { const on = span(wick, 0.08, 0.9, 0.12); F.up = on; F.look = -0.5 * on; P.rx -= 0.1 * on; P.ry = 0.16 * on; P.rz += 0.06 * on; P.droop = 0.55 * on * sin(wick * 20) * (1 - wick); F.brow = 0.8 * on; }
     else if (tap >= 0) {
-      const on = span(tap, 0.05, 0.95, 0.08) * calm, s = sin(tap * 44); put(0, 0.3 * max(0, s) * on, 0.34 * max(0, s) * on, -0.5 * max(0, s) * on, 0, -0.13); put(1, 0.3 * max(0, -s) * on, 0.34 * max(0, -s) * on, -0.5 * max(0, -s) * on, 0, 0.13);
+      const on = span(tap, 0.05, 0.95, 0.08) * calm, s = sin(tap * 44); put(0, 0.3 * max(0, s) * on, 0.24 * max(0, s) * on, -0.35 * max(0, s) * on, 0, -0.13); put(1, 0.3 * max(0, -s) * on, 0.24 * max(0, -s) * on, -0.35 * max(0, -s) * on, 0, 0.13);
       P.rz += 0.1 * s * on; P.x += 0.2 * s * on; P.y += 0.07 * abs(s) * on; P.ry = 0.14 * sin(tap * 11) * on; F.mood = 'wink';
     }
   }
 
   // ---- numbers into joints
-  const e = new T.Euler(), q = new T.Quaternion(), v = V(), w = V(), hip = V(), UP = new T.Vector3(0, 1, 0);
-  function apply() {
+  const e = new T.Euler(), q = new T.Quaternion(), v = V(), w = V(), hip = V(), back = new T.Quaternion(), UP = new T.Vector3(0, 1, 0);
+  // A boot in the air gives way to the ball: it moves out the shortest way until no corner of it is inside.
+  function clear(boot, floor, open) {
+    const body = J.body; back.copy(body.quaternion).invert();
+    for (let n = 0; n < 14; n++) {
+      let deep = 0.004, away = null;
+      for (const p of BUMPS) { v.copy(p).applyQuaternion(boot.quaternion).add(boot.position).sub(body.position).applyQuaternion(back).divideScalar(P.size);
+        for (const solid of SOLIDS) { let least = 9, by = null; for (const [n0, d, moves] of solid) { const e = d + 0.015 + moves * open - n0.dot(v); if (e <= 0) { by = null; break; } if (e < least) { least = e; by = n0; } } if (by && least > deep) { deep = least; away = by; } } }
+      if (!away) return;
+      boot.position.addScaledVector(w.copy(away).applyQuaternion(body.quaternion), deep * P.size); boot.position.y = max(boot.position.y, -floor);
+      // Squeezed between ball and floor there is only the way out to the side.
+      if (n > 4 && w.y < -0.3 && boot.position.y <= -floor + 1e-4) { v.set(boot.position.x - body.position.x, 0, 0.4 * (boot.position.z - body.position.z)).normalize(); boot.position.addScaledVector(v, deep); }
+    }
+  }
+  const push = [V(), V()], want = [V(), V()], aside = V(); let eased = -9, rode = 0;
+  // `passed`: seconds since the last call while time runs; the way a boot gives way is eased over them.
+  function apply(passed = 0) {
     const t = P.t, all = J.all, body = J.body, wobble = P.shake * P.calm;
     // The ball. It never goes below the floor, and never lower than what it leans on.
     body.rotation.set(P.rx + G.rx.x + 0.012 * wobble * sin(t * 97), P.ry + 0.01 * wobble * sin(t * 71), P.rz + G.rz.x + 0.014 * wobble * sin(t * 83)); body.scale.setScalar(P.size);
     let low = 0; for (const p of BALLS) low = min(low, v.copy(p).applyQuaternion(body.quaternion).y); low *= P.size;
-    const stand = max(MID + P.y + max(-0.05, G.y.x) + max(0, KEEL - low) * 0.8, -low), roll = P.sit * 1.3;
-    body.position.set(P.x - body.rotation.z * roll, mix(stand, -low, P.sit), P.z + body.rotation.x * roll);
+    const stand = max(MID + P.y + max(-0.05, G.y.x) + max(0, KEEL - low) * 0.85, -low), roll = P.sit * 1.3;
+    // A boot that lifts under the ball lifts the ball: he rides up on his legs.
+    let ride = 0; for (let i = 0; i < 2 && !P.off; i++) { e.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); q.setFromEuler(e); let floor = 9, high = -9; for (const p of UNDER) floor = min(floor, v.copy(p).applyQuaternion(q).y); for (let k = 0; k < 4; k++) high = max(high, v.copy(BUMPS[k]).applyQuaternion(q).y); ride = max(ride, (high - floor + P['y' + i] - 1.21) * (1 - ease((abs(P['z' + i]) - 0.75) / 0.55)) * (1 - ease((abs(P['x' + i]) - 0.4) / 0.6))); }
+    // Eased, and kept from the loose parts (see tick): being lifted by his own boots is no blow to the lid.
+    rode = abs(t - eased) > 0.12 ? max(0, MID + ride + max(0, KEEL - low) * 0.85 - stand) : mix(rode, max(0, MID + ride + max(0, KEEL - low) * 0.85 - stand), 1 - exp(-passed * 30));
+    body.position.set(P.x - body.rotation.z * roll, mix(stand + rode, -low, P.sit), P.z + body.rotation.x * roll);
     // Boots, then the legs that slide through him. They pull a boot along before they would slip out.
     for (let i = 0; i < 2; i++) {
       const n = i ? 'L' : 'R', d = sides[i], boot = J['boot' + n], leg = J['leg' + n];
-      boot.rotation.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); let floor = 9; for (const p of SOLE) floor = min(floor, v.copy(p).applyQuaternion(boot.quaternion).y);
+      boot.rotation.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); let floor = 9; for (const p of UNDER) floor = min(floor, v.copy(p).applyQuaternion(boot.quaternion).y);
       boot.position.set(d * HIP[0] + P['x' + i], P['y' + i] - floor, P['z' + i]);
+      const planted = P['y' + i] < 0.001 && abs(P['p' + i]) < 0.001;
       leg.position.set(0, ANKLE, 0).applyQuaternion(boot.quaternion).add(boot.position); hip.set(d * HIP[0], HIP[1] - MID, 0).multiplyScalar(P.size).applyQuaternion(body.quaternion).add(body.position);
       if (P.off) { leg.quaternion.copy(boot.quaternion); leg.scale.y = mix(leg.scale.y, 0.75, 0.3); }
-      else { v.subVectors(hip, leg.position); const far = v.length(); if (far > REACH) { w.copy(v).multiplyScalar((far - REACH) / far); w.y = max(w.y, -floor - boot.position.y); boot.position.add(w); leg.position.add(w); v.sub(w); } leg.scale.y = min(1, (v.length() + 0.12) / LEG); leg.quaternion.setFromUnitVectors(UP, v.normalize()); }
+      else { v.subVectors(hip, leg.position); const far = v.length(); if (far > REACH) { w.copy(v).multiplyScalar((far - REACH) / far); w.y = max(w.y, -floor - boot.position.y); boot.position.add(w); }
+        aside.copy(boot.position); if (!planted) clear(boot, floor, 0.2 * max(0, P.open + G.open.x)); want[i].copy(boot.position).sub(aside);
+        if (abs(t - eased) > 0.12) push[i].copy(want[i]); else push[i].add(v.subVectors(want[i], push[i]).multiplyScalar(1 - exp(-passed * 45)).clampLength(0, passed * 26)); if (planted) push[i].set(0, 0, 0); boot.position.copy(aside).add(push[i]); boot.position.y = max(boot.position.y, -floor); leg.position.set(0, ANKLE, 0).applyQuaternion(boot.quaternion).add(boot.position); v.subVectors(hip, leg.position); leg.scale.y = min(1, (v.length() + 0.12) / LEG); leg.quaternion.setFromUnitVectors(UP, v.normalize()); }
     }
     // All of him, head over heels round his middle.
     all.quaternion.setFromAxisAngle(v.set(P.ax, 0, P.az).normalize(), P.spin); all.position.set(0, MID, 0).sub(v.set(0, MID, 0).applyQuaternion(all.quaternion)); all.position.y += P.hop;
@@ -212,7 +235,7 @@ export function makeActing(me) {
     if (dt > 0) {
       dt = min(dt, 0.1); const size = me.root.scale.x || 1;
       // How the foot of the fuse is thrown about, in his own frame. It tells everything loose which way to lag.
-      J.fuse0.updateWorldMatrix(true, false); top.setFromMatrixPosition(J.fuse0.matrixWorld).divideScalar(size); J.body.getWorldQuaternion(turned).invert();
+      J.fuse0.updateWorldMatrix(true, false); top.setFromMatrixPosition(J.fuse0.matrixWorld).divideScalar(size); top.y -= rode * P.size * (1 - P.sit); J.body.getWorldQuaternion(turned).invert();
       acc.set(0, 0, 0); if (seen && top.distanceTo(was) < 40 * dt + 0.3) { acc.copy(top).sub(was).divideScalar(dt); v.copy(acc); acc.sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 260); if (seen < 2) acc.set(0, 0, 0); vel.copy(v); seen = 2; } else { vel.set(0, 0, 0); seen = 1; }
       was.copy(top); acc.applyQuaternion(turned);
       // His real speed, if somebody moves him: then his soles keep to the floor.
@@ -230,7 +253,7 @@ export function makeActing(me) {
       starAt = (starAt + dt * k * (P.lit ? 1.7 + 2.6 * P.tick : 0.35)) % (2 * PI); run(G.roll, dt, 0, a.x * 0.5 - a.y * 0.2);
       const n = P.lit ? floor(P.tick) : 0; if (n > lastTick && n < 3) { shudder(3 + n * 2); me.fx?.emit('sparks', { on: J.star, x: 0, y: 0, z: 0.3, n: 6 + 6 * n, speed: 3 }); } lastTick = n;
       const b = floor(((S.time ?? 0) + 1.1) / 2.96); if (b !== winks) { winks = b; if (S.phase === 'idle' && !P.lit) me.face?.blink?.(); }
-      apply();
+      apply(dt); eased = P.t;
     }
     me.face?.tick?.(dt);
   }
