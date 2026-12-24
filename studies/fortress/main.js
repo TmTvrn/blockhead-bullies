@@ -4,7 +4,11 @@ import valley from 'valley-textures';
 import { runStage } from '../common/stage.js';
 import { buildFortress } from './build.js';
 import { mist } from './mist.js';
+import { MODELS } from '../valley/bullies.js';
+import { BOMB, SAW, bomb, saw } from './toys.js';
+import { WALKER, walker } from './toys-walker.js';
 import { HOMES, SHOT } from './place.js';
+import { BEAMS } from './sky-air.js';
 import { holdAll, letGo } from './pose.js';
 
 // What shiny things reflect: indigo dusk above, a red band at the horizon, a warm wall of bulbs in front of the gate.
@@ -27,6 +31,33 @@ function dusk() {
   );
   return s;
 }
+
+Object.assign(MODELS, { saw, bomb, walker }); // the toys of this picture
+// The four beams hang on the lamps of the big one: they turn, nod and go out with his head.
+const lamps = [],
+  still = new T.Matrix4(),
+  now = new T.Matrix4();
+let known = false;
+function aimBeams({ view, bullies, place }) {
+  const big = bullies.find((b) => b.kind === 'walker');
+  if (!big) return;
+  const head = big.toy.J.head;
+  head.updateWorldMatrix(true, false);
+  if (!known) {
+    still.copy(head.matrixWorld).invert();
+    for (const b of BEAMS) lamps.push({ dir: new T.Vector3(), at: new T.Vector3(b.x, b.y, b.z).applyMatrix4(still), go: b.dir.clone().transformDirection(still), reach: b.dir.length(), x: 0, y: 0, z: 0 });
+    known = true;
+  }
+  if (view.opening) return void place.sky.follow(BEAMS);
+  now.copy(head.matrixWorld);
+  for (const l of lamps) {
+    now2.copy(l.at).applyMatrix4(now);
+    Object.assign(l, { x: now2.x, y: now2.y, z: now2.z, long: big.toy.root.visible ? l.reach : 0 });
+    l.dir.copy(l.go).transformDirection(now);
+  }
+  place.sky.follow(lamps);
+}
+const now2 = new T.Vector3();
 
 runStage({
   name: 'fortress',
@@ -55,15 +86,16 @@ runStage({
   },
   build: buildFortress,
   bullies: [
-    { kind: 'saw', size: 1, turn: 0.1, leash: 2 },
-    { kind: 'bomb', size: 0.72, turn: -0.3, leash: 3 },
-    { kind: 'walker', size: 1.6, turn: -0.12, leash: 2, pace: 1.2 },
+    { kind: 'saw', ...SAW, leash: 2 },
+    { kind: 'bomb', ...BOMB, leash: 3 },
+    { kind: 'walker', ...WALKER, leash: 2, pace: 1.2 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
   lamps: { halo: 0.5 },
   hold: true,
   after(c) {
     holdAll(c);
     letGo(c);
+    aimBeams(c);
   },
   pose({ pip, me, bullies }) {
     pip.reset();

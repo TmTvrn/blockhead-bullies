@@ -289,7 +289,8 @@ const chipPicture = async () => {
     const ease = 1 - exp(-dt * 9);
     view.x += (me.x - view.x) * ease;
     view.z += (me.z - view.z) * ease;
-    view.y += (me.y - view.y) * (1 - exp(-dt * (me.air ? 3.5 : 7)));
+    // Whoever falls off falls alone: the camera waits above (place.brink).
+    view.y += (max(me.y, place.brink ?? -1e9) - view.y) * (1 - exp(-dt * (me.air ? 3.5 : 7)));
     // Drift around behind him while he runs.
     if (view.held <= 0 && me.run > 0.3) {
       const d = atan2(sin(me.turn - view.yaw), cos(me.turn - view.yaw));

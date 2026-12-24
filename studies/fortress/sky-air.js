@@ -159,8 +159,8 @@ const D = WALL_D - 0.9;
 export const BEAMS = [
   lamp([1108, 88], [900, 130], D, D - 1.5, 0.26),
   lamp([1108, 150], [915, 252], D, D - 1.5, 0.25),
-  lamp([1322, 78], [1640, 28], D, D - 2, 0.17),
-  lamp([1332, 134], [1700, 262], D, D - 2, 0.21),
+  lamp([1306, 76], [1640, 28], D, D - 2, 0.17),
+  lamp([1312, 133], [1700, 262], D, D - 2, 0.21),
 ];
 export function makeBeams(clock) {
   const g = new T.BufferGeometry(), at = [], idx = [];

@@ -39,6 +39,7 @@ export function buildFortress(ctx) {
     pads: [],
     homes: HOMES,
     start: START,
+    brink: -0.5,
     water: MIST, // whoever falls into the mist comes back
     limit: { x: 2, z: -16, r: 27 },
     update(dt, time, calm, me) {
