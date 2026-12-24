@@ -9,6 +9,8 @@ export const LOOPS = {
   engine: [0.045, 2.5, (k) => { for (let i = 0; i < 18; i++) { const t = 0.01 + i * 0.111, g = i % 9 === 7 ? 0.25 : 1; k.thud(t, i % 9 === 8 ? 104 : 82, 0.8 * g, 0.08); k.air(t, 0.05, 0.5 * g, [1000, 400], { q: 0.7 }); k.struck(t + 0.05, 620, 'link', 0.12); } }],
   furnace: [0.04, 5.5, (k) => { k.air(0, 5.5, 1, [150, 210, 130, 190, 150], { q: 0.7, attack: 0.001, decay: 0 }); k.air(0, 5.5, 0.3, [620, 820, 560, 620], { q: 0.8, attack: 0.001, decay: 0, rough: 0.7 }); }],
   saw: [0.032, 2.5, (k) => { for (const f of [196, 198.4]) k.tone(0, f, f, 2.5, 0.4, { partials: [1, 0.5, 0.5, 0.3, 0.25, 0.2], decay: 0, attack: 0.001 }); k.air(0, 2.5, 0.35, [2300, 2300], { q: 1.6, attack: 0.001, decay: 0, flutter: 0.6, rate: 32 }); }],
+  // A blade rolling along its rail: the grind of the wheel, its joints, and the teeth.
+  roller: [0.038, 2.5, (k) => { k.tone(0, 74, 74, 2.5, 0.5, { partials: [1, 0.8, 0.5, 0.3], decay: 0, attack: 0.001, vib: 0.03, vibRate: 12 }); for (let i = 0; i < 20; i++) k.struck(0.01 + i * 0.122, 430 + 40 * (i % 2), 'link', 0.45); k.air(0, 2.5, 0.5, [1900, 1900], { q: 1.4, attack: 0.001, decay: 0, flutter: 0.8, rate: 24 }); }],
   winch: [0.03, 2.5, (k) => { for (let i = 0; i < 20; i++) k.struck(0.01 + i * 0.122, 700 + 60 * (i % 2), 'link', 0.6); k.tone(0, 92, 92, 2.5, 0.5, { partials: [1, 0.5, 0.6, 0.3, 0.3], decay: 0, attack: 0.001, vib: 0.02, vibRate: 8 }); }],
 };
 

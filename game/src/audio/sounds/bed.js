@@ -14,6 +14,10 @@ const PLACES = [
   { wind: 0.9, meadow: 0, works: 0.8, wet: 0.4, far: [['far:groan', 8], ['far:hammer', 8], ['far:anvil', 11], ['far:horn', 21], ['far:steam', 12]] },
 ];
 const REACH = 26; // metres at which a machine is first heard
+// A rolling saw is danger and not scenery: heard only close by, so that it says so.
+const REACHES = { roller: 15 };
+// Seconds a level takes to follow. What moves fast cannot wait half a second.
+const QUICK = { rush: 0.12, roller: 0.08 };
 const IDLE = 4; // seconds a silent loop is kept, in case it comes back
 
 // Leads a dial to wherever it is told, every frame, and lets go of it once it is there.
@@ -28,8 +32,9 @@ function follow(dial, time) {
 
 export function makeBed(ctx, mixer, { roll, ear }) {
   const loops = new Map();
-  // The nearest machine of each kind. The records stay, only what is in them changes.
-  const nearest = new Map(['prop', 'saw', 'winch', 'engine', 'furnace'].map((kind) => [kind, { one: null, reach: REACH }]));
+  // The nearest machine of each kind, so never more than one voice for each. The
+  // records stay, only what is in them changes.
+  const nearest = new Map(['prop', 'saw', 'roller', 'winch', 'engine', 'furnace'].map((kind) => [kind, { one: null, reach: REACH }]));
   const due = [];
   const hall = follow(mixer.hall, 0.6);
   let where = null;
@@ -50,7 +55,7 @@ export function makeBed(ctx, mixer, { roll, ear }) {
     }
     if (Math.abs(level - l.level) > 0.01 || (level === 0 && l.level)) {
       l.level = level;
-      l.on.gain.setTargetAtTime(level, t, name === 'rush' ? 0.12 : 0.5);
+      l.on.gain.setTargetAtTime(level, t, QUICK[name] ?? 0.5);
     }
     l.pan(clampSym(side, 1) * 0.8, t);
     l.rate(rate, t);
@@ -66,7 +71,7 @@ export function makeBed(ctx, mixer, { roll, ear }) {
   }
 
   function machines(list) {
-    for (const near of nearest.values()) { near.one = null; near.reach = REACH; }
+    for (const [kind, near] of nearest) { near.one = null; near.reach = REACHES[kind] ?? REACH; }
     if (list) for (const m of list) {
       const near = nearest.get(m.kind);
       if (!near) continue;
@@ -74,7 +79,7 @@ export function makeBed(ctx, mixer, { roll, ear }) {
       if (d < near.reach) { near.reach = d; near.one = m; }
     }
     for (const [kind, { one, reach }] of nearest) {
-      if (one) loop(kind, (1 - reach / REACH) ** 1.5, 1 + 0.25 * ((one.load ?? 0.5) - 0.5), (one.x - ear.x) / 13);
+      if (one) loop(kind, (1 - reach / (REACHES[kind] ?? REACH)) ** 1.5, 1 + 0.25 * ((one.load ?? 0.5) - 0.5), (one.x - ear.x) / 13);
       else loop(kind, 0);
     }
   }

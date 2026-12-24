@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { makeEar } from '../../src/app/ear.js';
 import { makeAudio } from '../../src/audio/audio.js';
 import { makeDesk } from '../../src/audio/desk.js';
 import { LOOPS } from '../../src/audio/sounds/book.js';
+import { makeBed } from '../../src/audio/sounds/bed.js';
 import { making, take } from '../../src/audio/sounds/takes.js';
+import { lab, run } from '../lab.js';
 
 // Just enough of a browser to plug things into.
 const param = () => ({ value: 0, set: [], setTargetAtTime(v) { this.value = v; this.set.push(v); }, setValueAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
@@ -94,4 +97,39 @@ test('a slow sound can be made a little at a time and comes out the same', () =>
     assert.ok(slices > 3, `${name} is made in ${slices} goes`);
     assert.deepEqual(made, take(name, 0), name);
   }
+});
+
+test('a saw on a rail is heard as it comes near, and not from far off or once it is over', () => {
+  const stage = lab({ acts: [{}], rails: [{ from: { x: -20, y: 0, z: 3 }, to: { x: 20, y: 0, z: 3 }, y: 0, period: 4 }] });
+  const listen = makeEar();
+  const dials = [];
+  const mixer = {
+    hall: param(),
+    sound: () => null,
+    loop(name) {
+      const dial = { name, gain: param(), pan: param(), rate: param(), stop() { this.stopped = true; } };
+      dials.push(dial);
+      return dial;
+    },
+  };
+  const ctx = { currentTime: 0 };
+  const ear = { x: 0, y: 0, z: 0 };
+  const bed = makeBed(ctx, mixer, { roll: () => 0.5, ear });
+  const view = { machines: [] };
+  const heard = [];
+  // Half a second to each look: the saw goes from one end over to the other.
+  for (let i = 0; i <= 4; i++) {
+    run(stage, 0.5);
+    ctx.currentTime += 0.5;
+    const now = listen(stage, view, true);
+    Object.assign(ear, { x: now.x, y: now.y, z: now.z });
+    bed.live(now);
+    heard.push(dials.find((d) => d.name === 'roller')?.gain.value ?? 0);
+  }
+  assert.equal(heard[0], 0, 'far off it says nothing');
+  assert.ok(heard[1] > 0.6, `close by it is heard: ${heard}`);
+  assert.equal(heard.at(-1), 0, 'and it goes quiet as it rolls away');
+  assert.equal(dials.filter((d) => d.name === 'roller').length, 1, 'one voice');
+  stage.status = 'win';
+  assert.ok(!listen(stage, view, true).machines.some((m) => m.kind === 'roller'));
 });
