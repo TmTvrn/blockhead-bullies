@@ -1,3 +1,4 @@
+import { controls } from '../common/controls.js';
 // What every stage study shares: renderer, bullies' small lives, flying bits, cameras,
 // controls, quality, loop. A stage gives its light, its place and its opening pose.
 // Grown out of valley/main.js.
@@ -246,15 +247,10 @@ const chipPicture = async () => {
     dir = new T.Vector3();
   let shake = 0,
     hold = 0;
-  E.strike.push((m) => {
-    dir.set(sin(m.turn), 0, cos(m.turn));
-    fist.set(m.x, m.y + 1.5, m.z).addScaledVector(dir, 2.1 + m.power);
-    for (const b of bullies) {
-      const dx = b.x - m.x,
-        dz = b.z - m.z,
-        d = hypot(dx, dz),
-        ahead = (dx * dir.x + dz * dir.z) / (d || 1);
-      if (b.hop >= 0 || d > b.r + 2.9 + m.power || ahead < 0.35 || m.y > b.y + b.tall || m.y + 3 < b.y) continue;
+  pip.bind(bullies);
+  E.impact.push((m,b,yaw,reach) => {
+      dir.set(sin(yaw), 0, cos(yaw));
+      fist.set(m.x, m.y + 1.5, m.z).addScaledVector(dir, reach);
       const at = b.toy.punch(fist, dir, m.power),
         k = (4 + 11 * m.power) / (b.kind === 'walker' ? 2 : 1);
       b.vx += dir.x * k;
@@ -264,8 +260,7 @@ const chipPicture = async () => {
       b.hits++;
       chips(at, { x: -dir.x * 0.5, z: -dir.z * 0.5 }, Math.round((calm ? 6 : 14) + 22 * m.power), COLOR[b.kind]);
       shake = calm ? 0 : 0.12 + 0.25 * m.power;
-      hold = 0.05 + 0.05 * m.power;
-    }
+      hold = 0.035 + 0.045 * m.power;
   });
 
   // ---- cameras: the one of the picture, and one that runs behind him
@@ -382,123 +377,7 @@ const chipPicture = async () => {
     renderer.render(scene, camera);
   }
 
-  // ---- controls
-  const keys = new Set(),
-    stick = { id: null, x: 0, y: 0 },
-    want = { x: 0, z: 0, jump: false },
-    MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-  const go = () => {
-    view.opening = false;
-    document.body.classList.add('off');
-    $('picture').setAttribute('aria-pressed', 'false');
-  };
-  function steer() {
-    let x = stick.x,
-      y = stick.y;
-    for (const k of keys) if (MOVES[k]) ((x += MOVES[k][0]), (y += MOVES[k][1]));
-    const l = max(1, hypot(x, y)),
-      // While the picture's camera still looks on, up means up in the picture.
-      a = view.k < 0.5 ? PI : view.yaw;
-    x /= l;
-    y /= l;
-    want.x = sin(a) * y - cos(a) * x;
-    want.z = cos(a) * y + sin(a) * x;
-    if (x || y) go();
-  }
-  const jump = () => (go(), (want.jump = true), pip.jump()),
-    unjump = () => (want.jump = false),
-    hit = () => (go(), pip.hold()),
-    unhit = () => pip.loose();
-  const home = () => {
-    pip.reset();
-    Object.assign(view, { opening: true, yaw: PI, x: me.x, y: me.y, z: me.z });
-    if (cfg.hold) cfg.pose({ pip, me, bullies, place, calm });
-    me.turn = PI;
-    $('picture').setAttribute('aria-pressed', 'true');
-  };
-  addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const onButton = e.target.tagName === 'BUTTON';
-    if (MOVES[e.code]) {
-      keys.add(e.code);
-      e.preventDefault();
-    } else if (e.repeat) return;
-    else if (e.code === 'Space' && !onButton) (e.preventDefault(), jump());
-    else if (['KeyJ', 'KeyX', 'KeyP'].includes(e.code)) hit();
-    else if (e.code === 'KeyR') home();
-    else if (e.code === 'KeyC') $('picture').click();
-    else if (e.code === 'KeyQ') $('quality').click();
-  });
-  addEventListener('keyup', (e) => {
-    keys.delete(e.code);
-    if (e.code === 'Space') unjump();
-    if (['KeyJ', 'KeyX', 'KeyP'].includes(e.code)) unhit();
-  });
-  addEventListener('blur', () => (keys.clear(), unjump(), unhit()));
-  const press = (el, on, off) => {
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      el.setPointerCapture(e.pointerId);
-      on();
-    });
-    for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, off);
-    el.addEventListener('contextmenu', (e) => e.preventDefault());
-    el.addEventListener('keydown', (e) => ['Enter', 'Space'].includes(e.code) && !e.repeat && (e.preventDefault(), on()));
-    el.addEventListener('keyup', (e) => ['Enter', 'Space'].includes(e.code) && off());
-  };
-  press($('jump'), jump, unjump);
-  press($('punch'), hit, unhit);
-  const pad = $('stick'),
-    nub = $('nub'),
-    tilt = (e) => {
-      const b = pad.getBoundingClientRect(),
-        r = b.width / 2;
-      let x = (e.clientX - b.left - r) / (r * 0.75),
-        y = (e.clientY - b.top - r) / (r * 0.75);
-      const l = max(1, hypot(x, y));
-      x /= l;
-      y /= l;
-      const live = hypot(x, y) > 0.14;
-      stick.x = live ? x : 0;
-      stick.y = live ? -y : 0;
-      nub.style.transform = `translate(${x * r * 0.55}px,${y * r * 0.55}px)`;
-    };
-  pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    pad.setPointerCapture(e.pointerId);
-    stick.id = e.pointerId;
-    tilt(e);
-  });
-  pad.addEventListener('pointermove', (e) => e.pointerId === stick.id && tilt(e));
-  for (const n of ['pointerup', 'pointercancel'])
-    pad.addEventListener(n, (e) => {
-      if (e.pointerId !== stick.id) return;
-      Object.assign(stick, { id: null, x: 0, y: 0 });
-      nub.style.transform = '';
-    });
-  // Drag anywhere else to look around.
-  const el = renderer.domElement;
-  let drag = null;
-  el.addEventListener('pointerdown', (e) => {
-    el.setPointerCapture(e.pointerId);
-    drag = [e.pointerId, e.clientX, e.clientY];
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!drag || drag[0] !== e.pointerId) return;
-    if (view.opening && abs(e.clientX - drag[1]) + abs(e.clientY - drag[2]) < 8) return;
-    go();
-    view.yaw -= (e.clientX - drag[1]) * 0.006;
-    view.pitch = clamp(view.pitch + (e.clientY - drag[2]) * 0.004, 0.06, 1.1);
-    view.held = 1.6;
-    drag = [e.pointerId, e.clientX, e.clientY];
-  });
-  for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, () => (drag = null));
-  el.addEventListener('wheel', (e) => (e.preventDefault(), (view.far = clamp(view.far * exp(e.deltaY * 0.001), 6, 20))), { passive: false });
-  $('picture').onclick = () => {
-    if (view.opening) go();
-    else home();
-  };
-  $('again').onclick = home;
+  const { steer, want } = controls(pip, renderer, view, () => { if (cfg.hold) cfg.pose({ pip, me, bullies, place, calm }); });
   $('quality').onclick = () => quality({ light: 'medium', medium: 'high', high: 'light' }[level]);
 
   let saved = null;

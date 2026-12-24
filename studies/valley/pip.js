@@ -1,3 +1,5 @@
+import { mitts } from '../common/mitts.js';
+import { PIP, STEP } from '../../game/src/game/tuning.js';
 // Him, on his own two feet: the hero of studies/hero with somewhere to go.
 import * as T from 'three';
 import { makeHero, REST } from '../hero/hero.js';
@@ -10,7 +12,7 @@ const ease = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-const STEP = 1 / 120,
+const
   FAST = 9.5,
   LEAP = 12.6,
   FALL = 27,
@@ -58,16 +60,19 @@ export function makePip(tex, place, calm) {
   const hands = [-1, 1].map((d) => ['x', 'y', 'z'].map((k, i) => new Spring(17, 0.42, i ? REST.hand[i] : REST.hand[0] * d))),
     all = [...Object.values(S), ...hands.flat()];
   const me = { t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, turn: PI, run: 0, step: 0, air: false, late: 0, early: 0, charging: false, wants: false, charge: 0, punch: -1, power: 0, struck: true, flare: 0, blink: 1.6, blinkAt: -1, safe: [0, 0, 0], wet: 0, floor: null, resets: 0 };
-  const events = { land: [], step: [], strike: [], splash: [] };
+  const events = { land: [], step: [], impact: [], splash: [] };
+  const actions = mitts(root, me, events, calm);
   const say = (n, ...a) => events[n].forEach((f) => f(...a));
 
   function reset(p = place.start) {
+    actions.reset();
     Object.assign(me, { x: p.x, y: (p.y ?? 0) + 0.02, z: p.z, vx: 0, vy: 0, vz: 0, wet: 0, air: true, safe: [p.x, p.y ?? 0, p.z] });
   }
   const back = () => {
     const [x, , z] = me.safe,
       y = place.stand(x, z, me.safe[1] + 2.5).h;
     Object.assign(me, { x, y: y + 2.4, z, vx: 0, vy: 0, vz: 0, wet: 0, air: true });
+    actions.reset();
     me.resets++;
   };
   function sim(dt, want, others) {
@@ -76,8 +81,7 @@ export function makePip(tex, place, calm) {
       quiet = calm ? 0.25 : 1;
     // ---- going
     const push = min(1, hypot(want.x, want.z)),
-      grab = me.air ? 3.2 : (place.grip ?? 11),
-      slow = me.charging ? 0.45 : 1;
+      accel = me.air ? (push ? PIP.airAccel : PIP.airBrake) : (push ? PIP.accel : PIP.brake);
     if (me.wet > 0) {
       me.wet += dt;
       me.vx *= 1 - dt * 5;
@@ -85,8 +89,12 @@ export function makePip(tex, place, calm) {
       me.y = mix(me.y, place.water - 1.3, dt * 4);
       if (me.wet > 0.75) back();
     } else {
-      me.vx += (want.x * FAST * (place.fast ?? 1) * slow - me.vx) * min(1, dt * grab);
-      me.vz += (want.z * FAST * (place.fast ?? 1) * slow - me.vz) * min(1, dt * grab);
+      const rate = FAST * (place.fast ?? 1),
+        ax = want.x * rate - me.vx, az = want.z * rate - me.vz,
+        traction = me.air ? 1 : (place.grip ?? 11) / 11,
+        blend = min(1, dt * accel * rate / PIP.run * traction / (hypot(ax, az) || 1));
+      me.vx += ax * blend;
+      me.vz += az * blend;
       const nx = me.x + me.vx * dt,
         nz = me.z + me.vz * dt,
         now = place.stand(me.x, me.z, me.y + 0.7).h,
@@ -129,16 +137,29 @@ export function makePip(tex, place, calm) {
         h = p.h;
       me.late = me.air ? me.late + dt : 0;
       me.early = max(0, me.early - dt);
-      if (me.early > 0 && me.late < 0.12) {
+      if (me.early > 0 && (me.late < PIP.coyote || (!me.spent && !me.clap))) {
+        const second = me.late >= PIP.coyote;
+        if (second) {
+          me.boost = .31;
+          me.spent = true;
+          me.punch = -1;
+          S.trailY.v -= 4 * quiet;
+          say('step', me);
+        }
         me.early = 0;
         me.late = 1;
         me.air = true;
-        me.vy = LEAP;
+        me.cut = false;
+        me.vy = LEAP * (second ? PIP.handup / PIP.jump : 1);
         S.head.v += 4.2 * quiet;
         S.y.v += 3 * quiet;
       }
       if (me.air) {
-        me.vy -= FALL * dt * (me.vy > 0 && !want.jump ? 1.7 : 1);
+        if (me.vy > 0 && !want.jump && !me.cut) {
+          me.vy *= PIP.cut;
+          me.cut = true;
+        }
+        me.vy = max(-PIP.fallMax, me.vy - FALL * dt * (abs(me.vy)<1.6 && want.jump ? PIP.hang : me.vy<0 ? PIP.down/PIP.up : 1));
         me.y += me.vy * dt;
         if (me.y <= h && me.vy <= 0) {
           if (p.water) {
@@ -148,6 +169,7 @@ export function makePip(tex, place, calm) {
             const hard = clamp(-me.vy / 14);
             me.y = h;
             me.air = false;
+            me.spent = false; me.boost = 0;
             S.head.v -= 6 * hard * quiet;
             S.y.v -= 6 * hard * quiet;
             S.trailY.v += 5 * hard * quiet;
@@ -183,20 +205,9 @@ export function makePip(tex, place, calm) {
     if (!me.air) me.step += dt * (2 + 10.5 * me.run) * (me.run > 0.04 ? 1 : 0);
     if (!me.air && me.run > 0.4 && Math.floor(was / PI) !== Math.floor(me.step / PI)) say('step', me);
 
-    // ---- the punch: hold to wind up, let go to throw
-    if (me.wants && me.charge > 0.18) Object.assign(me, { charging: false, wants: false, punch: 0, power: me.charge, struck: false });
-    if (me.charging) me.charge = min(1, me.charge + dt / 0.8);
-    if (me.punch >= 0) {
-      me.punch += dt;
-      me.charge = max(0, me.charge - dt * 5);
-      if (!me.struck && me.punch > 0.05) {
-        me.struck = true;
-        say('strike', me);
-      }
-      if (me.punch > 0.5) me.punch = -1;
-    }
-    const wind = me.charging ? me.charge : 0,
-      throwing = me.punch >= 0 ? ease(0, 0.05, me.punch) * (1 - ease(0.2, 0.46, me.punch)) : 0,
+    actions.tick(dt, want);
+    const wind = me.clap > .35 ? .6 : 0,
+      throwing = me.punch >= 0 ? 1 - ease(.04,.26,me.punch) : 0,
       R = me.run,
       step = me.step,
       up = me.air ? 1 : 0;
@@ -205,8 +216,8 @@ export function makePip(tex, place, calm) {
     S.y.to = -0.06 * wind + R * 0.06 * abs(sin(step)) * (1 - up) + 0.006 * sin(t * 2.4) * quiet;
     S.head.to = -0.1 * wind + 0.014 * sin(t * 2.4 - 0.6) * quiet + (up ? 0.36 * quiet : 0) + 0.06 * R;
     S.stream.to = max(R * 0.95, up ? 0.5 : 0, throwing * 0.55) * (calm ? 0.5 : 1);
-    S.grip.to = me.charging || me.punch >= 0 || R > 0.5 ? 1 : 0;
-    S.aim.to = me.charging || me.punch >= 0 ? 1 : 0;
+    S.grip.to = me.charged > 0 || me.punch >= 0 || R > 0.5 ? 1 : 0;
+    S.aim.to = me.charged > 0 || me.punch >= 0 ? 1 : 0;
     S.lean.to = 0.22 * R - 0.12 * wind + 0.2 * throwing;
     S.hx.to = 0.07 * wind + 0.05 * R * sin(step) + 0.012 * sin(t * 1.3) * quiet;
     S.hz.to = 0.06 * R - 0.14 * wind + 0.2 * throwing;
@@ -220,17 +231,8 @@ export function makePip(tex, place, calm) {
       x.to = d * (REST.hand[0] - 0.02 * R + 0.12 * up);
       y.to = REST.hand[1] + 0.03 * sin(t * 2.4 - 1 - n * 0.5) * quiet + R * (0.1 + 0.12 * abs(swing)) - fly + S.y.x * 0.5;
       z.to = REST.hand[2] + R * 0.7 * swing;
-      if (d > 0 && (wind || throwing)) {
-        x.to = mix(x.to, 1.18, wind) - throwing * 0.75;
-        y.to = mix(y.to, 1.45, max(wind, throwing));
-        z.to = mix(z.to, -0.95, wind) + throwing * (1.7 + 1.5 * me.power);
-      }
-      if (d < 0 && wind) {
-        y.to += 0.35 * wind;
-        z.to += 0.55 * wind;
-        x.to += 0.25 * wind;
-      }
     }
+    me.charge = me.charged > 0 ? .7 : 0;
     S.trailX.to = -0.1 * S.hx.v - 1.2 * S.bank.x;
     S.trailZ.to = -0.2 * R - 0.1 * S.hz.v + 0.25 * wind - 0.9 * throwing;
     S.trailY.to = up ? clamp(-me.vy * 0.055, -0.55, 0.6) : -0.05 * S.head.v;
@@ -266,7 +268,8 @@ export function makePip(tex, place, calm) {
       g.position.set(hx.x, hy.x, hz.x);
       close(S.grip.x);
       g.rotation.set(-PI * 0.5 * aim + swing * (clamp(-hz.v * 0.05, -0.7, 0.7) - R * 0.45), 0, swing * (clamp(-hx.v * 0.05, -0.4, 0.4) + d * clamp(-hy.v * 0.05, -0.5, 0.5)) - d * 0.35 * clamp(aim));
-      g.scale.setScalar(d > 0 ? 1 + 0.35 * me.charge + (me.punch >= 0 ? 0.75 * me.power * ease(0, 0.06, me.punch) * (1 - ease(0.25, 0.5, me.punch)) : 0) : 1);
+      g.scale.setScalar(1);
+      actions.pose(g,d,close);
       egg(2 + n, g, 0, 0, 0, 0.38, 0.38, 0.32);
     });
     hero.boots.forEach((b, n) => {
@@ -310,7 +313,7 @@ export function makePip(tex, place, calm) {
     hero.U.charge.value = max(me.charge * (me.charging ? 1 : 0.8), 0);
     hero.U.flare.value = me.flare + 0.12 * sin(t * 6.1) * sin(t * 3.7) * quiet;
     const b = me.blinkAt < 0 ? 0 : clamp(1 - abs(t - me.blinkAt - 0.07) / 0.07);
-    hero.lid.value.set(1.2 - 1.95 * b - 0.4 * me.charge * (me.charging ? 1 : 0), -1.2 + 0.72 * b);
+    hero.lid.value.set(1.2 - 1.95 * b - 0.4 * me.charge, -1.2 + 0.72 * b);
     hero.gaze.value.set(0.05 * sin(t * 0.7) * quiet, 0);
     hero.smile.value = 1 + 0.12 * me.flare;
     hero.wind();
@@ -325,9 +328,10 @@ export function makePip(tex, place, calm) {
     events,
     pose,
     reset,
-    jump: () => (me.early = 0.14),
-    hold: () => me.punch < 0 && !me.charging && Object.assign(me, { charging: true, charge: 0, wants: false }),
-    loose: () => me.charging && (me.wants = true),
+    jump: () => (me.early = PIP.buffer),
+    bind: actions.bind,
+    clap: actions.clap,
+    fire: actions.fire,
     update(dt, want, others) {
       for (let left = min(dt, 0.1); left > 1e-6; left -= STEP) sim(min(STEP, left), want, others);
     },

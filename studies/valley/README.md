@@ -18,10 +18,15 @@ offline. He is imported from `studies/hero`, so build again when he changes.
 | | Keys | Touch |
 | --- | --- | --- |
 | Run | Arrows or WASD | Stick |
-| Jump | Space, hold to go higher | Jump |
-| Punch | Hold J, let go | Hold Punch, let go |
+| Jump, then hand-up | C or Space, hold to go higher | Jump |
+| Left, right, both | Tap V, J or left click | Punch |
+| Clap nearby to charge both fists | X, K or right click | Clap, let go |
 | Look | Drag, wheel to go nearer | Drag |
-| Start over, picture view, quality | R, C, Q | Buttons at the top |
+| Start over, picture view, quality | R, F, Q | Buttons at the top |
+
+On a standard pad, use the left stick, A for jump, X or B for punch, and Y or RB for clap. The four studies share the same controls. In the car, the free hand steers.
+
+Double jump once per airtime. Hitting a small bully in midair bounces Pip up and gives him another hand-up. A close clap throws nearby bullies back. While the hands glow, tap punch for a charged double. There are no incoming attacks to catch in these studies.
 
 Falling in the river puts him back on the last plank he stood on. Everything else can be walked on,
 and an unseen wall runs around the valley. The path leads over two raised pieces and a slab on a
@@ -49,7 +54,7 @@ his heel is left out on purpose.
   gears and the round hill on the right.
 - `toys.js`, `pixels.js`, `toy-paint.js`: the three bullies and their paint. `pose.js` holds them in the
   pose of the picture during the opening. `runner.js`: him in the opening.
-- `pip.js`: how he runs, jumps and punches. `main.js`: light, cameras, controls, quality, loop.
+- `pip.js`: how he runs, jumps and punches. `main.js`: light, cameras, quality, loop. Shared input and flying fists live in ../common/controls.js and ../common/mitts.js.
 - `bullies.js`, `shapes.js`, `coat.js`: joints, bevelled solids and older paints. The other scenes use
   them too, so do not change what they do.
 - `prepare.py`: makes `textures/` from `assets/requests/world-textures/v1`, hiding the twin that most of
