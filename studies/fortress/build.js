@@ -12,7 +12,8 @@ export function buildFortress(ctx) {
     c = { ...ctx, mist },
     magnet = makeMagnet(c),
     floor = makeFloor(c),
-    parts = [floor, makeWalls(c), magnet, makeSky(c)],
+    sky = makeSky(c),
+    parts = [floor, makeWalls(c), magnet, sky],
     at = { h: 0, floor: null, water: false };
   for (const p of parts) root.add(p.root);
   const steps = parts.flatMap((p) => p.steps ?? []);
@@ -20,6 +21,7 @@ export function buildFortress(ctx) {
     root,
     magnet,
     floor,
+    sky,
     stand(x, z, reach = 1e9) {
       at.h = z > EDGE ? 0 : -30;
       for (const s of steps) {
