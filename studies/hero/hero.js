@@ -671,9 +671,32 @@ export function makeHero(tex) {
       return min(base, own) - j * j * k * 0.25;
     };
   };
+  // The finished fist is its own shape: one full, soft ball with three fat fingers rolled in
+  // and the thumb folded under them, straight in front of the wrist.
+  const fist = (() => {
+    const full = melt(0.12, ball(0, -0.12, 0, 0.4, 0.34, 0.31), ball(0, 0.08, 0, 0.3, 0.2, 0.29)),
+      rolled = [[-0.235, 0.0, 0.17], [0.02, -0.035, 0.18], [0.265, 0.01, 0.165]].map(([x, y, r]) => melt(0.1, rod([x * 0.9, y - 0.2, 0.17], [x, y - 0.4, -0.04], r, r * 1.04), rod([x, y - 0.4, -0.04], [x * 0.94, y - 0.27, -0.27], r * 1.04, r * 0.94))),
+      under = melt(0.1, rod([-0.33, 0.0, -0.1], [-0.31, -0.13, -0.33], 0.145, 0.15), rod([-0.31, -0.13, -0.33], [-0.04, -0.19, -0.44], 0.15, 0.135)),
+      digits = melt(0.014, ...rolled, under);
+    // Stuffed: what sticks out is pressed back into one round shape, and the creases stay.
+    const neck = rod([0, 0.02, 0], [0, 0.12, 0], 0.31, 0.3),
+      all = melt(0.05, full, digits),
+      round = ball(0, -0.15, -0.03, 0.455, 0.435, 0.415);
+    return melt(0.06, neck, (p) => {
+      const a = all(p),
+        b = round(p),
+        h = max(0.14 - abs(a - b), 0) / 0.14;
+      return max(a, b) + h * h * 0.14 * 0.25;
+    });
+  })();
+  const folding = (t) => {
+    const open = hand(t),
+      k = clamp((t - 0.55) / 0.45);
+    return k === 0 ? open : k === 1 ? fist : (p) => mix(open(p), fist(p), k);
+  };
   // Closing the hand flips through eight steps of the fold.
   const STEPS = 8;
-  const CLOSE = Array.from({ length: STEPS }, (_, n) => edges(mesh(hand(n / (STEPS - 1)), [-0.72, -0.86, -0.7], [0.8, 0.46, 0.36], 0.044), 2.6, 6.5));
+  const CLOSE = Array.from({ length: STEPS }, (_, n) => edges(mesh(folding(n / (STEPS - 1)), [-0.72, -0.86, -0.7], [0.8, 0.46, 0.42], 0.044), 2.6, 6.5));
   const cuff = (m) => ({
     steel: mergeGeometries([
       tint(lathe([[0.285, 0.07], [0.312, 0.075], [0.318, 0.095], [0.318, 0.215], [0.312, 0.235], [0.292, 0.24], [0.272, 0.228], [0.268, 0.1]], 40), '#ffffff'),
@@ -684,15 +707,30 @@ export function makeHero(tex) {
   });
   const band = cuff(wrist);
   edges(band.pink, 14, 30);
+  const wristAt = new T.Matrix4(),
+    unwrist = wrist.clone().invert();
   const hands = [-1, 1].map((d) => {
     const g = new T.Group(),
       pick = (x) => (d > 0 ? x : mirrored(x)),
       mitts = CLOSE.map((c) => add(g, pick(c), white, 'hand'));
-    add(g, pick(band.steel), steel, 'cuff');
-    add(g, pick(band.pink), pink, 'ring');
+    const cuffs = [add(g, pick(band.steel), steel, 'cuff'), add(g, pick(band.pink), pink, 'ring')],
+      side = new T.Matrix4().makeScale(d, 1, 1);
     root.add(g);
     // 0 is open, 1 a fist.
-    const close = (t) => mitts.forEach((m, n) => (m.visible = n === Math.round(clamp(t) * (STEPS - 1))));
+    // The wrist straightens as the hand closes, so that the fist sits square in its cuff.
+    const close = (t) => {
+      const n = Math.round(clamp(t) * (STEPS - 1)),
+        k = clamp((n / (STEPS - 1) - 0.4) / 0.6);
+      mitts.forEach((m, i) => (m.visible = i === n));
+      wristAt.compose(new T.Vector3(mix(-0.12, 0, k), mix(0.275, 0.19, k), mix(-0.01, 0, k)), new T.Quaternion().setFromEuler(new T.Euler(-0.02 * (1 - k), 0, 0.4 * (1 - k))), new T.Vector3(mix(1.13, 1.16, k), 1, mix(1.05, 1.14, k)));
+      wristAt.multiply(unwrist);
+      if (d < 0) wristAt.premultiply(side).multiply(side);
+      for (const c of cuffs) {
+        c.matrixAutoUpdate = false;
+        c.matrix.copy(wristAt);
+        c.matrixWorldNeedsUpdate = true;
+      }
+    };
     close(0);
     return { g, close, d };
   });

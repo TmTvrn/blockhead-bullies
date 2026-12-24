@@ -9,11 +9,11 @@ const v = new T.Vector3(),
 // `up` and `front` say where a part's top and front point: x to the right, y up, z towards us.
 const HIM = {
   root: { at: [645, 700, 10], turn: 0.42 },
-  head: { at: [695, 280, 9.8], rot: [0.03, 0.04, -0.1] },
+  head: { at: [688, 276, 9.8], rot: [0.03, 0.04, -0.1] },
   body: { at: [622, 516, 10], rot: [-0.18, 0.1, -0.36], size: 1.2 },
   hands: [
-    { at: [482, 338, 11.2], up: [0.92, 0.3, 0.1], front: [0, 0, 1], size: 1.06 },
-    { at: [958, 306, 6.6], up: [-0.6, 0.06, -0.78], front: [0.05, 1, 0], size: 1.5 },
+    { at: [490, 334, 11.2], up: [0.82, 0.5, -0.1], front: [-0.5, 0.8, 0], size: 1.05 },
+    { at: [932, 322, 6.6], up: [-0.78, 0.03, -0.62], front: [0.36, 0.72, -0.58], size: 1.5 },
   ],
   boots: [
     { at: [508, 470, 11], up: [0.92, -0.1, -0.36], front: [-0.1, -1, 0.15], size: 1.2 },
@@ -25,6 +25,7 @@ const ax = new T.Vector3(),
   az = new T.Vector3(),
   basis = new T.Matrix4(),
   unturn = new T.Quaternion();
+if (typeof window !== 'undefined') window.labHim = HIM; // for trying poses
 const LOOSE = {};
 export function holdHim({ pip, view, time, calm }) {
   const { hero, root } = pip;

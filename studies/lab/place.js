@@ -1,7 +1,10 @@
 // The slime lab: the shared camera, the layout, and the pieces put together.
 import * as T from 'three';
 
-export const SHOT = { w: 1536, h: 1024, f: 1100, eye: 5, pitch: Math.atan(182 / 1100) };
+// Found by laying a grid over the picture until it lay on the painted floor: the horizon runs through
+// row 450, and the tiles are turned by TILES (their long seams fall to the right).
+export const SHOT = { w: 1536, h: 1024, f: 1100, eye: 3.4, pitch: Math.atan(62 / 1100) };
+export const TILES = 0.28;
 const aim = (px, py) => {
   const x = (px - SHOT.w / 2) / SHOT.f,
     y = -(py - SHOT.h / 2) / SHOT.f,
@@ -19,7 +22,7 @@ export const ray = (px, py, d) => {
   return a.multiplyScalar(-d / a.z).add(new T.Vector3(0, SHOT.eye, 0));
 };
 
-// ---- the layout everybody builds to. The floor is y 0, the camera sits at (0, 5, 0) looking to -z.
+// ---- the layout everybody builds to. The floor is y 0, the camera sits at (0, 3.4, 0) looking to -z.
 export const SLIME = -2.3; // surface of the big pool
 // The rim of the hole, from above, read off the picture; it closes behind the right edge of the view.
 export const HOLE = [[700, 925], [655, 850], [700, 795], [830, 760], [960, 738], [1090, 700], [1230, 682], [1400, 690], [1536, 712], [1700, 760], [1850, 860], [1800, 1010], [1500, 1090], [1100, 1060], [850, 985]].map(([x, y]) => {
