@@ -1,7 +1,7 @@
 // The body of his race car: rounded volumes that melt into each other, then the wheel arches,
 // the cockpit and the mouth cut out of them. One skin, so reflections run on without a break.
 import * as T from 'three';
-import { melt, skin } from '../lab/goo-mesh.js';
+import { melt, skin } from '../common/skin.js';
 
 const { abs, hypot, max, min, pow, sin, cos, PI } = Math;
 export const AXLE = 1.475, // front and back of the middle

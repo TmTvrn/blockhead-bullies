@@ -4,7 +4,7 @@ import { TOY } from './pixels.js';
 import { thin as clear } from './mist.js';
 import { toyPaint } from './toy-paint.js';
 import { Toy, at, circle } from '../valley/shapes.js';
-import { melt, skin } from '../lab/goo-mesh.js';
+import { melt, skin } from '../common/skin.js';
 import { lamps, wheelPaint } from './cars-paint.js';
 import { thin, wheelGeometry, wheels } from './cars-racer.js';
 

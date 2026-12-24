@@ -1,10 +1,17 @@
 // The wind-up valley: light, cameras, controls, the bullies' small lives, and the loop.
 import * as T from 'three';
 import { loadPictures } from '../hero/surface.js';
-import { makeBully } from './bullies.js';
-import { SUN, loadCoats, makeCoats, makeRiver, makeSky, mist, skyLight } from './coat.js';
+import { MODELS, makeBully } from './bullies.js';
+import { loadCoats } from './coat.js';
+import { SUN, makeCoats, makeGlare, makeRiver, makeSky, skyLight, thin } from './paint.js';
 import { makePip } from './pip.js';
-import { SHOT, makePlace } from './place.js';
+import { makePlace } from './place.js';
+import { dress, holdToys } from './pose.js';
+import { makeRunner } from './runner.js';
+import { SHOT, shift } from './shot.js';
+import { BOMB, HOMES, SAW, WALKER, bomb, saw, walker } from './toys.js';
+
+Object.assign(MODELS, { saw, bomb, walker }); // the toys of this picture
 
 const { sin, cos, min, max, abs, PI, exp, hypot, atan2, tan, atan } = Math;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
@@ -35,56 +42,42 @@ mirrorEye.layers.set(1);
 const pm = new T.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(skyLight()).texture;
 scene.environmentIntensity = 0.36;
-const sun = new T.DirectionalLight('#ffd3a0', 5.3),
-  fill = new T.HemisphereLight('#c4d6ff', '#c08a50', 0.44),
+const sun = new T.DirectionalLight('#ffdebd', 5.8),
+  fill = new T.HemisphereLight('#c8d8ff', '#c89a70', 0.30),
   // Light thrown back by the valley behind the camera. It casts no shadow.
-  bounce = new T.DirectionalLight('#ffe3c4', 0.8);
-bounce.position.set(-3, 5, 8);
+  bounce = new T.DirectionalLight('#ffead2', 1.9);
+bounce.position.set(-4.5, 0.7, 7.6);
 sun.castShadow = true;
 sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.05;
+sun.shadow.normalBias = 0.09;
 sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { near: 1, far: 190 });
 for (const l of [sun, fill, bounce]) l.layers.enableAll();
 scene.add(sun, sun.target, fill, bounce, makeSky());
 
-// The glare of the sun, laid over everything near it.
-const glare = (() => {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d'),
-    f = g.createRadialGradient(64, 64, 2, 64, 64, 64);
-  f.addColorStop(0, 'rgba(255,226,170,.75)');
-  f.addColorStop(0.25, 'rgba(255,206,140,.34)');
-  f.addColorStop(1, 'rgba(255,190,120,0)');
-  g.fillStyle = f;
-  g.fillRect(0, 0, 128, 128);
-  const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, opacity: 0.3 }));
-  m.renderOrder = 20;
-  m.frustumCulled = false;
-  scene.add(m);
-  return m;
-})();
-const SPOT = new T.Vector3(-0.53, 0.13, -1).normalize();
-
+const glare = makeGlare();
+scene.add(glare.mesh);
 async function start() {
   const [heroTex, tex] = await Promise.all([loadPictures(renderer), loadCoats(renderer)]);
-  const coats = makeCoats(tex, { fine: false }),
+  const coats = makeCoats(),
     river = makeRiver(),
     place = makePlace(coats, river, { bubbles: 130 });
   scene.add(place.root);
   const pip = makePip(heroTex, place, calm),
     me = pip.me;
-  scene.add(pip.root);
+  const runner = makeRunner();
+  scene.add(pip.root, runner.root);
+  runner.root.traverse((o) => o.layers.enable(1));
   pip.root.traverse((o) => o.layers.enable(1));
 
   // ---- bullies
+  Object.assign(HOMES, place.homes);
   const bullies = [
-    { kind: 'saw', size: 0.84, turn: -0.36, leash: 0.7, pad: place.pads[0] },
-    { kind: 'bomb', size: 0.93, turn: -0.3, leash: 7, pace: 1.5 },
-    { kind: 'walker', size: 1.42, turn: -0.28, leash: 2.4, pace: 1.1 },
+    { kind: 'saw', ...SAW, leash: 0.7, pad: place.pads[0] },
+    { kind: 'bomb', ...BOMB, leash: 7, pace: 1.5 },
+    { kind: 'walker', ...WALKER, leash: 3.4, pace: 1.1 },
   ].map((b) => {
-    const toy = makeBully(b.kind, tex.chips, mist),
+    const toy = makeBully(b.kind, tex.chips, thin),
       home = place.homes[b.kind];
     toy.root.scale.setScalar(b.size);
     toy.root.traverse((o) => o.layers.enable(1));
@@ -93,6 +86,7 @@ async function start() {
     s.block = { x: 0, z: 0, r: s.r, y: 0, tall: s.tall + 3 };
     return s;
   });
+  dress(bullies);
   function mind(b, dt) {
     b.t += dt;
     const { toy } = b,
@@ -286,13 +280,14 @@ async function start() {
   // ---- cameras: the one of the picture, and one that runs behind him
   const view = { opening: !q.has('play'), k: q.has('play') ? 1 : 0, yaw: PI, pitch: 0.3, far: 10.4, x: 0, y: 0, z: 0, held: 0 };
   const P0 = new T.Vector3(),
-    Q0 = new T.Quaternion().setFromEuler(new T.Euler(-SHOT.pitch, 0, 0)),
+    Q0 = new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0)),
     P1 = new T.Vector3(),
     look = new T.Vector3(),
     probe = new T.PerspectiveCamera();
   Object.assign(view, { x: me.x, y: me.y, z: me.z });
   function lens(aspect) {
-    const f = 2 * atan(SHOT.h / 2 / SHOT.f);
+    // Longer in the picture than while he runs.
+    const f = 2 * atan(SHOT.h / 2 / mix(SHOT.f, 1150, view.k));
     // A window narrower than the picture opens the lens part of the way.
     return aspect < 1.5 ? 2 * atan(tan(f / 2) * (1.5 / aspect) ** 0.55) : f;
   }
@@ -300,7 +295,6 @@ async function start() {
     const w = innerWidth,
       h = innerHeight;
     camera.aspect = w / h;
-    camera.fov = (lens(w / h) * 180) / PI;
     const ease = 1 - exp(-dt * 9);
     view.x += (me.x - view.x) * ease;
     view.z += (me.z - view.z) * ease;
@@ -324,12 +318,12 @@ async function start() {
     camera.quaternion.slerpQuaternions(Q0, probe.quaternion, k);
     shake *= exp(-dt * 9);
     camera.position.y += shake * sin(me.t * 70) * 0.5;
+    camera.fov = (lens(w / h) * 180) / PI;
     camera.updateProjectionMatrix();
+    shift(camera, 1 - k);
     camera.updateMatrixWorld();
-    glare.position.copy(camera.position).addScaledVector(SPOT, 90);
-    glare.quaternion.copy(camera.quaternion);
-    glare.scale.setScalar(112);
     place.face(camera);
+    glare.put(camera);
   }
 
   // ---- how much to draw
@@ -373,7 +367,7 @@ async function start() {
       k = view.k;
     // The shadow map looks at what the camera looks at, in whole texels.
     camera.getWorldDirection(ahead).setY(0).normalize();
-    const c = sun.target.position.set(mix(1, view.x, k), 0, mix(-10, view.z, k)).addScaledVector(ahead, o.reach * 0.45);
+    const c = sun.target.position.set(mix(0, view.x, k), 0, mix(-17, view.z, k)).addScaledVector(ahead, o.reach * 0.45);
     lx.set(SUN.z, 0, -SUN.x).normalize();
     ly.crossVectors(SUN, lx);
     const cell = (2 * o.reach) / o.map,
@@ -560,6 +554,9 @@ async function start() {
   const draw = (dt) => {
     eyes(dt);
     pip.pose(camera);
+    if (view.opening) holdToys({ bullies, time, calm });
+    runner.show(view.opening, time, calm);
+    pip.root.visible = bits.visible = !view.opening;
     render();
   };
   window.valley = {
@@ -570,6 +567,7 @@ async function start() {
     pip,
     bullies,
     place,
+    runner,
     camera,
     scene,
     quality,
