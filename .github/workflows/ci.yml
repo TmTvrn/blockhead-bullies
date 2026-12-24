@@ -4,9 +4,14 @@ on:
   push:
   pull_request:
 
+# The job reads the code and nothing else. Nothing is published from here.
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: game
@@ -21,3 +26,19 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # Only the smoke check needs a browser, so it is not in package.json.
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke
+      # The file a tester plays. On a pull request from this repository the
+      # push has already made one, named after a commit that will last.
+      - name: Name the build
+        id: build
+        run: echo "commit=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+        with:
+          name: blockhead-bullies-${{ steps.build.outputs.commit }}
+          path: game/dist/index.html
+          if-no-files-found: error
+          retention-days: 30
