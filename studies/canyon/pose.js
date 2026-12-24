@@ -30,12 +30,12 @@ export const THEM = {
     footR: [[1.1, 0.4, 0], [460, 470, 16], [0, 0.4, 0]],
   },
   walker: {
-    hips: [[0, 3.4, 0.86], [1035, 300, 15.2], [0.05, -0.3, -0.1]],
-    head: [[0, 4.76, 1], [1068, 146, 14.6], [0.1, -0.42, -0.12]],
-    foot0: [[-1.8, 0, 2.18], [628, 602, 16.2], [0, -0.15, 0]],
+    hips: [[0, 3.4, 0.86], [1035, 300, 14.6], [0.05, -0.3, -0.1], 0.86],
+    head: [[0, 4.76, 1], [1066, 146, 14.0], [0.12, -0.42, -0.12], 0.8],
+    foot0: [[-1.8, 0, 2.18], [630, 600, 15.4], [0, -0.15, 0]],
     foot1: [[1.8, 0, 2.18], [1322, 680, 13.7], [0, -0.12, 0]],
     foot2: [[-1.8, 0, -0.4], [875, 505, 19], [0, 0, 0]],
-    foot3: [[1.8, 0, -0.4], [1153, 592, 18.0], [0, -0.1, 0]],
+    foot3: [[1.8, 0, -0.4], [1153, 590, 17.4], [0, -0.1, 0]],
   },
 };
 if (typeof window !== 'undefined') Object.assign(window, { labHim: HIM, labThem: THEM });
@@ -138,7 +138,7 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
     if (walker)
       for (const n of ['foot0', 'foot1', 'foot3']) {
         walker.toy.J[n].getWorldPosition(v);
-        shots.push({ x: v.x, y: road(v.x, v.z), z: v.z, rx: 1.9, rz: 2.0, turn: 0, dark: 1 });
+        shots.push({ x: v.x, y: road(v.x, v.z), z: v.z, rx: 1.9, rz: 2.0, turn: 0, dark: 1, tall: 4.5 });
       }
     track.cast(shots.slice(0, 6));
   }

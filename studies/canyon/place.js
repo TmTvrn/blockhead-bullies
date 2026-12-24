@@ -46,7 +46,7 @@ export const spot = (px, py) => {
 export const LEFT = [[250, 1000], [335, 830], [345, 745], [300, 675], [200, 605], [110, 555], [40, 500]].map((p) => spot(...p));
 export const RIGHT = [[1536, 835], [1440, 772], [1335, 700]].map((p) => spot(...p));
 export const FAR = [[930, 512], [1060, 507], [1200, 511], [1365, 527]].map((p) => spot(...p)); // the rail at the back, where the road turns away
-export const SUN = new T.Vector3(0.62, 0.3, -1).normalize(); // seen at pixel 1445,105
+export const SUN = ray(1445, 105, 1).sub(new T.Vector3(0, SHOT.eye, 0)).normalize(); // where the picture has it
 // His car: middle of the ground under it, and where it points (turn around y, 0 is towards us).
 export const CAR = { at: new T.Vector3(0.35, 0, -7.7), turn: 0.62 };
 export const TRUCK = { at: spot(430, 612), turn: 0.42 };

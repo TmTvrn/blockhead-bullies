@@ -2,7 +2,7 @@
 const HAZE = `varying vec3 vWorld;
 vec3 haze(vec3 c){vec3 d=vWorld-cameraPosition;float far=length(d);vec3 n=d/far;
 float s=pow(max(0.,dot(n,normalize(vec3(.62,.12,-1.)))),4.);
-float f=1.-exp(-pow(far*.0125,1.6)*mix(1.25,.7,smoothstep(0.,30.,vWorld.y)));
+float f=1.-exp(-pow(far*.0085,1.6)*mix(1.25,.7,smoothstep(0.,30.,vWorld.y)));
 return mix(c,mix(vec3(.62,.44,.50),vec3(1.15,.66,.36),s),f);}
 `;
 export function mist(s) {

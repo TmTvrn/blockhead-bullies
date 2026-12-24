@@ -1,6 +1,6 @@
 // Puts every part of a character on a pixel of the picture. A stage gives its `ray` and lists such as
 //   him:  { root: { at, turn }, head: { at, rot, size }, body, hands: [..], boots: [..], spring: { turns, wide, thick } }
-//   them: { saw: { joint: [point of the toy at rest, [px, py, distance], [rx, ry, rz]], ... }, ... }
+//   them: { saw: { joint: [point of the toy at rest, [px, py, distance], [rx, ry, rz], size], ... }, ... }
 // `rot` is a turn in the world, or `up` and `front` say where a part's top and front point:
 // x to the right, y up, z towards us. All of it only holds while nobody plays.
 import * as T from 'three';
@@ -64,12 +64,13 @@ export function makePoser(ray) {
       if (!list) continue;
       root.updateMatrixWorld(true);
       root.getWorldQuaternion(unturn).invert();
-      for (const [n, [point, seen, rot]] of Object.entries(list)) {
+      for (const [n, [point, seen, rot, size = 1]] of Object.entries(list)) {
         root.worldToLocal(v.copy(ray(...seen)));
         const live = n === 'body' || n === 'head' ? rock * 0.02 : 0;
         J[n].quaternion.setFromEuler(e.set(rot[0], rot[1], rot[2] + live)).premultiply(unturn);
-        p0.set(point[0] - rest[n][0], point[1] - rest[n][1], point[2] - rest[n][2]).applyQuaternion(J[n].quaternion);
+        p0.set(point[0] - rest[n][0], point[1] - rest[n][1], point[2] - rest[n][2]).multiplyScalar(size).applyQuaternion(J[n].quaternion);
         J[n].position.copy(v).sub(p0);
+        J[n].scale.setScalar(size);
         if (n === 'left' || n === 'right') J[n].quaternion.multiply(q.setFromEuler(e.set(toy.me.spin * 0.25, 0, 0)));
       }
       if (kind === 'saw') {
@@ -92,7 +93,7 @@ export function makePoser(ray) {
   }
   function loose({ view, bullies, pip }) {
     if (view.opening) return;
-    for (const { kind, toy } of bullies) if (kind === 'bomb') for (const n of ['fuse', 'star']) toy.J[n].scale.setScalar(1);
+    for (const { toy } of bullies) for (const n in toy.J) toy.J[n].scale.setScalar(1);
     for (const b of [...pip.hero.boots, pip.hero.head, pip.hero.body]) b.scale.setScalar(1);
   }
   return { him, them, loose };
