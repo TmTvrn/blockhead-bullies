@@ -90,7 +90,7 @@ async function start() {
     on('boom', (e) => fx.emit('blast', { ...P(e), r: e.kind === 'rocket' ? 0.9 : e.power ?? 2 }));
     on('ko', (e) => { fx.emit('blast', { x: e.x, y: e.y + 0.9, z: e.z, r: e.kind === 'walker' ? 2.4 : 1.3, colors: e.kind === 'walker' ? ['blue', 'red', 'yellow'] : ['red', 'yellow', 'blue'] }); });
     on('clink', (e) => { if (e.kind !== 'stone') fx.emit('clink', { ...P(e), dir: [-sin(H.turn), 0, -cos(H.turn)] }); });
-    on('hit', (e) => { const c = crew[e.kind]; if (!c) return; dent(c, e); fx.emit('chips', { ...P(e), n: 6, dir: [-sin(e.yaw ?? 0), 0.6, -cos(e.yaw ?? 0)], colors: [e.kind === 'walker' ? 'blue' : 'red', 'yellow'] }); });
+    on('hit', (e) => { const c = crew[e.kind]; if (!c) return; dent(c, e); const w = (e.yaw ?? 0) - c.me.root.rotation.y; c.me.act.punch?.([sin(w), 0, cos(w)], min(1.5, e.power ?? 1)); fx.emit('chips', { ...P(e), n: 6, dir: [-sin(e.yaw ?? 0), 0.6, -cos(e.yaw ?? 0)], colors: [e.kind === 'walker' ? 'blue' : 'red', 'yellow'] }); });
     on('revive', (e) => { fx.emit('puff', { ...P(e), kind: 'steam', n: 6 }); crew[e.kind]?.me.damage.clear(); });
     on('hurt', () => { flash = 1; hero.surge(0.7); });
   }
