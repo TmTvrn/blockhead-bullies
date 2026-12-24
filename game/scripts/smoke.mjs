@@ -28,11 +28,12 @@ if (!existsSync(file)) {
   process.exit(1);
 }
 const url = pathToFileURL(file).href;
-const WAIT = 30_000;
+// GitHub's machines take several times as long as a desk to draw a page.
+const WAIT = process.env.CI ? 120_000 : 30_000;
 // Long enough to get going, short enough to do them all.
 const PLAY = 1500;
 // Without a graphics card the processor draws, so only so many at a time.
-const AT_ONCE = Math.max(1, Math.min(4, availableParallelism() - 1));
+const AT_ONCE = Math.max(1, Math.min(2, availableParallelism() - 1));
 const MODES = [
   // The first goes in from the title, the way a person does.
   ['valley', ''], ['isles', '?isles'], ['city', '?city'], ['arcade', '?arcade'], ['practice', '?practice'],
@@ -183,7 +184,10 @@ const started = Date.now();
 try {
   const jobs = [...MODES.map((mode) => () => tour(mode)), ...FAULTS.map((fault) => () => breakIt(fault))];
   const hand = async () => {
-    while (jobs.length) await jobs.shift()();
+    while (jobs.length) {
+      // A page that does not even open is a fault like any other.
+      await jobs.shift()().catch((err) => faults.push(err.message.split('\n').join(' ')));
+    }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, hand));
 } finally {
