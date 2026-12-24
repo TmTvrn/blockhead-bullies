@@ -42,7 +42,7 @@ out from the shape, and wear and dirt gather there.
 
 | Light | Draw calls | Triangles |
 | --- | --- | --- |
-| Studio | 48 | 93,708 |
+| Studio | 48 | 92,092 |
 | Morning | 78 | about 144,000 (estimated) |
 
 Both count the shadow pass. Morning also draws him a third time for the floor's
@@ -57,5 +57,26 @@ It now reads as a white stripe from the front and from behind.
 
 ## Hands and horn
 
-- **Hands:** the palm is hollow like the inside of a bowl. Fingers and thumb have two joints and fold into it in eight steps, from open to fist: `hand(t)` in `hero.js`.
+- **Hands:** the palm has a ball of the thumb, a heel and a cushion under the fingers, around a shallow hollow. Fingers and thumb have two joints and fold into it in eight steps, from open to fist: `hand(t)` in `hero.js`.
 - **Horn:** the one part with subsurface scattering. Light sinks into the pink resin, spreads, and shines through from behind. It is worked out from the width of the horn in its own shader, without extra passes. `dye` sets how fast each color is swallowed.
+
+## Surface layers
+
+![Wear off and on, and close up](layers.jpg)
+
+Every part stacks the same layers on its color picture. The Wear button turns them off, and `LAYERS` in `surface.js` holds their strength.
+
+| Layer | Where it comes from |
+| --- | --- |
+| Drifts of tone | `10-grime`, very large |
+| Relief (normals): grain, scratches, dings, chips | Worked out in the shader from the height of the pictures |
+| Paint chips with primer line, bare metal and rust | `12-chips`, mostly along edges |
+| Edge wear | How sharply the mesh bends |
+| Smudges, scratches (roughness) | `08-smudges`, `09-scratches` |
+| Grime in corners, dust on top | `10-grime`, `13-dust` |
+| Rust on steel | `10-grime`, in corners |
+| Ambient occlusion | `shade.js`, worked out once while loading |
+| Clear lacquer | Over enamel and vinyl, gone where it chipped |
+| Subsurface scattering, glow | Horn only |
+
+Not there: decals, sheen, brushed-metal stretch of highlights, pearl. Dings and dust are drawn by `prepare.py` until the 8K pictures of `assets/requests/pbr-8k/` arrive. The shader reads many pictures per pixel, which is too much for a phone: bake the layers into one color, normal and roughness picture per part before he goes into the game.

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { makeHero, REST } from './hero.js';
-import { loadPictures } from './surface.js';
+import { LAYERS, loadPictures } from './surface.js';
 
 const { sin, cos, min, max, abs, PI, exp } = Math;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
@@ -476,8 +476,12 @@ async function start() {
     $('light').textContent = name === 'morning' ? 'Light: morning' : 'Light: studio';
   };
   $('light').onclick = () => lights(lit.warm ? 'studio' : 'morning');
+  $('wear').onclick = () => {
+    LAYERS.value = LAYERS.value ? 0 : 1;
+    $('wear').textContent = LAYERS.value ? 'Wear: on' : 'Wear: off';
+  };
   lights(q.get('light') === 'morning' ? 'morning' : 'studio');
-  const keys = { Space: 'jump', KeyR: 'run', KeyI: 'idle', KeyG: 'game', KeyL: 'light' };
+  const keys = { Space: 'jump', KeyR: 'run', KeyI: 'idle', KeyG: 'game', KeyL: 'light', KeyW: 'wear' };
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey) return;
     if (e.code === 'KeyP' || ((e.code === 'Enter' || e.code === 'Space') && e.target === fist)) {

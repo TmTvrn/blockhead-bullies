@@ -49,3 +49,32 @@ for n in ('08-smudges', '10-grime'):
     q = load(n, 'L')[:512, :512]
     big = np.rot90(np.asarray(Image.fromarray(q.astype(np.uint8)).resize((1024, 1024), Image.BICUBIC), np.float32))
     save(n, gray(np.tile(q, (2, 2)) * 0.5 + big * 0.7, 5, 99.7), 1024, 78)
+
+# Three more layers that no picture was painted for yet.
+rng = np.random.default_rng(7)
+N = 1024
+
+
+def pits(count, small, large, long):
+    """Soft, round or slightly stretched hollows that continue across the seams."""
+    out = np.zeros((N, N), np.float32)
+    for _ in range(count):
+        x, y, a = rng.integers(0, N), rng.integers(0, N), rng.uniform(0, 6.28)
+        r = small + (large - small) * rng.random() ** 3
+        far = r * (1 + long * rng.random())
+        w = int(far) + 2
+        dy, dx = np.mgrid[-w : w + 1, -w : w + 1]
+        u, v = dx * np.cos(a) + dy * np.sin(a), dy * np.cos(a) - dx * np.sin(a)
+        pit = np.clip(1 - (u / far) ** 2 - (v / r) ** 2, 0, 1) ** 1.5 * rng.uniform(0.4, 1)
+        spot = np.ix_((y + np.arange(-w, w + 1)) % N, (x + np.arange(-w, w + 1)) % N)
+        out[spot] = np.maximum(out[spot], pit)
+    return out
+
+
+save('11-dings', np.maximum(pits(26, 9, 34, 1.2), pits(130, 2, 7, 2) * 0.7) * 255, 1024, 84)
+# The painted chip mask repeats inside itself, so mix it with a turned copy.
+chips = np.asarray(Image.open(SRC.parent.parent / 'world-textures/v1/20-chip-mask.jpg').convert('L'), np.float32)
+save('12-chips', np.maximum(chips, np.rot90(np.roll(chips, (211, 97), (0, 1))) * 0.8), 1024, 84)
+specks = pits(900, 1.2, 4, 1.5) * 0.9
+soft = np.asarray(Image.open(OUT / '10-grime.jpg').convert('L'), np.float32)
+save('13-dust', np.clip(np.rot90(soft, 2) * 0.55 + specks * 255 + rng.normal(0, 9, (N, N)), 0, 255), 1024, 74)

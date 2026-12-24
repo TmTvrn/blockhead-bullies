@@ -2,6 +2,7 @@
 // One unit is 100 pixels of that sheet, y is up from the soles, he faces +z.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { shade as bakeShade } from './shade.js';
 import { edges, skin } from './surface.js';
 import { ball, melt, mesh, rod, above } from './solid.js';
 
@@ -110,7 +111,9 @@ export function makeHero(tex) {
     // The horn throws pink light on the back of the head.
     LIT = SCUFF + 'vec3 h=p-vec3(-.25,.45,-1.);float graze=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));gGlow+=vec3(1.,.015,.33)*exp(-1.9*dot(h,h))*(.010+.34*graze*graze);';
   const skull = skin(tex, '01-black-vinyl', {
-    roughness: 0.27,
+    chip: [0.12, 'vec3(.30,.28,.30)', 0],
+    coat: 0.6,
+    roughness: 0.3,
     envMapIntensity: 0.9,
     groove: `float back=p.z<0.?cut(p.x,.011):0.;float lon=atan(abs(p.x),p.z);
       float low=p.y<-.2?cut((lon-1.60)*length(p.xz),.010)*step(length(p/vec3(1.,.91,.98)),1.012):0.;return max(back,low);`,
@@ -118,9 +121,12 @@ export function makeHero(tex) {
     smudge: 0.12,
     paint: LIT,
   });
-  const plate = skin(tex, '01-black-vinyl', { roughness: 0.27, envMapIntensity: 0.9, edge: true, smudge: 0.12, paint: LIT, groove: 'return p.z>-.12?cut(p.x,.013):0.;' });
+  const plate = skin(tex, '01-black-vinyl', { chip: [0.12, 'vec3(.30,.28,.30)', 0], coat: 0.6, roughness: 0.3, envMapIntensity: 0.9, edge: true, smudge: 0.12, paint: LIT, groove: 'return p.z>-.12?cut(p.x,.013):0.;' });
   const boot = skin(tex, '01-black-vinyl', {
-    roughness: 0.24,
+    chip: [0.2, 'vec3(.27,.24,.24)', 0],
+    coat: 0.5,
+    dust: 0.5,
+    roughness: 0.28,
     // The toe cap ends in a seam that climbs over the foot.
     groove: 'return p.y<.56?cut(length((p-vec3(0.,.30,.16))*vec3(1.,.92,1.))-.455,.010)*step(p.z,.12):0.;',
     edge: true,
@@ -130,7 +136,10 @@ export function makeHero(tex) {
       col=mix(col,vec3(.40,.35,.34),clamp(chip*.75+worn*.5,0.,.85));gRough+=chip*.4;`,
   });
   const white = skin(tex, '02-white-vinyl', {
-    roughness: 0.4,
+    coat: 0.45,
+    relief: 0.32,
+    dust: 0.1,
+    roughness: 0.34,
     color: '#faf1ea',
     scale: 0.8,
     edge: true,
@@ -140,6 +149,7 @@ export function makeHero(tex) {
       col=mix(col,vec3(.50,.39,.35),clamp(rub*.42+line*.55,0.,.7));col=mix(col,col*vec3(.80,.72,.84),dirt*.9);gRough+=rub*.2;`,
   });
   const sole = skin(tex, '06-white-rubber', {
+    grain: 0.004,
     roughness: 0.6,
     scale: 1.4,
     edge: true,
@@ -149,16 +159,20 @@ export function makeHero(tex) {
       col=mix(col,vec3(.27,.21,.18),clamp(e*(.12+gWear.b*.5)+smoothstep(.58,.95,mark*.85+max(vEdge,0.)*.35)*.6,0.,.8));`,
   });
   const pink = skin(tex, '03-pink-enamel', {
+    chip: [0.3, 'vec3(.55,.53,.52)', 0.9],
+    coat: 0.8,
     roughness: 0.26,
     color: '#ffe0f2',
     edge: true,
     paint: 'float rub=smoothstep(.72,1.05,mark*.85+max(vEdge,0.)*.35);col=mix(col,vec3(.62,.42,.50),rub*.45);',
   });
-  const steel = skin(tex, '05-brushed-steel', { roughness: 0.24, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2, paint: 'col*=1.6;col=mix(col,vec3(.16,.11,.09),smoothstep(.55,1.,gWear.b)*.35);' });
+  const steel = skin(tex, '05-brushed-steel', { rust: 0.75, grain: 0.0012, roughness: 0.24, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2, paint: 'col*=1.6;col=mix(col,vec3(.16,.11,.09),smoothstep(.55,1.,gWear.b)*.35);' });
   // The spring is a darker steel than the rings.
-  const wireSkin = skin(tex, '05-brushed-steel', { roughness: 0.2, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2, rest: true, color: '#94857b' });
+  const wireSkin = skin(tex, '05-brushed-steel', { rust: 0.55, grain: 0.0012, roughness: 0.2, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2, rest: true, color: '#94857b' });
   // The bowl: a white band under the rim, hot pink below it.
   const bowlSkin = skin(tex, '03-pink-enamel', {
+    chip: [0.45, 'vec3(.55,.53,.52)', 0.9],
+    coat: 0.8,
     second: '02-white-vinyl',
     roughness: 0.25,
     groove: `float back=p.z<0.?cut(p.x,.011):0.;
@@ -169,8 +183,10 @@ export function makeHero(tex) {
       float seam=1.-smoothstep(.002,.007,abs(under));col*=1.-.35*seam;
       float rub=smoothstep(.70,1.,mark);col=mix(col,mix(vec3(.62,.42,.50),vec3(.45,.36,.33),band),rub*.4);`,
   });
-  const rim = skin(tex, '01-black-vinyl', { roughness: 0.36, edge: true, paint: SCUFF });
+  const rim = skin(tex, '01-black-vinyl', { chip: [0.35, 'vec3(.45,.44,.45)', 0.8], roughness: 0.36, edge: true, paint: SCUFF });
   const resin = skin(tex, '04-horn-resin', {
+    relief: 0.25,
+    dust: 0.05,
     roughness: 0.13,
     envMapIntensity: 0.45,
     smudge: 0.08,
@@ -628,20 +644,25 @@ export function makeHero(tex) {
     });
     const [a, b, c] = THUMB[0].map((v, n) => lerp3(v, THUMB[1][n])),
       thumb = melt(0.05, rod(a, b, 0.135, 0.14), rod(b, c, 0.14, 0.15)),
-      palm = melt(0.14, ball(0, -0.02, 0, 0.385, mix(0.35, 0.31, t), mix(0.215, 0.27, t)), ball(-0.05, 0.17, 0, 0.27, 0.19, 0.205)),
-      solid = melt(mix(0.062, 0.022, t), palm, ...bones, thumb),
-      digits = melt(mix(0.062, 0.022, t), ...bones, thumb),
-      bowl = ball(0.01, mix(-0.05, 0, t), -0.31, 0.29, 0.275, 0.315);
-    // Scooped out with a soft lip.
+      palm = melt(0.1, ball(0, -0.02, 0, 0.385, mix(0.35, 0.31, t), mix(0.215, 0.27, t)), ball(-0.05, 0.17, 0, 0.27, 0.19, 0.205)),
+      // Pads around a shallow hollow, like a real palm: the ball of the thumb,
+      // the heel of the hand and a cushion under the fingers.
+      pads = melt(0.1, ball(-0.19, 0.02, -0.12, 0.15, 0.2, 0.125), ball(0.17, 0.06, -0.09, 0.14, 0.2, 0.125), ball(0.03, mix(-0.24, -0.2, t), -0.115, 0.27, 0.095, 0.1)),
+      digits = melt(mix(0.07, 0.022, t), ...bones, thumb),
+      bowl = ball(-0.01, -0.05, -0.375, 0.26, 0.235, 0.285);
+    // The hollow has no edge: it fades out into the pads.
     return (p) => {
-      const d = solid(p),
+      const d = palm(p),
         e = -bowl(p),
-        h = max(0.09 - abs(d - e), 0) / 0.09,
-        cut = max(d, e) + h * h * 0.09 * 0.25;
-      // The fingers and thumb lie in the bowl, so they are never cut away.
-      const own = digits(p),
-        j = max(0.05 - abs(cut - own), 0) / 0.05;
-      return min(cut, own) - j * j * 0.05 * 0.25;
+        h = max(0.2 - abs(d - e), 0) / 0.2,
+        cut = max(d, e) + h * h * 0.2 * 0.25,
+        q = pads(p),
+        w = max(0.11 - abs(cut - q), 0) / 0.11,
+        base = min(cut, q) - w * w * 0.11 * 0.25,
+        own = digits(p),
+        k = mix(0.075, 0.03, t),
+        j = max(k - abs(base - own), 0) / k;
+      return min(base, own) - j * j * k * 0.25;
     };
   };
   // Closing the hand flips through eight steps of the fold.
@@ -682,6 +703,19 @@ export function makeHero(tex) {
       eyeToCam.subVectors(c, m).normalize();
       glint.value.set(clamp((x.z > 0 ? -0.345 : -0.245) + 0.12 * eyeToCam.dot(x), -0.42, 0.42), clamp((x.z > 0 ? 0.42 : 0.28) + 0.2 * eyeToCam.dot(y), 0.1, 0.6));
     }
+  }
+  // Shade in the corners, with everything in its place on the sheet.
+  body.position.y = REST.bowl;
+  head.position.y = REST.head;
+  boots.forEach((b, n) => b.position.set((n ? 1 : -1) * REST.foot[0], 0, REST.foot[2]));
+  root.updateMatrixWorld(true);
+  const solid = [];
+  for (const g of [body, head, ...boots]) g.traverse((o) => o.isMesh && o !== horn && o !== air && solid.push(o));
+  bakeShade(solid, solid);
+  for (const { g } of hands) {
+    const [cuffs, mitts] = [g.children.filter((o) => o.name !== 'hand'), g.children.filter((o) => o.name === 'hand')];
+    for (const m of mitts) bakeShade([m, ...cuffs], [m]);
+    bakeShade([mitts[0], ...cuffs], cuffs);
   }
   return { root, body, head, boots, hands, horn, bendHorn, wind, glints, gaze, lid, smile, U };
 }

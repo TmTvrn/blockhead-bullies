@@ -21,7 +21,9 @@ Notes from the owner, December 24, 2026. A direction, not yet a go-ahead to rebu
 
 - **The bullies are worn metal toys.** Thick, glossy enamel over cast metal, chipped to bare steel along the edges, with scuffs, dents and a little rust. They get a few more polygons for narrow, rounded edges and stay blocky. Same faces, same colors. A stage can add its own touch, such as brass wind-up keys in the valley or bolted strips in the fortress.
 - **Very few things let light through them.** Subsurface scattering is saved for special parts. His horn is the first.
-- **His palms are hollow** like the inside of a bowl, with thick, jointed fingers that fold into them.
+- **His palms are soft pads around a shallow hollow,** with thick, jointed fingers that fold in.
+- **Every character carries every surface layer we can give it:** all of the table below, plus deep scratches, dings, dust, drips, water spots and rust.
+- **The finished bullies wait for the 8K pictures** asked for in [the layer request](../../assets/requests/pbr-8k/REQUEST.md).
 
 ## The look to match
 
