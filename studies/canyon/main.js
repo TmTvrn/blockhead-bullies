@@ -55,9 +55,9 @@ runStage({
   bullies: [
     { kind: 'saw', size: 1.25, turn: 0.45, leash: 3 },
     { kind: 'bomb', size: 0.64, turn: 0.35, leash: 6, pace: 2.6 },
-    { kind: 'walker', size: 1.95, turn: -0.2, leash: 3, pace: 1.2 },
+    { kind: 'walker', size: 1.74, turn: -0.2, leash: 3, pace: 1.2 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
-  lamps: { halo: 0.35 },
+  lamps: { halo: 0.18 },
   hold: true,
   after(c) {
     holdAll(c);
