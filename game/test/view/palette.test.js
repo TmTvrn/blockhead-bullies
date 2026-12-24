@@ -73,3 +73,14 @@ test('the small lettering on the results reads at 4.5 to 1', () => {
   const [hi, lo] = [light(NOTE.ink), light(NOTE.fill)].sort((a, b) => b - a);
   assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, `${((hi + 0.05) / (lo + 0.05)).toFixed(2)} to 1`);
 });
+
+// Acts one to three and the Isles. The last act's river is a glow in the night,
+// and act four is up above the clouds.
+test('no river, hill or rare district in the drop is lighter than a floor', () => {
+  const darkest = Math.min(...tops.map(([, c]) => c.L));
+  for (const look of ['meadow', 'row', 'works']) {
+    for (const k of ['river', 'hill', 'warm', 'light']) {
+      for (const c of [QUILT[look][k]].flat()) assert.ok(lab(c).L <= darkest, `${look} ${k} is L ${lab(c).L.toFixed(0)} against ${darkest.toFixed(0)}`);
+    }
+  }
+});
