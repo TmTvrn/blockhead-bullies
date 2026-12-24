@@ -44,3 +44,9 @@ pictures arrive, so spend no time on it, but pose them as in the picture.
 - `?still` stops the loop, and `window.<stage>` offers `pose()` and `shot(dt)` as in the valley.
   `node studies/shot.cjs <stage> out.png` takes a picture.
 - Report draws and triangles per quality, page errors, network requests, what is weak and what is untested.
+
+## Matching the picture, cell by cell
+
+`python3 studies/diff.py <picture> <ours> <folder> [cell]` lays our render over the picture: the difference in black and
+white, both outlines on top of each other, and a score for each of 48 cells. Render at 1536 by 1024 for it. Go through
+the cells from the top left, fix shape first, then light and color, and never let a finished cell get worse.
