@@ -7,6 +7,7 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 - **Done and playable:** Spring Valley from start to boss, Crash Isles, Bully City, Arcade, Practice, a trailer that plays itself and a full run to watch.
 - **Done: the screens.** [Design](game/docs/DESIGN.md) says how menus, HUD and cards are laid out, for every shape of window. Tests hold it.
 - **Open: the material of the world.** The owner finds that paper, dots and comic graphics bleed too much into the world. They stay in menus and in the entrances of the villains, where they are liked, and leave the world. The favourite so far is soft clay: soft is a friend, corners are a bully. There is a [look test](studies/clay-valley/README.md), and no go-ahead yet to rebuild the valley with it. **Ask before starting.**
+- **New direction: a toy world.** Hard, photoreal toy materials, no paper in the menus either. Notes in [Toy world](game/docs/TOY_WORLD.md). It is newer than the clay idea and what is called settled below, and the rebuild has no go-ahead yet.
 - **Set aside:** six approved Wave 5 characters, in [TODO.md](TODO.md).
 - **For testers:** CI keeps the built file of every push for 30 days ([how to get it](game/README.md#for-testers)). The title page shows which build it is. `npm run smoke` opens it in a headless browser; it does not judge the picture.
 - **Not checked yet:** a real phone, a real gamepad, frame rates on real machines, the sound by ear.
