@@ -4,6 +4,7 @@ import { makePoser } from '../common/pose.js';
 import { ray } from './place.js';
 import { BLADES, bladeTurn } from './toys.js';
 import { dress } from './toys-glow.js';
+import { makeMoment } from './hero-moment.js';
 
 const { him, loose } = makePoser(ray);
 export const HIM = {
@@ -28,7 +29,6 @@ export const HIM = {
     { at: [289, 943, 12.54], rot: [0, 0.75, 0], size: 1.01 },
   ],
 };
-if (typeof window !== 'undefined') Object.assign(window, { labHim: HIM });
 // The three were built in this moment (see toys.js): they only have to stand still, and Saw's blades to face the right way.
 const spin = new T.Quaternion(),
   un = new T.Quaternion(),
@@ -52,8 +52,18 @@ export function holdThem({ view, bullies, time, calm }) {
     link();
   }
 }
+let moment = null;
 export function holdAll(c) {
-  him(c, HIM, { bob: 0.02 });
+  const on = him(c, HIM, { bob: 0.02 }),
+    { hero } = c.pip;
+  // In the picture he is made of parts of their own (hero-*.js); his ordinary ones take over when somebody plays.
+  if (!moment) {
+    c.pip.root.parent.add((moment = makeMoment()).root);
+    // His own vinyl as glossy as in the picture, so that the change does not show.
+    hero.root.traverse((o) => ['skull', 'brow', 'boot'].includes(o.name) && Object.assign(o.material, { clearcoat: 1, roughness: 0.2 }));
+  }
+  moment.place(on, c.time, c.calm);
+  for (const o of [hero.head, hero.body, ...hero.boots, ...hero.hands.map((h) => h.g), ...hero.root.children.filter((q) => q.name === 'coil')]) o.visible = !on;
   holdThem(c);
 }
 export const letGo = loose;

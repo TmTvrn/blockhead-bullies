@@ -99,8 +99,7 @@ runStage({
   },
   pose({ pip, me, bullies }) {
     pip.reset();
-    for (let i = 0; i < 60; i++) pip.update(1 / 60, { x: 0, z: 0 }, []);
-    Object.assign(me, { turn: 1.1, still: false, flare: 0.3 });
+    Object.assign(me, { y: 0, air: false, turn: 1.1, still: false, flare: 0.3 });
     Object.assign(pip.S.stream, { x: 0.25 });
     Object.assign(pip.S.trailX, { x: 0 });
     for (const b of bullies) {
