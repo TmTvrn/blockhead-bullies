@@ -32,8 +32,11 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
   let attached = false;
   let raf = 0;
   let looked = false;
+  // Whether a pad was there the last time it was looked for.
+  let had = false;
 
-  const api = { read, release, attach, detach, onPause: null, get device() { return device; } };
+  // `onLost` hears that the pad he was playing with has gone.
+  const api = { read, release, attach, detach, onPause: null, onLost: null, get device() { return device; } };
 
   function use(next) {
     if (device === next) return;
@@ -48,8 +51,14 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
   const touch = touchRoot && makeTouch({ root: touchRoot, win, press, pause, use: () => use('touch') });
   const down = (action) => KEYS[action].some((code) => keys.has(code));
 
-  function pollPad() {
+  // `silent` only marks what is down, so that none of it counts as a press.
+  function pollPad(silent = false) {
     const g = plugged(win);
+    if (!silent) {
+      const lost = had && !g && device === 'pad';
+      had = !!g;
+      if (lost) api.onLost?.();
+    }
     lean.x = lean.y = 0;
     let active = false;
     if (g) {
@@ -74,7 +83,7 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
       const on = !!g && PAD[action].some((i) => pushed(g, i));
       const fresh = on && !does[action];
       does[action] = on;
-      if (!fresh) continue;
+      if (!fresh || silent) continue;
       if (action === 'pause') pause();
       else press(action);
     }
@@ -103,17 +112,22 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
     return out;
   }
 
+  // For a fresh start: after a page, a defeat or a restart. Presses not yet
+  // read are dropped, and whatever is physically held stays held, so he walks
+  // on. Buttons still down must not arrive again as new presses, or the A that
+  // chose "Resume" would also jump.
   function release() {
+    pollPad(true);
+    edge.jump = edge.hand = edge.clap = edge.any = false;
+  }
+
+  // When nothing can be trusted any more: what is let go out of sight is never
+  // heard of.
+  function clear() {
     keys.clear();
     mouse.clear();
     touch?.release();
-    // Buttons still physically down must not arrive again as new presses,
-    // or the A that chose "Resume" would also jump.
-    const cb = api.onPause;
-    api.onPause = null;
-    pollPad();
-    api.onPause = cb;
-    edge.jump = edge.hand = edge.clap = edge.any = false;
+    release();
   }
 
   function onKeyDown(e) {
@@ -130,7 +144,12 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
     if (!action) return;
     e.preventDefault();
     use('keys');
-    if (e.repeat) return;
+    // A direction still held after the window came back says so by repeating.
+    // A button does not: it has to be pressed again.
+    if (e.repeat) {
+      if (!(action in edge)) keys.add(code);
+      return;
+    }
     keys.add(code);
     press(action);
   }
@@ -162,14 +181,20 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
     listen(win, 'keydown', onKeyDown);
     listen(win, 'keyup', (e) => keys.delete(e.code));
     listen(win, 'mouseup', (e) => mouse.delete(e.button));
-    listen(win, 'blur', release);
-    if (touch) listen(win, 'pointerdown', touch.feel);
-    listen(doc, 'visibilitychange', () => doc.hidden && release());
+    listen(win, 'blur', clear);
+    if (touch) {
+      listen(win, 'pointerdown', touch.feel);
+      // A finger that lifts over a page, or anywhere else, must not stick.
+      listen(win, 'pointerup', touch.end);
+      listen(win, 'pointercancel', touch.end);
+    }
+    listen(doc, 'visibilitychange', () => doc.hidden && clear());
     for (const e of [canvas, touchRoot]) {
       listen(e, 'mousedown', onMouseDown);
       listen(e, 'contextmenu', (menu) => menu.preventDefault());
     }
-    release();
+    clear();
+    had = !!plugged(win);
     if (win.requestAnimationFrame) raf = win.requestAnimationFrame(watch);
   }
   function detach() {
@@ -178,7 +203,7 @@ export function makeControls({ canvas, touchRoot, win = globalThis.window }) {
     while (offs.length) offs.pop()();
     if (raf) win.cancelAnimationFrame(raf);
     raf = 0;
-    release();
+    clear();
     touch?.detach();
   }
   return api;

@@ -114,6 +114,7 @@ export function makeTouch({ root, win, press, pause, use }) {
 
   return {
     stick, holds, feel,
+    end: onEnd,
     // Touch screens replay taps as mouse events.
     recent: () => Date.now() - touched < 800,
     show: (on) => root.classList.toggle('on', on),

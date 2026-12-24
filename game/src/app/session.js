@@ -107,6 +107,8 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
       }
     },
     stop() {
+      // Nobody is at the buttons until he finds another way.
+      input.onLost = () => !show.watched && pause(true);
       show = null;
       director.stop();
       hud.trailer(null);

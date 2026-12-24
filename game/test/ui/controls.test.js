@@ -123,3 +123,58 @@ test('a page that may not use gamepads still plays', () => {
   assert.equal(input.read().jump, true);
   input.release();
 });
+
+test('movement still held carries on after a page or a restart, and buttons do not fire again', () => {
+  const { input, key, push, pad } = rig();
+  key('keydown', 'KeyD');
+  key('keydown', 'Space');
+  input.read();
+  input.release();
+  let r = input.read();
+  assert.deepEqual([r.x, r.jump, r.jumpHeld], [1, false, true]);
+  key('keyup', 'KeyD');
+  input.release();
+  assert.equal(input.read().x, 0, 'a key let go while a page was open does not stick');
+  key('keyup', 'Space');
+  pad.axes[0] = -1;
+  push(2);
+  input.read();
+  input.release();
+  r = input.read();
+  assert.deepEqual([r.x, r.hand, r.handHeld], [-1, false, true]);
+});
+
+test('after the window was away a held direction comes back by repeating, a button does not', () => {
+  const { input, key, win } = rig();
+  key('keydown', 'KeyA');
+  key('keydown', 'KeyV');
+  win.dispatchEvent(event('blur'));
+  key('keydown', 'KeyA', { repeat: true });
+  key('keydown', 'KeyV', { repeat: true });
+  const r = input.read();
+  assert.deepEqual([r.x, r.hand, r.handHeld], [-1, false, false]);
+});
+
+test('losing the pad he plays with is reported once, losing an idle one is not', () => {
+  const { input, pad, push, key } = rig();
+  let lost = 0;
+  input.onLost = () => lost++;
+  input.read();
+  pad.connected = false;
+  input.read();
+  assert.equal(lost, 0, 'it was never used');
+  pad.connected = true;
+  push(0);
+  input.read();
+  input.release();
+  pad.connected = false;
+  input.read();
+  input.read();
+  assert.equal(lost, 1);
+  pad.connected = true;
+  input.read();
+  key('keydown', 'Space');
+  pad.connected = false;
+  input.read();
+  assert.equal(lost, 1, 'the keyboard was in use');
+});
