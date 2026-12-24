@@ -35,7 +35,7 @@ Where a thing has a game side and a picture side, both have the same name: `game
 
 `Stage.tick` in `game/stage.js` is a table of contents. Each line is a system with a file of its own in `game/systems/`, `game/hero/`, `game/hums/` or `game/camera/`. The methods below it are what a bully or a rule may ask the stage for: `hurt`, `launch`, `emit`, `mayAttack`, `near`.
 
-**Events** are how the game tells the world. `stage.emit({ type: 'land', x, y, z, power })` and nothing more. Effects, sounds, HUD, trailer and flow each take what they care about. A test plays the game and reports an event that nobody shows or nobody hears.
+**Events** are how the game tells the world. `stage.emit({ type: 'land', x, y, z, power })` and nothing more. Effects, sounds, HUD, trailer and flow each take what they care about. Two tests read the source rather than play it: one reports an event written out in `game/` that has no effect or no sound, the other a name that `app/` or a camera waits for and the game never says.
 
 **Tables, not chains of ifs.** Wherever there are kinds of something, there is one table with one line per kind. Adding means a file and a line.
 
@@ -99,7 +99,7 @@ An object with `{ root, update(stage, t, dt) }` and, if it needs them, `bind`, `
 
 Aim: at most 190 draw calls and 300,000 triangles in a frame, shadows included. At the bells where we counted, the most was 114 calls and 185,000 triangles, at the start of Bully City. What keeps it there:
 
-- **One paint.** Colour sits in the corners of the shapes, so nearly everything shares a material. No textures on the world, no shaders of our own.
+- **One paint.** Colour sits in the corners of the shapes, so nearly everything shares a material. There are exceptions. The land also wears a pattern texture, computed in code (`view/land/print.js`), and posters are printed onto the bullies' walls. Marbles, the rope ring, the see-through steel and the city skyline have custom shaders. For the Roblox port the see-through steel and the rope ring need rewriting, and the rest have simpler stand-ins.
 - **Few, large batches.** The land and the iron are a handful of draws. Each block in a batch is still left out by itself when the camera or the sun cannot see it.
 - **Far things sleep.** Bullies, things and Hums beyond their range are neither calculated nor drawn. A cable asks a box before it asks its own curve.
 - **Nothing new in a frame.** Whatever runs every frame writes into objects it already has.

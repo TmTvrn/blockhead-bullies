@@ -31,7 +31,7 @@ They live in `src/core/palette.js` and are never mixed.
 
 That is how everything gets to stand out without everything shouting: big quiet areas, a few loud things, and each loud colour belongs to somebody. What you stand on is light, what lies below is dark, and a pale rim runs along every edge you can fall off. Light and sky change from act to act. The colours of the land do not.
 
-No textures and no special shaders. Colour is stored in the corners of the shapes, so the look can move to Roblox.
+Colour is stored in the corners of the shapes, so the look can move to Roblox. Not all of it is that simple: the land has a computed pattern texture, and marbles, the rope ring, the see-through steel and the city skyline use custom shaders. The see-through steel and the rope ring need rewriting there, and the rest have simpler stand-ins.
 
 ## Pip
 

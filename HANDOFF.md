@@ -19,7 +19,7 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 - **Rule for design.** Round is home, straight is theirs, pink helps.
 - **Rule for music.** Modes, and never C major.
 - **Rule for villains.** Light-hearted. Nobody gets hurt for real.
-- **Next.** Put it in front of people, on a phone and with the sound on. Watch where they stop and what they miss. Then the Roblox port: the look needs no special shaders and no textures, so it should travel.
+- **Next.** Put it in front of people, on a phone and with the sound on. Watch where they stop and what they miss. Then the Roblox port: most of the look is colour on shapes and should travel. The land has a computed pattern texture, and marbles, the rope ring, the see-through steel and the city skyline use custom shaders. The see-through steel and the rope ring need rewriting there, and the rest have simpler stand-ins.
 
 The sections below are the original art bible. They still describe the bullies. The player, camera, environment and format questions in them have since been answered above. King Vertex used to be called the Vertex Bruiser.
 
