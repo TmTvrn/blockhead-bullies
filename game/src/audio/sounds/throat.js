@@ -5,7 +5,7 @@
 //   b breath all along, k grit, nz through the nose, quiet = breath only,
 //   on = a consonant: p t k s
 import { ease, mix } from '../../core/math.js';
-import { Filter, finish, seeded, semis } from './signal.js';
+import { drain, Filter, finish, seeded, semis } from './signal.js';
 
 const RATE = 24000;
 const TAU = Math.PI * 2;
@@ -24,14 +24,18 @@ const along = (path, x) => {
   return path.length < 2 ? path[0] : mix(path[i], path[i + 1], ease(k));
 };
 
-export function sing(who, line, seed = 1, level = 0.12) {
+export const sing = (who, line, seed, level) => drain(singing(who, line, seed, level));
+
+// The same, stopping for breath now and then, see signal.js.
+export function* singing(who, line, seed = 1, level = 0.12) {
   const roll = seeded(seed);
   const plan = rehearse(who, line);
-  const out = voice(who, plan, roll);
+  yield;
+  const out = yield* voice(who, plan, roll);
   let top = 1e-6;
   for (let i = 0; i < out.length; i++) top = Math.max(top, Math.abs(out[i]));
   for (const p of plan.pops) pop(out, p, who.size ?? 1, top, roll);
-  return finish(out, RATE, level, who.drive ?? 1.3, 0.78, 0.35);
+  return yield* finish(out, RATE, level, who.drive ?? 1.3, 0.78, 0.35);
 }
 
 // The whole line on paper: where pitch, mouth and breath are at every millisecond.
@@ -81,13 +85,30 @@ function rehearse({ breath = 0.06, grit = 0, vib = 0, nasal = 0 }, line) {
 }
 
 // The voice itself. This runs for every sample, twice over for the pulse.
-function voice({ f0, size = 1, tilt = 2600, vibRate = 6, oq = 0.62 }, { ms, pitch, voiced, breathy, rough, nose, wave, F }, roll) {
-  const out = new Float32Array(ms * STEP);
-  const now = [F[0][0], F[1][0], F[2][0]];
-  const B = [0, 0, 0, 0, 0], C = [0, 0, 0, 0, 0], A = [0, 0, 0, 0, 0], y1 = [0, 0, 0, 0, 0], y2 = [0, 0, 0, 0, 0];
-  let p = pitch[0], ph = 0, beat = 0, soft = 0, wob = 0, drift = 0, purr = 0, odd = 1, av = 0, ah = 0, nzl = 0, pre = 0, spin = roll() * TAU;
-  const roof = 1 - Math.exp(-TAU * tilt / (RATE * 2));
-  for (let m = 0; m < ms; m++) {
+function* voice({ f0, size = 1, tilt = 2600, vibRate = 6, oq = 0.62 }, plan, roll) {
+  const { ms, pitch, F } = plan;
+  const five = () => [0, 0, 0, 0, 0];
+  const throat = {
+    ...plan, f0, size, vibRate, oq, roll,
+    roof: 1 - Math.exp(-TAU * tilt / (RATE * 2)),
+    out: new Float32Array(ms * STEP),
+    now: [F[0][0], F[1][0], F[2][0]],
+    B: five(), C: five(), A: five(), y1: five(), y2: five(),
+    // What carries over: p, ph, beat, soft, wob, drift, purr, odd, av, ah, nzl, pre, spin.
+    kept: new Float64Array([pitch[0], 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, roll() * TAU]),
+  };
+  // Thirty-two milliseconds of voice at a time.
+  for (let m = 0; m < ms; m += 32) {
+    stretch(throat, m, Math.min(ms, m + 32));
+    yield;
+  }
+  return throat.out;
+}
+
+function stretch({ f0, size, vibRate, oq, roll, roof, out, now, B, C, A, y1, y2, kept, pitch, voiced, breathy, rough, nose, wave, F }, from, to) {
+  let p = kept[0], ph = kept[1], beat = kept[2], soft = kept[3], wob = kept[4], drift = kept[5], purr = kept[6];
+  let odd = kept[7], av = kept[8], ah = kept[9], nzl = kept[10], pre = kept[11], spin = kept[12];
+  for (let m = from; m < to; m++) {
     p += 0.12 * (pitch[m] - p);
     drift += 0.06 * ((roll() * 2 - 1) - drift);
     spin += TAU * vibRate / 1000;
@@ -138,7 +159,8 @@ function voice({ f0, size = 1, tilt = 2600, vibRate = 6, oq = 0.62 }, { ms, pitc
       out[m * STEP + i] = bright * (1 - 0.3 * nzl) + v * 0.22 * nzl;
     }
   }
-  return out;
+  kept[0] = p; kept[1] = ph; kept[2] = beat; kept[3] = soft; kept[4] = wob; kept[5] = drift; kept[6] = purr;
+  kept[7] = odd; kept[8] = av; kept[9] = ah; kept[10] = nzl; kept[11] = pre; kept[12] = spin;
 }
 
 // A consonant: a puff of noise where the lips or the tongue let go.

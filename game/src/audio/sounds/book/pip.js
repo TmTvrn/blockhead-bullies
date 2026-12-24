@@ -13,7 +13,7 @@ const GROUND = {
 };
 const grounds = {};
 for (const [name, build] of Object.entries(GROUND)) {
-  grounds[`step:${name}`] = [0.028, 0.16, 6, (k) => { build(k, 0); k.data.forEach((v, i, d) => { d[i] = v * Math.exp(-i / 1500); }); }];
+  grounds[`step:${name}`] = [0.028, 0.16, 6, (k) => { build(k, 0); k.die(1500); }];
   grounds[`land:${name}:soft`] = [0.075, 0.4, 4, (k) => build(k, 0.35)];
   grounds[`land:${name}:hard`] = [0.14, 0.7, 3, (k) => { build(k, 1); kick(k, 0, 0.5, 1.1); }];
 }

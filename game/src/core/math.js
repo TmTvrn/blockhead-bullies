@@ -26,10 +26,14 @@ export const wrapAngle = (a) => atan2(sin(a), cos(a));
 // seed to a start keeps its own numbers.
 export function dice(start) {
   let a = start | 0;
-  return () => {
+  const roll = () => {
     a = (a + 0x6d2b79f5) | 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  // Where the dice are, so that work done in slices can pick up where it was.
+  roll.mark = () => a;
+  roll.back = (mark) => { a = mark; };
+  return roll;
 }

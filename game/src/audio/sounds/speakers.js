@@ -1,7 +1,7 @@
 // Who sounds like what, and what they have to say about it. No words.
 import { mix } from '../../core/math.js';
 import { salt, seeded } from './signal.js';
-import { sing } from './throat.js';
+import { singing } from './throat.js';
 
 // f0 is where a voice sits, size how small the head is, tilt how bright. The
 // chance in a line comes from the speaker's name, or from `seed`.
@@ -230,10 +230,11 @@ export function moodsOf(who) {
 
 const write = (who, mood) => own[who]?.[mood] ?? (moodsOf(who).includes(mood) ? crew[mood] : null);
 
+// The steps of one voice line (see signal.js), or null if nobody says that.
 export function utter(who, mood, variant = 0) {
   const w = SPEAKERS[who];
   const line = w && write(who, mood);
   if (!line) return null;
   const seed = salt(mood, 31, 99991, w.seed ?? salt(who, 31, 99991, 7)) * 8 + variant;
-  return sing(w, line(seeded(seed), w), seed, LEVEL[mood] ?? 0.12);
+  return singing(w, line(seeded(seed), w), seed, LEVEL[mood] ?? 0.12);
 }

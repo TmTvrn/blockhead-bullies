@@ -1,7 +1,7 @@
 // The foley bench: struck things, moving air, stretched things. Every take is
 // built from a seed, so one recipe gives as many different takes as we ask for.
 import { mix } from '../../core/math.js';
-import { ear, Filter, finish, seeded, semis } from './signal.js';
+import { chunks, drain, ear, Filter, finish, seeded, semis } from './signal.js';
 
 const RATE = 32000;
 const TAU = Math.PI * 2;
@@ -27,13 +27,59 @@ function sine(x) {
   return TURN[i] + (TURN[i + 1] - TURN[i]) * (at - i);
 }
 
+// Thrown to leave a recipe when the slice is used up.
+export const LATER = Symbol('later');
+
+// A recipe may be made in slices. It is then run again from the top for every
+// slice: the steps it has already taken are passed over, with the dice set back
+// to where they left them, and the one half done carries on.
 export class Take {
   // Decoded recordings, name -> { data, rate }. The bench works without them.
   static clips = null;
 
+  // When this slice is up, on performance.now()'s clock.
+  until = Infinity;
+  #marks = []; // the dice after each step taken
+  #next = 0;
+  #half = null;
+
   constructor(seconds, seed = 1) {
     this.data = new Float32Array(Math.ceil(seconds * RATE));
     this.roll = seeded(seed);
+    this.seed = this.roll.mark();
+  }
+
+  // From the top of the recipe again.
+  again(until) {
+    this.until = until;
+    this.#next = 0;
+    this.roll.back(this.seed);
+    return this;
+  }
+
+  // One step of a recipe: everything that touches the samples goes through here.
+  step(begin) {
+    if (this.until === Infinity) return drain(begin()) ?? this;
+    const at = this.#next++;
+    if (at < this.#marks.length) {
+      this.roll.back(this.#marks[at]);
+      return this;
+    }
+    if (this.#half) this.roll.back(this.#half.mark);
+    else this.#half = { steps: begin() };
+    const { steps } = this.#half;
+    for (;;) {
+      const s = steps.next();
+      if (s.done) {
+        this.#half = null;
+        this.#marks.push(this.roll.mark());
+        return s.value ?? this;
+      }
+      if (performance.now() >= this.until) {
+        this.#half.mark = this.roll.mark();
+        throw LATER;
+      }
+    }
   }
 
   rnd(a, b) {
@@ -46,7 +92,11 @@ export class Take {
   }
 
   // A pitched sweep. `bend` is how fast it gets from `from` to `to`.
-  tone(t, from, to, dur, gain, { attack = 0.002, decay = 3, bend = 0, vib = 0, vibRate = 7, partials = [1], fm = 0, ratio = 2 } = {}) {
+  tone(...a) {
+    return this.step(() => this.toneSteps(...a));
+  }
+
+  *toneSteps(t, from, to, dur, gain, { attack = 0.002, decay = 3, bend = 0, vib = 0, vibRate = 7, partials = [1], fm = 0, ratio = 2 } = {}) {
     const start = Math.round(t * RATE);
     const n = Math.min(Math.round(dur * RATE), this.data.length - start);
     const rel = Math.min(n * 0.4, 0.03 * RATE);
@@ -56,23 +106,31 @@ export class Take {
     // What falls evenly is multiplied along. This runs millions of times.
     const glide = (to / from) ** (1 / (dur * RATE)), fade = Math.exp(-decay / (dur * RATE));
     let even = from, body = 1;
-    for (let i = 0; i < n; i++) {
-      const s = i / RATE;
-      let f = bend ? from * (to / from) ** (1 - Math.exp(-s / bend)) : even;
-      even *= glide;
-      if (vib) f *= 1 + vib * sine((w += vibRate / RATE));
-      ph += f / RATE;
-      let v = 0;
-      if (fm) v = norm * gain * Math.sin(TAU * ph + fm * Math.exp((-4 * s) / dur) * Math.sin(TAU * ph * ratio));
-      else for (const [g, k] of heard) if (f * k < 14000) v += g * sine(ph * k);
-      this.data[start + i] += v * body * Math.min(1, s / attack) * Math.min(1, (n - i) / rel);
-      body *= fade;
-    }
-    return this;
+    const data = this.data;
+    yield* chunks(0, n, (i, stop) => {
+      let e = even, b = body, p = ph, q = w;
+      for (; i < stop; i++) {
+        const s = i / RATE;
+        let f = bend ? from * (to / from) ** (1 - Math.exp(-s / bend)) : e;
+        e *= glide;
+        if (vib) f *= 1 + vib * sine((q += vibRate / RATE));
+        p += f / RATE;
+        let v = 0;
+        if (fm) v = norm * gain * Math.sin(TAU * p + fm * Math.exp((-4 * s) / dur) * Math.sin(TAU * p * ratio));
+        else for (const [g, k] of heard) if (f * k < 14000) v += g * sine(p * k);
+        data[start + i] += v * b * Math.min(1, s / attack) * Math.min(1, (n - i) / rel);
+        b *= fade;
+      }
+      even = e; body = b; ph = p; w = q;
+    });
   }
 
   // Something solid gets knocked. `hard` tips the balance to the upper modes.
-  struck(t, f, kind, gain, { hard = 1, ring = 1, spread = 0.03 } = {}) {
+  struck(...a) {
+    return this.step(() => this.struckSteps(...a));
+  }
+
+  *struckSteps(t, f, kind, gain, { hard = 1, ring = 1, spread = 0.03 } = {}) {
     const start = Math.round(t * RATE);
     for (const [ratio, g, tail] of MODES[kind]) {
       const w = TAU * this.near(f * ratio, ratio === 1 ? 0 : spread) / RATE;
@@ -83,55 +141,88 @@ export class Take {
       // A ringing filter is a sine that dies on its own, and costs a fifth.
       const a = Math.exp(-1 / life), b = 2 * a * Math.cos(w), c = -a * a;
       let y1 = a * Math.sin(w), y2 = 0;
-      for (let i = 1; i < n; i++) {
-        this.data[start + i] += amp * y1 * (i < 12 ? i / 12 : 1);
-        const y = b * y1 + c * y2;
-        y2 = y1;
-        y1 = y;
-      }
+      const data = this.data;
+      yield* chunks(1, n, (i, stop) => {
+        let p = y1, q = y2;
+        for (; i < stop; i++) {
+          data[start + i] += amp * p * (i < 12 ? i / 12 : 1);
+          const y = b * p + c * q;
+          q = p;
+          p = y;
+        }
+        y1 = p; y2 = q;
+      });
     }
-    return this;
   }
 
   // Air, cloth, dust, sparks. `path` is the filter's journey in hertz.
-  air(t, dur, gain, path, { q = 1, type = 'band', attack = 0.002, decay = 3, flutter = 0, rate = 20, rough = 0 } = {}) {
+  air(...a) {
+    return this.step(() => this.airSteps(...a));
+  }
+
+  *airSteps(t, dur, gain, path, { q = 1, type = 'band', attack = 0.002, decay = 3, flutter = 0, rate = 20, rough = 0 } = {}) {
     const start = Math.round(t * RATE);
     const n = Math.min(Math.round(dur * RATE), this.data.length - start);
     const rel = Math.min(n * 0.4, 0.05 * RATE);
     const hops = path.length - 1;
     const filter = new Filter(), damp = 1 / q;
     let lump = 1, to = 1;
-    for (let i = 0; i < n; i++) {
-      const s = i / RATE;
-      const x = i / n;
-      if (i % 16 === 0) {
-        const at = x * hops, j = Math.min(hops - 1, Math.floor(at));
-        const f = hops ? path[j] * (path[j + 1] / path[j]) ** (at - j) : path[0];
-        filter.tune(Math.min(f, 13500), RATE, damp);
-        if (rough && this.roll() < 0.1) to = 1 - rough * this.roll();
-        lump += 0.3 * (to - lump);
+    const data = this.data, roll = this.roll;
+    yield* chunks(0, n, (i, stop) => {
+      let l = lump, g = to;
+      for (; i < stop; i++) {
+        const s = i / RATE;
+        const x = i / n;
+        if (i % 16 === 0) {
+          const at = x * hops, j = Math.min(hops - 1, Math.floor(at));
+          const f = hops ? path[j] * (path[j + 1] / path[j]) ** (at - j) : path[0];
+          filter.tune(Math.min(f, 13500), RATE, damp);
+          if (rough && roll() < 0.1) g = 1 - rough * roll();
+          l += 0.3 * (g - l);
+        }
+        filter.run(roll() * 2 - 1);
+        const v = type === 'band' ? filter.band * damp : filter[type];
+        const beat = flutter ? 1 - flutter * (0.5 + 0.5 * Math.sin(TAU * rate * s)) : 1;
+        data[start + i] += v * gain * l * beat * Math.min(1, s / attack) * Math.exp(-decay * x) * Math.min(1, (n - i) / rel);
       }
-      filter.run(this.roll() * 2 - 1);
-      const v = type === 'band' ? filter.band * damp : filter[type];
-      const beat = flutter ? 1 - flutter * (0.5 + 0.5 * Math.sin(TAU * rate * s)) : 1;
-      this.data[start + i] += v * gain * lump * beat * Math.min(1, s / attack) * Math.exp(-decay * x) * Math.min(1, (n - i) / rel);
-    }
-    return this;
+      lump = l; to = g;
+    });
   }
 
   // A piece of a real recording, at any speed.
-  clip(t, name, gain, speed = 1, { from = 0, dur = Infinity, tail = 0 } = {}) {
+  clip(...a) {
+    return this.step(() => this.clipSteps(...a));
+  }
+
+  *clipSteps(t, name, gain, speed = 1, { from = 0, dur = Infinity, tail = 0 } = {}) {
     const real = Take.clips?.[name];
-    if (!real) return this;
+    if (!real) return;
     const start = Math.round(t * RATE), step = speed * real.rate / RATE;
     const n = Math.min(Math.round(dur * RATE), Math.floor((real.data.length - 2 - from * real.rate) / step), this.data.length - start);
     const rel = Math.min(n * 0.3, 0.02 * RATE);
-    for (let i = 0, at = from * real.rate; i < n; i++, at += step) {
-      const j = Math.floor(at), x = at - j;
-      const v = real.data[j] + (real.data[j + 1] - real.data[j]) * x;
-      this.data[start + i] += v * gain * (tail ? Math.exp(-i / (tail * RATE)) : 1) * Math.min(1, (n - i) / rel);
-    }
-    return this;
+    const data = this.data, first = from * real.rate;
+    let at = first;
+    yield* chunks(0, n, (i, stop) => {
+      let p = at;
+      for (; i < stop; i++, p += step) {
+        const j = Math.floor(p), x = p - j;
+        const v = real.data[j] + (real.data[j + 1] - real.data[j]) * x;
+        data[start + i] += v * gain * (tail ? Math.exp(-i / (tail * RATE)) : 1) * Math.min(1, (n - i) / rel);
+      }
+      at = p;
+    });
+  }
+
+  // Dies away from the start, `samples` to fall to about a third.
+  die(samples) {
+    return this.step(() => this.dieSteps(samples));
+  }
+
+  *dieSteps(samples) {
+    const d = this.data;
+    yield* chunks(0, d.length, (i, stop) => {
+      for (; i < stop; i++) d[i] *= Math.exp(-i / samples);
+    });
   }
 
   // The weight behind a knock: a drum skin that drops in pitch at once.
@@ -170,25 +261,36 @@ export class Take {
     return this;
   }
 
-  echo(delay, gain, dull = 0.4, times = 3) {
+  echo(...a) {
+    return this.step(() => this.echoSteps(...a));
+  }
+
+  *echoSteps(delay, gain, dull = 0.4, times = 3) {
     const n = Math.round(delay * RATE);
     let low = 0;
     const d = this.data;
     const wet = new Float32Array(d.length);
-    for (let i = n; i < d.length; i++) {
-      low += dull * (d[i - n] + (times > 1 ? wet[i - n] : 0) - low);
-      wet[i] = low * gain;
-    }
+    yield* chunks(n, d.length, (i, stop) => {
+      let l = low;
+      for (; i < stop; i++) {
+        l += dull * (d[i - n] + (times > 1 ? wet[i - n] : 0) - l);
+        wet[i] = l * gain;
+      }
+      low = l;
+    });
     for (let i = 0; i < d.length; i++) d[i] += wet[i];
-    return this;
   }
 
   done(level, { drive = 1.6, peak = 0.8, air = 1 } = {}) {
-    return finish(this.data, RATE, level, drive, peak, air);
+    return this.step(() => finish(this.data, RATE, level, drive, peak, air));
   }
 
   // A bed without a seam: the end melts into the beginning.
   loop(level, overlap = 0.5) {
+    return this.step(() => this.loopSteps(level, overlap));
+  }
+
+  *loopSteps(level, overlap) {
     const n = Math.round(overlap * RATE);
     const len = this.data.length - n;
     const out = this.data.slice(0, len);
@@ -197,12 +299,18 @@ export class Take {
       out[i] = out[i] * Math.sqrt(x) + this.data[len + i] * Math.sqrt(1 - x);
     }
     let sum = 0, low = 0;
-    for (let i = 0; i < len; i++) {
-      low += EAR * (out[i] - low);
-      sum += (out[i] - low) ** 2;
-    }
+    yield* chunks(0, len, (i, stop) => {
+      let l = low, s = sum;
+      for (; i < stop; i++) {
+        l += EAR * (out[i] - l);
+        s += (out[i] - l) ** 2;
+      }
+      low = l; sum = s;
+    });
     const scale = level / Math.sqrt(sum / len + 1e-12);
-    for (let i = 0; i < len; i++) out[i] = Math.tanh(out[i] * scale);
+    yield* chunks(0, len, (i, stop) => {
+      for (; i < stop; i++) out[i] = Math.tanh(out[i] * scale);
+    });
     return { data: out, rate: RATE, loop: true };
   }
 }

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeAudio } from '../../src/audio/audio.js';
 import { makeDesk } from '../../src/audio/desk.js';
+import { LOOPS } from '../../src/audio/sounds/book.js';
+import { making, take } from '../../src/audio/sounds/takes.js';
 
 // Just enough of a browser to plug things into.
 const param = () => ({ value: 0, set: [], setTargetAtTime(v) { this.value = v; this.set.push(v); }, setValueAtTime() {}, cancelScheduledValues() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
@@ -80,4 +82,16 @@ test('big moments reach the band as well as the sounds', () => {
   desk.pause(true);
   desk.pause(false);
   desk.dispose();
+});
+
+test('a slow sound can be made a little at a time and comes out the same', () => {
+  // One of each way of making a sound: struck, rubbed, sung, echoed, looped.
+  for (const name of ['pit:long', 'raspberry', 'step:land', 'far:groan', 'voice:oom:yawn', Object.keys(LOOPS)[0]]) {
+    const job = making(name, 0);
+    let slices = 1, made;
+    // A deadline that has always passed: one breath of work at a time.
+    while (!(made = job(0))) assert.ok(++slices < 1e5, `${name} never ends`);
+    assert.ok(slices > 3, `${name} is made in ${slices} goes`);
+    assert.deepEqual(made, take(name, 0), name);
+  }
 });
