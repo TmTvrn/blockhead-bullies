@@ -9,10 +9,12 @@
 //   bullies: [{ kind, size, turn, leash, pace }],
 //   mist(shader), dust, splash, chips,               haze for the bullies, colors of bits
 //   pose({ pip, me, bullies, place, calm }),         the moment of the picture
+//   hold, after({ pip, view, bullies, time, ... }),   hold him in that moment until somebody plays; last change to a frame
 // })
 import * as T from 'three';
 import { loadPictures } from '../hero/surface.js';
 import { makeBully } from '../valley/bullies.js';
+import { lightLamps } from './lamps.js';
 import { makePip } from '../valley/pip.js';
 
 const { sin, cos, min, max, abs, PI, exp, hypot, atan2, tan, atan } = Math;
@@ -69,6 +71,7 @@ const chipPicture = async () => {
   const bullies = cfg.bullies.map((b) => {
     const toy = makeBully(b.kind, chipTex, cfg.mist),
       home = b.home ?? place.homes[b.kind];
+    if (b.kind === 'walker') lightLamps(toy, cfg.lamps);
     toy.root.scale.setScalar(b.size);
     scene.add(toy.root);
     const s = { ...b, toy, home, x: home.x, y: home.y, z: home.z, vx: 0, vz: 0, vy: 0, first: b.turn, face: b.turn, hop: -1, r: toy.wide * b.size, tall: toy.tall * b.size, hits: 0, t: Math.random() * 5 };
@@ -394,6 +397,7 @@ const chipPicture = async () => {
   const home = () => {
     pip.reset();
     Object.assign(view, { opening: true, yaw: PI, x: me.x, y: me.y, z: me.z });
+    if (cfg.hold) cfg.pose({ pip, me, bullies, place, calm });
     me.turn = PI;
     $('picture').setAttribute('aria-pressed', 'true');
   };
@@ -502,14 +506,16 @@ const chipPicture = async () => {
     const p = (place.pads ?? []).find((o) => o.g === me.floor && !me.air);
     if (p) p.load = true;
     place.update(dt, time, calm, me);
-    for (const b of bullies) mind(b, dt);
-    pip.update(dt, want, bullies.filter((b) => b.hop < 0).map((b) => b.block));
+    if (!(view.opening && cfg.hold)) for (const b of bullies) mind(b, dt);
+    else for (const b of bullies) b.toy.update(dt, 0, calm);
+// Until somebody plays, a stage may hold him in the pose of its picture.
+    if (!(view.opening && cfg.hold)) pip.update(dt, want, bullies.filter((b) => b.hop < 0).map((b) => b.block));
     moveBits(dt);
   }
   const draw = (dt) => {
     eyes(dt);
     pip.pose(camera);
-    cfg.after?.({ pip, me, view });
+    cfg.after?.({ pip, me, view, bullies, camera, time, calm });
     render();
   };
   window[cfg.name] = {
@@ -543,6 +549,7 @@ const chipPicture = async () => {
       return [renderer.info.render.calls, renderer.info.render.triangles];
     },
   };
+  if (cfg.hold && view.opening) cfg.pose({ pip, me, bullies, place, calm });
   document.body.classList.add('ready');
   if (still) return;
   // It starts in mid-stride, like the picture, and settles.

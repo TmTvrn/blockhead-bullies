@@ -319,6 +319,7 @@ export function makePip(tex, place, calm) {
   reset();
   return {
     root,
+    hero,
     me,
     S,
     events,

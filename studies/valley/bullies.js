@@ -362,6 +362,7 @@ export function makeBully(kind, chips, mist) {
   return {
     kind,
     root,
+    J,
     skin,
     S,
     me,

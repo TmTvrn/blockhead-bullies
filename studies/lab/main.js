@@ -5,6 +5,7 @@ import { runStage } from '../common/stage.js';
 import { HOMES, SHOT } from './place.js';
 import { buildLab } from './build.js';
 import { mist } from './mist.js';
+import { holdHim, holdThem, letGo } from './pose.js';
 
 // What shiny things reflect: a dark violet hall, a white lamp above, green from the slime.
 function hall() {
@@ -47,18 +48,26 @@ runStage({
       front = new T.DirectionalLight('#dfe2ff', 1.1);
     front.position.set(-5, 6, 9);
     scene.add(fill, front);
-    return { sun, from: new T.Vector3(-0.22, 1, -0.12) };
+    return { sun, from: new T.Vector3(0.12, 1, 0.5) };
   },
   build: buildLab,
   bullies: [
-    { kind: 'saw', size: 0.92, turn: 0.32, leash: 2 },
-    { kind: 'bomb', size: 1.0, turn: -0.42, leash: 4, pace: 1.5 },
-    { kind: 'walker', size: 1.5, turn: -0.12, leash: 3, pace: 1 },
+    { kind: 'saw', size: 0.86, turn: 0.32, leash: 2 },
+    { kind: 'bomb', size: 0.78, turn: -0.42, leash: 4, pace: 1.5 },
+    { kind: 'walker', size: 1.42, turn: -0.3, leash: 3, pace: 1 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
+  hold: true,
+  after(c) {
+    holdHim(c);
+    holdThem(c);
+    letGo(c);
+    if (!c.view.opening) c.me.still = false;
+  },
   pose({ pip, me, bullies }) {
     pip.reset();
     for (let i = 0; i < 60; i++) pip.update(1 / 60, { x: 0, z: 0 }, []);
-    me.turn = 0.35;
+    Object.assign(me, { turn: 0.42, still: true, y: 0.9 });
+    pip.S.head.x = 0.4;
     for (const b of bullies) {
       Object.assign(b, { x: b.home.x, y: b.home.y, z: b.home.z, face: b.first, t: 0 });
       for (let i = 0; i < 80; i++) b.toy.update(1 / 60, 0, false);
