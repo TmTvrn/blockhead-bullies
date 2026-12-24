@@ -11,7 +11,8 @@ export function buildCanyon(ctx) {
     c = { ...ctx, mist },
     track = makeTrack(c),
     cars = makeCars(c),
-    parts = [track, makeCanyon(c), cars],
+    rock = makeCanyon(c),
+    parts = [track, rock, cars],
     at = { h: 0, floor: null, water: false };
   for (const p of parts) root.add(p.root);
   // The road paints the shadows of both cars itself (track.cast).
@@ -20,6 +21,8 @@ export function buildCanyon(ctx) {
   return {
     root,
     cars,
+    // Rocks the camera must not end up behind.
+    walls: rock.root.children.filter((o) => o.isMesh && !o.isInstancedMesh && o.castShadow),
     track,
     // On wheels he is faster than on foot, and slides through the bends.
     fast: 2.1,

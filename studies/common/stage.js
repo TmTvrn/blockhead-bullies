@@ -274,7 +274,10 @@ const chipPicture = async () => {
     Q0 = new T.Quaternion().setFromEuler(new T.Euler(-SHOT.pitch, 0, 0)),
     P1 = new T.Vector3(),
     look = new T.Vector3(),
-    probe = new T.PerspectiveCamera();
+    probe = new T.PerspectiveCamera(),
+    beam = new T.Raycaster(),
+    chest = new T.Vector3();
+  let clear = 1; // how much of the way back to the camera is free
   Object.assign(view, { x: me.x, y: me.y, z: me.z });
   function lens(aspect) {
     const f = 2 * atan(SHOT.h / 2 / SHOT.f);
@@ -301,6 +304,17 @@ const chipPicture = async () => {
     look.set(view.x + sin(view.yaw) * 3.2, view.y + 2.3, view.z + cos(view.yaw) * 3.2);
     P1.set(look.x - sin(view.yaw) * (c + 3.2), look.y + sin(view.pitch) * view.far, look.z - cos(view.yaw) * (c + 3.2));
     P1.y = max(P1.y, place.stand(P1.x, P1.z).h + 1.1);
+    // Something big between him and the camera (place.walls): come closer at once, go back slowly.
+    if (place.walls && !view.opening) {
+      chest.set(view.x, view.y + 1.8, view.z);
+      const way = probe.position.subVectors(P1, chest).length();
+      beam.set(chest, probe.position.divideScalar(way));
+      beam.far = way;
+      const hit = beam.intersectObjects(place.walls, false)[0],
+        free = hit ? max(0.3, (hit.distance - 0.6) / way) : 1;
+      clear = free < clear ? free : clear + (free - clear) * (1 - exp(-dt * 2.5));
+      P1.lerpVectors(chest, P1, clear);
+    }
     probe.position.copy(P1);
     probe.lookAt(look);
     view.k = clamp(view.k + (view.opening ? -1 : 1) * dt * (calm ? 9 : 0.9));
