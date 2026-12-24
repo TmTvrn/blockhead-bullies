@@ -15,7 +15,7 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 
 - **Settled: the bullies.** One palette and one face style in every world.
 - **Settled: the shapes of the world.** Round, ringed and alive, and the bullies' straight iron cuts into it. No purple. Its material is open, see above.
-- **Settled: Pip.** Round like the good ones, one edge like nobody else. Black, white and hot pink belong to him alone. The floating hands stay.
+- **Settled for the game as it is now: Pip.** His replacement is chosen in [Toy world](game/docs/TOY_WORLD.md). Round like the good ones, one edge like nobody else. Black, white and hot pink belong to him alone. The floating hands stay.
 - **Settled: the format.** A 3D platform brawler, camera behind and above, one crafted stage at a time.
 - **Rule for colour.** Three families that never mix: the valley, the bullies, Pip. `game/src/core/palette.js` holds them and a test holds the gaps between them.
 - **Rule for design.** Round is home, straight is theirs, pink helps.
