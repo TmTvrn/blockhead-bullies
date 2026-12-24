@@ -6,13 +6,13 @@ import { KEYMAP, makeMenuKeys } from '../input/menuKeys.js';
 import { press } from '../kit/arm.js';
 import { el, put } from '../kit/desk.js';
 import { sharpen } from '../kit/window.js';
-import { drawPause } from './pause.js';
+import { drawPause, pauseSummary } from './pause.js';
 import { makePicker } from './picker.js';
-import { drawResults } from './results.js';
+import { drawResults, summary } from './results.js';
 
 // Every page prints itself into the box and hands back its column of choices.
 // The plan it gets says where words and buttons may be: `S.room`.
-const PAGES = { pause: { label: 'Paused', draw: drawPause }, results: { label: 'Results', draw: drawResults } };
+const PAGES = { pause: { label: 'Paused', draw: drawPause, says: pauseSummary }, results: { label: 'Results', draw: drawResults, says: summary } };
 // A thumb still jumping as the page lands must not restart, in milliseconds.
 const GRACE = 350;
 // These start over. With a kept run at stake they want a second press.
@@ -70,6 +70,10 @@ export function makePages(root, { plan, art, animate, reduce, play, device, rele
       fn();
     }, ms));
     menu = PAGES[name].draw({ box, S, ground, later, art, animate, reduce, play, device, quiet, onPick: pick, onMove: disarm }, about);
+    const said = el('p', 'said', box);
+    said.id = 'page-said';
+    said.textContent = PAGES[name].says(about, device());
+    box.setAttribute('aria-describedby', said.id);
   }
 
   function openPicker() {

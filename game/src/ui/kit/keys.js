@@ -9,7 +9,7 @@ import { disc } from './marks.js';
 
 const { PI } = Math;
 const VERB = { jump: 'jump', bounce: 'jump', handup: 'jump', punch: 'hand', grab: 'hand', sling: 'hand', clap: 'clap' };
-const CAPS = { keys: { jump: 'Space', hand: 'V', clap: 'X' }, pad: { jump: 'A', hand: 'X', clap: 'RB' } };
+export const CAPS = { keys: { jump: 'Space', hand: 'V', clap: 'X' }, pad: { jump: 'A', hand: 'X', clap: 'RB' } };
 
 // The lettering on a key, and how thick the key is, for one that is 1 high.
 const LETTER = 0.52;

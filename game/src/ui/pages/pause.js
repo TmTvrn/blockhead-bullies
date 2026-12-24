@@ -1,12 +1,13 @@
 // The pause: his half of the page, what you can do, and every move once.
-import { DEEP, INK, IVORY, PINK, step } from '../../print/ink.js';
+import { GAP } from '../../core/space.js';
+import { DEEP, INK, IVORY, PAPER, PINK, step } from '../../print/ink.js';
 import { dots, piece } from '../../print/paper.js';
 import { MOVE, pausePlan } from '../../print/pausePlan.js';
 import { lay } from '../../print/texture.js';
-import { word } from '../../print/type.js';
+import { slip, word } from '../../print/type.js';
 import { makeColumn } from '../kit/column.js';
 import { el, pin, put, seat } from '../kit/desk.js';
-import { glyphs, keyRow } from '../kit/keys.js';
+import { CAPS, glyphs, keyRow } from '../kit/keys.js';
 import { DROP, SLAM } from '../kit/motion.js';
 import { badge } from '../kit/signs.js';
 import { makeSpeaker } from '../kit/sticker.js';
@@ -43,6 +44,40 @@ function printMoves({ box, S: { u }, art, animate, device }, { x, y, s }) {
   });
 }
 
+const leftSaid = (n) => `${n} ${n === 1 ? 'Hum' : 'Hums'} left`;
+
+// How many are still out, and where.
+function printLeft({ box, animate }, { n, places }, note) {
+  const g = el('div', 'layer', box);
+  g.style.zIndex = 3;
+  const say = (text, x, y, most, fill, i) => {
+    const c = slip(text, { h: note.slip, fill, seed: 60 + i });
+    // A long name on a narrow page is set a little smaller, never over its neighbour.
+    put(c, x, y, g, { rot: i % 2 ? 1 : -1.5, size: Math.min(1, most / (c.w - c.pad * 2)) });
+  };
+  say(leftSaid(n), note.x, note.y, note.w, PAPER, 0);
+  const { cols, rows, step: down } = note;
+  const wide = (note.w - GAP.tight * (cols - 1)) / cols;
+  places.slice(0, rows * cols).forEach(([name, count], i) => {
+    say(`${name}: ${count}`, note.x + (i % cols) * (wide + GAP.tight), note.y + down * (1 + Math.floor(i / cols)), wide, IVORY, i + 1);
+  });
+  animate(g, [{ transform: 'translateX(120%)' }, { transform: 'none' }], { delay: 190, duration: 200, easing: SLAM });
+}
+
+// What the pictures of the moves stand for, for whoever cannot see them.
+function movesSaid(device) {
+  const on = device === 'touch' ? { jump: 'the jump button', hand: 'the hand button', clap: 'the clap button' } : CAPS[device];
+  return `Jump: ${on.jump}. Handstand: jump twice. Punch: ${on.hand}. Sling: hold ${on.hand}. Clap: ${on.clap}.`;
+}
+
+// The page in words. `stats` is how the run stands, `left` who is still out.
+export function pauseSummary({ name, stats: s, left }, device) {
+  const said = [name];
+  if (left) said.push(`${leftSaid(left.n)}: ${left.places.map(([place, n]) => `${place} ${n}`).join(', ')}`);
+  if (s?.hums) said.push(`${s.freed} of ${s.hums} Hums free`);
+  return `${said.join('. ')}. ${movesSaid(device)}`;
+}
+
 // `id` is the mode that is on, `foe` who you are practising with.
 function choices(art, id, foe) {
   const list = [{ id: 'resume', name: 'Resume', face: badge('go') }];
@@ -53,7 +88,7 @@ function choices(art, id, foe) {
   return list;
 }
 
-export function drawPause(desk, { id, foe = 'boing' }) {
+export function drawPause(desk, { id, foe = 'boing', left }) {
   const { box, S, ground, art, animate, play, quiet, onPick, onMove } = desk;
   const page = ground((x, W, H) => {
     x.fillStyle = INK;
@@ -63,8 +98,9 @@ export function drawPause(desk, { id, foe = 'boing' }) {
   });
   animate(page, [{ transform: 'translateX(-102%)' }, { transform: 'none' }], { duration: 170, easing: DROP });
   const list = choices(art, id, foe);
-  const plan = pausePlan(S, list.length);
+  const plan = pausePlan(S, list.length, left ? left.places.length : null);
   printHalf(desk, plan);
+  if (left) printLeft(desk, left, plan.note);
 
   const speaker = makeSpeaker(box, plan.speaker.d, () => onPick('sound'));
   speaker.muted(quiet);

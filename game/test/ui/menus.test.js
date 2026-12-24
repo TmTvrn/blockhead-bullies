@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { APART, GAP, PRESS, roomOf, shapeOf } from '../../src/core/space.js';
+import { APART, GAP, PRESS, READ, roomOf, shapeOf } from '../../src/core/space.js';
 import { MOVE, pausePlan } from '../../src/print/pausePlan.js';
 import { follow } from '../../src/ui/kit/column.js';
 
@@ -62,3 +62,19 @@ test('a column on its own still goes round', () => {
   assert.equal(follow(0, 'left', 3, 0), 2);
   assert.equal(follow(0, 'right', 3, 0), 1);
 });
+
+for (const [w, h, safe] of WINDOWS) {
+  test(`the pause says who is still out without covering anything in ${w} x ${h}`, () => {
+    const S = board(w, h, safe);
+    const { note, moves, speaker, word, half } = pausePlan(S, 4, 6);
+    assert.ok(note.rows * note.cols >= 6, 'all six districts are named');
+    assert.ok(note.slip * S.u * 0.53 >= READ - 0.01);
+    assert.ok(note.x >= half.x && note.x + note.w <= S.room.right + 0.01);
+    assert.ok(note.y >= word.y + word.h, 'under the word');
+    if (S.tall) assert.ok(note.y >= pausePlan(S, 4, 6).him.y + 60, 'under his face');
+    assert.ok(note.y + note.h <= S.room.bottom + 0.01);
+    if (S.tall) assert.ok(note.y + note.h <= half.y + half.h && note.y + note.h <= moves.y);
+    else assert.ok(note.x + note.w <= speaker.x && note.x >= moves.x + moves.s * 5);
+    assert.equal(pausePlan(S, 4).note, null);
+  });
+}

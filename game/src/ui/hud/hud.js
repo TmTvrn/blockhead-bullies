@@ -67,7 +67,7 @@ export function makeHud(host, { device, release, reduce = false, renderer, play 
       else cards.act(data, lane());
     },
     trailer: (card) => S && cards.reel.show(card),
-    pause: (on, run) => (on ? pages.open('pause', { id, foe: view?.mode?.foe, atStake: run?.atStake }) : pages.close('pause')),
+    pause: (on, run) => (on ? pages.open('pause', { ...run, id, foe: view?.mode?.foe }) : pages.close('pause')),
     results(run) {
       if (!run) return pages.close('results');
       api.hint(null);

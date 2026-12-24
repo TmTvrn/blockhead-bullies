@@ -12,6 +12,15 @@ import { makeRun } from './run.js';
 
 const { max } = Math;
 
+// Who is still locked up or hiding, and in which district. Only the city is
+// large enough to need telling.
+export function stillOut({ hums, course: { rules } }) {
+  const out = hums.list.filter((h) => !h.free);
+  if (!out.length) return null;
+  const places = rules.places.map((name, i) => [name, out.filter((h) => h.data.place === i).length]);
+  return { n: out.length, places: places.filter(([, n]) => n) };
+}
+
 // onPlay(id) asks for a mode from its first page, onHands() says that a person
 // is playing now.
 export function makeSession({ renderer, audio, hud, input, reduce = false, onExit, onPlay, onHands }) {
@@ -44,7 +53,8 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
     if (!show || show.over || paused === on) return;
     paused = on;
     input.release();
-    hud.pause(on, { mode: id, name: MODES[id].name, stats: show.stage.stats, atStake: show.atStake });
+    const left = on && id === 'city' ? stillOut(show.stage) : null;
+    hud.pause(on, { name: MODES[id].name, stats: show.stage.stats, atStake: show.atStake, left });
     audio.pause(on);
   }
 
@@ -97,6 +107,8 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
         show = makeRun({ id, mode, place, person, hud, director, reduce, watched: watch || trailer });
       }
       input.onPause = () => pause(!paused);
+      // Nobody is at the buttons until he finds another way.
+      input.onLost = () => !show.watched && pause(true);
       hud.onAction = act;
       hud.mode(id, mode);
       audio.scene(show.music);
@@ -107,8 +119,6 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
       }
     },
     stop() {
-      // Nobody is at the buttons until he finds another way.
-      input.onLost = () => !show.watched && pause(true);
       show = null;
       director.stop();
       hud.trailer(null);
@@ -117,6 +127,11 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
       resume();
     },
     pause: () => pause(true),
+    // Lets go of every place, so that the next session builds its own.
+    dispose() {
+      this.stop();
+      visit(new Set());
+    },
     frame(dt) {
       if (!show) return;
       if (paused) {
@@ -127,11 +142,6 @@ export function makeSession({ renderer, audio, hud, input, reduce = false, onExi
       const { hold } = director;
       if (hold && pressed && show.skips) director.skip(show.stage);
       show.before(dt);
-    // Lets go of every place, so that the next session builds its own.
-    dispose() {
-      this.stop();
-      visit(new Set());
-    },
       const slow = dt * director.rate;
       show.play(slow, hold);
       person.done();

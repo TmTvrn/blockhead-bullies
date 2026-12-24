@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as V from '../../src/core/palette.js';
 import { AIR, QUILT } from '../../src/view/land/script.js';
+import { NOTE } from '../../src/ui/pages/results.js';
 
 // CIELAB, D65. L is how light a colour looks, C how colourful.
 function lab(hex) {
@@ -60,4 +61,15 @@ test('the drop is darker than the floors, except up above the clouds', () => {
     if (q.cloud) assert.ok(Math.min(...Ls) > 80, look);
     else assert.ok(Math.max(...Ls) < darkest - 3, `${look}: ${Math.max(...Ls).toFixed(0)} against ${darkest.toFixed(0)}`);
   }
+});
+
+// How light a printed colour is, and how far two are apart, as WCAG counts it.
+const light = (css) => [16, 8, 0].reduce((sum, k, i) => {
+  const c = ((parseInt(css.slice(1), 16) >> k) & 255) / 255;
+  return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+}, 0);
+
+test('the small lettering on the results reads at 4.5 to 1', () => {
+  const [hi, lo] = [light(NOTE.ink), light(NOTE.fill)].sort((a, b) => b - a);
+  assert.ok((hi + 0.05) / (lo + 0.05) >= 4.5, `${((hi + 0.05) / (lo + 0.05)).toFixed(2)} to 1`);
 });
