@@ -39,3 +39,46 @@ test('hitches and hidden tabs do not count', () => {
   for (let i = 0; i < 3000; i++) pace.sample(i % 200 ? 1 / 60 : 3);
   assert.equal(changes, 0);
 });
+
+// Feeds frames of one length for so many seconds.
+const feed = (pace, dt, seconds, building) => {
+  for (let t = 0; t < seconds; t += dt) pace.sample(dt, building);
+};
+
+test('a step that bought nothing in one mode is tried again in the next', () => {
+  let scale = 1;
+  const pace = makePace((s) => (scale = s));
+  pace.rest();
+  // A slow processor: the step down is handed back and nothing more is tried.
+  feed(pace, 0.04, 30);
+  assert.equal(scale, 1);
+  pace.rest();
+  // Now the pixels are the problem.
+  for (let t = 0; t < 30;) {
+    const dt = Math.max(1 / 60, (2 + 32 * scale * scale) / 1000);
+    pace.sample(dt);
+    t += dt;
+  }
+  assert.ok(scale < 1, `settled at ${scale}`);
+});
+
+test('a new start gets the full picture back', () => {
+  let scale = 1;
+  const pace = makePace((s) => (scale = s));
+  for (let i = 0; i < 70; i++) pace.sample(0.04);
+  assert.ok(scale < 1);
+  pace.rest();
+  assert.equal(scale, 1);
+});
+
+test('the first moments after a start, while the sounds are built, do not count', () => {
+  let changes = 0;
+  const pace = makePace(() => changes++);
+  pace.rest();
+  feed(pace, 0.04, 1.9);
+  feed(pace, 0.04, 15, true);
+  assert.equal(changes, 0);
+  // Work that never ends is no excuse for ever.
+  feed(pace, 0.04, 15, true);
+  assert.ok(changes > 0);
+});

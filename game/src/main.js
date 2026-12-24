@@ -160,7 +160,7 @@ function frame(now) {
   if (device.lost || busy) return;
   const dt = Math.min(0.085, real);
   if (play?.active) {
-    device.pace.sample(real);
+    device.pace.sample(real, audio.prepare(0));
     play.frame(dt);
     return;
   }
