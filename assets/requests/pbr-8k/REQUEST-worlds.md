@@ -1,3 +1,5 @@
+> **Paused after the red enamel trial.** Follow the [Walker material review](RED-ENAMEL-V2.md) first. The batch instructions below are historical.
+
 # Set 2: the surfaces of the four worlds, in 8K
 
 Seven materials with three matching pictures each, 21 in all. Same rules as [set 1](REQUEST.md). The only difference: a color picture here gets a small close-up from its approved scene as Image 1.

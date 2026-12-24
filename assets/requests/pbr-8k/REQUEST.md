@@ -1,3 +1,5 @@
+> **Paused after the red enamel trial.** Follow the [Walker material review](RED-ENAMEL-V2.md) first. The batch instructions below are historical.
+
 # Request: every surface layer, in 8K
 
 **Running this locally? Start with [HANDOFF-LOCAL.md](HANDOFF-LOCAL.md).** It sets the order and adds [set 2, the surfaces of the four worlds](REQUEST-worlds.md).
