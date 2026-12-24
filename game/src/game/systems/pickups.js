@@ -86,9 +86,12 @@ function ringBells(stage, h, dt) {
   for (const b of stage.bells) {
     b.age += dt;
     const d = hypot(b.x - h.x, b.z - h.z);
+    const dy = h.y - b.y;
+    // Near enough, and level enough. A course may give a bell its own of both.
+    const near = d <= (b.r ?? 5.2) && dy <= 3 && -dy <= (b.below ?? 3);
     // Along a line a bell rings once. Where he can come and go it rings
     // whenever he has been to another one in between.
-    if (b.rung && (stage.rail || stage.checkpoint === b.index) || d > 5.2 || abs(b.y - h.y) > 3 || h.state === 'fly') continue;
+    if (b.rung && (stage.rail || stage.checkpoint === b.index) || !near || h.state === 'fly') continue;
     b.rung = true;
     b.age = 0;
     // Nobody has to walk up to it. A mitten pops over and taps it in passing.

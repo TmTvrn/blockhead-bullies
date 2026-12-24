@@ -49,7 +49,7 @@ export function ground({
   scene('pinata', 107, 12, -161.6, {
     r: 8, foes: [foe('bonk', 104.4, 12, -161.6, { yaw: E }), foe('bonk', 109.6, 12, -161.6, { yaw: W, sight: 9 })], hums: [hum(107, 13.4, -161.6, { held: 'hook' })],
   });
-  bell(110.6, 12, -155.8, 108.6, -156, W, 'pinata');
+  bell(110.6, 12, -155.8, 108.6, -156, W, 'pinata', { r: 8 });
   yarn(101, 12, -155.6);
   // From here a hook leads off to the left, a little too high to be on the way.
   gem(98.4, 13.6, -167.4);

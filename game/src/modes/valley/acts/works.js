@@ -11,7 +11,7 @@ export function ground({
   act('Act 3', 'The Works', { works: 1 });
   way(34, 20, -243, { yaw: 0.3 });
   stone(31, 20, -244.6, 15.4, 14.6, 4, 1.2);
-  bell(34, 20, -249, 33, -246.6, W, 'teabreak');
+  bell(34, 20, -249, 33, -246.6, W, 'teabreak', { r: 7 });
   // Tea break.
   scene('tea', 27, 20, -249, {
     r: 8, foes: [foe('achoo', 25.6, 20, -249, { yaw: 0.6, tier: 1 }), foe('boing', 28.6, 20, -249, { yaw: 0.9 })], hums: [hum(28.4, 21.6, -249, { held: 'scene' })],
@@ -47,7 +47,7 @@ export function ground({
   gem(-21.4, 25.6, -254.6);
   way(-19, 21.5, -253, { dist: 14.1, lift: 1 });
   stone(-19, 26.6, -261.6, 13, 11, 10, 0.8);
-  bell(-14.6, 26.6, -261, -16.6, -261, W, 'stairs');
+  bell(-14.6, 26.6, -261, -16.6, -261, W, 'stairs', { r: 6.5, below: 0.5 });
   yarn(-14, 26.6, -265);
   foe('conk', -19.4, 26.6, -265.2, { sight: 8, tier: 1 });
   sign('punch', 'Punch the ball', -23.6, 26.6, -260.4, { r: 8, foe: 'conk' });

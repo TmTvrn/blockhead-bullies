@@ -16,7 +16,7 @@ export function ground({
   act('Act 4', 'The Big Haul', { works: 0.5, sky: 1, warmth: 0.35 });
   way(94, 26, -368, { yaw: 0, pitch: 0.4, dist: 14, kill: 11 });
   lawn(98, 26, -368, 14, 12, 5, 2);
-  bell(102.4, 26, -365, 100.4, -365.4, N, 'haul');
+  bell(102.4, 26, -365, 100.4, -365.4, N, 'haul', { r: 7 });
   foe('yoink', 95, 26, -371, { sight: 7.4, tier: 1 });
   thing('hush', 95, 26, -371, { until: 'muncher' });
   sign('grab', 'Pull the net over him', 92.6, 26, -367, { r: 8, foe: 'yoink' });
@@ -102,7 +102,7 @@ export function ground({
   // Their airship, with two in the net. It throws the ammunition itself.
   way(-37, 38, -536, { yaw: 0, pitch: 0.42, dist: 15.5, kill: 10, lift: 1 });
   solid('stone', -38, 38, -546, disc(11.5, 32), 5, { round: true, role: 'arena' });
-  bell(-44, 38, -540.4, -42, -540.6, N, 'airship');
+  bell(-44, 38, -540.4, -42, -540.6, N, 'airship', { r: 8.5 });
   foe('airship', -38, 38, -546, { tier: 1, sight: 7, hums: [-3, 3].map((x) => hum(-38 + x, 38, -559, { held: 'net' }).id) });
   thing('trial', -38, 38, -546, { name: 'airship', on: 'airshipDown', r: 11.5 });
   yarn(-31, 38, -543);

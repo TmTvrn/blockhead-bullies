@@ -67,6 +67,8 @@ export function courseKit() {
   const grip = (x, y, z, more = {}) => put('grips', { x, y, z, style: 'float', ...more });
   const crate = (x, y, z) => put('crates', { x, y, z });
   // `sx`, `sz` and `yaw`: where he wakes up, and which way he looks then.
+  // `r`: how near he has to pass to ring it, where the way goes wide of it.
+  // `below`: how far under it still counts, where there are steps up to it.
   const bell = (x, y, z, sx, sz, yaw, name, more = {}) => {
     const spawn = { x: sx, y, z: sz, yaw };
     course.marks[name] = { ...spawn, bell: course.bells.length };
