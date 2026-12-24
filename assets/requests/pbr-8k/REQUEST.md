@@ -1,5 +1,7 @@
 # Request: every surface layer, in 8K
 
+**Running this locally? Start with [HANDOFF-LOCAL.md](HANDOFF-LOCAL.md).** It sets the order and adds [set 2, the surfaces of the four worlds](REQUEST-worlds.md).
+
 The full set of pictures for the hero and the blockhead bullies, for Nano Banana at 8K. The 3D models stack them like a real toy: material, wear on top, then dirt, then prints.
 
 There are 37 pictures: ten layers that every toy shares, and nine materials with three matching pictures each. **Start with the ten layers, then the red, blue and yellow enamel.** Those two groups are already enough to finish the bullies.

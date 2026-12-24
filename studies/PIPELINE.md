@@ -65,6 +65,8 @@ Then set rough boxes for walls, platforms and characters. Render, compare. **If 
 - `map.png`: the difference in black and white. Black matches, white is far off.
 - `lines.png`: both outlines on top of each other. Picture red, ours cyan, white where they meet.
 - `scores.txt`: 48 cells, 8 across and 6 down, with color, shape, brightness and too much or too little red, green and blue.
+- **Which one when.** Use `map.png` to find where it is wrong and to judge light and color. Use `lines.png` to repair shape and pose: it shows which
+  way and how far to move something. The black and white map cannot tell that, and a shifted edge and wrong light look alike in it.
 - With a cell: picture, ours, difference and outlines, enlarged side by side.
 
 ### 7. Go through the cells
