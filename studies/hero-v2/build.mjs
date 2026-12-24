@@ -15,7 +15,7 @@ const { outputFiles } = await build({
 });
 mkdirSync(join(here, 'dist'), { recursive: true });
 const code = outputFiles[0].text.replaceAll('</script', '<\\/script'),
-  out = join(here, `dist/${name ?? 'hero'}.html`),
+  out = join(here, `dist/${process.env.OUT ?? name ?? 'hero'}.html`),
   page = name ? '<!doctype html><meta charset="utf-8"><title>bench</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#7b7a79}canvas{display:block}</style><body><script>/*CODE*/</script>' : readFileSync(join(here, 'page.html'), 'utf8');
 writeFileSync(out, page.replace('/*CODE*/', () => code));
 console.log(out, Math.round(code.length / 1024), 'KB');

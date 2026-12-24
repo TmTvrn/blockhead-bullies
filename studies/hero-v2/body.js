@@ -12,7 +12,7 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const ease = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const V = (x, y, z) => new T.Vector3(x, y, z);
 
-export const REST = { head: 2.66, bowl: 1.16, hand: [1.24, 1.26, 0.12], foot: [0.53, 0, 0.06] };
+export const REST = { head: 2.86, bowl: 1.36, hand: [1.24, 1.42, 0.12], foot: [0.53, 0, 0.06] };
 export const E = [1.0, 0.91, 0.98];
 // The white band runs from here (body space) down over BAND.
 export const RIM = -0.064, BAND = 0.108;

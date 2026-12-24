@@ -36,3 +36,20 @@ Whole hero under 60k triangles and about 20 draws without shadows. No per-frame 
 ## Working
 `node studies/hero-v2/build.mjs [bench]` bundles `bench/<name>.js` (or `main.js`) into `dist/<name>.html`; `node studies/hero-v2/shot.cjs <name> out.png [w h] ['js run before the shot']` takes a picture (exposes `window.go`). Compare with crops of the pictures at the same size, side by side, and look again after every change. The machine has 4 cores and software graphics: keep each command under a minute, one browser at a time.
 No commits: the lead commits.
+
+# Round 2: the owner's notes on the first whole hero
+| Owner | Files | Job |
+|---|---|---|
+| body | `body.js`, `bench/body.js` | bolts on the seams, metal ankle cuffs, bowl that floats, better spring shape |
+| hands | `hands.js`, `portal.js`, `bench/hands.js`, `bench/portal.js` | portals, cuff shape, fist, cloth folds |
+| horn | `horn.js`, `acting.js`, `bench/horn.js`, `bench/acting.js` | horn rests on his head, round disc, four bolts, no part cuts into another |
+| mouth | `face.js`, `bench/face.js` | a mouth that looks right in every mood |
+| soft | `skin/soft.js`, `skin/history.js`, `skin/scars.js` | rough black, cloth, many small marks |
+| metal | `skin/metal.js`, `room.js`, `skin/bake.js`, `skin/unfold.js` | cuffs, spring and screws as real metal; sheet and light quality |
+| lead | everything else | `material.js`, `rig.js`, `fields.js`, `hero.js`, `main.js`, `sparks.js`, assembly |
+
+**Shared measures (rest pose, rig units).** Bowl centre 1.36, head 2.86, hands y 1.42 (`REST` in `body.js`). Each boot ends in a steel ankle cuff around (0, y, about 0) of the boot: outer radius about .27, top rim at y = .62 or lower, open on top, with a portal of `makePortal(r)` a little below the rim. Nothing of the boot is above the rim. Lowest point of the bowl at rest: y = .84 or higher, so at least .2 of air stays under it; acting keeps at least .05 at the deepest squash. Hand cuffs carry the same portal in place of the dark hub. Cuffs and ankles share one design.
+
+**Portal.** `portal.js` exports `makePortal(r)` (disc in xz, faces +y, own shader, additive glow allowed) and `flow` (shared uniforms), `tick(dt)`. Add it as a part `{ node, side, mesh, name: 'portal' }`; hands move theirs with the wrist.
+
+**Paint.** `soft.js` and `metal.js` hold a baked half (`SOFT`, `METAL`) and a live half (`LIVE`: finer than the sheet, per pixel, faded with distance).
