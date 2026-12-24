@@ -76,7 +76,7 @@ export function makePip(tex, place, calm) {
       quiet = calm ? 0.25 : 1;
     // ---- going
     const push = min(1, hypot(want.x, want.z)),
-      grab = me.air ? 3.2 : 11,
+      grab = me.air ? 3.2 : (place.grip ?? 11),
       slow = me.charging ? 0.45 : 1;
     if (me.wet > 0) {
       me.wet += dt;
@@ -85,8 +85,8 @@ export function makePip(tex, place, calm) {
       me.y = mix(me.y, place.water - 1.3, dt * 4);
       if (me.wet > 0.75) back();
     } else {
-      me.vx += (want.x * FAST * slow - me.vx) * min(1, dt * grab);
-      me.vz += (want.z * FAST * slow - me.vz) * min(1, dt * grab);
+      me.vx += (want.x * FAST * (place.fast ?? 1) * slow - me.vx) * min(1, dt * grab);
+      me.vz += (want.z * FAST * (place.fast ?? 1) * slow - me.vz) * min(1, dt * grab);
       const nx = me.x + me.vx * dt,
         nz = me.z + me.vz * dt,
         now = place.stand(me.x, me.z, me.y + 0.7).h,
