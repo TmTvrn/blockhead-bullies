@@ -36,26 +36,32 @@ runStage({
   dust: '#b9a9d6',
   splash: '#a6f21a',
   far: 45,
-  worn: 0.3,
+  worn: 0.15,
+  gloss: 0.9,
   light({ scene, renderer, pm }) {
     renderer.toneMappingExposure = 1.05;
     scene.background = new T.Color('#1d1f33');
     scene.environment = pm.fromScene(hall()).texture;
     scene.environmentIntensity = 0.8;
-    const sun = new T.DirectionalLight('#eaf2ff', 3.2);
+    const sun = new T.DirectionalLight('#eef3ff', 3.6);
     Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.04, radius: 5 });
     Object.assign(sun.shadow.camera, { near: 1, far: 100 });
-    const fill = new T.HemisphereLight('#b9c6ff', '#6fae1c', 0.5),
-      front = new T.DirectionalLight('#dfe2ff', 1.1);
+    const fill = new T.HemisphereLight('#aab8ff', '#7fce1c', 0.35),
+      front = new T.DirectionalLight('#dfe2ff', 0.7);
     front.position.set(-5, 6, 9);
-    scene.add(fill, front);
-    return { sun, from: new T.Vector3(0.12, 1, 0.5) };
+    // Lime light from the pool, on everything that hangs over it.
+    const pool = new T.PointLight('#a8ff20', 60, 13, 1.8),
+      rim = new T.DirectionalLight('#8fb4ff', 1.6);
+    pool.position.set(3.5, -0.9, -11.5);
+    rim.position.set(5, 7, -14);
+    scene.add(fill, front, pool, rim);
+    return { sun, from: new T.Vector3(0.1, 1, 0.3) };
   },
   build: buildLab,
   bullies: [
     { kind: 'saw', size: 1.0, turn: 0.2, leash: 2 },
     { kind: 'bomb', size: 0.79, turn: -0.6, leash: 4, pace: 1.5 },
-    { kind: 'walker', size: 1.88, turn: -0.88, leash: 3, pace: 1 },
+    { kind: 'walker', size: 1.74, turn: -0.84, leash: 3, pace: 1 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
   hold: true,
   after(c) {

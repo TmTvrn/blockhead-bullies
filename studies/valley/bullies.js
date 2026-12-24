@@ -270,8 +270,8 @@ const mat3 TURN=mat3(.79,.41,-.45,-.36,.91,.20,.49,0.,.87);
 `;
 // `mist` is a last change to the shader: the haze of the place.
 // `worn`: 1 is a long life of fights, 0 is new.
-export function metal(chips, mist = () => {}, worn = 1) {
-  const m = new T.MeshStandardMaterial({ vertexColors: true });
+export function metal(chips, mist = () => {}, worn = 1, gloss = 0) {
+  const m = gloss ? new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: gloss, clearcoatRoughness: 0.1 }) : new T.MeshStandardMaterial({ vertexColors: true });
   const dents = Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)),
     hit = { value: 0 };
   m.userData = { dents, hit };
@@ -318,7 +318,7 @@ export function metal(chips, mist = () => {}, worn = 1) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gGlow;');
     mist(s);
   };
-  m.customProgramCacheKey = () => 'bully';
+  m.customProgramCacheKey = () => 'bully' + gloss;
   return m;
 }
 
@@ -346,14 +346,14 @@ const REACH = {
   bomb: [['legL', 'footL', 'body', [-0.9, 1.8, 0]], ['legR', 'footR', 'body', [0.9, 1.8, 0]]],
   walker: [],
 };
-export function makeBully(kind, chips, mist, worn) {
+export function makeBully(kind, chips, mist, worn, gloss) {
   if (!cache[kind]) {
     const { t, ...m } = MAKE[kind]();
     cache[kind] = { ...m, geometry: t.geometry() };
   }
   const made = cache[kind],
     { rest, id } = made,
-    material = metal(chips, mist, worn),
+    material = metal(chips, mist, worn, gloss),
     root = new T.Group(),
     bones = id.map((n) => {
       const b = new T.Bone();

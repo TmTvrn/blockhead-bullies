@@ -1,7 +1,7 @@
 // Cool haze, thickest far away, with a pale beam from above. Every material of the lab ends with mist().
 const HAZE = `varying vec3 vWorld;
 vec3 haze(vec3 c){vec3 d=vWorld-cameraPosition;float far=length(d);
-float f=1.-exp(-pow(far*.0185,2.2));vec3 a=mix(vec3(.105,.12,.19),vec3(.30,.40,.56),exp(-pow(length(vWorld.xz-vec2(1.,-24.))*.085,2.)));
+float f=1.-exp(-pow(far*.0225,2.2));vec3 a=mix(vec3(.075,.085,.15),vec3(.27,.36,.50),exp(-pow(length(vWorld.xz-vec2(1.,-24.))*.085,2.)));
 return mix(c,a,f);}
 `;
 export function mist(s) {

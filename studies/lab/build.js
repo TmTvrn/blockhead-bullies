@@ -26,7 +26,8 @@ export function buildLab(ctx) {
     blocks = parts.flatMap((p) => p.blocks ?? []);
   function stand(x, z, reach = 1e9) {
     at.floor = null;
-    at.water = inside(HOLE, x, z);
+    // The big hole, or a place where acid has just eaten through the floor.
+    at.water = inside(HOLE, x, z) || parts.some((p) => p.pit?.(x, z));
     at.h = at.water ? SLIME : 0;
     for (const s of steps) {
       const h = s(x, z);
@@ -45,7 +46,7 @@ export function buildLab(ctx) {
     homes: HOMES,
     start: START,
     water: SLIME,
-    limit: { x: 0, z: -13, r: 15.5 },
+    limit: { x: 0, z: -14, r: 19.4 },
     update: (...a) => parts.forEach((p) => p.update(...a)),
     quality: (level) => parts.forEach((p) => p.quality?.(level)),
     glow: (...a) => parts.forEach((p) => p.glow?.(...a)),
