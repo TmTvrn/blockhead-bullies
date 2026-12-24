@@ -7,6 +7,7 @@ import { word } from '../../print/type.js';
 import { el, put, seat } from './desk.js';
 import { disc } from './marks.js';
 
+const { PI } = Math;
 const VERB = { jump: 'jump', bounce: 'jump', handup: 'jump', punch: 'hand', grab: 'hand', sling: 'hand', clap: 'clap' };
 const CAPS = { keys: { jump: 'Space', hand: 'V', clap: 'X' }, pad: { jump: 'A', hand: 'X', clap: 'RB' } };
 
@@ -100,6 +101,27 @@ function twice(h) {
   return box;
 }
 
+// The same small round for a key that stays down: a button under a ring that is
+// filling up. It stands still and needs no word.
+function held(h) {
+  const d = h * 1.2;
+  const box = seat(el('i', 'key held'), 0, 0, d, d);
+  put(disc(d, d, {
+    seed: 6, paint(x) {
+      x.scale(d / 100, d / 100);
+      x.fillStyle = x.strokeStyle = IVORY;
+      x.beginPath();
+      x.arc(50, 50, 12, 0, PI * 2);
+      x.fill();
+      x.lineWidth = 11;
+      x.beginPath();
+      x.arc(50, 50, 28, -PI / 2, PI);
+      x.stroke();
+    },
+  }), 0, 0, box);
+  return box;
+}
+
 // What `glyphs` says, side by side on one base line, `h` units high or as high
 // as it takes to read the letters. A unit is `u` pixels. Two keys that need
 // more than `most` become one with a 2X on it. `W` and `H` on the box are what
@@ -121,8 +143,8 @@ export function keyRow({ keys, hold }, h, device, { u = 1, most = Infinity } = {
     x += parseFloat(c.style.width) + GAP.tight;
   }
   const W = all.length ? wide(all) : 0;
-  if (again) {
-    const b = twice(high);
+  if (again || hold) {
+    const b = hold ? held(high) : twice(high);
     b.style.left = `${W - high * 0.4}px`;
     b.style.top = `${-high * 0.75}px`;
     b.style.zIndex = 3;
