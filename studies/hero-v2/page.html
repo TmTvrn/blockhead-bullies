@@ -8,7 +8,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7b7a79;font:600 15px/
 canvas{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
 .aim canvas{cursor:crosshair}
-#wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+@keyframes breathe{50%{opacity:.35}}
+#wait{animation:breathe 1.6s infinite;position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
 .ready #wait{display:none}
 #ui{position:fixed;inset:0;pointer-events:none;opacity:0}
 .ready #ui{opacity:1}

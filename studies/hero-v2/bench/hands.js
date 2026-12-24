@@ -21,5 +21,7 @@ go.sheet = (closings, views, size = 300, bar = 0, side = 1) => {
   go.shot = () => c.toDataURL('image/png');
 };
 go.rod = () => { const m = new T.Mesh(new T.CylinderGeometry(BAR.r, BAR.r, 1.8, 24).rotateZ(Math.PI / 2), plain.vinyl); m.position.set(...BAR.at); go.nodes.hand1.add(m); };
+// Everything but the light in one black: is the outline a hand?
+go.black = (on = true) => { go.scene.overrideMaterial = on ? new T.MeshBasicMaterial({ color: '#000' }) : null; };
 go.look(0, 0.03, 9, [0, 1.2, 0]);
 ready();

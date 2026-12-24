@@ -1,5 +1,23 @@
-// The soft half of him: used black rubber, cotton gloves, enamel, soles, the horn's bracket.
-export const SOFT = `
+// The soft half of him: used black rubber, white leather gloves, enamel, soles, the horn's bracket.
+// How the glove is sewn, from the open hand in hands.js. Front and back panel meet in one seam: down the outer edge of the hand, around the
+// sides and tip of every finger, neighbours joined in the gap between them. The thumb is a piece of its own, set in with a seam around its foot.
+// off: how far beside the seam (up: that way), at: how far along it, on: is there one, sew: is there room for stitches.
+const SEAMS = `
+struct Seam{float off,at,on,sew;vec3 up;};
+Seam seams(vec3 g){
+  vec3 d=g-vec3(-.2287,.0594,0.);const vec3 A=vec3(-.8157,-.5771,-.0401);float a=dot(d,A);vec3 o=d-A*a;float r=length(o),v=min(0.,dot(o,vec3(-.5771,.8157,0.))),h=dot(g-vec3(-.115,.27,-.005),vec3(-.3894,.9211,0.)),low=max(smoothstep(-.10,-.125,h),smoothstep(-.335,-.345,dot(g.xy+vec2(.115,-.27),vec2(.9211,.3894))));
+  Seam t=Seam((a-.185+.075*min(1.,o.z*o.z*51.)-4.6*v*v)*.85,atan(o.z,dot(o,vec3(-.5771,.8157,0.)))*.15,smoothstep(.025,0.,r-(v<0.?.25:.215))*low,1.,A);
+  float best=9.,L=.418;vec3 R=vec3(0.),D=R;
+  for(int i=0;i<3;i++){vec3 q=i==0?vec3(-.1982,-.2245,.02):i==1?vec3(.0693,-.1989,.025):vec3(.3301,-.1338,.02),k=i==0?vec3(.0407,-.9992,0.):i==1?vec3(.1692,-.9856,0.):vec3(.2948,-.9556,0.);
+    vec2 e=g.xy-q.xy;float l=i==1?.482:.418,m=length(e-k.xy*clamp(dot(e,k.xy),0.,l));if(m<best){best=m;R=q;D=k;L=l;}}
+  vec3 e=g-R;float s=dot(e,D),c=L>.45?.62:.83,w=dot(e.xy,vec2(-D.y,D.x)),m=max(s,0.),lean=min(m,L);
+  // The seam follows the finger's bend; towards the wrist it finds the middle of the arm.
+  float mid=-c*lean*lean*lean-.36*max(s-L,0.)-(R.z+.005)*smoothstep(0.,-.4,s),slope=3.*c*lean*lean,edge=step(.3,R.x)*step(0.,w);
+  Seam f=Seam((e.z-mid)/sqrt(1.+slope*slope),s<L?s:L+.14*atan(s-L,abs(w)),low,0.,normalize(vec3(D.xy*slope,1.)));
+  f.sew=max(edge,smoothstep(.07,.09,s));f.on*=max(edge,max(smoothstep(-.02,.02,s),step(R.x,0.)*step(w,0.)*smoothstep(-.17,-.13,s)))*smoothstep(.02,-.01,t.off*step(r,.27));
+  if(abs(t.off)<abs(f.off)&&t.on>.01||f.on<.01)return t;return f;}
+`;
+export const SOFT = `${SEAMS}
 // A field of small strokes. A cell may hold one bundle of nearly parallel lines on the skin, each line with its own start, length and depth.
 // Most run up and back, the way he meets things; "turn" lets them stray. x how deep, y the burr along it, z the rubbed patch the bundle lies in.
 float texel=.005; // the size of one spot of the sheet: nothing is drawn thinner, only fainter
@@ -13,6 +31,15 @@ vec3 rakes(vec3 p,vec3 n,float size,float lanes,float thin,float turn,float shar
     float line=smoothstep(len,len*.1,abs(v-(g.x-.5)*2.*(.48-len)))*step(abs(L+.5),wide*lanes)*(.12+.88*g.z*g.z*g.z)*pow(w/thick,.6);
     best=max(best,vec3(smoothstep(thick,thick*.1,e)*line,smoothstep(thick*.7,thick*1.3,e)*smoothstep(thick*2.4,thick*1.4,e)*line,smoothstep(wide*1.25,wide*.3,abs(u))*smoothstep(.48,.1,abs(v))*(.35+.65*r.y)));}
   return best;}
+// Where a spot lies on the glove, from the open hand in hands.js (roots and directions of its fingers, its wrist).
+struct Hide{float along,across,id,bend,tip,knuckle,wrist,h,r;vec2 turn;};
+Hide hide(vec3 p,float node){Hide g=Hide(0.,0.,0.,0.,0.,0.,0.,0.,0.,vec2(0.));if(node>4.5)p.x=-p.x;
+  vec4 R[4]=vec4[4](vec4(-.198,-.225,.02,.425),vec4(.069,-.199,.025,.49),vec4(.330,-.134,.02,.425),vec4(-.229,.059,0.,.44));vec3 D[4]=vec3[4](vec3(.041,-.989,-.14),vec3(.168,-.976,-.14),vec3(.292,-.946,-.14),vec3(-.816,-.577,-.05));float best=9.;
+  for(int i=0;i<4;i++){vec3 d=p-R[i].xyz,t=normalize(D[i]);float a=dot(d,t),e=length(d-t*clamp(a,0.,R[i].w)),s=a/R[i].w,on=smoothstep(.21,.165,e)*smoothstep(.02,.12,a);vec2 z=vec2(s-.33,s-.70)/.13;
+    if(e<best){best=e;g.along=a;g.across=dot(d,cross(t,vec3(0.,0.,1.)));g.id=float(i)*7.;}
+    g.bend=max(g.bend,on*max(exp(-z.x*z.x),exp(-z.y*z.y)));g.tip=max(g.tip,on*smoothstep(.85,1.32,s));g.knuckle=max(g.knuckle,on*smoothstep(.05,.40,s)*smoothstep(.75,.45,s));}
+  vec3 w=p-vec3(-.115,.27,-.005);g.h=dot(w,vec3(-.3894,.9211,0.));vec3 o=w-vec3(-.3894,.9211,0.)*g.h;g.r=length(o);g.turn=vec2(dot(o,vec3(.9211,.3894,0.)),o.z)/max(g.r,1e-3);g.wrist=smoothstep(-.27,-.17,g.h)*smoothstep(-.10,-.13,g.h);
+  return g;}
 Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float seed,Scars s,float rim,float tuck,float up,float cloud,float fine,float grit,float low,inout float grease,inout float dust,float dirt){
   bool black=kind<.5,cloth=kind>.5&&kind<1.5,paint=kind>1.5&&kind<3.5,sole=kind>3.5&&kind<4.5,head=node>.5&&node<1.5,boot=node>1.5&&node<3.5;
   // How often a spot gets hit: brow, crown and sides of the head; toes, heels and flanks of the boots; every edge. Clumped, never bare.
@@ -40,15 +67,27 @@ Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float see
     float hurt=clamp(s.lip*.45+s.scrape*.62,0.,1.);k.col=mix(k.col,vec3(.092,.085,.088),hurt*.62);
     k.col=mix(k.col,vec3(.022,.020,.022),s.cut*.7);k.rough+=s.cut*.15+s.scrape*.12+s.smear*.08;k.col+=vec3(.012,.011,.011)*s.smear*(.4+fine);k.coat*=1.-clamp(s.cut+s.scrape*.8+s.smear*.3+lines*.8+haze*.4,0.,1.);
     k.high+=-s.cut*.0085+s.lip*.0026-s.scrape*.0016;k.worn=rub;k.col=mix(k.col,vec3(.030,.026,.024),dirt*.35);dust*=1.15;
-  }else if(cloth){ // white waxed cotton: no lacquer. The weave itself is live; here lie its slubs, creases, pills and stains
-    float slub=(noise(q*vec3(6.,70.,6.))+noise(q*vec3(70.,6.,70.)+5.)-1.),fold=1.-abs(noise(q*vec3(2.6,5.6,3.)+low*.8)*2.-1.);fold=smoothstep(.55,1.,fold)*smoothstep(.40,.60,fbm(q*3.+30.));
-    k.col=mix(vec3(.545,.52,.52),vec3(.625,.60,.595),cloud);k.col*=1.+.06*slub+.12*(fine-.5);k.rough=.50+.10*slub+.14*(low-.5)+.10*(fine-.5);k.coat=0.;k.coatRough=.6;
-    k.high=slub*.0004+(low-.5)*.0030-fold*.0040;k.col*=1.-fold*.04;
-    float pill=smoothstep(.05,.5,nick.x)*step(nick.y,.6);k.high+=pill*.0040;k.col=mix(k.col,vec3(.60,.57,.56),pill*.35);
-    float tip=smoothstep(-.52,-.78,p.y)+.55*smoothstep(.03,.14,p.z)*smoothstep(-.28,-.38,p.y)*smoothstep(-.56,-.46,p.y)+.5*smoothstep(.45,.62,abs(p.x)),soil=clamp(tip*(.35+1.3*(low-.25))+.35*(low-.5)+.4*rim*(fine-.3),0.,1.)*uWear;
-    k.col*=mix(vec3(1.),vec3(.66,.585,.55),soil*.62);k.col*=mix(vec3(1.),vec3(.80,.74,.69),tide*.35+wipe*.22);k.col*=mix(vec3(1.),vec3(.74,.68,.66),haze*.32*smoothstep(.2,.7,fine));
-    float fray=clamp(s.scrape*.5+s.smear*.30+lines*.22,0.,1.);k.col*=mix(vec3(1.),vec3(.56,.49,.47),fray*.75);k.col=mix(k.col,vec3(.33,.28,.27),s.cut*.40);
-    k.high+=-s.cut*.0040+s.lip*.0022+s.scrape*.0010-lines*.0008;k.rough+=fray*.20+soil*.14+fold*.05;k.col*=mix(vec3(1.),vec3(.78,.69,.70),dirt*.55);k.worn=soil;grease=0.;dust*=.15;
+  }else if(cloth){ // white boxing-glove leather. Pebbles and stitches are live; here lie its folds, wear and dirt
+    Hide g=hide(p,node);Seam sew=seams(node>4.5?vec3(-p.x,p.yz):p);
+    // A seam is a pressed-in line; the leather swells beside it and draws together at every stitch.
+    float beside=abs(sew.off),fold=max(.0060,texel*1.1),line=exp(-beside*beside/(fold*fold))*sew.on,puff=(beside-.026)/.015,swell=exp(-puff*puff)*sew.on,pucker=swell*sew.sew*(.5-.5*cos(sew.at*184.8));
+    float back=smoothstep(-.35,.45,n.z),lump=noise(q*46.),pit=smoothstep(.05,.5,nick.x);
+    // Wrinkles run across where it bends: fine on the stretched back, deeper inside. Around the wrist they circle the arm.
+    float w1=1.-abs(noise(vec3(g.along*34.+low*2.2,g.across*7.,g.id))*2.-1.),w2=1.-abs(noise(vec3(g.along*78.+fine*1.2,g.across*13.,g.id+9.))*2.-1.),w3=1.-abs(noise(vec3(g.h*30.+low*1.8,g.turn*2.6))*2.-1.);
+    float folds=max(pow(w1,5.)*g.bend*mix(.9,.30,back),pow(w3,6.)*g.wrist*.45),thin=pow(w2,4.)*max(g.bend,g.wrist*.6)*mix(.8,.5,back);
+    float crack=smoothstep(.90,.98,1.-abs(noise(q*vec3(38.,62.,38.)+fine*2.)*2.-1.))*smoothstep(.45,.85,g.bend*(.45+low))*uWear;
+    k.col=mix(vec3(.515,.497,.467),vec3(.565,.547,.517),cloud);k.col*=1.+.06*(fine-.5);
+    // Struck places are rubbed dull and gray, and in their middle the raw hide shows.
+    float worn=clamp(max(g.tip*.8,g.knuckle*back)*(.45+2.2*(low-.30))+.25*rim*fine,0.,1.)*uWear,bare=clamp(smoothstep(.42,.80,worn*.70+.55*(fine-.5)+.22*(lump-.5)+.30*s.scrape),0.,1.),polish=smoothstep(.40,.70,fbm(q*1.9+21.))*(1.-worn);
+    k.rough=.31-.05*polish+.04*(fine-.5);k.coat=.85+.15*polish;k.coatRough=.20-.04*polish;
+    k.high=-folds*.0062-thin*.0013-crack*.0007+swell*.0034-line*.0062-pucker*.0016-pit*.0020-s.cut*.0040+s.lip*.0010-s.scrape*.0006-lines*.0008;
+    k.col*=mix(vec3(1.),vec3(.86,.76,.60),clamp(folds*.9+thin*.45,0.,1.));k.col=mix(k.col,vec3(.30,.235,.175),crack*.40);k.col*=mix(vec3(1.),vec3(.52,.43,.35),clamp(line*(.55+.45*fine)+swell*.10*low,0.,1.));
+    k.col*=mix(vec3(1.),vec3(.72,.655,.60),worn*.62);k.col=mix(k.col,vec3(.43,.325,.235),bare*.50);
+    // Pink from the ring, and the gray that gathers under the hem.
+    float ringed=smoothstep(-.19,-.07,g.h)*smoothstep(.42,.66,noise(vec3(g.h*7.,g.turn*5.))*.6+fine*.4),under=smoothstep(.045,.0,abs(g.h+.122))*smoothstep(.36,.27,g.r);
+    k.col*=mix(vec3(1.),vec3(1.,.60,.72),ringed*.45*uWear);k.col*=mix(vec3(1.),vec3(.66,.58,.50),clamp(under*(.45+.6*fine)+tide*.12+wipe*.12+g.wrist*.25*low,0.,1.));
+    float mark=clamp(s.scrape*1.1+s.smear*.55+lines*.35,0.,1.);k.col*=mix(vec3(1.),vec3(.46,.41,.385),mark*.70);k.col=mix(k.col,vec3(.28,.215,.17),s.cut*.55);k.col*=1.-pit*.18;
+    k.rough+=bare*.22+worn*.10+folds*.06+mark*.12+s.cut*.12+wipe*.03;k.coat*=1.-clamp(bare+worn*.35+mark*.7+folds*.4+s.cut+haze*.2,0.,1.);k.col*=mix(vec3(1.),vec3(.78,.69,.60),dirt*.6);k.worn=worn;dust*=.10;
   }else if(paint){ // enamel on metal: pink, or the white band. Chips show primer, then steel
     bool pink=kind<2.5;k.col=pink?mix(vec3(.46,.005,.100),vec3(.58,.010,.145),cloud):mix(vec3(.62,.585,.58),vec3(.70,.67,.665),cloud);k.col*=.92+.16*fine;
     k.rough=.42+.10*(low-.5)+.06*(fine-.5);k.coat=.72;k.coatRough=.075+.12*wipe+.07*low;k.high=(noise(q*24.)-.5)*.0016+(noise(q*9.)-.5)*.0016;
@@ -78,9 +117,9 @@ Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float see
 // `what` = kind number. `paint` finds the slope of the fine relief in rest space; `bump` turns it into the view through the
 // screen's own steps, so it sticks to a glove that closes. All of it fades before it gets smaller than a pixel.
 export const LIVE = {
-  head: `
+  head: `${SEAMS}
 const mat3 sTurn=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
-vec3 sSlope=vec3(0.);float sFuzz=0.;
+vec3 sSlope=vec3(0.);
 float s1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 // Noise with its slope.
 vec4 sNoise(vec3 p){vec3 i=floor(p),f=p-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);
@@ -91,9 +130,13 @@ vec4 sNoise(vec3 p){vec3 i=floor(p),f=p-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);
 vec4 sHairs(vec3 p,vec3 n,float lanes,float turn,float px){vec3 k=floor(p),f=p-k-.5;float a=s1(k+3.),b=s1(k+9.),r0=s1(k+17.);vec3 dir=(abs(dot(n,vec3(0.,.573,-.819)))>.8?vec3(.9,1.,.2):vec3(0.,.7,-1.))+(vec3(a,b,r0)-.5)*turn;dir-=n*dot(dir,n);float flat_=length(dir);dir/=flat_+1e-4;vec3 o=cross(n,dir);
   float v=dot(f,dir),u=dot(f,o)+v*v*(b-.5)*.2,x=u*lanes,L=floor(x),r=s1(vec3(L,a*83.,b*71.)),e=x-L-.5-(r-.5)*.5,w=max(.07+.10*fract(r*7.),px*lanes*.6),g=exp(-e*e/(w*w));
   vec3 c=abs(f);g*=smoothstep(.4,.6,flat_)*smoothstep(.5,.28,max(c.x,max(c.y,c.z)))*step(.55,fract(r*13.))*fract(r*29.)*min(1.,.12/w);return vec4(o*(e/w)*g,g);}
-// Plain weave: threads over and under by turns, and the twist in each. xy slope, z height.
-vec3 sWeave(vec2 p){vec2 i=floor(p),f=p-i-.5;bool over=mod(i.x+i.y,2.)<1.;vec2 c=over?f:f.yx;float a=1.-3.2*c.x*c.x,b=1.-2.4*c.y*c.y;
-  float ply=cos((c.x*1.9+c.y)*13.);vec2 g=vec2(-6.4*c.x*b,-4.8*c.y*a)*.5-vec2(1.9,1.)*sin((c.x*1.9+c.y)*13.)*.30;return vec3(over?g:g.yx,a*b+ply*.07);}`,
+// Leather: small pebbles of all sizes, nearly flat on top, with narrow creases between them. xyz slope, w how deep in a crease.
+vec4 sHide(vec3 p){vec3 i=floor(p-.5),u1=vec3(0.),u2=u1;float a=9.,b=9.;
+  for(int k=0;k<8;k++){vec3 c=i+vec3(k&1,(k>>1)&1,k>>2),r=fract(vec3(1.,7.31,13.7)*s1(c)+vec3(0.,s1(c+19.),0.)),d=p-c-.5-(r-.5)*.74;float l=dot(d,d);if(l<a){b=a;u2=u1;a=l;u1=d;}else if(l<b){b=l;u2=d;}}
+  a=sqrt(a);b=sqrt(b);float e=clamp((b-a)/.42,0.,1.);return vec4((u2/max(b,1e-3)-u1/max(a,1e-3))*4.6*e*(1.-e)-u1*.8,1.-e*e*(3.-2.*e));}
+// A row of stitches: x along, y beside it. xy slope, z thread, w the needle's holes and the groove.
+vec4 sSew(vec2 p){float f=(fract(p.x/.034)-.5)*.034;vec2 d=vec2(f-clamp(f,-.0082,.0082),p.y);float l=length(d)/.0062,on=smoothstep(1.,.80,l);
+  return vec4(-d/.0062*on*smoothstep(1.02,.5,l*.6)*.75,on,(1.-on)*max(smoothstep(1.9,1.,l)*.45,smoothstep(.0045,.0020,length(vec2(abs(f)-.017,p.y)))));}`,
   paint: `
   {vec3 sn=normalize(vOut),step_=fwidth(vAt);float px=max(step_.x,max(step_.y,step_.z));vec3 sq=vAt+vNode*13.;
   #define SEEN(f) (1.-smoothstep(.22,.60,px*(f)))
@@ -102,14 +145,21 @@ vec3 sWeave(vec2 p){vec2 i=floor(p),f=p-i-.5;bool over=mod(i.x+i.y,2.)<1.;vec2 c
     sSlope=(a.yzw*.068*sa+b.wyz*.060*sb)*sTurn;gOrm.g+=(.5-a.x)*.16*sa+(b.x-.5)*.12*sb;c0.rgb*=1.+(a.x-.5)*.7*sa;
     vec4 h=sHairs(sq*7.3,sn,34.,1.8,px*7.3),l=sHairs(sq*12.1+5.,sn,20.,9.,px*12.1);float many=.15+.95*smoothstep(.34,.72,sNoise(sq*3.3).x),line=(h.w+l.w*.55)*many;
     sSlope+=(h.xyz+l.xyz*.6)*.34*many*SEEN(150.);c0.rgb+=vec3(.075,.069,.071)*line;gOrm.g+=line*.06;gCoat*=1.-min(line,1.)*.7;
-  }else if(what<1.5){ // cotton
-    vec4 a=sNoise(sq*9.);vec3 at=sq*78.+a.yzw*.30,w=pow(abs(sn),vec3(9.));w/=w.x+w.y+w.z;float s=1.-smoothstep(.24,.62,px*78.);
-    vec3 X=sWeave(at.zy),Y=sWeave(at.xz),Z=sWeave(at.xy);float high=dot(w,vec3(X.z,Y.z,Z.z));
-    sSlope=(vec3(0.,X.y,X.x)*w.x+vec3(Y.x,0.,Y.y)*w.y+vec3(Z.x,Z.y,0.)*w.z)*vec3(.17,.12,.17)*s;
-    vec4 b=sNoise(sq*170.);sSlope+=b.yzw*.14*SEEN(170.);
-    // No two threads are the same: thicker, thinner, whiter.
-    float thread=dot(w,vec3(s1(vec3(floor(at.z),1.,floor(at.y*.11)))+s1(vec3(floor(at.y),2.,floor(at.z*.11))),s1(vec3(floor(at.x),3.,floor(at.z*.11)))+s1(vec3(floor(at.z),4.,floor(at.x*.11))),s1(vec3(floor(at.x),5.,floor(at.y*.11)))+s1(vec3(floor(at.y),6.,floor(at.x*.11)))))-1.;
-    c0.rgb*=1.+s*((high-.58)*.26+thread*.13);gOrm.g+=(.55-high)*.16*s;gCoat=0.;sFuzz=.75+.5*a.x;
+  }else if(what<1.5){ // leather
+    vec3 g=vec3(vNode>4.5?-vAt.x:vAt.x,vAt.yz);
+    vec4 a=sNoise(sq*6.);float big=1.-smoothstep(.12,.68,px*104.),tiny=SEEN(230.);vec4 b=sNoise(sq*230.),h=sHide(sTurn*(sq*104.)+a.yzw*1.3+b.yzw*.13*tiny);
+    // Stretched over the knuckles and tips the pebbles lie flatter.
+    float full=(.78+.5*(a.x-.5))*(1.-.45*smoothstep(-.48,-.66,g.y)-.45*smoothstep(.45,.62,abs(g.x))-.15*smoothstep(.1,.22,g.z)*smoothstep(-.10,-.30,g.y));
+    // Where it is too small to be seen it leaves its mean shade and dullness behind, so that no patch looks bald.
+    float deep=mix(.42,h.w,big);sSlope=(h.xyz*sTurn)*.105*full*big+b.yzw*.030*tiny;c0.rgb*=1.-deep*vec3(.10,.115,.14)*full+(b.x-.5)*.05*tiny;
+    gOrm.g+=deep*.08+.03*(1.-big);gDull+=.03*(1.-big);gCoat*=1.-deep*.5;
+    // Stitches: one row beside every seam, and once around the hem.
+    vec4 w=vec4(0.);vec3 ax=vec3(1,0,0),ay=vec3(0,1,0);float seen=SEEN(60.);
+    if(px<.012){vec3 r=g-vec3(-.115,.27,-.005);const vec3 up=vec3(-.3894,.9211,0.),sd=vec3(.9211,.3894,0.);float y=dot(r,up)+.078;vec2 e=vec2(dot(r,sd),r.z);
+      if(abs(y)<.012&&abs(length(e)-.321)<.017&&dot(vNode>4.5?vec3(-sn.x,sn.yz):sn,up)<-.2){w=sSew(vec2(atan(e.y,e.x)*.2868,y));e=normalize(e);ax=vec3(-e.y*sd.xy,e.x);ay=up;}
+      else{Seam m=seams(g);if(m.on>.5){float o=m.off-.0165,l=exp(-m.off*m.off/1.2e-5);vec3 n1=vNode>4.5?vec3(-sn.x,sn.yz):sn;ay=normalize(m.up-n1*dot(m.up,n1));ax=cross(n1,ay);
+        if(abs(o)<.012&&m.sew>.5)w=sSew(vec2(m.at,o));w.w=max(w.w,l*.9);w.y+=m.off*l*170.*(1.-w.z);}}}
+    w.zw*=seen;if(w.z+w.w>0.){vec3 s=ax*w.x+ay*w.y;if(vNode>4.5)s.x=-s.x;sSlope=mix(sSlope*(1.-w.z),s,step(.001,w.z));c0.rgb*=mix(vec3(1.),vec3(1.18,1.13,1.02),w.z)*(1.-w.w*.62);gOrm.g+=w.z*.18;gCoat*=1.-max(w.z,w.w);}
   }else if(what<4.5&&what>3.5||what>7.5&&what<8.5){ // soles and bracket
     vec4 a=sNoise(sq*105.),b=sNoise(sq*230.);float sa=SEEN(105.),k=what<5.?1.:.45;sSlope=(a.yzw*.13*sa+b.yzw*.10*SEEN(230.))*k;gOrm.g+=(a.x-.5)*.14*sa;c0.rgb*=1.+(a.x-.5)*.30*sa*k;
     vec4 h=sHairs(sq*8.,sn,26.,9.,px*8.);sSlope+=h.xyz*.3*SEEN(150.);c0.rgb*=1.+h.w*(what<5.?-.3:.8);gCoat*=1.-h.w*.6;
@@ -121,6 +171,5 @@ vec3 sWeave(vec2 p){vec2 i=floor(p),f=p-i-.5;bool over=mod(i.x+i.y,2.)<1.;vec2 c
   {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
   vec2 dh=vec2(dot(sSlope,dFdx(vAt)),dot(sSlope,dFdy(vAt)));vec3 g=sign(det)*(dh.x*r1+dh.y*r2)/max(abs(det),1e-9);normal=normalize(normal-g/max(1.,length(g)*1.3));}`,
   light: `
-  // Waxed cotton: a broad soft shine, fluff at the rim, no hard mirror.
-  if(sFuzz>0.){float f=pow(1.-clamp(dot(normal,geometryViewDir),0.,1.),2.5)*sFuzz;reflectedLight.directDiffuse*=1.+f*.8;reflectedLight.indirectDiffuse*=1.+f*.55;reflectedLight.directSpecular*=2.6;reflectedLight.indirectSpecular*=2.4;}`,
+  if(what>.5&&what<1.5){reflectedLight.directSpecular*=5.;reflectedLight.indirectSpecular*=4.;}`, // wax: leather mirrors more than plastic
 };
