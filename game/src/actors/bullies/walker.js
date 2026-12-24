@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { blue, gold, ivory, red } from '../../core/palette.js';
 import { ease, clamp01 } from '../../core/math.js';
-import { STAMPS } from '../../game/foes/walker.js';
+import { LEAD, STAMPS, WIND as ROUND } from '../../game/foes/walker.js';
 import { registerMask } from '../faces.js';
 import { ink, shape, linkage } from '../kit/builder.js';
 import { PI, sin, cos, max, min, abs, half, beat, recoil, knock, now, span } from '../kit/curves.js';
@@ -18,6 +18,12 @@ registerMask('walker', {
   ],
 });
 
+// His stamping is drawn on the four-stamp clock alone, so a lead before it
+// counts down from below nought.
+const BEAT = ROUND - LEAD;
+const MARCH = STAMPS.map((p) => (p * ROUND - LEAD) / BEAT);
+const FIRST = -LEAD / BEAT;
+
 // Seconds, for the picture alone: from the first stamp to the last, all four
 // rockets, and from one to the next.
 const WIND = 1.48,
@@ -27,7 +33,7 @@ const WIND = 1.48,
 // Up and down with every foot.
 function thump(p) {
   let sum = 0;
-  for (const v of STAMPS) sum += beat(p, v - 0.022, v + 0.019, v + 0.026, v + 0.099);
+  for (const v of MARCH) sum += beat(p, v - 0.022, v + 0.019, v + 0.026, v + 0.099);
   return sum;
 }
 
@@ -189,7 +195,8 @@ export function buildWalker(part, body, face) {
     }
   }
 
-  return (t, k, p, m, _w, c) => {
+  return (t, k, at, m, _w, c) => {
+    const p = k === 'wind' ? (at * ROUND - LEAD) / BEAT : at;
     const wind = k === 'wind',
       strike = k === 'strike',
       recover = k === 'recover' || k === 'stun';
@@ -273,14 +280,17 @@ export function buildWalker(part, body, face) {
                 : wind
                   ? p > 0.69
                     ? 'angry'
-                    : p > 0.4
+                    : p > 0.4 || p < 0
                       ? 'grit'
                       : 'wink'
                   : 'idle'),
     );
     for (const { i, d, f: front, thigh, shin, foot, port, loaded, empty } of legs) {
-      const land = STAMPS[i];
-      const up = wind ? beat(p, max(0, land - 0.154), land - 0.046, land - 0.028, land) : 0;
+      const land = MARCH[i];
+      // The first foot goes up as soon as he starts and hangs there: that is
+      // the warning for whoever stands beside or behind him.
+      const rise0 = i ? max(0, land - 0.154) : FIRST;
+      const up = wind ? beat(p, rise0, i ? land - 0.046 : land - 0.2, land - 0.028, land) : 0;
       const planted = wind ? ease((p - land + 0.105) / 0.105) : brace;
       const fire = i === shot ? kick : 0;
       port.position.set(d * (0.9 + 0.119 * up), i < 2 ? 1.07 : 0.49, 0.82 - 0.332 * fire - 0.163 * (1 - brace) + 0.069 * cock);
@@ -292,7 +302,7 @@ export function buildWalker(part, body, face) {
       port.rotation.x += 0.55 * sag;
       const walk = m * d * front * (1 - brace),
         swing = sin(gait) * walk;
-      const rise = max(0, walk * cos(gait)) * 0.258 + 0.483 * up + 0.421 * fire;
+      const rise = max(0, walk * cos(gait)) * 0.258 + (i ? 0.483 : 0.75) * up + 0.421 * fire;
       foot.position.set(
         d * (1.077 - 0.107 * front + 0.238 * planted + 0.094 * up + 0.162 * fire),
         rise,

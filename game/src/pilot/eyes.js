@@ -1,6 +1,7 @@
 // What the pilot sees coming. He sees what a player sees, and no sooner: the
 // tell of whoever is winding up, how far off he is, and what is in the air.
 import { dist } from '../core/math.js';
+import { STAMPS } from '../game/foes/walker.js';
 
 const { abs, sin, cos, hypot } = Math;
 
@@ -19,8 +20,7 @@ const TELL = {
   ...Object.fromEntries(Object.keys(STRIKE).map((kind) => [kind, strike])),
   walker(f, h, d) {
     if (f.phase !== 'wind' || d >= 4.2 || f.step >= 4) return false;
-    const at = [0.08, 0.28, 0.48, 0.68][f.step];
-    return (at - f.p) * f.time < 0.12 && dist(f.foot(f.step), h) < 1.7;
+    return (STAMPS[f.step] - f.p) * f.time < 0.12 && dist(f.foot(f.step), h) < 1.7;
   },
   king(f, h, d, left) {
     if (f.phase === 'wind' && f.mode === 'lane' && left < 0.05) return true;

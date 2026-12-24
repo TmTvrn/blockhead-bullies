@@ -2,8 +2,14 @@ import { inDisc } from './base/reach.js';
 import { Foe } from './foe.js';
 
 const { sin, cos, min } = Math;
-// When each foot comes down and each port fires. His model reads the first.
-export const STAMPS = [0.08, 0.28, 0.48, 0.68];
+// One round of stamping, told in the beats of the quickest round's need: a lead
+// long enough that nobody is under the first foot unwarned, then the four stamps
+// 0.42 s apart. His model and the pilot read these.
+export const WIND = 2.82;
+export const LEAD = 0.72;
+export const STAMPS = [0, 1, 2, 3].map((i) => (LEAD + 0.17 + 0.42 * i) / WIND);
+// From here on a disc is red, and a red disc does not move.
+const RED = 0.3;
 const SHOTS = [0.02, 0.157, 0.314, 0.471];
 const FEET = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 const OPEN = new Set(['recover', 'buckle', 'stun', 'laugh', 'gasp', 'panic']);
@@ -59,11 +65,12 @@ export class Walker extends Foe {
     if (this.gap(h) > 4.4) this.walk(s, this.toward(h), 2.1 * this.tempo, dt);
     if (this.p < 1 || h.hp <= 0) return;
     this.step = 0;
-    this.tell(s, 2.1 / this.tempo);
+    this.tell(s, WIND / this.tempo);
   }
 
   on_wind(s, dt, h) {
-    this.turn(this.toward(h), 1.1, dt);
+    // He aims while he shifts his weight. Once a disc is red he is committed.
+    if ((STAMPS[0] - this.p) * this.time > RED) this.turn(this.toward(h), 1.1, dt);
     if (this.p >= STAMPS[this.step] && this.stamp(s, h) === 'caught') return;
     if (this.p < 1) return;
     this.shot = 0;
@@ -117,7 +124,7 @@ export class Walker extends Foe {
       const lead = (STAMPS[i] - this.p) * this.time;
       if (lead >= 0.75) continue;
       this.foot(i, at);
-      m.disc(at.x, this.y, at.z, 1.3, { p: 1 - lead / 0.75, locked: lead < 0.3 });
+      m.disc(at.x, this.y, at.z, 1.3, { p: 1 - lead / 0.75, locked: lead < RED });
     }
   }
 }

@@ -332,3 +332,59 @@ test('a skit is only a clock and its noises', () => {
 test('Practice has two tips for everybody, short enough for a sign', () => {
   for (const b of BULLIES) for (const tip of [b.line, b.more]) assert.ok(tip && tip.length < 36, b.kind);
 });
+
+// The same rule for whoever is not in front of him. Pip waits there until the
+// bully announces, then is beside, behind or anywhere else around him.
+test('nobody is hit within six tenths, wherever he stands when it starts', () => {
+  const kinds = ['boing', 'bonk', 'timber', 'saw', 'bomb', 'imp', 'achoo', 'blockade', 'thud', 'walker', 'oi', 'yoink', 'conk'];
+  for (const kind of kinds) for (const tier of [1, 2, 3]) for (const round of kind === 'walker' ? [0, 1, 2, 3] : [0]) {
+    let heard = 0;
+    for (let way = 0; way < 8; way++) for (const far of [1.2, 2, 2.7, 4]) {
+      // The press only comes down unasked when it keeps a beat.
+      const beat = kind === 'thud' ? { cycle: 3 } : {};
+      const s = lab({ foes: [{ kind, x: 0, y: 0, z: -3, yaw: 0, tier, sight: 14, ...beat }] });
+      const [f] = s.foes;
+      const h = s.hero;
+      let spot = { x: 0, z: 0 };
+      let since = null;
+      let hit = null;
+      for (let i = 0; i < 9 * 120 && hit === null && !f.dead; i++) {
+        f.round = round;
+        Object.assign(h, { hp: 6, inv: 0 });
+        if (h.state === 'ground' || h.state === 'air') Object.assign(h, spot);
+        s.tick(NONE);
+        const said = f.phase === 'wind' || (kind === 'bomb' && s.events.some((e) => e.type === 'fuse'));
+        s.events.length = 0;
+        if (said && since === null) {
+          since = s.time;
+          heard++;
+          const yaw = f.yaw + way * PI / 4;
+          spot = { x: f.x + sin(yaw) * far, z: f.z + cos(yaw) * far };
+          Object.assign(h, spot);
+        }
+        if (since !== null && h.state === 'hurt') hit = s.time - since;
+      }
+      assert.ok(hit === null || hit > 0.59, `${kind} tier ${tier} round ${round}, ${far} m at ${way}/8: ${hit?.toFixed(2)}`);
+    }
+    assert.equal(heard, 32, `${kind} tier ${tier} did not announce`);
+  }
+});
+
+test('every disc of the Walker is red only where it will land', () => {
+  const s = lab({ foes: [{ kind: 'walker', x: 0, y: 0, z: -4, yaw: 0 }] });
+  const [f] = s.foes;
+  const red = [];
+  const stamps = [];
+  for (let i = 0; i < 6 * 120 && stamps.length < 4; i++) {
+    s.hero.hp = 6;
+    // Pip runs round him the whole time, so he wants to keep turning.
+    if (f.phase === 'wind') Object.assign(s.hero, { x: f.x + sin(f.yaw + 1.6) * 5, z: f.z + cos(f.yaw + 1.6) * 5 });
+    s.tick(NONE);
+    for (const e of s.events) if (e.type === 'slam') stamps.push(e);
+    s.events.length = 0;
+    let next = f.step;
+    f.marks({ disc: (x, _y, z, _r, o) => { if (o.locked) red[next] ??= { x, z }; next++; } });
+  }
+  assert.equal(stamps.length, 4);
+  stamps.forEach((e, i) => assert.ok(hypot(e.x - red[i].x, e.z - red[i].z) < 0.05, `disc ${i} moved ${hypot(e.x - red[i].x, e.z - red[i].z).toFixed(2)} m`));
+});
