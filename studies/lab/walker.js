@@ -20,7 +20,7 @@ export function walker() {
       { d: -1, f: -1, hip: at(1275, 380, 30), knee: at(1246, 432, 31.8), ankle: at(1240, 524, 33) },
       { d: 1, f: -1, hip: at(1412, 335, 28), knee: at(1500, 405, 29.4), ankle: at(1518, 527, 31) },
     ],
-    rest = { hips: at(1300, 345, 26.5), head: at(1312, 312, 26.4), key: at(1370, 220, 28.6) };
+    rest = { hips: at(1300, 345, 26.5), head: at(1312, 312, 26.4), key: at(1330, 200, 29.4) };
   legs.forEach((l, i) => Object.assign(rest, { ['thigh' + i]: l.hip, ['shin' + i]: l.knee, ['foot' + i]: l.ankle }));
   const id = Object.keys(rest),
     on = (n) => t.on(id.indexOf(n)),
@@ -31,14 +31,14 @@ export function walker() {
   block(pts([[1254, 315, 25.4], [1326, 317, 24.9], [1326, 361, 24.9], [1260.5, 362, 25.4], [1346, 314, 26.4], [1343, 370, 26.6], [1286, 374, 27.4], [1338, 373, 27.2], [1262, 318, 27.6], [1340, 318, 27.8], [1276, 362, 27.8]]), { paint: blue });
   // Black housings that the thighs turn in.
   block(behind([[1226, 315, 25.6], [1258, 314, 25.5], [1262, 358, 25.6], [1250, 352, 25.6]], 1.4), { paint: black });
-  block(behind([[1340, 316, 25.2], [1374, 316, 25], [1352, 352, 25], [1342, 358, 25.2]], 1.4), { paint: black });
-  block(behind([[1384, 314, 26.4], [1430, 316, 26.2], [1414, 352, 26.2], [1400, 346, 26.4]], 1.4), { paint: black });
+  block(behind([[1340, 316, 25.6], [1374, 316, 25.4], [1356, 344, 25.4], [1342, 352, 25.6]], 1.2), { paint: black });
+  block(behind([[1344, 308, 26.6], [1428, 312, 26.4], [1424, 332, 26.4], [1400, 336, 26.6]], 1.2), { paint: black });
   block(behind([[1262, 364, 28.5], [1302, 366, 28.5], [1292, 386, 29], [1262, 376, 29]], 1.2), { paint: black });
 
   // ---- head
   on('head');
   block(behind([[1268, 296, 25.4], [1366, 296, 24.9], [1366, 320, 24.9], [1268, 320, 25.4]], 1.8), { paint: dark });
-  const back = [1.4, 0, -2.7], L = 26, R = 24.4;
+  const back = [2.25, 0.4, -2.7], L = 26, R = 24.4;
   const face = plane([1207, 225, L], [1345, 208, R], [1207.4, 301, L]),
     rim = [[1206.4, 149], [1216.5, 139], [1339, 130.5], [1349.5, 145], [1341.5, 270], [1331, 297], [1207.4, 301], [1197.6, 285.5]].map(([x, y]) => face.on(x, y)),
     deep = V(...back).transformDirection(toToy).multiplyScalar(V(...back).length() / WALKER.size);
@@ -51,9 +51,9 @@ export function walker() {
   // The hat: three round steps.
   const mid = ray(1311, 137, 26.6);
   const hat = new T.Matrix4().makeTranslation(mid.x, mid.y, mid.z).premultiply(toToy);
-  t.turned([[1.86, -0.1], [1.86, 0.02, 1], [1.72, 0.3, 1], [1.62, 0.34], [1.1, 0.34]], 28, { paint: blue, at: hat });
-  t.turned([[1.18, 0.3], [1.18, 0.38, 1], [1.06, 0.52, 1], [0.9, 0.55]], 26, { paint: red, at: hat });
-  t.turned([[0.93, 0.5], [0.93, 0.6, 1], [0.86, 0.68, 1], [0, 0.68]], 24, { paint: black, at: hat });
+  t.turned([[1.86, -0.62], [1.86, -0.42, 1], [1.74, -0.2, 1], [1.64, -0.17], [1.1, -0.17]], 28, { paint: blue, at: hat });
+  t.turned([[1.28, -0.2], [1.28, 0.06, 1], [1.2, 0.18, 1], [0.9, 0.2]], 26, { paint: red, at: hat });
+  t.turned([[0.98, 0.18], [0.98, 0.34, 1], [0.9, 0.43, 1], [0, 0.43]], 24, { paint: black, at: hat });
   // Lamps: red six-sided housings, hollow in front, blue halves behind.
   const lamp = (rim, seam, end, d, tilt, screws) => {
     // rim: the six corners in front; seam and end: how far along the picture the halves reach.
@@ -64,7 +64,7 @@ export function walker() {
       cx = line.reduce((s, q) => s + q[0], 0) / 6, cy = line.reduce((s, q) => s + q[1], 0) / 6,
       grow = (k) => line.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]),
       from = P(...rim[3], d + deep(3)),
-      w = P(...seam, d + deep(3) + 1.6).sub(from), long = w.length(), all = P(...end, d + deep(3) + 2.7).distanceTo(from);
+      w = P(...seam, d + deep(3) + 1.6).sub(from), long = w.length(), all = P(...end, d + deep(3) + 2.7).distanceTo(from) * (d < 25 ? 1.2 : 1);
     w.normalize();
     const M = F.at.clone(), inv = M.clone().invert(), dir = w.clone().transformDirection(inv); // the way back, seen from the face
     // Walls: a hexagon slab, front rim beveled, then a second one in blue.

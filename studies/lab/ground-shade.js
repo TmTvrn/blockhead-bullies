@@ -31,7 +31,7 @@ vec3 mirror(vec3 p,vec3 r,float soft){
   float t=(-b+sqrt(max(0.,b*b-a*k)))/a;vec3 q=p+r*t;float y=max(0.,q.y),back=smoothstep(4.,-14.,q.z+13.),turn=atan(q.x,-q.z-13.);
   vec3 h=mix(vec3(.05,.025,.065),vec3(.16,.115,.23),smoothstep(0.,11.,y));
   // The lamp's beam and the pale haze it makes.
-  float bx=(q.x-.5)/(4.2+y*.12);h+=vec3(.80,.80,1.18)*exp(-bx*bx)*back*(.12+1.15*smoothstep(1.5,10.,y))*(.45+.9*n3(vec3(turn*24.,y*.12,3.)));
+  float bx=(q.x-.5)/(4.2+y*.12);h+=vec3(.80,.80,1.18)*exp(-bx*bx)*back*(.12+1.15*smoothstep(1.5,10.,y)*(1.-.88*smoothstep(11.,24.,y)))*(.45+.9*n3(vec3(turn*24.,y*.12,3.)));
   // Upright things: vessels and pipes, as long soft streaks.
   float bars=n3(vec3(turn*11.,y*.05,1.))*.65+n3(vec3(turn*31.,y*.09,5.))*.35;h*=.45+1.1*smoothstep(.25,.75,bars);
   h+=vec3(.55,.45,.80)*smoothstep(.66,.8,bars)*.5*smoothstep(12.,3.,y);
@@ -39,7 +39,7 @@ vec3 mirror(vec3 p,vec3 r,float soft){
   g+=.5*exp(-pow((q.x-9.)/3.,2.))*back*smoothstep(6.,9.,y)*smoothstep(15.,10.,y);h+=vec3(.36,.72,.02)*g*.24;
   // Windows and lamps behind the one who looks.
   h+=vec3(.75,.52,.95)*(1.-back)*smoothstep(.55,.8,n3(vec3(turn*3.5,y*.22,9.)))*smoothstep(1.,6.,y)*.6;
-  h+=vec3(.95,.96,1.)*smoothstep(.55,1.,r.y)*.28;
+  h+=vec3(.95,.90,1.)*smoothstep(.55,1.,r.y)*.05;
   for(int i=0;i<4;i++){vec4 o=uToy[i];if(o.w<=0.)continue;vec2 d=o.xz-p.xz;float l2=dot(r.xz,r.xz)+1e-4,s=dot(d,r.xz)/l2;if(s<0.)continue;
     float off=length(d-r.xz*s),hi=(p.y+r.y*s-o.y)/o.w,w=.36*o.w,bl=.22+s*.22*soft;
     float m=(1.-smoothstep(w-bl,w+bl,off))*(1.-smoothstep(1.-bl*.4,1.+bl*.4,hi))*smoothstep(-.35,.0,hi);
@@ -58,7 +58,7 @@ const PAINT = `
   // Some tiles are cut in two.
   float half_=h31(vec3(i2,4.));if(half_>.72)d2=min(d2,abs(fract(g2.y)-.52)*${n(TILE)});
   float d0=min(d1,d2),px=length(fwidth(p.xz)),pick=h31(vec3(i2,half_>.72?step(.52,fract(g2.y)):0.));
-  float seam=(1.-smoothstep(.012,.030+px,d0))*min(1.,.045/(.02+px)),bevel=1.-smoothstep(.03,.085+px,d0);
+  float quiet=d1<d2?.30:1.,seam=(1.-smoothstep(.012,.030+px,d0))*min(1.,.045/(.02+px))*quiet,bevel=(1.-smoothstep(.03,.085+px,d0))*quiet;
   float flat_=smoothstep(.7,.95,n.y)*(1.-vLip);
   // Cloudy inside: a second layer that slides under the first as one walks.
   vec3 look=normalize(cameraPosition-p);vec2 deep=p.xz-look.xz/max(.25,look.y)*.22;
@@ -67,13 +67,13 @@ const PAINT = `
   float wipe=n3(vec3(p.x*.7+p.z*.25,p.z*2.6-p.x*.4,2.))*.6+n3(vec3(p.x*2.,p.z*9.,6.))*.4;
   rough+=(wipe-.5)*.16*flat_;rough+=smoothstep(.62,.8,fbm(p*1.7+20.))*.14*flat_;
   {vec2 to=(d1<d2?vec2(sign(fract(g2.x)-.5),0.):vec2(0.,1.));float fy=fract(g2.y);if(d1>=d2)to.y=half_>.72&&abs(fy-.52)<(.5-f2.y)?-sign(fy-.52):sign(fy-.5);
-    to=to*${TURN};gB.xz+=to*bevel*.55*(1.-vLip*.7)*min(1.,.05/(.02+px));
+    to=to*${TURN};gB.xz+=to*bevel*.16*(1.-vLip*.7)*min(1.,.05/(.02+px));
     vec3 h_=vec3(p.xz*.9,1.);float n0=n3(h_);gB.xz+=(vec2(n3(h_+vec3(.2,0.,0.)),n3(h_+vec3(0.,.2,0.)))-n0)*.10*flat_;}
-  col*=1.-seam*.75;
+  col*=1.-seam*.55;
   {float sx=p.x*.98+p.z*.2,sz=p.z*.98-p.x*.2;float k1=sx*9.+n3(vec3(sz*.35,floor(sx*9.),2.))*.7;float j=floor(k1),on=step(.72,n3(vec3(j*2.7,sz*.7,4.)));
     float sc=(1.-smoothstep(.02,.05+px*9.,abs(fract(k1)-.5)))*on*min(1.,.04/(px*9.+.02));col+=vec3(.10,.08,.12)*sc*flat_;gB.x+=sc*.12*flat_;rough+=sc*.1;}
   float pulse=n3(vec3(p.xz*.8,3.));
-  glowing+=vec3(.95,.13,.62)*(1.-smoothstep(.0,.022+px,abs(d0-.040)))*min(1.,.022/(.012+px))*(.08+.75*smoothstep(.4,.8,pulse))*(1.-vLip*.75);
+  glowing+=vec3(.95,.13,.62)*quiet*(1.-smoothstep(.0,.022+px,abs(d0-.040)))*min(1.,.022/(.012+px))*(.03+.30*smoothstep(.4,.8,pulse))*(1.-vLip*.75);
   float foam_=texture2D(uNear,(p.xz-vec2(${n(MAP.x)},${n(MAP.z)}))/vec2(${n(MAP.w)},${n(MAP.d)})).g*2.;
   float inMap=step(${n(MAP.x)},p.x)*step(p.x,${n(MAP.x + MAP.w)})*step(${n(MAP.z)},p.z)*step(p.z,${n(MAP.z + MAP.d)});
   float hug=exp(-foam_*4.5)*inMap*flat_;col*=1.-hug*.75;glowing+=vec3(.55,.17,.02)*exp(-foam_*2.4)*(1.-hug)*inMap*.22*flat_;
@@ -91,33 +91,46 @@ const LAST = `{
   m*=vec3(1.30,1.10,1.42);outgoingLight=outgoingLight*mix(1.,.80,open_)+m*fres*mix(.55,1.75,open_)*(1.15-gR);
   float lime=lime_(vWorld);
   outgoingLight+=vec3(.36,.80,.03)*lime*(.05+.30*fres)*open_*(.6+.8*n3(vec3(vWorld.xz*vec2(2.6,.9),4.)));
+  // Lavender light from the hall lies on it in long, soft, upright streaks; less of it close by.
+  {float far_=smoothstep(10.5,16.,-vWorld.z),sx=vWorld.x/max(4.,-vWorld.z),st=n3(vec3(sx*26.,vWorld.z*.16,2.))*.6+n3(vec3(sx*70.,vWorld.z*.3,7.))*.4;
+  outgoingLight*=mix(mix(.70,mix(.50,1.05,smoothstep(6.0,9.5,-vWorld.z)),open_),1.,far_);outgoingLight*=mix(vec3(1.),vec3(1.10,.86,.96),(1.-far_)*open_);outgoingLight+=vec3(.165,.120,.205)*open_*far_*(.45+.95*smoothstep(.35,.75,st))*(1.-.45*smoothstep(16.,26.,-vWorld.z));}
   float shaded=0.;
   // The lamp stands in front of us: whoever jumps leaves a soft shadow a little behind him.
-  {float dark=0.;for(int i=0;i<4;i++){vec4 o=uToy[i];if(o.w<=0.)continue;float up_=max(0.,o.y),k=o.w*(i==0?1.:.52);vec2 d=vWorld.xz-o.xz+vec2(up_*.3,up_*1.5+(i==0?.0:.12)*o.w);
-    vec2 a1=(d-vec2(.05,.35)*k)/(vec2(.62,.31)*k),a2=(d+vec2(.12,.25)*k)/(vec2(.34,.20)*k);float w=1.+up_*.35;
-    float b1=1.-smoothstep(.6,1.2*w,length(a1)),b2=1.-smoothstep(.6,1.2*w,length(a2));dark=max(dark,max(b1,b2*.95)*(1.-min(.5,up_*.14)));}
-  outgoingLight*=mix(vec3(1.),vec3(.05,.03,.08),dark*open_);shaded=dark;}
+  {float dark=0.;for(int i=0;i<4;i++){vec4 o=uToy[i];if(o.w<=0.)continue;float up_=max(0.,o.y);vec2 d=vWorld.xz-o.xz;
+    // Him: one wide pool for boots and fist, a smaller one behind it for the head.
+    if(i==0){float k=clamp(up_/.9,0.,1.6);vec2 a1=(d-vec2(-.30,-1.50)*k)/mix(vec2(.85,.55),vec2(2.5,1.25),min(k,1.)),a2=(d-vec2(-.80,-3.25)*k)/mix(vec2(.4,.3),vec2(1.15,.95),min(k,1.));
+      float s1=1.-smoothstep(.62,1.16,length(a1)),s2=1.-smoothstep(.62,1.16,length(a2));dark=max(dark,max(s1,s2)*(1.-min(.45,max(0.,up_-1.)*.14)));continue;}
+    float k=o.w*.52;d+=vec2(up_*.3,up_*1.5+.12*o.w);float w=1.+up_*.35;
+    vec2 a1=(d-vec2(.05,.35)*k)/(vec2(.62,.31)*k);dark=max(dark,(1.-smoothstep(.6,1.2*w,length(a1)))*(1.-min(.5,up_*.14)));}
+  outgoingLight*=mix(vec3(1.),vec3(.22,.20,.19),dark*open_);shaded=dark;}
+  // The walker's headlights: two warm streaks toward the eye. And a thin lime glow round every sole.
+  {vec4 o=uToy[3];vec2 e=normalize(cameraPosition.xz-o.xz),q=vWorld.xz-o.xz;float along=dot(q,e),z_=smoothstep(5.8,7.6,along)*exp(-max(0.,along-8.4)*.4)*step(.01,o.w),wob=n3(vec3(vWorld.xz*vec2(3.,7.),2.));
+    for(int i=0;i<2;i++){float dx=i==0?-0.90:-1.74,ac=dot(q,vec2(-e.y,e.x))-dx;outgoingLight+=mix(vec3(1.,.50,.14),vec3(1.,.95,.6),exp(-ac*ac*40.))*exp(-ac*ac*15.)*z_*open_*(.25+1.1*wob)*(i==0?.45:.75);}}
   // The pink of the hero, stretched toward the eye.
   vec2 q=vWorld.xz-uPink.xz,e=normalize(cameraPosition.xz-uPink.xz+1e-3);float along=dot(q,e),across=dot(q,vec2(-e.y,e.x)),lift=exp(-abs(uPink.y-vWorld.y)*.8);
   outgoingLight+=vec3(1.,.10,.52)*uPink.w*lift*(1.-shaded*.8)*(.12*exp(-dot(q,q)*.35)+.34*fres*exp(-across*across*1.8)*smoothstep(-.8,.8,along)*exp(-max(0.,along-.8)*.55));
   if(vLip>.01){
-    float dn=-vWorld.y,rim_=pow(1.-nv,1.7),str=n3(vec3(vWorld.x*7.,vWorld.y*1.6,vWorld.z*7.)),st2=n3(vec3(vWorld.x*17.,vWorld.y*3.,vWorld.z*17.));
-    float g=smoothstep(.16,.78,dn+(str-.5)*.45)+.8*smoothstep(.2,-.6,nw.y)*smoothstep(.2,.5,dn);g=min(g,1.1);
-    // Through the plastic: what lies behind it, bent. Thick glass has a bright border and a dark ring inside it.
-    float edge2=smoothstep(.42,.12,nv),ring2=smoothstep(.22,.42,nv)*smoothstep(.72,.45,nv),core=smoothstep(.70,.98,nv);
-    float vein=pow(1.-abs(2.*n3(vec3(vWorld.x*5.,vWorld.y*.7+2.,vWorld.z*5.))-1.),9.)*smoothstep(.35,.7,str);
-    vec3 thru=vec3(.21,.42,.0)*(.6+.8*str)*(1.-.5*ring2)+vec3(.36,.66,.0)*core*smoothstep(.35,.75,str)*.8+vec3(.72,.98,.03)*edge2+vec3(.45,.66,.05)*vein*.55;
-    vec3 mauve=vec3(.10,.07,.12)*(.45+1.1*str)*(1.-.5*ring2)+vec3(.55,.40,.60)*edge2*.38+vec3(.40,.34,.36)*vein*.35;
-    outgoingLight=mix(outgoingLight*.62+mauve*1.15,outgoingLight*.14+thru*(.8+.35*smoothstep(.8,1.7,dn)),min(1.,g)*.95)*vLip+outgoingLight*(1.-vLip);
-    // Streaks pulled down while it was soft.
-    outgoingLight*=mix(1.,.86+.3*str,vLip*smoothstep(.05,.3,dn));
+    // Clear lilac plastic: smoky where it is thick, lime light caught along its lower edges and in every tip.
+    float dn=-vWorld.y,str=n3(vec3(vWorld.x*5.,vWorld.y*.8,vWorld.z*5.)),st2=n3(vec3(vWorld.x*19.,vWorld.y*1.6,vWorld.z*19.)),st3=n3(vec3(vWorld.x*46.,vWorld.y*3.,vWorld.z*46.));
+    float side_=1.-smoothstep(.35,.8,nw.y),edge2=pow(1.-nv,2.2),under=smoothstep(.05,-.55,nw.y);
+    float lines=smoothstep(.70,.80,st2)*.8+smoothstep(.74,.84,st3)*.45,low=smoothstep(.42,1.25,dn+(str-.5)*.5);
+    vec3 smoke=mix(vec3(.185,.140,.160),vec3(.135,.120,.080),smoothstep(.1,.55,dn))*(.72+.60*str)+vec3(.20,.17,.20)*lines;
+    vec3 green=mix(vec3(.10,.145,.008),vec3(.26,.44,.0),smoothstep(.6,1.4,dn+(st2-.5)*.4));green*=.75+.6*smoothstep(.35,.7,str);
+    smoke=mix(smoke,green,low*.80);
+    // Dark ring where the wall is seen through its thickness, then the bright skin.
+    smoke*=1.-.45*smoothstep(.45,.30,nv)*smoothstep(.10,.24,nv);
+    smoke+=mix(vec3(.42,.32,.48),vec3(.60,.84,.02),smoothstep(.2,.55,dn))*edge2*(.85+.7*str);
+    smoke+=vec3(.55,.82,.02)*under*smoothstep(.12,.4,dn)*.35;
+    smoke+=vec3(.80,.95,.20)*smoothstep(.62,.92,st2*.6+str*.5)*low*.45;
+    vec3 top_=outgoingLight*vec3(.88,.80,.72)+vec3(.05,.035,.045);
+    outgoingLight=mix(outgoingLight,mix(top_,smoke+outgoingLight*.30,side_),vLip);
   }
 }
 `;
 export function floorCoat(mist, uniforms) {
   return pbr({
     color: '#3f2d4a', color2: '#654c70', drift: 0.22, grain: 22, height: 0, roughness: 0.2, vary: 0.07, scratches: 0, scale: 1.1,
-    grime: 0.3, grimeColor: '#2b2036', dust: 0.08, dustColor: '#a79bc0', coat: 1, clearcoatRoughness: 0.09, envMapIntensity: 0.3,
+    grime: 0.3, grimeColor: '#2b2036', dust: 0.08, dustColor: '#a79bc0', coat: 1, clearcoatRoughness: 0.09, envMapIntensity: 0.1,
     head: HALL, paint: PAINT, uniforms, key: 'ground',
     mist: (s) => {
       s.vertexShader = 'attribute float lip,warm;varying float vLip,vWarm;\n' + s.vertexShader.replace('#include <begin_vertex>', 'vLip=lip;vWarm=warm;\n#include <begin_vertex>');
@@ -134,12 +147,12 @@ export const wallCoat = (mist) =>
     color: '#0b1204', color2: '#141f06', roughness: 0.3, vary: 0.1, scratches: 0, grain: 9, height: 0.003, stretch: [1, 0.2, 1], coat: 0.4, envMapIntensity: 0.16, dust: 0, key: 'wall', side: T.DoubleSide,
     paint: `float w=n3(vec3(p.x*3.,p.y*.35,p.z*3.)),w2=n3(vec3(p.x*9.,p.y*.6,p.z*9.)),h=p.y-(${n(SLIME)});
       col*=.6+.8*w;up=n.y>.7?0.:w*.03+w2*.006;float lit=exp(-max(0.,h)*1.9);
-      glowing+=vec3(.13,.27,.0)*lit*(.35+.8*w)+vec3(.16,.34,.01)*smoothstep(.70,.86,w2)*lit*.5;glowing+=vec3(.012,.026,.0)*(.4+w);if(n.y>.7){glowing=vec3(.16,.40,.0)*(.5+w);rough=.12;}`,
+      glowing+=vec3(.11,.23,.0)*lit*(.6+.5*w)+vec3(.16,.34,.01)*smoothstep(.70,.9,w2)*lit*.4;glowing+=vec3(.022,.046,.004)*(.4+w);if(n.y>.7){glowing=vec3(.16,.40,.0)*(.5+w);rough=.12;}`,
     mist: (s) => (mist(s), clear(s, '.85')),
   });
 export const foamCoat = (mist, uniforms) =>
   pbr({
-    color: '#a84c06', color2: '#c46c14', drift: 0.6, scale: 1.8, grain: 12, height: 0.004, roughness: 0.66, vary: 0.1, scratches: 0, grime: 0.12, grimeColor: '#8a2f06', dust: 0, coat: 0.6, clearcoatRoughness: 0.13, envMapIntensity: 0.24, uniforms, key: 'foam', specularIntensity: 0.5,
+    color: '#c4600f', color2: '#d8801f', drift: 0.6, scale: 1.8, grain: 12, height: 0.004, roughness: 0.66, vary: 0.1, scratches: 0, grime: 0.12, grimeColor: '#8a2f06', dust: 0, coat: 0.6, clearcoatRoughness: 0.13, envMapIntensity: 0.24, uniforms, key: 'foam', specularIntensity: 0.5,
     head: `uniform vec4 uGive[5];
       // Bubbles cut open by the skin: distance to the nearest center, and its size.
       // Gives the slope of the pit's wall and its depth.
@@ -147,17 +160,20 @@ export const foamCoat = (mist, uniforms) =>
         if(h31(c+.5)>much)continue;vec3 o=f-g-.2-.6*vec3(h31(c+7.),h31(c+13.),h31(c+29.));float r=.16+.30*h31(c+41.),l=length(o),w=1.-smoothstep(r*.5,r,l);
         if(w>d.w){float e=smoothstep(r*.45,r*.7,l)*(1.-smoothstep(r*.8,r*1.15,l));d=vec4(-o/max(l,1e-3)*e,w);}}return d;}`,
     paint: `float fade=1.-smoothstep(.02,.07,length(fwidth(p)));vec3 wob=p+n3(p*3.)*.1;
-      vec4 a=pores(wob,2.7,.6),b=pores(p*1.03+5.,6.5,.36)*smoothstep(.35,.6,mid+.1),c=fade>0.?pores(p+11.,15.,.45)*fade:vec4(0.);
-      float lump=fbm(p*2.4+2.);col*=(.86+.28*lump)*mix(.50,1.2,smoothstep(-.05,.85,n.y));vec3 eye_=normalize(cameraPosition-p);
+      vec4 a=pores(wob,4.6,.34),b=pores(p*1.03+5.,10.5,.46)*smoothstep(.3,.6,mid+.1),c=fade>0.?pores(p+11.,24.,.55)*fade:vec4(0.);
+      float lump=fbm(p*2.4+2.);col*=(.72+.56*lump)*mix(.72,1.15,smoothstep(-.05,.85,n.y));vec3 eye_=normalize(cameraPosition-p);
       vec3 bump=a.xyz*.10+b.xyz*.13+c.xyz*.35;
       // Small swellings of the wet skin break up the shine.
-      vec3 s1=p*8.,s2=p*24.;float z1=n3(s1),z2=n3(s2);bump-=(vec3(n3(s1+vec3(.3,0,0)),n3(s1+vec3(0,.3,0)),n3(s1+vec3(0,0,.3)))-z1)*.30+(vec3(n3(s2+vec3(.3,0,0)),n3(s2+vec3(0,.3,0)),n3(s2+vec3(0,0,.3)))-z2)*.62*fade;
+      vec3 s1=p*8.,s2=p*24.;float z1=n3(s1),z2=n3(s2);bump-=(vec3(n3(s1+vec3(.3,0,0)),n3(s1+vec3(0,.3,0)),n3(s1+vec3(0,0,.3)))-z1)*.16+(vec3(n3(s2+vec3(.3,0,0)),n3(s2+vec3(0,.3,0)),n3(s2+vec3(0,0,.3)))-z2)*.34*fade;
       gB+=(bump-n*dot(bump,n))*(.3+.7*smoothstep(.1,.6,dot(n,eye_)));
-      float pit_=min(1.,a.w*.8+b.w*.6+c.w*.35);col*=mix(vec3(1.),vec3(.30,.14,.05),pit_);rough+=pit_*.25;
-      float deep=tucked;col*=mix(vec3(1.),vec3(.52,.22,.08),deep*.95);
+      float pit_=min(1.,a.w*.8+b.w*.6+c.w*.35);col*=mix(vec3(1.),vec3(.52,.27,.14),pit_);rough+=pit_*.25;
+      float deep=tucked;col*=mix(vec3(1.),vec3(.52,.22,.08),deep*.72);
+      // The wet shoulders shine, broken up by the pores.
+      float shoulder=smoothstep(.30,.62,n.y)*(1.-smoothstep(.80,.985,n.y)),film=smoothstep(.36,.95,n3(p*vec3(13.,26.,13.))*.55+n3(p*31.)*.45);
+      glowing+=vec3(1.,.80,.66)*shoulder*film*(1.-pit_)*(1.-deep)*.26;glowing+=vec3(1.,.86,.80)*smoothstep(.70,.86,n3(p*vec3(17.,40.,38.))*.7+n3(p*9.)*.3)*smoothstep(.55,.9,n.y)*.75*(1.-pit_);glowing+=vec3(1.,.72,.50)*smoothstep(.6,.95,n.y)*film*.05;
       // Light that has wandered through.
       float thin=pow(1.-clamp(dot(n,eye_),0.,1.),2.2);
-      glowing+=vec3(.62,.19,.03)*thin*.42*(1.-deep)+vec3(.27,.075,.004)*(.5+.4*lump)*(1.-deep*.7);`,
+      glowing+=vec3(.62,.19,.03)*thin*.42*(1.-deep)+vec3(.33,.105,.018)*(.6+.4*lump)*(1.-deep*.7);`,
     mist: (s) => {
       s.vertexShader = 'attribute float loaf;uniform vec4 uGive[5];\n' + s.vertexShader.replace(
         '#include <begin_vertex>',
@@ -165,6 +181,8 @@ export const foamCoat = (mist, uniforms) =>
         {vec4 k=uGive[int(loaf+.5)];vec2 q=position.xz-k.xy;float w=exp(-dot(q,q)*.55),u=smoothstep(0.,1.,position.y);transformed.y-=k.z*w*u;transformed.xz+=q*k.z*.22*w*(1.-u);}`,
       );
       bend(s);
+      // Lit from above: the tops glow, the fronts sink into a deep, warm orange.
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{float t_=smoothstep(.45,1.0,normalize(vN).y),g_=smoothstep(0.,1.1,vP.y);outgoingLight*=mix(vec3(.46,.33,.20)*mix(.80,1.15,g_),vec3(1.08,1.12,1.45),t_);outgoingLight+=vec3(.05,.035,.04)*t_;}\n#include <opaque_fragment>`);
       mist(s);
     },
   });

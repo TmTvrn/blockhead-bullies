@@ -10,17 +10,17 @@ const { sin, cos, min, max, hypot, exp, PI, abs } = Math;
 
 // Loaves of foam: middle, half length, half width, height, turn. Each one a step up from the last.
 const LOAVES = [
-  { x: -2.22, z: -6.02, a: 1.35, b: 0.7, h: 0.5, t: 0.56 },
-  { x: -3.05, z: -6.2, a: 1.3, b: 0.66, h: 0.94, t: 0.48 },
-  { x: -4.8, z: -6.75, a: 1.42, b: 0.84, h: 1.38, t: 0.33 },
-  { x: -6.15, z: -8.55, a: 1.2, b: 0.75, h: 1.2, t: 0.15 },
-  { x: -4.4, z: -9.12, a: 0.8, b: 0.5, h: 0.42, t: 0.15 },
+  { x: -2.2, z: -6.12, a: 1.27, b: 0.46, h: 0.68, t: 0.56 },
+  { x: -2.8, z: -6.42, a: 1.12, b: 0.5, h: 1.03, t: 0.44 },
+  { x: -4.8, z: -7.6, a: 1.06, b: 0.52, h: 1.24, t: -0.05 },
+  { x: -6.73, z: -9.1, a: 1.18, b: 0.52, h: 1.24, t: -0.01 },
+  { x: -4.2, z: -8.98, a: 0.72, b: 0.5, h: 0.5, t: 0 },
 ].map((l) => ({ ...l, c: cos(l.t), s: sin(l.t), dip: 0, v: 0, px: l.x, pz: l.z }));
 const across = (l, x, z) => [(x - l.x) * l.c - (z - l.z) * l.s, (x - l.x) * l.s + (z - l.z) * l.c];
 const solid = (l, i) => (x, y, z) => {
   const [u, v] = across(l, x, z),
-    lump = (noise(x * 1.5 + i * 9, y * 1.5, z * 1.5) - 0.5) * 0.1 + (noise(x * 3.4, y * 3.4 + i * 5, z * 3.4) - 0.5) * 0.05,
-    R = min(0.25, l.h * 0.44), k = min(l.b * 0.8, 0.36);
+    lump = (noise(x * 1.5 + i * 9, y * 1.5, z * 1.5) - 0.5) * 0.06 + (noise(x * 3.4, y * 3.4 + i * 5, z * 3.4) - 0.5) * 0.025,
+    R = min(0.32, l.h * 0.5), k = min(l.b * 0.75, 0.34);
   // Round in plan, then round over the top.
   const du = max(abs(u) - l.a + k, 0), dv = max(abs(v) - l.b + k, 0), plan = hypot(du, dv) - k + min(max(abs(u) - l.a + k, abs(v) - l.b + k), 0),
     p = plan + 0.05 * y - 0.05 * sin(PI * clamp(y / l.h)), q = y - l.h + 0.05 * hypot(u / l.a, v / l.b) ** 2;
@@ -157,8 +157,8 @@ export function makeGround({ mist, scene }) {
     }
     crumbShape.computeVertexNormals();
   }
-  const crumbs = new T.InstancedMesh(crumbShape, foamCoat(mist, { uGive: { value: LOAVES.map(() => new T.Vector4()) } }), 11);
-  [[-1.62, -8.85, 0.085], [-1.42, -8.5, 0.05], [-2.55, -10.15, 0.12], [-3.2, -10.75, 0.07], [-6.3, -11.2, 0.15], [-0.25, -5.2, 0.12], [-1.3, -5.2, 0.1], [-7.4, -6.6, 0.2], [2.4, -4.8, 0.12], [-9.4, -5.6, 0.16], [6.5, -3.6, 0.1]].forEach(([x, z, k], i) => {
+  const crumbs = new T.InstancedMesh(crumbShape, foamCoat(mist, { uGive: { value: LOAVES.map(() => new T.Vector4()) } }), 4);
+  [[-7.4, -6.6, 0.2], [2.4, -3.8, 0.12], [-9.4, -5.6, 0.16], [6.5, -2.6, 0.1]].forEach(([x, z, k], i) => {
     m4.position.set(x, k * 0.5, z);
     m4.rotation.set(r() * 0.4, r() * 6, r() * 0.4);
     m4.scale.setScalar(k);
@@ -169,14 +169,14 @@ export function makeGround({ mist, scene }) {
   root.add(crumbs);
 
   // ---- screws set in the floor, the big one in the lip, and a few that got away
-  const set = [[543, 842], [540, 1012], [1475, 662], [420, 745], [905, 640], [1190, 668]].map(([x, y]) => spot(x, y)).map((p) => [p.x, p.z]);
+  const set = [[543, 842]].map(([x, y]) => spot(x, y)).map((p) => [p.x, p.z]);
   set.push([-3.2, -4.3], [2.6, -5.2], [6.9, -5.6], [9.3, -6.4], [12.4, -9.6], [12.5, -13.2], [-8.9, -4.2], [0.2, 0.4], [-3.4, -17.6], [3.4, -18.4]);
   const loose = [[1.4, -4.4, 0.7, 1], [3.2, -5.6, 1.9, 1.15], [-7.9, -5.2, 4, 1.2]],
     screws = new T.InstancedMesh(screwShape(), steel(mist), set.length + loose.length + 1);
   let n = 0;
   const screw = () => (m4.updateMatrix(), screws.setMatrixAt(n++, m4.matrix));
   for (const [x, z] of set) {
-    if (away(x, z) < 0.5) m4.position.set(rimOut(x, z)[0], 0, rimOut(x, z)[1]);
+    if (away(x, z) < 0.4) m4.position.set(rimOut(x, z)[0], 0, rimOut(x, z)[1]);
     else m4.position.set(x, 0, z);
     m4.rotation.set(0, r() * 6, 0);
     m4.scale.setScalar(1 + r() * 0.15);
@@ -190,10 +190,10 @@ export function makeGround({ mist, scene }) {
     screw();
   }
   {
-    const q = rim(lip.screw, lip.face(lip.screw, -0.3) - 0.02);
-    m4.position.set(q.x, -0.3, q.z);
-    m4.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-q.nx, 0.1, -q.nz).normalize());
-    m4.scale.setScalar(1.15);
+    const q = rim(lip.screw, lip.face(lip.screw, -0.42) - 0.02);
+    m4.position.set(q.x, -0.42, q.z);
+    m4.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-q.nx, 0.12, -q.nz).normalize());
+    m4.scale.setScalar(1.05);
     screw();
   }
   screws.receiveShadow = true;

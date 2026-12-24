@@ -286,8 +286,8 @@ export function metal(chips, mist = () => {}, worn = 1, gloss = 0) {
         vec3 a=tri(vAt*.21,w),b=tri((TURN*vAt)*.47+.37,w);
         float tone=(a.g+b.g)*.5-.5,edge=max(vKind.x,0.),painted=1.-smoothstep(.3,.7,vKind.y);
         float bite=a.b*.45+b.b*.40+(b.g-.5)*.9+(a.g-.5)*.4+b.r*.5;
-        float line=edge*1.12+bite*.60-1.27-(1.-uWorn)*.42;
-        float spot=smoothstep(.55,.8,a.r-(1.-uWorn)*.3)*.9;
+        float line=edge*1.12+bite*.60-1.27-(1.-uWorn)*.8;
+        float spot=smoothstep(.55,.8,a.r-(1.-uWorn)*.8)*.9;
         float dig=0.;gDeep=0.;
         for(int i=0;i<8;i++){vec4 d=uDents[i];if(d.w<=0.)continue;float r=length(vAt-d.xyz)/d.w;
           float in1=1.-smoothstep(.78,1.,r+(b.g-.5)*.5);dig=max(dig,in1*(.55+.6*b.r+.5*a.b));

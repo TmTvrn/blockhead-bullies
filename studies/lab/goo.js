@@ -43,11 +43,11 @@ vec3 swell(vec2 p,float t){vec3 o=vec3(0.);vec2 w=p+vec2(sin(p.y*.7+t*.31),cos(p
   k=vec2(-3.6,-3.1);a=dot(w,k)+t*1.3;o+=vec3(sin(a),k*cos(a))*.006;return o;}
 `;
 function makePool(mist, rings, domes) {
-  const g = new T.PlaneGeometry(15.4, 12, 46, 36).rotateX(-PI / 2).translate(4.9, SLIME, -10.9),
+  const g = new T.PlaneGeometry(13.4, 13, 42, 40).rotateX(-PI / 2).translate(4.5, SLIME, -9.6),
     n = domes.value.length,
     more = `uniform vec4 domes[${n}];`;
   const m = slime({
-    mist, light: 0.24, thin: 0.12, top: 0, strip: 0.25, scale: 0.62, depth: 0.9, veins: 0.55, beads: 0.7, beadScale: 2.1, bump: 0.045, rough: 0.12, envMapIntensity: 0.7, flow: [0.07, 0, 0.12],
+    mist, light: 0.20, thin: 0.10, top: 0, strip: 0.12, scale: 0.62, depth: 0.9, veins: 0.55, beads: 0.7, beadScale: 2.1, bump: 0.045, rough: 0.12, envMapIntensity: 0.5, shine: 0.45, flow: [0.07, 0, 0.12],
     uniforms: { rings, domes },
     vertexHead: WAVES + SWELL + more,
     vertex: `{vec2 p=position.xz;transformed.y+=swell(p,slimeT).x+ringing(p).x;
@@ -63,8 +63,8 @@ function makePool(mist, rings, domes) {
       // Bands of light that the waves gather, and slow, darker deeps.
       vec2 cp=wp.xz*1.05+vec2(a1,a2)*1.9;float c1=n3d(vec3(cp,slimeT*.16)).x,c2=n3d(vec3(cp*1.9+5.,slimeT*.22)).x;
       float lace=ridge(c1,.035)*smoothstep(.3,.65,c2)+ridge(c2,.03)*.5*smoothstep(.45,.7,a1);
-      light-=(smoothstep(.2,.8,swirl)-.5)*.2;light+=crest*.2+lace*.55*smoothstep(.3,.62,a2+a1*.3)-.13+ringLight*.7+under*.08;
-      light-=.24*smoothstep(-13.2,-15.,wp.z);
+      light-=(smoothstep(.2,.8,swirl)-.5)*.42;light=.20+(light-.20)*.55;light+=crest*.07+lace*.34*smoothstep(.3,.62,a2+a1*.3)+ringLight*.8+under*.05;
+      light-=.34*smoothstep(-9.5,-14.,wp.z)-.10*smoothstep(-9.5,-6.5,wp.z);
       light+=.35*exp(-dot(wp.xz-vec2(3.6,-13.2),wp.xz-vec2(3.6,-13.2))*.5);`,
     key: 'pool',
   });
@@ -73,8 +73,8 @@ function makePool(mist, rings, domes) {
 // ---- glassy bubbles: one see-through skin, all in one draw
 const DOMES = [
   // pixel x, pixel y of the foot, radius
-  [1130, 870, 0.74], [1215, 1012, 0.9], [1075, 930, 0.6], [1290, 903, 0.5], [1345, 1012, 0.52], [1005, 984, 0.52], [1470, 952, 0.42],
-  [955, 938, 0.33], [805, 944, 0.34], [1168, 928, 0.36], [1222, 905, 0.13], [1420, 905, 0.12], [1440, 985, 0.1], [1100, 975, 0.1],
+  [1134, 872, 0.62], [1215, 1010, 0.80], [1074, 934, 0.49], [1288, 903, 0.42], [1345, 1016, 0.44], [1005, 984, 0.46], [1470, 950, 0.36],
+  [955, 942, 0.31], [808, 948, 0.30], [1165, 930, 0.30], [1222, 906, 0.13], [1420, 905, 0.10], [1440, 985, 0.08], [1100, 975, 0.08],
 ];
 function makeBubbles(mist, domes) {
   const n = domes.value.length + 1,
@@ -102,22 +102,27 @@ function makeBubbles(mist, domes) {
         .replace(
           '#include <emissivemap_fragment>',
           `{float ndv=clamp(dot(normal,normalize(vViewPosition)),0.,1.),f=1.-ndv;vec3 wn=normalize(vO);
-          float rim=smoothstep(.35,.95,f),hair=smoothstep(.58,.78,f)*(1.-smoothstep(.86,1.,f)*.5);
+          float rim=smoothstep(.55,.97,f),hair=smoothstep(.76,.88,f)*(1.-smoothstep(.93,1.,f)*.4);
           // Light that came in at the top gathers low on the far side.
           float pool_=smoothstep(.55,1.,dot(normalize(vec3(wn.x,wn.y,wn.z)),normalize(vec3(.35,.25,.9))))*.30;
           float low=smoothstep(.45,-.05,vO.y);
           float dark=smoothstep(.22,.5,f)*(1.-smoothstep(.55,.68,f));
           float swirl=sin(vO.y*9.+sin(vO.x*4.+vHow.y*5.)*1.6+vO.z*3.)*.5+.5;
-          vec3 c=mix(vec3(.2,.44,.0),vec3(.5,.84,.0),clamp(rim*.5+pool_*2.+swirl*.25,0.,1.));
+          vec3 c=mix(vec3(.10,.26,.0),vec3(.5,.84,.0),clamp(rim*.5+pool_*2.+swirl*.25,0.,1.));
           c=mix(c,vec3(.66,1.,.06),hair*.7);
-          c=mix(c,vec3(.44,.78,.0),low*.6);bubble=mix(.26+.12*swirl*f+pool_+low*.42+dark*.25,.85,rim*.45+hair*.4)*(1.-vHow.z*.6);
+          c=mix(c,vec3(.58,.92,.02),low*.7);bubble=mix(.26+.12*swirl*f+pool_+low*.42+dark*.25,.85,rim*.45+hair*.4)*(1.-vHow.z*.6);
           c=mix(c,vec3(.13,.32,.0),dark*.85*(1.-low));
           totalEmissiveRadiance+=c;}`,
         )
         .replace('#include <opaque_fragment>', `{vec3 sh=reflectedLight.directSpecular+reflectedLight.indirectSpecular;float k=smoothstep(.3,.8,max(sh.g,sh.b));
           // The lamp has a cross in it, like the windows in his eyes.
           vec3 mr=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);k*=.45+.55*smoothstep(.012,.035,abs(mr.x-.08))*smoothstep(.012,.035,abs(mr.z+.2));
-          bubble=clamp(bubble+k*(1.-bubble),0.,1.);outgoingLight=totalEmissiveRadiance*(1.-k)+sh*1.5*k;}
+          bubble=clamp(bubble+k*(1.-bubble),0.,1.);outgoingLight=totalEmissiveRadiance*(1.-k)+sh*1.5*k;
+          // The hall's windows in the upper left of the skin, soft and broken, and a few sparks.
+          vec3 wn=normalize(vO);float q1=dot(wn,normalize(vec3(-.34,.80,.42))),q2=dot(wn,normalize(vec3(-.72,.42,.52))),q3=dot(wn,normalize(vec3(.60,.62,.45)));
+          float br=.55+.45*sin(wn.x*31.+vHow.y*9.+sin(wn.y*17.)*2.),w=smoothstep(.945,.995,q1)*mix(br,1.,.45)+smoothstep(.975,.998,q2)*.8*br+smoothstep(.985,.999,q3)*.6*br;
+          w+=smoothstep(.9975,.999,dot(wn,normalize(vec3(.05,.72,.66))))+smoothstep(.998,.9992,dot(wn,normalize(vec3(-.2,.45,.85))));w=min(w,1.)*(1.-vHow.z);
+          outgoingLight=mix(outgoingLight,vec3(.93,1.,.88),w*.85);bubble=max(bubble,w*.9);}
           diffuseColor.a=bubble;
           #include <opaque_fragment>`);
     mist(o);
@@ -133,7 +138,7 @@ function makeBubbles(mist, domes) {
 // ---- the pour out of the big pipe
 function makeFall(mist) {
   const D = 17,
-    line = [[150, 50, 0.56], [215, 55, 0.58], [262, 68, 0.63], [303, 102, 0.65], [333, 152, 0.62], [346, 205, 0.59], [347, 265, 0.56], [346, 330, 0.55], [347, 400, 0.48], [349, 480, 0.3], [350, 545, 0.24], [350, 590, 0.4]],
+    line = [[150, 48, 0.56], [205, 62, 0.62], [243, 72, 0.64], [287, 92, 0.65], [322, 122, 0.64], [342, 160, 0.63], [348, 205, 0.6], [346, 255, 0.57], [342, 310, 0.57], [343, 344, 0.55], [345, 356, 0.4], [347, 372, 0.12], [346, 470, 0.11], [347, 550, 0.12], [348, 592, 0.32]],
     c = new T.CatmullRomCurve3(line.map(([x, y]) => ray(x, y, D))),
     N = 72,
     M = 36,
@@ -154,7 +159,7 @@ function makeFall(mist) {
       let sum = 0,
         w = 0;
       for (const k of keys) {
-        const e = exp(-((k.p.distanceTo(p) / 0.62) ** 2));
+        const e = exp(-((k.p.distanceTo(p) / 0.36) ** 2));
         sum += e * k.r;
         w += e;
       }
@@ -239,7 +244,7 @@ const sawEdge = edgeOf(sawBits, 0.13),
 const wet = (x, z) => max(-sawEdge(x, z), -bombEdge(x, z));
 
 // The lip under Bomb's foot: along it, and out over the pool.
-const LIP = { x: 3.41, z: -13.76 };
+const LIP = spot(1016, 762);
 function makeLumps(mist, rings, ties) {
   const zs = PUDDLES[0].z,
     // [pixel x, pixel y, nearer or farther, radius] from the foot of a string to its tip.
@@ -276,10 +281,15 @@ function makeLumps(mist, rings, ties) {
     S(zs, [[400, 700, 0.4, 0.1], [402, 684, 0.4, 0.04], [404, 668, 0.4, 0.027]], 0.22),
     S(zs, [[24, 690, 0.3, 0.12], [18, 672, 0.3, 0.06], [12, 656, 0.3, 0.12]], 0.24),
     S(zs, [[52, 676, -0.4, 0.12], [48, 660, -0.4, 0.05], [44, 648, -0.4, 0.075]], 0.24),
+    // In front of the boots, and up their sides.
+    ...[
+      [[138, 716, 0.1], [146, 694, 0.055], [150, 668, 0.04], [153, 650, 0.03]], [[176, 714, 0.13], [170, 692, 0.075], [165, 672, 0.04]], [[196, 706, 0.12], [192, 684, 0.07], [197, 662, 0.04]],
+      [[232, 716, 0.13], [238, 694, 0.08], [243, 664, 0.045]], [[262, 718, 0.13], [265, 692, 0.07], [265, 662, 0.04]], [[312, 716, 0.16], [304, 692, 0.085], [296, 662, 0.05], [290, 646, 0.03]], [[100, 712, 0.13], [116, 690, 0.08], [128, 668, 0.045]],
+    ].map((l) => S(zs, l.map(([x, y, r]) => [x, y, -13.45 - zs, r]), 0.26)),
     S(zs, [[212, 690, -0.5, 0.12], [216, 664, -0.5, 0.045], [222, 642, -0.5, 0.027]], 0.24),
   ];
   // Slime heaped up around the boots.
-  for (const [px, py, z, r, h] of [[150, 690, -14.72, 0.52, 0.09], [280, 696, -14.62, 0.48, 0.09], [90, 672, -14.9, 0.4, 0.05], [392, 690, -14.4, 0.42, 0.06]]) {
+  for (const [px, py, z, r, h] of [[136, 700, -13.85, 0.6, 0.24], [262, 704, -13.65, 0.52, 0.24], [90, 672, -14.9, 0.4, 0.05], [392, 690, -14.4, 0.42, 0.06]]) {
     const o = wall(px, py, z),
       ring = [];
     for (let i = 0; i <= 16; i++) {
@@ -298,8 +308,9 @@ function makeLumps(mist, rings, ties) {
   const one = skin(floor(sawEdge, 0.075, 0.075), saw, [-12, -0.045, -16.9], [-3.1, 1.0, -12.7], 0.054);
 
   const zb = -14.75,
-    a = [0.79, -0.62], // along the lip
-    o = [0.62, 0.79], // out over the pool
+    side = spot(1085, 728).sub(spot(985, 776)).setY(0).normalize(),
+    a = [side.x, side.z], // along the lip
+    o = [-side.z, side.x], // out over the pool
     L = (u, v, y, r) => [LIP.x + a[0] * u + o[0] * v, y, LIP.z + a[1] * u + o[1] * v, r];
   const bomb = [
     S(zb, [[862, 696, 0, 0.14], [872, 655, 0, 0.036], [866, 622, 0, 0.028], [848, 600, 0, 0.028], [844, 576, 0, 0.065]], 0.26),
@@ -308,22 +319,25 @@ function makeLumps(mist, rings, ties) {
     S(zb, [[832, 698, 0.4, 0.12], [808, 690, 0.4, 0.05], [782, 674, 0.4, 0.07]], 0.24),
     S(zb, [[872, 698, 0.3, 0.12], [874, 682, 0.3, 0.05], [880, 660, 0.3, 0.027]], 0.24),
     // The string along Bomb's belly.
-    S(zb, [[1036, 726, 1.05, 0.14], [1046, 705, 1.05, 0.06], [1072, 686, 1.1, 0.045], [1102, 670, 1.15, 0.075]], 0.28),
+    S(zb, [[1036, 734, 2.6, 0.12], [1041, 706, 2.45, 0.075], [1060, 688, 2.3, 0.055], [1084, 676, 2.2, 0.042], [1103, 668, 2.15, 0.07]], 0.28),
     // Over the edge: ropes from both sides of the boot that merge into one long drip.
-    string(bend([L(-1.5, -0.3, 0.04, 0.07), L(-1.12, 0.02, 0.07, 0.11), L(-0.8, 0.27, -0.06, 0.12), L(-0.46, 0.38, -0.42, 0.12), L(-0.18, 0.39, -0.85, 0.12), L(-0.04, 0.38, -1.25, 0.09), L(0, 0.38, -1.7, 0.125)], 14), 0.24),
-    string(bend([L(-0.7, -0.35, 0.05, 0.14), L(-0.5, 0.05, 0.09, 0.16), L(-0.32, 0.32, -0.12, 0.16), L(-0.16, 0.4, -0.55, 0.13), L(-0.06, 0.38, -1.0, 0.1)], 10), 0.24),
-    string(bend([L(0.1, -0.4, 0.06, 0.16), L(0.12, 0.06, 0.1, 0.18), L(0.09, 0.34, -0.12, 0.17), L(0.04, 0.4, -0.55, 0.14), L(0.0, 0.38, -1.05, 0.1)], 10), 0.24),
-    string(bend([L(0.95, -0.35, 0.04, 0.12), L(0.8, 0.03, 0.07, 0.14), L(0.58, 0.3, -0.1, 0.13), L(0.32, 0.38, -0.45, 0.11), L(0.1, 0.39, -0.9, 0.09)], 11), 0.24),
-    string(bend([L(1.15, -0.1, 0.03, 0.08), L(1.02, 0.18, 0.03, 0.1), L(0.94, 0.34, -0.2, 0.07), L(0.9, 0.36, -0.55, 0.085)], 8), 0.2),
+    string(bend([L(-0.95, -0.3, 0.02, 0.06), L(-0.62, -0.08, 0.05, 0.1), L(-0.36, 0.16, 0.0, 0.12), L(-0.2, 0.28, -0.35, 0.1), L(-0.09, 0.28, -0.75, 0.095), L(-0.02, 0.27, -1.1, 0.12)], 14), 0.2),
+    string(bend([L(-0.3, -0.35, 0.03, 0.1), L(-0.1, 0.0, 0.05, 0.13), L(-0.02, 0.24, -0.12, 0.13), L(0.0, 0.29, -0.5, 0.11), L(0.0, 0.27, -1.05, 0.13)], 10), 0.2),
+    string(bend([L(0.55, -0.35, 0.03, 0.09), L(0.42, 0.0, 0.05, 0.1), L(0.3, 0.24, -0.1, 0.1), L(0.16, 0.28, -0.5, 0.08), L(0.04, 0.27, -0.95, 0.08)], 11), 0.2),
   ];
-  const two = skin(floor(bombEdge, 0.05, 0.05), bomb, [-1.3, -1.95, -16.0], [5.1, 1.45, -12.35], 0.046, (p, i) => p[i * 3 + 1] < 0.004 && !inside(HOLE, p[i * 3], p[i * 3 + 2]) && p[i * 3 + 1] > -0.2);
-  const g = mergeGeometries([one, two]);
+  const two = skin(floor(bombEdge, 0.05, 0.05), bomb, [-1.3, -1.95, -16.0], [5.1, 1.45, -10.9], 0.046, (p, i) => p[i * 3 + 1] < 0.004 && !inside(HOLE, p[i * 3], p[i * 3 + 2]) && p[i * 3 + 1] > -0.2);
+  // The thick rope that hangs from the lip all the way down.
+  const F = spot(1379, 955, SLIME), T0 = spot(1376, 728),
+    q = (t, y, r) => [mix(T0.x, F.x, t), y, mix(T0.z, F.z, t), r],
+    rope = [string(bend([q(0.36, -0.5, 0.1), q(0.48, -0.7, 0.16), q(0.62, -0.92, 0.13), q(0.78, -1.2, 0.108), q(0.93, -1.6, 0.115), q(1, SLIME + 0.02, 0.2)], 14), 0.2)],
+    three = skin((x, z) => (y) => 9, rope, [min(T0.x, F.x) - 0.6, SLIME - 0.3, min(T0.z, F.z) - 0.5], [max(T0.x, F.x) + 0.6, -0.3, F.z + 0.5], 0.06);
+  const g = mergeGeometries([one, two, three]);
   const m = slime({
-    mist, light: 0.26, thin: 0.8, top: 0.0, scale: 1.7, depth: 0.16, veins: 0.7, beads: 0.6, beadScale: 5, bump: 0.02, rough: 0.09, flow: [0.02, -0.12, 0.03],
+    mist, light: 0.26, thin: 0.8, top: 0.0, scale: 1.7, depth: 0.16, veins: 0.7, beads: 0.6, beadScale: 5, bump: 0.02, rough: 0.15, flow: [0.02, -0.12, 0.03],
     uniforms: { rings },
     head: WAVES,
     bend: `{vec4 f1=n3d(vec3(wp.x*2.4,slimeT*.3,wp.z*5.5)),f2=n3d(vec3(wp.x*6.,slimeT*.4,wp.z*13.));g+=(vec3(f1.y*2.4,0.,f1.w*5.5)*.022+vec3(f2.y*6.,0.,f2.w*13.)*.005)*smoothstep(.6,.95,normalize(vM).y);}
-      float lying=smoothstep(.6,.95,normalize(vM).y);vec3 rr=ringing(wp.xz)*lying;g+=vec3(rr.y,0.,rr.z)*.6;`,
+      float lying=smoothstep(.6,.95,normalize(vM).y);vec3 rr=ringing(wp.xz)*lying;g+=vec3(rr.y,0.,rr.z)*.6;ROPE`.replace('ROPE', `{float on=smoothstep(.75,.45,length(wp.xz-vec2(${F.x.toFixed(3)},${F.z.toFixed(3)})));vec4 a=n3d(vec3(wp.x*11.,wp.y*2.4+slimeT*.5,wp.z*11.));g+=a.yzw*vec3(1.,.25,1.)*.32*on;}`),
     // Lying flat it is deeper green, with light gathered along the rim. Standing up it glows.
     paint: `light+=mix(-.02,-.18,lying)+.12*smoothstep(.1,.6,wp.y)+max(rr.x,0.)*3.;`,
     key: 'lumps',
@@ -513,11 +527,11 @@ export function makeGoo(ctx) {
       });
       return best;
     },
-    drips = [[930, 744], [985, 731], [1096, 699], [1122, 696], [1158, 692], [1262, 683], [1330, 687], [1372, 689], [1432, 695], [1500, 706], [1575, 722], [780, 773], [735, 785]].map(([x, y], i) => ({
+    drips = [[930, 770], [985, 775], [1096, 724], [1122, 716], [1158, 708], [1262, 700], [1330, 710], [1575, 822], [780, 780], [735, 790]].map(([x, y], i) => ({
       ...rim(x, y), top: -0.6 - 0.12 * luck(i + 5), most: 0.45 + luck(i) * 0.75, size: 0.06 + luck(i + 9) * 0.05, pace: 0.16 + 0.14 * luck(i + 20), t: luck(i + 30) * 0.9, y: 0, v: 0, falls: false, back: 0, i,
     })),
     // Thin ones that never let go, down into the pool.
-    streams = [[966, 736, 0.016], [975, 734, 0.024], [1008, 725, 0.03], [1019, 722, 0.018], [1044, 714, 0.022], [1460, 700, 0.026], [1469, 701, 0.016]].map(([x, y, r], i) => ({ ...rim(x, y, 0.06 * luck(i)), r, i }));
+    streams = [[968, 770, 0.026], [1006, 772, 0.018], [1018, 768, 0.03], [1030, 762, 0.018], [1046, 752, 0.022]].map(([x, y, r], i) => ({ ...rim(x, y, 0.06 * luck(i)), r, i }));
   let share = 1;
   function drip(dt, time) {
     drips.forEach((d, i) => {

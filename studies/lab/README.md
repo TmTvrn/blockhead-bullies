@@ -13,4 +13,4 @@ The second approved picture, rebuilt as a place to run around in. Look at `compa
 
 The gimmick, in a first version: stand on a glowing spot and the floor softens, melts open and drops you into the slime.
 
-Not tested: real phones, frame rate, Safari and Firefox. Over budget on Medium: about 345,000 triangles, the aim is 300,000.
+Not tested: real phones, frame rate, Safari and Firefox. Medium draws about 325,000 triangles in 55 calls; the limit is 330,000 and 100.

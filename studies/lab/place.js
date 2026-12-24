@@ -23,9 +23,9 @@ export const ray = (px, py, d) => {
 };
 
 // ---- the layout everybody builds to. The floor is y 0, the camera sits at (0, 3.4, 0) looking to -z.
-export const SLIME = -2.3; // surface of the big pool
+export const SLIME = -1.9; // surface of the big pool
 // The rim of the hole, from above, read off the picture; it closes behind the right edge of the view.
-export const HOLE = [[700, 925], [655, 850], [700, 795], [830, 760], [960, 738], [1090, 700], [1230, 682], [1400, 690], [1536, 712], [1700, 760], [1850, 860], [1800, 1010], [1500, 1090], [1100, 1060], [850, 985]].map(([x, y]) => {
+export const HOLE = [[704, 922], [680, 880], [668, 840], [690, 806], [740, 788], [830, 775], [920, 770], [990, 775], [1040, 755], [1085, 728], [1160, 708], [1215, 696], [1290, 703], [1370, 718], [1450, 735], [1505, 755], [1550, 795], [1610, 860], [1640, 940], [1600, 1040], [1420, 1090], [1180, 1034], [1060, 1004], [960, 988], [865, 972], [780, 950]].map(([x, y]) => {
   const p = spot(x, y);
   return [p.x, p.z];
 });

@@ -86,6 +86,19 @@ export class Bag {
     this.index = [];
     this.coarse = [];
   }
+  // Where the next part begins, and: move everything from there on away from an eye without changing how it looks from there.
+  get mark() {
+    return this.a.position.length / 3;
+  }
+  push(from, eye, k) {
+    const { position: p, beat: b, sort } = this.a;
+    for (let i = from; i < p.length / 3; i++)
+      for (let c = 0; c < 3; c++) {
+        const e = [eye.x, eye.y, eye.z][c];
+        p[i * 3 + c] = e + (p[i * 3 + c] - e) * k;
+        if (b[i * 4 + 3] >= 0) b[i * 4 + c] = e + (b[i * 4 + c] - e) * k;
+      }
+  }
   // o: tint, at (matrix), metal, rough, glow, k (inner wall by outer), axis, beat [center, run], flip
   add(pos, index, extra, o, coarse = []) {
     const base = this.a.position.length / 3;

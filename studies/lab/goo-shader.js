@@ -52,7 +52,7 @@ float beads(vec3 q,vec3 d){vec3 i=floor(q),f=q-i-.5;float h=g31(i+9.);
 export function slime(o = {}) {
   const {
     mist = null, light = 0.42, thin = 0.5, top = 0.12, scale = 1.3, depth = 0.3, veins = 0.6, beads = 0.5, beadScale = 3,
-    bump = 0.03, rough = 0.09, strip = 0.8, flow = 0, tube = null, stretch = tube ? [1, 0.3, 1] : [1, 1, 1], object = false,
+    bump = 0.03, rough = 0.09, strip = 0.8, shine = 1, flow = 0, tube = null, stretch = tube ? [1, 0.3, 1] : [1, 1, 1], object = false,
     side = T.FrontSide, clear = null, vertex = '', vertexHead = '', head = '', bend = '', paint = '', uniforms = {}, key = '',
     ...more
   } = o;
@@ -121,14 +121,14 @@ export function slime(o = {}) {
       )
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=slimeGlow;')
       // Only lamps leave white marks. What is dimmer comes back green, as from inside.
-      .replace('#include <opaque_fragment>', `{vec3 sh=reflectedLight.directSpecular+reflectedLight.indirectSpecular;float k=smoothstep(.12,.55,sh.g);
-        outgoingLight+=mix(sh*vec3(.35,.8,0.),sh*1.35,k)-sh;}
+      .replace('#include <opaque_fragment>', `{vec3 sh=reflectedLight.directSpecular+reflectedLight.indirectSpecular;sh*=${f(shine)};float k=smoothstep(.12,.55,sh.g);
+        outgoingLight+=mix(sh*vec3(.35,.8,0.),sh*1.35,k)-sh/${f(shine)};}
         #include <opaque_fragment>`);
     mist?.(s);
     // It glows, so the haze takes less of it.
     s.fragmentShader = s.fragmentShader.replace('outgoingLight=haze(outgoingLight);', 'outgoingLight=mix(outgoingLight,haze(outgoingLight),.45);');
   };
-  const id = 'slime' + JSON.stringify([light, thin, top, scale, depth, veins, beads, beadScale, bump, strip, flow, tube, stretch, object, clear, vertex, vertexHead, head, bend, paint, key, !!mist]);
+  const id = 'slime' + JSON.stringify([light, thin, top, scale, depth, veins, beads, beadScale, bump, strip, shine, flow, tube, stretch, object, clear, vertex, vertexHead, head, bend, paint, key, !!mist]);
   m.customProgramCacheKey = () => id;
   return m;
 }

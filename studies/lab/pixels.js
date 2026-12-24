@@ -8,7 +8,7 @@ const { sin, cos, PI } = Math;
 export const V = (x, y, z) => new T.Vector3(x, y, z);
 export const paint = (hex, metal = 0, rough = 0.3, glow = 0) => ({ color: new T.Color(hex), metal, rough, glow });
 export const TOY = {
-  red: paint('#c80d14'), blue: paint('#1a34b4'), yellow: paint('#f6ac00'), black: paint('#17141b', 0, 0.3), dark: paint('#120e14', 0, 0.45),
+  red: paint('#c80d14'), blue: paint('#16288c'), yellow: paint('#ffbe00'), black: paint('#17141b', 0, 0.3), dark: paint('#120e14', 0, 0.45),
   steel: paint('#d8d2d4', 1, 0.2), amber: paint('#ff9a12', 0, 0.3, 0.35), paper: paint('#d9ccca', 0, 0.6),
 };
 const { dark, steel } = TOY;

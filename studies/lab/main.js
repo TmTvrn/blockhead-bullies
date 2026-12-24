@@ -22,7 +22,7 @@ function hall() {
         fragmentShader: `varying vec3 d;void main(){vec3 n=normalize(d);
           // Dark round about, pale high up, and lime below, where the slime glows.
           vec3 c=mix(vec3(.055,.045,.085),vec3(.30,.35,.50),smoothstep(-.05,.85,n.y));
-          c=mix(c,vec3(.52,.86,.04),smoothstep(-.18,-.42,n.y)*(.75+.25*n.z));
+          c=mix(c,vec3(.40,.62,.03),smoothstep(-.45,-.92,n.y)*(.75+.25*n.z));
           c+=vec3(.86,.94,1.)*smoothstep(.95,.98,dot(n,normalize(vec3(.1,1.,-.25))))*7.;
           // The big lamp at the back, and a window behind the one who looks.
           c+=vec3(.75,.87,1.)*smoothstep(.93,.99,dot(n,normalize(vec3(.05,.55,-.85))))*6.;
@@ -35,7 +35,16 @@ function hall() {
   return s;
 }
 
-let scene, LIGHTS;
+let scene, LIGHTS, crumbs;
+// three.js ignores a material's own envMapIntensity as long as the room comes from the scene: hand it over by hand.
+function rooms() {
+  scene.traverse((o) => {
+    if (o.isInstancedMesh && o.geometry.type === 'OctahedronGeometry') crumbs = o;
+    for (const m of [o.material ?? []].flat())
+      if (m.isMeshStandardMaterial && !m.envMap) Object.assign(m, { envMap: scene.environment, envMapIntensity: m.envMapIntensity * scene.environmentIntensity, needsUpdate: true });
+  });
+}
+let ready = false;
 Object.assign(MODELS, { saw, bomb, walker }); // the toys of this picture
 runStage({
   name: 'lab',
@@ -70,8 +79,8 @@ runStage({
       // The great lamp behind everybody: a cool rim on every shoulder.
       back: far('#c4dcff', 5, 0.05, 0.5, -0.86),
       // And the slime throws its lime up from below.
-      lime: far('#a6ff10', 2.2, 0.0, -1, -0.35),
-      pool: new T.PointLight('#a8ff20', 40, 13, 1.8),
+      lime: far('#a6ff10', 0.6, 0.0, -1, -0.35),
+      pool: new T.PointLight('#a8ff20', 24, 13, 1.8),
     };
     LIGHTS.pool.position.set(3.5, -0.9, -11.5);
     scene.add(LIGHTS.fill, LIGHTS.pool);
@@ -90,6 +99,8 @@ runStage({
     holdHim(c);
     holdThem(c);
     letGo(c);
+    if (!ready) (rooms(), (ready = true));
+    if (crumbs) crumbs.visible = !c.view.opening;
     if (!c.view.opening) c.me.still = false;
   },
   pose({ pip, me, bullies }) {

@@ -24,7 +24,9 @@ const dip = (folds, x, y) => {
         d = hypot(x - ax - u * t, y - ay - v * t);
       if (d < best) ((best = d), (deep = ad + (bd - ad) * t));
     }
-    s = max(s, deep * (0.34 * exp(-best / (wide * 1.9)) + 0.3 * exp(-best / (wide * 0.55))));
+    // Two round fingers side by side: steep at the fold, level where the finger is thickest.
+    const u = max(0, 1 - best / (wide * 2.7));
+    s = max(s, deep * (0.62 * (1 - Math.sqrt(1 - min(0.98, u * u))) + (wide > 0.1 ? 0.05 : 0.0) * exp(-best / (wide * 0.3))));
   }
   return s;
 };
@@ -57,34 +59,35 @@ const FISTS = [
     lo: [-1.2, -1.08, -1.1],
     hi: [1.08, 1.08, 1.08],
     grain: [0.5, 0.86],
+    glints: [[944, 311, 0.13, 0.055, 0.95, 0.35], [950, 298, 0.3, 0.09, 0.3, 0.9], [995, 312, 0.2, 0.1, 0.75, 1], [1008, 280, 0.12, 0.06, 0.55, 0.7], [985, 330, 0.2, 0.1, 0.25, 1], [868, 342, 0.05, 0.06, 0.9, 0], [866, 336, 0.12, 0.09, 0.22, 0], [899, 296, 0.09, 0.015, 0.4, 0], [925, 275, 0.2, 0.03, 0.35, 0.8], [928, 247, 0.12, 0.13, 0.4, 0], [1028, 345, 0.16, 0.035, 0.32, 1], [897, 360, 0.03, 0.07, 0.3, 0.5], [895, 404, 0.03, 0.06, 0.35, 0]],
   },
   {
     // The other one, further off, seen from the thumb's side.
     at: [483, 338, 11.2],
     folds: [
-      { wide: 0.06, pts: 9, line: [[474, 335, 0], [481, 341, 0.09], [486, 343, 0.13], [490, 350, 0.13], [487, 360, 0.13], [476, 369, 0.13]] },
-      { wide: 0.05, pts: 7, line: [[486, 343, 0.1], [492, 339, 0.05], [497, 337, 0]] },
-      { wide: 0.05, pts: 8, line: [[440, 322, 0], [437, 340, 0.06], [444, 354, 0.09], [458, 366, 0.12], [474, 369, 0.13]] },
-      { wide: 0.05, pts: 6, line: [[512, 346, 0], [517, 352, 0.07], [519, 362, 0.12]] },
+      { wide: 0.09, pts: 12, line: [[478, 333, 0], [480, 340, 0.05], [484, 343.5, 0.1], [489, 347.5, 0.13], [490.5, 354, 0.13], [487, 361, 0.13], [481, 366, 0.13], [474, 370, 0.12]] },
+      { wide: 0.08, pts: 6, line: [[489, 347, 0.12], [494, 342.5, 0.05], [498, 335, 0]] },
+      { wide: 0.06, pts: 8, line: [[443, 342, 0], [446, 350, 0.02], [452, 359, 0.04], [461, 366, 0.06], [474, 369.5, 0.1]] },
+      { wide: 0.05, pts: 5, line: [[508, 352, 0], [514, 356, 0.03], [520, 361, 0.08]] },
     ],
     solid(P) {
-      const palm = ball(...P([480, 330]), 0, 0.47, 0.31, 0.42),
-        back = ball(...P([460, 340]), 0, 0.29, 0.29, 0.34),
-        under = ball(...P([458, 352]), -0.02, 0.17, 0.21, 0.24),
-        finger = rod([...P([470, 346]), 0.2], [...P([474, 353]), 0.2], 0.17, 0.17),
-        thumb = rod([...P([505, 350]), 0.12], [...P([495, 370]), 0.14], 0.22, 0.21),
-        neck = rod([...P([503, 324]), 0], [...P([514, 322]), 0], 0.28, 0.27);
-      return melt(0.05, palm, back, under, finger, thumb, neck);
+      const palm = ball(...P([479.5, 335]), 0, 0.475, 0.352, 0.4),
+        low = ball(...P([470, 346]), 0.03, 0.345, 0.255, 0.35),
+        under = ball(...P([468, 366]), -0.04, 0.13, 0.125, 0.24),
+        thumb = rod([...P([504, 348]), 0.14], [...P([494, 372.5]), 0.18], 0.185, 0.182),
+        heel = ball(...P([505, 336]), 0, 0.235, 0.27, 0.3);
+      return melt(0.045, palm, low, under, thumb, heel);
     },
-    cuff: { at: [513, 325, 0], along: [-0.82, -0.4, 0.42], r: 0.3, long: 0.16 },
+    cuff: { at: [505, 328.5, 0], along: [-0.76, -0.585, 0.29], r: 0.365, long: 0.2 },
     lo: [-0.6, -0.62, -0.5],
     hi: [0.5, 0.5, 0.5],
     grain: [0.7, 0.7],
+    glints: [[453, 329, 0.055, 0.022, 0.9, 0], [443, 322, 0.1, 0.02, 0.4, 0], [486, 316, 0.05, 0.015, 0.6, 0.5], [470, 330, 0.09, 0.012, 0.35, 1], [498, 362, 0.012, 0.012, 0.7, 0], [503, 350, 0.012, 0.012, 0.4, 0], [522, 340, 0.08, 0.02, 0.35, 0]],
   },
 ];
 
-function vinyl(folds, grain, k) {
-  const m = new T.MeshPhysicalMaterial({ color: '#cdb8ca', roughness: 0.4, clearcoat: 0.9, clearcoatRoughness: 0.09, envMapIntensity: 0.9 });
+function vinyl(folds, grain, k, glints) {
+  const m = new T.MeshPhysicalMaterial({ color: '#e6d4e6', roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 0.22 });
   const near = `vec2 fold2(vec2 p){float s=0.,w=0.;vec2 b,d;float t,e;\n${folds
     .map(
       ({ line }) =>
@@ -94,7 +97,7 @@ function vinyl(folds, grain, k) {
             const a = line[i];
             return `b=vec2(${f(q[0] - a[0])},${f(q[1] - a[1])});d=p-vec2(${f(a[0])},${f(a[1])});t=clamp(dot(d,b)/dot(b,b),0.,1.);e=length(d-b*t);if(e<n){n=e;g=mix(${f(a[2])},${f(q[2])},t);}`;
           })
-          .join('')}s=max(s,smoothstep(.0,.16,g)*exp(-n*${f(30 / k)}));w=max(w,smoothstep(.0,.2,g)*exp(-n*${f(8 / k)}));}`,
+          .join('')}s=max(s,smoothstep(.0,.16,g)*exp(-n*${f(46 / k)}));w=max(w,smoothstep(.0,.2,g)*exp(-n*${f(8 / k)}));}`,
     )
     .join('\n')}return vec2(s,w);}float fold(vec2 p){return fold2(p).x;}`;
   m.onBeforeCompile = (s) => {
@@ -105,7 +108,7 @@ function vinyl(folds, grain, k) {
         `#include <color_fragment>
         float front=smoothstep(-.1,.25,vN0.z);vec2 both=fold2(vO.xy)*front;gFold=both.x;gSoft=both.y;
         vec3 mp=vO*${f(3 / k)};float cloud=fbm(mp),speck=smoothstep(.80,.86,n3(vO*${f(34 / k)}))*smoothstep(.55,.7,cloud);
-        diffuseColor.rgb*=.93+.14*cloud;diffuseColor.rgb*=mix(vec3(1.),vec3(.40,.24,.30),gFold*.75);
+        diffuseColor.rgb*=.93+.14*cloud;diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.36,.38),gFold*.8);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.28,.30),speck*.4);
         // Light sinks in and comes out again: the shaded side stays warm.
         diffuseColor.rgb*=mix(vec3(1.),vec3(1.0,.94,.98),smoothstep(.2,-.6,vN0.y));`,
@@ -116,16 +119,24 @@ function vinyl(folds, grain, k) {
         vec2 al=vec2(${f(grain[0])},${f(grain[1])}),ac=vec2(-al.y,al.x);vec2 q=vec2(dot(vO.xy,al),dot(vO.xy,ac));
         float where=smoothstep(.45,.68,n3(vec3(q*${f(2.6 / k)},3.)))*front;
         vec3 a=vec3(q.y*${f(44 / k)},q.x*${f(7 / k)},1.),c=vec3(q.y*${f(13 / k)},q.x*${f(30 / k)},5.);
-        float n0=n3(a),n1=n3(c);vec2 g=vec2(n3(a+vec3(.3,0.,0.))-n0,0.)*.45+vec2(0.,n3(c+vec3(0.,.3,0.))-n1)*.10;
+        float n0=n3(a),n1=n3(c);vec2 g=vec2(n3(a+vec3(.3,0.,0.))-n0,0.)*.09+vec2(0.,n3(c+vec3(0.,.3,0.))-n1)*.06;
         vec3 t=vec3(al*g.y+ac*g.x,0.)*where;
         // The sharp heart of a fold.
-        float h=${f(0.012 * k)};vec2 fg=vec2(fold(vO.xy+vec2(h,0.)),fold(vO.xy+vec2(0.,h)))-gFold/max(front,.01);t+=vec3(fg*front,0.)*1.3;
+        float h=${f(0.012 * k)};vec2 fg=vec2(fold(vO.xy+vec2(h,0.)),fold(vO.xy+vec2(0.,h)))-gFold/max(front,.01);t+=vec3(fg*front,0.)*.5;
         vec3 b_=vec3((n3(vO*${f(5 / k)}+vec3(.3,0.,0.))-n3(vO*${f(5 / k)})),(n3(vO*${f(5 / k)}+vec3(0.,.3,0.))-n3(vO*${f(5 / k)})),0.)*.10;t+=b_;
         normal=normalize(normal+vTo*t);}`,
       )
       .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal=normal;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness+gFold*.4;')
-      .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse*=(1.-gFold*.7)*(1.-gSoft*.35);reflectedLight.indirectDiffuse*=(1.-gFold*.7)*(1.-gSoft*.45);reflectedLight.indirectSpecular*=1.-gFold;clearcoatSpecularIndirect*=1.-gFold;clearcoatSpecularDirect*=1.-gFold;');
+      .replace('#include <aomap_fragment>', 'reflectedLight.directDiffuse*=(1.-gFold*.5)*(1.-gSoft*.12);reflectedLight.indirectDiffuse*=(1.-gFold*.5)*(1.-gSoft*.18);reflectedLight.indirectSpecular*=1.-gFold;clearcoatSpecularIndirect*=1.-gFold;clearcoatSpecularDirect*=1.-gFold;');
+    // Sharp little lamps in the glossy skin, broken by the stretch lines; lime from the pool below; a bright skin line.
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{vec3 nw=inverseTransformDirection(normal,viewMatrix),nb=inverseTransformDirection(normalize(vTo*normalize(vO*vec3(1.,1.15,.9))),viewMatrix);float nv=clamp(dot(normalize(vTo*vN0),normalize(vViewPosition)),0.,1.);
+      vec2 al=vec2(${f(grain[0])},${f(grain[1])}),ac=vec2(-al.y,al.x);vec3 l=vec3(0.);float fr=smoothstep(0.,.2,vN0.z);
+      ${glints.map(([x, y, a, b, c, streak]) => `{vec2 q=vO.xy-vec2(${f(x)},${f(y)});q=vec2(dot(q,al),dot(q,ac))/vec2(${f(a)},${f(b)});float br=${streak ? `mix(1.,smoothstep(.40,.75,n3(vec3(dot(vO.xy,ac)*${f(16 / k)},dot(vO.xy,al)*${f(62 / k)},2.))*.6+n3(vO*${f(24 / k)})*.4),${f(streak)})` : '1.'};l+=vec3(1.,.97,.98)*exp(-dot(q,q))*br*${f(c)};}`).join('')}
+      outgoingLight=outgoingLight*.86+diffuseColor.rgb*vec3(.23,.19,.18)*(1.-gFold*.7);outgoingLight+=l*fr*(1.-gFold);
+      float low=smoothstep(-.30,-.95,nb.y);outgoingLight=mix(outgoingLight,outgoingLight*vec3(.95,.96,.30)+vec3(.07,.09,.0),low*.75*(1.-gFold*.5));
+      outgoingLight+=mix(vec3(1.,.96,1.),vec3(.95,1.,.25),smoothstep(.1,-.5,nb.y))*pow(1.-nv,5.)*.55;}
+      #include <opaque_fragment>`);
     mist(s);
   };
   m.customProgramCacheKey = () => 'fist' + JSON.stringify([folds.map((o) => o.line.length), k]) + folds[0].line[0];
@@ -134,8 +145,8 @@ function vinyl(folds, grain, k) {
 
 export function makeFists() {
   const root = new T.Group(),
-    steel = new T.MeshStandardMaterial({ color: '#b7adb4', metalness: 1, roughness: 0.17, envMapIntensity: 1.25 }),
-    pink = new T.MeshPhysicalMaterial({ color: '#e8086e', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
+    steel = new T.MeshStandardMaterial({ color: '#b3a6ae', metalness: 1, roughness: 0.2, envMapIntensity: 1.7, emissive: '#4a3d48', emissiveIntensity: 0.22 }),
+    pink = new T.MeshPhysicalMaterial({ color: '#ea0880', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
   for (const m of [steel, pink]) m.onBeforeCompile = (s) => mist(s);
   steel.customProgramCacheKey = () => 'cuff-steel';
   pink.customProgramCacheKey = () => 'cuff-pink';
@@ -150,12 +161,12 @@ export function makeFists() {
         if (d > 0.35 || d < -0.45) return d;
         return d + dip(folds, p[0], p[1]) * max(0, min(1, p[2] * (2 / k) + 0.55));
       };
-    const fist = new T.Mesh(mesh(skin, o.lo, o.hi, 0.05 * (n ? 0.5 : 1)), vinyl(folds, o.grain, k));
+    const fist = new T.Mesh(mesh(skin, o.lo, o.hi, 0.05 * (n ? 0.42 : 1)), vinyl(folds, o.grain, k, o.glints.map(([x, y, ...q]) => [...P([x, y]), ...q])));
     // The cuff: a polished band and a pink roll, both short.
     const { r, long, along } = o.cuff,
       turn = new T.Matrix4().compose(new T.Vector3(...P(o.cuff.at), o.cuff.at[2]), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(...along).normalize()), new T.Vector3(1, 1, 1)),
       band = new T.LatheGeometry([[0.0, -0.5], [0.8, -0.5], [0.86, -0.97], [0.93, -1.02], [0.985, -1], [1.01, -0.93], [1.02, -0.6], [1.02, -0.4], [1.01, -0.1], [0.985, -0.03], [0.9, 0]].map(([x, y]) => new T.Vector2(x * r, y * long)), 56),
-      roll = new T.TorusGeometry(r * 0.94, r * 0.085, 10, 56).rotateX(PI / 2).translate(0, r * 0.03, 0);
+      roll = new T.TorusGeometry(r * 0.94, r * 0.115, 10, 56).rotateX(PI / 2).translate(0, r * 0.04, 0);
     const parts = [fist, new T.Mesh(band.applyMatrix4(turn), steel), new T.Mesh(roll.applyMatrix4(turn), pink)];
     for (const p of parts) p.receiveShadow = false;
     g.add(...parts);

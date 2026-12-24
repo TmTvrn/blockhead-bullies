@@ -3,13 +3,14 @@
 import * as T from 'three';
 import { stands } from './toys.js';
 import { makePoser } from '../common/pose.js';
+import { makeFlight } from './flight.js';
 import { makeFists } from './fists.js';
 import { ray } from './place.js';
 
 const HIM = {
   spring: { turns: 6.4, wide: 0.38, thick: 0.05 },
   root: { at: [645, 700, 10], turn: 0.42 },
-  head: { at: [688, 276, 9.8], rot: [0.03, 0.44, -0.12] },
+  head: { at: [698, 277.4, 9.8], rot: [0.026, 0.64, 0.02] },
   body: { at: [622, 516, 10], rot: [-0.05, 0.5, -0.4], size: 1.2 },
   hands: [
     { at: [490, 334, 11.2], up: [0.82, 0.5, -0.1], front: [-0.5, 0.8, 0], size: 1.05 },
@@ -22,11 +23,16 @@ const HIM = {
 };
 if (typeof window !== 'undefined') window.labHim = HIM; // for trying poses
 const poser = makePoser(ray);
-let fists = null;
+let fists = null,
+  flight = null;
 export const holdHim = (c) => {
   const on = poser.him(c, HIM, { bob: 0.07 * Math.min(1, c.time) });
   if (!fists) c.scene.add((fists = makeFists()).root);
   fists.place(on, c.time, c.calm);
+  if (!flight) c.scene.add((flight = makeFlight()).root);
+  flight.place(on, c.time, c.calm);
+  const { hero } = c.pip;
+  for (const o of [hero.body, hero.head, ...hero.boots, ...hero.root.children.filter((q) => q.name === 'coil')]) o.visible = !on;
   for (const h of c.pip.hero.hands) h.g.visible = !on;
   return on;
 };
