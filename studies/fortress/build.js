@@ -7,6 +7,9 @@ import { makeWalls } from './walls.js';
 import { mist } from './mist.js';
 import { EDGE, HOMES, START } from './place.js';
 
+const MIST = -7,
+  SOLID = { safe: true }; // where he comes back to
+
 export function buildFortress(ctx) {
   const root = new T.Group(),
     c = { ...ctx, mist },
@@ -23,18 +26,20 @@ export function buildFortress(ctx) {
     floor,
     sky,
     stand(x, z, reach = 1e9) {
-      at.h = z > EDGE ? 0 : -30;
+      at.h = z > EDGE ? 0 : MIST;
+      at.floor = z > EDGE + 1 ? SOLID : null;
       for (const s of steps) {
         const h = s(x, z);
         if (h !== null && h > at.h && h <= reach) at.h = h;
       }
+      at.water = at.h === MIST;
       return at;
     },
     blocks: parts.flatMap((p) => p.blocks ?? []),
     pads: [],
     homes: HOMES,
     start: START,
-    water: -12, // whoever falls into the mist comes back
+    water: MIST, // whoever falls into the mist comes back
     limit: { x: 2, z: -16, r: 27 },
     update(dt, time, calm, me) {
       for (const p of parts) p.update(dt, time, calm, me);

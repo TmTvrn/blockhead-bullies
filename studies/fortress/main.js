@@ -34,6 +34,7 @@ runStage({
   chips: valley.chips,
   mist,
   dust: '#b98a78',
+  splash: '#c98f80',
   worn: 0.5,
   gloss: 0.6,
   far: 120,
