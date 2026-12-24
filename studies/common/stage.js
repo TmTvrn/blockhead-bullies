@@ -515,7 +515,7 @@ const chipPicture = async () => {
   const draw = (dt) => {
     eyes(dt);
     pip.pose(camera);
-    cfg.after?.({ pip, me, view, bullies, camera, time, calm });
+    cfg.after?.({ pip, me, view, bullies, camera, time, calm, place });
     render();
   };
   window[cfg.name] = {

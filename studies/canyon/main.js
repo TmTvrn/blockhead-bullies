@@ -53,11 +53,11 @@ runStage({
   },
   build: buildCanyon,
   bullies: [
-    { kind: 'saw', size: 1.12, turn: 0.45, leash: 3 },
-    { kind: 'bomb', size: 0.6, turn: 0.35, leash: 6, pace: 2.6 },
-    { kind: 'walker', size: 2.15, turn: 0.05, leash: 3, pace: 1.2 },
+    { kind: 'saw', size: 1.25, turn: 0.45, leash: 3 },
+    { kind: 'bomb', size: 0.64, turn: 0.35, leash: 6, pace: 2.6 },
+    { kind: 'walker', size: 1.95, turn: -0.2, leash: 3, pace: 1.2 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
-  lamps: { halo: 0.7 },
+  lamps: { halo: 0.35 },
   hold: true,
   after(c) {
     holdAll(c);
@@ -67,7 +67,11 @@ runStage({
   pose({ pip, me, bullies }) {
     pip.reset();
     for (let i = 0; i < 60; i++) pip.update(1 / 60, { x: 0, z: 0 }, []);
-    Object.assign(me, { turn: 0.62, still: true });
+    Object.assign(me, { turn: 0.62, still: false, flare: 0.75 });
+    pip.S.stream.x = 1.1;
+    pip.S.trailX.x = -1.25;
+    pip.S.trailZ.x = -0.2;
+    pip.S.trailY.x = 0.45;
     for (const b of bullies) {
       Object.assign(b, { x: b.home.x, y: b.home.y, z: b.home.z, face: b.first, t: 0 });
       for (let i = 0; i < 80; i++) b.toy.update(1 / 60, 0, false);
