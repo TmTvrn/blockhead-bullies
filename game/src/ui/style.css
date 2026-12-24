@@ -48,6 +48,8 @@ button{appearance:none;border:0;background:none;color:inherit;font:inherit;curso
 .wanted.on{scale:1.12;z-index:5}
 .go:hover,.back:hover,.tier.near.on{scale:1.1}
 :is(.loud,.go:not(.again),.back,.tier):focus-visible{outline:6px solid #ff2f9a;outline-offset:6px}
+/* Pink is lost on the red wall. Ink stands out on the red and on the gold. */
+.picker :is(.go,.back,.tier):focus-visible{outline-color:#14121f}
 :is(.wanted,.tier,.go,.back):active{scale:.95}
 
 /* How it went. */

@@ -115,7 +115,8 @@ export function makePicker(root, { art, reduce, play, onPick }) {
     });
     parts.go = printGo(wall, S);
     parts.go.onclick = fight;
-    printBack(wall, S).onclick = hide;
+    parts.back = printBack(wall, S);
+    parts.back.onclick = hide;
     told = '';
     show(true);
     mark();
@@ -189,6 +190,16 @@ export function makePicker(root, { art, reduce, play, onPick }) {
     wall.replaceChildren();
   }
 
+  // Tab can stand him on the way back, or on a level not yet chosen. There
+  // Enter means that button and not the fight.
+  function ok() {
+    const on = document.activeElement;
+    const i = parts.tiers.indexOf(on);
+    if (on === parts.back) hide();
+    else if (i >= 0 && i !== tier - 1) on.click();
+    else fight();
+  }
+
   // Around the row of faces, and down from it to how rough he may be.
   function move(name) {
     const n = BULLIES.length;
@@ -218,7 +229,7 @@ export function makePicker(root, { art, reduce, play, onPick }) {
     },
     act(name) {
       if (name === 'back') hide();
-      else if (name === 'ok') fight();
+      else if (name === 'ok') ok();
       else move(name);
     },
   };
