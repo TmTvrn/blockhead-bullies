@@ -1,6 +1,6 @@
 # Request: every surface layer, in 8K
 
-> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. What follows is history.
+> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. The scene agent then follows the [Walker comparison](RED-ENAMEL-V2.md). What follows is history.
 
 **Running this locally? Start with [HANDOFF-LOCAL.md](HANDOFF-LOCAL.md).** It sets the order and adds [set 2, the surfaces of the four worlds](REQUEST-worlds.md).
 

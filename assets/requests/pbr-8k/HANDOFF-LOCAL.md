@@ -1,6 +1,6 @@
 # Handoff: make the 8K textures in AI Studio, on the owner's computer
 
-> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. What follows is history.
+> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. The scene agent then follows the [Walker comparison](RED-ENAMEL-V2.md). What follows is history.
 
 For the local GPT agent (Astra) that works in the owner's own Chrome. The owner asked for these pictures on 24 December 2026.
 
