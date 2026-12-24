@@ -1,0 +1,3 @@
+red-enamel-color: 8192x8192, seam 2.1, inner repeat 0.32 REPEATS at 0.50,0.50, tone spread 5
+red-enamel-height: 8192x8192, seam 1.4, inner repeat 0.45 REPEATS at 0.50,0.50, tone spread 3, gray, fits color 0.12, shift 0.0% DOES NOT LINE UP?
+red-enamel-roughness: 8192x8192, seam 1.9, inner repeat 0.64 REPEATS at 0.50,0.50, tone spread 2, gray, fits color 0.11, shift 50.0% DOES NOT LINE UP?
