@@ -21,24 +21,24 @@ const LEVELS = { low: { fine: 0, shadow: 1024, size: 1024, anisotropy: 2, pixel:
   asked = STEPS.includes(q.get('quality')) ? q.get('quality') : null, first = asked ?? (weak ? 'medium' : 'high'), { anisotropy } = LEVELS[first], size = +(q.get('size') ?? LEVELS[first].size);
 const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 0.05, 200), pause = () => new Promise((r) => setTimeout(r, 0));
 document.body.prepend(renderer.domElement);
-const CAST = { saw: [SAW, SAWS, -3.1, 0.25], bomb: [BOMB, BOMBS, 0.1, 0], walker: [WALKER, WALKERS, 3.9, -0.25] }, KINDS = Object.keys(CAST);
+const CAST = { saw: [SAW, SAWS, -3.0, 0.3, 1.2], bomb: [BOMB, BOMBS, 3.0, 0.1, 1.2], walker: [WALKER, WALKERS, 0, 0.12, -1.9] }, KINDS = Object.keys(CAST);
 async function start() {
   const room = makeRoom(renderer, scene), fx = makeFx(scene, { floor: 0, reduce: calm }), marks = makeMarks(scene), crew = {}, seconds = {};
   room.set(q.get('room') ?? 'studio'); scene.add(fx.root ?? new T.Group());
   for (const kind of KINDS) {
-    const t0 = performance.now(), [model, acting, x, yaw] = CAST[kind], m = model.makeModel(), rig = dress(renderer, kind, m.nodes, m.parts, { size, anisotropy, rays: still ? 24 : 64, scars: m.marks ?? [] }), me = Object.assign({}, m, rig), state = { time: 3 + x, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, extra: { calm: true } };
+    const t0 = performance.now(), [model, acting, x, yaw, z] = CAST[kind], m = model.makeModel(), rig = dress(renderer, kind, m.nodes, m.parts, { size, anisotropy, rays: still ? 24 : 64, scars: m.marks ?? [] }), me = Object.assign({}, m, rig), state = { time: 3 + x, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, extra: { calm: true } };
     me.live ??= {}; me.act = acting.makeActing(me); if (fx.wire) fx.wire(me);
-    crew[kind] = { kind, me, state, player: player(kind, state), x, yaw, hidden: 0 }; scene.add(rig.root); seconds[kind] = Math.round(performance.now() - t0); await pause();
+    crew[kind] = { kind, me, state, player: player(kind, state), x, yaw, z, hidden: 0 }; scene.add(rig.root); seconds[kind] = Math.round(performance.now() - t0); await pause();
   }
   // ---- camera
-  const view = { yaw: 0.35, pitch: 0.1, far: 12.5, x: 0.2, y: 1.5, dyaw: 0, spin: false, k: 0 }, at = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3(), aim = { ...view };
+  const view = { yaw: 0.35, pitch: 0.1, far: 14.5, x: 0, y: 1.95, z: 0, dyaw: 0, spin: false, k: 0 }, at = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3(), aim = { ...view };
   let who = 'all', playing = false, hurting = false, pixel = 1, level = first, arena = null, hero = null, sparks = null, acts = null, flash = 0, H = null, palms = null;
   const fit = () => { renderer.setPixelRatio(pixel); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fx.size?.(innerHeight * pixel); sparks?.size(innerHeight * pixel); };
   const quality = (name) => { const l = LEVELS[(level = name)]; for (const k of KINDS) crew[k].me.paint.shared.uFine.value = l.fine; hero?.fine(l.fine); room.shadow(l.shadow); pixel = min(devicePixelRatio, l.pixel); fit(); };
   addEventListener('resize', fit); quality(first);
-  const orbit = (o, y, p, f) => o.set(sin(y) * cos(p), sin(p), cos(y) * cos(p)).multiplyScalar(f), FRAME = { all: [0.2, 1.5, 12.5], saw: [-3.1, 1.3, 8], bomb: [0.1, 1.35, 7.6], walker: [3.9, 2.0, 11] };
+  const orbit = (o, y, p, f) => o.set(sin(y) * cos(p), sin(p), cos(y) * cos(p)).multiplyScalar(f), FRAME = { all: [0, 1.95, 14.5, 0], saw: [-3, 1.3, 8, 1.2], bomb: [3, 1.4, 8, 1.2], walker: [0, 2.15, 12, -1.9] };
   function pick(n) {
-    who = n; const [x, y, far] = FRAME[n]; Object.assign(aim, { x, y, far }); if (calm || still) Object.assign(view, { x, y, far });
+    who = n; const [x, y, far, z] = FRAME[n]; Object.assign(aim, { x, y, far, z }); if (calm || still) Object.assign(view, { x, y, far, z });
     for (const o of document.querySelectorAll('.who')) o.setAttribute('aria-pressed', o.dataset.who === n);
     const names = n === 'all' ? Object.keys(REEL.saw).filter((c) => KINDS.every((k) => REEL[k][c])).sort((p, r) => (p === 'Walk' ? -1 : 0)) : Object.keys(REEL[n]);
     $('moves').replaceChildren(...(n === 'all' ? ['Attack!', ...names] : names).map((c) => Object.assign(document.createElement('button'), { textContent: c, onclick: () => does(n, c) })));
@@ -46,11 +46,11 @@ async function start() {
   const does = (n, c) => { for (const k of n === 'all' ? KINDS : [n]) { crew[k].hidden = 0; crew[k].me.root.visible = true; crew[k].player.play(c === 'Attack!' ? Object.keys(REEL[k])[0] : c); } };
   function look(dt) {
     if (view.spin && !drag) view.yaw += dt * 0.5; view.yaw += view.dyaw * dt; view.dyaw *= exp(-4 * dt);
-    const g = dt ? 1 - exp(-6 * dt) : 1; for (const k of ['x', 'y', 'far']) view[k] += (aim[k] - view[k]) * g;
+    const g = dt ? 1 - exp(-6 * dt) : 1; for (const k of ['x', 'y', 'z', 'far']) view[k] += (aim[k] - view[k]) * g;
     view.k += ((playing ? 1 : 0) - view.k) * (dt ? 1 - exp(-3.4 * dt) : 1);
-    const wide = max(1, (who === 'all' ? 1.5 : 0.8) / camera.aspect); orbit(dir, view.yaw, view.pitch, view.far * wide); at.set(view.x, view.y, 0); a.copy(at).add(dir);
-    let cx = view.x, cz = 0, span = who === 'all' ? 6.4 : 3.4;
-    if (view.k > 0.002 && arena) { const c = arena.camera; c.eye(b); a.lerp(b, view.k); b.set(c.x + (calm ? 0 : sin(H.t * 61) * H.kick * 0.13), c.y, c.z); at.lerp(b, view.k); cx += (H.x - cx) * view.k; cz = H.z * view.k; span += (13 - span) * view.k; }
+    const wide = max(1, (who === 'all' ? 1.5 : 0.8) / camera.aspect); orbit(dir, view.yaw, view.pitch, view.far * wide); at.set(view.x, view.y, view.z); a.copy(at).add(dir);
+    let cx = view.x, cz = view.z, span = who === 'all' ? 6.4 : 3.4;
+    if (view.k > 0.002 && arena) { const c = arena.camera; c.eye(b); a.lerp(b, view.k); b.set(c.x + (calm ? 0 : sin(H.t * 61) * H.kick * 0.13), c.y, c.z); at.lerp(b, view.k); cx += (H.x - cx) * view.k; cz += (H.z - cz) * view.k; span += (13 - span) * view.k; }
     camera.position.copy(a); if (camera.position.y < 0.05) camera.position.y = 0.05;
     camera.fov = 26 + 16 * view.k; camera.updateProjectionMatrix(); camera.lookAt(at); camera.updateMatrixWorld();
     if (abs(room.key.shadow.camera.right - span) > 0.05) room.span(span, 22 + 26 * view.k); room.follow(cx, 0, cz, 0.9 + 0.5 * view.k);
@@ -58,7 +58,8 @@ async function start() {
   // ---- fight
   const keys = new Set(), stick = { id: null, x: 0, y: 0 }, want = { x: 0, z: 0 }, GO = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, DO = { Space: 'jump', KeyJ: 'hands', KeyK: 'clap' };
   const press = (n) => playing && arena.press[n](), release = (n) => arena?.release[n]?.(), feel = { yaw: 0, pitch: 0.42, dist: 10 }, turn = (x, y) => { feel.yaw += x; feel.pitch = clamp(feel.pitch + y, 0.05, 1.1); arena.camera.aim(feel.yaw, feel.pitch, feel.dist); };
-  const rockets = Array.from({ length: 8 }, () => { const g = new T.Group(); g.visible = false; scene.add(g); return { g, h: fx.attach('rocket', g, { r: 0.23 }), id: 0 }; });
+  const rockets = Array.from({ length: 8 }, () => { const g = new T.Group(); g.visible = false; scene.add(g); return { g, h: null, id: 0 }; });
+  const show = (r) => { r.g.visible = true; return (r.h ??= fx.attach('rocket', r.g, { r: 0.23 })); }, hide = (r) => { r.g.visible = false; r.h?.free(); r.h = null; r.id = 0; };
   let padWas = 0;
   function steer() {
     let x = stick.x, y = stick.y; const pad = navigator.getGamepads?.()[0];
@@ -79,7 +80,7 @@ async function start() {
     play(true);
   }
   function play(on) {
-    playing = on; document.body.classList.toggle('play', on); $('play').setAttribute('aria-pressed', on); $('play').textContent = on ? 'Stop the fight' : 'Fight them'; hurt(false); marks.begin(); for (const r of rockets) { r.g.visible = false; r.h.power = 0; }
+    playing = on; document.body.classList.toggle('play', on); $('play').setAttribute('aria-pressed', on); $('play').textContent = on ? 'Stop the fight' : 'Fight them'; hurt(false); marks.begin(); for (const r of rockets) hide(r);
     hero.rig.nodes.root.visible = on; for (const u of hero.under) u.visible = on;
     for (const k of KINDS) { const c = crew[k]; c.player.stop(); c.hidden = 0; c.me.root.visible = true; }
     if (on) { arena.reset(); Object.assign(feel, { yaw: 0, pitch: 0.42, dist: 10 }); turn(0, 0); $('keys').style.opacity = 1; clearTimeout(play.t); play.t = setTimeout(() => ($('keys').style.opacity = 0), 9000); } else { arena.release.all(); keys.clear(); if (calm || still) view.k = 0; }
@@ -134,10 +135,10 @@ async function start() {
   // ---- time
   function lineup(dt) {
     for (const k of KINDS) {
-      const c = crew[k], { root } = c.me, s = c.state; root.position.set(c.x, 0, 0); root.rotation.set(0, c.yaw, 0); s.yaw = c.yaw - view.yaw; s.time += dt; s.flash = max(0, s.flash - dt * 7);
+      const c = crew[k], { root } = c.me, s = c.state; root.position.set(c.x, 0, c.z); root.rotation.set(0, c.yaw, 0); s.yaw = c.yaw - view.yaw; s.time += dt; s.flash = max(0, s.flash - dt * 7);
       const said = c.player.tick(dt);
-      if (said === 'boom') { fx.emit('blast', { x: c.x, y: 1.2, z: 0, r: 2.4 }); root.visible = false; } else if (said === 'gone') { fx.emit('blast', { x: c.x, y: k === 'walker' ? 1.8 : 1.1, z: 0, r: k === 'walker' ? 2.2 : 1.3, colors: k === 'walker' ? ['blue', 'red', 'yellow'] : ['red', 'yellow', 'blue'] }); root.visible = false; }
-      else if (said === 'back') { root.visible = true; fx.emit('puff', { x: c.x, y: 0.2, z: 0, kind: 'steam', n: 6 }); }
+      if (said === 'boom') { fx.emit('blast', { x: c.x, y: 1.2, z: c.z, r: 2.4 }); root.visible = false; } else if (said === 'gone') { fx.emit('blast', { x: c.x, y: k === 'walker' ? 1.8 : 1.1, z: c.z, r: k === 'walker' ? 2.2 : 1.3, colors: k === 'walker' ? ['blue', 'red', 'yellow'] : ['red', 'yellow', 'blue'] }); root.visible = false; }
+      else if (said === 'back') { root.visible = true; fx.emit('puff', { x: c.x, y: 0.2, z: c.z, kind: 'steam', n: 6 }); }
       c.me.act.pose(s); if (dt) c.me.act.tick?.(dt, camera);
     }
   }
@@ -151,9 +152,9 @@ async function start() {
     }
     for (const w of arena.waves) marks.ring(w);
     for (const r of rockets) r.on = false;
-    for (const s of arena.shots) if (s.kind === 'rocket') { const r = rockets.find((o) => o.id === s.id) ?? rockets.find((o) => !o.g.visible); if (!r) continue; r.id = s.id; r.on = true; r.g.visible = true; r.h.power = 1; r.g.position.set(s.x, s.y, s.z); r.g.rotation.set(0, atan2(s.vx, s.vz), 0); }
-    const c = arena.stage.hero.carry; if (c?.kind === 'rocket') { const r = rockets.find((o) => !o.on); r.on = true; r.id = -1; r.g.visible = true; r.h.power = 0.15; r.g.position.set(c.x, c.y, c.z); r.g.rotation.set(0, H.turn, 0); }
-    for (const r of rockets) if (!r.on && r.g.visible) { r.g.visible = false; r.h.power = 0; r.id = 0; }
+    for (const s of arena.shots) if (s.kind === 'rocket') { const r = rockets.find((o) => o.id === s.id) ?? rockets.find((o) => !o.g.visible); if (!r) continue; r.id = s.id; r.on = true; show(r).power = 1; r.g.position.set(s.x, s.y, s.z); r.g.rotation.set(0, atan2(s.vx, s.vz), 0); }
+    const c = arena.stage.hero.carry; if (c?.kind === 'rocket') { const r = rockets.find((o) => !o.on); r.on = true; r.id = -1; show(r).power = 0.15; r.g.position.set(c.x, c.y, c.z); r.g.rotation.set(0, H.turn, 0); }
+    for (const r of rockets) if (!r.on && r.g.visible) hide(r);
   }
   function step(dt) {
     if (playing) fight(dt); else lineup(dt);
