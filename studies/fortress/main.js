@@ -42,12 +42,12 @@ runStage({
     scene.background = new T.Color('#33203c');
     scene.environment = pm.fromScene(dusk()).texture;
     scene.environmentIntensity = 0.75;
-    const sun = new T.DirectionalLight('#ffd9b8', 2.6);
+    const sun = new T.DirectionalLight('#ffc995', 2.9);
     Object.assign(sun.shadow, { bias: -0.0005, normalBias: 0.05, radius: 4 });
     Object.assign(sun.shadow.camera, { near: 1, far: 150 });
     // A warm key from the front left, a cool edge from the right, and the glow of the gate from below.
-    const front = new T.DirectionalLight('#b9b4ff', 1.1),
-      sky = new T.HemisphereLight('#6a62b8', '#a8481c', 0.7);
+    const front = new T.DirectionalLight('#b9b4ff', 0.6),
+      sky = new T.HemisphereLight('#5a558f', '#c05a20', 1.0);
     front.position.set(9, 6, 4);
     scene.add(front, sky);
     return { sun, from: new T.Vector3(-0.5, 0.8, 0.7) };
