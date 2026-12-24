@@ -1,6 +1,7 @@
 // The front of his head: a cut plate with its screws, the hole somebody punched into its corner, and the face (kit/face.js) laid on it.
 import * as T from 'three';
 import { makeFace } from '../kit/face.js';
+import { BIG } from './frame.js';
 import { screw, many } from '../kit/hardware.js';
 const { cos, sin, PI } = Math, N = 13;
 export const TEAR = { x: 1.04, y: 2.93, r: 0.36 }, FRONT = 1.70;
@@ -13,9 +14,9 @@ export function headFace(b, parts, take) {
   take('head', 'yellow', 'face plate');
   crater(b); take('head', 'yellow', 'torn sheet');
   // The fourth corner lost its screw to the punch.
-  parts.push(...many([[-1.33, 0.38], [1.33, 0.38], [-1.33, 3.22]], (p, i) => screw('head', { at: [...p, FRONT], r: 0.125, spin: i * 1.1 + 0.3, washer: true })));
+  parts.push(...many([[-1.33, 0.38], [1.33, 0.38], [-1.33, 3.22]], (p, i) => screw('head', { at: [...p, FRONT], r: 0.125, spin: i * 1.1 + 0.3, washer: true, n: 14 })));
   parts.push(...many([[-1.43, 1.92], [1.43, 1.92]], (p, i) => screw('head', { at: [...p, FRONT], r: 0.07, spin: i, n: 12 })));
-  const face = makeFace('walker', { node: 'head', size: 3.2, z: FRONT, y: 1.78 });
+  const face = makeFace('walker', { node: 'head', size: 3.2 * BIG, z: FRONT * BIG, y: 1.78 * BIG });
   parts.push(...face.parts);
   return face;
 }

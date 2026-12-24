@@ -1,10 +1,19 @@
 // Puts four legs between the hips and four boots. Everything turns about its own pin; no bone ever changes its length. A boot that stands
 // stays where it stands: if a leg cannot reach, the hips give way.
 import * as T from 'three';
-import { ANKLE, FAR, HIP, LEGS, NEAR, REACH, bend } from './frame.js';
+import { ANKLE, BIG, FAR, HIP, LEGS, NEAR, REACH, bend } from './frame.js';
 const { hypot, atan2, max, min, abs } = Math;
-const SOLE = [[0.62, 1.30], [0.98, 0.84], [0.98, -0.78], [0.72, -1.08]].flatMap(([x, z]) => [new T.Vector3(x, -ANKLE, z), new T.Vector3(-x, -ANKLE, z)]);
+const SOLE = [[0.74, 1.52], [1.15, 1.02], [1.15, -0.92], [0.86, -1.26]].flatMap(([x, z]) => [new T.Vector3(x, -ANKLE, z), new T.Vector3(-x, -ANKLE, z)]);
 const A = LEGS.map(() => new T.Vector3()), v = new T.Vector3(), q = new T.Quaternion(), inv = new T.Quaternion(), e = new T.Euler(), X = new T.Quaternion(), E2 = new T.Euler();
+// How much higher the head must sit so that no knee and no thigh runs into the pods above it.
+const TOPS = [0, 1, 2, 3, 4, 5].flatMap((i) => [-0.75, 0.75].map((x) => new T.Vector3(x, 0.84 * Math.sin((i * Math.PI) / 3), 0.84 * Math.cos((i * Math.PI) / 3)))), BACK = [0.7, 1.2, 1.7].flatMap((z) => [-0.36, 0.36].map((x) => new T.Vector3(x, 0.46, z)));
+const M = new T.Matrix4(), N = new T.Matrix4(), fade = (x) => max(0, min(1, x / 0.35)), OUT = 2.72 * BIG, FRONT = 2.35 * BIG, REAR = 1.45 * BIG, FLOOR = -0.22;
+export function clear(joints) {
+  let up = 0; joints.head.updateMatrix(); N.copy(joints.head.matrix).invert();
+  const test = (l) => { for (const p of l) { v.copy(p).applyMatrix4(M); const over = v.y - FLOOR; if (over > up) up = max(up, over * fade(OUT + 0.6 - abs(v.x)) * fade(FRONT + 0.8 - v.z) * fade(v.z + REAR + 0.3)); } };
+  for (let i = 0; i < 4; i++) { M.copy(N); for (const n of ['yaw', 'thigh']) { const j = joints[n + i]; j.updateMatrix(); M.multiply(j.matrix); } test(BACK); const j = joints['shin' + i]; j.updateMatrix(); M.multiply(j.matrix); test(TOPS); }
+  return min(up, 0.95);
+}
 // `boots`: [{ position: where the middle of the sole is, quaternion }], `hips` { position, quaternion }. `loose`: boots give way instead of the hips.
 export function solve(joints, hips, boots, loose = false) {
   boots.forEach((b, i) => {

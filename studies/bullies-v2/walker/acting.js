@@ -12,12 +12,12 @@ import { feel } from '../../../game/src/actors/kit/feel.js';
 import { clickKey } from '../kit/hardware.js';
 import { SCALE } from '../rig.js';
 import { ANKLE, HIPS, LEGS, MOUTH, NECK, POD, STAND, toes } from './frame.js';
-import { solve } from './legs.js';
+import { clear, solve } from './legs.js';
 const { sin, cos, abs, max, min, floor, exp, hypot, PI } = Math, TAU = 2 * PI;
 const K = 1.35 / SCALE;            // the original's units in ours
 const SHOTS = [0.02, 0.157, 0.314, 0.471]; // foes/walker.js
 const STAMP = [1.5 / SCALE, 1.4 / SCALE];  // where the discs lie
-const PACE = 2.1 / SCALE, CYCLE = 0.60, DUTY = 0.56; // game speed at round one; seconds for a full step of all four; share of it on the floor
+const PACE = 2.1 / SCALE, CYCLE = 0.57, DUTY = 0.56; // game speed at round one; seconds for a full step of all four; share of it on the floor
 const BLINK = 2.28, NONE = Object.freeze({});
 const jolt = (x, wide) => (x <= 0 ? 0 : exp(-x / wide) * sin(min(x / wide, 9) * 2.4)); // struck, and rings out
 const rush = (x, up, hold, out) => (x < 0 ? 0 : ease(x / up) * (1 - ease((x - hold) / out)));
@@ -94,9 +94,9 @@ export function makeActing(me) {
     let skate = 0;
     if (bad) {
       const { d, f: g } = bad;
-      neck = 0.12 * give; skate = ease(p / 0.09) * (1 - ease((p - 0.78) / 0.12)); lift[bad.i] = 0.7 * beat(p, 0.765, 0.83, 0.84, 0.91);
+      neck = 0.12 * give; skate = ease(p / 0.09) * (1 - ease((p - 0.78) / 0.12)); lift[bad.i] = 0.42 * beat(p, 0.765, 0.83, 0.84, 0.91);
       hips.position.x += d * (0.66 * give + 0.16 * shake); hips.position.z += g * (0.52 * give + 0.10 * shake); hips.position.y -= 1.12 * give + 0.22 * shake - 0.05 * sin(t * 44) * strain * calm;
-      hips.rotation.x += g * (0.19 * give + 0.06 * shake); hips.rotation.z -= d * (0.25 * give + 0.07 * shake);
+      hips.rotation.x += g * (0.19 * give + 0.06 * shake); hips.rotation.z -= d * (0.21 * give + 0.05 * shake);
       head.rotation.x += 0.16 * give; head.rotation.y += d * (g > 0 ? 0.4 : 0.75) * give; head.rotation.z += d * 0.08 * give + 0.07 * shake;
       for (let i = 0; i < 4; i++) lit[i] = 1 - 0.55 * give * (0.5 + 0.5 * sin(t * (23 + 7 * i) + i)) * (p < 0.6);
       glow = 0.5 * strain;
@@ -112,7 +112,7 @@ export function makeActing(me) {
       neck = 0.24 * ease(p / 0.14);
       // One knee, the other three, and then the rest of him.
       const rock = recoil(clamp01((p - 0.6) / 0.4), 2);
-      down = ease(p / 0.14) * 0.72 + ease((p - 0.20) / 0.13) * 1.05 + ease((p - 0.42) / 0.16) ** 2 * 1.45; spread = 0.35 * ease((p - 0.08) / 0.2) + 0.65 * ease((p - 0.30) / 0.26);
+      down = ease(p / 0.14) * 0.72 + ease((p - 0.20) / 0.13) * 1.05 + ease((p - 0.42) / 0.16) ** 2 * 1.15; spread = 0.35 * ease((p - 0.08) / 0.2) + 0.65 * ease((p - 0.30) / 0.26);
       hips.position.y -= down - 0.20 * rock; hips.rotation.z = 0.20 * ease(p / 0.14) * (1 - ease((p - 0.2) / 0.16)) + 0.06 * rock; hips.rotation.x = 0.05 * ease((p - 0.4) / 0.2) - 0.04 * rock;
       head.rotation.set(0.12 * sin(p * 13) * (1 - p) + 0.05, 0.7 * sin(p * 11) * (1 - p) ** 1.5, 0.05 * ease((p - 0.5) / 0.2));
       LEGS.forEach(({ i }) => { const out = p - 0.12 - 0.14 * i; lit[i] = out < 0 ? 1 : out < 0.12 ? 1.2 * (sin(out * 260) > 0) : 0; slide[i] = 0.42 * ease(out / 0.12) * (i < 2 ? 1 : 0.2); });
@@ -152,6 +152,7 @@ export function makeActing(me) {
       if (i === kick) { y += high; z += ahead; x += d * aside; tip -= tap; }
       if (k === 'notice') tip += 0.25 * beat(p, 0.05, 0.25, 0.5, 0.95) * g;
       b.position.set(x, y, z); b.rotation.set(tip, toes(d, g) + turn, 0, 'YXZ');
+      if (spread) b.quaternion.premultiply(q1.setFromAxisAngle(ax.set(-z, 0, x).normalize(), 0.55 * spread)); // legs flat on the floor: up go the toes
     }
     // ---- pods
     for (const { i, d } of LEGS) {
@@ -171,6 +172,7 @@ export function makeActing(me) {
     J.head.quaternion.copy(head.quaternion).multiply(q1.setFromEuler(e.set(S.hx * calm, 0, S.hz * calm)));
     // The neck slides up as far as a tilted head needs to clear the hips.
     e.setFromQuaternion(J.head.quaternion, 'YXZ'); J.head.position.set(0, NECK + 1.55 * max(0, abs(sin(e.x)) - 0.05) + 1.9 * max(0, abs(sin(e.z)) - 0.02) + 0.02 * breath + neck, 0);
+    J.head.position.y += clear(J);
     J.rackR.rotation.x = H.rackR.rotation.x + S.pod * calm; J.rackL.rotation.x = H.rackL.rotation.x + S.pod * calm;
     for (const { i } of LEGS) J['barrel' + i].position.copy(barrels[i].position);
     if (J.key) J.key.rotation.z = clickKey(t, { every: wind || k === 'fume' ? 0.22 : strike ? 0.35 : 0.7 }) * (k === 'die' ? 1 - p : 1);
@@ -217,10 +219,12 @@ export function makeActing(me) {
     else if (k === 'die') { if (over(0.62)) emit('puff', 'hips', { at: [0, -1.5, 0], kind: 'dust', n: 14, r: 0.5, speed: 2.4 }); if (over(0.25)) emit('sparks', 'head', { at: [0, 0, 1], n: 14 }); }
     if (last.m > 0.5) LEGS.forEach(({ i, d, f }) => { const o = d * f > 0 ? 0 : 0.5; if (floor(last.cyc + o) > floor(was.cyc + o)) sole(i, 'puff', { kind: 'dust', n: 2, r: 0.2, speed: 0.8 }); });
   }
+  // Where barrel i lets go of its rocket, in the world.
+  const mouth = (me.mouth = (i, target = new T.Vector3()) => { J['barrel' + i].updateWorldMatrix(true, false); return target.set(0, 0, MOUTH).applyMatrix4(J['barrel' + i].matrixWorld); });
   pose();
-  return { pose, tick, handles: H, springs: S, get slack() { return slack; } };
+  return { pose, tick, mouth, handles: H, springs: S, get slack() { return slack; } };
 }
-const e = new T.Euler(), q0 = new T.Quaternion(), q1 = new T.Quaternion();
+const e = new T.Euler(), q0 = new T.Quaternion(), ax = new T.Vector3(), q1 = new T.Quaternion();
 // Up slowly, hang, and down like a hammer.
 const rushUp = (q, from, top, land) => ease((q - from) / (top - from)) * (1 - clamp01((q - land + 0.10) / 0.10) ** 2);
 // Through the air from the back end of a step to the front end: off the floor without a jerk, and already going back when it lands.

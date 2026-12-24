@@ -2,7 +2,7 @@
 // the glow in the air. `power` per lamp: 0 spent, 1 loaded, more is a flash. place(joints) moves them with their barrels.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { MOUTH } from './frame.js';
+import { BIG, FRONT_Z as MOUTH } from './frame.js';
 const { sin, cos } = Math;
 const tag = (g, what) => { g.deleteAttribute('uv'); g.setAttribute('what', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(what), 1)); return g; };
 const lathe = (l, n = 20) => new T.LatheGeometry(l.map(([r, z]) => new T.Vector2(r, z)), n).rotateX(Math.PI / 2);
@@ -46,11 +46,11 @@ export function makeLamps() {
         gl_FragColor=vec4(c,1.); // meant for the finished picture: light laid over it
       }` }), 4);
   inside.name = 'lamps'; over.name = 'lamp glass'; over.renderOrder = 9; inside.frustumCulled = over.frustumCulled = false;
-  const m = new T.Matrix4(), rack = new T.Matrix4();
+  const size = new T.Matrix4().makeScale(BIG, BIG, BIG), m = new T.Matrix4(), rack = new T.Matrix4();
   return {
     meshes: [inside, over], power, halo: over.material.uniforms.halo,
     place(joints) {
-      for (let i = 0; i < 4; i++) { const J = joints['barrel' + i], R = joints[i % 2 ? 'rackL' : 'rackR']; J.updateMatrix(); R.updateMatrix(); m.multiplyMatrices(rack.copy(R.matrix), J.matrix); inside.setMatrixAt(i, m); over.setMatrixAt(i, m); }
+      for (let i = 0; i < 4; i++) { const J = joints['barrel' + i], R = joints[i % 2 ? 'rackL' : 'rackR']; J.updateMatrix(); R.updateMatrix(); m.multiplyMatrices(rack.copy(R.matrix), J.matrix).multiply(size); inside.setMatrixAt(i, m); over.setMatrixAt(i, m); }
       inside.instanceMatrix.needsUpdate = over.instanceMatrix.needsUpdate = power.needsUpdate = true;
     },
   };

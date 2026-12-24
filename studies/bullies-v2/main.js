@@ -60,7 +60,7 @@ async function start() {
   const press = (n) => playing && arena.press[n](), release = (n) => arena?.release[n]?.(), feel = { yaw: 0, pitch: 0.42, dist: 10 }, turn = (x, y) => { feel.yaw += x; feel.pitch = clamp(feel.pitch + y, 0.05, 1.1); arena.camera.aim(feel.yaw, feel.pitch, feel.dist); };
   const rockets = Array.from({ length: 8 }, () => { const g = new T.Group(); g.visible = false; scene.add(g); return { g, h: null, id: 0 }; });
   const show = (r) => { r.g.visible = true; return (r.h ??= fx.attach('rocket', r.g, { r: 0.23 })); }, hide = (r) => { r.g.visible = false; r.h?.free(); r.h = null; r.id = 0; };
-  let padWas = 0;
+  let padWas = 0, barrel = 0;
   function steer() {
     let x = stick.x, y = stick.y; const pad = navigator.getGamepads?.()[0];
     if (pad) {
@@ -145,6 +145,7 @@ async function start() {
   function fight(dt) {
     steer(); arena.tick(dt, want); acts.tick(H, dt); acts.pose(H); acts.eye = atan2(camera.position.x - H.x, camera.position.z - H.z); marks.begin();
     for (const f of arena.foes) {
+      if (f.kind === 'walker' && f.phase !== 'strike') barrel = 0;
       const c = crew[f.kind], { root } = c.me, s = c.state; root.visible = !f.dead; if (f.dead) continue;
       root.position.set(f.x, f.y, f.z); root.rotation.set(0, f.yaw, 0);
       Object.assign(s, { time: arena.stage.time + 3, phase: f.rig(), p: f.p, move: f.move, flash: f.flash, mode: f.mode, yaw: f.yaw - arena.camera.yaw, extra: f.extra, enraged: f.round === 3, locked: f.p > 0.66 });
@@ -152,7 +153,7 @@ async function start() {
     }
     for (const w of arena.waves) marks.ring(w);
     for (const r of rockets) r.on = false;
-    for (const s of arena.shots) if (s.kind === 'rocket') { const r = rockets.find((o) => o.id === s.id) ?? rockets.find((o) => !o.g.visible); if (!r) continue; r.id = s.id; r.on = true; show(r).power = 1; r.g.position.set(s.x, s.y, s.z); r.g.rotation.set(0, atan2(s.vx, s.vz), 0); }
+    for (const s of arena.shots) if (s.kind === 'rocket') { const r = rockets.find((o) => o.id === s.id) ?? rockets.find((o) => !o.g.visible); if (!r) continue; if (r.id !== s.id) { r.id = s.id; r.off = s.owner === 'foe' && s.age < 0.1 && crew.walker.me.mouth ? crew.walker.me.mouth(barrel++ % 4, new T.Vector3()).sub(v.set(s.x, s.y, s.z)) : null; } r.on = true; show(r).power = 1; r.g.position.set(s.x, s.y, s.z); if (r.off) r.g.position.addScaledVector(r.off, exp(-s.age * 5)); r.g.rotation.set(0, atan2(s.vx, s.vz), 0); }
     const c = arena.stage.hero.carry; if (c?.kind === 'rocket') { const r = rockets.find((o) => !o.on); r.on = true; r.id = -1; show(r).power = 0.15; r.g.position.set(c.x, c.y, c.z); r.g.rotation.set(0, H.turn, 0); }
     for (const r of rockets) if (!r.on && r.g.visible) hide(r);
   }
