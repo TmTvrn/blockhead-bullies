@@ -61,7 +61,7 @@ void main(){
     float y=vP.y/uR,turn=atan(vP.z,vP.x)*uTurn-t*.42;vec3 c=vec3(cos(turn),sin(turn),0.),col;
     float lick=n3(c*4.7+vec3(0.,uSeed,y*2.6-t*1.5));
     if(vPart>1.5){ // the breath over the rim. Seen flat on it is soft; at its sides it fades out, so that it has no outline.
-      float wisp=n3(c*2.2+vec3(uSeed,0.,y*1.6-t*.8)),up=clamp((y-uWall)/(uRise-uWall),0.,1.),side=abs(dot(normalize(vN.xz),normalize(eye.xz+1e-5)));
+      float wisp=n3(c*2.2+vec3(uSeed,0.,y*1.6-t*.8)),up=clamp((y-uWall)/(uRise-uWall),0.,1.),side=abs(dot(normalize(vN.xz),normalize(eye.xz+1e-5)));up=min(1.,up/(.30+.70*sqrt(max(0.,side))*side));
       col=vec3(1.,.035,.26)*exp(-up*up*4.5)*pow(1.-smoothstep(.25,1.,up),1.5)*(.26+.46*smoothstep(.10,.95,wisp*.8+lick*.2))*smoothstep(-.1,.12,y-uWall)*pow(smoothstep(.05,1.,side),2.2)*(1.-.75*eye.y*eye.y)*.33;
     }else // the goo's light on the metal itself, waving like light from water
       col=dot(vN,vEye)<0.?vec3(0.):vec3(1.,.03,.20)*exp(-max(y-.05,0.)/uWall*1.7)*(.40+.70*lick)*smoothstep(-.02,.10,y)*.85;

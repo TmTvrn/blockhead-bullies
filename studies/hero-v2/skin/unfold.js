@@ -71,7 +71,14 @@ export function unfold(items, size, pad = 4) {
         const X = new Map(ids.map((i, j) => [i, best.at[j * 2]])), mid = (t) => X.get(I[t * 3]) + X.get(I[t * 3 + 1]) + X.get(I[t * 3 + 2]) < best.w * 1.5, p = l.filter(mid), q = l.filter((t) => !mid(t));
         if (p.length && q.length) { lay(p, u, v, level + 1); lay(q, u, v, level + 1); return; }
       }
-      charts.push({ which, ids, list: l, ...best, k: (item.dense ?? 1) * near2(deepOf(ids)), area: l.reduce((s, t) => s + area[t], 0) });
+      charts.push({ which, ids, list: l, ...best, k: (item.dense ?? 1) * near2(deepOf(ids)) * roomy(l), area: l.reduce((s, t) => s + area[t], 0) });
+    };
+    // Skin that stretches (`userData.tight` names the shape it is tightest in) gets room for its larger size.
+    const Q = g.morphAttributes.position?.[g.userData.tight], roomy = (l) => {
+      if (!Q) return 1;
+      let small = 1e-9, large = 0;
+      for (const t of l) { a.fromBufferAttribute(Q, I[t * 3]).add(x.fromBufferAttribute(P, I[t * 3])); b.fromBufferAttribute(Q, I[t * 3 + 1]).add(x.fromBufferAttribute(P, I[t * 3 + 1])).sub(a); c.fromBufferAttribute(Q, I[t * 3 + 2]).add(x.fromBufferAttribute(P, I[t * 3 + 2])).sub(a); small += area[t]; large += b.cross(c).length() / 2; }
+      return min(1.5, max(1, Math.sqrt(large / small)));
     };
     const deepOf = (ids) => (D ? ids.reduce((q, i) => q + D.getX(i), 0) / ids.length : 0), A = g.attributes.axisdir;
     if (A && [0, 1, 2].some((i) => A.getX(i * 7) || A.getY(i * 7) || A.getZ(i * 7))) {

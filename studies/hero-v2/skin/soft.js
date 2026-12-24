@@ -1,20 +1,20 @@
 // The soft half of him: used black rubber, white leather gloves, enamel, soles, the horn's bracket.
 // How the glove is sewn, from the open hand in hands.js. Front and back panel meet in one seam: down the outer edge of the hand, around the
 // sides and tip of every finger, neighbours joined in the gap between them. The thumb is a piece of its own, set in with a seam around its foot.
-// off: how far beside the seam (up: that way), at: how far along it, on: is there one, sew: is there room for stitches.
+// off: how far beside the seam (up: that way), at: how far along it, on: is there one, sew: is there room for stitches, roll: does it turn inwards when the hand closes.
 const SEAMS = `
-struct Seam{float off,at,on,sew;vec3 up;};
+struct Seam{float off,at,on,sew,roll;vec3 up;};
 Seam seams(vec3 g){
   vec3 d=g-vec3(-.2287,.0594,0.);const vec3 A=vec3(-.8157,-.5771,-.0401);float a=dot(d,A);vec3 o=d-A*a;float r=length(o),v=min(0.,dot(o,vec3(-.5771,.8157,0.))),h=dot(g-vec3(-.115,.27,-.005),vec3(-.3894,.9211,0.)),low=max(smoothstep(-.10,-.125,h),smoothstep(-.335,-.345,dot(g.xy+vec2(.115,-.27),vec2(.9211,.3894))));
-  Seam t=Seam((a-.185+.075*min(1.,o.z*o.z*51.)-4.6*v*v)*.85,atan(o.z,dot(o,vec3(-.5771,.8157,0.)))*.15,smoothstep(.025,0.,r-(v<0.?.25:.215))*low,1.,A);
+  Seam t=Seam((a-.185+.075*min(1.,o.z*o.z*51.)-4.6*v*v)*.85,atan(o.z,dot(o,vec3(-.5771,.8157,0.)))*.15,smoothstep(.025,0.,r-(v<0.?.25:.215))*low,1.,0.,A);
   float best=9.,L=.418;vec3 R=vec3(0.),D=R;
   for(int i=0;i<3;i++){vec3 q=i==0?vec3(-.1982,-.2245,.02):i==1?vec3(.0693,-.1989,.025):vec3(.3301,-.1338,.02),k=i==0?vec3(.0407,-.9992,0.):i==1?vec3(.1692,-.9856,0.):vec3(.2948,-.9556,0.);
     vec2 e=g.xy-q.xy;float l=i==1?.482:.418,m=length(e-k.xy*clamp(dot(e,k.xy),0.,l));if(m<best){best=m;R=q;D=k;L=l;}}
   vec3 e=g-R;float s=dot(e,D),c=L>.45?.62:.83,w=dot(e.xy,vec2(-D.y,D.x)),m=max(s,0.),lean=min(m,L);
-  // The seam follows the finger's bend; towards the wrist it finds the middle of the arm.
-  float mid=-c*lean*lean*lean-.36*max(s-L,0.)-(R.z+.005)*smoothstep(0.,-.4,s),slope=3.*c*lean*lean,edge=step(.3,R.x)*step(0.,w);
-  Seam f=Seam((e.z-mid)/sqrt(1.+slope*slope),s<L?s:L+.14*atan(s-L,abs(w)),low,0.,normalize(vec3(D.xy*slope,1.)));
-  f.sew=max(edge,smoothstep(.07,.09,s));f.on*=max(edge,max(smoothstep(-.02,.02,s),step(R.x,0.)*step(w,0.)*smoothstep(-.17,-.13,s)))*smoothstep(.02,-.01,t.off*step(r,.27));
+  // It lies a little towards the back, where one can see it, and follows the finger's bend; towards the wrist it finds the middle of the arm.
+  float mid=-c*lean*lean*lean-.36*max(s-L,0.)-(R.z+.005)*smoothstep(0.,-.4,s)+.066*smoothstep(-.36,-.02,s)*smoothstep(L+.13,L-.06,s),slope=3.*c*lean*lean,edge=step(.3,R.x)*step(0.,w);
+  Seam f=Seam((e.z-mid)/sqrt(1.+slope*slope),s<L?s:L+.14*atan(s-L,abs(w)),low,0.,max(step(R.x,0.)*step(w,0.)*smoothstep(.12,.26,s),(1.-edge)*smoothstep(.20,.10,s)),normalize(vec3(D.xy*slope,1.)));
+  f.sew=max(edge,smoothstep(.045,.06,s));f.on*=max(edge,max(smoothstep(-.02,.02,s),step(R.x,0.)*step(w,0.)*smoothstep(-.17,-.13,s)))*smoothstep(.02,-.01,t.off*step(r,.27));
   if(abs(t.off)<abs(f.off)&&t.on>.01||f.on<.01)return t;return f;}
 `;
 export const SOFT = `${SEAMS}
@@ -68,9 +68,12 @@ Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float see
     k.col=mix(k.col,vec3(.022,.020,.022),s.cut*.7);k.rough+=s.cut*.15+s.scrape*.12+s.smear*.08;k.col+=vec3(.012,.011,.011)*s.smear*(.4+fine);k.coat*=1.-clamp(s.cut+s.scrape*.8+s.smear*.3+lines*.8+haze*.4,0.,1.);
     k.high+=-s.cut*.0085+s.lip*.0026-s.scrape*.0016;k.worn=rub;k.col=mix(k.col,vec3(.030,.026,.024),dirt*.35);dust*=1.15;
   }else if(cloth){ // white boxing-glove leather. Pebbles and stitches are live; here lie its folds, wear and dirt
-    Hide g=hide(p,node);Seam sew=seams(node>4.5?vec3(-p.x,p.yz):p);
+    Hide g=hide(p,node);vec3 m=node>4.5?vec3(-p.x,p.yz):p,ft=m-vec3(-.2287,.0594,0.);Seam sew=seams(m);
+    // The thumb's foot is stretched most in the fist: only broad, soft marks there, no fine ones that would be drawn into streaks.
+    float ta=dot(ft,vec3(-.8157,-.5771,-.0401)),calm=smoothstep(-.12,.02,ta)*smoothstep(.42,.24,ta)*smoothstep(.32,.24,length(ft-vec3(-.8157,-.5771,-.0401)*ta))*.85,keep=1.-calm;
+    fine=mix(fine,.5,calm);low=mix(low,.45,calm);lines*=keep;haze*=keep;wipe*=keep;tide*=keep;nick*=keep;s.scrape*=keep;s.cut*=keep;s.lip*=keep;g.bend*=keep;g.wrist*=keep;rim*=keep;cloud=mix(cloud,.5,calm);
     // A seam is a pressed-in line; the leather swells beside it and draws together at every stitch.
-    float beside=abs(sew.off),fold=max(.0060,texel*1.1),line=exp(-beside*beside/(fold*fold))*sew.on,puff=(beside-.026)/.015,swell=exp(-puff*puff)*sew.on,pucker=swell*sew.sew*(.5-.5*cos(sew.at*184.8));
+    float beside=abs(sew.off),fold=max(.0060,texel*1.1),line=exp(-beside*beside/(fold*fold))*sew.on*(1.-.45*sew.roll),puff=(beside-.026)/.015,swell=exp(-puff*puff)*sew.on,pucker=swell*sew.sew*(.5-.5*cos(sew.at*184.8));
     float back=smoothstep(-.35,.45,n.z),lump=noise(q*46.),pit=smoothstep(.05,.5,nick.x);
     // Wrinkles run across where it bends: fine on the stretched back, deeper inside. Around the wrist they circle the arm.
     float w1=1.-abs(noise(vec3(g.along*34.+low*2.2,g.across*7.,g.id))*2.-1.),w2=1.-abs(noise(vec3(g.along*78.+fine*1.2,g.across*13.,g.id+9.))*2.-1.),w3=1.-abs(noise(vec3(g.h*30.+low*1.8,g.turn*2.6))*2.-1.);
@@ -119,7 +122,7 @@ Skin softs(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float see
 export const LIVE = {
   head: `${SEAMS}
 const mat3 sTurn=mat3(.36,.48,-.8,-.8,.6,0.,.48,.64,.6);
-vec3 sSlope=vec3(0.);
+vec3 sSlope=vec3(0.),sFist=vec3(0.);
 float s1(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 // Noise with its slope.
 vec4 sNoise(vec3 p){vec3 i=floor(p),f=p-i,u=f*f*(3.-2.*f),d=6.*f*(1.-f);
@@ -147,19 +150,39 @@ vec4 sSew(vec2 p){float f=(fract(p.x/.034)-.5)*.034;vec2 d=vec2(f-clamp(f,-.0082
     sSlope+=(h.xyz+l.xyz*.6)*.34*many*SEEN(150.);c0.rgb+=vec3(.075,.069,.071)*line;gOrm.g+=line*.06;gCoat*=1.-min(line,1.)*.7;
   }else if(what<1.5){ // leather
     vec3 g=vec3(vNode>4.5?-vAt.x:vAt.x,vAt.yz);
-    vec4 a=sNoise(sq*6.);float big=1.-smoothstep(.12,.68,px*104.),tiny=SEEN(230.);vec4 b=sNoise(sq*230.),h=sHide(sTurn*(sq*104.)+a.yzw*1.3+b.yzw*.13*tiny);
+    vec4 a=sNoise(sq*6.);float big=1.-smoothstep(.12,.68,px*104.),tiny=SEEN(230.);vec4 b=sNoise(sq*230.),h=vec4(0.);float shut=0.;
+    #ifdef GLOVE
+    shut=vFist.w;
+    #endif
+    // The leather of a closed hand is stretched and pressed: there the pebbles are laid out on the fist instead.
+    // One or the other; both only for the moment in between.
+    shut=smoothstep(.35,.65,shut);
+    if(shut<1.)h=sHide(sTurn*(sq*104.)+a.yzw*1.3+b.yzw*.13*tiny);
+    #ifdef GLOVE
+    if(shut>0.){vec3 fq=vFist.xyz+vNode*13.;vec4 fa=sNoise(fq*6.),fh=sHide(sTurn*(fq*104.)+fa.yzw*1.3);sFist=fh.xyz*sTurn*.105*shut;h*=1.-shut;h.w+=fh.w*shut;}
+    #endif
     // Stretched over the knuckles and tips the pebbles lie flatter.
     float full=(.78+.5*(a.x-.5))*(1.-.45*smoothstep(-.48,-.66,g.y)-.45*smoothstep(.45,.62,abs(g.x))-.15*smoothstep(.1,.22,g.z)*smoothstep(-.10,-.30,g.y));
     // Where it is too small to be seen it leaves its mean shade and dullness behind, so that no patch looks bald.
-    float deep=mix(.42,h.w,big);sSlope=(h.xyz*sTurn)*.105*full*big+b.yzw*.030*tiny;c0.rgb*=1.-deep*vec3(.10,.115,.14)*full+(b.x-.5)*.05*tiny;
+    float deep=mix(.42,h.w,big);sSlope=(h.xyz*sTurn)*.105*full*big+b.yzw*.030*tiny;sFist*=full*big;
+    #ifdef GLOVE
+    // Where the thumb folds over, the leather bunches: a few fine lines that run out from the crook.
+    if(shut>0.){vec3 c=vec3(vNode>4.5?-vFist.x:vFist.x,vFist.yz)-vec3(-.40,-.17,-.06);float r=length(c.yz),t=atan(c.y,c.z),on=shut*smoothstep(.06,-.04,c.x)*smoothstep(.02,.05,r);
+      for(int i=0;i<4;i++){float o=(t-(.35+.42*float(i)+.05*sin(r*30.+float(i)*2.)))*r,w=.0035+.012*r,l=exp(-o*o/(w*w))*on*smoothstep(.15+.05*fract(float(i)*.62),.05,r);sFist+=vec3(0.,c.z,-c.y)/max(r,.01)*o/w*l*.75;c0.rgb*=1.-l*vec3(.20,.24,.28);}}
+    #endif
+    c0.rgb*=1.-deep*vec3(.10,.115,.14)*full+(b.x-.5)*.05*tiny;
     gOrm.g+=deep*.08+.03*(1.-big);gDull+=.03*(1.-big);gCoat*=1.-deep*.5;
     // Stitches: one row beside every seam, and once around the hem.
     vec4 w=vec4(0.);vec3 ax=vec3(1,0,0),ay=vec3(0,1,0);float seen=SEEN(60.);
     if(px<.012){vec3 r=g-vec3(-.115,.27,-.005);const vec3 up=vec3(-.3894,.9211,0.),sd=vec3(.9211,.3894,0.);float y=dot(r,up)+.078;vec2 e=vec2(dot(r,sd),r.z);
       if(abs(y)<.012&&abs(length(e)-.321)<.017&&dot(vNode>4.5?vec3(-sn.x,sn.yz):sn,up)<-.2){w=sSew(vec2(atan(e.y,e.x)*.2868,y));e=normalize(e);ax=vec3(-e.y*sd.xy,e.x);ay=up;}
-      else{Seam m=seams(g);if(m.on>.5){float o=m.off-.0165,l=exp(-m.off*m.off/1.2e-5);vec3 n1=vNode>4.5?vec3(-sn.x,sn.yz):sn;ay=normalize(m.up-n1*dot(m.up,n1));ax=cross(n1,ay);
+      else{Seam m=seams(g);
+        #ifdef GLOVE
+        m.on*=1.-m.roll*shut;
+        #endif
+        if(m.on>.5){float o=m.off-.0165,l=exp(-m.off*m.off/1.2e-5);vec3 n1=vNode>4.5?vec3(-sn.x,sn.yz):sn;ay=normalize(m.up-n1*dot(m.up,n1));ax=cross(n1,ay);
         if(abs(o)<.012&&m.sew>.5)w=sSew(vec2(m.at,o));w.w=max(w.w,l*.9);w.y+=m.off*l*170.*(1.-w.z);}}}
-    w.zw*=seen;if(w.z+w.w>0.){vec3 s=ax*w.x+ay*w.y;if(vNode>4.5)s.x=-s.x;sSlope=mix(sSlope*(1.-w.z),s,step(.001,w.z));c0.rgb*=mix(vec3(1.),vec3(1.18,1.13,1.02),w.z)*(1.-w.w*.62);gOrm.g+=w.z*.18;gCoat*=1.-max(w.z,w.w);}
+    w.zw*=seen;if(w.z+w.w>0.){vec3 s=ax*w.x+ay*w.y;if(vNode>4.5)s.x=-s.x;sSlope=mix(sSlope*(1.-w.z),s,step(.001,w.z));sFist*=1.-w.z;c0.rgb*=mix(vec3(1.),vec3(1.18,1.13,1.02),w.z)*(1.-w.w*.62);gOrm.g+=w.z*.18;gCoat*=1.-max(w.z,w.w);}
   }else if(what<4.5&&what>3.5||what>7.5&&what<8.5){ // soles and bracket
     vec4 a=sNoise(sq*105.),b=sNoise(sq*230.);float sa=SEEN(105.),k=what<5.?1.:.45;sSlope=(a.yzw*.13*sa+b.yzw*.10*SEEN(230.))*k;gOrm.g+=(a.x-.5)*.14*sa;c0.rgb*=1.+(a.x-.5)*.30*sa*k;
     vec4 h=sHairs(sq*8.,sn,26.,9.,px*8.);sSlope+=h.xyz*.3*SEEN(150.);c0.rgb*=1.+h.w*(what<5.?-.3:.8);gCoat*=1.-h.w*.6;
@@ -169,7 +192,11 @@ vec4 sSew(vec2 p){float f=(fract(p.x/.034)-.5)*.034;vec2 d=vec2(f-clamp(f,-.0082
   }}`,
   bump: `
   {vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float det=dot(sx,r1);
-  vec2 dh=vec2(dot(sSlope,dFdx(vAt)),dot(sSlope,dFdy(vAt)));vec3 g=sign(det)*(dh.x*r1+dh.y*r2)/max(abs(det),1e-9);normal=normalize(normal-g/max(1.,length(g)*1.3));}`,
+  vec2 dh=vec2(dot(sSlope,dFdx(vAt)),dot(sSlope,dFdy(vAt)));
+  #ifdef GLOVE
+  dh+=vec2(dot(sFist,dFdx(vFist.xyz)),dot(sFist,dFdy(vFist.xyz)));
+  #endif
+  vec3 g=sign(det)*(dh.x*r1+dh.y*r2)/max(abs(det),1e-9);normal=normalize(normal-g/max(1.,length(g)*1.3));}`,
   light: `
   if(what>.5&&what<1.5){reflectedLight.directSpecular*=5.;reflectedLight.indirectSpecular*=4.;}`, // wax: leather mirrors more than plastic
 };

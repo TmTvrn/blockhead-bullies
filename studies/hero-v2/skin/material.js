@@ -5,6 +5,13 @@ import { KINDS } from './fields.js';
 import { LIVE as SOFT } from './soft.js';
 import { LIVE as METAL } from './metal.js';
 // `extra` = { head, glow, uniforms }: GLSL that adds light of its own, like the horn's on the back of his head.
+// Where a spot of the glove lies in the fist (its eighth shape in hands.js), and how nearly it is closed: the grain of the leather needs both.
+const FIST = `
+#ifdef USE_MORPHTARGETS
+vFist=vec4(position+getMorph(gl_VertexID,7,0).xyz,clamp(morphTargetInfluences[4]*.3+(morphTargetInfluences[5]+morphTargetInfluences[8])*.8+morphTargetInfluences[6]+morphTargetInfluences[7]+morphTargetInfluences[9],0.,1.));
+#else
+vFist=vec4(position,0.);
+#endif`;
 export function makeMaterials(maps, damage, extra = {}) {
   const shared = { tOrm: { value: maps.orm }, tSky: { value: maps.sky }, tBrush: { value: maps.brush }, uDmg: { value: damage?.texture ?? null }, uHurt: { value: 0 }, uTexel: { value: maps.texels / maps.size }, uFlash: { value: 0 }, uShow: { value: 0 }, tRelief: { value: maps.relief }, uFine: { value: 2 } };
   // Nothing about blows is asked until the first one lands.
@@ -15,9 +22,10 @@ export function makeMaterials(maps, damage, extra = {}) {
     Object.assign(m.userData, metal ? {} : extra);
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared, m.userData.uniforms);
-      s.vertexShader = ('uniform sampler2D uDmg;uniform float uHurt;attribute float node;attribute vec3 axisdir;varying vec3 vAxis;varying float vNode;varying vec3 vAt;varying vec3 vOut;\n' + s.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vOut=normal;vNode=node;vAxis=normalMatrix*axisdir;')
+      s.vertexShader = ('uniform sampler2D uDmg;uniform float uHurt;attribute float node;attribute vec3 axisdir;varying vec3 vAxis;varying float vNode;varying vec3 vAt;varying vec3 vOut;\n' + (glove ? '#define GLOVE\nvarying vec4 vFist;\n' : '') + s.vertexShader).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAt=position;vOut=normal;vNode=node;vAxis=normalMatrix*axisdir;
+        ${glove ? FIST : ''}`)
         .replace('#include <displacementmap_vertex>', '#include <displacementmap_vertex>\nif(uHurt>0.)transformed-=objectNormal*textureLod(uDmg,uv,2.).r*(abs(node-1.)<.1?.03:.11);');
-      s.fragmentShader = `varying vec3 vAxis;uniform mat3 normalMatrix;uniform int uShow;uniform sampler2D tRelief;uniform sampler2D tOrm,tSky,tBrush,uDmg;uniform float uHurt,uTexel,uFlash,uFine;varying float vNode;varying vec3 vAt;varying vec3 vOut;vec4 gOrm,gSky,gHurt=vec4(0.),gNor;float gCoat,gDull,gBrush;vec3 gBent;
+      s.fragmentShader = `${glove ? '#define GLOVE\nvarying vec4 vFist;\n' : ''}varying vec3 vAxis;uniform mat3 normalMatrix;uniform int uShow;uniform sampler2D tRelief;uniform sampler2D tOrm,tSky,tBrush,uDmg;uniform float uHurt,uTexel,uFlash,uFine;varying float vNode;varying vec3 vAt;varying vec3 vOut;vec4 gOrm,gSky,gHurt=vec4(0.),gNor;float gCoat,gDull,gBrush;vec3 gBent;
         ${m.userData.head ?? ''}
 ${live.head}\n` + s.fragmentShader
         .replace('#include <map_fragment>', `gOrm=texture2D(tOrm,vMapUv);gSky=texture2D(tSky,vMapUv);vec4 c0=texture2D(map,vMapUv);gCoat=c0.a;gNor=texture2D(normalMap,vMapUv);gDull=gNor.a;if(uHurt>0.)gHurt=texture2D(uDmg,vMapUv);${metal ? 'gBrush=texture2D(tBrush,vMapUv).b;' : ''}
