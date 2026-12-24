@@ -4,7 +4,10 @@ import valley from 'valley-textures';
 import { runStage } from '../common/stage.js';
 import { HOMES, SHOT } from './place.js';
 import { buildLab } from './build.js';
-import { mist } from './mist.js';
+import { mist, thin } from './mist.js';
+import { MODELS } from '../valley/bullies.js';
+import { WALKER, walker } from './walker.js';
+import { BOMB, bomb, SAW, saw } from './toys.js';
 import { holdHim, holdThem, letGo } from './pose.js';
 
 // What shiny things reflect: a dark violet hall, a white lamp above, green from the slime.
@@ -17,54 +20,73 @@ function hall() {
         side: T.BackSide,
         vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: `varying vec3 d;void main(){vec3 n=normalize(d);
-          vec3 c=mix(vec3(.10,.09,.17),vec3(.26,.30,.46),smoothstep(-.3,.8,n.y));
-          c+=vec3(.86,.94,1.)*smoothstep(.90,.97,dot(n,normalize(vec3(.1,1.,-.25))))*13.;
-          c+=vec3(.80,.86,1.)*smoothstep(.93,.96,dot(n,normalize(vec3(-.8,.55,.6))))*5.;
-          c+=vec3(.35,1.,.02)*smoothstep(.1,-.7,n.y)*.7*smoothstep(-.6,.8,n.x+n.z*.4);
-          c+=vec3(.8,.35,.9)*smoothstep(.75,.95,dot(n,normalize(vec3(1.,.15,.5))))*.9;gl_FragColor=vec4(c,1.);}`,
+          // Dark round about, pale high up, and lime below, where the slime glows.
+          vec3 c=mix(vec3(.055,.045,.085),vec3(.30,.35,.50),smoothstep(-.05,.85,n.y));
+          c=mix(c,vec3(.52,.86,.04),smoothstep(-.18,-.42,n.y)*(.75+.25*n.z));
+          c+=vec3(.86,.94,1.)*smoothstep(.95,.98,dot(n,normalize(vec3(.1,1.,-.25))))*7.;
+          // The big lamp at the back, and a window behind the one who looks.
+          c+=vec3(.75,.87,1.)*smoothstep(.93,.99,dot(n,normalize(vec3(.05,.55,-.85))))*6.;
+          c+=vec3(1.,.97,.98)*smoothstep(.988,.992,dot(n,normalize(vec3(.12,.62,.78))))*36.;
+          c+=vec3(.80,.86,1.)*smoothstep(.978,.985,dot(n,normalize(vec3(-.85,.42,.35))))*7.;
+          c+=vec3(.72,.30,.85)*smoothstep(.75,.95,dot(n,normalize(vec3(1.,.1,.35))))*.7;gl_FragColor=vec4(c,1.);}`,
       }),
     ),
   );
   return s;
 }
 
+let scene, LIGHTS;
+Object.assign(MODELS, { saw, bomb, walker }); // the toys of this picture
 runStage({
   name: 'lab',
   shot: SHOT,
   chips: valley.chips,
-  mist,
+  mist: thin, // nobody is lost in the haze
   dust: '#b9a9d6',
   splash: '#a6f21a',
   far: 45,
-  worn: 0.15,
+  worn: 0,
   gloss: 0.9,
-  light({ scene, renderer, pm }) {
+  light(ctx) {
+    const { renderer, pm } = ctx;
+    scene = ctx.scene;
     renderer.toneMappingExposure = 1.05;
     scene.background = new T.Color('#1d1f33');
     scene.environment = pm.fromScene(hall()).texture;
-    scene.environmentIntensity = 0.8;
-    const sun = new T.DirectionalLight('#eef3ff', 3.6);
+    scene.environmentIntensity = 0.7;
+    const sun = new T.DirectionalLight('#eaf0ff', 2.0);
     Object.assign(sun.shadow, { bias: -0.0004, normalBias: 0.04, radius: 5 });
     Object.assign(sun.shadow.camera, { near: 1, far: 100 });
-    const fill = new T.HemisphereLight('#aab8ff', '#7fce1c', 0.35),
-      front = new T.DirectionalLight('#dfe2ff', 0.7);
-    front.position.set(-5, 6, 9);
-    // Lime light from the pool, on everything that hangs over it.
-    const pool = new T.PointLight('#a8ff20', 60, 13, 1.8),
-      rim = new T.DirectionalLight('#8fb4ff', 1.6);
-    pool.position.set(3.5, -0.9, -11.5);
-    rim.position.set(5, 7, -14);
-    scene.add(fill, front, pool, rim);
+    const far = (color, power, x, y, z) => {
+      const l = new T.DirectionalLight(color, power);
+      l.position.set(x, y, z);
+      scene.add(l);
+      return l;
+    };
+    LIGHTS = {
+      sun,
+      fill: new T.HemisphereLight('#c3c8ff', '#a08898', 0.6),
+      key: far('#fff1f0', 1.1, 0.2, 0.55, 0.8),
+      // The great lamp behind everybody: a cool rim on every shoulder.
+      back: far('#c4dcff', 5, 0.05, 0.5, -0.86),
+      // And the slime throws its lime up from below.
+      lime: far('#a6ff10', 2.2, 0.0, -1, -0.35),
+      pool: new T.PointLight('#a8ff20', 40, 13, 1.8),
+    };
+    LIGHTS.pool.position.set(3.5, -0.9, -11.5);
+    scene.add(LIGHTS.fill, LIGHTS.pool);
+    window.labLights = LIGHTS;
     return { sun, from: new T.Vector3(0.1, 1, 0.3) };
   },
   build: buildLab,
   bullies: [
-    { kind: 'saw', size: 1.0, turn: 0.2, leash: 2 },
-    { kind: 'bomb', size: 0.79, turn: -0.6, leash: 4, pace: 1.5 },
-    { kind: 'walker', size: 1.74, turn: -0.84, leash: 3, pace: 1 },
+    { kind: 'saw', ...SAW, leash: 2 },
+    { kind: 'bomb', ...BOMB, leash: 4, pace: 1.5 },
+    { kind: 'walker', ...WALKER, leash: 3, pace: 1 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
   hold: true,
   after(c) {
+    c.scene = scene;
     holdHim(c);
     holdThem(c);
     letGo(c);

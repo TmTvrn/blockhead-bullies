@@ -14,6 +14,8 @@ export function buildCanyon(ctx) {
     parts = [track, makeCanyon(c), cars],
     at = { h: 0, floor: null, water: false };
   for (const p of parts) root.add(p.root);
+  // The road paints the shadows of both cars itself (track.cast).
+  cars.root.traverse((o) => (o.castShadow = false));
   const steps = parts.flatMap((p) => p.steps ?? []);
   return {
     root,

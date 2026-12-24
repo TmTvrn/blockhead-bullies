@@ -1,6 +1,9 @@
 // The moment of the picture: he flies at us with a fist, Saw cuts through slime, Bomb tips over the rim.
 // Every part is put where the picture has it: a pixel, and how far away it is.
+import * as T from 'three';
+import { stands } from './toys.js';
 import { makePoser } from '../common/pose.js';
+import { makeFists } from './fists.js';
 import { ray } from './place.js';
 
 const HIM = {
@@ -18,23 +21,37 @@ const HIM = {
   ],
 };
 if (typeof window !== 'undefined') window.labHim = HIM; // for trying poses
-// Joint: which point of the toy (in its own resting place) lands on which pixel, how far away, turned how.
-const THEM = {
-  saw: {
-    body: [[0, 1.95, 0], [235, 578, 14.9], [0.05, 0.12, 0.05]],
-    head: [[0, 3.55, 0], [238, 474, 14.9], [0.04, 0.3, 0.09]],
-    left: [[-2.1, 2.3, 0], [76, 512, 15.3], [0, 0.18, 0.08]],
-    right: [[2.1, 2.3, 0], [392, 556, 14.3], [0, -0.24, 0.06]],
-    footL: [[-0.62, 0.3, 0], [150, 674, 14.7], [0, -0.25, 0]],
-    footR: [[0.62, 0.3, 0], [278, 682, 14.6], [0, 0.4, 0]],
-  },
-  bomb: {
-    body: [[0, 3.2, 0], [1012, 578, 14.4], [-0.42, -0.74, -0.42]],
-    footL: [[-1.1, 0.4, 0.2], [884, 662, 13.0], [-1.0, -0.6, -0.1]],
-    footR: [[1.1, 0.4, 0.2], [998, 712, 12.7], [-0.85, -0.25, -0.12]],
-  },
-};
 const poser = makePoser(ray);
-export const holdHim = (c) => poser.him(c, HIM);
-export const holdThem = (c) => poser.them(c, THEM, { crest: -0.95, star: { at: [1070, 424, 14.2], rot: [-0.1, -0.35], fuse: 0.6 } });
+let fists = null;
+export const holdHim = (c) => {
+  const on = poser.him(c, HIM, { bob: 0.07 * Math.min(1, c.time) });
+  if (!fists) c.scene.add((fists = makeFists()).root);
+  fists.place(on, c.time, c.calm);
+  for (const h of c.pip.hero.hands) h.g.visible = !on;
+  return on;
+};
+// The toys were built in this moment, part by part: each goes back to where it was read off the picture.
+let places = null;
+const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), s = new T.Vector3();
+export function holdThem({ view, bullies, time, calm }) {
+  if (!view.opening) return;
+  places ??= { saw: stands('saw'), bomb: stands('bomb') };
+  const rock = calm ? 0 : Math.sin(time * 2.1) * 0.02 * Math.min(1, time);
+  for (const { kind, toy } of bullies) {
+    const { J, rest, link, follow, me, root } = toy;
+    root.updateMatrixWorld(true);
+    if (places[kind])
+      for (const n in J) {
+        m.copy(root.matrixWorld).invert().multiply(places[kind].out[n]);
+        m.decompose(v, q, s);
+        J[n].position.set(...rest[n]).applyMatrix4(m);
+        J[n].quaternion.copy(q);
+        if (n === 'head' || n === 'crest') J[n].quaternion.multiply(q.setFromEuler(e.set(0, 0, rock)));
+        if (n === 'left' || n === 'right') J[n].quaternion.multiply(q.setFromEuler(e.set(calm ? 0 : time * 1.5, 0, 0)));
+      }
+    else for (const n in J) (J[n].position.set(...rest[n]), J[n].quaternion.identity());
+    follow('key', kind === 'walker' ? 'head' : 'body', 0, 0, me.wind);
+    link();
+  }
+}
 export const letGo = poser.loose;

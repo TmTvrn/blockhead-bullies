@@ -10,7 +10,7 @@ import { Bag, V, bend, round, stand } from './machines-shapes.js';
 const { cos, sin, PI, min, max, hypot, tan } = Math;
 const TONE = { purple: '#5c1d64', plum: '#320f40', rose: '#6e3074', dark: '#0d0a18', black: '#08070c', wall: '#0f1226', rib: '#171b36', pipe: '#1f1b38' };
 const MID = V(0, 0, -14), // the hall is round
-  WIDE = 23,
+  WIDE = 31,
   TALL = 19.5,
   SIDES = 16,
   LAMP = V(1.5, TALL - 0.2, -17.5);

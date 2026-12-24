@@ -20,7 +20,7 @@ function evening() {
           vec3 c=mix(vec3(1.05,.62,.42),vec3(.42,.42,.68),smoothstep(.0,.75,n.y));
           c+=vec3(1.,.55,.2)*pow(max(0.,s),5.)*1.5+vec3(1.,.8,.5)*smoothstep(.975,.99,s)*26.;
           c+=vec3(1.,.93,.85)*smoothstep(.90,.96,dot(n,normalize(vec3(-.5,.8,.7))))*4.;
-          c=mix(c,vec3(.62,.20,.06),smoothstep(.02,-.15,n.y));gl_FragColor=vec4(c,1.);}`,
+          c=mix(c,vec3(.42,.16,.07),smoothstep(.02,-.15,n.y));gl_FragColor=vec4(c,1.);}`,
       }),
     ),
   );
@@ -40,13 +40,13 @@ runStage({
     renderer.toneMappingExposure = 1.0;
     scene.background = new T.Color('#e8b08c');
     scene.environment = pm.fromScene(evening()).texture;
-    scene.environmentIntensity = 0.75;
+    scene.environmentIntensity = 0.62;
     const sun = new T.DirectionalLight('#ffd09a', 3.4);
     Object.assign(sun.shadow, { bias: -0.0005, normalBias: 0.05, radius: 4 });
     Object.assign(sun.shadow.camera, { near: 1, far: 150 });
     // The picture is lit from both sides: the sun behind on the right, a big soft light in front on the left.
-    const front = new T.DirectionalLight('#ffe9d6', 1.7),
-      sky = new T.HemisphereLight('#c3bdf0', '#c2521c', 0.6);
+    const front = new T.DirectionalLight('#f6f4ff', 2.3),
+      sky = new T.HemisphereLight('#c3cdff', '#a8502c', 0.5);
     front.position.set(-6, 8, 9);
     scene.add(front, sky);
     return { sun, from: new T.Vector3(0.75, 0.62, -0.75) };
@@ -68,10 +68,10 @@ runStage({
     pip.reset();
     for (let i = 0; i < 60; i++) pip.update(1 / 60, { x: 0, z: 0 }, []);
     Object.assign(me, { turn: 0.62, still: false, flare: 0.75 });
-    pip.S.stream.x = 1.1;
-    pip.S.trailX.x = -1.25;
+    pip.S.stream.x = 1.15;
+    pip.S.trailX.x = -1.1;
     pip.S.trailZ.x = -0.2;
-    pip.S.trailY.x = 0.45;
+    pip.S.trailY.x = 0.3;
     for (const b of bullies) {
       Object.assign(b, { x: b.home.x, y: b.home.y, z: b.home.z, face: b.first, t: 0 });
       for (let i = 0; i < 80; i++) b.toy.update(1 / 60, 0, false);

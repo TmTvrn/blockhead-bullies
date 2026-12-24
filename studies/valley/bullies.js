@@ -23,10 +23,10 @@ export const PAINT = {
 const { red, blue, yellow, black, dark, steel, iron, brass, bare, amber, lamp } = PAINT,
   navy = paint('#16244f', 0, 0.45);
 // Pixels of a sheet to units.
-const px = (cx, base, list) => list.map(([x, y]) => [(x - cx) / 100, (base - y) / 100]);
+export const px = (cx, base, list) => list.map(([x, y]) => [(x - cx) / 100, (base - y) / 100]);
 
 // A cross-head screw. It looks along +z, or `turn` around y from there.
-function screw(t, x, y, z, r = 0.085, turn = 0) {
+export function screw(t, x, y, z, r = 0.085, turn = 0) {
   const o = { paint: steel, at: at(x, y, z, 0, turn, 0).multiply(at(0, 0, 0, PI / 2, 0, 0)), wear: 0 };
   t.turned([[r, -0.02], [r, r * 0.25], [r * 0.7, r * 0.55], [0, r * 0.62]], 10, o);
   for (const a of [0.5 + x, 0.5 + x + PI / 2]) {
@@ -39,7 +39,7 @@ function screw(t, x, y, z, r = 0.085, turn = 0) {
   }
 }
 // A brass key along -z, its bow spread along x.
-function windKey(t, x, y, z, s = 1, stem = 0.5) {
+export function windKey(t, x, y, z, s = 1, stem = 0.5) {
   const M = at(x, y, z, 0, 0, 0, s),
     o = { paint: brass, bevel: 0.035, wear: 0.4 },
     line = [];
@@ -52,7 +52,7 @@ function windKey(t, x, y, z, s = 1, stem = 0.5) {
   t.plate(line, -0.09, 0.09, { ...o, at: M.clone().multiply(at(0, 0, -stem - 0.3, PI / 2, 0, 0)) }, [circle(0.2, 12, 0.48), circle(0.2, 12, -0.48)]);
 }
 const mirror = (list) => [...list, ...list.map(([x, y, z]) => [-x, y, z])];
-const prism = (n, r, a, b, r2 = r, from = PI / n) => {
+export const prism = (n, r, a, b, r2 = r, from = PI / n) => {
   const p = [];
   for (let i = 0; i < n; i++) {
     const q = from + (i / n) * 2 * PI;
@@ -63,7 +63,7 @@ const prism = (n, r, a, b, r2 = r, from = PI / n) => {
 const side = (d, list) => list.map(([x, y, z]) => [x * d, y, z]);
 
 // A blunt boot with a rounded toe and a ribbed sole. The ankle sits at the origin.
-function boot(t, M, w, long, high, paint = blue) {
+export function boot(t, M, w, long, high, paint = blue) {
   const line = (g, y) => {
       const a = (w / 2) * g,
         f = long * 0.6 * g,
@@ -332,8 +332,9 @@ export class Spring {
     this.x += this.v * dt;
   }
 }
-const MAKE = { saw, bomb, walker };
-export const KINDS = Object.keys(MAKE);
+// A stage may put its own builder in here before the first toy is made (see lab/toys.js).
+export const MODELS = { saw, bomb, walker };
+export const KINDS = Object.keys(MODELS);
 const cache = {};
 const e1 = new T.Euler(),
   v1 = new T.Vector3(),
@@ -348,7 +349,7 @@ const REACH = {
 };
 export function makeBully(kind, chips, mist, worn, gloss) {
   if (!cache[kind]) {
-    const { t, ...m } = MAKE[kind]();
+    const { t, ...m } = MODELS[kind]();
     cache[kind] = { ...m, geometry: t.geometry() };
   }
   const made = cache[kind],
@@ -421,9 +422,10 @@ export function makeBully(kind, chips, mist, worn, gloss) {
         J['shin' + i].quaternion.setFromUnitVectors(l.d2, v3.subVectors(C, l.knee).normalize());
       });
   }
-  const legs = LEGS.map((l) => {
+  // A builder may bring legs of its own; then the knees point exactly where it put them.
+  const legs = (made.legs ?? LEGS).map((l) => {
     const [h, k, a] = [l.hip, l.knee, l.ankle].map((p) => new T.Vector3(...p));
-    return { h, k, a, upper: h.distanceTo(k), lower: k.distanceTo(a), d1: k.clone().sub(h).normalize(), d2: a.clone().sub(k).normalize(), pole: new T.Vector3(k.x - h.x, 0.2, (k.z - h.z) * 0.8), knee: new T.Vector3(), hip: new T.Vector3() };
+    return { h, k, a, upper: h.distanceTo(k), lower: k.distanceTo(a), d1: k.clone().sub(h).normalize(), d2: a.clone().sub(k).normalize(), pole: made.legs ? k.clone().sub(h) : new T.Vector3(k.x - h.x, 0.2, (k.z - h.z) * 0.8), knee: new T.Vector3(), hip: new T.Vector3() };
   });
   return {
     kind,
@@ -435,6 +437,7 @@ export function makeBully(kind, chips, mist, worn, gloss) {
     skin,
     S,
     me,
+    lenses: made.lenses, // where lamps go, if the builder says so
     tall: made.tall,
     wide: made.wide,
     chest: made.chest,

@@ -18,3 +18,8 @@ export function mist(s) {
     );
   s.fragmentShader = HAZE + s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=haze(outgoingLight);\n#include <opaque_fragment>').replace('#include <fog_fragment>', '');
 }
+// The same, but most of it kept off: for the characters, who must stand out clear.
+export function thin(s) {
+  mist(s);
+  s.fragmentShader = s.fragmentShader.replace('outgoingLight=haze(outgoingLight);', 'outgoingLight=mix(outgoingLight,haze(outgoingLight),.16);');
+}

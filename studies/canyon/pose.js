@@ -1,17 +1,17 @@
 // The moment of the picture, and how he sits in his car while somebody plays.
 import * as T from 'three';
 import { frame, makePoser } from '../common/pose.js';
-import { CAR, TRUCK, ray, road } from './place.js';
+import { CAR, ray, road } from './place.js';
 
 const { him, them, loose } = makePoser(ray);
 export const HIM = {
   root: { at: [850, 900, 7.7], turn: CAR.turn },
-  head: { at: [836, 566, 8.1], rot: [0.06, 0.4, -0.06], size: 0.84 },
-  body: { at: [724, 680, 8.6], rot: [0.16, 0.6, 0.05] },
-  spring: { turns: 5.2, wide: 0.34, thick: 0.05 },
+  head: { at: [836, 566, 8.1], rot: [-0.02, 0.44, -0.05], size: 0.84 },
+  body: { at: [706, 694, 8.3], rot: [-0.32, 0.4, -0.25], size: 0.82 },
+  spring: { turns: 5, wide: 0.27, thick: 0.05 },
   hands: [
-    { at: [797, 690, 7.5], up: [-0.3, 0.25, -0.9], front: [-0.1, 0.9, 0.35], size: 0.8 },
-    { at: [946, 700, 7.6], up: [-0.25, 0.3, -0.9], front: [0.1, 0.9, 0.35], size: 0.8 },
+    { at: [803, 690, 6.75], up: [-0.25, -0.3, -0.92], front: [-0.1, 0.95, -0.3], size: 0.76 },
+    { at: [938, 708, 6.75], up: [0.05, -0.3, -0.92], front: [0.1, 0.95, -0.3], size: 0.76 },
   ],
   boots: [{ hide: true }, { hide: true }],
 };
@@ -63,12 +63,13 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
     { hero, root } = pip;
   if (car) {
     if (view.opening) {
-      car.root.position.copy(CAR.at).setY(road(CAR.at.x, CAR.at.z));
-      car.root.rotation.set(0, CAR.turn, 0);
+      // Both lean into the bend, as fitted to the picture.
+      car.root.position.set(-0.055, 0.08, -7.15);
+      car.root.rotation.set(-0.14, 0.493, -0.253, 'YXZ');
       car.steer(0.12);
       if (!calm) car.roll(dt * 14);
-      truck?.root.position.copy(TRUCK.at);
-      truck?.root.rotation.set(0, TRUCK.turn, 0);
+      truck?.root.position.set(-5.65, 1.08, -15.41);
+      truck?.root.rotation.set(0.04, 0.69, -0.24, 'YXZ');
       if (!calm) truck?.roll(dt * 12);
     } else {
       // The car lies along the road below it and leans on its springs.
@@ -79,7 +80,7 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
       car.root.position.set(me.x, me.y, me.z);
       const nose = me.air ? me.vy * -0.02 : -Math.atan2(h(s * 1.4, k * 1.4) - h(-s * 1.4, -k * 1.4), 2.8),
         side = me.air ? 0 : Math.atan2(h(k, -s) - h(-k, s), 2);
-      car.root.rotation.set(0, me.turn, 0);
+      car.root.rotation.set(0, me.turn, 0, 'YXZ');
       car.root.rotateX(nose);
       car.root.rotateZ(side);
       let d = me.turn - turned;
@@ -115,7 +116,7 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
       if (truck && bomb) {
         // Bomb drives: the truck is where he is, and he sits on it.
         truck.root.position.set(bomb.x, bomb.toy.root.position.y, bomb.z);
-        truck.root.rotation.set(0, bomb.toy.root.rotation.y, 0);
+        truck.root.rotation.set(0, bomb.toy.root.rotation.y, 0, 'YXZ');
         truck.roll(4 * dt);
         truck.root.updateMatrixWorld(true);
         truck.seat.getWorldPosition(v);
@@ -127,6 +128,11 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
   turned = me.turn;
   vx = me.vx;
   vz = me.vz;
+  cars.show = view.opening;
+  if (cars.star && bomb) {
+    if (view.opening) bomb.toy.J.star.getWorldPosition(cars.star);
+    else cars.star = null;
+  }
   if (track.cast) {
     const saw = bullies.find((b) => b.kind === 'saw'),
       walker = bullies.find((b) => b.kind === 'walker');

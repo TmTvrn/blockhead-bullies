@@ -66,7 +66,7 @@ function body() {
     const h = y - R;
     return less(d, max((h > 0 ? hypot(h, z - AXLES[0]) : abs(z - AXLES[0])) - 0.67, 0.86 - x), 0.04);
   };
-  press(t, fender, [0.6, 0.5, 0.0], [1.8, 2.0, 1.95], red, { mirror: true });
+  press(t, fender, [0.6, 0.5, 0.0], [1.8, 2.0, 1.95], blue, { mirror: true });
   const put = (o, ...a) => ({ bevel: 0.03, ...o, at: on(...a) });
   // Rear fenders of bare, dark sheet: an arch over each pair of wheels.
   const hoop = (a, b, from = 0) => {
