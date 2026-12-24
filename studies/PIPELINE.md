@@ -3,7 +3,7 @@
 How we rebuild an approved picture as a real-time 3D scene that matches it closely and can be played.
 Four scenes were made this way: [all four next to their pictures](overview.jpg).
 
-The version for every project, with Silk's way to photoreal characters, is the [Design Kit pipeline](https://github.com/stevencasteel/design-kit/blob/claude/magical-faraday-q0firc/reference/pipeline.md). This page keeps the details of Blockhead.
+The version for every project, with Silk's way to photoreal characters, is the [Design Kit pipeline](https://github.com/stevencasteel/design-kit/blob/main/reference/pipeline.md). This page keeps the details of Blockhead.
 
 **In one sentence:** find the camera first, build everything from pixels of the picture through that camera, then compare
 cell by cell and always fix the worst cell next.
