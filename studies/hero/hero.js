@@ -456,12 +456,28 @@ export function makeHero(tex) {
       const y = p.y + (p.y + 0.2) * flare * 0.1 * s;
       pts[j].set(mix(p.x, flame[j].x, stream) * lean(s) + o[0], mix(y, flame[j].y, stream) + o[1], mix(p.z, flame[j].z, stream) + o[2]);
     });
+    skinHorn((j) => spine[j].w * (1 + flare * 0.1 * sin(j * 0.5)) * (1 - 0.18 * stream));
+  }
+  // The horn along given points of the head, from root to tip, `wide` thick there: for a painted pose.
+  const line = new T.CatmullRomCurve3();
+  function layHorn(points, wide) {
+    line.points = points;
+    const last = points.length - 1;
+    for (let j = 0; j <= RINGS; j++) line.getPoint(j / RINGS, pts[j]);
+    skinHorn((j) => {
+      const u = (j / RINGS) * last,
+        k = min(last - 1, Math.floor(u)),
+        f = u - k;
+      return mix(wide[k], wide[k + 1], f * f * (3 - 2 * f) * 0.5 + f * 0.5);
+    });
+  }
+  function skinHorn(width) {
     let n = 0;
     for (let j = 0; j <= RINGS; j++) {
       tan.subVectors(pts[min(RINGS, j + 1)], pts[max(0, j - 1)]).normalize();
       wide.copy(X).addScaledVector(tan, -X.dot(tan)).normalize();
       deep.crossVectors(tan, wide);
-      const w = spine[j].w * (1 + flare * 0.1 * sin(j * 0.5)) * (1 - 0.18 * stream),
+      const w = width(j),
         end = j === 0 ? 0 : 1;
       for (let i = 0; i <= SIDES; i++) {
         const a = (i / SIDES) * 2 * PI,
@@ -761,5 +777,6 @@ export function makeHero(tex) {
     for (const m of mitts) bakeShade([m, ...cuffs], [m]);
     bakeShade([mitts[0], ...cuffs], cuffs);
   }
-  return { root, body, head, boots, hands, horn, bendHorn, wind, spring, glints, gaze, lid, smile, U };
+  return { root, body, head, boots, hands, horn, bendHorn,
+    layHorn, wind, spring, glints, gaze, lid, smile, U };
 }

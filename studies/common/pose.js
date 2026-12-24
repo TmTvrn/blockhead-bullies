@@ -14,6 +14,8 @@ const v = new T.Vector3(),
   basis = new T.Matrix4(),
   unturn = new T.Quaternion(),
   p0 = new T.Vector3();
+const horn = [],
+  wides = [];
 const LOOSE = { wide: 0.325, thick: 0.041 };
 
 export function frame(o, up, front) {
@@ -51,6 +53,22 @@ export function makePoser(ray) {
       h.close(list.hands[i].close ?? close);
     });
     hero.boots.forEach((b, i) => put(b, list.boots[i], 0.9));
+    // Horn: root to tip as [px, py, distance, half its width in pixels].
+    if (list.horn) {
+      hero.head.updateMatrixWorld(true);
+      horn.length = 0;
+      list.horn.forEach((h, i) => {
+        v.copy(ray(h[0], h[1], h[2]));
+        const wide = ray(h[0] + h[3], h[1], h[2]).distanceTo(v);
+        // The tip lives a little, the root sits still.
+        const live = calm ? 0 : (0.02 * i * i) / list.horn.length;
+        v.x += live * Math.sin(time * 5 - i);
+        v.y += live * Math.cos(time * 4.1 - i);
+        horn.push(hero.head.worldToLocal(v.clone()));
+        wides[i] = wide / (list.head.size ?? 1);
+      });
+      hero.layHorn(horn, wides);
+    }
     hero.wind();
     return true;
   }
