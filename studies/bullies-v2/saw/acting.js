@@ -5,7 +5,7 @@
 //   tick(dt)      blades with momentum, the pull of the spinning wheels, springs, the key; then the joints reach again
 import * as T from 'three';
 import { SCALE } from '../rig.js';
-import { ARM, BLADE, HULL, LEG, NECK } from './model.js';
+import { ARM, BLADE, HULL, LEG, NECK, SLEEVE } from './model.js';
 import { clickKey } from '../kit/hardware.js';
 import { turnOf } from '../fx/swish.js';
 import { KO, clamp01, clampSym, ease, mix, wrapAngle } from '../../../game/src/core/math.js';
@@ -27,13 +27,13 @@ export function makeActing(me) {
   // `free`: he does not stand. `w`: how fast the blades want to turn, `off`: how far they have left their axles.
   const F = { t: 0, k: 'idle', p: 0, free: false, w: [0, 0], off: 0, mood: 'idle', roll: 0, look: [0, 0], glow: 0, dizzy: 0, haste: 4 };
   // ---- what has weight
-  const S = { ticked: false, spin: [1.79, 1.79], turn: [0, 0], was: [V(), V()], tip: [V(), V()], tipV: [V(), V()], known: false, back: 0, backV: 0, nod: V(), nodV: V(), hullWas: V(), hullV: V(), key: 0, keyV: 1, at: V(), speed: 0, moved: false, age: 0, phase: '', shake: 0, planted: [true, true] };
+  const S = { ticked: false, spin: [1.79, 1.79], turn: [0, 0], was: [V(), V()], tip: [V(), V()], tipV: [V(), V()], known: false, back: 0, backV: 0, side: 0, sideV: 0, hurt: 0, nod: V(), nodV: V(), hullWas: V(), hullV: V(), key: 0, keyV: 1, at: V(), speed: 0, moved: false, age: 0, phase: '', shake: 0, planted: [true, true] };
   me.live = { spin: [0, 0], grind: [0, 0], dash: 0, dizzy: 0 };
   // For whoever hangs something on a blade: middle, axis and lowest point in world metres, renewed with every pose.
   me.blades = sides.map((d, i) => ({ side: d, joint: J['blade' + N[i]], bite: J['bite' + N[i]], radius: BLADE.r, metres: BLADE.r * SCALE, thick: BLADE.half * 2, teeth: BLADE.teeth, spin: 0, touch: 0, middle: V(), axis: V(d), contact: V(), rim: V() }));
 
   // ---- wishes for a leg: standing on the spot, or swinging free from the hip
-  const v0 = V(), v1 = V(), q0 = Q(), q1 = Q(), e0 = new T.Euler();
+  const v0 = V(), v1 = V(), v2 = V(), v3 = V(), q0 = Q(), q1 = Q(), e0 = new T.Euler();
   // Sole flat at x, z. With a pitch he rolls over his toe (+) or stands on his heel (-); that edge stays where it is.
   function plant(i, x, z, pitch = 0, yaw = 0, y = 0) {
     const o = boot[i], edge = pitch > 0 ? TOE : HEEL, s = sin(pitch), k = cos(pitch), up = SOLE * k + edge * s, on = edge - edge * k + SOLE * s;
@@ -61,11 +61,11 @@ export function makeActing(me) {
     const land = recover ? beat(p, 0.5, 0.64, 0.68, 0.95) : 0;
     hull.position.set(0, HULL[1] - 0.05 * tuck - 0.16 * coil - 0.12 * land + loose * (0.11 * abs(sin(t * 12)) * m - 0.05 * m + 0.035 * sin(t * 4) * (1 - ready)) + 0.12 * abs(skid) + 0.012 * sin(t * 71) * buzz, 0);
     // At rest he leans into a race nobody else is running.
-    const lean = 0.17 * loose * (1 - ready) + 0.1 * m * loose;
+    const lean = 0.13 * loose * (1 - ready) + 0.1 * m * loose;
     hull.rotation.set(lean - 0.176 * ready * loose + 0.12 * coil + 0.286 * drive - 0.5 * skid, 0, (0.012 * sin(t * 59) * buzz + 0.05 * sin(t * 12) * m * loose) * calm);
     hull.position.z = (0.85 * sin(hull.rotation.x)) * loose - 0.1 * coil; // the hips stay over the boots
     neck.position.set(...NECK); neck.position.y -= 0.05 * ready; neck.position.y += 0.04 * drive;
-    neck.rotation.set(-0.07 - 0.62 * lean + 0.067 * ready - 0.194 * drive + 0.229 * skid, -0.123 * sin(t * 3) * loose + 0.488 * skid, 0.085 - 0.18 * ready + 0.3 * skid);
+    neck.rotation.set(-0.03 - 0.45 * lean + 0.067 * ready - 0.194 * drive + 0.229 * skid, -0.123 * sin(t * 3) * loose + 0.488 * skid, 0.02 - 0.115 * ready + 0.3 * skid);
     F.mood = edge ? 'shock' : recover && p < 0.47 ? 'shock' : recover && p < 0.74 ? 'dazed' : drive > 0.24 ? 'wink' : ready > 0.54 ? 'grit' : 'idle';
     F.dizzy = recover ? beat(p, 0.45, 0.55, 0.72, 0.86) : 0;
     F.glow = k === 'wind' ? 0.75 * p * p : roll ? 0.75 : 0.75 * brake;
@@ -106,7 +106,7 @@ export function makeActing(me) {
     // Slapping his own knee with his own foot, wheels going like elbows.
     hull.rotation.y = 0.3 * (1 - f.back); neck.rotation.x -= 0.3 * f.back - 0.12; neck.rotation.z += 0.12 * sin(t * 3.7);
     sides.forEach((d, i) => { blade[i].position.y += (0.22 * f.ha - 0.05) * U; blade[i].rotation.z = d * (0.42 * f.ha - 0.1); });
-    const up = 1 - f.back; if (up > 0.02) { const o = boot[1], a = V().copy(o.position), b = Q().copy(o.quaternion); swing(1, -0.55 * up - 0.12 * f.ha, 0.8 - 0.07 * f.ha, -0.3); const y = o.position.y, side = 1 - ease((up - 0.12) / 0.55); o.position.lerp(a, side); o.position.y = max(a.y, mix(a.y, y, ease(up * 2.2))) + 0.1 * sin(PI * clamp01(up * 1.5)); o.quaternion.slerp(b, side); }
+    const up = 1 - f.back; if (up > 0.02) { const o = boot[1], a = V().copy(o.position), b = Q().copy(o.quaternion); swing(1, -0.6 * up - 0.1 * f.ha, 1.08 - 0.05 * f.ha, -0.04); const y = o.position.y, side = 1 - ease((up - 0.12) / 0.55); o.position.lerp(a, side); o.position.y = max(a.y, mix(a.y, y, ease(up * 2.2))) + 0.1 * sin(PI * clamp01(up * 1.5)); o.quaternion.slerp(b, side); }
     F.mood = f.mood;
   }
   function play(what, t, p, calm) {
@@ -138,7 +138,7 @@ export function makeActing(me) {
     const fuss = now(t, 7.6, 3.2, 1.2), yawn = now(t, 7.6, 1.8, 5.4);
     if (fuss >= 0) {
       const up = span(fuss, 0.06, 0.9, 0.12), b = blade[1], tap = beat(fuss, 0.4, 0.44, 0.45, 0.5);
-      b.position.y += 0.34 * U * up; b.position.z += 0.32 * U * up; b.position.x += 0.12 * U * up; b.rotation.y = mix(b.rotation.y, -0.72, up) - 0.1 * tap; b.rotation.z += 0.1 * up;
+      b.position.y += 0.42 * U * up; b.position.z += 0.34 * U * up; b.position.x += 0.12 * U * up; b.rotation.y = mix(b.rotation.y, -0.72, up) - 0.1 * tap; b.rotation.z += 0.1 * up;
       neck.rotation.y += 0.62 * up; neck.rotation.x += 0.14 * up; neck.rotation.z -= 0.14 * up; hull.rotation.z = -0.07 * up - 0.03 * tap; hull.rotation.y = 0.1 * up;
       F.w[1] = fuss < 0.45 ? mix(1.79, 0.5, up) : 1.79 + 25 * (1 - (fuss - 0.45) / 0.55); F.haste = fuss < 0.45 ? 5 : 22;
       F.look = [0.8 * up, 0.1 * up]; F.mood = fuss > 0.45 ? 'wink' : 'smug';
@@ -201,10 +201,10 @@ export function makeActing(me) {
   const within = (v, from, most) => { const l = v.length(), a = acos(clampSym(v.dot(from) / l, 1)); if (a <= most) return a; O.copy(v).addScaledVector(from, -v.dot(from)).normalize(); v.copy(from).multiplyScalar(cos(most) * l).addScaledVector(O, sin(most) * l); return most; };
   const lowest = (i) => min(...[TOE, HEEL].map((z) => C.set(0, -SOLE, z).applyQuaternion(turned[i]).y)) + stand[i].y, held = (o) => 1 - ease((o.y - SOLE) / 0.3);
   function reach() {
-    const h = J.hull, b = J.body, calm = c.reduce ? 0.3 : 1, run = max(abs(S.spin[0]), abs(S.spin[1])), rattle = S.ticked ? min(run / 26, 1) ** 2 * 0.007 * calm : 0;
+    const h = J.hull, b = J.body, calm = c.reduce ? 0.3 : 1, run = max(abs(S.spin[0]), abs(S.spin[1])), rattle = S.ticked ? min(run / 26, 1) ** 2 * 0.007 * calm + S.hurt * 0.03 * calm : 0;
     b.position.copy(body.position); b.quaternion.copy(body.quaternion); b.scale.copy(body.scale);
     h.position.copy(hull.position); h.position.y += rattle * sin(F.t * 83); h.position.x += rattle * sin(F.t * 67 + 1);
-    h.quaternion.copy(hull.quaternion).multiply(q0.setFromAxisAngle(X, S.back));
+    h.quaternion.copy(hull.quaternion).multiply(q0.setFromEuler(e0.set(S.back, 0, S.side)));
     // Legs as long as they are: too far from his boots, he sinks; too close, he rises.
     for (const [i, o] of boot.entries()) { stand[i].copy(o.position); turned[i].copy(o.quaternion); if (!F.free) { stand[i].x /= body.scale.x; stand[i].z /= body.scale.z; stand[i].y -= min(0, lowest(i)); } }
     if (!F.free) {
@@ -220,7 +220,7 @@ export function makeActing(me) {
     qh.copy(h.quaternion); qi.copy(qh).invert();
     // Head: he lifts it just enough to clear the collar when he tilts it.
     const n = J.neck; q1.setFromEuler(e0.set(S.nod.x, 0, S.nod.z)); n.quaternion.copy(neck.quaternion).multiply(q1); D.set(0, 1, 0).applyQuaternion(n.quaternion);
-    n.position.copy(neck.position); { const x = abs(D.x), z = abs(D.z), have = neck.position.y - NECK[1]; n.position.y += max(0, 0.68 * hypot(x, z) - 0.09 - have, 0.9 * x + 0.68 * z - 0.15 - have, 1.03 * x + 0.74 * z - 0.24 - have); }
+    n.position.copy(neck.position); { const x = abs(D.x), z = abs(D.z), have = neck.position.y - NECK[1]; n.position.y += max(0, 0.6 * hypot(x, z) - 0.035 - have, 0.9 * x + 0.68 * z - 0.075 - have, 1.11 * x + 0.78 * z - 0.17 - have); }
     J.key && (J.key.rotation.z = -clickKey(S.ticked ? S.key : F.t));
     for (const [i, d] of sides.entries()) {
       // ---- arm
@@ -228,15 +228,26 @@ export function makeActing(me) {
       A.set(d, 0, 0).applyQuaternion(g.quaternion).add(S.tip[i]).normalize(); P.copy(g.position);
       if (!F.free) {
         // In the space of the floor: a wheel that carries him rests on its lowest tooth, any other keeps clear of the ground.
-        D.copy(A).applyQuaternion(qh); C.copy(P).applyQuaternion(qh).add(h.position); const low = BLADE.r * sqrt(1 - D.y * D.y) + BLADE.half * 0.2 * abs(D.y);
+        D.copy(A).applyQuaternion(qh); C.copy(P).applyQuaternion(qh).add(h.position); const low = BLADE.r * sqrt(1 - D.y * D.y) + BLADE.half * abs(D.y);
         C.y = max(mix(C.y, low - BITE, touch), low + mix(0.07, -BITE, touch)); P.copy(C).sub(h.position).applyQuaternion(qi);
       }
       out.wish = (out.wish ?? V()).copy(P).applyQuaternion(qh).add(h.position);
       D.set(d, 0, 0); W.copy(P).addScaledVector(A, -ARM.out).sub(C.set(d * ARM.from[0], ARM.from[1], ARM.from[2]));
-      within(W, D, ARM.swing); const l = clampSym(W.length() - (ARM.max + ARM.min) / 2, (ARM.max - ARM.min) / 2) + (ARM.max + ARM.min) / 2; W.normalize();
+      // The barrel keeps clear of the socket's rim when the arm swings, and goes half the way along when the arm reaches out.
+      let l, near, mouth; const aim = v2.copy(A), goal = v3.copy(P).sub(C);
+      for (let turn = 0; turn < 6; turn++) {
+        W.copy(goal).addScaledVector(A, -ARM.out); const lift = within(W, D, ARM.swing), si = sin(lift), co = cos(lift); near = max(SLEEVE.near, (SLEEVE.rim + SLEEVE.r0 * si) / co, (SLEEVE.rim + SLEEVE.r * si) / co - SLEEVE.slope);
+        // The cup on the rod's end needs room beside the barrel to tilt.
+        const far = W.length(), tilt = min(1, aim.angleTo(W)); W.normalize();
+        l = max(ARM.min, near + SLEEVE.long - 0.02 + max(0.08, ARM.cup * sin(tilt)), min(ARM.max, far)); near += clampSym(max(0, l - near - SLEEVE.long - 0.16) * 0.5, 0.25); mouth = near + SLEEVE.long;
+        A.copy(aim); within(A, W, min(0.8, asin(min(1, max(0.05, l - mouth + 0.02) / ARM.cup)))); if (F.free) { if (turn) break; continue; }
+        // Barrel and rod at their shortest can push the wheel into the ground: then the arm comes up.
+        v0.copy(W).multiplyScalar(l).add(C).addScaledVector(A, ARM.out).applyQuaternion(qh).add(h.position); const ay = v1.copy(A).applyQuaternion(qh).y, deep = BLADE.r * sqrt(1 - ay * ay) + BLADE.half * abs(ay) + mix(0, -BITE, touch) - v0.y; if (deep < 0.004) { if (turn) break; continue; }
+        goal.add(v1.set(0, deep * 1.1, 0).applyQuaternion(qi));
+      }
       const s = J['shoulder' + N[i]], w = J['wrist' + N[i]], bl = J['blade' + N[i]];
-      s.quaternion.setFromUnitVectors(D, W); J['rod' + N[i]].position.x = d * l;
-      within(A, W, min(0.8, asin(min(1, max(0.05, l - ARM.mouth) / ARM.cup)))); w.quaternion.copy(s.quaternion).invert().multiply(q0.setFromUnitVectors(D, A));
+      s.quaternion.setFromUnitVectors(D, W); J['rod' + N[i]].position.x = d * l; J['sleeve' + N[i]].position.x = d * near;
+      w.quaternion.copy(s.quaternion).invert().multiply(q0.setFromUnitVectors(D, A));
       bl.rotation.x = S.ticked ? S.turn[i] : (F.t * 1.79) % TAU; bl.position.set(d * (ARM.out + F.off), F.off > 0.6 ? -0.25 * (F.off - 0.6) ** 2 : 0, 0); bl.rotation.z = F.off > 0.5 ? d * 0.5 * (F.off - 0.5) : 0;
       // ---- where the blade is now
       C.copy(W).multiplyScalar(l).add(O.set(d * ARM.from[0], ARM.from[1], ARM.from[2])).addScaledVector(A, ARM.out).applyQuaternion(qh).add(h.position); D.copy(A).applyQuaternion(qh);
@@ -277,11 +288,11 @@ export function makeActing(me) {
     // Speeding the wheels up pushes him back on his heels, braking throws him forward. The head comes after the chest.
     const n = Math.ceil(dt * 240), s = dt / n, soft = c.reduce ? 0.3 : 1, still = F.free ? 0 : 1; D.copy(hull.position).sub(S.hullWas).divideScalar(max(dt, 1 / 240)); D.clampLength(0, 12); e0.setFromQuaternion(hull.quaternion); if (S.age <= dt * 1.5) D.set(0, 0, 0);
     C.subVectors(D, S.hullV); if (S.age > dt * 1.5) { S.nodV.x += clampSym(-C.z * 0.25 + C.y * 0.12, 0.8) * soft; S.nodV.z += clampSym(C.x * 0.25, 0.8) * soft; } S.hullV.copy(D); S.hullWas.copy(hull.position);
-    for (let j = 0; j < n; j++) { [S.back, S.backV] = step(S.back, S.backV, clampSym(-kickBack * 0.0009, 0.07) * soft * still, 16, 0.45, s); for (const a of ['x', 'z']) { [S.nod[a], S.nodV[a]] = step(S.nod[a], S.nodV[a], 0, 19, 0.28, s); S.nod[a] = clampSym(S.nod[a], 0.14); } }
+    for (let j = 0; j < n; j++) { [S.back, S.backV] = step(S.back, S.backV, clampSym(-kickBack * 0.0009, 0.07) * soft * still, 16, 0.45, s); [S.side, S.sideV] = step(S.side, S.sideV, 0, 16, 0.3, s); for (const a of ['x', 'z']) { [S.nod[a], S.nodV[a]] = step(S.nod[a], S.nodV[a], 0, 19, 0.28, s); S.nod[a] = clampSym(S.nod[a], 0.14); } }
     S.key += dt * (1 + min(3, abs(S.spin[0]) / 9));
     // Boots that come down raise a little dust.
     for (let i = 0; i < 2; i++) { const on = !F.free && boot[i].position.y < SOLE + 0.09; if (on && !S.planted[i] && k !== 'panic') puff(i, k === 'fume' ? 5 : 2); S.planted[i] = on; }
-    me.face?.tick?.(dt); reach();
+    S.hurt *= exp(-dt * 9); me.face?.tick?.(dt); reach();
   }
   const puff = (i, n) => me.fx?.emit('puff', { on: J.body, x: boot[i].position.x, y: 0.05, z: boot[i].position.z + 0.3, n, r: 0.12 + n * 0.012 });
   function change(from, to) {
@@ -290,5 +301,11 @@ export function makeActing(me) {
     if (from === 'strike' && to === 'recover') each((b, i) => me.fx?.emit('sparks', { on: J['bite' + N[i]], n: 18, dir: [0, 0.35, 1], speed: 6 }));
     // Chips, clinks and the last bang come from whoever strikes him.
   }
-  pose(); return { pose, tick, wishes: F, weights: S };
+  // A blow, whatever he is doing: `dir` in his own space is the way it goes. The chest gives, the head comes after, the wheels swing on
+  // their arms and lose some of their speed, everything loose rattles.
+  function punch([x, , z], power = 1) {
+    const k = power * (c.reduce ? 0.35 : 1); S.backV += 2.6 * z * k; S.sideV -= 2.6 * x * k; S.nodV.x -= 2.4 * z * k; S.nodV.z += 2.4 * x * k; S.hurt = min(1.5, S.hurt + k); S.key += 0.2 * k;
+    for (let i = 0; i < 2; i++) { S.tipV[i].z -= 2.2 * z * k * sides[i]; S.tipV[i].y += 1.6 * k * (i ? 1 : -1) * (x || 0.4); if (F.k !== 'strike') S.spin[i] *= 1 - 0.3 * min(1, power); }
+  }
+  pose(); return { pose, tick, punch, wishes: F, weights: S };
 }

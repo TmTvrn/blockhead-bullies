@@ -3,7 +3,7 @@
 //
 // Joints (a node's origin is the middle of its joint):
 //   body > hull > neck, key, and per side:
-//     shoulder (ball in the chest) > rod (slides in the sleeve along x) > wrist (ball) > blade (turns on its axle, x)
+//     shoulder (ball in the chest) > sleeve (slides on its stem along x), rod (slides through both) > wrist (ball) > blade (turns on its axle, x)
 //     thigh (ball in a well of the belly) > shin (slides over the thigh along y) > boot (ball in the boot)
 import * as T from 'three';
 import { Board, at, circle } from '../kit/solid.js';
@@ -14,25 +14,26 @@ const { PI, sin, cos, min, hypot } = Math, TAU = 2 * PI;
 export const H = 6.5;
 // Lengths the acting works with. ARM.out: from the wrist to the middle of the blade.
 export const HULL = [0, 2.4, 0];
-export const ARM = { from: [1.1, 0.48, 0], rest: 1.24, min: 1.07, max: 1.78, swing: 0.57, out: 0.62, mouth: 0.99, cup: 0.27 };
-export const LEG = { from: [0.55, -0.85, 0], ankle: [0.86, 0.58, 0], min: 0.73, max: 1.12, swing: 0.6 };
+export const ARM = { from: [1.1, 0.48, 0], rest: 1.2, min: 1.1, max: 1.95, swing: 0.68, out: 0.66, cup: 0.27 };
+// The blue barrel. `near` is where it starts at rest; when the arm swings it slides out as far as the socket's rim asks for.
+export const SLEEVE = { r: 0.6, r0: 0.42, slope: 0.13, long: 0.8, near: 0.24, rim: 0.2 };
+export const LEG = { from: [0.55, -0.85, 0], ankle: [0.86, 0.58, 0], min: 0.68, max: 1.25, swing: 0.6 };
 export const NECK = [0, 1.1, 0.03];
-export const BLADE = { r: 2.4, root: 1.8, teeth: 12, half: 0.16 };
+export const BLADE = { r: 2.4, root: 1.8, teeth: 12, half: 0.195 };
 
-// ---- one tooth, going the way he rolls: [angle, radius, width of the ground face on the stretch from here to the next point, 0 = cast]
-const TOOTH = [[0.0, 1.85, 0], [0.045, 1.965, 0], [0.11, 2.08, 0], [0.18, 2.18, 0.085], [0.285, 2.29, 0.1], [0.402, 2.385, 0], [0.418, 2.4, 0.15], [0.398, 2.04, 0], [0.402, 1.93, 0], [0.425, 1.845, 0], [0.475, 1.8, 0]], TIP = 5;
-export function bladeRim(paint, steel, { half = BLADE.half, cast = 0.03, crisp = 0.011, inner = 1.45 } = {}) {
-  const P = [], K = TOOTH.length; // seen from +x, y to the right and z up, it runs against the clock
-  for (let i = 0; i < BLADE.teeth; i++) TOOTH.forEach(([a, r, g], k) => { const t = a + (i / BLADE.teeth) * TAU; P.push({ y: cos(t) * r, z: sin(t) * r, g: g || (k === TIP ? 1 : 0), w: g || cast, k }); });
+// ---- one tooth, a chisel as thick as the plate, going the way he rolls: [angle, radius, 1 = the stretch from here on is ground steel]
+const TOOTH = [[0.0, 1.85, 0], [0.045, 1.96, 0], [0.11, 2.085, 0], [0.21, 2.225, 0], [0.33, 2.342, 1], [0.41, 2.4, 1], [0.388, 1.99, 0], [0.394, 1.9, 0], [0.425, 1.828, 0], [0.475, 1.8, 0]];
+export function bladeRim(paint, steel, { half = BLADE.half, cast = 0.03, crisp = 0.012, inner = 1.45 } = {}) {
+  const P = []; // seen from +x, y to the right and z up, it runs against the clock
+  for (let i = 0; i < BLADE.teeth; i++) TOOTH.forEach(([a, r, g]) => { const t = a + (i / BLADE.teeth) * TAU; P.push({ y: cos(t) * r, z: sin(t) * r, g, w: g ? crisp : cast }); });
   const n = P.length;
-  // Where the lines beside the two stretches at a point cross. The two points of the tip count as one.
+  // Where the lines beside the two stretches at a point cross.
   const inset = (more) => P.map((p, i) => {
-    const t = p.k === TIP, u = p.k === TIP + 1, a = P[(i + n - (u ? 2 : 1)) % n], c = P[(i + (t ? 2 : 1)) % n], o = P[(i + 1) % n], q = t ? { y: (p.y + o.y) / 2, z: (p.z + o.z) / 2 } : u ? { y: (p.y + P[i - 1].y) / 2, z: (p.z + P[i - 1].z) / 2 } : p;
-    const w0 = a.w + more, w1 = (t ? o.w : p.w) + more, l0 = hypot(q.y - a.y, q.z - a.z), l1 = hypot(c.y - q.y, c.z - q.z), A = [(q.z - a.z) / l0, -(q.y - a.y) / l0], B = [(c.z - q.z) / l1, -(c.y - q.y) / l1], d = A[0] * B[0] + A[1] * B[1];
-    let e, f; if (d > 0.9 || d < -0.9) e = f = (w0 + w1) / 2 / (1 + d); else { e = (w0 - w1 * d) / (1 - d * d); f = (w1 - w0 * d) / (1 - d * d); }
-    return { y: q.y - A[0] * e - B[0] * f, z: q.z - A[1] * e - B[1] * f };
+    const a = P[(i + n - 1) % n], c = P[(i + 1) % n], w0 = a.w + more, w1 = p.w + more, l0 = hypot(p.y - a.y, p.z - a.z), l1 = hypot(c.y - p.y, c.z - p.z), A = [(p.z - a.z) / l0, -(p.y - a.y) / l0], B = [(c.z - p.z) / l1, -(c.y - p.y) / l1], d = A[0] * B[0] + A[1] * B[1];
+    let e, f; if (d > 0.9) e = f = (w0 + w1) / 2 / (1 + d); else { e = (w0 - w1 * d) / (1 - d * d); f = (w1 - w0 * d) / (1 - d * d); }
+    return { y: p.y - A[0] * e - B[0] * f, z: p.z - A[1] * e - B[1] * f };
   });
-  const F = inset(0), G = inset(0.035), V = (x, p) => new T.Vector3(x, p.y, p.z), e = P.map((p, i) => (p.g && P[(i + n - 1) % n].g ? crisp : half - cast)), across = [];
+  const F = inset(0), G = inset(0.035), V = (x, p) => new T.Vector3(x, p.y, p.z), e = P.map((p, i) => half - (p.g || P[(i + n - 1) % n].g ? crisp : cast)), across = [];
   const quad = (b, q, edge, soft) => { const u = new T.Vector3().subVectors(q[1], q[0]), v = new T.Vector3().subVectors(q[2], q[0]), w = new T.Vector3().subVectors(q[3], q[0]), N = u.clone().cross(v); if (N.lengthSq() < 1e-10) N.copy(v).cross(w); if (N.lengthSq() < 1e-12) return; N.normalize(); const i = q.map((p, k) => b.put(p, soft?.[k] ?? N, {}, edge[k])); if (u.lengthSq() > 1e-9) b.tri(i[0], i[1], i[2]); if (w.distanceToSquared(v) > 1e-9) b.tri(i[0], i[2], i[3]); return i; };
   // The cast flank is one soft curve: at a point it looks between its two stretches, unless one of them is ground.
   const wall = (i) => { const p = P[(i + n) % n], c = P[(i + 1) % n], l = hypot(c.y - p.y, c.z - p.z); return new T.Vector3(0, (c.z - p.z) / l, -(c.y - p.y) / l); };
@@ -45,7 +46,7 @@ export function bladeRim(paint, steel, { half = BLADE.half, cast = 0.03, crisp =
     mine([V(-e[i], P[i]), V(-half, F[i]), V(-half, F[j]), V(-e[j], P[j])], ground ? [1, 0.2, 0.2, 1] : [1, 1, 1, 1], A && [tilt(A, -1), tilt(A, -1), tilt(B, -1), tilt(B, -1)]);
     mine([V(e[i], P[i]), V(-e[i], P[i]), V(-e[j], P[j]), V(e[j], P[j])], ground ? [1, 1, 1, 1] : [0.45, 0.45, 0.45, 0.45], A && [A, A, B, B]);
   }
-  const hole = circle(inner, 30).map(([y, z]) => ({ y, z })), v2 = (l) => l.map((p) => new T.Vector2(p.y, p.z)), tips = G.map((_, i) => i).filter((i) => P[i].k !== TIP + 1), out = tips.map((i) => G[i]), rim = tips.map((i) => F[i]), cut = T.ShapeUtils.triangulateShape(v2(out), [v2(hole).reverse()]), all = [...out, ...[...hole].reverse()];
+  const hole = circle(inner, 30).map(([y, z]) => ({ y, z })), v2 = (l) => l.map((p) => new T.Vector2(p.y, p.z)), out = G, rim = F, cut = T.ShapeUtils.triangulateShape(v2(out), [v2(hole).reverse()]), all = [...out, ...[...hole].reverse()];
   for (const s of [1, -1]) {
     const N = new T.Vector3(s, 0, 0), lay = (l, ed) => l.map((p) => paint.put(V(s * half, p), N, {}, ed)), a = lay(all, 0), r = lay(rim, 1), m = out.length;
     const tri = (i, j, k) => { const A = [i, j, k].map((q) => new T.Vector3(...paint.pos.slice(q * 3, q * 3 + 3))); if (A[1].sub(A[0]).cross(A[2].sub(A[0])).x * s > 0) paint.tri(i, j, k); else paint.tri(i, k, j); };
@@ -83,29 +84,31 @@ export function makeModel() {
   for (const y of [3.13, 1.86]) { const p = on(0, y, -1); p.at[2] += 0.035; body.push(...screw('hull', { ...p, r: 0.135, washer: true, spin: y })); }
   const k = key('saw', { parent: 'hull', at: [0, 2.56 - hy, on(0, 2.56, -1).at[2] + 0.05], out: [0, 0, -1], size: 1.3, n: 16 }); body.push(...k.parts);
   // collar under the head
-  b.turned([[0.68, 3.4], [0.68, 3.49, 1], [0.65, 3.52, 1], [0.5, 3.52, 1], [0.47, 3.49, 1], [0.47, 3.3]], 24, { at: low }); body.push(b.take('hull', 'black', 'collar'));
+  b.turned([[0.62, 3.4], [0.62, 3.47, 1], [0.59, 3.5, 1], [0.5, 3.5, 1], [0.47, 3.47, 1], [0.47, 3.3]], 24, { at: low }); body.push(b.take('hull', 'black', 'collar'));
 
   // ---- the head
-  const top = 2.07;
-  b.box(0, top / 2 + 0.06, 0, 2.06, 1.95, 1.98, { bevel: 0.055, band: 0.09 }); body.push(b.take('neck', 'yellow', 'head'));
-  b.turned([[0.43, -0.6], [0.43, 0.14]], 28); body.push(b.take('neck', 'steel', 'neck post', Y));
-  b.turned([[0.4, 0.02], [0.56, 0.02, 1], [0.6, 0.06, 1], [0.6, 0.14]], 28); b.box(0, top + 0.1, 0, 1.68, 0.17, 1.62, { bevel: 0.035 }); b.box(0, top + 0.17, 0.04, 0.8, 0.09, 1.3, { bevel: 0.025 }); body.push(b.take('neck', 'black', 'lid'));
-  b.plate([[0.62, 2.2], [0.54, 2.44], [0.38, 2.66], [0.12, 2.84], [-0.24, 2.96], [-0.86, 3.0], [-0.7, 2.78], [-0.58, 2.5], [-0.54, 2.2]], -0.32, 0.32, { at: at(0, 0, 0, 0, -PI / 2, 0), bevel: 0.05, band: 0.08 }); body.push(b.take('neck', 'red', 'fin'));
+  const top = 2.15, hx = 1.11, hz = 1.06, my = 0.05 + (top - 0.05) / 2;
+  b.box(0, my, 0, 2 * hx, top - 0.05, 2 * hz, { bevel: 0.058, band: 0.09 }); body.push(b.take('neck', 'yellow', 'head'));
+  b.turned([[0.43, -0.6], [0.43, 0.08]], 20); body.push(b.take('neck', 'steel', 'neck post', Y));
+  b.box(0, top + 0.08, 0, 1.8, 0.17, 1.74, { bevel: 0.035 }); b.box(0, top + 0.15, 0.02, 0.96, 0.08, 1.52, { bevel: 0.025 }); body.push(b.take('neck', 'black', 'lid'));
+  const fin = [[0.62, 0], [0.55, 0.24], [0.39, 0.46], [0.12, 0.64], [-0.24, 0.76], [-0.88, 0.8], [-0.71, 0.58], [-0.59, 0.3], [-0.55, 0]].map(([z, y]) => [z * 1.22, top + 0.15 + y * 1.2]);
+  b.plate(fin, -0.385, 0.385, { at: at(0, 0, 0, 0, -PI / 2, 0), bevel: 0.055, band: 0.08 }); body.push(b.take('neck', 'red', 'fin'));
   let turn = 0; const S = (o) => body.push(...screw('neck', { spin: (turn += 1.13), n: 10, ...o }));
-  for (const x of [-1, 1]) for (const y of [0.29, 1.89]) { S({ at: [x * 0.845, y, 0.99], r: 0.07 }); S({ at: [x * 0.86, y, -0.99], out: [0, 0, -1], r: 0.08 }); for (const z of [-0.82, 0.82]) body.push(...rivet('neck', { at: [x * 1.03, y, z], out: [x, 0, 0], r: 0.05, n: 7, gap: false })); }
-  for (const x of [-0.7, 0.7]) for (const z of [-0.67, 0.67]) S({ at: [x, top + 0.185, z], out: [0, 1, 0], r: 0.062 });
-  const face = faceOf('neck', [0, 1.09, 0.99], 2.04); body.push(...face.parts);
+  for (const x of [-1, 1]) for (const y of [my - 0.86, my + 0.86]) { S({ at: [x * 0.91, y, hz], r: 0.075 }); S({ at: [x * 0.92, y, -hz], out: [0, 0, -1], r: 0.085 }); for (const z of [-0.88, 0.88]) body.push(...rivet('neck', { at: [x * hx, y, z], out: [x, 0, 0], r: 0.052, n: 7, gap: false })); }
+  for (const x of [-0.76, 0.76]) for (const z of [-0.73, 0.73]) S({ at: [x, top + 0.165, z], out: [0, 1, 0], r: 0.066 });
+  const face = faceOf('neck', [0, my, hz], 2.2); body.push(...face.parts);
 
   // ---- arm: socket, ball, sleeve
   const [ax, ay] = ARM.from;
   b.turned([[0.505, -0.1], [0.505, 0.12, 1], [0.48, 0.15, 1], [0.435, 0.15, 1], [0.41, 0.11, 1], [0.41, -0.2]], 20, { at: at(ax, ay, 0).multiply(round) }); left.push(b.take('hull', 'black', 'socket'));
   b.turned([-0.5, -0.2, 0.1, 0.4, 0.6, 0.85].map((q) => [0.395 * cos(q * PI / 2), 0.395 * sin(q * PI / 2)]), 22, { at: round }); left.push(b.take('shoulderL', 'chrome', 'shoulder', X));
-  const prism = (r, r0, x0, x1, cut = 0.1) => { const p = []; for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU, c = cos(a), s = sin(a); p.push([x0, c * r0, s * r0], [x0 + cut, c * r, s * r], [x1, c * r, s * r]); } return p; };
-  b.block(prism(0.505, 0.38, 0.41, 0.9, 0.1), { bevel: 0.032 }); left.push(b.take('shoulderL', 'blue', 'sleeve'));
-  b.turned([[0.425, 0.88], [0.425, 0.96, 1], [0.395, 0.99, 1], [0.24, 0.99, 1], [0.215, 0.96, 1], [0.215, 0.66]], 18, { at: round }); left.push(b.take('shoulderL', 'black', 'stop'));
-  b.turned([[0.215, 0.68], [0, 0.68]], 20, { at: round }); left.push(b.take('shoulderL', 'dark', 'mouth'));
-  // rod with its ball
-  b.turned([[0, -1.04], [0.17, -1.04], [0.17, -0.96], [0.14, -0.94], [0.14, -0.14]], 20, { at: round }); b.turned([-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((q) => [0.205 * cos(q * PI / 2), 0.205 * sin(q * PI / 2)]), 16, { at: round }); left.push(b.take('rodL', 'steel', 'rod', X));
+  // The stem that carries the barrel, the barrel (its space starts at its inner end), the rod with its ball.
+  b.turned([[0.27, 0.25], [0.27, 0.84, 1], [0.24, 0.87, 1], [0.15, 0.87]], 16, { at: round }); left.push(b.take('shoulderL', 'steel', 'stem', X));
+  const { r: sr, r0: s0, slope: sl, long: sn } = SLEEVE;
+  b.turned([[0.28, 0.0], [s0 - 0.03, 0.0, 1], [s0, 0.02, 1], [sr - 0.015, sl - 0.01, 1], [sr, sl + 0.02, 1], [sr, sl + 0.09], [sr, sn - 0.16], [sr, sn - 0.1, 1], [sr - 0.03, sn - 0.07, 1], [0.45, sn - 0.07]], 24, { at: round }); left.push(b.take('sleeveL', 'blue', 'sleeve'));
+  b.turned([[0.5, sn - 0.08], [0.5, sn - 0.025, 1], [0.475, sn, 1], [0.25, sn, 1], [0.225, sn - 0.025, 1], [0.225, sn - 0.3]], 16, { at: round }); left.push(b.take('sleeveL', 'black', 'stop'));
+  b.turned([[0.23, sn - 0.2], [0, sn - 0.2]], 14, { at: round }); left.push(b.take('sleeveL', 'dark', 'mouth'));
+  b.turned([[0.14, -0.86], [0.14, -0.14]], 12, { at: round }); b.turned([-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((q) => [0.205 * cos(q * PI / 2), 0.205 * sin(q * PI / 2)]), 16, { at: round }); left.push(b.take('rodL', 'steel', 'rod', X));
   // the cup on that ball, and the axle through the blade
   const cx = ARM.out;
   b.turned([[0.215, 0], [ARM.cup, 0, 1], [ARM.cup, 0.12, 1], [0.225, 0.19, 1], [0.13, 0.2]], 18, { at: round }); left.push(b.take('wristL', 'brass', 'cup', X));
@@ -118,33 +121,29 @@ export function makeModel() {
   left.push(edge);
   for (const s of [1, -1]) {
     const m = s > 0 ? round : inward, flat = at(0, 0, 0, 0, s * PI / 2, 0);
-    b.turned([[1.6, 0.13], [1.6, 0.2, 1], [1.56, 0.24, 1], [1.12, 0.24, 1], [1.07, 0.2, 1], [1.07, 0.1]], 30, { at: m }); left.push(b.take('bladeL', 'black', 'ring'));
-    b.turned([[1.09, 0.11], [0.2, 0.11]], 16, { at: m }); left.push(b.take('bladeL', 'dark', 'deep'));
-    // One window in the plate: it tells the eye how fast he turns.
-    const win = [], N = 4; for (let i = 0; i <= N; i++) { const a = -0.3 + (0.6 * i) / N; win.push([sin(a) * 0.85, cos(a) * 0.85]); } for (let i = N; i >= 0; i--) { const a = -0.36 + (0.72 * i) / N; win.push([sin(a) * 0.63, cos(a) * 0.63]); }
-    b.plate(circle(1.02, 28), 0.1, 0.27, { at: flat, bevel: 0.03, band: 0.03 }, [win]); b.plate(circle(0.5, 8, 0, 0, PI / 8), 0.25, 0.325, { at: flat, bevel: 0.028 }); left.push(b.take('bladeL', 'red', 'plate'));
-    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU; left.push(...rivet('bladeL', { at: [s * 0.24, cos(a) * 1.34, sin(a) * 1.34], out: [s, 0, 0], r: 0.055, n: 6, gap: false })); }
-    for (let i = 1; i < 4; i++) { const a = (i / 4) * TAU; left.push(...screw('bladeL', { at: [s * 0.27, cos(a) * 0.77, sin(a) * 0.77], out: [s, 0, 0], r: 0.09, spin: i * 1.7 + s, n: 9, gap: false })); }
+    b.turned([[1.6, 0.16], [1.6, 0.235, 1], [1.565, 0.275, 1], [1.29, 0.275, 1], [1.25, 0.235, 1], [1.25, 0.13]], 30, { at: m }); left.push(b.take('bladeL', 'black', 'ring'));
+    b.turned([[1.27, 0.14], [0.2, 0.14]], 16, { at: m }); left.push(b.take('bladeL', 'dark', 'deep'));
+    // Two small slots, one across from the other, tell the eye how fast he turns.
+    const slot = (from) => { const l = [], N = 2; for (const [r0, d, w] of [[1.02, 1, 0.22], [0.8, -1, 0.25]]) for (let i = 0; i <= N; i++) { const a = from + d * w * ((2 * i) / N - 1); l.push([sin(a) * r0, cos(a) * r0]); } return l; };
+    b.plate(circle(1.205, 24), 0.12, 0.305, { at: flat, bevel: 0.03, band: 0.03 }, [slot(0), slot(PI)]); b.plate(circle(0.52, 8, 0, 0, PI / 8), 0.285, 0.36, { at: flat, bevel: 0.028 }); left.push(b.take('bladeL', 'red', 'plate'));
+    for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * TAU; left.push(...rivet('bladeL', { at: [s * 0.275, cos(a) * 1.427, sin(a) * 1.427], out: [s, 0, 0], r: 0.055, n: 6, gap: false })); }
+    for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * TAU; left.push(...screw('bladeL', { at: [s * 0.305, cos(a) * 0.9, sin(a) * 0.9], out: [s, 0, 0], r: 0.09, spin: i * 1.7 + s, n: 7, gap: false })); }
   }
-  b.turned([[0.36, 0.32], [0.36, 0.365, 1], [0.34, 0.385, 1], [0.275, 0.39], [0.26, 0.4, 1], [0.26, 0.46, 1], [0.235, 0.485, 1], [0.125, 0.485, 1], [0.12, 0.42]], 18, { at: round });
-  b.turned([[0.32, 0.32], [0.32, 0.36, 1], [0.3, 0.38, 1], [0.2, 0.385], [0.19, 0.4, 1], [0.12, 0.4]], 20, { at: inward }); left.push(b.take('bladeL', 'brass', 'hub', X));
+  b.turned([[0.37, 0.355], [0.37, 0.4, 1], [0.35, 0.42, 1], [0.285, 0.425], [0.27, 0.435, 1], [0.27, 0.495, 1], [0.245, 0.52, 1], [0.125, 0.52, 1], [0.12, 0.455]], 18, { at: round });
+  b.turned([[0.32, 0.355], [0.32, 0.395, 1], [0.3, 0.415, 1], [0.2, 0.42], [0.19, 0.435, 1], [0.12, 0.435]], 18, { at: inward }); left.push(b.take('bladeL', 'brass', 'hub', X));
 
-  // ---- leg: a well in the belly, the thigh, and the shin that slides over it
-  const [lx, ly] = LEG.from;
-  b.turned([[0.4, 0.2], [0.4, 0.01, 1], [0.37, -0.02, 1], [0.355, -0.02, 1], [0.34, 0.01, 1], [0.34, 0.2]].reverse(), 18, { at: at(lx, 1.37 - hy, 0) });
-  left.push(b.take('hull', 'black', 'well')); b.turned([[0, 0], [0.35, 0]].reverse(), 24, { at: at(lx, 1.373 - hy, 0, PI, 0, 0) }); left.push(b.take('hull', 'dark', 'well hole'));
-  // Both taper towards their joints, so that they can swing in their wells.
-  const post = (...rows) => rows.flatMap(([y, q, w]) => [[q, q - w], [q - w, q], [w - q, q], [-q, q - w], [-q, w - q], [w - q, -q], [q - w, -q], [q, w - q]].map(([x, z]) => [x * 1.17, y, z]));
-  b.block(post([0.06, 0.13, 0.05], [-0.3, 0.22, 0.08], [-0.68, 0.22, 0.08]), { bevel: 0.025 }); left.push(b.take('thighL', 'red', 'thigh'));
-  b.block(post([0.03, 0.17, 0.06], [0.27, 0.27, 0.09], [0.45, 0.27, 0.09]), { bevel: 0.03, band: 0.05 }); b.block(post([0.42, 0.292, 0.11], [0.5, 0.292, 0.11]), { bevel: 0.022 }); left.push(b.take('shinL', 'red', 'shin'));
-  b.turned([-0.9, -0.6, -0.3, 0, 0.3, 0.6].map((q) => [0.21 * cos(q * PI / 2), 0.21 * sin(q * PI / 2)]), 16); left.push(b.take('shinL', 'steel', 'ankle', Y));
+  // ---- leg: one red block from the belly to the boot. It slides over the thigh, and sits in a rubber pad at both ends.
+  const [lx, ly] = LEG.from, post = (cut, ...rows) => rows.flatMap(([y, w, z]) => [[w, z - cut], [w - cut, z], [cut - w, z], [-w, z - cut], [-w, cut - z], [cut - w, -z], [w - cut, -z], [w, cut - z]].map(([x, q]) => [x, y, q]));
+  b.block(post(0.1, [-0.05, 0.38, 0.47], [0.05, 0.4, 0.5]), { bevel: 0.025, at: at(lx, 1.375 - hy, 0) }); left.push(b.take('hull', 'black', 'hip rubber'));
+  b.block(post(0.07, [0.0, 0.2, 0.2], [-0.2, 0.28, 0.26], [-0.68, 0.28, 0.26]), { bevel: 0.025 }); left.push(b.take('thighL', 'red', 'thigh'));
+  b.block(post(0.07, [0.02, 0.3, 0.26], [0.2, 0.405, 0.375], [0.86, 0.335, 0.32]), { bevel: 0.034, band: 0.06 }); left.push(b.take('shinL', 'red', 'shin'));
   // ---- boot. Sole at y = -.58
   const f = -LEG.ankle[1], c = 0.04, ring = (w, z0, z1, y, q) => [[w, z0 + q], [w - q, z0], [q - w, z0], [-w, z0 + q], [-w, z1 - q], [q - w, z1], [w - q, z1], [w, z1 - q]].map(([x, z]) => [x + c, y + f, z]);
-  b.block([...ring(0.585, -0.66, 1.0, 0.1, 0.15), ...ring(0.6, -0.67, 1.02, 0.42, 0.16), ...ring(0.45, -0.5, 0.4, 0.8, 0.08)], { bevel: 0.042, band: 0.08 }); left.push(b.take('bootL', 'blue', 'boot'));
+  b.block([...ring(0.585, -0.66, 1.0, 0.1, 0.15), ...ring(0.6, -0.67, 1.02, 0.42, 0.16), ...ring(0.5, -0.53, 0.5, 0.8, 0.09)], { bevel: 0.042, band: 0.08 }); left.push(b.take('bootL', 'blue', 'boot'));
   b.block([...ring(0.565, -0.64, 0.98, 0.05, 0.15), ...ring(0.565, -0.64, 0.98, 0.14, 0.15)], { bevel: 0.015 });
   for (let i = 0; i < 4; i++) b.box(c, 0.035 + f, -0.44 + i * 0.41, 1.0, 0.07, 0.27, { bevel: 0.014 });
   left.push(b.take('bootL', 'black', 'sole'));
-  b.turned([[0.425, 0.78 + f], [0.425, 0.83 + f, 1], [0.405, 0.85 + f, 1], [0.385, 0.85 + f, 1], [0.37, 0.83 + f, 1], [0.37, 0.7 + f]], 18); left.push(b.take('bootL', 'black', 'cuff')); b.turned([[0.38, 0.806 + f], [0, 0.806 + f]], 24); left.push(b.take('bootL', 'dark', 'boot hole'));
+  b.block(post(0.09, [0.2, 0.45, 0.44], [0.255, 0.435, 0.425]), { bevel: 0.02 }); left.push(b.take('bootL', 'black', 'ankle rubber'));
   for (const s of [-1, 1]) left.push(...rivet('bootL', { at: [c + s * 0.59, 0.26 + f, -0.2], out: [s, 0, 0], r: 0.05, n: 7, gap: false }));
 
   const parts = [...body, ...left.flatMap((p) => [p, mirror(p)])];
@@ -152,10 +151,10 @@ export function makeModel() {
   const nodes = [{ name: 'body', at: [0, 0, 0] }, { name: 'hull', parent: 'body', at: HULL }, { name: 'neck', parent: 'hull', at: NECK }, k.node];
   const [sx, sy] = LEG.ankle, dx = sx - lx, dy = hy + ly - sy, long = hypot(dx, dy), splay = Math.atan2(dx, dy);
   for (const [n, d] of [['R', -1], ['L', 1]])
-    nodes.push({ name: 'shoulder' + n, parent: 'hull', at: [d * ax, ay, 0] }, { name: 'rod' + n, parent: 'shoulder' + n, at: [d * ARM.rest, 0, 0] }, { name: 'wrist' + n, parent: 'rod' + n, at: [0, 0, 0] }, { name: 'blade' + n, parent: 'wrist' + n, at: [d * ARM.out, 0, 0] },
+    nodes.push({ name: 'shoulder' + n, parent: 'hull', at: [d * ax, ay, 0] }, { name: 'sleeve' + n, parent: 'shoulder' + n, at: [d * SLEEVE.near, 0, 0] }, { name: 'rod' + n, parent: 'shoulder' + n, at: [d * ARM.rest, 0, 0] }, { name: 'wrist' + n, parent: 'rod' + n, at: [0, 0, 0] }, { name: 'blade' + n, parent: 'wrist' + n, at: [d * ARM.out, 0, 0] },
       { name: 'thigh' + n, parent: 'hull', at: [d * lx, ly, 0], turn: [0, 0, d * splay] }, { name: 'shin' + n, parent: 'thigh' + n, at: [0, -long, 0] }, { name: 'boot' + n, parent: 'shin' + n, at: [0, 0, 0], turn: [0, 0, -d * splay] },
       { name: 'bite' + n, parent: 'body', at: [d * 2.96, 0, 0] });
   const each = (f) => [['R', 0], ['L', 1]].map(f), o = { r: BLADE.r, r0: BLADE.root, teeth: BLADE.teeth, hook: 0.6, thick: BLADE.half * 2, axis: [1, 0, 0] };
-  const sockets = [...each(([n, i]) => ({ fx: 'swish', node: 'blade' + n, live: 'spin', i, o })), ...each(([n, i]) => ({ fx: 'grind', node: 'bite' + n, live: 'grind', i, o: { at: [0, 0, 0], dir: [0, 0.35, -1], speed: 7 } })), { fx: 'dash', node: 'hull', live: 'dash', o: { r: 1.4, h: 1.6 } }, { fx: 'stars', node: 'neck', live: 'dizzy', o: { at: [0, 3.1, 0], r: 1.3, size: 0.34 } }];
+  const sockets = [...each(([n, i]) => ({ fx: 'swish', node: 'blade' + n, live: 'spin', i, o })), ...each(([n, i]) => ({ fx: 'grind', node: 'bite' + n, live: 'grind', i, o: { at: [0, 0, 0], dir: [0, 0.35, -1], speed: 7 } })), { fx: 'dash', node: 'hull', live: 'dash', o: { r: 1.4, h: 1.6 } }, { fx: 'stars', node: 'neck', live: 'dizzy', o: { at: [0, 3.45, 0], r: 1.35, size: 0.34 } }];
   return { nodes, parts, marks: marks(nodes, parts), face, sockets };
 }
