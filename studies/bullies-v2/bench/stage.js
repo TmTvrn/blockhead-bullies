@@ -10,7 +10,7 @@ export function stage({ name, makeModel, makeActing, scars = [] }) {
   const q = new URLSearchParams(location.search), renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 100);
   renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
   const room = makeRoom(renderer, scene); room.set(q.get('room') ?? 'studio');
-  const model = makeModel(), rig = q.has('rough') ? rough(name, model.nodes, model.parts) : dress(renderer, name, model.nodes, model.parts, { size: +(q.get('size') ?? 2048), rays: q.has('still') ? 24 : 48, scars });
+  const model = makeModel(); scars = model.marks ?? scars; const rig = q.has('rough') ? rough(name, model.nodes, model.parts) : dress(renderer, name, model.nodes, model.parts, { size: +(q.get('size') ?? 2048), rays: q.has('still') ? 24 : 48, scars });
   scene.add(rig.root);
   const me = Object.assign({}, model, rig), acting = makeActing?.(me), view = { yaw: 0.5, pitch: 0.12, far: 7, y: 1, x: 0 }, state = { time: 0, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: {} };
   const draw = () => { const c = Math.cos(view.pitch); camera.position.set(view.x + Math.sin(view.yaw) * c * view.far, view.y + Math.sin(view.pitch) * view.far, Math.cos(view.yaw) * c * view.far); camera.lookAt(view.x, view.y, 0); camera.updateMatrixWorld(); room.span(2.6, 20); room.follow(0, 0, 0, 0.7); renderer.render(scene, camera); };
