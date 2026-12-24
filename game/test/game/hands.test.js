@@ -207,3 +207,19 @@ test('the pilot can string hooks, a cable and a landing together, cold or in ful
     assert.ok(s.time < 14, `${s.time.toFixed(1)} s for 130 m`);
   }
 });
+
+test('a press right behind the double punch is kept, and throws one punch', () => {
+  for (const after of [0.01, 0.08, 0.15, 0.25]) {
+    const s = lab();
+    run(s, 0.3);
+    // Left, right, both.
+    let double = null;
+    for (let i = 0; !double && i < 120; i++) [double] = named(run(s, 1 / 120, () => ({ hand: i % 14 === 0 })), 'double');
+    assert.ok(double, 'no double punch to follow');
+    run(s, after);
+    const events = run(s, 1.5, (_, i) => ({ hand: i === 0 }));
+    const punches = named(events, 'punch');
+    assert.equal(punches.length, 1, `pressed ${after} s after`);
+    assert.ok(punches[0].at - double.at < 0.36, `thrown ${(punches[0].at - double.at).toFixed(2)} s after the double`);
+  }
+});

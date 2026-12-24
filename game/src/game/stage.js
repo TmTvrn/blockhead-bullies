@@ -26,7 +26,7 @@ import { hintFor } from './systems/hints.js';
 import { boom, clearShots, dropCargo, hoistCargo, launch, tickMissiles, tickWaves } from './systems/missiles.js';
 import { pay, tickPickups } from './systems/pickups.js';
 import { restore, snapshot, stats } from './systems/record.js';
-import { CLAP, HEIGHTS, PIP, STEP } from './tuning.js';
+import { CLAP, HEIGHTS, MITT, PIP, STEP } from './tuning.js';
 
 const { sin, cos, atan2, hypot, max } = Math;
 const AWAKE = 27;
@@ -166,8 +166,12 @@ export class Stage {
   press({ jump, hand, clap }) {
     const { buffer } = this;
     if (jump) buffer.jump = PIP.buffer;
-    if (hand) buffer.hand = PIP.buffer;
+    if (hand) buffer.hand = this.fistsAway ? MITT.queue : PIP.buffer;
     if (clap) buffer.clap = 0.09;
+  }
+
+  get fistsAway() {
+    return this.mitts.every((m) => m.phase === 'out' || m.phase === 'back');
   }
 
   release(dt) {
