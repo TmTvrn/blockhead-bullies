@@ -10,7 +10,7 @@ import { rect, Solid, floorAt, wallAt } from '../../game/src/game/course/solids.
 import { fence } from '../hero-v2/place.js';
 import { makeMoves } from '../hero-v2/moves.js';
 const LIFT = { bomb: 1.72, rocket: 2.02 }, FAR = 1e5;
-const MADE = { saw: () => new Saw({ x: -6, z: -7, yaw: 0 }), bomb: () => new Bomb({ x: 0, z: -8, yaw: 0 }), walker: () => new Walker({ x: 6.5, z: -9, yaw: 0 }) };
+const MADE = { saw: () => new Saw({ x: -6, z: -7, yaw: 0, sight: 30 }), bomb: () => new Bomb({ x: 0, z: -8, yaw: 0, sight: 30 }), walker: () => new Walker({ x: 6.5, z: -9, yaw: 0, sight: 30 }) };
 export function makeArena(calm = false) {
   const solids = [new Solid({ id: 'floor', skin: 'stone', x: 0, z: 0, top: 0, depth: 6, poly: rect(120, 120) })];
   const place = {

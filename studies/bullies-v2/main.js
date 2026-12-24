@@ -57,7 +57,7 @@ async function start() {
   }
   // ---- fight
   const keys = new Set(), stick = { id: null, x: 0, y: 0 }, want = { x: 0, z: 0 }, GO = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, DO = { Space: 'jump', KeyJ: 'hands', KeyK: 'clap' };
-  const press = (n) => playing && arena.press[n](), release = (n) => arena?.release[n]?.(), feel = { yaw: 0, pitch: 0.42, dist: 10 }, turn = (x, y) => { feel.yaw += x; feel.pitch = clamp(feel.pitch + y, 0.05, 1.1); arena.camera.aim(feel.yaw, feel.pitch, feel.dist); };
+  const press = (n) => playing && arena.press[n](), release = (n) => arena?.release[n]?.(), feel = { yaw: 0, pitch: 0.3, dist: 13 }, turn = (x, y) => { feel.yaw += x; feel.pitch = clamp(feel.pitch + y, 0.05, 1.1); arena.camera.aim(feel.yaw, feel.pitch, feel.dist); };
   const rockets = Array.from({ length: 8 }, () => { const g = new T.Group(); g.visible = false; scene.add(g); return { g, h: null, id: 0 }; });
   const show = (r) => { r.g.visible = true; return (r.h ??= fx.attach('rocket', r.g, { r: 0.23 })); }, hide = (r) => { r.g.visible = false; r.h?.free(); r.h = null; r.id = 0; };
   let padWas = 0, barrel = 0;
@@ -83,7 +83,7 @@ async function start() {
     playing = on; document.body.classList.toggle('play', on); $('play').setAttribute('aria-pressed', on); $('play').textContent = on ? 'Stop the fight' : 'Fight them'; hurt(false); marks.begin(); for (const r of rockets) hide(r);
     hero.rig.nodes.root.visible = on; for (const u of hero.under) u.visible = on;
     for (const k of KINDS) { const c = crew[k]; c.player.stop(); c.hidden = 0; c.me.root.visible = true; }
-    if (on) { arena.reset(); Object.assign(feel, { yaw: 0, pitch: 0.42, dist: 10 }); turn(0, 0); $('keys').style.opacity = 1; clearTimeout(play.t); play.t = setTimeout(() => ($('keys').style.opacity = 0), 9000); } else { arena.release.all(); keys.clear(); if (calm || still) view.k = 0; }
+    if (on) { arena.reset(); Object.assign(feel, { yaw: 0, pitch: 0.3, dist: 13 }); turn(0, 0); $('keys').style.opacity = 1; clearTimeout(play.t); play.t = setTimeout(() => ($('keys').style.opacity = 0), 9000); } else { arena.release.all(); keys.clear(); if (calm || still) view.k = 0; }
   }
   const v = new T.Vector3(), v2 = new T.Vector3(), base = new T.Vector3(), ray = new T.Raycaster(), p2 = new T.Vector2();
   function hear() {
@@ -133,20 +133,22 @@ async function start() {
   $('room').onchange = (e) => { room.set(e.target.value); e.target.blur(); };
   $('map').append(...['Finished', 'Color', 'Normal', 'Height', 'Roughness', 'Metal', 'Lacquer amount', 'Lacquer dullness', 'Brushing direction', 'Openness (AO)', 'Bent normal', 'Fresh damage', 'Material'].map((n, i) => new Option(n, i))); $('map').onchange = (e) => { for (const k of KINDS) crew[k].me.paint.shared.uShow.value = +e.target.value; e.target.blur(); };
   // ---- time
+  // Nobody there: nothing of his spins, glows or smokes on.
+  const hush = (me) => { for (const k in me.live) { const l = me.live[k]; if (typeof l === 'number') me.live[k] = 0; else l?.fill?.(0); } };
   function lineup(dt) {
     for (const k of KINDS) {
       const c = crew[k], { root } = c.me, s = c.state; root.position.set(c.x, 0, c.z); root.rotation.set(0, c.yaw, 0); s.yaw = c.yaw - view.yaw; s.time += dt; s.flash = max(0, s.flash - dt * 7);
       const said = c.player.tick(dt);
       if (said === 'boom') { fx.emit('blast', { x: c.x, y: 1.2, z: c.z, r: 2.4 }); root.visible = false; } else if (said === 'gone') { fx.emit('blast', { x: c.x, y: k === 'walker' ? 1.8 : 1.1, z: c.z, r: k === 'walker' ? 2.2 : 1.3, colors: k === 'walker' ? ['blue', 'red', 'yellow'] : ['red', 'yellow', 'blue'] }); root.visible = false; }
       else if (said === 'back') { root.visible = true; fx.emit('puff', { x: c.x, y: 0.2, z: c.z, kind: 'steam', n: 6 }); }
-      c.me.act.pose(s); if (dt) c.me.act.tick?.(dt, camera);
+      c.me.act.pose(s); if (dt) c.me.act.tick?.(dt, camera); if (!root.visible) hush(c.me);
     }
   }
   function fight(dt) {
     steer(); arena.tick(dt, want); acts.tick(H, dt); acts.pose(H); acts.eye = atan2(camera.position.x - H.x, camera.position.z - H.z); marks.begin();
     for (const f of arena.foes) {
       if (f.kind === 'walker' && f.phase !== 'strike') barrel = 0;
-      const c = crew[f.kind], { root } = c.me, s = c.state; root.visible = !f.dead; if (f.dead) continue;
+      const c = crew[f.kind], { root } = c.me, s = c.state; root.visible = !f.dead; if (f.dead) { hush(c.me); continue; }
       root.position.set(f.x, f.y, f.z); root.rotation.set(0, f.yaw, 0);
       Object.assign(s, { time: arena.stage.time + 3, phase: f.rig(), p: f.p, move: f.move, flash: f.flash, mode: f.mode, yaw: f.yaw - arena.camera.yaw, extra: f.extra, enraged: f.round === 3, locked: f.p > 0.66 });
       c.me.act.pose(s); if (dt) c.me.act.tick?.(dt, camera); if (!calm || f.phase !== 'idle') f.marks(marks, arena.stage.hero);
