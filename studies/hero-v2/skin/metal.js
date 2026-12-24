@@ -4,6 +4,12 @@ const LOW = 1.414, HIGH = 2.048;
 export const METAL = `
 // Fine lines left by a tool: \`across\` counts them, \`along\` lets each fade in and out.
 float drawn(float across,vec2 along,float seed){return noise(vec3(across,along))*.42+noise(vec3(across*2.3,along*1.7+seed))*.36+noise(vec3(across*4.1+seed,along*2.6))*.22;}
+// Fingerprints: ovals of fine ridges where he was picked up. x the greasy patch, y its ridges.
+vec2 prints(vec3 p,float size,float share,float seed){vec3 q=p*size,i=floor(q);vec2 best=vec2(0.);
+  for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++)for(int c=-1;c<=1;c++){vec3 k=i+vec3(a,b,c),r=h3(k+seed);if(h1(k*1.3+seed+7.)>share)continue;
+    vec3 t=normalize(h3(k*1.7+seed+4.)-.5+1e-4),d=q-k-.2-.6*r;float l=dot(d,t),e=length(d-t*l*.38);e+=.10*(noise(q*3.)-.5);
+    float m=smoothstep(.46,.30,e)*(.45+.55*r.z)*smoothstep(.22,.50,noise(q*2.3+r*9.));if(m>best.x)best=vec2(m,m*smoothstep(-.25,.45,sin(length(d+t*(.34+.2*r.x))*92.+5.*noise(q*2.2))));}
+  return best;}
 Skin metals(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float seed,Scars s,float rim,float tuck,float up,float cloud,float fine,float grit,float low){
   k.metal=1.;vec3 a=normalize(axis+1e-5);
   // Bevels and rolled lips: how tightly the surface bends here. They were polished, the flats keep their lines.
@@ -11,17 +17,20 @@ Skin metals(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float se
   if(kind<5.5){ // turned steel: fine rings around the axis
     vec3 o=normalize(cross(n,a)+1e-5);float across=dot(p,o)+seed+.0012*(noise(p*5.)-.5);
     float line=drawn(across*52.,p.xz*1.3+p.y,seed),deep=smoothstep(.70,.86,noise(vec3(across*74.,p.xz*2.2)))*smoothstep(.35,.6,noise(vec3(across*9.,p.xz*3.)));
-    float satin=1.-roll;k.col=mix(vec3(.47,.455,.44),vec3(.56,.545,.53),cloud)*(1.+.16*(line-.5)*satin);
-    k.rough=mix(.15,.27+(line-.5)*.20,satin);k.brush=mix(.30,.80,satin);k.high=(line-.5)*.0010*satin-deep*.0011*satin;k.rough+=deep*.10*satin;k.col*=1.-.22*deep*satin;
+    float satin=1.-roll;k.col=mix(vec3(.47,.455,.44),vec3(.56,.545,.53),cloud)*(1.+.24*(line-.5)*satin)*(.86+.22*cloud);
+    k.rough=mix(.23,.325+(line-.5)*.17+(fine-.5)*.09,satin);k.brush=mix(.22,.58,satin);k.high=(line-.5)*.0010*satin-deep*.0011*satin;k.rough+=deep*.10*satin;k.col*=1.-.22*deep*satin;
     // Knocks: rare on the flats, more on the edges, each with a bright raised border.
-    vec2 nick=pits(q,15.,(.045+.42*rim)*uWear,5.);float hit=smoothstep(.15,.55,nick.x),lip=smoothstep(0.,.14,nick.x)*(1.-hit);
-    k.high+=lip*.0009-hit*.0028;k.rough+=hit*.14-lip*.05;k.col=mix(k.col*(1.-.30*hit),vec3(.80,.785,.77),lip*.6);
+    vec2 nick=pits(q,15.,(.10+.45*rim)*uWear,5.),tick=pits(q,30.,(.17+.40*rim)*uWear,12.);nick.x=max(nick.x,tick.x*.8);float hit=smoothstep(.15,.55,nick.x),lip=smoothstep(0.,.14,nick.x)*(1.-hit);
+    k.high+=lip*.0012-hit*.0042;k.rough+=hit*.14-lip*.05;k.col=mix(k.col*(1.-.55*hit),vec3(.80,.785,.77),lip*.6);
     // Hairlines from handling, a few of them deep enough to shine.
-    float hair=hairs(q,7.,.008,6.)*uWear,thin=hairs(q,17.,.020,7.)*uWear;k.high-=hair*.0011+thin*.0004;k.rough+=hair*.12+thin*.08;k.col=mix(k.col,vec3(.82,.80,.785),hair*.20+thin*.14);
+    float hair=min(1.,1.6*max(hairs(q,7.,.020,6.),max(hairs(q,12.,.034,16.),hairs(q,9.,.026,36.))))*uWear,thin=hairs(q,19.,.034,7.)*uWear;k.high-=hair*.0030+thin*.0011;k.rough+=hair*.12+thin*.10;k.col=mix(k.col,mix(vec3(.10,.09,.08),vec3(.86,.84,.82),smoothstep(.40,.52,noise(q*11.))),hair*.60+thin*.30);
+    // Rubbed dull in patches, and handled: greasy prints and wiped smears.
+    float dull=smoothstep(.44,.66,fbm(q*4.6+13.)*.8+.2*noise(q*30.))*uWear,smear=smoothstep(.50,.72,noise(q*vec3(5.,17.,5.)+31.)*.7+.3*fine)*uWear;vec2 print=prints(q,6.2,.55,23.)*uWear;
+    k.rough+=dull*.15+smear*.10+print.x*.08+print.y*.20;k.col*=1.-.17*dull-.13*smear-.12*print.x-.17*print.y;k.brush*=1.-.45*dull-.35*print.x;
     k.high+=-s.cut*.0065+s.lip*.0030-s.scrape*.0016;k.rough+=s.scrape*.2+s.smear*.1;k.col*=1.-.35*s.cut;k.brush*=1.-clamp(s.scrape+s.cut+hit,0.,1.)*.7;
     // Oil and dust stay in the grooves and under the screws, sharply bordered.
     float grime=smoothstep(.44,.80,tuck+.30*(fine-.5)+.10*(line-.5))*uWear;k.col=mix(k.col,vec3(.085,.066,.055),grime*.72);k.rough+=grime*.24;k.metal-=grime*.30;k.brush*=1.-grime*.6;
-    k.col=mix(k.col,vec3(.74,.725,.71),roll*(.30+.45*rim)*(1.-grime));k.rough+=smoothstep(.52,.72,low)*.055*satin;
+    k.col=mix(k.col,vec3(.74,.725,.71),roll*(.16+.42*rim)*(1.-grime));k.rough+=smoothstep(.52,.72,low)*.055*satin;
   }else if(kind<6.5){ // screws: pressed heads, bright rims, a slot full of dirt
     k.col=mix(vec3(.53,.515,.50),vec3(.63,.615,.60),cloud);k.rough=mix(.20,.12,roll)+.07*(fine-.45);k.high=(noise(q*70.)-.5)*.0004;
     float slip=hairs(q,24.,.030,8.)*uWear,thin=hairs(q,52.,.03,3.)*uWear;k.rough+=slip*.20+thin*.10;k.high-=slip*.0013+thin*.0004;k.col=mix(k.col,vec3(.80,.79,.775),slip*.35);
