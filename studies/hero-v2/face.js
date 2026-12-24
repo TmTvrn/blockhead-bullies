@@ -161,7 +161,7 @@ function makeLids() {
             float shine=smoothstep(.050,.012,s)*(.55+.45*noise(p*9.));k.col=mix(k.col,vec3(.040,.037,.040),shine*.55);k.rough=mix(k.rough,.34,shine*.7);k.coat=mix(k.coat,.42,shine*.7);k.coatRough=mix(k.coatRough,.2,shine*.6);k.high*=1.-shine*.7;
             k.col=mix(k.col,vec3(.060,.053,.050),dust*.20);k.rough+=dust*.10;
             // A little quieter than the head: the paler marks keep two thirds of their light.
-            vec3 calm=vec3(.0062,.0057,.0070);k.col=mix(calm,k.col,.68);a=vec4(k.col,k.coat);b=vec4(k.high,clamp(k.rough,.06,1.),clamp(k.coatRough,.03,1.),1.);}` }),
+            vec3 calm=vec3(.0062,.0057,.0070);k.col=mix(calm,k.col,.68)*1.35;a=vec4(k.col,k.coat);b=vec4(k.high,clamp(k.rough,.06,1.),clamp(k.coatRough,.03,1.),1.);}` }),
       bend = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, vertexShader: full, uniforms: { h: { value: raw.textures[1] } },
         fragmentShader: `precision highp float;in vec2 u;uniform sampler2D h;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy),z=ivec2(${LIDS - 1});
           #define H(x,y) texelFetch(h,clamp(p+ivec2(x,y),ivec2(0),z),0).r
@@ -269,8 +269,8 @@ function eyeMesh(d, U, lids, brow0, browUp, browDown) {
         vec2 w=d-uGlint;w=vec2(w.x*.985-w.y*.10,w.y*.985+w.x*.13);w.x*=1.+.12*w.y;
         float lite=pane(w)*(1.-smoothstep(1.,1.05,q))*smoothstep(.0,.10,un);
         // Someone wiped the dome: a faint veil and a few hairlines, to be seen only in the bright panes.
-        if(lite>0.){vec3 wp=vec3(vQ*.55,uSide);float pw=length(fwidth(wp.xy)),veil=smoothstep(.45,.75,n3(vec3(wp.x*5.+wp.y*9.,wp.y*3.-wp.x*2.,uSide*4.))*.7+n3(vec3(wp.x*34.+wp.y*60.,wp.y*7.-wp.x*4.,2.))*.3);
-          vec4 hl=sHairs(wp*6.,vec3(0.,0.,1.),30.,5.,pw*6.);lite*=1.-.16*veil-.38*hl.w*(1.-smoothstep(.002,.006,pw));}
+        if(lite>0.){vec3 wp=vec3(vQ*.55,uSide*3.+5.);float pw=length(fwidth(wp.xy)),run=wp.x*.55+wp.y*.84,over_=wp.x*.84-wp.y*.55,veil=smoothstep(.40,.75,n3(vec3(over_*13.,run*4.,wp.z))*.6+n3(vec3(over_*70.,run*5.,wp.z+4.))*.4);
+          vec4 hl=sHairs(wp*13.,vec3(0.,0.,1.),16.,6.,pw*13.);lite*=1.-.62*veil-.9*hl.w*(1.-smoothstep(.0025,.007,pw))*(1.-veil);}
         c=mix(c,vec3(1.),lite);gEye+=vec3(.75)*lite;
         vec2 w2=d-vec2(-uGlint.x*1.5,-uGlint.y*1.15);gEye+=vec3(.55,.28,.42)*smoothstep(.10,.02,length(w2))*.20*in1;
         // Tears gather along the lower lid: a thin wet line.
@@ -290,9 +290,9 @@ function eyeMesh(d, U, lids, brow0, browUp, browDown) {
           gOrm=vec4(0.,feel.b,0.,1.);gCoat=c0.a;gDull=feel.a;const float what=0.;const bool painted=false;
           lAt=vec3(vQ.x*.54,(top?over:-below)*.52,0.);lAt.z=-.28*dot(lAt.xy,lAt.xy)+(top?0.:3.);lOut=normalize(vec3(lAt.xy*.56,1.));
           ${RUBBER}
-          sSlope*=.65*gLid;vec2 g=(feel.rg*2.-1.)*.62;g.y*=top?1.:-1.;gTilt=-(U_*g.x+V_*g.y)*gLid;
+          float calm=smoothstep(.0,.05,s);sSlope*=.65*gLid*calm;vec2 g=(feel.rg*2.-1.)*.62;g.y*=top?1.:-1.;gTilt=-(U_*g.x+V_*g.y)*gLid*calm;
           // Dark where the skin goes under the brow and into the socket, and in the gap over the ball.
-          gOpen=mix(.42,1.,smoothstep(-.08,.28,un))*(1.-.75*smoothstep(.80,.97,r));c0.rgb*=1.-.85*smoothstep(.016,.0,min(abs(over),abs(below)));
+          gOpen=mix(.58,1.,smoothstep(-.10,.24,un))*(1.-.75*smoothstep(.80,.97,r));c0.rgb*=1.-.85*smoothstep(.016,.0,min(abs(over),abs(below)));
           c=mix(c,c0.rgb,gLid);c=mix(c,vec3(.002),ring*gLid*.8);}
         gEye*=1.-gLid;gWet=max(lite,0.);diffuseColor.rgb=c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,clamp(gOrm.g,.06,1.),gLid);')
@@ -424,7 +424,7 @@ vec3 inside(vec3 q){
   // With clenched teeth the single teeth show.
   float each=abs(fract(q.x/.088+.5)-.5)*.088,cut=grit*.0075*exp(-pow(each/.0065,2.));up+=cut;
   // An old fight took one corner off a tooth.
-  up=max(up,(.0125-length(vec2(q.x-.131,(q.y-mid+.002)*.85)))*.9);
+  up=max(up,(.0200-length(vec2(q.x-.079,(q.y-mid+.005)*.9)))*.9);
   vec2 l=vec2(q.y-(mid-.055),q.z-(bend-.026));float low=length(max(abs(l)-vec2(.05-.014,.018-.013),0.))-.014+cut;
   float teeth=min(up,low+(1.-smoothstep(.4,.8,grit))*.5);teeth=max(teeth,(ax-mix(1.02,.95,grit))*uM1.x)*.8;
   // The tongue: a soft mound with a groove. The mouth looks down at the floor, so the tongue is laid out level,
@@ -481,22 +481,24 @@ function mouthMesh(U) {
         #define SEEN(f) (1.-smoothstep(.22,.60,pz*(f)))
         if(atT.w>.5){ // enamel
           vec3 q=atT.xyz/atT.w;vec2 at=edgeT/atT.w;float k=atT.w*.25,u=clamp(q.x/uM1.x,-1.,1.),grit=uM3.x,b=baseAt(u),top=b+uM2.x*swellUp(u),gape=top-b+uM2.y*swellAt(u),row=grit*step(gape*.52,at.x);
-          float th=mix(.045*smoothstep(.0,.02,uM3.y)-.033+smin(uM3.y*(1.-u*u*u*u),gape*.60,.025),gape*.52,grit),d=mix(th-at.x,gape-.028*0.-at.x,row),id=floor(q.x/.088+.5)+row*17.,e=(.5-abs(fract(q.x/.088+.5)-.5))*0.+abs(fract(q.x/.088+.5)-.5)*.088;
+          float th=mix(.045*smoothstep(.0,.02,uM3.y)-.033+smin(uM3.y*(1.-u*u*u*u),gape*.60,.025),gape*.52,grit),d=mix(th-at.x,gape-at.x,row),id=floor(q.x/.088)+row*17.,e=abs(fract(q.x/.088+.5)-.5)*.088;
           vec4 cloud=sNoise(vec3(q.xy*22.,id)),ridge_=sNoise(vec3(q.x*150.,q.y*9.,id*3.)),fine=sNoise(vec3(q.xy*95.,5.));
           float warm=smoothstep(.062,.0,at.x)*(1.-row)+row*smoothstep(.035,.0,gape-at.x),glassy=smoothstep(.022,.002,d)*(1.-row);
           vec3 tint=mix(vec3(1.),vec3(1.,.885,.70),warm*.62)*(1.+(s1(vec3(id,2.,7.))-.5)*.10*grit)*(1.+(cloud.x-.5)*.09);tint=mix(tint,vec3(.80,.89,1.02),glassy*.42);
           // Between two teeth: a soft valley, and old dirt that no brush reaches.
-          float gap=exp(-pow(e/mix(.0042,.0060,grit),2.)),dirt=gap*mix(.13,.74,grit)*(.65+.7*fine.x)+warm*warm*.16*smoothstep(.4,.7,cloud.x);tint*=mix(vec3(1.),vec3(.40,.29,.21),clamp(dirt,0.,1.));
+          float gap=exp(-pow(e/mix(.0042,.0060,grit),2.)),dirt=gap*mix(.13,.60,grit)*(.65+.7*fine.x)+warm*warm*.16*smoothstep(.4,.7,cloud.x);tint*=mix(vec3(1.),vec3(.40,.29,.21),clamp(dirt,0.,1.));
           vec4 hl=sHairs(vec3(q.xy*8.+3.,.5),vec3(0.,0.,1.),30.,6.,pz*8.);float sc=hl.w*SEEN(170.);tint*=1.-.20*sc;
           // The broken corner shows the duller, warmer inside.
-          float chip=smoothstep(.0205,.0135,length(vec2(q.x-.131,(q.y-top+th+.002)*.85)))*(1.-row);tint*=mix(vec3(1.),vec3(.86,.74,.58),chip*.8);
+          float chip=smoothstep(.0280,.0210,length(vec2(q.x-.079,(q.y-top+th+.005)*.9)))*(1.-row);tint*=mix(vec3(1.),vec3(.86,.74,.58),chip*.8);
           col*=mix(vec3(1.),tint,k);nn=normalize(nn+k*vec3(-ridge_.y*.050*SEEN(150.)-cloud.y*.05-hl.x*.22*SEEN(170.)+sign(fract(q.x/.088+.5)-.5)*-gap*(1.-grit)*.10,-cloud.z*.05-fine.z*.03*SEEN(95.),0.));
           gRou=mix(gRou,.10+.16*smoothstep(.45,.75,cloud.x)+.10*sc+.35*chip+.25*clamp(dirt,0.,1.),k);gCoat*=1.-k*(.35*chip+.4*clamp(dirt,0.,1.));}
         if(atL.w>.5){ // tongue: little buds under a film of wet, thin enough at its edge to let light through
-          vec3 q=atL.xyz/atL.w;float k=atL.w*.25,mid=q.x-uM4.z*uM1.x*.5;vec4 bud=sNoise(q*vec3(115.,115.,115.)),big=sNoise(q*vec3(48.,48.,48.)+4.),pool=sNoise(q*13.+8.);float sb=SEEN(115.),knob=smoothstep(.45,.85,bud.x)*sb;
+          vec3 q=atL.xyz/atL.w;float k=atL.w*.25,mid=q.x-uM4.z*uM1.x*.5;vec4 big=sNoise(q*30.+4.),pool=sNoise(q*13.+8.);float sb=SEEN(70.);
+          // Buds: small round bumps strewn over it, like dots pressed into soft vinyl.
+          vec3 g=q*92.,cell=floor(g),v=g-cell-.5-(vec3(s1(cell+1.),s1(cell+2.),s1(cell+3.))-.5)*.5;float len=length(v),knob=smoothstep(.36,.12,len)*sb;vec3 bud=v*smoothstep(.36,.24,len)*sb;
           float rim=pow(1.-clamp(-dot(nn,dir),0.,1.),2.2);
-          col*=mix(vec3(1.),(1.+vec3(.30,.55,.48)*(knob-.28*sb))*(1.+(big.x-.5)*.22)*mix(vec3(1.),vec3(.70,.55,.62),exp(-pow(mid/.016,2.))*.55),k);col+=k*uTongue*vec3(.55,.9,.7)*rim*.55;
-          nn=normalize(nn+k*(-bud.yzw*.13*sb-big.yzw*.07*SEEN(48.)));gRou=mix(gRou,.20+.34*smoothstep(.35,.70,pool.x)+.08*(1.-sb),k);}
+          col*=mix(vec3(1.),(1.+vec3(.12,.34,.28)*(knob-.25*sb))*(1.+(big.x-.5)*.16)*mix(vec3(1.),vec3(.70,.55,.62),exp(-pow(mid/.016,2.))*.55),k);col+=k*uTongue*vec3(.55,.9,.7)*rim*.55;
+          nn=normalize(nn+k*(bud*.55-big.yzw*.05*SEEN(30.)));gRou=mix(gRou,.20+.34*smoothstep(.35,.70,pool.x)+.08*(1.-sb),k);}
         if(atW.w>.3){ // palate and cheeks: soft folds that run across, deeper in they close to a throat
           vec3 q=atW.xyz/atW.w;float k=min(atW.w*.25,1.),in_=smoothstep(-.03,-.10,q.z);vec4 w=sNoise(vec3(q.x*5.,q.y*7.,2.));float a=q.z*105.+q.x*q.x*60.+w.x*5.,fold=sin(a)*.5+.5;
           col*=mix(1.,.55+.75*fold,k*in_*SEEN(30.));nn=normalize(nn+k*in_*SEEN(30.)*vec3(0.,0.,-cos(a)*.35));gRou=mix(gRou,.34+.2*w.x,k*.6);}
