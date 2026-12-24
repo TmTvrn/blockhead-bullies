@@ -9,7 +9,8 @@
 //   both in the portal's own space (its middle is 0, y goes out of the cuff), r its radius. Add it to totalEmissiveRadiance.
 import * as T from 'three';
 
-export const flow = { uTime: { value: 0 }, uPush: { value: 0 } };
+// uFine 0 leaves out the deeper layer and the small bubbles.
+export const flow = { uTime: { value: 0 }, uPush: { value: 0 }, uFine: { value: 2 } };
 export function tick(dt) { flow.uTime.value += dt * (1 + 2.2 * flow.uPush.value); }
 export const PINK = '#ff2f92';
 
@@ -25,7 +26,7 @@ void main(){vP=position;vN=normal;vPart=part;vec4 w=modelMatrix*vec4(position,1.
   gl_Position=projectionMatrix*viewMatrix*w;}`;
 
 const FRAG = `
-uniform float uTime,uPush,uOwn,uTurn,uSeed,uR,uWall,uRise;varying vec3 vP,vN,vEye,vW;varying float vPart;varying mat3 vTurn;
+uniform float uTime,uPush,uFine,uOwn,uTurn,uSeed,uR,uWall,uRise;varying vec3 vP,vN,vEye,vW;varying float vPart;varying mat3 vTurn;
 #define TAU 6.2831853
 float g31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n3(vec3 x){vec3 i=floor(x),w=fract(x),u=w*w*(3.-2.*w);
@@ -76,15 +77,15 @@ void main(){
     // Froth against the metal: two sizes of round cells that ride along with the edge.
     float ring=ang_(p,t);
     float fw=n3(vec3(cos(ring),sin(ring),0.)*3.1+vec3(0.,uSeed,t*.35)),froth=smoothstep(.80-.10*fw,.965-.03*fw,d);
-    vec3 cell=foam(vec2(ring*uTurn,p.y),24.,t);vec3 cell2=foam(vec2(ring*uTurn+.4,p.y+.3),41.,t);
+    vec3 cell=vec3(0.),cell2=cell;if(froth>0.){cell=foam(vec2(ring*uTurn,p.y),24.,t);if(uFine>.5)cell2=foam(vec2(ring*uTurn+.4,p.y+.3),41.,t);}
     float lump=max(cell.z,cell2.z*.7);s=mix(s,mix(cell2.xy*.7,cell.xy,step(cell2.z*.7,cell.z))*vec2(1.,-1.)*.9,froth);
     vec3 n=normalize(N-A*s.x-R*s.y);float ndv=max(dot(n,eye),0.);
     // A second, deeper layer seen through the skin slides against it as the eye moves.
-    vec3 look=-eye;vec2 slip=vec2(dot(look,A),-dot(look,R))/max(.35,-dot(look,N))*.24;float deep=goo(p*1.0+slip+vec2(1.3,.45),t*.8+5.).x;
+    vec3 look=-eye;vec2 slip=vec2(dot(look,A),-dot(look,R))/max(.35,-dot(look,N))*.24;float deep=uFine>.5?goo(p+slip+vec2(1.3,.45),t*.8+5.).x:g0.x*.6+.18;
     float x=g0.x*.80+deep*.24-.05;x+=smoothstep(.80,1.05,g0.x)*.22; // crests catch fire
     x=mix(x,x*.78,smoothstep(.45,.10,d));                         // the throat is darker
     x+=pow(1.-ndv,3.)*.22*g0.y;                                    // thin goo glows at its edges
-    vec3 b=bubbles(p+slip*.35,t,11.),b2=bubbles(p+slip*.2+vec2(.7,.2),t*1.15,19.);b=max(b,b2*.85)*still*(1.-froth);
+    vec3 b=bubbles(p+slip*.35,t,11.);if(uFine>.5)b=max(b,bubbles(p+slip*.2+vec2(.7,.2),t*1.15,19.)*.85);b*=still*(1.-froth);
     x=mix(x,x*.6+b.x*.95,b.y*.75);
     x=mix(x,.62+lump*.50,froth*(.55+.45*smoothstep(.1,.5,lump)));
     x+=exp(-d*d*150.)*1.1+exp(-d*d*26.)*.22;                       // the spark it all runs into
@@ -108,21 +109,21 @@ vec3 foam(vec2 p,float n,float t){vec2 q=p*n/TAU,i=floor(q),f=q-i;vec3 o=vec3(0.
 void main(){`);
 
 // The goo's own shape, [radius, height] in r: flat against the metal, a swelling, then the funnel.
-const PROFILE = [[1, 0], [0.955, 0.035], [0.88, 0.07], [0.78, 0.09], [0.66, 0.085], [0.53, 0.04], [0.4, -0.04], [0.28, -0.15], [0.17, -0.27], [0.08, -0.36], [0.0001, -0.4]];
+const PROFILE = [[1, 0], [0.92, 0.055], [0.77, 0.091], [0.6, 0.068], [0.42, -0.028], [0.25, -0.18], [0.1, -0.345], [0, -0.4]];
 /** A disc in the xz plane, facing +y, `r` rig units wide in radius. */
 export function makePortal(r = 0.27, { turn = 1, seed = 0, wall = 0.19, rise = 1, lining = [[1, 0], [1, wall]] } = {}) {
-  const pos = [], nor = [], part = [], idx = [], N = 40,
+  const pos = [], nor = [], part = [], idx = [], N = 36,
     ring = (list, kind, flip) => {
       const from = pos.length / 3, m = list.length;
       for (let i = 0; i <= N; i++) for (let j = 0; j < m; j++) {
         const a = (i / N) * Math.PI * 2, [x, y] = list[j], u = list[max(0, j - 1)], v = list[min(m - 1, j + 1)], l = Math.hypot(u[0] - v[0], u[1] - v[1]), nx = (flip * (v[1] - u[1])) / l, ny = (flip * (u[0] - v[0])) / l;
         pos.push(Math.sin(a) * x * r, y * r, Math.cos(a) * x * r); nor.push(Math.sin(a) * nx, ny, Math.cos(a) * nx); part.push(kind);
-        if (i < N && j < m - 1) { const q = from + i * m + j, w = q + m; idx.push(q, w, q + 1, q + 1, w, w + 1); }
+        if (i < N && j < m - 1) { const q = from + i * m + j, w = q + m; idx.push(q, w, q + 1); if (v[0]) idx.push(q + 1, w, w + 1); }
       }
     }, { max, min } = Math, mix = (a, b, k) => a + (b - a) * k;
   ring(PROFILE, 0, 1);
   ring(lining.map(([x, y]) => [x - 0.012, y + 0.004]), 1, -1);
-  ring([0, 0.15, 0.4, 0.7, 1].map((k) => [0.96 + 0.1 * k * k, mix(wall * 0.8, rise, k)]), 2, -1);
+  ring([0, 0.3, 0.65, 1].map((k) => [0.96 + 0.1 * k * k, mix(wall * 0.8, rise, k)]), 2, -1);
   const g = new T.BufferGeometry();
   for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['part', part, 1]]) g.setAttribute(k, new T.Float32BufferAttribute(a, n));
   g.setIndex(idx);

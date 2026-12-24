@@ -16,8 +16,10 @@ export function makeSparks(calm) {
   const rings = Array.from({ length: 4 }, () => { const m = new T.Mesh(new T.RingGeometry(0.86, 1, 48), new T.MeshBasicMaterial({ ...add, color: '#ff4f9c' })); m.userData.age = 9; m.visible = false; root.add(m); return m; });
   ribbon.frustumCulled = points.frustumCulled = false; root.add(ribbon, points);
   const hist = [0, 1].map(() => ({ p: Array.from({ length: LONG }, () => new T.Vector3()), on: 0, set: false })), a = new T.Vector3(), b = new T.Vector3();
+  for (const H of hist) { H.c = H.p.map(() => new T.Vector3()); H.cord = 0; }
+  const HOLD = new Set(['zip', 'swing', 'hang', 'sling']), LISTS = ['position', 'next', 'info'];
   let spot = 0, r = 0;
-  const put = (s, i, p, d, z) => { const k = (s * LONG + i) * 6; for (const o of [0, 3]) { pos[k + o] = p.x; pos[k + o + 1] = p.y; pos[k + o + 2] = p.z; next[k + o] = d.x; next[k + o + 1] = d.y; next[k + o + 2] = d.z; info[k + o + 2] = z; } };
+  const put = (s, i, p, d, z) => { for (let o = 0, k = (s * LONG + i) * 6; o < 6; o += 3) { pos[k + o] = p.x; pos[k + o + 1] = p.y; pos[k + o + 2] = p.z; next[k + o] = d.x; next[k + o + 1] = d.y; next[k + o + 2] = d.z; info[k + o + 2] = z; } };
   const throwBits = (x, y, z, count, speed, dust) => { for (let i = 0; i < (calm ? count / 3 : count); i++) { const o = bits[spot++ % BITS], h = random() * 2 * PI, u = dust ? random() * 0.35 : random() * 2 - 0.7; o.age = 0; o.life = (dust ? 0.5 : 0.28) * (0.6 + random() * 0.8); o.p.set(x, y, z); o.v.set(cos(h), u, sin(h)).normalize().multiplyScalar(speed * (0.4 + random() * 0.8)); o.s = dust ? 0.5 : 0.24; o.dust = dust ? 1 : 0; } };
   const ring = (x, y, z, size, flat, camera) => { const m = rings[r++ % 4]; Object.assign(m.userData, { age: 0, size, flat }); m.position.set(x, y, z); if (flat) m.rotation.set(-PI / 2, 0, 0); else if (camera) m.quaternion.copy(camera.quaternion); m.visible = true; };
   return { root, watch(events, camera) {
@@ -29,21 +31,23 @@ export function makeSparks(calm) {
     events.on('clap', (e) => ring(e.x, e.y, e.z, 0.8, false, camera)); events.on('catch', (e) => { ring(e.x, e.y, e.z, 2, true); throwBits(e.x, e.y, e.z, 20, 6, 0); });
   },
   tick(dt, me, hands, waist, playing) {
-    hands.forEach((h, i) => {
-      const H = hist[i], f = me.fists[i], fly = playing && f.away && (f.phase === 'out' || f.phase === 'back' || (f.phase === 'latch' && me.act === 'swing')); h.getWorldPosition(a);
-      if (!H.set || !playing) { H.p.forEach((p) => p.copy(a)); H.set = playing; }
+    let on = false;
+    for (let i = 0; i < 2; i++) {
+      const h = hands[i], H = hist[i], f = me.fists[i], fly = playing && f.away && (f.phase === 'out' || f.phase === 'back' || (f.phase === 'latch' && me.act === 'swing')); h.getWorldPosition(a);
+      if (!H.set || !playing) { for (const p of H.p) p.copy(a); H.set = playing; }
       if (dt > 0.002) { const last = H.p.pop(); last.copy(a); H.p.unshift(last); }
       H.on += ((fly ? (f.phase === 'back' ? 0.45 : 1) : 0) - H.on) * min(1, dt * 14);
-      H.p.forEach((p, k) => put(i, k, p, b.subVectors(H.p[max(0, k - 1)], H.p[min(LONG - 1, k + 1)]), H.on < 0.01 ? 0 : H.on));
+      for (let k = 0; k < LONG; k++) put(i, k, H.p[k], b.subVectors(H.p[max(0, k - 1)], H.p[min(LONG - 1, k + 1)]), H.on < 0.01 ? 0 : H.on);
       // The cord sags a little and shivers.
-      const held = playing && ['zip', 'swing', 'hang', 'sling'].includes(me.act) && f.away && f.phase === 'latch'; H.cord = (H.cord ?? 0) + ((held ? 1 : 0) - (H.cord ?? 0)) * min(1, dt * 18);
+      const held = playing && HOLD.has(me.act) && f.away && f.phase === 'latch'; H.cord += ((held ? 1 : 0) - H.cord) * min(1, dt * 18); on ||= H.on >= 0.01 || H.cord >= 0.01;
       waist.getWorldPosition(b); const bx = b.x, by = b.y + 0.18, bz = b.z;
-      for (let k = 0; k < LONG; k++) { const u = k / (LONG - 1), wave = sin(u * PI) * 0.03 * sin(u * 16 - me.t * 38 + i); H.c ??= Array.from({ length: LONG }, () => new T.Vector3()); H.c[k].set(a.x + (bx - a.x) * u + wave, a.y + (by - a.y) * u + wave * 0.6, a.z + (bz - a.z) * u - wave); }
-      H.c.forEach((p, k) => put(2 + i, k, p, b.subVectors(H.c[max(0, k - 1)], H.c[min(LONG - 1, k + 1)]), H.cord < 0.01 ? 0 : -H.cord));
-    });
-    for (const k of ['position', 'next', 'info']) g.attributes[k].needsUpdate = true;
-    bits.forEach((o, i) => { o.age += dt; const u = o.age / o.life, on = u < 1; if (on) { o.v.multiplyScalar(1 - min(0.9, dt * 5)); o.v.y += (o.dust ? 0.6 : -5) * dt; o.p.addScaledVector(o.v, dt); o.p.toArray(at, i * 3); } what[i * 3] = on ? o.s * (o.dust ? 0.5 + u : 1 - u * 0.6) : 0; what[i * 3 + 1] = on ? 1 - u : 0; what[i * 3 + 2] = o.dust; });
-    pg.attributes.position.needsUpdate = pg.attributes.info.needsUpdate = true;
+      for (let k = 0; k < LONG; k++) { const u = k / (LONG - 1), wave = sin(u * PI) * 0.03 * sin(u * 16 - me.t * 38 + i); H.c[k].set(a.x + (bx - a.x) * u + wave, a.y + (by - a.y) * u + wave * 0.6, a.z + (bz - a.z) * u - wave); }
+      for (let k = 0; k < LONG; k++) put(2 + i, k, H.c[k], b.subVectors(H.c[max(0, k - 1)], H.c[min(LONG - 1, k + 1)]), H.cord < 0.01 ? 0 : -H.cord);
+    }
+    ribbon.visible = on; if (on) for (const k of LISTS) g.attributes[k].needsUpdate = true;
+    let any = false;
+    for (let i = 0; i < BITS; i++) { const o = bits[i]; o.age += dt; const u = o.age / o.life, on = u < 1; any ||= on; if (on) { o.v.multiplyScalar(1 - min(0.9, dt * 5)); o.v.y += (o.dust ? 0.6 : -5) * dt; o.p.addScaledVector(o.v, dt); o.p.toArray(at, i * 3); } what[i * 3] = on ? o.s * (o.dust ? 0.5 + u : 1 - u * 0.6) : 0; what[i * 3 + 1] = on ? 1 - u : 0; what[i * 3 + 2] = o.dust; }
+    points.visible = any; if (any) pg.attributes.position.needsUpdate = pg.attributes.info.needsUpdate = true;
     for (const m of rings) { const d = m.userData; d.age += dt; const u = d.age / 0.3; m.visible = u < 1; if (m.visible) { m.scale.setScalar(d.size * (0.25 + 0.75 * (1 - (1 - u) ** 3))); m.material.opacity = (1 - u) * (calm ? 0.35 : 0.8); } }
   }, size(h) { points.material.uniforms.px.value = h; } };
 }

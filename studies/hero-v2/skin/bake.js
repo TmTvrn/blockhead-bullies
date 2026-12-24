@@ -12,7 +12,7 @@ const FULL = 'out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(positi
 const target = (size, o = {}) => new T.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
 
 // `toys`: [{ geometry (uv, position, normal, kind, node, edge, axisdir?), rest: Matrix4, group }]. Things of one group shade each other.
-export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear = 1, rays = 64, before }) {
+export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear = 1, rays = 64, anisotropy = 8, before }) {
   const old = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new T.Color()), a: renderer.getClearAlpha(), tone: renderer.toneMapping, shadow: renderer.shadowMap.autoUpdate, clear: renderer.autoClear };
   renderer.toneMapping = T.NoToneMapping; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0, 0);
   const cam = new T.Camera(), scene = new T.Scene(), plane = new T.Mesh(new T.PlaneGeometry(2, 2)), flat = new T.Scene(), trash = [plane.geometry];
@@ -40,7 +40,7 @@ export function bakeMaps(renderer, toys, { size = 2048, texels, scars = [], wear
         ${[...Array(n)].map((_, i) => `o${i}=texelFetch(t[${i}],p,0);`).join('')}}` });
   const finish = (rt, n, near, spaces, mips = true, type) => {
     const end = target(rt.width, { count: n, generateMipmaps: mips, minFilter: mips ? T.LinearMipmapLinearFilter : T.LinearFilter, type: type ?? T.UnsignedByteType }), m = spreadMat(n);
-    end.textures.forEach((x, i) => { x.anisotropy = 8; x.colorSpace = spaces?.[i] ?? T.NoColorSpace; if (type?.[i]) x.type = type[i]; });
+    end.textures.forEach((x, i) => { x.anisotropy = anisotropy; x.colorSpace = spaces?.[i] ?? T.NoColorSpace; if (type?.[i]) x.type = type[i]; });
     m.uniforms.t.value = [...rt.textures.slice(0, n), near.texture]; screen(end, m); m.dispose(); return end;
   };
 

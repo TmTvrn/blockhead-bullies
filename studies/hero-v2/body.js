@@ -79,7 +79,7 @@ function outline(path) {
     const most = 0.499 * min(u[2], w[2]);
     if (t > most) { r *= most / t; t = most; }
     if (r < 1e-5) { out.push([x, y, u[1], -u[0]]); out.push([x, y, w[1], -w[0], true]); continue; }
-    const s = sign(turn), cx = x - u[0] * t - s * r * u[1], cy = y - u[1] * t + s * r * u[0], steps = Math.ceil(abs(turn) / (r < 0.009 ? 1.6 : r < 0.03 ? 0.8 : 0.45));
+    const s = sign(turn), cx = x - u[0] * t - s * r * u[1], cy = y - u[1] * t + s * r * u[0], steps = Math.ceil(abs(turn) / (r < 0.015 ? 1.6 : r < 0.03 ? 0.8 : 0.45));
     for (let k = 0; k <= steps; k++) {
       const f = (turn * k) / steps, nx = u[1] * cos(f) + u[0] * sin(f), ny = -u[0] * cos(f) + u[1] * sin(f);
       out.push([cx + s * r * nx, cy + s * r * ny, nx, ny]);
@@ -109,12 +109,12 @@ const mirrored = (g) => { const m = g.clone().applyMatrix4(new T.Matrix4().makeS
 const range = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 // A seam: a round-shouldered groove, `d` away from its middle. The shoulders stand up a hair and catch the light.
 const seam = (d, w, deep) => { const q = abs(d) / w; return -deep * exp(-pow(q / 0.68, 4)) + deep * 0.13 * exp(-pow((q - 1.55) / 0.5, 2)); };
-const ACROSS = [-2.5, -1.6, -1.1, -0.8, -0.45, 0, 0.45, 0.8, 1.1, 1.6, 2.5];
+const ACROSS = [-2.5, -1.55, -1.0, -0.65, 0, 0.65, 1.0, 1.55, 2.5];
 
 // ---- bolts
 // A pan-head cross screw on its washer, looking up. The cross is cut in: its walls slope down to a pointed floor.
 export function bolt(r = 0.07, washer = true) {
-  const parts = [], N = 24;
+  const parts = [], N = 24, small = r < 0.04;
   if (washer) parts.push(turned([[r * 1.24, -r * 0.3], [r * 1.24, r * 0.05, r * 0.12], [r * 0.95, r * 0.05]], N));
   // Six points a quarter: tip, corner of the tip, flank, inner corner and back out.
   const cross = Array.from({ length: N }, (_, i) => {
@@ -134,12 +134,13 @@ export function bolt(r = 0.07, washer = true) {
   };
   const cut = (s, y) => cross.map(([x, z]) => [x * s * r, y ?? top(s * hypot(x, z)), z * s * r]),
     disc = (q, y = top(q)) => round.map(([x, z]) => [x * q * r, y, z * q * r]);
-  parts.push(loft([cut(0.02, -r * 0.0), cut(0.62, r * 0.07)]), loft([cut(0.62, r * 0.07), cut(0.96, r * 0.31)]), loft([cut(0.96, r * 0.31), cut(1.04)]));
+  // A small one is cut in one slope.
+  parts.push(...(small ? [loft([cut(0.02, 0), cut(1.04)])] : [loft([cut(0.02, 0), cut(0.62, r * 0.07)]), loft([cut(0.62, r * 0.07), cut(0.96, r * 0.31)]), loft([cut(0.96, r * 0.31), cut(1.04)])]));
   parts.push(loft([cut(1.04), disc(0.86)]));
   // The bevelled rim, then straight down.
   parts.push(turned([[r, r * 0.04], [r, r * 0.2, r * 0.13], [r * 0.86, top(0.86)]], N));
   // The cut itself is marked as deep, so that paint can fill it with dirt.
-  return merge(parts.map((g, i) => { const pit = i === (washer ? 1 : 0) || i === (washer ? 2 : 1); return g.setAttribute('pit', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(pit ? 1 : 0), 1)); }));
+  return merge(parts.map((g, i) => { const pit = i === +washer || (!small && i === 1 + washer); return g.setAttribute('pit', new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(pit ? 1 : 0), 1)); }));
 }
 const merge = (list) => mergeGeometries(list);
 const screw = (at, up, r, spin = 0, washer) => bolt(r, washer).applyMatrix4(stand(at, up, spin));
@@ -159,7 +160,7 @@ function makeSkull() {
   const cols = [], wide = (lat) => 1 / (max(0.1, cos(lat * RAD)) * RAD), at = (d) => d * W;
   const put = (s) => ACROSS.forEach((d) => cols.push([s, at(d)]));
   const fill = (s, n) => { for (let i = 1; i < n; i++) cols.push([s + i / n, 0]); };
-  put(0); fill(0, 9); put(1); fill(1, 20); put(2); fill(2, 9);
+  put(0); fill(0, 9); put(1); fill(1, 19); put(2); fill(2, 9);
   const lon = (c, lat) => {
     const [s, d] = c, line = [-180, -side(lat), side(lat), 180], i = min(2, Math.floor(s)), f = s - i, k = wide(lat), edge = 2.5 * W * k;
     return f ? mix(line[i] + edge, line[i + 1] - edge, f) : line[i] + d * k;
@@ -185,12 +186,26 @@ function makeSkull() {
   for (let j = 0; j < lats.length - 1; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n, q = j * n; tri.push(q + i, q + k, q + n + k, q + i, q + n + k, q + n + i); }
   return solid(pos, nor, tri, (P, i) => hypot(P[i], P[i + 2]) > 0.42 || P[i + 1] > 0);
 }
+// Skin that lies under the eyes, deep under the brow plate, under the ears or the horn's disc in every mood. It is part of his solid shape, but nobody draws it (rig.js).
+function covered(x, y, z) {
+  if (z < 0 && hypot(x, y) < 0.58) return hypot(x / E[0], y / E[1], z / E[2]) < 1.02;
+  const lon = abs(atan2(x / E[0], z / E[2])) / RAD, lat = atan2(y / E[1], hypot(x / E[0], z / E[2])) / RAD;
+  return (lat > 45 && lat < 74 && lon < 70) || hypot((lon - 34) / 25, (lat + 2) / 23) < 1 || (hypot(x / E[0], y / E[1], z / E[2]) < 1.015 && abs(lon - EAR.lon) < 7 && abs(lat - EAR.lat) < 9.5);
+}
+// Where the toe cap ends, by degrees from its middle.
+const lip = (a) => { const up = max(0, sin(a)); return 95 - 14 * up * up + 13 * cos(a) + 8 * exp(-pow((a > PI ? a - TAU : a) - 0.2, 2) / 0.12); };
+// The neck of a boot stands inside the ring of its ankle; its front lies under the toe cap.
+const inBoot = (side) => (x, y, z) => {
+  const a = (x * side - TOE[0]) / TOER[0], b = (y - TOE[1]) / TOER[1], c = (z - TOE[2]) / TOER[2];
+  if (hypot(a, b, c) < 0.99 && atan2(hypot(a, b), c) < (lip(atan2(b, a)) - 12) * RAD) return true;
+  const v = V(x * side, y, z).sub(ANKLE.at), h = v.dot(ANKLE.up); return h > -0.235 && v.addScaledVector(ANKLE.up, -h).length() < 0.27;
+};
 export const EAR = { lon: SEAM, lat: -16 };
 // A thick shield, even on both sides of the seam: wide shoulders, a rolled bevel and a shallow dish for the bolt.
 function makeEar(d) {
   // How far out, how high.
   const line = outline([[1.0, -0.03], [1.0, 0.036, 0.02], [0.9, 0.064, 0.045], [0.78, 0.054, 0.05], [0.46, 0.046]].map(([x, y, r]) => [x * 0.232, y, r])),
-    A = 40, pos = [], nor = [], tri = [], p = V(), at = (a, r, h, v) => {
+    A = 36, pos = [], nor = [], tri = [], p = V(), at = (a, r, h, v) => {
     const c = cos(a), s = sin(a), k = pow(pow(abs(c), 3.2) + pow(abs(s), 3.2), -1 / 3.2), y = r * k * s, x = r * k * c * (0.88 + 0.3 * y);
     return onHead(d * (EAR.lon + x / 0.96 / RAD), EAR.lat + y / 0.92 / RAD, h, v);
   };
@@ -238,7 +253,7 @@ function makeBowl() {
     const f = (r + o) / max(r, 1e-6);
     return v.set(sin(l * RAD) * r * f, y + (o * y) / 0.9, cos(l * RAD) * r * f);
   };
-  const h = 0.013, rows = [0.002, ...range(0.1, split - h * 2, 12), split - h, split], band = [split, split + h, split + h * 2, ...range(split + 0.045, top - 0.06, 3), top - 0.045, top - 0.03, top - 0.015, top];
+  const h = 0.013, rows = [0.002, ...range(0.12, split - h, 10), split], band = [split, split + h, ...range(split + 0.03, top - 0.05, 3), top - 0.032, top - 0.016, top];
   const make = (vs) => patch(us, vs, at, { loop: true, inside: V(0, 0.02, 0), e: 4e-3 });
   return { enamel: make(rows), band: make(band) };
 }
@@ -268,10 +283,9 @@ function makeBoot() {
   }
   const back = solid(pos, nor, tri, keep);
   // Toe cap: a second shell that laps over the instep and ends in a thick rolled lip.
-  const lip = (a) => { const up = max(0, sin(a)); return 95 - 14 * up * up + 13 * cos(a) + 8 * exp(-pow((a > PI ? a - TAU : a) - 0.2, 2) / 0.12); },
-    T0 = 0.03, q = V();
+  const T0 = 0.03, q = V();
   const roll = [[0.965, T0], [0.982, T0 * 0.97], [0.992, T0 * 0.8], [0.998, T0 * 0.45], [1.0, 0], [1.0, -0.03]];
-  const spots = [...range(0, 0.88, 9).map((t) => [t, T0 * (0.35 + 0.65 * ease(0.1, 0.8, t))]), [0.93, T0], ...roll];
+  const spots = [...range(0, 0.88, 8).map((t) => [t, T0 * (0.35 + 0.65 * ease(0.1, 0.8, t))]), [0.93, T0], ...roll];
   const shell = (a, s, v) => {
     const i = clamp(Math.floor(s), 0, spots.length - 2), f = s - i, t = mix(spots[i][0], spots[i + 1][0], f), o = mix(spots[i][1], spots[i + 1][1], f), th = t * lip(a) * RAD;
     v.set(TOE[0] + sin(th) * cos(a) * (TOER[0] + o), TOE[1] + sin(th) * sin(a) * (TOER[1] + o), TOE[2] + cos(th) * (TOER[2] + o));
@@ -281,7 +295,7 @@ function makeBoot() {
     return v;
   };
   const cap = patch(range(0, TAU, 40).slice(0, -1), spots.map((_, i) => i), shell, { loop: true, inside: V(TOE[0], TOE[1], TOE[2] + 0.25), keep, e: 0.02 });
-  const boss = turned([[0.125, -0.05], [0.122, 0.018, 0.018], [0.1, 0.019, 0.008], [0.092, 0.008, 0.006], [0, 0.008]], 28).applyMatrix4(stand(PAD.at, PAD.up));
+  const boss = turned([[0.125, -0.05], [0.122, 0.018, 0.014], [0.1, 0.019], [0.092, 0.008], [0, 0.008]], 28).applyMatrix4(stand(PAD.at, PAD.up));
   // Sole: a rounded slab. A step at the top leaves a dark gap around the shoe; below, a rim around the tread.
   const SX = 0.458, SZ = 0.55, SQ = 2.45, oval = (a) => { const s = sin(a), c = cos(a); return [SX * sign(s) * pow(abs(s), 2 / SQ), 0.05 + SZ * sign(c) * pow(abs(c), 2 / SQ)]; };
   const slab = (path, n) => {
@@ -295,7 +309,7 @@ function makeBoot() {
     });
     return solid(pos, nor, tri);
   };
-  const side = slab([[-0.075, 0.03], [-0.07, 0.0, 0.006], [-0.018, 0.0, 0.03], [0.0, 0.05, 0.05], [0.0, 0.092, 0.003], [-0.0095, 0.1005, 0.004], [0.0, 0.109, 0.003], [-0.002, 0.148, 0.022], [-0.04, 0.148, 0.01], [-0.046, 0.128, 0.004], [-0.1, 0.128]], 42);
+  const side = slab([[-0.075, 0.03], [-0.07, 0.0], [-0.018, 0.0, 0.03], [0.0, 0.05, 0.05], [0.0, 0.092], [-0.0095, 0.1005], [0.0, 0.109], [-0.002, 0.148, 0.022], [-0.04, 0.148, 0.01], [-0.046, 0.128], [-0.1, 0.128]], 42);
   // Tread: four bars cut across a sunk panel.
   const zs = [], bars = [-0.32, -0.08, 0.16, 0.4];
   for (const b of bars) for (const d of [-1.5, -0.7, 0.7, 1.5]) zs.push(b + d * 0.016);
@@ -311,7 +325,7 @@ function makeBoot() {
 function makeAnkle() {
   const K = ANKLE.r / 0.338, m = stand(ANKLE.at, ANKLE.up).multiply(new T.Matrix4().makeTranslation(0, -ANKLE.high, 0)), { portal, ...g } = makeCuff(ANKLE.r, { screws: [1.15, 1.15 + PI], round: 36 });
   // A soft ring, half sunk into the shaft of the boot; and a floor under the light.
-  g.enamel = turned([[0.302, -0.122], [0.358, -0.122, 0.055], [0.358, -0.01, 0.055], [0.302, -0.01]].map((c) => c.map((x) => x * K)), 42);
+  g.enamel = turned([[0.302, -0.122], [0.358, -0.122, 0.055], [0.358, -0.01, 0.055], [0.302, -0.01]].map((c) => c.map((x) => x * K)), 40);
   g.hole = turned([[0.216, portal.y - 0.075], [0, portal.y - 0.075]], 24);
   for (const k in g) g[k].applyMatrix4(m);
   g.steel.attributes.axisdir.transformDirection(m); g.steel.deleteAttribute('tangent');
@@ -321,7 +335,8 @@ function makeAnkle() {
 // ---- spring
 // Two closed turns at the ends, ground flat where they meet their seats, and three open ones between.
 function makeCoil() {
-  const RINGS = 174, SIDES = 16, TURNS = 5, SHUT = 0.95, WIDE = 0.35, THICK = 0.045, LONG = REST.head + SEAT.head - REST.bowl - SEAT.bowl, RISE = 0.0905, row = SIDES + 1, count = (RINGS + 1) * row;
+  const RINGS = 160, SIDES = 12, NEAR = 35, // rings that may touch a seat
+     TURNS = 5, SHUT = 0.95, WIDE = 0.35, THICK = 0.045, LONG = REST.head + SEAT.head - REST.bowl - SEAT.bowl, RISE = 0.0905, row = SIDES + 1, count = (RINGS + 1) * row;
   const g = new T.BufferGeometry(), P = new Float32Array(count * 3), N = new Float32Array(count * 3), rest = new Float32Array(count * 3), along = new Float32Array(count * 2), tri = [];
   const A = new Float32Array(RINGS + 1), B = new Float32Array(RINGS + 1), C = new Float32Array(RINGS + 1), S = new Float32Array(RINGS + 1), KC = new Float32Array(row), KS = new Float32Array(row);
   // The first two and last two rings close the wire: a flat end with a small chamfer.
@@ -383,7 +398,7 @@ function makeCoil() {
         const n = (i * row + k) * 3, a = KC[k], b = KS[k], x = ex.x * a + ez.x * b, y = ex.y * a + ez.y * b, z = ex.z * a + ez.z * b;
         P[n] = c.x + x * r; P[n + 1] = c.y + y * r; P[n + 2] = c.z + z * r;
         if (end) { N[n] = tg.x * end; N[n + 1] = tg.y * end; N[n + 2] = tg.z * end; } else { N[n] = x; N[n + 1] = y; N[n + 2] = z; }
-        if (i < 38) flat(n, from, upA); else if (i > RINGS - 38) { u.copy(upB).negate(); flat(n, to, u); }
+        if (i < NEAR) flat(n, from, upA); else if (i > RINGS - NEAR) { u.copy(upB).negate(); flat(n, to, u); }
       }
     }
     for (const c of copies) {
@@ -424,9 +439,10 @@ export function makeBody() {
     return g;
   }
   // Head: the shell, the ear shields, and a neck ring that holds the spring's upper collar.
-  const neck = turned([[0.435, -0.76], [0.449, -0.848, 0.006], [0.484, -0.843, 0.022], [0.489, -0.80, 0.03], [0.58, -0.72]], 48);
+  const neck = turned([[0.435, -0.76], [0.449, -0.848], [0.484, -0.843, 0.022], [0.489, -0.80, 0.03], [0.58, -0.72]], 44);
   add('head', 'vinyl', 'skull', merge([makeSkull(), makeEar(1), makeEar(-1), neck]), 0, 5, 45);
-  const ring = (y, s) => { const l = [[0.451, y - s * 0.09], [0.452, y + s * 0.008, 0.004], [0.442, y + s * 0.014, 0.002], [0.442, y + s * 0.02, 0.002], [0.453, y + s * 0.026, 0.005], [0.453, y + s * 0.07, 0.012], [0.421, y + s * 0.07, 0.01], [0.406, y + s * 0.05, 0.005], [0.404, y, 0.012], [0.25, y, 0.008], [0.246, y - s * 0.05]]; return s > 0 ? l : l.reverse(); };
+  parts.at(-1).covered = covered;
+  const ring = (y, s) => { const l = [[0.451, y - s * 0.09], [0.452, y + s * 0.008], [0.442, y + s * 0.014], [0.442, y + s * 0.02], [0.453, y + s * 0.026, 0.005], [0.453, y + s * 0.07, 0.012], [0.421, y + s * 0.07, 0.01], [0.406, y + s * 0.05], [0.404, y, 0.012], [0.25, y], [0.246, y - s * 0.05]]; return s > 0 ? l : l.reverse(); };
   add('head', 'steel', 'neck collar', spun(turned(ring(SEAT.head, -1), 40)), 0, 8, 90);
   const square = (lon, lat) => { const p = onHead(lon, lat); return V(p.x / E[0] ** 2, p.y / E[1] ** 2, p.z / E[2] ** 2); }, ear = screw(onHead(EAR.lon, EAR.lat, 0.046), square(EAR.lon, EAR.lat), 0.086, 0.2);
   add('head', 'chrome', 'head bolts', merge([
@@ -439,11 +455,11 @@ export function makeBody() {
   // Bowl, its black lid, and the collar the spring stands in.
   add('body', 'enamel', 'bowl', bowl.enamel, 0, 5, 45);
   add('body', 'band', 'band', bowl.band, 0, 5, 45);
-  add('body', 'vinyl', 'lid', merge([turned([[0.5, -0.075], [0.54, -0.062, 0.006], [0.551, -0.054, 0.008], [0.55, 0.014, 0.018], [0.474, 0.02, 0.008], [0.464, 0.002, 0.005], [0.44, 0.002]], 56), turned([[0.215, -0.06], [0.2, 0.05, 0.045], [0, 0.075]], 20)]), 0, 8, 60);
+  add('body', 'vinyl', 'lid', merge([turned([[0.5, -0.075], [0.54, -0.062], [0.551, -0.054, 0.008], [0.55, 0.014, 0.018], [0.474, 0.02, 0.008], [0.464, 0.002], [0.44, 0.002]], 52), turned([[0.215, -0.06], [0.2, 0.05, 0.045], [0, 0.075]], 20)]), 0, 8, 60);
   add('body', 'steel', 'bowl collar', spun(turned(ring(SEAT.bowl, 1), 40)), 0, 8, 90);
   add('body', 'dark', 'bowl hole', turned([[0.25, -0.05], [0, -0.05]], 24), 0, null);
   // Underneath, the emitter that rides on the force of the ankles: a steel ring let into the bowl, open to the floor.
-  add('body', 'steel', 'emitter', spun(turned([[0.118, -0.44], [0.118, -0.496, 0.005], [0.131, -0.513, 0.006], [0.168, -0.511, 0.012], [0.19, -0.47]], 36)), 0, 30, 120);
+  add('body', 'steel', 'emitter', spun(turned([[0.118, -0.44], [0.118, -0.496], [0.131, -0.513, 0.006], [0.168, -0.511, 0.012], [0.19, -0.47]], 36)), 0, 30, 120);
   const jet = makePortal(0.119, { seed: 0.5, wall: 0.22, rise: 0.9 }); jet.position.y = -0.485; jet.rotation.x = PI; parts.push({ node: 'body', name: 'portal', mesh: jet });
   const [bp, bu] = onBowl(180, LOW);
   bp.addScaledVector(bu, 0.006);
@@ -451,7 +467,7 @@ export function makeBody() {
   add('body', 'chrome', 'bowl bolt', screw(bp, bu, 0.074, 0.12), 0, 12, 90);
   add('body', 'chrome', 'hip screws', merge([-1, 1].map((d) => { const [p, u] = onBowl(d * HIP, LOW); return screw(p.addScaledVector(u, -0.004), u, 0.056, 0.5 * d); })), 0, 12, 90);
 
-  for (const side of [-1, 1]) for (const [kind, name, lo, hi] of [['vinyl', 'boot', 5, 45], ['rubber', 'sole', 8, 50], ['chrome', 'boot bolt', 12, 90]]) add('boot', kind, name, side > 0 ? left[kind].clone() : mirrored(left[kind]), side, lo, hi);
+  for (const side of [-1, 1]) for (const [kind, name, lo, hi] of [['vinyl', 'boot', 5, 45], ['rubber', 'sole', 8, 50], ['chrome', 'boot bolt', 12, 90]]) { add('boot', kind, name, side > 0 ? left[kind].clone() : mirrored(left[kind]), side, lo, hi); if (name === 'boot') parts.at(-1).covered = inBoot(side); }
   const ankle = makeAnkle();
   for (const side of [-1, 1]) {
     for (const [key, kind, name] of [['steel', 'steel', 'ankle cuff'], ['chrome', 'chrome', 'ankle screws'], ['dark', 'dark', 'ankle slots'], ['enamel', 'enamel', 'ankle ring'], ['hole', 'dark', 'ankle hole']]) {

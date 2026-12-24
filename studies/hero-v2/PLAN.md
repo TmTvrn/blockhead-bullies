@@ -44,7 +44,7 @@ No commits: the lead commits.
 | hands | `hands.js`, `portal.js`, `bench/hands.js`, `bench/portal.js` | portals, cuff shape, fist, cloth folds |
 | horn | `horn.js`, `acting.js`, `bench/horn.js`, `bench/acting.js` | horn rests on his head, round disc, four bolts, no part cuts into another |
 | mouth | `face.js`, `bench/face.js` | a mouth that looks right in every mood |
-| soft | `skin/soft.js`, `skin/history.js`, `skin/scars.js` | rough black, cloth, many small marks |
+| soft | `skin/soft.js`, `skin/history.js`, `skin/scars.js` | rough black, white boxing-glove leather, many small marks |
 | metal | `skin/metal.js`, `room.js`, `skin/bake.js`, `skin/unfold.js` | cuffs, spring and screws as real metal; sheet and light quality |
 | lead | everything else | `material.js`, `rig.js`, `fields.js`, `hero.js`, `main.js`, `sparks.js`, assembly |
 

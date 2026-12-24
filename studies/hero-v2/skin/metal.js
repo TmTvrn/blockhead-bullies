@@ -54,7 +54,7 @@ Skin metals(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float se
 // Fade everything out with distance (fwidth) so it never shimmers.
 export const LIVE = {
   head: `vec3 getIBLRadiance(const in vec3 viewDir,const in vec3 normal,const in float roughness);
-    float mLine;
+    float mLine=0.;
     float mHash(vec2 p){vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float mNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mHash(i),mHash(i+vec2(1,0)),f.x),mix(mHash(i+vec2(0,1)),mHash(i+1.),f.x),f.y);}
     // Straight hairlines, one per cell, seen only from close by.
@@ -62,7 +62,9 @@ export const LIVE = {
       best.x=max(best.x,smoothstep(.035,.008,abs(dot(d,vec2(-u.y,u.x))))*smoothstep(.7*r+.1,.05,abs(dot(d,u)))*(.3+.7*r));}return best.x;}
     // Brushed metal smears what it mirrors across its lines: five looks into the room, fanned out that way.
     vec3 brushed(vec3 v,vec3 n,float r,vec3 along,float k){vec3 t=normalize(cross(along,n));float w=k*.42;
-      if(w<.02)return getIBLRadiance(v,n,r);
+      // One look with a wider blur on weak machines, three in the middle.
+      if(w<.02||uFine<.5)return getIBLRadiance(v,n,min(r+w*.30,1.));
+      if(uFine<1.5)return getIBLRadiance(v,n,r+.02)*.40+(getIBLRadiance(v,normalize(n+t*w*.68),r+.04)+getIBLRadiance(v,normalize(n-t*w*.68),r+.04))*.30;
       vec3 s=getIBLRadiance(v,n,r)*.30;s+=(getIBLRadiance(v,normalize(n+t*w*.42),r)+getIBLRadiance(v,normalize(n-t*w*.42),r))*.23;
       return s+(getIBLRadiance(v,normalize(n+t*w),r+.04)+getIBLRadiance(v,normalize(n-t*w),r+.04))*.12;}`,
   paint: `mLine=0.;{float far=fwidth(vAt.x)+fwidth(vAt.y)+fwidth(vAt.z);
@@ -71,7 +73,7 @@ export const LIVE = {
         float w=min(fwidth(across),.1),a=smoothstep(.55,.2,w*260.),b=smoothstep(.55,.2,w*640.);
         mLine=(mNoise(vec2(across*260.,turn*9.))-.5)*a+(mNoise(vec2(across*640.,turn*22.+3.))-.5)*.8*b;
         float h=smoothstep(.006,.002,far);if(h>0.)mLine-=mHair(vec2(turn,across)*16.)*h*1.1;
-        if(what>6.5)mLine*=.8;mLine*=smoothstep(.10,.5,gOrm.b)*smoothstep(.0,.45,texture2D(tBrush,vMapUv).b);
+        if(what>6.5)mLine*=.8;mLine*=smoothstep(.10,.5,gOrm.b)*smoothstep(.0,.45,gBrush);
         gOrm.g=clamp(gOrm.g-mLine*.20,.08,1.);c0.rgb*=1.+mLine*.16;}}`,
   bump: `if(mLine!=0.)normal=normalize(normal+normalize(cross(vAxis,normal))*mLine*.15);
     // Where the relief is finer than the picture, roughness takes over, so that nothing sparkles.

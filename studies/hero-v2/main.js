@@ -9,19 +9,24 @@ import { makeActing } from './acting.js';
 import { makeProps } from './props.js';
 import { makeSparks } from './sparks.js';
 const { sin, cos, min, max, hypot, exp, PI, abs } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search);
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches && !q.has('still'), weak = matchMedia('(pointer:coarse)').matches, size = +(q.get('size') ?? (weak ? 1024 : 2048));
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches && !q.has('still'), weak = matchMedia('(pointer:coarse)').matches;
+// ?quality=low|medium|high fixes the look. Without it he starts high (medium on a phone) and steps down by measured time per picture.
+const LEVELS = { low: { fine: 0, shadow: 1024, size: 1024, anisotropy: 2, pixel: 1 }, medium: { fine: 1, shadow: 1024, size: weak ? 1024 : 2048, anisotropy: 4, pixel: 1.5 }, high: { fine: 2, shadow: 2048, size: 2048, anisotropy: 8, pixel: 2 } }, STEPS = ['low', 'medium', 'high'],
+  asked = STEPS.includes(q.get('quality')) ? q.get('quality') : null, first = asked ?? (weak ? 'medium' : 'high'), { anisotropy } = LEVELS[first], size = +(q.get('size') ?? LEVELS[first].size);
 const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('still') }), scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 0.05, 200);
 document.body.prepend(renderer.domElement);
-function start() {
-  const room = makeRoom(renderer, scene), hero = build(renderer, { size, rays: q.has('still') ? 24 : 64 }), { rig, skin } = hero, place = makePlace(), moves = makeMoves(place, calm), acting = makeActing(rig, calm), props = makeProps(place), sparks = makeSparks(calm), { me } = moves;
+async function start() {
+  const room = makeRoom(renderer, scene), hero = build(renderer, { size, anisotropy, rays: q.has('still') ? 24 : 64 }), { rig, skin } = hero, place = makePlace(), moves = makeMoves(place, calm), acting = makeActing(rig, calm), props = makeProps(place), sparks = makeSparks(calm), { me } = moves;
   scene.add(sparks.root, rig.nodes.root, props.root, ...hero.under);
   props.root.visible = false; sparks.watch(moves.events, camera);
   for (const [name, k] of [['hit', 0.5], ['clap', 1], ['catch', 0.7], ['handup', 1], ['jump', 0.6], ['land', 0.7], ['sling', 1]]) moves.events.on(name, () => hero.surge(k));
   // The pointer's camera, in metres. `k` glides from the photo stand to the original's follow camera.
   const view = { yaw: 0.42, pitch: 0.06, far: 6.4, y: 1.0, k: 0, dyaw: 0, dpitch: 0, spin: false }, at = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3();
-  let playing = false, hurting = false, pixel = min(devicePixelRatio, 2);
+  let playing = false, hurting = false, pixel = min(devicePixelRatio, 2), level = first;
   const fit = () => { renderer.setPixelRatio(pixel); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); sparks.size(innerHeight * pixel); };
   addEventListener('resize', fit); fit();
+  const quality = (name) => { const l = LEVELS[(level = name)]; hero.fine(l.fine); room.shadow(l.shadow); pixel = min(devicePixelRatio, l.pixel); fit(); };
+  quality(first);
   const orbit = (o, y, p, f) => o.set(sin(y) * cos(p), sin(p), cos(y) * cos(p)).multiplyScalar(f);
   function look(dt) {
     if (view.spin && !drag) view.yaw += dt * 0.55;
@@ -115,22 +120,38 @@ function start() {
   $('map').append(...MAPS.map((n, i) => new Option(n, i))); $('map').onchange = (e) => { skin.paint.shared.uShow.value = +e.target.value; e.target.blur(); };
   $('room').onchange = (e) => { room.set(e.target.value); e.target.blur(); }; $('eyes').oninput = (e) => hero.eyes(e.target.value);
   // ---- time
+  const palms = [rig.nodes.handR, rig.nodes.handL];
   function step(dt) {
     if (playing) { steer(); moves.tick(dt, want); acting.tick(me, dt); acting.pose(me); props.tick(); } else acting.idle(dt);
     look(dt); flash *= exp(-14 * dt); skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.10);
-    hero.floor = playing ? me.groundY : 0; me.fists.forEach((f, i) => { const v = hero.rig.hands[i].portal.push; v.value += ((playing && f.away ? 1 : 0) - v.value) * Math.min(1, dt * 12); }); hero.rig.cushion = Math.max(0, acting.cushion - 0.3) * 1.4; hero.tick(dt, camera); sparks.tick(dt, me, [rig.nodes.handR, rig.nodes.handL], rig.nodes.body, playing);
+    hero.floor = playing ? me.groundY : 0; for (let i = 0; i < 2; i++) { const v = hero.rig.hands[i].portal.push; v.value += ((playing && me.fists[i].away ? 1 : 0) - v.value) * min(1, dt * 12); } hero.rig.cushion = Math.max(0, acting.cushion - 0.3) * 1.4; hero.tick(dt, camera); sparks.tick(dt, me, palms, rig.nodes.body, playing);
   }
   const draw = () => renderer.render(scene, camera);
-  window.go = { T, renderer, scene, camera, room, hero, rig, skin, moves, me, place, acting, view, play, strike, step, draw, info: renderer.info, set: (o) => Object.assign(view, o),
+  window.go = { T, renderer, scene, camera, room, hero, rig, skin, moves, me, place, acting, view, play, strike, step, draw, quality, get level() { return level; }, info: renderer.info, set: (o) => Object.assign(view, o),
     run(sec, f) { for (let i = 0; i < sec * 60; i++) { f?.(i / 60); step(1 / 60); } }, shot() { step(1e-4); draw(); return renderer.domElement.toDataURL('image/png'); } };
-  step(1 / 60); draw();
+  step(1 / 60);
+  // The card builds its programs while the page stays awake.
+  if (!q.has('still')) await renderer.compileAsync(scene, camera);
+  draw();
   if (q.has('still')) return;
-  // A slow machine gets fewer pixels, never fewer frames.
-  let last = performance.now(), slow = 0;
+  // Watches a second and a half at a time. Too slow: one step down, then fewer pixels. If a step gained nothing, the card was not
+  // the reason (a slow screen, a busy processor), so it is taken back. Then it stays; the first play is looked at once more.
+  const N = 90, times = new Float32Array(N);
+  let last = performance.now(), n = -40, was = 0, undo = null, done = !!asked, played = false;
+  const judge = () => {
+    times.sort(); const t = times[N >> 1]; n = -20;
+    if (undo && t > was * 0.92 && t < 0.036) { undo(); undo = null; done = true; return; }
+    undo = null; was = t;
+    if (t < 0.0205) { done = true; return; }
+    const at = STEPS.indexOf(level), old = level, px = pixel;
+    if (at > 0) { quality(STEPS[at - 1]); undo = () => quality(old); }
+    else if (pixel > 0.6) { pixel = max(0.6, pixel * 0.8); fit(); undo = () => { pixel = px; fit(); }; }
+    else done = true;
+  };
   renderer.setAnimationLoop((now) => {
     const raw = (now - last) / 1000, dt = min(0.05, raw); last = now; step(dt); draw();
-    if (raw < 0.5) slow = slow * 0.96 + raw * 0.04;
-    if (slow > 0.024 && pixel > 0.6) { pixel = max(0.6, pixel * 0.85); slow = 0.012; fit(); }
+    if (playing && !played) { played = true; if (!asked) { done = false; undo = null; n = -90; } }
+    if (!done && raw < 0.5) { if (n >= 0) times[n] = raw; if (++n === N) judge(); }
   });
 }
-requestAnimationFrame(() => setTimeout(() => { try { start(); document.body.classList.add('ready'); } catch (e) { $('wait').textContent = 'He could not be built: ' + e.message; console.error(e); } }, 30));
+requestAnimationFrame(() => setTimeout(async () => { try { await start(); document.body.classList.add('ready'); } catch (e) { $('wait').textContent = 'He could not be built: ' + e.message; console.error(e); } }, 30));

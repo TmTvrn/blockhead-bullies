@@ -23,7 +23,7 @@ export function headGap(p, n) {
 }
 
 // ---- the bend
-const K = 8, RINGS = 42, SIDES = 32, STEP = 1 / 240;
+const K = 8, RINGS = 42, SIDES = 26, STEP = 1 / 240;
 const curve = (p) => new T.CatmullRomCurve3(p.map((q) => V(...q)), false, 'centripetal').getSpacedPoints(K - 1);
 // Upright as on the sheet, and blown back: up out of the plate, a dip, and a tip that curls up again (scenes A and C).
 const LINE = curve([[0, 0, -0.68], [-0.02, 0.02, -1.0], [-0.2, 0.2, -1.25], [-0.58, 0.66, -1.21], [-0.87, 1.13, -1.06], [-1.06, 1.68, -0.96], [-0.98, 2.27, -0.74]]),
@@ -90,7 +90,7 @@ const CUTS = [[1.05, 0.5, 1.5, 0.585, 0.0035, 0.5], [1.12, 0.475, 1.42, 0.535, 0
   NICKS = [[1.57, 0.66, 0.02], [4.71, 0.44, 0.017]],
   g1 = (x) => Number(x).toFixed(4);
 const INSIDE = `
-  uniform highp sampler3D uNoise;uniform float uTime,uCharge,uFlare,uGlow,uKeel;
+  uniform highp sampler3D uNoise;uniform float uTime,uCharge,uFlare,uGlow,uKeel;uniform int uSteps;
   varying vec4 vHorn;varying vec3 vW,vD,vG,vHead;varying float vWide;
   // A scratch thins out at both ends. Gives the way to its middle, and how strongly it is felt.
   vec3 stroke(vec2 p,vec2 a,vec2 b,float w){vec2 u=b-a,q=p-a;float t=clamp(dot(q,u)/dot(u,u),0.,1.);q-=u*t;float l=length(q),k=w*(.35+.65*sin(t*3.14));return vec3(q/max(k,l+1e-4),smoothstep(1.,.2,l/max(max(k,1e-4),fwidth(l))));}
@@ -120,8 +120,8 @@ const INSIDE = `
     #else
     vec3 behind=vec3(0.);
     #endif
-    float dt=chord/7.;
-    for(int i=0;i<7;i++){
+    float dt=chord/float(uSteps);
+    for(int i=0;i<uSteps;i++){
       vec3 q=q0+d*(dt*(float(i)+.5));float s=clamp(q.z,0.,1.),rr=dot(q.xy,q.xy);
       vec3 m=textureLod(uNoise,vec3(q.xy*.34+vec2(.12*sin(s*5.-push*9.),.5),s*.42-push),0.).rgb;
       vec3 l2=textureLod(uNoise,vec3(q.xy*.85+vec2(.10*sin(s*6.-push*12.),.2),s*.30-push*1.6),0.).rgb;
@@ -227,10 +227,10 @@ function skinGeometry(rings, sides) {
 // Turned on a lathe around -z, so it is a true circle from behind and its flat face is even all around.
 function plate() {
   // Across: from inside the skull up the wall, a round bevel, the flat, then down into the seat of the horn.
-  const cut = [[DISC, -0.12], [DISC, -0.002], [DISC - 0.003, 0.008], [DISC - 0.011, 0.016], [DISC - 0.024, 0.02], [DISC - 0.04, 0.02], [0.54, 0.02], [RING, 0.02], [0.42, 0.02], [0.37, 0.02], [SEAT + 0.05, 0.02], [SEAT + 0.03, 0.017], [SEAT + 0.014, 0.008], [SEAT, -0.012], [SEAT - 0.004, -0.032], [SEAT - 0.014, -0.042], [0.12, -0.042], [0, -0.042]],
-    N = 72, pos = [], index = [];
+  const cut = [[DISC, -0.12], [DISC, -0.002], [DISC - 0.003, 0.008], [DISC - 0.012, 0.016], [DISC - 0.026, 0.02], [DISC - 0.044, 0.02], [0.46, 0.02], [SEAT + 0.05, 0.02], [SEAT + 0.03, 0.017], [SEAT + 0.014, 0.008], [SEAT, -0.012], [SEAT - 0.004, -0.032], [SEAT - 0.014, -0.042], [SEAT - 0.04, -0.042]],
+    N = 64, pos = [], index = [];
   for (const [r, off] of cut) for (let i = 0; i < N; i++) { const a = (i / N) * 2 * PI; pos.push(-r * cos(a), r * sin(a), -FACE(r) - off); }
-  for (let j = 0; j < cut.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + ((i + 1) % N), c = a + N, d = b + N; index.push(a, b, c); if (j < cut.length - 2) index.push(b, d, c); }
+  for (let j = 0; j < cut.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + ((i + 1) % N), c = a + N, d = b + N; index.push(a, b, c); index.push(b, d, c); }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals();
   return edges(g, 5, 30);
@@ -243,7 +243,7 @@ function screw(at, up, s) {
   const cross = (a) => { const c = abs(cos(a)), q = abs(sin(a)); return min(L / max(c, q), w / max(min(c, q), 1e-6)); },
     dome = (r) => 0.30 + 0.15 * sqrt(max(0, 1 - r * r * 0.9)),
     // How far out (within the cross, then between it and the rim), and how high.
-    R = [[0.62, 0, -0.26], [0.9, 0, -0.2], [1, 0, -0.012], [1.07, 0.02, 0], [1, 0.5, 0], [0, 0.86, 0], [0, 0.95, -0.03], [0, 1, -0.1], [0, 1, -0.5]],
+    R = [[0.8, 0, -0.24], [1, 0, -0.012], [1.07, 0.02, 0], [1, 0.5, 0], [0, 0.88, 0], [0, 1, -0.1], [0, 1, -0.5]],
     pos = [0, 0.17, 0], index = [], N = A.length;
   for (const [k, out, dy] of R) for (const a of A) { const r = k ? mix(cross(a) * k, 0.9, out) : out; pos.push(r * cos(a), dome(min(r, 1)) + dy, -r * sin(a)); }
   for (let i = 0; i < N; i++) { const n = (i + 1) % N; index.push(0, 1 + i, 1 + n); for (let j = 0; j < R.length - 1; j++) { const a = 1 + j * N + i, b = 1 + j * N + n; index.push(a, a + N, b, b, a + N, b + N); } }
@@ -269,9 +269,9 @@ export const BOLTS = [0, 90, 180, 270];
 export const live = { spine: null };
 export function makeHorn() {
   const spine = Array.from({ length: RINGS + 1 }, () => new T.Vector4()), side = Array.from({ length: RINGS + 1 }, () => new T.Vector4()), press = Array.from({ length: RINGS + 1 }, () => new T.Vector4(0, 0, 1, 9)),
-    U = { uSpine: { value: spine }, uSide: { value: side }, uPress: { value: press }, uNoise: { value: noise() }, uTime: { value: 0 }, uCharge: { value: 0 }, uFlare: { value: 0 }, uGlow: { value: 1 }, uKeel: { value: -0.9 }, uAir: { value: 0.05 }, uHornAt: { value: new T.Vector4(0, 0.4, -1.3, 0.8) }, uHornGlow: { value: V() } },
+    U = { uSpine: { value: spine }, uSide: { value: side }, uPress: { value: press }, uNoise: { value: noise() }, uTime: { value: 0 }, uCharge: { value: 0 }, uFlare: { value: 0 }, uGlow: { value: 1 }, uKeel: { value: -0.9 }, uAir: { value: 0.05 }, uSteps: { value: 7 }, uHornAt: { value: new T.Vector4(0, 0.4, -1.3, 0.8) }, uHornGlow: { value: V() } },
     paint = resin(U), air = haloPaint(U),
-    mesh = new T.Mesh(skinGeometry(RINGS, SIDES), paint), halo = new T.Mesh(skinGeometry(18, 16), air);
+    mesh = new T.Mesh(skinGeometry(RINGS, SIDES), paint), halo = new T.Mesh(skinGeometry(14, 16), air);
   live.spine = spine;
   mesh.name = 'horn'; halo.name = 'horn-halo'; mesh.castShadow = true; halo.renderOrder = 2;
   const shade = (m) => { m.onBeforeCompile = (h) => { Object.assign(h.uniforms, U); h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\n' + WRAP.replace('uPuff;', 'uNil;').replace('uPuff*', '0.*')).replace('#include <begin_vertex>', 'vec3 transformed=hornAt();'); }; m.customProgramCacheKey = () => 'horn2shade' + m.type; return m; };

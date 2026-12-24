@@ -61,7 +61,9 @@ export function makeRoom(renderer, scene) {
   const floor = new T.Mesh(new T.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new T.ShadowMaterial());
   floor.receiveShadow = true; floor.name = 'floor';
   scene.add(key, key.target, rim, rim.target, floor);
-  const room = { key, rim, floor, span, name: '', raw: {},
+  const room = { key, rim, floor, span,
+    shadow(size) { const s = key.shadow; if (s.mapSize.x === size) return; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; },
+    name: '', raw: {},
     set(name) {
       const l = LIGHTS[name];
       if (!made[name]) { room.raw[name] = hdri(renderer, name); made[name] = pm.fromEquirectangular(room.raw[name].texture).texture; }
