@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The three bullies</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#7b7a79;font:600 15px/1.2 system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.aim canvas{cursor:crosshair}
+@keyframes breathe{50%{opacity:.35}}
+#wait{animation:breathe 1.6s infinite;position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+.ready:not(.busy) #wait{display:none}
+#ui{position:fixed;inset:0;pointer-events:none;opacity:0}
+.ready #ui{opacity:1}
+button,select{pointer-events:auto;font:inherit;color:inherit;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#17161b;box-shadow:inset 0 1px 0 #ffffff2e,0 3px 0 #0007;touch-action:manipulation;cursor:pointer}
+select{appearance:auto;box-shadow:none;background:none;min-height:40px}option{background:#17161b}
+button:hover{background:#2a2830}
+button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff2e,0 1px 0 #0007}
+button[aria-pressed=true]{background:#b3110f}
+button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#bar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px;padding:0 10px}
+#moves button{min-height:38px;padding:0 13px;font-size:14px}
+#top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px}
+#top label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 15px;border-radius:22px;background:#17161b;box-shadow:inset 0 1px 0 #ffffff2e,0 3px 0 #0007;pointer-events:auto}
+#touch,#keys{display:none}
+.play #touch{display:block}
+.play .show{display:none!important}
+@media (hover:hover) and (pointer:fine){.play #touch{display:none}.play #keys{display:block}}
+@media (max-width:600px){#moves{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;pointer-events:auto;touch-action:pan-x;padding-bottom:4px}#moves button{flex:none}#top label{padding:0 6px 0 11px;gap:4px;font-size:13px}#top select{padding:0 6px}}
+#stick{position:absolute;left:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:#17161b99;pointer-events:auto;touch-action:none}
+#nub{position:absolute;inset:36px;border-radius:50%;background:#b3110f;box-shadow:inset 0 2px 0 #ffffff55}
+#acts{position:absolute;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#acts button{width:84px;height:58px;border-radius:29px;touch-action:none}
+#keys{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom));padding:9px 15px;border-radius:16px;background:#17161bcc;text-align:center;transition:opacity .6s}
+</style>
+<div id="wait">Casting and painting them…</div>
+<div id="ui">
+<div id="top" class="show">
+<label>Room <select id="room" aria-label="Room"><option value="studio">Gray studio</option><option value="sunset">Sunset</option><option value="neon">Neon</option></select></label>
+<label>Map <select id="map" aria-label="Map"></select></label>
+</div>
+<div id="keys">WASD to move · Space to jump · J or click to punch and grab · K to clap a blow away · drag to look around</div>
+<div id="touch"><div id="stick"><div id="nub"></div></div><div id="acts"><button id="tclap">Clap</button><button id="thand">Hands</button><button id="tjump">Jump</button></div></div>
+<div id="bar">
+<div id="moves" class="row show"></div>
+<div class="row">
+<button class="show who" data-who="all" aria-pressed="true">All three</button>
+<button class="show who" data-who="saw" aria-pressed="false">Saw</button>
+<button class="show who" data-who="bomb" aria-pressed="false">Bomb</button>
+<button class="show who" data-who="walker" aria-pressed="false">Walker</button>
+<button class="show" id="spin" aria-pressed="false">Turntable</button>
+<button class="show" id="hurt" aria-pressed="false">Beat them up</button>
+<button class="show" id="heal">Good as new</button>
+<button id="play" aria-pressed="false">Fight them</button>
+</div>
+</div>
+</div>
+<script>/*CODE*/</script>

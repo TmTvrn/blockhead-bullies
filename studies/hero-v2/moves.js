@@ -86,7 +86,8 @@ const ALSO = {
 };
 const FLUNG = new Set(['fling', 'follow']);
 
-export function makeMoves(place, calm = false) {
+// `more` lets somebody else fill the stage (bullies-v2/arena.js): { stage: what to add to `s`, gather(s), after(s, dt), lift(kind) }.
+export function makeMoves(place, calm = false, more = null) {
   const ears = new Map(),
     under = {},
     pressed = { jump: false, hand: false, clap: false },
@@ -156,6 +157,7 @@ export function makeMoves(place, calm = false) {
       s.emit({ type: 'clink', kind: 'stone', x: m.x, y: m.y, z: m.z });
       return true;
     },
+    ...more?.stage,
   };
 
   let kick, flung, skid, hard, lob, late, lastYaw;
@@ -211,11 +213,12 @@ export function makeMoves(place, calm = false) {
     s.time += dt;
     s.targets.length = s.holds.length = 0;
     for (const d of place.dummies) if (s.near(d, 20)) s.targets.push(d);
-    s.holds.push(place.hook.hold);
+    if (more) more.gather(s);
+    else s.holds.push(place.hook.hold);
     tickPip(s, dt);
     // After a small one on the ground his boots would dip through the floor.
     h.y = max(0, h.y);
-    palms(h);
+    if (!more) palms(h);
     // Standing still with nobody ahead he lobs it up instead: jump after it.
     const was = s.hurled.length;
     lob = !!h.carry && s.stick.m < 0.2 && !s.targets.some((t) => !t.ghost && abs(wrapAngle(atan2(t.x - h.x, t.z - h.z) - h.yaw)) < 1.2 && s.near(t, 17));
@@ -226,6 +229,7 @@ export function makeMoves(place, calm = false) {
     tickMitts(s, dt);
     carry(h);
     for (const d of place.dummies) d.tick(s, dt);
+    more?.after(s, dt);
     jostle(s, dt);
     rim(h);
     place.tick(dt, h.state === 'swing' ? h.swing : null);
@@ -252,7 +256,7 @@ export function makeMoves(place, calm = false) {
     const u = 1 - (h.fetch || 0) / 0.16,
       { from } = h;
     c.x = from.x + (h.x - from.x) * u;
-    c.y = from.y + (h.y + 2.14 - from.y) * u + 0.5 * sin(PI * u);
+    c.y = from.y + (h.y + (more?.lift(c.kind) ?? 2.14) - from.y) * u + 0.5 * sin(PI * u);
     c.z = from.z + (h.z - from.z) * u;
     Object.assign(c.foe, { x: c.x, y: c.y, z: c.z, yaw: h.yaw });
   }
