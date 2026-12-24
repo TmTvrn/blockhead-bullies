@@ -20,7 +20,8 @@ export const PAINT = {
   amber: paint('#ff8a12', 0, 0.3, 0.55),
   lamp: paint('#ffd27a', 0, 0.3, 2.2),
 };
-const { red, blue, yellow, black, dark, steel, iron, brass, bare, amber, lamp } = PAINT;
+const { red, blue, yellow, black, dark, steel, iron, brass, bare, amber, lamp } = PAINT,
+  navy = paint('#16244f', 0, 0.45);
 // Pixels of a sheet to units.
 const px = (cx, base, list) => list.map(([x, y]) => [(x - cx) / 100, (base - y) / 100]);
 
@@ -61,26 +62,42 @@ const prism = (n, r, a, b, r2 = r, from = PI / n) => {
 };
 const side = (d, list) => list.map(([x, y, z]) => [x * d, y, z]);
 
+// A blunt boot with a rounded toe and a ribbed sole. The ankle sits at the origin.
+function boot(t, M, w, long, high, paint = blue) {
+  const line = (g, y) => {
+      const a = (w / 2) * g,
+        f = long * 0.6 * g,
+        b = -long * 0.4 * g;
+      return [[-a, y, b], [a, y, b], [a, y, f * 0.52], [a * 0.8, y, f * 0.85], [a * 0.36, y, f], [-a * 0.36, y, f], [-a * 0.8, y, f * 0.85], [-a, y, f * 0.52]];
+    },
+    ankle = [[-0.34, -0.3], [0.34, -0.3], [0.34, 0.12], [-0.34, 0.12]].map(([x, z]) => [x * w, high, z * long]);
+  t.block([...line(1, 0.05), ...line(1.02, high * 0.42), ...ankle], { paint, at: M, bevel: 0.05 });
+  t.block([...line(0.9, 0), ...line(0.9, 0.08)], { paint: navy, at: M, bevel: 0.02 });
+  for (let i = 0; i < 5; i++) t.box(0, 0, long * (-0.28 + i * 0.17), w * 0.72, 0.05, long * 0.075, { paint, at: M, bevel: 0.015 });
+}
+
 // ---- the three models. `rest` is where each joint sits in the resting pose.
 function saw() {
   const t = new Toy(),
-    rest = { body: [0, 1.6, 0], head: [0, 2.78, 0], crest: [0, 4.45, -0.05], left: [-2.0, 2.4, 0], right: [2.0, 2.4, 0], footL: [-0.55, 0.75, 0], footR: [0.55, 0.75, 0], key: [0, 2.12, -0.95] },
+    rest = { body: [0, 1.6, 0], head: [0, 2.78, 0], crest: [0, 4.45, -0.05], left: [-2.1, 2.3, 0], right: [2.1, 2.3, 0], footL: [-0.62, 0.55, 0], footR: [0.62, 0.55, 0], key: [0, 2.12, -0.95], armL: [-1.86, 2.3, 0], armR: [1.86, 2.3, 0], legL: [-0.62, 0.55, 0], legR: [0.62, 0.55, 0] },
     id = Object.keys(rest);
   t.on(0);
-  // The chest is two shells with a seam between them.
-  for (const d of [-1, 1])
-    t.block(
-      side(d, [[0.012, 2.76, 0.62], [0.82, 2.76, 0.5], [0.82, 2.76, -0.5], [0.012, 2.76, -0.62], [0.012, 1.92, 0.98], [1.04, 1.92, 0.68], [1.04, 1.92, -0.68], [0.012, 1.92, -0.98], [0.012, 0.98, 0.62], [0.7, 0.98, 0.45], [0.7, 0.98, -0.45], [0.012, 0.98, -0.62]]),
-      { paint: red, bevel: 0.045 },
-    );
-  t.box(0, 1.85, 0, 0.06, 1.7, 1.2, { paint: dark, bevel: 0.01 });
-  t.turned([[0.55, 2.72], [0.55, 2.82]], 12, { paint: black });
+  // The chest is a cut stone: rings of flat faces, like the inside of a bowl turned out.
+  const ring = (r, y, deep = 0.82, n = 10) => Array.from({ length: n }, (_, i) => [sin(((i + 0.5) / n) * 2 * PI) * r, y, cos(((i + 0.5) / n) * 2 * PI) * r * deep]);
+  t.block([...ring(0.84, 2.78), ...ring(1.12, 2.42), ...ring(1.14, 2.08), ...ring(0.86, 1.4), ...ring(0.48, 1.08)], { paint: red, bevel: 0.04 });
+  t.turned([[0.62, 2.7], [0.62, 2.82]], 20, { paint: black });
+  // Arms with a shoulder, an elbow and a wrist: they reach from the blade to the chest.
   for (const d of [-1, 1]) {
-    t.block(prism(8, 0.41, 0, 0.72), { paint: blue, at: at(d * 0.8, 2.4, 0, 0, (d * PI) / 2, 0), bevel: 0.05 });
-    t.turned([[0.3, 0.7], [0.3, 0.76, 1], [0.17, 0.78], [0.17, 1.2]], 12, { paint: iron, at: at(d * 0.8, 2.4, 0, 0, 0, (-d * PI) / 2) });
+    t.on(d < 0 ? 8 : 9);
+    const arm = at(d * 1.86, 2.3, 0, 0, (-d * PI) / 2, 0);
+    t.block(prism(6, 0.3, -0.1, 0.22, 0.3, 0), { paint: yellow, at: arm, bevel: 0.05 });
+    t.turned([[0.24, 0.2], [0.24, 0.3]], 16, { paint: black, at: arm.clone().multiply(at(0, 0, 0, PI / 2, 0, 0)) });
+    t.block(prism(6, 0.35, 0.27, 0.62, 0.39, 0), { paint: blue, at: arm, bevel: 0.05 });
+    t.block(prism(6, 0.36, 0.66, 1.3, 0.33, 0), { paint: blue, at: arm, bevel: 0.05 });
   }
-  screw(t, 0, 2.52, -0.72, 0.11, PI);
-  screw(t, 0, 1.36, -0.79, 0.11, PI);
+  t.on(0);
+  screw(t, 0, 2.5, -0.9, 0.1, PI);
+  screw(t, 0, 1.62, -0.78, 0.1, PI);
   t.on(1);
   t.box(0, 3.55, 0, 1.61, 1.52, 1.6, { paint: yellow, bevel: 0.055 });
   t.box(0, 4.38, 0, 1.3, 0.15, 1.3, { paint: black, bevel: 0.03 });
@@ -96,19 +113,25 @@ function saw() {
   t.plate([[0.55, 4.45], [0.42, 4.72], [0.18, 4.96], [-0.18, 5.12], [-0.62, 5.13], [-0.5, 4.8], [-0.42, 4.45]], -0.27, 0.27, { paint: red, at: at(0, 0, 0, 0, -PI / 2, 0), bevel: 0.05 });
   for (const d of [-1, 1]) {
     t.on(d < 0 ? 3 : 4);
-    const m = at(d * 2.0, 2.4, 0, 0, PI / 2, 0);
-    t.plate(cog(12, 1.42, 1.76, 0.62, 0.42), -0.2, 0.2, { paint: yellow, at: m, bevel: 0.05, band: 0.1, bareSides: true, wear: 0.86 });
+    const m = at(d * 2.1, 2.3, 0, 0, PI / 2, 0);
+    t.plate(cog(12, 1.2, 1.58, 0.74, 0.26), -0.15, 0.15, { paint: yellow, at: m, bevel: 0.045, band: 0.09, bareSides: true, wear: 0.86 });
     for (const s of [-1, 1]) {
-      const face = m.clone().multiply(at(0, 0, 0, (s * PI) / 2, 0, 0));
-      t.turned([[1.22, 0.18], [1.22, 0.25, 1], [1.17, 0.27], [0.94, 0.27]], 28, { paint: black, at: face });
-      t.turned([[0.94, 0.2], [0.94, 0.29, 0.9], [0.9, 0.31], [0.3, 0.31]], 28, { paint: red, at: face });
-      t.turned([[0.3, 0.3], [0.3, 0.4], [0.22, 0.45], [0.13, 0.45], [0.13, 0.52], [0, 0.54]], 12, { paint: iron, at: face });
+      const face = m.clone().multiply(at(0, 0, 0, (s * PI) / 2, 0, 0)),
+        flat = m.clone().multiply(at(0, 0, 0, 0, s < 0 ? PI : 0, 0));
+      t.turned([[1.1, 0.13], [1.1, 0.19, 1], [1.05, 0.21], [0.8, 0.21]], 36, { paint: black, at: face });
+      t.plate(circle(0.82, 8, 0, 0, PI / 8), 0.14, 0.27, { paint: red, at: flat, bevel: 0.04 });
+      t.plate(circle(0.27, 6), 0.24, 0.46, { paint: yellow, at: flat, bevel: 0.045 });
+      for (const k of [-1, 1]) t.turned([[0.09, 0.26], [0.09, 0.29], [0, 0.31]], 12, { paint: steel, wear: 0, at: face.clone().multiply(at(0, 0, 0.53 * k)) });
     }
   }
   for (const d of [-1, 1]) {
+    t.on(d < 0 ? 10 : 11);
+    // Shin and thigh in one, from the ankle up into the chest.
+    const M = new T.Matrix4().compose(new T.Vector3(0.62 * d, 0.55, 0), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.24 * d, 0.85, 0).normalize()), new T.Vector3(1, 1, 1));
+    t.block(prism(6, 0.27, 0.1, 0.62, 0.23, 0), { paint: red, at: M, bevel: 0.04 });
+    t.block(prism(6, 0.2, 0.55, 1.0, 0.2, 0), { paint: dark, at: M, bevel: 0.03 });
     t.on(d < 0 ? 5 : 6);
-    t.block(side(d, [[0.28, 1.12, 0.28], [0.28, 1.12, -0.28], [0.72, 1.12, 0.28], [0.72, 1.12, -0.28], [0.34, 0.56, 0.36], [0.34, 0.56, -0.34], [0.95, 0.56, 0.36], [0.95, 0.56, -0.34]]), { paint: red, bevel: 0.04 });
-    t.block(side(d, [[0.2, 0, 0.92], [0.2, 0, -0.5], [1.2, 0, 0.92], [1.2, 0, -0.5], [0.2, 0.3, 0.92], [1.2, 0.3, 0.92], [0.28, 0.62, 0.42], [0.28, 0.62, -0.42], [1.05, 0.62, 0.42], [1.05, 0.62, -0.42], [0.2, 0.3, -0.5], [1.2, 0.3, -0.5]]), { paint: blue, bevel: 0.055 });
+    boot(t, at(0.62 * d, 0, 0, 0, 0.16 * d, 0), 0.84, 1.26, 0.58);
   }
   t.on(7);
   windKey(t, 0, 2.12, -0.95, 0.62, 0.35);
@@ -117,13 +140,13 @@ function saw() {
 
 function bomb() {
   const t = new Toy(),
-    rest = { body: [0, 1.3, 0], fuse: [0.36, 5.4, 0], star: [-0.34, 6.5, 0.2], footL: [-1.15, 1.3, 0], footR: [1.15, 1.3, 0], key: [0, 3.18, -2.2] },
+    rest = { body: [0, 1.3, 0], fuse: [0.36, 5.4, 0], star: [-0.34, 6.5, 0.2], footL: [-1.1, 0.8, 0], footR: [1.1, 0.8, 0], key: [0, 3.18, -2.2], legL: [-1.1, 0.7, 0], legR: [1.1, 0.7, 0] },
     id = Object.keys(rest),
-    ring = (r, y, n = 12) => Array.from({ length: n }, (_, i) => [sin(((i + 0.5) / n) * 2 * PI) * r, y, cos(((i + 0.5) / n) * 2 * PI) * r]);
+    ring = (r, y, n = 14) => Array.from({ length: n }, (_, i) => [sin(((i + 0.5) / n) * 2 * PI) * r, y, cos(((i + 0.5) / n) * 2 * PI) * r]);
   t.on(0);
-  t.block([...ring(2.03, 4.14), ...ring(1.1, 5.16)], { paint: red, bevel: 0.045 });
-  t.block([...ring(2.07, 4.02), ...ring(2.3, 3.18), ...ring(2.05, 2.18), ...ring(1.2, 1.33)], { paint: red, bevel: 0.045 });
-  t.turned([[1.95, 4.0], [1.95, 4.16]], 24, { paint: dark });
+  t.block([...ring(2.1, 4.16), ...ring(1.74, 4.78), ...ring(1.02, 5.2)], { paint: red, bevel: 0.045 });
+  t.block([...ring(2.13, 4.04), ...ring(2.34, 3.26), ...ring(2.2, 2.42), ...ring(1.74, 1.7), ...ring(1.0, 1.25)], { paint: red, bevel: 0.045 });
+  t.turned([[2.02, 4.0], [2.02, 4.2]], 28, { paint: dark });
   t.turned([[0.82, 5.14], [0.82, 5.3, 0.7], [0.76, 5.36], [0, 5.36]], 24, { paint: black });
   const F = (l) => px(272, 858, l);
   t.plate(F([[172, 398], [376, 398], [408, 430], [408, 630], [376, 662], [172, 662], [140, 630], [140, 430]]), 1.85, 2.34, { paint: yellow, bevel: 0.055 });
@@ -162,8 +185,11 @@ function bomb() {
     }
   for (const d of [-1, 1]) {
     t.on(d < 0 ? 3 : 4);
-    t.block(side(d, [[0.48, 0, 1.25], [1.82, 0, 1.25], [0.48, 0, -0.75], [1.82, 0, -0.75], [0.48, 0.32, 1.25], [1.82, 0.32, 1.25], [0.55, 0.84, 0.72], [1.62, 0.84, 0.72], [0.55, 0.84, -0.68], [1.62, 0.84, -0.68], [0.48, 0.32, -0.75], [1.82, 0.32, -0.75]]), { paint: blue, bevel: 0.06 });
-    t.block(side(d, [[0.58, 0.8, 0.5], [1.55, 0.8, 0.5], [0.58, 0.8, -0.55], [1.55, 0.8, -0.55], [0.62, 1.42, 0.38], [1.42, 1.42, 0.38], [0.62, 1.42, -0.5], [1.42, 1.42, -0.5]]), { paint: blue, bevel: 0.05 });
+    boot(t, at(1.1 * d, 0, 0), 1.3, 1.95, 0.86);
+    t.on(d < 0 ? 6 : 7);
+    const M = new T.Matrix4().compose(new T.Vector3(1.1 * d, 0.7, 0), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(-0.2 * d, 1.1, 0).normalize()), new T.Vector3(1, 1, 1));
+    t.block(prism(8, 0.44, 0.1, 0.46, 0.46), { paint: black, at: M, bevel: 0.04 });
+    t.block(prism(8, 0.52, 0.3, 1.0, 0.5), { paint: blue, at: M, bevel: 0.05 });
   }
   t.on(5);
   windKey(t, 0, 3.18, -2.25, 1.12, 0.55);
@@ -213,13 +239,13 @@ function walker() {
       long = B.distanceTo(new T.Vector3(...l.hip)),
       low = B.distanceTo(new T.Vector3(...l.ankle));
     t.on(id.indexOf('thigh' + i));
-    t.block(prism(6, 0.36, -0.22, 0.3, 0.32, 0.2), { paint: black, at: along(l.hip, l.knee), bevel: 0.04 });
-    t.block(prism(6, 0.36, 0.22, long - 0.08, 0.31, 0.2), { paint: blue, at: along(l.hip, l.knee), bevel: 0.045 });
+    t.block(prism(6, 0.38, -0.26, 0.3, 0.36, PI / 6), { paint: black, at: along(l.hip, l.knee), bevel: 0.04 });
+    t.block(prism(6, 0.46, 0.18, long - 0.12, 0.41, PI / 6), { paint: blue, at: along(l.hip, l.knee), bevel: 0.045 });
     t.on(id.indexOf('shin' + i));
     // Knee: a red six-sided collar with a black bolt through it.
-    t.block(prism(6, 0.46, -0.32, 0.32, 0.46, 0), { paint: red, at: at(...l.knee), bevel: 0.05 });
-    t.block(prism(6, 0.23, -0.42, 0.42, 0.23, 0.2), { paint: black, at: at(l.knee[0], l.knee[1] + 0.05, l.knee[2]), bevel: 0.05 });
-    t.block(prism(8, 0.3, 0.25, low - 0.02, 0.42), { paint: blue, at: along(l.knee, l.ankle), bevel: 0.045 });
+    t.block(prism(6, 0.52, -0.36, 0.36, 0.52, 0), { paint: red, at: at(...l.knee), bevel: 0.05 });
+    t.block(prism(6, 0.2, -0.44, 0.44, 0.2, 0.2), { paint: black, at: at(l.knee[0], l.knee[1] + 0.05, l.knee[2]), bevel: 0.05 });
+    t.block(prism(6, 0.33, 0.3, low - 0.06, 0.54, PI / 6), { paint: blue, at: along(l.knee, l.ankle), bevel: 0.045 });
     t.on(id.indexOf('foot' + i));
     const c = at(l.ankle[0], 0, l.ankle[2]);
     t.box(0, 0.66, 0, 0.7, 0.28, 0.46, { paint: black, at: c, bevel: 0.05 });
@@ -237,19 +263,20 @@ function walker() {
 
 // ---- painted metal
 const VERT = 'attribute vec4 kind;varying vec4 vKind;varying vec3 vAt,vOut;\n';
-const FRAG = `varying vec4 vKind;varying vec3 vAt,vOut;uniform sampler2D tChips;uniform vec4 uDents[8];uniform float uHit;
+const FRAG = `varying vec4 vKind;varying vec3 vAt,vOut;uniform sampler2D tChips;uniform vec4 uDents[8];uniform float uHit,uWorn;
 float gRough,gMetal,gDeep;vec3 gGlow;
 vec3 tri(vec3 p,vec3 w){return texture2D(tChips,p.zy).rgb*w.x+texture2D(tChips,p.xz).rgb*w.y+texture2D(tChips,p.xy).rgb*w.z;}
 const mat3 TURN=mat3(.79,.41,-.45,-.36,.91,.20,.49,0.,.87);
 `;
 // `mist` is a last change to the shader: the haze of the place.
-export function metal(chips, mist = () => {}) {
+// `worn`: 1 is a long life of fights, 0 is new.
+export function metal(chips, mist = () => {}, worn = 1) {
   const m = new T.MeshStandardMaterial({ vertexColors: true });
-  const dents = Array.from({ length: 8 }, () => new T.Vector4()),
+  const dents = Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)),
     hit = { value: 0 };
   m.userData = { dents, hit };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tChips: { value: chips }, uDents: { value: dents }, uHit: hit });
+    Object.assign(s.uniforms, { tChips: { value: chips }, uDents: { value: dents }, uHit: hit, uWorn: { value: worn } });
     s.vertexShader = VERT + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vOut=normal;vKind=kind;');
     s.fragmentShader = (FRAG + s.fragmentShader)
       .replace(
@@ -259,8 +286,8 @@ export function metal(chips, mist = () => {}) {
         vec3 a=tri(vAt*.21,w),b=tri((TURN*vAt)*.47+.37,w);
         float tone=(a.g+b.g)*.5-.5,edge=max(vKind.x,0.),painted=1.-smoothstep(.3,.7,vKind.y);
         float bite=a.b*.45+b.b*.40+(b.g-.5)*.9+(a.g-.5)*.4+b.r*.5;
-        float line=edge*1.12+bite*.60-1.27;
-        float spot=smoothstep(.55,.8,a.r)*.9;
+        float line=edge*1.12+bite*.60-1.27-(1.-uWorn)*.42;
+        float spot=smoothstep(.55,.8,a.r-(1.-uWorn)*.3)*.9;
         float dig=0.;gDeep=0.;
         for(int i=0;i<8;i++){vec4 d=uDents[i];if(d.w<=0.)continue;float r=length(vAt-d.xyz)/d.w;
           float in1=1.-smoothstep(.78,1.,r+(b.g-.5)*.5);dig=max(dig,in1*(.55+.6*b.r+.5*a.b));
@@ -313,14 +340,20 @@ const e1 = new T.Euler(),
   v2 = new T.Vector3(),
   v3 = new T.Vector3(),
   inv = new T.Matrix4();
-export function makeBully(kind, chips, mist) {
+// Limbs that reach from what they carry to a point on the body, wherever both are.
+const REACH = {
+  saw: [['armL', 'left', 'body', [-0.7, 2.3, 0]], ['armR', 'right', 'body', [0.7, 2.3, 0]], ['legL', 'footL', 'body', [-0.38, 1.4, 0]], ['legR', 'footR', 'body', [0.38, 1.4, 0]]],
+  bomb: [['legL', 'footL', 'body', [-0.9, 1.8, 0]], ['legR', 'footR', 'body', [0.9, 1.8, 0]]],
+  walker: [],
+};
+export function makeBully(kind, chips, mist, worn) {
   if (!cache[kind]) {
     const { t, ...m } = MAKE[kind]();
     cache[kind] = { ...m, geometry: t.geometry() };
   }
   const made = cache[kind],
     { rest, id } = made,
-    material = metal(chips, mist),
+    material = metal(chips, mist, worn),
     root = new T.Group(),
     bones = id.map((n) => {
       const b = new T.Bone();
@@ -355,6 +388,39 @@ export function makeBully(kind, chips, mist) {
     b.position.set(r[0] - s[0], r[1] - s[1], r[2] - s[2]).applyQuaternion(p.quaternion).add(p.position);
     b.quaternion.setFromEuler(e1.set(rx, ry, rz)).premultiply(p.quaternion);
   };
+  const reach = REACH[kind].map(([n, on, body, p]) => ({ n, on, body, p, d: v1.set(...p).sub(v2.set(...rest[n])).normalize().clone() }));
+  // Last step of every pose: arms and legs find their way between what has moved.
+  function link() {
+    for (const { n, on, body, p, d } of reach) {
+      const b = J[n],
+        s = rest[on],
+        o = rest[body];
+      b.position.set(rest[n][0] - s[0], rest[n][1] - s[1], rest[n][2] - s[2]);
+      // A blade spins; its arm must not swing round with it.
+      if (on === 'left' || on === 'right') b.position.applyQuaternion(J[body].quaternion);
+      else b.position.applyQuaternion(J[on].quaternion);
+      b.position.add(J[on].position);
+      v1.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]).applyQuaternion(J[body].quaternion).add(J[body].position).sub(b.position).normalize();
+      b.quaternion.setFromUnitVectors(d, v1);
+    }
+    if (kind === 'walker')
+      legs.forEach((l, i) => {
+        const C = J['foot' + i].position;
+        l.hip.copy(l.h).sub(v1.set(...rest.hips)).applyQuaternion(J.hips.quaternion).add(J.hips.position);
+        // Two bones: where must the knee be?
+        const D = v1.subVectors(C, l.hip),
+          dist = min(D.length(), l.upper + l.lower - 0.01),
+          k = (l.upper ** 2 - l.lower ** 2 + dist * dist) / (2 * dist),
+          h = Math.sqrt(max(0, l.upper ** 2 - k * k));
+        D.normalize();
+        const pole = v2.copy(l.pole).addScaledVector(D, -l.pole.dot(D)).normalize();
+        l.knee.copy(l.hip).addScaledVector(D, k).addScaledVector(pole, h);
+        J['thigh' + i].position.copy(l.hip);
+        J['thigh' + i].quaternion.setFromUnitVectors(l.d1, v3.subVectors(l.knee, l.hip).normalize());
+        J['shin' + i].position.copy(l.knee);
+        J['shin' + i].quaternion.setFromUnitVectors(l.d2, v3.subVectors(C, l.knee).normalize());
+      });
+  }
   const legs = LEGS.map((l) => {
     const [h, k, a] = [l.hip, l.knee, l.ankle].map((p) => new T.Vector3(...p));
     return { h, k, a, upper: h.distanceTo(k), lower: k.distanceTo(a), d1: k.clone().sub(h).normalize(), d2: a.clone().sub(k).normalize(), pole: new T.Vector3(k.x - h.x, 0.2, (k.z - h.z) * 0.8), knee: new T.Vector3(), hip: new T.Vector3() };
@@ -363,6 +429,9 @@ export function makeBully(kind, chips, mist) {
     kind,
     root,
     J,
+    rest,
+    follow,
+    link,
     skin,
     S,
     me,
@@ -460,24 +529,12 @@ export function makeBully(kind, chips, mist) {
         follow('key', 'head', 0, 0, me.wind);
         legs.forEach((l, i) => {
           const p = g + (i === 0 || i === 3 ? 0 : PI),
-            up = max(0, sin(p)) * W,
-            C = J['foot' + i].position.set(l.a.x, l.a.y + up * 0.6, l.a.z - cos(p) * 0.55 * W);
+            up = max(0, sin(p)) * W;
+          J['foot' + i].position.set(l.a.x, l.a.y + up * 0.6, l.a.z - cos(p) * 0.55 * W);
           J['foot' + i].rotation.set(up * -0.3 * cos(p), 0, 0);
-          l.hip.copy(l.h).sub(v1.set(...rest.hips)).applyQuaternion(J.hips.quaternion).add(J.hips.position);
-          // Two bones: where must the knee be?
-          const D = v1.subVectors(C, l.hip),
-            dist = min(D.length(), l.upper + l.lower - 0.01),
-            k = (l.upper ** 2 - l.lower ** 2 + dist * dist) / (2 * dist),
-            h = Math.sqrt(max(0, l.upper ** 2 - k * k));
-          D.normalize();
-          const pole = v2.copy(l.pole).addScaledVector(D, -l.pole.dot(D)).normalize();
-          l.knee.copy(l.hip).addScaledVector(D, k).addScaledVector(pole, h);
-          J['thigh' + i].position.copy(l.hip);
-          J['thigh' + i].quaternion.setFromUnitVectors(l.d1, v3.subVectors(l.knee, l.hip).normalize());
-          J['shin' + i].position.copy(l.knee);
-          J['shin' + i].quaternion.setFromUnitVectors(l.d2, v3.subVectors(C, l.knee).normalize());
         });
       }
+      link();
     },
   };
 }

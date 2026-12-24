@@ -35,5 +35,5 @@ function flat(px, py) {
   return { x: p.x, z: p.z };
 }
 export const FALL = { top: ray(300, 60, 17), foot: ray(345, 345, 17), wide: 1.1 }; // slime pouring out of the big pipe
-export const HOMES = { saw: spot(232, 690), bomb: spot(1035, 742), walker: spot(1285, 598) };
+export const HOMES = { saw: spot(232, 690), bomb: spot(1030, 705), walker: spot(1300, 590) };
 export const START = spot(640, 800);

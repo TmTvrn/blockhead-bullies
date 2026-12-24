@@ -36,6 +36,7 @@ runStage({
   dust: '#b9a9d6',
   splash: '#a6f21a',
   far: 45,
+  worn: 0.3,
   light({ scene, renderer, pm }) {
     renderer.toneMappingExposure = 1.05;
     scene.background = new T.Color('#1d1f33');
@@ -52,9 +53,9 @@ runStage({
   },
   build: buildLab,
   bullies: [
-    { kind: 'saw', size: 0.86, turn: 0.32, leash: 2 },
-    { kind: 'bomb', size: 0.78, turn: -0.42, leash: 4, pace: 1.5 },
-    { kind: 'walker', size: 1.42, turn: -0.3, leash: 3, pace: 1 },
+    { kind: 'saw', size: 1.0, turn: 0.2, leash: 2 },
+    { kind: 'bomb', size: 0.79, turn: -0.6, leash: 4, pace: 1.5 },
+    { kind: 'walker', size: 1.45, turn: -0.84, leash: 3, pace: 1 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
   hold: true,
   after(c) {

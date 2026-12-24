@@ -69,7 +69,7 @@ const chipPicture = async () => {
 
   // ---- bullies
   const bullies = cfg.bullies.map((b) => {
-    const toy = makeBully(b.kind, chipTex, cfg.mist),
+    const toy = makeBully(b.kind, chipTex, cfg.mist, cfg.worn),
       home = b.home ?? place.homes[b.kind];
     if (b.kind === 'walker') lightLamps(toy, cfg.lamps);
     toy.root.scale.setScalar(b.size);

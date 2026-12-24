@@ -513,7 +513,7 @@ export function makeHero(tex) {
   add(body, mergeGeometries([...small.map((v, i) => screw(0.4 * i, v.clone().multiplyScalar(0.995), new T.Vector3(v.x, v.y * 0.55, v.z), i === 2 ? 1.1 : 0.62, i === 2 ? '#ffffff' : '#c81f74')), tint(lathe([[0.42, -0.04], [0.425, 0.012], [0.4, 0.034], [0.3, 0.036], [0.27, 0.0]], 36), '#ffffff')]), steel, 'bowl-steel');
 
   // ---- spring
-  const COIL = 88,
+  const COIL = 120,
     TUBE = 8,
     TURNS = 2.7;
   const coilGeo = sheet(TUBE, COIL, () => {});
@@ -542,6 +542,8 @@ export function makeHero(tex) {
     ex = new T.Vector3(),
     ez = new T.Vector3(),
     wire = Array.from({ length: COIL + 1 }, () => new T.Vector3());
+  // Pulled long, a real spring gets thin. This one may get fatter instead.
+  const spring = { turns: TURNS, wide: 0.325, thick: 0.041 };
   function wind() {
     body.updateMatrix();
     head.updateMatrix();
@@ -554,8 +556,8 @@ export function makeHero(tex) {
       const t = i / COIL,
         // The end turns lie flat against their collars.
         h = clamp((t - 0.09) / 0.82),
-        a = t * TURNS * 2 * PI + 0.6,
-        r = 0.325 - 0.015 * sin(h * PI);
+        a = t * spring.turns * 2 * PI + 0.6,
+        r = spring.wide - 0.015 * sin(h * PI);
       const h00 = (1 + 2 * h) * (1 - h) * (1 - h),
         h10 = h * (1 - h) * (1 - h) * len,
         h01 = h * h * (3 - 2 * h),
@@ -582,7 +584,7 @@ export function makeHero(tex) {
           x = ex.x * c + ez.x * q,
           y = ex.y * c + ez.y * q,
           z = ex.z * c + ez.z * q;
-        const r = i % COIL ? 0.041 : 0;
+        const r = i % COIL ? spring.thick : 0;
         P.setXYZ(n, wire[i].x + x * r, wire[i].y + y * r, wire[i].z + z * r);
         N.setXYZ(n++, x, y, z);
       }
@@ -721,5 +723,5 @@ export function makeHero(tex) {
     for (const m of mitts) bakeShade([m, ...cuffs], [m]);
     bakeShade([mitts[0], ...cuffs], cuffs);
   }
-  return { root, body, head, boots, hands, horn, bendHorn, wind, glints, gaze, lid, smile, U };
+  return { root, body, head, boots, hands, horn, bendHorn, wind, spring, glints, gaze, lid, smile, U };
 }
