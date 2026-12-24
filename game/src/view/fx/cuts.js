@@ -306,12 +306,12 @@ export function makeCuts(scene, lens, { reduce = false } = {}) {
     l.quad(nx * w0, ny * w0, X + nx * w1, Y + ny * w1, X - nx * w1, Y - ny * w1, -nx * w0, -ny * w0);
   }
 
-  // Whatever lands on top of him goes behind him instead and frames him, for
-  // the rest of its life and from wherever the camera is by then.
+  // Whatever lands on top of him, smoke too, goes behind him instead and frames
+  // him, for the rest of its life and from wherever the camera is by then.
   function behind(o, h) {
     // One that was aimed at somebody else has to hit him in the middle for that.
     const mine = !o.pull;
-    if (!o.back && (o.kind === 'cloud' || o.flat || o.wall || o.pull < 0 || o.r < 0.55)) return;
+    if (!o.back && (o.flat || o.wall || o.pull < 0 || o.r < 0.55)) return;
     const e = lens.elements,
       dx = h.x - o.x,
       dy = h.y + 0.75 - o.y,
@@ -320,11 +320,40 @@ export function makeCuts(scene, lens, { reduce = false } = {}) {
     if (
       !o.back
       && (abs(Z) > (mine ? 4 : 1.6)
-        || hypot(dx * e[0] + dy * e[1] + dz * e[2], dx * e[4] + dy * e[5] + dz * e[6]) > o.r * (mine ? 0.62 : 0.4) + (mine ? 0.45 : 0.3))
+        // A big one covers him with its points long before its middle is on him.
+      || hypot(dx * e[0] + dy * e[1] + dz * e[2], dx * e[4] + dy * e[5] + dz * e[6]) > (mine ? (o.r > 1.5 || o.kind === 'cloud' ? o.r + 0.5 : o.r * 0.62 + 0.45) : o.r * 0.4 + 0.3))
     )
       return;
     o.back = true;
     o.pull = max(-4, min(-0.01, Z - 0.75));
+    if (o.kind === 'cloud') part(o, h);
+  }
+
+  // Smoke also parts around him: his hood is as dark as soot, and would be lost
+  // in it even from in front. Sideways and up only, never down into the floor.
+  function part(o, h) {
+    const e = lens.elements,
+      dx = o.x - h.x,
+      dy = o.y - h.y - 0.75,
+      dz = o.z - h.z;
+    const X = dx * e[0] + dy * e[1] + dz * e[2],
+      Y = dx * e[4] + dy * e[5] + dz * e[6];
+    let nx = X,
+      ny = 0.25 * max(0, Y),
+      d = hypot(nx, ny);
+    // Mostly to the sides: above him it would still sit on his hood.
+    const clear = o.r + 0.5;
+    if (hypot(X, Y) >= clear) return;
+    if (d < 0.05) {
+      nx = cos(o.seed);
+      ny = 0.25 * abs(sin(o.seed));
+      d = 1;
+    }
+    const mx = (nx / d) * clear - X,
+      my = (ny / d) * clear - Y;
+    o.x += e[0] * mx + e[4] * my;
+    o.y += e[1] * mx + e[5] * my;
+    o.z += e[2] * mx + e[6] * my;
   }
 
   return {

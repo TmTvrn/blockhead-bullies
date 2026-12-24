@@ -81,6 +81,18 @@ test('no star hides Pip, whichever way the camera looks at him', () => {
   assert.ok(deep(own) < -0.5, 'on him: behind him');
   assert.equal(far.pull, 0, 'elsewhere: left alone');
   assert.equal(blow.pull, 1.2, 'on a bully beyond him: in front of the bully');
+  // Smoke and the fire of a bomb that went off beside him, not quite on him.
+  const soot = cuts.cut('cloud', 0.6, 0.9, 0.5, 0.9, 1, 1),
+    fire = cuts.cut('star', 2.2, 0.9, 0.4, 1.96, 1, 1),
+    dust = cuts.cut('cloud', 0, 0.3, 0.3, 0.3, 1, 1);
+  cuts.begin(0.01, hero);
+  assert.ok(deep(soot) < -0.5, 'smoke on him: behind him');
+  const e = cam.matrixWorld.elements,
+    off = [soot.x - hero.x, soot.y - hero.y - 0.75, soot.z - hero.z];
+  const across = Math.hypot(off[0] * e[0] + off[1] * e[1] + off[2] * e[2], off[0] * e[4] + off[1] * e[5] + off[2] * e[6]);
+  assert.ok(across > 1, `and it has made way: ${across}`);
+  assert.ok(deep(fire) < -0.5, 'the points of a great burst: behind him');
+  assert.equal(dust.pull, 0, 'a puff at his heels stays');
   cam.position.set(9, 1, 0);
   cam.lookAt(0, 1, 0);
   cam.updateMatrixWorld();
