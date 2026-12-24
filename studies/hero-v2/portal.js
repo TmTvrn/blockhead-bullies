@@ -62,7 +62,7 @@ void main(){
     float lick=n3(c*4.7+vec3(0.,uSeed,y*2.6-t*1.5));
     if(vPart>1.5){ // the breath over the rim. Seen flat on it is soft; at its sides it fades out, so that it has no outline.
       float wisp=n3(c*2.2+vec3(uSeed,0.,y*1.6-t*.8)),up=clamp((y-uWall)/(uRise-uWall),0.,1.),side=abs(dot(normalize(vN.xz),normalize(eye.xz+1e-5)));
-      col=vec3(1.,.035,.26)*pow(1.-up,2.2)*(.06+.62*smoothstep(.25,.85,wisp*.65+lick*.35))*smoothstep(-.1,.12,y-uWall)*pow(smoothstep(.0,.95,side),1.6)*(1.-.75*eye.y*eye.y)*.33;
+      col=vec3(1.,.035,.26)*exp(-up*up*4.5)*pow(1.-smoothstep(.25,1.,up),1.5)*(.26+.46*smoothstep(.10,.95,wisp*.8+lick*.2))*smoothstep(-.1,.12,y-uWall)*pow(smoothstep(.05,1.,side),2.2)*(1.-.75*eye.y*eye.y)*.33;
     }else // the goo's light on the metal itself, waving like light from water
       col=dot(vN,vEye)<0.?vec3(0.):vec3(1.,.03,.20)*exp(-max(y-.05,0.)/uWall*1.7)*(.40+.70*lick)*smoothstep(-.02,.10,y)*.85;
     float veil=clamp(col.r*(vPart>1.5?.55:1.25),0.,.88);gl_FragColor=vec4(col*(1.+1.5*push),veil); // what is under it gets less, or white would turn lilac
@@ -112,6 +112,7 @@ void main(){`);
 const PROFILE = [[1, 0], [0.92, 0.055], [0.77, 0.091], [0.6, 0.068], [0.42, -0.028], [0.25, -0.18], [0.1, -0.345], [0, -0.4]];
 /** A disc in the xz plane, facing +y, `r` rig units wide in radius. */
 export function makePortal(r = 0.27, { turn = 1, seed = 0, wall = 0.19, rise = 1, lining = [[1, 0], [1, wall]] } = {}) {
+  rise = wall + (rise - wall) * 0.88; // the last third is only feather: the glow reads half as high
   const pos = [], nor = [], part = [], idx = [], N = 36,
     ring = (list, kind, flip) => {
       const from = pos.length / 3, m = list.length;
