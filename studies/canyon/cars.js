@@ -100,8 +100,8 @@ export function makeCars({ calm, mist }) {
     level = 1,
     away = false,
     wrote = null;
-  const CRACKLE = { spread: 0.62, life: 0.4, thick: 0.009, fall: 4 },
-    spray = { spread: 0.15, life: 0.75, thick: 0.0105 },
+  const CRACKLE = { spread: 0.62, life: 0.4, thick: 0.0055, fall: 4 },
+    spray = { spread: 0.15, life: 0.75, thick: 0.0062 },
     api = {
       root,
       car,
@@ -130,14 +130,14 @@ export function makeCars({ calm, mist }) {
   function stage(dt) {
     owed += dt * 60 * few * level;
     for (; owed >= 1; owed--) {
-      sparks.throw(BITE, DOWN, 6, spray);
-      sparks.throw(BITE, UP, 4, { ...spray, spread: 0.24, life: 0.5 });
-      if (api.star) sparks.throw(api.star, AWAY, 2, CRACKLE);
+      sparks.throw(BITE, DOWN, 13, spray);
+      sparks.throw(BITE, UP, 7, { ...spray, spread: 0.24, life: 0.5 });
+      if (api.star) sparks.throw(api.star, AWAY, 5, CRACKLE);
     }
-    puffs += dt * 20 * few;
+    puffs += dt * 26 * few;
     for (; puffs >= 1; puffs--) {
-      trail(car, [[-1.35, 1.0, -0.7], [-1.35, -1.6, -0.8], [-1.3, 1.1, -1.1]], 3.4, { size: 0.36, life: 0.95, dense: 0.85 });
-      if (Math.random() < 0.6) trail(truck, [[-1.55, 0.7, -0.4], [1.4, 0.8, 0.5]], 2.2, { size: 0.36, life: 0.8, dense: 0.62 });
+      trail(car, [[-1.35, 0.9, -1.0], [-1.35, -1.6, -1.3], [-1.35, 0.4, -2.6], [-1.4, -1.6, -0.5]], 4.6, { size: 0.50, life: 1.2, dense: 0.66 });
+      if (Math.random() < 0.7) trail(truck, [[-1.6, 1.0, -0.4], [1.5, 1.2, 0.5], [-1.6, -0.9, -0.5]], 1.7, { size: 0.5, life: 0.9, dense: 0.7 });
     }
   }
   api.update = (dt, time, still, me) => {
@@ -178,8 +178,8 @@ export function makeCars({ calm, mist }) {
   };
   api.quality = (name) => {
     level = { light: 0.5, medium: 1, high: 1.3 }[name] ?? 1;
-    sparks.limit({ light: 200, medium: 420, high: 560 }[name] ?? 420);
-    dust.limit({ light: 46, medium: 90, high: 110 }[name] ?? 90);
+    sparks.limit({ light: 300, medium: 860, high: 1100 }[name] ?? 860);
+    dust.limit({ light: 60, medium: 130, high: 150 }[name] ?? 130);
   };
   api.quality('medium');
   // The still picture must show everything in full flight.

@@ -85,7 +85,7 @@ export class Sheet {
 }
 
 // The rail, from its foot at the road over the rolled top and down the outside, under the road.
-export const RAIL = outline([[0, -0.14], [0, 0.75, 0.085, 5, 1], [0.335, 0.75, 0.03, 2, 0.7], [0.35, 0.725, 0.012, 1, -0.7], [0.385, 0.725, 0.012, 1, -0.7], [0.40, 0.75, 0.03, 2, 0.7], [0.55, 0.75, 0.085, 5, 1], [0.55, -0.38, 0.1, 3, 0.8], [0.3, -0.46, 0.05, 1, 0], [-1.6, -0.46]]);
+export const RAIL = outline([[0, -0.14], [0, 0.75, 0.085, 5, 1], [0.55, 0.75, 0.085, 5, 1], [0.55, -0.38, 0.1, 3, 0.8], [0.3, -0.46, 0.05, 1, 0], [-1.6, -0.46]]);
 for (const s of RAIL) s.shade = s.y < 0.02 && s.x < 0.1 ? 0.35 : s.y < -0.4 ? 0.8 : 0;
 
 export function rounded(w, h, d, r, seg = 3) {
@@ -122,7 +122,7 @@ export function rounded(w, h, d, r, seg = 3) {
 export function plastic(mist, { far = false } = {}) {
   const v3 = 'vec3';
   return pbr({
-    color: '#c43204', color2: '#d8480a', drift: 0.5, scale: 1.3, grain: 30, height: 0, roughness: 0.27, vary: 0.1, scratches: 0, grime: 0.12, grimeColor: '#7a2408', dust: 0.06, dustColor: '#c98a68',
+    color: '#b52c05', color2: '#c84008', drift: 0.5, scale: 1.3, grain: 30, height: 0, roughness: 0.27, vary: 0.1, scratches: 0, grime: 0.12, grimeColor: '#7a2408', dust: 0.06, dustColor: '#c98a68',
     coat: 0.45, clearcoatRoughness: 0.16, envMapIntensity: 0.3, side: far ? T.DoubleSide : T.FrontSide, key: far ? 'far' : 'rail',
     head: 'varying vec3 vTone;',
     paint: `float clip_=vTone.z,run_=vTone.x,hi_=vTone.y;
@@ -184,12 +184,12 @@ export function farTrack(ray) {
   // The loop, seen from below and from its right: the near ring stands to the right of the far one.
   const D = 44,
     k = 1000 / D,
-    R = 5.95,
-    W = 3.5,
+    R = 5.62,
+    W = 4.3,
     a0 = 0.74,
     axis = V(sin(a0), 0, cos(a0)),
     flat = V(cos(a0), 0, -sin(a0)),
-    mid = ray(557, 178, D),
+    mid = ray(558, 160, D),
     N = 84,
     ring = [];
   for (let i = 0; i <= N; i++) {
@@ -201,7 +201,7 @@ export function farTrack(ray) {
   s.pull(band(W), ring);
   for (const i of [6, 17, 27, 36, 46, 57, 67, 77]) joint(ring, W, i);
   const foot = ring[N].at,
-    toRight = frames([foot.clone().addScaledVector(flat, -0.2), foot.clone().addScaledVector(flat, 2.2), ray(655, 316, 50), ray(705, 332, 55), ray(800, 340, 60), ray(930, 350, 66)], 40);
+    toRight = frames([foot.clone().addScaledVector(flat, -0.2), foot.clone().addScaledVector(flat, 2.2), ray(655, 316, 50), ray(705, 332, 55), ray(800, 340, 60), ray(850, 345, 63)], 40);
   s.pull(band(W), toRight, { caps: true });
   for (const i of [9, 19, 29]) joint(toRight, W, i);
   const back = ring[0].at,
@@ -215,7 +215,7 @@ export function farTrack(ray) {
   for (const i of [13, 26, 38, 50]) joint(hump, HW, i, 0.2);
   // Where stone stands under all this: [top, width, turn].
   const under = (f, w) => ({ at: f.at.clone().addScaledVector(f.up, -0.3), w, turn: Math.atan2(f.side.x, f.side.z) + PI / 2 });
-  return { sheet: s, posts: [under(hump[3], 4.2), under(hump[27], 3.4), under(hump[48], 3.4)] };
+  return { sheet: s, posts: [under(hump[4], 3.3), under(hump[27], 2.6), under(hump[48], 3.4)] };
 }
 
 // ---- the drums. Along x from 0 (the bracket) to `long`; part: 0 steel, 1 cast iron, 2 rubber, 3 screw.
@@ -280,7 +280,7 @@ export function steel(mist, uniforms, g) {
         float spin_=n3(vec3(a*3.+uTime*31.,along*9.,3.))*.5+n3(vec3(a*9.-uTime*17.,along*26.,8.))*.5;
         vec3 wn=normalize(vWn);col=vec3(.03);metal=.4;rough=.35;
         vec3 sh=round_(wn,(l2-.5)*.012+(l3-.5)*.012+(spin_-.5)*.008);
-        sh*=.36+1.0*band;sh+=vec3(.9,.88,.92)*smoothstep(.80,.95,l1)*.14;
+        sh*=.58+.62*band;sh+=vec3(.9,.88,.92)*smoothstep(.80,.95,l1)*.14;
         float ring_=exp(-pow((along-.50)/.012,2.))+exp(-pow((along-.56)/.007,2.))*.7+exp(-pow((along-${f(g.userData.long*.82)})/.010,2.))*.8;sh=mix(sh,sh*.5+vec3(.85,.85,.92)*smoothstep(-.3,.8,wn.y),min(1.,ring_));
         sh*=mix(.35,1.,smoothstep(.27,.42,along))*mix(.4,1.,smoothstep(${f(g.userData.long*.875)},${f(g.userData.long*.84)},along));
         glowing+=sh*.80;
@@ -313,9 +313,9 @@ export function pillar() {
       for (const [y, w] of [[y0, a], [y1, b]]) for (const x of [-1, 1]) for (const z of [-1, 1]) p.push([x * w * 0.5, y, z * w * 0.5]);
       t.block(p, o);
     };
-  slab(-0.22, 0, 1.0, 1.04);
-  slab(-0.36, -0.22, 0.8, 0.96);
-  slab(-1.0, -0.36, 0.86, 0.72);
+  slab(-0.035, 0, 1.0, 1.04);
+  slab(-0.07, -0.035, 0.86, 0.97);
+  slab(-1.0, -0.07, 1.02, 0.82);
   const g = t.geometry(false),
     k = g.attributes.kind;
   g.setAttribute('edge', new T.BufferAttribute(Float32Array.from({ length: k.count }, (_, i) => k.getX(i)), 1));
@@ -324,5 +324,5 @@ export function pillar() {
   return g;
 }
 export const stone = (mist) =>
-  pbr({ color: '#5d5560', color2: '#7a6a6c', drift: 0.12, scale: 0.7, grain: 3, height: 0.006, stretch: [1, 0.3, 1], roughness: 0.75, vary: 0.1, scratches: 0, chip: 0.2, under: '#84797c', underMetal: 0.1, grime: 0.5, dust: 0.2, envMapIntensity: 0.5, key: 'stone', mist });
+  pbr({ color: '#423b44', color2: '#5a4e51', drift: 0.12, scale: 0.7, grain: 3, height: 0.006, stretch: [1, 0.3, 1], roughness: 0.75, vary: 0.1, scratches: 0, chip: 0.2, under: '#84797c', underMetal: 0.1, grime: 0.5, dust: 0.2, envMapIntensity: 0.5, key: 'stone', mist });
 export { at, circle };

@@ -3,9 +3,14 @@ import * as T from 'three';
 import valley from 'valley-textures';
 import { runStage } from '../common/stage.js';
 import { buildCanyon } from './build.js';
-import { mist } from './mist.js';
+import { mist, thin } from './mist.js';
 import { HOMES, SHOT, SUN } from './place.js';
 import { afterAll, holdAll, letGo } from './pose.js';
+import { MODELS } from '../valley/bullies.js';
+import { BOMB, bomb, SAW, saw } from './toys.js';
+import { WALKER, walker } from './walker.js';
+
+Object.assign(MODELS, { saw, bomb, walker }); // the toys of this picture
 
 // What shiny things reflect: a low golden sun, a peach sky that turns lilac, orange road from below.
 function evening() {
@@ -31,7 +36,7 @@ runStage({
   name: 'canyon',
   shot: SHOT,
   chips: valley.chips,
-  mist,
+  mist: thin,
   dust: '#f0c9a8',
   worn: 0.75,
   gloss: 0.6,
@@ -53,9 +58,9 @@ runStage({
   },
   build: buildCanyon,
   bullies: [
-    { kind: 'saw', size: 1.25, turn: 0.45, leash: 3 },
-    { kind: 'bomb', size: 0.64, turn: 0.35, leash: 6, pace: 2.6 },
-    { kind: 'walker', size: 1.74, turn: -0.2, leash: 3, pace: 1.2 },
+    { kind: 'saw', ...SAW, leash: 3 },
+    { kind: 'bomb', ...BOMB, leash: 6, pace: 2.6 },
+    { kind: 'walker', ...WALKER, leash: 3, pace: 1.2 },
   ].map((b) => ({ ...b, home: HOMES[b.kind] })),
   lamps: { halo: 0.18 },
   hold: true,

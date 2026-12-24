@@ -20,7 +20,7 @@ const pool = (g, name, n, size) => {
 };
 
 // A spark is a hot drop of metal. It draws the line that it flew during the last moment.
-export function makeSparks(ground, N = 560) {
+export function makeSparks(ground, N = 1500) {
   const g = card(),
     at = pool(g, 'at', N, 4), // place, and how hot it is: 1 white, 0 out
     way = pool(g, 'way', N, 4), // the line it draws, and how thick
@@ -36,7 +36,7 @@ export function makeSparks(ground, N = 560) {
           void main(){hot=at.w;u=position.xy;vec4 a=viewMatrix*vec4(at.xyz,1.),b=viewMatrix*vec4(at.xyz-way.xyz,1.);
           vec2 d=a.xy/-a.z-b.xy/-b.z;float l=length(d);d=l>1e-6?d/l:vec2(1.,0.);
           // Never thinner than a pixel or so, and dimmer instead.
-          float w=max(way.w,-a.z*.0011);
+          float w=max(way.w,-a.z*.0007);
           vec4 p=mix(b,a,position.x*.5+.5);p.xy+=vec2(-d.y,d.x)*position.y*w*3.2+d*position.x*w*2.;
           gl_Position=hot>0.?projectionMatrix*p:vec4(2.,2.,2.,1.);}`,
         fragmentShader: `varying vec2 u;varying float hot;void main(){
@@ -104,7 +104,7 @@ export function makeSparks(ground, N = 560) {
 }
 
 // A cloud of dust: a soft card that is drawn out along its way and frays into threads.
-export function makeDust(ground, N = 110) {
+export function makeDust(ground, N = 150) {
   const g = card(),
     at = pool(g, 'at', N, 4), // place, size
     way = pool(g, 'way', N, 4), // way along which it is drawn out, and how dense
@@ -133,7 +133,7 @@ export function makeDust(ground, N = 110) {
           float puff=fbm(q*1.5),threads=n3(vec3(uv2.x*1.1+seed*5.,uv2.y*11.+puff*2.5,seed*31.))*.6+n3(vec3(uv2.x*2.1,uv2.y*27.+puff*3.,seed*13.))*.4;
           float a=body*smoothstep(.22,.72,puff*.62+threads*.42)*(.5+1.*threads)*dense*1.7;
           a*=smoothstep(-.04,.12,low);
-          vec3 c=mix(vec3(.74,.50,.40),vec3(.98,.79,.67),clamp(threads*.75+puff*.45+u.y*.18-.12,0.,1.));
+          vec3 c=mix(vec3(.72,.46,.40),vec3(.97,.76,.70),clamp(threads*.75+puff*.45+u.y*.18-.12,0.,1.));
           c=mix(c,vec3(1.,.78,.52),pow(max(0.,sun),6.)*.5);
           gl_FragColor=vec4(c,min(.85,a));
           #include <colorspace_fragment>

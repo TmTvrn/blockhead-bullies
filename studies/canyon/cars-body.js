@@ -32,13 +32,13 @@ const slab = (x, y, z, cx, cy, cz, hx, hy, hz, r) => {
 export const PIT = { z: -0.2, x: 0.84, l: 1.16, n: 2.7, floor: 0.5 };
 export const pit = (x, z) => (pow(pow(abs(x) / PIT.x, PIT.n) + pow(abs(z - PIT.z) / PIT.l, PIT.n), 1 / PIT.n) - 1) * PIT.x;
 // The mouth: a flat floor and an arched roof.
-export const MOUTH = { y: 0.52, x: 0.68, up: 0.26, down: 0.13, n: 2.2, m: 3.4 };
+export const MOUTH = { y: 0.52, x: 0.64, up: 0.245, down: 0.15, n: 2.4, m: 2.8 };
 export const mouth = (x, y) => {
   const v = y - MOUTH.y,
     n = v > 0 ? MOUTH.n : MOUTH.m;
   return (pow(pow(abs(x) / MOUTH.x, n) + pow(abs(v) / (v > 0 ? MOUTH.up : MOUTH.down), n), 1 / n) - 1) * 0.2;
 };
-export const LAMP = { x: 0.95, y: 0.79, z: 2.34, r: 0.205, out: 0.13 };
+export const LAMP = { x: 0.905, y: 0.825, z: 2.34, r: 0.185, out: 0.13 };
 
 // Around the axis of a headlight, which looks a little outward: how far from it, and how far along.
 const lamp = (x, y, z) => {
@@ -52,13 +52,13 @@ const lamp = (x, y, z) => {
 export const arch = (y, z) => {
   const w = abs(z) - AXLE;
   const h = y - high(z);
-  return (h > 0 ? hypot(h, w) : abs(w) + h * (z > AXLE ? 0.1 : 0.12)) - open(z);
+  return (h > 0 ? hypot(h, w) : abs(w) + h * (z > AXLE ? 0.28 : 0.12)) - open(z);
 };
 // The full shape, before anything is cut.
 export function solid(X, y, z) {
   const x = abs(X);
   let d = egg(x, y, z, 0, 0.58, 0.92, 0.98, 0.79, 1.3, 2.1, 2.5); // hood
-  d = melt(d, slab(x, y, z, 0, 0.72, -0.4, 1.17, 0.48, 1.75, 0.26), 0.24); // flanks and doors
+  d = melt(d, slab(x, y, z, 0, 0.67, -0.4, 1.17, 0.43, 1.75, 0.26), 0.24); // flanks and doors
   d = melt(d, egg(x, y, z, 0, 0.72, -1.4, 0.98, 0.64, 1.1, 2.2, 2.4), 0.3); // tail
   d = melt(d, egg(x, y, z, 0, 0.44, 1.5, 1.12, 0.34, 0.58, 3, 3), 0.3); // nose
   d = melt(d, egg(x, y, z, 1.0, 0.6, 1.3, 0.37, 0.57, 0.83, 2.2, 2.6), 0.4); // front fender
@@ -75,7 +75,7 @@ export function solid(X, y, z) {
 export function shape(X, y, z) {
   const x = abs(X);
   let d = solid(X, y, z);
-  d = -melt(-d, y - 0.24 - 0.55 * max(0, x - 0.98) * (z > AXLE ? 1 : 0.3), 0.08); // flat below
+  d = -melt(-d, y - 0.24 - max(0, x - 0.86) * (z > AXLE ? 0.85 : 0.3), 0.08); // flat below
   const w = arch(y, z);
   d = carve(d, max(w, 0.855 - x), 0.04);
   // A flat seat for the headlight.
@@ -207,7 +207,7 @@ export function archLine(side, front, n = 30) {
   };
   for (let i = 0; i < 5; i++) {
     const y = low + (i / 5) * (H - low);
-    add(y, f * AXLE + R + (H - y) * (front ? 0.1 : 0.12));
+    add(y, f * AXLE + R + (H - y) * (front ? 0.28 : 0.12));
   }
   for (let i = 0; i <= n; i++) add(H + sin((i / n) * PI) * R, f * AXLE + cos((i / n) * PI) * R);
   for (let i = 1; i <= 5; i++) {

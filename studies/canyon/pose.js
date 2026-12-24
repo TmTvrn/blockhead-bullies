@@ -1,52 +1,27 @@
 // The moment of the picture, and how he sits in his car while somebody plays.
 import * as T from 'three';
 import { frame, makePoser } from '../common/pose.js';
+import { thin } from './mist.js';
+import { STAND } from './cars-marks.js';
 import { CAR, ray, road } from './place.js';
+import { makeRider } from './rider.js';
+import { lampGlass, toyPaint } from './toy-paint.js';
+import { stands } from './toys.js';
+import { WALKER } from './walker.js';
 
-const { him, them, loose } = makePoser(ray);
+const { him, loose } = makePoser(ray);
 export const HIM = {
   root: { at: [850, 900, 7.7], turn: CAR.turn },
-  head: { at: [836, 566, 8.1], rot: [-0.02, 0.44, -0.05], size: 0.84 },
-  body: { at: [706, 694, 8.3], rot: [-0.32, 0.4, -0.25], size: 0.82 },
-  spring: { turns: 5, wide: 0.27, thick: 0.05 },
-  horn: [
-    [790, 540, 8.7, 62],
-    [738, 505, 8.9, 50],
-    [690, 472, 9.1, 38],
-    [645, 440, 9.3, 25],
-    [615, 415, 9.4, 14],
-    [603, 396, 9.5, 2],
-  ],
+  head: { at: [833.7, 565.3, 8.1], rot: [-0.051, 0.553, -0.184], size: 0.85 },
+  body: { at: [738, 688, 8.2], rot: [0.12, 0.4, -0.38], size: 0.95 },
+  spring: { turns: 3.6, wide: 0.36, thick: 0.054 },
   hands: [
-    { at: [803, 690, 6.75], up: [-0.25, -0.3, -0.92], front: [-0.1, 0.95, -0.3], size: 0.76 },
-    { at: [938, 708, 6.75], up: [0.05, -0.3, -0.92], front: [0.1, 0.95, -0.3], size: 0.76 },
+    { at: [803, 690, 6.75], up: [-0.25, -0.3, -0.92], front: [-0.1, 0.95, -0.3] },
+    { at: [938, 708, 6.75], up: [0.05, -0.3, -0.92], front: [0.1, 0.95, -0.3] },
   ],
   boots: [{ hide: true }, { hide: true }],
 };
-export const THEM = {
-  saw: {
-    body: [[0, 1.95, 0], [183, 412, 22.8], [0.05, 0.3, 0.05]],
-    head: [[0, 3.55, 0], [206, 330, 22.8], [0.06, 0.42, 0.03]],
-    left: [[-2.1, 2.3, 0], [92, 352, 23.4], [0, 0.0, 0.1]],
-    right: [[2.1, 2.3, 0], [283, 405, 22.2], [0, 0.06, 0.16]],
-    footL: [[-0.62, 0.2, 0], [140, 470, 22.8], [0, 0.0, 0]],
-    footR: [[0.62, 0.2, 0], [207, 478, 22.4], [0, 0.5, 0]],
-  },
-  bomb: {
-    body: [[0, 3.2, 0], [432, 372, 15.7], [0.0, 0.42, -0.04]],
-    footL: [[-1.1, 0.4, 0], [400, 470, 16], [0, 0.4, 0]],
-    footR: [[1.1, 0.4, 0], [460, 470, 16], [0, 0.4, 0]],
-  },
-  walker: {
-    hips: [[0, 3.4, 0.86], [1035, 300, 14.6], [0.05, -0.3, -0.1], 0.95],
-    head: [[0, 4.76, 1], [1066, 144, 14.0], [0.12, -0.42, -0.12], 0.905],
-    foot0: [[-1.8, 0, 2.18], [632, 598, 15.0], [0, -0.35, 0], 0.94],
-    foot1: [[1.8, 0, 2.18], [1316, 676, 13.4], [0, -0.32, 0], 1],
-    foot2: [[-1.8, 0, -0.4], [875, 505, 19], [0, 0, 0]],
-    foot3: [[1.8, 0, -0.4], [1153, 590, 16.8], [0, -0.3, 0], 0.98],
-  },
-};
-if (typeof window !== 'undefined') Object.assign(window, { labHim: HIM, labThem: THEM });
+if (typeof window !== 'undefined') Object.assign(window, { labHim: HIM });
 
 const v = new T.Vector3(),
   w = new T.Vector3(),
@@ -57,9 +32,46 @@ let turned = 0,
   last = null,
   vx = 0,
   vz = 0;
+// The toys were built in this moment, part by part: each goes back to where it was read off the picture.
+const m = new T.Matrix4(),
+  e = new T.Euler(),
+  s3 = new T.Vector3();
+let places = null,
+  rider = null;
+function holdThem({ view, bullies, time, calm }) {
+  if (!places) {
+    places = { saw: stands('saw'), bomb: stands('bomb') };
+    for (const { toy, kind } of bullies) toy.skin.material = toyPaint(thin, { ...toy.skin.material.userData, size: { saw: 1.1, bomb: 0.7, walker: 1.5 }[kind], torn: kind === 'walker' ? WALKER.torn : undefined });
+    bullies.find((b) => b.kind === 'walker').toy.J.head.children.forEach((l) => l.isInstancedMesh && !l.material.transparent && (l.material = lampGlass()));
+  }
+  if (!view.opening) return;
+  const rock = calm ? 0 : Math.sin(time * 2.1) * 0.02 * Math.min(1, time);
+  for (const { kind, toy } of bullies) {
+    const { J, rest, link, follow, me, root } = toy;
+    root.updateMatrixWorld(true);
+    if (places[kind])
+      for (const n in J) {
+        m.copy(root.matrixWorld).invert().multiply(places[kind].out[n]);
+        m.decompose(v, q, s3);
+        J[n].position.set(...rest[n]).applyMatrix4(m);
+        J[n].quaternion.copy(q);
+        if (n === 'head' || n === 'crest') J[n].quaternion.multiply(q.setFromEuler(e.set(0, 0, rock)));
+        if (n === 'left' || n === 'right') J[n].quaternion.multiply(q.setFromEuler(e.set(calm ? 0 : time * 1.5, 0, 0)));
+      }
+    else for (const n in J) (J[n].position.set(...rest[n]), J[n].quaternion.identity());
+    follow('key', kind === 'walker' ? 'head' : 'body', 0, 0, me.wind);
+    link();
+  }
+}
 export function holdAll(c) {
-  him(c, HIM, { bob: 0.012 });
-  them(c, THEM, { crest: -1.1, star: { at: [427, 251, 15.4], rot: [0, 0.3], fuse: 0.9, size: 0.95 } });
+  const on = him(c, HIM, { bob: 0.012 }),
+    { hero } = c.pip;
+  if (!rider) c.place.root.add((rider = makeRider()).root);
+  rider.place(on, c.time, c.calm);
+  hero.head.visible = hero.body.visible = !on;
+  for (const o of hero.root.children) if (o.name === 'coil') o.visible = !on;
+  for (const o of hero.hands) o.g.visible = !on;
+  holdThem(c);
 }
 export const letGo = loose;
 export function afterAll({ pip, me, view, bullies, time, calm, place }) {
@@ -72,8 +84,8 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
   if (car) {
     if (view.opening) {
       // Both lean into the bend, as fitted to the picture.
-      car.root.position.set(-0.055, 0.08, -7.15);
-      car.root.rotation.set(-0.14, 0.493, -0.253, 'YXZ');
+      car.root.position.set(...STAND.at);
+      car.root.rotation.set(...STAND.rot, 'YXZ');
       car.steer(0.12);
       if (!calm) car.roll(dt * 14);
       truck?.root.position.set(-5.65, 1.08, -15.41);
@@ -128,7 +140,7 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
         truck.roll(4 * dt);
         truck.root.updateMatrixWorld(true);
         truck.seat.getWorldPosition(v);
-        bomb.toy.root.position.y = v.y - 1.25 * bomb.toy.root.scale.y;
+        bomb.toy.root.position.y = v.y - 1.2 * bomb.toy.root.scale.y;
         for (const n of ['footL', 'footR', 'legL', 'legR']) bomb.toy.J[n].scale.setScalar(0.001);
       }
     }
@@ -146,7 +158,7 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
       walker = bullies.find((b) => b.kind === 'walker');
     shots.length = 0;
     const c = car?.root.position ?? root.position;
-    shots.push({ x: c.x, y: c.y, z: c.z, rx: 1.15, rz: 2.4, turn: car?.root.rotation.y ?? me.turn, dark: me.air ? 0.5 : 1 });
+    shots.push({ x: c.x, y: c.y, z: c.z, rx: 1.15, rz: view.opening ? 2.05 : 2.4, turn: car?.root.rotation.y ?? me.turn, dark: me.air ? 0.5 : view.opening ? 0.7 : 1 });
     if (truck) shots.push({ ...truck.root.position, x: truck.root.position.x, y: truck.root.position.y, z: truck.root.position.z, rx: 1.2, rz: 2.1, turn: truck.root.rotation.y, dark: 1 });
     if (saw) shots.push({ x: saw.x, y: saw.y, z: saw.z, rx: 1.5, rz: 0.9, turn: saw.toy.root.rotation.y, dark: 0.8 });
     if (walker)

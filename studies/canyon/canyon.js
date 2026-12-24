@@ -16,17 +16,17 @@ const place = (x, y, z, turn = 0) => new T.Matrix4().compose(V(x, y, z), new T.Q
 const WALL = [
   // the big teal one, and what it stands on
   { px: [62, 253, 124], z: 31.8, d: 4.5, p: 1, turn: 0.1, foot: -12, storey: 13, lean: [0, 0.05, 0.05, 0], cut: [0.5, 1.0, 0, 0], bias: -0.1, brow: [0, 0.2, 0.5, 0], roof: [-0.4, 0.02], l: 1.05, screws: [[101, 163, 0.46]] },
-  { px: [-70, 76, 127], z: 31.3, d: 1, p: 1, turn: -0.12, foot: -12, storey: 12, lean: [0, 0.02, 0.05, 0], cut: [0, 0.4, 0, 0], brow: [0, 0, 0.9, 0], roof: [0.03, 0], l: 0.8 },
+  { px: [-70, 76, 127], z: 31.3, d: 1, p: 1, turn: -0.12, foot: -12, storey: 12, lean: [0, 0.02, 0.05, 0], cut: [0, 0.4, 0, 0], brow: [0, 0, 0.9, 0], roof: [0.03, 0], l: 0.6 },
   { px: [-120, 92, 236], z: 30.2, d: 1.2, p: 1, turn: 0.12, foot: -9, lean: [0, 0.16, 0.09, 0], cut: [0, 1.9, 0, 0], brow: [0, 1.5, 0.5, 0], roof: [-0.06, 0], l: 0.92 },
   { px: [60, 262, 400], z: 31.2, d: 6, p: 1, turn: -0.1, foot: -14, lean: [0.05, 0.07, 0.06, 0], cut: [1, 2.2, 0, 0], brow: [0, 0.6, 0.6, 0], roof: [-0.03, 0], l: 0.75 },
   // gray shoulders over it
-  { px: [-30, 212, 36], z: 34.6, d: 3, p: 0, turn: -0.12, foot: 4, stack: 0, lean: [0.06, 0.16, 0.2, 0], cut: [3.2, 1.9, 0, 0], bias: -0.12, brow: [0, 0.9, 1.5, 0], browRise: 1.3, roof: [-0.02, 0], l: 1.1 },
+  { px: [-30, 212, 36], z: 34.6, d: 3, p: 0, turn: -0.12, foot: 4, stack: 0, lean: [0.06, 0.16, 0.2, 0], cut: [3.2, 1.9, 0, 0], bias: -0.12, brow: [0, 0.9, 1.5, 0], browRise: 1.3, roof: [-0.02, 0], l: 0.72 },
   { px: [196, 318, 88], z: 37.2, d: 4, p: 0, turn: -0.05, foot: 0, lean: [0, 0.05, 0.05, 0], cut: [0, 0.7, 0, 0], brow: [0, 0.3, 0.3, 0], roof: [-0.42, 0], l: 1.05 },
   { px: [226, 322, 182], z: 36.2, d: 3, p: 0, turn: 0.1, foot: -4, lean: [0, 0.04, 0.03, 0], cut: [0, 0.9, 0, 0], brow: [0, 0.3, 0.35, 0], roof: [-0.12, 0], l: 0.85 },
   // the upper storey
   { px: [-60, 116, -78], z: 36, d: 6, p: 1, turn: -0.05, foot: 12, lean: [0, 0.07, 0.16, 0], cut: [0, 1.6, 0, 0], brow: [0, 0.6, 0.8, 0], l: 0.95, screws: [[116, 17, 0.36]] },
   { px: [112, 176, -110], z: 38.5, d: 5, p: 1, turn: 0.2, foot: 4, stack: 0, lean: [0, 0.02, 0.03, 0], cut: [0, 0.8, 0, 0], brow: [0, 0.5, 0.5, 0], l: 0.8 },
-  { px: [166, 290, -150], z: 40.5, d: 5, p: 1, turn: -0.2, foot: 4, stack: 0, lean: [0.02, 0.05, 0.02, 0], cut: [0.7, 0.6, 0, 0], brow: [0, 0.5, 0.5, 0], l: 0.95 },
+  { px: [166, 290, -150], z: 40.5, d: 5, p: 1, turn: -0.2, foot: 4, stack: 0, lean: [0.02, 0.05, 0.02, 0], cut: [0.7, 0.6, 0, 0], brow: [0, 0.5, 0.5, 0], l: 0.7 },
   // the leaning gray tower, its neighbors and the teal pillar in front
   { px: [292, 352, -170], z: 39, d: 4, p: 0, turn: -0.1, foot: 4, stack: 0, lean: [0.24, 0.02, 0.06, 0], cut: [0.9, 1.1, 0, 0], brow: [0.6, 0.5, 0.6, 0], l: 1.05 },
   { px: [330, 398, -120], z: 40, d: 5, p: 0, turn: 0.1, foot: 4, stack: 0, lean: [0, -0.07, 0.03, 0], cut: [0, 0.6, 0, 0], brow: [0, 0.6, 0.5, 0], l: 1.0, screws: [[369, 14, 0.5]] },
@@ -40,7 +40,7 @@ const WALL = [
   { px: [250, 338, 228], z: 33.4, d: 6, p: 1, turn: 0.05, foot: -14, lean: [0.02, 0.03, 0.05, 0], cut: [0, 1.2, 0, 0], brow: [0, 0.3, 0.4, 0], roof: [-0.05, 0], l: 0.72 },
   { px: [326, 446, 236], z: 35, d: 6, p: 1, turn: -0.12, foot: -14, lean: [0.02, 0.05, 0.05, 0], cut: [0.6, 1.4, 0, 0], brow: [0.3, 0.5, 0.5, 0], roof: [-0.03, 0], l: 0.8 },
   // at the foot of the loop
-  { px: [430, 553, 262], z: 36.5, d: 6, p: 1, turn: -0.16, foot: -16, lean: [0.03, 0.05, 0.05, 0], cut: [0.8, 1.2, 0, 0], brow: [0.3, 0.4, 0.45, 0], roof: [-0.14, 0], l: 1.08, screws: [[523, 299, 0.33]] },
+  { px: [430, 553, 262], z: 36.5, d: 6, p: 1, turn: -0.16, foot: -16, lean: [0.03, 0.05, 0.05, 0], cut: [0.8, 1.2, 0, 0], brow: [0.3, 0.4, 0.45, 0], roof: [-0.14, 0], l: 0.75, screws: [[523, 299, 0.33]] },
   { px: [372, 536, 404], z: 34.2, d: 4, p: 0, turn: 0.12, foot: -16, lean: [0.07, 0.1, 0.1, 0], cut: [1.4, 1.9, 0, 0], bias: 0.12, brow: [0.5, 0.5, 0.9, 0], roof: [-0.08, 0], l: 0.88 },
   { px: [536, 700, 448], z: 37, d: 4, p: 1, turn: -0.12, foot: -16, lean: [0.08, 0.1, 0.12, 0], cut: [1.2, 2, 0, 0], bias: -0.1, brow: [0.4, 0.7, 0.8, 0], roof: [-0.05, 0], l: 0.85 },
   { px: [548, 622, 312], z: 38.5, d: 5, p: 1, turn: 0.12, foot: -16, lean: [0.02, 0.04, 0.05, 0], cut: [0.5, 0.9, 0, 0], brow: [0.2, 0.3, 0.4, 0], roof: [-0.05, 0], l: 0.95 },
@@ -49,15 +49,15 @@ const WALL = [
 ];
 // They stand inside the bend, between the rails.
 const NOOK = [
-  { px: [1398, 1470, 414], z: 13.7, d: 0.5, p: 0, turn: 0, foot: 0.1, stack: 0, lean: [0.13, 0.05, 0.03, 0.04], cut: [0.3, 0.3, 0, 0], brow: [0.14, 0.1, 0.18, 0], l: 1.3 },
-  { px: [1468, 1640, 347], z: 13.3, d: 1.2, p: 1, turn: 0.05, foot: 1, stack: 0, lean: [0.24, 0.05, 0.1, 0.05], cut: [0.5, 0.4, 0, 0], brow: [0.13, 0.15, 0.16, 0], roof: [0.05, 0], l: 1.4 },
-  { px: [1442, 1536, 427], z: 12.8, d: 1.3, p: 1, turn: 0.06, foot: -8, lean: [0.2, 0.0, 0.05, 0.02], cut: [0.42, 0.04, 0, 0], brow: [0.11, 0.04, 0.11, 0], l: 1.5, screws: [[1474, 458, 0.18]] },
-  { px: [1531, 1690, 432], z: 12.7, d: 1.4, p: 1, turn: 0.04, foot: 1, stack: 0, lean: [0.02, 0.1, 0.04, 0], cut: [0.08, 0.25, 0, 0], brow: [0.08, 0.08, 0.1, 0], l: 1.4 },
-  { px: [1412, 1474, 506], z: 12.9, d: 0.7, p: 1, turn: 0.05, foot: -8, lean: [0.12, 0.05, 0.04, 0.02], cut: [0.24, 0.15, 0, 0], brow: [0.1, 0.08, 0.12, 0], l: 1.25 },
-  { px: [1450, 1690, 528], z: 11.7, d: 1.4, p: 0, turn: 0.1, foot: -8, lean: [0.2, 0.06, 0.13, 0.03], cut: [0.6, 0.45, 0, 0], bias: 0.15, brow: [0.1, 0.09, 0.14, 0], roof: [0.02, -0.03], l: 1.6, screws: [[1464, 582, 0.18]] },
-  { px: [1436, 1620, 664], z: 11.1, d: 0.9, p: 1, turn: 0.02, foot: -8, lean: [0.08, 0.05, 0.1, 0], cut: [0.4, 0.3, 0, 0], brow: [0.12, 0.09, 0.15, 0], roof: [-0.18, 0], l: 1.3 },
-  { px: [1684, 1880, 398], z: 11.9, d: 1.4, p: 0, turn: -0.15, foot: -8, lean: [0.06, 0.1, 0.1, 0.05], cut: [0.4, 0.6, 0.3, 0], brow: [0.14, 0.14, 0.16, 0], l: 1.4 },
-  { px: [1690, 1960, 600], z: 10.4, d: 1.8, p: 1, turn: 0.12, foot: -8, lean: [0.08, 0.12, 0.14, 0.05], cut: [0.5, 0.5, 0, 0.3], brow: [0.12, 0.12, 0.16, 0], l: 1.2 },
+  { px: [1398, 1470, 414], z: 17.0, d: 0.5, p: 0, turn: 0, foot: 0.1, stack: 0, lean: [0.13, 0.05, 0.03, 0.04], cut: [0.3, 0.3, 0, 0], brow: [0.14, 0.1, 0.18, 0], l: 0.94 },
+  { px: [1468, 1640, 347], z: 16.6, d: 1.2, p: 1, turn: 0.05, foot: 1, stack: 0, lean: [0.24, 0.05, 0.1, 0.05], cut: [0.5, 0.4, 0, 0], brow: [0.13, 0.15, 0.16, 0], roof: [0.05, 0], l: 0.8 },
+  { px: [1442, 1536, 427], z: 16.0, d: 1.3, p: 1, turn: 0.06, foot: -8, lean: [0.2, 0.0, 0.05, 0.02], cut: [0.42, 0.04, 0, 0], brow: [0.11, 0.04, 0.11, 0], l: 0.85, screws: [[1474, 458, 0.18]] },
+  { px: [1531, 1690, 432], z: 16.2, d: 1.4, p: 1, turn: 0.04, foot: 1, stack: 0, lean: [0.02, 0.1, 0.04, 0], cut: [0.08, 0.25, 0, 0], brow: [0.08, 0.08, 0.1, 0], l: 1.01 },
+  { px: [1412, 1474, 506], z: 16.4, d: 0.7, p: 1, turn: 0.05, foot: -8, lean: [0.12, 0.05, 0.04, 0.02], cut: [0.24, 0.15, 0, 0], brow: [0.1, 0.08, 0.12, 0], l: 0.90 },
+  { px: [1450, 1690, 528], z: 14.6, d: 1.4, p: 0, turn: 0.1, foot: -8, lean: [0.2, 0.06, 0.13, 0.03], cut: [0.6, 0.45, 0, 0], bias: 0.15, brow: [0.1, 0.09, 0.14, 0], roof: [0.02, -0.03], l: 1.15, screws: [[1464, 582, 0.18]] },
+  { px: [1436, 1620, 664], z: 13.6, d: 0.9, p: 1, turn: 0.02, foot: -8, lean: [0.08, 0.05, 0.1, 0], cut: [0.4, 0.3, 0, 0], brow: [0.12, 0.09, 0.15, 0], roof: [-0.18, 0], l: 0.94 },
+  { px: [1684, 1880, 398], z: 15, d: 1.4, p: 0, turn: -0.15, foot: -8, lean: [0.06, 0.1, 0.1, 0.05], cut: [0.4, 0.6, 0.3, 0], brow: [0.14, 0.14, 0.16, 0], l: 1.01 },
+  { px: [1690, 1960, 600], z: 13, d: 1.8, p: 1, turn: 0.12, foot: -8, lean: [0.08, 0.12, 0.14, 0.05], cut: [0.5, 0.5, 0, 0.3], brow: [0.12, 0.12, 0.16, 0], l: 0.86 },
 ];
 
 // Where a point lies in the picture, in pixels.
@@ -132,14 +132,14 @@ function setInPicture(b, pile, screws, seed) {
 }
 
 // A butte: tiers of blocks, narrow and high behind, wide and low in front. Faces that turn away from the track are left out.
-function butte(pile, r, { x, z, top, wide, foot = FLOOR, steps = 3, teal = 0.12, light = 1, drop = 0.2 }) {
+function butte(pile, r, { x, z, top, wide, foot = FLOOR, steps = 3, teal = 0.12, light = 1, drop = 0.2, mesa = false }) {
   const out = V(x, 0, z - 12).normalize(),
     skip = (n, p) => n.x * p.x + n.z * (p.z - 12) > 0.35 * hypot(p.x, p.z - 12) || (n.y > 0.5 && p.y > 32),
     turn = atan2(-out.x, -out.z);
   let y = top;
   for (let s = 0; s < steps; s++) {
-    const span = wide * (steps < 2 ? 0.6 : 0.46 + (0.54 * s) / (steps - 1)),
-      n = s === 0 ? 1 + (r() < 0.35) : s === 1 ? 2 : 2 + Math.round(r() * 1.4),
+    const span = wide * (mesa ? 0.4 + (0.6 * s) / max(1, steps - 1) : steps < 2 ? 0.7 : 0.58 + (0.42 * s) / (steps - 1)),
+      n = mesa ? [1, 1, 2, 3, 3][s] : s === 0 ? 1 + (r() < 0.35) : s === 1 ? 2 : 2 + Math.round(r() * 1.4),
       ahead = wide * 0.24 * s,
       shift = (r() - 0.5) * wide * 0.12;
     let from = -span / 2;
@@ -148,7 +148,7 @@ function butte(pile, r, { x, z, top, wide, foot = FLOOR, steps = 3, teal = 0.12,
         h = y - foot - (i || s ? wide * drop * r() * 0.75 : 0),
         u = from + w / 2 + shift,
         c = () => (r() < 0.65 ? w * (0.08 + 0.16 * r()) : 0),
-        lean = () => ((0.03 + 0.1 * r()) * w) / max(4, h);
+        lean = () => ((0.06 + 0.14 * r()) * w) / max(4, h);
       from += w * 0.97;
       if (h < 2.5) continue;
       const near = ahead + (r() - 0.5) * wide * 0.1;
@@ -201,7 +201,7 @@ export function makeCanyon({ calm }) {
   add(wall.geometry(), castRock(clock, nearness(wall.bodies, lo, hi, 0.42)), true);
   const nook = new Pile();
   NOOK.forEach((b, i) => setInPicture(b, nook, screws, (0.3 + i * 0.381966) % 1));
-  add(nook.geometry(), castRock(clock, nearness(nook.bodies, V(5, -8, -19), V(19, 8, -7), 0.16)), true);
+  add(nook.geometry(), castRock(clock, nearness(nook.bodies, V(5, -8, -23), V(24, 10, -9), 0.2)), true);
 
   // ---- screws
   const line = [[1.0, -0.06], [1.02, 0.08], [0.95, 0.24], [0.78, 0.40], [0.52, 0.50], [0.25, 0.54], [0, 0.55]].map(([x, y]) => new T.Vector2(x, y)),
@@ -217,7 +217,7 @@ export function makeCanyon({ calm }) {
     sector = (x, z) => piles[Math.floor(((atan2(x, z - 12) / (2 * PI) + 1 + 1 / 12) % 1) * 6)];
   for (const [x0, x1, y, d, steps, teal] of FAR) {
     const p = ray((x0 + x1) / 2, y, d);
-    butte(sector(p.x, p.z), r, { x: p.x, z: p.z, top: p.y, wide: (((x1 - x0) / 1000) * d) * 1.05, steps: steps + 1, teal, drop: 0.2 });
+    butte(sector(p.x, p.z), r, { x: p.x, z: p.z, top: p.y, wide: (((x1 - x0) / 1000) * d) * 1.05, steps, teal, drop: 0.17, mesa: true, light: 0.92 });
   }
   const sunward = atan2(SUN.x, SUN.z);
   for (let ring = 0; ring < 3; ring++) {

@@ -1,7 +1,8 @@
 // The stubby truck that Bomb rides in, in the worn painted metal of the bullies.
 import * as T from 'three';
-import valley from 'valley-textures';
-import { PAINT, metal } from '../valley/bullies.js';
+import { TOY } from './pixels.js';
+import { thin as clear } from './mist.js';
+import { toyPaint } from './toy-paint.js';
 import { Toy, at, circle } from '../valley/shapes.js';
 import { melt, skin } from '../lab/goo-mesh.js';
 import { lamps, wheelPaint } from './cars-paint.js';
@@ -12,9 +13,10 @@ const { abs, hypot, max, min, sin, cos, PI } = Math;
 const S = 0.62,
   AXLES = [1.06, -0.95],
   R = 0.6;
-const { red, blue, black, dark, steel } = PAINT,
-  chrome = { color: new T.Color('#c9c4c0'), metal: 1, rough: 0.2, glow: 0 },
-  old = { color: new T.Color('#dcd6d2'), metal: 1, rough: 0.34, glow: 0 },
+const { red, black, dark, steel } = TOY,
+  blue = { ...TOY.blue, color: new T.Color('#3157ae') },
+  chrome = { color: new T.Color('#b9aca2'), metal: 1, rough: 0.2, glow: 0 },
+  old = { color: new T.Color('#e6bba2'), metal: 0.45, rough: 0.34, glow: 0 },
   gun = { color: new T.Color('#4c4844'), metal: 0.75, rough: 0.42, glow: 0 };
 const block = (x, y, z, cx, cy, cz, hx, hy, hz, r) => {
   const a = abs(x - cx) - hx + r,
@@ -66,7 +68,7 @@ function body() {
     const h = y - R;
     return less(d, max((h > 0 ? hypot(h, z - AXLES[0]) : abs(z - AXLES[0])) - 0.67, 0.86 - x), 0.04);
   };
-  press(t, fender, [0.6, 0.5, 0.0], [1.8, 2.0, 1.95], blue, { mirror: true });
+  press(t, fender, [0.6, 0.5, 0.0], [1.8, 2.0, 1.95], red, { mirror: true });
   const put = (o, ...a) => ({ bevel: 0.03, ...o, at: on(...a) });
   // Rear fenders of bare, dark sheet: an arch over each pair of wheels.
   const hoop = (a, b, from = 0) => {
@@ -93,7 +95,7 @@ function body() {
     t.box(0, 0, 0, 0.4, 0.1, 0.46, put({ paint: gun, bevel: 0.03 }, d * 1.12, 2.41, -0.98));
     t.box(0, 0, 0, 0.3, 0.12, 0.3, put({ paint: old, bevel: 0.03 }, d * 1.12, 1.6, -0.98));
     // Exhaust stack: a ribbed sleeve, and a pipe with a round cap.
-    const s = put({ paint: chrome, wear: 0 }, d * 1.16, 1.42, -0.5);
+    const s = put({ paint: chrome, wear: 0 }, d * 1.2, 1.62, -0.42);
     t.turned([[0.12, 0], [0.12, 0.16], [0.17, 0.18, 1], [0.17, 0.86, 1], [0.13, 0.9], [0.12, 0.91]], 20, s);
     for (let i = 0; i < 4; i++) t.turned([[0.168, 0.27 + i * 0.13], [0.182, 0.285 + i * 0.13, 1], [0.182, 0.32 + i * 0.13, 1], [0.168, 0.335 + i * 0.13]], 20, { ...s, paint: old });
     t.turned([[0.115, 0.88], [0.115, 1.06], [0.1, 1.12], [0.06, 1.165], [0, 1.18]], 18, { ...s, paint: gun });
@@ -136,16 +138,6 @@ function screw(t, x, y, z, r, turn = 0) {
     t.tri(v[0], v[2], v[3]);
   }
 }
-function picture() {
-  const t = new T.Texture(),
-    i = new Image();
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.anisotropy = 4;
-  t.image = i;
-  i.onload = () => (t.needsUpdate = true);
-  i.src = valley.chips;
-  return t;
-}
 export function truckGeometry() {
   const t = body(),
     full = t.index.length;
@@ -167,7 +159,7 @@ export function makeTruck(mist) {
   const root = new T.Group(),
     bounce = new T.Group(),
     speed = { value: 0.75 },
-    paint = metal(picture(), mist, 0.6, 0.6),
+    paint = toyPaint(clear, { size: 0.62, worn: 0.85 }),
     body_ = thin(new T.Mesh(truckGeometry(), paint)),
     set = wheels(truckWheel(), wheelPaint(mist, speed), [
       { x: -1.3, y: R, z: AXLES[0], turns: true, size: 1.02 },
@@ -181,7 +173,6 @@ export function makeTruck(mist) {
       g.position.set(d * 0.5, 2.3, 0.4);
       return g;
     });
-  paint.customProgramCacheKey = () => 'truck';
   body_.name = 'truck';
   body_.scale.setScalar(S);
   body_.receiveShadow = true;

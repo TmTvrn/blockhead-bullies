@@ -9,6 +9,9 @@ Build: `node studies/common/build.mjs canyon`, then open `studies/canyon/dist/ca
   `canyon*.js` cliffs, buttes, sky · `pose.js` the moment of the picture, and how he sits in his car while driving · `main.js` light.
 - `compare.jpg`: the picture above, ours below. `studies/diff.py` shows where they differ.
 
-Weak: the bully with four legs still has round lamps and hex knees instead of red clamps; the hero's horn is thinner than
-painted and his spring is mostly hidden; the bullies have too many chips; the loop is for show, one cannot drive through it.
-Untested: real phones, Safari, Firefox, frame rate, reduced motion, High quality.
+- `rider.js`, `face.js` the hero of the opening picture (his ordinary parts return while driving) · `walker.js`, `toys.js`,
+  `toy-paint.js` the bullies and their lacquer · `cars-marks.js` stripes, seams and wear on the car.
+
+Weak: the drums show their open end more than painted; the spring is thinner; the buttes are plainer; the car has softer
+reflections; the loop is for show, one cannot drive through it.
+Untested: real phones, Safari, Firefox, frame rate, reduced motion.

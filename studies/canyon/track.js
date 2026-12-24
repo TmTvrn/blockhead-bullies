@@ -1,7 +1,8 @@
 // The toy race track: road, rails, clips, boosters, and the loop and hump far away.
 // The circuit runs through the picture towards us, around behind the camera and up the right side.
 import * as T from 'three';
-import { ray } from './place.js';
+import { mist as ctxMist } from './mist.js';
+import { SHOT, ray } from './place.js';
 import { drum, farTrack, pillar, plastic, RAIL, rounded, Sheet, steel, stone } from './track-parts.js';
 import { FAN, fanned, inner, nearest, outer, pairs, rise, smooth, top } from './track-path.js';
 import { grainPicture, roadCoat } from './track-road.js';
@@ -57,6 +58,21 @@ function roadMesh() {
   return g;
 }
 
+// Pools of sunlight in the road, as the picture has them: column, half width, upper and lower row, strength.
+const POOLS = [[1352, 24, 768, 850, 1], [1408, 30, 800, 885, 1.05], [1330, 22, 882, 945, 0.62], [1396, 36, 905, 985, 0.55], [1163, 27, 645, 722, 1], [1150, 26, 722, 800, 0.72], [1188, 30, 600, 632, 0.8], [1034, 28, 622, 690, 0.36], [292, 24, 955, 1030, 0.7], [598, 20, 965, 1030, 0.6], [470, 90, 890, 1010, -0.8], [1470, 80, 900, 1000, -0.8], [1290, 70, 860, 940, -0.7], [540, 90, 625, 690, -0.8], [1180, 60, 900, 985, -0.4], [670, 26, 955, 1030, 0.7]];
+const mirrorAt = (x, w, a, b) => {
+  const c = Math.cos(SHOT.pitch), s = Math.sin(SHOT.pitch),
+    way = (px, py) => {
+      const u = (px - SHOT.w / 2) / SHOT.f, v = (py - SHOT.h / 2) / SHOT.f, y = v * c + s, z = c - v * s;
+      return [Math.atan2(u, z), y / hypot(u, z)];
+    },
+    m = (a + b) / 2;
+  return new T.Vector4(way(x, m)[0], Math.abs(way(x + w, m)[0] - way(x, m)[0]), way(x, a)[1], way(x, b)[1]);
+};
+// The inner rail is a low one where the picture shows it.
+const back = (x, z) => 1 - 0.5 * smooth(-17.5, -20, z) * smooth(-9, -4, x) * smooth(22, 16, x);
+const low = (x, z) => 1 - 0.42 * smooth(-21, -18, z) * smooth(-6.5, -8.5, z) * smooth(20, 15, x);
+
 export function makeTrack({ mist }) {
   const root = new T.Group(),
     U = {
@@ -64,6 +80,8 @@ export function makeTrack({ mist }) {
       uTime: { value: 0 },
       uCast: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
       uCast2: { value: Array.from({ length: 6 }, () => new T.Vector4()) },
+      uPool: { value: POOLS.map(([x, w, a, b]) => mirrorAt(x, w, a, b)) },
+      uPoolW: { value: POOLS.map((p) => (p[4] > 0 ? min(1.2, p[4] * 1.35) : p[4])) },
       uPink: { value: new T.Vector4() },
       uBoost: { value: Array.from({ length: 3 }, () => new T.Vector4()) },
       uLit: { value: V(0, 0, 0) },
@@ -82,7 +100,7 @@ export function makeTrack({ mist }) {
     frame = (c, i, side) => {
       const [x, z] = c.points[i % c.n],
         [nx, nz] = c.normal[i % c.n];
-      return { at: V(x, top(x, z), z), side: V(-nx * side, 0, -nz * side), up: V(0, 1, 0), run: c.run[i] };
+      return { at: V(x, top(x, z), z), side: V(-nx * side, 0, -nz * side), up: V(0, side < 0 ? low(x, z) : back(x, z), 0), run: c.run[i] };
     };
   for (const [c, side] of [[outer.rail, 1], [inner.rail, -1]]) {
     const f = Array.from({ length: c.n + 1 }, (_, i) => frame(c, i, side));
@@ -94,25 +112,27 @@ export function makeTrack({ mist }) {
   const clips = [],
     clip = (c, side, x, z, long = 0.62) => {
       const o = nearest(c, side, x, z),
-        p = V(o.x - o.nx * 0.275, top(o.x, o.z) + 0.375, o.z - o.nz * 0.275);
-      clips.push(new T.Matrix4().compose(p, new T.Quaternion().setFromEuler(new T.Euler(0, atan2(o.tx, o.tz), 0)), V(1, 1, long)));
+        k = side < 0 ? low(o.x, o.z) : back(o.x, o.z),
+        p = V(o.x - o.nx * 0.275, top(o.x, o.z) + 0.41 * k, o.z - o.nz * 0.275);
+      clips.push(new T.Matrix4().compose(p, new T.Quaternion().setFromEuler(new T.Euler(0, atan2(o.tx, o.tz), 0)), V(1, k * 0.93, long)));
       return o.run;
     },
     round = (c, side, taken) => {
       for (let run = c.long / 40; run < c.long; run += 7.5) {
         if (taken.some((t) => abs(t - run) < 5)) continue;
         const i = c.run.findIndex((r) => r > run) - 1;
+        if (c.points[i][1] < -17 && abs(c.points[i][0]) < 16) continue; // the picture has none back there
         clip(c, side, ...c.points[i]);
       }
     };
-  round(outer, 1, [clip(outer, 1, -2.98, -5.95, 0.72), clip(outer, 1, -7.9, -14.2, 0.8), clip(outer, 1, -13.6, -19.3)]);
+  round(outer, 1, [clip(outer, 1, -2.98, -5.95, 0.66), clip(outer, 1, -8.55, -14.9, 0.8), clip(outer, 1, -13.6, -19.3)]);
   round(inner.rail, -1, [clip(inner.rail, -1, 6.95, -10.0, 0.75)]);
   const saddle = add(new T.InstancedMesh(rounded(0.71, 0.93, 1, 0.09, 2), orange, clips.length), false);
   clips.forEach((m, i) => saddle.setMatrixAt(i, m));
 
   // ---- far away
   const far = farTrack(ray),
-    farSkin = plastic(mist, { far: true });
+    farSkin = plastic((s) => (s.uniforms, ctxMist(s, 0.55)), { far: true });
   add(new T.Mesh(far.sheet.geometry(), farSkin), false, false);
 
   // ---- what carries it
@@ -123,7 +143,7 @@ export function makeTrack({ mist }) {
       z = (a[1] + b[1]) / 2;
     if ((z > -2 || x > 17) && !posts.some((p) => p[4] && hypot(p[0].x - x, p[0].z - z) < 13)) posts.push([V(x, top(x, z) - 0.75, z), 3.4, atan2(b[0] - a[0], b[1] - a[1]), 26, true]);
   }
-  const legs = add(new T.InstancedMesh(pillar(), stone(mist), posts.length), false);
+  const legs = add(new T.InstancedMesh(pillar(), stone((s) => ctxMist(s, 0.22)), posts.length), false);
   posts.forEach(([p, w, turn, h], i) => legs.setMatrixAt(i, new T.Matrix4().compose(p, new T.Quaternion().setFromEuler(new T.Euler(0, turn, 0)), V(w, h, w))));
 
   // ---- boosters: drums beside the rail, turning fast
@@ -135,7 +155,7 @@ export function makeTrack({ mist }) {
         y = V(0, 1, 0).addScaledVector(x, -x.y).normalize();
       return new T.Matrix4().makeBasis(x, y, V().crossVectors(x, y)).setPosition(from);
     };
-  spins.push(aim(ray(50, 755, 7.9), ray(212, 722, 9.3)), aim(ray(-52, 645, 11.2), ray(100, 628, 12.6)));
+  spins.push(aim(ray(56, 756, 7.9), ray(216, 730, 9.2)), aim(ray(-54, 640, 11.2), ray(98, 628, 12.5)));
   const boosts = [{ x: -0.5, z: -9.5, dx: 0.42, dz: 0.91 }];
   for (const [x, z] of [[4, 20], [35, 5]]) {
     const o = nearest(outer, 1, x, z),
@@ -144,7 +164,7 @@ export function makeTrack({ mist }) {
     for (const k of [-2, 0, 2]) {
       const m = V(o.x, 0, o.z).addScaledVector(d, k).addScaledVector(out, 1.5);
       m.y = top(o.x, o.z) + 0.95;
-      spins.push(aim(m.clone().addScaledVector(d, LONG / 2), m.clone().addScaledVector(d, -LONG / 2)));
+      spins.push(aim(m.clone().addScaledVector(d, 0.87), m.clone().addScaledVector(d, -0.87)).scale(V(1, 1, 1)));
     }
     boosts.push({ x: o.x + o.nx * 5.4, z: o.z + o.nz * 5.4, dx: d.x, dz: d.z });
   }
