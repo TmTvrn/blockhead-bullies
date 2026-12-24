@@ -7,8 +7,13 @@ const { sin, cos, hypot, abs, min, max } = Math;
 // Every twenty-fifth marble mends a bead.
 const MEND = 25;
 
-// A bully goes down and the marbles he took come back.
+// A bully goes down and the marbles he took come back. Whoever has a `ticket`
+// pays once a run, however often a retry stands him up again.
 export function pay(stage, from, n) {
+  if (from.ticket !== undefined) {
+    if (stage.paid.has(from.ticket)) return;
+    stage.paid.add(from.ticket);
+  }
   for (let i = 0; i < n; i++) {
     const a = i * 2.4 + from.x;
     stage.loose.push({ x: from.x, y: from.y + 0.9, z: from.z, vx: 3.1 * sin(a), vy: 7.5 + (i % 3), vz: 3.1 * cos(a), age: -0.03 * i });

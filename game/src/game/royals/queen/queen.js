@@ -15,7 +15,7 @@ const BEATS = [...LAUGH.ho, LAUGH.snap, LAUGH.land];
 
 export class Queen extends Foe {
   constructor(o) {
-    super({ kind: 'queen', title: 'Queen Trapezia', r: 1.1, h: 5, scale: 1.12, sight: 19, weight: 9, pay: 0, ghost: true, fixed: true, grand: true, extra: { look: 0 } }, o);
+    super({ kind: 'queen', title: 'Queen Trapezia', r: 1.1, h: 5, scale: 1.12, sight: 19, weight: 9, pay: o.duel ? 24 : 0, ghost: true, fixed: true, grand: true, extra: { look: 0 } }, o);
     this.rest = 2;
     this.size = this.scale;
     this.away = 0;

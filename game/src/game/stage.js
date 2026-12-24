@@ -91,11 +91,16 @@ export class Stage {
     for (const s of this.swaps) s.on = s.swap === 0;
     // Off the rails nobody who has been beaten comes back.
     this.beaten = course.roam ? new Set(keep?.beaten) : null;
+    // Whatever has handed over its marbles does not do it again.
+    this.paid = new Set(keep?.paid);
     this.foes = [];
+    let owed = 0;
     course.foes.forEach((o, i) => {
-      if (this.beaten?.has(i)) return;
       const foe = makeFoe(o);
-      foe.place = i;
+      // Beaten or not, his marbles are part of what there is to find.
+      owed += foe.pay;
+      if (this.beaten?.has(i)) return;
+      foe.place = foe.ticket = i;
       this.foes.push(foe);
       if (foe.solid) this.solids.push(foe.solid);
     });
@@ -109,10 +114,10 @@ export class Stage {
     this.yarns = course.yarns.map((y) => ({ ...y, taken: false }));
     this.mallets = course.mallets.map((m) => ({ arms: 2, len: 3, speed: 1.5, angle: 0, ...m }));
     this.rails = course.rails.map((r) => ({ period: 3.2, offset: 0, at: 0, ...r }));
-    this.crates = course.crates.map((c) => makeCrate(this, c));
+    this.crates = course.crates.map((c, i) => makeCrate(this, { ...c, ticket: `crate${i}` }));
     this.walls = course.walls.map((w) => makeWall(this, w));
     this.signs = course.signs;
-    this.total = course.marbles.length + this.foes.reduce((n, f) => n + f.pay, 0) + course.crates.length * 2;
+    this.total = course.marbles.length + owed + course.crates.length * 2;
   }
 
   // ---- One step -----------------------------------------------------------

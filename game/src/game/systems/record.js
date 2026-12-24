@@ -3,7 +3,9 @@
 export function snapshot(stage) {
   const { hero: h } = stage;
   return {
-    gems: stage.gems.map((g) => g.taken), bigs: stage.bigs.map((g) => g.taken), marbles: stage.marbles,
+    gems: stage.gems.map((g) => g.taken), bigs: stage.bigs.map((g) => g.taken),
+    // Those still on their way to him are his: nobody will pay them twice.
+    marbles: stage.marbles + stage.loose.length, paid: [...stage.paid],
     shooters: stage.shooters, learned: stage.learned, kos: stage.kos, clock: stage.clock,
     falls: h.falls || 0, catches: h.catches || 0, hits: h.hits || 0,
     things: stage.things.save(), hums: stage.hums.save(), rules: stage.rules.save?.(),

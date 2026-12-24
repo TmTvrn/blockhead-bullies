@@ -37,7 +37,7 @@ export const exitStates = {
     if (u < 1) return;
     s.emit({ type: 'twinkle', who: 'queen', x: q.x, y: q.y, z: q.z, power: 2, groundY: from.y });
     s.emit({ type: 'queenDown', kind: 'queen', x: mid.x, y: from.y, z: mid.z });
-    s.pay({ x: mid.x, y: from.y + 1, z: mid.z }, 24);
+    s.pay({ x: mid.x, y: from.y + 1, z: mid.z, ticket: q.ticket }, q.pay);
     if (s.boss === q) s.boss = null;
     q.dead = true;
   },

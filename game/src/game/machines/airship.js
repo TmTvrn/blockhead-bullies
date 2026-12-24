@@ -181,7 +181,7 @@ export class Airship extends Machine {
     this.hum = null;
     this.abandon(s, this, { x: 12, y: 30, z: -34 }, { nets: this.toward(home), groundY: home.y });
     s.emit({ type: 'airshipDown', kind: 'airship', x: home.x, y: home.y, z: home.z });
-    s.pay({ x: home.x, y: home.y + 1, z: home.z }, this.pay);
+    s.pay({ x: home.x, y: home.y + 1, z: home.z, ticket: this.ticket }, this.pay);
     dismiss(s, this.crew);
     if (s.boss === this) s.boss = null;
     this.dead = true;
