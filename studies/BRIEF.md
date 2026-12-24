@@ -1,5 +1,7 @@
 # Building a stage study
 
+The whole method, step by step: [PIPELINE.md](PIPELINE.md).
+
 A stage study turns one approved picture into a small 3D place to run around in. `valley/` is the
 finished example: read its README and source before starting.
 
