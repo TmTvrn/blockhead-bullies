@@ -3,6 +3,8 @@
 How we rebuild an approved picture as a real-time 3D scene that matches it closely and can be played.
 Four scenes were made this way: [all four next to their pictures](overview.jpg).
 
+The version for every project, with Silk's way to photoreal characters, is the [Design Kit pipeline](https://github.com/stevencasteel/design-kit/blob/claude/magical-faraday-q0firc/reference/pipeline.md). This page keeps the details of Blockhead.
+
 **In one sentence:** find the camera first, build everything from pixels of the picture through that camera, then compare
 cell by cell and always fix the worst cell next.
 
@@ -55,6 +57,15 @@ Then set rough boxes for walls, platforms and characters. Render, compare. **If 
 - Characters too: for each joint, a pixel, a distance and a direction. Bending one shared model into every pose never fitted;
   building the character in the pose of the picture, still jointed, did. He is carried back to a resting pose from which he walks and fights.
 - Real shapes for what is near and what shows in the outline. Shader tricks for the rest: holes with depth, painted reflections, haze.
+
+#### Take the hero out of the opening shot
+
+For the next scene, prove one punch before finishing the scenery. Keep the measured picture pose as a pose on the playable hero. Save its camera and joint targets so the team can restore it after each change.
+
+1. **Measure the parts.** Mark the head corners, eyes, floating hands, soles and grip points. Record scale and depth. Check the back and both sides in a plain material. Preserve the approved faces, palette families and floating hands. Give each hand a local grip point so a prop follows it through a turn.
+2. **Describe how each part was made.** Pick one close surface and one contrasting neighbor. A painted metal rail might have a rolled lip, paint rubbed smooth at hand height and exposed metal only on the chipped edge. Keep the lip in geometry. Match the chip across color, height and roughness. Check a repeated patch and the curved rail under moving light. Compare the 8K source with what Medium actually draws at play distance.
+3. **Pose from game events.** Let the game decide movement, hits and release. Aim the face and shift weight into the windup. Put the fist at the target on the hit frame. Hold a planted foot through the push, then release it. Add delayed motion to loose parts last. Interrupt the attack and check that grips and expressions recover.
+4. **Catch the swap.** With the camera locked, overlay the last idle frame and first frame after a key. Check head size, eyes, hands, soles, shading and prop alignment. Then repeat with the moving camera. If only the moving view jumps, check the camera and light first. Save the windup, contact and recovery beside these two frames. A lower difference score in the opening shot cannot excuse a visible switch.
 
 ### 6. Compare
 
@@ -109,8 +120,8 @@ look around, no errors. Build every other scene as well, since parts are shared.
 ## Not solved yet
 
 - **The hero has two bodies.** In the opening view some or all of him is made for that picture; at the first key the ordinary hero takes over, and one can see it.
-  Next time build one hero with the final look first, then pose him in every picture.
-- **Fine surface detail** (scratches, wear, wet shine) is behind the pictures. The 8K materials are meant for this.
+  The first-input test in step 5 is the proposed check for the next build.
+- **Fine surface detail** (scratches, wear, wet shine) is behind the pictures. Next try: [one material sheet](../assets/requests/toy-sheet/HANDOFF-LOCAL.md) as in Silk, worn squares blended in on edges, rounder bevels and dark gaps between parts.
 - **Real machines:** no phone, graphics card, Safari or Firefox was tested.
 
 ## Checklist for the next picture
@@ -120,7 +131,9 @@ look around, no errors. Build every other scene as well, since parts are shared.
 - [ ] Boxes and characters stand in the right place
 - [ ] Parts split, brief written, stand-ins build
 - [ ] Parts built from pixels and put together
+- [ ] Same hero from opening pose through first input, hit and interruption
+- [ ] Moving light checked on a repeated sample and in play on Medium
 - [ ] First pass over all cells, second pass over the worst ten
 - [ ] Side by side: biggest difference named and fixed
 - [ ] Played with real keys, other scenes still build
-- [ ] README, `compare.jpg`, scores, commit
+- [ ] README, `compare.jpg`, scores, action frames, Medium triangle and draw counts, commit

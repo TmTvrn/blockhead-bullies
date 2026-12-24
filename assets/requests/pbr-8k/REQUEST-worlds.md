@@ -1,5 +1,7 @@
 # Set 2: the surfaces of the four worlds, in 8K
 
+> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. What follows is history.
+
 Seven materials with three matching pictures each, 21 in all. Same rules as [set 1](REQUEST.md). The only difference: a color picture here gets a small close-up from its approved scene as Image 1.
 
 ### Slime lab floor: color

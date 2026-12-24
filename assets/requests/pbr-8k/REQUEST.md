@@ -1,5 +1,7 @@
 # Request: every surface layer, in 8K
 
+> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. What follows is history.
+
 **Running this locally? Start with [HANDOFF-LOCAL.md](HANDOFF-LOCAL.md).** It sets the order and adds [set 2, the surfaces of the four worlds](REQUEST-worlds.md).
 
 The full set of pictures for the hero and the blockhead bullies, for Nano Banana at 8K. The 3D models stack them like a real toy: material, wear on top, then dirt, then prints.

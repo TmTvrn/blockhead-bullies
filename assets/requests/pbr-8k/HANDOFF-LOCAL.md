@@ -1,5 +1,7 @@
 # Handoff: make the 8K textures in AI Studio, on the owner's computer
 
+> **Replaced on 24 December 2026.** The trial showed that separate pictures per map do not line up. Use [one material sheet](../toy-sheet/HANDOFF-LOCAL.md) instead. What follows is history.
+
 For the local GPT agent (Astra) that works in the owner's own Chrome. The owner asked for these pictures on 24 December 2026.
 
 **Goal:** 58 square, seamless material pictures that replace the computed stand-ins on the hero, the bullies and the four worlds.

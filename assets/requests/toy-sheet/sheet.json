@@ -1,0 +1,102 @@
+{
+ "color": "sheets/color.jpg",
+ "height": "sheets/height.jpg",
+ "roughness": "sheets/roughness.jpg",
+ "out": "maps",
+ "columns": 4,
+ "size": 1024,
+ "squares": [
+  {
+   "name": "red",
+   "even": 0.5,
+   "relief": 0.5,
+   "rough": 0.24,
+   "metal": 0,
+   "scratched": true
+  },
+  {
+   "name": "red-worn",
+   "even": 0.6,
+   "relief": 1.2,
+   "rough": 0.38,
+   "metal": 0
+  },
+  {
+   "name": "blue",
+   "even": 0.5,
+   "relief": 0.5,
+   "rough": 0.24,
+   "metal": 0,
+   "scratched": true
+  },
+  {
+   "name": "blue-worn",
+   "even": 0.6,
+   "relief": 1.2,
+   "rough": 0.38,
+   "metal": 0
+  },
+  {
+   "name": "yellow",
+   "even": 0.5,
+   "relief": 0.5,
+   "rough": 0.24,
+   "metal": 0,
+   "scratched": true
+  },
+  {
+   "name": "yellow-worn",
+   "even": 0.6,
+   "relief": 1.2,
+   "rough": 0.38,
+   "metal": 0
+  },
+  {
+   "name": "steel",
+   "even": 1,
+   "relief": 0.6,
+   "rough": 0.28,
+   "metal": 0.95,
+   "scratched": true
+  },
+  {
+   "name": "cast",
+   "even": 1,
+   "relief": 1.2,
+   "rough": 0.5,
+   "metal": 0.8,
+   "scratched": true
+  },
+  {
+   "name": "black",
+   "even": 0.6,
+   "relief": 0.7,
+   "rough": 0.36,
+   "metal": 0,
+   "scratched": true
+  },
+  {
+   "name": "white",
+   "even": 0.6,
+   "relief": 0.7,
+   "rough": 0.45,
+   "metal": 0
+  },
+  {
+   "name": "pink",
+   "even": 0.5,
+   "relief": 0.5,
+   "rough": 0.24,
+   "metal": 0,
+   "scratched": true
+  },
+  {
+   "name": "brass",
+   "even": 0.9,
+   "relief": 0.9,
+   "rough": 0.38,
+   "metal": 0.95,
+   "scratched": true
+  }
+ ]
+}
