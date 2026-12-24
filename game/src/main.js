@@ -1,5 +1,6 @@
 // The front door: a title, the modes behind it, and the few things that belong
 // to neither (sound, focus, a lost display).
+/* global __BUILD__ */
 import { makeSession } from './app/session.js';
 import { makeAudio } from './audio/audio.js';
 import { makeMusic } from './audio/music/music.js';
@@ -13,6 +14,9 @@ import { makeControls } from './ui/input/controls.js';
 import { load, save } from './core/storage.js';
 
 const $ = (id) => document.getElementById(id);
+// The build writes this in. A tester reads it out from the title or the box.
+const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'unbuilt';
+const tag = (name, words) => Object.assign(document.createElement(name), { textContent: words });
 const audio = makeAudio({ makeMusic });
 const blip = (name, more) => audio.play(name, more);
 // At home nobody moves and nothing is dangerous, but the wind still blows.
@@ -24,7 +28,7 @@ let play = null;
 let busy = false;
 
 function trouble(text) {
-  $('error').textContent = text;
+  $('error').replaceChildren(...(text ? [tag('p', text), tag('small', `Version ${BUILD}`)] : []));
   $('error').hidden = !text;
 }
 
@@ -175,6 +179,7 @@ function frame(now) {
 makeScreens();
 makePlayScreen();
 sound(!muted);
+$('front').append(Object.assign(tag('p', BUILD), { className: 'build' }));
 home();
 const params = new URLSearchParams(location.search);
 const asked = params.has('watch') || params.has('trailer') ? 'valley' : ORDER.find((id) => params.has(id));

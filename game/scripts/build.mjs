@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,12 +8,27 @@ import { gzipSync } from 'node:zlib';
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = 'Usage: node scripts/build.mjs [output-file]';
 
+// Which build a tester is holding: the commit and its date, with a + when the
+// tree had changes of its own. A copy without git says the day it was built.
+export function stampOf(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  try {
+    // A copy unpacked inside somebody else's repository is not a commit of it.
+    git('ls-files', '--error-unmatch', 'package.json');
+    const [commit, date] = git('log', '-1', '--abbrev=7', '--format=%h %cs').split(' ');
+    return `${commit}${git('status', '--porcelain') ? '+' : ''} ${date}`;
+  } catch {
+    return `no-git ${new Date().toISOString().slice(0, 10)}`;
+  }
+}
+
 export async function bundleGame({
   root = DEFAULT_ROOT,
   entry = 'src/main.js',
   cssEntry = 'src/ui/style.css',
   templatePath = join(root, 'index.html'),
   licensePath = join(root, 'node_modules/three/LICENSE'),
+  stamp = stampOf(root),
 } = {}) {
   const template = await readFile(templatePath, 'utf8');
   for (const marker of ['<!--STYLE-->', '<!--SCRIPT-->']) {
@@ -30,6 +46,7 @@ export async function bundleGame({
       target: 'es2022',
       write: false,
       legalComments: 'inline',
+      define: { __BUILD__: JSON.stringify(stamp) },
     });
     for (const warning of result.warnings) {
       const loc = warning.location
@@ -54,6 +71,7 @@ export async function bundleGame({
     .replace('<!--SCRIPT-->', () => `<script>/*!\n${license}*/\n${js}</script>`);
   return {
     html,
+    stamp,
     bytes: Buffer.byteLength(html),
     gzipBytes: gzipSync(html).length,
   };
@@ -76,10 +94,10 @@ async function main() {
     outputArg = arg;
   }
   const output = outputArg ? resolve(outputArg) : join(DEFAULT_ROOT, 'dist/index.html');
-  const { html, bytes, gzipBytes } = await bundleGame();
+  const { html, stamp, bytes, gzipBytes } = await bundleGame();
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, html);
-  console.log(`Built ${output} (${bytes} bytes raw, ${gzipBytes} bytes gzip)`);
+  console.log(`Built ${output}, version ${stamp} (${bytes} bytes raw, ${gzipBytes} bytes gzip)`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
