@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FINALE, LAUGH, POUND } from '../../src/game/beats.js';
+import { lane, pair } from '../../src/game/royals/king/lane.js';
 import { lab, named, run } from '../lab.js';
 
 const king = { kind: 'king', x: 0, y: 0, z: -8, yaw: 0, arena: 11.8 };
@@ -125,4 +126,97 @@ test('with `leave` she has her laugh and goes, ground and all', () => {
   assert.equal(named(events, 'queenOff').length, 1);
   assert.equal(lady.away, 1);
   assert.ok(lady.dead && !s.foes.length);
+});
+
+// Pip on the spot, the King `gap` metres off and about to punch with `side`.
+function squaringUp(gap, side, blow = 'lane', round = 1, quick = 1) {
+  const s = lab({ foes: [{ ...king, z: -gap }] });
+  const boss = s.foes[0];
+  s.startBoss(boss);
+  Object.assign(boss, { round, step: 0, awake: true });
+  boss.go('walk', 99);
+  // The two arms take turns, so the one before is the other one.
+  boss.extra.side = -side;
+  (blow === 'lane' ? lane : pair).begin(boss, s, quick);
+  return { s, boss };
+}
+
+// Puts Pip `far` metres to one side of the middle of the painted lane.
+function besideThePaint(s, boss, far) {
+  let paint;
+  boss.marks({ lane: (x, y, z, yaw, length, width) => (paint = { x, z, yaw, width }) });
+  const c = Math.cos(paint.yaw),
+    n = Math.sin(paint.yaw);
+  const off = (s.hero.x - paint.x) * c - (s.hero.z - paint.z) * n;
+  s.hero.x += c * (far - off);
+  s.hero.z -= n * (far - off);
+  assert.ok(Math.abs(far) > paint.width / 2, 'that is still on the paint');
+}
+
+test('either glove finds a Pip who stands still, near or far', () => {
+  for (const side of [-1, 1]) {
+    for (const gap of [1.8, 3, 5, 7, 9]) {
+      const { s } = squaringUp(gap, side);
+      const events = run(s, 3, () => ({}), () => s.hero.hp < 6);
+      assert.equal(named(events, 'hurt').length, 1, `side ${side} at ${gap} m`);
+    }
+  }
+});
+
+test('both punches of the pair find a Pip who stands still, in every round', () => {
+  for (const round of [1, 2, 3]) {
+    for (const gap of [1.8, 4, 8]) {
+      const { s, boss } = squaringUp(gap, 1, 'pair', round, [0, 1, 1.16, 1.24][round]);
+      for (const punch of [1, 2]) {
+        const events = run(s, 3, () => ({}), () => s.hero.hp < 6);
+        assert.equal(named(events, 'hurt').length, 1, `punch ${punch} at ${gap} m, round ${round}`);
+        // Back on his spot, hale, for the next one.
+        Object.assign(s.hero, { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hp: 6, inv: 0, state: 'ground' });
+        run(s, 3, () => ({}), () => boss.phase === 'wind' || boss.phase === 'reel');
+      }
+    }
+  }
+});
+
+test('stepping out of the lane once it has locked is enough, even for the short one', () => {
+  for (const gap of [1.8, 4, 8]) {
+    for (const way of [-1, 1]) {
+      const { s, boss } = squaringUp(gap, 1, 'pair');
+      for (const punch of [1, 2]) {
+        run(s, 3, () => ({}), () => boss.locked);
+        const locked = boss.yaw,
+          left = boss.swings;
+        // Well clear of the paint, at once. Whether Pip is that quick is below.
+        besideThePaint(s, boss, way * 1.3);
+        const events = run(s, 3, () => ({}), () => boss.swings < left);
+        assert.equal(boss.yaw, locked);
+        assert.equal(named(events, 'hurt').length, 0, `punch ${punch}, ${way} at ${gap} m`);
+      }
+    }
+  }
+});
+
+// Seeing the lane turn red takes a moment. The single punch and the pair's
+// first leave more of one than the short second.
+test('a Pip who sees the lock and then runs gets clear, in every round', () => {
+  const NOTICE = { lane: [0.3], pair: [0.3, 0.25] };
+  for (const round of [1, 2, 3]) {
+    for (const [blow, notice] of Object.entries(NOTICE)) {
+      for (const gap of [1.8, 4, 8]) {
+        for (const way of [-1, 1]) {
+          const { s, boss } = squaringUp(gap, 1, blow, round, [0, 1, 1.16, 1.24][round]);
+          notice.forEach((late, punch) => {
+            run(s, 3, () => ({}), () => boss.locked);
+            run(s, late);
+            const keys = { x: way * Math.cos(boss.yaw), z: -way * Math.sin(boss.yaw) },
+              left = boss.swings;
+            const events = run(s, 3, () => keys, () => boss.swings < left);
+            assert.equal(named(events, 'hurt').length, 0, `${blow} ${punch + 1}, ${way} at ${gap} m, round ${round}`);
+            // Back on his spot for the next one.
+            Object.assign(s.hero, { x: 0, y: 0, z: 0, vx: 0, vz: 0 });
+          });
+        }
+      }
+    }
+  }
 });

@@ -2,9 +2,19 @@
 // which is when to hit him.
 import { ease } from '../../../core/math.js';
 
-const { sin, cos, hypot } = Math;
+const { sin, cos, asin, hypot, min } = Math;
 const REACH = 9.4;
 const WARN = 1.05;
+// The pair's second warning. The first has already said what is coming.
+const SECOND = 0.75;
+// The lane locks this long before the glove goes, in every round: enough to see
+// it turn red, then run. He turns fast enough to be on Pip by then.
+const LOCK = 0.53;
+const TURN = 9;
+// The glove flies this far to one side of his nose, where the model holds it.
+const SIDE = 1.365;
+// He never turns further off Pip than asin of this, however close Pip is.
+const MOST = 0.7;
 
 export const lane = {
   // Left and right take turns.
@@ -14,7 +24,7 @@ export const lane = {
     king.tell(s, WARN / quick, 'lane');
   },
   wind(king, s, dt, h) {
-    if (king.p < 0.68) king.turn(king.toward(h), 5, dt);
+    if (!settled(king)) king.turn(aim(king, h), TURN, dt);
     else if (!king.locked) {
       king.locked = true;
       s.emit({ type: 'lock', kind: 'king', x: king.x, y: king.y, z: king.z });
@@ -28,7 +38,7 @@ export const lane = {
   },
   mark(king, m) {
     const g = glove(king, 0.2);
-    m.lane(g.x, king.y, g.z, king.yaw, REACH + 0.7, 1.9, { p: king.p, locked: king.p > 0.68 });
+    m.lane(g.x, king.y, g.z, king.yaw, REACH + 0.7, 1.9, { p: king.p, locked: settled(king) });
   },
 };
 
@@ -55,7 +65,7 @@ export const laneStates = {
     if (king.swings > 0) {
       king.extra.side *= -1;
       king.extra.reach = 0;
-      king.tell(s, 0.52, 'lane');
+      king.tell(s, SECOND, 'lane');
     } else king.go('reel', king.round === 1 ? 1.7 : 1.4);
   },
   // Reeling the spring back in. This is the opening.
@@ -67,12 +77,19 @@ export const laneStates = {
   },
 };
 
+const settled = (king) => king.time - king.age <= LOCK;
+
+// Which way to face so that the glove, not his nose, goes through Pip.
+function aim(king, h) {
+  return king.toward(h) - asin(king.extra.side * min(MOST, SIDE / (king.gap(h) || 1)));
+}
+
 // Where the glove is right now: down the lane, a little to one side.
 const spot = { x: 0, y: 0, z: 0 };
 function glove(king, reach) {
   const s = sin(king.yaw);
   const c = cos(king.yaw);
-  const side = king.extra.side * 1.365;
+  const side = king.extra.side * SIDE;
   spot.x = king.x + c * side + s * reach;
   spot.y = king.y + 1.235;
   spot.z = king.z - s * side + c * reach;

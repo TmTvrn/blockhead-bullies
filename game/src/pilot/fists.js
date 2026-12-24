@@ -59,6 +59,8 @@ export class Fists extends Hands {
       if (busy) return;
       if (s.focus === foe.grab && d < 5) keys.hand = true;
       else this.to(foe.x + sin(foe.yaw) * 3.4, foe.z + cos(foe.yaw) * 3.4, 0.8);
+    } else if (kind === 'king' && phase === 'wind' && foe.mode === 'lane' && !h.charged) {
+      // His lane follows Pip and ends on him. Stand there and catch it.
     } else if (kind === 'saw' && busy && !foe.patrol) {
       // Let him come. Reflexes do the rest.
     } else if (foe.open === false && !h.charged) this.tempt(foe, d);
