@@ -43,7 +43,7 @@ export const TAKES = {
 
 export const CUES = {
   wind: (a, e, kind) => { const [name, gain = 1] = WIND[kind] ?? ['windup']; a.hit(name, { gain, prio: 5 }); if (BIG.has(kind) || a.chance(0.5)) a.say(kind, 'effort', { gain: 0.8 }); },
-  lock: every(0.06, (a) => a.hit('ui:tick', { bend: -7, gain: 1.5, prio: 7 })),
+  lock: every(0.06, (a) => a.hit('ui:tick', { bend: -7, gain: 2.5, prio: 7 })),
   strike: (a, e, kind) => { const [name] = STRIKE[kind] ?? ['lash']; a.hit(name, { prio: 6 }); if (kind !== 'fist' && a.chance(0.6)) a.say(kind, 'strike', { gain: 0.8 }); },
   slam: (a, e, kind, p) => {
     if (kind === 'bonk') a.hit('hammer', { prio: 7, wet: 0.3 });
