@@ -1,5 +1,6 @@
 // The viewer: light, camera, buttons, and the springs that move him.
 import * as T from 'three';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 import { makeHero, REST } from './hero.js';
 import { loadPictures } from './surface.js';
 
@@ -19,7 +20,6 @@ renderer.shadowMap.type = T.PCFShadowMap;
 document.body.prepend(renderer.domElement);
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(24, 1, 0.1, 120);
-scene.background = new T.Color('#7b7a79');
 
 // ---- a small photo studio, seen only in reflections
 function studio() {
@@ -51,25 +51,124 @@ function studio() {
   lamp(3.2, 3.2, [4.4, 6.6, -7.4], 6);
   return s;
 }
+// Early sun, low and from one side, under a pale blue sky.
+function morning() {
+  const s = new T.Scene();
+  s.add(
+    new T.Mesh(
+      new T.SphereGeometry(30, 32, 24),
+      new T.ShaderMaterial({
+        side: T.BackSide,
+        uniforms: { sun: { value: SUN.clone().normalize() } },
+        vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader: `varying vec3 d;uniform vec3 sun;void main(){vec3 n=normalize(d);float s=max(0.,dot(n,sun));
+          vec3 c=mix(vec3(.95,.62,.38),vec3(.30,.50,.85),smoothstep(-.02,.75,n.y));
+          c=mix(c,vec3(.46,.24,.13),smoothstep(.02,-.25,n.y));
+          c+=vec3(1.,.62,.28)*pow(s,6.)*1.4+vec3(1.,.80,.52)*smoothstep(.986,.992,s)*34.;gl_FragColor=vec4(c,1.);}`,
+      }),
+    ),
+  );
+  return s;
+}
+const SUN = new T.Vector3(-7.4, 5.0, 5.2);
 const pm = new T.PMREMGenerator(renderer);
-scene.environment = pm.fromScene(studio(), 0.0).texture;
-scene.environmentIntensity = 0.85;
-const key = new T.DirectionalLight('#fffaf4', 1.45);
-key.position.set(-4.2, 8, 6.4);
+const key = new T.DirectionalLight();
 key.castShadow = true;
 key.shadow.mapSize.set(1024, 1024);
-Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 4, bottom: -3.2, near: 1, far: 22 });
+Object.assign(key.shadow.camera, { left: -4.4, right: 4.4, top: 4.4, bottom: -4.4, near: 1, far: 24 });
 key.shadow.bias = -0.0006;
 key.shadow.normalBias = 0.03;
 key.shadow.radius = 5;
 key.target.position.set(0, 1.8, 0);
 scene.add(key, key.target);
 
-scene.add(new T.HemisphereLight('#ffffff', '#b9a4ae', 0.7));
+const fill = new T.HemisphereLight();
+scene.add(fill);
 
 const ground = new T.Mesh(new T.CircleGeometry(40, 40).rotateX(-PI / 2), new T.ShadowMaterial({ opacity: 0.2 }));
 ground.receiveShadow = true;
 scene.add(ground);
+// The morning floor: warm lacquered wood that fades into haze.
+const HAZE = '#f0cfa8';
+const wood = new T.Mesh(new T.CircleGeometry(200, 64).rotateX(-PI / 2), new T.MeshStandardMaterial({ color: '#d8a67a', roughness: 0.5, envMapIntensity: 0.55 }));
+wood.receiveShadow = true;
+wood.material.onBeforeCompile = (s) => {
+  s.vertexShader = 'varying vec2 vXZ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvXZ=position.xz;');
+  s.fragmentShader =
+    `varying vec2 vXZ;float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+    ` +
+    s.fragmentShader.replace(
+      '#include <map_fragment>',
+      `float row=floor(vXZ.y/2.6+.45),d=abs(fract(vXZ.y/2.6+.45)-.5);float far=length(vXZ);
+      float grain=noise(vec2(vXZ.x*.7+row*9.,vXZ.y*9.))*.6+noise(vec2(vXZ.x*2.4,vXZ.y*34.+row*7.))*.4;
+      diffuseColor.rgb*=(.86+.26*grain)*mix(vec3(1.),vec3(1.06,.82,.82),hash(vec2(row,3.)))*(1.-.5*smoothstep(.492,.499,d)*smoothstep(18.,6.,far));`,
+    );
+};
+scene.add(wood);
+// What the lacquer mirrors: him, softened, and the light of his horn.
+const shine = new Reflector(new T.CircleGeometry(9, 40), {
+  textureWidth: 512,
+  textureHeight: 512,
+  clipBias: 0.002,
+  shader: {
+    name: 'shine',
+    uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
+    vertexShader: 'uniform mat4 textureMatrix;varying vec4 vUv;varying vec3 w;void main(){vUv=textureMatrix*vec4(position,1.);w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D tDiffuse;varying vec4 vUv;varying vec3 w;void main(){vec2 u=vUv.xy/vUv.w;vec4 c=vec4(0.);
+      for(int i=0;i<9;i++){float k=float(i)-4.;c+=texture2D(tDiffuse,u+vec2(k*.0022*(mod(float(i),2.)*2.-1.),k*.0045));}
+      c/=9.;vec3 v=normalize(cameraPosition-w);float f=mix(.12,.7,pow(1.-abs(v.y),3.));
+      gl_FragColor=vec4(c.rgb*vec3(1.,.90,.80),f*c.a*smoothstep(8.5,1.,length(w.xz)));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }`,
+  },
+});
+shine.material.transparent = true;
+shine.material.depthWrite = false;
+shine.rotation.x = -PI / 2;
+shine.position.y = 0.004;
+scene.add(shine);
+// The sky fades into the same haze at the horizon.
+const sky = new T.Mesh(
+  new T.SphereGeometry(80, 24, 16),
+  new T.ShaderMaterial({
+    side: T.BackSide,
+    depthTest: false,
+    depthWrite: false,
+    uniforms: { haze: { value: new T.Color(HAZE) }, blue: { value: new T.Color('#7fb0e4') } },
+    vertexShader: 'varying float y;void main(){y=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying float y;uniform vec3 haze,blue;void main(){gl_FragColor=vec4(mix(haze,blue,smoothstep(.01,.32,y)),1.);
+      #include <colorspace_fragment>
+      }`,
+  }),
+);
+sky.renderOrder = -1;
+sky.onBeforeRender = (_r, _s, c) => {
+  sky.modelViewMatrix.copy(c.matrixWorldInverse).setPosition(0, 0, 0);
+};
+sky.frustumCulled = false;
+scene.add(sky);
+// The two settings of the Light button.
+const LIGHTS = {
+  studio: { env: pm.fromScene(studio()).texture, power: 0.85, key: ['#fffaf4', 1.45], fill: ['#ffffff', '#b9a4ae', 0.7], back: new T.Color('#7b7a79') },
+  morning: { env: pm.fromScene(morning()).texture, power: 0.62, key: ['#ffc98a', 3.6], fill: ['#bcd6ff', '#d79a6a', 0.75], back: new T.Color(HAZE), warm: true },
+};
+let lit;
+function lightUp(name) {
+  lit = LIGHTS[name];
+  scene.environment = lit.env;
+  scene.environmentIntensity = lit.power;
+  scene.background = lit.back;
+  scene.fog = lit.warm ? new T.Fog(HAZE, 15, 38) : null;
+  key.color.set(lit.key[0]);
+  key.intensity = lit.key[1];
+  fill.color.set(lit.fill[0]);
+  fill.groundColor.set(lit.fill[1]);
+  fill.intensity = lit.fill[2];
+  sky.visible = wood.visible = shine.visible = !!lit.warm;
+  ground.visible = !lit.warm;
+}
 function blobs() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -113,9 +212,12 @@ async function start() {
     trailY: new Spring(0, 9, 0.35),
     trailZ: new Spring(0, 9, 0.35),
     lean: new Spring(0, 14, 0.6),
+    stream: new Spring(0, 7, 0.55), // the horn, from upright to blown back
+    grip: new Spring(0, 34, 0.8), // his fists
+    aim: new Spring(0, 24, 0.75),
     hands: [-1, 1].map((d) => ['x', 'y', 'z'].map((k, i) => new Spring(i ? REST.hand[i] : REST.hand[0] * d, 17, 0.42))),
   };
-  const all = [S.y, S.head, S.hx, S.hz, S.trailX, S.trailY, S.trailZ, S.lean, ...S.hands.flat()];
+  const all = [S.y, S.head, S.hx, S.hz, S.trailX, S.trailY, S.trailZ, S.lean, S.stream, S.grip, S.aim, ...S.hands.flat()];
   const me = { t: 0, mode: 'idle', jump: -1, air: 0, vy: 0, charging: false, charge: 0, punch: -1, power: 0, run: 0, flare: 0, blink: 1.6, blinkAt: -1 };
   const ease = (a, b, x) => {
     const t = clamp((x - a) / (b - a));
@@ -162,13 +264,16 @@ async function start() {
     if (me.punch >= 0) {
       me.punch += dt;
       me.charge = max(0, me.charge - dt * 5);
-      if (me.punch > 0.62) me.punch = -1;
+      if (me.punch > 0.55) me.punch = -1;
     }
     const wind = me.charging ? me.charge : 0,
       throwing = me.punch >= 0 ? ease(0, 0.05, me.punch) * (1 - ease(0.2, 0.5, me.punch)) : 0;
 
     S.y.to = sink - 0.06 * wind + R * 0.05 * abs(sin(step)) + 0.006 * sin(t * 2.4) * quiet;
-    S.head.to = sink * 0.75 - 0.10 * wind + 0.014 * sin(t * 2.4 - 0.6) * quiet;
+    S.head.to = sink * 0.75 - 0.10 * wind + 0.014 * sin(t * 2.4 - 0.6) * quiet + (me.flying ? 0.42 * quiet : 0) + 0.06 * R;
+    S.stream.to = max(R * 0.95, me.flying ? 0.5 : 0, throwing * 0.55) * (calm ? 0.5 : 1);
+    S.grip.to = me.charging || me.punch >= 0 || me.run > 0.5 ? 1 : 0;
+    S.aim.to = me.charging || me.punch >= 0 ? 1 : 0;
     S.lean.to = 0.2 * R - 0.12 * wind + 0.2 * throwing;
     S.hx.to = 0.07 * wind + 0.05 * R * sin(step) + 0.012 * sin(t * 1.3) * quiet;
     S.hz.to = 0.06 * R - 0.14 * wind + 0.2 * throwing;
@@ -195,11 +300,11 @@ async function start() {
     }
     // The horn hangs back from whatever the head does.
     S.trailX.to = -0.1 * S.hx.v;
-    S.trailZ.to = -0.75 * R - 0.1 * S.hz.v + 0.25 * wind - 0.9 * throwing;
+    S.trailZ.to = -0.2 * R - 0.1 * S.hz.v + 0.25 * wind - 0.9 * throwing;
     S.trailY.to = me.flying ? clamp(-me.vy * 0.075, -0.5, 0.5) : -0.05 * S.head.v;
     me.flare += (max(R * 0.6, wind, throwing, me.flying ? 0.5 : 0) - me.flare) * min(1, dt * 8);
     for (const s of all) s.step(dt);
-    S.head.x = clamp(S.head.x, -0.26, 0.6);
+    S.head.x = clamp(S.head.x, -0.25, 0.75);
     if (me.t > me.blink) {
       me.blinkAt = me.t;
       me.blink = me.t + 1.8 + Math.random() * 3.4;
@@ -217,14 +322,14 @@ async function start() {
     const h = 1.29 + S.head.x;
     hero.head.position.set(S.hx.x * 0.9, REST.bowl + y + h, S.hz.x * 0.9 + S.lean.x * 0.55);
     hero.head.rotation.set(S.lean.x * 0.5 + S.hz.x * 0.8, 0, -S.hx.x * 0.8);
-    hero.hands.forEach(({ g, open, fist, d }, n) => {
+    hero.hands.forEach(({ g, close, d }, n) => {
       const [hx, hy, hz] = S.hands[n];
       g.position.set(hx.x, hy.x + me.air, hz.x);
-      const shut = d > 0 ? me.charging || me.punch >= 0 : me.charging;
-      open.visible = !shut;
-      fist.visible = shut;
-      g.rotation.set(shut ? 0 : clamp(-hz.v * 0.05, -0.7, 0.7) - R * 0.25, 0, shut ? 0 : clamp(-hx.v * 0.05, -0.4, 0.4) + d * clamp(-hy.v * 0.05, -0.5, 0.5));
-      g.scale.setScalar(d > 0 ? 1 + 0.28 * me.charge + (me.punch >= 0 ? 0.25 * me.power * (1 - ease(0.25, 0.55, me.punch)) : 0) : 1);
+      const aim = clamp(S.aim.x, -0.1, 1.1) * (d > 0 ? 1 : 0.8),
+        swing = 1 - clamp(aim);
+      close(S.grip.x);
+      g.rotation.set(-PI * 0.5 * aim + swing * (clamp(-hz.v * 0.05, -0.7, 0.7) - R * 0.45), 0, swing * (clamp(-hx.v * 0.05, -0.4, 0.4) + d * clamp(-hy.v * 0.05, -0.5, 0.5)) - d * 0.35 * clamp(aim));
+      g.scale.setScalar(d > 0 ? 1 + 0.35 * me.charge + (me.punch >= 0 ? 0.75 * me.power * ease(0, 0.06, me.punch) * (1 - ease(0.25, 0.5, me.punch)) : 0) : 1);
     });
     hero.boots.forEach((b, n) => {
       const d = n ? 1 : -1,
@@ -256,7 +361,9 @@ async function start() {
           return [A * s * sin(t * fast - s * 7) + S.trailX.x * e, S.trailY.x * e * 0.9 + 0.02 * e * sin(t * 3.1) * quiet, A * 0.6 * s * cos(t * fast * 0.83 - s * 6) + S.trailZ.x * e];
         },
         me.flare,
+        clamp(S.stream.x, 0, 1.15),
       );
+    hero.U.time.value = calm ? 0 : t;
     hero.U.charge.value = max(me.charge * (me.charging ? 1 : 0.8), 0);
     hero.U.flare.value = me.flare + 0.12 * sin(t * 6.1) * sin(t * 3.7) * quiet;
     const b = me.blinkAt < 0 ? 0 : clamp(1 - abs(t - me.blinkAt - 0.07) / 0.07);
@@ -293,6 +400,11 @@ async function start() {
     camera.position.lerpVectors(eye, e2, k);
     at.lerp(a2, k);
     camera.lookAt(at);
+    // The haze starts behind him, however far back the camera is.
+    if (scene.fog) {
+      scene.fog.near = camera.position.length() + 3;
+      scene.fog.far = scene.fog.near + 24;
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -359,7 +471,13 @@ async function start() {
     view.game = !view.game;
     press('game', view.game);
   };
-  const keys = { Space: 'jump', KeyR: 'run', KeyI: 'idle', KeyG: 'game' };
+  const lights = (name) => {
+    lightUp(name);
+    $('light').textContent = name === 'morning' ? 'Light: morning' : 'Light: studio';
+  };
+  $('light').onclick = () => lights(lit.warm ? 'studio' : 'morning');
+  lights(q.get('light') === 'morning' ? 'morning' : 'studio');
+  const keys = { Space: 'jump', KeyR: 'run', KeyI: 'idle', KeyG: 'game', KeyL: 'light' };
   addEventListener('keydown', (e) => {
     if (e.repeat || e.metaKey || e.ctrlKey) return;
     if (e.code === 'KeyP' || ((e.code === 'Enter' || e.code === 'Space') && e.target === fist)) {
@@ -390,8 +508,13 @@ async function start() {
     }
     view.k = clamp(view.k + (view.game ? 1 : -1) * dt * (calm ? 99 : 1.6));
   }
-  // The studio turns with the viewer, as if he stood on a turntable.
+  // The studio turns with the viewer, as if he stood on a turntable. The sun stays put.
   function light() {
+    if (lit.warm) {
+      key.position.copy(SUN);
+      scene.environmentRotation.y = 0;
+      return;
+    }
     const a = view.yaw;
     key.position.set(-4.2 * cos(a) + 6.4 * sin(a), 8, 4.2 * sin(a) + 6.4 * cos(a));
     scene.environmentRotation.y = a;
@@ -403,6 +526,7 @@ async function start() {
   size();
 
   window.hero = {
+    renderer,
     info: renderer.info,
     me,
     view,
@@ -428,6 +552,7 @@ async function start() {
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL('image/png');
     },
+    lights,
     hold,
     loose,
     jump,

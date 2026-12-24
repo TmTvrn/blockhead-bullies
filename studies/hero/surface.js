@@ -217,10 +217,15 @@ export async function loadPictures(renderer) {
   return tex;
 }
 
-const VERT = 'varying vec3 vAt;varying vec3 vOut;\n#ifdef HAS_REST\nattribute vec3 rest;attribute vec2 along;varying vec2 vAlong;\n#endif\n';
+const VERT = 'varying vec3 vAt;varying vec3 vOut;\n#ifdef HAS_REST\nattribute vec3 rest;attribute vec2 along;varying vec2 vAlong;\n#endif\n#ifdef HAS_EDGE\nattribute float edge;varying float vEdge;\n#endif\n';
 const FRAG = `varying vec3 vAt;varying vec3 vOut;
 #ifdef HAS_REST
 varying vec2 vAlong;
+#endif
+#ifdef HAS_EDGE
+varying float vEdge;
+#else
+const float vEdge=0.;
 #endif
 uniform sampler2D tSkin,tSkin2,tWear;
 vec3 gWear;float gRough;vec3 gGlow;
@@ -228,10 +233,12 @@ vec3 tri(sampler2D t,vec3 p,vec3 w){return texture2D(t,p.zy).rgb*w.x+texture2D(t
 float cut(float d,float w){return 1.-smoothstep(w*.35,w,abs(d));}
 `;
 // groove: GLSL for "float carve(vec3 p)", how deep a line is cut at p.
-// paint: GLSL that may change col, gRough and gGlow, given p, gWear and col2.
+// paint: GLSL that may change col, gRough and gGlow, given p, gWear, col2, and
+// with `edge` also worn (0 to 1) and dirt.
 export function skin(tex, name, o = {}) {
-  const { second = name, scale = 0.9, wear = 1.1, groove = 'return 0.;', paint = '', head = '', uniforms = {}, smudge = 0.3, scratch = 0.25, rest = false, ...std } = o;
+  const { second = name, scale = 0.9, wear = 1.1, groove = 'return 0.;', paint = '', head = '', uniforms = {}, smudge = 0.22, scratch = 0.2, rest = false, edge = false, ...std } = o;
   const m = new T.MeshStandardMaterial(std);
+  if (edge) m.defines = { ...m.defines, HAS_EDGE: 1 };
   if (rest) m.defines = { ...m.defines, HAS_REST: 1 };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { tSkin: { value: tex[name] }, tSkin2: { value: tex[second] }, tWear: { value: tex.wear } }, uniforms);
@@ -241,6 +248,9 @@ export function skin(tex, name, o = {}) {
       vAt=position;vOut=normal;
       #ifdef HAS_REST
       vAt=rest;vAlong=along;
+      #endif
+      #ifdef HAS_EDGE
+      vEdge=edge;
       #endif`,
     );
     s.fragmentShader = `${FRAG}${head}\nfloat carve(vec3 p){${groove}}\n${s.fragmentShader}`
@@ -251,7 +261,11 @@ export function skin(tex, name, o = {}) {
         ${second === name ? 'vec3 col2=col;' : `vec3 col2=tri(tSkin2,p*${scale.toFixed(3)},w3);`}
         gWear=tri(tWear,p*${wear.toFixed(3)},w3);gRough=roughness;gGlow=vec3(0.);
         float dug=carve(p);
+        // Ragged wear on the high edges, and dirt in the hollows.
+        float mark=gWear.b*.75+gWear.g*.9,worn=smoothstep(.62,.95,mark*.8+max(vEdge,0.)*.62)*step(.02,vEdge);
+        float dirt=clamp(-vEdge,0.,1.)*(.35+.65*gWear.b);
         ${paint}
+        col*=1.-.45*dirt;gRough+=dirt*.2;
         gRough+=gWear.r*${smudge.toFixed(3)}+gWear.g*${scratch.toFixed(3)};
         diffuseColor.rgb*=col*(1.-.75*dug);`,
       )
@@ -267,4 +281,38 @@ export function skin(tex, name, o = {}) {
   const key = JSON.stringify([name, second, scale, wear, groove, paint, head, smudge, scratch]);
   m.customProgramCacheKey = () => key;
   return m;
+}
+
+// How sharply every point of a mesh bends: up to 1 on edges and tips that stick
+// out, down to -1 in hollows. `lo` and `hi` are one over the radius of the bend.
+export function edges(g, lo, hi) {
+  const P = g.attributes.position,
+    N = g.attributes.normal,
+    I = g.index.array,
+    n = P.count,
+    sum = new Float32Array(n),
+    hits = new Float32Array(n),
+    a = new T.Vector3(),
+    b = new T.Vector3(),
+    k = new T.Vector3();
+  const pair = (i, j) => {
+    a.fromBufferAttribute(P, i);
+    b.fromBufferAttribute(P, j).sub(a);
+    const l = b.lengthSq();
+    if (l < 1e-9) return;
+    sum[i] += (-2 * b.dot(k.fromBufferAttribute(N, i))) / l;
+    hits[i]++;
+  };
+  let e;
+  for (let t = 0; t < I.length; t += 3)
+    for (let c = 0; c < 3; c++) {
+      pair(I[t + c], I[t + ((c + 1) % 3)]);
+      pair(I[t + c], I[t + ((c + 2) % 3)]);
+    }
+  e = sum.map((x, i) => {
+    x /= hits[i] || 1;
+    return x > 0 ? Math.min(1, Math.max(0, (x - lo) / (hi - lo))) : Math.max(-1, x / hi);
+  });
+  g.setAttribute('edge', new T.BufferAttribute(e, 1));
+  return g;
 }

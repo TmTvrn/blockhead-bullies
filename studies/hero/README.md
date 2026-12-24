@@ -14,33 +14,43 @@ node studies/hero/build.mjs
 That writes `studies/hero/dist/hero.html`.
 
 Drag to spin, pinch or scroll to zoom. The buttons are idle, jump, run, punch
-(hold to charge) and the game camera. Keys: I, Space, R, P, G. With reduced
-motion set on the device, the sway and wobble are cut down and he does not turn
-by himself.
+(hold to charge), the game camera, and the light: studio, or early sun on a
+lacquered floor. Keys: I, Space, R, P, G, L. With reduced motion set on the
+device, the sway and wobble are cut down and he does not turn by himself.
+
+![Run, leap, charge, punch, and the morning light](moves.jpg)
 
 ## Files
 
-- `hero.js`: the shape, in units of 100 sheet pixels
-- `surface.js`: the materials, and drawn stand-ins for the ten textures
+- `hero.js`: the shape, in units of 100 sheet pixels. `BAND` at the top is the
+  height of the white band on the bowl: 0.125 now, 0.07 in the first model.
+- `surface.js`: the materials and the wear, with drawn stand-ins for missing textures
 - `solid.js`: turns blended balls and rods into the hands and boots
 - `main.js`: light, camera, buttons and the springs that move him
+- `prepare.py`: makes the small pictures in `textures/`
 
-## Painted textures
+## Textures
 
-Put the finished pictures from `assets/requests/hero-textures` in `textures/`
-under the names asked for there (`01-black-vinyl.jpg` … `10-grime.jpg`; PNG and
-WebP also work) and build again. Any that are missing keep their stand-in. Scale
-them to 1024 px first, because they are packed into the page.
+`textures/` holds small copies of the paintings in
+`assets/requests/hero-textures/v1`, made by `python3 studies/hero/prepare.py`
+(needs Pillow and numpy). The copies hide the seams in 04 and 05, crop 07 to the
+iris, and break up the repeats in 08 and 10. The shader stretches the pupil from
+53 to 62 percent. The originals are not touched. Edges and hollows are worked
+out from the shape, and wear and dirt gather there.
 
 ## Cost
 
-At most about 87,000 triangles and 47 draw calls, counting the shadow pass, which draws
-him a second time. That suits a viewer. In the game he should be merged and
-thinned out.
+| Light | Draw calls | Triangles |
+| --- | --- | --- |
+| Studio | 48 | 91,548 |
+| Morning | 78 | 141,256 |
+
+Both count the shadow pass. Morning also draws him a third time for the floor's
+reflection. That suits a viewer. In the game he should be merged and thinned out.
 
 ## The game camera
 
 The button puts the camera 17 back and 8.67 up with the 46 degree lens, and
 scales for Pip's height (1.52 units to the top of the head). The white band is
-then about 2 pixels tall in a window 1170 pixels high, and 1 to 2 in one of 780. It
-shows as a thin bright line between black and pink, not as a band.
+then about 4 pixels tall in a window 1170 pixels high, and 2 to 3 in one of 780.
+It now reads as a white stripe from the front and from behind.

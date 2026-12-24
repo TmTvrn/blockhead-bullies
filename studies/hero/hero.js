@@ -2,16 +2,19 @@
 // One unit is 100 pixels of that sheet, y is up from the soles, he faces +z.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { skin } from './surface.js';
+import { edges, skin } from './surface.js';
 import { ball, melt, mesh, rod, above } from './solid.js';
 
 const { sin, cos, abs, min, max, pow, sqrt, PI, exp } = Math;
 const RAD = PI / 180;
+const mix = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const ease = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+// How tall the white band on the bowl is. The first model had 0.07.
+export const BAND = 0.125;
 export const REST = { head: 2.45, bowl: 1.16, hand: [1.24, 1.22, 0.12], foot: [0.53, 0, 0.06] };
 const E = [1.0, 0.91, 0.98];
 // A point on the head, by degrees around and up, lifted off the surface.
@@ -63,25 +66,30 @@ function placed(at, out, spin = 0, s = 1) {
   return new T.Matrix4().compose(at, q, new T.Vector3(s, s, s));
 }
 // A cross-head screw, lying on the ground and looking up.
-function screw(spin, at, out, s = 1) {
-  const head = tint(lathe([[0.062, -0.02], [0.064, 0.012], [0.056, 0.026], [0.03, 0.035], [0, 0.036]], 18), '#ffffff'),
-    slot = (r) => tint(bare(new T.BoxGeometry(0.066, 0.006, 0.017).rotateY(r).translate(0, 0.0355, 0)), '#0b0a0c');
+function screw(spin, at, out, s = 1, color = '#ffffff') {
+  const head = tint(lathe([[0.062, -0.02], [0.064, 0.004], [0.058, 0.014], [0.034, 0.02], [0, 0.021]], 18), color),
+    slot = (r) => tint(bare(new T.BoxGeometry(0.066, 0.006, 0.017).rotateY(r).translate(0, 0.0205, 0)), '#0b0a0c');
   return move(mergeGeometries([head, slot(0), slot(PI / 2)]), placed(at, out, spin, s));
 }
 
-// Lower edge of the brow plate, in degrees above the middle of the head.
+// Lower edge of the brow plate, in degrees above the middle of the head: a
+// V traced off the sheet, then the outline of the eye down to the cheek.
+const BROW = [[0, 0], [0.05, 0.035], [0.13, 0.142], [0.3, 0.31], [0.46, 0.43], [0.6, 0.502], [0.7, 0.53], [0.8, 0.545], [1.2, 0.55]];
 function browEdge(lon) {
-  // A straight, steep V as seen from the front.
-  const a = abs(lon),
-    x = 0.97 * sin(min(a, 62) * RAD),
-    line = Math.asin(clamp((-0.275 + 1.07 * x - 0.45 * x * x) / 0.97, -1, 1)) / RAD;
-  // Past its peak the plate follows the outline of the eye down to the cheek.
-  const e = (a - EYE.lon) / (EYE.w + 0.6),
-    rim = EYE.lat + (EYE.h + 0.6) * (abs(e) < 1 ? sqrt(1 - e * e) : 0),
-    cheek = rim - 30 * ease(EYE.lon + EYE.w - 0.5, EYE.lon + EYE.w + 9, a);
-  return a < EYE.lon ? line : min(line, cheek);
+  const a = abs(lon);
+  let lat = 0;
+  for (let n = 0; n < 4; n++) {
+    const x = 1.03 * sin(min(a, 90) * RAD) * cos(lat * RAD),
+      i = max(1, BROW.findIndex((q) => q[0] >= x)),
+      [x0, y0] = BROW[i - 1],
+      [x1, y1] = BROW[i];
+    lat = Math.asin((y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) - 0.275) / 0.95) / RAD;
+  }
+  const e = (a - EYE.lon) / (EYE.w + 0.8),
+    rim = EYE.lat + (EYE.h + 0.8) * (abs(e) < 1 ? sqrt(1 - e * e) : 0) - 26 * ease(EYE.lon + EYE.w - 1, EYE.lon + EYE.w + 9, a);
+  return a < EYE.lon ? lat : min(lat, rim);
 }
-const EYE = { lon: 31, lat: -8.5, w: 29, h: 31 };
+const EYE = { lon: 34, lat: -8.5, w: 32, h: 32.5 };
 
 export function makeHero(tex) {
   const root = new T.Group(),
@@ -98,66 +106,107 @@ export function makeHero(tex) {
   };
 
   // ---- materials
-  const black = skin(tex, '01-black-vinyl', { roughness: 0.27, envMapIntensity: 0.9 });
+  const SCUFF = 'col=mix(col,vec3(.34,.31,.32),worn*.7);gRough+=worn*.35;',
+    // The horn throws pink light on the back of the head.
+    LIT = SCUFF + 'vec3 h=p-vec3(-.25,.45,-1.);float graze=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));gGlow+=vec3(1.,.015,.33)*exp(-1.9*dot(h,h))*(.010+.34*graze*graze);';
   const skull = skin(tex, '01-black-vinyl', {
     roughness: 0.27,
     envMapIntensity: 0.9,
     groove: `float back=p.z<0.?cut(p.x,.011):0.;float lon=atan(abs(p.x),p.z);
-      float low=p.y<-.2?cut((lon-1.60)*length(p.xz),.010):0.;return max(back,low);`,
+      float low=p.y<-.2?cut((lon-1.60)*length(p.xz),.010)*step(length(p/vec3(1.,.91,.98)),1.012):0.;return max(back,low);`,
+    edge: true,
+    smudge: 0.12,
+    paint: LIT,
   });
-  const plate = skin(tex, '01-black-vinyl', { roughness: 0.27, envMapIntensity: 0.9, groove: 'return p.z>-.12?cut(p.x,.013):0.;' });
+  const plate = skin(tex, '01-black-vinyl', { roughness: 0.27, envMapIntensity: 0.9, edge: true, smudge: 0.12, paint: LIT, groove: 'return p.z>-.12?cut(p.x,.013):0.;' });
   const boot = skin(tex, '01-black-vinyl', {
     roughness: 0.24,
     // The toe cap ends in a seam that climbs over the foot.
     groove: 'return p.y<.56?cut(length((p-vec3(0.,.30,.16))*vec3(1.,.92,1.))-.455,.010)*step(p.z,.12):0.;',
-    paint: `float low=1.-smoothstep(.17,.25,p.y);float chip=smoothstep(.12,.5,gWear.g+gWear.b*.5)*low;
-      col=mix(col,vec3(.42,.37,.36),chip*.55);gRough+=chip*.4;`,
+    edge: true,
+    // Scuffed along the sole and on the toe.
+    paint: `float low=1.-smoothstep(.17,.30,p.y),toe=smoothstep(.36,.62,p.z)*(1.-smoothstep(.34,.52,p.y));
+      float chip=smoothstep(.62,.95,mark*.85+low*.34+toe*.30);
+      col=mix(col,vec3(.40,.35,.34),clamp(chip*.75+worn*.5,0.,.85));gRough+=chip*.4;`,
   });
   const white = skin(tex, '02-white-vinyl', {
     roughness: 0.4,
-    color: '#e9e5ea',
+    color: '#faf1ea',
     scale: 0.8,
-    paint: 'float dirt=smoothstep(.25,.6,gWear.g);col=mix(col,vec3(.42,.33,.28),dirt*.4);',
+    edge: true,
+    // Rubbed at the knuckles and finger tips.
+    paint: `float rub=smoothstep(.50,.95,mark*.75+max(vEdge,0.)*.55);
+      float line=smoothstep(.35,.8,gWear.g)*(.25+.75*max(vEdge,0.));
+      col=mix(col,vec3(.50,.39,.35),clamp(rub*.42+line*.55,0.,.7));col=mix(col,col*vec3(.80,.72,.84),dirt*.9);gRough+=rub*.2;`,
   });
   const sole = skin(tex, '06-white-rubber', {
     roughness: 0.6,
     scale: 1.4,
-    paint: 'float e=1.-smoothstep(.0,.05,p.y);col=mix(col,vec3(.24,.19,.17),clamp(e*.5*(gWear.b*2.5+.25)+smoothstep(.2,.6,gWear.g)*.35,0.,.8));',
+    edge: true,
+    color: '#f2eeee',
+    groove: 'return p.y<.006&&abs(p.x)<.29&&abs(p.z-.05)<.36?cut(mod(p.z+.03,.16)-.08,.02):0.;',
+    paint: `float e=1.-smoothstep(.0,.06,p.y);
+      col=mix(col,vec3(.27,.21,.18),clamp(e*(.12+gWear.b*.5)+smoothstep(.58,.95,mark*.85+max(vEdge,0.)*.35)*.6,0.,.8));`,
   });
-  const pink = skin(tex, '03-pink-enamel', { roughness: 0.26 });
-  const steel = skin(tex, '05-brushed-steel', { roughness: 0.24, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2 });
+  const pink = skin(tex, '03-pink-enamel', {
+    roughness: 0.26,
+    color: '#ffe0f2',
+    edge: true,
+    paint: 'float rub=smoothstep(.72,1.05,mark*.85+max(vEdge,0.)*.35);col=mix(col,vec3(.62,.42,.50),rub*.45);',
+  });
+  const steel = skin(tex, '05-brushed-steel', { roughness: 0.24, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2, paint: 'col*=1.6;col=mix(col,vec3(.16,.11,.09),smoothstep(.55,1.,gWear.b)*.35);' });
+  // The spring is a darker steel than the rings.
+  const wireSkin = skin(tex, '05-brushed-steel', { roughness: 0.2, metalness: 1, vertexColors: true, scale: 1.6, smudge: 0.2, rest: true, color: '#94857b' });
   // The bowl: a white band under the rim, hot pink below it.
   const bowlSkin = skin(tex, '03-pink-enamel', {
     second: '02-white-vinyl',
     roughness: 0.25,
     groove: `float back=p.z<0.?cut(p.x,.011):0.;
-      float bib=p.z>0.?cut(length(vec2(p.x*.86,p.y+.02))-.43,.007)*.6:0.;return max(back,bib*step(p.y,-.12)*.8);`,
-    paint: 'float band=smoothstep(-.137,-.131,p.y);col=mix(col,col2,band);',
+      float bib=p.z>0.?cut(length(vec2(p.x*.86,p.y+.02))-.43,.007)*.6:0.;return max(back,bib*step(p.y,-.20)*.8);`,
+    color: '#fff4fa',
+    paint: `float under=p.y+${(0.064 + BAND).toFixed(3)};float band=smoothstep(-.003,.003,under);col=mix(col,col2,band);
+      // A fine dark line where the paints meet, chipped here and there.
+      float seam=1.-smoothstep(.002,.007,abs(under));col*=1.-.35*seam;
+      float rub=smoothstep(.70,1.,mark);col=mix(col,mix(vec3(.62,.42,.50),vec3(.45,.36,.33),band),rub*.4);`,
   });
-  const rim = skin(tex, '01-black-vinyl', { roughness: 0.42 });
+  const rim = skin(tex, '01-black-vinyl', { roughness: 0.36, edge: true, paint: SCUFF });
   const resin = skin(tex, '04-horn-resin', {
-    roughness: 0.16,
-    envMapIntensity: 0.7,
+    roughness: 0.13,
+    envMapIntensity: 0.45,
+    smudge: 0.08,
+    scratch: 0.1,
     rest: true,
     side: T.DoubleSide,
-    scale: 0.55,
-    uniforms: { uCharge: U.charge, uFlare: U.flare },
-    head: 'uniform float uCharge,uFlare;',
-    // Thin edges let light through; deep inside sits a warm glow.
-    paint: `float f=abs(dot(normalize(vNormal),normalize(vViewPosition)));float s=vAlong.x;
-      float edge=pow(1.-f,2.),a=vAlong.y*6.28318;
-      float ember=exp(-pow((s-.36)/.16,2.));
-      float streak=ember*pow(f,14.);ember*=pow(f,3.);
-      float ridge=pow(max(0.,abs(sin(a))),260.)*smoothstep(.2,.45,s)*(1.-smoothstep(.8,1.,s));
-      vec3 hot=vec3(1.,.016,.31),deep=vec3(.62,.022,.27);
-      vec3 body=mix(hot,deep,clamp(f*1.15*smoothstep(.36,.74,s),0.,1.))*(.72+.36*col.r);
-      // A bright lip runs around the outline, with a darker line inside it.
-      float lip=smoothstep(.62,.80,1.-f),moat=smoothstep(.36,.52,1.-f)*(1.-lip);
-      col=body*.42*(1.-.3*moat);
-      gGlow=body*(.42-.14*moat)+hot*edge*.35+vec3(1.,.10,.44)*lip*.5+vec3(1.,.16,.52)*ember*.42+vec3(1.,.72,.88)*streak*.55+vec3(1.,.25,.55)*ridge*.22;
-      gGlow*=1.+uFlare*.35;gGlow+=hot*uCharge*(.5+1.6*ember)+vec3(1.,.6,.8)*uCharge*ember*.9;`,
+    scale: 0.7,
+    uniforms: { uCharge: U.charge, uFlare: U.flare, uTime: U.time },
+    head: 'uniform float uCharge,uFlare,uTime;',
+    // Candy with a light inside: a white-hot heart near the root, wisps that
+    // drift up it, and a bright rim where the wall is seen edge on.
+    paint: `float f=abs(dot(normalize(vNormal),normalize(vViewPosition)));float s=vAlong.x,a=vAlong.y*6.28318;
+      vec3 wisp=texture2D(tSkin2,vec2(vAlong.y*2.,s*.55-uTime*.05)).rgb;
+      float cloud=clamp((wisp.g*.5+wisp.b*.8+col.b*.7-.16)*1.6,0.,1.4);
+      float heart=exp(-pow((s-.27)/.15,2.));
+      float glow=heart*pow(f,2.2),spark=heart*pow(f,11.);
+      float rim=smoothstep(.55,.82,1.-f),moat=smoothstep(.28,.50,1.-f)*(1.-rim);
+      float crest=pow(abs(sin(a+.5)),160.)*smoothstep(.2,.45,s)*(1.-smoothstep(.82,1.,s));
+      vec3 hot=vec3(1.,.016,.27),light=vec3(1.,.15,.42),deep=vec3(.56,.012,.19);
+      vec3 body=mix(mix(hot,light,cloud*.25),deep,smoothstep(.36,.75,s)*.62*f)*(.42+.62*cloud);
+      col=body*.40*(1.-.5*moat);
+      gGlow=body*(.46-.24*moat)+vec3(1.,.13,.40)*rim*.62+vec3(1.,.17,.42)*glow*.55+vec3(1.,.80,.88)*spark*.95+vec3(1.,.30,.62)*crest*.38;
+      gGlow*=1.+uFlare*.22;gGlow+=vec3(1.,.24,.20)*uCharge*(.20+.5*heart)+vec3(1.,.75,.82)*uCharge*glow*.9;`,
   });
-  const socket = skin(tex, '04-horn-resin', { roughness: 0.22, paint: 'col*=vec3(.24,.14,.24);gGlow=vec3(.12,.004,.05);' });
+  // The light it throws into the air around itself.
+  const halo = new T.MeshBasicMaterial({ color: '#ff2a86', transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false });
+  halo.onBeforeCompile = (h) => {
+    Object.assign(h.uniforms, { uCharge: U.charge, uFlare: U.flare });
+    h.vertexShader = ('attribute vec2 along;uniform float uFlare;varying float vF,vS;\n' + h.vertexShader)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal;')
+      .replace('#include <begin_vertex>', 'vec3 transformed=position+normal*(.13+.07*uFlare)*(1.-.5*along.x);vS=along.x;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvF=abs(dot(normalize(normalMatrix*normal),normalize(-mvPosition.xyz)));');
+    h.fragmentShader = 'uniform float uCharge,uFlare;varying float vF,vS;\n' + h.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor=vec4(outgoingLight,pow(vF,2.6)*(.24+.12*uFlare+.4*uCharge)*smoothstep(0.,.12,vS)*smoothstep(1.,.72,vS));');
+  };
+  halo.customProgramCacheKey = () => 'halo';
+  const socket = skin(tex, '04-horn-resin', { roughness: 0.22, paint: 'col*=vec3(.26,.30,.30);gGlow=vec3(.11,.003,.05);' });
 
   // ---- head
   const turned = new T.SphereGeometry(1, 72, 48);
@@ -176,14 +225,14 @@ export function makeHero(tex) {
   }
   // Ear covers: thick little shields.
   const ears = [-1, 1].map((d) =>
-    sheet(18, 8, (u, v, o) => {
-      const a = u * PI * 2 * d,
+    sheet(28, 9, (u, v, o) => {
+      const a = -u * PI * 2 * d,
         r = min(1, v * 1.5),
         k = pow(pow(abs(cos(a)), 3.4) + pow(abs(sin(a)), 3.4), -1 / 3.4);
-      onHead(d * (91 + r * k * cos(a) * 9.5), -17 + r * k * sin(a) * 14 - cos(a) * sin(a) * 2, 0.055 * sqrt(max(0, 1 - pow(max(0, v * 1.5 - 1) * 2, 2))) * (v > 0.99 ? 0 : 1) - (v > 0.99 ? 0.02 : 0), o);
+      onHead(d * (85 + r * k * cos(a) * 13), -17 + r * k * sin(a) * 13.5 - cos(a) * sin(a) * 2, 0.058 * sqrt(max(0, 1 - pow(max(0, v * 1.5 - 1) * 2, 2))) * (v > 0.99 ? 0 : 1) - (v > 0.99 ? 0.02 : 0), o);
     }, false),
   );
-  add(head, mergeGeometries([bare(turned), ...ears.map(bare)]), skull, 'skull');
+  add(head, edges(mergeGeometries([bare(turned), ...ears.map(bare)]), 5, 14), skull, 'skull');
   // The brow plate is a second shell. Its lower edge rolls in over the eyes.
   const SPAN = 91;
   const browGeo = sheet(128, 26, (u, v, o) => {
@@ -203,11 +252,12 @@ export function makeHero(tex) {
     const side = ease(0, 3.2, SPAN - abs(lon));
     // Toward the top all the lines meet, so the side roll must fade there.
     off = off * side - 0.012 * (1 - side);
-    // Down on the cheeks it lies almost level with the skull.
-    if (off > 0.012) off = 0.012 + (off - 0.012) * (1 - 0.8 * ease(60, 70, abs(lon)) * (1 - ease(4, 50, lat)));
+    // Down on the cheeks it sinks into the skull, so that no edge shows.
+    const melt = ease(50, 64, abs(lon)) * ease(24, -10, lat);
+    off = off * (1 - melt) - 0.008 * melt;
     onHead(lon, lat, off, o);
   }, false);
-  add(head, browGeo, plate, 'brow');
+  add(head, edges(browGeo, 6, 18), plate, 'brow');
 
   const gaze = { value: new T.Vector2() },
     lid = { value: new T.Vector2(1.2, -1.2) },
@@ -238,30 +288,32 @@ export function makeHero(tex) {
       g.setIndex(index);
       g.computeVertexNormals();
       const glint = { value: new T.Vector2() },
-        m = new T.MeshStandardMaterial({ roughness: 0.09, envMapIntensity: 0.35 });
+        m = new T.MeshStandardMaterial({ roughness: 0.09, envMapIntensity: 0.22 });
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, { tIris: { value: tex['07-iris'] }, tWhite: { value: tex['02-white-vinyl'] }, uGaze: gaze, uLid: lid, uGlint: glint, uSide: { value: d } });
         s.vertexShader = 'varying vec2 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=uv;');
         s.fragmentShader =
           `varying vec2 vQ;uniform sampler2D tIris,tWhite;uniform vec2 uGaze,uLid,uGlint;uniform float uSide;vec3 gEye;float gLid;
-          float pane(vec2 w){vec2 a=abs(w);float e=.012;float box=smoothstep(.185+e,.185-e,a.x)*smoothstep(.215+e,.215-e,a.y);return box*smoothstep(.016-e*.5,.016+e,a.x)*smoothstep(.018-e*.5,.018+e,a.y);}
+          float pane(vec2 w){vec2 a=abs(w);float e=.012;float box=smoothstep(.235+e,.235-e,a.x)*smoothstep(.245+e,.245-e,a.y);return box*smoothstep(.016-e*.5,.016+e,a.x)*smoothstep(.018-e*.5,.018+e,a.y);}
           ` +
           s.fragmentShader
             .replace(
               '#include <map_fragment>',
-              `float r=length(vQ);vec2 g=vec2(-uSide*.24,.005)+uGaze;vec2 d=(vQ-g)/vec2(.70,.70);float q=length(d);
-              vec3 white=texture2D(tWhite,vQ*.5).rgb*vec3(1.,.985,1.)*(1.-.30*smoothstep(.72,1.,r));
-              vec3 iris=texture2D(tIris,d*.496+.5).rgb;
+              `float r=length(vQ);vec2 g=vec2(-uSide*.297,.0)+uGaze;vec2 d=(vQ-g)/vec2(.69,.72);float q=length(d);
+              vec3 white=texture2D(tWhite,vQ*.5).rgb*vec3(1.10,1.02,.96)*(1.-.22*smoothstep(.72,1.,r));
+              // The painted pupil is 53 percent of the iris. Stretch it to 62.
+              float ring=q<.62?q*.855:mix(.53,.955,(q-.62)/.38);
+              vec3 iris=texture2D(tIris,d/max(q,1e-4)*ring*.5+.5).rgb*step(.0,q);
               // The brow throws its shade on the upper half, light gathers below.
-              float sun=smoothstep(.6,-.8,d.y);iris*=mix(.16,1.25,sun);
+              float sun=smoothstep(.75,-.75,d.y);iris*=mix(vec3(.24,.14,.36),vec3(1.4,.30,1.75),sun);
               float in1=1.-smoothstep(.985,1.0,q);
               vec3 c=mix(white,vec3(.012,.004,.010),1.-smoothstep(1.0,1.045,q));c=mix(c,iris,in1);
               float shade=smoothstep(1.05,.35,vQ.y);c*=mix(.62,1.,shade);
               c=mix(c,vec3(.006),smoothstep(.945,.975,r));
-              gEye=iris*in1*sun*.6;
+              gEye=iris*in1*sun*.75;
               vec2 w=d-uGlint;w=vec2(w.x*.985-w.y*.10,w.y*.985+w.x*.13);w.x*=1.+.12*w.y;
               float lite=pane(w)*in1;c=mix(c,vec3(1.),lite);gEye+=vec3(.75)*lite;
-              vec2 w2=d-vec2(-uGlint.x*1.5,-uGlint.y*1.15);gEye+=vec3(.5,.2,.35)*smoothstep(.10,.02,length(w2))*.35*in1;
+              vec2 w2=d-vec2(-uGlint.x*1.5,-uGlint.y*1.15);gEye+=vec3(.5,.2,.35)*smoothstep(.10,.02,length(w2))*.12*in1;
               float up=uLid.x-.18*vQ.x*uSide*-1.,lo=uLid.y;
               gLid=max(smoothstep(up-.012,up+.012,vQ.y),smoothstep(lo+.012,lo-.012,vQ.y));
               float crease=smoothstep(.05,.0,abs(vQ.y-up));
@@ -273,14 +325,18 @@ export function makeHero(tex) {
       m.customProgramCacheKey = () => 'eye';
       const o = add(head, g, m, 'eye');
       o.castShadow = false;
-      const mid = onHead(d * (EYE.lon - 7.7), EYE.lat, 0),
+      const mid = onHead(d * (EYE.lon - 9.5), EYE.lat, 0),
         out = mid.clone().normalize();
-      o.userData = { glint, mid, x: new T.Vector3(cos((EYE.lon - 7.7) * RAD), 0, -d * sin((EYE.lon - 7.7) * RAD)), y: new T.Vector3().crossVectors(out, new T.Vector3(cos((EYE.lon - 7.7) * RAD), 0, -d * sin((EYE.lon - 7.7) * RAD))) };
+      o.userData = { glint, mid, x: new T.Vector3(cos((EYE.lon - 9.5) * RAD), 0, -d * sin((EYE.lon - 9.5) * RAD)), y: new T.Vector3().crossVectors(out, new T.Vector3(cos((EYE.lon - 9.5) * RAD), 0, -d * sin((EYE.lon - 9.5) * RAD))) };
       return o;
     });
 
   // The grin: a hollow painted dark, teeth above, tongue below.
-  const mouthGeo = sheet(20, 10, (u, v, o) => onHead(1.5 + (u - 0.5) * 36, -44.5 + (v - 0.5) * 29, 0.004, o));
+  const mouthGeo = sheet(20, 10, (u, v, o) => {
+    const lat = -49 + (v - 0.5) * 24;
+    // Equally wide all the way down, though the head narrows here.
+    return onHead(1.2 + ((u - 0.5) * 25.5) / cos(lat * RAD), lat, 0.004, o);
+  });
   const smile = { value: 1 };
   const mouthMat = new T.MeshStandardMaterial({ roughness: 0.35, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
   mouthMat.onBeforeCompile = (s) => {
@@ -288,19 +344,21 @@ export function makeHero(tex) {
     s.vertexShader = 'varying vec2 vQ;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=uv*2.-1.;');
     s.fragmentShader =
       'varying vec2 vQ;uniform float uOpen;\n' +
-      s.fragmentShader.replace(
+      s.fragmentShader
+      .replace(
         '#include <map_fragment>',
         `vec2 q=vQ*vec2(1.13,1.12);
-        float top=.46+.15*q.x*q.x+.16*q.x,bot=top-(1.30*uOpen)*pow(max(0.,1.-q.x*q.x),.52);
+        float ax=abs(q.x),top=.30+.40*q.x*q.x+.07*q.x,bot=top-(1.16+.1*q.x*q.x)*uOpen*pow(max(0.,1.-pow(ax,2.6)),.62);
         float e=fwidth(q.y)*1.2+.01;float inn=smoothstep(top+e,top-e,q.y)*smoothstep(bot-e,bot+e,q.y)*step(abs(q.x),1.);
-        float lip=smoothstep(top+.16+e,top+.16-e,q.y)*smoothstep(bot-.13-e,bot-.13+e,q.y)*smoothstep(1.13,1.05,abs(q.x));
+        float lip=smoothstep(top+.10+e,top+.10-e,q.y)*smoothstep(bot-.10-e,bot-.10+e,q.y)*smoothstep(1.10,1.02,ax);
         float depth=(top-q.y)/max(.05,top-bot);
         vec3 c=vec3(.20,.012,.045);
-        float tongue=smoothstep(.02,-.05,length((q-vec2(.02,bot-.10))*vec2(.60,1.))-.95);c=mix(c,vec3(.95,.16,.25)*(1.-.25*q.x*q.x),tongue);
-        float teeth=smoothstep(.19,.15,depth-.09*q.x);c=mix(c,vec3(.88,.86,.88),teeth);
+        float tongue=smoothstep(.34,.40,depth-.10*q.x*q.x);c=mix(c,vec3(.90,.15,.21)*(1.12-.3*depth),tongue);
+        float teeth=smoothstep(.24,.20,depth-.05*q.x*q.x);c=mix(c,vec3(.88,.86,.88),teeth);
         c*=mix(.55,1.,smoothstep(0.,.14,min(top-q.y,q.y-bot)));
-        diffuseColor=vec4(mix(vec3(.004),c,inn),lip);`,
-      );
+        diffuseColor=vec4(mix(vec3(.004),c,inn),lip);vec3 gMouth=c*inn*.45;`,
+      )
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gMouth;');
   };
   add(head, mouthGeo, mouthMat, 'mouth').castShadow = false;
 
@@ -314,7 +372,7 @@ export function makeHero(tex) {
   const S = (lon, lat, off, spin, s) => screw(spin, onHead(lon, lat, off), onHead(lon, lat, 0), s);
   add(
     head,
-    mergeGeometries([S(0, 88, 0.026, 0.5, 1.2), S(180 - 23.5, -1, 0.03, 0.3, 1.08), S(180 + 23.5, -1, 0.03, 0.9, 1.08), S(180, -23.5, 0.028, 0.05, 1.12), S(-91, -18, 0.05, 0.4, 1.35), S(91, -18, 0.05, 1.1, 1.35), tint(lathe([[0.4, -0.86], [0.405, -0.905], [0.37, -0.935], [0.28, -0.94]], 32), '#ffffff')]),
+    mergeGeometries([S(0, 75, 0.02, 0.5, 1.45), S(180 - 23.5, -1, 0.03, 0.3, 1.08), S(180 + 23.5, -1, 0.03, 0.9, 1.08), S(180, -23.5, 0.028, 0.05, 1.12), S(-85, -17, 0.04, 0.4, 1.35), S(85, -17, 0.04, 1.1, 1.35), tint(lathe([[0.4, -0.86], [0.405, -0.905], [0.37, -0.935], [0.28, -0.94]], 32), '#ffffff')]),
     steel,
     'head-steel',
   );
@@ -324,7 +382,7 @@ export function makeHero(tex) {
   const LINE = new T.CatmullRomCurve3([[0, -0.24, -0.78], [-0.08, 0.1, -1.1], [-0.44, 0.54, -1.27], [-0.83, 1.08, -1.2], [-0.99, 1.66, -0.98], [-0.98, 2.24, -0.74]].map((p) => new T.Vector3(...p)), false, 'centripetal');
   const RINGS = 34,
     SIDES = 28,
-    WIDE = [0.21, 0.31, 0.39, 0.475, 0.515, 0.475, 0.4, 0.305, 0.205, 0.115, 0.03];
+    WIDE = [0.23, 0.32, 0.385, 0.44, 0.475, 0.455, 0.395, 0.305, 0.205, 0.115, 0.022];
   const spine = [];
   for (let j = 0; j <= RINGS; j++) {
     const s = 1 - pow(1 - j / RINGS, 1.15),
@@ -348,17 +406,21 @@ export function makeHero(tex) {
     deep = new T.Vector3(),
     X = new T.Vector3(1, 0, 0);
   // `lean(s)` is 1 for the pose on the sheet and -1 for its mirror image.
-  function bendHorn(lean, push, flare) {
+  // `stream` runs from 0, standing up, to 1, blown out behind him like a flame.
+  const FLAME = new T.CatmullRomCurve3([[0, -0.24, -0.78], [-0.05, -0.05, -1.2], [-0.2, 0.22, -1.75], [-0.32, 0.3, -2.4], [-0.4, 0.55, -3.0], [-0.42, 1.12, -3.4]].map((p) => new T.Vector3(...p)), false, 'centripetal');
+  const flame = spine.map(({ s }) => FLAME.getPoint(s));
+  function bendHorn(lean, push, flare, stream = 0) {
     spine.forEach(({ s, p }, j) => {
       const o = push(s);
-      pts[j].set(p.x * lean(s) + o[0], p.y + (p.y + 0.2) * flare * 0.1 * s + o[1], p.z + o[2]);
+      const y = p.y + (p.y + 0.2) * flare * 0.1 * s;
+      pts[j].set(mix(p.x, flame[j].x, stream) * lean(s) + o[0], mix(y, flame[j].y, stream) + o[1], mix(p.z, flame[j].z, stream) + o[2]);
     });
     let n = 0;
     for (let j = 0; j <= RINGS; j++) {
       tan.subVectors(pts[min(RINGS, j + 1)], pts[max(0, j - 1)]).normalize();
       wide.copy(X).addScaledVector(tan, -X.dot(tan)).normalize();
       deep.crossVectors(tan, wide);
-      const w = spine[j].w * (1 + flare * 0.1 * sin(j * 0.5)),
+      const w = spine[j].w * (1 + flare * 0.1 * sin(j * 0.5)) * (1 - 0.18 * stream),
         end = j === 0 ? 0 : 1;
       for (let i = 0; i <= SIDES; i++) {
         const a = (i / SIDES) * 2 * PI,
@@ -389,6 +451,8 @@ export function makeHero(tex) {
   hornGeo.setAttribute('rest', hornPos.clone());
   const horn = add(head, hornGeo, resin, 'horn');
   horn.frustumCulled = false;
+  const air = add(head, hornGeo, halo, 'halo');
+  air.frustumCulled = air.castShadow = air.receiveShadow = false;
 
   // ---- bowl
   const hw = 0.55,
@@ -399,13 +463,13 @@ export function makeHero(tex) {
     dish.push([hw * pow(sin(a), 2 / 2.12), -0.02 - (deepest - 0.02) * pow(max(0, cos(a)), 2 / 2.12)]);
   }
   add(body, lathe(dish, 56), bowlSkin, 'bowl');
-  add(body, lathe([[hw - 0.004, -0.064], [hw + 0.003, -0.06], [hw + 0.006, -0.03], [hw + 0.001, 0.002], [hw - 0.02, 0.01], [hw - 0.06, 0.002], [hw - 0.08, -0.03], [0, -0.03]], 56), rim, 'rim');
+  add(body, edges(lathe([[hw - 0.004, -0.064], [hw + 0.003, -0.06], [hw + 0.008, -0.03], [hw + 0.003, 0.002], [hw - 0.02, 0.012], [hw - 0.06, 0.002], [hw - 0.08, -0.03], [0, -0.03]], 56), 8, 40), rim, 'rim');
   const on = (x, y, back) => {
     const r = hw * pow(1 - pow(-y / deepest, 2.12), 1 / 2.12);
     return new T.Vector3(x, y, sqrt(max(0, r * r - x * x)) * (back ? -1 : 1));
   };
   const small = [on(-0.36, -0.28), on(0.36, -0.28), on(0, -0.28, true)];
-  add(body, mergeGeometries([...small.map((v, i) => screw(0.4 * i, v.clone().multiplyScalar(0.995), new T.Vector3(v.x, v.y * 0.55, v.z), i === 2 ? 1 : 0.62)), tint(lathe([[0.42, -0.04], [0.425, 0.012], [0.4, 0.034], [0.3, 0.036], [0.27, 0.0]], 36), '#ffffff')]), steel, 'bowl-steel');
+  add(body, mergeGeometries([...small.map((v, i) => screw(0.4 * i, v.clone().multiplyScalar(0.995), new T.Vector3(v.x, v.y * 0.55, v.z), i === 2 ? 1.1 : 0.62, i === 2 ? '#ffffff' : '#c81f74')), tint(lathe([[0.42, -0.04], [0.425, 0.012], [0.4, 0.034], [0.3, 0.036], [0.27, 0.0]], 36), '#ffffff')]), steel, 'bowl-steel');
 
   // ---- spring
   const COIL = 88,
@@ -414,9 +478,19 @@ export function makeHero(tex) {
   const coilGeo = sheet(TUBE, COIL, () => {});
   // The inside of the coil stays in the dark.
   const shade = [];
-  for (let i = 0; i <= COIL; i++) for (let k = 0; k <= TUBE; k++) shade.push(...[1, 0.93, 0.85].map((c) => c * (0.4 - 0.3 * cos((k / TUBE) * 2 * PI))));
+  for (let i = 0; i <= COIL; i++) for (let k = 0; k <= TUBE; k++) shade.push(...[1, 0.96, 0.92].map((c) => c * (0.62 - 0.45 * cos((k / TUBE) * 2 * PI))));
   coilGeo.setAttribute('color', new T.Float32BufferAttribute(shade, 3));
-  const coil = add(root, coilGeo, steel, 'coil');
+  // Its scratches stay on the wire when it stretches.
+  const flat = [],
+    onWire = [];
+  for (let i = 0; i <= COIL; i++)
+    for (let k = 0; k <= TUBE; k++) {
+      flat.push((k / TUBE) * 0.3, i * 0.06, 0);
+      onWire.push(i / COIL, k / TUBE);
+    }
+  coilGeo.setAttribute('rest', new T.Float32BufferAttribute(flat, 3));
+  coilGeo.setAttribute('along', new T.Float32BufferAttribute(onWire, 2));
+  const coil = add(root, coilGeo, wireSkin, 'coil');
   coil.frustumCulled = false;
   const from = new T.Vector3(),
     to = new T.Vector3(),
@@ -467,7 +541,8 @@ export function makeHero(tex) {
           x = ex.x * c + ez.x * q,
           y = ex.y * c + ez.y * q,
           z = ex.z * c + ez.z * q;
-        P.setXYZ(n, wire[i].x + x * 0.054, wire[i].y + y * 0.054, wire[i].z + z * 0.054);
+        const r = i % COIL ? 0.041 : 0;
+        P.setXYZ(n, wire[i].x + x * r, wire[i].y + y * r, wire[i].z + z * r);
         N.setXYZ(n++, x, y, z);
       }
     }
@@ -484,6 +559,8 @@ export function makeHero(tex) {
   const soleGeo = lathe([[0, 0], [0.42, 0], [0.452, 0.018], [0.463, 0.05], [0.463, 0.125], [0.452, 0.155], [0.42, 0.168], [0.3, 0.168]], 48);
   soleGeo.scale(1, 1, 1.13).translate(0, 0, 0.05);
   soleGeo.computeVertexNormals();
+  edges(bootGeo, 2.6, 9);
+  edges(soleGeo, 4, 14);
   const mirrored = (g) => {
     const m = g.clone().scale(-1, 1, 1),
       i = m.index.array;
@@ -503,25 +580,31 @@ export function makeHero(tex) {
 
   // ---- hands, the same way. The thumb points at his body.
   const wrist = new T.Matrix4().compose(new T.Vector3(-0.12, 0.275, -0.01), new T.Quaternion().setFromEuler(new T.Euler(-0.02, 0, 0.4)), new T.Vector3(1.13, 1, 1.05));
-  const openGeo = mesh(
-    melt(
-      0.045,
-      melt(0.2, ball(0, 0.0, 0, 0.36, 0.33, 0.25), ball(-0.07, 0.16, 0, 0.28, 0.2, 0.215)),
-      rod([-0.16, 0.0, 0.03], [-0.43, -0.215, 0.1], 0.155, 0.17),
-      rod([-0.09, -0.16, 0], [-0.19, -0.605, 0.06], 0.15, 0.176),
-      rod([0.13, -0.16, 0], [0.24, -0.6, 0.06], 0.15, 0.176),
-      rod([0.18, 0.0, 0], [0.51, -0.2, 0.03], 0.155, 0.17),
-    ),
-    [-0.7, -0.88, -0.34],
-    [0.78, 0.46, 0.38],
-    0.046,
+  const loose = melt(
+    0.045,
+    melt(0.2, ball(0, 0.0, 0, 0.36, 0.33, 0.25), ball(-0.07, 0.16, 0, 0.28, 0.2, 0.215)),
+    rod([-0.16, 0.0, 0.03], [-0.43, -0.215, 0.1], 0.155, 0.17),
+    rod([-0.09, -0.16, 0], [-0.19, -0.605, 0.06], 0.15, 0.176),
+    rod([0.13, -0.16, 0], [0.24, -0.6, 0.06], 0.15, 0.176),
+    rod([0.18, 0.0, 0], [0.51, -0.2, 0.03], 0.155, 0.17),
   );
-  // Closed, knuckles to the front.
-  const fistGeo = mesh(
-    melt(0.07, ball(0, -0.02, 0, 0.36, 0.32, 0.31), rod([-0.2, 0.08, 0.24], [-0.21, -0.17, 0.22], 0.125), rod([0.0, 0.1, 0.29], [0.0, -0.19, 0.26], 0.13), rod([0.21, 0.08, 0.24], [0.21, -0.17, 0.22], 0.125), rod([-0.32, 0.06, 0.05], [-0.12, -0.05, 0.4], 0.105, 0.11)),
-    [-0.54, -0.44, -0.42],
-    [0.5, 0.42, 0.6],
-    0.05,
+  // Closed: three fat fingers rolled under, the thumb laid across them.
+  const curl = (x, y) => [rod([x * 0.9, -0.1, 0.15], [x, y, 0.09], 0.165, 0.178), rod([x, y, 0.09], [x * 0.95, y + 0.03, -0.13], 0.178, 0.16)];
+  const shut = melt(
+    0.022,
+    melt(0.16, ball(0, 0.0, 0.0, 0.37, 0.31, 0.32), ball(-0.07, 0.16, 0, 0.28, 0.2, 0.215)),
+    ...curl(-0.205, -0.265),
+    ...curl(0.015, -0.305),
+    ...curl(0.23, -0.255),
+    melt(0.05, rod([-0.33, -0.02, 0.0], [-0.3, -0.2, -0.17], 0.13, 0.135), rod([-0.3, -0.2, -0.17], [-0.06, -0.27, -0.29], 0.135, 0.12)),
+  );
+  // Closing the hand flips through the shapes in between.
+  const CLOSE = [0, 0.3, 0.62, 1].map((t) =>
+    edges(
+      mesh(t === 0 ? loose : t === 1 ? shut : (p) => mix(loose(p), shut(p), t), [-0.7, -0.88, -0.52], [0.78, 0.46, 0.46], t % 1 ? 0.06 : 0.044),
+      2.6,
+      6.5,
+    ),
   );
   const cuff = (m) => ({
     steel: mergeGeometries([
@@ -531,23 +614,19 @@ export function makeHero(tex) {
     ]).applyMatrix4(m),
     pink: bare(new T.TorusGeometry(0.283, 0.05, 12, 44).rotateX(PI / 2).translate(0, 0.035, 0)).applyMatrix4(m),
   });
-  const openCuff = cuff(wrist),
-    fistCuff = cuff(new T.Matrix4().makeRotationX(-PI / 2).setPosition(0, 0, -0.2));
+  const band = cuff(wrist);
+  edges(band.pink, 14, 30);
   const hands = [-1, 1].map((d) => {
     const g = new T.Group(),
       pick = (x) => (d > 0 ? x : mirrored(x)),
-      set = (geo, c) => {
-        const o = new T.Group();
-        add(o, pick(geo), white, 'hand');
-        add(o, pick(c.steel), steel, 'cuff');
-        add(o, pick(c.pink), pink, 'ring');
-        g.add(o);
-        return o;
-      },
-      open = set(openGeo, openCuff),
-      fist = set(fistGeo, fistCuff);
+      mitts = CLOSE.map((c) => add(g, pick(c), white, 'hand'));
+    add(g, pick(band.steel), steel, 'cuff');
+    add(g, pick(band.pink), pink, 'ring');
     root.add(g);
-    return { g, open, fist, d };
+    // 0 is open, 1 a fist.
+    const close = (t) => mitts.forEach((m, n) => (m.visible = n === Math.round(clamp(t) * 3)));
+    close(0);
+    return { g, close, d };
   });
 
   const eyeToCam = new T.Vector3(),
@@ -560,7 +639,7 @@ export function makeHero(tex) {
     for (const o of eyes) {
       const { glint, mid: m, x, y } = o.userData;
       eyeToCam.subVectors(c, m).normalize();
-      glint.value.set(clamp((x.z > 0 ? -0.33 : -0.24) + 0.24 * eyeToCam.dot(x), -0.42, 0.42), clamp((x.z > 0 ? 0.42 : 0.29) + 0.2 * eyeToCam.dot(y), 0.1, 0.6));
+      glint.value.set(clamp((x.z > 0 ? -0.345 : -0.245) + 0.12 * eyeToCam.dot(x), -0.42, 0.42), clamp((x.z > 0 ? 0.42 : 0.28) + 0.2 * eyeToCam.dot(y), 0.1, 0.6));
     }
   }
   return { root, body, head, boots, hands, horn, bendHorn, wind, glints, gaze, lid, smile, U };
