@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The hero</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#7b7a79;font:600 16px/1 system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+.ready #wait{display:none}
+nav{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 10px;opacity:0}
+.ready nav{opacity:1}
+button{min-height:46px;padding:0 17px;border:0;border-radius:23px;font:inherit;color:#fff;background:#17161b;box-shadow:inset 0 1px 0 #ffffff2e,0 3px 0 #0007;touch-action:none;cursor:pointer}
+button:hover{background:#2a2830}
+button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff2e,0 1px 0 #0007}
+button[aria-pressed=true],#punch:active{background:#d3127c}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<div id="wait">Building him…</div>
+<nav aria-label="Moves">
+<button id="idle" aria-pressed="true">Idle</button>
+<button id="jump">Jump</button>
+<button id="run" aria-pressed="false">Run</button>
+<button id="punch">Hold to punch</button>
+<button id="game" aria-pressed="false">Game camera</button>
+</nav>
+<script>/*CODE*/</script>
+</html>
