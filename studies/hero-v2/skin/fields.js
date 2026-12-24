@@ -37,12 +37,12 @@ struct Scars{float cut;float lip;float scrape;float dent;float chip;float print;
 Scars scars(vec3 p,vec3 n,float node){Scars s=Scars(0.,0.,0.,0.,0.,0.,0.);
   for(int i=0;i<sN;i++){if(abs(sA[i].w-node)>.1)continue;vec3 a=sA[i].xyz,b=sB[i].xyz,m=sC[i].xyz;float w=sB[i].w,power=sC[i].w,kind=sD[i].x,seed=sD[i].y;
     float reach=w*(kind<.5?4.:2.)+.05;if(length(p-m)>length(b-a)*.75+reach+.1)continue;
-    vec3 q=p+(vec3(noise(p*8.+seed),noise(p*8.+seed+31.),noise(p*8.+seed+77.))-.5)*w*(kind<.5?.55:.4)+(vec3(noise(p*70.+seed),noise(p*70.+seed+5.),noise(p*70.+seed+9.))-.5)*w*.35;vec2 d=stroke(q,n,a,m,b);
-    if(kind<.5){float taper=sin(3.14159*clamp(d.y*.94+.03,0.,1.));taper=pow(taper,.6)*(.75+.5*noise(vec3(d.y*9.,seed,1.)));float r=d.x/(w*max(taper,.05));
-      s.cut=max(s.cut,smoothstep(1.,.1,r)*power*step(.06,taper));s.lip=max(s.lip,smoothstep(1.1,1.35,r)*smoothstep(2.3,1.5,r)*power*taper);}
+    vec3 q=p+(vec3(noise(p*8.+seed),noise(p*8.+seed+31.),noise(p*8.+seed+77.))-.5)*w*(kind<.5?.5:.4)+(vec3(noise(p*70.+seed),noise(p*70.+seed+5.),noise(p*70.+seed+9.))-.5)*w*(kind<.5?.10:.3);vec2 d=stroke(q,n,a,m,b);
+    if(kind<.5){float taper=sin(3.14159*clamp(d.y*.94+.03,0.,1.));taper=pow(taper,.75)*(.86+.28*noise(vec3(d.y*7.,seed,1.)));float r=d.x/(w*max(taper,.05));
+      s.cut=max(s.cut,smoothstep(1.,.1,r)*power*step(.06,taper));s.lip=max(s.lip,smoothstep(.75,1.15,r)*smoothstep(1.9,1.25,r)*power*smoothstep(.1,.5,taper));}
     else if(kind<1.5){vec3 t=normalize(b-a),o=normalize(cross(n,t));float across=dot(p-a,o),run=dot(p-a,t);
       float body=smoothstep(w,w*.35,d.x)*smoothstep(0.,.12,d.y)*smoothstep(1.,.7,d.y);
-      float line=0.;for(int k=0;k<3;k++){float f=260.*pow(1.7,float(k))/ (1.+w*4.);float c=noise(vec3(across*f,run*(5.+float(k)*3.),seed+float(k)*9.));line=max(line,smoothstep(.60,.86,c));}
+      float line=0.;for(int k=0;k<3;k++){float f=62.+34.*float(k);float c=noise(vec3(across*f,run*(2.2+float(k)*1.4),seed+float(k)*9.));line=max(line,smoothstep(.62,.80,c)*(.5+.5*noise(vec3(across*f*.4,run*9.,seed))));}
       s.scrape=max(s.scrape,body*line*power);s.smear=max(s.smear,body*power*.5);}
     else if(kind<2.5){vec3 dm=p-m;dm-=n*dot(dm,n);float r=length(dm)/w;s.dent=max(s.dent,power*exp(-r*r*2.6));}
     else if(kind<3.5){float e=1.-d.x/w+(noise(p*34./(w*10.+.4)+seed)-.5)*1.1+(noise(p*95.+seed)-.5)*.35;s.chip=max(s.chip,smoothstep(.12,.30,e)*power);}
@@ -60,18 +60,18 @@ Skin skin(vec3 p,vec3 n,float kind,float node,float edge,float open,vec3 axis){
   float up=n.y,rim=max(edge,0.),tuck=max(1.-open,0.);
   float cloud=fbm(q*1.3),fine=fbm(q*9.),grit=noise(q*120.),low=fbm(q*4.);
   // Handling: greasy clouds, and very fine swirls that only show inside a highlight.
-  float grease=smoothstep(.46,.72,fbm(q*2.6+3.))*uWear,swirl=(hairs(q,9.,.016,1.)*.7+hairs(q,21.,.02,2.)*.5)*uWear;
+  float grease=.6*smoothstep(.50,.76,fbm(q*2.6+3.))*uWear,swirl=(hairs(q,9.,.016,1.)*.7+hairs(q,21.,.02,2.)*.5)*uWear;
   float dirt=smoothstep(.30,.80,tuck+.25*(fine-.5))*uWear,dust=smoothstep(.35,1.,up)*smoothstep(.45,.70,fbm(q*5.+8.))*uWear;
   if(kind<.5){ // used black vinyl: soft, a little blue, whitened where it was hurt
     k.col=mix(vec3(.0072,.0068,.0088),vec3(.0125,.0118,.0145),cloud);k.rough=.37+.06*(fine-.5);k.coat=.42;k.coatRough=.14;
     k.high=(noise(q*46.)-.5)*.00022+(fine-.5)*.0009;
     float rub=smoothstep(.50,.95,rim*.8+.45*(low-.4))*uWear;
     k.col=mix(k.col,vec3(.052,.047,.050),rub*.55);k.rough+=rub*.14;k.coat*=1.-rub*.6;
-    float hurt=clamp(s.lip*.8+s.scrape*.75,0.,1.);k.col=mix(k.col,vec3(.115,.105,.110),hurt*.62);
+    float hurt=clamp(s.lip*.8+s.scrape*.75,0.,1.);k.col=mix(k.col,vec3(.135,.125,.130),hurt*.70);
     k.col=mix(k.col,vec3(.030,.027,.030),s.cut*.8);k.rough+=s.cut*.28+s.scrape*.24+s.smear*.14;k.coat*=1.-clamp(s.cut+s.scrape*.8+s.smear*.3,0.,1.);
     k.high+=-s.cut*.0105+s.lip*.0036-s.scrape*.0016;k.worn=rub;
   }else if(kind<1.5){ // gloves: clean, plump white vinyl
-    k.col=mix(vec3(.66,.625,.63),vec3(.73,.70,.70),cloud);k.rough=.36+.05*(fine-.5);k.coat=.34;k.coatRough=.16;
+    k.col=mix(vec3(.545,.515,.535),vec3(.61,.585,.60),cloud);k.rough=.33+.05*(fine-.5);k.coat=.5;k.coatRough=.13;
     k.high=(noise(q*30.)-.5)*.0003+(low-.5)*.0012;
     float rub=smoothstep(.72,1.,rim*.85+.5*(low-.4))*uWear;k.col=mix(k.col,vec3(.62,.545,.525),rub*.40);k.rough+=rub*.12;
     k.col=mix(k.col,vec3(.40,.33,.32),clamp(s.scrape*.42+s.smear*.12,0.,.6));k.col=mix(k.col,vec3(.30,.225,.215),s.cut*.72);
@@ -83,9 +83,9 @@ Skin skin(vec3 p,vec3 n,float kind,float node,float edge,float open,vec3 axis){
     vec2 nick=pits(q,7.,.16*uWear,3.);float ragged=rim*.95+.62*(fbm(q*13.)-.5)+.30*(noise(q*60.)-.5);
     float bare=max(max(smoothstep(.80,.88,ragged)*uWear,s.chip),smoothstep(.35,.5,nick.x)*step(.55,rim+nick.y*.5)),prim=max(max(smoothstep(.70,.76,ragged)*uWear,smoothstep(.01,.25,s.chip)),smoothstep(.15,.25,nick.x)*step(.55,rim+nick.y*.5));
     bare=max(bare,smoothstep(.55,.9,s.cut));prim=max(prim,smoothstep(.15,.5,s.cut));
-    k.col=mix(k.col,pink?vec3(.60,.50,.52):vec3(.42,.37,.38),prim);k.rough=mix(k.rough,.62,prim);k.coat*=1.-prim;
-    float oxide=smoothstep(.52,.75,fbm(q*21.));vec3 iron=mix(vec3(.46,.44,.43),vec3(.17,.065,.028),oxide*.75);
-    k.col=mix(k.col,iron,bare);k.metal=bare*(1.-oxide*.8);k.rough=mix(k.rough,mix(.34,.72,oxide),bare);
+    k.col=mix(k.col,pink?vec3(.66,.56,.58):vec3(.36,.31,.32),prim);k.rough=mix(k.rough,.62,prim);k.coat*=1.-prim;
+    float oxide=smoothstep(.52,.75,fbm(q*21.));vec3 iron=mix(vec3(.60,.575,.555),vec3(.26,.10,.045),oxide*.6);
+    k.col=mix(k.col,iron,bare);k.metal=bare*(1.-oxide*.6)*.55;k.rough=mix(k.rough,mix(.34,.72,oxide),bare);
     k.high+=-prim*.0022-bare*.0026-s.cut*.004-s.scrape*.0010;k.col=mix(k.col,k.col*.6+vec3(.17),s.scrape*.35*(1.-prim));k.coatRough+=s.scrape*.3;k.worn=bare;
   }else if(kind<4.5){ // soles: matte rubber with walked-off edges
     k.col=mix(vec3(.54,.50,.485),vec3(.63,.595,.58),cloud);k.rough=.68+.1*(fine-.5);k.high=(noise(q*70.)-.5)*.0011+(fbm(q*22.)-.5)*.0016;
@@ -99,15 +99,15 @@ Skin skin(vec3 p,vec3 n,float kind,float node,float edge,float open,vec3 axis){
     vec2 nick=pits(q,8.,.22*uWear,5.);float hit=smoothstep(.1,.6,nick.x);k.high-=hit*.0045;k.rough+=hit*.12;k.col*=1.-.25*hit;
     float hair=hairs(q,11.,.022,6.)*uWear;k.high-=hair*.0012;k.rough+=hair*.16;
     k.high+=-s.cut*.0065+s.lip*.0030-s.scrape*.0016;k.rough+=s.scrape*.2+s.smear*.1;k.col*=1.-.35*s.cut;k.brush*=1.-clamp(s.scrape+s.cut+hit,0.,1.)*.7;
-    float tarnish=smoothstep(.45,.95,tuck+.5*(fine-.45))*uWear;k.col=mix(k.col,vec3(.13,.085,.06),tarnish*.62);k.rough+=tarnish*.28;k.metal-=tarnish*.35;
+    float tarnish=smoothstep(.60,1.05,tuck+.5*(fine-.45))*uWear;k.col=mix(k.col,vec3(.24,.17,.125),tarnish*.55);k.rough+=tarnish*.16;k.metal-=tarnish*.12;
     k.col=mix(k.col,vec3(.86,.84,.82),rim*.45);k.rough-=rim*.07;
   }else if(kind<6.5){ // screws
     k.col=mix(vec3(.60,.575,.55),vec3(.71,.69,.665),cloud);k.metal=1.;k.rough=.19+.10*(fine-.4);
     float slip=hairs(q,26.,.035,8.)*uWear;k.rough+=slip*.25;k.high=-slip*.0014+(noise(q*80.)-.5)*.0006;
     float tarnish=smoothstep(.35,.9,tuck+.6*(fine-.4))*uWear;k.col=mix(k.col,vec3(.10,.055,.035),tarnish*.7);k.rough+=tarnish*.35;k.metal-=tarnish*.4;k.col=mix(k.col,vec3(.88,.86,.84),rim*.4);
   }else if(kind<7.5){ // spring wire: darker, drawn lengthwise
-    k.col=mix(vec3(.40,.365,.335),vec3(.52,.48,.44),cloud);k.metal=1.;k.rough=.20+.12*(noise(q*vec3(60.,9.,60.))-.4);k.high=(noise(q*70.)-.5)*.0010;
-    float slip=hairs(q,13.,.03,9.)*uWear;k.rough+=slip*.2;k.high-=slip*.0013;float tarnish=smoothstep(.50,.8,fbm(q*7.)*.8+tuck*.35)*uWear;k.col=mix(k.col,vec3(.17,.085,.045),tarnish*.55);k.rough+=tarnish*.3;k.metal-=tarnish*.4;
+    k.col=mix(vec3(.50,.465,.43),vec3(.62,.58,.54),cloud);k.metal=1.;k.rough=.20+.12*(noise(q*vec3(60.,9.,60.))-.4);k.high=(noise(q*70.)-.5)*.0010;
+    float slip=hairs(q,13.,.03,9.)*uWear;k.rough+=slip*.2;k.high-=slip*.0013;float tarnish=smoothstep(.56,.85,fbm(q*7.)*.85+tuck*.18)*uWear;k.col=mix(k.col,vec3(.17,.085,.045),tarnish*.55);k.rough+=tarnish*.3;k.metal-=tarnish*.4;
   }else if(kind<8.5){ // horn bracket: dark pink, half clear
     k.col=mix(vec3(.105,.0035,.036),vec3(.155,.006,.055),cloud);k.rough=.30;k.coat=.8;k.coatRough=.07;k.high=(low-.5)*.0014;
     float rub=smoothstep(.6,1.,rim*.85+.5*(low-.4))*uWear;k.col=mix(k.col,vec3(.34,.10,.18),rub*.45);k.rough+=rub*.15;k.coat*=1.-rub*.5;

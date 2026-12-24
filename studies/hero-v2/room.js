@@ -10,12 +10,12 @@ const BOX = `
     vec2 q=abs(p)-half_+.06;float e=length(max(q,0.))+min(max(q.x,q.y),0.)-.06;return smoothstep(soft,-soft,e)*(1.-.35*dot(p/half_,p/half_)*.5);}`;
 export const HDRI = {
   // Neutral and clean: how the approved sheet is lit.
-  studio: `vec3 c=mix(vec3(.115,.112,.118),vec3(.27,.27,.285),smoothstep(-.5,.9,d.y));
+  studio: `vec3 c=mix(vec3(.075,.073,.080),vec3(.23,.23,.25),smoothstep(-.5,.9,d.y));
     c+=vec3(1.,.985,.96)*7.5*box(d,vec2(-32.,56.),vec2(.62,.44),.15,.05);
     c+=vec3(.93,.96,1.)*5.5*box(d,vec2(74.,22.),vec2(.13,.95),-.08,.03);
     c+=vec3(1.,.97,.95)*3.2*box(d,vec2(-88.,14.),vec2(.20,.85),.05,.05);
     c+=vec3(1.)*4.*box(d,vec2(172.,42.),vec2(.75,.20),0.,.05);
-    c+=vec3(1.,.96,.95)*.5*box(d,vec2(10.,-38.),vec2(1.1,.4),0.,.25);`,
+    c+=vec3(1.,.96,.95)*.75*box(d,vec2(10.,-34.),vec2(.8,.16),0.,.12);`,
   // Low sun, blue sky, warm floor.
   sunset: `vec3 c=mix(vec3(.95,.52,.30),vec3(.20,.30,.62),smoothstep(-.02,.7,d.y));c=mix(c,vec3(.24,.12,.08),smoothstep(.03,-.2,d.y));
     vec3 s=normalize(vec3(-.8,.42,.5));float k=max(dot(d,s),0.);c+=vec3(1.,.52,.22)*pow(k,5.)*1.1+vec3(1.,.78,.5)*smoothstep(.985,.993,k)*60.;
@@ -26,7 +26,7 @@ export const HDRI = {
     c+=vec3(.95,.92,1.)*3.4*box(d,vec2(-20.,62.),vec2(.7,.16),.3,.03);c+=vec3(.55,.2,1.)*3.*box(d,vec2(178.,30.),vec2(.9,.14),0.,.05);`,
 };
 const LIGHTS = {
-  studio: { back: '#7b7a79', key: ['#fff8ef', 1.7, [-3.6, 7.4, 5.2]], rim: ['#e8efff', 1.1, [5, 4.5, -4.5]], env: 0.8, shadow: 0.34 },
+  studio: { back: '#7b7a79', key: ['#fff8ef', 1.9, [-3.6, 7.4, 5.2]], rim: ['#e8efff', 1.1, [5, 4.5, -4.5]], env: 0.72, shadow: 0.34 },
   sunset: { back: '#8f6e63', key: ['#ffb877', 3.4, [-7, 4.0, 4.4]], rim: ['#8fb0ff', 1.3, [5, 4.5, -4.5]], env: 0.7, shadow: 0.5 },
   neon: { back: '#17151d', key: ['#d9d2ff', 0.7, [-2, 7, 4]], rim: ['#ff4fa0', 1.6, [-5, 3.5, -4.5]], env: 1, shadow: 0.6 },
 };

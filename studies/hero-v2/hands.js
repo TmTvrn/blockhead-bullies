@@ -4,7 +4,7 @@
 // The poses are worked out once and handed to the graphics card as morph targets, so closing is smooth and free.
 // Space: his left hand (+x), hanging, thumb towards his body (-x), palm at the back (-z). Units: 100 px of the sheet.
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ball, melt, mesh, rod } from '../hero/solid.js';
 import { edges } from '../hero/surface.js';
 
@@ -19,29 +19,29 @@ const mix = (a, b, t) => a + (b - a) * t,
 // Each finger: [root], [direction it leaves the palm in], [its back], length, bend at the knuckle, bend at the joint, [radius at root and tip]
 const FINGER = {
   open: [
-    [[-0.17, -0.12, 0.03], [-0.07, -1, 0.02], [0, 0, 1], 0.55, 0.16, 0.34, [0.172, 0.187]],
-    [[0.145, -0.12, 0.03], [0.09, -1, 0.02], [0, 0, 1], 0.545, 0.16, 0.34, [0.17, 0.184]],
-    [[0.17, 0.02, 0.02], [0.84, -0.64, 0], [0, 0, 1], 0.41, 0.18, 0.28, [0.165, 0.18]],
-    [[-0.18, 0.05, 0.0], [-0.82, -0.62, -0.1], [-0.2, 0.1, 1], 0.4, 0.1, 0.3, [0.162, 0.177]],
+    [[-0.18, -0.1, 0.03], [-0.09, -1, 0.02], [0, 0, 1], 0.46, 0.16, 0.36, [0.176, 0.191]],
+    [[0.165, -0.1, 0.03], [0.1, -1, 0.02], [0, 0, 1], 0.455, 0.16, 0.36, [0.174, 0.189]],
+    [[0.17, 0.02, 0.02], [0.84, -0.64, 0], [0, 0, 1], 0.42, 0.18, 0.28, [0.165, 0.185]],
+    [[-0.18, 0.05, 0.0], [-0.82, -0.62, -0.1], [-0.2, 0.1, 1], 0.41, 0.1, 0.3, [0.162, 0.184]],
   ],
   loose: [
-    [[-0.225, -0.12, 0.08], [-0.05, -1, 0.05], [0, 0, 1], 0.64, 1.0, 1.35, [0.178, 0.188]],
-    [[0.03, -0.14, 0.09], [0.05, -1, 0.05], [0, 0, 1], 0.64, 1.0, 1.4, [0.178, 0.186]],
-    [[0.245, -0.07, 0.06], [0.28, -1, 0], [0.12, 0, 1], 0.56, 1.05, 1.45, [0.17, 0.18]],
-    [[-0.21, 0.05, -0.07], [-0.42, -0.7, -0.6], [-0.6, 0.5, 0.35], 0.44, 0.35, 0.45, [0.165, 0.178]],
+    [[-0.225, -0.11, 0.08], [-0.05, -1, 0.05], [0, 0, 1], 0.62, 1.05, 1.5, [0.182, 0.197]],
+    [[0.03, -0.13, 0.09], [0.05, -1, 0.05], [0, 0, 1], 0.62, 1.05, 1.55, [0.182, 0.196]],
+    [[0.245, -0.07, 0.06], [0.28, -1, 0], [0.12, 0, 1], 0.56, 1.1, 1.55, [0.174, 0.19]],
+    [[-0.205, 0.035, -0.07], [-0.45, -0.7, -0.55], [-0.6, 0.5, 0.35], 0.42, 0.35, 0.5, [0.165, 0.188]],
   ],
   fist: [
-    [[-0.255, -0.1, 0.14], [0, -1, 0.14], [0, 0, 1], 0.8, 1.75, 1.75, [0.19, 0.19]],
-    [[0.01, -0.12, 0.17], [0, -1, 0.14], [0, 0, 1], 0.82, 1.75, 1.75, [0.19, 0.19]],
-    [[0.27, -0.08, 0.13], [0, -1, 0.12], [0.1, 0, 1], 0.76, 1.75, 1.75, [0.182, 0.182]],
-    [[-0.18, 0.06, -0.13], [-0.18, -0.45, -0.85], [-0.45, 0.85, -0.25], 0.46, 0.75, 0.55, [0.172, 0.178]],
+    [[-0.25, -0.13, 0.13], [0, -1, 0.14], [0, 0, 1], 0.62, 1.52, 1.35, [0.2, 0.208]],
+    [[0.01, -0.15, 0.16], [0, -1, 0.14], [0, 0, 1], 0.64, 1.52, 1.35, [0.2, 0.208]],
+    [[0.265, -0.11, 0.12], [0, -1, 0.12], [0.1, 0, 1], 0.6, 1.52, 1.35, [0.193, 0.2]],
+    [[-0.2, 0.0, -0.135], [-0.24, -0.5, -0.83], [-0.6, 0.7, 0.0], 0.43, 0.75, 0.45, [0.186, 0.208]],
   ],
   // Closed around a bar that runs along x.
   bar: [
     [[-0.255, -0.1, 0.12], [0, -1, 0.12], [0, 0, 1], 0.84, 1.6, 1.4, [0.178, 0.18]],
     [[0.01, -0.12, 0.15], [0, -1, 0.12], [0, 0, 1], 0.86, 1.6, 1.4, [0.178, 0.18]],
     [[0.27, -0.08, 0.11], [0.02, -1, 0.12], [0.1, 0, 1], 0.8, 1.6, 1.4, [0.172, 0.174]],
-    [[-0.18, 0.08, -0.11], [-0.18, -0.2, -0.95], [-0.45, 0.85, -0.25], 0.52, 0.9, 0.7, [0.168, 0.176]],
+    [[-0.18, 0.08, -0.11], [-0.18, -0.2, -0.95], [-0.45, 0.85, -0.25], 0.5, 0.9, 0.7, [0.178, 0.192]],
   ],
 };
 export const BAR = { at: [0, -0.24, -0.16], axis: [1, 0, 0], r: 0.09 };
@@ -51,9 +51,9 @@ const WRIST = { open: [[-0.115, 0.27, -0.005], 0.4], loose: [[-0.05, 0.25, 0], 0
 const LOOSE = 0.55,
   POSES = [[0, 0], [0.14, 0], [0.28, 0], [0.42, 0], [0.55, 0], [0.66, 0], [0.78, 0], [0.89, 0], [1, 0], [0.78, 1], [1, 1]];
 const blend = (a, b, k) => (typeof a === 'number' ? mix(a, b, k) : a.map((v, i) => blend(v, b[i], k)));
-const between = (table, t, path) => (t <= LOOSE ? blend(table.open, table.loose, t / LOOSE) : blend(table.loose, path ? table.bar : table.fist, (t - LOOSE) / (1 - LOOSE)));
+const between = (table, t, path, end = 1) => (t <= LOOSE ? blend(table.open, table.loose, t / LOOSE) : blend(table.loose, path ? table.bar : table.fist, ((t - LOOSE) / (1 - LOOSE)) * (path ? 1 : end)));
 
-const N = 28,
+const N = 20,
   BACK = 0.3; // the line goes on straight into the palm
 const V = (a) => new T.Vector3(...a);
 function digit([root, dir, back, long, knuckle, joint, [ra, rb]]) {
@@ -80,68 +80,95 @@ function digit([root, dir, back, long, knuckle, joint, [ra, rb]]) {
       b = line[i + 1];
     return { p: a.p.clone().lerp(b.p, f), D: a.D.clone().lerp(b.D, f).normalize(), U: a.U.clone().lerp(b.U, f).normalize(), r: mix(a.r, b.r, f), k: mix(a.k, b.k, f) };
   };
-  const tail = at(-BACK).p, spot = new T.Vector3();
+  const tail = at(-BACK).p, spot = new T.Vector3(), F = new Float64Array(line.flatMap(({ p }) => [p.x, p.y, p.z]));
   // Nearest place on the line: [how far along, distance to the skin].
   const near = (q, from = -BACK, to = 1) => {
-    let best = 1e9,
-      s = 0,
-      m = null,
-      o = null,
-      h = 0;
-    const seg = (a, b, sa, sb) => {
-      const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z,
-        t = clamp(((q.x - a.x) * ux + (q.y - a.y) * uy + (q.z - a.z) * uz) / (ux * ux + uy * uy + uz * uz)),
-        d = hypot(q.x - a.x - ux * t, q.y - a.y - uy * t, q.z - a.z - uz * t);
-      if (d < best) (best = d), (s = mix(sa, sb, t)), (m = a), (o = b), (h = t);
+    let best = 1e9, s = 0;
+    const { x, y, z } = q;
+    const seg = (ax, ay, az, bx, by, bz, sa, sb) => {
+      const ux = bx - ax, uy = by - ay, uz = bz - az, px = x - ax, py = y - ay, pz = z - az, m = (px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz),
+        t = m < 0 ? 0 : m > 1 ? 1 : m, ex = px - ux * t, ey = py - uy * t, ez = pz - uz * t, d = ex * ex + ey * ey + ez * ez;
+      if (d < best) { best = d; s = sa + (sb - sa) * t; spot.set(ax + ux * t, ay + uy * t, az + uz * t); }
     };
-    if (from < 0) seg(from === -BACK ? tail : at(from).p, line[0].p, from, 0);
-    for (let i = max(0, Math.floor(from * N)); i < Math.floor(to * N); i++) seg(line[i].p, line[i + 1].p, i / N, (i + 1) / N);
-    spot.copy(m).lerp(o, h);
-    return [s, best - (s <= 0 ? ra : mix(ra, rb, smooth(0.1, 0.8, s)))];
+    if (from < 0) { const e = from === -BACK ? tail : at(from).p; seg(e.x, e.y, e.z, F[0], F[1], F[2], from, 0); }
+    const a = min(1 - 1e-6, max(0, from)) * N, b = max(0, min(1, to)) * N;
+    // Starts and ends exactly where asked, so that nothing jumps.
+    for (let i = Math.floor(a); i < b; i++) {
+      const k = i * 3, u = max(0, a - i), v = min(1, b - i), f = (c, w) => F[k + c] + (F[k + 3 + c] - F[k + c]) * w;
+      if (u === 0 && v === 1) seg(F[k], F[k + 1], F[k + 2], F[k + 3], F[k + 4], F[k + 5], i / N, (i + 1) / N);
+      else seg(f(0, u), f(1, u), f(2, u), f(0, v), f(1, v), f(2, v), (i + u) / N, (i + v) / N);
+    }
+    return [s, Math.sqrt(best) - (s <= 0 ? ra : mix(ra, rb, smooth(0.1, 0.8, s)))];
   };
   return { S, at, near, line, spot };
 }
 const pose = (t, path = 0) => {
   const [pc, pr] = between(PALM, t, path),
     [wp, tilt] = between(WRIST, t, path);
-  return { t, path, digits: between(FINGER, t, path).map(digit), pc, pr, palm: ball(...pc, ...pr), wrist: new T.Matrix4().compose(V(wp), new T.Quaternion().setFromEuler(new T.Euler(0, 0, tilt)), new T.Vector3(1, 1, 1)) };
+  return { t, path, digits: between(FINGER, t, path, 0.58).map(digit), pc, pr, palm: ball(...pc, ...pr), wrist: new T.Matrix4().compose(V(wp), new T.Quaternion().setFromEuler(new T.Euler(0, 0, tilt)), new T.Vector3(1, 1, 1)) };
 };
 
-// The whole skin of a pose as one field, with the way out of it in G.
+// The skin of a pose as a field, seen from one point of the glove. What a point belongs to has its own skin; everything
+// else that touches it takes half of the room between them, with a round lip. That line is the fold.
+// Values are [distance, way out x, y, z].
 function hull({ t, path, digits, pc, pr, wrist }) {
-  const G = new T.Vector3(), g = new T.Vector3(), up = new T.Vector3().setFromMatrixColumn(wrist, 1), wp = new T.Vector3().setFromMatrixPosition(wrist), full = smooth(0.3, 1, t);
-  let d = 0;
-  const join = (e, k) => {
-    const h = max(k - abs(d - e), 0) / k, m = d < e ? h / 2 : 1 - h / 2;
-    d = min(d, e) - h * h * k * 0.25;
-    G.lerp(g, m);
+  const up = new T.Vector3().setFromMatrixColumn(wrist, 1), wp = new T.Vector3().setFromMatrixPosition(wrist), g = new T.Vector3(), full = smooth(0.3, 1, t),
+    press = smooth(0.55, 1, t) * (path ? 0.4 : 0.6), KD = mix(0.05, 0.035, full), KP = mix(0.06, 0.1, full), LIP = mix(0.045, 0.085, full), FAR = [9, 0, 0, 0];
+  const melted = (a, b, k) => {
+    const h = max(k - abs(a[0] - b[0]), 0) / k, m = a[0] < b[0] ? h / 2 : 1 - h / 2;
+    return [min(a[0], b[0]) - h * h * k * 0.25, mix(a[1], b[1], m), mix(a[2], b[2], m), mix(a[3], b[3], m)];
   };
+  const cut = (a, b, k) => {
+    const h = max(k - abs(a[0] - b[0]), 0) / k, m = a[0] > b[0] ? h / 2 : 1 - h / 2;
+    return [max(a[0], b[0]) + h * h * k * 0.25, mix(a[1], b[1], m), mix(a[2], b[2], m), mix(a[3], b[3], m)];
+  };
+  const least = (a, b) => (a[0] < b[0] ? a : b);
   const oval = (q, c, r) => {
-    const x = (q.x - c[0]) / r[0], y = (q.y - c[1]) / r[1], z = (q.z - c[2]) / r[2], k = hypot(x, y, z);
-    g.set(x / r[0], y / r[1], z / r[2]);
-    const l = g.length() || 1;
-    g.multiplyScalar(1 / l);
-    return (k * (k - 1)) / l;
+    const x = (q.x - c[0]) / r[0], y = (q.y - c[1]) / r[1], z = (q.z - c[2]) / r[2], k = hypot(x, y, z), l = hypot(x / r[0], y / r[1], z / r[2]) || 1;
+    return [(k * (k - 1)) / l, x / r[0] / l, y / r[1] / l, z / r[2] / l];
   };
-  const press = smooth(0.55, 1, t) * (path ? 0.4 : 0.8), KD = mix(0.05, 0.03, full), KP = mix(0.06, 0.09, full);
-  return { G, at(q) {
-    d = 9;
-    for (const f of digits) { const e = f.near(q); g.subVectors(q, f.spot).normalize(); if (d === 9) (d = e[1]), G.copy(g); else join(e[1], KD); }
-    const a = oval(q, pc, pr); join(a, KP);
+  const tube = (q, d, from, to) => {
+    const e = d.near(q, from, to)[1];
+    g.subVectors(q, d.spot).normalize();
+    return [e, g.x, g.y, g.z];
+  };
+  // A finger tip is firm: palm and root give way to it by more than half.
+  const FIRM = 0.035 * full, by = (a, k) => [a[0] + k, a[1], a[2], a[3]];
+  const share = (a, o) => cut(a, [(a[0] - o[0]) / 2 - 0.006, a[1] - o[1] * 0.45, a[2] - o[2] * 0.45, a[3] - o[3] * 0.45], LIP);
+  return (q, { own, s, hold }) => {
+    let palm = oval(q, pc, pr);
     const h = max(-0.16, min(0.12, g.subVectors(q, wp).dot(up)));
-    g.addScaledVector(up, -h); const l = g.length(); g.multiplyScalar(1 / l); join(l - 0.262, 0.1);
-    if (press) {
-      const e = oval(q, ROUND[0], ROUND[1]), k = 0.14, b = max(k - abs(d - e), 0) / k, m = d > e ? b / 2 : 1 - b / 2, n = max(d, e) + b * b * k * 0.25;
-      d = mix(d, n, press); G.lerp(g, m * press);
+    g.addScaledVector(up, -h);
+    const l = g.length() || 1;
+    palm = melted(palm, [l - 0.262, g.x / l, g.y / l, g.z / l], 0.1);
+    const mine = smooth(0.15, 0.6, hold), far = smooth(0.5, 0.72, s), out = [0, 0, 0, 0], add = (f, k) => { for (let i = 0; i < 4; i++) out[i] += f[i] * k; };
+    if (mine < 0.99) {
+      let a = FAR, o = FAR;
+      for (const d of digits) (a = a === FAR ? tube(q, d, -BACK, 0.5) : melted(a, tube(q, d, -BACK, 0.5), KD)), (o = least(o, by(tube(q, d, 0.64, 1), -FIRM)));
+      add(share(melted(a, palm, KP), o), 1 - mine);
     }
-    G.normalize();
-    return d;
-  } };
+    if (mine > 0.01) {
+      let o = FAR;
+      digits.forEach((d, j) => { if (j !== own) o = least(o, tube(q, d, 0.1, 1)); });
+      const d = digits[own];
+      if (far < 0.99) {
+        const e = s < 0.55 ? least(o, by(tube(q, d, min(0.96, s + 0.44), 1), -FIRM)) : o;
+        add(share(melted(tube(q, d, -BACK, min(1, s + 0.42)), palm, KP), e), mine * (1 - far));
+      }
+      if (far > 0.01) {
+        let e = least(o, by(palm, FIRM));
+        if (s > 0.5) e = least(e, by(tube(q, d, -BACK, s - 0.42), FIRM));
+        add(share(tube(q, d, max(0, min(0.96, s - 0.4)), 1), e), mine * far);
+      }
+    }
+    if (press) { const r = cut(out, oval(q, ROUND[0], ROUND[1]), 0.14); for (let i = 0; i < 4; i++) out[i] = mix(out[i], r[i], press); }
+    return out;
+  };
 }
-const ROUND = [[0, -0.17, -0.04], [0.46, 0.455, 0.435]];
+const ROUND = [[0, -0.18, -0.09], [0.47, 0.465, 0.49]];
 
 // ---- the glove
-const CELL = 0.05;
+const CELL = 0.051, DEEP = 0;
 function glove() {
   const open = pose(0),
     W0 = open.wrist,
@@ -152,36 +179,44 @@ function glove() {
     on = (h) => wp.clone().addScaledVector(up, h).toArray();
   // Open hand. The palm (-z) is a shallow bowl between soft pads; its back is a full cushion.
   const tubes = open.digits.map((d) => (p) => d.near(q.set(...p))[1]),
-    body = melt(0.12, ball(0, -0.03, 0.0, 0.36, 0.34, 0.215), ball(-0.03, 0.05, 0.05, 0.27, 0.25, 0.21), rod(on(-0.16), on(0.12), 0.255, 0.27)),
+    body = melt(0.12, ball(0, -0.03, 0.0, 0.37, 0.34, 0.22), ball(-0.03, 0.05, 0.07, 0.29, 0.26, 0.22), ball(-0.01, -0.14, 0.045, 0.3, 0.22, 0.2), rod(on(-0.16), on(0.12), 0.255, 0.27)),
     pads = melt(0.16, ball(-0.2, 0.0, -0.09, 0.15, 0.22, 0.14), ball(0.18, 0.02, -0.08, 0.15, 0.22, 0.135), ball(-0.02, -0.27, -0.08, 0.27, 0.12, 0.13)),
-    bowl = ball(-0.01, -0.05, -0.5, 0.33, 0.3, 0.37),
-    fingers = melt(0.05, ...tubes);
+    bowl = ball(-0.01, -0.06, -0.62, 0.46, 0.4, 0.485),
+    fingers = melt(0.06, ...tubes);
   const field = (p) => {
-    const d = body(p), e = -bowl(p), h = max(0.2 - abs(d - e), 0) / 0.2,
-      cut = max(d, e) + h * h * 0.05, k = pads(p), w = max(0.11 - abs(cut - k), 0) / 0.11,
-      base = min(cut, k) - w * w * 0.0275, own = fingers(p), j = max(0.055 - abs(base - own), 0) / 0.055;
-    return min(base, own) - j * j * 0.055 * 0.25;
+    const d = body(p), e = -bowl(p), h = max(0.24 - abs(d - e), 0) / 0.24,
+      cut = max(d, e) + h * h * 0.06, k = pads(p), w = max(0.11 - abs(cut - k), 0) / 0.11,
+      base = min(cut, k) - w * w * 0.0275, own = fingers(p), j = max(0.045 - abs(base - own), 0) / 0.045;
+    return min(base, own) - j * j * 0.045 * 0.25;
   };
   const raw = mesh(field, [-0.76, -0.94, -0.5], [0.76, 0.5, 0.36], CELL),
     P0 = raw.attributes.position,
     // The end inside the cuff is never seen.
-    keep = [],
     used = new Map(),
     X0 = [];
+  let keep = [], n, around, rim, place;
   for (let i = 0; i < raw.index.count; i += 3) {
     const t = [0, 1, 2].map((c) => raw.index.getX(i + c));
-    if (t.every((v) => q.fromBufferAttribute(P0, v).applyMatrix4(unW).y > 0.03)) continue;
+    if (t.every((v) => q.fromBufferAttribute(P0, v).applyMatrix4(unW).y > 0.02)) continue;
     for (const v of t) {
       if (!used.has(v)) used.set(v, X0.push(new T.Vector3().fromBufferAttribute(P0, v)) - 1);
       keep.push(used.get(v));
     }
   }
-  const n = X0.length,
-    ring = Array.from({ length: n }, () => new Set());
-  for (let i = 0; i < keep.length; i += 3) for (let a = 0; a < 3; a++) ring[keep[i + a]].add(keep[i + ((a + 1) % 3)]), ring[keep[i + ((a + 1) % 3)]].add(keep[i + a]);
-  const around = ring.map((s) => [...s]);
+  const prepare = () => {
+    const edge = new Map(), ring = X0.map(() => new Set());
+    for (let i = 0; i < keep.length; i += 3) for (let a = 0; a < 3; a++) {
+      const u = keep[i + a], v = keep[i + ((a + 1) % 3)], k = min(u, v) + '-' + max(u, v);
+      edge.has(k) ? edge.delete(k) : edge.set(k, [u, v]);
+      ring[u].add(v); ring[v].add(u);
+    }
+    n = X0.length;
+    rim = new Set([...edge.values()].flat());
+    around = ring.map((s) => [...s]);
+    place = X0.map(settleIn);
+  };
   // Where every point lives: how much on which finger and where on it, how much at the wrist.
-  const place = X0.map((x) => {
+  const settleIn = (x, at) => {
     const w = open.digits.map((d) => {
       const [s, e] = d.near(x),
         a = d.at(s),
@@ -189,15 +224,16 @@ function glove() {
       return { s, r: a.r, side: o.dot(d.S), back: o.dot(a.U), along: o.dot(a.D), w: smooth(0.02, 0.5, s) * exp(-max(e, 0) / 0.035) };
     });
     // Between two fingers the nearer one wins, softly.
-    const sum = w.reduce((a, b) => a + b.w ** 3, 0), most = max(...w.map((v) => v.w));
+    const sum = w.reduce((a, b) => a + b.w ** 3, 0), most = rim.has(at) ? 0 : max(...w.map((v) => v.w));
     for (const v of w) v.w = sum > 1e-9 ? (v.w ** 3 / sum) * most : 0;
     const l = x.clone().applyMatrix4(unW);
-    return { x, l, wrist: smooth(-0.2, -0.02, l.y) * (1 - most), w, most, bowl: 1 - smooth(-0.02, 0.1, bowl(x.toArray())) };
-  });
+    return { x, l, wrist: rim.has(at) ? 1 : smooth(-0.2, -0.03, l.y) * (1 - most), w, most, ...w.reduce((a, v, j) => (v.w > a.hold ? { own: j, s: v.s, hold: v.w } : a), { own: 0, s: 0, hold: 0 }), bowl: 1 - smooth(-0.02, 0.1, bowl(x.toArray())) };
+  };
   const relax = (X, amount, times, only, plain) => {
     for (let k = 0; k < times; k++)
       for (const f of plain ? [amount] : [amount, -amount * 1.04]) {
         const Y = X.map((x, i) => {
+          if (rim.has(i)) return x.clone();
           const m = new T.Vector3();
           for (const j of around[i]) m.add(X[j]);
           return x.clone().lerp(m.multiplyScalar(1 / around[i].length), f * (only ? only[i] : 1));
@@ -205,7 +241,7 @@ function glove() {
         Y.forEach((y, i) => X[i].copy(y));
       }
   };
-  const shape = (o) => {
+  const shape = (o, before) => {
     const { t, digits, pc, pr, wrist } = o, [oc, or] = [open.pc, open.pr],
       full = smooth(0.1, 1, t);
     const X = place.map(({ x, l, wrist: ww, w, most }) => {
@@ -224,6 +260,9 @@ function glove() {
       });
       return out;
     });
+    // Goes on from where the last pose settled, so that the skin never gets tangled.
+    const free = X.map((x) => x.clone());
+    if (before) X.forEach((x, i) => x.lerp(new T.Vector3().copy(before.X[i]).add(x).sub(before.free[i]), 0.75));
     const hit = new Float32Array(n);
     // Fingers press against each other and into the palm. Both give way by half.
     const SOFT = 0.022,
@@ -259,55 +298,99 @@ function glove() {
     // Then the skin settles: it lies evenly on the whole shape, and only what is pressed together stays inside.
     const settle = smooth(0.1, 0.42, t), skin = hull(o);
     relax(X, 0.55, 3);
-    if (settle) for (let k = 0; k < 9; k++) {
-      if (k < 8) relax(X, 0.5, 1, null, true);
+    if (settle) for (let k = 0; k < 13; k++) {
+      if (k < 12) relax(X, 0.6, 1, null, true);
       X.forEach((x, i) => {
-        const much = settle * (1 - smooth(0.012, 0.05, hit[i])) * (1 - place[i].wrist) * (1 - place[i].bowl * (1 - full));
-        if (much > 0.01) { const e = skin.at(x); x.addScaledVector(skin.G, -max(-0.07, min(0.07, e)) * much); }
+        const much = settle * (1 - place[i].wrist) * (1 - place[i].bowl * (1 - full));
+        if (much > 0.01) { const [e, u, v, w] = skin(x, place[i]), m = (-max(-0.07, min(0.07, e)) * much * (1 - DEEP * smooth(0.05, 0.1, -e))) / max(0.3, u * u + v * v + w * w); x.x += u * m; x.y += v * m; x.z += w * m; }
       });
     }
     relax(X, 0.4, 1);
-    return X;
+    return { X, free };
   };
+  // Where the skin gets stretched in the fist (the web of the thumb) it needs more points: split those edges.
+  prepare();
+  for (const [long, t] of [[0.095, 1], [0.095, 1]]) {
+    const { X } = shape(pose(t)), cut = new Map(), g = new T.Vector3(), next = [];
+    const half = (u, v) => {
+      const k = min(u, v) + '-' + max(u, v);
+      if (cut.has(k)) return cut.get(k);
+      let m = -1;
+      if (X[u].distanceTo(X[v]) > long && !rim.has(u) && !rim.has(v)) {
+        const x = X0[u].clone().lerp(X0[v], 0.5), e = 0.004, f = (a, b, c) => field([x.x + a, x.y + b, x.z + c]);
+        g.set(f(e, 0, 0) - f(-e, 0, 0), f(0, e, 0) - f(0, -e, 0), f(0, 0, e) - f(0, 0, -e)).normalize();
+        m = X0.push(x.addScaledVector(g, -max(-0.02, min(0.02, f(0, 0, 0))))) - 1;
+      }
+      cut.set(k, m);
+      return m;
+    };
+    for (let i = 0; i < keep.length; i += 3) {
+      let t3 = [keep[i], keep[i + 1], keep[i + 2]], m = [half(t3[0], t3[1]), half(t3[1], t3[2]), half(t3[2], t3[0])];
+      const c = m.filter((v) => v >= 0).length;
+      // Turn it so that the cut edges come first.
+      while (c && c < 3 && !(m[0] >= 0 && (c === 1 || m[1] >= 0))) (t3 = [t3[1], t3[2], t3[0]]), (m = [m[1], m[2], m[0]]);
+      const [a, b, d] = t3, [p, q, r] = m;
+      if (!c) next.push(a, b, d);
+      else if (c === 1) next.push(a, p, d, p, b, d);
+      else if (c === 2) next.push(p, b, q, a, p, q, a, q, d);
+      else next.push(a, p, r, p, b, q, r, q, d, p, q, r);
+    }
+    keep = next;
+    prepare();
+  }
   // The hem: a soft roll that lies under the pink ring and moves with the wrist.
-  const hem = new T.TorusGeometry(0.262, 0.038, 7, 32).rotateX(PI / 2).translate(0, -0.052, 0),
+  const hem = new T.TorusGeometry(0.262, 0.038, 7, 30).rotateX(PI / 2).translate(0, -0.052, 0),
+    // The eye of the rolled forefinger: a small core that closes the middle of the roll.
+    eye = mergeVertices(new T.IcosahedronGeometry(1, 2).deleteAttribute('uv').deleteAttribute('normal')),
     hn = hem.attributes.position.count,
-    index = [...keep, ...Array.from(hem.index.array, (v) => v + n)];
-  const finish = (o) => {
-    const X = shape(o), hg = hem.clone().applyMatrix4(o.wrist), g = new T.BufferGeometry(), a = new Float32Array((n + hn) * 3);
+    en = eye.attributes.position.count,
+    all_ = n + hn + en,
+    index = [...keep, ...Array.from(hem.index.array, (v) => v + n), ...Array.from(eye.index.array, (v) => v + n + hn)];
+  const finish = (o, before) => {
+    const made = shape(o, before), { X } = made, hg = hem.clone().applyMatrix4(o.wrist), g = new T.BufferGeometry(), a = new Float32Array(all_ * 3), d0 = o.digits[0], mid = d0.at(0.62), eg = eye.clone(), k = smooth(0.62, 1, o.t) * (o.path ? 0 : 1), er = 0.05;
+    eg.scale(er, er, er).translate(mid.p.x + d0.S.x * 0.022 * k - mid.U.x * 0.13 * k, mid.p.y - mid.U.y * 0.13 * k + 0.035 * k, mid.p.z - mid.U.z * 0.13 * k - 0.095 * k);
     X.forEach((x, i) => x.toArray(a, i * 3));
     a.set(hg.attributes.position.array, n * 3);
+    a.set(eg.attributes.position.array, (n + hn) * 3);
     g.setAttribute('position', new T.BufferAttribute(a, 3));
     g.setIndex(index);
     g.computeVertexNormals();
+    // A calmer light on it: normals of neighbours that look the same way are shared.
+    const nrm = Array.from({ length: n }, (_, i) => new T.Vector3().fromBufferAttribute(g.attributes.normal, i));
+    for (let k = 0; k < 2; k++) nrm.map((m, i) => { const v = m.clone(); for (const j of around[i]) v.addScaledVector(nrm[j], 0.8 * smooth(0.6, 0.95, m.dot(nrm[j]))); return v.normalize(); }).forEach((v, i) => nrm[i].copy(v));
+    nrm.forEach((v, i) => g.attributes.normal.setXYZ(i, v.x, v.y, v.z));
     g.attributes.normal.array.set(hg.attributes.normal.array, n * 3);
     // Shade in the folds: how much of the way out of the skin is taken by something else.
-    const c = new Float32Array((n + hn) * 3).fill(1), p = new T.Vector3(), nn = new T.Vector3(), y = new T.Vector3(), un = o.wrist.clone().invert(), l = new T.Vector3();
+    const c = new Float32Array(all_ * 3).fill(0.5), p = new T.Vector3(), nn = new T.Vector3(), y = new T.Vector3(), un = o.wrist.clone().invert(), l = new T.Vector3();
     for (let i = 0; i < n + hn; i++) {
       p.fromBufferAttribute(g.attributes.position, i);
       nn.fromBufferAttribute(g.attributes.normal, i);
+      // The bowl of the open palm is a hollow, not a fold.
+      const low = i < n ? min(0, o.palm(p.toArray())) * place[i].bowl * (1 - smooth(0.2, 0.8, o.t)) : 0;
       let s = 0;
       for (const [h, k] of [[0.05, 0.42], [0.11, 0.33], [0.2, 0.25]]) {
         y.copy(p).addScaledVector(nn, h);
-        let d = o.palm(y.toArray());
+        let d = o.palm(y.toArray()) - low;
         for (const f of o.digits) d = min(d, f.near(y)[1]);
         l.copy(y).applyMatrix4(un);
         d = min(d, hypot(hypot(l.x, l.z) - 0.3, l.y - 0.012) - 0.056);
         s += clamp((h - d) / h - 0.12) * k;
       }
-      c.fill(clamp(1 - 0.92 * s), i * 3, i * 3 + 3);
+      c.fill(1 - 0.68 * min(1, s * 1.15), i * 3, i * 3 + 3);
     }
     g.setAttribute('color', new T.BufferAttribute(c, 3));
+    g.userData.made = made;
     return g;
   };
-  const all = POSES.map(([t, path]) => finish(pose(t, path))),
-    g = all[0];
+  const all = [];
+  POSES.forEach(([t, path], i) => all.push(finish(pose(t, path), (i === 9 ? all[4] : all[i - 1])?.userData.made)));
+  const g = all[0];
   g.morphTargetsRelative = true;
   for (const k of ['position', 'normal', 'color']) {
     const zero = g.attributes[k].array;
     g.morphAttributes[k] = all.slice(1).map((o) => new T.BufferAttribute(o.attributes[k].array.map((v, i) => v - zero[i]), 3));
   }
-  // The bounds must hold every pose.
+  g.userData = {};
   edges(g, 2.6, 9);
   return g;
 }
@@ -358,15 +441,15 @@ const SCREWS = [0.12, PI - 0.35]; // angles around the cuff from +z: on the back
 function cuff() {
   const R = 0.334;
   const steel = brushed(turned([
-    [0.27, 0.078], [R - 0.004, 0.078, 0.016], [R - 0.004, 0.105, 0.004], [R - 0.016, 0.109], [R - 0.016, 0.116], [R - 0.002, 0.121, 0.005],
-    [R - 0.002, 0.212, 0.005], [R - 0.016, 0.217], [R - 0.016, 0.224], [R + 0.004, 0.23, 0.007], [R + 0.004, 0.286, 0.021],
+    [0.27, 0.078], [R - 0.004, 0.078, 0.016], [R - 0.004, 0.105, 0.004], [R - 0.016, 0.109], [R - 0.016, 0.116], [R - 0.004, 0.121, 0.005], [R + 0.006, 0.1665, 0.17],
+    [R - 0.004, 0.212, 0.005], [R - 0.016, 0.217], [R - 0.016, 0.224], [R + 0.004, 0.23, 0.007], [R + 0.004, 0.286, 0.021],
     [0.281, 0.286, 0.013], [0.262, 0.262, 0.006], [0.262, 0.196, 0.006], [0.226, 0.19, 0.005], [0.226, 0.16],
-  ], 48, 3));
-  const hub = turned([[0.23, 0.165], [0.17, 0.165, 0.01], [0.16, 0.178, 0.006], [0.1, 0.178, 0.01], [0.09, 0.166], [0, 0.166]], 28, 1),
-    pink = new T.TorusGeometry(0.302, 0.056, 10, 48).rotateX(PI / 2).translate(0, 0.012, 0),
-    heads = [], holes = [hub];
+  ], 48, 2));
+  const hub = turned([[0.23, 0.165], [0.17, 0.165, 0.01], [0.16, 0.178, 0.006], [0.1, 0.178, 0.01], [0.09, 0.166], [0, 0.166]], 24, 1),
+    pink = new T.TorusGeometry(0.302, 0.056, 12, 44).rotateX(PI / 2).translate(0, 0.012, 0),
+    heads = [], holes = [hub, turned([[0.283, 0.03], [0.283, 0.085]], 24)];
   for (const a of SCREWS) {
-    const m = new T.Matrix4().compose(new T.Vector3(sin(a) * (R - 0.005), 0.1665, cos(a) * (R - 0.005)), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(sin(a), 0, cos(a))), new T.Vector3(1, 1, 1));
+    const m = new T.Matrix4().compose(new T.Vector3(sin(a) * (R - 0.001), 0.1665, cos(a) * (R - 0.001)), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(sin(a), 0, cos(a))), new T.Vector3(1, 1, 1));
     heads.push(turned([[0.031, 0], [0.031, 0.011, 0.005], [0.015, 0.0145, 0.004], [0, 0.0145]], 16).applyMatrix4(m));
     holes.push(turned([[0.0385, 0.002], [0.0385, 0.0045], [0.028, 0.0045]], 16).applyMatrix4(m));
     for (const s of [0.5, 0.5 + PI / 2]) holes.push(slot().rotateY(s).translate(0, 0.0149, 0).applyMatrix4(m));

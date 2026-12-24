@@ -2,8 +2,8 @@
 // Everything here is code. Node space of the head: y up, he faces +z, his left is +x.
 //
 // The brow and the lips are ordinary meshes in the common vinyl. They change shape on the
-// processor, a few times a second at most, so any paint and any shadow follows them. The lead must
-// use their `geometry` as it is: no copy, no merge (they carry `moves: true`).
+// processor, a few times a second at most, so any paint and any shadow follows them. They carry
+// `moves: true`: whoever copies their geometry must copy position and normal again when the version changes.
 // The mouth is a window in the skin: for every pixel a ray goes on into the head and meets
 // teeth, tongue, cheeks or throat, so it has real depth without a hole in the skull.
 import * as T from 'three';
@@ -29,7 +29,7 @@ export function onHead(lon, lat, off = 0, v = new T.Vector3()) {
 const BROW = [[0, 0], [0.05, 0.035], [0.13, 0.142], [0.3, 0.31], [0.46, 0.43], [0.6, 0.502], [0.7, 0.53], [0.8, 0.545], [1.2, 0.55]];
 const EYE = { lon: 34, lat: -8.5, w: 32, h: 32.5 };
 // `mood`: 0 as on the sheet, 1 lifted in the middle (hurt, delight), -1 pressed down (rage).
-function browEdge(lon, mood = 0) {
+function rawEdge(lon, mood) {
   const a = abs(lon);
   let lat = 0;
   for (let n = 0; n < 4; n++) {
@@ -39,52 +39,77 @@ function browEdge(lon, mood = 0) {
       [x1, y1] = BROW[i];
     lat = asin((y0 + ((y1 - y0) * (x - x0)) / (x1 - x0) - 0.275) / 0.95) / RAD;
   }
-  // The two halves are pressed apart a little at the seam, so each has its own round tip.
-  lat += 1.3 * Math.exp(-((a / 1.3) ** 2));
   if (mood > 0) lat = mix(lat, 15 + 9 * ease(4, 34, a) - 3 * ease(40, 62, a), mood);
   if (mood < 0) lat += mood * (3 + 5.5 * ease(6, 30, a));
   const e = (a - EYE.lon) / (EYE.w + 0.8),
     rim = EYE.lat + (EYE.h + 0.8) * (abs(e) < 1 ? sqrt(1 - e * e) : 0) - 26 * ease(EYE.lon + EYE.w - 1, EYE.lon + EYE.w + 9, a);
   return a < EYE.lon ? lat : min(lat, rim + 1.5 * mood * (mood > 0));
 }
+// The same, smoothed, so that no crease runs up the plate. Kept in a table for the three moods.
+const EDGE = [-1, 0, 1].map((mood) => Float32Array.from({ length: 190 }, (_, i) => {
+  const a = i / 2, r = min(5, a * 0.6);
+  let sum = 0, all = 0;
+  for (let k = -6; k <= 6; k++) { const w = Math.exp(-((k / 3) ** 2)); sum += w * rawEdge(a + (k / 6) * r, mood); all += w; }
+  return sum / all;
+}));
+function browEdge(lon, mood = 0) {
+  const a = min(94, abs(lon)) * 2, i = a | 0, t = EDGE[mood + 1];
+  // The two halves are pressed apart a little at the seam, so each has its own round tip.
+  return mix(t[i], t[i + 1], a - i) + 1.3 * Math.exp(-((lon / 1.3) ** 2));
+}
 const SPAN = 91;
 // Columns: close together at the seam, at the outer corner of the eye and at the side edge.
-const HALF = [0, 0.3, 0.6, 0.95, 1.4, 2, 3, 4.5, 6.5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 47.5, 50, 52.5, 55, 57.5, 60, 62.5, 65, 69, 74, 80, 86, 88.5, 90, 91];
+const HALF = [0, 0.3, 0.6, 0.95, 1.4, 2, 3, 4.5, 6.5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42, 45, 47.5, 50, 52.5, 55, 57.5, 60, 62.5, 65, 68, 71, 74, 77, 80, 83, 86, 88.5, 90, 91];
 const COLS = [...HALF.slice(1).reverse().map((x) => -x), ...HALF];
 // The lower edge in section: up from behind, round the fat lip, then down to the plate.
 const LIP = [[2.6, -0.014], [1.0, 0.004], [0.2, 0.026], [0, 0.048], [0.35, 0.068], [1.3, 0.084], [2.8, 0.09], [4.6, 0.085], [6.8, 0.0745], [9.6, 0.066]];
 const ROWS = LIP.length + 12;
+// Height of the plate over the head at a place, for a lower edge at `edge`; `lip` is set on the rolled lip itself.
+function browHeight(lon, lat, edge, across, lip) {
+  const a = abs(lon), x = sin(a * RAD) * cos(lat * RAD), last = LIP[LIP.length - 1],
+    // The lip is boldest over the outer half of the eye and dies away in a small hook past its corner.
+    bold = (1 + 0.35 * ease(12, 36, a)) * (1 - ease(44, 60, a)),
+    plate = 0.05 - 0.026 * ease(10, 72, lat), past = (lat - edge) / across,
+    side = ease(0, 3.2, SPAN - a), far = ease(62, 84, a), melt = ease(49, 63, a) * ease(mix(26, 52, far), mix(-8, -24, far), lat);
+  let off = lip === undefined ? plate + (last[1] - 0.05) * bold * Math.exp(-(((past - last[0]) / 7) ** 2)) : lip <= 0.05 ? min(lip, plate) : plate + (lip - 0.05) * bold;
+  // The seam: a rounded groove between two softly raised shoulders.
+  if (lip === undefined || lip > 0.01) off += -0.055 * Math.exp(-((x / 0.0052) ** 2)) + 0.0035 * Math.exp(-(((x - 0.02) / 0.011) ** 2));
+  off = off * side - 0.012 * (1 - side);
+  // On the cheek it thins out to nothing; its side edge runs on as a low step to the ear cover.
+  return mix(off, min(off, 0.0035 + 0.0095 * ease(70, 86, a) * ease(-36, -22, lat)) - 0.013 * (1 - side), melt);
+}
 function browShape(mood) {
-  const pos = [], index = [], v = new T.Vector3(), nu = COLS.length;
+  const pos = [], index = [], v = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), nu = COLS.length, last = LIP[LIP.length - 1][0], over = [];
+  const acrossAt = (lon) => { const q = abs(lon), slope = (browEdge(q + 0.8, mood) - browEdge(max(0, q - 0.8), mood)) / 1.6 / max(0.6, cos(browEdge(q, mood) * RAD)); return min(1.6, sqrt(1 + slope * slope)); };
+  const at = (lon, lat, o) => onHead(lon, lat, browHeight(lon, lat, browEdge(lon, mood), acrossAt(lon)), o);
   for (let j = 0; j < ROWS; j++)
     for (let i = 0; i < nu; i++) {
-      const lon = COLS[i], a = abs(lon), edge = browEdge(lon, mood),
-        slope = (browEdge(a + 0.8, mood) - browEdge(max(0, a - 0.8), mood)) / 1.6 / max(0.6, cos(edge * RAD)),
-        across = min(1.6, sqrt(1 + slope * slope));
-      let lat, off;
-      const last = LIP[LIP.length - 1];
-      if (j < LIP.length) { lat = edge + LIP[j][0] * across; off = LIP[j][1]; }
-      else {
-        const t = (j - LIP.length + 1) / (ROWS - LIP.length), s = pow(t, 1.15), from = edge + last[0] * across;
-        lat = from + (89 - from) * s;
-        off = mix(last[1], 0.05, ease(0, 0.16, t)) - 0.026 * ease(0.1, 0.8, t);
-      }
-      // The lip is boldest over the outer half of the eye, where it ends in a small hook.
-      off += 0.014 * (LIP[j]?.[1] > 0.04 ? 1 : 0) * ease(12, 36, a) * (1 - ease(48, 58, a));
-      // The seam: a rounded groove between two softly raised shoulders.
-      const x = sin(a * RAD) * cos(lat * RAD);
-      if (j > 1) off += -0.05 * Math.exp(-((x / 0.0085) ** 2)) + 0.004 * Math.exp(-(((x - 0.03) / 0.014) ** 2));
-      const side = ease(0, 3.2, SPAN - a), melt = ease(49, 63, a) * ease(26, -8, lat);
-      off = off * side - 0.012 * (1 - side);
-      off = off * (1 - melt) - 0.009 * melt;
-      onHead(lon, lat, off, v);
+      const lon = COLS[i], edge = browEdge(lon, mood), across = acrossAt(lon), from = edge + last * across, lip = LIP[j],
+        lat = lip ? edge + lip[0] * across : from + (89 - from) * pow((j - LIP.length + 1) / (ROWS - LIP.length), 1.15);
+      if (lip) onHead(lon, lat, browHeight(lon, lat, edge, across, lip[1]), v);
+      else at(lon, lat, v);
       pos.push(v.x, v.y, v.z);
+      if (!lip) {
+        // Measured on the shape, not on its long thin triangles, so the shine runs clean.
+        const e = abs(lon) < 4 ? 0.12 : 2;
+        if (lat > 87) v.set(v.x / E[0] ** 2, v.y / E[1] ** 2, v.z / E[2] ** 2).normalize();
+        else { at(lon + e, lat, a).sub(at(lon - e, lat, v)); at(lon, lat + 0.4, b).sub(at(lon, lat - 0.4, v)); v.crossVectors(a, b).normalize(); }
+        over.push(j * nu + i, v.x, v.y, v.z);
+      }
       if (i < nu - 1 && j < ROWS - 1) { const q = j * nu + i; index.push(q, q + 1, q + nu + 1, q, q + nu + 1, q + nu); }
     }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setIndex(index);
   g.computeVertexNormals();
+  // Where the plate runs out on the cheek its border takes the head's own curve and stays unseen.
+  const N = g.attributes.normal;
+  for (let i = 0; i < LIP.length * nu; i++) {
+    v.fromArray(pos, i * 3);
+    const q = abs(COLS[i % nu]), k = ease(54, 64, q) * (1 - ease(80, 88, q)) * ease(0.32, 0.05, v.y);
+    if (k) { v.set(v.x / E[0] ** 2, v.y / E[1] ** 2, v.z / E[2] ** 2).normalize(); a.fromBufferAttribute(N, i).lerp(v, k).normalize(); N.setXYZ(i, a.x, a.y, a.z); }
+  }
+  for (let i = 0; i < over.length; i += 4) g.attributes.normal.setXYZ(over[i], over[i + 1], over[i + 2], over[i + 3]);
   return g;
 }
 function makeBrow() {
@@ -93,6 +118,8 @@ function makeBrow() {
     P0 = P.array.slice(), N0 = N.array.slice(),
     D = [up, down].map((s) => [s.attributes.position.array.map((x, i) => x - P0[i]), s.attributes.normal.array.map((x, i) => x - N0[i])]),
     leftness = Float32Array.from({ length: P.count }, (_, i) => ease(-6, 6, COLS[i % COLS.length]));
+  // The bottom of the seam counts as a hollow, so paint can lay dirt and shade there.
+  for (let i = 0; i < P.count; i++) if (i >= COLS.length * 2 && abs(COLS[i % COLS.length]) < 0.7) g.attributes.edge.array[i] = -1;
   P.setUsage(T.DynamicDrawUsage); N.setUsage(T.DynamicDrawUsage);
   let wasL = 0, wasR = 0;
   return { geometry: g, set(L, R) {
@@ -118,9 +145,9 @@ float pane(vec2 w){vec2 a=abs(w);vec2 e=max(fwidth(w)*.7,vec2(.006));vec2 b=smoo
 vec3 strands(vec2 a,float r,float w){
   float bend=n3(vec3(a*3.,r*1.5+2.))*.10;a=normalize(a+vec2(-a.y,a.x)*(bend-.05));
   float fine=1.-smoothstep(.012,.05,w);
-  float big=n3(vec3(a*5.5,r*.7+3.)),mid=n3(vec3(a*17.,r*1.3)),thin=n3(vec3(a*39.,r*2.1+7.)),hair=n3(vec3(a*82.,r*2.6+4.));
-  float lines=mid*.42+mix(.5,thin,.4+.6*fine)*.36+mix(.5,hair,fine)*.22;
-  lines=smoothstep(.27,.75,lines);
+  float big=n3(vec3(a*5.5,r*.7+3.)),mid=n3(vec3(a*21.,r*1.5)),thin=n3(vec3(a*52.,r*2.3+7.)),hair=n3(vec3(a*110.,r*3.+4.));
+  float lines=mid*.34+mix(.5,thin,.4+.6*fine)*.40+mix(.5,hair,fine)*.26;
+  lines=smoothstep(.30,.72,lines);
   // Every strand starts and ends somewhere else.
   float inn=smoothstep(.0,.20+.42*n3(vec3(a*21.,9.)),r),out_=smoothstep(1.02,.80-.22*n3(vec3(a*26.,5.)),r);
   return vec3(lines,inn*out_,big);}
@@ -143,7 +170,7 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
   g.setIndex(index);
   g.computeVertexNormals();
   const glint = { value: new T.Vector2() }, mine = { value: new T.Vector4(1.2, -1.2, 0.18, 0) }, brow = { value: new T.Vector2() },
-    m = new T.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.05, envMapIntensity: 0.3 });
+    m = new T.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.05, envMapIntensity: 0.2 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uGaze: U.gaze, uLid: U.lid, uGlint: glint, uSide: { value: d }, uMine: mine, uBrow: brow, uPupil: U.pupil, uGlow: U.glow, uIris: U.iris, uIrisDeep: U.irisDeep });
     s.vertexShader = 'attribute vec2 quad;attribute vec3 under;varying vec2 vQ;varying vec3 vPe,vSee,vUnder;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=quad;vUnder=under;vPe=position;vSee=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
@@ -152,7 +179,7 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
         float r=length(vQ);vec2 g=vec2(-uSide*.297,.0)+uGaze;vec2 d=(vQ-g)/vec2(.69,.72);float q=length(d),px=max(fwidth(q),.002);
         vec3 out_=normalize(vPe/vec3(${E.map((x) => f(x * x)).join()})),U_=normalize(cross(vec3(0.,1.,0.),out_)),V_=cross(out_,U_),see=normalize(vSee);
         // The white: warm, rounder toward the rim, a touch of pink where it meets the lids.
-        vec3 white=vec3(.862,.768,.768)*(1.-.30*smoothstep(.66,1.,r))*mix(1.,.93,smoothstep(.2,-.9,vQ.y));
+        vec3 white=vec3(.89,.79,.79)*(1.-.24*smoothstep(.74,1.,r))*mix(1.,.97,smoothstep(.2,-.9,vQ.y));
         white=mix(white,white*vec3(1.,.80,.82),smoothstep(.80,1.,r)*.55);
         white*=1.-.20*smoothstep(1.16,1.0,q); // the iris sits in it, so it rests in a soft shade
         // Under the clear dome the iris is a shallow bowl, its pupil the deepest point.
@@ -160,16 +187,16 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
         float bowl=smoothstep(1.,.45,q);vec2 d2=d+(slide-vec2(uSide*.02,0.))*.085*bowl;float q2=length(d2);
         float pu=.62*uPupil;vec2 way=d2/max(q2,1e-4);float along=clamp((q2-pu)/(1.-pu),0.,1.);
         vec3 st=strands(way,along,px/(1.-pu));
-        float sun=smoothstep(.78,-.75,d.y);
-        vec3 deep=mix(uIrisDeep*.40,uIrisDeep,.35+.65*st.x),lit=mix(uIris*.62,uIris*1.20+vec3(.05,.045,.05),st.x);
+        float sun=smoothstep(.70,-.80,d.y);
+        vec3 deep=mix(uIrisDeep*.40,uIrisDeep,.35+.65*st.x),lit=mix(uIris*.42,uIris*1.12+vec3(.03,.022,.02),st.x);
         vec3 iris=mix(deep,lit,.30+.70*st.y)*(.80+.40*st.z);
         // An inner ring round the pupil, and the dark ring at the rim.
         iris*=1.-.55*smoothstep(.16,.0,along);iris*=mix(1.,.24,smoothstep(.84,1.01,q));
-        iris*=mix(vec3(.17,.12,.30),vec3(1.34,.36,1.45),sun);
+        iris*=mix(vec3(.10,.08,.18),vec3(1.38,.34,1.32),sun);
         // Light that came in at the top gathers in the lower half of the bowl.
-        float pool=exp(-pow(length((d2-vec2(.02,-.78))/vec2(.62,.22)),2.));iris+=uIris*vec3(1.,.55,1.)*pool*.42*(.55+.6*st.x);
+        float pool=exp(-pow(length((d2-vec2(.02,-.78))/vec2(.62,.22)),2.));iris+=uIris*vec3(1.,.55,1.)*pool*.26*(.55+.6*st.x);
         iris*=smoothstep(pu-px*1.2,pu+px*1.2+.012,q2);
-        iris+=vec3(.010,.003,.014)*smoothstep(pu,.0,q2);
+        
         float in1=1.-smoothstep(1.-px,1.+px*.5,q);
         vec3 c=mix(white,vec3(.012,.004,.010),1.-smoothstep(1.0+px*.3,1.034+px,q));c=mix(c,iris,in1);
         // The brow leans over the eye and keeps the light from it.
@@ -196,7 +223,7 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
       .replace('#include <normal_fragment_maps>', 'normal=normalize(normal-normalMatrix*V_*gTurn*gLid*1.1);')
       .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal=normal;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEye;')
-      .replace('#include <opaque_fragment>', 'outgoingLight*=mix(1.,.55,smoothstep(.93,.985,r));\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', '{vec3 own=totalEmissiveRadiance+totalDiffuse;outgoingLight=own+max(outgoingLight-own,0.)*mix(.22,.9,gLid);}\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'hero2-eye';
   const o = new T.Mesh(g, m), a = (EYE.lon - 9.5) * RAD, mid = onHead(d * (EYE.lon - 9.5), EYE.lat, 0), x = new T.Vector3(cos(a), 0, -d * sin(a));
@@ -226,13 +253,15 @@ function socketRim(d) {
 // The skin around the mouth, flattened: x as seen from the front, h along the skin. Both in rig units.
 const M = { x: 0.043, lat: -47, k: 0.0166 };
 const onSkin = (x, h, off, v) => { const lat = M.lat + h / M.k; return onHead(asin(clamp((x + M.x) / cos(lat * RAD), -1, 1)) / RAD, lat, off, v); };
+// How near a point of the skin is to an eye: 1 on its rim.
+const nearEye = (x, h) => { const lat = M.lat + h / M.k, lon = asin(clamp((x + M.x) / cos(lat * RAD), -1, 1)) / RAD; return Math.hypot((abs(lon) - EYE.lon) / EYE.w, (lat - EYE.lat) / EYE.h); };
 // The outline is two curves over u = -1..1 (his right to his left), the same in the shader below:
 // base = y0 + curl*|u|^1.7, top = base + up*P, bottom = base - down*P, P = (1-|u|^n)^k.
 const shape = { w: 0.2, cl: 0.08, cr: 0.07, y0: 0.06, up: 0, down: 0.2, n: 2.4, k: 0.66 };
 const base = (u) => shape.y0 + (u > 0 ? shape.cl : shape.cr) * pow(abs(u), 1.7);
 const swell = (u) => pow(max(0, 1 - pow(min(1, abs(u)), shape.n)), shape.k);
 // The lips in section: outward from the opening, and height over the skin.
-const ROLL = [[-0.010, -0.03], [-0.004, -0.004], [0.002, 0.012], [0.010, 0.0215], [0.020, 0.0235], [0.031, 0.018], [0.043, 0.0095], [0.058, 0.0035], [0.078, 0.0005], [0.105, -0.012]];
+const ROLL = [[-0.010, -0.03], [-0.004, -0.004], [0.002, 0.012], [0.010, 0.0215], [0.020, 0.0235], [0.031, 0.018], [0.043, 0.0095], [0.058, 0.0035], [0.082, 0.0012], [0.115, -0.006]];
 const AROUND = 72, NU = 30, NV = 8;
 function makeLips() {
   const K = ROLL.length, count = AROUND * K, pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), index = [],
@@ -253,14 +282,18 @@ function makeLips() {
       let dx = X[p] - X[q] + 0.5 * (X[p2] - X[q2]), dy = H[p] - H[q] + 0.5 * (H[p2] - H[q2]), l = Math.hypot(dx, dy) || 1;
       const t = (i / AROUND) * 2 * PI;
       // A shut mouth has no inside, so there the direction comes from the angle.
-      let nx = dy / l, ny = -dx / l;
-      if (l < 1e-5) { nx = cos(t); ny = sin(t); }
+      let nx = dy / l + 0.45 * cos(t), ny = -dx / l + 0.45 * sin(t);
+      l = Math.hypot(nx, ny); nx /= l; ny /= l;
+      if (!(l > 1e-5)) { nx = cos(t); ny = sin(t); }
+      // The lip gets slim where the corner comes close to an eye.
+      const slim = mix(0.32, 1, ease(1.03, 1.26, nearEye(X[i], H[i])));
       for (let j = 0; j < K; j++) {
         const [e, up] = ROLL[j],
           // Beside each corner the cheek puffs up: the fold between it and the lip is the dimple.
           cl = pow(max(0, cos(t)), 5) * dimple[0], cr = pow(max(0, -cos(t)), 5) * dimple[1], c = cl + cr,
           puff = j === 6 ? -0.007 : j === 7 ? 0.0145 : j === 8 ? 0.013 : 0;
-        onSkin(X[i] + nx * e * (1 + 0.15 * c), H[i] + ny * e, up + puff * c, v).toArray(pos, (j * AROUND + i) * 3);
+        const x = X[i] + nx * e * slim * (1 + 0.15 * c), h = H[i] + ny * e * slim, tall = (up > 0 ? up * slim * (t > PI ? 1.3 : 0.78) : up) + puff * c * slim;
+        onSkin(x, h, tall - (max(0, tall) + 0.02) * (1 - ease(0.98, 1.05, nearEye(x, h))), v).toArray(pos, (j * AROUND + i) * 3);
       }
     }
     for (let j = 0; j < K; j++)
@@ -268,7 +301,10 @@ function makeLips() {
         const at = (jj, ii, o) => o.fromArray(pos, (jj * AROUND + ((ii + AROUND) % AROUND)) * 3);
         at(j, i + 1, a).sub(at(j, i - 1, v));
         at(min(K - 1, j + 1), i, b).sub(at(max(0, j - 1), i, v));
-        n.crossVectors(b, a).normalize().toArray(nor, (j * AROUND + i) * 3);
+        n.crossVectors(b, a).normalize();
+        // At its outer border the lip takes on the head's own curve, so no line shows where they meet.
+        if (j > K - 4) { v.fromArray(pos, (j * AROUND + i) * 3); v.set(v.x / E[0] ** 2, v.y / E[1] ** 2, v.z / E[2] ** 2).normalize(); n.lerp(v, j === K - 1 ? 1 : j === K - 2 ? 0.92 : 0.5).normalize(); }
+        n.toArray(nor, (j * AROUND + i) * 3);
       }
     g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   };
@@ -286,22 +322,22 @@ vec3 inside(vec3 q){
   float u=q.x/uM1.x,b=baseAt(clamp(u,-1.05,1.05)),P=swellAt(u),top=b+uM2.x*P,bot=b-uM2.y*P,H=uM2.x+uM2.y,ax=abs(u);
   float in_=min(top-q.y,q.y-bot)*.8;in_=min(in_,(uM1.x-abs(q.x))*.9);
   // The rim of the hole is as thick as his vinyl; behind it the cheeks open up.
-  float skin=smax(-in_,-.040-q.z*1.,.030)*-1.;skin=-smax(-in_-.0,-(q.z+.045),.02)*-1.;
+  float skin=smax(in_,-.022-q.z,.016);
   vec3 o=q-vec3(0.,uM1.w+(uM2.x-uM2.y)*.5+.02,-.04),R=vec3(uM1.x+.035,H*.5+.045,.25);float cave=(1.-length(o/R))*min(min(R.x,R.y),R.z);
   float walls=min(skin,cave);
   // Upper teeth: one clean bent band with a rounded lower edge. It thins out toward the corners.
-  float bend=-.030-.055*u*u-.02*smoothstep(.6,1.,ax),grit=uM3.x;
+  float far_=u<0.?.35:1.,bend=-.012-(.055*u*u+.04*smoothstep(.7,1.,ax))*far_,grit=uM3.x;
   float th=mix(uM3.y*(1.-.30*u*u),H*.52,grit),gap=mix(0.,.0055,grit);
   float mid=top-th;vec2 t=vec2(q.y-(mid+.05+gap),q.z-(bend-.014));
   float up=length(max(abs(t)-vec2(.05-.011,.014-.010),0.))-.011;
   // With clenched teeth the single teeth show.
-  float each=abs(fract(q.x/.066+.5)-.5)*.066,cut=grit*.0065*exp(-pow(each/.0045,2.));up+=cut;
+  float each=abs(fract(q.x/.078+.5)-.5)*.078,cut=grit*.0045*exp(-pow(each/.0050,2.));up+=cut;
   vec2 l=vec2(q.y-(mid-.05-gap*.4),q.z-(bend-.020));float low=length(max(abs(l)-vec2(.05-.011,.014-.010),0.))-.011+cut;
-  float teeth=min(up,low+(1.-grit)*.5);teeth=max(teeth,(ax-1.02)*uM1.x);
+  float teeth=min(up,low+(1.-smoothstep(.4,.8,grit))*.5);teeth=max(teeth,(ax-(u<0.?.965:.90))*uM1.x);
   // The tongue: a fat wet cushion with a groove, its tip against the lower lip.
-  float ty=uM1.w-uM2.y+H*(.18+.34*uM3.z);vec3 k=q-vec3(uM3.w*uM1.x,ty,-.125);k.y+=k.x*k.x*1.2-.55*k.z*k.z;
-  vec3 rk=vec3(uM1.x*.80,max(H*.36,.03),.105);float tongue=(length(k/rk)-1.)*min(rk.y,.085)*.9;
-  tongue+=.011*exp(-pow((k.x+.10*k.y)/.016,2.))*smoothstep(-.6,.5,k.y/rk.y+k.z/rk.z);
+  float ty=uM1.w-uM2.y+H*(.06+.34*uM3.z);vec3 k=q-vec3(uM3.w*uM1.x,ty,-.098);k.y+=k.x*k.x*1.2-.55*k.z*k.z;
+  vec3 rk=vec3(uM1.x*.86,max(H*.40,.03),.092);float tongue=(length(k/rk)-1.)*min(rk.y,.085)*.9;
+  tongue+=.011*exp(-pow((k.x+.10*k.y)/.016,2.))*smoothstep(-.6,.5,k.y/rk.y+k.z/rk.z)*smoothstep(1.,.35,k.y/rk.y);
   return vec3(walls,teeth,tongue+grit*.05);}
 `;
 function mouthMesh(U) {
@@ -324,7 +360,7 @@ function mouthMesh(U) {
         vec2 dx=dFdx(vF),dy=dFdy(vF);vec3 col=vec3(0.),nn=vec3(0.);float occ=0.,wet=0.,rou=0.;
         // Four rays a pixel, so that teeth and tongue keep smooth edges from afar.
         for(int s_=0;s_<4;s_++){vec2 j_=s_==0?vec2(.125,.375):s_==1?vec2(.375,-.125):s_==2?vec2(-.125,-.375):vec2(-.375,.125);
-          vec3 q=vec3(vF+dx*j_.x+dy*j_.y,0.);vec3 h=vec3(1.);for(int i=0;i<26;i++){h=inside(q);float st=min(min(h.x,h.y),h.z);if(st<.0006)break;q+=dir*max(st*.78,.0006);}
+          vec3 q=vec3(vF+dx*j_.x+dy*j_.y,0.);vec3 h=vec3(1.);for(int i=0;i<40;i++){h=inside(q);float st=min(min(h.x,h.y),h.z);if(st<.0008)break;q+=dir*max(st*.78,.0011);}
           vec2 e=vec2(.0025,0.);float which=h.y<min(h.x,h.z)?1.:h.z<h.x?2.:0.;
           vec3 hx=inside(q+e.xyy),hy=inside(q+e.yxy),hz=inside(q+e.yyx);
           vec3 n=which==1.?vec3(hx.y,hy.y,hz.y)-h.y:which==2.?vec3(hx.z,hy.z,hz.z)-h.z:vec3(hx.x,hy.x,hz.x)-h.x;n=normalize(n+vec3(0.,0.,1e-5));
@@ -332,15 +368,15 @@ function mouthMesh(U) {
           float far_=smoothstep(-.02,-.24,q.z),o_=1.;vec3 c;float wt=1.,rg=.25;
           if(which==1.){c=vec3(.90,.84,.80);
             // Gum shade at the root, light on the rounded edge, darker toward the corners.
-            c*=mix(vec3(.62,.36,.38),vec3(1.),smoothstep(.0,.034,top-q.y));c*=1.-.45*smoothstep(.62,1.,abs(u));o_=mix(.55,1.,smoothstep(.0,.03,lip));rg=.16;}
+            c*=mix(vec3(.62,.36,.38),vec3(1.),smoothstep(.0,.034,top-q.y));c*=1.-.6*smoothstep(.55,1.,abs(u));float e_=abs(fract(q.x/.078+.5)-.5)*.078;c*=1.-uM3.x*.62*exp(-pow(e_/.0032,2.));c*=1.-uM3.x*.6*smoothstep(.012,.0,abs(q.y-top+(uM2.x+uM2.y)*.52*P));o_=mix(.55,1.,smoothstep(.0,.03,lip));rg=.16;}
           else if(which==2.){float hgt=clamp((q.y-bot)/max(uM2.x+uM2.y,.02),0.,1.);
             c=uTongue*mix(1.12,.72,hgt);c=mix(c,uTongue*vec3(1.1,1.5,1.3),.25*smoothstep(-.10,-.03,q.z));
             float bud=n3(vec3(q.xy*150.,q.z*150.));c*=.93+.14*bud;
             o_=mix(.42,1.,smoothstep(.0,.045,h.y))*mix(.38,1.,smoothstep(.0,.040,lip))*mix(1.,.30,smoothstep(-.06,-.19,q.z));rg=.30;}
-          else {float vin=smoothstep(-.040,-.026,q.z);c=mix(vec3(.42,.018,.060),vec3(.050,.001,.010),far_);
-            c=mix(c,vec3(.020,.012,.018),vin);wt=1.-.4*vin;rg=mix(.4,.36,vin);
+          else {float vin=smoothstep(-.027,-.017,q.z);c=mix(vec3(.27,.010,.034),vec3(.030,.001,.006),far_);
+            c=mix(c,vec3(.020,.012,.018),vin);wt=1.-.8*vin;rg=mix(.4,.36,vin);
             // The tongue throws a little pink on the cheeks round it.
-            c+=vec3(.16,.012,.03)*smoothstep(.07,.0,h.z)*(1.-vin);o_=mix(1.,.22,far_)*mix(.5,1.,smoothstep(.0,.05,h.y))*mix(1.,.5,vin);}
+            c+=vec3(.08,.006,.016)*smoothstep(.09,.02,h.z)*(1.-vin);o_=mix(1.,.22,far_)*mix(.45,1.,smoothstep(.0,.05,lip))*mix(.25,1.,smoothstep(.0,.035,h.z))*mix(.5,1.,smoothstep(.0,.05,h.y))*mix(1.,.30,vin);if(q.z>-.004){o_*=.1;wt=.1;}}
           col+=c;nn+=n;occ+=o_;wet+=wt;rou+=rg;}
         col*=.25;occ*=.25;gCoat=wet*.25;gRou=rou*.25;gOcc=occ;nn=normalize(nn);
         gHit=normalize(U_*nn.x+V_*nn.y+out_*nn.z);
@@ -373,16 +409,16 @@ function mouthMesh(U) {
 // Mouth: open 0..1, wide 0..1, curlL and curlR -1..1 (his left, his right corner), grit 0..1, round 0..1 (an "o").
 // Lids: upper edge 1.2 open .. -0.6 shut, lower edge -1.2 .. 0.3. Brow: 1 lifted, 0 sheet, -1 pressed down.
 const KEYS = ['open', 'wide', 'curlL', 'curlR', 'grit', 'round', 'tongue', 'upL', 'upR', 'loL', 'loR', 'tilt', 'browL', 'browR', 'pupil', 'glow'];
-const REST_ = { open: 0.5, wide: 0.5, curlL: 0.62, curlR: 0.5, grit: 0, round: 0, tongue: 0.5, upL: 1.2, upR: 1.2, loL: -1.2, loR: -1.2, tilt: 0.18, browL: 0, browR: 0, pupil: 1, glow: 0 };
+const REST_ = { open: 0.7, wide: 0.6, curlL: 0.6, curlR: 0.5, grit: 0, round: 0, tongue: 0.5, upL: 1.2, upR: 1.2, loL: -1.2, loR: -1.2, tilt: 0.18, browL: 0, browR: 0, pupil: 1, glow: 0 };
 export const MOODS = {
   cocky: {},
   determined: { open: 0.12, wide: 0.42, curlL: 0.42, curlR: 0.02, tongue: 0.1, browL: -0.45, browR: -0.45, loL: -0.86, loR: -0.86, pupil: 0.92 },
   rage: { open: 0.46, wide: 0.86, curlL: -0.10, curlR: -0.10, grit: 1, tongue: 0, browL: -1, browR: -1, loL: -0.72, loR: -0.72, pupil: 0.66, glow: 0.5 },
   shout: { open: 1, wide: 0.72, curlL: 0.12, curlR: 0.06, round: 0.42, tongue: 0.42, browL: -0.7, browR: -0.7, pupil: 0.8, glow: 0.15 },
-  hurt: { open: 0.34, wide: 0.66, curlL: -0.5, curlR: -0.62, grit: 0.9, browL: 0.8, browR: 1, upL: 0.42, upR: 0.12, loL: -0.5, loR: -0.28, tilt: -0.22, pupil: 0.78, tongue: 0 },
+  hurt: { open: 0.34, wide: 0.66, curlL: -0.5, curlR: -0.62, grit: 1, browL: 0.8, browR: 1, upL: 0.42, upR: 0.10, loL: -0.72, loR: -0.52, tilt: -0.22, pupil: 0.78, tongue: 0 },
   delight: { open: 0.86, wide: 0.8, curlL: 0.9, curlR: 0.86, round: 0.06, tongue: 0.6, browL: 0.85, browR: 0.85, loL: -0.62, loR: -0.62, tilt: -0.05, pupil: 1.16, glow: 0.12 },
   sleepy: { open: 0.16, wide: 0.16, curlL: 0, curlR: 0, round: 0.75, tongue: 0.2, browL: 0.55, browR: 0.55, upL: 0.02, upR: -0.10, loL: -0.95, loR: -0.95, tilt: -0.12, pupil: 1.05 },
-  wink: { open: 0.56, wide: 0.6, curlL: 0.95, curlR: 0.3, tongue: 0.6, browL: -0.5, browR: 0.5, upL: -0.36, loL: -0.34, tilt: 0.02, pupil: 1.05 },
+  wink: { open: 0.56, wide: 0.6, curlL: 0.95, curlR: 0.3, tongue: 0.6, browL: -0.5, browR: 0.5, upL: -0.46, loL: -0.34, tilt: 0.02, pupil: 1.05 },
   oh: { open: 0.5, wide: 0.08, curlL: 0, curlR: 0, round: 1, tongue: 0.25, browL: 0.9, browR: 0.9, pupil: 0.86 },
 };
 MOODS.charge = MOODS.rage;
@@ -404,11 +440,11 @@ export function makeFace() {
     s.cl = 0.13 * now.curlL * mix(0.6, 1.15, wide); s.cr = 0.13 * now.curlR * mix(0.6, 1.15, wide);
     const part = 0.5 * max(now.round, now.grit * 0.9);
     s.up = tall * part + 0.0015; s.down = tall * (1 - part) + 0.0015;
-    s.y0 = mix(0.058, 0.0, max(now.round, now.grit)) - 0.02 * now.open * now.round - 0.035 * min(0, now.curlL + now.curlR);
+    s.y0 = mix(0.072, 0.0, max(now.round, now.grit)) - 0.02 * now.open * now.round - 0.035 * min(0, now.curlL + now.curlR);
     s.n = mix(mix(2.4, 2.05, now.round), 3.4, now.grit); s.k = mix(mix(0.66, 0.5, now.round), 0.46, now.grit);
     dimple[0] = clamp(now.curlL * 1.5); dimple[1] = clamp(now.curlR * 1.5 - 0.35);
     U.m1.value.set(s.w, s.cl, s.cr, s.y0); U.m2.value.set(s.up, s.down, s.n, s.k);
-    U.m3.value.set(now.grit, min(0.052, 0.012 + tall * 0.2), now.tongue, 0.08);
+    U.m3.value.set(now.grit, min(0.075, 0.012 + tall * 0.23) * (1 - 0.45 * now.round), now.tongue, 0.08);
     let moved = 0, i = 0;
     for (const k in s) { moved += abs(s[k] - last[i]); last[i++] = s[k]; }
     if (moved > 4e-4) { lips.fill(dimple); mouth.fill(); }
@@ -416,7 +452,7 @@ export function makeFace() {
     U.pupil.value = now.pupil; U.glow.value = now.glow;
     for (const e of eyes) {
       const L = e.side > 0, b = U.blink;
-      e.mine.value.set(mix(L ? now.upL : now.upR, -0.5, b), mix(L ? now.loL : now.loR, -0.46, b), now.tilt * (1 - 0.6 * b), 0);
+      e.mine.value.set(mix(L ? now.upL : now.upR, -0.56, b), mix(L ? now.loL : now.loR, -0.44, b), now.tilt * (1 - 0.6 * b), 0);
       e.brow.value.set(now.browL, now.browR);
     }
   }

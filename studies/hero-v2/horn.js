@@ -14,28 +14,30 @@ function onHead(lon, lat, off = 0, v = V()) {
 }
 
 // ---- the bend
-const K = 8, RINGS = 36, SIDES = 30, STEP = 1 / 240;
+const K = 8, RINGS = 36, SIDES = 32, STEP = 1 / 240;
 const curve = (p) => new T.CatmullRomCurve3(p.map((q) => V(...q)), false, 'centripetal').getSpacedPoints(K - 1);
 // Upright as on the sheet, and blown back: up out of the plate, a dip, and a tip that curls up again (scenes A and C).
-const LINE = curve([[0, -0.2, -0.78], [-0.1, 0.1, -1.1], [-0.5, 0.54, -1.27], [-0.89, 1.08, -1.2], [-1.06, 1.68, -0.98], [-0.98, 2.27, -0.74]]),
-  FLAME = curve([[0, -0.2, -0.78], [-0.04, 0.1, -1.2], [-0.17, 0.38, -1.72], [-0.36, 0.42, -2.34], [-0.52, 0.7, -2.9], [-0.55, 1.28, -3.12]]);
+const LINE = curve([[0, -0.2, -0.68], [-0.08, 0.05, -0.97], [-0.47, 0.58, -1.12], [-0.88, 1.1, -1.13], [-1.06, 1.68, -0.97], [-0.98, 2.27, -0.74]]),
+  FLAME = curve([[0, -0.2, -0.68], [-0.03, 0.1, -1.08], [-0.12, 0.36, -1.62], [-0.28, 0.47, -2.24], [-0.44, 0.78, -2.82], [-0.47, 1.36, -3.12]]);
 // Half its width from root to tip.
-const WIDE = [0.24, 0.36, 0.45, 0.52, 0.55, 0.53, 0.465, 0.37, 0.255, 0.14, 0.05];
+const WIDE = [0.19, 0.31, 0.42, 0.505, 0.53, 0.515, 0.46, 0.365, 0.255, 0.14, 0.05];
+// Blown back it is a cone: widest at the head, with a fat round tip.
+const BLOWN = [0.2, 0.33, 0.43, 0.475, 0.465, 0.43, 0.385, 0.325, 0.26, 0.19, 0.11];
 const cubic = (l, x) => {
   const i = clamp(Math.floor(x), 0, l.length - 2), t = x - i, a = l[max(0, i - 1)], b = l[i], c = l[i + 1], d = l[min(l.length - 1, i + 2)];
   return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 };
 // Rings lie closer together toward the tip, which ends in a small round cap.
 const S = Array.from({ length: RINGS + 1 }, (_, j) => 1 - pow(1 - j / RINGS, 1.6)),
-  WID = S.map((s, j) => (j === 0 ? 0 : cubic(WIDE, s * 10) * sqrt(max(0, 1 - pow(max(0, (s - 0.982) / 0.018), 2)))));
+  [WID, WID2] = [[WIDE, 0.018], [BLOWN, 0.055]].map(([l, e]) => S.map((s, j) => (j === 0 ? 0 : cubic(l, s * 10) * sqrt(max(0, 1 - pow(max(0, (s - 1 + e) / e), 2))))));
 
 const WRAP = `
-  uniform vec4 uSpine[${RINGS + 1}],uSide[${RINGS + 1}];uniform float uPuff;attribute vec2 along;
+  uniform vec4 uSpine[${RINGS + 1}],uSide[${RINGS + 1}];uniform float uPuff,uKeel;attribute vec2 along;
   varying vec4 vHorn;varying vec3 vW,vD,vG,vHead;varying float vWide;
   vec3 hornW,hornD,hornG;vec2 hornQ;
   // The cut through the horn: an oval with a soft keel in front and behind.
   vec2 cutAt(float a,float s){float c=cos(a),q=sin(a),k=smoothstep(.12,.5,s),p=2.-.30*k;
-    float r=pow(pow(abs(c)+1e-4,p)+pow(abs(q)+1e-4,p),-1./p);return vec2(c,q)*(r+.045*k*pow(abs(q),40.));}
+    float r=pow(pow(abs(c)+1e-4,p)+pow(abs(q)+1e-4,p),-1./p);r+=.05*k*pow(abs(q),24.);float t=uKeel*(s-.3);return vec2(cos(a-t),sin(a-t))*r;}
   vec3 ringAt(int j,float a,out vec3 w,out vec3 d,out vec3 g,out vec2 q){
     int i0=max(j-1,0),i1=min(j+1,${RINGS});vec4 P=uSpine[j];g=normalize(uSpine[i1].xyz-uSpine[i0].xyz);w=uSide[j].xyz;d=cross(g,w);
     float s=uSide[j].w;q=cutAt(a,s);float r=P.w+(P.w>0.?uPuff*(1.-.45*s):0.);return P.xyz+(w*q.x+d*q.y*.86)*r;}
@@ -76,15 +78,15 @@ const CUTS = [[1.05, 0.5, 1.5, 0.585, 0.0035, 0.5], [1.12, 0.475, 1.42, 0.535, 0
   NICKS = [[1.57, 0.66, 0.02], [4.71, 0.44, 0.017]],
   g1 = (x) => Number(x).toFixed(4);
 const INSIDE = `
-  uniform highp sampler3D uNoise;uniform float uTime,uCharge,uFlare,uGlow;
+  uniform highp sampler3D uNoise;uniform float uTime,uCharge,uFlare,uGlow,uKeel;
   varying vec4 vHorn;varying vec3 vW,vD,vG,vHead;varying float vWide;
   // A scratch thins out at both ends. Gives the way to its middle, and how strongly it is felt.
-  vec3 stroke(vec2 p,vec2 a,vec2 b,float w){vec2 u=b-a,q=p-a;float t=clamp(dot(q,u)/dot(u,u),0.,1.);q-=u*t;float l=length(q),k=w*(.35+.65*sin(t*3.14));return vec3(q/max(k,1e-4),smoothstep(1.,.2,l/max(max(k,1e-4),fwidth(l))));}
+  vec3 stroke(vec2 p,vec2 a,vec2 b,float w){vec2 u=b-a,q=p-a;float t=clamp(dot(q,u)/dot(u,u),0.,1.);q-=u*t;float l=length(q),k=w*(.35+.65*sin(t*3.14));return vec3(q/max(k,l+1e-4),smoothstep(1.,.2,l/max(max(k,1e-4),fwidth(l))));}
   // The slope of the skin's wear here (around, along) and how dull it is.
   vec3 wear(vec2 at){float w=max(vWide,.05);vec2 h=vec2(0.),z;float r=0.,e;vec2 k=vec2(w,3.);vec3 o;
-    ${CUTS.map((c) => `o=stroke(at*k,vec2(${g1(c[0])},${g1(c[1])})*k,vec2(${g1(c[2])},${g1(c[3])})*k,${g1(c[4])});h-=o.xy*o.z*${g1(c[5])};r+=o.z*${g1(c[5]*1.6)};`).join('\n    ')}
-    ${NICKS.map((c) => `z=(at-vec2(${g1(c[0])},${g1(c[1])}))*k*vec2(1.,.7)/${g1(c[2] * 1.5)};e=dot(z,z);h-=z*exp(-e)*1.1;r+=exp(-pow(sqrt(e)-1.2,2.)*5.)*.35;`).join('\n    ')}
-    return vec3(h,min(r,1.));}
+    ${CUTS.map((c) => `o=stroke(at*k,vec2(${g1(c[0])},${g1(c[1])})*k,vec2(${g1(c[2])},${g1(c[3])})*k,${g1(c[4])});h-=o.xy*o.z*${g1(c[5]*.5)};r+=o.z*${g1(c[5]*1.6)};`).join('\n    ')}
+    ${NICKS.map((c) => `z=(at-vec2(${g1(c[0])},${g1(c[1])}))*k*vec2(.6,1.1)/${g1(c[2] * 1.3)};e=dot(z,z);h-=z*exp(-e)*.35;r+=exp(-e)*.3;`).join('\n    ')}
+    return vec3(h,min(r,1.))*smoothstep(.15,.5,dot(normalize(vNormal),normalize(vViewPosition)));}
   float line(float x,float a,float w){x=(x-a)/w;return exp(-x*x);}
   float out_(vec3 q,vec3 d){float a=dot(d.xy,d.xy)+1e-3,b=dot(q.xy,d.xy),c=min(dot(q.xy,q.xy)-1.,0.);return (-b+sqrt(b*b-a*c))/a;}
   vec3 hornRoom;
@@ -94,7 +96,7 @@ const INSIDE = `
     vec3 r=refract(-v,n,.72);vec3 d=vec3(dot(r,W)/w,dot(r,D)/(.86*w),dot(r,G)/3.);
     vec3 q0=vec3(vHorn.xy*.985,vHorn.z);float f=clamp(dot(n,v),0.,1.),chord=min(out_(q0,d),1.6);
     // Dye takes out green first, then blue: thin is light pink, thick is deep magenta.
-    const vec3 DYE=vec3(.16,5.2,1.6);
+    const vec3 DYE=vec3(.14,5.,1.12);
     float hot=1.+.10*sin(uTime*2.3)*sin(uTime*1.7+1.)+uFlare*.35+uCharge*1.1,push=uTime*.05;
     vec3 sum=vec3(0.),T_=vec3(1.),amb=vec3(0.);
     #ifdef ENVMAP_TYPE_PMREM
@@ -114,9 +116,9 @@ const INSIDE = `
       // Milky clouds, and thin sheets of light drawn out along the grain.
       float cloud=smoothstep(.36,.68,m.r),veil=pow(1.-abs(l2.g*2.-1.),9.)*smoothstep(.98,.45,rr)*smoothstep(.02,.2,s)*(1.-smoothstep(.72,.98,s));
       // The heart: a small white core and a wide pink glow that creeps up the horn.
-      vec2 c=q.xy-vec2(.0,.0);float ds=(s-.36)*3.;
-      float core=exp(-(ds*ds)/.10-dot(c,c)*4.5),glow=exp(-(ds*ds)/(ds>0.?.62:.12)-dot(c,c)*1.1);
-      vec3 self=(vec3(1.,.66,.86)*core*30.+vec3(1.,.10,.36)*glow*(1.1+1.7*cloud)+vec3(1.,.34,.62)*veil*(.30+3.4*glow))*hot*uGlow;
+      vec2 c=q.xy-vec2(.0,.0);float ds=(s-.42)*3.;
+      float core=(exp(-(ds*ds)/.035-dot(c,c)*26.)+.10*exp(-(ds*ds)/.16-dot(c,c)*7.)*(.3+1.6*l2.b)),glow=exp(-(ds*ds)/(ds>0.?.62:.12)-dot(c,c)*1.1);
+      vec3 self=(vec3(1.,.42,.62)*core*85.+vec3(1.,.03,.22)*(glow*(1.0+1.7*cloud)+.24+.45*smoothstep(.55,1.,s))+vec3(1.,.22,.50)*veil*(.35+3.*glow))*hot*uGlow;
       self+=vec3(1.,.10,.04)*uCharge*glow*1.6;
       // The room's light, sunk in. Near the skin it is still white, deeper it has lost its green.
       float skin=max(1.-sqrt(rr),0.)*w;vec3 lit=amb*exp(-DYE*(skin*.8+.12))*1.15;
@@ -128,22 +130,29 @@ const INSIDE = `
       vec3 a=exp(-DYE*mix(1.,.30,clamp(core*2.,0.,1.))*(.72+.45*cloud)*dt);sum+=T_*e;T_*=a;
     }
     vec3 c=sum+behind*T_*.42;
+    // Fibres of light on a shell under the skin. They meet in the heart and thin out toward the tip.
+    for(int k=0;k<2;k++){float R=k==0?.82:.5,a=dot(d.xy,d.xy)+1e-3,b=dot(q0.xy,d.xy),h=b*b-a*(dot(q0.xy,q0.xy)-R*R);if(h<=0.)continue;
+      vec3 q=q0+d*((-b-sqrt(h))/a);float s=clamp(q.z,0.,1.),tw=(k==0?.8:-.6)*(s-.38)+.3*sin(s*4.-push*4.);
+      vec2 u=mat2(cos(tw),-sin(tw),sin(tw),cos(tw))*q.xy/R;vec2 m=textureLod(uNoise,vec3(u*.24*(k==0?1.:.7)+float(k)*.4+.3,s*.16-push*.7),0.).ba;
+      float some=smoothstep(.45,.75,m.y),fine=pow(1.-abs(m.x*2.-1.),16.)*some,broad=pow(1.-abs(m.y*2.-1.),5.),arm=exp(-pow((s-.43)*3.2,2.)),up=smoothstep(.12,.4,s)*(1.-smoothstep(.75,.97,s));
+      float rim=smoothstep(0.,.35,h/(a*R*R));
+      c+=(vec3(1.,.13,.40)*(fine*.8+broad*.18)*up+vec3(1.,.36,.62)*(fine*2.6+broad*.8)*arm*arm)*rim*(k==0?.7:1.)*hot*uGlow;}
     // Tiny bubbles, on two shells below the skin, each with its own spark.
     for(int k=0;k<2;k++){float R=k==0?.78:.45;float a=dot(d.xy,d.xy)+1e-3,b=dot(q0.xy,d.xy),h=b*b-a*(dot(q0.xy,q0.xy)-R*R);if(h<0.)continue;
       vec3 q=q0+d*((-b-sqrt(h))/a);vec2 g=vec2(atan(q.y,q.x)*1.9*R*2.+7.,q.z*22.+(k==0?0.:3.7)),id=floor(g);vec3 z=fract(sin(vec3(dot(id,vec2(12.7,78.2)),dot(id,vec2(39.3,11.1)),dot(id,vec2(73.1,52.2))))*vec3(43758.5,24634.6,35421.3));
-      if(z.z<.60||q.z<.06||q.z>.9)continue;vec2 p=(fract(g)-.25-.5*z.xy)*vec2(w/(3.8*R)*3.4,.136*1.);float sz=mix(.005,.012,fract(z.z*7.)),e=length(p)/sz;
+      if(z.z<.84||q.z<.06||q.z>.9)continue;vec2 p=(fract(g)-.25-.5*z.xy)*vec2(w/3.8,.136);float sz=mix(.005,.012,fract(z.z*37.)),e=length(p)/sz;
       float ring=line(e,.85,.28),spark=line(length(p-vec2(-.35,.4)*sz)/sz,0.,.35);c+=(vec3(1.,.42,.70)*ring*.35+vec3(1.,.8,.92)*spark*.9)*(k==0?1.:.55);c*=1.-.25*smoothstep(.8,.2,e);}
     // The wall of the resin: a pale line on the very edge, a deep band inside it, then a faint second line where the wall ends.
     float s=vHorn.z,round2=1.-f;
-    c*=1.-.42*line(f,.40,.13);
-    hornRoom=amb;c+=vec3(1.,.16,.45)*line(f,.60,.07)*.16;
+    c*=mix(vec3(1.),vec3(.80,.25,.50),line(f,.42,.10));
+    hornRoom=amb;c+=vec3(1.,.16,.45)*line(f,.60,.07)*.20;
     // The keels carry light like a fibre: a thin bright line that runs down into the heart.
-    float keel=line(abs(vHorn.y)-abs(vHorn.x)*.0,1.,.012)*0.+exp(-pow(vHorn.x/.055,2.))*step(.5,abs(vHorn.y));
-    c+=(vec3(1.,.30,.60)*.34+amb*.12)*keel*smoothstep(.16,.42,s)*(1.-smoothstep(.86,.97,s))*(.6+.8*f);
+    float kc=cos(vHorn.w),keel=exp(-pow(kc/.035,2.));c*=1.-.22*exp(-pow((kc-.13)/.10,2.))*smoothstep(.3,.55,s);
+    c+=(vec3(1.,.34,.62)*.75+amb*.15)*keel*smoothstep(.16,.42,s)*(1.-smoothstep(.86,.97,s))*(.6+.8*f);
     // Where it meets the head the light gathers in a line, and sinks into the plate.
     float in_=(length(vHead/vec3(1.,.91,.98))-1.02)/1.;c+=vec3(1.,.13,.42)*line(in_,.045,.022)*.55;c*=mix(.45,1.,smoothstep(-.02,.05,in_));
     // Never neon: strong light is rolled off by its own strength, keeping its hue, and only the heart may go white.
-    float top=max(c.r,max(c.g,c.b));c*=(1.-exp(-top*1.05))/max(top*1.05,1e-3);
+    float top=max(c.r,max(c.g,c.b)),white=pow(smoothstep(2.5,24.,top),1.15);c.g*=mix(.62,1.,white);c=mix(c*(1.-exp(-top*1.05))/max(top*1.05,1e-3),vec3(1.,.87,.93),pow(smoothstep(2.5,24.,top),1.15));
     return c;
   }`;
 
@@ -163,8 +172,8 @@ function resin(U) {
          normal=normalize(normal+(A*(hornCut.x*.9+drift.x*.05)+G*(hornCut.y*.9+drift.y*.07)));}
         vec3 clearcoatNormal=normal;`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=hornLight(normalize(mix(smoothN,normal,.5)),normalize(vViewPosition))+vec3(.16,.05,.10)*hornCut.z;')
-      .replace('#include <opaque_fragment>', `{float f=clamp(dot(smoothN,normalize(vViewPosition)),0.,1.),e=smoothstep(.34,.12,f);
-        vec3 pale=vec3(1.,.25,.55)*(.72+.3*uFlare);pale+=hornRoom*vec3(.4,.35,.4);outgoingLight=mix(outgoingLight,pale/(1.+.25*pale.r),e*.9);}
+      .replace('#include <opaque_fragment>', `{float f=clamp(dot(smoothN,normalize(vViewPosition)),0.,1.),e=smoothstep(.36,.22,f);
+        vec3 pale=vec3(1.,.24,.56)*(1.+.35*uFlare);pale+=hornRoom*vec3(.4,.16,.28);outgoingLight=mix(outgoingLight,pale/(1.+.25*pale.r),e*.9);}
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'horn2';
@@ -173,7 +182,7 @@ function resin(U) {
 // The glow in the air. Only the far side of a puffed-up horn is drawn, so it can never lie over the resin itself.
 function haloPaint(U) {
   return new T.ShaderMaterial({
-    side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, uPuff: { value: 0.24 } },
+    side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...U, uPuff: { value: 0.17 } },
     vertexShader: WRAP + 'varying float vF;varying vec2 vA;uniform float uFlare,uCharge;void main(){vec3 p=hornAt();vec4 e=modelViewMatrix*vec4(p,1.);vF=abs(dot(normalize(normalMatrix*hornNormal),normalize(e.xyz)));vA=vec2(along.y,uSide[int(along.x+.5)].w);vWide=0.;vHorn=vec4(0.);vW=vD=vG=vHead=vec3(0.);gl_Position=projectionMatrix*e;}',
     fragmentShader: `varying float vF;varying vec2 vA;uniform highp sampler3D uNoise;uniform float uFlare,uCharge,uAir,uTime;void main(){
       float s=vA.y,n=texture(uNoise,vec3(cos(vA.x)*.9,sin(vA.x)*.9,s*.12-uTime*.35)).g,lines=pow(1.-abs(n*2.-1.),14.)*uFlare;
@@ -195,13 +204,15 @@ function skinGeometry(rings, sides) {
   const g = new T.BufferGeometry();
   g.setAttribute('along', new T.Float32BufferAttribute(along, 2));
   g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array((along.length / 2) * 3), 3));
+  // Without this three would shade it flat. The shader works out the true ones.
+  g.setAttribute('normal', g.attributes.position);
   g.setIndex(index);
   g.boundingSphere = new T.Sphere(V(0, 0.6, -1.4), 3.4);
   return g;
 }
 
 // ---- the plate and its bolts
-const SIDE = 28, DOWN = 27.5, UP = 45, MID = -4;
+const SIDE = 33, DOWN = 30.5, UP = 46, MID = -4;
 // The plate, by angle: rounder below, drawn up like a tongue above, where the horn lies on it.
 function plateAt(a, r, off, v) {
   const c = cos(a), q = sin(a);
@@ -209,7 +220,7 @@ function plateAt(a, r, off, v) {
 }
 function plate() {
   // Across: under the edge, up the wall, a round bevel, the flat, then a step down into the seat of the horn.
-  const cut = [[1.012, -0.025], [1.012, 0.012], [1.006, 0.024], [0.99, 0.036], [0.965, 0.043], [0.935, 0.045], [0.8, 0.046], [0.66, 0.045], [0.635, 0.041], [0.615, 0.03], [0.59, 0.018], [0.3, 0.012], [0, 0.012]],
+  const cut = [[1.012, -0.025], [1.012, 0.012], [1.006, 0.024], [0.99, 0.036], [0.965, 0.043], [0.935, 0.045], [0.8, 0.046], [0.66, 0.045], [0.635, 0.041], [0.6, 0.03], [0.56, 0.018], [0.3, 0.012], [0, 0.012]],
     N = 64, pos = [], index = [], v = V();
   for (const [r, off] of cut) for (let i = 0; i < N; i++) { plateAt((i / N) * 2 * PI, r, off, v); pos.push(v.x, v.y, v.z); }
   for (let j = 0; j < cut.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + ((i + 1) % N), c = a + N, d = b + N; index.push(a, b, c); if (j < cut.length - 2) index.push(b, d, c); }
@@ -243,11 +254,11 @@ function seat(at, up, s) {
   return edges(g, 5, 30);
 }
 // Around the plate, in degrees from its right: one on each side, one below. Three points hold it flat.
-export const BOLTS = [[-4, 0.815, 0.35], [184, 0.815, 1.22], [270, 0.80, 0.08]];
+export const BOLTS = [[-4, 0.8, 0.35], [184, 0.8, 1.22], [270, 0.79, 0.08]];
 
 export function makeHorn() {
   const spine = Array.from({ length: RINGS + 1 }, () => new T.Vector4()), side = Array.from({ length: RINGS + 1 }, () => new T.Vector4()),
-    U = { uSpine: { value: spine }, uSide: { value: side }, uNoise: { value: noise() }, uTime: { value: 0 }, uCharge: { value: 0 }, uFlare: { value: 0 }, uGlow: { value: 1 }, uAir: { value: 0.09 }, uHornAt: { value: new T.Vector4(0, 0.4, -1.3, 0.8) }, uHornGlow: { value: V() } },
+    U = { uSpine: { value: spine }, uSide: { value: side }, uNoise: { value: noise() }, uTime: { value: 0 }, uCharge: { value: 0 }, uFlare: { value: 0 }, uGlow: { value: 1 }, uKeel: { value: -0.9 }, uAir: { value: 0.05 }, uHornAt: { value: new T.Vector4(0, 0.4, -1.3, 0.8) }, uHornGlow: { value: V() } },
     paint = resin(U), air = haloPaint(U),
     mesh = new T.Mesh(skinGeometry(RINGS, SIDES), paint), halo = new T.Mesh(skinGeometry(18, 16), air);
   mesh.name = 'horn'; halo.name = 'horn-halo'; mesh.castShadow = true; halo.renderOrder = 2;
@@ -256,6 +267,7 @@ export function makeHorn() {
 
   // ---- pose
   const rest = LINE.map((p) => p.clone()), pts = LINE.map((p) => p.clone()), len = new Float32Array(K), t0 = V(), t1 = V(), ax = V(), w = V(), a = V(), b = V();
+  const room = new Float32Array(RINGS + 1);
   let time = 0;
   const shape = (stream, lean, flare, calm) => {
     const e = ease(0, 1, stream), A = (0.012 + 0.05 * flare) * calm;
@@ -274,19 +286,35 @@ export function makeHorn() {
     w.set(1, 0, 0);
     let stretch = 0; for (let k = 1; k < K; k++) stretch += pts[k].distanceTo(pts[k - 1]) / 3;
     const thin = 1 / sqrt(clamp(stretch, 0.8, 1.3));
-    for (let j = 0; j <= RINGS; j++) { at(S[j] * (K - 1), a); spine[j].set(a.x, a.y, a.z, WID[j] * (j && j < RINGS ? 1 : 0) * thin * (1 - 0.1 * stream * S[j]) * (1 + flare * 0.07 * sin(time * 9 - S[j] * 14) * S[j])); }
+    for (let j = 0; j <= RINGS; j++) { at(S[j] * (K - 1), a); spine[j].set(a.x, a.y, a.z, mix(WID[j], WID2[j], stream) * (j && j < RINGS ? 1 : 0) * thin * (1 + flare * 0.07 * sin(time * 9 - S[j] * 14) * S[j])); }
     for (let j = 0; j <= RINGS; j++) {
       const p = spine[max(0, j - 1)], q = spine[min(RINGS, j + 1)];
       t1.set(q.x - p.x, q.y - p.y, q.z - p.z).normalize();
       if (!j) w.addScaledVector(t1, -w.dot(t1)).normalize();
       else { ax.crossVectors(t0, t1); const l = ax.length(); if (l > 1e-6) w.applyAxisAngle(ax.divideScalar(l), Math.asin(min(1, l))); w.addScaledVector(t1, -w.dot(t1)).normalize(); }
+      // On the inside of a tight bend the skin would run through itself, so there it gets thinner.
+      room[j] = j ? min(1, (0.8 * hypot(spine[j].x - spine[j - 1].x, spine[j].y - spine[j - 1].y, spine[j].z - spine[j - 1].z)) / max(1e-5, t0.distanceTo(t1)) / max(spine[j].w, 0.05)) : 1;
       t0.copy(t1); side[j].set(w.x, w.y, w.z, S[j]);
     }
+    for (let i = 0; i < 6; i++) for (let j = 1, last = room[0]; j < RINGS; j++) { const now = room[j]; room[j] = min(now, (last + 2 * now + room[j + 1]) / 4); last = now; }
+    for (let i = 0; i < 3; i++) for (let j = 1, last = room[0]; j < RINGS; j++) { const now = room[j]; room[j] = (last + now + room[j + 1]) / 3; last = now; }
+    for (let j = 1; j < RINGS; j++) spine[j].w *= room[j];
     const h = spine[13]; U.uHornAt.value.set(h.x, h.y, h.z, 0.75);
     const g = U.uGlow.value * (0.55 + 0.35 * U.uFlare.value + 0.9 * U.uCharge.value); U.uHornGlow.value.set(g, 0.012 * g, 0.28 * g);
   };
-  // Give every piece its own length back, with a little give, so that it whips and does not stretch.
-  const measure = (give) => { for (let k = 1; k < K; k++) { a.subVectors(pts[k], pts[k - 1]); const l = a.length() || 1e-6, m = clamp(l, len[k] * (1 - give), len[k] * (1 + give)); a.multiplyScalar(m / l - 1); for (let i = k; i < K; i++) pts[i].add(a); } };
+  // Rebuild the horn piece by piece at its own length. Each piece may turn away from its rest only a little
+  // more than the one before, so it whips in one long bow and never kinks.
+  const dev = V(), was = V();
+  const measure = (give, bow = 9) => {
+    dev.set(0, 0, 0); b.copy(pts[0]);
+    for (let k = 1; k < K; k++) {
+      a.subVectors(pts[k], b); b.copy(pts[k]); const l = a.length() || 1e-6;
+      t0.subVectors(rest[k], rest[k - 1]).normalize(); was.copy(dev); dev.copy(a).divideScalar(l).sub(t0).sub(was);
+      const d = dev.length(); if (d > 1e-6) dev.multiplyScalar((bow * Math.tanh(d / bow)) / d);
+      dev.add(was).clampLength(0, 1.1); a.copy(t0).add(dev).normalize().multiplyScalar(clamp(l, len[k] * (1 - give), len[k] * (1 + give)));
+      pts[k].copy(pts[k - 1]).add(a);
+    }
+  };
 
   // ---- the chain, in the world, so that turns and tilts of the head whip it as much as running does
   const X = rest.map(() => V()), VEL = rest.map(() => V()), G0 = rest.map(() => V()), G1 = rest.map(() => V()), OFF = rest.map(() => V()), inv = new T.Matrix4(), root0 = V(), HZ = [0, 0, 26, 20, 16, 13.5, 11.5, 10.5];
@@ -330,7 +358,7 @@ export function makeHorn() {
         const l = a.length(), most = 0.24 * k; if (l > 1e-5) a.multiplyScalar((most * Math.tanh(l / max(most, 1e-3))) / l);
         pts[k].copy(rest[k]).add(a);
       }
-      measure(0.1);
+      measure(0.08, 0.2);
       // It slides off the skull and never goes through.
       for (let k = 4; k < K; k++) { const p = pts[k], d = hypot(p.x / E[0], p.y / E[1], p.z / E[2]), lim = 1.42 - 0.04 * k; if (d < lim) p.multiplyScalar(lim / max(d, 0.2)); }
       wrap(flare, stream);
@@ -341,8 +369,8 @@ export function makeHorn() {
   horn.parts = [
     { node: 'head', mesh, name: 'horn' }, { node: 'head', mesh: halo, name: 'horn-halo' },
     { node: 'head', kind: 'socket', name: 'horn-plate', geometry: plate() },
-    ...place.map(({ p, n, spin }, i) => ({ node: 'head', kind: 'chrome', name: 'horn-bolt-' + i, geometry: screw(p, n, 0.078, spin) })),
-    ...place.map(({ p, n }, i) => ({ node: 'head', kind: 'dark', name: 'horn-seat-' + i, geometry: seat(p.clone().addScaledVector(n, 0.002), n, 0.094) })),
+    ...place.map(({ p, n, spin }, i) => ({ node: 'head', kind: 'chrome', name: 'horn-bolt-' + i, geometry: screw(p, n, 0.072, spin) })),
+    ...place.map(({ p, n }, i) => ({ node: 'head', kind: 'dark', name: 'horn-seat-' + i, geometry: seat(p.clone().addScaledVector(n, 0.002), n, 0.084) })),
   ];
   return horn;
 }

@@ -8,11 +8,11 @@ const skull = new T.SphereGeometry(1, 72, 48).scale(...E);
 go.show([{ node: 'head', kind: 'vinyl', name: 'skull', geometry: skull }, ...face.parts]);
 go.before.push((c) => { c.updateMatrixWorld(); face.glints(c); });
 go.moods = Object.keys(MOODS);
-// Several views in one picture: [[yaw, pitch, far, at, mood], ...], n in a row.
+// Several views in one picture: [[yaw, pitch, height, at, mood], ...], n in a row.
 go.many = (list, n, w = 480, h = 420) => {
   const rows = Math.ceil(list.length / n), out = document.createElement('canvas'); out.width = n * w; out.height = rows * h;
   const g = out.getContext('2d'); go.renderer.setSize(w, h); go.camera.aspect = w / h; go.camera.updateProjectionMatrix();
-  list.forEach(([yaw, pitch, far, at, mood], i) => { if (mood) face.express(mood); go.look(yaw, pitch, far, at); go.draw(); g.drawImage(go.renderer.domElement, (i % n) * w, Math.floor(i / n) * h); });
+  list.forEach(([yaw, pitch, far, at, mood], i) => { if (mood) face.express(mood); go.camera.fov = 2 * Math.atan(far / 2 / 16) * 180 / Math.PI; go.camera.updateProjectionMatrix(); go.look(yaw, pitch, 16, at); go.draw(); g.drawImage(go.renderer.domElement, (i % n) * w, Math.floor(i / n) * h); });
   go.shot = () => out.toDataURL('image/png');
 };
 let tris = 0; for (const p of face.parts) tris += (p.geometry ?? p.mesh.geometry).index.count / 3;

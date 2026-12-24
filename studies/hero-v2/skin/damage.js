@@ -1,7 +1,7 @@
 // Damage that stays. One small picture for the whole toy: r dents, g scrapes, b chips, a soot.
 // A blow stamps into it once; a hundred blows cost no more to draw than one.
 import * as T from 'three';
-export function makeDamage(renderer, toys, size = 1024) {
+export function makeDamage(renderer, toys, joints, size = 1024) {
   const rt = new T.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, type: T.HalfFloatType }),
     scene = new T.Scene(), cam = new T.Camera(),
     stamp = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
@@ -24,7 +24,7 @@ export function makeDamage(renderer, toys, size = 1024) {
     // `which` is the mesh that was hit, `at` a place on it before it bends.
     hit(which, at, { r = 0.2, dent = 1, scrape = 0.8, chip = 0.8, soot = 0, along } = {}) {
       const u = stamp.uniforms; u.at.value.copy(at); along ? u.along.value.copy(along).normalize() : u.along.value.randomDirection(); u.r.value = r; u.power.value.set(dent, scrape, chip, soot); u.seed.value = Math.random() * 90;
-      meshes.forEach((m, i) => (m.visible = i === which));
+      meshes.forEach((m, i) => (m.visible = joints[i] === joints[which]));
       run(() => renderer.render(scene, cam)); this.hits++;
     } };
 }
