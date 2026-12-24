@@ -118,7 +118,7 @@ function start() {
   function step(dt) {
     if (playing) { steer(); moves.tick(dt, want); acting.tick(me, dt); acting.pose(me); props.tick(); } else acting.idle(dt);
     look(dt); flash *= exp(-14 * dt); skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.10);
-    hero.floor = playing ? me.groundY : 0; me.fists.forEach((f, i) => { const v = hero.rig.hands[i].portal.push; v.value += ((playing && f.away ? 1 : 0) - v.value) * Math.min(1, dt * 12); }); hero.tick(dt, camera); sparks.tick(dt, me, [rig.nodes.handR, rig.nodes.handL], rig.nodes.body, playing);
+    hero.floor = playing ? me.groundY : 0; me.fists.forEach((f, i) => { const v = hero.rig.hands[i].portal.push; v.value += ((playing && f.away ? 1 : 0) - v.value) * Math.min(1, dt * 12); }); hero.rig.cushion = Math.max(0, acting.cushion - 0.3) * 1.4; hero.tick(dt, camera); sparks.tick(dt, me, [rig.nodes.handR, rig.nodes.handL], rig.nodes.body, playing);
   }
   const draw = () => renderer.render(scene, camera);
   window.go = { T, renderer, scene, camera, room, hero, rig, skin, moves, me, place, acting, view, play, strike, step, draw, info: renderer.info, set: (o) => Object.assign(view, o),

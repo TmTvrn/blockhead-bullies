@@ -11,12 +11,12 @@ const { sin, cos, abs, min, max, pow, sqrt, PI, exp, ceil, atan2, hypot, tanh } 
 
 // ---- what it lies on. Distance from a point of the head's space to his skin, and the way out of it: the round head, the disc and the crown bolt on it.
 const DISC = 0.62, RING = 0.495, SEAT = 0.275, // the disc's radius, that of its ring of bolts, that of the hole the horn stands in
-  FACE = (q) => 0.98 * sqrt(1 - q * q) + 0.03; // how far back the disc's front lies, `q` from its axis (the axis is -z through the back seam)
+  FACE = (q) => 0.98 * sqrt(1 - q * q) + 0.05; // how far back the disc's front lies, `q` from its axis (the axis is -z through the back seam)
 export function headGap(p, n) {
   const x = p.x / E[0], y = p.y / E[1], z = p.z / E[2], k = max(hypot(x, y, z), 0.05), gx = x / E[0], gy = y / E[1], gz = z / E[2], g = max(hypot(gx, gy, gz), 0.05);
   n.set(gx / g, gy / g, gz / g);
   let d = (k * (k - 1)) / g;
-  if (p.z < 0) d -= (0.074 + 0.08 * min(1, (p.y * p.y) / 0.38)) * ease(DISC + 0.2, DISC, hypot(p.x, p.y));
+  if (p.z < 0) d -= (0.092 + 0.08 * min(1, (p.y * p.y) / 0.38)) * ease(DISC + 0.2, DISC, hypot(p.x, p.y));
   // The crown bolt is a small round hill that the horn rides over.
   const c = hypot(p.x, p.z), h = p.y > 0 ? 0.075 * exp(-pow(c / 0.17, 2) * 1.2) : 0;
   return d - h;
@@ -26,7 +26,7 @@ export function headGap(p, n) {
 const K = 8, RINGS = 42, SIDES = 32, STEP = 1 / 240;
 const curve = (p) => new T.CatmullRomCurve3(p.map((q) => V(...q)), false, 'centripetal').getSpacedPoints(K - 1);
 // Upright as on the sheet, and blown back: up out of the plate, a dip, and a tip that curls up again (scenes A and C).
-const LINE = curve([[0, 0, -0.68], [-0.02, 0.02, -1.0], [-0.17, 0.2, -1.25], [-0.54, 0.66, -1.21], [-0.87, 1.13, -1.06], [-1.06, 1.68, -0.96], [-0.98, 2.27, -0.74]]),
+const LINE = curve([[0, 0, -0.68], [-0.02, 0.02, -1.0], [-0.2, 0.2, -1.25], [-0.58, 0.66, -1.21], [-0.87, 1.13, -1.06], [-1.06, 1.68, -0.96], [-0.98, 2.27, -0.74]]),
   FLAME = curve([[0, 0, -0.7], [-0.02, 0.06, -1.1], [-0.12, 0.34, -1.62], [-0.28, 0.47, -2.24], [-0.44, 0.78, -2.82], [-0.47, 1.36, -3.12]]);
 // Half its width from root to tip.
 const WIDE = [0.225, 0.23, 0.305, 0.43, 0.53, 0.515, 0.46, 0.365, 0.255, 0.14, 0.05];
@@ -227,7 +227,7 @@ function skinGeometry(rings, sides) {
 // Turned on a lathe around -z, so it is a true circle from behind and its flat face is even all around.
 function plate() {
   // Across: from inside the skull up the wall, a round bevel, the flat, then down into the seat of the horn.
-  const cut = [[DISC, -0.12], [DISC, -0.002], [DISC - 0.003, 0.008], [DISC - 0.011, 0.016], [DISC - 0.024, 0.02], [DISC - 0.04, 0.02], [0.54, 0.02], [RING, 0.02], [0.42, 0.02], [0.37, 0.02], [SEAT + 0.05, 0.02], [SEAT + 0.03, 0.017], [SEAT + 0.014, 0.008], [SEAT, -0.016], [SEAT - 0.01, -0.034], [SEAT - 0.03, -0.042], [0.12, -0.04], [0, -0.04]],
+  const cut = [[DISC, -0.12], [DISC, -0.002], [DISC - 0.003, 0.008], [DISC - 0.011, 0.016], [DISC - 0.024, 0.02], [DISC - 0.04, 0.02], [0.54, 0.02], [RING, 0.02], [0.42, 0.02], [0.37, 0.02], [SEAT + 0.05, 0.02], [SEAT + 0.03, 0.017], [SEAT + 0.014, 0.008], [SEAT, -0.012], [SEAT - 0.004, -0.032], [SEAT - 0.014, -0.042], [0.12, -0.042], [0, -0.042]],
     N = 72, pos = [], index = [];
   for (const [r, off] of cut) for (let i = 0; i < N; i++) { const a = (i / N) * 2 * PI; pos.push(-r * cos(a), r * sin(a), -FACE(r) - off); }
   for (let j = 0; j < cut.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + ((i + 1) % N), c = a + N, d = b + N; index.push(a, b, c); if (j < cut.length - 2) index.push(b, d, c); }
@@ -416,6 +416,8 @@ export function makeHorn() {
   horn.parts = [
     { node: 'head', mesh, name: 'horn' }, { node: 'head', mesh: halo, name: 'horn-halo' },
     { node: 'head', kind: 'socket', name: 'horn-plate', geometry: plate() },
+    // The hole the horn stands in is dark, so that the horn's own light shows.
+    { node: 'head', kind: 'dark', name: 'horn-hole', geometry: edges(new T.CircleGeometry(SEAT - 0.02, 40).rotateY(PI).translate(0, 0, -FACE(0) + 0.036).deleteAttribute('uv'), 5, 30) },
     ...place.map(({ p, n }, i) => ({ node: 'head', kind: 'chrome', name: 'horn-bolt-' + i, geometry: screw(p, n, 0.068) })),
     ...place.map(({ p, n }, i) => ({ node: 'head', kind: 'dark', name: 'horn-seat-' + i, geometry: seat(p.clone().addScaledVector(n, 0.002), n, 0.08) })),
   ];

@@ -103,7 +103,7 @@ vec3 sWeave(vec2 p){vec2 i=floor(p),f=p-i-.5;bool over=mod(i.x+i.y,2.)<1.;vec2 c
     vec4 h=sHairs(sq*7.3,sn,34.,1.8,px*7.3),l=sHairs(sq*12.1+5.,sn,20.,9.,px*12.1);float many=.15+.95*smoothstep(.34,.72,sNoise(sq*3.3).x),line=(h.w+l.w*.55)*many;
     sSlope+=(h.xyz+l.xyz*.6)*.34*many*SEEN(150.);c0.rgb+=vec3(.075,.069,.071)*line;gOrm.g+=line*.06;gCoat*=1.-min(line,1.)*.7;
   }else if(what<1.5){ // cotton
-    vec4 a=sNoise(sq*9.);vec3 at=sq*116.+a.yzw*.30,w=pow(abs(sn),vec3(9.));w/=w.x+w.y+w.z;float s=1.-smoothstep(.17,.44,px*116.);
+    vec4 a=sNoise(sq*9.);vec3 at=sq*78.+a.yzw*.30,w=pow(abs(sn),vec3(9.));w/=w.x+w.y+w.z;float s=1.-smoothstep(.24,.62,px*78.);
     vec3 X=sWeave(at.zy),Y=sWeave(at.xz),Z=sWeave(at.xy);float high=dot(w,vec3(X.z,Y.z,Z.z));
     sSlope=(vec3(0.,X.y,X.x)*w.x+vec3(Y.x,0.,Y.y)*w.y+vec3(Z.x,Z.y,0.)*w.z)*vec3(.17,.12,.17)*s;
     vec4 b=sNoise(sq*170.);sSlope+=b.yzw*.14*SEEN(170.);

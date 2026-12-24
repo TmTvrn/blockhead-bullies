@@ -44,7 +44,7 @@ Scars scars(vec3 p,vec3 n,float node){Scars s=Scars(0.,0.,0.,0.,0.,0.,0.);
       s.cut=max(s.cut,smoothstep(1.,.1,r)*power*step(.06,taper));s.lip=max(s.lip,smoothstep(.75,1.15,r)*smoothstep(1.9,1.25,r)*power*smoothstep(.1,.5,taper));}
     else if(kind<1.5){vec3 t=normalize(b-a),o=normalize(cross(n,t));float across=dot(p-a,o),run=dot(p-a,t);
       float body=smoothstep(w,w*.35,d.x)*smoothstep(0.,.12,d.y)*smoothstep(1.,.7,d.y);
-      float line=0.;for(int k=0;k<3;k++){float f=62.+34.*float(k);float c=noise(vec3(across*f,run*(2.2+float(k)*1.4),seed+float(k)*9.));line=max(line,smoothstep(.62,.80,c)*(.5+.5*noise(vec3(across*f*.4,run*9.,seed))));}
+      float line=0.;for(int k=0;k<3;k++){float f=40.+20.*float(k);float c=noise(vec3(across*f,run*(2.2+float(k)*1.4),seed+float(k)*9.));line=max(line,smoothstep(.62,.80,c)*(.5+.5*noise(vec3(across*f*.4,run*9.,seed))));}
       s.scrape=max(s.scrape,body*line*power);s.smear=max(s.smear,body*power*.5);}
     else if(kind<2.5){vec3 dm=p-m;dm-=n*dot(dm,n);float r=length(dm)/w;s.dent=max(s.dent,power*exp(-r*r*2.6));}
     else if(kind<3.5){float e=1.-d.x/w+(noise(p*34./(w*10.+.4)+seed)-.5)*1.1+(noise(p*95.+seed)-.5)*.35;s.chip=max(s.chip,smoothstep(.12,.30,e)*power);}

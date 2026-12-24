@@ -493,7 +493,7 @@ export function makeActing(rig, calm = false) {
     // Both palms on his head, push, push... and let go.
     boing: [3.4, (t) => {
       const k = beat(t, 0, 0.3, 1.42, 1.6), p1 = beat(t, 0.42, 0.62, 0.7, 0.86), p2 = beat(t, 0.95, 1.3, 1.44, 1.48), press = 0.55 * p1 + p2;
-      both(hand, k, 0.72, 3.42 - 0.3 * press, 0.32, 0.1, 0.2, 0.9); both(point, k, PI * 0.8, 0.9);
+      both(hand, k, 0.66, 3.8 - 0.42 * press, 0.12, 0.08); both(point, k, 1.25, 1.15);
       P.sq -= 0.22 * press; P.py -= 0.12 * press; P.fat += 0.05 * press; P.hx += 0.06 * press; P.gy += 0.7 * k; P.lean -= 0.04 * press;
       if (now(t, 1.46)) kick(calm ? 1 : 9, 0, 1.2);
       const fly_ = beat(t, 1.46, 1.6, 2.1, 2.7);

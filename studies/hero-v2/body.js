@@ -447,9 +447,9 @@ export function makeBody() {
   const jet = makePortal(0.119, { seed: 0.5, wall: 0.22, rise: 0.9 }); jet.position.y = -0.485; jet.rotation.x = PI; parts.push({ node: 'body', name: 'portal', mesh: jet });
   const [bp, bu] = onBowl(180, LOW);
   bp.addScaledVector(bu, 0.006);
-  // Back: closes the seam between the two halves of the bowl. Front: painted over, they end the two hip seams.
+  // Back: closes the seam between the two halves of the bowl. Front: they end the two hip seams.
   add('body', 'chrome', 'bowl bolt', screw(bp, bu, 0.074, 0.12), 0, 12, 90);
-  add('body', 'enamel', 'hip screws', merge([-1, 1].map((d) => { const [p, u] = onBowl(d * HIP, LOW); return screw(p.addScaledVector(u, -0.012), u, 0.05, 0.5 * d, false); })), 0, 12, 90);
+  add('body', 'chrome', 'hip screws', merge([-1, 1].map((d) => { const [p, u] = onBowl(d * HIP, LOW); return screw(p.addScaledVector(u, -0.004), u, 0.056, 0.5 * d); })), 0, 12, 90);
 
   for (const side of [-1, 1]) for (const [kind, name, lo, hi] of [['vinyl', 'boot', 5, 45], ['rubber', 'sole', 8, 50], ['chrome', 'boot bolt', 12, 90]]) add('boot', kind, name, side > 0 ? left[kind].clone() : mirrored(left[kind]), side, lo, hi);
   const ankle = makeAnkle();

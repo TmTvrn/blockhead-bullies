@@ -9,6 +9,8 @@
 import * as T from 'three';
 import { edges } from '../hero/surface.js';
 import { NOISE } from '../common/pbr.js';
+import { FIELDS, SCARS } from './skin/fields.js';
+import { LIVE } from './skin/soft.js';
 
 const { sin, cos, abs, min, max, pow, sqrt, PI, asin } = Math;
 const RAD = PI / 180;
@@ -133,6 +135,47 @@ function makeBrow() {
   } };
 }
 
+// ---- lids
+// The lids wear the head's own rubber: skin() of the head paints this sheet once, when he is first drawn. It is laid out
+// from the edge that slides over the eye, so every scratch travels with the lid. Left half: his right eye.
+// Below v = .64 the upper lids (1.9 eye heights deep), above it the lower ones (1.05).
+const LIDS = 1024;
+function makeLids() {
+  const rt = (o) => new T.WebGLRenderTarget(LIDS, LIDS, { depthBuffer: false, minFilter: T.LinearFilter, ...o }),
+    color = rt({ generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, colorSpace: T.SRGBColorSpace, anisotropy: 4 }), feel = rt({ generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 4 });
+  let done = false;
+  return { color, feel, bake(renderer) {
+    if (done) return; done = true;
+    const raw = rt({ count: 2, type: T.HalfFloatType }), none = () => ({ value: Array.from({ length: SCARS }, () => new T.Vector4(0, 0, 0, -9)) }), full = 'out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+      paint = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, vertexShader: full, uniforms: { sA: none(), sB: none(), sC: none(), sD: none(), sN: { value: 0 }, uWear: { value: 1 } },
+        fragmentShader: `precision highp float;in vec2 u;layout(location=0) out vec4 a;layout(location=1) out vec4 b;${FIELDS}
+          // Thin arcs beside the edge, where the lid has rubbed on the ball a thousand times.
+          float arcs(float x,float s,float id){float w=0.;for(int i=0;i<4;i++){vec3 k=h3(vec3(float(i)*7.+id,id*3.,5.));float at=.045+.42*k.x*k.x+.05*(k.y-.5)*x+.012*sin(x*3.+k.z*9.),d=abs(s-at)/(.0045+.004*k.z);
+            w=max(w,exp(-d*d)*smoothstep(.38,.62,noise(vec3(x*3.+k.y*40.,id,float(i))))*(.35+.65*k.z));}return w;}
+          void main(){float side=u.x>.5?1.:-1.,x=(fract(u.x*2.)-.5)/.46;bool top=u.y<.64;float s=top?u.y/.62*1.9:(u.y-.66)/.33*1.05,id=side*2.+(top?1.:7.);
+            vec2 q=top?vec2(side*.42+x*.45,.03+s*.42):vec2(side*.42+x*.45,-.30-s*.42);vec3 p=vec3(q,sqrt(max(.08,1.15-dot(q,q)))),n=normalize(p);
+            float edge=smoothstep(.10,.0,s),open=1.-.75*smoothstep(.75,1.7,s)*float(top);
+            Skin k=skin(p,n,0.,1.,edge*.6,open,vec3(0.));float c=arcs(x,s,id)*uWear,dust=smoothstep(.55,1.5,s)*smoothstep(.42,.66,fbm(p*6.+3.))*float(top);
+            k.col+=vec3(.020,.0185,.019)*c;k.rough+=c*.12;k.coat*=1.-c*.7;k.high-=c*.0009;
+            // The rim itself is rubbed smooth: a thin, slightly shiny gray line, worn through unevenly.
+            float shine=smoothstep(.050,.012,s)*(.55+.45*noise(p*9.));k.col=mix(k.col,vec3(.040,.037,.040),shine*.55);k.rough=mix(k.rough,.34,shine*.7);k.coat=mix(k.coat,.42,shine*.7);k.coatRough=mix(k.coatRough,.2,shine*.6);k.high*=1.-shine*.7;
+            k.col=mix(k.col,vec3(.060,.053,.050),dust*.20);k.rough+=dust*.10;
+            // A little quieter than the head: the paler marks keep two thirds of their light.
+            vec3 calm=vec3(.0062,.0057,.0070);k.col=mix(calm,k.col,.68);a=vec4(k.col,k.coat);b=vec4(k.high,clamp(k.rough,.06,1.),clamp(k.coatRough,.03,1.),1.);}` }),
+      bend = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, vertexShader: full, uniforms: { h: { value: raw.textures[1] } },
+        fragmentShader: `precision highp float;in vec2 u;uniform sampler2D h;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy),z=ivec2(${LIDS - 1});
+          #define H(x,y) texelFetch(h,clamp(p+ivec2(x,y),ivec2(0),z),0).r
+          // Slope over the lid: one step of the sheet is so many rig units wide and high.
+          vec2 g=vec2(H(1,0)-H(-1,0),H(0,1)-H(0,-1))*.5/vec2(${f(0.54 / (0.23 * LIDS))},${f((1.9 * 0.52) / (0.62 * LIDS))});o=vec4(clamp(g*.5+.5,0.,1.),texelFetch(h,p,0).gb);}` }),
+      plane = new T.Mesh(new T.PlaneGeometry(2, 2), paint), scene = new T.Scene(), cam = new T.Camera(), tidy = new T.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,u);}', uniforms: { t: { value: raw.textures[0] } }, blending: T.NoBlending }),
+      was = { rt: renderer.getRenderTarget(), tone: renderer.toneMapping, shadow: renderer.shadowMap.autoUpdate };
+    plane.frustumCulled = false; scene.add(plane); renderer.toneMapping = T.NoToneMapping; renderer.shadowMap.autoUpdate = false;
+    for (const [to, m] of [[raw, paint], [color, tidy], [feel, bend]]) { plane.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); }
+    renderer.setRenderTarget(was.rt); renderer.toneMapping = was.tone; renderer.shadowMap.autoUpdate = was.shadow;
+    for (const x of [raw, paint, bend, tidy, plane.geometry]) x.dispose();
+  } };
+}
+
 // ---- eyes
 const EYE_GLSL = `
 varying vec2 vQ;varying vec3 vPe,vSee,vUnder;
@@ -152,7 +195,17 @@ vec3 strands(vec2 a,float r,float w){
   float inn=smoothstep(.0,.20+.42*n3(vec3(a*21.,9.)),r),out_=smoothstep(1.02,.80-.22*n3(vec3(a*26.,5.)),r);
   return vec3(lines,inn*out_,big);}
 `;
-function eyeMesh(d, U, brow0, browUp, browDown) {
+// The head's live grain and hairlines, on a place of our own: its names are lent to it, then taken back.
+const RUBBER = `
+  #define vAt lAt
+  #define vOut lOut
+  #define vNode 1.
+  ${LIVE.paint}
+  #undef SEEN`, RELIEF = `${LIVE.bump}
+  #undef vAt
+  #undef vOut
+  #undef vNode`;
+function eyeMesh(d, U, lids, brow0, browUp, browDown) {
   const pos = [], quad = [], under = [], index = [], R = 10, N = 44, v = new T.Vector3();
   for (let j = 0; j <= R; j++)
     for (let i = 0; i <= N; i++) {
@@ -172,9 +225,9 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
   const glint = { value: new T.Vector2() }, mine = { value: new T.Vector4(1.2, -1.2, 0.18, 0) }, brow = { value: new T.Vector2() },
     m = new T.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.05, envMapIntensity: 0.2 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uGaze: U.gaze, uLid: U.lid, uGlint: glint, uSide: { value: d }, uMine: mine, uBrow: brow, uPupil: U.pupil, uGlow: U.glow, uIris: U.iris, uIrisDeep: U.irisDeep });
+    Object.assign(s.uniforms, { uGaze: U.gaze, uLid: U.lid, uGlint: glint, uSide: { value: d }, uMine: mine, uBrow: brow, uPupil: U.pupil, uGlow: U.glow, uIris: U.iris, uIrisDeep: U.irisDeep, tLid: { value: lids.color.texture }, tFeel: { value: lids.feel.texture } });
     s.vertexShader = 'attribute vec2 quad;attribute vec3 under;varying vec2 vQ;varying vec3 vPe,vSee,vUnder;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=quad;vUnder=under;vPe=position;vSee=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
-    s.fragmentShader = NOISE + EYE_GLSL + 'uniform mat3 normalMatrix;\n' + s.fragmentShader
+    s.fragmentShader = NOISE + LIVE.head + EYE_GLSL + 'uniform mat3 normalMatrix;uniform sampler2D tLid,tFeel;vec3 lAt,lOut,gTilt;vec4 gOrm;float gCoat,gDull,gOpen;\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
         float r=length(vQ);vec2 g=vec2(-uSide*.297,.0)+uGaze;vec2 d=(vQ-g)/vec2(.69,.72);float q=length(d),px=max(fwidth(q),.002);
         vec3 out_=normalize(vPe/vec3(${E.map((x) => f(x * x)).join()})),U_=normalize(cross(vec3(0.,1.,0.),out_)),V_=cross(out_,U_),see=normalize(vSee);
@@ -182,6 +235,7 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
         vec3 white=vec3(.89,.79,.79)*(1.-.24*smoothstep(.74,1.,r))*mix(1.,.97,smoothstep(.2,-.9,vQ.y));
         white=mix(white,white*vec3(1.,.80,.82),smoothstep(.80,1.,r)*.55);
         white*=1.-.20*smoothstep(1.16,1.0,q); // the iris sits in it, so it rests in a soft shade
+        {float pz=length(fwidth(vPe));vec4 g1=sNoise(vPe*150.+uSide*9.),g2=sNoise(vPe*7.+uSide*5.);white*=1.+(g1.x-.5)*.05*(1.-smoothstep(.0015,.0045,pz))+(g2.x-.5)*.045;white=mix(white,white*vec3(1.01,.985,.965),g2.x*.5);} // cast plastic, never quite even
         // Under the clear dome the iris is a shallow bowl, its pupil the deepest point.
         vec2 slide=vec2(dot(see,U_),dot(see,V_))/max(-dot(see,out_),.45);
         float bowl=smoothstep(1.,.45,q);vec2 d2=d+(slide-vec2(uSide*.02,0.))*.085*bowl;float q2=length(d2);
@@ -191,7 +245,13 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
         vec3 deep=mix(uIrisDeep*.40,uIrisDeep,.35+.65*st.x),lit=mix(uIris*.42,uIris*1.12+vec3(.03,.022,.02),st.x);
         vec3 iris=mix(deep,lit,.30+.70*st.y)*(.80+.40*st.z);
         // An inner ring round the pupil, and the dark ring at the rim.
-        iris*=1.-.55*smoothstep(.16,.0,along);iris*=mix(1.,.24,smoothstep(.84,1.01,q));
+        iris*=1.-.55*smoothstep(.16,.0,along);iris*=mix(1.,.24,smoothstep(.84,1.01,q))*mix(1.,.55,smoothstep(.93,1.0,q));
+        // Close up the strands stand out: finer fibres with a lit and a shaded flank, a few of them raised into knots.
+        vec2 to=normalize(uGlint+vec2(1e-4)),turn_=vec2(-way.y,way.x);float near_=1.-smoothstep(.006,.022,px);
+        if(near_>0.){vec4 fib=sNoise(vec3(way*64.+along*1.3,along*2.2+uSide*7.)),big_=sNoise(vec3(way*17.,along*3.+uSide*3.));float lit_=dot(fib.yz,turn_)*dot(turn_,to)+dot(big_.yz,turn_)*dot(turn_,to)*.8;
+          iris*=1.+near_*clamp(lit_*.42+(fib.x-.5)*.30,-.45,.6)*st.y;}
+        // Light bent by the dome lands across from the window: a thin bright crescent, broken by the strands.
+        float cau=smoothstep(.35,.98,dot(way,-to))*exp(-pow((q2-.845)/.055,2.));iris+=uIris*vec3(1.15,1.6,1.1)*cau*(.10+.55*st.x*st.x);
         iris*=mix(vec3(.10,.08,.18),vec3(1.38,.34,1.32),sun);
         // Light that came in at the top gathers in the lower half of the bowl.
         float pool=exp(-pow(length((d2-vec2(.02,-.78))/vec2(.62,.22)),2.));iris+=uIris*vec3(1.,.55,1.)*pool*.26*(.55+.6*st.x);
@@ -207,7 +267,11 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
         c=mix(c,vec3(.006),smoothstep(.948,.978,r));
         // The window in the wet dome.
         vec2 w=d-uGlint;w=vec2(w.x*.985-w.y*.10,w.y*.985+w.x*.13);w.x*=1.+.12*w.y;
-        float lite=pane(w)*(1.-smoothstep(1.,1.05,q))*smoothstep(.0,.10,un);c=mix(c,vec3(1.),lite);gEye+=vec3(.75)*lite;
+        float lite=pane(w)*(1.-smoothstep(1.,1.05,q))*smoothstep(.0,.10,un);
+        // Someone wiped the dome: a faint veil and a few hairlines, to be seen only in the bright panes.
+        if(lite>0.){vec3 wp=vec3(vQ*.55,uSide);float pw=length(fwidth(wp.xy)),veil=smoothstep(.45,.75,n3(vec3(wp.x*5.+wp.y*9.,wp.y*3.-wp.x*2.,uSide*4.))*.7+n3(vec3(wp.x*34.+wp.y*60.,wp.y*7.-wp.x*4.,2.))*.3);
+          vec4 hl=sHairs(wp*6.,vec3(0.,0.,1.),30.,5.,pw*6.);lite*=1.-.16*veil-.38*hl.w*(1.-smoothstep(.002,.006,pw));}
+        c=mix(c,vec3(1.),lite);gEye+=vec3(.75)*lite;
         vec2 w2=d-vec2(-uGlint.x*1.5,-uGlint.y*1.15);gEye+=vec3(.55,.28,.42)*smoothstep(.10,.02,length(w2))*.20*in1;
         // Tears gather along the lower lid: a thin wet line.
         float wetline=smoothstep(.026,.0,abs(r-.925))*smoothstep(-.35,-.85,vQ.y/max(r,.01));gEye+=vec3(.55,.50,.54)*wetline*.22*(1.-in1);
@@ -215,20 +279,34 @@ function eyeMesh(d, U, brow0, browUp, browDown) {
         float up=min(uLid.x+.18*vQ.x*uSide,uMine.x+uMine.z*vQ.x*uSide)-.10*vQ.x*vQ.x,lo=max(uLid.y,uMine.y)+.10*vQ.x*vQ.x,pe=max(fwidth(vQ.y),.004);
         float over=vQ.y-up,below=lo-vQ.y;gLid=max(smoothstep(-pe,pe,over),smoothstep(-pe,pe,below));
         float dim=max(smoothstep(-.24,.0,over)*step(-1.,-up),smoothstep(-.10,.0,below)*.6);c*=1.-.72*dim;gEye*=1.-.6*dim;
+        float touch_=smoothstep(.075,.0,-over)*step(-1.05,-up);c*=1.-.5*touch_*(1.-gLid);
+        // Where the lower lid meets the ball the wet gathers: a hair-thin line of light, uneven along the lid.
+        float lap=exp(-pow((-below-.014)/max(.0075,pe),2.))*step(-1.02,lo)*(1.-smoothstep(.78,.92,r));gEye+=vec3(.60,.54,.58)*lap*(.16+.40*smoothstep(.35,.75,n3(vec3(vQ.x*5.,uSide*3.,1.))));
         gTurn=smoothstep(.075,.0,over)*step(0.,over)-smoothstep(.075,.0,below)*step(0.,below);
         float ring=smoothstep(.93,.985,r);
-        c=mix(c,vec3(.0125,.0115,.0155)*(1.-.8*smoothstep(.022,.0,min(abs(over),abs(below)))),gLid);c=mix(c,vec3(.003),ring*gLid);
+        {bool top=over>0.||over>below;float s=max(top?over:below,0.);
+          vec2 at=vec2((clamp(vQ.x,-1.,1.)*.46+.5+step(0.,uSide))*.5,top?s/1.9*.62:.66+s/1.05*.33),ax=vec2(dFdx(vQ.x),dFdy(vQ.x))*.23,ay=top?vec2(dFdx(over),dFdy(over))*.3263:vec2(dFdx(below),dFdy(below))*.3143;
+          vec4 c0=textureGrad(tLid,at,vec2(ax.x,ay.x),vec2(ax.y,ay.y)),feel=textureGrad(tFeel,at,vec2(ax.x,ay.x),vec2(ax.y,ay.y));
+          gOrm=vec4(0.,feel.b,0.,1.);gCoat=c0.a;gDull=feel.a;const float what=0.;const bool painted=false;
+          lAt=vec3(vQ.x*.54,(top?over:-below)*.52,0.);lAt.z=-.28*dot(lAt.xy,lAt.xy)+(top?0.:3.);lOut=normalize(vec3(lAt.xy*.56,1.));
+          ${RUBBER}
+          sSlope*=.65*gLid;vec2 g=(feel.rg*2.-1.)*.62;g.y*=top?1.:-1.;gTilt=-(U_*g.x+V_*g.y)*gLid;
+          // Dark where the skin goes under the brow and into the socket, and in the gap over the ball.
+          gOpen=mix(.42,1.,smoothstep(-.08,.28,un))*(1.-.75*smoothstep(.80,.97,r));c0.rgb*=1.-.85*smoothstep(.016,.0,min(abs(over),abs(below)));
+          c=mix(c,c0.rgb,gLid);c=mix(c,vec3(.002),ring*gLid*.8);}
         gEye*=1.-gLid;gWet=max(lite,0.);diffuseColor.rgb=c;`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.62,gLid);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-.75*gLid;material.clearcoatRoughness=mix(material.clearcoatRoughness,.45,gLid);')
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal-normalMatrix*V_*gTurn*gLid*1.1);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,clamp(gOrm.g,.06,1.),gLid);')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat=mix(material.clearcoat,gCoat,gLid);material.clearcoatRoughness=mix(material.clearcoatRoughness,clamp(gDull,.03,1.),gLid);')
+      .replace('#include <aomap_fragment>', '{float o=mix(1.,gOpen,gLid);reflectedLight.indirectDiffuse*=o;reflectedLight.indirectSpecular*=o*o;clearcoatSpecularIndirect*=o*o;reflectedLight.directDiffuse*=mix(1.,o,.4);reflectedLight.directSpecular*=mix(1.,o,.5);}')
+      .replace('#include <normal_fragment_maps>', `normal=normalize(normal+normalMatrix*(gTilt-V_*gTurn*gLid*1.1));${RELIEF}`)
       .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal=normal;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEye;')
-      .replace('#include <opaque_fragment>', '{vec3 own=totalEmissiveRadiance+totalDiffuse;outgoingLight=own+max(outgoingLight-own,0.)*mix(.22,.9,gLid);}\n#include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', '{vec3 own=totalEmissiveRadiance+totalDiffuse;outgoingLight=own+max(outgoingLight-own,0.)*mix(.22,1.,gLid);}\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'hero2-eye';
   const o = new T.Mesh(g, m), a = (EYE.lon - 9.5) * RAD, mid = onHead(d * (EYE.lon - 9.5), EYE.lat, 0), x = new T.Vector3(cos(a), 0, -d * sin(a));
   o.name = 'eye';
+  o.onBeforeRender = (renderer) => lids.bake(renderer);
   o.receiveShadow = true;
   return { mesh: o, side: d, glint, mine, brow, mid, x, y: new T.Vector3().crossVectors(mid.clone().normalize(), x) };
 }
@@ -345,6 +423,8 @@ vec3 inside(vec3 q){
   vec2 t=vec2(q.y-(mid+.08),q.z-(bend-.020)+9.*pow(q.y-mid-.035,2.)*(1.-grit));float up=length(max(abs(t)-vec2(.08-.017,.020-.016),0.))-.017;
   // With clenched teeth the single teeth show.
   float each=abs(fract(q.x/.088+.5)-.5)*.088,cut=grit*.0075*exp(-pow(each/.0065,2.));up+=cut;
+  // An old fight took one corner off a tooth.
+  up=max(up,(.0125-length(vec2(q.x-.131,(q.y-mid+.002)*.85)))*.9);
   vec2 l=vec2(q.y-(mid-.055),q.z-(bend-.026));float low=length(max(abs(l)-vec2(.05-.014,.018-.013),0.))-.014+cut;
   float teeth=min(up,low+(1.-smoothstep(.4,.8,grit))*.5);teeth=max(teeth,(ax-mix(1.02,.95,grit))*uM1.x)*.8;
   // The tongue: a soft mound with a groove. The mouth looks down at the floor, so the tongue is laid out level,
@@ -368,11 +448,11 @@ function mouthMesh(U) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uM1: U.m1, uM2: U.m2, uM3: U.m3, uM4: U.m4, uTongue: U.tongue });
     s.vertexShader = 'attribute vec2 flat_;varying vec2 vF;varying vec3 vPm,vSee;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvF=flat_;vPm=position;vSee=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
-    s.fragmentShader = NOISE + MOUTH_GLSL + 'vec3 gHit,gGlowM;float gOcc,gCoat,gRou;\n' + s.fragmentShader
+    s.fragmentShader = NOISE + LIVE.head + MOUTH_GLSL + 'vec3 gHit,gGlowM;float gOcc,gCoat,gRou;\n' + s.fragmentShader
       .replace('#include <map_fragment>', `
         vec3 out_=normalize(vPm/vec3(${E.map((x) => f(x * x)).join()})),U_=normalize(cross(vec3(0.,1.,0.),out_)),V_=cross(out_,U_),see=normalize(vSee);
         vec3 dir=vec3(dot(see,U_),dot(see,V_),min(dot(see,out_),-.12));dir=normalize(dir);
-        vec2 dx=dFdx(vF),dy=dFdy(vF);vec3 col=vec3(0.),nn=vec3(0.);float occ=0.,wet=0.,rou=0.;
+        vec2 dx=dFdx(vF),dy=dFdy(vF);vec3 col=vec3(0.),nn=vec3(0.);float occ=0.,wet=0.,rou=0.;vec4 atT=vec4(0.),atL=vec4(0.),atW=vec4(0.);vec2 edgeT=vec2(0.);
         // Four rays a pixel, so that teeth and tongue keep smooth edges from afar.
         for(int s_=0;s_<4;s_++){vec2 j_=s_==0?vec2(.125,.375):s_==1?vec2(.375,-.125):s_==2?vec2(-.125,-.375):vec2(-.375,.125);
           vec3 q=vec3(vF+dx*j_.x+dy*j_.y,0.);vec3 h=vec3(1.);for(int i=0;i<56;i++){h=inside(q);float st=min(min(h.x,h.y),h.z);if(st<.0008)break;if(i==55&&st>.003)h=vec3(0.,1.,1.);q+=dir*max(st*.78,.0011);}
@@ -383,19 +463,44 @@ function mouthMesh(U) {
           float far_=smoothstep(-.02,-.24,q.z),o_=1.;vec3 c;float wt=1.,rg=.25;
           if(which==1.){c=vec3(.97,.92,.88);
             // Gum shade at the root, light on the rounded edge, darker toward the corners.
-            c*=mix(vec3(.66,.52,.52),vec3(1.),smoothstep(-.02,min(.03,gape_*.25),top-q.y));c*=1.-.6*smoothstep(.55,1.,abs(u));float e_=abs(fract(q.x/.078+.5)-.5)*.078;c*=1.-uM3.x*.62*exp(-pow(e_/.0032,2.));c*=1.-uM3.x*.6*smoothstep(.012,.0,abs(q.y-top+(top-bot)*.52));o_=mix(.6,1.,smoothstep(-.02,.02,lip))*smoothstep(-.17,-.05,q.z);rg=.12;
+            c*=mix(vec3(.66,.52,.52),vec3(1.),smoothstep(-.02,min(.03,gape_*.25),top-q.y));c*=1.-.6*smoothstep(.55,1.,abs(u));c*=1.-uM3.x*.6*smoothstep(.012,.0,abs(q.y-top+(top-bot)*.52));o_=mix(.6,1.,smoothstep(-.02,.02,lip))*smoothstep(-.17,-.05,q.z);rg=.12;atT+=vec4(q,1.);edgeT+=vec2(top-q.y,h.x);
             // Wet enamel: a soft streak of light along the row, and a paler rim where the edge lets light through.
             float at_=(top-q.y)/max(gape_*.5,.02);c*=mix(.80,1.05,smoothstep(.0,.55,at_));c+=vec3(.55)*smoothstep(.16,.0,abs(at_-.42))*smoothstep(.5,.1,abs(u-.18))*(1.-uM3.x)*.6;}
           else if(which==2.){float deep=smoothstep(-.05,-.24,q.z),hgt=q.y-bot;
             c=uTongue*mix(vec3(1.),vec3(1.05,1.6,1.4),.22*smoothstep(-.12,-.02,q.z));
             float bud=n3(vec3(q.xy*150.,q.z*150.));c*=.94+.12*bud;
-            o_=mix(1.,.10,deep)*mix(.45,1.,smoothstep(.0,.05,h.y))*mix(.35,1.,smoothstep(-.01,.045,hgt))*mix(.4,1.,smoothstep(.0,.04,h.x));rg=.38;wt=.62;}
+            o_=mix(1.,.10,deep)*mix(.45,1.,smoothstep(.0,.05,h.y))*mix(.35,1.,smoothstep(-.01,.045,hgt))*mix(.4,1.,smoothstep(.0,.04,h.x));rg=.38;wt=.62;atL+=vec4(q,1.);}
           else {float vin=smoothstep(-.018,-.010,q.z);c=mix(vec3(.060,.0015,.007),vec3(.008,.0004,.0015),smoothstep(-.02,-.16,q.z));
-            c=mix(c,vec3(.020,.012,.018),vin);wt=.12;rg=.55;rg=mix(.4,.36,vin);
+            c=mix(c,vec3(.020,.012,.018),vin);wt=.12;rg=.4;atW+=vec4(q,1.-vin);
             // The tongue throws a little pink on the cheeks round it.
             c+=vec3(.05,.004,.010)*smoothstep(.09,.02,h.z)*(1.-vin);o_=mix(1.,.22,far_)*mix(.45,1.,smoothstep(.0,.05,lip))*mix(.25,1.,smoothstep(.0,.035,h.z))*mix(.5,1.,smoothstep(.0,.05,h.y))*mix(1.,.30,vin);if(q.z>-.004){o_*=.1;wt=.1;}}
           col+=c;nn+=n;occ+=o_;wet+=wt;rou+=rg;}
-        col*=.25;occ*=.25;gCoat=wet*.25;gRou=rou*.25;gOcc=occ;nn=normalize(nn);
+        col*=.25;occ*=.25;gCoat=wet*.25;gRou=rou*.25;nn=normalize(nn);
+        // The fine layers, once a pixel, on the middle of what the rays hit.
+        float pz=max(length(dx),length(dy));
+        #define SEEN(f) (1.-smoothstep(.22,.60,pz*(f)))
+        if(atT.w>.5){ // enamel
+          vec3 q=atT.xyz/atT.w;vec2 at=edgeT/atT.w;float k=atT.w*.25,u=clamp(q.x/uM1.x,-1.,1.),grit=uM3.x,b=baseAt(u),top=b+uM2.x*swellUp(u),gape=top-b+uM2.y*swellAt(u),row=grit*step(gape*.52,at.x);
+          float th=mix(.045*smoothstep(.0,.02,uM3.y)-.033+smin(uM3.y*(1.-u*u*u*u),gape*.60,.025),gape*.52,grit),d=mix(th-at.x,gape-.028*0.-at.x,row),id=floor(q.x/.088+.5)+row*17.,e=(.5-abs(fract(q.x/.088+.5)-.5))*0.+abs(fract(q.x/.088+.5)-.5)*.088;
+          vec4 cloud=sNoise(vec3(q.xy*22.,id)),ridge_=sNoise(vec3(q.x*150.,q.y*9.,id*3.)),fine=sNoise(vec3(q.xy*95.,5.));
+          float warm=smoothstep(.062,.0,at.x)*(1.-row)+row*smoothstep(.035,.0,gape-at.x),glassy=smoothstep(.022,.002,d)*(1.-row);
+          vec3 tint=mix(vec3(1.),vec3(1.,.885,.70),warm*.62)*(1.+(s1(vec3(id,2.,7.))-.5)*.10*grit)*(1.+(cloud.x-.5)*.09);tint=mix(tint,vec3(.80,.89,1.02),glassy*.42);
+          // Between two teeth: a soft valley, and old dirt that no brush reaches.
+          float gap=exp(-pow(e/mix(.0042,.0060,grit),2.)),dirt=gap*mix(.13,.74,grit)*(.65+.7*fine.x)+warm*warm*.16*smoothstep(.4,.7,cloud.x);tint*=mix(vec3(1.),vec3(.40,.29,.21),clamp(dirt,0.,1.));
+          vec4 hl=sHairs(vec3(q.xy*8.+3.,.5),vec3(0.,0.,1.),30.,6.,pz*8.);float sc=hl.w*SEEN(170.);tint*=1.-.20*sc;
+          // The broken corner shows the duller, warmer inside.
+          float chip=smoothstep(.0205,.0135,length(vec2(q.x-.131,(q.y-top+th+.002)*.85)))*(1.-row);tint*=mix(vec3(1.),vec3(.86,.74,.58),chip*.8);
+          col*=mix(vec3(1.),tint,k);nn=normalize(nn+k*vec3(-ridge_.y*.050*SEEN(150.)-cloud.y*.05-hl.x*.22*SEEN(170.)+sign(fract(q.x/.088+.5)-.5)*-gap*(1.-grit)*.10,-cloud.z*.05-fine.z*.03*SEEN(95.),0.));
+          gRou=mix(gRou,.10+.16*smoothstep(.45,.75,cloud.x)+.10*sc+.35*chip+.25*clamp(dirt,0.,1.),k);gCoat*=1.-k*(.35*chip+.4*clamp(dirt,0.,1.));}
+        if(atL.w>.5){ // tongue: little buds under a film of wet, thin enough at its edge to let light through
+          vec3 q=atL.xyz/atL.w;float k=atL.w*.25,mid=q.x-uM4.z*uM1.x*.5;vec4 bud=sNoise(q*vec3(115.,115.,115.)),big=sNoise(q*vec3(48.,48.,48.)+4.),pool=sNoise(q*13.+8.);float sb=SEEN(115.),knob=smoothstep(.45,.85,bud.x)*sb;
+          float rim=pow(1.-clamp(-dot(nn,dir),0.,1.),2.2);
+          col*=mix(vec3(1.),(1.+vec3(.30,.55,.48)*(knob-.28*sb))*(1.+(big.x-.5)*.22)*mix(vec3(1.),vec3(.70,.55,.62),exp(-pow(mid/.016,2.))*.55),k);col+=k*uTongue*vec3(.55,.9,.7)*rim*.55;
+          nn=normalize(nn+k*(-bud.yzw*.13*sb-big.yzw*.07*SEEN(48.)));gRou=mix(gRou,.20+.34*smoothstep(.35,.70,pool.x)+.08*(1.-sb),k);}
+        if(atW.w>.3){ // palate and cheeks: soft folds that run across, deeper in they close to a throat
+          vec3 q=atW.xyz/atW.w;float k=min(atW.w*.25,1.),in_=smoothstep(-.03,-.10,q.z);vec4 w=sNoise(vec3(q.x*5.,q.y*7.,2.));float a=q.z*105.+q.x*q.x*60.+w.x*5.,fold=sin(a)*.5+.5;
+          col*=mix(1.,.55+.75*fold,k*in_*SEEN(30.));nn=normalize(nn+k*in_*SEEN(30.)*vec3(0.,0.,-cos(a)*.35));gRou=mix(gRou,.34+.2*w.x,k*.6);}
+        gOcc=occ;
         gHit=normalize(U_*nn.x+V_*nn.y+out_*nn.z);
         diffuseColor.rgb=col*occ;gGlowM=col*occ*uM3b.x*(1.+smoothstep(.25,.7,col.g));`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRou;')
@@ -452,8 +557,8 @@ export function makeFace() {
       iris: { value: new T.Color(0.62, 0.030, 0.205) }, irisDeep: { value: new T.Color(0.20, 0.004, 0.075) }, pupil: { value: 1 }, glow: { value: 0 },
       tongue: { value: new T.Color(0.74, 0.060, 0.125) }, m1: { value: V4() }, m2: { value: V4() }, m3: { value: V4() }, m4: { value: V4() }, m3b: { value: new T.Vector2(0.15, 0) },
     },
-    brow = makeBrow(), lips = makeLips(), mouth = mouthMesh(U),
-    eyes = [-1, 1].map((d) => eyeMesh(d, U, (l) => browEdge(l), (l) => browEdge(l, 1), (l) => browEdge(l, -1))),
+    brow = makeBrow(), lids = makeLids(), lips = makeLips(), mouth = mouthMesh(U),
+    eyes = [-1, 1].map((d) => eyeMesh(d, U, lids, (l) => browEdge(l), (l) => browEdge(l, 1), (l) => browEdge(l, -1))),
     now = { ...REST_ }, lip = { ...REST_ }, want = { ...REST_ }, rush = Object.fromEntries(MOUTH.map((k) => [k, 0])), dimple = [0, 0], last = new Float32Array(16), c = new T.Vector3(), inv = new T.Matrix4();
   function apply() {
     const s = shape, round = clamp(lip.round), grit = clamp(lip.grit), tall = 0.4 * max(0, lip.open);

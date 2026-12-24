@@ -36,8 +36,15 @@ Skin metals(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float se
     float heat=1.-clamp(end/.21+.35*(low-.5),0.,1.);vec3 tint=mix(vec3(1.),vec3(1.10,.98,.76),smoothstep(0.,.35,heat));tint=mix(tint,vec3(.92,.76,.76),smoothstep(.35,.62,heat));tint=mix(tint,vec3(.62,.72,.92),smoothstep(.62,.95,heat));k.col*=mix(vec3(1.),tint,.62);
     // Where turn beats on turn the top and the bottom are rubbed bright.
     float rub=smoothstep(.955,.992,abs(n.y)+.012*(line-.5))*smoothstep(.38,.62,noise(vec3(way*3.4,5.))+.35*heat)*uWear;k.col=mix(k.col,vec3(.66,.64,.62),rub*.75);k.rough+=rub*(.02+.12*grit);k.high-=rub*.0006;
-    vec2 nick=pits(q*vec3(1.,2.2,1.),13.,.07*uWear,9.);float hit=smoothstep(.2,.6,nick.x),lip=smoothstep(0.,.16,nick.x)*(1.-hit);k.high+=lip*.0005-hit*.0022;k.col=mix(k.col*(1.-.45*hit),vec3(.64,.62,.60),lip*.4);k.rough+=hit*.15;
+    vec2 nick=pits(q*vec3(1.,2.2,1.),13.,.26*uWear,9.);float hit=smoothstep(.2,.6,nick.x),lip=smoothstep(0.,.16,nick.x)*(1.-hit);k.high+=lip*.0009-hit*.0040;k.col=mix(k.col*(1.-.45*hit),vec3(.64,.62,.60),lip*.4);k.rough+=hit*.15;
     float hair=max(hairs(q,9.,.014,9.),.7*hairs(q,21.,.022,4.))*uWear;k.rough+=hair*.14;k.high-=hair*.0010;k.col=mix(k.col,vec3(.66,.64,.62),hair*.38);
+    // The outside takes the knocks: scuffed patches, dull across the wire, with raked scratches and bright bare steel in the middle.
+    float face=smoothstep(-.1,.65,dot(n,o)),patch_=smoothstep(.42,.56,noise(vec3(p.x*4.6+p.y*9.,p.z*4.6,seed+2.))*.62+fine*.42)*face*uWear;
+    float r1=hairs(q,5.,.017,21.),r2=hairs(q,11.,.036,27.),r3=hairs(q,8.,.026,33.);float cut_=clamp(max(max(r1,r2*.8),r3)*1.9*(.30+.70*face)*(.45+.9*patch_),0.,1.)*uWear;
+    k.rough+=patch_*(.05+.16*grit)+cut_*.12;k.brush*=1.-patch_*.6;k.high-=cut_*.0042+patch_*(grit-.5)*.0004;
+    k.col=mix(k.col,vec3(.60,.585,.57),patch_*.10);k.col=mix(k.col,mix(vec3(.045,.036,.030),vec3(.86,.84,.82),smoothstep(.50,.60,noise(q*9.))),cut_*.85);
+    // A little rust started where the bluing was scratched through.
+    float rust=smoothstep(.56,.68,fbm(q*6.+4.)*.9+.16*cut_+.14*tuck)*uWear;k.col=mix(k.col,mix(vec3(.17,.060,.022),vec3(.30,.125,.045),fine),rust*.62);k.rough+=rust*.34;k.metal-=rust*.62;k.high+=rust*(grit-.3)*.0012;
     // Old oil on the inside of the coil and between the closed turns.
     float oil=smoothstep(.42,.85,tuck+.22*(fine-.5)+.10*max(-dot(n,o),0.))*uWear;k.col=mix(k.col,vec3(.050,.036,.028),oil*.70);k.rough+=oil*.10;k.metal-=oil*.35;
   }return k;}
