@@ -28,7 +28,7 @@ for (const p of [...B.parts, ...H.parts, ...horn.parts, ...face.parts]) {
 }
 H.hands.forEach((h) => h.bind(h.side > 0 ? node.handL : node.handR));
 const rig = { nodes: { root, ...node }, hands: H.hands, face, REST, horn: {}, wind() { node.body.updateMatrix(); node.head.updateMatrix(); B.wind(node.body.matrix, node.head.matrix); } };
-const place = makePlace(), moves = makeMoves(place), acting = makeActing(rig, location.search.includes('calm')), DT = 1 / 60;
+const place = makePlace(), moves = makeMoves(place); let acting = makeActing(rig, location.search.includes('calm')), DT = 1 / 60;
 // Just enough of the room to see what he holds on to.
 const grey = new T.MeshStandardMaterial({ color: '#8f8d8b', roughness: 0.8 }), props = new T.Group(); scene.add(props);
 const prop = (g, x, y, z, m = grey) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.receiveShadow = o.castShadow = true; props.add(o); return o; };
@@ -74,7 +74,7 @@ function frame(x, y, z, yaw, pitch, far, up = 0.78) {
 }
 function cells(n, cols) { shots.width = innerWidth * cols; shots.height = innerHeight * Math.ceil(n / cols); pen.font = '13px sans-serif'; }
 const cell = (i, cols, label) => { const x = (i % cols) * innerWidth, y = Math.floor(i / cols) * innerHeight; pen.drawImage(renderer.domElement, x, y); pen.fillStyle = '#fff'; pen.fillText(label, x + 6, y + 15); };
-const go = (window.go = { moves, acting, rig, root, node, camera, scene, face, scripts: Object.keys(S), T,
+const go = (window.go = { moves, get acting() { return acting; }, calm(on) { acting = makeActing(rig, on); }, rig, root, node, camera, scene, face, scripts: Object.keys(S), T,
   shot: null,
   strip(name, { n, cols = 5, view, far, pitch = 0.1, a, b } = {}) {
     const o = S[name]; blocks.forEach((b) => (b.visible = !!o.blocks)); n ??= o.n ?? 10; if (n % cols && n === 12) cols = 6;
@@ -105,7 +105,7 @@ const go = (window.go = { moves, acting, rig, root, node, camera, scene, face, s
     go.shot = () => shots.toDataURL('image/png');
   },
   // Numbers over time, to see springs settle and boots stay put.
-  trace(name, read, every = 3) { const o = S[name], r = []; moves.reset(); let t = 0; for (let i = 0; t < o.b + 1.2; i++, t += DT) { step(DT, o.each(t)); if (i % every === 0) r.push(read(acting, moves.me, node, t)); } return r; },
+  trace(name, read, every = 3, DT = 1 / 60) { const o = S[name], r = []; moves.reset(); let t = 0; for (let i = 0; t < o.b + 1.2; i++, t += DT) { step(DT, o.each(t)); if (i % every === 0) r.push(read(acting, moves.me, node, t)); } return r; },
 });
 step(DT, no); frame(0, 0, 0, 0.5, 0.1, 6.6); document.body.classList.add('ready');
 if (!location.search.includes('still')) {

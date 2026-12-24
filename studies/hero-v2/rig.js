@@ -23,7 +23,7 @@ export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1
     const joint = jointOf(p);
     if (p.mesh) { joints[joint].add(p.mesh); own.push(p.mesh); continue; }
     const g = p.geometry, n = g.attributes.position.count, fill = (v, k = 1) => new T.BufferAttribute(new Float32Array(n * k).fill(v), k);
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'edge', 'axisdir', 'kind'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'edge', 'axisdir', 'kind', ...(p.kind === 'white' ? ['color'] : [])].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.kind) g.setAttribute('kind', fill(KINDS.indexOf(p.kind)));
     g.setAttribute('node', fill(NODES.indexOf(joint)));
     if (!g.attributes.edge) g.setAttribute('edge', fill(0));
@@ -36,7 +36,7 @@ export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1
   const flat = [...sets.values()].flatMap((s) => s.list.map((p) => ({ s, p, geometry: p.geometry, dense: DENSE[p.kind] * (p.dense ?? 1), bend: BEND[p.kind] })));
   for (const f of flat) { const m = (f.mesh = new T.Mesh(f.geometry)); m.name = f.p.name ?? f.p.kind; joints[f.s.joint].add(m); }
   root.updateMatrixWorld(true);
-  for (const side of [['body', 'head', 'bootL', 'bootR', 'coil'], ['handL'], ['handR']]) { const l = flat.filter((f) => side.includes(f.s.joint)).map((f) => f.mesh); if (l.length) shade(l, l); }
+  for (const side of NODES) { const l = flat.filter((f) => f.s.joint === side).map((f) => f.mesh); if (l.length) shade(l, l); }
   for (const f of flat) f.mesh.removeFromParent();
   log.shade = performance.now() - t0;
   const { geometries, texels, pieces, used, per } = unfold(flat, size, size > 1024 ? 4 : 2);
@@ -45,12 +45,12 @@ export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1
   for (const s of sets.values()) {
     const list = flat.map((f, i) => (f.s === s ? geometries[i] : null)).filter(Boolean), g = list.length > 1 ? mergeGeometries(list) : list[0];
     g.deleteAttribute('shade');
-    toys.push({ geometry: g, rest: joints[s.joint].matrixWorld.clone(), group: s.joint.startsWith('hand') ? s.joint : 'body', s });
+    toys.push({ geometry: g, rest: joints[s.joint].matrixWorld.clone(), group: s.joint, s });
   }
   const maps = bakeMaps(renderer, toys, { size, texels, scars, wear, rays }), damage = makeDamage(renderer, toys.map((t) => t.geometry), toys.map((t) => t.s.joint), 1024), paint = makeMaterials(maps, damage, extra);
   log.bake = performance.now() - t0;
   const meshes = toys.map((t, i) => {
-    const m = new T.Mesh(t.geometry, t.s.metal ? paint.metal : paint.shell);
+    const m = new T.Mesh(t.geometry, t.s.metal ? paint.metal : t.geometry.attributes.color ? paint.glove : paint.shell);
     m.name = `${t.s.joint}-${t.s.metal ? 'metal' : 'shell'}${t.s.morph ? '-' + t.s.name : ''}`; m.castShadow = m.receiveShadow = true; m.userData.toy = i;
     joints[t.s.joint].add(m); return m;
   });

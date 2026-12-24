@@ -5,14 +5,14 @@ import { KINDS } from './fields.js';
 // `extra` = { head, glow, uniforms }: GLSL that adds light of its own, like the horn's on the back of his head.
 export function makeMaterials(maps, damage, extra = {}) {
   const shared = { tOrm: { value: maps.orm }, tSky: { value: maps.sky }, tBrush: { value: maps.brush }, uDmg: { value: damage?.texture ?? null }, uHurt: { value: damage ? 1 : 0 }, uTexel: { value: maps.texels / maps.size }, uFlash: { value: 0 }, uShow: { value: 0 }, tRelief: { value: maps.relief } };
-  const make = (metal) => {
-    const m = new T.MeshPhysicalMaterial({ map: maps.color, normalMap: maps.normal, roughness: 1, metalness: 1, ...(metal ? { anisotropy: 1 } : { clearcoat: 1, clearcoatRoughness: 0.1, clearcoatNormalMap: maps.normal, clearcoatNormalScale: new T.Vector2(0.7, 0.7) }) });
+  const make = (metal, glove) => {
+    const m = new T.MeshPhysicalMaterial({ map: maps.color, normalMap: maps.normal, roughness: 1, metalness: 1, vertexColors: !!glove, ...(metal ? { anisotropy: 1 } : { clearcoat: 1, clearcoatRoughness: 0.1, clearcoatNormalMap: maps.normal, clearcoatNormalScale: new T.Vector2(0.7, 0.7) }) });
     Object.assign(m.userData, metal ? {} : extra);
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, shared, m.userData.uniforms);
-      s.vertexShader = ('uniform sampler2D uDmg;uniform float uHurt;attribute float node;varying float vNode;varying vec3 vAt;varying vec3 vOut;\n' + s.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vOut=normal;vNode=node;')
+      s.vertexShader = ('uniform sampler2D uDmg;uniform float uHurt;attribute float node;attribute vec3 axisdir;varying vec3 vAxis;varying float vNode;varying vec3 vAt;varying vec3 vOut;\n' + s.vertexShader).replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vOut=normal;vNode=node;vAxis=normalMatrix*axisdir;')
         .replace('#include <displacementmap_vertex>', '#include <displacementmap_vertex>\nif(uHurt>0.)transformed-=objectNormal*textureLod(uDmg,uv,2.).r*(abs(node-1.)<.1?.03:.11);');
-      s.fragmentShader = `uniform mat3 normalMatrix;uniform int uShow;uniform sampler2D tRelief;uniform sampler2D tOrm,tSky,tBrush,uDmg;uniform float uHurt,uTexel,uFlash;varying float vNode;varying vec3 vAt;varying vec3 vOut;vec4 gOrm,gSky,gHurt;float gCoat,gDull;vec3 gBent;
+      s.fragmentShader = `varying vec3 vAxis;uniform mat3 normalMatrix;uniform int uShow;uniform sampler2D tRelief;uniform sampler2D tOrm,tSky,tBrush,uDmg;uniform float uHurt,uTexel,uFlash;varying float vNode;varying vec3 vAt;varying vec3 vOut;vec4 gOrm,gSky,gHurt;float gCoat,gDull;vec3 gBent;
         ${m.userData.head ?? ''}\n` + s.fragmentShader
         .replace('#include <map_fragment>', `gOrm=texture2D(tOrm,vMapUv);gSky=texture2D(tSky,vMapUv);vec4 c0=texture2D(map,vMapUv);gCoat=c0.a;gDull=texture2D(normalMap,vMapUv).a;gHurt=texture2D(uDmg,vMapUv)*uHurt;
           ${m.userData.cut ?? ''}
@@ -29,12 +29,12 @@ export function makeMaterials(maps, damage, extra = {}) {
             vec2 g=vec2(HIGH(e.xy)-HIGH(-e.xy),HIGH(e.yx)-HIGH(-e.yx))/(2.*e.x)*uTexel;mapN=normalize(mapN-vec3(g*uHurt,0.));}
           normal=normalize(tbn*mapN);`)
         .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-          ${metal ? `{vec3 b=texture2D(tBrush,vMapUv).rgb;vec2 v=normalize(b.xy*2.-1.+1e-4);float k=b.z*(1.-gHurt.g*.6);material.anisotropy=k;vec3 along=normalize(tbn*vec3(v,0.));along=normalize(along-normal*dot(normal,along));/* light spreads across the lines */material.anisotropyB=along;material.anisotropyT=cross(along,normal);material.alphaT=mix(pow2(material.roughness),1.,pow2(k));}`
+          ${metal ? `{float k=texture2D(tBrush,vMapUv).b*(1.-gHurt.g*.6)*smoothstep(.2,.6,length(vAxis));vec3 along=normalize(vAxis-normal*dot(normal,vAxis)+1e-5);material.anisotropy=k;material.anisotropyB=along;material.anisotropyT=cross(along,normal);material.alphaT=mix(pow2(material.roughness),1.,pow2(k));}`
           : 'material.clearcoat=gCoat;material.clearcoatRoughness=clamp(gDull+gHurt.g*.3+gHurt.a*.4,.03,1.);'}`)
         // Corners get no light of the surroundings, and mirror nothing that is hidden behind another part.
-        .replace('#include <aomap_fragment>', `float open=clamp(gSky.a*1.04,0.,1.);open=${metal ? 'mix(open,1.,.35)' : 'pow(open,1.2)'};gBent=normalize(normalMatrix*(gSky.rgb+vOut*1e-3));
+        .replace('#include <aomap_fragment>', `float open=clamp(gSky.a*1.04,0.,1.);open=${metal ? 'mix(open,1.,.35)' : glove ? 'max(open,.80)' : 'pow(open,1.2)'};gBent=normalize(normalMatrix*(gSky.rgb+vOut*1e-3));
           vec3 mirror=reflect(-geometryViewDir,normal);float seen=clamp(smoothstep(-.35-open*.6,.55-open*.55,dot(mirror,gBent))*mix(.25,1.,open)+open*open*.35,0.,1.);
-          reflectedLight.indirectDiffuse*=mix(open,1.,.04)+vec3(.10,.03,.05)*open*(1.-open)*diffuseColor.rgb;reflectedLight.indirectSpecular*=mix(seen,1.,${metal ? '.55' : '.05'});reflectedLight.directDiffuse*=mix(open,1.,.72);reflectedLight.directSpecular*=mix(open,1.,.6);
+          ${glove ? 'seen=mix(seen,1.,.65)*smoothstep(-.1,.8,vColor.g);' : ''}reflectedLight.indirectDiffuse*=mix(open,1.,.04)+vec3(.10,.03,.05)*open*(1.-open)*diffuseColor.rgb;reflectedLight.indirectSpecular*=mix(seen,1.,${metal ? '.55' : '.05'});reflectedLight.directDiffuse*=mix(open,1.,.72);reflectedLight.directSpecular*=mix(open,1.,.6);
           ${metal ? '' : 'clearcoatSpecularIndirect*=mix(seen,1.,.05);'}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           ${m.userData.glow ?? ''}
@@ -45,8 +45,8 @@ export function makeMaterials(maps, damage, extra = {}) {
             else if(uShow==4)v=vec3(gOrm.g);else if(uShow==5)v=vec3(gOrm.b);else if(uShow==6)v=vec3(gCoat);else if(uShow==7)v=vec3(gDull);else if(uShow==8)v=${metal ? 'mix(vec3(.12),vec3(b.xy,.6),b.z)' : 'vec3(.12)'};
             else if(uShow==9)v=vec3(gSky.a);else if(uShow==10)v=normalize(gSky.rgb+1e-4)*.5+.5;else if(uShow==11)v=vec3(.12)+gHurt.rgb;else if(uShow==12)v=.55+.45*cos(6.2832*(gOrm.r*2.3+vec3(0.,.33,.67)));gl_FragColor=vec4(v,1.);}`);
     };
-    m.customProgramCacheKey = () => `hero2${metal}${m.userData.key ?? ''}`;
+    m.customProgramCacheKey = () => `hero2${metal}${!!glove}${m.userData.key ?? ''}`;
     return m;
   };
-  return { shell: make(false), metal: make(true), shared, make };
+  return { shell: make(false), metal: make(true), glove: make(false, true), shared, make };
 }

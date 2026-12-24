@@ -6,7 +6,7 @@ const go = stand(), t0 = performance.now(), { parts, hands } = makeHands();
 const n = parts.map((p) => [p.side, p.name, p.geometry.index.count / 3]);
 console.log(Math.round(performance.now() - t0), 'ms', n.reduce((a, b) => a + b[2], 0), 'triangles', JSON.stringify(n.filter((x) => x[0] > 0)));
 const paint = { ...plain, white: plain.white.clone() };
-paint.white.vertexColors = true; paint.white.side = T.DoubleSide; paint.white.color.set('#cfc6c8');
+paint.white.vertexColors = true; paint.white.color.set('#cfc6c8');
 go.show(parts, paint);
 hands.forEach((h) => h.bind(go.nodes['hand' + h.side]));
 go.hands = hands;

@@ -7,25 +7,26 @@ import { makePlace } from './place.js';
 import { makeMoves } from './moves.js';
 import { makeActing } from './acting.js';
 import { makeProps } from './props.js';
+import { makeSparks } from './sparks.js';
 const { sin, cos, min, max, hypot, exp, PI, abs } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches && !q.has('still'), weak = matchMedia('(pointer:coarse)').matches, size = +(q.get('size') ?? (weak ? 1024 : 2048));
 const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('still') }), scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 0.05, 200);
 document.body.prepend(renderer.domElement);
 function start() {
-  const room = makeRoom(renderer, scene), hero = build(renderer, { size, rays: q.has('still') ? 24 : 64 }), { rig, skin } = hero, place = makePlace(), moves = makeMoves(place, calm), acting = makeActing(rig, calm), props = makeProps(place), { me } = moves;
-  scene.add(rig.nodes.root, props.root, ...hero.under);
-  props.root.visible = false;
+  const room = makeRoom(renderer, scene), hero = build(renderer, { size, rays: q.has('still') ? 24 : 64 }), { rig, skin } = hero, place = makePlace(), moves = makeMoves(place, calm), acting = makeActing(rig, calm), props = makeProps(place), sparks = makeSparks(calm), { me } = moves;
+  scene.add(sparks.root, rig.nodes.root, props.root, ...hero.under);
+  props.root.visible = false; sparks.watch(moves.events, camera);
   // The pointer's camera, in metres. `k` glides from the photo stand to the original's follow camera.
-  const view = { yaw: 0.42, pitch: 0.06, far: 5.5, y: 0.96, k: 0, dyaw: 0, dpitch: 0, spin: false }, at = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3();
+  const view = { yaw: 0.42, pitch: 0.06, far: 6.4, y: 1.0, k: 0, dyaw: 0, dpitch: 0, spin: false }, at = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3(), dir = new T.Vector3();
   let playing = false, hurting = false, pixel = min(devicePixelRatio, 2);
-  const fit = () => { renderer.setPixelRatio(pixel); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+  const fit = () => { renderer.setPixelRatio(pixel); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); sparks.size(innerHeight * pixel); };
   addEventListener('resize', fit); fit();
   const orbit = (o, y, p, f) => o.set(sin(y) * cos(p), sin(p), cos(y) * cos(p)).multiplyScalar(f);
   function look(dt) {
     if (view.spin && !drag) view.yaw += dt * 0.55;
     view.yaw += view.dyaw * dt; view.dyaw *= exp(-4 * dt);
     view.k += ((playing ? 1 : 0) - view.k) * (dt ? 1 - exp(-3.4 * dt) : 1);
-    const wide = max(1, 0.62 / camera.aspect), c = moves.camera;
+    const wide = max(1, 0.72 / camera.aspect), c = moves.camera;
     orbit(dir, view.yaw, view.pitch, view.far * wide); a.set(me.x * view.k, view.y, me.z * view.k).add(dir);
     at.set(me.x * view.k, view.y, me.z * view.k);
     if (view.k > 0.002) { c.eye(b); a.lerp(b, view.k); b.set(c.x + (calm ? 0 : sin(me.t * 61) * me.kick * 0.13), c.y, c.z); at.lerp(b, view.k); }
@@ -55,9 +56,10 @@ function start() {
   }
   const feel = { yaw: 0, pitch: 0.3, dist: 7.5 };
   const turn = (x, y) => { feel.yaw += x; feel.pitch = clamp(feel.pitch + y, 0.05, 1.1); moves.camera.aim(feel.yaw, feel.pitch, feel.dist); };
+  let still = 0, mood = 0;
   function play(on) {
     playing = on; view.k = calm ? +on : view.k; document.body.classList.toggle('play', on); $('play').setAttribute('aria-pressed', on);
-    acting.still(null); still = 0; props.root.visible = on; hurt(false); moves.release.all(); moves.reset(); keys.clear();
+    acting.still(null); still = 0; props.root.visible = on; hurt(false); hero.mood(null); mood = 0; $('mood').textContent = 'Mood'; $('pose').textContent = 'Pose'; $('play').textContent = on ? 'Stop playing' : 'Play'; moves.release.all(); moves.reset(); hero.horn.reset(); keys.clear();
     if (on) { feel.yaw = view.yaw; feel.pitch = 0.3; turn(0, 0); $('keys').style.opacity = 1; clearTimeout(play.t); play.t = setTimeout(() => ($('keys').style.opacity = 0), 9000); spin(false); }
   }
   // ---- hits: where he was struck, on the very spot
@@ -84,7 +86,7 @@ function start() {
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('wheel', (e) => { e.preventDefault(); if (playing) { feel.dist = clamp(feel.dist * exp(e.deltaY * 0.001), 4, 18); turn(0, 0); } else zoom(exp(e.deltaY * 0.001)); }, { passive: false });
   // Closer in, the camera rises to his face.
-  const zoom = (k) => { view.far = clamp(view.far * k, 1.7, 11); view.y = 0.96 + 0.2 * clamp((5 - view.far) / 3, 0, 1); };
+  const zoom = (k) => { view.far = clamp(view.far * k, 1.7, 11); view.y = 1.0 + 0.16 * clamp((5.6 - view.far) / 3, 0, 1); };
   const touches = new Map(); let gap = 0;
   el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') return; touches.set(e.pointerId, e); if (touches.size === 2) { const [m, n] = [...touches.values()], d = hypot(m.clientX - n.clientX, m.clientY - n.clientY); if (gap && !playing) zoom(gap / d); gap = d; } });
   for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, (e) => { touches.delete(e.pointerId); gap = 0; });
@@ -101,7 +103,7 @@ function start() {
   pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); stick.id = e.pointerId; tilt(e); }); pad.addEventListener('pointermove', (e) => e.pointerId === stick.id && tilt(e)); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { Object.assign(stick, { id: null, x: 0, y: 0 }); nub.style.transform = ''; });
   // ---- buttons
   const spin = (on) => { view.spin = on; $('spin').setAttribute('aria-pressed', on); }, hurt = (on) => { hurting = on; document.body.classList.toggle('aim', on); $('hurt').setAttribute('aria-pressed', on); };
-  const STILLS = [null, 'sheet', 'sceneD', 'sceneA', 'sceneB'], NAMES = ['Alive', 'Sheet', 'Ready', 'Run', 'Kick']; let still = 0, mood = 0;
+  const STILLS = [null, 'sheet', 'sceneD', 'sceneA', 'sceneB'], NAMES = ['Alive', 'Sheet', 'Ready', 'Run', 'Kick'];
   $('play').onclick = (e) => { e.target.blur(); play(!playing); };
   $('pose').onclick = () => { if (playing) play(false); still = (still + 1) % STILLS.length; acting.still(STILLS[still]); $('pose').textContent = 'Pose: ' + NAMES[still]; };
   $('mood').onclick = () => { mood = (mood + 1) % (hero.MOODS.length + 1); hero.mood(mood ? hero.MOODS[mood - 1] : null); $('mood').textContent = 'Mood: ' + (mood ? hero.MOODS[mood - 1] : 'his own'); };
@@ -115,7 +117,7 @@ function start() {
   function step(dt) {
     if (playing) { steer(); moves.tick(dt, want); acting.tick(me, dt); acting.pose(me); props.tick(); } else acting.idle(dt);
     look(dt); flash *= exp(-14 * dt); skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.10);
-    hero.floor = playing ? me.groundY : 0; hero.tick(dt, camera);
+    hero.floor = playing ? me.groundY : 0; hero.tick(dt, camera); sparks.tick(dt, me, [rig.nodes.handR, rig.nodes.handL], rig.nodes.body, playing);
   }
   const draw = () => renderer.render(scene, camera);
   window.go = { T, renderer, scene, camera, room, hero, rig, skin, moves, me, place, acting, view, play, strike, step, draw, info: renderer.info, set: (o) => Object.assign(view, o),

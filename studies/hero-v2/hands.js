@@ -4,7 +4,7 @@
 // The poses are worked out once and handed to the graphics card as morph targets, so closing is smooth and free.
 // Space: his left hand (+x), hanging, thumb towards his body (-x), palm at the back (-z). Units: 100 px of the sheet.
 import * as T from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ball, melt, mesh, rod } from '../hero/solid.js';
 import { edges } from '../hero/surface.js';
 
@@ -105,7 +105,7 @@ function digit([root, dir, back, long, knuckle, joint, [ra, rb]]) {
 const pose = (t, path = 0) => {
   const [pc, pr] = between(PALM, t, path),
     [wp, tilt] = between(WRIST, t, path);
-  return { t, path, digits: between(FINGER, t, path, 0.58).map(digit), pc, pr, palm: ball(...pc, ...pr), wrist: new T.Matrix4().compose(V(wp), new T.Quaternion().setFromEuler(new T.Euler(0, 0, tilt)), new T.Vector3(1, 1, 1)) };
+  return { t, path, digits: between(FINGER, t, path, 0.55).map(digit), pc, pr, palm: ball(...pc, ...pr), wrist: new T.Matrix4().compose(V(wp), new T.Quaternion().setFromEuler(new T.Euler(0, 0, tilt)), new T.Vector3(1, 1, 1)) };
 };
 
 // The skin of a pose as a field, seen from one point of the glove. What a point belongs to has its own skin; everything
@@ -168,7 +168,8 @@ function hull({ t, path, digits, pc, pr, wrist }) {
 const ROUND = [[0, -0.18, -0.09], [0.47, 0.465, 0.49]];
 
 // ---- the glove
-const CELL = 0.051, DEEP = 0;
+const SHUT = (o) => smooth(0.55, 0.66, o.t) * (o.path ? 0 : 1);
+const CELL = 0.053, EYE = [-0.4, -0.27, -0.18], SHELL = 0.945;
 function glove() {
   const open = pose(0),
     W0 = open.wrist,
@@ -298,14 +299,29 @@ function glove() {
     // Then the skin settles: it lies evenly on the whole shape, and only what is pressed together stays inside.
     const settle = smooth(0.1, 0.42, t), skin = hull(o);
     relax(X, 0.55, 3);
+    // The eye of the rolled forefinger, where tip, palm and web meet, is left alone and then calmed into one dimple.
+    const roll = smooth(0.55, 0.66, t), eye = V(EYE),
+      near = (a, b) => X.map((x) => roll * (1 - smooth(a, b, x.distanceTo(eye)))), calm = near(0.03, 0.085);
     if (settle) for (let k = 0; k < 13; k++) {
       if (k < 12) relax(X, 0.6, 1, null, true);
       X.forEach((x, i) => {
-        const much = settle * (1 - place[i].wrist) * (1 - place[i].bowl * (1 - full));
-        if (much > 0.01) { const [e, u, v, w] = skin(x, place[i]), m = (-max(-0.07, min(0.07, e)) * much * (1 - DEEP * smooth(0.05, 0.1, -e))) / max(0.3, u * u + v * v + w * w); x.x += u * m; x.y += v * m; x.z += w * m; }
+        const much = settle * (1 - calm[i]) * (1 - place[i].wrist) * (1 - place[i].bowl * (1 - full));
+        if (much > 0.01) { const [e, u, v, w] = skin(x, place[i]), m = (-max(-0.07, min(0.07, e)) * much) / max(0.3, u * u + v * v + w * w); x.x += u * m; x.y += v * m; x.z += w * m; }
       });
     }
     relax(X, 0.4, 1);
+    if (roll) relax(X, 0.9, 30, near(0.04, 0.095), true);
+    // The rolled forefinger gets a round tip of its own (below). The skin comes to its size first and then dives under it.
+    const shut = SHUT(o), to = new T.Vector3(), d0 = digits[0];
+    if (shut) X.forEach((x, i) => {
+      const { own, hold, s } = place[i];
+      if (own !== 0 || s < 0.32) return;
+      d0.near(x, max(0, min(0.9, s - 0.12)), 1);
+      const k = shut * smooth(0.3, 0.7, hold);
+      const a = d0.at(s), inside = smooth(0.05, -0.35, to.subVectors(x, d0.spot).normalize().dot(a.U));
+      to.multiplyScalar(a.r * (SHELL - 0.05 * smooth(0.62, 0.72, s) - 0.25 * max(inside, smooth(0.74, 0.86, s)))).add(d0.spot);
+      x.lerp(to, k * smooth(0.32, 0.62, s));
+    });
     return { X, free };
   };
   // Where the skin gets stretched in the fist (the web of the thumb) it needs more points: split those edges.
@@ -340,29 +356,38 @@ function glove() {
   }
   // The hem: a soft roll that lies under the pink ring and moves with the wrist.
   const hem = new T.TorusGeometry(0.262, 0.038, 7, 30).rotateX(PI / 2).translate(0, -0.052, 0),
-    // The eye of the rolled forefinger: a small core that closes the middle of the roll.
-    eye = mergeVertices(new T.IcosahedronGeometry(1, 2).deleteAttribute('uv').deleteAttribute('normal')),
     hn = hem.attributes.position.count,
-    en = eye.attributes.position.count,
-    all_ = n + hn + en,
-    index = [...keep, ...Array.from(hem.index.array, (v) => v + n), ...Array.from(eye.index.array, (v) => v + n + hn)];
+    // The rolled forefinger ends in a round tip of its own. It lies inside the finger until the hand closes.
+    TIP = [10, 14],
+    tip = new T.SphereGeometry(1, TIP[1], TIP[0]),
+    fn = tip.attributes.position.count,
+    index = [...keep, ...Array.from(hem.index.array, (v) => v + n), ...Array.from(tip.index.array, (v) => v + n + hn)];
   const finish = (o, before) => {
-    const made = shape(o, before), { X } = made, hg = hem.clone().applyMatrix4(o.wrist), g = new T.BufferGeometry(), a = new Float32Array(all_ * 3), d0 = o.digits[0], mid = d0.at(0.62), eg = eye.clone(), k = smooth(0.62, 1, o.t) * (o.path ? 0 : 1), er = 0.05;
-    eg.scale(er, er, er).translate(mid.p.x + d0.S.x * 0.022 * k - mid.U.x * 0.13 * k, mid.p.y - mid.U.y * 0.13 * k + 0.035 * k, mid.p.z - mid.U.z * 0.13 * k - 0.095 * k);
+    const made = shape(o, before), { X } = made, hg = hem.clone().applyMatrix4(o.wrist), g = new T.BufferGeometry(), a = new Float32Array((n + hn + fn) * 3);
     X.forEach((x, i) => x.toArray(a, i * 3));
     a.set(hg.attributes.position.array, n * 3);
-    a.set(eg.attributes.position.array, (n + hn) * 3);
+    const shut = SHUT(o), d0 = o.digits[0], q0 = new T.Vector3(), n0 = [];
+    for (let i = 0; i < fn; i++) {
+      // North is the end of the finger: a cap, then a sleeve down to s = .6.
+      const u = tip.attributes.position, up = u.getY(i), f = d0.at(up > 0 ? 1 : 1 + up * 0.42), flat = up > 0 ? sqrt(1 - up * up) : up < -0.99 ? 0 : 1, ang = Math.atan2(u.getZ(i), u.getX(i)), back = sin(ang), out = cos(ang);
+      const r0 = f.r * mix(0.7, SHELL - 0.1 * smooth(-0.7, -1, up), shut);
+      q0.copy(f.p).addScaledVector(d0.S, out * flat * r0).addScaledVector(f.U, back * flat * r0).addScaledVector(f.D, max(0, up) * r0).toArray(a, (n + hn + i) * 3);
+      n0.push(new T.Vector3().addScaledVector(d0.S, out * flat).addScaledVector(f.U, back * flat).addScaledVector(f.D, up > 0 ? up : 0).normalize());
+    }
     g.setAttribute('position', new T.BufferAttribute(a, 3));
     g.setIndex(index);
     g.computeVertexNormals();
     // A calmer light on it: normals of neighbours that look the same way are shared.
     const nrm = Array.from({ length: n }, (_, i) => new T.Vector3().fromBufferAttribute(g.attributes.normal, i));
     for (let k = 0; k < 2; k++) nrm.map((m, i) => { const v = m.clone(); for (const j of around[i]) v.addScaledVector(nrm[j], 0.8 * smooth(0.6, 0.95, m.dot(nrm[j]))); return v.normalize(); }).forEach((v, i) => nrm[i].copy(v));
+    // Around the seam of the round tip both skins get the same light: that of the finger.
+    if (shut) nrm.forEach((v, i) => { const { own, hold, s } = place[i], w = shut * smooth(0.45, 0.6, s) * smooth(0.3, 0.7, hold); if (own === 0 && w) { d0.near(X[i], max(0, min(0.9, s - 0.12)), 1); v.lerp(q0.subVectors(X[i], d0.spot).normalize(), w).normalize(); } });
     nrm.forEach((v, i) => g.attributes.normal.setXYZ(i, v.x, v.y, v.z));
     g.attributes.normal.array.set(hg.attributes.normal.array, n * 3);
+    n0.forEach((v, i) => g.attributes.normal.setXYZ(n + hn + i, v.x, v.y, v.z));
     // Shade in the folds: how much of the way out of the skin is taken by something else.
-    const c = new Float32Array(all_ * 3).fill(0.5), p = new T.Vector3(), nn = new T.Vector3(), y = new T.Vector3(), un = o.wrist.clone().invert(), l = new T.Vector3();
-    for (let i = 0; i < n + hn; i++) {
+    const c = new Float32Array((n + hn + fn) * 3).fill(1), p = new T.Vector3(), nn = new T.Vector3(), y = new T.Vector3(), un = o.wrist.clone().invert(), l = new T.Vector3();
+    for (let i = 0; i < n + hn + fn; i++) {
       p.fromBufferAttribute(g.attributes.position, i);
       nn.fromBufferAttribute(g.attributes.normal, i);
       // The bowl of the open palm is a hollow, not a fold.
@@ -444,9 +469,9 @@ function cuff() {
     [0.27, 0.078], [R - 0.004, 0.078, 0.016], [R - 0.004, 0.105, 0.004], [R - 0.016, 0.109], [R - 0.016, 0.116], [R - 0.004, 0.121, 0.005], [R + 0.006, 0.1665, 0.17],
     [R - 0.004, 0.212, 0.005], [R - 0.016, 0.217], [R - 0.016, 0.224], [R + 0.004, 0.23, 0.007], [R + 0.004, 0.286, 0.021],
     [0.281, 0.286, 0.013], [0.262, 0.262, 0.006], [0.262, 0.196, 0.006], [0.226, 0.19, 0.005], [0.226, 0.16],
-  ], 48, 2));
+  ], 44, 2));
   const hub = turned([[0.23, 0.165], [0.17, 0.165, 0.01], [0.16, 0.178, 0.006], [0.1, 0.178, 0.01], [0.09, 0.166], [0, 0.166]], 24, 1),
-    pink = new T.TorusGeometry(0.302, 0.056, 12, 44).rotateX(PI / 2).translate(0, 0.012, 0),
+    pink = new T.TorusGeometry(0.302, 0.056, 12, 40).rotateX(PI / 2).translate(0, 0.012, 0),
     heads = [], holes = [hub, turned([[0.283, 0.03], [0.283, 0.085]], 24)];
   for (const a of SCREWS) {
     const m = new T.Matrix4().compose(new T.Vector3(sin(a) * (R - 0.001), 0.1665, cos(a) * (R - 0.001)), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(sin(a), 0, cos(a))), new T.Vector3(1, 1, 1));

@@ -13,6 +13,7 @@ canvas:active{cursor:grabbing}
 #ui{position:fixed;inset:0;pointer-events:none;opacity:0}
 .ready #ui{opacity:1}
 button,select,input{pointer-events:auto;font:inherit;color:inherit}
+select{appearance:auto}
 button,select{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:#17161b;box-shadow:inset 0 1px 0 #ffffff2e,0 3px 0 #0007;touch-action:manipulation;cursor:pointer}
 button:hover,select:hover{background:#2a2830}
 button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff2e,0 1px 0 #0007}
@@ -20,11 +21,16 @@ button[aria-pressed=true]{background:#d3127c}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #bar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 10px}
 #top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px}
+#top select{box-shadow:none;min-height:40px;background:none}#top option{background:#17161b}
 #top label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 15px;border-radius:22px;background:#17161b;box-shadow:inset 0 1px 0 #ffffff2e,0 3px 0 #0007;pointer-events:auto}
 input[type=color]{width:34px;height:30px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
 #touch{display:none}
+.play #bar button:not(#play){display:none}
+@media (max-width:600px){#top{font-size:13px;gap:6px}#top label{padding:0 6px 0 11px;gap:4px}#top select{padding:0 6px}.play #top{display:none}}
 .play #touch{display:block}
-@media (hover:hover) and (pointer:fine){.play #touch{display:none}}
+@media (hover:hover) and (pointer:fine){.play #touch{display:none}
+.play #bar button:not(#play){display:none}
+@media (max-width:600px){#top{font-size:13px;gap:6px}#top label{padding:0 6px 0 11px;gap:4px}#top select{padding:0 6px}.play #top{display:none}}}
 #stick{position:absolute;left:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:#17161b99;pointer-events:auto;touch-action:none}
 #nub{position:absolute;inset:36px;border-radius:50%;background:#d3127c;box-shadow:inset 0 2px 0 #ffffff55}
 #acts{position:absolute;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));display:grid;gap:10px}

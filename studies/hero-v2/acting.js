@@ -12,8 +12,8 @@
 //   acting.idle(dt);                            the turntable: ticks and poses him where the root stands, no `me` needed
 //   acting.fidget('box'); acting.FIDGETS        play one now (idle only)
 //   acting.still('sheet'|'sceneA'|'sceneB'|'sceneD'); acting.still(null)     hold a picture's pose, or let go of it
-//   acting.eye = yaw                            where the camera is, around y in the world: he plays to it a little
 //   acting.kick(up, along, across)              shake him, in rig units per second
+//   rig.horn gets stream, flare and charge (0..1) written to it by pose(); hand them to the horn's own tick
 //   acting.S                                    what can be read: stretch, sway, feet, stream, flare, seams
 import * as T from 'three';
 
@@ -54,6 +54,7 @@ const TURNS = new Set('rx ry rz'.split(' ').map((n) => AT[n]));
 const B = [0, 1].map((i) => ({ x: 'fx' + i, y: 'fy' + i, z: 'fz' + i, p: 'fp' + i, t: 'ft' + i, r: 'fr' + i })),
   M = [0, 1].map((i) => ({ x: 'mx' + i, y: 'my' + i, z: 'mz' + i, roll: 'mr' + i, flex: 'mf' + i, splay: 'ms' + i, ap: 'ap' + i, at: 'at' + i, aw: 'aw' + i, big: 'mg' + i, shut: 'mk' + i }));
 
+const CLOCKS = ['tAct', 'tAir', 'tFling', 'tLand', 'tUp', 'tClap', 'tCaught', 'tHeld', 'tCharge', 'tPunch', 'tBlink'];
 // A damped spring with nothing to do but come back to zero, or to `to`.
 class Loose {
   constructor(w, z) { this.w = w; this.z = z; this.x = this.v = 0; }
@@ -94,7 +95,7 @@ export function makeActing(rig, calm = false) {
   // ---- what he remembers
   const mem = {
     clock: 0, first: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, rate: 0, act: '', air: false, held: false, away: [false, false],
-    tAct: 9, tAir: 9, tLand: 9, tUp: 9, tClap: 9, tCaught: 9, clap: 0, caught: 0, wasUp: 9, sub: '', tHeld: 9, tStop: 9, tCharge: 9, tHome: [9, 9], tPunch: 9, punch: 0, impact: 0, fall: 0, charge: 0,
+    tAct: 9, tAir: 9, tLand: 9, tUp: 9, tClap: 9, tCaught: 9, clap: 0, caught: 0, wasUp: 9, sub: '', tHeld: 9, tCharge: 9, tFling: 9, tPunch: 9, punch: 0, impact: 0, fall: 0, charge: 0,
     speed: 0, along: 0, across: 0, svx: 0, svz: 0, surge: 0, sway: 0, step: 0, omega: 12, pace: 0, skid: 0, blink: 2, tBlink: 9, twice: false,
   };
   const L = {
@@ -142,8 +143,9 @@ export function makeActing(rig, calm = false) {
     const k = mem.step, sn = sin(k), cs = cos(k), p = ((k % PI) + PI) % PI / PI;
     // Contact at p = 0. The knees give right after it, then he floats to the next.
     const down = beat(p + (p > 0.7 ? -1 : 0), -0.12, 0.13, 0.2, 0.48), up = beat(p, 0.42, 0.68, 0.76, 1.04);
-    P.py += (0.13 * up - 0.13 * down) * w;
-    P.sq += (0.1 * up - 0.17 * beat(p + (p > 0.75 ? -1 : 0), -0.04, 0.2, 0.28, 0.6)) * w;
+    // The head is heavy: it comes down after the bowl does and is still sinking when the bowl goes up again, which shuts the coil.
+    P.py += (0.11 * up - 0.12 * down) * w;
+    P.sq += (0.07 * beat(p + (p < 0.4 ? 1 : 0), 0.8, 1.02, 1.08, 1.3) - 0.15 * beat(p, 0.1, 0.36, 0.44, 0.78)) * w;
     P.lean += 0.26 * w; P.hdz += 0.02 * w;
     P.hx -= (0.16 - 0.05 * down) * w;
     // The bowl turns with the leading boot, the chest of hands against it, and the head stays on the road.
@@ -223,7 +225,7 @@ export function makeActing(rig, calm = false) {
     }
     P.stream += 0.55 * abs(ahead) + 0.25 * rise; P.flare += 0.4;
     // Let go of a hook, or kicked off somebody: chest first, everything else is thrown open behind it.
-    const f = mem.sub === 'fling' ? beat(mem.tFling ?? 9, -0.02, 0.09, 0.22, 0.6) : 0;
+    const f = mem.sub === 'fling' ? beat(mem.tFling, -0.02, 0.09, 0.22, 0.6) : 0;
     if (f > 0) {
       P.lean -= 0.34 * f; P.hx -= 0.2 * f; P.sq += 0.24 * f; P.pz += 0.1 * f;
       boot(0, f, 0.55, 0.1, -0.7, 1.15, 0.2); boot(1, f, 0.55, 0.3, -0.5, 1.0, 0.2); hand(0, f, 1.55, 2.5, -0.5, 0.05, 0, 0.6); hand(1, f, 1.55, 2.7, -0.4, 0.05, 0, 0.6);
@@ -248,8 +250,8 @@ export function makeActing(rig, calm = false) {
   function punching(me) {
     const p = me.punch;
     if (!p && mem.tPunch > 0.6) return;
-    const t = mem.tPunch, s = mem.punch, twin = !s, power = mem.power ?? 0, big = 1 + 0.45 * power, still = me.air ? 0 : 1 - mem.pace,
-      load = beat(t, -0.03, 0.02, 0.03, 0.09), hit = beat(t, 0.015, 0.075, 0.13, 0.36), back = beat(t, 0.24, 0.36, 0.4, 0.68);
+    const t = mem.tPunch, s = mem.punch, twin = !s, power = mem.power ?? 0, big = (1 + 0.45 * power) * (1 - 0.45 * mem.pace), still = me.air ? 0 : 1 - mem.pace,
+      load = beat(t, -0.03, 0.02, 0.03, 0.09), hit = beat(t, 0.0, 0.09, 0.14, 0.38), back = beat(t, 0.24, 0.36, 0.4, 0.68);
     P.sq += 0.3 * hit * big - 0.08 * load - 0.1 * back;
     P.hdz += 0.36 * hit * big - 0.16 * back;
     P.pz += 0.36 * hit * big - 0.12 * load - 0.14 * back;
@@ -420,16 +422,16 @@ export function makeActing(rig, calm = false) {
       boot(1, k, 0.5, 0, 0.36, 0, 0.1); boot(0, k, 0.56, 0, -0.3, 0.12, 0.35);
       P.py += (0.035 * hop * quiet - 0.05 - 0.14 * dip + 0.05 * upper) * k; P.sq += (-0.05 - 0.12 * dip + 0.25 * upper + 0.08 * cross) * k; P.lean += (0.1 + 0.1 * jab + 0.2 * cross + 0.14 * dip - 0.16 * upper) * k; P.hx += (0.05 - 0.24 * upper) * k;
       P.twist += (-0.25 - 0.22 * jab + 0.95 * cross - 0.3 * dip + 0.5 * upper) * k; P.hy += (0.22 + 0.2 * jab - 0.8 * cross + 0.25 * dip - 0.42 * upper) * k; P.hdz += (0.06 * jab + 0.14 * cross) * k;
-      hand(1, k, 0.78, 1.95 + 0.04 * hop, 0.95, 1, 0.9, 0.5); hand(0, k, 0.74, 1.8 - 0.04 * hop, 0.62, 1, 0.9, 0.5);
-      hand(1, jab * k, 0.32, 1.9, 2.0, 1, 0.2); hand(0, cross * k, 0.1, 1.95, 2.35, 1, 0.1); hand(0, dip * k, 1.0, 0.85, 0.1, 1, 0.8);
-      hand(0, upper * k, 0.42, 2.95, 1.15, 1, 0); point(0, upper * k, PI * 0.95, 0.1); P[M[0].roll] += PI * 0.9 * upper * k;
+      hand(1, k, 0.98, 1.62 + 0.04 * hop, 1.0, 1, 0.9, 0.5); hand(0, k, 0.98, 1.5 - 0.04 * hop, 0.6, 1, 0.9, 0.5);
+      hand(1, jab * k, 0.5, 1.75, 2.2, 1, 0.2); hand(0, cross * k, 0.3, 1.8, 2.5, 1, 0.1); hand(0, dip * k, 1.0, 0.85, 0.1, 1, 0.8);
+      hand(0, upper * k, 0.9, 3.15, 0.95, 1, 0); point(0, upper * k, PI * 0.95, 0.1); P[M[0].roll] += PI * 0.9 * upper * k;
       P[M[0].big] += 0.16 * (cross + upper) * k; P.flare += 0.6 * (cross + upper) * k;
       if (now(t, 1.46)) kick(0, 1.6, 0); if (now(t, 2.32)) kick(3.5, 0, 0);
     }],
     // Fist in palm, neck to one side, to the other.
     knuckles: [2.6, (t) => {
       const k = beat(t, 0, 0.28, 2.0, 2.4), a = beat(t, 0.45, 0.53, 0.62, 0.8), b = beat(t, 1.15, 1.23, 1.32, 1.5), s = a + b;
-      hand(0, k, 0.3 - 0.07 * s, 1.62, 1.28, 1, 0.3); point(0, k, 1.5, 1.15); hand(1, k, 0.33 - 0.07 * s, 1.62, 1.3, 0.3, 1.2); point(1, k, 1.45, 1.05);
+      hand(0, k, 0.34 - 0.07 * s, 1.34, 1.22, 1, 0.3); point(0, k, 1.4, 1.15); hand(1, k, 0.37 - 0.07 * s, 1.34, 1.24, 0.3, 1.2); point(1, k, 1.45, 1.05);
       P.hz += k * (0.3 * beat(t, 0.4, 0.55, 0.85, 1.05) - 0.3 * beat(t, 1.1, 1.25, 1.55, 1.8)); P.sq -= 0.07 * s; P.lean += 0.04 * k; P.hx += 0.05 * k; P.lid += 0.25 * k; P.px += 0.03 * (a - b);
       mood('fierce', k); if (now(t, 0.5) || now(t, 1.2)) kick(1.6, 0, 0);
     }],
@@ -437,10 +439,10 @@ export function makeActing(rig, calm = false) {
     polish: [4.2, (t) => {
       const k = beat(t, 0, 0.35, 3.5, 4.0), rub = beat(t, 0.4, 0.55, 1.75, 1.95), show = beat(t, 1.9, 2.2, 3.3, 3.7), r = sin(t * 19) * rub * quiet;
       // His left arm lies across him, cuff up; the right hand works on it.
-      hand(1, k, 0.42, 1.5, 1.25, 0.75, 0.3); point(1, k, 0.95, 0.75);
-      hand(0, k * rub, 0.12 + 0.12 * r, 2.0 + 0.05 * r, 1.42, 0.55, 0.1); point(0, k * rub, 1.0, 0.8);
+      hand(1, k, 0.4, 1.12, 1.2, 0.75, 0.3); point(1, k, 0.85, 0.75);
+      hand(0, k * rub, 0.16 + 0.14 * r, 1.55 + 0.05 * r, 1.36, 0.55, 0.1); point(0, k * rub, 1.0, 0.8);
       P.hx += 0.22 * k * (1 - show); P.hy += 0.12 * k; P.gy -= 0.8 * k * (1 - show); P.gx += 0.3 * k; P.roll += 0.03 * r; P.hdz += 0.05 * k;
-      hand(1, show, 1.05, 2.35, 0.95, 1, 0.9 + 0.35 * sin(t * 3.2) * quiet); point(1, show, PI * 0.86, 0.1);
+      hand(1, show, 1.5, 2.25, 0.75, 1, 0.9 + 0.35 * sin(t * 3.2) * quiet); point(1, show, PI * 0.86, 0.1);
       hand(0, show, 0.92, 1.35, 0.3, 0.9, 0.4); P.hy += 0.3 * show; P.hz -= 0.14 * show; P.hx -= 0.06 * show; P.gx += 0.4 * show; P.gy += 0.2 * show; P.lean -= 0.08 * show; P.sq += 0.05 * show;
       mood('grin', show); P.flare += 0.4 * show;
     }],
@@ -518,8 +520,7 @@ export function makeActing(rig, calm = false) {
     // In a hit stop his clocks stand still and only what hangs loose goes on.
     if (frozen) return { seam: false, jumped: false };
     m.clock += dt;
-    for (const k of ['tAct', 'tAir', 'tLand', 'tUp', 'tClap', 'tCaught', 'tHeld', 'tStop', 'tCharge', 'tPunch', 'tBlink']) m[k] += dt;
-    m.tHome[0] += dt; m.tHome[1] += dt;
+    for (const k of CLOCKS) m[k] += dt;
     const x = me.x ?? 0, y = me.y ?? 0, z = me.z ?? 0, yaw = me.turn ?? 0, vx = me.vx ?? 0, vy = me.vy ?? 0, vz = me.vz ?? 0,
       dx = x - m.x, dy = y - m.y, dz = z - m.z, jumped = m.first || hypot(dx, dy, dz) > 2.5;
     let seam = false;
@@ -551,7 +552,6 @@ export function makeActing(rig, calm = false) {
     const act = kind(me), air_ = !!me.air;
     if (act !== m.act) { m.act = act; m.tAct = 0;  seam = true; m.swingRate = 0; }
     if ((me.act ?? '') !== m.sub) { if (/press|fling/.test(me.act)) { m.tFling = 0; seam = true; } m.sub = me.act ?? ''; }
-    m.tFling = (m.tFling ?? 9) + dt;
     // The swing runs along its own line. He may face the other way.
     if (me.hook) { const h = me.hook, way = cos(wrap(atan2(h.dx ?? 0, h.dz ?? 1) - yaw)); m.angle = (h.angle ?? 0) * way; m.swingRate = (h.w ?? 0) * way; m.taut = h.taut ?? 0.5; }
     if (air_ && !m.air) { m.tAir = 0; seam = true; m.fall = 0; }
@@ -790,7 +790,6 @@ export function makeActing(rig, calm = false) {
       f.oq.copy(f.q); f.k = 1;
       if (home) {
         // Caught: he takes the knock.
-        mem.tHome[i] = 0;
         const z_ = clamp(f.vz, -40, 40), y_ = clamp(f.vy, -30, 30);
         if (mem.act === 'ground' || mem.act === 'air') { kick(0.06 * y_ * quiet, 0.085 * z_ * quiet, 0.03 * f.vx * quiet); L.tz.v += 0.06 * z_ * quiet; }
       }
@@ -878,8 +877,8 @@ HOLD.sceneA = ({ P, boot, hand, mood }) => {
 // The flying kick with the giant fist: one long diagonal from the back boot to the knuckles.
 HOLD.sceneB = ({ P, boot, hand, point, mood }) => {
   P.lean = 0.42; P.hdz = 0.1; P.sq = 0.42; P.hx = -0.36; P.twist = -0.3; P.hy = 0.0; P.hz = 0.08; P.py = 0.65; P.pz = -0.15;
-  boot(0, 1, 0.44, 0.34, 1.05, -0.95, 0); boot(1, 1, 0.0, 1.2, -1.15, 1.45, 0);
-  hand(1, 1, 0.85, 2.58, 2.2, 1, 0.2); point(1, 1, 1.6, 0.05); hand(0, 1, 1.1, 2.55, -1.0, 1, 0.2); point(0, 1, -0.8, 0);
+  boot(0, 1, 0.5, 0.36, 1.35, -0.95, 0); boot(1, 1, 0.0, 1.2, -1.15, 1.45, 0);
+  hand(1, 1, 0.9, 2.6, 2.4, 1, 0.2); point(1, 1, 1.6, 0.05); hand(0, 1, 1.1, 2.55, -1.0, 1, 0.2); point(0, 1, -0.8, 0);
   P.mg1 = 1.85; P.stream = 0.12; P.flare = 0.8; mood('grin', 1);
 };
 // Ready: planted, fists low, chin out at the fortress.
