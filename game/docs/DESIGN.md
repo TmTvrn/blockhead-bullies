@@ -71,8 +71,8 @@ For every shape, five questions: what can be shown, what is divided, what change
 
 - **Title.** The logo, Pip, and the places to play. Whatever is not a place (watching, sound) is a round sticker in the bottom right corner, the same on every page.
 - **Menus.** `print/columnPlan.js` knows how high a column is, so a page can leave room for it. Pictures stand beside words wherever a child has to choose.
-- **Pause.** Go on is first and largest. The five moves are one group on one base line.
-- **Results.** One word, one letter, three figures with equal gaps on one base line, everybody who came home, then what next.
+- **Pause.** Go on is first and largest. The five moves are one group on one base line. Where friends are missing, how many and where sit at the foot of his half.
+- **Results.** One word, one letter, three figures with equal gaps on one base line, everybody who came home, then what next. Falls are told beside hits.
 - **Practice.** The wall of faces in straight rows, one of them huge, one button that says go.
 - **While you play.** The fight has the screen. Corners only, and only what helps now. Pip's things top left, what he has gathered top right, the thumbs at the bottom, the bully's bar where no thumb and no fight is.
 - **Cards.** One name, one face, gone in two seconds. Never over a button.

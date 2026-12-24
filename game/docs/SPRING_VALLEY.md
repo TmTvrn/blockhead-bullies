@@ -74,7 +74,7 @@ Thirteen and a King. [The roster](../../ROSTER.md) has them all. What they share
 
 - **One obvious feature** says what each one does.
 - **They enjoy it.** They point and laugh when Pip is hurt. A laughing bully is wide open.
-- **Every blow is announced**, never less than 0.6 seconds ahead. Ink teeth close on yellow. Red means he can no longer change his mind.
+- **Every blow is announced**, never less than 0.6 seconds ahead. Ink teeth close on yellow. Red means he can no longer change his mind. Where a clap works, a second row of teeth meets the first as the blow lands.
 - **They learn.** Each has a second trick when he comes back.
 - **They are clumsy with each other.** A charge, a slam or a flying bully knocks down whoever is in the way.
 - **They were busy before Pip came.** Every scene with a Hum is a small play with a beginning, a twist and an end, and the Hum always wins a round.

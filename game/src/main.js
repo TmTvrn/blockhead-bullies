@@ -93,6 +93,7 @@ function makeScreens() {
     frontStill = reduceQuery.matches;
     front = makeFront($('front'), { renderer: device.renderer, reduce: frontStill, play: blip, modes: MODES, order: ORDER, best, onStart: enter, onSound: sound });
     front.muted(muted);
+    $('front').append(Object.assign(tag('p', BUILD), { className: 'build' }));
   }
 }
 function makePlayScreen() {
@@ -227,7 +228,6 @@ function step(now) {
 makeScreens();
 makePlayScreen();
 sound(!muted);
-$('front').append(Object.assign(tag('p', BUILD), { className: 'build' }));
 home();
 const params = new URLSearchParams(location.search);
 const asked = params.has('watch') || params.has('trailer') ? 'valley' : ORDER.find((id) => params.has(id));
