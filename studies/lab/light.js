@@ -43,18 +43,18 @@ export const lampLit = (s, { rim = 1, lime = 1, thin = 3 } = {}) => {
   );
 };
 // Polished steel, warm and dark, as the picture paints it: a pale roof, a black band, brown below, and lime at the foot.
-export const chrome = (s, tint = 'vec3(1.,.93,.92)') => {
+export const chrome = (s, tint = 'vec3(1.,.93,.92)', green = 1, extra = '') => {
   s.fragmentShader = LIGHT + s.fragmentShader.replace(
     'outgoingLight=haze(outgoingLight);',
     `{vec3 nw_=normalize(inverseTransformDirection(normal,viewMatrix)),ve_=normalize(cameraPosition-vWorld),r=reflect(-ve_,nw_);
     float y=r.y+.08*sin(atan(r.x,-r.z)*5.),side=.5+.5*sin(atan(r.x,-r.z)*3.+.8);
     vec3 c=mix(vec3(.16,.115,.115),vec3(.035,.03,.04),smoothstep(-.35,.05,y));
     c=mix(c,vec3(.60,.52,.56),smoothstep(.10,.42,y)*(1.-.75*smoothstep(.50,.85,y))*mix(.45,1.15,side));
-    c=mix(c,vec3(.46,.50,.04),smoothstep(-.35,-.80,y)*smoothstep(-.45,-.85,nw_.y)*.9);
+    c=mix(c,vec3(.46,.50,.04),smoothstep(-.35,-.80,y)*smoothstep(-.45,-.85,nw_.y)*${n(0.9 * green)});
     c+=vec3(.85,.88,1.1)*(win_(r,normalize(vec3(-.42,.50,.76)),.12,.26)*1.2+win_(r,normalize(vec3(.62,.38,.69)),.07,.30)*.7);
     c+=vec3(.9,.92,1.35)*(lampRim(vWorld,nw_,ve_,2.6)*1.3+smoothstep(.82,.98,dot(r,normalize(LAMP-vWorld)))*.7);
-    c+=LIME*limeOn(vWorld,nw_)*.35+vec3(.55,.62,.05)*pow(1.-clamp(dot(nw_,ve_),0.,1.),2.)*smoothstep(-.3,-.85,nw_.y)*.5;
-    outgoingLight=c*${tint};}
+    c+=${n(green)}*(LIME*limeOn(vWorld,nw_)*.35+vec3(.55,.62,.05)*pow(1.-clamp(dot(nw_,ve_),0.,1.),2.)*smoothstep(-.3,-.85,nw_.y)*.5);
+    ${extra}outgoingLight=c*${tint};}
     outgoingLight=haze(outgoingLight);`,
   );
 };

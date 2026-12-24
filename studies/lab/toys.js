@@ -7,6 +7,7 @@ import { HOMES, ray } from './place.js';
 
 const { sin, cos, PI, sqrt, max } = Math;
 const { red, blue, yellow, black, dark, steel, paper } = TOY;
+const wetBlue = paint('#0d3350', 0, 0.2); // boots that stand in slime
 export const SAW = { size: 1, turn: 0.2 };
 export const BOMB = { size: 0.79, turn: -0.6 };
 // Part: the point of it that lands on a pixel at a distance, where its top looks, where its front looks.
@@ -71,7 +72,7 @@ export function saw() {
     return [...front, ...front.map((p) => c.clone().multiplyScalar(2).sub(p))];
   };
   block([...stone(240, 531, 15.0, 0.92, [[177.5, 541], [215, 555.5], [268, 552], [305, 521]]), ...stone(236, 585, 14.9, 1.04, [[159.5, 581], [209, 600.5], [278, 596], [313, 588]])], { paint: red, bevel: 0.022 });
-  block([...stone(236, 585.6, 14.9, 1.04, [[159.5, 581.6], [209, 601], [278, 596.6], [313, 588.6]]), ...stone(238, 612, 14.9, 0.88, [[176, 610], [216, 624], [272, 621], [302, 608]]), ...stone(241, 634, 14.9, 0.55, [[200, 633], [226, 642.5], [262, 642], [287, 628]])], { paint: red, bevel: 0.012 });
+  block([...stone(236, 585.6, 14.9, 1.04, [[159.5, 581.6], [209, 601], [278, 596.6], [313, 588.6]]), ...stone(238, 612, 14.9, 0.88, [[176, 610], [216, 624], [272, 621], [302, 608]]), ...stone(241, 634, 14.9, 0.55, [[200, 633], [226, 642.5], [262, 642], [287, 628]])], { paint: paint('#93260e'), bevel: 0.012 });
   disc([243, 541, 14.95], [-0.12, 1, 0.12], 0.56, 0.34, { paint: dark });
 
   // ---- head
@@ -123,13 +124,13 @@ export function saw() {
   on('legL');
   block(pts(z([[245, 838], [292, 806], [352, 855], [393, 878], [335, 938], [320, 905]]).flatMap(([x, y]) => [[x, y, 14.45], [x + 3, y - 6, 15]])), { paint: red });
   on('footL');
-  block(pts(z([[140, 890], [195, 850], [243, 848], [310, 905], [353, 945], [290, 1048], [165, 1050], [100, 960]]).flatMap(([x, y], i) => [[x, y, 14.35 + 0.06 * (i % 2)], [x + (225 - x) * 0.12, y + (950 - y) * 0.12 - 8, 15.1]])), { paint: blue, bevel: 0.05 });
-  const toe = (px, d, rx, ry, rz) => t.turned(Array.from({ length: 9 }, (_, i) => [cos(((i / 8) * PI) / 2), sin(((i / 8) * PI) / 2)]), 24, { paint: blue, at: new T.Matrix4().compose(P(...px, d), new T.Quaternion(), V(rx, ry, rz)) });
+  block(pts(z([[140, 890], [195, 850], [243, 848], [310, 905], [353, 945], [290, 1048], [165, 1050], [100, 960]]).flatMap(([x, y], i) => [[x, y, 14.35 + 0.06 * (i % 2)], [x + (225 - x) * 0.12, y + (950 - y) * 0.12 - 8, 15.1]])), { paint: wetBlue, bevel: 0.05 });
+  const toe = (px, d, rx, ry, rz) => t.turned(Array.from({ length: 9 }, (_, i) => [cos(((i / 8) * PI) / 2), sin(((i / 8) * PI) / 2)]), 24, { paint: wetBlue, at: new T.Matrix4().compose(P(...px, d), new T.Quaternion(), V(rx, ry, rz)) });
   toe([z([[132, 985]])[0][0], 690], 14.1, 0.36, 0.66, 0.5);
   on('legR');
   block(pts(z([[488, 893], [512, 962], [585, 962], [655, 938], [632, 855], [560, 880]]).flatMap(([x, y]) => [[x, y, 14.3], [x, y - 6, 14.95]])), { paint: red });
   on('footR');
-  block(pts(z([[492, 960], [500, 945], [575, 975], [688, 920], [712, 1090], [575, 1095], [470, 1040]]).flatMap(([x, y], i) => [[x, y, 13.95 + 0.12 * (i % 2)], [x, y - 10, 14.8]])), { paint: blue, bevel: 0.05 });
+  block(pts(z([[492, 960], [500, 945], [575, 975], [688, 920], [712, 1090], [575, 1095], [470, 1040]]).flatMap(([x, y], i) => [[x, y, 13.95 + 0.12 * (i % 2)], [x, y - 10, 14.8]])), { paint: wetBlue, bevel: 0.05 });
   on('key');
   windKey(t, 0, 2.12, -0.95, 0.62, 0.35);
   return { t, rest, id, tall: 5.13, wide: 1.5, chest: 2 };
@@ -145,8 +146,50 @@ export function bomb() {
       const u = (x - c[0]) / R, v = (y - c[1]) / R, p = P(x, y, c[2] - (R / 1100) * c[2] * sqrt(max(0, 1 - u * u - v * v))).sub(C).multiplyScalar(k).add(C);
       return [p, p.clone().sub(C).applyAxisAngle(axis, PI * 0.5).add(C), p.clone().sub(C).applyAxisAngle(axis, PI).add(C), p.clone().sub(C).applyAxisAngle(axis, -PI * 0.5).add(C)];
     }).filter((p, i, all) => i % 4 === 0 || (p.clone().sub(C).z < 0.35 && !all.some((q, j) => j < i && j % 4 === 0 && q.distanceTo(p) < 0.35)));
-  block(round([[183, 330], [255, 352], [660, 508], [755, 540], [909, 682], [240, 293], [345, 283], [447, 238], [580, 300], [738, 362], [886, 520]]), { paint: red, bevel: 0.024, flat: 0.95 });
-  block(round([[167, 340], [250, 366], [652, 532], [741, 572], [912, 706], [78, 435], [27, 577], [62, 762], [110, 745], [287, 783], [445, 838], [460, 912], [645, 810], [695, 690], [750, 890], [880, 850], [800, 945], [690, 1022], [620, 1040], [572, 985], [310, 985], [230, 945], [606, 647], [708, 692], [655, 808], [518, 907], [776, 885], [141, 712], [838, 726]]), { paint: red, bevel: 0.02, flat: 0.965 });
+  const RED = paint('#dc1a34'), under = paint('#4a0710'), olive = paint('#6e3004', 0, 0.2), low = paint('#b8151c');
+  block(round([[183, 330], [255, 352], [660, 508], [755, 540], [909, 682], [240, 293], [345, 283], [447, 238], [580, 300], [738, 362], [886, 520]], 0.97), { paint: under, bevel: 0.024, flat: 0.95 });
+  block(round([[167, 340], [250, 366], [652, 532], [741, 572], [912, 706], [78, 435], [27, 577], [62, 762], [110, 745], [287, 783], [445, 838], [460, 912], [645, 810], [695, 690], [750, 890], [880, 850], [800, 945], [690, 1022], [620, 1040], [572, 985], [310, 985], [230, 945], [606, 647], [708, 692], [655, 808], [518, 907], [776, 885], [141, 712], [838, 726]], 0.9), { paint: under, bevel: 0.02, flat: 0.965 });
+  // His plates, one by one as the picture shows them: corners in pixels, set on the ball, every plate flat with a worn edge.
+  const seat = ([x, y], k = 1) => {
+    const u = (x - c[0]) / R, v = (y - c[1]) / R, w = 1 - u * u - v * v;
+    return P(x, y, c[2] - (R / 1100) * c[2] * sqrt(max(0.0, w))).sub(C).multiplyScalar(k).add(C);
+  };
+  const panel = (list, p) => {
+    const q = list.map((e) => seat(e)), mid = q.reduce((s, e) => s.add(e), V()).divideScalar(q.length), n = V();
+    q.forEach((e, i) => n.add(V().subVectors(e, mid).cross(V().subVectors(q[(i + 1) % q.length], mid))));
+    n.normalize();
+    if (n.dot(V().subVectors(mid, C)) < 0) n.negate();
+    const o = { paint: p }, ring = (gap, up, tilt, edge) => q.map((e, i) => {
+      const a = q[(i + q.length - 1) % q.length], b = q[(i + 1) % q.length], u = V().subVectors(a, e).normalize(), w = V().subVectors(b, e).normalize(), s = V().addVectors(u, w), l = max(0.35, V().crossVectors(u, w).length());
+      return t.put(e.clone().addScaledVector(s, gap / l).addScaledVector(n, up), V().subVectors(e, mid).normalize().multiplyScalar(tilt).add(n).normalize(), o, edge);
+    });
+    const rings = [ring(0.008, -0.05, 1.4, 0.4), ring(0.012, 0.012, 0.55, 1), ring(0.036, 0.022, 0.14, 0.15)], L = q.length,
+      face = (a, b, d) => { const f = V().subVectors(q[1], q[0]).cross(V().subVectors(q[2], q[0])).dot(n) > 0; f ? t.tri(a, b, d) : t.tri(a, d, b); };
+    for (let r = 0; r < 2; r++) for (let i = 0; i < L; i++) { const j = (i + 1) % L; face(rings[r][i], rings[r][j], rings[r + 1][j]); face(rings[r][i], rings[r + 1][j], rings[r + 1][i]); }
+    for (let i = 2; i < L; i++) face(rings[2][0], rings[2][i - 1], rings[2][i]);
+  };
+  for (const [p, list] of [
+    [RED, [[960, 473], [975, 466], [1003, 458], [1044, 477], [1031, 494], [1000, 484]]],
+    [RED, [[1044, 477], [1093, 497], [1100, 518], [1066, 510], [1031, 494]]],
+    [RED, [[1066, 510], [1100, 518], [1097, 551], [1066, 540]]],
+    [RED, [[1090, 492], [1117, 512], [1143, 547], [1099, 521]]],
+    [RED, [[1100, 518], [1138, 547], [1146, 594], [1097, 551]]],
+    [RED, [[920, 486], [938, 476], [975, 470], [965, 500], [941, 493]]],
+    [RED, [[1062, 551], [1093, 562], [1079, 599], [1046, 588]]],
+    [RED, [[1046, 588], [1079, 599], [1055, 634], [1020, 622]]],
+    [RED, [[1020, 622], [1055, 634], [1022, 662], [1003, 645], [1005, 632]]],
+    [low, [[1093, 562], [1125, 586], [1115, 628], [1097, 660], [1062, 637], [1079, 599]]],
+    [low, [[1125, 586], [1147, 604], [1146, 627], [1138, 652], [1119, 674], [1097, 660], [1115, 628]]],
+    [olive, [[1062, 637], [1097, 660], [1072, 690], [1042, 676], [1022, 662]]],
+    [olive, [[1097, 660], [1119, 674], [1086, 700], [1060, 706], [1035, 702], [1042, 676], [1072, 690]]],
+    [RED, [[905, 602], [955, 623], [948, 645], [926, 637], [903, 625]]],
+    [RED, [[955, 623], [1003, 645], [1006, 667], [948, 645]]],
+    [low, [[926, 637], [948, 645], [962, 687], [934, 676], [915, 650]]],
+    [low, [[948, 645], [1006, 667], [1022, 662], [1042, 676], [1035, 702], [1005, 702], [962, 687]]],
+    [RED, [[916, 489], [939, 498], [917, 530], [890, 518]]],
+    [RED, [[890, 518], [917, 530], [896, 572], [873, 562]]],
+    [RED, [[873, 562], [896, 572], [905, 602], [903, 625], [884, 622], [875, 592]]],
+  ]) panel(list, p);
   // The dark gap between the shells.
   block(round([[183, 320], [255, 342], [660, 498], [755, 530], [905, 672], [167, 350], [250, 376], [652, 542], [741, 582], [905, 716]], 0.99), { paint: dark, bevel: 0.01 });
   disc([1067, 482, 14.72], [0.47, 0.79, -0.35], 0.27, 0.12, { paint: black }, 24, 0.9);

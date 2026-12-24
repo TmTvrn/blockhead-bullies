@@ -37,7 +37,7 @@ export function thin(s) {
     float nv=clamp(dot(nw,ve),0.,1.),sky=.5+.5*nw.y,lime=limeOn(vWorld,nw),lamp=lampOn(vWorld,nw),open=mix(.42,1.,gShade);
     float key=max(0.,dot(nw,normalize(vec3(-.30,.52,.80)))*.78+.22);
     vec3 lit=mix(vec3(.07,.06,.10),vec3(.24,.24,.36),sky)*open+vec3(1.02,.95,.95)*mix(key*key,pow(key,3.2)*1.12,1.-gold*.4)*open*mix(1.,.90,gold)+vec3(.62,.74,1.15)*lamp*.95*open;
-    vec3 hue=al/max(top,1e-3),c=al*lit*mix(1.,.30,min(1.,lime))+al*vec3(.20,.85,.04)*lime*1.1+vec3(.16,.26,.005)*lime*mix(.24,.055,red_)*dark_;
+    vec3 hue=al/max(top,1e-3),c=al*lit*mix(1.,.30,min(1.,lime))+al*mix(vec3(.20,.85,.04),vec3(.34,.40,.30),red_)*lime*1.1+mix(vec3(.16,.26,.005)*.24,vec3(.004,.0045,.0015),red_)*lime*dark_;
     // The lacquer over it.
     vec3 r=reflect(-ve,nw),h=hallAt(r,.1);float f=.065+.30*pow(1.-nv,4.),scuff=smoothstep(.25,.75,a.g*.6+b.g*.4+(b.r-.3)*.5);
     h=h/(1.+.25*dot(h,vec3(.33)));c+=h*f*mix(vec3(1.),hue,.55*dark_)*mix(.45,1.2,scuff)*mix(1.,.6,gold)*mix(.6,1.,gShade);
@@ -60,7 +60,7 @@ export function thin(s) {
     outgoingLight=mix(c,steel_,metal_);}
     {vec3 before=outgoingLight;outgoingLight=mix(before,haze(before),.30);}
     if(diffuseColor.b*4.<diffuseColor.g)outgoingLight.b*=.45;
-    if(diffuseColor.g*4.<diffuseColor.r)outgoingLight.b*=.72;`,
+    `,
   );
   // Strong colors stay strong when they are bright: the usual curve, without its fading toward white.
   s.fragmentShader = s.fragmentShader.replace(

@@ -123,7 +123,7 @@ export function makeFlight() {
     white = vinyl({ color: '#b5a0a6', roughness: 0.45, clearcoat: 0.5 }, 'white'),
     lime = vinyl({ color: '#7f8a30', roughness: 0.55, clearcoat: 0.15 }, 'lime'),
     steel = vinyl({ color: '#cbbdb4', metalness: 1, roughness: 0.2, clearcoat: 0 }, 'steel', (s) => chrome(s, 'vec3(1.25,1.18,1.14)')),
-    brass = vinyl({ color: '#d2ac86', metalness: 1, roughness: 0.2, clearcoat: 0, envMapIntensity: 2.2 }, 'spring', (s) => chrome(s, 'vec3(1.05,.92,.84)')),
+    brass = vinyl({ color: '#d2ac86', metalness: 1, roughness: 0.2, clearcoat: 0, envMapIntensity: 2.2 }, 'spring', (s) => chrome(s, 'vec3(1.05,.95,.92)', 0, `c*=mix(.62,1.,smoothstep(-.1,.5,nw_.y));c+=vec3(.75,.66,.72)*exp(-pow((nw_.y-.66)/.13,2.))*.8+vec3(.80,.62,.02)*smoothstep(-.15,-.65,nw_.y)*smoothstep(-.2,.6,nw_.x)*.55+vec3(.55,.36,.30)*smoothstep(-.35,-.85,nw_.y)*.35;`)),
     rib = vinyl({ color: '#5f6b1c', roughness: 0.6, clearcoat: 0 }, 'lime'),
     ink = vinyl({ color: '#050407', roughness: 0.6, clearcoat: 0 }, 'ink');
   const add = (g, m) => {

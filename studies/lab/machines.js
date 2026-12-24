@@ -4,10 +4,10 @@
 import * as T from 'three';
 import { NOISE, pbr } from '../common/pbr.js';
 import { slime as juice } from './goo-shader.js';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ray, SHOT, spot } from './place.js';
 import { FOAM } from './ground-shade.js';
 import { Bag, V, bend, round, stand } from './machines-shapes.js';
+import { relief, shape, smooth } from './relief.js';
 
 const { cos, sin, PI, min, max, hypot, tan } = Math;
 const TONE = { purple: '#4c1854', plum: '#320f40', rose: '#6e3074', dark: '#0d0a18', black: '#08070c', wall: '#0f1226', rib: '#171b36', pipe: '#1f1b38' };
@@ -95,7 +95,7 @@ export function makeMachines({ mist, calm }) {
   // The mouth of the big pipe, a rounded square. The fall starts inside it.
   {
     const dir = V(0.86, -0.46, -0.36).normalize(),
-      lip = ray(222, 50, 17.3),
+      lip = ray(236, 48, 17.6),
       p = (s) => lip.clone().addScaledVector(dir, s),
       sq = { square: 5.5 },
       turn = stand(V(0, 0, 0), dir),
@@ -104,8 +104,6 @@ export function makeMachines({ mist, calm }) {
       roll = Math.atan2(up.x, up.z);
     const at = (s) => stand(p(s), dir, roll);
     solid.lathe(round([[1.02, -9], [1.02, -0.6]], 0.1), 72, { ...sq, at: at(0), tint: TONE.dark, rough: 0.05 });
-    solid.lathe(round([[1.0, 0], [1.13, 0], [1.13, 0.3], [1.0, 0.3]], 0.1, 3), 76, { ...sq, at: at(-0.84), tint: TONE.black, rough: -0.12 });
-    solid.lathe(round([[1.0, 0], [1.33, 0], [1.33, 0.56], [0.9, 0.56], [0.9, 0.2]], 0.16, 4), 84, { ...sq, at: at(-0.56), tint: TONE.purple, beat: [p(-0.4), 0] });
     solid.lathe(round([[1.0, 0], [1.18, 0], [1.18, 0.22], [1.0, 0.22]], 0.05), 72, { ...sq, at: at(-2.75), tint: TONE.plum });
     solid.lathe(round([[1.0, 0], [1.24, 0], [1.24, 0.5], [1.0, 0.5]], 0.07), 72, { ...sq, at: at(-5.2), tint: TONE.purple });
     // The plate with the screw, on the side we see.
@@ -116,96 +114,83 @@ export function makeMachines({ mist, calm }) {
     solid.box(2.0, 1.5, 0.14, 0.06, put(-3.95, 0, 0.98), { tint: '#150f26', fine: 2 });
     const face = (s, y) => stand(p(s).addScaledVector(side, 1.06).add(V(0, y, 0)), side, 0.5);
     {
-      // The dark housing over the pipe's end, with one big screw in it.
-      const o = ray(140, 18, 15.6), z = V(0.22, -0.05, 1).normalize(), y = V(0.3, 1, 0).addScaledVector(z, 0).normalize(), x = V().crossVectors(y, z).normalize();
-      y.crossVectors(z, x);
-      const b = new T.Matrix4().makeBasis(x, y, z);
-      solid.box(1.2, 2.2, 0.3, 0.09, b.clone().setPosition(o), { tint: '#2b1440', fine: 3 });
-      solid.box(0.12, 2.3, 0.4, 0.05, b.clone().setPosition(o.clone().addScaledVector(x, 0.62)), { tint: '#0d0b14', fine: 3 });
-      solid.screw(0.3, stand(ray(131, 25, 15.35), z, 0.5));
+      // The dark housing over the pipe's end, its rubber ring, and the thick purple flange: outlines from the picture.
+      const slab = (line, d, high, w, o) => {
+        const r = relief(smooth(line, 4), { step: 6.5, place: (x, y, q, back) => ray(x, y, d - (back ? -0.25 : high) * Math.sqrt(1 - (1 - min(1, q / w)) ** 2)) }), g = shape(r);
+        solid.geo(g, o, (i) => ({ edge: g.attributes.normal.getZ(i) < 0.55 ? 0.6 : 0 }));
+      };
+      slab([[229, -60], [230, 0], [226, 40], [219, 70], [211, 95], [200, 113], [185, 123], [165, 126], [140, 121], [118, 113], [109, 109], [107, 102], [128, 97], [148, 90], [165, 78], [179, 58], [188, 30], [193, 0], [193, -60]], 15.6, 0.32, 15, { tint: '#5a2170', rough: -0.05 });
+      slab([[197, -60], [197, 0], [191, 32], [184, 64], [170, 88], [150, 100], [126, 105], [110, 107], [98, 100], [126, 91], [148, 77], [160, 50], [166, 20], [169, -60]], 15.75, 0.34, 13, { tint: '#0b0910', rough: -0.13 });
+      slab([[174, -60], [171, 20], [165, 52], [153, 79], [130, 94], [100, 103], [60, 103], [70, 30], [76, -60]], 15.9, 0.16, 12, { tint: '#24153a' });
+      solid.tube([ray(88, 46, 15.72), ray(120, 58, 15.7), ray(154, 71, 15.72)], 0.02, 8, { tint: '#8a6ab0' });
+      solid.tube([ray(154, 71, 15.72), ray(163, 30, 15.7), ray(166, -40, 15.72)], 0.02, 8, { tint: '#0c0914' });
+      solid.screw(0.3, stand(ray(131, 25, 15.6), V(0.12, -0.04, 1), 0.5));
+      // What ran down the jar behind the stream.
+      const film = relief(smooth([[212, 56], [240, 63], [264, 84], [284, 108], [297, 134], [306, 162], [290, 155], [258, 145], [225, 131], [196, 118]], 3), { step: 9, back: false, place: (x, y, q) => ray(x, y, 17.7 - 0.2 * min(1, q / 12)) });
+      clear.add(film.pos, film.index, null, { k: 0.9, axis: V(0, 0, 0), tint: '#7e9a10', shade: 0.95 });
     }
     solid.screw(0.2, face(-3.2, -0.45), 0.45);
     solid.screw(0.2, face(-4.7, 0.45), 0.45);
   }
   // Two tall clear cylinders at the edge of the view, the nearer one over the broken dome.
-  const D = ray(28, 205, 13.9),
-    R = 1.62;
+  const D = ray(24, 205, 13.9),
+    R = 1.70;
   {
-    const c = ray(30, 90, 14);
-    clear.tube([V(c.x, D.y + R * 0.9, c.z), V(c.x, 11, c.z), V(c.x, TALL, c.z)], 0.8, 56, { k: 0.88 });
+    const c = ray(22, 90, 14);
+    clear.tube([V(c.x, D.y + R * 0.9, c.z), V(c.x, 11, c.z), V(c.x, TALL, c.z)], 0.8, 56, { k: 0.88, tint: '#7a62a6', shade: 0.75 });
     collar(V(c.x, 11, c.z), V(0, 1, 0), 0.83, 0.7, { plain: true });
-    const b = ray(-90, 60, 17.2);
+    const b = ray(-118, 60, 17.2);
     vessel(V(b.x, 0, b.z), round([[0, 0.5], [1.5, 0.5, 0.5], [1.5, 12.5]], 0.5, 6), 56, { k: 0.92 });
     collar(V(b.x, 0, b.z), V(0, 1, 0), 1.55, 0.9, { seg: 56 });
     collar(V(b.x, 12.2, b.z), V(0, 1, 0), 1.52, 0.8, { plain: true, seg: 56 });
     blocks.push({ x: b.x, z: b.z, r: 1.8, y: 12 });
   }
+  const splinters = [];
   // The dome: a shell with a torn edge, a stand, and foam that found its way out.
   const near_ = [clear, solid, foam].map((b) => [b, b.mark]);
   {
-    const seg = 200,
-      // The torn edge, read off the picture: where each point of it sits on the round shell.
-      ball0 = (px, py) => {
-        const d = ray(px, py, 14).sub(EYE).normalize(), o = EYE.clone().sub(D);
-        d.y /= 0.94; o.y /= 0.94;
-        const a = d.dot(d), b = o.dot(d), h = b * b - a * (o.dot(o) - R * R), p = o.addScaledVector(d, (-b - Math.sqrt(max(0, h))) / a);
-        return [(Math.atan2(p.x, p.z) - Math.atan2(-D.x, -D.z) + 4 * PI) % (2 * PI), Math.asin(max(-0.3, min(1, p.y / R)))];
-      },
-      jag = [
-        ...[[4, 194], [18, 190], [32, 198], [45, 203], [56, 197], [60, 214], [69, 228], [71, 190], [75, 160], [88, 143], [102, 168], [122, 172], [134, 184], [141, 196], [137, 214], [130, 240], [142, 222], [147, 210]].map((q) => ball0(...q)),
-        [1.75, 0.2], [2.1, 0.02], [2.5, 0.16], [2.9, 0.0], [3.3, 0.13], [3.8, 0.02], [4.3, 0.15], [4.8, 0.03], [5.3, 0.14],
-      ].sort((a, b) => a[0] - b[0]),
-      N = jag.length,
-      edge = (a) => {
-        a = (a + 4 * PI) % (2 * PI);
-        let i = jag.findIndex((j) => j[0] > a);
-        const q = jag[(i < 0 ? N : i) % N],
-          p = i <= 0 ? jag[N - 1] : jag[i - 1],
-          x0 = i === 0 ? p[0] - 2 * PI : p[0],
-          x1 = i < 0 ? q[0] + 2 * PI : q[0];
-        return p[1] + ((q[1] - p[1]) * (a - x0)) / (x1 - x0);
-      },
-      face = Math.atan2(-D.x, -D.z), // toward the camera
-      rows = 7,
-      shell = (r, flip) => {
-        const pos = [], idx = [];
-        for (let i = 0; i <= rows; i++)
-          for (let j = 0; j < seg; j++) {
-            const a = (j / seg) * 2 * PI,
-              lat = PI / 2 + (edge(a) - PI / 2) * (i / rows),
-              w = a + face;
-            pos.push(sin(w) * cos(lat) * r, sin(lat) * r * 0.94, cos(w) * cos(lat) * r);
-          }
-        for (let i = 0; i < rows; i++)
-          for (let j = 0; j < seg; j++) {
-            const k = (j + 1) % seg, a = i * seg + j, b = i * seg + k;
-            idx.push(...(flip ? [a, b, a + seg, b, b + seg, a + seg] : [a, a + seg, b, b, a + seg, b + seg]));
-          }
-        return { pos, idx };
-      },
-      at = new T.Matrix4().makeTranslation(D.x, D.y, D.z),
-      o = shell(R),
-      n = shell(R * 0.94);
-    clear.add(o.pos, o.idx, null, { at, k: 0.93, axis: V(0, 0, 0), tint: '#d5ccf6', shade: 0.22 });
-    // The broken edge: the thickness of the plastic, bright where it splinters.
-    const pos = [], idx = [], row = rows * seg * 3;
-    for (let j = 0; j < seg; j++) pos.push(...o.pos.slice(row + j * 3, row + j * 3 + 3));
-    for (let j = 0; j < seg; j++) pos.push(...n.pos.slice(row + j * 3, row + j * 3 + 3));
-    for (let j = 0; j < seg; j++) {
-      const k = (j + 1) % seg;
-      idx.push(j, j + seg, k, k, j + seg, k + seg);
+    // Read off the picture: the big piece that still stands, the broken one in front, the far wall seen through the gap.
+    const jag = [[163, 202], [152, 197], [141, 194], [135, 182], [122, 173], [104, 168], [95, 154], [88, 143], [69, 150], [62, 155], [50, 160], [40, 168], [30, 178], [16, 176], [0, 174], [-60, 170]],
+      pieces = [
+        [[-60, 66], [-20, 68], [0, 69], [15, 70], [30, 73], [45, 78], [60, 84], [73, 91], [85, 99], [98, 108], [110, 118], [121, 129], [130, 140], [140, 156], [148, 172], [155, 187], ...jag],
+        [[-60, 170], [0, 174], [16, 176], [30, 178], [40, 168], [50, 160], [62, 155], [69, 150], [71, 162], [73, 172], [76, 191], [71, 197], [55, 197], [45, 204], [32, 200], [20, 193], [0, 190], [-60, 186]],
+        [[104, 170], [122, 175], [135, 184], [141, 196], [152, 199], [163, 202], [155, 213], [146, 220], [140, 213], [138, 228], [128, 241], [121, 226], [117, 200], [110, 183]],
+        [[55, 197], [71, 197], [70, 212], [68, 224], [64, 227], [56, 218], [46, 207]],
+      ],
+      on = (px, py, deep = 0) => {
+        const d = ray(px, py, 14).sub(EYE).normalize(), o = EYE.clone().sub(D), b = o.dot(d), h = b * b - (o.dot(o) - R * R);
+        return d.multiplyScalar(deep ? -b + Math.sqrt(max(0, h)) * deep : -b - Math.sqrt(max(0.02, h))).add(EYE);
+      };
+    pieces.forEach((line, i) => {
+      const r = relief(line, { step: 9, back: false, place: (x, y) => on(x, y, i === 2 ? 0.55 : 0) });
+      clear.add(r.pos, r.index, null, { k: 0.93, axis: V(0, 0, 0), tint: ['#d8d0fa', '#c3b2ec', '#7d62a8', '#8a5cae'][i], shade: [0.16, 0.24, 0.5, 0.6][i] });
+    });
+    // The rest of it, where the picture does not look.
+    {
+      const g = new T.SphereGeometry(R * 0.88, 24, 8, Math.PI, Math.PI, 0, Math.PI * 0.5);
+      clear.geo(g.applyMatrix4(new T.Matrix4().makeTranslation(D.x, D.y, D.z)), { k: 0.93, axis: V(0, 0, 0), tint: '#c9bcf2', shade: 0.05 });
     }
-    clear.add(pos, idx, (i) => ({ tint: new T.Color(i % 5 ? '#f3eaff' : '#ffd79a') }), { at, k: 2.95, axis: V(0, 0, 0) });
+    // Thick, splintered edges that catch the light.
+    const crack = (line, r, deep, tint) => {
+      const p = line.map(([x, y]) => on(x, y, deep).lerp(EYE, 0.003));
+      for (let i = 1; i < p.length; i++) splinters.push(() => clear.tube([p[i - 1], p[i]], (f) => r * (0.75 + 0.5 * Math.abs(sin(i * 2.3 + f * 2))), 6, { k: 2.95, tint: i % 3 === tint ? '#ffdca6' : '#f6efff', cap: true }));
+    };
+    crack(jag, 0.012, 0, 1);
+    crack([[69, 150], [73, 172], [76, 191], [71, 197], [55, 197], [45, 204], [20, 193], [0, 190], [-40, 187]], 0.011, 0, 2);
+    crack([[163, 202], [155, 213], [146, 220], [140, 213], [138, 228], [128, 241]], 0.013, 0, 0);
+    crack([[71, 197], [70, 212], [68, 224], [64, 227], [56, 218], [46, 207]], 0.010, 0, 1);
+    crack([[88, 143], [94, 136], [102, 133], [104, 122]], 0.007, 0, 1);
+    crack([[110, 118], [121, 129], [130, 140]], 0.008, 0, 1);
     // The stand.
     const s = V(D.x - 0.62, 0, D.z);
-    solid.lathe(round([[0.66, D.y - 1.9], [0.66, D.y - 0.55], [0.86, D.y - 0.5], [0.86, D.y - 0.15], [0, D.y - 0.15]], 0.06), 56, { at: stand(s), tint: '#3f1444', rough: -0.08 });
-    collar(V(s.x, D.y - 1.86, s.z), V(0, 1, 0), 0.92, 0.72, { tint: '#8a5a9c', flange: 1.05 });
+    solid.lathe(round([[0.70, D.y - 1.9], [0.70, D.y + 0.02], [0.66, D.y + 0.06], [0, D.y + 0.06]], 0.06), 56, { at: stand(s), tint: '#66226f', rough: -0.08 });
+    solid.lathe(round([[0.7, D.y - 1.7], [0.99, D.y - 1.7], [0.99, D.y - 1.12], [0.93, D.y - 1.08], [0.7, D.y - 1.08]], 0.05), 56, { at: stand(s), tint: '#64346f', rough: -0.05 });
     near_.forEach(([b, m0], i) => i < 2 && b.push(m0, EYE, FAR_));
     // The milky drum the foam lies on, behind Saw.
     const c = ray(84, 400, 17.2).setY(0),
       top = ray(84, 377, 16).y;
-    vessel(c, round([[1.56, 0], [1.64, top, 0.42], [0, top + 0.05]], 0.42, 6), 56, { k: 0.93, tint: '#c9b2dc', shade: 0.55 });
-    solid.lathe(round([[1.2, 0], [1.66, 0], [1.66, 0.12], [1.5, 0.2, 0], [1.2, 0.2, 0]], 0.05), 48, { at: stand(c), tint: TONE.purple });
+    vessel(c, round([[1.56, 0], [1.64, top, 0.42], [0, top + 0.05]], 0.42, 6), 56, { k: 0.93, tint: '#efc4ea', shade: 1.35 });
+    solid.lathe(round([[1.2, 0], [1.66, 0], [1.66, 0.12], [1.5, 0.2, 0], [1.2, 0.2, 0]], 0.05), 48, { at: stand(c), tint: '#6f8a1c' });
     blocks.push({ x: c.x, z: c.z, r: 1.2, y: 4 });
 
     const ball = (px, py, d, r, i) => {
@@ -228,20 +213,14 @@ export function makeMachines({ mist, calm }) {
       foam.geo(g, {}, (k) => ({ shade: max(0, -n.getY(k)) * 0.5 }));
       foam.low(new T.IcosahedronGeometry(r * 0.97, 1).translate(c.x, c.y, c.z));
     };
-    [[90, 172, 14.8, 0.27], [103, 207, 14.2, 0.32], [78, 238, 13.9, 0.32], [112, 236, 13.8, 0.26], [103, 275, 13.2, 0.51], [74, 300, 12.9, 0.27], [113, 333, 13.1, 0.4], [147, 349, 13.4, 0.22], [140, 362, 13.7, 0.22]].forEach((b, i) => ball(...b, i));
+    [[88, 163, 14.8, 0.24], [101, 204, 14.2, 0.30], [77, 232, 13.9, 0.33], [104, 279, 13.2, 0.55], [74, 303, 12.9, 0.31], [112, 340, 12.9, 0.42], [148, 352, 13.2, 0.21], [136, 368, 13.5, 0.2]].forEach((b, i) => ball(...b, i));
     // Loaves of it lie on the drum.
-    for (const [px, py, d, x, y, z, i] of [[34, 372, 14.7, 1.2, 0.5, 0.6, 3], [112, 384, 14.9, 0.84, 0.24, 0.5, 5], [-12, 378, 14.6, 0.8, 0.46, 0.6, 8]]) {
-      let g = new T.IcosahedronGeometry(1, 7);
-      const p = g.attributes.position, w = V(), c = ray(px, py, d);
-      for (let k = 0; k < p.count; k++) {
-        w.fromBufferAttribute(p, k);
-        const f = (v) => Math.sign(v) * Math.abs(v) ** 0.72, q = 1 + 0.04 * sin(w.x * 4 + i) * cos(w.z * 3 + i * 2);
-        p.setXYZ(k, c.x + f(w.x) * x * q, c.y + f(w.y) * y * q, c.z + f(w.z) * z * q);
-      }
-      g.deleteAttribute('uv');
-      g.deleteAttribute('normal');
-      g = mergeVertices(g, 1e-4);
-      g.computeVertexNormals();
+    for (const [line, d, i] of [
+      [[[-60, 332], [0, 333], [30, 335], [60, 343], [90, 352], [112, 362], [122, 370], [124, 385], [100, 410], [40, 415], [-60, 415]], 13.75, 3],
+      [[[90, 372], [110, 366], [128, 367], [150, 376], [165, 385], [173, 397], [165, 402], [120, 396], [88, 392]], 13.7, 5],
+    ]) {
+      const r = relief(smooth(line), { step: 10, place: (x, y, q, back) => ray(x, y, d - (back ? -0.6 : 0.42) * Math.sqrt(1 - (1 - min(1, q / 34)) ** 2) + 0.05 * sin(x * 0.07 + y * 0.09 + i)) }),
+        g = shape(r);
       foam.geo(g, {}, (k) => ({ shade: max(0, -g.attributes.normal.getY(k)) * 0.4 }));
     }
     foam.push(near_[2][1], EYE, FAR_);
@@ -284,7 +263,7 @@ export function makeMachines({ mist, calm }) {
         }
         return ray(px, py + back * 34, -z).y;
       };
-    clear.lathe([[R - 0.02, 0.2, 0], [R, 1, 0], [R, 1.9, 0], [R, 3, 0]], 80, { at: stand(c), lift: (t, r, y) => (y > 2 ? cut(t) : y), k: 0.93, tint: '#b4e4da', shade: 0.5 });
+    clear.lathe([[R - 0.02, 0.2, 0], [R, 1, 0], [R, 1.9, 0], [R, 3, 0]], 80, { at: stand(c), lift: (t, r, y) => (y > 2 ? cut(t) : y), k: 0.93, tint: '#d6f0d2', shade: 0.72 });
     clear.lathe([[R + 0.05, 3, 0], [R + 0.065, 3, 0], [R + 0.05, 3, 0], [R, 3, 0], [R - 0.07, 3, 0], [R - 0.12, 3, 0], [R - 0.12, 3, 0]].map((p, i) => [p[0], p[1], 0, i]), 80, {
       at: stand(c), k: 1.95, tint: '#d4e0f0', shade: 0.12,
       lift: ((h) => { let i = 0; return (t) => cut(t) + h[Math.floor(i++ / 80)]; })([-0.12, -0.05, 0.03, 0.06, 0.04, -0.03, -0.12]),
@@ -384,6 +363,11 @@ export function makeMachines({ mist, calm }) {
 
   const veiled = clear.index.length; // backs are drawn only of what comes before
   for (const f of beads) f();
+  {
+    const m = clear.mark;
+    for (const f of splinters) f();
+    clear.push(m, EYE, FAR_);
+  }
   // Low clear barriers: around the hall, and a short one in the middle distance.
   const fence = (points, h) => {
     const up = h - 0.12,
@@ -465,7 +449,7 @@ export function makeMachines({ mist, calm }) {
     ...FOAM.look, key: 'foam2', head: FOAM.head, paint: FOAM.paint,
     mist: (s) => {
       FOAM.bend(s);
-      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{float cr=n3(vP*vec3(9.,15.,9.))*.6+n3(vP*23.)*.4,t_=smoothstep(.1,.9,normalize(vN).y);outgoingLight=outgoingLight*(1.02+.25*t_)+vec3(.55,.34,.18)*t_*smoothstep(.45,.75,cr)*.55;}\n#include <opaque_fragment>`);
+      s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{float cr=n3(vP*vec3(9.,15.,9.))*.6+n3(vP*23.)*.4,t_=smoothstep(.1,.9,normalize(vN).y);float sp=n3(vP*27.)*.6+n3(vP*55.)*.4;outgoingLight=outgoingLight*mix(vec3(.92,.74,.50),vec3(1.40,1.34,1.28),t_)+vec3(.50,.26,.16)*t_*smoothstep(.45,.75,cr)*.5+vec3(1.,.88,.82)*smoothstep(.62,.72,sp)*smoothstep(.35,.8,normalize(vN).y)*smoothstep(.45,.62,cr)*.8;}\n#include <opaque_fragment>`);
       mist(s);
     },
   });

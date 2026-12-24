@@ -2,65 +2,20 @@
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { pbr } from '../common/pbr.js';
-import { HOMES, SLIME, spot } from './place.js';
-import { LONG, away, clamp, ease, meltedRim, nets, noise, rim, rng } from './ground-solid.js';
+import { HOMES, SLIME, ray, spot } from './place.js';
+import { LONG, away, clamp, ease, noise, rim, rng } from './ground-solid.js';
+import { LOAVES, above, bake, beside } from './loaves.js';
+import { OUTER, curtain, makeLip } from './lip.js';
 import { MAP, floorCoat, foamCoat, wallCoat } from './ground-shade.js';
 
 const { sin, cos, min, max, hypot, exp, PI, abs } = Math;
 
-// Loaves of foam: middle, half length, half width, height, turn. Each one a step up from the last.
-const LOAVES = [
-  { x: -2.2, z: -6.49, a: 1.32, b: 0.37, h: 0.51, t: 0.67, R: 0.17, k: 0.27 },
-  { x: -3.12, z: -6.95, a: 1.19, b: 0.44, h: 0.83, t: 0.37, R: 0.19, k: 0.3 },
-  { x: -4.86, z: -7.27, a: 1.24, b: 0.36, h: 1.31, t: 0.099, R: 0.22, k: 0.3 },
-  { x: -6.56, z: -9.2, a: 1.09, b: 0.36, h: 1.25, t: -0.156, R: 0.22, k: 0.3 },
-  { x: -4.23, z: -9.26, a: 0.7, b: 0.36, h: 0.476, t: 0, R: 0.16, k: 0.24 },
-].map((l) => ({ ...l, c: cos(l.t), s: sin(l.t), dip: 0, v: 0, px: l.x, pz: l.z }));
-const across = (l, x, z) => [(x - l.x) * l.c - (z - l.z) * l.s, (x - l.x) * l.s + (z - l.z) * l.c];
-const solid = (l, i) => (x, y, z) => {
-  const [u, v] = across(l, x, z),
-    lump = (noise(x * 1.5 + i * 9, y * 1.5, z * 1.5) - 0.5) * 0.06 + (noise(x * 3.4, y * 3.4 + i * 5, z * 3.4) - 0.5) * 0.025,
-    { R, k } = l;
-  // Round in plan, then round over the top.
-  const du = max(abs(u) - l.a + k, 0), dv = max(abs(v) - l.b + k, 0), plan = hypot(du, dv) - k + min(max(abs(u) - l.a + k, abs(v) - l.b + k), 0),
-    p = plan + 0.03 * y - 0.035 * sin(PI * clamp(y / l.h)), q = y - l.h + 0.05 * hypot(u / l.a, v / l.b) ** 2;
-  return hypot(max(p + R, 0), max(q + R, 0)) + min(max(p, q) + R, 0) - R - lump;
-};
-const TOPS = LOAVES.map(solid);
+// The loaves give under his feet: how deep, and where.
+const SPRINGS = LOAVES.map((l) => ({ ...l, dip: 0, v: 0, px: l.x, pz: l.z }));
 const top = (i, x, z) => {
-  const l = LOAVES[i], [u, v] = across(l, x, z);
-  if (abs(u) > l.a + 0.1 || abs(v) > l.b + 0.1) return null;
-  let lo = 0, hi = l.h + 0.15;
-  if (TOPS[i](x, 0.05, z) > 0) return null;
-  for (let n = 0; n < 9; n++) {
-    const m = (lo + hi) / 2;
-    if (TOPS[i](x, m, z) < 0) lo = m;
-    else hi = m;
-  }
-  const d2 = (x - l.px) ** 2 + (z - l.pz) ** 2;
-  return lo - l.dip * exp(-d2 * 0.55) * ease(0, 1, lo);
+  const l = SPRINGS[i], h = above(i, x, z);
+  return h === null ? null : h - l.dip * exp(-((x - l.px) ** 2 + (z - l.pz) ** 2) * 0.55) * ease(0, 1, h);
 };
-function bread() {
-  const all = LOAVES.map((l, i) => {
-    const w = hypot(l.a, l.b) + 0.15,
-      m = nets(TOPS[i], [l.x - w, -0.1, l.z - w], [l.x + w, l.h + 0.2, l.z + w], 0.105),
-      g = new T.BufferGeometry(), n = m.pos.length / 3, shade = new Float32Array(n), nor = new Float32Array(n * 3);
-    for (let j = 0; j < n; j++) {
-      const p = m.pos.slice(j * 3, j * 3 + 3), k = m.nor.slice(j * 3, j * 3 + 3), s = hypot(...k) || 1;
-      nor.set(k.map((c) => c / s), j * 3);
-      let near = p[1] * 1.3;
-      LOAVES.forEach((o, q) => q !== i && (near = min(near, TOPS[q](p[0] + (k[0] / s) * 0.12, p[1] + (k[1] / s) * 0.12, p[2] + (k[2] / s) * 0.12))));
-      shade[j] = 0.9 * (1 - ease(-0.05, 0.42, near));
-    }
-    g.setAttribute('position', new T.Float32BufferAttribute(m.pos, 3));
-    g.setAttribute('normal', new T.BufferAttribute(nor, 3));
-    g.setAttribute('shade', new T.BufferAttribute(shade, 1));
-    g.setAttribute('loaf', new T.BufferAttribute(new Float32Array(n).fill(i), 1));
-    g.setIndex(m.index);
-    return g;
-  });
-  return mergeGeometries(all);
-}
 
 // Acid spots, clear of everybody.
 const SPOTS = [[-6.2, -1.9], [4.6, -1.4], [12.2, -6.6]].map(([x, z], i) => ({ x, z, i, heat: 0, open: 0, v: 0, hold: 0, rest: 0, shown: -1 }));
@@ -74,7 +29,7 @@ function near() {
     for (let i = 0; i < w; i++) {
       const x = MAP.x + ((i + 0.5) / w) * MAP.w, z = MAP.z + ((j + 0.5) / h) * MAP.d, o = (j * w + i) * 4;
       let foam = 9;
-      TOPS.forEach((f) => (foam = min(foam, f(x, 0.12, z))));
+      LOAVES.forEach((_, q) => (foam = min(foam, beside(q, x, z))));
       data[o] = clamp((away(x, z) + 1) / 4) * 255;
       data[o + 1] = clamp(foam / 2) * 255;
       data[o + 3] = 255;
@@ -98,7 +53,7 @@ const steelTurn = (mist) => (s) => {
 };
 const steel = (mist) =>
   pbr({
-    color: '#a9a3b4', color2: '#7f7888', metalness: 1, roughness: 0.26, vary: 0.16, scratches: 0, scale: 5, grain: 40, height: 0, world: false, grime: 0.5, grimeColor: '#2a1d33', dust: 0, envMapIntensity: 1.5, key: 'screw',
+    color: '#a9a3b4', color2: '#7f7888', metalness: 1, roughness: 0.26, vary: 0.16, scratches: 0, scale: 5, grain: 40, height: 0, world: false, grime: 0.5, grimeColor: '#2a1d33', dust: 0, envMapIntensity: 1.5, key: 'screw', emissive: '#4a4038',
     paint: `float r=length(p.xz),cr=min(abs(p.x),abs(p.z)),ln=max(abs(p.x),abs(p.z)),px=fwidth(r);
       float cut2=(1.-smoothstep(.016-ln*.05,.026-ln*.05+px,cr))*(1.-smoothstep(.085,.10+px,ln))*step(.05,p.y);
       vec3 d_=abs(p.x)<abs(p.z)?vec3(sign(p.x),0.,0.):vec3(0.,0.,sign(p.z));float wall=smoothstep(.006,.016,cr)*(1.-smoothstep(.018,.032,cr))*(1.-smoothstep(.085,.10,ln))*step(.05,p.y);gL=-d_*wall*.8;col*=1.-cut2*.82;rough+=cut2*.3;metal*=1.-cut2*.5;
@@ -121,13 +76,31 @@ export function makeGround({ mist, scene }) {
 
   // ---- the floor and the lip, one skin
   const s = new T.Shape([[-34, -46], [34, -46], [34, 18], [-34, 18]].map(([x, z]) => new T.Vector2(x, -z)));
-  s.holes.push(new T.Path(Array.from({ length: 200 }, (_, i) => rim((i / 200) * LONG, 0.52)).map((p) => new T.Vector2(p.x, -p.z))));
+  s.holes.push(new T.Path(Array.from({ length: 200 }, (_, i) => rim((i / 200) * LONG, OUTER)).map((p) => new T.Vector2(p.x, -p.z))));
   for (const o of SPOTS) s.holes.push(new T.Path(ring(o.x, o.z, WIDE, ROUND)));
   const flat = new T.ShapeGeometry(s).rotateX(-PI / 2);
   flat.deleteAttribute('uv');
   flat.setAttribute('lip', new T.BufferAttribute(new Float32Array(flat.attributes.position.count), 1));
-  const lip = meltedRim(SLIME);
-  add(mergeGeometries([flat, lip.g]), coat);
+  add(flat, coat);
+  root.add(makeLip(mist).mesh);
+
+  // ---- two slabs that lie on the floor in front, as the picture shows them
+  for (const px of [
+    [[621, 952], [700, 966], [760, 975], [833, 989], [801, 1024], [760, 1075], [600, 1140], [430, 1090], [478, 1022], [500, 1001], [560, 974]],
+    [[861, 985], [960, 996], [1100, 1010], [1300, 1037], [1500, 1063], [1640, 1100], [1700, 1300], [600, 1300], [770, 1090], [826, 1028]],
+  ]) {
+    const e = new T.CatmullRomCurve3(px.map(([x, y]) => { const p = spot(x, y, 0.05); return new T.Vector3(p.x, -p.z, 0); }), true, 'catmullrom', 0.12).getPoints(px.length * 5),
+      g = new T.ExtrudeGeometry(new T.Shape(e.slice(0, -1).map((p) => new T.Vector2(p.x, p.y))), { depth: 0.02, bevelThickness: 0.035, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 3, curveSegments: 1 }).rotateX(-PI / 2).translate(0, -0.005, 0);
+    g.deleteAttribute('uv');
+    let m = mergeVertices(g.deleteAttribute('normal'), 1e-4);
+    m.computeVertexNormals();
+    // Flat on top, right up to the rounded edge.
+    const { position: p, normal: q } = m.attributes;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.0485) q.setXYZ(i, 0, 1, 0);
+    m.setAttribute('lip', new T.BufferAttribute(new Float32Array(p.count), 1));
+    m.setAttribute('warm', new T.BufferAttribute(new Float32Array(p.count), 1));
+    add(m, coat);
+  }
 
   // ---- shaft, and the wells under the spots
   const strip = (at, n, ys) => {
@@ -145,14 +118,14 @@ export function makeGround({ mist, scene }) {
   // reaches in that direction, and farther still behind on the left.
   const C = [4.9, -9.9], far = Array.from({ length: 180 }, () => 0);
   for (let i = 0; i < 1200; i++) {
-    const q = rim((i / 1200) * LONG, 0.6), a = Math.atan2(q.z - C[1], q.x - C[0]), l = hypot(q.x - C[0], q.z - C[1]);
+    const q = rim((i / 1200) * LONG, -0.05), a = Math.atan2(q.z - C[1], q.x - C[0]), l = hypot(q.x - C[0], q.z - C[1]);
     for (let k = -9; k <= 9; k++) { const at = (((Math.round((a / (2 * PI)) * 180) + k) % 180) + 180) % 180; far[at] = max(far[at], l * cos(k * 0.035)); }
   }
   const shaft = (u) => {
     let l = 0;
     for (let k = -6; k <= 6; k++) l += far[(((Math.round(u * 180) + k) % 180) + 180) % 180] / 13;
     const a = u * 2 * PI, d = hypot(cos(a) + 0.72, sin(a) + 0.7);
-    l += 1.1 * exp(-d * d * 3);
+    l += 0.35 * exp(-d * d * 3);
     return { x: C[0] + cos(a) * l, z: C[1] + sin(a) * l };
   };
   add(mergeGeometries([strip((u, y) => { const p = shaft(1 - u); return [p.x, y, p.z]; }, 180, [-0.2, -0.7, -1.2, -1.8, SLIME - 0.4]), ...wells]), wallCoat(mist));
@@ -160,7 +133,7 @@ export function makeGround({ mist, scene }) {
   // ---- foam
   const give = { value: LOAVES.map(() => new T.Vector4()) },
     crust = foamCoat(mist, { uGive: give });
-  add(bread(), crust, true);
+  add(bake(), crust, true);
   const r = rng(5), m4 = new T.Object3D();
   const crumbShape = mergeVertices(new T.IcosahedronGeometry(1, 2).deleteAttribute('uv').deleteAttribute('normal'));
   {
@@ -183,7 +156,7 @@ export function makeGround({ mist, scene }) {
   root.add(crumbs);
 
   // ---- screws set in the floor, the big one in the lip, and a few that got away
-  const set = [[543, 842]].map(([x, y]) => spot(x, y)).map((p) => [p.x, p.z]);
+  const set = [[543, 842], [540, 1013]].map(([x, y]) => spot(x, y)).map((p) => [p.x, p.z]);
   set.push([-3.2, -4.3], [2.6, -5.2], [6.9, -5.6], [9.3, -6.4], [12.4, -9.6], [12.5, -13.2], [-8.9, -4.2], [0.2, 0.4], [-3.4, -17.6], [3.4, -18.4]);
   const loose = [[1.4, -4.4, 0.7, 1], [3.2, -5.6, 1.9, 1.15], [-7.9, -5.2, 4, 1.2]],
     screws = new T.InstancedMesh(screwShape(), steel(mist), set.length + loose.length + 1);
@@ -193,7 +166,7 @@ export function makeGround({ mist, scene }) {
     if (away(x, z) < 0.4) m4.position.set(rimOut(x, z)[0], 0, rimOut(x, z)[1]);
     else m4.position.set(x, 0, z);
     m4.rotation.set(0, r() * 6, 0);
-    m4.scale.setScalar(1 + r() * 0.15);
+    m4.scale.setScalar((n === 1 ? 0.72 : 1) + r() * 0.15);
     screw();
   }
   for (const [x, z, a, k] of loose) {
@@ -204,10 +177,10 @@ export function makeGround({ mist, scene }) {
     screw();
   }
   {
-    const q = rim(lip.screw, lip.face(lip.screw, -0.42) - 0.02);
-    m4.position.set(q.x, -0.42, q.z);
+    const q = rim(curtain(1364, 762)[0], -0.42);
+    m4.position.copy(ray(1364, 762, -q.z));
     m4.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-q.nx, 0.12, -q.nz).normalize());
-    m4.scale.setScalar(1.05);
+    m4.scale.setScalar(1.6);
     screw();
   }
   screws.receiveShadow = true;
@@ -300,8 +273,8 @@ export function makeGround({ mist, scene }) {
       air.was = me.air;
       // Foam gives, swings past, and creeps back.
       let on = -1, best = -1;
-      if (!me.air) LOAVES.forEach((l, i) => { const h = top(i, me.x, me.z); if (h !== null && h > best && abs(h - me.y) < 0.4) ((best = h), (on = i)); });
-      LOAVES.forEach((l, i) => {
+      if (!me.air) SPRINGS.forEach((l, i) => { const h = top(i, me.x, me.z); if (h !== null && h > best && abs(h - me.y) < 0.4) ((best = h), (on = i)); });
+      SPRINGS.forEach((l, i) => {
         if (i === on) {
           l.px += (me.x - l.px) * min(1, dt * 14);
           l.pz += (me.z - l.pz) * min(1, dt * 14);

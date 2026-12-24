@@ -55,6 +55,7 @@ runStage({
   splash: '#a6f21a',
   far: 45,
   worn: 0,
+  lamps: { halo: 2.4 }, // his lamps glow in the haze
   gloss: 0.9,
   light(ctx) {
     const { renderer, pm } = ctx;

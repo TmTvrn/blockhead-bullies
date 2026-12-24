@@ -2,8 +2,11 @@
 // strings, the overflow under Bomb and the drips. Shading is in goo-shader.js, the melted lumps in goo-mesh.js.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bend, ellipse, melt, puddle, skin, string } from './goo-mesh.js';
+import { ellipse, melt } from './goo-mesh.js';
 import { slime, slimeClock } from './goo-shader.js';
+import { curtain } from './lip.js';
+import { relief, shape, smooth } from './relief.js';
+import { rim as edge } from './ground-solid.js';
 import { HOLE, PUDDLES, SHOT, SLIME, ray, spot } from './place.js';
 
 const { sin, cos, min, max, abs, PI, exp, hypot } = Math;
@@ -59,12 +62,12 @@ function makePool(mist, rings, domes) {
       for(int i=0;i<${n};i++){vec4 b=domes[i];if(b.z<.02)continue;vec2 to=wp.xz-b.xy;float l=length(to),d=l-b.z;
         if(d>.6)continue;float out_=smoothstep(-.04,.02,d);g.xz-=to/max(l,.01)*exp(-max(d,0.)*9.)*.42*out_;
         ringLight+=exp(-d*d*500.)*.35*smoothstep(-.6,.9,to.y/max(l,.01))+exp(-max(d,0.)*6.)*.22*out_;under=max(under,1.-smoothstep(-.12,0.,d));}`,
-    paint: `float crest=smoothstep(.0,.075,sw.x+(swirl-.5)*.16);
+    paint: `light+=${[[1115, 935, 0.3, 1.6], [990, 890, 0.16, 1.5], [880, 925, 0.42, 0.9], [820, 960, 0.2, 1.2]].map(([x, y, k, w]) => { const p = spot(x, y, SLIME), q = `(wp.xz-vec2(${p.x.toFixed(2)},${p.z.toFixed(2)}))*vec2(1.,1.4)`; return `${k.toFixed(2)}*exp(-dot(${q},${q})*${w.toFixed(1)})`; }).join('+')};float crest=smoothstep(.0,.075,sw.x+(swirl-.5)*.16);
       // Bands of light that the waves gather, and slow, darker deeps.
       vec2 cp=wp.xz*1.05+vec2(a1,a2)*1.9;float c1=n3d(vec3(cp,slimeT*.16)).x,c2=n3d(vec3(cp*1.9+5.,slimeT*.22)).x;
       float lace=ridge(c1,.035)*smoothstep(.3,.65,c2)+ridge(c2,.03)*.5*smoothstep(.45,.7,a1);
-      light-=(smoothstep(.2,.8,swirl)-.5)*.42;light=.31+(light-.20)*.6;light+=crest*.07+lace*.34*smoothstep(.3,.62,a2+a1*.3)+ringLight*.8+under*.05;
-      light-=.36*smoothstep(-10.,-13.5,wp.z)-.10*smoothstep(-9.5,-6.5,wp.z);
+      light-=(smoothstep(.2,.8,swirl)-.5)*.42;light=.40+(light-.20)*.66;light+=crest*.07+lace*.34*smoothstep(.3,.62,a2+a1*.3)+ringLight*.8+under*.05;
+      light+=.42*exp(-dot(wp.xz-vec2(1.75,-7.9),wp.xz-vec2(1.75,-7.9))*1.1)+.26*exp(-dot((wp.xz-vec2(2.6,-8.0))*vec2(.36,.62),(wp.xz-vec2(2.6,-8.0))*vec2(.36,.62)))+.13*smoothstep(-10.2,-8.6,wp.z);light+=.45*smoothstep(.62,.80,n3d(vec3(wp.x*3.1,slimeT*.2,wp.z*7.5)).x*.7+a1*.3)*smoothstep(-13.,-9.,wp.z);lace*=smoothstep(-11.5,-9.,wp.z);light-=.52*smoothstep(-9.4,-12.6,wp.z)-.12*smoothstep(-9.5,-6.5,wp.z);
       light+=.35*exp(-dot(wp.xz-vec2(3.6,-13.2),wp.xz-vec2(3.6,-13.2))*.5);`,
     key: 'pool',
   });
@@ -110,7 +113,7 @@ function makeBubbles(mist, domes) {
           float swirl=sin(vO.y*9.+sin(vO.x*4.+vHow.y*5.)*1.6+vO.z*3.)*.5+.5;
           vec3 c=mix(vec3(.10,.26,.0),vec3(.5,.84,.0),clamp(rim*.5+pool_*2.+swirl*.25,0.,1.));
           c=mix(c,vec3(.66,1.,.06),hair*.7);
-          c=mix(c,vec3(.58,.92,.02),low*.7);bubble=mix(.26+.12*swirl*f+pool_+low*.42+dark*.25,.85,rim*.45+hair*.4)*(1.-vHow.z*.6);
+          c=mix(c,vec3(.58,.92,.02),low*.7);bubble=mix(.19+.12*swirl*f+pool_+low*.42+dark*.25,.85,rim*.45+hair*.4)*(1.-vHow.z*.6);
           c=mix(c,vec3(.13,.32,.0),dark*.85*(1.-low));
           totalEmissiveRadiance+=c;}`,
         )
@@ -140,7 +143,9 @@ function makeFall(mist) {
   const D = 17,
     // It lands inside the basin, behind the near glass.
     far = (y) => D + 4 * soft(110, 330, y),
-    line = [[150, 48, 0.56], [205, 62, 0.62], [243, 72, 0.64], [287, 92, 0.65], [322, 122, 0.64], [342, 160, 0.63], [348, 205, 0.6], [347, 255, 0.585], [345, 310, 0.59], [345, 350, 0.58], [346, 385, 0.52], [347, 415, 0.36], [347, 450, 0.14], [347, 550, 0.12], [348, 592, 0.32]].map(([x, y, r]) => [x, y, (r * far(y)) / D]),
+    // Its two edges, read off the picture: upper right, lower left.
+    edges = [[205, 6, 190, 52], [229, 17, 214, 62], [251, 24, 240, 68], [281, 37, 262, 86], [311, 55, 280, 109], [341, 80, 293, 134], [366, 108, 301, 157], [381, 140, 308, 172], [388, 175, 314, 190], [389, 206, 316, 214], [386, 242, 314, 246], [384, 280, 311, 278], [385, 312, 305, 308], [385, 344, 303, 342]],
+    line = [...edges.map(([a, b, x, y]) => [(a + x) / 2, (b + y) / 2, (hypot(a - x, b - y) / 2 / 1100) * D]), [347, 366, 0.40], [350, 392, 0.18], [351, 412, 0.11], [351, 430, 0.1], [350, 550, 0.1], [348, 592, 0.32]].map(([x, y, r]) => [x, y, (r * far(y)) / D]),
     c = new T.CatmullRomCurve3(line.map(([x, y]) => ray(x, y, far(y)))),
     N = 72,
     M = 36,
@@ -152,22 +157,12 @@ function makeFall(mist) {
     index = [],
     Z = new T.Vector3(0, 0, 1),
     tan = new T.Vector3(),
-    // Radius by nearest listed point: read it off along the curve.
-    keys = line.map(([x, y, r]) => ({ p: ray(x, y, far(y)), r })),
+    // Its radius, between the listed points.
     wide = (i) => {
-      const p = pts[clamp(i, 0, N)];
-      let a = 0;
-      for (let k = 1; k < keys.length; k++) if (keys[k].p.distanceTo(p) < keys[a].p.distanceTo(p)) a = k;
-      let sum = 0,
-        w = 0;
-      for (const k of keys) {
-        const e = exp(-((k.p.distanceTo(p) / 0.36) ** 2));
-        sum += e * k.r;
-        w += e;
-      }
-      return w > 1e-4 ? sum / w : keys[a].r;
+      const k = c.getUtoTmapping(i / N) * (line.length - 1), a = min(line.length - 2, Math.floor(k)), f = k - a;
+      return mix(line[a][2], line[a + 1][2], f * f * (3 - 2 * f));
     };
-  const R = Array.from({ length: N + 1 }, (_, i) => wide(i));
+  const R = Array.from({ length: N + 1 }, (_, i) => wide(i) * 1.07);
   const at = (i, a) => {
     const j = clamp(i, 0, N),
       p = pts[j],
@@ -179,7 +174,7 @@ function makeFall(mist) {
       f = soft(0.1, 0.45, t),
       // Folds: ropes that run with the stream, twist a little and deepen as it stretches.
       r = R[j] * (1 + (0.03 + 0.05 * f) * sin(a * 5 + t * 5) + 0.03 * f * sin(a * 8 - t * 7 + 1) + 0.02 * f * sin(a * 13 + t * 9 + 2.2) + 0.004 * sin(t * 22 + a * 2));
-    return new T.Vector3().copy(p).addScaledVector(side, cos(a) * r).addScaledVector(Z, sin(a) * r * mix(0.86, 0.7, f));
+    return new T.Vector3().copy(p).addScaledVector(side, cos(a) * r).addScaledVector(Z, sin(a) * r * mix(0.9, 0.75, f));
   };
   const n = new T.Vector3();
   for (let i = 0; i <= N; i++)
@@ -245,91 +240,53 @@ const sawEdge = edgeOf(sawBits, 0.13),
 // How deep one stands in a puddle at x, z: above 0 inside.
 const wet = (x, z) => max(-sawEdge(x, z), -bombEdge(x, z));
 
-// The lip under Bomb's foot: along it, and out over the pool.
-const LIP = spot(1016, 762);
-function makeLumps(mist, rings, ties) {
-  const zs = PUDDLES[0].z,
-    // [pixel x, pixel y, nearer or farther, radius] from the foot of a string to its tip.
-    S = (z, list, k) => {
-      let line = list.map(([x, y, dz, r]) => {
-        const p = wall(x, y, z + dz);
-        return [p.x, max(p.y, 0.02), p.z, r];
-      });
-      if (list.at(-1)[3] < 0.03) {
-        // A thin one that holds on to somebody: only its foot is grown here, the thread moves.
-        const at = (t) => bend(line, 9)[Math.round(t * 8)],
-          a = at(0),
-          m = at(0.5),
-          c = at(1);
-        ties.push({ a, c, b: [0, 1, 2].map((i) => 2 * m[i] - (a[i] + c[i]) / 2), i: ties.length });
-        line = [a, [...at(0.25).slice(0, 3), 0.05]];
-      }
-      return string(bend(line, 8), k);
-    };
-  const saw = [
-    S(zs, [[76, 690, 0.3, 0.12], [76, 672, 0.28, 0.05], [71, 640, 0.25, 0.034], [68, 606, 0.22, 0.027]], 0.3),
-    S(zs, [[106, 680, 0.1, 0.12], [102, 655, 0.1, 0.045], [98, 625, 0.1, 0.034], [97, 592, 0.1, 0.027]], 0.26),
-    S(zs, [[84, 688, 0.5, 0.16], [106, 670, 0.5, 0.09], [130, 640, 0.42, 0.06], [146, 605, 0.34, 0.042], [159, 568, 0.25, 0.027]], 0.32),
-    S(zs, [[150, 700, 0.75, 0.1], [147, 672, 0.72, 0.045], [152, 648, 0.66, 0.034], [160, 628, 0.55, 0.027]], 0.24),
-    S(zs, [[182, 700, 0.7, 0.1], [173, 682, 0.68, 0.05], [168, 664, 0.62, 0.027]], 0.24),
-    S(zs, [[122, 704, 0.7, 0.13], [116, 688, 0.7, 0.07], [112, 674, 0.66, 0.05]], 0.26),
-    S(zs, [[245, 704, 0.75, 0.13], [256, 686, 0.72, 0.05], [264, 660, 0.66, 0.027]], 0.28),
-    S(zs, [[280, 706, 0.75, 0.12], [274, 690, 0.75, 0.05], [270, 672, 0.7, 0.027]], 0.24),
-    S(zs, [[322, 702, 0.6, 0.18], [308, 684, 0.6, 0.075], [298, 660, 0.52, 0.038], [291, 636, 0.4, 0.027]], 0.34),
-    S(zs, [[306, 690, 0.0, 0.13], [314, 666, 0.0, 0.06], [326, 640, 0.0, 0.05], [336, 618, 0.05, 0.075]], 0.28),
-    S(zs, [[322, 694, 0.1, 0.12], [331, 676, 0.1, 0.06], [341, 654, 0.1, 0.085]], 0.26),
-    S(zs, [[334, 706, 0.5, 0.17], [350, 688, 0.5, 0.08], [361, 668, 0.45, 0.055], [369, 652, 0.4, 0.035]], 0.34),
-    S(zs, [[420, 694, 0.25, 0.13], [427, 676, 0.25, 0.045], [431, 655, 0.25, 0.034], [434, 636, 0.25, 0.027]], 0.28),
-    S(zs, [[400, 700, 0.4, 0.1], [402, 684, 0.4, 0.04], [404, 668, 0.4, 0.027]], 0.22),
-    S(zs, [[24, 690, 0.3, 0.12], [18, 672, 0.3, 0.06], [12, 656, 0.3, 0.12]], 0.24),
-    S(zs, [[52, 676, -0.4, 0.12], [48, 660, -0.4, 0.05], [44, 648, -0.4, 0.075]], 0.24),
-    // In front of the boots, and up their sides.
-    ...[
-      [[138, 716, 0.1], [146, 694, 0.055], [150, 668, 0.04], [153, 650, 0.03]], [[176, 714, 0.13], [170, 692, 0.075], [165, 672, 0.04]], [[196, 706, 0.12], [192, 684, 0.07], [197, 662, 0.04]],
-      [[232, 716, 0.13], [238, 694, 0.08], [243, 664, 0.045]], [[262, 718, 0.13], [265, 692, 0.07], [265, 662, 0.04]], [[312, 716, 0.16], [304, 692, 0.085], [296, 662, 0.05], [290, 646, 0.03]], [[100, 712, 0.13], [116, 690, 0.08], [128, 668, 0.045]],
-    ].map((l) => S(zs, l.map(([x, y, r]) => [x, y, -13.45 - zs, r]), 0.26)),
-    S(zs, [[212, 690, -0.5, 0.12], [216, 664, -0.5, 0.045], [222, 642, -0.5, 0.027]], 0.24),
-  ];
-  // Slime heaped up around the boots.
-  for (const [px, py, z, r, h] of [[136, 700, -13.85, 0.6, 0.24], [262, 704, -13.65, 0.52, 0.24], [90, 672, -14.9, 0.4, 0.05], [392, 690, -14.4, 0.42, 0.06]]) {
-    const o = wall(px, py, z),
-      ring = [];
-    for (let i = 0; i <= 16; i++) {
-      const a = (i / 16) * 2 * PI + luck(i) * 0.15;
-      ring.push([o.x + cos(a) * r * 1.15, 0.03 + h * (0.35 + 0.65 * abs(sin(i * 1.7 + px))), z + sin(a) * r, 0.05 + 0.035 * luck(i + px)]);
-    }
-    saw.push(string(ring, 0.24));
+// ---- the slime around Saw: its shore, and what is pulled up out of it. Outlines in pixels; [the pixel its foot stands on, thickness in pixels, outline].
+const SHORE = [[-160, 672], [-40, 664], [30, 658], [90, 660], [150, 654], [215, 648], [290, 651], [345, 658], [400, 667], [440, 672], [480, 676], [512, 679], [534, 684], [512, 689], [478, 691], [492, 697], [488, 702], [460, 705], [425, 707], [400, 710], [350, 714], [280, 716], [200, 714], [110, 717], [20, 720], [-80, 724], [-200, 720]],
+  // The one under Bomb runs on into the hole.
+  SHORE2 = [[721, 694], [770, 689], [820, 685], [880, 688], [960, 688], [1040, 698], [1085, 712], [1078, 728], [1056, 746], [1034, 762], [1004, 772], [975, 754], [950, 743], [905, 736], [955, 730], [935, 718], [880, 713], [830, 707], [790, 699], [750, 697]];
+const PULLED = [
+  [676, 9, [[64, 604], [68, 628], [71, 648], [70, 662], [62, 674], [50, 682], [94, 684], [82, 670], [78, 650], [77, 628], [77, 604]]],
+  [668, 8, [[94, 588], [98, 615], [97, 640], [92, 656], [82, 668], [120, 668], [109, 654], [104, 632], [102, 588]]],
+  [684, 12, [[158, 594], [142, 620], [127, 641], [113, 661], [98, 676], [86, 688], [138, 688], [127, 668], [138, 646], [151, 624], [164, 598]]],
+  [676, 10, [[2, 664], [3, 654], [10, 649], [18, 650], [23, 656], [22, 664], [17, 667], [14, 661], [11, 659], [10, 666], [22, 674], [44, 676], [52, 684], [-20, 686], [-14, 672]]],
+  [706, 8, [[142, 706], [146, 684], [145, 664], [149, 649], [157, 634], [165, 620], [169, 623], [161, 640], [154, 654], [150, 670], [150, 688], [155, 706]]],
+  [708, 9, [[156, 708], [162, 692], [164, 676], [166, 662], [170, 674], [175, 688], [184, 700], [200, 708]]],
+  [708, 9, [[199, 654], [194, 670], [184, 686], [168, 700], [160, 710], [216, 710], [206, 694], [206, 674]]],
+  [708, 9, [[232, 708], [246, 692], [256, 677], [263, 660], [267, 654], [269, 672], [271, 688], [278, 700], [288, 708]]],
+  [708, 14, [[282, 640], [292, 652], [301, 668], [306, 688], [298, 708], [338, 708], [323, 694], [314, 678], [306, 660], [297, 644], [288, 636]]],
+  [692, 10, [[334, 617], [327, 632], [316, 648], [306, 664], [303, 680], [296, 692], [356, 692], [340, 676], [325, 663], [330, 648], [340, 632], [345, 619], [340, 612]]],
+  [692, 7, [[316, 672], [330, 658], [343, 650], [348, 655], [338, 667], [336, 692], [314, 692]]],
+  [704, 14, [[357, 656], [352, 672], [341, 686], [326, 698], [318, 706], [392, 706], [374, 692], [367, 676], [369, 656]]],
+  [692, 8, [[431, 638], [429, 660], [424, 678], [408, 694], [448, 694], [435, 680], [432, 662], [435, 638]]],
+  [690, 7, [[402, 666], [401, 680], [394, 692], [412, 692], [405, 680], [405, 666]]],
+  [664, 7, [[196, 668], [206, 656], [208, 644], [213, 654], [222, 646], [226, 640], [228, 654], [238, 660], [250, 668]]],
+  // Splashes behind Bomb, and the string along his belly.
+  [-14.75, 6, [[858, 628], [846, 605], [838, 589], [835, 577], [841, 570], [850, 573], [850, 581], [844, 585], [853, 602], [866, 621], [876, 640], [880, 690], [866, 690]]],
+  [-14.55, 9, [[846, 692], [842, 662], [830, 642], [815, 624], [807, 610], [809, 600], [819, 597], [828, 605], [827, 616], [835, 630], [851, 648], [866, 692]]],
+  [-14.4, 8, [[842, 700], [830, 682], [814, 664], [802, 656], [799, 646], [807, 641], [816, 649], [830, 663], [851, 683], [866, 700]]],
+  [-14.3, 6, [[828, 702], [808, 691], [785, 680], [774, 674], [775, 667], [784, 667], [801, 676], [830, 688], [858, 702]]],
+  [-12.3, 9, [[1040, 746], [1036, 724], [1042, 705], [1059, 690], [1079, 675], [1093, 666], [1103, 664], [1107, 671], [1098, 678], [1080, 687], [1063, 701], [1053, 716], [1060, 744]]],
+  [664, 5, [[100, 654], [108, 636], [104, 632], [106, 628], [112, 632], [110, 648], [116, 662], [98, 664]]],
+];
+const FEET = [[62, 676, .55], [128, 690, .8], [190, 702, .9], [270, 703, .8], [352, 698, .75], [430, 690, .85], [403, 697, .5], [468, 682, .7], [20, 680, .5]].map(([x, y, r]) => { const p = spot(x, y); return `{float d=length(wp.xz-vec2(${p.x.toFixed(2)},${p.z.toFixed(2)}))+(a1-.5)*.22,e=(d-${r.toFixed(2)})/.035,f=(d-${(r * 0.62).toFixed(2)})/.05;l_+=.55*exp(-e*e)*smoothstep(.35,.6,a2)+.30*exp(-f*f)+.20*exp(-d*3.);}`; }).join('');
+function pull() {
+  const pos = [], index = [];
+  for (const [foot, thick, line] of PULLED) {
+    const z = foot < 0 ? foot : foot > 705 ? -13.3 : PUDDLES[0].z + (foot > 690 ? 0.5 : foot > 670 ? 0.2 : 0.05), r = relief(smooth(line, 3), { step: thick > 9 ? 5 : 3.6, place: (x, y, q, back) => { const h = Math.sqrt(1 - (1 - min(1, q / thick)) ** 2) * thick / 1100 * -z; return wall(x, y, z + (back ? -h : h) * 0.9); } }), base = pos.length / 3;
+    pos.push(...r.pos);
+    for (const i of r.index) index.push(i + base);
   }
-  const floor = (edge, rim, deep) => (x, z) => {
-    const e = edge(x, z),
-      l = hypot(x - SAW.x - 2.3, z - SAW.z - 0.4),
-      low = deep + 0.018 * rough2(x * 2.2, z * 2.6) + 0.012 * sin(l * 11) * exp(-l),
-      out = max(e + rim * 0.4, 0);
-    return (y) => (y < -0.02 ? out - 0.02 - y : puddle(e, y, rim, low));
-  };
-  const one = skin(floor(sawEdge, 0.075, 0.075), saw, [-12, -0.045, -16.9], [-3.1, 1.0, -12.7], 0.054);
+  return shape({ pos, index });
+}
 
-  const zb = -14.75,
-    side = spot(1085, 728).sub(spot(985, 776)).setY(0).normalize(),
-    a = [side.x, side.z], // along the lip
-    o = [-side.z, side.x], // out over the pool
-    L = (u, v, y, r) => [LIP.x + a[0] * u + o[0] * v, y, LIP.z + a[1] * u + o[1] * v, r];
-  const bomb = [
-    S(zb, [[862, 696, 0, 0.14], [872, 655, 0, 0.036], [866, 622, 0, 0.028], [848, 600, 0, 0.028], [844, 576, 0, 0.065]], 0.26),
-    S(zb, [[850, 696, 0.2, 0.15], [849, 662, 0.2, 0.05], [838, 632, 0.2, 0.036], [818, 607, 0.2, 0.105]], 0.28),
-    S(zb, [[846, 698, 0.35, 0.13], [836, 680, 0.35, 0.045], [824, 664, 0.35, 0.032], [806, 651, 0.35, 0.085]], 0.26),
-    S(zb, [[832, 698, 0.4, 0.12], [808, 690, 0.4, 0.05], [782, 674, 0.4, 0.07]], 0.24),
-    S(zb, [[872, 698, 0.3, 0.12], [874, 682, 0.3, 0.05], [880, 660, 0.3, 0.027]], 0.24),
-    // The string along Bomb's belly.
-    S(zb, [[1036, 734, 2.6, 0.12], [1041, 706, 2.45, 0.075], [1060, 688, 2.3, 0.055], [1084, 676, 2.2, 0.042], [1103, 668, 2.15, 0.07]], 0.28),
-    // Over the edge: ropes from both sides of the boot that merge into one long drip.
-    string(bend([L(-0.95, -0.3, 0.02, 0.06), L(-0.62, -0.08, 0.05, 0.1), L(-0.36, 0.16, 0.0, 0.12), L(-0.2, 0.28, -0.35, 0.1), L(-0.09, 0.28, -0.75, 0.095), L(-0.02, 0.27, -1.1, 0.12)], 14), 0.2),
-    string(bend([L(-0.3, -0.35, 0.03, 0.1), L(-0.1, 0.0, 0.05, 0.13), L(-0.02, 0.24, -0.12, 0.13), L(0.0, 0.29, -0.5, 0.11), L(0.0, 0.27, -1.05, 0.13)], 10), 0.2),
-    string(bend([L(0.55, -0.35, 0.03, 0.09), L(0.42, 0.0, 0.05, 0.1), L(0.3, 0.24, -0.1, 0.1), L(0.16, 0.28, -0.5, 0.08), L(0.04, 0.27, -0.95, 0.08)], 11), 0.2),
-  ];
-  const two = skin(floor(bombEdge, 0.05, 0.05), bomb, [-1.3, -1.95, -16.0], [5.1, 1.45, -10.9], 0.046, (p, i) => p[i * 3 + 1] < 0.004 && !inside(HOLE, p[i * 3], p[i * 3 + 2]) && p[i * 3 + 1] > -0.2);
+function makeLumps(mist, rings) {
+  // Thin sheets whose shores are the picture's.
+  const sheet = (line) => {
+      const g = shape(relief(smooth(line, 4), { step: 8, back: false, place: (x, y, q) => spot(x, y, 0.004 + 0.075 * Math.sqrt(1 - (1 - min(1, q / 7)) ** 2)) }));
+      return g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    };
   const F = spot(1379, 955, SLIME);
-  const g = mergeGeometries([one, two]);
+  const g = mergeGeometries([sheet(SHORE), sheet(SHORE2)]);
   const m = slime({
     mist, light: 0.26, thin: 0.8, top: 0.0, scale: 1.7, depth: 0.16, veins: 0.7, beads: 0.6, beadScale: 5, bump: 0.02, rough: 0.15, flow: [0.02, -0.12, 0.03],
     uniforms: { rings },
@@ -337,11 +294,18 @@ function makeLumps(mist, rings, ties) {
     bend: `{vec4 f1=n3d(vec3(wp.x*2.4,slimeT*.3,wp.z*5.5)),f2=n3d(vec3(wp.x*6.,slimeT*.4,wp.z*13.));g+=(vec3(f1.y*2.4,0.,f1.w*5.5)*.022+vec3(f2.y*6.,0.,f2.w*13.)*.005)*smoothstep(.6,.95,normalize(vM).y);}
       float lying=smoothstep(.6,.95,normalize(vM).y);vec3 rr=ringing(wp.xz)*lying;g+=vec3(rr.y,0.,rr.z)*.6;ROPE`.replace('ROPE', `{float on=smoothstep(.75,.45,length(wp.xz-vec2(${F.x.toFixed(3)},${F.z.toFixed(3)})));vec4 a=n3d(vec3(wp.x*11.,wp.y*2.4+slimeT*.5,wp.z*11.));g+=a.yzw*vec3(1.,.25,1.)*.32*on;}`),
     // Lying flat it is deeper green, with light gathered along the rim. Standing up it glows.
-    paint: `light+=mix(-.02,-.25,lying)+.12*smoothstep(.1,.6,wp.y)+max(rr.x,0.)*3.;`,
+    paint: `light+=mix(-.02,-.25,lying)+.12*smoothstep(.1,.6,wp.y)+max(rr.x,0.)*3.;
+      // Rings stand around every foot and string, thin and bright; between them the sheet is deep.
+      if(lying>.5&&wp.y>-.1&&wp.x<-1.6){float l_=0.;${FEET}light=-.20+(light-.05)*.75+l_*1.25+.5*ridge(n3d(vec3(wp.x*1.3+a1,1.,wp.z*3.2)).x,.04)*smoothstep(.4,.7,a2);float far_=smoothstep(-14.0,-15.3,wp.z);light+=.45*far_*smoothstep(.3,.6,a2+a1*.4);}`,
     key: 'lumps',
   });
-  const mesh = new T.Mesh(g, m);
-  mesh.receiveShadow = true;
+  const mesh = new T.Mesh(g, m), up = new T.Mesh(pull(), slime({
+    mist, light: 0.34, thin: 0.35, top: 0, scale: 2.2, stretch: [1, 0.35, 1], depth: 0.25, veins: 1.2, beads: 0.6, beadScale: 6, bump: 0.012, rough: 0.12, flow: 0.25, key: 'pulled',
+    paint: `light+=.25*smoothstep(.45,.0,wp.y);light-=.28*exp(-pow((ndv-.52)/.13,2.));light+=.6*smoothstep(.35,.1,ndv);`,
+  }));
+  mesh.receiveShadow = up.receiveShadow = true;
+  mesh.add(up);
+  mesh.userData.up = up;
   return mesh;
 }
 
@@ -419,8 +383,7 @@ export function makeGoo(ctx) {
   const pool = makePool(mist, poolRings, domes),
     bubbles = makeBubbles(mist, domes),
     fall = makeFall(mist),
-    ties = [],
-    lumps = makeLumps(mist, floorRings, ties),
+    lumps = makeLumps(mist, floorRings),
     threads = makeThreads(mist, 112);
   pool.receiveShadow = true;
   root.add(pool, fall, lumps, threads.mesh, bubbles.mesh);
@@ -499,6 +462,11 @@ export function makeGoo(ctx) {
     }
   }
 
+  // The tip of a drip of the lip, by its pixel.
+  const tip = (px, py) => {
+    const [s] = curtain(px, py), p = edge(s, -0.2), y = ray(px, py, -p.z).y;
+    return { x: p.x, z: p.z, top: y - 0.02 };
+  };
   // ---- drips along the rim: they stretch, let go, fall, and start again
   const rim = (px, py, out = 0.0) => {
       // The nearest point of the rim to a pixel, then a little out over the pool.
@@ -525,19 +493,20 @@ export function makeGoo(ctx) {
       });
       return best;
     },
-    drips = [[930, 770], [985, 775], [1096, 724], [1122, 716], [1158, 708], [1262, 700], [1330, 710], [1575, 822], [780, 780], [735, 790]].map(([x, y], i) => ({
-      ...rim(x, y), top: -0.6 - 0.12 * luck(i + 5), most: 0.45 + luck(i) * 0.75, size: 0.06 + luck(i + 9) * 0.05, pace: 0.16 + 0.14 * luck(i + 20), t: luck(i + 30) * 0.9, y: 0, v: 0, falls: false, back: 0, i,
+    drips = [[771, 934], [906, 878], [980, 826], [1121, 798], [1159, 776], [1259, 797], [1232, 758], [1322, 790], [1353, 863], [1403, 826]].map(([x, y], i) => ({
+      ...tip(x, y), most: 0.45 + luck(i) * 0.75, size: 0.06 + luck(i + 9) * 0.05, pace: 0.16 + 0.14 * luck(i + 20), t: luck(i + 30) * 0.3, y: 0, v: 0, falls: false, back: 0, i,
     })),
     // Thin ones that never let go, down into the pool.
-    streams = [[968, 770, 0.026], [1006, 772, 0.018], [1018, 768, 0.03], [1030, 762, 0.018], [1046, 752, 0.022]].map(([x, y, r], i) => ({ ...rim(x, y, 0.06 * luck(i)), r, i }));
+    streams = [[967, 912, 0.028], [1003, 906, 0.022], [1010, 918, 0.016], [1018, 912, 0.03], [1030, 916, 0.014], [1036, 908, 0.024], [1043, 914, 0.014]].map(([x, y, r], i) => ({ x: spot(x, y, SLIME).x, z: spot(x, y, SLIME).z, r, i }));
   let share = 1;
+
   function drip(dt, time) {
     drips.forEach((d, i) => {
       if (i / drips.length > share) return;
       d.t += dt * d.pace;
       const t = d.t,
         grow = soft(0, 0.85, t),
-        long = 0.08 + d.most * grow * grow,
+        long = d.most * grow * grow,
         ball = d.size * (0.55 + 0.45 * soft(0.2, 0.8, t)),
         sway = calm ? 0 : 0.012 * sin(time * 1.3 + i * 2);
       if (d.back > 0) d.back = max(0, d.back - dt * 2.4);
@@ -560,7 +529,7 @@ export function makeGoo(ctx) {
     for (const s of streams) {
       const w = calm ? 0 : 0.014 * sin(time * 1.1 + s.i * 1.9),
         r = s.r * (1 + 0.25 * sin(time * 0.9 + s.i * 2.4));
-      threads.add(s.x, -0.5, s.z, 0.05, s.x + w, -1.2, s.z, r, s.x + w * 0.5, SLIME - 0.03, s.z, -0.13);
+      threads.add(s.x, -0.35, s.z, 0.05, s.x + w, -1.2, s.z, r, s.x + w * 0.5, SLIME - 0.03, s.z, -0.13);
     }
   }
 
@@ -580,12 +549,7 @@ export function makeGoo(ctx) {
   function hangs(time) {
     const { x, y, z } = ctx.camera.position,
       near = x || y || z ? 1 - soft(0.2, 2.5, hypot(x, y - SHOT.eye, z)) : 1;
-    for (const { a, b, c, i } of ties) {
-      const k = 0.4 + 0.6 * near,
-        s = calm ? 0 : 0.025 * sin(time * 1.6 + i * 1.7) * (1.4 - k),
-        q = (n) => mix(a[n], c[n], k);
-      threads.add(a[0], a[1], a[2], 0.17, mix(a[0], b[0], k) + s, mix(a[1], b[1], k), mix(a[2], b[2], k), 0.028, q(0) + s * 2 * (1 - near), q(1), q(2), near > 0.9 ? -0.06 : 0.045);
-    }
+    lumps.userData.up.scale.y = 0.12 + 0.88 * near;
     if (near > 0.5) for (const h of hang) {
       const s = calm ? 0 : sin(time * 1.7 + h.i * 2) * 0.03,
         l = calm ? 0 : 0.08 * sin(time * 0.8 + h.i);
