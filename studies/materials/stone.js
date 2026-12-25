@@ -121,8 +121,8 @@ void body(){
 // deep: patina · light: rubbed metal · bright: edges and what is touched most · cast: sand in the color, brush lines, raggedness of the patina, relief of the sand
 // shine: roughness of patina, of rubbed metal, how metallic the patina is, how fine the casting pores · age: how much patina, red spots, fingerprints, how soft its borders are · size: clouds, sand, wear, lines
 const ALLOYS = {
-  bronze: { deep: '#5e3c28', light: '#cc9058', bright: '#f7c884', grime: '#2e1f15', rust: '#6e3a22', cast: [0.14, 0, 0.12, 0.0062], shine: [0.60, 0.25, 0.75, 3.7], age: [0.47, 0.6, 0.06, 0.20], size: [0.9, 5.1, 1.7, 1] },
-  clip: { deep: '#7e532b', light: '#e8ae6c', bright: '#f8d29a', grime: '#3a2814', rust: '#7a4522', cast: [0.05, 0.5, 0.06, 0.0003], shine: [0.46, 0.21, 1, 2.1], age: [0.36, 0.15, 0.16, 0.20], size: [0.9, 4.3, 2.3, 7] },
+  bronze: { deep: '#643f2a', light: '#d89a5e', bright: '#ffd392', grime: '#2e1f15', rust: '#6e3a22', cast: [0.14, 0, 0.12, 0.0062], shine: [0.60, 0.25, 0.75, 3.7], age: [0.47, 0.6, 0.06, 0.20], size: [0.9, 5.1, 1.7, 1] },
+  clip: { deep: '#99683a', light: '#fbc27c', bright: '#ffe2b0', grime: '#3a2814', rust: '#7a4522', cast: [0.05, 0.5, 0.06, 0.0003], shine: [0.46, 0.21, 1, 2.1], age: [0.30, 0.15, 0.16, 0.20], size: [0.9, 4.3, 2.3, 7] },
 };
 // Brush lines smear a highlight across themselves. three.js knows how, once it is told which way they run on this pixel.
 function brushed(m) {

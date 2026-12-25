@@ -131,7 +131,7 @@ void body(){
   vec2 v=u+slide*vec2(1.,1.);v.x+=sin(t*3.1416)*uRib.y*fine;v+=(c.ba-.5)*.012;vec2 z=v/R;float d=length(z),face=length(u/R);
   float hot=exp(-d*d*uBeam.x),halo=exp(-d*d*uBeam.y),ring=hair((face-.86)*R.x,.0022)*.5+hair((d-.62)*R.x,.004)*.35;
   float groove=smoothstep(.55,1.,abs(t))*fine,shaft=.86+.20*dice*fine+(c.b-.5)*.5;
-  float light=halo*uBeam.z*shaft+hot*(.86+.36*dice*fine+(c.a-.5)*.5)+ring*.35-groove*.06*(1.-hot)+smoothstep(.84,.98,face)*-.22;
+  float light=halo*uBeam.z*shaft+hot*(.86+.36*dice*fine+(c.a-.5)*.5)+ring*.35-groove*.03*(1.-hot)-smoothstep(.84,.98,face)*.10;
   vec3 k=mix(uDeep,uAmber,smoothstep(.02,.32,light));k=mix(k,uLight,smoothstep(.28,.72,light));k=mix(k,uCore,smoothstep(.70,1.15,light));
   float used=smoothstep(.42,.62,m.a),dust=sat(smoothstep(.5,.9,m.b*.6+w.b*.4)*.4+w.g*used*.5+smoothstep(.9,1.25,face)*.35*smoothstep(.35,.65,w.b)+w.a*.6*near+hollow);
   glow=k*uBeam.w*(.30+.95*smoothstep(.1,1.,light))*(1.-dust*.16);col=mix(k*.35,uDust,dust*.35);
@@ -139,7 +139,7 @@ void body(){
 }`;
 // beam: how small the white middle and the yellow round it are (higher is smaller), brightness of the yellow, of all · rib: width in metres, how much a rib bends, its relief, how deep behind the glass the bulb lies
 const LAMP = {
-  glass: { deep: '#a8500a', amber: '#f0961f', light: '#ffd468', core: '#fff6d8', dust: '#b08a60', beam: [4.5, 0.62, 0.78, 1.05], rib: [0.0075, 0.005, 0.05, 0.016] },
+  glass: { deep: '#d9730c', amber: '#f7a228', light: '#ffd76e', core: '#fff6d8', dust: '#c49a68', beam: [4.5, 0.42, 0.78, 1.05], rib: [0.0075, 0.005, 0.05, 0.016] },
 };
 // ---- the chute: steel polished by balls, with a running film of water. Lines run downhill; highlights spread across them.
 const chute = TOOLS + `
@@ -158,7 +158,7 @@ void body(){
 }`;
 // line: contrast of fine lines, of bands, relief, roughness · film: how strong the water mirrors, its roughness, waves, metres a second it runs · tile: clouds along, across, lines across, scratches across (per metre)
 const CHUTE = {
-  chute: { deep: '#7d8d9c', light: '#d3dfea', bare: '#f2f8ff', grime: '#2f2b2b', line: [0.18, 0.16, 0.00002, 0.17], film: [1, 0.045, 0.070, 0.05], tile: [0.30, 1.3, 3.3, 4.3] },
+  chute: { deep: '#8d9dac', light: '#dde8f1', bare: '#f2f8ff', grime: '#2f2b2b', line: [0.18, 0.16, 0.00002, 0.17], film: [0.8, 0.11, 0.032, 0.05], tile: [0.30, 1.3, 3.3, 4.3] },
 };
 const haze = `
 uniform vec3 uDeep,uLight;
