@@ -9,7 +9,7 @@ Surfaces for the bullies and the first stages, taken from [the approved scenes](
 - Attach the one reference shown with the prompt. 19 and 20 get none. Paste each prompt exactly as written.
 - One run per prompt. Ask before any retry. Stop and report on sign-in, quota, billing or terms screens.
 - Save each untouched original in `assets/requests/world-textures/v1/`, named like its prompt, with a short README: model, settings, real pixel size and what came out differently.
-- Commit to a branch of its own, `art/world-textures-v1`, started from `claude/magical-faraday-q0firc`, and push it to `TmTvrn/blockhead-bullies`. If that repository refuses the push, use `stevencasteel/blockhead-bullies-audit` and say so. Do not change anything else.
+- Commit to a branch of its own, `art/world-textures-v1`, started from `claude/magical-faraday-q0firc`, and push it to `TmTvrn/blockhead-bullies`. If the push fails, keep the local commit and report the error. Use only the TmTvrn repository. Do not change anything else.
 - **Push everything, even a picture that missed the prompt.** The owner decides.
 
 ## Check each result
