@@ -19,26 +19,26 @@ function pool(u,v) {
 
 // Azimuth, distance to Saw, height, foot radius, inward pull, sideways shear.
 const tongues = [
-  [.03,.71,.76,.29,.19,.15], [.94,.7,.43,.24,.13,.07],
+  [.03,.71,.76,.29,.16,-.045], [.91,.7,.59,.24,.14,.135],
   [1.32,.77,.22,.15,.06,.025], [2.26,.68,.5,.23,.18,-.12],
-  [3.22,.76,.83,.24,.05,-.18], [4.25,.59,.31,.27,.18,.05],
-  [5.39,.72,.44,.26,.16,-.12],
+  [3.22,.76,.83,.24,.215,-.14], [4.25,.59,.42,.27,.18,.05],
+  [5.39,.72,.48,.26,.16,-.145],
 ];
 export function make({skin}) {
   const parts = [skin('slime', 'Pool with rolled edge', pool, 160, 12, true)];
   for (const [a,d,h,w,pull,shear] of tongues) {
-    const bead = .071*h + .018 + .011*cos(3*a);
-    parts.push(skin('slime', 'Tongue', (u,v) => {
+    const snapped = h === .22;
+    parts.push(skin('slime', snapped ? 'Snapped thread' : 'Pulled web', (u,v) => {
       const t = 1-v;
-      const cap = Math.max(0, (t-.75)*tau);
-      const q = Math.min(1,t/.75);
-      const rise = q*q*(1.48-.48*q);
-      const radial = d-pull*rise + .022*sin(2*PI*rise+a);
-      const side = shear * (.22*rise+.78*rise*rise);
-      const r = bead*cos(cap) * (.53+.47*exp(-85*(1-q)**2)) + w*pow(1-q,4);
-      const flat = 1 + 1.15*sin(a+3)**2 * (1-q*q);
-      const ra = r*cos(tau*u), rb = r*sin(tau*u)*flat;
-      return [(radial+ra)*cos(a)-(side+rb)*sin(a), .027+(h-bead)*rise + bead*sin(cap),
+      const q = Math.min(1, t/(snapped ? .8 : .95));
+      const rise = q*q;
+      const radial = d-pull*rise - .10*q;
+      const side = shear*rise + .036*sin(a*3)*sin(q*PI);
+      const cap = Math.max(0, (t-(snapped ? .8 : .95))/(snapped ? .2 : .05))*PI/2;
+      const thread = (snapped ? .014+.03*exp(-150*(1-q)**2) : .017)*cos(cap);
+      const ra = cos(tau*u)*(thread + w*pow(1-q,5));
+      const rb = sin(tau*u)*(thread + w*(1.56+.2*cos(2*a))*pow(1-q,1.47));
+      return [(radial+ra)*cos(a)-(side+rb)*sin(a), .027+h*rise + (snapped ? .044 : .017)*sin(cap),
         (radial+ra)*sin(a)+(side+rb)*cos(a)];
     },24,20,true));
   }
