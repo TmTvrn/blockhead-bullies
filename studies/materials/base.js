@@ -6,35 +6,49 @@ export const clock = { value: 0 }; // seconds; slime and river drift by it. Leav
 const f = (x) => Number(x).toFixed(4);
 const VERTEX = `
 attribute float edge;uniform float uSeed;varying float vEdge;varying vec3 vAt,vUp,vPlace;
+#ifdef WAY
+attribute vec3 way;varying vec3 vWay;
+#endif
 #ifdef USE_INSTANCING
 flat varying mat3 vTurn;
 #endif
 `;
-const FRAGMENT = `
+const FRAGMENT = (low) => `
 varying float vEdge;varying vec3 vAt,vUp,vPlace;uniform float uTime;uniform ivec3 uLay;uniform vec3 uStretch;
 uniform sampler2D tMix,tFlow,tWood,tWear,tFoam;
+#ifdef WAY
+varying vec3 vWay;
+#endif
 #ifdef USE_INSTANCING
 flat varying mat3 vTurn;
 #else
 uniform mat3 normalMatrix;
 #define vTurn normalMatrix
 #endif
-// ---- SURFACE: p place, n normal, e towards the eye, all in the thing's own space; ndv how squarely we look at it; rim 1 on worn edges; px size of a pixel
-vec3 p,n,e;float ndv,rim,px;
+// ---- SURFACE: p place, n normal, e towards the eye, all in the thing's own space; ndv how squarely we look at it; rim 1 on worn edges;
+// px size of a pixel in metres; near 1 close by, 0 where fine things are smaller than a pixel; hollow 1 in rounded inner corners
+vec3 p,n,e;float ndv,rim,px,near,hollow;
 vec3 col=vec3(.5),bump=vec3(0.),skin=vec3(0.),glow=vec3(0.);float rough=.5,metal=0.,coat=0.,coatRough=.1,alpha=1.,open=1.;
-// ---- reading tiles: from the two sides a surface faces most. A flat side costs one look-up, a round one two.
-int A_,B_;vec2 W_,aA,aB,xA,xB,yA,yB;vec3 slope;
-vec2 lay(vec3 v,int s){int a=uLay[s];return vec2(v[a]*uStretch[s],v[3-s-a]);}
-vec3 lift(vec2 v,int s){int a=uLay[s];vec3 o=vec3(0.);o[a]=v.x*uStretch[s];o[3-s-a]=v.y;return o;}
-void spread(){vec3 m=abs(n),dx=dFdx(vAt),dy=dFdy(vAt);A_=m.x>m.y&&m.x>m.z?0:m.y>m.z?1:2;int c=m.x<m.y&&m.x<m.z?0:m.y<m.z?1:2;if(c==A_)c=(A_+1)%3;B_=3-A_-c;
-  W_=clamp((vec2(m[A_],m[B_])-.5773)/.4227,0.,1.);W_=max(W_*W_-.03,0.);W_/=max(W_.x+W_.y,1e-4);
-  aA=lay(p,A_)+float(A_)*vec2(3.71,1.37);aB=lay(p,B_)+float(B_)*vec2(3.71,1.37);xA=lay(dx,A_);yA=lay(dy,A_);xB=lay(dx,B_);yB=lay(dy,B_);}
-// Tile t, k tiles per metre, moved by o (along and across, in metres). steep: which slopes it holds; they land in \`slope\`.
-vec4 two(sampler2D t,vec2 k,vec2 o,vec2 steep){vec4 a=textureGrad(t,(aA+o)*k,xA*k,yA*k);slope=lift((a.rg*2.-1.)*k*steep,A_);if(W_.y>.004){vec4 b=textureGrad(t,(aB+o)*k,xB*k,yB*k);slope=slope*W_.x+lift((b.rg*2.-1.)*k*steep,B_)*W_.y;a=a*W_.x+b*W_.y;}return a;}
-// The same, seen \`deep\` metres below the skin: the tile slides under the surface as the eye moves.
-vec4 below(sampler2D t,vec2 k,vec2 o,vec3 into){vec4 a=textureGrad(t,(aA+o+lay(into,A_))*k,xA*k,yA*k);if(W_.y>.004)a=a*W_.x+W_.y*textureGrad(t,(aB+o+lay(into,B_))*k,xB*k,yB*k);return a;}
-#define MIX vec2(${f(STEEP.mix)})
-#define FLOW vec2(${f(STEEP.flow)})
+// ---- reading tiles: from the side a surface faces most, and from the second one only where it turns the corner.
+// aA place in the tile (along, across, in metres), xA yA its change per pixel, LA CA which way along and across lie on the thing
+int A_,B_;vec2 W_,aA,aB,xA,xB,yA,yB;vec3 LA,CA,LB,CB,slope,dX,dY,wX,wY;float lod_;
+void side(int s,out vec2 a,out vec2 x,out vec2 y,out vec3 L,out vec3 C){int i=uLay[s],j=3-s-i;float k=uStretch[s];a=vec2(p[i]*k,p[j])+float(s)*vec2(3.71,1.37);x=vec2(dX[i]*k,dX[j]);y=vec2(dY[i]*k,dY[j]);L=C=vec3(0.);L[i]=k;C[j]=1.;
+  #ifdef WAY
+  // A bent plank says itself how its grain runs. Its sides keep their height as the other direction.
+  if(vWay.z>.5){if(s==1){a=vWay.xy;x=wX.xy;y=wY.xy;}else if(i==1){a.y=vWay.x;x.y=wX.x;y.y=wY.x;}else{a.x=vWay.x;x.x=wX.x;y.x=wY.x;}
+    vec3 r=cross(dY,n),q=cross(n,dX);float d=dot(dX,r);d=abs(d)<1e-12?1e-12:d;L=(x.x*r+y.x*q)/d;C=(x.y*r+y.y*q)/d;}
+  #endif
+}
+void spread(){vec3 m=abs(n);A_=m.x>m.y&&m.x>m.z?0:m.y>m.z?1:2;int c=m.x<m.y&&m.x<m.z?0:m.y<m.z?1:2;if(c==A_)c=(A_+1)%3;B_=3-A_-c;
+  W_=clamp((vec2(m[A_],m[B_])-.5773)/.4227,0.,1.);W_=max(W_*W_*W_-.04,0.);W_.x=max(W_.x,1e-4);W_/=W_.x+W_.y;
+  side(A_,aA,xA,yA,LA,CA);if(W_.y>0.)side(B_,aB,xB,yB,LB,CB);}
+// Sharp tiles. k tiles per metre, moved by o. steep: which slopes the tile holds; they land in \`slope\`.
+vec4 two(sampler2D t,vec2 k,vec2 o,vec2 steep){vec4 a=textureGrad(t,(aA+o)*k,xA*k,yA*k);vec2 s=(a.rg*2.-1.)*k*steep;slope=s.x*LA+s.y*CA;if(W_.y>0.){vec4 b=textureGrad(t,(aB+o)*k,xB*k,yB*k);s=(b.rg*2.-1.)*k*steep;slope=slope*W_.x+(s.x*LB+s.y*CB)*W_.y;a=a*W_.x+b*W_.y;}return a;}
+// Soft tiles (mix, flow): no need to look sharp at a slant, so one plain look-up does. into: seen that far below the skin, sliding as the eye moves.
+vec4 ease_(sampler2D t,float size,vec2 k,vec2 o,vec2 steep,vec3 into){float l=lod_+log2(size*max(k.x,k.y));vec4 a=textureLod(t,(aA+o+vec2(dot(into,LA),dot(into,CA)))*k,l);vec2 s=(a.rg*2.-1.)*k*steep;slope=s.x*LA+s.y*CA;
+  if(W_.y>0.){vec4 b=textureLod(t,(aB+o+vec2(dot(into,LB),dot(into,CB)))*k,l);s=(b.rg*2.-1.)*k*steep;slope=slope*W_.x+(s.x*LB+s.y*CB)*W_.y;a=a*W_.x+b*W_.y;}return a;}
+vec4 lumps_(vec2 k,vec2 o){return ease_(tMix,${low ? 256 : 512}.,k,o,vec2(${f(STEEP.mix)}),vec3(0.));}
+vec4 flow_(vec2 k,vec2 o,vec3 into){return ease_(tFlow,${low ? 128 : 256}.,k,o,vec2(${f(STEEP.flow)}),into);}
 #define WOOD vec2(0.,${f(STEEP.wood)})
 #define FOAM vec2(${f(STEEP.foam)})
 #define NONE vec2(0.)
@@ -43,12 +57,15 @@ float sat(float x){return clamp(x,0.,1.);}
 float thread(float v,float w){float d=(v-.5)/w;return exp(-d*d);}
 // The normal after a slope. It never tips over, and never turns its back on the eye: that would mirror the whole room at full strength.
 vec3 bent_(vec3 g){g-=n*dot(g,n);vec3 b=normalize(n-g*min(1.,1.4/max(length(g),1e-4)));return b+e*max(0.,.06-dot(b,e));}
-void place_(){p=vAt;n=normalize(vUp)*(gl_FrontFacing?1.:-1.);e=normalize(vViewPosition)*vTurn;e=normalize(e);ndv=abs(dot(n,e));px=length(fwidth(vAt));
-  // Parts without an \`edge\` of their own arrive with 1 everywhere. A real bevel also bends sharply.
-  float bend=length(fwidth(vUp))/max(px,1e-6);rim=vEdge*mix(1.,smoothstep(7.,16.,bend),step(.999,vEdge)*step(fwidth(vEdge),1e-5));spread();}
+void place_(){p=vAt;n=normalize(vUp)*(gl_FrontFacing?1.:-1.);e=normalize(vViewPosition)*vTurn;e=normalize(e);ndv=abs(dot(n,e));dX=dFdx(vAt);dY=dFdy(vAt);px=length(abs(dX)+abs(dY));lod_=log2(px)-.9;near=1.-smoothstep(.006,.016,px);
+  hollow=smoothstep(3.,14.,-(dot(dFdx(vUp),dX)+dot(dFdy(vUp),dY))/max(dot(dX,dX)+dot(dY,dY),1e-10));rim=vEdge*(1.-smoothstep(.008,.03,px)*.75);
+  #ifdef WAY
+  wX=dFdx(vWay);wY=dFdy(vWay);
+  #endif
+  spread();}
 `;
-// name, three.js parameters, { family, body, uniforms, defines, lay: which axis is "along" on the x, y and z sides, stretch, tiles }
-export function make(name, params, { family, body, uniforms = {}, defines = {}, lay = [1, 0, 1], stretch = [1, 1, 1], uses = ['mix', 'wear'] }, shared) {
+// name, three.js parameters, { family, body, uniforms, after: code once the light is known, defines, lay: which axis is "along" on the x, y and z sides, stretch, tiles }
+export function make(name, params, { family, body, after = '', uniforms = {}, defines = {}, lay = [1, 0, 1], stretch = [1, 1, 1], uses = ['mix', 'wear'], before }, shared) {
   const m = new T.MeshPhysicalMaterial({ clearcoat: 1, ...params }), seed = { value: 0 }, low = shared.low;
   m.name = name; m.defines = { ...m.defines, ...defines, ...(low ? { LOW: '' } : {}) };
   // The look can still be tuned from outside: m.userData.look.uLight.value.set('#...')
@@ -57,11 +74,14 @@ export function make(name, params, { family, body, uniforms = {}, defines = {}, 
     Object.assign(s.uniforms, uniforms, { uSeed: seed, uTime: clock, uLay: { value: lay }, uStretch: { value: new T.Vector3(...stretch) } }, Object.fromEntries(Object.entries(shared.tiles.all).map(([k, t]) => ['t' + k[0].toUpperCase() + k.slice(1), { value: t.texture }])));
     s.vertexShader = VERTEX + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vEdge=edge;vUp=normal;vAt=position+uSeed*vec3(1.7,.9,2.3);vPlace=(modelMatrix*vec4(position,1.)).xyz;
+      #ifdef WAY
+      vWay=way+vec3(uSeed*vec2(1.7,.9)*step(.5,way.z),0.);
+      #endif
       #ifdef USE_INSTANCING
       vAt+=vec3(gl_InstanceID%13,gl_InstanceID%7,gl_InstanceID%17)*vec3(.73,.31,.57);vTurn=normalMatrix*mat3(instanceMatrix);vPlace=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       #endif`);
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', FRAGMENT + body + '\nvoid main() {')
+      .replace('void main() {', FRAGMENT(low) + body + '\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\nplace_();body();diffuseColor.rgb*=max(col,0.);diffuseColor.a*=clamp(alpha,0.,1.);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rough,.045,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(metal,0.,1.);')
@@ -76,12 +96,12 @@ export function make(name, params, { family, body, uniforms = {}, defines = {}, 
         #ifdef USE_CLEARCOAT
         material.clearcoat=clamp(coat*clearcoat,0.,1.);material.clearcoatRoughness=min(max(coatRough,.045)+geometryRoughness,1.);
         #endif`)
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=open;');
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=open;${after}`);
   };
   m.customProgramCacheKey = () => 'material-' + family;
   let last = 0;
   // Draws the tiles before the first use. `object.userData.seed = 5` gives a repeated thing other marks than its twin.
-  m.onBeforeRender = (renderer, scene, camera, geometry, object) => { shared.tiles.ready(renderer, uses); const s = object.userData.seed ?? 0; if (s !== last) { last = seed.value = s; m.uniformsNeedUpdate = true; } };
+  m.onBeforeRender = (renderer, scene, camera, geometry, object) => { shared.tiles.ready(renderer, uses); before?.(renderer, scene, camera); const s = object.userData.seed ?? 0; if (s !== last) { last = seed.value = s; m.uniformsNeedUpdate = true; } };
   return m;
 }
 export const shared = (low) => ({ low, tiles: tiles(low) });

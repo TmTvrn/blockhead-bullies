@@ -3,10 +3,10 @@ import { make, num, rgb } from './base.js';
 const body = `
 uniform vec3 uDeep,uLight,uBright;uniform vec4 uCast,uShine;
 void body(){
-  vec4 c=two(tMix,vec2(.7),vec2(0.),MIX);vec3 soft=slope;vec4 s=two(tMix,vec2(3.7,3.1),vec2(.3),MIX);vec3 sand=slope;
-  vec4 w=two(tWear,vec2(1.4,1.23),vec2(.13,.4),NONE),l=two(tWood,vec2(.9,3.1),vec2(0.),WOOD);
+  vec4 c=lumps_(vec2(.7),vec2(0.));vec3 soft=slope;vec4 s=lumps_(vec2(3.7,3.1),vec2(.3));vec3 sand=slope;
+  vec4 w=two(tWear,vec2(1.4,1.23),vec2(.13,.4),NONE),l=vec4(.5);slope=vec3(0.);if(near>0.)l=mix(l,two(tWood,vec2(.9,3.1),vec2(0.),WOOD),near);
   // Hands polish what stands out; the hollows keep their brown.
-  rim=smoothstep(.35,1.,rim);float line=(l.r-.5)*uCast.y,held=sat(rim*1.2+(c.b-.5)*.55+(w.b-.5)*.35+uCast.z),grit=((w.b-.5)*.6+(s.b-.5)*.3)*uCast.x;
+  rim=smoothstep(.35,1.,rim);float line=(l.r-.5)*uCast.y,held=sat(rim*1.2+(c.b-.5)*.55+(w.b-.5)*.35+uCast.z-hollow*.6),grit=((w.b-.5)*.6+(s.b-.5)*.3)*uCast.x;
   col=mix(uDeep,uLight,held);col=mix(col,uBright,sat(rim*1.1+(w.b-.5)*.8-.25)*.8);col*=1.+line*.5+grit*.4;
   float smear=w.g*smoothstep(.4,.6,c.a),nick=w.r+w.a*.8;col=mix(col,uBright,w.r*.35);col*=1.-w.a*.25*uCast.x;
   rough=mix(uShine.x,uShine.y,held)+line*.22+grit*.22+smear*.10+nick*.08;metal=1.-(1.-held)*uShine.z;

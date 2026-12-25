@@ -2,13 +2,15 @@
 //   import { materials, clock, GOO_ROOM, WIND_UP } from '../materials/index.js';
 //   const mats = materials(WIND_UP);                       { plank: MeshPhysicalMaterial, ... }
 //   const mats = materials(['slime'], { low: true });      smaller tiles and no fine layer, for weak phones
+//   const mats = materials(GOO_ROOM, { mirror: 0 });      the floor at height 0 mirrors the room, small and blurred (one more pass a frame)
 //   clock.value = seconds;                                 lets slime and river drift; leave it alone and they stand still
 //   mesh.userData.seed = 3;                                a twin gets other marks. Instanced twins do by themselves.
 //   mats.plank.userData.look.uLight.value.set('#...')      tune a color while the page runs
 // Geometry gives position, normal and `edge` (0..1 on bevels). Patterns live in the space of the part, in metres.
-import { shared } from './base.js';
+import { shared as begin } from './base.js';
 import { GOO } from './goo.js';
 import { METAL } from './metal.js';
+import { mirror as makeMirror } from './mirror.js';
 import { PLASTIC } from './plastic.js';
 import { SOFT } from './soft.js';
 import { WOOD } from './wood.js';
@@ -18,7 +20,8 @@ export const GOO_ROOM = ['violet', 'lilac', 'floor', 'clear', 'slime', 'foam', '
 export const WIND_UP = ['plank', 'rose', 'gold', 'meadow', 'leaf', 'trunk', 'brass', 'spring', 'river', 'rim', 'cloud', 'hill', 'clear', 'steel', 'black', 'dark'];
 export const KINDS = Object.keys(ALL);
 const both = {}; // the tiles are drawn once per page, however many sets of materials there are
-export function materials(names = KINDS, { low = false } = {}) {
-  const s = (both[low] ??= shared(low));
-  return Object.fromEntries(names.map((name) => { if (!ALL[name]) throw new Error(`no material called ${name}`); return [name, ALL[name](s)]; }));
+export function materials(names = KINDS, { low = false, mirror = null } = {}) {
+  const s = { ...(both[low] ??= begin(low)), mirror: mirror === null || low ? null : makeMirror(mirror), floors: [] };
+  const all = Object.fromEntries(names.map((name) => { if (!ALL[name]) throw new Error(`no material called ${name}`); return [name, ALL[name](s)]; }));
+  if (all.floor) s.floors.push(all.floor); return all;
 }

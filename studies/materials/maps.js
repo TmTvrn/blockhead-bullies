@@ -18,7 +18,7 @@ vec2 cell(vec2 u,vec2 n,vec2 o,float s,out vec3 r,out vec2 c){vec2 p=u*n,i=floor
 const HIGH = {
   mix: { size: 512, slopes: 0.12, code: 'high=fb(u,vec2(4.),1.);a=high;b=fb(u,vec2(3.),40.);' },
   flow: { size: 256, slopes: 1, float: true, code: 'high=.5+(g(u,vec2(3.),201.)-.5)*.95+(g(u,vec2(7.),202.)-.5)*.42;b=.5+(g(u,vec2(3.),211.)-.5)*.95+(g(u,vec2(6.),212.)-.5)*.42;' },
-  wood: { size: 1024, keen: 4, slopes: 0.005, code: `
+  wood: { size: 1024, keen: 3, slopes: 0.005, code: `
     vec2 w=u;w.y+=(fb(u,vec2(2.,3.),3.)-.5)*.10;
     float f=g(w,vec2(5.,56.),11.)*.30+g(w,vec2(9.,130.),12.)*.38+g(w,vec2(16.,300.),13.)*.32;
     f=.5+(f-.5)*1.7;float fig=g(w,vec2(1.,7.),21.)*.6+g(w,vec2(2.,19.),22.)*.4;fig=.5+(fig-.5)*1.5;
@@ -62,7 +62,7 @@ export const STEEP = { flow: 1, mix: 1 / HIGH.mix.slopes, wood: 1 / HIGH.wood.sl
 // The tiles of one page. `half` for weak phones. Each is drawn the first time a material that needs it is seen.
 export function tiles(half = false) {
   const all = {}, done = new Map();
-  for (const [name, t] of Object.entries(HIGH)) { const size = half ? t.size / 2 : t.size; all[name] = new T.WebGLRenderTarget(size, size, { type: t.float ? T.HalfFloatType : T.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: half ? 1 : (t.keen ?? 1) }); all[name].texture.name = 'tile ' + name; }
+  for (const [name, t] of Object.entries(HIGH)) { const size = half ? t.size / 2 : t.size; all[name] = new T.WebGLRenderTarget(size, size, { type: t.float ? T.HalfFloatType : T.UnsignedByteType, depthBuffer: false, generateMipmaps: true, minFilter: t.keen ? T.LinearMipmapLinearFilter : T.LinearMipmapNearestFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: half ? 1 : (t.keen ?? 1) }); all[name].texture.name = 'tile ' + name; }
   return { all, ready(renderer, names) {
     let set = done.get(renderer); if (!set) { done.set(renderer, (set = new Set())); renderer.domElement.addEventListener('webglcontextrestored', () => set.clear()); }
     for (const n of names) if (!set.has(n)) { set.add(n); draw(renderer, n, all[n], all[n].width); }
