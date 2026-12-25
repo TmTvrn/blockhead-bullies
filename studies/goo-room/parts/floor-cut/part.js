@@ -474,7 +474,7 @@ export function make({ T, Board, at, own }) {
   lg.setAttribute('edge', new T.Float32BufferAttribute(lEdge, 1));
   lg.setIndex(lIdx);
   lg.computeVertexNormals();
-  parts.push(own('lilac', 'seals', lg));
+  parts.push(own('violet', 'seals', lg));
 
   // --- 6. Compact cross screws + pocket clearance rings on every third plate ---
   const st = new Board(), dk = new Board();
