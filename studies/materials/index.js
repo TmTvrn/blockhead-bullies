@@ -7,6 +7,7 @@
 //   mesh.userData.seed = 3;                                a twin gets other marks. Instanced twins do by themselves.
 //   mats.plank.userData.look.uLight.value.set('#...')      tune a color while the page runs
 // Geometry gives position, normal and `edge` (0..1 on bevels). Patterns live in the space of the part, in metres.
+// On `river`, `edge` says how near a bank is: 1 at the bank, falling to 0 within about half a metre.
 import { shared as begin } from './base.js';
 import { GOO } from './goo.js';
 import { METAL } from './metal.js';
