@@ -1,9 +1,10 @@
 // One part in the gray room, or the whole room. Built by tool.mjs, which fills in `parts` and `mode`.
 import * as T from 'three';
 import { makeRoom } from '../hero-v2/room.js';
-import { materials } from './kit/materials.js';
+import { materials } from 'goo:materials';
 import { build } from './kit/put.js';
-import { CAMERA, HOLE, LAYOUT, POOL } from './layout.js';
+import { CAMERA, LAYOUT } from 'goo:layout';
+import { world } from 'goo:world';
 import { parts, one } from 'goo:parts';
 const still = new URLSearchParams(location.search).has('still'), renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.05, 200), mats = materials(), box = new T.Box3(), v = new T.Vector3(), size = new T.Vector3(), mid = new T.Vector3();
 document.body.append(renderer.domElement); const room = makeRoom(renderer, scene); room.set('studio');
@@ -26,16 +27,19 @@ if (one) {
     return out.toDataURL('image/jpeg', 0.88);
   };
 } else {
-  const plain = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.7 }), shape = new T.Shape([[-30, -30], [30, -30], [30, 12], [-30, 12]].map(([x, y]) => new T.Vector2(x, y))), put = (o) => { o.receiveShadow = true; scene.add(o); return o; };
-  shape.holes.push(new T.Path(HOLE.map(([x, z]) => new T.Vector2(x, z)))); const floor = put(new T.Mesh(new T.ShapeGeometry(shape), mats.floor)); floor.geometry.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(floor.geometry.attributes.position.count), 1)); floor.rotation.x = Math.PI / 2; floor.scale.y = 1; mats.floor.side = T.DoubleSide;
-  if (parts['floor-cut']) floor.position.y = -0.02; const pool = put(new T.Mesh(new T.PlaneGeometry(26, 26), mats.slime)); pool.geometry.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(4), 1)); pool.rotation.x = -Math.PI / 2; pool.position.set(3, POOL, -8); pool.visible = !parts['pool-surface'];
-  for (const l of LAYOUT) { const p = parts[l.id], g = new T.Group(); g.position.set(...l.at); g.rotation.y = l.turn; scene.add(g); if (p) { const b = build(p, mats, p.info.stages ? { stage: p.info.stages[0] } : {}); g.add(b.root); running.push(b); } else { const m = new T.Mesh(new T.BoxGeometry(...l.box), plain(new T.Color().setHSL((l.team.startsWith('GPT') ? 0.2 : 0.7) + +l.team.slice(-1) * 0.025, 0.4, 0.3 + +l.team.slice(-1) * 0.06))); m.position.y = /top|mouth/.test(l.origin ?? '') ? -l.box[1] / 2 : /outlet|wheel|room/.test(l.origin ?? '') ? 0 : l.box[1] / 2; if (l.id !== 'melted-rim' && !l.waits) g.add(m); } }
-  room.span(14, 60); room.follow(0, 0, -9, 0.4); room.floor.visible = false;
-  // The light of the picture: blue haze, one cool lamp high up at the back, the slime shining from below.
-  scene.background = new T.Color('#39405c'); scene.fog = new T.FogExp2('#454d6e', 0.028); scene.environmentIntensity = 0.42; room.key.intensity *= 0.55; room.key.color.set('#dfe6ff');
-  const lamp = (c, k, x, y, z, far) => { const l = new T.PointLight(c, k, far, 1.7); l.position.set(x, y, z); scene.add(l); return l; }; lamp('#b4ff14', 24, 2.6, POOL + 0.5, -7, 7); lamp('#b4ff14', 22, -4, 3.4, -11.8, 8); lamp('#cfdcff', 230, 0.3, 11.5, -10, 32); lamp('#c9a4ff', 14, 5, 4, -6, 14);
-  const stand = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 2.8, 48), mats.violet); stand.geometry.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(stand.geometry.attributes.position.count), 1)); stand.position.set(-5.37, 1.36, -8.5); if (!parts['dome-stand']) scene.add(stand); mid.set(0, 1.5, -9); view.far = 24;
-  start = () => { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); camera.position.set(...CAMERA.eye); camera.rotation.set(CAMERA.pitch, 0, 0); camera.updateMatrixWorld(); }; let free = false; addEventListener('pointerdown', () => { if (!free) { free = true; start = () => {}; } });
+  const plain = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.7 });
+  world({ T, scene, room, mats, parts, renderer });
+  // One entry may stand in several places (`copies`): each with its own place, turn, lean, size and stage.
+  for (const l of LAYOUT) for (const c of l.copies ?? [l]) {
+    const p = parts[l.id], g = new T.Group(), n = +l.team.slice(-1); g.position.set(...c.at); g.rotation.set(c.lean ?? 0, c.turn ?? 0, 0, 'YXZ'); g.scale.setScalar(c.size ?? 1); scene.add(g);
+    if (p) { const b = build(p, mats, p.info.stages ? { stage: c.stage ?? p.info.stages[0] } : {}); g.add(b.root); running.push(b); continue; }
+    if (l.waits || l.room || l.id === 'melted-rim') continue;
+    const m = new T.Mesh(new T.BoxGeometry(...l.box), plain(new T.Color().setHSL((l.team.startsWith('GPT') ? 0.2 : 0.7) + n * 0.025, 0.4, 0.3 + n * 0.06))); m.position.y = /top|mouth/.test(l.origin ?? '') ? -l.box[1] / 2 : /outlet|wheel|room|hub/.test(l.origin ?? '') ? 0 : l.box[1] / 2; g.add(m);
+  }
+  mid.set(...(CAMERA.middle ?? [0, 1.5, -9])); view.far = CAMERA.far ?? 24;
+  // The picture may be a cut-out of a taller one: `shift` moves it up without tilting anything.
+  const lens = (k) => { camera.projectionMatrix.elements[9] = -k; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); };
+  start = () => { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); camera.position.set(...CAMERA.eye); camera.rotation.set(CAMERA.pitch, 0, 0); camera.updateMatrixWorld(); lens(CAMERA.shift ?? 0); }; let free = false; addEventListener('pointerdown', () => { if (!free) { free = true; start = () => {}; lens(0); } });
   window.sheet = async () => { renderer.setPixelRatio(1); renderer.setSize(1536, 1024); camera.aspect = 1.5; camera.updateProjectionMatrix(); start(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); };
 }
 let from = null; addEventListener('pointerdown', (e) => (from = [e.clientX, e.clientY])); addEventListener('pointerup', () => (from = null)); addEventListener('pointermove', (e) => { if (from) { view.yaw -= (e.clientX - from[0]) * 0.008; view.pitch = Math.max(-1.4, Math.min(1.5, view.pitch + (e.clientY - from[1]) * 0.006)); from = [e.clientX, e.clientY]; } }); addEventListener('wheel', (e) => (view.far *= Math.exp(e.deltaY * 0.001)));

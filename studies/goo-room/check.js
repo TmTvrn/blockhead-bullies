@@ -1,8 +1,8 @@
 // What a part must keep to. Run by `node studies/goo-room/tool.mjs check <id>`.
 import * as T from 'three';
 import { kit } from './kit/shapes.js';
-import { KINDS } from './kit/materials.js';
-import { LAYOUT } from './layout.js';
+import { KINDS } from 'goo:materials';
+import { LAYOUT } from 'goo:layout';
 export function check(part, id) {
   const bad = [], note = [], { info } = part, plan = LAYOUT.find((l) => l.id === id), size = plan?.box ?? info?.size, stages = info?.stages ?? [null];
   if (!info || info.id !== id) return { bad: [`info.id must be '${id}'`], note };
