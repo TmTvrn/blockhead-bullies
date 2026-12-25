@@ -1,6 +1,6 @@
 // A violet hand wheel on a stub of pipe, seen nearly from the front.
 // Reference: studies/goo-room/reference/valve.jpg and studies/goo-room/reference/picture.jpg.
-export const info = { id: 'valve', size: [1.6, 1.3, 1.1], triangles: 7000 };
+export const info = { id: 'valve', size: [1.6, 1.3, 1.1], triangles: 9000 };
 
 const { cos, sin, PI, max, min, pow, exp } = Math;
 
@@ -35,8 +35,8 @@ export function make({ T, Board, at, screw, skin, soft, ball, rod, melt, noise }
   const rxBase = 0.104;  // radial half-thickness
   const rzBase = 0.120;  // axial half-thickness (plump oval matching reference)
   const dentCount = 12;
-  const nuRim = 48;      // exact multiple of dentCount (4 steps per dent, >40 sides)
-  const nvRim = 13;
+  const nuRim = 72;      // 72 steps around the ring (6 steps per dent, completely smooth from front)
+  const nvRim = 18;
   const rim = skin('violet', 'wheel-rim', (u, v) => {
     const theta = u * PI * 2;
     // Positive phi makes cross(du, dv) point OUTWARD
@@ -44,8 +44,8 @@ export function make({ T, Board, at, screw, skin, soft, ball, rod, melt, noise }
     const cPhi = cos(phi);
     const sPhi = sin(phi);
     // Shallow ergonomic finger dents on the outer perimeter (cPhi > 0)
-    const outerMask = pow(max(0, cPhi), 1.9);
-    const dent = -0.008 * outerMask * (0.5 - 0.5 * cos(theta * dentCount));
+    const outerMask = pow(max(0, cPhi), 2.0);
+    const dent = -0.0055 * outerMask * (0.5 - 0.5 * cos(theta * dentCount));
     const rLocal = R + cPhi * rxBase + dent;
     const zLocal = sPhi * rzBase;
     return [cos(theta) * rLocal, sin(theta) * rLocal, zLocal];
@@ -86,7 +86,7 @@ export function make({ T, Board, at, screw, skin, soft, ball, rod, melt, noise }
         sa * r + py * offP,
         zCenter + offZ,
       ];
-    }, 10, 8, true);
+    }, 12, 10, true);
     wheel.push(spoke);
   }
 
@@ -103,7 +103,7 @@ export function make({ T, Board, at, screw, skin, soft, ball, rod, melt, noise }
     [0.086, 0.108, 0.5],
     [0.084, 0.080],
     [0.052, 0.080],
-  ], 20, { at: toZ });
+  ], 28, { at: toZ });
   wheel.push(bWheel.take('violet', 'wheel-hub'));
 
   // 1d. Steel washer + steel retaining hex nut on hub front
