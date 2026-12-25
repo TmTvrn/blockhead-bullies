@@ -16,7 +16,7 @@ export const LAYOUT = [
   T('small-tank', 'Gemini 3', ray(980, 235, 16), [2.8, 2.6, 2.8]),
   T('valve', 'Gemini 4', ray(235, 230, 11), [1.6, 1.3, 1.1], 0.3, { origin: 'middle of the wheel' }),
   T('floor-plates', 'Gemini 5', [-2.7, 0.02, -9], [2.4, 0.3, 2.4], 0.28, { origin: 'middle of the walked-on top' }),
-  T('hall', 'Gemini 6', [0, 0, -24], [30, 16, 5], 0, { origin: 'middle of the wall foot' }),
+  T('hall', 'Gemini 6', [0, 0, -24], [34, 16, 5], 0, { origin: 'middle of the wall foot' }),
   T('melted-rim', 'GPT 1', [0, 0, 0], [12, 2.2, 8], 0, { origin: 'the origin of the room' }),
   T('slime-fall', 'GPT 2', ray(290, 60, 13.5), [2.2, 6.2, 1.8], 0, { origin: 'middle of the pipe mouth; the slime falls to y = -5.9, into the basin' }),
   T('bubbles', 'GPT 3', [3.2, POOL, -6.8], [4, 1.1, 4], 0, { origin: 'surface of the slime' }),
