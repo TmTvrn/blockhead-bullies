@@ -5,23 +5,30 @@ const { sin, cos, PI, min, max, exp } = Math;
 const tau = PI * 2;
 const bell = (d) => exp(-d * d);
 const ease = (v) => { v = min(1, max(0, v)); return v * v * (3 - 2 * v); };
-const bend = 1.05;
+// Outlet axis in the tank's local frame, then the tank's yaw in layout.
+const pitch = .30, yaw = .20 - PI/2;
+const bend = .88 * (1 - sin(pitch)) / cos(pitch);
+const rotate = ([x,y,z]) => [x*cos(yaw)+z*sin(yaw),y,z*cos(yaw)-x*sin(yaw)];
 function center(h) {
-  return [bend - .058 * sin(1.29 * h) - .05 * ease(h / 4), -.88 - h, .10 * sin(.95 * h)];
+  return [bend, -.88 - h, 0];
 }
 function radius(h) {
-  return .216 + .177 * exp(-.51 * h) + .015 * sin(2.4 * h);
+  return .22 + .23 * exp(-.72 * h);
 }
 function point(angle, row) {
-  const a = min(row / 20, 1) * PI / 2, h = max(0, row - 20) * (5.02 / 65);
+  // The first three rings are tucked inside the outlet, on its horizontal axis.
+  const t = min(max(0, (row-2)/18), 1), a = pitch + t*(PI/2-pitch), h = max(0, row - 20) * (5.02 / 65);
   const [x, y, z] = center(h);
-  const r = radius(h), twist = .72 * h + .21 * sin(1.4 * h) + .45 * a;
-  const folds = 1 + (.072 + .067 * ease(h)) * cos(5 * angle - 4 * twist)
-    + .073 * sin(3 * angle - 2 * twist) + .03 * cos(8 * angle - twist);
+  const r = radius(h), twist = .14 * h + .22 * a;
+  const folds = 1 + ease(t*1.6) * (.073 * cos(5 * angle - 4 * twist)
+    + .037 * sin(3 * angle - 2 * twist) + .03 * cos(8 * angle - twist));
   const flare = (.51 + .085 * cos(5 * angle) - .071 * sin(3 * angle)) * exp((h - 5.02) * 8);
-  const wide = cos(angle) * ((r - .123 * cos(a)) * folds + flare);
-  return [x + (wide + bend) * sin(a) - bend, y + (wide + .88) * cos(a),
-    z + sin(angle) * ((r + .095 * cos(a)) * folds + flare)];
+  const wide = cos(angle) * (r * folds + .76 * flare);
+  const sleeve = min(0,row-2)*.15;
+  const turn = .88 / cos(pitch);
+  return [x + (wide + turn) * sin(a) - turn + sleeve*cos(pitch),
+    y + (wide + turn) * cos(a) - sleeve*sin(pitch),
+    z + sin(angle) * ((r + .15*cos(t*PI/2)) * folds + flare)];
 }
 
 // Open matched windows on the two sides of the elbow. Turn their edges in
@@ -68,7 +75,7 @@ function stream({ T, own }) {
   }
   const base = positions.length / 3;
   for (let i = 0; i < count; i++) vertex(point(tau * i / count, end));
-  const startCap = vertex([0, 0, 0]), finishCap = vertex(center(5.02));
+  const startCap = vertex([-.3*cos(pitch), .3*sin(pitch), 0]), finishCap = vertex(center(5.02));
   for (let i = 0; i < count; i++) {
     faces.push(startCap, at(i+1,0), at(i,0), finishCap, base+i, base+(i+1)%count);
   }
@@ -86,7 +93,7 @@ export function make(kit) {
     const h = .56 + v * 3.75, [x,y,z] = center(h);
     const a = 2.24 - v * 3.46, drift = sin(PI * v);
     const r = .126 - .066 * drift + .024 * bell((v - .84) * 12);
-    const offset = radius(h) * .57 + .365 * drift;
+    const offset = radius(h) * .57 + .325 * drift;
     return [x + offset * cos(a) + r * cos(u * tau), y, z + offset * sin(a) + r * sin(u * tau)];
   }, 18, 38, true));
   // The bulb carries most of the volume low; the capillary neck lags behind.
@@ -106,12 +113,12 @@ export function make(kit) {
   }
 
   // Each travelling bulge starts and ends buried in the stream. Interleave
-  // three at an uneven spacing, accelerating each one as it falls.
-  const moving = [.0, .37, .72].map((phase, i) => ({
-    name: 'surge' + i, at: center(2),
+  // two at an uneven spacing, accelerating each one as it falls.
+  const moving = [.16, .66].map((phase, i) => ({
+    name: 'surge' + i, at: rotate(center(2)),
     parts: [skin('slime', 'Wave', (u,v) => {
-      const a = tau * u, r = .34 * sin(PI * v) * (1 - .22 * cos(PI * v)) * (1 + .108 * cos(4*a - v*3));
-      return [r * cos(a), .63 * cos(PI*v), r * sin(a)];
+      const a = tau * u, r = .34 * sin(PI * v) * (1 - .08 * cos(PI * v)) * (1 + .035 * cos(4*a - v));
+      return [r * cos(a), .92 * cos(PI*v), r * sin(a)];
     }, 40, 16, true)],
     phase,
   }));
@@ -120,12 +127,13 @@ export function make(kit) {
       const p = (t * .41 + phase) % 1;
       const h = .89 + 3.97 * p * (.53 + .47 * p);
       const visible = ease(p / .21) * ease((1 - p) / .19);
-      const r = radius(h) * (1.11 + phase * .091) * visible / .34;
+      const r = radius(h) * (1.025 + phase * .018) * visible / .34;
       const node = nodes[name];
-      node.position.set(...center(h));
+      node.position.set(...rotate(center(h)));
       node.scale.set(r, visible * (.85 + phase * .45), r);
       node.rotation.y = -h;
     }
   }
+  for (const part of parts) part.geometry.rotateY(yaw);
   return { parts, moving, tick };
 }
