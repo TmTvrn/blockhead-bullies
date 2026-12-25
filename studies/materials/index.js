@@ -1,0 +1,24 @@
+// Every surface of the toy world, by formula. Owner: the material artist. See materials/bench.js for what each looks like.
+//   import { materials, clock, GOO_ROOM, WIND_UP } from '../materials/index.js';
+//   const mats = materials(WIND_UP);                       { plank: MeshPhysicalMaterial, ... }
+//   const mats = materials(['slime'], { low: true });      smaller tiles and no fine layer, for weak phones
+//   clock.value = seconds;                                 lets slime and river drift; leave it alone and they stand still
+//   mesh.userData.seed = 3;                                a twin gets other marks. Instanced twins do by themselves.
+//   mats.plank.userData.look.uLight.value.set('#...')      tune a color while the page runs
+// Geometry gives position, normal and `edge` (0..1 on bevels). Patterns live in the space of the part, in metres.
+import { shared } from './base.js';
+import { GOO } from './goo.js';
+import { METAL } from './metal.js';
+import { PLASTIC } from './plastic.js';
+import { SOFT } from './soft.js';
+import { WOOD } from './wood.js';
+export { clock } from './base.js';
+const ALL = { ...PLASTIC, ...GOO, ...SOFT, ...METAL, ...WOOD };
+export const GOO_ROOM = ['violet', 'lilac', 'floor', 'clear', 'slime', 'foam', 'wall', 'steel', 'black', 'dark', 'lamp', 'amber', 'cream'];
+export const WIND_UP = ['plank', 'rose', 'gold', 'meadow', 'leaf', 'trunk', 'brass', 'spring', 'river', 'rim', 'cloud', 'hill', 'clear', 'steel', 'black', 'dark'];
+export const KINDS = Object.keys(ALL);
+const both = {}; // the tiles are drawn once per page, however many sets of materials there are
+export function materials(names = KINDS, { low = false } = {}) {
+  const s = (both[low] ??= shared(low));
+  return Object.fromEntries(names.map((name) => { if (!ALL[name]) throw new Error(`no material called ${name}`); return [name, ALL[name](s)]; }));
+}
