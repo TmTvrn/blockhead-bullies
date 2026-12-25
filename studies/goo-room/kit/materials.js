@@ -12,10 +12,10 @@ float vn(vec3 p){vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),
 float fb(vec3 p){return vn(p)*.5+vn(p*2.03+7.)*.25+vn(p*4.1+3.)*.15+vn(p*8.3)*.1;}`;
 // color, roughness, metal, lacquer, bump, and what a worn edge turns into
 const LOOK = {
-  violet: { color: '#5a2a86', rough: 0.34, coat: 0.7, bump: 0.012, edge: '#b48ad6' }, lilac: { color: '#a98fbd', rough: 0.2, coat: 1, bump: 0.02, edge: '#eadcf4', clear: 0.62 },
-  floor: { color: '#55446a', rough: 0.3, coat: 0.9, bump: 0.008, edge: '#a996bd' }, clear: { color: '#cfd6ea', rough: 0.08, coat: 1, bump: 0.004, edge: '#ffffff', clear: 0.16 },
-  slime: { color: '#4fae00', rough: 0.14, coat: 1, bump: 0.05, edge: '#c8ff3a', glow: '#4c9a00', k: 0.42 }, foam: { color: '#ee7a22', rough: 0.55, coat: 0.45, bump: 0.05, edge: '#ffb878', pores: 1 },
-  wall: { color: '#4a4f68', rough: 0.6, coat: 0.2, bump: 0.02, edge: '#7c84a4' },
+  violet: { color: '#5a2a86', rough: 0.34, coat: 0.7, bump: 0.012, edge: '#b48ad6' }, lilac: { color: '#a98fbd', rough: 0.2, coat: 1, bump: 0.02, edge: '#eadcf4', clear: 0.74 },
+  floor: { color: '#5a4a70', rough: 0.24, coat: 0.9, bump: 0.008, edge: '#a996bd' }, clear: { color: '#cfd6ea', rough: 0.08, coat: 1, bump: 0.004, edge: '#ffffff', clear: 0.16 },
+  slime: { color: '#76a800', rough: 0.14, coat: 1, bump: 0.05, edge: '#c8ff3a', glow: '#6c9c00', k: 0.42 }, foam: { color: '#ee7a22', rough: 0.55, coat: 0.45, bump: 0.05, edge: '#ffb878', pores: 1 },
+  wall: { color: '#4a4f68', rough: 0.85, bump: 0.02, edge: '#7c84a4' },
   steel: { color: '#b9b6b8', rough: 0.32, metal: 1, bump: 0.004, edge: '#ffffff' }, black: { color: '#17141b', rough: 0.45, coat: 0.3, bump: 0.008, edge: '#5a5460' }, dark: { color: '#060508', rough: 0.8, bump: 0, edge: '#060508' },
   lamp: { color: '#dfe9ff', rough: 0.3, bump: 0, edge: '#ffffff', glow: '#cfe0ff', k: 2.2 }, amber: { color: '#ffa52a', rough: 0.25, coat: 1, bump: 0, edge: '#ffd890', glow: '#ff8a10', k: 1.4 }, cream: { color: '#d9d2c4', rough: 0.4, coat: 0.6, bump: 0.006, edge: '#ffffff' },
 };
