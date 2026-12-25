@@ -1,6 +1,6 @@
 // What the race runs on and with: the clear track, its rails, tires, headlights, the pink fin, the wet chute, far buttes. Owner: the material artist.
-// To recolor a thing change its line in the tables, nothing else. Look-ups: resin 2 flow, 1 mix, 1 wear; enamel 3 mix, 1 wear;
-// rubber 2 mix, 1 wood, 1 wear; lamp 1 flow, 1 mix, 1 wear; chute 1 mix, 1 flow, 1 wood, 1 wear; haze 1 mix. Six programs.
+// To recolor a thing change its line in the tables, nothing else. Look-ups: resin 2 flow, 1 mix, 1 wear; enamel 1 flow, 2 mix, 1 wear;
+// rubber 1 flow, 1 mix, 1 wood, 1 wear; lamp 1 flow, 1 mix, 1 wear; chute 1 mix, 1 flow, 1 wood, 1 wear; haze 1 mix. Six programs.
 import * as T from 'three';
 import { make, num, rgb } from './base.js';
 const TOOLS = `
@@ -21,7 +21,7 @@ vec2 bubble(vec3 into,float size,float s,float few){vec2 q=(aA+along_(into))/siz
   float R=.035+.12*r.z*r.z*r.z,a=px/size/R;if(r.x+r.y>few||a>.9)return vec2(0.);vec2 d=(q-i-.5-(r.xy-.5)*.5)/R;float g=length(d),ring=smoothstep(.55,.92,g)*(1.-smoothstep(1.-a,1.+a,g));
   return vec2(ring*smoothstep(-.8,.9,d.y-d.x*.5)*.8+1.4*(1.-smoothstep(.12,.25+a,length(d-vec2(-.35,.4)))),ring*smoothstep(.6,-.8,d.y-d.x*.5))*(1.-smoothstep(.4,.9,a));}
 void body(){
-  vec4 c=lumps_(uTile.xy,vec2(.11,.23));vec3 wave=slope*uLive.w;wave-=n*dot(wave,n);
+  vec4 c=lumps_(uTile.xy,vec2(.11,.23));vec3 wave=slope*uLive.w;wave=(wave-n*dot(wave,n))*smoothstep(.02,.30,ndv);
   vec3 r=refract(-e,normalize(n-wave*.35),.67);r=mix(r,sign(r)*1e-3+r,step(abs(r),vec3(1e-3)));
   float L=uDepth.x/max(-dot(r,n),.42),edge_=1.,far_=1.,side_=0.,heart=0.;vec3 q=p-uSeed*vec3(1.7,.9,2.3)-uMid,h=uHalf.xyz;
   #ifdef WAY
@@ -32,7 +32,7 @@ void body(){
   if(block){vec3 t=(h*sign(r)-q)/r;L=max(min(t.x,min(t.y,t.z)),0.);vec3 X=q+r*L,m=h-abs(X),k=h-abs(q);
     far_=max(min(m.x,m.y),min(max(m.x,m.y),m.z));edge_=max(min(k.x,k.y),min(max(k.x,k.y),k.z));
     // Light falls in from above; the wall the ray ends at is brighter or darker accordingly.
-    side_=t.y<=L+1e-5?sign(r.y)*.5:.12*sign(r.x)*step(t.x,L+1e-5)-.05+.25*X.y/h.y;}
+    side_=t.y<=L+1e-5?(r.y>0.?.5:-.28):.12*sign(r.x)*step(t.x,L+1e-5)-.05+.25*X.y/h.y;}
   // A soft glow in the middle of the part: how near the ray passes to it.
   if(uUse.w>0.){vec3 u=q/h,v=r/h;u-=v*min(dot(u,v)/dot(v,v),0.);heart=exp(-dot(u,u)*4.);}
   vec3 S=r*L;S-=n*dot(S,n);
@@ -44,7 +44,7 @@ void body(){
   float crest=smoothstep(.10,.9,rim),used=smoothstep(.38,.62,c.a),up=max(n.y,0.),lie=1.-smoothstep(.02,.09,px);
   // ---- the light inside
   float deep=1.-exp(-L*uDepth.y),turn=pow(max(1.-ndv,0.),3.),strand=thread(a.a,.035)*smoothstep(.45,.62,b.a)+thread(b.b+(a.b-.5)*.25,.022)*smoothstep(.46,.60,a.b);
-  float shine=exp(-edge_/uDepth.w),back=exp(-far_/(uDepth.w*.8))*.65+exp(-far_/(uDepth.w*.16))*.6;
+  float shine=exp(-edge_/uDepth.w),back=exp(-far_/(uDepth.w*.8))*.65+exp(-far_/max(uDepth.w*.16,px*1.3))*.6*min(1.,uDepth.w*.16/px+.25);
   thin_=sat(crest*.9+shine*.55+turn*.5);
   float light=uBody.x-(block?0.:.18)+((a.b-.5)*uBody.y+(b.b-.5)*uBody.z)*(.4+.6*lie)+strand*uBody.w*lie-deep*.30+side_*uDepth.z*.45+back*uDepth.z*(1.-deep*.55)+(shine*.45+crest*.5)*uDepth.z+turn*.22+heart*.80;
   light=light>.8?.8+.45*(1.-exp(-(light-.8)*1.8)):light;
@@ -67,7 +67,7 @@ const THROUGH = `
 // depth: thickness if it is no block, how fast it gets dark (per metre), glow of the edges, how wide it is (metres) · live: share of the room's light, own light, gloss, waves in the skin
 // tile: tiles per metre of the streaks (along, across), of the scratches · use: scratches, dust, traces of rubber, bubbles (0 none .. 1)
 const RESIN = {
-  track: { deep: '#02363c', low: '#06696a', main: '#1fa79c', light: '#4fe0d2', hot: '#d2fff6', dust: '#b9ab98', body: [0.51, 0.55, 0.75, 0.24], depth: [0.22, 1.3, 0.6, 0.035], live: [0.32, 0.66, 0.05, 0.010], tile: [0.085, 1.25, 0.30, 4.7], use: [0.8, 0.40, 0.55, 0], lay: [2, 0, 0] },
+  track: { deep: '#03464c', low: '#077374', main: '#1fa79c', light: '#4fe0d2', hot: '#d2fff6', dust: '#b9ab98', body: [0.51, 0.55, 0.75, 0.24], depth: [0.22, 1.3, 0.6, 0.035], live: [0.32, 0.66, 0.05, 0.010], tile: [0.085, 1.25, 0.30, 4.7], use: [0.8, 0.40, 0.55, 0], lay: [2, 0, 0] },
   fin: { deep: '#94005a', low: '#cc0474', main: '#f01a93', light: '#ff62b4', hot: '#ffe0f0', dust: '#c9a9a0', body: [0.34, 0.60, 1.0, 0.30], depth: [0.12, 2.4, 0.5, 0.018], live: [0.27, 0.80, 0.05, 0.005], tile: [0.6, 1.7, 1.9, 2.3], use: [0.35, 0.25, 0, 0.62], lay: [1, 0, 1] },
 };
 // ---- rolled rail: enamel over a brown ground, old and handled.
@@ -152,13 +152,13 @@ void body(){
   float side=0.;vec3 q=abs(p-uSeed*vec3(1.7,.9,2.3)-uMid),k_=uHalf.xyz-q;if(uHalf.w>.5)side=1.-smoothstep(.0,.09,max(min(k_.x,k_.y),min(max(k_.x,k_.y),k_.z))+(c.a-.5)*.05+(w.b-.5)*.05);
   col=mix(uDeep,uLight,sat(.55+rib*uLine.x+band*uLine.y));col=mix(col,uBare,run*.12);
   float muck=sat(side*.65*(.5+w.b)+hollow*.9+smoothstep(.55,.95,f.a*.7+w.b*.3)*.22);col=mix(col,uGrime,muck*.6);col=mix(col,uBare,sat(crest*.30*(1.-muck)+w.r*.6));
-  metal=.78-muck*.3;rough=uLine.w+rib*.10+band*.10-run*.07+muck*.28+w.r*.1;brush_=.80*(1.-muck*.4)*(1.-crest*.5);bump=line*uLine.z*fine;
+  metal=.90-muck*.3;rough=uLine.w+rib*.10+band*.10-run*.07+muck*.28+w.r*.1;brush_=.80*(1.-muck*.4)*(1.-crest*.5);bump=line*uLine.z*fine;
   // The film: thicker in some runs, broken near the edges. Its waves are what one sees of it.
   float wet=smoothstep(.22,.62,f.b*.6+c.a*.4)*(1.-side*.7);coat=wet*uFilm.x;coatRough=uFilm.y+(1.-wet)*.2;skin=wave*uFilm.z+bump*.3;bump+=wave*uFilm.z*.5*wet;rough=mix(rough,rough*.8,wet);open=1.-hollow*.5;
 }`;
 // line: contrast of fine lines, of bands, relief, roughness · film: how strong the water mirrors, its roughness, waves, metres a second it runs · tile: clouds along, across, lines across, scratches across (per metre)
 const CHUTE = {
-  chute: { deep: '#66737f', light: '#c3ced8', bare: '#f2f8ff', grime: '#2f2b2b', line: [0.20, 0.25, 0.00002, 0.23], film: [0.9, 0.05, 0.035, 0.05], tile: [0.30, 1.3, 3.3, 4.3] },
+  chute: { deep: '#7d8d9c', light: '#d3dfea', bare: '#f2f8ff', grime: '#2f2b2b', line: [0.18, 0.16, 0.00002, 0.17], film: [1, 0.045, 0.070, 0.05], tile: [0.30, 1.3, 3.3, 4.3] },
 };
 const haze = `
 uniform vec3 uDeep,uLight;
