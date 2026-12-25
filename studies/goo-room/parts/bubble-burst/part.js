@@ -7,15 +7,15 @@ export function make({skin, T, own}, {stage=0}={}) {
   wet('pool', (u,v) => {
     const a = turn*u, r = (1-v)*.78;
     const crest = stage===4 ? .66 : .586+.012*sin(4*a);
-    const wave = Math.exp(-(((r-crest)/.064)**2));
-    return point(a,r,.002 + wave * (stage===4 ? .037 : .107+.026*cos(a*3))
+    const wave = stage<2 ? Math.exp(-(((r-.551)/.104)**2)) : Math.exp(-(((r-crest)/.064)**2));
+    return point(a,r,(stage < 2 ? .009 : .002) + wave * (stage===4 ? .037 : .107+.026*cos(a*3))
       + (stage===4 ? .019*Math.exp(-(((r-.422)/.056)**2)) : 0));
   },64,18);
 
   if (stage<2) {
     const film = (u, v, extra=0) => {
       const a = turn*u, end = stage ? 1.13+.071*sin(5*a)+.034*cos(3*a) : PI/2;
-      return point(a,.578*cos(end*v)+extra,(stage ? .668 : .62)*sin(end*v));
+      return point(a,.568*cos(end*v)+extra,(stage ? .694 : .646)*sin(end*v)-.026);
     };
     parts.push(skin('clear','soap film', film,64,16,true));
     parts.push(skin('clear','inside', (u,v) => {
@@ -23,8 +23,9 @@ export function make({skin, T, own}, {stage=0}={}) {
       return film(u,1-v).map(c=>c*(1-thickness));
     },64,15,true));
     if(stage) wet('opening',(u,v) => {
-      const p = film(u,1,.022*cos(turn*v));
-      p[1]+=.02*sin(turn*v);
+      const width = .032 + .009*cos(3*turn*u);
+      const p = film(u,1 - width*(.57 + cos(turn*v)));
+      p[1]+=.012*sin(turn*v)-.005;
       return p;
     },64,8);
   }
