@@ -1,5 +1,7 @@
 # Tasks of the winding road
 
+**Who builds what now stands on the [board](../BOARD.md)**; some parts were traded between the teams. The descriptions below hold for whoever has the part.
+
 Budgets are triangles for the whole part. The first part comes first. `reference/<id>.jpg` is the crop where there is one.
 
 ## GPT team: what you walk on
