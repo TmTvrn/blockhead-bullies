@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Car canyon surfaces</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#7b7a79;color:#fff;font:500 15px/1.35 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+canvas{display:block;touch-action:none;cursor:grab;opacity:0;transition:opacity .5s}.ready canvas{opacity:1}
+#wait{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}.ready #wait{display:none}
+button{font:inherit;color:#fff;background:#2b2a2be0;border:0;border-radius:99px;min-height:44px;padding:0 17px;cursor:pointer}button:hover{background:#444244}button[aria-pressed=true]{background:#fff;color:#1d1c1d}button:focus-visible{outline:3px solid #ff4fae;outline-offset:2px}
+#layers{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px;pointer-events:none}#layers button{pointer-events:auto}
+#info{position:fixed;left:0;right:0;top:max(14px,env(safe-area-inset-top));display:none;align-items:center;justify-content:center;gap:12px;text-align:center;text-shadow:0 1px 6px #0007}.close #info{display:flex}#info div{min-width:210px}#name{font-size:21px;font-weight:700;margin:0}#where{margin:0}
+</style></head><body><p id="wait">Making the surfaces…</p>
+<div id="info"><button id="prev" aria-label="Previous surface">‹</button><div><h1 id="name"></h1><p id="where"></p></div><button id="next" aria-label="Next surface">›</button><button id="back">All</button></div>
+<div id="layers"><button data-see="0" aria-pressed="true">Finished</button><button data-see="1" aria-pressed="false">Color</button><button data-see="2" aria-pressed="false">Roughness</button><button data-see="3" aria-pressed="false">Metal</button><button data-see="4" aria-pressed="false">Relief</button><button data-see="5" aria-pressed="false">Lacquer</button><button id="sun" aria-pressed="false">Evening sun</button></div>
+<script>/*CODE*/</script></body></html>

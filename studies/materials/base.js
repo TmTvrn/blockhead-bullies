@@ -2,6 +2,7 @@
 // surface gets into three.js' own light. A family (wood.js, metal.js, ...) only writes `void body()`, which fills the variables of SURFACE.
 import * as T from 'three';
 import { STEEP, tiles } from './maps.js';
+export const see = { value: 0 }; // cubes.js only: 0 finished, 1 color, 2 gloss (dark is shiny), 3 metal, 4 relief as gray clay, 5 lacquer. Needs the define SEE.
 export const clock = { value: 0 }; // seconds; slime and river drift by it. Leave it at 0 and everything stands still.
 const f = (x) => Number(x).toFixed(4);
 const VERTEX = `
@@ -14,7 +15,7 @@ flat varying mat3 vTurn;
 #endif
 `;
 const FRAGMENT = (low) => `
-varying float vEdge;varying vec3 vAt,vUp,vPlace;uniform float uTime;uniform ivec3 uLay;uniform vec3 uStretch;
+varying float vEdge;varying vec3 vAt,vUp,vPlace;uniform float uTime;uniform int uSee;uniform ivec3 uLay;uniform vec3 uStretch;
 uniform sampler2D tMix,tFlow,tWood,tWear,tFoam;
 #ifdef WAY
 varying vec3 vWay;
@@ -73,7 +74,7 @@ export function make(name, params, { family, body, after = '', uniforms = {}, de
   // The look can still be tuned from outside: m.userData.look.uLight.value.set('#...')
   m.userData.look = uniforms;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms, { uSeed: seed, uTime: clock, uLay: { value: lay }, uStretch: { value: new T.Vector3(...stretch) } }, Object.fromEntries(Object.entries(shared.tiles.all).map(([k, t]) => ['t' + k[0].toUpperCase() + k.slice(1), { value: t.texture }])));
+    Object.assign(s.uniforms, uniforms, { uSeed: seed, uTime: clock, uSee: see, uLay: { value: lay }, uStretch: { value: new T.Vector3(...stretch) } }, Object.fromEntries(Object.entries(shared.tiles.all).map(([k, t]) => ['t' + k[0].toUpperCase() + k.slice(1), { value: t.texture }])));
     s.vertexShader = VERTEX + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vEdge=edge;vUp=normal;vAt=position+uSeed*vec3(1.7,.9,2.3);vPlace=(modelMatrix*vec4(position,1.)).xyz;
       #ifdef WAY
@@ -97,6 +98,10 @@ export function make(name, params, { family, body, after = '', uniforms = {}, de
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
         material.clearcoat=clamp(coat*clearcoat,0.,1.);material.clearcoatRoughness=min(max(coatRough,.045)+geometryRoughness,1.);
+        #endif`)
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        #ifdef SEE
+        if(uSee>0){vec3 v=vec3(0.);if(uSee==1)v=pow(max(col,0.),vec3(.4545));else if(uSee==2)v=vec3(rough);else if(uSee==3)v=vec3(metal);else if(uSee==4){vec3 b=bent_(bump*1.6);v=vec3(.16+.78*max(dot(b,normalize(vec3(-.55,.75,.6))),0.));}else v=vec3(coat*(1.-coatRough*1.6));gl_FragColor=vec4(clamp(v,0.,1.),1.);}
         #endif`)
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=open;${after}`);
   };

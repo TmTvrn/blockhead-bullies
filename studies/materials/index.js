@@ -16,12 +16,13 @@ import { mirror as makeMirror } from './mirror.js';
 import { PLASTIC } from './plastic.js';
 import { ROAD } from './road.js';
 import { SOFT } from './soft.js';
+import { STONE } from './stone.js';
 import { WOOD } from './wood.js';
-export { clock } from './base.js';
-const ALL = { ...PLASTIC, ...GOO, ...SOFT, ...METAL, ...WOOD, ...CAST, ...ROAD };
+export { clock, see } from './base.js';
+const ALL = { ...PLASTIC, ...GOO, ...SOFT, ...METAL, ...WOOD, ...CAST, ...ROAD, ...STONE };
 export const GOO_ROOM = ['violet', 'lilac', 'floor', 'clear', 'slime', 'foam', 'wall', 'steel', 'black', 'dark', 'lamp', 'amber', 'cream'];
 export const WIND_UP = ['plank', 'rose', 'gold', 'meadow', 'leaf', 'trunk', 'brass', 'spring', 'river', 'rim', 'cloud', 'hill', 'clear', 'steel', 'black', 'dark'];
-export const CAR_CANYON = ['track', 'rail', 'clip', 'silver', 'stripe', 'red', 'blue', 'chrome', 'worn', 'iron', 'rubber', 'teal', 'rock', 'haze', 'glass', 'steel', 'black', 'dark'];
+export const CAR_CANYON = ['track', 'rail', 'clip', 'plum', 'terracotta', 'sandstone', 'apricot', 'cliff', 'bronze', 'iron', 'chrome', 'chute', 'magenta', 'stripe', 'chalk', 'worn', 'leather', 'fin', 'rubber', 'whitewall', 'glass', 'red', 'blue', 'ball', 'steel', 'black', 'dark'];
 export const KINDS = Object.keys(ALL);
 const both = {}; // the tiles are drawn once per page, however many sets of materials there are
 export function materials(names = KINDS, { low = false, mirror = null } = {}) {
