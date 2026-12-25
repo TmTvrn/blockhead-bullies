@@ -41,7 +41,8 @@ void side(int s,out vec2 a,out vec2 x,out vec2 y,out vec3 L,out vec3 C){int i=uL
   #endif
 }
 void spread(){vec3 m=abs(n);A_=m.x>m.y&&m.x>m.z?0:m.y>m.z?1:2;int c=m.x<m.y&&m.x<m.z?0:m.y<m.z?1:2;if(c==A_)c=(A_+1)%3;B_=3-A_-c;
-  W_=clamp((vec2(m[A_],m[B_])-.5773)/.4227,0.,1.);W_=max(W_*W_*W_-.04,0.);W_.x=max(W_.x,1e-4);W_/=W_.x+W_.y;
+  // Half and half where both face alike, so that no seam runs along a rounded edge.
+  float k=.5*smoothstep(.62,1.,m[B_]/max(m[A_],1e-4));W_=vec2(1.-k,k);
   side(A_,aA,xA,yA,LA,CA);if(W_.y>0.)side(B_,aB,xB,yB,LB,CB);}
 // Sharp tiles. k tiles per metre, moved by o. steep: which slopes the tile holds; they land in \`slope\`.
 vec4 two(sampler2D t,vec2 k,vec2 o,vec2 steep){vec4 a=textureGrad(t,(aA+o)*k,xA*k,yA*k);vec2 s=(a.rg*2.-1.)*k*steep;slope=s.x*LA+s.y*CA;if(W_.y>0.){vec4 b=textureGrad(t,(aB+o)*k,xB*k,yB*k);s=(b.rg*2.-1.)*k*steep;slope=slope*W_.x+(s.x*LB+s.y*CB)*W_.y;a=a*W_.x+b*W_.y;}return a;}
