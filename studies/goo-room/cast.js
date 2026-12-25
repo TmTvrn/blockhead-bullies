@@ -16,7 +16,7 @@ export function cast({ T, scene, renderer, camera, still }) {
   for (const [kind, [model, acting]] of Object.entries(KIND)) {
     const m = model.makeModel(), rig = dress(renderer, kind, m.nodes, m.parts, { size, rays, scars: m.marks ?? [] }), me = Object.assign({}, m, rig), c = CAST[kind], out = new T.Group();
     me.live ??= {}; me.act = acting.makeActing(me); out.position.set(...c.at); out.scale.setScalar(c.size); out.rotation.set(...(c.lean ?? [0, 0, 0])); out.add(rig.root); scene.add(out);
-    const state = { time: c.time ?? 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: c.turn, enraged: false, locked: false, reduce: false, extra: { calm: true }, ...c.state };
+    const state = { time: c.time ?? 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: { calm: true }, ...c.state };
     ticks.push((t, dt) => { rig.root.rotation.set(0, c.turn, 0); state.time = (c.time ?? 3) + t; me.act.pose(state); if (dt) me.act.tick?.(dt, camera); });
   }
   const hero = buildHero(renderer, { size, rays }), acts = heroActing(hero.rig), c = CAST.hero, out = new T.Group(), root = hero.rig.nodes.root;

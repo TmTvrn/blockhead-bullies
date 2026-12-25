@@ -36,8 +36,8 @@ export const LAYOUT = [
 ];
 // Where the four stand in the picture. `size` makes them as large as there; `at` is the floor under them (the hero flies).
 export const CAST = {
-  hero: { at: ray(690, 560, 6.6), size: 0.95, turn: 0.45 },
-  saw: { at: spot(235, 690, 0), size: 0.5, turn: 0.25 },
-  bomb: { at: spot(990, 700, 0), size: 0.52, turn: -0.35, lean: [0, 0, -0.35] },
-  walker: { at: spot(1310, 590, 0), size: 0.9, turn: -0.35 },
+  hero: { at: ray(705, 690, 4.7), size: 1.05, turn: 0.45 },
+  saw: { at: spot(232, 690, 0), size: 0.97, turn: 0.08, time: 1.2 },
+  bomb: { at: spot(985, 715, 0), size: 1.12, turn: -0.4, lean: [-0.12, 0, -0.3], time: 1.4 },
+  walker: { at: spot(1275, 585, 0), size: 1.6, turn: -0.62, time: 1.0 },
 };
