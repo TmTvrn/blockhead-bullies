@@ -16,6 +16,8 @@ export function cast({ T, scene, renderer, camera, still }) {
   for (const [kind, [model, acting]] of Object.entries(KIND)) {
     const m = model.makeModel(), rig = dress(renderer, kind, m.nodes, m.parts, { size, rays, scars: m.marks ?? [] }), me = Object.assign({}, m, rig), c = CAST[kind], out = new T.Group();
     me.live ??= {}; me.act = acting.makeActing(me); out.position.set(...c.at); out.scale.setScalar(c.size); out.rotation.set(...(c.lean ?? [0, 0, 0])); out.add(rig.root); scene.add(out);
+    // A picture may want the wind-up key where the camera sees it: on: joint, at: place on the standing figure, out: which way it points round y.
+    if (c.key) { const J = rig.joints, k = J.key; J[c.key.on].add(k); rig.root.updateMatrixWorld(true); k.position.copy(J[c.key.on].worldToLocal(rig.root.localToWorld(new T.Vector3(...c.key.at)))); k.rotation.y = c.key.out; k.scale.setScalar(c.key.size ?? 1); }
     const state = { time: c.time ?? 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: { calm: true }, ...c.state };
     ticks.push((t, dt) => { rig.root.rotation.set(0, c.turn, 0); state.time = (c.time ?? 3) + t; me.act.pose(state); if (dt) me.act.tick?.(dt, camera); });
   }

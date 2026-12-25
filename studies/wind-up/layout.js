@@ -97,7 +97,7 @@ export const LAYOUT = [
 const onSlab = ray(312, 587, 24.4), step = ray(1330, 214, 82);
 export const CAST = {
   hero: { at: spot(712, 885, 0), size: 0.8, turn: Math.PI - 0.62, still: 'sceneA' },
-  saw: { at: [onSlab[0] + 0.26, onSlab[1] + 0.845, onSlab[2] - 0.05], size: 0.55, turn: -0.2, time: 0.4 },
-  bomb: { at: spot(945, 528, 0), size: 0.85, turn: -0.5, time: 0.6 },
+  saw: { at: [onSlab[0] + 0.26, onSlab[1] + 0.845, onSlab[2] - 0.05], size: 0.55, turn: -0.2, time: 0.4, key: { on: 'neck', at: [1.02, 4.75, -0.45], out: 1.75, size: 1.5 } },
+  bomb: { at: spot(945, 528, 0), size: 0.85, turn: -0.5, time: 0.6, key: { on: 'body', at: [1.72, 3.05, -0.75], out: 1.95 } },
   walker: { at: step, size: 0.64, turn: -0.6, time: 1 },
 };
