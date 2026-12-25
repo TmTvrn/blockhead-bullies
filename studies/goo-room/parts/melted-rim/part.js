@@ -17,22 +17,26 @@ export function make({ T, skin, noise, screw, Board, at }) {
     ];
   }
   const tongues = [
-    [2.71,.16,.12],[3.17,.11,.05],[4.34,.35,.31],[5.34,.125,.064],[5.66,.185,.204],
-    [6.5,.19,.08],[7.4,.34,.18],[9.48,.155,.22],[10.12,.15,.13],
-    [12.61,.21,.16],[13.5,.41,.32],[14.06,.13,.078],
-    [16.8,.28,.316],[17.17,.12,.063],[18.88,.16,.19],[19.23,.11,.09],
-    [21.77,.31,.298]
+    [2.36,.19,.12],[2.84,.15,.217],[3.28,.106,.207],[3.72,.15,.208],
+    [4.34,.3,.357],[4.87,.108,.112],[5.22,.117,.143],[5.66,.185,.26],
+    [6.1,.106,.108],[6.51,.143,.249],[6.81,.114,.121],[7.4,.32,.33],
+    [7.93,.155,.187],[8.22,.095,.176],[8.72,.147,.267],[9.03,.09,.12],
+    [9.5,.214,.375],[9.99,.117,.175],[10.27,.117,.275],[10.78,.16,.19],
+    [11.14,.14,.201],[11.56,.127,.16],[11.95,.149,.244],[12.27,.103,.09],
+    [12.61,.164,.242],[12.98,.12,.138],[13.5,.39,.33],[14.06,.13,.178],
+    [14.38,.105,.27],[14.82,.148,.125],[15.26,.142,.217],
+    [16.8,.18,.145],[18.88,.16,.154],[19.23,.11,.09]
   ];
   function section(s) {
     const place = frame(s);
     let sag = 0;
-    for(const [a,w,h] of tongues) sag += h*(.38*bell((s-a)/(1.6*w))+.62*Math.exp(-(((s-a)/(.79*w))**4)));
+    for(const [a,w,h] of tongues) sag += h*(.39*bell((s-a)/(1.45*w))+.61*Math.exp(-(((s-a)/(.74*w))**4)));
     const wave = noise(...place(0,0));
     // The softened area spreads over the plate, gathering in ridges at folds.
     const theta=2*PI*s/n;
     const fold=(.68*cos(31*theta+3*sin(7*theta))+.32*sin(46*theta+2*sin(5*theta)))*(.76+.24*cos(6*theta));
     const width=Math.max(.15,Math.min(.5,.313+.158*sin(6*theta)+.062*cos(11*theta)+.012*fold))-.106;
-    const d=.232+.062*wave+sag, crest=.053+.014*fold;
+    const d=.212+.071*wave+sag, crest=.053+.014*fold;
     const r=.047+.011*wave+.193*sag;
     const shift=.022*sin(theta*9)+.075*sag;
     const edge=.108+.03*fold;
@@ -53,7 +57,7 @@ export function make({ T, skin, noise, screw, Board, at }) {
   parts.push(skin('lilac','Rolled and softened floor',(u,v)=>{
     if(!cache.has(u)) cache.set(u,section(n*u));
     return cache.get(u)(v);
-  }, 552, 19, true));
+  }, 598, 19, true));
   // Elliptical sections turn through a right angle from a broad slick to a hanging rope.
   function spill(label,s,width,length,tail,branch=0) {
     const place=frame(s);
@@ -98,5 +102,6 @@ export function make({ T, skin, noise, screw, Board, at }) {
   screw(parts,x,y,z,.135,PI/2,0,-yaw);
   return { parts };
 }
+
 
 

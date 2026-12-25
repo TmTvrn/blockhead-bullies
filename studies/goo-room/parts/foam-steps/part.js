@@ -3,11 +3,11 @@ export const info = { id: 'foam-steps', size: [3.6, 1.1, 2.6], triangles: 20000 
 // Four broad treads, with the edge of a fifth loaf peeking out behind them.
 // x, z, top, width, depth, skew
 const loaves = [
-  [-1.13,-.32,1.105,1.26,1.83,-.225],
-  [-.43,-.038,.852,1.43,1.91,.15],
-  [.449,.173,.517,1.19,2.19,-.18],
-  [1.204,.39,.261,1.035,1.74,.16],
-  [.55,-.917,.63,1.69,.7,-.19],
+  [-1.13,-.32,1.104,1.26,1.83,-.225],
+  [-.43,-.038,.85,1.43,1.91,.15],
+  [.449,.173,.59,1.23,2.17,-.135],
+  [1.163,.385,.332,1.092,1.776,.127],
+  [.63,-.917,.661,1.69,.7,-.19],
 ];
 
 // Each opening replaces a quad in the outer wall. The lip rolls out slightly,
@@ -61,14 +61,14 @@ function loaf({ T, own, noise }, [cx, cz, h, w, d, turn], seed) {
   const bottom = point(0,0,0);
   // Rounded dough section with a low spreading skirt. Shift the widest
   // part uphill in height on taller loaves so it hangs over the next step.
-  const lip=[.852,.517,.261,.0,.261][seed];
-  const belly=seed === 3 ? .087 : lip+(h-lip)*.115;
+  const lip=[.85,.59,.332,.0,.332][seed];
+  const belly=h - Math.min(.178,h*.44);
   const rim=10, rows=20;
   for (let j=0;j<rows;j++) {
     const t=j/rim;
     const a=(t-1)*Math.PI/2;
     const y=t<1?belly*t:belly+(h-belly)*Math.sin(a);
-    const scale=t<1?1-.16*Math.sin(a)**2+.075*Math.exp(-12*t)+.116*Math.sin(Math.PI*t):Math.cos(a)**.85;
+    const scale=t<1?1-(seed === 3 ? .069 : .122)*Math.sin(a)**2+.031*Math.exp(-10*t)+(seed === 3 ? .047 : .097)*Math.sin(Math.PI*t):Math.cos(a)**(seed === 3 ? .32 : .395);
     const fold=Math.exp(-(((y-lip+.06)/.073)**2));
     for (let i=0;i<n;i++) {
       const phi=i*2*Math.PI/n;
@@ -79,7 +79,7 @@ function loaf({ T, own, noise }, [cx, cz, h, w, d, turn], seed) {
       const x=u*span*w*.5*(1+.068*wobble);
       const z=v*span*d*.5*(1+.049*wobble);
       const front=Math.max(0,u+.24*v);
-      const overhang=seed<3 ? (.1-.16*fold)*front*span : 0;
+      const overhang=seed<3 ? (.075-.123*fold)*front*span : 0;
       point(x+overhang, y*(1+.021*wobble+.018*z), z+.27*overhang);
     }
   }
