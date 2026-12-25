@@ -3,11 +3,11 @@ export const info = { id: 'foam-steps', size: [3.6, 1.1, 2.6], triangles: 20000 
 // Four broad treads, with the edge of a fifth loaf peeking out behind them.
 // x, z, top, width, depth, skew
 const loaves = [
-  [-1.16, -.31, 1.10, 1.18, 1.79, -.02],
-  [-.392, -.04, .838, 1.19, 1.80, .075],
-  [.455, .25, .548, 1.23, 1.945, -.045],
-  [1.252, .36, .27, .99, 1.83, -.09],
-  [.595, -.91, .626, 1.43, .71, -.085],
+  [-1.13,-.32,1.105,1.26,1.83,-.225],
+  [-.43,-.038,.852,1.43,1.91,.15],
+  [.449,.173,.517,1.19,2.19,-.18],
+  [1.204,.39,.261,1.035,1.74,.16],
+  [.55,-.917,.63,1.69,.7,-.19],
 ];
 
 // Each opening replaces a quad in the outer wall. The lip rolls out slightly,
@@ -57,42 +57,37 @@ const pores=[
 
 function loaf({ T, own, noise }, [cx, cz, h, w, d, turn], seed) {
   const P = [], I = [], n = 80;
-  const point = (x,y,z) => P.push(cx + x + z*turn, y, cz + z - x*turn)/3 - 1;
+  const point = (x,y,z) => P.push(.982*(cx + x + z*turn), y, .965*(cz + z - x*turn))/3 - 1;
   const bottom = point(0,0,0);
-  const shoulder = Math.min(.209, h*.58);
-  const rows = [[0,.025],[.009,.005],[.027,0],[.06,.01]];
-  for (let j=1; j<=Math.ceil((h-shoulder-.06)/.08); j++) {
-    const t = j/Math.ceil((h-shoulder-.06)/.08);
-    const y=.06+(h-shoulder-.06)*t, notch=(h-.3-y)/.09;
-    rows.push([y,.02+.013*Math.cos(7*y),.047*Math.exp(-notch*notch)]);
-  }
-  const rim=rows.length-1;
-  for (let j=1; j<=7; j++) {
-    const a = j*Math.PI/14;
-    rows.push([h-shoulder*(1-.90*Math.sin(a)), shoulder*(1-Math.cos(a))]);
-  }
-  rows.push([h-.009,shoulder+.04],[h-.004,shoulder+.09]);
-  // Sweep a rounded rectangle, allocating more vertices to its tight corners.
-  for (const [y,inset,fold=0] of rows) {
-    const a=w/2-inset, b=d/2-inset, r=Math.min(.34-inset*.68,a*.94,b*.94);
+  // Rounded dough section with a low spreading skirt. Shift the widest
+  // part uphill in height on taller loaves so it hangs over the next step.
+  const lip=[.852,.517,.261,.0,.261][seed];
+  const belly=seed === 3 ? .087 : lip+(h-lip)*.115;
+  const rim=10, rows=20;
+  for (let j=0;j<rows;j++) {
+    const t=j/rim;
+    const a=(t-1)*Math.PI/2;
+    const y=t<1?belly*t:belly+(h-belly)*Math.sin(a);
+    const scale=t<1?1-.16*Math.sin(a)**2+.075*Math.exp(-12*t)+.116*Math.sin(Math.PI*t):Math.cos(a)**.85;
+    const fold=Math.exp(-(((y-lip+.06)/.073)**2));
     for (let i=0;i<n;i++) {
-      const q=Math.floor(i/20), k=i%20, sx=[1,1,-1,-1][q], sz=[1,-1,-1,1][q];
-      const phi=(q+Math.min(1,k/9))*Math.PI/2;
-      let x=sx*(a-r)+r*Math.sin(phi), z=sz*(b-r)+r*Math.cos(phi);
-      if (k>9) {
-        if(q%2) x*=1-2*(k-9)/11;
-        else z*=1-2*(k-9)/11;
-      }
-      x -= fold * Math.max(0,x/a);
-      const wave=noise(2*x+seed,y,2*z)-.5;
-      point(x*(1+.065*wave), y*(1+.022*wave+.014*x), z*(1+.045*wave));
+      const phi=i*2*Math.PI/n;
+      const u=Math.sin(phi), v=Math.cos(phi);
+      const shape=[2.63,2.94,2.57,2.85,2.35][seed];
+      const span=scale/(Math.abs(u)**shape+Math.abs(v)**shape)**(1/shape);
+      const wobble=noise(2*u+seed,y,2*v)-.5;
+      const x=u*span*w*.5*(1+.068*wobble);
+      const z=v*span*d*.5*(1+.049*wobble);
+      const front=Math.max(0,u+.24*v);
+      const overhang=seed<3 ? (.1-.16*fold)*front*span : 0;
+      point(x+overhang, y*(1+.021*wobble+.018*z), z+.27*overhang);
     }
   }
   const top=point(0,h,0);
   const idx=(i,j)=>1+j*n+i%n;
   for (let i=0;i<n;i++) {
-    I.push(bottom,idx(i+1,0),idx(i,0),top,idx(i,rows.length-1),idx(i+1,rows.length-1));
-    for(let j=1;j<rows.length;j++) {
+    I.push(bottom,idx(i+1,0),idx(i,0),top,idx(i,rows-1),idx(i+1,rows-1));
+    for(let j=1;j<rows;j++) {
       const a=idx(i,j-1), b=idx(i+1,j-1), c=b+n, d=a+n;
       const pore=pores[seed].find(([col,row])=>i===col && j===rim+row);
       if(pore) pocket(T,P,I,[a,b,c,d],pore[2]);
