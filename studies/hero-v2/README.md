@@ -4,7 +4,7 @@ The hero as a photoreal toy, made entirely by code: shape, paint, scars, light a
 
 - `node build.mjs` writes one offline page, `dist/hero.html`. `node build.mjs <bench>` builds a single part from `bench/`.
 - `node --test moves.test.mjs` checks that he moves like the original game.
-- `PLAN.md` holds the parts contract.
+- `PLAN.md` holds the parts contract. Why he works and what to protect: `game/docs/CHARACTERS.md`.
 
 ## How he is made
 

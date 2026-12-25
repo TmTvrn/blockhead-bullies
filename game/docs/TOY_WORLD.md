@@ -23,7 +23,7 @@ Notes from the owner, December 24, 2026. A direction, not yet a go-ahead to rebu
 - **Very few things let light through them.** Subsurface scattering is saved for special parts. His horn is the first.
 - **His palms are soft pads around a shallow hollow,** with thick, jointed fingers that fold in.
 - **Every character carries every surface layer we can give it:** all of the table below, plus deep scratches, dings, dust, drips, water spots and rust.
-- **The finished bullies wait for the 8K pictures** asked for in [the layer request](../../assets/requests/pbr-8k/REQUEST.md).
+- **The hero and the first three bullies are finished and approved,** painted by code without picture files. How: [Characters](CHARACTERS.md).
 
 ## The look to match
 

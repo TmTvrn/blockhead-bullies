@@ -2,7 +2,9 @@
 
 How the screens are laid out and why. The look stays what it is: torn paper, wood type, stickers, everything a little crooked and always in motion. This page is about what makes that readable, pressable and calm enough to play.
 
-It is distilled from six public guides, listed at the end. We took what helps a game that a child plays on a phone. We left out what is for office apps: side bars, dialogs, twelve-column grids, long lists.
+How the hero and the bullies look, move and joke is in [Characters: the special sauce](CHARACTERS.md). Read it before touching any of them.
+
+This page is distilled from six public guides, listed at the end. We took what helps a game that a child plays on a phone. We left out what is for office apps: side bars, dialogs, twelve-column grids, long lists.
 
 ## The short version
 

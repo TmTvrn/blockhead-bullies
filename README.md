@@ -4,7 +4,7 @@
 
 The bullies are building blocks. They are cutting a round valley into slices and carrying the slices off, and they bully whoever lives there while they are at it. **Pip** is small, round and has one sharp edge, and his hands come off.
 
-Start with [Spring Valley](game/docs/SPRING_VALLEY.md) for the design, [Architecture](game/docs/ARCHITECTURE.md) for the code, [Design](game/docs/DESIGN.md) for the screens, and [the roster](ROSTER.md) for the cast. [TODO.md](TODO.md) is what waits. [HANDOFF.md](HANDOFF.md) has the art direction and the prompt templates.
+Start with [Spring Valley](game/docs/SPRING_VALLEY.md) for the design, [Architecture](game/docs/ARCHITECTURE.md) for the code, [Design](game/docs/DESIGN.md) for the screens, [Characters](game/docs/CHARACTERS.md) for the approved look and personality of the hero and the bullies, and [the roster](ROSTER.md) for the cast. [TODO.md](TODO.md) is what waits. [HANDOFF.md](HANDOFF.md) has the art direction and the prompt templates.
 
 ## The game (`game/`)
 
