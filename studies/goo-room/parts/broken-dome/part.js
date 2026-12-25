@@ -1,7 +1,7 @@
 // Fractured pressure bell. Positive angles turn from the front toward the spill.
 export const info = { id: 'broken-dome', size: [1.7, 2.8, 1.7], triangles: 16000 };
 const { sin, cos, PI } = Math;
-export function make({ Board, own, T, screw, at }) {
+export function make({ Board, own, soft, melt, T, screw, at }) {
   const parts = [], b = new Board();
   const hub = at(-.12, 0, -.12);
   function turned(kind, name, profile, center = hub) {
@@ -60,23 +60,34 @@ export function make({ Board, own, T, screw, at }) {
     const a = i*PI/24;
     screw(parts,...polar(i,1.235,.703),.052,PI/2,0,-a);
   }
-  function puff(x,y,z,r) {
-    const g = new T.SphereGeometry(r,r>.25?40:18,r>.25?12:8);
-    g.translate(x,y,z);
-    parts.push(own('foam','compressed puff',g));
-  }
-  puff(-.13,1.99,-.11,.315);
-  puff(.06,1.63,.09,.32);
-  puff(.27,1.52,.453,.255);
-  puff(.46,.95,.45,.385);
-  puff(.115,.56,.57,.225);
-  puff(.42,.39,.57,.265);
-  puff(.625,.286,.29,.195);
-  puff(.525,1.44,.23,.18);
-  puff(.12,1.35,.61,.159);
-  puff(.634,.605,.327,.145);
-  puff(-.36,1.5,.085,.206);
-  puff(.105,1.51,-.32,.212);
+  // Each compressed cell has three radii and its own lateral shear.
+  const cells = [
+    [-.13,1.974,-.11,.347,.274,.306,-.185],
+    [.06,1.63,.09,.341,.311,.284,.18],
+    [.27,1.52,.453,.242,.27,.256,-.12],
+    [.46,.95,.45,.394,.347,.405,-.123],
+    [.115,.56,.57,.229,.207,.211,.26],
+    [.42,.39,.57,.247,.236,.282,-.18],
+    [.625,.286,.29,.202,.211,.196,.04],
+    [.525,1.44,.23,.174,.19,.168,-.24],
+    [.12,1.35,.61,.173,.144,.161,.16],
+    [.634,.605,.327,.165,.13,.143,-.26],
+    [-.36,1.5,.085,.219,.193,.204,.11],
+    [.105,1.51,-.32,.189,.2,.229,-.14],
+    [.327,.633,.756,.117,.098,.105,.08],
+    [.66,1.259,.425,.11,.112,.099,.32],
+    [.462,1.408,.601,.115,.121,.109,-.19],
+    [.717,.507,.472,.091,.108,.092,-.17],
+  ];
+  parts.push(soft('foam','compressed spill',(x,y,z)=>{
+    let d = 10;
+    for (const [cx,cy,cz,rx,ry,rz,skew] of cells) {
+      const t = y-cy;
+      const cell = (Math.hypot((x-cx-skew*t)/rx,t/ry,(z-cz)/rz)-1)*ry;
+      d = melt(d,cell,.048);
+    }
+    return d;
+  },[[-.65,0,-.64],[.94,2.4,.91]],.0535));
   // Torn flakes lying along the upper surfaces of the foam.
   for (const [x,y,z,tilt,spin,w] of [[.5,1.21,.73,-.84,.105,.12],[.722,.39,.422,-.68,.495,.10]]) {
     b.plate([[-w,0],[w,-.022],[w*.4,w*.64],[-.17*w,w*.93]],-.023,.023,{bevel:.005,at:at(x,y,z,tilt,spin,.06)});
