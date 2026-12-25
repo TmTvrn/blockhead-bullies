@@ -6,6 +6,7 @@ import { build } from './kit/put.js';
 import { CAMERA, LAYOUT } from 'goo:layout';
 import { world } from 'goo:world';
 import { cast } from 'goo:cast';
+import { clock } from '../materials/index.js';
 import { parts, one } from 'goo:parts';
 const still = new URLSearchParams(location.search).has('still'), renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.05, 200), mats = materials(), box = new T.Box3(), v = new T.Vector3(), size = new T.Vector3(), mid = new T.Vector3();
 document.body.append(renderer.domElement); const room = makeRoom(renderer, scene); room.set('studio');
@@ -31,9 +32,10 @@ if (one) {
   const plain = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.7 });
   world({ T, scene, room, mats, parts, renderer });
   // One entry may stand in several places (`copies`): each with its own place, turn, lean, size and stage.
+  let twins = 1;
   for (const l of LAYOUT) for (const c of l.copies ?? [l]) {
     const p = parts[l.id], g = new T.Group(), n = +l.team.slice(-1); g.position.set(...c.at); g.rotation.set(c.lean ?? 0, c.turn ?? 0, 0, 'YXZ'); g.scale.setScalar(c.size ?? 1); scene.add(g);
-    if (p) { const b = build(p, mats, p.info.stages ? { stage: c.stage ?? p.info.stages[0] } : {}); g.add(b.root); running.push(b); continue; }
+    if (p) { const b = build(p, mats, p.info.stages ? { stage: c.stage ?? p.info.stages[0] } : {}); b.root.traverse((o) => { if (o.isMesh) o.userData.seed = twins; }); twins++; g.add(b.root); running.push(b); continue; }
     if (l.waits || l.room || l.id === 'melted-rim') continue;
     const m = new T.Mesh(new T.BoxGeometry(...l.box), plain(new T.Color().setHSL((l.team.startsWith('GPT') ? 0.2 : 0.7) + n * 0.025, 0.4, 0.3 + n * 0.06))); m.position.y = /top|mouth/.test(l.origin ?? '') ? -l.box[1] / 2 : /outlet|wheel|room|hub/.test(l.origin ?? '') ? 0 : l.box[1] / 2; g.add(m);
   }
@@ -45,4 +47,4 @@ if (one) {
   window.sheet = async () => { renderer.setPixelRatio(1); renderer.setSize(1536, 1024); camera.aspect = 1.5; camera.updateProjectionMatrix(); start(); for (let i = 1; i < 9; i++) for (const r of running) r.tick(i / 60); start(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); };
 }
 let from = null; addEventListener('pointerdown', (e) => (from = [e.clientX, e.clientY])); addEventListener('pointerup', () => (from = null)); addEventListener('pointermove', (e) => { if (from) { view.yaw -= (e.clientX - from[0]) * 0.008; view.pitch = Math.max(-1.4, Math.min(1.5, view.pitch + (e.clientY - from[1]) * 0.006)); from = [e.clientX, e.clientY]; } }); addEventListener('wheel', (e) => (view.far *= Math.exp(e.deltaY * 0.001)));
-const frame = (t) => { for (const r of running) r.tick(t / 1000); look(view.yaw, view.pitch, view.far); start(); renderer.render(scene, camera); if (!still) requestAnimationFrame(frame); }; frame(0); document.body.classList.add('ready');
+const frame = (t) => { clock.value = t / 1000; for (const r of running) r.tick(t / 1000); look(view.yaw, view.pitch, view.far); start(); renderer.render(scene, camera); if (!still) requestAnimationFrame(frame); }; frame(0); document.body.classList.add('ready');

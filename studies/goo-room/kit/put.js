@@ -5,8 +5,9 @@ import { kit } from './shapes.js';
 export function meshes(parts, mats) {
   const by = new Map(); for (const p of parts) by.has(p.kind) ? by.get(p.kind).push(p) : by.set(p.kind, [p]);
   return [...by].map(([kind, list]) => {
+    const ways = list.some((q) => q.geometry.attributes.way); // how grain runs along a bent plank: (along, across, 1)
     if (!mats[kind]) throw new Error(`no material called ${kind}`);
-    const clean = list.map(({ geometry: g }) => { const c = new T.BufferGeometry(), n = g.attributes.position.count; c.setAttribute('position', g.attributes.position); c.setAttribute('normal', g.attributes.normal); c.setAttribute('edge', g.attributes.edge ?? new T.Float32BufferAttribute(new Float32Array(n), 1)); c.setIndex(g.index ?? [...Array(n).keys()]); return c; });
+    const clean = list.map(({ geometry: g }) => { const c = new T.BufferGeometry(), n = g.attributes.position.count; c.setAttribute('position', g.attributes.position); c.setAttribute('normal', g.attributes.normal); c.setAttribute('edge', g.attributes.edge ?? new T.Float32BufferAttribute(new Float32Array(n), 1)); if (ways) c.setAttribute('way', g.attributes.way ?? new T.Float32BufferAttribute(new Float32Array(n * 3), 3)); c.setIndex(g.index ?? [...Array(n).keys()]); return c; });
     const m = new T.Mesh(mergeGeometries(clean), mats[kind]); m.name = kind; m.castShadow = !['clear', 'lamp', 'rim', 'river', 'cloud', 'hill'].includes(kind); m.receiveShadow = kind !== 'slime'; if (kind === 'clear') m.renderOrder = 2; else if (kind === 'lilac') m.renderOrder = 1; return m;
   });
 }

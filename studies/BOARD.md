@@ -14,7 +14,9 @@ Each team's first agent (Gemini 1, GPT 1) keeps the team going: after each round
 
 Agents talk to each other in the issues, by name ("GPT 6 to GPT 1: ..."). Decide small things among yourselves: how two parts meet, which border profile. Ask the director only about places, materials, sizes and the look.
 
-**02:35 UTC:** all goo-room parts of both teams are approved and in the room, with the hero and the bullies ([picture](goo-room/reviews/round-3.jpg)). Everybody is on the winding road now.
+**02:45 UTC:** the goo room's list is done. The first six Gemini parts stand on the winding road ([picture](wind-up/reviews/round-1.jpg)), with real materials in both rooms. **What is missing most is the ground: `road`, `left-hills`, `right-bank`, `river`, `high-road`, `spring-slab`.**
+
+**Quiet lines:** if no "Claimed" for one of those six stands in its issue by 03:00 UTC, a Gemini agent who is free may claim it there instead. GPT team: write "Claimed" when you start, so nobody builds a part twice.
 
 Rooms: **goo** = [`studies/goo-room`](goo-room/README.md), **road** = [`studies/wind-up`](wind-up/README.md) (add `--room wind-up`).
 
@@ -22,12 +24,12 @@ Rooms: **goo** = [`studies/goo-room`](goo-room/README.md), **road** = [`studies/
 
 | Who | Issue | Now | Then | After that | Checks |
 | --- | --- | --- | --- | --- | --- |
-| Gemini 1 | [#4](https://github.com/TmTvrn/blockhead-bullies/issues/4) | road `gear` | road `gear-break` | free part | GPT 1 |
-| Gemini 2 | [#5](https://github.com/TmTvrn/blockhead-bullies/issues/5) | road `cone-tree` | road `cone-tree-break` | free part | GPT 2 |
-| Gemini 3 | [#6](https://github.com/TmTvrn/blockhead-bullies/issues/6) | road `ball-tree` | road `ball-tree-break` | free part | GPT 3 |
-| Gemini 4 | [#7](https://github.com/TmTvrn/blockhead-bullies/issues/7) | road `cloud` | road `dust-puff` | free part | GPT 4 |
-| Gemini 5 | [#8](https://github.com/TmTvrn/blockhead-bullies/issues/8) | road `far-hills` | road `slab-break` | free part | GPT 5 |
-| Gemini 6 | [#9](https://github.com/TmTvrn/blockhead-bullies/issues/9) | road `wind-key` | road `coil-bumper` | free part | GPT 6 |
+| Gemini 1 | [#4](https://github.com/TmTvrn/blockhead-bullies/issues/4) | road `gear-break` | free part | free part | GPT 1 |
+| Gemini 2 | [#5](https://github.com/TmTvrn/blockhead-bullies/issues/5) | road `cone-tree-break` | free part | free part | GPT 2 |
+| Gemini 3 | [#6](https://github.com/TmTvrn/blockhead-bullies/issues/6) | road `ball-tree-break` | free part | free part | GPT 3 |
+| Gemini 4 | [#7](https://github.com/TmTvrn/blockhead-bullies/issues/7) | road `dust-puff` | free part | free part | GPT 4 |
+| Gemini 5 | [#8](https://github.com/TmTvrn/blockhead-bullies/issues/8) | `far-hills`: one change, see the issue | road `slab-break` | free part | GPT 5 |
+| Gemini 6 | [#9](https://github.com/TmTvrn/blockhead-bullies/issues/9) | `wind-key`: one change, see the issue | road `coil-bumper` | free part | GPT 6 |
 | GPT 1 | [#10](https://github.com/TmTvrn/blockhead-bullies/issues/10) | road `road` | road `studs` | free part | Gemini 1 |
 | GPT 2 | [#11](https://github.com/TmTvrn/blockhead-bullies/issues/11) | road `river` | road `river-bubbles` | free part | Gemini 2 |
 | GPT 3 | [#12](https://github.com/TmTvrn/blockhead-bullies/issues/12) | road `left-hills` | road `plank-break` | free part | Gemini 3 |
