@@ -79,24 +79,24 @@ export function make({ T, Board, at, own }) {
   g.computeVertexNormals();
   parts.push(own('hill', 'domes', g));
 
-  // --- 2. Nine chunky miniature turned cone trees perched right on the far hill crests ---
-  // Grouped naturally as in far-hills.jpg: 4 on the prominent left-center crest,
-  // 2 on the mid-right crest behind Walker, 2 on the far-right crest, 1 on the far-left crest.
+  // --- 2. Nine tiny turned cone trees perched on the far hill crests in twos and threes ---
+  // Less than half the earlier height (1.05-1.42 m) so they read as truly distant miniatures
+  // from the picture's camera: a trio on the main skyline crest and pairs on the flanking domes.
   // [hillIndex, uFrac of wide, vFrac of deep, height in metres, leanZ]
   const CREST_TREES = [
-    // Prominent left-center hill crest (HILLS.far[0]) — 4-tree ridge group matching far-hills.jpg
-    [0, -0.26,  0.00, 3.30, -0.04],
-    [0, -0.14,  0.02, 2.70, -0.02],
-    [0,  0.06, -0.01, 3.55,  0.02],
-    [0,  0.18,  0.01, 2.85,  0.03],
-    // Mid-right distant dome (HILLS.far[2])
-    [2, -0.14,  0.00, 3.10, -0.03],
-    [2, -0.02,  0.01, 2.55,  0.02],
-    // Far-right dome (HILLS.far[4])
-    [4, -0.10,  0.00, 3.35, -0.02],
-    [4,  0.06, -0.01, 2.75,  0.03],
-    // Far-left dome (HILLS.far[6])
-    [6,  0.08,  0.00, 3.45,  0.02],
+    // Prominent left-center hill crest (HILLS.far[0]) — trio
+    [0, -0.22,  0.00, 1.32, -0.04],
+    [0, -0.10,  0.02, 1.08, -0.02],
+    [0,  0.10, -0.01, 1.42,  0.02],
+    // Mid-right distant dome (HILLS.far[2]) — pair
+    [2, -0.12,  0.00, 1.24, -0.03],
+    [2, -0.01,  0.01, 1.02,  0.02],
+    // Far-right dome (HILLS.far[4]) — pair
+    [4, -0.09,  0.00, 1.35, -0.02],
+    [4,  0.05, -0.01, 1.12,  0.03],
+    // Far-left dome (HILLS.far[6]) — pair
+    [6,  0.02,  0.00, 1.38,  0.02],
+    [6,  0.14,  0.01, 1.10, -0.02],
   ];
 
   const trees = new Board();
@@ -105,7 +105,7 @@ export function make({ T, Board, at, own }) {
     if (!h) continue;
     const tx = h.at[0] + uf * h.wide;
     const tz = h.at[2] + vf * h.deep;
-    const ty = domeY(h, tx, tz) - 0.16; // planted solidly into the ridge without sinking too low
+    const ty = domeY(h, tx, tz) - 0.08; // planted cleanly into the ridge crest
     const r = tall * 0.40;
     const m = at(tx, ty, tz, 0, 0, lean);
 
