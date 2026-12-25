@@ -28,7 +28,7 @@ uniform vec3 uDeep,uMid,uLight,uHot;uniform vec4 uBody,uLive;
 // a clear body, a thin ring that is bright towards the light and dark away from it, and one spark.
 vec2 away_;float squash_;
 vec2 bubble(vec3 into,float size,float seed,float few){vec2 q=(aA+vec2(dot(into,LA),dot(into,CA)))/size,i=floor(q);vec3 r=fract(sin(vec3(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9)))+seed)*43758.5453);
-  float group=sin(i.x*.61+seed+1.7*sin(i.y*.43))*sin(i.y*.53+1.3*sin(i.x*.37+seed)),R=.04+.13*r.z*r.z*r.z,a=px/size/R;if(group<-.12||r.x+r.y>few||a>.7)return vec2(0.);
+  float group=sin(i.x*.61+seed+1.7*sin(i.y*.43))*sin(i.y*.53+1.3*sin(i.x*.37+seed)),R=.04+.13*r.z*r.z*r.z,a=px/size/R;if(group<-.38||r.x+r.y>few||a>.7)return vec2(0.);
   vec2 d=q-i-.5-(r.xy-.5)*.30;float y=dot(d,away_)*squash_/R,x=dot(d,vec2(away_.y,-away_.x))/R,g=length(vec2(x,y)),in_=1.-smoothstep(1.-a,1.+a,g),ring=smoothstep(.78,.95,g)*in_,lit=smoothstep(-.7,.9,y*.8-x*.5);
   return vec2(in_*.07+ring*(.25+.9*lit)+1.5*(1.-smoothstep(.10,.22+a,length(vec2(x+.38,y-.42)))),ring*(1.-lit))*(1.-smoothstep(.3,.7,a));}
 void body(){
@@ -54,5 +54,5 @@ const SOAK = 'clearcoatSpecularIndirect*=vec3(.62,.80,.10);reflectedLight.indire
 // body: how bright inside, swirls, veins, edges · live: metres a second it drifts, share of the room's light, own light, lumps
 export const GOO = {
   slime: (s) => make('slime', {}, { family: 'slime', after: SOAK, uses: ['flow', 'wear'], body: slime, stretch: [0.4, 1, 0.4], uniforms: { uDeep: rgb('#2b5000'), uMid: rgb('#86b200'), uLight: rgb('#cdee00'), uHot: rgb('#fbff80'), uBody: num(0.33, 0.6, 0.5, 0.75), uLive: num(0.02, 0.36, 0.78, 0.04) } }, s),
-  river: (s) => make('river', {}, { family: 'river', uses: ['flow'], body: river, stretch: [1, 1, 1], uniforms: { uDeep: rgb('#2780b0'), uMid: rgb('#58b2d8'), uLight: rgb('#a9e3f5'), uHot: rgb('#ffffff'), uBody: num(0.32, 0.7, 0.62, 0.3), uLive: num(0.03, 0.6, 0.42, 0.010) } }, s),
+  river: (s) => make('river', {}, { family: 'river', uses: ['flow'], body: river, stretch: [1, 1, 1], uniforms: { uDeep: rgb('#3585ac'), uMid: rgb('#6db8d6'), uLight: rgb('#a9e3f5'), uHot: rgb('#ffffff'), uBody: num(0.38, 0.75, 0.62, 0.35), uLive: num(0.03, 0.6, 0.42, 0.010) } }, s),
 };
