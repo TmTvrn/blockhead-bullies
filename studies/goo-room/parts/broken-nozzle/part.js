@@ -20,19 +20,34 @@ export function make({ Board, skin, T, own }) {
       face((u,v)=>f(dir(u),v,side),n,m);
       face((v,w)=>f(side,dir(v),w),m,1);
       face((w,u)=>f(u,side,dir(w)),1,n);
+      if (kind==='violet' && side===1) {
+        const rim = parts.at(-1);
+        rim.geometry = rim.geometry.toNonIndexed();
+        rim.geometry.computeVertexNormals();
+      }
     }
   }
-  for (let i=0; i<4; i++) {
-    const bend = [2.24,1.66,1.11,2.48][i];
+  // Broken-off lengths in metres across each tear. Roots still meet at the socket.
+  const seams = [-.77,.52,2.28,3.39,2*PI-.77];
+  const tears = [
+    [.29,.37,.55,.36,.25,.33,.35,.48,.59,.68,.47,.34,.32],
+    [.58,.57,.51,.43,.48,.65,.78,.71,.58,.56,.48,.52,.73],
+    [.42,.59,.72,.46,.44,.38,.43,.57,.52,.48,.54,.42,.34],
+    [.48,.44,.35,.34,.41,.56,.68,.48,.37,.33,.47,.49,.55],
+  ];
+  tears.forEach((tips,i) => {
+    const bend = [1.79,3.32,.34,.92][i], length = [.48,.69,.63,.48][i];
     strip('violet','peeled pipe',(u,v,w)=>{
-      const a = i*PI/2+.12 + (u-.5)*PI/2*(1-.56*v*v-.045*v*(1+sin(i+5*v)));
-      const tear = .075*sin(11*u+2*i)+.05*sin(5*u+i);
-      const arc = bend*v + tear*v*v;
-      const r = .2515 + .55*(1-cos(arc))/bend;
-      const y = .45 + .55*sin(arc)/bend;
+      const j = Math.min(11,Math.floor(12*u));
+      const tip = tips[j]+(tips[j+1]-tips[j])*(u*12-j);
+      const f = v+(tip/length-1)*v*v;
+      const arc = bend*f;
+      const r = .2515 + length*(1-cos(arc))/bend;
+      const y = .45 + length*sin(arc)/bend;
+      const a = seams[i]+(seams[i+1]-seams[i])*(.5+(u-.5)*.2515/r);
       return polar(a,y-.073*(w-.5)*sin(arc),r+.073*(w-.5)*cos(arc));
     },12,12);
-  }
+  });
   strip('steel','split clamp',(u,v,w)=>{
     const pull = Math.max(0, Math.abs(u-.5)*4-1)**2;
     return polar(.88+5.42*u,.28+.115*v+(.055+.125*u)*pull,.286+.032*w+.336*pull);
