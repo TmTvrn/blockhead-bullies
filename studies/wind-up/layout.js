@@ -52,7 +52,7 @@ const LANES = [[ROAD.left, ROAD.right, 3, 0], [HIGH.left, HIGH.right, 1, 0.385],
 const off = (x, z, [ax, , az], [bx, , bz]) => { const u = bx - ax, w = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * u + (z - az) * w) / (u * u + w * w))); return Math.hypot(x - ax - u * t, z - az - w * t); };
 export function headroom(x, z) {
   let y = Infinity;
-  for (const [pairs, h] of LANES) { let d = Infinity; for (const [a, b] of pairs) d = Math.min(d, off(x, z, a, b)); y = Math.min(y, h - 0.09 + Math.max(0, d - 0.12) * 0.25 + d * d * 0.12); }
+  for (const [pairs, h] of LANES) { let d = Infinity; for (const [a, b] of pairs) d = Math.min(d, off(x, z, a, b)); y = Math.min(y, h - 0.09 + Math.max(0, d - 0.12) * 0.25 + d * d * 0.45); }
   for (let k = 0; k < RIVER.shore.length; k += 2) if (off(x, z, RIVER.shore[k], RIVER.far[k]) < 0.14) return HEIGHT.ground;
   return y;
 }
@@ -80,11 +80,11 @@ export const LAYOUT = [
   P('far-hills', 'Gemini 5', [0, 0, 0], [150, 24, 100], 0, ROOM),
   P('wind-key', 'Gemini 6', [-1.5, 0, 2], [0.62, 0.36, 0.14], 0, { origin: 'where the shaft enters the back of a bully; the key sticks out along +x', waits: true }),
   // Second parts. They show up in the room once they are made.
-  P('studs', 'GPT 1', [0, 0, 0], [13, 0.9, 19], 0, ROOM),
+  P('studs', 'GPT 1', [0, 0, 0], [13, 1, 19], 0, ROOM),
   P('river-bubbles', 'GPT 2', [0, 0, 0], [7.5, 1, 20], 0, ROOM),
   P('plank-break', 'GPT 3', [1.2, 0, 2.5], [2.6, 0.9, 1.6], 0, { waits: true }),
-  P('walker-hill', 'GPT 4', [0, 0, 0], [30, 5.5, 20], 0, ROOM),
-  P('far-slab', 'GPT 5', FAR, [3.7, 1.7, 2.4], 0, { origin: 'middle of the seat, on the ground', waits: true }),
+  P('walker-hill', 'GPT 4', [0, 0, 0], [36, 5.5, 20], 0, ROOM),
+  P('far-slab', 'GPT 5', FAR, [4.3, 1.7, 2.4], 0, { origin: 'middle of the seat, on the ground', waits: true }),
   P('high-posts', 'GPT 6', [0, 0, 0], [7, 2.4, 9], 0, ROOM),
   P('gear-break', 'Gemini 1', [-3, 0, 2.5], [2.6, 2.3, 1.2], 0, { waits: true }),
   P('cone-tree-break', 'Gemini 2', [-3, 0, 4], [2, 1.5, 2], 0, { waits: true }),
