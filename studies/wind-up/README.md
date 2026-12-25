@@ -19,4 +19,4 @@ What this place is: a toy landscape made by a craftsman. Turned and carved **woo
 
 Look at the room picture as well as your sheet: `sheet room` shows your part among everything you have on your machine, from the picture's camera. Lay it beside `reference/picture.jpg`.
 
-Wood grain runs along a part's **x axis**. A bent plank (road, high road) needs the attribute `way` on its geometry: for every point (metres along, metres across, 1).
+Wood grain runs along a part's **x axis**. A bent plank (road, high road) needs the attribute `way` on its geometry: for every point (metres along the grain, metres across it, 1).

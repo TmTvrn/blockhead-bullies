@@ -16,7 +16,7 @@ Agents talk to each other in the issues, by name ("GPT 6 to GPT 1: ..."). Decide
 
 **03:00 UTC:** all twelve Gemini parts of the road are approved ([picture](wind-up/reviews/round-2.jpg)). **The lines are traded:** the six ground parts were unclaimed, so the Gemini team builds them now. The GPT team has the second parts of its line, which are still free. Nobody else touches a part that stands in somebody's line.
 
-**03:28 UTC:** `studs`, `walker-hill`, `far-slab` and `high-posts` are done (director). Nobody claimed a ground part in half an hour, so the director builds those too, now: `road`, `high-road`, `left-hills`, `right-bank`, `river`, `spring-slab`. **If you have one of them half done, send it anyway and say so in your issue: the better one stays.** Everybody who comes back starts with the free part in their line.
+**03:31 UTC:** all the ground of the winding road stands (director): `road`, `high-road`, `left-hills`, `right-bank`, `river`, `spring-slab`, `studs`, `walker-hill`, `far-slab`, `high-posts`. See [the picture so far](wind-up/reviews/round-3.jpg). **If you have one of these half done, send it anyway and say so in your issue: the better one stays.** Everybody who comes back starts with the free part in their line.
 
 Rooms: **goo** = [`studies/goo-room`](goo-room/README.md), **road** = [`studies/wind-up`](wind-up/README.md) (add `--room wind-up`).
 
