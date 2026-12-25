@@ -1,5 +1,5 @@
 // Big clear slime tank hanging at top left, with heavy violet outlet pointing down and forward (+z).
-// Origin: (0, 0, 0) = middle of the open 1.1 m pipe outlet mouth.
+// Origin: (0, 0, 0) = middle of the open oval (1.2 m wide x 0.9 m high) pipe outlet mouth.
 export const info = { id: 'big-tank', size: [3.8, 5.2, 3.8], triangles: 18000 };
 
 // Helper: rounded rectangle outline in XY (counterclockwise)
@@ -20,16 +20,26 @@ function roundedRect(x0, y0, x1, y1, r, segs = 5) {
   return pts;
 }
 
-export function make({ Board, at, circle, screw, skin, noise }) {
+// Helper: ellipse outline in XY (counterclockwise)
+function oval(rx, ry, n = 48) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    pts.push([Math.cos(a) * rx, Math.sin(a) * ry]);
+  }
+  return pts;
+}
+
+export function make({ T, Board, at, screw, skin, noise }) {
   const parts = [];
 
   // Tank cylinder center relative to the outlet mouth at (0, 0, 0).
-  // Kept slightly left (-x) and behind (-z) so the open 1.1 m mouth is completely unobstructed.
+  // Kept behind z = -0.36 (cz + R = -1.70 + 1.34 = -0.36) so the clear wall and slime NEVER poke into the open oval pipe mouth.
   const cx = -0.24;
-  const cz = -1.56;
-  const R = 1.36;        // outer radius of clear tank (diameter 2.72 m)
+  const cz = -1.70;
+  const R = 1.34;        // outer radius of clear tank (diameter 2.68 m)
   const wall = 0.06;     // 6 cm thick clear plastic wall
-  const Rin = R - wall;  // 1.30 m inner radius
+  const Rin = R - wall;  // 1.28 m inner radius
   const yBot = -0.56;    // lowest point of outer clear dished bottom
   const yCyl = 0.30;     // where dished bottom transitions to vertical wall
   const yTop = 4.36;     // top of clear rounded lip (total height ~5.06 m <= 5.2 m)
@@ -122,7 +132,7 @@ export function make({ Board, at, circle, screw, skin, noise }) {
     b.turned(prof, 56, { at: tankAt });
     parts.push(b.take('slime', 'tank-slime'));
 
-    // Gentle organic dome ripple inside the center of the standing slime (tucked cleanly inside meniscus)
+    // Gentle organic dome ripple inside the center of the standing slime
     parts.push(
       skin(
         'slime',
@@ -146,18 +156,18 @@ export function make({ Board, at, circle, screw, skin, noise }) {
   // 4. VIOLET BOTTOM RING cradling the lower dished base (leaves clear curved bottom visible above!)
   {
     const b = new Board();
-    const rRing = 1.24;
-    const rFlange = 1.33;
+    const rRing = 1.22;
+    const rFlange = 1.31;
     const prof = [
       [0.54, -0.64, 0.5],
       [0.98, -0.64, 0.9],
-      [1.15, -0.54, 0.9],
+      [1.14, -0.54, 0.9],
       [rRing, -0.42, 0.8],
       [rFlange, -0.36, 1.0],
       [rFlange, -0.22, 1.0],
       [rRing, -0.16, 0.8],
-      [1.16, -0.13, 0.9],
-      [1.06, -0.20, 0.4],
+      [1.14, -0.13, 0.9],
+      [1.04, -0.20, 0.4],
       [0.86, -0.42, 0.1],
       [0.54, -0.56, 0],
       [0.54, -0.64, 0.5],
@@ -205,44 +215,44 @@ export function make({ Board, at, circle, screw, skin, noise }) {
     parts.push(bossBoard.take('violet', 'ring-screw-bosses'));
   }
 
-  // 5. HEAVY SQUARE-SHOULDERED VIOLET OUTLET HOUSING + ROLLED COLLAR + OPEN 1.1 m MOUTH
-  // Outlet axis: centered at (0, 0, 0), pointing forward (+z) and down (-y) by pitchDown = 0.32 rad (~18.3 deg).
-  const pitchDown = 0.32;
+  // 5. HEAVY SQUARE-SHOULDERED VIOLET OUTLET HOUSING + ROLLED OVAL COLLAR + OPEN 1.2 x 0.9 m OVAL MOUTH
+  // Outlet axis: centered at (0, 0, 0), pointing forward (+z) and down (-y) by pitchDown = 0.30 rad (~17 deg).
+  const pitchDown = 0.30;
   const outletPlateAt = at(0, 0, 0, pitchDown, 0, 0);
-  const outletTurnAt = at(0, 0, 0, Math.PI / 2 + pitchDown, 0, 0);
+  // Oval scale: rx = 0.60 (1.20 m wide), ry = 0.45 (0.90 m high) -> ratio 0.75 along local Z of turned()
+  const ovalRatio = 0.75;
+  const outletTurnAt = at(0, 0, 0, Math.PI / 2 + pitchDown, 0, 0).multiply(
+    new T.Matrix4().makeScale(1, 1, ovalRatio)
+  );
 
-  // Heavy square-shouldered violet housing plate WITH a real circular 1.12 m cutout for the open mouth!
+  // Heavy square-shouldered violet housing plate WITH a real oval 1.22 x 0.92 m cutout for the open mouth
   {
     const b = new Board();
-    // Chunky square-shouldered housing: wide on left (-x) for the big screw & recessed frame,
-    // tight around the rolled collar on right (+x) and bottom (-y).
-    const outer = roundedRect(-1.14, -0.82, 0.84, 0.90, 0.15, 5);
-    const hole = circle(0.56, 44).reverse();
-    // Deep enough (-0.64 to -0.04) so the upper back bridges cleanly into the curved clear tank wall!
-    b.plate(outer, -0.66, -0.04, { bevel: 0.055, at: outletPlateAt }, [hole]);
+    const outer = roundedRect(-1.26, -0.68, 0.88, 0.76, 0.14, 5);
+    const hole = oval(0.61, 0.46, 48).reverse();
+    b.plate(outer, -0.62, -0.04, { bevel: 0.055, at: outletPlateAt }, [hole]);
 
-    // Raised square-shouldered frame lip around the left cheek (matching big-tank.jpg)
-    const cheekFrame = roundedRect(-1.10, -0.72, -0.52, 0.84, 0.11, 4);
-    b.plate(cheekFrame, -0.08, 0.08, { bevel: 0.03, at: outletPlateAt });
+    // Thick, solid violet cheek on the left side (completely closed, no hollow black recess!)
+    // Kept strictly left of x = -0.66 so it never enters the 1.20 m oval mouth.
+    const leftCheek = roundedRect(-1.24, -0.62, -0.66, 0.72, 0.11, 4);
+    b.plate(leftCheek, -0.08, 0.09, { bevel: 0.035, at: outletPlateAt });
 
-    // Saddle bridge behind the upper housing so side/top views show a seamless structural join to the cylinder
-    const saddleOuter = roundedRect(-1.02, -0.68, 0.74, 0.82, 0.14, 4);
-    b.plate(saddleOuter, -0.92, -0.58, { bevel: 0.04, at: outletPlateAt }, [hole]);
+    // Subtle solid violet beveled panel detail on the lower left cheek (matching reference's molded cheek)
+    const cheekPanel = roundedRect(-1.14, -0.48, -0.76, 0.10, 0.06, 4);
+    b.plate(cheekPanel, 0.06, 0.125, { bevel: 0.02, at: outletPlateAt });
 
-    // Lower chin gusset connecting the square outlet housing cleanly into the violet bottom ring
-    b.box(-0.18, -0.58, -0.56, 1.44, 0.34, 0.78, { bevel: 0.045, at: at(0, 0, 0, 0, 0.1, 0) });
+    // Saddle bridge behind the housing joining seamlessly to the curved clear tank wall (with oval cutout!)
+    const saddleOuter = roundedRect(-1.12, -0.60, 0.78, 0.68, 0.13, 4);
+    b.plate(saddleOuter, -0.96, -0.56, { bevel: 0.04, at: outletPlateAt }, [hole]);
+
+    // Lower chin gusset strictly below the oval mouth (y <= -0.50) bridging into the violet bottom ring
+    b.box(-0.22, -0.64, -0.68, 1.44, 0.24, 0.86, { bevel: 0.04, at: at(0, 0, 0, 0, 0.08, 0) });
 
     parts.push(b.take('violet', 'outlet-housing'));
 
-    // Dark recessed panel groove on the left cheek below the big screw (matching reference's dark inner frame)
-    const bd = new Board();
-    const recess = roundedRect(-1.00, -0.56, -0.62, 0.22, 0.06, 4);
-    bd.plate(recess, 0.04, 0.105, { bevel: 0.015, at: outletPlateAt });
-    parts.push(bd.take('black', 'housing-recess'));
-
-    // Big iconic steel cross screw in the upper-left square shoulder (prominent & clear of the collar)
-    const bigScrewMat = outletPlateAt.clone().multiply(at(-0.81, 0.52, 0.08, Math.PI / 2, 0, 0));
-    const r = 0.188;
+    // Big iconic steel cross screw seated proudly in the upper-left solid violet cheek
+    const bigScrewMat = outletPlateAt.clone().multiply(at(-0.95, 0.40, 0.09, Math.PI / 2, 0, 0));
+    const r = 0.185;
     const h = r * 0.46;
 
     const bw = new Board();
@@ -284,12 +294,12 @@ export function make({ Board, at, circle, screw, skin, noise }) {
     parts.push(slot.take('dark', 'big-outlet-screw-slot'));
   }
 
-  // Rolled violet collar around the open 1.10 m wide pipe mouth (centered at origin (0, 0, 0))
+  // Rolled violet oval collar + deep, open, dark, smooth oval pipe throat (1.20 m wide x 0.90 m high)
   {
     const b = new Board();
-    const rIn = 0.55;  // 1.10 m open mouth diameter
-    const rMid = 0.67;
-    const rOut = 0.79;
+    const rIn = 0.60;  // 1.20 m wide x 0.90 m high (with ovalRatio = 0.75)
+    const rMid = 0.72;
+    const rOut = 0.82;
     const prof = [
       [rIn, -0.34, 0],
       [rMid, -0.34, 0.4],
@@ -303,10 +313,10 @@ export function make({ Board, at, circle, screw, skin, noise }) {
       [rIn, 0.21, 0.6],
       [rIn, -0.34, 0],
     ];
-    b.turned(prof, 52, { at: outletTurnAt });
+    b.turned(prof, 56, { at: outletTurnAt });
     parts.push(b.take('violet', 'rolled-collar'));
 
-    // Black rubber gasket ring between housing and rolled collar
+    // Black rubber gasket ring between housing and rolled oval collar
     const bg = new Board();
     bg.turned(
       [
@@ -320,21 +330,24 @@ export function make({ Board, at, circle, screw, skin, noise }) {
     );
     parts.push(bg.take('black', 'collar-gasket'));
 
-    // Clean dark hollow throat liner inside the 1.1 m pipe mouth, stopping cleanly in front of the tank slime
-    // so NOTHING clips across the open pipe mouth!
+    // Deep, smooth, completely unobstructed dark oval pipe interior that you can look deep into!
+    // Curves smoothly into a dark recessed dome at y = -0.36 (just in front of the tank wall at z = -0.36)
+    // so NO pale clear-glass wall or flat piece ever blocks the pipe mouth!
     const bt = new Board();
-    bt.turned(
-      [
-        [0, -0.26],
-        [rIn - 0.006, -0.26],
-        [rIn - 0.006, 0.16],
-        [rIn - 0.024, 0.16],
-        [rIn - 0.024, -0.22],
-        [0, -0.22],
-      ],
-      44,
-      { at: outletTurnAt }
-    );
+    const rt = rIn - 0.005;
+    const throatProf = [
+      [0, -0.39],
+      [rt * 0.55, -0.38],
+      [rt * 0.88, -0.34],
+      [rt, -0.26],
+      [rt, 0.19],
+      [rt - 0.018, 0.19],
+      [rt - 0.018, -0.24],
+      [rt * 0.84, -0.31],
+      [rt * 0.52, -0.35],
+      [0, -0.36],
+    ];
+    bt.turned(throatProf, 48, { at: outletTurnAt });
     parts.push(bt.take('dark', 'outlet-throat'));
   }
 

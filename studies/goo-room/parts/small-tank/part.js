@@ -146,51 +146,43 @@ export function make({ Board, at, soft, ball, melt, noise }) {
   }
   parts.push(ribs.take('lilac', 'ribs'));
 
-  // 7. LUMPY, MOUNDED SLIME — glossy wall-to-wall bed with smooth meniscus and rounded bubbles
-  const rMax = rGlassIn - 0.015;
+  // 7. LUMPY, MOUNDED SLIME — single closed smooth soft() surface with wide melt valleys (no dark slits)
+  const rMax = rGlassIn - 0.022;
   const ySlimeBot = yFootTop - 0.05;
   const lumps = [
-    // Prominent rounded bubbles crowning the center (matching reference silhouette)
-    [-0.14, 1.08, 0.14, 0.30],
-    [0.16, 1.14, -0.06, 0.28],
-    [0.04, 1.30, 0.05, 0.18],
-    [-0.28, 1.16, -0.10, 0.19],
-    // Mid-ring glossy mounds
-    [0.45, 1.00, 0.24, 0.25],
-    [-0.46, 0.99, 0.22, 0.24],
-    [0.42, 1.01, -0.32, 0.25],
-    [-0.44, 0.99, -0.30, 0.23],
-    [0.05, 1.01, 0.52, 0.24],
-    [-0.08, 1.00, -0.52, 0.23],
-    // Soft perimeter blobs
-    [0.64, 0.94, 0.04, 0.20],
-    [-0.64, 0.93, -0.04, 0.19],
-    [0.48, 0.95, 0.46, 0.19],
-    [-0.48, 0.94, -0.46, 0.18],
+    // Prominent rounded bubbles crowning the center (asymmetric, matching reference silhouette)
+    [-0.20, 1.12, 0.14, 0.28],
+    [0.14, 1.24, -0.04, 0.25],
+    [-0.04, 1.18, -0.20, 0.24],
+    // Distinct secondary rounded humps comfortably inside rMax
+    [0.40, 1.01, 0.18, 0.25],
+    [-0.40, 1.00, 0.14, 0.24],
+    [0.32, 1.03, -0.34, 0.25],
+    [-0.34, 1.01, -0.30, 0.24],
+    [0.05, 1.00, 0.42, 0.24],
+    [-0.07, 1.00, -0.42, 0.23],
   ];
   const smoothMax = (a, b, k) => -melt(-a, -b, k);
   const slimeField = (x, y, z) => {
     const r = Math.hypot(x, z);
-    const wave = (noise(x * 1.9 + 3.1, 0.5, z * 1.9 - 1.7) - 0.5) * 0.08;
+    const wave = (noise(x * 1.6 + 3.1, 0.5, z * 1.6 - 1.7) - 0.5) * 0.06;
     const baseTop = 0.96 + wave;
-    // Smoothly rounded base cylinder so top edge has a soft liquid meniscus against glass
-    const dRad = r - rMax;
-    const dBot = ySlimeBot - y;
-    const dTop = y - baseTop;
-    let d = smoothMax(dRad, dTop, 0.09);
-    d = Math.max(d, dBot);
+    // Broadly rounded base cylinder so top edge has a lush, slit-free liquid meniscus
+    let d = smoothMax(r - rMax, y - baseTop, 0.18);
+    d = smoothMax(d, ySlimeBot - y, 0.10);
 
+    // Wide melt (k = 0.26, > 2.5x cell) so every lump flows seamlessly with zero dark slits
     for (let i = 0; i < lumps.length; i++) {
       const [cx, cy, cz, rad] = lumps[i];
-      d = melt(d, ball(x, y, z, cx, cy, cz, rad), 0.13);
+      d = melt(d, ball(x, y, z, cx, cy, cz, rad), 0.26);
     }
 
-    // Gentle low-amplitude undulation so the slime stays glossy and juicy
-    d += (noise(x * 3.0 + 1.2, y * 3.0, z * 3.0 + 4.7) - 0.5) * 0.015;
+    // Gentle low-frequency undulation
+    d += (noise(x * 2.4 + 1.2, y * 2.4, z * 2.4 + 4.7) - 0.5) * 0.014;
 
-    // Smoothly keep inside the glass inner wall so there is no hard sharp ridge
-    d = smoothMax(d, r - rMax, 0.07);
-    d = Math.max(d, ySlimeBot - y);
+    // Broadly contain inside the glass inner wall and above tank floor
+    d = smoothMax(d, r - rMax, 0.18);
+    d = smoothMax(d, ySlimeBot - y, 0.08);
     return d;
   };
   parts.push(
@@ -198,8 +190,8 @@ export function make({ Board, at, soft, ball, melt, noise }) {
       'slime',
       'slime',
       slimeField,
-      [[-rMax - 0.06, ySlimeBot - 0.05, -rMax - 0.06], [rMax + 0.06, 1.54, rMax + 0.06]],
-      0.108
+      [[-rMax - 0.08, ySlimeBot - 0.06, -rMax - 0.08], [rMax + 0.08, 1.58, rMax + 0.08]],
+      0.102
     )
   );
 

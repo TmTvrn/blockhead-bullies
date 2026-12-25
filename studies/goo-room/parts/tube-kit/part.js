@@ -390,23 +390,37 @@ export function make(kit) {
       const e = new T.Euler().setFromQuaternion(quat, 'XYZ');
       screw(parts, pos.x, pos.y, pos.z, 0.048, e.x, e.y, e.z);
     }
-
-    // Subtle slime pool visible down inside the top of the violet junction
-    const bs = new Board();
-    bs.turned([[0, 0.40], [0.31, 0.40], [0.31, 0.54], [0.27, 0.56], [0, 0.52]], 20, { at: at(JX, JY, JZ) });
-    parts.push(bs.take('slime', 'junction-slime'));
   }
 
-  // 2. VERTICAL CLEAR PIPE (tall, wide clear cylinder coming down into the violet junction)
+  // 2. VERTICAL CLEAR PIPE (tall, wide clear cylinder coming down into the violet junction, with flowing slime core + air gap)
   {
     const rVOut = R_OUT * 1.05;
     const rVIn = R_IN * 1.05;
+    const rVSlime = R_SLIME * 1.05;
     const vPts = [
       [JX, JY + 0.72, JZ],
       [JX, JY + 1.86, JZ],
     ];
     const vFrames = pathFrames(vPts, new T.Vector3(0, 0, 1));
     parts.push(hollowPipe('vertical-pipe', vFrames, rVOut, rVIn, 40, false, true));
+
+    // Wavy slime core coming down the vertical pipe with a visible air gap on the left/front-left side,
+    // joining cleanly down into the flow inside the violet joint.
+    const vSlimePts = [];
+    const vSeg = 10;
+    const yVStart = JY + 0.34;
+    const yVEnd = JY + 1.80;
+    for (let i = 0; i <= vSeg; i++) {
+      vSlimePts.push([JX, yVStart + ((yVEnd - yVStart) * i) / vSeg, JZ]);
+    }
+    const vSlimeFrames = pathFrames(vSlimePts, new T.Vector3(-0.85, 0, 0.52).normalize());
+    parts.push(slimeCore('vertical-slime', vSlimeFrames, rVSlime, 20, {
+      fillStart: 0.78, // fuller where it merges into the violet joint
+      fillEnd: 0.52,   // clear wavy air gap along the upper vertical side
+      waveAmp: 0.026,
+      waveFreq: 4.2,
+      seed: 7.3,
+    }));
 
     // Faint clear seam band near upper part of vertical pipe (visible in reference)
     addClearBand('vertical-band', at(JX, JY + 1.50, JZ), rVOut);
@@ -416,7 +430,7 @@ export function make(kit) {
   {
     const startDist = 0.38;
     const endDist = 4.10;
-    const nSeg = 16;
+    const nSeg = 14;
     const longPts = [];
     for (let i = 0; i <= nSeg; i++) {
       // Recess slime end 0.07m inside the rounded clear lip so end-on views look clean
@@ -431,7 +445,7 @@ export function make(kit) {
 
     // Lush slime core (~76% full, lively wavy top air gap)
     const slimeFrames = pathFrames(longPts, new T.Vector3(0, 1, 0));
-    parts.push(slimeCore('long-slime', slimeFrames, R_SLIME, 22, {
+    parts.push(slimeCore('long-slime', slimeFrames, R_SLIME, 20, {
       fillStart: 0.58,
       fillEnd: 0.48,
       waveAmp: 0.032,
@@ -454,10 +468,10 @@ export function make(kit) {
     const bubbleSpecs = [
       [3, 1.15, 0.13, 0.060],
       [5, -1.10, 0.09, 0.050],
-      [8, 1.30, 0.15, 0.065],
-      [10, 0.98, 0.085, 0.048],
-      [12, -1.25, 0.12, 0.056],
-      [14, 1.20, 0.10, 0.052],
+      [7, 1.30, 0.15, 0.065],
+      [9, 0.98, 0.085, 0.048],
+      [11, -1.25, 0.12, 0.056],
+      [12, 1.20, 0.10, 0.052],
     ];
     for (let k = 0; k < bubbleSpecs.length; k++) {
       const [fi, ang, la, wc] = bubbleSpecs[k];
@@ -493,7 +507,7 @@ export function make(kit) {
     parts.push(hollowPipe('left-elbow', elbowFrames, R_OUT * 0.94, R_IN * 0.94, 32, false, false));
 
     // Slime core through the elbow: ~76% full at top of curve, filling smoothly into vertical drop
-    parts.push(slimeCore('elbow-slime', elbowFrames, R_SLIME * 0.94, 20, {
+    parts.push(slimeCore('elbow-slime', elbowFrames, R_SLIME * 0.94, 18, {
       fillStart: 0.58,
       fillEnd: 0.96,
       waveAmp: 0.022,
