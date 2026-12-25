@@ -5,6 +5,7 @@ import { materials } from 'goo:materials';
 import { build } from './kit/put.js';
 import { CAMERA, LAYOUT } from 'goo:layout';
 import { world } from 'goo:world';
+import { cast } from 'goo:cast';
 import { parts, one } from 'goo:parts';
 const still = new URLSearchParams(location.search).has('still'), renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.05, 200), mats = materials(), box = new T.Box3(), v = new T.Vector3(), size = new T.Vector3(), mid = new T.Vector3();
 document.body.append(renderer.domElement); const room = makeRoom(renderer, scene); room.set('studio');
@@ -36,11 +37,12 @@ if (one) {
     if (l.waits || l.room || l.id === 'melted-rim') continue;
     const m = new T.Mesh(new T.BoxGeometry(...l.box), plain(new T.Color().setHSL((l.team.startsWith('GPT') ? 0.2 : 0.7) + n * 0.025, 0.4, 0.3 + n * 0.06))); m.position.y = /top|mouth/.test(l.origin ?? '') ? -l.box[1] / 2 : /outlet|wheel|room|hub/.test(l.origin ?? '') ? 0 : l.box[1] / 2; g.add(m);
   }
+  if (cast) running.push({ tick: cast({ T, scene, renderer, camera, still }) });
   mid.set(...(CAMERA.middle ?? [0, 1.5, -9])); view.far = CAMERA.far ?? 24;
   // The picture may be a cut-out of a taller one: `shift` moves it up without tilting anything.
   const lens = (k) => { camera.projectionMatrix.elements[9] = -k; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); };
   start = () => { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); camera.position.set(...CAMERA.eye); camera.rotation.set(CAMERA.pitch, 0, 0); camera.updateMatrixWorld(); lens(CAMERA.shift ?? 0); }; let free = false; addEventListener('pointerdown', () => { if (!free) { free = true; start = () => {}; lens(0); } });
-  window.sheet = async () => { renderer.setPixelRatio(1); renderer.setSize(1536, 1024); camera.aspect = 1.5; camera.updateProjectionMatrix(); start(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); };
+  window.sheet = async () => { renderer.setPixelRatio(1); renderer.setSize(1536, 1024); camera.aspect = 1.5; camera.updateProjectionMatrix(); start(); for (let i = 1; i < 9; i++) for (const r of running) r.tick(i / 60); start(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); };
 }
 let from = null; addEventListener('pointerdown', (e) => (from = [e.clientX, e.clientY])); addEventListener('pointerup', () => (from = null)); addEventListener('pointermove', (e) => { if (from) { view.yaw -= (e.clientX - from[0]) * 0.008; view.pitch = Math.max(-1.4, Math.min(1.5, view.pitch + (e.clientY - from[1]) * 0.006)); from = [e.clientX, e.clientY]; } }); addEventListener('wheel', (e) => (view.far *= Math.exp(e.deltaY * 0.001)));
 const frame = (t) => { for (const r of running) r.tick(t / 1000); look(view.yaw, view.pitch, view.far); start(); renderer.render(scene, camera); if (!still) requestAnimationFrame(frame); }; frame(0); document.body.classList.add('ready');

@@ -13,8 +13,9 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url)), top = join(here, '../..'), game = join(top, 'game'), need = createRequire(join(game, 'package.json')), HOME = 'claude/magical-faraday-q0firc', args = process.argv.slice(2), flag = args.indexOf('--room'), ROOM = flag < 0 ? 'goo-room' : args.splice(flag, 2)[1], at = join(here, '..', ROOM), [what, id, who, message] = args, stop = (s) => { console.error(s); process.exit(1); };
 const names = () => readdirSync(join(at, 'parts')).filter((n) => existsSync(join(at, 'parts', n, 'part.js')));
-const must = () => { if (!/^[a-z0-9-]+$/.test(id ?? '')) stop('Which part? For example: big-tank'); if (id !== 'room' && !existsSync(join(at, 'parts', id, 'part.js'))) stop(`There is no studies/${ROOM}/parts/${id}/part.js yet`); };
-const names3 = { name: 'room', setup(b) { b.onResolve({ filter: /^goo:(layout|world|materials)$/ }, (a) => ({ path: join(at, a.path === 'goo:materials' ? 'kit/materials.js' : a.path.slice(4) + '.js') })); } };
+const WHOLE = id === 'room' || (id === 'cast' && existsSync(join(at, 'cast.js'))); // the room, or the room with its figures
+const must = () => { if (!/^[a-z0-9-]+$/.test(id ?? '')) stop('Which part? For example: big-tank'); if (!WHOLE && !existsSync(join(at, 'parts', id, 'part.js'))) stop(`There is no studies/${ROOM}/parts/${id}/part.js yet`); };
+const names3 = { name: 'room', setup(b) { b.onResolve({ filter: /^goo:(layout|world|materials)$/ }, (a) => ({ path: join(at, a.path === 'goo:materials' ? 'kit/materials.js' : a.path.slice(4) + '.js') })); b.onResolve({ filter: /^goo:cast$/ }, () => (id === 'cast' && WHOLE ? { path: join(at, 'cast.js') } : { path: 'cast', namespace: 'none' })); b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'pictures', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, (a) => ({ contents: a.path === 'cast' ? 'export const cast = null' : 'export default {}' })); } };
 if (!existsSync(join(at, 'layout.js'))) stop(`There is no room called ${ROOM}`);
 async function bundle(entry, list, one, more = {}) {
   const { build } = need('esbuild'), code = list.map((n, i) => `import * as p${i} from ${JSON.stringify(join(at, 'parts', n, 'part.js'))};`).join('') + `export const parts={${list.map((n, i) => `${JSON.stringify(n)}:p${i}`)}},one=${JSON.stringify(one)};`;
@@ -22,7 +23,7 @@ async function bundle(entry, list, one, more = {}) {
   return r.outputFiles[0].text;
 }
 async function page() {
-  const code = await bundle('bench.js', id === 'room' ? names() : [id], id === 'room' ? null : id, { minify: true }), out = join(at, 'dist', id + '.html'); mkdirSync(join(at, 'dist'), { recursive: true });
+  const code = await bundle('bench.js', WHOLE ? names() : [id], WHOLE ? null : id, { minify: true }), out = join(at, 'dist', id + '.html'); mkdirSync(join(at, 'dist'), { recursive: true });
   writeFileSync(out, `<!doctype html><meta charset="utf-8"><title>${id}</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#7b7a79}canvas{display:block}</style><body><script>${code.replaceAll('</script', '<\\/script')}</script>`); console.log(out); return out;
 }
 async function check() {
@@ -37,7 +38,7 @@ async function sheet() {
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   try {
     const p = await b.newPage({ viewport: { width: 640, height: 480 } }), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600))); await p.goto(pathToFileURL(file).href + '?still'); await p.waitForSelector('body.ready', { timeout: 90000 }).catch(() => stop('The page did not start: ' + errors.join('\n')));
-    const ref = join(at, 'reference', id + '.jpg'), url = await p.evaluate((r) => window.sheet(r), existsSync(ref) ? 'data:image/jpeg;base64,' + readFileSync(ref, 'base64') : null), out = id === 'room' ? join(at, 'dist/room.jpg') : join(at, 'parts', id, 'sheet.jpg');
+    const ref = join(at, 'reference', id + '.jpg'), url = await p.evaluate((r) => window.sheet(r), existsSync(ref) ? 'data:image/jpeg;base64,' + readFileSync(ref, 'base64') : null), out = WHOLE ? join(at, `dist/${id}.jpg`) : join(at, 'parts', id, 'sheet.jpg');
     writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); if (errors.length) stop('Errors in the page:\n' + errors.join('\n')); console.log(out);
   } finally { await b.close(); }
 }
@@ -47,7 +48,7 @@ function newest(branch) { const sha = git(['ls-remote', '--heads', 'origin', bra
 // The commit is built beside the working folder, on top of the newest state of the team's branch. Nobody's files, index or branch are touched,
 // so six agents can send from the same folder at the same time.
 async function send() {
-  const team = /^gemini/i.test(who ?? '') ? 'gemini' : /^gpt/i.test(who ?? '') ? 'gpt' : stop('Say who you are: "Gemini 1" to "Gemini 6" or "GPT 1" to "GPT 6"'); if (!message) stop('Say in a few words what changed'); if (id === 'room') stop('The room belongs to the director');
+  const team = /^gemini/i.test(who ?? '') ? 'gemini' : /^gpt/i.test(who ?? '') ? 'gpt' : stop('Say who you are: "Gemini 1" to "Gemini 6" or "GPT 1" to "GPT 6"'); if (!message) stop('Say in a few words what changed'); if (WHOLE) stop('The room belongs to the director');
   if (!(await check())) stop('Not sent. Fix the lines above first.'); await sheet(); const branch = `${team}/${ROOM}`, folder = `studies/${ROOM}/parts/${id}`, index = join(mkdtempSync(join(tmpdir(), 'goo-')), 'index'), env = { GIT_INDEX_FILE: index }, name = { GIT_AUTHOR_NAME: who, GIT_COMMITTER_NAME: who, GIT_AUTHOR_EMAIL: 'agent@users.noreply.github.com', GIT_COMMITTER_EMAIL: 'agent@users.noreply.github.com' };
   for (let i = 0; i < 6; i++) {
     const tip = newest(branch) ?? newest(HOME);

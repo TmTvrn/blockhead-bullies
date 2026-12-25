@@ -34,3 +34,10 @@ export const LAYOUT = [
   T('ceiling', 'Gemini 6', [0, 13, -13], [30, 3, 20], 0, { origin: 'middle of the underside', waits: true }),
   T('pool-surface', 'GPT 1', [2.4, POOL, -7.2], [9, 0.6, 9], 0, { origin: 'middle of the calm surface', waits: true }),
 ];
+// Where the four stand in the picture. `size` makes them as large as there; `at` is the floor under them (the hero flies).
+export const CAST = {
+  hero: { at: ray(690, 560, 6.6), size: 0.95, turn: 0.45 },
+  saw: { at: spot(235, 690, 0), size: 0.5, turn: 0.25 },
+  bomb: { at: spot(990, 700, 0), size: 0.52, turn: -0.35, lean: [0, 0, -0.35] },
+  walker: { at: spot(1310, 590, 0), size: 0.9, turn: -0.35 },
+};
