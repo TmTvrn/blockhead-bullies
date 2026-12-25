@@ -28,7 +28,7 @@ export const LAYOUT = [
   T('floor-cut', 'Gemini 5', [0, 0, 0], [18, 0.4, 20], 0, { origin: 'the origin of the room', waits: true }),
   T('bomb-splash', 'GPT 3', spot(845, 690, 0.01), [2.4, 1.3, 1.6], 0, { waits: true }),
   T('glass-steps', 'Gemini 3', [5.6, 0, -15.5], [3.6, 1.2, 3.6], 0, { waits: true }),
-  T('dome-stand', 'Gemini 1', [-5.37, 0, -8.5], [1.3, 2.75, 1.3], 0, { waits: true }),
+  T('dome-stand', 'Gemini 1', [-5.37, 0, -8.5], [1.4, 2.75, 1.4], 0, { waits: true }),
   T('side-wall', 'Gemini 4', [-14, 0, -13], [2, 12, 20], 0, { waits: true }),
   T('pool-shaft', 'Gemini 5', [0, 0, 0], [14, 3.2, 12], 0, { origin: 'the origin of the room', waits: true }),
   T('ceiling', 'Gemini 6', [0, 13, -13], [30, 3, 20], 0, { origin: 'middle of the underside', waits: true }),
