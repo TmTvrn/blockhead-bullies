@@ -7,7 +7,7 @@ export function make(kit) {
   // Far away the banks meet: the water ends where they are nearest to each other.
   const near = (i) => hypot(RIVER.shore[i][0] - RIVER.far[i][0], RIVER.shore[i][2] - RIVER.far[i][2]), last = RIVER.shore.reduce((m, _, i) => (i > 60 && near(i) < near(m) ? i : m), 61);
   const w = HEIGHT.water, K = 22, a = beside('shore', 0.03, w).slice(0, last + 1), b = beside('far', 0.03, w).slice(0, last + 1), row = (k, y) => a.map((p, i) => [p[0] + (b[i][0] - p[0]) * k, y, p[2] + (b[i][2] - p[2]) * k]);
-  const top = facing(strip(kit, 'river', 'water', Array.from({ length: K + 1 }, (_, k) => row(k / K, w))), up), bed = facing(strip(kit, 'river', 'bed', [0, 0.25, 0.5, 0.75, 1].map((k) => row(k, w - 0.12 - 0.22 * sin(k * PI)))), up), parts = [bed];
+  const top = facing(strip(kit, 'river', 'water', Array.from({ length: K + 1 }, (_, k) => row(k / K, w)), { edge: (k) => max(0, 1 - min(k, K - k) / 5) }), up), bed = facing(strip(kit, 'river', 'bed', [0, 0.25, 0.5, 0.75, 1].map((k) => row(k, w - 0.12 - 0.22 * sin(k * PI)))), up), parts = [bed];
   // The lip: a wall five centimetres thick with a rounded head, standing a hand high over the water.
   for (const [name, head] of [['shore', HEIGHT.shelf + 0.03], ['far', HEIGHT.far + 0.03]]) {
     const t = 0.05, rows = [[0.012, w - 0.1], [0.012, head - t / 2]]; for (let k = 1; k < 6; k++) rows.push([0.012 - t / 2 + (t / 2) * cos((k / 6) * PI), head - t / 2 + (t / 2) * sin((k / 6) * PI)]); rows.push([0.012 - t, head - t / 2], [0.012 - t, w + 0.03], [0.012 - t * 1.5, w + 0.006]);
