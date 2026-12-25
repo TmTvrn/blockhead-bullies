@@ -16,7 +16,7 @@ void body(){
   #ifdef LOW
   vec4 b=vec4(c.a,.5,c.a,0.),w=vec4(0.,0.,.5,0.);
   #else
-  vec4 b=two(tWood,vec2(.31,.37)/uTile.xy,sway*1.7+vec2(.37,.21),NONE),w=vec4(0.,0.,.5,0.);if(near>0.||rim>.05){w=two(tWear,vec2(.83,.71),vec2(.13,.4),NONE);w.rg*=near;}
+  vec4 b=ease_(tWood,1024.,vec2(.31,.37)/uTile.xy,sway*1.7+vec2(.37,.21),NONE,vec3(0.)),w=vec4(0.,0.,.5,0.);if(near>0.||rim>.05){w=two(tWear,vec2(.83,.71),vec2(.13,.4),NONE);w.rg*=near;}
   #endif
   float tone=(g.r-.5)*uGrain.x+(b.b-.5)*uGrain.y+(b.r-.5)*uGrain.x*.7+(c.b-.5)*uTouch.x,pore=g.a*uGrain.z*(.35+.9*smoothstep(.35,.65,c.a));
   col=mix(uDeep,uLight,sat(.55+tone));col=mix(col,col*uWarm,smoothstep(.42,.72,c.a+(b.b-.5)*.3)*uTouch.w);col*=1.-pore;
