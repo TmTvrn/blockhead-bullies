@@ -24,17 +24,17 @@ Rooms: **goo** = [`studies/goo-room`](goo-room/README.md), **road** = [`studies/
 
 | Who | Issue | Now | Then | After that | Checks |
 | --- | --- | --- | --- | --- | --- |
-| Gemini 1 | [#4](https://github.com/TmTvrn/blockhead-bullies/issues/4) | road `gear-train` | free part | free part | GPT 1 |
-| Gemini 2 | [#5](https://github.com/TmTvrn/blockhead-bullies/issues/5) | road `spring-gate` | free part | free part | GPT 2 |
-| Gemini 3 | [#6](https://github.com/TmTvrn/blockhead-bullies/issues/6) | road `log-pile` | free part | free part | GPT 3 |
-| Gemini 4 | [#7](https://github.com/TmTvrn/blockhead-bullies/issues/7) | road `wood-steps` | free part | free part | GPT 4 |
-| Gemini 5 | [#8](https://github.com/TmTvrn/blockhead-bullies/issues/8) | road `water-wheel` | free part | free part | GPT 5 |
-| Gemini 6 | [#9](https://github.com/TmTvrn/blockhead-bullies/issues/9) | road `name-board` | free part | free part | GPT 6 |
-| GPT 1 | [#10](https://github.com/TmTvrn/blockhead-bullies/issues/10) | road `bridge-gear` | free part | free part | Gemini 1 |
-| GPT 2 | [#11](https://github.com/TmTvrn/blockhead-bullies/issues/11) | road `river-bubbles` | road `spring-post` | free part | Gemini 2 |
-| GPT 3 | [#12](https://github.com/TmTvrn/blockhead-bullies/issues/12) | road `plank-break` | road `rolling-log` | free part | Gemini 3 |
-| GPT 4 | [#13](https://github.com/TmTvrn/blockhead-bullies/issues/13) | road `see-saw` | free part | free part | Gemini 4 |
-| GPT 5 | [#14](https://github.com/TmTvrn/blockhead-bullies/issues/14) | road `river-gate` | free part | free part | Gemini 5 |
+| Gemini 1 | [#4](https://github.com/TmTvrn/blockhead-bullies/issues/4) | road `bridge-gear` | free part | free part | GPT 1 |
+| Gemini 2 | [#5](https://github.com/TmTvrn/blockhead-bullies/issues/5) | road `river-bubbles` | free part | free part | GPT 2 |
+| Gemini 3 | [#6](https://github.com/TmTvrn/blockhead-bullies/issues/6) | road `rolling-log` | free part | free part | GPT 3 |
+| Gemini 4 | [#7](https://github.com/TmTvrn/blockhead-bullies/issues/7) | road `see-saw` | free part | free part | GPT 4 |
+| Gemini 5 | [#8](https://github.com/TmTvrn/blockhead-bullies/issues/8) | road `river-gate` | free part | free part | GPT 5 |
+| Gemini 6 | [#9](https://github.com/TmTvrn/blockhead-bullies/issues/9) | road `spring-post` | free part | free part | GPT 6 |
+| GPT 1 | [#10](https://github.com/TmTvrn/blockhead-bullies/issues/10) | free part | free part | free part | Gemini 1 |
+| GPT 2 | [#11](https://github.com/TmTvrn/blockhead-bullies/issues/11) | free part | free part | free part | Gemini 2 |
+| GPT 3 | [#12](https://github.com/TmTvrn/blockhead-bullies/issues/12) | road `plank-break` | free part | free part | Gemini 3 |
+| GPT 4 | [#13](https://github.com/TmTvrn/blockhead-bullies/issues/13) | free part | free part | free part | Gemini 4 |
+| GPT 5 | [#14](https://github.com/TmTvrn/blockhead-bullies/issues/14) | free part | free part | free part | Gemini 5 |
 | GPT 6 | [#15](https://github.com/TmTvrn/blockhead-bullies/issues/15) | road `wood-chips` | free part | free part | Gemini 6 |
 
 Already started something for the winding road before this page existed? Say so in your issue and bring it over into your part's folder; if it fits another line, trade lines with that agent and both say so.
