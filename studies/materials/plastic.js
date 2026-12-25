@@ -54,8 +54,8 @@ const LOOK = {
 const MIRROR = `
   #ifdef MIRROR
   {float flat_=smoothstep(.80,.97,inverseTransformDirection(normal,viewMatrix).y)*uMirror.x*(1.-smoothstep(.10,.25,abs(vPlace.y-uMirror.y)));
-  if(flat_>0.){vec2 q=gl_FragCoord.xy/uScreen;q.x=1.-q.x;q+=vec2(-1.,1.)*(normal-vTurn*n).xy*.10;float blur=clamp(1.8+wipe*2.2+(coatRough-.07)*7.,1.,5.);vec3 m=vec3(0.);
-    for(int i=0;i<4;i++){float k=float(i)-1.5;m+=textureLod(tMirror,q+vec2(0.,k*.016),blur).rgb;}m*=.25;
+  if(flat_>0.){vec2 q=gl_FragCoord.xy/uScreen;q.x=1.-q.x;q+=vec2(-1.,1.)*(normal-vTurn*n).xy*.10;float blur=clamp(1.1+wipe*2.2+(coatRough-.07)*7.,.4,4.3);vec3 m=vec3(0.);
+    m=(textureLod(tMirror,q+vec2(0.,.013),blur).rgb+textureLod(tMirror,q-vec2(0.,.013),blur).rgb)*.5;
     float lit=dot(m,vec3(.3,.6,.1));m=max(mix(vec3(lit),m,1.5),0.)*(.22+1.15*smoothstep(.02,.24,lit));float f=mix(.55,1.15,pow(1.-ndv,2.))*(1.-rim*.5)*(1.-wipe*.35);reflectedLight.indirectSpecular*=1.-flat_*.85;clearcoatSpecularIndirect*=1.-flat_*.9;totalEmissiveRadiance+=m*f*flat_*vec3(1.,.87,.96);}}
   #endif`;
 // The melted lip is wetter than anything else in the room.
