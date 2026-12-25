@@ -44,6 +44,6 @@ void body(){
 const SOAK = 'clearcoatSpecularIndirect*=vec3(.62,.80,.10);reflectedLight.indirectSpecular*=vec3(.62,.80,.10);';
 // body: how bright inside, swirls, veins, edges · live: metres a second it drifts, share of the room's light, own light, lumps
 export const GOO = {
-  slime: (s) => make('slime', {}, { family: 'slime', after: SOAK, uses: ['flow', 'wear'], body: slime, stretch: [0.4, 1, 0.4], uniforms: { uDeep: rgb('#2b5000'), uMid: rgb('#86b200'), uLight: rgb('#cdee00'), uHot: rgb('#fbff80'), uBody: num(0.33, 0.6, 0.5, 0.75), uLive: num(0.02, 0.42, 0.42, 0.04) } }, s),
+  slime: (s) => make('slime', {}, { family: 'slime', after: SOAK, uses: ['flow', 'wear'], body: slime, stretch: [0.4, 1, 0.4], uniforms: { uDeep: rgb('#2b5000'), uMid: rgb('#86b200'), uLight: rgb('#cdee00'), uHot: rgb('#fbff80'), uBody: num(0.33, 0.6, 0.5, 0.75), uLive: num(0.02, 0.36, 0.78, 0.04) } }, s),
   river: (s) => make('river', {}, { family: 'river', uses: ['flow'], body: river, stretch: [1, 1, 1], uniforms: { uDeep: rgb('#2f7d9c'), uMid: rgb('#5fb0d0'), uLight: rgb('#a5dcee'), uHot: rgb('#ffffff'), uBody: num(0.34, 0.75, 0.6, 0.35), uLive: num(0.03, 0.75, 0.25, 0.012) } }, s),
 };
