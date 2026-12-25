@@ -13,7 +13,7 @@ const look = (yaw, pitch, far) => { const c = Math.cos(pitch); camera.position.s
 if (one) {
   const part = parts[one]; stages = part.info.stages ?? null;
   const show = (options) => { if (shown) scene.remove(shown.root); shown = build(part, mats, options); shown.tick(0); scene.add(shown.root); running[0] = shown; box.setFromObject(shown.root); box.getSize(size); box.getCenter(mid); };
-  show(stages ? { stage: stages[0] } : {}); const reach = () => size.length() * 0.5, light = () => { const r = reach() * 1.4; room.span(r, 40); room.follow(mid.x, box.min.y, mid.z, 0.7); };
+  show(stages ? { stage: stages[0] } : {}); const reach = () => size.length() * 0.5, light = () => { const r = reach() * 1.4; room.span(r, 40); room.follow(mid.x, box.min.y, mid.z, 0.7); room.floor.position.y = box.min.y; };
   view.far = reach() / Math.sin(Math.PI / 12) * 0.95; light(); if (stages) { let i = 0; addEventListener('keydown', (e) => { if (e.code === 'Space') { show({ stage: stages[(i = (i + 1) % stages.length)] }); light(); } }); }
   // The sheet: reference, five views, and every stage.
   window.sheet = async (reference) => {
@@ -30,7 +30,7 @@ if (one) {
   shape.holes.push(new T.Path(HOLE.map(([x, z]) => new T.Vector2(x, z)))); const floor = put(new T.Mesh(new T.ShapeGeometry(shape), mats.floor)); floor.geometry.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(floor.geometry.attributes.position.count), 1)); floor.rotation.x = Math.PI / 2; floor.scale.y = 1; mats.floor.side = T.DoubleSide;
   const pool = put(new T.Mesh(new T.PlaneGeometry(26, 26), mats.slime)); pool.geometry.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(4), 1)); pool.rotation.x = -Math.PI / 2; pool.position.set(3, POOL, -8);
   for (const l of LAYOUT) { const p = parts[l.id], g = new T.Group(); g.position.set(...l.at); g.rotation.y = l.turn; scene.add(g); if (p) { const b = build(p, mats, p.info.stages ? { stage: p.info.stages[0] } : {}); g.add(b.root); running.push(b); } else { const m = new T.Mesh(new T.BoxGeometry(...l.box), plain(new T.Color().setHSL((l.team.startsWith('GPT') ? 0.2 : 0.7) + +l.team.slice(-1) * 0.025, 0.4, 0.3 + +l.team.slice(-1) * 0.06))); m.position.y = /top|mouth/.test(l.origin ?? '') ? -l.box[1] / 2 : /outlet|wheel|room/.test(l.origin ?? '') ? 0 : l.box[1] / 2; if (l.id !== 'melted-rim') g.add(m); } }
-  room.span(14, 60); room.follow(0, 0, -9, 0.4); mid.set(0, 1.5, -9); view.far = 24;
+  room.span(14, 60); room.follow(0, 0, -9, 0.4); room.floor.visible = false; mid.set(0, 1.5, -9); view.far = 24;
   start = () => { camera.fov = CAMERA.fov; camera.updateProjectionMatrix(); camera.position.set(...CAMERA.eye); camera.rotation.set(CAMERA.pitch, 0, 0); camera.updateMatrixWorld(); }; let free = false; addEventListener('pointerdown', () => { if (!free) { free = true; start = () => {}; } });
   window.sheet = async () => { renderer.setPixelRatio(1); renderer.setSize(1536, 1024); camera.aspect = 1.5; camera.updateProjectionMatrix(); start(); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); };
 }
