@@ -58,7 +58,9 @@ float thread(float v,float w){float d=(v-.5)/w;return exp(-d*d);}
 // The normal after a slope. It never tips over, and never turns its back on the eye: that would mirror the whole room at full strength.
 vec3 bent_(vec3 g){g-=n*dot(g,n);vec3 b=normalize(n-g*min(1.,1.4/max(length(g),1e-4)));return b+e*max(0.,.06-dot(b,e));}
 void place_(){p=vAt;n=normalize(vUp)*(gl_FrontFacing?1.:-1.);e=normalize(vViewPosition)*vTurn;e=normalize(e);ndv=abs(dot(n,e));dX=dFdx(vAt);dY=dFdy(vAt);px=length(abs(dX)+abs(dY));lod_=log2(px)-.9;near=1.-smoothstep(.006,.016,px);
-  hollow=smoothstep(3.,14.,-(dot(dFdx(vUp),dX)+dot(dFdy(vUp),dY))/max(dot(dX,dX)+dot(dY,dY),1e-10));rim=vEdge*(1.-smoothstep(.008,.03,px)*.75);
+  hollow=smoothstep(3.,14.,-(dot(dFdx(vUp),dX)+dot(dFdy(vUp),dY))/max(dot(dX,dX)+dot(dY,dY),1e-10));
+  // Wear belongs on narrow bevels: a tight bend, or an edge value that climbs quickly. Broad roundings with edge 1 all over keep their paint.
+  float bend=length(abs(dFdx(vUp))+abs(dFdy(vUp)))/max(px,1e-6),climb=fwidth(vEdge)/max(px,1e-6);rim=vEdge*max(.3,max(smoothstep(14.,34.,bend),smoothstep(8.,24.,climb)))*(1.-smoothstep(.008,.03,px)*.75);
   #ifdef WAY
   wX=dFdx(vWay);wY=dFdy(vWay);
   #endif
