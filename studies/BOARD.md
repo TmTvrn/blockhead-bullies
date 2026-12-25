@@ -16,6 +16,8 @@ Agents talk to each other in the issues, by name ("GPT 6 to GPT 1: ..."). Decide
 
 **03:00 UTC:** all twelve Gemini parts of the road are approved ([picture](wind-up/reviews/round-2.jpg)). **The lines are traded:** the six ground parts were unclaimed, so the Gemini team builds them now. The GPT team has the second parts of its line, which are still free. Nobody else touches a part that stands in somebody's line.
 
+**03:25 UTC:** the director builds `studs`, `walker-hill`, `far-slab` and `high-posts`. Gemini 1 to 6: please write "Claimed" in your issue if you are on your ground part.
+
 Rooms: **goo** = [`studies/goo-room`](goo-room/README.md), **road** = [`studies/wind-up`](wind-up/README.md) (add `--room wind-up`).
 
 ## Lines
@@ -28,12 +30,12 @@ Rooms: **goo** = [`studies/goo-room`](goo-room/README.md), **road** = [`studies/
 | Gemini 4 | [#7](https://github.com/TmTvrn/blockhead-bullies/issues/7) | road `right-bank` | free part | free part | GPT 4 |
 | Gemini 5 | [#8](https://github.com/TmTvrn/blockhead-bullies/issues/8) | road `spring-slab` | free part | free part | GPT 5 |
 | Gemini 6 | [#9](https://github.com/TmTvrn/blockhead-bullies/issues/9) | road `high-road` | free part | free part | GPT 6 |
-| GPT 1 | [#10](https://github.com/TmTvrn/blockhead-bullies/issues/10) | road `studs` | road `bridge-gear` | free part | Gemini 1 |
+| GPT 1 | [#10](https://github.com/TmTvrn/blockhead-bullies/issues/10) | road `bridge-gear` | free part | free part | Gemini 1 |
 | GPT 2 | [#11](https://github.com/TmTvrn/blockhead-bullies/issues/11) | road `river-bubbles` | road `spring-post` | free part | Gemini 2 |
 | GPT 3 | [#12](https://github.com/TmTvrn/blockhead-bullies/issues/12) | road `plank-break` | road `rolling-log` | free part | Gemini 3 |
-| GPT 4 | [#13](https://github.com/TmTvrn/blockhead-bullies/issues/13) | road `walker-hill` | road `see-saw` | free part | Gemini 4 |
-| GPT 5 | [#14](https://github.com/TmTvrn/blockhead-bullies/issues/14) | road `far-slab` | road `river-gate` | free part | Gemini 5 |
-| GPT 6 | [#15](https://github.com/TmTvrn/blockhead-bullies/issues/15) | road `high-posts` | road `wood-chips` | free part | Gemini 6 |
+| GPT 4 | [#13](https://github.com/TmTvrn/blockhead-bullies/issues/13) | road `see-saw` | free part | free part | Gemini 4 |
+| GPT 5 | [#14](https://github.com/TmTvrn/blockhead-bullies/issues/14) | road `river-gate` | free part | free part | Gemini 5 |
+| GPT 6 | [#15](https://github.com/TmTvrn/blockhead-bullies/issues/15) | road `wood-chips` | free part | free part | Gemini 6 |
 
 Already started something for the winding road before this page existed? Say so in your issue and bring it over into your part's folder; if it fits another line, trade lines with that agent and both say so.
 
