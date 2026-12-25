@@ -1,4 +1,4 @@
-// The finished hero and the three bullies in the room, standing as in the picture. Owner: the director.
+// The finished hero and the three bullies in either room, standing as in its picture (CAST in layout.js). Owner: the director.
 // Shown by `tool.mjs build|sheet cast`. They are the game's own figures; only their size is the picture's.
 import { build as buildHero } from '../hero-v2/hero.js';
 import { makeActing as heroActing } from '../hero-v2/acting.js';
@@ -9,7 +9,7 @@ import * as BOMB from '../bullies-v2/bomb/model.js';
 import * as BOMBS from '../bullies-v2/bomb/acting.js';
 import * as WALKER from '../bullies-v2/walker/model.js';
 import * as WALKERS from '../bullies-v2/walker/acting.js';
-import { CAST } from './layout.js';
+import { CAST } from 'goo:layout';
 const KIND = { saw: [SAW, SAWS], bomb: [BOMB, BOMBS], walker: [WALKER, WALKERS] };
 export function cast({ T, scene, renderer, camera, still }) {
   const size = still ? 1024 : 2048, ticks = [], rays = still ? 24 : 64;
@@ -20,7 +20,7 @@ export function cast({ T, scene, renderer, camera, still }) {
     ticks.push((t, dt) => { rig.root.rotation.set(0, c.turn, 0); state.time = (c.time ?? 3) + t; me.act.pose(state); if (dt) me.act.tick?.(dt, camera); });
   }
   const hero = buildHero(renderer, { size, rays }), acts = heroActing(hero.rig), c = CAST.hero, out = new T.Group(), root = hero.rig.nodes.root;
-  out.position.set(...c.at); out.scale.setScalar(c.size); out.add(root); scene.add(out); acts.still('sceneB'); hero.fine(2);
+  out.position.set(...c.at); out.scale.setScalar(c.size); out.add(root); scene.add(out); acts.still(c.still); hero.fine(2);
   const H = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, turn: c.turn, act: 'ground', groundY: 0, fists: [{ phase: '', away: false }, { phase: '', away: false }], t: 0, kick: 0 };
   ticks.push((t, dt) => { H.t = t; acts.tick(H, dt); acts.pose(H); acts.eye = 0; hero.tick(dt, camera); });
   let last = 0; return (t) => { const dt = Math.min(0.05, Math.max(0, t - last)); last = t; for (const f of ticks) f(t, dt); };

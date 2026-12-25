@@ -37,7 +37,7 @@ async function sheet() {
   const file = await page(); let pw; try { pw = need('playwright'); } catch { try { pw = createRequire(import.meta.url)('playwright'); } catch { stop('No playwright. Run: (cd game && npm install --no-save playwright@1.63.0 && npx playwright install chromium)'); } }
   const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
   try {
-    const p = await b.newPage({ viewport: { width: 640, height: 480 } }), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600))); await p.goto(pathToFileURL(file).href + '?still'); await p.waitForSelector('body.ready', { timeout: 90000 }).catch(() => stop('The page did not start: ' + errors.join('\n')));
+    const p = await b.newPage({ viewport: { width: 640, height: 480 } }), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 600))); await p.goto(pathToFileURL(file).href + '?still', { timeout: 150000 }); await p.waitForSelector('body.ready', { timeout: 90000 }).catch(() => stop('The page did not start: ' + errors.join('\n')));
     const ref = join(at, 'reference', id + '.jpg'), url = await p.evaluate((r) => window.sheet(r), existsSync(ref) ? 'data:image/jpeg;base64,' + readFileSync(ref, 'base64') : null), out = WHOLE ? join(at, `dist/${id}.jpg`) : join(at, 'parts', id, 'sheet.jpg');
     writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); if (errors.length) stop('Errors in the page:\n' + errors.join('\n')); console.log(out);
   } finally { await b.close(); }

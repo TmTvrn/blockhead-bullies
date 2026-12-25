@@ -93,3 +93,11 @@ export const LAYOUT = [
   P('slab-break', 'Gemini 5', [1, 0, 4], [3.2, 1.2, 2.8], 0, { waits: true }),
   P('coil-bumper', 'Gemini 6', [2.4, 0, 1], [0.9, 0.7, 0.9], 0, { waits: true }),
 ];
+// Where the four stand in the picture. `size` makes them as large as there; `at` is the ground under them.
+const onSlab = ray(312, 587, 24.4), step = ray(1330, 214, 82);
+export const CAST = {
+  hero: { at: spot(712, 885, 0), size: 0.8, turn: Math.PI - 0.15, still: 'sceneA' },
+  saw: { at: [onSlab[0] + 0.26, onSlab[1] + 0.845, onSlab[2] - 0.05], size: 0.55, turn: 0.35, time: 1.2 },
+  bomb: { at: spot(945, 528, 0), size: 0.85, turn: -0.3, time: 1.4 },
+  walker: { at: step, size: 0.64, turn: -0.35, time: 1 },
+};
