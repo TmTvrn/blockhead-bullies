@@ -21,7 +21,7 @@ function cube(size, shape, foot) {
   const n = t.length, P = [], N = [], E = [], I = [], h = 0.5 - r, p = new T.Vector3(), d = new T.Vector3(), lay = ([s, u]) => (s < 0 ? [-h, -tan((1 - u) * PI / 4)] : s > 0 ? [h, tan(u * PI / 4)] : [-h + 2 * h * u, 0]);
   for (let f = 0; f < 6; f++) { const a = f >> 1, u = (a + 1) % 3, v = (a + 2) % 3, s = f & 1 ? 1 : -1, base = P.length / 3; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const [x, dx] = lay(t[i]), [y, dy] = lay(t[j]); d.setComponent(a, s).setComponent(u, dx).setComponent(v, dy).normalize(); p.setComponent(a, s * h).setComponent(u, x).setComponent(v, y).addScaledVector(d, r);
-    const m = max(abs(d.x), abs(d.y), abs(d.z)); if (shape === 'stone') { const q = p, big = noise(q.x * 1.7 + 4, q.y * 1.7, q.z * 1.7) - 0.5, small = noise(q.x * 6 + 1, q.y * 6, q.z * 6 + 5) - 0.5, bite = max(0, noise(q.x * 3.4, q.y * 3.4 + 9, q.z * 3.4) - 0.60); p.addScaledVector(d, big * 0.02 + small * 0.006 - bite * 0.20 * min(1, (1 - m) * 3.4)); }
+    const m = max(abs(d.x), abs(d.y), abs(d.z)); if (shape === 'stone') { const q = p, big = noise(q.x * 1.7 + 4, q.y * 1.7, q.z * 1.7) - 0.5, small = noise(q.x * 6 + 1, q.y * 6, q.z * 6 + 5) - 0.5, bite = max(0, noise(q.x * 3.4, q.y * 3.4 + 9, q.z * 3.4) - 0.60); p.addScaledVector(d, big * 0.02 + small * 0.006 - bite * 0.11 * min(1, (1 - m) * 3.4)); }
     P.push(p.x, p.y, p.z); N.push(d.x, d.y, d.z); E.push(min(1, (1 - m) / (1 - Math.SQRT1_2)) ** 1.5); if (i && j) { const q = base + i * n + j, w = [q - n - 1, q - 1, q, q - n - 1, q, q - n]; I.push(...(s > 0 ? w : [w[0], w[2], w[1], w[3], w[5], w[4]])); }
   } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.map((v, i) => (v + (foot && i % 3 === 1 ? 0.5 : 0)) * size), 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('edge', new T.Float32BufferAttribute(E, 1)); g.setIndex(I);
@@ -40,15 +40,17 @@ const boxes = names.map((kind) => { const [, , size, shape] = LIST[kind], g = ne
   m.castShadow = m.receiveShadow = true; m.userData = { kind, seed: 1 + names.indexOf(kind) * 0.37 }; g.add(m); scene.add(g); return { kind, g, m, spot: new T.Vector3() }; });
 // ---- the stand: steps like in a stadium, so that every cube is seen whole
 const stand = new T.Group(), gray = new T.MeshStandardMaterial({ color: '#6f6d6c', roughness: 0.92 }); scene.add(stand); let cols = 8, wide = 10, high = 6;
-const GAP = 1.62, RISE = 1.5, DEEP = 1.35;
+const GAP = 1.5, RISE = 1.62, DEEP = 1.35;
+const label = (text) => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 512; c.height = 72; g.font = '600 42px ui-rounded,"SF Pro Rounded",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f4f1ee'; g.fillText(text, 256, 38, 500); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return new T.Mesh(new T.PlaneGeometry(1.42, 0.2), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); };
+const signs = names.map((k) => label(LIST[k][0]));
 function lay(n) {
-  cols = n; const rows = ceil(names.length / n); wide = n * GAP; high = rows * RISE + 0.6; stand.clear();
+  cols = n; const rows = ceil(names.length / n); wide = n * GAP; high = rows * RISE + 0.3; stand.clear(); room.floor.position.y = -RISE;
   for (let r = 0; r < rows; r++) { const y = (rows - 1 - r) * RISE, z = -(rows - 1 - r) * DEEP, s = new T.Mesh(new T.BoxGeometry(wide + 0.5, RISE, DEEP + 0.02), gray); s.position.set(0, y - RISE / 2, z); s.receiveShadow = s.castShadow = true; stand.add(s); }
-  boxes.forEach((b, i) => { const r = (i / n) | 0, y = (rows - 1 - r) * RISE; b.spot.set(((i % n) - (n - 1) / 2) * GAP, y + 0.5, -(rows - 1 - r) * DEEP + 0.03); b.g.position.copy(b.spot); });
+  boxes.forEach((b, i) => { const r = (i / n) | 0, y = (rows - 1 - r) * RISE; b.spot.set(((i % n) - (n - 1) / 2) * GAP, y + 0.5, -(rows - 1 - r) * DEEP + 0.03); b.g.position.copy(b.spot); signs[i].position.set(b.spot.x, y - 0.19, b.spot.z + DEEP / 2); stand.add(signs[i]); });
 }
 const view = { yaw: 0, pitch: 0.2, turn: 0.62, spin: 0, near: 0, tilt: 0 }, at = new T.Vector3(), eye = new T.Vector3(), a = new T.Vector3(); let picked = null, last = null;
 function look() {
-  const f = tan((camera.fov * PI) / 360), h = high, all = max((h * 0.5 + 0.1) / f, (wide * 0.5 + 0.15) / f / camera.aspect) + 1.6; at.set(0, h / 2 - 0.62, -(ceil(names.length / cols) - 1) * DEEP / 2); eye.set(0, sin(0.24), cos(0.24)).multiplyScalar(all).add(at);
+  const f = tan((camera.fov * PI) / 360), h = high, all = max((h * 0.5 + 0.1) / f, (wide * 0.5 + (camera.aspect < 1.15 ? 0.3 : 0.02)) / f / camera.aspect) + 1.6; at.set(0, h / 2 - 0.86, -(ceil(names.length / cols) - 1) * DEEP / 2); eye.set(0, sin(0.24), cos(0.24)).multiplyScalar(all).add(at);
   if (last) { const k = view.near * view.near * (3 - 2 * view.near), far = 2.35 * max(1, 0.95 / camera.aspect) / f * 0.36; a.copy(last.spot); const low = camera.aspect < 0.9 ? 0 : 0; at.lerp(a.clone().add(new T.Vector3(0, low, 0)), k); a.add(new T.Vector3(0, 0.36, 1).normalize().multiplyScalar(far)); eye.lerp(a, k); }
   camera.position.copy(eye); camera.lookAt(at); camera.updateMatrixWorld();
 }
@@ -58,11 +60,11 @@ fit(); light(ask.get('light') ?? 'studio');
 // ---- for the helpers: one row a surface: finished from two sides, close by, evening sun, then the layers. crop: its place in the picture.
 window.card = async (kinds, crops = [], W = 420) => {
   const views = [['finished', 0.62, 0.3, 1, 0], ['other side', 2.5, 0.75, 1, 0], ['close', 0.35, 0.25, 0.42, 0], ['evening sun', 0.62, 0.3, 1, 0, 'sunset'], ['color', 0.62, 0.3, 1, 1], ['gloss (black = mirror)', 0.62, 0.3, 1, 2], ['relief', 0.62, 0.3, 1, 4]], out = document.createElement('canvas'), g = out.getContext('2d'); out.width = W * (views.length + 1); out.height = W * kinds.length; g.font = '600 17px sans-serif';
-  stand.visible = false; renderer.setPixelRatio(1); renderer.setSize(W, W); camera.aspect = 1; camera.updateProjectionMatrix(); const floor = room.floor.position.y;
+  stand.visible = false; room.floor.position.y = 0; renderer.setPixelRatio(1); renderer.setSize(W, W); camera.aspect = 1; camera.updateProjectionMatrix(); 
   for (const [i, kind] of kinds.entries()) { const b = boxes.find((o) => o.kind === kind); for (const o of boxes) o.g.visible = o === b; b.g.position.set(0, 0.5, 0); b.g.rotation.set(0, 0, 0); room.span(1.6, 30);
     if (crops[i]) { const im = new Image(); im.src = crops[i]; await im.decode(); g.drawImage(im, 0, i * W, W, W); } g.fillStyle = '#fff'; g.fillText('picture: ' + kind, 10, i * W + 24);
     for (const [j, [label, yaw, pitch, near, layer, lit]] of views.entries()) { light(lit ?? 'studio'); room.follow(0, -0.6, 0, 0.6); room.span(1.8, 24); see.value = layer; at.set(0, near < 1 ? 0.72 : 0.47, 0); camera.position.set(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)).multiplyScalar(4.4 * near).add(at); camera.lookAt(at); camera.updateMatrixWorld(); renderer.render(scene, camera); g.drawImage(renderer.domElement, (j + 1) * W, i * W, W, W); g.fillText(label, (j + 1) * W + 10, i * W + 24); } }
-  see.value = 0; room.floor.position.y = floor; return out.toDataURL('image/jpeg', 0.92);
+  see.value = 0; room.floor.position.y = -RISE; return out.toDataURL('image/jpeg', 0.92);
 };
 window.wall = (w = 1920, h = 1080, layer = 0, lit = 'studio') => { for (const b of boxes) { b.g.visible = true; } stand.visible = true; light(lit); see.value = layer; fit(w, h, 1); step(0); renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.92); };
 window.info = () => ({ missing: names.filter((k) => !have.includes(k)), programs: renderer.info.programs.length, triangles: renderer.info.render.triangles });
