@@ -1,4 +1,4 @@
-// The hill next door. The claw takes it, house and all, with Queen Trapezia
+// The hill next door. The claw takes it, house and all, with Queen Bully
 // on top. It leaves a hole behind and hangs over the rest of the day.
 //   phase   sit, shade, grab, lift, fly     age   seconds into it, p 0 to 1
 //   claw    { x, y, z, shut }               shadow { x, y, z, r, k }

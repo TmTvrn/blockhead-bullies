@@ -17,7 +17,7 @@ One stage, start to finish, with a boss. This is what it is made of and why.
 
 - **Who lives here.** The Hums: small, soft, round and musical. They whimper, hide, help and dance, and never say a word. Old Oom, the mountain that sleeps below the fortress, is one of them too.
 - **Why the land is in the air.** Because it is being stolen. Cranes, chains, girders, scaffolds and rotors hold every slice, and each slice shows which.
-- **The Overhang.** King Vertex as a building: a chest, two arms with stolen hills in their fists, a face, a crown. It is in the picture from the first step and gains a part in every act. The boss ring is the inside of the crown.
+- **The Overhang.** King Bully as a building: a chest, two arms with stolen hills in their fists, a face, a crown. It is in the picture from the first step and gains a part in every act. The boss ring is the inside of the crown.
 
 ### Three families of colour
 
@@ -81,7 +81,7 @@ Thirteen and a King. [The roster](../../ROSTER.md) has them all. What they share
 
 ## The household
 
-**Queen Trapezia** has the plans, the fan and the laugh. **Nut and Bolt** build what she draws: a crane, a machine that eats the floor, an airship. All three lose, and all three leave as a twinkle in the sky. The Queen herself fights on Crash Isles. **King Vertex** has fists.
+**Queen Bully** has the plans, the fan and the laugh. **Nut and Bolt** build what she draws: a crane, a machine that eats the floor, an airship. All three lose, and all three leave as a twinkle in the sky. The Queen herself fights on Crash Isles. **King Bully** has fists.
 
 The King fights three rounds. In the first he hits, in the second he spins until he is dizzy, in the third he takes his own fists off and throws them. At the end he grabs Pip, Pip grabs back, and the yarn stretches.
 

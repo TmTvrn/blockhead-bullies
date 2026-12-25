@@ -1,4 +1,4 @@
-// King Vertex, the last bully. Three rounds, and every one of them is about
+// King Bully, the last bully. Three rounds, and every one of them is about
 // hands. The Queen watches, and that does not help him.
 import { wrapAngle } from '../../../core/math.js';
 import { Foe } from '../../foes/foe.js';
@@ -96,7 +96,7 @@ const STATES = {
 export class King extends Foe {
   constructor(o) {
     super({
-      kind: 'king', title: 'King Vertex', boss: true, big: true, hp: HP, r: 1.35, h: 3.7, aimY: 2.1, scale: 1.3, sight: 12,
+      kind: 'king', title: 'King Bully', boss: true, big: true, hp: HP, r: 1.35, h: 3.7, aimY: 2.1, scale: 1.3, sight: 12,
       weight: 60, pay: 0, arena: 11,
       extra: { side: 1, reach: 0, fists: [true, true], strain: 0 },
     }, o);

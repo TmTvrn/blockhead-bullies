@@ -86,7 +86,7 @@ export function makeRun({ id, mode, place: { course, view }, person, hud, direct
     const kind = e.who || e.kind;
     if (met.has(kind)) return;
     met.add(kind);
-    hud.card({ title: e.title || 'King Vertex', sub: e.sub || 'All fists', act: true, kind });
+    hud.card({ title: e.title || 'King Bully', sub: e.sub || 'All fists', act: true, kind });
     if (!reduce) director.play(e.moment || facing((s) => e.foe || s.boss), stage);
   }
 

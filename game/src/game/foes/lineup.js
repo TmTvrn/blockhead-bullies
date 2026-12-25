@@ -15,5 +15,5 @@ export const BULLIES = [
   { kind: 'conk', name: 'Conk', line: 'Punch the ball back.', more: 'Line them up first.' },
   { kind: 'thud', name: 'Thud', line: 'Wait. He needs a rest after that.', more: 'His head is a step up.' },
   { kind: 'walker', name: 'Salvo Walker', line: 'Four rockets, four legs.', more: 'Send a rocket home.' },
-  { kind: 'king', name: 'King Vertex', line: 'All fists.', more: 'Still all fists. Faster.' },
+  { kind: 'king', name: 'King Bully', line: 'All fists.', more: 'Still all fists. Faster.' },
 ];

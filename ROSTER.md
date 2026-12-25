@@ -19,9 +19,9 @@ Thirteen bullies, a King, a Queen and her two inventors. One face style, one pal
 | **Conk** | A ball on a chain | Punch the ball back. | |
 | **Thud** | A press with a face | Wait. He needs a rest after that, and his head is a step up. | |
 | **Salvo Walker** | Four legs, four barrels | Four stamps, four rockets. Send one home. | #68 |
-| **King Vertex** · boss | Two enormous fists | Three rounds. In the last he takes the fists off. | #01 |
+| **King Bully** · boss | Two enormous fists | Three rounds. In the last he takes the fists off. | #01 |
 
-**The household.** Queen Trapezia has the plans, the fan and the laugh. Nut and Bolt build what she draws: a crane, a machine that eats the floor, an airship. They always lose, always together, and always come back.
+**The household.** Queen Bully has the plans, the fan and the laugh. Nut and Bolt build what she draws: a crane, a machine that eats the floor, an airship. They always lose, always together, and always come back.
 
 **Approved and set aside.** [High Stepper](assets/wave5/high_stepper.jpg), [Pole Pals](assets/wave5/pole_pals.jpg), [Zipper Mimic](assets/wave5/zipper_mimic.jpg) and [Death Roll](assets/wave5/death_roll.jpg) were in the older modes and have approved portraits. Pogo Bonk and the Salvo Walker have approved portraits too, still to be compared with the game. All six are in [TODO.md](TODO.md).
 

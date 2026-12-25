@@ -1,4 +1,4 @@
-// King Vertex's fortress. The mouth is the gate, the tongue is the hall, and the
+// King Bully's fortress. The mouth is the gate, the tongue is the hall, and the
 // ring is the inside of the crown.
 const { sin, cos, PI } = Math;
 

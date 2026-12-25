@@ -74,11 +74,11 @@ const clips = () => [
   { from: 'presses', on: 'catch', lead: 0.38, shots: [dolly({ off: [2.6, 0.5, 4.2], put: [0.3, 0.05], fov: 54, rate: slow(0.4, { to: 0.25, hold: 0.3 }) })] },
   // ---- Ho. Ho. Ho. ---------------------------------------------------------------
   { from: 'tongue', still: true, time: 0.4, shots: [travel({ from: [0, 84, -664], to: [0, 84, -665], look: [0, 93, -700], fov: 60 })] },
-  { from: 'home', on: 'ho/queen', lead: 1.525, card: name('queen', 'Queen Trapezia', 'The brains'), shots: [beside({ who: foe('queen', 2.3), off: [1.8, -0.9, 6.2] })] },
+  { from: 'home', on: 'ho/queen', lead: 1.525, card: name('queen', 'Queen Bully', 'The brains'), shots: [beside({ who: foe('queen', 2.3), off: [1.8, -0.9, 6.2] })] },
   { from: 'home', on: 'ho/queen', shots: [beside({ who: foe('queen', 2.3), off: [1.8, -0.9, 6.2], to: [1.5, -0.8, 5.4], fov: 42 })] },
   { from: 'home', on: 'ho/queen', nth: 3, lead: -0.13, shots: [beside({ who: foe('queen', 2.5), off: [4.6, -0.6, 4.4], to: [5.4, -0.8, 5], put: [0, 0.12], fov: 52 })] },
   // ---- The King ------------------------------------------------------------------
-  { from: 'crown', on: 'roar/king', lead: 1.05, card: name('king', 'King Vertex', 'All fists'), cards: [[0.92, null]], shots: [beside({ who: foe('king', 2.2), off: [1.6, -1.5, 7], to: [1.3, -1.4, 6.2], fov: 50 })] },
+  { from: 'crown', on: 'roar/king', lead: 1.05, card: name('king', 'King Bully', 'All fists'), cards: [[0.92, null]], shots: [beside({ who: foe('king', 2.2), off: [1.6, -1.5, 7], to: [1.3, -1.4, 6.2], fov: 50 })] },
   { from: 'crown', on: 'stun/king', lead: 0.5, shots: [dolly({ off: [5.6, 0.8, 3.6], to: [4.4, 0.6, 4.8], put: [0, -0.2], fov: 52, rate: slow(0.52, { to: 0.2, hold: 0.45 }) })] },
   { from: 'tongue', on: 'liftGo', lead: -0.2, shots: [dolly({ off: [3.4, 7, 13], to: [2, 3, 13], put: [0, -0.3], fov: 56 })] },
   { from: 'crown', on: 'tantrum/king', setup: second, lead: -0.35, shots: [beside({ who: foe('king', 1.4), off: [-5.6, 1.1, 5], to: [-7, 0.9, 2.2], fov: 54 })] },

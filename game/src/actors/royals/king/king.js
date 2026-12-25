@@ -1,4 +1,4 @@
-// King Vertex: a pyramid with a cube on top and far too much fist.
+// King Bully: a pyramid with a cube on top and far too much fist.
 import { blue, gold, red } from '../../../core/palette.js';
 import { ink, joint } from '../../kit/builder.js';
 import { half, max, sides } from '../../kit/curves.js';

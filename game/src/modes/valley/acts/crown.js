@@ -24,7 +24,7 @@ export function ground({ course, hang, solid, foe, bell, yarn, way, act, mover, 
   bell(6, 110, -711, 4, -711.4, N, 'crown');
   yarn(-6, 110, -711.4);
 
-  act('Act 5', 'King Vertex', { boss: true, warmth: 1, works: 0.7 });
+  act('Act 5', 'King Bully', { boss: true, warmth: 1, works: 0.7 });
   way(0, 110, -713.6, { pitch: 0.3, dist: 14.6 });
   const ring = { x: 0, y: 110.2, z: top.z };
   solid('stone', ring.x, ring.y, ring.z, disc(12.4, 32), 2, { round: true, part: 'ring' });
@@ -56,7 +56,7 @@ export const tour = [
   },
   function* crown(p) {
     const { s, h } = p;
-    p.mark('king vertex');
+    p.mark('king bully');
     yield* p.walk(0, -713);
     yield* p.walk(0, -717.6);
     const boss = s.foes.find((f) => f.kind === 'king');

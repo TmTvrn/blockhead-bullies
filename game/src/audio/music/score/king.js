@@ -1,4 +1,4 @@
-// King Vertex, three rounds. D phrygian with a major third: the scale of someone who
+// King Bully, three rounds. D phrygian with a major third: the scale of someone who
 // has decided he is an emperor. His tune is the bullies' taunt in a robe and will not
 // leave its four notes. In the middle Pip's own four notes answer him in B flat lydian.
 // Every round lifts the key and brings in more of the band.

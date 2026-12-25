@@ -1,4 +1,4 @@
-// Queen Trapezia's tango, G harmonic minor. Four notes that fall from too high to too
+// Queen Bully's tango, G harmonic minor. Four notes that fall from too high to too
 // low, then a gap exactly as long as her "ho ho ho": staccato in the band, and room for
 // her voice. The middle is what she would dance if nobody were watching.
 const HEAD = `
