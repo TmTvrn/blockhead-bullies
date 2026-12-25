@@ -7,4 +7,4 @@
 //   lamp    cool white light            amber  warm warning light           cream  off-white hard plastic
 import { GOO_ROOM, materials as make } from '../../materials/index.js';
 export const KINDS = GOO_ROOM;
-export const materials = (options) => make(KINDS, options);
+export const materials = (options) => make(KINDS, { mirror: 0, ...options });
