@@ -1,7 +1,7 @@
 // Seven hand-turned raw wood rollers (`trunk`) with deeply grooved concentric end rings,
 // stacked stably (4 on bottom, 3 on top) in a snug craftsman wooden cradle with angled
 // cheek-braces, cast brass corner straps, end caps, and domed brass pins.
-export const info = { id: 'log-pile', size: [1.6, 0.8, 1.6], triangles: 9000 };
+export const info = { id: 'log-pile', size: [1.6, 0.8, 1.6], triangles: 12500 };
 
 export function make({ Board, at }) {
   const parts = [];
@@ -60,9 +60,16 @@ export function make({ Board, at }) {
       [R * 0.15, hL - 0.002, 0.5],
       [0, hL - 0.012],
     ];
-    logs.turned(prof, 20, { at: m });
+    logs.turned(prof, 32, { at: m });
   }
-  parts.push(logs.take('trunk', 'rollers'));
+  // Bark side: the grain runs along each log. Every triangle is unrolled for itself, so nothing smears where the angle starts over.
+  const rolled = logs.take('trunk', 'rollers'), g = rolled.geometry.index ? rolled.geometry.toNonIndexed() : rolled.geometry, P = g.attributes.position, N = g.attributes.normal, way = P.clone();
+  for (let i = 0; i < P.count; i += 3) {
+    const cx = (P.getX(i) + P.getX(i + 1) + P.getX(i + 2)) / 3, cy = (P.getY(i) + P.getY(i + 1) + P.getY(i + 2)) / 3, side = Math.abs(N.getZ(i) + N.getZ(i + 1) + N.getZ(i + 2)) < 2;
+    const k = rollersSpec.reduce((b, q, j) => ((q.x - cx) ** 2 + (q.y - cy) ** 2 < (rollersSpec[b].x - cx) ** 2 + (rollersSpec[b].y - cy) ** 2 ? j : b), 0), c = rollersSpec[k], mid = Math.atan2(cx - c.x, cy - c.y);
+    for (let j = i; j < i + 3; j++) { let a = Math.atan2(P.getX(j) - c.x, P.getY(j) - c.y); a -= Math.round((a - mid) / (2 * Math.PI)) * 2 * Math.PI; way.setXYZ(j, P.getZ(j) + k * 0.61, a * r + k * 1.13, side ? 2 : 0); }
+  }
+  g.setAttribute('way', way); parts.push({ ...rolled, geometry: g });
 
   // 2. CRAFTSMAN WOODEN CRADLE (`plank` base sills/stretchers + `gold` snug cheek-posts & braces)
   const cradleWood = new Board();

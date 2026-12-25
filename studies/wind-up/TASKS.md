@@ -40,7 +40,7 @@ Claim one with a comment in your issue; the earliest comment wins. Use `info.siz
 6. `wood-chips` 5,000: twelve different chips and splinters, 5 to 20 cm, in a loose heap, for when things break.
 7. `gear-train` 18,000: three brass gears of different size on one wooden board that really mesh: teeth never cross, speeds follow the tooth counts.
 8. `spring-gate` 12,000, stages 0 to 2: a low wooden gate on two coils that swings; cracked; torn off one coil.
-9. `log-pile` 9,000: seven raw turned rollers of `trunk` stacked in a cradle, with grooved ends.
+9. `log-pile` 12,500: seven raw turned rollers of `trunk` stacked in a cradle, with grooved ends.
 10. `wood-steps` 9,000: four broad half-round steps of `plank` and `rose` up a height of 0.6 m, gold sides.
 11. `water-wheel` 18,000: a brass and wood paddle wheel, 1.6 m, on a small stand; it turns slowly.
 12. `name-board` 6,000: a blank thick board hanging from a post on two small coils, swinging a little.

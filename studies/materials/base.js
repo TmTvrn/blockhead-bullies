@@ -35,8 +35,8 @@ vec3 col=vec3(.5),bump=vec3(0.),skin=vec3(0.),glow=vec3(0.);float rough=.5,metal
 int A_,B_;vec2 W_,aA,aB,xA,xB,yA,yB;vec3 LA,CA,LB,CB,slope,dX,dY,wX,wY;float lod_;
 void side(int s,out vec2 a,out vec2 x,out vec2 y,out vec3 L,out vec3 C){int i=uLay[s],j=3-s-i;float k=uStretch[s];a=vec2(p[i]*k,p[j])+float(s)*vec2(3.71,1.37);x=vec2(dX[i]*k,dX[j]);y=vec2(dY[i]*k,dY[j]);L=C=vec3(0.);L[i]=k;C[j]=1.;
   #ifdef WAY
-  // A bent plank says itself how its grain runs. Its sides keep their height as the other direction.
-  if(vWay.z>.5){if(s==1){a=vWay.xy;x=wX.xy;y=wY.xy;}else if(i==1){a.y=vWay.x;x.y=wX.x;y.y=wY.x;}else{a.x=vWay.x;x.x=wX.x;y.x=wY.x;}
+  // A bent plank says itself how its grain runs (way.z 1). Its sides keep their height as the other direction. A log (way.z 2) is unrolled all the way round.
+  if(vWay.z>.5){if(s==1||vWay.z>1.5){a=vWay.xy;x=wX.xy;y=wY.xy;}else if(i==1){a.y=vWay.x;x.y=wX.x;y.y=wY.x;}else{a.x=vWay.x;x.x=wX.x;y.x=wY.x;}
     vec3 r=cross(dY,n),q=cross(n,dX);float d=dot(dX,r);d=abs(d)<1e-12?1e-12:d;L=(x.x*r+y.x*q)/d;C=(x.y*r+y.y*q)/d;}
   #endif
 }
