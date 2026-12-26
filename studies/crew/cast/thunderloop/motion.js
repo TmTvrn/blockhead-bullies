@@ -17,7 +17,7 @@ export function roll(time, path, f0 = 0) {
 }
 export const look = (t, u, o) => { const x = clamp01(u / t.time) * (t.x.length - 1), i = min(t.x.length - 2, floor(x)), k = x - i; for (const n of ['x', 'z', 'w', 'a', 'f', 'r']) o[n] = t[n][i] + (t[n][i + 1] - t[n][i]) * k; return o; };
 // A coin that runs out (Euler's disk): it sinks slowly at first and then all at once, while its wobble gets faster and faster. k 0..1 -> how far it still stands up, 1..0.
-export const sink = (k) => (1 - clamp01(k)) ** 0.42;
+const END = 0.01; export const sink = (k) => ((1 - clamp01(k) + END) ** 0.42 - END ** 0.42) / ((1 + END) ** 0.42 - END ** 0.42); // END: so that the last clap takes three pictures, not one
 
 // ---- "Loop the loop!": once round you, leaning in, two pirouettes on the spot, and then the coin.
 export const LOOP = 1.85, SPIN = 1.15, COIN = 2.6, RC = 2.55, FROM = -0.75;
