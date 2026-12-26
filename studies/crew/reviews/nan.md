@@ -82,7 +82,7 @@ Looked at and safe, because `p` or the value itself is already clamped: lizard 2
 
 ## Shared files: for the director
 
-Not changed.
+Changed on 26 December, as listed here. Pictures of saw, bomb and walker are the same to the byte before and after (seeded), and so are the numbers of every joint over all clips of the crew.
 
 **`bullies-v2/kit/face.js`: the page hangs.** If `k` in `express(mood, k)` is not a number, `pair()` never ends and fills the memory. Boxer, orbiter and punchy reach it with one bad `p`. A bad `look`, `brow` or `glow` also stays in the face for good. For finite numbers nothing changes:
 

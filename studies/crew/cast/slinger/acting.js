@@ -18,8 +18,8 @@ export const CARD = {
 const act = (what, time, extra) => [['act', time, { extra: { act: what, ...extra } }]];
 export const WIND = 2.5, SHOT = 1.3, STUCK = 2.8, GONE = 6.6;
 export const REEL = {
-  'Fire!': [['notice', 0.6], ['wind', WIND], ['strike', SHOT], ['recover', 1.5], ['wind', WIND * 0.8], ['strike', STUCK, { mode: 'stuck' }], ['recover', 1.6, { mode: 'stuck' }]],
-  'It sticks': [['wind', WIND], ['strike', STUCK, { mode: 'stuck' }], ['recover', 1.6, { mode: 'stuck' }]],
+  'Fire!': [['notice', 0.6], ['wind', WIND], ['strike', SHOT], ['recover', 1.5], ['wind', WIND * 0.8], ['strike', STUCK, { mode: 'stuck' }], ['recover', 2.2, { mode: 'stuck' }]],
+  'It sticks': [['wind', WIND], ['strike', STUCK, { mode: 'stuck' }], ['recover', 2.2, { mode: 'stuck' }]],
   'Walk': [['idle', 2.4, { move: 1 }]], 'Fidget': [['idle', 8.4, { calm: true }]], 'Laugh': [['laugh', 2]], 'Gasp': [['gasp', 0.6]], 'Panic': [['panic', 1.4]], 'Fume': [['fume', 1]],
   'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 1.9, { hit: 1 }]], 'Disarmed': act('disarmed', GONE), 'Surrender': act('surrender', 4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Waves': act('waves', 4), 'Knocked out': [['die', 2.1]],
 };
@@ -118,7 +118,7 @@ export function makeActing(me) {
     const scan = beat(s, 0.45, 0.65, 1.05, 1.25), wonder = beat(s, 1.3, 1.6, 1.92, 1.98), hit = beat(s, 2.10, 2.15, 2.24, 2.75);
     P.y += 0.34 * scan * 0.8 - 0.1 * wonder; for (let i = 0; i < 2 && scan > 0; i++) P['p' + i] += 0.42 * scan; P.ry += 0.30 * scan * sin((s - 0.5) * 9); P.rx += -0.24 * wonder - 0.34 * hit; P.z += 0.18 * wonder - 0.4 * hit; P.rz += 0.09 * wonder + 0.05 * sin(s * 40) * hit * calm;
     for (let i = 0; i < 2 && hit > 0; i++) { P['p' + i] = -0.34 * hit; P['t' + i] = -0.5 * hit; }
-    const drip = beat(s, 0.12, 0.2, 0.21, 0.34);
+    const drip = beat(s, 0.12, 0.2, 0.21, 0.34); seat(ease((s - 2.14) / 0.3), s - 2.44, t, calm);
     if (s < 2.0) { L.on = 'bowl'; L.lift = 0.95 * drip + 0.12 * ring(s - 0.34, 5, 5) + 0.07 * wonder * (1 + sin(s * 31)) + 0.42 * ease((s - 1.35) / 0.55) * calm; /* it begins to give: the slime stretches and trembles */ L.string = drip > 0.05 || wonder > 0.2 ? 1 : 0; L.flat = -0.2 * drip + 0.16 * beat(s, 0.32, 0.36, 0.38, 0.55); }
     else { L.on = 'free'; const u = s - 2.0; L.spot = [0.5, 0, 3.0];
       if (u < 0.12) { const e = u / 0.12; L.at = [0, mix(7.0, 4.15, e), mix(3.0, 2.0, e)]; L.turn = [e * 1.5, 0, 0]; L.string = 1 - e; L.flat = -0.15; }
@@ -126,10 +126,15 @@ export function makeActing(me) {
       else { const e = min(1, (u - 0.26) / 0.3); L.at = [0.5 * e, 3.9 - 3.41 * e * e, 1.8 + 1.2 * e]; L.turn = [PI / 2 + (PI / 2) * e, 0.5 * e, 0]; L.flat = 0.25 * beat(u, 0.54, 0.58, 0.6, 0.76); L.splat = 0.72 * ease((u - 0.54) / 0.1); } }
     F.mood = s < 0.05 ? 'wink' : s < 0.5 ? 'manic' : s < 1.05 ? 'smug' : s < 1.35 ? 'dazed' : s < 1.98 ? 'idle' : s < 2.4 ? 'stun' : 'dazed'; F.look = scan * sin((s - 0.5) * 9); F.up = 0.35 * scan + wonder; F.brow = 0.9 * wonder;
   }
+  // It lands on his own nose: down he sits, feet out, the bowl hangs before his eyes and swings.
+  function seat(k, s, t, calm) {
+    if (k <= 0) return; const bump = exp(-max(0, s) * 6) * sin(max(0, s) * 19) * k, w = t * 5; P.y += -1.35 * k + 0.2 * bump; P.z -= 0.5 * k; P.rx += -0.2 * k + 0.05 * sin(w) * k * calm; P.rz += 0.09 * cos(w) * k * calm; P.a = mix(P.a, 2.5 + 0.12 * sin(w - 1) * calm, k) - 0.15 * bump; P.roll = (P.roll ?? 0) + 0.22 * sin(w - 1.4) * k * calm; live.dizzy = k;
+    for (let i = 0; i < 2; i++) { foot(i, 0, 0.1 * k + 0.4 * 4 * k * (1 - k) * (i ? 1 : 0.7), 1.35 * k, sides[i] * 0.35 * k, sides[i] * 0.25 * k, 0); P['p' + i] = mix(P['p' + i], -0.75 + 0.1 * sin(w + i * 2), k); P['t' + i] = mix(P['t' + i] ?? 0, -0.3, k); }
+  }
   function again(p, mode, t) {
     const bad = mode === 'stuck', weak = mode === 'limp', back = 1 - ease((p - 0.6) / 0.17); P.a = keys(p, [[0, bad ? 1.9 : 1.66], [0.3, 1.7], [0.75, REST]]); P.pawl = 0.6 * (1 - ease(p / 0.2)); for (let i = 0; i < 2; i++) foot(i, 0, 0, 0, sides[i] * 0.18 * (1 - ease((p - 0.75 + 0.15 * i) / 0.2)), sides[i] * 0.15 * (1 - ease((p - 0.75 + 0.15 * i) / 0.2)));
     P.z1 = weak ? 0 : STEP * back; P.z += weak ? 0 : 0.42 * back; P.y1 = 0.42 * beat(p, 0.6, 0.68, 0.7, 0.8); P.y0 = 0.25 * beat(p, 0.75, 0.83, 0.85, 0.95);
-    if (bad) { const shake = beat(p, 0.05, 0.12, 0.35, 0.5); P.ry = 0.5 * shake * sin(p * 60); P.a += 0.3 * shake * sin(p * 60 - 1); P.roll = 0.3 * shake * sin(p * 60 - 1.6); P.y -= 0.25 * (1 - ease(p / 0.4)); P.rx -= 0.1 * (1 - ease(p / 0.3)); F.mood = p < 0.12 ? 'dazed' : p < 0.5 ? 'stun' : p < 0.85 ? 'grit' : 'idle'; }
+    if (bad) { const shake = beat(p, 0.53, 0.58, 0.66, 0.76); seat(1 - ease((p - 0.5) / 0.15), 9, t, 1); P.ry = 0.5 * shake * sin(p * 60); P.a += 0.3 * shake * sin(p * 60 - 1); P.roll = 0.3 * shake * sin(p * 60 - 1.6); F.look = sin(t * 5) * (p < 0.5 ? 1 : 0); F.up = cos(t * 5) * (p < 0.5 ? 1 : 0); F.mood = p < 0.5 ? 'dazed' : p < 0.76 ? 'stun' : p < 0.9 ? 'grit' : 'idle'; }
     else if (weak) { const sigh = beat(p, 0.08, 0.2, 0.3, 0.45); P.y -= 0.2 * sigh; P.rx += 0.1 * sigh; F.mood = p < 0.45 ? 'dazed' : p < 0.8 ? 'grit' : 'idle'; F.up = -0.5 * sigh; }
     else { const proud = beat(p, 0.02, 0.15, 0.5, 0.7); const h = [[0.03, 0.22, 0.45], [0.26, 0.5, 0.75]].reduce((a, [x, y, k]) => a + (p > x && p < y ? 4 * k * ((p - x) / (y - x)) * (1 - (p - x) / (y - x)) : 0), 0), land = beat(p, 0.21, 0.23, 0.235, 0.27) + beat(p, 0.49, 0.515, 0.52, 0.58); P.rx -= 0.12 * proud; P.y += h - 0.26 * land; P.a += 0.4 * h - 0.3 * land + 0.08 * proud * sin(p * 24); for (let i = 0; i < 2; i++) { P['y' + i] += h * (i ? 1 : 0.8); P['p' + i] += 0.3 * h; } // two jumps for joy, the second one higher
       F.mood = p < 0.6 ? (sin(p * 40) > 0 ? 'chuckle' : 'smug') : 'idle'; }

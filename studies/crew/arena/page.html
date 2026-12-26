@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Blockhead Bullies: the arena</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#b39a82;font:600 16px/1.25 "Arial Rounded MT Bold","Trebuchet MS",ui-rounded,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+@keyframes breathe{50%{opacity:.35}}
+#wait{animation:breathe 1.6s infinite;position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;color:#4a2f1c;font-size:20px}
+.ready #wait{display:none}
+#ui{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}.ready #ui{opacity:1}
+button{pointer-events:auto;font:inherit;font-weight:800;color:#fff;min-height:48px;padding:0 18px;border:0;border-radius:24px;background:linear-gradient(#8f47ae,#5b2a72);box-shadow:inset 0 2px 0 #ffffff48,inset 0 -3px 0 #0003,0 4px 0 #2c1040;touch-action:manipulation;cursor:pointer}
+button:hover{filter:brightness(1.14)}button:active{transform:translateY(3px)}button:focus-visible{outline:4px solid #ffc021;outline-offset:2px}
+.main{background:linear-gradient(#ff5fa3,#d3127c);box-shadow:inset 0 2px 0 #ffffff58,inset 0 -3px 0 #0003,0 4px 0 #73093f}
+#hearts{position:absolute;top:calc(20px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));display:flex;gap:5px}
+#hearts i{width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 9%,#ff9ccc 14%,#ef2482 46%,#8e0b4c 92%);box-shadow:0 2px 5px #0c0616a0,inset 0 -2px 3px #ffffff30;transition:transform .3s,background .3s}
+#hearts i.off{background:#1a1322a8;box-shadow:inset 0 2px 4px #000a,0 1px 0 #ffffff28;transform:scale(.72)}#hearts i.pop{animation:pop .5s}@keyframes pop{35%{transform:scale(1.6)}}#hearts.low{animation:low 1s infinite}@keyframes low{50%{filter:brightness(1.5)}}
+#who{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px}
+#who button{width:48px;padding:0;font-size:22px}#who #name{width:auto;min-width:150px;padding:0 16px;font-size:18px;background:#2c1040c0;box-shadow:none;white-space:nowrap}
+#say{position:absolute;left:0;right:0;top:15%;text-align:center;font-weight:900;font-size:clamp(24px,4vw,44px);color:#fff6e2;opacity:0;transition:opacity .35s;filter:drop-shadow(0 4px 0 #35104fcc) drop-shadow(0 8px 14px #0007);padding:0 16px}#say.on{opacity:1}
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));max-width:min(46em,70vw);width:max-content;text-align:center;padding:9px 18px;border-radius:22px;background:#2c1040c8;opacity:0;transition:opacity .4s}#tip.on{opacity:1}
+#anew{position:absolute;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);min-width:170px;font-size:21px;min-height:56px;border-radius:28px;display:none}#anew:active{transform:translate(-50%,3px)}.over #anew{display:block}
+#pause{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));width:48px;padding:0;background:#2c1040c0;box-shadow:none}#pause::before{content:'';display:block;width:5px;height:16px;margin:auto;border:solid #fff;border-width:0 5px}
+#menu{position:absolute;inset:0;display:none;box-sizing:border-box;padding:18px 14px;overflow:auto;justify-items:center;align-content:safe center;gap:12px;background:radial-gradient(circle at 50% 40%,#3a1a5caa,#120a1edc);pointer-events:auto;text-align:center;touch-action:pan-y}.menu #menu{display:grid}.menu #pause,.menu #who,.menu #tip,.menu #say,.menu #anew{display:none!important}
+#menu h1{font-size:clamp(28px,5vw,52px);margin:0;color:#fff6e2;text-shadow:0 5px 0 #7a3596,0 10px 24px #000a;transform:rotate(-2deg)}#menu p{margin:0;max-width:44em;opacity:.92;font-size:15px}
+#row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#row .main{font-size:21px;min-height:58px;min-width:190px;border-radius:29px}#two[aria-pressed=true]{background:linear-gradient(#ffc93c,#d38a06);color:#3a1a00}
+#strip{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:1060px}#strip button{min-height:44px;padding:0 13px;font-size:14px;border-radius:22px;background:#4a2360;box-shadow:inset 0 1px 0 #ffffff30}#strip button[aria-pressed=true]{background:linear-gradient(#ff5fa3,#d3127c)}#strip button.done::after{content:' \2605';color:#ffc93c}
+#touch{display:none}@media (pointer:coarse){#touch{display:block}.menu #touch{display:none}#tip{bottom:auto;top:calc(66px + env(safe-area-inset-top))}}
+#stick{position:absolute;left:calc(18px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#2c104080;pointer-events:auto;touch-action:none}#nub{position:absolute;inset:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9ccc,#d3127c 60%)}
+#acts{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));display:grid;gap:10px}#acts button{width:92px;height:62px;border-radius:31px;touch-action:none;background:#5b2a72d0}
+@media (max-width:560px){#hearts{top:calc(66px + env(safe-area-inset-top))}#who{left:12px;transform:none}#who #name{min-width:104px;padding:0 10px;font-size:15px}#tip{top:calc(98px + env(safe-area-inset-top));max-width:84vw;font-size:14px;box-sizing:border-box}#say{top:24%}}
+@media (max-height:480px){#acts{grid-template-columns:1fr 1fr}#acts #tjump{grid-column:2}#acts button{height:56px}#menu{gap:8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div id="wait">Sweeping the floor…</div>
+<div id="ui">
+<div id="hearts" role="img" aria-label="Beads left"></div>
+<div id="who"><button id="prev" aria-label="The one before">&#8249;</button><button id="name" aria-label="Choose a bully"></button><button id="next" aria-label="The next one">&#8250;</button></div>
+<div id="say" role="status"></div><div id="tip" role="status"></div>
+<div id="touch"><div id="stick"><div id="nub"></div></div><div id="acts"><button id="tclap">Clap</button><button id="thand">Hands</button><button id="tjump">Jump</button></div></div>
+<button id="anew" class="main">Again</button><button id="pause" aria-label="Pause"></button>
+<div id="menu"><h1>The arena</h1><p id="text"></p><div id="row"><button id="go" class="main">Fight</button><button id="two" aria-pressed="false">Two at once</button><button id="full">Full screen</button></div><div id="strip"></div></div>
+</div>
+<script>/*CODE*/</script>
+</html>

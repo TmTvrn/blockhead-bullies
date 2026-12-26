@@ -11,7 +11,7 @@ import { spring, run, reach, where, toss, Floor } from './moves.js';
 import { BODY, ANKLE, THIGH, SHIN, BALL } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, round } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)), TAU = 2 * PI;
-export const CARD = { name: 'Skate', line: 'The star of every show, and the only one who knows there is a show.', weapon: 'Two coils on his arms with a bolt between them, whirled round in a pirouette', tool: 'When the pirouette lets go of him he hangs there dizzy with both arms down: twist off the brass collars. One coil gone, and the bolt has nowhere to go but him.', helps: 'Glides through the village at dusk and lights the dark street lamps with the tip of a coil', size: [2.0, 2.4, 11] };
+export const CARD = { name: 'Skate', line: 'The star of every show, and the only one who knows there is a show.', weapon: 'Two coils on his arms with a bolt between them, whirled round in a pirouette', tool: 'When the pirouette lets go of him he hangs there dizzy with both arms down: twist off the brass collars. One coil gone, and the bolt has nowhere to go but him.', helps: 'Glides through the village at dusk and lights the dark street lamps with the tip of a coil', pace: 1.9, size: [2.0, 2.4, 11] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]], WIND = 2.6, STRIKE = 1.3, RECOVER = 5.6, HELPS = 5.6;
 export const REEL = {
   'Pirouette!': [['notice', 0.4], ['wind', WIND], ['strike', STRIKE], ['recover', RECOVER]],

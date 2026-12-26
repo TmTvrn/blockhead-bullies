@@ -12,7 +12,7 @@ const up = (t, a, d) => ease((t - a) / d), beat = (t, a, b, c, d) => ease((t - a
 // Seconds of the steps below.
 const D = { notice: 0.8, pull: 3.0, count: 2.6, shoot: 2.1, after: 2.5, wrong: 6.0, disarmed: 6.6, surrender: 4, helps: 4.8, die: 3.3, fidget: 9, laugh: 2.2, gasp: 0.8, panic: 2.45, ouch: 0.5, stun: 2.4 }, CALM = 9;
 export const SOLES = ['footL', 'footR'];
-export const CARD = { name: 'Grabber', line: 'A horseshoe magnet with sticky feet: everything steel is his, and if it is not, it soon will be.', weapon: 'Pulls all the steel in the room onto himself, counts it lovingly, then throws his poles over and shoots it all back.', tool: 'Punch the brass pin out of his hub while he squats and hums: one pole drops off, and a magnet with one pole holds nothing.', helps: 'Combs lost screws and bolts out of the grass and drops them in a crate, so that nobody steps on them.', size: [1.75, 2.9, 8.2] };
+export const CARD = { name: 'Grabber', line: 'A horseshoe magnet with sticky feet: everything steel is his, and if it is not, it soon will be.', weapon: 'Pulls all the steel in the room onto himself, counts it lovingly, then throws his poles over and shoots it all back.', tool: 'Punch the brass pin out of his hub while he squats and hums: one pole drops off, and a magnet with one pole holds nothing.', helps: 'Combs lost screws and bolts out of the grass and drops them in a crate, so that nobody steps on them.', needs: ['steel'], size: [1.75, 2.9, 8.2] };
 export const REEL = {
   'Give me!': [['notice', D.notice], ['wind', D.pull], ['wind', D.count, { mode: 'count' }], ['strike', D.shoot], ['recover', D.after]],
   'Wrong pole!': [['act', D.wrong, { extra: { act: 'wrong' } }]],

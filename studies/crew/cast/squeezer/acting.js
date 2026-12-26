@@ -2,6 +2,7 @@
 // The machine is solved: the platen presses the sponge to the height that is really left between the jaws, the cylinder at his back
 // points from eye to eye, the lock turns one tooth per pump, the hands hold the lever where it is.
 import * as T from 'three';
+import { normals } from '../../kit/normals.js';
 import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, pulse, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
@@ -258,7 +259,7 @@ export function makeActing(me) {
         wp.setXYZ(j * (n + 1) + i, x * wide(z) * pinch + 0.05 * sin(z * 3 + x), 0.012 + (y > sheet ? y : 0) + (crest + sheet) * edge * Math.sqrt(close), z + curl);
       }
     }
-    wp.needsUpdate = true; W.geometry.computeVertexNormals();
+    wp.needsUpdate = true; normals(W.geometry);
   }
 
   function pose(s) {

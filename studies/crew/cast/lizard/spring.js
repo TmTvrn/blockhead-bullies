@@ -1,6 +1,6 @@
 // His two long things, both bent anew every frame: the clock spring he has for a tail and the cable of his winch.
 import * as T from 'three';
-const { sin, cos, PI, max, min, hypot } = Math;
+const { sin, cos, PI, max, min, hypot, sqrt } = Math;
 
 // A fat cast bar, painted blue, bare only on its narrow bevels, thinner towards the end. frames(i) fills point, tangent and width axis of ring i; the strip lies in the space of its parent.
 export const LONG = 14.4, RINGS = 109;
@@ -27,33 +27,39 @@ float gr=na(vec2(vLay.x*2.,vLay.y*60.));diffuseColor.rgb=mix(diffuseColor.rgb*(.
   }
   // P, D, W: arrays of Vector3, one per ring: middle, direction, width axis (unit, square to D).
   set(P, D, W) {
-    const { pos, nor, b, n } = this, N = new T.Vector3();
+    const { pos, nor, b, n } = this, C = (this.cut ??= bars(n, b)); let o = 0, m = 0;
     for (let i = 0; i < n; i++) {
-      N.crossVectors(D[i], W[i]); const p = P[i], w = W[i], h = wide(i / (n - 1)) / 2, t = thick(i / (n - 1)) / 2, c = [[-h + b, t], [h - b, t], [h, t - b], [h, b - t], [h - b, -t], [b - h, -t], [-h, b - t], [-h, t - b]];
-      for (let f = 0; f < 8; f++) { const a = c[f], e = c[(f + 1) % 8], dx = e[0] - a[0], dy = e[1] - a[1], l = hypot(dx, dy), nx = -dy / l, ny = dx / l; for (const [k, q] of [[0, a], [1, e]]) { const o = (i * 16 + f * 2 + k) * 3; pos[o] = p.x + w.x * q[0] + N.x * q[1]; pos[o + 1] = p.y + w.y * q[0] + N.y * q[1]; pos[o + 2] = p.z + w.z * q[0] + N.z * q[1]; nor[o] = w.x * nx + N.x * ny; nor[o + 1] = w.y * nx + N.y * ny; nor[o + 2] = w.z * nx + N.z * ny; } }
+      const p = P[i], d = D[i], w = W[i], px = p.x, py = p.y, pz = p.z, wx = w.x, wy = w.y, wz = w.z, ax = d.y * wz - d.z * wy, ay = d.z * wx - d.x * wz, az = d.x * wy - d.y * wx;
+      for (let k = 0; k < 16; k++, o += 3, m += 4) { const x = C[m], y = C[m + 1], u = C[m + 2], v = C[m + 3]; pos[o] = px + wx * x + ax * y; pos[o + 1] = py + wy * x + ay * y; pos[o + 2] = pz + wz * x + az * y; nor[o] = wx * u + ax * v; nor[o + 1] = wy * u + ay * v; nor[o + 2] = wz * u + az * v; }
     }
     this.mesh.geometry.attributes.position.needsUpdate = this.mesh.geometry.attributes.normal.needsUpdate = true;
   }
+}
+// The cut through the bar at every ring, once and for all: 16 points of [across, through, normal across, normal through].
+function bars(n, b) {
+  const C = new Float64Array(n * 64); let m = 0;
+  for (let i = 0; i < n; i++) { const h = wide(i / (n - 1)) / 2, t = thick(i / (n - 1)) / 2, c = [[-h + b, t], [h - b, t], [h, t - b], [h, b - t], [h - b, -t], [b - h, -t], [-h, b - t], [-h, t - b]]; for (let f = 0; f < 8; f++) { const a = c[f], e = c[(f + 1) % 8], dx = e[0] - a[0], dy = e[1] - a[1], l = hypot(dx, dy); for (const q of [a, e]) { C[m] = q[0]; C[m + 1] = q[1]; C[m + 2] = -dy / l; C[m + 3] = dx / l; m += 4; } } }
+  return C;
 }
 
 const steel = () => new T.MeshPhysicalMaterial({ color: '#ffffff', vertexColors: true, metalness: 1, roughness: 0.36 });
 export const WIRE = 0.085, REEL_R = 0.4, PITCH = 0.172, TURNS = 8.6; // the drum: radius of its core, one wrap beside the other
 export const WRAP = REEL_R + WIRE; // the cable's middle runs on this radius
 const TWIST = 8.5; // radians of lay per unit of cable, the same on the drum and off it
-const twist = (i, k) => 0.2 + 0.5 * max(0, cos(k * 2 * PI / 3 * 2 + i)) ** 0.5;
+const twist = (i, k) => 0.2 + 0.5 * Math.sqrt(max(0, cos(k * 2 * PI / 3 * 2 + i)));
 // The free cable: `n` rings; set(points) with that many Vector3.
 export class Rope {
   constructor(n = 90, sides = 6) {
     this.n = n; this.s = sides; const g = new T.BufferGeometry(), I = [], C = new Float32Array(n * (sides + 1) * 3); this.pos = new Float32Array(n * (sides + 1) * 3); this.nor = new Float32Array(n * (sides + 1) * 3);
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) { const a = i * (sides + 1) + k, c = a + sides + 1; I.push(a, a + 1, c + 1, a, c + 1, c); }
     g.setAttribute('position', new T.BufferAttribute(this.pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(this.nor, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute((this.col = C), 3).setUsage(T.DynamicDrawUsage)); g.setIndex(I);
-    const x = (this.mesh = new T.Mesh(g, steel())); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.name = 'cable'; this.N = new T.Vector3(0, 1, 0);
+    const x = (this.mesh = new T.Mesh(g, steel())); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.name = 'cable'; this.D = new T.Vector3(); this.X = new T.Vector3(); this.Y = new T.Vector3(); this.ring = Array.from({ length: sides + 1 }, (_, k) => { const a = (k / sides) * 2 * PI; return [cos(a), sin(a), cos((k * 4 * PI) / 3), sin((k * 4 * PI) / 3)]; });
   }
   set(P) {
-    const { n, s, pos, nor, col } = this; let run = 0; const D = new T.Vector3(), X = new T.Vector3(1, 0, 0), Y = new T.Vector3();
+    const { n, s, pos, nor, col } = this; let run = 0; const D = this.D, X = this.X.set(1, 0, 0), Y = this.Y, ring = this.ring;
     for (let i = 0; i < n; i++) {
-      if (i) run += P[i].distanceTo(P[i - 1]); D.subVectors(P[min(n - 1, i + 1)], P[max(0, i - 1)]); if (D.lengthSq() < 1e-10) D.set(0, 0, 1); D.normalize(); X.addScaledVector(D, -X.dot(D)); if (X.lengthSq() < 1e-6) X.set(D.y, D.z, D.x).addScaledVector(D, -(D.y * D.x + D.z * D.y + D.x * D.z)); X.normalize(); Y.crossVectors(D, X);
-      for (let k = 0; k <= s; k++) { const a = (k / s) * 2 * PI, c = cos(a), q = sin(a), o = (i * (s + 1) + k) * 3, p = P[i], h = twist(run * TWIST, k); col[o] = col[o + 1] = h; col[o + 2] = h * 1.02; nor[o] = X.x * c + Y.x * q; nor[o + 1] = X.y * c + Y.y * q; nor[o + 2] = X.z * c + Y.z * q; pos[o] = p.x + nor[o] * WIRE; pos[o + 1] = p.y + nor[o + 1] * WIRE; pos[o + 2] = p.z + nor[o + 2] * WIRE; }
+      if (i) run += P[i].distanceTo(P[i - 1]); D.subVectors(P[min(n - 1, i + 1)], P[max(0, i - 1)]); if (D.lengthSq() < 1e-10) D.set(0, 0, 1); D.normalize(); X.addScaledVector(D, -X.dot(D)); if (X.lengthSq() < 1e-6) X.set(D.y, D.z, D.x).addScaledVector(D, -(D.y * D.x + D.z * D.y + D.x * D.z)); X.normalize(); Y.crossVectors(D, X); const ca = cos(run * TWIST), sa = sin(run * TWIST);
+      for (let k = 0; k <= s; k++) { const c = ring[k][0], q = ring[k][1], o = (i * (s + 1) + k) * 3, p = P[i], h = 0.2 + 0.5 * sqrt(max(0, ring[k][2] * ca - ring[k][3] * sa)); col[o] = col[o + 1] = h; col[o + 2] = h * 1.02; nor[o] = X.x * c + Y.x * q; nor[o + 1] = X.y * c + Y.y * q; nor[o + 2] = X.z * c + Y.z * q; pos[o] = p.x + nor[o] * WIRE; pos[o + 1] = p.y + nor[o + 1] * WIRE; pos[o + 2] = p.z + nor[o + 2] * WIRE; }
     }
     for (const a of ['position', 'normal', 'color']) this.mesh.geometry.attributes[a].needsUpdate = true;
   }

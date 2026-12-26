@@ -288,9 +288,13 @@ export function makeActing(me) {
   const see = (A, x, z) => { const a = max(0, min(N - 1.001, (x + RS) / DX)), b = max(0, min(N - 1.001, (z + RS) / DX)), i = floor(a), j = floor(b), u = a - i, v = b - j, k = j * N + i; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + N] * (1 - u) + A[k + N + 1] * u) * v; };
   const sheet = me.skin.geometry, SP = sheet.attributes.position, SN = sheet.attributes.normal, SC = sheet.attributes.color, flat = Array.from({ length: SP.count }, (_, i) => [SP.getX(i), SP.getZ(i)]);
   const GX = new Float32Array(N * N), GZ = new Float32Array(N * N), CR = new Float32Array(N * N), RELIEF = 1.7; // drawn a little higher than it swings
+  // Where every point of the sheet lies in the grid, once: its field, the four shares see() would take, how much it lifts, how much it shades (below 0: on the rim, never lifted).
+  const SPOT = new Int32Array(flat.length), MIX = new Float64Array(flat.length * 6); flat.forEach(([x, z], n) => { const a = max(0, min(N - 1.001, (x + RS) / DX)), b = max(0, min(N - 1.001, (z + RS) / DX)), i = floor(a), j = floor(b), r = min(1, hypot(x, z) / RS); SPOT[n] = j * N + i; MIX.set([1 - (a - i), a - i, 1 - (b - j), b - j, 1 - r ** 10, r > 0.995 ? -(1 - r ** 6) - 1e-300 : 1 - r ** 6], n * 6); });
   function drape() {
     for (let j = 3; j < N - 3; j++) for (let k = j * N + 3, e = k + N - 6; k < e; k++) { GX[k] = (H[k + 1] - H[k - 1]) / (2 * DX); GZ[k] = (H[k + N] - H[k - N]) / (2 * DX); CR[k] = H[k] - (H[k + 3] + H[k - 3] + H[k + 3 * N] + H[k - 3 * N]) / 4; }
-    const p = SP.array, m = SN.array, c = SC.array; for (let i = 0; i < flat.length; i++) { const [x, z] = flat[i], r = min(1, hypot(x, z) / RS), h = see(H, x, z) * (1 - r ** 10) * RELIEF, gx = see(GX, x, z) * RELIEF * 1.5, gz = see(GZ, x, z) * RELIEF * 1.5, l = hypot(gx, 1, gz), q = i * 3; p[q + 1] = r > 0.995 ? 0 : h; m[q] = -gx / l; m[q + 1] = 1 / l; m[q + 2] = -gz / l; c[q] = c[q + 1] = c[q + 2] = 0.5 + 0.5 * max(-1, min(1, (h * 0.5 + see(CR, x, z) * 26) * (1 - r ** 6))); }
+    const p = SP.array, m = SN.array, c = SC.array; for (let i = 0, o = 0, q = 0; i < flat.length; i++, o += 6, q += 3) {
+      const k = SPOT[i], a = MIX[o], b = MIX[o + 1], d = MIX[o + 2], e = MIX[o + 3], h = (H[k] * a + H[k + 1] * b) * d + (H[k + N] * a + H[k + N + 1] * b) * e, s = h * MIX[o + 4] * RELIEF, gx = ((GX[k] * a + GX[k + 1] * b) * d + (GX[k + N] * a + GX[k + N + 1] * b) * e) * RELIEF * 1.5, gz = ((GZ[k] * a + GZ[k + 1] * b) * d + (GZ[k + N] * a + GZ[k + N + 1] * b) * e) * RELIEF * 1.5, l = sqrt(gx * gx + 1 + gz * gz), r = (CR[k] * a + CR[k + 1] * b) * d + (CR[k + N] * a + CR[k + N + 1] * b) * e;
+      p[q + 1] = MIX[o + 5] < 0 ? 0 : s; m[q] = -gx / l; m[q + 1] = 1 / l; m[q + 2] = -gz / l; c[q] = c[q + 1] = c[q + 2] = 0.5 + 0.5 * max(-1, min(1, (s * 0.5 + r * 26) * abs(MIX[o + 5]))); }
     SP.needsUpdate = SN.needsUpdate = SC.needsUpdate = true;
   }
 

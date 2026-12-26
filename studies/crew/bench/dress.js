@@ -1,6 +1,7 @@
 // What it costs to dress a bully, part by part. Opened by dress.cjs, which hands in window.CREW = { name: () => { makeModel, makeActing } } and the kit under test.
 //   go.one(name, { slice, like })   dresses him and draws him once. Milliseconds: model (makeModel with its marks) · unfold, paint (inside dress) · acting (makeActing, welding) · first (first picture)
 //     `own` = the page's own work in all of these, `wait` = standing still for the graphics chip (asking it anything makes the page wait until it has done all before), `chip` = after that until the last map is really painted
+//     With slice, `paint` is the time from start to end, pauses and the chip's work included, and `own` means nothing.
 //     links = programs built, longest = the longest time the page got no turn (only with slice)
 //   go.look(name)                  numbers that change if one pixel of his maps or of two pictures of him changes
 import * as T from 'three';
@@ -27,6 +28,13 @@ export function bench({ crew, dress, rough, makeFx, size, rays }) {
       const act = lap('acting', () => { const a = c.makeActing(me); fx.wire(me); a.pose({ ...still }); a.tick?.(1 / 60, camera); return a; }); me.act = act;
       lap('first', () => draw()); t = now(); settle(); times.chip += now() - t; times.own = times.model + times.unfold + times.paint + times.acting + times.first;
       return { name: as, ...times, links: count.links - was.links, draws: count.draws - was.draws, sheets: count.sheets - was.sheets, longest, programs: renderer.info.programs.length, megabytes: rig.maps.bytes / 1048576 + 1024 * 1024 * 8 * (4 / 3) / 1048576, shared: !!like };
+    },
+    // All of them at once, in slices, while the page goes on drawing whoever is ready and dresses the last one in one go in between: the hardest case. Then look() at each.
+    async busy(names, slice) {
+      let on = true, frames = 0, longest = 0, last = now(); const made = names.map((name) => { seed = 7; return [name, crew[name].makeModel()]; }), o = (m) => ({ size, rays, anisotropy: 4, scars: m.marks ?? [] }), took = (name, m, rig) => { const me = Object.assign({}, m, rig); me.live ??= {}; me.act = crew[name].makeActing(me); fx.wire(me); me.act.pose({ ...still }); me.act.tick?.(1 / 60, camera); all[name] = me; scene.add(me.root); };
+      const beat = () => { const t = now(); longest = Math.max(longest, t - last); last = t; frames++; draw(); if (on) requestAnimationFrame(beat); }; requestAnimationFrame(beat);
+      const end = made.at(-1), work = made.slice(0, -1).map(async ([name, m]) => took(name, m, await dress(renderer, name, m.nodes, m.parts, { ...o(m), slice })));
+      await new Promise((go) => setTimeout(go, 700)); took(...end, dress(renderer, end[0], end[1].nodes, end[1].parts, o(end[1]))); await Promise.all(work); on = false; return { frames, longest };
     },
     look(as) {
       const me = all[as], sum = (a) => { let h = 2166136261; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619); return (h >>> 0).toString(16); }, out = {}, M = me.maps; show(me); fx.root.visible = false;

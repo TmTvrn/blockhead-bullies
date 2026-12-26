@@ -5,6 +5,7 @@
 //   `ground` never moves: slime on the floor, the cup.
 // Everything is drawn in his own standing space and moved into its joint by `add`.
 import * as T from 'three';
+import { normals } from '../../kit/normals.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
@@ -32,7 +33,11 @@ function makeSponge() {
   g.setAttribute('rest', P.clone()); g.computeVertexNormals();
   const mesh = spongeOf(g), m = mesh.material, old = m.onBeforeCompile; m.onBeforeCompile = (s) => { old(s); s.vertexShader = s.vertexShader.replace('varying vec3 vP;', 'attribute vec3 rest;varying vec3 vP;').replace('vP=position;', 'vP=rest;'); }; const key = m.customProgramCacheKey(); m.customProgramCacheKey = () => 'rest' + key;
   // How high he is now, and how much his top leans to the front (radians).
-  mesh.squash = (now, lean = 0, sway = 0) => { const R = g.attributes.rest, f = now / h, wide = f < 1 ? 0.6 * (1 - f) : -0.32 * (f - 1); for (let i = 0; i < R.count; i++) { const x = R.getX(i), u = R.getY(i) / h, z = R.getZ(i), k = 1 + wide * (0.45 + 0.55 * 4 * u * (1 - u)); P.setXYZ(i, x * k + sway * u * u, u * now + Math.tan(lean) * z * u, z * k); } P.needsUpdate = true; g.computeVertexNormals(); };
+  const R = Float32Array.from(g.attributes.rest.array), O = P.array; let was0 = -1, was1 = 0, was2 = 0;
+  mesh.squash = (now, lean = 0, sway = 0) => {
+    if (now === was0 && lean === was1 && sway === was2) return; was0 = now; was1 = lean; was2 = sway; const f = now / h, wide = f < 1 ? 0.6 * (1 - f) : -0.32 * (f - 1), tilt = Math.tan(lean);
+    for (let i = 0; i < R.length; i += 3) { const u = R[i + 1] / h, z = R[i + 2], k = 1 + wide * (0.45 + 0.55 * 4 * u * (1 - u)); O[i] = R[i] * k + sway * u * u; O[i + 1] = u * now + tilt * z * u; O[i + 2] = z * k; } P.needsUpdate = true; normals(g);
+  };
   return mesh;
 }
 // A flat wave of slime over the floor: a sheet out of the spout, a crest in front. acting.js lays its corners.

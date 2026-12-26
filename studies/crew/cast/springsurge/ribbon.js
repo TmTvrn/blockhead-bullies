@@ -12,6 +12,7 @@ const NEAR = 8.3, FIRST = 1.4, LAST = 7.05; // so much of it can stand up before
 // The cut through the band: [x, y, nx, ny, u]. Flat faces blued, narrow bevels ground bright. u: the column of the paint.
 const w = WIDE, h = THICK / 2, e = 0.036, k2 = Math.SQRT1_2, CUT = [];
 for (const s of [1, -1]) { CUT.push([[-w + e, h * s, 0, s, 0.03], [w - e, h * s, 0, s, 0.8]]); CUT.push([[w * s, (h - e), s, 0, 0.84], [w * s, -(h - e), s, 0, 0.93]]); for (const q of [1, -1]) CUT.push([[(w - e) * s, h * q, s * k2, q * k2, 0.975], [w * s, (h - e) * q, s * k2, q * k2, 0.975]]); }
+const FLAT = Float64Array.from(CUT.flat().flatMap((q) => q.slice(0, 4))); // the same without lists, for draw()
 const M = CUT.length * 2, RIM = [[-w + e, h], [w - e, h], [w, h - e], [w, -h + e], [w - e, -h], [-w + e, -h], [-w, -h + e], [-w, h - e]];
 
 // Turns of the spring when it leans against the wall and nobody winds it.
@@ -104,10 +105,11 @@ export function makeRibbon() {
     info.tip.copy(mid[0]); if (info.r > 0) info.roll.set(p0.x + fx * info.roll.z, info.roll.y, p0.z + fz * info.roll.z); return info;
   }
   function draw() {
-    for (let i = 0; i < RINGS; i++) {
-      t.subVectors(mid[min(RINGS - 1, i + 1)], mid[max(0, i - 1)]); const W = v.copy(side[i]); u.crossVectors(t, W); if (u.lengthSq() < 1e-10) u.set(0, 1, 0); u.normalize(); let o = i * M * 3; const end = i < 2 ? 1 - 0.45 * (1 - i / 2) : 1, f = fat[i] * end, b = i < 2 ? 1 - 0.07 * (1 - i / 2) : 1;
-      for (const pair of CUT) for (const [x, y, nx, ny] of pair) { P[o] = mid[i].x + W.x * x * b + u.x * y * f; P[o + 1] = mid[i].y + W.y * x * b + u.y * y * f; P[o + 2] = mid[i].z + W.z * x * b + u.z * y * f; N[o] = W.x * nx + u.x * ny; N[o + 1] = W.y * nx + u.y * ny; N[o + 2] = W.z * nx + u.z * ny; o += 3; }
-      if (i === 0 || i === RINGS - 1) { t.normalize().multiplyScalar(i ? 1 : -1); o = (body + (i ? RIM.length : 0)) * 3; for (const [x, y] of RIM) { P[o] = mid[i].x + W.x * x * b + u.x * y * f; P[o + 1] = mid[i].y + W.y * x * b + u.y * y * f; P[o + 2] = mid[i].z + W.z * x * b + u.z * y * f; N[o] = t.x; N[o + 1] = t.y; N[o + 2] = t.z; o += 3; } }
+    let o = 0; for (let i = 0; i < RINGS; i++) {
+      const c = mid[i], W = side[i], a = mid[i < RINGS - 1 ? i + 1 : i], z = mid[i > 0 ? i - 1 : 0], tx = a.x - z.x, ty = a.y - z.y, tz = a.z - z.z, wx = W.x, wy = W.y, wz = W.z; let ux = ty * wz - tz * wy, uy = tz * wx - tx * wz, uz = tx * wy - ty * wx, l = ux * ux + uy * uy + uz * uz; if (l < 1e-10) { ux = 0; uy = 1; uz = 0; l = 1; } l = 1 / Math.sqrt(l); ux *= l; uy *= l; uz *= l;
+      const cx = c.x, cy = c.y, cz = c.z, f = fat[i] * (i < 2 ? 1 - 0.45 * (1 - i / 2) : 1), b = i < 2 ? 1 - 0.07 * (1 - i / 2) : 1;
+      for (let j = 0; j < FLAT.length; j += 4, o += 3) { const x = FLAT[j] * b, y = FLAT[j + 1] * f, nx = FLAT[j + 2], ny = FLAT[j + 3]; P[o] = cx + wx * x + ux * y; P[o + 1] = cy + wy * x + uy * y; P[o + 2] = cz + wz * x + uz * y; N[o] = wx * nx + ux * ny; N[o + 1] = wy * nx + uy * ny; N[o + 2] = wz * nx + uz * ny; }
+      if (i === 0 || i === RINGS - 1) { t.set(tx, ty, tz).normalize().multiplyScalar(i ? 1 : -1); let q = (body + (i ? RIM.length : 0)) * 3; for (const [x, y] of RIM) { P[q] = cx + wx * x * b + ux * y * f; P[q + 1] = cy + wy * x * b + uy * y * f; P[q + 2] = cz + wz * x * b + uz * y * f; N[q] = t.x; N[q + 1] = t.y; N[q + 2] = t.z; q += 3; } }
     } g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   }
   return { mesh, lay, draw, info };
