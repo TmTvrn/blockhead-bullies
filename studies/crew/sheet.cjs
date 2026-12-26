@@ -17,7 +17,7 @@ function helpers() {
   function cloud() {
     const l = []; me.root.updateMatrixWorld(true);
     me.root.traverse((o) => { if (!o.isMesh || !o.geometry.attributes.position || !seen(o) || !solid(o.material)) return; const P = o.geometry.attributes.position, n = o.isInstancedMesh ? o.count : 1, step = Math.max(1, Math.floor((P.count * n) / 1500)); if (!o.geometry.drawRange.count) return;
-      for (let i = 0; i < n; i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, Mi); if (Mi.getMaxScaleOnAxis() < 0.01) continue; } for (let k = i % step; k < P.count; k += step) { v.fromBufferAttribute(P, k); if (o.isInstancedMesh) v.applyMatrix4(Mi); v.applyMatrix4(o.matrixWorld); if (v.y > -0.3 && Number.isFinite(v.x + v.y + v.z)) l.push(v.x, v.y, v.z); } } });
+      for (let i = 0; i < n; i++) { if (o.isInstancedMesh) { o.getMatrixAt(i, Mi); if (Mi.getMaxScaleOnAxis() < 0.01) continue; } for (let k = i % step; k < P.count; k += step) { o.getVertexPosition(k, v); if (o.isInstancedMesh) v.applyMatrix4(Mi); v.applyMatrix4(o.matrixWorld); if (v.y > -0.3 && Number.isFinite(v.x + v.y + v.z)) l.push(v.x, v.y, v.z); } } });
     return l;
   }
   // The nearest camera from that side that has all points in its picture, with a little air.

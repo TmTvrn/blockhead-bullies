@@ -4,12 +4,12 @@
 //     gravity, bounce, grip       land(joint, x, y, z, speed)   a piece knocks on the floor: for sound, dust and sparks
 //   burst.burst({ dir, power, stay, seed })    from the pose he is in. dir: the way of the last blow. stay: seconds they lie there (1.6); Infinity = for good.
 //   burst.toolOff('bladeL', { dir, power, stay })   one joint with all below it falls off as one piece; it stays unless told otherwise. A later burst leaves it lying.
-//   burst.tick(dt)      -> true while something moves. The same seed gives the same fall, whatever the frame rate.
+//   burst.tick(dt)      -> true while something moves: on any floor a piece lies still at most about 6 s after it first landed (one wedged in a wall: 20). The same seed gives the same fall, whatever the frame rate.
 //   burst.reset()       puts every mesh back exactly as it was
 // After toolOff go on calling his pose() as always: his joint moves on, empty, and shrunk to nothing so that the swishes and lamps that follow it go too.
 // Sparks do not shrink: his acting must hold me.live of a lost tool at 0. After burst stop calling it, and set the numbers in me.live to 0, or swishes and stars go on without him.
 import * as T from 'three';
-const { sin, cos, max, min, abs, sqrt, hypot, PI } = Math, STEP = 1 / 120, V = (x, y, z) => new T.Vector3(x, y, z);
+const { sin, cos, max, min, abs, sqrt, hypot, PI } = Math, STEP = 1 / 120, LONG = 6, V = (x, y, z) => new T.Vector3(x, y, z);
 const random = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // The corners he can stand on: the farthest point of a mesh in each of these directions.
 const WAYS = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) WAYS.push(V(x, y, z).normalize());
@@ -56,7 +56,7 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
   function advance(b, h) {
     const { p, q, v, w } = b; b.age += h; b.quiet -= h; v.y -= gravity * h; p.addScaledVector(v, h);
     { const x = w.x * h * 0.5, y = w.y * h * 0.5, z = w.z * h * 0.5, a = q.x, c = q.y, d = q.z, e = q.w; q.set(a + x * e + y * d - z * c, c + y * e + z * a - x * d, d + z * e + x * c - y * a, e - x * a - y * c - z * d).normalize(); }
-    if (p.y < b.from - 40) { b.state = 'gone'; b.g.visible = false; return; }
+    if (p.y < b.from - 40 || b.age > 20) { b.state = 'gone'; b.g.visible = false; return; }
     if (flat && p.y - b.reach > floor) return;
     // Turning matrix, and how easily he turns about each axis of the world.
     const { x, y, z, w: e } = q, a = 1 - 2 * (y * y + z * z), b1 = 2 * (x * y - z * e), c1 = 2 * (x * z + y * e), a2 = 2 * (x * y + z * e), b2 = 1 - 2 * (x * x + z * z), c2 = 2 * (y * z - x * e), a3 = 2 * (x * z - y * e), b3 = 2 * (y * z + x * e), c3 = 1 - 2 * (x * x + y * y), { ix, iy, iz } = b;
@@ -67,7 +67,12 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
       const rx = a * X + b1 * Y + c1 * Z, rz = a3 * X + b3 * Y + c3 * Z, d = ground(p.x + rx, p.z + rz) - p.y - ry; if (!(d > 0) || d > 0.45) continue; // deeper than that: it came from the side of a step
       const fall = v.y + w.z * rx - w.x * rz; HIT[n] = rx; HIT[n + 1] = ry; HIT[n + 2] = rz; HIT[n + 4] = fall < -0.9 ? -bounce * fall : 0; HIT[n + 5] = HIT[n + 6] = HIT[n + 7] = 0; n += 9; deep = max(deep, d); knock = max(knock, -fall);
     }
-    if (!n) { b.calm = 0; return; }
+    if (!n) { // in the air, or a hop too small to see: that does not wake him up, and after LONG seconds on the floor it does not matter at all
+      b.calm = v.y < -1 ? 0 : max(0, b.calm - h); if (!b.touched || b.age < LONG) return;
+      let gap = Infinity, low = 0; for (let i = 0; i < b.n * 3; i += 3) { const X = b.c[i], Y = b.c[i + 1], Z = b.c[i + 2], ry = a2 * X + b2 * Y + c2 * Z; low = min(low, ry); gap = min(gap, p.y + ry - ground(p.x + a * X + b1 * Y + c1 * Z, p.z + a3 * X + b3 * Y + c3 * Z)); }
+      if (gap > -0.45 && gap < 0.1) { p.y -= max(0, gap); lie(b, low); } return; // deeper: he slipped under the ground and falls out of sight
+    }
+    if (!b.touched) { b.touched = true; b.age = 0; }
     // One push at a corner changes how all of him moves; a few rounds and they agree.
     for (let round = 0; round < 6; round++) for (let i = 0; i < n; i += 9) {
       const rx = HIT[i], ry = HIT[i + 1], rz = HIT[i + 2];
@@ -78,11 +83,12 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
         v.x += nx * j; v.y += ny * j; v.z += nz * j; w.x += ax * j; w.y += ay * j; w.z += az * j;
       }
     }
-    p.y += max(0, deep - 0.003) * 0.3; const slow = 1 - 1.8 * h; w.multiplyScalar(slow); v.x *= slow; v.z *= slow; b.touched = true;
+    p.y += max(0, deep - 0.003) * 0.3; const slow = 1 - (1.8 + 4 * max(0, b.age - 2.5)) * h; w.multiplyScalar(slow); v.x *= slow; v.z *= slow; // he tires, so that nobody rolls down a hill for ever
     if (knock > 1.1 && b.quiet <= 0) { b.quiet = 0.09; land?.(b.name, p.x, p.y - b.girth, p.z, knock); }
-    const stir = v.x * v.x + v.z * v.z + (v.y * v.y + (w.x * w.x + w.y * w.y + w.z * w.z) * b.size * b.size) * 0.5; b.calm = stir < 0.012 || b.age > 6 ? b.calm + h : 0;
-    if (b.calm > 0.3) { let low = 0, wide = 0; for (let i = 0; i < n; i += 9) { low = min(low, HIT[i + 1]); wide = max(wide, sqrt(HIT[i] ** 2 + HIT[i + 2] ** 2)); } b.girth = max(b.girth, 0.85 * wide); b.state = 'rest'; b.age = 0; b.rest = p.y; b.under = p.y + low; v.set(0, 0, 0); w.set(0, 0, 0); }
+    const stir = v.x * v.x + v.z * v.z + (v.y * v.y + (w.x * w.x + w.y * w.y + w.z * w.z) * b.size * b.size) * 0.5; b.calm = stir < 0.012 || b.age > LONG ? b.calm + h : 0;
+    if (b.calm > 0.3) { let low = 0, wide = 0; for (let i = 0; i < n; i += 9) { low = min(low, HIT[i + 1]); wide = max(wide, sqrt(HIT[i] ** 2 + HIT[i + 2] ** 2)); } b.girth = max(b.girth, 0.85 * wide); lie(b, low); }
   }
+  function lie(b, low) { b.state = 'rest'; b.age = 0; b.rest = b.p.y; b.under = b.p.y + low; b.v.set(0, 0, 0); b.w.set(0, 0, 0); }
   // Parts that have landed do not lie in each other: they shove each other aside along the floor.
   function apart(h) {
     for (let i = 0; i < pieces.length; i++) { const a = pieces[i]; if (!a.touched || a.state === 'gone') continue;

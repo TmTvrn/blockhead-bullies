@@ -1,4 +1,4 @@
-// What the slinger and the dredger share: springs, a leg of two bones between a hip and a sole, a rope that really winds on its drum,
+// Springs, a leg of two bones between a hip and a sole, a rope that really winds on its drum,
 // and falling to pieces.
 import * as T from 'three';
 import { Tube } from '../../kit/stuff.js';
@@ -62,7 +62,7 @@ export function placeAt(j, stop, pos, quat) { IM.copy(world(j.parent, stop)).inv
 // Works for any `t` alone: call it right after the last whole pose has been set. Parents first.
 const G = 30, e0 = new T.Euler(), axis = V();
 // Every joint back where the model hung it (burst moves them).
-export const rehang = (joints, nodes) => { for (const n of nodes) joints[n.name].position.set(...n.at); };
+export const rehang = (joints, nodes) => { for (const n of nodes) { joints[n.name].position.set(...n.at); joints[n.name].rotation.set(...(n.turn ?? [0, 0, 0])); } };
 export function burst(joints, stop, list, t) {
   const from = list.map(([n, o]) => { if (o.from) return { p: V(...o.from[0]), k: new T.Quaternion().setFromEuler(e0.set(...o.from[1])) }; const m = world(joints[n], stop).clone(), p = V(), k = new T.Quaternion(); m.decompose(p, k, sc); return { p, k }; });
   list.forEach(([n, o], i) => {

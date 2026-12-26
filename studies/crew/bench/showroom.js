@@ -1,6 +1,6 @@
 // The showroom: every finished bully on one page, one dressed at a time. Built by showroom.mjs, which hands over CREW; markup and looks in showroom.html.
 //   He arrives at once in plain paint, then the last one's maps are already gone and his own are baked: never more than two bodies, one baked sheet.
-//   ?still = no clock, for tests and pictures; ?size=512 smaller sheet; ?quality=low|high; #name opens with him.
+//   ?still = no clock, for tests and pictures; ?size=512 smaller sheet, 256 at least; ?quality=low|high; #name opens with him.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CREW } from 'the-crew';
@@ -23,7 +23,7 @@ const FIRST = [
   { id: 'bomb', makeModel: BOMB.makeModel, makeActing: BOMBS.makeActing, REEL: REELS.bomb, CARD: { name: 'Bomb Roller', line: 'Short legs, short fuse, and very proud of both.', weapon: 'Lights himself and runs after you.', tool: 'Pick him up and give him back before the fuse is out.', size: [0.95, 2.3, 8] } },
   { id: 'walker', makeModel: WALKER.makeModel, makeActing: WALKERS.makeActing, REEL: REELS.walker, CARD: { name: 'Salvo Walker', line: 'Four legs, four lamps, four rockets, one plan.', weapon: 'Stomps his feet down, then fires all four barrels.', tool: 'Send a rocket back to the rack latch and lift the launcher off.', helps: 'His empty saddle carries rescued animals home.', size: [1.8, 3.9, 11.5] } },
 ];
-const LEVELS = [{ fine: 0, shadow: 1024, pixel: 0.75 }, { fine: 1, shadow: 1024, pixel: 1 }, { fine: 1, shadow: 2048, pixel: 1.5 }, { fine: 2, shadow: 2048, pixel: 2 }], asked = { low: 0, high: 3 }[q.get('quality')], size = +(q.get('size') ?? (weak ? 1024 : 2048)), FOV = 24, HALF = tan((FOV * PI) / 360), PIC = 168;
+const LEVELS = [{ fine: 0, shadow: 1024, pixel: 0.75 }, { fine: 1, shadow: 1024, pixel: 1 }, { fine: 1, shadow: 2048, pixel: 1.5 }, { fine: 2, shadow: 2048, pixel: 2 }], asked = { low: 0, high: 3 }[q.get('quality')], size = max(256, +(q.get('size') ?? (weak ? 1024 : 2048))), FOV = 24, HALF = tan((FOV * PI) / 360), PIC = 168;
 const renderer = new T.WebGLRenderer({ canvas: $('stage'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1, 0.05, 200), eye = new T.PerspectiveCamera(FOV, 1, 0.05, 200), crew = new Map(), broken = new Map(), black = new T.MeshBasicMaterial({ color: '#0d0c10' });
 
 async function start() {
@@ -50,15 +50,15 @@ async function start() {
     if (painted) for (const o of rig.own) if (o.material.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true;
     me.live ??= {}; b.act = c.makeActing(me); b.wires = fx.wire(me); if (painted) me.paint.shared.uFine.value = LEVELS[level].fine; b.act.pose(state); b.size = sizeOf(b); return b;
   }
-  // [half width, height, camera distance]: his CARD's, but never less than he measures at rest.
+  // [half width, height, camera distance]: his CARD's, but never less than he measures at rest. `calm` keeps the rest alone, for the line-up and the small pictures.
   function sizeOf(b) {
-    b.me.root.updateMatrixWorld(true); const x = new T.Box3().setFromObject(b.me.root), w = clamp(max(-x.min.x, x.max.x), 0.4, 5), h = clamp(x.max.y, 0.6, 7), s = b.c.CARD.size, ok = Array.isArray(s) && s.length > 2 && s.every((k) => k > 0.1 && k < 60);
+    b.me.root.updateMatrixWorld(true); const x = new T.Box3().setFromObject(b.me.root), w = clamp(max(-x.min.x, x.max.x), 0.4, 5), h = clamp(x.max.y, 0.6, 7), s = b.c.CARD.size, ok = Array.isArray(s) && s.length > 2 && s.every((k) => k > 0.1 && k < 60); b.calm = [w, h];
     return ok ? [max(w, s[0]), max(h, s[1]), s[2]] : [w, h, max(w * 1.3, h * 0.75) / HALF];
   }
   // Everything of his leaves the graphics card. His two paints wait in `frees` until the next one wears the same programs, else they would be compiled again.
   function free(b) {
     b.wires.free(); const own = new Set(), pics = new Set(); b.me.root.removeFromParent();
-    b.me.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) own.add(m); if (o.customDepthMaterial) own.add(o.customDepthMaterial); });
+    b.me.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); for (const m of [o.material ?? []].flat()) own.add(m); if (o.customDepthMaterial) own.add(o.customDepthMaterial); });
     for (const m of own) { if (Object.values(PLAIN).includes(m)) continue; for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)]) if (v?.isTexture) pics.add(v); b.painted ? frees.push(m) : m.dispose(); }
     for (const t of pics) t.renderTarget ? t.renderTarget.dispose() : t.dispose(); b.me.maps?.dispose(); b.me.damage?.texture.renderTarget?.dispose();
   }
@@ -81,7 +81,7 @@ async function start() {
     clear(); inRow = true; mode(); view.yaw = 0.35; view.pitch = 0.08; view.turn = 0; aim.zoom = 1; aim.lift = 0; $('names').replaceChildren(); const list = group(id);
     for (const k of list) {
       say(`Lining up ${stage.length + 1} of ${list.length}…`); try { const b = body(k, false); stage.push(b); scene.add(b.me.root); b.tag = make('button', { textContent: b.c.CARD.name, onclick: () => show(k) }); $('names').append(b.tag); } catch (e) { lose(k, e); }
-      const wide = stage.reduce((s, b) => s + b.size[0] * 2 + 0.25, 0); let x = -wide / 2; for (const b of stage) { b.x = x + b.size[0] + 0.125; x += b.size[0] * 2 + 0.25; } fit(); if (calm || still) settle();
+      const wide = stage.reduce((s, b) => s + b.calm[0] * 2 + 0.25, 0); let x = -wide / 2; for (const b of stage) { b.x = x + b.calm[0] + 0.125; x += b.calm[0] * 2 + 0.25; } fit(); if (calm || still) settle();
       if (!$('strip').querySelector(`[data-id="${k}"].seen`) && stage.at(-1)?.id === k) picture(stage.at(-1)); await wait(0); if (want !== id) return;
     }
     say(''); label();
@@ -114,7 +114,7 @@ async function start() {
 
   // ---- small pictures: one at a time, in quiet moments, only for the tiles in sight
   function picture(b) {
-    const to = $('strip').querySelector(`[data-id="${b.id}"]`), px = min(PIC, renderer.domElement.height), k = px / pixel, [w, h] = b.size, alone = b.me.root.parent, shown = stage.map((s) => s.me.root.visible), back = scene.background, over = scene.overrideMaterial, floor_ = room.floor.visible, name = room.name, fxOn = fx.root.visible, turn = b.me.root.rotation.y, x = b.me.root.position.x;
+    const to = $('strip').querySelector(`[data-id="${b.id}"]`), px = min(PIC, renderer.domElement.height), k = px / pixel, [w, h] = b.calm, alone = b.me.root.parent, shown = stage.map((s) => s.me.root.visible), back = scene.background, over = scene.overrideMaterial, floor_ = room.floor.visible, name = room.name, fxOn = fx.root.visible, turn = b.me.root.rotation.y, x = b.me.root.position.x;
     for (const s of stage) s.me.root.visible = false; scene.add(b.me.root); b.me.root.visible = true; b.me.root.rotation.y = 0; b.me.root.position.x = 0; room.set('studio'); scene.background = new T.Color('#6f6e6d'); scene.overrideMaterial = null; room.floor.visible = true; fx.root.visible = false;
     const d = (max(w * 1.05, h * 0.56) / HALF) * 1.06; eye.position.set(sin(0.45) * d, h * 0.46 + 0.14 * d, cos(0.45) * d); eye.lookAt(0, h * 0.46, 0); eye.updateMatrixWorld(); light(w, h, 0);
     renderer.setViewport(0, 0, k, k); renderer.setScissor(0, 0, k, k); renderer.setScissorTest(true); renderer.render(scene, eye); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
@@ -132,7 +132,7 @@ async function start() {
   // How far away everything fits into what the panel leaves free.
   function fit() {
     const clearH = max(90, H - frame.top - frame.low), k = H / clearH, a = W / H; if (!stage.length) return;
-    if (inRow) { const wide = stage.reduce((s, b) => s + b.size[0] * 2 + 0.25, 0), h = max(...stage.map((b) => b.size[1])); aim.far = max(((wide / 2) * 1.04) / (HALF * a * (W > 640 ? 1 - 170 / W : 1)), (h * 0.62 * k) / HALF) + 1.2; aim.y = h * 0.45; aim.span = [wide / 2, h]; }
+    if (inRow) { const wide = stage.reduce((s, b) => s + b.calm[0] * 2 + 0.25, 0), h = max(...stage.map((b) => b.calm[1])); aim.far = max(((wide / 2) * 1.04) / (HALF * a * (W > 640 ? 1 - 170 / W : 1)), (h * 0.62 * k) / HALF) + 1.2; aim.y = h * 0.45; aim.span = [wide / 2, h]; }
     else { const [w, h, far] = stage[0].size; aim.far = max((h * 0.6 * k) / HALF, (w * 1.25) / (HALF * a), min(far * k * 0.86, far * 1.45), (far * 0.8) / a); aim.y = h * 0.48; aim.span = [w, h]; }
   }
   function light(w, h, x) { const r = max(2.4, w * 1.5, h * 0.95), k = (r / 3.4) * 0.9; if (abs(room.key.shadow.camera.right - r) > 0.05) room.span(r, 26 * k); room.follow(x, 0, 0, k); }
@@ -146,7 +146,7 @@ async function start() {
   function draw() {
     if (stage.length) light(...aim.span, 0); renderer.render(scene, camera); if (!inRow) return;
     const at = (x) => (p3.set(x, 0, 0.3).project(camera).x * 0.5 + 0.5) * W;
-    for (const b of stage) { b.tag.style.width = `${floor(at(b.x + b.size[0] + 0.12) - at(b.x - b.size[0] - 0.12)) - 4}px`; at(b.x); b.tag.style.transform = `translate(calc(${round((p3.x * 0.5 + 0.5) * W)}px - 50%),${round(min(H - frame.low - 46, (0.5 - p3.y * 0.5) * H + 8))}px)`; }
+    for (const b of stage) { b.tag.style.width = `${floor(at(b.x + b.calm[0] + 0.12) - at(b.x - b.calm[0] - 0.12)) - 4}px`; at(b.x); b.tag.style.transform = `translate(calc(${round((p3.x * 0.5 + 0.5) * W)}px - 50%),${round(min(H - frame.low - 46, (0.5 - p3.y * 0.5) * H + 8))}px)`; }
   }
 
   // ---- time
@@ -161,7 +161,7 @@ async function start() {
   function step(dt) {
     if (attack > 0 && (attack -= dt) <= 0) play(Object.keys(stage[0].c.REEL)[0]);
     for (const b of [...stage]) try { tick(b, dt); } catch (e) { lose(b.id, e); stage = stage.filter((x) => x !== b); b.tag?.remove(); free(b); say(`${b.c.CARD.name} fell apart.`, true); }
-    look(dt); fx.tick(dt, camera); mark();
+    look(dt); fx.tick(dt, camera); mark(); document.body.classList.toggle('near', aim.zoom < 0.72);
   }
 
   // ---- fingers, mouse, keys

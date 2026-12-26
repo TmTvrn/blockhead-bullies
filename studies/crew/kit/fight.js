@@ -5,7 +5,7 @@
 //     point   where it touched him, metres, {x,y,z} or [x,y,z]. The place alone decides: never hand in the middle of a locked target instead.
 //     dir     the way the fist flies (any length, may be left out)          r   thickness of what strikes, metres (.16 = the hero's fist)
 //     fresh   true only for the blow that answers a new press of the button. Automatic combo hits and the second fist of a pair: false.
-//     press   number of that press, if you count them: two fists of one press count once.   age   seconds since the press (.0), for blows that waited in a queue
+//     press   number of that press, if you count them: two fists of one press count once, also when the next press overtakes the second fist.   age   seconds since the press (.0), for blows that waited in a queue
 //     kind    'fist' | 'clap' (jams the mount; without a point it jams all of them; the next fist or pull takes a jammed one off) | 'pull' | 'rocket' (one that was returned) | 'ricochet' | 'world' (acid, a fall: no point needed)
 //   Events: { type }
 //     mount { mount, tool, damage, left, jammed }     toolOff { mount, tool, left }  -> burst.toolOff(tool)     tough { time }: the first of several is gone, play `disarmed`
@@ -13,27 +13,33 @@
 //     crack { level, of, share }: never goes back     incident     burst { cause, armed } -> burst.burst()     none { why: 'body' | 'closed' | 'cancelled' | 'gone' }
 //     `on(event)` hears the same events, and later `visible`: his cover is up. From then on fresh blows on the face count.
 //   After the surrender nothing but a fresh fist on the face does anything, and it takes three of them to break him, however cracked he was: nobody bursts by mistake.
+//   On the face then means on its plate, from the front: chest, hat and the back of the head are 'body'. While he is armed the whole head (the ball `r`) will do.
 //   fight.record                        plain data for the savegame: { id, fate: 'armed' | 'spared' | 'destroyed', mounts, core, crack, pokes, incident, dents }. makeFight({ record }) goes on from there.
+//                                       Fate, incident, cracks and dents hold whatever `mounts` you pass: a helper may have none. If their number changed, an armed bully starts with whole ones.
+//   guard: (mount, kind) => true        while a mount is shut to fists, pulls and rockets. A clap jams it all the same, and a jammed mount is open.
 //   fight.dent(rig.damage, toy, at, o)  stamps a dent and remembers it; wearDents(record, rig.damage) puts them all on a fresh rig.
 //   const tally = makeTally(saved); tally.note(fight.record); tally.clean      "Know When to Stop": no incidents
 // A mount is { node, at, r } in rig units; `tool` names the joint that falls off when it is not `node` itself, `hits` how many blows it takes.
-const { hypot, max, min, round } = Math;
-const FIST = 0.16, STOP = 3, DENTS = 24;
+// The core is { node, at, r, half }: `at` = middle of the FRONT of the face plate, which looks along +z of its node; half = [x, y], half its size (.92 r each if left out).
+const { abs, hypot, max, min, round } = Math;
+const FIST = 0.16, STOP = 3, DENTS = 24, FRONT = 0.3; // FRONT: at most 72 degrees from the side
 const POWER = { fist: [1, 1], ricochet: [1, 1], rocket: [99, 2], clap: [0, 0], pull: [0, 0] }; // on a mount, on the face
 // The three finished bullies have no mounts of their own yet.
 export const FIRST = {
-  saw: { mounts: ['L', 'R'].map((n, i) => ({ node: 'wrist' + n, tool: 'blade' + n, at: [i ? -0.8 : 0.8, 0, 0], r: 0.75 })), core: { node: 'neck', at: [0, 1.1, 0.9], r: 1.2 } },
-  bomb: { mounts: [{ node: 'fuse0', at: [0, 0.15, 0], r: 0.6 }], core: { node: 'petal0', at: [0, 0.95, 0.2], r: 1.35 } },
-  walker: { mounts: ['L', 'R'].map((n, i) => ({ node: 'rack' + n, at: [i ? -1.1 : 1.1, 0, -0.1], r: 1.1 })), core: { node: 'head', at: [0, 1.9, 1.5], r: 1.8 } },
+  saw: { mounts: ['L', 'R'].map((n, i) => ({ node: 'wrist' + n, tool: 'blade' + n, at: [i ? -0.8 : 0.8, 0, 0], r: 0.75 })), core: { node: 'neck', at: [0, 1.1, 1.06], r: 1.2, half: [1.1, 1.1] } },
+  bomb: { mounts: [{ node: 'fuse0', at: [0, 0.15, 0], r: 0.6 }], core: { node: 'petal0', at: [0, 0.95, 0.45], r: 1.35, half: [1.28, 1.26] } },
+  walker: { mounts: ['L', 'R'].map((n, i) => ({ node: 'rack' + n, at: [i ? -1.1 : 1.1, 0, -0.1], r: 1.1 })), core: { node: 'head', at: [0, 1.92, 1.82], r: 1.8, half: [1.71, 1.8] } },
 };
 const read = (o, p) => { if (Array.isArray(p)) { o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; } else { o[0] = p.x; o[1] = p.y; o[2] = p.z; } return o; };
 
 export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, record, tough = 1.5, cover = 0.8, jam = 2.4, guard, on } = {}) {
-  const full = { mount: hits.mount ?? 2, core: hits.core ?? 6 }, known = record && record.mounts.length === mounts.length ? record : null;
+  const full = { mount: hits.mount ?? 2, core: hits.core ?? 6 }, fresh = mounts.map((m) => m.hits ?? full.mount);
   const parts = mounts.map((m, i) => ({ ...m, i, tool: m.tool ?? m.node, joint: joints[m.node], jammed: 0 })), face = core && joints[core.node] ? { ...core, joint: joints[core.node] } : null;
   const lost = [...mounts, ...(core ? [core] : [])].filter((m) => !joints[m.node]).map((m) => m.node); // names without a joint: that part can not be hit
-  const rec = known ? structuredClone(known) : { id, fate: 'armed', mounts: mounts.map((m) => m.hits ?? full.mount), core: full.core, crack: 0, pokes: 0, incident: false, dents: record ? structuredClone(record.dents) : [] };
-  let time = 0, wait = 0, shownAt = rec.fate === 'spared' ? -1 : Infinity, due = Infinity, lastPress = null, out = [];
+  const rec = { id, fate: 'armed', mounts: fresh, core: full.core, crack: 0, pokes: 0, incident: false, dents: [], ...structuredClone(record) };
+  if (rec.mounts.length !== mounts.length) rec.mounts = rec.fate === 'armed' ? fresh : fresh.map(() => 0);
+  let time = 0, wait = 0, shownAt = rec.fate === 'spared' ? -1 : Infinity, due = Infinity, out = []; const presses = []; // the last ones that are used up
+  const use = (n) => { if (n != null && !presses.includes(n) && presses.push(n) > 16) presses.shift(); };
   const P = [0, 0, 0], D = [0, 0, 0], C = [0, 0, 0];
   const say = (type, o) => { const e = { type, ...o }; out.push(e); on?.(e); return e; }, armed = () => rec.fate === 'armed', left = () => rec.mounts.filter((h) => h > 0).length;
 
@@ -54,6 +60,12 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
     let best = null, least = r; if (face) { const g = gap(face, r, l); if (g <= least) { best = face; least = g; } }
     for (const m of parts) if (rec.mounts[m.i] > 0 && m.joint) { const g = gap(m, r, l); if (g < least) { best = m; least = g; } }
     return best;
+  }
+
+  // After struck(): is it the plate itself, from the front? A quarter of the fist may stick out over its edge, no more.
+  function onPlate(r) {
+    const e = face.joint.matrixWorld.elements, s = hypot(e[0], e[1], e[2]), [w, h] = face.half ?? [face.r * 0.92, face.r * 0.92], along = (k) => (P[0] - C[0]) * e[k] + (P[1] - C[1]) * e[k + 1] + (P[2] - C[2]) * e[k + 2]; spot(face, C);
+    return abs(along(0)) / s <= w * s + r / 4 && abs(along(4)) / s <= h * s + r / 4 && along(8) / s >= -r / 4 && (!hypot(...D) || -(D[0] * e[8] + D[1] * e[9] + D[2] * e[10]) / s >= FRONT);
   }
 
   function giveUp() { rec.fate = 'spared'; rec.core = max(rec.core, STOP); due = time + cover; say('surrender'); say('cancel'); say('release'); }
@@ -84,7 +96,7 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
     where(which, o) { const p = which === 'core' ? face : parts[which]; if (!p?.joint) return 0; const r = spot(p, C); if (Array.isArray(o)) read(o, C); else { o.x = C[0]; o.y = C[1]; o.z = C[2]; } return r; },
     tick(dt) { time += dt; if (time >= due) me.show(); },
     // His cover is up and can be seen. Comes by itself `cover` seconds after the surrender; call it from the animation if you know better (then give cover: Infinity).
-    show() { if (rec.fate !== 'spared' || shownAt < Infinity) return; shownAt = time; due = Infinity; out = []; say('visible'); },
+    show() { if (rec.fate !== 'spared' || shownAt < Infinity) return; shownAt = time; due = Infinity; on?.({ type: 'visible' }); },
     // Outwitted: a tool goes without a blow (stuck in the floor, torn off by the crane). A bully without mounts gives up at once.
     disarm(i = rec.mounts.findIndex((h) => h > 0)) { out = []; if (i < 0 || rec.mounts[i] > 0) disarm(i); return out; },
     hit(b) {
@@ -94,17 +106,18 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
       if (!POWER[kind]) throw new Error(`fight: unknown kind of blow ${kind}`);
       if (!armed()) {
         // Given up. Only a new press, made while his cover could be seen, that lands on the face.
-        const meant = kind === 'fist' && b.fresh === true && time - (b.age ?? 0) >= shownAt && (b.press == null || b.press !== lastPress);
+        const meant = kind === 'fist' && b.fresh === true && time - (b.age ?? 0) >= shownAt && !presses.includes(b.press);
+        if (kind === 'fist' && !me.visible) use(b.press); // its second fist comes too late as well
         if (!meant || !b.point) { say('none', { why: 'cancelled' }); return out; }
-        if (struck(b, b.r ?? FIST) !== face || !face) { say('none', { why: 'body' }); return out; }
-        lastPress = b.press ?? null; rec.pokes++; const over = crack(1); if (rec.pokes >= STOP && !rec.incident) { rec.incident = true; say('incident'); } if (over) breakUp('fist'); return out;
+        if (!face || struck(b, b.r ?? FIST) !== face || !onPlate(b.r ?? FIST)) { say('none', { why: 'body' }); return out; }
+        use(b.press); rec.pokes++; const over = crack(1); if (rec.pokes >= STOP && !rec.incident) { rec.incident = true; say('incident'); } if (over) breakUp('fist'); return out;
       }
-      lastPress = b.press ?? null;
+      use(b.press);
       if (kind === 'clap' && !b.point) { for (const m of parts) if (rec.mounts[m.i] > 0) onMount(m, b, kind); if (!out.length) say('none', { why: 'body' }); return out; }
       const part = struck(b, b.r ?? FIST);
       if (!part) say('none', { why: 'body' });
       else if (part === face) { const n = POWER[kind][1] * (b.power ?? 1); if (!n) say('none', { why: 'closed' }); else if (crack(n)) breakUp(kind); }
-      else if (guard?.(part.i, kind)) say('none', { why: 'closed', mount: part.i }); // the moment is wrong: it clinks
+      else if (kind !== 'clap' && !me.jammed(part.i) && guard?.(part.i, kind)) say('none', { why: 'closed', mount: part.i }); // the moment is wrong: it clinks
       else onMount(part, b, kind);
       return out;
     },

@@ -26,7 +26,7 @@ export function makeModel() {
   node('all', undefined, [0, 0, 0]); node('body', undefined, [0, MID, 0]); const B = (y) => y - MID;
   // ---- the box: a red block with cut corners, a black tray underneath for the hips
   b.block(cutBox(HALF[0], HALF[1], HALF[2], 0.3), { bevel: 0.06 }); take('body', 'red', 'box', { covered: (x, y, z) => z > 1.41 && Math.abs(x) < 1.1 && Math.abs(y) < 0.95 });
-  b.box(0, -1.24, 0, 2.5, 0.3, 1.7, { bevel: 0.05 }); for (const s of both) b.turned([[0.40, -0.02], [0.55, 0.04, 1], [0.55, 0.3, 1], [0.5, 0.36]], 20, { at: at(s * HIP[0], B(HIP[1]), 0) }); take('body', 'black', 'hip cups');
+  b.box(0, -1.24, 0, 2.5, 0.3, 1.7, { bevel: 0.05 }); for (const s of both) b.turned([[0.40, -0.02], [0.55, 0.04, 1], [0.55, 0.3, 1], [0.5, 0.36]], 16, { at: at(s * HIP[0], B(HIP[1]), 0) }); take('body', 'black', 'hip cups');
   b.plate([[-1.16, -0.87], [-1.03, -1.0], [1.03, -1.0], [1.16, -0.87], [1.16, 0.87], [1.03, 1.0], [-1.03, 1.0], [-1.16, 0.87]], 1.38, 1.60, { bevel: 0.05 }); take('body', 'yellow', 'face plate');
   parts.push(...many([[-0.96, -0.82], [0.96, -0.82], [-0.96, 0.82], [0.96, 0.82]], (p, i) => screw('body', { at: [...p, 1.60], r: 0.09, spin: 0.4 + i * 1.7, n: 14 })));
   for (const s of both) for (const [y, z] of [[0.78, 1.0], [-0.78, 1.0], [0.78, -1.0], [-0.78, -1.0]]) parts.push(...rivet('body', { at: [s * HALF[0], y, z], out: [s, 0, 0], r: 0.1, kind: 'brass', n: 8, gap: false }));
@@ -44,71 +44,71 @@ export function makeModel() {
   side(b, [[-0.26, F0], [0.26, F0], ...arc(0, D, 0.25, 0, PI, 8)], 1.36, 1.56, { bevel: 0.03 }); take('body', 'red', 'bearing block');
   // ---- winch: a brass drum between two cheeks, a ratchet at the right, the shaft to the pinion at the left
   node('drum', 'body', [0, D, 0], 'winch');
-  across(b, [[0.12, -0.74], [0.48, -0.74, 1], [0.48, -0.66, 1], [0.3, -0.64], [0.3, 0.52], [0.48, 0.54, 1], [0.48, 0.62, 1], [0.12, 0.63]], 0, 0, 18); take('drum', 'brass', 'drum', { axis: [[0, 0, 0], [1, 0, 0]] });
+  across(b, [[0.12, -0.74], [0.48, -0.74, 1], [0.48, -0.66, 1], [0.3, -0.64], [0.3, 0.52], [0.48, 0.54, 1], [0.48, 0.62, 1], [0.12, 0.63]], 0, 0, 14); take('drum', 'brass', 'drum', { axis: [[0, 0, 0], [1, 0, 0]] });
   across(b, [[0.12, -1.0], [0.12, 2.04]], 0, 0, 12);
   { const l = []; for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI; l.push([0.40 * cos(a), 0.40 * sin(a)], [0.53 * cos(a + 0.06), 0.53 * sin(a + 0.06)]); } side(b, l, -0.90, -0.77, { bevel: 0.012 }); } take('drum', 'steel', 'ratchet and shaft', { axis: [[0, 0, 0], [1, 0, 0]] });
   side(b, cog(12, GEARS[1] - 0.09, GEARS[1] + 0.08, 0.62, 0.34), 1.90, 2.06, { bevel: 0.02 }, [0, 1, 2].map((i) => circle(0.12, 8, 0.29 * cos(i * 2.094), 0.29 * sin(i * 2.094)))); across(b, [[0.2, 1.86], [0.2, 2.1, 1], [0.14, 2.14, 1], [0, 2.14]], 0, 0, 12); take('drum', 'brass', 'pinion', { axis: [[0, 0, 0], [1, 0, 0]] });
   // The pawl swings on a pin in front of the ratchet, on the right frame.
   node('pawl', 'body', [-0.835, D + 0.1, 0.8], 'winch'); side(b, [...arc(0, 0, 0.12, -PI / 2, PI / 2, 6), [-0.2, 0.1], [-0.335, 0.03], [-0.3, -0.07]], -0.07, 0.07, { bevel: 0.018 }); across(b, [[0.06, -0.12], [0.06, 0.12, 1], [0, 0.12]], 0, 0, 10); take('pawl', 'steel', 'pawl');
-  // ---- the arm: red hub, yellow lattice, red collar for the bearing
+  // ---- the arm: red hub, red lattice, blue collar for the bearing
   node('arm', 'body', [0, P, 0]);
   across(b, [[0.16, -0.36], [0.34, -0.36, 1], [0.38, -0.32, 1], [0.38, 0.32, 1], [0.34, 0.36, 1], [0.16, 0.36]], 0, 0, 20); side(b, [[0.1, 0.35], [-0.74, 0.37], [-0.74, -0.37], [0.1, -0.35]], -0.27, 0.27, { bevel: 0.045 }); take('arm', 'red', 'arm hub', { covered: (x, y, z) => Math.hypot(y, z) < 0.3 && Math.abs(x) < 0.26 });
   { const a = 0.66, c = TIP + 0.02, h = (z) => 0.35 - (z - a) * 0.055, N = 4, w = (c - 0.1 - a) / N, bar = (p, q, t, x) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], n = [-u[1] * t, u[0] * t]; b.block([p, q].flatMap(([z, y]) => both.flatMap((s) => both.map((e) => [e * x, y + s * n[1], -(z + s * n[0])]))), { bevel: 0.018 }); };
-    for (const s of both) bar([a, s * (h(a) - 0.055)], [c, s * (h(c) - 0.055)], 0.06, 0.22); for (let i = 0; i < N; i++) { const s = i % 2 ? 1 : -1, z0 = a + 0.06 + i * w, z1 = z0 + w; bar([z0, s * (h(z0) - 0.06)], [z1, -s * (h(z1) - 0.06)], 0.042, 0.17); } } take('arm', 'yellow', 'lattice');
-  b.turned([[0.25, 0], [0.32, 0.02, 1], [0.32, 0.18, 1], [0.27, 0.22]], 18, { at: at(0, 0, -TIP + 0.14, -PI / 2, 0, 0) }); b.box(0, -0.28, HOOK[2], 0.2, 0.18, 0.2, { bevel: 0.03 }); take('arm', 'red', 'tip collar');
+    for (const s of both) bar([a, s * (h(a) - 0.055)], [c, s * (h(c) - 0.055)], 0.06, 0.22); for (let i = 0; i < N; i++) { const s = i % 2 ? 1 : -1, z0 = a + 0.06 + i * w, z1 = z0 + w; bar([z0, s * (h(z0) - 0.06)], [z1, -s * (h(z1) - 0.06)], 0.042, 0.17); } } take('arm', 'red', 'lattice');
+  b.turned([[0.25, 0], [0.32, 0.02, 1], [0.32, 0.18, 1], [0.27, 0.22]], 18, { at: at(0, 0, -TIP + 0.14, -PI / 2, 0, 0) }); b.box(0, -0.28, HOOK[2], 0.2, 0.18, 0.2, { bevel: 0.03 }); take('arm', 'blue', 'tip collar');
   for (const s of both) parts.push(...many([0.2, -0.2], (y) => rivet('arm', { at: [s * 0.27, y, -0.54], out: [s, 0, 0], r: 0.055, n: 8, gap: false })));
   // ---- the bowl, a hand's breadth beyond its bearing
   node('bowl', 'arm', [0, 0, -TIP]); const N = at(0, 0, 0, -PI / 2, 0, 0), M = at(0, 0.12, -BOWL);
   b.turned([[0.18, -0.14], [0.18, 0.02], [0.27, 0.03, 1], [0.27, 0.1, 1], [0.2, 0.13]], 16, { at: N }); take('bowl', 'brass', 'swivel', { axis: [[0, 0, 0], [0, 0, 1]] });
-  { const l = [], n = 9; for (let i = 0; i <= n; i++) { const a = -PI / 2 + (i / n) * (PI / 2 + 0.02); l.push([0.95 * cos(a) + (i ? 0 : 0.0001), 0.84 * sin(a)]); } l.push([0.99, 0.02, 1], [0.99, 0.12, 1], [0.95, 0.16, 1], [0.86, 0.16, 1], [0.83, 0.12, 0.6]); for (let i = n; i >= 0; i--) { const a = -PI / 2 + (i / n) * (PI / 2); l.push([0.82 * cos(a) + (i ? 0 : 0.0001), 0.73 * sin(a)]); } b.turned(l, 30, { at: M }); }
+  { const l = [], n = 9; for (let i = 0; i <= n; i++) { const a = -PI / 2 + (i / n) * (PI / 2 + 0.02); l.push([0.95 * cos(a) + (i ? 0 : 0.0001), 0.84 * sin(a)]); } l.push([0.99, 0.02, 1], [0.99, 0.12, 1], [0.95, 0.16, 1], [0.86, 0.16, 1], [0.83, 0.12, 0.6]); for (let i = n; i >= 0; i--) { const a = -PI / 2 + (i / n) * (PI / 2); l.push([0.82 * cos(a) + (i ? 0 : 0.0001), 0.73 * sin(a)]); } b.turned(l, 24, { at: M }); }
   b.block([[-0.2, -0.18, 0], [0.2, -0.18, 0], [-0.2, 0.18, 0], [0.2, 0.18, 0], [-0.16, -0.18, -0.12], [0.16, -0.18, -0.12], [-0.16, 0.1, -0.05], [0.16, 0.1, -0.05]], { bevel: 0.03 }); take('bowl', 'blue', 'bowl');
   // ---- the key with its big gear, outside the left wall: knock it off its hub and nothing holds the arm
   const k = key('saw', { parent: 'body', at: KEY, out: [1, 0, 0], size: 2.5 }); k.node.shade = 'winch'; nodes.push(k.node); parts.push(...k.parts);
   b.plate(cog(19, GEARS[0] - 0.09, GEARS[0] + 0.08, 0.62, 0.34), 0.09, 0.24, { bevel: 0.03 }); take('key', 'blue', 'key gear'); b.turned([[0.62, 0.23], [0.62, 0.27, 1], [0.56, 0.3, 1], [0.2, 0.3]], 24, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('key', 'brass', 'key plate', { axis: [[0, 0, 0], [0, 0, 1]] });
-  // ---- the tray on a pin with two big brass heads, with a rail of brass
+  // ---- the tray on a pin with two big brass heads, with a lip
   node('tray', 'body', [TRAY[0], B(TRAY[1]), TRAY[2]], 'tray', [-0.1, 0, 0]);
   for (const s of both) side(b, [[0.3, 0.14], [-0.3, 0.14], [-0.42, -0.02], [-0.3, -0.42], [0.3, -0.42]].map(([z, y]) => [z + HALF[2] * -1 - 0.0, y + B(TRAY[1]) + 0.05]), s > 0 ? 1.22 : -1.42, s > 0 ? 1.42 : -1.22, { bevel: 0.035 }); take('body', 'red', 'tray lugs');
   b.box(0, 0.0, -1.16, 3.8, 0.2, 2.06, { bevel: 0.045 }); for (const s of both) side(b, [[0.06, 0.02], [-1.7, -0.05], [-0.1, -0.7]], s > 0 ? 0.95 : -1.15, s > 0 ? 1.15 : -0.95, { bevel: 0.035 }); take('tray', 'red', 'tray');
   parts.push(...pin('tray', { from: [-1.5, -0.1, -0.06], to: [1.5, -0.1, -0.06], r: 0.1, caps: 0.22, kind: 'brass', n: 14 }));
-  { const y = 0.52, w = 1.82, z0 = -0.18, z1 = -2.12, line = [[-w, z0], [-w, z1], [w, z1], [w, z0]]; for (let i = 0; i < 3; i++) { const [p, q] = [line[i], line[i + 1]]; b.box((p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2, Math.abs(p[0] - q[0]) + 0.1, 0.1, Math.abs(p[1] - q[1]) + 0.1, { bevel: 0.025 }); }
-    for (const [x, z] of [[-w, z0], [-w, -1.15], [-w, z1], [-0.6, z1], [0.6, z1], [w, z1], [w, -1.15], [w, z0]]) b.turned([[0.055, 0.08], [0.055, 0.55]], 8, { at: at(x, 0, z) }); take('tray', 'brass', 'rail'); }
+  // A low lip all round keeps them in.
+  for (const s of both) b.box(s * 1.84, 0.2, -1.16, 0.14, 0.34, 2.06, { bevel: 0.035 }); b.box(0, 0.2, -2.13, 3.6, 0.34, 0.14, { bevel: 0.035 }); take('tray', 'red', 'tray lip');
   // ---- legs
   for (const s of both) {
     const n = s > 0 ? 'L' : 'R', [H, S, A, O] = ['thigh', 'shin', 'foot', 'toes'].map((x) => x + n);
     node(H, 'body', [s * HIP[0], B(HIP[1]), 0]); node(S, H, [0, -THIGH, 0]); node(A, S, [0, -SHIN, 0]); node(O, A, [0, 0.2 - ANKLE, 0.62], A);
-    b.turned([[0.0001, -0.44], [0.25, -0.36], [0.39, -0.2], [0.44, 0], [0.4, 0.18], [0.3, 0.32], [0.0001, 0.36]], 18); take(H, 'steel', 'hip ball', { axis: [[0, 0, 0], [0, 1, 0]] });
+    b.turned([[0.0001, -0.44], [0.25, -0.36], [0.39, -0.2], [0.44, 0], [0.4, 0.18], [0.3, 0.32], [0.0001, 0.36]], 13); take(H, 'steel', 'hip ball', { axis: [[0, 0, 0], [0, 1, 0]] });
     b.block([[0.36, -0.3, 0.33], [0.36, -0.3, -0.33], [0.47, -0.52, 0.43], [0.47, -0.52, -0.43], [0.47, -0.78, 0.43], [0.47, -0.78, -0.43], [0.4, -0.85, 0.3], [0.4, -0.85, -0.3]].flatMap((p) => [p, [-p[0], p[1], p[2]]]), { bevel: 0.05 });
     for (const e of both) side(b, [[0.41, -0.7], ...arc(0, -THIGH, 0.41, 0, -PI, 10), [-0.41, -0.7]], e > 0 ? 0.29 : -0.47, e > 0 ? 0.47 : -0.29, { bevel: 0.04 }); take(H, 'blue', 'thigh');
-    for (const e of both) b.turned([[0.25, 0], [0.25, 0.05, 1], [0.2, 0.09, 1], [0.112, 0.09], [0.1, 0.13, 1], [0, 0.14]], 16, { at: at(e * 0.47, -THIGH, 0, 0, 0, -e * PI / 2) }); take(H, 'brass', 'knee caps', { axis: [[0, -THIGH, 0], [1, 0, 0]] });
-    across(b, [[0.12, -0.27], [0.36, -0.27, 1], [0.38, -0.25, 1], [0.38, 0.25, 1], [0.36, 0.27, 1], [0.12, 0.27]], 0, 0, 18);
+    for (const e of both) b.turned([[0.25, 0], [0.25, 0.05, 1], [0.2, 0.09, 1], [0.112, 0.09], [0.1, 0.13, 1], [0, 0.14]], 12, { at: at(e * 0.47, -THIGH, 0, 0, 0, -e * PI / 2) }); take(H, 'brass', 'knee caps', { axis: [[0, -THIGH, 0], [1, 0, 0]] });
+    across(b, [[0.12, -0.27], [0.36, -0.27, 1], [0.38, -0.25, 1], [0.38, 0.25, 1], [0.36, 0.27, 1], [0.12, 0.27]], 0, 0, 14);
     b.block([[0.25, -0.22, 0.27], [0.25, -0.22, -0.27], [0.36, -0.52, 0.38], [0.36, -0.52, -0.38], [0.36, -0.82, 0.38], [0.36, -0.82, -0.38], [0.27, -0.95, 0.28], [0.27, -0.95, -0.28]].flatMap((p) => [p, [-p[0], p[1], p[2]]]), { bevel: 0.045 }); take(S, 'blue', 'shin');
-    b.turned([[0.0001, -0.3], [0.17, -0.25], [0.27, -0.12], [0.3, 0], [0.26, 0.15], [0.2, 0.22], [0.2, 0.32]], 16, { at: at(0, -SHIN, 0) }); take(S, 'steel', 'ankle ball', { axis: [[0, -SHIN, 0], [0, 1, 0]] });
-    // The foot: a blue block that carries the cup, three yellow toes on one pin.
+    b.turned([[0.0001, -0.3], [0.17, -0.25], [0.27, -0.12], [0.3, 0], [0.26, 0.15], [0.2, 0.22], [0.2, 0.32]], 12, { at: at(0, -SHIN, 0) }); take(S, 'steel', 'ankle ball', { axis: [[0, -SHIN, 0], [0, 1, 0]] });
+    // The foot: a blue block that carries the cup, three steel toes on one pin.
     const Y = (y) => y - ANKLE; b.block([[0.66, 0.07, 0.6], [0.66, 0.07, -0.62], [0.5, 0.07, -0.84], [0.66, 0.36, 0.56], [0.66, 0.36, -0.6], [0.5, 0.36, -0.8], [0.42, 0.6, 0.3], [0.42, 0.6, -0.42]].flatMap(([x, y, z]) => [[x, Y(y), z], [-x, Y(y), z]]), { bevel: 0.05 });
-    b.turned([[0.42, Y(0.56)], [0.40, Y(0.68), 1], [0.35, Y(0.70), 1], [0.29, Y(0.66), 0.6]], 18); take(A, 'blue', 'foot'); b.box(0, Y(0.045), -0.1, 1.12, 0.09, 1.24, { bevel: 0.02 }); take(A, 'black', 'sole');
+    b.turned([[0.42, Y(0.56)], [0.40, Y(0.68), 1], [0.35, Y(0.70), 1], [0.29, Y(0.66), 0.6]], 14); take(A, 'blue', 'foot'); b.box(0, Y(0.045), -0.1, 1.12, 0.09, 1.24, { bevel: 0.02 }); take(A, 'black', 'sole');
     across(b, [[0.09, -0.68], [0.12, -0.66, 1], [0.12, 0.66, 1], [0.09, 0.68]], Y(0.2), 0.62, 12); take(A, 'brass', 'toe pin', { axis: [[0, Y(0.2), 0.62], [1, 0, 0]] });
-    for (const [x, long, w] of [[-0.45, 0.70, 0.2], [0, 0.82, 0.21], [0.45, 0.70, 0.2]]) b.block([[-0.02, -0.2, 0.05], [0, 0.2, 0.12], [0, 0.24, 0.3], [-0.02, 0.11, long - 0.1], [-0.03, -0.02, long], [-0.03, -0.2, long]].flatMap(([d, y, z]) => [[x - w - d, y, z], [x + w + d, y, z]]), { bevel: 0.05 }); take(O, 'yellow', 'toes');
+    for (const [x, long, w] of [[-0.45, 0.70, 0.2], [0, 0.82, 0.21], [0.45, 0.70, 0.2]]) b.block([[-0.02, -0.2, 0.05], [0, 0.2, 0.12], [0, 0.24, 0.3], [-0.02, 0.11, long - 0.1], [-0.03, -0.02, long], [-0.03, -0.2, long]].flatMap(([d, y, z]) => [[x - w - d, y, z], [x + w + d, y, z]]), { bevel: 0.05 }); take(O, 'steel', 'toes');
   }
   // ---- sponges soaked in slime. The pile lies still, `load` is in play, `next` waits under it.
   const cast = (m) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }, own = (nd, mesh, name) => { mesh.name = name; parts.push({ node: nd, mesh, name }); return mesh; }, pile = [], wet = [], C = 0.82;
-  const lay = (x, y, z, turn, seed, slime, w = C, d = C) => { const m = at(x, y, z, 0, turn, 0); pile.push(block(w, C - 0.02, d, 0.1, 1).applyMatrix4(m)); if (slime) wet.push(soak(w, C - 0.02, d, seed, 5, 0.8).applyMatrix4(m)); };
+  const lay = (x, y, z, turn, seed, slime, w = C, d = C) => { const m = at(x, y, z, 0, turn, 0); pile.push(block(w, C - 0.02, d, 0.1, 1).applyMatrix4(m)); if (slime) wet.push(soak(w, C - 0.02, d, seed, 3, 0.8).applyMatrix4(m)); };
   for (const x of [-1.32, -0.44, 0.44, 1.32]) for (const z of [-0.66, -1.6]) lay(x + 0.02 * sin(z * 9 + x), 0.1 + C / 2, z, 0.05 * sin(x * 7 + z * 3), Math.abs(x * 5) + 1, z < -1, 0.86, 0.9);
   lay(-1.44, 0.1 + C * 1.5, -1.3, 0.12, 5, true, 0.74); lay(1.44, 0.1 + C * 1.5, -1.16, -0.14, 8, true, 0.74);
-  for (const [x, z, l, r] of [[-1.15, -2.23, 0.42, 0.08], [-0.7, -2.23, 0.7, 0.1], [0.3, -2.23, 0.35, 0.07], [1.35, -2.23, 0.55, 0.09], [1.94, -1.4, 0.5, 0.09], [1.94, -0.8, 0.3, 0.07], [-1.94, -1.0, 0.6, 0.1]]) wet.push(run(x, 0.1, z, l, r)); for (const [x, z, w, d] of [[-0.6, -2.0, 1.7, 0.5], [1.1, -2.0, 1.2, 0.5], [1.74, -1.1, 0.44, 1.1], [-1.74, -1.0, 0.44, 0.7]]) wet.push(block(w, 0.07, d, 0.03, 1).translate(x, 0.115, z));
+  for (const [x, z, l, r] of [[-1.15, -2.23, 0.42, 0.08], [-0.7, -2.23, 0.54, 0.1], [1.35, -2.23, 0.48, 0.09], [1.94, -1.4, 0.44, 0.09], [-1.94, -1.0, 0.5, 0.1]]) wet.push(run(x, 0.1, z, l, r)); for (const [x, z, w, d] of [[-0.6, -2.0, 1.7, 0.5], [1.1, -2.0, 1.2, 0.5], [1.74, -1.1, 0.44, 1.1], [-1.74, -1.0, 0.44, 0.7]]) wet.push(block(w, 0.07, d, 0.03, 1).translate(x, 0.115, z));
   const slime = goo({}), pileMeshes = [own('tray', sponge(join(pile)), 'pile'), own('tray', cast(new T.Mesh(join(wet), slime)), 'pile slime')];
-  node('load', undefined, [0, 0, 0]); const cube = block(CUBE, CUBE, CUBE, 0.12, 2), coat = join([soak(CUBE, CUBE, CUBE, 2, 6, 0.65), soak(CUBE, CUBE, CUBE, 11, 3, 0.45).rotateZ(PI)]), spongy = sponge(cube).material;
-  node('next', 'tray', LOAD); const load = [own('load', cast(new T.Mesh(cube, spongy)), 'load'), own('load', cast(new T.Mesh(coat, slime)), 'load slime')], next = [own('next', cast(new T.Mesh(cube, spongy)), 'next'), own('next', cast(new T.Mesh(coat, slime)), 'next slime')];
+  node('load', undefined, [0, 0, 0]); const cube = block(CUBE, CUBE, CUBE, 0.12, 2), coat = join([soak(CUBE, CUBE, CUBE, 2, 5, 0.65), soak(CUBE, CUBE, CUBE, 11, 2, 0.45).rotateZ(PI)]), spongy = sponge(cube).material;
+  node('next', 'tray', LOAD); const load = [own('load', cast(new T.Mesh(cube, spongy)), 'load'), own('load', cast(new T.Mesh(coat, slime)), 'load slime')], next = [own('next', cast(new T.Mesh(block(CUBE, CUBE, CUBE, 0.1, 1), spongy)), 'next'), own('next', cast(new T.Mesh(soak(CUBE, CUBE, CUBE, 2, 3, 0.65), slime)), 'next slime')];
   node('splat', undefined, [0, 0, 0]); own('splat', cast(new T.Mesh(splash(), slime)), 'splat');
   // ---- what he throws once he is a friend: parcels in cream cloth with a blue strap
-  const parcel = () => { const bag = block(0.92, 0.72, 0.8, 0.26, 2), strap = [new T.BoxGeometry(0.16, 0.76, 0.84), new T.BoxGeometry(0.96, 0.76, 0.16), new T.BoxGeometry(0.3, 0.12, 0.2).translate(0, 0.4, 0)], paint = (g, c) => { const k = clean3(g), n = k.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); k.setAttribute('color', new T.BufferAttribute(a, 3)); return k; }; return [paint(bag, [0.78, 0.62, 0.40]), ...strap.map((g) => paint(g, [0.02, 0.07, 0.36]))]; };
-  const cloth = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.8, sheen: 0.4 }), gift = own('load', cast(new T.Mesh(joinC(parcel()), cloth)), 'parcel'), gifts = own('tray', cast(new T.Mesh(joinC([[-1.25, 0.47, -0.8, 0.2], [-0.4, 0.47, -0.75, -0.1], [0.5, 0.47, -0.8, 0.15], [1.3, 0.47, -0.85, -0.3], [-1.2, 0.47, -1.65, 0], [0.55, 0.47, -1.7, 0], [-1.38, 1.18, -1.3, 0.5], [1.4, 1.18, -1.3, -0.4]].flatMap(([x, y, z, r]) => parcel().map((g) => g.applyMatrix4(at(x, y, z, 0, r, 0))))), cloth)), 'parcels'); gift.visible = gifts.visible = false;
+  const parcel = () => { const bag = block(0.92, 0.72, 0.8, 0.2, 1), strap = [new T.BoxGeometry(0.16, 0.76, 0.84), new T.BoxGeometry(0.96, 0.76, 0.16), new T.BoxGeometry(0.3, 0.12, 0.2).translate(0, 0.4, 0)], paint = (g, c) => { const k = clean3(g), n = k.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); k.setAttribute('color', new T.BufferAttribute(a, 3)); return k; }; return [paint(bag, [0.78, 0.62, 0.40]), ...strap.map((g) => paint(g, [0.02, 0.07, 0.36]))]; };
+  const cloth = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.8, sheen: 0.4 }), gift = own('load', cast(new T.Mesh(joinC(parcel()), cloth)), 'parcel'), gifts = own('tray', cast(new T.Mesh(joinC([[-1.25, 0.47, -0.8, 0.2], [-0.4, 0.47, -0.75, -0.1], [0.5, 0.47, -0.8, 0.15], [1.3, 0.47, -0.85, -0.3], [-1.38, 1.18, -1.3, 0.5], [1.4, 1.18, -1.3, -0.4]].flatMap(([x, y, z, r]) => parcel().map((g) => g.applyMatrix4(at(x, y, z, 0, r, 0))))), cloth)), 'parcels'); gift.visible = gifts.visible = false;
   // ---- rope and springs
-  const winch = new Winch({ c: [0, D, 0], r: 0.3, wire: 0.05, long: 4.6, x: -0.16, n: 58, sides: 6, material: rope({ color: '#c99e58' }) }); own('body', winch.mesh, 'rope');
-  const string = new Tube(12, 0.07, slime, 7); own('all', string.mesh, 'string');
+  const winch = new Winch({ c: [0, D, 0], r: 0.3, wire: 0.05, long: 4.6, x: -0.16, n: 52, sides: 5, material: rope({ color: '#c99e58' }) }); own('body', winch.mesh, 'rope');
+  const string = new Tube(10, 0.07, slime, 6); own('all', string.mesh, 'string');
   // Torsion springs: one leg rests on the frame, the other on the arm. Their turns count with the arm.
-  const steel = steelSkin(), springs = both.map((s) => { const t = new Tube(46, 0.062, steel, 6); own('body', t.mesh, 'torsion spring'); return { s, t }; });
+  const steel = steelSkin(), springs = both.map((s) => { const t = new Tube(38, 0.062, steel, 5); own('body', t.mesh, 'torsion spring'); return { s, t }; });
   // Paint suffers less on limbs than on the box: he looks used, not ruined.
-  const scars = marks(nodes, parts), WEAR = { red: 0.88, blue: 0.82, yellow: 0.86 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
+  const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
   return { nodes, parts, face, winch, string, springs, load, next, pile: pileMeshes, gift, gifts, marks: scars,
     mounts: [{ node: 'key', at: [0, 0, 0.3], r: 0.95 }, { node: 'tray', at: [1.55, -0.1, -0.06], r: 0.5 }, { node: 'tray', at: [-1.55, -0.1, -0.06], r: 0.5 }], core: { node: 'body', at: [0, 0, 1.6], r: 1.15 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.75, 0.3], r: 2.2, size: 0.42 } }] };

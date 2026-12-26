@@ -13,6 +13,20 @@ Owner's order: take about 50 of the strongest ideas from the concept images, **f
 8. The weapon can be broken off or turned against him: say how (`tool` below).
 9. Compact: 4 to 9 units tall (1 unit = .43 m, hero 4). Fits a round floor of 3.4 m radius with everything stretched out unless the brief says giant.
 
+## The references are ideas, not blueprints
+Owner, December 26: "many of those new design references need refinement to properly follow correct bully design language." Take the **idea and the gag** from the concept. Take the **design** from the approved three ([reference/the-three.jpg](reference/the-three.jpg), `assets/requests/bully-sheets/v1/*.png` on branch `art/bully-sheets-v1`, `game/docs/characters/bullies.jpg`). Never copy a concept's proportions, glow or clutter. If a mechanism and the language disagree, change the mechanism.
+
+**The test, answer every line with yes before you paint:**
+1. Cover the weapon with your thumb: is what is left still clearly a blockhead, one chunky head-body with a big square face?
+2. Is the face the first thing you see at 120 pixels, on ONE body? (No second face, no tiny face on a big machine.)
+3. Can you name the outline in two or three simple shapes? Few, big, thick parts; nothing thin, spindly or repeated without need.
+4. Is it mostly red, with blue limbs, one yellow face and brass only at joints and fittings? Not half gold, not mostly glass.
+5. Is there at most one see-through part and one bright content color, and does it work without glow, sparks and mist around it?
+6. Does he stand on limbs of his own and have a front, a posture and a temper when he does nothing at all?
+7. Would he look right in a photo between saw, bomb and walker: same screws, same bevels, same plate thickness, same amount of wear?
+
+**Remove on sight:** gauges, extra hoses, railings, hazard stripes, lamps, horns and spikes as decoration, ornaments and scrolls, logos, brand-like symbols, flames as decoration, stacked tanks, black tires.
+
 ## Every bully can survive (owner's design, `game/docs/DESIGN_V3.md`, page 1: read it)
 **Break the tool, not the toy.** Punches on the face crack the body until he bursts into toy parts. Punches on the weapon's mount take the weapon off, then he surrenders and never attacks again. So every bully needs:
 - **A mount you can see and aim at:** a clear joint, latch or pin that holds the weapon, reachable from the side in at least one moment of his attack. Export its place: `makeModel()` returns `mounts: [{ node, at: [x, y, z], r }]` (rig units) and `core: { node, at, r }` for the face.

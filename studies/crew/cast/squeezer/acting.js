@@ -7,7 +7,7 @@ import { PI, sin, cos, max, min, abs, beat, pulse, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { spring, run, reach, place, where, toss, Drops } from './moves.js';
+import { spring, run, reach, place, where, toss, Drops, Floor } from './moves.js';
 import { TRAY, MID, SPONGE, STROKE, HINGE, PLATEN, UPPER, FORE, LEVER, ARM, NOZZLE, TURN, CYL, WHEEL, TANK, LOCK } from './model.js';
 const { exp, hypot, floor, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 export const CARD = { name: 'Squeezer', line: 'A show-off with a press for a mouth, guardian of the acid site: he squeezes, he fires, he poses.', weapon: 'Three pumps on the lever, then a flat wave of acid slime across the floor', tool: 'Bounce his own spray into the press lock on his front: it jams, bursts off, and the sponge shoots out of his jaws. Then the platen falls off its pistons.', helps: 'Presses golden berries, gently, with his bare chin, and pours cups for everybody', size: [1.45, 3.55, 11] };
@@ -22,7 +22,9 @@ const SPEED = 1.5 / SCALE, STRIKE = 0.8, RECOVER = 2.6, LOB = 2.1, LIMP = { t: 1
 // When each of the three shots leaves (of p), and where it lands. The third is only a bubble.
 const SHOTS = [[0.10, -0.9, 6.6], [0.36, 1.0, 7.0]], FLIGHT = 0.24;
 
+const SINK = 0.075; // the lugs of the treads end that high over y = 0 in the model
 export function makeActing(me) {
+  const floorOf = new Floor(me);
   const J = me.joints, live = (me.live = { steam: 0, sizzle: 0, dizzy: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, drops = new Drops(me.drops, 6);
   const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, rx: 0, ry: 0, rz: 0, jaw: 0, ext: 0, lever: 0, tooth: 0, lockShake: 0, level: 0.34, flow: 0, spout: 0, bubble: 0, by: 0, wave: -1, steam: 0, shake: 0, jig: 0, puff0: 0.5, puff1: 0.5, valve: 0,
     // Hands: how far out, how high, how far to the front; the elbow's way; how the fist is turned. 0 = right, 1 = left (at the lever).
@@ -150,16 +152,16 @@ export function makeActing(me) {
 
   // ---- numbers into joints
   const v = V(), w = V(), u = V(), q = new T.Quaternion(), q1 = new T.Quaternion(), pole = V(), UP = V(0, 1, 0), zero = V(), body3 = ([x, y, z]) => V(x - TURN[0], y - TURN[1], z - TURN[2]);
-  const rest = Object.fromEntries(['lock', 'platen', 'sponge'].map((n) => [n, J[n].position.clone()])), headAt = J.head.position.clone(), leverAt = J.lever.position.clone(), foot = body3(CYL.foot), eyeIn = V(CYL.eye[0] - HINGE[0], CYL.eye[1] - HINGE[1], CYL.eye[2] - HINGE[2]), trayAt = TRAY - TURN[1], midAt = MID - TURN[2];
+  const rest = Object.fromEntries(Object.keys(J).map((n) => [n, J[n].position.clone()])), headAt = J.head.position.clone(), leverAt = J.lever.position.clone(), foot = body3(CYL.foot), eyeIn = V(CYL.eye[0] - HINGE[0], CYL.eye[1] - HINGE[1], CYL.eye[2] - HINGE[2]), trayAt = TRAY - TURN[1], midAt = MID - TURN[2];
   let gap = SPONGE.h, tilt = 0, touching = true;
   const HOMES = {}; // where the parts of him lie after the burst: [x, y, z], turn, height of the throw
   const PIECES = [['base', [0, 0.02, -0.4], [0.0, 0.25, 0], 0.5], ['body', [-0.4, 2.3, -2.9], [-1.57, 0.2, 0], 1.6], ['head', [3.9, 1.58, 1.0], [0.1, -0.35, 1.57], 4.2], ['armL', [2.6, 0.45, -3.2], [1.5, 0.4, 0.2], 4.4], ['armR', [-4.0, 0.45, 0.6], [1.5, -0.7, 0.2], 3.8], ['lever', [3.2, 0.15, -2.4], [1.5, 0, 1.0], 5.5], ['lock', [-2.0, 0.12, 3.9], [-1.57, 0, 0.6], 3.6], ['sponge', [-2.2, 0, 2.2], [0, 0.6, 0], 5.8], ['valve', [-0.8, 0.2, 5.0], [1.4, 0, 0.4], 6.5], ['wheelL0', [0.6, 0.40, 4.2], [0, 0.4, 1.57], 3.2], ['wheelR2', [-3.6, 0.40, -1.8], [0, 0.4, -1.57], 3]];
   function apply() {
-    const t = P.t, sh = P.shake * P.calm; J.all.position.set(P.x, P.y, P.z);
+    const t = P.t, sh = P.shake * P.calm; J.all.position.set(P.x, P.y - SINK, P.z); J.all.rotation.y = -P.jig / 1.55; for (const n of ['lever', 'armL', 'armR']) J[n].position.copy(rest[n]);
     // Treads stay on the floor: he tips over the end of them.
     const e = P.tip < 0 ? -1.35 : 1.15; J.base.rotation.set(P.tip, 0, 0); J.base.position.set(0, 0, 0); v.set(0, WHEEL.y, e).applyQuaternion(J.base.quaternion); J.base.position.set(0, WHEEL.y - v.y, e - v.z);
     J.body.position.set(...TURN); J.body.rotation.set(P.rx + G.rx.x + 0.006 * sh * sin(t * 91), P.ry, P.rz + G.rz.x + 0.008 * sh * sin(t * 83));
-    const roll = way + P.z; me.treads[0].roll(roll - P.jig); me.treads[1].roll(roll + P.jig); for (const [s, d] of [['L', P.jig], ['R', -P.jig]]) for (let i = 0; i < 3; i++) { const j = J[`wheel${s}${i}`]; if (P.die <= 0) j.quaternion.identity(); j.rotation.set((roll + d) / WHEEL.r, 0, 0); }
+    const roll = way + P.z; me.treads[0].roll(roll - P.jig); me.treads[1].roll(roll + P.jig); for (const [s, d] of [['L', P.jig], ['R', -P.jig]]) for (let i = 0; i < 3; i++) { const j = J[`wheel${s}${i}`]; j.position.copy(rest[`wheel${s}${i}`]); j.rotation.set((roll + d) / WHEEL.r, 0, 0); }
     // Upper jaw, then the platen, then whatever room that leaves for the sponge.
     J.head.position.copy(headAt); J.head.rotation.set(-(P.jaw + G.jaw.x) + 0.006 * sh * sin(t * 77), 0, 0);
     const down = STROKE * P.ext; J.platen.quaternion.identity(); J.platen.scale.setScalar(1); J.platen.position.copy(rest.platen); J.platen.position.y -= down;
@@ -189,7 +191,7 @@ export function makeActing(me) {
     // What has left him.
     J.sponge.visible = J.lock.visible = J.platen.visible = true; me.berries.visible = !!P.helps; me.sponge.visible = !P.helps;
     if (P.lost) lose(t); if (P.helps) { J.lock.visible = J.platen.visible = false; const room = min(1, (gapChin() - 0.0) / 1.12); me.berries.scale.set(1 + 0.35 * (1 - room), room, 1 + 0.35 * (1 - room)); }
-    if (P.die > 0.3) burst((P.die - 0.3) * 2.2); else for (const j of ['lever', 'armL', 'armR']) {}
+    if (P.die > 0.3) burst((P.die - 0.3) * 2.2);
     const F = P.F, face = me.face; face.express(F.mood, F.k ?? 1); face.look?.(max(-1, min(1, F.look)), F.up); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
     live.steam = P.steam; live.sizzle = P.sizzle ?? 0; live.dizzy = P.dizzy;
   }
@@ -197,23 +199,24 @@ export function makeActing(me) {
   // Lock, sponge and platen on their way to the floor, each from where it sat.
   const a0 = V(), LIE = { lock: [V(-2.3, 0.2, 3.7), Q(-1.57, 0, 0.7)], sponge: [V(2.4, 0, 3.5), Q(0, 0.5, 0)], platen: [V(-0.35, 0, 3.6), Q(0, 0.3, 0)] };
   function lose() {
-    const s = P.gone; const go = (n, since, time, high, spin) => { if (since < 0) return; const j = J[n]; where(me.root, j, a0, q); const [b, qb] = LIE[n]; const k = toss(v, a0, b, time, high, since); q1.setFromAxisAngle(spin[0], spin[1] * (1 - k)); place(me.root, j, v, q.slerp(qb, k).premultiply(q1)); };
+    const s = P.gone; const go = (n, since, time, high, spin) => { if (since < 0) return; const j = J[n]; where(me.root, j, a0, q); const [b, qb] = LIE[n]; const k = toss(v, a0, b, time, high, since); q1.setFromAxisAngle(spin[0], spin[1] * (1 - k) * (abs(spin[1]) < 6 ? 4 * k : 1)); floorOf.place(n, v, q.slerp(qb, k).premultiply(q1)); };
     go('lock', s - 0.45, 0.62, 2.6, [V(1, 0, 0), 4 * PI]); go('sponge', s - 0.47, 0.75, 2.6, [V(1, 0, 0), -2 * PI]);
     // The platen drops on the tray, slides over the lip and lands on its face, pistons up.
     if (s > 2.35) { const f = s - 2.35, d = clamp01(f / 0.14); J.platen.position.y -= max(0, gap - 0.02) * d * d; if (f > 0.2) go('platen', f - 0.2, 0.42, 0.9, [V(1, 0, 0), 0.9]); }
   }
   // Too much pressure: he flies apart into the toy he is.
-  const p0 = new Map(), bv = V(), bq = new T.Quaternion();
+  const flying = new Set(PIECES.map((p) => p[0])), p0 = new Map(), bv = V(), bq = new T.Quaternion();
   function burst(s) {
+    me.sponge.squash(SPONGE.h);
     p0.clear(); for (const [n] of PIECES) { const at = V(), turn = new T.Quaternion(); where(me.root, J[n], at, turn); p0.set(n, [at, turn]); }
-    PIECES.forEach(([n, to, turn, high], i) => { const [at, tq] = p0.get(n); const k = toss(bv, at, HOMES[n] ??= V(...to), 0.62 + (i % 4) * 0.09, high, s); bq.setFromAxisAngle(u.set(sin(i * 2.4), 0.3, cos(i * 2.4)).normalize(), (1 - k) * 2 * PI * (n === 'base' ? 0 : 1)); place(me.root, J[n], bv, tq.slerp(Q(...turn), k).premultiply(bq)); });
+    PIECES.forEach(([n, to, turn, high], i) => { const [at, tq] = p0.get(n); const k = toss(bv, at, HOMES[n] ??= V(...to), 0.62 + (i % 4) * 0.09, high, s); bq.setFromAxisAngle(u.set(sin(i * 2.4), 0.3, cos(i * 2.4)).normalize(), (1 - k) * 2 * PI * (n === 'base' ? 0 : 1)); floorOf.place(n, bv, tq.slerp(Q(...turn), k).premultiply(bq), flying); });
   }
   // The wave: out of the spout, down to the floor, a crest in front, a torn edge. `age` in seconds since the spout opened.
   const W = me.wave, wp = W.geometry.attributes.position;
   function lay(age) {
-    W.visible = age >= 0 && age < 2.3; if (!W.visible) return; const { across: n, along: m } = W, fly = 1 - exp(-age * 3.6), lip = NOZZLE[2] - 0.05 + P.z, far = max(lip + 0.05, 2.1 + 6.0 * fly), tail = mix(lip, 7.3, ease((age - 0.5) / 0.75)), left = 1 - ease((age - 0.95) / 1.25), high = 0.72 * (0.35 + 0.65 * min(1, age / 0.18)) * exp(-age * 1.5) * left;
+    W.visible = age >= 0 && age < 2.3; if (!W.visible) return; const { across: n, along: m } = W, fly = 1 - exp(-age * 3.6), lip = NOZZLE[2] - 0.05 + P.z, far = max(lip + 0.05, 2.1 + 5.2 * fly), tail = mix(lip, 6.5, ease((age - 0.5) / 0.75)), left = 1 - ease((age - 0.95) / 1.25), high = 0.72 * (0.35 + 0.65 * min(1, age / 0.18)) * exp(-age * 1.5) * left;
     for (let i = 0; i <= n; i++) {
-      const x = (i / n) * 2 - 1, torn = 0.5 * x * x + 0.16 * sin(x * 9 + 1) + 0.09 * sin(x * 21), wide = (z) => 0.68 + 0.36 * max(0, z - 2.1) * (1 - 0.03 * z) , pinch = mix(0.62, 1, left);
+      const x = (i / n) * 2 - 1, torn = 0.5 * x * x + 0.16 * sin(x * 9 + 1) + 0.09 * sin(x * 21), wide = (z) => 0.68 + 0.31 * max(0, z - 2.1) * (1 - 0.03 * z) , pinch = mix(0.62, 1, left);
       for (let j = 0; j <= m; j++) {
         const s = 1 - (1 - j / m) ** 1.7, front = far - torn * min(1, fly * 1.4), z0 = tail + (age > 0.5 ? 1 : 0) * 0.25 * sin(x * 7 + 2) * ease((age - 0.6) / 0.4), z = mix(z0, front, s), d = (1 - s) * (front - z0), y = max(0, 1.64 - (z - lip) * 0.35 - 1.7 * (z - lip) ** 2) * (1 - ease((age - 0.5) / 0.12));
         const edge = Math.sqrt(max(0, 1 - x ** 6)), crest = exp(-((d - 0.34) ** 2) / 0.09) * high * (1 + 0.18 * sin(x * 8 + age * 9)), sheet = (0.06 + 0.035 * sin(z * 5 - age * 18 + x * 3)) * left + 0.012, close = min(1, d / 0.12), curl = 0.24 * crest * (d > 0.05 ? 1 : 0);
@@ -251,7 +254,7 @@ export function makeActing(me) {
       const n = floor(P.tooth + 0.02); if (cue('tooth' + n, n > 0 && P.tooth > 0 && S.phase !== 'recover')) { G.pawl.v += 8; fx?.emit('sparks', { on: J.lock, at: [0.42, 0.3, 0.2], n: 5, speed: 2 }); } for (let i = 1; i < 4; i++) if (i !== n) cues['tooth' + i] = false;
       if (S.phase === 'wind' && S.mode !== 'lob' && P.lever > 0.3 && (drip -= dt) < 0) { drip = 0.05; const sd = Math.random() < 0.5 ? -1 : 1; drops.add(at('sponge', sd * 1.1, 0.25, 0.9 * Math.random() - 0.1), sd * (1 + 2 * Math.random()), 2 * Math.random(), 1.4, 0.05 + 0.05 * Math.random(), 1); }
       if (cue('fire', S.phase === 'strike' && S.mode !== 'lob')) fx?.emit('puff', { on: J.ground, at: [0, 0.3, 2.6], kind: 'steam', n: 5, r: 0.22, speed: 1.6, dir: [0, 0.3, 1] });
-      if (S.phase === 'strike' && S.mode !== 'lob' && P.spout > 0.2 && (drip -= dt) < 0) { drip = 0.022; const x = Math.random() * 2 - 1, fr = 2.2 + 6 * (1 - exp(-P.wave * 3.6)); drops.add(u.set(x * (0.7 + 0.3 * fr), 0.5, fr - 0.3), x * 2, 3 + 3 * Math.random(), 3 + 3 * Math.random(), 0.06 + 0.08 * Math.random(), 1.1); }
+      if (S.phase === 'strike' && S.mode !== 'lob' && P.spout > 0.2 && (drip -= dt) < 0) { drip = 0.022; const x = Math.random() * 2 - 1, fr = 2.2 + 5.2 * (1 - exp(-P.wave * 3.6)); drops.add(u.set(x * (0.7 + 0.24 * fr), 0.5, fr - 0.3), x * 2, 3 + 3 * Math.random(), 1 + 2 * Math.random(), 0.06 + 0.08 * Math.random(), 1.1); }
       if (cue('sproing', S.phase === 'recover' && S.mode !== 'lob' && S.p > 0.15)) { fx?.emit('clink', { on: J.body, at: [0, 3.4, 1.4], dir: [0, 1, 0.3], r: 0.7 }); drops.splash(at('sponge', 0, 0.6, 0), 12, 4, 6, 0.09); G.lever.v += 6; }
       if (cue('shut', S.phase === 'recover' && S.mode !== 'lob' && S.p > 0.793)) { fx?.emit('puff', { on: J.body, at: [0, 2.6, 1.2], kind: 'steam', n: 5, r: 0.16, speed: 1.4 }); drops.splash(at('sponge', 0, 0.4, 0.6), 8, 4, 2, 0.07); G.jaw.v += 1.5; }
       if (S.mode === 'lob' && S.phase === 'strike') { SHOTS.forEach(([h, x, z], i) => { if (cue('shot' + i, S.p > h && S.p < h + 0.1)) fx?.emit('puff', { on: J.body, at: [0, 0.4, 2.6], kind: 'steam', n: 3, r: 0.16, speed: 1.4, dir: [0, 0.4, 1] }); if (cue('land' + i, S.p > h + FLIGHT && S.p < h + FLIGHT + 0.1)) drops.splash(u.set(x, 0.25, z), 16, 5, 5, 0.13); }); if (cue('pop', S.p > 0.88)) drops.splash(at('body', 0, 0.35, 3.0), 9, 2.5, 2.5, 0.06); } else cues.pop = false;
