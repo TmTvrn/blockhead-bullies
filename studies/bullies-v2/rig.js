@@ -7,6 +7,8 @@
 //   dress(..., { like: rig })   a second one of the same kind: same model, same `size`. He shares sheet, paint and geometries with the first and has his own joints, blows and flash.
 //   dress(..., { tears: true })   blows leave bowls, chips and tears in the metal (skin/damage.js): all of studies/crew. Without it the gray dents of the owner's approved page.
 //     Dispose the shared things only when the last of them goes.
+//   dress(..., { whole: true })   keeps every map apart and fine, for the map viewer and for comparing: 49 MB at size 1024 instead of 17 (20 once he was hit)
+//   dress(..., { blows: 768 })    how fine the picture of his blows is. 512 is a little soft when the camera stands right before a fresh tear; 768 costs 3.3 MB more, 1024 8 MB more, each only once he was hit
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { unfolding } from '../hero-v2/skin/unfold.js';
@@ -27,7 +29,7 @@ export function dress(renderer, name, nodes, parts, o = {}) {
   const mine = (queue.get(renderer) ?? Promise.resolve()).then(run); queue.set(renderer, mine.catch(() => {})); return mine;
 }
 // The work itself, as a generator: it stops wherever it can be left for a while. The renderer is then as it was.
-export function* dressing(renderer, name, nodes, parts, { size = 2048, scars = [], wear = 1, rays = 48, anisotropy, extra, like, tears = false } = {}) {
+export function* dressing(renderer, name, nodes, parts, { size = 2048, scars = [], wear = 1, rays = 48, anisotropy, extra, like, tears = false, whole = false, blows = Math.max(512, size / 2) } = {}) {
   const t0 = performance.now(), log = {}, root = new T.Group(), joints = {}, names = nodes.map((n) => n.name), sets = new Map(), own = [];
   root.name = name;
   for (const n of nodes) { const g = (joints[n.name] = new T.Group()); g.name = n.name; g.position.set(...n.at); if (n.turn) g.rotation.set(...n.turn); (n.parent ? joints[n.parent] : root).add(g); }
@@ -56,9 +58,9 @@ export function* dressing(renderer, name, nodes, parts, { size = 2048, scars = [
     if (like) { const m = like.meshes[i]; s.shady = m.userData.shady; return { geometry: m.geometry, s }; }
     const list = flat.map((f, i) => (f.s === s ? geometries[i] : null)).filter(Boolean), g = list.length > 1 ? mergeGeometries(list) : list[0];
     g.deleteAttribute('shade'); s.shady = flat.reduce((n, f, i) => (f.s === s && !tiny(f.p) ? n + geometries[i].index.count : n), 0);
-    return { geometry: g, rest: joints[s.joint].matrixWorld.clone(), group: nodes.find((n) => n.name === s.joint).shade ?? s.joint, s };
+    return { geometry: g, rest: joints[s.joint].matrixWorld.clone(), group: nodes.find((n) => n.name === s.joint).shade ?? s.joint, metal: s.metal, s };
   });
-  yield; const maps = like?.maps ?? (yield* baking(renderer, toys, { size, texels, scars, wear, rays, anisotropy })); yield; const damage = (tears ? makeTears : makeDamage)(renderer, toys.map((t) => t.geometry), toys.map((t) => t.s.joint), 1024), paint = makeMaterials(maps, damage, extra);
+  yield; const maps = like?.maps ?? (yield* baking(renderer, toys, { size, texels, scars, wear, rays, anisotropy, whole })); yield; const damage = (tears ? makeTears : makeDamage)(renderer, toys.map((t) => t.geometry), toys.map((t) => t.s.joint), maps.whole ? 1024 : blows, !maps.whole), paint = makeMaterials(maps, damage, extra);
   log.bake = performance.now() - t0;
   const meshes = toys.map((t, i) => {
     const m = new T.Mesh(t.geometry, t.s.metal ? paint.metal : paint.shell); m.name = `${t.s.joint}-${t.s.metal ? 'metal' : 'shell'}`; m.castShadow = m.receiveShadow = true; m.userData.toy = i; m.userData.shady = t.s.shady;

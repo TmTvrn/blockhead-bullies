@@ -65,7 +65,9 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
     const v = { src, gain, pan, worth, end: loop ? Infinity : at + b.duration / p, name, over: false, g: 0 }; voices.push(v); return v;
   }
   function play(name, x = 0, y = 1, z = 0, loud = 1, pitch = 1, wait = 0) {
-    if (!MIX[name]) return console.warn('noise: there is none called ' + name); if (hidden() || (!N.log && (!wanted || !desk))) return; if (clock - (last.get(name) ?? -9) < 0.03 && !wait) return; if (!wait) last.set(name, clock); const g = loud * far(x, y, z); if (g * MIX[name][0] < 0.02) return;
+    if (!MIX[name]) return console.warn('noise: there is none called ' + name); if (hidden() || (!N.log && (!wanted || !desk))) return; if (clock - (last.get(name) ?? -9) < 0.03 && !wait) return; if (!wait) last.set(name, clock); const g = loud * far(x, y, z), e = who; if (g * MIX[name][0] < 0.02) return;
+    // Too many small noises at once are only a din: each of his costs a coin, and he earns seven a second. The big ones are free.
+    if (e && MIX[name][1] < 4) { if (e.purse < 1) return; e.purse--; }
     const p = max(0.4, min(2.2, pitch * (0.95 + 0.1 * random()))); N.log?.(name, g, p, x, y, z, wait); if (wanted && desk) start(name, g, p, x, y, z, wait, false);
   }
 
@@ -83,7 +85,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   function watch(b) {
     if (ears.some((e) => e.b === b)) return N; const { me } = b, J = me.joints, line = LINES[b.id] ?? none, tally = {}, h = card(b); let s = 7; for (const c of b.id) s = (s * 31 + c.charCodeAt(0)) % 997;
     for (const p of me.parts ?? []) { const t = (tally[p.node] ??= {}), k = p.kind ?? 'dark'; t[k] = (t[k] ?? 0) + 1; }
-    const stuff = (n) => line.of?.[n] ?? SKIN[Object.entries(tally[n] ?? { steel: 1 }).sort((a, c) => c[1] - a[1])[0][0]] ?? 'knock', names = Object.keys(J), e = { b, line, p: (2.9 / max(1.2, min(6, h))) ** 0.55 * (0.96 + 0.08 * (s / 997)), quiet: 9, stamped: 9, puffed: 9, struck: 9, stopped: 9, ticked: 9, step: '', age: 0, todo: [], beds: new Map(), mood: '', fresh: true };
+    const stuff = (n) => line.of?.[n] ?? SKIN[Object.entries(tally[n] ?? { steel: 1 }).sort((a, c) => c[1] - a[1])[0][0]] ?? 'knock', names = Object.keys(J), e = { b, line, p: (2.9 / max(1.2, min(6, h))) ** 0.55 * (0.96 + 0.08 * (s / 997)), quiet: 9, stamped: 9, puffed: 9, struck: 9, stopped: 9, ticked: 9, step: '', age: 0, purse: 4, todo: [], beds: new Map(), mood: '', fresh: true };
     e.feet = names.filter((n) => FOOT.test(n) && !/\d.*_|pal/.test(n)).map((n) => ({ j: J[n], y: 0, low: 0, fall: 0, up: false, rise: 0 })); if (line.feet) e.feet = line.feet.map((n) => ({ j: J[n], y: 0, low: 0, fall: 0, up: false, rise: 0 }));
     // Springs that follow by themselves, guests, and what only turns along are left out by name.
     e.parts = names.filter((n) => !STILL.test(n) && !(line.not?.test(n))).map((n) => ({ n, j: J[n], q: [0, 0, 0, 1], x: 0, y: 0, z: 0, w: 0, v: 0, turn: 0, stuff: stuff(n), ratchet: (line.turns ?? TURNS).test(n) ? 1 : WHEEL.test(n) ? 2 : 0 }));
@@ -98,9 +100,10 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
     if (!wanted || !desk) return; if (!v) { if (g < 0.02) return; v = start(name, k, e.p * (0.9 + 0.2 * k), x, y, z, 0, true); if (!v) return; e.beds.set(name, v); }
     if (abs(g - v.g) > 0.01 + 0.05 * v.g) { v.g = g; v.gain.gain.setTargetAtTime(g, ac.currentTime, 0.03); v.src.playbackRate.setTargetAtTime(e.p * (0.85 + 0.3 * min(1, k)), ac.currentTime, 0.05); if (v.pan.pan) v.pan.pan.value = side(x, y, z); } if (g < 0.01) { v.rest = (v.rest ?? 0) + 1; if (v.rest > 20) { stop(v, 0.06); e.beds.delete(name); } } else v.rest = 0;
   }
-  const LAUGH = [[0, 1, 1.12], [0.17, 0.9, 1.05], [0.32, 1, 1], [0.46, 0.85, 0.95], [0.62, 0.7, 0.9], [1.02, 0.8, 1.1], [1.17, 0.8, 1.02], [1.34, 0.6, 0.92]];
+  // While he laughs or shakes with fright, that is the joke; nothing else of his knocks.
+  const BUSY = /laugh|panic|gasp/, LAUGH = [[0, 1, 1.12], [0.17, 0.9, 1.05], [0.32, 1, 1], [0.46, 0.85, 0.95], [0.62, 0.7, 0.9], [1.02, 0.8, 1.1], [1.17, 0.8, 1.02], [1.34, 0.6, 0.92]];
   function listen(e, dt) {
-    const { b, line, p } = e, { me, state: S } = b, root = me.root.matrixWorld.elements, X = root[12], Y = root[13], Z = root[14]; e.quiet += dt; e.stamped += dt; e.puffed += dt; e.struck += dt; e.stopped += dt; e.ticked += dt; e.age += dt;
+    const { b, line, p } = e, { me, state: S } = b, root = me.root.matrixWorld.elements, X = root[12], Y = root[13], Z = root[14]; e.quiet += dt; e.stamped += dt; e.puffed += dt; e.struck += dt; e.stopped += dt; e.ticked += dt; e.age += dt; e.purse = min(4, e.purse + dt * 7);
     // Beds
     for (const s of e.sockets) s.k = 0; for (let i = 0; i < e.sockets.length; i++) { const s = e.sockets[i], x = me.live?.[s.live], k = max(0, min(1, (typeof x === 'object' && x ? x[s.i] : x) ?? 0)); let t = s; for (let j = 0; j < i; j++) if (e.sockets[j].bed === s.bed) { t = e.sockets[j]; break; } if (k > t.k) { t.k = k; t.from = s.j; } }
     for (let i = 0; i < e.sockets.length; i++) { const s = e.sockets[i]; if (s.k > 0.03 || e.beds.has(s.bed)) { let twin = false; for (let j = 0; j < i; j++) if (e.sockets[j].bed === s.bed) twin = true; if (!twin) { const m = (s.from ?? s.j).matrixWorld.elements; bed(e, s.bed, s.k, m[12], m[13], m[14]); } } }
@@ -121,11 +124,11 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
     // Keys that tick, and whatever stops dead
     let best = 0, who_ = null, rolled = 0; for (const a of e.parts) {
       const q = a.j.quaternion, o = a.j.position, d = min(1, abs(q._x * a.q[0] + q._y * a.q[1] + q._z * a.q[2] + q._w * a.q[3])), w = e.fresh ? 0 : (2.828 * sqrt(1 - d)) / dt, v = e.fresh ? 0 : hypot(o.x - a.x, o.y - a.y, o.z - a.z) / dt; a.q[0] = q._x; a.q[1] = q._y; a.q[2] = q._z; a.q[3] = q._w; a.x = o.x; a.y = o.y; a.z = o.z;
-      if (a.ratchet && w > 0.15 && w < 90) { if (a.ratchet === 2) rolled = max(rolled, w); else if ((a.turn += w * dt) > 0.5) { a.turn = 0; if (e.ticked > 0.05) { e.ticked = 0; const m = a.j.matrixWorld.elements; play(line.tick ?? (calm ? 'tick' : 'tock'), m[12], m[13], m[14], calm ? 0.45 : min(1.2, 0.6 + w * 0.05), p); } } }
+      if (a.ratchet && w > 0.15 && w < 90) { if (a.ratchet === 2) rolled = max(rolled, w); else if ((a.turn += w * dt) > 0.5) { a.turn = 0; if (e.ticked > 0.05 && e.purse > 1.6) { e.ticked = 0; const m = a.j.matrixWorld.elements; play(line.tick ?? (calm ? 'tick' : 'tock'), m[12], m[13], m[14], calm ? 0.45 : min(1.2, 0.6 + w * 0.05), p); } } }
       if (a.w > 6 && a.w < 80 && w < a.w * 0.3 && a.w / 15 > best && !a.ratchet) { best = a.w / 15; who_ = a; } if (a.v > 2.2 && a.v < 40 && v < a.v * 0.25 && a.v / 5 > best) { best = a.v / 5; who_ = a; } a.w = w > a.w ? w : max(w, w < a.w * 0.3 ? w : a.w * 0.7); a.v = v > a.v ? v : max(v, v < a.v * 0.25 ? v : a.v * 0.7);
     }
-    if (rolled > 0.8) { e.roll = (e.roll ?? 0) + rolled * dt; if (e.roll > 0.75) { e.roll = 0; if (e.ticked > 0.07) { e.ticked = 0; play(line.tread ?? 'grit', X, Y + 0.2, Z, min(1, 0.4 + rolled * 0.06), p); } } }
-    if (who_ && best > 0.45 && e.stopped > 0.1 && e.quiet > 0.05 && me.root.visible) { e.stopped = 0; const m = who_.j.matrixWorld.elements; for (const s of read(line.stop ?? who_.stuff)) play(s.name, m[12], m[13], m[14], s.g * min(1, 0.35 + 0.4 * best) * (calm ? 0.6 : 1), s.p * p, s.t); }
+    if (rolled > 0.8) { e.roll = (e.roll ?? 0) + rolled * dt; if (e.roll > 0.75) { e.roll = 0; if (e.ticked > 0.07 && e.purse > 1.6) { e.ticked = 0; play(line.tread ?? 'grit', X, Y + 0.2, Z, min(1, 0.4 + rolled * 0.06), p); } } }
+    if (who_ && best > 0.45 && e.stopped > 0.1 && e.quiet > 0.06 && e.purse > 1 && !BUSY.test(S.phase) && me.root.visible) { e.stopped = 0; const m = who_.j.matrixWorld.elements; for (const s of read(line.stop ?? who_.stuff)) play(s.name, m[12], m[13], m[14], s.g * min(1, 0.35 + 0.4 * best) * (calm ? 0.6 : 1), s.p * p, s.t); }
     // A face that changes while he stands about
     const mood = me.face?.mood ?? ''; if (mood !== e.mood) { if (e.mood && S.phase !== 'laugh' && e.quiet > 0.2) { if (mood === 'haha' || mood === 'chuckle') { const u = read(line.laugh ?? 'creak')[0]; for (let i = 0; i < 3; i++) play(u.name, X, Y + 1, Z, 0.7 * u.g, u.p * p * (1.1 - 0.06 * i), i * 0.16 + 0.001); } else if (mood === 'shock' && S.phase !== 'gasp') play(read(line.gasp ?? 'creakup')[0].name, X, Y + 1, Z, 0.7, p * 1.1); else if (mood === 'wink') play('tick', X, Y + 1, Z, 0.8, p); } e.mood = mood; }
     e.fresh = false;
@@ -133,7 +136,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   function tick(dt, cam, close = 7) {
     if (hidden() || (!N.log && (!wanted || !desk))) { for (const e of ears) e.fresh = true; return; } clock += dt; mute -= dt; near = close; camera = cam ?? null; if (camera) { const m = camera.matrixWorld.elements; lx = m[12]; ly = m[13]; lz = m[14]; rx = m[0]; ry = m[1]; rz = m[2]; }
     if (stage) for (const f of stage.foes ?? []) if (f.body && !ears.some((e) => e.foe === f)) { watch(f.body); ears.at(-1).foe = f; }
-    for (let i = ears.length - 1; i >= 0; i--) { const e = ears[i], { b } = e, f = e.foe; if (f && !stage.foes.includes(f)) { forget(b); continue; } if (b.gone || b.down || f?.dead || !b.me.root.visible) { for (const v of e.beds.values()) if (!v.over && ac) stop(v, 0.05); e.beds.clear(); e.fresh = true; continue; } listen(e, dt); }
+    for (let i = ears.length - 1; i >= 0; i--) { const e = ears[i], { b } = e, f = e.foe; if (f && !stage.foes.includes(f)) { forget(b); continue; } if (b.gone || b.down || f?.dead || !b.me.root.visible) { for (const v of e.beds.values()) if (!v.over && ac) stop(v, 0.05); e.beds.clear(); e.fresh = true; continue; } who = e; listen(e, dt); who = null; }
   }
 
   // ---- the hero's blows

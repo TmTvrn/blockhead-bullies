@@ -9,6 +9,7 @@ import { TEARS } from './damage.js';
 const kept = new WeakSet(), keep = (renderer) => renderer?.info && setTimeout(() => { for (const p of renderer.info.programs ?? []) if (/bully2/.test(p.cacheKey) && p.usedTimes > 0 && !kept.has(p)) { kept.add(p); p.usedTimes++; } });
 // `extra` = { head, glow, uniforms }: GLSL that adds light of its own, like the horn's on the back of his head.
 export function makeMaterials(maps, damage, extra = {}) {
+  const whole = maps.whole ?? true; // false: PACKED, see bake.js
   const tears = !!damage?.tears; // the crew's way of being hurt, see damage.js
   const shared = { tOrm: { value: maps.orm }, tSky: { value: maps.sky }, tBrush: { value: maps.brush }, uDmg: { value: damage?.texture ?? null }, uHurt: { value: 0 }, uTexel: { value: maps.texels / maps.size }, uFlash: { value: 0 }, uShow: { value: 0 }, tRelief: { value: maps.relief }, uFine: { value: 2 } };
   // Nothing about blows is asked until the first one lands.
@@ -24,9 +25,10 @@ export function makeMaterials(maps, damage, extra = {}) {
         `)
         .replace('#include <displacementmap_vertex>', '#include <displacementmap_vertex>\nif(uHurt>0.)transformed-=objectNormal*textureLod(uDmg,uv,2.).r*.05;');
       s.fragmentShader = `${glove ? '#define GLOVE\nvarying vec4 vFist;\n' : ''}varying vec3 vAxis;uniform mat3 normalMatrix;uniform int uShow;uniform sampler2D tRelief;uniform sampler2D tOrm,tSky,tBrush,uDmg;uniform float uHurt,uTexel,uFlash,uFine;varying float vNode;varying vec3 vAt;varying vec3 vOut;vec4 gOrm,gSky,gHurt=vec4(0.),gNor;float gCoat,gDull,gBrush;vec3 gBent;
+        #define WORN ${whole ? 'texture2D(tRelief,vMapUv).b' : '(gNor.a*.57-.3001)'}
         ${m.userData.head ?? ''}
 ${tears ? TEARS.head : ''}${live.head}\n` + s.fragmentShader
-        .replace('#include <map_fragment>', `gOrm=texture2D(tOrm,vMapUv);gSky=texture2D(tSky,vMapUv);vec4 c0=texture2D(map,vMapUv);gCoat=c0.a;gNor=texture2D(normalMap,vMapUv);gDull=gNor.a;if(uHurt>0.)gHurt=texture2D(uDmg,vMapUv);${metal ? 'gBrush=texture2D(tBrush,vMapUv).b;' : ''}
+        .replace('#include <map_fragment>', `gOrm=texture2D(tOrm,vMapUv);gSky=texture2D(tSky,vMapUv);vec4 c0=texture2D(map,vMapUv);gCoat=c0.a;gNor=texture2D(normalMap,vMapUv);${whole ? 'gDull=gNor.a;' : 'gDull=gNor.b;gBrush=gNor.a;{vec2 q=gNor.xy*2.-1.;gNor.b=sqrt(max(0.,1.-dot(q,q)))*.5+.5;}gSky=vec4(gSky.rgb*2.-1.,gOrm.a);'}if(uHurt>0.)gHurt=texture2D(uDmg,vMapUv);${metal && whole ? 'gBrush=texture2D(tBrush,vMapUv).b;' : ''}
           ${m.userData.cut ?? ''}
           float what=gOrm.r*${KINDS.length - 1}.;bool painted=what<3.5;
           if(uFine>.5){${live.paint}
@@ -38,7 +40,7 @@ ${tears ? TEARS.head : ''}${live.head}\n` + s.fragmentShader
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gOrm.g;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gOrm.b;')
         .replace('#include <normal_fragment_maps>', `vec3 mapN=gNor.xyz*2.-1.;
-          if(uHurt>0.){vec2 e=vec2(1./1024.,0.);
+          if(uHurt>0.){vec2 e=vec2(1./float(textureSize(uDmg,0).x),0.);
             #define HIGH(o) ${tears ? 'hurtHigh(texture2D(uDmg,vMapUv+o))' : 'dot(texture2D(uDmg,vMapUv+o).rgb,vec3(-.13,-.006,-.007))'}
             vec2 g=vec2(HIGH(e.xy)-HIGH(-e.xy),HIGH(e.yx)-HIGH(-e.yx))/(2.*e.x)*uTexel;mapN=normalize(mapN-vec3(g*uHurt,0.));}
           normal=normalize(tbn*mapN);
@@ -61,11 +63,11 @@ ${tears ? TEARS.head : ''}${live.head}\n` + s.fragmentShader
           totalEmissiveRadiance+=uFlash*vec3(1.,.55,.7);`)
         // The map viewer: each map as it lies on him.
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-          if(uShow>0){vec3 v=vec3(0.),b=texture2D(tBrush,vMapUv).rgb;if(uShow==1)v=sRGBTransferOETF(vec4(c0.rgb,1.)).rgb;else if(uShow==2)v=texture2D(normalMap,vMapUv).rgb;else if(uShow==3)v=vec3(.5+texture2D(tRelief,vMapUv).r*42.);
+          if(uShow>0){vec3 v=vec3(0.),b=${whole ? 'texture2D(tBrush,vMapUv).rgb' : 'vec3(.5,.5,gBrush)'};if(uShow==1)v=sRGBTransferOETF(vec4(c0.rgb,1.)).rgb;else if(uShow==2)v=gNor.rgb;else if(uShow==3)v=vec3(.5+texture2D(tRelief,vMapUv).r*42.);
             else if(uShow==4)v=vec3(gOrm.g);else if(uShow==5)v=vec3(gOrm.b);else if(uShow==6)v=vec3(gCoat);else if(uShow==7)v=vec3(gDull);else if(uShow==8)v=${metal ? 'mix(vec3(.12),vec3(b.xy,.6),b.z)' : 'vec3(.12)'};
             else if(uShow==9)v=vec3(gSky.a);else if(uShow==10)v=normalize(gSky.rgb+1e-4)*.5+.5;else if(uShow==11)v=vec3(.12)+gHurt.rgb;else if(uShow==12)v=.55+.45*cos(6.2832*(gOrm.r*2.3+vec3(0.,.33,.67)));gl_FragColor=vec4(v,1.);}`);
     };
-    m.customProgramCacheKey = () => `bully2${metal}${!!glove}${m.userData.key ?? ''}${tears ? 'tears' : ''}`;
+    m.customProgramCacheKey = () => `bully2${metal}${!!glove}${m.userData.key ?? ''}${tears ? 'tears' : ''}${whole ? '' : 'packed'}`;
     return m;
   };
   return { shell: make(false), metal: make(true), shared, make };
