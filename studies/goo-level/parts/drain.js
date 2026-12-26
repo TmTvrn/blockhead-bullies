@@ -65,6 +65,7 @@ export default function (k) {
   k.solid('hidden', [P.x, P.y - 2.6, P.z], k.disc(P.r, 24), 2); // the bottom of the moat
   k.on('guzzler', () => { for (const t of taps) t.on = false; moat.to(P.y - 3.4, 4); L.later(3.6, () => { lost.jar = false; }); }); for (let i = 0; i < 9; i++) { const a = -2.4 + i * 0.6; k.gem(P.x + sin(a) * 11.4, P.y - 2.6, P.z + cos(a) * 11.4).moat = true; }
   // Down for good in here: he wakes up in here, on the soft thing, and nobody has healed in the meantime.
-  let inside = false; k.on('dead', () => { inside = boss.inPit; }); k.on('restart', () => { if (!inside) return; inside = false; const h = S().hero; Object.assign(h, { x: X + 3, y: P.y, z: Z + 1, yaw: PI }); Object.assign(h.safe, { x: h.x, y: h.y, z: h.z, yaw: PI }); L.camera.find(h); });
+  let inside = false; k.thing({ at: { x: P.x, z: P.z }, always: true, tick() { const h = S().hero, o = h.safe; if (h.state !== 'fall' && h.state !== 'dead') inside = boss.inPit; if (boss.inPit && h.state === 'ground' && (o.y > P.y + 6 || hypot(o.x - P.x, o.z - P.z) > P.floor)) Object.assign(o, { x: X + 3, y: P.y, z: Z + 1, yaw: PI }); } }); // into the moat costs a breath, not the way down
+  k.on('restart', () => { if (!inside) return; inside = false; const h = S().hero; Object.assign(h, { x: X + 3, y: P.y, z: Z + 1, yaw: PI }); Object.assign(h.safe, { x: h.x, y: h.y, z: h.z, yaw: PI }); L.camera.find(h); });
   void cos;
 }
