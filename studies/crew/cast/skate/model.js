@@ -9,7 +9,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { calm } from './moves.js';
+import { rub } from './marks.js';
 const { PI, sin, cos, floor } = Math, SIDE = [0, -PI / 2, 0];
 export const BODY = [0, 3.15, 0], NECK = [0, 3.15, 0.12], HIP = [1.3, 2.46, -0.1], ANKLE = 0.92, THIGH = 1.25, SHIN = 1.2, SHOULDER = [0.94, 3.5, -1.28], ARM = 1.0, BALL = 1.62;
 
@@ -70,10 +70,10 @@ export function makeModel() {
   for (const n of ['A', 'B']) { W['lamp' + n] = [0, 0, 0]; node('lamp' + n, 'ground'); const p = own('lamp' + n, new T.Mesh(post, wear), 'lamp post'), g = own('lamp' + n, new T.Mesh(new T.SphereGeometry(0.29, 14, 9).translate(0, 2.36, 0), new T.MeshStandardMaterial({ color: '#4a4538', roughness: 0.3, emissive: '#ffc845', emissiveIntensity: 0 })), 'bulb', false); p.visible = g.visible = false; lamps.push(p); bulbs.push(g); }
 
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)), mine = [
-    m('scrape', 'head', [-0.6, 2.32, 1.56], [0.0, 2.38, 1.56], 0.05, 0.8), m('dent', 'head', [0.7, 3.95, 1.56], null, 0.18, 0.7), m('cut', 'head', [0.8, 2.6, 1.56], [1.05, 2.9, 1.56], 0.013, 0.8), m('knock', 'head', [1.0, 4.35, 1.3], [1.4, 3.95, 1.3], 0.16, 0.9, [1.2, 4.15, 1.3]),
-    m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8), m('dent', 'head', [-1.4, 3.4, 0.8], null, 0.22, 0.8), m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9), m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9)];
+    m('cut', 'head', [0.8, 2.6, 1.56], [1.05, 2.9, 1.56], 0.013, 0.8), m('knock', 'head', [1.0, 4.35, 1.3], [1.4, 3.95, 1.3], 0.16, 0.9, [1.2, 4.15, 1.3]),
+    m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8), m('dent', 'head', [-1.4, 3.3, 0.75], null, 0.34, 0.9), mark('knock', nodes, 'head', [-1.05, -1.17, 1.15], [1.05, -1.17, 1.15], 0.26, 0.95, [0.1, -1.18, 1.18]), mark('knock', nodes, 'body', [-1.0, -0.9, -1.8], [1.0, -0.9, -1.8], 0.26, 0.9, [1.2, -0.6, -1.0]), m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9), m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9)];
   function X(s) { return s * HIP[0]; }
-  const worn = wearOf(nodes, parts.filter((p) => ['body', 'head', 'face plate', 'thigh', 'shin', 'shoe', 'arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); calm(parts, ['blue', 'red'], 0.84); calm(parts, ['yellow'], 0.92);
+  const worn = wearOf(nodes, parts.filter((p) => ['body', 'head', 'face plate', 'thigh', 'shin', 'shoe', 'arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); rub(parts);
   for (const p of parts) if (['bolt'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, bolt, lamps, bulbs,
     mounts: ['L', 'R'].map((n) => ({ node: 'coil' + n, at: [0, -0.07, 0], r: 0.5 })), core: { node: 'head', at: local('head', [0, 3.15, 1.56]), r: 1.2 }, marks: [...mine, ...worn], sockets: [

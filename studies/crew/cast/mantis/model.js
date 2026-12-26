@@ -8,6 +8,7 @@ import { screw, bolt, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass } from '../../kit/stuff.js';
 import { marks } from './marks.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { sin, cos, max, min, sqrt, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Bottom of the block when he stands; its height; shoulders in the block's frame; arm bones; hips; leg bones; ankle; tip of a blade.
 export const MID = 2.75, HIGH = 3.6, ARM = [1.9, 2.0, 0.1], UP = 1.5, FORE = 1.55, HIP = [0.72, -0.42], THIGH = 1.25, SHIN = 1.25, ANKLE = 0.5, TIP = [0, 2.72, 1.62];
@@ -17,7 +18,7 @@ export function makeModel() {
   const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'hip', parent: 'all', at: [0, MID, 0], turn: [0, -0.6, 0] }, { name: 'body', parent: 'all', at: [0, MID, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   body(b, nodes, parts, take); both.forEach((s, i) => { arm(b, nodes, parts, take, s, i); leg(b, nodes, parts, take, s, i); });
   const face = makeFace('bomb', { node: 'body', size: 1.98, y: 2.28, z: 1.2 }); parts.push(...face.parts);
-  for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
+  melon(nodes, parts); for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
   return { nodes, parts, face, marks: marks(nodes, parts), core: { node: 'body', at: [0, 2.28, 1.2], r: 1.05 }, mounts: [0, 1].map((i) => ({ node: 'blade' + i, at: [0, 0, 0], r: 0.45 })),
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.3, 0], r: 1.5, size: 0.4 } }] };
 }
@@ -57,4 +58,15 @@ function leg(b, nodes, parts, take, s, i) {
   b.plate([[-0.62, -0.72], [0.62, -0.72], [0.62, 0.74], [0.44, 1.18], [-0.44, 1.18], [-0.62, 0.74]].map(([x, z]) => [x, -z]), Y(0), Y(0.14), { at: at(0, 0, 0, ZX, 0, 0), bevel: 0.03 }); take(n('foot'), 'black', 'sole');
   b.block([...plan(0.59, -0.69, 0.7, 1.12, 0.12), ...plan(0.57, -0.66, 0.66, 1.05, 0.36), ...plan(0.42, -0.48, 0.24, 0.42, 0.66, 0.85)], { bevel: 0.055 }); take(n('foot'), 'blue', 'boot');
   b.block(both.flatMap((e) => [[e * 0.44, Y(0.13), 1.18], [e * 0.44, Y(0.42), 1.13], [e * 0.38, Y(0.55), 0.78], [e * 0.55, Y(0.13), 0.94]]), { bevel: 0.04 }); take(n('foot'), 'blue', 'toe cap');
+}
+
+// Only while he helps: a melon on a stump, in three pieces that fit together, and a plate for the guest. Cut faces look along x.
+function melon(nodes, parts) {
+  const R = 0.92, GREEN = '#2c9a1c', DARK = '#12601a', PALE = '#d9efb0', RED = '#f0402f', SEED = '#1a1210', col = new T.Color(), own = (name, l) => { nodes.push({ name, parent: 'all', at: [0, 0, 0] }); const m = new T.Mesh(mergeGeometries(l.map((g) => (g.index ? g.toNonIndexed() : g))), skin); m.name = name; m.castShadow = m.receiveShadow = true; m.userData.stays = true; parts.push({ node: name, name, mesh: m }); };
+  const skin = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.3 }), tint = (g, f) => { g.deleteAttribute('uv'); const P = g.attributes.position, a = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) col.set(f(P.getX(i), P.getY(i), P.getZ(i))).toArray(a, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };
+  const rad = (x) => R * sqrt(max(0, 1 - (x / 1.12) ** 2)), piece = (x0, x1) => { const l = [], n = 8, out = []; for (let i = 0; i <= n; i++) { const x = x0 + ((x1 - x0) * i) / n; l.push(new T.Vector2(max(0.0001, rad(x)), -x)); } const turn = (g) => g.rotateZ(PI / 2); // lathe about y, then y goes to -x
+    out.push(tint(turn(new T.LatheGeometry(l.reverse(), 32)).toNonIndexed(), (x, y, z) => (Math.floor(((Math.atan2(z, y) / PI + 1) * 16 + 0.01) / 1) % 4 === 0 ? DARK : GREEN))); for (const [x, e] of [[x0, -1], [x1, 1]]) { const r = rad(x); if (r < 0.05) continue; const face = (r0, r1, c) => out.push(tint(new T.RingGeometry(r0, r1, 32, 1).rotateY((e * PI) / 2).translate(x, 0, 0), () => c)); face(0, r * 0.84, RED); face(r * 0.84, r, PALE); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; out.push(tint(new T.OctahedronGeometry(0.06).scale(0.4, 1, 0.6).rotateX(a).translate(x, r * 0.52 * cos(a), r * 0.52 * sin(a)), () => SEED)); } } return out; };
+  own('rest', piece(-1.11, -0.17)); own('slice', piece(-0.16, 0.16)); own('cap', piece(0.17, 1.11));
+  own('stump', [tint(new T.CylinderGeometry(0.72, 0.8, 1.2, 14).translate(0, 0.6, 0), () => '#8a5a2c'), tint(new T.CylinderGeometry(0.62, 0.62, 0.03, 14).translate(0, 1.21, 0), () => '#e0b878')]);
+  own('plate', [tint(new T.CylinderGeometry(1.1, 0.75, 0.1, 24).translate(0, 0.06, 0), () => '#f3e6c4')]);
 }

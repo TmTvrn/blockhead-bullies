@@ -9,5 +9,5 @@ export function marks(nodes, parts) {
     m('dent', 'bell', [1.65, -1.1, 0.4], null, 0.32, 0.9), m('scrape', 'bell', [-0.5, -1.7, 1.66], [0.2, -1.8, 1.66], 0.1, 0.8), m('scuff', 'bell', [0.5, -0.8, 1.65], [0.9, -1.0, 1.65], 0.1, 0.7), m('scrape', 'bell', [-1.66, -1.3, -0.5], [-1.66, -1.6, 0.3], 0.1, 0.8),
     m('scrape', 'mallet', [0.6, 0.3, 1.55], [0.4, -0.2, 1.75], 0.1, 0.8), m('dent', 'mallet', [-0.5, 0.2, 1.65], null, 0.24, 0.8), m('scrape', 'body', [-1.45, 1.4, -0.3], [-1.45, 1.9, 0.4], 0.1, 0.8), m('dent', 'body', [-0.6, 2.5, -1.15], null, 0.24, 0.8), m('drip', 'body', [0.65, 0.7, -1.15], [0.65, 0.3, -1.15], 0.03, 0.6), m('knock', 'bootR', [-0.35, 0.36, 0.95], [0.35, 0.36, 0.95], 0.1, 0.75),
   ];
-  return [...mine, ...wearOf(nodes, parts.filter((p) => !p.mesh && !KEPT.has(p.name)), { room: Math.min(20, 96 - mine.length), amount: 0.5 })];
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !p.mesh && !KEPT.has(p.name)), { room: Math.min(20, 96 - mine.length), amount: 0.75 })];
 }

@@ -1,3 +1,4 @@
+// `bright: true` on a part of kind `steel` = polished steel (kind 4.25): the same scratches, nicks and dents, but its flat faces stay light in a dark room, for big blades that must be read from afar.
 // The bare half: turned steel and ground blade steel (`steel`), zinc screws (`chrome`), old brass (`brass`).
 // Uses touches(), bundle() and flakes() of enamel.js. Parts taken with `axis` are turned: rings around it. Others were ground flat, one way.
 export const METAL = `
@@ -17,13 +18,16 @@ Skin metals(Skin k,vec3 p,vec3 n,vec3 q,vec3 axis,float kind,float node,float se
   vec3 K=flakes3(q,vec3(7.,19.,1.),vec3((.05+.30*rim)*uWear,(.05+.30*rim)*uWear,0.),vec3(5.,12.,1.));float nick=max(K.x,K.y*.7)+(S.at[6]-.5)*.30;float hit=smoothstep(.10,.34,nick),lip=smoothstep(-.22,.06,nick)*(1.-hit);
   vec4 B=bundles(q,n,vec4(1.9,4.1,6.,1.),vec4(.035,.07,.08,.1),vec4(.6,.5,.85,0.));float hair=clamp(B.x+B.y*.8,0.,1.)*uWear;
   if(kind<4.5){
+    bool bright=kind>4.1;
     float deep=smoothstep(.70,.86,S.at[3])*smoothstep(.35,.6,S.at[4]);
     float satin=1.-roll;
     k.col=(turned?mix(vec3(.455,.440,.425),vec3(.545,.530,.515),cloud):mix(vec3(.390,.385,.385),vec3(.500,.490,.480),cloud))*(1.+.26*(line-.5)*satin)*(.86+.22*low);
     k.rough=mix(.24,(turned?.325:.355)+(line-.5)*.17+(fine-.5)*.09,satin);k.brush=mix(.20,.56,satin);k.high=(line-.5)*.0013*satin-deep*.0013*satin+(S.at[7]-.5)*.0016;k.rough+=deep*.10*satin;k.col*=1.-.22*deep*satin;
     // Flat ground faces: coarser lines from the stone, right across the cutting edge.
     float stone=turned?smoothstep(1.,.2,bend)*(1.-.4*rim):0.;k.col*=1.+stone*(S.at[1]-.5)*.5;k.rough+=stone*(.05+(line-.5)*.35);k.col*=1.+stone*(line-.5)*1.1;k.high+=stone*(line-.5)*.0040;k.col=mix(k.col,vec3(.82,.80,.78),rim*.55*step(.5,stone+rim*(turned?1.:0.)));
-    if(!turned){ // blades: a dark skin of old oil and heat on the flat, the edge honed bright and chewed
+    if(bright){ // polished every evening: a lighter face with a little less mirror in it, and the ground edge a step brighter
+      k.metal=.74;k.col*=1.42;k.rough+=.03;k.col=mix(k.col,vec3(.90,.89,.875),rim*.85*smoothstep(.2,.45,fine));k.rough=mix(k.rough,.20+.10*grit,rim*.7);k.high-=rim*smoothstep(.56,.72,S.at[8])*.006;
+    }else if(!turned){ // blades: a dark skin of old oil and heat on the flat, the edge honed bright and chewed
       float skin_=smoothstep(.40,.66,low*.6+.4*fine)*satin*uWear;k.col*=mix(vec3(1.),vec3(.74,.69,.65),skin_*.7);k.rough+=skin_*.07;
       k.col=mix(k.col,vec3(.80,.79,.775),rim*.75*smoothstep(.25,.5,fine));k.rough=mix(k.rough,.22+.12*grit,rim*.7);k.high-=rim*smoothstep(.56,.72,S.at[8])*.006;
     }

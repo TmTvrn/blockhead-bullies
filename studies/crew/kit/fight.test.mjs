@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 const game = new URL('../../../game/package.json', import.meta.url).href;
 registerHooks({ resolve: (name, at, next) => next(name, /^three($|\/)/.test(name) ? { ...at, parentURL: game } : at) });
-const T = await import('three'), { rough } = await import('../../bullies-v2/rig.js'), { FIRST, makeFight, makeTally, wearDents } = await import('./fight.js'), { makeBurst } = await import('./burst.js');
+const T = await import('three'), { rough } = await import('../../bullies-v2/rig.js'), { FIRST, fallTimes, makeFight, makeTally, wearDents } = await import('./fight.js'), { makeBurst } = await import('./burst.js');
 const V = (...a) => new T.Vector3(...a), types = (l) => l.map((e) => e.type).join(' ');
 
 // A complete small bully: a body with a face, a hammer on either side. The right one hangs on a pin of the arm.
@@ -168,6 +168,17 @@ test('burst: a welded bully comes apart like any other, and is one mesh again af
   for (const x of [a, b]) { x.burst(); for (let i = 0; i < 60; i++) x.tick(1 / 60); } assert.ok(off(made) && on(single)); assert.deepEqual(look(b), look(a)); b.reset(); scene.updateMatrixWorld(true); assert.equal(shape(scene), was); b.burst(); assert.equal(b.pieces.length, 7); b.reset(); assert.equal(shape(scene), was);
 });
 test('toolOff: a list of joints falls as so many pieces', () => { const { rig, scene } = meet(), was = (scene.updateMatrixWorld(true), shape(scene)), b = makeBurst(rig, { floor: 0.5 }), p = b.toolOff(['hammerL', 'hammerR'], { dir: [0, 0, 1] }); assert.equal(p.name, 'hammerL'); assert.equal(b.pieces.length, 2); assert.ok(b.pieces[0].v.angleTo(b.pieces[1].v) > 0.1); assert.equal(b.toolOff(['hammerL']), null); fall(b, 9); b.reset(); scene.updateMatrixWorld(true); assert.equal(shape(scene), was); });
+test('tough: he plays `disarmed` only until it would drop the next tool', () => {
+  const m = meet(), J = m.rig.joints, home = J.hammerR.position.clone(), acting = { pose({ phase, p = 0 }) { const s = phase === 'act' ? p * 5 : 0, u = Math.max(0, s - 0.9); J.body.rotation.y = 0.8 * s; J.body.position.x = s; J.armR.rotation.x = s; J.hammerR.position.copy(home); J.hammerR.position.y -= 10 * u * u; J.hammerL.position.y = s > 0.1 && phase === 'act' ? -9 : 0; } };
+  const falls = fallTimes(m.rig, acting, m.model.mounts, 5); assert.ok(falls[1] > 0.8 && falls[1] < 1.02, String(falls)); assert.ok(falls[0] < 0.2); assert.ok(J.hammerR.position.equals(home));
+  const tough = (i, o) => { const f = meet({ falls, ...o }); f.punch(i); return f.punch(i).find((e) => e.type === 'tough'); };
+  assert.deepEqual(tough(0), { type: 'tough', time: 1.5, play: 'disarmed', until: falls[1] }); assert.deepEqual(tough(1), { type: 'tough', time: 1.5, play: 'gasp', until: 1.5 }); assert.deepEqual(tough(0, { falls: undefined }), { type: 'tough', time: 1.5, play: 'disarmed', until: 1.5 });
+});
+test('toolOff: nothing comes out of a lost tool, until reset', () => {
+  const { rig, scene } = meet(), said = [], fx = { emit: (n, o) => said.push(n) }, live = { spin: [1, 1], smoke: 1, dizzy: 1 }; Object.assign(rig, { fx, live, sockets: [{ fx: 'swish', node: 'hammerL', live: 'spin', i: 0 }, { fx: 'swish', node: 'hammerR', live: 'spin', i: 1 }, { fx: 'steam', node: 'springL', live: 'smoke' }, { fx: 'stars', node: 'head', live: 'dizzy' }] }); rig.joints.armL.userData.follows = 'hammerL';
+  const b = makeBurst(rig, { floor: 0 }); b.toolOff('hammerL'); for (const n of ['hammerL', 'springL', 'armL', 'hammerR', 'body']) rig.fx.emit(n, { on: rig.joints[n] }); rig.fx.emit('free'); assert.deepEqual(said, ['hammerR', 'body', 'free']);
+  rig.live.spin[1] = 3; live.spin[0] = 5; assert.deepEqual([rig.live.spin[0], rig.live.spin[1], rig.live.smoke, rig.live.dizzy], [0, 3, 0, 1]); b.reset(); assert.equal(rig.fx, fx); assert.equal(rig.live, live); assert.deepEqual(live.spin, [5, 3]); scene.clear();
+});
 test('burst: into a hole they are gone', () => { const { rig } = meet(), b = makeBurst(rig, { floor: () => -Infinity }); b.burst(); fall(b, 9); assert.ok(b.pieces.every((p) => p.state === 'gone')); });
 for (const name of ['saw', 'bomb', 'walker']) test(`${name}: on hills and stairs every piece comes to rest, on the floor, and goes away`, async () => {
   const { makeModel } = await import(`../../bullies-v2/${name}/model.js`), { rig } = meet({}, { ...makeModel(), ...FIRST[name] }), v = V();

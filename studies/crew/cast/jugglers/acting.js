@@ -13,7 +13,7 @@ import { MID, CX, HIP, THIGH, SHIN, ANKLE, BALL, SEAT, ANCHOR, HOOK, CORD } from
 const { floor, hypot, atan2, sqrt } = Math, NONE = Object.freeze({}), TAU = 2 * PI, TWO = ['L', 'R'], SIGN = { L: 1, R: -1 };
 export const CARD = {
   name: 'Jugglers', line: 'One blockhead sawn down the middle. Two halves who need each other and cannot stand it.', weapon: 'They stretch their cord into a slingshot and shoot the steel ball between them. It comes back faster than they thought and ties them up.',
-  tool: 'Punch the snap hook under their chin while they are tied up: the ball rolls off and the cord slams them together the wrong way round.', helps: 'They turn their cord as a skipping rope, and for the first time they keep the same time.', size: [3.4, 2.8, 7.9],
+  tool: 'Punch the snap hook under their chin while they are tied up: the ball rolls off and the cord slams them together the wrong way round.', helps: 'They turn their cord as a skipping rope, and for the first time they keep the same time, because a little one is jumping.', size: [3.4, 2.8, 7.9],
 };
 export const WIND = 3.3, SHOT = 2.1, TIED = 4.4, CLAP = [1.7, 1.3], GONE = 6.6;
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -37,7 +37,7 @@ function hops(q, from, list) {
 export function makeActing(me) {
   weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 });
-  const fresh = () => { const o = { nod: 0, tilt: 0, yaw: 0, sit: 1, jx: 0, jy: 0, jz: 0, roll: 0, bx: 0, by: 2, bz: 0, sag: 0.3, turn: 0, hang: 0.5, back: 0.4, swing: 0, up: 0, loose: 1 }; for (const n of TWO) for (const k of HALF) o[k + n] = 0; return o; };
+  const fresh = () => { const o = { nod: 0, tilt: 0, yaw: 0, sit: 1, jx: 0, jy: 0, jz: 0, roll: 0, bx: 0, by: 2, bz: 0, sag: 0.3, turn: 0, hang: 0.5, back: 0.4, swing: 0, up: 0, loose: 1, jump: 0 }; for (const n of TWO) for (const k of HALF) o[k + n] = 0; return o; };
   const plain = () => ({ mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 });
   let P = fresh(), F = { L: plain(), R: plain() }, K = { wrap: 0, open: 0, off: false, gone: false }, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, prev = { what: '', p: 0 }, speed = null, winks = 0, slack = 0, since = 0;
   const G = { nod: spring(12, 0.2, 0.3, 0.12), tilt: spring(12, 0.2, 0.3, 0.12), bob: spring(16, 0.2, 0, 0.2), ball: spring(17, 0.14, 0, 0.35), key: spring(40, 0.16, 0.6, 0.5), cord: spring(22, 0.09, 0, 0.5) };
@@ -71,6 +71,8 @@ export function makeActing(me) {
     else if (k === 'stun') dizzy(p, t, calm);
     else if (f.mood) emote(k, p, t, f, calm, extra);
     else if (k === 'idle' && extra.calm && !extra.broken && m < 0.05) fidget(t, calm);
+    // Standing about, they lean away from each other: a gap one can look through, and his left half on his toes, because he is the taller one, he says.
+    if (k === 'idle') { const own = t - since, env = (u) => (u < 0 ? 0 : ease(min(u, 1 - u) / 0.05)), w = (1 - ease(m / 0.05)) * (extra.calm && !extra.broken ? 1 - max(env(now(own, 8.6, 3.2, 0.6)), env(now(own, 8.6, 3.6, 4.6))) : 1); both((n, s) => { P['rz' + n] -= s * 0.042 * w; P['x' + n] += s * 0.066 * w; P['y' + n] += (s > 0 ? 0.13 : -0.18) * w; }); P.fpL += 0.3 * w; P.jx -= 0.14 * w; P.jy += 0.03 * w; }
     if (k === 'idle' && flash > 0.42) moods('stun', 'stun'); if (k === 'idle' || k === 'recover') P.nod -= 0.13 * clamp01(flash);
     P.t = t; P.calm = calm;
   }
@@ -104,8 +106,8 @@ export function makeActing(me) {
   // Tied up: whose fault is it? 1.8 seconds of that, then the cord has had enough.
   function tied(q, t, calm) {
     const free = clamp01((q - 2.15) / 0.75), w = 1 - ease(free), shoveL = beat(q, 0.35, 0.45, 0.5, 0.75), shoveR = beat(q, 0.95, 1.05, 1.1, 1.35), wriggle = beat(q, 1.4, 1.5, 1.75, 1.85), swell = beat(q, 1.85, 2.08, 2.12, 2.24), toss = clamp01((q - 2.9) / 0.62), sat = q - 3.52;
-    K.wrap = w > 0.002 ? w : 0; P.up = 0.12 * w; P.tilt = -0.10 * shoveL + 0.10 * shoveR + 0.05 * wriggle * sin(q * 44) * calm; both((n, s) => { const j = s > 0 ? shoveL : shoveR; P['x' + n] = 0.22 * (shoveL - shoveR) * -1; P['y' + n] = 0.12 * w + 0.16 * j - 0.12 * swell; P['fp' + n] = 0.22 * w; });
-    if (free < 1) { const o = orbit(w), k = ease((q - 0) / 0.2); ball(o[0] + 0.30 * (shoveL - shoveR) * -1 + 0.12 * ring(q - 0.5, 1.6, 1.2) * w * k, o[1], o[2] + 0.05 * wriggle * sin(q * 30)); }
+    K.wrap = w > 0.002 ? w : 0; P.up = 0.12 * w; P.tilt = -0.20 * shoveL + 0.20 * shoveR + 0.05 * ring(q - 0.75, 1.8, 3) - 0.05 * ring(q - 1.35, 1.8, 4) + 0.09 * wriggle * sin(q * 44) * calm; P.nod = 0.10 * beat(q, 1.85, 2.05, 2.1, 2.2); both((n, s) => { const j = s > 0 ? shoveL : shoveR; P['x' + n] = 0.4 * (shoveR - shoveL); P['y' + n] = 0.12 * w + 0.1 * j - 0.12 * swell + 0.1 * wriggle * abs(sin(q * 22)); P['fp' + n] = 0.22 * w; P['fy' + n] = 0.42 * j * w + 0.22 * wriggle * max(0, s * sin(q * 22)); P['fx' + n] = 0.2 * (shoveR - shoveL); });
+    if (free < 1) { const o = orbit(w), k = ease((q - 0) / 0.2); ball(o[0] + (0.85 * (shoveR - shoveL) + 0.42 * ring(q - 0.62, 1.5, 1.6) * (1 - shoveR) - 0.42 * ring(q - 1.22, 1.5, 2)) * w * k, o[1] + 0.22 * max(shoveL, shoveR) * w, o[2] + 0.14 * wriggle * sin(q * 30) + 0.1 * max(shoveL, shoveR)); }
     if (free > 0) { // They spin with it, all the way round and back again on their own feet: hop, hop, hop.
       const list = (s) => [[2.2 + (s > 0 ? 0 : 0.1), 0.24, 0, 0, 0.45], [2.55 + (s > 0 ? 0 : 0.1), 0.24, 0, 0, 0.35]]; both((n, s) => { const h = hops(q, [0, 0, 0], list(s)); P['y' + n] += h.y - 0.5 * h.low; P['fy' + n] = h.y; P['ry' + n] = 0; }); P.tilt += 0.12 * sin(free * 14) * sin(PI * free); P.nod += 0.10 * cos(free * 14) * sin(PI * free); }
     P.sit = toss >= 1 ? 1 : 0; if (free >= 1 && toss < 1) { const o = orbit(0); ball(0, mix(o[1], TOP, toss) + 4 * toss * (1 - toss) * 2.6, mix(o[2], SEAT[2], toss)); P.sag = 0.2; }
@@ -185,11 +187,12 @@ export function makeActing(me) {
   // A book that would like to stay shut.
   function surrender(p, t, calm) {
     const q = p * 4, shut = 1.25 - CX + 0.03, A = PI / 2, open = beat(q, 1.2, 1.5, 3.0, 3.2), l = hops(q, [0, 0, 0], [[0.05, 0.3, shut, 0, 0.45, -A], [3.12, 0.3, 0, 0, 0.45, 0]]), r = hops(q, [0, 0, 0], [[0.09, 0.3, -shut, 0, 0.45, A], [3.2, 0.3, 0, 0, 0.45, 0]]); lost(); put('L', l); put('R', r); P.sag = 0.1; P.hang = 0.8; P.back = 0.3;
-    const mid = beat(q, 0.05, 0.17, 0.25, 0.36) + beat(q, 3.12, 3.24, 3.34, 3.5), you = beat(q, 1.95, 2.05, 2.12, 2.32), no = beat(q, 2.42, 2.52, 2.6, 2.85), shake = (1 - ease((q - 0.9) / 0.5)) * ease(q / 0.3) * calm;
-    both((n, s, e) => { P['x' + n] += s * (0.42 * mid + 0.16 * open + 0.012 * sin(t * 48 + s) * shake); P['ry' + n] += s * 0.52 * open; P['y' + n] -= 0.22 * (1 - ease((q - 3.0) / 0.4)) * ease(q / 0.3); const pushed = s > 0 ? no : you, pushing = s > 0 ? you : no; P['z' + n] += 0.55 * pushed - 0.05 * pushing; P['rx' + n] += -0.10 * pushed; P['rz' + n] += 0; P['x' + n] += -s * 0.10 * pushing; e.mood = q < 1.2 ? 'blink' : q < 3.1 ? (pushed > 0.2 ? 'shock' : pushing > 0.2 ? 'grit' : 'dazed') : 'shock'; e.look = q < 1.2 ? 0 : q < 3.1 ? (pushing > 0.2 ? -s * 0.4 : s) : 0; e.brow = 1; }); P.nod = 0.05 * ease((q - 3.4) / 0.4);
+    const mid = beat(q, 0.05, 0.17, 0.25, 0.36) + beat(q, 3.12, 3.24, 3.34, 3.5), you = beat(q, 1.95, 2.05, 2.12, 2.32), no = beat(q, 2.42, 2.52, 2.6, 2.85), bouts = (x) => (beat(x, 0.48, 0.55, 0.78, 0.86) + beat(x, 1.0, 1.05, 1.15, 1.2)) * calm;
+    both((n, s, e) => { P['x' + n] += s * (0.42 * mid + 0.16 * open + 0.02 * abs(sin(t * 31.5)) * bouts(q - (s > 0 ? 0 : 0.04))); P['rz' + n] += 0.022 * sin(t * 63) * bouts(q - (s > 0 ? 0 : 0.04)); P['ry' + n] += s * 0.52 * open; P['y' + n] -= 0.22 * (1 - ease((q - 3.0) / 0.4)) * ease(q / 0.3); const pushed = s > 0 ? no : you, pushing = s > 0 ? you : no; P['z' + n] += 0.55 * pushed - 0.05 * pushing; P['rx' + n] += -0.10 * pushed; P['x' + n] += -s * 0.10 * pushing; e.mood = q < 1.2 ? 'blink' : q < 3.1 ? (pushed > 0.2 ? 'shock' : pushing > 0.2 ? 'grit' : 'dazed') : 'shock'; e.look = q < 1.2 ? 0 : q < 3.1 ? (pushing > 0.2 ? -s * 0.4 : s) : 0; e.brow = 1; }); P.nod = 0.05 * ease((q - 3.4) / 0.4);
   }
   // Skipping rope. One, two. One, two. They both notice it at the same time.
   function helps(p, t, calm) {
+    P.jump = 1;
     const a = p * 2 * TAU, X = 2.55 - CX, b = max(0, cos(a)) ** 3; lost(); K.gone = true; K.off = true; K.rope = true; P.swing = a; P.sag = 4.05; P.hang = 0; P.back = 0;
     both((n, s, e) => { P['x' + n] = P['fx' + n] = s * X; P['y' + n] = -0.42 + 0.14 * cos(a + PI) * 1; P['ry' + n] = -s * 0.30; P['fr' + n] = -s * 0.30; P['rz' + n] = s * 0.05 + s * 0.05 * cos(a); P['rx' + n] = 0.06 * sin(a); P['x' + n] += s * 0.10 * b; e.mood = p > 0.08 && sin(a * 2) > -0.6 ? 'haha' : 'chuckle'; e.look = -s * 0.7; e.up = 0.5 * cos(a + PI); e.brow = 0.6; });
   }
@@ -221,9 +224,11 @@ export function makeActing(me) {
     eye.subVectors(way, B.position); if (K.wrap > 0) { const t = K.wrap * 3 * PI + PI / 2; coil(t, 0, v); eye.subVectors(v, B.position); if (K.wrap > 0.9) eye.lerp(u0.set(0, 1.12, -0.72), (K.wrap - 0.9) * 10); } eye.normalize(); u0.set(sin(P.roll) * 0.5, 0.2 + 0.3 * P.jy, -1).normalize().applyQuaternion(all); if (P.oL) about(u0, P.oL); eye.lerp(u0, P.sit).normalize();
     if (K.off) { ball2(); hook.copy(way); const bow = K.rope ? 0 : P.hang; hook.y -= bow; v.set(0, 0, -P.back); hook.add(v); eye.copy(UP); if (K.rope) { v.set(0, -cos(P.swing) * (cos(P.swing) < 0 ? 0.72 : 1), sin(P.swing)).multiplyScalar(P.sag); hook.add(v); eye.copy(v).negate().normalize(); } else if (P.sag < 0) hook.y += 0.35 - P.sag * 0.6 + 0.25 * G.cord.x * c; }
     else { basis(B, eye); hook.copy(B.position).addScaledVector(eye, HOOK); }
-    J.hook.position.copy(hook); basis(J.hook, eye); J.gate.rotation.x = K.open ? -0.95 : 0; J.hook.visible = !K.rope; B.visible = !K.gone; cord(wide);
+    J.hook.position.copy(hook); basis(J.hook, eye); J.gate.rotation.x = K.open ? -0.95 : 0; J.hook.visible = !K.rope; B.visible = !K.gone; cord(wide); chum();
     both((n, s, f) => { const g = me.face[n]; g.express(f.mood); g.look(max(-1, min(1, f.look)), max(-1, min(1, f.up))); g.brow = f.brow; g.glow = max(f.glow, S.enraged ? 0.35 : 0); g.flash = clamp01(S.flash ?? 0) * 0.6; g.reduce = !!S.reduce; }); if (me.paint) me.paint.shared.uFlash.value = clamp01(S.flash ?? 0) * 0.12;
   }
+  // The little one goes up a moment before the cord comes past his feet, and blinks at whoever is looking.
+  function chum() { const j = J.chum; j.visible = P.jump > 0.5; if (!j.visible) return; const c = ((P.swing / TAU + 0.5) % 1) - 0.5, u = clamp01((c + 0.24) / 0.48), n = floor(P.swing / TAU + 0.5) % 2 ? 1 : -1, air = u > 0 && u < 1, give = beat(c, -0.34, -0.26, -0.25, -0.2) + beat(c, 0.22, 0.26, 0.28, 0.4); j.position.set(0, 0.44 + 4 * u * (1 - u) * 1.75 - 0.12 * give, 0.5); j.scale.set(1 + 0.14 * give, 1 - 0.24 * give, 1 + 0.14 * give); j.rotation.set(air ? -0.25 * sin(TAU * u) : 0, 0.3 * n * (air ? 1 - 2 * u : 0), 0.16 * n * sin(PI * u)); }
   // A thing on the cord: its y away from the ball, its x along the cord.
   function basis(j, y) { az.crossVectors(ax, y); if (az.lengthSq() < 1e-4) az.set(0, 0, 1); az.normalize(); u0.crossVectors(y, az).normalize(); j.quaternion.setFromRotationMatrix(m.makeBasis(u0, y, az)); }
   // Off the hook it rolls on the floor, its eye to the side.
@@ -249,7 +254,7 @@ export function makeActing(me) {
   function pose(s) {
     S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? '') + (k === 'idle' && s.move > 0.05 ? 'walk' : ''), old = P, sat = old.sit; if (name !== wasK || t < wasT) since = t; aim(s);
     if (name !== wasK || t < wasT) { from = k !== 'strike' && t >= wasT && t - wasT < 0.12 && sat === P.sit && !(s.extra?.act === 'disarmed') ? old : null; start = t; } wasK = name; wasT = t; const left = from ? 1 - ease((t - start) / 0.2) : 0;
-    const aimed = { L: [P.fxL, P.fzL], R: [P.fxR, P.fzR] }; if (left > 0) for (const n in P) if (typeof P[n] === 'number' && n !== 't' && n !== 'calm' && n !== 'sit') { let o = from[n] ?? P[n]; if (CYCLIC.has(n)) o -= TAU * Math.round((o - P[n]) / TAU); P[n] = mix(P[n], o, left); }
+    const aimed = { L: [P.fxL, P.fzL], R: [P.fxR, P.fzR] }; if (left > 0) for (const n in P) if (typeof P[n] === 'number' && n !== 't' && n !== 'calm' && n !== 'sit' && n !== 'jump') { let o = from[n] ?? P[n]; if (CYCLIC.has(n)) o -= TAU * Math.round((o - P[n]) / TAU); P[n] = mix(P[n], o, left); }
     // Whoever has to stand somewhere else goes there through the air.
     if (left > 0) for (const n of TWO) P['fy' + n] += min(0.5, 0.8 * hypot(aimed[n][0] - from['fx' + n], aimed[n][1] - from['fz' + n])) * sin(PI * left);
     apply();
