@@ -58,8 +58,8 @@ void body(){
   vec2 lit=normalize(vec2(.6,-.8));float pearls=(pearl(q+into.xz*.05+run,.92,3.,lit)+.8*pearl(q+into.xz*.16+run*.7,.41,8.,lit))*smoothstep(.1,.4,d);light+=pearls*.25;
   light=max(light,.02);vec3 c=mix(mix(uDeep,uMid,smoothstep(-.05,.40,light)),uLight,smoothstep(.36,.84,light));c=mix(c,uHot,smoothstep(.86,1.3,light));
   // What it mirrors: the long windows of the roof, bent by every wave. That makes it wet.
-  vec3 N=normalize(vec3(-g.x*1.7,1.,-g.y*1.7)),R=reflect(-e,N);vec2 u=R.xz/max(R.y,.16);float soft=.015+px*1.6;vec2 z=vec2(dot(u,vec2(.82,.57)),dot(u,vec2(-.57,.82)));vec2 bar=abs(fract(z*vec2(.75,.25)+vec2(.2,.35))-.5);
-  float pane=smoothstep(.07+soft,.07-soft,bar.x)*smoothstep(.35+soft,.35-soft,bar.y)*(1.-smoothstep(3.6,6.5,length(u))),fres=.10+.90*pow(1.-max(dot(N,e),0.),4.);
+  vec3 N=normalize(vec3(-g.x*1.7,1.,-g.y*1.7)),R=reflect(-e,N);vec2 u=R.xz/max(R.y,.16);float soft=.015+px*1.6;vec2 z=vec2(dot(u,vec2(.82,.57)),dot(u,vec2(-.57,.82)));z=z*vec2(.75,.25)+vec2(.2,.35);vec2 bar=abs(fract(z)-.5),far_=fwidth(z);
+  float thin_=soft+far_.x*.8,long_=soft+far_.y*.8,pane=smoothstep(.07+thin_,.07-min(thin_,.06),bar.x)*smoothstep(.35+long_,.35-long_,bar.y)*min(1.,.075/thin_)*(1.-smoothstep(3.6,6.5,length(u))),fres=.10+.90*pow(1.-max(dot(N,e),0.),4.);
   float line=smoothstep(.085,.03,d),lip=smoothstep(.22,.06,d)*(1.-line);c=mix(c,uLight,lip*.35);c=mix(c,uHot,line*.75);
   col=c*.30;glow=c*.5+mix(c,vec3(.86,1.,.42),.8)*pane*(.10+fres)*(.25+.75*fade)*2.6;rough=.16;coat=1.;coatRough=.05;
   vec3 up=vec3(g.x,0.,g.y)-vec3(to.x,0.,to.y)*exp(-d*7.)*.85;bump=up*.8;skin=up*.8;
