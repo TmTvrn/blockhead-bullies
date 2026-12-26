@@ -39,7 +39,7 @@ function thrown(t, h, up, g = 62) {
   let v = (g * t1 - up) * 0.36, s = t - t1, n = 1; const far = 0.86 + 0.14 * (1 - exp(-s * 5)); while (n < 4) { const d = (2 * v) / g; if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n]; s -= d; v *= 0.38; n++; } return [0, far, n];
 }
 // Shapes of one finger: [yaw, bone, shank, tip] in degrees. 0 hangs, 90 points out, 180 points up, negative curls in.
-const d4 = (l) => l.map((v) => v * DEG), HANG = d4([0, 58, 6, -24]), OPEN = d4([0, 122, 68, 22]), UP = d4([0, 158, 176, 180]), FLOP = d4([0, 96, 84, 88]), LAP = d4([0, 108, 38, 8]);
+const d4 = (l) => l.map((v) => v * DEG), HANG = d4([0, 58, 6, -24]), OPEN = d4([0, 128, 61, 12]), UP = d4([0, 158, 176, 180]), FLOP = d4([0, 96, 84, 88]), LAP = d4([0, 108, 38, 8]);
 // Wrist to a place on the standing drawing (body space), tip at an absolute angle: for touching his own body.
 const touch = (i, x, y, z, c, bend = 1) => [...solve(i, x - SX[i] * ROOT[0], y - ROOT[1], z - SZ[i] * ROOT[2], bend), c * DEG];
 // The closed hand: four hooks point to point under the belly. `k` squeezes: knuckles and wrists come up, the points stay together.
@@ -51,7 +51,7 @@ export function makeActing(me) {
   weld(me);
   const J = me.joints, live = (me.live = { spin: 0, dizzy: 0 });
   const fingers0 = () => Object.fromEntries(ALL.flatMap((i) => [['x' + i, 0], ['y' + i, 0], ['z' + i, 0], ['p' + i, 0], ['u' + i, 0], ['q' + i, 0], ['a' + i, 1], ['b' + i, 0], ['c' + i, 0]]));
-  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, rest: 0, turn: 0, nod: 0, jig: 0, spin: 1.2, rot: 0, grip: 0, sq: 0, held: 0, sad: 0, air: 0, key: 0, shake: 0, dizzy: 0, crack: 0, ring: 0, ringK: 0, ball: 0, bx: 0, by: 0, bz: -2.9, br: 0, hut: 0, ry1: 0, rx1: 0, rz1: 0, rt: 0, by1: 0, ...fingers0() });
+  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, rest: 0, turn: 0, nod: 0, jig: 0, spin: 1.2, rot: 0, grip: 0, sq: 0, held: 0, sad: 0, tight: 0, air: 0, key: 0, shake: 0, dizzy: 0, crack: 0, ring: 0, ringK: 0, ball: 0, bx: 0, by: 0, bz: -2.9, br: 0, hut: 0, ry1: 0, rx1: 0, rz1: 0, rt: 0, by1: 0, ...fingers0() });
   let P = Object.assign(fresh(), { F: {}, on: {}, fl: [] }), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {}, wheel = 0;
   const G = { rx: spring(9, 0.25, 0.25, 0.22), rz: spring(9, 0.22, 0.25, 0.22), y: spring(15, 0.3, 0.2, 0.2), nod: spring(13, 0.14, 0.15, 0.3), sx: spring(8, 0.16, 0, 0.6), sz: spring(8, 0.16, 0, 0.6), sy: spring(11, 0.18, 0, 0.5) };
 
@@ -81,7 +81,7 @@ export function makeActing(me) {
     const q = t * PACE * 2 * PI; P.y += up * (-0.12 + 0.09 * cos(2 * q + 0.4)); P.rx += up * (0.13 + 0.03 * sin(2 * q)); P.rz += 0.07 * up * sin(q + 0.6); P.ry += 0.06 * up * cos(q); P.x += 0.12 * up * sin(q + 0.3); P.nod -= 0.12 * up * sin(q + 0.2); P.spin = 4;
   }
   // Two front tips rub together: he has seen something.
-  const rub = (t, w) => { if (w <= 0) return; const s = sin(t * 15); for (const i of [0, 1]) { plant(i, mix(0, -SX[i] * 1.9, w), w * (0.85 + 0.2 * s * SX[i]), 0.1 * w + 0.4 * sin(PI * w), 0.15 * w); } P.rx -= 0.02 * w; P.y += 0.55 * w; P.z += 0.12 * w; };
+  const rub = (t, w) => { if (w <= 0) return; const s = sin(t * 15); for (const i of [0, 1]) { plant(i, mix(0, -SX[i] * 1.8, w), w * (0.8 + 0.2 * s * SX[i]), 0.1 * w + 0.4 * sin(PI * w), 0.15 * w); } P.rx -= 0.02 * w; P.y += 0.85 * w; P.z += 0.12 * w; };
 
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, reduce = false, extra = NONE }) {
     P = fresh(); P.F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }; P.on = {}; P.fl = []; P.hand = 0; extra = extra ?? NONE; p = clamp01(p);
@@ -105,7 +105,7 @@ export function makeActing(me) {
     else if (k === 'held' || k === 'thrown') { P.y = 0.6; P.air = 1; every(1, HANG); for (const i of ALL) bend(i, 0.5 * sin(t * 15 + i * 1.6)); P.rz = 0.1 * sin(t * 7); P.spin = 16; if (k === 'thrown') P.turn = p * 6; F.mood = 'shock'; }
     else if (k === 'die') die(p * T_DIE, t, F, calm);
     else if (k === 'act') ({ flick, fidget, disarmed, surrender, helps }[extra.act] ?? (() => {}))(p * ({ flick: T_FLICK, fidget: T_FID, disarmed: T_DIS, surrender: T_SUR, helps: T_HELP }[extra.act] ?? 1), t, F, calm);
-    else if (k === 'idle' && extra.calm && m < 0.01) { const u = (t % 18) - 8; if (u > 0 && u < T_FID) { P = Object.assign(P, fresh()); fidget(u, t, F, calm); } }
+    else if (k === 'idle' && extra.calm && m < 0.01) { const u = (t % 18) - 8; if (u > 0 && u < T_FID && wasK === 'idle' && t - start > u) /* never from the middle */ { P = Object.assign(P, fresh()); fidget(u, t, F, calm); } }
     if (k === 'idle' && flash > 0.42) F.mood = 'stun';
     if (k === 'idle' || k === 'recover') { P.rx -= 0.16 * clamp01(flash); P.nod += 0.3 * clamp01(flash); }
   }
@@ -138,21 +138,21 @@ export function makeActing(me) {
       F.mood = u < 0.45 ? 'smug' : u < 1.2 ? 'chuckle' : 'smug'; F.look = u > 1.2 ? 0.6 : 0; F.up = -0.4;
       if (open > 0) {
         // Up on his tips, the front ones apart, bent over the empty place.
-        for (const i of ALL) { P['u' + i] = 1 - open; plant(i, SX[i] * (i < 2 ? 0.3 : 0), FAR + (i < 2 ? -0.1 : 0.1), 0.35 * sin(PI * open), 0); }
-        const tilt = 0.09 * sin((u - 2.1) * 9) * look; P.y = 0.1 * open; P.rx = 0.5 * look; P.z = FAR - 0.75 * look; P.rz = tilt; F.mood = u < 2.12 ? 'smug' : 'shock'; F.up = -1; F.look = 0.7 * sin((u - 2.1) * 9) * look; F.brow = 0.6; cue('empty', u > 2.12);
+        for (const i of ALL) { P['u' + i] = 1 - open; plant(i, SX[i] * (i < 2 ? 0.3 : 0), FAR + (i < 2 ? -0.1 : -0.5), 0.35 * sin(PI * open), 0); }
+        const tilt = 0.09 * sin((u - 2.1) * 9) * look; P.y = 0.1 * open; P.rx = 0.42 * look; P.z = FAR - 0.1 * look; P.rz = tilt; F.mood = u < 2.12 ? 'smug' : 'shock'; F.up = -1; F.look = 0.7 * sin((u - 2.1) * 9) * look; F.brow = 0.6; cue('empty', u > 2.12);
       }
       return;
     }
     if (u < SIT + SAT) {
       // Nothing! Up he goes, stiff. Then the knuckles give way, the tips fly up, and he sits down like a dropped crate.
       const s = u - SIT, up = ease(s / 0.13), give = beat(s, 0.29, 0.35, 0.36, 0.4), fall = clamp01((s - 0.33) / (PLOP - 0.33)), r = s > PLOP ? exp(-(s - PLOP) * 22) : 0, arms = ease((s - 0.34) / 0.13), slap = ease((s - PLOP + 0.05) / 0.09);
-      P.rest = fall ** 2.4; P.hand = 0; P.y = (0.1 + 0.42 * up) * (1 - fall) - 0.12 * give; P.z = FAR - 0.75 * (1 - up); P.rx = 0.5 * (1 - up) - 0.1 * up + 0.12 * fall * (1 - slap) - 0.06 * slap + 0.1 * up * (1 - fall) * 0; P.grip = 0.9 * fall; P.spin = 1.2 * (1 - up); P.sq = r; P.nod = -0.06 * up;
-      for (const i of ALL) { plant(i, SX[i] * (i < 2 ? 0.3 : 0), FAR + (i < 2 ? -0.1 : 0.1), 0.9 * arms, 0); const lap = i < 2 ? LAP : d4([SX[i] * -10, 100, 60, 40]); free(i, arms, blend(LAP2, lap, slap)); }
+      P.rest = fall ** 2.4; P.hand = 0; P.y = (0.1 + 0.42 * up) * (1 - fall) - 0.12 * give; P.z = FAR - 0.1 * (1 - up); P.rx = 0.42 * (1 - up) - 0.1 * up + 0.12 * fall * (1 - slap) - 0.06 * slap; P.grip = 0.9 * fall; P.spin = 1.2 * (1 - up); P.sq = r; P.nod = -0.06 * up;
+      for (const i of ALL) { plant(i, SX[i] * (i < 2 ? 0.3 : 0), FAR + (i < 2 ? -0.1 : -0.5), 0.9 * arms, 0); const lap = i < 2 ? LAP : d4([SX[i] * -10, 100, 60, 40]); free(i, arms, blend(LAP2, lap, slap)); }
       F.mood = 'shock'; F.up = up * 0.3; F.brow = 1; F.look = 0; cue('plop', s > PLOP); return;
     }
     u -= SAT - 0.24 - 0.22;
     if (u < JUMP) {
-      const down = 1, n = [3.04, 3.36, 3.7], up = n.map((at) => snap(u - at, 0.09, 0.2)); P.rest = 1; P.hand = 0; P.z = FAR; P.rx = -0.06; P.grip = 0.9; for (const i of ALL) { plant(i, SX[i] * (i < 2 ? 0.3 : 0), FAR + (i < 2 ? -0.1 : 0.1)); free(i, down, i < 2 ? LAP : d4([SX[i] * -10, 100, 60, 40])); }
+      const down = 1, n = [3.04, 3.36, 3.7], up = n.map((at) => snap(u - at, 0.09, 0.2)); P.rest = 1; P.hand = 0; P.z = FAR; P.rx = -0.06; P.grip = 0.9; for (const i of ALL) { plant(i, SX[i] * (i < 2 ? 0.3 : 0), FAR + (i < 2 ? -0.1 : -0.5)); free(i, down, i < 2 ? LAP : d4([SX[i] * -10, 100, 60, 40])); }
       // Left, right, and one from behind.
       free(1, up[0], LEFT[1]); free(0, up[1], LEFT[0]); free(2, up[2], LEFT[2]); up.forEach((_, i) => cue('count' + i, u > n[i])); const nod = n.reduce((q, at) => q + beat(u, at - 0.02, at + 0.06, at + 0.1, at + 0.24), 0);
       P.rx += 0.1 * nod; P.rz = 0.07 * (up[0] * (u < n[1] ? 1 : 0) - up[1] * (u < n[2] ? 1 : 0)); F.mood = u < 4.0 ? 'idle' : 'dazed'; F.look = u < n[1] ? 1 : u < n[2] ? -1 : -0.8; F.up = 0.3; F.brow = 0.4;
@@ -199,7 +199,7 @@ export function makeActing(me) {
     } else {
       // The ball: out, up to the eyes, a look left, a look right, and under him it goes: he broods on it like a hen.
       const s = u - 3.7, down = ease(s / 0.25), hold = beat(u, 4.45, 4.8, 6.15, 6.4), hopp = clamp01((u - 6.45) / 0.36), on = ease((u - 6.72) / 0.1), end = ease((u - 8.15) / 0.35); P.rot = 0.785; P.rest = down * (1 - end); P.grip = 0.9 * P.rest; P.y = P.rest > 0.99 ? 0 : P.y;
-      for (const i of ALL) { free(i, down * (1 - end), i < 2 ? aimed(i, SX[i] * 34, 98, 78, 60) : FLOP); if (end > 0) P['y' + i] = 0.3 * sin(PI * end); }
+      for (const i of ALL) { P['y' + i] = 0.6 * sin(PI * down); free(i, down * (1 - end), i < 2 ? aimed(i, SX[i] * 34, 98, 78, 60) : FLOP); if (end > 0) P['y' + i] = 0.3 * sin(PI * end); }
       const roll = ease((u - 4.02) / 0.5), hook = beat(u, 3.72, 3.95, 4.18, 4.4); ball(0.0, mix(-3, 3.05, roll)); P.bx = 2.4 * sin(PI * roll);
       free(3, hook, aimed(3, mix(172, 108, ease((u - 4.0) / 0.25)), 96, 62, mix(-20, 40, ease((u - 4.0) / 0.25)))); // a back finger feels for it, hooks it and sends it round
       for (const i of [0, 1]) free(i, beat(u, 4.3, 4.5, 6.3, 6.5), touch(i, SX[i] * 1.05, mix(3.75, 3.35, hold), 3.4, mix(-20, -4, hold), -1)); if (hold > 0) { P.by = 0.22 * hold; P.br += 0.5 * sin(u * 5) * hold; P.bz = mix(3.05, 3.3, hold); }
@@ -233,7 +233,7 @@ export function makeActing(me) {
     P.rest = ease(u / 0.14); P.grip = 0.9; every(ease(u / 0.12), FIST); P.rz = 0.22 * hit; P.nod = -0.4 * hit; F.mood = u < 0.4 ? 'stun' : 'manic';
     if (u > 0.4 && u < 4.0) {
       // Up, up and away! Arms ahead, legs behind, a bank to the left, a bank to the right. The floor does not move at all.
-      const fly = ease((u - 0.45) / 0.3), see = ease((u - CRASH - 0.12) / 0.16), off = ease((u - 3.6) / 0.35), b = sin((u - 0.75) * 3.6), w = fly * (1 - see); for (const i of ALL) free(i, fly, aimed(i, i < 2 ? SX[i] * 21 : 180 - SX[i] * 9, 104 + 7 * SX[i] * b * w, 97 + 9 * SX[i] * b * w, i < 2 ? 98 : 84)); P.rx = -0.1 * fly; P.rz = 0.17 * b * w; P.ry = 0.16 * b * w; P.nod = -0.3 * b * w; P.y = 0.05 * abs(sin(u * 9)) * w;
+      const fly = ease((u - 0.45) / 0.3), see = ease((u - CRASH - 0.12) / 0.16), off = ease((u - 3.6) / 0.35), b = sin((u - 0.75) * 3.6), w = fly * (1 - see); for (const i of ALL) free(i, fly, aimed(i, i < 2 ? SX[i] * 36 : 180 - SX[i] * 9, 104 + 7 * SX[i] * b * w, 97 + 9 * SX[i] * b * w, i < 2 ? 98 : 84)); P.rx = -0.1 * fly; P.rz = 0.17 * b * w; P.ry = 0.16 * b * w; P.nod = -0.3 * b * w; P.y = 0.05 * abs(sin(u * 9)) * w;
       F.mood = u < CRASH ? 'manic' : u < 3.1 ? 'stun' : 'shock'; F.up = 0.7 * w; F.look = 0.5 * b * w; F.brow = -0.4; cue('crash', u > CRASH);
       if (u > CRASH) { // Clang. That was his. Up: a bare stick. Down: the floor.
         const a = beat(u, 2.85, 2.97, 3.2, 3.3), c = beat(u, 3.24, 3.36, 3.5, 3.58), d = ease((u - 3.52) / 0.12); P.ry = 0.42 * a; F.look = a; F.up = -0.5 * a + c - d; P.rx = -0.1 - 0.1 * c + 0.2 * d; P.nod = 0.12 * sin(u * 24) * c; F.brow = 1; for (const i of [0, 1]) bend(i, -0.1 * d, -0.35 * d * (1 + sin(u * 26) * 0.3), -0.9 * d); }
@@ -242,7 +242,7 @@ export function makeActing(me) {
       // Then without! A crouch, a jump, a hand's width of sky. The pin drops out and all four fingers go to sleep.
       const crouch = beat(u, 4.02, 4.3, 4.5, 4.58), j = clamp01((u - 4.56) / 0.32), land = u - 4.88, slip = clamp01((u - POP) / 0.42), sad = ease((u - 6.75) / 0.4); for (const i of ALL) { P['u' + i] = 0; plant(i, 0, 0); } P.rest = 0; P.y = -1.0 * crouch + 0.05; P.grip = 0; P.shake = 0.7 * crouch; P.rx = 0.08; lift(0.62 * hop(j)); if (j > 0 && j < 1) for (const i of ALL) { P['p' + i] = -0.6 * hop(j); } if (land > 0) P.y -= 0.35 * beat(land, 0, 0.05, 0.1, 0.3);
       F.mood = u < 4.56 ? 'rage' : land < 0.1 ? 'bellow' : 'stun'; F.brow = -1; cue('jump', j > 0); cue('thud', land > 0);
-      if (slip > 0) { cue('pinoff', true); for (const i of ALL) { const k = ease((slip - 0.04 * i) / 0.8); free(i, k, FLOP); } P.rest = slip * slip; P.y = mix(P.y, 0, slip); P.rx = 0.08 * (1 - slip) - 0.04; F.mood = 'shock'; F.brow = 1; cue('splat', slip >= 1);
+      if (slip > 0) { cue('pinoff', true); for (const i of ALL) { const k = ease((slip - 0.04 * i) / 0.8); P['y' + i] = 0.5 * sin(PI * k); free(i, k, FLOP); } P.rest = slip * slip; P.y = mix(P.y, 0, slip); P.rx = 0.08 * (1 - slip) - 0.04; F.mood = 'shock'; F.brow = 1; cue('splat', slip >= 1);
         // A fist? Twice the two front fingers try. They fold half way, tremble, flop.
         [5.62, 6.2].forEach((at, n) => { const s = u - at, up = beat(s, 0, 0.26, 0.36, 0.42); for (const i of [0, 1]) if (up > 0) { free(i, up, aimed(i, SX[i] * 22, 118 - 8 * n, 140 - 22 * n, 100 - 40 * n)); bend(i, 0, 0.06 * sin(u * 55) * up, 0.14 * sin(u * 61) * up); } P.shake += 0.6 * up; P.rx -= 0.06 * up; cue('flop' + n, s > 0.42); if (up > 0.2) { F.mood = 'grit'; F.brow = -0.6; } else if (s > 0.4) { F.mood = n ? 'stun' : 'shock'; } });
         if (sad > 0) { F.mood = 'shock'; P.sad = sad; F.up = -0.9; F.brow = 1; P.rx = 0.05 * sad; P.nod = 0.35 * sad; } }
@@ -253,8 +253,9 @@ export function makeActing(me) {
   function surrender(u, t, F, calm) {
     const cover = ease(u / 0.26), peek = beat(u, 1.45, 1.72, 2.2, 2.34), dn = [ease((u - 3.15) / 0.55), ease((u - 2.7) / 0.5)], w = min(cover, 1 - min(dn[0], dn[1])), still = w * (1 - peek) * calm; gone(); P.rest = 1; P.grip = 0; P.nod = 0.35; P.shake = 0.35 * still; every(1, FLOP);
     for (const i of [2, 3]) bend(i, 0.03 * sin(u * 34 + i) * still);
-for (const i of [0, 1]) { const on = cover * (1 - dn[i]), part = peek * (i ? 1 : 0.45), sh = 0.8 * sin(u * 30 + i) * still; free(i, on, i ? aimed(1, -41 + 34 * part, 125 - 8 * part, 182 + sh, 207 + 3 * sh) : aimed(0, 37 - 34 * part, 123 - 8 * part, 186 + sh, 213 + 3 * sh)); }
-    P.rx = 0.1 * w - 0.03; P.rz = -0.07 * peek; P.sad = ease((u - 2.3) / 0.12); F.mood = 'shock'; F.brow = 1; F.look = peek > 0.4 ? 0.6 * sin((u - 1.6) * 8) : 0; F.up = u > 2.7 ? 0.8 * ease((u - 2.7) / 0.5) : 0; cue('fold', u > 0.22);
+for (const i of [0, 1]) { const on = cover * (1 - dn[i]), part = peek * (i ? 1 : 0.45), sh = 0.8 * sin(u * 30 + i) * still; free(i, on, i ? aimed(1, -37 + 30 * part, 123 - 8 * part, 186 + sh, 212 + 3 * sh) : aimed(0, 42 - 38 * part, 117 - 4 * part, 184 + sh, 200 + 3 * sh)); }
+    P.rx = 0.1 * w - 0.03; P.rz = -0.07 * peek; P.sad = u < 2 ? ease((u - 0.2) / 0.1) * (1 - ease((u - 1.4) / 0.1)) : ease((u - 2.3) / 0.12); P.tight = w * (1 - ease(peek * 3)); F.mood = (u > 0.24 && u < 1.42) || (u > 2.32 && u < 2.72) ? 'blink' : 'shock'; // eyes shut tight behind the fingers
+     F.brow = 1; F.look = peek > 0.4 ? 0.6 * sin((u - 1.6) * 8) : 0; F.up = u > 2.7 ? 0.8 * ease((u - 2.7) / 0.5) : 0; cue('fold', u > 0.22);
   }
 
   // The same hand, later: it sets the roof on a hut without a click, counts the corners, finds it a hair crooked, and does it again.
@@ -265,12 +266,12 @@ for (const i of [0, 1]) { const on = cover * (1 - dn[i]), part = peek * (i ? 1 :
     const SEE = 3.6, dn = ease((u - 0.25) / 1.05), let1 = ease((u - 1.45) / 0.35), grab = ease((u - 4.3) / 0.36), up = ease((u - 4.8) / 0.85), h = 1.05 * (1 - dn) + 1.05 * up, open = let1 * (1 - grab), air = 1 - ease((0.35 - h) / 0.35);
     // The roof hangs in the four hooks and swings a little; set down it lies flat, a hair crooked.
     P.hut = 1; P.held = 1 - open; P.spin = 22 + 8 * up; P.air = 0; P.ry1 = h - 0.04 * air; P.rt = 0.17 * ease((u - 0.9) / 0.5) * (1 - ease((u - 4.6) / 0.3)); P.rz1 = 0.05 * sin(u * 2 * PI / T_HELP * 3) * air; P.rx1 = 0.04 * cos(u * 2 * PI / T_HELP * 3) * air;
-    P.y = 0.5 + 0.03 * sin(t * 4) * open + h; P.ry = P.rt * (1 - open); P.rx = 0.05 + 0.08 * open; F.up = -0.9;
+    P.y = 0.5 + 0.03 * sin(t * 4) * open + h + 0.6 * open; P.ry = P.rt * (1 - open); P.rx = 0.05 + 0.08 * open; F.up = -0.9;
     // One, two, three, four corners: a finger goes up, comes down on its corner, and he bends over to see.
     const order = [1, 0, 2, 3], b = order.map((_, k) => beat(u, TAPS[k] - 0.26, TAPS[k] - 0.06, TAPS[k] + 0.05, TAPS[k] + 0.2)); order.forEach((i, k) => { const e = b[k]; P.rz -= SX[i] * 0.13 * e; P.rx += SZ[i] * 0.09 * e; P.ry += SX[i] * SZ[i] * 0.16 * e; P.x += SX[i] * 0.15 * e; if (e > 0.3) F.look = SX[i]; cue('corner' + i, u > TAPS[k]); });
     const see = beat(u, SEE, SEE + 0.16, 4.1, 4.35); P.rz += 0.2 * see; P.ry += 0.12 * see; P.rx -= 0.2 * see; P.z -= 0.55 * see; P.y += 0.2 * see;
     for (const i of ALL) {
-      const k = order.indexOf(i), c = cos(P.rt), s = sin(P.rt), x0 = SX[i] * 1.18, z0 = SZ[i] * 1.08, x = x0 * c + z0 * s, z = z0 * c - x0 * s, y = EAVE + P.ry1 + x * P.rz1 - z * P.rx1, dx = SX[i] * 0.74, dz = SZ[i] * 0.68, s0 = u - TAPS[k];
+      const k = order.indexOf(i), c = cos(P.rt), s = sin(P.rt), x0 = SX[i] * mix(0.98, 1.2, open), z0 = SZ[i] * mix(0.88, 1.08, open), x = x0 * c + z0 * s, z = z0 * c - x0 * s, y = EAVE + P.ry1 + x * P.rz1 - z * P.rx1, dx = SX[i] * 0.74, dz = SZ[i] * 0.68, s0 = u - TAPS[k];
       const grip = reach(i, x + 1.15 * dx, y + 0.29, z + 1.15 * dz, -40), off = reach(i, x + 1.75 * dx, y + 0.35, z + 1.75 * dz, -12); let l = blend(grip, off, open);
       if (b[k] > 0) { const raise = beat(s0, -0.26, -0.12, -0.08, 0), hit = reach(i, x + 1.02 * dx, y + 1.17 + 0.5 * raise + 0.25 * ease((s0 - 0.04) / 0.12), z + 1.02 * dz, -20 + 22 * raise); l = blend(l, hit, b[k]); }
       free(i, 1, l);
@@ -306,6 +307,7 @@ for (const i of [0, 1]) { const on = cover * (1 - dn[i]), part = peek * (i ? 1 :
     N.compose(v, q, ONE); if (j.parent !== J.all) N.premultiply(inAll(j.parent, M).invert()); N.decompose(j.position, j.quaternion, w);
   }
   const A = ALL.map(() => [0, 0, 0, 0]), padQ = ALL.map(() => Q()), wrist = ALL.map(() => V()), INNER = -0.76, OUTER = -0.42;
+  const lowTip = (p) => { let y = 1e9; for (const q of PTS.tip0) y = min(y, q.y * cos(p) + q.z * sin(p)); return y; }; // how far the hook reaches below its wrist when it is pitched
   const bones = (i, l) => { J['post' + i].rotation.set(0, OUT[i] + l[0], 0); J['bone' + i].rotation.set(-l[1], 0, 0); J['shank' + i].rotation.set(l[1] - l[2], 0, 0); J['tip' + i].rotation.set(l[2] - l[3], 0, 0); };
   // Lowest point of a finger in the space of `all`, with the body where B says.
   const under = (i) => { let y = 1e9; M.copy(B); for (const n of ['post', 'bone', 'shank', 'tip']) { const j = J[n + i]; j.updateMatrix(); M.multiply(j.matrix); if (n === 'post') continue; const m = M.elements; for (const p of PTS[n + i]) y = min(y, m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]); } return y; };
@@ -321,14 +323,17 @@ for (const i of [0, 1]) { const on = cover * (1 - dn[i]), part = peek * (i ? 1 :
     let fist = low; if (P.hand && P.rest > 0) for (const i of ALL) { bones(i, A[i]); fist = min(fist, mix(low, under(i), ease(P['u' + i] * 3))); }
     const ground = -fist + 0.03, y = BODY[1] + P.y + G.y.x * (1 - P.rest); body.position.set(P.x, max(mix(y, ground + max(0, P.y), P.rest), -low + 0.005), BODY[2] + P.z);
     // Standing tips: exactly where they stand, whatever the body does. Too far away? Then the finger pulls him.
-    for (const i of ALL) { const p = P['p' + i], z0 = p > 0 ? INNER : OUTER; padQ[i].setFromAxisAngle(SKY, OUT[i]).multiply(q2.setFromAxisAngle(axis.set(1, 0, 0), -p)); const o = z0 - (TIP * sin(p) + z0 * cos(p)); wrist[i].set(SX[i] * FOOT[0] + P['x' + i] + o * sin(OUT[i]), P['y' + i] + TIP * cos(p) - z0 * sin(p), SZ[i] * FOOT[1] + P['z' + i] + o * cos(OUT[i])); }
+    for (const i of ALL) { const p = P['p' + i], z0 = p > 0 ? INNER : OUTER; padQ[i].setFromAxisAngle(SKY, OUT[i]).multiply(q2.setFromAxisAngle(axis.set(1, 0, 0), -p)); const o = z0 - (TIP * sin(p) + z0 * cos(p)); wrist[i].set(SX[i] * FOOT[0] + P['x' + i] + o * sin(OUT[i]), P['y' + i] - lowTip(p), SZ[i] * FOOT[1] + P['z' + i] + o * cos(OUT[i])); }
     const most = L1 + L2 - 0.03; for (let n = 0; n < 4; n++) for (const i of ALL) if (P['u' + i] < 0.4 && P['y' + i] < 0.01) { v.copy(root[i]).applyQuaternion(q).add(body.position); w.subVectors(wrist[i], v); const flatd = max(0, hypot(w.x, w.z) - OFF), d = hypot(flatd, w.y); if (d > most) { const f = ((d - most) / d) * (1 - ease(P['u' + i] / 0.4)); body.position.addScaledVector(w, f); } }
     body.updateMatrix(); B.copy(body.matrix); I.copy(B).invert(); qa.copy(q).invert();
     for (const i of ALL) {
-      const u = ease(P['u' + i]), l = A[i]; let s = null; if (u < 1) { w.copy(wrist[i]).applyMatrix4(I).sub(root[i]); s = solve(i, w.x, w.y, w.z); s[3] = P['p' + i]; for (let n = 0; n < 4; n++) l[n] = u > 0 ? s[n] + (l[n] - s[n]) * u : s[n]; }
+      const u = ease(P['u' + i]), f = A[i], l = [0, 0, 0, 0];
+      // On the way from the floor to a free pose the hook may dip in: then the whole wish goes up a little. A free finger is turned up at its root.
+      const put = (more) => { for (let n = 0; n < 4; n++) l[n] = f[n]; let s = null; if (u < 1) { w.copy(wrist[i]); w.y += more; w.applyMatrix4(I).sub(root[i]); s = solve(i, w.x, w.y, w.z); s[3] = P['p' + i]; for (let n = 0; n < 4; n++) l[n] = u > 0 ? s[n] + (l[n] - s[n]) * u : s[n]; }
       bones(i, l);
-      if (u < 1) { const tip = J['tip' + i]; q2.copy(q).multiply(J['post' + i].quaternion).multiply(J['bone' + i].quaternion).multiply(J['shank' + i].quaternion).invert().multiply(padQ[i]); tip.quaternion.slerp(q2, 1 - u); }
-      if (u > 0 && !P.dead && under(i) < -0.004) { let a = 0, b = 0; do { a = b; b += 0.14; J['bone' + i].rotation.x = -l[1] - b; } while (b < 3 && under(i) < 0.002); for (let n = 0; n < 6; n++) { const c = (a + b) / 2; J['bone' + i].rotation.x = -l[1] - c; if (under(i) < 0.002) a = c; else b = c; } J['bone' + i].rotation.x = -l[1] - b; }
+      if (u < 1) { const tip = J['tip' + i]; q2.copy(q).multiply(J['post' + i].quaternion).multiply(J['bone' + i].quaternion).multiply(J['shank' + i].quaternion).invert().multiply(padQ[i]); tip.quaternion.slerp(q2, 1 - u); } };
+      put(0); if (u > 0 && u < 0.6 && !P.dead) for (let n = 0, more = 0, y; n < 5 && (y = under(i)) < 0; n++) put((more -= (y - 0.003) / (1 - u)));
+      if (u > 0.3 && !P.dead && under(i) < -0.004) { let a = 0, b = 0; do { a = b; b += 0.14; J['bone' + i].rotation.x = -l[1] - b; } while (b < 3 && under(i) < 0.002); for (let n = 0; n < 6; n++) { const c = (a + b) / 2; J['bone' + i].rotation.x = -l[1] - c; if (under(i) < 0.002) a = c; else b = c; } J['bone' + i].rotation.x = -l[1] - b; }
     }
     if (P.sq > 0.01) body.scale.set(1 + 0.025 * P.sq, 1 - 0.05 * P.sq, 1 + 0.025 * P.sq);
     // Mast, wheel, key, light.
@@ -371,12 +376,16 @@ for (const i of [0, 1]) { const on = cover * (1 - dn[i]), part = peek * (i ? 1 :
     else if (k === 'count') { G.nod.v += 1.5; } else if (k === 'slap') { emit('sparks', ground(3.4, 3.6, { n: 4, speed: 2.2 })); if (i % 2) dust(3.4, 3.6, 2, 0.16); } else if (k === 'flop') { dust(-3, 3.4, 2, 0.16); dust(3, 3.4, 2, 0.16); G.nod.v += 1; } else if (k === 'corner') G.nod.v += 0.8; else if (k === 'spin') emit('sparks', ground(P.bx, P.bz, { dir: [0, 0.3, 1], n: 3, speed: 2.4, spread: 0.4, life: 0.35 }));
   }
 
-  // No mood of the kit has a small sad mouth: the open one of 'shock', upside down and pressed flat. The outline is written only when it changes, so the last one read is kept.
-  const M0 = 68, mine = [], raw = []; let low3 = 0;
+  // What no mood of the kit has: a small sad mouth (the open one of 'shock' upside down and pressed flat, P.sad) and eyes squeezed together behind the fingers (P.tight).
+  // The kit writes an outline only when it changes, so the last one read is kept: [first corner, axis] of eyes and mouth.
+  const LINES = [[0, 'x'], [34, 'x'], [68, 'y']].map(([first, axis]) => ({ first, axis, raw: [], mine: [], n: -1 })), soft = { sad: 0, tight: 0 };
   function mouth(dt) {
-    const u = me.face?.uniforms, L = u?.uP?.value; if (!L) return; low3 += (P.sad - low3) * (1 - exp(-dt * 25)); if (abs(P.sad - low3) < 0.01) low3 = P.sad; const n = u.uL.value[2].y, B4 = u.uB.value[2]; let lo = 1e9, hi = -1e9;
-    if (mine.n !== n || mine.some((y, i) => y !== L[M0 + i].y)) { raw.length = 0; for (let i = 0; i < n; i++) raw.push(L[M0 + i].y); } for (const y of raw) { lo = min(lo, y); hi = max(hi, y); }
-    const mid = (lo + hi) / 2; mine.length = 0; mine.n = n; for (let i = 0; i < n; i++) mine.push((L[M0 + i].y = mix(raw[i], mid - 0.5 * (raw[i] - mid), low3))); if (low3) { B4.y = lo; B4.w = hi; }
+    const u = me.face?.uniforms, L = u?.uP?.value; if (!L) return; for (const k in soft) { soft[k] += (P[k] - soft[k]) * (1 - exp(-dt * 25)); if (abs(P[k] - soft[k]) < 0.01) soft[k] = P[k]; }
+    LINES.forEach((l, k) => {
+      const n = u.uL.value[k].y, B4 = u.uB.value[k], amount = k < 2 ? soft.tight : soft.sad; if (l.n !== n || l.mine.some((v, i) => v !== L[l.first + i][l.axis])) { l.raw = []; for (let i = 0; i < n; i++) l.raw.push(L[l.first + i][l.axis]); l.n = n; }
+      const lo = min(...l.raw), hi = max(...l.raw), mid = (lo + hi) / 2; l.mine = l.raw.map((v, i) => (L[l.first + i][l.axis] = mix(v, k < 2 ? v * 0.66 : mid - 0.5 * (v - mid), amount))); if (!n || !amount) return;
+      if (k < 2) { B4.x = min(...l.mine); B4.z = max(...l.mine); } else { B4.y = lo; B4.w = hi; }
+    });
   }
 
   // ---- time passes
