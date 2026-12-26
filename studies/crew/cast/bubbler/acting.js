@@ -7,6 +7,7 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { weld } from '../../kit/weld.js';
 import { BODY, HOOD, CROWN, NOZZLE, MOUTH, HIP, ANKLE, THIGH, SHIN, SHOULDER, UPPER, FORE, ROD, PALM, CHEEK, SOLE, POST } from './model.js';
 const { exp, floor, hypot, sqrt, round } = Math, U = 1 / SCALE, TAU = 2 * PI, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, frac = (x) => x - floor(x), rnd = (i, k = 0) => frac(sin(i * 127.1 + k * 311.7 + 7.7) * 43758.5453);
 const STRIDE = 1.75, STAND = 0.56, WALK = 1.75 * U, G = 9.8 * U, BIG = 2.05, GULP = 3.72, TOP = BODY + HOOD + CROWN + NOZZLE + MOUTH;
@@ -37,10 +38,11 @@ function thrown(t, y, vy, floor, bounce = 0.36) {
 const SPOTS = [['crown', -0.55, 0.30, 1.0, 0.27, -0.62, 0], ['crown', 0.74, 0.31, 1.0, 0.2, -0.62, 0], ['crown', 1.29, 0.31, 0.3, 0.24, 0, 0.97], ['hood', 1.42, 1.82, 1.03, 0.2, 0, 0], ['hood', -1.34, 1.84, 1.10, 0.24, 0, 0], ['hood', -1.64, 1.82, 0.45, 0.2, 0, 0], ['hood', 0.3, 2.1, 1.5, 0.12, 0, 0], ['body', 0.95, 0.52, 1.24, 0.16, 0, 0]];
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0, steam: 0, leak: 0 }), F0 = { mood: 'idle', k: 1, look: 0, up: 0, brow: 0, glow: 0 }, names = Object.keys(J).filter((n) => !['all', 'slime', 'box', 'post'].includes(n) && !n.startsWith('spare'));
-  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, lift: 0, sit: 0, s1: 0, s2: 0, c0: 0, c1: 0, q0: 0, q1: 0, g0: 0, g1: 0, spin: 0, rise: 0, tip: 0, shake: 0, light: 0, goo: 0.16, dome: 1, nod: 0, flip: 0, coat: 0, wet: 0, puff: 0,
+  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, lift: 0, sit: 0, s1: 0, s2: 0, c0: 0, c1: 0, q0: 0, q1: 0, g0: 0, g1: 0, spin: 0, rise: 0, tip: 0, shake: 0, light: 0, goo: 0.16, dome: 1, nod: 0, flip: 0, elbow: 0, coat: 0, wet: 0, puff: 0,
     ...Object.fromEntries([0, 1].flatMap((i) => [['fx', sides[i] * 0.92], ['fy', 0], ['fz', 0], ['fp', 0], ['fw', sides[i] * 0.14], ['fr', 0], ['hx', 2.55], ['hy', -0.34], ['hz', 0.72], ['ax', -0.1], ['ay', -0.35], ['az', 0.9], ['bx', -1], ['by', 0], ['bz', 0], ['cu', 0.95], ['sp', 0]].map(([k, v]) => [k + i, v]))) });
-  let P = fresh(), B = null, dots = [], blobs = [], off = NONE, box = null, burst = -1, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, cueKey = '', cueAt = 0;
+  let P = fresh(), B = null, dots = [], blobs = [], off = NONE, box = null, burst = -1, from = null, start = -9, wasK = '', wasT = -9, wasP = 0, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, cueKey = '', cueAt = 0;
   const N = { rx: spring(9, 0.24, 0.3, 0.25), rz: spring(9, 0.24, 0.3, 0.25), y: spring(17, 0.3, 0.2, 0.12), s1: spring(23, 0.2, 0.45, 0.22), s2: spring(28, 0.17, 0.55, 0.16), c0: spring(20, 0.13, 0.5, 0.5), c1: spring(18, 0.13, 0.5, 0.5), g0: spring(15, 0.14, 0.4, 0.5), g1: spring(14, 0.14, 0.4, 0.5), goo: spring(17, 0.1, 0.6, 0.4), tip: spring(31, 0.13, 0.6, 0.14), hx0: spring(15, 0.3, 0.2, 0.4), hy0: spring(15, 0.3, 0.2, 0.4), hx1: spring(14, 0.3, 0.2, 0.4), hy1: spring(14, 0.3, 0.2, 0.4), hz0: spring(15, 0.3, 0.2, 0.4), hz1: spring(14, 0.3, 0.2, 0.4) },
     W = { a: spring(10.5, 0.085, 0, 0.24), b: spring(12, 0.07, 0, 0.2), c: spring(8.5, 0.09, 0, 0.34), s: spring(8.1, 0.09, 0, 0.34), e: spring(16, 0.08, 0, 0.16) };
 
@@ -52,9 +54,10 @@ export function makeActing(me) {
   // A foot that goes from place to place: [from, to, x, z] in seconds and units; it lifts while it goes.
   const step = (i, u, x, z, list, up = 0.3, pitch = 0, yaw = 0.14) => { let y = 0, p = pitch; for (const [a, b, X, Z] of list) { if (u >= b) { x = X; z = Z; } else if (u > a) { const k = (u - a) / (b - a); x = mix(x, X, ease(k)); z = mix(z, Z, ease(k)); y = up * sin(PI * k); p += 0.35 * sin(PI * 2 * k) * up; break; } else break; } put(i, x * sides[i], z, y, p, yaw); };
   // A burst: drops fly out from the skin, fall, and lie flat for a while.
+  const FARTHEST = 7.4;
   function splash(u, x, y, z, r, n = 24, gone = 2.6) {
-    if (u < 0 || u > gone) return; for (let i = 0; i < n; i++) { const h = 1 - (2 * (i + 0.5)) / n, k = sqrt(1 - h * h), a = i * 2.4, v = 2.6 + 3.6 * rnd(i), px = x + cos(a) * k * r, py = max(0.1, y + h * r), pz = z + sin(a) * k * r, vy = h * v + 3.4, size = (0.07 + 0.12 * rnd(i, 2)) * (r / 2.4) ** 0.5, land = (vy + sqrt(vy * vy + 2 * G * py)) / G, t = min(u, land), X = px + cos(a) * k * v * t, Z = pz + sin(a) * k * v * t, end = 1 - ease((u - gone + 0.7) / 0.7);
-      if (u < land) { const f = min(1.9, 1 + abs(vy - G * u) * 0.05); blob(X, py + vy * u - (G / 2) * u * u, Z, size / sqrt(f), size * f, size / sqrt(f)); } else { const w = 1 + 1.1 * ease((u - land) / 0.12); blob(X, 0.0, Z, size * w * end, size * 0.32 * end, size * w * end); } }
+    if (u < 0 || u > gone) return; for (let i = 0; i < n; i++) { const h = 1 - (2 * (i + 0.5)) / n, k = sqrt(1 - h * h), a = i * 2.4, v = 2.6 + 3.6 * rnd(i), px = x + cos(a) * k * r, py = max(0.1, y + h * r), pz = z + sin(a) * k * r, vy = h * v + 3.4, size = (0.07 + 0.12 * rnd(i, 2)) * (r / 2.4) ** 0.5, land = (vy + sqrt(vy * vy + 2 * G * py)) / G, t = min(u, land), far = hypot(x, z) < 1 ? min(v, (FARTHEST / k - r) / land) : v, X = px + cos(a) * k * far * t, Z = pz + sin(a) * k * far * t, end = 1 - ease((u - gone + 0.7) / 0.7);
+      if (u < land) { const f = min(1.9, 1 + abs(vy - G * u) * 0.05); blob(X, py + vy * u - (G / 2) * u * u, Z, size / sqrt(f), size * f, size / sqrt(f)); } else { const w = 1 + 1.1 * ease((u - land) / 0.12); blob(X, 0.0, Z, size * w * end, size * 0.17 * end, size * w * end); } }
   }
   // A single tiny one that comes out of his ring. k 0..1: out, up, over the edge and down onto his own nose, where it goes `pop`.
   const hiccup = (k, r = 0.2) => { if (k > 0 && k < 1) dot(0.22 * sin(k * 5), 1.42 + 0.95 * sin(PI * min(1, k * 1.25)) - 2.05 * max(0, k - 0.35) ** 1.5 * 2, 1.98 * ease((k - 0.3) / 0.7), r * ease(k * 5), 'crown'); };
@@ -73,11 +76,11 @@ export function makeActing(me) {
     walk(t, k === 'idle' || k === 'wind' ? m : 0); const spit = mode === 'spit';
     if (k === 'idle') { if (extra.calm && m < 0.01) fidget(t, F); if (flash > 0.42) F.mood = 'stun'; P.rx -= 0.2 * clamp01(flash); }
     else if (k === 'notice') { const u = p * 0.5, j = beat(u, 0, 0.12, 0.2, 0.42); P.s1 = 0.3 * j; P.s2 = 0.18 * j; P.y += 0.2 * j; cheeks(0.6 * j); both(j, [2.4, 0.2, 1.0], [0.3, 0.6, 0.6], [-0.2, 0.2, 1], 0.1, 0.3); F.mood = u < 0.26 ? 'shock' : 'angry'; }
-    else if (k === 'wind') spit ? load(p * D.spitWind, F) : blow(p * D.wind, F, t); else if (k === 'strike') spit ? pops(p * D.spit, F) : conduct(p * D.strike, F, t); else if (k === 'recover') spit ? empty(p * D.spitRec, F) : own(p * D.rec, F, t);
+    else if (k === 'wind') spit ? load(p * D.spitWind, F) : blow(p * D.wind, F, t); else if (k === 'strike') spit ? pops(p * D.spit, F) : conduct(p * D.strike, F, t); else if (k === 'recover') spit ? empty(p * D.spitRec, F) : home(p * D.rec, F, t);
     else if (k === 'laugh') laugh(p * D.laugh, F); else if (k === 'panic') panic(p * D.panic, F, t); else if (k === 'gasp') gasp(p * D.gasp, F); else if (k === 'ouch') ouch(p, F, extra.from || 0); else if (k === 'stun') dizzy(p * D.stun, F, t);
     else if (k === 'act' && extra.act === 'disarmed') disarmed(p * D.off, F, t); else if (k === 'act' && extra.act === 'surrender') surrender(p * D.give, F, t); else if (k === 'act' && extra.act === 'helps') helps(p * D.help, F, t); else if (k === 'die') die(p * D.die, F, t);
     else if (k === 'sleep') { const w = 0.5 + 0.5 * sin(t * 1.5); F.mood = 'sleepy'; P.y = -0.3; P.rx = 0.1; cheeks(0.8 * w - 0.3); P.s1 = 0.15 * w; B = { up: 1, r: 0.25 + 0.4 * w, d: 0.3 + 0.36 * w, re: 0.5 }; }
-    P.F = F;
+    P.F = F; P.dots = dots.length; P.blobs = blobs.length;
   }
 
   // ---- "Big one!" Breathe in, hold, three blows with both hands on the cheeks, and off it goes.
@@ -114,6 +117,12 @@ export function makeActing(me) {
   // Aftermath. It comes back for him.
   const REC = { plip: 1.42, up: 1.62, go: 2.05, stop: 3.02, plop: 3.42, boot: 3.92, burst: 6.0, land: 6.42, hic: 7.0, pop: 7.52, rise: 7.6 }, SIDE = 1.75, HIGH = 1.4;
   const drift = (u) => { const x = u < REC.stop ? SIDE * tw(u, REC.go + 0.05, REC.stop) : SIDE * (1 - tw(u, REC.plop + 0.15, REC.burst - 0.1)); return x; };
+  // One story in four places: on his feet, in the bubble, in the air, on his seat. Each begins in the pose in which the one before ended.
+  function home(u, F, t) {
+    const [at, time] = [[REC.plop, 0.16], [REC.burst, 0.1], [REC.land, 0.13]].find(([a, l]) => u >= a && u < a + l) ?? []; if (!at) return own(u, F, t);
+    const rest = P; P = { ...rest }; own(at - 1e-4, { ...F }, t); const before = P; P = rest; dots = []; blobs = []; own(u, F, t);
+    const k = 1 - ease((u - at) / time); for (const n of BLEND) P[n] = mix(P[n], before[n], k);
+  }
   function own(u, F, t) {
     P.dome = 0; const c = P.calm, x = drift(u), late = (u) => SIDE * (u < REC.stop + 0.3 ? tw(u, REC.go + 0.22, REC.stop + 0.24) : 1);
     if (u < REC.plop) {
@@ -133,7 +142,7 @@ export function makeActing(me) {
       // Inside. He is sucked up like a ball, the last boot slips in after him. Then he hangs there with full cheeks, goes over once, holds
       // his breath upside down as long as he can (it is his job), comes round, and has to let go.
       const w = u - REC.plop, s = tw(w, 0.0, 0.24), up = HIGH * tw(w, 0.02, 0.4), late0 = tw(w, 0.40, 0.52), over = tw(w, 0.92, 1.24), round_ = tw(w, 1.92, 2.22), hold = over * (1 - round_), out = tw(w, 2.32, 2.5), a = w * 5; P.x = x; P.lift = up + 0.02; P.y = up; P.flip = PI * (over + round_) + 0.10 * sin(w * 9) * hold; P.rz = 0.14 * sin(w * 4) * s * (1 - hold); P.rx = -0.10 * s + 0.16 * hold; P.ry = 0.30 * sin(w * 2.6) * s * (1 - hold); cheeks(1.15 * s + 0.08 * sin(t * 40) * hold - 1.7 * out); P.s1 = 0; P.goo = 0.1; P.wet = 0.35;
-      for (let i = 0; i < 2; i++) { const k = i ? tw(w, 0.10, 0.3) : late0, y = 0.8 * k; put(i, 0.02, 0.28 * k + 0.10 * sin(a + i * PI) * s, up + y + (i ? 0 : -0.3 * s * (1 - k)), (i ? 0 : 0.7 * s * (1 - k)) - 0.15 * k, 0.2, 0); hand(i, s, [1.62, 0.02 + 0.10 * sin(a + i * PI), 1.45], [-0.25, 0.75, 0.5], [-0.6, 0, -0.8], 1.25); }
+      for (let i = 0; i < 2; i++) { const k = i ? tw(w, 0.10, 0.3) : late0, y = 0.8 * k; put(i, 0.02, 0.28 * k + 0.10 * sin(a + i * PI) * s, up + y + (i ? 0 : -0.3 * s * (1 - k)), (i ? 0 : 0.7 * s * (1 - k)) - 0.15 * k, 0.2, 0); P['fx' + i] += x; hand(i, s, [1.62, 0.02 + 0.10 * sin(a + i * PI), 1.45], [-0.25, 0.75, 0.5], [-0.6, 0, -0.8], 1.25); }
       F.mood = w < 0.5 ? 'shock' : w < 0.95 ? 'grit' : w < 1.3 ? 'shock' : w < 2.3 ? (w > 1.55 && w < 1.63 ? 'blink' : hold > 0.5 ? 'stun' : 'grit') : 'bellow'; if (hold > 0.9 && w > 1.5) F.mood = 'shock'; F.look = hold > 0.5 ? 0 : sin(w * 6); F.up = 0; F.brow = 1;
       B = { x: P.x, y: mix(6.0, BODY + 1.2 + up, tw(w, 0, 0.16)), z: 0, hug: tw(w, 0.05, 0.3), r: mix(BIG + 0.3, GULP, tw(w, 0, 0.2)) + 0.32 * out, re: 0, thin: mix(0.3, 0.92, tw(w, 0, 0.3)) }; B.d = B.r;
       P.shake = 0.7 * tw(w, 1.6, 1.9) * hold + 0.9 * tw(w, 2.2, 2.4);
@@ -162,7 +171,7 @@ export function makeActing(me) {
     // The last one hangs on the ring, and lets itself down.
     if (fail > 0) { const push = beat(fail, 0, 0.1, 0.3, 0.45); bow(1, 0, push); P.ry = turn; cheeks(0.3 * (1 - tw(fail, 0, 0.4)) - 0.5 * push); P.shake = push; P.s1 = 0.1 * push; F.brow = 0; F.mood = push > 0.2 ? 'bellow' : 'dazed'; F.up = push > 0.2 ? 0.3 : 1; B = { up: 1, r: 0.2 + 0.3 * tw(fail, 0.05, 0.4), d: 0.15 + 0.3 * tw(fail, 0.05, 0.4), re: 0.42, sag: tw(fail, 0.2, 0.5) }; }
   }
-  function empty(u, F) { const k = 1 - tw(u, 0.45, 0.8), shy = tw(u, 0.5, 0.75); bow(k); P.dome = tw(u, 0.55, 0.98); cheeks(-0.4 + 0.5 * shy); if (u < 0.22) B = { up: 1, r: 0.5 * (1 - u), d: 0.45, re: 0.42, sag: 1 }; const f = u - 0.22; if (f > 0 && f < 0.24) blob(0, 5.0 - 0.4 * f - 79 * f * f, 2.1, 0.13, 0.2, 0.13); else if (f > 0) blob(0, 0, 2.15, 0.34 * (1 - tw(u, 0.8, 1)), 0.05, 0.34 * (1 - tw(u, 0.8, 1))); F.mood = u < 0.5 ? 'stun' : 'grit'; F.up = -0.6 * k; F.look = 0.8 * sin(u * 9) * shy; F.brow = 0.8; }
+  function empty(u, F) { const k = 1 - tw(u, 0.45, 0.8), shy = tw(u, 0.5, 0.75); bow(k); P.dome = tw(u, 0.55, 0.98); cheeks(-0.4 + 0.5 * shy); if (u < 0.22) B = { up: 1, r: 0.5 * (1 - u), d: 0.45, re: 0.42, sag: 1 }; const f = u - 0.22; if (f > 0 && f < 0.24) blob(0, 5.0 - 0.4 * f - 79 * f * f, 2.1, 0.13, 0.2, 0.13); else if (f > 0) blob(0, 0, 2.15, 0.34 * (1 - tw(u, 0.8, 1)), 0.03, 0.34 * (1 - tw(u, 0.8, 1))); F.mood = u < 0.5 ? 'stun' : 'grit'; F.up = -0.6 * k; F.look = 0.8 * sin(u * 9) * shy; F.brow = 0.8; }
 
   // ---- the small acts
   // Hiccups, and the cure, which makes it worse. Later a bubble on one finger, until he is too proud of it.
@@ -225,7 +234,7 @@ export function makeActing(me) {
   function helps(u, F, t) {
     const out = tw(u, 0.3, 1.1), pinch = tw(u, 1.1, 1.38), over = tw(u, 1.38, 1.8), pop = 3.72, go = tw(u, 1.9, 3.15), set = tw(u, 3.15, 3.6), puffs = [1.95, 2.42, 2.9], puff = max(...puffs.map((a) => beat(u, a - 0.18, a - 0.02, a + 0.04, a + 0.3))), kick = max(...puffs.map((a) => beat(u, a, a + 0.06, a + 0.1, a + 0.3))), h = 1 - tw(u, 1.86, 2.1) + tw(u, 4.4, 4.66), fetch = beat(u, 4.08, 4.32, 4.36, 4.6), glad = tw(u, 3.6, 3.85) * (1 - tw(u, 4.15, 4.4)), R = 1.3, TURN = 0.34; P.tip = 0.13;
     const swell = beat(u, 0.0, 0.26, 0.36, 1.05), sway = sin((u - 1.9) * 4) * go * (1 - set); P.s1 = 0.05 + 0.34 * swell + 0.14 * puff + 0.16 * glad; P.s2 = 0.16 * swell; P.y = -0.12 + 0.10 * swell - 0.18 * out * (1 - pinch) - 0.14 * kick + 0.16 * glad; P.rx = -0.05 + 0.02 * swell - 0.13 * go * (1 - fetch) + 0.10 * puff - 0.06 * glad + 0.08 * fetch; P.rz = -0.08 * glad + 0.10 * fetch; P.x = 0; cheeks(0.05 + 0.75 * swell + 0.6 * puff - 0.7 * kick, 0.05 + 0.95 * swell + 0.6 * puff - 0.7 * kick); P.g0 = 0.28; P.ry = TURN + 0.12 * go * (1 - tw(u, 4.1, 4.5)); P.dome = (1 - tw(u, 0, 0.3)) + tw(u, 3.95, 4.7);
-    for (let i = 0; i < 2; i++) put(i, 0.05, i ? 0.15 : -0.1); const SX = 2.15; hand(1, h, [SX, 0.05, 1.6], [-0.1, 0.05, 0.95], [0, 1, 0], 0.12, 0.2); hand(0, h, [1.75, -0.2, 1.3], [-0.5, 0.3, 0.6], [-0.9, 0, -0.4], 1.0); hand(1, 1 - h, [2.75, 0.75 + 0.75 * go, 1.1], [0.15, 0.7, 0.55], [-0.1, 0.9, -0.4], 0.05, 0.3); hand(1, fetch, [2.3, -0.95, -0.9], [0.1, -0.6, -0.7], [-0.3, 0.7, -0.5], 0.2, 0.2); hand(0, 1 - h, [1.65, 0.0 + 0.35 * go, 1.7], [-0.4, 0.75, 0.4], [-0.2, 0.3, 0.8], 0.05, 0.25); both(glad, [2.5, 1.5, 0.9], [0.35, 0.9, 0.1], [-0.2, 0.2, 0.9], 0.0, 0.4);
+    for (let i = 0; i < 2; i++) put(i, 0.05, i ? 0.15 : -0.1); const SX = 2.15; hand(1, h, [SX, 0.05, 1.6], [-0.1, 0.05, 0.95], [0, 1, 0], 0.12, 0.2); hand(0, h, [1.75, -0.2, 1.3], [-0.5, 0.3, 0.6], [-0.9, 0, -0.4], 1.0); hand(1, 1 - h, [2.75, 0.75 + 0.75 * go, 1.1], [0.15, 0.7, 0.55], [-0.1, 0.9, -0.4], 0.05, 0.3); hand(1, fetch, [2.3, -0.95, -0.9], [0.1, -0.6, -0.7], [-0.3, 0.7, -0.5], 0.2, 0.2); P.hx1 += 0.5 * (beat(u, 4.08, 4.2, 4.24, 4.36) + beat(u, 4.36, 4.49, 4.53, 4.72)); P.elbow = tw(u, 4.02, 4.16) * (1 - tw(u, 4.6, 4.78)); hand(0, 1 - h, [1.65, 0.0 + 0.35 * go, 1.7], [-0.4, 0.75, 0.4], [-0.2, 0.3, 0.8], 0.05, 0.25); both(glad, [2.5, 1.5, 0.9], [0.35, 0.9, 0.1], [-0.2, 0.2, 0.9], 0.0, 0.4);
     // Where the box is while he holds it, and its way up to the shelf.
     const hold = (x, y, z) => [x * cos(P.ry) + z * sin(P.ry), BODY + y + P.y, z * cos(P.ry) - x * sin(P.ry)], [hx, hy, hz] = hold(SX, 0.34, 1.8), [X, Y_, Z_] = POST, at = [mix(hx, X, go) + 0.4 * sin(PI * go) + 0.12 * sway, mix(hy, Y_ + 0.75, go) - 0.75 * set, mix(hz, Z_, go)];
     box = [{ x: at[0], y: at[1], z: at[2], rz: 0.10 * sway, ry: 0.5 + 1.07 * go }];
@@ -267,7 +276,8 @@ export function makeActing(me) {
   const lastB = { on: false, r: 1 }, quat = (o, a, b) => o.setFromUnitVectors(a, b), DOWN = V(0, -1, 0);
 
   function apply(skinned = true) {
-    const t = P.t, k = P.shake * P.calm, puffed = 1 + (P.puffed ?? 0), loose = (n) => (burst >= 0 ? 0 : N[n].x); clock.value = t;
+    const t = P.t, k = P.shake * P.calm, puffed = 1 + (P.puffed ?? 0), loose = (n) => (burst >= 0 ? 0 : N[n].x); clock.value = t; dots.length = min(dots.length, P.dots ?? 99); blobs.length = min(blobs.length, P.blobs ?? 99); // apply() runs twice a picture and adds its own to both lists
+   
     e.set(P.rx + loose('rx') + 0.013 * k * sin(t * 97), P.ry + 0.012 * k * sin(t * 71), P.rz + loose('rz') + 0.016 * k * sin(t * 83), 'YXZ'); bodyQ.setFromEuler(e);
     // Feet first, then as high as both legs allow, and never through the floor.
     const feet = [0, 1].map((i) => { const n = i ? 'L' : 'R', Q = new T.Quaternion().setFromEuler(e.set(P['fp' + i], P['fw' + i], P['fr' + i], 'YXZ')); let low = 9; for (const p of UNDER) low = min(low, w.copy(p).applyQuaternion(Q).y); const pos = V(P['fx' + i], P['fy' + i] - low, P['fz' + i]); M['foot' + n].compose(pos, Q, ONE); return pos; });
@@ -285,7 +295,7 @@ export function makeActing(me) {
     // Arms: reach for the wish, slide the rod if it is far, and let the hand turn as it was told.
     for (let i = 0; i < 2; i++) { const s = sides[i], n = i ? 'L' : 'R', H = (h) => P[h + i], hang = burst >= 0 ? 0 : 1; a3.set(s * SHOULDER[0], SHOULDER[1], SHOULDER[2]).applyMatrix4(M.body); const f = V(s * H('ax'), H('ay'), H('az')).normalize().transformDirection(M.body), pal = V(s * H('bx'), H('by'), H('bz')).transformDirection(M.body); pal.addScaledVector(f, -pal.dot(f)).normalize();
       const want = V(s * H('hx') + hang * s * N['hx' + i].x, H('hy') + hang * N['hy' + i].x, H('hz') + hang * N['hz' + i].x).applyMatrix4(M.body); want.addScaledVector(f, -PALM); want.y = max(want.y, 0.42 - min(0, f.y) * 1.08); let d = want.distanceTo(a3); const least = FORE + 0.13, most = FORE + ROD - 0.1, L2 = max(least, min(most, d - UPPER + 0.03)), full = UPPER + L2 - 0.004; if (d > full) want.sub(a3).multiplyScalar(full / d).add(a3);
-      const elbow = bend(V(), a3, want, UPPER, L2, face3.set(s * 0.95, -0.55, -0.35 + 1.1 * clamp01((H('hy') - 1.2) / 0.9) * clamp01((H('hz') - 0.3) / 0.8)).transformDirection(M.body)), side = V().crossVectors(w.subVectors(elbow, a3), v.subVectors(want, elbow)); if (side.lengthSq() < 1e-5) side.set(1, 0, 0).transformDirection(M.body); side.normalize(); bone(M['arm' + n], a3, elbow, side); bone(M['fore' + n], elbow, want, side); M['rod' + n].copy(M['fore' + n]).setPosition(want);
+      const elbow = bend(V(), a3, want, UPPER, L2, face3.set(s * 0.95, -0.55, -0.35 + 1.1 * clamp01((H('hy') - 1.2) / 0.9) * clamp01((H('hz') - 0.3) / 0.8)).lerp(w.set(s * 0.2, -0.6, 0.8), i ? P.elbow : 0).transformDirection(M.body)), side = V().crossVectors(w.subVectors(elbow, a3), v.subVectors(want, elbow)); if (side.lengthSq() < 1e-5) side.set(1, 0, 0).transformDirection(M.body); side.normalize(); bone(M['arm' + n], a3, elbow, side); bone(M['fore' + n], elbow, want, side); M['rod' + n].copy(M['fore' + n]).setPosition(want);
       X.crossVectors(f, pal); M['hand' + n].makeBasis(X, f, pal).setPosition(want); const curl = H('cu'), solo = i ? P.solo ?? 0 : P.solo0 ?? 0; for (const [g, o] of [['A', -s], ['B', s]]) inOf(M['f' + g + n], M['hand' + n], o * 0.18, 0.58, 0, curl + (g === 'B' ? 1.3 * solo : 0), 0, -o * (0.04 + H('sp') * 0.45)); }
     // Head over heels in the bubble: everything turns round the middle of it.
     if (P.flip) { pivot.set(0, 1.2, 0.1).applyMatrix4(M.body); FL.makeRotationZ(P.flip); w.copy(pivot).applyMatrix4(FL); FL.setPosition(v.copy(pivot).sub(w)); for (const n of names) M[n].premultiply(FL); }
@@ -296,7 +306,7 @@ export function makeActing(me) {
     if (burst >= 0) for (const [i, g] of GROUPS.entries()) toss(g, burst, LIE[g[0]], 4.5 + 4.2 * rnd(i, 4) + (g[0] === 'nozzle' ? 4 : 0) - (g[0] === 'hood' ? 2 : 0), g[0] === 'hood' ? 1 : g[0] === 'body' ? 0.5 : 1 + round(rnd(i)));
     for (const n of names) { show(n); } if (puffed !== 1 && burst < 0) { J.body.scale.setScalar(puffed); J.hood.scale.setScalar(puffed); }
     // Slime in the throat: a skin that bulges and sinks.
-    const blownUp = B?.up, lid = blownUp ? 0.02 : P.goo + loose('goo'); inOf(m4, bare ? M.crown : M.nozzle, 0, bare ? 0.9 : MOUTH - 0.16, 0); m4.decompose(J.slime.position, J.slime.quaternion, J.slime.scale); const g = bare ? 0.455 : 0.70; J.slime.scale.set(g, max(0.03, abs(lid)) * (lid < 0 ? -1 : 1), g); me.slime.visible = burst < 0; if (lid < 0) J.slime.scale.set(g, 0.05, g), J.slime.position.addScaledVector(upAxis, lid * 0.5);
+    const blownUp = B?.up, lid = blownUp ? 0.02 : P.goo + loose('goo'); const back = bare ? tw(off.nozzle, 0, 0.16) : 0; inOf(m4, bare ? M.crown : M.nozzle, 0, bare ? mix(NOZZLE + 0.36 + MOUTH - 0.16, 0.9, back) : MOUTH - 0.16, 0); m4.decompose(J.slime.position, J.slime.quaternion, J.slime.scale); const g = bare ? mix(0.62, 0.455, back) : 0.70; J.slime.scale.set(g, max(0.03, abs(lid)) * (lid < 0 ? -1 : 1), g); me.slime.visible = burst < 0; if (lid < 0) J.slime.scale.set(g, 0.05, g), J.slime.position.addScaledVector(upAxis, lid * 0.5);
     // Light behind the gaps.
     const L = P.light * (0.8 + 0.2 * sin(t * 53)); for (const m of me.lights) { m.visible = L > 0.02; m.material.color.setRGB(0.35 * L, 2.2 * L, 0.06 * L); }
     boxes();
@@ -304,10 +314,12 @@ export function makeActing(me) {
     const F = P.F, face = me.face; if (F) { if (F.mood === 'soft') { if (!soft) face.express('shock'); face.express('blink', F.k); } else face.express(F.mood, F.k); soft = F.mood === 'soft'; face.look(max(-1, min(1, F.look)), max(-1, min(1, F.up))); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; } const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1); void skinned;
   }
   // The box and its twin, which is made of the same meshes when it is first needed.
-  let twin = null;
+  let twin = null, other = false;
   function boxes() {
-    J.box.visible = J.post.visible = !!box; if (box && !twin) { twin = J.box.clone(true); J.all.add(twin); } if (twin) twin.visible = !!box?.[1]; if (!box) return;
-    twin.children.forEach((m, i) => { m.material = J.box.children[i].material; }); [J.box, twin].forEach((g, i) => { const b = box[i]; if (b) { g.position.set(b.x, b.y, b.z); g.rotation.set(0, b.ry, b.rz); g.scale.setScalar(max(0.01, b.k ?? 1)); } });
+    J.post.visible = !!box; if (box && !twin) { twin = J.box.clone(true); for (const m of twin.children) { m.visible = true; m.castShadow = true; } J.all.add(twin); } if (!box || !twin) { J.box.visible = false; if (twin) twin.visible = false; return; }
+    // Which of the two is which does not show, so they take turns: what stands on the shelf stays that very box.
+    const pair = [J.box, twin];
+    twin.children.forEach((m, i) => { m.material = J.box.children[i].material; }); (other ? pair.reverse() : pair).forEach((g, i) => { const b = box[i]; g.visible = !!b; if (b) { g.position.set(b.x, b.y, b.z); g.rotation.set(0, b.ry, b.rz); g.scale.setScalar(max(0.01, b.k ?? 1)); } });
   }
   function cheekShape(n, c, press) { const l = long(c, press), full = max(0, c); me.bellows[n].set(l, (0.70 + 0.40 * full + 0.06 * min(0, c)) * (1 + 0.2 * press), (0.13 + 0.08 * full) * (1 + 0.3 * press)); inOf(M['cap' + n], M['cheek' + n], 0, l, 0); }
   // The cheek goes off like a balloon somebody let go of, and lies down flat.
@@ -331,13 +343,13 @@ export function makeActing(me) {
   function small(t) {
     const s = me.small, d = me.drops; s.count = dots.length; s.visible = d.visible = true; dots.forEach(([x, y, z, r, on], i) => { w.set(x, y, z); if (on) w.applyMatrix4(M[on]); q.setFromEuler(e.set(0, i * 1.7, 0)); const j = 0.07 * sin(t * 17 + i * 2.1) * P.calm; s.setMatrixAt(i, m4.compose(w, q, v.set(r * (1 - j), r * (1 + j), r * (1 - j)))); }); s.instanceMatrix.needsUpdate = true; if (!dots.length) s.visible = false;
     if (P.coat > 0 && burst < 0) SPOTS.forEach(([on, x, y, z, a, rx, rz], i) => { const r = a * P.coat, run_ = (0.10 + 0.30 * ease(P.wet * (0.35 + 0.5 * rnd(i)))) * P.coat; inOf(m4, M[on], x, y, z, rx, 0, rz); const side = rx || !rz ? (abs(x) > 1.6 ? 1 : 0) : 1; const S = (w, h) => (side ? [0.06, h, w] : [w, h, 0.06]); for (const [dx, dy, w, h] of [[0, 0, r, r * 0.42], [r * 0.25, -run_ * 0.75, r * 0.42, run_ * 0.95], [-r * 0.5, -run_ * 0.3, r * 0.3, run_ * 0.55]]) { a3.set(side ? 0 : dx, dy, side ? dx : 0).applyMatrix4(m4); if (blobs.length < 46) blobs.push([a3.x, a3.y, a3.z, ...S(w, h), null, new T.Quaternion().setFromRotationMatrix(m4)]); } }); else if (P.wet > 0 && burst < 0) blob(0.5, 0.44, 0.75, 0.24, 0.09, 0.22, 'crown');
-    d.count = blobs.length; blobs.forEach(([x, y, z, sx, sy, sz, on, turn], i) => { w.set(x, y, z); q.identity(); if (turn) q.copy(turn); if (on) { w.applyMatrix4(M[on]); q.setFromRotationMatrix(M[on]); } d.setMatrixAt(i, m4.compose(w, q, v.set(sx, sy, sz))); }); d.instanceMatrix.needsUpdate = true; if (!blobs.length) d.visible = false;
+    d.count = blobs.length; blobs.forEach(([x, y, z, sx, sy, sz, on, turn], i) => { w.set(x, on || turn ? y : max(y, sy), z); q.identity(); if (turn) q.copy(turn); if (on) { w.applyMatrix4(M[on]); q.setFromRotationMatrix(M[on]); } d.setMatrixAt(i, m4.compose(w, q, v.set(sx, sy, sz))); }); d.instanceMatrix.needsUpdate = true; if (!blobs.length) d.visible = false;
   }
 
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? ''); aim(s);
+    S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? '') + (k === 'idle' && s.move > 0.01 ? 'go' : ''); aim(s);
     // What was cut short fades into what comes next; blows land on their first frame.
-    if (key !== wasK || t < wasT) { from = !['ouch', 'die'].includes(k) && t >= wasT && t - wasT < 0.12 && !old.over ? old : null; start = t; } wasK = key; wasT = t; if (burst >= 0) P.over = 1;
+    other = key === 'acthelps' && key === wasK && t >= wasT && t - wasT < 0.12 && other !== (s.p ?? 0) < wasP - 0.5; wasP = s.p ?? 0; if (key !== wasK || t < wasT) { from = !['ouch', 'die'].includes(k) && t >= wasT && t - wasT < 0.12 && !old.over ? old : null; start = t; } wasK = key; wasT = t; if (burst >= 0) P.over = 1;
     const left = from ? 1 - ease((t - start) / 0.14) : 0, goal = left > 0 ? { ...P } : P; if (left > 0) for (const n of BLEND) { let f = from[n]; if (n === 'spin') f -= TAU * round((f - P[n]) / TAU); P[n] = mix(P[n], f, left); }
     if (left > 0 && left < 1 && !P.lift && !from.lift) for (let i = 0; i < 2; i++) { const way = hypot(goal['fx' + i] - from['fx' + i], goal['fz' + i] - from['fz' + i]) + 0.6 * abs(goal['fw' + i] - from['fw' + i]); if (way > 0.02) P['fy' + i] += min(0.34, 0.06 + way * 0.5) * sin(PI * left); }
     apply();

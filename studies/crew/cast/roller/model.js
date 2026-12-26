@@ -103,22 +103,25 @@ export function makeModel() {
     const w = 'wheel' + n, wx = WHEELX * s; own(w, rubber(tire({ r: 1.42, width: 0.9, lugs: 14 })), 'tire');
     b.plate(circle(0.93, 20), 0.2, 0.32, { at: at(wx, AXLE[1], AXLE[2], 0, (s * PI) / 2, 0), bevel: 0.03 }, Array.from({ length: 5 }, (_, i) => circle(0.2, 10, sin((i * 2 * PI) / 5) * 0.6, cos((i * 2 * PI) / 5) * 0.6)));
     b.turned([[0.8, 0.31], [0.92, 0.32, 1], [0.95, 0.36, 1], [0.95, 0.42, 1], [0.89, 0.45, 1], [0.82, 0.42, 1], [0.8, 0.31]], 28, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) });
-    b.turned([[0.4, 0.3], [0.38, 0.4, 1], [0.3, 0.46, 1], [0.24, 0.47], [0.22, 0.6, 1], [0.15, 0.66, 1], [0, 0.67]], 20, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); add(w, 'brass', 'wheel', { axis: [[wx, AXLE[1], AXLE[2]], [1, 0, 0]] });
+    b.turned([[0.4, 0.3], [0.38, 0.4, 1], [0.3, 0.46, 1], [0.24, 0.47], [0.22, 0.6, 1], [0.15, 0.66, 1], [0, 0.67]], 20, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); add(w, 'brass', 'wheel', { axis: [[wx, AXLE[1], AXLE[2]], [1, 0, 0]] }).covered = (x) => abs(x) < 0.235; // the back of the spokes lies against the dark hub
     b.turned([[0.95, -0.3], [0.95, 0.16], [0, 0.16]], 24, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); b.turned([[0, -0.26], [0.95, -0.26]], 24, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); add(w, 'dark', 'dark hub');
     // ---- end of the drum: a steel plate with a brass boss
-    b.turned([[0.62, -0.1], [0.8, -0.1], [0.82, -0.06, 1], [0.82, 0.02, 1], [0.76, 0.07, 1], [0.4, 0.07]], 26, { at: X(DRUM.half + 0.02, HUB[1], HUB[2], s) }); add('discs', 'steel', 'drum plate', { axis: [HUB, [1, 0, 0]] });
+    b.turned([[0.62, -0.1], [0.8, -0.1], [0.82, -0.06, 1], [0.82, 0.02, 1], [0.76, 0.07, 1], [0.4, 0.07]], 26, { at: X(DRUM.half + 0.02, HUB[1], HUB[2], s) }); add('discs', 'steel', 'drum plate', { axis: [HUB, [1, 0, 0]] }).covered = (x) => abs(x) < DRUM.half - 0.05; // inside the sponge
     b.turned([[0.4, 0.05], [0.42, 0.08, 1], [0.38, 0.12, 1], [0.28, 0.12, 1], [0.26, 0.14], [0.26, 0.18]], 20, { at: X(DRUM.half + 0.02, HUB[1], HUB[2], s) }); add('discs', 'brass', 'drum boss', { axis: [HUB, [1, 0, 0]] }); b.turned([[0.26, 0.18], [0, 0.18]], 12, { at: X(DRUM.half + 0.02, HUB[1], HUB[2], s) }); add('discs', 'steel', 'drum end');
-    for (let i = 0; i < 5; i++) fix(bolt, 'discs', [(DRUM.half + 0.085) * s, HUB[1] + cos((i * 2 * PI) / 5) * 0.6, HUB[2] + sin((i * 2 * PI) / 5) * 0.6], { out: [s, 0, 0], r: 0.095, kind: 'steel', gap: false });
+    for (let i = 0; i < 5; i++) { // hex bolts with a plain low dome: the kit's dome costs 80 triangles, this one 30
+      const p = [(DRUM.half + 0.085) * s, HUB[1] + cos((i * 2 * PI) / 5) * 0.6, HUB[2] + sin((i * 2 * PI) / 5) * 0.6], r = 0.095; parts.push(...bolt('discs', { at: local('discs', p), out: [s, 0, 0], r, kind: 'steel', gap: false }).filter((q) => q.name === 'bolt').map((q) => Object.assign(q, { covered: (x) => abs(x) < DRUM.half + 0.095 })));
+      b.turned([[r * 0.76, r * 0.618], [r * 0.68, r * 0.69, 1], [0, r * 0.71]], 10, { at: X(...p.map((v, k) => (k ? v : abs(v))), s) }); } add('discs', 'steel', 'bolt face', { axis: [HUB, [1, 0, 0]] });
   }
   const drum = sponge(); own('drum', drum.mesh, 'sponge');
-  const way = road(), wet = drops(); way.mesh.position.y = 0.03; own('road', way.mesh, 'road'); own('drops', wet.mesh, 'drops');
+  const way = road(), wet = drops(); way.mesh.position.y = 0.03; own('road', way.mesh, 'road'); own('drops', wet.mesh, 'drops'); own('drops', wet.flat, 'drops on the floor');
 
   // ---- somebody small who likes a green road (hidden until then)
   { const o = { bevel: 0.05 }, soft = () => { for (let i = 0; i < b.kind.length; i += 4) b.kind[i] *= 0.2; };
     b.block([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([i, j]) => [[i * 0.36, 0.24, j * 0.32], [i * 0.44, 0.46, j * 0.38], [i * 0.42, 1.02, j * 0.36], [i * 0.28, 1.2, j * 0.24]]), o); soft(); add('kid', 'red', 'kid');
     for (const s of [-1, 1]) { b.box(s * 0.23, 0.13, 0.05, 0.32, 0.26, 0.6, { bevel: 0.05 }); b.block([[0.38, 0.86], [0.54, 0.74], [0.8, 1.3], [0.62, 1.38]].flatMap(([x, y]) => [-0.1, 0.1].map((z) => [x * s, y, z])), { bevel: 0.03 }); } soft(); add('kid', 'blue', 'kid feet');
     b.plate([[-0.3, 0.5], [0.3, 0.5], [0.34, 0.56], [0.33, 0.94], [0.28, 0.99], [-0.28, 0.99], [-0.33, 0.94], [-0.34, 0.56]], 0.34, 0.42, { bevel: 0.02 }); soft(); add('kid', 'yellow', 'kid face');
-    for (const s of [-1, 1]) b.box(s * 0.15, 0.82, 0.42, 0.13, 0.15, 0.02, { bevel: 0.006 }); b.block([[-0.17, 0.68], [0.17, 0.68], [0.09, 0.58], [-0.09, 0.58]].flatMap(([x, y]) => [0.41, 0.43].map((z) => [x, y, z])), { bevel: 0.005 }); add('kid', 'black', 'kid eyes'); }
+    for (const s of [-1, 1]) b.box(s * 0.15, 0.82, 0.42, 0.13, 0.15, 0.02, { bevel: 0 }); b.block([[-0.17, 0.68], [0.17, 0.68], [0.09, 0.58], [-0.09, 0.58]].flatMap(([x, y]) => [0.41, 0.43].map((z) => [x, y, z])), { bevel: 0 }); add('kid', 'black', 'kid eyes');
+    for (const p of parts) if (p.node === 'kid') p.geometry.scale(1.2, 1.2, 1.2); }
 
   const cracks = crackLight(local); own('body', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on });

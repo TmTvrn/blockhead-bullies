@@ -1,7 +1,7 @@
 // Everything green and wet about the roller, plus the sponge it comes out of. All by formula, all pure functions of what they are told.
 //   sponge()  -> { mesh, set({ spin, floor, swell, twist, wet, squash }) }   a drum round x that flattens on the floor, wrings like a towel, soaks from below
 //   road()    -> { mesh, u, tracks(list) }      paint on the floor: one straight strip, a flaw, true wheel tracks through it, a splat, prints beside it
-//   drops(n)  -> { mesh, clear(), put(x, y, z, r, long), done() }                blobs of slime, one draw
+//   drops(n)  -> { mesh, flat, clear(), put(x, y, z, r, long), done() }                blobs of slime, in the air and on the floor, two draws
 import * as T from 'three';
 import { sponge as spongeSkin, goo } from '../../kit/stuff.js';
 const { sin, cos, PI, max, min, hypot, abs } = Math;
@@ -63,8 +63,22 @@ float paintH(vec2 p){
   return { mesh, u, tracks(list) { u.uOn.value = list ? 1 : 0; if (list) list.forEach((l, w) => { for (let i = 0; i < TR / 2; i++) { const p = l[i]; u.uTr.value[(w * TR) / 2 + i].set(p?.[0] ?? 0, p?.[1] ?? 0, p?.[2] ?? 0, p ? 1 : 0); } }); }, points: TR / 2 };
 }
 
+// A blob in the air has 32 triangles; one that lies on the floor is a round dome of 36 without the underside nobody sees.
+function dome(n = 12) {
+  const P = [], I = [], ring = [[0.97, -0.9], [0.9, 0.45]]; for (const [r, y] of ring) for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI; P.push(sin(a) * r, y, cos(a) * r); } P.push(0, 1, 0);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(i, j, n + i, j, n + j, n + i, n + i, n + j, 2 * n); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
 export function drops(n = 98) {
-  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), goo({ color: GREEN, glow: 0.1 }), n), M = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false; let i = 0; const up = new T.Vector3(0, 1, 0), d = new T.Vector3();
-  // `vel`: which way it flies, it is drawn out along that. Blobs whose middle is near the floor lie flat on it.
-  return { mesh, clear() { i = 0; }, put(x, y, z, r, long = 1, vx = 0, vy = 1, vz = 0) { if (i >= n || r < 0.004) return; const f = min(1, max(0.22, y / r)); y = max(y, r * 0.22); const w = 1 / Math.sqrt(long); f < 1 ? q.identity() : q.setFromUnitVectors(up, d.set(vx, vy, vz).normalize()); mesh.setMatrixAt(i++, M.compose(p.set(x, max(y, r * f * 0.98 * (f < 1 ? 1 : 0)), z), q, s.set((r * w) / Math.sqrt(f), r * long * f, (r * w) / Math.sqrt(f)))); }, done() { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = true; } };
+  const skin = goo({ color: GREEN, glow: 0.1 }), make = (g) => { const m = new T.InstancedMesh(g, skin, n); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; return m; };
+  const mesh = make(new T.OctahedronGeometry(1, 1)), flat = make(dome()), M = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), up = new T.Vector3(0, 1, 0), d = new T.Vector3(); let i = 0, k = 0;
+  // How far a blob of length `l` hangs down when it flies at a slant (c = how upright it is).
+  const hang = (l, c) => Math.sqrt(l * l * c * c + (1 - c * c) / l);
+  // `vel`: which way it flies, it is drawn out along that, but never so far that its tip goes through the floor. Blobs whose middle is near the floor lie flat on it.
+  return { mesh, flat, clear() { i = k = 0; }, put(x, y, z, r, long = 1, vx = 0, vy = 1, vz = 0) {
+    if (i + k >= n || r < 0.004) return; const f = min(1, max(0.22, y / r));
+    if (f < 1) { M.compose(p.set(x, r * f * 0.98, z), q.identity(), s.set(r / Math.sqrt(f), r * f * 0.98, r / Math.sqrt(f))); if (f < 0.6) flat.setMatrixAt(k++, M); else mesh.setMatrixAt(i++, M); return; }
+    d.set(vx, vy, vz).normalize(); if (hang(long, d.y) * r > y) { let a = 1, b = long; for (let e = 0; e < 8; e++) { const c = (a + b) / 2; if (hang(c, d.y) * r > y) b = c; else a = c; } long = a; }
+    const w = r / Math.sqrt(long); mesh.setMatrixAt(i++, M.compose(p.set(x, y, z), q.setFromUnitVectors(up, d), s.set(w, r * long, w)));
+  }, done() { for (const [m, c] of [[mesh, i], [flat, k]]) { m.count = c; m.visible = c > 0; m.instanceMatrix.needsUpdate = true; } } };
 }

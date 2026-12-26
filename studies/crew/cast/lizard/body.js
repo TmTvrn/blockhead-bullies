@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides } from '../../../../game/src/actors/kit/curves.js';
-import { BODY, NECK, HIP, FOOTX, ANKLE, THIGH, SHIN, DRUM, EYE, ROOT, STEM, DEEP, RIM, SOLE, FACE } from './model.js';
+import { BODY, NECK, HIP, FOOTX, ANKLE, THIGH, SHIN, DRUM, EYE, ROOT, STEM, DEEP, RIM, SOLE, FACE, LEG } from './model.js';
 import { PITCH, LONG, RINGS, thick, wide, WIRE, WRAP, TURNS, wrapX } from './spring.js';
 const { exp, sqrt, hypot, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), REACH = THIGH + SHIN - 0.015;
 export const turn = (x, y = 0, z = 0) => Q().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
@@ -67,7 +67,7 @@ export function makeBody(me) {
     drawn(P.tap, TAP_, 0, pull); drawn(P.hand, HAND_, 1, pull); drawn(P.claw, HOOK_, 0, pull);
     if (P.sit4 > 0.001) { ovalOf(P.coil); const lens = [0]; for (let i = 1; i < oval.length; i++) lens.push(lens[i - 1] + oval[i].distanceTo(oval[i - 1])); const all = lens.at(-1), out = []; let j = 1; for (let i = 0; i < RINGS; i++) { const s = (i / (RINGS - 1)) * all; while (j < oval.length - 1 && lens[j] < s) j++; out.push(V().subVectors(oval[j], oval[j - 1]).normalize().applyQuaternion(bq)); } const across = V(1, 0, 0).applyQuaternion(bq); add(P.sit4, (i, Do, Wo) => { Do.copy(out[i]); Wo.copy(across); }); }
     // Dead weight, from the root to the tip: down to the floor and along it.
-    if (P.limp > 0.001) add((i) => ease(P.limp * 2 - i / (RINGS - 1)), (i, Do, Wo) => { const s = i * step, f = ease((s - 0.3) / 1.2), g = ease((s - 2.0) / 1.2), h = PI + 0.22 * sin(s * 1.1) * P.kink + (s - 2.5) * 0.3; Do.copy(u.set(0, 0, -1).applyQuaternion(bq)).multiplyScalar(1 - f).addScaledVector(v.set(0, -1, -0.12), f * (1 - g)); Do.x += g * -sin(h); Do.z += g * cos(h); Do.normalize(); Wo.set(cos(h), 0, sin(h)).multiplyScalar(g).add(v.set(1, 0, 0).applyQuaternion(bq).multiplyScalar(1 - g)); });
+    if (P.limp > 0.001) add((i) => ease(P.limp * 2 - i / (RINGS - 1)), (i, Do, Wo) => { const s = i * step, f = ease((s - 0.3) / 1.2), g = ease((s - 2.35) / 1.2), h = PI + 0.22 * sin(s * 1.1) * P.kink + (s - 2.5) * 0.3; Do.copy(u.set(0, 0, -1).applyQuaternion(bq)).multiplyScalar(1 - f).addScaledVector(v.set(0, -1, -0.12), f * (1 - g)); Do.x += g * -sin(h); Do.z += g * cos(h); Do.normalize(); Wo.set(cos(h), 0, sin(h)).multiplyScalar(g).add(v.set(1, 0, 0).applyQuaternion(bq).multiplyScalar(1 - g)); });
     const k = min(1.05, P.wind + G.tw), open = 0.1 + 0.05 * G.tn;
     q2.setFromEuler(new T.Euler(P.tp + 0.25 * G.tn, P.ty0 + 0.3 * G.ts, P.tr, 'YXZ')).premultiply(bq); let th = P.ta, D = V(), W = V();
     for (let i = 0; i < RINGS; i++) {
@@ -123,6 +123,7 @@ export function makeBody(me) {
     hq.setFromEuler(new T.Euler(P.hx + S.hx + 0.012 * s * sin(t * 113), P.hy + S.hy, P.hz + S.hz + 0.014 * s * sin(t * 89), 'YXZ')).premultiply(bq);
     B.set(P.x, BODY[1] + P.y + S.y, BODY[2] + P.z);
     const neck = V(...NECK).applyQuaternion(bq); let low = 0; for (const c of PTS.body) low = min(low, v.copy(c).applyQuaternion(bq).y); for (const c of PTS.head) low = min(low, v.copy(c).applyQuaternion(hq).y + neck.y);
+    for (const e of sides) low = min(low, v.set(e * (HIP[0] + 0.12), HIP[1], HIP[2]).applyQuaternion(bq).y - 0.36 * LEG); // the hinges of his legs lie on the floor before he does
     const ground = -P.hop - low + 0.005; B.y = mix(max(B.y, ground), ground + max(0, P.y), P.sit);
     HD.copy(neck).add(B);
     // Hung on his own plunger: the cable eye goes where the plunger is, and all of him with it.
@@ -131,13 +132,14 @@ export function makeBody(me) {
     for (const i of [0, 1]) {
       const pitch = P['p' + i]; fq[i].setFromEuler(new T.Euler(pitch, P['w' + i], P['r' + i], 'YXZ')); let fl = 9; for (const c of UNDER) fl = min(fl, v.copy(c).applyQuaternion(fq[i]).y); const c = pitch > 0 ? SOLE[3] : SOLE[1], yy = P['y' + i];
       fp[i].set(sides[i] * FOOTX + P['x' + i], yy - fl * (1 - ease((yy - 0.15) / 0.8)), P['z' + i] + c * (1 - cos(pitch)));
-      if (P.air > 0) { q.setFromEuler(new T.Euler(P['ap' + i], sides[i] * 0.12, 0, 'YXZ')).premultiply(bq); v.set(sides[i] * (HIP[0] + 0.14 + P['ax' + i]), P['ay' + i], P['az' + i]).applyQuaternion(bq).add(B); u.set(0, ANKLE, 0).applyQuaternion(q); v.sub(u); fp[i].lerp(v, P.air); fq[i].slerp(q, P.air); fp[i].y = max(fp[i].y, -lowOf('footL', fq[i]) - P.hop); }
+      if (P.air > 0) { q.setFromEuler(new T.Euler(P['ap' + i], sides[i] * 0.12, 0, 'YXZ')).premultiply(bq); v.set(sides[i] * (HIP[0] + 0.14 + P['ax' + i]), P['ay' + i] * LEG, P['az' + i] * LEG).applyQuaternion(bq).add(B); u.set(0, ANKLE, 0).applyQuaternion(q); v.sub(u); fp[i].lerp(v, P.air); fq[i].slerp(q, P.air); fp[i].y = max(fp[i].y, -lowOf('footL', fq[i]) - P.hop); }
     }
     const legs = (i) => { ankle[i].set(0, ANKLE, 0).applyQuaternion(fq[i]).add(fp[i]); inBody(hip, sides[i] * (HIP[0] + 0.12), HIP[1], HIP[2]); return v.subVectors(hip, ankle[i]).length(); };
     if (P.sit < 0.5 && P.air < 0.5 && P.hook < 0.5) for (let n = 0; n < 4; n++) for (const i of [0, 1]) { const l = legs(i); if (l > REACH && P['y' + i] < 0.001) { v.multiplyScalar((l - REACH) / l); B.sub(v); } } B.y = max(B.y, ground); HD.copy(neck).add(B);
     for (const i of [0, 1]) {
       const n = 'RL'[i]; let l = legs(i); if (l > REACH) { v.multiplyScalar((l - REACH) / l); fp[i].add(v); fp[i].y = max(fp[i].y, -lowOf('footL', fq[i]) - P.hop); l = legs(i); } l = min(l, REACH);
       Y.subVectors(ankle[i], hip).normalize(); const m = (THIGH * THIGH - SHIN * SHIN + l * l) / (2 * l), h = sqrt(max(0, THIGH * THIGH - m * m)); u.set(sides[i] * (0.32 + P.knees), P.sit * 1.2, 1).applyQuaternion(bq); u.addScaledVector(Y, -u.dot(Y)).normalize(); knee.copy(hip).addScaledVector(Y, m).addScaledVector(u, h);
+      for (let j = 0; j < 12 && knee.y < 0.43 - P.hop; j++) { u.y += 0.25; u.addScaledVector(Y, -u.dot(Y)).normalize(); knee.copy(hip).addScaledVector(Y, m).addScaledVector(u, h); } // no knee through the floor
       J['foot' + n].position.copy(fp[i]); J['foot' + n].quaternion.copy(fq[i]); bone(J['thigh' + n], hip, knee); bone(J['shin' + n], knee, ankle[i]);
     }
     J.body.position.copy(B); J.body.quaternion.copy(bq); J.head.position.copy(HD); J.head.quaternion.copy(hq); inHead(J.pin.position, 1.26, DRUM[1], DRUM[2]); J.pin.quaternion.copy(hq);

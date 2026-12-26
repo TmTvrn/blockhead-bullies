@@ -2,13 +2,14 @@
 // Every part is drawn in the space of its own joint. Limbs: the origin is the upper hinge, the bone runs along +y, the hinge line is x,
 // +z is the back of the hand. acting.js puts every joint where it belongs, so all of them hang on `all`, except what really sits on another part:
 //   all > pelvis, chest (> key), head, thigh/shin/foot L R, upper (big shoulder), fore (> crank, rod > fist > finger 0..3 > tip 0..3, thumb0 > thumb1),
-//   arm, wrist (thin arm), hand (> digits), glove (> mitt), bench, peg (only when he helps)
+//   arm, wrist (thin arm), hand (> digits), glove (> mitt), bench, peg (only when he helps), hole (broken floor, only while the fist is stuck)
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, key, pin, bearing } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
-const { PI, sin, cos } = Math;
+const { PI, sin, cos, abs } = Math;
 // Measures acting.js needs too.
 export const HIP = 0.86, THIGH = 0.95, SHIN = 0.92, ANKLE = 0.46, WAIST = 0.4, NECK = [0, 2.1, 1.16], BIG = [-2.46, 2.12, 0], SMALL = [2.02, 2.1, 0.12];
 export const K = 1.14, HEAD = 1.22; // the colossal arm and the head are this much bigger than they are drawn
@@ -25,6 +26,16 @@ const reg = (a, y) => oct(a, a, y, a * 0.5858), eight = (a) => reg(a, 0).map(([x
 const X = (x, y, z, s = 1) => at(x, y, z, 0, 0, -s * PI / 2);
 
 const CALM = { red: 0.9, blue: 0.87, yellow: 0.8, bellows: 0.4 };
+
+// Broken floor round the fist when it is stuck: slabs tilted up, their low side towards the hole, and the dark hole itself. One mesh of plain stone, like the piledriver's.
+const RIM = [1.7, 1.38];
+function rubble() {
+  const l = [], tint = (g, c) => { g.computeVertexNormals(); const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new T.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); l.push(g); };
+  for (let i = 0; i < 13; i++) { const a = (i / 13) * 2 * PI + 0.12 * sin(i * 5.1), e = 0.62, c = cos(a), q = sin(a), s = 0.36 + 0.09 * sin(i * 2.3), g = new T.CylinderGeometry(s * 0.84, s, 0.26, 5, 1).toNonIndexed(); g.rotateY(i * 1.7);
+    g.applyMatrix4(at(Math.sign(q) * abs(q) ** e * RIM[0], 0.16 + 0.05 * sin(i * 4), Math.sign(c) * abs(c) ** e * RIM[1], 0, a, 0).multiply(at(0, 0, 0, -0.55 - 0.2 * sin(i * 2.9), 0, 0))); const p = g.attributes.position; for (let j = 0; j < p.count; j++) p.setY(j, Math.max(-0.02, p.getY(j))); tint(g, i % 3 ? '#8d8984' : '#77736f'); }
+  const d = new T.CircleGeometry(1, 13).toNonIndexed(); d.rotateX(-PI / 2); d.scale(RIM[0] * 1.08, 1, RIM[1] * 1.08); d.translate(0, 0.02, 0); tint(d, '#26231f');
+  const m = new T.Mesh(mergeGeometries(l), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })); m.castShadow = m.receiveShadow = true; m.name = 'broken floor'; return m;
+}
 
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(), node = (name, parent, p = [0, 0, 0], o = {}) => nodes.push({ name, parent, at: p, shade: name, ...o });
@@ -147,6 +158,8 @@ export function makeModel() {
   for (const x of [0, 1.6]) b.block([...oct(0.36, 0.42, 0, 0.1), ...oct(0.3, 0.36, 0.42, 0.1)].filter((_, i) => i % 8 < 8).map(([a, y, z]) => [a + x, y, z]), { bevel: 0.04 }); add('bench', 'blue', 'step feet'); b.plate([[-0.5, -0.46], [2.1, -0.46], [2.1, 0.46], [-0.5, 0.46]], 0.42, 0.6, { at: at(0, 0, 0, -PI / 2), bevel: 0.035 }, [circle(0.15, 12)]); add('bench', 'red', 'step');
   b.turned([[0.32, 0.6], [0.32, 0.7, 1], [0.27, 0.74, 1], [0, 0.75]], 10, { at: at(1.6, 0, 0) }); add('bench', 'red', 'peg in');
   b.turned([[0, -0.56], [0.08, -0.54, 0.6], [0.135, -0.44], [0.135, 0], [0.32, 0.005, 1], [0.32, 0.1, 1], [0.27, 0.14, 1], [0, 0.15]], 14); add('peg', 'brass', 'peg');
+
+  node('hole', 'all', [0, 0, 0]); parts.push({ node: 'hole', mesh: rubble(), name: 'broken floor' });
 
   // Worn at the corners, not along every seam: the marks find their corners first, then the edges are calmed.
   const scars = marks(nodes, parts); for (const p of parts) { const k = CALM[p.name] ?? CALM[p.kind]; if (k && !p.mesh) { const E = p.geometry.attributes.edge; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * k); } }
