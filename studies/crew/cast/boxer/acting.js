@@ -114,7 +114,7 @@ export function makeActing(me) {
   // He missed. The blow keeps going, the coil winds up behind it, thinks about it, and gives it back to him.
   function whip(t, p, F, calm) {
     // p from here on is the clock of the blow; while he lies on his nose it nearly stands still.
-    const sec = p * MISS, down = sec - KO; p = sec < 1.75 ? sec / 2.5 : sec < 2.6 ? mix(0.7, 0.86, (sec - 1.75) / 0.85) : mix(0.86, 1, (sec - 2.6) / (MISS - 2.6)); const lies = ease(down / 0.1) * (1 - ease((sec - 2.6) / 0.12)), twitch = (beat(sec, 1.98, 2.02, 2.1, 2.16) + 0.7 * beat(sec, 2.3, 2.34, 2.4, 2.46)) * sin(sec * 60);
+    const sec = p * MISS, down = sec - KO; p = sec < 1.75 ? sec / 2.5 : sec < 2.6 ? mix(0.7, 0.86, (sec - 1.75) / 0.85) : mix(0.86, 1, (sec - 2.6) / (MISS - 2.6)); const flat = ease((down - 0.12) / 0.2), lies = ease(down / 0.1) * (1 - ease((sec - 2.6) / 0.12)), twitch = (beat(sec, 1.98, 2.02, 2.1, 2.16) + 0.7 * beat(sec, 2.3, 2.34, 2.4, 2.46)) * sin(sec * 60);
     const round1 = 1 - (1 - clamp01(p / 0.27)) ** 2.2, back = clamp01((p - 0.35) / 0.115) ** 2, hit = max(0, p - 0.465), spun = 0.8 + round1 * 6.5, r = exp(-hit * 9), rise = ease((p - 0.88) / 0.12), fly = beat(p, 0, 0.05, 0.42, 0.47);
     P.sway = 0; P.slack = 0.5; P.tw = p < 0.465 ? mix(spun, -0.25, back) : -0.25 + 0.9 * r * sin(hit * 46) * calm; P.H = REST + 0.55 * (1 - ease(p / 0.12)) - 0.42 * (spun / 7.3) * (1 - back) - 0.12 * ease((p - 0.27) / 0.06) * (1 - back);
     const swirl = 0.62 * (1 - ease(p / 0.24)) + 0.22; lean(P.tw * (1 - back) - 0.2, (0.85 * swirl) * (1 - ease((p - 0.4) / 0.05)));
@@ -123,7 +123,7 @@ export function makeActing(me) {
     // Bonk.
     const bonk = ease((p - 0.42) / 0.045), stay = 1 - ease((p - 0.56) / 0.1); arm(0, [0.78, 1.42, 1.98], [-0.55, 0.05, -0.85], [0.4, 0.9, 0], bonk * stay, [1, -0.1, 0.9]);
     if (p > 0.465) {
-      const knocked = beat(p, 0.46, 0.5, 0.52, 0.64), bow = beat(p, 0.6, 0.7, 0.875, 0.965); P.bz = -0.95 * knocked + 1.12 * bow + 0.07 * sin(t * 6) * bow; P.bx = 0.35 * knocked * r + 0.14 * sin(t * 4.3) * bow; P.H += 0.5 * knocked - 0.1 * bow + (0.32 * sin(PI * clamp01((down - 0.12) / 0.24)) + 0.13 * sin(PI * clamp01((down - 0.36) / 0.16))) * lies + 0.5 * beat(p, 0.86, 0.9, 0.93, 1); P.bz -= 0.18 * (0.6 * sin(PI * clamp01((down - 0.12) / 0.24)) + 0.25 * sin(PI * clamp01((down - 0.36) / 0.16))) * lies + 0.3 * beat(p, 0.93, 0.965, 0.975, 1); P.dizzy = ease((p - 0.5) / 0.05) * (1 - rise);
+      const knocked = beat(p, 0.46, 0.5, 0.52, 0.64), bow = beat(p, 0.6, 0.7, 0.875, 0.965); P.bz = -0.95 * knocked + (1.12 + 0.36 * flat) * bow + 0.05 * sin(t * 6) * bow; P.bx = 0.35 * knocked * r + 0.14 * sin(t * 4.3) * bow; P.H += 0.5 * knocked - (0.1 + 0.3 * flat) * bow + (0.32 * sin(PI * clamp01((down - 0.12) / 0.24)) + 0.13 * sin(PI * clamp01((down - 0.36) / 0.16))) * lies + 0.5 * beat(p, 0.86, 0.9, 0.93, 1); P.bz -= 0.18 * (0.6 * sin(PI * clamp01((down - 0.12) / 0.24)) + 0.25 * sin(PI * clamp01((down - 0.36) / 0.16))) * lies + 0.3 * beat(p, 0.93, 0.965, 0.975, 1); P.dizzy = ease((p - 0.5) / 0.05) * (1 - rise);
       dangle(1, 1 - rise, sin(t * 6)); dangle(0, (1 - stay) * (1 - rise), sin(t * 6 + 1)); for (const i of [0, 1]) { P.arm[i].c.x += 0.14 * twitch * sides[i]; P.arm[i].c.y += 0.12 * twitch; } guard(0, rise); guard(1, rise); F.flinch = -1.2 * beat(p, 0.455, 0.475, 0.49, 0.56);
       if (rise > 0) P.tw += 0.35 * sin(p * 150) * beat(p, 0.88, 0.91, 0.95, 1); // shakes it off
     }

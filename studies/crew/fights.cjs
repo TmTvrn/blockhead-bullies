@@ -2,6 +2,7 @@
 //   Every mount is hit until its tool flies · he attacks with what is left · Surrender · reset, Helps · reset · six blows on the face, he bursts · reset, and the first picture again.
 //   Reach: at every quarter second of standing and of his first two clips a fist comes from the front, the corners and the sides, between .8 and 5 units above the floor (hero of 4 units, with a jump), and
 //   stops at the first thing it meets. What fight.js says then counts. SIZE = paint sheet (1024), ROUGH = plain paint.
+//   TRY='{"0":{"tool":["armL","handL"]},"1":null}' tries other values for a mount (null: without it) and leaves the bully's files alone. Give it an [out.jpg] of its own.
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const game = path.join(__dirname, '../../game'), { build } = require(require.resolve('esbuild', { paths: [game] })), name = process.argv[2], CELL = 300, dir = path.join(__dirname, 'cast', name ?? ''), out = path.resolve(process.argv[3] ?? path.join(__dirname, 'dist', `fights-${name}.jpg`)), q = (p) => JSON.stringify(p), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p)), kit = (p) => q(path.join(__dirname, 'kit', p));
 if (!name || !fs.existsSync(path.join(dir, 'acting.js'))) { console.log('node studies/crew/fights.cjs <name> [out.jpg]'); process.exit(1); }
@@ -20,7 +21,7 @@ function play() {
   function clip(c, until, each) { reel.stop(); state.flash = 0; reel.play(c); for (let t = 0; t < until; t += 1 / 60) { let over = false; go.run(1 / 60, () => { state.flash = Math.max(0, state.flash - 7 / 60); if (t) over = !!reel.tick(1 / 60); return {}; }); each?.(t); if (over) break; } }
 
   // ---- can a fist get at the mounts at all?
-  const mounts = me.mounts ?? [], core = me.core, reach = mounts.map(() => ({ all: 0, front: 0, side: 0, low: 9, high: 0, what: {}, wall: {} })), ray = new T.Raycaster(); let moments = 0, still = 0; const calmOpen = mounts.map(() => 0), WAYS = [0, 0.8, -0.8, 1.57, -1.57];
+  const mounts = (me.mounts ?? []).flatMap((m, i) => { const t = (window.TRY ?? {})[i]; return t === null ? [] : [{ ...m, ...t }]; }), core = me.core, reach = mounts.map(() => ({ all: 0, front: 0, side: 0, low: 9, high: 0, what: {}, wall: {} })), ray = new T.Raycaster(); let moments = 0, still = 0; const calmOpen = mounts.map(() => 0), WAYS = [0, 0.8, -0.8, 1.57, -1.57];
   function probe(what, calm) {
     scene.updateMatrixWorld(true); const f = makeFight({ joints: me.joints, mounts, core }), c = V(), d = V(), up = V(), o = V(), y0 = 0.8 * U, y1 = 5 * U; moments++; if (calm) still++;
     const walls = body.filter((m) => { const a = Array.isArray(m.material) ? m.material[0] : m.material; return m.isMesh && lit(m.parent) && big(m) && !m.userData.stays && !m.isInstancedMesh && a.blending !== T.AdditiveBlending && (me.meshes.includes(m) || (m.visible && !a.transparent)); });
@@ -72,7 +73,7 @@ function play() {
     fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}canvas{display:block}</style><body><script>${outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
     b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: CELL, height: CELL } }), errors = [];
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text()) && errors.push(m.text().slice(0, 200)));
-    await p.goto(`file://${page}?still${process.env.ROUGH ? '&rough' : ''}&size=${process.env.SIZE ?? 1024}`); await p.waitForSelector('body.ready', { timeout: 100000, state: 'attached' });
+    if (process.env.TRY) await p.addInitScript(`window.TRY = ${JSON.stringify(JSON.parse(process.env.TRY))}`); await p.goto(`file://${page}?still${process.env.ROUGH ? '&rough' : ''}&size=${process.env.SIZE ?? 1024}`); await p.waitForSelector('body.ready', { timeout: 100000, state: 'attached' });
     const { cells, ...r } = await p.evaluate(`(${play})()`); r.errors = [...new Set(errors)]; cells.forEach((x, i) => fs.writeFileSync(path.join(tmp, `${i}.png`), Buffer.from(x.url.split(',')[1], 'base64')));
     fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out.replace(/\.\w+$/, '.json'), JSON.stringify(r, null, 1));
     execFileSync('python3', ['-c', `

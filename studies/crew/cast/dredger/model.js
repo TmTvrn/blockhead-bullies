@@ -10,7 +10,7 @@ import { screw, rivet, pin, key, many } from '../../../bullies-v2/kit/hardware.j
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { goo, liquid, rope, Tube } from '../../kit/stuff.js';
 import { Winch } from './limbs.js';
-import { splash, run, join, block } from './slime.js';
+import { splash, run, join } from './slime.js';
 import { marks } from './marks.js';
 const { PI, cos, sin } = Math, both = [-1, 1];
 export const MID = 3.85, HALF = [1.95, 1.5, 1.55], HIPS = [[-1.15, -1.56, 0.72], [1.15, -1.56, 0.72], [0, -1.56, -0.95]], THIGH = 1.3, SHIN = 1.3, ANKLE = 0.68, FEET = [[-1.75, 1.1], [1.75, 1.1], [0, -1.95]];
@@ -80,11 +80,13 @@ export function makeModel() {
   const ribbon = new Tube(24, 0.27, slime, 7); own('all', ribbon.mesh, 'stream');
   // ---- ropes: one from the drum to the tip, one over the wheel down to the hook
   const hemp = rope({ color: '#c99e58' }), winch = new Winch({ c: DRUM, r: 0.3, wire: WIRE, long: 6, x: -0.05, pitch: 0.19, n: 48, sides: 7, material: hemp }); own('slew', winch.mesh, 'rope to the tip'); const line = new Tube(56, WIRE, hemp, 7); own('all', line.mesh, 'rope to the hook');
-  // ---- what he lifts once he is a friend
-  const parcel = (w, h, d) => { const paint = (g, c) => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; }; return [paint(block(w, h, d, 0.2, 2), [0.78, 0.62, 0.40]), paint(new T.BoxGeometry(0.14, h + 0.04, d + 0.04), [0.02, 0.07, 0.36]), paint(new T.BoxGeometry(w + 0.04, h + 0.04, 0.14), [0.02, 0.07, 0.36])]; };
-  const gifts = own('tub', cast(new T.Mesh(mergeGeometries([[0.95, 0.85, 0.85, -0.4, 0.12, 0.12, 0.3], [0.78, 0.74, 0.74, 0.47, 0.08, 0.2, -0.4], [0.68, 0.62, 0.64, 0.15, 0.2, -0.56, 0.9]].flatMap(([w, h, d, x, y, z, r]) => parcel(w, h, d).map((g) => g.applyMatrix4(at(x, y, z, 0.08, r, 0.06))))), new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.8, sheen: 0.4 }))), 'parcels'); gifts.visible = false;
+  // ---- what he waters once he is a friend: three tired flowers, and the water
+  const tint = (g, c) => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set(c, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; }, leafy = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
+  const leaf = (s) => new T.SphereGeometry(0.3, 8, 6).scale(1, 0.16, 0.5).applyMatrix4(at(s * 0.3, 0.6 + 0.12 * s, 0, 0, 0, s * 0.5)), stems = own('all', cast(new T.InstancedMesh(mergeGeometries([new T.CylinderGeometry(0.075, 0.1, 1.25, 8).translate(0, 0.625, 0), leaf(1), leaf(-1)].map((g) => tint(g, [0.04, 0.27, 0.07]))), leafy, 3)), 'flower stems');
+  const heads = own('all', cast(new T.InstancedMesh(mergeGeometries([...Array.from({ length: 7 }, (_, i) => tint(new T.SphereGeometry(0.27, 9, 6).scale(1, 0.32, 0.62).translate(0.4, 0.06, 0).rotateY((i / 7) * 2 * PI), [0.95, 0.9, 0.78])), tint(new T.SphereGeometry(0.26, 12, 8).scale(1, 0.7, 1).translate(0, 0.08, 0), [0.95, 0.48, 0.02])]), leafy, 3)), 'flower heads');
+  const water = own('all', new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshPhysicalMaterial({ color: '#9fd4ff', roughness: 0.08, clearcoat: 1 }), 30), 'water'); water.frustumCulled = false; const garden = { stems, heads, water }; for (const m of [stems, heads, water]) m.visible = false;
   const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
-  for (const p of parts) if (['juice', 'slime runs', 'blob', 'splat', 'stream', 'rope to the tip', 'rope to the hook'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, winch, line, juice, runs, ribbon, gifts, marks: scars, mounts: [{ node: 'pail', at: [0, 0, 0], r: 0.6 }, { node: 'hook', at: [0, -0.25, 0], r: 0.45 }], core: { node: 'body', at: [0, 0, F], r: 1.4 },
+  for (const p of parts) if (['juice', 'slime runs', 'blob', 'splat', 'stream', 'rope to the tip', 'rope to the hook', 'water'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  return { nodes, parts, face, winch, line, juice, runs, ribbon, garden, marks: scars, mounts: [{ node: 'pail', at: [0, 0, 0], r: 0.6 }, { node: 'hook', at: [0, -0.25, 0], r: 0.45 }], core: { node: 'body', at: [0, 0, F], r: 1.4 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.9, 0.2], r: 2.3, size: 0.45 } }] };
 }

@@ -114,3 +114,28 @@ How it was looked at: each clip played through its whole REEL at 60 steps a seco
 5. **Knocked out, .33 to .57.** The eyes are crosses a quarter second BEFORE the bang. Do: large round eyes looking down at his own bellows until .57, crosses with the flash.
 
 **Must stay:** the pumping at .9 to 2.5, beam, crank and bellows as one machine, faster every stroke; stepping back from his own crater, 5.4 to 6.6; the ride in Helps, with the two sponges going up and down by turns and the second one hopping at 1.7; the end of Knocked out, face up front and lid down last.
+
+## dredger
+1. **Round it goes!, 4.8 to 5.7.** The pail turns his whole body once round. Two others own that joke. Do: he stays on his feet, the crane turns twice above him, his eyes go round with the pail, he ducks when it passes his nose and the leg on the far side gets light.
+2. **Round it goes!, 5.8 to 7.2.** 1.4 s of dizzy stars, nearly one picture. Do: he presents the pail and bows with his eyes shut, proud; THEN he looks: empty. The last drop (7.7) is good and stays.
+3. **Disarmed, 3.5 to 6.15.** His own rope ties his legs; that belongs to the jugglers. Do: he fishes for the lost pail with the bare hook, misses it once, catches it, three pulls, each stronger, boom bending down; the rope tears and he sits down.
+4. **Helps.** A lift, the fourth in the crew, and nothing happens to the parcels. Do: the man who spills everything waters flowers; for once spilling is right. Three pours, each flower stands up.
+5. **Surrender, .3 to 1.4.** The boot sits a little low, eyes show above it, and the shiver never stops. Do: boot higher, shiver in bouts, the boot .04 s late.
+
+**Must stay:** scooping and tipping at .8 to 1.8; the ribbon of slime; the look into the empty pail; Knocked out, folded like a tripod.
+
+## jugglers
+1. **Slingshot, 5.9 to 8.1.** Tied up, 2.2 s of nearly one picture; only the faces quarrel. Do: every shove tilts the whole parcel 11 degrees onto one foot, the ball swings out and knocks back; the wriggle shakes the cord.
+2. **Helps.** A skipping rope and nobody skips. Do: a little one jumps it, once a round, exactly when the cord passes the floor.
+3. **Surrender, .5 to 1.2.** Shut like a book, the best hiding place there is, but frozen. Do: shiver in bouts, the second half .04 s behind the first.
+4. **At rest.** The slit does not show. Do: tops .25 apart, one half .3 higher, on his toes; the ball sinks into the gap towards the lower one.
+
+**Must stay:** the quarrel over the ball at 1.5 to 2.5; the slingshot; the cord winding round them; falling open at Knocked out.
+
+## pincers
+1. **Surrender, whole clip.** One eye is open from the first picture. Do: first one small hand on each eye, .25 to 1.5, shiver in bouts; then he notices that his mouth is showing, one hand goes down, and now an eye is free: from there the changing of hands as it is.
+2. **Hug!, 4.6 to 7.1.** He shakes hands with himself for 1.5 s, but only the hands move. Do: a bow with every shake, 8 degrees, knees with it, boots lifting by turns.
+3. **Helps, .8 to 4.3.** The screws turn by themselves, he is one picture, and at the end the finished wall comes apart. Do: a little one turns every screw and goes round with it; the halves spring apart before each screw and he presses them shut; the wall stays whole.
+4. **At rest.** Fists of a boxer. Do: palms forward, arms wide, 1 unit lower, thumbs up, an offered hug. Wear: larger bare edges and dents.
+
+**Must stay:** the clap and the shaking through his whole body; locked fingers; the gauntlet coming down on his head in Knocked out.

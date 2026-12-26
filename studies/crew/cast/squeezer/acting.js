@@ -200,7 +200,7 @@ export function makeActing(me) {
       const b = max(0, P['puff' + i] + G['b' + i].x), m = me.biceps[n]; m.scale.set(0.62 + 0.5 * b, 0.86 + 0.14 * min(1, b) - 0.12 * max(0, b - 1), 0.42 + 0.95 * b); m.position.z = -0.17 - 0.13 * b; m.position.y = -0.72 - 0.10 * max(0, 0.5 - b);
     }
     // Slime: tank, stream from the funnel, cup, bubble, wave.
-    me.slime.set(clamp01(P.level), -G.sz.x, G.sx.x, 1); me.slime.tone(P.juice); me.slime.mesh.visible = P.level > 0.045; // an empty glass at rest: then the sponge is his only bright colour
+    me.slime.set(clamp01(P.level), -G.sz.x, G.sx.x, 1); me.slime.tone(P.juice); me.slime.visible = P.level > 0.045; // an empty glass at rest: then the sponge is his only bright colour
     const surface = TANK.y0 + 0.94 * clamp01(P.level) - TURN[1], mouth = 2.66 - TURN[1], fl = P.flow; me.stream.mesh.visible = fl > 0.03 && mouth - surface > 0.03; const tint = P.juice > 0.5 ? '#f59a12' : '#7be314'; for (const x of [me.stream, me.pour]) x.mesh.material.color.set(tint);
     if (me.stream.mesh.visible) me.stream.set((k, o) => o.set(0.015 * sin(k * 9 - t * 16), mix(mouth, surface - 0.06, k), midAt + 0.015 * cos(k * 8 - t * 14)), (k) => (0.35 + 0.65 * fl) * (1 - 0.35 * k + 0.7 * max(0, k - 0.85)));
     const low = P.pour > 0.03; me.pour.mesh.visible = low; if (low) { const y0 = NOZZLE[1] - TURN[1], z0 = NOZZLE[2] - TURN[2], end = P.helps ? 0.1 + 0.52 * P.cup : 0.03; me.pour.set((k, o) => { const d = k * 0.55 * (0.4 + 0.6 * P.pour) * 1.4; o.set(0.01 * sin(k * 8 - t * 18), mix(y0, end - TURN[1], k * k), z0 - 0.06 + d); }, (k) => (0.4 + 0.6 * P.pour) * (1.1 - 0.4 * k + 0.6 * max(0, k - 0.88))); }

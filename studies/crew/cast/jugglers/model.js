@@ -6,7 +6,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { rubberSkin, Tube } from '../../kit/stuff.js';
+import { rubberSkin, sponge, Tube } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { PI, cos, sin, abs } = Math, both = [-1, 1];
 export const MID = 3.36, CX = 0.765, W = 1.47, H = 1.5, D = 1.1, HIP = -1.44, THIGH = 0.76, SHIN = 0.76, ANKLE = 0.54, BALL = 0.78, SEAT = [0, 1.88, 0.2]; // SEAT: middle of the ball from the middle of the pair
@@ -49,6 +49,8 @@ export function makeModel() {
   node('hook', undefined, [0, MID + 1.7, -1.1]); { const R = CORD + 0.07; across(b, [[CORD - 0.05, -0.2], [R, -0.2, 1], [R, 0.2, 1], [CORD - 0.05, 0.2]], 0, 0, 16); b.hose([[0, -R + 0.05, 0], [0, -0.42, 0.02], [0, -0.52, 0.17], [0, -0.7, 0.19], [0, -0.84, 0.0], [0, -0.7, -0.18]], 0.085, 8, { steps: 14 }); } take('hook', 'steel', 'hook');
   node('gate', 'hook', [0, -0.42, -0.05], 'hook'); b.block([[0.055, 0.03, 0.05], [0.055, 0.03, -0.06], [0.055, -0.3, -0.08], [0.055, -0.3, -0.18]].flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]), { bevel: 0.02 }); take('gate', 'red', 'gate');
   const cord = new Tube(72, CORD, rubberSkin(), 8); cord.mesh.name = 'cord'; parts.push({ node: 'all', mesh: cord.mesh, name: 'cord' });
+  // ---- later: a little one who jumps the cord
+  node('chum', undefined, [0, 0, 0]); const chum = sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: '#f2c531' }), eyes = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); both.forEach((s, k) => eyes.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); chum.add(eyes); chum.name = 'chum'; { const q = chum.geometry.attributes.position, p = new T.Vector3(); for (let k = 0; k < q.count; k++) { p.fromBufferAttribute(q, k); p.multiplyScalar(0.72 + 0.14 / p.length()); q.setXYZ(k, p.x, p.y, p.z); } chum.geometry.computeVertexNormals(); } parts.push({ node: 'chum', mesh: chum, name: 'chum' });
   const L = faces.L, R = faces.R, two = [L, R], face = { L, R, express: (...a) => two.forEach((f) => f.express(...a)), look: (...a) => two.forEach((f) => f.look(...a)), blink: (...a) => two.forEach((f) => f.blink(...a)), tick: (d) => two.forEach((f) => f.tick(d)), settle: () => two.forEach((f) => f.settle()) };
   for (const k of ['flash', 'glow', 'brow', 'reduce', 'fury']) Object.defineProperty(face, k, { get: () => L[k], set: (v) => two.forEach((f) => (f[k] = v)) });
   const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }

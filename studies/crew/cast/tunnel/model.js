@@ -10,7 +10,7 @@ import { Tread } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI } = Math, both = [-1, 1], six = [0, 1, 2, 3, 4, 5], ZX = -PI / 2;
 // Height and place of the wheel, its radius with the bits, pins of the drum [y, z], how far the hub stands out at rest.
-export const AXLE = 5.35, WZ = 2.3, RIM = 4.78, PINS = [2.0, -1.4], HINGE = 2.35, PETAL = 1.9, LIFT = 0.45, OUT = 3.4, TRACK = 2.15, BELT = { wheels: [[0.32, 1.1, 0.92], [-3.0, 1.1, 0.92]], width: 1.65, link: 0.42, thick: 0.13 };
+export const AXLE = 5.35, WZ = 2.3, RIM = 4.78, PINS = [2.0, -1.4], HINGE = 2.35, PETAL = 2.12, LIFT = 0.45, OUT = 3.4, TRACK = 2.15, BELT = { wheels: [[0.32, 1.1, 0.92], [-3.0, 1.1, 0.92]], width: 1.65, link: 0.42, thick: 0.13 };
 export const spoke = (k) => (k * PI) / 3, petal = (k) => ((k + 0.5) * PI) / 3; // angles from upright, clockwise seen from the front
 const lying = (x, y, z, back) => at(x, y, z, back ? -PI / 2 : PI / 2, 0, 0), roundZ = (x, y) => ({ axis: [[x, y, 0], [0, 0, 1]] }), roundY = { axis: [[0, 0, 0], [0, 1, 0]] }, roundX = (y, z) => ({ axis: [[0, y, z], [1, 0, 0]] });
 const polar = (r, a) => [r * sin(a), r * cos(a)], arc = (r, a0, a1, n, x = 0, y = 0) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [x + r * sin(a), y + r * cos(a)]; });
@@ -98,11 +98,11 @@ function wheel(b, parts, take) {
 
 // A petal: a red blade on a hinge at the hub, steel along its cutting edge, a rib down its back.
 function blade(b, nodes, take, k) {
-  const a = petal(k), n = 'blade' + k, line = [[-0.3, -0.12], [0.3, -0.12], [0.62, 0.45], [1.05, 1.05], [0.86, 1.5], [0.3, PETAL], [-0.3, PETAL], [-0.98, 1.36], [-0.98, 0.9], [-0.62, 0.45]];
+  const a = petal(k), n = 'blade' + k, line = [[-0.3, -0.12], [0.3, -0.12], [0.62, 0.45], [1.05, 1.17], [0.86, 1.7], [0.3, PETAL], [-0.3, PETAL], [-0.98, 1.55], [-0.98, 1.0], [-0.62, 0.45]];
   nodes.push({ name: n, parent: 'wheel', at: [...polar(HINGE, a), LIFT], turn: [0, 0, -a], shade: n });
   b.plate(line, -0.1, 0.1, { bevel: 0.05 }); b.block([[-0.16, 0.1, 0.08], [0.16, 0.1, 0.08], [-0.1, 0.14, 0.26], [0.1, 0.14, 0.26], [-0.1, 1.4, 0.08], [0.1, 1.4, 0.08], [-0.06, 1.15, 0.2], [0.06, 1.15, 0.2]], { bevel: 0.03 }); b.turned([[0, -0.31], [0.17, -0.31, 1], [0.17, 0.31, 1], [0, 0.31]], 12, { at: at(0, 0, 0, 0, 0, PI / 2) }); take(n, 'red', 'blade');
   // The edge: a ground strip that stands out all round the outer half.
-  const out = [[0.5, 0.5], [1.19, 1.02], [0.98, 1.6], [0.36, PETAL + 0.12], [-0.36, PETAL + 0.12], [-1.12, 1.44], [-1.12, 0.84], [-0.5, 0.5]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
+  const out = [[0.5, 0.5], [1.19, 1.14], [0.98, 1.8], [0.36, PETAL + 0.12], [-0.36, PETAL + 0.12], [-1.12, 1.63], [-1.12, 0.94], [-0.5, 0.5]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
   for (const e of both) b.turned([[0.1, -0.12], [0.1, 0.12, 1], [0, 0.13]], 8, { at: at(e * 0.56, 0, 0, 0, 0, -e * PI / 2) }); take(n, 'steel', 'edge');
 }
 // A roller cutter: a small dark steel barrel with two rings of studs. The face is the loudest thing on the wheel.
