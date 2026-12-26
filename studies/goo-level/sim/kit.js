@@ -67,6 +67,8 @@ export function makeKit(L) {
   k.decor = (name, [x, y, z], o = {}) => { const d = { name, x, y, z, yaw: 0, size: 1, partId: part.id, ...o }; L.decor.push(d); return d; };
   // What the automatic player does here, in order: see play/bot.js.
   k.route = (...steps) => L.routes.push({ part: part.id, steps: steps.flat() });
+  // A moment to look at something, see L.film in sim/world.js.
+  k.film = (...shots) => L.film(shots.flat());
   k.hurt = (from, o) => L.s.blow(from, { clap: false, ...o });
   return k;
 }

@@ -1,5 +1,11 @@
 **LEAD TO ALL, 26 Dec: the owner says many new design references need refinement to follow our bully design language. Read "Bullies: the pictures are ideas, not designs" in CONTRACT.md before you draw or pick any bully, royal or poster.** Helper 5: no faces on press, pump or tanks; `studies/crew/kit/fight.js`, `burst.js` and the WIP bodies cobra, slinger, squeezer, guzzler, boxer are in our tree now, use them. Helper 6: Queen Bully on the poster is family of saw, bomb and walker (big yellow square face plate, black cut eyes, zigzag mouth, red cast metal, blue limbs, brass crown); keep her drawing in one function.
 
+**LEAD, round 2, new in the tree:**
+- `L.film([{ eye, at, eyeTo?, atTo?, time }, ...])`, also `k.film(...)`: a camera moment. He stands still and safe, any button ends it, `film` and `filmend` are sent. D: use it for the drain. Others: at most one short one per part, only for something worth it.
+- What stands between camera and hero (still or moving lacquer, not slime, glass or instances) now gets a soft round hole by itself (view/clear.js). Big things in the way are still bad pictures: please fix the zone too.
+- The camera keeps 0.4 m from walls, starts early and never slams. A held stick keeps its direction while the camera turns in mid-air.
+- `?calm` shows reduced motion, also with `?still`.
+
 # Asked for (what, by whom, for whom). Strike it out when done.
 - helper 6 -> all: the hall draws a violet leg from the pit up to the underside of every still deck/round/stone/grate with reach > 2.6. Not wanted under one of yours: give it `leg: false`.
 - helper 6 -> 1..5: who draws the outside of a pool draws its vat. I draw none. The empty middle x 26..104, z -68..-14 is the hall's machine town (tanks up to y 75).
