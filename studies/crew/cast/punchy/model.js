@@ -15,7 +15,7 @@ export const STAND = 2.32, HALF = [1.65, 1.25, 1.12], HIP = [0.84, -1.12, 0], AN
 export const SHOULDER = [2.42, 0.0, -0.55], RAIL = 0.42, CELLS = 5, BAR = 1.3, BALL = 0.36, SHUT = 1.4, OPEN = 0.47, LONG = CELLS * BAR * cos(OPEN); // lattice angle folded and stretched
 export const PLATE = [0, 0.02, 1.27];
 const rounded = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]];
-const WORN = { shell: 0.9, 'back shell': 0.9, boot: 0.88, 'key mount': 0.8, lid: 0.86, 'face plate': 0.9, drum: 0.8, grip: 0.86, cuff: 0.9 };
+const WORN = { shell: 0.85, 'back shell': 0.85, boot: 0.83, 'key mount': 0.75, lid: 0.81, 'face plate': 0.85, drum: 0.75, grip: 0.81, cuff: 0.85 , bar: 0.72, 'first frame': 0.8, 'last frame': 0.8 };
 class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 1; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 // ---- the glove, as a formula: mitt, rolled-in fingers and thumb are blobs that touch in a sharp crease. +z is where he hits.
@@ -78,23 +78,23 @@ export function makeModel() {
   // ---- the drum on his left, a king-pin with a latch, and the first frame of the lattice
   const S = SHOULDER; b.turned([[0.86, 0], [0.86, 0.1, 1], [0.8, 0.15, 1], [0.7, 0.15]], 32, { at: side(1, W, S[1], S[2]) }); take('body', 'blue', 'drum'); for (let i = 0; i < 8; i++) { const q = (i * PI) / 4 + 0.2; parts.push(...rivet('body', { at: [W + 0.15, S[1] + sin(q) * 0.75, S[2] + cos(q) * 0.75], out: [1, 0, 0], r: 0.06, n: 8, kind: 'brass', gap: false })); }
   node('turret', 'body', [W, S[1], S[2]]); b.turned([[0.66, 0.02], [0.66, 0.2, 1], [0.6, 0.26, 1], [0.34, 0.28], [0.3, 0.36]], 28, { at: side(1) }); take('turret', 'brass', 'turret', { axis: X });
-  const kx = S[0] - W; for (const s of [-1, 1]) b.box(kx - 0.2, s * 0.34, 0, 0.78, 0.17, 0.52, { bevel: 0.04 }); b.box(0.34, 0, 0, 0.14, 0.7, 0.52, { bevel: 0.03 }); take('turret', 'brass', 'yoke');
+  const kx = S[0] - W; for (const s of [-1, 1]) b.box(kx - 0.2, s * 0.34, 0, 0.78, 0.17, 0.52, { bevel: 0.04 }); b.box(0.34, 0, 0, 0.14, 0.7, 0.52, { bevel: 0.03 }); take('turret', 'steel', 'yoke');
   node('arm', 'turret', [kx, 0, 0]); b.turned([[0.13, -0.5], [0.13, 0.5]], 14); b.turned([[0.2, -0.56], [0.21, -0.44, 1], [0.1, -0.44]], 14); take('arm', 'steel', 'king-pin', { axis: [[0, 0, 0], [0, 1, 0]] });
   // The latch: a fat steel loop on the pin. Hit it and the arm is off.
   b.turned([[0.1, 0.42], [0.24, 0.43, 1], [0.25, 0.5, 1], [0.2, 0.55, 1], [0.1, 0.56]], 16); b.hose([[-0.19, 0.52, 0], [-0.2, 0.74, 0], [-0.1, 0.88, 0], [0.1, 0.88, 0], [0.2, 0.74, 0], [0.19, 0.52, 0]], 0.065, 8, { steps: 14 }); take('arm', 'chrome', 'latch');
   const slot = (z) => [...Array.from({ length: 7 }, (_, i) => [z + 0.1 * cos((i * PI) / 6), 0.68 + 0.1 * sin((i * PI) / 6)]), ...Array.from({ length: 7 }, (_, i) => [z - 0.1 * cos((i * PI) / 6), -0.68 - 0.1 * sin((i * PI) / 6)])];
   const frame = (z0, z1, z, back) => { for (const s of [-1, 1]) b.plate([[z0, -0.76], [z0 + 0.1, -0.88], [z1 - 0.1, -0.88], [z1, -0.76], [z1, 0.76], [z1 - 0.1, 0.88], [z0 + 0.1, 0.88], [z0, 0.76]].map(([q, y]) => [-q, y]), s * 0.52 - 0.055, s * 0.52 + 0.055, { at: at(0, 0, 0, 0, PI / 2, 0), bevel: 0.025 }, [slot(-z)]); for (const y of [-0.8, 0.8]) b.box(0, y, back, 0.98, 0.14, 0.14, { bevel: 0.025 }); };
-  frame(RAIL - 0.2, RAIL + 0.2, RAIL, RAIL - 0.12); b.box(0, 0, 0.12, 0.3, 0.44, 0.3, { bevel: 0.04 }); b.box(0, 0, RAIL - 0.13, 0.98, 0.3, 0.1, { bevel: 0.025 }); take('arm', 'brass', 'first frame');
+  frame(RAIL - 0.2, RAIL + 0.2, RAIL, RAIL - 0.12); b.box(0, 0, 0.12, 0.3, 0.44, 0.3, { bevel: 0.04 }); b.box(0, 0, RAIL - 0.13, 0.98, 0.3, 0.1, { bevel: 0.025 }); take('arm', 'steel', 'first frame');
 
   // ---- ten bars. `a` rises to the front, `b` falls. Each is a pair of brass plates; the pins sit where two bars meet.
   const bar = (() => { const l = BAR / 2, r = 0.155, p = []; for (let i = 0; i <= 6; i++) { const q = -PI / 2 + (i * PI) / 6; p.push([l + r * cos(q), r * sin(q)]); } for (let i = 0; i <= 6; i++) { const q = PI / 2 + (i * PI) / 6; p.push([-l + r * cos(q), r * sin(q)]); } return p; })();
   for (let c = 0; c < CELLS; c++) for (const t of ['a', 'b']) {
     const n = `bar${c}${t}`, x = t === 'a' ? 0.355 : 0.2; nodes.push({ name: n, parent: 'arm', at: [0, 0, RAIL + BAR * cos(OPEN) * (c + 0.5)], turn: [t === 'a' ? -OPEN : OPEN, 0, 0], shade: 'lattice' }); // open while the paint is made: no false shadow in the gaps
-    for (const s of [-1, 1]) b.plate(bar.map(([z, y]) => [-z, y]), s * x - 0.065, s * x + 0.065, { at: at(0, 0, 0, 0, PI / 2, 0), bevel: 0.022 }); take(n, 'brass', 'bar');
-    const pins = t === 'a' ? [-BAR / 2, 0, BAR / 2] : c === 0 ? [-BAR / 2] : c === CELLS - 1 ? [BAR / 2] : []; for (const z of pins) { const w = z === 0 ? 0.43 : 0.43 + (((c === 0 && z < 0) || (c === CELLS - 1 && z > 0)) ? 0.16 : 0.0); b.turned([[0, -w - 0.055], [0.085, -w - 0.045, 1], [0.1, -w - 0.01, 1], [0.1, -w + 0.005], [0.06, -w + 0.005], [0.06, w - 0.005], [0.1, w - 0.005], [0.1, w + 0.01, 1], [0.085, w + 0.045, 1], [0, w + 0.055]], 8, { at: at(0, 0, z, 0, 0, PI / 2) }); } if (pins.length) take(n, 'steel', 'pins');
+    for (const s of [-1, 1]) b.plate(bar.map(([z, y]) => [-z, y]), s * x - 0.065, s * x + 0.065, { at: at(0, 0, 0, 0, PI / 2, 0), bevel: 0.022 }); take(n, 'blue', 'bar');
+    const pins = t === 'a' ? [-BAR / 2, 0, BAR / 2] : c === 0 ? [-BAR / 2] : c === CELLS - 1 ? [BAR / 2] : []; for (const z of pins) { const w = z === 0 ? 0.43 : 0.43 + (((c === 0 && z < 0) || (c === CELLS - 1 && z > 0)) ? 0.16 : 0.0); b.turned([[0, -w - 0.055], [0.085, -w - 0.045, 1], [0.1, -w - 0.01, 1], [0.1, -w + 0.005], [0.06, -w + 0.005], [0.06, w - 0.005], [0.1, w - 0.005], [0.1, w + 0.01, 1], [0.085, w + 0.045, 1], [0, w + 0.055]], 8, { at: at(0, 0, z, 0, 0, PI / 2) }); } if (pins.length) take(n, 'brass', 'pins');
   }
   // ---- the last frame, a steel ball, and on it the fist
-  node('wrist', 'arm', [0, 0, RAIL + LONG]); frame(-0.2, 0.2, 0, 0.13); b.box(0, 0, 0.14, 0.98, 0.34, 0.1, { bevel: 0.025 }); take('wrist', 'brass', 'last frame'); b.turned([[0.14, 0.15], [0.14, BALL - 0.12], ...[-0.9, -0.5, 0, 0.5, 1, 1.57].map((q) => [0.24 * cos(q), BALL + 0.24 * sin(q)])], 16, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('wrist', 'steel', 'ball', { axis: Zx });
+  node('wrist', 'arm', [0, 0, RAIL + LONG]); frame(-0.2, 0.2, 0, 0.13); b.box(0, 0, 0.14, 0.98, 0.34, 0.1, { bevel: 0.025 }); take('wrist', 'steel', 'last frame'); b.turned([[0.14, 0.15], [0.14, BALL - 0.12], ...[-0.9, -0.5, 0, 0.5, 1, 1.57].map((q) => [0.24 * cos(q), BALL + 0.24 * sin(q)])], 16, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('wrist', 'steel', 'ball', { axis: Zx });
   node('glove', 'wrist', [0, 0, BALL]);
   b.turned([[0.27, -0.08], [0.6, -0.06, 1], [0.66, 0, 1], [0.7, 0.05], [0.86, 0.08, 1], [0.92, 0.14, 1], [0.92, 0.52, 1], [0.86, 0.58, 1], [0.6, 0.6]], 36, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('glove', 'brass', 'cuff', { axis: Zx }); b.turned([[0.27, -0.07], [0.2, 0.1], [0, 0.12]].reverse(), 18, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('glove', 'dark', 'socket');
   for (let i = 0; i < 8; i++) { const q = ((i + 0.5) * PI) / 4; parts.push(...rivet('glove', { at: [sin(q) * 0.92, cos(q) * 0.92, 0.33], out: [sin(q), cos(q), 0], r: 0.085, n: 9, gap: false })); }

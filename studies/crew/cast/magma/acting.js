@@ -66,7 +66,7 @@ export function makeActing(me) {
       const up = beat(p, 0, 0.14, 0.62, 1); rate = IDLE * (1 - up) * 1.3; P.run = 1 - up; P.y += 0.22 * up; P.rx = -0.2 * up; arms(-0.16 * up); flaps(1.25 * up); heat(0.75 - 0.45 * up); fire(0.16 * (1 - up)); P.kick += 0.4 * up; F.mood = 'shock'; F.brow = 0.9 * up; F.look = f.look; for (let i = 0; i < 2; i++) put(i, 0, 0, 0, -sides[i] * 0.22 * up, sides[i] * (0.2 - 0.35 * up));
     } else if (k === 'panic') {
       // Overheated: he runs on the spot with steam under every lid.
-      rate = IDLE * 5; heat(1.7); fire(0.5 + 0.4 * sin(t * 23)); for (let i = 0; i < 2; i++) { const s = sin(t * 26 + i * PI); put(i, 0.3 * s * calm, 0.32 * max(0, s) * calm, 0.3 * max(0, s) * calm, 0, sides[i] * 0.2); } for (let i = 0; i < 2; i++) P['f' + i] = 0.5 + 0.4 * sin(t * 31 + i * 1.9); arms(0.12 + 0.3 * sin(t * 17), 0.2 * sin(t * 13)); P.steam = 0.7; P.ry = 0.3 * sin(t * 9) * calm; P.rz = 0.06 * sin(t * 26); F.mood = f.mood; F.look = f.look; F.brow = 1; F.glow = 0.4;
+      rate = IDLE * 5; heat(1.7); fire(0.5 + 0.4 * sin(t * 23)); for (let i = 0; i < 2; i++) { const s = sin(t * 26 + i * PI); put(i, 0.3 * max(0, s) * calm, 0.32 * max(0, s) * calm, 0.3 * max(0, s) * calm, 0, sides[i] * 0.2); } for (let i = 0; i < 2; i++) P['f' + i] = 0.5 + 0.4 * sin(t * 31 + i * 1.9); arms(0.12 + 0.3 * sin(t * 17), 0.2 * sin(t * 13)); P.steam = 0.7; P.ry = 0.3 * sin(t * 9) * calm; P.rz = 0.06 * sin(t * 26); F.mood = f.mood; F.look = f.look; F.brow = 1; F.glow = 0.4;
     } else if (k === 'fume') {
       // Three short revs, a stamp and a flame with each.
       const up = f.hop / 0.26; rate = IDLE * (1.5 + 4 * max(0, f.squash * 5)); P.y += 0.2 * up - 0.18 * max(0, f.squash * 5); put(0, 0.1, 0.7 * up, -0.2 * up, 0, -0.2); P.x = 0.25 * beat(p, 0, 0.1, 0.9, 1); P.rz -= 0.08 * up; fire(0.2 + 1.1 * max(0, f.squash * 5.5)); heat(1.2); arms(0.25 * up - 0.1); P.rx = f.lean; F.mood = f.mood; F.brow = -0.8; F.glow = 0.4;
@@ -128,7 +128,7 @@ export function makeActing(me) {
     P.gone1 = one ? (p - A) * 6.5 : -1; P.gone0 = two ? (p - B) * 6.5 : -1; P.k1 = one ? 0 : 1; P.k0 = two ? 0 : 1; P.l1 *= 1 - one; P.l0 *= 1 - two; P.run = 1.5 - 0.9 * low;
     P.rz = 0.2 * h1 - 0.2 * h2; P.x = -0.3 * h1 + 0.3 * h2; P.y -= 0.2 * (h1 + h2) + 0.25 * low; flaps(0.6 * (h1 + h2)); fire(0.16 + 0.7 * (h1 + h2) - 0.12 * low); heat(0.8 - 0.3 * low); 
     // The missing beat: where his left cylinder should fire he drops on that side, and that knee gives.
-    const c = (((phi - FIRE[1]) % ROUND) + ROUND) % ROUND, miss = one * limp * beat(c / ROUND, 0, 0.09, 0.14, 0.3), step = limp * max(0, sin((c / ROUND - 0.3) * 1.43 * PI)); P.rz -= 0.17 * miss - 0.06 * limp; P.y -= 0.3 * miss; P.x += 0.22 * miss; P.tip = 0.1 * miss;
+    const c = (((turns.disarmed(p) - FIRE[1]) % ROUND) + ROUND) % ROUND, miss = one * limp * beat(c / ROUND, 0, 0.09, 0.14, 0.3), step = limp * max(0, sin((c / ROUND - 0.3) * 1.43 * PI)); P.rz -= 0.17 * miss - 0.06 * limp; P.y -= 0.3 * miss; P.x += 0.22 * miss; P.tip = 0.1 * miss;
     P.a0 = tough * 0.16 - 0.12 * tough * sin(phi) - 0.15 * low; P.a1 = 0.3 * limp * miss + 0.15 * low; P.t1 = 0.35 * see0(p, A); P.t0 = 0.35 * see0(p, B); put(0, 0, 0.35 * step * (c / ROUND > 0.3 ? 1 : 0), 0.12 * step, 0, -0.2); put(1, 0, 0, 0, 0, 0.2);
     const see = span(p, 0.14, 0.215, 0.02), see2 = span(p, B + 0.06, B + 0.17, 0.02), both = ease((p - 0.8) / 0.06); P.ry = 0.25 * see - 0.25 * see2; F.look = see - see2 + 0.0 * both; F.up = 0.4 * (see + see2) * (1 - both); P.ry *= calm;
     F.mood = p < A ? 'angry' : p < A + 0.03 ? 'stun' : p < 0.215 ? 'shock' : p < 0.27 ? 'dazed' : p < B - 0.1 ? (miss > 0.5 ? 'grit' : 'angry') : p < B ? 'smug' : p < B + 0.03 ? 'stun' : p < 0.7 ? 'shock' : p < 0.8 ? 'dazed' : 'chatter'; F.brow = p > 0.68 ? 1 : p > 0.215 && p < B ? -0.6 : see; F.glow = 0.4 * tough;
@@ -138,8 +138,8 @@ export function makeActing(me) {
   // The most important one. Both shoulders tip forward and the two bare pistons come down before his face like fists.
   function surrender(t, p, F, calm) {
     P.gone0 = P.gone1 = 9; P.k0 = P.k1 = P.l0 = P.l1 = 0; const cover = ease((p - 0.015) / 0.075) * (1 - ease((p - 0.70) / 0.2)), peek = ease((p - 0.45) / 0.07) * (1 - ease((p - 0.72) / 0.12)), flinch = beat(p, 0, 0.05, 0.08, 0.2), shiver = cover * (1 - ease((p - 0.3) / 0.14)), left = 1 - ease((p - 0.86) / 0.14);
-    P.tip = 2.95 * cover - 0.12 * peek * cover; const part = 0.9 * cover - 0.62 * peek * cover; P.a0 = part - 0.12 * (1 - cover); P.a1 = -part + 0.12 * (1 - cover); P.y -= 0.3 * cover + 0.12 * flinch + 0.08 * left; P.rx = -0.17 * cover - 0.12 * flinch; P.z = -0.35 * cover - 0.12 * flinch; P.shake = 0.32 * shiver; P.run = 0.25 + 0.4 * (1 - cover); heat(0.32 + 0.12 * peek + 0.15 * (1 - left)); fire(0.02); P.kick = 0.42 + 0.35 * cover;
-    for (let i = 0; i < 2; i++) put(i, 0, 0, 0, -sides[i] * 0.1 * mix(left, cover, 0.5) * ease(p / 0.05), sides[i] * (0.2 - 0.55 * cover)); 
+    P.tip = 3.08 * cover - 0.16 * peek * cover; const part = 1.02 * cover - 0.78 * peek * cover; P.a0 = part - 0.12 * (1 - cover); P.a1 = -part + 0.12 * (1 - cover); P.y -= 0.3 * cover + 0.12 * flinch + 0.08 * left; P.rx = 0.02 * cover - 0.12 * flinch; P.z = -0.35 * cover - 0.12 * flinch; P.shake = 0.32 * shiver; P.run = 0.25 + 0.4 * (1 - cover); heat(0.32 + 0.12 * peek + 0.15 * (1 - left)); fire(0.02); P.kick = 0.42 + 0.35 * cover;
+    for (let i = 0; i < 2; i++) { const k = ease((p - 0.015 - 0.03 * i) / 0.05) * (1 - ease((p - 0.72 - 0.1 * i) / 0.08)); put(i, 0, 0.7 * k * (1 - k), 0, -sides[i] * 0.1 * k, sides[i] * (0.2 - 0.55 * k)); } // toes in, one boot after the other
     // Left. Right. Nobody. Then a breath.
     F.look = 0.95 * (span(p, 0.52, 0.585, 0.02) - span(p, 0.61, 0.68, 0.02)); F.up = 0.35 * peek; P.ry = 0.1 * F.look; const breath = beat(p, 0.86, 0.91, 0.92, 0.985); P.y += 0.12 * breath; P.rx -= 0.05 * breath; P.steam = 0.12 * beat(p, 0.92, 0.935, 0.95, 0.98);
     F.mood = p < 0.45 ? 'ko' : p < 0.7 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; if (p < 0.06) F.mood = 'shock'; F.brow = 1.2;
@@ -177,7 +177,7 @@ export function makeActing(me) {
     const { t, calm } = P, body = J.body, s = spring ? 1 : 0, sh = (P.shake ?? 0) * calm * 0.05, hits = REST.map((_, i) => blow(i) * P.run * calm); let kx = 0, ky = 0; hits.forEach((h, i) => { kx -= sin(REST[i]) * h; ky -= cos(REST[i]) * h; });
     // Every shot of a cylinder pushes the other way.
     body.rotation.set(P.rx + s * G.rx.x + 0.012 * ky + sh * 0.5 * sin(t * 97), P.ry + sh * 0.4 * sin(t * 71), P.rz + s * G.rz.x - 0.038 * kx + sh * 0.5 * sin(t * 83), 'YXZ'); body.position.set(P.x + 0.055 * kx + sh * sin(t * 89), MID + P.y + 0.07 * ky + s * G.y.x, P.z + sh * 0.6 * sin(t * 61));
-    for (let i = 0; i < 2; i++) J['bank' + i].rotation.set(min(3.02, max(0, P.tip + P['t' + i] + s * G.tip.x + 0.022 * calm * P.run * hits[i])), 0, 0);
+    for (let i = 0; i < 2; i++) J['bank' + i].rotation.set(min(3.12, max(0, P.tip + P['t' + i] + s * G.tip.x + 0.022 * calm * P.run * hits[i])), 0, 0);
     if (P.sit) body.position.y = max(body.position.y, 0.08);
     // Legs: the boot stands, the hips give way when it is too far.
     const feet = [0, 1].map((i) => { const a = V(sides[i] * STANCE + P['x' + i], 0, P['z' + i]); e.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); q.setFromEuler(e); let low = 0; for (const c of SOLE) low = min(low, v.copy(c).applyQuaternion(q).y); a.y = P['y' + i] - low; return { a, q: q.clone(), down: P['y' + i] < 0.01 && !P.air && !P.sit }; });
@@ -195,7 +195,7 @@ export function makeActing(me) {
     // The engine: the crank, and for each cylinder where its piston must be and how its rod leans.
     J.crank.rotation.z = -phi;
     for (let i = 0; i < 2; i++) {
-      const out = sides[i], a = out * max(-0.32, min(1.02, out * (REST[i] + P['a' + i] + s * (G.arm[i].x + G.rz.x * 0.4)))), c = J['cyl' + i];
+      const out = sides[i], a = out * max(P.gone0 >= 0 && P.gone1 >= 0 ? -0.42 : -0.07, min(1.02, out * (REST[i] + P['a' + i] + s * (G.arm[i].x + G.rz.x * 0.4)))), c = J['cyl' + i];
       c.position.set(0, PIN, -HINGE[1]); c.rotation.set(0, 0, -a); c.scale.setScalar(1); J['piston' + i].position.y = slider(phi + (i ? PI : 0) - REST[i]); J['head' + i].position.set(0, 0, 0); J['head' + i].rotation.set(0, 0, 0);
       J['flap' + i].rotation.z = -out * max(0, P['f' + i] + s * G.flap[i].x + 0.1 * hits[i]);
     }

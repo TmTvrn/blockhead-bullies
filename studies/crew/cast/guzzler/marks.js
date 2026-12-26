@@ -1,6 +1,6 @@
 // His history: a mouth that has bitten everything once. Then corners and screws (wearOf).
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set(['upper arm', 'shoulder cup', 'palate', 'gum', 'cavity', 'cap', 'stub', 'jaw rods', 'collar', 'sole', 'den']);
+const KEPT = new Set(['upper arm', 'shoulder cup', 'palate', 'gum', 'cavity', 'cap', 'stub', 'collar', 'sole', 'den']);
 export function marks(nodes, parts) {
   const m = (...a) => mark(a[0], nodes, ...a.slice(1)), mine = [
     m('knock', 'jawU', [1.34, 0.64, 2.44], [1.34, 0.64, 2.34], 0.2, 1), m('scrape', 'jawU', [-0.95, 1.1, 2.4], [-0.45, 0.75, 2.45], 0.08, 0.9), m('dent', 'jawU', [0.3, 2.5, 2.2], null, 0.28, 0.7), m('cut', 'jawU', [0.55, 0.85, 2.42], [0.92, 1.12, 2.39], 0.012, 0.8), m('print', 'jawU', [-0.2, 2.3, 2.23], [-0.12, 2.52, 2.2], 0.15, 0.7),

@@ -55,7 +55,7 @@ function crankcase(b, parts, take) {
   b.plate(mirrored([[1.2, 1.7], [1.56, 2.1], [2.08, 2.72], [2.08, 3.72], [1.8, 4.0]]), -1.22, 1.25, { bevel: 0.08 });
   for (const s of both) b.plate([[2.02, 2.8], [2.2, 2.9], [2.2, 3.55], [2.02, 3.65]].map(([x, v]) => [s * x, y(v)]), -0.95, 0.95, { bevel: 0.05 });
   b.plate(mirrored([[1.26, 1.84], [1.44, 2.06], [1.44, 3.72], [1.26, 3.9]]), 1.2, 1.46, { bevel: 0.05 });
-  b.plate(circle(1.04, 16, 0, y(2.9)), -1.44, -1.2, { bevel: 0.05 }, [circle(0.78, 20, 0, y(2.9))]); take('body', 'red', 'crankcase');
+  b.plate(circle(1.1, 16, 0, y(2.9)), -1.44, -1.2, { bevel: 0.05, band: 0.04 }, [circle(0.78, 20, 0, y(2.9))]); take('body', 'red', 'crankcase');
   b.turned([[0.8, 1.235], [0, 1.235]].reverse(), 20, { at: at(0, y(2.9), 0, ZX, 0, 0) }); for (const s of both) b.box(s * SHOULDER, y(4.015), -0.05, 1.05, 0.03, 1.5, { bevel: 0.005 }); take('body', 'dark', 'hollows');
   for (const s of both) { b.turned([[0.42, 0.02], [0.42, 0.07, 1], [0.3, 0.08, 1], [0.24, 0.03]], 18, { at: at(s * SHOULDER, y(4.015), -0.05) }); b.turned([[0, 0], [0.13, 0], [0.13, 0.1, 1], [0, 0.11]], 10, { at: at(s * SHOULDER, y(4.015), -0.05) }); } take('body', 'brass', 'rod bushes');
   // Hip block with the sockets of the legs, the lower knuckles of the hood hinge, the boss of the kick-starter.
@@ -63,7 +63,7 @@ function crankcase(b, parts, take) {
   b.turned([[0.36, 0], [0.36, 0.08, 1], [0.3, 0.1, 1], [0, 0.1]], 20, { at: at(KICK.at[0] + 0.22, KICK.at[1], KICK.at[2], 0, 0, PI / 2) }); take('body', 'black', 'hip block');
   b.plate(mirrored([[1.13, 1.98], [1.22, 2.07], [1.22, 3.68], [1.13, 3.77]]), 1.44, 1.62, { bevel: 0.045, band: 0.06 }); take('body', 'yellow', 'face plate');
   [[-1.04, 2.16], [1.04, 2.16], [-1.04, 3.59], [1.04, 3.59]].forEach(([x, v], i) => parts.push(...screw('body', { at: [x, y(v), 1.62], r: 0.095, spin: i * 1.3 + 0.4, n: 10 })));
-  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4 + 0.39; parts.push(...rivet('body', { at: [0.91 * sin(a), y(2.9) + 0.91 * cos(a), -1.44], out: [0, 0, -1], r: 0.085, n: 8, gap: false })); }
+  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4 + 0.39; parts.push(...rivet('body', { at: [0.94 * sin(a), y(2.9) + 0.94 * cos(a), -1.44], out: [0, 0, -1], r: 0.085, n: 8, gap: false })); }
   for (const s of both) parts.push(...bolt('body', { at: [s * 2.2, y(3.22), 0.62], out: [s, 0, 0], r: 0.16, gap: false }));
 }
 

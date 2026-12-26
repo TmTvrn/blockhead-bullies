@@ -39,9 +39,10 @@ export function makeActing(me) {
     feet({ z: (s, f) => { const u = (((t / GAIT + (s * f > 0 ? 0 : 0.5)) % 1) + 1) % 1; return u < 0.55 ? A * (1 - (2 * u) / 0.55) : mix(-A, A, ease((u - 0.55) / 0.45)); }, y: (s, f) => { const u = (((t / GAIT + (s * f > 0 ? 0 : 0.5)) % 1) + 1) % 1; return u < 0.55 ? 0 : 0.34 * k * sin((PI * (u - 0.55)) / 0.45); } });
   }
 
+  const idle = (t) => t * 1.7 + 0.3 * sin(t * 1.7);
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', yaw = 0, reduce = false, extra = NONE }) {
     P = fresh(); extra = extra ?? NONE; const F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, calm = reduce ? 0.35 : 1; P.calm = calm; P.t = t; P.p = p; P.F = F;
-    P.th = t * 1.7 + 0.3 * sin(t * 1.7); P.rz = 0.008 * sin(t * 1.1) * calm; P.lid = 0.05 * max(0, sin(P.th - 1)); // ticking over: he nods at everything
+    P.th = idle(t); P.rz = 0.008 * sin(t * 1.1) * calm; P.lid = 0.05 * max(0, sin(P.th - 1)); // ticking over: he nods at everything
     walk(t, m);
     const f = feel(t, k, p, { extra, reduce, yaw }, 10); if (f.mood) { F.mood = f.mood; P.rx -= f.lean * 0.3; P.rz += f.roll * 0.4; P.turn += f.look * 0.4; F.look = f.look; }
     if (k === 'notice') { P.th = mix(DOWN, UP, sm(0.05, 0.3, p)); P.lid = 0.7 * beat(p, 0.2, 0.28, 0.35, 0.55); P.toot = 0.6 * beat(p, 0.2, 0.28, 0.4, 0.7); P.y = 0.12 * beat(p, 0.1, 0.28, 0.4, 0.8); F.mood = p < 0.45 ? 'shock' : 'angry'; }
@@ -123,7 +124,7 @@ export function makeActing(me) {
 
   // Two small stories: he nods, nods, nods off, until his own snore blows his lid. And his own bellows, which gurgle until he stamps.
   function fidget(t, F, calm) {
-    const a = now(t, 8, 3.2, 0.8), g = now(t, 8, 2.5, 4.9), own = P.th, into = (s, all) => { const k = min(sm(0, 0.4, s), 1 - sm(all - 0.4, all, s)); let d = P.th - own; d -= TAU * round(d / TAU); P.th = own + d * k; };
+    const a = now(t, 8, 3.2, 0.8), g = now(t, 8, 2.5, 4.9), own = P.th, into = (s, all) => { const k = min(sm(0, 0.4, s), 1 - sm(all - 0.4, all, s)); const early = s < all / 2, ref = early ? t - s : t - s + all, end = early || all < 3 ? 0 : UP - 1.4; P.th = mix(own, P.th + TAU * round((idle(ref) - end) / TAU), k); };
     if (a >= 0) { const s = a * 3.2, down = sm(0.1, 1.3, s), snore = beat(s, 1.5, 1.85, 1.95, 2.15), up = sm(2.25, 2.33, s), after = sm(2.6, 3.1, s); P.th = s < 2.25 ? mix(0, DOWN, down) + 0.5 * sin(s * 6.5) * (1 - down) - 0.25 * snore : mix(DOWN, UP, up) - 1.4 * after; into(s, 3.2); P.nod = 0.3 * down * (1 - up) - 0.12 * up * (1 - after); P.swell = 1 + 0.14 * snore; P.lid = 0.25 * snore * abs(sin(t * 33)) + 1.0 * beat(s, 2.2, 2.26, 2.34, 2.6); P.toot = 0.3 * snore + 0.9 * beat(s, 2.2, 2.26, 2.36, 2.6); P.y = -0.06 * down * (1 - up) + 0.22 * beat(s, 2.24, 2.32, 2.36, 2.52) * calm; feet({ y: 0.12 * beat(s, 2.28, 2.33, 2.38, 2.5) * calm }); P.dense = 0.35 - 0.2 * down + 0.3 * snore; F.mood = s < 0.9 ? 'smug' : s < 2.22 ? 'sleepy' : s < 2.75 ? 'shock' : 'smug'; F.look = s > 2.75 ? 0.8 * sin((s - 2.75) * 10) : 0; F.up = -0.4 * down * (1 - up); }
     else if (g >= 0) { const s = g * 2.5, lean = sm(0.05, 0.45, s) * (1 - sm(1.95, 2.3, s)), st = beat(s, 0.85, 0.98, 1.0, 1.06) + beat(s, 1.15, 1.28, 1.3, 1.36), ok = sm(1.36, 1.44, s); P.th = mix(0, DOWN, lean); into(s, 2.5); P.nod = 0.62 * lean; P.tip = 0.14 * lean * sin(s * 3); P.rx = 0.02 * lean; P.y = 0.05 * st; P.y0 = 0.42 * st; P.a0 = -0.3 * st; P.wob = 0.09 * sin(t * 17) * lean * (1 - ok); P.sag = 0.12 * sin(t * 8) * lean * (1 - ok); P.dense = 0.35 + 0.45 * lean * (1 - ok); F.mood = s < 0.8 ? 'stun' : s < 1.4 ? 'angry' : 'smug'; F.up = -1 * lean; P.lid = 0.3 * beat(s, 1.38, 1.44, 1.5, 1.7); P.toot = 0.4 * beat(s, 1.38, 1.44, 1.5, 1.8); }
   }

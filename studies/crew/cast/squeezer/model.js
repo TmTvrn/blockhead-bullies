@@ -10,6 +10,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { calm } from './moves.js';
 import { glass, liquid, sponge as spongeOf, rubber, goo, Tread, Tube } from '../../kit/stuff.js';
 const { PI, sin, cos } = Math, SIDE = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in [z, y], standing along x
 export const TRAY = 3.42, MID = 0.35, SPONGE = { w: 1.95, h: 1.1, d: 1.65 }, STROKE = 0.82, HINGE = [0, 5.0, -1.42], PLATEN = TRAY + SPONGE.h, CHIN = 4.8;
@@ -139,12 +140,12 @@ export function makeModel() {
     b.turned([[0, -0.46], [0.23, -0.4], [0.4, -0.23], [0.46, 0], [0.4, 0.23], [0.23, 0.4], [0, 0.46]], 16, { at: at(...S) });
     b.block([-1, 1].flatMap((x) => [[x * 0.31, -0.2, 0.27], [x * 0.31, -0.2, -0.14], [x * 0.25, -1.15, 0.24], [x * 0.25, -1.15, -0.09]]).map(([x, y, z]) => [S[0] + x, S[1] + y, S[2] + z]), { bevel: 0.045 });
     for (const x of [-1, 1]) b.plate([[-0.24, -0.95], [0.24, -0.95], [0.24, -1.5], [0.17, -1.67], [0, -1.74], [-0.17, -1.67], [-0.24, -1.5]], x * 0.29 - 0.07, x * 0.29 + 0.07, { at: at(...S, 0, -PI / 2, 0), bevel: 0.03 }); add('arm' + n, 'blue', 'upper arm');
-    parts.push(...pin('arm' + n, { from: [-0.37, -UPPER, 0], to: [0.37, -UPPER, 0], r: 0.12, caps: 0.18, n: 14, kind: 'yellow' }));
+    parts.push(...pin('arm' + n, { from: [-0.37, -UPPER, 0], to: [0.37, -UPPER, 0], r: 0.12, caps: 0.18, n: 14, kind: 'blue' }));
     b.turned([[0.27, -0.42], [0.27, -0.3, 1], [0.27, 0.0]], 18, { at: at(S[0] - s * 0.04, S[1], S[2], 0, 0, (s * PI) / 2) }); add('body', 'black', 'socket');
     biceps[n] = rubber(lathe([[0, -0.52], [0.15, -0.5], [0.28, -0.38], [0.37, -0.2], [0.405, 0], [0.37, 0.2], [0.28, 0.38], [0.15, 0.5], [0, 0.52]], 16), { color: '#2a6be0' }); own('arm' + n, biceps[n], 'biceps', [S[0], S[1] - 0.72, S[2] - 0.24]);
     b.turned([[0.2, -0.2], [0.24, -0.16, 1], [0.24, 0.16, 1], [0.2, 0.2]], 16, { at: at(...E, 0, 0, PI / 2) });
     b.block([-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [[x * 0.19, -0.05, z * 0.19], [x * 0.4, -0.55, z * 0.4], [x * 0.32, -1.06, z * 0.32]])).map(([x, y, z]) => [E[0] + x, E[1] + y, E[2] + z]), { bevel: 0.06 }); add('fore' + n, 'blue', 'forearm');
-    b.turned([[0.32, -1.24], [0.37, -1.21, 1], [0.37, -1.01, 1], [0.32, -0.98]], 14, { at: at(...E) }); add('fore' + n, 'yellow', 'cuff');
+    b.turned([[0.32, -1.24], [0.37, -1.21, 1], [0.37, -1.01, 1], [0.32, -0.98]], 14, { at: at(...E) }); add('fore' + n, 'blue', 'cuff');
     // The fist: palm, four fingers, a thumb across them.
     b.box(F[0], F[1] + 0.06, F[2] + 0.08, 0.8, 0.62, 0.5, { bevel: 0.06 }); for (let i = 0; i < 4; i++) b.box(F[0] - 0.291 + i * 0.194, F[1] - 0.04, F[2] - 0.25, 0.182, 0.58, 0.4, { bevel: 0.045 }); b.box(F[0] - s * 0.34, F[1] + 0.08, F[2] - 0.4, 0.28, 0.25, 0.36, { bevel: 0.05 }); add('fist' + n, 'blue', 'fist');
   }
@@ -174,10 +175,12 @@ export function makeModel() {
     m('chip', 'body', [-1.1, 3.3, 1.5], [-0.7, 3.32, 1.5], 0.05, 1), m('chip', 'body', [0.75, 3.3, 1.5], [1.0, 3.31, 1.5], 0.04, 1), m('dent', 'body', [0.92, 3.9, -1.4], null, 0.3, 0.9), m('scrape', 'body', [-0.93, 4.2, -1.1], [-0.93, 3.7, -1.6], 0.09, 0.8), m('drip', 'body', [0.82, 3.2, 1.52], [0.82, 2.95, 1.52], 0.03, 0.8),
     m('scuff', 'fistL', [1.95, 0.1, -0.45], [1.5, 0.1, -0.45], 0.09, 0.9),
   ];
+  const wear = wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'sign cup', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 });
+  calm(parts, ['blue'], 0.8);
   return { nodes, parts, face, treads, sponge, berries, juice, slime, tank, stream, pour, wave, bubble, drops, biceps,
     // His weapon hangs on the press lock; under it the platen on its two pistons.
     mounts: [{ node: 'lock', at: [0, 0, 0.1], r: 0.52 }, { node: 'platen', at: [0, 0.1, 0.9], r: 0.6 }], core: { node: 'head', at: local('head', [0, 6.17, 1.66]), r: 1.2 },
-    marks: [...mine, ...wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'sign cup', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 })], sockets: [
+    marks: [...mine, ...wear], sockets: [
     { fx: 'steam', node: 'valve', live: 'steam', o: { at: [0, 0.3, 0], r: 0.24 } }, { fx: 'steam', node: 'lock', live: 'sizzle', o: { at: [0, 0.2, 0.3], r: 0.22 } }, { fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.0, 1.4], r: 1.3, size: 0.34 } },
   ] };
 }

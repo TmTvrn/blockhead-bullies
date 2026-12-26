@@ -109,7 +109,7 @@ export function makeActing(me) {
   }
   // The garden hose gets away from him: he hangs on to his own spout while it sprays in circles.
   function panic(p, u, t, calm) {
-    const on = ease(p / 0.08) * (1 - ease((p - 0.9) / 0.1)), a = u * 12, run_ = u * 9; P.wag = 0.34 * sin(a) * on * calm; P.hx += 0.45 * sin(a + 0.8) * on * calm; P.hy += (0.1 + 0.3 * abs(sin(a))) * on; P.hz += 0.3 * cos(a) * on * calm; P.hr = 0.2 * sin(a + 0.4) * on; P.hw = 0.35 * sin(a * 0.5) * on; P.fy = 0.35 * max(0, sin(run_ * 2)) * on; P.by = 0.3 * max(0, -sin(run_ * 2)) * on; P.fp = -0.3 * max(0, sin(run_ * 2)) * on; P.bp = 0.3 * max(0, -sin(run_ * 2)) * on; P.aw = (-0.6 + 0.8 * sin(a * 0.7)) * on; P.ar = (0.5 + 0.5 * cos(a * 0.7)) * on; P.np = 0.95 - 0.9 * on; cheeks(0.3 + 0.35 * sin(a * 2)); P.quake = 0.5 * on; P.lid = 0.3 * abs(sin(a)) * on; P.jet = u - 0.08; P.cut = u - 1.55; P.thin = 1; P.lv = REST - 0.3 * p; P.slosh = 0.4 * sin(a) * on; P.drip = -1; P.mood = (u * 3) % 1 < 0.6 ? 'shock' : 'stun'; P.brow = on; P.look = -sin(a * 0.5); P.pf = 0.5;
+    const on = ease(p / 0.08) * (1 - ease((p - 0.9) / 0.1)), a = u * 12, run_ = u * 9; P.wag = 0.34 * sin(a) * on * calm; P.hx += 0.45 * sin(a + 0.8) * on * calm; P.hy += (0.1 + 0.3 * abs(sin(a))) * on; P.hz += 0.3 * cos(a) * on * calm; P.hr = 0.2 * sin(a + 0.4) * on; P.hw = 0.35 * sin(a * 0.5) * on; P.fy = 0.35 * max(0, sin(run_ * 2)) * on; P.by = 0.3 * max(0, -sin(run_ * 2)) * on; P.fp = -0.3 * max(0, sin(run_ * 2)) * on; P.bp = 0.3 * max(0, -sin(run_ * 2)) * on; P.aw = (0.05 + 0.5 * sin(a * 0.7)) * on; P.ar = (0.5 + 0.5 * cos(a * 0.7)) * on; P.np = 0.95 - 0.9 * on; cheeks(0.3 + 0.35 * sin(a * 2)); P.quake = 0.5 * on; P.lid = 0.3 * abs(sin(a)) * on; P.jet = u - 0.08; P.cut = u - 1.55; P.thin = 1; P.lv = REST - 0.3 * p; P.slosh = 0.4 * sin(a) * on; P.drip = -1; P.mood = (u * 3) % 1 < 0.6 ? 'shock' : 'stun'; P.brow = on; P.look = -sin(a * 0.5); P.pf = 0.5;
   }
   // Seasick on his own slime.
   function dizzy(p, u, t, calm) {
@@ -117,7 +117,7 @@ export function makeActing(me) {
   }
   // ---- without his spout. It cracks off the ball. Never mind: he takes a gulp, twice as big. Now where is that supposed to go?
   function disarmed(p, u, t, calm) {
-    P.off = u - 0.02; const h1 = ring(u, 16, 5), see = span(u, 0.5, 1.25, 0.14), brave = span(u, 1.3, 1.95, 0.12), stuck = ease((u - 1.6) / 0.1) * (1 - ease((u - 5.22) / 0.1)), trip = u - 1.7;
+    P.off = u - 0.02; P.lv = mix(REST, 0.36, ease((u - 0.3) / 1.2)); const h1 = ring(u, 16, 5), see = span(u, 0.5, 1.25, 0.14), brave = span(u, 1.3, 1.95, 0.12), stuck = ease((u - 1.6) / 0.1) * (1 - ease((u - 5.22) / 0.1)), trip = u - 1.7;
     // Up, down, up, down, up: the gulp finds both ends shut.
     const go = (a) => ease(trip / 0.55 - a), g = 0.02 + 0.96 * (go(0) - go(1.15) + go(2.2) - go(3.2) + go(4.1) - 0), at = trip > 0 && u < 5.0, top = max(0, g - 0.8) / 0.18, low = max(0, 0.2 - g) / 0.18; if (at) gulp(g, 1.55);
     const pull = [2.55, 3.65].reduce((s, a) => s + beat(u, a, a + 0.24, a + 0.36, a + 0.6), 0), free_ = u - 5.22, bang = beat(u, 5.2, 5.3, 5.36, 5.75), fill = trip > 0 && u < 5.2 ? min(1, top) : 0, limp = ease((u - 5.35) / 0.45);
@@ -169,7 +169,7 @@ export function makeActing(me) {
       pts[0].copy(top); pts[1].set(top.x + 0.1, top.y + d[1] * 0.45, top.z + d[2] * 0.45); pts[2].set(0.55, max(0.62, y - 0.9), top.z + 0.85); pts[3].set(1.5, 0.56, top.z + 0.35); pts[4].set(2.35, 0.55, 0.6); pts[5].set(2.0, 0.55, -1.1); pts[6].set(0.9, 0.55, -1.75); pts[7].set(0.12, max(0.6, hy - 0.62), neck.z - 0.22); pts[8].copy(neck);
       free(pts, F); const c = P.curl; if (c > 0.999) C.forEach((a, i) => a.copy(F[i])); else C.forEach((a, i) => a.lerp(F[i], c)); f.position.lerp(w, c); f.quaternion.slerp(shut, c); f.position.y += 0.6 * sin(PI * c); if (c < 0.999) { foot.set(0, TOP, 0).applyQuaternion(f.quaternion).add(f.position); v.subVectors(foot, C[0]); for (let i = 0; i < 14; i++) C[i].addScaledVector(v, (1 - i / 14) ** 2); }
       // The boot sits out to the side, on the floor.
-      boot.position.lerp(w.set(2.55, 0.56, 1.9), c); boot.position.y += 0.75 * sin(PI * c); boot.quaternion.slerp(q.setFromEuler(e.set(-1.15, 0.75, 0, 'YXZ')), c);
+      const cb = min(1, c / 0.8); boot.position.lerp(w.set(2.55, 0.7, 1.9), cb); boot.position.y += 0.75 * sin(PI * cb) + 0.75 * sin(PI * c); boot.quaternion.slerp(q.setFromEuler(e.set(-1.15, 0.75, 0, 'YXZ')), cb);
       C.forEach((a, i) => { const u = i / M; a.y = max(a.y, mix(a.y, 0.52 + 0.3 * exp(-(((u - HEEL) / 0.06) ** 2)) + 0.3 * exp(-(((u - WAIST) / 0.06) ** 2)), c)); });
     }
     // Collars sit on the hose; the shin joins the lower one to the boot.
@@ -182,7 +182,7 @@ export function makeActing(me) {
     const arm = J.arm, nz = J.nozzle; arm.position.set(SHOULDER[0] + 0.12, SHOULDER[1], SHOULDER[2]); arm.rotation.set(P.ap + K.armP.x, P.aw, P.ar + K.arm.x, 'YXZ'); nz.position.set(...WRIST); nz.rotation.set(P.np + 0.5 * K.armP.x, P.nw, 0, 'YXZ'); arm.scale.setScalar(P.off > 500 ? 0 : 1);
     if (gone > 0) fly(gone, t);
     head.updateMatrix(); arm.updateMatrix(); nz.updateMatrix(); m4.multiplyMatrices(head.matrix, arm.matrix); if (P.off > 0 && P.off < 500) {
-      const g = min(P.off, 4), k = min(1, g / 0.8), a = v.setFromMatrixPosition(m4), y = bounce(a.y, 5, 0.66, g), x = mix(a.x, 4.3, k), z = mix(a.z, 2.6, k); m4.decompose(w, q2, one); q.setFromEuler(e.set(0.03 + (1 - k) * 8, 0.6 + 4 * (1 - k), 0.05, 'YXZ')); q.slerp(q2, 1 - ease(g / 0.16)); m4.compose(w.set(x, y, z), q, one.set(1, 1, 1)).premultiply(inv.copy(head.matrix).invert()); m4.decompose(arm.position, arm.quaternion, arm.scale); arm.scale.setScalar(1); nz.rotation.set(0.05 + 0.6 * ring(g - 0.75, 14, 4), 0.1, 0); arm.updateMatrix(); nz.updateMatrix();
+      const g = min(P.off, 4), k = min(1, g / 0.8), a = v.setFromMatrixPosition(m4), y = bounce(a.y, 5, 0.71, g), x = mix(a.x, 4.3, k), z = mix(a.z, 2.6, k); m4.decompose(w, q2, one); q.setFromEuler(e.set(0.03 + (1 - k) * 8, 0.6 + 4 * (1 - k), 0.05, 'YXZ')); q.slerp(q2, 1 - ease(g / 0.16)); m4.compose(w.set(x, y, z), q, one.set(1, 1, 1)).premultiply(inv.copy(head.matrix).invert()); m4.decompose(arm.position, arm.quaternion, arm.scale); arm.scale.setScalar(1); nz.rotation.set(0.05 + 0.6 * ring(g - 0.75, 14, 4), 0.1, 0); arm.updateMatrix(); nz.updateMatrix();
     }
     m4.multiplyMatrices(head.matrix, P.off > 0 ? inv.makeTranslation(...SHOULDER) : arm.matrix); if (P.off <= 0) m4.multiply(nz.matrix); mouth.set(P.off > 0 ? 0.55 : 0, 0, P.off > 0 ? 0 : NOSE).applyMatrix4(m4);
     hose(t, gone); slime(t, gone); bubbles(t);
@@ -196,7 +196,7 @@ export function makeActing(me) {
     const far = (u) => { let k = 0; for (const [g, big] of P.gulps) k += big * exp(-(((u - g) / 0.068) ** 2)); return k; }, pinch = (u) => 1 - 0.0 - exp(-(((u - HEEL) / 0.032) ** 2)) - exp(-(((u - WAIST) / 0.028) ** 2)) - exp(-((u / 0.03) ** 2)) - exp(-(((1 - u) / 0.03) ** 2)), R = Float32Array.from({ length: M + 1 }, (_, i) => { const u = i / M, c = max(0, pinch(u)); return P.full * mix(1, 1, c) + c * 0.5 * min(1.5, far(u)) + (1 - P.full) * (1 - c) + 0.012 * sin(u * 40 - t * 5) * c; });
     const on = !(gone > 0); me.hose.mesh.visible = me.slime.mesh.visible = on; if (!on) return; me.hose.set((u, o, i) => o.copy(C[i]), (u, i) => R[i]); const y0 = min(C[0].y, C[M].y) - 0.3, y = mix(y0, C[M].y + 0.1, P.lv), sips = P.gulps.some(([a, big]) => big > 0.4 && a > 0 && a < 1);
     // Above the level there is only what is being swallowed: a fat slug of slime in empty glass.
-    me.slime.set((u, o, i) => o.copy(C[i]), (u, i) => (sips ? R[i] * max(0.02, ease((y + 0.12 - C[i].y) / 0.24 + 0.5), sqrt(ease(far(u) * 1.7 - 0.25))) : R[i]));
+    me.slime.set((u, o, i) => o.copy(C[i]), (u, i) => (sips ? R[i] * max(0, ease((y + 0.12 - C[i].y) / 0.24 + 0.5), sqrt(ease(far(u) * 1.7 - 0.25))) : R[i]));
     const g = me.slime.g; g.computeBoundingBox(); const b = g.boundingBox, lo = b.min.y, hi = b.max.y; let top = y; for (const [a, big] of P.gulps) if (a > 0 && a < 1 && big > 0.4) top = max(top, onHose(min(1, a + 0.06), v).y + 0.7); me.slime.mesh.set((top - lo) / max(0.1, hi - lo), P.slosh + K.sx.x, K.sz.x, 1 + 2 * min(1, P.gulps.length)); }
   // ---- he flies apart
   function fly(g, t) {

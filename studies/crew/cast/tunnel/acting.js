@@ -34,7 +34,7 @@ export function makeActing(me) {
   const J = me.joints, live = (me.live = { spin: 0, grind: 0, steam: 0, dizzy: 0 }), LOOSE = ['drum', 'hub', 'wheel', ...SIX.map((k) => 'blade' + k), ...SIX.map((k) => 'cut' + k), 'key'], loose = makeLoose(me, 'all', LOOSE);
   for (const k of SIX) J['blade' + k].rotation.order = J['cut' + k].rotation.order = 'ZYX';
   const fresh = () => ({ z: 0, y: 0, ry: 0, spin: 0, nod: 0, roll: 0, out: 0.25, purr: 0, shake: 0, jump: 0, grind: 0, steam: 0, dizzy: 0, twist: 0, run: 0, b0: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 });
-  let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, wasP = 0, S = { time: 0, phase: 'idle', p: 0 }, W = 0, off = 0, plain = false, way = 0, yawed = 0, purr = 0, twirled = 0, winks = 0, spinRate = 0, wasW = 0;
+  let hold = 0, P = fresh(), from = null, start = -9, wasK = '', wasT = -9, wasP = 0, S = { time: 0, phase: 'idle', p: 0 }, W = 0, off = 0, plain = false, way = 0, yawed = 0, purr = 0, twirled = 0, winks = 0, spinRate = 0, wasW = 0;
   const G = { nod: spring(11, 0.2, 0.3, 0.1), roll: spring(13, 0.2, 0.3, 0.08), y: spring(16, 0.25, 0.1, 0.2), out: spring(20, 0.22, 0.4, 0.4), b: SIX.map((k) => spring(21 + k, 0.12, 0.5, 0.6)), wheel: spring(30, 0.1, 0, 0.25), key: spring(46, 0.2, 0, 0.6) };
   const petals = (f) => { for (const k of SIX) P['b' + k] = typeof f === 'function' ? f(k) : f; };
   // Which petal hangs lowest for a wheel at angle w.
@@ -63,7 +63,8 @@ export function makeActing(me) {
     if (k === 'idle' && flash > 0.42) F.mood = 'stun'; if (k === 'idle') P.nod -= 0.05 * clamp01(flash);
     Object.assign(P, { F, t, calm, rate, how, join, p, m });
   }
-  const angle = (how, p, t) => (how === 'calm' ? floor(t / 8) * 480 * RAD + calmTurn((((t % 8) + 8) % 8) / 8) : turns[how](p));
+  // Where the wheel may start from any of its six looks, it keeps the one it has (`hold`), so that the clamps never jump.
+  const FREE = /^(calm|laugh|ouch|drop|die)$/, angle = (how, p, t) => (FREE.test(how) ? hold : 0) + (how === 'calm' ? floor(t / 8) * 480 * RAD + calmTurn((((t % 8) + 8) % 8) / 8) : turns[how](p));
 
   // Tickled: the wheel jerks to and fro, a wave runs through the petals, the rollers purr, and he cannot keep his belts still.
   function tickled(t, w, F, calm) { const ha = abs(sin(t * 11)); P.nod += (-0.07 * (0.5 + 0.5 * sin(t * 3.7)) + 0.05 * ha) * w; P.jump = 0.16 * ha * w * calm; P.ry = 0.085 * sin(t * 13) * w * calm; P.roll += 0.03 * sin(t * 13 + 1) * w; P.out = mix(P.out, 0.1 + 0.6 * ha, w); petals((i) => (0.35 + 0.32 * sin(t * 21 - i * 1.05)) * w); P.purr = 14 * w; F.mood = sin(t * 22) > -0.2 ? 'haha' : 'chuckle'; F.up = 0.4 * w * sin(t * 3.7); }
@@ -99,7 +100,7 @@ export function makeActing(me) {
     const [A, B] = CLAMP, h1 = p >= A ? exp(-(p - A) * 40) : 0, h2 = p >= B ? exp(-(p - B) * 40) : 0, tough = ease((p - 0.37) / 0.05) * (1 - ease((p - B) / 0.02)), shy = ease((p - 0.78) / 0.1); let tick = 0, lost = 0; P.rim = 1;
     POPS.forEach((k, n) => { const x = p - pop(n); P['c' + k] = x >= 0 ? x * 7 : -1; if (x >= 0) { tick += exp(-x * 55); lost++; } }); [1, 3, 5].forEach((k, n) => { const x = p - fall(n); P['g' + k] = x >= 0 ? x * 7 : -1; if (x >= 0) tick += 0.8 * exp(-x * 50); });
     P.jump = 0.16 * tick * calm; P.roll = 0.07 * (h1 - h2) + 0.03 * tick * (lost % 2 ? 1 : -1); P.nod = -0.06 * (h1 + h2) + 0.05 * shy; P.out = 0.25 - 0.45 * (h1 + h2) + 0.35 * tough - 0.65 * shy; P.shake = 0.35 * tough; petals((i) => 0.05 + 0.35 * tick * abs(sin(i * 3)) + tough * (0.95 + 0.07 * sin(t * 30 + i)) + shy * 0.95 + 0.25 * beat(p, 0.66, 0.69, 0.72, 0.78));
-    const seek = span(p, 0.29, 0.35, 0.02), see = span(p, 0.65, 0.78, 0.02); F.look = seek * sin((p - 0.29) * 100) + see * (p < 0.715 ? -0.9 : 0.9); F.up = 0.7 * seek * cos((p - 0.29) * 100) + 0.2 * see; P.ry = 0.08 * F.look * see; P.z = -0.4 * shy;
+    const seek = span(p, 0.29, 0.35, 0.02), see = span(p, 0.65, 0.78, 0.02); F.look = seek * sin((p - 0.29) * 100) + see * mix(-0.9, 0.9, ease((p - 0.705) / 0.022)); F.up = 0.7 * seek * cos((p - 0.29) * 100) + 0.2 * see; P.ry = 0.08 * F.look * see; P.z = -0.4 * shy;
     F.mood = p < A ? 'angry' : p < A + 0.03 ? 'stun' : p < 0.29 ? (tick > 0.45 ? 'haha' : 'shock') : p < 0.36 ? 'dazed' : p < B - 0.09 ? 'angry' : p < B ? 'manic' : p < 0.65 ? (tick > 0.4 ? 'stun' : 'shock') : p < 0.79 ? 'dazed' : 'sleepy'; F.brow = tough ? -0.8 * tough : p > 0.65 ? 1 : 0.4; F.glow = 0.45 * tough; P.purr = 0;
   }
   const bare = (floorToo) => { for (const k of SIX) P['c' + k] = floorToo ? 9 : 99; for (const k of [1, 3, 5]) P['g' + k] = floorToo ? 9 : 99; };
@@ -166,7 +167,7 @@ export function makeActing(me) {
   function pose(s) {
     S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.extra?.act ?? ''); aim(s);
     const cut = key !== wasK || t < wasT || (P.how && P.how !== 'calm' && P.p < wasP - 0.3) || P.how !== old.how;
-    if (cut) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && !(old.burst >= 0) ? old : null; start = t; if (P.how) { const d = W - angle(P.how, P.p, t), exact = P.how === 'disarmed' || P.how === 'surrender' || P.how === 'die' ? TAU : TAU / 6; off = follows && (P.join || P.how === 'calm') ? d - exact * Math.round(d / exact) : 0; } }
+    if (cut) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && !(old.burst >= 0) ? old : null; start = t; if (P.how) { hold = 0; const d = W - angle(P.how, P.p, t), exact = FREE.test(P.how) ? TAU / 6 : TAU, n = exact * Math.round(d / exact); off = follows && (P.join || P.how === 'calm') ? d - n : 0; if (follows && FREE.test(P.how)) hold = n; if (P.how === 'calm') aim(s); } }
     if (P.how) W = angle(P.how, P.p, t) + off * (1 - ease(P.how === 'calm' ? (t - start) / 0.6 : P.p / (P.join || 1)));
     wasK = key; wasT = t; wasP = P.p; const lag = from ? 1 - ease((t - start) / 0.18) : 0;
     if (lag > 0) for (const n in P) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !/^(t|p|m|calm|rate|join|burst|spin|[cg]\d)$/.test(n)) P[n] = mix(P[n], from[n], lag);

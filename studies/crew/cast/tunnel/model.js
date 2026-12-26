@@ -1,7 +1,7 @@
 // Tunnel: a giant round cutter wheel that turns round his big still face, on blue treads, with a short armored drum behind it.
 // Joints: all > spin (the axis of the wheel: when the wheel is stuck he turns round it) > cart (frame, treads) > drum (nods on two pins)
 //   > hub (slides out on the push ram; the face) > wheel > blade0..5 (petals, hinged round the hub), cut0..5 (roller cutters on their axles).
-// How to disarm him: the rollers and blades are held by two brass clamps on the rim (`mounts`). They stand still when the wheel is stuck.
+// How to disarm him: the rollers and blades are held by two brass clamps on the rim (`mounts`). While the wheel is stuck they stand still at 4 and 8 o'clock.
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, rivet, key } from '../../../bullies-v2/kit/hardware.js';
@@ -22,7 +22,7 @@ export function makeModel() {
   for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.86); }
   parts.push(...face.parts);
   return { nodes, parts, face, treads, marks: marks(nodes, parts),
-    mounts: [2, 4].map((k) => ({ node: 'wheel', at: [...polar(4.5, spoke(k)), 0.45], r: 0.75 })), core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
+    mounts: [2, 4].map((k) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8 })), core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
     sockets: [
       { fx: 'swish', node: 'wheel', live: 'spin', o: { r: 4.7, r0: 3.3, teeth: 6, thick: 0.8, axis: [0, 0, 1], at: [0, 0, 0.3], ghost: 0 } },
       { fx: 'grind', node: 'hub', live: 'grind', o: { at: [0, -RIM, 0.2], dir: [-1, 0.35, 0.3], speed: 8 } },
@@ -85,11 +85,11 @@ function wheel(b, parts, take) {
   // Inner ring round the hub, six spokes, the rim.
   b.plate(circle(2.5, 36), -0.4, 0.3, { bevel: 0.06, bareSides: true }, [circle(1.93, 30)]); b.plate(circle(4.62, 48), -0.45, 0.36, { bevel: 0.07 }, [circle(4.2, 48)]);
   for (const k of six) { const o = { at: at(0, 0, 0, 0, 0, -spoke(k)) }; b.block([[0.46, 2.4], [0.38, 4.3]].flatMap(([w, r]) => both.flatMap((e) => [[e * w, r, -0.34], [e * w, r, 0.02], [e * (w - 0.12), r, 0.14]])), { ...o, bevel: 0.05 }); for (const r of [2.62, 4.14]) b.box(0, r, 0.3, 0.62, 0.24, 0.72, { ...o, bevel: 0.045 }); for (const e of both) { const q = petal(k); b.box(e * 0.42, HINGE, LIFT - 0.12, 0.2, 0.34, 0.36, { at: at(0, 0, 0, 0, 0, -q), bevel: 0.03 }); } }
+  for (const k of six) { const q = petal(k); b.box(0, 4.42, 0.02, 0.66, 0.56, 0.86, { at: at(0, 0, 0, 0, 0, -q), bevel: 0.05 }); }
   take('wheel', 'blue', 'wheel');
   b.turned([[1.93, 0.28], [1.93, 0.4, 1], [2.0, 0.44, 1], [2.12, 0.44, 1], [2.16, 0.38, 1], [2.16, 0.28]].reverse(), 40, { at: lying(0, 0, 0) });
-  // Pads round the rim; on two of the spokes the big clamps with their handles.
-  for (const k of six) { const q = petal(k); b.box(0, 4.42, 0.02, 0.66, 0.56, 0.86, { at: at(0, 0, 0, 0, 0, -q), bevel: 0.05 }); }
-  for (const k of [2, 4]) { const o = (z) => ({ at: at(0, 0, 0, 0, 0, -spoke(k)), ...z }); b.box(0, 4.48, 0.06, 0.95, 0.72, 1.0, o({ bevel: 0.06 })); b.turned([[0.32, 0.5], [0.32, 0.66, 1], [0.22, 0.7, 1], [0.2, 0.86, 1], [0, 0.88]], 16, { at: o().at.clone().multiply(lying(0, 4.5, 0)) }); b.plate([[-0.7, 0.2], [-0.76, 0.0], [-0.7, -0.2], [-0.3, -0.15], [0.3, -0.15], [0.7, -0.2], [0.76, 0], [0.7, 0.2], [0.3, 0.15], [-0.3, 0.15]].map(([x, y]) => [x, y + 4.5]), 0.74, 0.88, o({ bevel: 0.03 })); }
+  // On two of the spokes the big clamps with their handles: the only brass on the rim.
+  for (const k of [2, 4]) { const o = (z) => ({ at: at(0, 0, 0, 0, 0, -spoke(k)), ...z }); b.box(0, 4.32, 0.06, 0.95, 0.72, 1.0, o({ bevel: 0.06 })); b.turned([[0.32, 0.5], [0.32, 0.66, 1], [0.22, 0.7, 1], [0.2, 0.86, 1], [0, 0.88]], 16, { at: o().at.clone().multiply(lying(0, 4.26, 0)) }); b.plate([[-0.7, 0.2], [-0.76, 0.0], [-0.7, -0.2], [-0.3, -0.15], [0.3, -0.15], [0.7, -0.2], [0.76, 0], [0.7, 0.2], [0.3, 0.15], [-0.3, 0.15]].map(([x, y]) => [x, y + 4.26]), 0.74, 0.88, o({ bevel: 0.03 })); }
   take('wheel', 'brass', 'clamps', roundZ(0, 0));
   // Steel bits round the outside.
   for (let i = 0; i < 18; i++) if (i % 3) { const a = (i * PI) / 9; b.block([[-0.24, 4.58, -0.26], [-0.24, 4.58, 0.26], [0.2, 4.58, -0.26], [0.2, 4.58, 0.26], [0.2, RIM, -0.2], [0.2, RIM, 0.2], [0.04, RIM, -0.2], [0.04, RIM, 0.2]], { at: at(0, 0, 0, 0, 0, -a), bevel: 0.025 }); }
@@ -108,7 +108,8 @@ function blade(b, nodes, take, k) {
 // A roller cutter: a fat brass barrel with three collars of studs.
 function cutter(b, nodes, take, k) {
   const a = spoke(k), n = 'cut' + k; nodes.push({ name: n, parent: 'wheel', at: [...polar(OUT - 0.02, a), 0.5], turn: [0, 0, -a], shade: n });
-  b.turned([[0, -0.62], [0.32, -0.62, 1], [0.36, -0.57, 1], [0.36, -0.5], [0.46, -0.48, 1], [0.5, -0.42, 1], [0.5, -0.18, 1], [0.42, -0.15], [0.42, -0.13], [0.52, -0.1, 1], [0.52, 0.14, 1], [0.43, 0.17], [0.43, 0.19], [0.5, 0.22, 1], [0.5, 0.44, 1], [0.44, 0.5, 1], [0.34, 0.52], [0.34, 0.6, 1], [0, 0.62]], 20);
+  b.turned([[0, -0.53], [0.36, -0.5], [0.46, -0.48, 1], [0.5, -0.42, 1], [0.5, -0.18, 1], [0.42, -0.15], [0.42, -0.13], [0.52, -0.1, 1], [0.52, 0.14, 1], [0.43, 0.17], [0.43, 0.19], [0.5, 0.22, 1], [0.5, 0.44, 1], [0.44, 0.5, 1], [0.34, 0.52], [0, 0.53]], 20);
   for (const [y, r, o] of [[-0.3, 0.5, 0], [0.02, 0.52, 0.5], [0.33, 0.5, 0]]) for (let i = 0; i < 7; i++) { const q = ((i + o) * 2 * PI) / 7; b.turned([[0.095, -0.02], [0.08, 0.07, 1], [0, 0.1]], 6, { at: at(r * sin(q), y, r * cos(q), PI / 2, 0, 0).multiply(at(0, 0, 0)).premultiply(new T.Matrix4()) && at(0, y, 0, 0, q, 0).multiply(at(0, 0, r, PI / 2, 0, 0)) }); }
-  take(n, 'brass', 'roller', roundY);
+  take(n, 'steel', 'roller', roundY);
+  for (const e of both) b.turned([[0, 0.5], [0.24, 0.5], [0.24, 0.64, 1], [0.18, 0.68, 1], [0, 0.68]], 12, { at: at(0, 0, 0, e > 0 ? 0 : PI, 0, 0) }); take(n, 'brass', 'axle', roundY);
 }

@@ -9,7 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { STAND, HALF, HIP, ANKLE, ROD, SHOULDER, RAIL, CELLS, BAR, BALL, SHUT, OPEN, PLATE, LOW } from './model.js';
 const { exp, floor, round, hypot, atan2, asin, acos } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
-const LONG = BAR * CELLS, SHORTEST = RAIL + BALL + LONG * cos(SHUT), LONGEST = RAIL + BALL + LONG * cos(OPEN), REST = [2.95, LOW, 0.95], FLAT = PI / 2;
+const LONG = BAR * CELLS, SHORTEST = RAIL + BALL + LONG * cos(SHUT), LONGEST = RAIL + BALL + LONG * cos(OPEN), REST = [3.3, LOW, 0.7], FLAT = PI / 2;
 export const CARD = { name: 'Punchy', line: 'A very small bully with one very big idea.', weapon: 'Shoots his giant fist out on a scissor lattice; it is heavier than he is and takes him along', tool: 'Sidestep and he flies past. Hit the steel latch at his shoulder: the lattice jams, he reels it in with his feet and the arm comes off', helps: 'His arm becomes a lift that carries the little ones up to high ledges', size: [1.75, 1.95, 12] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
@@ -27,16 +27,14 @@ function run(s, dt, want, push = 0) {
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
   if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
-const HULL = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [[i * 1.6, j * 0.78, 1], [i * 1.18, j * 1.22, 1], [i * 1.4, j * 0.7, 1.13]].flatMap(([x, y, z]) => [V(x, y, 0.82 * z), V(x, y, -0.82 * z)]))).concat([-1, 1].flatMap((i) => [V(i * 0.95, -0.9, 1.25), V(i * 0.95, 0.95, 1.25), V(i * 1.0, -0.85, -1.1), V(i * 1.0, 0.85, -1.1), V(i * 0.6, 1.5, -0.1)]), [-0.8, 0.8].flatMap((y) => [V(2.85, y, -0.85), V(2.85, y, -0.2)]));
+const HULL = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [[i * 1.6, j * 0.78, 1], [i * 1.18, j * 1.22, 1], [i * 1.4, j * 0.7, 1.13]].flatMap(([x, y, z]) => [V(x, y, 0.82 * z), V(x, y, -0.82 * z)]))).concat([-1, 1].flatMap((i) => [V(i * 0.95, -0.9, 1.25), V(i * 0.95, 0.95, 1.25), V(i * 1.0, -0.85, -1.1), V(i * 1.0, 0.85, -1.1), V(i * 0.6, 1.5, -0.1)]), [-0.8, 0.8].flatMap((y) => [V(2.85, y, -0.85), V(2.85, y, -0.2)]), [-1, 1].flatMap((i) => [0, 1, 2, 3, 4, 5].map((k) => V(i * HIP[0] + 0.42 * cos((k * PI) / 3), -1.33, 0.42 * sin((k * PI) / 3)))));
 const SOLE = [[-0.45, -0.74], [0.45, -0.74], [0.66, -0.5], [-0.66, -0.5], [0.66, 0.46], [-0.66, 0.46], [0.33, 1.08], [-0.33, 1.08]].map(([x, z]) => V(x, 0, z));
-// Balls that stand for the fist where it can touch the floor: [middle, radius].
-const BLOBS = [[V(0.02, 0.26, 1.6), 1.19], [V(0.1, -0.5, 2.22), 0.67], [V(0.1, -0.5, 1.95), 0.67], [V(0.45, -0.35, 1.95), 0.72], [V(-0.35, -0.42, 1.95), 0.72], [V(-0.95, -0.25, 1.6), 0.42]], CUFF = Array.from({ length: 8 }, (_, i) => V(0.92 * cos((i * PI) / 4), 0.92 * sin((i * PI) / 4), 0.14));
 
 export function makeActing(me) {
   const J = me.joints, live = (me.live = { dizzy: 0 }); me.tip = J.glove;
   // x y z: his middle, off its place at rest. fx fz: where his boots belong (follows x z unless a pose holds them). gx gy gz: ball of the wrist.
   // ga gb gc: how the fist is turned (pitch, yaw, roll); gf 1 = it follows the lattice. For each boot x outwards, y, z, p pitch, w yaw, h 1 = it dangles from him.
-  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, fx: null, fz: null, gx: REST[0], gy: REST[1], gz: REST[2], ga: 0, gb: 0.24, gc: 0, gf: 0, off: 0, ow: 0, op: 0, oa: OPEN, key: 0, shake: 0, strain: 0, grip: 0, guest: 0, boom: -1, plate: 0, crack: 0, free: 0,
+  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, fx: null, fz: null, gx: REST[0], gy: REST[1], gz: REST[2], ga: 0, gb: 0.14, gc: 0, gf: 0, off: 0, ow: 0, op: 0, oa: OPEN, key: 0, shake: 0, strain: 0, grip: 0, guest: 0, boom: -1, plate: 0, crack: 0, free: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0.14, h0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.14, h1: 0 });
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, last = { k: '', p: 0 }, wound = 0, armLong = 0;
   const G = { rx: spring(11, 0.17, 0.3, 0.3), rz: spring(10, 0.17, 0.3, 0.3), y: spring(18, 0.24, 0.25, 0.25), grip: spring(23, 0.12, 0, 1.5), key: spring(40, 0.16, 0.8, 0.8), ga: spring(16, 0.14, 0, 0.4), gc: spring(14, 0.14, 0, 0.4), ring: spring(44, 0.07, 0, 0.35), plate: spring(70, 0.1, 0, 0.06) };
@@ -87,7 +85,7 @@ export function makeActing(me) {
     const wob = sin(t * 9) * calm, up = ease((p - 0.12) / 0.2), hang = ease((p - 0.82) / 0.08);
     track(p, [[0.12, { y: -0.42, rz: -0.2, rx: 0.16, x: 0.15 }], [0.32, { y: 0.05, rz: 0.24, rx: -0.16, x: -0.35, ry: 0.1, gx: 2.5, gy: 2.45, gz: 1.35, gb: 0, gf: 0.5 }], [0.4, { y: -0.1, rz: 0.16 }], [0.75, { ry: 0.5, z: -0.35, rx: -0.12, gx: 2.35, gy: 2.15, gz: 0.72, gf: 0.75, key: -9 }, 'lin'], [0.85, { y: -0.36, rx: -0.24, rz: 0.12, z: -0.5, gz: 0.4, ry: 0.62 }], [1, { y: -0.42, z: -0.55 }]]);
     P.fx = 0; P.fz = 0; put(0, { x: 0.25 * up, z: 0.5 * up, w: 0.2 }); put(1, { x: 0.12 * up, z: -0.6 * up, w: 0.5 });
-    { const by = ROOM * ease((p - 0.34) / 0.4), b = beat(p, 0.32, 0.37, 0.7, 0.76), a = P.z0, c = P.z1; if (b > 0) { steps(by, 1); P.z0 = mix(a, P.z0, b); P.z1 = mix(c, P.z1, b); for (const n of ['y0', 'y1', 'p0', 'p1']) P[n] *= b; } back(by); }
+    { const by = ROOM * ease((p - 0.34) / 0.4), b = beat(p, 0.32, 0.37, 0.7, 0.76), a = P.z0, c = P.z1; if (b > 0) { steps(by, 1); P.z0 = mix(a, P.z0, b); P.z1 = mix(c, P.z1, b); for (const n of ['y0', 'y1', 'p0', 'p1']) P[n] *= b; const hop = 0.28 * (sin(PI * clamp01((p - 0.32) / 0.05)) + sin(PI * clamp01((p - 0.7) / 0.06))); P.y0 += hop; P.y1 += hop; } back(by); }
     P.gy += up * (1 - hang) * (0.16 * wob + 0.05 * sin(t * 23)); P.rz += 0.05 * up * wob * (1 - hang); P.gc = 0.12 * up * wob; P.shake = 0.3 * up + 0.8 * hang; P.strain = up;
     F.mood = p < 0.32 ? 'grit' : p < 0.55 ? 'angry' : p < 0.8 ? 'wink' : 'manic'; F.look = -0.6 * ease((p - 0.4) / 0.2); F.glow = 0.3 * p + 0.5 * hang; F.brow = -0.6 * hang; F.up = p < 0.3 ? 0 : 0.1;
   }
@@ -101,10 +99,10 @@ export function makeActing(me) {
   }
   // The fist stays where it is. He walks home, the lattice gets longer, he hangs on it with both heels, and then it comes all at once.
   function tow(t, p, F, calm) {
-    const up = ease((p - 0.12) / 0.08), pull = ease((p - 0.24) / 0.05), tug = pull * (1 - ease((p - 0.68) / 0.03)), jerk = tug * max(beat(p, 0.5, 0.53, 0.54, 0.58), beat(p, 0.59, 0.62, 0.63, 0.67)), hit = beat(p, 0.74, 0.765, 0.78, 0.86);
+    const up = ease((p - 0.12) / 0.08), pull = ease((p - 0.23) / 0.03), tug = pull * (1 - ease((p - 0.68) / 0.03)), jerk = tug * max(beat(p, 0.5, 0.53, 0.54, 0.58), beat(p, 0.59, 0.62, 0.63, 0.67)), hit = beat(p, 0.74, 0.765, 0.78, 0.86);
     Object.assign(P, { y: -1.06, z: 4.1, rx: -0.22, rz: 0.12, ry: 0.1, gx: 1.95, gz: 6.45, gb: 0.1, key: 9 });
-    track(p, [[0.12, { y: -1.0, rx: -0.12 }], [0.2, { y: 0, rx: 0.05, rz: 0.05 }], [0.27, { ry: 0.12, rx: -0.3 }], [0.5, { z: 0.35, rx: -0.42 }, 'lin'], [0.67, { z: 0.05, y: -0.35, rx: -0.55, gx: 2.0 }], [0.72, { z: -0.35, rx: -0.75 }, 'in'], [0.755, { gx: 2.75, gz: 1.35, gy: LOW + 0.25 }, 'in'], [0.8, { y: -0.2, rx: 0.12, gz: 1.0, gy: LOW, gx: REST[0], z: -0.55, key: 0 }], [0.92, { y: 0, z: -0.3, gb: 0.24 }], [1, { z: 0, gz: REST[2], rx: 0, ry: 0, x: -0.05 }]]);
-    if (p < 0.2) both({ z: mix(1.45, 0, up), p: -0.95 * (1 - up), y: 0.3 * sin(PI * up), x: 0.2 * (1 - up) }); else if (p < 0.5) steps(P.z, pull); else if (p < 0.72) { const h = ease((p - 0.5) / 0.04); steps(0.35, 1 - h); P.fz = mix(P.z, 0.7, h); for (const i of [0, 1]) { P['p' + i] -= 0.5 * h; P['z' + i] += 0.3 * sides[i] * h; } } else { steps(P.z, 0.7 * (1 - ease((p - 0.9) / 0.1)), 0.35); P.fz = P.z; }
+    track(p, [[0.12, { y: -1.0, rx: -0.12 }], [0.2, { y: 0, rx: 0.05, rz: 0.05 }], [0.26, { ry: 0.12, rx: -0.3, z: 4.1 }], [0.5, { z: 0.35, rx: -0.42 }, 'lin'], [0.67, { z: 0.05, y: -0.35, rx: -0.55, gx: 2.0 }], [0.72, { z: -0.35, rx: -0.75 }, 'in'], [0.755, { gx: 2.75, gz: 1.35, gy: LOW + 0.25 }, 'in'], [0.8, { y: -0.2, rx: 0.12, gz: 1.0, gy: LOW, gx: REST[0], z: -0.55, key: 0 }], [0.92, { y: 0, z: -0.3, gb: 0.14 }], [1, { z: 0, gz: REST[2], rx: 0, ry: 0, x: -0.05 }]]);
+    if (p < 0.21) both({ z: mix(1.45, 0, up), p: -0.95 * (1 - up), y: 0.3 * sin(PI * up), x: 0.2 * (1 - up) }); else if (p < 0.5) steps(P.z, pull); else if (p < 0.72) { const h = ease((p - 0.5) / 0.04); steps(0.35, 1 - h); P.fz = mix(P.z, 0.7, h); for (const i of [0, 1]) { P['p' + i] -= 0.5 * h; P['z' + i] += 0.3 * sides[i] * h; } } else { const a = ease((p - 0.72) / 0.04), hop = sin(PI * clamp01((p - 0.72) / 0.05)); P.fz = mix(0.7, P.z, a); for (const i of [0, 1]) put(i, { z: (0.3 * sides[i] + (i ? 0.2 : -0.2)) * (1 - a), p: -0.5 * (1 - a), y: 0.25 * hop }); }
     P.rx -= 0.16 * jerk; P.z -= 0.3 * jerk; P.shake = 0.9 * tug * ease((p - 0.48) / 0.04); P.strain = tug; P.rx += -0.35 * hit; P.y += 0.35 * hit; P.dizzy = 1 - ease((p - 0.1) / 0.05); P.grip = 1.2 * hit; { const u = ease((p - 0.81) / 0.15), b = beat(p, 0.8, 0.83, 0.94, 0.98); if (b > 0) steps(P.z + ROOM * (1 - u), b); back(ROOM * (1 - u)); }
     F.mood = p < 0.13 ? 'dazed' : p < 0.24 ? 'shock' : p < 0.48 ? 'angry' : p < 0.71 ? 'grit' : p < 0.8 ? 'shock' : p < 0.9 ? 'stun' : 'smug'; F.look = p < 0.24 && p > 0.13 ? 0.7 : 0; F.brow = p > 0.13 && p < 0.24 ? 1 : 0;
   }
@@ -166,25 +164,25 @@ export function makeActing(me) {
   // ---- the latch is hit: the lattice springs out and jams. Tough look. Then he sits down and reels it in with his boots, until all of it comes.
   const LIES = { gx: 1.25, gy: LOW, gz: 2.75, ow: -FLAT, op: 0.1, gb: -FLAT, ga: 0 };
   function disarmed(t, p, F, calm) {
-    const tough = beat(p, 0.17, 0.2, 0.3, 0.33), haul = beat(p, 0.36, 0.4, 0.58, 0.6), n = (p - 0.38) / 0.055, u = ((n % 1) + 1) % 1, i = floor(n) & 1, sit = beat(p, 0.34, 0.39, 0.655, 0.665), pop = clamp01((p - 0.66) / 0.1);
+    const tough = beat(p, 0.17, 0.2, 0.3, 0.33), haul = beat(p, 0.36, 0.4, 0.58, 0.6), n = (p - 0.38) / 0.055, u = ((n % 1) + 1) % 1, i = floor(n) & 1, sit = beat(p, 0.34, 0.39, 0.69, 0.7), pop = clamp01((p - 0.66) / 0.1);
     track(p, [[0.02, { rx: -0.12, rz: 0.2 }], [0.05, { gz: 5.7, gx: 2.75, gb: 0.05, z: 0.15, rx: 0.2, rz: 0 }, 'out'], [0.1, { rx: 0, z: 0 }], [0.13, { ry: 0.3 }], [0.17, { ry: 0.3 }], [0.2, { ry: 0, rx: -0.08, y: 0.06 }], [0.33, { rx: -0.08, y: 0 }], [0.39, { y: -1.03, ry: 0.42, rx: -0.12 }], [0.6, { rx: -0.12 }], [0.655, { rx: -0.42, ry: 0.42, y: -1.0 }]]);
     if (p > 0.2 && p < 0.33) { const tug = beat(p, 0.23, 0.25, 0.26, 0.275) + beat(p, 0.28, 0.3, 0.31, 0.325); P.rx -= 0.3 * tug; P.z -= 0.35 * tug; P.fz = 0; P.shake = 0.7 * tug; }
-    if (sit > 0) { for (const j of [0, 1]) { const mine = j === i, pull = mine ? ease((u - 0.3) / 0.45) : 1 - ease(u / 0.6), lift = mine ? 0 : sin(PI * clamp01(u / 0.6)); put(j, { x: sit * (j ? 0.95 : -2.0), z: sit * mix(0.6, mix(2.15, 1.25, pull), haul), y: sit * (0.42 + 0.45 * lift * haul), p: sit * -0.75, w: 0.14 * (1 - sit) + 0.4 * sit * (j ? 1 : -1) }); }
+    if (sit > 0) { for (const j of [0, 1]) { const mine = j === i, pull = mine ? ease((u - 0.3) / 0.45) : 1 - ease(u / 0.6), lift = mine ? 0 : sin(PI * clamp01(u / 0.6)); put(j, { x: sit * (j ? 0.95 : -2.0), z: sit * mix(p > 0.5 ? 2.15 : 0.6, mix(2.15, 1.25, pull), haul), y: sit * (0.42 + 0.45 * lift * haul), p: sit * -0.75, w: 0.14 * (1 - sit) + 0.4 * sit * (j ? 1 : -1) }); }
       const got = haul * ease((u - 0.3) / 0.35) * (1 - ease((u - 0.8) / 0.12)); P.gz -= 0.55 * got; P.rx -= 0.16 * got; P.shake = 0.35 * got; P.strain = haul; const big = beat(p, 0.6, 0.625, 0.65, 0.66); for (const j of [0, 1]) if (p > 0.6) put(j, { z: 2.15 - 0.5 * big, y: 0.42 }); P.gz -= 0.3 * big; P.shake += big; P.fz = 0; }
     if (p >= 0.66) {
       // Everything lets go at once: over backwards he goes, and his arm lands in front of him.
       P.off = 1; const a = pop; Object.assign(P, { gx: mix(2.75, LIES.gx, ease(a)), gz: mix(5.4, LIES.gz, ease(a)), gy: LOW + 3.4 * 4 * a * (1 - a) + 0.35 * beat(p, 0.76, 0.775, 0.78, 0.8), ow: LIES.ow * ease(a), op: LIES.op - 0.5 * sin(PI * a), gb: LIES.gb * ease(a), ga: -0.6 * sin(PI * a), oa: mix(OPEN, SHUT, ease(a * 1.6)) });
-      const r = clamp01((p - 0.66) / 0.13), sat = ease((p - 0.775) / 0.03), stand = ease((p - 0.85) / 0.05); P.ry = 0.42 * (1 - r); P.z = -2.3 * (1 - (1 - r) ** 2) + 2.3 * ease((p - 0.92) / 0.07); P.rx = -0.42 - (TAU - 0.24) * r + 0.18 * 0; if (r >= 1) P.rx = mix(-0.18, 0.04, stand) + 0.12 * sin((p - 0.79) * 90) * exp(-(p - 0.79) * 40); P.y = mix(-1.0 + 1.9 * sin(PI * r) ** 0.8, -1.03, sat) * (1 - stand); P.rz = 0; both({ h: 1 - sat, z: 1.45 * sat * (1 - stand), p: -0.95 * sat * (1 - stand), x: 0.2 * (1 - stand) }); if (p > 0.92) steps(P.z, beat(p, 0.92, 0.93, 0.975, 0.99)); P.dizzy = beat(p, 0.79, 0.8, 0.84, 0.86);
+      const r = clamp01((p - 0.66) / 0.13), sat = ease((p - 0.775) / 0.03), stand = ease((p - 0.85) / 0.05); P.ry = 0.42 * (1 - r); P.z = -2.3 * (1 - (1 - r) ** 2) + 2.3 * ease((p - 0.92) / 0.07); P.rx = -0.42 - (TAU - 0.24) * r + 0.18 * 0; if (r >= 1) P.rx = mix(-0.18, 0.04, stand) + 0.12 * sin((p - 0.79) * 90) * exp(-(p - 0.79) * 40); P.y = mix(-1.0 + 1.9 * sin(PI * r) ** 0.8, -1.03, sat) * (1 - stand); P.rz = 0; both({ h: (1 - sat) * ease((p - 0.66) / 0.025) }); if (p > 0.7) both({ z: 1.45 * sat * (1 - stand), p: -0.95 * sat * (1 - stand), x: 0.2 * (1 - stand) }); if (p > 0.92) steps(P.z - 1.6 * (1 - ease((p - 0.92) / 0.07)), beat(p, 0.92, 0.925, 0.98, 0.99)); P.dizzy = beat(p, 0.79, 0.8, 0.84, 0.86);
       const miss = beat(p, 0.88, 0.9, 0.93, 0.95); P.ry += 0.4 * miss; F.look = miss; F.up = -0.3 * miss;
     }
-    { const by = -1.4 * (1 - (1 - clamp01((p - 0.015) / 0.05)) ** 2), stay = 1 - ease((p - 0.92) / 0.07); back(by * stay, 1, p < 0.66 ? 1 : 1 - ease(pop)); if (p < 0.08) for (const i of [0, 1]) P['p' + i] -= 0.4 * sin(PI * clamp01((p - 0.015) / 0.06)); }
+    { const by = -1.6 * (1 - (1 - clamp01((p - 0.015) / 0.05)) ** 2), stay = 1 - ease((p - 0.92) / 0.07); back(by * stay, 1, p < 0.66 ? 1 : 1 - ease(pop)); if (p < 0.08) for (const i of [0, 1]) P['p' + i] -= 0.4 * sin(PI * clamp01((p - 0.015) / 0.06)); }
     F.mood = p < 0.05 ? 'stun' : p < 0.17 ? 'shock' : p < 0.33 ? 'grit' : p < 0.6 ? (u < 0.3 ? 'angry' : 'grit') : p < 0.66 ? 'rage' : p < 0.79 ? 'shock' : p < 0.86 ? 'dazed' : 'shock'; F.k = p > 0.86 ? 0.8 : 1; if (p > 0.05 && p < 0.17) F.look = 0.8; F.brow = tough ? -0.8 : p > 0.86 ? 1 : 0;
   }
   // The biggest thing he has is still his fist, so he gets behind it. He looks over the top. He goes down again. He looks once more, and pushes it away.
   function surrender(t, p, F, calm) {
     const down = ease(p / 0.05), peek = beat(p, 0.4, 0.48, 0.555, 0.58), look = ease((p - 0.67) / 0.09), away = ease((p - 0.81) / 0.13), fear = down * (1 - 0.8 * ease((p - 0.08) / 0.3)) + 0.6 * beat(p, 0.57, 0.585, 0.6, 0.67); P.off = 1; Object.assign(P, LIES, { oa: SHUT });
     P.y = mix(mix(0, -1.02, down), 0, max(0.72 * peek, 0.8 * look + 0.2 * away)); P.rx = mix(0.1 * down, 0.06, away); P.z = -0.15 + 0.12 * down; P.rz = 0.07 * peek - 0.05 * look + 0.04 * sin(t * 1.8) * look - 0.1 * beat(p, 0.8, 0.86, 0.9, 0.98); P.ry = 0.12 * peek - 0.1 * look * (1 - away); P.shake = 1.1 * fear;
-    const squat = 1 - clamp01(1 + P.y / 1.02); both({ x: 0.55 * squat, z: 0.35 * squat, w: 0.14 + 0.5 * squat }); P.fz = 0; P.gx = LIES.gx + 3.1 * away; P.gc = 0; const boot = beat(p, 0.79, 0.84, 0.92, 0.98); put(1, { x: 0.55 * squat + 1.0 * boot * (0.4 + 0.6 * away), z: 0.35 * squat + 1.5 * boot, y: 0.4 * boot, p: -0.25 * boot }); put(0, { x: 0.55 * squat, w: 0.14 + 0.5 * squat - 0.5 * away }); P.grip = 0;
+    const squat = 1 - clamp01(1 + P.y / 1.02); void squat; const out = ease((p - 0.005) / 0.045), hopIn = sin(PI * out); both({ x: 0.55 * out, z: 0.35 * out, w: 0.14 + 0.5 * out, y: 0.3 * hopIn }); P.fx = P.fz = 0; P.gx = LIES.gx + 3.1 * away; P.gc = 0; const boot = beat(p, 0.79, 0.84, 0.92, 0.98); const home = p > 0.88 ? ease((p - 0.88) / 0.1) : 0; put(1, { x: 0.55 * (1 - home) + 1.0 * boot * (0.4 + 0.6 * away), z: 0.35 * (1 - home) + 1.5 * boot, y: 0.4 * min(1, 3 * boot), p: -0.25 * boot, w: 0.64 - 0.5 * home }); P.grip = 0;
     F.mood = p < 0.39 || (p > 0.57 && p < 0.665) ? 'stun' : 'shock'; F.k = p < 0.39 ? 1 : 0.92 - 0.1 * away; F.brow = 1; F.up = 0.35 * look; F.look = 0.4 * peek * sin(p * 60) - 0.1 * look + 0.5 * beat(p, 0.79, 0.84, 0.9, 0.95);
   }
   // Later: going up. A little one rides on the knuckles.
@@ -204,21 +202,14 @@ export function makeActing(me) {
   // ---- numbers into joints
   const e = new T.Euler(), q = new T.Quaternion(), q2 = new T.Quaternion(), qg = new T.Quaternion(), v = V(), w = V(), A = V(), B = V(), D = V(), M = new T.Matrix4(), M2 = new T.Matrix4(), UP = V(0, 1, 0), ONE = V(1, 1, 1), FWD = V(0, 0, 1), ORDER = ['R', 'L'];
   function lattice(a) { const step = BAR * cos(a); for (let c = 0; c < CELLS; c++) { const z = RAIL + step * (c + 0.5); J[`bar${c}a`].position.z = J[`bar${c}b`].position.z = z; J[`bar${c}a`].rotation.x = -a; J[`bar${c}b`].rotation.x = a; } J.wrist.position.set(0, 0, RAIL + step * CELLS); }
+  // The outermost corners of a joint's own meshes in 200 directions: enough to lay it on a floor exactly.
+  const hulls = {}, hullOf = (n) => (hulls[n] ??= (() => { const pts = new Set(), c = V(), all = []; for (const o of J[n].children) if (o.isMesh && o !== me.guest) { o.updateMatrix(); const A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone()); } for (let k = 0; k < 200; k++) { const y = 1 - (2 * k + 1) / 200, r = Math.sqrt(1 - y * y), g = k * 2.39996; c.set(r * cos(g), y, r * sin(g)); let best = null, most = -1e9; for (const p of all) { const d = p.dot(c); if (d > most) { most = d; best = p; } } pts.add(best); } return [...pts]; })());
   // The fist lies on the floor, never in it.
-  function floorOf(quat) { let low = 9; for (const [c, r] of BLOBS) low = min(low, v.copy(c).applyQuaternion(quat).y - r); for (const c of CUFF) low = min(low, v.copy(c).applyQuaternion(quat).y); return -low; }
-  function apply() {
-    const t = P.t, wob = P.shake * P.calm, body = J.body, boom = P.boom >= 0, soft = P.off ? 0.6 : 1;
-    body.rotation.set(P.rx + soft * G.rx.x + 0.014 * wob * sin(t * 97), P.ry + 0.012 * wob * sin(t * 71), P.rz + soft * G.rz.x + 0.014 * wob * sin(t * 83), 'YXZ'); let low = 9; for (const p of HULL) low = min(low, v.copy(p).applyQuaternion(body.quaternion).y);
-    body.position.set(P.x, max(STAND + P.y + G.y.x, 0.02 - low), P.z); body.updateMatrix();
-    // Boots, then the rods that slide up into him.
-    for (let i = 0; i < 2; i++) {
-      const n = ORDER[i], s = sides[i], boot = J['boot' + n], leg = J['leg' + n]; q.setFromEuler(e.set(P['p' + i], s * P['w' + i], 0, 'YXZ')); let sole = 9; for (const p of SOLE) sole = min(sole, v.copy(p).applyQuaternion(q).y);
-      boot.position.set((P.fx ?? P.x * 0.6) + s * (HIP[0] + P['x' + i]), P['y' + i] - sole, (P.fz ?? P.z) + P['z' + i]); boot.quaternion.copy(q);
-      const h = clamp01(P['h' + i]); if (h > 0) { q2.setFromEuler(e.set(P['p' + i] * 0.7, s * 0.2, s * 0.1, 'YXZ')); q2.premultiply(body.quaternion); v.set(s * (HIP[0] + 0.06), HIP[1] - 0.62, 0.05 + 0.35 * -P['p' + i]).applyMatrix4(body.matrix); w.set(0, ANKLE, -0.1).applyQuaternion(q2); v.sub(w); let down = 9; for (const p of SOLE) down = min(down, w.copy(p).applyQuaternion(q2).y); v.y = max(v.y, -down); boot.position.lerp(v, h); boot.quaternion.slerp(q2, h); }
-      A.set(0, ANKLE, -0.1).applyQuaternion(boot.quaternion).add(boot.position); B.set(s * HIP[0], HIP[1], 0).applyMatrix4(body.matrix); D.subVectors(B, A); const far = D.length(); if (far > ROD - 0.15) { v.copy(D).multiplyScalar((far - ROD + 0.15) / far); boot.position.add(v); A.add(v); D.subVectors(B, A); } leg.position.copy(A); leg.scale.set(1, max(0.15, min(1, (D.length() + 0.14) / ROD)), 1); leg.quaternion.setFromUnitVectors(UP, D.normalize()); // the rod slides into itself like an aerial
-    }
+  function floorOf(quat) { let low = 9; for (const p of hullOf('glove')) low = min(low, v.copy(p).applyQuaternion(quat).y); return -low; }
+  function fist(up) {
+    const body = J.body, t = P.t; void t;
     // The fist: its own turn, mixed with the way the lattice points; then the lattice that gets there.
-    const wish = B.set(P.gx, P.gy, P.gz), air = clamp01((P.gy - LOW - 0.15) / 0.5) * (P.ga > 0.6 && P.gy < 2 ? 0 : 1); qg.setFromEuler(e.set(P.ga + air * G.ga.x, P.gb, P.gc + air * G.gc.x, 'YXZ')); const arm = J.arm, turret = J.turret; let angle;
+    const wish = B.set(P.gx, P.gy + up, P.gz), air = clamp01((P.gy - LOW - 0.15) / 0.5) * (P.ga > 0.6 && P.gy < 2 ? 0 : 1); qg.setFromEuler(e.set(P.ga + air * G.ga.x, P.gb, P.gc + air * G.gc.x, 'YXZ')); const arm = J.arm, turret = J.turret; let angle;
     if (P.off) {
       wish.y = max(wish.y, floorOf(qg)); angle = P.oa; const long = RAIL + BALL + LONG * cos(angle); q.setFromEuler(e.set(P.op, P.ow, 0, 'YXZ')); D.set(0, 0, 1).applyQuaternion(q); A.copy(wish).addScaledVector(D, -long); A.y = max(A.y, 0.9);
       turret.rotation.set(0, 0, 0); turret.updateMatrix(); M.multiplyMatrices(body.matrix, turret.matrix).invert().multiply(M2.compose(A, q, ONE)).decompose(arm.position, arm.quaternion, v);
@@ -232,6 +223,21 @@ export function makeActing(me) {
     w.set(0, 0, 1).applyQuaternion(q); v.set(0, 0, 1).applyQuaternion(qg); const kink = w.angleTo(v); if (kink > 1.0) { q2.setFromUnitVectors(v, w); qg.premultiply(new T.Quaternion().slerp(q2, 1 - 1.0 / kink)); } J.glove.position.set(0, 0, BALL); J.glove.quaternion.copy(q.invert().multiply(qg));
     J.key.rotation.z = P.key * 0.9 + wound + G.key.x; J.grip.position.set(0, HALF[1] + 0.2, -0.1); J.grip.rotation.set(-max(0, P.grip + G.grip.x), 0, 0); J.plate.position.set(PLATE[0], PLATE[1], PLATE[2] + max(0, G.plate.x) + P.plate); J.plate.rotation.set(-0.5 * G.plate.x + P.plate, 0, 0.8 * P.plate); J.back.position.set(0, 0, -0.035 * P.crack); J.back.rotation.set(0, 0.02 * P.crack, 0);
     const guest = me.guest; guest.visible = P.guest > 0; if (guest.visible) { const s = 1 + 0.07 * sin(t * 9); guest.position.set(0, 0.25, 2.72); guest.rotation.set(FLAT + 0.07 * sin(t * 5), 0, 0.08 * sin(t * 6)); guest.scale.set(1.1 / s, 1.1 * s, 1.1 / s); }
+    v.set(0, 0, RAIL + BALL + LONG * cos(angle)).applyQuaternion(J.arm.quaternion).add(J.arm.position).applyMatrix4(J.turret.matrix.compose(J.turret.position, J.turret.quaternion, ONE)).applyMatrix4(body.matrix); return v.y - floorOf(qg);
+  }
+  function apply() {
+    const t = P.t, wob = P.shake * P.calm, body = J.body, boom = P.boom >= 0, soft = P.off ? 0.6 : 1;
+    body.rotation.set(P.rx + soft * G.rx.x + 0.014 * wob * sin(t * 97), P.ry + 0.012 * wob * sin(t * 71), P.rz + soft * G.rz.x + 0.014 * wob * sin(t * 83), 'YXZ'); let low = 9; for (const p of HULL) low = min(low, v.copy(p).applyQuaternion(body.quaternion).y);
+    body.position.set(P.x, max(STAND + P.y + G.y.x, 0.02 - low), P.z); body.updateMatrix();
+    // The fist: solved until neither its own turn nor a stiff wrist puts it under the floor. If the lattice cannot fold any shorter, he goes up himself.
+    let up = 0; for (let n = 0; n < 7; n++) { const y = fist(up); if (y > -0.004) break; up += 0.004 - y; if (n > 2 && !P.off) { body.position.y -= y; body.updateMatrix(); } }
+    // Boots, then the rods that slide up into him.
+    for (let i = 0; i < 2; i++) {
+      const n = ORDER[i], s = sides[i], boot = J['boot' + n], leg = J['leg' + n]; q.setFromEuler(e.set(P['p' + i], s * P['w' + i], 0, 'YXZ')); let sole = 9; for (const p of SOLE) sole = min(sole, v.copy(p).applyQuaternion(q).y);
+      boot.position.set((P.fx ?? P.x * 0.6) + s * (HIP[0] + P['x' + i]), P['y' + i] - sole, (P.fz ?? P.z) + P['z' + i]); boot.quaternion.copy(q);
+      const h = clamp01(P['h' + i]); if (h > 0) { q2.setFromEuler(e.set(P['p' + i] * 0.7, s * 0.2, s * 0.1, 'YXZ')); q2.premultiply(body.quaternion); v.set(s * (HIP[0] + 0.06), HIP[1] - 0.62, 0.05 + 0.35 * -P['p' + i]).applyMatrix4(body.matrix); w.set(0, ANKLE, -0.1).applyQuaternion(q2); v.sub(w); let down = 9; for (const p of SOLE) down = min(down, w.copy(p).applyQuaternion(q2).y); v.y = max(v.y, -down); boot.position.lerp(v, h); boot.quaternion.slerp(q2, h); }
+      A.set(0, ANKLE, -0.1).applyQuaternion(boot.quaternion).add(boot.position); B.set(s * HIP[0], HIP[1], 0).applyMatrix4(body.matrix); D.subVectors(B, A); const far = D.length(); if (far > ROD - 0.15) { v.copy(D).multiplyScalar((far - ROD + 0.15) / far); boot.position.add(v); A.add(v); D.subVectors(B, A); } leg.position.copy(A); leg.scale.set(1, max(0.15, min(1, (D.length() + 0.14) / ROD)), 1); leg.quaternion.setFromUnitVectors(UP, D.normalize()); // the rod slides into itself like an aerial
+    }
     if (boom) burst(P.boom);
     live.dizzy = P.dizzy ?? 0; const F = P.F, face = me.face; face.express(F.mood, F.k); face.look(max(-1, min(1, F.look)), F.up); face.brow = F.brow; face.glow = max(0, F.glow); face.flinch = F.flinch; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }

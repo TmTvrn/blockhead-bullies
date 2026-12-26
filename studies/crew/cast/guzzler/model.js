@@ -72,7 +72,6 @@ export function makeModel() {
 
   // ---- the lower jaw slides up into the hull
   const D = both(LOW), DA = [-6, -25, -44, -63, -82].reverse(); for (const [i, l, r] of [[0, FREE, SEAM], [1, SEAM, SEAM], [2, SEAM, SEAM], [3, SEAM, SEAM], [4, SEAM, FREE]]) barrel(b, D, DA, i, 0.13, { left: l, right: r }); add('jawD', 'red', 'jaw');
-  for (const s of [-1, 1]) b.box(s * 2.0, -0.12, 0.42, 0.12, 0.3, 1.3, { bevel: 0.03 }); add('jawD', 'blue', 'jaw rods');
 
   // ---- the hatch: one thick red lip above; a steel rim below with three blunt blocks, inside him while he keeps his mouth shut. Both hang on
   // the yellow latches at the corners of his mouth. They come off; the mouth stays.
@@ -81,7 +80,7 @@ export function makeModel() {
   for (const s of [-1, 1]) { b.box(s * 2.53, 0.0, 1.02, 0.24, 0.6, 0.5, { bevel: 0.05 }); add('ringU', 'yellow', 'latch'); parts.push(...screw('ringU', { at: [s * 2.65, 0, 1.02], out: [s, 0, 0], r: 0.15, n: 14, spin: s })); }
 
   // ---- inside: black iron, and a whirlpool where his throat should be
-  onBoard(b, lining(within(both(UP), 0.17), UA)); add('jawU', 'black', 'palate'); onBoard(b, lining(within(both(LOW), 0.15), DA)); add('jawD', 'black', 'gum'); onBoard(b, lining(within(H, 0.17), ANG)); add('den', 'black', 'cavity');
+  onBoard(b, lining(within(both(UP), 0.17), UA)); b.turned([[0.62, A0[1] - 0.12], [0.62, A0[1] + 0.02, 1], [0.54, A0[1] + 0.1, 1], [0.3, A0[1] + 0.1], [0.24, A0[1] + 0.02]], 8, { at: at(0, 0, A0[2], 0, 0, 0) }); add('jawU', 'black', 'palate'); onBoard(b, lining(within(both(LOW), 0.15), DA)); add('jawD', 'black', 'gum'); onBoard(b, lining(within(H, 0.17), ANG)); add('den', 'black', 'cavity');
   const flow = { uTurn: { value: 0 }, uPull: { value: 0 }, uHot: { value: 0 }, uClean: { value: 0 } }, throat = new T.Mesh(new T.LatheGeometry([[1.72, 0.55], [1.5, 0.1], [1.12, -0.45], [0.66, -0.95], [0.3, -1.35], [0, -1.5]].reverse().map((p) => new T.Vector2(...p)), 36).rotateX(PI / 2), new T.MeshStandardMaterial({ color: '#fff', roughness: 0.18, side: T.DoubleSide }));
   throat.material.onBeforeCompile = (s) => { Object.assign(s.uniforms, flow); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;uniform float uTurn,uPull,uHot,uClean;vec3 gG;').replace('#include <map_fragment>', `{float r=length(vP.xy),a=atan(vP.y,vP.x),d=clamp((vP.z+1.5)/2.,0.,1.);float w=a*3.+log(r+.12)*(3.2+uPull*1.6)+uTurn,s=sin(w)*.5+.5,f=sin(w*2.+sin(r*9.+uTurn*.4)*1.3)*.5+.5;
     float foam=smoothstep(.86,.97,s*.7+f*.35);vec3 c=mix(vec3(.02,.09,.005),vec3(.22,.62,.02),s*.75+f*.25);c=mix(c,vec3(.75,.95,.45),foam*(.35+.65*uPull));c=mix(c,vec3(.035,.032,.036)*(1.+2.*smoothstep(.93,1.,abs(sin(d*9.)))),uClean);c*=.12+.88*smoothstep(0.,.85,d);diffuseColor.rgb=c;gG=c*(.10+.35*uPull)*smoothstep(0.,.7,d)*(1.-uClean)+vec3(1.6,.75,.12)*uHot*(.25+.75*s)*(1.1-d);}`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gG;'); };
@@ -93,7 +92,6 @@ export function makeModel() {
   const glow = { hull: own('body', light(lining(within(H, 0.13), ANG, 1)), 'hull light'), jaw: own('jawU', light(lining(within(both(UP), 0.13), UA, 1)), 'brow light') }; glow.jaw.material = glow.hull.material;
 
   // ---- his lamp: a short thick stub on his crown, and one six-sided lantern like walker's eyes that sits on it (origin where it sits)
-  b.turned([[0.62, A0[1] - 0.12], [0.62, A0[1] + 0.02, 1], [0.54, A0[1] + 0.1, 1], [0.3, A0[1] + 0.1], [0.24, A0[1] + 0.02]], 8, { at: at(0, 0, A0[2], 0, 0, 0) }); add('jawU', 'black', 'collar');
   b.turned([[0, -0.2], [0.27, -0.1], [0.27, STUB - 0.06, 1], [0.21, STUB, 1], [0, STUB]], 12); add('arm0', 'blue', 'stub', { axis: [[0, 0, 0], [0, 1, 0]] });
   const hexes = (r, z) => circle(r, 6, 0, 0.56, PI / 6).map(([x, y]) => [x, y, z]); b.block([...hexes(0.44, -0.46), ...hexes(0.6, -0.24), ...hexes(0.6, 0.34)], { bevel: 0.06, band: 0.08 }); add('lamp', 'red', 'lantern'); b.turned([[0.34, 0.33], [0.5, 0.33], [0.5, 0.4, 1], [0.43, 0.46, 1], [0.35, 0.4]], 18, { at: at(0, 0.56, 0, PI / 2, 0, 0) }); add('lamp', 'brass', 'bezel', { axis: [[0, 0.56, 0], [0, 0, 1]] });
   const bulb = own('lamp', light(new T.SphereGeometry(0.37, 18, 10, 0, 2 * PI, 0, PI / 2).rotateX(PI / 2).scale(1, 1, 0.45).translate(0, 0.56, 0.34)), 'bulb');
@@ -112,7 +110,7 @@ export function makeModel() {
   b.turned([[0.21, -0.95], [0.21, 0.85]], 14); for (let i = 0; i < 6; i++) b.turned([[0.21, -0.86 + i * 0.12], [0.25, -0.83 + i * 0.12, 0.6], [0.21, -0.8 + i * 0.12]], 14); add('wedge', 'steel', 'bolt', { axis: [[0, 0, 0], [0, 1, 0]] });
   const hex = (r, y) => circle(r, 6).map(([x, z]) => [x, y, z]); b.block([...hex(0.46, 0.78), ...hex(0.46, 1.12)], { bevel: 0.05 }); b.block([...hex(0.42, -0.72), ...hex(0.42, -0.98)], { bevel: 0.05 }); add('wedge', 'steel', 'bolt head');
   // Two little sponges who will ride in him one day.
-  const chums = [0, 1].map((i) => { const m = own('chum' + i, sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: i ? '#f0a02c' : '#f2c531' }), 'chum'), e = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 })); for (const s of [-1, 1]) { const x = e.clone(); x.position.set(s * 0.16, 0.1, 0.27); m.add(x); } const q = m.geometry.attributes.position; for (let k = 0; k < q.count; k++) { const v = V().fromBufferAttribute(q, k), r = v.length(); v.multiplyScalar(0.72 + 0.28 * (0.5 / r)); q.setXYZ(k, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); return m; });
+  const chums = [0, 1].map((i) => { const m = own('chum' + i, sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: i ? '#f0a02c' : '#f2c531' }), 'chum'), e = new T.InstancedMesh(new T.SphereGeometry(0.075, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); [-1, 1].forEach((s, k) => e.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.16, 0.1, 0.27))); m.add(e); const q = m.geometry.attributes.position; for (let k = 0; k < q.count; k++) { const v = V().fromBufferAttribute(q, k), r = v.length(); v.multiplyScalar(0.72 + 0.28 * (0.5 / r)); q.setXYZ(k, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); return m; });
 
   // ---- slime that flies: drops, and the great gush
   const slime = goo({ glow: 0.2 }), blobs = own('all', new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), new T.MeshPhysicalMaterial({ color: '#58c40c', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, emissive: '#2f7a04', emissiveIntensity: 0.35 }), 34), 'blobs'); blobs.frustumCulled = false; blobs.castShadow = true;
