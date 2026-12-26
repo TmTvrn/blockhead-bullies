@@ -24,7 +24,7 @@ export default function (ctx) {
   for (const s of [[-6.4, -88], [6.3, -88]]) lampAt(ctx, id, s[0], Y + 0.1, s[1]);
   ctx.light(id, '#ffb45a', 30, [14, Y + 3.2, -86], 13); ctx.light(id, '#ffb45a', 30, [24.4, Y + 5, -77.5], 11); ctx.light(id, '#b9a6ff', 34, [48.5, UP + 4.6, -80], 15); ctx.light(id, '#ffb45a', 24, [61, Y + 4, -85.6], 12); ctx.light(id, '#ffb45a', 10, [40.2, Y + 2, -73.4], 6);
   // ---- who works here
-  const P = ctx.props; P?.wet?.(id, { at: [53, Y, -79.6], yaw: 0.9 }); P?.crates?.(id, { at: [45.3, Y, -78.2], yaw: 0.2, size: 0.8 }); P?.lunch?.(id, { at: [38.2, Y, -71.5], yaw: PI - 0.3, size: 0.9 }); P?.can?.(id, { at: [26.9, Y, -86], down: true, yaw: 1 }); P?.cans?.(id, { at: [45, Y, -86.4], yaw: 0.4 }); P?.mark?.(id, { at: [35.6, Y + 4.2, -79.75], yaw: PI, size: 1.4 }); P?.bucket?.(id, { at: [27.2, Y, -74.4] }); P?.packs?.(id, { at: [55.4, 53.2, -71.5], yaw: PI - 0.4, size: 0.7 });
+  const P = ctx.props; P?.wet?.(id, { at: [51.2, Y, -86.6], yaw: -0.5 }); P?.crates?.(id, { at: [45.3, Y, -78.2], yaw: 0.2, size: 0.8 }); P?.lunch?.(id, { at: [38.2, Y, -71.5], yaw: PI - 0.3, size: 0.9 }); P?.can?.(id, { at: [26.9, Y, -86], down: true, yaw: 1 }); P?.cans?.(id, { at: [45, Y, -86.4], yaw: 0.4 }); P?.mark?.(id, { at: [35.6, Y + 4.2, -79.75], yaw: PI, size: 1.4 }); P?.bucket?.(id, { at: [27.2, Y, -74.4] }); P?.packs?.(id, { at: [55.4, 53.2, -71.5], yaw: PI - 0.4, size: 0.7 });
   const M = new T.Matrix4(); void cos; void sin;
   return { tick(dt, t) { stops.forEach((x, i) => big.put(i, M.copy(K.at(x, sy, sz, 0, PI / 2, 0)).multiply(K.at(0, 0, 0, 0, 0, t * 1.4 + i)))); big.done(); } };
 }
