@@ -77,7 +77,8 @@ Looked at and safe, because `p` or the value itself is already clamped: lizard 2
 | geyser | Boil over: `u ** 2.5` and `u ** 1.6` below 0 | `clamp01(s / PUMP)` |
 | cobra, croc, saw | hidden: a drop below the floor, an arc of a hair over 1 | clamped |
 | all 31 with their own spring helper | the spring kept a bad number | the line of section 1 |
-| tunnel, magma, dredger, potter | drill, crank, pail and wheel add up by themselves | back to rest when not finite |
+| tunnel, dredger, potter | drill, pail and wheel add up by themselves | back to rest when not finite |
+| tuba | left as it is: `check.mjs` warns about `wave0`, a ring that is out of sight then and is placed anew when it shows | |
 
 ## Shared files: for the director
 

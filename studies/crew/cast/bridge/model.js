@@ -38,7 +38,7 @@ export function makeModel() {
   const face = makeFace('walker', { node: 'body', size: 2.83, z: 1.42, y: 2.02, inside: 0.4 }); parts.push(...face.parts);
   // Two rails, and the apron between them: his door.
   for (const s of [1, -1]) { b.box(s * 1.525, 1.63, 1.44, 0.19, 3.4, 0.34, { bevel: 0.035 }); for (const v of [0.25, 3.05]) { b.turned([[0.07, 0], [0.055, 0.03, 1], [0, 0.04]], 8, { at: seat([s * 1.525, v, 1.61], [0, 0, 1]) }); } add('body', 'blue', 'rail'); }
-  node('gate', 'body', [0, 0, 0], 'gate'); b.plate([[-1.16, -1.28], [1.16, -1.28], [1.16, -0.16], [1.41, 0.0], [1.41, 0.72], [-1.41, 0.72], [-1.41, 0.0], [-1.16, -0.16]], 1.5, 1.66, { bevel: 0.05 }); for (const v of [-0.86, -0.3, 0.26]) b.box(0, v, 1.68, 2.2, 0.2, 0.1, { bevel: 0.03 }); add('gate', 'red', 'gate');
+  node('gate', 'body', [0, 0, 0], 'gate'); b.plate([[-1.3, -1.28], [1.3, -1.28], [1.3, -0.2], [1.41, -0.08], [1.41, 0.72], [-1.41, 0.72], [-1.41, -0.08], [-1.3, -0.2]], 1.5, 1.66, { bevel: 0.05 }); for (const v of [-0.86, -0.3, 0.26]) b.box(0, v, 1.68, 2.2, 0.2, 0.1, { bevel: 0.03 }); add('gate', 'red', 'gate');
   b.box(0, 0.62, 1.76, 0.62, 0.13, 0.12, { bevel: 0.03 }); for (const s of [1, -1]) b.box(s * 0.24, 0.6, 1.69, 0.12, 0.13, 0.12, { bevel: 0.02 }); add('gate', 'brass', 'handle');
   // Back: a blue service plate and the key.
   b.plate([[-0.95, 0.7], [0.95, 0.7], [0.95, 2.6], [-0.95, 2.6]], 1.26, 1.38, { at: at(0, 0, 0, 0, PI, 0), bevel: 0.045 }); add('body', 'blue', 'back plate'); for (const [x, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) stud('body', [x * 0.78, 1.65 + v * 0.78, -1.38], [0, 0, -1], 0.09);

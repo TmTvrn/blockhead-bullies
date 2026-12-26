@@ -50,6 +50,8 @@ export function makeActing(me) {
   }
   const guard = (i, k = 1, up = 0, t = 0) => arm(i, [2.72 + 0.05 * sin(t * 5.6 + i * 2), 2.62 + up + 0.09 * sin(t * 5.6 + i * PI), 0.95 + 0.06 * cos(t * 5.6 + i * PI)], [0.12, 1, 0.12], [0.75, 0, -0.65], k);
   const cock = (i, k = 1) => arm(i, [2.5, 1.2, 0.15], [-0.1, 0.1, 1], [0.6, 0.8, 0], k, [1, 0.1, -1]);
+  // Drawn: turned like a bow, both fists out wide of his red box, where you see them against the ground.
+  const draw = (i, k = 1) => arm(i, i ? [3.5, 2.6, -0.1] : [3.6, 2.9, -0.2], [0.35, 0.75, 0.5], [0.5, 0.3, -0.8], k, [0.7, -1, -0.3]);
   // A punch goes level at the hero, however far he leans over it.
   const punch = (i, k = 1, y = 1.7) => { const l = P.bz * 0.85, c = cos(l), h = sin(l), o = sides[i], X = 0.45 * o, Z = 4.2, x = X * cos(P.tw) - Z * sin(P.tw), z = X * sin(P.tw) + Z * cos(P.tw), dx = x - o * SHOULDER[0], dz = z - SHOULDER[2], n = hypot(dx, dz) / 2.95; arm(i, [SHOULDER[0] + (dx * o) / n, y + 2.6 * h, SHOULDER[2] + (dz / n) * c], [dx * o, h * n * 2.95, dz * c], [0.2, c, -h], k, [1, -0.3, -0.4]); };
   const cover = (i, k = 1, wide = 0) => arm(i, [0.6 + 0.95 * wide, 1.78 - 0.15 * wide, 2.2 - 0.1 * wide], [-0.12, 1, -0.05], [0.1, 0, 1], k, [0.8, -1, 0.1]);
@@ -100,15 +102,15 @@ export function makeActing(me) {
   function load(t, p, F, calm) {
     const u = min(4, p / 0.195), w = wound(min(3.9999, u)) + (u >= 4 ? 1 - stroke(0.9999) : 0), hang = ease((p - 0.79) / 0.07), jolt = u < 4 ? beat(u % 1, 0.4, 0.62, 0.66, 1) : 0, on = ease(p / 0.05);
     P.w = (w * PI) / 2; P.H = mix(REST, LOW + 0.06, w / 4) - 0.16 * jolt; P.sq = 0.15 + 0.5 * (w / 4) + 0.3 * jolt; const hard = beat(u, 3.1, 3.3, 3.5, 3.7); P.slack = 0; P.sway = 0;
-    P.tw = 0.2 * jolt * (floor(u) % 2 ? -1 : 1) * (1 - hang) + 0.55 * hang; P.bz = 0.06 - 0.3 * hang; P.bx = 0.12 * (floor(u) % 2 ? 1 : -1) * jolt * (1 - hang); P.shake = 0.15 * w / 4 + 0.85 * hang + 1.6 * hard;
-    for (const i of [0, 1]) { crank(i, min(u, 4), on); cock(i, hang); }
+    P.tw = 0.42 * jolt * (floor(u) % 2 ? -1 : 1) * (1 - hang) + 0.45 * hang; P.bz = 0.06 - 0.42 * hang; P.bx = 0.26 * (floor(u) % 2 ? 1 : -1) * jolt * (1 - hang); P.shake = 0.15 * w / 4 + 0.85 * hang + 1.6 * hard;
+    for (const i of [0, 1]) { crank(i, min(u, 4), on); draw(i, hang); }
     F.mood = hang > 0.5 ? 'manic' : hard > 0.4 ? 'chatter' : jolt > 0.3 ? 'grit' : 'angry'; F.up = 0.7 * (1 - hang) * on; F.glow = 0.12 * w + 0.5 * hang; F.brow = -0.7 * hang;
   }
   function oneTwo(t, p, F, calm) {
     const go = ease(p / 0.1), jab = beat(p, 0.05, 0.16, 0.27, 0.4), cross = ease((p - 0.4) / 0.13), out = beat(p, 0.4, 0.53, 0.8, 1.1);
     P.w = TAU * (1 - ease(p / 0.3) * 1.5); P.slack = 0.5 * go; P.sway = 0; P.sq = 0.65 * (1 - go) + 0.05; P.shake = 0.3 * (1 - go);
-    P.H = mix(LOW + 0.06, REST, go) + 0.95 * jab + 1.35 * out - 0.35 * beat(p, 0.27, 0.38, 0.4, 0.5); P.bz = mix(-0.24, 0.12, go) + 0.4 * jab + 0.52 * out; P.bx = -0.12 * jab + 0.2 * out;
-    P.tw = 0.55 - 1.2 * ease((p - 0.02) / 0.14) + 1.45 * cross; P.pitch = 0.07 * jab + 0.13 * out; cock(0); cock(1); punch(1, jab); punch(0, out);
+    P.H = mix(LOW + 0.06, REST, go) + 0.95 * jab + 1.35 * out - 0.35 * beat(p, 0.27, 0.38, 0.4, 0.5); P.bz = mix(-0.36, 0.08, go) + 0.24 * jab + 0.44 * out; P.bx = -0.12 * jab + 0.2 * out;
+    P.tw = 0.45 - 1.1 * ease((p - 0.02) / 0.14) + 1.45 * cross; P.pitch = 0.05 * jab + 0.12 * out; for (const i of [0, 1]) { cock(i); draw(i, 1 - go); } draw(0, beat(p, 0.1, 0.22, 0.38, 0.46)); punch(1, jab, 2.2); punch(0, out, 2.0);
     F.mood = p < 0.35 ? 'bellow' : 'rage'; F.glow = 0.7 * (1 - p); F.brow = -1;
   }
   // He missed. The blow keeps going, the coil winds up behind it, thinks about it, and gives it back to him.
