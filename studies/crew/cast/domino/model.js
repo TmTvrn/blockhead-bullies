@@ -10,6 +10,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, sponge } from '../../kit/stuff.js';
 import { V, boot } from './tools.js';
 import { marks } from './marks.js';
+import { loose, facing, strap, stump } from '../../kit/broken.js';
 const { PI } = Math;
 export const SPLIT = 3.5, HINGE = [1.1, 2.3, 0.8], SHOULDER = [1.78, 4.35, 0.05], UPPER = 1.0, FORE = 1.0, FOOT = [1.36, -0.66, 1.06], LEG = 0.78, PLATE = [1.1, 1.8, 0.36], TILES = 20, SLOT = [0.41, 1.385, 0.02];
 export function makeModel() {
@@ -53,5 +54,9 @@ export function makeModel() {
   const chums = [0, 1].map((i) => { const m = own('chum' + i, sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: i ? '#f0a02c' : '#f2c531' }), 'chum'), e = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); [-1, 1].forEach((s, j) => e.setMatrixAt(j, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); m.add(e); const q = m.geometry.attributes.position; for (let j = 0; j < q.count; j++) { const v = V().fromBufferAttribute(q, j), r = v.length(); v.multiplyScalar(0.72 + 0.14 / r); q.setXYZ(j, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); return m; });
   for (const p of parts) { const e = p.geometry?.attributes.edge?.array; if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95; } // edges worn like saw, bomb and walker
   for (const p of parts) if (['plates'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // Two hinge leaves without a door, one bent out, one bent in.
+  stump({ nodes, parts }, { after: 'door', parent: 'low', at: [1.13, 0.1, 0.9], turn: facing([0, 0, 1]) }, (b, take) => {
+    strap(b, [[0.02, -0.92], [0.3, -0.86], [0.52, -0.6]].map(([y, z]) => [y, z + 0.2]), 0.5, 0.08, { x: 0.1 }); strap(b, [[0.02, 0.52], [0.18, 0.56], [0.5, 0.36], [0.72, 0.5]], 0.46, 0.08, { x: 0 }); take('brass', 'bent leaves'); loose(b, at(0.14, 0.05, 0.05, 0.5, 0, 0.2), 0.1); take('steel', 'loose screw');
+  });
   return { nodes, parts, face, tiles, chums, clock, marks: marks(nodes, parts, loc), core: { node: 'mask', at: [0, 0.04, 0.16], r: 1.12 }, mounts: [{ node: 'door', at: loc([-1.1, 2.3, 1.12], 'door'), r: 0.45 }], sockets: [{ fx: 'stars', node: 'top', live: 'dizzy', o: { at: loc([0, 6.5, 0], 'top'), r: 1.5, size: 0.34 } }] };
 }

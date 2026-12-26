@@ -10,6 +10,7 @@ import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub } from './marks.js';
+import { facing, spring, stump, torn } from '../../kit/broken.js';
 const { PI, sin, cos, floor } = Math, SIDE = [0, -PI / 2, 0];
 export const BODY = [0, 3.15, 0], NECK = [0, 3.15, 0.12], HIP = [1.3, 2.46, -0.1], ANKLE = 0.92, THIGH = 1.25, SHIN = 1.2, SHOULDER = [0.94, 3.5, -1.28], ARM = 1.0, BALL = 1.62;
 
@@ -75,6 +76,10 @@ export function makeModel() {
   function X(s) { return s * HIP[0]; }
   const worn = wearOf(nodes, parts.filter((p) => ['body', 'head', 'face plate', 'thigh', 'shin', 'shoe', 'arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); rub(parts);
   for (const p of parts) if (['bolt'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // Below the elbow only a torn collar and the inner spring, which has gone soft.
+  for (const [n, s] of [['L', 1], ['R', -1]]) stump({ nodes, parts }, { after: 'coil' + n, parent: 'arm' + n, at: [0, -0.86, 0], turn: facing([0.08 * s, -1, 0.05], [0, 0, 1]) }, (b, take) => {
+    torn(b, 0.44, { high: 0.42, n: 9, wide: 0.7, thick: 0.06, seed: s + 9 }); take('brass', 'torn collar'); spring(b, { r: 0.2, high: 0.72, turns: 4, wire: 0.05, lean: 0.8 }); take('steel', 'spring');
+  });
   return { nodes, parts, face, bolt, lamps, bulbs,
     mounts: ['L', 'R'].map((n) => ({ node: 'coil' + n, at: [0, -0.07, 0], r: 0.5 })), core: { node: 'head', at: local('head', [0, 3.15, 1.56]), r: 1.2 }, marks: [...mine, ...worn], sockets: [
       { fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 1.7, 0.5], r: 1.3, size: 0.32 } }, { fx: 'steam', node: 'head', live: 'smoke', o: { at: [0, 1.2, 0.3], r: 0.2 } },

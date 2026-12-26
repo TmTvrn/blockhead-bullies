@@ -11,6 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { calm } from './moves.js';
 import { Tread, Coil } from '../../kit/stuff.js';
+import { stump, chainLink } from '../../kit/broken.js';
 const { PI, sin, cos } = Math, SIDE = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in [z, y], standing along x
 export const REST = 2.0, LOW = 1.25, HIGH = 3.4, TALL = 3.15, Z = 0.2, RAM = 1.25, WHEELS = [-1.6, -0.05, 1.5], WHEEL = { y: 0.606, r: 0.46 }, MAST = [0, 1.25, Z], RAIL = 2.12, CROWN = 6.7;
 export const DRUM = [0, 2.2, -1.86], REEL_R = 0.36, FRONT = [0, CROWN + 0.4, Z - 0.3], BACK = [0, CROWN + 0.4, -1.64], SHEAVE = 0.3, EYE = 0.3, LINK = 0.27, GATE = [1.98, 0, 1.76], POST = 2.0, FOOT = RAM - 0.59;
@@ -122,6 +123,10 @@ export function makeModel() {
   const wear = wearOf(nodes, parts.filter((p) => ['head', 'face plate', 'frame', 'gate', 'crown', 'crown cap', 'rail', 'band'].includes(p.name)), { room: 96 - mine.length, amount: 0.5 });
   calm(parts, ['blue', 'red'], 0.95); calm(parts, ['yellow'], 0.93);
   for (const p of parts) if (['chain', 'rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The eye broke off his head: over the wheel hang three links, the last one pulled open.
+  stump({ nodes, parts }, { after: 'eye', parent: 'crown', at: [0, 0.4, 0.06] }, (b, take) => {
+    chainLink(b, at(0, -0.3, 0.12, 0, PI / 2, 0), 0.2, 0.15, 0.075); chainLink(b, at(0, -0.86, 0.12, 0, 0.2, 0.05), 0.2, 0.15, 0.075); chainLink(b, at(0.03, -1.4, 0.12, 0, PI / 2 - 0.5, 0.1), 0.21, 0.17, 0.075, 1); take('steel', 'last links');
+  });
   return { nodes, parts, face, treads, coil, chain, crater, stones, shock, fence,
     // The pin that holds the ram, and the eye of the chain: both stand open to the front and the sides whenever he is down.
     mounts: [{ node: 'ram', at: [0, -0.26, 0.72], r: 0.42 }, { node: 'eye', at: [0, EYE, 0], r: 0.5 }], core: { node: 'head', at: local('head', [0, y0 + 1.58, fz]), r: 1.4 },

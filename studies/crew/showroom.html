@@ -19,6 +19,7 @@ button:focus-visible,.tile:focus-visible{outline:3px solid #fff;outline-offset:2
 .pill[aria-pressed=true],.pill[aria-expanded=true]{background:#fff;color:#17161b}
 header{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));left:var(--gap);right:var(--gap);display:flex;gap:8px;justify-content:flex-end;pointer-events:none}
 #rooms{display:flex;border-radius:22px;background:var(--dark);pointer-events:auto}
+#noise{width:44px;padding:0;flex:none;display:grid;place-items:center}#noise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#noise[aria-pressed=false] .yes,#noise[aria-pressed=true] .nope{display:none}
 #rooms button{width:44px;height:44px;border-radius:22px;background:none;display:grid;place-items:center}
 #rooms i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px #ffffff80}
 #rooms [aria-pressed=true] i{box-shadow:0 0 0 2px #17161b,0 0 0 5px #fff}
@@ -77,6 +78,7 @@ body:not(.row) .rowonly,.row .soloonly,body:not(.fight) .fightonly,.fight .calmo
 <header>
 <button class="pill fightonly" id="leave">Stop fight</button>
 <button class="pill soloonly calmonly" id="tell" aria-expanded="false" aria-controls="more">Tactics</button>
+<button class="pill" id="noise" aria-pressed="false" aria-label="Noises" title="Noises (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="yes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="nope" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <button class="pill rowonly" id="dark" aria-pressed="false">Silhouettes</button>
 <button class="pill" id="line" aria-pressed="false">Line-up</button>
 <div id="rooms" role="group" aria-label="Room"></div>

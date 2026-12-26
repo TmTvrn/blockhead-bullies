@@ -6,7 +6,7 @@
 //   go.look(name)                  numbers that change if one pixel of his maps or of two pictures of him changes
 import * as T from 'three';
 import { makeRoom } from '../../hero-v2/room.js';
-const now = () => performance.now(), count = { wait: 0, links: 0, draws: 0, sheets: 0 };
+export const now = () => performance.now(), count = { wait: 0, links: 0, draws: 0, sheets: 0 };
 const G = WebGL2RenderingContext.prototype;
 for (const k of ['getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getShaderInfoLog', 'getUniformLocation', 'getActiveUniform', 'getActiveAttrib', 'getAttribLocation', 'getUniformBlockIndex', 'getError', 'checkFramebufferStatus', 'readPixels', 'finish', 'getParameter', 'clientWaitSync']) { const f = G[k]; G[k] = function (...a) { const t = now(), r = f.apply(this, a); count.wait += now() - t; return r; }; }
 for (const [k, n] of [['linkProgram', 'links'], ['drawElements', 'draws'], ['drawArrays', 'draws'], ['texStorage2D', 'sheets']]) { const f = G[k]; G[k] = function (...a) { count[n]++; return f.apply(this, a); }; }
@@ -16,7 +16,7 @@ const chain = (l, w, h, d = 1) => { let n = 0; for (let i = 0; i < l; i++) n += 
 wrap('bindTexture', (gl, a) => { at[a[0]] = a[1]; }); wrap('texStorage2D', (gl, a) => held.set(at[a[0]], ['textures', chain(a[1], a[3], a[4], a[0] === gl.TEXTURE_CUBE_MAP ? 6 : 1) * (sizes[a[2]] ?? 4)])); wrap('texStorage3D', (gl, a) => held.set(at[a[0]], ['textures', chain(a[1], a[3], a[4], a[5]) * (sizes[a[2]] ?? 4)])); wrap('deleteTexture', (gl, a) => gone(a[0]));
 wrap('texImage2D', (gl, a) => { if (a.length === 9 && a[0] === gl.TEXTURE_2D && !a[1]) held.set(at[a[0]], ['textures', a[3] * a[4] * (sizes[a[2]] ?? 4), true]); }); wrap('generateMipmap', (gl, a) => { const h = held.get(at[a[0]]); if (h?.[2]) (h[1] *= 4 / 3), (h[2] = false); });
 wrap('bindBuffer', (gl, a) => { at[a[0]] = a[1]; }); wrap('bufferData', (gl, a) => held.set(at[a[0]], ['corners', a[1]?.byteLength ?? a[1]])); wrap('deleteBuffer', (gl, a) => gone(a[0]));
-const holds = () => { const r = { textures: 0, corners: 0 }; for (const [k, n] of held.values()) r[k] += n / 1048576; return r; };
+export const holds = () => { const r = { textures: 0, corners: 0 }; for (const [k, n] of held.values()) r[k] += n / 1048576; return r; };
 export function bench({ crew, dress, rough, makeFx, size, rays, freeBake, whole, tears }) {
   let seed = 1; Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(24, 1, 0.05, 100), gl = renderer.getContext(); renderer.setSize(400, 400); document.body.append(renderer.domElement);

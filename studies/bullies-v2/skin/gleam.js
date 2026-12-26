@@ -12,6 +12,6 @@ export const GLEAM = {
       // Shut: a brown skin that mirrors nothing. Open: rubbed bright.
       c0.rgb*=mix(1.,.20,shut);gOrm.g=mix(gOrm.g,.82,shut);gBrush*=1.-shut;
       c0.rgb=mix(c0.rgb,min(c0.rgb*1.5+.10,vec3(1.)),lit);gOrm.g=mix(gOrm.g,min(gOrm.g,.24),lit);
-      float at=(d.x*.9+d.y*.45)-g.y*1.5,glint=exp(-at*at*26.)*near;gLit=max(gLit,lit*.28+g.z*near*1.6);gGlint=max(gGlint,glint*g.x);}`,
+      float at=(d.x*.9+d.y*.45)-g.y*1.5,glint=exp(-at*at*26.)*near;gLit=max(gLit,lit*.42+g.z*near*1.6);gGlint=max(gGlint,glint*g.x);}`,
   glow: `totalEmissiveRadiance+=c0.rgb*gLit+(c0.rgb*.5+.5)*gGlint*1.5;`,
 };

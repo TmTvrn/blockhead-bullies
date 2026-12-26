@@ -9,6 +9,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, sponge } from '../../kit/stuff.js';
 import { V, boot } from './tools.js';
 import { marks } from './marks.js';
+import { strap, spring, stump } from '../../kit/broken.js';
 const { PI } = Math;
 export const LOW = 2.02, HIGH = 4.62, MID = 3.4, SHOULDER = [1.62, 4.02, 0.1], CREASE = 1.62, HIP = [0.78, 2.24, -0.05], ANKLE = 0.72, THIGH = 0.98, SHIN = 0.98, FEET = [0.94, -0.1], TOP = 6.12;
 const FLAT = at(0, 0, 0, -PI / 2, 0, 0); // outline x, -z; thickness goes up
@@ -54,5 +55,10 @@ export function makeModel() {
   const rain = own('all', new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshPhysicalMaterial({ color: '#9fd4ff', roughness: 0.08, clearcoat: 1 }), 44), 'rain'); rain.frustumCulled = false; rain.visible = false;
   for (const p of parts) { const e = p.geometry?.attributes.edge?.array; if (e) for (let i = 0; i < e.length; i++) e[i] *= p.name === 'knee' ? 0.6 : 0.95; } // edges worn like saw, bomb and walker
   for (const p of parts) if (['rain'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // No roof: the spring that shot it up is still out, and the catch in front hangs open.
+  stump({ nodes, parts }, { after: 'point', parent: 'body', at: [0, 1.5, 0] }, (b, take) => {
+    spring(b, { y: -0.02, r: 0.34, high: 1.35, turns: 6, wire: 0.06, lean: 0.55 }); b.box(0, 0.02, 0, 1.0, 0.08, 0.9, { bevel: 0.025 }); take('steel', 'spring');
+    for (const s of [-1, 1]) { strap(b, s > 0 ? [[0.0, 0.55], [0.16, 0.8], [0.02, 1.12], [-0.32, 1.2]] : [[0.0, 0.55], [0.34, 0.62], [0.62, 0.9]], 0.34, 0.08, { x: s * 0.62 }); } take('blue', 'bent catch');
+  });
   return { nodes, parts, face, chums, rain, clock, marks: marks(nodes, parts, loc), core: { node: 'mask', at: [0, fy - 3.4, 0.17], r: 1.12 }, mounts: [{ node: 'point', at: [0, HIGH + 0.13 - W.point[1], 1.12], r: 0.45 }], sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: loc([0, 6.6, 0]), r: 1.5, size: 0.34 } }] };
 }

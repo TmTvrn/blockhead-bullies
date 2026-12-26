@@ -38,7 +38,7 @@ async function ears() {
     const b = raise(X, name, noise, fx), said = [], line = X.V.LINES[name] ?? {}, first = Object.keys(b.REEL)[0]; let total = 0;
     for (const [k, s] of Object.entries(line)) if (/^(wind|strike|recover|notice|act:|gasp$)/.test(k) && k !== 'gasp' && !Object.values(b.REEL).flat().some(([ph, , o = {}]) => [ph, ph + (o.mode ? '/' + o.mode : '') + (o.extra?.act ? ':' + o.extra.act : ''), 'act:' + o.extra?.act].includes(k))) said.push(`his line has "${k}", his clips have not`);
     for (const clip of Object.keys(b.REEL)) {
-      b.player.stop(); b.state.time = 0; t = 0; for (let i = 0; i < 20; i++) { b.step(DT, cam); noise.tick(DT, cam); } heard = []; t = 0; b.player.play(clip); const long = b.REEL[clip].reduce((s, x) => s + x[1], 0);
+      b.player = X.player(name, b.state); b.state.time = 0; t = 0; for (let i = 0; i < 20; i++) { b.step(DT, cam); noise.tick(DT, cam); } heard = []; t = 0; b.player.play(clip); const long = b.REEL[clip].reduce((s, x) => s + x[1], 0);
       while (t < long + 0.05) { t += DT; const w = b.step(DT, cam); if (w === 'boom' || w === 'gone') fx.emit('blast', { x: 0, y: 1, z: 0, r: 2 }); if (w) break; noise.tick(DT, cam); } heard.sort((a, c) => a[0] - c[0]); total += heard.length;
       if (args.includes('--list')) console.log(`${name} ${clip} (${long.toFixed(1)} s)\n   ${b.REEL[clip].map((s) => `${s[0]}${s[2]?.mode ? '/' + s[2].mode : ''}${s[2]?.extra?.act ? ':' + s[2].extra.act : ''} ${s[1]}`).join(', ')}\n   ${heard.map(([u, n, g]) => `${u.toFixed(2)} ${n}${g < 0.2 ? '-' : g > 0.8 ? '!' : ''}`).join('  ')}`);
       const loud = heard.filter((h) => h[2] > 0.12), a = facts[name]?.attacks.find((x) => x.name === clip);
@@ -53,8 +53,9 @@ async function ears() {
 }
 
 async function cost(X, cam) {
-  const fx = { emit() {}, attach: () => ({ free() {}, turn: () => 0 }) }, noise = X.makeNoise(); let n = 0; noise.hear(fx); noise.log = () => { n++; }; const all = names.slice(0, 8).map((k) => raise(X, k, noise, fx)); for (const b of all) b.player.play(Object.keys(b.REEL)[0]); const times = [];
-  for (let i = 0; i < 6000; i++) { for (const b of all) { b.step(DT, cam); if (!b.player.name) b.player.play(Object.keys(b.REEL)[0]); } const t = performance.now(); noise.tick(DT, cam); times.push(performance.now() - t); } times.splice(0, 1500); times.sort((a, b) => a - b); console.log(`the ear for ${all.length} bullies in their attacks: ${times[times.length >> 1].toFixed(4)} ms in the middle, ${times[floor99(times)].toFixed(4)} ms in 99 of 100 frames, ${n} noises`);
+  const fx = { emit() {}, attach: () => ({ free() {}, turn: () => 0 }) }, noise = X.makeNoise(); let n = 0; noise.hear(fx); noise.log = () => { n++; }; const all = names.slice(0, 8).map((k) => raise(X, k, noise, fx)); for (const b of all) b.player.play(Object.keys(b.REEL)[0]); const F = 720, best = new Float64Array(F).fill(1e9);
+  // The same frame counts with its quickest pass: another program on this machine does not count.
+  for (let pass = 0; pass < 9; pass++) { for (const b of all) { b.player.stop(); b.state.time = 0; b.player.play(Object.keys(b.REEL)[0]); } for (let i = 0; i < F; i++) { for (const b of all) { b.step(DT, cam); if (!b.player.name) b.player.play(Object.keys(b.REEL)[0]); } const t = performance.now(); noise.tick(DT, cam); const d = performance.now() - t; if (d < best[i]) best[i] = d; } }
+  best.sort(); console.log(`the ear for ${all.length} bullies in their attacks: ${best[F >> 1].toFixed(4)} ms in the middle, ${best[F - 1].toFixed(4)} ms in the worst frame`);
 }
-const floor99 = (l) => Math.floor(l.length * 0.99);
 if (args.includes('--board')) await (await import('./noise/board.mjs')).board(here, args); else await ears();

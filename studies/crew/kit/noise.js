@@ -5,6 +5,7 @@
 //   noise.tick(dt, camera, near = 7)          once a frame, after they are posed. near = metres at which a noise has its full loudness
 //   noise.toggle(on?) -> on                   from a press: a button. noise.on tells
 //   noise.fight(events, at, b)                what kit/fight.js hit() returned: "no", "yes", the face, the tool, the last blow     noise.land(joint, x, y, z, speed, b)   for makeBurst's `land`
+//   noise.mount(e, b)                         an event of kit/open.js: mountOpen, mountShut, mountRing
 //   noise.arena(A, fx)                        all of the arena at once: hears A's events and watches everybody on the stage
 //   noise.play('tin', x, y, z, loudness = 1, pitch = 1, wait = 0)
 // How it knows: what his acting asks of the effects; me.live (steam, dizzy, fuse ...); the steps of his clip; feet that come down; keys and cranks that turn; anything of his that moves fast and stops dead.
@@ -14,8 +15,8 @@ import { COMMON, LINES } from '../noise/voices.js';
 const { min, max, abs, hypot, random, sqrt } = Math, ROOM = 12, none = {};
 // [how loud, how important 0..9]. They all come out of the oven equally loud.
 export const MIX = {
-  tin: [0.8, 4], lid: [0.6, 3], clink: [0.55, 3], nick: [0.35, 2], brass: [1.25, 8], no: [0.95, 7], knock: [0.6, 3], clatter: [0.6, 3], thud: [0.9, 5], rubber: [0.65, 3], step: [0.42, 3], wetstep: [0.5, 3], slab: [0.6, 3], glass: [0.5, 3], stamp: [0.95, 6], slam: [1.25, 7], blast: [1.45, 8], chips: [0.42, 2],
-  tick: [0.26, 1], tock: [0.36, 2], wind: [0.6, 4], crank: [0.6, 4], grit: [0.35, 2], unlatch: [0.5, 3], boing: [0.75, 5], sproing: [0.95, 6], ping: [0.45, 2], creak: [0.5, 4], creakup: [0.65, 5], creakdown: [0.65, 5], squeak: [0.42, 3], honk: [0.7, 5], flap: [0.9, 6], scrape: [0.6, 4], squelch: [0.7, 4], splat: [0.9, 6], drip: [0.35, 2], glug: [0.65, 4],
+  tin: [0.8, 4], lid: [0.6, 3], clink: [0.55, 3], nick: [0.35, 2], brass: [1.3, 8], no: [1.3, 7], knock: [0.6, 3], clatter: [0.6, 3], thud: [0.9, 5], rubber: [0.65, 3], step: [0.42, 3], wetstep: [0.5, 3], slab: [0.6, 3], glass: [0.5, 3], stamp: [0.95, 6], slam: [1.25, 7], blast: [1.45, 8], chips: [0.42, 2],
+  tick: [0.26, 1], tock: [0.36, 2], wind: [0.6, 4], crank: [0.6, 4], grit: [0.35, 2], unlatch: [0.5, 3], free: [0.5, 5], shut: [0.55, 4], tink: [0.95, 7], boing: [0.75, 5], sproing: [0.95, 6], ping: [0.45, 2], creak: [0.5, 4], creakup: [0.65, 5], creakdown: [0.65, 5], squeak: [0.42, 3], honk: [0.7, 5], flap: [0.9, 6], scrape: [0.6, 4], squelch: [0.7, 4], splat: [0.9, 6], drip: [0.35, 2], glug: [0.65, 4],
   spray: [0.75, 5], puff: [0.4, 1], steam: [0.6, 3], cough: [0.6, 3], whoosh: [0.6, 4], pop: [0.6, 4], suck: [0.7, 5], wheeze: [0.5, 4], spark: [0.45, 2], launch: [1, 6], face: [1.2, 8], clap: [1.1, 8], rip: [1.6, 9], last: [1.6, 9], settle: [0.65, 5], rattle: [0.5, 3],
   hiss: [0.38, 3], rocket: [0.75, 5], sizzle: [0.4, 3], grind: [0.6, 5], whir: [0.45, 3], rubble: [0.5, 4], marbles: [0.5, 4], slosh: [0.5, 4], rush: [0.45, 3], unwind: [0.5, 6],
 };
@@ -28,16 +29,17 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   let ac = null, desk = null, wanted = on, camera = null, near = 7, who = null, mute = 0, must = false, clock = 0, count = 0, worker = null; const shelf = new Map(), voices = [], ears = [], last = new Map(), hidden = () => globalThis.document?.hidden === true;
   const N = {
     // For tests and boards: (name, loudness, pitch, x, y, z, wait) of everything that would sound, also without a loudspeaker.
-    log: null, get on() { return wanted; }, get context() { return ac; }, get voices() { return voices.length; }, get ready() { return shelf.size; }, get dropped() { return count; },
-    toggle(v = !wanted) { wanted = v; if (v) press(); else { hush(); ac?.suspend?.(); } return wanted; }, play, hear, watch, forget, tick, fight, land, arena, bed, open,
+    // `shift`: seconds to add to the clock of an OfflineAudioContext, which stands still while the noises are put into it.
+    log: null, shift: 0, get on() { return wanted; }, get context() { return ac; }, get voices() { return voices.length; }, get ready() { return shelf.size; }, get dropped() { return count; },
+    toggle(v = !wanted) { wanted = v; if (v) press(); else { hush(); ac?.suspend?.(); } return wanted; }, play, hear, watch, forget, tick, fight, land, mount, arena, bed, open,
     free() { hush(); worker?.terminate(); ac?.close?.(); ears.length = 0; globalThis.document?.removeEventListener('visibilitychange', seen); for (const k of KEYS) globalThis.removeEventListener?.(k, first, true); },
   };
 
   // ---- the loudspeaker
-  function press() { if (!wanted || hidden()) return; if (!ac) open(make()); if (ac.state !== 'running') ac.resume?.(); }
+  function press() { if (!wanted || hidden()) return; if (!ac) open(make()); if (ac.state !== 'running' && !ac.startRendering) ac.resume?.().catch?.(() => {}); }
   const KEYS = ['pointerdown', 'keydown', 'touchend'], first = () => { if (wanted) press(); }, seen = () => { if (!ac) return; if (hidden()) { hush(); ac.suspend?.(); } else if (wanted) ac.resume?.(); };
   if (globalThis.addEventListener && globalThis.document) { for (const k of KEYS) addEventListener(k, first, { capture: true, passive: true }); document.addEventListener('visibilitychange', seen); }
-  // A context of one's own (an OfflineAudioContext) may be given for measuring; then everything is baked at once.
+  // A context of one's own (an OfflineAudioContext) may be given for measuring; then everything (true) or a list of names is baked at once.
   function open(context, now = false) {
     ac = context; const out = ac.createGain(), lid = ac.createDynamicsCompressor(), edge = ac.createWaveShaper(), room = ac.createConvolver(), wet = ac.createGain(), curve = new Float32Array(2049), R = ac.sampleRate;
     lid.threshold.value = -10; lid.knee.value = 8; lid.ratio.value = 14; lid.attack.value = 0.002; lid.release.value = 0.14; for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = abs(x); curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25)); } edge.curve = curve;
@@ -46,7 +48,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
     out.connect(lid); out.connect(room); room.connect(wet); wet.connect(lid); lid.connect(edge); edge.connect(ac.destination); desk = out; shelf.clear();
     const put = (name, data) => { const b = ac.createBuffer(1, data.length, 44100); b.copyToChannel(data, 0); if (!shelf.has(name)) shelf.set(name, []); shelf.get(name).push(b); };
     const B = bakery(44100), jobs = B.names.flatMap((name) => Array.from({ length: B.count(name) }, (_, k) => [name, k])).sort((a, b) => a[1] - b[1] || MIX[b[0]][1] - MIX[a[0]][1]);
-    if (now) { for (const [name, k] of jobs) put(name, B.bake(name, k).data); return N; }
+    if (now) { for (const [name, k] of jobs) if (now === true || now.includes(name)) put(name, B.bake(name, k).data); return N; }
     // Baked beside the page. Where no worker is allowed: one noise at a time, between the frames.
     const slow = () => { worker = null; let i = 0; const go = () => { if (!ac || i >= jobs.length) return; const [name, k] = jobs[i++]; if ((shelf.get(name)?.length ?? 0) <= k) put(name, B.bake(name, k).data); setTimeout(go, 8); }; go(); };
     try { const url = URL.createObjectURL(new Blob([`const B=(${bakery})(44100);for(const [n,k] of ${JSON.stringify(jobs)}){const d=B.bake(n,k).data;postMessage([n,d],[d.buffer]);}postMessage(0);`], { type: 'text/javascript' })); worker = new Worker(url); worker.onmessage = (e) => { if (e.data) put(...e.data); else { worker.terminate(); worker = null; URL.revokeObjectURL(url); } }; worker.onerror = (e) => { e.preventDefault?.(); worker?.terminate(); slow(); }; } catch { slow(); }
@@ -56,16 +58,16 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   // ---- voices. Where a noise is: loudness by distance, left and right by the camera.
   let lx = 0, ly = 0, lz = 0, rx = 1, ry = 0, rz = 0;
   const far = (x, y, z) => { if (!camera) return 1; const d = hypot(x - lx, y - ly, z - lz); return near / max(near, near + (d - near) * 1.4); }, side = (x, y, z) => { if (!camera) return 0; const a = x - lx, b = y - ly, c = z - lz, d = hypot(a, b, c) || 1; return max(-0.8, min(0.8, ((a * rx + b * ry + c * rz) / d) * 2.2)); };
-  function stop(v, t = 0.012) { const now = ac.currentTime; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, t / 3); try { v.src.stop(now + t + 0.01); } catch { /* it was over */ } v.over = true; const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); }
+  function stop(v, t = 0.012) { const now = ac.currentTime + N.shift; v.gain.gain.cancelScheduledValues(now); v.gain.gain.setTargetAtTime(0, now, t / 3); try { v.src.stop(now + t + 0.01); } catch { /* it was over */ } v.over = true; const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); }
   function hush() { if (!ac) return; while (voices.length) stop(voices[0]); for (const e of ears) e.beds.clear(); }
   function start(name, g, p, x, y, z, wait, loop) {
-    const list = shelf.get(name); if (!list?.length) return null; const now = ac.currentTime, k = MIX[name], worth = k[1] + min(2, g) * 1.5; for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < now) voices.splice(i, 1);
+    const list = shelf.get(name); if (!list?.length) return null; const now = ac.currentTime + N.shift, k = MIX[name], worth = k[1] + min(2, g) * 1.5; for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end < now) voices.splice(i, 1);
     if (voices.length >= ROOM) { let w = null; for (const v of voices) if (!w || v.worth < w.worth) w = v; if (w.worth >= worth) { count++; return null; } count++; stop(w); }
     const src = ac.createBufferSource(), gain = ac.createGain(), pan = ac.createStereoPanner?.() ?? ac.createGain(), at = now + wait, b = list[(random() * list.length) | 0]; src.buffer = b; src.playbackRate.value = p; src.loop = !!loop; gain.gain.value = loop ? 0 : g * k[0]; if (pan.pan) pan.pan.value = side(x, y, z); src.connect(gain); gain.connect(pan); pan.connect(desk); src.start(at, loop ? random() * b.duration : 0);
     const v = { src, gain, pan, worth, end: loop ? Infinity : at + b.duration / p, name, over: false, g: 0 }; voices.push(v); return v;
   }
   function play(name, x = 0, y = 1, z = 0, loud = 1, pitch = 1, wait = 0) {
-    if (!MIX[name]) return console.warn('noise: there is none called ' + name); if (hidden() || (!N.log && (!wanted || !desk))) return; if (clock - (last.get(name) ?? -9) < 0.03 && !wait) return; if (!wait) last.set(name, clock); const g = loud * far(x, y, z), e = who; if (g * MIX[name][0] < 0.02) return;
+    if (!MIX[name]) return console.warn('noise: there is none called ' + name); if (hidden() || (!N.log && (!wanted || !desk))) return; if (clock - (last.get(name) ?? -9) < 0.03 && clock > 0 && !wait) return; if (!wait) last.set(name, clock); const g = loud * far(x, y, z), e = who; if (g * MIX[name][0] < 0.02) return;
     // Too many small noises at once are only a din: each of his costs a coin, and he earns seven a second. The big ones are free.
     if (e && MIX[name][1] < 4) { if (e.purse < 1 && !must) return; e.purse--; }
     const p = max(0.4, min(2.2, pitch * (0.95 + 0.1 * random()))); N.log?.(name, g, p, x, y, z, wait); if (wanted && desk) start(name, g, p, x, y, z, wait, false);
@@ -91,7 +93,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   function watch(b) {
     if (ears.some((e) => e.b === b)) return N; const { me } = b, J = me.joints, line = LINES[b.id] ?? none, tally = {}, h = card(b); let s = 7; for (const c of b.id) s = (s * 31 + c.charCodeAt(0)) % 997;
     for (const p of me.parts ?? []) { const t = (tally[p.node] ??= {}), k = p.kind ?? 'dark'; t[k] = (t[k] ?? 0) + 1; }
-    const stuff = (n) => line.of?.[n] ?? SKIN[Object.entries(tally[n] ?? { steel: 1 }).sort((a, c) => c[1] - a[1])[0][0]] ?? 'knock', names = Object.keys(J), e = { b, line, p: (2.9 / max(1.2, min(6, h))) ** 0.55 * (0.96 + 0.08 * (s / 997)), quiet: 9, stamped: 9, puffed: 9, struck: 9, stopped: 9, ticked: 9, step: '', age: 0, sprung: 9, purse: 4, todo: [], flow: {}, beds: new Map(), mood: '', fresh: true };
+    const stuff = (n) => line.of?.[n] ?? SKIN[Object.entries(tally[n] ?? { steel: 1 }).sort((a, c) => c[1] - a[1])[0][0]] ?? 'knock', names = Object.keys(J), e = { b, line, p: (2.9 / max(1.2, min(6, h))) ** 0.55 * (0.96 + 0.08 * (s / 997)), quiet: 9, stamped: 9, puffed: 9, struck: 9, stopped: 9, ticked: 9, step: '', age: 0, sprung: 9, purse: 4, todo: [], flow: {}, fallen: new Set(), beds: new Map(), mood: '', fresh: true };
     e.feet = names.filter((n) => FOOT.test(n) && !/\d.*_|pal/.test(n)).map((n) => ({ j: J[n], y: 0, low: 0, fall: 0, up: false, rise: 0 })); if (line.feet) e.feet = line.feet.map((n) => ({ j: J[n], y: 0, low: 0, fall: 0, up: false, rise: 0 }));
     // Springs that follow by themselves, guests, and what only turns along are left out by name.
     e.parts = names.filter((n) => !STILL.test(n) && !(line.not?.test(n))).map((n) => ({ n, j: J[n], q: [0, 0, 0, 1], x: 0, y: 0, z: 0, w: 0, v: 0, turn: 0, stuff: stuff(n), ratchet: (line.turns ?? TURNS).test(n) ? 1 : WHEEL.test(n) ? 2 : 0 }));
@@ -104,7 +106,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   function bed(e, name, k, x, y, z) {
     let v = e.beds.get(name); if (v?.over) { e.beds.delete(name); v = null; } const g = k * far(x, y, z) * MIX[name][0]; if (N.log && k > 0.05 && !(e.said?.[name] > clock - 0.5)) { (e.said ??= {})[name] = clock; N.log(name, k, e.p, x, y, z, 0); }
     if (!wanted || !desk) return; if (!v) { if (g < 0.02) return; v = start(name, k, e.p * (0.9 + 0.2 * k), x, y, z, 0, true); if (!v) return; e.beds.set(name, v); }
-    if (abs(g - v.g) > 0.01 + 0.05 * v.g) { v.g = g; v.gain.gain.setTargetAtTime(g, ac.currentTime, 0.03); v.src.playbackRate.setTargetAtTime(e.p * (0.85 + 0.3 * min(1, k)), ac.currentTime, 0.05); if (v.pan.pan) v.pan.pan.value = side(x, y, z); } if (g < 0.01) { v.rest = (v.rest ?? 0) + 1; if (v.rest > 20) { stop(v, 0.06); e.beds.delete(name); } } else v.rest = 0;
+    if (abs(g - v.g) > 0.01 + 0.05 * v.g) { v.g = g; v.gain.gain.setTargetAtTime(g, ac.currentTime + N.shift, 0.03); v.src.playbackRate.setTargetAtTime(e.p * (0.85 + 0.3 * min(1, k)), ac.currentTime + N.shift, 0.05); if (v.pan.pan) v.pan.pan.value = side(x, y, z); } if (g < 0.01) { v.rest = (v.rest ?? 0) + 1; if (v.rest > 20) { stop(v, 0.06); e.beds.delete(name); } } else v.rest = 0;
   }
   // While he laughs or shakes with fright, that is the joke; nothing else of his knocks.
   const BUSY = /laugh|panic|gasp|die/, LAUGH = [[0, 1, 1.12], [0.17, 0.9, 1.05], [0.32, 1, 1], [0.46, 0.85, 0.95], [0.62, 0.7, 0.9], [1.02, 0.8, 1.1], [1.17, 0.8, 1.02], [1.34, 0.6, 0.92]];
@@ -125,7 +127,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
     // Feet
     if (dt < 1e-4) return; const calm = S.phase === 'idle' && !S.move;
     let foot = 0, fx = 0, fy = 0, fz = 0, off = 0, up = 0; for (const f of e.feet) { const m = f.j.matrixWorld.elements, y = m[13], v = e.fresh ? 0 : (y - f.y) / dt; f.y = y; if (e.fresh) f.low = y; f.low = min(y, f.low + 0.25 * dt); if (v < -0.35) f.fall = max(f.fall * 0.9, min(9, -v)); else if (f.fall && y < f.low + 0.07) { if (f.fall > foot) { foot = f.fall; fx = m[12]; fy = y; fz = m[14]; } f.fall = 0; } else f.fall *= 0.8; if (y > f.low + 0.25) off++; up = max(up, v < 20 ? v : 0); }
-    if (foot > 0.45 && e.stamped > 0.11) { e.stamped = 0; const g = min(1.6, 0.45 + 0.28 * foot); for (const s of read(line.step ?? 'step')) play(s.name, fx, fy, fz, g * s.g * (S.move || !calm ? 1 : 0.6), s.p * p * (1.08 - 0.03 * min(6, foot)), s.t); }
+    if (foot > 0.45 && e.stamped > (S.phase === 'die' ? 0.3 : 0.11)) { e.stamped = 0; const g = min(1.6, 0.45 + 0.28 * foot); for (const s of read(line.step ?? 'step')) play(s.name, fx, fy, fz, g * s.g * (S.move || !calm ? 1 : 0.6), s.p * p * (1.08 - 0.03 * min(6, foot)), s.t); }
     // All feet off the floor, fast: a spring did that.
     if (e.feet.length && up > 2.6 && off < e.feet.length) e.push = up; else if (e.push && off === e.feet.length) { if (line.jump !== '' && e.sprung > 0.55) for (const s of read(line.jump ?? 'boing')) play(s.name, X, Y + 0.6, Z, s.g * min(1, 0.3 + e.push * 0.09), s.p * p, s.t); e.push = 0; e.sprung = 0; } else if (up < 0.5) e.push = 0;
     // Keys that tick, and whatever stops dead
@@ -143,7 +145,7 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
   function tick(dt, cam, close = 7) {
     if (hidden() || (!N.log && (!wanted || !desk))) { for (const e of ears) e.fresh = true; return; } clock += dt; mute -= dt; near = close; camera = cam ?? null; if (camera) { const m = camera.matrixWorld.elements; lx = m[12]; ly = m[13]; lz = m[14]; rx = m[0]; ry = m[1]; rz = m[2]; }
     if (stage) for (const f of stage.foes ?? []) if (f.body && !ears.some((e) => e.foe === f)) { watch(f.body); ears.at(-1).foe = f; }
-    for (let i = ears.length - 1; i >= 0; i--) { const e = ears[i], { b } = e, f = e.foe; if (f && !stage.foes.includes(f)) { forget(b); continue; } if (b.gone || b.down || f?.dead || !b.me.root.visible) { for (const v of e.beds.values()) if (!v.over && ac) stop(v, 0.05); e.beds.clear(); e.fresh = true; continue; } who = e; listen(e, dt); who = null; }
+    for (let i = ears.length - 1; i >= 0; i--) { const e = ears[i], { b } = e, f = e.foe; if (e.fallen.size) for (const n of e.fallen) if (!b.me.joints[n].userData.off) e.fallen.delete(n); if (f && !stage.foes.includes(f)) { forget(b); continue; } if (b.gone || b.down || f?.dead || !b.me.root.visible) { for (const v of e.beds.values()) if (!v.over && ac) stop(v, 0.05); e.beds.clear(); e.fresh = true; continue; } who = e; listen(e, dt); who = null; }
   }
 
   // ---- the hero's blows
@@ -152,16 +154,20 @@ export function makeNoise({ on = false, make = () => new (globalThis.AudioContex
     const x = at.x ?? at[0], y = at.y ?? at[1], z = at.z ?? at[2], e = of(b), p = e?.p ?? 1, is = (t) => events.find((k) => k.type === t); mute = 0.06; if (e) { e.struck = 0; e.quiet = 0; }
     const off = is('toolOff'), n = is('none'), c = is('crack'); if (is('burst')) { play('last', x, y, z, 1, p); play('settle', x, 0.2, z, 0.8, p, 2.1); return; }
     if (off) { play('rip', x, y, z, 1, p); return; } if (is('mount')) { play('brass', x, y, z, 1, p); play('thud', x, y, z, 0.5, p); return; }
-    if (c) { play('face', x, y, z, 0.8 + 0.12 * (c.level ?? 1), p * (1.1 - 0.05 * (c.level ?? 1))); return; } if (n && n.why !== 'gone') play('no', x, y, z, 1, p); else if (is('release')) play('unlatch', x, y, z);
+    if (c) { play('face', x, y, z, 0.8 + 0.12 * (c.level ?? 1), p * (1.1 - 0.05 * (c.level ?? 1))); return; } if (n?.why === 'closed') play('tink', x, y, z, 1, p); else if (n && n.why !== 'gone') play('no', x, y, z, 1, p); else if (is('release')) play('unlatch', x, y, z);
   }
+  // What kit/open.js says of his mounts. Two in one moment are one noise.
+  const LATCH = { mountOpen: ['free', 1], mountShut: ['shut', 1], mountRing: ['tink', 1] };
+  function mount(m, b) { const l = LATCH[m.type], e = of(b ?? m.foe); if (!l || clock - (e?.[m.type] ?? -9) < 0.12) return; if (e) e[m.type] = clock; play(l[0], m.x, m.y, m.z, l[1], e?.p ?? 1); }
+  let fell = -9;
   // A piece of him comes down. Heavy ones dull and low, small ones bright; the first big one ends with a lid that spins itself quiet.
-  function land(joint, x, y, z, speed, b) { const e = of(b), p = e?.p ?? 1, a = e?.parts.find((k) => k.n === joint), g = min(1.1, 0.25 + speed * 0.11); if (e?.b.me.joints[joint]?.userData.off && !e.b.me.joints[joint].userData.heard) { e.b.me.joints[joint].userData.heard = true; play('tin', x, y, z, 1.1, p); play('settle', x, y, z, 0.8, p, 0.22); return; } if (speed < 1.6) return play('nick', x, y, z, g, p); play(a?.stuff ?? (random() < 0.5 ? 'lid' : 'knock'), x, y, z, g, p * (0.85 + 0.35 * random())); }
+  function land(joint, x, y, z, speed, b) { const e = of(b), p = e?.p ?? 1, a = e?.parts.find((k) => k.n === joint), g = min(1.1, 0.25 + speed * 0.11), rest = clock - fell; if (rest < 0.05 && speed < 5) return; fell = clock; if (e?.b.me.joints[joint]?.userData.off && !e.fallen.has(joint)) { e.fallen.add(joint); play('tin', x, y, z, 1.1, p); play('settle', x, y, z, 0.8, p, 0.22); return; } if (speed < 1.6) return play('nick', x, y, z, g, p); play(a?.stuff ?? (random() < 0.5 ? 'lid' : 'knock'), x, y, z, g, p * (0.85 + 0.35 * random())); }
 
   // ---- the arena
   let stage = null; const HERO = { jump: 'ping .7 | rubber .4', handup: 'sproing .6 1.3', land: 'rubber .8', step: 'rubber .28 1.3', skid: 'squeak .7', clap: 'clap', hurt: 'thud | .03 clatter .7', dead: 'clatter | .3 creakdown .7', heal: 'pop | .08 tick', crate: 'knock 1 .7 | .03 clatter | .1 chips', lift: 'creak .6 1.2', up: 'boing .7 1.2', shove: 'whoosh .6 1.2', punch: 'whoosh .55 1.3', throw: 'whoosh 1 .9', loose: 'unlatch 1.4 | .1 rattle' };
   function arena(A, fx) {
     stage = { get foes() { return A.foes ?? []; } }; if (fx) hear(fx); const at = (e) => [e.x ?? 0, e.y ?? 0, e.z ?? 0], h = (n) => A.on(n, (e) => { const g = n === 'land' ? min(1.4, 0.4 + (e.power ?? 6) * 0.06) : 1; for (const s of read(HERO[n])) play(s.name, ...at(e), s.g * g, s.p, s.t); }); Object.keys(HERO).forEach(h);
-    const hit = (type, more) => (e) => { const o = of(e.foe); if (o) o.struck = 0; fight([{ type, ...more, level: e.level ?? 1 }], e, e.foe); }; A.on('clink', (e) => { mute = 0.06; hit('none', { why: 'body' })(e); }); A.on('hit', (e) => { if (e.foe) hit(e.part === 'mount' ? 'mount' : 'crack')(e); }); A.on('toolOff', hit('toolOff')); A.on('ko', (e) => hit('burst')({ ...e, y: (e.h ?? 2) * 0.5 })); return N;
+    const hit = (type, more) => (e) => { const o = of(e.foe); if (o) o.struck = 0; fight([{ type, ...more, level: e.level ?? 1 }], e, e.foe); }; A.on('clink', (e) => { mute = 0.06; hit('none', { why: 'body' })(e); }); A.on('hit', (e) => { if (e.foe) hit(e.part === 'mount' ? 'mount' : 'crack')(e); }); for (const n of ['mountOpen', 'mountShut', 'mountRing']) A.on(n, (e) => mount({ ...e, type: n })); A.on('toolOff', hit('toolOff')); A.on('ko', (e) => hit('burst')({ ...e, y: (e.h ?? 2) * 0.5 })); return N;
   }
   return N;
 }

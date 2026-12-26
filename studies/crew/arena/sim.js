@@ -183,7 +183,7 @@ export function makeArena({ calm = false } = {}) {
       if (!open && !heavy) this.scratched = true; st.flash = 1; s.freeze = max(s.freeze, heavy ? 0.09 : 0.05); this.shove(b.yaw, heavy ? 5 : 2); body.act.punch?.([sin(b.yaw - this.yaw), 0, cos(b.yaw - this.yaw)], heavy ? 1.4 : 1);
       const cracked = is('crack'), off = is('toolOff'); say('hit', { power: heavy ? 3 : 1, part: is('mount') ? 'mount' : 'core' }); this.dent(b, 0, cracked); if (cracked) say('crack', { share: cracked.share }); this.taken += b.big && b.kind === 'fist' ? 2 : 1;
       if (off) { this.burst?.toolOff(off.tool, { dir: [sin(b.yaw) + cos(b.yaw) * 0.4, 0, cos(b.yaw) - sin(b.yaw) * 0.4], power: heavy ? 1.2 : 0.9 }); say('toolOff', { tool: off.tool, left: off.left }); }
-      if (is('burst')) {console.log('BROKE',this.id,s.time.toFixed(2),b.kind,'press',b.press,'aim',this.aim,'given',given,'left',fight.left,'open',open,list.map(e=>e.type+(e.why??'')).join()); this.breakUp(b); return 'hit'; }
+      if (is('burst')) { this.breakUp(b); return 'hit'; }
       if (is('surrender')) { this.giveUp(); return 'hit'; }
       if (given) { this.sorry = body.clipOf('surrender'); this.play(this.sorry); return 'hit'; }
       const t = is('tough'); if (t) { say('tough'); this.scratched = true; this.doing = 'tough'; this.stop(); if (t.play === 'gasp') this.play(body.REEL.Gasp ? 'Gasp' : 'Punched', () => this.goBack()); else { this.play(body.clipOf('disarmed')); this.cutAt = t.until - 1 / 60; } this.toughFor = max(0.5, t.until); timers.push({ time: t.play === 'gasp' ? 0.9 : t.until, run: () => { if (this.doing === 'tough') this.goBack(); } }); return 'hit'; }

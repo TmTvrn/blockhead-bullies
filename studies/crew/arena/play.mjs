@@ -1,4 +1,4 @@
-// node studies/crew/arena/play.mjs [names] [--two] [--runs=3] [--clumsy=.4] [--log]     fights them both ways without a picture and says how it went
+// node studies/crew/arena/play.mjs [names] [--two] [--still] [--runs=3] [--clumsy=.4] [--log]     fights them both ways without a picture and says how it went
 //   Good: nobody stuck, no error, nobody leaves the floor, 8 to 40 s for each fight, 60 with two at once. Bodies are the undressed ones (rough), they move and are hit exactly alike.
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,6 +19,12 @@ const body = (n) => { const scene = new X.T.Group(), m = X.CAST[n].makeModel(), 
 // How the picture holds: is anything of him or the hero outside the inner 85 %? Once for a wide screen, once for a phone held upright.
 const watch = (A) => { for (const v of A.views) { const y = v.yaw, e = { ...v.eye }; v.tick(1 / 60, A); const o = v.outside(A) > 0.002, f = A.foes.some((x) => !x.dead && !x.ghost && (x.open || (x.attack && /wind|strike/.test(x.phase)))); v.n++; if (o) { v.out++; v.run++; v.worst = Math.max(v.worst, v.run); if (f) v.bad++; } else v.run = 0; v.turned = Math.max(v.turned, abs(v.yaw - y) * 60); { const m = hypot(v.eye.x - e.x, v.eye.y - e.y, v.eye.z - e.z) * 60; v.moves.push(m); v.moved = Math.max(v.moved, m); } if (v.radius > 24) v.low = Math.min(v.low, v.eye.y); v.far = Math.max(v.far, v.radius); if (A.foes.some((x) => !x.dead)) v.shares.push(v.share(A)); } };
 const seen = (v) => { v.shares.sort((a, b) => a - b); v.moves.sort((a, b) => a - b); return { fast: v.moves[Math.floor(v.moves.length * 0.98)] ?? 0, low: v.low, out: v.out / Math.max(1, v.n), worst: v.worst / 60, bad: v.bad / 60, share: v.shares[v.shares.length >> 1] ?? 0, turned: v.turned, moved: v.moved, far: v.far }; };
+// --still: somebody who just stands there. Every attack has to get him, or it is only a dance.
+if (args.includes('--still')) {
+  for (const n of names) { const A = X.makeArena({}), b = body(n), was = new Map(), l = b.attacks.length; A.enter([b]); const f = A.foes[0]; let steps = 0; A.on('up', () => {}); while (steps++ < 60 * 90 && f.turns < l) { const h = A.stage.hero, a = f.attack?.name; h.hp = Math.max(h.hp, 9); const hit = h.state === 'hurt'; A.tick(1 / 60, { x: 0, z: 0 }); if (a && h.state === 'hurt' && !hit) was.set(a, `${f.ct.toFixed(1)} s`); }
+    const miss = b.attacks.filter((a) => !was.has(a.name)); bad += +!!miss.length; console.log(n.padEnd(12), miss.length ? 'LOOK' : 'good', b.attacks.map((a) => `${a.name} ${was.get(a.name) ?? 'NEVER'}`).join(' · ')); }
+  console.log(bad ? `${bad} to look at` : 'all good'); process.exit(bad ? 1 : 0);
+}
 for (let i = 0; i < names.length; i++) {
   const list = two ? [names[i], names[(i + 1) % names.length]] : [names[i]]; let bodies; try { bodies = list.map(body); } catch (e) { console.log(`${list}: BROKEN ${e.stack.split('\n').slice(0, 3).join(' ')}`); bad++; continue; }
   for (const way of ['friend', 'burst']) for (let run = 0; run < runs; run++) {

@@ -9,6 +9,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rubber } from '../../kit/stuff.js';
 import { beam } from '../cobra/shapes.js';
+import { strap, stump, torn } from '../../kit/broken.js';
 const { PI, sin, cos } = Math;
 export const STAND = 1.42, ANKLE = 0.52, HIP = [0.86, -0.22, -0.3], FOOT = [0.98, -0.18], CELL = -0.3, POST = [1.58, 0, CELL], R = 1.58, BARS = [0.42, 1.12, 1.82], NECK = [0, 2.42, -0.28], HEAD = [1.36, 1.2, 1.1], CHIN = 0.14;
 export const BOLT = { up: 0.52, down: 0.02 };
@@ -59,5 +60,10 @@ export function makeModel() {
   const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'plate', 'wall', 'lid', 'floor', 'boot', 'bar'].includes(p.name)), { room: 85 - mine.length, amount: 0.25, bleeds: false })];
   for (const p of parts) if (p.geometry && ['red', 'blue'].includes(p.kind)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.55); }
   void T;
+  // Each gate broke at its hinge pin: a stub below, a stub above, and one rib that would not let go.
+  for (const [k, s] of [['L', 1], ['R', -1]]) stump({ nodes, parts }, { after: 'gate' + k, parent: 'body', at: [s * 1.58, 0, -0.3] }, (b, take) => {
+    b.turned([[0, -0.16], [0.28, -0.16, 1], [0.28, 0.06, 1], [0.17, 0.08], [0.17, 0.34]], 16); torn(b, 0.17, { y: 0.32, high: 0.26, n: 6, wide: 0.4, thick: 0.07, seed: s + 2 }); b.turned([[0.17, 1.78], [0.17, 2.3], [0.28, 2.32, 1], [0.28, 2.5, 1], [0, 2.52]], 16); take('brass', 'hinge stubs');
+    strap(b, s > 0 ? [[1.98, 0.1], [1.92, 0.5], [1.62, 0.86], [1.16, 0.92]] : [[1.98, 0.1], [2.06, 0.48], [1.9, 0.86]], 0.3, 0.13, { tear: 0.12 }); take('steel', 'bent rib');
+  });
   return { nodes, parts, marks, face, core: { node: 'head', at: [0, CHIN + 1.06, D + 0.13], r: 1.2 }, mounts: ['L', 'R'].map((k) => ({ node: 'gate' + k, at: [0, 2.76, 0], r: 0.45 })), sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 2.95, 0], r: 1.3, size: 0.34 } }] };
 }

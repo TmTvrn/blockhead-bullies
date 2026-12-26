@@ -10,6 +10,7 @@ import { player, REEL as REELS } from '../../bullies-v2/reel.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
 import { clock } from '../kit/stuff.js';
 import { TEARS } from '../kit/fight.js';
+import { makeNoise } from '../kit/noise.js';
 import { makeBout } from './fight-mode.js';
 const { sin, cos, tan, min, max, abs, exp, hypot, round, floor, PI } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, weak = matchMedia('(pointer:coarse)').matches, make = (tag, o, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
@@ -20,13 +21,13 @@ const scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1, 0.05, 200)
 const air = (m) => m.transparent && (!m.isMeshPhysicalMaterial || m.polygonOffset || m.blending === T.AdditiveBlending); for (const c of [camera, eye]) c.layers.enable(1);
 async function start() {
   let renderer; try { renderer = new T.WebGLRenderer({ canvas: $('stage'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }); } catch { throw new Error('this browser has 3D graphics (WebGL) switched off.'); }
-  const room = makeRoom(renderer, scene), fx = makeFx(scene, { reduce: calm }), tidy = () => { for (const k in room.raw) (room.raw[k].dispose(), delete room.raw[k]); }, fixed = new Set(scene.children); tidy();
+  const room = makeRoom(renderer, scene), fx = makeFx(scene, { reduce: calm }), tidy = () => { for (const k in room.raw) (room.raw[k].dispose(), delete room.raw[k]); }, fixed = new Set(scene.children), noise = makeNoise().hear(fx); tidy();
   for (const c of CREW) {
     try { const b = c.load ? { ...(await c.load()), id: c.id } : c; if (!b.CARD?.name || !b.REEL || !Object.keys(b.REEL).length) throw new Error('empty CARD or REEL'); if (!crew.has(b.id)) { REELS[b.id] = b.REEL; crew.set(b.id, b); } } catch (e) { broken.set(c.id, e.message); console.info(`${c.id} stays away: ${e.message}`); }
   }
   const ids = [...crew.keys()], view = { yaw: 0.5, pitch: 0.12, zoom: 1, lift: 0, turn: 0, far: 8, y: 1 }, aim = { zoom: 1, lift: 0 };
   let stage = [], want = '', have = '', busy = false, inRow = false, level = asked ?? (weak ? 1 : 3), pixel = 1, frees = [], rest = 0, frames = 0, home = '', spot = 0, roam = 0, W = 1, H = 1, frame = { top: 0, low: 0 }, blasts = 0, attack = 0;
-  const bout = makeBout({ scene, camera, fx, calm, size: () => [W, H], wide: (k) => { aim.zoom = k; aim.lift = 0; }, change(on) { attack = roam = 0; aim.zoom = 1; aim.lift = 0; if (on) tell(false); measure(); } }); let eager = false;
+  const bout = makeBout({ scene, camera, fx, noise, calm, size: () => [W, H], wide: (k) => { aim.zoom = k; aim.lift = 0; }, change(on) { attack = roam = 0; aim.zoom = 1; aim.lift = 0; if (on) tell(false); measure(); } }); let eager = false;
   const emit = fx.emit; fx.emit = (n, o) => { if (n === 'blast') blasts++; emit(n, o); };
 
   // ---- bodies
@@ -43,7 +44,7 @@ async function start() {
     // Props that somebody forgot to give a shadow.
     if (painted) for (const o of rig.own) if (o.material.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true;
     me.root.traverse((o) => { if (o.isMesh && [o.material].flat().every(air)) o.layers.set(1); });
-    me.live ??= {}; b.act = c.makeActing(me); b.wires = fx.wire(me); if (painted) me.paint.shared.uFine.value = LEVELS[level].fine; b.act.pose(state); b.size = sizeOf(b); return b;
+    me.live ??= {}; b.act = c.makeActing(me); b.wires = fx.wire(me); noise.watch(b); if (painted) me.paint.shared.uFine.value = LEVELS[level].fine; b.act.pose(state); b.size = sizeOf(b); return b;
   }
   // [half width, height, camera distance]: his CARD's, but never less than he measures at rest. `calm` keeps the rest alone, for the line-up and the small pictures.
   function sizeOf(b) {
@@ -52,7 +53,7 @@ async function start() {
   }
   // Everything of his leaves the graphics card. His two paints wait in `frees` until the next one wears the same programs, else they would be compiled again.
   function free(b) {
-    b.wires.free(); const own = new Set(), pics = new Set(); b.me.root.removeFromParent();
+    noise.forget(b); b.wires.free(); const own = new Set(), pics = new Set(); b.me.root.removeFromParent();
     b.me.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); for (const m of [o.material ?? []].flat()) own.add(m); if (o.customDepthMaterial) own.add(o.customDepthMaterial); });
     for (const m of own) { if (Object.values(PLAIN).includes(m)) continue; for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)]) if (v?.isTexture) pics.add(v); b.painted ? frees.push(m) : m.dispose(); }
     for (const t of pics) t.renderTarget ? t.renderTarget.dispose() : t.dispose(); b.me.maps?.dispose(); b.me.damage?.texture.renderTarget?.dispose();
@@ -108,7 +109,7 @@ async function start() {
   for (const id of ids) { const c = make('canvas', { width: PIC, height: PIC }), t = make('button', { className: 'tile', title: crew.get(id).CARD.name, onclick: () => show(id) }, c, make('span', { textContent: crew.get(id).CARD.name })); t.dataset.id = id; $('strip').append(t); }
   for (const [n, label_, css] of [['studio', 'Gray studio', '#a3a2a1'], ['sunset', 'Sunset', '#f08a4c'], ['neon', 'Neon', 'linear-gradient(120deg,#ff3c8e,#2f8dff)']]) { const i = make('i'); i.style.background = css; $('rooms').append(make('button', { ariaLabel: label_, title: label_, onclick: () => paintRoom(n) }, i)); $('rooms').lastChild.dataset.room = n; }
   const paintRoom = (n) => { room.set(n); tidy(); for (const b of $('rooms').children) b.setAttribute('aria-pressed', b.dataset.room === n); document.documentElement.style.background = '#' + scene.background.getHexString(); };
-  $('prev').onclick = () => move(-1); $('next').onclick = () => move(1); $('line').onclick = toggle; $('fight').onclick = $('leave').onclick = fight; $('dark').onclick = () => dark(!scene.overrideMaterial); $('tell').onclick = () => tell($('more').hidden);
+  $('prev').onclick = () => move(-1); $('next').onclick = () => move(1); $('line').onclick = toggle; $('fight').onclick = $('leave').onclick = fight; $('dark').onclick = () => dark(!scene.overrideMaterial); $('noise').onclick = () => $('noise').setAttribute('aria-pressed', noise.toggle()); $('tell').onclick = () => tell($('more').hidden);
   for (const o of [$('strip'), $('clips')]) o.addEventListener('wheel', (e) => { if (abs(e.deltaY) > abs(e.deltaX)) o.scrollLeft += e.deltaY; }, { passive: true });
 
   // ---- small pictures: one at a time, in quiet moments, only for the tiles in sight
@@ -176,7 +177,7 @@ async function start() {
     if (attack > 0 && (attack -= dt) <= 0 && stage[0]) play(Object.keys(stage[0].c.REEL)[0]);
     try { bout.tick(dt); } catch (e) { lose(stage[0].id, e); bout.stop(); }
     for (const b of [...stage]) try { tick(b, dt); } catch (e) { lose(b.id, e); bout.stop(); stage = stage.filter((x) => x !== b); b.tag?.remove(); free(b); say(`${b.c.CARD.name} fell apart.`, true); }
-    look(dt); follow(stage[0]); bout.after(dt); fx.tick(dt, camera); mark(); document.body.classList.toggle('near', aim.zoom < 0.72);
+    look(dt); follow(stage[0]); bout.after(dt); noise.tick(dt, camera, view.far); fx.tick(dt, camera); mark(); document.body.classList.toggle('near', aim.zoom < 0.72);
   }
 
   // ---- fingers, mouse, keys
@@ -200,13 +201,13 @@ async function start() {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key, n = '1234567890'.indexOf(k), on = document.activeElement?.closest?.('button');
     if (k === 'f') { if (!e.repeat) fight(); } else if (bout.on && k === 'Escape') bout.stop(); else if (bout.on && ((k === ' ' && !on) || n >= 0)) void 0;
     else if (k === 'ArrowRight' || k === 'ArrowLeft') { const d = k === 'ArrowRight' ? 1 : -1; if (e.shiftKey || bout.on) view.yaw += d * 0.25; else move(d); } else if (k === 'ArrowUp' || k === '+' || k === '=') zoom(0.85, H / 2 - (frame.low - frame.top) / 2); else if (k === 'ArrowDown' || k === '-') zoom(1.18, H / 2); else if (k === 'Home' || k === 'End') { if (!inRow) show(ids.at(k === 'Home' ? 0 : -1)); }
-    else if (k === ' ' && !on) $('clips').firstChild.click(); else if (n >= 0 && $('clips').children[n]) $('clips').children[n].click(); else if (k === 'l') toggle(); else if (k === 's' && inRow) $('dark').click(); else if (k === 'Escape') { if (inRow) toggle(); else tell(false); } else return; e.preventDefault(); touched();
+    else if (k === ' ' && !on) $('clips').firstChild.click(); else if (n >= 0 && $('clips').children[n]) $('clips').children[n].click(); else if (k === 'l') toggle(); else if (k === 'm') { if (!e.repeat) $('noise').click(); } else if (k === 's' && inRow) $('dark').click(); else if (k === 'Escape') { if (inRow) toggle(); else tell(false); } else return; e.preventDefault(); touched();
   });
   addEventListener('resize', () => { const n = per(); resize(); if (isRow(want) && per() !== n) show(`row:${floor(spot / per())}`, true); }); addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== want && crew.has(n)) show(n); });
   el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); say('The graphics card let go. Starting again…'); setTimeout(() => location.reload(), 600); });
 
   const memory = () => { const { geometries, textures } = renderer.info.memory; return { geometries, textures, programs: renderer.info.programs.length, bodies: stage.length }; };
-  window.go = { T, bout, fight, renderer, scene, camera, room, fx, view, aim, ids, broken, memory, show, play, step, draw, zoom, next, toggle, dark, settle, paintRoom, get stage() { return stage; }, get want() { return want; }, get level() { return level; }, info: renderer.info,
+  window.go = { T, bout, noise, fight, renderer, scene, camera, room, fx, view, aim, ids, broken, memory, show, play, step, draw, zoom, next, toggle, dark, settle, paintRoom, get stage() { return stage; }, get want() { return want; }, get level() { return level; }, info: renderer.info,
     run(s, each) { for (let i = 0; i < s * 60; i++) { each?.(i / 60); step(1 / 60); } }, shot() { step(0); draw(); return el.toDataURL('image/png'); },
     // Both ways, blow by blow: disarmed until he gives up, he helps; again, on the face until he bursts, and again. Everything must be where it was.
     async brawl(id) {

@@ -36,7 +36,7 @@ export const TEARS = true;
 export const FIRST = {
   saw: { mounts: ['L', 'R'].map((n, i) => ({ node: 'wrist' + n, tool: 'blade' + n, at: [i ? -0.8 : 0.8, 0, 0], r: 0.75 })), core: { node: 'neck', at: [0, 1.1, 1.06], r: 1.2, half: [1.1, 1.1] } },
   bomb: { mounts: [{ node: 'fuse0', at: [0, 0.15, 0], r: 0.6 }], core: { node: 'petal0', at: [0, 0.95, 0.45], r: 1.35, half: [1.28, 1.26] } },
-  walker: { mounts: ['L', 'R'].map((n, i) => ({ node: 'rack' + n, at: [i ? -1.1 : 1.1, 0, -0.1], r: 1.1 })), core: { node: 'head', at: [0, 1.92, 1.82], r: 1.8, half: [1.71, 1.8] } },
+  walker: { mounts: ['L', 'R'].map((n, i) => ({ node: 'rack' + n, at: [i ? -1.6 : 1.6, 0, -0.1], r: 1.1 })), core: { node: 'head', at: [0, 1.92, 1.82], r: 1.8, half: [1.71, 1.8] } },
 };
 const read = (o, p) => { if (Array.isArray(p)) { o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; } else { o[0] = p.x; o[1] = p.y; o[2] = p.z; } return o; };
 

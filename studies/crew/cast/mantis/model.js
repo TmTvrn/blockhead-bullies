@@ -9,6 +9,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cable, facing, strands, stump, torn } from '../../kit/broken.js';
 const { sin, cos, max, min, sqrt, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Bottom of the block when he stands; its height; shoulders in the block's frame; arm bones; hips; leg bones; ankle; tip of a blade.
 export const MID = 2.75, HIGH = 3.6, ARM = [1.9, 2.0, 0.1], UP = 1.5, FORE = 1.55, HIP = [0.72, -0.42], THIGH = 1.25, SHIN = 1.25, ANKLE = 0.5, TIP = [0, 2.72, 1.62];
@@ -19,6 +20,11 @@ export function makeModel() {
   body(b, nodes, parts, take); both.forEach((s, i) => { arm(b, nodes, parts, take, s, i); leg(b, nodes, parts, take, s, i); });
   const face = makeFace('bomb', { node: 'body', size: 1.98, y: 2.28, z: 1.2 }); parts.push(...face.parts);
   melon(nodes, parts); const scars = marks(nodes, parts); rub(parts);
+  // The wrist without its blade: a torn cuff and the cable that used to pull.
+  for (const [i, s] of [[0, 1], [1, -1]]) stump({ nodes, parts }, { after: 'blade' + i, parent: 'farm' + i, at: [0, -1.5, 0], turn: facing([0.1 * s, -1, 0.1], [0, 0, 1]) }, (b, take) => {
+    b.turned([[0.2, -0.2], [0.3, -0.18, 1], [0.3, 0, 1], [0.2, 0.02]], 14); torn(b, 0.28, { y: -0.03, high: 0.34, n: 7, wide: 0.8, thick: 0.05, seed: i + 4 }); take('brass', 'torn cuff');
+    const l = [[0, -0.05, 0], [0.02, 0.34, 0.02], [s * 0.12, 0.6, 0.1], [s * 0.36, 0.74, 0.16]]; cable(b, l, 0.07); take('blue', 'cable'); strands(b, l, 0.07); take('steel', 'strands');
+  });
   return { nodes, parts, face, marks: scars, core: { node: 'body', at: [0, 2.28, 1.2], r: 1.05 }, mounts: [0, 1].map((i) => ({ node: 'blade' + i, at: [0, 0, 0], r: 0.45 })),
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.3, 0], r: 1.5, size: 0.4 } }] };
 }

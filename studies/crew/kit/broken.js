@@ -43,6 +43,11 @@ export function spring(b, { r = 0.17, high = 0.8, turns = 5, wire = 0.035, lean 
   const n = turns * 8, l = []; for (let i = 0; i <= n; i++) { const u = i / n, a = u * turns * PI * 2, k = lean * u * u * 1.6; l.push([cos(a) * r + sin(k) * high * u * 0.7, y + high * u * cos(k * 0.7) - cos(a) * r * sin(k) * 0.8, sin(a) * r]); }
   b.hose(l, wire, 6, { steps: n });
 }
+// One link of a chain, long along y, middle at `m`. `open` 0..1: how far its lower end has been pulled apart.
+export function chainLink(b, m, r = 0.16, long = 0.12, wire = 0.05, open = 0) {
+  const l = [], n = 14; for (let i = 0; i <= n; i++) { const a = -PI / 2 + open * 0.9 + (i / n) * (PI * 2 - open * 1.1), k = open && i < 3 ? (3 - i) * 0.09 * open : 0; l.push([cos(a) * r + k, sin(a) * r + (sin(a) > 0 ? long : -long), k * 0.6]); }
+  if (!open) l[n] = l[0].slice(); b.hose(l.map((p) => V(...p).applyMatrix4(m).toArray()), wire, 7, { steps: 20 });
+}
 // A flat bar of sheet metal, bent where you say: points [y, z] of its middle line from the foot to the free end. The free end is torn.
 export function strap(b, line, w = 0.3, t = 0.06, { x = 0, tear = 0.12 } = {}) {
   const N = line.map((_, i) => { const a = line[Math.max(0, i - 1)], c = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l]; });
