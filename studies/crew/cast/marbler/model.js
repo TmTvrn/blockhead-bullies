@@ -132,7 +132,7 @@ export function makeModel() {
     b.turned([[0.2, 0.38], [0.26, 0.4, 1], [0.26, 0.5, 1], [0.18, 0.55, 1], [0, 0.56]], 14, { at: at(X(0), 1.4, 0, 0, 0, -s * PI / 2) }); b.turned([[0, 0.5], [0.36, 0.52, 1], [0.4, 0.56, 1], [0.4, 0.68, 1], [0.34, 0.72]].map(([r, y, e]) => [r, y, e]).reverse().map(([r, y, e]) => [r, -y, e]), 14, { at: at(X(0), ANKLE[1], 0, 0, 0, -s * PI / 2) }); add(G, 'brass', 'tread caps', { axis: [[0, 1.4, 0], [1, 0, 0]] });
     for (const z of [-0.36, 0.36]) fix(bolt, G, [X(0.44), 0.68, z], { out: [s, 0, 0], r: 0.1, gap: false });
     [1.12, -1.12].forEach((z, i) => { const w = `wheel${n}${i}`; W[w] = [X(0), 0.6, z]; node(w, G, { shade: G }); const M = at(X(0), 0.6, z, 0, 0, -s * PI / 2); b.turned([[0.4, -0.42], [0.4, 0.44, 1], [0.37, 0.47, 1], [0.3, 0.47, 1], [0.27, 0.36], [0.18, 0.38], [0.17, 0.5, 1], [0.13, 0.53, 1], [0, 0.53]], 16, { at: M }); for (let j = 0; j < 5; j++) { const a = (j / 5) * 2 * PI; b.box(0, 0.4, 0.225, 0.11, 0.12, 0.16, { at: M.clone().multiply(at(0, 0, 0, 0, a, 0)), bevel: 0 }); } add(w, 'red', 'wheel'); });
-    const t = new Tread({ wheels: WH, width: 0.92, link: 0.4, thick: 0.14 }); t.mesh.geometry.rotateX(PI); belts[n] = t; // lugs outwards: he stands on them
+    const t = new Tread({ wheels: WH, width: 0.92, link: 0.4, thick: 0.14 }); belts[n] = t; // lugs outwards: he stands on them
      own(G, t.mesh, 'belt');
     // Leg: a thick blue shank stands on the bearing of the tread and slides in a blue sleeve that hangs in the hip. Stretched, it shows a hand of steel.
     const A = 'slide' + n, B = 'shank' + n; node(A, 'all', { at: [s * HIP[0], HIP[1], 0] }); node(B, 'all', { at: [s * ANKLE[0], ANKLE[1], 0] });

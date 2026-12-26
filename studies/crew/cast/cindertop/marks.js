@@ -1,6 +1,6 @@
 // What happened to him: he falls over at the end of every dance, and always on the same side of the skirt. The face never touched the floor.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set(['gasket', 'mount', 'door gap', 'core', 'hip collar', 'gland', 'bearing collar', 'cuff', 'sole', 'ankle ball', 'shaft', 'little one', 'little hands and feet', 'little eyes', 'face plate', 'blade', 'point', 'blade pin', 'buckle', 'hook', 'eye', 'stud', 'key flange', 'key', 'key stem']);
+const KEPT = new Set(['gasket', 'mount', 'door gap', 'core', 'gland', 'bearing collar', 'sole', 'ankle ball', 'shaft', 'little one', 'little face', 'little feet', 'little hand', 'little eyes', 'point hole', 'hip pins', 'ankle pin', 'spring', 'hinges and latch', 'hip block', 'hip lugs', 'face plate', 'blade', 'point', 'blade pin', 'buckle', 'hook', 'eye', 'stud', 'key flange', 'key', 'key stem']);
 export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c)), R = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
   const mine = [

@@ -37,9 +37,10 @@ export function boots(J, P, lean) {
   for (const [i, s, side] of [[0, -1, 'R'], [1, 1, 'L']]) {
     const boot = J['boot' + side], leg = J['leg' + side], lx = s * (HIP[0] + P['x' + i]), lz = P['z' + i]; q.setFromAxisAngle(UP, P.fy + s * P['w' + i]).multiply(Q(P['p' + i])); let low = 9; for (const p of soles) low = min(low, v.copy(p).applyQuaternion(q).y);
     boot.quaternion.copy(q); boot.position.set((P.fx ?? P.x) + lx * c + lz * n, max(0, P['y' + i]) - low, (P.fz ?? P.z) - lx * n + lz * c);
-    B.set(s * HIP[0] * c, HIP[1], -s * HIP[0] * n).applyQuaternion(lean).add(J.body.position); if (P.hang > 0) { v.copy(B).setY(B.y - 0.86).setX(B.x + lz * n).setZ(B.z + lz * c); boot.position.lerp(v, P.hang); boot.position.y = max(boot.position.y, -low); }
-    A.set(0, ANKLE, 0).applyQuaternion(boot.quaternion).add(boot.position); D.subVectors(B, A); const far = D.length(); if (far > ROD - 0.08 && P.sit < 1) { w.copy(D).multiplyScalar(((far - ROD + 0.08) / far) * (1 - P.sit)); boot.position.add(w); A.add(w); D.subVectors(B, A); }
+    B.set(s * HIP[0] * c, HIP[1], -s * HIP[0] * n).applyQuaternion(lean).add(J.body.position); if (P.hang > 0) { v.copy(B).setY(B.y - 1.6).setX(B.x + lz * n).setZ(B.z + lz * c); boot.position.lerp(v, P.hang); boot.position.y = max(boot.position.y, -low); }
+    A.set(0, ANKLE, 0).applyQuaternion(boot.quaternion).add(boot.position); D.subVectors(B, A); const far = D.length(); if (far > 1.2 && P.sit < 1) { w.copy(D).multiplyScalar(((far - 1.2) / far) * (1 - P.sit)); boot.position.add(w); A.add(w); D.subVectors(B, A); }
     D.y = mix(max(D.y, 0.06 + 0.7 * Math.hypot(D.x, D.z)), D.y, P.sit); leg.position.copy(A); leg.quaternion.setFromUnitVectors(UP, D.lengthSq() > 1e-6 ? D.normalize() : v.copy(UP));
+    const rod = J['thigh' + side]; rod.quaternion.copy(leg.quaternion); rod.position.copy(A).addScaledVector(D, max(0.06, B.distanceTo(A) - ROD + 0.12));
   }
 }
 // Every piece flies from where it is now, turns, bounces and lies on the floor. pieces: { joint: [vx, vy, vz, turns] }
@@ -49,7 +50,7 @@ export function burst(J, pieces, age, hull) {
     const p = V(), r = Q(), s = V(); done[i].decompose(p, r, s); let y = p.y, sp = vy, turned = 0; for (let left = age; left > 0; left -= 1 / 60) { const h = min(left, 1 / 60); sp -= 28 * h; y += sp * h; if (y < 0.3) { y = 0.3; sp = sp < -3 ? -0.34 * sp : 0; } if (sp !== 0) turned += h; }
     const far = (1 - exp(-age * 2)) / 1.15, k = turn * turned; const spun = n === 'ring' ? Q(0.12 * k, k * 3, 0.05 * k) : Q(k, 0.5 * k * (i % 2 ? 1 : -1), 0.7 * k * (i % 3 ? 1 : -1)); r.premultiply(spun);
     // Everything comes to rest on its flat side; the face looks up.
-    const k2 = soft((age - 0.45) / 0.45); if (k2 > 0) { const d = (n === 'ring' || n === 'lid' || n.startsWith('boot') ? V(0, 1, 0) : n.startsWith('leg') ? V(1, 0, 0) : V(0, 0, 1)).applyQuaternion(r); if (d.y < 0 && n !== 'plate') d.negate(); r.premultiply(Q().slerp(new T.Quaternion().setFromUnitVectors(d, UP), k2)); }
+    const k2 = soft((age - 0.45) / 0.45); if (k2 > 0) { const d = (n === 'ring' || n === 'race' || n === 'lid' || n.startsWith('boot') ? V(0, 1, 0) : n.startsWith('leg') || n.startsWith('thigh') ? V(1, 0, 0) : V(0, 0, 1)).applyQuaternion(r); if (d.y < 0 && n !== 'plate') d.negate(); r.premultiply(Q().slerp(new T.Quaternion().setFromUnitVectors(d, UP), k2)); }
     p.set(p.x + vx * far, y, p.z + vz * far); p.y = max(sp === 0 ? 0 : p.y, -lowest(hull(n), r)); if (sp === 0) p.y = -lowest(hull(n), r);
     const j = J[n]; j.parent.updateWorldMatrix(true, false); M.multiplyMatrices(inv, j.parent.matrixWorld).invert().multiply(M2.compose(p, r, one)).decompose(j.position, j.quaternion, s); j.updateWorldMatrix(false, true);
   });
