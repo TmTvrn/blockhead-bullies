@@ -2,7 +2,7 @@
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 // The caps slam at every shot, the toes and knees kick what is left. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
-  cap: 1.05, collar: 0.98, crankcase: (x, y, z) => (y > 1.9 ? 1.02 : z > 1 ? 0.95 : 0.87), 'toe cap': 1.06, boot: (x, y, z) => (z > 0.6 ? 1.0 : 0.8), 'knee cap': 1.08,
+  cap: 0.88, collar: 0.92, crankcase: (x, y, z) => (y > 1.9 ? 1.02 : z > 1 ? 0.95 : 0.87), 'toe cap': 1.06, boot: (x, y, z) => (z > 0.6 ? 1.0 : 0.8), 'knee cap': 1.08,
   exhaust: (x, y) => (y > 0.55 ? 1.04 : 0.82), shoe: 0.86, thigh: 0.8, shin: 0.84, 'face plate': 0.9,
 };
 export function rub(parts) {

@@ -41,7 +41,7 @@ export const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limi
 export function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (Math.abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (Math.abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 // The outermost corners of the meshes of a joint in 160 directions: enough to lay it on a floor exactly.
 export function hulls(J, skip = () => false) { const kept = {}; return (n) => (kept[n] ??= (() => { const pts = new Set(), c = V(), all = []; for (const o of J[n].children) if (o.isMesh && !skip(o)) { o.updateMatrix(); const A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone()); } for (let k = 0; k < 160; k++) { const y = 1 - (2 * k + 1) / 160, r = Math.sqrt(1 - y * y), g = k * 2.39996; c.set(r * cos(g), y, r * sin(g)); let best = null, most = -1e9; for (const p of all) { const d = p.dot(c); if (d > most) { most = d; best = p; } } if (best) pts.add(best); } return [...pts]; })()); }

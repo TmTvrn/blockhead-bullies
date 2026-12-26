@@ -31,7 +31,7 @@ header{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));left:v
 #card h1{margin:0;font-size:clamp(26px,3.2vw,40px);line-height:1.08;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
 #card p{margin:0;max-width:46em;text-wrap:balance}
 #count{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;min-height:18px}
-#tell{margin-right:auto}
+#tell,#leave{margin-right:auto}
 #more{position:fixed;z-index:2;top:calc(62px + env(safe-area-inset-top));left:var(--gap);margin:0;max-width:min(24em,calc(100vw - 2*var(--gap)));display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;text-align:left;font-size:14px;padding:12px 16px;border-radius:16px;background:#17161bf0}
 #more[hidden],.row #more{display:none}#more dt{font-weight:750;color:#ffcf4a}#more dd{margin:0}
 .scroll{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;pointer-events:auto;scrollbar-width:none;padding:3px var(--gap)}
@@ -55,29 +55,39 @@ header{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));left:v
 #busy.sad::before{display:none!important}
 @keyframes turn{to{transform:rotate(1turn)}}
 body:not(.ready) :is(header,.arrow,#panel){visibility:hidden}
-body:not(.row) .rowonly,.row .soloonly{display:none}
+body:not(.row) .rowonly,.row .soloonly,body:not(.fight) .fightonly,.fight .calmonly{display:none!important}
+#moves{display:flex;justify-content:center;gap:0;min-width:0}#moves #clips{flex:0 1 auto;min-width:0}
+#fight,#bout .main{background:#ffcf4a;color:#17161b;pointer-events:auto}#fight{flex:none;align-self:center;margin-left:var(--gap)}#fight:hover,#bout .main:hover{background:#ffdd7d}
+#bout{display:grid;justify-items:center;gap:8px;padding:0 var(--gap) 10px}#bout p{margin:0;min-height:21px;text-align:center;text-wrap:balance}#choice{display:flex;gap:10px;min-height:44px}
+.fight #stage{cursor:crosshair}.fight #card h1{pointer-events:none}
+#rings{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#rings i{position:absolute;left:0;top:0;border-radius:50%;border:3px solid #ffdf80;box-shadow:0 0 12px 2px #ffcf4a99,inset 0 0 10px #ffcf4a66;opacity:0;scale:1.5;transition:opacity .45s,scale .5s cubic-bezier(.2,.8,.3,1)}
+#rings i.on{opacity:.9;scale:1}
 @media (min-width:900px) and (pointer:fine){#clips .pill{font-size:14px;padding:0 13px}#clips{gap:6px}}
-@media (max-width:640px){.arrow{width:52px;height:52px;top:calc(100% - var(--panel,240px) + 12px);margin:0}#prev{left:10px}#next{right:10px}#card{padding-inline:68px;min-height:88px;align-content:start}#card p{font-size:14px}.tile,.tile canvas{width:72px}.tile canvas{height:72px}.tile span{font-size:11px}#panel{gap:8px}#names button{font-size:12px}}
+@media (max-width:640px){.arrow{width:52px;height:52px;top:calc(100% - var(--panel,240px) + 12px);margin:0}#prev{left:10px}#next{right:10px}#card{padding-inline:68px;min-height:88px;align-content:start}.fight #card{min-height:0}#moves #clips{padding-inline-start:14px}#card p{font-size:14px}.tile,.tile canvas{width:72px}.tile canvas{height:72px}.tile span{font-size:11px}#panel{gap:8px}#names button{font-size:12px}}
 @media (max-width:380px){.pill{padding:0 11px}}
 @media (max-height:520px){#panel{gap:4px}#card p,#count{display:none}#card h1{font-size:20px}.tile,.tile canvas{width:68px}.tile canvas{height:40px;object-fit:cover}.tile span{font-size:11px}}
-@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important}#busy::before{animation-duration:3s!important}button:active{transform:none}}
+@media (prefers-reduced-motion:reduce){#rings i{scale:1}*,*::before{transition:none!important}#busy::before{animation-duration:3s!important}button:active{transform:none}}
 </style>
 <canvas id="stage" tabindex="-1" aria-label="The bully. Drag to turn him, pinch or scroll to come closer."></canvas>
 <div id="shade"></div>
+<div id="rings" class="fightonly" aria-hidden="true"></div>
 <div id="names" class="rowonly"></div>
 <div id="busy" role="status">Opening the room…</div>
 <header>
-<button class="pill soloonly" id="tell" aria-expanded="false" aria-controls="more">Tactics</button>
+<button class="pill fightonly" id="leave">Stop fight</button>
+<button class="pill soloonly calmonly" id="tell" aria-expanded="false" aria-controls="more">Tactics</button>
 <button class="pill rowonly" id="dark" aria-pressed="false">Silhouettes</button>
 <button class="pill" id="line" aria-pressed="false">Line-up</button>
 <div id="rooms" role="group" aria-label="Room"></div>
 </header>
-<dl id="more" class="soloonly" hidden></dl>
-<button class="arrow" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
-<button class="arrow" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+<dl id="more" class="soloonly calmonly" hidden></dl>
+<button class="arrow calmonly" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+<button class="arrow calmonly" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
 <div id="panel">
-<div id="card"><div id="count"></div><h1 id="name"></h1><p id="says"></p></div>
-<div id="clips" class="scroll" role="group" aria-label="What he can do"></div>
-<nav id="strip" class="scroll" aria-label="All bullies"></nav>
+<div id="card"><div id="count" class="calmonly"></div><h1 id="name"></h1><p id="says" class="calmonly"></p></div>
+<div id="bout" class="fightonly"><p id="tip" role="status"></p><div id="choice"></div></div>
+<div id="moves" class="calmonly"><button class="pill soloonly" id="fight" title="Fight him (F)">Fight</button><div id="clips" class="scroll" role="group" aria-label="What he can do"></div></div>
+<nav id="strip" class="scroll calmonly" aria-label="All bullies"></nav>
 </div>
 <script>/*CODE*/</script>

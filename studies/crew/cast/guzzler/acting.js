@@ -9,13 +9,14 @@ import { ARM, C, CORNERS, FIN, SHOULDER, STUB, TIP, TIPS } from './model.js';
 import { V, mix, spring, run, reach, stand, flight, slide, inAll, putInAll, pieces } from './tools.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, PI: pi } = Math, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
+const BELLYUP = 1.0; // how long the empty glutton lies on his back
 const LEAVE = 0.1, AIR = 1.15; // his lamp leaves the maw so long after the burp began and is in the air so long
 const STEP = 0.86, SPEED = 2.3, BELLY = 0.42, UP = V(0, 1, 0), SOLE = 0.015;
 
 export const CARD = { name: 'Guzzler', line: 'A bottomless glutton who would swallow the room, and once swallowed his own lamp.', weapon: 'Lures you with his lamp, sucks everything into his maw, then burps it all back out', tool: 'Prop his maw open with the big bolt; knock the brass latches at the corners of his mouth and both rims of his hatch fall off', helps: 'His lamp lights the dark way and the little ones ride in his clean, empty maw', size: [1.75, 3.2, 12.5] };
 const ACT = (what, s, o) => [['act', s, { extra: { act: what }, ...o }]];
 export const REEL = {
-  'Gulp!': [['notice', 0.6], ['wind', 3.4], ['strike', 0.95], ['recover', 2.2]],
+  'Gulp!': [['notice', 0.6], ['wind', 3.4], ['strike', 0.95], ['recover', 2.2 + BELLYUP]],
   'Big bite': [['wind', 0.9, { mode: 'bite' }], ['strike', 0.45, { mode: 'bite' }], ['recover', 1.9, { mode: 'bite' }]],
   'Walk': [['idle', STEP * 4, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.2]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.6]], 'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2.4, { hit: 1 }]],
   'Disarmed': ACT('disarmed', 5.6), 'Surrender': ACT('surrender', 4), 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
@@ -89,9 +90,11 @@ export function makeActing(me) {
   }
   // The plates rattle home, the lamp comes back in three flickers. One more little one gets out. He looks round: that was not him.
   function settle(t, p, F, calm) {
-    const s = p * 2.2, clack = LEAVE + AIR - 0.95, land = beat(s, clack, clack + 0.05, clack + 0.07, clack + 0.24), burpAt = beat(s, 1.18, 1.25, 1.3, 1.5), pant = (1 - sm(0.6, 1.1, s)) * abs(sin(s * 7)); P.blow = 1 + p; P.blowT = 0.95 + s; P.z = -0.75 * (1 - sm(0, 0.5, s)) + 0; fins({ z: 0.15 * (1 - sm(0.5, 0.8, s)), y: (d) => 0.25 * beat(s, 0.5, 0.6, 0.65, 0.8) });
+    const raw = p * (2.2 + BELLYUP), s = raw < 1.0 ? raw : max(1.0, raw - BELLYUP), over = ease((raw - 0.42) / 0.3) * (1 - ease((raw - 0.92 - BELLYUP) / 0.22)), clack = LEAVE + AIR - 0.95, land = beat(s, clack, clack + 0.05, clack + 0.07, clack + 0.24), burpAt = beat(s, 1.18, 1.25, 1.3, 1.5), pant = (1 - sm(0.6, 1.1, s)) * abs(sin(s * 7)); P.blow = 1 + s / 2.2; P.blowT = 0.95 + s; P.z = -0.75 * (1 - sm(0, 0.5, s)) + 0; fins({ z: 0.15 * (1 - sm(0.5, 0.8, s)), y: (d) => 0.25 * beat(s, 0.5, 0.6, 0.65, 0.8) });
     P.dn = 0.28 * pant * calm + 0.3 * burpAt; P.up = 0.05 * pant + 0.1 * burpAt; P.swell = 0.1 + 0.2 * pant * 0.5 + 0.35 * beat(s, 0.95, 1.16, 1.18, 1.28); P.steam = 0.6 * (1 - sm(0, 0.7, s)); P.swz = 0; P.toss = P.blowT - LEAVE; P.lit = s < clack ? 1.2 : s < 0.5 ? 0.04 : s < 0.55 ? 0.6 : s < 0.7 ? 0.04 : s < 0.78 ? 0.7 : s < 0.9 ? 0.06 : s < 1.0 ? 0.8 : s < 1.06 ? 0.2 : 0.75; P.rx = 0.07 * pant - 0.1 * burpAt + 0.1 * land; P.dn += 0.16 * land; P.sink = land;
     F.mood = s < 0.7 ? 'dazed' : s < 1.16 ? 'stun' : s < 1.42 ? 'shock' : 'smug'; F.look = s > 1.42 ? sin((s - 1.42) * 9) * 0.9 : 0; F.up = s > 1.42 ? 0.7 : s < clack ? 1 : 0; if (s < clack) F.mood = 'shock'; else if (s < clack + 0.3) F.mood = 'stun'; P.steam += 0.5 * burpAt;
+    // Nothing left in him. The burp has pushed him over backwards: maw open and empty, fins in the air, stars. That is where you get at him.
+    if (over > 0) { const q = 0.5 + 0.5 * sin(raw * 9); P.rx = mix(P.rx, -0.47 + 0.02 * q, over); P.y += 0.1 * over; P.z -= 0.5 * over; P.up = mix(P.up, 0.42, over); P.dn = mix(P.dn, 0.8 + 0.12 * q * calm, over); P.level = mix(P.level, 0.02, over); P.swx = 0.7 * cos(raw * 5) * over; P.swz = 0.7 * sin(raw * 5) * over; P.dizzy = over; P.lit = mix(P.lit, 0.3, over); fins({ y: (d) => (0.95 + 0.16 * sin(raw * 11 + d)) * over, x: (d) => d * 0.35 * over, z: -0.3 * over }); if (over > 0.5) { F.mood = 'dazed'; F.look = cos(raw * 5); F.up = -sin(raw * 5); } }
   }
 
   // The bite: he rears on his tail, throws himself forward and bites the floor. Then he is stuck in it.
@@ -140,7 +143,9 @@ export function makeActing(me) {
 
   // Three small stories, eight seconds: he takes his lamp for a snack, twice; then a hiccup, and it was not him.
   function fidget(t, F, calm) {
-    const a = now(t, 8, 3.0, 1.0), h = now(t, 8, 2.2, 5.1);
+    const a = now(t, 8, 3.0, 1.0), h = now(t, 8, 2.2, 5.1), k = now(t, 8, 1.5, 7.35);
+    if (k >= 0) { // Somebody he swallowed knocks from inside: knock, knock. He looks down. Knock! He swallows once more, and it is quiet.
+      const s = k * 1.5, kn = beat(s, 0.12, 0.16, 0.17, 0.27) + beat(s, 0.32, 0.36, 0.37, 0.47) + 1.5 * beat(s, 0.8, 0.84, 0.86, 0.98), gulp = beat(s, 1.08, 1.2, 1.24, 1.42), eye = sm(0.4, 0.5, s) * (1 - sm(1.2, 1.4, s)); P.swell += 0.5 * kn - 0.05 * gulp; P.ripple = 1.1 * kn; P.y += 0.1 * kn * calm; P.rz += 0.035 * kn * calm; P.z += 0.05 * kn; P.dn += 0.05 * kn + 0.2 * gulp; P.up += 0.08 * gulp; P.rx += 0.05 * eye - 0.1 * gulp; F.up = -0.9 * eye; F.mood = kn > 0.4 ? 'stun' : gulp > 0.3 ? 'grit' : eye > 0.4 ? 'sniff' : 'smug'; return; }
     if (a >= 0) {
       const s = a * 3, eye = sm(0.05, 0.25, s) * (1 - sm(2.5, 2.8, s)), g1 = beat(s, 0.85, 1.0, 1.02, 1.1), g2 = beat(s, 1.45, 1.62, 1.64, 1.74), leap = g1 + 1.2 * g2, away = sm(1.0, 1.08, s) * (1 - sm(1.25, 1.45, s)) + sm(1.62, 1.7, s) * (1 - sm(1.95, 2.3, s)), sulk = beat(s, 2.0, 2.2, 2.6, 2.95);
       F.up = eye; F.look = 0.75 * eye * (1 - sulk); P.rx = (-0.13 * eye - 0.22 * leap) * calm + 0.16 * sulk; P.y = 0.5 * leap * calm; P.ry = 0.14 * eye * (1 - sulk); P.up = 0.36 * leap; P.dn = 0.75 * leap; P.arm = -0.34 * away + 0.25 * sulk; P.swz = 0.6 * away * sin(s * 11); P.lit = 0.8 + 0.3 * eye; fins({ y: 0.35 * leap * 0 }); F.mood = sulk > 0.3 ? 'sleepy' : leap > 0.1 ? 'manic' : s < 0.85 ? 'smug' : away > 0.3 ? 'shock' : 'grit';

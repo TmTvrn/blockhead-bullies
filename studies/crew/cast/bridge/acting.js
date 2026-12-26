@@ -17,7 +17,7 @@ export const REEL = {
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
 };
 const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // rings out after a blow, u in seconds
 // Falls like a plank: slow at first, then all at once, and two small jumps. 0..1, u in seconds, T = until it lands.
 const drop = (u, T0 = 0.2, hop = 0.045) => (u <= 0 ? 0 : u < T0 ? (u / T0) ** 2.4 : 1 - hop * abs(sin((u - T0) * 17)) * exp(-7 * (u - T0)));
@@ -89,7 +89,7 @@ export function makeActing(me) {
   // ---- he gives up: the doorman shuts his own door.
   function surrender(p, u, t, calm) {
     P.offL = P.offR = St.extra?.bare ? 999 : 99; const shut = ease(u / 0.16), peek = 0.36 * ease((u - 1.55) / 0.35) - 0.3 * beat(u, 2.3, 2.36, 2.46, 2.75), steps = [3.05, 3.3, 3.55, 3.8].reduce((s, a) => s + 0.16 * ease((u - a) / 0.09), 0), fear = beat(u, 0.24, 0.3, 0.66, 0.78) + beat(u, 1.0, 1.06, 1.36, 1.46) + 0.8 * beat(u, 2.34, 2.4, 2.56, 2.7), low = ease((u - 3.0) / 0.9);
-    P.gate = max(0, shut - peek - steps - 0.03 * (1 + sin((t - 0.04) * 62)) * fear * shut * calm); P.br = 0.02 * sin(t * 62) * fear * shut * calm; P.by = -0.06 * shut + 0.04 * low; P.bp = 0.06 * shut - 0.04 * (peek > 0.2 ? 1 : 0) + 0.05 * low; P.shake = 1.1 * fear * shut * calm; P.brow = 1; P.up = 0.25 * (1 - low); P.look = 0.7 * sin((u - 1.6) * 5) * span(u, 1.85, 2.3, 0.1); P.z = -0.35 * shut * (1 - low); P.treadL = P.treadR = P.z; P.mood = u < 0.1 ? 'shock' : u < 1.5 ? 'stun' : u < 3.2 ? 'shock' : 'sniff'; P.key = 0; void p; void t;
+    P.gate = max(0, shut - peek - steps - 0.03 * (1 + sin((t - 0.04) * 62)) * fear * shut * calm); P.gate += 0.15 * beat(u, 4.08, 4.14, 4.17, 4.32); /* clack: it slips down a little once more */ P.br = 0.02 * sin(t * 62) * fear * shut * calm; P.by = -0.06 * shut + 0.04 * low; P.bp = 0.06 * shut - 0.04 * (peek > 0.2 ? 1 : 0) + 0.05 * low; P.shake = 1.1 * fear * shut * calm; P.brow = 1; P.up = 0.25 * (1 - low); P.look = 0.7 * sin((u - 1.6) * 5) * span(u, 1.85, 2.3, 0.1); P.z = -0.35 * shut * (1 - low); P.treadL = P.treadR = P.z; P.mood = u < 0.1 ? 'shock' : u < 1.5 ? 'stun' : u < 3.2 ? 'shock' : 'sniff'; P.key = 0; void p; void t;
   }
   // ---- later. Please; mind the step. The cart stops halfway. He looks away; nobody has seen him lift that plank a little, twice. There it goes.
   function helps(p, u, t, calm) {

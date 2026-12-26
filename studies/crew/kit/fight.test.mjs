@@ -174,6 +174,11 @@ test('tough: he plays `disarmed` only until it would drop the next tool', () => 
   const tough = (i, o) => { const f = meet({ falls, ...o }); f.punch(i); return f.punch(i).find((e) => e.type === 'tough'); };
   assert.deepEqual(tough(0), { type: 'tough', time: 1.5, play: 'disarmed', until: falls[1] }); assert.deepEqual(tough(1), { type: 'tough', time: 1.5, play: 'gasp', until: 1.5 }); assert.deepEqual(tough(0, { falls: undefined }), { type: 'tough', time: 1.5, play: 'disarmed', until: 1.5 });
 });
+test('a tool that carries another takes it along', () => {
+  const m = tiny(); m.mounts[0].tool = ['hammerL', 'hammerR']; const falls = Object.assign([0, 1], { by: { hammerL: 1, hammerR: 0 } });
+  const a = meet({ falls }, m); a.punch(0); assert.equal(types(a.punch(0)), 'mount toolOff surrender cancel release');
+  const b = meet({ falls }, m); b.punch(1); const l = b.punch(1); assert.equal(types(l), 'mount toolOff tough'); assert.deepEqual([l[2].play, l[2].until], ['disarmed', 1]); b.punch(0); assert.equal(types(b.punch(0)), 'mount toolOff surrender cancel release');
+});
 test('toolOff: nothing comes out of a lost tool, until reset', () => {
   const { rig, scene } = meet(), said = [], fx = { emit: (n, o) => said.push(n) }, live = { spin: [1, 1], smoke: 1, dizzy: 1 }; Object.assign(rig, { fx, live, sockets: [{ fx: 'swish', node: 'hammerL', live: 'spin', i: 0 }, { fx: 'swish', node: 'hammerR', live: 'spin', i: 1 }, { fx: 'steam', node: 'springL', live: 'smoke' }, { fx: 'stars', node: 'head', live: 'dizzy' }] }); rig.joints.armL.userData.follows = 'hammerL';
   const b = makeBurst(rig, { floor: 0 }); b.toolOff('hammerL'); for (const n of ['hammerL', 'springL', 'armL', 'hammerR', 'body']) rig.fx.emit(n, { on: rig.joints[n] }); rig.fx.emit('free'); assert.deepEqual(said, ['hammerR', 'body', 'free']);
