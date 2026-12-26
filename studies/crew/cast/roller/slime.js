@@ -34,28 +34,28 @@ export function sponge() {
 const TR = 60; // points of both wheels' tracks
 export function road() {
   const u = { uRect: { value: new T.Vector4(0, 0, 1.5, 0) }, uWave: { value: new T.Vector4(0, 0, 0, 0) }, uFlaw: { value: new T.Vector4(0, 0, 0, 0) }, uSplat: { value: new T.Vector4(0, 0, 0, 0) }, uTr: { value: Array.from({ length: TR }, () => new T.Vector4()) }, uOn: { value: 0 }, uDab: { value: new T.Vector4(0, 0, 0, 0) }, uDry: { value: 0 } };
-  const m = new T.MeshPhysicalMaterial({ color: GREEN, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.4 });
+  const m = new T.MeshPhysicalMaterial({ color: GREEN, roughness: 0.6, specularIntensity: 0.25, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, envMapIntensity: 0.4 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vR;uniform vec4 uRect,uWave,uFlaw,uSplat,uDab;uniform vec4 uTr[${TR}];uniform float uOn,uDry;float gH;
 float h2(vec2 p){p=fract(p*vec2(.3183,.3678)+.13);p*=17.;return fract(p.x*p.y*(p.x+p.y)*3.1);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
-float blob(vec2 p,vec3 c,float k){if(c.z<=.001)return 0.;vec2 q=p-c.xy;float a=atan(q.y,q.x),r=c.z*(1.+k*(.22*sin(a*5.+c.x)+.16*sin(a*9.+1.7)+.1*sin(a*13.)));return smoothstep(0.,.14,r-length(q));}
+float blob(vec2 p,vec3 c,float k){if(c.z<=.001)return 0.;vec2 q=p-c.xy;float a=atan(q.y,q.x),r=c.z*(1.+k*(.22*sin(a*5.+c.x)+.16*sin(a*9.+1.7)+.1*sin(a*13.)));float e=clamp((r-length(q))/.2,0.,1.);return sqrt(max(0.,1.-(1.-e)*(1.-e)));}
 float paintH(vec2 p){
   // The strip. uRect: z from, z to, half its width, how much of it is there. uWave: how crooked, where the wave stands, how far the ends fade.
-  float c=uWave.x*(sin((p.y-uWave.y)*uWave.w)+.35*sin((p.y-uWave.y)*uWave.w*2.+1.)),hw=uRect.z*(1.+uWave.x*.14*sin((p.y-uWave.y)*uWave.w+2.));float d=min(hw-abs(p.x-c)+.015*(n2(p*9.)-.5),min(p.y-uRect.x,uRect.y-p.y)+.07*(n2(vec2(p.x*5.,2.))-.5)-.02);
-  float h=smoothstep(0.,.13,d)*(1.+.22*smoothstep(.22,.1,d))*uRect.w;h+=.05*(n2(vec2(p.x*7.,p.y*.7))-.5)*h;
+  float c=uWave.x*(sin((p.y-uWave.y)*uWave.w)+.35*sin((p.y-uWave.y)*uWave.w*2.+1.)),hw=uRect.z*(1.+uWave.x*.14*sin((p.y-uWave.y)*uWave.w+2.));vec2 qd=vec2(hw-abs(p.x-c),min(p.y-uRect.x,uRect.y-p.y)-.02);float d=min(qd.x,qd.y);if(max(qd.x,qd.y)<.42)d=.42-length(.42-qd);
+  float rd=clamp(d/.24,0.,1.);float h=sqrt(max(0.,1.-(1.-rd)*(1.-rd)))*(1.+.3*smoothstep(.55,.2,d))*uRect.w;h+=.07*(n2(vec2(p.x*5.,p.y*.6))-.5)*h;
   if(uFlaw.z>.0){float q=length(p-uFlaw.xy);h*=smoothstep(uFlaw.z*.72,uFlaw.z,q);h+=.35*smoothstep(.09,.0,abs(q-uFlaw.z-.05))*uFlaw.w;}
   h=max(h,blob(p,uDab.xyz,.25)*uDab.w);
   if(uOn>.5){
     for(int w=0;w<2;w++){float b=9.,along=0.,side=0.;for(int i=0;i<${TR / 2 - 1};i++){vec4 A=uTr[w*${TR / 2}+i],B=uTr[w*${TR / 2}+i+1];if(B.w<.5)break;vec2 e=B.xy-A.xy,q=p-A.xy;float L=max(dot(e,e),1e-5),k=clamp(dot(q,e)/L,0.,1.);float s=length(q-e*k);if(s<b){b=s;along=mix(A.z,B.z,k);side=q.x*e.y-q.y*e.x;}}
-      float in_=smoothstep(.47,.40,b),lug=smoothstep(-.25,.25,sin(along*9.+(side>0.?0.:3.14))),on=step(.12,h);float ridge=smoothstep(.13,.02,abs(b-.52))*on;
+      float in_=smoothstep(.50,.36,b),lug=smoothstep(.15,.03,length(max(abs(vec2(mod(along+(side>0.?0.:.349),.698)-.349,b-.23))-vec2(.07,.09),0.))),on=step(.12,h);float ridge=smoothstep(.13,.02,abs(b-.52))*on;
       h=mix(h+ridge*.75,mix(lug*.30*smoothstep(7.5,2.,along),.10+.20*lug,on),in_);}
   }
   h=max(h,blob(p,uSplat.xyz,.55)*uSplat.w*1.15);
   return h-uDry*1.5*(.6+.8*n2(p*1.3));}`)
-      .replace('#include <map_fragment>', `#include <map_fragment>\ngH=paintH(vR);if(gH<.02)discard;{float k=smoothstep(.0,.55,gH);diffuseColor.rgb=mix(vec3(.02,.095,.001),vec3(.05,.27,.002),k)*(.92+.16*n2(vR*1.7));diffuseColor.a=smoothstep(.02,.14,gH)*(1.-smoothstep(uWave.z-1.8,uWave.z,abs(vR.y)));}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.55;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{vec3 v=-vViewPosition,X=dFdx(v),Y=dFdy(v),a=cross(Y,normal),b=cross(normal,X);float D=dot(X,a);vec3 g=sign(D)*(dFdx(gH)*a+dFdy(gH)*b);normal=normalize(abs(D)*normal-.09*g);}');
+      .replace('#include <map_fragment>', `#include <map_fragment>\ngH=paintH(vR);if(gH<.01)discard;{float k=smoothstep(.0,.8,gH);diffuseColor.rgb=mix(vec3(.018,.10,.001),vec3(.052,.27,.001),k)*(.9+.2*n2(vR*1.7));diffuseColor.a=smoothstep(.01,.34,gH)*(1.-smoothstep(uWave.z-1.8,uWave.z,abs(vR.y)));}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.25;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{const float e=.03;float a=paintH(vR+vec2(e,0.))-gH,b=paintH(vR+vec2(0.,e))-gH;vec3 nw=normalize(vec3(-a*.2/e,1.,-b*.2/e));normal=normalize((viewMatrix*vec4(nw,0.)).xyz);\nfloat wv=n2(vR*vec2(2.6,1.1)+3.);totalEmissiveRadiance+=vec3(.55,.85,.3)*(.75*smoothstep(.86,.97,dot(nw,normalize(vec3(.55,.75,.45))))+.22*smoothstep(.74,.8,wv)*smoothstep(.8,1.,gH))*diffuseColor.a;}');
   };
   m.customProgramCacheKey = () => 'roller-road';
   const g = new T.PlaneGeometry(9.6, 15.6); g.rotateX(-PI / 2); g.translate(0, 0, 0.4); const mesh = new T.Mesh(g, m); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false;
@@ -63,8 +63,8 @@ float paintH(vec2 p){
   return { mesh, u, tracks(list) { u.uOn.value = list ? 1 : 0; if (list) list.forEach((l, w) => { for (let i = 0; i < TR / 2; i++) { const p = l[i]; u.uTr.value[(w * TR) / 2 + i].set(p?.[0] ?? 0, p?.[1] ?? 0, p?.[2] ?? 0, p ? 1 : 0); } }); }, points: TR / 2 };
 }
 
-export function drops(n = 44) {
-  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 2), goo({ color: GREEN, glow: 0.1 }), n), M = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false; let i = 0;
-  // Blobs whose middle is near the floor lie flat on it.
-  return { mesh, clear() { i = 0; }, put(x, y, z, r, long = 1) { if (i >= n || r < 0.004) return; const f = min(1, max(0.22, y / r)); y = max(y, r * 0.22); const w = 1 / Math.sqrt(long); mesh.setMatrixAt(i++, M.compose(p.set(x, max(y, r * f * 0.98 * (f < 1 ? 1 : 0)), z), q, s.set((r * w) / Math.sqrt(f), r * long * f, (r * w) / Math.sqrt(f)))); }, done() { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = true; } };
+export function drops(n = 98) {
+  const mesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), goo({ color: GREEN, glow: 0.1 }), n), M = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(); mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = false; let i = 0; const up = new T.Vector3(0, 1, 0), d = new T.Vector3();
+  // `vel`: which way it flies, it is drawn out along that. Blobs whose middle is near the floor lie flat on it.
+  return { mesh, clear() { i = 0; }, put(x, y, z, r, long = 1, vx = 0, vy = 1, vz = 0) { if (i >= n || r < 0.004) return; const f = min(1, max(0.22, y / r)); y = max(y, r * 0.22); const w = 1 / Math.sqrt(long); f < 1 ? q.identity() : q.setFromUnitVectors(up, d.set(vx, vy, vz).normalize()); mesh.setMatrixAt(i++, M.compose(p.set(x, max(y, r * f * 0.98 * (f < 1 ? 1 : 0)), z), q, s.set((r * w) / Math.sqrt(f), r * long * f, (r * w) / Math.sqrt(f)))); }, done() { mesh.count = i; mesh.visible = i > 0; mesh.instanceMatrix.needsUpdate = true; } };
 }

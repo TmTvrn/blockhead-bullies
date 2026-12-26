@@ -1,6 +1,6 @@
 // What happened to him: he falls over his own plunger. Hood and chin know every floor in the valley.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set(['mount', 'hatch seat', 'chin beam', 'hip block', 'tail clamp', 'waist', 'cuff', 'little one', 'little hat and feet', 'little eyes', 'well', 'face plate', 'boot', 'tail bracket']);
+const KEPT = new Set(['mount', 'hatch seat', 'chin beam', 'hip block', 'tail jaw', 'tail ball', 'swivel', 'seam', 'waist', 'cuff', 'little one', 'little hat and feet', 'little eyes', 'well', 'face plate', 'boot', 'tail bracket']);
 export function marks(nodes, parts) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, a, b, w, power, c), Z = 1.56, mine = [
     // Face plate: two corners, a hair cut on the brow, half a ring from the lip of his own plunger, rust under a screw.
@@ -10,7 +10,7 @@ export function marks(nodes, parts) {
     // Cheeks: one long graze from a door frame he did not see while looking behind him.
     m('scrape', 'head', [1.42, 1.1, 0.95], [1.42, 1.0, 0.1], 0.09, 0.9), m('cut', 'head', [1.42, 0.8, 0.7], [1.42, 0.7, 0.1], 0.015, 0.8), m('crush', 'head', [-1.42, 0.8, -0.2], null, 0.16, 0.8), m('drip', 'head', [-1.42, 1.5, 0.8], [-1.42, 1.1, 0.8], 0.03, 0.6),
     // Where the tail taps him on the back of the head and hits the hatch.
-    m('dent', 'head', [0.15, 0.7, -1.36], null, 0.16, 0.7), m('knock', 'tip', [-0.3, 0.72, 0.2], [0.3, 0.72, 0.2], 0.12, 0.9),
+    m('dent', 'head', [0.15, 0.7, -1.36], null, 0.16, 0.7), m('knock', 'tip', [-0.3, 0.6, 0.18], [0.3, 0.6, 0.18], 0.12, 0.9),
     m('scrape', 'body', [0.5, 0.3, 0.86], [0.1, 0.45, 0.87], 0.08, 0.7), m('dent', 'body', [-1.08, 0.3, -0.3], null, 0.2, 0.7), m('scuff', 'footL', [0.5, 0.25, -0.2], [0.5, 0.4, 0.3], 0.09, 0.9), m('scrape', 'footR', [-0.5, 0.3, 0.3], [-0.5, 0.45, -0.2], 0.08, 0.8), m('scuff', 'footL', [-0.3, 0.3, 0.98], [0.3, 0.3, 0.98], 0.09, 0.9), m('scuff', 'footR', [-0.3, 0.3, 0.98], [0.3, 0.3, 0.98], 0.09, 0.9),
   ];
   return [...mine, ...wearOf(nodes, parts.filter((p) => !p.mesh && !KEPT.has(p.name)), { room: 80 - mine.length, amount: 0.55 })];
