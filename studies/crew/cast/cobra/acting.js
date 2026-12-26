@@ -9,8 +9,8 @@ import { ARM, BALL, FANG, HEAD, LONG, N, PAD, PIN, R, STALK, TIP } from './model
 import { coil, frames, hold, pace, stair, wind, S, STAIR } from './spine.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, UP = V(0, 1, 0);
-export const CARD = { name: 'Count Cobra', line: 'An elegant hypnotist who takes himself very seriously and is his own best customer.', weapon: 'His hood frames wring two sponges; the slime shoots out of his fangs in two arcs.', tool: 'Knock off the brass cups of his fangs when they swing forward to spit. Without them he wrings his sponges dry for one drip.', helps: 'Lies down as a spiral stair and slide for everybody small.', size: [1.95, 3.25, 11.5] };
-const TIME = { notice: 0.6, wind: 1.9, strike: 1.5, recover: 2.4, gaze: 7, disarmed: 5.6, surrender: 4.4, helps: 4.2, waves: 4, die: 3, stun: 2.4, laugh: 1.9, panic: 1.8, gasp: 0.8, ouch: 0.6 };
+export const CARD = { name: 'Count Cobra', line: 'An elegant hypnotist who takes himself very seriously and is his own best customer.', weapon: 'His hood frames wring two sponges; the slime shoots out of his fangs in two arcs.', tool: 'Knock off the brass cups of his fangs when they swing forward to spit. Without them he wrings his sponges dry for one drip.', helps: 'Lies down as a spiral stair and slide for everybody small.', pace: 1.45, size: [1.95, 3.25, 11.5] };
+const TIME = { notice: 0.6, wind: 1.9, strike: 1.5, recover: 3.3, gaze: 7, disarmed: 5.6, surrender: 4.4, helps: 4.2, waves: 4, die: 3, stun: 2.4, laugh: 1.9, panic: 1.8, gasp: 0.8, ouch: 0.6 };
 const act = (what, more) => [['act', TIME[what], { extra: { act: what }, ...more }]];
 export const REEL = {
   'Venom!': [['notice', TIME.notice], ['wind', TIME.wind], ['strike', TIME.strike], ['recover', TIME.recover]], 'Look into the ball': act('gaze'), 'Walk': [['idle', 4, { move: 1 }]], 'Fidget': [['idle', 8.4, { calm: true }]],
@@ -75,11 +75,12 @@ export function makeActing(me) {
     P.green = 1; P.len = mix(5.45, 5.4, go); P.hy += mix(0.6, -0.35, go) + 0.16 * kick + 0.1 * end; P.hz += mix(-2.37, 1.25, go) - 0.35 * kick - 0.55 * end; P.sway *= 0.4; P.hx = 0.35 * sin(u * 5) * go * (1 - end); P.hw = 0.05 * sin(u * 5) * go * (1 - end); P.hr = 0; P.hp = mix(-0.18, 0.12, go) - 0.09 * kick + 0.1 * end;
     both('l', 0.02 + 0.12 * go); both('w', 0.2 + 0.25 * go * (1 - end)); both('q', mix(0.31, 0.62, q) + 0.05 * pulse - 0.16 * end); P.turn = mix(2.85, 5.6, q); P.puff = (0.36 - 0.5 * q) + 0.05 * pulse; P.fang = -1.18 - 0.12 * kick + 0.7 * end; P.wet = 1 - 0.92 * ease(u / 1.05); P.jet = u - 0.07; P.cut = u - 1.0; P.shake = 0.45 * go * (1 - end) * calm; P.ty += 0.9; P.dx += 0.6 * sin(t * 24) * (1 - end); P.mood = u < 1.05 ? 'bellow' : 'stun'; P.brow = -1 + 1.4 * end; P.glow = 0.8 * (1 - end); P.pool = ease((u - 0.5) / 0.8); P.rip = 0.18 * go * (1 - end); P.ripAt = t * 2.4;
   }
-  // Beat 5: the sponges creak open again, and a gentleman wipes his fang.
+  // Beat 5: empty. His head drops on its chin and the wet ears lie on the floor. His tail has to see to it: knock, knock. And a gentleman wipes his fang.
   function recover(p, u) {
-    const up = ease(p / 0.45), wipe = span(p, 0.3, 0.86, 0.14), rub = cos(((u - 1.02) / 0.36) * 2 * PI) * span(u, 0.98, 1.78, 0.05), seen = span(u, 1.78, 2.12, 0.08), open = ease((p - 0.05) / 0.4);
-    P.len = mix(5.4, 5.15, up); P.hy += -0.25 * (1 - up); P.hz += 0.6 * (1 - up) + 0.1 * wipe; P.hp = 0.22 * (1 - up) - 0.1 * wipe; P.hw = -0.14 * wipe; P.green = 1 - ease((p - 0.1) / 0.35); P.hr = -0.2 * wipe * (1 - seen) + 0.03 * rub; both('q', mix(0.46, 0.04, open) + 0.12 * ring(u - 0.6, 15, 3.5)); both('w', mix(0.2, -0.62, open)); both('l', mix(0.14, -0.3, open)); P.turn = 5.6 * (1 - ease(p / 0.6)); P.fang = mix(-0.48, 0.1, up) - 0.2 * wipe; P.wet = 0.08 + 0.92 * ease((p - 0.2) / 0.75);
-    P.pool = 1 - 0.9 * ease((p - 0.35) / 0.6); tail(1.62 + 0.35 * seen, 3.3 + 0.25 * rub - 0.1 * seen, 2.2 + 0.5 * seen, wipe, -0.75, 0.25, -0.45); P.mood = p < 0.22 ? 'dazed' : p < 0.4 ? 'idle' : 'smug'; P.look = 0.6 * wipe; P.up = -0.7 * wipe; if (u > 1.78 && u < 2.1) P.mood = 'wink';
+    const up = ease((u - 1.95) / 0.25), down = ease(u / 0.22) * (1 - up), wipe = span(u, 2.2, 3.2, 0.2), rub = cos(((u - 2.4) / 0.26) * 2 * PI) * span(u, 2.3, 2.85, 0.05), seen = span(u, 2.82, 3.1, 0.07), open = ease((u - 1.95) / 0.35), breath = sin((u - 0.3) * 6.5) * down, drop = ring(u - 0.22, 21, 6) * down, KN = [1.35, 1.62, 1.92], knock = KN.reduce((a, k) => a + beat(u, k - 0.1, k, k + 0.015, k + 0.12), 0), hurt = KN.reduce((a, k) => a + ring(u - k, 24, 9), 0), over = ease((u - 0.7) / 0.4) * (1 - ease((u - 2.0) / 0.2));
+    P.len = mix(mix(5.4, 4.3, down), 5.15, up); P.hy = mix(mix(3.9, 1.72, down), 4.15, up) + 0.05 * breath - 0.16 * drop - 0.12 * hurt + 0.35 * beat(u, 1.96, 2.12, 2.14, 2.4); P.hz = mix(mix(0.95, 1.9, down), 0.35, up) + 0.1 * wipe; P.sway *= 1 - down; P.hx *= 1 - down; P.hp = 0.22 * (1 - up) - 0.1 * wipe + 0.05 * breath + 0.1 * hurt; P.hw = -0.14 * wipe; P.green = 1 - ease((u - 0.1) / 0.6); P.hr = mix(-0.2 * wipe * (1 - seen) + 0.03 * rub, 0.1, down);
+    both('q', mix(0.5 - 0.06 * breath, 0.04, open) + 0.12 * ring(u - 2.1, 15, 3.5)); both('w', mix(mix(0.2, 0.42, down), -0.62, open) - 0.12 * drop); both('l', mix(mix(0.14, 0.4, down), -0.3, open)); P.turn = 5.6 * (1 - ease((u - 1.9) / 0.6)); P.fang = mix(mix(-0.48, 0.3, down), 0.1, up) - 0.2 * wipe; P.wet = 0.08 + 0.92 * ease((u - 2.0) / 1.1); tail(2.05 - 0.36 * knock, 4.0 - 0.38 * knock + 0.12 * sin(u * 9), 1.5 + 0.2 * knock, over, -0.75, -0.55, 0.25);
+    P.pool = 1 - 0.9 * ease((p - 0.35) / 0.6); tail(1.62 + 0.35 * seen, 3.3 + 0.25 * rub - 0.1 * seen, 2.2 + 0.5 * seen, wipe, -0.75, 0.25, -0.45); P.mood = u < 1.35 ? 'dazed' : u < 1.98 ? (knock > 0.25 ? 'grit' : 'sleepy') : u < 2.25 ? 'shock' : 'smug'; P.look = 0.6 * wipe; P.up = -0.7 * wipe; if (u > 2.8 && u < 3.1) P.mood = 'wink'; if (down > 0.5) P.up = -0.6 + 1.4 * over;
   }
   // ---- the trick: the golden ball. It works, but on whom?
   function gaze(p, u, t, calm) {
@@ -234,7 +235,7 @@ export function makeActing(me) {
     if (from && from.stair !== P.stair) from = null; const wide = from && from.walk !== P.walk ? 0.8 : k === 'strike' || k === 'ouch' ? 0.05 : 0.2, left = from ? 1 - ease((t - begun) / wide) : 0; if (left > 0) for (const n in P0) if (!KEEP.has(n)) P[n] = mix(P[n], from[n] ?? P[n], left);
     apply();
   }
-  const top = V(), was = V(), vel = V(), acc = V(), root = V(), rootWas = V(); let seen = 0, shone = false, bumped = false;
+  const top = V(), was = V(), vel = V(), acc = V(), root = V(), rootWas = V(); let seen = 0, shone = false, tapped = 0, bumped = false;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1); const size = me.root.scale.x || SCALE; J.head.updateWorldMatrix(true, false); top.setFromMatrixPosition(J.head.matrixWorld).divideScalar(size); top.x -= G1.x.x; top.z -= G1.z.x; acc.set(0, 0, 0);
@@ -242,7 +243,7 @@ export function makeActing(me) {
       root.copy(me.root.position).divideScalar(size); const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt; speed = go > 0.4 && go < 14 ? min(1.3, go / pace(1)) : null; rootWas.copy(root);
       const k = P.calm; run(G1.x, dt, -acc.x * 0.12 * k); run(G1.z, dt, -acc.z * 0.1 * k); run(G1.nod, dt, acc.z * 0.12 * k); run(G1.wing, dt, -acc.z * 0.4 * k + acc.y * 0.12 * k); run(G1.ball, dt, -acc.x * 0.05 * k); run(G1.ballZ, dt, -acc.z * 0.05 * k); run(G1.pad, dt, acc.y * 0.5 * k + (P.turn - lastTurn) * 60); lastTurn = P.turn;
       if (P.burst > 0 && lastBurst <= 0) { me.fx?.emit('chips', { on: me.root, x: 0, y: 2, z: 0, n: 22, speed: 6, dir: [0, 1, 0], colors: ['blue', 'red', 'brass', 'yellow'] }); me.fx?.emit('puff', { on: me.root, x: 0, y: 0.4, z: 0, n: 9, r: 0.35, speed: 2 }); } lastBurst = P.burst;
-      const rubbed = St.phase === 'recover' && St.p * TIME.recover > 1.8; if (rubbed && !shone) me.fx?.emit('clink', { on: J.fangL, at: [0, -0.9, 0.2], r: 0.4 }); shone = rubbed; const thump = P.guest > HOME; if (thump && !bumped) me.fx?.emit('puff', { on: me.guest.parent, at: me.guest.position.toArray(), n: 4, r: 0.18, speed: 1.4 }); bumped = thump;
+      const rubbed = St.phase === 'recover' && St.p * TIME.recover > 2.7; if (rubbed && !shone) me.fx?.emit('clink', { on: J.fangL, at: [0, -0.9, 0.2], r: 0.4 }); shone = rubbed; const taps = St.phase === 'recover' ? [1.35, 1.62, 1.92].filter((k) => St.p * TIME.recover >= k).length : 0; if (taps > tapped) me.fx?.emit('clink', { on: J.all ?? me.root, at: [1.3, 3.4, 1.7], r: 0.5 }); tapped = taps; const thump = P.guest > HOME; if (thump && !bumped) me.fx?.emit('puff', { on: me.guest.parent, at: me.guest.position.toArray(), n: 4, r: 0.18, speed: 1.4 }); bumped = thump;
       const b = floor(((St.time ?? 0) + 0.7) / 3.3); if (b !== winks) { winks = b; if (St.phase === 'idle') me.face?.blink?.(); }
       apply();
     }
