@@ -22,7 +22,8 @@ export function makeModel() {
   for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.86); }
   parts.push(...face.parts);
   return { nodes, parts, face, treads, marks: marks(nodes, parts),
-    mounts: [2, 4].map((k, i) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8, tool: i ? ['blade1', 'blade3', 'blade5'] : six.map((n) => 'cut' + n) })), // one clamp holds the rollers, the other every second petal core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
+    // One clamp holds the rollers, the other every second petal.
+    mounts: [2, 4].map((k, i) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8, tool: i ? ['blade1', 'blade3', 'blade5'] : six.map((n) => 'cut' + n) })), core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
     sockets: [
       { fx: 'swish', node: 'wheel', live: 'spin', o: { r: 4.7, r0: 3.3, teeth: 6, thick: 0.8, axis: [0, 0, 1], at: [0, 0, 0.3], ghost: 0 } },
       { fx: 'grind', node: 'hub', live: 'grind', o: { at: [0, -RIM, 0.2], dir: [-1, 0.35, 0.3], speed: 8 } },

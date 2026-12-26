@@ -4,7 +4,7 @@ import { ease } from '../../../../game/src/core/math.js';
 import { makeActing as original } from '../../../bullies-v2/bomb/acting.js';
 import { REEL as OLD } from '../../../bullies-v2/reel.js';
 import { ANKLE, HIP, LEG, MID, PETALS } from './model.js';
-import { euler, extend, hulls, lowest, matrixOf, place, way } from '../../kit/first.js';
+import { euler, extend, hulls, lowest, matrixOf, place, shiver, way } from '../../kit/first.js';
 const { PI, abs, cos, exp, max, min, sin } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const T_OFF = 7.2, act = (what, time) => [['act', time, { extra: { act: what } }]];
 // Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was. In all other clips nothing of him goes under it.
@@ -67,8 +67,8 @@ export function makeActing(me) {
 
   // ---- no hands, no cloak, but he is round. In come the boots; he rolls onto his own face. It is dark and safe in there. After a while he rolls back an inch.
   function surrender(t, p, S) {
-    const s = p * 4, calm = S.reduce ? 0.35 : 1; quiet(); const DOWN = 1.66, tuck = way(s, [[0.05, 0], [0.4, 1], [3.05, 1], [3.6, 0]]), roll = way(s, [[0.3, 0], [0.9, 1.06], [1.1, 1], [1.75, 1], [2.05, 0.55], [2.4, 0.5], [2.56, 1.02], [2.72, 1], [2.85, 1], [3.5, 0], [3.65, -0.03], [3.8, 0]]), lie = way(s, [[0.2, 0], [0.42, 1], [3.3, 1], [3.65, 0]]), back = way(s, [[0, 0], [0.4, -1.7], [2.85, -1.7], [3.55, 0]]), hopUp = pulse(s, 0.03, 0.16, 0.2), rx = DOWN * roll, quake = lie * calm * 0.012 * sin(t * 67) * (s > 1.9 && s < 2.45 ? 0.2 : 1), meek = ease((s - 3.5) / 0.4);
-    stand({ rx: rx - 0.05 * (1 - lie) + 0.06 * meek, rz: quake, ry: 0.5 * quake, y: 0.5 * hopUp - 0.18 * meek, z: back + 1.95 * rx, bz: back + 1.95 * rx, tuck, roll: lie, lid: 0, boots: [[0, 0.5 * hopUp], [0, 0.5 * hopUp]] }); light(0, 0); fuseLies(); starLies();
+    const s = p * 4, calm = S.reduce ? 0.35 : 1; quiet(); const DOWN = 1.66, tuck = way(s, [[0.05, 0], [0.4, 1], [3.05, 1], [3.6, 0]]), roll = way(s, [[0.3, 0], [0.9, 1.06], [1.1, 1], [1.75, 1], [2.05, 0.55], [2.4, 0.5], [2.56, 1.02], [2.72, 1], [2.85, 1], [3.5, 0], [3.65, -0.03], [3.8, 0]]), lie = way(s, [[0.2, 0], [0.42, 1], [3.3, 1], [3.65, 0]]), back = way(s, [[0, 0], [0.4, -1.7], [2.85, -1.7], [3.55, 0]]), hopUp = pulse(s, 0.03, 0.16, 0.2), rx = DOWN * roll, BOUTS = [[0.88, 1.24], [1.38, 1.76, 1.25], [2.58, 2.9, 1.3], [3.0, 3.2, 0.5]], fear = (late) => calm * shiver(s - late, BOUTS), quake = 0.024 * fear(0), breath = lie * calm * 0.03 * (pulse(s, 1.2, 0.08, 0.14) + pulse(s, 1.74, 0.08, 0.16) + pulse(s, 2.88, 0.06, 0.1)), meek = ease((s - 3.5) / 0.4);
+    stand({ rx: rx - 0.05 * (1 - lie) + 0.06 * meek, rz: quake, ry: 0.6 * quake, y: 0.5 * hopUp - 0.18 * meek + breath, z: back + 1.95 * rx, bz: back + 1.95 * rx, key: 0.16 * fear(0.05) + 0.5 * breath, tuck, roll: lie, lid: 0, boots: [[0, 0.5 * hopUp], [0, 0.5 * hopUp]] }); light(0, 0); fuseLies(); starLies();
     if (s < 0.3) look('shock', 0, 0, { brow: 1 }); else if (s < 1.85) look('stun'); else if (s < 2.45) look('shock', way(s, [[2.05, 0], [2.15, 0.7], [2.28, -0.7], [2.4, 0]]), 1, { brow: 1, k: 0.7 }); else if (s < 2.95) look('stun'); else look('shock', 0, way(s, [[3, 1], [3.6, 0.35]]), { brow: 1, k: 0.9 });
   }
 

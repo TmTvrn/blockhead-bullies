@@ -36,7 +36,7 @@ function play() {
   stand(); const first = px(); stand(); const again = px(), noise = diff(first, again); shot('1 as he stands');
   const burst = makeBurst(me, { floor: 0, seed: 7 }), fight = makeFight({ id: name, joints: me.joints, mounts, core }), at = V(), tick = (s, pose = true) => { for (let i = 0; i < Math.round(s * 60); i++) { state.flash = Math.max(0, state.flash - 7 / 60); if (pose) go.run(1 / 60); else fx.tick(1 / 60, go.camera); fight.tick(1 / 60); burst.tick(1 / 60); } };
   const act = (o) => Object.assign(state, { p: 0, mode: '', move: 0, extra: {} }, o), over = (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { state.p = i / n; tick(1 / 60); f?.(i / n); } };
-  for (const l of fight.lost) say(`mount or face on a joint that does not exist: ${l}`);
+  if (!core) say('no core: his face cannot be hit'); for (const l of fight.lost) say(`mount or face on a joint that does not exist: ${l}`);
   let sorry = false; const find = (r) => clips.find((c) => r.test(c));
   for (let i = 0; i < mounts.length; i++) {
     const m = mounts[i], tool = m.tool ?? m.node; let list = []; for (let n = 0; n < 4 && !list.some((e) => e.type === 'toolOff' || e.type === 'loose'); n++) { scene.updateMatrixWorld(true); fight.where(i, at); list = fight.hit({ point: at.clone(), dir: [0, 0, -1], fresh: true }); state.flash = 1; if (n === 0 && i === 0) { act({ phase: 'ouch' }); over(0.12); shot('2 the first blow'); } if (!list.some((e) => e.type === 'mount')) { say(`mount ${i} (${m.node}): a blow on its middle counts as ${list[0].type} ${list[0].why ?? ''}`); break; } }
