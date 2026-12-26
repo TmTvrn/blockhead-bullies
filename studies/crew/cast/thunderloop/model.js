@@ -120,5 +120,5 @@ export function makeModel() {
 
   const scars = marks(nodes, parts), keep = { red: 0.55, blue: 0.5, yellow: 0.65, steel: 0.6 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array; for (let i = 0; i < E.length; i++) E[i] *= keep[p.kind]; }
   for (const p of parts) if (['mud', 'cars'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, car, kid, marks: scars, mounts: [{ node: 'hub', at: [0, -PIN, 1.3], r: 0.5 }], core: { node: 'hub', at: [0, 0, Z], r: 1.1 }, sockets: [{ fx: 'stars', node: 'star', live: 'dizzy', o: { at: [0, 0, 0], r: 1.35, size: 0.32 } }] };
+  return { nodes, parts, face, car, kid, marks: scars, mounts: [{ node: 'hub', at: [0, -PIN, 1.3], r: 0.5, tool: 'cap' }], core: { node: 'hub', at: [0, 0, Z], r: 1.1 }, sockets: [{ fx: 'stars', node: 'star', live: 'dizzy', o: { at: [0, 0, 0], r: 1.35, size: 0.32 } }] };
 }

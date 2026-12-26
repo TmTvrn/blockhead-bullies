@@ -216,6 +216,6 @@ export function makeModel() {
   // The marks have found his corners; along the long edges the paint may stay on.
   for (const p of parts) if (!p.mesh && ['red', 'blue', 'yellow'].includes(p.kind)) { const E = p.geometry.attributes.edge; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * (p.kind === 'red' ? 0.74 : 0.8)); }
   return { nodes, parts, face: look, deck: local('yoke', SEAT.toArray()), tip: { L: W.tipL, R: W.tipR },
-    mounts: SIDE.map(([, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.6 })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.25 },
+    mounts: SIDE.map(([n, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.6, tool: 'horn' + n })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.25 },
     marks: placed, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.1, 1.2], r: 1.9, size: 0.42, n: 5 } }] };
 }

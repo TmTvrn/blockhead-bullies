@@ -2,7 +2,7 @@
 // Drawn standing at rest in his own space (soles on y = 0, facing +z, mouth shut) and moved into the space of its joint by `add`.
 //
 // Joints: all > body (an empty frame at the hips) > upper (the brick with the face) and lower (the jaw), both turning on the ONE hinge line H.
-//   upper > roof (cap that rides up on the pressure) > lid (pop valve); denture (gum with the three upper teeth, comes off in one piece); key; cylL/cylR > rodL/rodR.
+//   upper > roof (cap that rides up on the pressure); denture (gum with the three upper teeth, comes off in one piece); key; cylL/cylR > rodL/rodR.
 //   body > capL, capR (brass hinge caps with their half of the axle: the mounts). lower > baby.
 //   all > snack (the bent bolt he always chews), crumb, thighL.., shinL.., footL... The hips sit on the brick: acting reaches from there to the boots.
 import * as T from 'three';
@@ -20,14 +20,14 @@ export const FRONT = 1.55, RIM = 1.95, ROOF = 5.08; // front of the brick, upper
 const side = at(0, 0, 0, 0, -PI / 2, 0), flat = at(0, 0, 0, -PI / 2, 0, 0); // plates drawn in [z, y] with x = -depth; plates drawn in [x, -z] lying down
 
 export function makeModel() {
-  const W = { all: [0, 0, 0], body: BODY, lower: H, upper: H, denture: [0, 1.8, 1.2], roof: [0, 4.78, -0.1], lid: [0, ROOF + 0.24, -1.1], capL: [2.08, H[1], H[2]], capR: [-2.08, H[1], H[2]], baby: [0, 2.36, 1.3], snack: MOUTH, crumb: [1.5, 3.1, 2.0] };
+  const W = { all: [0, 0, 0], body: BODY, lower: H, upper: H, denture: [0, 1.8, 1.2], roof: [0, 4.78, -0.1], capL: [2.08, H[1], H[2]], capR: [-2.08, H[1], H[2]], baby: [0, 2.36, 1.3], snack: MOUTH, crumb: [1.5, 3.1, 2.0] };
   const nodes = [], parts = [], b = new Board();
   const node = (name, parent, shade = name) => { const w = W[name], p = W[parent] ?? [0, 0, 0]; nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade }); };
   const local = (name, p) => p.map((v, i) => v - W[name][i]);
   const add = (name, kind, label = kind, o = {}) => { const p = b.take(name, kind, label, o.axis ? { ...o, axis: [local(name, o.axis[0]), o.axis[1]] } : o); p.geometry.translate(...W[name].map((v) => -v)); parts.push(p); return p; };
   const own = (name, mesh, label) => { mesh.name = label; parts.push({ node: name, mesh, name: label }); return mesh; };
   const fix = (make, name, p, o) => parts.push(...make(name, { at: local(name, p), ...o }));
-  node('all'); node('body', 'all'); node('upper', 'body'); node('lower', 'body'); node('capL', 'body'); node('capR', 'body'); node('denture', 'upper'); node('roof', 'upper'); node('lid', 'roof'); node('baby', 'lower'); node('snack', 'all'); node('crumb', 'all');
+  node('all'); node('body', 'all'); node('upper', 'body'); node('lower', 'body'); node('capL', 'body'); node('capR', 'body'); node('denture', 'upper'); node('roof', 'upper'); node('baby', 'lower'); node('snack', 'all'); node('crumb', 'all');
   // Solid between two outlines from above, [x, z] at height y each.
   const slab = (lines, o) => b.block(lines.flatMap(([l, y]) => l.map(([x, z]) => [x, y, z])), o);
   const cut = (w, z0, z1, c, back = c) => [[-w, z0 + back], [-w + back, z0], [w - back, z0], [w, z0 + back], [w, z1 - c], [w - c, z1], [-w + c, z1], [-w, z1 - c]];
@@ -45,9 +45,6 @@ export function makeModel() {
 
   // ---- the cap on top: steam lifts it off its black neck like the lid of a pot
   slab([[cut(1.7, -1.85, FRONT, 0.24), 4.79], [cut(1.7, -1.85, FRONT, 0.24), 4.98], [cut(1.58, -1.72, FRONT - 0.12, 0.22), ROOF]], { bevel: 0.04, band: 0.09 }); add('roof', 'red', 'roof cap');
-  const [vx, , vz] = W.lid, V0 = { at: at(vx, 0, vz) }, up = { axis: [[vx, 0, vz], [0, 1, 0]] };
-  b.turned([[0.44, ROOF - 0.03], [0.44, ROOF + 0.05, 1], [0.4, ROOF + 0.09, 1], [0.27, ROOF + 0.1], [0.27, ROOF + 0.22, 1], [0.2, ROOF + 0.24, 1], [0.18, ROOF + 0.12]], 20, V0); add('roof', 'brass', 'valve', up); b.turned([[0.19, ROOF + 0.13], [0, ROOF + 0.13]], 16, V0); add('roof', 'dark', 'valve mouth');
-  b.turned([[0.07, -0.3], [0.07, 0], [0.28, 0.0], [0.33, 0.04, 1], [0.33, 0.15, 1], [0.27, 0.21, 1], [0.13, 0.24], [0.13, 0.32, 1], [0.09, 0.36, 1], [0, 0.36]], 20, { at: at(vx, ROOF + 0.245, vz) }); add('lid', 'brass', 'valve lid', up);
 
   // His teeth are cared for: clean light steel, dark only where they grow out of the gum, honed edges.
   const teeth = (name, y0, up, h, label) => { const p = b.take(name, 'steel', label), g = p.geometry, P = g.attributes.position, E = g.attributes.edge, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const u = max(0, min(1, ((P.getY(i) - y0) * up) / h)), k = 0.3 + 0.56 * min(1, u / 0.25) + 0.16 * u * u, e = E.getX(i) * min(1, 0.25 + u * 3); C[i * 3] = k + (1 - k) * e; C[i * 3 + 1] = k * 0.99 + (1 - k) * e; C[i * 3 + 2] = k * 0.985 + (1 - k) * e; } g.setAttribute('color', new T.BufferAttribute(C, 3)); g.translate(...W[name].map((v) => -v)); const m = new T.Mesh(g, toothSteel()); m.castShadow = m.receiveShadow = true; return own(name, m, label); };
@@ -143,7 +140,7 @@ export function makeModel() {
   return { nodes, parts, face, W, ring, lights: { throat, cracks }, marks: worn,
     mounts: [{ node: 'capL', at: [0.2, 0, 0], r: 0.55 }, { node: 'capR', at: [-0.2, 0, 0], r: 0.55 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.08 },
     sockets: [
-      { fx: 'steam', node: 'roof', live: 'valve', o: { at: local('roof', [vx, W.lid[1] + 0.1, vz]), dir: [-0.3, 1, -0.15], r: 0.24 } },
+      ...[1, -1].map((s) => ({ fx: 'steam', node: 'upper', live: 'valve', o: { at: local('upper', [s * 1.66, ROOF - 0.12, -0.5]), dir: [s, 0.8, -0.1], r: 0.2 } })),
       ...[1, -1].map((s) => ({ fx: 'steam', node: 'upper', live: 'side', o: { at: local('upper', [s * 1.85, 2.0, 1.2]), dir: [s, 0.2, 0.25], r: 0.26 } })),
       { fx: 'stars', node: 'upper', live: 'dizzy', o: { at: local('upper', [0, 6.0, 0.2]), r: 1.6, size: 0.4 } },
     ] };

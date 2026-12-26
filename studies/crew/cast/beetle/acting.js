@@ -12,7 +12,7 @@ const { exp, floor, sqrt, hypot, round } = Math, V = (x = 0, y = 0, z = 0) => ne
 const TOUCH = -0.195, WALK = 1.2 * U, PACE = 1.45, STAND = 0.6, G = 34; // horns closed until the tips meet; walking speed; steps a second; how long a foot stands; gravity of toys
 export const CARD = { name: 'Bonzo', line: 'A grand champion of the ring who bows first, charges second and thinks last.', weapon: 'He spreads his horns, scrapes the floor with them, charges and flips you over his back.', tool: 'Punch the brass hinge pins of the horns while he bows or lies on his back: first one falls, then the other.', helps: 'His horns carry beams and little passengers, very carefully.', size: [2.1, 3.7, 11] };
 const act = (what, time) => ['act', time, { extra: { act: what } }];
-const T_WIND = 4.9, T_STRIKE = 1.4, T_OVER = 4.2, T_OPEN = 1.7, T_RUNG = 2.5, T_FID = 8.4, T_DIS = 6.2, T_SUR = 4.8, T_HELP = 4, T_DIE = 2;
+const T_WIND = 5.32, T_STRIKE = 1.4, T_OVER = 4.2, T_OPEN = 1.7, T_RUNG = 2.5, T_FID = 8.4, T_DIS = 7.2, T_SUR = 4.8, T_HELP = 4.8, T_DIE = 2;
 export const REEL = {
   'Sumo!': [['notice', 0.45], ['wind', T_WIND], ['strike', T_STRIKE], ['recover', T_OVER]],
   'Horn clap!': [['notice', 0.45], ['wind', T_OPEN, { mode: 'clap' }], ['strike', 0.55, { mode: 'clap' }], ['recover', T_RUNG, { mode: 'clap' }]],
@@ -76,20 +76,23 @@ export function makeActing(me) {
   function notice(p, F) { const u = beat(p, 0, 0.25, 0.6, 1); P.y += 0.35 * u; P.rx -= 0.12 * u; P.k -= 0.12 * u; horns(0.02 + 0.3 * u); P.hood -= 0.22 * u; F.mood = p > 0.15 ? 'smug' : 'idle'; }
 
   // Ceremony: a bow so polite that the horns touch the floor; left stamp, right stamp; a pinch of dust; then the horns scrape the floor.
+  // up, lean: from, to; go: the foot starts to fall; land: it is down. back: the swing the other way before it; lost: he nearly loses it while it hangs.
+  const LATE = 0.42, SHIKO = [{ lean: [0, 0.2], up: [0.06, 0.27], go: 0.42, land: 0.51, tip: 0.34, high: 2.7, tremble: 0.015, hard: 0.7, back: 0, lost: 0 }, { lean: [0.17, 0.5], up: [0.24, 0.58], go: 1.02, land: 1.11, tip: 0.57, high: 4.5, tremble: 0.05, hard: 1.35, back: 1, lost: 1 }];
   function ceremony(t, now, F, calm) {
     const bow = beat(t, 0, 0.32, 0.72, 0.98);
     P.rx += 0.3 * bow; P.y -= 0.35 * bow; P.z -= 0.25 * bow; P.k = mix(P.k, 2.3, bow); horns(mix(0.02, 0.1, bow)); P.hrx += 0.14 * bow; P.hood += 0.12 * bow; F.mood = bow > 0.5 ? 'blink' : t < 0.4 ? 'smug' : 'grit';
-    // Shiko: lean over three feet, throw the fourth to the sky, hold it, and down like a hammer.
-    for (const [i, a, sd] of [[0, 1.0, 1], [1, 1.78, -1]]) {
-      const lean = down(t, a, a + 0.22) * (1 - fall(t, a + 0.56, a + 0.68)), up = down(t, a + 0.08, a + 0.34) * (1 - fall(t, a + 0.56, a + 0.66)), l = t - a - 0.66, sh = 0.03 * sin(now * 26) * up * calm; if (t < a) continue;
-      P.rz += sd * (0.5 * lean + sh); P.x -= sd * 0.95 * lean; P.y += 0.3 * lean; foot(i, 0.45 * up, 4.1 * up, 0.5 * up, -0.5 * up); P['w' + i] = 0; P.hrz -= sd * 0.3 * lean; P.k -= 0.16 * lean; P[sd > 0 ? 'qL' : 'qR'] += 0.16 * lean; P[sd > 0 ? 'qR' : 'qL'] += 0.3 * lean; P.ry += sd * 0.1 * lean;
-      if (l > 0) { const r = exp(-l * 9); P.y -= 0.42 * r * cos(l * 22); P.hood += 0.18 * r * abs(sin(l * 24)); cases(0.14 * r * abs(sin(l * 26))); }
-      if (lean > 0.3) { F.mood = up > 0.6 ? 'grit' : 'angry'; F.look = -sd * 0.6; F.up = -0.3; } if (l > 0 && l < 0.3) F.mood = 'bellow';
+    // Shiko: lean over three feet, throw the fourth to the sky, and down like a hammer. The first is a short one. The second starts from a swing the other way,
+    // goes higher, hangs too long, nearly tips him over, and lands twice as hard.
+    for (const [i, a, sd, L] of [[0, 1.0, 1, SHIKO[0]], [1, 1.52, -1, SHIKO[1]]]) {
+      const s = t - a, l = s - L.land; if (s < 0) continue; const lean = down(s, L.lean[0], L.lean[1]) * (1 - fall(s, L.go, L.land + 0.02)), up = down(s, L.up[0], L.up[1]) * (1 - fall(s, L.go, L.land)), hang = clamp01((s - L.up[1]) / (L.go - L.up[1])), sh = mix(0.015, L.tremble, hang) * sin(now * 26) * up * calm, big = L.tip / 0.5;
+      const back = L.back * beat(s, 0, 0.15, 0.17, 0.36), lost = L.lost * beat(s, 0.76, 0.86, 0.9, 1.0); P.rz += sd * (L.tip * lean + sh + 0.19 * lost - 0.2 * back); P.x -= sd * (0.95 * big * lean - 0.45 * back); P.y += 0.3 * big * lean - 0.25 * back; foot(i, 0.45 * up, L.high * up, 0.5 * up, -0.5 * up + 0.35 * lost); P['w' + i] = 0; P.hrz -= sd * (0.3 * lean - 0.12 * lost); P.k -= 0.16 * lean; P[sd > 0 ? 'qL' : 'qR'] += 0.16 * lean + 0.3 * lost; P[sd > 0 ? 'qR' : 'qL'] += 0.3 * lean - 0.25 * lost; P.ry += sd * 0.1 * lean;
+      if (l > 0) { const r = L.hard * exp(-l * (9 - 2 * L.hard)); P.y -= 0.42 * r * cos(l * 22) + 0.34 * L.lost * beat(l, 0, 0.04, 0.11, 0.26); P.k += 0.22 * L.lost * r * cos(l * 17); P.hood += 0.18 * r * abs(sin(l * 24)); cases(0.14 * r * abs(sin(l * 26))); }
+      if (lean > 0.3) { F.mood = lost > 0.3 ? 'shock' : up > 0.6 ? 'grit' : 'angry'; F.look = -sd * 0.6; F.up = -0.3; F.brow = lost; } if (l > 0 && l < 0.3) F.mood = 'bellow';
     }
-    // A pinch of dust, thrown high with the horns: he watches it fall.
-    const dip = beat(t, 2.42, 2.62, 2.66, 2.78), fling = beat(t, 2.7, 2.8, 2.95, 3.1); P.k = mix(P.k, 2.1, dip); P.rx += 0.2 * dip - 0.24 * fling; P.k -= 0.5 * fling; horns(P.qL + 0.25 * fling); P.hrx -= 0.12 * fling; if (fling > 0.3) { F.mood = 'smug'; F.up = 0.9; } if (dip > 0.3) F.mood = 'grit';
+    // He lets the big one ring. Then a pinch of dust, picked up from the floor and thrown high with the horns: he watches it fall.
+    const dip = beat(t, 2.88, 3.02, 3.13, 3.23), fling = beat(t, 3.14, 3.24, 3.4, 3.54); P.k = mix(P.k, 2.1, dip); P.rx += 0.2 * dip - 0.24 * fling; P.k -= 0.5 * fling; horns(P.qL + 0.25 * fling); P.hrx -= 0.12 * fling; if (fling > 0.3) { F.mood = 'smug'; F.up = 0.9; } if (dip > 0.3) F.mood = 'grit';
     // He backs up to the rope with small quick steps. Then down into the crouch: the horns come down, open, and scrape the floor out, in and out again, trembling.
-    if (t > 2.98) travel(t, 0, [[0, 3.0, 3.17, -1.4], [1, 3.13, 3.31, -2.7], [0, 3.27, 3.45, START], [1, 3.41, 3.58, START]], 0.6);
+    t -= LATE; if (t > 2.98) travel(t, 0, [[0, 3.0, 3.17, -1.4], [1, 3.13, 3.31, -2.7], [0, 3.27, 3.45, START], [1, 3.41, 3.58, START]], 0.6);
     const bk = ease((t - 3.0) / 0.58), c = down(t, 3.52, 3.75), u = clamp01((t - 3.62) / 1.0), low = down(t, 3.5, 3.74); if (t > 2.98) { P.z += START * bk; P.rx -= 0.1 * beat(t, 3.0, 3.1, 3.4, 3.58); P.rz += 0.07 * sin((t - 3.0) * 23) * beat(t, 3.0, 3.08, 3.5, 3.6) * calm; if (t < 3.55) { F.mood = 'smug'; F.look = 0.5; } }
     if (c > 0) {
       const out = 0.62 * down(t, 3.76, 4.02) - 0.5 * down(t, 4.08, 4.26) + 0.73 * down(t, 4.32, 4.62), tr = (0.012 + 0.035 * u) * calm * low; P.y -= 0.6 * c; P.z -= 0.55 * c; P.rx += 0.08 * c; P.k = mix(P.k, 2.4, low); horns(mix(P.qL, out, c)); P.qL += tr * sin(now * 61); P.qR += tr * sin(now * 67 + 1); P.shake = 0.5 * u * u + 0.1; P.hrx += 0.07 * sin((t - 3.76) * 12) * low * (1 - down(t, 4.5, 4.7)); P.rz += 0.05 * (down(t, 3.76, 3.95) - 2 * down(t, 4.08, 4.26) + down(t, 4.32, 4.6)) * calm;
@@ -118,14 +121,14 @@ export function makeActing(me) {
     if (t < 0.42) { teeter(1, now); P.rz += (0.1 * sin(t * 15) * (1 - t) + 0.16 * fall(t, 0.2, 0.42)) * calm; P.k = mix(-0.42, 0.5, down(t, 0, 0.4)); F.mood = 'shock'; F.look = -0.8 + 1.0 * down(t, 0.05, 0.2); F.brow = 1; P.qL = 0.4 * down(t, 0, 0.3); P.qR = 0.1; return; }
     const roll = clamp01((t - 0.42) / 0.26), land = 0.68, jump = clamp01((t - 3.14) / 0.42), feet = 3.56;
     if (t < 3.14) {
-      const l = max(0, t - land), r = exp(-l * 1.15), w1 = l * 5.6, grow = down(t, 2.3, 3.0), at0 = 1 - down(t, 0.42, 0.6), g = sin((t - 2.3) * 8.2) * grow * (t > 2.3 ? 1 : 0);
-      if (at0 > 0) teeter(1, now); P.over = 1 - at0; P.rz = mix(1.18, PI, roll ** 1.4) + (t > land ? (0.42 * r * sin(w1) * (1 - grow) + 0.46 * g) * calm : 0); P.rx = t > land ? (0.2 * r * sin(w1 * 0.73 + 0.6) * (1 - grow) - 0.08) * calm : 0; P.ry = 0.35 * l * 0.35 * (1 - grow) * calm;
+      const l = max(0, t - land), r = exp(-l * 1.15), w1 = l * 5.6, grow = down(t, 2.3, 3.0), c = (0.3 * down(t, 1.34, 1.45) + 0.7 * down(t, 1.42, 1.74)) * (1 - fall(t, 1.98, 2.09)), at0 = 1 - down(t, 0.42, 0.6), g = sin((t - 2.3) * 8.2) * grow * (t > 2.3 ? 1 : 0);
+      if (at0 > 0) teeter(1, now); P.over = 1 - at0; P.rz = mix(1.18, PI, roll ** 1.4) + (t > land ? (0.42 * r * sin(w1) * (1 - grow) * (1 - 0.75 * c) + 0.46 * g) * calm : 0); P.rx = t > land ? (0.2 * r * sin(w1 * 0.73 + 0.6) * (1 - grow) - 0.08) * calm : 0; P.ry = 0.35 * l * 0.35 * (1 - grow) * calm;
       P.x = mix(-0.9, 0, ease(roll)) - R * 0.8 * (P.rz - PI) * (t > land ? 1 : 0); P.y = 1.25 * at0; P.up = 1.3 * hop(roll) * 0.6 + (t > land ? 0.35 * max(0, sin(min(PI, l * 13))) : 0);
       P.k = mix(0.5, 2.3, down(t, 0.42, 0.66)) + 0.12 * sin(now * 7) * (l > 0 ? r : 0); horns(0.3 + 0.12 * sin(now * 5.2)); P.qL = mix(P.qL, 0.4, at0); P.qR = mix(P.qR, 0.1, at0);
       paddle(down(t, 0.42, 0.6), now, mix(17, 24, grow), 1 - 0.5 * beat(t, 1.42, 1.5, 2.0, 2.2)); P.hood = 0.12;
-      // Pop: the cases open below him and lift him like a jack; the fans blow at the floor. Nothing. They give up.
-      const c = beat(t, 1.42, 1.5, 2.02, 2.16); cases(0.95 * c + 0.05 * sin(now * 40) * c * calm); P.rx += 0.16 * c; P.rz += 0.09 * sin(now * 9) * c; P.fan = 46 * beat(t, 1.44, 1.75, 1.95, 2.4); P.shake = 0.5 * c;
-      F.mood = t < land + 0.35 ? 'stun' : t < 1.42 ? 'dazed' : t < 1.7 ? 'manic' : t < 2.02 ? 'grit' : t < 2.36 ? 'dazed' : 'grit'; F.look = -sin(w1) * 0.7; F.brow = t > 2.02 && t < 2.4 ? 1 : 0; P.dizzy = t > land && t < 1.4 ? 1 : 0; return;
+      // One great push: the cases open below him and lift him like a jack, slowly; at the top he hangs trembling while the fans blow at the floor. Nothing. He lets go and drops.
+      const top = beat(t, 1.66, 1.74, 1.97, 2.01); cases(0.95 * c + 0.008 * sin(now * 58) * top * calm); P.rx += 0.16 * c; P.rz += 0.012 * sin(now * 37) * top * calm; P.up += 0.3 * hop(clamp01((t - 2.09) / 0.17)); P.fan = 46 * beat(t, 1.44, 1.7, 1.98, 2.4); P.shake = 0.6 * top;
+      F.mood = t < land + 0.35 ? 'stun' : t < 1.42 ? 'dazed' : t < 1.72 ? 'grit' : t < 1.98 ? 'manic' : t < 2.36 ? 'dazed' : 'grit'; F.look = -sin(w1) * 0.7; F.brow = t > 2.02 && t < 2.4 ? 1 : 0; P.dizzy = t > land && t < 1.4 ? 1 : 0; return;
     }
     // The click of a real beetle: both cases slam open against the floor and throw him up and round.
     const l = t - feet; if (l < 0) { P.over = 1 - jump; P.rz = PI + 0.262 + (PI - 0.262) * ease(jump * 1.05); P.up = 2.1 * hop(jump) * calm + 0.2 * hop(jump); P.x = -0.46 * (1 - jump); P.rx = -0.08 * (1 - jump); cases(down(t, 3.12, 3.17) * (1 - down(t, 3.24, 3.5))); P.k = mix(2.3, 0.3, jump); horns(0.2); paddle(1 - down(t, 3.36, 3.54), now, 10, 0.6); F.mood = 'shock'; P.y = 0; P.fan = 20 * (1 - jump); return; }
@@ -179,42 +182,64 @@ export function makeActing(me) {
       P.y0 += 1.5 * one; P.p0 = (-0.45 + 0.25 * sin(now * 20)) * one; P.rz += 0.17 * one; P.hrz -= 0.14 * one; P.hrx -= 0.1 * str;
       F.mood = t < 1.6 ? 'smug' : t < 2.45 ? 'grit' : t < 3.22 ? 'manic' : t < 3.7 ? 'shock' : 'dazed'; F.look = one > 0.3 ? 0.9 : 0.7 * tn; F.up = one > 0.3 ? -0.8 : 0.4 * str; F.brow = t > 3.3 ? 1 : 0; if (t > 4.0) { const s = beat(t, 4.0, 4.15, 4.35, 4.55); P.hrz -= 0.14 * s; F.look = 0.7 * s; P.y -= 0.25 * s; }
     } else if (t > 4.7 && t < 8.3) {
-      const w = (a, i, sd) => { const o = beat(t, a, a + 0.15, a + 0.85, a + 1), s = ((t - a - 0.12) / 0.26) % 1, pull = ease(s * 1.7); if (o <= 0) return; foot(i, 0.1 * o, 0.3 * hop(o) + (0.07 + 0.5 * hop(clamp01((s - 0.6) / 0.4)) + 0.01) * o, (0.75 - 1.4 * (s < 0.6 ? pull : 1 - ease((s - 0.6) / 0.4))) * o, -0.18 * o); P.rz += sd * 0.17 * o; P.x -= sd * 0.4 * o; P.hrz -= sd * 0.16 * o; P.rx += (0.1 + 0.06 * sin(s * 6.28)) * o; P.k += (0.4 + 0.12 * sin(s * 6.28)) * o; F.mood = 'angry'; F.look = sd * 0.7; F.up = -0.8; };
+      // Like a bull: the left boot is lifted, digs its toe in and throws the dirt back, twice; the right one does it once, long and hard.
+      const scrapeFoot = (i, sd, a, list, end) => { const o = beat(t, a, a + 0.16, end - 0.2, end); if (o <= 0) return; let z = 0, y = 0, dig = 0, kick = 0; for (const [u0, u1, z0, z1, hi] of list) { const k = clamp01((t - u0) / (u1 - u0)), b = clamp01((t - u1 - 0.1) / (0.06 + 0.05 * (z0 - z1))); if (t < u0) break; z = mix(mix(z, z0, ease(k)), z1, ease(b)); y = 0.05 + hi * hop(k) ** 0.8; dig = down(k, 0.6, 1) * (1 - down(t, u1 + 0.1, u1 + 0.24)); kick = beat(b, 0, 0.8, 0.9, 1) * (z0 - z1); if (b >= 1) kick = 0; }
+        const back = down(t, end - 0.2, end); foot(i, 0.1 * o, back > 0 ? 0.05 * (1 - back) + 0.4 * hop(back) : y, z * (1 - back), (0.42 * dig - 0.25 * kick) * (1 - back)); P.rz += sd * 0.15 * o; P.x -= sd * 0.4 * o; P.hrz -= sd * 0.16 * o; P.rx += 0.06 * o + 0.09 * dig; P.z += 0.34 * dig * o - 0.12 * kick; P.y -= 0.16 * dig * o; P.k += (0.3 + 0.3 * dig) * o; F.mood = kick > 0.1 ? 'bellow' : 'angry'; F.look = sd * 0.7; F.up = -0.8; };
+      scrapeFoot(0, 1, 4.75, [[4.75, 5.0, 0.7, -0.7, 0.85], [5.25, 5.5, 0.8, -0.6, 1.0]], 5.86); scrapeFoot(1, -1, 5.82, [[5.82, 6.24, 1.1, -1.25, 1.5]], 6.86);
       // The pose: feet wide, deep squat, chest up, horns thrown open ; pumped twice, then the wink.
-      w(4.75, 0, 1); w(5.8, 1, -1); const q = beat(t, 6.85, 7.05, 7.95, 8.25), pump = t > 7.1 && t < 7.7 ? abs(sin(((t - 7.1) / 0.6) * 2 * PI)) : 0; P.y -= 0.75 * q - 0.22 * pump; P.rx -= 0.3 * q; P.ry -= 0.3 * q; P.hry += 0.2 * q; P.hood -= 0.1 * q; horns(P.qL + (0.62 - 0.42 * pump) * q); P.k += (0.05 + 0.2 * pump) * q; cases(0.14 * q * pump); for (let i = 0; i < 4; i++) if (t > 6.85) step(i, down(t, 6.85 + (i % 2) * 0.12, 7.02 + (i % 2) * 0.12) - down(t, 7.96 + (i % 2) * 0.12, 8.12 + (i % 2) * 0.12), 0.45, i < 2 ? 0.3 : -0.2); if (q > 0.3) { F.mood = t < 7.72 ? 'bellow' : 'wink'; F.look = F.up = 0; } P.hrz += 0.14 * beat(t, 7.72, 7.8, 7.95, 8.1);
+      const q = beat(t, 6.85, 7.05, 7.95, 8.25), pump = t > 7.1 && t < 7.7 ? abs(sin(((t - 7.1) / 0.6) * 2 * PI)) : 0; P.y -= 0.75 * q - 0.22 * pump; P.rx -= 0.3 * q; P.ry -= 0.3 * q; P.hry += 0.2 * q; P.hood -= 0.1 * q; horns(P.qL + (0.62 - 0.42 * pump) * q); P.k += (0.05 + 0.2 * pump) * q; cases(0.14 * q * pump); for (let i = 0; i < 4; i++) if (t > 6.85) step(i, down(t, 6.85 + (i % 2) * 0.12, 7.02 + (i % 2) * 0.12) - down(t, 7.96 + (i % 2) * 0.12, 8.12 + (i % 2) * 0.12), 0.45, i < 2 ? 0.3 : -0.2); if (q > 0.3) { F.mood = t < 7.72 ? 'bellow' : 'wink'; F.look = F.up = 0; } P.hrz += 0.14 * beat(t, 7.72, 7.8, 7.95, 8.1);
     }
   }
 
   // ---- broken, sorry, useful
   const REST = { hornL: [[5.3, 1.2], Q(-PI / 2, 0, 0).premultiply(Q(0, -0.5, 0))], hornR: [[-5.4, 1.3], Q(-PI / 2, 0, 0).premultiply(Q(0, 0.6, 0))] };
   function disarmed(t, now, F, calm) {
-    const a = 0.12, a2 = 3.75, drop = (n, t0, side) => { const s = t - t0; if (s > 0.34) (P.loose ??= {})[n] = { s: s - 0.34, v: 2.5, spin: [0.6, 0.4 * side, -1.2 * side], to: REST[n] }; if (s > 0.34) P[side > 0 ? 'qL' : 'qR'] = 0.75; else if (s > 0) P[side > 0 ? 'qL' : 'qR'] = 0.75 * fall(s, 0, 0.3) + 0.06 * sin(s * 60); };
-    drop('hornL', a, 1); drop('hornR', a2, -1); const n1 = t > a + 0.34 ? 1 : 0, n2 = t > a2 + 0.34 ? 1 : 0; P.gone = n1 + n2;
+    // The first horn bursts off with the hit. The second hangs on by a thread: it creaks down in two jerks, stops, and drops like a stone.
+    const a = 0.12, a2 = 3.5, off1 = a + 0.05, off2 = a2 + 0.62, s2 = t - a2; if (t > a) P.qL = 0.02 + 0.2 * fall(t, a, off1);
+    if (t > off1) (P.loose ??= {}).hornL = { s: t - off1, v: 9, spin: [1.4, 0.6, -4.2], to: REST.hornL };
+    if (t > off2) (P.loose ??= {}).hornR = { s: t - off2, v: 0.3, spin: [0.2, 0, 0.3], to: REST.hornR, dull: 0.4 };
+    const n1 = t > off1 ? 1 : 0, n2 = t > off2 ? 1 : 0; P.gone = n1 + n2;
     const hit = t > a ? exp(-(t - a) * 6) * down(t, a, a + 0.06) : 0; P.rx -= 0.25 * hit; P.rz += -0.16 * hit; P.y += 0.18 * hit; P.k -= 0.2 * hit;
     // He looks where it went, looks at the camera, and pretends.
-    const see = beat(t, 0.7, 0.95, 1.55, 1.8), show = beat(t, 2.15, 2.4, 3.7, 3.9), pump = t > 2.35 && t < 3.75 ? sin((t - 2.35) * 10.5) : 0;
+    const e = t - LAND2 - 0.16, dropped = fall(e, 0.42, 0.62), see = beat(t, 0.7, 0.95, 1.55, 1.8), show = down(t, 2.15, 2.4) * (1 - dropped), pump = t > 2.35 && t < a2 ? sin((t - 2.35) * 10.5) : 0;
     P.hry += 0.34 * see; P.ry += 0.2 * see; P.rz -= 0.09 * see; P.y -= 0.15 * see; if (t < a + 0.2) F.mood = 'stun'; else if (t < 2.15) { F.mood = 'shock'; F.look = 0.95 * see; F.up = -0.6 * see; F.brow = 0.7; }
-    P.y += 0.48 * show; P.rx -= 0.2 * show; P.rz += 0.1 * show; P.ry += 0.42 * show; cases(0.22 * show); P.hood -= 0.18 * show; P.k += show * (-0.1 + 0.16 * pump); if (!n2 && t < a2) P.qR = 0.02 + show * (0.12 + 0.2 * pump); P.hry -= 0.25 * show; if (show > 0.2 && t < a2 + 0.55) { F.mood = t < 2.9 ? 'rage' : 'smug'; F.look = -0.5; F.up = 0.4; }
-   
-    // The other one goes. He holds the pose a moment too long.
-    if (t > a2 + 0.55) { const e = t - a2 - 0.55, sag = down(e, 0.2, 0.9), lk = beat(e, 0.05, 0.2, 0.5, 0.7), sh = beat(e, 0.75, 0.9, 1.0, 1.25); P.hry -= 0.34 * lk; P.ry -= 0.2 * lk; F.mood = e > 1.12 && e < 1.22 ? 'blink' : 'shock'; F.look = -0.95 * lk; F.up = -0.6 * lk + 0.85 * down(e, 0.8, 1.0); F.brow = 1; P.y -= 0.5 * sag; P.rx += 0.07 * sag; P.hood += 0.24 * sag; P.k += 0.75 * sag - 0.7 * sh; P.hx -= 0.3 * sag; }
+    P.y += 0.48 * show; P.rx -= 0.2 * show; P.rz += 0.1 * show; P.ry += 0.42 * show; cases(0.22 * show); P.hood -= 0.18 * show; P.k += show * (-0.1 + 0.16 * pump); if (t > 2) P.qR = 0.02 + show * (0.12 + 0.2 * pump); P.hry -= 0.25 * show; if (show > 0.2) { F.mood = t < 2.9 ? 'rage' : 'smug'; F.look = -0.5; F.up = 0.4; }
+    if (s2 > 0) { const j1 = fall(s2, 0, 0.09), j2 = fall(s2, 0.32, 0.41); P.qR += 0.24 * j1 + 0.36 * j2 + 0.05 * (ring(s2, 0.09, 48, 11) + ring(s2, 0.41, 48, 11)); const tug = beat(s2, 0, 0.05, 0.07, 0.24) + 0.6 * beat(s2, 0.32, 0.39, 0.41, 0.56); P.rz += 0.05 * tug; P.y -= 0.07 * tug; }
+    // He holds the pose until it has hit the floor, and a moment longer. The eyes go first, then the head, then all of him.
+    if (e > 0) {
+      const eye = beat(e, 0, 0.07, 0.5, 0.75), lk = beat(e, 0.14, 0.27, 0.56, 0.8), l = max(0, e - 0.62); F.look = mix(F.look, -0.95, eye); F.up = mix(F.up, -0.6, eye); F.brow = 1; P.hry -= 0.4 * lk; P.ry -= 0.2 * lk * dropped; if (e > 0.17) F.mood = 'shock'; sagged(dropped); P.y -= 0.16 * ring(l, 0, 21, 8);
+      // He thinks. This stump, that stump; one thrust with the horns he has not got; nothing. He sinks deeper, and the hood comes last.
+      const left = beat(e, 0.88, 1.0, 1.2, 1.3), right = beat(e, 1.24, 1.36, 1.47, 1.58), wind = beat(e, 1.56, 1.76, 1.8, 1.86), jab = beat(e, 1.8, 1.87, 2.06, 2.24), sink = down(e, 2.12, 2.4);
+      const way = left - right; P.hry += 0.42 * way; P.hrz -= 0.2 * way; P.rz -= 0.05 * way; if (e > 0.85) { F.look = 0.95 * way; F.up = 0.75 * max(abs(way), jab) - 0.3 * sink; } P.k += 0.12 * abs(way) + 0.45 * wind - 1.5 * jab; P.y += -0.16 * wind + 0.62 * jab - DEEP * sink; P.rx += 0.12 * wind - 0.2 * jab; P.hx += 0.3 * jab; P.hood += 0.22 * down(e, 2.24, 2.42) - 0.2 * jab; if (e > 1.58 && e < 1.93) F.mood = 'grit'; if (e > 2.34 && e < 2.45) F.mood = 'blink';
+    }
   }
+  // The end of `disarmed` and the beginning of `surrender`: sunk on his knees, hood down, stumps hanging.
+  const LAND2 = 4.5, DEEP = 0.14, sagged = (k) => { P.y -= 0.42 * k; P.rx += 0.07 * k; P.hood += 0.24 * k; P.k += 0.75 * k; P.hx -= 0.3 * k; };
   const lying = () => { P.gone = 2; P.loose = { hornL: { s: 9, to: REST.hornL }, hornR: { s: 9, to: REST.hornR } }; };
   // He has no hands. He has a shell: both halves swing round to the front on their arms and shut before his face like two doors. One opens a crack:
   // he looks one way, then the other, it slams once more at nothing; and only then does he put the shell back and let you see him.
   const CRACK = 0.17;
   function surrender(t, now, F, calm) {
-    lying(); const shut = (a) => down(t, 0.04 + a, 0.72 + a) * (1 - down(t, 3.2 + a, 4.05 + a)), peek = down(t, 1.7, 1.98) * (1 - fall(t, 2.84, 2.93)), inn = down(t, 0.05, 0.5), out = down(t, 3.25, 4.1), fl = beat(t, 4.22, 4.28, 4.34, 4.6), l = max(0, t - 0.74), th = exp(-l * 9) * (t > 0.74 ? 1 : 0), l2 = max(0, t - 2.93), th2 = exp(-l2 * 9) * (t > 2.93 ? 1 : 0), sh = sin(now * 47) * (1 - 0.75 * down(t, 1.4, 2.0) * (1 - down(t, 2.84, 2.93))) * inn * (1 - out) * calm;
-    P.dL = shut(0) - CRACK * peek + 0.002 * sh * shut(0); P.dR = shut(0.06) - 0.002 * sh * shut(0.06); const low = inn * (1 - 0.75 * out) + 0.3 * fl;
-    P.y -= 0.6 * low; P.y += 0.1 * th * abs(sin(l * 20)) + 0.07 * th2 * abs(sin(l2 * 20)); P.x += 0.02 * sh; P.rz += 0.006 * sh; P.k = 0; P.cL = P.cR = 0; P.rx = 0.05 * inn * (1 - out); P.hood = 0.05 + 0.25 * inn * (1 - 0.5 * out) - 0.14 * peek + 0.4 * fl + 0.01 * sh; P.hx = -0.75 * inn * (1 - out) + 0.95 * peek - 0.6 * fl; P.hrx = -0.08 * max(peek, out);
+    lying(); const shut = (a) => down(t, 0.04 + a, 0.72 + a) * (1 - down(t, 3.2 + a, 4.05 + a)), peek = down(t, 1.7, 1.98) * (1 - fall(t, 2.84, 2.93)), inn = down(t, 0.05, 0.5), out = down(t, 3.25, 4.1), fl = beat(t, 4.22, 4.28, 4.34, 4.6), l = max(0, t - 0.74), th = exp(-l * 9) * (t > 0.74 ? 1 : 0), l2 = max(0, t - 2.93), th2 = exp(-l2 * 9) * (t > 2.93 ? 1 : 0), s0 = 1 - inn, bout = (t) => (beat(t, 0.84, 0.9, 1.05, 1.13) * sin((t - 0.84) * 57) + 0.8 * beat(t, 1.36, 1.41, 1.53, 1.6) * sin((t - 1.36) * 68) + 0.5 * beat(t, 3.02, 3.05, 3.14, 3.22) * sin((t - 3.02) * 82)) * calm, sh = bout(t) + 0.22 * sin(now * 47) * peek * calm, late = bout(t - 0.04); // two short bouts of shivers, he holds his breath between them; the doors follow and knock against each other
+    P.dL = shut(0) - CRACK * peek - 0.014 * max(0, late); P.dR = shut(0.06) - 0.014 * max(0, -late); const low = inn * (1 - 0.75 * out) + 0.3 * fl;
+    P.y -= 0.57 * low + (0.42 + DEEP) * s0 + 0.08 * down(t, 0.8, 1.66) * (1 - down(t, 1.7, 1.95)); P.y += 0.1 * th * abs(sin(l * 20)) + 0.07 * th2 * abs(sin(l2 * 20)); P.x += 0.05 * sh; P.rz += 0.024 * sh; P.ry += 0.012 * sh; P.k = 0.85 * s0; P.cL = P.cR = 0; P.rx = 0.05 * inn * (1 - out) + 0.07 * s0; P.hood = 0.05 + 0.44 * s0 + 0.25 * inn * (1 - 0.5 * out) - 0.14 * peek + 0.4 * fl + 0.05 * abs(late); P.hx = -0.3 * s0 - 0.75 * inn * (1 - out) + 0.95 * peek - 0.6 * fl; P.hrx = -0.08 * max(peek, out);
     for (let i = 0; i < 4; i++) step(i, down(t, 0.05 + 0.1 * i, 0.25 + 0.1 * i) - down(t, 3.5 + 0.17 * (i ^ 1), 3.75 + 0.17 * (i ^ 1)), 0.15, i < 2 ? -0.3 : 0.25);
     const lk = beat(t, 2.05, 2.15, 2.38, 2.48) - beat(t, 2.48, 2.58, 2.76, 2.84); F.look = 0.95 * lk; F.up = 0.5 * peek * (1 - abs(lk)); P.hry = 0.28 * peek + 0.12 * lk; F.mood = (t > 3.86 && t < 3.96) || (t > 4.23 && t < 4.36) ? 'blink' : 'shock'; F.brow = 1; P.hrz = 0.09 * out;
   }
   // With his horns back on, one strapped, one patched, he carries: a beam in two saddles and a small friend who walks along it; so he leans, very gently, the other way.
+  // Down, brace, push; halfway it sticks and his knees tremble; up, a proud moment; then he lets them down as if they were eggs, and the friend goes for a walk just now.
+  // Hops of the friend: from, to, where to, how high. Over there in five careful ones; back in two great leaps.
+  const EDGE = 1.2, HOPS = [[2.62, 2.78, -0.72, 0.3], [2.84, 2.99, -0.25, 0.26], [3.06, 3.21, 0.22, 0.3], [3.27, 3.42, 0.7, 0.26], [3.48, 3.63, EDGE, 0.3], [3.98, 4.2, 0.05, 0.75], [4.28, 4.5, -EDGE, 0.75]];
   function helps(p, now, F, calm) {
-    const a = p * 2 * PI, up = 0.5 - 0.5 * cos(a), sway = sin(2 * a), top = clamp01((up - 0.72) / 0.2); P.fork = 1; P.y = -0.62 + 1.1 * up; P.rx = 0.05 - 0.1 * up; P.k = CARRY - P.rx + 0.03 * sway * calm; horns(GRIP); P.rz = 0.075 * sway * calm * (1 - 0.6 * top); P.x = -0.2 * sway; P.hrz = -0.1 * sway; P.hrx = -0.14 - 0.06 * up; P.hood = 0;
-    P.slide = 1.3 * sin(2 * a - 0.9) * calm; const tilt = cos(2 * a - 0.9); P.palLean = -0.28 * sway * (1 - top) * calm; P.palTurn = 0.7 * tilt * (1 - top); P.palHop = top * abs(sin(now * 11)) * 0.6 * calm; P.palL = mix(0.15 + 0.6 * sway, 1.15 + 0.25 * sin(now * 22), top); P.palR = mix(0.15 - 0.6 * sway, 1.15 - 0.25 * sin(now * 22), top);
-    F.up = 0.9; F.look = 0.75 * sin(2 * a - 0.9); F.mood = up > 0.82 ? 'haha' : up < 0.12 ? 'smug' : abs(sway) > 0.55 ? 'shock' : 'smug'; F.brow = 0.5;
+    const t = p * T_HELP, walker = (t) => { let x = -EDGE, y = 0, n = 0, dip = 0; t = ((t % T_HELP) + T_HELP) % T_HELP; for (const [a, b, to, hi] of HOPS) { if (t <= a) break; const k = clamp01((t - a) / (b - a)); x = mix(x, to, k); y = hi * hop(k); n += ease(k); if (t > b) dip += hi * exp(-(t - b) * 11) * sin(min(PI, (t - b) * 20)); } return [x, y, n, dip]; };
+    const [x, y, n, dip] = walker(t), was = walker(t - 0.1)[0], stall = beat(t, 0.66, 0.74, 1.22, 1.3), tip = beat(t, 0.72, 0.84, 1.1, 1.3), late = beat(t, 0.82, 0.96, 1.2, 1.4), top = beat(t, 1.58, 1.66, 2.3, 2.42);
+    const up = -0.17 * beat(t, 0, 0.26, 0.4, 0.52) + 0.52 * down(t, 0.42, 0.68) - 0.09 * down(t, 0.74, 1.22) + 0.67 * down(t, 1.26, 1.52) - 0.1 * down(t, 1.52, 1.7) - 1.0 * down(t, 2.5, 4.4), knees = stall * calm;
+    P.fork = 1; P.y = -0.62 + 1.1 * up + 0.045 * sin(now * 57) * knees - 0.22 * dip + 0.03 * sin(t * 9) * top; P.rx = 0.05 - 0.1 * up + 0.04 * stall; P.x = -0.22 * (was / EDGE) - 0.2 * late + 0.05 * sin(now * 43) * knees; P.rz = (0.055 * was / EDGE + 0.09 * late + 0.012 * sin(now * 43 + 1) * knees) * calm - 0.03 * dip * x; P.k = CARRY - P.rx + 0.05 * dip; horns(GRIP); P.hrz = -P.rz; P.hrx = -0.14 - 0.06 * up + 0.1 * stall; P.hood = 0.1 * knees * abs(sin(now * 29));
+    // The friend: tips when it sticks, cheers at the top, and moves along the beam only while he is in the air.
+    P.slide = x; P.palHop = (y + top * abs(sin((t - 1.58) * 11)) * 0.55 * calm) / 0.7; const out = down(t, 2.62, 2.78) - down(t, 3.98, 4.2), back = down(t, 3.98, 4.2) - down(t, 4.5, 4.66), rock = cos(n * PI) * (t < 4.5 ? 1 : 1 - down(t, 4.5, 4.66)) * down(t, 2.62, 2.78);
+    P.palTurn = 0.7 * out - 0.7 * back; P.palLean = (0.26 * tip * (1 + 0.3 * sin(now * 14)) - 0.1 * rock) * calm; const cheer = max(top, y > 0.4 ? 1 : 0), flap = 0.13 * sin(now * 6) + 0.55 * tip * sin(now * 17) + 0.3 * rock;
+    P.palL = mix(0.15 + flap, 1.15 + 0.25 * sin(now * 22), cheer); P.palR = mix(0.15 - flap, 1.15 - 0.25 * sin(now * 22), cheer);
+    F.up = 0.9; F.look = 0.75 * x / EDGE; F.brow = 0.5; F.mood = t < 1.5 ? (t > 0.8 && t < 1.2 ? 'shock' : 'grit') : t < 2.5 ? 'haha' : t > 3.98 && t < 4.5 ? 'shock' : 'smug';
   }
 
   // Wound up until every bolt rattles, then he comes apart. The fans have not heard about it.
@@ -253,8 +278,8 @@ export function makeActing(me) {
   const AX = { L: CASE.axis(1), R: CASE.axis(-1) }, FANAX = V(0, 1, 0);
   let started = {};
   // A part that has come off: from where it was (Am) to where it will lie. h = height of its lowest point, so it never goes through the floor.
-  function toss(n, { s, v: vy = 6, spin = [0, 0, 0], to: [xz, rest] }, parent) {
-    const A = started[n], pos = V(), rot = new T.Quaternion(), h0 = max(0, A.low), T1 = (vy + sqrt(vy * vy + 2 * G * h0)) / G, vb = min(9, G * T1 - vy) * 0.36, T2 = (2 * vb) / G, T3 = T2 * 0.45, end = T1 + T2 + T3; let h = 0;
+  function toss(n, { s, v: vy = 6, spin = [0, 0, 0], to: [xz, rest], dull = 1 }, parent) {
+    const A = started[n], pos = V(), rot = new T.Quaternion(), h0 = max(0, A.low), T1 = (vy + sqrt(vy * vy + 2 * G * h0)) / G, vb = min(9, G * T1 - vy) * 0.36 * dull, T2 = (2 * vb) / G, T3 = T2 * 0.45, end = T1 + T2 + T3; let h = 0;
     if (s < T1) h = h0 + vy * s - (G * s * s) / 2; else if (s < T1 + T2) { const a = s - T1; h = vb * a - (G * a * a) / 2; } else if (s < end) { const a = s - T1 - T2; h = vb * 0.45 * a - (G * a * a) / 2; }
     const k = clamp01(s / end), far = 1 - (1 - k) ** 1.7, turn = clamp01(s / (T1 + T2 * 0.6)); rot.copy(A.q).slerp(rest, ease(turn)); const left = 1 - turn; if (left > 0) rot.premultiply(q2.setFromEuler(e.set(spin[0] * turn * left * 2, spin[1] * turn * left * 2, spin[2] * turn * left * 2)));
     if (s >= T1 && s < end + 0.6) { const a = s - T1; rot.premultiply(q2.setFromEuler(e.set(0.14 * exp(-a * 5) * sin(a * 19), 0, 0.12 * exp(-a * 5) * sin(a * 16)))); }
@@ -310,7 +335,7 @@ export function makeActing(me) {
 
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? '') + (k !== 'idle' ? '' : s.move > 0.01 ? 'go' : s.extra?.calm && s.p > 0 ? 'gag' : ''); clock.value = t; if (!(t >= wasT && t - wasT < 0.12) || k !== 'idle' || s.move > 0.01 || s.p > 0) rest = t; aim(s);
-    if (key !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && k !== 'ouch' && !(old.gone || P.gone) && !(!s.mode && (k === 'recover' || k === 'strike')) ? old : null; fade = old.clip === 'fidget' || wasK === 'idlego' ? 0.24 : 0.14; start = t; started = {}; }
+    if (key !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && k !== 'ouch' && (old.gone ?? 0) === P.gone && P.gone < 3 && !(!s.mode && (k === 'recover' || k === 'strike')) ? old : null; fade = old.clip === 'fidget' || wasK === 'idlego' ? 0.24 : 0.14; start = t; started = {}; }
     wasK = key; wasT = t; const left = from ? 1 - ease((t - start) / fade) : 0;
     if (left > 0) { from.rz -= 2 * PI * round((from.rz - P.rz) / (2 * PI)); for (const n in P) if (typeof P[n] === 'number' && !['t', 'ct', 'calm', 'gone', 'lev', 'fork', 'slide', 'up'].includes(n)) P[n] = mix(P[n], from[n] ?? P[n], left); if (!(s.move > 0.01)) for (let i = 0; i < 4; i++) { const d = left * hypot(from['x' + i] - P['x' + i], from['z' + i] - P['z' + i]); if (d > 0.004 && P['a' + i] === 0) P['y' + i] = max(P['y' + i], 0.05 + 0.3 * min(1, d) * hop(left)); } }
     apply();
@@ -322,15 +347,15 @@ export function makeActing(me) {
   const jolt = (k) => { k *= P.calm; X.hood.v += k * 1.1; X.cL.v += k; X.cR.v += k * 0.8; X.hL.v -= k * 0.7; X.hR.v -= k * 0.6; X.y.v -= k * 0.25; }, clack = () => { v.set(...me.tip.L).applyMatrix4(Am.hornL); puff(v.x, v.z, 7, 0.24, { y: v.y, speed: 2.6 }); me.fx?.emit('chips', { on: J.all, x: v.x, y: v.y, z: v.z, n: 9, speed: 4, dir: [0, 1, 0.5], colors: ['steel', 'brass'], size: 0.06 }); },
     scrape = (dir, n = 3) => { for (const [h, sd] of SIDE) { v.set(...me.tip[h]).applyMatrix4(Am['horn' + h]); puff(v.x, v.z, n, 0.2, { dir: [dir * sd, 0.5, 0.2], speed: 2.2 }); me.fx?.emit('chips', { on: J.all, x: v.x, y: 0.1, z: v.z, n: 3, speed: 2.4, dir: [dir * sd, 0.9, 0.3], colors: ['steel'], size: 0.04 }); } };
   const CUES = {
-    sumo: [[0.36, () => { puff(1.2, 5.4, 2, 0.16); puff(-1.2, 5.4, 2, 0.16); }], [1.66, () => stamp(0, 1.3)], [2.44, () => stamp(1, 1.3)], [2.74, () => { for (const x of [-1.6, 0, 1.6]) me.fx?.emit('puff', { on: J.all, x, y: 0.5, z: 5.6, n: 6, r: 0.24, speed: 4.2, dir: [x * 0.25, 1, -0.1] }); }], ...[3.17, 3.31, 3.45, 3.58].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) puff(3.85 * LEGS[j][1], P['z' + j] + (j < 2 ? 1.2 : -2.35), 2, 0.2); jolt(0.8); }]), [3.74, () => { scrape(1, 4); jolt(1.5); }], ...[3.84, 3.92, 4.0].map((c) => [c, () => scrape(1)]), ...[4.13, 4.21].map((c) => [c, () => scrape(-1)]), ...[4.38, 4.46, 4.54, 4.62].map((c) => [c, () => scrape(1)])],
+    sumo: [[0.36, () => { puff(1.2, 5.4, 2, 0.16); puff(-1.2, 5.4, 2, 0.16); }], [1.51, () => stamp(0, 0.9)], [2.63, () => { stamp(1, 1.8); jolt(3); }], [3.18, () => { for (const x of [-1.6, 0, 1.6]) me.fx?.emit('puff', { on: J.all, x, y: 0.5, z: 5.6, n: 6, r: 0.24, speed: 4.2, dir: [x * 0.25, 1, -0.1] }); }], ...[3.17, 3.31, 3.45, 3.58].map((c, i) => [c + 0.42, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) puff(3.85 * LEGS[j][1], P['z' + j] + (j < 2 ? 1.2 : -2.35), 2, 0.2); jolt(0.8); }]), [4.16, () => { scrape(1, 4); jolt(1.5); }], ...[3.84, 3.92, 4.0].map((c) => [c + 0.42, () => scrape(1)]), ...[4.13, 4.21].map((c) => [c + 0.42, () => scrape(-1)]), ...[4.38, 4.46, 4.54, 4.62].map((c) => [c + 0.42, () => scrape(1)])],
     charge: [...[0.29, 0.4, 0.51, 0.62].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) { const x = 3.85 * LEGS[j][1], z = P['z' + j] + (j < 2 ? 1.2 : -2.35); puff(x, z - 0.6, 4, 0.28, { dir: [0, 0.4, -1], speed: 3 }); if (i > 1) me.fx?.emit('slam', { on: J.all, x, y: 0.03, z, r: 0.7, star: false }); } jolt(1.5); }]), [0.77, () => { me.fx?.emit('slash', { on: J.all, x: 0, y: 3.4, z: 2.6, axis: [-1, 0, 0], dir: [0, 0.7, 0.7], r: 2.2, sweep: 2.6, wide: 0.2, color: 'cream', life: 0.34 }); puff(0, 4.2, 8, 0.34); jolt(4); }]],
-    over: [[0.68, () => { me.fx?.emit('slam', { on: J.all, x: P.x, y: 0.03, z: -0.6, r: 1.9, star: true }); puff(0, 0, 12, 0.36); jolt(6); }], [1.5, () => { puff(-3, -1, 5); puff(2.4, -1, 5); }], ...[1.62, 1.74, 1.86].map((c) => [c, () => { puff(-3.2, -2, 4, 0.22, { speed: 3 }); puff(2.4, -2, 4, 0.22, { speed: 3 }); }]), [2.16, () => { puff(P.x, 0, 6); jolt(3); }], [3.16, () => { me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: -1, r: 1.4, star: true }); puff(0, 0, 9, 0.3); }], [3.57, () => { for (let i = 0; i < 4; i++) stamp(i, 0.7); jolt(4); }]],
+    over: [[0.68, () => { me.fx?.emit('slam', { on: J.all, x: P.x, y: 0.03, z: -0.6, r: 1.9, star: true }); puff(0, 0, 12, 0.36); jolt(6); }], [1.5, () => { puff(-3, -1, 5); puff(2.4, -1, 5); }], ...[1.62, 1.74, 1.86].map((c) => [c + 0.06, () => { puff(-3.2, -2, 4, 0.22, { speed: 3 }); puff(2.4, -2, 4, 0.22, { speed: 3 }); }]), [2.09, () => { puff(P.x, 0, 8); jolt(3); }], [3.16, () => { me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: -1, r: 1.4, star: true }); puff(0, 0, 9, 0.3); }], [3.57, () => { for (let i = 0; i < 4; i++) stamp(i, 0.7); jolt(4); }]],
     brace: [0.2, 0.45, 0.7, 0.95, 1.2].map((c) => [c + 0.08, () => jolt(1.6)]),
     clap: [[0.17, () => { clack(); me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: 3.2, r: 2.0, star: false }); puff(0, 3.4, 10, 0.3); jolt(5); }]],
     rung: [0.08, 0.24, 0.42].map((c) => [c, () => { for (const j of [0, 1, 2, 3]) { const f = J['foot' + LEGS[j][0]].position; puff(f.x, f.z, 1, 0.16); } }]),
     gasp: [[0.25, () => { for (let i = 0; i < 4; i++) stamp(i, 0.5); }]],
-    fidget: [...[0.53, 0.68, 0.83, 0.98, 3.78, 3.93, 4.08, 4.23].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) { const f = J['foot' + LEGS[j][0]].position; puff(f.x, f.z, 2, 0.18); } }]), ...[1.9, 2.2, 2.5, 2.8].map((c) => [c, () => { puff(-2.6, -3.4, 3, 0.2, { speed: 2.4 }); puff(3.4, -1.6, 3, 0.2, { speed: 2.4 }); }]), [3.3, () => { stamp(0, 0.9); jolt(4); }], ...[4.97, 5.23, 5.49].map((c) => [c, () => puff(3.8, 0.4, 4, 0.22, { dir: [0, 0.3, -1], speed: 2.4 })]), ...[6.02, 6.28, 6.54].map((c) => [c, () => puff(-3.8, 0.4, 4, 0.22, { dir: [0, 0.3, -1], speed: 2.4 })]), [7.1, () => { jolt(3); }], [7.7, () => jolt(2)]],
-    disarmed: [[0.12, () => pop(1)], [1.02, () => { puff(5, -1, 9, 0.28); jolt(1); }], [3.75, () => pop(-1)], [4.72, () => { puff(-5, -1, 9, 0.28); jolt(1); }]],
+    fidget: [...[0.53, 0.68, 0.83, 0.98, 3.78, 3.93, 4.08, 4.23].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) { const f = J['foot' + LEGS[j][0]].position; puff(f.x, f.z, 2, 0.18); } }]), ...[1.9, 2.2, 2.5, 2.8].map((c) => [c, () => { puff(-2.6, -3.4, 3, 0.2, { speed: 2.4 }); puff(3.4, -1.6, 3, 0.2, { speed: 2.4 }); }]), [3.3, () => { stamp(0, 0.9); jolt(4); }], ...[5.14, 5.64].map((c) => [c, () => puff(3.8, 0.2, 6, 0.24, { dir: [0, 0.45, -1], speed: 3 })]), ...[6.38, 6.44, 6.5].map((c, i) => [c, () => { puff(-3.8, 0.9 - i, 6, 0.3, { dir: [0, 0.6, -1], speed: 4.4 }); if (i === 1) jolt(2); }]), [7.1, () => { jolt(3); }], [7.7, () => jolt(2)]],
+    disarmed: [[0.12, () => pop(1)], [0.93, () => { puff(5, 0.6, 9, 0.28); jolt(1); }], [3.5, () => pop(-1)], [3.82, () => jolt(1.5)], [4.5, () => { puff(-5, 0.6, 9, 0.3); jolt(1); }]],
     surrender: [[0.6, () => { puff(0, 2.6, 5, 0.22); puff(3, 0, 4, 0.22); puff(-3, 0, 4, 0.22); }]],
     die: [[BURST, () => { me.fx?.emit('blast', { on: J.all, x: 0, y: 2.6, z: 0, r: 1.7, colors: ['red', 'blue', 'brass', 'yellow'] }); puff(0, 0, 14, 0.4); }], [1.35, () => { puff(5, 2, 4); puff(-4.6, 1.4, 4); }]],
   };
@@ -343,8 +368,9 @@ export function makeActing(me) {
       if (seen && top.distanceTo(was) < 40 * dt + 0.3) { v.subVectors(top, was).divideScalar(dt); acc.copy(v).sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 220); if (seen < 2) acc.set(0, 0, 0); vel.copy(v); seen = 2; } else { vel.set(0, 0, 0); seen = 1; } was.copy(top); acc.applyQuaternion(turned).multiplyScalar(P.calm);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt; speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null; rootWas.copy(root);
       const a = acc, over1 = P.over > 0.02; if (over1) X.rx.was = X.rz.was = X.y.was = null; run(X.rx, dt, over1 ? 0 : P.rx, -a.z * 0.03); run(X.rz, dt, over1 ? 0 : P.rz, a.x * 0.03); run(X.y, dt, over1 || P.gone === 3 ? 0 : P.y, 0); if (over1) { X.rx.was = X.rz.was = X.y.was = null; }
+      if (P.clip === 'clap' && P.ct > 0.06 && P.ct < 0.2) for (const n of ['hL', 'hR']) { X[n].x *= exp(-dt * 40); X[n].v = 0; X[n].was = null; } // the tips meet when the pose says so
       run(X.hL, dt, P.qL, -a.y * 0.10 + a.x * 0.16); run(X.hR, dt, P.qR, -a.y * 0.10 - a.x * 0.16); run(X.k, dt, P.k, -a.z * 0.14 - a.y * 0.05); run(X.nod, dt, P.hrx, a.y * 0.10); run(X.tilt, dt, P.hrz, a.x * 0.10);
-      run(X.hood, dt, P.hood, -a.y * 0.35); for (const n of ['cL', 'cR']) { run(X[n], dt, P[n], -a.y * 0.35); if (P[n] + X[n].x < 0) { X[n].x = -P[n]; if (X[n].v < 0) X[n].v *= -0.36; } }
+      run(X.hood, dt, P.hood, -a.y * 0.35); for (const n of ['cL', 'cR']) { if (P.over >= 1) { X[n].x *= exp(-dt * 30); X[n].v = 0; X[n].was = null; continue; } run(X[n], dt, P[n], -a.y * 0.35); if (P[n] + X[n].x < 0) { X[n].x = -P[n]; if (X[n].v < 0) X[n].v *= -0.36; } }
       fanAt = (fanAt + dt * min(P.fan, 60)) % (2 * PI);
       if (P.clip !== cueK || P.ct < cueT - 0.01) { cueK = P.clip; cueT = P.ct > 0.12 ? P.ct : -1; } for (const [c, f] of CUES[cueK] ?? []) if (cueT < c && P.ct >= c) f(); cueT = P.ct;
       const b = floor(((S.time ?? 0) + 1.1) / 3.1); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
