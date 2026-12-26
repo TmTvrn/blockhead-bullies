@@ -81,7 +81,7 @@ Thirteen and a King. [The roster](../../ROSTER.md) has them all. What they share
 
 ## The household
 
-**Queen Bully** has the plans, the fan and the laugh. **Nut and Bolt** build what she draws: a crane, a machine that eats the floor, an airship. All three lose, and all three leave as a twinkle in the sky. The Queen herself fights on Crash Isles. **King Bully** has fists.
+**Queen Bully** has the plans, the fan and the laugh. Her motto beams from every poster: "Nothing Goes to Waste!" **Nut and Bolt** build what she draws: a crane, a machine that eats the floor, an airship. All three lose, and all three leave as a twinkle in the sky. The Queen herself fights on Crash Isles. **King Bully** has fists.
 
 The King fights three rounds. In the first he hits, in the second he spins until he is dizzy, in the third he takes his own fists off and throws them. At the end he grabs Pip, Pip grabs back, and the yarn stretches.
 

@@ -9,9 +9,18 @@ Owner's order: take about 50 of the strongest ideas from the concept images, **f
 4. **Red body, blue limbs, yellow face, brass fittings, steel working edges.** Black only for soles and cut-outs. **Tires and treads are BLUE rubber, never black** (owner's wish). One bright content color at most (slime, lava, crystal).
 5. **Chunky cast metal:** big plain shapes, crisp narrow bevels, thick walls, real screws, real hinge at every joint. Remove concept clutter: every pipe has two ends and a job.
 6. **Own toy world:** no household objects, letters, brand signs, hazard text, skulls, snowflake icons or Earth animals as such (a machine built like a snake is fine).
-7. **Black goo belongs to the bosses.** Slime here is green.
+7. **Black goo belongs to the bosses.** Slime here is green acid.
 8. The weapon can be broken off or turned against him: say how (`tool` below).
 9. Compact: 4 to 9 units tall (1 unit = .43 m, hero 4). Fits a round floor of 3.4 m radius with everything stretched out unless the brief says giant.
+
+## Every bully can survive (owner's design, `game/docs/DESIGN_V3.md`, page 1: read it)
+**Break the tool, not the toy.** Punches on the face crack the body until he bursts into toy parts. Punches on the weapon's mount take the weapon off, then he surrenders and never attacks again. So every bully needs:
+- **A mount you can see and aim at:** a clear joint, latch or pin that holds the weapon, reachable from the side in at least one moment of his attack. Export its place: `makeModel()` returns `mounts: [{ node, at: [x, y, z], r }]` (rig units) and `core: { node, at, r }` for the face.
+- **`Disarmed`** in two beats where he has two tools: he tries to look tough with what is left, then it goes too. The weapon really leaves its joint and lies on the floor.
+- **`Surrender`** (`act`, `extra.act: 'surrender'`, 4 s): he covers his face. No hands? Then with what he has: a tread, a hood, a lid, his own tail. The player steps back: he **peeks**, sees nobody is hitting him, slowly lowers the cover. The most important animation he has. Small, honest, not a joke. The same flinch in everybody, done with a different body.
+- **`Helps`** (`act`, `extra.act: 'helps'`, a loop of about 4 s): the same dented bully later, using the same tool or what is left of him for something kind. Say in `CARD.helps` what it is. (Saw cuts boards. Bonk braces his spring as a launch pad. Walker's empty saddle carries animals.)
+- **`Knocked out`** (`die`): cracks, then a burst into toy parts, never sad gore.
+Posters may show Queen Bully's motto "Nothing Goes to Waste!"; bullies themselves carry no text.
 
 ## Files
 You own `cast/<name>/` only: `model.js`, `acting.js`, optional `marks.js` and more. Import from `../../../bullies-v2/{rig,kit/solid,kit/hardware,kit/face,skin/marks}.js`, `../../kit/stuff.js` (glass, liquid, lava, crystal, sponge, blue rubber, tires, treads, coils, cables, streams: read its head comment) and `../../../../game/src/...`. Contracts are those of `../bullies-v2/PLAN.md` (nodes, parts, kinds, acting state) and `../bullies-v2/fx/README.md` (sockets, `me.live`, `me.fx.emit`). Best examples to learn from: `../bullies-v2/bomb/model.js` and `bomb/acting.js`. Never edit files outside your folder; no git commands. If something shared is broken or missing, work around it and report it.
@@ -19,10 +28,10 @@ Finished meshes with a material of their own go in as `{ node, mesh, name }`. Se
 
 `model.js` exports `makeModel()`. `acting.js` exports `makeActing(me)` → `{ pose(state), tick(dt, camera) }` and also:
 ```js
-export const CARD = { name: 'Punchy', line: 'one sentence: who he is', weapon: 'what he does', tool: 'how you disarm or outwit him', size: [halfWidth, height, far] }; // metres; far = camera distance that shows him at his widest move
+export const CARD = { name: 'Punchy', line: 'one sentence: who he is', weapon: 'what he does', tool: 'how you disarm or outwit him', helps: 'what he does with it afterwards', size: [halfWidth, height, far] }; // metres; far = camera distance that shows him at his widest move
 export const REEL = { 'Punch!': [['notice', .42], ['wind', .9], ['strike', .6], ['recover', 1.2]], 'Walk': [['idle', 2.4, { move: 1 }]], ... };   // the format of ../bullies-v2/reel.js. FIRST clip = his main attack
 ```
-Every bully plays: main attack · second attack or trick · Walk (or roll, crawl) · Fidget (two idle gags of 2 to 3 s inside one ~8 s clip, `{ calm: true }`) · Laugh · Gasp or Panic · Punched (`ouch`, state.flash = 1 falling) · Dizzy (`stun`) · Disarmed (`act`, `extra.act: 'disarmed'`: the weapon comes off or fails, he notices, reacts) · Knocked out (`die`).
+Every bully plays: main attack · second attack or trick · Walk (or roll, crawl) · Fidget (two idle gags of 2 to 3 s inside one ~8 s clip, `{ calm: true }`) · Laugh · Gasp or Panic · Punched (`ouch`, state.flash = 1 falling) · Dizzy (`stun`) · Disarmed (`act`, `extra.act: 'disarmed'`: the weapon comes off or fails, he notices, reacts) · Surrender · Helps · Knocked out (`die`).
 
 ## Further than the three: what "fresh" means
 - The main attack has at least **four beats** (tell, load, hang, release, aftermath) and one surprise that is his alone.
