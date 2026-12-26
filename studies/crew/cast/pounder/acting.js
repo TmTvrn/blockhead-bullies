@@ -1,10 +1,10 @@
 // How Pounder moves. Every clip is a track of poses; a pose is a list of plain numbers (`BASE`), so any moment can be drawn alone.
-// apply() reaches: legs, big arm and thin arm are two-bone chains, the piston rod slides out when the big arm needs it, the crank turns with the rod.
+// apply() reaches: legs, big arm and small arm are two-bone chains, the piston rod slides out when the big arm needs it, the crank turns with the rod.
 // tick() only adds springs and asks for effects. All places in his own units, `all` space: soles on y 0, front +z, his left +x.
 import * as T from 'three';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { weld } from '../../kit/weld.js';
-import { HIP, THIGH, SHIN, ANKLE, WAIST, NECK, BIG, SMALL, UPPER as UPPER0, SLEEVE, FIST as FIST0, K, HEAD, THIN, OUT, PINION, GRIP, CRANK, THUMB, PEG } from './model.js';
+import { HIP, THIGH, SHIN, ANKLE, WAIST, NECK, BIG, SMALL, UPPER as UPPER0, SLEEVE, FIST as FIST0, K, HEAD, THIN, OUT, PINION, GRIP, CRANK, THUMB, PEG, MITT, BARE } from './model.js';
 const { sin, cos, abs, max, min, exp, floor, sqrt, PI, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), UP = V(0, 1, 0);
 export const CARD = { name: 'Pounder', line: 'So proud of his big arm that the little one has to do all the work.', weapon: 'Cranks up his piston fist, hauls it overhead and lets it fall: rings run out over the floor', tool: 'After the slam the fist sticks in the floor. Punch the brass latch at the elbow and the arm comes off; then the padded glove of the little one', helps: 'Builds steps for small neighbours: the little hand holds the step still, the big dented fist taps it in very, very gently', size: [1.9, 3.0, 10.5],
   digs: ['finger tip', 'finger pin', 'finger', 'knuckle plate'] }; // Meteor!: stuck in the hole he has made (joint `hole`)
@@ -56,9 +56,9 @@ const hit = (t, at, fall) => (t < at ? 0 : exp(-(t - at) / fall));
 // ---- the clips
 const ONHIP = { sx: BASE.sx, sy: BASE.sy, sz: BASE.sz, mx: BASE.mx, mz: BASE.mz, my: 0, gp: 0.2, gy: 0, gr: 0, su: 0, so: 0, sf: 0, sk: 0, hs: 0, gc: 0.9 };
 const FLEX = { aw: 0, kx: -4.1, ky: 3.3, kz: 0.75, nx: 0, ny: 0, nz: -1, fl: 0, ft: 1.35 };
-const AIM = { aw: 0, kx: -3.0, ky: 0.15, kz: 2.7, nx: -1, ny: 0, nz: -0.1, fl: 0, ft: 0.3 };
-const HIDE = { by: 0.7, bz: -0.9, brx: -0.05, bry: 0.5, crx: 0.3, cry: 1.05, crz: 0.55, x0: 0.62, z0: 0.8, w0: 0.12, x1: -0.62, z1: 0.8, w1: -0.12, tx: -1.2, ty: -0.1, tz: -0.5, hx: 0.8, hy: 0.3, hz: 0.05, hs: 1, px: 0.45, py: 1.95, pz: 0.55, gp: 0.9, dg: 0.3, mx: 0.3, my: 0, mz: -1, vx: 1, vy: -0.2, vz: 0, shake: 1, mood: 'shock', sad: 0, brow: 1, look: 0, up: 0 };
-const PEEK = { ty: 0.75, tx: -1.0, hx: 0.12, hz: 0.12, crz: 0.4, shake: 0.12, look: 0.6, up: 0 };
+const AIM = { aw: 0, kx: -1.8, ky: -0.4, kz: 2.83, nx: -1, ny: 0.15, nz: -0.19, fl: 0, ft: 0.3 };
+const HIDE = { by: 0.7, bz: -0.9, brx: -0.05, bry: 0.5, crx: 0.3, cry: 1.01, crz: 0.55, x0: 0.62, z0: 0.8, w0: 0.12, x1: -0.62, z1: 0.8, w1: -0.12, tx: -1.03, ty: -0.1, tz: -0.5, hx: 0.8, hy: 0.3, hz: 0.05, hs: 1, px: 0.7, py: 1.8, pz: -0.1, gp: 0.9, dg: 0.3, mx: 0.87, my: 0.48, mz: -1, vx: 1, vy: -0.2, vz: 0, shake: 1, mood: 'shock', sad: 0, brow: 1, look: 0, up: 0 };
+const PEEK = { px: 0.55, py: 1.66, pz: 0.1, gp: 0.6, ty: 0.75, tx: -1.0, hx: 0.12, hz: 0.12, crz: 0.4, shake: 0.12, look: 0.6, up: 0 };
 const TOP = 1.25; // of the peg before the first tap
 const HOLE = 3.36, FX = -1.8; // where the meteor comes down
 const C = {
@@ -69,19 +69,19 @@ const C = {
     [0.95, { ft: 1.75, kx: -3.95, ky: 3.45, crz: 0.1, hz: 0.2, mood: 'manic' }], [1.2, { ft: 1.1, hy: 0.15, hz: -0.05, look: 0, up: 0, mood: 'smug' }],
     // The little hand cranks, the forearm grows in clicks.
     [1.55, { ...AIM, by: 1.85, bx: 0.15, brz: 0.04, crz: 0.1, crx: 0.12, brx: 0.02, cry: -0.25, hy: -0.12, hx: 0.0, hz: 0.12, look: -0.8, up: -0.2, sk: 1, gp: 0.3, gc: 1, mx: -0.37, my: -0.4, mz: -0.9, mood: 'grit', brow: -0.5 }],
-    ...[0, 1, 2, 3].flatMap((i) => [[1.72 + i * 0.25, { e: 0.16 + 0.26 * i, by: 1.78, crz: 0.16 }], [1.82 + i * 0.25, { e: 0.42 + 0.26 * i, by: 1.95, crz: 0.04, kx: -3.05 - 0.05 * i, ky: 0.15 + 0.08 * i, kz: 2.75 + 0.22 * i, hx: 0.02 - 0.04 * i, glow: 0.12 * (i + 1), mood: i < 3 ? 'grit' : 'manic' }, 'back']]),
+    ...[0, 1, 2, 3].flatMap((i) => [[1.72 + i * 0.25, { e: 0.16 + 0.26 * i, by: 1.78, crz: 0.16 }], [1.82 + i * 0.25, { e: 0.42 + 0.26 * i, by: 1.95, crz: 0.04, kx: -1.84 - 0.05 * i, ky: -0.4 + 0.08 * i, kz: 2.88 + 0.22 * i, hx: 0.02 - 0.04 * i, glow: 0.12 * (i + 1), mood: i < 3 ? 'grit' : 'manic' }, 'back']]),
     // Down for the load, up with it, and it wants to go on: over backwards.
     [2.92, { sk: 0, su: 0, sx: 0.4, sy: 0.6, sz: 2.3, by: 1.3, crx: 0.42, aw: 1, wx: -2.9, wy: 0.35, wz: 2.2, hy: 0.05, hx: 0.05, look: 0, up: 0.6, mood: 'angry', gc: 0.9 }], [3.28, { by: 2.0, bx: 0, crx: -0.12, brx: -0.08, cry: 0, wx: -3.1, wy: 5.4, wz: 0.4, nx: -1, ny: 0, nz: 0.1, hx: -0.2, hy: 0.22, up: 0.7, mood: 'bellow', sx: 1.9, sy: 3.4, sz: 1.4, x0: 0.75, w0: 0.2 }, 'back'],
     // The fist sinks behind his head, he stands on one heel and paddles, wider and wider, until he tips forward.
     [3.55, { bz: -0.95, brx: -0.4, crx: -0.2, brz: 0.05, wy: 4.4, wz: -2.4, wx: -3.0, hx: -0.02, look: 0, up: 0.3, mood: 'shock', brow: 1, sx: 2.6, sy: 2.3, sz: 1.6, mx: 0.2, mz: -1, x1: -0.7, y1: 0.95, z1: 0.9, p1: -0.6, shake: 0.4, gc: 0.1, p0: -0.12 }, 'out'], [3.92, { bz: -1.2, brx: -0.7, crx: -0.26, wy: 3.2, wz: -3.1, y1: 1.7, z1: 1.35, p1: -1.0, p0: -0.34, hx: 0.05, shake: 0.8 }], [4.12, { brx: -0.62, bz: -1.15, y1: 1.5 }], [4.36, { brx: -0.78, wy: 2.8, bz: -1.25, y1: 1.9, p0: -0.4, shake: 1 }], [4.6, { bz: -0.75, brx: -0.34, crx: -0.15, by: 2.05, wy: 4.6, wz: -1.9, p0: 0, y1: 1.2, z1: 0.9, p1: -0.6, hx: -0.1, mood: 'manic', brow: 0 }, 'in']),
-  strike: track([0, { bz: -0.75, by: 2.05, bx: 0, brx: -0.34, crx: -0.15, brz: 0.05, wx: -3.0, wy: 4.6, wz: -1.9, nx: -1, ny: 0, nz: 0.1, fl: 0, e: 1.2, x0: 0.75, w0: 0.2, x1: -0.7, y1: 1.2, z1: 0.9, p1: -0.6, sx: 2.6, sy: 2.3, sz: 1.6, mx: 0.2, mz: -1, mood: 'bellow', glow: 0.8, hx: -0.1, hy: 0.22, brow: -1 }],
-    [0.13, { by: 2.55, bz: -0.3, brx: 0.0, crx: 0.05, wy: 5.8, wz: 1.0, wx: -2.8, y0: 0.45, p0: 0.5, y1: 0.7, z1: -0.4, p1: 0.6, hx: -0.02 }, 'in'], [0.24, { by: 2.3, bz: 0.35, brx: 0.36, crx: 0.32, cry: 0.18, wy: -0.45, wz: 3.5, wx: FX, fl: 1, fy: 0, e: 0.75, y0: 0.75, z0: -0.7, p0: 0.8, y1: 0.8, z1: -0.8, p1: 0.8, hx: -0.12, hy: 0.1, sx: 2.6, sy: 2.6, sz: -0.4, mood: 'rage' }, 'in3'],
+  strike: track([0, { bz: -0.75, by: 2.05, bx: 0, brx: -0.34, crx: -0.15, brz: 0.05, wx: -3.0, wy: 4.6, wz: -1.9, nx: -1, ny: 0, nz: 0.1, fl: 0, e: 1.2, x0: 0.75, w0: 0.2, x1: -0.7, y1: 1.2, z1: 0.9, p1: -0.6, ft: 0.3, gc: 0.1, sx: 2.6, sy: 2.3, sz: 1.6, mx: 0.2, mz: -1, mood: 'bellow', glow: 0.8, hx: -0.1, hy: 0.22, brow: -1 }],
+    [0.13, { by: 2.55, bz: -0.3, brx: 0.0, crx: 0.05, ft: 0, wy: 5.8, wz: 1.0, wx: -2.8, y0: 0.45, p0: 0.5, y1: 0.7, z1: -0.4, p1: 0.6, hx: -0.02 }, 'in'], [0.24, { by: 2.3, bz: 0.35, brx: 0.36, crx: 0.32, cry: 0.18, wy: -0.45, wz: 3.5, wx: FX, fl: 1, fy: 0, e: 0.75, y0: 0.75, z0: -0.7, p0: 0.8, y1: 0.8, z1: -0.8, p1: 0.8, hx: -0.12, hy: 0.1, sx: 2.9, sy: 2.9, sz: 0.5, gc: 0.9, mood: 'rage' }, 'in3'],
     [0.38, { by: 1.5, bz: 0.4, ch: 0.12, y0: 0, z0: 0.2, p0: 0, x0: 1.35, y1: 0, z1: -0.1, p1: 0, x1: -0.75, e: 0.45, hx: -0.2, sx: 2.2, sy: 0.8, sz: 1.6 }, 'in'], [0.5, { by: 1.62, ch: 0 }]),
   recover: track([0, { by: 1.62, bz: 0.4, brx: 0.36, crx: 0.32, cry: 0.18, wx: FX, wy: -0.45, wz: 3.5, nx: -1, nz: 0.1, fy: 0, e: 0.45, x0: 1.35, z0: 0.2, w0: 0.2, x1: -0.75, z1: -0.1, hx: -0.18, hy: 0.1, sx: 2.2, sy: 0.8, sz: 1.6, mx: -0.6, mz: -0.8, mood: 'rage', glow: 0.6 }],
     [0.4, { by: 1.8, brx: 0.22, crx: 0.25, hx: -0.05, mood: 'smug', glow: 0, ...ONHIP }, 'back'], [0.85, { hz: 0.12 }],
     // Now go. It does not come along.
     [1.02, { by: 1.5, bz: 0.4, hz: 0 }], [1.16, { by: 1.95, bz: -0.1, brx: -0.2, crx: -0.05, cry: 0, mood: 'stun', e: 0.6 }, 'back'], [1.42, { hx: 0.3, hy: -0.35, look: -0.4, up: -0.8, mood: 'shock', brow: 0.8 }], [1.7, {}],
-    [1.86, { by: 1.4, bz: 0.4, brx: 0.3, crx: 0.35, cry: -0.35, so: 1, ox: -1.05, oy: 1.2, oz: 0.35, gc: 1, gp: 0.4, mood: 'grit', brow: -0.8 }], [1.99, { by: 1.8, bz: -0.25, brx: -0.25, crx: -0.1, e: 0.75 }, 'back'], [2.1, { by: 1.5, bz: 0.2, brx: 0.1, crx: 0.2 }], [2.27, { by: 1.8, bz: -0.3, brx: -0.28, crx: -0.1, e: 0.8 }, 'out'],
+    [1.86, { by: 1.4, bz: 0.4, brx: 0.3, crx: 0.35, cry: -0.47, so: 1, ox: -1.42, oy: 1.4, oz: 0.35, gc: 1, gp: 0.4, mood: 'grit', brow: -0.8 }], [1.99, { by: 1.8, bz: -0.25, brx: -0.25, crx: -0.1, e: 0.75 }, 'back'], [2.1, { by: 1.5, bz: 0.2, brx: 0.1, crx: 0.2 }], [2.27, { by: 1.8, bz: -0.3, brx: -0.28, crx: -0.1, e: 0.8 }, 'out'],
     // Both feet against it. The rod comes out, click by click, and he hangs there flat in the air.
     [2.44, { x1: FX - 1.1, y1: 1.4, z1: 3.2, p1: -0.45, w1: -0.3, by: 2.1, bz: 1.1, bx: FX * 0.45, brx: -0.1 }, 'in'], [2.66, { x0: FX + 1.12, y0: 1.4, z0: 3.2, p0: -0.5, w0: 0.3, by: 2.25, bx: FX + 1, bz: 1.35, brx: -0.8, crx: -0.1, cry: 0, bry: 0.08, hx: -0.4, hy: 0.12, e: 0.5, so: 0, sx: 2.9, sy: 2.4, sz: 1.2, mx: 0, mz: -1, gc: 0.2, shake: 0.3 }, 'back'],
     ...[0, 1, 2].flatMap((i) => [[2.9 + i * 0.27, { e: 0.65 + 0.24 * i, shake: 0.5 + 0.3 * i }], [2.96 + i * 0.27, { e: 0.89 + 0.24 * i, brx: -0.98 - 0.15 * i, crx: -0.12 - 0.05 * i, bz: 1.15 - 0.16 * i, by: 2.2 - 0.1 * i, p0: -0.65 - 0.12 * i, p1: -0.6 - 0.12 * i, mood: i > 0 ? 'rage' : 'grit' }, 'back']]),
@@ -91,26 +91,26 @@ const C = {
     [4.24, { by: 0.72, ch: 0.14, kz: 1.95, y0: 1.2, z0: 0.15, y1: 1.2, z1: 0.15, hx: -0.5 }, 'out'], [4.5, { ch: 0, kz: 2.1, mood: 'dazed', sad: 1, dizzy: 1 }], [4.85, { hx: -0.35, hz: 0.15 }],
     [5.2, { by: 1.0, bz: -1.35, brx: -0.35, crx: 0.1, dizzy: 0, sad: 0, y0: 0, z0: -0.1, p0: 0, x0: 1.1, y1: 0, z1: -0.2, p1: 0, x1: -1.0, w0: 0.4, w1: -0.4, kx: -3.0, ky: -0.5, kz: 1.8, nx: -0.7, ny: -0.5, nz: 0.3, sx: 0.5, sy: 0.9, sz: 1.75, gp: 0.3, mx: -0.55, my: 0, mz: -0.85, hx: 0.2, hy: 0.15, look: 0.1, up: -0.7, mood: 'sniff', gc: 0.2 }], [5.3, { sx: 1.0 }], [5.38, { sx: 0.4 }], [5.46, { sx: 1.0 }], [5.54, { sx: 0.4 }], [5.66, { ...BASE, mood: 'smug', by: 1.5, bx: 0.2, wy: 0.5, bz: -1.0 }], [5.9, { ...BASE, mood: 'smug' }]),
 
-  // The long shot: the little one aims him like a cannon and pats the latch. The fist flies, and he is on the other end of it.
+  // The long shot: the little one aims him like a cannon and slaps the sleeve. The fist flies, and he is on the other end of it.
   noticeshot: track([0, {}], [0.2, { by: 1.5, hx: 0.1, hy: 0.2, mood: 'grit', crx: 0.35 }, 'out'], [0.4, { by: 1.75, crx: 0.1, mood: 'smug', hy: 0 }]),
-  windshot: track([0, { by: 1.75, crx: 0.1, mood: 'smug' }], [0.4, { by: 1.55, bx: 0.25, bz: -0.6, crx: 0.12, brx: 0.02, cry: -0.15, aw: 1, wx: -2.8, wy: 0.6, wz: 2.6, nx: -1, ny: -0.35, nz: 0, fl: 0, fp: 0, ft: 0, su: 1, ux: -1.45, uy: 1.85, uz: 2.3, gc: 0.1, gp: -0.4, mx: -0.37, my: -0.4, mz: -0.9, hy: -0.12, hz: -0.22, hx: 0.12, look: -0.2, mood: 'wink' }],
-    [0.65, { wy: 1.2, uy: 2.25, hx: 0.02, hz: -0.25 }], [0.9, { wy: 0.5, uy: 1.7, hx: 0.1 }], [1.1, { wy: 0.9, uy: 2.0, hx: 0.06 }], [1.3, { mood: 'manic', glow: 0.5, bz: -0.85, wz: 2.4, by: 1.45, shake: 0.4, su: 0.3, sx: 1.9, sy: 2.6, sz: 1.8 }], [1.6, { su: 0, sx: 1.9, sy: 3.3, sz: 1.5, shake: 0.7, gc: 0 }], [1.8, { sy: 3.5, sz: 1.2 }], [1.9, { so: 1, ox: -0.95, oy: 0.42, oz: 0.2, sy: 2.8, sz: 1.8, crz: -0.08 }, 'in3']),
-  strikeshot: track([0, { by: 1.45, bx: 0.25, bz: -0.85, crx: 0.12, brx: 0.02, cry: -0.15, wx: -2.9, wy: 1.0, wz: 2.4, nx: -1, ny: -0.35, nz: 0, fl: 0, so: 1, ox: -0.95, oy: 0.42, oz: 0.2, mx: -0.6, my: 0.5, mz: -0.6, hx: 0.08, hz: -0.3, mood: 'bellow', glow: 0.8 }],
-    [0.09, { e: OUT[1], wz: 4.5, bz: -0.8, brx: 0.1, crz: 0, hz: 0, so: 0, sx: 2.6, sy: 2.2, sz: -0.6 }, 'out'], [0.2, { wz: 5.2, wy: 1.5, by: 2.55, bz: 0.8, brx: 0.75, crx: 0.25, y0: 0.9, z0: -1.2, p0: 1.1, y1: 1.0, z1: -1.3, p1: 1.2, hx: -0.05, mood: 'shock', brow: 1, sx: 2.6, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4 }, 'lin'], [0.42, { e: 0.5, wx: -2.0, wz: 5.0, wy: 0, fl: 1, fy: 0, by: 2.5, bz: 1.5, brx: 1.0, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1 }, 'in']),
-  recovershot: track([0, { wx: -2.0, wz: 5.0, wy: 0, fl: 1, fy: 0, nx: -1, nz: 0, e: 0.5, by: 2.5, bz: 1.5, bx: 0.25, brx: 1.0, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1, sx: 2.6, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4, mood: 'shock', brow: 1 }],
+  windshot: track([0, { by: 1.75, crx: 0.1, mood: 'smug' }], [0.4, { by: 1.55, bx: 0.25, bz: -0.6, crx: 0.12, brx: 0.02, cry: -0.55, aw: 1, wx: -2.75, wy: 0.6, wz: 2.6, nx: -1, ny: -0.35, nz: 0, fl: 0, fp: 0, ft: 0, su: 1, ux: -1.07, uy: 1.9, uz: 2.57, gc: 0.1, gp: -0.4, mx: -0.37, my: -0.4, mz: -0.9, hy: -0.12, hz: -0.22, hx: 0.12, look: -0.2, mood: 'wink' }],
+    [0.65, { wy: 1.2, uy: 2.3, hx: 0.02, hz: -0.25 }], [0.9, { wy: 0.5, uy: 1.75, hx: 0.1 }], [1.1, { wy: 0.9, uy: 2.05, hx: 0.06 }], [1.3, { mood: 'manic', glow: 0.5, bz: -0.85, wz: 2.4, by: 1.45, shake: 0.4, su: 0.3, sx: 2.9, sy: 2.6, sz: 1.9 }], [1.6, { su: 0, sx: 3.0, sy: 3.7, sz: 0.7, shake: 0.7, gc: 0 }], [1.8, { sy: 3.9, sz: 0.5 }], [1.9, { su: 1, ux: -1.07, uy: 2.05, uz: 2.4, sy: 2.6, sz: 2.5, crz: -0.08 }, 'in3']),
+  strikeshot: track([0, { by: 1.45, bx: 0.25, bz: -0.85, crx: 0.12, brx: 0.02, cry: -0.55, wx: -2.75, wy: 0.9, wz: 2.4, nx: -1, ny: -0.35, nz: 0, fl: 0, su: 1, ux: -1.07, uy: 2.05, uz: 2.4, crz: -0.08, mx: -0.37, my: -0.4, mz: -0.9, hx: 0.08, hz: -0.3, mood: 'bellow', glow: 0.8 }],
+    [0.09, { e: OUT[1], wz: 4.5, bz: -0.8, brx: 0.1, crz: 0, hz: 0, su: 0, cry: -0.2, sx: 2.8, sy: 1.4, sz: 1.4 }, 'out'], [0.2, { wz: 5.2, wy: 1.5, by: 2.55, bz: 0.8, cry: 0, brx: 0.75, crx: 0.25, y0: 0.9, z0: -1.2, p0: 1.1, y1: 1.0, z1: -1.3, p1: 1.2, hx: -0.05, mood: 'shock', brow: 1, sx: 3.0, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4 }, 'lin'], [0.42, { e: 0.5, wx: -2.0, wz: 5.0, wy: 0, fl: 1, fy: 0, by: 2.5, bz: 1.5, brx: 1.0, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1 }, 'in']),
+  recovershot: track([0, { wx: -2.0, wz: 5.0, wy: 0, fl: 1, fy: 0, nx: -1, nz: 0, e: 0.5, by: 2.5, bz: 1.5, bx: 0.25, brx: 1.0, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1, sx: 3.0, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4, mood: 'shock', brow: 1 }],
     [0.24, { e: OUT[0], bz: 2.9, by: 1.5, brx: 0.55, crx: 0.35, y0: 0.5, z0: 2.4, p0: 0.7, y1: 0.6, z1: 2.1, p1: 0.8, mood: 'stun', sx: 2.2, sy: 2.4, sz: 1.6, mx: -0.6, mz: -0.7 }, 'in'], [0.36, { by: 1.15, bz: 3.1, ch: 0.12, y0: 0, z0: 3.3, p0: 0, y1: 0, z1: 3.0, p1: 0, hx: 0.2 }, 'out'], [0.7, { ch: 0, by: 1.5, mood: 'dazed', sad: 1, dizzy: 1 }], [1.0, { sad: 0, brx: 0.15, crx: 0.25, by: 1.68, dizzy: 0, hx: 0, mood: 'chuckle', ...ONHIP }], [1.35, { bz: 3.0, mood: 'smug' }],
     [1.65, { aw: 1, wz: 4.0, by: 1.6, bz: 2.3, z0: 2.1, x0: 1.02, z1: 1.9 }], [1.98, { wz: 2.7, bz: 1.1, z0: 0.9, z1: 0.6 }], [2.28, { wz: 1.6, bz: 0, z0: -0.1, z1: -0.4 }], [2.6, { ...BASE }]),
 
   // Polishes a knuckle, breathes on it, admires himself. Later: arm-wrestling at home.
   fidget: track([0, {}], [0.5, {}],
-    [1.0, { by: 1.55, bx: 0.2, crx: 0.2, cry: -0.5, wx: -2.5, wy: 0.0, wz: 2.3, nx: -1, ny: 0, nz: 0.1, fl: 0, ft: 0.4, hy: -0.3, hx: 0.26, look: -0.4, up: -0.6, sf: 1, qx: -1.3, qy: 1.2, qz: 0.5, gp: 0.9, gc: 0.1, mx: -0.6, my: 0.6, mz: -0.5, mood: 'grit' }], [1.95, { mood: 'grit' }],
+    [1.0, { by: 1.55, bx: 0.2, crx: 0.2, cry: -0.7, wx: -2.28, wy: 0.0, wz: 2.28, nx: -1, ny: 0, nz: 0.1, fl: 0, ft: 0.4, hy: -0.3, hx: 0.26, look: -0.4, up: -0.6, sf: 1, qx: -1.62, qy: 1.24, qz: 0.27, gp: 0.9, gc: 0.1, mx: -0.6, my: 0.6, mz: -0.5, mood: 'grit' }], [1.95, { mood: 'grit' }],
     [2.2, { sf: 0, sx: 1.3, sy: 1.2, sz: 2.2, hx: 0.1, bz: -0.9, crx: -0.02, mood: 'yawn', up: -0.3 }], [2.42, { crx: 0.36, bz: -0.55, hx: 0.36, hy: -0.4, mood: 'shock' }, 'back'], [2.8, {}],
     [2.95, { sf: 1, crx: 0.2, hx: 0.26, mood: 'chuckle' }], [3.35, {}],
     [3.65, { sf: 0, ...ONHIP, crx: -0.08, crz: 0.1, cry: 0.1, wx: -4.1, wy: 2.9, wz: 1.7, nx: -0.8, nz: -0.6, ft: 1.2, hx: -0.12, hy: -0.35, hz: 0.18, look: -0.6, up: 0.4, mood: 'smug' }, 'back'], [4.0, { hz: -0.1, ft: 1.6 }], [4.35, { hz: 0.22, mood: 'wink' }], [4.8, { ...BASE, mood: 'smug' }], [5.4, { mood: 'idle' }],
     // Left against right.
-    [5.9, { by: 1.5, bx: 0.1, crx: 0.22, cry: -0.35, wx: -2.8, wy: 0.0, wz: 2.5, nx: -1, ny: -0.2, nz: 0, fl: 0, ft: 0, sf: 1, qx: -1.5, qy: 0.95, qz: 0.3, gp: 0.5, gc: 0.7, mx: -0.2, my: 0.3, mz: -0.9, hx: 0.12, hy: -0.05, mood: 'grit', brow: -0.8, look: -0.3, up: -0.5 }], [6.35, { wx: -3.1, crz: 0.08, shake: 0.5, brz: -0.04 }], [6.9, { wx: -2.05, nz: 0.4, brz: -0.08, crz: -0.1, look: 0.5, mood: 'manic', shake: 0.8 }], [7.1, { wx: -1.85 }],
+    [5.9, { by: 1.5, bx: 0.1, crx: 0.22, cry: -0.59, wx: -2.5, wy: 0.0, wz: 2.46, nx: -1, ny: -0.2, nz: 0, fl: 0, ft: 0, sf: 1, qx: -1.84, qy: 0.91, qz: 0, gp: 0.5, gc: 0.7, mx: -0.2, my: 0.3, mz: -0.9, hx: 0.12, hy: -0.05, mood: 'grit', brow: -0.8, look: -0.3, up: -0.5 }], [6.35, { wx: -2.8, crz: 0.08, shake: 0.5, brz: -0.04 }], [6.9, { wx: -1.85, nz: 0.4, brz: -0.08, crz: -0.1, look: 0.5, mood: 'manic', shake: 0.8 }], [7.1, { wx: -1.7 }],
     // The little one cheats.
-    [7.3, { sf: 0, so: 1, ox: -1.15, oy: 0.95, oz: 0.35, gc: 0.3, shake: 0, mood: 'shock', brow: 0.8, c0: 0.6, c1: 0.5, c2: 0.6, c3: 0.5, th: 0.6 }, 'in'], [8.0, { mood: 'haha', brow: 0.3, wx: -2.7, wy: 0.35, crz: 0.05, brz: 0, hx: -0.15, up: 0, look: 0 }],
+    [7.36, { sf: 0, so: 1, ox: -1.4, oy: 1.06, oz: 0.37, gc: 0.3, shake: 0, mood: 'shock', brow: 0.8, c0: 0.6, c1: 0.5, c2: 0.6, c3: 0.5, th: 0.6 }], [8.0, { mood: 'haha', brow: 0.3, wx: -2.7, wy: 0.35, crz: 0.05, brz: 0, hx: -0.15, up: 0, look: 0 }],
     [8.28, { so: 0, sx: 2.2, sy: 2.4, sz: 1.6, wx: -3.1, wy: 0, wz: 1.0, fl: 1, nx: -0.25, nz: 1, c0: 1, c1: 1, c2: 1, c3: 1, th: 0, crz: 0.05, by: 1.5, mood: 'stun' }, 'in'],
     [8.6, { by: 1.75, sx: 2.5, sy: 4.4, sz: 0.6, mx: 0, mz: -1, gc: 1, gp: 0, hy: 0.5, hx: -0.15, hz: -0.1, look: 0.8, up: 0.8, mood: 'shock' }, 'back'], [9.1, { hy: -0.4, hx: 0.25, look: -0.6, up: -0.6, mood: 'dazed' }], [9.45, { hy: 0.1, hx: 0, look: 0, up: 0, mood: 'smug' }], [10, { ...BASE }]),
 
@@ -142,11 +142,11 @@ const C = {
     [3.2, { ...PEEK, shake: 0 }], [3.4, { sad: 1 }], [3.8, { by: 0.62, bry: 0.05, cry: 0.1, crz: 0, tx: 0, ty: 0, tz: 0, hs: 0, sx: 0.75, sy: 0.5, sz: 2.2, vx: -0.25, vy: -1, vz: 0.45, hy: 0, hz: 0.1, hx: 0.12, look: 0, up: 0.5, mood: 'sleepy', sad: 1 }], [4, { hx: 0.08 }]),
   helps: track([0, { ...WORK(), mood: 'shock' }], ...[[0.7, 1.0, 0.16], [1.45, 1.75, 0.32], [2.1, 2.4, 0.48]].flatMap(([up, down, deep], i) => [[up, { wy: TOP - deep + 0.16 + 0.5 - 0.1 * i, shake: 0.1, mood: 'shock', brow: 0.2, crx: 0.24, hz: 0.1, up: -0.6 }], [up + 0.16, {}], [down - 0.04, { wy: TOP - deep + 0.16, shake: 0, crx: 0.3, hz: 0, up: -0.9 }, 'in'], [down + 0.05, { peg: deep, wy: TOP - deep }, 'out'], [down + 0.26, { mood: i > 1 ? 'haha' : 'chuckle', brow: 0.5 }]]),
     // Well done, both of us.
-    [2.95, { fl: 0, wy: 2.0, wx: -4.1, wz: 1.9, ft: 0.5, su: 0, sx: 1.5, sy: 1.6, sz: 2.3, by: 1.8, hx: -0.02, hy: 0.1, look: 0.1, up: 0.2, mood: 'haha', brow: 0.4, th: 1, crx: 0.1 }, 'back'], [3.35, { mood: 'wink' }], [3.64, { ...WORK(), wy: TOP + 0.5, su: 0.7, peg: 0.48 }], [3.65, { peg: 0 }], [4, { ...WORK(), mood: 'shock' }]),
+    [2.95, { fl: 0, wy: 2.0, wx: -4.1, wz: 1.9, ft: 0.5, su: 0, sx: 1.5, sy: 1.6, sz: 2.3, cry: -0.1, by: 1.8, hx: -0.02, hy: 0.1, look: 0.1, up: 0.2, mood: 'haha', brow: 0.4, th: 1, crx: 0.1 }, 'back'], [3.35, { mood: 'wink' }], [3.64, { ...WORK(), wy: TOP + 0.5, su: 0.7, peg: 0.48 }], [3.84, { peg: 0 }, 'back'], [4, { ...WORK(), mood: 'shock' }]),
   die: track([0, { by: 1.6, brx: -0.3, crx: -0.2, mood: 'stun', hx: -0.3, sx: 2.6, sy: 2.6, sz: 1.2, gc: 0, shake: 0.6 }], [0.25, { by: 1.75, brx: 0, crx: 0.1, hx: 0, mood: 'shock', brow: 1, glow: 0.5, shake: 1 }], [0.6, { by: 1.95, ch: -0.12, hx: -0.15, mood: 'ko', glow: 1, shake: 2, sx: 2.7, sy: 3.2, sz: 0.9 }], [2.8, { mood: 'ko', glow: 0, shake: 0 }]),
 };
 function LOST() { return { d: 1, dx: -3.3, dy: 0, dz: -0.5, da: PI / 2, db: -0.55, dc: 0, g: 1, lx: 3.4, ly: 0, lz: 1.6, la: 1.6, lb: 2.2, lc: 0, vx: -0.3, vy: -1, vz: 0.4 }; }
-function WORK() { return { bench: 1, by: 1.6, bx: 0.05, bz: -0.1, brx: 0.14, crx: 0.3, cry: 0, aw: 1, fl: 1, fy: 0, fd: 0, ft: 0, wx: PEG[0], wy: TOP, wz: PEG[2], nx: -0.6, ny: 0, nz: 0.8, su: 1, ux: PEG[0] + 2.1, uy: 0.8, uz: PEG[2] + 0.15, sx: 1.4, sy: 1.2, sz: 2.3, gc: 0.7, gp: 0.3, gr: 0, mx: -0.5, my: 0.7, mz: -0.5, hx: 0.1, hy: -0.22, look: -0.9, up: -0.9, brow: 0.2, peg: 0, x0: 1.05, z0: -0.1, x1: -0.95, z1: -0.3, th: 0 }; }
+function WORK() { return { bench: 1, by: 1.6, bx: -0.09, bz: -0.06, brx: 0.14, crx: 0.3, cry: -0.42, aw: 1, fl: 1, fy: 0, fd: 0, ft: 0, wx: PEG[0], wy: TOP, wz: PEG[2], nx: -0.6, ny: 0, nz: 0.8, su: 1, ux: PEG[0] + 2.32, uy: 0.83, uz: PEG[2] + 0.09, sx: 1.4, sy: 1.2, sz: 2.3, gc: 0.7, gp: 0.3, gr: 0, mx: -0.5, my: 0.7, mz: -0.5, hx: 0.1, hy: -0.22, look: -0.9, up: -0.9, brow: 0.2, peg: 0, x0: 1.05, z0: -0.1, x1: -0.95, z1: -0.3, th: 0 }; }
 const WALK = 2.9, BEAT = 1.15, DUTY = 0.58; // units per second, seconds per step, how much of it a sole stands
 
 const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
@@ -172,22 +172,22 @@ export function makeActing(me) {
   }
   // What a track cannot say: shaking, rubbing, tapping, all by the second.
   const over = {
-    wind(t, s) { if (s > 3.5) { const g = min(1, (s - 3.5) / 0.75), a = (s - 3.5) * 15; P.sx += 0.4 * g * sin(a); P.sz += (0.4 + 1.1 * g) * sin(a); P.sy += (0.4 + 1.2 * g) * cos(a); P.brz += 0.07 * g * sin(s * 9); P.x1 += 0.2 * g * sin(s * 13); P.wx += 0.35 * g * sin(s * 9 - 0.8); } },
-    recover(t, s) { if (s > 0) { const r = hit(s, 0, 0.12); P.by += 0.25 * r * abs(sin(s * 24)); } if (s > 2.7 && s < 3.45) { P.bx += 0.05 * sin(s * 40) * P.shake; P.crz += 0.05 * sin(s * 33) * P.shake; P.sy += 0.5 * sin(s * 19) * min(1, P.shake * 2); P.sx += 0.4 * cos(s * 19) * min(1, P.shake * 2); } if (s > 4.2 && s < 5) { P.hz += 0.22 * sin(s * 7); P.look = 0.7 * sin(s * 7); } },
-    windshot() {}, fidget(t, s) {
+    wind(t, s) { if (s > 3.5) { const g = min(1, (s - 3.5) / 0.75) * (1 - ease((s - 4.38) / 0.2)), a = (s - 3.5) * 15; P.sx += g * (0.5 + 0.3 * sin(a)); P.sz += g * (0.4 + 0.75 * g) * sin(a); P.sy += g * (0.4 + 0.9 * g) * cos(a); P.brz += 0.07 * g * sin(s * 9); P.x1 += 0.2 * g * sin(s * 13); P.wx += 0.35 * g * sin(s * 9 - 0.8); } },
+    recover(t, s) { if (s > 0) { const r = hit(s, 0, 0.12); P.by += 0.25 * r * abs(sin(s * 24)); } if (s > 2.7 && s < 3.45) { P.bx += 0.05 * sin(s * 40) * P.shake; P.crz += 0.05 * sin(s * 33) * P.shake; P.sy += 0.5 * sin(s * 19) * min(1, P.shake * 2); P.sx += 0.4 * cos(s * 19) * min(1, P.shake * 2); } if (s > 4.2 && s < 5) { P.hz += 0.22 * sin(s * 7); P.look = 0.7 * sin(s * 7); } const round = bump(s, 4.88, 5.04, 5.06, 5.24); P.sx += 0.9 * round; P.sz += 0.9 * round; },
+    windshot(t, s) { const low = bump(s, 1.81, 1.875, 1.88, 1.905); P.sy -= 1.6 * low; P.sz += 2.8 * low; }, fidget(t, s) {
       if (s > 1 && s < 1.95 || (s > 2.95 && s < 3.35)) { P.qx += 0.42 * sin(s * 19); P.qz += 0.3 * cos(s * 19); P.crz += 0.025 * sin(s * 19); P.hz += 0.05 * sin(s * 9.5); }
-      if (s > 7.25 && s < 8.05) { P.oy += 0.28 * sin(s * 37); P.oz += 0.2 * cos(s * 29); P.wx += 0.14 * sin(s * 26); P.crz += 0.05 * sin(s * 26); P.by += 0.07 * abs(sin(s * 18)); for (let i = 0; i < 4; i++) P['c' + i] = 0.45 + 0.35 * sin(s * 23 + i * 1.3); }
-      if (s > 8.6 && s < 9.4) P.sy += 0.18 * abs(sin(s * 12));
+      if (s > 7.25 && s < 8.05) { P.oy += 0.16 * sin(s * 37); P.oz += 0.1 * cos(s * 29); P.wx += 0.14 * sin(s * 26); P.crz += 0.05 * sin(s * 26); P.by += 0.07 * abs(sin(s * 18)); for (let i = 0; i < 4; i++) P['c' + i] = 0.45 + 0.35 * sin(s * 23 + i * 1.3); }
+      const away = bump(s, 3.35, 3.42, 3.46, 3.6); P.sx += 1.2 * away; P.sz += 1.6 * away; if (s > 8.6 && s < 9.4) P.sy += 0.18 * abs(sin(s * 12));
     },
     laugh(t, s) { if (s < 1.45) { P.by += 0.05 * abs(sin(s * 17)); P.sy += 0.3 * sin(s * 17); P.hz += 0.05 * sin(s * 8); } if (s > 2.25 && s < 2.8) P.sz += 0.22 * abs(sin(s * 15)); if (s > 1.95) P.crx += 0.05 * sin(s * 26) * hit(s, 1.95, 0.5); },
     stun(t, s) { if (s > 0.3 && s < 2.15) { const w = bump(s, 0.3, 0.6, 1.8, 2.15), a = s * 5.2; const m = s * 4.1; P.hz += 0.24 * w * sin(m + 0.9); P.hx += 0.14 * w * cos(a); P.bx += 0.55 * w * sin(m); P.bz += 0.4 * w * cos(m); P.brz -= 0.2 * w * sin(m); P.brx += 0.12 * w * cos(m); P.crz -= 0.1 * w * sin(m - 0.5); P.by += w * (0.07 + 0.09 * sin(a)); P.look = sin(a) * w; P.up = cos(a) * w; // He tries to catch one of the stars.
-      const g = s * 2.6; P.sx = mix(P.sx, 2.2 + 0.4 * sin(g), w); P.sy = mix(P.sy, 3.9 + 0.25 * sin(s * 9), w); P.sz = mix(P.sz, 0.9 + 0.5 * cos(g), w); P.gc = 0.5 + 0.5 * Math.sign(sin(s * 9)); P.gp = 0; } },
+      const g = s * 2.6; P.sx = mix(P.sx, 2.2 + 0.4 * sin(g), w); P.sy = mix(P.sy, 3.9 + 0.25 * sin(s * 9), w); P.sz = mix(P.sz, 0.9 + 0.5 * cos(g), w); P.gc = mix(P.gc, clamp01(0.5 + 2.2 * sin(s * 9)), w); P.gp = mix(P.gp, 0, w); } },
     disarmed(t, s) {
       if (s > 0.13) { const u = s - 0.13, T1 = 0.42; P.dy = u < T1 ? 0.35 * (1 - (u / T1) ** 2) + 0.5 * (1 - u / T1) : 0.35 * abs(sin((u - T1) * 9)) * exp(-(u - T1) * 5); P.dc = 0.5 * exp(-u * 2.2) * sin(u * 7); const o = clamp01((s - 0.7) / 0.5); P.off = o; }
       if (s > 0.35 && s < 0.85) { P.sx += 0.6 * sin(s * 26); P.sy += 0.6 * cos(s * 26); P.brz += 0.04 * sin(s * 30); }
       if (s > 2.3 && s < 2.85) { P.vy += 0.5 * sin(s * 22); P.vz += 0.2 * cos(s * 22); }
       if (s > 3.05 && s < 4) { P.by += 0.1 * abs(sin(s * 12)); P.brz += 0.04 * sin(s * 12); }
-      if (s > 4.01) { const u = s - 4.01; P.lx = 2.9 + 1.5 * (1 - exp(-u * 2.2)); P.lz = 1.8 - 0.4 * (1 - exp(-u * 2.2)); P.ly = max(0, 3.2 + 3.4 * u - 13 * u * u); if (u > 0.65) P.ly = 0.7 * abs(sin((u - 0.65) * 7)) * exp(-(u - 0.65) * 4); const k = 1 - exp(-u * 3); P.la = 1.6 + 9 * (1 - k); P.lb = 2.2; P.lc = 7 * (1 - k); }
+      if (s > 4.01) { const u = s - 4.01; P.lx = 2.9 + 1.5 * (1 - exp(-u * 2.2)); P.lz = 1.8 - 0.4 * (1 - exp(-u * 2.2)); P.ly = max(0, 3.2 + 3.4 * u - 13 * u * u); if (u > 0.65) P.ly = 0.7 * abs(sin((u - 0.65) * 7)) * exp(-(u - 0.65) * 4); const k = 1 - exp(-u * 3); P.la = 1.6 + 4.5 * (1 - k); P.lb = 2.2; P.lc = 3.2 * (1 - k); }
       if (s > 4.6 && s < 5.5) P.dg = 0.35 + 0.35 * sin(s * 16);
     },
     surrender(t, s) { P.off = 1; const a = P.shake; P.hx += 0.02 * a * sin(t * 47); P.crz += 0.03 * a * sin(t * 41); P.px += 0.05 * a * sin(t * 53); P.shake = 0; P.by += 0.02 * sin(t * 4); },
@@ -223,21 +223,36 @@ export function makeActing(me) {
     d.subVectors(b, a); let L = d.length(); d.divideScalar(L || 1); L = min(l1 + l2 - 0.004, max(abs(l1 - l2) + 0.03, L)); b.copy(a).addScaledVector(d, L); const s = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - s * s)); n.copy(N).addScaledVector(d, -N.dot(d)).normalize(); E.crossVectors(d, n);
     mid.copy(a).addScaledVector(d, s).addScaledVector(E, h); along(qa, v.subVectors(mid, a).normalize(), N); along(qb, v.subVectors(b, mid).normalize(), N);
   }
-  // An elbow or a knee that wants to bend the other way swings there, it does not flip: so many radians a second at most. After a cut it is there at once.
-  const bent = {}, line = V(), want = V(), held = V(), N1 = V(); let cut = true, past = 0;
-  function swing(key, a, b, mid, rate) {
-    line.subVectors(b, a).normalize(); want.subVectors(mid, a); want.addScaledVector(line, -want.dot(line)); const h = (bent[key] ??= { now: V(), next: V() }); if (want.lengthSq() < 1e-6) { h.next.copy(h.now); return false; } want.normalize();
-    held.copy(h.now); held.addScaledVector(line, -held.dot(line)); if (cut || held.lengthSq() < 1e-4) { h.next.copy(want); return false; } held.normalize(); const far = held.angleTo(want), most = rate * past; if (far <= most + 1e-4) { h.next.copy(want); return false; }
-    held.applyAxisAngle(line, most * (N1.crossVectors(held, want).dot(line) < 0 ? -1 : 1)); h.next.copy(held); N1.crossVectors(held, line); return true;
-  }
   const N = V(), N0 = V(), lev = Q(), HAND = V(), under = [0, 0];
-  // The thin arm goes round him, not through him: the elbow swings about the line from shoulder to hand until nothing cuts into barrel, head or floor.
-  const inv = Q(), pt = V(), deep = (o, x, y0, y1, z0, z1) => min(x - abs(o.x), o.y - y0, y1 - o.y, o.z - z0, z1 - o.z), cost = (a, b, from) => { let c = 0; for (let u = from; u < 1.01; u += 0.2) { pt.lerpVectors(a, b, u); c += max(0, 0.3 - pt.y); v.copy(pt).sub(J.chest.position).applyQuaternion(inv); const w0 = v.y > 2.1 ? 1.5 - (v.y - 2.1) : 1.78; c += max(0, deep(v, w0 + 0.12, -0.2, 2.85, -1.5, 1.5)); c += max(0, deep(v.copy(pt).sub(J.head.position).applyQuaternion(cq.copy(J.head.quaternion).invert()), 1.42, -1.3, 1.8, -0.7, 1.2)); if (P.hs < 0.1 && v.z > 0.9) c += max(0, min(1.35 - abs(v.x), v.y + 1.05, 1.5 - v.y)); } return c; };
+  const bent = {}, line = V(), want = V(), held = V(), N1 = V(); let cut = true, past = 0;
+  // An elbow or a knee that wants to bend the other way swings there, it does not flip: it gathers speed and slows down again. After a cut it is there at once.
+  // `want` is where the middle joint should lie, w how eager it is, way = 1 or -1 makes it go round that side. The hinge line for reach() comes in N1.
+  function lean(key, a, b, want, w, way = 0) {
+    line.subVectors(b, a).normalize(); want.addScaledVector(line, -want.dot(line)); const h = (bent[key] ??= { now: V(), next: V(), v: 0, nv: 0 }); held.copy(h.now); held.addScaledVector(line, -held.dot(line)); if (want.lengthSq() < 1e-6) want.copy(held); if (want.lengthSq() < 1e-6) want.set(0, -1, 0).addScaledVector(line, line.y); want.normalize();
+    if (cut || held.lengthSq() < 1e-4) { h.next.copy(want); h.nv = 0; } else { held.normalize(); let x = held.angleTo(want) * (N1.crossVectors(held, want).dot(line) < 0 ? -1 : 1), v = h.v; if (way && x * way < 0) x += way * 2 * PI; const x0 = x; for (let l = past; l > 1e-6; l -= 1 / 240) { const d = min(l, 1 / 240); v += (w * w * x - 2 * w * v) * d; v = max(-26, min(26, v)); x -= v * d; } h.next.copy(held).applyAxisAngle(line, x0 - x); h.nv = v; }
+    return N1.crossVectors(h.next, line);
+  }
+  // What the small arm goes round, not through: barrel with its key plate, head with its axles, the big sleeve. Each says how far a point of its own space is away, less than 0 = inside.
+  const TUB = [[-0.12, 0.95, 0.8, 0.34], [0.5, 1.6, 1.29, 0.5], [1.7, 1.74, 1.34, 0.58], [2.2, 1.62, 1.24, 0.56], [2.78, 1, 0.8, 0.36]], out2 = (x, y) => (x > 0 && y > 0 ? hypot(x, y) : max(x, y));
+  const ROUND = {
+    chest(p) { const x = abs(p.x), z = abs(p.z), y = max(-0.12, min(2.78, p.y)); let i = 0; while (i < 3 && y > TUB[i + 1][0]) i++; const A = TUB[i], B = TUB[i + 1], u = (y - A[0]) / (B[0] - A[0]), wide = mix(A[1], B[1], u), deep = mix(A[2], B[2], u); return min(out2(max(out2(x - wide, z - deep), (x + z - wide - deep + mix(A[3], B[3], u)) * 0.707), max(-0.12 - p.y, p.y - 2.78)), max(hypot(p.x, p.y - 1.5) - 0.97, p.z, -1.5 - p.z)); },
+    head(p) { const x = abs(p.x) / HEAD, y = p.y / HEAD, z = p.z / HEAD; return HEAD * min(out2(out2(x - 1.06, abs(z - 0.31) - 0.67), abs(y - 0.29) - 1.3), out2(x - 1.23, hypot(y - 0.3, z - 0.12) - 0.34)); },
+    fore(p) { return K * out2(hypot(p.x, p.z) / K - 1.08, abs(p.y / K - 0.9) - 1.05); },
+  };
+  const turnBack = { chest: Q(), head: Q(), fore: Q() }, near = (n, p) => ROUND[n](pt.copy(p).sub(J[n].position).applyQuaternion(turnBack[n])), pt = V(), spotted = V(), slope = V(), shoved = V(), shove = { now: V(), next: V() };
+  // Pushes a round thing of radius r out of barrel and head, p goes along.
+  function clear(p, r) { shoved.set(0, 0, 0); for (let k = 0; k < 4; k++) { let any = false; for (const n of ['chest', 'head']) { const d = near(n, p); if (d >= r - 0.005) continue; any = true; for (const c of ['x', 'y', 'z']) { spotted.copy(p)[c] += 0.02; slope[c] = near(n, spotted) - d; } if (slope.lengthSq() < 1e-9) slope.set(0, 0, 1); slope.setLength(r - d); p.add(slope); shoved.add(slope); } if (!any) break; } return shoved; }
+  const e1 = V(), e2 = V(), at0 = V(), mid0 = V(), wish = V();
   function around(s, b, N, mid) {
-    inv.copy(J.chest.quaternion).invert(); let best = 1e9, by = 0; const line = V().subVectors(b, s).normalize(), end = b.clone();
-    for (let k = 0; k < 48; k++) { const a = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.13; N0.copy(N).applyAxisAngle(line, a); b.copy(end); reach(s, b, THIN[0], THIN[1], N0, mid, J.arm.quaternion, J.wrist.quaternion); const c = cost(s, mid, 0.35) + cost(mid, b, 0) + abs(a) * 0.02; if (c < best) { best = c; by = a; } if (!k && c < 1e-3) break; }
-    N0.copy(N).applyAxisAngle(line, by); b.copy(end); reach(s, b, THIN[0], THIN[1], N0, mid, J.arm.quaternion, J.wrist.quaternion); me.cuts = best - abs(by) * 0.02;
-    if (swing('thin', s, b, mid, 15)) { b.copy(end); reach(s, b, THIN[0], THIN[1], N1, mid, J.arm.quaternion, J.wrist.quaternion); }
+    const [l1, l2] = THIN; line.subVectors(b, s); const L = min(l1 + l2 - 0.004, max(abs(l1 - l2) + 0.03, line.length())); line.normalize(); at0.copy(s).addScaledVector(line, L); const u0 = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - u0 * u0));
+    e1.crossVectors(line, N); if (e1.lengthSq() < 1e-6) e1.copy(bent.thin?.now ?? UP).addScaledVector(line, -line.dot(bent.thin?.now ?? UP)); e1.normalize(); e2.crossVectors(line, e1); const was = !cut && bent.thin ? Math.atan2(bent.thin.now.dot(e2), bent.thin.now.dot(e1)) : 0, free = P.d || P.so + P.sf + P.sk + P.su > 0.05;
+    const cost = (a) => { mid0.copy(s).addScaledVector(line, u0).addScaledVector(e1, h * cos(a)).addScaledVector(e2, h * sin(a)); let c = 0; const look = (p, r) => { c += max(0, r - p.y); for (const n of free ? ['chest', 'head'] : ['chest', 'head', 'fore']) c += max(0, r - near(n, p)); if (P.hs < 0.1) { pt.copy(p).sub(J.head.position).applyQuaternion(turnBack.head); if (pt.z > 1.1) c += 0.7 * max(0, min(1.35 - abs(pt.x), pt.y + 1.05, 1.5 - pt.y)); } };
+      for (const [u, r] of [[0.35, 0.3], [0.55, 0.36], [0.78, 0.4], [1, 0.42]]) look(wish.lerpVectors(s, mid0, u), r); for (const u of [0.25, 0.5, 0.75, 1]) look(wish.lerpVectors(mid0, at0, u), 0.36); const turn = abs(((a - was + 3 * PI) % (2 * PI)) - PI); return c + 0.05 * abs(a) + (cut ? 0 : 0.06 * turn); };
+    let best = 1e9, by = 0; for (let k = 0; k < 36; k++) { const a = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (PI / 18), c = cost(a); if (c < best) { best = c; by = a; } if (!k && c < 1e-3) break; } for (let d = PI / 36; d > 0.008; d /= 2) for (const a of [by - d, by + d]) { const c = cost(a); if (c < best) { best = c; by = a; } }
+    want.copy(e1).multiplyScalar(cos(by)).addScaledVector(e2, sin(by)); 
+    // In a hurry when he is about to cut into himself, and the long way round when the short one leads through the barrel.
+    let way = 0, hurry = 0; if (!cut && bent.thin) { hurry = min(1, 2 * max(0, cost(was) - 0.25)); const x = by - was - 2 * PI * Math.round((by - was) / (2 * PI)), y = x - 2 * PI * Math.sign(x), bad = (o) => max(...[0.2, 0.4, 0.6, 0.8].map((u) => cost(was + o * u))); if (abs(x) > 0.9 && bad(y) + 0.4 < bad(x)) way = Math.sign(y); }
+    lean('thin', s, b, want, 24 + 22 * hurry, way); reach(s, b, l1, l2, N1, mid, J.arm.quaternion, J.wrist.quaternion); me.cuts = best;
   }
   function fingers() {
     const relax = P.off * (P.name === 'die' ? 0 : 0.42); for (let i = 0; i < 3; i++) { const c = P['c' + (i > 1 ? 3 : i)] * (1 - relax * (0.8 + 0.15 * i)) - G.fan.x * (0.5 + 0.25 * i); J['finger' + i].rotation.x = 0.2 - 0.2 * min(1.02, c); J['tip' + i].rotation.x = -min(1.0, c) * PI / 2; }
@@ -253,13 +268,13 @@ export function makeActing(me) {
     const LONG = THIGH + SHIN - 0.012, stuck = P.name === 'recover' && P.s < 3.85, FAR = UPPER + (SLEEVE + OUT[1]) * K - 0.02; e.set(P.crx + G.cx.x, P.cry, P.crz + G.cz.x, 'YXZ'); q2.copy(pel.quaternion).multiply(q.setFromEuler(e)); for (let k = 0; k < 4; k++) {
       // A stuck fist does not give way: when the arm is at its end, it is he who is held.
       if (stuck) { v.set(0, WAIST - P.ch, 0).applyQuaternion(pel.quaternion).add(bot).add(w.set(...BIG).applyQuaternion(q2)); w.set(P.wx, P.wy + FIST, P.wz).sub(v); const L = w.length(); if (L > FAR) bot.addScaledVector(w, (L - FAR) / L); }
-      for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL']; ankle.set(0, ANKLE, 0).applyQuaternion(f.quaternion).add(f.position); v.set(i ? -HIP : HIP, -0.08, 0).applyQuaternion(pel.quaternion).add(bot); w.subVectors(ankle, v); const L = w.length(); if (L > LONG) { w.multiplyScalar((L - LONG) / L); if (P['y' + i] < 0.02 || P.name === 'recover') bot.add(w); else { f.position.sub(w); f.position.y = max(f.position.y, under[i]); } } } }
+      for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL']; ankle.set(0, ANKLE, 0).applyQuaternion(f.quaternion).add(f.position); v.set(i ? -HIP : HIP, -0.08, 0).applyQuaternion(pel.quaternion).add(bot); w.subVectors(ankle, v); const L = w.length(); if (L > LONG) { w.multiplyScalar((L - LONG) / L); const hold = P.name === 'recover' ? 1 : 1 - ease(P['y' + i] / 0.3); bot.addScaledVector(w, hold); if (hold < 1) { f.position.addScaledVector(w, hold - 1); f.position.y = max(f.position.y, under[i]); } } } }
     // The barrel, never lower than what it lies on: tank, key, shoulder, saddle.
     e.set(P.crx + G.cx.x, P.cry, P.crz + G.cz.x, 'YXZ'); ch.quaternion.copy(pel.quaternion).multiply(q.setFromEuler(e)); J.arm.position.set(0, 0, 0); let sunk = 0; if (P.br < 0) for (let k = 0; k < 2; k++) {
-      ch.position.set(0, WAIST - P.ch, 0).applyQuaternion(pel.quaternion).add(bot); pel.position.copy(bot); ch.updateMatrix(); pel.updateMatrix(); sunk = min(lowest(ch, ch.matrix), lowest(pel, pel.matrix), v.set(...SMALL).applyMatrix4(ch.matrix).y - 0.4); if (sunk < 0) bot.y -= sunk; else break; }
+      ch.position.set(0, WAIST - P.ch, 0).applyQuaternion(pel.quaternion).add(bot); pel.position.copy(bot); ch.updateMatrix(); pel.updateMatrix(); sunk = min(lowest(ch, ch.matrix), lowest(pel, pel.matrix), v.set(...SMALL).applyMatrix4(ch.matrix).y - 0.48); if (sunk < 0) bot.y -= sunk; else break; }
     pel.position.copy(bot); ch.position.set(0, WAIST - P.ch, 0).applyQuaternion(pel.quaternion).add(bot); const onChest = (o) => o.applyQuaternion(ch.quaternion).add(ch.position);
     // Legs. The knees go out over the toes.
-    for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL'], s = i ? 'R' : 'L'; hip[i].set(i ? -HIP : HIP, -0.08, 0).applyQuaternion(pel.quaternion).add(bot); ankle.set(0, ANKLE, 0).applyQuaternion(f.quaternion).add(f.position); N.set(1, 0, i ? 0.35 : -0.35).applyQuaternion(pel.quaternion).add(v.set(1, 0, 0).applyQuaternion(f.quaternion)); reach(hip[i], ankle, THIGH, SHIN, N, knee, J['thigh' + s].quaternion, J['shin' + s].quaternion); if (swing(s, hip[i], ankle, knee, 18)) reach(hip[i], ankle, THIGH, SHIN, N1, knee, J['thigh' + s].quaternion, J['shin' + s].quaternion); J['thigh' + s].position.copy(hip[i]); J['shin' + s].position.copy(knee); }
+    for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL'], s = i ? 'R' : 'L'; hip[i].set(i ? -HIP : HIP, -0.08, 0).applyQuaternion(pel.quaternion).add(bot); ankle.set(0, ANKLE, 0).applyQuaternion(f.quaternion).add(f.position); N.set(1, 0, i ? 0.35 : -0.35).applyQuaternion(pel.quaternion).add(v.set(1, 0, 0).applyQuaternion(f.quaternion)); reach(hip[i], ankle, THIGH, SHIN, N, knee, J['thigh' + s].quaternion, J['shin' + s].quaternion); reach(hip[i], ankle, THIGH, SHIN, lean(s, hip[i], ankle, want.subVectors(knee, hip[i]), 30), knee, J['thigh' + s].quaternion, J['shin' + s].quaternion); J['thigh' + s].position.copy(hip[i]); J['shin' + s].position.copy(knee); }
     // The head turns by itself; the neck only gives so much.
     head.position.copy(onChest(v.set(...NECK).add(w.set(P.tx, P.ty, P.tz)))); e.set(P.hx + G.hx.x + jit(77, 0.012), P.hy + G.hy.x, P.hz + G.hz.x, 'YXZ'); q.setFromEuler(e); const far = ch.quaternion.angleTo(q); if (far > 1.05) q.copy(cq.copy(ch.quaternion)).slerp(q2.setFromEuler(e), 1.05 / far); head.quaternion.copy(q);
 
@@ -272,7 +287,7 @@ export function makeActing(me) {
       if (P.aw < 0.99) N.lerp(v.copy(N).applyQuaternion(ch.quaternion), 1 - P.aw);
       // Too far away: the piston lets some rod go. Too near is no trouble, the elbow bends.
       const far = wr.distanceTo(sh), need = (far - UPPER) / K - SLEEVE + 0.03; ext = min(OUT[1], max(ext, need)); N0.copy(N);
-      for (let k = 0; k < 6; k++) { N.copy(N0); reach(sh, wr, UPPER, (SLEEVE + ext) * K, N, el, up.quaternion, fore.quaternion); fore.position.copy(el);
+      for (let k = 0; k < 6; k++) { N.copy(N0); reach(sh, wr, UPPER, (SLEEVE + ext) * K, lean('big', sh, wr, want.subVectors(wr, sh).cross(N), 20), el, up.quaternion, fore.quaternion); fore.position.copy(el);
       fingers(); along(lev, v.set(0, -1, 0), w.set(-1, 0, 0)); lev.premultiply(q.setFromAxisAngle(v.set(1, 0, 0), P.fd)).premultiply(q.setFromAxisAngle(UP, P.fy)); lev.premultiply(q2.copy(fore.quaternion).invert()); e.set(P.fp, P.ft, P.fr); fist.quaternion.setFromEuler(e).slerp(lev, P.fl);
         // It is stuck in the floor only when it is meant to be.
         if (P.wy * P.aw < -0.02 && !P.bench) break; J.rod.position.y = SLEEVE + ext; fore.updateMatrix(); const low = lowest(fore, fore.matrix); if (low > -0.004) break; wr.y -= low; }
@@ -288,12 +303,14 @@ export function makeActing(me) {
     if (P.d) { rest(fore, P.dy); if (lent > 0) { up.quaternion.slerp(grip.up, lent); fore.quaternion.slerp(grip.fore, lent); fist.quaternion.slerp(grip.fist, lent); fore.position.lerp(grip.at, lent); fore.position.y += 0.3 * sin(PI * lent); fore.updateMatrix(); fore.position.y -= min(0, lowest(fore, fore.matrix)); } }
 
     // ---- the little arm
-    const s = V(...SMALL); onChest(s); J.arm.position.copy(s); const hand = P.g ? J.hand : J.glove, palm = P.g ? 0.24 : 0.42, goal = V(P.sx + G.sx.x, P.sy + G.sy.x, P.sz); onChest(goal); goal.lerp(v.set(P.ux, P.uy, P.uz), P.su);
+    const s = V(...SMALL); onChest(s); J.arm.position.copy(s); const hand = P.g ? J.hand : J.glove, palm = P.g ? 0.24 * BARE : 0.42 * MITT, goal = V(P.sx + G.sx.x, P.sy + G.sy.x, P.sz); onChest(goal); goal.lerp(v.set(P.ux, P.uy, P.uz), P.su);
     const inFore = (o) => o.multiplyScalar(K).applyQuaternion(fore.quaternion).add(fore.position); if (P.so > 0) goal.lerp(inFore(v.set(P.ox, P.oy, P.oz)), P.so);
     if (P.sf > 0) { v.set(P.qx, P.qy, P.qz).applyQuaternion(fist.quaternion); v.y += SLEEVE + ext; goal.lerp(inFore(v), P.sf); }
     if (P.sk > 0) { v.set(...GRIP).applyQuaternion(J.crank.quaternion).add(w.set(...CRANK)); goal.lerp(inFore(v), P.sk); }
     if (P.hs > 0) goal.lerp(v.set(P.px, P.py, P.pz).multiplyScalar(HEAD).applyQuaternion(head.quaternion).add(head.position), P.hs);
-    N.set(P.mx, P.my, P.mz).applyQuaternion(ch.quaternion); e.set(P.gp, P.gy, P.gr); q2.setFromEuler(e); HAND.copy(goal); for (let k = 0; k < 4; k++) { HAND.y = max(HAND.y, 0.3); wr.copy(HAND); around(s, wr, N, el); hand.quaternion.copy(J.wrist.quaternion).multiply(q2); HAND.copy(goal).sub(v.set(0, palm, 0).applyQuaternion(hand.quaternion)); if (k) { hand.position.copy(HAND); hand.updateMatrix(); HAND.y -= min(0, lowest(hand, hand.matrix) - 0.02); } }
+    N.set(P.mx, P.my, P.mz).applyQuaternion(ch.quaternion); e.set(P.gp, P.gy, P.gr); q2.setFromEuler(e); HAND.copy(goal); if (!cut) HAND.add(shove.now); for (const n of ['chest', 'head', 'fore']) turnBack[n].copy(J[n].quaternion).invert(); const thick = P.g ? 0.24 : 0.48; for (let k = 0; k < 4; k++) { HAND.y = max(HAND.y, 0.36); wr.copy(HAND); around(s, wr, N, el); hand.quaternion.copy(J.wrist.quaternion).multiply(q2); HAND.copy(goal).sub(v.set(0, palm, 0).applyQuaternion(hand.quaternion));
+      // Neither glove nor wrist goes through him on the way. What lies between goal and wrist changes softly, so the hand never leaps.
+      w.copy(HAND); clear(w, 0.36); d.set(0, palm, 0).applyQuaternion(hand.quaternion); w.add(d); clear(w, thick); w.sub(d).sub(goal); if (cut) shove.next.copy(w); else shove.next.lerpVectors(shove.now, w, 1 - exp(-past * 26)); HAND.copy(goal).add(shove.next); if (k) { hand.position.copy(HAND); hand.updateMatrix(); HAND.y -= min(0, lowest(hand, hand.matrix) - 0.02); } }
     J.wrist.position.copy(el); hand.position.copy(wr); me.miss = hypot(wr.x - HAND.x, wr.y - HAND.y, wr.z - HAND.z);
     J.hand.visible = !!P.g; J.glove.visible = true; J.mitt.rotation.x = -P.gc * 1.75 + 0.1; J.digits.rotation.x = -P.dg * 1.7; if (P.g) { e.set(P.la, P.lb, P.lc, 'YXZ'); J.glove.quaternion.setFromEuler(e); J.glove.position.set(P.lx, 0, P.lz); rest(J.glove, P.ly); const on = P.name === 'disarmed' ? 1 - ease((P.s - 4.01) / 0.2) : 0; if (on > 0) { J.glove.quaternion.slerp(hand.quaternion, on); J.glove.position.lerp(wr, on); } }
     J.bench.visible = J.peg.visible = !!P.bench; J.peg.position.y = 1.1 - P.peg;
@@ -302,7 +319,7 @@ export function makeActing(me) {
     const h = P.name === 'strike' ? ease((P.s - 0.23) / 0.07) : P.name === 'recover' ? 1 - ease((P.s - 4.5) / 1.1) : 0; J.hole.visible = h > 0.01; J.hole.position.set(FX, 0, HOLE); J.hole.scale.set(0.75 + 0.25 * h, max(0.01, h), 0.75 + 0.25 * h); J.hole.rotation.set(0, 0, 0);
     J.all.rotation.set(0, 0, 0); J.all.position.set(0, 0, 0);
     live.dizzy = P.dizzy; const F = me.face; if (F) { F.express(P.mood); F.look?.(max(-1, min(1, P.look)), max(-1, min(1, P.up))); F.brow = P.brow; F.glow = P.glow; F.flash = clamp01(S.flash ?? 0); F.reduce = !!S.reduce; }
-    for (const h of Object.values(bent)) h.now.copy(h.next); cut = false;
+    for (const h of Object.values(bent)) { h.now.copy(h.next); h.v = h.nv; } shove.now.copy(shove.next); cut = false;
     const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
 
