@@ -1,7 +1,7 @@
 // Plays the level by itself with the same stick and buttons a player has. Follows what the parts wrote with k.route(...).
 //   run [x, z]          go there on foot                jump [x, z] | () => [x, z]    get onto whatever is there, with the hand-up if it takes one. when: cond() before the take-off, double: always both jumps
 //   fly [x, z]          steer there, already in the air  chase () => sponge            as jump, onto something that drifts past
-//   wait cond, max      stand and wait                   punch () => target, until     fight seconds       until nobody near is left
+//   wait cond, max      stand and wait, again: cond() goes `back` steps                   punch () => target, until     fight seconds       until nobody near is left
 //   hook [x, y, z], to  swing across                     tug thing, until              ride [[x, y, z]..], until
 // const bot = makeBot(L, { from: 'p1', clumsy: 0..1 }); bot.tick(dt) gives the stick; bot.done, bot.log, bot.failed
 import { floorAt } from '../../../game/src/game/course/solids.js';
@@ -45,7 +45,7 @@ export function makeBot(L, { from = null, clumsy = 0, log = () => {}, only = nul
     bot.time += dt; bot.t += dt; gap = max(0, gap - dt); if (held > 0 && (held -= dt) <= 0 && held_) { L.release[held_](); held_ = null; }
     const s = steps[bot.i], a = h(); if (a.state === 'dead' || a.state === 'fall') return want;
     if (bot.t > (s.max ?? limit) + 5) { bot.failed = 'too long'; return want; }
-    if (s.wait) { if (s.wait()) next(); }
+    if (s.wait) { if (s.wait()) next(); else if (s.again && bot.t > 1 && s.again()) { bot.i -= s.back ?? 1; bot.t = 0; } }
     else if (s.run) { const d = go(...s.run); if (s.until ? s.until() : d < 0.55 && a.state === 'ground') next(); }
     else if (s.jump || s.fly || s.chase) leap(s, ...aimOf(s));
     else if (s.punch) { if (s.until?.()) next(); else { const t = s.punch(), d = hypot(t.x - a.x, t.z - a.z); if (d > 3.6) go(t.x, t.z); else { go(t.x, t.z, 0.05); if (bot.t % 0.5 < dt) { a.yaw = atan2(t.x - a.x, t.z - a.z); tap('hands'); } } } }

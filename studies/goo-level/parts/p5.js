@@ -31,7 +31,7 @@ export default function (k) {
       p.warn = wind > 0 ? 1 - wind / 0.6 : p.phase === 'high' ? max(0, 1 - (o.stay - t) / 1.5) : 0; p.vy = (p.y - was) / dt;
     }; return p;
   };
-  lung(east, { low: 50, high: 54.4, rise: 2.6, stay: 11, fall: 6, half: 2 }); lung(west, { low: 54.4, high: 60.8, rise: 3.2, stay: 11, fall: 6, half: 3.2 }); const MID = 57.4;
+  lung(east, { low: 50, high: 54.4, rise: 2.6, stay: 11, fall: 6, half: 2 }); lung(west, { low: 54.4, high: 60.8, rise: 3.2, stay: 18, fall: 6, half: 3.2 }); const MID = 57.4; // the west lung stays up longer than a pad needs to go round (16.5 s): wherever he stood, he comes past the way out once
   k.thing({ view: 'breath', at: { x: X, y: 58, z: Z }, east, west, range: 60, before() { L.breath.p = max(east.warn ?? 0, west.warn ?? 0); } });
   // The horn a sponge squirts into. soak() is what the squirt calls.
   const throat = (x, y, z, pool, yaw) => k.thing({ view: 'throat', at: { x, y, z }, yaw, pool, gulp: 9, range: 50, tick(_, dt) { this.gulp += dt; } });
@@ -47,7 +47,7 @@ export default function (k) {
   // The dam. He walks on its crown.
   const crown = (z0, z1) => k.solid('dam', loc(-3, TOP, (z0 + z1) / 2), k.rect(3, abs(z1 - z0)), 11.4, { w: 3, d: abs(z1 - z0), slick: true });
   crown(-21.4, -5); crown(5, 21.4); k.deck(loc(-4, TOP, -13), 5, 5.6, { depth: 0.9, skin: 'ledge', arm: 0 }); k.check('The dam', loc(-3.4, TOP, -12), k.S, 2.8);
-  k.deck([32.6, 62, -140.7], 7, 6, { depth: 3 }); k.exit5 = [32.6, 62, -140.7];
+  k.deck([31.8, 62, -140.7], 5.4, 6, { depth: 3 }); /* 15 m from the dam: nobody jumps past the west lung */ k.exit5 = [32.6, 62, -140.7];
   // ---- what swims
   const cork = (x, z, pool, w = 3.6) => { const s = k.round(loc(x, pool.y + 0.62, z), w / 2, { skin: 'cork', move: true, depth: 0.9 }); return k.thing({ view: 'cork', at: { x: s.x, y: pool.y, z: s.z }, solid: s, pool, bob: 0, bv: 0, before(_, dt) { const was = s.top, on = L.s.hero.floor === s; if (on && !this.on) this.bv -= 2.2; this.on = on; this.bv += (((on ? -0.16 : 0) - this.bob) * 60 - this.bv * 5) * dt; this.bob += this.bv * dt; s.top = pool.y + 0.62 + this.bob + 0.05 * sin(L.time * 1.3 + x); k.moved(s, s.x, was, s.z, dt); } }).solid; };
   const C1 = cork(14.7, 4.4, east), C2 = cork(14.9, -3.3, east);
@@ -98,7 +98,7 @@ export default function (k) {
   k.zone(loc(-3.5, TOP, -13), 4, { look: k.W + 0.45, pitch: 0.34, dist: 16, lift: 1 }); k.zone(loc(-3, TOP, 0), 6.5, { look: -0.78, pitch: 0.3, dist: 16.5, lift: 1.7 }); k.zone(loc(-11.5, 59, 9), 7, { look: k.W - 0.5, pitch: 0.46, dist: 16 }); k.zone(loc(-20, 62, 0), 5, { look: k.W, pitch: 0.34, dist: 16 });
   k.zone([39.6, 57.8, -122.4], 2.8, { look: -0.73, pitch: 0.24, dist: 10, lift: 0.6 }); k.zone([60.4, 57.2, -158], 4, { look: k.N + 0.5, pitch: 0.5, dist: 13 });
   const near = (list, f) => list.find(f); let pan = null, pad = null; const boards = () => (pan = near(pans, (s) => s.vy > 0 && s.top > 55.2 && s.top < 56)), high = () => pan && pan.x < HUB[0] - 1 && pan.top > 60;
-  k.route({ run: [66, -127.4] }, { punch: () => B1.target, until: () => east.phase !== 'low' || east.warn > 0 }, { run: [68, -128.7] }, { wait: () => east.y > 53.2 && east.phase !== 'fall', max: 25 }, { jump: [C1.x, C1.z] }, { jump: [C2.x, C2.z] }, { jump: [S1.x, S1.z] }, { run: [67.6, -151.9] }, { wait: () => !!boards(), max: 25 }, { run: [65.2, -152], until: () => pans.includes(L.s.hero.floor) && (pan = L.s.hero.floor) }, { wait: high, max: 25 }, { jump: [X - 3.4, Z - 12.6] }, { run: [X - 3, Z - 5.6] }, { fight: 40, max: 40 }, { run: [X - 6.8, Z + 2.6] },
-    { wait: () => west.y > 57 && !!(pad = near(pads, (s) => hypot(s.x - X + 8.4, s.z - Z - 5.6) < 1.3)), max: 40 }, { jump: () => [pad.x + pad.vx * 0.3, pad.z + pad.vz * 0.3] }, { wait: () => B2.w > 0.5, max: 20 }, { punch: () => B2.target, until: () => west.phase === 'high' || west.phase === 'rise' || west.warn > 0 }, { wait: () => west.y > 60.2 && (pad = near(pads, (s) => L.s.hero.floor === s)) && pad.z < Z + 7 && pad.x < X - 12.4, max: 40 }, { jump: [33.6, -139.6], double: true });
+  k.route({ run: [66, -127.4] }, { punch: () => B1.target, until: () => east.phase !== 'low' || east.warn > 0 }, { run: [68, -128.7] }, { wait: () => east.y > 53.2 && east.phase !== 'fall', max: 60, again: () => east.phase === 'low' && !east.warn, back: 2 }, { jump: [C1.x, C1.z] }, { jump: [C2.x, C2.z] }, { jump: [S1.x, S1.z] }, { run: [67.6, -151.9] }, { wait: () => !!boards(), max: 25 }, { run: [65.2, -152], until: () => pans.includes(L.s.hero.floor) && (pan = L.s.hero.floor) }, { wait: high, max: 25 }, { jump: [X - 3.4, Z - 12.6] }, { run: [X - 3, Z - 5.6] }, { fight: 40, max: 40 }, { run: [X - 6.8, Z + 2.6] },
+    { wait: () => west.y > 57 && !!(pad = near(pads, (s) => hypot(s.x - X + 8.4, s.z - Z - 5.6) < 1.3)), max: 40 }, { jump: () => [pad.x + pad.vx * 0.3, pad.z + pad.vz * 0.3] }, { wait: () => B2.w > 0.5, max: 20 }, { punch: () => B2.target, until: () => west.phase === 'high' || west.phase === 'rise' || west.warn > 0 }, { wait: () => west.y > 60.2 && (pad = near(pads, (s) => L.s.hero.floor === s)) && pad.z < Z + 7 && pad.x < X - 12.4, max: 60, again: () => west.phase === 'low' && !west.warn, back: 2 }, { jump: [33.6, -139.6], double: true });
   void wheel;
 }
