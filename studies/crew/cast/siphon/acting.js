@@ -9,7 +9,7 @@ import { weld } from '../../kit/weld.js';
 import { ANKLE, BUBBLES, CHEEK, DROPS, HEAD, NOSE, SHOULDER, WRIST } from './model.js';
 import { ess, free, HEEL, LONG, M, TOP, WAIST } from './hose.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, UP = V(0, 1, 0);
-export const CARD = { name: 'Siphon', line: 'Greedy. Has always just had one sip too many, and takes another.', weapon: 'His strainer foot sucks up a puddle, the gulp climbs through the glass S, his cheeks fill, and the spout spits it at you.', tool: 'Knock the brass nut of his spout arm off its blue ball while his cheeks are full. Without it nothing can get out: his foot sticks and the gulp runs up and down in him.', helps: 'Drinks acid puddles off the path, and enjoys every drop.', size: [2.0, 3.45, 9.5] };
+export const CARD = { name: 'Siphon', line: 'Greedy. Has always just had one sip too many, and takes another.', weapon: 'His strainer foot sucks up a puddle, the gulp climbs through the glass S, his cheeks fill, and the spout spits it at you.', tool: 'Knock the brass nut of his spout arm off its blue ball while his cheeks are full. Without it nothing can get out: his foot sticks and the gulp runs up and down in him.', helps: 'Drinks acid puddles off the path, and enjoys every drop.', needs: ['slime'], size: [2.0, 3.45, 9.5] };
 const TIME = { notice: 0.7, wind: 2.2, strike: 1.5, recover: 2.6, bubble: 7, disarmed: 6, surrender: 4.6, helps: 4.2, die: 3.6, stun: 2.4, laugh: 2, panic: 1.8, gasp: 0.9, ouch: 0.6 };
 const act = (what, more) => [['act', TIME[what], { extra: { act: what }, ...more }]];
 export const REEL = {
@@ -21,7 +21,7 @@ const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
 function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // rings out after a blow, u in seconds
 const G = 23, FLIGHT = 0.5, AIM = 5.9; // slime: pull of the earth, seconds in the air, where it lands
-const REST = 0.73; // how high the slime stands in the glass when he has had his usual
+const REST = 0.8; // how high the slime stands in the glass when he has had his usual
 const FOOT = [-1.45, 0.3], BOOT = [0.62, -0.05], NECK = [0.02, 4.1, 0], STEP = 1.9, BEAT = 0.98; // how he stands; units and seconds of one step
 export const pace = STEP / BEAT;
 
