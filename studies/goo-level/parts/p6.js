@@ -39,8 +39,8 @@ export default function (k) {
   const line = [[-170, 13, 81.4], [-184, 16, 81.2], [-200, 23, 81.4], [-213, 27.8, 81.8], [-228, 27.4, 82.4], [-242, 21.4, 83], [-250, 17, 83.4]].map(([d, r, y]) => at(d, r, y)), ride = k.cable(line);
   k.thing({ at: { x: X, y: 80, z: Z }, tick() { ride.off = !!L.flags.chute; } });
   for (const u of [0.24, 0.32, 0.4, 0.6, 0.68, 0.76]) { const p = ride.cable.at(ride.cable.length * u); k.gem(p.x, p.y - 2, p.z); }
-  // The little sister. Whoever lets go of the cable over her lid finds a ring of beads, somebody in a glass, and a sponge that throws him back up to the cable.
-  const sis = at(-213, 27.8, 75.2); k.solid('sister', sis, k.disc(3.3, 28), 16, { r: 3.3, slick: true }); k.ring(sis, 2.4, 8); k.sponge(sis, [1.1], { kind: 'bale', dry: 0.8, spring: 5.9, tint: 'pale' }); k.friend('drummer', [sis[0] + 1.9, sis[1], sis[2] - 1.2], { jar: true, yaw: 0.4 });
+  // The little sister. She stands outside the bend. Whoever jumps off the cable to the left in time finds a ring of beads, somebody in a glass, and a sponge that throws him back up to the cable.
+  const sis = [10, 75.2, -160.6]; k.solid('sister', sis, k.disc(4, 32), 16, { r: 4, slick: true }); k.ring(sis, 2.9, 8); k.sponge(sis, [1.1], { kind: 'bale', dry: 0.8, spring: 8.4, tint: 'pale' }); k.friend('drummer', [sis[0] + 1.6, sis[1], sis[2] - 2.3], { jar: true, yaw: 0.4 });
   // ---- behind the bridge, to the north: the way nobody looks. A drip, a lamp, a balcony.
   step(138, 62.8, 3.4); step(166, 63.6, 5); k.ring(at(166, 12.4, 63.6), 1.3, 6); k.decor('balcony', at(166, 12.4, 63.6), { yaw: A(166) }); k.trail(at(136, 12.4, 62.8), at(140, 12.4, 62.8), 2);
   // ---- the last piece. The loose ledges hold for a second. Behind him the seams begin to spit.
@@ -56,7 +56,7 @@ export default function (k) {
   // ---- where it is looked at from: always from outside, a little ahead of him, never through the tank
   const view = (deg, y, r = 5, o = {}) => k.zone(at(deg, 12.4, y), r, { look: A(deg - 14) + PI, pitch: 0.24, dist: 15, ...o });
   k.zone([22, 62, -138], 7, { look: k.W, pitch: 0.2, dist: 15, lift: 1.5 }); view(98, 62, 4, { look: k.W + 0.3, dist: 16 }); view(64, 63.4); view(34, 65); view(5, 66.6); view(-26, 69, 4); view(-54, 71.4); view(-82, 73); view(-108, 77); view(-136, 79, 4, { dist: 17 }); view(-166, 78.2); view(152, 63, 6);
-  k.zone(at(-213, 24, 80), 9, { look: A(-213) + PI, pitch: 0.4, dist: 17 }); view(-300, 81); view(-334, 82); view(-361, 83); view(-388, 84); view(-415, 85); view(-442, 85.4, 4, { pitch: 0.36 });
+  k.zone(at(-205, 25, 80), 8, { look: A(-213) + PI, pitch: 0.4, dist: 17 }); k.zone([10, 75.2, -160.6], 5, { look: k.S + 0.5, pitch: 0.34, dist: 14 }); view(-300, 81); view(-334, 82); view(-361, 83); view(-388, 84); view(-415, 85); view(-442, 85.4, 4, { pitch: 0.36 });
   k.zone([X, 87, Z], 7.5, { look: k.S, pitch: 0.42, dist: 16 });
   const J = (deg, ty, o = {}) => { const p = xz(deg), h = () => L.s.hero; return { jump: p, ty, ...o, when: () => (h().age > 0.4 || !(hypot(h().x - p[0], h().z - p[1]) < 2.4 && abs(h().y - ty) < 1)) && (o.when?.() ?? true) }; }; // (the second half: there are ledges right above him, which the player would take for a wall)
   k.route({ run: [15, -137.4] }, { run: [13.8, -131] }, J(64, 63.4), J(34, 65), J(9, 66.6, { when: () => quiet(0) }), { run: xz(-3) }, { wait: () => L.time % 6.4 < 1.3, max: 9 }, { jump: xz(-26, 12.8), ty: 66.9, when: () => L.s.hero.floor !== dance }, { wait: () => dance.top > 71.2, max: 9 }, J(-44, 71.4, { when: () => quiet(0.4) }), { run: xz(-61) }, J(-81, 72.6, { when: () => quiet(2.1) }), { jump: xz(-88), ty: 73.5 }, J(-106, 77, { from: 'bounce' }), { hook: at(-136, 13.8, 83.2), to: [...at(-164, 12.4, 0)] },

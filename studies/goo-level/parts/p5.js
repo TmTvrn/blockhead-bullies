@@ -23,7 +23,7 @@ export default function (k) {
   k.deck(loc(19.4, 50.6, 0), 3.2, 4, { depth: 1, skin: 'ledge', arm: 0 }); // before the old round door
   const S1 = k.round(loc(15.6, 56.2, -11.8), 2.6, { depth: 1.2 }); k.round(loc(7.4, 55.6, -5.6), 2, { depth: 9 });
   // The tower: a drum on a grotto that is open to the east.
-  k.round(loc(-3, TOP, 0), 5.5, { depth: 6.2, skin: 'tower' }); k.round(loc(-3, 50.7, 0), 5.7, { depth: 6, skin: 'grottofloor' });
+  k.round(loc(-3, TOP, 0), 5.5, { depth: 6.2, skin: 'tower' }); k.round(loc(-3, 52.2, 0), 5.7, { depth: 6, skin: 'grottofloor' });
   k.solid('hidden', loc(-7, 55.4, 0), k.rect(2.4, 9), 5); for (const s of [-1, 1]) k.solid('hidden', loc(-3.2, 55.4, 4.3 * s), k.rect(6, 1.6), 5);
   // The dam. He walks on its crown.
   const crown = (z0, z1) => k.solid('dam', loc(-3, TOP, (z0 + z1) / 2), k.rect(3, abs(z1 - z0)), 11.4, { w: 3, d: abs(z1 - z0), slick: true });
@@ -37,9 +37,9 @@ export default function (k) {
   pocket(68, 55); pocket(101, 55.6); k.trail(at(70, 20, 60.6), at(99, 20, 61), 4);
   k.trail(loc(14.7, 55.2, 4.4), loc(14.9, 55.2, -3.3), 3);
   // ---- the low road: four stones, the grotto, and a sponge that throws him out again before the slime is back
-  for (const [x, z, r] of [[10, 1.4, 1.5], [6.2, 5.2, 1.4], [5.4, -1.8, 1.5]]) { k.round(loc(x, 50.7, z), r, { depth: 4, skin: 'stone' }); k.gem(...loc(x, 50.7, z)); }
-  k.sponge(loc(5.4, 50.7, -1.8), [1], { kind: 'bale', dry: 0.8, spring: 5.6, tint: 'pale' }); k.trail(loc(6, 53.4, -3), loc(7.2, 56.6, -5), 3); k.trail(loc(1.6, 50.7, 0), loc(-1.4, 50.7, 0), 3);
-  k.friend('snorkel', loc(-4.2, 50.7, 0.6), { yaw: PI / 2 });
+  for (const [x, z, r, y] of [[10, 1.4, 1.5, 50.7], [6.2, 5.2, 1.4, 51.2], [5.4, -1.8, 1.5, 51.9]]) { k.round(loc(x, y, z), r, { depth: 4, skin: 'stone' }); k.gem(...loc(x, y, z)); }
+  k.sponge(loc(5.4, 51.9, -1.8), [1], { kind: 'bale', dry: 0.8, spring: 5.6, tint: 'pale' }); k.trail(loc(6, 53.4, -3), loc(7.2, 56.6, -5), 3); k.trail(loc(1.6, 52.2, 0), loc(-1.4, 52.2, 0), 3);
+  k.friend('snorkel', loc(-4.2, 52.2, 0.6), { yaw: PI / 2 });
   // ---- the wheel: five pans that always hang level. Up on the east side, over the top, down at the dam.
   const HUB = loc(5.8, 57, -12), ARM = 5.5, pans = Array.from({ length: 5 }, () => k.deck([HUB[0], 57, HUB[2]], 2.8, 3, { skin: 'scoop', move: true, depth: 0.45 }));
   const wheel = k.thing({ view: 'wheel', at: { x: HUB[0], y: HUB[1], z: HUB[2] }, a: 0, v: 0.3, pans, arm: ARM, west, before(_, dt) {
@@ -56,9 +56,9 @@ export default function (k) {
   k.thing({ view: 'stirrer', at: { x: M[0], y: 58, z: M[2] }, a: 0.6, pads, long: LONG, pool: west, before(_, dt) { this.a += dt * 0.42; pads.forEach((s, i) => { const u = this.a + (i * 2 * PI) / 3, px = s.x, py = s.top, pz = s.z; s.x = M[0] + LONG * sin(u); s.z = M[2] + LONG * cos(u); s.top = west.y + 0.6; k.moved(s, px, py, pz, dt); }); } });
   pocket(341, 61.2); pocket(322, 62.4); pocket(303, 63.4); k.trail(at(338, 19.8, 66), at(324, 19.8, 67), 3); k.trail(at(319, 19.8, 67.2), at(305, 19.8, 68), 3); k.trail(at(298, 20, 67), at(280, 20, 64.6), 3);
   // Only while the west lung is out of breath: a niche in its wall.
-  k.deck(at(320, 23.4, 56), 4.6, 3.4, { yaw: A(320), depth: 1, skin: 'ledge', arm: 1 }); k.ring(at(320, 23.4, 56), 1.1, 6); k.decor('niche', at(320, 23.4, 56), { yaw: A(320) });
+  k.deck(at(320, 23.4, 56), 4.6, 3.4, { yaw: A(320), depth: 1, skin: 'ledge', arm: 1 }); k.ring(at(320, 23.4, 56), 1.1, 6); k.sponge(at(325, 22.5, 56), [0.95], { kind: 'bale', dry: 0.8, spring: 7.4, tint: 'pale' }); k.decor('niche', at(320, 23.4, 56), { yaw: A(320) });
   // ---- where it is looked at from
-  k.zone([68, 55, -130], 8, { look: k.W, pitch: 0.46, dist: 17, lift: 1 }); k.zone(loc(8, 51, 1), 7, { look: k.W, pitch: 0.36, dist: 12, lift: 0.5 }); k.zone(loc(-2, 50.7, 0), 2.5, { look: k.W, pitch: 0.24, dist: 10 });
+  k.zone([68, 55, -130], 8, { look: k.W, pitch: 0.46, dist: 17, lift: 1 }); k.zone(loc(8, 51, 1), 7, { look: k.W, pitch: 0.36, dist: 12, lift: 0.5 }); k.zone(loc(-2, 52.2, 0), 2.5, { look: k.W, pitch: 0.24, dist: 10 });
   k.zone(loc(13, 57, -11), 5, { look: k.N + 0.5, pitch: 0.3, dist: 16 }); k.zone(loc(4, 62.5, -12), 4, { look: k.N + 0.7, pitch: 0.36, dist: 16 });
   k.zone(loc(-3, TOP, -2), 8, { look: k.W + 0.25, pitch: 0.44, dist: 15 }); k.zone(loc(-11.5, 60, 9), 7, { look: k.W, pitch: 0.5, dist: 16 }); k.zone(loc(-20, 62, 0), 5, { look: k.W, pitch: 0.34, dist: 16 });
   const near = (list, f) => list.find(f); let pan = null, pad = null; const boards = () => (pan = near(pans, (s) => s.vy > 0 && s.top > 55.4 && s.top < 56)), high = () => pan && pan.x < HUB[0] - 1 && pan.top > 60;

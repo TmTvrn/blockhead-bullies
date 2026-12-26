@@ -45,7 +45,7 @@ export default function (k) {
   // along the wringers: slalom
   for (let i = 0; i < 4; i++) { put('puddle', m(34.3 + i * 0.75), i % 2 ? 1.3 : -1.3, { w: 1.35, l: 3.2 }); bead(m(34.3 + i * 0.75), i % 2 ? -1.4 : 1.4); }
   crates(m(37.7), [-1.6, 0, 1.6]); crates(m(38.4), [-0.8, 0.8]); arc(gaps[2], 7, 2); weave(m(41.4), m(43.4), 9, 1.5, 3); put('beam', m(42.4)); crates(m(43.8), [-1.5, 0, 1.5]); crates(m(43.8) + 3, [-0.8, 0.8]); weave(m(44.4), m(45.4), 5, 1.2, 1);
-  L.chute = k.chute = { runs, props, wide: W, all: ALL, s: 0, at: P, on: false };
+  L.chute = k.chute = { runs, props, wide: W, all: ALL, line: Array.from({ length: floor(ALL / 2) }, (_, i) => { const p = P(i * 2); return [p.x, Y(i * 2), p.z]; }), s: 0, at: P, on: false };
   // ---- it comes three seconds after the slime has begun to go
   k.on('drain', () => L.later(3, () => { for (const p of solids) p.on = true; L.flags.chute = true; L.emit('chute', { x: PATH[0][0], y: PATH[0][2], z: PATH[0][1] }); }));
   // ---- the ride: where he is on it, what he runs into, where he comes back to, and a camera that looks ahead
