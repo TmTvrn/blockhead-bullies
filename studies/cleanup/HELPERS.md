@@ -1,6 +1,6 @@
 # Shared helpers for the crew (package K1, prepares A1)
 
-The new files are in `studies/crew/kit/`. **No bully uses them yet.** They are copied from the cast folders; no sum was rewritten.
+The new files are in `studies/crew/kit/`. Lanes A and C use them since commit cfdf792, except `boots.js`; lane B does not yet. They are copied from the cast folders; no sum was rewritten.
 
 ## Who may use what
 
@@ -23,12 +23,6 @@ The new files are in `studies/crew/kit/`. **No bully uses them yet.** They are c
 - **Keep their own `rub`:** beetle, bubbler, lizard, marbler, thunderloop.
 - **Squeezer** must write `new Drops(me.drops, 6, 0.25)`. The script does that.
 - **mantis and scissor** are lane B in `crew/LANES.md`, but lanes A and C in the plan. The script includes them, so B1 must not do them too.
-
-## The script for A1
-
-From the repository root: `node studies/cleanup/helpers.mjs` only lists, `--write` does it. `--only a,b` takes some bullies, `--root <folder>` another checkout. It compares the code and not the lines, so it also works after formatting. A file that is not as expected is named and left alone. Run the formatter afterwards, then delete `studies/cleanup/`.
-
-It covers 29 bullies: 52 files change, 28 are deleted. In `marks.js` the call stays `rub(parts)`, so no `model.js` changes for it.
 
 ## Proven
 

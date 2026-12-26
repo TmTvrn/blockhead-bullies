@@ -8,7 +8,7 @@ The work on the new look is in `studies/`, on the branch `claude/magical-faraday
 
 **There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
 
-**Clean-up:** the plan with owners and order is [studies/CLEANUP.md](studies/CLEANUP.md); the decisions on top of it win. Done: P2. Next: the one big move with formatting (P3, scripts and notes in `studies/cleanup/`), as soon as all branches are at rest. After it: B1 (session 3), L1 (session 2), A1 for lanes A and C.
+**Clean-up:** where everything lives is in [studies/README.md](studies/README.md). The big move, the formatting and the shared helpers for lanes A and C are done and proven with `studies/crew/same.mjs`. What is left stands in [studies/cleanup/README.md](studies/cleanup/README.md): above all session 3's 17 bullies and the level.
 
 **Performance, after that:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
 

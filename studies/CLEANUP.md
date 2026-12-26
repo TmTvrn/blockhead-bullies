@@ -1,5 +1,9 @@
 <!-- Working note for the clean-up of 26 December 2026. It is deleted when the clean-up is done. -->
 
+# Where it stands
+
+**Done:** P0, P1, P2, G1, K1, P3 (7aa98c9, the move), A1 (cfdf792, without die, orbiter, striker and tuba), the formatting (a8ca7c4, without lane B, `crew/far` and `goo-level`). After each step all 57 figures had the same fingerprint. **Open:** [cleanup/README.md](cleanup/README.md).
+
 # Decisions of the director (they win over the plan below)
 
 1. **Formatting comes right after the move, not "some day".** One person, one commit, all branches at rest: the settings of lane D (120 columns, one statement per line) over `hero-v2`, `bullies-v2`, `crew`, `shared` and `studies/tools`. Lane D formats `goo-level` itself with its own script. Proof: the minified pages are the same byte for byte. Section 8's "leave the long lines alone" is void.
