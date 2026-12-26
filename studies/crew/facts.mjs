@@ -1,5 +1,6 @@
 // node studies/crew/facts.mjs [names]     measures the crew and writes crew.json (for machines) and CREW.md (for people). Both are made here: run this again, never edit them.
 //   Without names: everybody. With names: only those; the others keep their entry. JOBS=2 = how many at a time.
+// node studies/crew/facts.mjs --new       only those whose files changed since.
 // node studies/crew/facts.mjs --check [names]     measures nothing. Fails when somebody's files are newer than his entry (his code counts, comments do not), or when a number makes no sense.
 // Lengths in crew.json are METRES and seconds, angles radians from his nose, + to his left (the side with +x). Every clip starts at 0 s. A field listed in `told` was said by the bully (CARD), all others were measured.
 //   attack.tell    from the first wind-up to the first hit          attack.hits    [{ t, at: [x, y, z], r, by }]: `by` an effect (slam, blast, slash, clink, sparks) during the strike,
@@ -52,7 +53,7 @@ if (checkOnly) {
   console.log(bad ? `${bad} to look at, ${names.length} asked` : `all ${names.length} are up to date and make sense`); process.exit(bad ? 1 : 0);
 } else {
   const run = (cmd, env) => new Promise((done) => { const p = spawn(process.execPath, cmd, { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] }); let o = '', e = ''; const t = setTimeout(() => p.kill('SIGKILL'), 900000); p.stdout.on('data', (d) => (o += d)); p.stderr.on('data', (d) => (e += d)); p.on('close', () => { clearTimeout(t); done({ o, e }); }); });
-  const made = {}, failed = [], queue = [...names]; const work = async () => { for (let n; (n = queue.shift()); ) {
+  const made = {}, failed = [], before = read().bullies, queue = []; for (const n of names) if (!args.includes('--new') || !before[n] || before[n].stamp !== (await stampOf(n).catch(() => ''))) queue.push(n); const work = async () => { for (let n; (n = queue.shift()); ) {
     const { o, e } = await run([fileURLToPath(import.meta.url), n], { FACTS_CHILD: '1' }), line = o.split('\n').find((l) => l.startsWith('{"id"')); if (!line) { failed.push(n); console.log(`${n}: BROKEN  ${e.split('\n').find((l) => /Error/.test(l)) ?? 'no answer'}`); continue; }
     const b = JSON.parse(line), c = (await run([join(here, 'check.mjs'), n], { LIMIT: '400' })).o, get = (r) => { const x = c.match(r)?.[1]; return x === undefined ? null : +x.replaceAll(',', ''); };
     b.check = c.match(/: (PASS|FAIL)/)?.[1] ?? 'none'; b.triangles = get(/([\d,]+) triangles, /); b.draws = get(/ (\d+) draws/); const units = get(/([\d.]+) units tall/); if (units) b.height = +(units * 0.43).toFixed(2); const pace = get(/walks ([\d.]+) m\/s/); if (pace > 0 && !b.told.includes('speed')) b.speed = pace;

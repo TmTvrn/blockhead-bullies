@@ -10,6 +10,7 @@ import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { glass, liquid, goo, rubber, Tube } from '../../kit/stuff.js';
 import { loft } from '../cobra/shapes.js';
 import { M, THICK, TOP } from './hose.js';
+import { facing, spring, stump, torn } from '../../kit/broken.js';
 const { sin, cos, PI, max } = Math;
 export const HEAD = [3.1, 2.4], ANKLE = 0.56, SHOULDER = [1.62, 1.78, -0.1], WRIST = [1.02, -0.02, 0.86], CHEEK = [1.5, 0.74, 0.3], NOSE = 0.86; // NOSE: from the wrist to the mouth of the spout
 export const DROPS = 26, BUBBLES = 5;
@@ -91,6 +92,11 @@ export function makeModel() {
   const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'boot', 'elbow', 'cheek'].includes(p.name)), { room: 90 - mine.length, amount: 0.6, bleeds: false })];
   void bolt; void pin; void circle;
   for (const p of parts) if (['slime', 'glass', 'jet', 'drops', 'bubbles', 'puddle', 'pool'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The spout arm was wrenched off its ball: a torn collar, and the spring that used to hold it, out for a look.
+  stump({ nodes, parts }, { after: 'arm', parent: 'head', at: [SHOULDER[0] + 0.12, SHOULDER[1], SHOULDER[2]], turn: facing([1, 0, 0]) }, (b, take) => {
+    b.turned([[0.36, 0.14], [0.44, 0.16, 1], [0.44, 0.3, 1], [0.36, 0.32]], 20); torn(b, 0.42, { y: 0.26, high: 0.36, n: 10, wide: 0.8, thick: 0.06, seed: 4 }); take('brass', 'torn collar');
+    spring(b, { y: 0.3, r: 0.18, high: 1.0, turns: 5, wire: 0.045, lean: 0.9 }); take('steel', 'spring');
+  });
   return { nodes, parts, marks, face, hose, slime, jet, drops, bubbles, pools, core: { node: 'head', at: [0, my, 1.05], r: 1.15 }, mounts: [{ node: 'arm', at: [0.5, -0.1, 0.1], r: 0.6 }], sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.4, 0], r: 1.5, size: 0.34 } }] };
 }
 // A flat drop with an uneven edge, radius about 1, height 1.

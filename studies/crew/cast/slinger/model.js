@@ -108,10 +108,16 @@ export function makeModel() {
   // Paint suffers less on limbs than on the box: he looks used, not ruined.
   const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['pile slime', 'load slime', 'next slime', 'splat', 'string'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The tray tore off its pin: two stubs of brass, and on each a steel hook the blocks have pulled straight, nearly.
+  stump({ nodes, parts }, { after: 'tray', parent: 'body', at: [0, B(TRAY[1]) - 0.1, TRAY[2] - 0.06] }, (b, take) => {
+    for (const s of both) { b.turned([[0.1, 0.86], [0.13, 1.0], [0.1, 1.06, 1], [0.1, 1.5], [0.2, 1.5, 1], [0.22, 1.54, 1], [0.2, 1.6, 1], [0, 1.62]].map(([r, y, e]) => [r, y, e]), 14, { at: at(0, 0, 0, 0, 0, (-s * PI) / 2) }); } take('brass', 'pin stubs');
+    strap(b, [[0.12, -0.1], [-0.08, -0.2], [-0.42, -0.34], [-0.78, -0.72], [-0.7, -1.02]], 0.34, 0.09, { x: 1.02 }); strap(b, [[0.12, -0.1], [-0.02, -0.24], [-0.12, -0.7], [0.12, -1.06]], 0.34, 0.09, { x: -1.02 }); take('steel', 'bent hooks');
+  });
   return { nodes, parts, face, winch, string, springs, load, next, pile: pileMeshes, gift, gifts, marks: scars,
     mounts: [{ node: 'key', at: [0, 0, 0.3], r: 0.95 }, { node: 'tray', at: [1.55, -0.1, -0.06], r: 0.5 }, { node: 'tray', at: [-1.55, -0.1, -0.06], r: 0.5 }], core: { node: 'body', at: [0, 0, 1.6], r: 1.15 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.5, 0.2], r: 1.9, size: 0.5 } }] };
 }
 const clean3 = (g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g.index ? g.toNonIndexed() : g; };
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { strap, stump } from '../../kit/broken.js';
 const joinC = (l) => mergeGeometries(l);
