@@ -85,7 +85,7 @@ export function makeModel() {
   const on = (x, y, z) => [x, Fy + y, 1.4 + z];
   [[-0.83, 0.83], [0.83, 0.83], [-0.83, -0.82], [0.83, -0.82]].forEach(([x, y], i) => fix(screw, 'head', on(x, y, 0.25), { out: [0, 0, 1], r: 0.1, spin: 0.7 + i * 1.3, n: 16 }));
   W.face = on(0, 0.03, 0); nodes.push({ name: 'face', parent: 'head', at: local('head', W.face), shade: 'head' });
-  const face = makeFace('walker', { node: 'face', size: 2.04, z: 0.25 }); parts.push(...face.parts);
+  const f0 = nodes.at(-1).at, face = makeFace('walker', { node: 'head', size: 2.04, x: f0[0], y: f0[1], z: f0[2] + 0.25 }); parts.push(...face.parts); // in the space of the plate's own joint: burst.js throws one piece per joint, and eyes and mouth must stay in their plate. The joint 'face' only marks the core.
 
   // ---- the core that stands still in the middle of the skirt: bearing collar, black drum, two hips and the gland of the point
   b.turned([[1.1, 2.5], [1.37, 2.52, 1], [1.37, 2.64, 1], [1.28, 2.67], [1.28, 2.75]], 32); add('body', 'steel', 'bearing collar', { axis: up });

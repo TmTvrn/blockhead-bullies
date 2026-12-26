@@ -84,7 +84,7 @@ export function makeModel() {
   const on = (x, y, z) => [x, Fy + y, FRONT + z];
   [[-0.9, 0.9], [0.9, 0.9], [-0.9, -0.89], [0.9, -0.89]].forEach(([x, y], i) => fix(screw, 'upper', on(x, y, 0.25), { out: [0, 0, 1], r: 0.095, spin: 0.4 + i * 1.3, n: 14 }));
   W.face = on(0, 0.03, 0); nodes.push({ name: 'face', parent: 'upper', at: W.face.map((v, i) => v - H[i]), shade: 'upper' });
-  const face = makeFace('walker', { node: 'face', size: 2.04 * big, z: 0.25 }); parts.push(...face.parts);
+  const f0 = nodes.at(-1).at, face = makeFace('walker', { node: 'upper', size: 2.04 * big, x: f0[0], y: f0[1], z: f0[2] + 0.25 }); parts.push(...face.parts); // in the space of the plate's own joint: burst.js throws one piece per joint, and eyes and mouth must stay in their plate. The joint 'face' only marks the core.
 
   // ---- a short piston on each cheek, drawn upright: it hangs from its peg, the rod slides out below
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
