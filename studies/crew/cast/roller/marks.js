@@ -14,7 +14,7 @@ export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c));
   const mine = [
     // Face: one corner and one rust tear under a screw. Nothing more, he would not stand for it.
-    m('knock', 'body', on(-1.0, -1.0, 0.22), on(-0.88, -1.04, 0.2), 0.1, 0.8), m('bleed', 'body', on(0.83, -0.86, 0.24), on(0.83, -1.02, 0.24), 0.045, 0.6), m('print', 'body', on(0.6, 0.94, 0.24), on(0.45, 0.96, 0.24), 0.1, 0.5),
+    m('knock', 'body', on(-1.14, -1.14, 0.22), on(-1.0, -1.19, 0.2), 0.1, 0.8), m('bleed', 'body', on(0.96, -1.0, 0.24), on(0.96, -1.17, 0.24), 0.045, 0.6), m('print', 'body', on(0.69, 1.08, 0.24), on(0.52, 1.1, 0.24), 0.1, 0.5),
     // Cab: a graze from a gate post on his right, a dent on the left, drips of old paint from the cap.
     m('scrape', 'body', [-1.42, 2.5, -0.4], [-1.42, 2.66, 0.2], 0.09, 0.9), m('dent', 'body', [1.42, 3.05, -0.75], null, 0.26, 0.8), m('scuff', 'body', [-1.42, 4.3, 0.6], [-1.42, 4.05, 0.1], 0.1, 0.7), m('drip', 'body', [1.42, 4.6, 0.5], [1.42, 4.2, 0.5], 0.03, 0.7),
     // Cap: the brim has met every low branch.

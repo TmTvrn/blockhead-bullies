@@ -111,7 +111,7 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
   const own = (n, mesh, name) => { mesh.visible = false; mesh.frustumCulled = false; parts.push({ node: n, mesh, name }); return mesh; };
   const glow = own('body', new T.Mesh(new T.BoxGeometry(3.08, TOP - 0.1, 0.52), new T.MeshBasicMaterial({ color: '#ffae3a' })), 'hot core'); glow.position.set(0, TOP / 2, 0); glow.castShadow = false;
   node('bed', 'all', [BED.x, 0, 0]);
-  return { nodes, parts, face, glow, bed: bed(own), marks: marks(nodes, parts), mounts: [{ node: 'latchL', at: [0, 0.5, 0], r: 0.5 }, { node: 'latchR', at: [0, 0.5, 0], r: 0.5 }], core: { node: 'plate', at: [0, 0, 0], r: 1.19 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.75, 0], r: 1.5, size: 0.34 } }] };
+  return { nodes, parts, face, glow, bed: bed(own), marks: marks(nodes, parts), mounts: ['L', 'R'].map((n) => ({ node: 'latch' + n, at: [0, 0.5, 0], r: 0.5, tool: ['arm' + n, 'latch' + n] })), core: { node: 'plate', at: [0, 0, 0], r: 1.19 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.75, 0], r: 1.5, size: 0.34 } }] };
 }
 
 // The garden bed stands still. `set(holes, green, fall)`: holes [x, z, how open 0..1], sprouts [x, z, how tall], seeds in the air [x, y, z]; x and z in the room, x from the middle of the bed.

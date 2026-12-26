@@ -1,10 +1,10 @@
-// A finished bully for far away: about 3,500 triangles, one draw for all of him and one for his face, 1,500 triangles in the shadow. He moves with the
+// A finished bully for far away: 3,000 to 4,900 triangles, one draw for all of him and one for his face, about 1,300 triangles in the shadow. He moves with the
 // near one because he hangs on the near one's own meshes: whatever pose(), tick(), weld.js or burst.js do with those, the far one does too.
 //   const f = far(me)      once, after makeModel, dress (or rough) and makeActing        f.set(true)   far        f.set(false)   near again
 //   f.at(d)                each picture instead of set(): d = metres to the camera. Far beyond 23, near again under 21 (options `dist` 22, `slack` 2)
 //     options: { body: 3400, most: 4300, wild: 7000, shadow: 1300 } triangles. Up to `most` where 3,400 would move something by more than .04 units, up to `wild` where even
 //     those would move it by more than .08; { small: .2, thin: .07 } parts under this size (units) are left out; { live: 260 } triangles of each soft mesh
-//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: 10 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
+//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: about 5 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
 //   f.on    f.mesh    f.stats { triangles, shadow, draws, ms, left out }    f.dispose()
 // How: the painted meshes and his own hard ones are put into one list, screws and seams go, the rest is simplified (simplify.js), each corner keeps the color of its
 // paint and reads its corner shadow from the baked sheet. A bone per near mesh. The near ones stay where they are, only in no layer, so that nobody draws them.
@@ -29,7 +29,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   root.traverse((o) => { if (!o.isMesh || painted.has(o)) return; if (o.isSkinnedMesh) { if (o.name === 'welded') welded.push(o); return; } if (o.name.startsWith('face') && o.material.transparent && count(o.geometry) === 2) faces.add(o); if (!faces.has(o) && o.geometry.attributes.position) own.push(o); });
 
   // ---- who goes into the one mesh, and who stays soft
-  const bones = [], soft = [], one = new T.Matrix4(), box = new T.Box3(), v = new T.Vector3();
+  const bones = [], soft = [], box = new T.Box3(), v = new T.Vector3();
   const flat = (o) => { box.setFromBufferAttribute(o.geometry.attributes.position); return !(hypot(...box.getSize(v)) > 1e-3); }; // no shape yet
   const hard = (o) => { const m = o.material; return !Array.isArray(m) && !m.isShaderMaterial && !m.transparent && !(m.transmission > 0) && m.blending === T.NormalBlending && !m.map && plain(m) && !o.power && !o.isPoints && !o.instanceColor && !Object.hasOwn(o, 'onBeforeRender') && whole(o.geometry) && !o.geometry.attributes.position.isInterleavedBufferAttribute && Object.keys(o.geometry.morphAttributes).length === 0 && o.geometry.attributes.position.usage !== T.DynamicDrawUsage; };
   const whole = (g) => g.drawRange.start === 0 && g.drawRange.count >= count(g) * 3; // nothing of it is held back
@@ -82,14 +82,14 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   // ---- corners for the picture. Each takes normal, paint and corner shadow of that old corner in the same place which looks the way the new face does
   const nextOf = new Int32Array(nv).fill(-1), firstOf = new Int32Array(w.n).fill(-1); for (let i = nv - 1; i >= 0; i--) { nextOf[i] = firstOf[w.of[i]]; firstOf[w.of[i]] = i; }
   // How open a place is gets read a little inside of the biggest old face at the corner, not on its very edge: towards the two mates.
-  const wide = new Float32Array(nv), most_ = new Float32Array(nv), face = new Int32Array(nv).fill(-1), taken = new Uint8Array(w.n); for (const l of [near.tri, dark.tri, ...links.map((l) => l.tri)]) for (const i of l) taken[i] = 1;
+  const wide = new Float32Array(nv), widest = new Float32Array(nv), face = new Int32Array(nv).fill(-1), taken = new Uint8Array(w.n); for (const l of [near.tri, dark.tri, ...links.map((l) => l.tri)]) for (const i of l) taken[i] = 1;
   for (let i = 0; i < ni; i += 3) {
     if (!taken[J[i]] && !taken[J[i + 1]] && !taken[J[i + 2]]) continue; const A = I[i] * 3, B = I[i + 1] * 3, C = I[i + 2] * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2], e = uy * vz - uz * vy, h = uz * vx - ux * vz, j = ux * vy - uy * vx, area = sqrt(e * e + h * h + j * j) + 1e-9;
-    for (let a = 0; a < 3; a++) { const o = I[i + a]; wide[o] += area; if (area > most_[o]) { most_[o] = area; face[o] = i; } }
+    for (let a = 0; a < 3; a++) { const o = I[i + a]; wide[o] += area; if (area > widest[o]) { widest[o] = area; face[o] = i; } }
   }
-  const old = [], mates = [], bone_ = [], bent = [], index = [], given = new Map();
+  const old = [], mates = [], limbs = [], bent = [], index = [], given = new Map();
   function corner(i, bone, turn) { // i: the old corner; turn: it cannot give the normal
-    const o = given.get(i * 1024 + bone); if (o !== undefined && !turn) return o; const id = old.push(i) - 1, f = face[i]; bone_.push(bone); bent.push(turn);
+    const o = given.get(i * 1024 + bone); if (o !== undefined && !turn) return o; const id = old.push(i) - 1, f = face[i]; limbs.push(bone); bent.push(turn);
     for (let a = 0; a < 3; a++) if (f < 0 ? a < 2 : I[f + a] !== i) mates.push(f < 0 ? i : I[f + a]); while (mates.length < old.length * 2) mates.push(i); if (!turn) given.set(i * 1024 + bone, id); return id;
   }
   const pick = [0, 0, 0], fit = [0, 0, 0]; function faces3(tri, own, dim) { // own: the bone, or -1 = the one of the mesh it came from
@@ -104,7 +104,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   // The shadow has its own, still shorter list over the same corners. Things that cast none are not in it.
   faces3(dark.tri, -1, true); for (const l of links) for (const b of src[l.q].bones) faces3(l.tri, b, true);
 
-  return { old, mates, bone: bone_, bent, index, lit, out, error: near.error };
+  return { old, mates, bone: limbs, bent, index, lit, out, error: near.error };
   }
 
   // ---- the geometry: which old corners it takes is all that has to be known
@@ -143,7 +143,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   const update = mesh.updateMatrixWorld; mesh.updateMatrixWorld = function (force) {
     update.call(this, force); if (!on) return; let top = this; while (top.parent) top = top.parent; still.top = top; let n = 0, last = null, here = false; all.makeEmpty();
     bones.forEach((b, i) => { if (b.o !== last) { last = b.o; here = shown(b.o) && !b.s?.soft && b.o.matrixWorld.getMaxScaleOnAxis() > 1e-4; if (b.s && !b.s.soft && (b.o.geometry !== b.s.g0 || b.o.geometry.attributes.position.version !== b.s.version || !whole(b.o.geometry))) { bends(b.s); here = false; } } seen[i] = here && (b.i < 0 || b.i < b.o.count) ? 1 : 0; if (!seen[i] || !ball[i]) return; n++; s1.copy(ball[i]).applyMatrix4(place(b)); all.expandByPoint(v.copy(s1.center).addScalar(s1.radius)); all.expandByPoint(v.copy(s1.center).addScalar(-s1.radius)); });
-    recolor(); for (const s of soft) { if (!s.was && !s.poor) thinOut(s, true); if (s.was) share(s); } this.visible = n > 0; if (n) { all.getBoundingSphere(this.boundingSphere); this.boundingSphere.radius *= 1.1; this.boundingSphere.applyMatrix4(this.bindMatrixInverse); }
+    recolor(); for (const s of soft) { if (!s.was && !s.poor) thinOut(s, true); if (s.was) { share(s); opens(s); } } this.visible = n > 0; if (n) { all.getBoundingSphere(this.boundingSphere); this.boundingSphere.radius *= 1.1; this.boundingSphere.applyMatrix4(this.bindMatrixInverse); }
   };
   skeleton.update = function () { const M = this.boneMatrices; bones.forEach((b, i) => { if (seen[i]) place(b).toArray(M, i * 16); else M.fill(0, i * 16, i * 16 + 16); }); if (this.boneTexture) this.boneTexture.needsUpdate = true; };
   for (const s of src) if (s.own) s.g0 = s.m.geometry;
@@ -157,8 +157,9 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   };
   // ---- soft meshes: the same corners, fewer triangles. Made when they first have a shape
   const shorter = (s) => {
-    const o = s.m, g0 = o.geometry, n = count(g0), many = o.isInstancedMesh ? o.instanceMatrix.count : 1; if (s.low && s.g === g0) return s.low; if (n < 60 && many < 3) { s.poor = true; return null; } if (!shown(o) || flat(o)) return null;
-    const p = g0.attributes.position, key = `${s.id}|${n}|${p.count}`; let l = known.soft.get(key); if (!l) known.soft.set(key, (l = pickOut(o, g0, n, many, p))); const low = new T.BufferGeometry(); for (const a in g0.attributes) low.setAttribute(a, g0.attributes[a]); low.setIndex(l.index); low.boundingSphere = g0.boundingSphere; s.g = g0; s.from = l.from; s.drawn = 0; loose(s); return (s.low = low);
+    const o = s.m, g0 = o.geometry, n = count(g0), many = o.isInstancedMesh ? o.instanceMatrix.count : 1; if (s.low && s.g === g0) return s.low; if (many < 3 && (n < 60 || (n <= 1000 && o.material.isMeshBasicMaterial))) { s.poor = true; return null; } // strokes of light: thin, often shut at first, never in the shadow
+    if (!shown(o) || flat(o)) return null;
+    const p = g0.attributes.position, key = `${s.id}|${n}|${p.count}|${(s.turn ??= 0)}`; let l = known.soft.get(key); if (!l) known.soft.set(key, (l = pickOut(o, g0, n, many, p))); const low = new T.BufferGeometry(); for (const a in g0.attributes) low.setAttribute(a, g0.attributes[a]); low.setIndex(l.index); low.boundingSphere = g0.boundingSphere; s.g = g0; s.from = l.from; s.drawn = 0; s.wide = extent(p); s.version = p.version; loose(s); return (s.low = low);
   };
   const pickOut = (o, g0, n, many, p) => {
     const A = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { A[i * 3] = p.getX(i); A[i * 3 + 1] = p.getY(i); A[i * 3 + 2] = p.getZ(i); } const hue = o.material.vertexColors && g0.attributes.color, u = weldCorners(A, (g0.index || hue) && !o.isInstancedMesh ? sides(g0, !g0.index) : null), B = new Float32Array(u.n * 3); for (let i = 0; i < u.n; i++) for (let j = 0; j < 3; j++) B[i * 3 + j] = A[u.first[i] * 3 + j];
@@ -166,6 +167,9 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
     const r = simplify(B, L, { shade: o.isInstancedMesh ? null : of(g0.attributes.normal), tone: of(hue), goals: [many > 1 ? max(many > 60 ? 8 : many > 30 ? 12 : 40, (live * 2) / many | 0) : o.material.userData?.mid ? max(live, 700) : max(live, min(900, n / 5 | 0))] })[0], T0 = turned(A, g0.attributes.normal, u, r.tri);
     return { index: new T.BufferAttribute(p.count > 65535 ? new Uint32Array(T0) : new Uint16Array(T0), 1), from: r.from };
   };
+  // Something that was flat or shut when its list was made (a drum skin, rings on the floor) and opens up now gets a new list, three times at most.
+  const extent = (p) => { box.makeEmpty(); const k = max(1, p.count / 300 | 0); for (let i = 0; i < p.count; i += k) box.expandByPoint(v.fromBufferAttribute(p, i)); return box.getSize(v).toArray(); };
+  const opens = (s) => { const p = s.g.attributes.position; if (s.turn > 2 || p.version === s.version || s.m.isInstancedMesh) return; s.version = p.version; if (!extent(p).some((x, a) => x > s.wide[a] * 1.6 + 0.08)) return; thinOut(s, false); s.turn++; loose(s); thinOut(s, true); };
   // His acting draws only a part of it (cracks that grow, a wire that winds off): the same share here. The triangles are still in their order.
   const before = (l, k) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m] < k) a = m + 1; else b = m; } return a; };
   const share = (s) => { const r = s.was.drawRange; if (r.count === s.drawn && r.start === s.start) return; s.drawn = r.count; s.start = r.start; if (whole(s.was)) s.low.setDrawRange(0, Infinity); else { const a = before(s.from, r.start / 3); s.low.setDrawRange(a * 3, (before(s.from, (r.start + r.count) / 3) - a) * 3); } };

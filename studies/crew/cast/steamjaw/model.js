@@ -9,7 +9,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, abs, sign, max, min } = Math;
 export const H = [0, 2.15, -0.5], HIP = [2.36, 3.1, -1.3], BODY = [0, HIP[1], HIP[2]], FOOTX = 2.72, FOOTZ = -1.45, ANKLE = 0.86, THIGH = 1.52, SHIN = 1.52;
 export const PEG = [2.24, 4.02, 0.5], EYE = [2.24, 1.5, 1.3]; // piston: where its cylinder hangs on the brick, where its rod holds the jaw
@@ -78,13 +78,13 @@ export function makeModel() {
   slab([[cut(1.56, 0.82, 1.5, 0.1), 1.8], [cut(1.6, 0.8, 1.5, 0.1), 1.62]], { bevel: 0.035 }); add('denture', 'black', 'gum'); for (const x of [-1.16, 0, 1.16]) tooth(x, 1.16, 1.64, -1, 0.7); teeth('denture', 1.64, -1, 0.7, 'upper teeth');
 
   // ---- the face: the biggest calm shape on him
-  const S = 1.06, c = 0.24, Fy = 3.56, F = at(0, Fy, FRONT), plate = (s) => [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
-  b.plate(plate(S * 1.055), -0.04, 0.09, { at: F, bevel: 0.03 }); add('upper', 'black', 'mount');
+  const S = 1.14, c = 0.26, Fy = 3.5, big = S / 1.06, F = at(0, Fy, FRONT), plate = (s) => [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]];
+  b.plate(plate(S * 1.045), -0.12, 0.09, { at: F, bevel: 0.03 }); add('upper', 'black', 'mount');
   b.plate(plate(S), 0.05, 0.25, { at: F, bevel: 0.06, band: 0.09 }); add('upper', 'yellow', 'face plate');
   const on = (x, y, z) => [x, Fy + y, FRONT + z];
-  [[-0.83, 0.83], [0.83, 0.83], [-0.83, -0.82], [0.83, -0.82]].forEach(([x, y], i) => fix(screw, 'upper', on(x, y, 0.25), { out: [0, 0, 1], r: 0.095, spin: 0.4 + i * 1.3, n: 14 }));
+  [[-0.9, 0.9], [0.9, 0.9], [-0.9, -0.89], [0.9, -0.89]].forEach(([x, y], i) => fix(screw, 'upper', on(x, y, 0.25), { out: [0, 0, 1], r: 0.095, spin: 0.4 + i * 1.3, n: 14 }));
   W.face = on(0, 0.03, 0); nodes.push({ name: 'face', parent: 'upper', at: W.face.map((v, i) => v - H[i]), shade: 'upper' });
-  const face = makeFace('walker', { node: 'face', size: 2.04, z: 0.25 }); parts.push(...face.parts);
+  const face = makeFace('walker', { node: 'face', size: 2.04 * big, z: 0.25 }); parts.push(...face.parts);
 
   // ---- a short piston on each cheek, drawn upright: it hangs from its peg, the rod slides out below
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
@@ -133,12 +133,10 @@ export function makeModel() {
   const throat = new T.Mesh(glowShape(local), new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })); throat.castShadow = false; own('upper', throat, 'throat light');
   const ring = steamRing(); own('all', ring.mesh, 'steam ring');
   const cracks = crackLight(local); own('upper', cracks, 'cracks');
-  // Edge wear is halved round the face and on the big blocks: a thin broken line, heavy only at a few corners.
-  const worn = marks(nodes, parts, { local, on }), rag = (x, y, z) => { const v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); return v > 0.5 ? 0.95 : v > -0.4 ? 0.5 : 0.2; };
-  for (const p of parts) if (!p.mesh && (['red', 'blue', 'yellow'].includes(p.kind))) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) E.setX(i, E.getX(i) * rag(P.getX(i), P.getY(i), P.getZ(i)) * (p.name === 'face plate' ? 0.8 : 0.9)); }
+  const worn = marks(nodes, parts, { local, on: (x, y, z) => on(x * big, y * big, z) }); rub(parts);
   for (const p of parts) if (['throat light', 'steam ring'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, W, ring, lights: { throat, cracks }, marks: worn,
-    mounts: [{ node: 'capL', at: [0.2, 0, 0], r: 0.55 }, { node: 'capR', at: [-0.2, 0, 0], r: 0.55 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.08 },
+    mounts: [{ node: 'capL', at: [0.2, 0, 0], r: 0.55 }, { node: 'capR', at: [-0.2, 0, 0], r: 0.55 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.16 },
     sockets: [
       ...[1, -1].map((s) => ({ fx: 'steam', node: 'upper', live: 'valve', o: { at: local('upper', [s * 1.66, ROOF - 0.12, -0.5]), dir: [s, 0.8, -0.1], r: 0.2 } })),
       ...[1, -1].map((s) => ({ fx: 'steam', node: 'upper', live: 'side', o: { at: local('upper', [s * 1.85, 2.0, 1.2]), dir: [s, 0.2, 0.25], r: 0.26 } })),
@@ -148,7 +146,7 @@ export function makeModel() {
 
 // Light steel with fine lines of the grindstone from root to tip; the colors are painted on by height.
 let toothPaint; const toothSteel = () => (toothPaint ??= Object.assign(new T.MeshPhysicalMaterial({ vertexColors: true, color: '#e9ebee', metalness: 0.55, roughness: 0.3, envMapIntensity: 1.25 }), {
-  onBeforeCompile(s) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;float g1(float x){float i=floor(x),f=fract(x);return mix(fract(sin(i*12.9898)*43758.5453),fract(sin((i+1.)*12.9898)*43758.5453),f*f*(3.-2.*f));}').replace('#include <roughnessmap_fragment>', 'float line_=(g1((vP.x+vP.z)*38.)-.5)*smoothstep(.6,.15,fwidth((vP.x+vP.z)*38.));float roughnessFactor=roughness+line_*.12;diffuseColor.rgb*=1.+line_*.08;'); } }));
+  onBeforeCompile(s) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;float g1(float x){float i=floor(x),f=fract(x);return mix(fract(sin(i*12.9898)*43758.5453),fract(sin((i+1.)*12.9898)*43758.5453),f*f*(3.-2.*f));}').replace('#include <roughnessmap_fragment>', 'float line_=(g1((vP.x+vP.z)*38.)-.5)*smoothstep(.6,.15,fwidth((vP.x+vP.z)*38.));float roughnessFactor=roughness+line_*.2;diffuseColor.rgb*=1.+line_*.2;'); } }));
 // The perfect steam ring: one soft torus that rolls through itself, grows, wears thin and tears. `set(age 0..1, radius)`.
 function steamRing() {
   const u = { uAge: { value: 0 }, uR: { value: 1 }, uTube: { value: 0.3 } }, m = new T.MeshStandardMaterial({ color: '#eef1f4', roughness: 1, emissive: '#9aa3ad', emissiveIntensity: 0.22, transparent: true, depthWrite: false }), N = 'uniform float uAge,uR,uTube;varying vec2 vRing;float rh(vec3 p){p=fract(p*.3183+vec3(.11,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float rn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z);}\nvec3 rw(vec2 r,float k){float a=r.x*6.28318,b=r.y*6.28318-uAge*9.;return vec3(cos(a)*k,sin(a)*k,0.)+vec3(cos(b)*cos(a),cos(b)*sin(a),sin(b))*.9+5.;}\n';
@@ -167,8 +165,8 @@ function glowShape(local) {
 function crackLight(local) {
   const P = [], run = (l, place, w = 0.05) => { for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), wa = i ? w : 0.004, wb = i < l.length - 2 ? w : 0.004, n = [-dy / L, dx / L], c = [[a[0] + n[0] * wa, a[1] + n[1] * wa], [a[0] - n[0] * wa, a[1] - n[1] * wa], [b[0] - n[0] * wb, b[1] - n[1] * wb], [b[0] + n[0] * wb, b[1] + n[1] * wb]].map(place); for (const k of [0, 1, 2, 0, 2, 3]) P.push(...local('upper', c[k])); } };
   for (const s of [-1, 1]) { const plate = ([x, y]) => [s * x, y, FRONT + 0.256], front = ([x, y]) => [s * x, y, FRONT + 0.006], cheek = ([z, y]) => [s * 1.706, y, z];
-    if (s > 0) run([[-1.02, 4.02], [-0.74, 4.24], [-0.6, 4.1], [-0.3, 4.55]], plate); else run([[1.0, 2.95], [0.66, 2.84], [0.52, 2.64], [0.2, 2.56]], plate);
-    run([[1.13, 3.9], [1.3, 3.75], [1.36, 3.95], [1.5, 3.8]], front); run([[1.13, 2.7], [1.28, 2.9], [1.36, 2.6], [1.48, 2.7]], front);
+    if (s > 0) run([[-1.12, 4.0], [-0.8, 4.2], [-0.64, 4.12], [-0.32, 4.58]], plate); else run([[1.1, 2.86], [0.72, 2.72], [0.56, 2.54], [0.2, 2.42]], plate);
+    run([[1.2, 3.9], [1.32, 3.75], [1.36, 3.95], [1.5, 3.8]], front); run([[1.2, 2.7], [1.3, 2.9], [1.36, 2.6], [1.48, 2.7]], front);
     run([[1.35, 3.5], [1.05, 3.2], [1.1, 2.9], [0.6, 2.5], [0.3, 2.62]], cheek); run([[-0.3, 4.4], [-0.6, 4.1], [-0.5, 3.8], [-0.62, 3.4], [-0.4, 3.0]], cheek); run([[-0.6, 4.1], [-1.0, 4.3], [-1.3, 4.05], [-1.7, 4.2]], cheek); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })); m.castShadow = false; m.visible = false; return m;
 }

@@ -49,5 +49,3 @@ export class Drops {
   splash(p, count, speed, up, r) { for (let i = 0; i < count; i++) { const a = (i / count) * 2 * PI + Math.random(), s = speed * (0.4 + 0.8 * Math.random()); this.add(p, cos(a) * s, up * (0.5 + 0.7 * Math.random()), sin(a) * s, r * (0.5 + 0.8 * Math.random())); } }
   tick(dt) { for (let i = this.keep; i < this.n; i++) { const o = this.list[i]; if (o.age > o.life) { if (o.r) { o.r = 0; this.put(i, 0, -5, 0, 0); } continue; } o.age += dt; o.v.y -= 22.8 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < o.r * 0.5) { o.p.y = o.r * 0.55; o.v.set(0, 0, 0); } const flat = o.v.y === 0, left = min(1, (o.life - o.age) / 0.5); this.put(i, o.p.x, o.p.y, o.p.z, max(0, o.r * left) * (flat ? 1.5 : 1), flat ? 0.4 : 1 + min(0.8, abs(o.v.y) * 0.05)); } }
 }
-// Paint wears on the crest of a bevel; `k` < 1 keeps more of it on.
-export const calm = (parts, kinds, k) => { for (const p of parts) if (!p.mesh && kinds.includes(p.kind)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); } };
