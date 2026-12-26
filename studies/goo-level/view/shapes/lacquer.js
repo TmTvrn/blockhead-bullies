@@ -344,7 +344,7 @@ export function pipe(
   K,
   P,
   r,
-  { kind = 'violet', every = 4, glass = false, n = 18, fill = 0.7, trim = 'brass', ends = true, corner } = {},
+  { every = 4, glass = false, n = 18, fill = 0.7, trim = 'brass', ends = true, corner } = {},
 ) {
   const line = bend(P, corner ?? r * 2.4),
     parts = [],

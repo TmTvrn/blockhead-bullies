@@ -390,8 +390,6 @@ export default function (ctx) {
           ),
         ])
         .applyMatrix4(m),
-    ball = K.ball,
-    rod = (x, y, z, a, b, r, q = r) => K.rod(x, y, z, a, b, r, q),
     bar = K.brick,
     melt = K.melt;
   {

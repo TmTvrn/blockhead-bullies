@@ -100,7 +100,7 @@ export default function (ctx) {
   runs.forEach((r, n) => {
     const N = r.line.length - 1,
       count = max(1, Math.round(N / 20));
-    let far = 0;
+    let far;
     for (let c = 0; c < count; c++) {
       const i0 = floor((c * N) / count),
         i1 = floor(((c + 1) * N) / count),

@@ -2,7 +2,6 @@
 // skins: { <skin>: (shape, solid, ctx) => parts around the solid's middle, y 0 = its top }. Tools: p56-kit.js.
 
 import { bolts, brass, lathe, many, smooth, spray } from '../../view/shapes/melted.js';
-import { wheel } from './lungs.js';
 import { handwheel } from '../../view/shapes/fittings.js';
 
 const { hypot, atan2, sin, PI, cos, min, exp, max } = Math;
@@ -207,7 +206,7 @@ export const tubes = (ctx, t) => {
   );
   const all = many(ctx, id, [b.take('brass')], n);
   return {
-    tick(dt) {
+    tick() {
       t.tubes.forEach((o, i) => {
         const k = o.t < 3 ? 0.3 * exp(-o.t * 1.6) * sin(o.t * 11) : 0;
         all.set(i, o.x, top, o.z, 1, 1.9 + i * 0.36, 1, 0, -k);

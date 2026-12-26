@@ -93,7 +93,7 @@ export class Cobra extends Bully {
       });
     }
   }
-  on_strike(s) {
+  on_strike() {
     const a = this.extra.aim;
     if (!this.done && this.age > 0.3) {
       this.done = true;

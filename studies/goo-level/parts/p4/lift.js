@@ -224,7 +224,7 @@ export const pulley = (ctx, t) => {
   ctx.light(id, '#ffb45a', 18, [XL - 1, 46.6, z - 2], 9);
   const eye = ctx.camera.position; // links that hang right before the lens are left out
   return {
-    tick(dt, time) {
+    tick(dt) {
       const top = lift.top,
         a = -(top - 43) / RW,
         vy = dt ? (top - last) / dt : 0;

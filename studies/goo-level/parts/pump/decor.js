@@ -13,7 +13,6 @@ export default function (ctx) {
     R = ROOM,
     Y = R.y,
     id = 'pump',
-    flat = -PI / 2,
     top = 67,
     foe = L.foes.find((f) => f.id === 'squeezer'),
     acid = L.pools.find((p) => p.partId === id);
@@ -393,18 +392,17 @@ export default function (ctx) {
       { steps: 4 },
     );
     ctx.still(id, [b.take('violet')]);
-    const nuts = [],
-      ring = (m) =>
-        b.turned(
-          [
-            [0.36, -0.13],
-            [0.45, -0.1, 1],
-            [0.45, 0.1, 1],
-            [0.36, 0.13],
-          ],
-          20,
-          { at: m },
-        );
+    const ring = (m) =>
+      b.turned(
+        [
+          [0.36, -0.13],
+          [0.45, -0.1, 1],
+          [0.45, 0.1, 1],
+          [0.36, 0.13],
+        ],
+        20,
+        { at: m },
+      );
     for (let i = 0; i < 6; i++) ring(K.at(78.0, 57.35, -153.6 + i * 4.3, PI / 2, 0, 0));
     for (let i = 0; i < 7; i++) ring(K.at(84.4 + i * 3.4, 57.35, -125.8, 0, 0, PI / 2));
     ctx.still(id, [b.take(BR)]);

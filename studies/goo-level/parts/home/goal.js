@@ -1,19 +1,6 @@
 // The goal: an old round pressure door, in sight from the first second. Owner: D.
 import * as T from 'three';
-import {
-  melted,
-  lathe,
-  tube,
-  box,
-  bolts,
-  drips,
-  many,
-  spray,
-  brass,
-  face,
-  rnd,
-  smooth,
-} from '../../view/shapes/melted.js';
+import { lathe, bolts, many, spray, brass, face, rnd, smooth } from '../../view/shapes/melted.js';
 const { sin, cos, PI, max, min, abs, hypot, floor, exp, atan2 } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z);
 // Everything here belongs to part 1 (it is beside the start), so what stands still is joined with the rest of the level.

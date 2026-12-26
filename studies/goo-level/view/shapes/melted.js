@@ -9,7 +9,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materials } from '../../../materials/index.js';
-const { sin, cos, PI, max, min, abs, hypot, floor, exp } = Math;
+const { sin, cos, PI, max, min, abs, hypot, floor } = Math;
 export const rnd = (n) => {
     const v = sin(n * 127.1 + 11.7) * 43758.5453;
     return v - floor(v);

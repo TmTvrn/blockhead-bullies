@@ -406,7 +406,7 @@ export const skins = {
       const a = (i / 12) * 2 * PI + 0.13;
       b.box(r * 0.88 * sin(a), -D / 2 - 0.2, r * 0.88 * cos(a), 0.42, D - 2.4, 0.3, {
         bevel: 0.08,
-        at: null ?? undefined,
+        at: undefined,
       });
     }
     out.push(b.take('lilac'));

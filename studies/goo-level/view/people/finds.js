@@ -986,7 +986,7 @@ function fellows(ctx) {
           wave = 0,
           legs = 0,
           glee = 0,
-          blink = 0,
+          blink,
           sq = 0,
           up = 0,
           spin = 0,

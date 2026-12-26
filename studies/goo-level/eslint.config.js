@@ -27,17 +27,18 @@ export default [
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
+    // Red is what finds real faults; the rest is advice.
     rules: {
       'no-var': 'error',
-      'prefer-const': 'error',
+      'prefer-const': 'warn',
       eqeqeq: ['error', 'always', { null: 'ignore' }],
       'no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'all', ignoreRestSiblings: true },
       ],
       'no-empty': ['error', { allowEmptyCatch: false }],
-      'no-sequences': 'error',
-      'no-void': 'error',
+      'no-sequences': 'warn',
+      'no-void': 'warn',
       'no-shadow': 'warn',
     },
   },

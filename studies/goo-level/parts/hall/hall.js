@@ -13,15 +13,13 @@ const VIOLET = '#7a3596',
   SLATE = '#4d4478',
   INK = '#241a36',
   BRASS = '#8a5a26',
-  STEEL = '#8d8fa8',
   SLIME = '#8fe012',
   AMBER = '#ffa63c';
 const MX = 33,
   MZ = -76,
   HX = 88,
   HZ = 108,
-  R = 45,
-  TOP = 112;
+  R = 45;
 const rnd = (n) => {
   const v = sin(n * 91.713 + 7.31) * 43758.5453;
   return v - floor(v);

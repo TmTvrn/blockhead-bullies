@@ -266,7 +266,7 @@ export const slinger = (ctx, t) => {
       const c = L.s.hero.carry;
       if (c?.kind === 'cube') show(c.x, c.y + 0.2, c.z, 0, c.yaw ?? 0, 0.8 + 0.02 * sin(time * 12));
       left += ((t.over ? 3 : 11) - left) * min(1, dt * 2);
-      pile.slice(0, round(left)).forEach(([x, y, z, r], q) => show(x, y, z, 0, r, 0.72));
+      pile.slice(0, round(left)).forEach(([x, y, z, r]) => show(x, y, z, 0, r, 0.72));
       for (; i < n; i++) air.hide(i);
       air.done();
     },

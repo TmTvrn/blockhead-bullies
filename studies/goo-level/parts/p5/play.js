@@ -346,7 +346,7 @@ export default function (k) {
   // His valve. t: seconds since he was beaten. The wheel jumps onto the spindle (0.7 s), the pipe swings round (to 1.7 s), then it pours.
   const SPIN = loc(-6.1, TOP, 4),
     FROM_ = cob.home ?? { x: cob.x, y: TOP, z: cob.z };
-  const valve = k.thing({
+  k.thing({
     view: 'cobravalve',
     at: { x: SPIN[0], y: TOP, z: SPIN[2] },
     from: { x: FROM_.x, z: FROM_.z },

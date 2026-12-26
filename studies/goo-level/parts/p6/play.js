@@ -232,7 +232,7 @@ export default function (k) {
   });
   // One that sweeps to and fro: over it. The next one is stupid enough to fill a sponge, and the sponge carries him up.
   step(-54, 71.4, 6.8);
-  const sweep = jet(-55, 71.4, 0, { swing: 0.6 });
+  jet(-55, 71.4, 0, { swing: 0.6 });
   step(-82, 72.6, 5.4);
   const tower = k.sponge(at(-88, 12.5, 72.6), [1.35], { dry: 0.8, full: 3.7, spring: 1.6, leak: 0.36 });
   tower.lift = true;

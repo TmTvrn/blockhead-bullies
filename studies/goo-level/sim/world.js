@@ -368,7 +368,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
   };
   L.on('fall', () => L.falls++);
   L.on('hurt', () => L.hits++);
-  L.on('respawn', (e) => {
+  L.on('respawn', () => {
     const h = s.hero,
       p = L.poolAt(h.x, h.y, h.z),
       f = floorAt(s.solids, h.x, h.z, h.y, 0.2, 0.5, under);

@@ -319,7 +319,7 @@ const tube = (rows, n) => {
 };
 
 export default function (ctx) {
-  const { L, shape: K, scene, calm, camera, still } = ctx,
+  const { L, shape: K, scene, calm, camera } = ctx,
     low = ctx.quality?.fine === 0,
     pools = [],
     streams = [],
@@ -1118,7 +1118,7 @@ export default function (ctx) {
         X = x + cos(a) * r,
         Z = z + sin(a) * r;
       let end = y - 9,
-        time = 1.6;
+        time;
       const p = L.poolAt(X, y, Z),
         f = floorAt(L.solids, X + vx * 0.45, Z + vz * 0.45, y + 0.3, 0, 0.3, under);
       if (p) end = p.y - 0.05;

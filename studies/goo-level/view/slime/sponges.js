@@ -310,7 +310,7 @@ export default function (ctx) {
   });
   // Whoever stood on a full one leaves wet prints for a few steps.
   let wet = 0;
-  ctx.on('step', (e) => {
+  ctx.on('step', () => {
     const f = L.s.hero.floor;
     if (f?.sponge) {
       if (f.sponge.w > 0.3) wet = 7;
