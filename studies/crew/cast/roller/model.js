@@ -11,12 +11,13 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber, tire, liquid } from '../../kit/stuff.js';
 import { sponge, road, drops, DRUM, GREEN } from './slime.js';
 import { marks } from './marks.js';
-const { sin, cos, PI, hypot } = Math;
+const { sin, cos, PI, hypot, abs } = Math;
 export { DRUM };
 export const SIDE = [['L', 1], ['R', -1]], RW = 1.46, AXLE = [0, RW, -1.5], WHEELX = 2.06;
 export const S = [1.93, 2.5, 0.45], HUB = [0, DRUM.r, 2.5], ARM = hypot(HUB[1] - S[1], HUB[2] - S[2]), STROKE = 1.3; // shoulder, drum axle, length of the fork, how far its rams go out
 export const LEVER = 0.62, LEAN = 1.92, PEG = [1.93, 3.55, -2.05], ROD = 1.55; // the crank on the shoulder, its angle to the arm, tail end of the steam cylinder
 export const CAP = [0, 3.75, -0.1], CAPR = 1.76, SHUT = 1.43; // hinge of the cap, inner radius, how far it folds down
+export const STUD = { a: 1.7, r: 1.9 }; // steel stud on each end of the cap, angle and radius about its hinge: the fork eye fits over it (Surrender)
 export const STACK = [0.62, 3.55, -2.08], TRAY = [0, 0.5, 0.61], FACE = [0, 3.7, 1.0];
 const flat = at(0, 0, 0, -PI / 2, 0, 0), side = at(0, 0, 0, 0, -PI / 2, 0); // plates in [x, -z]; plates in [z, y] with x = -depth
 const lift = (l, a, c) => l.flatMap(([x, z]) => [[x, a, z], [x, c, z]]);
@@ -65,10 +66,11 @@ export function makeModel() {
     const seg = (x0, x1, u, v, r0, r1) => b.block([u, v].flatMap((a) => [r0, r1].flatMap((r) => { const [z, y] = dir(a, r * k); return [[x0, y, z], [x1, y, z]]; })), { bevel: 0.045, band: 0.09 });
     seg(-1.68, 1.68, a0 - 0.05, a1, CAPR, CAPR + 0.2); seg(-1.68, 1.68, a1, a2, CAPR, CAPR + 0.2);
     // A thicker brim along the front edge.
-    for (const s of [-1, 1]) { const T0 = (r, a) => dir(a, r); b.plate([T0(1.86, a0 + 0.06), T0(1.86, a1), T0(1.86, a2 - 0.14), T0(0.36, a2 + 0.35), T0(0.36, PI + 0.5), T0(0.36, -PI / 2), T0(0.36, -0.4), T0(0.36, 0.2)], s > 0 ? -1.62 : 1.39, s > 0 ? -1.39 : 1.62, { at: side, bevel: 0.035, band: 0.07 }); }
+    for (const s of [-1, 1]) { const T0 = (r, a) => dir(a, r); const rim = [T0(1.86, a0 + 0.06), T0(1.86, a1), T0(1.86, a2 - 0.14), T0(0.36, a2 + 0.35), T0(0.36, PI + 0.5), T0(0.36, -PI / 2), T0(0.36, -0.4), T0(0.36, 0.2)], mid = [0, 1].map((k) => rim.reduce((n, p) => n + p[k], 0) / rim.length); b.block(rim.flatMap(([z, y]) => [[s * 1.475, y, z], [s * 1.56, y, z], [s * 1.665, mid[1] + (y - mid[1]) * 0.93, mid[0] + (z - mid[0]) * 0.93]]), { bevel: 0.03, band: 0.04 }); }
     add('cap', 'red', 'cap');
     { const [z, y] = dir(a0 - 0.06, CAPR * k + 0.1); b.box(0, 0, 0, 3.5, 0.3, 0.2, { at: at(0, y, z, -(a0 - 0.06) - 0.0), bevel: 0.05 }); } add('cap', 'blue', 'brim');
-    for (const s of [-1, 1]) { b.turned([[0.26, 0], [0.28, 0.03, 1], [0.28, 0.08, 1], [0.2, 0.13, 1], [0.12, 0.14], [0, 0.14]], 18, { at: X(1.6, CAP[1], CAP[2], s) }); for (const a of [1.1, 1.95]) { const [z, y] = dir(a, 1.52); fix(rivet, 'cap', [1.62 * s, y, z], { out: [s, 0, 0], r: 0.08, gap: false, n: 8 }); } } add('cap', 'brass', 'cap hinge', { axis: [CAP, [1, 0, 0]] }); }
+    for (const s of [-1, 1]) { b.turned([[0.26, 0], [0.28, 0.03, 1], [0.28, 0.08, 1], [0.2, 0.13, 1], [0.12, 0.14], [0, 0.14]], 18, { at: X(1.63, CAP[1], CAP[2], s) }); for (const a of [1.1, 1.95]) { const [z, y] = dir(a, 1.45); fix(rivet, 'cap', [1.665 * s, y, z], { out: [s, 0, 0], r: 0.08, gap: false, n: 8 }); } } add('cap', 'brass', 'cap hinge', { axis: [CAP, [1, 0, 0]] });
+    for (const s of [-1, 1]) { const [z, y] = dir(STUD.a, STUD.r); b.turned([[0.17, 0], [0.17, 0.3], [0.13, 0.36, 1], [0, 0.36]], 14, { at: X(1.64, y, z, s) }); } add('cap', 'steel', 'cap stud'); }
 
   // ---- one chimney
   { const [x, y, z] = STACK, o = { at: at(x, y, z) }, ax = { axis: [STACK, [0, 1, 0]] };
@@ -85,8 +87,8 @@ export function makeModel() {
   for (const [n, s] of SIDE) {
     const A = 'arm' + n, B = 'ram' + n, x = S[0] * s, [, y, z] = S, e = z + ARM, ly = Math.sin(LEAN) * LEVER, lz = Math.cos(LEAN) * LEVER;
     b.block([[-0.2, -0.3, 0.1], [0.2, -0.3, 0.1], [0.2, 0.3, 0.1], [-0.2, 0.3, 0.1], [-0.2, -0.24, 1.72], [0.2, -0.24, 1.72], [0.2, 0.24, 1.72], [-0.2, 0.24, 1.72]].map(([a, c, d]) => [x + a, y + c, z + d]), { bevel: 0.05, band: 0.08 });
-    b.turned([[0.36, -0.2], [0.42, -0.16, 1], [0.42, 0.16, 1], [0.36, 0.2]], 18, { at: X(S[0], y, z, s) });
-    b.block([-0.13, 0.13].flatMap((d) => [[-0.3, 0.1], [0.3, 0.16], [lz - 0.16, ly + 0.02], [lz + 0.16, ly + 0.02], [lz - 0.08, ly + 0.16], [lz + 0.08, ly + 0.16]].map(([a, c]) => [x + d, y + c, z + a])), { bevel: 0.04, band: 0.06 }); add(A, 'blue', 'fork arm');
+    b.turned([[0.35, -0.2], [0.42, -0.12], [0.42, 0.0], [0.33, 0.2]], 18, { at: X(S[0], y, z, s) });
+    b.block([-0.13, 0.13].flatMap((d) => [[-0.3, 0.06], [0.3, 0.16], [lz - 0.16, ly + 0.02], [lz + 0.16, ly + 0.02], [lz - 0.08, ly + 0.16], [lz + 0.08, ly + 0.16]].map(([a, c]) => [x + d, y + c, z + a])), { bevel: 0.04, band: 0.06 }); add(A, 'blue', 'fork arm');
     b.block([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([i, j]) => [1.6, 1.82].map((d) => [x + i * 0.25, y + j * 0.29, z + d])), { bevel: 0.035 }); add(A, 'black', 'collar');
     b.turned([[0, 0], [0.24, 0, 1], [0.26, 0.03, 1], [0.26, 0.1, 1], [0.2, 0.15, 1], [0, 0.16]], 16, { at: X(S[0] + 0.19, y, z, s) }); b.turned([[0, -0.22], [0.11, -0.22, 1], [0.12, -0.19, 1], [0.12, 0.19, 1], [0.11, 0.22, 1], [0, 0.22]], 14, { at: X(S[0], y + ly, z + lz, s) }); add(A, 'brass', 'fork cap', { axis: [[x, y, z], [1, 0, 0]] });
     b.box(x, y, z + 1.22, 0.24, 0.3, 1.86, { bevel: 0.03 }); add(B, 'chrome', 'ram');
@@ -114,19 +116,20 @@ export function makeModel() {
   // ---- somebody small who likes a green road (hidden until then)
   { const o = { bevel: 0.05 }, soft = () => { for (let i = 0; i < b.kind.length; i += 4) b.kind[i] *= 0.2; };
     b.block([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([i, j]) => [[i * 0.36, 0.24, j * 0.32], [i * 0.44, 0.46, j * 0.38], [i * 0.42, 1.02, j * 0.36], [i * 0.28, 1.2, j * 0.24]]), o); soft(); add('kid', 'red', 'kid');
-    for (const s of [-1, 1]) { b.box(s * 0.23, 0.13, 0.05, 0.32, 0.26, 0.6, { bevel: 0.05 }); b.block([[0.4, 0.86], [0.56, 0.78], [0.86, 1.02], [0.74, 1.14]].flatMap(([x, y]) => [-0.1, 0.1].map((z) => [x * s, y, z])), { bevel: 0.03 }); } soft(); add('kid', 'blue', 'kid feet');
+    for (const s of [-1, 1]) { b.box(s * 0.23, 0.13, 0.05, 0.32, 0.26, 0.6, { bevel: 0.05 }); b.block([[0.38, 0.86], [0.54, 0.74], [0.8, 1.3], [0.62, 1.38]].flatMap(([x, y]) => [-0.1, 0.1].map((z) => [x * s, y, z])), { bevel: 0.03 }); } soft(); add('kid', 'blue', 'kid feet');
     b.plate([[-0.3, 0.5], [0.3, 0.5], [0.34, 0.56], [0.33, 0.94], [0.28, 0.99], [-0.28, 0.99], [-0.33, 0.94], [-0.34, 0.56]], 0.34, 0.42, { bevel: 0.02 }); soft(); add('kid', 'yellow', 'kid face');
     for (const s of [-1, 1]) b.box(s * 0.15, 0.82, 0.42, 0.13, 0.15, 0.02, { bevel: 0.006 }); b.block([[-0.17, 0.68], [0.17, 0.68], [0.09, 0.58], [-0.09, 0.58]].flatMap(([x, y]) => [0.41, 0.43].map((z) => [x, y, z])), { bevel: 0.005 }); add('kid', 'black', 'kid eyes'); }
 
   const cracks = crackLight(local); own('body', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on });
-  for (const p of parts) if (['face plate', 'cab', 'cap', 'tail', 'brim', 'cylinder', 'fork arm'].includes(p.name)) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); E.setX(i, E.getX(i) * (v > 0.5 ? 0.9 : v > -0.4 ? 0.45 : 0.18)); } }
+  for (const p of parts) if (['face plate', 'cab', 'cap', 'tail', 'brim', 'cylinder', 'fork arm'].includes(p.name)) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) { if ((p.name === 'cap' && abs(P.getX(i)) > 1.4 && P.getY(i) < 1.72) || (p.name === 'fork arm' && P.getZ(i) < 0.55)) { E.setX(i, E.getX(i) * 0.12); continue; } const x = P.getX(i), y = P.getY(i), z = P.getZ(i), v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); E.setX(i, E.getX(i) * (v > 0.5 ? 0.9 : v > -0.4 ? 0.45 : 0.18)); } }
   return { nodes, parts, face, W, drum, way, wet, slop: W.slop, cracks, marks: worn,
     mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.05 },
     sockets: [
       { fx: 'steam', node: 'stack', live: 'smoke', o: { at: [0, 3.0, 0], dir: [0, 1, -0.3], r: 0.3 } },
       ...[1, -1].map((s) => ({ fx: 'steam', node: 'body', live: 'side', o: { at: local('body', [s * 1.5, 2.2, -2.4]), dir: [s, 0.1, -0.5], r: 0.24 } })),
       { fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 6.3, 0]), r: 1.6, size: 0.36 } },
+      ...[-1.2, 0, 1.2].map((x) => ({ fx: 'swish', node: 'drum', live: 'whirl', o: { at: [x, 0, 0], r: x ? 1.42 : 1.6, r0: x ? 1.12 : 1.3, teeth: 7, thick: 0.1, color: '#a6ee2a' } })),
     ] };
 }
 // Light breaking out of the cab just before he bursts.
