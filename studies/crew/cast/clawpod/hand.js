@@ -1,7 +1,7 @@
 // The hand of Clawpod: sizes and reach of his four fingers. Finger i: 0 front right, 1 front left, 2 back right, 3 back left (his own right is -x).
 // A finger lies in one upright plane that turns on a post at the corner of the body (yaw, 0 = straight out over the corner).
 // In that plane every bone has one angle: 0 hangs down, PI / 2 points out, PI points up; negative curls in under the belly.
-export const SX = [-1, 1, -1, 1], SZ = [1, 1, -1, -1], ROOT = [1.5, 3.0, 1.27], OFF = 0.42, L1 = 1.32, L2 = 1.7, TIP = 1.28, FOOT = [2.26, 2.0], DEG = Math.PI / 180;
+export const SX = [-1, 1, -1, 1], SZ = [1, 1, -1, -1], ROOT = [1.6, 3.0, 1.37], OFF = 0.42, L1 = 1.32, L2 = 1.7, TIP = 1.28, FOOT = [2.36, 2.1], DEG = Math.PI / 180;
 const { sin, cos, atan2, hypot, acos, max, min, abs, PI } = Math, wrap = (a) => atan2(sin(a), cos(a));
 export const OUT = SX.map((s, i) => atan2(s, SZ[i])); // the way over the corner, as a turn about y
 // Angles [yaw, bone 1, bone 2] that bring the wrist to x, y, z as seen from the post. `bend` 1: knuckle up and out, -1: the other way.

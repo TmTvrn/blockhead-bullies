@@ -1,6 +1,15 @@
 // His history. He is a tidy fellow: the face is wiped every evening. But a road roller backs into things.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 const KEPT = new Set(['mount', 'back door', 'chimney foot', 'axle box', 'peg plate', 'shoulder plate', 'grille', 'collar', 'rails', 'kid', 'kid feet', 'kid face', 'kid eyes', 'smoke hole', 'dark hub', 'face plate', 'tray']);
+// How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole. The fork carries the drum, the roof edge meets signs and branches, the tray scrapes the road.
+// Places are in the space of the joint. Inside of the roof and of the shoulder: nothing ever gets there.
+const RUB = {
+  'fork arm': (x, y, z) => (z > 1.2 ? 1.08 : z < 0.55 ? 0.8 : 0.88), tray: (x, y) => (y < 0.1 ? 1.12 : 0.96), cap: (x, y) => (Math.abs(x) > 1.4 ? (y < 1.72 ? 0.8 : 1.06) : 0.9), brim: 1.08,
+  chassis: (x, y, z) => (z > 2.2 ? 1.04 : 0.9), cab: (x, y, z) => (z > 2.2 ? 0.96 : 0.87), tail: 0.88, cylinder: 0.84, 'face plate': 0.9, wheel: 0.9,
+};
+export function rub(parts) {
+  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i)))); }
+}
 export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c));
   const mine = [

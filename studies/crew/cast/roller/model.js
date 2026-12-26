@@ -11,7 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber, tire, liquid } from '../../kit/stuff.js';
 import { sponge, road, drops, DRUM, GREEN } from './slime.js';
 import { path } from './path.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, hypot, abs } = Math;
 export { DRUM };
 export const SIDE = [['L', 1], ['R', -1]], RW = 1.46, AXLE = [0, RW, -1.5], WHEELX = 2.06;
@@ -126,7 +126,7 @@ export function makeModel() {
 
   const cracks = crackLight(local); own('body', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on });
-  for (const p of parts) if (['face plate', 'cab', 'cap', 'tail', 'brim', 'cylinder', 'fork arm'].includes(p.name)) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) { if ((p.name === 'cap' && abs(P.getX(i)) > 1.4 && P.getY(i) < 1.72) || (p.name === 'fork arm' && P.getZ(i) < 0.55)) { E.setX(i, E.getX(i) * 0.12); continue; } const x = P.getX(i), y = P.getY(i), z = P.getZ(i), v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); E.setX(i, E.getX(i) * (v > 0.5 ? 0.9 : v > -0.4 ? 0.45 : 0.18)); } }
+  rub(parts);
   for (const p of parts) if (['paint', 'road', 'path', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, W, drum, way, lane, wet, slop: W.slop, cracks, marks: worn,
     mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.05 },

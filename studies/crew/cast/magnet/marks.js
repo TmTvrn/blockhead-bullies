@@ -1,6 +1,14 @@
 // His history: everything he ever grabbed has knocked at him. Dings where loot lands, scraped ribs, a hard corner on each pole's sleeve.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 const KEPT = new Set(['knuckle', 'gasket', 'ankle guard', 'rubber feet', 'cheeks', 'crate', 'posts']);
+// Steel slams against his poles all day, so the lower rims of sleeves and arms are bare. He is thrown on his face and claps his own block: its front rim is worn, its back is not.
+// How bare each edge is, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+const RUB = {
+  sleeve: (x, y) => (y < -1.9 ? 1.1 : 0.9), segment: (x, y, z, node) => (y < -1.1 && node.startsWith('lower') ? 1.04 : 0.92), rib: 1.04, grip: 1.1, casting: (x, y, z) => (z > 0.5 ? 0.98 : 0.88), housing: 0.9, saddle: 0.94, bow: 0.84, 'key plate': 0.86, 'face plate': 0.9,
+};
+export function rub(parts) {
+  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node))); }
+}
 export function marks(nodes, parts, local) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c));
   const mine = [
@@ -17,5 +25,5 @@ export function marks(nodes, parts, local) {
     m('knock', 'lowerL', [3.42, 2.48, 0.6], [2.28, 1.55, 0.62], 0.13, 0.8, [3.42, 1.55, 0.62]), m('scrape', 'lowerL', [3.46, 1.75, -0.2], [3.46, 2.1, 0.35], 0.09, 0.9), m('dent', 'lowerR', [-2.85, 1.8, 0.65], null, 0.17, 0.8), m('bleed', 'lowerR', [-3.15, 1.94, 0.65], [-3.15, 1.66, 0.65], 0.05, 0.8), m('bleed', 'lowerL', [2.55, 1.94, 0.65], [2.55, 1.72, 0.65], 0.045, 0.7),
     m('scuff', 'hub', [-0.2, 5.65, 0.4], [0.25, 5.62, 0.45], 0.08, 0.8), m('scuff', 'lever', [-0.2, 6.65, 0.16], [0.25, 6.65, 0.16], 0.07, 1),
   ];
-  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 80 - mine.length, amount: 0.62 })];
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 92 - mine.length, amount: 0.45 })];
 }

@@ -30,7 +30,7 @@ export const REEL = {
   'Disarmed': [act('disarmed', D.off, { hit: 1 })], 'Surrender': [act('surrender', D.give)], 'Helps': [act('helps', D.help), act('helps', D.help)], 'Knocked out': [['die', D.die]],
 };
 const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+function run(s, dt, push = 0) { if (!Number.isFinite(s.x + s.v + push)) { s.x = s.v = 0; return; } for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 const F0 = TAU * round((-15.5 + flatTurn) / TAU) - flatTurn, FETCH = 0.95, BURST = 0.98; // how far the hoop has spun when he bolts; how far he turns to throw it; when he goes to pieces
 const STAND = [1.9, 1.1], CARRY = [2.2, -2.1, 1.15, -0.25]; // a boot on the floor (x, z); a boot in the air (x, y, z, pitch)
 

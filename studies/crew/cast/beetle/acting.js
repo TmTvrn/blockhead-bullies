@@ -25,7 +25,7 @@ const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was:
 function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 const rnd = (n) => { const v = sin(n * 127.1 + 11.3) * 43758.5453; return v - floor(v); }, Q = (x, y, z, o = 'YXZ') => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, o));
 const down = (t, a, b) => ease((t - a) / (b - a)), fall = (t, a, b) => clamp01((t - a) / (b - a)) ** 2, ring = (t, a, w, d) => (t > a ? exp(-(t - a) * d) * sin((t - a) * w) : 0); // ring: a struck spring from the moment a
@@ -44,7 +44,7 @@ export function makeActing(me) {
   // Steps over the floor: [which feet, from, to, where]. A foot stands dead still between its steps.
   const PAIR = [0, 1, 1, 0], travel = (t, z0, list, lift = 0.55) => { for (let i = 0; i < 4; i++) { let z = z0, y = 0, pitch = 0; for (const [pair, a, b, to] of list) { if (pair !== PAIR[i] || t <= a) continue; const k = clamp01((t - a) / (b - a)); y = k < 1 ? lift * hop(k) : 0; pitch = k < 1 ? 0.3 * sin(2 * PI * k) : 0; z = mix(z, to, ease(k)); } foot(i, 0, y, z, pitch); } };
   // All feet turned round him by `ang`, each as far as its own k says; between 0 and 1 it is in the air.
-  const plant = (i, ang, k, lift = 0.45) => { const x = STANCE[0] * LEGS[i][1], z = STANCE[1][i < 2 ? 0 : 1] - BODY[2], a = ang * k, c = cos(a), s = sin(a), n = (k * 2) % 1; P['x' + i] = x * c + z * s - x; P['z' + i] = -x * s + z * c - z; P['y' + i] = lift * hop(n) ** 0.5; P['w' + i] = a; };
+  const plant = (i, ang, k, lift = 0.45) => { const x = STANCE[0] * LEGS[i][1], z = STANCE[1][i < 2 ? 0 : 1] - BODY[2], a = ang * k, c = cos(a), s = sin(a), n = (k * 2) % 1; P['x' + i] = x * c + z * s - x; P['z' + i] = -x * s + z * c - z; P['y' + i] = lift * max(0, hop(n)) ** 0.5; P['w' + i] = a; };
   const horns = (q) => { P.qL = P.qR = q; }, cases = (c) => { P.cL = P.cR = c; };
 
   // He waddles like a wrestler: two feet at a time, crosswise, his whole weight over the pair that stands.
@@ -371,7 +371,7 @@ export function makeActing(me) {
       if (P.clip === 'clap' && P.ct > 0.06 && P.ct < 0.2) for (const n of ['hL', 'hR']) { X[n].x *= exp(-dt * 40); X[n].v = 0; X[n].was = null; } // the tips meet when the pose says so
       run(X.hL, dt, P.qL, -a.y * 0.10 + a.x * 0.16); run(X.hR, dt, P.qR, -a.y * 0.10 - a.x * 0.16); run(X.k, dt, P.k, -a.z * 0.14 - a.y * 0.05); run(X.nod, dt, P.hrx, a.y * 0.10); run(X.tilt, dt, P.hrz, a.x * 0.10);
       run(X.hood, dt, P.hood, -a.y * 0.35); for (const n of ['cL', 'cR']) { if (P.over >= 1) { X[n].x *= exp(-dt * 30); X[n].v = 0; X[n].was = null; continue; } run(X[n], dt, P[n], -a.y * 0.35); if (P[n] + X[n].x < 0) { X[n].x = -P[n]; if (X[n].v < 0) X[n].v *= -0.36; } }
-      fanAt = (fanAt + dt * min(P.fan, 60)) % (2 * PI);
+      fanAt = (fanAt + dt * min(P.fan, 60)) % (2 * PI); if (!Number.isFinite(fanAt)) fanAt = 0;
       if (P.clip !== cueK || P.ct < cueT - 0.01) { cueK = P.clip; cueT = P.ct > 0.12 ? P.ct : -1; } for (const [c, f] of CUES[cueK] ?? []) if (cueT < c && P.ct >= c) f(); cueT = P.ct;
       const b = floor(((S.time ?? 0) + 1.1) / 3.1); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       apply();

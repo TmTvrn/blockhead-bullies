@@ -3,6 +3,7 @@
 //   plan: runs the car once through the whole clip and notes for every point when drum and wheels touch it. car(u) -> [s, l of the rear axle, heading against the path, drum on the floor?]
 //   set:  the path at second u. squash[i] = how flat bump i is, 0..1. Everything on the floor is what drum and wheels really did there.
 import * as T from 'three';
+import { gridNormals } from './grid.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 export const S0 = -2.9, S1 = 4.9, HALF = 2.66, TRACK = 2.06, NOSE = 4; // ends, half its width, wheel from his middle, drum from the rear axle
 // Where, how far across, height, half length, half width.
@@ -31,19 +32,24 @@ export function path() {
   m.customProgramCacheKey = () => 'roller-path';
   const mesh = new T.Mesh(g, m); mesh.receiveShadow = true; mesh.castShadow = false; mesh.frustumCulled = false; mesh.visible = false;
   const tFlat = new Float32Array(n).fill(1e9), tPrint = new Float32Array(n).fill(1e9), tMop = new Float32Array(n).fill(1e9); let left = 0;
+  const W = NL + 1, row = (S1 - S0) / NS, low = (s) => max(0, Math.floor((s - 0.08 - S0) / row)), high = (s) => min(NS, Math.ceil((s + 0.08 - S0) / row));
   const plan = (car, total) => {
-    for (let u = 0; u <= total; u += 1 / 120) { const [s, l, th, down] = car(u), c = cos(th), e = sin(th);
-      for (let k = 0; k < n; k++) { const ds = rest[k * 3] - s, dl = rest[k * 3 + 2] - l, along = ds * c - dl * e, across = -ds * e - dl * c;
-        if (abs(along) < 0.3 && abs(abs(across) - TRACK) < 0.5) { if (tPrint[k] > 1e8) tPrint[k] = u; tMop[k] = 1e9; }
-        else if (down && abs(along - NOSE) < 0.42 && abs(across) < 1.6) { if (tFlat[k] > 1e8) tFlat[k] = u; if (tPrint[k] < 1e8 && tMop[k] > 1e8) tMop[k] = u; } } }
+    for (let u = 0; u <= total; u += 1 / 120) { const [s, l, th, down] = car(u), c = cos(th), e = sin(th), across0 = 3 * abs(e) + 0.45, a1 = high(s + across0); // only the rows under the wheels, then those under the drum
+      for (let i = low(s - across0), drum = false; ; i++) { if (!drum && i > a1) { drum = true; i = max(i, low(s + NOSE * c - across0)); } if (i > (drum ? high(s + NOSE * c + across0) : a1)) { if (drum) break; continue; }
+        for (let k = i * W; k < i * W + W; k++) { const ds = rest[k * 3] - s, dl = rest[k * 3 + 2] - l, along = ds * c - dl * e, across = -ds * e - dl * c;
+          if (abs(along) < 0.3 && abs(abs(across) - TRACK) < 0.5) { if (tPrint[k] > 1e8) tPrint[k] = u; tMop[k] = 1e9; }
+          else if (down && abs(along - NOSE) < 0.42 && abs(across) < 1.6) { if (tFlat[k] > 1e8) tFlat[k] = u; if (tPrint[k] < 1e8 && tMop[k] > 1e8) tMop[k] = u; } } } }
     // A handful of points between two strokes: they go with the stroke that passes nearest.
-    left = 0; for (let k = 0; k < n; k++) if (tPrint[k] < 1e8 && tMop[k] > 1e8) { left++; let best = 1e9; for (let u = total; u > tPrint[k] + 0.4; u -= 1 / 60) { const [s, l, th, down] = car(u); if (!down) break; const d = hypot(s + NOSE * cos(th) - rest[k * 3], l - NOSE * sin(th) - rest[k * 3 + 2]); if (d < best) { best = d; tMop[k] = u; } } } return left;
+    const back = []; for (let u = total; u > 0; u -= 1 / 60) { const [s, l, th, down] = car(u); if (!down) break; back.push(u, s + NOSE * cos(th), l - NOSE * sin(th)); }
+    left = 0; for (let k = 0; k < n; k++) if (tPrint[k] < 1e8 && tMop[k] > 1e8) { left++; let best = 1e9; for (let i = 0; i < back.length && back[i] > tPrint[k] + 0.4; i += 3) { const d = hypot(back[i + 1] - rest[k * 3], back[i + 2] - rest[k * 3 + 2]); if (d < best) { best = d; tMop[k] = back[i]; } } } return left;
   };
+  const was = new Float64Array(BUMPS.length + 1).fill(NaN), at = g.attributes.position, nor = g.attributes.normal, zone = new Uint8Array(n); for (let k = 0; k < n; k++) { P[k * 3] = rest[k * 3]; P[k * 3 + 2] = rest[k * 3 + 2]; const l = abs(rest[k * 3 + 2]); zone[k] = (l > 1.6 ? 1 : 0) + (abs(l - TRACK) < 0.46 ? 2 : 0); }
   const set = (u, squash) => {
-    for (let k = 0; k < n; k++) { const f = soft((u - tFlat[k]) / 0.08), side = abs(rest[k * 3 + 2]) > 1.6, pr = soft((u - tPrint[k]) / 0.06) * (1 - soft((u - tMop[k]) / 0.08)); let y = 0.07 + (side ? 0.3 : 1 - f) * max(-0.03, clod[k]), loose = side ? 0.12 : 1 - f;
-      for (let i = 0; i < bump.length; i++) if (bump[i][k] > 0) { y += bump[i][k] * (1 - squash[i]); if (bump[i][k] > 0.05) loose = min(1, max(loose, 1.4 * (1 - squash[i]))); }
-      if (abs(abs(rest[k * 3 + 2]) - TRACK) < 0.46) y -= 0.045 * pr; P[k * 3] = rest[k * 3]; P[k * 3 + 1] = edge[k] ? y : 0.004; P[k * 3 + 2] = rest[k * 3 + 2]; st[k * 2] = 1 - loose; st[k * 2 + 1] = pr; }
-    g.attributes.position.needsUpdate = g.attributes.st.needsUpdate = true; g.computeVertexNormals();
+    let same = was[0] === u; was[0] = u; for (let i = 0; i < squash.length; i++) { if (was[i + 1] !== squash[i]) same = false; was[i + 1] = squash[i]; } if (same) return;
+    for (let k = 0; k < n; k++) { const side = zone[k] & 1, f = soft((u - tFlat[k]) / 0.08), pr = u > tPrint[k] ? soft((u - tPrint[k]) / 0.06) * (1 - soft((u - tMop[k]) / 0.08)) : 0; let y = 0.07 + (side ? 0.3 : 1 - f) * max(-0.03, clod[k]), loose = side ? 0.12 : 1 - f;
+      for (let i = 0; i < bump.length; i++) { const b = bump[i][k]; if (b > 0) { y += b * (1 - squash[i]); if (b > 0.05) loose = min(1, max(loose, 1.4 * (1 - squash[i]))); } }
+      if (zone[k] & 2) y -= 0.045 * pr; P[k * 3 + 1] = edge[k] ? y : 0.004; st[k * 2] = 1 - loose; st[k * 2 + 1] = pr; }
+    gridNormals(P, nor.array, W, 1, NS + 1, W, false); at.needsUpdate = nor.needsUpdate = g.attributes.st.needsUpdate = true;
   };
   set(0, BUMPS.map(() => 0)); return { mesh, plan, set };
 }

@@ -24,7 +24,7 @@ export function partsOf(I, n) {
   for (let i = 0; i < I.length; i += 3) { const a = top(I[i]), b = top(I[i + 1]); up[b] = a; up[top(I[i + 2])] = a; }
   const of = new Int32Array(n), num = new Int32Array(n).fill(-1); let k = 0; for (let i = 0; i < n; i++) { const t = top(i); if (num[t] < 0) num[t] = k++; of[i] = num[t]; } return { of, n: k };
 }
-export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 0, wild = 0, rough = 0.07, shade = null, tone = null, weigh = null } = {}) {
+export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 0, wild = 0, rough = 0.08, shade = null, tone = null, weigh = null } = {}) {
   const n = P.length / 3, T = Int32Array.from(I), nt = T.length / 3, dead = new Uint8Array(nt), next = new Int32Array(nt * 3).fill(-1), head = new Int32Array(n).fill(-1), tail = new Int32Array(n).fill(-1), Q = new Float64Array(n * 11); let left = 0;
   const N = new Float32Array(nt * 3);
   const quad = (v, a, b, c, d, w) => { const o = v * 11; Q[o] += a * a * w; Q[o + 1] += a * b * w; Q[o + 2] += a * c * w; Q[o + 3] += a * d * w; Q[o + 4] += b * b * w; Q[o + 5] += b * c * w; Q[o + 6] += b * d * w; Q[o + 7] += c * c * w; Q[o + 8] += c * d * w; Q[o + 9] += d * d * w; Q[o + 10] += w; };
