@@ -127,7 +127,7 @@ export function makeModel() {
   const cracks = crackLight(local); own('body', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on });
   rub(parts);
-  for (const p of parts) if (['paint', 'road', 'path', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['paint', 'road', 'path', 'drops', 'drops on the floor'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, W, drum, way, lane, wet, slop: W.slop, cracks, marks: worn,
     mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.2 },
     sockets: [

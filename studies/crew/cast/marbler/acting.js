@@ -1,6 +1,7 @@
 // How Marbler moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints and balls, `tick()` lets the springs run.
 // The balls are never faked: each has a place on one closed way, measured in turns of the screw (`c`): 0..3 up the tube, 3..3.5 through the spout, 3.5..6.5 round his head,
 // 6.5..7 into the foot. Six are steel; the place of the seventh stays empty, for the gold one (ball 0) lies on his head. The hand turns the crank, the crank the shaft, the shaft the gear, the gear the screw.
+import { split } from '../gravitydrop/split.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -35,7 +36,7 @@ const FAR = V(0.35, BALL, 5.8); // where his great throw ends
 const SLOT = [[0, -1], [0, 1], [1, -1], [2, -1], [2, 1], [3, -1]], GAP = [1, 1], ALL = SLOT.length;
 
 export function makeActing(me) {
-  weld(me); // nothing leaves me.root when he bursts: the joints fly, the one skin goes with them
+  weld(me); split(me, me.balls, N, (i) => i); split(me, 'cuff', 2, me.cuffs); // seven balls; two rings with only the glass between them // nothing leaves me.root when he bursts: the joints fly, the one skin goes with them
   const J = me.joints, live = (me.live = { dizzy: 0 });
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, hop: 0, turn: 0, aim: 0, tip: 0, swing: 0, out: 0, scoop: 0, lid: 0, back: 0, turns: 0, rattle: 0, bump: 0, shake: 0, heat: 0, dizzy: 0, crack: 0, dead: 0, crown: 0, jump: 0, stance: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0 });

@@ -179,7 +179,8 @@ export function makeModel() {
   // The marks find the corners by their edges; after that every painted edge is told how much of its paint it keeps: RUB where he works, `keep` elsewhere.
   // Where he really hits something (his own knocks) the edge is bare in any case.
   const scars = marks(nodes, parts, { local }), keep = { red: 0.6, blue: 0.54, yellow: 0.5, black: 0.6 }, hits = scars.filter((m) => m.kind === 6), q = V(); for (const p of parts) if (p.geometry && keep[p.kind]) { const E = p.geometry.attributes.edge?.array, A = p.geometry.attributes.position, n = nodes.findIndex((x) => x.name === p.node) + 100, l = hits.filter((m) => m.node === n); if (E) for (let i = 0; i < E.length; i++) { q.fromBufferAttribute(A, i); const near = l.some((m) => [m.a, m.b, m.m].some((c) => hypot(c[0] - q.x, c[1] - q.y, c[2] - q.z) < 0.1 + m.w)); const r = rub(p, A, i) ?? keep[p.kind]; E[i] *= near ? max(0.95, r) : r; } }
-  return { nodes, parts, face, marks: scars, belts, coil, balls, kids, cracks,
+  const back = laid('cuff').invert(), cuffs = (v) => (v.applyMatrix4(back).y > -0.5 ? 1 : 0); // the foot and the clamp of the tube, for the burst
+  return { nodes, parts, face, marks: scars, belts, coil, balls, cuffs, kids, cracks,
     mounts: [{ node: 'body', at: local('body', [2.0, PIV[1] + 0.6, 0]), r: 0.6, tool: 'latch' }], core: { node: 'body', at: local('body', [0, FY, FRONT + 0.26]), r: 1.5 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 7.3, 0]), r: 1.5, size: 0.36 } }] };
 }

@@ -1,6 +1,7 @@
 // How Pounder moves. Every clip is a track of poses; a pose is a list of plain numbers (`BASE`), so any moment can be drawn alone.
 // apply() reaches: legs, big arm and small arm are two-bone chains, the piston rod slides out when the big arm needs it, the crank turns with the rod.
 // tick() only adds springs and asks for effects. All places in his own units, `all` space: soles on y 0, front +z, his left +x.
+import { split } from '../gravitydrop/split.js';
 import * as T from 'three';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { weld } from '../../kit/weld.js';
@@ -181,7 +182,7 @@ const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was:
 function run(s, dt, want, push = 0) { if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want; for (let l = dt; l > 1e-6; l -= 1 / 240) { const h = min(l, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 
 export function makeActing(me) {
-  weld(me);
+  weld(me); for (const n of ['finger1', 'tip1']) split(me, n, 2, (v) => (v.x > 0 ? 0 : 1)); // two fingers on one joint
   const J = me.joints, live = (me.live = { dizzy: 0 }), G = { cx: spring(11, 0.2, 0.3, 0.22), cz: spring(11, 0.2, 0.3, 0.22), by: spring(18, 0.28, 0.2, 0.16), hx: spring(15, 0.18, 0.35, 0.3), hy: spring(14, 0.22, 0.3, 0.3), hz: spring(15, 0.18, 0.35, 0.3), key: spring(42, 0.18, 1, 0.6), fan: spring(30, 0.14, 0, 0.3), vx: spring(12, 0.12, 0.6, 0.9), vz: spring(12, 0.12, 0.6, 0.9), sx: spring(20, 0.16, 0.25, 0.35), sy: spring(20, 0.16, 0.25, 0.35), ck: spring(40, 0.15, 0, 0.6) };
   const NONE = {}, pages = [0, 1, 2].map(() => fill({ ...BASE }, BASE)); // the pose, the one before, and the one a clip starts from
   let P = pages[0], from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, clicks = 0, turn = 0, calmAt = 0, fade = 0.14, speed = null, seen = {}, winks = 0;
