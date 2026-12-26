@@ -1,10 +1,10 @@
 // Where the props of the hall stand (view/props/index.js): [part, name, x, y, z, yaw, more]. At the edges of decks, never on the way.
 // The joke tells itself: the station with bins and the Queen's poster by the wringer hall, and the very same poster above the intake where all of it goes.
 export const PLACES = [
-  ['p1', 'packs', 4.5, 30, 4.1, -0.7], ['p1', 'wrapper', 3.4, 30, 5.2, 1], ['p1', 'can', 2.7, 30, 5.7, 0.4],
-  ['p2', 'cans', -2.4, 35.6, -21.2, 0.3], ['p2', 'cleaning', -18.6, 35.4, -63.4, -0.4],
-  ['p3', 'station', -3.4, 43, -87.4, 0.1], ['p3', 'packs', 5.9, 43, -87.6, -0.4], ['p2', 'lunch', -23.4, 35.4, -63.6, 0.6], ['p3', 'sign', 27.2, 43, -74.4, -1.3], ['p3', 'wrapper', 46.2, 43, -86.8, 2],
-  ['p4', 'intake', 69.4, 43, -88.6, 0.12], ['p4', 'barrier', 68.4, 43, -78.4, 2.9], ['p4', 'vending', 73.6, 55, -93.6, 0.9], ['p4', 'wrapper', 74.5, 55, -92.2, 1], ['p4', 'cone', 80.6, 55, -87.4, 0], ['p4', 'packs', 80.8, 55, -118.4, -0.5], ['p4', 'crates', 73.6, 55, -119.4, 0.6], ['p4', 'apple', 74.7, 55, -117.6, 0],
+  ['p1', 'packs', -1.6, 27.4, 11.2, 0.3], ['p1', 'wrapper', -0.2, 27.4, 11.9, 1],
+  ['p2', 'cans', -2.4, 35.6, -21.2, 0.3], ['p2', 'lunch', 22.4, 35.4, -72.6, -0.9],
+  ['p3', 'station', -3.4, 43, -87.4, 0.1], ['p3', 'packs', 5.9, 43, -87.6, -0.4], ['p3', 'sign', 27.2, 43, -74.4, -1.3], ['p3', 'wrapper', 46.2, 43, -86.8, 2],
+  ['p4', 'intake', 69.4, 43, -88.6, 0.12], ['p4', 'barrier', 68.4, 43, -78.4, 2.9], ['p4', 'vending', 73.4, 55, -93.8, 0.9, { size: 0.8 }], ['p4', 'wrapper', 74.5, 55, -92.2, 1], ['p4', 'cone', 80.6, 55, -87.4, 0], ['p4', 'packs', 80.9, 55, -128.8, -0.5, { size: 0.8 }],
   ['p6', 'lunch', 11.4, 62, -130.6, 0.6], ['p6', 'packs', 13.5, 62, -130.2, -0.4],
 ];
 export default function (ctx) { const p = ctx.props, q = new URLSearchParams(location.search), { PI } = Math; if (!p.pack) return;

@@ -2,15 +2,19 @@
 
 Two halves. **The machine** (`sim/`, `parts/`) knows no picture and also runs in node. **The picture** (`view/`) only looks at the machine, never changes it. All ground is y > 0, metres, seconds. The hero is the original game's (`hero-v2/moves.js`); his moves and numbers are never touched.
 
+Round 2 (after `reviews/round-1.md` and `../crew/reviews/level.md`):
+
 | File | What | Owner |
 |---|---|---|
-| `sim/world.js`, `sim/kit.js`, `play/`, `view/main.js`, `view/kit.js`, `view/scenery.js`, `view/skins.js`, `build.mjs`, `shot.cjs` | level machine, words for parts, automatic player, page | lead |
-| `sim/sponge.js`, `sim/slime.js`, `view/sponges.js`, `view/slime.js`, `view/things/goo.js` (tap, jar of slime, streams) | sponge and slime | helper 1 |
-| `parts/p1 p2`, `view/decor/p1 p2`, `view/things/p12.js` (scale) | parts 1, 2 | helper 2 |
-| `parts/p3 p4`, `view/decor/p3 p4`, `view/things/p34.js` (wringer, valve, pulley, slinger; skins mat, roller, pan, lift) | parts 3, 4 | helper 3 |
-| `parts/p5 p6 slide`, `view/decor/p5 p6 slide`, `view/things/p56.js` (cork, jet, greatvalve, hook, cable, knob, goal; skins tank, lid, ledge, cork), `view/chute.js` | parts 5, 6, way home | helper 4 |
-| `parts/drain pump`, `sim/foes/`, `view/decor/drain pump`, `view/things/deep.js`, `view/crew.js` | hidden paths, both bosses, all bullies' brains, surrender | helper 5 |
-| `view/light.js`, `view/decor/hall.js`, `view/sound.js`, `view/hud.js`, `view/fx.js`, `view/finds.js`, `view/things/little.js` (jar, friends, checkpoint), `view/props/` (PEP, posters, cans, crates) | light, hall, sound, little ones, props | helper 6 |
+| `sim/world.js`, `sim/kit.js`, `play/`, `view/main.js`, `view/kit.js`, `view/chunks.js`, `view/scenery.js`, `build.mjs`, `shot.cjs` | level machine, words, camera, automatic player, page, cost | lead |
+| `sim/sponge.js`, `sim/slime.js`, `view/sponges.js`, `view/slime.js`, `view/things/goo.js`, `view/surfaces.js` (values and floors of the whole level), `view/skins.js` | sponge, slime, surfaces | A |
+| `parts/p1 p2 p3`, `view/decor/p1 p2 p3 p12-kit`, `view/things/p12.js`, `view/things/p34.js` (part 3's things) | parts 1 to 3 | B |
+| `parts/p4 p5`, `view/decor/p4 p5`, `view/things/p34.js` (part 4's things), `view/things/p56.js` (part 5's things) | parts 4 and 5 | C |
+| `parts/p6 slide`, `view/decor/p6 slide`, `view/things/p56.js` (part 6's and the goal's things), `view/chute.js` | finale | D |
+| `parts/drain pump`, `sim/foes/`, `view/decor/drain pump`, `view/things/deep.js`, `view/crew.js`, `play/deep.mjs` | hidden paths, bosses, all bullies | E |
+| `view/light.js`, `view/decor/hall*`, `view/sound.js`, `view/hud.js`, `view/fx.js`, `view/finds.js`, `view/things/little.js`, `view/props/` | light, hall, sound, little ones, props | F |
+
+Two owners in one file: touch only your own functions, commit the file only when page and run work.
 
 Need something in somebody else's file? Write a line in `ASK.md` (what, for whom), work around it, go on.
 
