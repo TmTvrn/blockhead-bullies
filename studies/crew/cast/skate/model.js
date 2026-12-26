@@ -1,5 +1,5 @@
 // The skater: a red wedge of a blockhead, chest over his toes on two long steel runners, both arms stretched out behind him.
-// At the end of each arm a copper-bright coil with a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
+// At the end of each arm a brass coil with a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
 //
 // Joints: all > footL/R (shoe and runner); all > body (origin: middle of the wedge) > head (nods and turns), thighL/R > shinL/R (find the shoes), armL/R > coilL/R (his mounts), key.
 //   `ground` never moves: the bolt and two street lamps for later.
@@ -55,11 +55,11 @@ export function makeModel() {
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
     const H = [s * HIP[0], HIP[1], HIP[2]], K = [H[0], H[1] - THIGH, H[2]], X = H[0]; W['thigh' + n] = H; W['shin' + n] = K; W['foot' + n] = [X, 0, 0]; node('thigh' + n, 'body'); node('shin' + n, 'thigh' + n); node('foot' + n, 'all');
     const box8 = (o, y0, w0, d0, y1, w1, d1) => b.block([-1, 1].flatMap((x) => [-1, 1].flatMap((z) => [[o[0] + x * w0, o[1] + y0, o[2] + z * d0], [o[0] + x * w1, o[1] + y1, o[2] + z * d1]])), { bevel: 0.05 });
-    b.turned([[0.2, -0.36], [0.4, -0.36, 1], [0.46, -0.3, 1], [0.46, 0.3, 1], [0.4, 0.36, 1], [0.2, 0.36]], 16, { at: at(...H, 0, 0, PI / 2) }); box8(H, 0.1, 0.31, 0.34, -THIGH + 0.24, 0.3, 0.3); add('thigh' + n, 'blue', 'thigh');
+    b.turned([[0.2, -0.36], [0.4, -0.36, 1], [0.46, -0.3, 1], [0.46, 0.3, 1], [0.4, 0.36, 1], [0.2, 0.36]], 16, { at: at(...H, 0, 0, PI / 2) }); box8(H, 0.1, 0.31, 0.34, -THIGH + 0.24, 0.3, 0.3); add('thigh' + n, 'blue', 'thigh'); parts.push(...pin('thigh' + n, { from: [-0.37, 0, 0], to: [0.37, 0, 0], r: 0.1, caps: 0.22, n: 12 }));
     b.turned([[0.2, -0.36], [0.38, -0.36, 1], [0.43, -0.3, 1], [0.43, 0.3, 1], [0.38, 0.36, 1], [0.2, 0.36]], 8, { at: at(...K, 0, 0, PI / 2) }); box8(K, -0.2, 0.28, 0.28, -SHIN + 0.1, 0.32, 0.32); add('shin' + n, 'blue', 'shin'); parts.push(...pin('shin' + n, { from: [-0.37, 0, 0], to: [0.37, 0, 0], r: 0.1, caps: 0.18, kind: 'brass', n: 12 }));
     b.turned([[0, -0.36], [0.24, -0.29], [0.37, -0.12], [0.37, 0.12], [0.24, 0.29], [0, 0.36]], 14, { at: at(X, ANKLE, 0) }); add('foot' + n, 'black', 'ankle');
     b.block([[-0.5, 0.42, -0.72], [0.5, 0.42, -0.72], [-0.5, 0.42, 0.95], [0.5, 0.42, 0.95], [-0.46, 0.64, 0.93], [0.46, 0.64, 0.93], [-0.42, 0.9, 0.3], [0.42, 0.9, 0.3], [-0.42, 0.9, -0.62], [0.42, 0.9, -0.62]].map(([x, y, z]) => [X + x, y, z]), { bevel: 0.055 }); add('foot' + n, 'blue', 'shoe');
-    b.plate([[-1.42, 0.02], [-1.36, 0], [1.1, 0], [1.42, 0.08], [1.68, 0.28], [1.78, 0.56], [1.7, 0.74], [1.5, 0.74], [1.36, 0.54], [1.1, 0.46], [-1.36, 0.46], [-1.5, 0.34], [-1.5, 0.14]], -0.18, 0.18, { at: at(X, 0, 0, ...SIDE), bevel: 0.035 }); add('foot' + n, 'steel', 'runner', { axis: [[0, 0.2, 0], [0, 0, 1]] });
+    b.plate([[-1.42, 0.02], [-1.36, 0], [1.1, 0], [1.42, 0.08], [1.68, 0.28], [1.78, 0.56], [1.7, 0.74], [1.5, 0.74], [1.36, 0.54], [1.1, 0.46], [-1.36, 0.46], [-1.5, 0.34], [-1.5, 0.14]], -0.18, 0.18, { at: at(X, 0, 0, ...SIDE), bevel: 0.035 }); add('foot' + n, 'steel', 'runner');
     for (const z of [-1.05, 1.12]) hw(screw, 'foot' + n, [X + s * 0.18, 0.25, z], { out: [s, 0, 0], r: 0.1, n: 14, spin: z });
   }
 

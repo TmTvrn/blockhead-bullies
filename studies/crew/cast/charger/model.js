@@ -10,11 +10,11 @@ import { marks } from './marks.js';
 const { PI } = Math, both = [-1, 1];
 // Foot radius; ankle height; where the head-body sits on the post = SEAT + length of the column; the mast's own length; plates [hinge z, half width, length, rest angle].
 export const FOOT = 1.6, ANKLE = 1.0, SEAT = 0.15, REST = 1.7, MAST = 2.4, STUMP = 0.3;
-export const PLATES = [[1.0, 0.66, 1.75, -0.1], [0.56, 0.86, 1.46, -0.26], [0.12, 1.05, 1.18, -0.43], [-0.32, 1.23, 0.92, -0.62], [-0.76, 1.38, 0.7, -0.84]];
+export const PLATES = [[1.0, 0.72, 1.3, -0.06], [0.56, 0.95, 1.62, -0.26], [0.12, 1.12, 1.38, -0.43], [-0.32, 1.25, 1.08, -0.62], [-0.76, 1.36, 0.8, -0.84]];
 const HIGH = 2.7, cut = (w, h, k) => [[-w + k, -h], [w - k, -h], [w, -h + k], [w, h - k], [w - k, h], [-w + k, h], [-w, h - k], [-w, -h + k]];
 
 export function makeModel() {
-  const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'foot', parent: 'all', at: [0, 0, 0] }, { name: 'post', parent: 'all', at: [0, ANKLE, 0] }, { name: 'mast', parent: 'post', at: [0, -0.6, 0], shade: 'post' }, { name: 'body', parent: 'post', at: [0, SEAT + REST, 0], turn: [0.1, 0, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
+  const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'foot', parent: 'all', at: [0, 0, 0] }, { name: 'post', parent: 'all', at: [0, ANKLE, 0] }, { name: 'mast', parent: 'post', at: [0, -0.6, 0], shade: 'mast' }, { name: 'body', parent: 'post', at: [0, SEAT + REST, 0], turn: [0.1, 0, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   foot(b, nodes, parts, take); column(b, take); body(b, nodes, parts, take); PLATES.forEach((p, i) => plate(b, nodes, take, p, i));
   const face = makeFace('walker', { node: 'body', size: 2.02, y: 1.3, z: 1.27 }); parts.push(...face.parts);
   for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }

@@ -1,6 +1,6 @@
 // node studies/crew/check.mjs <name...|all>   plays a bully without a browser and says what is broken. FAIL = must be fixed, warn = look at it.
 //   all = every folder of cast/ with a model.js. saw, bomb and walker work too: they are the measure, their missing contract pieces are only named.
-//   A folder may also be given as a path (its model.js and acting.js are read). VERBOSE=1 prints every find, not only the worst of each kind.
+//   A folder may also be given as a path (its model.js and acting.js are read). VERBOSE=1 prints every find, not only the worst of each kind. LIMIT=30 gives up after 30 seconds instead of 120.
 // Lengths are rig units (1 = .43 m). Every line names the clip of REEL and its second: `MOMENTS=2.6,2.65 ROUGH=1 node sheet.cjs <name> /some/where.jpg` shows seconds of the first clip.
 //   FAIL: contract pieces, over budget (the most that is ever drawn at once: hidden joints and empty pools are free), more than .06 under the floor (only slime, drops, stones and the like of his own meshes just warn),
 //         numbers that are not finite, unknown effects, a required clip that looks like standing still, a clip that leaves joints out of place for the next pose,

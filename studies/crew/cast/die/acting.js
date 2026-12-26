@@ -1,0 +1,1 @@
+export const CARD={name:'x',line:'x',weapon:'x',tool:'x',helps:'x',size:[2,2,13]};export const REEL={'a':[['idle',1]]};export const makeActing=(me)=>({pose(){for(const n of [0,1,2,3])me.joints['ram'+n].position.setLength(1.75);for(let i=8;i<12;i++)me.joints['pip'+i].position.y=0;},tick(){}});

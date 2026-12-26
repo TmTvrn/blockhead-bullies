@@ -105,7 +105,7 @@ export function makeActing(me) {
     P.y -= 0.62 * down; P.duck = mix(0.62, 0.95, hid * down) - 0.45 * out - 0.35 * peek * (1 - out) * (1 - again) + 0.1 * flinch; P.shake = 0.42 * shiver + 0.16 * again; if (P.shake > 0.1) P.btn = 0.05 * sin(t * 47) * shiver;
     const lean = peek * (1 - 0.5 * again) * (1 - out); P.x = 0.95 * peek * (1 - 0.5 * again * (1 - out)) + 1.65 * ease((p - 0.72) / 0.19); P.rz = -0.1 * lean; P.ry = -0.12 * lean; P.z = -0.35 * down;
     // Boots out left and right of the wall. Then the far one follows, and two small steps bring him round it.
-    const step = (i, from, list) => { let x = from, y = 0; for (const [a, to] of list) { const u = ease((p - a) / 0.055); x = mix(x, to, u); y += 0.8 * u * (1 - u); } put(i, x, 0, y, 0, sides[i] * mix(0.9, 0.25, ease((p - 0.72) / 0.12))); };
+    const step = (i, from, list) => { let x = from, y = 0; for (const [a, to] of list) { const u = ease((p - a) / 0.055); x = mix(x, to, u); y += 0.8 * u * (1 - u); } put(i, x, 0, y, 0, sides[i] * mix(0.9, 0.25, ease((p - (i ? 0.71 : 0.765)) / 0.055))); };
     step(1, 0, [[0.02, 0.85], [0.71, 1.45], [0.82, 2.6]]); step(0, 0, [[0.05, -0.8], [0.4, 0.25], [0.765, 1.2], [0.875, 2.6]]);
     F.look = lean > 0.4 ? 0.9 * (span(p, 0.53, 0.6, 0.02) - span(p, 0.66, 0.73, 0.02)) : -0.4 * out * (1 - ease((p - 0.9) / 0.06)); F.up = 0.2 * peek; F.brow = 1.2; F.mood = p < 0.03 ? 'shock' : p < 0.43 ? 'stun' : again > 0.4 ? 'shock' : p < 0.9 ? 'dazed' : 'sleepy';
   }

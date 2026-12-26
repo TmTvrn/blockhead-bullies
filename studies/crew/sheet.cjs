@@ -5,7 +5,7 @@
 //   The gray floor is only a shadow, so what is under it still shows: more than .3 m of that, unless CARD.digs names the part, gets a red line in the picture and one in the console. check.mjs says more.
 // Builds its own page from the files as they are now, so nobody's dist/ is touched.
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
-const game = path.join(__dirname, '../../game'), { build } = require(require.resolve('esbuild', { paths: [game] })), CELL = 466, name = process.argv[2], old = ['saw', 'bomb', 'walker'].includes(name);
+const game = path.join(__dirname, '../../game'), { build } = require(require.resolve('esbuild', { paths: [game] })), CELL = 466, LIMIT = process.env.LIMIT ?? 240, name = process.argv[2], old = ['saw', 'bomb', 'walker'].includes(name);
 if (!name) { console.log('node studies/crew/sheet.cjs <name> [out.jpg]'); process.exit(1); }
 const dir = old ? path.join(__dirname, '../bullies-v2', name) : /[\\/]/.test(name) ? path.resolve(name) : path.join(__dirname, 'cast', name), id = path.basename(dir), out = path.resolve(process.argv[3] ?? (old ? path.join(__dirname, 'dist', `sheet-${id}.jpg`) : path.join(dir, 'sheet.jpg'))), has = (f) => fs.existsSync(path.join(dir, f)), q = (p) => JSON.stringify(p), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p));
 if (!has('model.js')) { console.log(`no ${path.join(dir, 'model.js')} yet`); process.exit(1); }
@@ -52,7 +52,7 @@ function helpers() {
   const phase = (clip, t) => { for (const [p, s, o = {}] of REEL[clip]) { if (t < s + 1e-6) return o.extra?.act ?? p; t -= s; } return ''; };
   // Pictures at some seconds of a clip. All in one frame if that shows him big enough, else each in its own.
   function film(clip, times, yaw, pitch) {
-    const want = new Set(times.map((t) => Math.round(t * 60))), clouds = [], notes = [], shots = []; run(clip, (t, i) => { if (!want.has(i)) return; const { l, note } = cloud(); clouds.push(effects(l, yaw, pitch)); notes.push(note); }); const all = fit(clouds.flat(), yaw, pitch), own = clouds.map((c) => fit(c, yaw, pitch)), near = own.map((f) => f.far).sort((a, b) => a - b)[own.length >> 1], same = all.far < near * 1.45; let k = 0;
+    const want = new Set(times.map((t) => Math.round(t * 60))), clouds = [], notes = [], shots = []; run(clip, (t, i) => { if (!want.has(i)) return; const { l, note } = cloud(); clouds.push(effects(l, yaw, pitch)); notes.push(note); }); const all = fit(clouds.flat(), yaw, pitch), own = clouds.map((c) => fit(c, yaw, pitch)), near = own.map((f) => f.far).sort((a, b) => a - b)[own.length >> 1], same = all.far < near * 1.25; let k = 0;
     run(clip, (t, i) => { if (want.has(i)) shots.push({ text: `${clip} ${phase(clip, t)} ${t.toFixed(2)} s`, note: notes[k], url: shot(same ? all : own[k]) }), k++; }); return shots;
   }
   window.sheet = { still(yaw, pitch, text) { calm(); const { l, note } = cloud(); return { text, note, url: shot(fit(l, yaw, pitch)) }; }, film, moments, clips: Object.keys(REEL ?? {}), length };
@@ -60,7 +60,7 @@ function helpers() {
 
 (async () => {
   const t0 = Date.now(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'crew-sheet-')), page = path.join(tmp, 'x.html'); let b;
-  setTimeout(() => { console.log('still running after four minutes: an endless loop? check.mjs names the clip'); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(1); }, 240000).unref();
+  setTimeout(() => { console.log(`still running after ${LIMIT} seconds: an endless loop? check.mjs names the clip`); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(1); }, LIMIT * 1000).unref();
   try {
     const source = `import { stage } from ${v2('bench/stage.js')}; import { REEL as REELS, player } from ${v2('reel.js')}; import { makeModel } from ${q(path.join(dir, 'model.js'))}; ${has('acting.js') ? `import * as A from ${q(path.join(dir, 'acting.js'))};` : 'const A = {};'} stage({ name: '${id}', makeModel, makeActing: A.makeActing }); window.CAST = { name: '${id}', REELS, player, digs: A.CARD?.digs ?? [], REEL: ${old ? `REELS['${id}']` : 'A.REEL'} };`;
     const { outputFiles } = await build({ stdin: { contents: source, resolveDir: __dirname }, bundle: true, minify: true, write: false, target: 'es2022', logLevel: 'error', nodePaths: [path.join(game, 'node_modules')], plugins: [{ name: 'no-pictures', setup(p) { p.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' })); p.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' })); } }] });
