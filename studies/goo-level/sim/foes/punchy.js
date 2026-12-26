@@ -26,10 +26,10 @@ export class Punchy extends Bully {
   tick(s, dt) {
     if (this.falls) { if ((this.hang -= dt) > 0) return; this.p = min(1, this.p + dt); this.vy -= 30 * dt; this.y += this.vy * dt; if (this.y < s.killY() - 1 || this.y < this.home.y - 14) { this.falls = false; this.lost(s); } return; }
     this.x -= this.ox; this.z -= this.oz; super.tick(s, dt); const t = !this.over && !this.doomed && TOW[this.phase]; this.drag = t ? read(t, this.p) * this.size : this.drag * max(0, 1 - dt * 9); this.ox = sin(this.yaw) * this.drag; this.oz = cos(this.yaw) * this.drag; this.x += this.ox; this.z += this.oz;
-    if (this.phase === 'recover' && this.p < 0.1 && this.floor && !floorAt(s.solids, this.x, this.z, this.y, 0.3, 0.5, under)) { this.falls = this.ghost = true; this.hang = 0.7; this.vy = 0; this.phase = 'gasp'; this.p = 0; s.emit({ type: 'gasp', kind: this.kind, x: this.x, y: this.y + this.h, z: this.z }); }
+    if (this.phase === 'recover' && this.p < 0.1 && this.floor && !floorAt(s.solids, this.x + sin(this.yaw) * 0.95, this.z + cos(this.yaw) * 0.95, this.y, 0, 0.5, under)) { this.falls = this.ghost = true; this.hang = 0.7; this.vy = 0; this.phase = 'gasp'; this.p = 0; s.emit({ type: 'gasp', kind: this.kind, x: this.x, y: this.y + this.h, z: this.z }); }
   }
   on_idle(s, dt, h) {
-    this.turn(this.toward(h), 5, dt); const d = this.gap(h); if (d > this.far - 0.9 && d < this.sight + 4) this.walk(s, this.toward(h), 2.7, dt); else if (d < 1.5) this.walk(s, this.toward(h) + Math.PI, 1.8, dt); this.extra.reach = max(0, this.extra.reach - dt * 4);
+    this.turn(this.toward(h), 5, dt); const d = this.gap(h); if (d > this.far - 0.9 && d < this.sight + 4) this.walk(s, this.toward(h), 2.7, dt); else if (d < 1.2) this.walk(s, this.toward(h) + Math.PI, 1.8, dt); this.extra.reach = max(0, this.extra.reach - dt * 4);
     if (this.p >= 1 && d < this.far - 0.2 && Math.abs(h.y - this.y) < 1.8 && s.mayAttack(this)) this.tell(s, this.tier > 1 ? 0.95 : 1.25);
   }
   on_wind(s, dt, h) { if (this.p < 0.62) this.turn(this.aim(h), 7, dt); this.extra.reach = 0; if (this.p >= 1) { this.go('strike', 1.22); this.struck = false; this.L.emit('glove', { x: this.x, y: this.y + 0.9, z: this.z, yaw: this.yaw }); } }
