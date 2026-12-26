@@ -47,8 +47,8 @@ export default function (k) {
   k.zone([X, HI, -90.8], 5.6, { look: k.N - 0.04, pitch: 0.34, dist: 7.9, lift: 1.5 });
   k.zone([X, HI, -108], 11.5, { look: k.N, pitch: 0.36, dist: 15, lift: 1.3 });
   const pool = k.pool({ x: 81, z: -106, w: 34, d: 24, y: HI - 2, deep: 4, over: 40 });
-  k.deck([X, HI, -107.3], 5.4, 3, { depth: 1.6, cut: 0.7 }); // both gaps are 12.3 m: nobody gets over them without his sponges
-  k.deck([X, HI, -125.9], 10, 8.2, { depth: 4 }); // from the island even the hand-up falls short of it: only his sponges lead there
+  const isle = k.deck([X, HI, -107.7], 5.4, 2.8, { depth: 1.6, cut: 0.7 }); // both gaps are 12.7 m: nobody gets over them without his sponges
+  const his = k.deck([X, HI, -125.9], 10, 8.2, { depth: 4 }); // from the island even the hand-up falls short of it: only his sponges lead there
   const spot = (x, z, life, o = {}) => { const s = k.sponge([x, HI - 2, z], [1.7, 1.7], { kind: 'float', pool, dry: 1.3, drink: 3.2, on: false }); s.solid.on = false; s.life = 0; return { x, z, life, sponge: s, target: s.target, ...o }; };
   const spots = [spot(X - 0.6, -97.6, 11), spot(X + 1.6, -101.9, 11), spot(X + 2.2, -112.2, 7), spot(X - 1.4, -116.9, 7)], side = spot(84.9, -106.8, 13, { side: true }); spots.push(side);
   // The ledge out there. A sponge throws him back.
@@ -63,7 +63,7 @@ export default function (k) {
       if (on && clapping(h) && !h.carry) { caughtBlow(L.s, b, true); pickUp(L.s, { kind: 'cube', wide: 0.46, sponge: true }, b); return; }
       L.emit('squish', { x, y, z, power: 1.4, n: 0 }); if (on) return void k.hurt({ x, z: z - 0.6 }, { push: 7 });
       // It bounces on. From the island it lands in the slime to the right and floats.
-      if (abs(x - X) < 3 && abs(z + 107.3) < 1.9) this.shots.push({ t: 0, time: 0.9, from: [x, y + 0.6, z], to: [side.x, pool.y, side.z], spot: side, hop: true });
+      if (abs(x - X) < 3 && abs(z + 107.7) < 1.8) this.shots.push({ t: 0, time: 0.9, from: [x, y + 0.6, z], to: [side.x, pool.y, side.z], spot: side, hop: true });
     },
     // hero-v2 writes the place of what he carries into carry.foe; a block of sponge has none.
     before() { const c = h_().carry; if (c && !c.foe) c.foe = {}; for (const p of spots) p.sponge.target = c ? null : p.target; }, // and with a block in his hands he aims at the thrower, not at the rafts
@@ -72,6 +72,7 @@ export default function (k) {
       for (const p of spots) { const s = p.sponge; if (s.on && s.life !== Infinity && (s.life -= dt) < 0) { s.hold = true; s.w = min(1, s.w + dt); if (s.w >= 1) s.on = s.solid.on = false; } }
       for (const o of this.shots) { o.t += dt; if (o.t >= o.time) { o.gone = true; this.land(o); } } if (this.shots.some((o) => o.gone)) this.shots = this.shots.filter((o) => !o.gone);
       if (!this.over && (foe.dead || foe.beaten || foe.over)) { this.over = true; this.shots = this.shots.filter((o) => !o.mean); spots.forEach((p, i) => L.later(0.25 + i * 0.3, () => { if (p.sponge.on) { p.sponge.life = Infinity; p.sponge.hold = false; p.sponge.drink = 7; } else this.shots.push({ t: 0, time: 1, spot: p, from: FROM, to: [p.x, pool.y, p.z] }); })); L.emit('basket', { x: FROM[0], y: FROM[1], z: FROM[2] }); }
+      for (const d of [isle, his]) if (d.stood ||= this.over || (h.state === 'ground' && h.floor === d)) d.slick = false; else d.slick = true; // smooth until he has stood on it; after that he may catch its edge
       this.busy = !this.over && h.z < -87 && h.z > -120.6 && h.y > HI - 3 && h.x > 66 && abs(h.y - HI) < 12; if (!this.busy) { this.next = min(this.wait, max(this.next, 0.9)); return; } if ((this.next -= dt) > 0) return;
       const two = h.z < -104.5, want = spots.filter((p) => !p.side && (!p.sponge.on || p.sponge.life < 2.4) && !this.shots.some((o) => o.spot === p) && p.z < h.z - 0.8).sort((a, b) => b.z - a.z)[0]; this.n++;
       const mean = two ? this.n % 3 !== 1 || !want : !want && this.n % 2 === 0; this.next = this.wait = two ? 1.05 : 1.2; if (!mean && !want) return;
@@ -93,7 +94,7 @@ export default function (k) {
   // Whoever finds a hidden place hears it, once.
   { const left = new Map([['lift room', [X + 0.6, MID, -78.3]], ['throwing ledge', [92.4, HI + 0.4, -107]]]); k.thing({ at: { x: 85, z: -93 }, range: 40, tick() { const h = h_(); for (const [id, [x, y, z]] of left) if (hypot(h.x - x, h.z - z) < 2.4 && abs(h.y - y) < 1.2 && h.state !== 'air') { left.delete(id); L.emit('secret', { id, x, y, z }); } } }); }
   L.lift = { C, D, tap, lift, S, doorway, grate, spoon };
-  k.route({ run: [77.6, -83.5] }, { punch: () => valve.target, until: () => tap.on }, { wait: () => grate.stuck && C.w > 0.9 }, { punch: () => C.target, until: () => grate.open }, { wait: () => lift.top < LO + 0.6 }, { punch: () => valve.target, until: () => tap.on }, { wait: () => lift.top > HI - 0.5 }, { jump: [X, -89.5] }, { run: [X, -93.6] }, ...spots.slice(0, 2).flatMap((p) => step(p)), { jump: [X, -106.9] }, { run: [X + 0.4, -107.8] }, ...spots.slice(2, 4).flatMap((p) => step(p)), { jump: [X, -122.4] }, { fight: 40, max: 40 },
+  k.route({ run: [77.6, -83.5] }, { punch: () => valve.target, until: () => tap.on }, { wait: () => grate.stuck && C.w > 0.9 }, { punch: () => C.target, until: () => grate.open }, { wait: () => lift.top < LO + 0.6 }, { punch: () => valve.target, until: () => tap.on }, { wait: () => lift.top > HI - 0.5 }, { jump: [X, -89.5] }, { run: [X, -93.6] }, ...spots.slice(0, 2).flatMap((p) => step(p)), { jump: [X, -107.3] }, { run: [X + 0.4, -107.8] }, ...spots.slice(2, 4).flatMap((p) => step(p)), { jump: [X, -122.4] }, { fight: 40, max: 40 },
     { wait: () => spoon.live }, { run: [seat.x, seat.z], until: () => spoon.fly }, { wait: () => !spoon.fly });
   function step(p) { return [{ wait: () => p.sponge.on && p.sponge.life > 1.5, max: 14 }, { jump: [p.x, p.z] }]; }
 }

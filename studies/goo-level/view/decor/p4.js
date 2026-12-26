@@ -4,7 +4,7 @@ import { lampAt, stripes, trim } from '../things/p34.js';
 export default function (ctx) {
   const { L, shape: K } = ctx, { PI, abs, sin, cos } = Math, id = 'p4', b = new K.Board(), LO = 43, HI = 55, X = 77;
   const deck = (x, z) => L.solids.find((s) => s.partId === id && s.skin === 'deck' && abs(s.x - x) < 0.3 && abs(s.z - z) < 0.3), flat = (x, y, z, yaw = 0) => K.at(x, y - 0.012, z, -PI / 2, 0, yaw);
-  trim(ctx, deck(71, -83.5)); trim(ctx, deck(77.6, -78.3), { drip: false }); trim(ctx, deck(X, -90.1)); trim(ctx, deck(X, -107.3)); trim(ctx, deck(X, -125.9)); trim(ctx, deck(92.4, -107));
+  trim(ctx, deck(71, -83.5)); trim(ctx, deck(77.6, -78.3), { drip: false }); trim(ctx, deck(X, -90.1)); trim(ctx, deck(X, -107.7)); trim(ctx, deck(X, -125.9)); trim(ctx, deck(92.4, -107));
   ctx.still(id, stripes(K, 4.4, 0.36, flat(74.6, LO, -83.5, PI / 2))); ctx.still(id, stripes(K, 4.4, 0.36, flat(77.4, HI, -87, 0))); ctx.still(id, stripes(K, 5, 0.36, flat(X, HI, -93.6, 0))); ctx.still(id, stripes(K, 6, 0.36, flat(X, HI, -122.4, 0)));
   // ---- the feed of the tap: glass tube from the great pipe
   ctx.set(id, 'tube-kit', { at: [86.6, 59.2, -86.4], yaw: 0.2, size: 1.1 });
