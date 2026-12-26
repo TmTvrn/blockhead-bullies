@@ -6,7 +6,7 @@
 //   press room   a deck to fight on, and somebody's own roller, which also takes the somebody (things 'press')
 //   wet belt     soaked cushions ride along; every one that goes through a roller squirts. Stamp them flat first, or time the hop
 // Below the upper belt the return belt brings back whoever fell. Under there: a friend. High up behind the press room: a rail home.
-import { pay } from '../sim/foes/kit.js'; import { punchy } from '../sim/foes/punchy.js';
+import { helper, pay } from '../sim/foes/kit.js'; import { punchy } from '../sim/foes/punchy.js';
 const { abs, min, max, hypot, sin, cos } = Math;
 export default function (k) {
   const { L } = k, Y = 43, UP = 48.7, h_ = () => L.s.hero;
@@ -35,34 +35,37 @@ export default function (k) {
   k.gem(9.6, Y, -83); k.gem(11, Y, -83); k.gem(14.2, Y + 2, -83); k.gem(16, Y, -83); k.gem(17.4, Y, -83); k.gem(19.6, Y + 2, -83);
   // ---- 2. The log pile. Under it is only deck.
   k.deck([24.4, Y, -80.4], 7, 14.2, { depth: 5 });
-  k.zone([24.4, Y + 1, -79], 4.4, { look: k.S, pitch: 0.36, dist: 14, lift: 1 });
+  k.zone([24.4, Y + 1, -79], 4.4, { look: k.S + 0.75, pitch: 0.42, dist: 14, lift: 1 });
   const log = (i, y, z, v, wide = 5) => { const s = k.solid('hidden', [24.4, y, z], k.rect(wide, 1.15), 1.45, { vz: v, move: true, role: 'roller' }); return k.thing({ view: 'log', at: { x: 24.4, y, z }, solid: s, wide, v, i }); };
   log(0, Y + 1.45, -76.1, -1.5); log(1, Y + 2.9, -74.85, 1.5); log(2, Y + 4.35, -73.6, -1.5);
   k.gem(24.4, Y + 1.5, -76.1); k.gem(24.4, Y + 2.95, -74.85); k.gem(24.4, Y + 4.4, -73.6);
   // ---- 3. Against him, and through a wringer that breathes
   k.deck([25, UP, -71.4], 7.4, 3.5, { depth: 0.9, cut: 0.3 });
   // From the side: here one must see both nips and himself between them.
-  k.zone([26, UP, -71.6], 3, { look: 0.9, pitch: 0.46, dist: 13 }); k.zone([36, UP, -72.4], 8, { look: 0.16, pitch: 0.42, dist: 14, lift: 0.6 });
+  k.zone([26, UP, -71.6], 3, { look: 0.8, pitch: 0.46, dist: 13 }); k.zone([36, UP, -72.4], 8, { look: 0.16, pitch: 0.42, dist: 14, lift: 0.6 });
   const c = belt(29.2, 43.6, UP, -72.4, -3); roller(c, 30);
-  const CYCLE = 4.2, OPEN = 2.1; // seconds; it closes in the last 0.3 of OPEN and warns 0.65 before
-  const gate = (x, late) => { const drum = k.solid('hidden', [x, UP + 1.45, -72.4], k.rect(1.1, 4.7), 1.45, { move: true, slick: true, role: 'roller' }); k.solid('hidden', [x, UP + 6.4, -72.4], k.rect(1.7, 6.2), 4, { slick: true }); c.rollers.push(x);
+  const CYCLE = 4.2, OPEN = 2.1, LIFT = 3; // it goes up so high that one sees him under it from the side, down to his boots
+  // seconds; it closes in the last 0.3 of OPEN and warns 0.65 before
+  const gate = (x, late) => { const drum = k.solid('hidden', [x, UP + 1.45, -72.4], k.rect(1.1, 4.7), 1.45, { move: true, slick: true, role: 'roller' }), head = k.solid('hidden', [x, UP + 7.6, -72.4], k.rect(1.7, 5.4), 5.4, { slick: true, move: true }); // what the drum hangs in: comes down with it, nobody flies between c.rollers.push(x);
     return k.thing({ view: 'gatewringer', at: { x, y: UP, z: -72.4 }, solid: drum, wide: 4.7, dir: -1, speed: 3, open: 0, warn: 0, lean: 0, near: 0, ouch: 0, time: () => (L.time + late) % CYCLE, before(_, dt) {
       const t = this.time(), was = drum.top, shut = this.open; this.open = t < OPEN ? k.ease(min(1, t / 0.35)) * (1 - k.ease(max(0, min(1, (t - OPEN + 0.3) / 0.3)))) : 0; this.warn = t > OPEN - 0.95 && t < OPEN ? 1 : 0;
-      drum.top = UP + 1.45 + 2.05 * this.open; k.moved(drum, drum.x, was, drum.z, dt); if (shut > 0.02 && this.open <= 0.02) L.emit('clamp', { x, y: UP, z: -72.4 });
+      drum.top = UP + 1.45 + LIFT * this.open; head.depth = 7.6 - 1.45 - LIFT * this.open - 0.3; k.moved(drum, drum.x, was, drum.z, dt); if (shut > 0.02 && this.open <= 0.02) L.emit('clamp', { x, y: UP, z: -72.4 });
       const h = h_(); if (this.open < 0.2) nip(this, dt, x, UP, -72.4, 4.7, -1); else this.ouch = max(0, this.ouch - dt);
-      if (t > OPEN - 0.3 && this.open < 0.72 && this.open > 0 && abs(h.x - x) < 0.95 && abs(h.z + 72.4) < 2.6 && h.y > UP - 0.5 && h.y < UP + 1.5) { this.ouch = 0.5; k.hurt({ x: x + (h.x > x ? -0.5 : 0.5), z: h.z }, { push: 8 }); }
+      if (t > OPEN - 0.3 && this.open < 0.5 && this.open > 0 && abs(h.x - x) < 0.95 && abs(h.z + 72.4) < 2.6 && h.y > UP - 0.5 && h.y < UP + 1.5) { this.ouch = 0.5; k.hurt({ x: x + (h.x > x ? -0.5 : 0.5), z: h.z }, { push: 8 }); }
     }, danger: (h) => abs(h.x - x) < 3 && abs(h.y - UP) < 3 }); };
   const g1 = gate(34.4, 0), g2 = gate(39.8, CYCLE / 2);
   k.trail([31.4, UP, -72.4], [33, UP, -72.4], 2); k.trail([36, UP, -72.4], [38.4, UP, -72.4], 3); k.trail([41.4, UP, -72.4], [43, UP, -72.4], 2);
   k.deck([47.6, UP, -72.4], 6.4, 4.8, { depth: 1.2 });
-  k.zone([47.4, UP, -72.6], 3.4, { look: k.E - 0.9, pitch: 0.55, dist: 13 });
+  k.zone([47.4, UP, -72.6], 3.4, { look: k.E + 0.35, pitch: 0.78, dist: 10.5, lift: 0.4 });
   // The scale again, the other way round: now HE is the weight. The pan carries him down into the press room, slowly enough to look round; the sponge on the other pan goes up. Off it, it comes back up.
-  { const X = 51, Z = -76.9, LO = 43.42, left = k.deck([X - 3.4, UP, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }), right = k.deck([X + 3.4, LO, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }), fat = k.sponge([X + 3.4, LO, Z], [1.2], { dry: 0.9, full: 1.9, w: 0.95, leak: 0, spring: 3 }); k.round([X, 58, Z], 0.55, { skin: 'hidden', depth: 19, slick: true });
+  { const X = 51, Z = -76.9, LO = 43.42, left = k.deck([X - 3.4, UP, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }), right = k.deck([X + 3.4, LO, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }), fat = k.sponge([X + 3.4, LO, Z], [1.2], { dry: 0.9, full: 1.9, w: 0.95, leak: 0, spring: 3 }); fat.splash = true; k.round([X, 58, Z], 0.55, { skin: 'hidden', depth: 19, slick: true });
     k.thing({ view: 'scale', at: { x: X, y: 41.2, z: Z }, top: 16.4, left, right, u: 1, v: 0, sway: 0, sv: 0, idle: 9, LO, HI: UP, before(_, dt) {
       const h = h_(), on = h.floor === left, py = left.top, qy = right.top; this.idle = on ? 0 : this.idle + dt; const to = on ? 0 : this.idle > 1.6 ? 1 : this.u; if (on && this.u > 0.98 && this.v > -0.02) L.emit('pan', { x: left.x, y: left.top, z: Z });
       this.v += (max(-0.36, min(0.36, (to - this.u) * 2.4)) - this.v) * min(1, dt * 4); this.u = max(0, min(1, this.u + this.v * dt)); if (this.u === 0 || this.u === 1) this.v = 0; this.sv += (-this.sway * 40 - this.sv * 2.4 + (this.v - (this.last ?? 0)) / dt * 0.5) * dt; this.sway += this.sv * dt; this.last = this.v; if (fat.squeezed > 3 && fat.w < 0.95) fat.w += dt * 0.2;
       left.top = LO + (UP - LO) * this.u; right.top = UP - (UP - LO) * this.u; fat.y = right.top; k.moved(left, left.x, py, left.z, dt); k.moved(right, right.x, qy, right.z, dt);
     }, danger: (q) => abs(q.x - X) < 6 && abs(q.z - Z) < 2.4 }); }
+  // The brave way: from the edge of the deck five metres down onto the fat sponge on the other pan. All of it lands on whoever waits below, and while he shakes himself one is over on the wet belt. Beads show it.
+  k.trail([50.6, 49.6, -73.6], [54.2, 46.4, -76.6], 4, 0.5); k.trail([54.6, 44, -78.6], [55.6, 43.3, -81.6], 3, 0.5);
   k.zone([47.6, UP - 0.6, -77], 2.2, { look: k.E - 0.35, pitch: 0.52, dist: 14.5 }); k.zone([47.6, 45, -77.2], 2.4, { look: k.E - 0.3, pitch: 0.5, dist: 14.5 });
   // The way back below it. The low tunnel lets nobody jump upstream.
   const back = belt(28.2, 43.7, Y, -77.2, -8.6, 4.2, { cargo: true }); k.solid('hidden', [35.6, Y + 5, -77.2], k.rect(2.4, 5), 3.35, { slick: true });
@@ -76,16 +79,19 @@ export default function (k) {
   // ---- 4. The press room. The hero comes from the south, his host waits at the far north end: the fist flies across the picture
   k.deck([48.6, Y, -83.95], 9.4, 9.7, { depth: 5 }); k.check('The press room', [46.6, UP, -72], k.N, 3); // up on the deck: nobody waits for him there, and the ride down shows him the room again
   k.zone([48.6, Y, -83.4], 5, { look: k.E, pitch: 0.44, dist: 14, lift: 0.8 }); k.trail([44.9, Y, -81], [44.9, Y, -86.4], 4);
-  const foe = k.add(punchy(k, [49, Y, -86.4], { yaw: 0, sight: 5, id: 'punchy3' }));
+  const foe = k.add(punchy(k, [49, Y, -86.4], { yaw: 0, sight: 5, id: 'punchy3' })); L.sponges.find((s) => s.splash && s.partId === 'p3').aim = foe;
   // His roller. Whoever is thrown at it, or reaches into it with his glove, goes through and comes out as a poster of himself. He is fine.
   const P = { x: 51.5, z: -81.1, wide: 2.7 }; k.solid('hidden', [P.x, Y + 1.45, P.z], k.rect(P.wide, 1.1), 1.45, { slick: true, role: 'roller' });
+  const OUT = { x: 49.3, z: -80 }, show = k.zone([49.4, Y, -80.6], -999, { look: k.E - 0.12, pitch: 0.3, dist: 9.6, lift: 0.6, lean: 0.62 });
   const press = k.thing({ view: 'flatpress', turned: true, at: { x: P.x, y: Y, z: P.z }, range: 60, wide: P.wide, dir: 1, speed: 2.4, lean: 0, near: 0, ouch: 0, foe: null, through: 0, t: 0, sway: 0, sv: 0, busy: 0, tick(_, dt) {
     if (!this.foe) { nip(this, dt, P.x, Y, P.z, P.wide - 0.3, 1);
       for (const f of L.foes) { if (f.dead || f.boss || f.pressed || abs(f.y - Y) > 1.6) continue; const arm = f.extra?.reach > 0.5 && !f.over && f.far ? f.far * f.extra.reach : 0, tx = (f.ax ?? f.x) + sin(f.yaw) * arm, tz = (f.az ?? f.z) + cos(f.yaw) * arm, bite = arm && abs(tx - P.x) < P.wide / 2 && tz > P.z - 1.2 && f.z < P.z; if (!bite && abs(f.x - P.x) > P.wide / 2 + 0.35) continue; const u = P.z - f.z, fast = f.doomed || f.phase === 'strike' || f.phase === 'thrown' || hypot(f.vx, f.vz) > 2.2; if (!bite && (u < -0.3 || u > 1.75 || !fast)) continue; this.from = { x: f.x, z: f.z };
         if (L.s.hurled.length) L.s.hurled = L.s.hurled.filter((b) => b.foe !== f); L.flags.survivors = { ...L.flags.survivors, [f.id]: { id: f.id, body: f.body, stand: f.stand, size: f.size, dents: 0.4, flat: true, x: P.x, y: Y, z: P.z } }; if (!f.beaten) { pay(L, f, f.pay ?? 4); L.emit('beaten', { foe: f, how: 'friend', x: f.x, y: f.y, z: f.z }); } Object.assign(f, { pressed: true, tick() {}, marks() {}, falls: false, ox: 0, oz: 0, drag: 0, over: true, beaten: true, doomed: true, ghost: true, grab: null, hp: 9, vx: 0, vy: 0, vz: 0, y: Y, yaw: Math.PI, phase: 'stun', p: 0.3, mode: '', flash: 0 }); this.foe = f; this.t = 0; L.emit('flatten', { x: P.x, y: Y + 1, z: P.z }); L.s.freeze = max(L.s.freeze, 0.05); break; } }
-    else { const f = this.foe; this.t += dt; f.y = Y; { const u = min(1, this.t / 0.4), v = max(0, min(1, (this.t - 0.4) / 1)); f.z = this.from.z + (P.z - 1.1 - this.from.z) * u * u + 2.15 * v; f.x = this.from.x + (P.x - this.from.x) * u; this.through = v; } f.phase = this.t < 1.4 ? 'stun' : 'surrender'; f.p = min(1, this.t / 2); f.move = 0; f.flash = 0; f.extra.calm = true; f.extra.reach = 0; f.extra.peek = this.t > 2.4 ? 1 : 0; if (this.t > 1.5) f.yaw = Math.PI + (Math.PI / 2 + 0.3) * k.ease(min(1, (this.t - 1.5) / 0.6)); // he turns to whoever looks: the camera
+    else { const f = this.foe; this.t += dt; f.y = Y; { const u = min(1, this.t / 0.4), v = max(0, min(1, (this.t - 0.4) / 1)); f.z = this.from.z + (P.z - 1.1 - this.from.z) * u * u + 2.15 * v; f.x = this.from.x + (P.x - this.from.x) * u; this.through = v; } if (this.t > 1.5) { const q = k.ease(min(1, (this.t - 1.5) / 0.9)); f.x = P.x + (OUT.x - P.x) * q; f.z += (OUT.z - P.z - 1.05) * q; } this.target.x = f.x; this.target.z = f.z; // out into the open
+      f.phase = this.t < 1.4 ? 'stun' : 'surrender'; f.p = min(1, this.t / 2); f.move = 0; f.flash = 0; f.extra.calm = true; f.extra.reach = 0; f.extra.peek = this.t > 2.4 ? 1 : 0; if (this.t > 1.5) f.yaw = Math.PI + (Math.PI / 2 + 0.15) * k.ease(min(1, (this.t - 1.5) / 0.7)) + 2 * Math.PI * k.ease(max(0, min(1, (this.t - 2.9) / 1.5))); // he turns to whoever looks, and then once round: so thin am I now?
+      show.r = this.t > 0.5 && this.t < 5 && abs(h_().y - Y) < 2.5 && hypot(h_().x - 48.6, h_().z + 84) < 7.5 ? 999 : -999;
       this.busy = this.t < 1.4 ? 1 : 0; this.sv += (-this.sway * 60 - this.sv * 1.6) * dt; this.sway += this.sv * dt; if (this.t > 1.4 && !this.out) { this.out = true; this.sv = 5; L.emit('flat', { x: f.x, y: Y + 1, z: f.z }); this.target.dead = false; } }
-  }, target: k.target({ x: P.x, y: Y, z: P.z + 1.1, r: 0.8, h: 1.9, dead: true, kind: 'paper', hit() { press.sv += 9; L.emit('boing', { x: P.x, y: Y + 1, z: P.z + 1.1, power: 0.4 }); } }), danger: (h) => abs(h.x - P.x) < 3 && abs(h.z - P.z) < 3 });
+  }, target: k.target({ x: P.x, y: Y, z: P.z + 1.1, r: 0.8, h: 1.9, dead: true, kind: 'paper', hit() { press.sv += 9; L.emit('boing', { x: this.x, y: Y + 1, z: this.z, power: 0.4 }); } }), danger: (h) => abs(h.x - P.x) < 3 && abs(h.z - P.z) < 3 });
   // ---- 5. The wet belt
   const e = belt(54.3, 66.4, Y, -83, 4), r1 = roller(e, 58.8), r2 = roller(e, 65.4), LONG = 22, wet = 62;
   e.wetAt = wet; for (const i of [0, 1]) e.bumps.push({ x: 0, w: 1, h: 1, i, flat: false });
@@ -97,6 +103,8 @@ export default function (k) {
   k.on('land', (ev) => { if (h_().floor !== e.solid) return; for (const b of e.bumps) if (abs(b.x - ev.x) < 1.05 && b.w > 0.5 && !b.flat) { b.flat = true; b.w = 0; L.emit('squirt', { x: b.x, y: Y + 0.3, z: -83, from: { x: b.x, y: Y + 0.3, z: -83 }, to: null, yaw: 0, n: 0.6, time: 0.4 }); L.emit('squish', { x: b.x, y: Y, z: ev.z, power: 1, n: 0.6 }); } });
   k.gem(56.6, Y, -83); k.gem(58.8, Y + 2.1, -83); k.gem(62, Y, -83); k.gem(65.4, Y + 2.1, -83);
   k.solid('hidden', [62, Y + 4.4, -80.45], k.rect(9.4, 0.3), 5, { slick: true }); // a splash guard of glass (view/decor/p3.js): the belt is wet, and nobody flies in from the scale
+  // Spared, the saw of the calm island works here: his blades are two little Ferris wheels now.
+  k.add(helper(k, 'saw2', [-3.9, Y, -86.6], { body: 'saw', yaw: 0.25 }));
   // Two dials to slap. They do nothing at all.
   for (const [x, y, z, yaw] of [[3.4, Y, -87.9, 0], [27.2, Y, -86.8, -0.5]]) { const d = k.thing({ view: 'dial', at: { x, y, z }, yaw, v: 0, a: 0, tick(_, dt) { this.v += (-this.a * 30 - this.v * 1.1) * dt; this.a += this.v * dt; }, target: k.target({ x, y, z, r: 0.45, h: 1.3, kind: 'dial', hit() { d.v += 14; L.emit('dial', { x, y: y + 0.9, z }); } }) }); }
   // Whoever finds a hidden place hears it, once.
