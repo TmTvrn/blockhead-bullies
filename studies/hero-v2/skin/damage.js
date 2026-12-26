@@ -1,7 +1,8 @@
 // Damage that stays. One small picture for the whole toy: r dents, g scrapes, b chips, a soot.
 // A blow stamps into it once; a hundred blows cost no more to draw than one.
 import * as T from 'three';
-export function makeDamage(renderer, toys, joints, size = 1024) {
+// `lean`: the picture is made by the first blow, and given back by clear(). Who was never hit costs nothing.
+export function makeDamage(renderer, toys, joints, size = 1024, lean = false) {
   const rt = new T.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, type: T.HalfFloatType }),
     scene = new T.Scene(), cam = new T.Camera(),
     stamp = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
@@ -18,7 +19,7 @@ export function makeDamage(renderer, toys, joints, size = 1024) {
   const meshes = toys.map((g) => { const m = new T.Mesh(g, stamp); m.frustumCulled = false; scene.add(m); return m; });
   const run = (f) => { const o = renderer.getRenderTarget(), a = renderer.autoClear, s = renderer.shadowMap.autoUpdate, t = renderer.toneMapping; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); f(); renderer.setRenderTarget(o); Object.assign(renderer, { autoClear: a, toneMapping: t }); renderer.shadowMap.autoUpdate = s; };
   const c = new T.Color();
-  const clear = () => run(() => { renderer.getClearColor(c); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(c, a); });
+  const clear = () => lean ? rt.dispose() : run(() => { renderer.getClearColor(c); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(c, a); });
   clear();
   return { texture: rt.texture, clear, hits: 0,
     // `which` is the mesh that was hit, `at` a place on it before it bends.

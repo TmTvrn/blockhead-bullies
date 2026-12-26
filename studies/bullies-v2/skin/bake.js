@@ -5,6 +5,9 @@
 //   orm     r what it is made of, g roughness, b metal
 //   brush   which way the metal was brushed (rg) and how strongly (b)
 //   relief  heights, only used on the way and by the map viewer
+// That is how `whole: true` keeps them. Otherwise the same is packed tight, 17 MB instead of 38 at size 1024 (see `pack` below, and PACKED in material.js):
+//   color   as above        orm   as above, and in a how open the spot lies        sky   which way the open air is, small
+//   normal  relief (rg; b follows from them), how dull the lacquer is (b), and in a on metal how strongly it was brushed, on paint how far inside a chip (WORN in enamel.js, -.30 to .27)
 //   bakeMaps(renderer, toys, o)   all at once        baking(renderer, toys, o)   the same as a generator: it stops every few milliseconds of work, with the renderer as it was
 // The programs for this are made once per renderer and kept. The sheets needed only on the way are kept too, for the next one, and let go 4 s after the last (freeBake(renderer) does it at once).
 import * as T from 'three';
@@ -79,11 +82,11 @@ function makeTools() {
       vertexShader: 'in float kind;in float node;in float edge;in vec3 axisdir;out vec3 p;out vec3 n;out vec3 x;out vec2 u;out float e;flat out float k;flat out float o;void main(){p=position;n=normal;x=axisdir;e=edge;k=kind;o=node;u=uv;gl_Position=vec4(uv*2.-1.,0.,1.);}',
       fragmentShader: `precision highp float;in vec3 p;in vec3 n;in vec3 x;in vec2 u;in float e;flat in float k;flat in float o;uniform sampler2D tSky;
         layout(location=0) out vec4 a;layout(location=1) out vec4 b;layout(location=2) out vec4 h;layout(location=3) out vec4 c;${FIELDS}
-        void main(){vec3 m=normalize(n);Skin s=skin(p,m,k,o,e,clamp(texture(tSky,u).a,0.,1.),x);a=vec4(s.col,s.coat);b=vec4(k/${KINDS.length - 1}.,s.rough,s.metal,1.);h=vec4(s.high,s.brush,s.worn,1.);c=vec4(s.coatRough,0.,0.,1.);}` }),
+        void main(){vec3 m=normalize(n);Skin s=skin(p,m,k,o,e,clamp(texture(tSky,u).a,0.,1.),x);a=vec4(s.col,s.coat);b=vec4(k/${KINDS.length - 1}.,s.rough,s.metal,min(1.,texture(tSky,u).a+(fract(52.9829189*fract(gl_FragCoord.x*.06711056+gl_FragCoord.y*.00583715))-.5)/255.));h=vec4(s.high,s.brush,s.worn,1.);c=vec4(s.coatRough,0.,0.,1.);}` }),
     // Relief into a normal map, in the very frame three.js will read it with.
-    bend: new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, depthTest: false, uniforms: { h: { value: null }, c: { value: null }, px: { value: 0 } },
+    bend: new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, depthTest: false, uniforms: { h: { value: null }, c: { value: null }, px: { value: 0 }, pack: { value: 0 } },
     vertexShader: 'in vec3 axisdir;out vec3 p;out vec3 n;out vec3 x;out vec2 u;void main(){p=position;n=normal;x=axisdir;u=uv;gl_Position=vec4(uv*2.-1.,0.,1.);}',
-    fragmentShader: `precision highp float;in vec3 p;in vec3 n;in vec3 x;in vec2 u;uniform sampler2D h,c;uniform float px;layout(location=0) out vec4 o;layout(location=1) out vec4 b;
+    fragmentShader: `precision highp float;in vec3 p;in vec3 n;in vec3 x;in vec2 u;uniform sampler2D h,c;uniform float px,pack;layout(location=0) out vec4 o;layout(location=1) out vec4 b;
       void main(){vec3 N=normalize(n),dx=dFdx(p),dy=dFdy(p);
         #define H(a,b) textureLod(h,u+vec2(a,b)*px,0.).r
         vec2 g=vec2(H(1.,0.)-H(-1.,0.),H(0.,1.)-H(0.,-1.))*.5;
@@ -94,22 +97,25 @@ function makeTools() {
         vec3 l=vec3((mt*d-mv*e)/w,(mv*a-mt*e)/w,dot(m,N));l=normalize(l);
         // A little noise under the last bit, so that 8 bits never show as steps in a mirror image.
         vec2 e2=fract(52.9829189*fract(gl_FragCoord.xy*.06711056+gl_FragCoord.yx*.00583715+vec2(0.,.37)))-.5;o=vec4(l*.5+.5+vec3(e2,0.)/255.,texture(c,u).r);
-        vec3 q=normalize(x-N*dot(x,N)+1e-6);vec2 z=normalize(vec2(dot(q,t),dot(q,v))+1e-6);b=vec4(z*.5+.5,textureLod(h,u,0.).g,1.);}` }),
+        vec3 q=normalize(x-N*dot(x,N)+1e-6);vec2 z=normalize(vec2(dot(q,t),dot(q,v))+1e-6);b=vec4(z*.5+.5,textureLod(h,u,0.).g,1.);if(pack>.5)o=vec4(o.xy,o.a,pack>1.5?b.z:(textureLod(h,u,0.).b+.30)/.57);}` }),
+    // The way to the open air, half as fine, as a direction only.
+    small: new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, uniforms: { t: { value: null } }, vertexShader: FULL,
+    fragmentShader: 'in vec2 u;uniform sampler2D t;out vec4 o;void main(){vec4 s=textureLod(t,u,1.);o=vec4(normalize(s.rgb+1e-6)*.5+.5,s.a);}' }),
   };
 }
 // Sheets needed on the way. Two that are painted at the same time get two sets.
 function makeSheets(size, half) {
   const depth = new T.DepthTexture(EYE, EYE, T.UnsignedIntType), soft = { type: T.HalfFloatType }, dots = { minFilter: T.NearestFilter, magFilter: T.NearestFilter }; depth.minFilter = depth.magFilter = T.NearestFilter;
-  const s = { size, busy: false, depth, eye: target(EYE, { depthBuffer: true, depthTexture: depth }), sky0: target(half, soft), sky1: target(half, soft), maskHalf: target(half), mask: target(size), hops: [half, half, size, size].map((n) => target(n, dots)), raw: target(size, { count: 4, ...dots }), raw2: target(size, { count: 2 }) };
+  const s = { size, busy: false, depth, eye: target(EYE, { depthBuffer: true, depthTexture: depth }), sky0: target(half, soft), sky1: target(half, soft), maskHalf: target(half), mask: target(size), hops: [half, half, size, size].map((n) => target(n, dots)), raw: target(size, { count: 4, ...dots }), raw2: target(size, { count: 2 }), high: target(size, soft) };
   s.raw.textures[0].type = s.raw.textures[2].type = T.HalfFloatType;
-  s.free = () => [s.eye, depth, s.sky0, s.sky1, s.maskHalf, s.mask, ...s.hops, s.raw, s.raw2].forEach((x) => x.dispose()); return s;
+  s.free = () => [s.eye, depth, s.sky0, s.sky1, s.maskHalf, s.mask, ...s.hops, s.raw, s.raw2, s.high].forEach((x) => x.dispose()); return s;
 }
 const kitOf = (renderer) => { let k = kits.get(renderer); if (!k) { kits.set(renderer, (k = { ...makeTools(), sheets: [], timer: 0 })); renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(k.timer); kits.delete(renderer); }, { once: true }); } return k; };
 export function freeBake(renderer) { const k = kits.get(renderer); if (!k) return; clearTimeout(k.timer); k.timer = 0; k.sheets = k.sheets.filter((s) => s.busy || s.free()); }
 
 // `toys`: [{ geometry (uv, position, normal, kind, node, edge, axisdir?), rest: Matrix4, group }]. Things of one group shade each other.
 export function bakeMaps(renderer, toys, o) { const w = baking(renderer, toys, o); for (;;) { const { done, value } = w.next(); if (done) return value; } }
-export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear = 1, rays = 64, anisotropy = 8, before }) {
+export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear = 1, rays = 64, anisotropy = 8, before, whole = false }) {
   const kit = kitOf(renderer), half = Math.min(1536, size * 0.75); clearTimeout(kit.timer); let S = kit.sheets.find((s) => !s.busy && s.size === size); if (!S) { freeBake(renderer); kit.sheets.push((S = makeSheets(size, half))); } S.busy = true;
   let old; const enter = () => { old = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new T.Color()), a: renderer.getClearAlpha(), tone: renderer.toneMapping, shadow: renderer.shadowMap.autoUpdate, clear: renderer.autoClear };
     renderer.toneMapping = T.NoToneMapping; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0, 0); };
@@ -127,10 +133,11 @@ export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear 
     for (const hop of [0, 32, 16, 8, 4, 2, 1]) { jump.uniforms.t.value = hop ? a.texture : mask.texture; jump.uniforms.hop.value = hop; screen(b, jump); [a, b] = [b, a]; }
     return a;
   };
+  const fill = (to, from, near) => { const m = kit.spread(from.length); m.uniforms.t.value = [...from, near.texture]; screen(to, m); return to; };
   const finish = (rt, n, near, spaces, mips = true, type) => {
-    const end = target(rt.width, { count: n, generateMipmaps: mips, minFilter: mips ? T.LinearMipmapLinearFilter : T.LinearFilter, type: type ?? T.UnsignedByteType }), m = kit.spread(n);
+    const end = target(rt.width, { count: n, generateMipmaps: mips, minFilter: mips ? T.LinearMipmapLinearFilter : T.LinearFilter, type: type ?? T.UnsignedByteType });
     end.textures.forEach((x, i) => { x.anisotropy = anisotropy; x.colorSpace = spaces?.[i] ?? T.NoColorSpace; if (type?.[i]) x.type = type[i]; });
-    m.uniforms.t.value = [...rt.textures.slice(0, n), near.texture]; screen(end, m); return end;
+    return fill(end, rt.textures.slice(0, n), near);
   };
 
   // ---- 1. the open sky, seen from every spot
@@ -153,24 +160,26 @@ export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear 
   go(maskHalf, kit.mask); go(mask, kit.mask);
   calm.uniforms.m.value = maskHalf.texture;
   for (const [from, to] of [[sky0, sky1], [sky1, sky0]]) { calm.uniforms.t.value = from.texture; screen(to, calm); }
-  const nearHalf = nearest(maskHalf, S.hops[0], S.hops[1]), near = nearest(mask, S.hops[2], S.hops[3]), sky = finish(sky0, 1, nearHalf, null, true, T.HalfFloatType);
+  const nearHalf = nearest(maskHalf, S.hops[0], S.hops[1]), near = nearest(mask, S.hops[2], S.hops[3]), open = finish(sky0, 1, nearHalf, null, true, T.HalfFloatType); let sky = open;
   before?.(); yield* rest();
 
   // ---- 2. the paint
   const four = (f) => Array.from({ length: SCARS }, (_, i) => new T.Vector4(...(scars[i] ? f(scars[i]) : [0, 0, 0, -9])));
   const set = (m, o) => { for (const k in o) m.uniforms[k].value = o[k]; };
-  set(coat, { sA: four((s) => [...s.a, s.node]), sB: four((s) => [...s.b, s.w]), sC: four((s) => [...s.m, s.power]), sD: four((s) => [s.kind, s.seed, 0, 0]), sN: scars.length, uWear: wear, tSky: sky.texture });
+  set(coat, { sA: four((s) => [...s.a, s.node]), sB: four((s) => [...s.b, s.w]), sC: four((s) => [...s.m, s.power]), sD: four((s) => [s.kind, s.seed, 0, 0]), sN: scars.length, uWear: wear, tSky: open.texture });
   go(raw, coat);
   before?.(); yield* rest();
-  const done = finish(raw, 3, near, [T.SRGBColorSpace, T.NoColorSpace], true, [T.UnsignedByteType, T.UnsignedByteType, T.HalfFloatType]);
+  const done = finish(raw, whole ? 3 : 2, near, [T.SRGBColorSpace, T.NoColorSpace], true, whole ? [T.UnsignedByteType, T.UnsignedByteType, T.HalfFloatType] : null), high = whole ? done.textures[2] : fill(S.high, [raw.textures[2]], near).texture;
+  if (!whole) { sky = target(half / 2, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); sky.texture.anisotropy = anisotropy; kit.small.uniforms.t.value = open.texture; screen(sky, kit.small); open.dispose(); }
 
   // ---- 3. relief into a normal map, in the very frame three.js will read it with
-  set(bend, { h: done.textures[2], c: raw.textures[3], px: 1 / size });
-  go(raw2, bend);
-  const last = finish(raw2, 2, near);
-  for (const x of trash) x.dispose(); for (const m of [calm, coat, bend, jump, kit.spread(1), kit.spread(2), kit.spread(3)]) for (const u of Object.values(m.uniforms)) if (u.value?.isTexture || Array.isArray(u.value)) u.value = Array.isArray(u.value) ? [] : null;
+  set(bend, { h: high, c: raw.textures[3], px: 1 / size, pack: whole ? 0 : 1 });
+  if (whole) go(raw2, bend);
+  else for (const pack of [1, 2]) { meshes.forEach((m, i) => { m.material = bend; m.visible = !!toys[i].metal === pack > 1; }); bend.uniforms.pack.value = pack; renderer.setRenderTarget(raw2); if (pack < 2) renderer.clear(); renderer.render(scene, cam); }
+  const last = finish(raw2, whole ? 2 : 1, near);
+  for (const x of trash) x.dispose(); for (const m of [calm, coat, bend, jump, kit.small, kit.spread(1), kit.spread(2), kit.spread(3)]) for (const u of Object.values(m.uniforms)) if (u.value?.isTexture || Array.isArray(u.value)) u.value = Array.isArray(u.value) ? [] : null;
   leave(); S.busy = false; clearTimeout(kit.timer); kit.timer = setTimeout(() => freeBake(renderer), 4000);
   const px = size * size * (4 / 3);
-  return { color: done.textures[0], orm: done.textures[1], relief: done.textures[2], normal: last.textures[0], brush: last.textures[1], sky: sky.texture, size, texels,
-    bytes: px * (4 * 4 + 8) + half * half * (4 / 3) * 8, targets: [done, last, sky], dispose() { [done, last, sky].forEach((t) => t.dispose()); } };
+  return { color: done.textures[0], orm: done.textures[1], relief: whole ? high : null, normal: last.textures[0], brush: last.textures[1] ?? null, sky: sky.texture, whole, size, texels,
+    bytes: whole ? px * (4 * 4 + 8) + half * half * (4 / 3) * 8 : px * 4 * 3 + half * half / 3 * 4, targets: [done, last, sky], dispose() { [done, last, sky].forEach((t) => t.dispose()); } };
 }

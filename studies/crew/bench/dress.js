@@ -49,13 +49,13 @@ export function bench({ crew, dress, rough, makeFx, size, rays, freeBake, whole,
       for (const [k, yaw] of [['front', 0.5], ['back', 3.6]]) { draw(yaw); const a = new Uint8Array(400 * 400 * 4); gl.readPixels(0, 0, 400, 400, gl.RGBA, gl.UNSIGNED_BYTE, a); out[k] = sum(a); }
       fx.root.visible = true; return out;
     },
-    // The same blows on everybody, for pictures: on parts from big to small, on corners that look forwards.
+    // The same blows on everybody, for pictures: where a straight line from the front meets him, at chest, face, side and leg.
     blows(as, n = 6) {
-      const me = all[as], big = me.meshes.map((m, i) => ({ i, g: m.geometry.attributes, n: m.geometry.attributes.position.count })).sort((a, b) => b.n - a.n), v = new T.Vector3(), q = new T.Vector3(), t = me.root; seed = 99; t.updateMatrixWorld(true);
-      for (let k = 0; k < n; k++) { const { i, g } = big[k % Math.min(4, big.length)]; let best = 0, top = -1e9; for (let c = 0; c < g.position.count; c += 7) { q.fromBufferAttribute(g.normal, c).transformDirection(me.meshes[i].matrixWorld); const s = q.z * 2 + Math.random(); if (s > top) (top = s), (best = c); } v.fromBufferAttribute(g.position, best); me.damage.hit(i, v, { r: go.tears ? 0.4 : 0.26, soot: go.tears ? 0.7 : 0 }); }
+      const me = all[as], ray = new T.Raycaster(), from = new T.Vector3(3, 2, 6); seed = 99; me.root.updateMatrixWorld(true);
+      for (const [x, y] of [[0.1, 0.9], [0.25, 1.75], [0.55, 1.1], [-0.4, 0.8], [0, 0.6], [-0.2, 1.5]].slice(0, n)) { ray.set(from, new T.Vector3(x, y, 0).sub(from).normalize()); const h = ray.intersectObjects(me.meshes, false)[0]; if (!h) continue; me.sore ??= { at: h.point.clone(), to: from.clone().sub(h.point).normalize() }; me.damage.hit(h.object.userData.toy, h.object.worldToLocal(h.point.clone()), { r: go.tears ? 0.4 : 0.26, soot: go.tears ? 0.7 : 0 }); }
     },
     // A picture of him: far = as in play, near = his face fills it.
-    shot(as, { yaw = 0.5, far = 9, high = 1.3, lens = 24, size = 700, map = 0 } = {}) { const me = all[as]; show(me); fx.root.visible = false; camera.fov = lens; camera.updateProjectionMatrix(); renderer.setSize(size, size); me.paint.shared.uShow.value = map; camera.position.set(Math.sin(yaw) * far, high + far * 0.12, Math.cos(yaw) * far); camera.lookAt(0, high, 0); camera.updateMatrixWorld(); renderer.render(scene, camera); me.paint.shared.uShow.value = 0; fx.root.visible = true; const url = renderer.domElement.toDataURL('image/png'); renderer.setSize(400, 400); return url; },
+    shot(as, { yaw = 0.5, far = 9, high = 1.3, lens = 24, size = 700, map = 0, sore = 0 } = {}) { const me = all[as]; show(me); fx.root.visible = false; camera.fov = lens; camera.updateProjectionMatrix(); renderer.setSize(size, size); me.paint.shared.uShow.value = map; camera.position.set(Math.sin(yaw) * far, high + far * 0.12, Math.cos(yaw) * far); camera.lookAt(0, high, 0); if (sore && me.sore) { camera.position.copy(me.sore.at).addScaledVector(me.sore.to, sore); camera.lookAt(me.sore.at); } camera.updateMatrixWorld(); renderer.render(scene, camera); me.paint.shared.uShow.value = 0; fx.root.visible = true; const url = renderer.domElement.toDataURL('image/png'); renderer.setSize(400, 400); return url; },
     drop(as) { const me = all[as]; if (!me) return; scene.remove(me.root); me.root.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) m?.dispose?.(); }); me.maps.dispose(); me.damage.clear(); me.damage.texture.dispose(); delete all[as]; },
   };
 }

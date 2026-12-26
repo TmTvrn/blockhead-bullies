@@ -20,7 +20,7 @@ const names = process.argv.slice(2).length ? process.argv.slice(2) : ['saw', 'co
     for (const n of names) for (const twin of E.TWIN ? [false, true] : [false]) {
       const r = await p.evaluate(([n, o]) => go.one(n, o), [n, { slice: +(E.SLICE ?? 0) || undefined, ...(twin && { like: n, as: n + ' 2' }) }]); line(r);
       if (E.OUT || was) { r.look = await p.evaluate((n) => go.look(n), r.name); const o = was?.find((x) => x.name === r.name)?.look, not = o ? Object.keys(o).filter((k) => o[k] !== r.look[k]) : []; if (not.length) { other++; console.log('  ! not the same:', not.join(', ')); } }
-      if (E.SHOTS) { fs.mkdirSync(E.SHOTS, { recursive: true }); const VIEWS = { far: { far: 9 }, play: { far: 16, size: 500 }, near: { far: 3.2, high: 1.75 }, nose: { far: 1.7, high: 1.6, yaw: 0.25 }, side: { far: 2.4, high: 1.1, yaw: 1.9 } };
+      if (E.SHOTS) { fs.mkdirSync(E.SHOTS, { recursive: true }); const VIEWS = { far: { far: 9 }, play: { far: 16, size: 500 }, near: { far: 3.2, high: 1.75 }, nose: { far: 1.7, high: 1.6, yaw: 0.25 }, side: { far: 2.4, high: 1.1, yaw: 1.9 }, blow: { sore: 2 }, blow2: { sore: 4.5 } };
         for (const hit of ['', 'hit-']) { if (hit) await p.evaluate((n) => go.blows(n), r.name); for (const [k, v] of Object.entries(VIEWS)) fs.writeFileSync(path.join(E.SHOTS, `${r.name}-${hit}${k}.png`), Buffer.from((await p.evaluate(([n, v]) => go.shot(n, v), [r.name, v])).split(',')[1], 'base64')); } await p.evaluate((n) => go.all[n].damage.clear(), r.name); }
       rows.push(r); if (E.DROP && !twin) await p.evaluate((n) => go.drop(n), n);
     }

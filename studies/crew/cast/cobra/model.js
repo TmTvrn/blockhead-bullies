@@ -10,6 +10,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { sponge, goo, Tube } from '../../kit/stuff.js';
 import { beam, loft, tile } from './shapes.js';
+import { facing, stump, torn } from '../../kit/broken.js';
 const { sin, cos, PI, max, min } = Math;
 export const N = 20, R = Array.from({ length: N + 1 }, (_, i) => (i < 7 ? 0.58 + 0.014 * i : i < 11 ? 0.67 : 0.67 - 0.041 * (i - 10))), LONG = Array.from({ length: N }, (_, i) => min(0.88, max(0.56, 1.42 * R[i])));
 export const BALL = 0.36, STALK = 0.62, HEAD = [3.1, 2.7], FANG = [0.82, 0.08, 0.92], HINGE = [1.72, 1.45, 0.62], LINK = 0.44, PIN = 0.3;
@@ -98,6 +99,11 @@ export function makeModel() {
   const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'hatch', 'arm', 'scale', 'hinge'].includes(p.name)), { room: 96 - mine.length, amount: 0.5, bleeds: false })];
   for (const p of parts) { const k = { barrel: 0.62, collar: 0.86 }[p.name], e = p.geometry?.attributes.edge; if (k && e) for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); } // round links go blotchy when their edges are worn
   for (const p of parts) if (['jets', 'drops', 'puddle'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // A knocked out tooth: the brass cup torn open, a jagged root in it.
+  for (const [s, k] of [[1, 'L'], [-1, 'R']]) stump({ nodes, parts }, { after: 'fang' + k, parent: 'head', at: [s * FANG[0], FANG[1] - 0.02, FANG[2]], turn: facing([0.1 * s, -1, 0.12], [0, 0, 1]) }, (b, take) => {
+    b.turned([[0, -0.12], [0.2, -0.1], [0.21, 0.16, 1], [0.17, 0.17]], 14); torn(b, 0.235, { y: 0.1, high: 0.26, n: 7, wide: 0.9, thick: 0.045, seed: s + 3 }); take('brass', 'torn cup');
+    torn(b, 0.15, { y: 0.1, high: s > 0 ? 0.62 : 0.4, n: 5, wide: 0.05, thick: 0.13, seed: s + 7 }); take('chrome', 'root');
+  });
   return { nodes, parts, marks, face, pads, wet, jets, drops, pool, guest, core: { node: 'head', at: [0, my, 1.12], r: 1.15 }, mounts: ['L', 'R'].map((k) => ({ node: 'fang' + k, at: [0, -0.2, 0], r: 0.34 })), sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.5, 0], r: 1.5, size: 0.34 } }] };
 }
 // A sponge between two arms: t along them, k from the lower to the upper, two faces. acting.js puts its corners in place; `rest` keeps the pores where they are.

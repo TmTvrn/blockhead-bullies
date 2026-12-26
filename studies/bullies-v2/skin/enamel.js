@@ -130,7 +130,7 @@ vec4 sHairs(vec3 p,vec3 n,float lanes,float px){vec3 k=floor(p),f=p-k-.5;float a
   sSlope=vec3(0.);sStep=0.;float kindOf=floor(what+.5),texel=1./(uTexel*float(textureSize(map,0).x)),near=1.-smoothstep(.8,1.8,px/texel),on=1.;
   vec4 a=sNoise(sTurn*sq*58.),b=sNoise(sq.zxy*118.);float sa=SEEN(58.),sb=SEEN(118.);
   // The border of every chip, drawn anew: ragged, one pixel sharp, with the thickness of the paint.
-  if(near>0.){float g=texture2D(tRelief,vMapUv).b;if(g>-.30){
+  if(near>0.){float g=WORN;if(g>-.30){
       float j=(a.x-.5)*.055*sa+(b.x-.5)*.050*sb,h=g+j,w=max(fwidth(h)*.75,.002),rimw=.035+.13*smoothstep(.35,.75,sNoise(sq*8.5+31.).x)+(b.x-.5)*.05*sb,inside=smoothstep(-w,w,h),deep=smoothstep(-w,w,h-rimw);
       float mixed=near*smoothstep(-.13,-.02,g)*(1.-smoothstep(.0,.05,g-rimw)); // only here has the sheet blurred two things into one
       vec3 pale=(kindOf>2.5?vec3(.150,.140,.130):PRIMER)*(.72+.30*a.x+.25*(b.x-.5)*sb),iron=mix(IRON,BRIGHT*.85,smoothstep(.35,.75,a.x*.6+b.x*.4))*(kindOf>2.5?.62:1.);vec3 paint_=toneOf(kindOf,.45)*(1.-.35*smoothstep(-.06,0.,h)*(1.-inside));

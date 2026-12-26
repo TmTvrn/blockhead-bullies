@@ -155,14 +155,23 @@ export function wearDents(record, damage) { damage.clear?.(); for (const d of re
 
 // When does the clip `disarmed` drop the tool of each mount? Seconds from its beginning, Infinity if not within `span`. Asks his acting for one pose after the other and watches where every tool
 // is as seen from its parent and the four joints it is nearest to: it has moved for all of them only when the tool itself goes. Afterwards he stands idle. `long` = how many seconds the act lasts.
-export function fallTimes(rig, acting, mounts, long, { span = 1.6, state = {} } = {}) {
+export function fallTimes(rig, acting, mounts, long, { span = 1.6, state = {}, core = rig.core } = {}) {
+  // Who does not count as his neighbour: a joint that stays where it was while he goes away (the leg he hopped out of still has its piston), and one that has left him itself (half a skirt with the blade on it).
   const J = rig.joints, tools = mounts.map((m) => [m.tool ?? m.node].flat().filter((n) => J[n])), under = (o, j) => { for (; o; o = o.parent) if (o === j) return true; return false; };
   const others = Object.keys(J).filter((n) => !tools.flat().some((t) => under(J[n], J[t]))), at = (n) => { const e = J[n].matrixWorld.elements; return [e[12], e[13], e[14], hypot(e[0], e[1], e[2])]; }, far = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const seenBy = (n, p) => { const e = J[n].matrixWorld.elements, s = e[0] ** 2 + e[1] ** 2 + e[2] ** 2 || 1; return [0, 4, 8].map((k) => ((p[0] - e[12]) * e[k] + (p[1] - e[13]) * e[k + 1] + (p[2] - e[14]) * e[k + 2]) / s); }; // in units of that joint
   const act = (s) => { acting.pose({ time: s, phase: 'act', p: s / long, move: 0, flash: 0, mode: '', extra: { from: 0.6, act: 'disarmed' }, ...state }); rig.root.updateMatrixWorld(true); }; act(0);
   const seen = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
-  const watch = tools.map((l) => l.map((t) => { const p = at(t); return { t, size: p[3], near: others.map((n) => ({ n, d: J[t].parent === J[n] ? 0 : far(p, at(n)) })).sort((a, b) => a.d - b.d).slice(0, 5).map(({ n }) => ({ n, was: seenBy(n, p) })), calm: 0, off: Infinity }; }));
-  for (let s = 0; s <= min(span, long); s += 1 / 30) { act(s); for (const w of watch.flat()) { if (w.off < Infinity) continue; const p = at(w.t), moved = min(...w.near.map(({ n, was }) => far(seenBy(n, p), was))); if (moved < 0.12) w.calm = s; if (moved > 0.6 || p[3] < w.size * 0.1 || !seen(J[w.t])) w.off = max(0, w.calm - 1 / 30); } }
+  const watch = tools.map((l) => l.map((t) => { const p = at(t); return { t, size: p[3], near: others.map((n) => ({ n, d: J[t].parent === J[n] ? 0 : far(p, at(n)) })).sort((a, b) => a.d - b.d).slice(0, 8).map(({ n, d }) => ({ n, d, was: seenBy(n, p) })), calm: 0, calm2: 0, off: Infinity, later: Infinity }; }));
+  const first = Object.fromEntries(others.map((n) => [n, at(n)])), heart = core && first[core.node] ? core.node : null, from = heart ? first[heart] : null, unit = from?.[3] || 1, strays = new Set(); if (heart) for (const w of watch.flat()) if (!w.near.some(({ n }) => n === heart)) w.near.push({ n: heart, was: seenBy(heart, at(w.t)) });
+  const local = heart && Object.fromEntries(others.map((n) => [n, seenBy(heart, first[n])]));
+  for (let s = 0; s <= long; s += 1 / 30) { if (s > span && !watch.flat().some((w) => w.off === Infinity && w.later < Infinity)) break; act(s); strays.clear(); if (heart) { const gone = far(at(heart), from) / unit; for (const n of others) { if (n === heart) continue; const p = at(n), left = far(seenBy(heart, p), local[n]); if (left > 3.5 || (left > 1 && gone > 0.6 && far(p, first[n]) / unit < gone * 0.25)) strays.add(n); } }
+    for (const w of watch.flat()) {
+      if (w.off < Infinity) continue; const p = at(w.t), ways = w.near.map(({ n, was }) => far(seenBy(n, p), was)), moved = min(...ways.slice(0, 5)), alone = min(...ways.filter((_, i) => !strays.has(w.near[i].n)));
+      if (moved < 0.12) w.calm = s; if (moved > 0.6 || p[3] < w.size * 0.1 || !seen(J[w.t])) w.off = max(0, w.calm - 1 / 30); if (alone < 0.12) w.calm2 = s; if (alone > 0.6 && w.later === Infinity) w.later = max(0, w.calm2 - 1 / 30);
+    } }
+  // Only where nothing leaves ALL his neighbours: then those that went with it, or stayed behind with it, are left out.
+  for (const w of watch.flat()) { if (w.off === Infinity) w.off = w.later; if (w.off > span) w.off = Infinity; }
   acting.pose({ time: long, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', extra: {}, ...state }); rig.root.updateMatrixWorld(true); return Object.assign(watch.map((l) => min(Infinity, ...l.map((w) => w.off))), { by: Object.fromEntries(watch.flat().map((w) => [w.t, w.off])) });
 }
 

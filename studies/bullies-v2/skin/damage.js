@@ -4,7 +4,8 @@
 //   r how deep     g scratches     b how far inside a chip: from .5 the pale primer, from .58 bare iron     a how far inside a tear: from .62 you look through
 // `soot` of a blow is the length of its tears here, 0 = none. A tear stays on the flat face it began on.
 import * as T from 'three';
-export function makeTears(renderer, toys, joints, size = 1024) {
+// `lean`: the picture is made by the first blow, and given back by clear(). Who was never hit costs nothing.
+export function makeTears(renderer, toys, joints, size = 1024, lean = false) {
   const rt = new T.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, type: T.HalfFloatType }), scene = new T.Scene(), cam = new T.Camera(),
     stamp = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
       uniforms: { at: { value: new T.Vector3() }, along: { value: new T.Vector3(1, 0, 0) }, r: { value: 0.2 }, power: { value: new T.Vector4() }, seed: { value: 0 } },
@@ -28,7 +29,7 @@ export function makeTears(renderer, toys, joints, size = 1024) {
           gl_FragColor=vec4(dent*power.x,scrape*power.y,min(chip,1.),clamp(tear,0.,1.));}` }),
     meshes = toys.map((g) => { const m = new T.Mesh(g, stamp); m.frustumCulled = false; scene.add(m); return m; }), c = new T.Color();
   const run = (f) => { const o = renderer.getRenderTarget(), a = renderer.autoClear, s = renderer.shadowMap.autoUpdate, t = renderer.toneMapping; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); f(); renderer.setRenderTarget(o); Object.assign(renderer, { autoClear: a, toneMapping: t }); renderer.shadowMap.autoUpdate = s; };
-  const clear = () => run(() => { renderer.getClearColor(c); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(c, a); }); clear();
+  const clear = () => lean ? rt.dispose() : run(() => { renderer.getClearColor(c); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(c, a); }); clear();
   return { texture: rt.texture, clear, hits: 0, tears: true,
     hit(which, at, { r = 0.36, dent = 1, scrape = 0.8, chip = 1, soot = 0, along } = {}) {
       const u = stamp.uniforms; u.at.value.copy(at); along ? u.along.value.copy(along).normalize() : u.along.value.randomDirection(); u.r.value = r; u.power.value.set(dent, scrape, chip, soot); u.seed.value = Math.random() * 90;
