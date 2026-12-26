@@ -9,7 +9,7 @@ import { ANKLE, BAR, HIP, HIPS, LEGS, MOUTH, NECK, POD, RACK, REACH, SIZE, STAND
 import { euler, extend, hulls, lowest, matrixOf, place, way } from '../../kit/first.js';
 const { PI, abs, cos, exp, max, min, sin } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const T_OFF = 7.8, act = (what, time) => [['act', time, { extra: { act: what } }]];
-export const CARD = { name: 'Walker', line: 'Four boots, four rockets, and never once a look at what he steps on.', weapon: 'He stamps his four boots down one after the other, and every stamp loads a rocket.', tool: 'Hit the axles of his racks. With one rack he is lopsided; the first shot from it turns him round and throws the other one off.', helps: 'He stands very still for once. Where the racks hung there are two swings.', size: [2.1, 4.6, 16], giant: true };
+export const CARD = { name: 'Salvo Walker', line: 'Four boots, four rockets, and never once a look at what he steps on.', weapon: 'He stamps his four boots down one after the other, and every stamp loads a rocket.', tool: 'Hit the axles of his racks. With one rack he is lopsided; the first shot from it turns him round and throws the other one off.', helps: 'He stands very still for once. Where the racks hung there are two swings.', size: [2.1, 4.6, 16], giant: true };
 export const REEL = { ...OLD.walker, 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Helps': act('helps', 4) };
 const FALL = 0.76, N = ['R', 'L'], LIE = [V(-5.1, 0, 1.3), V(5.1, 0, 0.7)], X = V(1, 0, 0);
 

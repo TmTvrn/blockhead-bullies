@@ -94,7 +94,7 @@ export function makeActing(me) {
   }
   // Later: round the slime with a row of little ones behind him. A hop, dead square; he looks back over his shoulder, waits, and nods.
   function helps(t, p, F) {
-    const s = p * 4, i = min(3, floor(s)), u = s - i, w = hop(u / 0.5, 0.75), wait = span(u, 0.55, 0.93, 0.07), X = [0, 0, 1, 1, 0], Z = [0, 1, 1, 0, 0], c = 2.2; P.gx = c * (mix(X[i], X[i + 1], w) - 0.5); P.gz = c * (mix(Z[i], Z[i + 1], w) - 0.5); P.fy = H * (i - 1 + w); P.by = -1.1 * wait; const nod = beat(u, 0.76, 0.82, 0.84, 0.92); P.bx += 0.05 * wait + 0.2 * nod; P.L -= 0.15 * wait; crest((n, k) => k + 0.3 * nod); F.mood = wait > 0.4 ? (nod > 0.3 ? 'chuckle' : 'sleepy') : 'idle'; F.look = -0.6 * wait; F.brow = 0.9;
+    const s = clamp01(p) * 4, i = min(3, floor(s)), u = s - i, w = hop(u / 0.5, 0.75), wait = span(u, 0.55, 0.93, 0.07), X = [0, 0, 1, 1, 0], Z = [0, 1, 1, 0, 0], c = 2.2; P.gx = c * (mix(X[i], X[i + 1], w) - 0.5); P.gz = c * (mix(Z[i], Z[i + 1], w) - 0.5); P.fy = H * (i - 1 + w); P.by = -1.1 * wait; const nod = beat(u, 0.76, 0.82, 0.84, 0.92); P.bx += 0.05 * wait + 0.2 * nod; P.L -= 0.15 * wait; crest((n, k) => k + 0.3 * nod); F.mood = wait > 0.4 ? (nod > 0.3 ? 'chuckle' : 'sleepy') : 'idle'; F.look = -0.6 * wait; F.brow = 0.9;
   }
   function die(t, p, F) {
     const q = min(p, BURST), jerk = [0.08, 0.17, 0.26].reduce((s, a) => s + (q > a ? exp(-(q - a) * 26) * sin((q - a) * 70) : 0), 0), w = ease(q / BURST); P.burst = p > BURST ? (p - BURST) * 2.1 : -1; P.L += -0.6 * abs(jerk) + 0.9 * w ** 3; P.pz = 0.16 * jerk; P.bz = -0.2 * jerk; crest((i, c) => c + 0.7 * jerk * (i % 2 ? 1 : -1)); P.shake = w * w; F.mood = p < 0.08 ? 'stun' : p < BURST ? 'shock' : 'ko'; F.brow = 1; F.glow = p > BURST ? 0 : w;
