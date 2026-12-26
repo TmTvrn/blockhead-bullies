@@ -34,7 +34,7 @@ export function makeActing(me) {
   // An arm: el up and fw forward (radians from straight out), long, and how much further the wrist bends the same two ways.
   const aim = (d, el, fw, out) => out.set(d * cos(el) * cos(fw), sin(el), cos(el) * sin(fw));
   function arm(i, { el = 0, fw = 0, long = ARM.rest, bel = 0, bfw = 0 }) {
-    const d = sides[i], D = d3.set(d, 0, 0); aim(d, el, fw, w); const lift = acos(min(1, w.dot(D))), si = sin(lift), co = cos(lift); let near = max(SLEEVE.near, (SLEEVE.rim + SLEEVE.r0 * si) / co, (SLEEVE.rim + SLEEVE.r * si) / co - SLEEVE.slope); near = min(near, 0.52); const l = max(ARM.min, near + SLEEVE.long + 0.12, min(ARM.max, long)); near = min(near + max(0, min(0.25, (l - near - SLEEVE.long - 0.16) * 0.5)), 0.52); // bent further than he should, the barrel stays on its stem
+    const d = sides[i], D = d3.set(d, 0, 0); aim(d, el, fw, w); const lift = acos(max(-1, min(1, w.dot(D)))), si = sin(lift), co = cos(lift); let near = max(SLEEVE.near, (SLEEVE.rim + SLEEVE.r0 * si) / co, (SLEEVE.rim + SLEEVE.r * si) / co - SLEEVE.slope); near = min(near, 0.52); const l = max(ARM.min, near + SLEEVE.long + 0.12, min(ARM.max, long)); near = min(near + max(0, min(0.25, (l - near - SLEEVE.long - 0.16) * 0.5)), 0.52); // bent further than he should, the barrel stays on its stem
     J['shoulder' + N[i]].quaternion.setFromUnitVectors(D, w); J['rod' + N[i]].position.set(d * l, 0, 0); J['sleeve' + N[i]].position.set(d * near, 0, 0); aim(d, el + bel, fw + bfw, a); J['wrist' + N[i]].quaternion.copy(J['shoulder' + N[i]].quaternion).invert().multiply(q.setFromUnitVectors(D, a));
   }
   const onAxle = (i, turn, off = 0) => { const b = J['blade' + N[i]]; b.position.set(sides[i] * (ARM.out + off), 0, 0); b.rotation.set(turn, 0, 0); };

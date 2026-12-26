@@ -80,7 +80,7 @@ function play() {
     fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}canvas{display:block}</style><body><script>${outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
     b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: CELL, height: CELL } }), errors = [];
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text()) && errors.push(m.text().slice(0, 200)));
-    if (process.env.TRY) await p.addInitScript(`window.TRY = ${JSON.stringify(JSON.parse(process.env.TRY))}`); await p.goto(`file://${page}?still${process.env.ROUGH ? '&rough' : ''}&size=${process.env.SIZE ?? 1024}`); await p.waitForSelector('body.ready', { timeout: 100000, state: 'attached' });
+    if (process.env.TRY) await p.addInitScript(`window.TRY = ${JSON.stringify(JSON.parse(process.env.TRY))}`); await p.goto(`file://${page}?still${process.env.ROUGH ? '&rough' : ''}&size=${process.env.SIZE ?? 1024}`, { timeout: 100000 }); await p.waitForSelector('body.ready', { timeout: 100000, state: 'attached' });
     const { cells, ...r } = await p.evaluate(`(${play})()`); r.errors = [...new Set(errors)]; cells.forEach((x, i) => fs.writeFileSync(path.join(tmp, `${i}.png`), Buffer.from(x.url.split(',')[1], 'base64')));
     fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out.replace(/\.\w+$/, '.json'), JSON.stringify(r, null, 1));
     execFileSync('python3', ['-c', `

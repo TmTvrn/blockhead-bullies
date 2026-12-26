@@ -61,6 +61,8 @@ Every bully plays: main attack · second attack or trick · Walk (or roll, crawl
 Stills do not show these. Film every clip with `film.cjs` and step through it before you report.
 - **A hold is right, a freeze is not.** In Surrender and other holds he shivers in short bouts (9 to 11 per second, 1 to 1.5 degrees, the hiding part .04 s later), holds his breath between them, and loose parts rattle along.
 - **No picture lasts longer than .25 s without something loose moving,** and a wind-up grows until it goes off. Look first where he should be hit or feared: dizzy, full wind-up, just before the burst.
+  - Find them: `node studies/crew/still.mjs <name...|all> [table.md]` lists every span over .25 s in which nothing on him moves (`*` = only the face changes); the last full run is `reviews/still.md`. Run it with `check.mjs` before you report.
+  - A span over .5 s needs a reason (he judges, he holds his breath), and then something small still lives in it: a rattle, a drip, a peek. Best is one small joke of his trade, never sway to fill time.
 - **Work needs contact:** the hand is on the thing, and the thing answers within .05 s.
 - **Hold the joke.** The picture that explains the gag (full reach, "oh no", stuck) stays .16 to .3 s before the next thing starts.
 - **Cause before result.** Flash, then smoke, lava or ball within .05 s; the lid opens before anything comes out; nothing passes through a closed wall.
