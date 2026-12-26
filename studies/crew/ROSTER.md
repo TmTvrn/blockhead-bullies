@@ -14,9 +14,9 @@ boxer, punchy, cobra, siphon, slinger, dredger, squeezer, piledriver, guzzler, g
 | `clawpod` | [cage-copter](concepts/clawpod.jpg) | hanging cage of eight jointed fingers under a red dome with two rotors | collector with clammy hands. Drops, closes, counts fingers. Catches his own rotor's wind |
 | `roller` | [sponge-roller](concepts/roller.jpg) | steam roller with a sponge drum, BLUE wheels | pedantic painter who wants everything flat and green. Drum soaks, swells, squeezes. Rolls over his own fresh paint and slips |
 | `bubbler` | [bubble-bully](concepts/bubbler.jpg) | slime bubble blown from the head | holds his breath for a living. Bubble grows, wobbles, floats off, bursts on him. Give him real legs, not a pipe |
-| `quakehammer` | [magma-mole](concepts/quakehammer.jpg) | the head IS a hammer on a big rear hinge arm | headstrong. Winds his own body over backwards, hits, rings like a bell for two seconds |
-| `steamjaw` | [amber-ambush](concepts/steamjaw.jpg) | huge hinged jaw, steam piston, feet | always chewing on something. Bites, steam builds, cannot open again |
-| `cindertop` | [shock-reel](concepts/cindertop.jpg) | spinning top with three curved blades | dancer; precesses like a real top, wobbles, topples with style. Face stays still in a bearing ring |
+| `quakehammer` | [quake-hammer](concepts/quakehammer.jpg) | the head IS a hammer on a big rear hinge arm | headstrong. Winds his own body over backwards, hits, rings like a bell for two seconds |
+| `steamjaw` | [steam-clamp](concepts/steamjaw.jpg) | huge hinged jaw, steam piston, feet | always chewing on something. Bites, steam builds, cannot open again |
+| `cindertop` | [cinder-top](concepts/cindertop.jpg) | spinning top with three curved blades | dancer; precesses like a real top, wobbles, topples with style. Face stays still in a bearing ring |
 | `gravitydrop` | [gravity-drop](concepts/gravitydrop.jpg) | gantry on four legs, two buckets of crystals on one real chain over sprockets | two buckets who never agree: one down means the other up. Give legs that walk |
 | `thunderloop` | [thunder-loop](concepts/thunderloop.jpg) | a hoop that rolls round a face that stays upright | obsessed with his own spin; hub geared to the ring. Rolls, tilts, spins flat like a coin and rings down |
 | `sweeper` | [spike-sweep](concepts/sweeper.jpg) | two long spiked rollers turning from a middle body | a tidy bully. Arms sweep the floor like a clock; jump over them. Sweeps his own feet away |
