@@ -66,13 +66,13 @@ const moulded = () => { const m = rubberSkin('#1542b4'); m.flatShading = true; m
 // His slime in the thick: the kit's goo with a calm surface, or small drops look like scales.
 export const slimeSkin = (glow) => { const m = goo({ color: '#4fd010', glow }), old = m.onBeforeCompile; m.onBeforeCompile = (s) => { old(s); s.fragmentShader = s.fragmentShader.replace('gHigh=a;', 'gHigh=a*.12;'); }; m.customProgramCacheKey = () => 'bubbler-slime'; return m; };
 export class Bellows extends Round {
-  constructor() { super(16, 8, moulded()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.C = Array.from({ length: 8 }, (_, j) => [sin(((j + 0.5) * PI) / 4) * 1.06, cos(((j + 0.5) * PI) / 4) * 1.06, 0]); this.set(0.62, 0.7, 0.2); }
-  // Three folds between flange and cap, each with a flat back and a flat bottom. The more he is pumped up, the wider they open.
+  constructor() { super(12, 8, moulded()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.C = Array.from({ length: 8 }, (_, j) => [sin(((j + 0.5) * PI) / 4) * 1.06, cos(((j + 0.5) * PI) / 4) * 1.06, 0]); this.set(0.62, 0.7, 0.2); }
+  // Two thick soft folds between flange and cap. At rest they lie flat on the hood; the more he is pumped up, the wider they open.
   set(long, wide, fold) {
     const { P, C, cols, rows } = this;
     for (let i = 0; i <= rows; i++) {
-      const step = max(0, min(14, i - 1)), f = floor(step / 5), q = step - f * 5;
-      const x = (f + [0.10, 0.34, 0.66, 0.90, 1.0][q]) / 3, X = i === 0 ? 0 : i === rows ? 1 : min(1, x), high = i === 0 || i === rows ? 0 : [0, 1, 1, 0, 0][q], bulge = max(0, sin(PI * X)) ** 0.42, r = 0.50 - 0.05 * X + (wide - 0.47) * bulge + fold * (high - 0.55) * min(1, min(X, 1 - X) * 9);
+      const step = max(0, min(10, i - 1)), f = floor(step / 5), q = step - f * 5;
+      const x = (f + [0.07, 0.27, 0.73, 0.93, 1.0][q]) / 2, X = i === 0 ? 0 : i === rows ? 1 : min(1, x), high = i === 0 || i === rows ? 0 : [0, 1, 1, 0, 0][q], bulge = max(0, sin(PI * X)) ** 0.42, r = 0.50 - 0.05 * X + (wide - 0.47) * bulge + fold * (high - 0.55) * min(1, min(X, 1 - X) * 9);
       for (let j = 0; j < cols; j++) { const o = (i * cols + j) * 3; P[o] = C[j][0] * r; P[o + 1] = X * long; P[o + 2] = C[j][1] * r; }
     }
     this.smooth();

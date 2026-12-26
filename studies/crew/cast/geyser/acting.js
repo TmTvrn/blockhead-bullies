@@ -7,6 +7,7 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { ANKLE, AXLE, BED, CRANK, FEET, FLOOR, LINK, PIN, PIVOT, ROD, SOCKET, TAIL, WHEEL } from './model.js';
 import { V, mix, spring, run, flight, slide, inAll, putInAll, pieces } from './tools.js';
+import { weld } from '../../kit/weld.js';
 const { floor, hypot, atan2, sqrt, round } = Math, TAU = 2 * PI, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
 const GAIT = 0.5, SPEED = 1.9, UP = PI / 2, DOWN = -PI / 2, SUNK = 0.72, OFF = 2.75; // OFF: when the wheel leaves him in 'disarmed'
 
@@ -26,6 +27,7 @@ export function solve(th) {
 }
 
 export function makeActing(me) {
+  weld(me);
   me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { jet: 0, toot: 0, leak: 0, dizzy: 0 }), KEEP = ['t', 'calm', 'p', 'th', 'burst', 'vt', 'wt', 'beta', 'chums', 'roll'];
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, th: 0, beta: 0, nod: 0, turn: 0, tip: 0, swell: 1, dense: 0.35, heat: 0, sag: 0, wob: 0, lid: 0, shake: 0, hang: 0, tuck: 0, roll: 0, jet: 0, toot: 0, leak: 0, dizzy: 0, spread: 0,
     x0: 0, y0: 0, z0: 0, a0: 0, x1: 0, y1: 0, z1: 0, a1: 0, x2: 0, y2: 0, z2: 0, a2: 0, x3: 0, y3: 0, z3: 0, a3: 0, h0: 0, h1: 0, h2: 0, h3: 0, vt: -1, wt: -1, burst: -1, chums: 0 });

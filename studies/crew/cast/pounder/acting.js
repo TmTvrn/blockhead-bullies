@@ -3,13 +3,13 @@
 // tick() only adds springs and asks for effects. All places in his own units, `all` space: soles on y 0, front +z, his left +x.
 import * as T from 'three';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
-import { HIP, THIGH, SHIN, ANKLE, WAIST, NECK, BIG, SMALL, UPPER as UPPER0, SLEEVE, FIST as FIST0, K, THIN, OUT, PINION, GRIP, CRANK, THUMB, PEG } from './model.js';
+import { HIP, THIGH, SHIN, ANKLE, WAIST, NECK, BIG, SMALL, UPPER as UPPER0, SLEEVE, FIST as FIST0, K, HEAD, THIN, OUT, PINION, GRIP, CRANK, THUMB, PEG } from './model.js';
 const { sin, cos, abs, max, min, exp, floor, sqrt, PI, hypot } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), UP = V(0, 1, 0);
-export const CARD = { name: 'Pounder', line: 'So proud of his big arm that the little one has to do all the work.', weapon: 'Cranks up his piston fist, hauls it overhead and lets it fall: rings run out over the floor', tool: 'After the slam the fist sticks in the floor. Punch the brass latch at the elbow and the arm comes off; then the padded glove of the little one', helps: 'Builds steps for small neighbours: the little hand holds the peg, the big dented fist taps it in very, very gently', size: [1.9, 3.0, 10.5] };
+export const CARD = { name: 'Pounder', line: 'So proud of his big arm that the little one has to do all the work.', weapon: 'Cranks up his piston fist, hauls it overhead and lets it fall: rings run out over the floor', tool: 'After the slam the fist sticks in the floor. Punch the brass latch at the elbow and the arm comes off; then the padded glove of the little one', helps: 'Builds steps for small neighbours: the little hand holds the step still, the big dented fist taps it in very, very gently', size: [1.9, 3.0, 10.5] };
 export const SOLES = ['footL', 'footR'];
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
-  'Meteor!': [['notice', 0.5], ['wind', 4.1], ['strike', 0.5], ['recover', 5.9]],
+  'Meteor!': [['notice', 0.5], ['wind', 4.6], ['strike', 0.5], ['recover', 5.9]],
   'Long shot!': [['notice', 0.4, { mode: 'shot' }], ['wind', 1.9, { mode: 'shot' }], ['strike', 0.42, { mode: 'shot' }], ['recover', 2.6, { mode: 'shot' }]],
   'Walk': [['idle', 2.4, { move: 1 }]], 'Fidget': [['idle', 10, { calm: true }]],
   'Laugh': [['laugh', 3]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.8]], 'Punched': [['ouch', 0.55, { hit: 1 }]], 'Dizzy': [['stun', 2.6, { hit: 1 }]],
@@ -20,13 +20,14 @@ const TIME = {}; for (const c of Object.values(REEL)) for (const [k, s, o] of c)
 
 // ---- one pose
 export const BASE = {
-  bx: 0.12, by: 1.68, bz: -0.72, brx: 0.12, bry: 0, brz: 0, crx: 0.26, cry: 0, crz: 0, ch: 0,          // pelvis, chest on it, ch = how far the barrel sinks
+  bx: 0.12, by: 1.84, bz: -0.72, brx: 0.12, bry: 0, brz: 0, crx: 0.26, cry: 0, crz: 0, ch: 0,          // pelvis, chest on it, ch = how far the barrel sinks
   hx: 0.02, hy: 0, hz: 0,                                                                                 // where the face points (not on top of the chest's own)
   x0: 1.02, y0: 0, z0: -0.62, p0: 0, w0: 0.3, r0: 0, x1: -0.92, y1: 0, z1: -0.86, p1: 0, w1: -0.26, r1: 0, // 0 = left foot
-  aw: 1, wx: -2.62, wy: 0, wz: 1.2, kx: -2.7, ky: 1, kz: 2, nx: -0.5, ny: 0, nz: 0.9, e: OUT[0],        // big wrist in the world (over the floor by a fist) or on the chest; hinge line; piston
+  aw: 1, wx: -3.15, wy: 0, wz: 0.85, kx: -2.7, ky: 1, kz: 2, nx: -0.25, ny: 0, nz: 1, e: OUT[0],        // big wrist in the world (over the floor by a fist) or on the chest; hinge line; piston
   fl: 1, fy: 0.12, fd: 0, fp: 0, ft: 0, fr: 0, c0: 1, c1: 1, c2: 1, c3: 1, th: 0,                                // fist level with the floor, turned; fingers shut; thumb up
   sx: 1.85, sy: 0.2, sz: 0.62, mx: -0.55, my: 0, mz: -0.85, gp: 0.2, gy: 0, gr: 0, gc: 0.9,             // little palm on the chest; hinge line; hand turned; mitt shut
   su: 0, ux: 0, uy: 0, uz: 0, so: 0, ox: -1.1, oy: 1.4, oz: 0, sf: 0, qx: 0, qy: 1.6, qz: 0, sk: 0, hs: 0, px: 0, py: 0, pz: 1.2, // ... in the world, on the forearm, on the fist, on the crank, on his own face
+  tx: 0, ty: 0, tz: 0, sad: 0,                                                                           // the head pulled in behind something; the mouth turned down
   mood: 'idle', look: 0, up: 0, brow: 0, glow: 0, shake: 0, dizzy: 0,
   d: 0, dx: -2.6, dy: 0, dz: 1, da: 0, db: 0, dc: 0, vx: -0.35, vy: -1, vz: 0.1,                          // d: the forearm is off and lies there (da.. turned); v: where the stump points
   g: 0, lx: 0, ly: 0, lz: 0, la: 0, lb: 0, lc: 0, dg: 0, bench: 0, peg: 0, br: -1, spin: 0, sp: 0,        // g: the glove is off; bench; how deep the peg is; seconds since the burst
@@ -38,10 +39,12 @@ function track(...keys) { let was = { ...BASE }; return keys.map(([t, o, e = 'io
 const planted = (a, b, i) => a['y' + i] < 0.01 && b['y' + i] < 0.01;
 function play(l, t) {
   let i = 0; while (i < l.length - 1 && t >= l[i + 1].t) i++; const A = l[i], B = l[Math.min(i + 1, l.length - 1)]; if (A === B) return { ...A.p };
-  const u = clamp01((t - A.t) / (B.t - A.t)), k = B.e(u), a = A.p, b = B.p, P = { ...a, mood: b.mood }; for (const n of NUM) P[n] = STEPPED.has(n) ? a[n] : mix(a[n], b[n], k);
+  const u = clamp01((t - A.t) / (B.t - A.t)), k = B.e(u), a = A.p, b = B.p, P = { ...a, mood: b.mood }; for (const n of NUM) P[n] = STEPPED.has(n) ? a[n] : mix(a[n], b[n], k); P.sad = b.sad;
   // Whoever has to be somewhere else picks up his foot, one after the other; the same for the fist.
   const far = [0, 1].map((f) => (planted(a, b, f) ? hypot(b['x' + f] - a['x' + f], b['z' + f] - a['z' + f]) + 0.4 * abs(b['w' + f] - a['w' + f]) : 0)), both = far[0] > 0.02 && far[1] > 0.02 && B.flag !== 'jump';
   for (const f of [0, 1]) if (far[f] > 0.02) { const s = both ? clamp01(u * 2.1 - f * 1.05) : clamp01(u * 1.15 - 0.08), g = ease(s); for (const n of ['x', 'z', 'w']) P[n + f] = mix(a[n + f], b[n + f], g); P['y' + f] = (0.12 + min(0.4, far[f] * 0.25)) * sin(PI * s); P['p' + f] = 0.25 * sin(2 * PI * s); }
+  // Taking off or landing on the way somewhere: up at once, down at the last moment, so that no sole scrapes.
+  for (const f of [0, 1]) if ((a['y' + f] < 0.01) !== (b['y' + f] < 0.01) && hypot(b['x' + f] - a['x' + f], b['z' + f] - a['z' + f]) > 0.04) P['y' + f] += 0.12 * min(1, u * 20, (1 - u) * 20);
   if (a.aw > 0.99 && b.aw > 0.99 && a.fl > 0.99 && b.fl > 0.99 && abs(a.wy) < 0.01 && abs(b.wy) < 0.01) { const m = hypot(b.wx - a.wx, b.wz - a.wz); if (m > 0.02) P.wy = min(0.7, m * 0.3) * sin(PI * k); }
   return P;
 }
@@ -50,94 +53,98 @@ const hit = (t, at, fall) => (t < at ? 0 : exp(-(t - at) / fall));
 
 // ---- the clips
 const ONHIP = { sx: BASE.sx, sy: BASE.sy, sz: BASE.sz, mx: BASE.mx, mz: BASE.mz, my: 0, gp: 0.2, gy: 0, gr: 0, su: 0, so: 0, sf: 0, sk: 0, hs: 0, gc: 0.9 };
-const FLEX = { aw: 0, kx: -3.35, ky: 3.5, kz: 0.75, nx: 0, ny: 0, nz: -1, fl: 0, ft: 1.35 };
-const AIM = { aw: 0, kx: -2.6, ky: 0.85, kz: 2.75, nx: -1, ny: 0, nz: -0.1, fl: 0, ft: 0.3 };
+const FLEX = { aw: 0, kx: -4.1, ky: 3.3, kz: 0.75, nx: 0, ny: 0, nz: -1, fl: 0, ft: 1.35 };
+const AIM = { aw: 0, kx: -3.0, ky: 0.15, kz: 2.7, nx: -1, ny: 0, nz: -0.1, fl: 0, ft: 0.3 };
+const HIDE = { by: 0.7, bz: -0.9, brx: -0.05, bry: 0.5, crx: 0.3, cry: 1.05, crz: 0.55, x0: 0.62, z0: 0.8, w0: 0.12, x1: -0.62, z1: 0.8, w1: -0.12, tx: -1.2, ty: -0.1, tz: -0.5, hx: 0.8, hy: 0.3, hz: 0.05, hs: 1, px: 0.45, py: 1.95, pz: 0.55, gp: 0.9, dg: 0.3, mx: 0.3, my: 0, mz: -1, vx: 1, vy: -0.2, vz: 0, shake: 1, mood: 'shock', sad: 0, brow: 1, look: 0, up: 0 };
+const PEEK = { ty: 0.75, tx: -1.0, hx: 0.12, hz: 0.12, crz: 0.4, shake: 0.12, look: 0.6, up: 0 };
+const TOP = 1.25; // of the peg before the first tap
+const FX = -1.8; // where the meteor comes down
 const C = {
   notice: track([0, {}], [0.16, { by: 1.45, crx: 0.42, hx: -0.12, mood: 'shock', brow: 0.6, sx: 2.2, sy: 0.7, sz: 1.2 }, 'out'], [0.36, { by: 1.95, crx: -0.06, brx: 0.02, hx: -0.05, mood: 'smug', brow: -0.4, sx: 1.5, sy: 1.5, sz: 2.4, mx: -0.8, mz: -0.6 }, 'back'], [0.5, {}]),
   wind: track([0, { by: 1.95, crx: -0.06, brx: 0.02, sx: 1.5, sy: 1.5, sz: 2.4, mx: -0.8, mz: -0.6, mood: 'smug' }],
     // Look at it! The biggest arm in the world; the little one presents it.
     [0.22, { by: 1.5, bx: 0.3, brz: -0.05, crz: -0.12, crx: 0.25, mood: 'grit' }], [0.55, { ...FLEX, by: 1.9, bx: 0.28, brz: 0.05, crz: 0.06, crx: -0.1, cry: 0.18, hy: -0.35, hz: 0.12, look: -0.8, up: 0.5, mood: 'manic', sx: 0.75, sy: 1.0, sz: 2.35, gp: -0.6, gc: 0.1, mx: -0.6, my: 0.5, mz: -0.6 }, 'back'],
-    [0.95, { ft: 1.75, kx: -3.2, ky: 3.6, crz: 0.1, hz: 0.2, mood: 'manic' }], [1.2, { ft: 1.1, hy: 0.15, hz: -0.05, look: 0, up: 0, mood: 'smug' }],
+    [0.95, { ft: 1.75, kx: -3.95, ky: 3.45, crz: 0.1, hz: 0.2, mood: 'manic' }], [1.2, { ft: 1.1, hy: 0.15, hz: -0.05, look: 0, up: 0, mood: 'smug' }],
     // The little hand cranks, the forearm grows in clicks.
-    [1.55, { ...AIM, by: 1.6, bx: 0.15, brz: 0.04, crz: 0.1, crx: 0.12, brx: 0.02, cry: -0.25, hy: -0.2, hx: 0.05, hz: 0.12, look: -0.8, up: -0.2, sk: 1, gp: 0.3, gc: 1, mx: -0.37, my: -0.65, mz: -0.56, mood: 'grit', brow: -0.5 }],
-    ...[0, 1, 2, 3].flatMap((i) => [[1.72 + i * 0.25, { e: 0.16 + 0.26 * i, by: 1.55, crz: 0.16 }], [1.82 + i * 0.25, { e: 0.42 + 0.26 * i, by: 1.7, crz: 0.04, kx: -2.65 - 0.1 * i, ky: 0.95 + 0.14 * i, kz: 2.9 + 0.23 * i, hx: 0.02 - 0.04 * i, glow: 0.12 * (i + 1), mood: i < 3 ? 'grit' : 'manic' }, 'back']]),
+    [1.55, { ...AIM, by: 1.85, bx: 0.15, brz: 0.04, crz: 0.1, crx: 0.12, brx: 0.02, cry: -0.25, hy: -0.12, hx: 0.0, hz: 0.12, look: -0.8, up: -0.2, sk: 1, gp: 0.3, gc: 1, mx: -0.37, my: -0.4, mz: -0.9, mood: 'grit', brow: -0.5 }],
+    ...[0, 1, 2, 3].flatMap((i) => [[1.72 + i * 0.25, { e: 0.16 + 0.26 * i, by: 1.78, crz: 0.16 }], [1.82 + i * 0.25, { e: 0.42 + 0.26 * i, by: 1.95, crz: 0.04, kx: -3.05 - 0.05 * i, ky: 0.15 + 0.08 * i, kz: 2.75 + 0.22 * i, hx: 0.02 - 0.04 * i, glow: 0.12 * (i + 1), mood: i < 3 ? 'grit' : 'manic' }, 'back']]),
     // Down for the load, up with it, and it wants to go on: over backwards.
-    [2.92, { sk: 0, su: 0, sx: 0.4, sy: 0.6, sz: 2.3, by: 1.22, crx: 0.42, aw: 1, wx: -2.0, wy: 0.35, wz: 2.2, hy: 0, hx: 0.05, look: 0, up: 0.6, mood: 'angry', gc: 0.9 }], [3.28, { by: 1.92, bx: 0, crx: -0.12, brx: -0.08, cry: 0, wx: -1.0, wy: 5.4, wz: 0.4, nx: -1, ny: 0, nz: 0.1, hx: -0.22, up: 0.7, mood: 'bellow', sx: 1.9, sy: 3.4, sz: 1.4, x0: 0.75, w0: 0.2 }, 'back'],
-    [3.55, { bz: -0.85, brx: -0.34, crx: -0.22, brz: 0.05, wy: 4.9, wz: -2.3, wx: -1.4, hx: -0.05, look: 0, up: 0.3, mood: 'shock', brow: 1, sx: 2.6, sy: 2.3, sz: 2.2, mx: 0.2, mz: -1, x1: -0.7, y1: 1.15, z1: 1.05, p1: -0.8, shake: 0.4, gc: 0.1 }, 'out'], [4.1, { bz: -0.92, brx: -0.42, wz: -2.6, y1: 1.35, z1: 1.2, shake: 1, look: 0, p0: 0 }]),
-  strike: track([0, { bz: -0.92, by: 1.92, bx: 0, brx: -0.42, crx: -0.22, brz: 0.05, wx: -1.4, wy: 4.9, wz: -2.6, nx: -1, ny: 0, nz: 0.1, fl: 0, e: 1.2, x0: 0.75, w0: 0.2, x1: -0.7, y1: 1.35, z1: 1.2, p1: -0.8, sx: 2.6, sy: 2.3, sz: 2.2, mx: 0.2, mz: -1, mood: 'bellow', glow: 0.8, hx: -0.1, brow: -1 }],
-    [0.13, { by: 2.5, bz: -0.3, brx: 0.0, crx: 0.1, wy: 5.8, wz: 1.0, wx: -1.2, y0: 0.45, p0: 0.5, y1: 0.7, z1: -0.4, p1: 0.6, hx: 0.05 }, 'in'], [0.24, { by: 2.1, bz: 0.45, brx: 0.55, crx: 0.5, wy: -0.45, wz: 3.5, wx: -1.0, fl: 1, fy: 0, e: 0.75, y0: 0.75, z0: -0.7, p0: 0.8, y1: 0.8, z1: -0.8, p1: 0.8, hx: 0.12, sx: 2.6, sy: 2.6, sz: -0.4, mood: 'rage' }, 'in3'],
-    [0.38, { by: 1.12, bz: 0.55, ch: 0.12, y0: 0, z0: 0.2, p0: 0, x0: 1.35, y1: 0, z1: -0.1, p1: 0, x1: -0.75, e: 0.45, hx: -0.12, sx: 2.2, sy: 0.8, sz: 1.6 }, 'in'], [0.5, { by: 1.35, ch: 0 }]),
-  recover: track([0, { by: 1.35, bz: 0.55, brx: 0.55, crx: 0.5, wx: -1.0, wy: -0.45, wz: 3.5, nx: -1, nz: 0.1, fy: 0, e: 0.45, x0: 1.35, z0: 0.2, w0: 0.2, x1: -0.75, z1: -0.1, hx: -0.1, sx: 2.2, sy: 0.8, sz: 1.6, mx: -0.6, mz: -0.8, mood: 'rage', glow: 0.6 }],
-    [0.4, { by: 1.7, brx: 0.25, crx: 0.3, hx: -0.05, mood: 'smug', glow: 0, ...ONHIP }, 'back'], [0.85, { hz: 0.12 }],
+    [2.92, { sk: 0, su: 0, sx: 0.4, sy: 0.6, sz: 2.3, by: 1.3, crx: 0.42, aw: 1, wx: -2.9, wy: 0.35, wz: 2.2, hy: 0.05, hx: 0.05, look: 0, up: 0.6, mood: 'angry', gc: 0.9 }], [3.28, { by: 2.0, bx: 0, crx: -0.12, brx: -0.08, cry: 0, wx: -3.1, wy: 5.4, wz: 0.4, nx: -1, ny: 0, nz: 0.1, hx: -0.2, hy: 0.22, up: 0.7, mood: 'bellow', sx: 1.9, sy: 3.4, sz: 1.4, x0: 0.75, w0: 0.2 }, 'back'],
+    // The fist sinks behind his head, he stands on one heel and paddles, wider and wider, until he tips forward.
+    [3.55, { bz: -0.95, brx: -0.4, crx: -0.2, brz: 0.05, wy: 4.4, wz: -2.4, wx: -3.0, hx: -0.02, look: 0, up: 0.3, mood: 'shock', brow: 1, sx: 2.6, sy: 2.3, sz: 1.6, mx: 0.2, mz: -1, x1: -0.7, y1: 0.95, z1: 0.9, p1: -0.6, shake: 0.4, gc: 0.1, p0: -0.12 }, 'out'], [3.92, { bz: -1.2, brx: -0.7, crx: -0.26, wy: 3.2, wz: -3.1, y1: 1.7, z1: 1.35, p1: -1.0, p0: -0.34, hx: 0.05, shake: 0.8 }], [4.12, { brx: -0.62, bz: -1.15, y1: 1.5 }], [4.36, { brx: -0.78, wy: 2.8, bz: -1.25, y1: 1.9, p0: -0.4, shake: 1 }], [4.6, { bz: -0.75, brx: -0.34, crx: -0.15, by: 2.05, wy: 4.6, wz: -1.9, p0: 0, y1: 1.2, z1: 0.9, p1: -0.6, hx: -0.1, mood: 'manic', brow: 0 }, 'in']),
+  strike: track([0, { bz: -0.75, by: 2.05, bx: 0, brx: -0.34, crx: -0.15, brz: 0.05, wx: -3.0, wy: 4.6, wz: -1.9, nx: -1, ny: 0, nz: 0.1, fl: 0, e: 1.2, x0: 0.75, w0: 0.2, x1: -0.7, y1: 1.2, z1: 0.9, p1: -0.6, sx: 2.6, sy: 2.3, sz: 1.6, mx: 0.2, mz: -1, mood: 'bellow', glow: 0.8, hx: -0.1, hy: 0.22, brow: -1 }],
+    [0.13, { by: 2.55, bz: -0.3, brx: 0.0, crx: 0.05, wy: 5.8, wz: 1.0, wx: -2.8, y0: 0.45, p0: 0.5, y1: 0.7, z1: -0.4, p1: 0.6, hx: -0.02 }, 'in'], [0.24, { by: 2.3, bz: 0.35, brx: 0.36, crx: 0.32, cry: 0.18, wy: -0.45, wz: 3.5, wx: FX, fl: 1, fy: 0, e: 0.75, y0: 0.75, z0: -0.7, p0: 0.8, y1: 0.8, z1: -0.8, p1: 0.8, hx: -0.12, hy: 0.1, sx: 2.6, sy: 2.6, sz: -0.4, mood: 'rage' }, 'in3'],
+    [0.38, { by: 1.5, bz: 0.4, ch: 0.12, y0: 0, z0: 0.2, p0: 0, x0: 1.35, y1: 0, z1: -0.1, p1: 0, x1: -0.75, e: 0.45, hx: -0.2, sx: 2.2, sy: 0.8, sz: 1.6 }, 'in'], [0.5, { by: 1.62, ch: 0 }]),
+  recover: track([0, { by: 1.62, bz: 0.4, brx: 0.36, crx: 0.32, cry: 0.18, wx: FX, wy: -0.45, wz: 3.5, nx: -1, nz: 0.1, fy: 0, e: 0.45, x0: 1.35, z0: 0.2, w0: 0.2, x1: -0.75, z1: -0.1, hx: -0.18, hy: 0.1, sx: 2.2, sy: 0.8, sz: 1.6, mx: -0.6, mz: -0.8, mood: 'rage', glow: 0.6 }],
+    [0.4, { by: 1.8, brx: 0.22, crx: 0.25, hx: -0.05, mood: 'smug', glow: 0, ...ONHIP }, 'back'], [0.85, { hz: 0.12 }],
     // Now go. It does not come along.
-    [1.02, { by: 1.45, bz: 0.4, hz: 0 }], [1.16, { by: 1.95, bz: -0.1, brx: -0.2, crx: -0.05, mood: 'stun', e: 0.6 }, 'back'], [1.42, { hx: 0.35, hy: -0.35, look: -0.3, up: -0.8, mood: 'shock', brow: 0.8 }], [1.7, {}],
-    [1.86, { by: 1.4, bz: 0.4, brx: 0.3, crx: 0.35, cry: -0.35, so: 1, ox: -1.05, oy: 1.5, oz: 0.35, gc: 1, gp: 0.4, mood: 'grit', brow: -0.8 }], [1.99, { by: 1.8, bz: -0.25, brx: -0.25, crx: -0.1, e: 0.75 }, 'back'], [2.1, { by: 1.5, bz: 0.2, brx: 0.1, crx: 0.2 }], [2.22, { by: 1.8, bz: -0.35, brx: -0.35, crx: -0.1, e: 0.8 }, 'back'],
+    [1.02, { by: 1.5, bz: 0.4, hz: 0 }], [1.16, { by: 1.95, bz: -0.1, brx: -0.2, crx: -0.05, cry: 0, mood: 'stun', e: 0.6 }, 'back'], [1.42, { hx: 0.3, hy: -0.35, look: -0.4, up: -0.8, mood: 'shock', brow: 0.8 }], [1.7, {}],
+    [1.86, { by: 1.4, bz: 0.4, brx: 0.3, crx: 0.35, cry: -0.35, so: 1, ox: -1.05, oy: 1.2, oz: 0.35, gc: 1, gp: 0.4, mood: 'grit', brow: -0.8 }], [1.99, { by: 1.8, bz: -0.25, brx: -0.25, crx: -0.1, e: 0.75 }, 'back'], [2.1, { by: 1.5, bz: 0.2, brx: 0.1, crx: 0.2 }], [2.22, { by: 1.8, bz: -0.35, brx: -0.35, crx: -0.1, e: 0.8 }, 'back'],
     // Both feet against it. The rod comes out, click by click, and he hangs there flat in the air.
-    [2.44, { x1: -2.1, y1: 1.4, z1: 3.2, p1: -0.45, w1: -0.3, by: 2.1, bz: 1.1, bx: 0.0, brx: -0.1 }, 'in'], [2.66, { x0: 0.12, y0: 1.4, z0: 3.2, p0: -0.5, w0: 0.3, by: 2.25, bx: 0.0, bz: 1.35, brx: -0.8, crx: -0.1, cry: 0, bry: 0.08, hx: -0.4, hy: 0.12, e: 0.5, so: 0, sx: 2.9, sy: 2.4, sz: 1.2, mx: 0, mz: -1, gc: 0.2, shake: 0.3 }, 'back'],
+    [2.44, { x1: FX - 1.1, y1: 1.4, z1: 3.2, p1: -0.45, w1: -0.3, by: 2.1, bz: 1.1, bx: FX * 0.45, brx: -0.1 }, 'in'], [2.66, { x0: FX + 1.12, y0: 1.4, z0: 3.2, p0: -0.5, w0: 0.3, by: 2.25, bx: FX + 1, bz: 1.35, brx: -0.8, crx: -0.1, cry: 0, bry: 0.08, hx: -0.4, hy: 0.12, e: 0.5, so: 0, sx: 2.9, sy: 2.4, sz: 1.2, mx: 0, mz: -1, gc: 0.2, shake: 0.3 }, 'back'],
     ...[0, 1, 2].flatMap((i) => [[2.9 + i * 0.27, { e: 0.65 + 0.24 * i, shake: 0.5 + 0.3 * i }], [2.96 + i * 0.27, { e: 0.89 + 0.24 * i, brx: -0.98 - 0.15 * i, crx: -0.12 - 0.05 * i, bz: 1.15 - 0.16 * i, by: 2.2 - 0.1 * i, p0: -0.65 - 0.12 * i, p1: -0.6 - 0.12 * i, mood: i > 0 ? 'rage' : 'grit' }, 'back']]),
     [3.6, { shake: 0, mood: 'dazed', look: 0.6, hy: 0.45, up: 0.2, brow: 0.9, by: 1.9 }], [3.84, {}],
     // Pop. The rubber band.
-    [3.9, { fl: 0, wy: 0.6, wz: 2.6, mood: 'shock', y0: 0.9, y1: 0.9, p0: -1.0, p1: -1.0, bz: 0.0, by: 1.75, so: 0, su: 0, sx: 2.4, sy: 3.0, sz: 1.2, hy: 0, look: 0, e: 0.9 }, 'in'], [4.12, { by: 0.95, bz: -1.6, brx: -1.15, bry: 0.1, crx: -0.15, cry: 0, e: OUT[0], aw: 0, kx: -2.15, ky: 0.1, kz: 2.35, nx: -0.4, ny: -0.8, nz: 0.45, x0: 1.2, y0: 1.7, z0: 0.0, p0: -1.5, w0: 0.5, x1: -0.9, y1: 1.8, z1: 0.0, p1: -1.4, w1: -0.5, hx: -0.75, sx: 2.6, sy: 3.4, sz: 0.4, gc: 0, mood: 'stun' }, 'in'],
-    [4.24, { by: 0.72, ch: 0.14, kz: 1.95, y0: 1.2, z0: 0.15, y1: 1.2, z1: 0.15, hx: -0.5 }, 'out'], [4.5, { ch: 0, kz: 2.1, mood: 'dazed', dizzy: 1 }], [4.85, { hx: -0.35, hz: 0.15 }],
-    [5.2, { by: 1.0, bz: -1.35, brx: -0.35, crx: 0.1, dizzy: 0, y0: 0, z0: -0.1, p0: 0, x0: 1.1, y1: 0, z1: -0.2, p1: 0, x1: -1.0, w0: 0.4, w1: -0.4, kx: -1.85, ky: -0.1, kz: 2.5, nx: -0.7, ny: -0.5, nz: 0.3, sf: 1, qx: -1.2, qy: 0.7, qz: 0.2, mx: -0.7, my: 0.4, mz: -0.5, hx: 0.18, hy: -0.3, look: -0.4, up: -0.6, mood: 'sniff', gc: 0.2 }], [5.3, { qx: -1.6 }], [5.38, { qx: -1.2 }], [5.46, { qx: -1.6 }], [5.54, { qx: -1.2 }], [5.66, { ...BASE, mood: 'smug', by: 1.5, bx: 0.2, wy: 0.5, bz: -1.0 }], [5.9, { ...BASE, mood: 'smug' }]),
+    [3.9, { fl: 0, wy: 0.6, wz: 2.6, mood: 'shock', y0: 0.9, y1: 0.9, p0: -1.0, p1: -1.0, bx: FX * 0.35, bz: 0.0, by: 1.75, so: 0, su: 0, sx: 2.4, sy: 3.0, sz: 1.2, hy: 0, look: 0, e: 0.9 }, 'in'], [4.12, { bx: 0, by: 0.95, bz: -1.6, brx: -1.15, bry: 0.1, crx: -0.15, cry: 0, e: OUT[0], aw: 0, kx: -2.9, ky: 0.0, kz: 2.2, nx: -0.4, ny: -0.8, nz: 0.45, x0: 1.2, y0: 1.7, z0: 0.0, p0: -1.5, w0: 0.5, x1: -0.9, y1: 1.8, z1: 0.0, p1: -1.4, w1: -0.5, hx: -0.75, sx: 2.6, sy: 3.4, sz: 0.4, gc: 0, mood: 'stun' }, 'in'],
+    [4.24, { by: 0.72, ch: 0.14, kz: 1.95, y0: 1.2, z0: 0.15, y1: 1.2, z1: 0.15, hx: -0.5 }, 'out'], [4.5, { ch: 0, kz: 2.1, mood: 'dazed', sad: 1, dizzy: 1 }], [4.85, { hx: -0.35, hz: 0.15 }],
+    [5.2, { by: 1.0, bz: -1.35, brx: -0.35, crx: 0.1, dizzy: 0, sad: 0, y0: 0, z0: -0.1, p0: 0, x0: 1.1, y1: 0, z1: -0.2, p1: 0, x1: -1.0, w0: 0.4, w1: -0.4, kx: -3.0, ky: -0.5, kz: 1.8, nx: -0.7, ny: -0.5, nz: 0.3, sx: 0.5, sy: 0.9, sz: 1.75, gp: 0.3, mx: -0.55, my: 0, mz: -0.85, hx: 0.2, hy: 0.15, look: 0.1, up: -0.7, mood: 'sniff', gc: 0.2 }], [5.3, { sx: 1.0 }], [5.38, { sx: 0.4 }], [5.46, { sx: 1.0 }], [5.54, { sx: 0.4 }], [5.66, { ...BASE, mood: 'smug', by: 1.5, bx: 0.2, wy: 0.5, bz: -1.0 }], [5.9, { ...BASE, mood: 'smug' }]),
 
   // The long shot: the little one aims him like a cannon and pats the latch. The fist flies, and he is on the other end of it.
   noticeshot: track([0, {}], [0.2, { by: 1.5, hx: 0.1, hy: 0.2, mood: 'grit', crx: 0.35 }, 'out'], [0.4, { by: 1.75, crx: 0.1, mood: 'smug', hy: 0 }]),
-  windshot: track([0, { by: 1.75, crx: 0.1, mood: 'smug' }], [0.4, { by: 1.55, bx: 0.25, bz: -0.6, crx: 0.12, brx: 0.02, cry: 0.1, aw: 1, wx: -2.0, wy: 0.85, wz: 2.75, nx: -1, ny: -0.35, nz: 0, fl: 0, fp: 0, ft: 0, so: 1, ox: -1.2, oy: 1.75, oz: -0.55, gc: 0.1, gp: -0.4, mx: -0.37, my: -0.65, mz: -0.56, hy: -0.12, hz: -0.22, hx: 0.12, look: -0.2, mood: 'wink' }],
-    [0.65, { wy: 1.35, hx: 0.02, hz: -0.3 }], [0.9, { wy: 0.65, hx: 0.16 }], [1.1, { wy: 1.0, hx: 0.08 }], [1.3, { mood: 'manic', glow: 0.5, bz: -0.85, wz: 2.4, by: 1.45, shake: 0.4, so: 0.4, sx: 1.6, sy: 2.6, sz: 1.8 }], [1.6, { so: 0, sx: 1.5, sy: 3.3, sz: 1.5, shake: 0.7, gc: 0 }], [1.8, { sy: 3.5, sz: 1.2 }], [1.9, { so: 1, ox: -0.95, oy: 0.42, oz: 0.2, sy: 2.8, sz: 1.8, crz: -0.08 }, 'in3']),
-  strikeshot: track([0, { by: 1.45, bx: 0.25, bz: -0.85, crx: 0.12, brx: 0.02, cry: 0.1, wx: -2.0, wy: 1.0, wz: 2.4, nx: -1, ny: -0.35, nz: 0, fl: 0, so: 1, ox: -0.95, oy: 0.42, oz: 0.2, mx: -0.6, my: 0.5, mz: -0.6, hx: 0.08, hz: -0.3, mood: 'bellow', glow: 0.8 }],
-    [0.09, { e: OUT[1], wz: 4.5, bz: -0.8, brx: 0.1, crz: 0, hz: 0, so: 0, sx: 2.6, sy: 2.2, sz: -0.6 }, 'out'], [0.2, { wz: 5.2, wy: 1.5, by: 2.2, bz: 0.5, brx: 0.75, crx: 0.25, y0: 0.9, z0: -1.2, p0: 1.1, y1: 1.0, z1: -1.3, p1: 1.2, hx: -0.05, mood: 'shock', brow: 1, sx: 2.6, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4 }, 'lin'], [0.42, { wx: -1.2, wz: 5.4, wy: 0, fl: 1, fy: 0, by: 2.1, bz: 1.5, brx: 1.05, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1 }, 'in']),
-  recovershot: track([0, { wx: -1.2, wz: 5.4, wy: 0, fl: 1, fy: 0, nx: -1, nz: 0, e: OUT[1], by: 2.1, bz: 1.5, bx: 0.25, brx: 1.05, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1, sx: 2.6, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4, mood: 'shock', brow: 1 }],
-    [0.24, { e: OUT[0], bz: 2.9, by: 1.5, brx: 0.55, crx: 0.35, y0: 0.5, z0: 2.4, p0: 0.7, y1: 0.6, z1: 2.1, p1: 0.8, mood: 'stun', sx: 2.2, sy: 2.4, sz: 1.6, mx: -0.6, mz: -0.7 }, 'in'], [0.36, { by: 1.15, bz: 3.1, ch: 0.12, y0: 0, z0: 3.3, p0: 0, y1: 0, z1: 3.0, p1: 0, hx: 0.2 }, 'out'], [0.7, { ch: 0, by: 1.5, mood: 'dazed', dizzy: 1 }], [1.0, { brx: 0.15, crx: 0.25, by: 1.68, dizzy: 0, hx: 0, mood: 'chuckle', ...ONHIP }], [1.35, { bz: 3.0, mood: 'smug' }],
+  windshot: track([0, { by: 1.75, crx: 0.1, mood: 'smug' }], [0.4, { by: 1.55, bx: 0.25, bz: -0.6, crx: 0.12, brx: 0.02, cry: -0.15, aw: 1, wx: -2.8, wy: 0.6, wz: 2.6, nx: -1, ny: -0.35, nz: 0, fl: 0, fp: 0, ft: 0, su: 1, ux: -1.45, uy: 1.85, uz: 2.3, gc: 0.1, gp: -0.4, mx: -0.37, my: -0.4, mz: -0.9, hy: -0.12, hz: -0.22, hx: 0.12, look: -0.2, mood: 'wink' }],
+    [0.65, { wy: 1.2, uy: 2.25, hx: 0.02, hz: -0.25 }], [0.9, { wy: 0.5, uy: 1.7, hx: 0.1 }], [1.1, { wy: 0.9, uy: 2.0, hx: 0.06 }], [1.3, { mood: 'manic', glow: 0.5, bz: -0.85, wz: 2.4, by: 1.45, shake: 0.4, su: 0.3, sx: 1.9, sy: 2.6, sz: 1.8 }], [1.6, { su: 0, sx: 1.9, sy: 3.3, sz: 1.5, shake: 0.7, gc: 0 }], [1.8, { sy: 3.5, sz: 1.2 }], [1.9, { so: 1, ox: -0.95, oy: 0.42, oz: 0.2, sy: 2.8, sz: 1.8, crz: -0.08 }, 'in3']),
+  strikeshot: track([0, { by: 1.45, bx: 0.25, bz: -0.85, crx: 0.12, brx: 0.02, cry: -0.15, wx: -2.9, wy: 1.0, wz: 2.4, nx: -1, ny: -0.35, nz: 0, fl: 0, so: 1, ox: -0.95, oy: 0.42, oz: 0.2, mx: -0.6, my: 0.5, mz: -0.6, hx: 0.08, hz: -0.3, mood: 'bellow', glow: 0.8 }],
+    [0.09, { e: OUT[1], wz: 4.5, bz: -0.8, brx: 0.1, crz: 0, hz: 0, so: 0, sx: 2.6, sy: 2.2, sz: -0.6 }, 'out'], [0.2, { wz: 5.2, wy: 1.5, by: 2.55, bz: 0.8, brx: 0.75, crx: 0.25, y0: 0.9, z0: -1.2, p0: 1.1, y1: 1.0, z1: -1.3, p1: 1.2, hx: -0.05, mood: 'shock', brow: 1, sx: 2.6, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4 }, 'lin'], [0.42, { wx: -2.0, wz: 5.0, wy: 0, fl: 1, fy: 0, by: 2.5, bz: 1.5, brx: 1.0, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1 }, 'in']),
+  recovershot: track([0, { wx: -2.0, wz: 5.0, wy: 0, fl: 1, fy: 0, nx: -1, nz: 0, e: OUT[1], by: 2.5, bz: 1.5, bx: 0.25, brx: 1.0, crx: 0.25, y0: 1.5, z0: -0.2, p0: 1.4, y1: 1.7, z1: -0.4, p1: 1.5, hx: -0.1, sx: 2.6, sy: 1.2, sz: -1.6, mx: 0.8, mz: -0.4, mood: 'shock', brow: 1 }],
+    [0.24, { e: OUT[0], bz: 2.9, by: 1.5, brx: 0.55, crx: 0.35, y0: 0.5, z0: 2.4, p0: 0.7, y1: 0.6, z1: 2.1, p1: 0.8, mood: 'stun', sx: 2.2, sy: 2.4, sz: 1.6, mx: -0.6, mz: -0.7 }, 'in'], [0.36, { by: 1.15, bz: 3.1, ch: 0.12, y0: 0, z0: 3.3, p0: 0, y1: 0, z1: 3.0, p1: 0, hx: 0.2 }, 'out'], [0.7, { ch: 0, by: 1.5, mood: 'dazed', sad: 1, dizzy: 1 }], [1.0, { sad: 0, brx: 0.15, crx: 0.25, by: 1.68, dizzy: 0, hx: 0, mood: 'chuckle', ...ONHIP }], [1.35, { bz: 3.0, mood: 'smug' }],
     [1.65, { aw: 1, wz: 4.0, by: 1.6, bz: 2.3, z0: 2.1, x0: 1.02, z1: 1.9 }], [1.98, { wz: 2.7, bz: 1.1, z0: 0.9, z1: 0.6 }], [2.28, { wz: 1.6, bz: 0, z0: -0.1, z1: -0.4 }], [2.6, { ...BASE }]),
 
   // Polishes a knuckle, breathes on it, admires himself. Later: arm-wrestling at home.
   fidget: track([0, {}], [0.5, {}],
-    [1.0, { by: 1.55, bx: 0.2, crx: 0.2, cry: -0.5, wx: -2.0, wy: 0.0, wz: 2.2, nx: -1, ny: 0, nz: 0.1, fl: 0, ft: 0.4, hy: -0.3, hx: 0.26, look: -0.4, up: -0.6, sf: 1, qx: -0.6, qy: 1.7, qz: 0.1, gp: 0.9, gc: 0.1, mx: -0.6, my: 0.6, mz: -0.5, mood: 'grit' }], [1.95, { mood: 'grit' }],
+    [1.0, { by: 1.55, bx: 0.2, crx: 0.2, cry: -0.5, wx: -2.5, wy: 0.0, wz: 2.3, nx: -1, ny: 0, nz: 0.1, fl: 0, ft: 0.4, hy: -0.3, hx: 0.26, look: -0.4, up: -0.6, sf: 1, qx: -1.3, qy: 1.2, qz: 0.5, gp: 0.9, gc: 0.1, mx: -0.6, my: 0.6, mz: -0.5, mood: 'grit' }], [1.95, { mood: 'grit' }],
     [2.2, { sf: 0, sx: 1.3, sy: 1.2, sz: 2.2, hx: 0.1, bz: -0.9, crx: -0.02, mood: 'yawn', up: -0.3 }], [2.42, { crx: 0.36, bz: -0.55, hx: 0.36, hy: -0.4, mood: 'shock' }, 'back'], [2.8, {}],
     [2.95, { sf: 1, crx: 0.2, hx: 0.26, mood: 'chuckle' }], [3.35, {}],
-    [3.65, { sf: 0, ...ONHIP, crx: -0.08, crz: 0.1, cry: 0.1, wx: -2.3, wy: 2.2, wz: 2.3, nx: -0.8, nz: -0.6, ft: 1.2, hx: -0.12, hy: -0.6, hz: 0.18, look: -0.6, up: 0.4, mood: 'smug' }, 'back'], [4.0, { hz: -0.1, ft: 1.6 }], [4.35, { hz: 0.22, mood: 'wink' }], [4.8, { ...BASE, mood: 'smug' }], [5.4, { mood: 'idle' }],
+    [3.65, { sf: 0, ...ONHIP, crx: -0.08, crz: 0.1, cry: 0.1, wx: -4.1, wy: 2.9, wz: 1.7, nx: -0.8, nz: -0.6, ft: 1.2, hx: -0.12, hy: -0.35, hz: 0.18, look: -0.6, up: 0.4, mood: 'smug' }, 'back'], [4.0, { hz: -0.1, ft: 1.6 }], [4.35, { hz: 0.22, mood: 'wink' }], [4.8, { ...BASE, mood: 'smug' }], [5.4, { mood: 'idle' }],
     // Left against right.
-    [5.9, { by: 1.5, bx: 0.1, crx: 0.22, cry: -0.45, wx: -1.6, wy: 0.1, wz: 2.5, nx: -1, ny: -0.2, nz: 0, fl: 0, ft: 0, sf: 1, qx: -1.15, qy: 0.95, qz: 0.0, gp: 0.5, gc: 0.7, mx: -0.2, my: 0.3, mz: -0.9, hx: 0.12, hy: -0.05, mood: 'grit', brow: -0.8, look: -0.3, up: -0.5 }], [6.35, { wx: -1.95, crz: 0.08, shake: 0.5, brz: -0.04 }], [6.9, { wx: -0.75, nz: 0.4, brz: -0.08, crz: -0.1, look: 0.5, mood: 'manic', shake: 0.8 }], [7.1, { wx: -0.55 }],
+    [5.9, { by: 1.5, bx: 0.1, crx: 0.22, cry: -0.35, wx: -2.8, wy: 0.0, wz: 2.5, nx: -1, ny: -0.2, nz: 0, fl: 0, ft: 0, sf: 1, qx: -1.5, qy: 0.95, qz: 0.3, gp: 0.5, gc: 0.7, mx: -0.2, my: 0.3, mz: -0.9, hx: 0.12, hy: -0.05, mood: 'grit', brow: -0.8, look: -0.3, up: -0.5 }], [6.35, { wx: -3.1, crz: 0.08, shake: 0.5, brz: -0.04 }], [6.9, { wx: -2.05, nz: 0.4, brz: -0.08, crz: -0.1, look: 0.5, mood: 'manic', shake: 0.8 }], [7.1, { wx: -1.85 }],
     // The little one cheats.
-    [7.3, { sf: 0, so: 1, ox: -1.12, oy: 1.05, oz: 0.35, gc: 0.3, shake: 0, mood: 'shock', brow: 0.8, c0: 0.6, c1: 0.5, c2: 0.6, c3: 0.5, th: 0.6 }, 'in'], [8.0, { mood: 'haha', brow: 0.3, wx: -1.6, wy: 0.35, crz: 0.05, brz: 0, hx: -0.15, up: 0, look: 0 }],
-    [8.28, { so: 0, sx: 2.2, sy: 2.4, sz: 1.6, wx: -2.62, wy: 0, wz: 1.35, fl: 1, nx: -0.5, nz: 0.9, c0: 1, c1: 1, c2: 1, c3: 1, th: 0, crz: 0.05, by: 1.5, mood: 'stun' }, 'in'],
-    [8.6, { by: 1.75, sx: 2.5, sy: 4.4, sz: 0.6, mx: 0, mz: -1, gc: 1, gp: 0, hy: 0.5, hx: -0.15, hz: -0.1, look: 0.8, up: 0.8, mood: 'shock', wz: 1.35 }, 'back'], [9.1, { hy: -0.4, hx: 0.25, look: -0.6, up: -0.6, mood: 'dazed' }], [9.45, { hy: 0.1, hx: 0, look: 0, up: 0, mood: 'smug' }], [10, { ...BASE }]),
+    [7.3, { sf: 0, so: 1, ox: -1.15, oy: 0.95, oz: 0.35, gc: 0.3, shake: 0, mood: 'shock', brow: 0.8, c0: 0.6, c1: 0.5, c2: 0.6, c3: 0.5, th: 0.6 }, 'in'], [8.0, { mood: 'haha', brow: 0.3, wx: -2.7, wy: 0.35, crz: 0.05, brz: 0, hx: -0.15, up: 0, look: 0 }],
+    [8.28, { so: 0, sx: 2.2, sy: 2.4, sz: 1.6, wx: -3.1, wy: 0, wz: 1.0, fl: 1, nx: -0.25, nz: 1, c0: 1, c1: 1, c2: 1, c3: 1, th: 0, crz: 0.05, by: 1.5, mood: 'stun' }, 'in'],
+    [8.6, { by: 1.75, sx: 2.5, sy: 4.4, sz: 0.6, mx: 0, mz: -1, gc: 1, gp: 0, hy: 0.5, hx: -0.15, hz: -0.1, look: 0.8, up: 0.8, mood: 'shock' }, 'back'], [9.1, { hy: -0.4, hx: 0.25, look: -0.6, up: -0.6, mood: 'dazed' }], [9.45, { hy: 0.1, hx: 0, look: 0, up: 0, mood: 'smug' }], [10, { ...BASE }]),
 
-  laugh: track([0, {}], [0.25, { by: 1.8, brx: -0.05, crx: -0.1, hx: -0.28, aw: 0, kx: -1.7, ky: 0.7, kz: 3.1, nx: -0.1, ny: 1, nz: 0.2, ft: PI, fl: 0, mood: 'haha', sx: 2.3, sy: 1.6, sz: 1.2 }],
-    ...[0, 1, 2].flatMap((i) => [[0.4 + i * 0.36, { kx: -1.3, ky: 0.42, kz: 2.0, crx: -0.02, ch: 0.05, mood: 'haha' }, 'in3'], [0.48 + i * 0.36, {}], [0.64 + i * 0.36, { kx: -1.8, ky: 0.7, kz: 3.15, crx: -0.18, ch: 0, hx: -0.32 }, 'out']]),
+  laugh: track([0, {}], [0.25, { by: 1.8, brx: -0.05, crx: -0.1, hx: -0.28, aw: 0, kx: -1.9, ky: 0.35, kz: 3.0, nx: -0.1, ny: 1, nz: 0.2, ft: PI, fl: 0, mood: 'haha', sx: 2.3, sy: 1.6, sz: 1.2 }],
+    ...[0, 1, 2].flatMap((i) => [[0.4 + i * 0.36, { kx: -1.4, ky: 0.05, kz: 2.05, crx: -0.02, ch: 0.05, mood: 'haha' }, 'in3'], [0.48 + i * 0.36, {}], [0.64 + i * 0.36, { kx: -2.0, ky: 0.35, kz: 3.05, crx: -0.18, ch: 0, hx: -0.32 }, 'out']]),
     // One more, a really good one.
-    [1.52, { kx: -2.7, ky: 1.0, kz: 3.3, crx: -0.28, by: 1.9, mood: 'manic', x0: 1.02 }], [1.62, { kx: -1.2, ky: 0.42, kz: 2.05 }, 'in3'], [1.76, { by: 1.35, bz: -1.15, brx: -0.22, crx: 0.42, ch: 0.16, hx: 0.12, mood: 'shock', brow: 1, up: 0.5, y0: 0.35, p0: -0.4, sx: 2.6, sy: 2.7, sz: 0.8, gc: 0 }, 'out'],
-    [2.0, { y0: 0, p0: 0, z0: -0.62, by: 1.4 }, 'in'], [2.3, { ch: 0.1, mood: 'shock', aw: 1, wx: -2.62, wy: 0, wz: 1.2, fl: 1, ft: 0, nx: -0.5, ny: 0, nz: 0.9, sx: 0.35, sy: 0.85, sz: 1.75, gp: 0.3 }], [2.75, { mood: 'dazed', ch: 0 }], [3, { ...BASE, mood: 'chuckle' }]),
+    [1.52, { kx: -2.7, ky: 1.0, kz: 3.3, crx: -0.28, by: 1.9, mood: 'manic', x0: 1.02 }], [1.62, { kx: -1.4, ky: 0.05, kz: 2.05 }, 'in3'], [1.76, { by: 1.35, bz: -1.15, brx: -0.22, crx: 0.42, ch: 0.16, hx: 0.12, mood: 'shock', brow: 1, up: 0.5, y0: 0.35, p0: -0.4, sx: 2.6, sy: 2.7, sz: 0.8, gc: 0 }, 'out'],
+    [2.0, { y0: 0, p0: 0, z0: -0.62, by: 1.4 }, 'in'], [2.3, { ch: 0.1, mood: 'shock', aw: 1, wx: -3.15, wy: 0, wz: 0.85, fl: 1, ft: 0, nx: -0.25, ny: 0, nz: 1, sx: 0.35, sy: 0.85, sz: 1.75, gp: 0.3 }], [2.75, { mood: 'dazed', ch: 0 }], [3, { ...BASE, mood: 'chuckle' }]),
   gasp: track([0, {}], [0.14, { by: 1.95, brx: -0.12, crx: -0.05, hx: -0.12, mood: 'shock', brow: 1, sx: 2.5, sy: 3.0, sz: 1.2, gc: 0, y0: 0.3, y1: 0.3, p0: 0.3, p1: 0.3 }, 'back'], [0.26, { by: 1.6, y0: 0, y1: 0, p0: 0, p1: 0 }, 'in'], [0.42, { hs: 1, px: 0.3, py: -0.55, pz: 1.25, gp: 0, gc: 0.3, hx: 0, hz: 0.1, mx: -0.2, mz: -1 }], [0.8, { crx: 0.05 }]),
-  ouch: track([0, { by: 1.6, brx: -0.4, crx: -0.25, hx: -0.4, hz: 0.2, mood: 'stun', sx: 2.7, sy: 2.4, sz: 1.6, mz: -1, mx: 0, gc: 0, bz: -0.95, y0: 0.5, z0: -0.1, p0: -0.5, e: 0.45 }], [0.2, { brx: -0.3, hz: -0.16, hx: -0.15 }, 'out'], [0.36, { y0: 0, z0: -0.62, p0: 0, brx: 0.1, crx: 0.35, hz: 0.05, hx: 0.12, mood: 'grit' }, 'in'], [0.55, { ...BASE, mood: 'angry' }]),
+  ouch: track([0, { by: 1.6, brx: -0.4, crx: -0.25, hx: -0.4, hz: 0.2, mood: 'stun', sx: 2.7, sy: 2.4, sz: 1.6, mz: -1, mx: 0, gc: 0, bz: -0.95, y0: 0.5, z0: -0.1, p0: -0.5, e: 0.45 }], [0.2, { brx: -0.3, hz: -0.16, hx: -0.15 }, 'out'], [0.36, { y0: 0, z0: -0.62, p0: 0, brx: 0.1, crx: 0.35, hz: 0.05, hx: 0.12, mood: 'stun' }, 'in'], [0.42, {}], [0.55, { ...BASE, mood: 'angry' }]),
   // The fist carries him, his legs do not.
-  stun: track([0, { by: 1.6, brx: -0.35, crx: -0.2, hx: -0.35, mood: 'stun', sx: 2.6, sy: 2.6, sz: 1.4, gc: 0, y0: 0.5, z0: -0.1, p0: -0.5 }], [0.3, { by: 1.52, bx: -0.2, bz: -0.35, brx: 0.3, crx: 0.35, crz: 0.14, y0: 0, z0: -0.62, p0: 0, x0: 1.3, mood: 'dazed', dizzy: 1, hx: 0.25, hz: 0.25 }, 'in'], [2.1, {}], [2.6, { ...BASE, mood: 'grit', dizzy: 0 }]),
+  stun: track([0, { by: 1.6, brx: -0.35, crx: -0.2, hx: -0.35, mood: 'stun', sx: 2.6, sy: 2.6, sz: 1.4, gc: 0, y0: 0.5, z0: -0.1, p0: -0.5 }], [0.3, { by: 1.52, bx: -0.2, bz: -0.35, brx: 0.3, crx: 0.35, crz: 0.14, y0: 0, z0: -0.62, p0: 0, x0: 1.3, mood: 'dazed', sad: 1, brow: 1, dizzy: 1, hx: 0.12, hz: 0.2 }, 'in'], [2.15, {}], [2.6, { ...BASE, mood: 'grit', dizzy: 0 }]),
 
   disarmed: track([0, { d: 0, by: 1.6, crx: 0.3, hy: -0.3, mood: 'stun', brz: 0.05 }], [0.12, { mood: 'shock' }], [0.13, { d: 1, dx: -2.95, dy: 0.5, dz: -0.2, da: PI, db: 0.1, dc: 0 }],
     // Two tons lighter on one side: over he goes to the other.
     [0.42, { brz: -0.55, crz: -0.35, bx: 0.7, by: 1.75, y1: 0.95, x1: -1.0, r1: -0.5, mood: 'shock', brow: 1, vx: -1, vy: 0.5, vz: 0.3, sx: 2.7, sy: 3.7, sz: 0.9, gc: 0, hz: -0.2, dx: -3.1, da: PI * 0.75, db: -0.25, dc: 0, dz: -0.35 }], [0.72, { sy: 4.1, brz: -0.78, bx: 1.05, y1: 1.4, x1: -0.9, dx: -3.3, da: PI / 2, db: -0.55, dz: -0.5 }, 'out'],
-    [0.95, { brz: -1.25, crz: -0.1, bx: 1.75, by: 0.98, y1: 1.6, x1: 0.2, y0: 0.5, x0: 1.5, z0: 0.2, r0: -0.3, hz: -0.8, sx: 1.6, sy: 3.4, sz: 1.2, mood: 'ko' }, 'in'], [1.05, { ch: 0.1 }, 'out'], [1.5, { ch: 0, dizzy: 1, mood: 'dazed' }],
+    [0.95, { sad: 0, brz: -1.25, crz: -0.1, bx: 1.75, by: 0.98, y1: 1.6, x1: 0.2, y0: 0.5, x0: 1.5, z0: 0.2, r0: -0.3, hz: -0.8, sx: 1.6, sy: 3.4, sz: 1.2, mood: 'ko' }, 'in'], [1.05, { ch: 0.1 }, 'out'], [1.5, { ch: 0, dizzy: 1, mood: 'dazed', sad: 1 }],
     // Up again. Something is missing.
-    [1.95, { dizzy: 0, brz: -0.05, crz: 0, bx: 0.3, by: 1.45, brx: 0.1, crx: 0.2, y1: 0, x1: -0.85, z1: -0.75, r1: 0, y0: 0, r0: 0, x0: 1.2, z0: -0.6, hz: 0, hy: 0.1, ...ONHIP, vx: -0.4, vy: -1, vz: 0.2, mood: 'dazed' }], [2.3, { hy: -0.75, hx: 0.12, look: -0.8, up: -0.3, vx: -1, vy: 0.15, vz: 0.6, mood: 'shock', by: 1.7, crx: 0.05 }, 'back'], [2.8, {}],
+    [1.95, { dizzy: 0, brz: -0.05, crz: 0, bx: 0.3, by: 1.45, brx: 0.1, crx: 0.2, y1: 0, x1: -0.85, z1: -0.75, r1: 0, y0: 0, r0: 0, x0: 1.2, z0: -0.6, hz: 0, hy: 0.1, ...ONHIP, vx: -0.4, vy: -1, vz: 0.2, mood: 'dazed' }], [2.3, { hy: -0.75, hx: 0.12, look: -0.8, up: -0.3, vx: -1, vy: 0.15, vz: 0.6, mood: 'shock', sad: 0, by: 1.7, crx: 0.05 }, 'back'], [2.8, {}],
     // Then with the other one! Here!
     [3.1, { hy: 0, hx: 0, look: 0, up: 0, vx: -0.7, vy: -0.8, vz: -0.3, mood: 'angry', brow: -1, by: 1.35, crx: 0.22, cry: 0.25, sx: 1.7, sy: 2.0, sz: 2.1, mx: -0.5, my: 0.1, mz: -0.8, gc: 1, gp: 0, x0: 0.95, z0: -0.1 }, 'back'], [3.3, { by: 1.6 }], [3.38, { cry: -0.3, sx: 0.7, sy: 2.0, sz: 3.6, mood: 'rage' }, 'in'], [3.55, { cry: 0.25, sx: 1.7, sz: 2.1 }], [3.66, { cry: -0.3, sx: 0.9, sy: 2.4, sz: 3.6 }, 'in'], [3.86, { cry: 0.2, sx: 1.8, sy: 2.2, sz: 2.2, mood: 'manic' }],
     // And that was the glove.
     [4.0, { sx: 1.9, sy: 2.4, sz: 2.4 }], [4.01, { g: 1, lx: 2.6, ly: 3.4, lz: 1.8, la: 0, lb: 0, lc: 0, mood: 'stun' }], [4.12, { sx: 2.9, sy: 2.8, sz: 1.2, crz: -0.12, hy: 0.3, dg: 0.0 }, 'out'], [4.6, { sx: 1.0, sy: 1.75, sz: 3.0, crz: 0, cry: -0.15, hy: 0.12, hx: 0.12, look: 0.2, up: -0.4, mood: 'shock', brow: 1, by: 1.5 }], [5.4, {}],
-    [5.75, { by: 1.25, crx: 0.35, hx: 0.05, hy: 0, look: 0, up: 0.2, mood: 'shock', sx: 0.9, sy: 1.0, sz: 1.9, dg: 0.8, vx: -0.3, vy: -1, vz: 0.4 }], [6.4, { mood: 'sleepy', brow: 1, crx: 0.42, hx: 0.12 }]),
-  // He sits down behind his own knees and hides behind what he has. It is not enough for one eye.
-  surrender: track([0, { ...LOST(), by: 1.25, crx: 0.35, mood: 'dazed', brow: 1, sx: 0.9, sy: 1.0, sz: 1.9, dg: 0.8 }], [0.32, { by: 0.6, bz: -0.9, brx: -0.12, crx: 0.42, crz: 0.05, x0: 0.62, z0: 0.8, w0: 0.12, x1: -0.62, z1: 0.8, w1: -0.12, hx: 0.24, hy: 0.06, hz: -0.1, hs: 1, px: 0.36, py: 0.3, pz: 1.14, gp: -0.5, dg: 0.05, mx: -0.2, my: 0.2, mz: -1, vx: 0.75, vy: 0.55, vz: 1, shake: 0.4, mood: 'sniff', brow: 1 }, 'out', 'jump'],
-    // One hand, two eyes.
-    [0.85, {}], [0.97, { px: -0.3, py: 0.32, hz: 0.04 }], [1.35, {}], [1.47, { px: 0.36, py: 0.28, hz: -0.1 }], [1.72, { shake: 0.45 }],
-    [1.9, { shake: 0.1, hx: 0.12, hz: 0.12, px: 0.42, py: -0.02, mood: 'dazed', look: 0.7, up: 0.4 }], [2.15, { look: -0.5 }], [2.28, { hx: 0.26, hz: -0.06, py: 0.28, mood: 'sniff', look: 0, shake: 0.4 }, 'out'], [2.65, { shake: 0.1 }],
-    [2.95, { shake: 0, hx: 0.08, px: 0.5, py: -0.35, pz: 1.2, mood: 'dazed', up: 0.5 }], [3.4, { hs: 0, sx: 0.75, sy: 0.5, sz: 2.2, vx: -0.25, vy: -1, vz: 0.45, hz: 0.08, hx: 0.02, mood: 'sleepy' }], [4, { hx: -0.05, crx: 0.34, up: 0.5 }]),
-  helps: track([0, { ...WORK(), mood: 'sniff' }], ...[[0.7, 1.0, 0.16], [1.45, 1.75, 0.32], [2.1, 2.4, 0.48]].flatMap(([up, down, deep], i) => [[up, { wy: 0.55 - 0.12 * i, shake: 0.1, mood: 'grit', brow: -0.3, crx: 0.32, c1: 0.0, c2: 0.0 }], [up + 0.16, {}], [down, { wy: -0.1 - 0.16 * i, shake: 0, mood: i > 1 ? 'chuckle' : 'sniff', crx: 0.4, c1: 0.12, c2: 0.12 }, 'in'], [down + 0.08, { peg: deep, wy: -0.1 - deep }, 'out'], [down + 0.2, {}]]),
+    [5.75, { by: 1.25, crx: 0.35, hx: 0.05, hy: 0, look: 0, up: 0.2, mood: 'shock', sx: 0.9, sy: 1.0, sz: 1.9, dg: 0.8, vx: -0.3, vy: -1, vz: 0.4 }], [6.4, { mood: 'sleepy', sad: 1, brow: 1, crx: 0.42, hx: 0.12 }]),
+  // Behind the one big thing he still has: he turns the red shoulder to the front, pulls the head in behind it and lays the stump and the thin arm over the gap.
+  surrender: track([0, { ...LOST(), by: 1.25, crx: 0.35, mood: 'sleepy', sad: 1, brow: 1, sx: 0.9, sy: 1.0, sz: 1.9, dg: 0.8 }], [0.36, { ...HIDE }, 'out', 'jump'],
+    [1.55, {}], // Is it over? One eye over the edge.
+    [1.85, { ...PEEK }], [2.05, { look: -0.7 }], [2.3, { look: 0.5 }], [2.45, { ...HIDE }, 'out'], [2.85, { shake: 0.4 }],
+    [3.2, { ...PEEK, shake: 0 }], [3.4, { sad: 1 }], [3.8, { by: 0.62, bry: 0.05, cry: 0.1, crz: 0, tx: 0, ty: 0, tz: 0, hs: 0, sx: 0.75, sy: 0.5, sz: 2.2, vx: -0.25, vy: -1, vz: 0.45, hy: 0, hz: 0.1, hx: 0.12, look: 0, up: 0.5, mood: 'sleepy', sad: 1 }], [4, { hx: 0.08 }]),
+  helps: track([0, { ...WORK(), mood: 'shock' }], ...[[0.7, 1.0, 0.16], [1.45, 1.75, 0.32], [2.1, 2.4, 0.48]].flatMap(([up, down, deep], i) => [[up, { wy: TOP - deep + 0.16 + 0.5 - 0.1 * i, shake: 0.1, mood: 'shock', brow: 0.2, crx: 0.24, hz: 0.1, up: -0.6 }], [up + 0.16, {}], [down - 0.04, { wy: TOP - deep + 0.16, shake: 0, crx: 0.3, hz: 0, up: -0.9 }, 'in'], [down + 0.05, { peg: deep, wy: TOP - deep }, 'out'], [down + 0.26, { mood: i > 1 ? 'haha' : 'chuckle', brow: 0.5 }]]),
     // Well done, both of us.
-    [2.85, { fl: 0, wy: 1.7, wx: -2.75, wz: 1.9, ft: 0.5, su: 0, sx: 1.5, sy: 1.6, sz: 2.3, by: 1.65, hx: -0.02, hy: 0.12, look: 0.1, up: 0.2, mood: 'haha', brow: 0.4, th: 1, c0: 1, c1: 1, c2: 1, c3: 1, crx: 0.1, cry: -0.05 }, 'back'], [3.3, { mood: 'wink' }], [3.64, { ...WORK(), su: 0.7, peg: 0.48 }], [3.65, { peg: 0 }], [4, { ...WORK(), mood: 'sniff' }]),
+    [2.95, { fl: 0, wy: 2.0, wx: -4.1, wz: 1.9, ft: 0.5, su: 0, sx: 1.5, sy: 1.6, sz: 2.3, by: 1.8, hx: -0.02, hy: 0.1, look: 0.1, up: 0.2, mood: 'haha', brow: 0.4, th: 1, crx: 0.1 }, 'back'], [3.35, { mood: 'wink' }], [3.64, { ...WORK(), wy: TOP + 0.5, su: 0.7, peg: 0.48 }], [3.65, { peg: 0 }], [4, { ...WORK(), mood: 'shock' }]),
   die: track([0, { by: 1.6, brx: -0.3, crx: -0.2, mood: 'stun', hx: -0.3, sx: 2.6, sy: 2.6, sz: 1.2, gc: 0, shake: 0.6 }], [0.25, { by: 1.75, brx: 0, crx: 0.1, hx: 0, mood: 'shock', brow: 1, glow: 0.5, shake: 1 }], [0.6, { by: 1.95, ch: -0.12, hx: -0.15, mood: 'ko', glow: 1, shake: 2, sx: 2.7, sy: 3.2, sz: 0.9 }], [2.8, { mood: 'ko', glow: 0, shake: 0 }]),
 };
 function LOST() { return { d: 1, dx: -3.3, dy: 0, dz: -0.5, da: PI / 2, db: -0.55, dc: 0, g: 1, lx: 3.4, ly: 0, lz: 1.6, la: 1.6, lb: 2.2, lc: 0, vx: -0.3, vy: -1, vz: 0.4 }; }
-function WORK() { return { bench: 1, by: 1.4, bx: 0.15, bz: -0.3, brx: 0.12, crx: 0.38, cry: -0.42, aw: 1, fl: 1, fy: 0, fd: -PI / 2, ft: 0, wx: PEG[0] - 0.1, wy: 0.3, wz: PEG[2] - 0.72, nx: -0.6, ny: 0, nz: 0.8, c0: 0.1, c1: 0.12, c2: 0.12, c3: 0.1, su: 1, ux: PEG[0] + 0.42, uy: 0.86, uz: PEG[2] - 0.02, sx: 1.4, sy: 1.2, sz: 2.3, gc: 0.95, gp: 0.3, gr: 0, mx: -0.6, my: 0.5, mz: -0.6, hx: 0.12, hy: -0.1, look: -0.4, up: -0.8, brow: 0.2, peg: 0, x0: 1.05, z0: -0.1, x1: -0.95, z1: -0.6, th: 0 }; }
+function WORK() { return { bench: 1, by: 1.6, bx: 0.05, bz: -0.1, brx: 0.14, crx: 0.3, cry: 0, aw: 1, fl: 1, fy: 0, fd: 0, ft: 0, wx: PEG[0], wy: TOP, wz: PEG[2], nx: -0.6, ny: 0, nz: 0.8, su: 1, ux: PEG[0] + 2.1, uy: 0.8, uz: PEG[2] + 0.15, sx: 1.4, sy: 1.2, sz: 2.3, gc: 0.7, gp: 0.3, gr: 0, mx: -0.5, my: 0.7, mz: -0.5, hx: 0.1, hy: -0.22, look: -0.9, up: -0.9, brow: 0.2, peg: 0, x0: 1.05, z0: -0.1, x1: -0.95, z1: -0.3, th: 0 }; }
 const WALK = 2.9, BEAT = 1.15, DUTY = 0.58; // units per second, seconds per step, how much of it a sole stands
 
 const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
@@ -162,7 +169,7 @@ export function makeActing(me) {
   }
   // What a track cannot say: shaking, rubbing, tapping, all by the second.
   const over = {
-    wind(t, s) { if (s > 3.5) { P.sx += 0.5 * sin(s * 24); P.sy += 0.9 * cos(s * 24); P.brz += 0.05 * sin(s * 11); P.x1 += 0.15 * sin(s * 17); P.wx += 0.3 * sin(s * 11 - 0.8); } },
+    wind(t, s) { if (s > 3.5) { const g = min(1, (s - 3.5) / 0.75), a = (s - 3.5) * 15; P.sx += 0.4 * g * sin(a); P.sz += (0.4 + 1.1 * g) * sin(a); P.sy += (0.4 + 1.2 * g) * cos(a); P.brz += 0.07 * g * sin(s * 9); P.x1 += 0.2 * g * sin(s * 13); P.wx += 0.35 * g * sin(s * 9 - 0.8); } },
     recover(t, s) { if (s > 0) { const r = hit(s, 0, 0.12); P.by += 0.25 * r * abs(sin(s * 24)); } if (s > 2.7 && s < 3.45) { P.bx += 0.05 * sin(s * 40) * P.shake; P.crz += 0.05 * sin(s * 33) * P.shake; P.sy += 0.5 * sin(s * 19) * min(1, P.shake * 2); P.sx += 0.4 * cos(s * 19) * min(1, P.shake * 2); } if (s > 4.2 && s < 5) { P.hz += 0.22 * sin(s * 7); P.look = 0.7 * sin(s * 7); } },
     windshot() {}, fidget(t, s) {
       if (s > 1 && s < 1.95 || (s > 2.95 && s < 3.35)) { P.qx += 0.42 * sin(s * 19); P.qz += 0.3 * cos(s * 19); P.crz += 0.025 * sin(s * 19); P.hz += 0.05 * sin(s * 9.5); }
@@ -170,8 +177,8 @@ export function makeActing(me) {
       if (s > 8.6 && s < 9.4) P.sy += 0.18 * abs(sin(s * 12));
     },
     laugh(t, s) { if (s < 1.45) { P.by += 0.05 * abs(sin(s * 17)); P.sy += 0.3 * sin(s * 17); P.hz += 0.05 * sin(s * 8); } if (s > 2.25 && s < 2.8) P.sz += 0.22 * abs(sin(s * 15)); if (s > 1.95) P.crx += 0.05 * sin(s * 26) * hit(s, 1.95, 0.5); },
-    stun(t, s) { if (s > 0.3 && s < 2.15) { const w = bump(s, 0.3, 0.6, 1.8, 2.15), a = s * 5.2; P.hz += 0.2 * w * sin(a); P.hx += 0.14 * w * cos(a); P.bx += 0.2 * w * sin(a * 0.5); P.brz += 0.07 * w * sin(a * 0.5); P.by += 0.09 * w * sin(a); P.look = sin(a) * w; P.up = cos(a) * w; // He tries to catch one of the stars.
-      const g = s * 2.6; P.sx = mix(P.sx, 1.5 + 0.5 * sin(g), w); P.sy = mix(P.sy, 3.6 + 0.25 * sin(s * 9), w); P.sz = mix(P.sz, 1.6 + 0.6 * cos(g), w); P.gc = 0.5 + 0.5 * Math.sign(sin(s * 9)); P.gp = 0; } },
+    stun(t, s) { if (s > 0.3 && s < 2.15) { const w = bump(s, 0.3, 0.6, 1.8, 2.15), a = s * 5.2; const m = s * 4.1; P.hz += 0.24 * w * sin(m + 0.9); P.hx += 0.14 * w * cos(a); P.bx += 0.55 * w * sin(m); P.bz += 0.4 * w * cos(m); P.brz -= 0.2 * w * sin(m); P.brx += 0.12 * w * cos(m); P.crz -= 0.1 * w * sin(m - 0.5); P.by += 0.09 * w * sin(a); P.look = sin(a) * w; P.up = cos(a) * w; // He tries to catch one of the stars.
+      const g = s * 2.6; P.sx = mix(P.sx, 2.2 + 0.4 * sin(g), w); P.sy = mix(P.sy, 3.9 + 0.25 * sin(s * 9), w); P.sz = mix(P.sz, 0.9 + 0.5 * cos(g), w); P.gc = 0.5 + 0.5 * Math.sign(sin(s * 9)); P.gp = 0; } },
     disarmed(t, s) {
       if (s > 0.13) { const u = s - 0.13, T1 = 0.42; P.dy = u < T1 ? 0.35 * (1 - (u / T1) ** 2) + 0.5 * (1 - u / T1) : 0.35 * abs(sin((u - T1) * 9)) * exp(-(u - T1) * 5); P.dc = 0.5 * exp(-u * 2.2) * sin(u * 7); const o = clamp01((s - 0.7) / 0.5); P.off = o; }
       if (s > 0.35 && s < 0.85) { P.sx += 0.6 * sin(s * 26); P.sy += 0.6 * cos(s * 26); P.brz += 0.04 * sin(s * 30); }
@@ -215,14 +222,14 @@ export function makeActing(me) {
   }
   const N = V(), N0 = V(), lev = Q(), HAND = V(), under = [0, 0];
   // The thin arm goes round him, not through him: the elbow swings about the line from shoulder to hand until nothing cuts into barrel, head or floor.
-  const inv = Q(), pt = V(), deep = (o, x, y0, y1, z0, z1) => min(x - abs(o.x), o.y - y0, y1 - o.y, o.z - z0, z1 - o.z), cost = (a, b, from) => { let c = 0; for (let u = from; u < 1.01; u += 0.2) { pt.lerpVectors(a, b, u); c += max(0, 0.3 - pt.y); v.copy(pt).sub(J.chest.position).applyQuaternion(inv); const w0 = v.y > 2.1 ? 1.5 - (v.y - 2.1) : 1.78; c += max(0, deep(v, w0 + 0.12, -0.2, 2.85, -1.5, 1.5)); c += max(0, deep(v.copy(pt).sub(J.head.position).applyQuaternion(cq.copy(J.head.quaternion).invert()), 1.22, -1.1, 1.5, -0.6, 1.02)); if (P.hs < 0.1 && v.z > 0.9) c += 0.4 * max(0, min(1.05 - abs(v.x), v.y + 0.7, 1.2 - v.y)); } return c; };
+  const inv = Q(), pt = V(), deep = (o, x, y0, y1, z0, z1) => min(x - abs(o.x), o.y - y0, y1 - o.y, o.z - z0, z1 - o.z), cost = (a, b, from) => { let c = 0; for (let u = from; u < 1.01; u += 0.2) { pt.lerpVectors(a, b, u); c += max(0, 0.3 - pt.y); v.copy(pt).sub(J.chest.position).applyQuaternion(inv); const w0 = v.y > 2.1 ? 1.5 - (v.y - 2.1) : 1.78; c += max(0, deep(v, w0 + 0.12, -0.2, 2.85, -1.5, 1.5)); c += max(0, deep(v.copy(pt).sub(J.head.position).applyQuaternion(cq.copy(J.head.quaternion).invert()), 1.42, -1.3, 1.8, -0.7, 1.2)); if (P.hs < 0.1 && v.z > 0.9) c += max(0, min(1.35 - abs(v.x), v.y + 1.05, 1.5 - v.y)); } return c; };
   function around(s, b, N, mid) {
     inv.copy(J.chest.quaternion).invert(); let best = 1e9, by = 0; const line = V().subVectors(b, s).normalize(), end = b.clone();
     for (let k = 0; k < 48; k++) { const a = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.13; N0.copy(N).applyAxisAngle(line, a); b.copy(end); reach(s, b, THIN[0], THIN[1], N0, mid, J.arm.quaternion, J.wrist.quaternion); const c = cost(s, mid, 0.35) + cost(mid, b, 0) + abs(a) * 0.02; if (c < best) { best = c; by = a; } if (!k && c < 1e-3) break; }
     N0.copy(N).applyAxisAngle(line, by); b.copy(end); reach(s, b, THIN[0], THIN[1], N0, mid, J.arm.quaternion, J.wrist.quaternion); me.cuts = best - abs(by) * 0.02;
   }
   function fingers() {
-    const relax = P.off * (P.name === 'die' ? 0 : 0.42); for (let i = 0; i < 4; i++) { const c = P['c' + i] * (1 - relax * (0.8 + 0.12 * i)) - G.fan.x * (0.5 + 0.2 * i); J['finger' + i].rotation.x = 0.2 - 0.2 * min(1.02, c); J['tip' + i].rotation.x = -min(1.0, c) * PI / 2; }
+    const relax = P.off * (P.name === 'die' ? 0 : 0.42); for (let i = 0; i < 3; i++) { const c = P['c' + (i > 1 ? 3 : i)] * (1 - relax * (0.8 + 0.15 * i)) - G.fan.x * (0.5 + 0.25 * i); J['finger' + i].rotation.x = 0.2 - 0.2 * min(1.02, c); J['tip' + i].rotation.x = -min(1.0, c) * PI / 2; }
     q.setFromUnitVectors(UP, thumbs[0][0]); q2.setFromUnitVectors(UP, thumbs[1][0]); J.thumb0.quaternion.copy(q).slerp(q2, P.th); q.invert().multiply(cq.setFromUnitVectors(UP, thumbs[0][1])); J.thumb1.quaternion.copy(q).slerp(cq.identity(), P.th);
   }
   function apply() {
@@ -239,7 +246,7 @@ export function makeActing(me) {
     // Legs. The knees go out over the toes.
     for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL'], s = i ? 'R' : 'L'; hip[i].set(i ? -HIP : HIP, -0.08, 0).applyQuaternion(pel.quaternion).add(bot); ankle.set(0, ANKLE, 0).applyQuaternion(f.quaternion).add(f.position); N.set(1, 0, i ? 0.35 : -0.35).applyQuaternion(pel.quaternion).add(v.set(1, 0, 0).applyQuaternion(f.quaternion)); reach(hip[i], ankle, THIGH, SHIN, N, knee, J['thigh' + s].quaternion, J['shin' + s].quaternion); J['thigh' + s].position.copy(hip[i]); J['shin' + s].position.copy(knee); }
     // The head turns by itself; the neck only gives so much.
-    head.position.copy(onChest(v.set(...NECK))); e.set(P.hx + G.hx.x + jit(77, 0.012), P.hy + G.hy.x, P.hz + G.hz.x, 'YXZ'); q.setFromEuler(e); const far = ch.quaternion.angleTo(q); if (far > 1.05) q.copy(cq.copy(ch.quaternion)).slerp(q2.setFromEuler(e), 1.05 / far); head.quaternion.copy(q);
+    head.position.copy(onChest(v.set(...NECK).add(w.set(P.tx, P.ty, P.tz)))); e.set(P.hx + G.hx.x + jit(77, 0.012), P.hy + G.hy.x, P.hz + G.hz.x, 'YXZ'); q.setFromEuler(e); const far = ch.quaternion.angleTo(q); if (far > 1.05) q.copy(cq.copy(ch.quaternion)).slerp(q2.setFromEuler(e), 1.05 / far); head.quaternion.copy(q);
 
     // ---- the big arm
     const up = J.upper, fore = J.fore, fist = J.fist; onChest(sh.set(...BIG)); up.position.copy(sh); let ext = P.e;
@@ -266,7 +273,7 @@ export function makeActing(me) {
     const inFore = (o) => o.multiplyScalar(K).applyQuaternion(fore.quaternion).add(fore.position); if (P.so > 0) goal.lerp(inFore(v.set(P.ox, P.oy, P.oz)), P.so);
     if (P.sf > 0) { v.set(P.qx, P.qy, P.qz).applyQuaternion(fist.quaternion); v.y += SLEEVE + ext; goal.lerp(inFore(v), P.sf); }
     if (P.sk > 0) { v.set(...GRIP).applyQuaternion(J.crank.quaternion).add(w.set(...CRANK)); goal.lerp(inFore(v), P.sk); }
-    if (P.hs > 0) goal.lerp(v.set(P.px, P.py, P.pz).applyQuaternion(head.quaternion).add(head.position), P.hs);
+    if (P.hs > 0) goal.lerp(v.set(P.px, P.py, P.pz).multiplyScalar(HEAD).applyQuaternion(head.quaternion).add(head.position), P.hs);
     N.set(P.mx, P.my, P.mz).applyQuaternion(ch.quaternion); e.set(P.gp, P.gy, P.gr); q2.setFromEuler(e); HAND.copy(goal); for (let k = 0; k < 4; k++) { HAND.y = max(HAND.y, 0.3); wr.copy(HAND); around(s, wr, N, el); hand.quaternion.copy(J.wrist.quaternion).multiply(q2); HAND.copy(goal).sub(v.set(0, palm, 0).applyQuaternion(hand.quaternion)); if (k) { hand.position.copy(HAND); hand.updateMatrix(); HAND.y -= min(0, lowest(hand, hand.matrix) - 0.02); } }
     J.wrist.position.copy(el); hand.position.copy(wr); me.miss = hypot(wr.x - HAND.x, wr.y - HAND.y, wr.z - HAND.z);
     J.hand.visible = !!P.g; J.glove.visible = true; J.mitt.rotation.x = -P.gc * 1.75 + 0.1; J.digits.rotation.x = -P.dg * 1.7; if (P.g) { e.set(P.la, P.lb, P.lc, 'YXZ'); J.glove.quaternion.setFromEuler(e); J.glove.position.set(P.lx, 0, P.lz); rest(J.glove, P.ly); }
@@ -300,10 +307,10 @@ export function makeActing(me) {
   const puff = (o) => me.fx?.emit('puff', { on: me.root, x: 0, y: 0.1, z: 0, ...o }), slam = (o) => me.fx?.emit('slam', { on: me.root, x: 0, y: 0.02, z: 0, ...o }), once = (id, when, f) => { if (when && !seen[id]) { seen[id] = 1; f(); } };
   const rattle = (k) => { G.key.v += 6 * k; G.fan.v += 1.2 * k; G.ck.v += 5 * k; G.hx.v += 1.4 * k; };
   const EVENTS = {
-    strike: (s) => once('hit', s >= 0.24, () => { slam({ x: -1, z: 3.5, r: 2.1 }); slam({ x: -1, z: 3.5, r: 1.1, star: false }); puff({ x: -1, z: 3.5, n: 14, r: 0.34, speed: 3.4 }); rattle(2.4); }),
+    strike: (s) => once('hit', s >= 0.24, () => { slam({ x: FX, z: 3.5, r: 2.1 }); slam({ x: FX, z: 3.5, r: 1.1, star: false }); puff({ x: FX, y: 0, z: 4.0, n: 9, r: 0.22, speed: 3.6 }); rattle(2.4); }),
     wind: (s) => { for (let i = 0; i < 4; i++) once('c' + i, s > 1.8 + i * 0.25, () => { rattle(0.9); G.ck.v += 6; me.fx?.emit('sparks', { on: J.fore, x: -1.1, y: 1.3, z: 0.3, n: 5, speed: 2.5 }); }); once('up', s > 3.2, () => me.fx?.emit('puff', { on: J.fore, x: 0, y: 2.2, z: 0, kind: 'steam', n: 5, r: 0.2 })); },
-    recover: (s) => { once('ring2', s > 0.1, () => slam({ x: -1, z: 3.5, r: 3.0, cracks: false, star: false })); for (const [i, at] of [1.1, 1.95, 2.18].entries()) once('t' + i, s > at, () => { rattle(1); puff({ x: -1, z: 3.0, n: 3, r: 0.16 }); }); for (let i = 0; i < 3; i++) once('r' + i, s > 2.92 + i * 0.27, () => { rattle(0.8); me.fx?.emit('sparks', { on: J.fore, x: 0, y: 2.3, z: 0, n: 5, speed: 2 }); }); once('pop', s > 3.85, () => { me.fx?.emit('chips', { on: me.root, x: -1, y: 0.2, z: 3.5, n: 12, colors: ['black', 'steel'], speed: 4.5 }); puff({ x: -1, z: 3.5, n: 8, r: 0.3 }); rattle(2); }); once('land', s > 4.12, () => { puff({ z: -2.4, n: 12, r: 0.32, speed: 2.6 }); rattle(2.5); }); once('steam', s > 4.2, () => me.fx?.emit('puff', { on: J.head, x: 0, y: -0.2, z: 1, kind: 'steam', n: 4, r: 0.16 })); },
-    strikeshot: (s) => { once('go', s > 0.01, () => { me.fx?.emit('puff', { on: J.fore, x: 0, y: 2.3, z: 0, kind: 'steam', n: 8, r: 0.24 }); me.fx?.emit('sparks', { on: J.fore, x: 0, y: 2.3, z: 0, n: 14, speed: 5 }); rattle(2); }); once('hit', s > 0.4, () => { slam({ x: -1.2, z: 5.4, r: 1.3 }); puff({ x: -1.2, z: 5.4, n: 8 }); }); },
+    recover: (s) => { once('ring2', s > 0.1, () => slam({ x: FX, z: 3.5, r: 3.0, cracks: false, star: false })); for (const [i, at] of [1.1, 1.95, 2.18].entries()) once('t' + i, s > at, () => { rattle(1); puff({ x: FX, z: 3.0, n: 3, r: 0.16 }); }); for (let i = 0; i < 3; i++) once('r' + i, s > 2.92 + i * 0.27, () => { rattle(0.8); me.fx?.emit('sparks', { on: J.fore, x: 0, y: 2.3, z: 0, n: 5, speed: 2 }); }); once('pop', s > 3.85, () => { me.fx?.emit('chips', { on: me.root, x: FX, y: 0.2, z: 3.5, n: 12, colors: ['black', 'steel'], speed: 4.5 }); puff({ x: FX, z: 3.5, n: 8, r: 0.3 }); rattle(2); }); once('land', s > 4.12, () => { puff({ z: -2.4, n: 12, r: 0.32, speed: 2.6 }); rattle(2.5); }); once('steam', s > 4.2, () => me.fx?.emit('puff', { on: J.head, x: 0, y: -0.2, z: 1, kind: 'steam', n: 4, r: 0.16 })); },
+    strikeshot: (s) => { once('go', s > 0.01, () => { me.fx?.emit('puff', { on: J.fore, x: 0, y: 2.3, z: 0, kind: 'steam', n: 8, r: 0.24 }); me.fx?.emit('sparks', { on: J.fore, x: 0, y: 2.3, z: 0, n: 14, speed: 5 }); rattle(2); }); once('hit', s > 0.4, () => { slam({ x: -2.0, z: 5.0, r: 1.3 }); puff({ x: -2.0, z: 5.0, n: 8 }); }); },
     recovershot: (s) => { once('bonk', s > 0.23, () => { me.fx?.emit('clink', { on: J.fore, x: 0, y: 2.2, z: 0.6, r: 0.5 }); puff({ x: 0.4, z: 3.2, n: 8 }); rattle(2.4); }); },
     fidget: (s) => { once('breath', s > 2.42 && s < 3, () => me.fx?.emit('puff', { on: J.head, x: 0, y: -0.25, z: 1.0, kind: 'steam', n: 5, r: 0.13, dir: [0, -0.2, 1] })); once('glint', s > 4.35 && s < 4.6, () => me.fx?.emit('sparks', { on: J.fist, x: 0, y: 1.6, z: 0.3, n: 6, speed: 1.4, life: 0.4 })); once('drop', s > 8.27 && s < 8.6, () => { puff({ x: -2.7, z: 1.4, n: 7 }); rattle(1.8); }); if (s < 0.4) seen = {}; },
     laugh: (s) => { for (const [i, at] of [0.4, 0.76, 1.12, 1.6].entries()) once('b' + i, s >= at, () => { rattle(i > 2 ? 2.6 : 1); if (i > 2) { me.fx?.emit('puff', { on: J.head, x: 0, y: -0.3, z: 1.1, kind: 'steam', n: 9, r: 0.2, dir: [0, 0.2, 1] }); me.fx?.emit('clink', { on: J.chest, x: -0.3, y: 0.5, z: 1.7, r: 0.5 }); } }); once('down', s > 1.94, () => puff({ x: 1, z: -0.4, n: 4 })); },
@@ -313,6 +320,12 @@ export function makeActing(me) {
     surrender: (s) => once('sit', s > 0.32, () => puff({ z: -0.8, n: 5, r: 0.2 })),
     die: (s) => { once('crack', s > 0.02, () => me.fx?.emit('chips', { on: J.chest, y: 1.4, z: 1.4, n: 8 })); for (let i = 0; i < 4; i++) once('s' + i, s > 0.15 + i * 0.12, () => me.fx?.emit('sparks', { on: J.chest, x: [1.5, -1.4, 0.4, 0][i], y: [1, 1.6, 2.4, 0.6][i], z: [0.6, 0.8, 0.9, 1.3][i], n: 9, speed: 3 })); once('boom', s >= 0.6, () => { puff({ y: 2.6, z: -0.3, n: 16, r: 0.42, speed: 4, kind: 'steam' }); me.fx?.emit('chips', { on: me.root, y: 2.6, n: 18, speed: 6, colors: ['red', 'blue', 'yellow'] }); me.fx?.emit('sparks', { on: me.root, y: 2.8, n: 24, speed: 7 }); }); once('fist', s > 0.6 + 1.42, () => { slam({ x: -2.3, z: 1.4, r: 1.3 }); puff({ x: -2.3, z: 1.4, n: 9 }); }); },
   };
+  // No mood of the kit has a mouth turned down: the same mouth, upside down. The outline is written only when it changes, so the last one we read is kept.
+  const MOUTH = [68, 108], mine = [], raw = []; let frown = 0; function mouth(dt) {
+    const u = me.face?.uniforms, L = u?.uP?.value; if (!L) return; frown += (P.sad - frown) * (1 - exp(-dt * 30)); if (abs(P.sad - frown) < 0.01) frown = P.sad; const n = u.uL.value[2].y, B = u.uB.value[2]; let lo = 1e9, hi = -1e9;
+    if (mine.n !== n || mine.some((y, i) => y !== L[MOUTH[0] + i].y)) { raw.length = 0; for (let i = 0; i < n; i++) raw.push(L[MOUTH[0] + i].y); } for (const y of raw) { lo = min(lo, y); hi = max(hi, y); }
+    mine.length = 0; mine.n = n; raw.forEach((y, i) => mine.push((L[MOUTH[0] + i].y = mix(y, lo + hi - y, frown)))); if (frown) { B.y = lo; B.w = hi; }
+  }
   const root = V(), rootWas = V(); let stepOf = [0, 0, 0];
   function tick(dt) {
     if (dt > 0) {
@@ -324,9 +337,9 @@ export function makeActing(me) {
       const b = floor(((S.time ?? 0) + 0.7) / 3.1); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       apply();
     }
-    me.face?.tick?.(dt);
+    me.face?.tick?.(dt); mouth(dt);
   }
-  J.upper.scale.setScalar(K); J.fore.scale.setScalar(K);
+  J.upper.scale.setScalar(K); J.head.scale.setScalar(HEAD); J.fore.scale.setScalar(K);
   pose(S);
   return { pose, tick, punch([x, , z], power = 1) { G.cx.v += 2.5 * z * power; G.cz.v -= 2.5 * x * power; G.hx.v += 3 * z * power; G.hz.v -= 3 * x * power; rattle(1.5 * power); } };
 }

@@ -76,17 +76,19 @@ export function makeModel() {
   b.turned([[0.26, 0.28], [0.36, 0.28, 1], [0.38, 0.31, 1], [0.38, 0.4, 1], [0.35, 0.44, 1], [0.36, 0.6], [0.43, NOSE - 0.13, 1], [0.5, NOSE - 0.1, 1], [0.52, NOSE - 0.06, 1], [0.52, NOSE - 0.01, 1], [0.49, NOSE + 0.02, 1], [0.39, NOSE + 0.02, 1], [0.35, NOSE - 0.12]], 22, { at: Z }); add('nozzle', 'brass', 'spout', { axis: [[0, 0, 0], [0, 0, 1]] });
   b.turned([[0.36, NOSE - 0.12], [0, NOSE - 0.119]], 14, { at: Z }); add('nozzle', 'black', 'bore');
 
+  // As worn as saw, bomb and walker, not more.
+  for (const p of parts) if (['box', 'frame', 'boot'].includes(p.name)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.5); }
   // ---- soft things, moved by acting.js
   const hose = new Tube(M, THICK, null, 16), slime = new Tube(M, THICK * 0.84, null, 12), wrap = (t, make) => { const m = make(t.g); t.mesh = m; return m; }, green = '#6fe00c';
   hose.g.setAttribute('uv', new T.BufferAttribute(new Float32Array((hose.P.length / 3) * 2), 2)); wrap(slime, (g) => liquid(g, { color: green, deep: '#2a8f08', glow: 0.2, level: 0.8 })); wrap(hose, (g) => glass(g, { tint: '#e6f6ff', strength: 0.14 }));
-  const wet = goo({ color: green, glow: 0.2 }), jet = new Tube(26, 0.27, wet, 8), drops = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), wet, DROPS), bubbles = new T.InstancedMesh(new T.SphereGeometry(1, 20, 12), glass(new T.BufferGeometry(), { tint: '#a8f06a', strength: 0.3 }).material, BUBBLES);
+  const wet = goo({ color: green, glow: 0.2 }), jet = new Tube(26, 0.27, wet, 8), drops = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), new T.MeshPhysicalMaterial({ color: '#5fc40c', roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#2c6a04', emissiveIntensity: 0.5 }), DROPS), bubbles = new T.InstancedMesh(new T.SphereGeometry(1, 20, 12), glass(new T.BufferGeometry(), { tint: '#a8f06a', strength: 0.3 }).material, BUBBLES);
   bubbles.material.emissive.set('#6fdc1e'); bubbles.material.emissiveIntensity = 0.7;
   const pools = [0, 1].map(() => { const m = new T.Mesh(blob(), wet); m.receiveShadow = true; m.frustumCulled = false; return m; }); for (const m of [drops, bubbles]) { m.castShadow = m === drops; m.frustumCulled = false; } bubbles.renderOrder = 7;
   for (const [m, n] of [[slime.mesh, 'slime'], [hose.mesh, 'glass'], [jet.mesh, 'jet'], [drops, 'drops'], [bubbles, 'bubbles'], [pools[0], 'puddle'], [pools[1], 'pool']]) { m.name = n; parts.push({ node: 'all', mesh: m, name: n }); }
   // ---- his history
   const m = (kind, n, ...a) => mark(kind, nodes, n, ...a), f = 1.12, mine = [m('knock', 'head', [-1.52, 2.3, f], [-1.3, 2.52, f], 0.2, 1), m('knock', 'head', [1.5, 0.35, f], [1.3, 0.2, f], 0.17, 0.9), m('scrape', 'head', [0.3, 2.47, f], [0.9, 2.49, f], 0.07, 0.8), m('scrape', 'head', [-1.45, 1.2, f], [-1.43, 1.7, f], 0.06, 0.7), m('dent', 'head', [-0.7, 2.52, -0.2], null, 0.24, 0.8), m('cut', 'head', [-1.0, 0.55, 1.05], [-0.72, 0.42, 1.05], 0.012, 0.7), m('bleed', 'head', [1.32, 2.35, f], [1.32, 2.0, f], 0.05, 0.7), m('scuff', 'head', [0.3, 2.15, 1.05], [0.9, 2.05, 1.05], 0.08, 0.5),
     m('knock', 'boot', [0.2, 0.3 - ANKLE, 0.86], [-0.2, 0.3 - ANKLE, 0.86], 0.14, 1), m('scuff', 'boot', [0.45, 0.25 - ANKLE, 0.1], [0.45, 0.3 - ANKLE, 0.5], 0.08, 0.8), m('scrape', 'arm', [0.9, 0.39, 0.1], [1.1, 0.33, 0.45], 0.07, 0.9), m('dent', 'foot', [0.7, 0.55, 0.45], null, 0.16, 0.8)];
-  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'boot', 'elbow', 'cheek'].includes(p.name)), { room: 90 - mine.length, amount: 0.45, bleeds: false })];
+  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'boot', 'elbow', 'cheek'].includes(p.name)), { room: 90 - mine.length, amount: 0.22, bleeds: false })];
   void bolt; void pin; void circle;
   return { nodes, parts, marks, face, hose, slime, jet, drops, bubbles, pools, core: { node: 'head', at: [0, my, 1.05], r: 1.15 }, mounts: [{ node: 'arm', at: [0.36, 0, 0], r: 0.46 }], sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.4, 0], r: 1.5, size: 0.34 } }] };
 }

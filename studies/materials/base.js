@@ -84,8 +84,9 @@ export function make(name, params, { family, body, after = '', uniforms = {}, de
       #ifdef USE_INSTANCING
       vAt+=vec3(gl_InstanceID%13,gl_InstanceID%7,gl_InstanceID%17)*vec3(.73,.31,.57);vTurn=normalMatrix*mat3(instanceMatrix);vPlace=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       #endif`);
+    const turned = s.instancing ? '#ifndef USE_INSTANCING\n#define USE_INSTANCING\n#endif\n' : ''; // three.js tells only the corners that there are many of one thing
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', FRAGMENT(low) + body + '\nvoid main() {')
+      .replace('void main() {', turned + FRAGMENT(low) + body + '\nvoid main() {')
       .replace('#include <color_fragment>', '#include <color_fragment>\nplace_();body();diffuseColor.rgb*=max(col,0.);diffuseColor.a*=clamp(alpha,0.,1.);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rough,.045,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(metal,0.,1.);')

@@ -8,6 +8,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { STAND, HALF, HIP, ANKLE, ROD, SHOULDER, RAIL, CELLS, BAR, BALL, SHUT, OPEN, PLATE, LOW } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, round, hypot, atan2, asin, acos } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 const LONG = BAR * CELLS, SHORTEST = RAIL + BALL + LONG * cos(SHUT), LONGEST = RAIL + BALL + LONG * cos(OPEN), REST = [3.3, LOW, 0.7], FLAT = PI / 2;
 export const CARD = { name: 'Punchy', line: 'A very small bully with one very big idea.', weapon: 'Shoots his giant fist out on a scissor lattice; it is heavier than he is and takes him along', tool: 'Sidestep and he flies past. Hit the steel latch at his shoulder: the lattice jams, he reels it in with his feet and the arm comes off', helps: 'His arm becomes a lift that carries the little ones up to high ledges', size: [1.75, 1.95, 12] };
@@ -31,6 +32,7 @@ const HULL = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [[i * 1.6, j * 0.78, 
 const SOLE = [[-0.45, -0.74], [0.45, -0.74], [0.66, -0.5], [-0.66, -0.5], [0.66, 0.46], [-0.66, 0.46], [0.33, 1.08], [-0.33, 1.08]].map(([x, z]) => V(x, 0, z));
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }); me.tip = J.glove;
   // x y z: his middle, off its place at rest. fx fz: where his boots belong (follows x z unless a pose holds them). gx gy gz: ball of the wrist.
   // ga gb gc: how the fist is turned (pitch, yaw, roll); gf 1 = it follows the lattice. For each boot x outwards, y, z, p pitch, w yaw, h 1 = it dangles from him.

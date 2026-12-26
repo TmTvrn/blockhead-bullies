@@ -1,7 +1,7 @@
 // node studies/crew/showroom.mjs [names...] [--check]   every finished bully on one offline page -> dist/showroom.html
 //   Finished = cast/<name>/ with model.js and acting.js that bundle and export makeModel, makeActing, CARD and REEL. The rest is skipped and listed.
 //   No names: all of cast/. A name with a slash is a folder anywhere (test bullies). The first three always stay in the page.
-//   --check opens the page without a window, dresses every one, plays every clip and watches the memory. LOOPS=30 adds that many switches.
+//   --check opens the page without a window, dresses every one, plays every clip, watches the memory, then tries the running page at two widths. LOOPS=30 adds that many switches.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join, resolve } from 'node:path';
@@ -31,5 +31,15 @@ if (args.includes('--check')) {
   await p.goto(`file://${out}?still&size=512`); await p.waitForFunction('window.go?.ready', null, { timeout: 100000 }); const ids = await p.evaluate(() => go.ids), loops = +(process.env.LOOPS ?? 0);
   for (const id of ids) { const r = await p.evaluate((id) => go.test(id), id); console.log(id.padEnd(14), r.error ? `BROKEN ${r.error}` : `${r.clips} clips, ${r.triangles} triangles, ${r.draws} draws, dressed in ${r.ms} ms`, r.memory); if (r.error) bad.push(`${id}: ${r.error}`); }
   for (let i = 0; i < loops; i++) { const id = ids[i % ids.length], m = await p.evaluate(async (id) => { await go.show(id); go.draw(); return go.memory(); }, id); if (i % 5 === 4 || i < ids.length) console.log(`switch ${i + 1}`.padEnd(14), id.padEnd(10), m); }
-  const lost = await p.evaluate(() => [...go.broken]); for (const [id, why] of lost) bad.push(`${id}: ${why}`); await b.close(); console.log(bad.length ? 'PROBLEMS\n' + [...new Set(bad)].join('\n') : 'No errors.'); process.exitCode = +!!bad.length;
+  const lost = await p.evaluate(() => [...go.broken]); for (const [id, why] of lost) bad.push(`${id}: ${why}`); await p.close();
+  // The same page with its clock running, as a visitor gets it: arrival, camera, line-up, and turning the phone on the last page.
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 0.5, isMobile: w < 500, hasTouch: w < 500 }), l = await c.newPage(), must = (ok, what) => ok || bad.push(`${w} wide: ${what}`), full = () => l.waitForFunction(() => !document.getElementById('busy').textContent && go.stage.length, null, { timeout: 40000 }), at = () => l.evaluate(() => ({ want: go.want, n: go.stage.length, count: document.getElementById('count').textContent, far: go.view.far, aim: go.aim.far, frame: go.info.render.frame }));
+    l.on('pageerror', (e) => bad.push(e.message)); l.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+    await l.addInitScript(() => { const t = setInterval(() => { if (!window.go?.stage[0]) return; if (go.stage[0].painted) clearInterval(t); else window.early = go.info.render.frame; }, 5); });
+    await l.goto(`file://${out}?size=256&quality=low#bomb`); await l.waitForFunction('window.go?.ready', null, { timeout: 55000, polling: 20 }); let x = await at(); must(x.far > 0 && x.far < x.aim * 3, `camera at ${x.far}, not ${x.aim}`); must(await l.evaluate(() => window.early > 0), 'nothing to see while he is painted');
+    await l.waitForFunction(() => go.stage[0].player.name, null, { timeout: 6000 }).catch(() => must(false, 'no attack at arrival')); await l.keyboard.press('l'); await full(); await l.click('#prev'); await full(); const old = await at(); await l.setViewportSize({ width: h, height: w }); await l.waitForTimeout(300); await full(); x = await at(); const fit = Math.min(8, Math.max(3, Math.floor(h / 118))), page = +x.want.slice(4), most = Math.min(fit, ids.length - page * fit); must(x.n <= most && x.n >= most - lost.length, `line-up not laid out again: ${x.n} on ${x.count}`);
+    await l.setViewportSize({ width: w, height: h }); await l.waitForTimeout(300); await full(); x = await at(); must(x.count === old.count, `another page after turning back: ${old.count}, ${x.count}`); await l.keyboard.press('l'); await l.waitForFunction(() => go.stage[0]?.id === 'bomb' && go.stage[0].painted, null, { timeout: 20000 }).catch(() => must(false, 'the line-up forgot who was here')); const f = (await at()).frame; await l.waitForTimeout(500); must((await at()).frame > f, 'the picture froze'); console.log(`live at ${w}`.padEnd(14), `line-up ${old.count}, turned and back: ${x.count}`); await c.close();
+  }
+  await b.close(); console.log(bad.length ? 'PROBLEMS\n' + [...new Set(bad)].join('\n') : 'No errors.'); process.exitCode = +!!bad.length;
 }

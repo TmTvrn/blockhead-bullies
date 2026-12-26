@@ -1,0 +1,172 @@
+// From wishes to joints: carries every part (all hang on `all`), bends tail and cable, solves legs, floor and flying parts.
+// `P` is the plain-number pose made by acting.js; nothing here knows a clip by name.
+import * as T from 'three';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
+import { PI, sin, cos, max, min, abs, sides } from '../../../../game/src/actors/kit/curves.js';
+import { BODY, NECK, HIP, FOOTX, ANKLE, THIGH, SHIN, DRUM, EYE, ROOT, STEM, DEEP, RIM, SOLE, FACE } from './model.js';
+import { PITCH, LONG, RINGS, thick, wide, WIRE, WRAP, TURNS, wrapX } from './spring.js';
+const { exp, sqrt, hypot, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), REACH = THIGH + SHIN - 0.015;
+export const turn = (x, y = 0, z = 0) => Q().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
+// A thing thrown up with `up` from height `h`: [height, how far along 0..1, number of landings].
+export function thrown(t, h, up, g = 62) {
+  const t1 = (up + sqrt(up * up + 2 * g * h)) / g; if (t <= 0) return [h, 0, 0]; if (t < t1) return [max(0, h + up * t - (g * t * t) / 2), (0.86 * t) / t1, 0];
+  let v = (g * t1 - up) * 0.36, s = t - t1, n = 1; const far = 0.86 + 0.14 * (1 - exp(-s * 5)); while (n < 4) { const d = (2 * v) / g; if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n]; s -= d; v *= 0.38; n++; } return [0, far, n];
+}
+const UNDER = (([w, back, mid, tip]) => [[-w, back], [w, back], [w, mid], [-w, mid], [w * 0.8, tip], [-w * 0.8, tip]])(SOLE).map(([x, z]) => V(x, 0, z));
+
+// ---- tail shapes as control points in the body's space, or, with a 1 behind them, in the head's. The last point is where the end really has to be.
+const [RX, RY, RZ] = ROOT;
+// Round his own head like a scarf: a loop behind his back, along his left side, close under the hood across both eyes, the weight against his right cheek.
+const WRAP_ = [[RX, RY, RZ - 0.3], [-0.7, 0.05, -2.45], [-1.5, 0.35, -3.1], [-0.7, 0.9, -3.55], [0.9, 1.5, -2.95], [1.95, 1.3, -1.5, 1], [1.9, 1.5, -0.2, 1], [1.8, 1.58, 0.6, 1], [1.66, 1.6, 1.3, 1], [0.95, 1.6, 1.86, 1], [0, 1.6, 1.88, 1], [-0.95, 1.6, 1.86, 1], [-1.68, 1.57, 1.35, 1], [-1.84, 1.54, 0.55, 1]];
+// Up behind him and down on the right corner of his hood, like a finger. TAP_.at(-1) moves with P.tx..tz.
+const TAP_ = [[RX, RY, RZ - 0.3], [-0.05, 0.05, -2.8], [-0.4, 1.0, -4.4], [-0.9, 3.2, -4.8], [-1.3, 5.2, -3.7], [-1.45, 6.0, -2.0], [-1.4, 5.7, -0.5], [-1.3, 4.95, 0.1]];
+// One big hook over his own head.
+const HOOK_ = [[RX, RY, RZ - 0.3], [0, 0, -2.8], [0.25, 0.9, -4.0], [0.5, 3.2, -4.6], [0.6, 5.5, -3.7], [0.6, 6.9, -1.9], [0.5, 7.1, 0.1], [0.4, 6.4, 1.6], [0.35, 5.5, 2.2]];
+// Round his right side, up beside the mouth: a hand to whisper behind.
+const HAND_ = [[RX, RY, RZ - 0.3], [-0.3, 0.1, -2.6], [-1.6, 0.0, -3.3], [-2.9, 0.1, -2.0], [-3.1, 0.6, 0.2], [-2.7, 1.1, 1.9], [-2.0, 1.7, 2.6], [-1.45, 2.3, 2.6]];
+
+export function makeBody(me) {
+  const J = me.joints, R = me.reach = {}, H = {};
+  // ---- corners of every piece: the outermost points in 386 directions
+  const dirs = []; for (let x = -4; x < 5; x++) for (let y = -4; y < 5; y++) for (let z = -4; z < 5; z++) if (max(abs(x), abs(y), abs(z)) === 4) dirs.push(V(x, y, z).normalize());
+  const PTS = {}; for (const n in J) { if (n === 'all') continue; const best = dirs.map(() => [-1e9, null]), v = V(), seen = new Set(); for (const m of [...J[n].children, ...(n === 'plug' ? me.cup.children : [])]) { if (!m.isMesh || m.name === 'face' || m.name === 'wraps') continue; m.updateMatrix(); const A = m.geometry.attributes.position; for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(m.matrix); if (m.parent === me.cup) v.applyMatrix4(me.cup.matrix); const id = v.toArray().map((q) => q.toFixed(2)).join(); if (seen.has(id)) continue; seen.add(id); dirs.forEach((d, k) => { const s = d.dot(v); if (s > best[k][0]) best[k] = [s, v.clone()]; }); } } PTS[n] = [...new Map(best.filter((q) => q[1]).map(([, p]) => [p.toArray().map((q) => q.toFixed(2)).join(), p])).values()]; }
+  const v0 = V(), lowOf = (n, q) => { let y = 1e9; for (const p of PTS[n]) y = min(y, v0.copy(p).applyQuaternion(q).y); return y; };
+
+  const p = Array.from({ length: RINGS }, () => V()), d = Array.from({ length: RINGS }, () => V()), w = Array.from({ length: RINGS }, () => V()), rope = Array.from({ length: me.rope.n }, () => V());
+  const bq = Q(), hq = Q(), q = Q(), q2 = Q(), v = V(), u = V(), a = V(), b = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), B = V(), HD = V(), ankle = [V(), V()], hip = V(), knee = V(), fq = [Q(), Q()], fp = [V(), V()], eye = V(), end = V(), plugQ = Q(), v0q = Q();
+  const step = LONG / (RINGS - 1), inBody = (o, x, y, z) => o.set(x, y, z).applyQuaternion(bq).add(B), inHead = (o, x, y, z) => o.set(x, y, z).applyQuaternion(hq).add(HD);
+  // The direction of a drawn shape at every ring, and its width axis turning from across him to upright.
+  const line = new T.CatmullRomCurve3([], false, 'centripetal'), lay = (pts, sign) => { line.points = pts; line.arcLengthDivisions = 60; line.needsUpdate = true; line.updateArcLengths(); return { long: line.getLength(), at: (i, D, W) => { const s = i / (RINGS - 1); line.getTangentAt(min(0.9999, s), D); const k = ease((s * LONG - 0.9) / 2.4); W.set(1 - k, sign * k, 0).addScaledVector(D, -(D.x * (1 - k) + D.y * sign * k)); if (W.lengthSq() < 1e-6) W.set(0, sign, 0); W.normalize(); } }; };
+
+  // The spiral: a long foot, then turns that keep `gap` between them however thick the bar is there. Radius at s for outer radius r0.
+  const LEAD = 4.2, layer = (gap, s) => (thick(0) + gap) * (s - LEAD) - ((thick(0) - thick(1)) * (s * s - LEAD * LEAD)) / 2 / LONG, bend = (r0, gap, foot, s) => mix(1 / foot, 1 / sqrt(max(0.2, r0 * r0 - layer(gap, max(LEAD, s)) / PI)), ease((s - LEAD + 1) / 1.6));
+  const oval = Array.from({ length: 140 }, () => V()), axle = V(), was = V();
+  // He sits on it: an oval under his seat, `high` from floor to seat, one turn and a third, its end in its own middle. The flatter, the longer: the length is always all of it.
+  function ovalOf(high) {
+    const y0 = -0.62, b0 = high / 2 - thick(0.3) / 2, cy = y0 - high / 2, n = oval.length, m = 26; let lo = 0.5, hi = 6; const draw = (A) => { const cz = RZ - 0.75 + A; for (let i = 0; i < n; i++) { if (i < m) { const e = i / m, f = 1 - e; oval[i].set(0, f * f * RY + 2 * f * e * RY + e * e * cy, f * f * (RZ - 0.3) + 2 * f * e * (cz - A) + e * e * (cz - A)); } else { const e = (i - m) / (n - 1 - m), g = PI + e * 2 * PI * 1.36, k = 1 - ease((e - 0.45) / 0.55) * 0.93, r = 1 - 0.46 * ease((e - 0.25) / 0.7); oval[i].set(0, cy + b0 * k * sin(g), cz + A * r * cos(g)); } } let l = 0; for (let i = 1; i < n; i++) l += oval[i].distanceTo(oval[i - 1]); return l; };
+    for (let k = 0; k < 11; k++) { const A = (lo + hi) / 2; draw(A) > LONG ? (hi = A) : (lo = A); }
+  }
+  // Never through his own head. A curl that swings over is moved out the shortest way as a whole; the scarf, while it closes, is laid on the nearest side.
+  const need = new Float32Array(RINGS), way = [V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)], loc = Array.from({ length: RINGS }, () => V());
+  function clear(P) {
+    const scarf = P.wrap > 0.001, gap = scarf ? 0.03 : 0.15, last = RINGS - 1, side = (q) => (q.y > 2.12 ? 1.53 - (q.y - 2.12) * 0.75 : q.y > 1.25 ? 1.53 : 1.43), back = (q) => (q.y > 1.15 ? -1.34 - 0.6 * ease((q.y - 1.15) / 0.8) * (1 - ease(abs(q.x) / 1.2)) : -1.3), front = (q) => (q.y > 2.05 ? 1.98 : 1.56), top = 2.88;
+    const outs = way.map(() => 0), deep = (q, k, r) => (k === 0 ? side(q) - q.x : k === 1 ? side(q) + q.x : k === 2 ? top - q.y : k === 3 ? q.z - back(q) : front(q) - q.z) + r; let any = false; v0q.copy(hq).invert();
+    for (let i = 6; i < RINGS; i++) { const q = loc[i].copy(p[i]); if (i === last) q.addScaledVector(d[i], 0.3); q.sub(HD).applyQuaternion(v0q); const r = (i === last ? (scarf ? 0.22 : 0.36) : thick(i / last) / 2) + gap; need[i] = 0; if (q.y + r < -0.1) continue; let m = 9; for (let k = 0; k < 5; k++) m = min(m, deep(q, k, r)); if (m > 0) { any = true; need[i] = r; for (let k = 0; k < 4; k++) outs[k] = max(outs[k], deep(q, k, r)); } }
+    if (!any) return; const kind = outs.indexOf(min(outs[0], outs[1], outs[2], outs[3])), push = loc.map(() => V());
+    for (let i = 6; i < RINGS; i++) { if (!need[i]) continue; let k = kind; if (scarf) { let m = 9; for (const j of [0, 1, 3, 4]) { const e = deep(loc[i], j, need[i]); if (e < m) { m = e; k = j; } } } const e = max(0, deep(loc[i], k, need[i])), reach = scarf ? 7 : 34; for (let j = max(1, i - reach); j <= min(last, i + reach); j++) { const f = e * (1 - ease(abs(i - j) / reach)); u.copy(way[k]); const have = push[j].dot(u); if (f > have) push[j].addScaledVector(u, f - have); } }
+    for (let i = 1; i < RINGS; i++) p[i].add(push[i].applyQuaternion(hq));
+    for (let i = 1; i < RINGS; i++) { v.subVectors(p[min(last, i + 1)], p[i - 1]); if (v.lengthSq() > 1e-5) d[i].copy(v).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])); if (w[i].lengthSq() < 0.01) w[i].copy(w[i - 1]); w[i].normalize(); }
+  }
+  function tail(P) {
+    const G = P.G, big = [], add = (k, f) => { if (typeof k === 'function' || k > 0.001) big.push([k, f]); };
+    let aim = null, aimK = 0; const root = inBody(V(), ...ROOT);
+    const drawn = (k, pts, sign, move) => { if (k <= 0.001) return; const l = pts.map((c) => V(c[0], c[1], c[2])); move?.(l); l.forEach((c, i) => { if (pts[i][3]) c.applyQuaternion(hq).add(HD).sub(B).applyQuaternion(v0q.copy(bq).invert()); }); const s = lay(l, sign), D = V(), W = V(), out = []; for (let i = 0; i < RINGS; i++) { s.at(i, D, W); if (!sign) W.set(1, 0, 0); out.push(D.clone().applyQuaternion(bq), W.clone().applyQuaternion(bq)); } add(k, (i, Do, Wo) => { Do.copy(out[i * 2]); Wo.copy(out[i * 2 + 1]); }); if (k > aimK) { aimK = k; aim = l.at(-1).clone().applyQuaternion(bq).add(B); } };
+    // The scarf sinks as a whole (tdrop), or only its loose end does (peek).
+    drawn(P.wrap, WRAP_, -1, (l) => l.forEach((c, i) => { if (!WRAP_[i][3]) return; const e = clamp01((0.9 - c.x) / 1.4); c.y += P.tdrop * min(1, (i - 4) / 2) - 1.12 * P.peek * e; c.z += 0.1 * P.peek * e; }));
+    const pull = (l) => { const n = l.length - 1; for (let i = 3; i <= n; i++) { const k = ((i - 2) / (n - 2)) ** 1.5; l[i].x += P.tx * k; l[i].y += P.ty * k; l[i].z += P.tz * k; } };
+    drawn(P.tap, TAP_, 0, pull); drawn(P.hand, HAND_, 1, pull); drawn(P.claw, HOOK_, 0, pull);
+    if (P.sit4 > 0.001) { ovalOf(P.coil); const lens = [0]; for (let i = 1; i < oval.length; i++) lens.push(lens[i - 1] + oval[i].distanceTo(oval[i - 1])); const all = lens.at(-1), out = []; let j = 1; for (let i = 0; i < RINGS; i++) { const s = (i / (RINGS - 1)) * all; while (j < oval.length - 1 && lens[j] < s) j++; out.push(V().subVectors(oval[j], oval[j - 1]).normalize().applyQuaternion(bq)); } const across = V(1, 0, 0).applyQuaternion(bq); add(P.sit4, (i, Do, Wo) => { Do.copy(out[i]); Wo.copy(across); }); }
+    // Dead weight, from the root to the tip: down to the floor and along it.
+    if (P.limp > 0.001) add((i) => ease(P.limp * 2 - i / (RINGS - 1)), (i, Do, Wo) => { const s = i * step, f = ease((s - 0.3) / 1.2), g = ease((s - 2.0) / 1.2), h = PI + 0.22 * sin(s * 1.1) * P.kink + (s - 2.5) * 0.3; Do.copy(u.set(0, 0, -1).applyQuaternion(bq)).multiplyScalar(1 - f).addScaledVector(v.set(0, -1, -0.12), f * (1 - g)); Do.x += g * -sin(h); Do.z += g * cos(h); Do.normalize(); Wo.set(cos(h), 0, sin(h)).multiplyScalar(g).add(v.set(1, 0, 0).applyQuaternion(bq).multiplyScalar(1 - g)); });
+    const k = min(1.05, P.wind + G.tw), open = 0.1 + 0.05 * G.tn;
+    q2.setFromEuler(new T.Euler(P.tp + 0.25 * G.tn, P.ty0 + 0.3 * G.ts, P.tr, 'YXZ')).premultiply(bq); let th = P.ta, D = V(), W = V();
+    for (let i = 0; i < RINGS; i++) {
+      const s = i * step, k0 = bend(1.52, 0.13, 9, s), kk = k >= 0 ? mix(k0, bend(1.3, 0.03, 8, s), k) : mix(k0, open, min(1.1, -k)), free = clamp01(s / 0.6);
+      const g = sin(th), c = cos(th), sway = (G.ts + P.wag * sin(P.t * P.wagf - s * 0.42)) * 0.1 * s * free; let sum = 0; for (const [m] of big) sum += min(1, typeof m === 'function' ? m(i) : m); const base = max(0, 1 - sum);
+      d[i].set(sin(sway), g, -c * cos(sway)).applyQuaternion(q2).multiplyScalar(base); w[i].set(cos(sway), 0, sin(sway)).applyQuaternion(q2).multiplyScalar(base); th += kk * step * free;
+      for (const [m, f] of big) { const e = min(1, typeof m === 'function' ? m(i) : m); if (e < 0.001) continue; f(i, D, W); d[i].addScaledVector(D, e); w[i].addScaledVector(W, e); }
+      if (d[i].lengthSq() < 1e-4) d[i].copy(i ? d[i - 1] : D); d[i].normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])); if (w[i].lengthSq() < 1e-4) w[i].copy(i ? w[i - 1] : W); w[i].normalize();
+      // It is a thick bar: no bend tighter than its own thickness, and it twists slowly.
+      if (i) { const was_ = d[i - 1], a1 = was_.angleTo(d[i]), top = step / 0.5; if (a1 > top) { axle.crossVectors(was_, d[i]); if (axle.lengthSq() < 1e-8) axle.copy(w[i - 1]); d[i].copy(was_).applyAxisAngle(axle.normalize(), top); } was.copy(w[i - 1]).addScaledVector(d[i], -w[i - 1].dot(d[i])).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])).normalize(); const a2 = Math.atan2(axle.crossVectors(was, w[i]).dot(d[i]), was.dot(w[i])); if (abs(a2) > 0.1) w[i].copy(was).applyAxisAngle(d[i], 0.1 * Math.sign(a2)); p[i].copy(p[i - 1]).addScaledVector(d[i - 1], step / 2).addScaledVector(d[i], step / 2); } else p[0].copy(root).addScaledVector(d[0], 0.75);
+    }
+    // The end goes exactly where it is wanted; the little that is missing is spread over the whole length.
+    if (aim && aimK > 0.02) { v.subVectors(aim, p[RINGS - 1]).multiplyScalar(aimK * aimK).clampLength(0, 7); for (let i = 1; i < RINGS; i++) p[i].addScaledVector(v, ease(i / (RINGS - 1))); }
+    { J.jaw.position.copy(root); if (P.bang) J.jaw.quaternion.copy(bq); else { Z.copy(d[0]).negate(); X.copy(w[0]).addScaledVector(Z, -w[0].dot(Z)).normalize(); Y.crossVectors(Z, X); J.jaw.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); J.jaw.position.y = max(root.y, -lowOf('jaw', J.jaw.quaternion) - P.hop); } }
+    if (P.bang) bang(P); else clear(P);
+    // On the floor it lies as thick and as wide as it is turned; pressing it down turns it, so twice.
+    for (let n = 0; n < 3; n++) {
+      let hit = false; for (let i = 1; i < RINGS; i++) { const e = i / (RINGS - 1); Z.crossVectors(d[i], w[i]); const c = (abs(w[i].y) * wide(e)) / 2 + (abs(Z.y) * thick(e)) / 2 + 0.01 - P.hop; if (p[i].y < c - 1e-4) { p[i].y = c; hit = true; } }
+      if (n > 1 || !(hit || (aimK > 0 && !n))) break;
+      for (let i = 0; i < RINGS; i++) { v.subVectors(p[min(RINGS - 1, i + 1)], p[max(0, i - 1)]); if (v.lengthSq() > 1e-5) d[i].copy(v).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])); if (w[i].lengthSq() < 0.01 && i) w[i].copy(w[i - 1]); w[i].normalize(); }
+    }
+    me.strip.set(p, d, w); R.tail = p;
+    if (!P.F0?.tip) { // the weight goes on with the bend of the bar
+      const e = RINGS - 1; axle.crossVectors(d[e - 6], d[e]); const a1 = d[e - 6].angleTo(d[e]) * 0.36; Y.copy(d[e]); if (axle.lengthSq() > 1e-6) Y.applyAxisAngle(axle.normalize(), a1); X.copy(w[e]).addScaledVector(Y, -w[e].dot(Y)).normalize(); Z.crossVectors(X, Y); J.tip.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); J.tip.position.copy(p[e]).addScaledVector(d[e], -0.06); const l = lowOf('tip', J.tip.quaternion); J.tip.position.y = max(J.tip.position.y, -l - P.hop); }
+  }
+  // After the burst the spring is a thing of its own: it sails off open, comes down flat and lies there as a spiral.
+  const bangAt = V(), sq = Q();
+  function bang(P) {
+    const s = P.bang, [h, k] = thrown(s, 3, 17), lie = ease(k * 1.1), r1 = mix(0.3, 0.6, lie), r0 = mix(3.2, 1.62, ease(k)) + 0.35 * sin(s * 26) * exp(-s * 3); let th = 0; v.set(0, 0, 0);
+    sq.setFromEuler(new T.Euler((1 - lie) * 5.2, -0.7 + 2 * (1 - lie), (1 - lie) * 0.6)); const mid = V();
+    for (let i = 0; i < RINGS; i++) { d[i].set(cos(th), 0, sin(th)); w[i].set(0, 1, 0); if (i) v.addScaledVector(d[i], step); p[i].copy(v); mid.addScaledVector(v, 1 / RINGS); th += step / sqrt(max(0.05, r0 * r0 - ((r0 * r0 - r1 * r1) * i) / RINGS)); }
+    let lo = 1e9; bangAt.set(mix(ROOT[0], 1.6, k), 0, mix(-2.8, -3.2, k)); for (let i = 0; i < RINGS; i++) { p[i].sub(mid).applyQuaternion(sq); d[i].applyQuaternion(sq); w[i].applyQuaternion(sq); lo = min(lo, p[i].y - (abs(w[i].y) * wide(i / RINGS)) / 2 - 0.08); }
+    for (let i = 0; i < RINGS; i++) { p[i].y += h - lo; p[i].x += bangAt.x; p[i].z += bangAt.z; }
+  }
+
+  // The way the drum rolls when it has fallen out, and the mess of cable it leaves.
+  const roll = new T.CatmullRomCurve3([[0.0, 2.6], [-0.5, 3.6], [-1.9, 3.9], [-3.1, 3.0], [-3.5, 1.7]].map(([x, z]) => V(x, 0, z))), LONGROLL = roll.getLength();
+  me.lies = { plug: V(1.5, 0, 3.7), drum: V(-3.5, 0, 1.7) };
+  function mess(P, from, to) {
+    const n = rope.length, k = P.run; for (let i = 0; i < n; i++) { const e = i / (n - 1); roll.getPointAt(min(1, e * max(0.001, k)), a); a.lerp(from, 1 - ease(e / 0.14)); const g = e * k * 2 * PI * 6.3, m = 0.5 * min(1, e * 8) * min(1, (1 - e) * 8); a.x += m * sin(g); a.z += m * (1 - cos(g)) * 0.9; a.y = max(WIRE, mix(a.y, 0, ease(e * 20))) + 0.07 * (0.5 + 0.5 * sin(g * 1.61)) * m * 2; if (e > 0.93) a.lerp(to, ease((e - 0.93) / 0.07)); a.y = max(WIRE, a.y); rope[i].copy(a); }
+  }
+
+  function bone(j, from, to) { j.position.copy(from); Y.subVectors(from, to).normalize(); X.set(1, 0, 0).applyQuaternion(bq); X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); j.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); }
+  function flung({ n, t, to, lie, up, spin, turns }) {
+    const j = J[n]; a.copy(j.position); q.copy(j.quaternion); const h0 = max(0, a.y + lowOf(n, q)), [h, k] = thrown(t, h0, up); q2.setFromAxisAngle(b.set(...spin).normalize(), turns * 2 * PI * (1 - min(1, k / 0.96)) * (turns ? 1 : 0)); const r = q.clone().slerp(lie, ease(k)).premultiply(q2), stay = 1 - ease(t / 0.12); r.slerp(q, stay);
+    v.set(mix(a.x, to.x, k), 0, mix(a.z, to.z, k)); v.y = h - lowOf(n, r); v.y = mix(v.y, max(a.y, -lowOf(n, r)), stay); j.position.copy(v); j.quaternion.copy(r);
+  }
+
+  // ---- the lot. S = springs that only add.
+  function apply(P, S) {
+    const t = P.t, s = P.shake * P.calm; P.G = S; J.all.position.y = P.hop; J.all.rotation.y = P.turn;
+    bq.setFromEuler(new T.Euler(P.rx + S.rx + 0.014 * s * sin(t * 97), P.ry + 0.014 * s * sin(t * 71), P.rz + S.rz + 0.02 * s * sin(t * 83), 'YXZ'));
+    hq.setFromEuler(new T.Euler(P.hx + S.hx + 0.012 * s * sin(t * 113), P.hy + S.hy, P.hz + S.hz + 0.014 * s * sin(t * 89), 'YXZ')).premultiply(bq);
+    B.set(P.x, BODY[1] + P.y + S.y, BODY[2] + P.z);
+    const neck = V(...NECK).applyQuaternion(bq); let low = 0; for (const c of PTS.body) low = min(low, v.copy(c).applyQuaternion(bq).y); for (const c of PTS.head) low = min(low, v.copy(c).applyQuaternion(hq).y + neck.y);
+    const ground = -P.hop - low + 0.005; B.y = mix(max(B.y, ground), ground + max(0, P.y), P.sit);
+    HD.copy(neck).add(B);
+    // Hung on his own plunger: the cable eye goes where the plunger is, and all of him with it.
+    end.set(P.px, P.py, P.pz); if (P.hook > 0) { inHead(eye, ...EYE); v.subVectors(end, eye).multiplyScalar(P.hook); B.add(v); const up = max(0, ground - B.y); B.y += up; HD.copy(neck).add(B); }
+    // Boots: turned about toe or heel, whichever stays down; in the air they go with him.
+    for (const i of [0, 1]) {
+      const pitch = P['p' + i]; fq[i].setFromEuler(new T.Euler(pitch, P['w' + i], P['r' + i], 'YXZ')); let fl = 9; for (const c of UNDER) fl = min(fl, v.copy(c).applyQuaternion(fq[i]).y); const c = pitch > 0 ? SOLE[3] : SOLE[1], yy = P['y' + i];
+      fp[i].set(sides[i] * FOOTX + P['x' + i], yy - fl * (1 - ease((yy - 0.15) / 0.8)), P['z' + i] + c * (1 - cos(pitch)));
+      if (P.air > 0) { q.setFromEuler(new T.Euler(P['ap' + i], sides[i] * 0.12, 0, 'YXZ')).premultiply(bq); v.set(sides[i] * (HIP[0] + 0.14 + P['ax' + i]), P['ay' + i], P['az' + i]).applyQuaternion(bq).add(B); u.set(0, ANKLE, 0).applyQuaternion(q); v.sub(u); fp[i].lerp(v, P.air); fq[i].slerp(q, P.air); fp[i].y = max(fp[i].y, -lowOf('footL', fq[i]) - P.hop); }
+    }
+    const legs = (i) => { ankle[i].set(0, ANKLE, 0).applyQuaternion(fq[i]).add(fp[i]); inBody(hip, sides[i] * (HIP[0] + 0.12), HIP[1], HIP[2]); return v.subVectors(hip, ankle[i]).length(); };
+    if (P.sit < 0.5 && P.air < 0.5 && P.hook < 0.5) for (let n = 0; n < 4; n++) for (const i of [0, 1]) { const l = legs(i); if (l > REACH && P['y' + i] < 0.001) { v.multiplyScalar((l - REACH) / l); B.sub(v); } } B.y = max(B.y, ground); HD.copy(neck).add(B);
+    for (const i of [0, 1]) {
+      const n = 'RL'[i]; let l = legs(i); if (l > REACH) { v.multiplyScalar((l - REACH) / l); fp[i].add(v); fp[i].y = max(fp[i].y, -lowOf('footL', fq[i]) - P.hop); l = legs(i); } l = min(l, REACH);
+      Y.subVectors(ankle[i], hip).normalize(); const m = (THIGH * THIGH - SHIN * SHIN + l * l) / (2 * l), h = sqrt(max(0, THIGH * THIGH - m * m)); u.set(sides[i] * (0.32 + P.knees), P.sit * 1.2, 1).applyQuaternion(bq); u.addScaledVector(Y, -u.dot(Y)).normalize(); knee.copy(hip).addScaledVector(Y, m).addScaledVector(u, h);
+      J['foot' + n].position.copy(fp[i]); J['foot' + n].quaternion.copy(fq[i]); bone(J['thigh' + n], hip, knee); bone(J['shin' + n], knee, ankle[i]);
+    }
+    J.body.position.copy(B); J.body.quaternion.copy(bq); J.head.position.copy(HD); J.head.quaternion.copy(hq); inHead(J.pin.position, 1.26, DRUM[1], DRUM[2]); J.pin.quaternion.copy(hq);
+
+    // ---- plunger: in its dock, poking out, dangling, stuck to the floor, or stuck to his own face
+    const squash = 1 + S.cup * P.calm + P.sq; q.setFromAxisAngle(X.set(1, 0, 0), S.swing * 0.12).premultiply(hq); inHead(eye, EYE[0], EYE[1], EYE[2]); a.set(0, 0, 0.1 + P.poke).applyQuaternion(hq).add(eye); plugQ.copy(q);
+    if (P.hang > 0.001) { const l = 0.25 + P.hangL; b.set(sin(S.sway + P.swx) * l, -cos(S.sway) * l, 0.18 + sin(S.swing + P.swz) * l).add(eye); X.subVectors(b, eye).normalize(); q2.setFromUnitVectors(Z.set(0, 0, 1), X); a.lerp(b, P.hang); plugQ.slerp(q2, P.hang); }
+    if (P.out > 0) { q2.setFromEuler(new T.Euler(P.pa, P.pb, 0, 'YXZ')); a.lerp(end, P.out); plugQ.slerp(q2, P.out); }
+    if (P.stuck > 0) { inHead(b, P.fx, P.fy, FACE[2] + STEM + DEEP * squash - 0.01); q2.setFromEuler(new T.Euler(PI + P.fa, P.fb, 0, 'YXZ')).premultiply(hq); a.lerp(b, P.stuck); plugQ.slerp(q2, P.stuck); }
+    J.plug.position.copy(a); J.plug.quaternion.copy(plugQ); { const e = min(1.16, 1 / sqrt(max(0.3, squash))); me.cup.scale.set(e, e, max(0.35, squash)); } { // never through the floor: the lip of the cup, squashed as it is, and the stem
+      const e = me.cup.scale.x, z = me.cup.scale.z, ay = v.set(0, 0, 1).applyQuaternion(plugQ).y, tilt = sqrt(max(0, 1 - ay * ay)); let l = min(-0.18 * tilt - 0.06 * max(0, ay), ay * STEM - 0.4 * tilt); for (const [r, h] of [[RIM, 0.15], [RIM, 0.38], [0.71, 0.41], [0.6, DEEP]]) l = min(l, ay * (STEM + h * z) - r * e * tilt); a.y = max(a.y, -l - P.hop + 0.01); J.plug.position.copy(a); }
+    // ---- cable and drum
+    inHead(J.drum.position, ...DRUM); J.drum.quaternion.copy(hq);
+    if (!P.off) {
+      const n = rope.length, m = 16, A0 = 0.74; let out = 0, turns = TURNS - 0.05;
+      for (let k = 0; k < 2; k++) {
+        turns = TURNS - 0.05 - out / (2 * PI * WRAP); const x = wrapX(turns); inHead(b, DRUM[0] + x, DRUM[1] + cos(A0) * WRAP, DRUM[2] + sin(A0) * WRAP); out = 0;
+        for (let i = 0; i < n; i++) { const c = rope[i]; if (i < 7) { const h = 0.7 * (1 - i / 6), A = A0 - h; inHead(c, DRUM[0] + x - (h / 2 / PI) * PITCH, DRUM[1] + cos(A) * (WRAP + 0.012), DRUM[2] + sin(A) * (WRAP + 0.012)); } else if (i < m) { const e = (i - 6) / (m - 7), f = 1 - e, f3 = f * f * f, g = 3 * f * f * e, k3 = 3 * f * e * e; // off the drum on its tangent, through the ring along its bore
+          c.copy(b).multiplyScalar(f3).addScaledVector(eye, e * e * e); inHead(u, DRUM[0] + x, DRUM[1] + cos(A0) * WRAP - sin(A0) * 0.26, DRUM[2] + sin(A0) * WRAP + cos(A0) * 0.26); c.addScaledVector(u, g); inHead(u, EYE[0], EYE[1], EYE[2] - 0.34); c.addScaledVector(u, k3); } else { const e = (i - m + 1) / (n - m), f = 4 * e * (1 - e); c.lerpVectors(eye, a, e); c.y -= P.sag * f; if (P.wave) { const g = P.wave * sin(e * P.waves * 2 * PI - P.wavep) * sin(PI * min(1, e * 1.0)) ; c.y += g; c.x += 0.6 * g * cos(e * 9 - P.wavep); } if (P.loop) { v.set(0.15 * f * P.loop, -0.75 * f * P.loop, 1.0 * f * P.loop).applyQuaternion(hq); c.add(v); } if (P.well) c.y = max(c.y, 0.2); else c.y = max(c.y, WIRE - P.hop); out += c.distanceTo(i === m ? eye : rope[i - 1]); } }
+      }
+      me.wrap.keep(turns); q2.setFromAxisAngle(X.set(1, 0, 0), A0 - 2 * PI * turns + P.dspin); J.drum.quaternion.multiply(q2); R.out = out;
+    } else if (P.off > 1) { // rolled away
+      const k = P.run, far = k * LONGROLL; roll.getPointAt(min(1, k), a); roll.getTangentAt(min(1, k), u); q2.setFromUnitVectors(Z.set(0, 0, 1), u); q.setFromAxisAngle(X.set(1, 0, 0), far / 0.6); q2.multiply(q); const drop = P.fall; J.drum.position.lerp(v.set(a.x, 0.6 + P.dropY, a.z), drop); J.drum.quaternion.slerp(q2, drop); me.wrap.keep(max(0, TURNS * (1 - k * 1.05)));
+    }
+    J.well.visible = !!P.well; J.kid.visible = !!P.well; if (P.well) { J.well.position.set(P.wx, 0, P.wz); J.kid.position.set(P.kx, P.ky, P.kz); J.kid.quaternion.setFromEuler(new T.Euler(P.ka, P.kb, P.kc, 'YXZ')); }
+    P.F0 = {}; for (const f of P.fl) { if (f.n === 'plug') me.cup.scale.set(1, 1, 1); flung(f); P.F0[f.n] = true; }
+    if (P.off > 1) { a.set(0, 0, 0.05).applyQuaternion(J.plug.quaternion).add(J.plug.position); mess(P, a, b.copy(J.drum.position).setY(max(WIRE, J.drum.position.y - 0.5))); }
+    for (const m of me.seams) { m.visible = P.seam > 0.02; m.material.color.setRGB(1.7 * P.seam, 0.62 * P.seam * P.seam, 0.06 * P.seam); }
+    me.rope.set(rope); tail(P); R.eye = eye; R.plug = J.plug.position; R.tip = J.tip.position; R.B = B; R.HD = HD;
+  }
+  return { apply, PTS, lowOf };
+}
