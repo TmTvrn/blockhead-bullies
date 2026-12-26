@@ -22,7 +22,7 @@ export function many(ctx, id, parts, n, { shadow = true, ball } = {}) { // ball:
 }
 // One pool of a kind for a whole part, handed out one by one while the page is built: const i = share(ctx, 'p3', 'drum', make, 12).take()
 const pools = new WeakMap();
-const share = (ctx, id, name, make, n, o) => { let all = pools.get(ctx); if (!all) pools.set(ctx, (all = {})); const k = id + name; if (!all[k]) { const m = many(ctx, id, make(ctx.shape), n, o); let next = 0; all[k] = { m, take: (c = 1) => { const i = next; next += c; if (next > n) throw new Error(`${k}: more than ${n}`); return i; } }; } return all[k]; };
+export const share = (ctx, id, name, make, n, o) => { let all = pools.get(ctx); if (!all) pools.set(ctx, (all = {})); const k = id + name; if (!all[k]) { const m = many(ctx, id, make(ctx.shape), n, o); let next = 0; all[k] = { m, take: (c = 1) => { const i = next; next += c; if (next > n) throw new Error(`${k}: more than ${n}`); return i; } }; } return all[k]; };
 // A finished goo-room part: what never moves is joined, the rest comes back as groups by name.
 const split = (ctx, id, name, at, yaw = 0, size = 1) => { const made = ROOM[name].make(ctx.shape, {}), m = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(0, yaw, 0)), new T.Vector3(size, size, size)); ctx.still(id, made.parts, m); const nodes = {}; for (const v of made.moving ?? []) { const g = ctx.moving(id, v.parts); g.matrixAutoUpdate = true; const rest = m.clone().multiply(v.parent ? new T.Matrix4() : ctx.shape.at(...v.at, ...(v.turn ?? [0, 0, 0]))); rest.decompose(g.position, g.quaternion, g.scale); g.userData.rest = g.quaternion.clone(); nodes[v.name] = g; } return nodes; };
 const turn = (g, a, x = 0, y = 0, z = 1) => { g.quaternion.copy(g.userData.rest).multiply(Q.setFromAxisAngle(P.set(x, y, z), a)); };
@@ -115,15 +115,16 @@ export function trim(ctx, s, { sides = 'nsew', plate = 2.3, drip = true, port = 
 }
 
 // ---- the frame of a roller: a stout cheek on each side, bearing, gears, lamp
-function cheeks(ctx, id, x, y, z, half, { high = 1.75, deep = 1.5, lamps = true } = {}) {
+function cheeks(ctx, id, x, y, z, half, { high: tall = 1.75, deep = 1.5, lamps = true } = {}) {
   const K = ctx.shape, b = new K.Board(), out = [];
+  const low = (s) => (id === 'p3' && s < 0 ? 1.2 : tall); // in part 3 one looks from the north: that side is low
   for (const s of [-1, 1]) {
-    const e = z + s * (half + 0.36), arc = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * PI; arc.push([0.46 * cos(a), high - 0.46 + 0.46 * sin(a)]); }
+    const high = low(s), e = z + s * (half + 0.36), arc = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * PI; arc.push([0.46 * cos(a), high - 0.46 + 0.46 * sin(a)]); }
     b.plate([[-0.98, -deep], [0.98, -deep], [0.98, -deep + 0.42], [0.62, -0.35], [0.56, 0.6], ...arc, [-0.56, 0.6], [-0.62, -0.35], [-0.98, -deep + 0.42]], -0.17, 0.17, { bevel: 0.05, at: K.at(x, y, e) });
     b.box(x, y - deep + 0.2, e + s * 0.24, 1.7, 0.3, 0.26, { bevel: 0.05 }); b.box(x, y - 0.62, e + s * 0.22, 0.24, 0.9, 0.2, { bevel: 0.04 });
     ctx.still(id, [b.take('violet')]); b.turned([[0, 0], [0.4, 0, 0.5], [0.4, 0.06, 1], [0.34, 0.1, 0.8], [0.24, 0.11], [0.22, 0.2, 1], [0, 0.2]], 32, { at: K.at(x, y + HUB, e + s * 0.16, (s * PI) / 2, 0, 0) });
     for (const [q, u] of [[-0.72, -deep + 0.24], [0.72, -deep + 0.24], [0, high - 0.24]]) b.turned([[0, 0], [0.085, 0], [0.085, 0.04, 1], [0.05, 0.08, 0.7], [0, 0.08]], 16, { at: K.at(x + q, y + u, e + s * (u < 0 ? 0.36 : 0.16), (s * PI) / 2, 0, 0) }); out.push(e); }
-  ctx.still(id, [b.take('steel')]); return { lamps: lamps ? [-1, 1].map((s) => lampAt(ctx, id, x, y + high + 0.08, z + s * (half + 0.36))) : [], e: out };
+  ctx.still(id, [b.take('steel')]); return { lamps: lamps ? [-1, 1].map((s) => lampAt(ctx, id, x, y + low(s) + 0.08, z + s * (half + 0.36))) : [], e: out };
 }
 export const wringer = (ctx, t) => {
   const id = t.partId, { x, y, z } = t.at, half = t.wide / 2, D = t.soft ? share(ctx, id, 'roll', spongeRoll, 4) : drum(ctx, id), d = D.take(), B = bead(ctx, id), k = B.take(), wet = ctx.L.things.some((o) => o.view === 'belt' && o.bumps.length && o.rollers.includes(x) && o.at.z === z), F = wet && plume(ctx, id), f = wet && F.take(4), G = gear(ctx, id), H = small(ctx, id), g = G.take(), h = H.take(), c = cheeks(ctx, id, x, y, z, half); let jolt = 0;
@@ -140,16 +141,17 @@ const calmOr = (ctx, time, f) => ctx.calm || sin(time * f * 2) > -0.1;
 // ---- the wringer that opens and closes: a portal, the drum hangs in a yoke on two pistons
 export const gatewringer = (ctx, t) => {
   const K = ctx.shape, id = t.partId, { x, y, z } = t.at, half = t.wide / 2, b = new K.Board(), D = drum(ctx, id), d = D.take(), B = bead(ctx, id), k = B.take(), G = gear(ctx, id), g = G.take(), H = small(ctx, id), h = H.take();
-  for (const s of [-1, 1]) { const e = z + s * (half + 0.42); for (const q of [-1, 1]) b.box(x + q * 0.72, y + 1.9, e, 0.26, 7, 0.5, { bevel: 0.07 }); b.box(x, y - 0.75, e, 1.5, 1.3, 0.5, { bevel: 0.07 }); b.box(x, y - 1.35, e, 2.1, 0.5, 0.8, { bevel: 0.07 }); b.box(x, y + 4.6, e, 1.6, 1.5, 0.5, { bevel: 0.07 }); }
+  for (const s of [-1, 1]) { const e = z + s * (half + 0.42); b.box(x, y + 5.55, e, 1.6, 1.5, 0.5, { bevel: 0.07 }); if (s < 0) continue; // it hangs from its far side only: from the north one sees right under it
+    for (const q of [-1, 1]) { b.box(x + q * 0.72, y + 2.3, e, 0.26, 7.8, 0.5, { bevel: 0.07 }); b.box(x + q * 0.72, y + 5.1, e + 0.1, 0.36, 2.6, 0.7, { bevel: 0.09 }); } b.box(x, y - 0.75, e, 1.5, 1.3, 0.5, { bevel: 0.07 }); b.box(x, y - 1.35, e, 2.1, 0.5, 0.8, { bevel: 0.07 }); }
   // The box on top is hollow: the yoke goes up into it.
-  for (const s of [-1, 1]) b.box(x + s * 0.68, y + 4.5, z, 0.22, 1.5, t.wide + 1.3, { bevel: 0.06 }); b.box(x, y + 5.35, z, 1.8, 0.36, t.wide + 1.7, { bevel: 0.08 }); ctx.still(id, [b.take('violet')]);
-  for (const s of [-1, 1]) { ctx.still(id, stripes(K, t.wide - 0.3, 0.34, K.at(x + s * 0.82, y + 4.02, z, 0, (s * PI) / 2, 0))); for (const e of [-1.4, 1.4]) b.turned([[0, 0], [0.34, 0, 0.5], [0.36, 0.05, 1], [0.36, 0.7, 1], [0.3, 0.78, 0.7], [0.14, 0.8], [0.12, 0.95, 0.7], [0, 0.95]], 28, { at: K.at(x, y + 5.5, z + e) }); } ctx.still(id, [b.take('black')]);
-  for (const s of [-1, 1]) for (const [q, u] of [[-0.72, 0.9], [0.72, 0.9], [-0.72, 2.4], [0.72, 2.4], [0, 4.6], [0, -0.7]]) b.turned([[0, 0], [0.09, 0], [0.09, 0.04, 1], [0.05, 0.08, 0.7], [0, 0.08]], 16, { at: K.at(x + q, y + u, z + s * (half + 0.67), (s * PI) / 2, 0, 0) });
-  for (const s of [-1, 1]) b.box(x, y + 1.65, z + s * (half + 0.14), 0.34, 3.6, 0.07, { bevel: 0.02 }); ctx.still(id, [b.take('steel')]); // rails
-  b.box(0, 1.42, 0, 1.02, 0.74, t.wide - 0.35, { bevel: 0.07 }); for (const s of [-1, 1]) b.box(0, 0.5, s * (half - 0.06), 0.62, 1.7, 0.16, { bevel: 0.05 }); const parts = [b.take('violet')]; for (const e of [-1.4, 1.4]) b.turned([[0.17, 1.7], [0.17, 5.4]], 20, { at: K.at(0, 0, e) }); parts.push(b.take('steel')); for (const s of [-1, 1]) parts.push(...stripes(K, t.wide - 0.8, 0.4, K.at(s * 0.52, 1.4, 0, 0, (s * PI) / 2, 0)));
-  const yoke = ctx.moving(id, parts), lamps = [-1, 1].flatMap((s) => [-1, 1].map((e) => lampAt(ctx, id, x + s * 0.83, y + 3.05, z + e * (half + 0.42), 0, (-s * PI) / 2))), l = ctx.light(id, '#ff9a2e', 26, [x, y + 3.4, z], 11);
+  for (const s of [-1, 1]) b.box(x + s * 0.72, y + 5.45, z, 0.22, 1.5, t.wide + 1.3, { bevel: 0.06 }); b.box(x, y + 6.3, z, 1.8, 0.36, t.wide + 1.7, { bevel: 0.08 }); ctx.still(id, [b.take('violet')]);
+  for (const s of [-1, 1]) { ctx.still(id, stripes(K, t.wide - 0.3, 0.34, K.at(x + s * 0.86, y + 4.98, z, 0, (s * PI) / 2, 0))); for (const e of [-1.4, 1.4]) b.turned([[0, 0], [0.34, 0, 0.5], [0.36, 0.05, 1], [0.36, 0.7, 1], [0.3, 0.78, 0.7], [0.14, 0.8], [0.12, 0.95, 0.7], [0, 0.95]], 28, { at: K.at(x, y + 6.45, z + e) }); } ctx.still(id, [b.take('black')]);
+  for (const s of [-1, 1]) for (const [q, u] of s < 0 ? [[-0.4, 5.55], [0.4, 5.55]] : [[-0.72, 0.9], [0.72, 0.9], [-0.72, 2.4], [0.72, 2.4], [0, 5.55], [0, -0.7]]) b.turned([[0, 0], [0.09, 0], [0.09, 0.04, 1], [0.05, 0.08, 0.7], [0, 0.08]], 16, { at: K.at(x + q, y + u, z + s * (half + 0.67), (s * PI) / 2, 0, 0) });
+  for (const s of [1]) b.box(x, y + 2.3, z + s * (half + 0.14), 0.34, 4.9, 0.07, { bevel: 0.02 }); ctx.still(id, [b.take('steel')]); // rails
+  const Y = share(ctx, id, 'yoke' + t.wide, () => { b.box(0, 1.42, 0, 1.02, 0.74, t.wide - 0.35, { bevel: 0.07 }); for (const s of [-1, 1]) b.box(0, 0.5, s * (half - 0.06), 0.62, 1.7, 0.16, { bevel: 0.05 }); const v = b.take('violet'); for (const e of [-1.4, 1.4]) b.turned([[0.17, 1.7], [0.17, 5.4]], 20, { at: K.at(0, 0, e) }); return [v, b.take('steel')]; }, 4), yoke = Y.take();
+  const lamps = [-1, 1].flatMap((s) => [-1, 1].map((e) => lampAt(ctx, id, x + s * (e < 0 ? 0.85 : 0.87), y + (e < 0 ? 5.6 : 3.05), z + e * (half + (e < 0 ? 0.2 : 0.42)), 0, (-s * PI) / 2))), l = ctx.light(id, '#ff9a2e', 26, [x, y + 3.4, z], 11);
   return { tick(dt, time) {
-    const up = t.solid.top - 1.45, a = (t.speed * time) / R, shake = t.ouch * 0.08 * sin(time * 70); yoke.position.set(x, up + HUB - 0.55 + shake, z); D.m.put(d, pose(x, up + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.09)); D.m.done();
+    const up = t.solid.top - 1.45, a = (t.speed * time) / R, shake = t.ouch * 0.08 * sin(time * 70); Y.m.put(yoke, pose(x, up + HUB - 0.55 + shake, z)); Y.m.done(); D.m.put(d, pose(x, up + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.09)); D.m.done();
     G.m.put(g, pose(x, y + 2.4, z + half + 0.82, 0, 0, t.dir * a)); G.m.done(); H.m.put(h, pose(x + 0.45, y + 1.72, z + half + 0.82, 0, 0, (-t.dir * a * 14) / 9)); H.m.done();
     t.open < 0.1 ? B.m.put(k, pose(x - t.dir * 0.52, y - 0.02, z, 0, 0, t.dir * time * 1.5, 1.1 + 0.18 * sin(time * 3.1), 1 + 0.15 * sin(time * 4.3), 1)) : B.m.hide(k); B.m.done();
     const on = t.warn ? calmOr(ctx, time, 7) : t.open < 0.5; for (const q of lamps) q.set(on); l.on = on ? 1 : 0.12;
@@ -233,8 +235,8 @@ export const valve = (ctx, t) => {
   lampAt(ctx, id, c + 2.6, y + 2, q + 0.1); lampAt(ctx, id, c - 1.2, y + 1.93, q + 0.1);
   const g = ctx.moving(id, handwheel(K)); g.position.set(x + sin(t.yaw) * 0.2, y, z + cos(t.yaw) * 0.2); g.rotation.set(PI / 2, 0, 0, 'YXZ'); g.scale.setScalar(0.74);
   // the pipe
-  const T0 = t.tap.at, way = [[c + 2.1, y + 1.9, q + 0.1], [c + 2.1, y + 2.5, q + 0.12], [c + 4.2, y + 3.4, q + 0.3], [c + 4.5, y + 5, q + 0.4], [c + 4.5, y + 13.4, q + 0.4], [c + 4.6, y + 14.6, q + 1.1], [T0.x, T0.y + 1, T0.z - 0.5], [T0.x, T0.y + 0.4, T0.z]]; b.hose(way, 0.24, 16, { steps: 44 }); ctx.still(id, [b.take('clear')]); b.hose(way, 0.17, 10, { steps: 44 }); const juice = ctx.moving(id, [b.take('slime')]), jm = juice.children[0]; jm.castShadow = false; jm.geometry.translate(-c - 4, -y - 8, -q); juice.position.set(c + 4, y + 8, q); /* its own middle: view/kit.js measures from there */ const all = jm.geometry.index.count; jm.geometry.setDrawRange(0, 0);
-  for (const [px, py, pz] of [way[0], way[3], way[4]]) b.turned([[0.24, -0.16], [0.36, -0.14, 1], [0.36, 0.14, 1], [0.24, 0.16]], 22, { at: K.at(px, py, pz) }); ctx.still(id, [b.take('brass')]);
+  const T0 = t.tap.at, way = [[c + 2.1, y + 1.9, q + 0.1], [c + 2.2, y + 2.6, q + 0.15], [c + 4, y + 3.1, q + 0.7], [c + 6.2, y + 3.7, q + 1.4], [c + 6.5, y + 5, q + 1.5], [c + 6.5, y + 13.6, q + 1.5], [c + 6.2, y + 15.1, q + 2], [T0.x + 0.3, T0.y + 1.1, T0.z - 0.2], [T0.x, T0.y + 0.4, T0.z]]; b.hose(way, 0.24, 16, { steps: 44 }); ctx.still(id, [b.take('clear')]); b.hose(way, 0.17, 10, { steps: 44 }); const juice = ctx.moving(id, [b.take('slime')]), jm = juice.children[0]; jm.castShadow = false; jm.geometry.translate(-c - 4, -y - 8, -q); juice.position.set(c + 4, y + 8, q); /* its own middle: view/kit.js measures from there */ const all = jm.geometry.index.count; jm.geometry.setDrawRange(0, 0);
+  for (const [px, py, pz] of [way[0], way[4], way[5]]) b.turned([[0.24, -0.16], [0.36, -0.14, 1], [0.36, 0.14, 1], [0.24, 0.16]], 22, { at: K.at(px, py, pz) }); ctx.still(id, [b.take('brass')]);
   const l = ctx.light(id, '#ff9a3c', 16, [x - 0.9, y + 1.3, z + 1.4], 7); let up = 0, down = 1;
   return { tick(dt, time) { g.rotation.y = t.yaw; g.rotation.z = -(t.a ?? 0) - (t.tap.on || ctx.calm ? 0 : 0.12 * max(0, sin(time * 2.2)) * sin(time * 17)); const on = t.tap.on; if (on) { up = min(1, up + dt * 2.6); down = 0; } else if ((down = min(1, down + dt * 1.6)) >= 1) up = 0; const n = all / 3; jm.visible = up > 0; const from = floor((down * n) / 20) * 60, to = floor((up * n) / 20) * 60; jm.geometry.setDrawRange(from, max(0, to - from)); l.on = on ? 0.4 : 0.8 + 0.2 * sin(time * 3); } };
 };

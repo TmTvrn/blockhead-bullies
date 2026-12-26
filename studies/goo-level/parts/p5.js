@@ -33,7 +33,7 @@ export default function (k) {
       p.warn = wind > 0 ? 1 - wind / 0.6 : p.phase === 'high' ? max(0, 1 - (o.stay - t) / 1.5) : 0; p.vy = (p.y - was) / dt;
     }; return p;
   };
-  lung(east, { low: 50, high: 54.4, rise: 2.6, stay: 11, fall: 6, half: 2 }); lung(west, { low: 54.4, high: 60.8, rise: 3.2, stay: 13, fall: 6, half: 3.2 }); const MID = 57.4; // the west lung stays up longer than a pad needs to go round then (10 s): wherever he stood, he comes past the way out once
+  lung(east, { low: 50, high: 54.4, rise: 2.6, stay: 11, fall: 6, half: 2 }); lung(west, { low: 54.4, high: 60.8, rise: 3.2, stay: 13, fall: 6, half: 3.2 }); const MID = 57.4; // the west lung stays up longer than a pad needs to go round then (8 s): wherever he stood, he comes past the way out once
   k.thing({ view: 'breath', at: { x: X, y: 58, z: Z }, east, west, range: 60, before() { L.breath.p = max(east.warn ?? 0, west.warn ?? 0); } });
   // The horn a sponge squirts into. soak() is what the squirt calls.
   let horn = null; const throat = (x, y, z, pool, yaw) => k.thing({ view: 'throat', at: { x, y, z }, yaw, pool, gulp: 9, range: 50, tick(_, dt) { this.gulp += dt; } });
@@ -77,12 +77,10 @@ export default function (k) {
   { const hood = k.sponge(loc(4, 63.8, -21), [1.15], { kind: 'bale', dry: 0.95, spring: 6.6, tint: 'old' }), squeak = (e) => e.sponge === hood && L.emit('squeak', { x: hood.x, y: 64.6, z: hood.z }); k.on('boing', squeak); k.on('squish', squeak); } k.decor('nook', loc(5, 63.8, -23), { yaw: 0 });
   // ---- on the tower
   const cob = k.add(cobra(k, loc(-4, TOP, 1.6), { id: 'cobra5', sight: 9 })); k.ring(loc(-3, TOP, 0), 3.8, 8);
-  // Whoever just came back gets three seconds of peace from him.
-  { let peace = 0; const tick = cob.tick; k.on('respawn', () => (peace = 3)); cob.tick = function (st, dt) { if (peace > 0 && !this.over && !this.dead) { peace -= dt; if (this.phase === 'wind' || this.phase === 'strike') this.go('idle', 1); if (this.phase === 'idle') this.t = 0; } return tick.call(this, st, dt); }; }
   // ---- the west lung: a stirrer. Three pads on arms, slowly round, up and down with the slime, and a sponge on the hub.
   const M = loc(-11.5, 0, 9), LONG = 4.6, HUB2 = 1.2, pads = Array.from({ length: 3 }, () => k.round([M[0], 55, M[2]], 1.75, { skin: 'pad', move: true, depth: 0.5 }));
   const B2 = k.sponge([M[0], west.y + HUB2, M[2]], [0.85], { kind: 'post', dry: 0.8, full: 2, spring: 2.4, aim: mouth(throat(...at(296, 20.6, 62.2), west, A(116))) });
-  k.thing({ view: 'stirrer', at: { x: M[0], y: 58, z: M[2] }, a: 0.6, v: 0.38, pads, long: LONG, pool: west, before(_, dt) { const up = west.phase === 'rise' || west.phase === 'high'; this.v += ((up && west.y > MID + 0.3 ? 0.66 : 0.38) - this.v) * min(1, dt * 1.4); this.a += dt * this.v; pads.forEach((s, i) => { const u = this.a + (i * 2 * PI) / 3, px = s.x, py = s.top, pz = s.z; s.x = M[0] + LONG * sin(u); s.z = M[2] + LONG * cos(u); s.top = west.y + 0.6; k.moved(s, px, py, pz, dt); }); B2.y = west.y + HUB2; } });
+  k.thing({ view: 'stirrer', at: { x: M[0], y: 58, z: M[2] }, a: 0.6, v: 0.38, pads, long: LONG, pool: west, before(_, dt) { const up = west.phase === 'rise' || west.phase === 'high'; this.v += ((up && west.y > MID + 0.3 ? 0.78 : 0.38) - this.v) * min(1, dt * 1.4); this.a += dt * this.v; pads.forEach((s, i) => { const u = this.a + (i * 2 * PI) / 3, px = s.x, py = s.top, pz = s.z; s.x = M[0] + LONG * sin(u); s.z = M[2] + LONG * cos(u); s.top = west.y + 0.6; k.moved(s, px, py, pz, dt); }); B2.y = west.y + HUB2; } });
   // His valve. t: seconds since he was beaten. The wheel jumps onto the spindle (0.7 s), the pipe swings round (to 1.7 s), then it pours.
   const SPIN = loc(-6.1, TOP, 4), FROM_ = cob.home ?? { x: cob.x, y: TOP, z: cob.z };
   const valve = k.thing({ view: 'cobravalve', at: { x: SPIN[0], y: TOP, z: SPIN[2] }, from: { x: FROM_.x, z: FROM_.z }, hub: { x: M[0], z: M[2] }, sponge: B2, t: -1, turn: 0, on: false, range: 50, tick(_, dt) {
@@ -91,7 +89,7 @@ export default function (k) {
     if (L.flags.drained) { this.on = false; B2.leak = 0.2; } } });
   k.trail(loc(-7.6, 60, 5.4), loc(-9.4, 58.6, 6), 2); k.trail([38.6, 61.8, -135], [35, 62, -138.4], 3); pocket(341, 61.2);
   // As long as the west lung is not full: a niche in its wall. Its sponge throws him up to the pocket, and from there he is on the dam again.
-  k.deck(at(320, 23.4, 57.8), 4.6, 3.4, { yaw: A(320), depth: 1, skin: 'ledge', arm: 1 }); k.friend('bather', at(313.5, 23.6, 57.8), { jar: true, yaw: A(320) + PI }); k.sponge(at(325, 22.5, 57.8), [0.95], { kind: 'bale', dry: 0.8, spring: 7.4, tint: 'pale' }); k.decor('niche', at(320, 23.4, 57.8), { yaw: A(320) });
+  k.deck(at(320, 23.4, 57.8), 4.6, 3.4, { yaw: A(320), depth: 1, skin: 'ledge', arm: 1 }); k.friend('bather', at(316.6, 23.9, 57.8), { jar: true, yaw: A(320) + PI }); k.sponge(at(325, 22.5, 57.8), [0.95], { kind: 'bale', dry: 0.8, spring: 7.4, tint: 'pale' }); k.decor('niche', at(320, 23.4, 57.8), { yaw: A(320) });
   // ---- the gutter of the acid press, along the north wall behind the wheel. Full, nobody walks there. Dry, it is the short way past the wheel.
   k.deck([60.4, 57.2, -158], 12.8, 2.7, { skin: 'gutter', depth: 0.7, cut: 0.05, leg: false }); const acid = k.pool({ name: 'gutter', x: 60.4, z: -158, w: 12.3, d: 2.2, y: 58.15, deep: 1.3, over: 1.2, bare: true, acid: true });
   for (let i = 0; i < 8; i++) k.gem(65.6 - i * 1.15, 57.2, -158); k.sponge([55.4, 57.2, -158], [0.9], { kind: 'bale', dry: 0.8, spring: 7 }); let dry = false;
@@ -99,8 +97,7 @@ export default function (k) {
   // Once it is dry one can play on its five overflow tubes. All five: beads.
   { const tubes = Array.from({ length: 5 }, (_, i) => ({ x: 64.6 - i * 1.6, z: -159.05, t: 9, on: false })); let paid = false; k.thing({ view: 'tubes', at: { x: 61.4, y: 57.2, z: -159.05 }, tubes, tick(_, dt) { for (const o of tubes) o.t += dt; } });
     tubes.forEach((o, i) => k.thing({ at: { x: o.x, y: 57.2, z: o.z }, target: k.target({ x: o.x, y: 57.4, z: o.z, r: 0.35, h: 1.5, kind: 'tube', hit() { o.t = 0; o.on = true; L.emit('chime', { x: o.x, y: 59, z: o.z, n: i }); if (!paid && tubes.every((q) => q.on)) { paid = true; L.later(0.5, () => { L.emit('gong', { x: 61.4, y: 59, z: o.z }); pay(L, { x: 61.4, y: 57.2, z: -157.8 }, 10); }); } } }) })); }
-  // Whoever finds a hidden place hears it, once.
-  { const left = new Map([['snorkel', loc(-3, 52.2, 0)], ['nook', loc(5, 63.8, -21.4)], ['niche', at(320, 23.4, 57.8)], ['gutter', [60.4, 57.2, -158]]]); k.thing({ at: { x: X, y: 58, z: Z }, range: 60, tick() { const h = L.s.hero; if (h.state === 'air') return; for (const [id, [x, y, z]] of left) if (hypot(h.x - x, h.z - z) < 2.4 && abs(h.y - y) < 1.2) { left.delete(id); L.emit('secret', { id, x, y, z }); } } }); }
+  k.found({ snorkel: loc(-3, 52.2, 0), nook: loc(5, 63.8, -21.4), niche: at(320, 23.4, 57.8), gutter: [60.4, 57.2, -158] }, { snorkel: 1, niche: 1 }); (L.hidden ??= []).push(['p5', 'the sigh']);
   // ---- where it is looked at from
   k.zone([67, 55, -126.5], 5, { look: k.N + 0.12, pitch: 0.4, dist: 16, lift: 0.8 }); k.zone(loc(14.8, 55.4, 0), 5, { look: k.N + 0.2, pitch: 0.42, dist: 15 });
   k.zone([70, 50.8, -139], 5.5, { look: k.N - 0.14, pitch: 0.5, dist: 12.5, lift: 0.6 }); k.zone(loc(8, 51, 1), 5.5, { look: k.W, pitch: 0.36, dist: 12, lift: 0.5 }); k.zone(loc(-2, 52.2, 0), 2.5, { look: k.W, pitch: 0.24, dist: 10 });
@@ -112,6 +109,6 @@ export default function (k) {
   k.zone([39.6, 57.8, -122.4], 2.8, { look: -0.73, pitch: 0.24, dist: 10, lift: 0.6 }); k.zone([60.4, 57.2, -158], 4, { look: k.N + 0.5, pitch: 0.5, dist: 13 });
   const near = (list, f) => list.find(f); let pan = null, pad = null; const boards = () => (pan = near(pans, (s) => s.vy > 0 && s.top > 55.2 && s.top < 56)), high = () => pan && pan.x < HUB[0] - 1 && pan.top > 60;
   k.route({ run: [66, -127.4] }, { punch: () => B1.target, until: () => east.phase !== 'low' || east.warn > 0 }, { run: [68, -128.7] }, { wait: () => east.y > 53.2 && east.phase !== 'fall', max: 60, again: () => east.phase === 'low' && !east.warn, back: 2 }, { jump: [C1.x, C1.z] }, { jump: [C2.x, C2.z] }, { jump: [S1.x, S1.z] }, { run: [67.6, -151.9] }, { wait: () => !!boards(), max: 25 }, { run: [65.2, -152], until: () => pans.includes(L.s.hero.floor) && (pan = L.s.hero.floor) }, { wait: high, max: 25 }, { jump: [X - 3.4, Z - 12.6] }, { run: [X - 3, Z - 5.6] }, { fight: 40, max: 40 }, { run: [X - 6.8, Z + 2.6] },
-    { wait: () => west.y > 57 && !!(pad = near(pads, (s) => hypot(s.x - X + 8.4, s.z - Z - 5.6) < 1.3)), max: 40 }, { jump: () => [pad.x + pad.vx * 0.3, pad.z + pad.vz * 0.3] }, { wait: () => B2.w > 0.5, max: 20 }, { punch: () => B2.target, until: () => west.phase === 'high' || west.phase === 'rise' || west.warn > 0 }, { wait: () => west.y > 60.2 && (pad = near(pads, (s) => L.s.hero.floor === s)) && pad.z < Z + 7 && pad.x < X - 12.4, max: 60, again: () => west.phase === 'low' && !west.warn, back: 2 }, { jump: [33.6, -139.6], double: true });
+    { wait: () => west.y > 57 && !!(pad = near(pads, (s) => hypot(s.x - X + 8.4, s.z - Z - 5.6) < 1.3)), max: 40 }, { jump: () => [pad.x + pad.vx * 0.3, pad.z + pad.vz * 0.3] }, { wait: () => B2.w > 0.5, max: 20 }, { punch: () => B2.target, until: () => west.phase === 'high' || (west.phase === 'rise' && west.y > MID + 0.2) || (west.warn > 0 && west.phase === 'low') }, { wait: () => west.y > 60.2 && (pad = near(pads, (s) => L.s.hero.floor === s)) && pad.z < Z + 7 && pad.x < X - 12.4, max: 60, again: () => west.phase === 'low' && !west.warn, back: 2 }, { jump: [33.6, -139.6], double: true });
   void wheel;
 }

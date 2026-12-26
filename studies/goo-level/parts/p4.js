@@ -85,12 +85,12 @@ export default function (k) {
       if (mean) { if (h.state === 'air' && h.groundY < h.y - 5) return; const y = max(h.groundY ?? h.y, pool.y); this.throwAt({ mean: true, time: 1.35, to: [h.x, y, h.z] }); } else this.throwAt({ spot: want, time: 1.05, to: [want.x, pool.y, want.z] });
     },
     marks(m) { for (const o of this.shots) if (o.mean) m.disc(o.to[0], o.to[1], o.to[2], 1.45, { p: min(1, o.t / o.time), locked: o.t / o.time > 0.6 }); } });
-  foe.duty = () => (S.busy ? { p: 1 - max(0, min(1, S.next / S.wait)) } : h_().x < 72.3 && h_().z < -122 ? { p: 0.13 } : null); let peace = 0; { const tick = foe.tick; k.on('respawn', () => (peace = 3)); foe.tick = function (st, dt) { if (peace > 0 && !this.over && !this.dead) { peace -= dt; if (!S.busy && (this.phase === 'wind' || this.phase === 'strike')) this.go('idle', 1); if (this.phase === 'idle') this.t = 0; } return tick.call(this, st, dt); }; } // three seconds of peace after a fall
+  foe.duty = () => (S.busy ? { p: 1 - max(0, min(1, S.next / S.wait)) } : h_().x < 72.3 && h_().z < -122 ? { p: 0.13 } : null); 
   // The first time he stands on that deck there is a moment to look, and a fat roll of sponge swells up along its front edge: whoever is hit there sits down
   // against it and does not lose the way he came. The blow itself is a soft one, too: it is only a sponge.
   k.solid('hidden', [80.4, HI + 1.9, -128.5], k.disc(1.55, 12), 1.9, { slick: true });
   const roll = k.solid('hidden', [X, HI + 0.55, -122.15], k.rect(8.4, 0.6), 0.55, { on: false }); k.thing({ view: 'edgeroll', at: { x: X, y: HI, z: -122.15 }, u: 0, t: -1, solid: roll, w: 8.4, tick(_, dt) {
-    const h = h_(); if (this.t < 0) { if (h.state !== 'ground' || h.floor !== his) return; this.t = 0; peace = max(peace, 2.5); return; } this.t += dt; if (!roll.on && this.t > 0.5 && (h.z < -122.9 || h.z > -121.2) && h.state !== 'hurt') { roll.on = true; L.emit('squish', { x: X, y: HI, z: -122.1, power: 1, n: 0 }); } if (roll.on) this.u = min(1, this.u + dt / 0.45); } });
+    const h = h_(); if (this.t < 0) { if (h.state !== 'ground' || h.floor !== his) return; this.t = 0; foe.peace = max(foe.peace ?? 0, 2.5); return; } this.t += dt; if (!roll.on && this.t > 0.5 && (h.z < -122.9 || h.z > -121.2) && h.state !== 'hurt') { roll.on = true; L.emit('squish', { x: X, y: HI, z: -122.1, power: 1, n: 0 }); } if (roll.on) this.u = min(1, this.u + dt / 0.45); } });
   k.on('hurt', () => { const h = h_(); if (h.z < -121.8 && h.z > -130.2 && abs(h.x - X) < 5.2 && abs(h.y - HI) < 1.5) { h.vx *= 0.5; h.vz *= 0.5; h.vy = min(h.vy, 4.2); } });
   k.add(foe); // who is through to the breathing room is no longer his business
   // ---- the topper: his spare spoon. It needs somebody sitting in it, so it is his turn now.
@@ -104,8 +104,7 @@ export default function (k) {
     cam.r = this.fly ? 99 : -999; if (!this.fly) return; if (h.state !== 'air') { this.fly = false; if (h.state === 'ground') { h.vx *= 0.2; h.vz *= 0.2; } cam.r = -999; return; }
     const t = max(0.06, left(h.vy, h.y)); h.vx = (GOAL[0] - h.x) / t; h.vz = (GOAL[2] - h.z) / t; cam.x = h.x; cam.y = h.y; cam.z = h.z; } });
   { let vy = sqrt(54 * 13), y = HI + 0.3, t = 0, n = 1; const T = left(vy, y); for (; t < T; t += 1 / 240) { y += vy / 240; vy = max(-23, vy - (vy > 0 ? 27 : 39) / 240); if (t > (n * T) / 12 && n < 12) { const u = t / T; k.gem(seat.x + (GOAL[0] - seat.x) * u, y, seat.z + (GOAL[2] - seat.z) * u); n++; } } }
-  // Whoever finds a hidden place hears it, once.
-  { const left = new Map([['lift room', [X + 0.6, MID, -78.3]], ['throwing ledge', LEDGE]]); k.thing({ at: { x: 85, z: -93 }, range: 40, tick() { const h = h_(); for (const [id, [x, y, z]] of left) if (hypot(h.x - x, h.z - z) < 2.4 && abs(h.y - y) < 1.2 && h.state !== 'air') { left.delete(id); L.emit('secret', { id, x, y, z }); } } }); }
+  k.found({ 'lift room': [X + 0.6, MID, -78.3], 'throwing ledge': LEDGE }, { 'lift room': 1, 'throwing ledge': 1 }); // both have a little one of their own
   L.lift = { C, D, tap, lift, S, grate, spoon };
   k.route({ run: [77.6, -83.5] }, { punch: () => valve.target, until: () => tap.on }, { wait: () => grate.stuck && C.w > 0.9 }, { punch: () => C.target, until: () => grate.open }, { wait: () => lift.top < LO + 0.6 }, { punch: () => valve.target, until: () => tap.on }, { wait: () => lift.top > HI - 0.5 }, { jump: [X, -89.5] }, { run: [X, -93.6] }, ...spots.slice(0, 2).flatMap((p) => step(p)), { jump: [X, -107.3] }, { run: [X + 0.4, -107.8] }, ...spots.slice(2, 4).flatMap((p) => step(p)), { jump: [X, -122.9] }, { fight: 40, max: 40 },
     { wait: () => spoon.live }, { run: [seat.x, seat.z], until: () => spoon.fly }, { wait: () => !spoon.fly });
