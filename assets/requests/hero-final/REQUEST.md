@@ -12,7 +12,7 @@ One image: the chosen hero from [the concepts](../hero-concepts/cloud-gpt-v1/her
 - 3:2 landscape, the largest size available, opaque background. In Nano Banana 3, choose 4K.
 - One run. Ask before any retry or replacement. Stop and report on sign-in, quota, billing or terms screens.
 - Save the untouched original here as `v1/hero-spring-gpt.png` or `v1/hero-spring-nb3.png`, with a short README giving the model, settings and real pixel size. Never overwrite a version.
-- Commit to a branch of its own, such as `art/hero-final-v1`, started from `claude/magical-faraday-q0firc`, and push it. Do not change anything else.
+- Commit to a branch of its own, such as `art/hero-final-v1`, started from `main`, and push it. Do not change anything else.
 
 ## Check the result
 

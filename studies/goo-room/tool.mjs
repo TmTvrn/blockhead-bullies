@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-const here = fileURLToPath(new URL('.', import.meta.url)), top = join(here, '../..'), game = join(top, 'game'), need = createRequire(join(game, 'package.json')), HOME = 'claude/magical-faraday-q0firc', args = process.argv.slice(2), flag = args.indexOf('--room'), ROOM = flag < 0 ? 'goo-room' : args.splice(flag, 2)[1], at = join(here, '..', ROOM), [what, id, who, message] = args, stop = (s) => { console.error(s); process.exit(1); };
+const here = fileURLToPath(new URL('.', import.meta.url)), top = join(here, '../..'), game = join(top, 'game'), need = createRequire(join(game, 'package.json')), HOME = 'main', args = process.argv.slice(2), flag = args.indexOf('--room'), ROOM = flag < 0 ? 'goo-room' : args.splice(flag, 2)[1], at = join(here, '..', ROOM), [what, id, who, message] = args, stop = (s) => { console.error(s); process.exit(1); };
 const names = () => readdirSync(join(at, 'parts')).filter((n) => existsSync(join(at, 'parts', n, 'part.js')));
 const WHOLE = id === 'room' || (id === 'cast' && existsSync(join(at, 'cast.js'))); // the room, or the room with its figures
 const must = () => { if (!/^[a-z0-9-]+$/.test(id ?? '')) stop('Which part? For example: big-tank'); if (!WHOLE && !existsSync(join(at, 'parts', id, 'part.js'))) stop(`There is no studies/${ROOM}/parts/${id}/part.js yet`); };

@@ -11,7 +11,7 @@ Close-up surfaces for the 3D model of [the final hero](../hero-final/v1/hero-fin
 - Save each untouched original in `assets/requests/hero-textures/v1/`, under the prompt's name, such as `01-black-vinyl.png`. If the tool returns JPEG, keep the JPEG as it is.
 - Add a short README there with the model, the settings, the real pixel size and anything that came out differently.
 - **Push everything, even a picture that missed the prompt.** The owner decides what is good enough.
-- Commit to a branch of its own, `art/hero-textures-v1`, started from `claude/magical-faraday-q0firc`, and push it. Do not change anything else.
+- Commit to a branch of its own, `art/hero-textures-v1`, started from `main`, and push it. Do not change anything else.
 
 ## Check each result
 

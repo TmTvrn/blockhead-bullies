@@ -4,7 +4,7 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 
 ## Start here: the state on 26 December 2026
 
-The work on the new look is in `studies/`, on the branch `claude/magical-faraday-q0firc`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. Nothing may look, move or play differently through the clean-up. No new bullies or level features meanwhile.
+The work on the new look is in `studies/`, on the branch `main`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. Nothing may look, move or play differently through the clean-up. No new bullies or level features meanwhile.
 
 **There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
 

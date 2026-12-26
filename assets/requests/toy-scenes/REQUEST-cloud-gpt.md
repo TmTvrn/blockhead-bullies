@@ -13,7 +13,7 @@ Pictures of what Blockhead Bullies could look like as a toy world, with the fina
 - One run per prompt. Ask before any retry or replacement. Stop and report on sign-in, quota, billing or terms screens.
 - Save each untouched original in `assets/requests/toy-scenes/v1/`, named like its prompt, such as `scene-A-wind-up-valley.png`. Add a short README with the model, settings, real pixel size and anything that differs from the prompt. Never overwrite a version.
 - **Push everything, even a picture that missed the prompt.** The owner decides.
-- Commit to a branch of its own, `art/toy-scenes-v1`, started from `claude/magical-faraday-q0firc`, and push it. Do not change anything else.
+- Commit to a branch of its own, `art/toy-scenes-v1`, started from `main`, and push it. Do not change anything else.
 
 ## Check each result
 

@@ -1,7 +1,7 @@
 # The goo room, built by twelve modellers
 
 The slime lab again, this time with parts good enough to stand beside the finished hero and bullies.
-Director: Claude (branch `claude/magical-faraday-q0firc`). Modellers: Gemini 1 to 6 and GPT 1 to 6.
+Director: Claude (branch `main`). Modellers: Gemini 1 to 6 and GPT 1 to 6.
 
 ![The approved picture](reference/picture.jpg)
 
@@ -11,7 +11,7 @@ Director: Claude (branch `claude/magical-faraday-q0firc`). Modellers: Gemini 1 t
 
 ```sh
 git clone https://github.com/TmTvrn/blockhead-bullies && cd blockhead-bullies
-git checkout claude/magical-faraday-q0firc
+git checkout main
 node tools/refresh-kits.mjs
 cd game && npm ci && npm install --no-save playwright@1.63.0 && npx playwright install chromium && cd ..
 node studies/goo-room/tool.mjs sheet floor-screw

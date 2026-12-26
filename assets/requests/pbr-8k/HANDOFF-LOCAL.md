@@ -17,8 +17,8 @@ Every prompt is also its own file here: `<name>.txt`. **Paste the file as it is.
 
 ## Set up
 
-    git fetch origin claude/magical-faraday-q0firc
-    git switch -c art/pbr-8k-v1 origin/claude/magical-faraday-q0firc
+    git fetch origin main
+    git switch -c art/pbr-8k-v1 origin/main
     pip install pillow numpy
 
 Make a folder for the untouched originals outside the repository, for example `~/blockhead-pbr-8k/`. They stay there.

@@ -8,7 +8,7 @@ Why this and not the old way: Silk painted twelve materials on one 8K sheet and 
 
 ## Do this
 
-1. `git fetch`, then branch `art/toy-sheet-v1` from `origin/claude/magical-faraday-q0firc`. `pip install pillow numpy`.
+1. `git fetch`, then branch `art/toy-sheet-v1` from `origin/main`. `pip install pillow numpy`.
 2. AI Studio, a fresh chat per picture: best Nano Banana, **4:3, 8K**, opaque, search off, Medium thinking.
 
 | | Prompt, pasted as it is | Image 1 | Image 2 | Save as |
