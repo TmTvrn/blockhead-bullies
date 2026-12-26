@@ -95,8 +95,10 @@ export function makeModel() {
   // ---- the gates: two shutters. Shut, they hide his face; open, they are his elbows
   for (const [s, n] of [[1, 'gateL'], [-1, 'gateR']]) {
     const x = (v) => s * (GATE[0] - v), slot = (y) => { const p = [[x(0.5), y - 0.12], [x(1.56), y - 0.12], [x(1.56), y + 0.12], [x(0.5), y + 0.12]]; return p; };
-    b.plate([[x(0.12), 1.46], [x(1.74), 1.46], [x(1.94), 1.66], [x(1.94), 3.5], [x(1.74), 3.7], [x(0.12), 3.7]], GATE[2] - 0.08, GATE[2] + 0.08, { bevel: 0.035 }); for (const y of [2.0, 2.58, 3.16]) for (const d of [-1, 1]) b.plate(slot(y), GATE[2] + d * 0.1 - 0.05, GATE[2] + d * 0.1 + 0.05, { bevel: 0.03 });
+    b.plate([[x(0.12), 1.46], [x(1.74), 1.46], [x(1.94), 1.66], [x(1.94), 3.5], [x(1.74), 3.7], [x(0.12), 3.7]], GATE[2] - 0.08, GATE[2] + 0.08, { bevel: 0.035 }); for (const y of [2.0, 2.58, 3.16]) for (const d of [-1, 1]) b.plate(slot(y), GATE[2] + d * 0.14 - 0.05, GATE[2] + d * 0.14 + 0.05, { bevel: 0.03 });
     for (const y of [2.14, 3.0]) b.turned([[0.07, -0.14], [0.12, -0.14, 1], [0.12, 0.14, 1], [0.07, 0.14]], 14, { at: at(s * GATE[0], y, GATE[2]) }); b.box(x(0.12), 2.57, GATE[2], 0.16, 1.05, 0.12, { bevel: 0.02 }); add(n, 'blue', 'gate');
+    // A red panel on both sides in a blue rim: red on red would be lost when he swings them before his block.
+    for (const d of [-1, 1]) b.plate([[x(0.3), 1.62], [x(1.67), 1.62], [x(1.78), 1.73], [x(1.78), 3.43], [x(1.67), 3.54], [x(0.3), 3.54]], GATE[2] + (d > 0 ? 0.07 : -0.13), GATE[2] + (d > 0 ? 0.13 : -0.07), { bevel: 0.02 }); add(n, 'red', 'shutter');
     b.turned([[0.055, 1.66], [0.055, 3.48]], 10, { at: at(s * GATE[0], 0, GATE[2]) }); for (const [y, d] of [[3.42, 1], [1.72, -1]]) b.turned(d > 0 ? [[0.1, y], [0.11, y + 0.05, 1], [0, y + 0.1]] : [[0, y - 0.1], [0.11, y - 0.05, 1], [0.1, y]], 12, { at: at(s * GATE[0], 0, GATE[2]) }); add(n, 'steel', 'hinge pin');
   }
 

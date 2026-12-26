@@ -6,7 +6,7 @@
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Rivet to ankle; ankle to floor; half opening at rest; lever length and bend; how far behind the head each leg lies; where the latch sits; middle of a sole; the visor pushed up.
 export const LEN = 4.15, ANKLE = 0.42, REST = 0.4, LEVER = 2.75, BEND = 0.62, LAYER = [-0.98, -1.56], LATCH = 2.35, MIDZ = -0.9, UPV = -1.1, CYL = 2.6, ROD = 3.6;
@@ -16,8 +16,8 @@ export function makeModel() {
   const y = ANKLE + LEN * cos(REST), nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'head', parent: 'all', at: [0, y, 0] }, { name: 'visor', parent: 'head', at: [0, 0.1, 0], turn: [UPV, 0, 0], shade: 'visor' }, { name: 'rivet', parent: 'all', at: [0, y, LAYER[1] - 0.25], shade: 'rivet' }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   head(b, nodes, parts, take); both.forEach((s, i) => { leg(b, nodes, parts, take, s, i, y); foot(b, nodes, take, s, i); }); piston(b, nodes, take, y);
   const face = makeFace('walker', { node: 'head', size: 2.06, y: -0.02, z: 1.2 }); parts.push(...face.parts);
-  for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
-  return { nodes, parts, face, marks: marks(nodes, parts), core: { node: 'head', at: [0, 0, 1.2], r: 1.1 }, mounts: both.map((s, i) => ({ node: 'bar' + i, at: [s * 0.3, 0, 0], r: 0.45 })),
+  const scars = marks(nodes, parts); rub(parts);
+  return { nodes, parts, face, marks: scars, core: { node: 'head', at: [0, 0, 1.2], r: 1.1 }, mounts: both.map((s, i) => ({ node: 'bar' + i, at: [s * 0.3, 0, 0], r: 0.45 })),
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 2.3, 0.3], r: 1.5, size: 0.4 } }] };
 }
 
