@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { spring, run, reach, place, where, toss, Drops, Floor } from './moves.js';
 import { TRAY, MID, SPONGE, STROKE, HINGE, PLATEN, UPPER, FORE, LEVER, ARM, NOZZLE, TURN, CYL, WHEEL, TANK, LOCK } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 export const CARD = { name: 'Squeezer', line: 'A show-off with a press for a mouth, guardian of the acid site: he squeezes, he fires, he poses.', weapon: 'Three pumps on the lever, then a flat wave of acid slime across the floor', tool: 'Bounce his own spray into the press lock on his front: it jams, bursts off, and the sponge shoots out of his jaws. Then the platen falls off its pistons.', helps: 'Presses golden berries, gently, with his bare chin, and pours cups for everybody', size: [1.45, 3.55, 11] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -24,6 +25,7 @@ const SHOTS = [[0.10, -0.9, 6.6], [0.36, 1.0, 7.0]], FLIGHT = 0.24;
 
 const SINK = 0.075; // the lugs of the treads end that high over y = 0 in the model
 export function makeActing(me) {
+  weld(me);
   const floorOf = new Floor(me);
   const J = me.joints, live = (me.live = { steam: 0, sizzle: 0, dizzy: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, drops = new Drops(me.drops, 6);
   const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, rx: 0, ry: 0, rz: 0, jaw: 0, ext: 0, lever: 0, tooth: 0, lockShake: 0, level: 0.34, flow: 0, spout: 0, bubble: 0, by: 0, wave: -1, steam: 0, shake: 0, jig: 0, puff0: 0.5, puff1: 0.5, valve: 0,

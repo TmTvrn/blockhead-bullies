@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { spring, run, reach, where, toss, Floor } from './moves.js';
 import { HIPS, TURN, HIP, ANKLE, WHEEL, DISC, RISE, RINGS, UPPER, FORE } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, round } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)), TAU = 2 * PI;
 export const CARD = { name: 'Potter', line: 'A sculptor who thinks everybody could do with a little improving, starting with you.', weapon: 'Pulls his steel rings up into a tower, dislikes it, slaps it flat and throws it round the room like a discus', tool: 'After the throw he stands bent over sideways, admiring it: hit the steel cross pin under his wheel. The wheel drops off his head.', helps: 'Bends the crooked wheels of the town carts round again, and is terribly fussy about it', size: [1.9, 3.2, 11] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]], WIND = 2.9, STRIKE = 1.1, RECOVER = 4.0, FLIGHT = 1.75, LET = 0.42, HOME = FLIGHT - (1 - LET) * STRIKE;
@@ -27,6 +28,7 @@ const FRAME = hand(2.05, 2.4, 2.4, [-0.1, 1, 0.1], [0, -0.05, 1], 0.0, 0.0, -0.1
 const HOLD = hand(3.7, 3.5, -0.2, [1, 0.04, 0.0], [0, 1, 0], 0.06, 0.12, 0.1), PINCH = hand(2.75, 2.5, 2.0, [-0.05, 0.95, 0.4], [-0.6, -0.2, 0.7], 0.5, 0.1, 0.5), AIR = hand(1.15, 2.95, 2.7, [-0.05, -0.55, 0.85], [-1, 0, 0], 0.35, 0.12, 0.3), FISTS = hand(1.9, 3.0, 1.9, [-0.2, 0.9, 0.3], [-0.5, 0, -0.8], 1.5, 0, 0.8);
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, floorOf = new Floor(me), live = (me.live = { dizzy: 0, smoke: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0, k: 1 };
   const fresh = () => { const o = { y: 0, z: 0, ry: 0, rx: 0, rz: 0, hx: 0, hrz: 0, fy0: 0, fz0: 0, fy1: 0, fz1: 0, fp0: 0, fp1: 0, wv: 0, up: REST, dj: 0, dk: 0, fly: -1, tip: 0, level: 1, shake: 0, dizzy: 0, smoke: 0, lost: 0, gone: 0, helps: 0, u: 0, die: 0, jolt: 0, r1: 1, r2: 1, r3: 1, p1: 0, p2: 0, p3: 0 }; HAND.forEach((n, i) => { o[n + 0] = o[n + 1] = HANG[i]; }); return o; };
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, way = 0, winks = 0, spin = 0;

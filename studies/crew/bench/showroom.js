@@ -1,6 +1,6 @@
 // The showroom: every finished bully on one page, one dressed at a time. Built by showroom.mjs, which hands over CREW; markup and looks in showroom.html.
 //   He arrives at once in plain paint, then the last one's maps are already gone and his own are baked: never more than two bodies, one baked sheet.
-//   ?still = no clock, for tests and pictures; ?size=512 smaller sheet, 256 at least; ?quality=low|high; #name opens with him.
+//   ?still = no clock, for tests and pictures; ?size=512 smaller sheet (256 is for quick tests, the paint falls apart); ?quality=low|high; #name opens with him.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CREW } from 'the-crew';
@@ -35,7 +35,7 @@ async function start() {
     try { const b = c.load ? { ...(await c.load()), id: c.id } : c; if (!b.CARD?.name || !b.REEL || !Object.keys(b.REEL).length) throw new Error('empty CARD or REEL'); if (!crew.has(b.id)) { REELS[b.id] = b.REEL; crew.set(b.id, b); } } catch (e) { broken.set(c.id, e.message); console.info(`${c.id} stays away: ${e.message}`); }
   }
   const ids = [...crew.keys()], view = { yaw: 0.5, pitch: 0.12, zoom: 1, lift: 0, turn: 0, far: 8, y: 1 }, aim = { zoom: 1, lift: 0 };
-  let stage = [], want = '', have = '', busy = false, inRow = false, level = asked ?? (weak ? 1 : 3), pixel = 1, frees = [], rest = 0, frames = 0, home = '', roam = 0, W = 1, H = 1, frame = { top: 0, low: 0 }, blasts = 0, attack = 0;
+  let stage = [], want = '', have = '', busy = false, inRow = false, level = asked ?? (weak ? 1 : 3), pixel = 1, frees = [], rest = 0, frames = 0, home = '', spot = 0, roam = 0, W = 1, H = 1, frame = { top: 0, low: 0 }, blasts = 0, attack = 0;
   const emit = fx.emit; fx.emit = (n, o) => { if (n === 'blast') blasts++; emit(n, o); };
 
   // ---- bodies
@@ -71,9 +71,9 @@ async function start() {
 
   // ---- who is on stage. `want` is a name, or 'row:n' for page n of the line-up; only the newest wish is worked on.
   const per = () => clamp(floor(W / 118), 3, 8), pages = () => Math.ceil(ids.length / per()), isRow = (x) => x.startsWith('row:'), group = (x) => { const n = +x.slice(4) * per(); return ids.slice(n, n + per()); };
-  // A page of the line-up depends on the width too: `key` tells one from the other. `home` is who comes back after the line-up.
+  // A page of the line-up depends on the width too: `key` tells one from the other. `home` is who comes back after the line-up, `spot` who the page was opened for: turning the phone there and back ends on the same page.
   const key = () => (isRow(want) ? `${want}/${per()}` : want);
-  function show(id) { if (isRow(id)) want = `row:${clamp(+id.slice(4) || 0, 0, pages() - 1)}`; else want = home = id; label(); return work(); }
+  function show(id, turned) { if (isRow(id)) { want = `row:${clamp(+id.slice(4) || 0, 0, pages() - 1)}`; if (!turned) spot = +want.slice(4) * per(); } else want = home = id; label(); return work(); }
   let job = null; const work = () => (job ??= (async () => { while (key() !== have) { const id = want, k = key(); try { await (isRow(id) ? line(id) : solo(id)); } catch (e) { lose(id, e); say(`${crew.get(id)?.CARD.name ?? 'He'} could not be built.`, true); } have = k; } })().finally(() => (job = null)));
   async function solo(id) {
     clear(); inRow = false; mode(); say('Painting him…'); const r = body(id, false); stage = [r]; scene.add(r.me.root); fit(); aim.zoom = 1; aim.lift = 0; view.yaw = 0.5; view.pitch = 0.12; view.turn = 0; if (calm || still) settle();
@@ -110,7 +110,7 @@ async function start() {
   const mode = () => { document.body.classList.toggle('row', inRow); $('line').setAttribute('aria-pressed', inRow); if (!inRow) dark(false); measure(); };
   const mark = () => { const n = stage.find((b) => b.player.name)?.player.name ?? '', all = isRow(want); if (n === mark.was && mark.of === want) return; mark.was = n; mark.of = want; for (const o of $('clips').children) o.setAttribute('aria-pressed', !all && o.textContent === n); };
   function play(name) { attack = roam = 0; for (const b of stage) { const n = name === 'Attack!' && !b.c.REEL[name] ? Object.keys(b.c.REEL)[0] : name; if (!b.c.REEL[n]) continue; b.gone = false; blasts = 0; if (b.c.REEL[n][0][2]?.calm) b.state.time = 0; b.player.play(n); } mark(); }
-  const dark = (on) => { scene.overrideMaterial = on ? black : null; fx.root.visible = room.floor.visible = !on; $('dark').setAttribute('aria-pressed', on); };
+  const dark = (on) => { scene.overrideMaterial = on ? black : null; camera.layers[on ? 'disable' : 'enable'](1); fx.root.visible = room.floor.visible = !on; $('dark').setAttribute('aria-pressed', on); };
   const tell = (on) => { $('more').hidden = !on; $('tell').setAttribute('aria-expanded', on); };
   for (const id of ids) { const c = make('canvas', { width: PIC, height: PIC }), t = make('button', { className: 'tile', title: crew.get(id).CARD.name, onclick: () => show(id) }, c, make('span', { textContent: crew.get(id).CARD.name })); t.dataset.id = id; $('strip').append(t); }
   for (const [n, label_, css] of [['studio', 'Gray studio', '#a3a2a1'], ['sunset', 'Sunset', '#f08a4c'], ['neon', 'Neon', 'linear-gradient(120deg,#ff3c8e,#2f8dff)']]) { const i = make('i'); i.style.background = css; $('rooms').append(make('button', { ariaLabel: label_, title: label_, onclick: () => paintRoom(n) }, i)); $('rooms').lastChild.dataset.room = n; }
@@ -142,7 +142,7 @@ async function start() {
     else { const [w, h, far] = stage[0].size; aim.far = max((h * 0.6 * k) / HALF, (w * 1.25) / (HALF * a), min(far * k * 0.86, far * 1.45), (far * 0.8) / a); aim.y = h * 0.48; aim.span = [w, h]; }
   }
   function light(w, h, x) { const r = max(2.4, w * 1.5, h * 0.95), k = (r / 3.4) * 0.9; if (abs(room.key.shadow.camera.right - r) > 0.05) room.span(r, 26 * k); room.follow(x, 0, 0, k); }
-  // Whoever would leave the picture in his move gets a step back of the camera, until the clip is over. Measured by the outermost corners of each piece.
+  // Whoever would leave the picture in his move gets a step back of the camera, and is slowly let in again. Measured by the outermost corners of each piece.
   const corners = new WeakMap(), WAYS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1]].flatMap((w) => [w, w.map((x) => -x)]), c3 = new T.Vector3(); let beat = 0;
   function outer(g) {
     if (corners.has(g)) return corners.get(g); const P = g.attributes.position, best = WAYS.map(() => -1e9), at = WAYS.map(() => 0);
@@ -153,7 +153,7 @@ async function start() {
     if (!b?.player.name) { roam = 0; return; } if (calm || inRow || b.gone || aim.zoom < 0.98 || b.state.phase === 'die' || beat++ % 3) return;
     const d = view.far * view.zoom, side = (HALF * W * 0.94) / H, top = HALF * (1 - (frame.low - frame.top) / H); let need = 0; b.me.root.updateMatrixWorld();
     b.me.root.traverseVisible((o) => { if (!o.isMesh || o.isInstancedMesh || o.layers.mask !== 1) return; for (const i of outer(o.geometry)) { c3.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse); need = max(need, d + c3.z + max(abs(c3.x) / side, c3.y / top)); } });
-    roam = max(roam, min(need, aim.far * (b.state.extra.act === 'disarmed' ? 1.25 : 1.6)));
+    need = min(need, aim.far * (b.state.extra.act === 'disarmed' ? 1.25 : 1.6)); roam = max(need, roam + (need - roam) * 0.05); // back at once, closer again without haste
   }
   function settle() { view.far = aim.far; view.y = aim.y; view.zoom = aim.zoom; view.lift = aim.lift; }
   function look(dt) {
@@ -180,7 +180,7 @@ async function start() {
   function step(dt) {
     if (attack > 0 && (attack -= dt) <= 0 && stage[0]) play(Object.keys(stage[0].c.REEL)[0]);
     for (const b of [...stage]) try { tick(b, dt); } catch (e) { lose(b.id, e); stage = stage.filter((x) => x !== b); b.tag?.remove(); free(b); say(`${b.c.CARD.name} fell apart.`, true); }
-    follow(stage[0]); look(dt); fx.tick(dt, camera); mark(); document.body.classList.toggle('near', aim.zoom < 0.72);
+    look(dt); follow(stage[0]); fx.tick(dt, camera); mark(); document.body.classList.toggle('near', aim.zoom < 0.72);
   }
 
   // ---- fingers, mouse, keys
@@ -204,14 +204,14 @@ async function start() {
     if (k === 'ArrowRight' || k === 'ArrowLeft') { const d = k === 'ArrowRight' ? 1 : -1; if (e.shiftKey) view.yaw += d * 0.25; else move(d); } else if (k === 'ArrowUp' || k === '+' || k === '=') zoom(0.85, H / 2 - (frame.low - frame.top) / 2); else if (k === 'ArrowDown' || k === '-') zoom(1.18, H / 2); else if (k === 'Home' || k === 'End') { if (!inRow) show(ids.at(k === 'Home' ? 0 : -1)); }
     else if (k === ' ' && !on) $('clips').firstChild.click(); else if (n >= 0 && $('clips').children[n]) $('clips').children[n].click(); else if (k === 'l') toggle(); else if (k === 's' && inRow) $('dark').click(); else if (k === 'Escape') { if (inRow) toggle(); else tell(false); } else return; e.preventDefault(); touched();
   });
-  addEventListener('resize', () => { const n = per(); resize(); if (isRow(want) && per() !== n) show(`row:${floor((+want.slice(4) * n) / per())}`); }); addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== want && crew.has(n)) show(n); });
+  addEventListener('resize', () => { const n = per(); resize(); if (isRow(want) && per() !== n) show(`row:${floor(spot / per())}`, true); }); addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== want && crew.has(n)) show(n); });
   el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); say('The graphics card let go. Starting again…'); setTimeout(() => location.reload(), 600); });
 
   const memory = () => { const { geometries, textures } = renderer.info.memory; return { geometries, textures, programs: renderer.info.programs.length, bodies: stage.length }; };
   window.go = { T, renderer, scene, camera, room, fx, view, aim, ids, broken, memory, show, play, step, draw, zoom, next, toggle, dark, settle, paintRoom, get stage() { return stage; }, get want() { return want; }, get level() { return level; }, info: renderer.info,
     run(s, each) { for (let i = 0; i < s * 60; i++) { each?.(i / 60); step(1 / 60); } }, shot() { step(0); draw(); return el.toDataURL('image/png'); },
     async test(id) { await show(id); const b = stage[0]; if (!b?.painted) return { error: broken.get(id) ?? 'not dressed' }; const clips = Object.keys(b.c.REEL); draw(); const { triangles, draws } = b.rig.stats; for (const c of clips) { play(c); for (let i = 0; i < 900 && b.player.name; i++) step(1 / 30); draw(); } return { error: broken.get(id), clips: clips.length, triangles, draws, ms: b.ms, memory: memory() }; } };
-  paintRoom(['sunset', 'neon'].find((n) => n === q.get('room')) ?? 'studio'); resize(); const first = location.hash.slice(1); document.body.classList.add('ready'); $('busy').classList.add('small'); resize(); const come = show(crew.has(first) ? first : ids[0]).then(() => (draw(), (window.go.ready = true))); if (still) return come;
+  paintRoom(['sunset', 'neon'].find((n) => n === q.get('room')) ?? 'studio'); resize(); const first = location.hash.slice(1); document.body.classList.add('ready'); $('busy').classList.add('small'); resize(); const come = show(crew.has(first) ? first : ids[0]).then(() => (still && step(0), draw(), (window.go.ready = true))); if (still) return come;
   // Too slow: one level down. A step that gained nothing (a browser that saves power) is taken back.
   const N = 60, times = []; let last = performance.now(), was = 0, done = asked !== undefined;
   const judge = () => { const t = times.sort((a, b) => a - b)[N >> 1]; times.length = 0; if (was && t > was * 0.92) { level++; resize(); done = true; } else if (t < 0.021 || !level) done = true; else { was = t; level--; resize(); } };

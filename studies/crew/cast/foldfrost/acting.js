@@ -5,6 +5,7 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { ANKLE, CREASE, FEET, HIP, MID, SHIN, THIGH, TOP } from './model.js';
+import { weld } from '../../kit/weld.js';
 import { V, mix, spring, run, reach, stand, frame, hash, inAll, pieces } from './tools.js';
 const { floor, hypot } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.09) => ease((s - t) / d);
 const HOP = 0.8, SPEED = 2.2, LAND = 0.42, FAR = 3.9, STUCK = [0, MID, 0]; // FAR: where the dart goes in
@@ -21,7 +22,7 @@ export const REEL = {
 const SHAPES = { open: [74, 12, -40, 22], shut: [34, 10, -10, 112], star: [97, 0, -90, 0], house: [112, 6, 0, 46], dart: [4, 0, 0, 0], parcel: [76, 93, -90, 91], wide: [84, -14, -90, 6], arrow: [172, 0, -90, 0], limp: [22, 4, -10, 30], push: [96, 0, 0, 0] }, N = ['f', 'w', 't', 'c'];
 
 export function makeActing(me) {
-  me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { dizzy: 0 }), KEEP = ['t', 'clear', 'calm', 'p', 'burst', 'off', 'rain', 'air', 'spin', 'lost'];
+  weld(me); me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { dizzy: 0 }), KEEP = ['t', 'clear', 'calm', 'p', 'burst', 'off', 'rain', 'air', 'spin', 'lost'];
   const fresh = () => ({ x: 0, y: 0, z: 0, sx: 0, sy: 0, sz: 0, spin: 0, air: 0, by: 0, bz: 0, rx: 0, ry: 0, rz: 0, shake: 0, dizzy: 0, burst: -1, off: -1, lost: 0, rain: 0, clear: 0,
     f0: 0, w0: 0, t0: 0, c0: 0, f1: 0, w1: 0, t1: 0, c1: 0, x0: 0, y0: 0, z0: 0, a0: 0, x1: 0, y1: 0, z1: 0, a1: 0 });
   let P = fresh(), S = { time: 0, phase: 'idle', p: 0 }, from = null, start = -9, wasK = '', wasT = -9, speed = null, winks = 0, burstWas = -1, airWas = 0, offWas = -1, stuckWas = false, clapWas = 0; const rate = [0, 0];

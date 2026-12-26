@@ -8,6 +8,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { makeFrame } from './frame.js';
 import { course, run, spring } from './loose.js';
 import { ANKLE, DUCK, HALF, HIP, KNOB, MID, PIN, PRESS, REACH, SHUT, TALL, UP } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Snapper', line: 'The worst hider in the world: he shuts his eyes, so nobody can see him, and then he giggles.', weapon: 'Lies flat in wait, leaps out and claps his two toothed jaws together. He forgets to duck, every time.', tool: 'While he is stuck between his own jaws, two brass pin heads point at you at knee height: one jaw falls for each.', helps: 'Lies open under a ledge as a safety net: his jaws close like cupped hands and set you on your feet.', size: [1.85, 2.0, 11] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -25,6 +26,7 @@ const rolled = (a) => { const d = clamp01(a / TAU) * 360, i = min(359, floor(d))
 const TOPPLE = course([[0, 0], [0.3, 0], [0.325, -0.05], [0.345, 0.2], [0.375, 1.25], [0.395, 1.5], [0.41, 1.42], [0.425, 2.1], [0.45, 3.0], [0.465, 3.2], [0.48, 3.08], [CLICK, PI], [1, PI]]);
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }), G = { duck: spring(26, 0.25, 0.3, 0.3), rx: spring(17, 0.2, 0.2, 0.2), rz: spring(17, 0.2, 0.2, 0.2), y: spring(20, 0.25, 0.2, 0.2), jaw: [spring(24, 0.12, 0.35, 0.5), spring(26, 0.12, 0.35, 0.5)], btn: spring(45, 0.12, 0, 0.2) };
   const fresh = () => ({ x: 0, y: 0, z: 0, gx: 0, gz: 0, hop: 0, rx: 0, ry: 0, rz: 0, spin: 0, duck: 0.12, j0: 0.55, j1: 0.55, btn: 0, shake: 0, dizzy: 0, x0: 0, y0: 0, z0: 0, p0: 0, w0: -0.25, r0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.25, r1: 0, gone0: -1, gone1: -1, burst: -1, air: 0 });
   const NAMES = ['body', 'head', 'button', 'jaw0', 'jaw1', 'leg0', 'leg1', 'rod0', 'rod1', 'foot0', 'foot1'];

@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { spring, run, place, where, toss, Drops, Floor } from './moves.js';
 import { REST, LOW, HIGH, TALL, Z, RAM, WHEEL, MAST, DRUM, REEL_R, FRONT, BACK, SHEAVE, EYE, LINK, POST, CROWN, FOOT } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, sqrt, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 export const CARD = { name: 'Pile Driver', line: 'Stubborn and a bit dim: whatever the question is, he answers it with his own head.', weapon: 'Winches himself up click by click, regrets it at the top, and drops: a ring of shock runs over the floor', tool: 'While the ram is stuck in the floor, punch out the yellow pin: the ram stays behind. Then knock the chain off the eye on his head: without it he only manages tiny hops.', helps: 'Straddles a fence line and taps the posts in with his bare chin, gently, one after the other', size: [1.45, 3.35, 11], digs: ['ram'] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -24,6 +25,7 @@ const clicks = (u, n) => { u = clamp01(u) * n; const i = floor(u); return min(1,
 
 const SINK = 0.075; // the lugs of the treads end that high over y = 0 in the model
 export function makeActing(me) {
+  weld(me);
   const floorOf = new Floor(me);
   const J = me.joints, live = (me.live = { dizzy: 0, smoke: 0, dash: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, stones = new Drops(me.stones, 0);
   const fresh = () => ({ y: 0, z: 0, tip: 0, h: REST, hx: 0, hr: 0, hp: 0, ext: SPRING, stuck: 0, g0: OPEN, g1: OPEN, mx: 0, mz: 0, cy: 0, cr: 0, jig: 0, spin: 0, shake: 0, dash: 0, loose: 0, lost: 0, gone: 0, helps: 0, u: 0, die: 0, dizzy: 0, crater: 0, shock: -1, smoke: 0 });

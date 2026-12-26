@@ -5,6 +5,7 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { FOOT, FORE, PLATE, SHOULDER, SLOT, TILES, UPPER } from './model.js';
+import { weld } from '../../kit/weld.js';
 import { V, mix, spring, run, reach, stand, pieces } from './tools.js';
 const { floor, hypot, asin } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.1) => ease((s - t) / d), out = (x) => 1 - (1 - clamp01(x)) ** 3;
 const STEP = 0.44, YAW = 0.3, [TW, TH, TD] = PLATE, BACK = 0.8;
@@ -26,7 +27,7 @@ const CHAIN = 0.112, K = (2 * asin((1.3 - TD) / TH)) / CHAIN ** 2;
 function topple(row, t, wall = 9) { const a = []; for (let i = row.length - 1; i >= 0; i--) { const s = t - i * CHAIN, free = s <= 0 ? 0 : (K * s * s) / 2, next = a[i + 1]; const stop = next === undefined ? min(PI / 2, wall) : next + asin(max(-0.9, min(0.95, (row[i].gap * cos(next) - TD) / TH))); a[i] = max(0, min(free, stop)); } return a; }
 
 export function makeActing(me) {
-  me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { dizzy: 0 }), KEEP = ['t', 'calm', 'p', 'burst', 'show', 'q', 'ry'];
+  weld(me); me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { dizzy: 0 }), KEEP = ['t', 'calm', 'p', 'burst', 'show', 'q', 'ry'];
   const fresh = () => ({ y: 0, z: 0, x: 0, rx: 0, ry: 0, rz: 0, door: 0, latch: 0, shake: 0, dizzy: 0, burst: -1, chums: 0, legs: 0, float: 0, show: '', q: 0, lost: 0,
     x0: 1.0, y0: 2.95, z0: 1.25, u0: 0, v0: 0, w0: 0, c0: 0, g0: 0, X0: 0, Y0: 0, Z0: 0, x1: 1.0, y1: 2.95, z1: 1.25, u1: 0, v1: 0, w1: 0, c1: 0, g1: 0, X1: 0, Y1: 0, Z1: 0 });
   let P = fresh(), S = { time: 0, phase: 'idle', p: 0 }, from = null, start = -9, wasK = '', wasT = -9, speed = null, winks = 0, burstWas = -1, qWas = 0, downWas = false;

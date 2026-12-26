@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { STAND, PLATE, HIP, ANKLE, ROD, FEET, CHEEK, COUPLE, AXIS, THROAT, LONG, SEAT } from './model.js';
 import { stand, soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
+import { weld } from '../../kit/weld.js';
 const { floor, round, hypot, exp } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, REST = -0.22, SIT = -1.24;
 export const CARD = { name: 'Tuba', line: 'A soloist who warms up for ever, for one gigantic note.', weapon: 'Fills both cheeks and lets go one note that blows everything over, himself first', tool: 'The note throws him on his seat. While he sits there, hit the brass nut behind his head: the bell comes off', helps: 'Blows softly on days without wind and keeps the kites of the little ones up', size: [1.9, 3.3, 14] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -23,6 +24,7 @@ const CYCLE = 1.0, STANDS = 0.54, WALK = 0.85 * U, BURST = 0.68, BACK = -0.9, AS
 const SOLE = soleOf(FEET), BOX = [-1.56, 1.56].flatMap((x) => [-1.3, 1.3].flatMap((y) => [-1.0, 1.18].map((z) => V(x, y, z)))).concat([-1, 1].flatMap((s) => [0, 1, 2, 3, 4, 5].map((k) => V(s * HIP[0] + 0.38 * cos((k * PI) / 3), HIP[1] - 0.22, 0.38 * sin((k * PI) / 3)))), [V(0, -0.35, -2.05), V(0.3, -0.7, -1.7), V(-0.3, -0.7, -1.7), V(0.5, -0.95, -1.6), V(-0.5, -0.95, -1.6)]);
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }); me.tip = J.bell;
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, fx: null, fz: null, nb: REST, by: 0, c0: 0.12, c1: 0.12, key: 0, shake: 0, pop: 0, off: 0, kites: 0, k0: 0, k1: 0, boom: -1, plate: 0, crack: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0.2, h0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.2, h1: 0 });

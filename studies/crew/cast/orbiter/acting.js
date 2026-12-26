@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { WAIST, NECK, PLATE, HIP, ANKLE, ROD, SUN, PIN, PITCH, CLASP, HINGE, ARM, BALL, TURN } from './model.js';
 import { stand, soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, round, hypot, atan2 } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, FLAT = PI / 2, CROWN = WAIST + NECK + 3.2;
 export const CARD = { name: 'Orbiter', line: 'He is quite sure that everything turns round him.', weapon: 'Whirls three heavy balls and lets them go: they fly a wide loop and come back, except for one', tool: 'Stand outside the loop. Hit the brass buckle of his ring when it stops: the ring drops round his ankles', helps: 'Plays catch with the little ones, and is glad every time a ball comes back', size: [2.3, 2.6, 13] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -25,6 +26,7 @@ const SOLE = soleOf(1), HULL = [-1.42, 1.42].flatMap((x) => [0.3, 2.42].flatMap(
 const TURNS = 4.6 * TAU, LET = TURN.map((a) => { let q = (-FLAT - a) % TAU; while (q < 1) q += TAU; return q; }), HOME = LET.map((q) => q + PI + TAU * 2), HIGH = 1.36, LAST = 2; // LAST: the one that does not come back
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }); me.tip = J.ball2;
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, spin: 0, fx: null, fz: null, hx: 0, hy: 0, hz: 0, hop: 0, th: 0, l0: REST, l1: REST, l2: REST, drop: 0, tx: 0, tz: 0, open: 0, key: 0, shake: 0, guest: 0, gy: 0, boom: -1, plate: 0, crack: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0.16, h0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.16, h1: 0 });

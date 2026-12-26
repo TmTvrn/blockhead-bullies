@@ -8,5 +8,5 @@ export function marks(nodes, parts) {
     m('dent', 'cheekL', [1.6, 1.4, 1.5], null, 0.36, 1), m('scrape', 'cheekR', [-1.7, 1.2, 1.55], [-1.3, 1.7, 1.45], 0.1, 0.9), m('crush', 'sideL', [2.0, -0.6, -1.15], null, 0.2, 0.9), m('dent', 'sideR', [-1.5, 1.2, -1.5], null, 0.4, 1), m('scuff', 'back0', [0.6, 2.1, -0.9], [-0.1, 2.0, -1.0], 0.12, 0.9), m('drip', 'sideR', [-1.95, 0.9, -1.1], [-1.95, 0.45, -1.2], 0.03, 0.8), m('scrape', 'back1', [0.5, 0.5, -2.2], [-0.3, 0.3, -2.25], 0.1, 0.9), m('dent', 'jawD', [0.5, -1.0, 1.72], null, 0.3, 0.9), m('cut', 'jawD', [-0.8, -0.7, 1.85], [-0.4, -1.1, 1.66], 0.013, 0.9),
     ...['finL', 'finR'].flatMap((n, i) => [m('scuff', n, [0.2, -1.6, -0.5], [0.2, -1.66, 0.5], 0.14, 0.9), m('knock', n, [0, -1.4, 0.84 - 1.68 * i], [0, -1.7, 0.84 - 1.68 * i], 0.18, 0.8)]),
   ];
-  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 96 - mine.length, amount: 0.8 })];
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 96 - mine.length, amount: 0.53 })];
 }

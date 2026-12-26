@@ -8,6 +8,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev, run, spring } from './loose.js';
 import { ANKLE, HINGE, HIP, KICK, MID, MOUTH, PIN, REST, SHIN, SHOULDER, STOUT, THIGH, slider } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math, TAU = 2 * PI, U = 1 / SCALE, RAD = PI / 180, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Magma', line: 'A hot rod without the car: he cannot even idle quietly.', weapon: 'Revs up, holds his breath, then his two cylinders lob lava by turns, in a gallop.', tool: 'Knock off the brass clamp on the outside of each cylinder: cap and glass fly, and a bare piston is left.', helps: 'Sits down and holds two warm pistons over little ones who shiver, a stove with hands.', size: [1.4, 2.85, 11] };
 const act = (what, time, o = {}) => [['act', time, { extra: { act: what }, ...o }]];
@@ -29,6 +30,7 @@ const turns = {
   helps: (p) => p * 4 * TAU, die: course([[0, 0], [0.08, 420], [0.13, 520], [0.17, 500], [0.22, 640], [0.26, 600], [0.32, 660], [1, 662]].map(([p, a]) => [p, a * RAD])),
 };
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { smoke: [0, 0], puff: [0, 0], dizzy: 0 }), loose = makeLoose(me, 'all', ['body', 'crank', 'bank0', 'bank1', 'cyl0', 'cyl1', 'head0', 'head1', 'exhR', 'exhL', 'kick', 'thigh0', 'thigh1', 'shin0', 'shin1', 'foot0', 'foot1']);
   const fresh = () => ({ x: 0, y: UPRIGHT, z: 0, rx: -0.03, ry: 0, rz: 0, tip: 0, t0: 0, t1: 0, hop: 0, a0: 0, a1: 0, f0: 0, f1: 0, h0: 0.75, h1: 0.75, l0: 1, l1: 1, k0: 1, k1: 1,
     run: 1, kick: 0.42, peg: 0, fl0: 0, fl1: 0, x0: 0, y0: 0, z0: 0, p0: 0, w0: 0, r0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0, r1: 0 });
