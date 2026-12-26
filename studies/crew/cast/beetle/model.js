@@ -3,7 +3,7 @@
 // one steel piston each. Everything is drawn standing at rest in his own space (soles on y = 0, facing +z, left = +x), `add` moves it to its joint.
 //
 // Joints: all > body > head (slides back in), hood (axle), yoke (axle) > hornL/R (hinge pins, axis z), cylL/R, rodL/R (the pistons);
-//   body > caseL/R (wing cases, hinge CASE.axis), fanL/R (rise on posts). all > thighFL.., shinFL.., footFL.. (F/B = front/back, solved by acting.js).
+//   hood > knot (his cap, flat while he lies on it), body > caseL/R (wing cases, hinge CASE.axis), fanL/R (rise on posts). all > thighFL.., shinFL.., footFL.. (F/B = front/back, solved by acting.js).
 //   all > armL/R: cranked blue arms on a brass pin beside the front arch, folded under the wing cases; in Surrender they carry the cases round to the front, like two doors.
 //   Props for Helps, hidden otherwise: beam, pal, the saddles and repairs on the horns belong to the beam.
 import * as T from 'three';
@@ -73,7 +73,7 @@ export function makeModel() {
   for (const [n, s] of SIDE) { W['horn' + n] = [PIN[0] * s, PIN[1], PIN[2]]; W['cyl' + n] = [CYL[0] * s, CYL[1], CYL[2]]; W['rod' + n] = [LUG[0] * s, LUG[1], LUG[2]]; W['case' + n] = [CASE.at[0] * s, CASE.at[1], CASE.at[2]]; W['fan' + n] = [FAN[0] * s, FAN[1], FAN[2]]; for (const [k, p] of [['horn', 'yoke'], ['cyl', 'yoke'], ['rod', 'yoke'], ['case', 'body'], ['fan', 'body']]) node(k + n, p, k === 'fan' ? 'body' : undefined); }
   for (const [n, s, f] of LEGS) { const z = HIP[2][f > 0 ? 0 : 1]; W['thigh' + n] = [HIP[0] * s, HIP[1], z]; W['shin' + n] = [HIP[0] * s, HIP[1] + L1, z]; W['foot' + n] = [STANCE[0] * s, 0, STANCE[1][f > 0 ? 0 : 1]]; for (const k of ['thigh', 'shin', 'foot']) node(k + n, 'all'); }
   for (const [n, s] of SIDE) { W['arm' + n] = [DOOR.at[0] * s, DOOR.at[1], DOOR.at[2]]; node('arm' + n, 'body'); }
-  node('beam', 'all'); node('pal', 'all');
+  node('beam', 'all'); node('pal', 'all'); W.knot = [0, AXLE[1] + 2.12, AXLE[2] - 0.35]; node('knot', 'hood', 'hood'); // the cap: squashed flat while he lies on it
 
   // ---- the body: a red belly in a thick blue chassis frame, the front arch, a bulkhead with a gate for the head
   const plan = (rows, g) => [...rows.map(([z, w]) => [w + g, z]), ...[...rows].reverse().map(([z, w]) => [-w - g, z])], ring = (y, rows, g) => plan(rows, g).map(([x, z]) => [x, y, z]);
@@ -138,8 +138,8 @@ export function makeModel() {
   add('hood', 'red', 'hood');
   b.block([[-1.73, 2.06], [1.73, 2.06], [-1.73, 1.84], [1.73, 1.84]].flatMap(([x, r]) => [round(Q1 - 0.01, r, x), round(Q1 + 0.055, r, x)]), { bevel: 0.025 }); add('hood', 'steel', 'lip');
   { const M = new T.Matrix4().makeTranslation(0, AXLE[1] + HR - 0.03, AXLE[2] - 0.35).multiply(at(0, 0, 0, -0.16, 0, 0));
-    b.block([[0.24, 0.2, -0.5], [0.24, 0.2, 0.2], [0.3, 0.42, 0.62], [0.26, 0.72, 0.66], [0.3, 0.74, -0.3], [0.32, 0.5, -0.72]].flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]), { at: M, bevel: 0.05 }); add('hood', 'blue', 'topknot');
-    b.turned([[0.44, -0.08], [0.54, 0], [0.56, 0.05, 1], [0.56, 0.2, 1], [0.5, 0.26, 1], [0.2, 0.26]], 8, { at: M.clone().multiply(at(0, 0, 0, 0, PI / 8, 0)) }); add('hood', 'brass', 'knot ring'); }
+    b.block([[0.24, 0.2, -0.5], [0.24, 0.2, 0.2], [0.3, 0.42, 0.62], [0.26, 0.72, 0.66], [0.3, 0.74, -0.3], [0.32, 0.5, -0.72]].flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]), { at: M, bevel: 0.05 }); add('knot', 'blue', 'topknot');
+    b.turned([[0.44, -0.08], [0.54, 0], [0.56, 0.05, 1], [0.56, 0.2, 1], [0.5, 0.26, 1], [0.2, 0.26]], 8, { at: M.clone().multiply(at(0, 0, 0, 0, PI / 8, 0)) }); add('knot', 'brass', 'knot ring'); }
 
   // ---- the yoke: on each side a big hub on the axle, cheeks for the horn, an arm for the piston
   const [, ay, az] = AXLE;

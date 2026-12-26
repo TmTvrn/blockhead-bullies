@@ -2,6 +2,24 @@
 
 Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direction, playable from start to finish. The [roster](ROSTER.md) lists who is in it, with the original character review underneath. The wave catalogs and contact sheets preserve earlier explorations, including retired characters.
 
+## Start here: the state on 26 December 2026
+
+The work on the new look is in `studies/`, on the branch `claude/magical-faraday-q0firc`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. Nothing may look, move or play differently through the clean-up. No new bullies or level features meanwhile.
+
+**There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
+
+**Clean-up:** the plan with owners and order is [studies/CLEANUP.md](studies/CLEANUP.md); the decisions on top of it win. Done: P2. Next: the one big move with formatting (P3, scripts and notes in `studies/cleanup/`), as soon as all branches are at rest. After it: B1 (session 3), L1 (session 2), A1 for lanes A and C.
+
+**Performance, after that:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
+
+**Made but not switched on:** the shut and open sign on the mounts (`crew/kit/open.js`, not in the arena), the loader `crew/kit/stage.js` (not in arena or level), the moment of change (`crew/kit/change.js`, only domino, bomb, walker).
+
+**Known faults, to mend apart from the clean-up:** above 60 pictures a second loose parts swing less (`max(dt, 1 / 60)` in many `acting.js`); some effects of pounder, magnet and bubbler do not fire or land in empty air; `far/lists.mjs` does not run since the rig was split (the mend is in issue 17).
+
+**Waiting for the owner's word:** the torn metal as damage, little ones bringing back what a bully lost, how the bullies sound, how the Slime Lab runs on the MacBook, whether the GPT parts of the goo room and the winding road go on, whether "no look may depend on a custom shader" (Roblox) still holds. `car-canyon` rests until the owner says more.
+
+**Never checked:** a real graphics chip, a real phone, the sound by ear.
+
 ## Where things stand
 
 - **Done and playable:** Spring Valley from start to boss, Crash Isles, Bully City, Arcade, Practice, a trailer that plays itself and a full run to watch.

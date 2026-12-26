@@ -43,7 +43,7 @@ export function walker() {
     rim = [[1206.4, 149], [1216.5, 139], [1339, 130.5], [1349.5, 145], [1341.5, 270], [1331, 297], [1207.4, 301], [1197.6, 285.5]].map(([x, y]) => face.on(x, y)),
     deep = V(...back).transformDirection(toToy).multiplyScalar(V(...back).length() / WALKER.size);
   block([...rim, ...rim.map((q) => q.clone().add(deep))], { paint: yellow, bevel: 0.034, flat: 0.998 });
-    z = (list) => list.map(([x, y]) => [1190 + x / 4.875, 105 + y / 4.875]),
+  const z = (list) => list.map(([x, y]) => [1190 + x / 4.875, 105 + y / 4.875]),
     draw = (list, o, h = 0.004) => t.decal(face.flat(z(list)), h, { ...o, at: face.at });
   for (const l of [[[165, 262], [372, 398], [190, 522]], [[716, 295], [650, 508], [446, 462]], [[99, 567], [208, 663], [266, 598], [323, 667], [389, 595], [450, 667], [518, 597], [572, 663], [705, 560], [563, 822], [506, 756], [441, 829], [383, 764], [320, 829], [262, 760], [201, 829]]]) draw(l, { paint: dark });
   // The corner of a sticker, torn off.

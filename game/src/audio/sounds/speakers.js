@@ -72,7 +72,6 @@ const crew = {
   belly: (r, w) => ha(r, { n: 7 + Math.floor(r() * 3), gait: w.gait * 0.86, v: w.laugh, up: 7, fall: 11, breathy: 0.65, gasp: true, swell: 0.4, curl: 3.5 }),
   // Through the teeth, behind a hand.
   snicker: (r, w) => ha(r, { n: 4 + Math.floor(r() * 3), gait: w.gait * 1.35, v: pick(r, ['n', 'i', 'm']), up: 3, fall: 3, g: 0.7, breathy: 0.5, hd: 0.025, short: 0.5, curl: 1 }),
-  snort: (r) => [{ d: 0.16, v: '@', p: [-3, -6], k: 0.95, nz: 1, h: 0.6, b: 0.3, gap: 0.04 }, ...ha(r, { n: 3, gait: 6, v: '@', up: 2, fall: 4, g: 0.7 })],
   // The oldest tune in the playground: sol sol mi la sol mi.
   jeer: (r) => {
     const sung = r() < 0.6;
@@ -184,7 +183,6 @@ const own = {
     whee: () => [{ d: 0.6, v: 'uiu', p: [0, 12, 12, 5], nz: 0.1, a: 0.03, r: 0.2, vib: 0.3 }],
     joy: () => [{ d: 0.1, v: 'u', p: [0, 0], gap: 0.02, a: 0.012 }, { d: 0.1, v: 'i', p: [4, 4], gap: 0.02, a: 0.012 }, { d: 0.42, v: 'iai', p: [7, 12, 12], nz: 0.1, a: 0.015, r: 0.2, vib: 0.4 }],
     giggle: (r) => Array.from({ length: 5 }, (_, i) => ({ d: 0.065, gap: 0.045, v: 'i', p: [7 - i + some(r, 0, 1), 10 - i], nz: 0.2, g: 0.8, h: 0.25, hd: 0.025, a: 0.008, r: 0.025 })),
-    sleep: () => [{ d: 0.8, v: 'm', p: [-5, -5], nz: 1, g: 0.5, b: 0.12, a: 0.3, r: 0.4, gap: 0.2 }],
   },
   oi: {
     // "OI!", and all of the valley is meant.
@@ -219,7 +217,7 @@ const own = {
 
 // How close to the ear each mood sits.
 const LEVEL = {
-  snicker: 0.085, grunt: 0.1, sulk: 0.11, hum: 0.05, sleep: 0.03, whimper: 0.11, sob: 0.1, curious: 0.075, startle: 0.09, giggle: 0.08,
+  snicker: 0.085, grunt: 0.1, sulk: 0.11, hum: 0.05, whimper: 0.11, sob: 0.1, curious: 0.075, startle: 0.09, giggle: 0.08,
   ooh: 0.045, content: 0.05, shout: 0.2, breathe: 0.06, muffled: 0.09, inhale: 0.12, sneeze: 0.2, breath: 0.05, stir: 0.08, yawn: 0.16, hup: 0.05, hah: 0.07, puff: 0.04, pant: 0.05, strain: 0.07, haa: 0.12, roar: 0.17, tantrum: 0.16, cry: 0.15, ko: 0.13, hoho: 0.15, ho1: 0.13, ho2: 0.14, ho3: 0.16, shriek: 0.13,
 };
 

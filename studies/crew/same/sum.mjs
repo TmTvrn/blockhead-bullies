@@ -9,3 +9,8 @@ export class Sum {
   get value() { let a = this.a ^ this.n, b = this.b ^ (this.a >>> 3); a = imul(a ^ (a >>> 16), 0x85ebca6b); b = imul(b ^ (b >>> 15), 0xc2b2ae35); a ^= b >>> 13; return (a >>> 0) * 2097152 + (b >>> 11); }
 }
 export const sumOf = (x) => (typeof x === 'string' ? new Sum().text(x) : new Sum().list(x)).value;
+// three.js throws the dice four times for the name of every thing it makes. One joint less, and everything random would come out differently. So names get dice of their own.
+export function quiet(core) {
+  const from = core.indexOf('function generateUUID('), to = core.indexOf('\n}', from), body = core.slice(from, to), mine = body.replaceAll('Math.random()', 'nameDice()'); if (from < 0 || mine === body) throw new Error('three.js names its things in another way now: see quiet() in same/sum.mjs');
+  return `let nameSeed = 1; const nameDice = () => (nameSeed = (nameSeed * 48271) % 2147483647) / 2147483647;\n${core.slice(0, from)}${mine}${core.slice(to)}`;
+}

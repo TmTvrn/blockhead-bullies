@@ -4,7 +4,7 @@ on:
   push:
   pull_request:
 
-# The job reads the code and nothing else. Nothing is published from here.
+# The jobs read the code and nothing else. Nothing is published from here.
 permissions:
   contents: read
 
@@ -42,3 +42,19 @@ jobs:
           path: game/dist/index.html
           if-no-files-found: error
           retention-days: 30
+
+  # The next game, still on the bench. A job of its own, so that an unfinished
+  # bully never blocks the game that is out.
+  studies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - run: npm ci --prefix game
+      - run: npm run lint:studies --prefix game -- --quiet
+      - run: npm run test:studies --prefix game

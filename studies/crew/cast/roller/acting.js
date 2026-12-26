@@ -1,6 +1,7 @@
 // How the roller moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
 // The fork works: tell it where the drum is and it finds its angle, how far its rams stand out and how the steam cylinders on the tail have to lie.
 // Wheels turn by `drive` (how far he has gone) and the drum by `dr` (how far it has rolled); both slip only in the joke.
+import { split } from '../gravitydrop/split.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -41,7 +42,7 @@ const rnd = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5453; return v - floo
 const keys = (u, l) => { if (u <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (u < l[i][0]) return mix(l[i - 1][1], l[i][1], ease((u - l[i - 1][0]) / (l[i][0] - l[i - 1][0]))); return l.at(-1)[1]; };
 
 export function makeActing(me) {
-  weld(me);
+  weld(me); split(me, 'discs', 2, (v) => (v.x > 0 ? 0 : 1)); // two disks, the sponge between them is a piece of its own
   const J = me.joints, live = (me.live = { smoke: 0, side: 0, dizzy: 0, whirl: 0 });
   const fresh = () => ({ x: 0, z: 0, ry: 0, drive: 0, dr: 0, slL: 0, slR: 0, steer: 1, splay: 0, flop: 0, // the car on the floor; spin of the wheels that goes nowhere; wheels lying outwards; wheels fallen flat, hubs up
     y: 0, rx: 0, rz: 0, bz: 0, shake: 0, dy: 0, dz: 0, tilt: 0, turn: 0, hold: 0, ha: 1, hl: 3.5, swell: 0, twist: 0, wet: -0.72, shiver: 0, // body; drum: over the floor, further out, axle tilted/turned; held in his own space at angle and length
