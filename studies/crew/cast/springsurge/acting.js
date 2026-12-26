@@ -115,7 +115,7 @@ export function makeActing(me) {
   const toot = (s, a, long, stay) => clamp01((s - a) / 0.12) ** 0.6 * (1 - ease((s - a - stay) / 0.16)) * long;
   // The first is short and cheeky. The second is long and proud, up on his toes, and wobbles at its end.
   function toots(p, F) {
-    const s = p; inhale(0.8, F); const a = toot(s, 0.02, 2.2, 0.12), b = toot(s, 0.37, 5.0, 0.36), q = a + b, k = min(1, q / 4), kb = min(1, b / 5), wob = kb * ease((s - 0.52) / 0.1) * sin((s - 0.5) * 34);
+    const s = p; inhale(0.8, F); const a = toot(s, 0.02, 2.2, 0.12), b = toot(s, 0.37, 4.5, 0.36), q = a + b, k = min(1, q / 4), kb = min(1, b / 4.5), wob = kb * ease((s - 0.52) / 0.1) * sin((s - 0.5) * 34);
     P.q = 0.35 + q + 0.14 * wob; P.out = 3.3 + q * 0.92; P.up = mix(-1.1, 0.05, min(1, k * 1.6)) + 0.12 * kb + 0.1 * wob; P.rx = mix(-0.2, 0.16, k) - 0.1 * kb; P.z = 0.24 * k; P.y = mix(P.y, 0.02, k) + 0.36 * kb; P.fr = 0.14 - 0.2 * k; P.wind = 0.35 * (1 - k); P.rz = 0.13 * min(1, a / 2.2) + 0.03 * wob; foot(1, { p: -0.2 }, min(1, a / 2.2)); feet({ p: 0.42 }, kb); cue('toot1', s < 0.3); cue('toot2', s > 0.37); F.mood = k > 0.3 ? (b > a ? 'bellow' : 'chuckle') : 'grit'; F.brow = -0.6;
   }
   // Now the big one: a breath down to the soles, a glance at the hero ("watch this"), and off it goes. It comes back.
@@ -157,7 +157,8 @@ export function makeActing(me) {
     // On his toes for the clicks, flat on his heels at the slip, one boot forward and one back for the last.
     const toe = on * (1 - ease((s - 2.12) / 0.08)); foot(0, { p: 0.4 }, toe); foot(1, { p: 0.4 }, toe); step(s, 2.62, 1, { z: 0.42, x: 0.04, w: 0.05 }, 0.14, 0.24, 0.6); step(s, 2.9, 0, { z: -0.3, x: 0.06, w: 0.15 }, 0.14, 0.24, 0.6); foot(0, { p: 0.62 }, thrust * (1 - drop_)); foot(1, { p: 0.16 }, thrust * (1 - drop_)); step(s, 4.62, 0, { z: 0, x: -0.1, w: -0.1 }, 0.14, 0.18, 0.7); step(s, 4.9, 1, { z: 0, x: -0.1, w: -0.1 }, 0.14, 0.18, 0.7); P.sigh = puff;
     const go = s > FREE ? (s - FREE) / RIDE : s < FREE + RIDE - HELPS ? (s + HELPS - FREE) / RIDE : -1, look = go >= 0.12 && go < 1 ? sin(((go - 0.12) / 0.88) * PI) : 0; F.look = 0.8 * look; P.ry = 0.26 * look; P.y += 0.06 * abs(sin(t * 9)) * (s > 5.1 && s < 5.9 ? 1 : 0) * calm;
-    F.up = -0.6 * hold * (1 - breath); F.mood = s < 0.12 ? 'haha' : s < 0.56 ? 'shock' : s < 0.86 ? 'sniff' : s < 2.1 ? (CL.some((at) => s > at && s < at + 0.12) ? 'stun' : 'grit') : s < 2.72 ? 'shock' : s < 3.32 ? 'grit' : s < 3.5 ? 'rage' : s < 3.9 ? 'manic' : s < 4.7 ? 'yawn' : s < 5.0 ? 'smug' : 'haha'; F.brow = s > 2.1 && s < 2.72 ? 1 : hold > 0.3 ? 0.7 : 0;
+    P.y += 0.14 * beat(s, 0.12, 0.2, 0.24, 0.42); P.rx += 0.13 * beat(s, 0.26, 0.44, 0.6, 0.8);
+    F.up = -0.6 * hold * (1 - breath) - 0.7 * span(s, 0.3, 0.7, 0.1); F.mood = s < 0.12 ? 'haha' : s < 0.56 ? 'shock' : s < 0.86 ? 'sniff' : s < 2.1 ? (CL.some((at) => s > at && s < at + 0.12) ? 'stun' : 'grit') : s < 2.72 ? 'shock' : s < 3.32 ? 'grit' : s < 3.5 ? 'rage' : s < 3.9 ? 'manic' : s < 4.7 ? 'yawn' : s < 5.0 ? 'smug' : 'haha'; F.brow = s > 2.1 && s < 2.72 ? 1 : hold > 0.3 ? 0.7 : 0;
     cue('free', s > 3.46 && s < 3.7); cue('mud', s > 0.12 && s < 0.5); cue('slip', s > 2.2 && s < 2.4); cue('heels', s > 3.92 && s < 4.1); CL.forEach((at, i) => cue('tug' + i, s > at && s < at + 0.12));
   }
   // One: a coil jumps out. Nobody saw that; back in it goes, with the boot. Two: how far can he wind himself before he gets scared? Four clicks.

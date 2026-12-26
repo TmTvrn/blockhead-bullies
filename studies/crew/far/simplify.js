@@ -1,8 +1,11 @@
 // Fewer triangles, same shape: corners slide into a neighbour, the cheapest first (quadric error, half-edge collapse). No corner is ever moved or made,
 // so the result is only a shorter list of triangles into the old corners: paint, bones and even geometry that bends keep working.
-//   simplify(P, I, { part, goals: [3600, 1500], free })  ->  [{ tri: Uint32Array, error }, ...] one list per goal, in corners of P
+//   simplify(P, I, { part, goals: [3600, 1500], free })  ->  [{ tri: Uint32Array, from, error }, ...] one list per goal, in corners of P;
+//     from[i] = which triangle of I the i-th one was. They keep the order they had
 //     P     x y z of every corner, already welded: one number per place and part (see weldCorners)        I   triangles
 //     goals how many triangles, falling. `fine`, `most`: up to `most` triangles may stay in the first list as long as less would move something by more than `fine`
+//     `wild`: beyond `most` too, up to so many, as long as less would move something by more than `rough` (big bodies of many plates)
+//     `weigh`: how much an error counts at each corner (small parts more; it orders the work, `fine` and `rough` are asked without it)      `tone`: a color per corner; borders between colors stay where they are
 //     Flat faces are cleaned up in any case, as long as nothing moves more than `free` (units)
 const { sqrt, abs, max } = Math;
 // Corners at the same place with the same tag (and only those) become one. -> { of: corner -> place, first: place -> corner, n }
@@ -21,7 +24,7 @@ export function partsOf(I, n) {
   for (let i = 0; i < I.length; i += 3) { const a = top(I[i]), b = top(I[i + 1]); up[b] = a; up[top(I[i + 2])] = a; }
   const of = new Int32Array(n), num = new Int32Array(n).fill(-1); let k = 0; for (let i = 0; i < n; i++) { const t = top(i); if (num[t] < 0) num[t] = k++; of[i] = num[t]; } return { of, n: k };
 }
-export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 0, shade = null } = {}) {
+export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 0, wild = 0, rough = 0.07, shade = null, tone = null, weigh = null } = {}) {
   const n = P.length / 3, T = Int32Array.from(I), nt = T.length / 3, dead = new Uint8Array(nt), next = new Int32Array(nt * 3).fill(-1), head = new Int32Array(n).fill(-1), tail = new Int32Array(n).fill(-1), Q = new Float64Array(n * 11); let left = 0;
   const N = new Float32Array(nt * 3);
   const quad = (v, a, b, c, d, w) => { const o = v * 11; Q[o] += a * a * w; Q[o + 1] += a * b * w; Q[o + 2] += a * c * w; Q[o + 3] += a * d * w; Q[o + 4] += b * b * w; Q[o + 5] += b * c * w; Q[o + 6] += b * d * w; Q[o + 7] += c * c * w; Q[o + 8] += c * d * w; Q[o + 9] += d * d * w; Q[o + 10] += w; };
@@ -42,6 +45,7 @@ export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 
   const cost = (u, v) => {
     const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2], dx = x - P[u * 3], dy = y - P[u * 3 + 1], dz = z - P[u * 3 + 2]; let c = 1e-6 * (dx * dx + dy * dy + dz * dz);
     for (let k = 0, a = u * 11; k < 2; k++, a = v * 11) c += abs(Q[a] * x * x + Q[a + 4] * y * y + Q[a + 7] * z * z + 2 * (Q[a + 1] * x * y + Q[a + 2] * x * z + Q[a + 5] * y * z + Q[a + 3] * x + Q[a + 6] * y + Q[a + 8] * z) + Q[a + 9]) / (Q[a + 10] + 1e-12);
+    if (weigh) c *= weigh[u]; if (tone) { const r = tone[u * 3] - tone[v * 3], g = tone[u * 3 + 1] - tone[v * 3 + 1], b = tone[u * 3 + 2] - tone[v * 3 + 2]; c += 0.02 * (r * r + g * g + b * b); }
     return shade ? c + 0.002 * (1 - shade[u * 3] * shade[v * 3] - shade[u * 3 + 1] * shade[v * 3 + 1] - shade[u * 3 + 2] * shade[v * 3 + 2]) : c;
   };
   // ---- one place in the heap for every corner
@@ -58,7 +62,7 @@ export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 
     for (let e = head[u]; e >= 0; e = next[e]) {
       const t = (e / 3) | 0; if (dead[t]) continue; const k = e % 3, a = T[t * 3 + (k + 1) % 3], b = T[t * 3 + (k + 2) % 3]; if (a === v || b === v) shared++; if (mark[a] === stamp) { common++; mark[a] = -1; } if (mark[b] === stamp) { common++; mark[b] = -1; } if (a === v || b === v) continue;
       const ux = P[a * 3] - x, uy = P[a * 3 + 1] - y, uz = P[a * 3 + 2] - z, vx = P[b * 3] - x, vy = P[b * 3 + 1] - y, vz = P[b * 3 + 2] - z, i = uy * vz - uz * vy, j = uz * vx - ux * vz, m = ux * vy - uy * vx, l = sqrt(i * i + j * j + m * m);
-      if (l < 1e-9 || i * N[t * 3] + j * N[t * 3 + 1] + m * N[t * 3 + 2] < 0.25 * l) return false;
+      if (l < 1e-9 || i * N[t * 3] + j * N[t * 3 + 1] + m * N[t * 3 + 2] < 0.5 * l) return false;
     }
     return common <= shared;
   };
@@ -68,11 +72,11 @@ export function simplify(P, I, { goals = [1000], free = 0.006, fine = 0, most = 
     list.sort((a, b) => a[0] - b[0]); for (const [c, v] of list) if (may(u, v)) { to[u] = v; put(u, c); return; } to[u] = -1; drop(u);
   };
   for (let v = 0; v < n; v++) if (head[v] >= 0) { let k = Infinity, w = -1; for (let e = head[v]; e >= 0; e = next[e]) { const t = (e / 3) | 0; for (let j = 0; j < 3; j++) { const o = T[t * 3 + j]; if (o === v) continue; const c = cost(v, o); if (c < k) { k = c; w = o; } } } to[v] = w; key[v] = k; at[v] = size; heap[size++] = v; } for (let i = (size >> 1) - 1; i >= 0; i--) down(i);
-  const out = [], ring = []; let worst = 0; const snap = () => { const tri = new Uint32Array(left * 3); let k = 0; for (let t = 0; t < nt; t++) if (!dead[t]) { tri[k++] = T[t * 3]; tri[k++] = T[t * 3 + 1]; tri[k++] = T[t * 3 + 2]; } out.push({ tri, error: sqrt(worst) }); };
+  const out = [], ring = []; let worst = 0; const snap = () => { const tri = new Uint32Array(left * 3), from = new Uint32Array(left); let k = 0; for (let t = 0; t < nt; t++) if (!dead[t]) { from[k / 3] = t; tri[k++] = T[t * 3]; tri[k++] = T[t * 3 + 1]; tri[k++] = T[t * 3 + 2]; } out.push({ tri, from, error: sqrt(worst) }); };
   while (out.length < goals.length) {
-    if (!size) { snap(); continue; } const u = heap[0], c = key[u]; if ((left <= goals[out.length] && c > free * free) || (!out.length && left <= most && c > fine * fine)) { snap(); continue; }
+    if (!size) { snap(); continue; } const u = heap[0], c = key[u], far = weigh ? c / weigh[u] : c; if ((left <= goals[out.length] && c > free * free) || (!out.length && ((left <= most && far > fine * fine) || (left <= wild && far > rough * rough)))) { snap(); continue; }
     const v = to[u]; if (!may(u, v)) { second(u); if (to[u] < 0 || key[u] > c || at[u] !== 0) continue; continue; }
-    drop(u); worst = max(worst, c); ring.length = 0; stamp++; mark[u] = stamp;
+    drop(u); worst = max(worst, far); ring.length = 0; stamp++; mark[u] = stamp;
     for (let e = head[u]; e >= 0; e = next[e]) { const t = (e / 3) | 0; if (dead[t]) continue; const o = t * 3; if (T[o] === v || T[o + 1] === v || T[o + 2] === v) { dead[t] = 1; left--; for (let j = 0; j < 3; j++) { const w = T[o + j]; if (mark[w] !== stamp) { mark[w] = stamp; ring.push(w); } } continue; } T[e] = v;
       const a = T[o] * 3, b = T[o + 1] * 3, d = T[o + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[d] - P[a], vy = P[d + 1] - P[a + 1], vz = P[d + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = sqrt(x * x + y * y + z * z) || 1; N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
     // v takes over the faces of u, without the dead ones, and what u remembered.

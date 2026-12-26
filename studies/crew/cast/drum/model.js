@@ -65,7 +65,7 @@ export function makeModel() {
     if (i) { b.plate(circle(0.18, 6), 0, 0.17, { at: M.clone().multiply(at(0, 4.6 + UP, 0.19, -PI / 2, 0, 0)), bevel: 0.025 }); add(half, 'steel', 'rod head'); }
   });
   // The rod he tunes has a head of its own: a brass T he can turn.
-  { W.tuner = V(0, 4.6 + UP, 0.19).applyMatrix4(lug(0)).toArray(); node('tuner', 'front', 'body'); nodes.at(-1).at = local('front', W.tuner); const M = at(...W.tuner); b.turned([[0.16, 0], [0.16, 0.05, 1], [0.09, 0.08], [0.09, 0.2]], 14, { at: M }); b.block([[-0.42, 0.16], [0.42, 0.16], [0.42, 0.36], [-0.42, 0.36]].flatMap(([x, y]) => [[x, y, -0.13], [x, y, 0.13]]).concat([[0, 0.14, 0.17], [0, 0.38, 0.17], [0, 0.14, -0.17], [0, 0.38, -0.17]]), { at: M, bevel: 0.035 }); add('tuner', 'brass', 'tuner'); }
+  { W.tuner = V(0, 4.6 + UP, 0.19).applyMatrix4(lug(0)).toArray(); node('tuner', 'front', 'body'); nodes.at(-1).at = local('front', W.tuner); const M = at(...W.tuner); b.turned([[0.16, 0], [0.16, 0.05, 1], [0.09, 0.08], [0.09, 0.2]], 14, { at: M }); b.block([[-0.36, 0.16], [0.36, 0.16], [0.36, 0.36], [-0.36, 0.36]].flatMap(([x, y]) => [[x, y, -0.13], [x, y, 0.13]]).concat([[0, 0.14, 0.17], [0, 0.38, 0.17], [0, 0.14, -0.17], [0, 0.38, -0.17]]), { at: M, bevel: 0.035 }); add('tuner', 'brass', 'tuner'); }
 
   // ---- hoops. The head hoop has a rolled lip; the skin goes in under it.
   ring(b, [[1.95, 4.12, 0.5], [2.1, 4.12, 1], [2.14, 4.16, 1], [2.14, 4.24, 0.5], [2.1, 4.27], [2.1, 4.42], [2.14, 4.45, 0.5], [2.14, 4.54, 1], [2.1, 4.58, 1], [1.9, 4.58, 1], [1.86, 4.54, 1], [1.86, 4.4]].map(([r, y, e]) => [r, y + UP, e])); add('hoop', 'steel', 'head hoop');
@@ -94,13 +94,13 @@ export function makeModel() {
   // ---- the visor: a cast hood from shoulder to shoulder. Its own space: turned level, front on +z; at rest it is parked up against the head hoop.
   // `span` bends a wall round a line of points [x, z, low, high]: each piece is a solid with mitred ends. d0, d1 = distance of its two skins from the line.
   const span = (P, d0, d1, o) => { const dir = (u, v) => { const l = hypot(v[0] - u[0], v[1] - u[1]); return [-(v[1] - u[1]) / l, (v[0] - u[0]) / l]; }, off = P.map((p, i) => { const n0 = i ? dir(P[i - 1], p) : dir(p, P[1]), n1 = i < P.length - 1 ? dir(p, P[i + 1]) : n0, k = 1 / (1 + n0[0] * n1[0] + n0[1] * n1[1]); return [(n0[0] + n1[0]) * k, (n0[1] + n1[1]) * k]; }); for (let i = 0; i < P.length - 1; i++) b.block([i, i + 1].flatMap((j) => [[d0, 0], [d1, 0.035]].flatMap(([d, s]) => [P[j][2] + s, P[j][3] - s].map((y) => [P[j][0] + off[j][0] * d, VISOR[1] + y, P[j][1] + off[j][1] * d]))), o); };
-  const both = (l) => [...l.map(([x, ...q]) => [-x, ...q]), ...[...l].reverse()], ARM = [2.3, -0.24, -0.27, 0.27], WAIST = [2.3, 0.95, -0.36, 0.36], CHEEK = [1.46, 2.66, -0.5, 0.42];
+  const both = (l) => [...l.map(([x, ...q]) => [-x, ...q]), ...[...l].reverse()], ARM = [2.3, -0.24, -0.27, 0.27], WAIST = [2.3, 0.95, -0.31, 0.36], CHEEK = [1.46, 2.66, -0.37, 0.42];
   span(both([ARM, WAIST, CHEEK]), 0, 0.27, { bevel: 0.045 }); add('visor', 'red', 'visor');
-  span(both([[2.3, 0.95, -0.47, -0.31], [1.46, 2.66, -0.61, -0.44]]), 0.02, 0.36, { bevel: 0.035 }); add('visor', 'steel', 'visor lip');
+  span(both([[2.3, 0.95, -0.42, -0.26], [1.46, 2.66, -0.48, -0.31]]), 0.02, 0.36, { bevel: 0.035 }); add('visor', 'steel', 'visor lip');
   for (const s of [-1, 1]) b.turned([[0.27, -0.03], [0.27, 0.3], [0.34, 0.3, 1], [0.37, 0.26, 1], [0.37, -0.03]].reverse().map(([r, y]) => [r, y, 0.6]), 16, { at: at(s * 2.28, VISOR[1], 0, 0, 0, -s * PI / 2) }); add('visor', 'brass', 'visor bush');
   for (const x of [-1.15, 1.15]) b.turned([[0.12, 0], [0.12, 0.04, 1], [0.07, 0.09], [0, 0.1]], 10, { at: at(x, VISOR[1] + 0.02, 2.92, PI / 2, 0, 0) }); add('visor', 'brass', 'visor rivets');
   // Two shutters ride inside it, one behind the other. They only come out when he hides.
-  for (const [n, z, w] of [['lidA', 2.56, 1.4], ['lidB', 2.465, 1.36]]) { W[n] = VISOR; node(n, 'visor'); span(both([[w + 0.2, z - 0.42, -0.44, 0.34], [w, z, -0.48, 0.38]]), 0, 0.085, { bevel: 0.03 }); add(n, 'red', 'shutter'); }
+  for (const [n, z, w] of [['lidA', 2.56, 1.4], ['lidB', 2.465, 1.36]]) { W[n] = VISOR; node(n, 'visor'); span(both([[w + 0.2, z - 0.42, -0.43, 0.34], [w, z, -0.47, 0.38]]), 0, 0.085, { bevel: 0.03 }); add(n, 'red', 'shutter'); }
 
   // ---- the key at the back: it turns in time with the song
   { const KY = 3.62, slab = (w, h, z0, z1, c) => b.plate([[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]], z0, z1, { at: at(0, KY, 0, 0, PI, 0), bevel: 0.045 });
