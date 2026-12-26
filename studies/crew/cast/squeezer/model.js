@@ -65,7 +65,7 @@ export function makeModel() {
   });
   b.plate([[1.4, 0.4], [1.55, 0.6], [1.5, 1.02], [1.3, 1.14], [-1.55, 1.14], [-1.75, 0.98], [-1.75, 0.55], [-1.55, 0.4]], -1.12, 1.12, { at: SIDE, bevel: 0.05 }); add('base', 'red', 'chassis');
   for (const s of [-1, 1]) b.box(s * 1.32, WHEEL.y, -0.1, 0.5, 0.3, 2.7, { bevel: 0.03 }); add('base', 'black', 'axle beam');
-  b.turned([[0.95, 1.1], [0.95, 1.2, 1], [0.86, 1.24], [0.86, 1.4]], 28, { at: at(0, 0, -0.2) }); add('base', 'black', 'turntable');
+  b.turned([[0.95, 1.1], [0.95, 1.2, 1], [0.86, 1.24], [0.86, 1.4]], 24, { at: at(0, 0, -0.2) }); add('base', 'black', 'turntable');
   for (const x of [-0.72, 0.72]) hw(screw, 'base', [x, 0.8, 1.545], { out: [0, 0.1, 1], r: 0.1, n: 14, spin: x + 1 });
 
   // ---- the C: spine and lower jaw in one casting, standing on a blue plate

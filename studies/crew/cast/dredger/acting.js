@@ -102,7 +102,7 @@ export function makeActing(me) {
   }
   function dish(s, t, calm) {
     P.sz = keys(s, [[0, -0.40], [0.26, 0.62, 'i'], [0.36, 0.74, 'o'], [0.86, -0.22], [1.3, 0.08]]); P.L = keys(s, [[0, ROPE + 0.75], [0.3, ROPE + 0.55], [1.1, ROPE]]); const go = beat(s, 0.03, 0.24, 0.32, 0.8), late = beat(s, 0.3, 0.5, 0.6, 1.2); P.tip = -0.75 * beat(s, 0.18, 0.28, 0.4, 0.8); P.z = -0.38 * (1 - ease(s / 0.15)) + 0.62 * go - 0.2 * late; P.rx += -0.16 * (1 - ease(s / 0.15)) + 0.26 * go - 0.12 * late; P.y += 0.22 * (1 - ease(s / 0.2)) - 0.4 * go; P.luff = LUFF + 0.12 - 0.25 * go + 0.13 * ease(s); P.p2 = 0.5 * go; P.y2 = 0.35 * go; P.level = keys(s, [[0, 0.7], [0.22, 0.66], [0.34, 0.2]]); L.stream = beat(s, 0.12, 0.2, 0.3, 0.55);
-    const u = s - 0.27, T0 = 0.62; if (u > 0) { const a = [0, 4.7, 7.0], b = [0.25, 0.2, 10.4], k = min(1, u / T0); L.blob = u < T0 ? 1.15 * min(1, 0.4 + u * 6) : 0; L.at = [mix(a[0], b[0], k), a[1] + (b[1] - a[1]) * k + 4 * k * (1 - k) * 1.25, mix(a[2], b[2], k)]; L.long = 1.25; L.spot = [b[0], 0, b[2]]; L.splat = 0.9 * ease((u - T0) / 0.1) * (1 - ease((s - 1.12) / 0.18)); }
+    const u = s - 0.27, T0 = 0.62; if (u > 0) { const a = [0.1, 2.1, 8.0], b = [0.25, 0.2, 12], k = min(1, u / T0); L.blob = u < T0 ? 1.15 * min(1, 0.4 + u * 6) : 0; L.at = [mix(a[0], b[0], k), a[1] + (b[1] - a[1]) * k + 4 * k * (1 - k) * 1.25, mix(a[2], b[2], k)]; L.long = 1.25; L.spot = [b[0], 0, b[2]]; L.splat = 0.9 * ease((u - T0) / 0.1) * (1 - ease((s - 1.12) / 0.18)); }
     F.mood = s < 0.1 ? 'grit' : s < 0.9 ? 'manic' : 'smug'; F.glow = 0.7 * (1 - ease(s)); F.up = 0.4 * go;
   }
 
@@ -148,7 +148,7 @@ export function makeActing(me) {
   }
   // He folds down until his knees stand before his eyes, crossed.
   function surrender(p, t, calm) {
-    const q = p * 4; lost(); L.pail = L.hook = 9; const small = keys(q, [[0, 0.35], [0.24, 1, 'o'], [3.0, 1], [4.0, 0.42]]), shut = keys(q, [[0, 0], [0.26, 1, 'o'], [1.5, 1], [1.82, 0.52], [2.0, 0.52], [2.1, 1], [2.5, 1], [2.95, 0.45], [3.3, 0.40], [3.95, 0]]), shake = (1 - ease((q - 0.8) / 1.3)) * calm, open = ease((q - 2.5) / 0.4), low = ease((q - 3.2) / 0.7);
+    const q = p * 4; lost(); L.pail = L.hook = 9; const small = keys(q, [[0, 0.35], [0.24, 1, 'o'], [3.0, 1], [4.0, 0.42]]), shut = keys(q, [[0, 0], [0.26, 1, 'o'], [1.5, 1], [1.82, 0.42], [2.0, 0.42], [2.1, 1], [2.5, 1], [2.95, 0.26], [3.3, 0.2], [3.95, 0]]), shake = (1 - ease((q - 0.8) / 1.3)) * calm, open = ease((q - 2.5) / 0.4), low = ease((q - 3.2) / 0.7);
     P.y = -3.32 * small; P.z = -0.35 * small; P.rx = 0.05 + 0.10 * small * shut; P.cross = shut; P.x = 0.016 * sin(t * 50) * shake; P.rz = 0.012 * sin(t * 44) * shake + 0.05 * small; P.luff = LUFF - 0.35 - 0.12 * small + 0.18 * low; P.slew = -0.25 * small;
     for (const i of [0, 1]) { const s = i ? 1 : -1; foot(i, -s * 1.1 * small, 0.35 * beat(q, 0, 0.1, 0.12, 0.26), (i ? 0.95 : 0.5) * small, 0); } foot(2, 0, 0, 0.55 * small, 0); P.ry = open * (1 - low) * 0.16 * sin((q - 2.5) * 5);
     F.mood = q < 1.45 ? 'blink' : 'shock'; F.look = 0.7 * beat(q, 1.55, 1.8, 2.0, 2.09) + open * (1 - low) * sin((q - 2.5) * 5); F.up = 0.2 * open; F.brow = 1;
@@ -256,7 +256,7 @@ export function makeActing(me) {
     const spill = (n, sp = 3) => slime('tub', [0, 0.2, 0.7], n, sp, [0, 0.6, 1]);
     if (k === 'wind' && S.mode !== 'serve') { if (over(0.45 / WIND)) slime('all', [0, 0.3, 3.4], 16, 3); for (let i = 0; i < 5; i++) if (over((0.9 + 0.116 * i) / WIND)) { emit('sparks', 'slew', { at: [0.5, 0.6, -0.6], n: 3, speed: 1.5 }); G.jib.v -= 0.5; } if (p > 0.6 && floor(p * 26) !== mem.w) { mem.w = floor(p * 26); spill(3, 2.4); } }
     else if (k === 'strike' && S.mode !== 'serve') { if (over(0.04)) emit('slash', 'all', { at: [0, 2.2, 0], axis: [0, 1, 0], dir: [1, 0, 0.6], r: 2.9, sweep: 3.0, color: 'cream', wide: 0.13 }); if (over(0.2)) emit('slash', 'all', { at: [0, 2.3, 0], axis: [0, 1, 0], dir: [-1, 0, -0.6], r: 2.9, sweep: 3.0, color: 'cream', wide: 0.11 }); if (p < 0.55 && floor(p * 34) !== mem.s) { mem.s = floor(p * 34); spill(5, 4); emit('puff', 'foot' + (mem.s % 3), { at: [0, -ANKLE, 0], n: 1, r: 0.2 }); } }
-    else if (k === 'strike') { if (over(0.27 / SERVE[1])) { spill(18, 5); emit('slash', 'all', { at: [0, 8, 3.2], axis: [1, 0, 0], dir: [0, -0.8, 0.6], r: 1.9, sweep: -1.7, color: 'cream', wide: 0.1 }); } if (over(0.89 / SERVE[1])) { slime('all', [0.25, 0.2, 10.4], 26, 4); } }
+    else if (k === 'strike') { if (over(0.27 / SERVE[1])) { spill(18, 5); emit('slash', 'all', { at: [0, 8, 3.2], axis: [1, 0, 0], dir: [0, -0.8, 0.6], r: 1.9, sweep: -1.7, color: 'cream', wide: 0.1 }); } if (over(0.89 / SERVE[1])) { slime('all', [0.25, 0.2, 12], 26, 4); } }
     else if (k === 'laugh') { const a = floor(((S.time ?? 0) * 8) / PI); if (a !== mem.ha) { mem.ha = a; spill(4, 2.2); emit('sparks', 'all', { at: [0, 2.6, 1.6], n: 3, speed: 1.5 }); } }
     else if (k === 'gasp' && over(0.68)) spill(12, 2.6);
     else if (k === 'fume') [0.31, 0.61, 0.89].forEach((x) => over(x) && (emit('puff', 'foot0', { at: [0, -ANKLE, 0], n: 5 }), spill(3, 2)));

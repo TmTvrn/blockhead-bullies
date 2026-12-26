@@ -91,7 +91,7 @@ export function makeModel() {
   }
   // ---- sponges soaked in slime. The pile lies still, `load` is in play, `next` waits under it.
   const cast = (m) => { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; }, own = (nd, mesh, name) => { mesh.name = name; parts.push({ node: nd, mesh, name }); return mesh; }, pile = [], wet = [], C = 0.82;
-  const lay = (x, y, z, turn, seed, slime, w = C, d = C) => { const m = at(x, y, z, 0, turn, 0); pile.push(block(w, C - 0.02, d, 0.1, 1).applyMatrix4(m)); if (slime) wet.push(soak(w, C - 0.02, d, seed, 5, 0.8).applyMatrix4(m)); };
+  const lay = (x, y, z, turn, seed, slime, w = C, d = C) => { const m = at(x, y, z, 0, turn, 0); pile.push(block(w, C - 0.02, d, 0.1, 1).applyMatrix4(m)); if (slime) wet.push(soak(w, C - 0.02, d, seed, 4, 0.8).applyMatrix4(m)); };
   for (const x of [-1.32, -0.44, 0.44, 1.32]) for (const z of [-0.66, -1.6]) lay(x + 0.02 * sin(z * 9 + x), 0.1 + C / 2, z, 0.05 * sin(x * 7 + z * 3), Math.abs(x * 5) + 1, z < -1, 0.86, 0.9);
   lay(-1.44, 0.1 + C * 1.5, -1.3, 0.12, 5, true, 0.74); lay(1.44, 0.1 + C * 1.5, -1.16, -0.14, 8, true, 0.74);
   for (const [x, z, l, r] of [[-1.15, -2.23, 0.42, 0.08], [-0.7, -2.23, 0.7, 0.1], [0.3, -2.23, 0.35, 0.07], [1.35, -2.23, 0.55, 0.09], [1.94, -1.4, 0.5, 0.09], [1.94, -0.8, 0.3, 0.07], [-1.94, -1.0, 0.6, 0.1]]) wet.push(run(x, 0.1, z, l, r)); for (const [x, z, w, d] of [[-0.6, -2.0, 1.7, 0.5], [1.1, -2.0, 1.2, 0.5], [1.74, -1.1, 0.44, 1.1], [-1.74, -1.0, 0.44, 0.7]]) wet.push(block(w, 0.07, d, 0.03, 1).translate(x, 0.115, z));

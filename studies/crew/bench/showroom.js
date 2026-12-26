@@ -1,6 +1,6 @@
 // The showroom: every finished bully on one page, one dressed at a time. Built by showroom.mjs, which hands over CREW; markup and looks in showroom.html.
 //   He arrives at once in plain paint, then the last one's maps are already gone and his own are baked: never more than two bodies, one baked sheet.
-//   ?still = no clock, for tests and pictures; ?size=512 smaller sheet; ?quality=low|high; #name opens with him.
+//   ?still = no clock, for tests and pictures; ?size=512 smaller sheet, 256 at least; ?quality=low|high; #name opens with him.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CREW } from 'the-crew';
@@ -23,7 +23,7 @@ const FIRST = [
   { id: 'bomb', makeModel: BOMB.makeModel, makeActing: BOMBS.makeActing, REEL: REELS.bomb, CARD: { name: 'Bomb Roller', line: 'Short legs, short fuse, and very proud of both.', weapon: 'Lights himself and runs after you.', tool: 'Pick him up and give him back before the fuse is out.', size: [0.95, 2.3, 8] } },
   { id: 'walker', makeModel: WALKER.makeModel, makeActing: WALKERS.makeActing, REEL: REELS.walker, CARD: { name: 'Salvo Walker', line: 'Four legs, four lamps, four rockets, one plan.', weapon: 'Stomps his feet down, then fires all four barrels.', tool: 'Send a rocket back to the rack latch and lift the launcher off.', helps: 'His empty saddle carries rescued animals home.', size: [1.8, 3.9, 11.5] } },
 ];
-const LEVELS = [{ fine: 0, shadow: 1024, pixel: 0.75 }, { fine: 1, shadow: 1024, pixel: 1 }, { fine: 1, shadow: 2048, pixel: 1.5 }, { fine: 2, shadow: 2048, pixel: 2 }], asked = { low: 0, high: 3 }[q.get('quality')], size = +(q.get('size') ?? (weak ? 1024 : 2048)), FOV = 24, HALF = tan((FOV * PI) / 360), PIC = 168;
+const LEVELS = [{ fine: 0, shadow: 1024, pixel: 0.75 }, { fine: 1, shadow: 1024, pixel: 1 }, { fine: 1, shadow: 2048, pixel: 1.5 }, { fine: 2, shadow: 2048, pixel: 2 }], asked = { low: 0, high: 3 }[q.get('quality')], size = max(256, +(q.get('size') ?? (weak ? 1024 : 2048))), FOV = 24, HALF = tan((FOV * PI) / 360), PIC = 168;
 const renderer = new T.WebGLRenderer({ canvas: $('stage'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1, 0.05, 200), eye = new T.PerspectiveCamera(FOV, 1, 0.05, 200), crew = new Map(), broken = new Map(), black = new T.MeshBasicMaterial({ color: '#0d0c10' });
 
 async function start() {
