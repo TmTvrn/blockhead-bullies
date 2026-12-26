@@ -27,6 +27,17 @@ From the game: `step jump double land hit hurt ko fall respawn boom clink bounce
 ## Look
 Target: `studies/goo-room/reference/picture.jpg` and what was reached, `studies/goo-room/reviews/round-4.jpg`: photographed toys. Thick lilac-and-violet lacquered plastic with worn edges, rusty orange sponge with real pores, acid green slime with thickness, bubbles, bright rims and strings, brushed steel, amber lamps, haze. Owner's level pictures are in `assets/concepts/2026-12-25/worlds/` on `codex/dec25-concept-library`. Safe ground is never green. Landing places are readable by shape and shadow.
 
+## Bullies: the pictures are ideas, not designs
+**Owner's note, December 26: many of the new design references need refinement before they follow our bully design language.** So never copy a bully, a royal or a bully-like machine straight out of a concept picture. Take the idea and the joke, then rebuild it by the rules in `studies/crew/PLAN.md` ("The design rules") and `game/docs/CHARACTERS.md`. Saw, bomb and walker are the measure, not the picture.
+- One threat, one body part, readable from 20 m. Two weapons in the picture: keep the better one.
+- The face is the bully: yellow square plate, black cut eyes, zigzag mouth, 25 to 45 % of the body's width, turned at the hero, never covered. Concepts often have a tiny face low on a housing: wrong.
+- Red body, blue limbs, yellow face, brass fittings, steel working edges. Tires and treads blue. At most one bright content color.
+- He can move and act. No scenery with a face: tanks, doors, presses and valves of the level have none.
+- Chunky cast metal, real hinges, every pipe has two ends and a job. No clutter.
+- No letters, hazard text, skulls or real brands on a bully. Black goo only with the royals.
+- Holds for Squeezer, Guzzler, Slinger, Cobra, Punchy, for survivors, for silhouettes, and for Queen Bully on the poster: same face plate, same family.
+Bodies come from `studies/crew/cast/`; nobody here builds a body of their own. If one breaks a rule, write it in `ASK.md` for the director; the stand-in stays until it is right.
+
 ## Limits for speed
 One view at 1080p: under 350 draws, under 900 000 triangles, no new real lights (use `ctx.light`), no transmission, no extra render pass over the whole picture without asking the lead. Things that stand still go through `ctx.still` or `ctx.set` (joined per part and material). Many equal ones: `InstancedMesh`. No garbage per frame.
 
