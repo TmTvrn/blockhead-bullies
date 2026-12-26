@@ -4,7 +4,7 @@
 // Every moving part hangs on `all`; acting.js works out where it goes from the joints, so an arm can really come off:
 //   hub (middle of the cross drum on top) > lever; collarL/R turn on the drum (axis x) and hold a pin (axis z);
 //   upperL/R swing on that pin, lowerL/R on the elbow pin, footL/R stand on the ball at the end; yoke hangs on a ball in the hub, block turns in the yoke.
-//   pin = the one that holds his left arm (mount); spare = the bolt that replaces it later; screw = the one that wanders; p0..p9 = things he steals.
+//   pin = the one that holds his left arm (mount); spare = the bolt that replaces it later; screw = the one that wanders; p0..p7 = things he steals.
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin as pinOf, bolt, seat, key } from '../../../bullies-v2/kit/hardware.js';
@@ -17,13 +17,15 @@ export const UPPER = [ELBOW[0] - SHOULDER, ELBOW[1] - HUB], LOWER = [RAD - ELBOW
 export const SHOE = [0.76, 0.8]; // half width and half depth of a pole shoe
 export const LOOSE = [0.96, BLOCK + 0.97, 1.0]; // where his wandering screw belongs
 // What he collects: r = how wide it lies.
-export const THINGS = ['nut', 'gear', 'bolt', 'ball', 'nut', 'bolt', 'gear', 'ball', 'washer', 'spring'], WIDE = [0.42, 0.5, 0.2, 0.3, 0.33, 0.18, 0.38, 0.24, 0.42, 0.26];
+export const THINGS = ['nut', 'gear', 'bolt', 'ball', 'nut', 'washer', 'gear', 'spring'], WIDE = [0.62, 0.92, 0.24, 0.34, 0.33, 0.5, 0.8, 0.42];
 
 const arc = (r, a0, a1, n, cx = 0, cy = ARCH) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * DEG; return [cx + r * cos(a), cy + r * sin(a)]; });
 // Walks a line of points until it comes nearer than `r` to `c`, and stops exactly there.
 const until = (line, c, r) => { const out = []; for (const p of line) { const d = hypot(p[0] - c[0], p[1] - c[1]); if (d < r) { const q = out.at(-1), e = hypot(q[0] - c[0], q[1] - c[1]), k = (e - r) / (e - d); out.push([q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]); break; } out.push(p); } return out; };
 // A round bite between two points, round c.
 const bite = (p, q, c, r, n = 5) => { const a = atan2(p[1] - c[1], p[0] - c[0]); let b = atan2(q[1] - c[1], q[0] - c[0]); if (b - a > PI) b -= 2 * PI; if (a - b > PI) b += 2 * PI; return Array.from({ length: n }, (_, i) => { const w = a + ((b - a) * (i + 1)) / (n + 1); return [c[0] + r * cos(w), c[1] + r * sin(w)]; }); };
+// Machined steel: the grinding belt ran along `dir`; only the corners are worn, not every edge (`corner(x, y, z)` in the drawing's space).
+const ground = (part, dir, corner) => { const g = part.geometry, P = g.attributes.position, E = g.attributes.edge, a = new Float32Array(P.count * 3), d = V(...dir).normalize(); for (let i = 0; i < P.count; i++) { d.toArray(a, i * 3); if (corner && !corner(P.getX(i), P.getY(i), P.getZ(i))) E.setX(i, 0.42); } g.setAttribute('axisdir', new T.BufferAttribute(a, 3)); return part; };
 const flip = (l, s) => l.map(([x, y]) => [s * x, y]);
 
 export function makeModel() {
@@ -53,9 +55,9 @@ export function makeModel() {
     const C = 'collar' + n, U = 'upper' + n, L = 'lower' + n, F = 'foot' + n, S = [SHOULDER, HUB], E = ELBOW, R0 = RAD - HALF, R1 = RAD + HALF;
     // Collar: a brass-bound steel knuckle that turns on the drum and carries the pin.
     b.turned([[0.47, 0.0], [0.47, 0.06, 1], [0.42, 0.1, 1], [0.3, 0.1]], 20, { at: at(s * 0.46, HUB, 0, 0, 0, -s * PI / 2) }); add(C, 'brass', 'ring', { axis: [[0, HUB, 0], [1, 0, 0]] });
-    b.plate(flip([[0.5, HUB - 0.38], ...arc(0.4, -80, 80, 8, ...S), [0.5, HUB + 0.38]], s), -0.27, 0.27, { bevel: 0.035 }); add(C, 'steel', 'knuckle');
+    b.plate(flip([[0.5, HUB - 0.38], ...arc(0.4, -80, 80, 8, ...S), [0.5, HUB + 0.38]], s), -0.27, 0.27, { bevel: 0.035 }); ground(add(C, 'steel', 'knuckle'), [s * -0.4, 1, 0.25]);
     // Upper arm: one cast segment, bitten out round at both ends, with cheeks that hold the knuckles.
-    const o = until(arc(R1, 45, 80, 14), S, 0.5), i = until(arc(R0, 45, 80, 14), S, 0.5), o2 = until(arc(R1, 45, 25, 10), E, 0.52), i2 = until(arc(R0, 45, 25, 10), E, 0.52);
+    const o = until(arc(R1, 45, 80, 10), S, 0.68), i = until(arc(R0, 45, 80, 10), S, 0.68), o2 = until(arc(R1, 45, 25, 6), E, 0.7), i2 = until(arc(R0, 45, 25, 6), E, 0.7); // the tips are cut off blunt
     b.plate(flip([...[...o2].reverse(), ...o.slice(1), ...bite(o.at(-1), i.at(-1), S, 0.5), ...[...i].reverse(), ...i2.slice(1), ...bite(i2.at(-1), o2.at(-1), E, 0.52)], s), -DEEP, DEEP, { bevel: 0.055, wear: 0.82 }); add(U, 'red', 'segment');
     const mid = (a) => [RAD * cos(a * DEG), ARCH + RAD * sin(a * DEG)], strap = (c, r, m, w) => { const q = atan2(m[1] - c[1], m[0] - c[0]) / DEG, n = [-sin(q * DEG) * w, cos(q * DEG) * w]; return flip([...arc(r, q + 50, q + 310, 9, ...c), [m[0] - n[0], m[1] - n[1]], [m[0] + n[0], m[1] + n[1]]], s); };
     for (const z of [-1, 1]) { const z0 = Math.min(z * 0.3, z * 0.62), z1 = Math.max(z * 0.3, z * 0.62); b.plate(strap(S, 0.46, mid(56), 0.23), z0, z1, { bevel: 0.035, wear: 0.4 }); b.plate(strap(E, 0.5, mid(47.5), 0.29), z0, z1, { bevel: 0.035, wear: 0.4 }); }
@@ -68,8 +70,8 @@ export function makeModel() {
     // The pin of the right shoulder stays; the left one is a joint of its own (below).
     if (s < 0) for (const z of [-1, 1]) parts.push(...pinOf(U, { from: [0, 0, 0], to: [0, 0, z * 0.6], r: 0.14, caps: 0.23, kind: "steel", bare: true, n: 14 }).slice(1));
     // Forearm: a tongue on the elbow pin, a red segment, the blue sleeve, a brass collar, a chrome shank with a ball.
-    b.plate(flip([...arc(0.46, 20, 220, 14, ...E), [R0 + 0.12, ARCH + 0.75], [R1 - 0.12, ARCH + 0.75]], s), -0.27, 0.27, { bevel: 0.03 }); add(L, 'steel', 'tongue');
-    const lo = until(arc(R1, 0, 40, 14), E, 0.56), li = until(arc(R0, 0, 40, 14), E, 0.56);
+    b.plate(flip([...arc(0.46, 20, 220, 14, ...E), [R0 + 0.12, ARCH + 0.75], [R1 - 0.12, ARCH + 0.75]], s), -0.27, 0.27, { bevel: 0.03 }); ground(add(L, 'steel', 'tongue'), [s * 0.4, 1, 0.25]);
+    const lo = until(arc(R1, 0, 40, 10), E, 0.74), li = until(arc(R0, 0, 40, 10), E, 0.74);
     b.plate(flip([...lo, ...bite(lo.at(-1), li.at(-1), E, 0.56), ...[...li].reverse()], s), -DEEP, DEEP, { bevel: 0.055, wear: 0.82 }); add(L, 'red', 'segment');
     rib(2, 17, 0.2); add(L, 'red', 'rib');
     const x = s * RAD, ring8 = (hx, hz, c, y) => [[-hx + c, -hz], [hx - c, -hz], [hx, -hz + c], [hx, hz - c], [hx - c, hz], [-hx + c, hz], [-hx, hz - c], [-hx, -hz + c]].map(([X, Z]) => [x + X, y, Z]);
@@ -79,7 +81,7 @@ export function makeModel() {
     for (const d of [-0.3, 0.3]) parts.push(...screw(L, { at: local(L, [x + d, 2.0, 0.65]), r: 0.105, spin: d * 5 + s, n: 12, gap: false }), ...rivet(L, { at: local(L, [x + d, 2.0, -0.65]), out: [0, 0, -1], r: 0.09, n: 9, gap: false }));
     // Pole shoe: thick steel laminations side by side, as in a real pole, standing in a black rubber rim; a brass lip round the ball.
     const slab = (hz, y0, y1, c, d) => [[-hz + 0.08, y0], [hz - 0.08, y0], [hz, y0 + 0.08], [hz, y1 - c], [hz - d, y1], [-hz + d, y1], [-hz, y1 - c], [-hz, y0 + 0.08]];
-    for (const [x0, x1, k] of [[-SHOE[0], -0.27, 0], [-0.25, 0.25, 0.05], [0.27, SHOE[0], 0]]) b.plate(slab(SHOE[1] - k, k ? 0.03 : 0, 0.78 - k * 0.6, 0.2, 0.24), x0, x1, { at: at(x, 0, 0, 0, PI / 2, 0), bevel: 0.05, band: 0.07 }); add(F, 'steel', 'shoe');
+    for (const [x0, x1, k] of [[-SHOE[0], -0.27, 0], [-0.25, 0.25, 0.05], [0.27, SHOE[0], 0]]) b.plate(slab(SHOE[1] - k, k ? 0.03 : 0, 0.78 - k * 0.6, 0.2, 0.24), x0, x1, { at: at(x, 0, 0, 0, PI / 2, 0), bevel: 0.05, band: 0.07 }); ground(add(F, 'steel', 'shoe'), [1, 0, 1], (X, Y, Z) => Math.abs(X) > SHOE[0] - 0.12 && Math.abs(Z) > SHOE[1] - 0.3 && Y > 0.5);
     b.block([...ring8(SHOE[0] + 0.04, SHOE[1] + 0.04, 0.06, 0.05), ...ring8(SHOE[0] + 0.04, SHOE[1] + 0.04, 0.06, 0.23)], { bevel: 0.03 }); add(F, 'black', 'sole rim');
     b.turned([[0.44, 0.7], [0.44, 0.8, 1], [0.4, 0.84, 1], [0.33, 0.84, 1], [0.27, 0.76], [0.2, 0.7]], 18, { at: at(x, 0, 0) }); add(F, 'brass', 'lip', { axis: [[x, 0, 0], [0, 1, 0]] });
   }
@@ -89,8 +91,8 @@ export function makeModel() {
   b.turned([[0.12, -0.78], [0.12, 0.6]], 14, { at: at(SHOULDER, HUB, 0, PI / 2, 0, 0) }); for (const [z0, z1, r] of [[0.61, 0.83, 0.3], [-0.83, -0.63, 0.26]]) b.plate(circle(r, 6, SHOULDER, HUB, 0.3), z0, z1, { bevel: 0.03 }); add('spare', 'steel', 'spare bolt');
 
   // ---- the yoke: a blue bow with a stem and a ball on top, steel bosses at the sides
-  b.plate([...arc(1.94, 0, 180, 16, 0, BLOCK), [-1.94, BLOCK - 0.25], [-1.63, BLOCK - 0.25], ...arc(1.63, 180, 0, 16, 0, BLOCK), [1.63, BLOCK - 0.25], [1.94, BLOCK - 0.25]], -0.38, 0.38, { bevel: 0.055, wear: 0.7 }); add('yoke', 'blue', 'bow');
-  b.turned([[0.3, BLOCK + 1.9], [0.27, BLOCK + 1.98, 1], [0.17, BLOCK + 2.0], [0.17, HUB - 0.4], [0.2, HUB - 0.3], [0, HUB - 0.1]], 18); add('yoke', 'steel', 'stem', { axis: [[0, 0, 0], [0, 1, 0]] });
+  b.plate([...arc(1.94, 0, 180, 16, 0, BLOCK).map(([x, y]) => [x, BLOCK + (y - BLOCK) * 0.95]), [-1.94, BLOCK - 0.08], [-1.63, BLOCK - 0.08], ...arc(1.63, 180, 0, 16, 0, BLOCK), [1.63, BLOCK - 0.08], [1.94, BLOCK - 0.08]], -0.38, 0.38, { bevel: 0.055, wear: 0.7 }); add('yoke', 'blue', 'bow');
+  b.turned([[0.3, BLOCK + 1.8], [0.27, BLOCK + 1.9, 1], [0.17, BLOCK + 1.92], [0.17, HUB - 0.4], [0.2, HUB - 0.3], [0, HUB - 0.1]], 18); add('yoke', 'steel', 'stem', { axis: [[0, 0, 0], [0, 1, 0]] });
   for (const s of [-1, 1]) { b.turned([[0.2, 1.2], [0.2, 1.52], [0.39, 1.52, 1], [0.42, 1.55, 1], [0.42, 1.94, 1], [0.37, 1.99, 1], [0, 2.0]], 18, { at: at(0, BLOCK, 0, 0, 0, -s * PI / 2) }); } add('yoke', 'steel', 'trunnions', { axis: [[0, BLOCK, 0], [1, 0, 0]] });
 
   // ---- the block with the face
@@ -112,12 +114,12 @@ export function makeModel() {
 
   // ---- things worth stealing: each lies on y = 0 and grows up from there
   THINGS.forEach((kind, i) => {
-    const n = 'p' + i, r = WIDE[i], up = at(0, 0, 0, -PI / 2, 0, 0);
-    if (kind === 'nut') { b.plate(circle(r, 6), 0, r * 0.8, { at: up, bevel: r * 0.13 }, [circle(r * 0.52, 14)]); add(n, 'steel', 'nut'); }
-    else if (kind === 'gear') { b.plate(cog(7, r * 0.76, r, 0.62, 0.4), 0, r * 0.42, { at: up, bevel: 0.03 }, [circle(r * 0.3, 12)]); b.turned([[r * 0.5, r * 0.4], [r * 0.5, r * 0.56, 1], [r * 0.44, r * 0.6, 1], [r * 0.3, r * 0.6, 1], [r * 0.3, r * 0.3]], 18); add(n, 'steel', 'gear'); }
+    const n = 'p' + i, r = WIDE[i], up = at(0, 0, 0, -PI / 2, 0, 0), lathe = { axis: [[0, 0, 0], [0, 1, 0]] };
+    if (kind === 'nut') { b.plate(circle(r, 6), 0, r * 0.8, { at: up, bevel: r * 0.09, band: 0.012 }, [circle(r * 0.5, 14)]); add(n, 'steel', 'nut', lathe); }
+    else if (kind === 'gear') { b.plate(cog(7, r * 0.76, r, 0.62, 0.4), 0, r * 0.42, { at: up, bevel: 0.03 }, [circle(r * 0.3, 12)]); b.turned([[r * 0.5, r * 0.4], [r * 0.5, r * 0.56, 1], [r * 0.44, r * 0.6, 1], [r * 0.3, r * 0.6, 1], [r * 0.3, r * 0.3]], 18); add(n, 'steel', 'gear', lathe); }
     else if (kind === 'ball') { b.turned([0, 0.3, 0.62, 0.96, 1.3, 1.6, 1.9, 2.2, 2.52, 2.84, PI].map((a) => [r * sin(a), r - r * cos(a)]), 14); add(n, 'chrome', 'ball'); }
-    else if (kind === 'washer') { b.turned([[r * 0.5, 0], [r * 0.96, 0, 1], [r, 0.03, 1], [r, 0.13, 1], [r * 0.95, 0.16, 1], [r * 0.55, 0.16, 1], [r * 0.5, 0.12, 1], [r * 0.5, 0]], 18); add(n, 'steel', 'washer'); }
-    else if (kind === 'spring') { const m = 5, l = []; for (let k = 0; k <= m * 7; k++) { const a = (k / 7) * 2 * PI; l.push([r * cos(a), r + r * sin(a), -0.42 + (0.84 * k) / (m * 7)]); } b.hose(l, 0.055, 5, { steps: 36 }); add(n, 'steel', 'spring'); }
+    else if (kind === 'washer') { b.turned([[r * 0.5, 0], [r * 0.96, 0, 1], [r, 0.03, 1], [r, 0.13, 1], [r * 0.95, 0.16, 1], [r * 0.55, 0.16, 1], [r * 0.5, 0.12, 1], [r * 0.5, 0]], 18); add(n, 'steel', 'washer', lathe); }
+    else if (kind === 'spring') { const m = 5, l = []; for (let k = 0; k <= m * 7; k++) { const a = (k / 7) * 2 * PI; l.push([r * cos(a), r + r * sin(a), -0.6 + (1.2 * k) / (m * 7)]); } b.hose(l, 0.085, 5, { steps: 36 }); add(n, 'steel', 'spring'); }
     else { const L = r * 5, O = { at: at(-L / 2, r * 0.95, 0, 0, 0, -PI / 2) }, line = [[0, 0]]; b.block([...circle(r, 6), ...circle(r, 6)].map(([x, z], k) => [x, k < 6 ? -r * 0.35 : r * 0.55, z]), { ...O, bevel: r * 0.12 }); for (let k = 0; k < 7; k++) line.push([r * 0.46, r * 0.55 + k * r * 0.55, 0], [r * 0.56, r * 0.82 + k * r * 0.55, 1]); line.push([r * 0.4, L, 1], [0, L]); b.turned(line, 9, O); add(n, 'steel', 'bolt'); }
   });
 
@@ -126,13 +128,18 @@ export function makeModel() {
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * 0.74, 0.5, z * 0.74, 0.26, 0.98, 0.26, { bevel: 0.03 }); add('crate', 'steel', 'posts');
   const grass = tufts(); grass.name = 'grass'; parts.push({ node: 'all', mesh: grass, name: 'grass' });
   // The pull of his poles: rings of cold light that run up to them.
-  const hum = new T.InstancedMesh(new T.TorusGeometry(1, 0.05, 4, 28), new T.MeshBasicMaterial({ color: '#8fd0ff', transparent: true, blending: T.AdditiveBlending, depthWrite: false }), 6); hum.frustumCulled = false; hum.name = 'hum'; hum.castShadow = false; hum.setColorAt(0, new T.Color(1, 1, 1)); parts.push({ node: 'all', mesh: hum, name: 'hum' });
-  return { nodes, parts, face, hum, grass, marks: marks(nodes, parts, local), mounts: [{ node: 'pin', at: [0, 0, 0.7], r: 0.55 }], core: { node: 'block', at: [0, 0, 0.9], r: 1.25 }, sockets: [{ fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 1.1, 0], r: 1.3, size: 0.36 } }] };
+  const hum = new T.InstancedMesh(new T.TorusGeometry(1, 0.05, 3, 20), new T.MeshBasicMaterial({ color: '#8fd0ff', transparent: true, blending: T.AdditiveBlending, depthWrite: false }), 6); hum.frustumCulled = false; hum.name = 'hum'; hum.castShadow = false; hum.setColorAt(0, new T.Color(1, 1, 1)); parts.push({ node: 'all', mesh: hum, name: 'hum' });
+  // The light that breaks out of his seams before he bursts: [joint, middle, turn, half width, half height, thickness], in the order they open.
+  const c8 = [[-0.78, -1], [0.78, -1], [1, -0.78], [1, 0.78], [0.78, 1], [-0.78, 1], [-1, 0.78], [-1, -0.78]], slab8 = new T.ExtrudeGeometry(new T.Shape(c8.map(([x, y]) => new T.Vector2(x, y))), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), SEAMS = [
+    ...[1, -1].map((s) => ['lower' + (s > 0 ? 'L' : 'R'), [s * RAD, 2.52, 0], [PI / 2, 0, 0], 0.67, 0.71, 0.07]), ...[1, -1].map((s) => ['hub', [s * 0.47, HUB, 0], [0, PI / 2, 0], 0.56, 0.56, 0.06]), ...[1, -1].map((s) => ['lower' + (s > 0 ? 'L' : 'R'), [s * RAD, 1.34, 0], [PI / 2, 0, 0], 0.72, 0.76, 0.07]), ['block', [0, BLOCK, -0.135], [0, 0, 0], 1.37, 1.37, 0.07], ['block', [0, BLOCK, 0.76], [0, 0, 0], 1.37, 1.37, 0.09]];
+  const cracks = new T.InstancedMesh(slab8, new T.MeshBasicMaterial({ color: '#ffc34d', transparent: true, blending: T.AdditiveBlending, depthWrite: false }), SEAMS.length); cracks.frustumCulled = false; cracks.name = 'cracks'; cracks.castShadow = false; cracks.visible = false; cracks.setColorAt(0, new T.Color(1, 1, 1)); parts.push({ node: 'all', mesh: cracks, name: 'cracks' });
+  cracks.userData.seams = SEAMS.map(([n, p, r, x, y, z]) => [n, new T.Matrix4().compose(V(...local(n, p)), new T.Quaternion().setFromEuler(new T.Euler(...r)), V(x, y, z))]);
+  return { nodes, parts, face, hum, cracks, grass, marks: marks(nodes, parts, local), mounts: [{ node: 'pin', at: [0, 0, 0.7], r: 0.55 }], core: { node: 'block', at: [0, 0, 0.9], r: 1.25 }, sockets: [{ fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 1.1, 0], r: 1.3, size: 0.36 } }] };
 }
 // Blades of toy grass in four clumps: thick, bent, three flat sides.
 function tufts() {
   const p = [], c = [], a = new T.Color('#2f8a2a'), z = new T.Color('#8ecb3c'), put = (v, u) => { p.push(...v); const q = a.clone().lerp(z, u); c.push(q.r, q.g, q.b); };
-  for (let i = 0; i < 46; i++) { const g = i % 5, r = 0.42 * ((i * 0.618) % 1) ** 0.6, w = i * 2.4, X = [-0.9, 0.1, 0.95, -0.3, 0.6][g] + cos(w) * r, Z = [0.2, 0.75, 0.1, -0.7, -0.55][g] + sin(w) * r, h = 0.42 + 0.4 * ((i * 0.37) % 1), lean = 0.12 + 0.3 * ((i * 0.71) % 1), t = 0.075, ring = [0, 1, 2].map((k) => [X + t * cos(w + k * 2.1), 0, Z + t * sin(w + k * 2.1)]), mid = ring.map(([x, , y]) => [x + cos(w) * lean * 0.3, h * 0.6, y + sin(w) * lean * 0.3]), tip = [X + cos(w) * lean, h, Z + sin(w) * lean];
+  for (let i = 0; i < 40; i++) { const g = i % 5, r = 0.42 * ((i * 0.618) % 1) ** 0.6, w = i * 2.4, X = [-0.9, 0.1, 0.95, -0.3, 0.6][g] + cos(w) * r, Z = [0.2, 0.75, 0.1, -0.7, -0.55][g] + sin(w) * r, h = 0.42 + 0.4 * ((i * 0.37) % 1), lean = 0.12 + 0.3 * ((i * 0.71) % 1), t = 0.075, ring = [0, 1, 2].map((k) => [X + t * cos(w + k * 2.1), 0, Z + t * sin(w + k * 2.1)]), mid = ring.map(([x, , y]) => [x + cos(w) * lean * 0.3, h * 0.6, y + sin(w) * lean * 0.3]), tip = [X + cos(w) * lean, h, Z + sin(w) * lean];
     for (let k = 0; k < 3; k++) { const j = (k + 1) % 3; for (const [v, u] of [[ring[k], 0], [mid[k], 0.6], [ring[j], 0], [ring[j], 0], [mid[k], 0.6], [mid[j], 0.6], [mid[k], 0.6], [tip, 1], [mid[j], 0.6]]) put(v, u); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
   const m = new T.Mesh(g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.3, side: T.DoubleSide })); m.castShadow = m.receiveShadow = true; return m;

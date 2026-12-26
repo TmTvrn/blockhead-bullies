@@ -1,0 +1,110 @@
+// The sneak ("lizard" on the roster): a hooded red head on a leaning trunk, a cable winch for a chin, a clock spring for a tail.
+// Every joint hangs straight on `all` and is drawn round its own origin (acting.js carries each part itself, so any of them can come off).
+//   body  trunk, origin between the hips        head  pivot in the neck; plate, hood and the two chin plates that hold the drum
+//   drum  cable drum, axle along x              pin   brass T-pin through the left chin plate into the axle: the mount
+//   plug  steel stem of the plunger, +z to its rubber cup (cup is a mesh of its own, so that it can squash)      tip  weight on the end of the tail
+//   thigh, shin (hang down -y from their hinge), foot (origin on the floor under the ankle)
+//   well, kid  what he helps with later
+import * as T from 'three';
+import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { screw, rivet, bolt as hex } from '../../../bullies-v2/kit/hardware.js';
+import { makeFace } from '../../../bullies-v2/kit/face.js';
+import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './spring.js';
+import { marks } from './marks.js';
+const { PI, sin, cos } = Math;
+export const BODY = [0, 2.0, -0.45], NECK = [0, 1.3, 0.5], HIP = [0.86, -0.1, 0.0], FOOTX = 0.98, ANKLE = 0.76, THIGH = 0.94, SHIN = 0.92;
+export const DRUM = [0, -0.44, 1.0], EYE = [0, -0.44, 1.72], ROOT = [0, 0.12, -1.2]; // drum and cable eye in the head's space, root of the tail in the body's
+export const STEM = 0.62, CUP = 1.25; // of the plunger: from the cable eye at 0 to the root of the cup, to its lip
+export const SOLE = [0.52, -0.6, 0.66, 1.0]; // half width, heel, where the nose begins, tip
+export const FACE = [0, 1.2, 1.56], PLATE = 1.1;
+const bolt = (n, o) => hex(n, o).slice(0, 1), flat = at(0, 0, 0, -PI / 2, 0, 0), side = at(0, 0, 0, 0, -PI / 2, 0); // drawn in [x, -z] lying down; drawn in [z, y] with x = -depth
+const oct = (w, z0, z1, c, y) => [[w - c, y, z1], [w, y, z1 - c], [w, y, z0 + c], [w - c, y, z0], [c - w, y, z0], [-w, y, z0 + c], [-w, y, z1 - c], [c - w, y, z1]];
+export function makeModel() {
+  const nodes = [{ name: 'all', at: [0, 0, 0] }], parts = [], b = new Board();
+  const node = (name, p) => nodes.push({ name, parent: 'all', at: p }), add = (n, kind, name, o) => parts.push(b.take(n, kind, name, o)), own = (n, mesh, name) => { mesh.name = name; parts.push({ node: n, mesh, name }); return mesh; };
+  const head = BODY.map((v, i) => v + NECK[i]), over = (o) => head.map((v, i) => v + o[i]);
+  node('body', BODY); node('head', head); node('drum', over(DRUM)); node('pin', over([1.26, DRUM[1], DRUM[2]])); node('plug', over(EYE)); node('tip', [0, 4, -3]);
+
+  // ---- trunk: hips, a groove, a chest that leans forward
+  b.block([...oct(0.74, -0.72, 0.5, 0.24, -0.52), ...oct(1.0, -1.0, 0.68, 0.32, -0.05)], { bevel: 0.05 }); add('body', 'red', 'belly');
+  b.block([...oct(0.93, -0.93, 0.62, 0.3, -0.1), ...oct(0.93, -0.93, 0.62, 0.3, 0.12)], { bevel: 0.015 }); add('body', 'black', 'waist');
+  b.block([...oct(1.06, -1.08, 0.76, 0.34, 0.07), ...oct(1.1, -1.05, 0.86, 0.36, 0.42), ...oct(0.7, -0.45, 0.88, 0.24, 1.14)], { bevel: 0.05, band: 0.1 }); add('body', 'red', 'chest');
+  b.turned([[0.62, -0.18], [0.66, -0.14, 1], [0.66, 0.0, 1], [0.6, 0.05, 1], [0.42, 0.06]], 20, { at: at(0, 1.2, 0.36, 0.2) }); add('body', 'brass', 'collar', { axis: [[0, 1.2, 0.36], [0, 1, 0.2]] });
+  // Hips: a black yoke with the axle through it.
+  for (const s of [-1, 1]) { b.block([[0.5, -0.34, -0.3], [0.5, -0.34, 0.3], [0.5, 0.06, -0.3], [0.5, 0.06, 0.3], [0.62, -0.42, -0.24], [0.62, -0.42, 0.24]].flatMap(([x, y, z]) => [[s * x * 0.2, y - 0.1, z]]).concat([[s * 0.66, -0.4, -0.28], [s * 0.66, -0.4, 0.28], [s * 0.66, 0.02, -0.28], [s * 0.66, 0.02, 0.28]]), { bevel: 0.03 }); } add('body', 'black', 'hip block');
+  b.turned([[0.13, -1.2], [0.13, 1.2]], 12, { at: at(HIP[0] * 0, HIP[1] - 0.06, 0, 0, 0, PI / 2) }); add('body', 'steel', 'hip axle', { axis: [[0, HIP[1], 0], [1, 0, 0]] });
+  // Root of the tail: a black clamp with two bolts over the end of the spring, on a red bracket.
+  b.block([[-0.5, -0.24, -0.9], [0.5, -0.24, -0.9], [-0.5, 0.48, -0.95], [0.5, 0.48, -0.95], [-0.42, -0.08, -1.28], [0.42, -0.08, -1.28], [-0.42, 0.32, -1.28], [0.42, 0.32, -1.28]], { bevel: 0.04 }); add('body', 'red', 'tail bracket');
+  b.box(0, 0.29, -1.46, 1.2, 0.2, 0.52, { bevel: 0.04 }); b.box(0, -0.05, -1.46, 1.2, 0.2, 0.52, { bevel: 0.04 }); for (const s of [-1, 1]) b.box(s * 0.56, 0.12, -1.46, 0.09, 0.3, 0.5, { bevel: 0.02 }); add('body', 'black', 'tail clamp');
+  for (const s of [-1, 1]) parts.push(...bolt('body', { at: [s * 0.36, 0.39, -1.47], out: [0, 1, 0], r: 0.13, kind: 'brass', gap: false }), ...rivet('body', { at: [s * 1.08, 0.36, -0.1], out: [s, 0.1, 0], r: 0.09, n: 10, gap: false }));
+
+  // ---- head: one big casting under a hood whose lip stands out over the face like a cap pulled down
+  b.block([...oct(1.34, -1.0, 1.3, 0.3, -0.12), ...oct(1.42, -1.16, 1.36, 0.34, 0.3), ...oct(1.42, -1.16, 1.36, 0.34, 1.7), ...oct(1.18, -0.8, 1.3, 0.3, 2.28)], { bevel: 0.055, band: 0.1 }); add('head', 'red', 'head');
+  // Its lower rim runs down to the nape, so that from the side he wears a cowl with a tip at the back.
+  { const two = (x, y, z) => [[-x, y, z], [x, y, z]]; b.block([...two(1.3, 2.3, 1.98), ...two(1.3, 2.47, 1.95), ...two(1.5, 2.12, 1.3), ...two(1.53, 1.3, -1.0), ...two(1.53, 1.72, -1.0), ...two(1.2, 1.2, -1.34), ...two(1.02, 2.86, 0.7), ...two(0.86, 2.86, -0.7), ...two(0.42, 2.62, -1.9), ...two(0.42, 2.36, -1.95)], { bevel: 0.055, band: 0.1 }); add('head', 'red', 'hood'); }
+  b.turned([[0.3, -0.34], [0.46, -0.24], [0.5, -0.06], [0.5, 0.05]], 18, { at: at(0, 0, -0.1) }); add('head', 'steel', 'neck ball', { axis: [[0, 0, 0], [0, 1, 0]] });
+  // The face plate.
+  const [, fy, fz] = FACE, c = 0.25, plate = (s) => [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]].map(([x, y]) => [x, y + fy]);
+  b.plate(plate(PLATE * 1.05), 1.28, 1.42, { bevel: 0.03 }); add('head', 'black', 'mount');
+  b.plate(plate(PLATE), 1.38, fz, { bevel: 0.06, band: 0.09 }); add('head', 'yellow', 'face plate');
+  [[-0.87, 0.87], [0.87, 0.87], [-0.87, -0.87], [0.87, -0.87]].forEach(([x, y], i) => parts.push(...screw('head', { at: [x, y + fy, fz], r: 0.09, spin: 0.4 + i * 1.3, n: 14 })));
+  const face = makeFace('saw', { node: 'head', size: 2.02, y: fy + 0.01, z: fz }); parts.push(...face.parts);
+  // Behind: a plain hatch with four bolts.
+  b.plate(circle(0.5, 8, 0, 0.62, PI / 8), -1.24, -1.12, { bevel: 0.03 }); add('head', 'black', 'hatch seat'); b.plate(circle(0.44, 8, 0, 0.62, PI / 8), -1.36, -1.2, { bevel: 0.045 }); add('head', 'red', 'hatch');
+  for (let i = 0; i < 4; i++) { const q = (i / 4) * 2 * PI + PI / 4; parts.push(...rivet('head', { at: [sin(q) * 0.29, 0.62 + cos(q) * 0.29, -1.36], out: [0, 0, -1], r: 0.075, n: 9, gap: false })); }
+
+  // ---- the chin: two red plates carry the drum, a black beam under it carries the cable eye
+  const [, dy, dz] = DRUM;
+  for (const s of [-1, 1]) {
+    b.plate([[0.3, 0.02], [1.36, 0.02], [1.5, -0.12], [1.5, dy - 0.16], [1.2, dy - 0.62], [0.72, dy - 0.62], [0.36, dy - 0.24]], -s * 1.02 - 0.11, -s * 1.02 + 0.11, { at: side, bevel: 0.045, band: 0.08 }); add('head', 'red', 'chin plate');
+    b.turned([[0.31, 0], [0.31, 0.06, 1], [0.27, 0.1, 1], [0.17, 0.1]], 16, { at: at(s * 1.12, dy, dz, 0, 0, -s * PI / 2) }); add('head', 'brass', 'bearing', { axis: [[0, dy, dz], [1, 0, 0]] });
+  }
+  b.box(0, dy - 0.6, 1.42, 1.9, 0.18, 0.26, { bevel: 0.04 }); b.box(0, dy - 0.45, 1.6, 0.5, 0.42, 0.18, { bevel: 0.04 }); b.box(0, dy + 0.3, 0.4, 1.86, 0.3, 0.12, { bevel: 0.03 }); add('head', 'black', 'chin beam');
+  b.turned([[0.17, -0.1], [0.32, -0.1, 1], [0.38, -0.05, 1], [0.38, 0.06, 1], [0.32, 0.12, 1], [0.22, 0.12, 1], [0.15, 0.02], [0.17, -0.1, 1]], 20, { at: at(...EYE.map((v, i) => v - (i > 1 ? 0.06 : 0)), PI / 2) }); add('head', 'brass', 'cable eye', { axis: [EYE, [0, 0, 1]] });
+
+  // ---- the drum
+  const w = (TURNS * PITCH) / 2 + 0.05, lie = { at: at(0, 0, 0, 0, 0, -PI / 2) }, ax = { axis: [[0, 0, 0], [1, 0, 0]] };
+  { b.turned([[REEL_R, -w], [REEL_R, w]], 20, lie); for (const s of [-1, 1]) { const l = [[REEL_R, w], [0.56, w], [0.6, w + 0.03, 1], [0.6, w + 0.08, 1], [0.56, w + 0.11, 1], [0.12, w + 0.11]]; b.turned(s > 0 ? l : l.map(([r, y, e]) => [r, -y, e]).reverse(), 24, lie); } add('drum', 'steel', 'drum', ax);
+    for (const s of [-1, 1]) { b.turned([[0, w + 0.1], [0.22, w + 0.1], [0.22, w + 0.15, 1], [0.15, w + 0.17, 1], [0.13, w + 0.17], [0.13, w + 0.3, 1], [0, w + 0.3]], 12, { at: at(0, 0, 0, 0, 0, -s * PI / 2) }); for (let i = 0; i < 5; i++) { const q = (i / 5) * 2 * PI; b.turned([[0.07, w + 0.1], [0.07, w + 0.135, 1], [0, w + 0.14]], 7, { at: at(0, 0, 0, 0, 0, -s * PI / 2).multiply(at(sin(q) * 0.4, 0, cos(q) * 0.4)) }); } } add('drum', 'brass', 'drum hubs', ax); }
+  const wrap = wraps(); own('drum', wrap.mesh, 'wraps');
+  // The pin: through plate and bearing, with a cross bar to pull it by.
+  b.turned([[0, -0.2], [0.1, -0.2], [0.1, 0.02], [0.19, 0.03, 1], [0.21, 0.07, 1], [0.21, 0.16, 1], [0.15, 0.2, 1], [0.09, 0.2], [0.09, 0.42, 1], [0, 0.43]], 14, lie); b.turned([[0, -0.34], [0.08, -0.34, 1], [0.1, -0.3, 1], [0.1, 0.3, 1], [0.08, 0.34, 1], [0, 0.34]], 12, { at: at(0.33, 0, 0) }); add('pin', 'brass', 'pin', { axis: [[0, 0, 0], [1, 0, 0]] });
+
+  // ---- the plunger: a cable eye, a stem with a collar, a rubber cup
+  b.turned([[0, -0.06], [0.13, -0.04, 1], [0.17, 0.02, 1], [0.17, 0.2, 1], [0.13, 0.24, 1], [0.12, 0.42], [0.2, 0.46, 1], [0.33, 0.52, 1], [0.35, 0.56, 1], [0.35, 0.66, 1], [0.3, 0.7, 1], [0, 0.7]], 18, { at: at(0, 0, 0, PI / 2) }); add('plug', 'steel', 'stem', { axis: [[0, 0, 0], [0, 0, 1]] });
+  const cupLine = [[0.2, 0.0], [0.33, 0.02], [0.38, 0.08], [0.41, 0.18], [0.46, 0.3], [0.54, 0.42], [0.6, 0.48], [0.66, 0.5], [0.67, 0.56], [0.66, 0.62], [0.6, 0.64], [0.54, 0.62], [0.5, 0.52], [0.42, 0.36], [0.3, 0.22], [0.12, 0.16], [0, 0.155]];
+  b.turned(cupLine, 28, { at: at(0, 0, 0, PI / 2) }); const cup = own('plug', new T.Mesh(b.take('plug', 'blue', 'cup').geometry, new T.MeshPhysicalMaterial({ color: '#1b44ad', roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.4 })), 'cup'); cup.position.z = STEM; cup.castShadow = cup.receiveShadow = true;
+  { const P = cup.geometry.attributes.position, N = cup.geometry.attributes.normal, C = new Float32Array(P.count * 3).fill(1); for (let i = 0; i < P.count; i++) { const r = Math.hypot(P.getX(i), P.getY(i)), z = P.getZ(i), inside = N.getZ(i) * 0.5 > 0 && r < 0.545 && z > 0.12; const k = inside ? 0.1 + 0.5 * Math.max(0, (z - 0.3) / 0.34) ** 2 : 1; C.fill(k, i * 3, i * 3 + 3); } cup.geometry.setAttribute('color', new T.BufferAttribute(C, 3)); cup.material.vertexColors = true; }
+
+  // ---- weight on the end of the tail: a red block in a brass shoe. Local: the strip comes in from -y, its width along x.
+  b.block([[-0.42, 0.02], [0.42, 0.02], [0.42, 0.2], [-0.42, 0.2]].flatMap(([x, y]) => [-0.17, 0.17].map((z) => [x, y - 0.16, z])), { bevel: 0.035 }); add('tip', 'brass', 'shoe');
+  b.block([[0.46, 0.0, 0.25], [0.5, 0.22, 0.3], [0.5, 0.5, 0.3], [0.28, 0.72, 0.2]].flatMap(([x, y, z]) => [-1, 1].flatMap((i) => [-1, 1].map((k) => [i * x, y, k * z]))), { bevel: 0.05, band: 0.08 }); add('tip', 'red', 'weight');
+
+  const strip = new Strip(); own('all', strip.mesh, 'mainspring'); const rope = new Rope(); own('all', rope.mesh, 'cable');
+
+  // ---- legs. Hinges run along x.
+  const hinge = (y, wide, r) => b.turned([[r * 0.5, -wide], [r, -wide, 1], [r + 0.025, -wide + 0.03, 1], [r + 0.025, wide - 0.03, 1], [r, wide, 1], [r * 0.5, wide]], 14, { at: at(0, y, 0, 0, 0, -PI / 2) });
+  const slab = (rows, x = 0) => b.block(rows.flatMap(([y, w0, d, z = 0]) => [-1, 1].flatMap((i) => [-1, 1].map((k) => [x + i * w0, y, z + k * d]))), { bevel: 0.045, band: 0.07 });
+  for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
+    const hx = s * (HIP[0] + 0.12), A = 'thigh' + n, B = 'shin' + n, F = 'foot' + n; node(A, [hx, BODY[1] + HIP[1], BODY[2]]); node(B, [hx, BODY[1] + HIP[1] - THIGH, BODY[2]]); node(F, [s * FOOTX, 0, 0]);
+    hinge(0, 0.24, 0.3); slab([[-0.02, 0.2, 0.28], [-0.4, 0.27, 0.33], [-0.68, 0.24, 0.24]]); for (const d of [-1, 1]) slab([[-THIGH - 0.2, 0.07, 0.2], [-0.56, 0.07, 0.25]], d * 0.23); add(A, 'blue', 'thigh');
+    b.turned([[0, 0.22], [0.2, 0.22], [0.22, 0.27, 1], [0.2, 0.32, 1], [0.1, 0.34, 1], [0, 0.34]], 14, { at: at(0, 0, 0, 0, 0, -s * PI / 2) }); hinge(-THIGH, 0.37, 0.13); add(A, 'brass', 'leg pins', { axis: [[0, 0, 0], [1, 0, 0]] });
+    hinge(0, 0.13, 0.2); slab([[-0.14, 0.13, 0.24], [-0.34, 0.25, 0.29], [-0.72, 0.22, 0.23]]); add(B, 'blue', 'shin');
+    b.turned([[0, -SHIN - 0.17], [0.1, -SHIN - 0.14], [0.17, -SHIN], [0.13, -SHIN + 0.1], [0.12, -0.68]], 14); add(B, 'steel', 'ankle', { axis: [[0, 0, 0], [0, 1, 0]] });
+    const [W, heel, mid, toe] = SOLE, foot = (g, y, nose = 0.8, h = 0) => [[-W + g, y, heel + g], [W - g, y, heel + g], [W - g, y, mid], [(W - g) * nose, y, toe - g - h], [-(W - g) * nose, y, toe - g - h], [-W + g, y, mid]];
+    b.plate(foot(0, 0).map(([a, , z]) => [a, -z]), 0.035, 0.14, { at: flat, bevel: 0.02 }); for (let i = 0; i < 3; i++) b.box(0, 0.03, -0.36 + i * 0.48, W * 1.5, 0.06, 0.24, { bevel: 0.012 }); add(F, 'black', 'sole');
+    b.block([...foot(0.02, 0.12), ...foot(0.03, 0.34, 0.8, 0.03), ...[[-1, 0.42], [1, 0.42], [1, -0.52], [-1, -0.52]].map(([i, z]) => [i * (W - 0.09), 0.58, z])], { bevel: 0.05, band: 0.08 }); b.block([-1, 1].flatMap((i) => [-1, 1].flatMap((k) => [[i * 0.34, 0.54, k * 0.36 - 0.04], [i * 0.39, 0.8, k * 0.41 - 0.04]])), { bevel: 0.045, band: 0.07 }); add(F, 'blue', 'boot');
+    b.turned([[0.28, 0.79], [0.28, 0.83, 1], [0.24, 0.85, 1], [0.14, 0.84]], 16); add(F, 'black', 'cuff');
+  }
+
+  // ---- what he helps with: a well with a brass rim, and a little one who has fallen in
+  node('well', [0, 0, 4]); node('kid', [0, 0, 4]);
+  b.plate(circle(1.0, 8, 0, 0, PI / 8), 0, 0.2, { at: flat, bevel: 0.05 }, [circle(0.64, 8, 0, 0, PI / 8)]); b.plate(circle(0.9, 8, 0, 0, PI / 8), 0.18, 1.0, { at: flat, bevel: 0.03 }, [circle(0.66, 8, 0, 0, PI / 8)]); add('well', 'blue', 'well'); b.plate(circle(1.02, 8, 0, 0, PI / 8), 0.98, 1.2, { at: flat, bevel: 0.05 }, [circle(0.64, 8, 0, 0, PI / 8)]); add('well', 'brass', 'rim'); b.turned([[0.7, 0.1], [0, 0.1]], 12); add('well', 'dark', 'bottom');
+  b.block([[0.27, 0.12], [0.36, 0.26], [0.36, 0.56], [0.26, 0.68]].flatMap(([r, y]) => [-1, 1].flatMap((i) => [-1, 1].map((k) => [i * r, y, k * r * 0.92]))), { bevel: 0.05 }); add('kid', 'yellow', 'little one');
+  b.turned([[0.3, 0.66], [0.33, 0.68, 1], [0.33, 0.74, 1], [0.29, 0.77, 1], [0, 0.78]], 14); for (const s of [-1, 1]) b.box(s * 0.17, 0.07, 0.05, 0.22, 0.14, 0.36, { bevel: 0.035 }); add('kid', 'blue', 'little hat and feet');
+  for (const s of [-1, 1]) b.box(s * 0.14, 0.47, 0.325, 0.09, 0.15, 0.04, { bevel: 0.01 }); b.box(0, 0.31, 0.33, 0.13, 0.06, 0.04, { bevel: 0.01 }); add('kid', 'black', 'little eyes');
+
+  const scars = marks(nodes, parts), keep = { red: 0.84, blue: 0.84, yellow: 0.75 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array, k = p.node === 'kid' || p.node === 'well' ? 0.25 : keep[p.kind]; for (let i = 0; i < E.length; i++) E[i] *= k; }
+  return { nodes, parts, face, strip, rope, wrap, cup, marks: scars, mounts: [{ node: 'pin', at: [0.2, 0, 0], r: 0.5 }, { node: 'body', at: [0, 0.12, -1.45], r: 0.6 }], core: { node: 'head', at: FACE, r: 1.1 },
+    sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.3, 0.2], r: 1.4, size: 0.34 } }] };
+}

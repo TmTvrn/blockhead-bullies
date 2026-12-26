@@ -1,8 +1,8 @@
 // His history: years of beating on himself, and of missing.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set(['pan', 'beam', 'key mount', 'cap and shoes', 'eyes and smile', 'shoulder flange']);
+const KEPT = new Set(['pan', 'beam', 'shutter']);
 export function marks(nodes, parts, { local }) {
-  const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c)), on = (q, y) => { const r = 2 / Math.cos(((q + 8 * Math.PI + Math.PI / 8) % (Math.PI / 4)) - Math.PI / 8); return [Math.sin(q) * r, 2.1 + (y - 2.1) * 1.2, Math.cos(q) * r]; }, onFace = (x, y) => [x * 1.15, 3.24 + (y - 3.09) * 1.15, 2.42];
+  const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c)), on = (q, y) => { const r = 2 / Math.cos(((q + 8 * Math.PI + Math.PI / 8) % (Math.PI / 4)) - Math.PI / 8); return [Math.sin(q) * r, 2.1 + (y - 2.1) * 1.4, Math.cos(q) * r]; }, onFace = (x, y) => [x * 1.27, 3.53 + (y - 3.09) * 1.27, 2.42];
   const mine = [
     // Face plate: a fall on the lower right corner, a stick that came down too low, rust, a hand.
     m('knock', 'front', onFace(0.86, 2.2), onFace(-0.9, 3.96), 0.2, 1, onFace(0.92, 2.5)), m('scrape', 'front', onFace(-0.82, 2.62), onFace(-0.5, 2.36), 0.06, 0.8), m('chip', 'front', onFace(-0.15, 4.02), onFace(0.2, 4.03), 0.04, 1), m('print', 'front', onFace(0.3, 2.3), onFace(0.36, 2.5), 0.13, 0.6), m('bleed', 'front', onFace(-0.75, 2.28), onFace(-0.75, 2.13), 0.055, 0.8), m('bleed', 'front', onFace(0.75, 3.8), onFace(0.76, 3.55), 0.045, 0.7),
