@@ -1,0 +1,143 @@
+// Pounder: a red barrel on short blue legs, one colossal piston arm on his right, one ridiculous thin arm on his left that does all the work.
+// Every part is drawn in the space of its own joint. Limbs: the origin is the upper hinge, the bone runs along +y, the hinge line is x,
+// +z is the back of the hand. acting.js puts every joint where it belongs, so all of them hang on `all`, except what really sits on another part:
+//   all > pelvis, chest (> key), head, thigh/shin/foot L R, upper (big shoulder), fore (> crank, rod > fist > finger 0..3 > tip 0..3, thumb0 > thumb1),
+//   arm, wrist (thin arm), hand (> digits), glove (> mitt), bench, peg (only when he helps)
+import * as T from 'three';
+import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { screw, rivet, bolt, key, pin, bearing } from '../../../bullies-v2/kit/hardware.js';
+import { makeFace } from '../../../bullies-v2/kit/face.js';
+import { marks } from './marks.js';
+const { PI, sin, cos } = Math;
+// Measures acting.js needs too.
+export const HIP = 0.86, THIGH = 0.95, SHIN = 0.92, ANKLE = 0.46, WAIST = 0.4, NECK = [0, 1.98, 1.12], BIG = [-2.42, 2.05, 0], SMALL = [2.02, 2.1, 0.12];
+export const K = 1.14; // the colossal arm is this much bigger than it is drawn
+export const UPPER = 1.62, SLEEVE = 2.15, FIST = 1.72, THIN = [1.98, 1.95], OUT = [0.16, 1.45], PINION = 0.13, CRANK = [-1.16, 1.66, 0.42], GRIP = [-0.34, 0.44, 0];
+export const FINGERS = [-0.765, -0.255, 0.255, 0.765], KNUCKLE = [0.72, 0.42], TIP = 0.72;
+export const THUMB = { at: [-1.03, 0.5, -0.36], shut: [[-0.04, 0.62, -0.78], [0.97, 0.22, -0.1]], up: [[-0.98, 0.18, -0.1], [-0.98, 0.18, 0.1]], long: 0.62 };
+export const SOLE = { back: -0.7, front: 1.08, wide: 0.56 };
+export const PEG = [-1.25, 0, 2.9]; // where the bench stands and the peg goes in
+
+const oct = (a, b, y, c = 0.5, z = 0) => [[a - c, b], [a, b - c], [a, -b + c], [a - c, -b], [-a + c, -b], [-a, -b + c], [-a, b - c], [-a + c, b]].map(([x, q]) => [x, y, q + z]);
+const half = (l, s, gap) => { const o = []; l.forEach((p, i) => { const q = l[(i + 1) % l.length], a = p[0] * s, b = q[0] * s; if (a >= gap) o.push(p); if ((a - gap) * (b - gap) < 0) { const k = (gap - a) / (b - a); o.push(p.map((v, j) => v + (q[j] - v) * k)); } }); return o; };
+const reg = (a, y) => oct(a, a, y, a * 0.5858), eight = (a) => reg(a, 0).map(([x, , z]) => [x, -z]); // a regular octagon, flat side to the front
+// Turns a lathe drawn along y so that it runs along x.
+const X = (x, y, z, s = 1) => at(x, y, z, 0, 0, -s * PI / 2);
+
+export function makeModel() {
+  const nodes = [], parts = [], b = new Board(), node = (name, parent, p = [0, 0, 0], o = {}) => nodes.push({ name, parent, at: p, shade: name, ...o });
+  const add = (n, kind, label, axis) => { const p = b.take(n, kind, label, axis ? { axis } : {}); parts.push(p); return p; }, Y = [[0, 0, 0], [0, 1, 0]], AX = (y, z = 0) => [[0, y, z], [1, 0, 0]];
+  node('all'); node('pelvis', 'all', [0, 1.75, -0.6]); node('chest', 'all', [0, 2.15, -0.6]); node('head', 'all', [0, 4.1, 0.6]);
+
+  // ---- pelvis: a blue saddle with a black ball in it that carries the barrel
+  b.block([...oct(0.6, 0.6, -0.42, 0.2), ...oct(0.74, 0.7, -0.02, 0.22), ...oct(0.66, 0.62, 0.26, 0.2)], { bevel: 0.05 }); add('pelvis', 'blue', 'saddle');
+  b.turned([[0.62, 0.2], [0.66, 0.26, 0.6], [0.66, 0.34, 0.6], [0.5, 0.5], [0, 0.6]], 16); b.block([...oct(0.4, 0.4, -0.52, 0.16), ...oct(0.5, 0.5, -0.4, 0.18)], { bevel: 0.03 });
+  for (const s of [-1, 1]) b.turned([[0.4, 0], [0.4, 0.1, 1], [0.3, 0.14, 1]], 14, { at: X(s * 0.72, -0.08, 0, s) }); add('pelvis', 'black', 'waist ball');
+
+  // ---- the barrel: belly, two halves of the drum, two halves of the yoke, over a black core
+  b.block([...oct(0.95, 0.8, -0.12, 0.34), ...oct(1.5, 1.2, 0.5, 0.5)], { bevel: 0.05, band: 0.1 }); add('chest', 'red', 'belly');
+  const D0 = oct(1.53, 1.22, 0.72, 0.52), D1 = oct(1.74, 1.34, 1.68, 0.58), Y0 = oct(1.74, 1.34, 1.72, 0.58), Y1 = oct(1.62, 1.24, 2.2, 0.56), Y2 = oct(1.0, 0.8, 2.78, 0.36);
+  for (const s of [-1, 1]) { b.block([...half(D0, s, 0.014), ...half(D1, s, 0.014)], { bevel: 0.045, band: 0.09 }); b.block([...half(Y0, s, 0.014), ...half(Y1, s, 0.014), ...half(Y2, s, 0.014)], { bevel: 0.05, band: 0.09 }); } add('chest', 'red', 'drum');
+  b.block([...oct(1.4, 1.05, 0.4, 0.42), ...oct(1.58, 1.2, 1.74, 0.5), ...oct(0.86, 0.66, 2.8, 0.3)], { bevel: 0.03 }); add('chest', 'black', 'core');
+  // A brass belt that holds the staves, eight bolts.
+  b.plate(oct(1.6, 1.29, 0, 0.53).map(([x, , z]) => [x, -z]), 0.53, 0.7, { at: at(0, 0, 0, -PI / 2), bevel: 0.03 }, [oct(1.3, 1, 0, 0.42).map(([x, , z]) => [x, -z])]); add('chest', 'brass', 'belt');
+  for (const [x, z, ox, oz] of [[0.6, 1.29, 0, 1], [-0.6, 1.29, 0, 1], [1.6, 0, 1, 0], [0.75, -1.29, 0, -1], [-0.75, -1.29, 0, -1]]) parts.push(...rivet('chest', { at: [x, 0.615, z], out: [ox, 0, oz], r: 0.07, n: 6, gap: false }));
+  // The collar the head turns in: a black throat, open to the front.
+  b.block([...oct(0.86, 0.36, 1.36, 0.2, 1.18), ...oct(0.92, 0.36, 2.56, 0.2, 0.92)], { bevel: 0.05 }); add('chest', 'black', 'throat');
+  // Big shoulder: a red flange, a steel race and a black cup for the ball. Small shoulder: the same, a third of the size.
+  b.turned([[1.08, 1.3], [1.08, 1.52, 1], [1.02, 1.58, 1], [0.7, 1.6]], 24, { at: X(0, BIG[1], BIG[2], -1) }); add('chest', 'red', 'big flange');
+  b.turned([[0.96, 1.5], [0.96, 1.72, 1], [0.92, 1.77, 1], [0.66, 1.8]], 24, { at: X(0, BIG[1], BIG[2], -1) }); add('chest', 'black', 'big cup');
+  b.turned([[0.44, 1.5], [0.44, 1.68, 1], [0.4, 1.72, 1], [0.3, 1.74]], 20, { at: X(0, SMALL[1], SMALL[2], 1) }); add('chest', 'black', 'small cup'); b.turned([[0.54, 1.5], [0.54, 1.62, 1], [0.5, 1.65, 1], [0.42, 1.65]], 20, { at: X(0, SMALL[1], SMALL[2], 1) }); add('chest', 'brass', 'small flange', [[1.6, SMALL[1], SMALL[2]], [1, 0, 0]]);
+  for (let i = 0; i < 4; i++) { const q = (i * PI) / 2 + 0.6; parts.push(...rivet('chest', { at: [-1.585, BIG[1] + cos(q) * 1.0, sin(q) * 1.0], out: [-1, 0, 0], r: 0.055, n: 6, gap: false })); }
+  // His back: the key on its round plate, eight rivets round it, like the bomb's.
+  const KY = 1.5, kp = at(0, KY, -1.2, -PI / 2 - 0.05); b.turned([[0.86, 0], [0.86, 0.12]], 24, { at: kp }); add('chest', 'black', 'key bed'); b.turned([[0.92, 0.1], [0.95, 0.13, 1], [0.95, 0.23, 1], [0.9, 0.27, 1], [0.8, 0.275], [0, 0.275]], 28, { at: kp }); add('chest', 'red', 'key plate');
+  for (let i = 0; i < 6; i++) { const q = (i * PI) / 3; parts.push(...rivet('chest', { at: [sin(q) * 0.74, KY + cos(q) * 0.74, -1.478 - cos(q) * 0.037], out: [0, 0.05, -1], r: 0.075, n: 7, gap: false })); }
+  const k = key('bomb', { parent: 'chest', at: [0, KY, -1.475], out: [0, 0, -1], size: 1.75, n: 9 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
+  for (const [x, y] of [[-1.05, 1.5], [1.05, 1.5]]) parts.push(...screw('chest', { at: [x, y, 1.325], out: [0, -0.12, 1], r: 0.085, spin: x, n: 12, gap: false }));
+
+  // ---- the head: a red block with a heavy brow and a jaw, two brass head axles, the yellow plate between them
+  const FY = 0.2, FZ = 0.86;
+  b.block([[-0.72, -0.3], [-0.72, 0.62]].flatMap(([y, z]) => [-1, 1].map((s) => [s * 0.8, y, z])).concat([[1.08, -0.3], [1.08, 0.66]].flatMap(([y, z]) => [-1, 1].map((s) => [s * 0.92, y, z])), [[0.2, -0.38], [0.2, 0.66]].flatMap(([y, z]) => [-1, 1].map((s) => [s * 1.0, y, z]))), { bevel: 0.055, band: 0.09 });
+  b.block([...[-1, 1].flatMap((s) => [[s * 1.1, 1.1, 0.2], [s * 1.1, 1.1, 0.98], [s * 1.05, 1.36, 0.92], [s * 1.0, 1.38, 0.1], [s * 1.02, 1.1, -0.24], [s * 0.96, 1.36, -0.24]])], { bevel: 0.05, band: 0.08 });
+  b.block([-1, 1].flatMap((s) => [[s * 0.7, -1.0, 0.1], [s * 0.72, -1.0, 0.8], [s * 0.86, -0.76, 0.98], [s * 0.86, -0.76, 0.0]]), { bevel: 0.05, band: 0.08 });
+  b.block([...oct(0.82, 0.5, 1.4, 0.2, 0.32), ...oct(0.7, 0.4, 1.6, 0.18, 0.32)], { bevel: 0.045, band: 0.08 }); add('head', 'red', 'skull');
+  b.plate([[-0.7, -0.7], [0.7, -0.7], [0.95, -0.45], [0.95, 1.1], [-0.95, 1.1], [-0.95, -0.45]], 0.5, 0.74, { bevel: 0.03 }); b.block([...oct(0.88, 0.56, 1.3, 0.2, 0.32), ...oct(0.88, 0.56, 1.42, 0.2, 0.32)], { bevel: 0.025 }); add('head', 'black', 'face bed');
+  const w = 0.99, h = 0.95, c = 0.27; b.plate([[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]].map(([x, y]) => [x, y + FY]), 0.68, FZ, { bevel: 0.05, band: 0.08 }); add('head', 'yellow', 'face plate');
+  [[-0.8, 0.77], [0.8, 0.77], [-0.8, -0.77], [0.8, -0.77]].forEach(([x, y], i) => parts.push(...screw('head', { at: [x, y + FY, FZ], r: 0.075, spin: 0.4 + i * 1.3, n: 9 })));
+  for (const s of [-1, 1]) { b.turned([[0.34, 0], [0.34, 0.1, 1], [0.29, 0.14, 1], [0.17, 0.15], [0.16, 0.22, 1], [0.12, 0.25, 1], [0, 0.25]], 12, { at: X(s * 0.98, 0.3, 0.12, s) }); } add('head', 'brass', 'head axle', AX(0.3, 0.12));
+  b.turned([[0, -0.62], [0.36, -0.52], [0.52, -0.34], [0.5, 0]], 20, { at: at(0, 0.1, -0.1, PI / 2) }); add('head', 'black', 'neck ball');
+  const face = makeFace('saw', { node: 'head', size: 1.86, y: FY, z: FZ }); parts.push(...face.parts);
+
+  // ---- legs: short and bent, a red kneecap with a real bolt, a cast boot with a flat black sole
+  for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
+    const A = 'thigh' + n, B = 'shin' + n, C = 'foot' + n; node(A, 'all', [s * HIP, 1.7, -0.6], { turn: [PI, 0, 0] }); node(B, 'all', [s * HIP, 1.1, 0], { turn: [PI, 0, 0] }); node(C, 'all', [s * HIP, 0, -0.5]);
+    b.turned([[0, -0.36], [0.2, -0.33], [0.34, -0.2], [0.37, 0], [0.33, 0.2]], 12); add(A, 'black', 'hip ball');
+    b.block([...oct(0.33, 0.36, 0.06, 0.12), ...oct(0.37, 0.42, 0.4, 0.14), ...oct(0.33, 0.35, 0.74, 0.12)], { bevel: 0.045 }); for (const q of [-1, 1]) b.plate([[-0.24, 0.5], [0.24, 0.5], [0.27, 0.95], [0.16, 1.17], [-0.16, 1.17], [-0.27, 0.95]], 0.24, 0.36, { at: at(0, 0, 0, 0, q * PI / 2), bevel: 0.03 }); add(A, 'blue', 'thigh');
+    b.turned([[0.27, -0.23], [0.27, 0.23]], 16, { at: X(0, 0, 0) }); add(B, 'black', 'knee');
+    b.block([[-1, 1].flatMap((d) => [[d * 0.22, -0.26, -0.18], [d * 0.22, 0.3, -0.24], [d * 0.24, 0.32, -0.42], [d * 0.24, -0.16, -0.42], [d * 0.18, -0.34, -0.28]])].flat(), { bevel: 0.04 }); add(B, 'red', 'kneecap');
+    b.block([...oct(0.22, 0.24, 0.1, 0.08), ...oct(0.41, 0.42, 0.56, 0.15), ...oct(0.35, 0.35, 0.76, 0.13)], { bevel: 0.045 }); add(B, 'blue', 'shin');
+    parts.push(...pin(B, { from: [-0.37, 0, 0], to: [0.37, 0, 0], r: 0.09, caps: 0.17, bare: true, n: 9 }));
+    b.turned([[0.3, 0.72], [0.33, 0.9], [0.22, 1.06]], 10); add(B, 'black', 'ankle ball');
+    const { back, front, wide } = SOLE, f = (x, y, z0, z1, nose = 0.8) => [[-x, y, z0], [x, y, z0], [x, y, z1 - 0.28], [x * nose, y, z1], [-x * nose, y, z1], [-x, y, z1 - 0.28]];
+    b.plate(f(wide, 0, back, front).map(([x, , z]) => [x, -z]), 0.035, 0.12, { at: at(0, 0, 0, -PI / 2), bevel: 0.02 }); for (const z of [-0.35, 0.45]) b.box(0, 0.03, z, 0.94, 0.06, 0.56, { bevel: 0.015 }); add(C, 'black', 'sole');
+    b.block([...f(0.55, 0.11, back + 0.01, front - 0.01), ...f(0.545, 0.42, back + 0.015, front - 0.04), ...f(0.43, 0.68, back + 0.1, 0.42, 0.86)], { bevel: 0.05, band: 0.08 }); add(C, 'blue', 'boot');
+    b.turned([[0.4, 0.6], [0.4, 0.66, 1], [0.35, 0.69, 1], [0.3, 0.66]], 18); add(C, 'black', 'cuff');
+  }
+
+  // ---- the big arm. Upper part: a red ball of a shoulder, a black neck, a fork
+  node('upper', 'all', [-2.3, 4.2, 0], { turn: [PI, 0, 0] });
+  b.block([...reg(0.52, -0.9), ...reg(0.96, -0.36), ...reg(0.98, -0.03)], { bevel: 0.05, band: 0.09 }); b.block([...reg(0.98, 0.0), ...reg(0.98, 0.18), ...reg(0.78, 0.54)], { bevel: 0.05, band: 0.09 }); add('upper', 'red', 'pauldron');
+  b.turned([[0.62, 0.5], [0.62, 0.66, 1], [0.58, 0.7, 1], [0.44, 0.71]], 18); add('upper', 'brass', 'shoulder ring', Y);
+  b.turned([[0.5, 0.6], [0.5, 1.02], [0.46, 1.06]], 24); b.box(0, 1.08, 0, 1.18, 0.2, 0.76, { bevel: 0.04 }); for (const s of [-1, 1]) b.plate([[-0.38, 1.08], [0.38, 1.08], [0.36, 1.62], [0.24, 1.88], [-0.24, 1.88], [-0.36, 1.62]], 0.4, 0.58, { at: at(0, 0, 0, 0, s * PI / 2), bevel: 0.04 }); add('upper', 'black', 'fork');
+
+  // ---- forearm: elbow eye with a big brass latch on either side, cone, bands, a cage where the piston shows, the lip
+  node('fore', 'all', [-2.9, 3.6, -0.5], { turn: [PI, 0, 0] }); node('crank', 'fore', CRANK); node('rod', 'fore', [0, SLEEVE + OUT[0], 0]); node('fist', 'rod');
+  b.turned([[0.36, -0.38], [0.4, -0.35, 1], [0.4, 0.35, 1], [0.36, 0.38]], 14, { at: X(0, 0, 0) }); b.block([...oct(0.36, 0.3, 0.0, 0.08), ...oct(0.36, 0.46, 0.44, 0.12)], { bevel: 0.03 }); b.turned([[0.88, 1.1], [0.43, 1.1]], 16); b.turned([[0.43, 1.46], [0.88, 1.46]], 16); b.block([...reg(0.96, 2.05), ...reg(0.96, 2.16)], { bevel: 0.03 }); add('fore', 'black', 'elbow eye');
+  const R = 1.02, tube = (a, r, y0, y1, bevel = 0.04) => b.plate(eight(a), y0, y1, { at: at(0, 0, 0, -PI / 2), bevel, band: 0.07 }, [circle(r, 16)]);
+  b.block([...reg(0.52, 0.34), ...reg(R, 0.7), ...reg(R, 1.1)], { bevel: 0.05, band: 0.09 }); tube(R, 0.86, 1.5, 2.06); for (let i = 0; i < 8; i++) { const q = (i + 0.5) * PI / 4, a = 0.98; b.box(0, 1.3, a, 0.26, 0.44, 0.17, { at: at(0, 0, 0, 0, q), bevel: 0.03 }); } add('fore', 'blue', 'sleeve');
+  tube(R + 0.09, R - 0.08, 0.8, 1.0, 0.035); tube(R + 0.09, R - 0.08, 1.8, 2.02, 0.035); b.turned([[0.62, 2.1], [0.62, 2.2, 1], [0.57, 2.24, 1], [0.44, 2.24, 1], [0.43, 2.1]], 18); add('fore', 'brass', 'bands', Y);
+  for (let i = 0; i < 8; i++) { const q = i * PI / 4; parts.push(...rivet('fore', { at: [sin(q) * (R + 0.09), 1.91, cos(q) * (R + 0.09)], out: [sin(q), 0, cos(q)], r: 0.065, n: 6, gap: false })); }
+  for (const s of [-1, 1]) { b.plate([[-0.3, -0.2], [-0.12, -0.36], [0.12, -0.36], [0.3, -0.2], [0.3, 0.2], [0.2, 0.62], [-0.2, 0.62], [-0.3, 0.2]], 0.6, 0.72, { at: at(0, 0, 0, 0, s * PI / 2), bevel: 0.03 }); } add('fore', 'brass', 'latch');
+  for (const s of [-1, 1]) { b.box(s * 0.8, 0.5, 0, 0.2, 0.15, 0.56, { bevel: 0.035 }); } add('fore', 'red', 'latch grip'); for (const s of [-1, 1]) parts.push(...bolt('fore', { at: [s * 0.72, 0, 0], out: [s, 0, 0], r: 0.2, gap: false }));
+  // The crank: a gear box on the thumb side; its pinion runs on the rack of the piston rod.
+  b.box(CRANK[0] + 0.12, CRANK[1], CRANK[2] - 0.08, 0.3, 0.44, 0.56, { bevel: 0.045 }); add('fore', 'red', 'gear box');
+  b.turned([[0.13, -0.05], [0.13, 0.08], [0.2, 0.09, 1], [0.2, 0.15, 1], [0.14, 0.18, 1], [0, 0.18]], 16, { at: X(0, 0, 0, -1) }); b.plate([[-0.09, -0.1], [0.09, -0.1], [0.08, 0.52], [-0.08, 0.52]], 0.1, 0.19, { at: at(0, 0, 0, 0, -PI / 2), bevel: 0.025 }); b.turned([[0.1, 0.16], [0.1, 0.2, 1], [0.13, 0.24, 0.6], [0.14, 0.36], [0.11, 0.46, 0.6], [0, 0.48]], 14, { at: X(0, GRIP[1], 0, -1) }); add('crank', 'brass', 'crank', AX(0));
+  // The rod: chrome, a brass piston on its inner end, the rack on the side of the gear box.
+  b.turned([[0.41, -1.8], [0.41, 0.05]], 20); add('rod', 'chrome', 'rod', Y); b.turned([[0.41, -1.82], [0.76, -1.82, 1], [0.79, -1.79, 1], [0.79, -1.7, 1], [0.74, -1.65, 1], [0.79, -1.6, 1], [0.76, -1.49, 1], [0.41, -1.47]], 18); add('rod', 'brass', 'piston', Y);
+  b.box(-0.4, -0.85, 0, 0.16, 1.44, 0.2, { bevel: 0.02 }); for (let i = 0; i < 4; i++) b.box(-0.49, -0.24 - i * 0.38, 0, 0.1, 0.2, 0.2, { bevel: 0.02 }); add('rod', 'steel', 'rack');
+
+  // ---- the fist: wrist bell, hand, four fingers on one pin, a thumb
+  b.turned([[0, -0.1], [0.5, -0.08], [0.6, 0.0, 1], [0.66, 0.06, 1], [0.66, 0.16, 1], [0.6, 0.22]], 24); add('fist', 'black', 'wrist');
+  b.block([-1, 1].flatMap((s) => [[s * 0.66, 0.14, 0.5], [s * 0.66, 0.14, -0.36], [s * 1.0, 0.34, 0.66], [s * 1.0, 0.34, -0.5], [s * 1.0, 0.5, 0.66], [s * 0.96, 1.12, 0.1], [s * 0.96, 1.12, -0.52]]), { bevel: 0.055, band: 0.09 }); add('fist', 'blue', 'hand');
+  b.box(0, 0.66, 0.16, 1.9, 0.34, 0.3, { bevel: 0.02 }); add('fist', 'black', 'knuckle bed');
+  parts.push(...pin('fist', { from: [-1.0, KNUCKLE[0], KNUCKLE[1]], to: [1.0, KNUCKLE[0], KNUCKLE[1]], r: 0.1, caps: 0.19, n: 12 }));
+  FINGERS.forEach((x, i) => {
+    const F = 'finger' + i, G = 'tip' + i, long = [0.94, 1.02, 1.02, 0.94][i]; node(F, 'fist', [x, ...KNUCKLE], {}); node(G, F, [0, TIP, 0], { turn: [-PI / 2, 0, 0] });
+    const knuckle = (n) => b.turned([[0.1, -0.2], [0.25, -0.215, 1], [0.28, -0.19, 1], [0.28, 0.19, 1], [0.25, 0.215, 1], [0.1, 0.2]], 10, { at: X(0, 0, 0) });
+    knuckle(); b.box(0, 0.37, 0.02, 0.465, 0.56, 0.56, { bevel: 0.05, band: 0.08 }); add(F, 'blue', 'finger'); b.plate([[-0.17, 0.13], [0.17, 0.13], [0.17, 0.52], [0.11, 0.6], [-0.11, 0.6], [-0.17, 0.52]], 0.29, 0.36, { bevel: 0.025 }); add(F, 'steel', 'knuckle plate'); b.turned([[0.12, -0.21], [0.215, -0.2, 1], [0.215, 0.2, 1], [0.12, 0.21]], 8, { at: X(0, TIP, 0) }); add(F, 'black', 'finger pin');
+    b.turned([[0.215, -0.215], [0.275, -0.2, 1], [0.275, -0.1, 1]], 11, { at: X(0, 0, 0) }); b.turned([[0.275, 0.1, 1], [0.275, 0.2, 1], [0.215, 0.215]], 11, { at: X(0, 0, 0) }); b.block([-1, 1].flatMap((s) => [[s * 0.22, 0.14, 0.27], [s * 0.22, 0.14, -0.25], [s * 0.2, long, 0.22], [s * 0.2, long, -0.2]]), { bevel: 0.05, band: 0.08 }); add(G, 'blue', 'finger tip');
+  });
+  node('thumb0', 'fist', THUMB.at); node('thumb1', 'thumb0', [0, THUMB.long, 0]);
+  b.turned([[0, -0.24], [0.18, -0.2], [0.24, -0.06], [0.24, 0.06], [0.18, 0.18]], 14); add('thumb0', 'black', 'thumb ball'); b.box(0, 0.36, 0, 0.42, 0.52, 0.42, { bevel: 0.045 }); add('thumb0', 'blue', 'thumb');
+  b.turned([[0, -0.2], [0.15, -0.17], [0.2, -0.05], [0.2, 0.05], [0.14, 0.16]], 14); add('thumb1', 'black', 'thumb ball'); b.block([-1, 1].flatMap((s) => [[s * 0.21, 0.08, 0.21], [s * 0.21, 0.08, -0.21], [s * 0.17, 0.72, 0.17], [s * 0.17, 0.72, -0.17]]), { bevel: 0.045 }); add('thumb1', 'blue', 'thumb tip');
+
+  // ---- the thin arm: two bars, an elbow like a pea, a glove that is mostly padding
+  const [T1, T2] = THIN; node('arm', 'all', [2.0, 4.2, 0], { turn: [PI, 0, 0] }); node('wrist', 'all', [2.3, 2.6, -0.4], { turn: [PI, 0, 0] });
+  b.block([...reg(0.2, -0.36), ...reg(0.37, -0.02), ...reg(0.22, 0.26)], { bevel: 0.03 }); add('arm', 'blue', 'little shoulder'); b.block([...oct(0.11, 0.12, 0.2, 0.03), ...oct(0.13, 0.14, T1 - 0.3, 0.03)], { bevel: 0.022 }); for (const s of [-1, 1]) b.box(s * 0.145, T1 - 0.1, 0, 0.09, 0.5, 0.24, { bevel: 0.022 }); add('arm', 'blue', 'little upper arm');
+  b.turned([[0.17, -0.1], [0.17, 0.1]], 14, { at: X(0, 0, 0) }); add('wrist', 'black', 'little eye'); b.block([-1, 1].flatMap((s) => [[s * 0.09, -0.13, -0.13], [s * 0.09, 0.14, -0.15], [s * 0.09, 0.12, -0.26], [s * 0.09, -0.1, -0.26]]), { bevel: 0.025 }); add('wrist', 'red', 'elbow cap');
+  parts.push(...pin('wrist', { from: [-0.19, 0, 0], to: [0.19, 0, 0], r: 0.06, caps: 0.1, bare: true, n: 10 }));
+  b.block([...oct(0.09, 0.12, 0.08, 0.03), ...oct(0.15, 0.15, 0.6, 0.04), ...oct(0.13, 0.13, T2 - 0.2, 0.035)], { bevel: 0.022 }); add('wrist', 'blue', 'little forearm'); b.turned([[0.12, T2 - 0.24], [0.19, T2 - 0.22, 1], [0.19, T2 - 0.1, 1], [0.1, T2 - 0.06], [0.1, T2]], 12); add('wrist', 'brass', 'little cuff', Y);
+  node('hand', 'all', [2.3, 1.0, 0], { turn: [PI, 0, 0] }); node('digits', 'hand', [0, 0.32, 0]); node('glove', 'all', [2.3, 1.0, 0], { turn: [PI, 0, 0] }); node('mitt', 'glove', [0, 0.5, 0.06]);
+  b.turned([[0, -0.1], [0.1, -0.06], [0.12, 0.02], [0.1, 0.08]], 10); b.box(0, 0.19, 0, 0.3, 0.24, 0.15, { bevel: 0.025 }); b.box(0.2, 0.26, 0.02, 0.1, 0.22, 0.1, { at: at(0, 0, 0, 0, 0, -0.18), bevel: 0.02 }); add('hand', 'steel', 'bare hand');
+  for (const x of [-0.1, 0, 0.1]) { b.box(x, 0.12, 0, 0.085, 0.24, 0.1, { bevel: 0.018 }); } add('digits', 'steel', 'bare fingers');
+  b.turned([[0.2, -0.1], [0.27, -0.08, 1], [0.27, 0.04, 1], [0.22, 0.08]], 12); add('glove', 'black', 'glove cuff'); b.block([...oct(0.25, 0.21, 0.08, 0.07), ...oct(0.35, 0.27, 0.28, 0.09), ...oct(0.34, 0.25, 0.5, 0.09)], { bevel: 0.04 }); b.block([[0.3, 0.2, -0.1], [0.3, 0.2, 0.12], [0.34, 0.42, -0.1], [0.34, 0.42, 0.12], [0.52, 0.34, -0.1], [0.52, 0.34, 0.12], [0.55, 0.66, -0.08], [0.55, 0.66, 0.1], [0.42, 0.68, -0.08], [0.42, 0.68, 0.1]], { bevel: 0.035 }); add('glove', 'blue', 'glove');
+  b.block([...oct(0.335, 0.24, 0.02, 0.09), ...oct(0.345, 0.24, 0.24, 0.09), ...oct(0.25, 0.17, 0.42, 0.08)].map(([x, y, z]) => [x, y, z - 0.06]), { bevel: 0.04 }); add('mitt', 'blue', 'mitt');
+
+  // ---- the step he builds for the little ones: two feet, a plank, one peg in, one to go
+  node('bench', 'all', PEG); node('peg', 'all', [PEG[0], 0.9, PEG[2]]);
+  for (const x of [0, 1.6]) b.block([...oct(0.36, 0.42, 0, 0.1), ...oct(0.3, 0.36, 0.42, 0.1)].filter((_, i) => i % 8 < 8).map(([a, y, z]) => [a + x, y, z]), { bevel: 0.04 }); add('bench', 'blue', 'step feet'); b.plate([[-0.5, -0.46], [2.1, -0.46], [2.1, 0.46], [-0.5, 0.46]], 0.42, 0.6, { at: at(0, 0, 0, -PI / 2), bevel: 0.035 }, [circle(0.15, 12)]); add('bench', 'red', 'step');
+  b.turned([[0.22, 0.6], [0.22, 0.7, 1], [0.17, 0.74, 1], [0, 0.75]], 10, { at: at(1.6, 0, 0) }); add('bench', 'red', 'peg in');
+  b.turned([[0, -0.56], [0.08, -0.54, 0.6], [0.135, -0.44], [0.135, 0], [0.22, 0.005, 1], [0.22, 0.1, 1], [0.17, 0.14, 1], [0, 0.15]], 14); add('peg', 'brass', 'peg');
+
+  return { nodes, parts, face, marks: marks(nodes, parts), mounts: [{ node: 'fore', at: [0, 0.1, 0], r: 0.75 }, { node: 'glove', at: [0, 0.35, 0], r: 0.5 }], core: { node: 'head', at: [0, FY, FZ], r: 1.0 }, sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 2.0, 0.2], r: 1.35, size: 0.34 } }] };
+}
