@@ -102,14 +102,15 @@ export function trim(ctx, s, { sides = 'nsew', plate = 2.3, drip = true, port = 
   if (lip) { b.plate(k(-0.05), -0.2, 0.022, { bevel: 0.04, at: up }, [k(0.24).reverse()]); ctx.still(id, [b.take('violet')]); }
   for (let i = 1; i < nx; i++) b.box(x - w / 2 + (i * w) / nx, y, z, 0.045, 0.014, d - 0.5, { bevel: 0.004 }); for (let i = 1; i < nz; i++) b.box(x, y, z - d / 2 + (i * d) / nz, w - 0.5, 0.014, 0.045, { bevel: 0.004 }); ctx.still(id, [b.take('dark')]);
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [p, q] of [[-1, -1], [1, 1]]) { const u = ((i + 0.5) / nx - 0.5) * w + p * (w / nx / 2 - 0.42), v = ((j + 0.5) / nz - 0.5) * d + q * (d / nz / 2 - 0.42); if (s.poly.every(([ax, az], n) => { const [bx, bz] = s.poly[(n + 1) % s.poly.length], a = (bx - ax) * (v - az) - (bz - az) * (u - ax), c = (bx - ax) * -az + (bz - az) * ax; return a * c > 0 && abs(a) / hypot(bx - ax, bz - az) > 0.3; })) b.turned([[0.085, 0], [0.075, 0.014, 1], [0, 0.018]], 10, { at: K.at(x + u, y, z + v) }); }
-  const lit = [];
+  const lit = [], wet = [];
   for (const [c, dx, dz] of [['n', 0, -1], ['s', 0, 1], ['e', 1, 0], ['w', -1, 0]]) { if (!sides.includes(c) || D < 0.7) continue; const run = s.poly.filter((p) => abs(p[0] * dx + p[1] * dz - (dx ? w : d) / 2) < 0.05).map((p) => p[dx ? 1 : 0]), L = max(0.6, (run.length > 1 ? max(...run) - min(...run) : (dx ? d : w)) - 0.3), o = dx ? w / 2 : d / 2, yaw = atan2(dx, dz), at = (u, v, out, rx = 0) => K.at(x + dx * (o + out) + dz * u, y - v, z + dz * (o + out) - dx * u, 0, yaw, 0).multiply(K.at(0, 0, 0, rx, 0, 0)), n = max(1, round(L / 2.1));
     b.box(0, 0, 0, L + 0.3, 0.26, 0.2, { bevel: 0.05, at: at(0, 0.62, 0.06) }); if (D > 1.6) b.box(0, 0, 0, L + 0.3, 0.34, 0.26, { bevel: 0.06, at: at(0, D - 0.3, 0.08) });
     if (D > 1.6) for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * (L - 0.2); b.box(0, 0, 0, 0.3, D - 1, 0.18, { bevel: 0.05, at: at(u, D / 2 + 0.1, 0.05) }); }
     ctx.still(id, [b.take('violet')]); for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * (L - 0.2); b.turned([[0, 0], [0.1, 0], [0.1, 0.05, 1], [0.05, 0.09, 0.7], [0, 0.09]], 10, { at: at(u, 0.62, 0.15, PI / 2) }); }
     if (port && D > 3) for (let i = 0; i < n; i += 2) { const u = ((i + 0.5) / n - 0.5) * (L - 0.2); b.turned([[0.36, 0], [0.5, 0, 0.7], [0.52, 0.1, 1], [0.44, 0.17, 1], [0.36, 0.12, 0.8], [0.36, 0]], 24, { at: at(u, 1.85, 0.02, PI / 2) }); lit.push(at(u, 1.85, 0.04, PI / 2)); }
-    ctx.still(id, [b.take('steel')]); if (drip) ctx.slime?.edge?.(id, [x + dx * (o + 0.12) + dz * L / 2, y - 0.75, z + dz * (o + 0.12) - dx * L / 2], [x + dx * (o + 0.12) - dz * L / 2, y - 0.75, z + dz * (o + 0.12) + dx * L / 2], { every: 0.9, long: 0.55 });
-  } if (lit.length) { for (const m of lit) b.turned([[0, 0.03], [0.4, 0.02], [0.4, 0]].reverse(), 20, { at: m }); ctx.still(id, [b.take('amber')]); } else ctx.still(id, [b.take('steel')].filter((p) => p.geometry.attributes.position.count));
+    ctx.still(id, [b.take('steel')]); if (drip) for (let u = 0.5 - L / 2, q = 0; u < L / 2 - 0.2; u += 0.55 + 1.3 * K.noise(u * 3.1 + x, q * 5.3, z), q++) wet.push([x + dx * (o + 0.13) + dz * u, y - 0.76, z + dz * (o + 0.13) - dx * u, 0.2 + 0.5 * K.noise(q * 4.7, u, x), 0.05 + 0.05 * K.noise(u, q * 3.9, z)]);
+  } if (wet.length) ctx.slime?.drips?.(id, wet);
+  if (lit.length) { for (const m of lit) b.turned([[0, 0.03], [0.4, 0.02], [0.4, 0]].reverse(), 20, { at: m }); ctx.still(id, [b.take('amber')]); } else ctx.still(id, [b.take('steel')].filter((p) => p.geometry.attributes.position.count));
 }
 
 // ---- the frame of a roller: a stout cheek on each side, bearing, gears, lamp
@@ -208,7 +209,6 @@ export const pulley = (ctx, t) => {
   b.box(XL - 0.12, 50.5, z - w, 2 * w - 0.5, 5.5, 0.09, { bevel: 0.03 }); b.box(XL - 0.12, 56.1, z + w, 2 * w - 0.5, 5, 0.09, { bevel: 0.03 }); b.box(XL - 0.12, 44.85, z + w, 2 * w - 0.5, 5.2, 0.09, { bevel: 0.03 }); ctx.still(id, [b.take('clear')]);
   // The cage of the sponge
   b.turned([[0, -0.16], [1.5, -0.16, 0.7], [1.72, -0.06, 1], [1.72, 0.1, 1], [1.62, 0.14, 0.6], [1.5, 0.02], [0, 0.02]], 44, {}); b.turned([[1.56, 2.96], [1.74, 2.96, 1], [1.74, 3.16, 1], [1.56, 3.16, 1], [1.56, 2.96]], 44, {}); b.turned([[0, 3.7], [0.3, 3.7, 0.7], [0.36, 3.78, 1], [0.3, 4.02, 0.8], [0.12, 4.1], [0, 4.1]], 28, {}); const cage = [b.take('violet')]; for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * TAU, s = sin(a), c = cos(a); b.hose([[s * 1.64, 0.02, c * 1.64], [s * 1.66, 1, c * 1.66], [s * 1.66, 2, c * 1.66], [s * 1.64, 3, c * 1.64], [s * 0.95, 3.55, c * 0.95], [s * 0.22, 3.86, c * 0.22]], 0.05, 8, { steps: 14 }); } cage.push(b.take('steel')); const hang = ctx.moving(id, cage);
-  ctx.slime?.drips?.(id, []);
   const N = 150, links = many(ctx, id, linkParts(K), N, { shadow: false, ball: [xm, 56, z, 14] }); let swing = 0, sv = 0, last = lift.top; const g = small(ctx, id), gi = g.take(); ctx.light(id, '#ffb45a', 24, [xm - 1, 58.4, z + 2.4], 13); ctx.light(id, '#ffb45a', 18, [XL - 1, 46.6, z - 2], 9);
   return { tick(dt, time) {
     const top = lift.top, a = -(top - 43) / RW, vy = dt ? (top - last) / dt : 0; last = top; sv += (-swing * 14 - sv * 1.4 + (C.squeezed < 0.1 ? 3 : 0) + vy * 0.02) * min(dt, 0.05); swing += sv * min(dt, 0.05); wheel.rotation.z = -a; g.m.put(gi, pose(xm, WY + RW + 0.45, z, 0, 0, (a * RW) / 0.32)); g.m.done();

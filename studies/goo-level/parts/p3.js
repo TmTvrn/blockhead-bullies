@@ -61,7 +61,7 @@ export default function (k) {
   k.deck([39.8, Y, -72.6], 4.4, 3.4, { depth: 0.8, cut: 0.4 }); k.friend('wringer-shelf', [40.6, Y, -72], { yaw: Math.PI }); k.ring([39.6, Y, -72.8], 1.2, 5); k.zone([38, Y, -76], 4, { look: k.S, pitch: 0.4, dist: 12 });
   // Secret: a dry sponge, a perch, and a rail home over the wet belt.
   k.sponge([49.4, UP, -71.4], [0.95], { kind: 'bale', dry: 0.9, spring: 4.9 });
-  k.deck([56.4, 53.2, -72.6], 3.6, 3.6, { depth: 0.8 }); k.ring([56.4, 53.2, -72.6], 1.1, 6);
+  k.deck([56.4, 53.2, -72.6], 3.6, 3.6, { depth: 0.8 }); k.ring([56.4, 53.2, -72.6], 1.1, 6); k.zone([56.4, 53.2, -72.6], 2.6, { look: 2.05, pitch: 0.34, dist: 12 });
   k.cable([[55, 55.7, -71.2], [57.2, 55.6, -72.7], [59.5, 54.9, -74.4], [64, 51, -78], [69, 46.4, -79.2]]); k.trail([59.5, 52.4, -74.4], [66, 46.9, -78.4], 4);
   // ---- 4. The press room
   k.deck([48.6, Y, -82.1], 9.4, 11, { depth: 5 }); k.check('The press room', [47.4, Y, -83.6], k.E, 3.6);
@@ -88,6 +88,8 @@ export default function (k) {
   k.gem(56.6, Y, -83); k.gem(58.8, Y + 2.1, -83); k.gem(62, Y, -83); k.gem(65.4, Y + 2.1, -83);
   // Two dials to slap. They do nothing at all.
   for (const [x, y, z, yaw] of [[3.4, Y, -87.9, 0], [27.2, Y, -86.8, -0.5]]) { const d = k.thing({ view: 'dial', at: { x, y, z }, yaw, v: 0, a: 0, tick(_, dt) { this.v += (-this.a * 30 - this.v * 1.1) * dt; this.a += this.v * dt; }, target: k.target({ x, y, z, r: 0.45, h: 1.3, kind: 'dial', hit() { d.v += 14; L.emit('dial', { x, y: y + 0.9, z }); } }) }); }
+  // Whoever finds a hidden place hears it, once.
+  { const left = new Map([['wringer shelf', [39.8, Y, -72.6]], ['wringer perch', [56.4, 53.2, -72.6]]]); k.thing({ at: { x: 48, z: -72 }, range: 40, tick() { const h = h_(); for (const [id, [x, y, z]] of left) if (hypot(h.x - x, h.z - z) < 2.4 && abs(h.y - y) < 1.2 && h.state !== 'air') { left.delete(id); L.emit('secret', { id, x, y, z }); } } }); }
   L.wring = { press, foe };
 
   const gap = (r, front) => () => { const hot = r.squirt > -0.05 && r.squirt > 0; return !hot && !e.bumps.some((b) => b.w > 0.5 && !b.flat && b.x < r.at.x && b.x > r.at.x - front); };
