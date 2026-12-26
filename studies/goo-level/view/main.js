@@ -15,6 +15,7 @@ import { floorAt } from '../../../game/src/game/course/solids.js';
 import course from '../parts/index.js';
 import { makeBot } from '../play/bot.js';
 import { makeCtx } from './kit.js';
+import { surfaces } from './surfaces.js';
 import { makeCrew } from './crew.js';
 import scenery from './scenery.js'; import sponges from './sponges.js'; import slime from './slime.js'; import things from './things/index.js'; import finds from './finds.js'; import chute from './chute.js'; import decor from './decor/index.js'; import light from './light.js'; import effects from './fx.js'; import hud from './hud.js'; import * as props from './props/index.js'; import sound from './sound.js';
 const { sin, cos, min, max, hypot, exp, abs, atan2, round } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), still = q.has('still'), calm = q.has('calm') || (matchMedia('(prefers-reduced-motion:reduce)').matches && !still), weak = matchMedia('(pointer:coarse)').matches;
@@ -24,7 +25,7 @@ document.body.prepend(renderer.domElement);
 async function start() {
   const size = +(q.get('size') ?? LEVELS[first].size), times = {}, lap = ((t) => (n) => { times[n] = Math.round(performance.now() - t); t = performance.now(); })(performance.now());
   const L = makeLevel(course, { calm }); if (q.get('from')) L.restart(max(0, L.checks.findIndex((c) => c.part === q.get('from')))); lap('level');
-  const room = makeRoom(renderer, scene), mats = materials(GOO_ROOM, { low: first === 'low' }), under = {}, fx = makeFx(scene, { floor: (x, z) => floorAt(L.solids, x, z, L.me.y + 3, 0.1, 0, under)?.y ?? L.me.y - 8, reduce: calm }); scene.add(fx.root ?? new T.Group());
+  const room = makeRoom(renderer, scene), mats = surfaces(materials(GOO_ROOM, { low: first === 'low' }), { calm }), under = {}, fx = makeFx(scene, { floor: (x, z) => floorAt(L.solids, x, z, L.me.y + 3, 0.1, 0, under)?.y ?? L.me.y - 8, reduce: calm }); scene.add(fx.root ?? new T.Group());
   const ctx = makeCtx({ scene, renderer, camera, L, mats, room, calm, still, fx }), marks = makeMarks(scene); ctx.quality = LEVELS[first]; ctx.props = props.default?.(ctx) ?? {}; await pause();
   const mods = {}; for (const [n, f] of Object.entries({ slime, scenery, sponges, things, finds, chute, decor, light, effects, hud, sound })) { if (q.has('without') && q.get('without').split(',').includes(n)) continue; ctx[n] = mods[n] = f(ctx); lap(n); await pause(); }
   ctx.bake(); lap('bake'); await pause();
