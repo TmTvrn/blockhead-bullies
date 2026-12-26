@@ -23,8 +23,8 @@ function paint() {
   const W = 128, H = 1024, D = new Uint8Array(W * H * 4); let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, soft1 = Array.from({ length: 17 * 33 }, rnd);
   const cloud = (x, y) => { const X = (x / W) * 16, Y = (y / H) * 32, i = floor(X), j = floor(Y), a = soft(X - i), b = soft(Y - j), q = (m, n) => soft1[(n % 32) * 17 + m]; return mix(mix(q(i, j), q(i + 1, j), a), mix(q(i, j + 1), q(i + 1, j + 1), a), b); }, F = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) F[y * W + x] = 0.2 * (cloud(x, y) - 0.5);
-  for (let i = 0; i < 90; i++) { let x = 3 + rnd() * 96; const y = floor(rnd() * H), long = 14 + rnd() * rnd() * 170, drift = (rnd() - 0.5) * 0.12, p = 0.2 + 0.6 * rnd() * rnd(); for (let k = 0; k < long; k++) { x += drift; const f = p * sin((k / long) * PI), X = floor(x); if (X > 0 && X < 100) F[((y + k) % H) * W + X] += f; } }
-  for (let y = 0; y < H; y++) { const a = 0.5 + 0.5 * sin(y * 0.09) * sin(y * 0.031 + 1); for (let x = 0; x < 100; x++) { const near = min(x - 3, 101 - x), edge = 1.2 + 3.4 * a * cloud(x, (y * 7) % H); F[y * W + x] += 0.62 * soft(1 - near / edge); } }
+  for (let i = 0; i < 90; i++) { let x = 3 + rnd() * 96; const y = floor(rnd() * H), long = 14 + rnd() * rnd() * 170, drift = (rnd() - 0.5) * 0.12, p = 0.28 + 0.6 * rnd() * rnd(); for (let k = 0; k < long; k++) { x += drift; const f = p * sin((k / long) * PI), X = floor(x); if (X > 0 && X < 100) F[((y + k) % H) * W + X] += f; } }
+  for (let y = 0; y < H; y++) { const a = 0.5 + 0.5 * sin(y * 0.09) * sin(y * 0.031 + 1); for (let x = 0; x < 100; x++) { const near = min(x - 3, 101 - x), edge = 1.4 + 5.5 * a * cloud(x, (y * 7) % H); F[y * W + x] += 0.85 * soft(1 - near / edge); } }
   const dark = [47, 58, 78], worn = [168, 174, 180], ground = [206, 208, 208];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, f = F[y * W + x], g = x >= 122 ? 1 : 0; for (let c = 0; c < 3; c++) D[i + c] = g ? ground[c] * (0.93 + 0.5 * f) : x > 104 ? dark[c] * (1.08 + 0.7 * f) : mix(dark[c] * (1 + min(0, f)), worn[c], min(0.9, max(0, f))); D[i + 3] = 255; }
   const t = new T.DataTexture(D, W, H); t.colorSpace = T.SRGBColorSpace; t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
@@ -49,7 +49,7 @@ export function makeRibbon() {
     feet.push(end); let lo = 0, hi = 2.35; for (let k = 0; k < 11; k++) { const a = (lo + hi) / 2; let z = z0; for (let j = i + 1; j <= end; j++) z += cos(a * SN[j] - LE[j]) * STEP; if (z > to) lo = a; else hi = a; } const a = lo ? hi : 0;
     let z = z0, y = y0; for (let j = i + 1; j <= end; j++) { const q = (TH[j] = a * SN[j] - LE[j]); z += cos(q) * STEP; y += sin(q) * STEP; A[j * 2] = z; A[j * 2 + 1] = y; }
     // Every loop has its foot on the floor.
-    let b = i, yb = y0, was = y0 - y0, drop = 0; for (const f of feet) { if (f <= b) continue; const want = A[f * 2 + 1] - FLOOR, start = drop; for (let j = b + 1; j <= f; j++) A[j * 2 + 1] = max(FLOOR, A[j * 2 + 1] - mix(start, want, (j - b) / (f - b))); drop = want; b = f; } void yb; void was;
+    let b = i, drop = 0; for (const f of feet) { if (f <= b) continue; const want = A[f * 2 + 1] - FLOOR, start = drop; for (let j = b + 1; j <= f; j++) A[j * 2 + 1] = max(FLOOR, A[j * 2 + 1] - mix(start, want, (j - b) / (f - b))); drop = want; b = f; }
   }
 
   // o: out (length outside), q (of it lies unrolled), wind (turns more than loose), zf (where it meets the floor), air 0..1 (straight ahead instead), up (slope in the air),
@@ -68,9 +68,10 @@ export function makeRibbon() {
     const i0 = min(end, max(1, Math.round(q / STEP)));
     if (pile <= 0) curl(O, i0, end, CORE, mix(LOOSE, TIGHT, o.tight), atan2(O[i0 * 2 + 1] - O[i0 * 2 - 1], O[i0 * 2] - O[i0 * 2 - 2]));
     else { heap(O, i0, end, LAST - p0.z, o.fall, o.ring); info.r = 0; }
+    O[end * 2 + 2] = 2 * O[end * 2] - O[end * 2 - 2]; O[end * 2 + 3] = max(FLOOR, 2 * O[end * 2 + 1] - O[end * 2 - 1]);
     // Out for good: it lies there, or the end nearest to him stands up like a blanket, close before his face plate.
     if (o.free > 0) {
-      H[0] = FIRST; H[1] = FLOOR; heap(H, 0, ALL, LAST, o.fall, o.ring);
+      H[0] = FIRST; H[1] = FLOOR; heap(H, 0, ALL, LAST, o.fall, o.ring); H[ALL * 2 + 2] = H[ALL * 2]; H[ALL * 2 + 3] = H[ALL * 2 + 1];
       if (o.raise > 0.001) {
         const g0 = Math.round(NEAR / STEP), gz = H[g0 * 2], gy = H[g0 * 2 + 1], r1 = 0.62, front = slot.z + 0.19 + 0.03 + THICK / 2; a0.set(0, -0.9, front).applyMatrix4(body); a1v.set(0, 1.93 - o.drop, front).applyMatrix4(body);
         const lean = atan2(a1v.z - a0.z, a1v.y - a0.y), th = PI / 2 + lean, F0 = max(0.1, gz - r1 * sin(th) - (a0.z + (r1 * (1 - cos(th)) + FLOOR - a0.y) * tan(lean))), e1 = F0 + r1 * th, UP = max(0.5, (a1v.y - FLOOR - r1 * (1 - cos(th))) / cos(lean)), e2 = e1 + UP, rest = NEAR - e2, k = o.raise, sure = soft(k * 6); let z = gz, y = gy, turn = 0;
