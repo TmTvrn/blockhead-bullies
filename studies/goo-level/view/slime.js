@@ -17,6 +17,7 @@
 // Pools rise and sink by themselves with pool.y. Everything moves by L.time, so a picture of one moment is always the same.
 import * as T from 'three';
 import { materials } from '../../materials/index.js';
+import { lab, ground } from './surfaces.js';
 import { floorAt } from '../../../game/src/game/course/solids.js';
 const { sin, cos, PI, min, max, hypot, abs, sqrt, ceil, floor, exp, atan2 } = Math, TAU = PI * 2, TOUCH = 12, RINGS = 10;
 const hash = (n) => { const v = sin(n * 127.1 + 311.7) * 43758.5453; return v - floor(v); }, clamp = (x, a = 0, b = 1) => max(a, min(b, x));
@@ -149,7 +150,7 @@ function geometry(P, N, I, more = {}) { const g = new T.BufferGeometry(); g.setA
 const tube = (rows, n) => { const P = [], N = [], I = []; rows.forEach((y, j) => { for (let i = 0; i <= n; i++) { const a = (i / n) * TAU; P.push(cos(a), y, sin(a)); N.push(cos(a), 0, sin(a)); if (i < n && j < rows.length - 1) { const k = j * (n + 1) + i; I.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1); } } }); return { P, N, I }; };
 
 export default function (ctx) {
-  const { L, shape: K, scene, calm, camera, still } = ctx, low = ctx.quality?.fine === 0, pools = [], streams = [], hung = [], now = { value: 0 }, slow = { value: calm ? 0.35 : 1 }, cream = { value: new T.Color('#f2ffa0') }, fresh = (kind) => materials([kind], { low })[kind];
+  const { L, shape: K, scene, calm, camera, still } = ctx, low = ctx.quality?.fine === 0, pools = [], streams = [], hung = [], now = { value: 0 }, slow = { value: calm ? 0.35 : 1 }, cream = { value: new T.Color('#f2ffa0') }, fresh = (kind) => { const m = materials([kind], { low })[kind]; return kind === 'violet' || kind === 'floor' ? lab(m, kind) : m; }; ground(L);
   const goo = (name, o) => { const m = fresh('slime'); return dress(m, name, { ...o, uniforms: { ...o.uniforms, uTime: now, uCalm: slow, uCream: cream } }); };
   const add = (m, id) => { m.castShadow = false; m.receiveShadow = false; if (id) ctx.group(id).add(m); else { m.frustumCulled = false; scene.add(m); } return m; };
   let born = false; // the first tick has been
