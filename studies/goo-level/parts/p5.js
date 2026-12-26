@@ -1,3 +1,4 @@
+import { cobra } from '../sim/foes/index.js';
 // 5. The breathing room: two lungs. A thick glass dam runs through the middle; when the slime sinks on this side it rises on the other.
 //   east lung   50 .. 54.4   two corks (the waiting way), sponge pockets in the wall (the dry way), a low road that is only there at lowest slime
 //   the wheel   carries him from the low side over the top to the dam; it runs fast while the slime moves
@@ -10,8 +11,8 @@ export default function (k) {
   k.part('p5', 'The breathing room');
   // ---- the two lungs
   const half = (from, to, x) => { const p = []; for (let i = 0; i <= 24; i++) { const a = A(from + ((to - from) * i) / 24), q = R * sin(a); p.push([X + (x > 0 ? max(-2.4, q) : min(-3.6, q)), Z + R * cos(a)]); } return p; };
-  const east = k.pool({ name: 'east lung', poly: half(-6.4, 186.4, 1), y: 50, deep: 8, over: 30 }).breathe({ low: 50, high: 54.4, rest: 4.5, rise: 5, stay: 3.5, fall: 5 });
-  const west = k.pool({ name: 'west lung', poly: half(189.6, 350.4, -1), y: 60.8, deep: 7, over: 30 }).breathe({ low: 55.4, high: 60.8, rest: 3.5, rise: 5, stay: 4.5, fall: 5, t: 8.5 });
+  const east = k.pool({ name: 'east lung', basin: { rim: 0.3 }, poly: half(-6.4, 186.4, 1), y: 50, deep: 8, over: 30 }).breathe({ low: 50, high: 54.4, rest: 4.5, rise: 5, stay: 3.5, fall: 5 });
+  const west = k.pool({ name: 'west lung', basin: { rim: 0.5 }, poly: half(189.6, 350.4, -1), y: 60.8, deep: 7, over: 30 }).breathe({ low: 55.4, high: 60.8, rest: 3.5, rise: 5, stay: 4.5, fall: 5, t: 8.5 });
   L.breath = { p: 0, up: true };
   k.thing({ view: 'breath', at: { x: X, y: 58, z: Z }, east, west, range: 40, before() {
     const b = L.breath; if (!east.wave) { b.p = 0; return; } const w = east.wave.t, soon = w < 4.5 ? 4.5 - w : w >= 9.5 && w < 13 ? 13 - w : 9, was = b.p; b.up = w < 4.5 || w >= 13; b.p = max(0, 1 - soon / 1.6);
@@ -49,7 +50,7 @@ export default function (k) {
   // Whoever jumps off the top of it to the north finds the nook over the wheel: beads, and the best seat in the house.
   k.deck(loc(5, 63.8, -21.4), 6, 3.6, { depth: 0.8, skin: 'ledge' }); k.ring(loc(5, 63.8, -21.4), 1.1, 6); k.decor('nook', loc(5, 63.8, -23), { yaw: 0 });
   // ---- on the tower
-  k.foe('bomb', loc(-3, TOP, 0), { sight: 7, body: 'cobra' }); k.ring(loc(-3, TOP, 0), 3.8, 8);
+  k.add(cobra(k, loc(-3, TOP, 0), { id: 'cobra5', sight: 9 })); k.ring(loc(-3, TOP, 0), 3.8, 8);
   // ---- the west lung: a stirrer. Three pads on arms, slowly round, up and down with the slime.
   const M = loc(-11.5, 0, 9), LONG = 4.6, pads = Array.from({ length: 3 }, () => k.round([M[0], 61.4, M[2]], 1.55, { skin: 'pad', move: true, depth: 0.5 }));
   k.thing({ view: 'stirrer', at: { x: M[0], y: 58, z: M[2] }, a: 0.6, pads, long: LONG, pool: west, before(_, dt) { this.a += dt * 0.42; pads.forEach((s, i) => { const u = this.a + (i * 2 * PI) / 3, px = s.x, py = s.top, pz = s.z; s.x = M[0] + LONG * sin(u); s.z = M[2] + LONG * cos(u); s.top = west.y + 0.6; k.moved(s, px, py, pz, dt); }); } });

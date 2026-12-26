@@ -2,7 +2,7 @@
 // It rises out of nothing in a wave from the lid to the goal when L.flags.chute comes. Puddles, beams and crates lie on it (L.chute.props).
 import { melted, box, bolts, lathe, drips, many, spray, face, rnd, smooth } from './things/p56-kit.js';
 export default function (ctx) {
-  const { L, T, shape: K } = ctx, { runs, props, wide } = L.chute, { sin, cos, PI, min, max, hypot, floor, abs, atan2 } = Math, w = wide / 2 + 0.2, id = 'slide', pieces = [], S = spray(ctx), H = 1.15;
+  const { L, T, shape: K } = ctx, { runs, props, wide } = L.chute, { sin, cos, PI, min, max, hypot, floor, abs, atan2, exp } = Math, w = wide / 2 + 0.2, id = 'slide', pieces = [], S = spray(ctx), H = 1.15;
   // Across the trough, o from -1 to 1: flat where he runs, then up in a round bend.
   const cross = (v) => { const o = (v * 2 - 1) * (w + 0.75), a = max(0, abs(o) - w + 0.45) / 1.2; return [Math.sign(o) * (abs(o) - 0.42 * a * a), H * a ** 2.1]; };
   runs.forEach((r, n) => {
@@ -16,11 +16,11 @@ export default function (ctx) {
         const e = cross(0.5 + s * 0.5)[0]; parts.push(face(K.skin('violet', 'back', (u, v) => put(u, e - s * 0.05 * v + s * 0.14 * sin(v * PI * 0.5) - s * v * v * 0.9, H - v * (H + 0.62)), m, 8), 3 * (m + 1) + (m >> 1), [q[3] * s, 0, q[4] * s]));
         parts.push(melted(K, 'lilac', (u) => { const p = P(u), a = put(u, e - s * 0.02, H + 0.03); return [...a, p[3] * s, p[4] * s]; }, len, { seed: n * 50 + c * 7 + s, sag: 0.4, size: 1.1, per: 6 }));
         // What the slime left: a thin film with a wavy edge, up at the side where nobody runs.
-        if (rnd(n * 9 + c * 3 + s) < 0.75) parts.push(face(K.skin('slime', 'film', (u, v) => { const g = 0.36 + 0.1 * rnd(c) + 0.05 * sin(u * 31 + c) * sin(u * 13), z = 0.5 + s * (g + (0.485 - g) * v), [o, y] = cross(z); return put(u, o - s * 0.012, y + 0.018 + 0.02 * sin(v * PI)); }, m, 5), 2 * (m + 1) + (m >> 1), [-q[3] * s, 1, -q[4] * s]));
+        if (rnd(n * 9 + c * 3 + s) < 0.75) { const M = m * 3, edge = (x) => { const a = 0.5 + 0.5 * sin(x * 1.9 + c * 2 + s), b = 0.5 + 0.5 * sin(x * 4.7 + n); return 0.385 + 0.05 * a * a - 0.045 * b * b * b * a; }; parts.push(face(K.skin('slime', 'film', (u, v) => { const g = edge(u * len), fat = 0.012 + 0.05 * exp(-v * 9), [o, y] = cross(0.5 + s * (g + (0.487 - g) * v)); return put(u, o - s * 0.03 * v, y + (v < 0.01 ? -0.01 : fat)); }, M, 7), 3 * (M + 1) + (M >> 1), [-q[3] * s, 1, -q[4] * s])); }
       }
       parts.push(face(K.skin('violet', 'under', (u, v) => put(u, (v * 2 - 1) * (w - 0.5), -0.55 - 0.12 * cos((v - 0.5) * PI)), m, 6), 3 * (m + 1) + (m >> 1), [0, -1, 0]));
       // A seam with bolts at the beginning of every piece, a post under every second one.
-      const p = P(0), yaw = atan2(p[3], p[4]) - PI / 2, at = K.at(p[0] - O[0], p[1] - O[1], p[2] - O[2], 0, yaw, 0), first = c === 0, last = c === count - 1; parts.push(box(K, 'violet', 0, -0.36, 0, wide + 1.6, 0.5, 0.34, { bevel: 0.08, at }), box(K, 'steel', 0, 0.004, 0.06, wide - 0.5, 0.012, 0.1, { bevel: 0.004, at })); for (const s of [-1, 1]) parts.push(box(K, 'violet', s * (wide / 2 + 0.92), 0.36, 0, 0.3, 1.7, 0.4, { bevel: 0.09, at }), ...bolts(K, [at.clone().multiply(K.at(s * (wide / 2 + 1.07), 0.8, 0, 0, 0, (-s * PI) / 2)), at.clone().multiply(K.at(s * (wide / 2 + 1.07), 0, 0, 0, 0, (-s * PI) / 2))], 0.09));
+      const p = P(0), yaw = atan2(p[3], p[4]) - PI / 2, at = K.at(p[0] - O[0], p[1] - O[1], p[2] - O[2], 0, yaw, 0), first = c === 0, last = c === count - 1; parts.push(box(K, 'violet', 0, -0.36, 0, wide + 1.6, 0.5, 0.34, { bevel: 0.08, at }), box(K, 'violet', 0, 0.004, 0.06, wide - 0.5, 0.012, 0.1, { bevel: 0.004, at })); for (const s of [-1, 1]) parts.push(box(K, 'violet', s * (wide / 2 + 0.92), 0.36, 0, 0.3, 1.7, 0.4, { bevel: 0.09, at }));
       if ((c % 2 === 1 || first) && !r.upper) { b.turned([[0, -40], [0.5, -40], [0.42, -2.2], [0.7, -1.4, 0.7], [1.1, -0.8, 1], [1.1, -0.6], [0, -0.6]], 24, { at }); parts.push(b.take('violet')); }
       // An open end: a striped steel lip, so that a jump is seen in time.
       const endcap = (u, back) => { const e = P(u), a = K.at(e[0] - O[0], e[1] - O[1], e[2] - O[2], 0, atan2(e[3], e[4]) - PI / 2 + (back ? PI : 0), 0); for (let i = 0; i < 7; i++) b.box((i - 3) * 0.72, 0.012, -0.42, 0.34, 0.02, 0.62, { bevel: 0.006, at: a.clone().multiply(K.at(0, 0, 0, 0, 0, 0)) }); parts.push(b.take('amber')); b.box(0, -0.24, -0.05, wide + 0.4, 0.44, 0.24, { bevel: 0.09, at: a }); parts.push(b.take('cream')); };
@@ -38,10 +38,10 @@ export default function (ctx) {
   const b = new K.Board(), slats = []; for (const s of [-1, 1]) { for (let i = 0; i < 4; i++) { slats.push([0, 0.17 + i * 0.35, s * 0.62, 1.24, 0.3, 0.09]); slats.push([s * 0.62, 0.17 + i * 0.35, 0, 0.09, 0.3, 1.15]); } } for (const [x, y, z, a, h, d] of slats) b.box(x, y, z, a, h, d, { bevel: 0.025 }); for (let i = 0; i < 4; i++) b.box((i - 1.5) * 0.32, 1.4, 0, 0.29, 0.08, 1.3, { bevel: 0.025 }); const cream = b.take('cream'); for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * 0.6, 0.7, z * 0.6, 0.2, 1.46, 0.2, { bevel: 0.05 });
   const whole = many(ctx, id, [cream, b.take('violet'), ...bolts(K, [-1, 1].flatMap((x) => [-1, 1].map((z) => K.at(x * 0.6, 1.43, z * 0.6))), 0.08)], crates.length), plank = new K.Board(); plank.box(0, 0, 0, 1.1, 0.28, 0.09, { bevel: 0.03 }); const shards = many(ctx, id, [plank.take('cream')], crates.length * 7);
   ctx.on('smash', (e) => { S(e.x, e.y, e.z, 5, { vy: 4, spread: 3, size: 0.1 }); });
-  let t0 = -1; ctx.on('chute', () => { t0 = 0; }); const group = ctx.group(id); void group; void T; void drips; let drip = 0;
+  let t0 = -1; const group = ctx.group(id); void group; void T; void drips; let drip = 0;
   return { tick(dt, time) {
-    if (!L.flags.chute) { for (const p of pieces) p.g.visible = false; for (const p of live) p.g.visible = false; whole.show(0); shards.show(0); t0 = -1; return; } if (t0 < 0) t0 = 9; t0 += dt; const h = L.me;
-    for (const p of pieces) { const k = smooth((t0 * 170 - p.s) / 60), near = hypot(p.x - h.x, p.z - h.z) + abs(p.y - h.y) < 78; p.g.visible = near && k > 0; p.g.position.y = p.y - 9 * (1 - k) + (k < 1 ? 0.12 * sin(time * 40) * (1 - k) : 0); }
+    if (!L.flags.chute) { for (const p of pieces) p.g.visible = false; for (const p of live) p.g.visible = false; whole.show(0); shards.show(0); return; } t0 = L.time - L.flags.drainedAt - 3; const h = L.me;
+    for (const p of pieces) { const k = smooth((t0 * 170 - p.s) / 60), near = hypot(p.x - h.x, p.z - h.z) + abs(p.y - h.y) < 66; p.g.visible = near && k > 0; p.g.position.y = p.y - 9 * (1 - k) + (k < 1 ? 0.12 * sin(time * 40) * (1 - k) : 0); }
     for (const p of live) p.g.visible = t0 > 2.4 && hypot(p.x - h.x, p.z - h.z) < 62;
     let n = 0, m = 0; for (const c of crates) { if (hypot(c.x - h.x, c.z - h.z) > 60 || t0 < 2.4) continue; if (c.gone >= 9) { whole.set(n++, c.x, c.y, c.z, 0.9, 0.9, 0.9, c.yaw); continue; } if (c.gone < 1.3) for (let i = 0; i < 7; i++) { const q = c.gone, r = (a) => rnd(c.s * 3 + c.o + i * 5 + a) - 0.5, f = 7; shards.set(m++, c.x + sin(c.yaw) * f * q + r(1) * 9 * q, c.y + 0.7 + (5 + 4 * r(2)) * q - 13 * q * q, c.z + cos(c.yaw) * f * q + r(3) * 9 * q, 1 - 0.5 * q, 1 - 0.5 * q, 1 - 0.5 * q, r(4) * 14 * q, r(5) * 16 * q, r(6) * 16 * q); } } whole.show(n); shards.show(m); whole.done(); shards.done();
     // Spray from under his soles.

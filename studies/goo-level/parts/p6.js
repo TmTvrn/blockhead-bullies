@@ -1,3 +1,4 @@
+import { helper } from '../sim/foes/index.js';
 // 6. The big tank. Up the outside, once and a half round, while it fills. On the lid the great valve: three tugs, and all of it runs out.
 // L.tank = { y how high the slime stands inside, shock 0..1 after a tug, out 0..1 how far it has run out }: view/things/p56.js draws it.
 // Events: valve { n }, drain, hiss { x, y, z } a jet starts, sag a loose ledge gives way, gurgle { n } every 5 m the tank fills.
@@ -12,16 +13,17 @@ export default function (k) {
   k.thing({ view: 'bigtank', at: { x: X, y: 64, z: Z }, always: true, top: 62, step: 0, tick(_, dt) {
     const t = L.tank, h = L.s.hero; t.shock = max(0, t.shock - dt * 0.7);
     if (L.flags.drained) { t.out = min(1, (L.time - L.flags.drainedAt) / 8); t.y += (46 - t.y) * min(1, dt * 0.45); return; }
-    if (hypot(h.x - X, h.z - Z) < 32 && h.state !== 'fall') this.top = max(this.top, min(85, h.y)); const to = min(85.2, this.top + 1.2); t.y += max(-1, min(1.6, (to - t.y) * 0.8)) * dt; const n = floor((t.y - 60) / 5); if (n > this.step) { this.step = n; L.emit('gurgle', { x: X, y: t.y, z: Z, n }); }
+    if (hypot(h.x - X, h.z - Z) < 32 && h.state !== 'fall') this.top = max(this.top, min(85, h.y)); const to = min(85.2, this.top + 1.2) - (L.flags.guzzler ? 9 : 0); t.y += max(-1, min(1.6, (to - t.y) * 0.8)) * dt; const n = floor((t.y - 60) / 5); if (n > this.step) { this.step = n; L.emit('gurgle', { x: X, y: t.y, z: Z, n }); }
   } });
   const step = (deg, y, w = 4.4, o = {}) => k.deck(at(deg, 12.4, y), w, 4.2, { yaw: A(deg), depth: 0.8, skin: 'ledge', ...o });
   // ---- how it can get on his nerves: a nozzle that spits across the ledge. 1.1 s quiet, 0.8 s of warning, 1.2 s of slime
   const T = 3.4, quiet = (off) => { const t = (L.time + off) % T; return t > 3.1 || t < 0.75; };
   const jet = (deg, y, off, last = false) => { const [x, z] = xz(deg, R), a = A(deg); return k.thing({ view: 'jet', at: { x, y: y + 0.9, z }, yaw: a, off, on: false, warn: 0, tick() {
-    const t = (L.time + off) % T, h = L.s.hero, d = (h.x - x) * sin(a) + (h.z - z) * cos(a), b = (h.x - x) * cos(a) - (h.z - z) * sin(a), was = this.on, dead = L.flags.drained || (last && L.flags.guzzler); this.warn = !dead && t > 1.1 && t < 1.9 ? (t - 1.1) / 0.8 : 0; this.on = !dead && t >= 1.9 && t < 3.1; if (this.on && !was) L.emit('hiss', { x, y: y + 0.9, z });
-    if (this.on && d > -1 && d < 6 && abs(b) < 0.7 && h.y < y + 1.7 && h.y > y - 1.2) k.hurt({ x, z }, { push: 7 }); }, danger: (h) => hypot(h.x - x, h.z - z) < 7 && abs(h.y - y) < 2 }); };
+    const half = L.flags.guzzler, t = (L.time + off) % T, h = L.s.hero, d = (h.x - x) * sin(a) + (h.z - z) * cos(a), b = (h.x - x) * cos(a) - (h.z - z) * sin(a), was = this.on, dead = L.flags.drained || (half && (last || (L.time + off) % (2 * T) > T)); this.weak = !!half; this.warn = !dead && t > 1.1 && t < 1.9 ? (t - 1.1) / 0.8 : 0; this.on = !dead && t >= 1.9 && t < 3.1; if (this.on && !was) L.emit('hiss', { x, y: y + 0.9, z });
+    if (this.on && d > -1 && d < (half ? 3 : 6) && abs(b) < 0.7 && h.y < y + 1.7 && h.y > y - 1.2) k.hurt({ x, z }, { push: 7 }); }, danger: (h) => hypot(h.x - x, h.z - z) < 7 && abs(h.y - y) < 2 }); };
   // ---- the bridge from the breathing room
   k.deck([22, 62, -138], 18, 4, { depth: 1 }); k.deck([13.4, 62, -134], 6, 9, { depth: 1 }); k.check('The big tank', [14, 62, -136], k.W, 4); k.trail([30, 62, -138], [18, 62, -138], 5);
+  k.add(helper(k, 'guzzler', at(121, 14, 62), { body: 'guzzler', stand: 'bomb', job: 'wave', yaw: A(121) + PI })).size = 1.7; // spared, he drinks here: the slime stays low and the jets are tired
   // ---- first round: east, south, west
   step(64, 63.4); k.trail(at(62, 12.4, 63.4), at(36, 12.4, 66), 4, 0.6); step(34, 65); step(5, 66.6, 5.8); jet(5, 66.6, 0); k.gem(...at(14, 12.4, 66.6)); k.gem(...at(-4, 12.4, 66.6));
   // A cork that dances on a jet from below. It goes up, he goes up.
@@ -34,11 +36,11 @@ export default function (k) {
   step(-108, 77, 5.2); k.hook(...at(-136, 13.8, 83.2)); k.trail(at(-122, 13.8, 79.6), at(-150, 13.8, 79.6), 4, -0.5);
   step(-166, 78.2, 6.4); k.check('The cable', at(-160, 12.4, 78.2), k.N, 3);
   // ---- the cable: away from the tank, over the little sister, and back to the east side
-  const line = [[-170, 13, 81.4], [-184, 16, 81.2], [-200, 22, 81.4], [-213, 25.8, 81.8], [-228, 26, 82.4], [-242, 21.4, 83], [-250, 17, 83.4]].map(([d, r, y]) => at(d, r, y)), ride = k.cable(line);
+  const line = [[-170, 13, 81.4], [-184, 16, 81.2], [-200, 23, 81.4], [-213, 27.8, 81.8], [-228, 27.4, 82.4], [-242, 21.4, 83], [-250, 17, 83.4]].map(([d, r, y]) => at(d, r, y)), ride = k.cable(line);
   k.thing({ at: { x: X, y: 80, z: Z }, tick() { ride.off = !!L.flags.chute; } });
   for (const u of [0.24, 0.32, 0.4, 0.6, 0.68, 0.76]) { const p = ride.cable.at(ride.cable.length * u); k.gem(p.x, p.y - 2, p.z); }
   // The little sister. Whoever lets go of the cable over her lid finds a ring of beads, somebody in a glass, and a sponge that throws him back up to the cable.
-  const sis = at(-213, 25.8, 75.2); k.solid('sister', sis, k.disc(3.3, 28), 16, { r: 3.3, slick: true }); k.ring(sis, 2.4, 8); k.sponge(sis, [1.1], { kind: 'bale', dry: 0.8, spring: 5.9, tint: 'pale' }); k.friend('drummer', [sis[0] + 1.9, sis[1], sis[2] - 1.2], { jar: true, yaw: 0.4 });
+  const sis = at(-213, 27.8, 75.2); k.solid('sister', sis, k.disc(3.3, 28), 16, { r: 3.3, slick: true }); k.ring(sis, 2.4, 8); k.sponge(sis, [1.1], { kind: 'bale', dry: 0.8, spring: 5.9, tint: 'pale' }); k.friend('drummer', [sis[0] + 1.9, sis[1], sis[2] - 1.2], { jar: true, yaw: 0.4 });
   // ---- behind the bridge, to the north: the way nobody looks. A drip, a lamp, a balcony.
   step(138, 62.8, 3.4); step(166, 63.6, 5); k.ring(at(166, 12.4, 63.6), 1.3, 6); k.decor('balcony', at(166, 12.4, 63.6), { yaw: A(166) }); k.trail(at(136, 12.4, 62.8), at(140, 12.4, 62.8), 2);
   // ---- the last piece. The loose ledges hold for a second. Behind him the seams begin to spit.
