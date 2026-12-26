@@ -31,7 +31,7 @@ export function makeBot(L, { from = null, clumsy = 0, log = () => {}, only = nul
       if (!jumped && d < 1.2 && Math.abs(a.y - ty) < 0.5) return next();
       if (s.when && !s.when()) { want.x = want.z = 0; if (hypot(a.vx, a.vz) > 1) return; return; }
       if (s.chase && (d > 5.6 && bot.t < 9)) { want.x = want.z = 0; const e = floor(a.x, a.z - 0.9, a.y + 0.3); if (e > a.y - 0.5) want.z = -0.5; return; }
-      const l = hypot(x - a.x, z - a.z) || 1, ux = (x - a.x) / l, uz = (z - a.z) / l, f = floor(a.x + ux * 0.55, a.z + uz * 0.55, a.y + 0.38), wall = floor(a.x + ux * 1.3, a.z + uz * 1.3) > a.y + 0.45, clear = f < a.y - 0.5;
+      const l = hypot(x - a.x, z - a.z) || 1, ux = (x - a.x) / l, uz = (z - a.z) / l, f = floor(a.x + ux * 0.55, a.z + uz * 0.55, a.y + 0.38), wall = floor(a.x + ux * 1.3, a.z + uz * 1.3, a.y + 5) > a.y + 0.45, clear = f < a.y - 0.5;
       if ((clear && (lag -= 1 / 60) <= 0) || wall || s.now) { if (tap('jump', 0.45)) jumped = true; }
     } else if (a.state === 'air') {
       const fall = a.vy, top = a.y, tt = (fall + sqrt(max(0, fall * fall + 2 * 36 * max(0.01, top - ty)))) / 36, reach = 7.4 * tt, low = top < ty - (fall > 0 ? 0 : 0.0);

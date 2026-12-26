@@ -51,7 +51,9 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
   };
   moves = makeMoves(place, calm, { stage, lift: (kind) => LIFT[kind] ?? 2.14, gather, after });
   const s = moves.stage;
-  Object.assign(L, { s, moves, me: moves.me, camera: moves.camera, press: moves.press, release: moves.release, on: moves.events.on, get shots() { return s.shots; }, get waves() { return s.waves; } });
+  Object.assign(L, { s, moves, me: moves.me, camera: moves.camera, press: moves.press, release: moves.release, on: moves.events.on });
+  // Live, because the game makes these lists anew all the time.
+  Object.defineProperties(L, { shots: { get: () => s.shots }, waves: { get: () => s.waves } });
   L.emit = (type, o) => s.emit({ type, x: s.hero.x, y: s.hero.y, z: s.hero.z, ...o });
   L.hero = () => s.hero;
   s.cables = []; s.freed = 0;
