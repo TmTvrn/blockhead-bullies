@@ -26,7 +26,9 @@ const reg = (a, y) => oct(a, a, y, a * 0.5858), eight = (a) => reg(a, 0).map(([x
 // Turns a lathe drawn along y so that it runs along x.
 const X = (x, y, z, s = 1) => at(x, y, z, 0, 0, -s * PI / 2);
 
-const CALM = { red: 0.9, blue: 0.87, yellow: 0.8, bellows: 0.4 };
+const CALM = { red: 0.9, blue: 0.87, yellow: 0.8, bellows: 0.4,
+  // The fist is his tool: broad bare edges there and at the elbow, where the arm goes on and off.
+  hand: 1.1, finger: 1.1, 'finger tip': 1.1, 'thumb tip': 1.04, sleeve: (x, y) => (y < 0 ? 1 : 0.88), kneecap: 1.02, boot: (x, y, z) => (z > 0.6 ? 0.98 : 0.82) };
 
 // Broken floor round the fist when it is stuck: slabs tilted up, their low side towards the hole, and the dark hole itself. One mesh of plain stone, like the piledriver's.
 const RIM = [1.7, 1.38];
@@ -106,23 +108,19 @@ export function makeModel() {
   b.plate([[-0.42, 0.6], [0.42, 0.6], [0.42, UPPER + 0.12], [0.2, UPPER + 0.4], [-0.2, UPPER + 0.4], [-0.42, UPPER + 0.12]], -0.34, 0.34, { at: at(0, 0, 0, 0, PI / 2), bevel: 0.05 }); add('upper', 'steel', 'stump');
   for (const q of [-1, 1]) b.turned([[0.17, 0.3], [0.17, 0.39, 1], [0.27, 0.39, 1], [0.29, 0.36, 1], [0.29, 0.3]], 14, { at: X(0, UPPER, 0, q) }); add('upper', 'brass', 'pin eye', AX(UPPER)); b.turned([[0, 0.355], [0.18, 0.355]].reverse(), 12, { at: X(0, UPPER, 0, 1) }); b.turned([[0.18, 0.355], [0, 0.355]], 12, { at: X(0, UPPER, 0, -1) }); add('upper', 'black', 'pin hole');
 
-  // ---- forearm: blue cheeks that take the stump between them, a big brass latch on either side, cone, bands, a cage where the piston shows, the lip
+  // ---- forearm: blue cheeks that take the stump between them, a big brass latch on either side, one plain sleeve, the nut the rod comes out of
   node('fore', 'all', [-2.9, 3.6, -0.5], { turn: [PI, 0, 0] }); node('crank', 'fore', CRANK); node('rod', 'fore', [0, SLEEVE + OUT[0], 0]); node('fist', 'rod');
-  b.turned([[0.88, 0.96], [0.43, 0.96]], 14); b.turned([[0.43, 1.26], [0.88, 1.26]], 14); b.block([...reg(0.96, 1.7), ...reg(0.96, 1.8)], { bevel: 0.03 }); add('fore', 'black', 'cage core');
-  const R = 1.02, tube = (a, r, y0, y1, bevel = 0.04) => b.plate(eight(a), y0, y1, { at: at(0, 0, 0, -PI / 2), bevel, band: 0.07 }, [circle(r, 14)]);
+  // One plain sleeve, narrow at the elbow and wide at the fist, so that arm and fist are one big wedge from far away. Nothing round it.
   for (const s of [-1, 1]) b.plate([[-0.3, -0.36], [0.3, -0.36], [0.44, -0.18], [0.5, 0.62], [-0.5, 0.62], [-0.44, -0.18]], 0.41, 0.62, { at: at(0, 0, 0, 0, s * PI / 2), bevel: 0.04 });
-  b.block([...reg(0.62, 0.46), ...reg(R, 0.7), ...reg(R, 0.98)], { bevel: 0.05, band: 0.09 }); tube(R, 0.86, 1.26, 1.74); for (let i = 0; i < 8; i++) { const q = (i + 0.5) * PI / 4, a = 0.98; b.box(0, 1.12, a, 0.26, 0.36, 0.17, { at: at(0, 0, 0, 0, q), bevel: 0.03 }); }
-  // The collar closes the front: nothing but the rod comes out.
-  b.block([...reg(0.99, 1.78), ...reg(0.99, 1.86), ...reg(0.8, 1.97)], { bevel: 0.04, band: 0.07 }); add('fore', 'blue', 'sleeve');
-  tube(R + 0.09, R - 0.08, 0.74, 0.92, 0.035); tube(R + 0.09, R - 0.08, 1.52, 1.76, 0.035); b.turned([[0.62, 1.9], [0.62, 2.0, 1], [0.57, 2.04, 1], [0.43, 2.04]], 16); add('fore', 'brass', 'bands', Y);
-  for (let i = 0; i < 8; i++) { const q = i * PI / 4; parts.push(...rivet('fore', { at: [sin(q) * (R + 0.09), 1.64, cos(q) * (R + 0.09)], out: [sin(q), 0, cos(q)], r: 0.065, n: 5, gap: false })); }
+  b.block([...reg(0.66, 0.42), ...reg(1.1, 1.74), ...reg(0.92, 1.97)], { bevel: 0.055, band: 0.09 }); add('fore', 'blue', 'sleeve');
+  b.turned([[0.62, 1.9], [0.62, 2.0, 1], [0.57, 2.04, 1], [0.43, 2.04]], 16); add('fore', 'brass', 'rod nut', Y);
   for (const s of [-1, 1]) { b.plate([[-0.3, -0.2], [-0.12, -0.32], [0.12, -0.32], [0.3, -0.2], [0.3, 0.2], [0.2, 0.62], [-0.2, 0.62], [-0.3, 0.2]], 0.6, 0.72, { at: at(0, 0, 0, 0, s * PI / 2), bevel: 0.03 }); } add('fore', 'brass', 'latch');
   for (const s of [-1, 1]) { b.box(s * 0.8, 0.5, 0, 0.2, 0.15, 0.56, { bevel: 0.035 }); } add('fore', 'red', 'latch grip'); for (const s of [-1, 1]) parts.push(...bolt('fore', { at: [s * 0.72, 0, 0], out: [s, 0, 0], r: 0.2, gap: false }));
   // The crank: a gear box on the thumb side; its pinion runs on the rack of the piston rod.
   b.box(CRANK[0] + 0.12, CRANK[1], CRANK[2] - 0.08, 0.3, 0.44, 0.56, { bevel: 0.045 }); add('fore', 'red', 'gear box');
   b.turned([[0.15, -0.05], [0.15, 0.08], [0.24, 0.09, 1], [0.24, 0.16, 1], [0.16, 0.2, 1], [0, 0.2]], 14, { at: X(0, 0, 0, -1) }); b.plate([[-0.12, -0.14], [0.12, -0.14], [0.1, 0.72], [-0.1, 0.72]], 0.1, 0.21, { at: at(0, 0, 0, 0, -PI / 2), bevel: 0.03 }); b.turned([[0.13, 0.18], [0.13, 0.22, 1], [0.18, 0.27, 0.6], [0.2, 0.42], [0.16, 0.6, 0.6], [0, 0.63]], 12, { at: X(0, GRIP[1], 0, -1) }); add('crank', 'brass', 'crank', AX(0));
-  // The rod: chrome, a brass piston on its inner end, the rack on the side of the gear box.
-  b.turned([[0.41, -1.5], [0.41, 0.05]], 18); add('rod', 'chrome', 'rod', Y); b.turned([[0.41, -1.52], [0.79, -1.5, 1], [0.79, -1.4, 1], [0.74, -1.35, 1], [0.79, -1.3, 1], [0.76, -1.19, 1], [0.41, -1.17]], 14); add('rod', 'brass', 'piston', Y);
+  // The rod: chrome, the rack on the side of the gear box.
+  b.turned([[0.41, -1.5], [0.41, 0.05]], 18); add('rod', 'chrome', 'rod', Y);
   b.box(-0.4, -0.66, 0, 0.16, 1.06, 0.2, { bevel: 0.02 }); for (let i = 0; i < 3; i++) b.box(-0.49, -0.24 - i * 0.38, 0, 0.1, 0.2, 0.2, { bevel: 0.02 }); add('rod', 'steel', 'rack');
 
   // ---- the fist: wrist bell, hand, four fingers on one pin, a thumb
@@ -164,6 +162,6 @@ export function makeModel() {
   node('hole', 'all', [0, 0, 0]); parts.push({ node: 'hole', mesh: rubble(), name: 'broken floor' });
 
   // Worn at the corners, not along every seam: the marks find their corners first, then the edges are calmed.
-  const scars = marks(nodes, parts); for (const p of parts) { const k = CALM[p.name] ?? CALM[p.kind]; if (k && !p.mesh) { const E = p.geometry.attributes.edge; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * k); } }
+  const scars = marks(nodes, parts); for (const p of parts) { const k = CALM[p.name] ?? CALM[p.kind]; if (k && !p.mesh) { const E = p.geometry.attributes.edge, A = p.geometry.attributes.position; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * (typeof k === 'function' ? k(A.getX(i), A.getY(i), A.getZ(i)) : k)); } }
   return { nodes, parts, face, marks: scars, mounts: [{ node: 'fore', at: [0, 0.1, 0], r: 0.75 }, { node: 'glove', at: [0, 0.35 * MITT, 0], r: 0.6 }], core: { node: 'head', at: [0, FY, FZ], r: 1.2 }, sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 1.9, 0.2], r: 1.3, size: 0.34 } }] };
 }
