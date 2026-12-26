@@ -5,14 +5,17 @@
 //   > roof (turns) > c00 > c01 > c02 > b0 and so on: four chains of three links, a bucket on each. `ground` never moves.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { calm } from './moves.js';
 const { PI, sin, cos } = Math;
 export const HIPS = [0, 1.25, 0], NECK = [0, 4.72, 0], ROOF = [0, 5.0, 0], RIM = 2.86, RING = 0.44, SHOULDER = [1.5, 3.35, 0], UPPER = 0.95, FORE = 0.98, HAND = 0.42, HIP = [0.72, 1.3, 0], ANKLE = 0.42, CUP = 0.98;
 export const SPOT = [0, 1, 2, 3].map((k) => PI / 4 + (k * PI) / 2); // where the chains hang: on the diagonals, never before his face
+
+// Where the paint has gone from the edges; most where buckets, boots and mittens knock.
+export const WORN = { body: 0.96, roof: 0.96, rim: 0.94, bucket: 0.93, mitten: 0.93, boot: 0.93, 'face plate': 0.95, 'upper arm': 0.96, forearm: 0.96, sleeve: 0.94, neck: 0.94 };
+class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 1; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 export function makeModel() {
   const W = { all: [0, 0, 0], ground: [0, 0, 0], body: HIPS, collar: NECK, roof: ROOF }, nodes = [], parts = [], b = new Board();
@@ -33,7 +36,7 @@ export function makeModel() {
   // ---- collar: brass, with the lever that holds the whole party on his neck
   node('collar', 'body'); b.turned([[0.4, 4.6], [0.7, 4.6, 1], [0.76, 4.66, 1], [0.76, 4.86, 1], [0.7, 4.92, 1], [0.4, 4.92]], 24); b.block([[0.68, 4.66, -0.13], [0.68, 4.66, 0.13], [0.68, 4.86, -0.13], [0.68, 4.86, 0.13], [1.34, 4.56, -0.1], [1.34, 4.56, 0.1], [1.34, 4.74, -0.1], [1.34, 4.74, 0.1]], { bevel: 0.03 }); b.turned([[0, -0.24], [0.2, -0.16], [0.24, 0], [0.2, 0.16], [0, 0.24]], 12, { at: at(1.42, 4.65, 0) }); add('collar', 'brass', 'collar');
   // ---- roof: eight plain red plates, a thick blue rim, a steel floor under it, a brass cap nut
-  node('roof', 'collar'); const V8 = at(0, 0, 0, 0, PI / 8, 0); b.turned([[2.9, 5.36], [3.02, 5.4, 1], [0.36, 6.22, 1], [0, 6.24]], 8, { at: V8 }); add('roof', 'red', 'roof'); b.turned([[0, 4.98], [3.0, 4.98, 1], [3.18, 5.06, 1], [3.18, 5.36, 1], [3.1, 5.44, 1], [2.9, 5.44]], 8, { at: V8 }); add('roof', 'blue', 'rim'); b.turned([[0, 6.16], [0.34, 6.16, 1], [0.38, 6.22, 1], [0.38, 6.44, 1], [0.3, 6.52, 1], [0, 6.54]], 6); add('roof', 'brass', 'cap nut');
+  node('roof', 'collar'); const V8 = at(0, 0, 0, 0, PI / 8, 0); b.turned([[2.9, 5.36], [3.02, 5.4, 1], [2.88, 5.443], [0.52, 6.171], [0.36, 6.22, 1], [0, 6.24]], 8, { at: V8 }); add('roof', 'red', 'roof'); b.turned([[0, 4.98], [3.0, 4.98, 1], [3.18, 5.06, 1], [3.18, 5.13], [3.18, 5.29], [3.18, 5.36, 1], [3.1, 5.44, 1], [2.9, 5.44]], 8, { at: V8 }); add('roof', 'blue', 'rim'); b.turned([[0, 6.16], [0.34, 6.16, 1], [0.38, 6.22, 1], [0.38, 6.44, 1], [0.3, 6.52, 1], [0, 6.54]], 6); add('roof', 'brass', 'cap nut');
   SPOT.forEach((a, i) => {
     const X = RIM * sin(a), Z = RIM * cos(a); b.box(X, 4.96, Z, 0.4, 0.16, 0.4, { bevel: 0.03, at: undefined }); add('roof', 'steel', 'hook ' + i);
     for (let j = 0; j < 3; j++) { const n = 'c' + i + j, y = 4.94 - j * RING; W[n] = [X, y, Z]; node(n, j ? 'c' + i + (j - 1) : 'roof', 'chain'); const M = at(X, y - RING / 2, Z, 0, a + (j % 2 ? PI / 2 : 0), 0), t = 0.13; for (const s of [-1, 1]) { b.box(s * 0.13, 0, 0, t, RING + 0.12, t, { at: M, bevel: 0.03 }); b.box(0, s * (RING / 2 + 0.02), 0, 0.3, t, t, { at: M, bevel: 0.03 }); } add(n, 'steel', 'link'); }
@@ -53,7 +56,7 @@ export function makeModel() {
   // ---- legs: two pegs in two sleeves, broad boots with black soles
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
     const X = s * HIP[0]; W['sleeve' + n] = [X, HIP[1], 0]; W['foot' + n] = [X, 0, 0]; W['shin' + n] = [X, ANKLE, 0]; node('sleeve' + n, 'body'); node('foot' + n, 'all'); node('shin' + n, 'all');
-    b.turned([[0.3, -0.42], [0.42, -0.42, 1], [0.46, -0.37, 1], [0.46, -0.1, 1], [0.3, 0.1]], 16, { at: at(X, HIP[1], 0) }); add('sleeve' + n, 'blue', 'sleeve'); b.turned([[0, -0.06], [0.34, -0.06], [0.31, 0.1], [0.31, 0.66], [0, 0.66]], 14, { at: at(X, ANKLE, 0) }); add('shin' + n, 'blue', 'shin');
+    b.turned([[0.3, -0.42], [0.42, -0.42, 1], [0.46, -0.37, 1], [0.46, -0.31], [0.46, -0.16], [0.46, -0.1, 1], [0.3, 0.1]], 16, { at: at(X, HIP[1], 0) }); add('sleeve' + n, 'blue', 'sleeve'); b.turned([[0, -0.06], [0.34, -0.06], [0.31, 0.1], [0.31, 0.66], [0, 0.66]], 14, { at: at(X, ANKLE, 0) }); add('shin' + n, 'blue', 'shin');
     b.block([[-0.54, 0.1, -0.62], [0.54, 0.1, -0.62], [-0.54, 0.1, 0.98], [0.54, 0.1, 0.98], [-0.5, 0.36, 0.96], [0.5, 0.36, 0.96], [-0.46, 0.64, 0.4], [0.46, 0.64, 0.4], [-0.46, 0.64, -0.5], [0.46, 0.64, -0.5]].map(([x, y, z]) => [X + x, y, z]), { bevel: 0.05 }); add('foot' + n, 'blue', 'boot'); b.box(X, 0.06, 0.18, 1.12, 0.12, 1.66, { bevel: 0.03 }); add('foot' + n, 'black', 'sole');
   }
 
@@ -62,9 +65,9 @@ export function makeModel() {
   for (let i = 0; i < 4; i++) { const m = new T.Mesh(pile, skin); m.name = 'apples'; m.castShadow = true; m.visible = false; parts.push({ node: 'b' + i, mesh: m, name: 'apples' }); fruit.push(m); } W.apple = [0, 0, 0]; node('apple', 'ground'); const apple = new T.Mesh(one, skin); apple.name = 'apple'; apple.castShadow = true; apple.visible = false; parts.push({ node: 'apple', mesh: apple, name: 'apple' });
 
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)), mine = [
-    m('scrape', 'body', [0.3, 1.98, 1.38], [0.8, 2.06, 1.38], 0.05, 0.8), m('dent', 'body', [-0.7, 3.72, 1.38], null, 0.18, 0.7), m('cut', 'body', [-1.0, 2.2, 1.38], [-0.75, 2.45, 1.38], 0.013, 0.8), m('dent', 'body', [1.44, 2.4, 0.3], null, 0.24, 0.9), m('scrape', 'body', [-1.42, 2.2, -0.6], [-1.42, 2.3, 0.4], 0.07, 0.8),
+    m('scrape', 'body', [0.3, 1.98, 1.38], [0.8, 2.06, 1.38], 0.05, 0.8), m('dent', 'body', [-0.7, 3.72, 1.38], null, 0.18, 0.7), m('cut', 'body', [-1.0, 2.2, 1.38], [-0.75, 2.45, 1.38], 0.013, 0.8), m('dent', 'body', [1.44, 2.4, 0.3], null, 0.3, 0.95), m('scrape', 'body', [-1.42, 2.2, -0.6], [-1.42, 2.3, 0.4], 0.07, 0.8),
     m('crush', 'roof', [1.6, 5.76, 0.5], null, 0.24, 0.8), m('scrape', 'roof', [-0.6, 5.76, 1.6], [0.5, 5.76, 1.62], 0.07, 0.8), m('knock', 'roof', [2.6, 5.2, 0.9], [2.6, 5.2, 1.3], 0.14, 0.9, [2.7, 5.4, 1.1]), m('scuff', 'footL', [0.4, 0.4, 0.96], [1.0, 0.4, 0.96], 0.08, 0.9)];
-  const wear = wearOf(nodes, parts.filter((p) => ['body', 'roof', 'rim', 'face plate', 'bucket', 'mitten', 'boot', 'upper arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); calm(parts, ['blue', 'red'], 0.84); calm(parts, ['yellow'], 0.92);
+  const wear = wearOf(nodes, parts.filter((p) => ['body', 'roof', 'rim', 'face plate', 'bucket', 'mitten', 'boot', 'upper arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.75 });
   return { nodes, parts, face, fruit, apple,
     mounts: [{ node: 'collar', at: [1.3, -0.07, 0], r: 0.5 }], core: { node: 'body', at: local('body', [0, 2.86, 1.38]), r: 1.2 }, marks: [...mine, ...wear], sockets: [
       { fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 2.6, 0.9], r: 1.5, size: 0.32 } }, { fx: 'steam', node: 'collar', live: 'smoke', o: { at: [0, 0.1, 0.7], r: 0.2 } },

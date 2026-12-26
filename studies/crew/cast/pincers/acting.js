@@ -13,7 +13,7 @@ import { MID, HIPS, THIGH, SHIN, ANKLE, FEET, SHOULDER, UPPER, FORE } from './mo
 const { floor, hypot } = Math, NONE = Object.freeze({}), TAU = 2 * PI, TWO = ['L', 'R'], SIGN = { L: 1, R: -1 }, REACH = UPPER + FORE - 0.02;
 export const CARD = {
   name: 'Pincers', line: 'He only wants a hug. Everything he hugs is flat afterwards.', weapon: 'Comes up on tiptoe with open arms and claps his steel palms together. When he misses, his fingers lock and he shakes hands with himself.',
-  tool: 'Punch the bayonet pin on the outer side of a wrist ring while he shakes hands with himself: the gauntlet falls off, and the hand in it is very small.', helps: 'He holds the two halves of a hut wall together while the little ones put in the screws.', size: [3.4, 2.4, 6.2],
+  tool: 'Punch the bayonet pin on the outer side of a wrist ring while he shakes hands with himself: the gauntlet falls off, and the hand in it is very small.', helps: 'He holds the two halves of a hut wall together while the little ones put in the screws.', size: [3.4, 2.4, 18],
 };
 export const WIND = 2.7, CLAP = 1.3, LOCKED = 4.4, SCOOP = [1.2, 1.3], GONE = 6.4;
 const act = (what, time) => [['act', time, { extra: { act: what } }]];

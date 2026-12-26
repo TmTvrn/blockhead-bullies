@@ -13,7 +13,7 @@ import { MID, CX, HIP, THIGH, SHIN, ANKLE, BALL, SEAT, ANCHOR, HOOK, CORD } from
 const { floor, hypot, atan2, sqrt } = Math, NONE = Object.freeze({}), TAU = 2 * PI, TWO = ['L', 'R'], SIGN = { L: 1, R: -1 };
 export const CARD = {
   name: 'Jugglers', line: 'One blockhead sawn down the middle. Two halves who need each other and cannot stand it.', weapon: 'They stretch their cord into a slingshot and shoot the steel ball between them. It comes back faster than they thought and ties them up.',
-  tool: 'Punch the snap hook under their chin while they are tied up: the ball rolls off and the cord slams them together the wrong way round.', helps: 'They turn their cord as a skipping rope, and for the first time they keep the same time, because a little one is jumping.', size: [3.4, 2.8, 7.9],
+  tool: 'Punch the snap hook under their chin while they are tied up: the ball rolls off and the cord slams them together the wrong way round.', helps: 'They turn their cord as a skipping rope, and for the first time they keep the same time, because a little one is jumping.', size: [3.4, 2.8, 16],
 };
 export const WIND = 3.3, SHOT = 2.1, TIED = 4.4, CLAP = [1.7, 1.3], GONE = 6.6;
 const act = (what, time) => [['act', time, { extra: { act: what } }]];

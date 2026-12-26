@@ -85,7 +85,8 @@ export function makeActing(me) {
 
   // ---- spent. His own recover, slowed down at its lowest point (p .16 to .235 of the old one), and from there lower still.
   const track = [[0, 0], [0.3, 0.158, 'lin'], [3.2, 0.235, 'lin'], [SPENT, 1, 'lin']], zero = new T.Matrix4().makeScale(0, 0, 0);
-  // A rack that is gone has no lamps.
+  // A rack that is gone has no lamps, and when he bursts all four go out.
+  for (const m of me.lamps.meshes) m.userData.stays = true;
   function dark() { for (let i = 0; i < 4; i++) if (J['rack' + N[i % 2]].userData.off) { me.lamps.power.setX(i, 0); for (const m of me.lamps.meshes) m.setMatrixAt(i, zero); } }
   function tired(rig) {
     const old = original(rig), H = old.handles; let sank = 9;
@@ -104,5 +105,5 @@ export function makeActing(me) {
   const EVENTS = { disarmed: [[0.01, () => { emit('sparks', { x: 2.0, y: 7.7, z: 0.4, n: 24, speed: 5 }); emit('clink', { x: 2.2, y: 7.7, z: 1.6, r: 1.1, dir: [0, 0, 1] }); }], [0.62, () => emit('puff', { x: 2.7, y: 0.05, z: 2.6, n: 5, r: 0.3 })], [FALL, () => land(1, 1.6)], [1.14, () => emit('puff', { x: -2.8, y: 0.05, z: 2.6, n: 5, r: 0.3 })], ...[[2.17, 0], [2.67, 2]].map(([c, i]) => [c, () => me.fx?.emit('sparks', { on: J['barrel' + i], x: 0, y: 0, z: 0.8, n: 6, speed: 2 })]), [SHOT, () => { me.fx?.emit('puff', { on: J.barrel0, x: 0, y: 0, z: MOUTH + 0.3, dir: [0, 0.2, 1], kind: 'steam', n: 10, r: 0.4, speed: 3 }); me.fx?.emit('sparks', { on: J.barrel0, x: 0, y: 0, z: MOUTH, dir: [0, 0.1, 1], n: 16, speed: 6 }); }], [DOWN, () => land(0, 1.6)]], surrender: [[0.42, () => emit('puff', { x: 0, y: 0.05, z: 0.6, n: 12, r: 0.45, speed: 2.6 })]] }, LAST = { disarmed: T_OFF, surrender: 4, helps: 4 };
   const acts = { disarmed, surrender, helps, leave: quiet, tick(dt, on, S) { const now = (S.p ?? 0) * LAST[on]; if (on !== what || now < last) last = -1; what = on; for (const [at, f] of EVENTS[on] ?? []) if (now >= at && last < at) f(); last = now; } };
   const all = extend(me, tired, acts, { loose: ['rackL', 'rackR'], after: () => me.lamps.place(J) });
-  return { ...all, pose(s) { all.pose(s); dark(); }, tick(dt, camera) { all.tick(dt, camera); dark(); } };
+  return { ...all, pose(s = {}) { all.pose(s.p > 1 ? { ...s, p: 1 } : s); dark(); }, tick(dt, camera) { all.tick(dt, camera); dark(); } };
 }

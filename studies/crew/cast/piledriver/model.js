@@ -29,12 +29,12 @@ function posts() {
 }
 
 export function makeModel() {
-  const W = { ground: [0, 0, 0], all: [0, 0, 0], base: [0, 0, 0], drum: DRUM, mast: MAST, railL: [RAIL, 1.25, Z], railR: [-RAIL, 1.25, Z], crown: [0, CROWN, Z], sheaveF: FRONT, sheaveB: BACK, gateL: [GATE[0], 1.4, GATE[2]], gateR: [-GATE[0], 1.4, GATE[2]], head: [0, REST, Z], ram: [0, REST, Z] }, nodes = [], parts = [], b = new Board();
+  const W = { ground: [0, 0, 0], all: [0, 0, 0], base: [0, 0, 0], drum: DRUM, mast: MAST, railL: [RAIL, 1.25, Z], railR: [-RAIL, 1.25, Z], crown: [0, CROWN, Z], sheaveF: FRONT, sheaveB: BACK, gateL: [GATE[0], 1.4, GATE[2]], gateR: [-GATE[0], 1.4, GATE[2]], head: [0, REST, Z], eye: [0, REST + TALL, Z], ram: [0, REST, Z] }, nodes = [], parts = [], b = new Board();
   const node = (name, parent, shade = name) => { const w = W[name], p = W[parent] ?? [0, 0, 0]; nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade }); };
   const add = (name, kind, label, o = {}) => { const p = b.take(name, kind, label, o); p.geometry.translate(...W[name].map((v) => -v)); parts.push(p); return p; };
   const own = (name, mesh, label, [x, y, z] = [0, 0, 0]) => { const w = W[name]; mesh.position.set(x - w[0], y - w[1], z - w[2]); mesh.name = label; parts.push({ node: name, mesh, name: label }); return mesh; };
   const local = (name, p) => p.map((v, i) => v - W[name][i]), hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) }));
-  node('ground'); node('all'); node('base', 'all'); node('drum', 'base'); node('mast', 'base'); node('railL', 'mast'); node('railR', 'mast'); node('crown', 'mast'); node('sheaveF', 'crown'); node('sheaveB', 'crown'); node('gateL', 'mast'); node('gateR', 'mast'); node('head', 'mast'); node('ram', 'head');
+  node('ground'); node('all'); node('base', 'all'); node('drum', 'base'); node('mast', 'base'); node('railL', 'mast'); node('railR', 'mast'); node('crown', 'mast'); node('sheaveF', 'crown'); node('sheaveB', 'crown'); node('gateL', 'mast'); node('gateR', 'mast'); node('head', 'mast'); node('ram', 'head'); node('eye', 'head', 'head');
 
   // ---- two blue treads with a gate between them: what he works on stands in the middle
   const treads = [-1, 1].map((s) => { const t = new Tread({ wheels: WHEELS.map((z) => [z, WHEEL.y, WHEEL.r - 0.08]), width: 1.04, link: 0.26, thick: 0.13, x: s * 2.16 }); own('base', t.mesh, 'tread'); return t; });
@@ -84,8 +84,8 @@ export function makeModel() {
   mount(1.48, 1.45, zf - 0.04, zf + 0.08, 'black', 'gasket', { bevel: 0.03 }); mount(1.4, 1.37, zf + 0.04, zf + 0.23, 'yellow', 'face plate', { bevel: 0.055, band: 0.09 });
   [[-1.12, 1.09], [1.12, 1.09], [-1.12, -1.09], [1.12, -1.09]].forEach(([x, y], i) => hw(screw, 'head', [x, y + y0 + 1.58, zf + 0.23], { r: 0.11, n: 14, spin: 0.8 + i * 1.3 }));
   const f = local('head', [0, y0 + 1.63, zf + 0.23]), face = makeFace('bomb', { node: 'head', size: 2.68, x: f[0], y: f[1], z: f[2] }); parts.push(...face.parts);
-  // The eye of the chain on his head, the collar of the ram under his chin with its pin.
-  const X = at(0, y0, Z); b.turned([[0.3, TALL + 0.06], [0.3, TALL + 0.16, 1], [0.24, TALL + 0.2, 1], [0.12, TALL + 0.2]], 18, { at: X }); b.plate([[-0.17, TALL + 0.1], [0.17, TALL + 0.1], ...circle(0.17, 12, 0, TALL + EYE).slice(0, 7)].map(([x, y]) => [x, y + y0]), Z - 0.06, Z + 0.06, { bevel: 0.02 }, [circle(0.075, 10, 0, y0 + TALL + EYE)]); b.turned([[0.4, -0.2], [0.66, -0.2, 1], [0.7, -0.16, 1], [0.7, 0.03, 1]], 28, { at: X }); add('head', 'brass', 'eye and collar', { axis: [[0, 0, 0], [0, 1, 0]] });
+  // The shackle of the chain on his head (his second tool: it breaks off), the collar of the ram under his chin with its pin.
+  const X = at(0, y0, Z); b.turned([[0.3, TALL + 0.06], [0.3, TALL + 0.16, 1], [0.24, TALL + 0.2, 1], [0.12, TALL + 0.2]], 18, { at: X }); b.plate([[-0.17, TALL + 0.1], [0.17, TALL + 0.1], ...circle(0.17, 12, 0, TALL + EYE).slice(0, 7)].map(([x, y]) => [x, y + y0]), Z - 0.06, Z + 0.06, { bevel: 0.02 }, [circle(0.075, 10, 0, y0 + TALL + EYE)]); add('eye', 'brass', 'shackle', { axis: [[0, 0, 0], [0, 1, 0]] }); b.turned([[0, TALL + 0.08], [0.2, TALL + 0.08], [0.21, TALL + 0.125, 1], [0.15, TALL + 0.135, 1], [0, TALL + 0.125]], 14, { at: X }); add('head', 'black', 'socket'); b.turned([[0.4, -0.2], [0.66, -0.2, 1], [0.7, -0.16, 1], [0.7, 0.03, 1]], 28, { at: X }); add('head', 'brass', 'collar', { axis: [[0, 0, 0], [0, 1, 0]] });
   for (const s of [-1, 1]) hw(rivet, 'head', [s * H, y0 + 1.25, Z], { out: [s, 0, 0], r: 0.13, n: 10, gap: false });
 
   // ---- the ram: a shaft that slides in his chin, a spring, a heavy foot; the red pin in front holds it
@@ -117,12 +117,12 @@ export function makeModel() {
     ...[-1, 1].flatMap((s) => [m('scrape', s > 0 ? 'railL' : 'railR', [s * 2.0, 2.6, Z + 0.38], [s * 2.0, 4.6, Z + 0.38], 0.05, 0.8), m('scuff', s > 0 ? 'railL' : 'railR', [s * 2.44, 4.4, Z], [s * 2.44, 5.4, Z], 0.12, 0.9)]),
     m('dent', 'gateL', [0.7, 2.87, GATE[2] + 0.08], null, 0.2, 0.9),
   ];
-  const wear = wearOf(nodes, parts.filter((p) => ['head', 'face plate', 'frame', 'gate', 'crown', 'crown cap'].includes(p.name)), { room: 96 - mine.length, amount: 0.5 });
-  calm(parts, ['blue', 'red'], 0.82); calm(parts, ['yellow'], 0.9);
+  const wear = wearOf(nodes, parts.filter((p) => ['head', 'face plate', 'frame', 'gate', 'crown', 'crown cap', 'rail', 'band'].includes(p.name)), { room: 96 - mine.length, amount: 0.5 });
+  calm(parts, ['blue', 'red'], 0.95); calm(parts, ['yellow'], 0.93);
   for (const p of parts) if (['chain', 'rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, treads, coil, chain, crater, stones, shock, fence,
     // The pin that holds the ram, and the eye of the chain: both stand open to the front and the sides whenever he is down.
-    mounts: [{ node: 'ram', at: [0, -0.26, 0.72], r: 0.42 }, { node: 'head', at: [0, TALL + EYE, 0], r: 0.4 }], core: { node: 'head', at: local('head', [0, y0 + 1.58, fz]), r: 1.4 },
+    mounts: [{ node: 'ram', at: [0, -0.26, 0.72], r: 0.42 }, { node: 'eye', at: [0, EYE, 0], r: 0.5 }], core: { node: 'head', at: local('head', [0, y0 + 1.58, fz]), r: 1.4 },
     marks: [...mine, ...wear], sockets: [
     { fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, TALL + 0.75, 0], r: 1.4, size: 0.34 } }, { fx: 'steam', node: 'drum', live: 'smoke', o: { at: [0, 0.4, 0], r: 0.2 } }, { fx: 'dash', node: 'head', live: 'dash', o: { r: 1.4, h: 1.3, at: [0, 1.58, 0] } },
   ] };

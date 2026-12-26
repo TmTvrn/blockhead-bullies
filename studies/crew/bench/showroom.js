@@ -132,15 +132,17 @@ async function start() {
   function light(w, h, x) { const r = max(2.4, w * 1.5, h * 0.95), k = (r / 3.4) * 0.9; if (abs(room.key.shadow.camera.right - r) > 0.05) room.span(r, 26 * k); room.follow(x, 0, 0, k); }
   // Whoever would leave the picture in his move gets a step back of the camera, and is slowly let in again. Measured by the outermost corners of each piece.
   const corners = new WeakMap(), WAYS = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1]].flatMap((w) => [w, w.map((x) => -x)]), c3 = new T.Vector3(); let beat = 0;
-  function outer(g) {
-    if (corners.has(g)) return corners.get(g); const P = g.attributes.position, best = WAYS.map(() => -1e9), at = WAYS.map(() => 0);
-    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (let j = 0; j < 14; j++) { const w = WAYS[j], d = x * w[0] + y * w[1] + z * w[2]; if (d > best[j]) { best[j] = d; at[j] = i; } } }
-    const l = [...new Set(at)]; corners.set(g, l); return l;
+  function outer(g) { // of a welded mesh: the outermost corners of every joint in it
+    if (corners.has(g)) return corners.get(g); const P = g.attributes.position, I = g.attributes.skinIndex, sets = new Map(); let best, at;
+    for (let i = 0; i < P.count; i++) { const n = I ? I.getX(i) : 0; if (!sets.has(n)) sets.set(n, { best: WAYS.map(() => -1e9), at: WAYS.map(() => 0) }); ({ best, at } = sets.get(n)); const x = P.getX(i), y = P.getY(i), z = P.getZ(i); for (let j = 0; j < 14; j++) { const w = WAYS[j], d = x * w[0] + y * w[1] + z * w[2]; if (d > best[j]) { best[j] = d; at[j] = i; } } }
+    const l = [...new Set([...sets.values()].flatMap((s) => s.at))]; corners.set(g, l); return l;
   }
+  // As in sheet.cjs: what a joint has shrunk away counts for nothing, wherever it is parked, and a corner of a welded mesh stands where its bones say, or not at all if its joint is hidden.
+  const tiny = (o) => o.matrixWorld.getMaxScaleOnAxis() < 0.01, shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   function follow(b) {
     if (!b?.player.name) { roam = 0; return; } if (calm || inRow || b.gone || aim.zoom < 0.98 || b.state.phase === 'die' || beat++ % 3) return;
     const d = view.far * view.zoom, side = (HALF * W * 0.94) / H, top = HALF * (1 - (frame.low - frame.top) / H); let need = 0; b.me.root.updateMatrixWorld();
-    b.me.root.traverseVisible((o) => { if (!o.isMesh || o.isInstancedMesh || o.layers.mask !== 1) return; for (const i of outer(o.geometry)) { c3.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse); need = max(need, d + c3.z + max(abs(c3.x) / side, c3.y / top)); } });
+    b.me.root.traverseVisible((o) => { if (!o.isMesh || o.isInstancedMesh || o.layers.mask !== 1 || !o.geometry.drawRange.count || (!o.isSkinnedMesh && tiny(o))) return; const own = o.isSkinnedMesh && o.geometry.attributes.skinIndex, off = own && o.skeleton.bones.map((j) => tiny(j) || !shown(j)); for (const i of outer(o.geometry)) { if (own && off[own.getX(i)]) continue; o.getVertexPosition(i, c3).applyMatrix4(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse); need = max(need, d + c3.z + max(abs(c3.x) / side, c3.y / top)); } });
     need = min(need, aim.far * (b.state.extra.act === 'disarmed' ? 1.25 : 1.6)); roam = max(need, roam + (need - roam) * 0.05); // back at once, closer again without haste
   }
   function settle() { view.far = aim.far; view.y = aim.y; view.zoom = aim.zoom; view.lift = aim.lift; }

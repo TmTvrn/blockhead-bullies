@@ -16,7 +16,7 @@ export const WAIST = 2.2, NECK = 0.62, PLATE = [0, 1.36, 1.25], HIP = [0.74, -0.
 export const BALL = [0.66, 0.78, 0.94], TURN = [0, 1, 2].map((i) => 0.62 + (i * 2 * PI) / 3); // radius of each ball; where its arm sits on the ring, from the front to his left
 export const CLASP = TURN[0] - PI / 3;
 const PR = (PITCH * PIN) / SUN, PC = PITCH + PR;
-export const WORN = { head: 0.84, belly: 0.82, ring: 0.8, arm: 0.76, boot: 0.8, 'face plate': 0.84, ball0: 0.6, ball1: 0.6, ball2: 0.6, cap: 0.76, hook: 0.7 };
+export const WORN = { head: 0.94, belly: 0.86, ring: 0.9, arm: 0.92, boot: 0.94, 'face plate': 0.95, ball0: 0.6, ball1: 0.6, ball2: 0.6, cap: 0.92, hook: 0.92 };
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(WORN), node = (name, parent, p, turn) => nodes.push({ name, parent, at: p, shade: name, ...(turn && { turn }) }), take = (n, kind, name, o) => parts.push(b.take(n, kind, name, o));
   node('all', undefined, [0, 0, 0]); node('body', 'all', [0, WAIST, 0]); node('head', 'body', [0, NECK, 0]); node('plate', 'head', PLATE);
