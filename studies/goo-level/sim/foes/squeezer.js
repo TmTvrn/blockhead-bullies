@@ -5,6 +5,8 @@
 //   the ratchet lock on his belly, while he is dizzy                     -> it flies off, he is disarmed                          'friend'
 //   his face, the same way, but it is high up: jump                      -> he bursts                                             'burst'
 // All three do the same to the press. Four fists each time, then he stamps: three openings.
+// As long as all three locks are shut the press gives him breath: his own spray only teaches him manners then, dizzy for 1.6 s, two fists. Who only
+// hammers at him gets clinks, laughter and the stamp; who opens one lock first has him properly.
 // Stage 2: he also stamps, a ring to jump over, if somebody stands right in front of him. Stage 3: before he sprays he jerks the shield `nudge`
 // one notch back. One punch puts it right again; whoever knows him leaves it one notch too far.
 // The surprise: the second time a shield looks him straight in the face he forgets to shoot. What a handsome fellow in there! (phase 'vain', wide open)
@@ -17,9 +19,11 @@ const { sin, cos, hypot, abs, min, max, PI } = Math, HALF = 0.95, Y = 1.05;
 export class Squeezer extends Bully {
   constructor(k, at, o) {
     const tired = () => !this.guard();
-    super(k, { kind: 'squeezer', body: 'squeezer', stand: 'walker', big: true, boss: true, patience: 4, hp: 9, r: 1.5, h: 3.9, aimY: 1.95, gawk: 3.4, sight: 12.8, weight: 30, fixed: true, pay: 14, size: 1.6, stays: true, mounts: { lock: { at: 0, wide: 4, low: 2.4, hp: 9, open: tired } } }, at, o);
-    this.stage = 0; this.count = 0; this.dazed = 0; this.vained = false; this.rung = 0; Object.assign(this.extra, { ray: { n: 0, p: Array.from({ length: 9 }, () => ({ x: 0, z: 0 })), end: '', lock: null }, aim: 0, beam: 0, way: 0, wave: false, stage: 0, act: 'pose', roll: 0 });
+    super(k, { kind: 'squeezer', body: 'squeezer', stand: 'walker', big: true, boss: true, hp: 11, r: 1.5, h: 3.9, aimY: 1.95, gawk: 3.4, sight: 12.8, weight: 30, fixed: true, pay: 14, size: 1.6, stays: true, mounts: { lock: { at: 0, wide: 4, low: 2.4, hp: 11, open: tired } } }, at, o);
+    this.stage = 0; this.count = 0; this.dazed = 0; this.vained = false; this.rung = this.pest = 0; Object.assign(this.extra, { ray: { n: 0, p: Array.from({ length: 9 }, () => ({ x: 0, z: 0 })), end: '', lock: null }, aim: 0, beam: 0, way: 0, wave: false, stage: 0, act: 'pose', roll: 0 });
   }
+  get patience() { return this.stage && this.phase !== 'vain' ? 4 : 2; }
+  set patience(_) {}
   get numb() { return true; }
   get feeling() { return false; }
   get here() { const h = this.L.s.hero, r = this.room; return h.y > r.y - 3 && h.y < r.y + 8 && h.x > r.x0 - 0.5 && h.x < r.x1 + 1 && h.z > r.z0 - 1 && h.z < r.z1 + 1; }
@@ -44,10 +48,11 @@ export class Squeezer extends Bully {
   on_notice() { if (this.p >= 1) this.go('rest', 0.3); }
   roll(to, v, dt) { const d = to - this.x, k = max(-v * dt, min(v * dt, d)); this.x += k; this.extra.roll += k; this.move = abs(k) > 0.01 ? 1 : 0; return abs(d) < 0.06; }
   on_idle(s, dt, h) {
-    this.taken = 0; this.turn(max(-0.35, min(0.35, this.toward(h))), 2, dt); if (!this.here) return; const near = this.gap(h) < 4.2 && this.stage > 0;
+    this.taken = 0; this.turn(max(-0.35, min(0.35, this.toward(h))), 2, dt); if (!this.here) return; const near = this.gap(h) < 4.2 && (this.stage > 0 || this.pest > 5);
     let lane = this.lanes[0]; for (const x of this.lanes) if (abs(x - h.x) < abs(lane - h.x)) lane = x; const there = this.roll(lane, 6.5 + this.stage, dt); if (!there || this.p < 1 || h.state === 'dead') return;
     this.lane = lane; if (near && this.count++ % 2 === 0) { this.tell(s, 0.95, 'stamp'); return; } this.nudged = false; this.trace(this.x, this.z + 1.3, 0, 1);
     if (this.extra.ray.end === 'boss' && this.dazed && !this.vained) { this.vained = true; this.mode = ''; this.taken = 0; this.go('vain', 3); this.L.emit('vain', { x: this.x, y: this.y + 3, z: this.z, foe: this }); return; }
+    if (!this.stage && this.pest > 8) this.shields[0].wob = 1; /* whoever only hammers sees one of them rattle: over here! */
     this.tell(s, [1.5, 1.6, 2.2][min(2, this.stage)], 'spray');
   }
   on_wind(s, dt) {
@@ -61,7 +66,7 @@ export class Squeezer extends Bully {
   on_strike(s, dt, h) {
     if (this.mode === 'stamp') { if (this.p >= 1) { s.wave(this.x, this.y, this.z, 11, 8, this); this.L.emit('stamp', { x: this.x, y: this.y, z: this.z, power: 2 }); this.go('recover', 1.3); } return; }
     const x = this.extra; x.beam = min(1, this.age / 0.12); const R = this.trace(this.x, this.z + 1.3, 0, 1); if (h.y < this.y + 1.45 && h.y > this.y - 0.6 && this.touches(h, 0.6)) s.blow({ x: this.x, z: this.z }, { push: 8, clap: false });
-    if (this.age > 0.16) { if (R.end === 'boss') { this.L.emit('squish', { x: this.x, y: this.y + 1.6, z: this.z + 1, power: 1.4 }); this.flash = 1; this.dazed++; this.taken = 0; this.rung = 0; this.go('stun', 3.4); s.emit({ type: 'stun', kind: this.kind, x: this.x, y: this.y + this.h, z: this.z }); return; }
+    if (this.age > 0.16) { if (R.end === 'boss') { this.L.emit('squish', { x: this.x, y: this.y + 1.6, z: this.z + 1, power: 1.4 }); this.flash = 1; this.dazed++; this.taken = 0; this.rung = 0; this.go('stun', this.stage ? 3.4 : 1.6); s.emit({ type: 'stun', kind: this.kind, x: this.x, y: this.y + this.h, z: this.z }); return; }
       if (R.lock && R.lock === this.locks[this.stage]) { this.on += dt; R.lock.heat = min(1, this.on / 0.3); if (this.on > 0.3) { this.pop(s, R.lock); return; } } else { this.on = 0; if (R.lock && !R.lock.done) R.lock.knock = 1; } }
     if (this.p >= 1) this.go('recover', [1.7, 1.5, 1.4][min(2, this.stage)]);
   }
@@ -71,7 +76,7 @@ export class Squeezer extends Bully {
   on_vain(s, dt) { this.turn(0, 4, dt); if (this.p >= 1) this.go('rest', 0.3); }
   guard() { return this.phase !== 'stun' && this.phase !== 'vain'; }
   // Who only punches gets laughed at, and then the answer.
-  onClink() { if (++this.rung >= 5 && this.phase === 'recover') { this.rung = 0; this.go('laugh', 1.4); this.L.s.emit({ type: 'laugh', kind: this.kind, x: this.x, y: this.y + 3, z: this.z }); } }
+  onClink() { this.pest++; if (++this.rung >= 5 && this.phase === 'recover') { this.rung = 0; this.go('laugh', 1.4); this.L.s.emit({ type: 'laugh', kind: this.kind, x: this.x, y: this.y + 3, z: this.z }); } }
   on_laugh() { if (this.p >= 1) this.go('rest', 0.1); }
   hit(s, b) { if (!this.awake && !this.dead && !this.over) { this.extra.act = ''; this.go('notice', 0.9); this.L.emit('wake', { x: this.x, y: this.y + 3, z: this.z, foe: this }); } return super.hit(s, b); }
   // Four at a time, then he has had enough and stamps the floor.

@@ -3,10 +3,10 @@
 //   a soaked sponge   swells him by a third. After the third one he knows what comes, and he is afraid: he shakes, he holds his breath, and
 //                     his seams go                                                                -> 'burst'
 //   a dry one         sticks in his throat: he coughs, and the amber pins of his jaw rattle, half out, at both sides. Two fists each and the jaw
-//                     falls off: nothing to suck with, he hides behind his fins                   -> 'friend'
+//                     falls off, one side for each dry sponge: nothing to suck with, he hides behind his fins                   -> 'friend'
 //   What he finds on the floor by himself is only a snack: it fills him for a moment. Only what Pip has had in his hands counts.
-// Tricks by stage: 0 sucks, mouth always open · 1 shuts his mouth in between, burps three blobs · 2 also jumps: a ring along the floor that
-// wrings every sponge lying about (hold on to yours).
+// Tricks by stage: 0 sucks, mouth always open · from 1 on he shuts his mouth in between, burps three blobs, and jumps: a ring along the floor
+// that wrings every sponge lying about, and the one in your hands too unless you jump with it.
 // The surprise: with the second sponge he swallows his own lamp. It is pitch dark, and the monster of the pit is afraid of the dark. He whimpers until
 // the lamp comes up again (phase 'dark', 3.4 s, mouth wide open).
 //   guzzler(k, at, { pit: { x, z, r, y }, blocks: () => [block] })     block: see parts/drain.js
@@ -17,7 +17,7 @@ const { sin, cos, hypot, min, max, PI, exp, abs } = Math;
 const SUCK = 2.9, DARK = 3.4, FEAR = 3, REACH = 17;
 export class Guzzler extends Bully {
   constructor(k, at, o) {
-    const pin = (a) => ({ at: a, wide: 1.0, hp: 2, open: () => this.phase === 'stun' });
+    const pin = (a) => ({ at: a, wide: 1.0, hp: 3, open: () => this.phase === 'stun' });
     super(k, { kind: 'guzzler', body: 'guzzler', stand: 'bomb', big: true, boss: true, patience: 99, hp: 9, r: 2.1, h: 3.3, aimY: 1.75, sight: 9.5, weight: 40, fixed: true, pay: 12, size: 1.7, gawk: 3.6, stays: true, mounts: { right: pin(-PI / 2 + 0.25), left: pin(PI / 2 - 0.25) } }, at, o);
     this.stage = 0; this.turn_ = 0; this.fed = 0; this.snack = 0; this.tickled = -9; this.laughed = -1; this.boo = false; Object.assign(this.extra, { full: 0, open: 0.15, suck: 0, jaw: true, stage: 0, asleep: true, lamp: { x: at[0], y: at[1] + 2.2, z: at[2] + 4, on: 1, vx: 0, vz: 0 }, blobs: [0, 1, 2].map(() => ({ from: { x: 0, y: 0, z: 0 }, to: { x: 0, y: 0, z: 0 }, t: 9, time: 1 })) });
   }
@@ -28,7 +28,7 @@ export class Guzzler extends Bully {
   // Open enough for something to fly in?
   get gapes() { return this.phase === 'dark' || this.stage === 0 ? this.phase !== 'ouch' && this.phase !== 'stun' : this.phase === 'recover' || (this.mode === 'suck' && (this.phase === 'wind' || this.phase === 'strike')); }
   tick(s, dt) {
-    const x = this.extra, l = x.lamp, home = 1.9 + (x.asleep ? 1.6 : 0); x.stage = this.stage; this.snack = max(0, this.snack - dt * 0.12); const fear = this.phase === 'swell' ? 0.25 + 0.45 * this.p * this.p + 0.04 * sin(this.age * 40) * this.p : 0; x.full += (this.fed / 3 + this.snack + fear - x.full) * min(1, dt * (fear ? 6 : 3));
+    this.beat = dt; const x = this.extra, l = x.lamp, home = 1.9 + (x.asleep ? 1.6 : 0); x.stage = this.stage; this.snack = max(0, this.snack - dt * 0.12); const fear = this.phase === 'swell' ? 0.25 + 0.45 * this.p * this.p + 0.04 * sin(this.age * 40) * this.p : 0; x.full += (this.fed / 3 + this.snack + fear - x.full) * min(1, dt * (fear ? 6 : 3));
     if (!this.dead) { // the lamp hangs from its rod and swings; asleep it sways low over the floor in front of him
       const t = this.L.time, tx = this.x + sin(this.yaw) * home + sin(t * 1.1) * (x.asleep ? 1.3 : 0.35), tz = this.z + cos(this.yaw) * home + cos(t * 0.8) * 0.35, ty = this.y + (x.asleep ? 1.5 + 0.12 * sin(t * 2.2) : 3.6 + x.full * 0.8 + (this.phase === 'wind' ? 0.4 * this.p : 0)); l.vx += ((tx - l.x) * 30 - l.vx * 4) * dt; l.vz += ((tz - l.z) * 30 - l.vz * 4) * dt; l.x += l.vx * dt; l.z += l.vz * dt; l.y += (ty - l.y) * (1 - exp(-3.5 * dt)); l.on = this.phase === 'dark' ? (this.age < DARK - 0.5 ? max(0, 1 - this.age * 5) : (this.age * 9) % 1 > 0.5 ? 0.9 : 0.1) : this.over ? 0.75 : this.phase === 'stun' ? 0.35 + 0.3 * sin(t * 30) : 1;
     }
@@ -36,7 +36,7 @@ export class Guzzler extends Bully {
     super.tick(s, dt); const wide = this.over ? 0.2 : this.phase === 'strike' && this.mode === 'suck' ? 1 : this.phase === 'wind' && this.mode === 'suck' ? 0.3 + 0.7 * this.p : this.phase === 'stun' ? 0.75 : this.gapes ? 0.5 : 0.08; x.open += (wide - x.open) * min(1, dt * 9); if (this.phase !== 'strike') x.suck = max(0, x.suck - dt * 3);
   }
   sense(s) {
-    if (this.awake) return true; if (this.phase !== 'idle') this.go('idle', 1); if ((this.zzz = (this.zzz ?? 0) - 1 / 120) < 0) { this.zzz = 3.1; if (this.inPit) this.L.emit('snore', { x: this.x, y: this.y + 2, z: this.z }); }
+    if (this.awake) return true; if (this.phase !== 'idle') this.go('idle', 1); if ((this.zzz = (this.zzz ?? 0) - this.beat) < 0) { this.zzz = 3.1; if (this.inPit) this.L.emit('snore', { x: this.x, y: this.y + 2, z: this.z }); }
     const h = s.hero; if (this.inPit && h.state === 'ground' && this.gap(h) < this.sight) this.wake(s); return false;
   }
   wake(s) { if (this.awake) return; this.awake = true; this.extra.asleep = false; this.go('notice', 1.3); this.L.emit('wake', { x: this.x, y: this.y + 3, z: this.z, foe: this }); s.emit({ type: 'notice', kind: this.kind, x: this.x, y: this.y + this.h, z: this.z, power: 2 }); }
@@ -44,7 +44,7 @@ export class Guzzler extends Bully {
   on_notice() { if (this.p >= 1) { this.next = 0; this.go('rest', 0.5); } }
   on_idle(s, dt, h) {
     if (!this.inPit) { this.go('idle', 0.6); return; } this.turn(max(-0.55, min(0.55, this.toward(h))), 1.6, dt); if (this.p < 1 || s.hero.state === 'dead') return;
-    const plan = [['suck'], ['suck', 'burp'], ['flop', 'suck', 'burp', 'suck']][min(2, this.stage)], what = plan[this.turn_++ % plan.length];
+    const plan = [['suck'], ['flop', 'burp', 'suck'], ['flop', 'suck', 'flop', 'burp']][min(2, this.stage)], what = plan[this.turn_++ % plan.length];
     this.tell(s, { suck: 1.1, burp: 1.0, flop: 1.0 }[what], what); if (what === 'burp') this.extra.blobs.forEach((b, i) => { b.t = 9; b.slot = i - 1; });
   }
   on_wind(s, dt, h) {
@@ -63,7 +63,7 @@ export class Guzzler extends Bully {
       if (this.p >= 1) this.go('recover', 1.5); return;
     }
     if (this.mode === 'flop') {
-      const u = this.p; this.y = this.home.y + 2.4 * 4 * u * (1 - u); if (u < 1) return; this.y = this.home.y; this.L.emit('flop', { x: this.x, y: this.y, z: this.z, power: 2 }); s.wave(this.x, this.y, this.z, 20, 8.5, this); for (const b of this.blocks()) if (b.mode === 'loose') b.shake?.(hypot(b.x - this.x, b.z - this.z) / 8.5);
+      const u = this.p; this.y = this.home.y + 2.4 * 4 * u * (1 - u); if (u < 1) return; this.y = this.home.y; this.L.emit('flop', { x: this.x, y: this.y, z: this.z, power: 2 }); s.wave(this.x, this.y, this.z, 20, 8.5, this); for (const b of this.blocks()) if (b.mode === 'loose' || b.mode === 'held') b.shake?.(hypot(b.x - this.x, b.z - this.z) / 8.5);
     }
     if (this.p >= 1) this.go('recover', this.mode === 'flop' ? 1.9 : 1.2);
   }
@@ -80,7 +80,7 @@ export class Guzzler extends Bully {
     if (this.phase === 'ouch' || this.phase === 'stun' || this.phase === 'swell' || this.doomed) return;
     if (this.phase === 'dark' && b.w <= 0.6) return void (b.mode = 'loose'); b.mode = 'eaten'; b.gone = 0; const m = this.mouth;
     if (b.w > 0.6 && !b.mine) { this.snack = 0.22; this.flash = 0.6; this.go('recover', 1.5); this.L.emit('gulp', { ...m, n: 0, snack: true }); return; }
-    b.mine = false; if (b.w > 0.6) { this.fed++; this.stage = this.fed; this.extra.dents = this.fed / 3; this.flash = 1; b.mode = 'eaten'; this.mode = 'gulp'; this.go('ouch', 1.2); s.freeze = max(s.freeze, 0.08); this.L.emit('gulp', { ...m, n: this.fed }); }
+    b.mine = false; if (b.w > 0.6) { this.fed++; this.stage = max(this.stage, this.fed); this.turn_ = 0; this.extra.dents = this.fed / 3; this.flash = 1; b.mode = 'eaten'; this.mode = 'gulp'; this.go('ouch', 1.2); s.freeze = max(s.freeze, 0.08); this.L.emit('gulp', { ...m, n: this.fed }); }
     else { b.mode = 'throat'; this.throat = b; this.mode = 'cough'; this.go('stun', 4.5); this.L.emit('cough', { ...m }); }
   }
   hit(s, b) {
@@ -92,7 +92,9 @@ export class Guzzler extends Bully {
     this.flash = 0.35; this.L.emit('boing', { x: b.x, y: b.y, z: b.z, power: 0.4, tickle: true }); s.freeze = max(s.freeze, 0.02); if (this.phase !== 'idle' && this.phase !== 'rest') return 'hit';
     if (this.laughed !== this.stage) { this.laughed = this.stage; this.tickled = this.L.time; this.go('laugh', 1.1); s.emit({ type: 'laugh', kind: this.kind, x: this.x, y: this.y + 3, z: this.z }); } else if (this.L.time - this.tickled > 0.5) { this.tickled = this.L.time; this.tell(s, 0.7, 'suck'); } return 'hit';
   }
-  onHalf() { this.time += 0.8; return 'stay'; } // one side hangs, he goes on coughing
+  // One pin gone: half his jaw hangs, and the shock blows the sponge out. The other side needs a second one, and from now on
+  // he jumps and burps as after a meal.
+  onHalf() { this.stage = max(1, this.stage); this.turn_ = 0; this.time = this.age + 0.7; return 'stay'; }
   flinch() {} stun() {}
   onOver(s, how) { this.L.flags.guzzler = how; this.extra.jaw = how !== 'friend'; this.throat && (this.throat.mode = 'loose'); this.throat = null; this.mode = ''; this.L.emit('guzzler', { how, x: this.x, y: this.y + 1, z: this.z }); }
   marks(m) {
