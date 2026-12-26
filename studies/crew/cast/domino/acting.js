@@ -6,7 +6,8 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { FOOT, FORE, PLATE, SHOULDER, SLOT, TILES, UPPER } from './model.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, spring, run, reach, stand, pieces, inAll, putInAll } from './tools.js';
+import { V, mix, reach, stand, pieces, inAll, putInAll } from '../../kit/acting/pieces.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 import { AJAR, CROOKED, STANDS, change as moment, changing, door, helping, tips } from './helps.js';
 import { LONG, ON } from '../../kit/change.js';
 const { floor, hypot, asin } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.1) => ease((s - t) / d), out = (x) => 1 - (1 - clamp01(x)) ** 3;

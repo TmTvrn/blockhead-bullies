@@ -6,7 +6,7 @@ import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, sponge } from '../../kit/stuff.js';
-import { V, boot } from './tools.js';
+import { V, boot } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 import { loose, facing, strap, stump } from '../../kit/broken.js';
 const { PI, cos, sin } = Math;

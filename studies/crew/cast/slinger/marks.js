@@ -1,13 +1,12 @@
 // His history: a man who stands behind his own catapult.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 // The arm slams against the frame at every shot, the bowl digs in the tray, and the tray is dragged through every door. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   tray: (x, y, z) => (z < -1.6 ? 1.12 : 0.98), 'tray lip': 1.12, 'tray lugs': 0.98, 'A-frame': (x, y) => (y > 2.3 ? 1.12 : 0.94), box: (x, y, z) => (y > 0.8 ? 1.06 : z > 1 ? 0.95 : 0.87), bowl: (x, y) => (y > 0.1 ? 1.12 : 0.9),
   'arm hub': 1.02, lattice: 0.98, 'tip collar': 0.94, 'gear case': 0.84, 'key gear': 0.94, 'key plate': 0.84, drum: 0.9, foot: (x, y, z) => (z > 0.3 ? 1.0 : 0.84), shin: 0.86, thigh: 0.8, 'face plate': 0.9,
 };
-export function rub(parts) {
-  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node))); }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts) {
   const m = (kind, node, ...a) => mark(kind, nodes, node, ...a), l = [
     // A scratch and a chipped rim.

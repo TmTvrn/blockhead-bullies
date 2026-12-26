@@ -9,7 +9,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, glass, rubber, sponge, tire } from '../../kit/stuff.js';
-import { V } from './tools.js';
+import { V } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 import { loose, facing, stump, torn } from '../../kit/broken.js';
 const { sin, cos, PI, max } = Math;

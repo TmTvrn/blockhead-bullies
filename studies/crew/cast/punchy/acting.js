@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { STAND, HALF, HIP, ANKLE, ROD, SHOULDER, RAIL, CELLS, BAR, BALL, SHUT, OPEN, PLATE, LOW } from './model.js';
 import { weld } from '../../kit/weld.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { exp, floor, round, hypot, atan2, asin, acos } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 const UPTO = 1.75, LONG = BAR * CELLS, SHORTEST = RAIL + BALL + LONG * cos(SHUT), LONGEST = RAIL + BALL + LONG * cos(OPEN), REST = [3.3, LOW, 0.7], FLAT = PI / 2;
 export const CARD = { name: 'Punchy', line: 'A very small bully with one very big idea.', weapon: 'Shoots his giant fist out on a scissor lattice; it is heavier than he is and takes him along', tool: 'Sidestep and he flies past. Hit the steel latch at his shoulder: the lattice jams, he reels it in with his feet and the arm comes off', helps: 'His arm becomes a lift that carries the little ones up to high ledges', size: [1.75, 1.95, 12] };
@@ -23,13 +24,8 @@ export const REEL = {
 const CYCLE = 0.95, STANDS = 0.56, WALK = 1.15 * U, BURST = 0.72, DIE = 3.1;
 // Two clips run by the clock of an older, tighter version; these say which old moment (0..1) belongs to which second. FIRE holds the picture "the fist is gone", TOW walks home faster and tugs twice.
 const FIRE = [[0, 0], [0.13, 0.124], [0.33, 0.165], [1.22, 1]], TOW = [[0, 0], [0.7, 0.24], [1.2, 0.5], [1.88, 0.67], [2.7, 1]], clockOf = (l, x, i = 0, o = 1) => { let k = 1; while (k < l.length - 1 && x > l[k][i]) k++; const a = l[k - 1], b = l[k]; return a[o] + ((b[o] - a[o]) * (x - a[i])) / (b[i] - a[i]); };
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
-}
+
+
 const HULL = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [[i * 1.6, j * 0.78, 1], [i * 1.18, j * 1.22, 1], [i * 1.4, j * 0.7, 1.13]].flatMap(([x, y, z]) => [V(x, y, 0.82 * z), V(x, y, -0.82 * z)]))).concat([-1, 1].flatMap((i) => [V(i * 0.95, -0.9, 1.25), V(i * 0.95, 0.95, 1.25), V(i * 1.0, -0.85, -1.1), V(i * 1.0, 0.85, -1.1), V(i * 0.6, 1.5, -0.1)]), [-0.8, 0.8].flatMap((y) => [V(2.85, y, -0.85), V(2.85, y, -0.2)]), [-1, 1].flatMap((i) => [0, 1, 2, 3, 4, 5].map((k) => V(i * HIP[0] + 0.42 * cos((k * PI) / 3), -1.33, 0.42 * sin((k * PI) / 3)))));
 const SOLE = [[-0.45, -0.74], [0.45, -0.74], [0.66, -0.5], [-0.66, -0.5], [0.66, 0.46], [-0.66, 0.46], [0.33, 1.08], [-0.33, 1.08]].map(([x, z]) => V(x, 0, z));
 

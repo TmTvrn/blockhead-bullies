@@ -8,7 +8,8 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, spring, run, keys, ring, leg, world, burst, rehang } from './limbs.js';
+import { V, mix, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
+import { springOf as spring, settle as run } from '../../kit/springs.js';
 import { MID, HIPS, THIGH, SHIN, ANKLE, FEET, SLEW, PIVOT, JIB, WHEEL, WIRE, LUFF, SIDE, RAM, LUG, DRUM, HANG, EYE, DEEP, TUB } from './model.js';
 const { exp, floor, hypot, atan2, sqrt } = Math, NONE = Object.freeze({}), TAU = 2 * PI, N = [0, 1, 2];
 export const CARD = {

@@ -8,8 +8,8 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge, goo, steelSkin, rope, Tube } from '../../kit/stuff.js';
-import { Winch } from './limbs.js';
-import { soak, splash, block, run, join } from './slime.js';
+import { Winch } from '../../kit/acting/limbs.js';
+import { soak, splash, block, run, join } from '../../kit/acting/drips.js';
 import { marks, rub } from './marks.js';
 const { PI, cos, sin } = Math, both = [-1, 1];
 // Places in his own space, standing at rest.

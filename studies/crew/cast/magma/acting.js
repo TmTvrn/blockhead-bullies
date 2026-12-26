@@ -6,7 +6,8 @@ import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { course, makeLoose, rev, run, spring } from './loose.js';
+import { course, makeLoose, rev } from '../../kit/acting/loose.js';
+import { run, springOf as spring } from '../../kit/springs.js';
 import { ANKLE, HINGE, HIP, KICK, MID, MOUTH, PIN, REST, SHIN, SHOULDER, STOUT, THIGH, slider } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math, TAU = 2 * PI, U = 1 / SCALE, RAD = PI / 180, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;

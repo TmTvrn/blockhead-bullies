@@ -7,7 +7,8 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { spring, run, place, where, toss, Drops, Floor } from './moves.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { place, where, toss, Drops, Floor } from '../../kit/acting/floor.js';
 import { LOW, HIGH, TALL, Z, RAM, WHEEL, MAST, DRUM, REEL_R, FRONT, BACK, SHEAVE, EYE, LINK, POST, CROWN, FOOT } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, sqrt, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));

@@ -1,13 +1,12 @@
 // Their history: mostly each other.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 // Seam against seam, and the ball comes down on the inner shoulders. Outside they are nearly new. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   'half block': (x, y, z, n) => ((n === 'halfL' ? -x : x) > 0.4 ? 1.12 : y > 1.1 || y < -1.1 ? 0.96 : 0.86), 'half plate': 0.9, knee: 1.04,
   boot: (x, y, z) => (z > 0.5 ? 1.0 : 0.82), shin: 0.84, thigh: 0.8, gate: 0.9,
 };
-export function rub(parts) {
-  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node))); }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts) {
   const m = (kind, node, ...a) => mark(kind, nodes, node, ...a), l = [
     // The seam has been slammed ten thousand times.

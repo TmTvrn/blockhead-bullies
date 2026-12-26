@@ -6,7 +6,7 @@ import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, sponge } from '../../kit/stuff.js';
-import { V, boot } from './tools.js';
+import { V, boot } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 const { PI, sqrt } = Math;
 // H: the hinges lie that far above and below the middle of the cube. All joints lie on one circle; FACE and APO are how far his side and the plates are from its middle.

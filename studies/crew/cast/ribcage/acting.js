@@ -7,6 +7,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, BARS, BOLT, CELL, FOOT, HIP, NECK, POST, STAND } from './model.js';
+import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Lonely Warden', line: 'A cage that hates being alone, and has never caught anybody.', weapon: 'Opens his six bars, jumps, and shuts them round you one after the other. Then he looks: empty.', tool: 'The brass knob on top of each gate post: pull the pin and three bars fall. Reach it from the side when the gates stand open, or while he has locked himself in.', helps: 'Keeps one gate open as a ladder, and the little ones climb over him all day.', size: [1.75, 2.75, 9.5] };
 const TIME = { notice: 0.8, wind: 1.4, strike: 3.4, recover: 2.8, keys: 4.6, disarmed: 6.6, surrender: 4.8, helps: 4.8, die: 3.4, stun: 2.4, laugh: 2, panic: 2.0, gasp: 0.9, ouch: 0.6 };
@@ -16,8 +17,8 @@ export const REEL = {
   'Laugh': [['laugh', TIME.laugh]], 'Gasp': [['gasp', TIME.gasp]], 'Panic': [['panic', TIME.panic]], 'Punched': [['ouch', TIME.ouch, { hit: 1 }]], 'Dizzy': [['stun', TIME.stun, { hit: 1 }]],
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
 };
-const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+
+
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)), fall = (u, T0) => (u <= 0 ? 0 : u >= T0 ? 1 : (u / T0) ** 2);
 const G = 23, WIDE = 1.75, HALF = 0.85, SIX = ['L0', 'L1', 'L2', 'R0', 'R1', 'R2']; export const pace = 2.2; // units a second. Bars: 0 shut, HALF at rest, WIDE open (radians)
 

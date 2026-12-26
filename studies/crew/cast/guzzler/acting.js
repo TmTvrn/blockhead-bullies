@@ -6,7 +6,8 @@ import { PI, sin, cos, max, min, abs, beat, pulse, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { ARM, C, CORNERS, FIN, SHOULDER, STUB, TIP, TIPS } from './model.js';
-import { V, mix, spring, run, reach, stand, flight, slide, inAll, putInAll, pieces } from './tools.js';
+import { V, mix, reach, stand, flight, slide, inAll, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, PI: pi } = Math, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
 const BELLYUP = 1.0; // how long the empty glutton lies on his back

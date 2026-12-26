@@ -9,7 +9,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { calm } from './moves.js';
+import { calm } from '../../kit/acting/floor.js';
 import { Tread, Coil } from '../../kit/stuff.js';
 import { stump, chainLink } from '../../kit/broken.js';
 const { PI, sin, cos } = Math, SIDE = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in [z, y], standing along x

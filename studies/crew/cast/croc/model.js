@@ -9,7 +9,7 @@ import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { calm } from './moves.js';
+import { calm } from '../../kit/acting/floor.js';
 const { PI } = Math;
 export const BODY = [0, 1.6, 0], UPPER = [0, 1.55, 1.52], LOWER = [0, 0.88, 0.95], LONG = 3.05, HOLD = [1.46, 0.92, 1.95], CYL = [1.58, 2.55, 0.25], ROOT = [0, 1.75, -1.42], LINK = 1.38, PADDLE = 0.82, LEGS = [['FL', 1, 0.62], ['FR', -1, 0.62], ['BL', 1, -0.78], ['BR', -1, -0.78]], HIPX = 1.42, HIPY = 1.12, FOOTX = 1.92, ANKLE = 0.42;
 export const TEETH = [[1.12, 1.55, 0], [1.12, 2.3, 0], [1.12, 3.05, 0], [0.45, 3.72, 1], [-0.45, 3.72, 1], [-1.12, 3.05, 0], [-1.12, 2.3, 0], [-1.12, 1.55, 0]], TOP = 1.14;

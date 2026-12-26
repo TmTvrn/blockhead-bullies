@@ -6,7 +6,8 @@ import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { V, mix, spring, run, keys, ring, leg, world, burst, rehang } from './limbs.js';
+import { V, mix, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
+import { springOf as spring, settle as run } from '../../kit/springs.js';
 import { MID, HIP, THIGH, SHIN, ANKLE, STAND, PIVOT, TIP, SEAT, HOOK, LOAD, GEARS, TRAY, KEY, CUBE } from './model.js';
 import { weld } from '../../kit/weld.js';
 import { shiver } from '../../kit/first.js';

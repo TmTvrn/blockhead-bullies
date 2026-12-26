@@ -7,6 +7,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { DOWN, FLOOR, LEAN, PIN, PLANK, RAM, SHUT, TRACK } from './model.js';
+import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Sir Bridge', line: 'A doorman without a door who is very strict about who may pass.', weapon: 'Shoulders his two planks, and slams them down where you stand, left, right.', tool: 'A slammed plank stays on the floor for a moment: knock the pin with the brass ring out of its hinge, from the side.', helps: 'Lays his planks down as a ramp and nods the little carts through.', size: [2.45, 3.7, 11.5] };
 const TIME = { notice: 0.8, wind: 1.3, strike: 2.8, recover: 2.8, clap: 4.4, disarmed: 6.4, surrender: 4.6, helps: 4.4, die: 3.2, stun: 2.4, laugh: 2, panic: 1.8, gasp: 0.9, ouch: 0.6 };
@@ -16,8 +17,8 @@ export const REEL = {
   'Laugh': [['laugh', TIME.laugh]], 'Gasp': [['gasp', TIME.gasp]], 'Panic': [['panic', TIME.panic]], 'Punched': [['ouch', TIME.ouch, { hit: 1 }]], 'Dizzy': [['stun', TIME.stun, { hit: 1 }]],
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
 };
-const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+
+
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // rings out after a blow, u in seconds
 // Falls like a plank: slow at first, then all at once, and two small jumps. 0..1, u in seconds, T = until it lands.
 const drop = (u, T0 = 0.2, hop = 0.045) => (u <= 0 ? 0 : u < T0 ? (u / T0) ** 2.4 : 1 - hop * abs(sin((u - T0) * 17)) * exp(-7 * (u - T0)));

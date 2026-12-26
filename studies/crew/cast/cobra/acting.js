@@ -9,6 +9,7 @@ import { clock } from '../../kit/stuff.js';
 import { ARM, BALL, FANG, HEAD, LONG, N, PAD, PIN, R, STALK, TIP } from './model.js';
 import { coil, frames, hold, pace, stair, wind, S, STAIR } from './spine.js';
 import { weld } from '../../kit/weld.js';
+import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, UP = V(0, 1, 0);
 export const CARD = { name: 'Count Cobra', line: 'An elegant hypnotist who takes himself very seriously and is his own best customer.', weapon: 'His hood frames wring two sponges; the slime shoots out of his fangs in two arcs.', tool: 'Knock off the brass cups of his fangs when they swing forward to spit. Without them he wrings his sponges dry for one drip.', helps: 'Lies down as a spiral stair and slide for everybody small.', pace: 1.45, size: [1.95, 3.25, 11.5] };
 const TIME = { notice: 0.6, wind: 1.9, strike: 1.5, recover: 3.3, gaze: 7, disarmed: 5.6, surrender: 4.4, helps: 4.2, waves: 4, die: 3, stun: 2.4, laugh: 1.9, panic: 1.8, gasp: 0.8, ouch: 0.6 };
@@ -18,8 +19,8 @@ export const REEL = {
   'Laugh': [['laugh', TIME.laugh]], 'Gasp': [['gasp', TIME.gasp]], 'Panic': [['panic', TIME.panic]], 'Punched': [['ouch', TIME.ouch, { hit: 1 }]], 'Dizzy': [['stun', TIME.stun, { hit: 1 }]],
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Waves': act('waves'), 'Knocked out': [['die', TIME.die]],
 };
-const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+
+
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // rings out after a blow, u in seconds
 const G = 23, FLIGHT = 0.52, AIM = 6.45; // slime: pull of the earth, seconds in the air, where it lands
 

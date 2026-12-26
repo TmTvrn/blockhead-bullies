@@ -8,7 +8,8 @@ import { PI, sin, cos, max, min, abs, beat, pulse, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { spring, run, reach, place, where, toss, Drops, Floor } from './moves.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { reach, place, where, toss, Drops, Floor } from '../../kit/acting/floor.js';
 import { TRAY, MID, SPONGE, STROKE, HINGE, PLATEN, UPPER, FORE, LEVER, ARM, NOZZLE, TURN, CYL, WHEEL, TANK, LOCK } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
@@ -30,7 +31,7 @@ const SINK = 0.075; // the lugs of the treads end that high over y = 0 in the mo
 export function makeActing(me) {
   weld(me);
   const floorOf = new Floor(me);
-  const J = me.joints, live = (me.live = { steam: 0, sizzle: 0, dizzy: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, drops = new Drops(me.drops, 6);
+  const J = me.joints, live = (me.live = { steam: 0, sizzle: 0, dizzy: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, drops = new Drops(me.drops, 6, 0.25);
   const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, rx: 0, ry: 0, rz: 0, jaw: 0, ext: 0, lever: 0, tooth: 0, lockShake: 0, level: 0.03, flow: 0, spout: 0, bubble: 0, by: 0, wave: -1, steam: 0, shake: 0, jig: 0, puff0: 0.5, puff1: 0.5, valve: 0,
     // Hands: how far out, how high, how far to the front; the elbow's way; how the fist is turned. 0 = right, 1 = left (at the lever).
     x0: 2.72, y0: 1.72, z0: 0.35, ox0: 1.4, oy0: 0.5, oz0: -1, a0: 0, b0: 0, c0: 0, x1: 2.72, y1: 1.72, z1: 0.35, ox1: 1.4, oy1: 0.5, oz1: -1, a1: 0, b1: 0, c1: 0, grip: 0,

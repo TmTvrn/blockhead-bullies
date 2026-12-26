@@ -8,7 +8,8 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, FEET, HIP, NUTS, SHIN, SLABS, THIGH, TIP, TREE, WAIST } from './model.js';
-import { V, mix, spring, run, reach, stand, putInAll, pieces } from './tools.js';
+import { V, mix, reach, stand, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, hypot } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.1) => ease((s - t) / d);
 const STEP = 0.13, SPEED = 1.5, DOWN = -7.3, HALF = 1.45;
 

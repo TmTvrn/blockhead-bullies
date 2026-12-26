@@ -7,6 +7,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, BALL, CHAIN, FOOT, HIP, HOOK, LINK, LINKS, RING, STAND, STUDS, TAUT } from './model.js';
+import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Swing Shift', line: 'A small pilot whose job is much too big, and he would never say so.', weapon: 'Lifts a ball he can hardly carry and swings it at you, until the ball swings him.', tool: 'The swing always ends with him on his back over his own ball: knock the cross pin out of the shackle under his belly.', helps: 'Flies little ones across a gap in a basket and looks down every second.', size: [1.7, 3.75, 11.5] };
 const TIME = { notice: 0.8, wind: 1.9, strike: 3.7, recover: 3.0, whirl: 5.2, disarmed: 6.4, surrender: 4.8, helps: 4.4, die: 3.4, stun: 2.4, laugh: 2, panic: 2.4, gasp: 1.0, ouch: 0.6 };
@@ -16,8 +17,8 @@ export const REEL = {
   'Laugh': [['laugh', TIME.laugh]], 'Gasp': [['gasp', TIME.gasp]], 'Panic': [['panic', TIME.panic]], 'Punched': [['ouch', TIME.ouch, { hit: 1 }]], 'Dizzy': [['stun', TIME.stun, { hit: 1 }]],
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
 };
-const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+
+
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)), fall = (u, T0) => (u <= 0 ? 0 : u >= T0 ? 1 : (u / T0) ** 2);
 const G = 23, REST = [-2.5, 0, 1.5], LIFT = 1; export const pace = 1.9; // units a second
 // Through these points, smoothly: keys [[time, x, y, z], ...]

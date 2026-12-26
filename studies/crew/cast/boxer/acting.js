@@ -8,6 +8,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { FLOOR, PAD, SEAT, REST, COIL, SHOULDER, UPPER, FORE, FIST, WHEEL, PLATE } from './model.js';
 import { weld } from '../../kit/weld.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { exp, floor, round, hypot, atan2, acos, sqrt } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Champ', line: 'A washed-up champion on a spring who still boxes for a crowd that went home.', weapon: 'Winds himself down with his own handwheel, then lets go into a one-two', tool: 'Dodge: the whip-round makes him punch himself and bow. Hit the big nut and the handwheel spins off; his coil goes slack', helps: 'Spars with the little ones: holds up his gloves as pads, and falls over on purpose', size: [1.7, 3.5, 11] };
 const act = (what, time, o) => [['act', time, { ...o, extra: { act: what } }]];
@@ -20,13 +21,8 @@ export const REEL = {
   'Disarmed': [...act('disarmed', 4.6), ...act('surrender', 4)], 'Surrender': act('surrender', 4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.6]],
 };
 const HOP = 0.62, STAND = 0.5, WALK = 1.25 * U, LOW = 1.2, TURN = 0.485, REACH = UPPER + FORE - 0.02, SLACK = 1.7, BURST = 0.655;
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
-}
+
+
 // The bend that carries the top of a coil `x` lengths to the side: (1 - cos b) / b = x.
 const bendFor = (x) => { const s = Math.sign(x), a = min(0.7, abs(x)); let b = 2 * a; for (let i = 0; i < 4; i++) b = a * b * b / max(1e-6, 1 - cos(b)) || 0; return s * min(1.9, b); };
 // He never reaches below this: corners of the box and the rim of the wheel, in the body's space.

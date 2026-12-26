@@ -1,14 +1,13 @@
 // What the champion has been through: old title fights at the corners, his own right glove on his own cheek.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set(['gasket', 'socket', 'sole', 'face mount', 'collar']);
 // Knuckles, the tray that hops, the roof under the ropes. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   fist: (x, y, z) => (y > 0.85 ? 1.14 : 0.9), tray: (x, y) => (y < 0.4 ? 1.06 : 0.94), box: (x, y, z) => (y > 2.85 ? 1.02 : z > 1 ? 0.94 : 0.86), 'lower shell': 0.96,
   cheeks: 0.86, 'winch lid': 0.82, 'upper arm': 0.78, forearm: 0.84, socket: 0.76, collar: 0.8, 'face plate': 0.88, star: 0.8,
 };
-export function rub(parts) {
-  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node))); }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, a, b, w, power, c);
   const mine = [

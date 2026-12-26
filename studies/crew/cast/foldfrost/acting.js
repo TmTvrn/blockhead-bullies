@@ -6,7 +6,8 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { ANKLE, CREASE, FEET, HIP, MID, SHIN, THIGH, TOP } from './model.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, spring, run, reach, stand, frame, hash, inAll, pieces } from './tools.js';
+import { V, mix, reach, stand, frame, hash, inAll, pieces } from '../../kit/acting/pieces.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, hypot } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.09) => ease((s - t) / d);
 const HOP = 0.8, SPEED = 2.2, LAND = 0.42, FAR = 3.9, STUCK = [0, MID, 0]; // FAR: where the dart goes in
 

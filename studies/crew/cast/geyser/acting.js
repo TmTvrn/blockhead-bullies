@@ -6,7 +6,8 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { ANKLE, AXLE, BED, CRANK, FEET, FLOOR, LINK, PIN, PIVOT, ROD, SOCKET, TAIL, WHEEL } from './model.js';
-import { V, mix, spring, run, flight, slide, inAll, putInAll, pieces } from './tools.js';
+import { V, mix, flight, slide, inAll, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, atan2, sqrt, round } = Math, TAU = 2 * PI, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
 const GAIT = 0.5, SPEED = 1.9, UP = PI / 2, DOWN = -PI / 2, SUNK = 0.72, OFF = 2.75; // OFF: when the wheel leaves him in 'disarmed'

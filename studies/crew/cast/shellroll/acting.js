@@ -7,7 +7,8 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, APO, FACE as DEEP, FEET, H, HIP, LINK, MID, RIM, SIDE } from './model.js';
-import { V, mix, spring, run, stand, flight, slide, inAll, putInAll, pieces } from './tools.js';
+import { V, mix, stand, flight, slide, inAll, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, hypot } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.1) => ease((s - t) / d);
 const STEP = 0.3, SPEED = 1.7, HUB = LINK - DEEP, UP = RIM - MID; // HUB: where the wheel's middle is, behind his feet; UP: how much higher it lies when he rolls
 
