@@ -1,14 +1,14 @@
 // Part 6, on the lid: the final exam. The great wheel is stuck, and only sponges can turn it. Three of them stand round it on turntables with a spout that shows where they squirt.
-//   A is full: punch it (that is part 1). B is dry and stands under a tap: slap the button, wait, punch (part 2 and 4). Then B's turntable swings round to C, which no tap reaches: fill B, squirt C full,
+//   A is full: punch it (that is part 1). B is dry and stands under a tap: turn the yellow wheel (as at the lift), wait, punch (part 2 and 4). Then B's turntable swings round to C, which no tap reaches: fill B, squirt C full,
 //   punch C. Any order goes. Every third shakes the tank and lets out one more arm of a sprinkler that sweeps the lid: jump it, or stand behind a sponge, which drinks it. Then the wheel is loose:
 //   both hands on it, one great turn, and everything runs out (L.drain, with a film of it).
-//   wheel { turn (in turns), thirds, wob, free 0..1 }     thing 'sprinkler' { arms: [{ a, k 0..1, warn 0..1, reach }] }     thing 'stand' { sponge, yaw, lit 0..1 }     tap view 'lidtap', button thing 'button' { push }
+//   wheel { turn (in turns), thirds, wob, free 0..1 }     thing 'sprinkler' { arms: [{ a, k 0..1, warn 0..1, reach }] }     thing 'stand' { sponge, yaw, lit 0..1 }     tap view 'lidtap' { rattle }, thing 'handwheel' { a its angle, call 0..1 it asks for him }
 // Events: valve { n }, stuck (too little water: it only creaks), swivel (B turns round), free (the wheel is loose), drain.
 export function lid(k, { X, Z, R }) {
   const { L } = k, { sin, cos, min, max, abs, hypot, atan2, PI, asin, exp } = Math, Y = 87, hero = () => L.s.hero, spot = (deg, r) => [X + r * sin((deg * PI) / 180), Y, Z + r * cos((deg * PI) / 180)], wrap = (a) => atan2(sin(a), cos(a));
-  const deck = k.round([X, Y, Z], R + 0.6, { depth: 1, skin: 'lid' }), check = k.check('The valve', [X - 8.9, Y, Z + 0.4], k.E, 3.5); k.solid('hidden', [X, 88, Z], k.disc(0.9, 12), 1);
-  // A railing over the first loose grates, so that nobody climbs past the chase. It goes when the valve is off, because the chute begins there.
-  const bars = []; for (let d = -56; d <= 64; d += 6) { const [x, , z] = spot(d, R + 0.75); bars.push(k.solid('hidden', [x, Y + 1.9, z], k.turned(k.rect(1.3, 0.5), (d * PI) / 180), 4.2, { slick: true })); } k.thing({ view: 'lidrail', at: { x: X, y: Y, z: Z }, r: R + 0.45, from: -59, to: 67, always: true }); k.on('drain', () => { for (const b of bars) b.on = false; });
+  const deck = k.round([X, Y, Z], R + 0.6, { depth: 1, skin: 'lid' }), check = k.check('The valve', spot(-116, 8.9), k.E, 3.5); k.solid('hidden', [X, 88, Z], k.disc(0.9, 12), 1);
+  // A railing all round with one way in, where the last sponge throws him up: nobody climbs past the chase, and nobody is washed off in the exam. It goes when the valve is off, because the chute begins there.
+  const bars = []; for (let d = -100; d <= 220; d += 6) { const [x, , z] = spot(d, R + 0.75); bars.push(k.solid('hidden', [x, Y + 1.9, z], k.turned(k.rect(1.3, 0.5), (d * PI) / 180), 4.2, { slick: true })); } k.thing({ view: 'lidrail', at: { x: X, y: Y, z: Z }, r: R + 0.45, from: -103, to: 223, always: true }); k.on('drain', () => { for (const b of bars) b.on = false; });
   const wheel = k.knob(X, 88.2, Z, { view: 'greatvalve', always: true, turn: 0, turns: 0, thirds: 0, wob: 0, free: 0, x: X, y: 88.7, z: Z, pull(p) { wheel.pull_ = p; }, done() { wheel.pull_ = 0; wheel.turns += 1; L.tank.shock = 1; L.emit('valve', { x: X, y: 88, z: Z, n: 4 }); wheel.hold.off = true; L.drain(); },
     soak(n, from) {
       const q = from?.task; if (L.flags.drained || !q) return; if (q.done || n < 0.5) { this.wob = 1; L.emit('stuck', { x: X, y: 88, z: Z, n }); return; }
@@ -21,8 +21,10 @@ export function lid(k, { X, Z, R }) {
   const A = post(-48, { w: 1 }), B = post(8, { w: 0 }), C = post(122, { w: 0 }), posts = [A, B, C];
   for (const s of posts) k.thing({ view: 'stand', at: { x: s.x, y: Y, z: s.z }, always: true, sponge: s, yaw: atan2(X - s.x, Z - s.z), lit: 0, tick(_, dt) { const to = atan2(s.aim.x - s.x, s.aim.z - s.z), d = wrap(to - this.yaw); this.yaw += max(-2.4 * dt, min(2.4 * dt, d)); this.set = abs(d) < 0.05; this.lit += ((s.w > 0.5 && !(s.task.done && s.aim === wheel) ? 1 : 0) - this.lit) * min(1, dt * 6); } });
   // The tap over B, and the button that opens it for a while.
-  const tap = k.tap([B.x, 91.2, B.z], B, { rate: 0.3, view: 'lidtap', foot: spot(25, 7.4) }), [bx, , bz] = tap.foot, button = k.thing({ view: 'button', at: { x: bx, y: Y, z: bz }, always: true, push: 0, tap, yaw: PI, target: k.target({ x: bx, y: Y + 0.4, z: bz, r: 0.62, h: 1.4, kind: 'valve', hit() { button.push = 1; tap.open(4.2); } }), tick(_, dt) { this.push *= exp(-dt * 5); if (L.flags.drained) tap.on = false; } });
-  k.solid('hidden', [bx, Y + 1.3, bz], k.disc(0.34, 10), 1.3, { slick: true });
+  const tap = k.tap([B.x, 91.2, B.z], B, { rate: 0.42, view: 'lidtap', foot: spot(46, 7.6), rattle: 0 }), [bx, , bz] = tap.foot, button = k.thing({ view: 'handwheel', at: { x: bx, y: Y, z: bz }, always: true, a: 0, v: 0, call: 0, tap, yaw: (46 * PI) / 180 + PI, target: k.target({ x: bx, y: Y + 0.4, z: bz, r: 0.8, h: 1.7, kind: 'valve', hit() { button.v = 15; tap.open(3.2); } }), tick(_, dt) { this.v *= exp(-dt * 1.6); this.a += this.v * dt; tap.rattle = max(0, tap.rattle - dt * 1.4); const ask = !tap.on && B.w < 0.5 && !L.flags.drained && wheel.thirds < 3 && (A.task.done || tap.asked); this.call += ((ask ? 1 : 0) - this.call) * min(1, dt * 3); if (L.flags.drained) tap.on = false; } });
+  // Whoever hammers the dry one: the tap above it rattles and lets one drop go, and the yellow wheel begins to glow.
+  B.onPunch = () => { if (B.w > 0.3 || tap.on || L.flags.drained) return; tap.rattle = 1; tap.asked = true; L.emit('plop', { x: B.x, y: B.solid.top, z: B.z }); };
+  k.solid('hidden', [bx, Y + 1.3, bz], k.disc(0.4, 10), 1.3, { slick: true });
   // The sprinkler: comes out of the hub, always on the far side of him first, and never reaches the rim.
   const arms = [0, 1].map(() => ({ a: 0, k: 0, warn: 0, t: 0, reach: 0 })), OUT = 8;
   const jets = k.thing({ view: 'sprinkler', at: { x: X, y: Y, z: Z }, always: true, arms, tick(_, dt) {
