@@ -28,7 +28,7 @@ export default function (ctx) {
     ctx.light(id, '#ffb256', 12, [d.x, d.y + 2.6, d.z], 8); const at = (x, z) => { const v = new ctx.T.Vector3(x, 0, z).applyMatrix4(m); return [v.x, v.y, v.z]; };
     if (ctx.props) { if (d.name === 'nook') { ctx.props.stool?.(id, { at: at(-1.4, back + 0.7), yaw: 0.3 }); ctx.props.lunch?.(id, { at: at(1.4, back + 0.6), yaw: d.yaw - 0.2 }); } else ctx.props.cleaning?.(id, { at: at(1.4, back + 0.6), yaw: d.yaw + PI }); }
   }
-  if (ctx.props) { ctx.props.sign?.(id, { at: [73.4, 55, -124.4], yaw: -1 }); ctx.props.bins?.(id, { at: [71.4, 55, -124.1], yaw: PI }); ctx.props.cone?.(id, { at: [34.6, 62, -138.4] }); }
+  if (ctx.props) { ctx.props.sign?.(id, { at: [73.4, 55, -124.4], yaw: -1 }); ctx.props.cone?.(id, { at: [34.6, 62, -138.4] }); }
   void rnd; void floor; void min;
   return { tick() { for (const g of slabs) g.position.y = min(60.9, W.y); for (const f of board) f(); } };
 }
