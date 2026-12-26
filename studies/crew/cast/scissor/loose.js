@@ -41,5 +41,6 @@ export function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
   if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; }
   if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
