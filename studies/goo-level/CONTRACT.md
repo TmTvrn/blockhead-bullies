@@ -22,7 +22,7 @@ A thing's picture is chosen by `view: 'name'`; its maker is an export of that na
 Jump 2.1 m up and about 6 m across; with the hand-up (jump again in the air) 3.8 m up and 10 m across; ledge reach 1.7 m; dry sponge throws 4.9 to 5.4 m up; 6 beads of life; runs 7.4 m/s. For the main way: gaps of at most 4.5 m on one level with one jump, or 7.5 m with the hand-up; landing places at least 2.8 m wide; harder only on hidden paths. `play/bot.js` must be able to walk it: every part ends with `k.route(...)`.
 
 ## Events (`L.on(name, fn)`)
-From the game: `step jump double land hit hurt ko fall respawn boom clink bounce hook grip cable gate clap caught swing grab throw`. From the level: `gem heal friend jar check restart soaked squirt squish boing tap tide plop sling valve drain chute won`. Bosses add `disarmed surrender burst workers`. New names: write them here.
+From the game: `step jump double land hit hurt ko fall respawn boom clink bounce hook grip cable gate clap caught swing grab throw`. From the level: `gem heal friend jar check restart soaked squirt squish boing tap glug sunk up soak drench tide plop sling valve drain chute won`. Bosses add `disarmed surrender burst workers`. New names: write them here.
 
 ## Look
 Target: `studies/goo-room/reference/picture.jpg` and what was reached, `studies/goo-room/reviews/round-4.jpg`: photographed toys. Thick lilac-and-violet lacquered plastic with worn edges, rusty orange sponge with real pores, acid green slime with thickness, bubbles, bright rims and strings, brushed steel, amber lamps, haze. Owner's level pictures are in `assets/concepts/2026-12-25/worlds/` on `codex/dec25-concept-library`. Safe ground is never green. Landing places are readable by shape and shadow.
