@@ -5,6 +5,7 @@
 //   The ride is a present: nothing on it takes a heart. Whoever hits something loses up to three beads, and they roll ahead of him, so that he can run them in again. Only the three holes are real.
 // L.band = where he and his friends stand for the last picture, before the open door.
 // L.chute = { runs: [{ line: [[x, y, z, across x, across z], ...] }], props: [{ kind, x, y, z, yaw, ... }], wide, s how far he is, all }. wait = seconds from the drain to the first piece. Events: chute, smash, whirl, clack, spill { n }, jackpot, whee, door, gong, won, topper (last gag, when both hidden bosses are beaten).
+import { helper } from '../sim/foes/index.js';
 export default function (k) {
   const { L } = k, { sin, cos, PI, min, max, hypot, abs, atan2, floor } = Math; k.part('slide', 'All of it runs out');
   const T = (deg, r, y) => [r * sin((deg * PI) / 180), -130 + r * cos((deg * PI) / 180), y], W = 5, clamp = (x, a, b) => max(a, min(b, x)), S = (u) => ((u = clamp(u, 0, 1)), u * u * (3 - 2 * u));
@@ -85,6 +86,8 @@ export default function (k) {
   k.round([GX, GY, GZ], 5.9, { depth: 2, skin: 'toy', feet: [[0, 0, 2.4]], down: 14, medal: true }); const look = k.zone([GX, GY, GZ + 0.6], 5.4, { look: turn + PI, pitch: 0.2, dist: 11.5, lift: 1.4 }), wide = { ...look };
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; k.gem(-8.2 + cos(a) * 0.86, 35.2 + sin(a) * 1.4, 6.9 - cos(a) * 0.52); } const last = []; for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * PI + turn; last.push(k.gem(GX + 2.6 * sin(a), GY, GZ + 0.3 + 2.6 * cos(a))); }
   { const [x, , z] = front(-1.25); k.solid('hidden', [x, GY + 5, z], k.turned(k.rect(6.6, 2.4), turn), 5, { slick: true }); } for (const o of [-4.1, 4.1]) { const [x, , z] = front(0.5, o); k.solid('hidden', [x, GY + 4, z], k.disc(0.5, 10), 4, { slick: true }); }
+  // Whoever was spared down in the drain comes to see it, too: a deck of his own beside the door.
+  { const [x, , z] = front(-0.6, -8.6); k.round([x, GY + 0.4, z], 2.7, { depth: 1.4, skin: 'toy', feet: [[0, 0, 1.4]], down: 14 }); k.ring([x, GY + 0.4, z], 1.5, 3); k.add(helper(k, 'guzzler', [x, GY + 0.4, z], { body: 'guzzler', stand: 'bomb', job: 'wave', yaw: turn + 0.5 })).size = 1.5; }
   const goal = k.thing({ view: 'goal', at: { x: DX, y: GY, z: DZ }, yaw: turn, always: true, open: 0, won: 0, knock: 0, full: 1, topper: 0, tick(_, dt) {
     const h = L.s.hero, d = hypot(h.x - bx, h.z - bz), near = L.flags.drained && d < 9 && abs(h.y - GY) < 5; this.knock = max(0, this.knock - dt); this.full = L.flags.drained ? max(0, this.full - dt / 5) : 1;
     if (near && !this.open) L.emit('door', { x: DX, y: GY + 1, z: DZ }); if (near || this.open) this.open = min(1, this.open + dt / 1.1);

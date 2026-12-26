@@ -52,7 +52,7 @@ export default function (k) {
   step(138, 62.8, 3.4); step(166, 63.6, 5); k.ring(at(166, 12.4, 63.6), 1.3, 6); k.decor('balcony', at(166, 12.4, 63.6), { yaw: A(166) }); k.trail(at(136, 12.4, 62.8), at(140, 12.4, 62.8), 2); secret('balcony', at(166, 12.4, 63.6), 3);
   // ---- all of it runs out: first the tank from outside, then the whole hall, in which every pool sinks and the way home comes up out of the slime.
   L.drain = () => { if (L.flags.drained) return; L.flags.drained = true; L.flags.drainedAt = L.time; L.emit('drain', { x: X, y: 87, z: Z }); for (const p of L.pools) L.later(0.8, () => p.to(p.y - 5, 4.4));
-    const still = L.calm, one = { eye: [27, 76, -98], at: [0, 76, Z], time: 2 }, two = { eye: [13, 99, -146], at: [15, 62, -88], time: 3.4 }; if (!still) { one.eyeTo = [24, 69, -101]; one.atTo = [0, 65, Z]; two.eyeTo = [15, 95, -138]; two.atTo = [9, 40, -62]; } L.film([one, two]); };
+    const still = L.calm, one = { eye: [27, 76, -98], at: [0, 76, Z], time: 2 }, two = { eye: [31, 97.5, -152], at: [3, 77, -114], time: 3.4 }; if (!still) { one.eyeTo = [24, 69, -101]; one.atTo = [0, 65, Z]; two.eyeTo = [35, 95, -143]; two.atTo = [3, 70, -106]; } L.film([one, two]); };
   // ---- where it is looked at from: always from outside, a little ahead of him, never through the tank
   const view = (deg, y, r = 5, o = {}) => k.zone(at(deg, 12.4, y), r, { look: A(deg - 14) + PI, pitch: 0.24, dist: 15, ...o });
   k.zone([22, 62, -138], 7, { look: k.W, pitch: 0.2, dist: 15, lift: 1.5 }); view(98, 62, 4, { look: k.W + 0.3, dist: 16 }); view(64, 63.4); view(34, 65); view(5, 66.6); view(-26, 69, 4); view(-54, 71.4); view(-82, 73); view(-108, 77); view(-136, 79, 4, { dist: 17 }); view(-166, 78.2); view(152, 63, 6);
