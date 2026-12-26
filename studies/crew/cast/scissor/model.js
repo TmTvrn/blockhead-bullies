@@ -37,8 +37,8 @@ function leg(b, nodes, parts, take, s, i, y) {
   b.plate(blade, z - 0.25, z + 0.25, { bevel: 0.07 }); const lever = [[-0.4, 0], [-0.36, L - 0.1], [-0.2, L + 0.22], [0.2, L + 0.22], [0.36, L - 0.1], [0.4, 0]].reverse().map(([u, v]) => [u * by + bx * v, u * -bx + by * v]); b.plate(lever, z - 0.23, z + 0.23, { bevel: 0.07 }); take(n, 'blue', 'leg');
   b.turned([[0, -0.3], [0.32, -0.3, 1], [0.32, 0.3, 1], [0, 0.3]], 16, { at: at(0, -LEN, z, PI / 2, 0, 0) }); take(n, 'black', 'ankle');
   // Cutting bar on the inner edge, a strap round the leg, and the latch on the outer edge.
-  const X = (x) => s * (x - 0.62); b.block([[-0.78, 1.45], [-0.5, 1.5], [-0.42, -1.3], [-0.6, -1.5]].flatMap(([x, v]) => [[X(x), v, -0.26], [X(x), v, 0.26]]).concat([[X(-0.94), 1.2, 0], [X(-0.8), -1.36, 0]]), { bevel: 0.03 });
-  for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); take('bar' + i, 'steel', 'cutting bar');
+  const X = (x) => s * (x - 0.62); b.block([[-0.98, 1.45], [-0.36, 1.5], [-0.28, -1.3], [-0.72, -1.5]].flatMap(([x, v]) => [[X(x), v, -0.26], [X(x), v, 0.26]]).concat([[X(-1.18), 1.2, 0], [X(-0.98), -1.36, 0]]), { bevel: 0.03 });
+  for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); take('bar' + i, 'chrome', 'cutting bar');
   b.box(X(0.74), 0, 0, 0.3, 0.62, 0.78, { bevel: 0.06 }); b.turned([[0.26, 0], [0.26, 0.2, 1], [0.2, 0.26, 1], [0, 0.26]], 6, { at: at(X(0.86), 0, 0, 0, 0, (-s * PI) / 2) }); take('bar' + i, 'brass', 'latch', { axis: [[0, 0, 0], [1, 0, 0]] });
   b.turned([[0, -0.3], [0.15, -0.3, 1], [0.15, 0.3, 1], [0, 0.3]], 14, { at: at(bx * L, by * L, z, PI / 2, 0, 0) }); take(n, 'black', 'lever pin');
   if (i) { b.turned([[0.62, 0], [0.62, 0.08, 1], [0.56, 0.14, 1], [0, 0.14]], 26, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'brass', 'washer', { axis: [[0, 0, 0], [0, 0, 1]] }); const k = key('walker', { parent: 'rivet', at: [0, 0, -0.27], out: [0, 0, -1], size: 1.4 }); nodes.push(k.node); parts.push(...k.parts); b.turned([[0.48, -0.04], [0.48, 0.14, 1], [0.4, 0.24, 1], [0.18, 0.28], [0, 0.28]], 24, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'steel', 'rivet', { axis: [[0, 0, 0], [0, 0, 1]] }); }
@@ -48,7 +48,7 @@ function foot(b, nodes, take, s, i) {
   const n = 'foot' + i, Y = (y) => y - ANKLE; nodes.push({ name: n, parent: 'all', at: [s * LEN * sin(REST), ANKLE, 0], shade: n });
   const pad = (w, z0, z1, k) => [[-w + k, -z1], [w - k, -z1], [w, -z1 + k], [w, -z0 - k], [w - k, -z0], [-w + k, -z0], [-w, -z0 - k], [-w, -z1 + k]]; b.plate(pad(0.5, -1.85, 0.05, 0.14), Y(0), Y(0.13), { at: at(0, 0, 0, ZX, 0, 0), bevel: 0.03 }); take(n, 'black', 'sole');
   b.plate(pad(0.49, -1.84, 0.04, 0.14), Y(0.12), Y(0.4), { at: at(0, 0, 0, ZX, 0, 0), bevel: 0.05 }); take(n, 'blue', 'foot block');
-  b.block(both.flatMap((e) => [[e * 0.36, Y(0.13), 0.1], [e * 0.36, Y(0.36), 0.08], [e * 0.3, Y(0.5), -0.3], [e * 0.46, Y(0.13), -0.2], [e * 0.4, Y(0.42), -0.42]]), { bevel: 0.04 }); take(n, 'red', 'toe cap');
+  b.block(both.flatMap((e) => [[e * 0.36, Y(0.13), 0.1], [e * 0.36, Y(0.36), 0.08], [e * 0.3, Y(0.5), -0.3], [e * 0.46, Y(0.13), -0.2], [e * 0.4, Y(0.42), -0.42]]), { bevel: 0.04 }); take(n, 'blue', 'toe cap');
 }
 
 // Between the two lever pins: a red cylinder, and a steel rod that slides out of it. x runs along it.

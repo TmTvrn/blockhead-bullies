@@ -1,6 +1,6 @@
 // The bridge: a square red gatehouse on two blue treads, a plank upright at each shoulder. 1 unit = .43 m, he faces +z, his left is +x.
 // Joints: all > treadL/R (wheels: wheelL0, L1, R0, R1 along x), body (turntable, y 1.6) > gate (the red apron, slides along y), key,
-//   yokeL/R (blue hinge block, y) > plankL/R (the pin, x: 0 upright, + forward; the weapon), ramL/R, midL/R (barrel and middle stage; y along the ram; solved)
+//   yokeL/R (blue hinge block, y) > plankL/R (the pin, x: 0 upright, + forward, then z: leaning outward; the weapon), ramL/R, midL/R (barrel and middle stage; y along the ram; solved)
 //   cart: a small guest for later, scale 0 until then.
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
@@ -11,7 +11,7 @@ import { Tread } from '../../kit/stuff.js';
 const { PI, sin, cos, sqrt } = Math;
 export const TRACK = { x: 1.72, w: 1.08, z: 1.22, r: 0.6, y: 0.735, thick: 0.13 }, FLOOR = 1.62, YOKE = [1.86, 2.6 - FLOOR, 0], PIN = 0.72; // PIN: from the yoke's upright axis out to the middle of the plank
 export const PLANK = { long: 5.3, wide: 1.5, thick: 0.5, lip: 0.32 }, RAM = { base: [-1.0, 0.62], lug: [2.2, 0.42], barrel: 1.22, mid: 1.16 }; // [y, z] in the yoke, in the plank
-export const SHUT = 2.02; // how far the gate goes up
+export const SHUT = 2.18, LEAN = 0.35; // LEAN: how far his planks lean outward while they stand; lying down they are straight. SHUT: how far the gate goes up
 const OUT = [PLANK.long + PLANK.lip, 0.17]; // the corner that touches the floor first
 export const DOWN = (() => { let a = 1.6, b = 2.3; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (2.6 + OUT[0] * cos(m) - OUT[1] * sin(m) > 0.02) a = m; else b = m; } return a; })();
 
@@ -33,12 +33,12 @@ export function makeModel() {
   // ---- the gatehouse: one cast box, a face, a flat roof
   const H = 3.4, y = (v) => v - FLOOR, slab = (w, d, y0, y1, c, bevel) => b.block([[-w + c, -d], [w - c, -d], [w, -d + c], [w, d - c], [w - c, d], [-w + c, d], [-w, d - c], [-w, -d + c]].flatMap(([x, z]) => [[x, y0, z], [x, y1, z]]), { bevel }); node('body', 'all', [0, FLOOR, 0], 'body');
   slab(1.6, 1.3, 0, H - 0.36, 0.16, 0.07); add('body', 'red', 'box'); slab(1.52, 1.22, H - 0.42, H - 0.28, 0.16, 0.02); add('body', 'black', 'seam'); slab(1.68, 1.38, H - 0.32, H, 0.18, 0.07); add('body', 'red', 'roof');
-  b.plate([[-1.08, 0.72], [1.08, 0.72], [1.08, 2.88], [-1.08, 2.88]], 1.26, 1.42, { bevel: 0.05 }); add('body', 'yellow', 'plate');
-  for (const [i, [x, v]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) parts.push(...screw('body', { at: [x * 0.93, 1.8 + v * 0.93, 1.42], r: 0.095, spin: i * 1.3 + 0.3, n: 14 }));
-  const face = makeFace('walker', { node: 'body', size: 2.1, z: 1.42, y: 1.8, inside: 0.4 }); parts.push(...face.parts);
+  b.plate([[-1.25, 0.68], [1.25, 0.68], [1.25, 3.0], [-1.25, 3.0]], 1.26, 1.42, { bevel: 0.05 }); add('body', 'yellow', 'plate');
+  for (const [i, [x, v]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) parts.push(...screw('body', { at: [x * 1.1, 1.84 + v * 1.01, 1.42], r: 0.095, spin: i * 1.3 + 0.3, n: 14 }));
+  const face = makeFace('walker', { node: 'body', size: 2.36, z: 1.42, y: 1.84, inside: 0.4 }); parts.push(...face.parts);
   // Two rails, and the apron between them: his door.
-  for (const s of [1, -1]) { b.box(s * 1.3, 1.42, 1.44, 0.2, 2.98, 0.34, { bevel: 0.035 }); for (const v of [0.25, 2.65]) { b.turned([[0.07, 0], [0.055, 0.03, 1], [0, 0.04]], 8, { at: seat([s * 1.3, v, 1.61], [0, 0, 1]) }); } add('body', 'blue', 'rail'); }
-  node('gate', 'body', [0, 0, 0], 'gate'); b.plate([[-1.14, -1.28], [1.14, -1.28], [1.14, 0.68], [-1.14, 0.68]], 1.5, 1.66, { bevel: 0.05 }); for (const v of [-0.86, -0.3, 0.26]) b.box(0, v, 1.68, 1.9, 0.2, 0.1, { bevel: 0.03 }); add('gate', 'red', 'gate');
+  for (const s of [1, -1]) { b.box(s * 1.44, 1.42, 1.44, 0.2, 2.98, 0.34, { bevel: 0.035 }); for (const v of [0.25, 2.65]) { b.turned([[0.07, 0], [0.055, 0.03, 1], [0, 0.04]], 8, { at: seat([s * 1.44, v, 1.61], [0, 0, 1]) }); } add('body', 'blue', 'rail'); }
+  node('gate', 'body', [0, 0, 0], 'gate'); b.plate([[-1.3, -1.28], [1.3, -1.28], [1.3, 0.68], [-1.3, 0.68]], 1.5, 1.66, { bevel: 0.05 }); for (const v of [-0.86, -0.3, 0.26]) b.box(0, v, 1.68, 2.2, 0.2, 0.1, { bevel: 0.03 }); add('gate', 'red', 'gate');
   b.box(0, 0.6, 1.76, 0.62, 0.13, 0.12, { bevel: 0.03 }); for (const s of [1, -1]) b.box(s * 0.24, 0.6, 1.69, 0.12, 0.13, 0.12, { bevel: 0.02 }); add('gate', 'brass', 'handle');
   // Back: a blue service plate and the key.
   b.plate([[-0.95, 0.7], [0.95, 0.7], [0.95, 2.6], [-0.95, 2.6]], 1.26, 1.38, { at: at(0, 0, 0, 0, PI, 0), bevel: 0.045 }); add('body', 'blue', 'back plate'); for (const [x, v] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) stud('body', [x * 0.78, 1.65 + v * 0.78, -1.38], [0, 0, -1], 0.09);
@@ -72,8 +72,8 @@ export function makeModel() {
   // ---- his history
   const m = (kind, n, ...a) => mark(kind, nodes, n, ...a), mine = [m('knock', 'body', [1.66, 3.36, 1.36], [1.4, 3.38, 1.36], 0.18, 0.9), m('knock', 'body', [-1.58, 0.05, 1.28], null, 0.17, 0.9), m('scrape', 'body', [-0.9, 3.2, 1.38], [-0.2, 3.22, 1.38], 0.07, 0.8), m('dent', 'body', [1.6, 2.6, 0.4], null, 0.22, 0.8), m('cut', 'body', [0.6, 0.95, 1.42], [0.95, 1.1, 1.42], 0.012, 0.6), m('scuff', 'body', [-0.5, 2.6, 1.42], [0.1, 2.68, 1.42], 0.07, 0.5),
     ...['L', 'R'].flatMap((k, i) => [m('scrape', 'plank' + k, [-0.4, 5.1, 0.25], [0.5, 5.06, 0.25], 0.1, 0.9), m('dent', 'plank' + k, [0.6, 3.4 - i, 0.25], null, 0.15, 0.8), m('scuff', 'plank' + k, [-0.5, 2.2 + i, -0.25], [-0.3, 3.6, -0.25], 0.09, 0.8)]), m('scrape', 'gate', [-0.9, -1.1, 1.66], [0.2, -1.15, 1.66], 0.08, 0.9)];
-  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'roof', 'plate', 'plank', 'deck', 'chassis', 'gate'].includes(p.name)), { room: 80 - mine.length, amount: 0.25, bleeds: false })];
-  for (const p of parts) if (p.geometry && ['red', 'blue'].includes(p.kind)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.55); }
+  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'roof', 'plate', 'plank', 'deck', 'chassis', 'gate'].includes(p.name)), { room: 80 - mine.length, amount: 0.45, bleeds: false })];
+  for (const p of parts) if (p.geometry && ['red', 'blue'].includes(p.kind)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.9); }
   void bolt; void sin; void sqrt; void T;
-  return { nodes, parts, marks, face, treads, core: { node: 'body', at: [0, 1.8, 1.42], r: 1.2 }, mounts: ['L', 'R'].map((k, i) => ({ node: 'plank' + k, at: [(i ? -1 : 1) * 0.86, 0, 0], r: 0.45 })), sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.0, 0], r: 1.4, size: 0.34 } }] };
+  return { nodes, parts, marks, face, treads, core: { node: 'body', at: [0, 1.84, 1.42], r: 1.3 }, mounts: ['L', 'R'].map((k, i) => ({ node: 'plank' + k, at: [(i ? -1 : 1) * 0.86, 0, 0], r: 0.45 })), sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.0, 0], r: 1.4, size: 0.34 } }] };
 }

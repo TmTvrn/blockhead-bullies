@@ -10,7 +10,7 @@ import { glass } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, max, min, sqrt, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Bottom of the block when he stands; its height; shoulders in the block's frame; arm bones; hips; leg bones; ankle; tip of a blade.
-export const MID = 2.75, HIGH = 3.6, ARM = [1.58, 2.0, 0.1], UP = 1.5, FORE = 1.55, HIP = [0.72, -0.42], THIGH = 1.25, SHIN = 1.25, ANKLE = 0.5, TIP = [0, 2.72, 1.62];
+export const MID = 2.75, HIGH = 3.6, ARM = [1.9, 2.0, 0.1], UP = 1.5, FORE = 1.55, HIP = [0.72, -0.42], THIGH = 1.25, SHIN = 1.25, ANKLE = 0.5, TIP = [0, 2.72, 1.62];
 const oct = (w, d, c, y, x = 0, z = 0) => both.flatMap((e) => both.flatMap((f) => [[x + e * (w - c), y, z + f * d], [x + e * w, y, z + f * (d - c)]]));
 
 export function makeModel() {
@@ -29,7 +29,7 @@ function body(b, nodes, parts, take) {
   const cut = (w, h, k) => [[-w + k, -h], [w - k, -h], [w, -h + k], [w, h - k], [w - k, h], [-w + k, h], [-w, h - k], [-w, -h + k]]; b.plate(cut(1.07, 1.06, 0.12).map(([x, y]) => [x, y + 2.28]), 0.98, 1.2, { bevel: 0.05, band: 0.05 }); take('body', 'yellow', 'face plate');
   [[-0.93, 1.36], [0.93, 1.36], [-0.93, 3.2], [0.93, 3.2]].forEach(([x, y], i) => parts.push(...screw('body', { at: [x, y, 1.2], r: 0.09, spin: i * 1.2 + 0.2, n: 12 })));
   for (const y of [0.42, 0.86]) parts.push(...bolt('body', { at: [0.32, y, 1.02], out: [0, 0, 1], r: 0.12, gap: false })); // the buttons of the coat
-  for (const s of both) b.turned([[0.5, -0.2], [0.5, 0.02, 1], [0.42, 0.08, 1], [0, 0.08]], 18, { at: at(s * 1.3, ARM[1], ARM[2], 0, 0, (-s * PI) / 2) }); take('body', 'black', 'shoulder cups');
+  for (const s of both) b.turned([[0.5, -0.2], [0.5, 0.06, 1], [0.44, 0.12, 1], [0.33, 0.14], [0.33, 0.5], [0, 0.5]], 18, { at: at(s * 1.3, ARM[1], ARM[2], 0, 0, (-s * PI) / 2) }); take('body', 'black', 'shoulder cups');
   const k = key('bomb', { parent: 'body', at: [0, 0.75, -1.02], out: [0, 0, -1], size: 1.3 }); nodes.push(k.node); parts.push(...k.parts);
   b.block([...oct(0.98, 0.72, 0.2, -0.24), ...oct(1.02, 0.76, 0.2, -0.5), ...oct(0.7, 0.55, 0.2, -0.78)], { bevel: 0.06 }); take('hip', 'blue', 'hips');
   b.turned([[0, -0.3], [0.74, -0.3], [0.74, -0.1, 1], [0.6, -0.04, 1], [0, -0.04]], 24); take('hip', 'black', 'waist ring');
@@ -41,7 +41,7 @@ function arm(b, nodes, parts, take, s, i) {
   for (const e of both) { b.plate(circle(0.34, 14), e > 0 ? 0.19 : -0.37, e > 0 ? 0.37 : -0.19, { ...turned, bevel: 0.03 }); } b.block([...oct(0.36, 0.33, 0.1, -0.22), ...oct(0.41, 0.4, 0.14, -0.56), ...oct(0.41, 0.4, 0.14, -FORE + 0.5), ...oct(0.3, 0.3, 0.1, -FORE + 0.32)], { bevel: 0.05 }); take(n('farm'), 'red', 'forearm');
   b.turned([[0, -FORE - 0.02], [0.2, -FORE - 0.02, 1], [0.22, -FORE + 0.12], [0.22, -FORE + 0.4]], 14); take(n('farm'), 'black', 'wrist'); parts.push(...pin(n('farm'), { from: [-0.38, 0, 0], to: [0.38, 0, 0], caps: 0.16, r: 0.1, bare: true, n: 10 }));
   // The blade: steel spine, clear green resin, ground steel edge. It grows up from the wrist and bends forward; the edge is on the inside.
-  const N = 13, R = 2.75, arc = (k, w) => { const a = -0.06 + k * 1.3; return [R - 0.36 - (R - w) * cos(a), (R - w) * sin(a) + 0.12]; }, wide = (k) => 1.12 * (0.72 + 0.28 * sin(min(1, k * 2.2) * PI * 0.5)) * (1 - k ** 3), strip = (from, to, k0 = 0.1, k1 = 1) => { const K = Array.from({ length: N + 1 }, (_, j) => k0 + ((k1 - k0) * j) / N); return [...K.map((k) => arc(k, from(k))), ...K.reverse().map((k) => arc(k, to(k)))]; }, side = { at: at(0, 0, 0, 0, -PI / 2, 0) };
+  const N = 13, R = 2.75, arc = (k, w) => { const a = -0.06 + k * 1.3; return [R - 0.36 - (R - w) * cos(a), (R - w) * sin(a) + 0.12]; }, wide = (k) => 1.57 * (0.72 + 0.28 * sin(min(1, k * 2.2) * PI * 0.5)) * (1 - k ** 3), strip = (from, to, k0 = 0.1, k1 = 1) => { const K = Array.from({ length: N + 1 }, (_, j) => k0 + ((k1 - k0) * j) / N); return [...K.map((k) => arc(k, from(k))), ...K.reverse().map((k) => arc(k, to(k)))]; }, side = { at: at(0, 0, 0, 0, -PI / 2, 0) };
   const back = (k) => 0.3 * (1 - 0.35 * k) * sqrt(max(0.012, 1 - k ** 5)), edge = (k) => max(back(k) + 0.02, wide(k) - 0.24 * (1 - k * 0.5)); b.plate(strip(() => 0, back), -0.2, 0.2, { ...side, bevel: 0.05 }); b.plate(strip(edge, (k) => max(wide(k), back(k) + 0.05), 0.12, 0.93), -0.07, 0.07, { ...side, bevel: 0.03 }); take(n('blade'), 'steel', 'spine and edge');
   const g = new T.ExtrudeGeometry(new T.Shape(strip((k) => back(k) - 0.08, (k) => edge(k) + 0.07, 0.12, 0.84).map((p) => new T.Vector2(...p))), { depth: 0.2, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.02, bevelSegments: 2, curveSegments: 1, steps: 1 }).translate(0, 0, -0.1).rotateY(-PI / 2), resin = glass(g, { tint: '#35c914', strength: 1.2 }); resin.name = 'resin'; parts.push({ node: n('blade'), name: 'resin', mesh: resin });
   b.block([[-0.2, 0.62], [0.52, 0.56], [0.42, 0.12], [-0.3, 0.12], [-0.34, 0.3]].flatMap(([z, y]) => both.map((e) => [e * 0.24, y, z])), { bevel: 0.05 }); take(n('blade'), 'black', 'blade foot');
@@ -50,11 +50,11 @@ function arm(b, nodes, parts, take, s, i) {
 
 function leg(b, nodes, parts, take, s, i) {
   const n = (x) => x + i, turned = { at: at(0, 0, 0, 0, PI / 2, 0) }; nodes.push({ name: n('thigh'), parent: 'all', at: [s * HIP[0], MID + HIP[1], 0], shade: n('t') }, { name: n('shin'), parent: 'all', at: [s * HIP[0], ANKLE + SHIN, 0.3], shade: n('s') }, { name: n('foot'), parent: 'all', at: [s * 0.8, ANKLE, 0], shade: n('f') });
-  b.turned([[0, -0.44], [0.3, -0.34], [0.45, -0.08], [0.43, 0.14], [0.2, 0.38], [0, 0.42]], 16); b.block([...oct(0.36, 0.36, 0.13, -0.2), ...oct(0.44, 0.43, 0.15, -0.5), ...oct(0.36, 0.36, 0.12, -THIGH + 0.24)], { bevel: 0.05 }); b.plate(circle(0.33, 14, 0, -THIGH), -0.2, 0.2, { ...turned, bevel: 0.03 }); take(n('thigh'), 'blue', 'thigh');
-  for (const e of both) b.plate(circle(0.37, 14), e > 0 ? 0.22 : -0.41, e > 0 ? 0.41 : -0.22, { ...turned, bevel: 0.03 }); b.block([...oct(0.4, 0.35, 0.12, -0.2), ...oct(0.47, 0.44, 0.15, -0.56), ...oct(0.36, 0.36, 0.12, -SHIN + 0.24)], { bevel: 0.05 }); take(n('shin'), 'blue', 'shin');
-  b.block([[0.3, 0.32, 0.9], [-0.42, 0.36, 1], [0.2, 0.5, 0.7], [-0.32, 0.54, 0.8]].flatMap(([y, z, x]) => both.map((e) => [e * x * 0.38, y, z])), { bevel: 0.045 }); take(n('shin'), 'red', 'knee cap'); b.turned([[0, -SHIN], [0.24, -SHIN], [0.24, -SHIN + 0.34]], 12); take(n('shin'), 'black', 'ankle');
+  b.turned([[0, -0.44], [0.3, -0.34], [0.45, -0.08], [0.43, 0.14], [0.2, 0.38], [0, 0.42]], 16); b.block([...oct(0.43, 0.42, 0.15, -0.2), ...oct(0.54, 0.52, 0.18, -0.5), ...oct(0.43, 0.43, 0.14, -THIGH + 0.24)], { bevel: 0.05 }); b.plate(circle(0.33, 14, 0, -THIGH), -0.2, 0.2, { ...turned, bevel: 0.03 }); take(n('thigh'), 'blue', 'thigh');
+  for (const e of both) b.plate(circle(0.37, 14), e > 0 ? 0.22 : -0.41, e > 0 ? 0.41 : -0.22, { ...turned, bevel: 0.03 }); b.block([...oct(0.47, 0.42, 0.14, -0.2), ...oct(0.56, 0.52, 0.18, -0.56), ...oct(0.42, 0.42, 0.14, -SHIN + 0.24)], { bevel: 0.05 }); take(n('shin'), 'blue', 'shin');
+  b.block([[0.3, 0.38, 0.9], [-0.42, 0.42, 1], [0.2, 0.58, 0.7], [-0.32, 0.62, 0.8]].flatMap(([y, z, x]) => both.map((e) => [e * x * 0.46, y, z])), { bevel: 0.045 }); take(n('shin'), 'red', 'knee cap'); b.turned([[0, -SHIN], [0.24, -SHIN], [0.24, -SHIN + 0.34]], 12); take(n('shin'), 'black', 'ankle');
   const Y = (y) => y - ANKLE, plan = (w, back, mid, tip, y, nose = 0.7) => both.flatMap((e) => [[e * w, Y(y), back], [e * w, Y(y), mid], [e * w * nose, Y(y), tip]]);
   b.plate([[-0.62, -0.72], [0.62, -0.72], [0.62, 0.74], [0.44, 1.18], [-0.44, 1.18], [-0.62, 0.74]].map(([x, z]) => [x, -z]), Y(0), Y(0.14), { at: at(0, 0, 0, ZX, 0, 0), bevel: 0.03 }); take(n('foot'), 'black', 'sole');
   b.block([...plan(0.59, -0.69, 0.7, 1.12, 0.12), ...plan(0.57, -0.66, 0.66, 1.05, 0.36), ...plan(0.42, -0.48, 0.24, 0.42, 0.66, 0.85)], { bevel: 0.055 }); take(n('foot'), 'blue', 'boot');
-  b.block(both.flatMap((e) => [[e * 0.44, Y(0.13), 1.18], [e * 0.44, Y(0.42), 1.13], [e * 0.38, Y(0.55), 0.78], [e * 0.55, Y(0.13), 0.94]]), { bevel: 0.04 }); take(n('foot'), 'red', 'toe cap');
+  b.block(both.flatMap((e) => [[e * 0.44, Y(0.13), 1.18], [e * 0.44, Y(0.42), 1.13], [e * 0.38, Y(0.55), 0.78], [e * 0.55, Y(0.13), 0.94]]), { bevel: 0.04 }); take(n('foot'), 'blue', 'toe cap');
 }

@@ -124,7 +124,7 @@ function leg(b, nodes, parts, take, s, i) {
   const Y = (y) => y - ANKLE, plan = (w, back, mid, tip, y, nose = 0.7) => [[-w, Y(y), back], [w, Y(y), back], [w, Y(y), mid], [w * nose, Y(y), tip], [-w * nose, Y(y), tip], [-w, Y(y), mid]];
   b.plate(plan(0.6, -0.7, 0.72, 1.08, 0).map(([x, , z]) => [x, -z]), 0.03 - ANKLE, 0.15 - ANKLE, { at: at(0, 0, 0, ZX, 0, 0), bevel: 0.025 }); for (let k = 0; k < 3; k++) b.box(0, Y(0.025), -0.46 + k * 0.55, 0.95, 0.05, 0.36, { bevel: 0.012 }); take(N('foot'), 'black', 'sole');
   b.block([...plan(0.58, -0.68, 0.7, 1.05, 0.14), ...plan(0.56, -0.66, 0.66, 1.0, 0.36), ...plan(0.44, -0.52, 0.2, 0.34, 0.66, 0.85)], { bevel: 0.05 }); take(N('foot'), 'blue', 'boot');
-  b.block([[0.42, 0.13, 1.09], [0.42, 0.4, 1.06], [0.38, 0.52, 0.72], [0.52, 0.13, 0.86], [0.42, 0.3, 0.6]].flatMap(([x, y, z]) => both.map((e) => [e * x, Y(y), z])), { bevel: 0.035 }); take(N('foot'), 'red', 'toe cap');
+  b.block([[0.42, 0.13, 1.09], [0.42, 0.4, 1.06], [0.38, 0.52, 0.72], [0.52, 0.13, 0.86], [0.42, 0.3, 0.6]].flatMap(([x, y, z]) => both.map((e) => [e * x, Y(y), z])), { bevel: 0.035 }); take(N('foot'), 'blue', 'toe cap');
   b.turned([[0.4, Y(0.6)], [0.4, Y(0.7), 1], [0.37, Y(0.72), 1], [0.35, Y(0.72)], [0.33, 0.24], [0.24, 0.34], [0, 0.4]], 12); take(N('foot'), 'black', 'boot cuff');
 }
 

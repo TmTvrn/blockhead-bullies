@@ -22,7 +22,7 @@ function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // rings out after a blow, u in seconds
 const G = 23, FLIGHT = 0.5, AIM = 5.9; // slime: pull of the earth, seconds in the air, where it lands
 const REST = 0.6; // how high the slime stands in the glass when he has had his usual
-const FOOT = [-1.45, 0.3], BOOT = [0.62, -0.05], NECK = [0.02, 4.5, 0], STEP = 1.9, BEAT = 0.98; // how he stands; units and seconds of one step
+const FOOT = [-1.45, 0.3], BOOT = [0.62, -0.05], NECK = [0.02, 4.1, 0], STEP = 1.9, BEAT = 0.98; // how he stands; units and seconds of one step
 export const pace = STEP / BEAT;
 
 export function makeActing(me) {
@@ -88,7 +88,7 @@ export function makeActing(me) {
   }
   // Beat 5, his alone: he sighs, pats himself with the spout, and then the hiccups come. One bubble at a time.
   function recover(p, u, t) {
-    const up = ease(u / 0.6), sag = 1 - up; P.hy += -0.5 * sag - 0.1 * beat(u, 0, 0.3, 0.8, 1.2); P.hz += -0.1 * sag; P.hp = 0.22 * sag; P.hx += -0.05 * sag; cheeks(mix(-0.25, 0.1, up) + 0.16 * beat(u, 0.3, 0.55, 0.7, 0.9)); P.full = mix(0.92, 1, ease(u / 1.8)); P.lv = mix(0.26, REST, ease((u - 0.5) / 2)); P.pf = mix(0.06, 0.5, ease((u - 1.1) / 1.3)); P.aw = -0.42 * sag; P.ap = -0.12 * sag; P.np = mix(1.02, 0.95, up); P.nw = 0.05 * sag; P.pool = 1 - 0.85 * ease((u - 0.9) / 1.6); P.mood = u < 0.45 ? 'dazed' : u < 0.9 ? 'smug' : 'idle';
+    const up = ease(u / 0.6), sag = 1 - up, spent = beat(u, 0, 0.15, 0.75, 1.15); P.hy += -0.5 * sag - 0.55 * spent - 0.1 * beat(u, 0, 0.3, 0.8, 1.2); P.hz += -0.1 * sag; P.hp = 0.22 * sag; P.hx += -0.05 * sag; cheeks(mix(-0.25, 0.1, up) + 0.16 * beat(u, 0.3, 0.55, 0.7, 0.9)); P.full = mix(0.92, 1, ease(u / 1.8)); P.lv = mix(0.26, REST, ease((u - 0.5) / 2)); P.pf = mix(0.06, 0.5, ease((u - 1.1) / 1.3)); P.aw = -0.42 * sag; P.ap = -0.12 * sag; P.np = mix(1.02, 0.95, up); P.nw = 0.05 * sag; P.pool = 1 - 0.85 * ease((u - 0.9) / 1.6); P.mood = u < 0.45 ? 'dazed' : u < 0.9 ? 'smug' : 'idle';
     if (u > 1.3 && u < 1.55) P.mood = 'stun'; if (u > 1.95) P.mood = 'chuckle'; P.up = 0.8 * beat(u, 1.0, 1.15, 1.25, 1.45); P.brow = 0.5; hic(u - 0.95, 1, 0.9); hic(u - 1.6, 2, 1.2); void t; void p;
   }
   // ---- the trick: the finest bubble anybody has ever blown.
@@ -113,7 +113,7 @@ export function makeActing(me) {
   }
   // Seasick on his own slime.
   function dizzy(p, u, t, calm) {
-    const on = ease(p / 0.08) * (1 - ease((p - 0.86) / 0.14)), a = u * 5.4, r = on * calm; P.hx += 0.65 * r * sin(a); P.hz += 0.5 * r * cos(a) - 0.1 * on; P.hy += -0.2 * on + 0.15 * sin(2 * a) * on; P.hr = -0.26 * sin(a - 0.4) * on; P.hp = 0.2 * cos(a - 0.4) * on; P.wag = 0.25 * sin(a - 1.2) * on; P.slosh = 0.5 * sin(a - 1.6) * on; P.cL = 0.1 + 0.45 * on * (0.5 + 0.5 * sin(a)); P.cR = 0.1 + 0.45 * on * (0.5 - 0.5 * sin(a)); P.aw = -0.4 * on + 0.5 * sin(a) * on; P.ar = -0.3 * on + 0.3 * cos(a) * on; P.np = 1.1; gulp(0.5 + 0.4 * sin(a * 0.9 - 1), 1.1 * on); P.dizzy = on; P.mood = p < 0.2 ? 'stun' : 'dazed'; P.look = sin(a); P.up = cos(a); P.lid = 0.05 * on; void t;
+    const on = ease(p / 0.08) * (1 - ease((p - 0.86) / 0.14)), a = u * 5.4, r = on * calm; P.hx += 0.65 * r * sin(a); P.hz += 0.5 * r * cos(a) - 0.1 * on; P.hy += 0.2 * on + 0.15 * sin(2 * a) * on; P.hr = -0.26 * sin(a - 0.4) * on; P.hp = 0.2 * cos(a - 0.4) * on; P.wag = 0.25 * sin(a - 1.2) * on; P.slosh = 0.5 * sin(a - 1.6) * on; P.cL = 0.1 + 0.45 * on * (0.5 + 0.5 * sin(a)); P.cR = 0.1 + 0.45 * on * (0.5 - 0.5 * sin(a)); P.aw = -0.4 * on + 0.5 * sin(a) * on; P.ar = -0.3 * on + 0.3 * cos(a) * on; P.np = 1.1; gulp(0.5 + 0.4 * sin(a * 0.9 - 1), 1.1 * on); P.dizzy = on; P.mood = p < 0.2 ? 'stun' : 'dazed'; P.look = sin(a); P.up = cos(a); P.lid = 0.05 * on; void t;
   }
   // ---- without his spout. It cracks off the ball. Never mind: he takes a gulp, twice as big. Now where is that supposed to go?
   function disarmed(p, u, t, calm) {

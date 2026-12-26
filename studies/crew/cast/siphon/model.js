@@ -91,7 +91,7 @@ export function makeModel() {
   const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'boot', 'elbow', 'cheek'].includes(p.name)), { room: 90 - mine.length, amount: 0.22, bleeds: false })];
   void bolt; void pin; void circle;
   for (const p of parts) if (['slime', 'glass', 'jet', 'drops', 'bubbles', 'puddle', 'pool'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, marks, face, hose, slime, jet, drops, bubbles, pools, core: { node: 'head', at: [0, my, 1.05], r: 1.15 }, mounts: [{ node: 'arm', at: [0.36, 0, 0], r: 0.46 }], sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.4, 0], r: 1.5, size: 0.34 } }] };
+  return { nodes, parts, marks, face, hose, slime, jet, drops, bubbles, pools, core: { node: 'head', at: [0, my, 1.05], r: 1.15 }, mounts: [{ node: 'arm', at: [0.5, -0.1, 0.1], r: 0.6 }], sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.4, 0], r: 1.5, size: 0.34 } }] };
 }
 // A flat drop with an uneven edge, radius about 1, height 1.
 function blob() {
