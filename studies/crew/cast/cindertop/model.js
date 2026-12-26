@@ -18,13 +18,13 @@ export const RIM = 2.42, PIN = 2.8, BLADES = { A: PI / 3, C: PI, B: -PI / 3 };
 const flat = at(0, 0, 0, -PI / 2, 0, 0); // plates drawn in [x, -z], lying down
 
 // One flat side of a turned ring, from angle a0 to a1; `am` = where that side faces. `line` = closed outline [r, y, worn], up the outside and in over the top. (After sector() of the drum.)
-function sector(b, line, a0, a1, am = (a0 + a1) / 2, cut = 0.03) {
+function sector(b, line, a0, a1, am = (a0 + a1) / 2, cut = 0.03, seam = 0.8) {
   const m = line.length, o = {}, mid = line.reduce((s, p) => [s[0] + p[0] / m, s[1] + p[1] / m], [0, 0]), small = line.map(([r, y]) => { const l = hypot(r - mid[0], y - mid[1]) || 1; return [r - ((r - mid[0]) / l) * cut * 1.1, y - sign(y - mid[1]) * min(cut * 0.6, abs(y - mid[1]))]; });
   const P = (l, i, a) => { const r = l[i][0] / cos(a - am); return V(sin(a) * r, l[i][1], cos(a) * r); }, d = cut / line[0][0];
   for (let i = 0; i < m; i++) {
     const j = (i + 1) % m, [r0, y0, w0 = 0] = line[i], [r1, y1, w1 = 0] = line[j], l = hypot(r1 - r0, y1 - y0), nr = (y1 - y0) / l, ny = (r0 - r1) / l;
     const N = () => V(sin(am) * nr, ny, cos(am) * nr), A = [a0 + d, a0 + d * 2.6, a1 - d * 2.6, a1 - d];
-    const rows = A.map((a, k) => { const end = k === 0 || k === 3; return [b.put(P(line, i, a), N(), o, end ? 0.8 : w0), b.put(P(line, j, a), N(), o, end ? 0.8 : w1)]; });
+    const rows = A.map((a, k) => { const end = k === 0 || k === 3; return [b.put(P(line, i, a), N(), o, end ? seam : w0), b.put(P(line, j, a), N(), o, end ? seam : w1)]; });
     for (let k = 1; k < 4; k++) { const [p, q] = rows[k - 1], [s, t] = rows[k]; b.tri(p, s, t); b.tri(p, t, q); }
     for (const [a, c, s] of [[a0, a0 + d, -1], [a1, a1 - d, 1]]) { const g = V(cos(a) * s, 0, -sin(a) * s), nn = N().add(g).normalize(), q = [b.put(P(small, i, a), nn, o, 0.7), b.put(P(small, j, a), nn, o, 0.7), b.put(P(line, i, c), nn, o, 0.8), b.put(P(line, j, c), nn, o, 0.8)]; if (s < 0) { b.tri(q[0], q[2], q[3]); b.tri(q[0], q[3], q[1]); } else { b.tri(q[2], q[0], q[1]); b.tri(q[2], q[1], q[3]); } }
   }
@@ -38,9 +38,9 @@ function scythe(b, rows, at, droop, from, thick = 0.15, fine = 0.022) {
   const o = { at }, P = ([u, v], w) => { const d = max(0, u - from); return V(min(u, from) + d * cos(droop) - w * sin(droop) * -1 * (d > 0 ? 1 : 0), v, -d * sin(droop) + w * cos(droop)); };
   const face = (l, e) => { const n = V(0, 0, 0), a = V(0, 0, 0), c = V(0, 0, 0); for (let i = 2; i < l.length; i++) n.add(a.subVectors(l[i - 1], l[0]).clone().cross(c.subVectors(l[i], l[0]))); if (n.lengthSq() < 1e-10) return; n.normalize(); const q = l.map((p, i) => b.put(p, n, o, e[i])); for (let i = 2; i < l.length; i++) b.tri(q[0], q[i - 1], q[i]); };
   const quad = (p, q, s, t, e) => face([p, q, s, t].filter((x, i, l) => l.findIndex((y) => y.distanceTo(x) < 1e-4) === i), e);
-  for (let k = 0; k < rows.length - 1; k++) { const [I, R, E] = rows[k], [i, r, e] = rows[k + 1]; for (const s of [1, -1]) { const T0 = P(I, s * thick), T1 = P(R, s * thick), T2 = P(E, s * fine), t0 = P(i, s * thick * (i === e ? 0.2 : 1)), t1 = P(r, s * thick * (i === e ? 0.2 : 1)), t2 = P(e, s * fine); if (s > 0) { quad(T0, T1, t1, t0, [0.5, 0.9, 0.9, 0.5]); quad(T1, T2, t2, t1, [0.9, 1, 1, 0.9]); } else { quad(t0, t1, T1, T0, [0.5, 0.9, 0.9, 0.5]); quad(t1, t2, T2, T1, [0.9, 1, 1, 0.9]); } }
-    quad(P(E, fine), P(E, -fine), P(e, -fine), P(e, fine), [1, 1, 1, 1]); const h = i === e ? 0.2 : 1; quad(P(I, -thick), P(I, thick), P(i, thick * h), P(i, -thick * h), [0.6, 0.6, 0.6, 0.6]); }
-  const [I, R, E] = rows[0]; face([P(I, -thick), P(R, -thick), P(E, -fine), P(E, fine), P(R, thick), P(I, thick)], [0.6, 0.8, 1, 1, 0.8, 0.6]);
+  for (let k = 0; k < rows.length - 1; k++) { const [I, R, E] = rows[k], [i, r, e] = rows[k + 1]; for (const s of [1, -1]) { const T0 = P(I, s * thick), T1 = P(R, s * thick), T2 = P(E, s * fine), t0 = P(i, s * thick * (i === e ? 0.2 : 1)), t1 = P(r, s * thick * (i === e ? 0.2 : 1)), t2 = P(e, s * fine); if (s > 0) { quad(T0, T1, t1, t0, [0.45, 0.5, 0.5, 0.45]); quad(T1, T2, t2, t1, [0.6, 1, 1, 0.6]); } else { quad(t0, t1, T1, T0, [0.45, 0.5, 0.5, 0.45]); quad(t1, t2, T2, T1, [0.6, 1, 1, 0.6]); } }
+    quad(P(E, fine), P(E, -fine), P(e, -fine), P(e, fine), [1, 1, 1, 1]); const h = i === e ? 0.2 : 1; quad(P(I, -thick), P(I, thick), P(i, thick * h), P(i, -thick * h), [0.1, 0.1, 0.1, 0.1]); }
+  const [I, R, E] = rows[0]; face([P(I, -thick), P(R, -thick), P(E, -fine), P(E, fine), P(R, thick), P(I, thick)], [0.1, 0.2, 0.6, 0.6, 0.2, 0.1]);
 }
 
 export function makeModel() {
@@ -52,8 +52,8 @@ export function makeModel() {
   const own = (name, mesh, label) => { mesh.name = label; parts.push({ node: name, mesh, name: label }); return mesh; };
   const fix = (make, name, p, o) => parts.push(...make(name, { at: local(name, p), ...o }));
   for (const [k, a] of Object.entries(BLADES)) W['blade' + k] = [sin(a) * PIN, MID, cos(a) * PIN];
-  // An empty joint: it only shifts the seeds of the paint, which are calmest this way.
-  node('all'); for (let i = 0; i < 1; i++) nodes.push({ name: 'spare' + i, parent: 'all', at: [0, 0, 0] }); node('body', 'all'); node('head', 'body'); node('skirt', 'body'); node('halfL', 'skirt'); node('halfR', 'skirt'); node('buckle', 'halfL'); node('bladeA', 'halfL'); node('bladeC', 'halfL'); node('bladeB', 'halfR'); node('point', 'body');
+  // The place of a joint in this list seeds its paint: in this order cube and skirt are calmest.
+  node('all'); node('body', 'all'); node('head', 'body'); node('skirt', 'body'); node('halfR', 'skirt'); node('halfL', 'skirt'); node('buckle', 'halfL'); node('bladeA', 'halfL'); node('bladeC', 'halfL'); node('bladeB', 'halfR'); node('point', 'body');
   const slab = (lines, o) => b.block(lines.flatMap(([l, y]) => l.map(([x, z]) => [x, y, z])), o), lie = (l) => l.map(([x, z]) => [x, -z]);
   const cut = (w, z0, z1, c) => [[-w, z0 + c], [-w + c, z0], [w - c, z0], [w, z0 + c], [w, z1 - c], [w - c, z1], [-w + c, z1], [-w, z1 - c]], up = [[0, 0, 0], [0, 1, 0]];
 
@@ -100,9 +100,9 @@ export function makeModel() {
   { const y = OUT; b.turned([[0, y], [0.07, y + 0.015, 1], [0.13, y + 0.07, 1], [0.38, y + 0.52, 0.6], [0.42, y + 0.6, 1], [0.42, y + 0.92, 1], [0.36, y + 0.96, 0.4], [0.36, y + 1.04, 0.4], [0.42, y + 1.08, 1], [0.42, y + 2.5, 1], [0.36, y + 2.6, 1], [0.25, y + 2.6, 0.9], [0.22, y + 2.57, 0.4], [0.22, y + 2.36, 0.2], [0, y + 2.36]], 24); add('point', 'steel', 'point', { axis: up }); b.turned([[0.22, y + 2.38], [0, y + 2.381]], 16); add('point', 'black', 'point hole'); }
 
   // ---- the skirt: two half hoops, twelve flat sides, red with a narrow blue hem
-  const deck = [[2.36, 2.14, 0.3], [2.36, 2.5, 0.9], [2.28, 2.59, 0.9], [2.0, 2.6, 0.5], [1.5, 2.6, 0.9], [1.42, 2.55, 0.5], [1.42, 1.98, 0.4], [2.2, 1.98, 0]], rim = [[2.35, 1.95, 0.9], [RIM, 2.01, 1], [RIM, 2.13, 1], [2.37, 2.18, 0.9], [2.2, 2.18, 0], [2.14, 1.95, 0.5]], U = PI / 6, g = 0.012;
+  const deck = [[2.36, 2.14, 0.3], [2.36, 2.5, 0.9], [2.28, 2.59, 0.6], [2.0, 2.6, 0], [1.56, 2.6, 0], [1.5, 2.6, 0.3], [1.42, 2.55, 0.3], [1.42, 1.98, 0.4], [2.2, 1.98, 0]], rim = [[2.35, 1.95, 0.9], [RIM, 2.01, 1], [RIM, 2.13, 1], [2.37, 2.18, 0.9], [2.2, 2.18, 0], [2.14, 1.95, 0.5]], U = PI / 6, g = 0.012;
   for (const [n, s] of [['halfL', 1], ['halfR', -1]]) for (const [line, kind] of [[deck, 'red'], [rim, 'blue']]) {
-    for (let k = 0; k < 7; k++) { const a0 = k ? (k - 0.5) * U : g, a1 = k < 6 ? (k + 0.5) * U : PI - g; s > 0 ? sector(b, line, a0, a1, k * U, 0.016) : sector(b, line, -a1, -a0, -k * U, 0.016); } add(n, kind, kind === 'red' ? 'deck' : 'rim');
+    for (let k = 0; k < 7; k++) { const a0 = k ? (k - 0.5) * U : g, a1 = k < 6 ? (k + 0.5) * U : PI - g; s > 0 ? sector(b, line, a0, a1, k * U, 0.016, 0.3) : sector(b, line, -a1, -a0, -k * U, 0.016, 0.3); } add(n, kind, kind === 'red' ? 'deck' : 'rim');
   }
   // Behind, a steel hook of the left half grips an eye of the right one. In front the buckle.
   b.box(-0.06, 2.6, -1.8, 0.62, 0.09, 0.3, { bevel: 0.03 }); add('halfL', 'steel', 'hook'); b.box(-0.42, 2.58, -1.8, 0.14, 0.16, 0.44, { bevel: 0.03 }); add('halfR', 'steel', 'eye');

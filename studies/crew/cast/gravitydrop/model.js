@@ -28,7 +28,7 @@ export function makeModel() {
   const own = (name, mesh, label) => { mesh.name = label; parts.push({ node: name, mesh, name: label }); return mesh; };
   // Weapon steel is his own clean metal, the same as the chain: edges bright, hollows and undersides dark.
   const steel = (name, label) => { const { geometry: g } = b.take(name, 'steel', label), P = g.attributes.position, N = g.attributes.normal, E = g.attributes.edge, C = new Float32Array(P.count * 3), tray = label === 'tray'; for (let i = 0; i < P.count; i++) { let k = 0.4 + 0.08 * N.getY(i) + 0.62 * E.getX(i); if (tray) { const y = P.getY(i) - W[name][1], x = abs(P.getX(i) - W[name][0]), z = abs(P.getZ(i) - W[name][2]); if (y < 0.66 && y > 0.25 && x < 0.67 && z < 0.67) k *= 0.45; } else if (abs(P.getZ(i) - W[name][2]) < 0.14) k *= 0.4; C.set([k, k * 0.985, k * 0.96], i * 3); }
-    g.setAttribute('color', new T.BufferAttribute(C, 3)); g.deleteAttribute('edge'); g.translate(...local(name, [0, 0, 0])); const m = new T.Mesh(g, linkSteel()); m.castShadow = m.receiveShadow = true; own(name, m, label); };
+    g.setAttribute('color', new T.BufferAttribute(C, 3)); g.deleteAttribute('edge'); g.translate(...local(name, [0, 0, 0])); const m = new T.Mesh(g, tray ? traySteel() : linkSteel()); m.castShadow = m.receiveShadow = true; own(name, m, label); };
   const fix = (make, name, p, o) => parts.push(...make(name, { at: local(name, p), ...o }));
   const slab = (lines, o) => b.block(lines.flatMap(([l, y]) => l.map(([x, z]) => [x, y, z])), o); // solid between outlines from above
   const cut = (w, z0, z1, c, back = c, x = 0) => [[-w, z0 + back], [-w + back, z0], [w - back, z0], [w, z0 + back], [w, z1 - c], [w - c, z1], [-w + c, z1], [-w, z1 - c]].map(([a, z]) => [a + x, z]);
@@ -68,12 +68,13 @@ export function makeModel() {
     b.turned([[0.19, 5.36], [0.19, 5.47, 1], [0.13, 5.47], [0.13, 6.44], [0.19, 6.44, 1], [0.19, 6.5, 1], [0.14, 6.53, 1], [0, 6.53]], 14, { at: at(P0[0], 0, P0[2]) }); add('body', 'brass', 'hinge pin', { axis: [[P0[0], 0, P0[2]], [0, 1, 0]] });
     // The arm: thick at the hinge, a boss at the wheel.
     b.turned([[0, 5.67], [0.25, 5.67, 1], [0.28, 5.7, 1], [0.28, 6.24, 1], [0.25, 6.27, 1], [0, 6.27]], 14, { at: at(P0[0], 0, P0[2]) });
-    b.block([[1.9, 0.28, 2.2, 2.42], [2.2, 0.44, 2.18, 2.58], [2.55, 0.42, 2.18, 2.6], [2.95, 0.24, 2.18, 2.56], [3.2, 0.16, 2.18, 2.56]].flatMap(([x, h, z0, z1]) => [-h, h].flatMap((y) => [[s * x, 6 + y, z0], [s * x, 6 + y, z1]])), { bevel: 0.055, band: 0.09 }); add(A, 'blue', 'arm');
+    b.block([[1.9, 0.28, 2.2, 2.42], [2.2, 0.44, 2.18, 2.58], [2.55, 0.42, 2.18, 2.6], [2.95, 0.24, 2.18, 2.56], [3.13, 0.17, 2.18, 2.56]].flatMap(([x, h, z0, z1]) => [-h, h].flatMap((y) => [[s * x, 6 + y, z0], [s * x, 6 + y, z1]])), { bevel: 0.055, band: 0.09 }); add(A, 'blue', 'arm');
     b.turned([[0.2, 0], [0.2, 0.06, 1], [0.15, 0.1, 1], [0, 0.11]], 16, { at: at(C0[0], C0[1], 2.55, PI / 2, 0, 0) }); add(A, 'brass', 'axle cap', { axis: [C0, [0, 0, 1]] });
     // The wheel: two cheeks with six fat teeth; the upright links run in the groove between them.
     const line = []; for (let i = 0; i < 6; i++) for (const [a, r] of [[-15, 0.6], [-7, 0.83], [7, 0.83], [15, 0.6]]) { const q = ((i * 60 + a) * PI) / 180; line.push([C0[0] + r * cos(q), C0[1] + r * sin(q)]); }
     const holes = [60, 180, 300].map((a) => circle(0.2, 14, C0[0] + HOLE * cos((a * PI) / 180), C0[1] + HOLE * sin((a * PI) / 180)));
-    for (const z of [-0.215, 0.215]) b.plate(line, WHEEL[2] + z - 0.085, WHEEL[2] + z + 0.085, { at: at(), bevel: 0.022, band: 0.03, wear: 0.8 }, holes);
+    // Three windows in front, but only one goes through: folded in before his face a wheel is solid steel with a single peephole (Surrender).
+    for (const z of [-0.215, 0.215]) b.plate(line, WHEEL[2] + z - 0.085, WHEEL[2] + z + 0.085, { at: at(), bevel: 0.022, band: 0.03, wear: 0.8 }, z > 0 ? holes : holes.slice(0, 1));
     b.turned([[0.19, -0.2], [0.19, 0.36]], 14, { at: at(...C0, PI / 2, 0, 0) }); b.block([-0.36, -0.28].flatMap((z) => circle(0.2, 6).map(([x, y]) => [C0[0] + x, C0[1] + y, C0[2] + z])), { bevel: 0.025 }); steel(H, 'wheel');
   }
 
@@ -152,6 +153,20 @@ function linkShape() {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.computeVertexNormals(); return g;
 }
 let paint; const linkSteel = () => (paint ??= new T.MeshPhysicalMaterial({ vertexColors: true, color: '#d8d6d2', metalness: 0.6, roughness: 0.38, envMapIntensity: 1.05 }));
+// The trays hit the floor in every attack: ground sheet steel, bright at the lower corners, scraped, one dent in the lower edge. Worked out in the shader from the place on the wall.
+let used; const traySteel = () => { if (used) return used; used = linkSteel().clone(); used.customProgramCacheKey = () => 'gravitydrop tray'; used.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt, vOut;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt=position;vOut=normal;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vAt, vOut;
+float h1(float n){return fract(sin(n*127.1)*43758.5);} float n1(float x){float i=floor(x),f=fract(x);return mix(h1(i),h1(i+1.),f*f*(3.-2.*f));}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=i.x+i.y*57.;return mix(mix(h1(a),h1(a+1.),f.x),mix(h1(a+57.),h1(a+58.),f.x),f.y);}
+float line(vec2 p,vec2 a,vec2 b,float w){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return 1.-smoothstep(w*.4,w,length(p-a-d*t)/(.35+.65*sin(3.14*clamp(t,.06,.94))));}`).replace('#include <color_fragment>', `#include <color_fragment>
+if(vAt.y<.8&&abs(vOut.y)<.6){ bool ax=abs(vOut.x)>abs(vOut.z); vec2 p=vec2(ax?vAt.z:vAt.x,vAt.y); float id=ax?sign(vOut.x)+2.:sign(vOut.z)+5., side=ax?abs(vAt.x):abs(vAt.z);
+ if(side>.56){ p.x*=mod(id,4.)<2.?1.:-1.; float k=.93+.1*n1(p.y*95.+n1(p.x*3.)*.7)+.07*n1(p.y*31.+id)-.05*n2(p*vec2(3.,5.)+id);
+  float worn=smoothstep(.78,.3,length((vec2(abs(p.x),p.y)-vec2(.68,.02))*vec2(1.,1.15))+.22*n2(p*vec2(9.,14.)+id*7.)); k=mix(k,1.5+.3*n1(p.y*60.),worn*.75);
+  float s=max(line(p,vec2(-.5,.17),vec2(-.05,.27),.022),max(line(p,vec2(-.42,.12),vec2(-.12,.185),.015),line(p,vec2(.25,.5),vec2(.52,.4),.016))); k=mix(k,1.75,s*.8); k*=1.-.4*max(line(p,vec2(-.5,.14),vec2(-.05,.24),.014),line(p,vec2(.25,.475),vec2(.52,.375),.012));
+  if(id>2.){ vec2 q=(p-vec2(.2,.13))*vec2(1.,1.25); float r=length(q)/.17; k*=1.+smoothstep(1.,.55,r)*(r<1.?-1.:0.)*(.55*q.y/.17+.12)+.45*smoothstep(.18,0.,abs(r-1.))*smoothstep(.05,-.1,q.y); }
+  diffuseColor.rgb*=k; } }`); }; return used; };
 // A round fruit with a stub, orange, red at one cheek.
 function fruitShape() {
   const g = new T.LatheGeometry([[0, -0.27], [0.17, -0.25], [0.3, -0.1], [0.3, 0.1], [0.19, 0.25], [0.05, 0.22], [0.05, 0.36], [0, 0.36]].map((p) => new T.Vector2(...p)), 10), P = g.attributes.position, C = new Float32Array(P.count * 3), a = new T.Color('#f08c16'), r = new T.Color('#d8430f'), s = new T.Color('#5a3a17'), c = new T.Color();
