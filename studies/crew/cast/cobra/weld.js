@@ -5,7 +5,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export function weld(me) {
-  me.unweld = () => {}; if (typeof document === 'undefined') return []; // check.mjs looks at the single meshes
+  me.unweld = () => {}; if (globalThis.process?.versions?.node) return []; // check.mjs looks at the single meshes
   const own = new Set(me.own?.length ? me.own : me.parts.filter((p) => p.mesh).map((p) => p.mesh)), groups = new Map(), names = Object.keys(me.joints), bones = names.map((n) => me.joints[n]);
   for (const m of me.meshes) { if (own.has(m)) continue; const k = m.material.uuid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
   const skeleton = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), made = [];
@@ -40,6 +40,13 @@ export function beam(b, line, { w = 0.3, d = 0.3, c = 0.05, z = 0, at, start = t
   const faces = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
   faces.forEach(([u, v], f) => { const g = (f + 1) % 8, worn = f % 2; let last = null; for (const r of rings) { const m = V(r.N[0] * u, r.N[1] * u, v).normalize(), q = [b.put(r.p[f], m, o, worn), b.put(r.p[g], m, o, worn)]; if (last) { b.tri(last[0], q[1], q[0]); b.tri(last[0], last[1], q[1]); } last = q; } });
   for (const [r, s, on] of [[rings[0], -1, start], [rings[n], 1, end]]) if (on) { const m = r.t.clone().multiplyScalar(s), v = r.p.map((p) => b.put(p, m, o, 0.6)); for (let i = 2; i < 8; i++) s > 0 ? b.tri(v[0], v[i - 1], v[i]) : b.tri(v[0], v[i], v[i - 1]); }
+}
+// A small plate with chamfered rim, 18 triangles: half width and length at the foot, foot and top height, chamfer. `m` puts it in place, +z out.
+export function tile(b, w, l, z0, z1, e, m) {
+  const o = m ? { at: m } : {}, ringOf = (k, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => V(x * (w - k), y * (l - k), z)), A = ringOf(0, z0), B = ringOf(e * 0.7, z1 - e), C = ringOf(e * 1.7, z1), n = V(0, 0, 1);
+  const quad = (p, q, N, wear) => { const v = [...p, ...q].map((x) => b.put(x, N, o, wear)); b.tri(v[0], v[1], v[2]); b.tri(v[0], v[2], v[3]); };
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, d = [V(0, -1, 0), V(1, 0, 0), V(0, 1, 0), V(-1, 0, 0)][i]; quad([A[i], A[j]], [B[j], B[i]], d.clone().add(V(0, 0, 0.12)).normalize(), 0.3); quad([B[i], B[j]], [C[j], C[i]], d.clone().add(n).normalize(), 1); }
+  quad([C[0], C[1]], [C[2], C[3]], n, 0.15);
 }
 // `points` [[x, y, z], ...], `radius(u)`.
 export function loft(b, points, radius, sides = 14, steps = 12, o = {}) {

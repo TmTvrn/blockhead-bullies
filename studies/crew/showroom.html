@@ -26,6 +26,7 @@ header{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));left:v
 #prev{left:max(14px,env(safe-area-inset-left))}#next{right:max(14px,env(safe-area-inset-right))}
 #panel{position:fixed;z-index:0;left:0;right:0;bottom:0;padding:0 0 calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:10px;pointer-events:none}
 #card{display:grid;justify-items:center;gap:2px;padding:4px var(--gap) 0;text-align:center;pointer-events:auto;touch-action:none;cursor:default}
+#card>*{transition:opacity .25s}.near #card>*{opacity:0}
 #card h1{margin:0;font-size:clamp(26px,3.2vw,40px);line-height:1.08;font-weight:800;letter-spacing:-.015em;text-wrap:balance}
 #card p{margin:0;max-width:46em;text-wrap:balance}
 #count{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;min-height:18px}

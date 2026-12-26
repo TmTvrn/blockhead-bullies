@@ -79,7 +79,7 @@ export function putInAll(j, all, m) { if (j.parent !== all) { inAll(j.parent, al
 // list: [joint, its middle, radius while it flies, speed, [axis * angle]]. Call fly(seconds) after the joints have their pose.
 export function pieces(J, all, list) {
   const names = new Set(list.map((l) => l[0])), hold = list.map(() => new T.Matrix4()), cm = V(), axis = V(), turn = new T.Quaternion(), A = new T.Matrix4(), M = new T.Matrix4(), v = V();
-  const pts = list.map(([n]) => { const out = [], top = J[n]; const walk = (o, m) => { if (o !== top && names.has(o.name)) return; if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) { const P = o.geometry.attributes.position, s = max(1, Math.floor(P.count / 70)); for (let i = 0; i < P.count; i += s) out.push(V().fromBufferAttribute(P, i).applyMatrix4(m)); } for (const c of o.children) { c.updateMatrix(); walk(c, m.clone().multiply(c.matrix)); } }; walk(top, new T.Matrix4()); return out; });
+  const pts = list.map(([n]) => { const out = [], top = J[n]; const walk = (o, m) => { if (o !== top && !o.isMesh && names.has(o.name)) return; if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) { const P = o.geometry.attributes.position, s = max(1, Math.floor(P.count / 70)); for (let i = 0; i < P.count; i += s) out.push(V().fromBufferAttribute(P, i).applyMatrix4(m)); } for (const c of o.children) { c.updateMatrix(); walk(c, m.clone().multiply(c.matrix)); } }; walk(top, new T.Matrix4()); return out; });
   return (s) => {
     list.forEach(([n], i) => inAll(J[n], all, hold[i]));
     list.forEach(([n, c, r, sp, ro], i) => {

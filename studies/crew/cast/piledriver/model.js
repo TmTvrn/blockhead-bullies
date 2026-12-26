@@ -15,11 +15,11 @@ export const REST = 2.7, LOW = 1.55, HIGH = 5.4, TALL = 2.5, Z = 0.2, RAM = 1.55
 export const DRUM = [0, 2.55, -1.72], REEL_R = 0.36, FRONT = [0, 8.6, Z - 0.3], BACK = [0, 8.6, -1.5], SHEAVE = 0.3, EYE = 0.3, LINK = 0.27, GATE = [1.5, 0, 1.44], POST = 2.2;
 
 // One chain link, long along y.
-function link() { const g = new T.TorusGeometry(0.085, 0.034, 5, 10); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.sign(Math.round(p.getY(i) * 1e3)) * 0.075); g.computeVertexNormals(); return g; }
+function link() { const g = new T.TorusGeometry(0.085, 0.036, 4, 8); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.sign(Math.round(p.getY(i) * 1e3)) * 0.075); g.computeVertexNormals(); return g; }
 // Broken floor round the place he hits: slabs tilted up, lowest inside.
 function rubble() {
   const l = []; for (let i = 0; i < 11; i++) { const a = (i / 11) * 2 * PI + 0.3 * sin(i * 5.1), r = 0.93 + 0.12 * sin(i * 3.7), s = 0.34 + 0.1 * sin(i * 2.3); const g = new T.CylinderGeometry(s * 0.8, s, 0.24, 5, 1); g.rotateY(i * 1.7); g.applyMatrix4(at(sin(a) * r, 0.12 + 0.05 * sin(i * 4), cos(a) * r, 0, a, 0).multiply(at(0, 0, 0, -0.5 - 0.2 * sin(i * 2.9), 0, 0))); l.push(g.toNonIndexed()); }
-  const g = mergeGeometries(l); g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#8d8984', roughness: 0.9 })); m.castShadow = m.receiveShadow = true; return m;
+  const g = mergeGeometries(l), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, Math.max(-0.02, p.getY(i))); g.computeVertexNormals(); const m = new T.Mesh(g, new T.MeshStandardMaterial({ color: '#8d8984', roughness: 0.9 })); m.castShadow = m.receiveShadow = true; return m;
 }
 function posts() {
   const g = mergeGeometries([new T.CylinderGeometry(0.24, 0.26, POST - 0.16, 8, 1).translate(0, (POST - 0.16) / 2, 0), new T.CylinderGeometry(0.17, 0.24, 0.16, 8, 1).translate(0, POST - 0.08, 0)].map((x) => x.toNonIndexed())); g.computeVertexNormals();
@@ -40,7 +40,7 @@ export function makeModel() {
   for (const s of [-1, 1]) WHEELS.forEach((z, i) => {
     const n = `wheel${s > 0 ? 'L' : 'R'}${i}`; W[n] = [s * 1.76, WHEEL.y, z]; node(n, 'base', 'wheels');
     const M = at(s * 1.76, WHEEL.y, z, 0, 0, (-s * PI) / 2), r = WHEEL.r - 0.075;
-    b.turned([[0.12, 0.2], [r - 0.13, 0.22, 0.4], [r - 0.09, 0.4, 1], [r - 0.02, 0.44, 1], [r, 0.4, 1], [r, -0.4, 1], [r - 0.05, -0.44]], 16, { at: M }); b.turned([[0.19, 0.2], [0.19, 0.46, 1], [0.15, 0.51, 1], [0, 0.53]], 12, { at: M });
+    b.turned([[0.12, 0.2], [r - 0.13, 0.22, 0.4], [r - 0.09, 0.4, 1], [r - 0.02, 0.44, 1], [r, 0.4, 1], [r, -0.4, 1], [r - 0.05, -0.44]], 14, { at: M }); b.turned([[0.19, 0.2], [0.19, 0.46, 1], [0.15, 0.51, 1], [0, 0.53]], 8, { at: M });
     for (let k = 0; k < 4; k++) b.box(0.21, 0.27, 0, 0.18, 0.14, 0.09, { at: M.clone().multiply(at(0, 0, 0, 0, (k * PI) / 2, 0)), bevel: 0.015 });
     add(n, 'brass', 'wheel', { axis: [[s * 1.76, WHEEL.y, z], [1, 0, 0]] });
   });
@@ -55,22 +55,22 @@ export function makeModel() {
   for (const s of [-1, 1]) hw(screw, 'base', [s * 1.1, 1.0, 1.755], { r: 0.095, n: 12, spin: s });
 
   // ---- the winch and its key
-  const D = at(...DRUM, 0, 0, PI / 2), rr = REEL_R; b.turned([[0.1, -0.5], [rr + 0.2, -0.48, 1], [rr + 0.2, -0.38, 1], [rr, -0.36], ...[-0.24, -0.12, 0, 0.12, 0.24].flatMap((y) => [[rr - 0.05, y - 0.03], [rr, y + 0.03]]), [rr, 0.36], [rr + 0.2, 0.38, 1], [rr + 0.2, 0.48, 1], [0.1, 0.5]], 24, { at: D }); b.turned([[0.12, -0.8], [0.12, 0.8]], 12, { at: D });
-  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) b.box(0.44, s * 0.43, 0, 0.08, 0.16, 0.08, { at: D.clone().multiply(at(0, 0, 0, 0, (k * PI) / 3, 0)), bevel: 0.015 }); add('drum', 'brass', 'drum', { axis: [[0, 0, 0], [1, 0, 0]] });
-  const k = key('bomb', { parent: 'base', at: [0.76, DRUM[1], DRUM[2]], out: [1, 0, 0], size: 1.25, n: 18 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
+  const D = at(...DRUM, 0, 0, PI / 2), rr = REEL_R; b.turned([[0.1, -0.5], [rr + 0.2, -0.48, 1], [rr + 0.2, -0.38, 1], [rr, -0.36], ...[-0.2, 0, 0.2].flatMap((y) => [[rr - 0.05, y - 0.03], [rr, y + 0.03]]), [rr, 0.36], [rr + 0.2, 0.38, 1], [rr + 0.2, 0.48, 1], [0.1, 0.5]], 18, { at: D }); b.turned([[0.12, -0.8], [0.12, 0.8]], 12, { at: D });
+  for (const s of [-1, 1]) for (let k = 0; k < 5; k++) b.box(0.44, s * 0.43, 0, 0.08, 0.16, 0.08, { at: D.clone().multiply(at(0, 0, 0, 0, (k * 2 * PI) / 5, 0)), bevel: 0.015 }); add('drum', 'brass', 'drum', { axis: [[0, 0, 0], [1, 0, 0]] });
+  const k = key('bomb', { parent: 'base', at: [0.76, DRUM[1], DRUM[2]], out: [1, 0, 0], size: 1.25, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
 
   // ---- the rails: two square blue tubes with a runner inside, brass shoes at both ends
   for (const [s, n] of [[1, 'railL'], [-1, 'railR']]) {
     const x = s * 1.64; b.plate([[-0.24, -0.27], [0.24, -0.27], [0.24, 0.27], [-0.24, 0.27]].map(([a, c]) => [x + a, c - Z]), 1.5, 8.2, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.05, band: 0.07 }); add(n, 'blue', 'rail');
     b.box(x - s * 0.235, 4.9, Z, 0.05, 6.4, 0.16, { bevel: 0.012 }); add(n, 'yellow', 'runner');
-    for (const [y, h] of [[1.68, 0.4], [7.98, 0.3], [4.05, 0.16]]) b.plate([[-0.32, -0.35], [0.32, -0.35], [0.32, 0.35], [-0.32, 0.35]].map(([a, c]) => [x + a + s * (h < 0.2 ? 0.075 : 0), c - Z]), y - h / 2, y + h / 2, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.035 }); add(n, 'yellow', 'band');
+    for (const [y, h] of [[1.6, 0.24], [7.98, 0.3]]) b.plate([[-0.32, -0.35], [0.32, -0.35], [0.32, 0.35], [-0.32, 0.35]].map(([a, c]) => [x + a, c - Z]), y - h / 2, y + h / 2, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.035 }); add(n, 'yellow', 'band');
     // Two arms to the front carry the hinge of his gate.
-    for (const y of [1.98, 3.32]) { b.plate([[0.42, y - 0.12], [1.3, y - 0.12], [1.42, y - 0.06], [1.42, y + 0.06], [1.3, y + 0.12], [0.42, y + 0.2]], s * 1.66 - 0.1, s * 1.66 + 0.1, { at: SIDE, bevel: 0.03 }); b.turned([[0.07, -0.13], [0.13, -0.13, 1], [0.13, 0.13, 1], [0.07, 0.13]], 14, { at: at(s * GATE[0], y, GATE[2]) }); b.box(s * 1.57, y, 1.4, 0.12, 0.2, 0.12, { bevel: 0.02 }); } add(n, 'blue', 'gate arm');
+    for (const y of [1.98, 3.32]) { b.plate([[0.42, y - 0.12], [1.3, y - 0.12], [1.42, y - 0.06], [1.42, y + 0.06], [1.3, y + 0.12], [0.42, y + 0.2]], s * 1.7 - 0.1, s * 1.7 + 0.1, { at: SIDE, bevel: 0.03 }); b.turned([[0.07, -0.13], [0.13, -0.13, 1], [0.13, 0.13, 1], [0.07, 0.13]], 14, { at: at(s * GATE[0], y, GATE[2]) }); b.box(s * 1.57, y, 1.4, 0.12, 0.2, 0.12, { bevel: 0.02 }); } add(n, 'blue', 'gate arm');
   }
   // ---- the crown: a beam across, a jib to the back, two wheels for the chain
   for (const s of [-1, 1]) { b.block([[s * 0.2, 8.02], [s * 2.02, 8.02], [s * 0.2, 8.56], [s * 1.8, 8.56], [s * 2.02, 8.4]].flatMap(([x, y]) => [[x, y, Z - 0.42], [x, y, Z + 0.42]]), { bevel: 0.05 }); b.plate([[0.55, 8.06], [0.66, 8.3], [0.45, 8.86], [0.2, 9.0], [-0.3, 9.0], [-0.55, 8.86], [-1.2, 8.86], [-1.5, 9.0], [-1.72, 8.94], [-1.9, 8.7], [-1.86, 8.4], [-1.64, 8.2], [-0.5, 8.06]], s * 0.27 - 0.07, s * 0.27 + 0.07, { at: SIDE, bevel: 0.03 }); } add('crown', 'red', 'crown');
   for (const s of [-1, 1]) b.box(s * 1.64, 8.31, Z, 0.42, 0.66, 0.94, { bevel: 0.04 }); add('crown', 'yellow', 'crown cap');
-  for (const [n, c] of [['sheaveF', FRONT], ['sheaveB', BACK]]) { const M = at(...c, 0, 0, PI / 2), r = SHEAVE; b.turned([[0.06, -0.16], [r - 0.02, -0.15, 0.5], [r + 0.07, -0.13, 1], [r + 0.07, -0.09, 1], [r - 0.03, 0], [r + 0.07, 0.09, 1], [r + 0.07, 0.13, 1], [r - 0.02, 0.15, 0.5], [0.06, 0.16]], 22, { at: M }); b.turned([[0, -0.4], [0.09, -0.39, 1], [0.1, -0.35, 1], [0.1, 0.35, 1], [0.09, 0.39, 1], [0, 0.4]], 12, { at: M }); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) b.box(0.16, s * 0.16, 0, 0.12, 0.05, 0.05, { at: M.clone().multiply(at(0, 0, 0, 0, (j * 2 * PI) / 3, 0)), bevel: 0.01 }); add(n, 'brass', 'sheave', { axis: [[0, 0, 0], [1, 0, 0]] }); }
+  for (const [n, c] of [['sheaveF', FRONT], ['sheaveB', BACK]]) { const M = at(...c, 0, 0, PI / 2), r = SHEAVE; b.turned([[0.06, -0.16], [r - 0.02, -0.15, 0.5], [r + 0.07, -0.13, 1], [r + 0.07, -0.09, 1], [r - 0.03, 0], [r + 0.07, 0.09, 1], [r + 0.07, 0.13, 1], [r - 0.02, 0.15, 0.5], [0.06, 0.16]], 16, { at: M }); b.turned([[0, -0.4], [0.09, -0.39, 1], [0.1, -0.35, 1], [0.1, 0.35, 1], [0.09, 0.39, 1], [0, 0.4]], 8, { at: M }); for (const s of [-1, 1]) for (let j = 0; j < 3; j++) b.box(0.16, s * 0.16, 0, 0.12, 0.05, 0.05, { at: M.clone().multiply(at(0, 0, 0, 0, (j * 2 * PI) / 3, 0)), bevel: 0.01 }); add(n, 'brass', 'sheave', { axis: [[0, 0, 0], [1, 0, 0]] }); }
 
   // ---- him: the hammer
   const y0 = REST, H = 1.24, c = 0.26, zb = Z - 0.86, zf = Z + 0.82;
@@ -78,7 +78,7 @@ export function makeModel() {
   b.plate([[zb + 0.18, y0 + TALL - 0.04], [zf - 0.12, y0 + TALL - 0.04], [zf - 0.24, y0 + TALL + 0.12], [zb + 0.3, y0 + TALL + 0.12]], -0.72, 0.72, { at: SIDE, bevel: 0.035 }); add('head', 'red', 'head');
   for (const x of [-0.5, 0, 0.5]) b.box(x, y0 + 1.3, zb - 0.06, 0.26, 1.5, 0.16, { bevel: 0.04 }); add('head', 'red', 'ribs');
   // Shoes: they hold the rail from the inside, the front and the back.
-  for (const s of [-1, 1]) for (const y of [y0 + 0.42, y0 + TALL - 0.42]) { b.box(s * 1.27, y, Z, 0.14, 0.46, 1.0, { bevel: 0.03 }); for (const d of [-1, 1]) b.box(s * 1.4, y, Z + d * 0.39, 0.34, 0.46, 0.18, { bevel: 0.03 }); } add('head', 'yellow', 'shoes');
+  for (const s of [-1, 1]) for (const y of [y0 + 0.42, y0 + TALL - 0.42]) b.plate([[1.2, -0.48], [1.57, -0.48], [1.57, -0.3], [1.34, -0.3], [1.34, 0.3], [1.57, 0.3], [1.57, 0.48], [1.2, 0.48]].map(([x, v]) => [s * x, v - Z]), y - 0.23, y + 0.23, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.03 }); add('head', 'yellow', 'shoes');
   const mount = (X, Y, z0, z1, kind, label, o) => { const q = 0.26; b.plate([[-X + q, -Y], [X - q, -Y], [X, -Y + q], [X, Y - q], [X - q, Y], [-X + q, Y], [-X, Y - q], [-X, -Y + q]].map(([x, y]) => [x, y + y0 + 1.27]), z0, z1, o); add('head', kind, label); };
   mount(1.14, 1.13, zf - 0.04, zf + 0.08, 'black', 'gasket', { bevel: 0.03 }); mount(1.07, 1.06, zf + 0.04, zf + 0.23, 'yellow', 'face plate', { bevel: 0.055, band: 0.09 });
   [[-0.84, 0.83], [0.84, 0.83], [-0.84, -0.83], [0.84, -0.83]].forEach(([x, y], i) => hw(screw, 'head', [x, y + y0 + 1.27, zf + 0.23], { r: 0.09, n: 14, spin: 0.8 + i * 1.3 }));
@@ -95,18 +95,18 @@ export function makeModel() {
   // ---- the gates: two shutters. Shut, they hide his face; open, they are his elbows
   for (const [s, n] of [[1, 'gateL'], [-1, 'gateR']]) {
     const x = (v) => s * (GATE[0] - v), slot = (y) => { const p = [[x(0.42), y - 0.1], [x(1.18), y - 0.1], [x(1.18), y + 0.1], [x(0.42), y + 0.1]]; return p; };
-    b.plate([[x(0.12), 1.72], [x(1.3), 1.72], [x(1.46), 1.88], [x(1.46), 3.42], [x(1.3), 3.58], [x(0.12), 3.58]], GATE[2] - 0.08, GATE[2] + 0.08, { bevel: 0.035 }, [2.2, 2.65, 3.1].map(slot));
+    b.plate([[x(0.12), 1.72], [x(1.3), 1.72], [x(1.46), 1.88], [x(1.46), 3.42], [x(1.3), 3.58], [x(0.12), 3.58]], GATE[2] - 0.08, GATE[2] + 0.08, { bevel: 0.035 }); for (const y of [2.2, 2.65, 3.1]) for (const d of [-1, 1]) b.plate(slot(y), GATE[2] + d * 0.1 - 0.05, GATE[2] + d * 0.1 + 0.05, { bevel: 0.03 });
     for (const y of [1.7, 2.26, 3.04, 3.6].slice(1, 3)) b.turned([[0.07, -0.14], [0.12, -0.14, 1], [0.12, 0.14, 1], [0.07, 0.14]], 14, { at: at(s * GATE[0], y, GATE[2]) }); b.box(x(0.12), 2.65, GATE[2], 0.16, 1.05, 0.12, { bevel: 0.02 }); add(n, 'blue', 'gate');
     b.turned([[0.055, 1.78], [0.055, 3.52]], 10, { at: at(s * GATE[0], 0, GATE[2]) }); for (const [y, d] of [[3.46, 1], [1.84, -1]]) b.turned(d > 0 ? [[0.1, y], [0.11, y + 0.05, 1], [0, y + 0.1]] : [[0, y - 0.1], [0.11, y - 0.05, 1], [0.1, y]], 12, { at: at(s * GATE[0], 0, GATE[2]) }); add(n, 'yellow', 'hinge pin');
     b.box(x(0.8), 3.36, GATE[2] + 0.09, 0.9, 0.12, 0.05, { bevel: 0.015 }); b.box(x(0.8), 1.94, GATE[2] + 0.09, 0.9, 0.12, 0.05, { bevel: 0.015 }); add(n, 'yellow', 'bar');
   }
 
   // ---- what bends and what lies about
-  const coil = new Coil({ r: 0.42, wire: 0.06, turns: 3.5, h: 0.76, fine: 14 }); own('head', coil.mesh, 'spring', W.head);
-  const chain = own('base', new T.InstancedMesh(link(), new T.MeshPhysicalMaterial({ color: '#b9b2a8', metalness: 1, roughness: 0.32 }), 64), 'chain'); chain.castShadow = true; chain.frustumCulled = false;
+  const coil = new Coil({ r: 0.42, wire: 0.06, turns: 3.5, h: 0.76, fine: 10 }); own('ram', coil.mesh, 'spring', [0, REST - 0.96, Z]);
+  const chain = own('base', new T.InstancedMesh(link(), new T.MeshPhysicalMaterial({ color: '#b9b2a8', metalness: 1, roughness: 0.32 }), 50), 'chain'); chain.castShadow = true; chain.frustumCulled = false;
   const crater = own('ground', rubble(), 'rubble'); crater.visible = false;
-  const stones = own('ground', new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#8d8984', roughness: 0.9, flatShading: true }), 36), 'stones'); stones.castShadow = true; stones.frustumCulled = false;
-  const shock = own('ground', new T.Mesh(new T.TorusGeometry(1, 0.05, 6, 56).rotateX(PI / 2), new T.MeshBasicMaterial({ color: '#fff1cf', transparent: true, depthWrite: false })), 'shock'); shock.visible = false;
+  const stones = own('ground', new T.InstancedMesh(new T.DodecahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: '#8d8984', roughness: 0.9, flatShading: true }), 20), 'stones'); stones.castShadow = true; stones.frustumCulled = false;
+  const shock = own('ground', new T.Mesh(new T.TorusGeometry(1, 0.05, 4, 48).rotateX(PI / 2), new T.MeshBasicMaterial({ color: '#fff1cf', transparent: true, depthWrite: false })), 'shock'); shock.visible = false;
   const fence = own('ground', posts(), 'posts'); fence.visible = false;
 
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)), fz = zf + 0.23;

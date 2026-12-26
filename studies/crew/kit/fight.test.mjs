@@ -69,7 +69,15 @@ test('three fresh blows on the face are one incident, at most one, even if he su
   const t = makeTally(); t.note(fight.record); t.note(fight.record); assert.equal(t.incidents, 1); assert.ok(!t.clean); assert.equal(t.spared, 1);
   punch('core'); const end = punch('core'); assert.equal(types(end), 'burst release'); assert.equal(end[0].armed, false); t.note(fight.record); assert.equal(t.incidents, 1); assert.equal(t.destroyed, 1); assert.equal(t.spared, 0);
 });
-test('two fists of one press count once', () => { const { fight, punch } = given(); for (const press of [7, 7, 8, 8]) punch('core', { press }); assert.equal(fight.record.pokes, 2); });
+test('two fists of one press count once, in any order', () => {
+  for (const order of [[7, 7, 8, 8], [7, 8, 7, 8, 7, 8]]) { const { fight, punch } = given(); for (const press of order) punch('core', { press }); assert.equal(fight.record.pokes, 2); assert.ok(!fight.record.incident); punch('core', { press: 9 }); assert.ok(fight.record.incident); }
+  const { fight, punch, run } = disarmed(); punch('core', { press: 3 }); run(1); assert.equal(punch('core', { press: 3 })[0].why, 'cancelled'); assert.equal(fight.record.pokes, 0); // pressed before he could be seen
+});
+test('after the surrender only the plate is the face, and only from the front', () => {
+  const go = (x, y, z, d) => { const { fight, rig, scene } = given(); scene.updateMatrixWorld(true); const e = rig.joints.head.matrixWorld; return fight.hit({ point: V(x, y, z).applyMatrix4(e), dir: d && V(...d).transformDirection(e), fresh: true })[0]; };
+  for (const a of [[0, 0, 0.8], [0.7, -0.7, 0.8], [0, 0, 0.8, [0, 0, -1]], [0.5, 0, 0.8, [-1, 0, -0.6]], [0, 0, 1.1, [0, 0, -3]]]) assert.equal(go(...a).type, 'crack', JSON.stringify(a)); // the last one: the middle of the fist, not its skin
+  for (const a of [[0, 0, 0.8, [-1, 0, 0]], [0, 0, 0.8, [0, 0, 1]], [0, 0, 0.8, [0, -1, 0]], [0.9, 0, 0.8], [0, -0.95, 0.8], [0, 0.8, 0.3, [0, -1, -1]], [0.8, 0, 0.3]]) assert.equal(go(...a).why, 'body', JSON.stringify(a));
+});
 test('however cracked he was, it takes three to break him once he gave up', () => {
   const { fight, punch, run } = meet(); for (let i = 0; i < 5; i++) assert.equal(types(punch('core')), 'crack'); assert.equal(fight.record.core, 1); for (const i of [0, 0, 1, 1]) punch(i); run(1);
   const [a] = punch('core', { power: 4 }); assert.equal(a.type, 'crack'); assert.equal(a.level, 5); assert.equal(types(punch('core', { power: 4 })), 'crack'); assert.equal(types(punch('core', { power: 4 })), 'incident burst release');
@@ -85,6 +93,10 @@ test('a clap jams the blades, a returned rocket takes the launcher off', () => {
   punch(1, { kind: 'clap' }); assert.equal(types(punch(1)), 'mount toolOff surrender cancel release');
   const r = meet(); assert.equal(types(r.punch(1, { kind: 'rocket' })), 'mount toolOff tough'); assert.equal(r.punch('core', { kind: 'rocket' })[0].level, 2); assert.equal(r.punch('core', { kind: 'clap' })[0].type, 'none'); assert.deepEqual(r.fight.record.mounts, [2, 0]);
 });
+test('a clap jams a shut mount, and a jammed one is open', () => {
+  for (const at of [true, false]) { const { fight, on, punch, run } = meet({ guard: () => true }); fight.hit({ kind: 'clap', ...(at && { point: on(0) }) }); assert.ok(fight.jammed(0)); assert.equal(fight.jammed(1), !at); assert.equal(types(punch(0)), 'mount toolOff tough'); run(3); assert.equal(punch(1)[0].why, 'closed'); }
+});
+test('his cover may fall in the middle of the last blow: nothing is lost from the list', () => { let f; const m = meet({ on: (e) => e.type === 'surrender' && f.show() }); f = m.fight; for (const i of [0, 0, 1]) m.punch(i); assert.equal(types(m.punch(1)), 'mount toolOff surrender cancel release'); assert.ok(f.visible); });
 test('a mount can be shut, or taken by a trick', () => {
   let stuck = false; const { fight, punch } = meet({ guard: () => !stuck }); assert.deepEqual(punch(0), [{ type: 'none', why: 'closed', mount: 0 }]); stuck = true; assert.equal(punch(0)[0].type, 'mount');
   assert.equal(types(fight.disarm(1)), 'toolOff tough'); assert.equal(types(fight.disarm()), 'toolOff surrender cancel release'); assert.deepEqual(fight.disarm(), []);
@@ -98,6 +110,15 @@ test('the same dented bully comes back', () => {
   const b = meet({ record }); assert.equal(b.fight.state, 'surrendered'); assert.ok(b.fight.visible && !b.fight.mayAttack && !b.fight.lockable); assert.equal(types(b.punch('core')), 'crack incident'); assert.equal(record.pokes, 2, 'the saved record is his own');
   const half = meet(); half.punch(0); half.punch(0); const c = meet({ record: JSON.parse(JSON.stringify(half.fight.record)) }); assert.ok(c.fight.mayAttack); assert.equal(c.fight.left, 1); c.punch(1); assert.equal(types(c.punch(1)), 'mount toolOff surrender cancel release');
   const t = makeTally(JSON.parse(JSON.stringify((() => { const u = makeTally(); u.note(b.fight.record); return u; })()))); t.note({ ...record, incident: false }); assert.equal(t.incidents, 1);
+});
+test('he comes back spared with other mounts, or none', () => {
+  const a = given(); for (let i = 0; i < 3; i++) a.punch('core'); const save = JSON.stringify(a.fight.record);
+  for (const n of [0, 1, 3]) {
+    const m = tiny(); m.mounts = [m.mounts[0], m.mounts[1], m.mounts[0]].slice(0, n); const { fight, punch } = meet({ id: 'other', record: JSON.parse(save) }, m), { record } = fight, t = makeTally(); t.note(record);
+    assert.deepEqual([record.id, record.fate, record.incident, record.pokes, record.core, record.mounts], ['tiny-1', 'spared', true, 3, 3, Array(n).fill(0)]); assert.ok(!fight.mayAttack && !fight.lockable && fight.visible && !t.clean); if (n) assert.equal(punch(0)[0].why, 'body'); assert.equal(types(punch('core')), 'crack');
+  }
+  const b = meet(); b.punch(0); b.punch('core'); const m = tiny(); m.mounts.pop(); const c = meet({ record: b.fight.record }, m); assert.deepEqual([c.fight.record.mounts, c.fight.record.core, c.fight.state], [[2], 5, 'armed']);
+  a.fight.hit({ kind: 'world' }); m.mounts = []; assert.equal(meet({ record: a.fight.record }, m).fight.state, 'gone');
 });
 
 // ---- falling apart
@@ -128,6 +149,14 @@ test('toolOff: one weapon with all that hangs on it, lies there while he moves o
   b.reset(); rig.joints.armL.rotation.z = 0; rig.root.position.x -= 1; scene.updateMatrixWorld(true); assert.equal(shape(scene), was);
 });
 test('burst: into a hole they are gone', () => { const { rig } = meet(), b = makeBurst(rig, { floor: () => -Infinity }); b.burst(); fall(b, 9); assert.ok(b.pieces.every((p) => p.state === 'gone')); });
+for (const name of ['saw', 'bomb', 'walker']) test(`${name}: on hills and stairs every piece comes to rest, on the floor, and goes away`, async () => {
+  const { makeModel } = await import(`../../bullies-v2/${name}/model.js`), { rig } = meet({}, { ...makeModel(), ...FIRST[name] }), v = V();
+  for (const floor of [(x) => (x - 3) * 0.364, (x) => Math.floor(x / 0.5) * 0.2 - 1, (x, z) => 0.05 * ((x - 3) ** 2 + (z + 2) ** 2)]) for (let seed = 1; seed < 5; seed++) {
+    const b = makeBurst(rig, { floor }); b.burst({ seed, stay: Infinity }); const t = fall(b, 30); assert.ok(t < 9, `${floor} ${seed}: ${t}`);
+    for (const p of b.pieces) if (p.state === 'rest') { let gap = Infinity; for (let i = 0; i < p.c.length; i += 3) { v.fromArray(p.c, i).applyQuaternion(p.q).add(p.p); gap = Math.min(gap, v.y - floor(v.x, v.z)); } assert.ok(gap < 0.02, `${p.name} hangs ${gap}`); }
+    b.reset(); b.burst({ seed }); assert.ok(fall(b, 30) < 12); assert.ok(b.pieces.every((p) => p.state === 'gone' && !p.g.visible)); b.reset();
+  }
+});
 for (const name of ['saw', 'bomb', 'walker']) test(`${name}: disarmed, spared, or in pieces`, async () => {
   const at = `../../bullies-v2/${name}/`, { makeModel } = await import(at + 'model.js'), { makeActing } = await import(at + 'acting.js'), m = { ...makeModel(), ...FIRST[name] }, { rig, scene, fight, punch, run } = meet({}, m), acting = makeActing(Object.assign({ live: {} }, m, rig)), pose = (time) => { acting.pose({ time, phase: 'wind', p: 0.4, move: 0, flash: 0, extra: {} }); acting.tick?.(1 / 60); };
   pose(1); scene.updateMatrixWorld(true); const was = shape(scene), b = makeBurst(rig, { floor: 0.5, seed: 2 }), { mounts } = m;

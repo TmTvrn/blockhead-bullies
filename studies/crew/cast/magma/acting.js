@@ -6,7 +6,7 @@ import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { makeLoose } from './loose.js';
+import { course, makeLoose, rev, run, spring } from './loose.js';
 import { ANKLE, CRANK, FRONT, HINGE, HIP, KICK, MID, MOUTH, REST, ROD, SHIN, STOUT, THIGH, slider } from './model.js';
 const { exp, floor, hypot, sqrt } = Math, TAU = 2 * PI, U = 1 / SCALE, RAD = PI / 180, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Magma', line: 'A hot rod without the car: he cannot even idle quietly.', weapon: 'Revs up, holds his breath, then his four cylinders lob lava in firing order.', tool: 'Undo the brass wing bolt on each outer cylinder. On two he only purrs.', helps: 'Sits down and idles low, a warm stove with a roof for little ones who shiver.', size: [1.7, 3.9, 12] };
@@ -19,13 +19,6 @@ export const REEL = {
 // Crank angles at which each cylinder fires, in one round of two turns. Order 0, 3, 2, 1: three even beats and a gap, a gallop.
 const FIRE = [-50, 524, 376, 230].map((a) => a * RAD), ORDER = [0, 3, 2, 1], SHOTS = [0.04, 0.289, 0.419, 0.55], FLIGHT = 0.4, ROUND = 2 * TAU, IDLE = 1.7 * TAU;
 const STRIDE = 1.5, STAND = 0.58, WALK = 4.1, STANCE = 1.12, UPRIGHT = 0.18, REACH = THIGH + SHIN - 0.03, POUND = 0.53, LOST = [0.10, 0.52], BURST = 0.36;
-// A smooth way through [p, value] that never overshoots.
-function course(keys) {
-  const n = keys.length, d = keys.slice(1).map(([x, y], i) => (y - keys[i][1]) / (x - keys[i][0])), m = keys.map((_, i) => (!i ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
-  return (p) => { if (p <= keys[0][0]) return keys[0][1]; let i = 0; while (i < n - 2 && p > keys[i + 1][0]) i++; const h = keys[i + 1][0] - keys[i][0], t = min(1, (p - keys[i][0]) / h), a = t * t, b = a * t; return (2 * b - 3 * a + 1) * keys[i][1] + (b - 2 * a + t) * h * m[i] + (3 * a - 2 * b) * keys[i + 1][1] + (b - a) * h * m[i + 1]; };
-}
-// The whole way of a changing speed, ending at `end`.
-function rev(speed, total, end) { const n = 300, S = [0]; for (let i = 0; i < n; i++) S.push(S[i] + speed((i + 0.5) / n)); return (p) => { const x = clamp01(p) * n, i = min(n - 1, floor(x)); return end - total * (1 - mix(S[i], S[i + 1], x - i) / S[n]); }; }
 const turns = {
   wind: rev((p) => (0.5 + 3.5 * beat(p, 0.17, 0.23, 0.26, 0.38) + 4.5 * beat(p, 0.38, 0.44, 0.48, 0.58) + 6.5 * ease((p - 0.56) / 0.25)) * (1 - ease((p - 0.85) / 0.05)) + 0.02, 38, -66 * RAD),
   strike: course([[0, -66], [SHOTS[0], -50], [SHOTS[1], 230], [SHOTS[2], 376], [SHOTS[3], 524], [0.75, 760], [1, 960]].map(([p, a]) => [p, a * RAD])),
@@ -35,13 +28,6 @@ const turns = {
   surrender: course([[0, 0], [0.05, 90], [0.09, 110], [0.68, 380], [1, 900]].map(([p, a]) => [p, a * RAD])),
   helps: (p) => p * 4 * TAU, die: course([[0, 0], [0.08, 420], [0.13, 520], [0.17, 500], [0.22, 640], [0.26, 600], [0.32, 660], [1, 662]].map(([p, a]) => [p, a * RAD])),
 };
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
-}
-
 export function makeActing(me) {
   const J = me.joints, live = (me.live = { smoke: [0, 0], puff: [0, 0, 0, 0], dizzy: 0 }), loose = makeLoose(me, 'all', ['body', 'block', 'crank', 'cyl0', 'cyl1', 'cyl2', 'cyl3', 'exhR', 'exhL', 'kick', 'thigh0', 'thigh1', 'shin0', 'shin1', 'foot0', 'foot1']);
   const fresh = () => ({ x: 0, y: UPRIGHT, z: 0, rx: -0.03, ry: 0, rz: 0, tip: 0, hop: 0, a0: 0, a1: 0, a2: 0, a3: 0, f0: 0, f1: 0, f2: 0, f3: 0, h0: 0.75, h1: 0.75, h2: 0.75, h3: 0.75, l0: 1, l1: 1, l2: 1, l3: 1, k0: 1, k1: 1, k2: 1, k3: 1,
@@ -154,13 +140,13 @@ export function makeActing(me) {
     for (let i = 0; i < 2; i++) put(i, 0, 0, 0, -sides[i] * 0.1 * mix(left, cover, 0.5) * ease(p / 0.05), sides[i] * (0.2 - 0.55 * cover)); 
     // Left. Right. Nobody. Then a breath.
     F.look = 0.95 * (span(p, 0.52, 0.585, 0.02) - span(p, 0.61, 0.68, 0.02)); F.up = 0.35 * peek; P.ry = 0.1 * F.look; const breath = beat(p, 0.86, 0.91, 0.92, 0.985); P.y += 0.12 * breath; P.rx -= 0.05 * breath; P.f1 = P.f2 = 0.28 * beat(p, 0.91, 0.93, 0.94, 0.985); P.steam = 0.12 * beat(p, 0.92, 0.935, 0.95, 0.98);
-    F.mood = p < 0.45 ? 'ko' : p < 0.7 ? 'dazed' : p < 0.9 ? 'chatter' : 'idle'; if (p < 0.06) F.mood = 'shock'; F.brow = 1.2 * (1 - 0.3 * ease((p - 0.9) / 0.1));
+    F.mood = p < 0.45 ? 'ko' : p < 0.7 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; if (p < 0.06) F.mood = 'shock'; F.brow = 1.2;
   }
   // Later: he sits on the floor with his legs out and burns low. The tipped block is a warm roof.
   function helps(t, p, F, calm) {
     const a = p * TAU, warm = 0.5 - 0.5 * cos(a * 2); P.gone0 = P.gone3 = 99; P.k0 = P.k3 = 0; P.y = -1.36; P.sit = 1; P.rx = -0.1 + 0.02 * sin(a); P.rz = 0.035 * sin(a); P.tip = 0.5 + 0.05 * sin(a - 0.6); P.a1 = -0.14; P.a2 = 0.14; P.run = 0.32; heat(0.75 + 0.45 * warm); fire(0.05); P.kick = 0.7;
     for (let i = 0; i < 2; i++) { const wag = 0.12 * sin(a * 2 + i * 1.2); put(i, 1.55, 0.0, -0.95 + 0.4 * wag, sides[i] * 0.8, sides[i] * (0.5 + wag)); }
-    F.look = 0.8 * (span(p, 0.12, 0.38, 0.06) - span(p, 0.6, 0.86, 0.06)); F.up = -0.75 * (span(p, 0.12, 0.38, 0.06) + span(p, 0.6, 0.86, 0.06)); P.ry = 0.12 * F.look; F.brow = 0.55; F.glow = 0.22 + 0.15 * warm; F.mood = p > 0.44 && p < 0.54 ? 'sleepy' : F.up < -0.3 ? 'chuckle' : 'idle'; P.steam = 0.1; P.clean = 1; P.f1 = 0.1 * warm; P.f2 = 0.1 * warm;
+    F.look = 0.8 * (span(p, 0.12, 0.38, 0.06) - span(p, 0.6, 0.86, 0.06)); F.up = -0.75 * (span(p, 0.12, 0.38, 0.06) + span(p, 0.6, 0.86, 0.06)); P.ry = 0.12 * F.look; F.brow = 0.55; F.glow = 0.22 + 0.15 * warm; F.mood = p > 0.44 && p < 0.54 ? 'sleepy' : F.up < -0.3 ? 'chuckle' : 'sleepy'; P.steam = 0.1; P.clean = 1; P.f1 = 0.1 * warm; P.f2 = 0.1 * warm;
   }
   // He seizes up, bang by bang. Light in every seam, and then he is a box of parts.
   function die(t, p, F, calm) {

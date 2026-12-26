@@ -10,7 +10,7 @@ import { Tread } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI } = Math, both = [-1, 1], six = [0, 1, 2, 3, 4, 5], ZX = -PI / 2;
 // Height and place of the wheel, its radius with the bits, pins of the drum [y, z], how far the hub stands out at rest.
-export const AXLE = 5.35, WZ = 2.3, RIM = 4.78, PINS = [2.0, -1.4], HINGE = 2.35, PETAL = 1.9, LIFT = 0.45, OUT = 3.4, TRACK = 2.15, BELT = { wheels: [[0.5, 0.98, 0.8], [-2.9, 0.98, 0.8]], width: 1.45, link: 0.42, thick: 0.13 };
+export const AXLE = 5.35, WZ = 2.3, RIM = 4.78, PINS = [2.0, -1.4], HINGE = 2.35, PETAL = 1.9, LIFT = 0.45, OUT = 3.4, TRACK = 2.15, BELT = { wheels: [[0.32, 1.1, 0.92], [-3.0, 1.1, 0.92]], width: 1.65, link: 0.42, thick: 0.13 };
 export const spoke = (k) => (k * PI) / 3, petal = (k) => ((k + 0.5) * PI) / 3; // angles from upright, clockwise seen from the front
 const lying = (x, y, z, back) => at(x, y, z, back ? -PI / 2 : PI / 2, 0, 0), roundZ = (x, y) => ({ axis: [[x, y, 0], [0, 0, 1]] }), roundY = { axis: [[0, 0, 0], [0, 1, 0]] }, roundX = (y, z) => ({ axis: [[0, y, z], [1, 0, 0]] });
 const polar = (r, a) => [r * sin(a), r * cos(a)], arc = (r, a0, a1, n, x = 0, y = 0) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [x + r * sin(a), y + r * cos(a)]; });
@@ -34,22 +34,22 @@ export function makeModel() {
 function cart(b, nodes, parts, take) {
   const treads = both.map((s) => { const t = new Tread({ ...BELT, x: s * TRACK }); parts.push({ node: 'cart', mesh: t.mesh, name: 'tread' }); return t; });
   // Between the belts a low black frame; two blue cheeks carry the pins of the drum.
-  b.block([[-1.35, 0.6, 0.95], [1.35, 0.6, 0.95], [-1.35, 1.35, 0.8], [1.35, 1.35, 0.8], [-1.35, 0.6, -3.3], [1.35, 0.6, -3.3], [-1.35, 1.4, -3.2], [1.35, 1.4, -3.2]], { bevel: 0.07 }); take('cart', 'black', 'frame');
+  b.block([[-1.35, 0.6, 0.95], [1.35, 0.6, 0.95], [-1.35, 1.35, 0.8], [1.35, 1.35, 0.8], [-1.35, 0.6, -3.3], [1.35, 0.6, -3.3], [-1.35, 1.4, -3.2], [1.35, 1.4, -3.2]], { bevel: 0.07 }); for (const s of both) b.box(s * TRACK, 1.1, -1.34, 1.36, 1.62, 2.7, { bevel: 0.05 }); take('cart', 'black', 'frame');
   for (const s of both) {
     b.plate([[-1.4, 1.2], [-0.6, 1.2], [-0.42, 2.15], ...arc(0.48, PI / 2 - 0.3, -PI / 2 + 0.3, 8, 0, PINS[0]).map(([x, y]) => [x, y + 0.0]), [0.42, 2.15], [0.6, 1.2], [1.4, 1.2], [1.4, 0.9], [-1.4, 0.9]].slice(0).filter((_, i) => i !== 2 && i !== 12).map(([x, y]) => [x - PINS[1], y]), s > 0 ? 1.0 : -1.32, s > 0 ? 1.32 : -1.0, { at: at(0, 0, 0, 0, -PI / 2, 0).multiply(at(0, 0, 0)), bevel: 0.05 });
     // Side armor over the belt's inside, with the wheels showing at both ends.
-    b.block([[0.1, 0.52], [-2.5, 0.52], [-2.75, 1.0], [-2.5, 1.46], [0.1, 1.46], [0.35, 1.0]].flatMap(([z, y]) => [[s * (TRACK + 0.66), y, z], [s * (TRACK + 0.82), y + (y > 1 ? -0.08 : y < 1 ? 0.08 : 0), z * 0.96 - 0.05]]), { bevel: 0.035 });
+    b.block([[-0.5, 0.5], [-2.2, 0.5], [-2.45, 1.1], [-2.2, 1.7], [-0.5, 1.7], [-0.25, 1.1]].flatMap(([z, y]) => [[s * (TRACK + 0.66), y, z], [s * (TRACK + 0.92), y + (y > 1.2 ? -0.1 : y < 1 ? 0.1 : 0), z * 0.92 - 0.1]]), { bevel: 0.035 });
   }
   take('cart', 'blue', 'side frames');
-  for (const s of both) b.box(s * TRACK, 2.05, -1.2, 1.5, 0.12, 3.9, { bevel: 0.04 }); for (const s of both) for (const z of [0.55, -2.95]) b.box(s * 1.4, 1.75, z, 0.14, 0.66, 0.3, { bevel: 0.03 }); take('cart', 'red', 'fenders');
+  for (const s of both) b.box(s * (TRACK + 0.18), 2.32, -1.55, 1.45, 0.12, 3.2, { bevel: 0.04 }); for (const s of both) for (const z of [-0.35, -2.75]) b.box(s * 1.2, 1.75, z, 0.2, 1.1, 0.4, { bevel: 0.03 }); for (const s of both) for (const z of [-0.35, -2.75]) b.box(s * 1.42, 2.3, z, 0.5, 0.14, 0.4, { bevel: 0.03 }); take('cart', 'red', 'fenders');
   // Wheels inside the belts: a toothed one in front, a plain one behind. They turn as far as the belt runs.
   both.forEach((s, i) => BELT.wheels.forEach(([z, y, r], j) => {
     const n = `roll${i}${j}`; nodes.push({ name: n, parent: 'cart', at: [s * TRACK, y, z], shade: n });
-    b.plate(cog(10, r * 0.82, r * 0.99, 0.62, 0.4), -0.7, 0.7, { at: at(0, 0, 0, 0, PI / 2, 0), bevel: 0.03, bareSides: true }, j ? [] : []);
-    for (const e of both) { b.turned([[0.42, 0.68], [0.42, 0.78, 1], [0.36, 0.82, 1], [0.16, 0.83], [0.14, 0.92, 1], [0, 0.93]], 18, { at: at(0, 0, 0, 0, 0, -e * PI / 2) }); if (e === s) for (let k = 0; k < 5; k++) { const a = (k * 2 * PI) / 5; b.turned([[0.07, 0.6], [0.07, 0.76, 1], [0, 0.77]], 6, { at: at(0, 0.56 * cos(a), 0.56 * sin(a), 0, 0, -e * PI / 2) }); } }
+    b.plate(cog(10, r * 0.82, r * 0.98, 0.62, 0.4), -0.78, 0.78, { at: at(0, 0, 0, 0, PI / 2, 0), bevel: 0.03, bareSides: true }, j ? [] : []);
+    for (const e of both) { b.turned([[0.42, 0.76], [0.42, 0.86, 1], [0.36, 0.9, 1], [0.16, 0.91], [0.14, 1.0, 1], [0, 1.01]], 18, { at: at(0, 0, 0, 0, 0, -e * PI / 2) }); if (e === s) for (let k = 0; k < 5; k++) { const a = (k * 2 * PI) / 5; b.turned([[0.07, 0.7], [0.07, 0.84, 1], [0, 0.85]], 6, { at: at(0, 0.56 * cos(a), 0.56 * sin(a), 0, 0, -e * PI / 2) }); } }
     take(n, j ? 'steel' : 'brass', 'sprocket', roundX(0, 0));
   }));
-  for (const s of both) for (const z of [-0.55, -1.85]) parts.push(...bolt('cart', { at: [s * (TRACK + 0.82), 1.0, z], out: [s, 0, 0], r: 0.17, gap: false }));
+  for (const s of both) for (const z of [-0.8, -1.9]) parts.push(...bolt('cart', { at: [s * (TRACK + 0.92), 1.1, z], out: [s, 0, 0], r: 0.17, gap: false }));
   return treads;
 }
 
@@ -102,7 +102,7 @@ function blade(b, nodes, take, k) {
   nodes.push({ name: n, parent: 'wheel', at: [...polar(HINGE, a), LIFT], turn: [0, 0, -a], shade: n });
   b.plate(line, -0.1, 0.1, { bevel: 0.05 }); b.block([[-0.16, 0.1, 0.08], [0.16, 0.1, 0.08], [-0.1, 0.14, 0.26], [0.1, 0.14, 0.26], [-0.1, 1.4, 0.08], [0.1, 1.4, 0.08], [-0.06, 1.15, 0.2], [0.06, 1.15, 0.2]], { bevel: 0.03 }); b.turned([[0, -0.31], [0.17, -0.31, 1], [0.17, 0.31, 1], [0, 0.31]], 12, { at: at(0, 0, 0, 0, 0, PI / 2) }); take(n, 'red', 'blade');
   // The edge: a ground strip that stands out all round the outer half.
-  const out = [[1.0, 1.02], [1.17, 1.06], [0.95, 1.6], [0.34, PETAL + 0.12], [-0.34, PETAL + 0.12], [-1.09, 1.42], [-1.09, 1.2], [-0.92, 1.24], [-0.92, 1.32], [-0.28, PETAL - 0.08], [0.27, PETAL - 0.08], [0.8, 1.46]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
+  const out = [[0.5, 0.5], [1.19, 1.02], [0.98, 1.6], [0.36, PETAL + 0.12], [-0.36, PETAL + 0.12], [-1.12, 1.44], [-1.12, 0.84], [-0.5, 0.5]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
   for (const e of both) b.turned([[0.1, -0.12], [0.1, 0.12, 1], [0, 0.13]], 8, { at: at(e * 0.56, 0, 0, 0, 0, -e * PI / 2) }); take(n, 'steel', 'edge');
 }
 // A roller cutter: a fat brass barrel with three collars of studs.

@@ -23,6 +23,19 @@ export function reach(upper, fore, a, b, to, pole) {
 const A = new T.Matrix4(), B = new T.Matrix4(), one = new T.Vector3(1, 1, 1), junk = V();
 export function place(root, joint, at, turn) { root.updateWorldMatrix(true, false); joint.parent.updateWorldMatrix(true, false); A.copy(joint.parent.matrixWorld).invert().multiply(root.matrixWorld).multiply(B.compose(at, turn, one)); A.decompose(joint.position, joint.quaternion, junk); }
 export function where(root, joint, at, turn) { root.updateWorldMatrix(true, false); joint.updateWorldMatrix(true, false); A.copy(root.matrixWorld).invert().multiply(joint.matrixWorld).decompose(at, turn, junk); }
+// How deep a thrown part would sink: the outermost corners of every joint, taken once from the parts he is built of.
+export class Floor {
+  constructor(me) {
+    this.me = me; this.hull = {}; this.kids = {}; for (const n of me.nodes) (this.kids[n.parent] ??= []).push(n.name); const p = V();
+    const dirs = Array.from({ length: 90 }, (_, i) => { const h = 1 - (2 * i + 1) / 90, a = i * 2.39996, r = sqrt(1 - h * h); return new T.Vector3(cos(a) * r, h, sin(a) * r); });
+    for (const part of me.parts) { const mesh = part.mesh; if (mesh && (mesh.isInstancedMesh || !mesh.visible)) continue; const P = (mesh ?? part).geometry.attributes, at = P.rest ?? P.position, best = dirs.map(() => [-1e9, 0]); for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i); dirs.forEach((d, j) => { const k = p.dot(d); if (k > best[j][0]) best[j] = [k, i]; }); } const l = (this.hull[part.node] ??= []); for (const i of new Set(best.map((b) => b[1]))) { p.fromBufferAttribute(at, i); if (mesh) p.add(mesh.position); l.push(p.clone()); } }
+  }
+  // Lowest corner of a joint and of all that hangs on it, except joints that fly on their own.
+  low(name, alone = NOBODY) { const { root, joints } = this.me; B.copy(root.matrixWorld).invert(); let y = 9; const go = (n) => { const j = joints[n]; j.updateWorldMatrix(false, false); A.multiplyMatrices(B, j.matrixWorld); const e = A.elements.slice(); for (const p of this.hull[n] ?? []) y = min(y, e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]); for (const k of this.kids[n] ?? []) if (!alone.has(k)) go(k); }; joints[name].parent.updateWorldMatrix(true, false); go(name); return y; }
+  // Puts it there, but on the floor and not in it.
+  place(name, at, turn, alone) { const j = this.me.joints[name]; place(this.me.root, j, at, turn); const y = this.low(name, alone); if (y < 0) { at.y -= y; place(this.me.root, j, at, turn); } }
+}
+const NOBODY = new Set();
 // A thrown toy part: from `a` to `b` in `time` seconds, over `high`, one small bounce, then it lies still. Leaves the place in `out`, returns how much it has turned (0..1).
 export function toss(out, a, b, time, high, t) {
   const u = max(0, t / time), g = min(1, u); out.lerpVectors(a, b, 0.86 * g + 0.14 * min(1, max(0, (u - 1) / 0.5))); out.y = a.y + (b.y - a.y) * g * g + 4 * high * g * (1 - g);
@@ -34,5 +47,5 @@ export class Drops {
   put(i, x, yy, zz, r, long = 1) { this.m.compose(junk.set(x, yy, zz), this.q.identity(), this.s.set(r / sqrt(long), r * long, r / sqrt(long))); this.mesh.setMatrixAt(i, this.m); this.mesh.instanceMatrix.needsUpdate = true; }
   add(p, vx, vy, vz, r, life = 1.6) { const o = this.list[this.keep + (this.i++ % (this.n - this.keep))]; o.p.copy(p); o.v.set(vx, vy, vz); o.r = r; o.age = 0; o.life = life; }
   splash(p, count, speed, up, r) { for (let i = 0; i < count; i++) { const a = (i / count) * 2 * PI + Math.random(), s = speed * (0.4 + 0.8 * Math.random()); this.add(p, cos(a) * s, up * (0.5 + 0.7 * Math.random()), sin(a) * s, r * (0.5 + 0.8 * Math.random())); } }
-  tick(dt) { for (let i = this.keep; i < this.n; i++) { const o = this.list[i]; if (o.age > o.life) { if (o.r) { o.r = 0; this.put(i, 0, -5, 0, 0); } continue; } o.age += dt; o.v.y -= 22.8 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < o.r * 0.5) { o.p.y = o.r * 0.25; o.v.set(0, 0, 0); } const flat = o.v.y === 0, left = min(1, (o.life - o.age) / 0.5); this.put(i, o.p.x, o.p.y, o.p.z, max(0, o.r * left) * (flat ? 1.5 : 1), flat ? 0.4 : 1 + min(0.8, abs(o.v.y) * 0.05)); } }
+  tick(dt) { for (let i = this.keep; i < this.n; i++) { const o = this.list[i]; if (o.age > o.life) { if (o.r) { o.r = 0; this.put(i, 0, -5, 0, 0); } continue; } o.age += dt; o.v.y -= 22.8 * dt; o.p.addScaledVector(o.v, dt); if (o.p.y < o.r * 0.5) { o.p.y = o.r * 0.55; o.v.set(0, 0, 0); } const flat = o.v.y === 0, left = min(1, (o.life - o.age) / 0.5); this.put(i, o.p.x, o.p.y, o.p.z, max(0, o.r * left) * (flat ? 1.5 : 1), flat ? 0.4 : 1 + min(0.8, abs(o.v.y) * 0.05)); } }
 }

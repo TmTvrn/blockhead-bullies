@@ -12,7 +12,7 @@ import { sponge } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, abs, max, min, hypot, sqrt } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const STAND = 2.32, HALF = [1.65, 1.25, 1.12], HIP = [0.84, -1.12, 0], ANKLE = 0.8, ROD = 1.75;
-export const SHOULDER = [2.42, 0.0, -0.55], RAIL = 0.42, CELLS = 5, BAR = 1.3, BALL = 0.36, SHUT = 1.4, OPEN = 0.47; // lattice angle folded and stretched
+export const SHOULDER = [2.42, 0.0, -0.55], RAIL = 0.42, CELLS = 5, BAR = 1.3, BALL = 0.36, SHUT = 1.4, OPEN = 0.47, LONG = CELLS * BAR * cos(OPEN); // lattice angle folded and stretched
 export const PLATE = [0, 0.02, 1.27];
 const rounded = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]];
 const WORN = { shell: 0.9, 'back shell': 0.9, boot: 0.88, 'key mount': 0.8, lid: 0.86, 'face plate': 0.9, drum: 0.8, grip: 0.86, cuff: 0.9 };
@@ -25,10 +25,10 @@ const melt = (a, b, k) => { const h = max(0, min(1, 0.5 + (0.5 * (b - a)) / k));
 export const LOW = 1.17; // from the wrist's height down to the lowest spot of a glove that lies level
 function mitt(x, y, z) {
   const wrist = cap(x, y, z, [0, 0, 0.45], [0, 0.02, 1.0], 0.66, 0.78);
-  let d = melt(ball3(x, y, z, [0.02, 0.14, 1.62, 1.2, 1.06, 1.22]), wrist, 0.3);
-  d = melt(d, ball3(x, y, z, [0.1, -0.5, 1.86, 1.04, 0.68, 0.98]), 0.05); // the fingers, rolled in under the knuckles
-  const thumb = melt(cap(x, y, z, [-0.82, -0.28, 0.98], [-1.02, -0.18, 1.6], 0.4, 0.45), cap(x, y, z, [-1.02, -0.18, 1.6], [-0.62, -0.42, 2.42], 0.45, 0.36), 0.12);
-  d = melt(d, thumb, 0.045);
+  let d = melt(ball3(x, y, z, [0.02, 0.26, 1.58, 1.2, 0.96, 1.2]), wrist, 0.3);
+  d = melt(d, ball3(x, y, z, [0.12, -0.5, 1.9, 1.02, 0.67, 1.04]), 0.13); // the fingers, rolled in under the knuckles
+  const thumb = melt(cap(x, y, z, [-0.82, -0.28, 0.98], [-1.02, -0.18, 1.6], 0.4, 0.45), cap(x, y, z, [-1.02, -0.18, 1.6], [-0.62, -0.42, 2.42], 0.47, 0.38), 0.12);
+  d = melt(d, thumb, 0.11);
   return Math.max(d, 0.42 - z, -1.17 - y);
 }
 // Turns a formula into a mesh: one corner per cell that the surface crosses, pulled onto it (surface nets).
@@ -89,16 +89,16 @@ export function makeModel() {
   // ---- ten bars. `a` rises to the front, `b` falls. Each is a pair of brass plates; the pins sit where two bars meet.
   const bar = (() => { const l = BAR / 2, r = 0.155, p = []; for (let i = 0; i <= 6; i++) { const q = -PI / 2 + (i * PI) / 6; p.push([l + r * cos(q), r * sin(q)]); } for (let i = 0; i <= 6; i++) { const q = PI / 2 + (i * PI) / 6; p.push([-l + r * cos(q), r * sin(q)]); } return p; })();
   for (let c = 0; c < CELLS; c++) for (const t of ['a', 'b']) {
-    const n = `bar${c}${t}`, x = t === 'a' ? 0.355 : 0.2; node(n, 'arm', [0, 0, RAIL + 0.3 * (c + 0.5)], 'lattice');
+    const n = `bar${c}${t}`, x = t === 'a' ? 0.355 : 0.2; nodes.push({ name: n, parent: 'arm', at: [0, 0, RAIL + BAR * cos(OPEN) * (c + 0.5)], turn: [t === 'a' ? -OPEN : OPEN, 0, 0], shade: 'lattice' }); // open while the paint is made: no false shadow in the gaps
     for (const s of [-1, 1]) b.plate(bar.map(([z, y]) => [-z, y]), s * x - 0.065, s * x + 0.065, { at: at(0, 0, 0, 0, PI / 2, 0), bevel: 0.022 }); take(n, 'brass', 'bar');
-    const pins = t === 'a' ? [-BAR / 2, 0, BAR / 2] : c === 0 ? [-BAR / 2] : c === CELLS - 1 ? [BAR / 2] : []; for (const z of pins) { const w = z === 0 ? 0.43 : 0.43 + (((c === 0 && z < 0) || (c === CELLS - 1 && z > 0)) ? 0.16 : 0.0); b.turned([[0, -w - 0.055], [0.085, -w - 0.045, 1], [0.1, -w - 0.01, 1], [0.1, -w + 0.005], [0.06, -w + 0.005], [0.06, w - 0.005], [0.1, w - 0.005], [0.1, w + 0.01, 1], [0.085, w + 0.045, 1], [0, w + 0.055]], 10, { at: at(0, 0, z, 0, 0, PI / 2) }); } if (pins.length) take(n, 'steel', 'pins');
+    const pins = t === 'a' ? [-BAR / 2, 0, BAR / 2] : c === 0 ? [-BAR / 2] : c === CELLS - 1 ? [BAR / 2] : []; for (const z of pins) { const w = z === 0 ? 0.43 : 0.43 + (((c === 0 && z < 0) || (c === CELLS - 1 && z > 0)) ? 0.16 : 0.0); b.turned([[0, -w - 0.055], [0.085, -w - 0.045, 1], [0.1, -w - 0.01, 1], [0.1, -w + 0.005], [0.06, -w + 0.005], [0.06, w - 0.005], [0.1, w - 0.005], [0.1, w + 0.01, 1], [0.085, w + 0.045, 1], [0, w + 0.055]], 8, { at: at(0, 0, z, 0, 0, PI / 2) }); } if (pins.length) take(n, 'steel', 'pins');
   }
   // ---- the last frame, a steel ball, and on it the fist
-  node('wrist', 'arm', [0, 0, RAIL + 1.5]); frame(-0.2, 0.2, 0, 0.13); b.box(0, 0, 0.14, 0.98, 0.34, 0.1, { bevel: 0.025 }); take('wrist', 'brass', 'last frame'); b.turned([[0.14, 0.15], [0.14, BALL - 0.12], ...[-0.9, -0.5, 0, 0.5, 1, 1.57].map((q) => [0.24 * cos(q), BALL + 0.24 * sin(q)])], 16, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('wrist', 'steel', 'ball', { axis: Zx });
+  node('wrist', 'arm', [0, 0, RAIL + LONG]); frame(-0.2, 0.2, 0, 0.13); b.box(0, 0, 0.14, 0.98, 0.34, 0.1, { bevel: 0.025 }); take('wrist', 'brass', 'last frame'); b.turned([[0.14, 0.15], [0.14, BALL - 0.12], ...[-0.9, -0.5, 0, 0.5, 1, 1.57].map((q) => [0.24 * cos(q), BALL + 0.24 * sin(q)])], 16, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('wrist', 'steel', 'ball', { axis: Zx });
   node('glove', 'wrist', [0, 0, BALL]);
   b.turned([[0.27, -0.08], [0.6, -0.06, 1], [0.66, 0, 1], [0.7, 0.05], [0.86, 0.08, 1], [0.92, 0.14, 1], [0.92, 0.52, 1], [0.86, 0.58, 1], [0.6, 0.6]], 36, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('glove', 'brass', 'cuff', { axis: Zx }); b.turned([[0.27, -0.07], [0.2, 0.1], [0, 0.12]].reverse(), 18, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('glove', 'dark', 'socket');
   for (let i = 0; i < 8; i++) { const q = ((i + 0.5) * PI) / 4; parts.push(...rivet('glove', { at: [sin(q) * 0.92, cos(q) * 0.92, 0.33], out: [sin(q), cos(q), 0], r: 0.085, n: 9, gap: false })); }
-  { const { P, N, I } = skinOf(mitt, [-1.6, -1.35, 0.4], [1.4, 1.4, 3.0], 0.115), o = {}; P.forEach((p, i) => { const n = N[i], knuckle = max(0, 1 - hypot((p.y - 0.35) / 0.55, (p.z - 2.72) / 0.35)), low = max(0, (-p.y - 1.0) / 0.17); b.put(p, n, o, min(0.86, 0.35 * abs(n.z) * knuckle * 2.4 + 0.72 * low)); }); for (let i = 0; i < I.length; i += 3) b.tri(I[i], I[i + 1], I[i + 2]); take('glove', 'blue', 'glove'); }
+  { const { P, N, I } = skinOf(mitt, [-1.6, -1.35, 0.4], [1.4, 1.4, 3.1], 0.15), o = {}; P.forEach((p, i) => { const n = N[i], knuckle = max(0, 1 - hypot((p.y - 0.35) / 0.55, (p.z - 2.72) / 0.35)), low = max(0, (-p.y - 1.0) / 0.17); b.put(p, n, o, min(0.86, 0.35 * abs(n.z) * knuckle * 2.4 + 0.72 * low)); }); for (let i = 0; i < I.length; i += 3) b.tri(I[i], I[i + 1], I[i + 2]); take('glove', 'blue', 'glove'); }
 
   // ---- boots: round toes, brass welts. A chrome rod stands on a ball in each boot and slides up into him.
   const toe = (w, z0, z1, y, k = 1) => [[-w * 0.72, y, z0], [w * 0.72, y, z0], [w, y, z0 + 0.24], [w, y, z1 - 0.62], [w * 0.86, y, z1 - 0.26], [w * 0.5 * k, y, z1], [-w * 0.5 * k, y, z1], [-w * 0.86, y, z1 - 0.26], [-w, y, z1 - 0.62], [-w, y, z0 + 0.24]];

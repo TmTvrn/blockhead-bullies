@@ -58,7 +58,7 @@ async function start() {
   // Everything of his leaves the graphics card. His two paints wait in `frees` until the next one wears the same programs, else they would be compiled again.
   function free(b) {
     b.wires.free(); const own = new Set(), pics = new Set(); b.me.root.removeFromParent();
-    b.me.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material ?? []].flat()) own.add(m); if (o.customDepthMaterial) own.add(o.customDepthMaterial); });
+    b.me.root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); o.skeleton?.dispose(); for (const m of [o.material ?? []].flat()) own.add(m); if (o.customDepthMaterial) own.add(o.customDepthMaterial); });
     for (const m of own) { if (Object.values(PLAIN).includes(m)) continue; for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)]) if (v?.isTexture) pics.add(v); b.painted ? frees.push(m) : m.dispose(); }
     for (const t of pics) t.renderTarget ? t.renderTarget.dispose() : t.dispose(); b.me.maps?.dispose(); b.me.damage?.texture.renderTarget?.dispose();
   }
@@ -161,7 +161,7 @@ async function start() {
   function step(dt) {
     if (attack > 0 && (attack -= dt) <= 0) play(Object.keys(stage[0].c.REEL)[0]);
     for (const b of [...stage]) try { tick(b, dt); } catch (e) { lose(b.id, e); stage = stage.filter((x) => x !== b); b.tag?.remove(); free(b); say(`${b.c.CARD.name} fell apart.`, true); }
-    look(dt); fx.tick(dt, camera); mark();
+    look(dt); fx.tick(dt, camera); mark(); document.body.classList.toggle('near', aim.zoom < 0.72);
   }
 
   // ---- fingers, mouse, keys

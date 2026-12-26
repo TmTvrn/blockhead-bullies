@@ -5,16 +5,17 @@
 //   stair(J)     a spiral stair, for friends
 //   frames(J, Q, C)    turns of barrels (Q) and collars (C); his back stays up on the floor and behind on the neck
 import * as T from 'three';
-import { N, R, LONG } from './model.js';
+import { N, R as THICK, LONG } from './model.js';
+const R = THICK.map((r) => r * 1.085); // the collars carry him, not the barrels
 const { sin, cos, PI, max, min, hypot, sqrt, abs, floor } = Math, V = () => new T.Vector3();
 export const S = [0]; for (const l of LONG) S.push(S.at(-1) + l); export const LEN = S[N];
-const thick = (s) => { const u = (min(0.9999, max(0, s / LEN))) * N, i = floor(u); return R[i] + (R[i + 1] - R[i]) * (u - i); };
+const thick = (s) => { let i = 0; while (i < N - 1 && S[i + 1] < s) i++; return R[i] + (R[i + 1] - R[i]) * min(1, max(0, (s - S[i]) / LONG[i])); };
 export const RING = 1.76, GROW = 0.1, NECK = 5.4, WAVE = 6.2, BEAT = 1.5, STEP = 0.55, DOWN = 0.5;
 // ---- a line of points with its length so far
 const MAX = 260, X = Array.from({ length: MAX }, V), L = new Float32Array(MAX); let n = 0;
 const start = () => { n = 0; }, put = (x, y, z) => { X[n].set(x, y, z); L[n] = n ? L[n - 1] + X[n].distanceTo(X[n - 1]) : 0; n++; };
 const read = (s, out) => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (L[m] <= s) a = m; else b = m; } const k = (s - L[a]) / max(1e-6, L[b] - L[a]); return out.lerpVectors(X[a], X[b], k); };
-const B = Array.from({ length: 6 }, V), C4 = Array.from({ length: 4 }, V), W = V(), W2 = V(), W3 = V(), up = V(), tan = V();
+const B = Array.from({ length: 6 }, V), C4 = Array.from({ length: 4 }, V), W = V(), W2 = V(), W3 = V(), up = V(), tan = V(), goal = V(), aim = V();
 function quint(u, o) { const q = 1 - u, c = [q ** 5, 5 * q ** 4 * u, 10 * q ** 3 * u * u, 10 * q * q * u ** 3, 5 * q * u ** 4, u ** 5]; o.set(0, 0, 0); for (let i = 0; i < 6; i++) o.addScaledVector(B[i], c[i]); return o; }
 function cubic(u, o) { const q = 1 - u; return o.set(0, 0, 0).addScaledVector(C4[0], q * q * q).addScaledVector(C4[1], 3 * q * q * u).addScaledVector(C4[2], 3 * q * u * u).addScaledVector(C4[3], u * u * u); }
 const long = (f, k) => { let l = 0; f(0, W2); for (let i = 1; i <= k; i++) { f(i / k, W3); l += W3.distanceTo(W2); W2.copy(W3); } return l; };
@@ -29,15 +30,20 @@ function neck(P, base, way, bow, K = REST) {
 const ringAt = (P, q, o) => { const r = RING + P.loose + GROW * q, a = PI + P.turn0 + q; return o.set(sin(a) * r, 0, cos(a) * r + P.bz); };
 const ringLong = (P, q) => (RING + P.loose) * q + (GROW * q * q) / 2;
 export function coil(P, J) {
-  ringAt(P, 0, W); W.y = R[5]; const a0 = PI + P.turn0; tan.set(cos(a0), 0, -sin(a0)); neck(P, W.clone(), tan, P.bow); start(); for (let i = 0; i <= 44; i++) { quint(i / 44, W); put(W.x, W.y, W.z); }
-  const N0 = L[n - 1], rest = LEN - N0, tail = (q, f) => {
-    ringAt(P, q, C4[0]); C4[0].y = thick(N0 + ringLong(P, q)); const a = a0 + q; C4[3].set(P.tx, P.ty, P.tz); const d = C4[3].distanceTo(C4[0]), k = 0.1 + f * d;
-    C4[1].set(cos(a), 0, -sin(a)).multiplyScalar(k).add(C4[0]); C4[2].set(P.dx, P.dy, P.dz).normalize().multiplyScalar(-k).add(C4[3]);
+  ringAt(P, 0, W); W.y = R[5]; const a0 = PI + P.turn0; tan.set(cos(a0), 0, -sin(a0)); const base = W.clone();
+  // `len` of him is neck: the S takes up what the head does not need, so that sways and shudders never drag the coil about.
+  { let a = -0.15, b = 1.35; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; neck(P, base, tan, m); if (long(quint, 24) < P.len) a = m; else b = m; } }
+  start(); for (let i = 0; i <= 44; i++) { quint(i / 44, W); put(W.x, W.y, W.z); }
+  const N0 = L[n - 1], rest = LEN - N0; goal.set(P.tx, P.ty, P.tz); aim.set(P.dx, P.dy, P.dz).normalize(); let leave = P.leave;
+  if (P.lie > 0) { const c = RING + P.loose, e = (-c + sqrt(c * c + 2 * GROW * rest)) / GROW, k = P.lie; ringAt(P, e, W); W.multiplyScalar(1.16); W.y = R[N]; goal.lerp(W, k); aim.lerp(W.set(cos(a0 + e), 0, -sin(a0 + e)), k).normalize(); leave += (e - 2.2 - leave) * k; }
+  const tail = (q, f) => {
+    ringAt(P, q, C4[0]); C4[0].y = thick(N0 + ringLong(P, q)); const a = a0 + q; C4[3].copy(goal); const d = C4[3].distanceTo(C4[0]), k = 0.1 + f * d;
+    C4[1].set(cos(a), 0, -sin(a)).multiplyScalar(k).add(C4[0]); C4[2].copy(aim).multiplyScalar(-k).add(C4[3]);
     // The line may not dip under the floor on its way up.
     C4[1].y = max(C4[1].y, 0.5); C4[2].y = max(C4[2].y, 0.4);
   };
   // All of him has to go somewhere: the tail makes a wider or a narrower bow first, and only then lies further round the ring.
-  const over = (q, f) => { tail(q, f); return ringLong(P, q) + long(cubic, 12) - rest; }, SLIM = 0.2, WIDE = 0.8; let q = P.leave, f = SLIM, a = 0.3, b = 7.5;
+  const over = (q, f) => { tail(q, f); return ringLong(P, q) + long(cubic, 12) - rest; }, SLIM = 0.2, WIDE = 1.7; let q = leave, f = SLIM, a = 0.3, b = 7.5;
   if (over(q, SLIM) > 0) { b = q; for (let i = 0; i < 12; i++) { q = (a + b) / 2; if (over(q, SLIM) > 0) b = q; else a = q; } }
   else if (over(q, WIDE) < 0) { a = q; f = WIDE; for (let i = 0; i < 12; i++) { q = (a + b) / 2; if (over(q, WIDE) > 0) b = q; else a = q; } }
   else { a = SLIM; b = WIDE; for (let i = 0; i < 12; i++) { f = (a + b) / 2; if (over(q, f) > 0) b = f; else a = f; } }
@@ -65,14 +71,14 @@ export const pace = (k) => { table(k); return hypot(((2 * STEP * made) / DOWN) *
 function crawlAt(s, t, o) {
   const p = t * BEAT - s / WAVE + 40, x = mean * (s - NECK) + WAVE * pick(G, p), z = pick(D, p), v = ((2 * STEP * made) / DOWN) * BEAT, l = hypot(v, drift) || 1, c = v / l, q = -drift / l;
   // Turned so that what lies on the floor goes straight back under him.
-  return o.set(x * c - z * q, thick(s) + pick(H, p), x * q + z * c);
+  return o.set(x * c - z * q, thick(s) + pick(H, p) + 0.08 * min(1, pick(H, p) * 9), x * q + z * c);
 }
 export function wind(P, J, t, k) {
   table(k); const c = V(); crawlAt(NECK, t, W); crawlAt(NECK + 0.05, t, W2); c.copy(W2).sub(W).normalize(); const sx = -2.5, base = W.clone(); base.x += sx;
   const Q = { ...P, hx: P.hx + sx + CRAWL[5], sway: CRAWL[6] }; let a = -0.2, b = 3; // the S takes up whatever is left of the neck, so his body keeps its place
   for (let i = 0; i < 12; i++) { const m = (a + b) / 2; neck(Q, base, c, m, CRAWL); if (long(quint, 26) < NECK) a = m; else b = m; }
   start(); for (let i = 0; i <= 40; i++) { quint(i / 40, W); put(W.x, W.y, W.z); } const l = L[n - 1] / NECK;
-  J.forEach((p, i) => { if (S[i] < NECK) { read(S[i] * l, p); p.y = max(p.y, R[i]); } else { crawlAt(S[i], t, p); p.x += sx; } });
+  J.forEach((p, i) => { if (S[i] < NECK) { read(S[i] * l, p); p.y = max(p.y, R[i] + 0.09); } else { crawlAt(S[i], t, p); p.x += sx; } });
 }
 // A spiral stair of one turn and a half, tail to the front, head as the landlady on top.
 const CURL = [0.02, 2.8, 0.02, 0.15, 0.43, 1.58];
