@@ -4,6 +4,7 @@
 //   drops(n)  -> { mesh, flat, clear(), put(x, y, z, r, long), done() }                blobs of slime, in the air and on the floor, two draws
 import * as T from 'three';
 import { sponge as spongeSkin, goo } from '../../kit/stuff.js';
+import { normals } from '../../kit/normals.js';
 const { sin, cos, PI, max, min, hypot, abs } = Math;
 export const DRUM = { r: 1.15, half: 1.5 }, GREEN = '#6fd60e';
 const rnd = (n) => { const v = sin(n * 127.1 + 11.3) * 43758.5453; return v - Math.floor(v); };
@@ -22,11 +23,12 @@ export function sponge() {
       diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.45*rimw),vec3(.085,.36,.006)*(.35+1.5*lum),wet);gRough=mix(gRough,.42,wet);gHigh*=1.-.55*wet;gGlow+=vec3(.05,.17,.0)*wet*.35*lum;diffuseColor.a=gA;}`); };
   m.customProgramCacheKey = () => 'roller-sponge';
   // `floor`: how far below its axle the floor is. What does not fit under there goes out at the front and the back.
+  const cosA = Float64Array.from({ length: N }, (_, i) => cos(A[i * M])), sinA = Float64Array.from({ length: N }, (_, i) => sin(A[i * M])), ribs = Float64Array.from({ length: N }, (_, i) => sin(A[i * M] * 7)); let was = '';
   const set = ({ spin = 0, floor = 9, swell = 0, twist = 0, wet = -1.2, t = 0, shiver = 0, slope = 0 }) => {
-    U.uWet.value = wet;
-    for (let j = 0; j < M; j++) { const u = prof[j][0] / H, waist = 1 - 0.34 * min(1, abs(twist) / 2.4) * (1 - u * u) ** 0.7, fold = min(1, abs(twist) / 2.4) * 0.07, fat = 1 + swell * (0.55 + 0.45 * (1 - u * u)), x = prof[j][0] * (1 + swell * 0.04 - 0.05 * min(1, abs(twist) / 2.4));
-      for (let i = 0; i < N; i++) { const k = i * M + j, a = A[k] + spin + twist * u * 0.5; let r = Q[k] * waist * fat; r *= 1 + fold * sin(A[k] * 7) + shiver * 0.02 * sin(A[k] * 3 + t * 60 + u * 4); let y = cos(a) * r, z = sin(a) * r; const fl = -floor - x * slope, d = fl - y; if (d > 0) { y = fl; z += (z >= 0 ? 1 : -1) * d * 0.5 * min(1, abs(z) * 3); } else { const e = max(0, 1.15 - floor / R); z *= 1 + e * 0.35 * max(0, 1 - (y - fl) / 0.8); } P[k * 3] = x; P[k * 3 + 1] = y; P[k * 3 + 2] = z; } }
-    g.attributes.position.needsUpdate = true; g.computeVertexNormals();
+    U.uWet.value = wet; const now = `${spin} ${floor} ${swell} ${twist} ${slope} ${shiver ? shiver + ' ' + t : 0}`; if (now === was) return; was = now; const wrung = min(1, abs(twist) / 2.4), e = max(0, 1.15 - floor / R) * 0.35;
+    for (let j = 0; j < M; j++) { const u = prof[j][0] / H, waist = 1 - 0.34 * wrung * (1 - u * u) ** 0.7, fold = wrung * 0.07, fat = 1 + swell * (0.55 + 0.45 * (1 - u * u)), x = prof[j][0] * (1 + swell * 0.04 - 0.05 * wrung), fl = -floor - x * slope, turn = spin + twist * u * 0.5, ct = cos(turn), st = sin(turn);
+      for (let i = 0; i < N; i++) { const k = i * M + j, q = k * 3; let r = Q[k] * waist * fat; r *= 1 + fold * ribs[i] + (shiver ? shiver * 0.02 * sin(A[k] * 3 + t * 60 + u * 4) : 0); let y = (cosA[i] * ct - sinA[i] * st) * r, z = (sinA[i] * ct + cosA[i] * st) * r; const d = fl - y; if (d > 0) { y = fl; z += (z >= 0 ? 1 : -1) * d * 0.5 * min(1, abs(z) * 3); } else if (e > 0) z *= 1 + e * max(0, 1 - (y - fl) / 0.8); P[q] = x; P[q + 1] = y; P[q + 2] = z; } }
+    g.attributes.position.needsUpdate = true; normals(g);
   };
   set({}); g.computeBoundingSphere(); return { mesh, set };
 }

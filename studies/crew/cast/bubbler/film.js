@@ -4,7 +4,7 @@
 //   new Bellows()          one cheek: an accordion of blue rubber from its flange (y 0) outwards. bellows.set(long, wide, fold)
 import * as T from 'three';
 import { clock, rubberSkin, goo } from '../../kit/stuff.js';
-const { sin, cos, PI, max, min, exp, hypot, abs, floor } = Math;
+const { sin, cos, PI, max, min, exp, abs, floor } = Math;
 const NOISE = `float h3(vec3 p){p=fract(p*.3183+vec3(.11,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){return n3(p)*.55+n3(p*2.03)*.3+n3(p*4.1)*.15;}
@@ -37,12 +37,14 @@ class Round {
     for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = i * cols + j, b = i * cols + ((j + 1) % cols); I.push(a, b, b + cols, a, b + cols, a + cols); }
     const g = (this.g = new T.BufferGeometry()); g.setIndex(I); g.setAttribute('position', new T.BufferAttribute(this.P, 3)); g.setAttribute('normal', new T.BufferAttribute(this.N, 3)); this.mesh = new T.Mesh(g, material); this.mesh.frustumCulled = false; this.C = Array.from({ length: cols }, (_, j) => [sin((j / cols) * 2 * PI), cos((j / cols) * 2 * PI), cos((j / cols) * 4 * PI)]);
   }
-  smooth(sides = 1) {
-    const { P, N, rows, cols } = this;
-    for (let i = 0; i <= rows; i++) for (let j = 0; j < cols; j++) {
-      const k = (i * cols + j) * 3, a = (max(0, i - 1) * cols + j) * 3, b = (min(rows, i + 1) * cols + j) * 3, c = (i * cols + ((j + cols - 1) % cols)) * 3, d = (i * cols + ((j + 1) % cols)) * 3;
-      const ux = P[d] - P[c], uy = P[d + 1] - P[c + 1], uz = P[d + 2] - P[c + 2], vx = P[b] - P[a], vy = P[b + 1] - P[a + 1], vz = P[b + 2] - P[a + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = hypot(x, y, z);
-      if (l < 1e-9) { x = 0; y = i ? 1 : -1; z = 0; l = 1; } N[k] = (x / l) * sides; N[k + 1] = (y / l) * sides; N[k + 2] = (z / l) * sides;
+  smooth() {
+    const { P, N, rows, cols } = this, row = cols * 3; let k = 0;
+    for (let i = 0; i <= rows; i++) {
+      const up = i > 0 ? -row : 0, down = i < rows ? row : 0;
+      for (let j = 0; j < cols; j++, k += 3) {
+        const a = k + up, b = k + down, c = j > 0 ? k - 3 : k + row - 3, d = j < cols - 1 ? k + 3 : k - row + 3, ux = P[d] - P[c], uy = P[d + 1] - P[c + 1], uz = P[d + 2] - P[c + 2], vx = P[b] - P[a], vy = P[b + 1] - P[a + 1], vz = P[b + 2] - P[a + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.sqrt(x * x + y * y + z * z);
+        if (l < 1e-9) { x = 0; y = i ? 1 : -1; z = 0; l = 1; } N[k] = x / l; N[k + 1] = y / l; N[k + 2] = z / l;
+      }
     }
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
   }
@@ -56,7 +58,7 @@ export class Skin extends Round {
     for (let i = 0; i <= rows; i++) {
       const q = this.th[i], S = sin(q), Y = -cos(q), w = max(0, 1 - q / 0.95), free = 1 - w * (re > 0 ? 1 : 0.4), pull = w ** 2.6, z = 1 + free * (a * (1.5 * Y * Y - 0.5) + e * 0.5 * (5 * Y * Y * Y - 3 * Y));
       const R0 = r * S * z * (1 - pinch * 0.985 * exp(-(((q - 0.17) / 0.17) ** 2))) , neck = re * w ** 1.4 * (1 - pinch * 0.97 * exp(-(((q - 0.17) / 0.15) ** 2))), y = r * Y * z - (d - r) * pull;
-      for (let j = 0; j < cols; j++) { const [sj, cj, c2] = C[j], k = (i * cols + j) * 3, m = 1 + free * (b * S * S * c2 + (c * cj + s * sj) * S * Y), h = hypot(R0 * m, neck); P[k] = sj * h; P[k + 1] = y * (1 + free * (c * cj + s * sj) * S * Y * 0.6); P[k + 2] = cj * h; }
+      for (let j = 0; j < cols; j++) { const q3 = C[j], sj = q3[0], cj = q3[1], k = (i * cols + j) * 3, side = (c * cj + s * sj) * S * Y, m = 1 + free * (b * S * S * q3[2] + side), w1 = R0 * m, h = Math.sqrt(w1 * w1 + neck * neck); P[k] = sj * h; P[k + 1] = y * (1 + free * side * 0.6); P[k + 2] = cj * h; }
     }
     this.smooth();
   }
@@ -65,6 +67,7 @@ export class Skin extends Round {
 const moulded = () => { const m = rubberSkin('#1542b4'); m.flatShading = true; m.clearcoat = 0.2; m.customProgramCacheKey = () => 'bubbler-bellows'; const old = m.onBeforeCompile; m.onBeforeCompile = (s) => { old(s); s.fragmentShader = s.fragmentShader.replace('gHigh=g*.25+f*.3;', 'gHigh=f*.05;'); }; return m; };
 // His slime in the thick: the kit's goo with a calm surface, or small drops look like scales.
 export const slimeSkin = (glow) => { const m = goo({ color: '#4fd010', glow }), old = m.onBeforeCompile; m.onBeforeCompile = (s) => { old(s); s.fragmentShader = s.fragmentShader.replace('gHigh=a;', 'gHigh=a*.12;'); }; m.customProgramCacheKey = () => 'bubbler-slime'; return m; };
+const FOLD = [0.07, 0.27, 0.73, 0.93, 1.0], HIGH = [0, 1, 1, 0, 0];
 export class Bellows extends Round {
   constructor() { super(12, 8, moulded()); this.mesh.castShadow = this.mesh.receiveShadow = true; this.C = Array.from({ length: 8 }, (_, j) => [sin(((j + 0.5) * PI) / 4) * 1.06, cos(((j + 0.5) * PI) / 4) * 1.06, 0]); this.set(0.62, 0.7, 0.2); }
   // Two thick soft folds between flange and cap. At rest they lie flat on the hood; the more he is pumped up, the wider they open.
@@ -72,7 +75,7 @@ export class Bellows extends Round {
     const { P, C, cols, rows } = this;
     for (let i = 0; i <= rows; i++) {
       const step = max(0, min(10, i - 1)), f = floor(step / 5), q = step - f * 5;
-      const x = (f + [0.07, 0.27, 0.73, 0.93, 1.0][q]) / 2, X = i === 0 ? 0 : i === rows ? 1 : min(1, x), high = i === 0 || i === rows ? 0 : [0, 1, 1, 0, 0][q], bulge = max(0, sin(PI * X)) ** 0.42, r = 0.50 - 0.05 * X + (wide - 0.47) * bulge + fold * (high - 0.55) * min(1, min(X, 1 - X) * 9);
+      const x = (f + FOLD[q]) / 2, X = i === 0 ? 0 : i === rows ? 1 : min(1, x), high = i === 0 || i === rows ? 0 : HIGH[q], bulge = max(0, sin(PI * X)) ** 0.42, r = 0.50 - 0.05 * X + (wide - 0.47) * bulge + fold * (high - 0.55) * min(1, min(X, 1 - X) * 9);
       for (let j = 0; j < cols; j++) { const o = (i * cols + j) * 3; P[o] = C[j][0] * r; P[o + 1] = X * long; P[o + 2] = C[j][1] * r; }
     }
     this.smooth();

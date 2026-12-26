@@ -3,6 +3,7 @@
 //   plan: runs the car once through the whole clip and notes for every point when drum and wheels touch it. car(u) -> [s, l of the rear axle, heading against the path, drum on the floor?]
 //   set:  the path at second u. squash[i] = how flat bump i is, 0..1. Everything on the floor is what drum and wheels really did there.
 import * as T from 'three';
+import { normals } from '../../kit/normals.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 export const S0 = -2.9, S1 = 4.9, HALF = 2.66, TRACK = 2.06, NOSE = 4; // ends, half its width, wheel from his middle, drum from the rear axle
 // Where, how far across, height, half length, half width.
@@ -43,7 +44,7 @@ export function path() {
     for (let k = 0; k < n; k++) { const f = soft((u - tFlat[k]) / 0.08), side = abs(rest[k * 3 + 2]) > 1.6, pr = soft((u - tPrint[k]) / 0.06) * (1 - soft((u - tMop[k]) / 0.08)); let y = 0.07 + (side ? 0.3 : 1 - f) * max(-0.03, clod[k]), loose = side ? 0.12 : 1 - f;
       for (let i = 0; i < bump.length; i++) if (bump[i][k] > 0) { y += bump[i][k] * (1 - squash[i]); if (bump[i][k] > 0.05) loose = min(1, max(loose, 1.4 * (1 - squash[i]))); }
       if (abs(abs(rest[k * 3 + 2]) - TRACK) < 0.46) y -= 0.045 * pr; P[k * 3] = rest[k * 3]; P[k * 3 + 1] = edge[k] ? y : 0.004; P[k * 3 + 2] = rest[k * 3 + 2]; st[k * 2] = 1 - loose; st[k * 2 + 1] = pr; }
-    g.attributes.position.needsUpdate = g.attributes.st.needsUpdate = true; g.computeVertexNormals();
+    g.attributes.position.needsUpdate = g.attributes.st.needsUpdate = true; normals(g);
   };
   set(0, BUMPS.map(() => 0)); return { mesh, plan, set };
 }

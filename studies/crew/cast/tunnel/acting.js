@@ -11,7 +11,7 @@ import { course, makeLoose, rev, run, spring } from './loose.js';
 import { AXLE, BELT, HINGE, LIFT, LIP, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot } = Math, TAU = 2 * PI, SIX = [0, 1, 2, 3, 4, 5], NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, RAD = PI / 180;
-export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel is the water wheel of the mill by the river, and he never lets it stop.', size: [2.4, 4.6, 19], giant: true };
+export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel is the water wheel of the mill by the river, and he never lets it stop.', pace: 1.29, size: [2.4, 4.6, 19], giant: true };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Drill!': [['notice', 0.7], ['wind', 2.6], ['strike', 1.9], ['recover', 5.2]], 'Rim drop': act('drop', 2.4),

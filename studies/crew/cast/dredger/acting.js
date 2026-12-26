@@ -13,7 +13,7 @@ import { MID, HIPS, THIGH, SHIN, ANKLE, FEET, SLEW, PIVOT, JIB, WHEEL, WIRE, LUF
 const { exp, floor, hypot, atan2, sqrt } = Math, NONE = Object.freeze({}), TAU = 2 * PI, N = [0, 1, 2];
 export const CARD = {
   name: 'Dredger', line: 'A tall, nervous waiter who carries everything with the greatest care and spills it all.', weapon: 'Scoops a pail of slime, winds up in growing circles and lets it fly twice all the way round him. Then he bows, and only then he looks into the pail.',
-  tool: 'Punch the eye off the hook while the pail is down: it drops. He fishes for it with the bare hook, catches it, and pulls until the rope tears.', helps: 'Whatever he carries he spills, so now he waters the flowers, and they stand up for him.', size: [3.4, 3.2, 15],
+  tool: 'Punch the eye off the hook while the pail is down: it drops. He fishes for it with the bare hook, catches it, and pulls until the rope tears.', helps: 'Whatever he carries he spills, so now he waters the flowers, and they stand up for him.', needs: ['slime'], size: [3.4, 3.2, 15],
 };
 export const WIND = 3.4, SWEEP = 2.3, SERVE = [1.7, 1.3], GONE = 8.0;
 const act = (what, time) => [['act', time, { extra: { act: what } }]];

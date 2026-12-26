@@ -63,6 +63,8 @@ export const rubberSkin = (color = '#1746b4') => make({ color, roughness: 0.62, 
 export const rubber = (g, { color } = {}) => mesh(g, rubberSkin(color));
 export const goo = ({ color = '#7be314', glow = 0.14 } = {}) => make({ color, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.4 }, `float a=fb(p*3.+vec3(0.,t*1.6,0.));diffuseColor.rgb*=.55+.8*a;gGlow=diffuseColor.rgb*${glow.toFixed(3)};gHigh=a;`, {}, 0.03);
 export const rope = ({ color = '#c79a4c', twist = 26 } = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8 });
+// cos and sin round a tube of so many sides, made once.
+const RINGS = new Map(), rings = (sides) => { let l = RINGS.get(sides); if (!l) { l = new Float64Array(sides * 2); for (let j = 0; j < sides; j++) { const a = (j / sides) * 6.28318; l[j * 2] = Math.cos(a); l[j * 2 + 1] = Math.sin(a); } RINGS.set(sides, l); } return l; };
 export class Tube {
   constructor(n, r, material, sides = 10) {
     const g = (this.g = new T.BufferGeometry()), I = []; Object.assign(this, { n, r, sides }); this.P = new Float32Array((n + 1) * sides * 3); this.N = new Float32Array(this.P.length);
@@ -70,11 +72,16 @@ export class Tube {
     for (const e of [0, n]) for (let j = 1; j < sides - 1; j++) { const o = e * sides; e ? I.push(o, o + j, o + j + 1) : I.push(o, o + j + 1, o + j); }
     g.setIndex(I); g.setAttribute('position', new T.BufferAttribute(this.P, 3)); g.setAttribute('normal', new T.BufferAttribute(this.N, 3)); this.mesh = mesh(g, material); this.c = Array.from({ length: n + 1 }, () => new T.Vector3());
   }
+  // Runs every frame for every hose, rope and spring: plain numbers, nothing new made.
   set(at, radius) {
-    const { n, sides, P, N, c } = this, d = new T.Vector3(), u = new T.Vector3(0.31, 0.17, 0.93), v = new T.Vector3(); for (let i = 0; i <= n; i++) at(i / n, c[i], i);
+    const { n, sides, P, N, c } = this, ring = rings(sides); for (let i = 0; i <= n; i++) at(i / n, c[i], i);
+    let ux = 0.31, uy = 0.17, uz = 0.93, w = 0;
     for (let i = 0; i <= n; i++) {
-      d.subVectors(c[Math.min(n, i + 1)], c[Math.max(0, i - 1)]); if (d.lengthSq() < 1e-12) d.set(0, 1, 0); d.normalize(); u.addScaledVector(d, -u.dot(d)); if (u.lengthSq() < 1e-6) u.set(d.y, d.z, d.x).addScaledVector(d, -(d.y * d.x + d.z * d.y + d.x * d.z)); u.normalize(); v.crossVectors(d, u); const r = this.r * (radius ? radius(i / n, i) : 1);
-      for (let j = 0; j < sides; j++) { const a = (j / sides) * 6.28318, x = Math.cos(a), y = Math.sin(a), k = (i * sides + j) * 3; N[k] = u.x * x + v.x * y; N[k + 1] = u.y * x + v.y * y; N[k + 2] = u.z * x + v.z * y; P[k] = c[i].x + N[k] * r; P[k + 1] = c[i].y + N[k + 1] * r; P[k + 2] = c[i].z + N[k + 2] * r; }
+      const a = c[i < n ? i + 1 : n], b = c[i > 0 ? i - 1 : 0], o = c[i]; let x = a.x - b.x, y = a.y - b.y, z = a.z - b.z, k = x * x + y * y + z * z; if (k < 1e-12) { x = 0; y = 1; z = 0; k = 1; }
+      k = 1 / (Math.sqrt(k) || 1); x *= k; y *= k; z *= k; k = -(ux * x + uy * y + uz * z); ux += x * k; uy += y * k; uz += z * k;
+      if (ux * ux + uy * uy + uz * uz < 1e-6) { k = -(y * x + z * y + x * z); ux = y + x * k; uy = z + y * k; uz = x + z * k; } k = 1 / (Math.sqrt(ux * ux + uy * uy + uz * uz) || 1); ux *= k; uy *= k; uz *= k;
+      const vx = y * uz - z * uy, vy = z * ux - x * uz, vz = x * uy - y * ux, r = this.r * (radius ? radius(i / n, i) : 1);
+      for (let j = 0; j < sides; j++, w += 3) { const p = ring[j * 2], q = ring[j * 2 + 1]; N[w] = ux * p + vx * q; N[w + 1] = uy * p + vy * q; N[w + 2] = uz * p + vz * q; P[w] = o.x + N[w] * r; P[w + 1] = o.y + N[w + 1] * r; P[w + 2] = o.z + N[w + 2] * r; }
     }
     this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
   }
@@ -82,7 +89,10 @@ export class Tube {
 export const steelSkin = () => new T.MeshPhysicalMaterial({ color: '#c9c4bd', metalness: 1, roughness: 0.22, envMapIntensity: 1.2 });
 export class Coil extends Tube {
   constructor({ r = 0.5, wire = 0.08, turns = 5, h = 1, material = steelSkin(), fine = 20 } = {}) { super(Math.round(turns * fine), wire, material, 10); Object.assign(this, { R: r, turns, h }); this.stretch(h); }
-  stretch(h, lx = 0, lz = 0) { const { R, turns } = this; this.set((u, o) => { const e = u * turns, a = e * 6.28318, k = Math.max(0, Math.min(1, (u * turns - 0.75) / (turns - 1.5))), y = this.r + k * (h - 2 * this.r) + (u < 0.5 ? Math.min(0, e - 0.75) : Math.max(0, e - turns + 0.75)) * 0, b = k * k * (3 - 2 * k); o.set(Math.cos(a) * R + lx * b, y, Math.sin(a) * R + lz * b); }); }
+  stretch(h, lx = 0, lz = 0) {
+    const { turns, n, r } = this, C = (this.C ??= Float64Array.from({ length: (n + 1) * 2 }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) / n) * turns * 6.28318) * this.R));
+    this.set((u, o, i) => { const k = Math.max(0, Math.min(1, (u * turns - 0.75) / (turns - 1.5))), b = k * k * (3 - 2 * k); o.set(C[i * 2] + lx * b, r + k * (h - 2 * r), C[i * 2 + 1] + lz * b); });
+  }
 }
 export function tire({ r = 0.6, width = 0.4, lugs = 18, n = 48, rim = 0.62 } = {}) {
   const P = [], I = [], w = width / 2, prof = [[r * rim, -w * 0.8], [r * 0.78, -w], [r * 0.9, -w], [r * 0.965, -w * 0.82], [r * 0.985, 0], [r * 0.965, w * 0.82], [r * 0.9, w], [r * 0.78, w], [r * rim, w * 0.8]];
@@ -100,7 +110,14 @@ export class Tread {
     const P = [...g.toNonIndexed().attributes.position.array, ...lug.toNonIndexed().attributes.position.array], all = new T.BufferGeometry(); all.setAttribute('position', new T.Float32BufferAttribute(P, 3)); all.computeVertexNormals();
     this.mesh = new T.InstancedMesh(all, rubberSkin(color), this.n); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.m = new T.Matrix4(); this.roll(0);
   }
-  at(d) { const { S, L } = this; d = ((d % this.long) + this.long) % this.long; let lo = 0, hi = 720; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= d) lo = m; else hi = m; } const a = S[lo], b = S[(lo + 1) % 720], k = (d - L[lo]) / Math.max(1e-6, L[lo + 1] - L[lo]); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }
+  at(d, out = [0, 0]) { const { S, L } = this; d = ((d % this.long) + this.long) % this.long; let lo = 0, hi = 720; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= d) lo = m; else hi = m; } const a = S[lo], b = S[(lo + 1) % 720], k = (d - L[lo]) / Math.max(1e-6, L[lo + 1] - L[lo]); out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; return out; }
   // `distance` he has gone forward (+z), in rig units: the lower run stands still on the floor.
-  roll(distance) { for (let i = 0; i < this.n; i++) { const d = i * this.step + distance, a = this.at(d - this.step * 0.4), b = this.at(d + this.step * 0.4), z = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(z, y) || 1, c = z / l, s = y / l; const nz = -s, ny = c; this.m.makeBasis(new T.Vector3(1, 0, 0), new T.Vector3(0, ny, nz), new T.Vector3(0, -nz, ny)); this.m.setPosition(this.x, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2); this.mesh.setMatrixAt(i, this.m); } this.mesh.instanceMatrix.needsUpdate = true; }
+  roll(distance) {
+    const M = this.mesh.instanceMatrix.array, a = (this.A ??= [0, 0]), b = (this.B ??= [0, 0]);
+    for (let i = 0, w = 0; i < this.n; i++, w += 16) {
+      const d = i * this.step + distance; this.at(d - this.step * 0.4, a); this.at(d + this.step * 0.4, b); const z = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(z, y) || 1, c = z / l, s = y / l;
+      M[w] = 1; M[w + 5] = c; M[w + 6] = -s; M[w + 9] = s; M[w + 10] = c; M[w + 12] = this.x; M[w + 13] = (a[1] + b[1]) / 2; M[w + 14] = (a[0] + b[0]) / 2; M[w + 15] = 1;
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }

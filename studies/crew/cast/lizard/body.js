@@ -1,6 +1,7 @@
 // From wishes to joints: carries every part (all hang on `all`), bends tail and cable, solves legs, floor and flying parts.
 // `P` is the plain-number pose made by acting.js; nothing here knows a clip by name.
 import * as T from 'three';
+import { Line } from '../../kit/curve.js';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides } from '../../../../game/src/actors/kit/curves.js';
 import { BODY, NECK, HIP, FOOTX, ANKLE, THIGH, SHIN, DRUM, EYE, ROOT, STEM, DEEP, RIM, SOLE, FACE, LEG } from './model.js';
@@ -38,7 +39,7 @@ export function makeBody(me) {
   const bq = Q(), hq = Q(), q = Q(), q2 = Q(), v = V(), u = V(), a = V(), b = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), B = V(), HD = V(), ankle = [V(), V()], hip = V(), knee = V(), fq = [Q(), Q()], fp = [V(), V()], eye = V(), end = V(), plugQ = Q(), v0q = Q();
   const step = LONG / (RINGS - 1), inBody = (o, x, y, z) => o.set(x, y, z).applyQuaternion(bq).add(B), inHead = (o, x, y, z) => o.set(x, y, z).applyQuaternion(hq).add(HD);
   // The direction of a drawn shape at every ring, and its width axis turning from across him to upright.
-  const line = new T.CatmullRomCurve3([], false, 'centripetal'), lay = (pts, sign) => { line.points = pts; line.arcLengthDivisions = 60; line.needsUpdate = true; line.updateArcLengths(); return { long: line.getLength(), at: (i, D, W) => { const s = i / (RINGS - 1); line.getTangentAt(min(0.9999, s), D); const k = ease((s * LONG - 0.9) / 2.4); W.set(1 - k, sign * k, 0).addScaledVector(D, -(D.x * (1 - k) + D.y * sign * k)); if (W.lengthSq() < 1e-6) W.set(0, sign, 0); W.normalize(); } }; };
+  const line = new Line(60), lay = (pts, sign) => { const long = line.lay(pts); return { long, at: (i, D, W) => { const s = i / (RINGS - 1); line.getTangentAt(min(0.9999, s), D); const k = ease((s * LONG - 0.9) / 2.4); W.set(1 - k, sign * k, 0).addScaledVector(D, -(D.x * (1 - k) + D.y * sign * k)); if (W.lengthSq() < 1e-6) W.set(0, sign, 0); W.normalize(); } }; };
 
   // The spiral: a long foot, then turns that keep `gap` between them however thick the bar is there. Radius at s for outer radius r0.
   const LEAD = 4.2, layer = (gap, s) => (thick(0) + gap) * (s - LEAD) - ((thick(0) - thick(1)) * (s * s - LEAD * LEAD)) / 2 / LONG, bend = (r0, gap, foot, s) => mix(1 / foot, 1 / sqrt(max(0.2, r0 * r0 - layer(gap, max(LEAD, s)) / PI)), ease((s - LEAD + 1) / 1.6));
