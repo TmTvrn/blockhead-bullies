@@ -14,7 +14,7 @@ import { V, Q, spring, run, keys, snap, thrown, corners, lowOf, stand, mix, ease
 const { exp, floor, hypot, sqrt, atan2, round } = Math, U = 1 / SCALE, NONE = Object.freeze({}), D = PLAY;
 const WALK = 1.2 * U, STAND = 0.56, PACE = 0.95, LONG = LEG + 0.42, SHORT = LEG - 0.4;
 export const CARD = { name: 'Gravity Drop', line: 'A judge on stilts whose own two hands cannot agree: when one goes down the other goes up, and it is never his fault.', weapon: 'Hauls one tray to the very top, leans over you and lets go.', tool: 'While the dropped tray lies there with a slack chain, knock the brass hook off it. Then the other one: the chain runs away over his wheels.', helps: 'Shares out the harvest: this one there, that one here, until both trays hang level and his two sides agree for once.', size: [2.0, 3.1, 9.6] };
-const T_WIND = 2.3, T_STRIKE = 0.55, T_REC = 6.1, T_SWING = 4.6, T_DIS = 7.2, T_SUR = 4, T_HELP = 5.2, T_FID = 8.6, T_DIE = 2.6;
+const T_WIND = 2.3, T_STRIKE = 0.55, T_REC = 6.1, T_SWING = 4.6, T_DIS = 8.1, T_SUR = 5, T_HELP = 6, T_FID = 8.6, T_DIE = 2.6;
 export const REEL = {
   'Heavy or not?': [['notice', 0.6], ['wind', T_WIND], ['strike', T_STRIKE], ['recover', T_REC]],
   'Round you go!': [['act', T_SWING, { extra: { act: 'swing' } }]],
@@ -34,7 +34,7 @@ export function makeActing(me) {
   weld(me);
   const live = (me.live = { dizzy: 0 }), chain = makeChain(me.chain);
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, turn: 0, d: 0, key: 0, shake: 0, crack: 0, dizzy: 0,
-    a0: 0, a1: 0, f0: 0, f1: 0, up0: 0, up1: 0, g0: 0, g1: 0, q0: 0, q1: 0, hold0: 0, hold1: 0, hx0: 0, hx1: 0, hz0: 0, hz1: 0, hw0: 0, hw1: 0, fold0: 0, fold1: 0, wr0: 0, wr1: 0, whip0: 0, sad: 0,
+    a0: 0, a1: 0, f0: 0, f1: 0, up0: 0, up1: 0, g0: 0, g1: 0, q0: 0, q1: 0, hold0: 0, hold1: 0, hx0: 0, hx1: 0, hz0: 0, hz1: 0, hw0: 0, hw1: 0, fold0: 0, fold1: 0, wr0: 0, wr1: 0, whip0: 0, sad: 0, in0: 0, in1: 0, eye: 1, tiny: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0.12, r0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.12, r1: 0 });
   // Flags that are never mixed: off0/off1 hook gone, whirl, bare (no chain), scatter, nut, kid.
   let P = Object.assign(fresh(), { F: {}, on: {}, fl: [], S: {} }), from = null, start = -9, wasK = '', wasT = -9, wasM = 0, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {};
@@ -55,7 +55,7 @@ export function makeActing(me) {
     if (m < 0.01) return; const v = speed ?? m * WALK, a = min(1.0, (v * STAND) / PACE / 2), up = min(1, m * 1.4);
     for (const i of [0, 1]) { const u = (((t * PACE + i / 2) % 1) + 1) % 1; if (u < STAND) put(i, 0, 0, a * (1 - (2 * u) / STAND)); else { const s = (u - STAND) / (1 - STAND), h = sin(PI * s); put(i, sides[i] * 0.34 * up * h, 0.3 * up * h, -a * cos(PI * s), 0.2 * up * sin(2 * PI * s), sides[i] * 0.1 * h * up); } }
     // A stilt walker: a tray sinks, he leans over it, the other straight leg swings through, the trays change places.
-    const q = (t * PACE - STAND / 2) * 2 * PI, c = cos(q); P.x += sides[0] * 0.42 * up * c; P.rz += 0.2 * up * cos(q - 0.25); P.ry += 0.24 * up * sin(q); P.rx += 0.05 * up + 0.04 * up * cos(2 * q); P.d += -1.15 * up * cos(q + 0.5); P.a0 += 0.12 * up; P.a1 += 0.12 * up; P.f0 += 0.16 * up * sin(q); P.f1 -= 0.16 * up * sin(q);
+    const q = (t * PACE - STAND / 2) * 2 * PI, c = cos(q); P.x += sides[0] * 0.42 * up * c; P.rz += 0.2 * up * cos(q - 0.25); P.ry += 0.15 * up * sin(q); P.rx += 0.05 * up + 0.04 * up * cos(2 * q); P.d += -1.15 * up * cos(q + 0.5); P.a0 += 0.12 * up; P.a1 += 0.12 * up; P.f0 += 0.16 * up * sin(q); P.f1 -= 0.16 * up * sin(q);
     P.F.look = -0.6 * cos(q + 0.3); P.F.up = -0.3; cue('step' + (sin(q) > 0 ? 'a' : 'b'), up > 0.5);
   }
 
@@ -73,7 +73,7 @@ export function makeActing(me) {
     else if (k === 'laugh') laugh(p * 2.4, t, F, calm);
     else if (k === 'gasp') { // up on his toes; for a moment nothing weighs anything
       const s = p * 0.8, u = snap(s, 0.1, 0.1) * (1 - ease((s - 0.5) / 0.1)), l = max(0, s - 0.6); jump(0.55 * hop(clamp01(s / 0.36))); P.y = 0.3 * u - 0.35 * beat(l, 0, 0.05, 0.07, 0.2); P.up0 = 1.15 * hop(clamp01((s - 0.04) / 0.54)); P.up1 = 1.35 * hop(clamp01((s - 0.02) / 0.6)); P.a0 = P.a1 = 0.12 * u; for (const i of [0, 1]) { P['p' + i] = 0.3 * u; P['g' + i] = 0.5 * hop(clamp01((s - 0.1) / 0.55)); } P.rx = -0.12 * u; F.mood = 'shock'; F.brow = 1; F.look = 0; cue('land', s > 0.36); cue('jerk', s > 0.6); }
-    else if (k === 'panic') { const q = t * 21; for (const i of [0, 1]) { const o = sin(q + i * PI), a = calm * ease((o - 0.2) / 0.6); put(i, sides[i] * 0.3 * a, 0.42 * calm * max(0, o), 0.5 * a, -0.2 * a); } P.rz = 0.13 * sin(q) * calm; P.x = 0.3 * sin(t * 5.2); P.ry = 0.42 * sin(t * 5.2); P.d = 1.1 * sin(t * 13) * calm; P.a0 = 0.3 + 0.2 * sin(t * 13); P.a1 = 0.3 - 0.2 * sin(t * 13); P.y = -0.1; F.mood = 'shock'; F.look = sin(t * 13); F.brow = 1; cue('step' + (sin(q) > 0 ? 'a' : 'b')); }
+    else if (k === 'panic') { const q = t * 21; for (const i of [0, 1]) { const o = sin(q + i * PI), a = calm * ease((o - 0.2) / 0.6); put(i, sides[i] * 0.3 * a, 0.42 * calm * max(0, o), 0.5 * a, -0.2 * a); } P.rz = 0.13 * sin(q) * calm; P.x = 0.3 * sin(t * 5.2); P.ry = 0.26 * sin(t * 5.2); P.d = 1.1 * sin(t * 13) * calm; P.a0 = 0.3 + 0.2 * sin(t * 13); P.a1 = 0.3 - 0.2 * sin(t * 13); P.y = -0.1; F.mood = 'shock'; F.look = sin(t * 13); F.brow = 1; cue('step' + (sin(q) > 0 ? 'a' : 'b')); }
     else if (k === 'ouch') { const s = p * 0.5, r = snap(s, 0.05, 0) * (1 - ease((s - 0.14) / 0.34)), g = sin(extra.from ?? 0.5) >= 0 ? 1 : -1; P.rx = -0.3 * r; P.rz = 0.2 * r * g; P.z = -0.35 * r; P.x = -0.25 * r * g; P.y = -0.12 * r; P.f0 = 0.5 * r; P.f1 = 0.4 * r; P.d = 0.6 * r * g * sin(s * 20); P['p' + (g > 0 ? 1 : 0)] = -0.22 * r; F.mood = s < 0.3 ? 'stun' : 'dazed'; F.brow = 0.6; }
     else if (k === 'stun') dizzy(p * 2, t, F, calm);
     else if (k === 'sleep') { const b = sin(t * 1.5); P.d = 0.9 + 0.25 * b; P.rz = -0.16 - 0.03 * b; P.rx = 0.16; P.y = -0.2 + 0.05 * b; F.mood = 'sleepy'; }
@@ -98,7 +98,7 @@ export function makeActing(me) {
     F.mood = u < 0.34 ? 'grit' : u < 0.62 ? 'shock' : u < 1.1 ? 'chatter' : u < 1.76 ? 'angry' : u < 2.02 ? 'manic' : 'rage'; look(haul > 0.4 ? -0.6 * (1 - hang) : last % 2 ? 1 : -1, haul > 0.4 ? 0.6 * (1 - hang) : -0.4); F.brow = u < 1.1 ? (last % 2 ? -0.8 : 0.6) : -1; F.glow = 0.7 * hang;
   }
   // Seconds after he let go: the fall, the other tray that comes up behind his back, the long way down, the long way up.
-  const HIT = 0.19, BONK = 0.62, SPLIT = 2.25, DOWN = 3.35, OFF = 3.75, UP = 4.35, SPREAD = [2.25, 2.5, 2.72, 2.9, 3.06];
+  const HIT = 0.19, BONK = 0.62, SPLIT = 2.25, DOWN = 3.3, OFF = 3.75, UP = 4.35, SPREAD = [2.25, 2.5, 2.72, 2.9, 3.06];
   const LAND = [-2.42, 3.62]; // where the tray comes down
   function after(u, t, F, calm) {
     const fall = u < 0 ? 0 : min(1, (u / HIT) ** 2), hit = u - HIT, bonk = u - BONK, r = hit > 0 ? exp(-hit * 6) : 0, back = ease((u - 0.9) / 0.5); let wide = 0; SPREAD.forEach((at) => (wide += ease((u - at) / 0.13) / SPREAD.length));
@@ -119,11 +119,11 @@ export function makeActing(me) {
       if (u > 1.5) { look(0.7, 1); F.mood = 'chatter'; F.brow = 0.9; }
     }
     if (u > SPLIT - 0.12) { // Creak. The boots want to go home, each to its own side.
-      const k = wide * (1 - up), lift = SPREAD.reduce((s, at) => s + beat(u, at - 0.02, at + 0.02, at + 0.1, at + 0.14), 0); SPREAD.forEach((at, i) => cue('creak' + i, u > at));
-      for (const i of [0, 1]) { const o = sides[i]; P['x' + i] = o * mix(WIDE, 3.2, k) * (1 - up) + 0; P['z' + i] = mix(i ? -0.3 : 0.55, 0, wide) * (1 - up); P['w' + i] = mix(i ? 0.12 : 0.42, 1.2, k) * (1 - up) + 0.12 * up; P['r' + i] = 0; P['p' + i] = -0.5 * k; P['y' + i] = 0.05 * lift; }
+      const k = wide * (1 - up), flop = clamp01((u - 3.08) / (DOWN - 3.08)) ** 2 * (1 - ease((u - UP) / 0.3)), lift = SPREAD.reduce((s, at) => s + beat(u, at - 0.02, at + 0.02, at + 0.1, at + 0.14), 0); SPREAD.forEach((at, i) => cue('creak' + i, u > at));
+      for (const i of [0, 1]) { const o = sides[i]; P['x' + i] = o * (mix(WIDE, 3.2, k) + 0.42 * flop) * (1 - up); P['z' + i] = mix(i ? -0.3 : 0.55, 0, wide) * (1 - up); P['w' + i] = mix(mix(i ? 0.12 : 0.42, 1.2, k) * (1 - up) + 0.12 * up, 1.45, flop); P['r' + i] = 0; P['p' + i] = mix(-0.4 * k, -1.42, flop); P['y' + i] = 0.05 * lift; } P.S.sit = flop; P.S.bump = 0.34 * hop(clamp01((u - DOWN) / 0.22)) + 0.1 * hop(clamp01((u - DOWN - 0.22) / 0.13)); // flat on the floor, heels down, toes up
       P.y = -0.42 * k + 0.05 * lift; P.x *= 1 - wide; P.rz *= 1 - 0.7 * wide; P.rx = 0.06 * wide * (1 - up);
-      if (u > SPLIT) { F.mood = u < DOWN ? 'shock' : u < OFF ? 'grit' : 'sleepy'; look(u < DOWN ? 0.6 * (floor(u * 5) % 2 ? 1 : -1) : 0, u < DOWN ? -0.9 : 0); F.brow = 1; }
-      if (u > DOWN && u < UP) { const s = u - DOWN; P.shake = 0.7 * (1 - ease(s / 0.6)) * calm; P.y -= 0.12 * beat(s, 0, 0.04, 0.06, 0.2); cue('floor'); if (u > OFF + 0.36) { cue('slide'); F.mood = u < UP - 0.06 ? 'blink' : 'grit'; } }
+      if (u > SPLIT) { F.mood = u < DOWN ? 'shock' : u < DOWN + 0.26 ? 'stun' : u < OFF ? 'grit' : 'sleepy'; look(u < DOWN ? 0.6 * (floor(u * 5) % 2 ? 1 : -1) : 0, u < DOWN ? -0.9 : 0); F.brow = 1; }
+      if (u > DOWN && u < UP) { const s = u - DOWN; P.shake = 0.7 * (1 - ease(s / 0.6)) * calm; cue('floor'); if (u > OFF + 0.36) { cue('slide'); F.mood = u < UP - 0.06 ? 'blink' : 'grit'; } }
       if (u > UP) { // Heave, hop, hop: the stilts come together again.
         const s = u - UP; let h = 0; [0.12, 0.42, 0.72].forEach((at, i) => { h += [0.55, 0.42, 0.26][i] * hop(clamp01((s - at) / 0.27)); cue('hop' + i, s > at + 0.27); }); jump(h); P.y += 0.14 * beat(s, 0, 0.1, 0.12, 0.2); F.mood = s < 0.95 ? 'grit' : 'angry'; F.brow = -1; look(0, 0);
         P.d = mix(-D, 0, ease((s - 0.2) / 0.7)); P.a0 = 0.16 * ease((s - 0.3) / 0.2) * (1 - ease((s - 0.9) / 0.3));
@@ -137,7 +137,7 @@ export function makeActing(me) {
   function swing(u, t, F, calm) {
     const A = 0.62, B = 2.0, E = 4 * PI, w = beat(u, 0.05, 0.4, 0.5, 0.66), x = clamp01((u - A) / (B - A)), s = u - B, spin = x < 1 ? E * (x < 0.3 ? (x * x) / 0.6 : x - 0.15) / 0.85 : E, out = ease((u - A) / 0.5) * (1 - ease((s - 0.05) / 0.9));
     P.turn = spin + (s > 0 ? keys(s, [[0, 0], [0.3, 0], [0.62, 1.15], [0.76, 1.15], [1.08, -0.62], [1.2, -0.62], [1.44, 0.22], [1.52, 0.22], [1.7, 0]]) : 0); // the trays take him along, and back, and along
-    P.ry = -0.5 * w + (s > 0 ? 0.35 * sin(s * 5) * exp(-s * 1.4) : 0); P.y = -0.22 * w + 0.16 * out; P.a0 = P.a1 = 0.54 * out + 0.12 * w; P.d = 0.25 * sin(u * 9) * (1 - out) * (s > 0 ? 0 : 1);
+    P.ry = -0.5 * w + (s > 0 ? 0.35 * sin(s * 5) * exp(-s * 1.4) : 0); P.y = -0.22 * w + 0.16 * out; P.a0 = P.a1 = 0.5 * out + 0.12 * w; P.d = 0.25 * sin(u * 9) * (1 - out) * (s > 0 ? 0 : 1);
     const lag = s > 0 ? sin(s * 6.2) * exp(-s * 0.95) : 0; P.f0 = 0.45 * w - 0.25 * out * (s < 0 ? 1 : 0) + 0.95 * lag; P.f1 = -0.45 * w + 0.25 * out * (s < 0 ? 1 : 0) - 0.95 * lag;
     // On one stilt, the other leg out to the side like a star of the ice.
     const leg = ease((u - A + 0.12) / 0.3) * (1 - ease((u - B + 0.12) / 0.2)); P.x = -0.0; put(0, 0.85 * leg, 0.3 * sin(PI * leg), 0); P.p0 = 0.32 * leg; P.S.tight = 1; put(1, 1.25 * leg, 0.95 * leg, -0.2 * leg, 0.5 * leg, 0.25 * leg); P.rz = -0.12 * leg - 0.02 * sin(spin) * leg; 
@@ -194,38 +194,49 @@ export function makeActing(me) {
       const s = u - SPIN, x = min(s, SNAP - SPIN), turns = (x * x) / (0.9 + x) * 4.1, on = 1 - ease((u - SNAP) / 0.2), th = 2 * PI * turns; P.S.whirl = u < SNAP + 0.1; P.a0 = 2 * PI + th; P.whip0 = 0.55 * ease(s / 0.5) * on; P.rz = 0.07 * sin(th) * on; P.x = -0.16 * cos(th) * on + 0.15 * on; P.y = 0.09 * sin(th) * on + 0.1 * on; P.rx = -0.08 * on; P.ry = 0.1 * on; { const st = ease(s / 0.2) * on; put(1, 0.2 * st, 0.25 * sin(PI * st), 0.35 * st); P.p1 = -0.28 * abs(sin(th / 2)) * st; } look(-0.5 * on, 0.4 * sin(th)); F.brow = -0.8; cue('whirl' + floor(turns * 2), u < SNAP);
       if (u > SNAP) { // Too much. The other hook goes, and the chain with it, link by link.
         const f = u - SNAP; cue('pin1'); cue('boom2', u > FALL); P.S.whirl = f < 0.02; P.d = -0.55 - keys(f, [[0.12, 0], [1.25, 18.05, 'i']]); P.a0 = mix(((th % (2 * PI)) + 2 * PI) % (2 * PI), 0.05 * sin(f * 17), ease(f / 0.22)) * (f < 1.1 ? 1 : 0); P.S.drop1 = f; P.g1 = 0.45 * hop(clamp01((u - FALL) / 0.24)); cue('rattle' + floor(f * 14), f > 0.2 && f < 1.2); cue('last', f > 1.18);
-        const j = beat(f, 0, 0.05, 0.08, 0.3), see = beat(f, 0.18, 0.34, 1.1, 1.3), tr = see * sin(t * 60) * 0.02, a = beat(f, 1.35, 1.5, 1.75, 1.9), b = beat(f, 1.8, 1.95, 2.2, 2.35), sad = ease((f - 2.4) / 0.5);
-        P.rz = -0.12 * j + 0.12 * see + tr; P.y = -0.16 * j - 0.06 * see; P.ry = -0.16 * see + 0.24 * (b - a); look(f < 0.2 ? 1 : f < 1.3 ? -0.9 : b - a, f < 1.3 ? -0.6 : 0.4); F.mood = f < 1.3 ? 'shock' : f < 2.35 ? 'idle' : 'sleepy'; F.brow = 1;
-        // Bare wheels. He tries them: they just turn.
-        P.wr0 = -4 * (1 - exp(-max(0, f - 1.2) * 2)); P.wr1 = P.wr0 * 0.8; P.fold0 = 0.16 * (a + 0.6 * sad); P.fold1 = 0.16 * (b + 0.6 * sad); P.wr0 += 3 * a; P.wr1 -= 3 * b; P.y -= 0.32 * sad; P.rx += 0.14 * sad; F.up = f > 2.35 ? -1 : F.up; P.sad = ease((f - 1.35) / 0.12); if (f >= 1.3 && f < 2.35) F.brow = 1;
+        const j = beat(f, 0, 0.05, 0.08, 0.3), see = beat(f, 0.18, 0.34, 1.1, 1.3), tr = see * sin(t * 60) * 0.02, rev = f - 1.42, tough = beat(f, 1.36, 1.5, 2.12, 2.3), a = beat(f, 2.2, 2.32, 2.5, 2.62), b = beat(f, 2.58, 2.7, 2.9, 3.02), sad = ease((f - 3.12) / 0.55);
+        P.rz = -0.12 * j + 0.12 * see + tr; P.y = -0.16 * j - 0.06 * see; P.ry = -0.16 * see + 0.24 * (b - a); look(f < 0.2 ? 1 : f < 1.3 ? -0.9 : b - a, f < 1.3 ? -0.6 : 0.4); F.mood = f < 1.3 ? 'shock' : f < 1.42 ? 'angry' : f < 2.14 ? 'manic' : f < 3.1 ? 'shock' : 'sleepy'; F.brow = f > 1.3 && f < 2.14 ? -1 : 1;
+        // Then with bare wheels! He holds them out and lets them howl. Nothing on them. They run down, tick back by one tooth, and so does he.
+        const turned_ = rev < 0 ? 0 : rev < 0.25 ? 44 * rev * rev : rev < 0.75 ? 2.75 + 22 * (rev - 0.25) : 13.75 + 22 * 0.34 * (1 - exp(-(rev - 0.75) / 0.34)), tick_ = 0.25 * beat(f, 2.95, 3.05, 3.1, 3.3); P.wr0 = -turned_ + tick_; P.wr1 = turned_ - tick_; cue('whirr' + floor(f * 12), rev > 0.1 && rev < 0.8);
+        const howl = tough * sin(u * 66); P.fold0 = 0.26 * tough + 0.17 * sad + 0.05 * a; P.fold1 = 0.26 * tough + 0.17 * sad + 0.05 * b; P.rx += 0.2 * tough + 0.17 * sad; P.y += 0.12 * tough - 0.36 * sad; P.z = 0.25 * tough; P.rz += 0.014 * howl + 0.07 * (a - b); if (f > 1.3 && f < 2.9) { const st = beat(f, 1.36, 1.52, 2.6, 2.8); put(1, 0.15 * st, 0.3 * (beat(f, 1.36, 1.43, 1.45, 1.52) + beat(f, 2.6, 2.68, 2.72, 2.8)), 0.45 * st); }
+        if (f > 1.3 && f < 2.2) look(0, -0.1); if (f > 3.05) F.up = -1; P.sad = ease((f - 3.08) / 0.1);
       }
     }
   }
 
-  // Nothing in his hands any more. So he folds in the hands themselves: two bare wheels before two eyes.
+  // Nothing in his hands any more. So he folds in the hands themselves: two bare wheels before his face, tooth in gap, solid steel over both eyes.
+  // Each has one window. The pair turns, slowly, until one of them stops before an eye. Shut! And once more, longer, with the other eye.
+  const BOUTS = [0.5, 0.95, 2.34], EYE_AT = 176, CLOSED = 75, RAD = PI / 180;
   function surrender(u, t, F, calm) {
-    const down = ease(u / 0.32), peek = beat(u, 1.42, 1.66, 2.2, 2.34), up = ease((u - 2.85) / 0.85), w = down * (1 - up), still = (1 - peek) * calm; lost(); P.S.bare = true; P.d = -18.6;
-    P.fold0 = down * (1 - up * 0.86); P.fold1 = ease((u - 0.05) / 0.3) * (1 - ease((u - 2.95) / 0.85) * 0.86); P.y = -0.42 * w - 0.1 * up; P.rx = 0.12 * w + 0.05 * up; P.rz = -0.09 * peek; P.shake = 0.32 * w * still; P.y += 0.018 * sin(u * 37) * w * still; for (const i of [0, 1]) put(i, 0, 0, 0, 0, 0, -0.1 * w + 0.12);
-    // A window of the wheel comes past, and there is an eye in it.
-    const open = keys(u, [[1.42, 0], [1.66, 1], [2.2, 1], [2.32, 0], [2.7, 0], [2.95, 1]]); P.wr0 = 0.82 - (1 - open) * 1.05; P.wr1 = 0.23 + (1 - open) * 1.05;
-    F.mood = u > 0.24 && u < 1.42 ? 'blink' : u > 3.75 ? 'sleepy' : 'shock'; F.brow = 1; P.sad = u > 3.75 ? 1 : 0; look(peek > 0.4 ? 0.5 * sin((u - 1.6) * 8) : up > 0.6 ? 0.3 * sin(u * 2.2) : 0, up > 0.1 ? 0.2 : 0); cue('fold', u > 0.3); cue('tik', u > 1.6); cue('tik2', u > 2.28);
+    const down = ease(u / 0.32), up = ease((u - 3.72) / 0.75), w = down * (1 - up); lost(); P.S.bare = true; P.d = -18.6;
+    const one = keys(u, [[1.32, 0], [1.68, 1], [2.14, 1], [2.2, 0, 'i']]), two = keys(u, [[2.78, 0], [3.0, 1], [3.72, 1], [4.1, 0]]), g = CLOSED * (one - two);
+    const bout = (s) => BOUTS.reduce((n, at, i) => n + (i ? 1 : 0.8) * beat(s, at, at + 0.04, at + 0.18, at + 0.24), 0) * calm, sunk = BOUTS.reduce((n, at) => n + ease((u - at) / 0.3) / 3, 0), sh = bout(u) * sin(u * 62), late = bout(u - 0.04) * sin((u - 0.04) * 62), gasp_ = beat(u, 2.18, 2.24, 2.3, 2.45);
+    P.fold0 = down * (1 - up * 0.86); P.fold1 = ease((u - 0.05) / 0.3) * (1 - ease((u - 3.8) / 0.75) * 0.86); for (const i of [0, 1]) { P['in' + i] = ease((P['fold' + i] - 0.55) / 0.45); P['fold' + i] += 0.008 * late; put(i, 0, 0, 0, 0, 0, 0.12 - 0.22 * w); }
+    P.y = -(0.2 + 0.17 * sunk) * w - 0.12 * up - 0.05 * gasp_ + 0.012 * sh; P.rx = (0.3 + 0.13 * sunk) * w - 0.17 * (one + two) * w + 0.1 * up + 0.01 * sh; P.rz = 0.022 * sh - 0.07 * one + 0.09 * two * (1 - up); P.x = 0.03 * sh;
+    const rattle = 0.07 * late; P.wr1 = (120 - (EYE_AT - CLOSED + g)) * RAD * w + rattle; P.wr0 = (EYE_AT + CLOSED + g - 60 - 360) * RAD * w - rattle;
+    P.eye = mix(1, 0.5, w); P.tiny = w; F.mood = u < 3.72 ? 'shock' : u > 4.35 ? 'sleepy' : 'shock'; F.brow = 1; P.sad = u > 4.35 ? 1 : 0;
+    look(u < 2.2 ? 0.9 * one * keys(u, [[1.76, 0], [1.8, -1], [1.93, -1], [1.98, 1], [2.14, 1]]) : u < 3.72 ? 0.9 * two * keys(u, [[3.06, 0], [3.1, 1], [3.28, 1], [3.34, -1], [3.52, -1], [3.58, 0]]) : 0.35 * sin((u - 3.72) * 3), 0); P.y += 0.02 * sin(u * 5) * up;
+    cue('fold', u > 0.3); cue('tik2', u > 2.18);
   }
 
-  // ---- Helps: that one there. No: that one. A little one carries the harvest from the heavy tray to the light one, until both hang level.
-  // Then it puts one back, because he is so nice to look at when he does that.
+  // ---- Helps: that one there. No: that one. A little one takes a fruit out of the heavy tray, he leans over and holds the light one down to it,
+  // and both hang level: his two sides agree for once. Then the little one hangs on the rim and takes it out again, because he looks so nice when he does that.
+  const HEAVY = 1.3, DIP = -1.6, TAKE = 0.98, GIVE = 2.0, LEVEL = 2.75, BACK = 4.05, PUT = 5.35;
   function helps(u, t, F, calm) {
-    const A = 1.28, C = 1.78, Bk = 3.75, Bl = 4.2, d = keys(u, [[C, 0.95], [C + 0.45, -0.22], [C + 0.8, 0.08], [C + 1.05, 0], [Bk, 0], [Bk + 0.05, 0.02], [Bl, 0.02], [Bl + 0.4, 1.12], [Bl + 0.7, 0.9], [5.2, 0.95]]); P.d = d; P.rz = -0.12 * d; P.x = 0.25 * d; P.S.helps = u; P.S.bareGems = true;
-    const nod = beat(u, 0.35, 0.47, 0.5, 0.62) + beat(u, 0.62, 0.74, 0.78, 0.92), glad = beat(u, 2.75, 2.95, 3.5, 3.7), oh = beat(u, Bk + 0.1, Bk + 0.25, Bl + 0.3, 5.0); P.rx = 0.08 + 0.16 * nod - 0.1 * glad + 0.06 * oh; P.ry = 0.2 * d; P.y = 0.12 * glad; for (const i of [0, 1]) P['p' + i] = 0.2 * glad;
-    F.mood = u < 0.3 ? 'chuckle' : u < C ? 'idle' : u < 2.7 ? 'shock' : u < Bk + 0.1 ? 'chuckle' : u < Bl + 0.25 ? 'shock' : 'chuckle'; look(u < A ? 0.7 : u < C + 0.3 ? -0.6 : u < 3.7 ? 0 : u < Bl + 0.2 ? 0.4 : 0.8, -0.6 + 0.5 * glad); F.brow = u < C ? 0.2 : 0.7; if (glad > 0.5) F.mood = 'sleepy'; cue('plop', u > C); cue('plop2', u > Bl); cue('kid' + floor(u * 4), false);
+    const d = keys(u, [[TAKE, HEAVY], [TAKE + 0.2, HEAVY - 0.18], [1.3, HEAVY - 0.18], [1.72, DIP], [GIVE + 0.24, DIP], [GIVE + 0.46, 0.38], [GIVE + 0.62, -0.12], [LEVEL, 0], [BACK - 0.06, 0], [BACK + 0.1, DIP + 0.1, 'i'], [BACK + 0.3, DIP + 0.1], [BACK + 0.6, HEAVY + 0.15], [BACK + 0.76, HEAVY - 0.18], [PUT + 0.1, HEAVY - 0.18], [PUT + 0.24, HEAVY + 0.12], [PUT + 0.45, HEAVY]]); P.d = d; P.S.helps = u; P.S.bareGems = true;
+    const nod = beat(u, 0.3, 0.42, 0.46, 0.58) + beat(u, 0.6, 0.72, 0.76, 0.9), dip = beat(u, 1.3, 1.7, GIVE + 0.2, GIVE + 0.45), glad = beat(u, LEVEL - 0.15, LEVEL, BACK - 0.12, BACK), pull = beat(u, BACK, BACK + 0.1, BACK + 0.28, BACK + 0.55), oh = beat(u, BACK, BACK + 0.12, PUT, PUT + 0.2);
+    P.rz = -0.09 * d * (1 - pull) + 0.03 * dip; P.x = 0.2 * d - 0.15 * dip; P.rx = 0.08 + 0.16 * nod + 0.12 * dip - 0.12 * glad + 0.08 * oh; P.ry = 0.12 * d; P.y = 0.24 * glad - 0.16 * dip - 0.12 * pull; for (const i of [0, 1]) P['p' + i] = 0.34 * glad; P.a1 = 0.16 * dip;
+    F.mood = u < 1.2 ? 'chuckle' : u < GIVE + 0.25 ? 'idle' : u < LEVEL - 0.15 ? 'shock' : u < BACK + 0.04 ? 'chuckle' : u < PUT + 0.15 ? 'shock' : 'chuckle'; F.brow = 0.7; look(u < 1.25 ? 0.8 : u < GIVE + 0.3 ? -0.8 : u < BACK ? 0 : u < BACK + 0.5 ? -0.9 : u < PUT ? mix(-0.7, 0.9, ease((u - BACK - 0.55) / 0.6)) : 0.8, u > LEVEL && u < BACK ? 0.2 : -0.6); cue('plop', u > GIVE + 0.1); cue('plop2', u > PUT + 0.12);
   }
-  const KID = { L: [2.35, 3.7], R: [-2.35, 3.7] };
+  const KID = { L: [2.5, 2.95], R: [-2.75, 2.95] };
   function harvest(u) {
-    // The little one: waits by the left tray, runs across with the fruit on its head, tosses it up; later takes one out and throws it all the way back.
-    const go = ease((u - 0.72) / 0.72), k = J.kid, back = ease((u - 4.35) / 0.72), x = mix(mix(KID.L[0], KID.R[0], go), KID.L[0], back), run_ = (u > 0.72 && u < 1.44) || (u > 4.35 && u < 5.07), dir = u < 2 ? -1 : 1, cheer = beat(u, 2.7, 2.8, 3.3, 3.4); k.visible = true; k.position.set(x, (run_ ? 0.3 * abs(sin(u * 4.4 * PI)) : 0) + 0.22 * abs(sin(u * 14)) * cheer + 0.3 * hop(clamp01((u - 1.4) / 0.22)) + 0.3 * hop(clamp01((u - 3.66) / 0.24)) + 0.05, KID.L[1] + 0.35 * sin(PI * (go * (1 - back))) ); k.rotation.set(0, run_ ? dir * 1.2 : cheer > 0.3 ? 0.2 : x > 0 ? 1.15 : -1.15, run_ ? 0.14 * sin(u * 4.4 * PI) : 0); 
-    const tray = (i, slot, out) => out.set([-0.3, 0.32, 0.02, 0.05][slot], 0.57, [0.12, 0.1, -0.32, 0.36][slot]).applyMatrix4(J['tray' + LR[i]].matrix), head = (out) => out.copy(k.position).setY(k.position.y + 1.32), F = me.fruit, O = new T.Object3D(), a = V(), b = V();
+    const go = ease((u - 1.22) / 0.6), k = J.kid, back = ease((u - BACK - 0.42) / 0.8), x = mix(mix(KID.L[0], KID.R[0], go), KID.L[0], back), run_ = (u > 1.24 && u < 1.8) || (u > BACK + 0.44 && u < BACK + 1.2), cheer = beat(u, LEVEL, LEVEL + 0.1, BACK - 0.45, BACK - 0.3), reach = (at) => beat(u, at - 0.16, at, at + 0.12, at + 0.28), r0 = reach(TAKE) + reach(PUT), r1 = reach(GIVE) + reach(BACK + 0.12), far = go * (1 - back); k.visible = true;
+    // It hops up to the tray, leaning over the rim, whenever it takes or puts something.
+    k.position.set(x + 0.28 * r0 - 0.22 * r1, (run_ ? 0.3 * abs(sin(u * 4.4 * PI)) : 0) + 0.24 * abs(sin(u * 12)) * cheer + 0.42 * r0 + 0.3 * r1 + 0.05, KID.L[1] + 0.9 * sin(PI * far) - 0.35 * (r0 + r1)); const face = mix(mix(1.05, -1.05, ease((u - 1.18) / 0.12)), 1.05, ease((u - BACK - 0.36) / 0.12)); k.rotation.set(0.12 * (r0 + r1), mix(face, 0.1, cheer), run_ ? 0.14 * sin(u * 4.4 * PI) : 0);
+    const tray = (i, slot, out) => out.set([-0.3, 0.32, 0.02, 0.05][slot], 0.57, [0.12, 0.1, -0.32, 0.36][slot]).applyMatrix4(J['tray' + LR[i]].matrix), head = (out) => out.set(0, 1.27, 0).applyQuaternion(k.quaternion).add(k.position), F = me.fruit, O = new T.Object3D(), a = V(), b = V();
     for (let n = 0; n < 4; n++) { const p = O.position; if (n === 0) tray(0, 2, p); else if (n < 3) tray(1, n - 1, p); else {
-      const seg = (t0, t1, f, g, h) => { const w = clamp01((u - t0) / (t1 - t0)); f(a); g(b); p.lerpVectors(a, b, w); p.y += h * hop(w); }; const L = (o) => tray(1, 3, o), Rr = (o) => tray(0, 3, o);
-      if (u < 0.55) L(p); else if (u < 0.74) seg(0.55, 0.74, L, head, 0.8); else if (u < 1.46) head(p); else if (u < 1.78) seg(1.46, 1.78, head, Rr, 1.3); else if (u < 3.5) Rr(p); else if (u < 3.68) seg(3.5, 3.68, Rr, head, 0.7); else if (u < 3.76) head(p); else if (u < 4.2) seg(3.76, 4.2, head, L, 2.6); else L(p); O.rotation.set(0.3 * sin(u * 5), u * 2, 0); if ((u > 1.46 && u < 1.78) || (u > 3.76 && u < 4.2)) O.rotation.x = u * 14; else O.rotation.set(0.2, 1, 0.1); }
+      const seg = (at, f, g) => { const w = ease((u - at) / 0.22); f(a); g(b); p.lerpVectors(a, b, w); p.y += 0.34 * hop(w); O.rotation.set(0.2, 1, 0.1); }, L = (o) => tray(1, 3, o), Rr = (o) => tray(0, 3, o);
+      if (u < GIVE) seg(TAKE, L, head); else if (u < BACK) seg(GIVE, head, Rr); else if (u < PUT) seg(BACK + 0.12, Rr, head); else seg(PUT, head, L); }
       if (n < 3) O.rotation.set(0.25 * n, n * 2, 0.2 - 0.2 * n); O.updateMatrix(); F.setMatrixAt(n, O.matrix); } F.instanceMatrix.needsUpdate = true;
   }
 
@@ -258,7 +269,7 @@ export function makeActing(me) {
     const rx = P.rx + G.rx.x + 0.014 * wob * sin(t * 97), rz = P.rz + G.rz.x + 0.02 * wob * sin(t * 83), ry = P.ry + 0.012 * wob * sin(t * 71); hq.setFromEuler(e.set(0.25 * rx, 0.45 * ry, 0.3 * rz, 'YXZ')); const hips = J.hips; hips.quaternion.copy(hq); hips.position.set(P.x, 0, P.z);
     for (const i of [0, 1]) { hipAt[i].set(sides[i] * HIP[0], 0, 0).applyQuaternion(hq); const r = hypot(P.x + hipAt[i].x - ank[i].x, P.z + hipAt[i].z - ank[i].z), y = ank[i].y + sqrt(max(0.04, LEG * LEG - r * r)) - hipAt[i].y, k = 0.0001 + (1 - ease((P['y' + i] - ground) / 0.14)); sum += k; lift += k * y; }
     let hy = lift / sum + P.y + G.y.x; const most = (i) => { const r = hypot(P.x + hipAt[i].x - ank[i].x, P.z + hipAt[i].z - ank[i].z); return ank[i].y - hipAt[i].y + sqrt(max(0.01, LONG * LONG - r * r)); }, least = (i) => { const r = hypot(P.x + hipAt[i].x - ank[i].x, P.z + hipAt[i].z - ank[i].z); return ank[i].y - hipAt[i].y + sqrt(max(0, SHORT * SHORT - r * r)); };
-    for (const i of [0, 1]) if (P['y' + i] <= ground + 0.02) hy = min(hy, most(i)); for (const i of [0, 1]) if (P['y' + i] <= ground + 0.02) hy = max(hy, least(i)); hips.position.y = max(hy, 0.62);
+    for (const i of [0, 1]) if (P['y' + i] <= ground + 0.02) hy = min(hy, most(i)); for (const i of [0, 1]) if (P['y' + i] <= ground + 0.02) hy = max(hy, least(i)); hips.position.y = mix(max(hy, 0.62), max(0.5, 0.5 + (P.S.bump ?? 0) + 0.3 * G.y.x), P.S.sit ?? 0);
     for (const i of [0, 1]) {
       const n = LR[i], b = J['boot' + n]; hipAt[i].add(hips.position); v.subVectors(hipAt[i], ank[i]); const l = v.length(); if (l > LONG || l < SHORT) { v.multiplyScalar((l - min(LONG, max(SHORT, l))) / l); if (l < SHORT) v.y = 0; ank[i].add(v); b.position.add(v); if (b.position.y < 0) { ank[i].y -= b.position.y; b.position.y = 0; } v.subVectors(hipAt[i], ank[i]); }
       w.set(0, 0, 1).applyQuaternion(hq).applyAxisAngle(SKY, 0.4 * sides[i] * min(0.6, P['w' + i])); stand(q, v, w); J['leg' + n].position.copy(hipAt[i]); J['leg' + n].quaternion.copy(q); J['rod' + n].position.copy(ank[i]); J['rod' + n].quaternion.copy(q);
@@ -267,12 +278,12 @@ export function makeActing(me) {
     const body = J.body; bq.setFromEuler(e.set(rx, ry, rz, 'YXZ')); body.quaternion.copy(bq); body.position.set(0, WAIST - HIP[1], 0).applyQuaternion(hq).add(hips.position); BM.compose(body.position, bq, ONE); inv.copy(bq).invert(); X.set(1, 0, 0).applyQuaternion(bq); X.y = 0; X.normalize(); FWD.crossVectors(X, SKY); const yaw = atan2(FWD.x, FWD.z);
     const bare = P.S.bare, turning = P.d + G.d.x * (bare || P.S.off1 ? 0 : 1);
     for (const i of [0, 1]) {
-      const n = LR[i], g = sides[i], o = side[i], arm = J['arm' + n], wh = J['wheel' + n]; arm.position.set(g * PIN[0], PIN[1] - WAIST, PIN[2]).applyMatrix4(BM); arm.quaternion.copy(bq).multiply(q.setFromAxisAngle(SKY, -g * PI * P['fold' + i])); wh.position.set(g * (WHEEL[0] - PIN[0]), 0, WHEEL[2] - PIN[2]).applyQuaternion(arm.quaternion).add(arm.position); wh.quaternion.copy(arm.quaternion).multiply(q.setFromAxisAngle(w.set(0, 0, 1), (bare ? 0 : turnOf(g, turning)) + P['wr' + i]));
+      const n = LR[i], g = sides[i], o = side[i], arm = J['arm' + n], wh = J['wheel' + n]; arm.position.set(g * (PIN[0] - 0.13 * P['in' + i]), PIN[1] - WAIST, PIN[2]).applyMatrix4(BM); arm.quaternion.copy(bq).multiply(q.setFromAxisAngle(w.set(0, 0, 1), g * 0.08 * P['in' + i])).multiply(q.setFromAxisAngle(SKY, -g * PI * P['fold' + i])); wh.position.set(g * (WHEEL[0] - PIN[0]), 0, WHEEL[2] - PIN[2]).applyQuaternion(arm.quaternion).add(arm.position); wh.quaternion.copy(arm.quaternion).multiply(q.setFromAxisAngle(w.set(0, 0, 1), (bare ? 0 : turnOf(g, turning)) + P['wr' + i]));
       // Down the chain: an angle outwards, an angle forwards.
       const a = P['a' + i] + G['a' + i].x, f = P['f' + i] + G['f' + i].x, off = P.S['off' + i], whirl = i === 0 && P.S.whirl; OUT.copy(X).multiplyScalar(g); dir.copy(OUT).multiplyScalar(sin(a)).addScaledVector(SKY, -cos(a)); w.copy(dir); dir.multiplyScalar(cos(f)).addScaledVector(FWD, sin(f)).normalize();
       if (off && i === 0 && P.d < -0.6) dir.set((HEAP[0] - (wh.position.x + g * R)) * ease((-0.6 - P.d) / 2), -(wh.position.y), (HEAP[1] - wh.position.z) * ease((-0.6 - P.d) / 2)).normalize(); // runs off to its heap
       v.copy(dir).applyQuaternion(inv); let ab = atan2(g * v.x, -v.y); ab += 2 * PI * round((a - ab) / (2 * PI)); let am = ab; if (whirl || off) { am = ((((ab + PI / 2) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI / 2; } o.wrap = wrapOf(am, whirl); const at = PI / 2 - o.wrap / R; o.top.set(g * (WHEEL[0] + R * cos(at)), WHEEL[1] + R * sin(at) - WAIST, WHEEL[2]).applyMatrix4(BM);
-      o.h = HANG + (PI / 2) * R + g * turning - o.wrap; o.dir.copy(dir); o.free = off; o.whip = i === 0 ? P.whip0 : 0; o.to = null; o.out.copy(OUT).multiplyScalar(0.8).addScaledVector(FWD, 0.7).normalize();
+      o.h = HANG + (PI / 2) * R + g * turning - o.wrap; o.dir.copy(dir); o.free = off; o.whip = i === 0 ? P.whip0 : 0; o.to = null; o.out.copy(OUT).addScaledVector(FWD, 0.2).normalize();
       // Tray: hangs in line with its chain, or stands on the floor.
       const tray = J['tray' + n], hook = J['hook' + n], gem = J['gem' + n]; v.copy(w).cross(FWD); /* w, FWD and this one are square to each other */ if (g * v.dot(OUT) * cos(a) < 0) v.negate(); X_.copy(OUT).multiplyScalar(g * cos(a)).addScaledVector(SKY, g * sin(a)); q.setFromRotationMatrix(M.makeBasis(X_, v.copy(w).negate(), Z_.crossVectors(X_, v))); q.premultiply(q2.setFromAxisAngle(X_, -f)); // lean forward about its own cross axis
       const up = P['up' + i], ho = P['hold' + i]; pa.copy(o.top).addScaledVector(dir, max(0, o.h - up) + DROP); flatQ.setFromAxisAngle(SKY, mix(yaw, P['hw' + i], ho)); if (ho > 0) { pa.lerp(v.set(P['hx' + i], 0, P['hz' + i]), ho); q.slerp(flatQ, ho); } if (off && i === 1 && P.S.drop1 !== undefined) { const f = P.S.drop1; v.copy(o.top).addScaledVector(dir, HANG + (PI / 2) * R - 0.55 - o.wrap + DROP); pa.lerpVectors(v, pa, ease(f / 0.25)); pa.y = max(0, v.y - 34 * f * f); }
@@ -307,7 +318,7 @@ export function makeActing(me) {
   const spark = (i, n = 6, speed = 4) => emit('sparks', at('wheel' + LR[i], sides[i] * 0.3, 0.75, 0, { dir: [-sides[i], 0.9, 0.5], n, speed, spread: 0.5 })), crash = (i, r = 1.6) => { const p = tray(i); emit('slam', low(p.x, p.z, { y: 0.02, r, cracks: true, star: false })); dust(p.x, p.z, 9, 0.28); G['g' + i].v += 5; };
   const DO = {
     go: () => { spark(0, 14, 6); spark(1, 10, 5); }, crash: () => { crash(0, 1.9); emit('sparks', low(tray(0).x, tray(0).z, { dir: [0, 1, 0], n: 16, speed: 5, spread: 1 })); emit('chips', low(tray(0).x, tray(0).z, { n: 7, speed: 4, colors: ['#35d04a', '#8ff09c'] })); G.y.v -= 2; }, crash2: () => { crash(0, 1.1); G.rz.v += 0.8; },
-    bonk: () => { emit('clink', at('body', 0.9, 3.1, 0.5, { dir: [0.2, 1, 0.3], r: 0.7 })); emit('sparks', at('body', 0.9, 3.05, 0.5, { dir: [0, 1, 0.4], n: 10, speed: 4 })); G.y.v -= 3; G.g1.v += 5; }, floor: () => { dust(0, 0.3, 8, 0.26); }, slide: () => { crash(1, 0.9); }, land: () => { boot(0); boot(1); }, jerk: () => { spark(0, 5, 3); spark(1, 5, 3); G.y.v -= 3; G.g0.v += 4; G.g1.v += 4; },
+    bonk: () => { emit('clink', at('body', 0.9, 3.1, 0.5, { dir: [0.2, 1, 0.3], r: 0.7 })); emit('sparks', at('body', 0.9, 3.05, 0.5, { dir: [0, 1, 0.4], n: 10, speed: 4 })); G.y.v -= 3; G.g1.v += 5; }, floor: () => { for (const x of [-2.4, -1, 1, 2.4]) dust(J.hips.position.x + x, 0.45, 4, 0.24); G.g1.v += 5; G.rx.v += 1.2; }, slide: () => { crash(1, 0.9); }, land: () => { boot(0); boot(1); }, jerk: () => { spark(0, 5, 3); spark(1, 5, 3); G.y.v -= 3; G.g0.v += 4; G.g1.v += 4; },
     stop: () => { boot(0, 5); boot(1, 5); }, tick: () => emit('sparks', at('gemR', -0.3, 1.0, 0.2, { n: 5, speed: 2 })), put: () => boot(1), put2: () => boot(1), pin0: () => { emit('clink', at('trayR', 0, 1.8, 0.3, { dir: [-0.4, 0.4, 1], r: 0.7 })); emit('sparks', at('trayR', 0, 1.8, 0.2, { dir: [0, 1, 0.6], n: 14, speed: 5 })); }, pin1: () => { emit('sparks', at('trayL', 0, 1.8, 0.2, { dir: [0, 1, 0.6], n: 14, speed: 5 })); G.y.v -= 2; },
     slap: () => { emit('clink', at('body', -1.0, 2.4, 1.9, { dir: [-0.3, 0.2, 1], r: 0.6 })); G.rx.v -= 1.5; }, boom1: () => crash(1, 1.5), boom2: () => crash(1, 1.0), last: () => { emit('sparks', low(HEAP[0], HEAP[1], { n: 6, speed: 2.5 })); dust(HEAP[0], HEAP[1], 3, 0.16); }, fold: () => emit('sparks', at('wheelL', 0, 0, 0, { n: 3, speed: 1.2 })), tik: () => 0, tik2: () => 0, plop: () => { G.a0.v += 0.6; }, plop2: () => { G.a1.v += 0.8; },
     burst: () => { emit('blast', at('body', 0, 1.4, 0.8, { r: 1.7, colors: ['red', 'blue', 'yellow', 'steel'] })); emit('chips', at('body', 0, 1.4, 1, { n: 16, speed: 6, colors: ['red', 'blue', '#35d04a'] })); emit('puff', at('body', 0, 1.2, 0.8, { n: 10, r: 0.45, speed: 3.5 })); }, rain1: () => dust(2.5, 2.5, 5), rain2: () => dust(-3, 2, 5), rain3: () => dust(0, 4, 4),
@@ -315,14 +326,17 @@ export function makeActing(me) {
   function hear(n) {
     if (DO[n]) return DO[n](); const k = n.replace(/\d+$|[ab]$/, ''), i = +(n.match(/\d+/)?.[0] ?? 0);
     if (k === 'pull') { spark(i % 2 ? 0 : 1, 7, 4); G.y.v -= 1.6; G['g' + (i % 2 ? 0 : 1)].v += 4; } else if (k === 'tooth') { spark(0, 3, 2.5); G['a0'].v += 0.5; } else if (k === 'plant' || k === 'stamp' || k === 'trip') boot(i % 2, 4); else if (k === 'hop') { boot(0, 3); boot(1, 3); G.y.v -= 1.2; } else if (k === 'step') boot(n.at(-1) === 'a' ? 0 : 1, 1); else if (k === 'creak') { for (const q of [0, 1]) emit('sparks', low(J['boot' + LR[q]].position.x, 0.1, { dir: [sides[q], 0.3, 0.2], n: 4, speed: 2 })); }
-    else if (k === 'jig') { boot(i % 2, 2); G['g' + (i % 2)].v += 4; } else if (k === 'ha') G.rx.v -= 0.4; else if (k === 'whirl') G.rz.v += 0.3; else if (k === 'rattle') { spark(i % 2, 3, 3); emit('sparks', low(HEAP[0], HEAP[1], { n: 2, speed: 2 })); } else if (k === 'saw') { spark(0, 6, 4); spark(1, 6, 4); } else if (k === 'whoosh') { if (i % 3 === 0) dust(0, 0.3, 2, 0.16); }
+    else if (k === 'jig') { boot(i % 2, 2); G['g' + (i % 2)].v += 4; } else if (k === 'ha') G.rx.v -= 0.4; else if (k === 'whirl') G.rz.v += 0.3; else if (k === 'rattle') { spark(i % 2, 3, 3); emit('sparks', low(HEAP[0], HEAP[1], { n: 2, speed: 2 })); } else if (k === 'saw') { spark(0, 6, 4); spark(1, 6, 4); } else if (k === 'whirr') { spark(i % 2, 2, 3); G.rx.v += (i % 2 ? 1 : -1) * 0.25; } else if (k === 'whoosh') { if (i % 3 === 0) dust(0, 0.3, 2, 0.16); }
   }
 
-  // The kit has no mouth turned down: the same mouth, upside down (after pounder).
-  const MOUTH = [68, 108], mine = [], raw = []; let frown = 0; function mouth(dt) {
-    const u = me.face?.uniforms, L = u?.uP?.value; if (!L) return; frown += (P.sad - frown) * (1 - exp(-dt * 30)); if (abs(P.sad - frown) < 0.01) frown = P.sad; const n = u.uL.value[2].y, box = u.uB.value[2]; let lo = 1e9, hi = -1e9;
-    if (mine.n !== n || mine.some((y, i) => y !== L[MOUTH[0] + i].y)) { raw.length = 0; for (let i = 0; i < n; i++) raw.push(L[MOUTH[0] + i].y); } for (const y of raw) { lo = min(lo, y); hi = max(hi, y); }
-    mine.length = 0; mine.n = n; raw.forEach((y, i) => mine.push((L[MOUTH[0] + i].y = mix(y, lo + hi - y, frown)))); if (frown) { box.y = lo; box.w = hi; }
+  // The kit has no mouth turned down and no small frightened face: the same outlines, upside down (after pounder) or drawn together round their middle.
+  const now = { sad: 0, eye: 1, tiny: 0 }, OUTLINES = [{ at: 0, n: 0, k: 0 }, { at: 34, n: 0, k: 1 }, { at: 68, n: 0, k: 2 }].map((o) => ({ ...o, mine: [], raw: [] })); function mouth(dt) {
+    const u = me.face?.uniforms, L = u?.uP?.value; if (!L) return; for (const n in now) { now[n] += (P[n] - now[n]) * (1 - exp(-dt * 30)); if (abs(P[n] - now[n]) < 0.01) now[n] = P[n]; }
+    for (const o of OUTLINES) {
+      const n = u.uL.value[o.k].y, box = u.uB.value[o.k]; let x0 = 1e9, x1 = -1e9, lo = 1e9, hi = -1e9; if (o.mine.length !== n || o.mine.some(([x, y], i) => x !== L[o.at + i].x || y !== L[o.at + i].y)) { o.raw = []; for (let i = 0; i < n; i++) o.raw.push([L[o.at + i].x, L[o.at + i].y]); }
+      for (const [x, y] of o.raw) { x0 = min(x0, x); x1 = max(x1, x); lo = min(lo, y); hi = max(hi, y); } const away = o.k < 2 ? 1 - now.eye : 0, ox = -away * 0.05 * Math.sign(x0 + x1), oy = away * (x0 + x1 < 0 ? -0.015 : -0.05), cx = (x0 + x1) / 2, cy = (lo + hi) / 2, sx = o.k < 2 ? now.eye : 1 - 0.45 * now.tiny, sy = o.k < 2 ? now.eye : 1 - 0.8 * now.tiny, down = o.k === 2 ? now.sad : 0;
+      o.mine = o.raw.map(([x, y], i) => { const p = L[o.at + i]; p.x = ox + cx + (x - cx) * sx; p.y = oy + cy + (mix(y, lo + hi - y, down) - cy) * sy; return [p.x, p.y]; }); if (down || o.off) { box.x = x0 + min(ox, 0); box.z = x1 + max(ox, 0); box.y = lo + oy; box.w = hi; } o.off = oy < 0;
+    }
   }
 
   // ---- time passes
