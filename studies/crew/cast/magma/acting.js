@@ -93,11 +93,13 @@ export function makeActing(me) {
     F.mood = p < 0.17 ? 'smug' : p < 0.56 ? (b1 + b2 > 0.4 ? 'haha' : 'smug') : hush > 0.5 ? 'grit' : p < 0.7 ? 'grit' : 'manic'; F.brow = -0.8 * up; F.glow = 0.35 * (b1 + b2) + 0.7 * up;
   }
   function strike(t, p, F, calm) {
-    put(0, 0.15, 0, 0, -0.26, -0.3); put(1, 0.15, 0, 0, 0.26, 0.3); P.y -= 0.2; P.tip = 0.42 * ease(p / 0.03); P.rx = 0.16 * ease(p / 0.03); arms(0.05); heat(1.9); P.run = 0.3; fire(0.5);
-    SHOTS.forEach((s, n) => { const i = ORDER[n], x = p - s, a = REST[i], kick = x < 0 ? 0 : exp(-x / 0.055) * cos(x * 22), load = beat(x, -0.09, -0.01, 0, 0.02), side = sin(a);
-      if (x > -0.1) { P['l' + i] = n < 2 ? (x < 0 ? 1 : max(0.15, 1 - x / 0.015, ease((x - 0.12) / 0.14))) : x < 0 ? P['l' + i] : max(0.1, 1 - x / 0.015); P['h' + i] = x < 0 ? 1.9 + 1.2 * load : n < 2 ? 0.8 + 1.1 * ease((x - 0.12) / 0.14) : 0.8; } P['f' + i] += 1.5 * beat(x, -0.006, 0.006, 0.07, 0.13) + 0.4 * load * abs(sin(t * 60));
+    put(0, 0.15, 0, 0, -0.26, -0.3); put(1, 0.15, 0, 0, 0.26, 0.3); P.y -= 0.2; P.tip = mix(0.18, 0.42, ease(p / 0.03)); P.rx = mix(-0.2, 0.04, ease(p / 0.2)); arms(0.05); heat(1.9); P.run = 0.3; fire(0.5);
+    SHOTS.forEach((s, n) => { const i = ORDER[n], x = p - s, a = REST[i], sec = x * 1.6, kick = x < 0 ? 0 : (n === 3 ? 1.6 : 1) * ease(sec / 0.04) * (1 - ease((sec - 0.05) / (n === 3 ? 0.26 : 0.15))), load = beat(x, -0.09, -0.01, 0, 0.02), side = sin(a);
+      if (x > -0.1) { P['l' + i] = n < 2 ? (x < 0 ? 1 : max(0.15, 1 - x / 0.015, ease((x - 0.12) / 0.14))) : x < 0 ? P['l' + i] : max(0.1, 1 - x / 0.015); P['h' + i] = x < 0 ? 1.9 + 1.2 * load : n < 2 ? 0.8 + 1.1 * ease((x - 0.12) / 0.14) : 0.8; } P['f' + i] += 1.6 * beat(sec, -0.025, 0, 0.21, 0.25) + 0.4 * load * abs(sin(t * 60));
       // Away from the shot, down into the knees, and that shoulder thrown back.
-      P.rx -= 0.2 * kick - 0.05 * load; P.rz += 0.16 * side * kick; P.x -= 0.34 * side * kick; P.y -= 0.26 * kick; P.z -= 0.28 * kick; P.tip -= 0.22 * kick; P['a' + i] -= 0.22 * Math.sign(a) * kick - 0.1 * Math.sign(a) * load; if (i === 0) P.fl0 += 0.9 * max(0, kick); else P.fl1 += 0.9 * max(0, kick); });
+      P.rx -= 0.2 * kick - 0.05 * load; P.rz += 0.14 * side * kick; P.x -= 0.3 * side * kick; P.y -= 0.2 * kick; P.z -= 0.3 * kick; P['t' + i] -= 0.3 * kick; P.tip -= 0.1 * kick; P.ry += 0.09 * Math.sign(a) * kick;
+      if (n === 3 && x > 0) { const back = ease((p - 0.8) / 0.12); P.z1 -= 0.4 * (1 - (1 - clamp01(sec / 0.16)) ** 2) * (1 - back); P.y1 += 0.2 * sin(PI * back); P.p1 -= 0.25 * kick; } else if (x > 0) P['p' + i] -= 0.16 * kick; // a boot gives way
+      P['a' + i] -= 0.22 * Math.sign(a) * kick - 0.1 * Math.sign(a) * load; if (i === 0) P.fl0 += 0.9 * max(0, kick); else P.fl1 += 0.9 * max(0, kick); });
     const last = p > SHOTS[3] + 0.08; F.mood = last ? (p > 0.8 ? 'smug' : 'haha') : SHOTS.some((s) => p > s && p < s + 0.07) ? 'bellow' : 'manic'; F.glow = 0.6 * (1 - ease((p - 0.6) / 0.2)); F.up = 0.7 * ease((p - 0.62) / 0.1); if (last) { const u = ease((p - 0.63) / 0.15); P.rx -= 0.2 * u; P.tip *= 1 - u; P.run = mix(0.3, 1, u); P.y += 0.15 * u; arms(0.05 - 0.2 * u); }
   }
   function recover(t, p, F, calm) {
@@ -140,17 +142,17 @@ export function makeActing(me) {
   // The most important one. Both shoulders tip forward and the two bare pistons come down before his face like fists.
   function surrender(t, p, F, calm) {
     P.gone0 = P.gone1 = 9; P.k0 = P.k1 = P.l0 = P.l1 = 0; const cover = ease((p - 0.015) / 0.075) * (1 - ease((p - 0.70) / 0.2)), peek = ease((p - 0.45) / 0.07) * (1 - ease((p - 0.72) / 0.12)), flinch = beat(p, 0, 0.05, 0.08, 0.2), shiver = cover * (1 - ease((p - 0.3) / 0.14)), left = 1 - ease((p - 0.86) / 0.14);
-    P.tip = 2.92 * cover + 0.1 * peek * cover; const part = 1.02 * cover - 0.78 * peek * cover; P.a0 = part - 0.12 * (1 - cover); P.a1 = -part + 0.12 * (1 - cover); P.y -= 0.3 * cover + 0.12 * flinch + 0.08 * left; P.rx = 0.02 * cover - 0.12 * flinch; P.z = -0.35 * cover - 0.12 * flinch; P.shake = 0.32 * shiver; P.run = 0.25 + 0.4 * (1 - cover); heat(0.32 + 0.12 * peek + 0.15 * (1 - left)); fire(0.02); P.kick = 0.42 + 0.35 * cover;
+    P.tip = 2.92 * cover + 0.1 * peek * cover; const sec = p * 4.4, wake = (x) => (beat(x, 0.6, 0.68, 0.98, 1.05) + beat(x, 1.34, 1.42, 1.74, 1.82) + 0.6 * beat(x, 3.02, 3.06, 3.16, 3.22)) * calm, bout = wake(sec), late = wake(sec - 0.04); P.t0 = 0.05 * abs(sin(t * 31)) * late; P.t1 = 0.05 * abs(sin(t * 31 + 1.2)) * late; P.rz += 0.026 * sin(t * 63) * bout; P.rx0 = 0.014 * sin(t * 63 + 1) * bout; const part = 1.02 * cover - 0.78 * peek * cover; P.a0 = part - 0.12 * (1 - cover); P.a1 = -part + 0.12 * (1 - cover); P.y -= 0.3 * cover + 0.12 * flinch + 0.08 * left; P.rx = 0.02 * cover - 0.12 * flinch + P.rx0; P.z = -0.35 * cover - 0.12 * flinch; P.shake = 0.12 * shiver; P.run = 0.25 + 0.4 * (1 - cover); heat(0.32 + 0.12 * peek + 0.15 * (1 - left)); fire(0.02); P.kick = 0.42 + 0.35 * cover;
     for (let i = 0; i < 2; i++) { const k = ease((p - 0.015 - 0.03 * i) / 0.05) * (1 - ease((p - 0.72 - 0.1 * i) / 0.08)); put(i, 0, 0.7 * k * (1 - k), 0, -sides[i] * 0.1 * k, sides[i] * (0.2 - 0.55 * k)); } // toes in, one boot after the other
     // Left. Right. Nobody. Then a breath.
     F.look = 0.95 * (span(p, 0.52, 0.585, 0.02) - span(p, 0.61, 0.68, 0.02)); F.up = 0.35 * peek; P.ry = 0.1 * F.look; const breath = beat(p, 0.86, 0.91, 0.92, 0.985); P.y += 0.12 * breath; P.rx -= 0.05 * breath; P.steam = 0.12 * beat(p, 0.92, 0.935, 0.95, 0.98);
     F.mood = p < 0.45 ? 'stun' : p < 0.7 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; if (p < 0.06) F.mood = 'shock'; F.brow = 1.2;
   }
-  // Later: he sits on the floor with his legs out and burns low. Two warm pistons, held out over whoever sits between his boots.
+  // Later: washing day. He sits on the floor, burns low and holds two warm cylinders behind a line of wet little ones; they swing and steam. One side done? He turns that cylinder like a roast.
   function helps(t, p, F, calm) {
-    const a = p * TAU, warm = 0.5 - 0.5 * cos(a * 2); P.gone0 = P.gone1 = 99; P.k0 = P.k1 = 0; P.l0 = P.l1 = 0.22; P.y = -1.36; P.sit = 1; P.rx = -0.1 + 0.02 * sin(a); P.rz = 0.035 * sin(a); P.tip = 1.5 + 0.06 * sin(a - 0.6); P.a0 = 0.3 + 0.05 * sin(a); P.a1 = -0.3 + 0.05 * sin(a); P.run = 0.32; heat(0.75 + 0.45 * warm); fire(0.05); P.kick = 0.7;
-    for (let i = 0; i < 2; i++) { const wag = 0.12 * sin(a * 2 + i * 1.2); put(i, 1.55, 0.0, -0.95 + 0.4 * wag, sides[i] * 0.8, sides[i] * (0.5 + wag)); }
-    F.look = 0.8 * (span(p, 0.12, 0.38, 0.06) - span(p, 0.6, 0.86, 0.06)); F.up = -0.75 * (span(p, 0.12, 0.38, 0.06) + span(p, 0.6, 0.86, 0.06)); P.ry = 0.12 * F.look; F.brow = 0.55; F.glow = 0.22 + 0.15 * warm; F.mood = p > 0.44 && p < 0.54 ? 'sleepy' : F.up < -0.3 ? 'chuckle' : 'sleepy'; P.steam = 0.1; P.clean = 1;
+    const a = p * TAU, s = p * 4, warm = 0.5 - 0.5 * cos(a * 2), nod = (i) => 0.14 * sin((s / 1.3333) * TAU + i * PI), roast = ease((s - 2.4) / 0.75), heave = beat(s, 2.25, 2.42, 2.9, 3.2), tapping = (x) => beat(((s + x) % 1.3333) , 0.0, 0.1, 0.14, 0.26); P.gone0 = P.gone1 = 99; P.k0 = P.k1 = 0; P.l0 = P.l1 = 0.22; P.y = -1.36; P.sit = 1; P.rx = -0.1 + 0.03 * sin(a) - 0.05 * heave; P.rz = 0.05 * sin((s / 1.3333) * TAU) + 0.05 * heave; P.tip = 1.5; P.t0 = nod(0) * calm; P.t1 = nod(1) * calm - 0.1 * heave; P.a0 = 0.3; P.a1 = -0.3 - 0.08 * heave; P.roast = roast * TAU; P.run = 0.32 + 0.3 * heave; heat(0.75 + 0.45 * warm); P.h1 += 0.5 * heave; fire(0.05 + 0.3 * heave); P.kick = 0.7; P.wash = 1;
+    for (let i = 0; i < 2; i++) { const tap = tapping(i ? 0 : 0.18), curl = tapping(i ? -0.16 : 0.02); put(i, 1.55, 0.0, -0.95 + 0.34 * tap - 0.16 * curl, sides[i] * 0.8, sides[i] * (0.5 + 0.16 * sin((s / 1.3333) * TAU + i))); }
+    const gaze = s < 1.1 ? -0.8 : s < 2.2 ? 0 : s < 3.4 ? 0.8 : 0; P.ry = 0.1 * mix(-1, 1, 0.5 - 0.5 * cos(a)); F.look = gaze; F.up = 0.7; F.brow = 0.55; F.glow = 0.22 + 0.15 * warm; F.mood = heave > 0.4 ? 'grit' : s > 3.15 && s < 3.8 ? 'smug' : 'chuckle'; P.steam = 0.1; P.clean = 1;
   }
   // He seizes up, bang by bang. Light in every seam, and then he is a box of parts.
   function die(t, p, F, calm) {
@@ -186,7 +188,7 @@ export function makeActing(me) {
     const hipAt = (i) => hip.set(sides[i] * HIP[0], HIP[1], HIP[2]).applyQuaternion(body.quaternion).add(body.position);
     J.kick.rotation.x = -(P.kick + s * G.kick.x);
     if (P.peg > 0) { v.set(-0.42, 0.13, KICK.long - 0.08).applyEuler(J.kick.rotation).add(w.fromArray(KICK.at)); v.applyQuaternion(body.quaternion).add(body.position); v.y += ANKLE; v.z -= 0.2; feet[0].a.lerp(v, P.peg); feet[0].down = false; e.set(P.p0, mix(P.w0, 0.05, P.peg), P.rz * 0.6 * P.peg, 'YXZ'); feet[0].q.setFromEuler(e); }
-    for (let n = 0; n < 5; n++) { let down = 0; for (let i = 0; i < 2; i++) if (feet[i].down) { const d = hipAt(i).distanceTo(feet[i].a); if (d > REACH) down = max(down, ((d - REACH) * d) / max(0.6, hip.y - feet[i].a.y)); } if (!down) break; body.position.y -= down; }
+    for (let n = 0; n < 5; n++) { let down = 0; for (let i = 0; i < 2; i++) if (feet[i].down) { const d = hipAt(i).distanceTo(feet[i].a); if (d > REACH) down = max(down, ((d - REACH) * d) / max(0.6, hip.y - feet[i].a.y)); } if (!down) break; body.position.y -= min(0.4, down); } // out of a seat the hips can start below the boots: never far
     J.all.position.set(0, P.hop, 0);
     for (let i = 0; i < 2; i++) {
       hipAt(i); ank.copy(feet[i].a); v.subVectors(ank, hip); let d = v.length(); if (d > REACH) { ank.copy(hip).addScaledVector(v, REACH / d); d = REACH; } if (d < 0.75) { ank.copy(hip).addScaledVector(v, 0.75 / d); d = 0.75; }
@@ -198,11 +200,12 @@ export function makeActing(me) {
     J.crank.rotation.z = -phi;
     for (let i = 0; i < 2; i++) {
       const out = sides[i], a = out * max(P.gone0 >= 0 && P.gone1 >= 0 ? -0.42 : -0.07, min(1.02, out * (REST[i] + P['a' + i] + s * (G.arm[i].x + G.rz.x * 0.4)))), c = J['cyl' + i];
-      c.position.set(0, PIN, -HINGE[1]); c.rotation.set(0, 0, -a); c.scale.setScalar(1); J['piston' + i].position.y = slider(phi + (i ? PI : 0) - REST[i]); J['head' + i].position.set(0, 0, 0); J['head' + i].rotation.set(0, 0, 0);
+      c.position.set(0, PIN, -HINGE[1]); c.rotation.set(0, 0, -a); if (i && P.roast) c.quaternion.multiply(q.setFromAxisAngle(v.set(0, 1, 0), P.roast)); c.scale.setScalar(1); J['piston' + i].position.y = slider(phi + (i ? PI : 0) - REST[i]); J['head' + i].position.set(0, 0, 0); J['head' + i].rotation.set(0, 0, 0);
       J['flap' + i].rotation.z = -out * max(0, P['f' + i] + s * G.flap[i].x + 0.1 * hits[i]);
     }
     J.exhR.rotation.set(0, 0, s * G.exh[0].x); J.exhL.rotation.set(0, 0, s * G.exh[1].x);
     for (const [n, x, y, z] of HOME) J[n].position.set(x, y, z);
+    if (me.line) { const on = P.wash > 0, a = P.p * TAU; me.line.visible = on; me.wash.forEach((m, i) => { const j = J['wash' + i], pet = P.p > 0.62 && i === 2 ? sin(PI * clamp01((P.p - 0.62) / 0.2)) : 0; j.visible = on; j.rotation.set(0.24 * sin(a * 3 + i * 1.9) * calm + 0.5 * pet, 0, 0.1 * sin(a * 2 + i * 2.3) * calm); const w = 1 + 0.06 * sin(a * 6 + i * 2); m.scale.set(1 / w, w, 1 / w); }); }
     pieces(); inside(s);
     const F = P.F, face = me.face; face.express(F.mood); face.look(max(-1, min(1, F.look)), F.up); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce;
     const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
@@ -226,7 +229,7 @@ export function makeActing(me) {
   }
 
   // Glass, lava, balls and flames follow the joints.
-  const D = V(), R = V(), O = V(), target = [V(-1.5, 0, 6.6), V(1.0, 0, 5.4), V(-0.5, 0, 7.4), V(1.8, 0, 6.4)];
+  const D = V(), R = V(), O = V(), W = V(), target = [V(-1.5, 0, 6.6), V(1.0, 0, 5.4), V(-0.5, 0, 7.4), V(1.8, 0, 6.4)];
   function inside(s) {
     const { panes, col, balls, fire: fl } = me;
     for (let i = 0; i < 2; i++) {
@@ -237,8 +240,9 @@ export function makeActing(me) {
     // Four balls in the air, each with two drops behind it; then four puddles that cool.
     const k = S.phase, p = k === 'strike' ? P.p : k === 'recover' ? 1 + (P.p * 3.8) / 1.6 : -1, none = M.makeScale(0, 0, 0).clone(); for (let i = 0; i < 20; i++) balls.mesh.setMatrixAt(i, none);
     if (p >= 0 && !plain) SHOTS.forEach((at, n) => {
-      const i = ORDER[n], f = leaving('shot' + i, { phase: 'strike', p: at }, ['cyl' + i])['cyl' + i], x = p - at; if (x < 0) return; O.set(0, MOUTH - 0.2, 0).applyMatrix4(f); const G0 = 26, T0 = FLIGHT * 1.6, end = target[i];
-      for (let j = 0; j < 3; j++) { const u = (x - j * 0.032) * 1.6; if (u < 0 || u > T0) continue; D.set((end.x - O.x) / T0, (end.y + 0.3 - O.y) / T0 + (G0 * T0) / 2, (end.z - O.z) / T0); v.copy(O).addScaledVector(D, u); v.y -= (G0 * u * u) / 2; const r = [0.5, 0.26, 0.15][j] * min(1, 0.55 + u * 9), l = 1 + 0.35 * min(1, hypot(D.x, D.y - G0 * u, D.z) / 18); R.set(D.x, D.y - G0 * u, D.z).normalize(); q.setFromUnitVectors(Y.set(0, 1, 0), R); balls.mesh.setMatrixAt(n * 3 + j, M.compose(v, q, w.set(r / sqrt(l), r * l, r / sqrt(l)))); balls.heat(n * 3 + j, 1.7); }
+      const i = ORDER[n], f = leaving('shot' + i, { phase: 'strike', p: at }, ['cyl' + i])['cyl' + i], x = p - at; if (x < 0) return; O.set(0, MOUTH - 0.05, 0).applyMatrix4(f); W.set(0, 1, 0).transformDirection(f); const G0 = 26, T0 = FLIGHT * 1.6, end = target[i];
+      for (let j = 0; j < 3; j++) { const u = (x - j * 0.032) * 1.6; if (u < 0 || u > T0) continue; D.set((end.x - O.x) / T0, (end.y + 0.3 - O.y) / T0 + (G0 * T0) / 2, (end.z - O.z) / T0); v.copy(O).addScaledVector(D, u); v.y -= (G0 * u * u) / 2; v.addScaledVector(W, 21 * u * (1 - u / T0) ** 3); // first out along the barrel, then over to where it will land
+        const r = [0.5, 0.26, 0.15][j] * min(1, 0.8 + u * 6), l = 1 + 0.35 * min(1, hypot(D.x, D.y - G0 * u, D.z) / 18); R.set(D.x, D.y - G0 * u, D.z).addScaledVector(W, 21 * (1 - u / T0) ** 2 * (1 - (4 * u) / T0)).normalize(); q.setFromUnitVectors(Y.set(0, 1, 0), R); balls.mesh.setMatrixAt(n * 3 + j, M.compose(v, q, w.set(r / sqrt(l), r * l, r / sqrt(l)))); balls.heat(n * 3 + j, 1.7); }
       const y = x - FLIGHT; if (y > 0) { const wide = 1.05 * ease(y / 0.07) * (1 - ease((y - 1.1) / 0.9)); if (wide > 0.01) { balls.mesh.setMatrixAt(12 + n, M.compose(v.set(end.x, 0.02, end.z), q.identity(), w.set(wide, 0.16 * wide * (1 + 1.6 * exp(-y * 14)), wide * 0.85))); balls.heat(12 + n, 1.6 * (1 - ease(y / 1.3)) + 0.05); } }
     });
     balls.mesh.instanceMatrix.needsUpdate = true;
@@ -252,7 +256,7 @@ export function makeActing(me) {
     if (fresh) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && !(old.burst >= 0) ? old : null; start = t; if (P.way) { const d = phi - turns[P.way](P.p); off = follows && P.join ? d - ROUND * Math.round(d / ROUND) : 0; } }
     if (P.way) phi = turns[P.way](P.p) + off * (1 - ease(P.p / (P.join || 1)));
     wasK = key; wasT = t; wasP = P.p; const left = from ? 1 - ease((t - start) / 0.14) : 0;
-    if (left > 0) for (const n in P) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !/^(t|p|calm|rate|join|gone.|burst|air|sit)$/.test(n)) P[n] = mix(P[n], from[n], left);
+    if (left > 0) for (const n in P) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !/^(t|p|calm|rate|join|gone.|burst|air|sit|wash|roast|rx0)$/.test(n)) P[n] = mix(P[n], from[n], left);
     apply();
   }
 
@@ -281,6 +285,8 @@ export function makeActing(me) {
     else if (k === 'recover') { if (over(0.03)) splat(target[1]); if (over(0.07)) emit('puff', 'exhL', { at: me.mouths[1].at, dir: me.mouths[1].dir, kind: 'soot', n: 6, r: 0.26, speed: 1.6 }); if (over(0.115)) emit('puff', 'exhR', { at: me.mouths[0].at, dir: me.mouths[0].dir, kind: 'soot', n: 4, r: 0.2, speed: 1.2 }); if (over(0.44)) { emit('puff', 'cyl1', { at: [0, MOUTH, 0], dir: [0, 1, 0], kind: 'soot', n: 5, r: 0.2, speed: 1.4 }); emit('sparks', 'kick', { at: [0, 0, 0.2], n: 6, speed: 2 }); } if (over(0.645)) for (const m of me.mouths) { emit('sparks', m.node, { at: m.at, dir: m.dir, n: 14, speed: 5 }); emit('puff', m.node, { at: m.at, dir: m.dir, kind: 'soot', n: 5, r: 0.25, speed: 2 }); } }
     else if (k === 'act') { const a = S.extra?.act;
       if (a === 'pound') { if (over(POUND - 0.07)) for (const m of me.mouths) emit('sparks', m.node, { at: m.at, dir: m.dir, n: 20, speed: 7 }); if (over(POUND)) { emit('slam', null, { r: 2.2, cracks: true, star: true }); emit('puff', null, { x: 0, y: 0.05, z: 0, n: 10, r: 0.34, speed: 2.4 }); } }
+      if (a === 'surrender' && over(2.2 / 4.4)) emit('puff', 'exhL', { at: me.mouths[1].at, dir: me.mouths[1].dir, kind: 'soot', n: 4, r: 0.2, speed: 1.5 });
+      if (a === 'helps') [0.35, 0.95, 1.55, 2.15, 2.75, 3.35].forEach((x, i) => { if (over(x / 4)) emit('puff', 'wash' + (i % 3), { at: [0, -0.3, 0], dir: [0, 1, 0.2], n: 2, r: 0.16, speed: 0.9 }); });
       if (a === 'disarmed') LOST.forEach((s, i) => { if (over(s)) { const x = i ? -1 : 1, o = { at: [x * 2.4, 3.2, 0.3], dir: [x, 0.4, 0.4] }; emit('clink', 'body', { ...o, r: 0.6 }); emit('chips', 'body', { ...o, n: 7, colors: ['brass', 'red'] }); } if (over(s + 0.105)) emit('puff', null, { x: i ? -4.4 : 4.4, y: 0.05, z: 1.6, kind: 'dust', n: 5, r: 0.24 }); });
     } else if (k === 'die') { [0.09, 0.18, 0.27].forEach((s, i) => { if (over(s)) emit('sparks', 'cyl' + [1, 0, 1][i], { at: [0, 1.1, 0.7], n: 14, speed: 5 }); }); if (over(BURST)) emit('blast', null, { x: 0, y: 3, z: 0, r: 1.5, colors: ['red', 'blue', 'yellow', 'brass'] }); }
   }

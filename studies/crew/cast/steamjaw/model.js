@@ -139,6 +139,7 @@ export function makeModel() {
   // Edge wear is halved round the face and on the big blocks: a thin broken line, heavy only at a few corners.
   const worn = marks(nodes, parts, { local, on }), rag = (x, y, z) => { const v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); return v > 0.5 ? 0.95 : v > -0.4 ? 0.5 : 0.2; };
   for (const p of parts) if (!p.mesh && (['red', 'blue', 'yellow'].includes(p.kind))) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) E.setX(i, E.getX(i) * rag(P.getX(i), P.getY(i), P.getZ(i)) * (p.name === 'face plate' ? 0.8 : 0.9)); }
+  for (const p of parts) if (['throat light', 'steam ring'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, W, ring, lights: { throat, cracks }, marks: worn,
     mounts: [{ node: 'capL', at: [0.2, 0, 0], r: 0.55 }, { node: 'capR', at: [-0.2, 0, 0], r: 0.55 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.08 },
     sockets: [

@@ -1,10 +1,12 @@
 # Motion review
 
-How it was looked at: each clip played through its whole REEL at 60 steps a second in rough paint, photographed 5 to 24 times a second from two or three sides. Measure: the main attacks of saw, bomb and walker, filmed the same way. Seconds count from the start of the clip, over all its phases. Only the rough paint was seen, no sound, not in the game. "Now" is what the pictures show, "do" is the proposal; the numbers are a start, not a law.
+How it was looked at: each clip played through its whole REEL at 60 steps a second in rough paint, photographed 3 to 30 times a second from two or three sides. Measure: the main attacks of saw, bomb and walker, filmed the same way. Seconds count from the start of the clip, over all its phases. Only the rough paint was seen, no sound, not in the game. "Now" is what the pictures show, "do" is the proposal; the numbers are a start, not a law.
 
 ## What returns in all of them
 - **Dead holds in Surrender.** Squeezer, punchy, tuba and magma reach the hiding pose within .2 to .5 s and then show the same picture for 1.1 to 1.5 s. A hold is right, a freeze is not. Shiver: 9 to 11 per second, 1 to 1.5 degrees on the body, the hiding part .04 s later, in two bouts of .4 s with .3 s of holding his breath between them. Loose parts rattle along.
 - **Helps is a still life** in squeezer and magma, and works by itself in domino. Each needs one clear piece of work by his own body, with an effort and a result.
+- **The same freeze sits in other places too**, mostly where he is meant to be hit or to be feared: dizzy (skate 1.8 s, potter 1.1 s, snapper 2.1 s), the full wind-up (cobra .9 s, geyser 1.35 s), before the burst (cobra .75 s, boxer 1.2 s). Rule: no picture longer than .25 s without something loose moving, and a wind-up grows until it goes off.
+- **Work needs contact.** Potter, skate and boxer have their hands beside the thing they work on. Glove on the thing, thing answers within .05 s.
 - **Knocked out must end lying down.** Punchy and tuba stop with parts hanging in the air. Look one second PAST the end of the clip.
 
 ## squeezer
@@ -50,3 +52,65 @@ How it was looked at: each clip played through its whole REEL at 60 steps a seco
 4. **Surrender, .6 to 1.9.** Both cylinders cover his eyes and stand still. Do: shiver, the cylinder heads tapping against his face plate (.03, 10 per second); a small puff out of the side pipe when he peeks at 2.2.
 
 **Must stay:** the engine that dies after the last shot, the kick-starter with one failed kick at 6.1 and the roaring second one at 6.5; the three seizing bangs before he bursts, and the parts that land and lie still; the walk, with a clear knee and the two cylinders pumping by turns.
+
+## cobra
+1. **Knocked out, .42 to 1.15.** He tips over and is then one still picture for .75 s, only the face changes, until the links pop at 1.2. Do: a rattle that runs through the rings from tail to head three times, each faster (.3, .22, .15 s) and larger (.03, .06, .1), ears flapping .05 s late, the wheel on his head spinning up; burst on the third.
+2. **Venom!, 1.6 to 2.5.** The fangs are out at 1.6 and then nearly nothing moves for .9 s; the lunge at 2.55 comes without a pull back. Do: ears swell in two pulses (106 and 112 %), drops fall faster and faster; in the last .25 s the neck shortens and the head goes back .5 and down .2, hold .08, lunge.
+3. **Venom!, 4.9 to 5.9.** The tail tip goes to his chin and rests there for a second; nobody understands why. Do: it wipes a fang, four rubs up and down (.25 high, .18 s each), head tilted 10 degrees toward it, one look, a glint, tail home.
+4. **Helps, 0 to 3.2, then to 4.2.** The little sponge climbs in about ten even hops, the coils under it do not answer, and the slide down is over at once. Do: seven hops; each coil sinks .08 under it and comes back in .2 s; .3 s of looking down from the top; slide .9 s round the coils with a bump at the end, head following it all the way.
+5. **Walk, .3 to .7.** While he uncoils, a gold ring stands clear of the body at the bend (.5). Do: open the bend wider, or tie the rings to the curve of the body. **Surrender, .2 to 1.4** is a frozen hold: shiver, see above.
+
+**Must stay:** the lunge at 2.57 with the ears swept back and two streams; the pads running empty from green to orange; the head peeping out between the ears; the rings falling in a heap and the wheel last, onto his head.
+
+## skate
+1. **Pirouette!, 6.9 to 8.7.** Dizzy for 1.8 s in almost one picture, with stars. This is the window to hit him, and it looks switched off. Do: the body sways in a circle of 7 degrees, 1.1 s round; the runners slide apart .3 and are pulled together twice; coils .1 s behind; at 7.9 one near fall of 18 degrees, caught with both arms.
+2. **Pirouette!, 2.6 to 2.97.** Arms go out and wait, then he spins. The turn has no swing. Do: twist the upper body 38 degrees AGAINST the spin and sink .25 in .25 s, hold .15, let go; feet follow .06 s after the shoulders.
+3. **Walk.** The legs push well, but body and coils stand on them like a statue. Do: weight .3 to the side of the gliding runner, lean 7 degrees into it, coils swing the other way .08 s late; glide .35 s, push .2 s instead of even halves.
+4. **Helps, about 1.6 and 4.2.** The lamps light while his back is turned to them; no touch is seen. Do: slow down before each lamp, stretch one coil to it, spark, .1 s later the light, then a bow of .5 s with one runner behind; on to the next.
+
+**Must stay:** the spin that goes faster or slower as the arms come up or out, and will not end (3.0 to 6.4); in Surrender the bump on the seat, the runners crossed before the face and opening like curtains, one foot put down after the other.
+
+## guzzler
+1. **Gulp!, 4.53 to 4.60.** His lamp flies out with the slime and is back on his neck within two pictures. The end of the best joke is not to be seen. Do: the lamp goes up in its own arc, 3 units high, .8 s; he looks after it; it lands on the neck with a clack (body down .1, .15 s), flickers twice, burns at about 6.0. Everything after it moves back.
+2. **Gulp!, 2.2 to 3.5.** The whirl turns, but body and flippers stand still, so it has no force. Do: flippers dig in, body slides forward .4 against them and leans 9 degrees; from 2.6 the neck of the lamp bends toward the mouth, trembles, stretches to 130 %, lets go at 3.2.
+3. **Gulp!, .75 to 2.0.** 1.2 s of laughing while only the lamp looks about: drags, and does not say what comes. Do: .7 s; the light sweeps, stops on you, belly rumbles (two bumps of 4 %), mouth opens.
+4. **Gulp!, 3.65 to 4.4.** Light shining through the seams of the shut jaw is lovely, the body under it does nothing. Do: a bulge runs down, three hiccups of 3, 6 and 10 degrees at .28 s, eyes rounder each time, then the spit.
+5. **Helps, 0 to 4 s.** Sponges sit in the open mouth like on a bench and he nods. Do: he waddles, a step every .45 s, rolling 5 degrees; passengers hop .05 one beat late; at 2.0 the lamp turns to something and one of them stands up to point. **Surrender, .33 to 1.6:** frozen, shiver; the flippers also seem to pass through each other where they cross: check, one .06 in front of the other.
+
+**Must stay:** the spit at 4.5 to 5.1 that throws his whole top back 35 degrees; that he swallows his own lamp.
+
+## potter
+1. **Discus!, 3.87 to 4.45.** The throw has no speed. The disc gets hardly further than his arm (I estimate two units) and hangs beside the hand for half a second. Do: at the release 3 units in the first .1 s, 7 units out at .35 s, slow turn there, come back high; hand and body stop only .1 s after the release.
+2. **Discus!, 4.2 to 5.35.** He leans over 35 degrees and is one picture for 1.1 s; only the disc moves. Do: eyes follow the disc the whole way round, one hand goes over them as a shade, one boot lifts .15 for balance, sway 3 degrees; at 5.0 the head begins to go back because the disc is above him.
+3. **Discus!, 5.35 to 5.5.** Leaning at 5.35, upright with the disc on his wheel at 5.45. The surprise falls out. Do: .3 s under the disc, eyes large; clank: wheel down .12, body to 90 % height, boots apart, hold .12; only then he starts to turn.
+4. **Helps, 1.0 to 2.6.** For 1.6 s the hands stand beside the bent wheel, touch nothing, and nothing changes. Do: a dent one can see from afar; the wheel turns, two fingers lie on the rim, the dent gets smaller in three rounds (.5 s each, a bump of the hand each time it passes); one look through it, then the toss, which is good.
+5. **Discus!, 1.0 to 1.6.** The pot comes up evenly, hands beside it. Do: three pulls (.14 up, .08 hold), hands on the clay, each with an overshoot of 6 %. **Walk:** hands swing .08 s behind the body, 10 degrees, instead of with it.
+
+**Must stay:** the pot he admires and then slaps flat at 2.45; him spinning under his own wheel, 6.0 to 7.2; the fingers opening one at a time in Surrender.
+
+## snapper
+1. **Helps, whole clip.** Nobody jumps. The jaws close softly at 1.25, he beams and tips them out at 2.5, and all the time they are empty (looked for up to 6 units above him). Do: a small sponge falls from 3 up, lands at 1.2; jaws give .15 and close .08 s AFTER the landing; it looks over the teeth at 1.8; at 2.5 it slides down the lowered jaw, stands, shakes itself.
+2. **Boo!, 4.7 to 6.8.** Jaws clamped to his own cheeks for 2.1 s, and he just stands there and changes face. Do: 1.7 s in three clear tries: pull (jaws open 12 degrees and snap back, .3 s), wriggle left and right (10 degrees, twice), then the great pull whose swing tips him over at 6.4. As it is, the fall at 6.87 has no cause.
+3. **Boo!, 9.6 to 10.9.** The joke is over and he stands still for 1.3 s. Do: end the clip at about 9.9, or let him laugh at it with the button hopping.
+4. **Boo!, 1.15 to 3.7.** Lying in wait is right, but 2.5 s of it is only a face changing. Do: two giggles (1.6 and 2.8; body .04 up and down, 8 per second, .35 s) with button and teeth rattling and a hush after each; the last .25 s he flattens by another .12 before he shoots up. Also: from the front only ONE boot is to be seen while he lies there, and also in Helps: show the other.
+5. **Surrender, .4 to 2.0.** Frozen behind his jaw. Do: shiver, and the teeth of the jaw in front of him rattle against his bowl.
+
+**Must stay:** the leap at 3.83 with the fierce face and the bite on himself at 4.27; the roll over the winding key onto his head and the push off again, 6.9 to 8.6, the best stunt in the whole crew; the shield made of his own jaw and the peek round it at 2.3 to 3.0; the waddle with the jaws held up.
+
+## boxer
+1. **One-two!, 5.13 to 5.75.** He knocks himself out, lies on his nose for a quarter of a second, and is back in his guard at 5.75. The punishment and the window to hit him are both too short. Do: lie .9 s, with two small bounces on the spring (.2 and .08 high), gloves twitching; then up in .5 s: spring first, head last, overshoot 10 degrees back, shake, guard.
+2. **Knocked out, .6 to 1.85.** Felled well, then 1.2 s of one picture until the burst. Do: at .7 the free arm, which now stands in the air, sinks in .35 s; at 1.1 the coils begin to creak open one after the other, each with a jolt of .04; the body shakes from 1.5; burst at 1.7.
+3. **One-two!, .7 to 2.1.** Winding himself down at the wheel is a fine idea, but the gloves stay beside the wheel and the spring sinks evenly, so one sees swaying, not work. Do: four turns of .33 s: gloves ON the rim, 80 degrees fast in .14, hold .1 while they reach back; every turn the spring goes down one notch of .12 with a jolt; the last turn is hard: tremble .15 s.
+4. **Helps, .25 to 4 s.** A roundabout for a sponge, but the turning can hardly be seen and nothing changes for 4 s. Do: the same grip as above, wheel through 720 degrees in three pushes, sponge leaning out 15 degrees and holding a spoke; at 3.0 he lets go, his eyes go round with it, it stops and the sponge sways.
+5. **Surrender, .2 to 1.85.** Gloves lie well on the eyes, hold is frozen. Do: shiver, on the spring: this one may wobble 3 degrees and never quite stop.
+
+**Must stay:** the walk, base tearing off the ground after the body and landing first: the best walk of these seven; crouch and round eyes at 2.18 to 2.45 and then the full stretch of the first blow; the spin that brings his own fist to his chin at 4.6.
+
+## geyser
+1. **Boil over, 2.65 to 4.0.** Full, glowing, brake on, and then one picture for 1.35 s; the lid lifts a little. The boil is missing. Do: the bellows grow in three jerks (100, 106, 113 % wide; 2.7, 3.1, 3.5 s), lid chattering faster and faster (4 to 14 per second, .05 to .15 high), feet lifting by turns .05 from 3.3, body trembling 1 degree; everything quiet for .1 s; go.
+2. **Boil over, 4.0 to 4.13.** The squat before the jump takes one or two pictures. Do: .22 s down, bellows to 60 %, hold .06, then up. And in the air: he goes up and down in one stiff pose. Feet hang down 25 degrees on the way up and spread for the landing; the lid flies .8 clear of the head and claps down .12 s after he lands.
+3. **Boil over, 5.03 to 5.2.** The landing is weak for the heaviest body of the seven: 5 to 10 % shorter and up at once. Do: bellows to 45 % and beam head down 14 degrees within .06 s, hold .08, feet slide out .15 each; up in .3 s, one swing past it; wheel turns on by itself half a round.
+4. **Surrender, .4 to 1.6.** From the front his brow shows above the wheel and his eyes are covered, good; but the hold is frozen. Do: shiver, wheel rocking 3 degrees on the ground, a thin puff from the lid when he breathes again.
+5. **Knocked out, .33 to .57.** The eyes are crosses a quarter second BEFORE the bang. Do: large round eyes looking down at his own bellows until .57, crosses with the flash.
+
+**Must stay:** the pumping at .9 to 2.5, beam, crank and bellows as one machine, faster every stroke; stepping back from his own crater, 5.4 to 6.6; the ride in Helps, with the two sponges going up and down by turns and the second one hopping at 1.7; the end of Knocked out, face up front and lid down last.

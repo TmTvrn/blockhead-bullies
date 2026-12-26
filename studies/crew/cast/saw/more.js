@@ -4,26 +4,30 @@
 // As soon as it is over the joints are the original's again, exactly: every old clip stays as it was.
 import * as T from 'three';
 import { ease } from '../../../../game/src/core/math.js';
-import { weld } from '../../kit/weld.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Board } from '../../../bullies-v2/kit/solid.js';
 import { hulls as round, lowest } from '../striker/feet.js';
 export { lowest };
 // The outermost corners of a joint: round about, and a small hub in the middle of a big wheel is not forgotten.
 export function hulls(J) { const some = round(J), kept = {}; return (n) => (kept[n] ??= (() => { const all = some(n), v = V(), best = [...'xyzxyz'].map((a, k) => ({ a, s: k < 3 ? 1 : -1, d: -1e9, p: V() })); for (const o of J[n].children) if (o.isMesh && o.geometry.attributes.position) { o.updateMatrix(); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrix); for (const b of best) if (v[b.a] * b.s > b.d) { b.d = v[b.a] * b.s; b.p.copy(v); } } } return [...all, ...best.filter((b) => b.d > -1e9).map((b) => b.p)]; })()); }
 const { min, max, abs } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export function extend(me, makeOld, acts, { fade = 0.16, loose = [] } = {}) {
-  weld(me); const J = me.joints, names = Object.keys(J), rest = names.map((n) => ({ j: J[n], p: J[n].position.clone(), q: J[n].quaternion.clone(), s: J[n].scale.clone() }));
+  // Not welded: kit/weld.js turns the light on him a little wherever he is squashed, and shifts a few edges. His old pictures must stay the same to the last pixel. burst.js finds what it asks for.
+  me.unweld ??= () => {}; me.reweld ??= () => {}; const J = me.joints, names = Object.keys(J), rest = names.map((n) => ({ j: J[n], p: J[n].position.clone(), q: J[n].quaternion.clone(), s: J[n].scale.clone() }));
   const old = makeOld(me), home = () => { for (const { j, p, q, s } of rest) { j.position.copy(p); j.quaternion.copy(q); j.scale.copy(s); } };
   let S = null, on = '', from = null, start = 0, was = -9, key = '';
   const find = (s) => (s?.phase === 'act' && acts[s.extra?.act] ? s.extra.act : '');
   function mine(s, passed) { home(); acts[on](s.time ?? 0, min(1, max(0, s.p ?? 0)), s, passed); const left = from ? 1 - ease(((s.time ?? 0) - start) / fade) : 0; if (!(left > 0)) return; const lie = loose.map((n) => matrixOf(me, J[n])); for (const [i, f] of from.entries()) { const j = rest[i].j; if (loose.includes(names[i])) continue; j.position.lerp(f.p, left); j.quaternion.slerp(f.q, left); j.scale.lerp(f.s, left); } loose.forEach((n, i) => { matrixOf(me, J[n].parent, M).invert().multiply(lie[i]).decompose(J[n].position, J[n].quaternion, s1); }); }
+  // Underneath he makes no faces: two moods in one picture would pull his brow to pieces.
+  const still = (f) => { const F = me.face, was = F.express; F.express = () => {}; try { f(); } finally { F.express = was; } };
   // The original takes what it is handed as optional numbers: missing ones have its own defaults.
   function pose(s = {}) {
     const next = find(s), t = s.time ?? 0;
     if (next !== key) { from = next && abs(t - was) < 0.12 && t >= was ? rest.map(({ j }) => ({ p: j.position.clone(), q: j.quaternion.clone(), s: j.scale.clone() })) : null; start = t; if (key && !next) { home(); acts.leave?.(); } key = next; } else if (t < was) from = null;
     was = t; on = next; S = s; if (!on) return old.pose(s);
-    old.pose({ ...s, phase: 'idle', p: 0, move: 0, mode: '', yaw: 0, extra: {} }); mine(s, 0);
+    still(() => old.pose({ ...s, phase: 'idle', p: 0, move: 0, mode: '', yaw: 0, extra: {} })); mine(s, 0);
   }
-  function tick(dt, camera) { old.tick(dt, camera); if (on) { mine(S, dt); acts.tick?.(dt, on, S); } }
+  function tick(dt, camera) { if (!on) return old.tick(dt, camera); still(() => old.tick(dt, camera)); { mine(S, dt); acts.tick?.(dt, on, S); } }
   return { ...old, pose, tick };
 }
 // ---- matrices in his own space (rig units, soles on y = 0)
@@ -45,4 +49,12 @@ export function hanging(count, long) {
   for (const s of [-1, 1]) { const x = s * 0.13; quad([[x - 0.06, y + 0.29, 0.265], [x + 0.06, y + 0.29, 0.265], [x + 0.06, y + 0.5, 0.265], [x - 0.06, y + 0.5, 0.265]], '#0b0a0c'); quad([[x - 0.1, y - 0.36, 0.42], [x + 0.1, y - 0.36, 0.42], [x + 0.08, y + 0.02, 0.35], [x - 0.08, y + 0.02, 0.35]], '#1b46b8'); quad([[s * 0.44 - 0.045, y, -0.02], [s * 0.44 + 0.045, y, -0.02], [s * 0.06 + 0.045, 0, -0.02], [s * 0.06 - 0.045, 0, -0.02]], '#c79a4c'); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
   const m = new T.InstancedMesh(g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.25, side: T.DoubleSide }), count); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; return m;
+}
+// The little ones on their own feet, fresh from the box: about 300 triangles each, one mesh for all. Soles at 0, 1.05 tall, looking along +z. `asleep`: their eyes are shut.
+export function littles(count, asleep = false) {
+  const b = new Board(), list = [], P = V(), Q1 = V(), R1 = V(), paint = (hex) => { const g = b.take('kids', 'red').geometry, k = new T.Color(hex), e = g.attributes.edge, C = new Float32Array(e.count * 3), at = (i, v) => v.fromBufferAttribute(g.attributes.position, g.index.getX(i)), keep = []; for (let i = 0; i < e.count; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] = min(1, k.toArray()[j] * (1 + 0.35 * e.getX(i)) + 0.05 * e.getX(i)); for (let i = 0; i < g.index.count; i += 3) if (at(i + 1, Q1).sub(at(i, P)).cross(at(i + 2, R1).sub(P)).length() > 1e-7) keep.push(g.index.getX(i), g.index.getX(i + 1), g.index.getX(i + 2)); g.setIndex(keep); for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n); g.setAttribute('color', new T.BufferAttribute(C, 3)); list.push(g); };
+  const sq = (w, y, d) => [[-w, y, -d], [w, y, -d], [w, y, d], [-w, y, d]]; b.block([...sq(0.26, 0.12, 0.22), ...sq(0.33, 0.24, 0.27), ...sq(0.31, 0.72, 0.26), ...sq(0.24, 0.8, 0.2)], { bevel: 0.04 }); paint('#f2ae12');
+  b.block([...sq(0.33, 0.78, 0.28), ...sq(0.33, 0.86, 0.28), ...sq(0.2, 1.0, 0.17)], { bevel: 0.03 }); b.box(0, 0.8, 0.34, 0.5, 0.06, 0.2, { bevel: 0 }); for (const s of [-1, 1]) b.box(s * 0.16, 0.07, 0.05, 0.22, 0.14, 0.34, { bevel: 0 }); paint('#1b46b8');
+  for (const s of [-1, 1]) b.box(s * 0.13, asleep ? 0.5 : 0.54, 0.272, asleep ? 0.14 : 0.08, asleep ? 0.03 : 0.16, 0.012, { bevel: 0 }); b.box(0, 0.36, 0.274, asleep ? 0.06 : 0.12, 0.045, 0.012, { bevel: 0 }); paint('#0b0a0c');
+  const m = new T.InstancedMesh(mergeGeometries(list), new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.25 }), count); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; return m;
 }

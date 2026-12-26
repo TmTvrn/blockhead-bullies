@@ -74,6 +74,7 @@ export function makeModel() {
     m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8), m('dent', 'head', [-1.4, 3.4, 0.8], null, 0.22, 0.8), m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9), m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9)];
   function X(s) { return s * HIP[0]; }
   const worn = wearOf(nodes, parts.filter((p) => ['body', 'head', 'face plate', 'thigh', 'shin', 'shoe', 'arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); calm(parts, ['blue', 'red'], 0.84); calm(parts, ['yellow'], 0.92);
+  for (const p of parts) if (['bolt'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, bolt, lamps, bulbs,
     mounts: ['L', 'R'].map((n) => ({ node: 'coil' + n, at: [0, -0.07, 0], r: 0.5 })), core: { node: 'head', at: local('head', [0, 3.15, 1.56]), r: 1.2 }, marks: [...mine, ...worn], sockets: [
       { fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 1.7, 0.5], r: 1.3, size: 0.32 } }, { fx: 'steam', node: 'head', live: 'smoke', o: { at: [0, 1.2, 0.3], r: 0.2 } },

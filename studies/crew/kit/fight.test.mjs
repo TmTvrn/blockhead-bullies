@@ -52,6 +52,9 @@ test('two mounts: he looks tough, then he surrenders, and never attacks again', 
   assert.equal(fight.record.fate, 'spared'); assert.ok(!fight.lockable && !fight.visible); run(1); assert.ok(fight.visible); assert.equal(heard.filter((t) => t === 'visible').length, 1);
   run(60); assert.ok(!fight.mayAttack); assert.equal(fight.state, 'surrendered');
 });
+test('two clamps on one tool: the first only loosens it', () => {
+  const m = tiny(); m.mounts = [0.3, -0.3].map((y) => ({ node: 'hammerL', at: [0, y, 0], r: 0.25 })); const { punch } = meet({}, m); punch(0); assert.equal(types(punch(0)), 'mount loose tough'); punch(1); const l = punch(1); assert.equal(types(l), 'mount toolOff surrender cancel release'); assert.equal(l[1].tool, 'hammerL');
+});
 test('one mount: no tough act', () => { const m = tiny(); m.mounts.pop(); const { punch } = meet({}, m); punch(0); assert.equal(types(punch(0)), 'mount toolOff surrender cancel release'); });
 test('after the surrender queued blows, combos, ricochets, rockets and claps do nothing', () => {
   const { fight, punch, on } = given(), before = JSON.stringify(fight.record);
@@ -143,10 +146,10 @@ test('burst: the same seed, the same fall, at any frame rate', () => {
   assert.deepEqual(go(5, 1 / 60), go(5, 1 / 60)); assert.deepEqual(go(5, 1 / 60), go(5, 1 / 30)); assert.notDeepEqual(go(5, 1 / 60), go(6, 1 / 60));
 });
 test('toolOff: one weapon with all that hangs on it, lies there while he moves on, and outlasts his burst', () => {
-  const { rig, scene } = meet(), was = (scene.updateMatrixWorld(true), shape(scene)), b = makeBurst(rig, { floor: 0.5 }), p = b.toolOff('hammerL'); assert.equal(p.g.children.length, 2); assert.equal(b.toolOff('hammerL'), null); assert.equal(rig.joints.hammerL.children.length, 1);
+  const { rig, scene } = meet(), was = (scene.updateMatrixWorld(true), shape(scene)), b = makeBurst(rig, { floor: 0.5 }), p = b.toolOff('hammerL'); assert.equal(p.g.children.length, 2); assert.ok(rig.joints.hammerL.userData.off); assert.equal(b.toolOff('hammerL'), null); assert.equal(rig.joints.hammerL.children.length, 1);
   const t = fall(b, 9); assert.equal(p.state, 'rest'); assert.ok(t < 4, `${t}`); const at = p.p.clone(); assert.ok(Math.hypot(at.x - 3, at.z + 2) - p.size * 0.6 > 1.05 * 0.43, 'beside him, not in him'); rig.joints.armL.rotation.z = 1; rig.root.position.x += 1; rig.root.updateMatrixWorld(true); assert.equal(b.tick(1 / 60), false); assert.ok(at.equals(p.p));
   b.burst(); fall(b, 12); assert.equal(p.state, 'rest'); assert.ok(p.g.visible); assert.equal(b.pieces.length, 6); // the pin of the spring went with the hammer
-  b.reset(); rig.joints.armL.rotation.z = 0; rig.root.position.x -= 1; scene.updateMatrixWorld(true); assert.equal(shape(scene), was);
+  b.reset(); assert.ok(!rig.joints.hammerL.userData.off); rig.joints.armL.rotation.z = 0; rig.root.position.x -= 1; scene.updateMatrixWorld(true); assert.equal(shape(scene), was);
 });
 test('burst: jets and puddles go out, guests stay unseen, and all are back after reset', () => {
   const { rig, scene } = meet(), glass = () => new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial()), put = (name, joint) => { const m = glass(); m.name = name; rig.joints[joint].add(m); return m; };

@@ -52,5 +52,6 @@ export function makeModel() {
   const L = faces.L, R = faces.R, two = [L, R], face = { L, R, express: (...a) => two.forEach((f) => f.express(...a)), look: (...a) => two.forEach((f) => f.look(...a)), blink: (...a) => two.forEach((f) => f.blink(...a)), tick: (d) => two.forEach((f) => f.tick(d)), settle: () => two.forEach((f) => f.settle()) };
   for (const k of ['flash', 'glow', 'brow', 'reduce', 'fury']) Object.defineProperty(face, k, { get: () => L[k], set: (v) => two.forEach((f) => (f[k] = v)) });
   const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
+  for (const p of parts) if (['cord'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, cord, marks: scars, mounts: [{ node: 'hook', at: [0, -0.35, 0], r: 0.45 }], core: { node: 'halfL', at: [-CX, -0.2, D + 0.17], r: 1.2 }, sockets: [{ fx: 'stars', node: 'all', live: 'dizzy', o: { at: [0, MID + 1.9, 0], r: 2.2, size: 0.42 } }] };
 }

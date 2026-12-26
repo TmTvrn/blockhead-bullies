@@ -116,6 +116,7 @@ export function makeModel() {
   const slime = goo({ glow: 0.2 }), blobs = own('all', new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), new T.MeshPhysicalMaterial({ color: '#58c40c', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, emissive: '#2f7a04', emissiveIntensity: 0.35 }), 34), 'blobs'); blobs.frustumCulled = false; blobs.castShadow = true;
   const jet = new Tube(22, 0.6, slime, 14); own('all', jet.mesh, 'gush'); jet.mesh.visible = false;
   for (const p of parts) { const e = p.geometry?.attributes.edge?.array; if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95; } // edges worn like saw, bomb and walker
+  for (const p of parts) if (['throat', 'slime', 'hull light', 'brow light', 'blobs', 'gush'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, glow, gut, bulb, flow, throat, blobs, jet, chums, clock, marks: marks(nodes, parts),
     core: { node: 'mask', at: [0, 0, 0.08], r: 1.34 }, mounts: [-1, 1].map((s) => ({ node: 'ringU', at: [s * 2.65, 0, 1.02], r: 0.36 })),
     sockets: [{ fx: 'lamp', node: 'lamp', live: 'lamp', o: { at: [0, 0.56, 0.42], r: 0.36, lens: false } }, { fx: 'beam', node: 'lamp', live: 'beam', o: { at: [0, 0.56, 0.4], dir: [0, -0.42, 1], r: 0.32, wide: 0.24, long: 8 } }, { fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.9, 1.2], r: 1.7, size: 0.36 } }, { fx: 'steam', node: 'body', live: 'steam', o: { at: [0, 0, 2.3], dir: [0, 0.6, 1], r: 0.35 } }] };

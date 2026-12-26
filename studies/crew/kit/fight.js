@@ -9,6 +9,7 @@
 //     kind    'fist' | 'clap' (jams the mount; without a point it jams all of them; the next fist or pull takes a jammed one off) | 'pull' | 'rocket' (one that was returned) | 'ricochet' | 'world' (acid, a fall: no point needed)
 //   Events: { type }
 //     mount { mount, tool, damage, left, jammed }     toolOff { mount, tool, left }  -> burst.toolOff(tool)     tough { time }: the first of several is gone, play `disarmed`
+//     loose { mount, tool, left }: comes instead of toolOff while the same tool still hangs on another mount: it sags, nothing flies
 //     surrender -> play `surrender`     cancel -> empty the hero's queue of blows     release -> let go of the lock-on     (these three always come together)
 //     crack { level, of, share }: never goes back     incident     burst { cause, armed } -> burst.burst()     none { why: 'body' | 'closed' | 'cancelled' | 'gone' }
 //     `on(event)` hears the same events, and later `visible`: his cover is up. From then on fresh blows on the face count.
@@ -70,7 +71,7 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
 
   function giveUp() { rec.fate = 'spared'; rec.core = max(rec.core, STOP); due = time + cover; say('surrender'); say('cancel'); say('release'); }
   function disarm(i) {
-    if (!armed()) return; const m = parts[i]; rec.mounts[i] = 0; if (m) say('toolOff', { mount: i, tool: m.tool, left: left() });
+    if (!armed()) return; const m = parts[i]; rec.mounts[i] = 0; if (m) say(parts.some((o) => o.tool === m.tool && rec.mounts[o.i] > 0) ? 'loose' : 'toolOff', { mount: i, tool: m.tool, left: left() });
     if (left()) { wait = time + tough; say('tough', { time: tough }); } else giveUp();
   }
   function breakUp(cause) { const was = armed(); rec.fate = 'destroyed'; rec.core = 0; due = Infinity; say('burst', { cause, armed: was }); say('release'); }

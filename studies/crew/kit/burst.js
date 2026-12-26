@@ -10,6 +10,7 @@
 // What cannot be thrown goes out instead, at once: a mesh with userData.stays (jets, puddles, slime, hoses that bend) and whatever else his acting hung on him besides rig.meshes and rig.own.
 // What nobody could see, in a hidden joint or one shrunk to nothing, stays unseen: no guest falls out of him.
 // After toolOff go on calling his pose() as always: his joint moves on, empty, and shrunk to nothing so that the swishes and lamps that follow it go too.
+// me.joints.bladeL.userData.off is true from toolOff to reset: his acting can ask it, so that no jet comes from a fang that is gone.
 // Sparks do not shrink: his acting must hold me.live of a lost tool at 0. After burst stop calling it, and set the numbers in me.live to 0, or swishes and stars go on without him.
 import * as T from 'three';
 const { sin, cos, max, min, abs, sqrt, hypot, PI } = Math, STEP = 1 / 120, LONG = 6, V = (x, y, z) => new T.Vector3(x, y, z);
@@ -124,7 +125,7 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
     },
     toolOff(joint, { dir, power = 1, stay = Infinity, seed: s = seed } = {}) {
       const j = typeof joint === 'string' ? rig.joints[joint] : joint; rig.unweld?.(j); begin(); const rest = free(), list = rest.filter((m) => under(m, j)), rnd = random(s * 31 + taken.length); if (!list.length) return null;
-      const b = piece(j, list); rig.root.getWorldPosition(mid); if (dir) to.set(dir.x ?? dir[0], 0, dir.z ?? dir[2]); else to.subVectors(b.p, mid).setY(0); if (to.length() < 0.05) to.set(1, 0, 0); to.normalize(); shrunk.push([j, j.scale.clone()]); j.scale.setScalar(1e-3);
+      const b = piece(j, list); rig.root.getWorldPosition(mid); if (dir) to.set(dir.x ?? dir[0], 0, dir.z ?? dir[2]); else to.subVectors(b.p, mid).setY(0); if (to.length() < 0.05) to.set(1, 0, 0); to.normalize(); shrunk.push([j, j.scale.clone()]); j.scale.setScalar(1e-3); j.userData.off = true;
       // It must come down beside him, not in his feet: how far does he reach that way, below his knees?
       let far = 0; const low = b.p.y - (b.p.y - mid.y) * 0.65, up = (2.4 + 0.8 * rnd()) * power, air = (up + sqrt(up * up + 2 * gravity * max(0.1, b.p.y - mid.y - b.girth))) / gravity;
       for (const m of rest) if (!list.includes(m) && solid(m) && !m.isInstancedMesh) for (const c of cornersOf(m.geometry)) { way.copy(c).applyMatrix4(m.matrixWorld); if (way.y < low) far = max(far, way.sub(mid).setY(0).dot(to)); }
@@ -138,7 +139,7 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
     reset() {
       while (hidden.length) { const on = hidden.pop(); hidden.pop().visible = on; }
       while (taken.length) { const { m, up, i, auto, matrix, visible } = taken.pop(); up.add(m); up.children.pop(); up.children.splice(i, 0, m); m.matrixAutoUpdate = auto; m.matrix.copy(matrix); m.matrixWorldNeedsUpdate = true; m.visible = visible; }
-      for (const [j, scale] of shrunk) j.scale.copy(scale); shrunk.length = 0;
+      for (const [j, scale] of shrunk) { j.scale.copy(scale); j.userData.off = false; } shrunk.length = 0;
       for (const b of pieces) b.g.removeFromParent(); pieces.length = 0; late = 0; rig.reweld?.(); rig.root.updateMatrixWorld(true);
     },
   };

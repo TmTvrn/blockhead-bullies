@@ -119,5 +119,6 @@ export function makeModel() {
   const kid = (() => { const e = (x, y, z, r, sx = 1, sy = 1, sz = 1, d = 1) => new T.IcosahedronGeometry(r, d).scale(sx, sy, sz).translate(x, y, z); const list = [[e(0, 0.3, 0, 0.3, 0.95, 1.1, 0.88, 1), '#efe3c4'], [e(0, 0.7, 0, 0.06, 1, 2, 1), '#58a82a']]; for (const s of [-1, 1]) list.push([e(s * 0.115, 0.38, 0.235, 0.055, 1, 1.35, 0.6), '#141014'], [e(s * 0.3, 0.22, 0.09, 0.09, 1, 1, 1), '#efe3c4'], [e(s * 0.1, 0.8, 0, 0.13, 1, 0.45, 0.6).rotateZ(0), '#58a82a']); return many(...painted(list), 5, 'little ones'); })();
 
   const scars = marks(nodes, parts), keep = { red: 0.55, blue: 0.5, yellow: 0.65, steel: 0.6 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array; for (let i = 0; i < E.length; i++) E[i] *= keep[p.kind]; }
+  for (const p of parts) if (['mud', 'cars'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, car, kid, marks: scars, mounts: [{ node: 'hub', at: [0, -PIN, 1.3], r: 0.5 }], core: { node: 'hub', at: [0, 0, Z], r: 1.1 }, sockets: [{ fx: 'stars', node: 'star', live: 'dizzy', o: { at: [0, 0, 0], r: 1.35, size: 0.32 } }] };
 }

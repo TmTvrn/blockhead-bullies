@@ -118,6 +118,7 @@ b.turned([[0.35, 0.15], [0.35, 2.98, 1], [0.31, 3.02, 1], [0, 3.02]], 16); b.blo
   lights.wick = own('pip', glow(new T.OctahedronGeometry(0.11, 0).translate(-0.55, 1.52, 0.08)), 'wick');
   const soft = (rgb) => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float k;varying vec2 u;void main(){float r=length(u);float a=smoothstep(1.,.62,r)*(.8+.2*smoothstep(.5,.75,r));gl_FragColor=vec4(${rgb},a*k);}` });
   node('spot', [0, 0.02, 0]); lights.spot = own('spot', new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), soft('.02,.02,.03')), 'coming shadow'); lights.spot.renderOrder = 2;
+  for (const p of parts) if (['seam light', 'lamp light', 'coming shadow'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, lights, marks: marks(nodes, parts), core: { node: 'plate', at: [0, 0, Z], r: 1.05 }, mounts: [{ node: 'shinL', at: [0.6, 0, 0], r: 0.6 }, { node: 'shinR', at: [-0.6, 0, 0], r: 0.6 }], sockets: [
     { fx: 'lamp', node: 'lamp', live: 'lamp', o: { at: [0, -0.18, 0], dir: [0.4, -0.2, 1], r: 0.42, lens: false } },
     { fx: 'stars', node: 'halo', live: 'dizzy', o: { at: O, r: 1.35, size: 0.34 } },

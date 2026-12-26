@@ -109,6 +109,7 @@ export function makeModel() {
   const steel = steelSkin(), springs = both.map((s) => { const t = new Tube(38, 0.062, steel, 5); own('body', t.mesh, 'torsion spring'); return { s, t }; });
   // Paint suffers less on limbs than on the box: he looks used, not ruined.
   const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
+  for (const p of parts) if (['pile slime', 'load slime', 'next slime', 'splat', 'string'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, winch, string, springs, load, next, pile: pileMeshes, gift, gifts, marks: scars,
     mounts: [{ node: 'key', at: [0, 0, 0.3], r: 0.95 }, { node: 'tray', at: [1.55, -0.1, -0.06], r: 0.5 }, { node: 'tray', at: [-1.55, -0.1, -0.06], r: 0.5 }], core: { node: 'body', at: [0, 0, 1.6], r: 1.15 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.75, 0.3], r: 2.2, size: 0.42 } }] };

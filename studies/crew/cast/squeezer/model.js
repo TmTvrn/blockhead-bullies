@@ -56,7 +56,7 @@ export function makeModel() {
   node('ground'); node('cup', 'ground'); node('all'); node('base', 'all'); node('body', 'base'); node('head', 'body'); node('platen', 'head'); node('valve', 'head'); node('barrel', 'body'); node('rod', 'body'); node('lever', 'body'); node('lock', 'body'); node('pawl', 'body'); node('sponge', 'body');
 
   // ---- treads: blue rubber round three brass wheels, on a low chassis
-  const treads = [-1, 1].map((s) => { const t = new Tread({ wheels: WHEELS.map((z) => [z, WHEEL.y, WHEEL.r]), width: 0.8, link: 0.25, thick: 0.13, x: s * 1.55 }); own('base', t.mesh, 'tread'); return t; });
+  const treads = [-1, 1].map((s) => { const t = new Tread({ wheels: WHEELS.map((z) => [z, WHEEL.y, WHEEL.r - 0.08]), width: 0.8, link: 0.25, thick: 0.13, x: s * 1.55 }); own('base', t.mesh, 'tread'); return t; });
   for (const s of [-1, 1]) WHEELS.forEach((z, i) => {
     const n = `wheel${s > 0 ? 'L' : 'R'}${i}`; W[n] = [s * 1.55, WHEEL.y, z]; node(n, 'base', 'wheels');
     const M = at(s * 1.55, WHEEL.y, z, 0, 0, (-s * PI) / 2), r = WHEEL.r - 0.075;
@@ -177,6 +177,7 @@ export function makeModel() {
   ];
   const wear = wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'sign cup', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 });
   calm(parts, ['blue'], 0.8);
+  for (const p of parts) if (['juice', 'glass', 'slime', 'stream', 'pour', 'wave', 'bubble', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, treads, sponge, berries, juice, slime, tank, stream, pour, wave, bubble, drops, biceps,
     // His weapon hangs on the press lock; under it the platen on its two pistons.
     mounts: [{ node: 'lock', at: [0, 0, 0.1], r: 0.52 }, { node: 'platen', at: [0, 0.1, 0.9], r: 0.6 }], core: { node: 'head', at: local('head', [0, 6.17, 1.66]), r: 1.2 },

@@ -60,5 +60,6 @@ export function makeModel() {
 
   const waves = [0, 1, 2, 3].map((i) => { node('wave' + i, 'all', [0, 0, 0]); const mesh = new T.Mesh(new T.TorusGeometry(1, 0.035, 6, 56), new T.MeshBasicMaterial({ color: '#fff2c4', transparent: true, opacity: 0, depthWrite: false })); mesh.visible = false; mesh.frustumCulled = false; parts.push({ node: 'wave' + i, mesh, name: 'wave' }); return mesh; });
   node('pal', 'all', [0, 0, 5]); const g = new T.BoxGeometry(2, 2, 2, 6, 6, 6), Q = g.attributes.position, v = new T.Vector3(); for (let j = 0; j < Q.count; j++) { v.fromBufferAttribute(Q, j); v.multiplyScalar(1 / (abs(v.x) ** 5 + abs(v.y) ** 5 + abs(v.z) ** 5) ** 0.2); Q.setXYZ(j, v.x * 0.52, (v.y + 1) * 0.48, v.z * 0.48); } g.computeVertexNormals(); const pal = sponge(g, { color: '#f7c23a' }); pal.visible = false; parts.push({ node: 'pal', mesh: pal, name: 'pal' });
+  for (const p of parts) if (['wave'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, waves, pal, marks: marks(nodes, parts), mounts: [{ node: 'pin', at: [0.78, 0, 0], r: 0.55 }], core: { node: 'plate', at: [0, 0, 0], r: 1.2 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.7, 0], r: 2.0, size: 0.34 } }] };
 }

@@ -8,12 +8,13 @@ import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, pin, rivet } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { glass, lava, clock } from '../../kit/stuff.js';
+import { glass, lava, clock, sponge } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, sqrt, asin } = Math, both = [-1, 1], ZX = -PI / 2, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 // Height of the body's origin; hood hinge [y, z] and place of the shoe; pin of the cylinder above the hinge; throw, rod.
 export const MID = 1.75, HINGE = [4.08, 1.28], SHOULDER = 1.1, PIN = 0.47, THROW = 0.2, ROD = 1.9, SEAT = 0.74;
 export const REST = [-34, 34].map((a) => (a * PI) / 180); // lean of the cylinders at rest, towards +x
+export const LINE = [0, 5.35, 4.7];
 export const STOUT = 1.2, HIP = [0.92, 0.24, 0], THIGH = 0.95, SHIN = 0.95, ANKLE = 0.52, MOUTH = 1.74, KICK = { at: [-1.66, 0.35, 0.25], long: 1.15, peg: -0.5 };
 const EXH = [2.08, 1.15, -0.45], PIPE = [[0, 0, 0], [0.34, 0.0, 0], [0.58, 0.2, -0.04], [0.64, 0.72, -0.1]];
 // Height of the piston in its cylinder for a throw that points `a` away from it.
@@ -40,7 +41,12 @@ export function makeModel() {
   parts.push({ node: 'all', mesh: panes, name: 'glass' }, { node: 'all', mesh: col.mesh, name: 'lava' }, { node: 'all', mesh: balls.mesh, name: 'lava balls' }, { node: 'body', mesh: fire.mesh, name: 'flames' });
   const face = makeFace('saw', { node: 'body', size: 2.2, y: 2.88 - MID, z: 1.62 }); parts.push(...face.parts);
   const mouths = both.map((s) => { const l = pipe(s); return { node: s < 0 ? 'exhR' : 'exhL', at: l.getPoint(1).toArray(), dir: l.getTangent(1).toArray() }; });
-  return { nodes, parts, face, panes, col, balls, fire, mouths, marks: marks(nodes, parts),
+  for (const p of parts) if (['glass', 'lava', 'lava balls', 'flames'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // Not his: a washing line with three wet little ones, for "Helps" only.
+  const bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z), join = (l) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal']) o.setAttribute(k, new T.BufferAttribute(Float32Array.from(l.flatMap((g) => [...g.toNonIndexed().attributes[k].array])), 3)); return o; };
+  const line = new T.Mesh(join([bx(-2.95, 2.8, LINE[2], 0.3, 5.6, 0.3), bx(2.95, 2.8, LINE[2], 0.3, 5.6, 0.3), bx(-2.95, 0.12, LINE[2], 0.9, 0.24, 0.9), bx(2.95, 0.12, LINE[2], 0.9, 0.24, 0.9), bx(0, LINE[1], LINE[2], 5.9, 0.09, 0.09)]), new T.MeshStandardMaterial({ color: '#8a5a34', roughness: 0.85 })); line.name = 'washing line'; line.castShadow = line.receiveShadow = true; line.visible = false; parts.push({ node: 'all', mesh: line, name: 'washing line' });
+  const wash = [0, 1, 2].map((i) => { nodes.push({ name: 'wash' + i, parent: 'all', at: [(i - 1) * 1.65, LINE[1], LINE[2]], shade: 'wash' + i }); const g = new T.BoxGeometry(0.95, 0.95, 0.6, 4, 4, 3), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const v = new T.Vector3().fromBufferAttribute(q, j); v.multiplyScalar(0.72 + 0.16 / v.length()); q.setXYZ(j, v.x, v.y - 0.56, v.z); } g.computeVertexNormals(); const m = sponge(g, { color: ['#d9a51f', '#e08a24', '#d9a51f'][i] }), extra = new T.Mesh(join([bx(-0.17, -0.5, 0.33, 0.12, 0.16, 0.06), bx(0.17, -0.5, 0.33, 0.12, 0.16, 0.06), bx(-0.25, -0.02, 0, 0.1, 0.28, 0.16), bx(0.25, -0.02, 0, 0.1, 0.28, 0.16)]), new T.MeshStandardMaterial({ color: '#1a1512', roughness: 0.4 })); m.add(extra); m.name = 'little one'; m.castShadow = true; parts.push({ node: 'wash' + i, mesh: m, name: 'little one' }); return m; });
+  return { nodes, parts, line, wash, face, panes, col, balls, fire, mouths, marks: marks(nodes, parts),
     mounts: both.map((s, i) => ({ node: 'head' + i, at: [s * 0.92, 0.98, 0], r: 0.5 })), core: { node: 'body', at: [0, 2.88 - MID, 1.62], r: 1.15 },
     sockets: [
       ...mouths.map((m, i) => ({ fx: 'steam', node: m.node, live: 'smoke', i, o: { at: m.at, dir: m.dir, r: 0.22, tone: 'soot' } })),
