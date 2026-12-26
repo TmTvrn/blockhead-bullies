@@ -86,8 +86,8 @@ const DRIP_V = `uniform float uTime,uFlow;attribute vec4 aDrip;attribute vec3 aR
 // aDrip: phase, length, radius, seconds a round. position.y 0..1 the strand from top to bottom, 2..3 the drop
 void form(inout vec3 P,inout vec3 N,inout vec3 Q){
   float c=fract(uTime/aDrip.w+aDrip.x),L=aDrip.y*uFlow,R=aDrip.z*(.35+.65*uFlow),grow=smoothstep(0.,.62,c),pull=smoothstep(.55,.72,c),off=max(0.,c-.72)*aDrip.w,back=smoothstep(.72,.86,c),l=L*mix(.42+.30*grow+.28*pull,.42,back);vec2 o=P.xz;
-  if(P.y<1.5){float v=P.y,neck=mix(1.,.34-.12*pull*(1.-back),smoothstep(0.,.55,v)),tip=1.+.7*smoothstep(.55,.9,v)*(1.-back*.4);float r=R*neck*tip*sqrt(max(0.,1.-pow(smoothstep(.86,1.,v),2.)))*(1.+.55*pow(1.-min(1.,v*5.),2.));
-    P=aRoot+vec3(o.x*r,-v*l+.02,o.y*r);N=normalize(vec3(o.x,-smoothstep(.85,1.,v)*2.+.4*(1.-min(1.,v*5.)),o.y));}
+  if(P.y<1.5){float v=P.y,neck=mix(1.,.34-.12*pull*(1.-back),smoothstep(0.,.55,v)),tip=1.+.7*smoothstep(.55,.9,v)*(1.-back*.4);float r=R*neck*tip*sqrt(max(0.,1.-pow(smoothstep(.86,1.,v),2.)))*(1.+.35*pow(1.-min(1.,v*3.),2.))*sqrt(max(0.,1.-pow(1.-min(1.,v*7.),2.)));
+    P=aRoot+vec3(o.x*r,-v*l+.02+R*.9*(1.-min(1.,v*7.)),o.y*r);N=normalize(vec3(o.x,-smoothstep(.85,1.,v)*2.+.4*(1.-min(1.,v*5.)),o.y));}
   else{float v=P.y-2.,b=v*3.14159,s=R*(.55+.65*grow)*step(.02,uFlow)*(1.-smoothstep(.55,.62,off)),k=off>0.?1.35:1.1;float y=-l+R*.2-(off>0.?L*.45*0.+.5*20.*off*off:0.);if(off>0.)y-=0.;
     P=aRoot+vec3(o.x*s*sin(b)*(1.-.28*cos(b)*k),y+s*k*cos(b)*1.15,o.y*s*sin(b)*(1.-.28*cos(b)*k));N=normalize(vec3(o.x*sin(b),cos(b),o.y*sin(b)));}
   Q=P*.9;}`;
@@ -234,7 +234,7 @@ export default function (ctx) {
     const j = jets[nextJet++ % jets.length], g = 26; j.t = 0; j.time = time; j.long = long; j.to = to; j.m.position.set(from.x, from.y, from.z); j.u.uGo.value.set((to.x - from.x) / time, (to.y - from.y) / time + (g * time) / 2, (to.z - from.z) / time); const l = hypot(to.x - from.x, to.z - from.z) || 1; j.u.uSide.value.set((to.z - from.z) / l, 0, -(to.x - from.x) / l); j.u.uForm.value.w = g; j.u.uRun.value.w = r; j.done = false; j.m.visible = true;
   }
   // ---- drips
-  const dripUnit = (() => { const a = tube([0, 0.1, 0.3, 0.62, 0.8, 0.93, 1], 6), b = tube([0, 0.2, 0.42, 0.64, 0.84, 1].map((v) => 2 + v), 6), n = a.P.length / 3; return { P: [...a.P, ...b.P], N: [...a.N, ...b.N], I: [...a.I.flatMap((v, i, q) => (i % 3 ? [] : [q[i], q[i + 1], q[i + 2]])), ...b.I.map((v) => v + n)] }; })();
+  const dripUnit = (() => { const a = tube([0, 0.03, 0.09, 0.2, 0.55, 0.8, 0.93, 1], 7), b = tube([0, 0.2, 0.42, 0.64, 0.84, 1].map((v) => 2 + v), 7), n = a.P.length / 3; return { P: [...a.P, ...b.P], N: [...a.N, ...b.N], I: [...a.I.flatMap((v, i, q) => (i % 3 ? [] : [q[i], q[i + 1], q[i + 2]])), ...b.I.map((v) => v + n)] }; })();
   function drips(id, spots, { flow = 1 } = {}) {
     const P = [], N = [], I = [], R = [], D = []; if (!spots.length) return { flow: 0, mesh: new T.Group() }; const [cx, cy, cz] = spots[0]; let rr = 0;
     spots.forEach(([x, y, z, long = 0.5, r = 0.07], i) => { const n = P.length / 3; for (const v of dripUnit.P) P.push(v); for (const v of dripUnit.N) N.push(v); for (const v of dripUnit.I) I.push(v + n); const h = hash(x * 3.3 + z * 1.7 + i); for (let k = 0; k < dripUnit.P.length / 3; k++) { R.push(x - cx, y - cy, z - cz); D.push(h, long, r, 2.6 + 4.5 * hash(h * 91)); } rr = max(rr, hypot(x - cx, y - cy, z - cz)); });

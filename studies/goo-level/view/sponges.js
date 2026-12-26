@@ -30,7 +30,7 @@ void body(){
   vec4 a=holes(q,.46,.72,0.),b=holes(q.zxy,.235,.62,5.),c=holes(q.yzx,.12,.66,9.);float pit=max(a.w,max(b.w*.95,c.w*.8));vec3 way=a.xyz+b.zxy*.85*(1.-a.w)+c.yzx*.6;
   col=mix(col,uPit*.62,pit*.88);glow*=1.-pit*.8;bump+=way*.95;skin+=way*.8;open*=1.-pit*.68;coat*=1.-pit*.7;col*=mix(.80,1.04,smoothstep(-.02,.30,vTall));
   // Wet: it creeps in from where it drinks. Darker, shiny, and the green stands in the holes and runs out of them.
-  vec4 k=lumps_(vec2(.55,.9),vec2(0.));float w=uShape.z,far=uTop>.5?1.-vTall:vTall,m=smoothstep(0.,.22,w*1.42-far-.10+(k.b-.5)*.55),run=smoothstep(.63,.72,lumps_(vec2(.24,.95),vec2(uTime*.05+k.a*.5,0.)).a+.09*w-.10*(k.b-.5))*(1.-smoothstep(.6,.95,n.y))*m,ooze=m*max(pit*(.62+.38*uShape.y),run*.85);
+  vec4 k=lumps_(vec2(.55,.9),vec2(0.));float w=uShape.z,far=uTop>.5?1.-vTall:vTall,m=smoothstep(0.,.22,w*1.42-far-.10+(k.b-.5)*.55),run=smoothstep(.63,.72,lumps_(vec2(.24,.95),vec2(uTime*.05+k.a*.5,0.)).a+.09*w-.10*(k.b-.5))*(1.-smoothstep(.6,.95,n.y))*m*smoothstep(.40,.56,lumps_(vec2(.6,.5),vec2(.37,.11)).b),ooze=m*max(pit*(.62+.38*uShape.y),run*.85);
   float squash=max(uShape.y,0.);ooze=sat(ooze+m*squash*.35*smoothstep(.45,.6,k.a));col=mix(col,col*vec3(.60,.44,.26),m*.85);col=mix(col,uGoo*.6,ooze*.85);glow=glow*(1.-m*.7)+uGoo*ooze*.42;
   rough=mix(rough,.16,m);coat=mix(coat,1.,m);coatRough=mix(coatRough,.05+.05*k.a,m);bump*=1.-ooze*.6;skin=mix(skin,skin*.45,m);open=mix(open,1.,ooze);
 }`;
@@ -67,7 +67,7 @@ export default function (ctx) {
     if (s.unseen) return; const box = s.size.length > 1, turn = box ? (s.yaw ?? 0) : hash(i * 3.1 + s.x) * TAU, b = kit.make({ size: s.size, dry: s.dry, tint: s.tint, seed: i % 9 }), g = new T.Group(); g.rotation.y = turn; g.add(b.mesh); ctx.group(s.partId).add(g);
     const o = { s, b, g, turn, wet: s.w, was: s.w, foot: 0, fx: 0, fz: 0, shake: 0, top: s.kind !== 'float', drips: null };
     // Full, it drips from its lower half. In a pool nobody would see that.
-    if (s.kind !== 'float' && ctx.slime) { const list = [], n = Math.round(5 + s.r * 4), e = box ? [s.size[0] / 2, s.size[1] / 2] : null; for (let k = 0; k < n; k++) { const a = ((k + 0.6 * hash(i * 7 + k)) / n) * TAU, c = cos(a), d = sin(a), r = e ? min(e[0] / max(abs(c), 1e-3), e[1] / max(abs(d), 1e-3)) : s.r; list.push([c * r * 0.99, s.dry * (0.3 + 0.36 * hash(k * 3.3 + i)), d * r * 0.99, 0.16 + 0.3 * hash(k * 5.1), 0.035 + 0.035 * hash(k * 9.7)]); } o.drips = ctx.slime.drips(null, list, { flow: 0 }); g.add(o.drips.mesh); }
+    if (s.kind !== 'float' && ctx.slime) { const list = [], n = Math.round(5 + s.r * 4), e = box ? [s.size[0] / 2, s.size[1] / 2] : null; for (let k = 0; k < n; k++) { const a = ((k + 0.6 * hash(i * 7 + k)) / n) * TAU, c = cos(a), d = sin(a), r = e ? min(e[0] / max(abs(c), 1e-3), e[1] / max(abs(d), 1e-3)) : s.r; list.push([c * r * 0.885, s.dry * (0.3 + 0.36 * hash(k * 3.3 + i)), d * r * 0.885, 0.2 + 0.36 * hash(k * 5.1), 0.055 + 0.04 * hash(k * 9.7)]); } o.drips = ctx.slime.drips(null, list, { flow: 0 }); o.ring = new T.Group(); o.ring.add(o.drips.mesh); g.add(o.ring); }
     all.push(o);
   });
   return { kit, all, tick(dt, t) {
@@ -78,7 +78,7 @@ export default function (ctx) {
       if (s.w > o.was + 0.12 && !float) o.shake = calm ? 0.2 : 1; if (s.w !== o.was) o.top = !float; o.was = s.w; o.wet += (s.w - o.wet) * (1 - exp(-dt * (s.w < o.wet ? (float ? 3 : 16) : 5))); o.shake *= exp(-dt * 5); const q = float && on && s.w < 0.42 ? (calm ? 0.25 : 0.85) * min(1, s.w * 9) : 0;
       const c = cos(o.turn), z = sin(o.turn), X = h.x - s.x, Z = h.z - s.z; if (on) { o.fx = X * c - Z * z; o.fz = X * z + Z * c; } o.foot += ((on ? 1 : 0) - o.foot) * (1 - exp(-dt * (on ? 22 : 20)));
       g.position.set(s.x, y, s.z); const u = b.u, W = u.uLean.value, wx = clamp(s.wobble.x * 0.42, -0.5, 0.5), wz = clamp(s.wobble.z * 0.42, -0.5, 0.5); u.uShape.value.set(max(0.12, top - y), s.press, o.wet, max(o.shake, q)); u.uFoot.value.set(o.fx, o.fz, o.foot * min(0.17, s.dry * 0.16) * (1 + 0.8 * o.wet), 0.46); W.x = wx * c - wz * z; W.y = wx * z + wz * c; u.uTop.value = o.top ? 1 : 0;
-      if (o.drips) { const f = clamp(o.wet * 1.4 - 0.35); if (abs(o.drips.flow - f) > 0.004) o.drips.flow = f; o.drips.mesh.scale.y = 1; o.drips.mesh.position.y = 0; o.drips.mesh.scale.setScalar(1 + 0.12 * o.wet); }
+      if (o.drips) { const f = clamp(o.wet * 1.4 - 0.35); if (abs(o.drips.flow - f) > 0.004) o.drips.flow = f; const k = 1 + 0.15 * o.wet + 0.4 * max(0, s.press); o.ring.scale.set(k, 1, k); o.ring.position.y = (top - y - s.dry) * 0.45; }
     }
   } };
 }

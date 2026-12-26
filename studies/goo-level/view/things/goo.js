@@ -21,7 +21,7 @@ export const tap = (ctx, t) => {
   const lip = ctx.slime.drips(id, t.slow ? [] : [[x + r * 0.5, y - 0.02, z, 0.24, 0.05], [x - r * 0.6, y - 0.02, z + r * 0.4, 0.16, 0.04]]);
   if (t.slow) {
     // One drop: it swells at the mouth, lets go, falls, and says plop. All from L.time.
-    const every = t.every ?? 1.2, ball = K.skin('slime', 'drop', (u, v) => { const a = u * 2 * PI, q = v * PI, k = sin(q) * (1 - 0.34 * cos(q)); return [cos(a) * k, cos(q) * 1.25 + (v < 0.5 ? 0.35 * cos(q) ** 6 : 0), sin(a) * k]; }, 20, 14, true), d = ctx.moving(id, [ball]); let last = -1; const size = r * 0.85;
+    const every = max(t.every ?? 1.2, sqrt(max(0.3, y - under()) / 11) + 0.35), ball = K.skin('slime', 'drop', (u, v) => { const a = u * 2 * PI, q = v * PI, k = sin(q) * (1 - 0.34 * cos(q)); return [cos(a) * k, cos(q) * 1.25 + (v < 0.5 ? 0.35 * cos(q) ** 6 : 0), sin(a) * k]; }, 20, 14, true), d = ctx.moving(id, [ball]); let last = -1; const size = r * 0.85;
     return { tick(dt, time) {
       low.y = under(); const h = max(0.3, y - low.y), fall = sqrt((2 * h) / 22), c = time / every, k = floor(c), a = (c - k) * every; d.visible = t.on; const hang = every * 0.86; if (!t.on) return;
       // It falls while the next one is already growing: two in turn share one body, for the fall is shorter than a round or simply longer lived.
