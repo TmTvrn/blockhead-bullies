@@ -12,10 +12,11 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './spring.js';
 import { marks } from './marks.js';
 const { PI, sin, cos } = Math;
-export const BODY = [0, 2.0, -0.45], NECK = [0, 1.3, 0.5], HIP = [0.86, -0.1, 0.0], FOOTX = 0.98, ANKLE = 0.76, THIGH = 0.94, SHIN = 0.92;
+export const LEG = 1.2; // legs and boots are drawn at 1 and made this much larger as a whole
+export const BODY = [0, 2.38, -0.45], NECK = [0, 1.3, 0.5], HIP = [0.94, -0.1, 0.0], FOOTX = 1.1, ANKLE = 0.76 * LEG, THIGH = 0.94 * LEG, SHIN = 0.92 * LEG;
 export const DRUM = [0, -0.44, 1.0], EYE = [0, -0.44, 1.72], ROOT = [0, 0.12, -1.42]; // drum and cable eye in the head's space, root of the tail in the body's
 export const STEM = 0.36, DEEP = 0.45, RIM = 0.74; // of the cup: from the cable eye at 0 to its root, its depth, its radius
-export const SOLE = [0.52, -0.6, 0.66, 1.0]; // half width, heel, where the nose begins, tip
+export const SOLE = [0.52, -0.6, 0.66, 1.0].map((v) => v * LEG); // half width, heel, where the nose begins, tip
 export const FACE = [0, 1.2, 1.56], PLATE = 1.1;
 const bolt = (n, o) => hex(n, o).slice(0, 1), flat = at(0, 0, 0, -PI / 2, 0, 0), side = at(0, 0, 0, 0, -PI / 2, 0); // drawn in [x, -z] lying down; drawn in [z, y] with x = -depth
 const oct = (w, z0, z1, c, y) => [[w - c, y, z1], [w, y, z1 - c], [w, y, z0 + c], [w - c, y, z0], [c - w, y, z0], [-w, y, z0 + c], [-w, y, z1 - c], [c - w, y, z1]];
@@ -90,20 +91,22 @@ export function makeModel() {
     b.plate(sq(1.25), 1.3, 1.395, { bevel: 0.005 }, [sq(1.12)]); b.block([...oct(1.3, -0.98, 1.28, 0.3, -0.2), ...oct(1.3, -0.98, 1.28, 0.3, -0.1)], { bevel: 0.01 }); lit('head', b.take('head', 'yellow', 'seam').geometry);
     b.block([...oct(0.985, -0.99, 0.68, 0.31, -0.04), ...oct(0.985, -0.99, 0.68, 0.31, 0.06)], { bevel: 0.01 }); lit('body', b.take('body', 'yellow', 'seam').geometry); }
 
-  // ---- legs. Hinges run along x.
+  // ---- legs. Hinges run along x. Lengths here are those of the drawing: the finished parts grow by LEG.
+  const th = THIGH / LEG, sh = SHIN / LEG, legs = parts.length;
   const hinge = (y, wide, r) => b.turned([[r * 0.5, -wide], [r, -wide, 1], [r + 0.025, -wide + 0.03, 1], [r + 0.025, wide - 0.03, 1], [r, wide, 1], [r * 0.5, wide]], 14, { at: at(0, y, 0, 0, 0, -PI / 2) });
   const slab = (rows, x = 0) => b.block(rows.flatMap(([y, w0, d, z = 0]) => [-1, 1].flatMap((i) => [-1, 1].map((k) => [x + i * w0, y, z + k * d]))), { bevel: 0.045, band: 0.07 });
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
     const hx = s * (HIP[0] + 0.12), A = 'thigh' + n, B = 'shin' + n, F = 'foot' + n; node(A, [hx, BODY[1] + HIP[1], BODY[2]]); node(B, [hx, BODY[1] + HIP[1] - THIGH, BODY[2]]); node(F, [s * FOOTX, 0, 0]);
-    hinge(0, 0.24, 0.3); slab([[-0.02, 0.2, 0.28], [-0.4, 0.27, 0.33], [-0.68, 0.24, 0.24]]); for (const d of [-1, 1]) slab([[-THIGH - 0.2, 0.07, 0.2], [-0.56, 0.07, 0.25]], d * 0.23); add(A, 'blue', 'thigh');
-    b.turned([[0, 0.22], [0.2, 0.22], [0.22, 0.27, 1], [0.2, 0.32, 1], [0.1, 0.34, 1], [0, 0.34]], 14, { at: at(0, 0, 0, 0, 0, -s * PI / 2) }); hinge(-THIGH, 0.37, 0.13); add(A, 'brass', 'leg pins', { axis: [[0, 0, 0], [1, 0, 0]] });
+    hinge(0, 0.24, 0.3); slab([[-0.02, 0.2, 0.28], [-0.4, 0.27, 0.33], [-0.68, 0.24, 0.24]]); for (const d of [-1, 1]) slab([[-th - 0.2, 0.07, 0.2], [-0.56, 0.07, 0.25]], d * 0.23); add(A, 'blue', 'thigh');
+    b.turned([[0, 0.22], [0.2, 0.22], [0.22, 0.27, 1], [0.2, 0.32, 1], [0.1, 0.34, 1], [0, 0.34]], 14, { at: at(0, 0, 0, 0, 0, -s * PI / 2) }); hinge(-th, 0.37, 0.13); add(A, 'brass', 'leg pins', { axis: [[0, 0, 0], [1, 0, 0]] });
     hinge(0, 0.13, 0.2); slab([[-0.14, 0.13, 0.24], [-0.34, 0.25, 0.29], [-0.72, 0.22, 0.23]]); add(B, 'blue', 'shin');
-    b.turned([[0, -SHIN - 0.17], [0.1, -SHIN - 0.14], [0.17, -SHIN], [0.13, -SHIN + 0.1], [0.12, -0.68]], 14); add(B, 'steel', 'ankle', { axis: [[0, 0, 0], [0, 1, 0]] });
-    const [W, heel, mid, toe] = SOLE, foot = (g, y, nose = 0.8, h = 0) => [[-W + g, y, heel + g], [W - g, y, heel + g], [W - g, y, mid], [(W - g) * nose, y, toe - g - h], [-(W - g) * nose, y, toe - g - h], [-W + g, y, mid]];
+    b.turned([[0, -sh - 0.17], [0.1, -sh - 0.14], [0.17, -sh], [0.13, -sh + 0.1], [0.12, -0.68]], 14); add(B, 'steel', 'ankle', { axis: [[0, 0, 0], [0, 1, 0]] });
+    const [W, heel, mid, toe] = SOLE.map((v) => v / LEG), foot = (g, y, nose = 0.8, h = 0) => [[-W + g, y, heel + g], [W - g, y, heel + g], [W - g, y, mid], [(W - g) * nose, y, toe - g - h], [-(W - g) * nose, y, toe - g - h], [-W + g, y, mid]];
     b.plate(foot(0, 0).map(([a, , z]) => [a, -z]), 0.035, 0.14, { at: flat, bevel: 0.02 }); for (let i = 0; i < 3; i++) b.box(0, 0.03, -0.36 + i * 0.48, W * 1.5, 0.06, 0.24, { bevel: 0.012 }); add(F, 'black', 'sole');
     b.block([...foot(0.02, 0.12), ...foot(0.03, 0.34, 0.8, 0.03), ...[[-1, 0.42], [1, 0.42], [1, -0.52], [-1, -0.52]].map(([i, z]) => [i * (W - 0.09), 0.58, z])], { bevel: 0.05, band: 0.08 }); b.block([-1, 1].flatMap((i) => [-1, 1].flatMap((k) => [[i * 0.34, 0.54, k * 0.36 - 0.04], [i * 0.39, 0.8, k * 0.41 - 0.04]])), { bevel: 0.045, band: 0.07 }); add(F, 'blue', 'boot');
     b.turned([[0.28, 0.79], [0.28, 0.83, 1], [0.24, 0.85, 1], [0.14, 0.84]], 16); add(F, 'black', 'cuff');
   }
+  for (const p of parts.slice(legs)) p.geometry.scale(LEG, LEG, LEG);
 
   // ---- what he helps with: a well with a brass rim, and a little one who has fallen in
   node('well', [0, 0, 4]); node('kid', [0, 0, 4]);

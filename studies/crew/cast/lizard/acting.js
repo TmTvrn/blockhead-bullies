@@ -4,8 +4,9 @@ import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
+import { weld } from '../../kit/weld.js';
 import { makeBody, thrown, turn } from './body.js';
-import { BODY, STEM, DEEP } from './model.js';
+import { BODY, STEM, DEEP, LEG } from './model.js';
 const { exp, floor, hypot, sqrt, sign } = Math, U = 1 / SCALE, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const WALK = 1.5 * U, STAND = 0.56, PACE = 1.55;
 export const CARD = { name: 'Reel Sneak', line: 'He cannot keep a secret: whatever he is up to, his tail says it first.', weapon: 'Winds up his spring tail, shoots a suction cup out of his chin and wants to reel you in.', tool: 'Knock the brass pin out of his chin and the cable drum rolls away. His tail alone is only good for one swing.', helps: 'Lowers his suction cup into the old well, very carefully, for a little one who loves falling in.', size: [2.7, 3.1, 13.5] };
@@ -32,6 +33,7 @@ const snap = (s, quick = 0.07, ring = 0.25, f = 42, d = 13) => (s <= 0 ? 0 : eas
 const SPOT = 6.9, CUPY = STEM + 0.5 * DEEP, AHEAD = 1.1; // where the plunger lands, how high its eye stands then, how far he has sneaked by then
 
 export function makeActing(me) {
+  weld(me); // every part hangs on `all` for good, so nothing has to be taken apart for the burst
   const rig = makeBody(me), J = me.joints, live = (me.live = { dizzy: 0 });
   const TY = -1.12, TR = -0.5; // at rest the snail stands out to his left, leaning away from the hood, so that you see it from the front
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0.06, ry: 0, rz: 0, hx: -0.06, hy: 0, hz: 0, sit: 0, hop: 0, turn: 0, shake: 0, air: 0, knees: 0,
@@ -39,7 +41,7 @@ export function makeActing(me) {
     wind: 0, ta: 0.3, tp: 0, ty0: TY, tr: TR, wag: 0, wagf: 5, wrap: 0, tdrop: 0, peek: 0, tap: 0, claw: 0, dspin: 0, seam: 0, sad: 0, crook: 0, hand: 0, tx: 0, ty: 0, tz: 0, sit4: 0, coil: 3.2, limp: 0, kink: 1, bang: 0,
     out: 0, px: 0, py: CUPY, pz: SPOT, pa: PI / 2, pb: 0, sq: 0, poke: 0, hang: 0, hangL: 1, swx: 0, swz: 0, stuck: 0, fx: 0.68, fy: 1.55, fa: 0, fb: 0, sag: 0, wave: 0, waves: 2, wavep: 0, loop: 0, hook: 0,
     off: 0, run: 0, fall: 1, dropY: 0, well: 0, wx: 0, wz: 3.9, kx: 0, ky: 0.1, kz: 3.9, ka: 0, kb: 0, kc: 0, dizzy: 0 });
-  let P = Object.assign(fresh(), { F: {}, on: {}, fl: [], t: 0, calm: 1 }), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {};
+  let P = Object.assign(fresh(), { F: {}, on: {}, fl: [], t: 0, calm: 1 }), from = null, start = -9, wasK = '', wasT = -9, fade = 0.12, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {};
   const G = { rx: spring(11, 0.25, 0.25, 0.16), rz: spring(11, 0.22, 0.25, 0.16), y: spring(17, 0.3, 0.2, 0.14), hx: spring(15, 0.18, 0.22, 0.3), hy: spring(14, 0.3, 0.12, 0.3), hz: spring(13, 0.16, 0.2, 0.25), tw: spring(11, 0.13, 0.2, 0.45), ts: spring(7, 0.12, 0, 1.2), tn: spring(8.5, 0.1, 0, 1.2), cup: spring(24, 0.12, 0.3, 0.45), swing: spring(6.5, 0.08, 0, 1.1), sway: spring(5.8, 0.08, 0, 1.0) };
   const flat = () => { const o = {}; for (const k in G) o[k] = G[k].x; return o; };
 
@@ -49,7 +51,7 @@ export function makeActing(me) {
   const dangle = (i, x, y, z, p) => { P['ax' + i] = x; P['ay' + i] = y; P['az' + i] = z; P['ap' + i] = p; };
   const cue = (name, when = true) => { if (when) P.on[name] = true; };
   const fling = (n, t, to, lie, up = 14, spin = [1, 0, 0], turns = 1) => { if (t > 0) P.fl.push({ n, t, to, lie, up, spin, turns }); };
-  const seat = (w, z = 0, kick = 0) => { P.sit = w; for (const i of [0, 1]) put(i, mix(P['z' + i], z + 1.05, w), mix(P['y' + i], 0.12 + 0.2 * max(0, kick * sides[i]), w) + 1.2 * w * (1 - w), mix(P['p' + i], -1.05 + 0.16 * kick * sides[i], w), sides[i] * 0.3 * w, sides[i] * mix(0.18, 0.5, w)); };
+  const seat = (w, z = 0, kick = 0) => { P.sit = w; for (const i of [0, 1]) put(i, mix(P['z' + i], z + 1.05 * LEG, w), mix(P['y' + i], 0.12 + 0.2 * max(0, kick * sides[i]), w) + 1.2 * w * (1 - w), mix(P['p' + i], -1.05 + 0.16 * kick * sides[i], w), sides[i] * 0.3 * w, sides[i] * mix(0.18, 0.5, w)); };
   const target = (x, y, z, pa = PI / 2, pb = 0) => { P.px = x; P.py = y; P.pz = z; P.pa = pa; P.pb = pb; };
 
   // Tiptoe: high knees, toes first, the head floats level and the tail beats time.
@@ -106,7 +108,7 @@ export function makeActing(me) {
     const REL = 0.06, HIT = 0.25, k = clamp01((u - REL) / (HIT - REL)), s = u - HIT, lunge = snap(u - REL, 0.08, 0.15, 30, 9), pre = ease(u / 0.05) * (1 - ease((u - REL) / 0.05));
     planted(); P.z = AHEAD - 0.8 - 0.08 * pre + 1.06 * lunge; P.y = -0.74 - 0.05 * pre + 0.95 * lunge; P.rx = -0.54 - 0.05 * pre + 0.96 * lunge; P.hx = 0.18 - 0.48 * lunge; P.ry = 0.16 * (1 - lunge); P.hy = -0.16 * (1 - lunge); P.knees = 0.3 * (1 - lunge); for (const i of [0, 1]) P['p' + i] = 0.4 * lunge * (1 - ease((u - 0.5) / 0.2)) * (i ? 1 : 0.4);
     P.ty0 = mix(-1.5, -0.66, lunge); P.tr = mix(-0.25, 0, lunge); P.wind = mix(1.0, -0.85 - 0.22 * sin((u - 0.12) * 24) * exp(-max(0, u - 0.12) * 6), ease((u - REL) / 0.07)); P.ta = mix(0.42, 0.75, lunge);
-    if (u > REL) { P.out = 1; const e = 1 - (1 - k) ** 1.4; target(0, mix(2.2, CUPY, e) + 1.5 * hop(k), mix(3.2, SPOT, e), mix(-0.25, PI / 2, k ** 1.6)); P.sag = 0; P.wave = s < 0 ? 0.55 * k : 0.9 * exp(-s * 5.5) * calm; P.waves = 2.6; P.wavep = u * 34; P.sq = s < 0 ? 0.25 * k : -0.55 * snap(s, 0.03, 0.9, 38, 9); P.py += s > 0 ? 0.12 * sin(s * 38) * exp(-s * 9) : 0; P.sag = s > 0 ? 0.6 * ease(s / 0.4) : 0; }
+    if (u > REL) { P.out = ease((u - REL + 0.012) / 0.07); const e = 1 - (1 - k) ** 1.4; target(0, mix(2.55, CUPY, e) + 1.5 * hop(k), mix(3.2, SPOT, e), mix(-0.25, PI / 2, k ** 1.6)); P.sag = 0; P.wave = s < 0 ? 0.55 * k : 0.9 * exp(-s * 5.5) * calm; P.waves = 2.6; P.wavep = u * 34; P.sq = s < 0 ? 0.25 * k : -0.55 * snap(s, 0.03, 0.9, 38, 9); P.py += s > 0 ? 0.12 * sin(s * 38) * exp(-s * 9) : 0; P.sag = s > 0 ? 0.6 * ease(s / 0.4) : 0; }
     F.mood = u < 0.5 ? 'bellow' : 'manic'; F.glow = 1 - ease(u / 0.5); F.brow = -1; cue('fire', u > REL); cue('slap', s > 0);
   }
   // It holds. It really holds. Then the tail curls up again, the winch turns with it, and only one end of the cable can move.
@@ -122,15 +124,16 @@ export function makeActing(me) {
     } else if (u < FACEHIT) {
       // Off his feet, chin onto the cup: nose down, tail end up, boots scrabbling for the floor behind him. The pin stands open to the side.
       const a = clamp01((u - HOOK) / 0.26), s = u - HOOK - 0.26, back = ease((u - OVER) / 0.34), th = -0.46 * (1 - a) + 0.96 * ease(a) + (s > 0 ? 0.3 * sin(min(PI, s * 11)) * exp(-s * 4) : 0), k = 1 - back;
-      P.z = mix(AHEAD - 0.6 + 2.7, SEAT, max(back, a)); P.y = -0.3 * (1 - a) + 0.9 * hop(back); P.rx = mix(th, -0.32, back); P.hx = (mix(0.2, -0.62, ease(a)) + 0.05 * sin(s * 15) * a) * k + 0.25 * back; P.hz = 0.05 * sin(s * 9) * a * k; P.rz = 0.06 * sin(max(0, s) * 6.3) * k; P.hook = ease(a) * k; P.air = max(ease(a * 4), 0) * (1 - ease((u - OVER - 0.2) / 0.14)); P.sq = -0.3 - 0.25 * beat(s, 0, 0.05, 0.08, 0.3) + 0.1 * sin(s * 12); P.py = 0.6 - 0.06 * beat(s, 0, 0.05, 0.08, 0.3); P.pa = PI / 2; P.pz = SPOT;
-      for (const i of [0, 1]) { const q = sin(u * 17 + i * PI); dangle(i, 0.1, -1.15 + 0.2 * q * k + 0.45 * back + 0.45 * (1 - ease(a)), -1.2 + 0.45 * q * k + 1.9 * back, 0.25 - 0.45 * q * k - 0.25 * back); } if (back > 0) seat(ease((u - OVER - 0.12) / 0.2), SEAT); if (back > 0 && back < 1) for (const i of [0, 1]) P['y' + i] += 0.55 * (1 - ease((u - OVER - 0.24) / 0.2)); P.wind = 0.85 + 0.12 * sin(u * 14) * k; { const e = ease(a) * k; P.ta = 0.3 + 0.15 * e; P.ty0 = mix(TY, 0.1, e); P.tr = mix(TR, 0, e); }
+      P.z = mix(AHEAD - 0.6 + 2.7, SEAT, max(back, a)); P.y = -0.3 * (1 - a) + 0.9 * hop(back); P.rx = mix(th, -0.32, back); P.hx = (mix(0.2, -0.62, ease(a)) + 0.05 * sin(s * 15) * a) * k + 0.25 * back; P.hz = 0.05 * sin(s * 9) * a * k; P.rz = 0.06 * sin(max(0, s) * 6.3) * k; P.hook = ease(a) * k; P.air = ease(a * 1.3) * (1 - ease((u - OVER - 0.2) / 0.14)); P.sq = -0.3 - 0.25 * beat(s, 0, 0.05, 0.08, 0.3) + 0.1 * sin(s * 12); P.py = 0.6 - 0.06 * beat(s, 0, 0.05, 0.08, 0.3); P.pa = PI / 2; P.pz = SPOT;
+      for (const i of [0, 1]) put(i, 1.95 - 0.22 * i + 2.7, 0.445, -0.36, 0, sides[i] * 0.3); // the boots leave from where they skidded to
+      for (const i of [0, 1]) { const q = sin(u * 17 + i * PI); dangle(i, 0.1, -1.15 + 0.2 * q * k + 0.45 * back + 0.5 * hop(back) + 0.45 * (1 - ease(a)), -1.2 + 0.45 * q * k + 1.9 * back, 0.25 - 0.45 * q * k - 0.25 * back); } if (back > 0) seat(ease((u - OVER - 0.12) / 0.2), SEAT); if (back > 0 && back < 1) for (const i of [0, 1]) P['y' + i] += 0.55 * (1 - ease((u - OVER - 0.24) / 0.2)); P.wind = 0.85 + 0.12 * sin(u * 14) * k; { const e = ease(a) * k; P.ta = 0.3 + 0.15 * e; P.ty0 = mix(TY, 0.1, e); P.tr = mix(TR, 0, e); }
       // The floor lets go of the plunger only now.
       const f = clamp01((u - OVER - 0.12) / (FACEHIT - OVER - 0.12)); if (f > 0) { target(0.6 * f, mix(0.6, 3.5, ease(f)) + 1.7 * hop(f), mix(SPOT, 6.0, f ** 2), mix(PI / 2, PI + 0.1, f) - 2 * PI * f * 0); P.sq = 0.4 * (1 - f); P.loop = 0; P.sag = 0.8 * hop(f); }
       F.mood = back > 0.4 ? 'stun' : 'shock'; F.brow = 1; cue('chin', a >= 1); cue('letgo', f > 0); cue('seat', u > OVER + 0.32);
     } else {
       // Right on one eye. The other one and the mouth can say what they think of it. One good pull, plop.
       const s = u - FACEHIT, d = u - PLOP; u += LATER; const up = ease((u - 6.3) / 0.36), home = clamp01((u - HOME) / 1.24), hit = beat(s, 0, 0.04, 0.07, 0.3), pull = 1.3 * beat(d, -0.3, -0.14, -0.04, 0), rec = beat(d, 0, 0.04, 0.08, 0.3), base = mix(SEAT, 0, home), who = beat(u, 6.55, 6.7, 6.9, 7.05);
-      P.z = base; seat(1 - up, base); P.y = 0.5 * hop(up) * (up < 1 ? 1 : 0); P.stuck = d < 0 ? 1 : 1 - ease(d / 0.05); P.out = 0; P.sq = d < 0 ? -0.3 * snap(s, 0.04, 0.6, 34, 7) + 0.62 * pull : 0.5 * sin(d * 40) * exp(-d * 12); P.fb = -0.12; P.fa = -0.05 + 0.3 * pull + 0.1 * sin(s * 13) * exp(-s * 3); P.loop = d < 0 ? 1.0 - 0.75 * pull : 0; P.poke = d > 0 ? 0.6 * (1 - ease(d / 0.1)) : 0;
+      P.z = base; both(base); seat(1 - up, base); P.y = 0.5 * hop(up) * (up < 1 ? 1 : 0); P.stuck = d < 0 ? 1 : 1 - ease(d / 0.05); P.out = 0; P.sq = d < 0 ? -0.3 * snap(s, 0.04, 0.6, 34, 7) + 0.62 * pull : 0.5 * sin(d * 40) * exp(-d * 12); P.fb = -0.12; P.fa = -0.05 + 0.3 * pull + 0.1 * sin(s * 13) * exp(-s * 3); P.loop = d < 0 ? 1.0 - 0.75 * pull : 0; P.poke = d > 0 ? 0.6 * (1 - ease(d / 0.1)) : 0;
       P.rx = -0.32 * (1 - up) + 0.06 * up - 0.12 * hit - 0.14 * pull - 0.16 * rec; P.hx = 0.25 * (1 - up) - 0.06 * up - 0.3 * hit + 0.06 * pull - 0.5 * rec; P.hz = 0.1 * sin(s * 7) * exp(-s * 2) - 0.1 * pull; P.hy = 0.12 * sin(u * 30) * pull; P.shake = pull; P.wind = 0.45 + 0.5 * pull - 0.9 * rec * up; P.dizzy = 0.8 * beat(s, 0.05, 0.15, 0.5, 0.7);
       F.mood = s < 0.1 ? 'stun' : d < 0 ? (pull > 0.2 ? 'grit' : 'shock') : d < 0.2 ? 'stun' : u < 6.6 ? 'dazed' : 'sniff'; F.look = d < 0 && s > 0.1 ? 0.8 : 0; F.up = 0; F.brow = 0.8; cue('face', s > 0.02); cue('plop', d > 0); cue('dock', d > 0.1);
       if (up >= 1) {
@@ -147,7 +150,7 @@ export function makeActing(me) {
     const J_ = [[0.55, 0.72, 0.86, 0.5], [1.27, 1.46, 1.6, 1.3], [2.16, 2.62, 2.7, 4.2], [3.5, 3.6, 3.72, 1.5], [4.14, 4.22, 4.31, 0.55], [4.56, 4.62, 4.7, 0]];
     const sitOn = ease(u / 0.4), end = ease((u - 4.72) / 0.36), k = sitOn * (1 - end); const H = 3.3; let h = H, air = 0, press = 0, n = 0;
     J_.forEach(([a, b, c, up], i) => { const next = J_[i + 1]?.[0] ?? 9; if (u >= a) n = i; if (u >= a && u < c) { const deep = [0.4, 0.9, 1.5, 1.35, 0.7, 0.35][i]; press = u < b ? sin((PI / 2) * clamp01((u - a) / (i === 2 ? 0.2 : b - a))) : cos((PI / 2) * clamp01((u - b) / (c - b))) ** 0.7; h = H - deep * press; } else if (u >= c && u < next && up) { const e = (u - c) / (next - c); air = up * hop(e); } });
-    P.sit4 = k; P.coil = mix(2.4, h, k); const body = 0.65 + h + air; P.y = mix(0.4 * hop(sitOn) - 0.25 * beat(u, 4.75, 4.95, 5.0, 5.2), body - BODY[1], k); P.air = k; P.z = -0.1 * k; P.wind = 0.3 * (1 - k);
+    P.sit4 = k; P.coil = mix(2.4, h, k); const body = 0.65 + h + air; P.y = mix(0.4 * hop(sitOn) - 0.25 * beat(u, 4.75, 4.95, 5.0, 5.2), body - BODY[1], k); P.air = k; both(0, 0.9 * k); P.z = -0.1 * k; P.wind = 0.3 * (1 - k);
     const top = air > 2 ? ease((air - 2) / 2) : 0, flap = sin(u * 21); for (const i of [0, 1]) dangle(i, 0.5 + 0.2 * top, -1.05 + 0.75 * press - 0.4 * top, 1.0 + 0.2 * press + (n > 2 ? 0.3 * flap * sides[i] : 0) - 0.5 * top, -0.45 + 0.6 * top); P.hx = -0.06 + 0.22 * press - 0.15 * top + (air > 0.1 && u > 2.7 && u < 3.5 ? 0.35 * ease((u - 3.05) / 0.2) : 0); P.rx = 0.06 * (1 - k) - 0.06 * k + 0.12 * press; P.rz = n > 2 ? 0.1 * flap * k * calm : 0.05 * sin(u * 5) * k; P.shake = n === 2 && u > 2.36 && u < 2.63 ? 1 : 0; P.poke = 0.3 * beat(u, 2.7, 2.8, 3.1, 3.4); P.sq = -0.2 * press;
     F.mood = u < 1.27 ? 'smug' : u < 2.16 ? 'manic' : u < 2.66 ? 'grit' : u < 3.05 ? 'haha' : u < 4.6 ? 'shock' : 'dazed'; F.brow = n === 2 && u < 2.7 ? -1 : n > 2 ? 1 : 0; F.up = u > 3.0 && u < 3.5 ? -1 : 0; F.glow = n === 2 && u < 2.7 ? 0.6 : 0; J_.forEach(([a, , c], i) => { cue('coil' + i, u > a); cue('jump' + i, u > c); });
   }
@@ -182,7 +185,7 @@ export function makeActing(me) {
 
   // ---- broken: pin, drum and plunger lie where they came to rest
   const PIN = { to: V(3.3, 0, 1.2), lie: turn(0, 0.6, 0) }, PLUG = { to: me.lies.plug, lie: turn(-0.62, -0.6, 0) };
-  const gone = (drum = 9, pin = 9) => { P.off = 2; const [h, , n] = thrown(drum, 1.6, 4); P.dropY = drum > 5 ? 0 : h; P.fall = drum > 5 ? 1 : ease(drum / 0.22); P.run = ease((drum - 0.16) / 1.5); fling('pin', pin, PIN.to, PIN.lie, 15, [0, 1, 0], 3); fling('plug', drum, PLUG.to, PLUG.lie, 5, [1, 0, 0], 0); for (let i = 1; i < 3; i++) cue('clang' + i, n >= i && drum < 3); };
+  const gone = (drum = 9, pin = 9) => { P.off = 2; const [h, , n] = thrown(drum, 1.98, 4); P.dropY = drum > 5 ? 0 : h; P.fall = drum > 5 ? 1 : ease(drum / 0.22); P.run = ease((drum - 0.16) / 1.5); fling('pin', pin, PIN.to, PIN.lie, 15, [0, 1, 0], 3); fling('plug', drum, PLUG.to, PLUG.lie, 5, [1, 0, 0], 0); for (let i = 1; i < 3; i++) cue('clang' + i, n >= i && drum < 3); };
   function disarmed(u, t, F, calm) {
     // The pin flies. The drum hangs by one bearing ... and is off, unrolling everything he has.
     const DROP = 0.5, WHIP = 3.72, hit = snap(u, 0.05, 0) * (1 - ease((u - 0.14) / 0.4)); if (u < DROP) { P.off = 1; fling('pin', u, PIN.to, PIN.lie, 15, [0, 1, 0], 3); P.off = 0; P.poke = 0.1 * abs(sin(u * 40)); } else gone(u - DROP, u);
@@ -211,8 +214,8 @@ export function makeActing(me) {
     P.well = 1; P.wz = WZ; P.wx = -0.1; P.wind = -0.2 + 0.9 * lift * (1 - set) + 0.25 * sin(u * 24) * beat(u, 1.8, 1.9, 2.9, 3.0) * 0.3 + 0.2 * (1 - down); 
     const lean = 1 - 0.35 * ease((u - 6.6) / 0.5) * (1 - ease(u / 0.3)); P.y = 0.12 * lean + 0.12 * lift * (1 - away); P.rx = 0.2; P.z = 0.55; P.x = 0; P.hx = -0.08 + 0.2 * down * (1 - 0.6 * lift) + 0.05 * set; P.ry = 0.42 * over * (1 - ease((u - 5.0) / 0.6)); P.hy = 0.42 * over * (1 - ease((u - 5.0) / 0.6)) - 0.05 * look; P.hx += 0.1 * look - 0.35 * sigh; P.p0 = P.p1 = 0.3 * lift * (1 - away) * 0.0;
     // The plunger hangs straight down from his chin; the little one, once it holds, hangs from the plunger.
-    const px = mix(-0.1, 2.35, over), pz = mix(WZ, 3.35, over), py = u < 1.75 ? mix(2.62, 2.0, down) : mix(mix(2.0, 3.05, lift), 1.54, set), swing = 0.16 * sin(u * 5.2) * lift * (1 - set) * calm, rise = mix(0, 1, away);
-    P.out = 1; target(px + swing * 0.8, mix(py, 2.62, rise), pz, PI / 2, 0); P.px = mix(P.px, 0, 0); if (rise > 0) { const back = ease((u - 5.0) / 0.6); P.px = mix(px, -0.1, back); P.pz = mix(pz, WZ, back); } P.sq = u < 1.45 ? 0 : let_ ? 0.3 * sin((u - 4.45) * 34) * exp(-(u - 4.45) * 8) : -0.2 * snap(u - 1.45, 0.05, 0.6) + 0.22 * lift * (1 - set);
+    const px = mix(-0.1, 2.35, over), pz = mix(WZ, 3.35, over), py = u < 1.75 ? mix(2.95, 2.0, down) : mix(mix(2.0, 3.05, lift), 1.54, set), swing = 0.16 * sin(u * 5.2) * lift * (1 - set) * calm, rise = mix(0, 1, away);
+    P.out = 1; target(px + swing * 0.8, mix(py, 2.95, rise), pz, PI / 2, 0); P.px = mix(P.px, 0, 0); if (rise > 0) { const back = ease((u - 5.0) / 0.6); P.px = mix(px, -0.1, back); P.pz = mix(pz, WZ, back); } P.sq = u < 1.45 ? 0 : let_ ? 0.3 * sin((u - 4.45) * 34) * exp(-(u - 4.45) * 8) : -0.2 * snap(u - 1.45, 0.05, 0.6) + 0.22 * lift * (1 - set);
     P.kx = -0.1; P.kz = WZ; P.ky = H0 + 0.04 * abs(sin(u * 9)) * (1 - down); if (grip && !let_) { P.kx = P.px; P.kz = P.pz; P.ky = max(H0 * (1 - over) + 0.05 * over, P.py - 1.49 - 0.4 * P.sq); P.kc = 0.22 * sin(u * 5.2 - 0.9) * lift * (1 - set); P.kb = 1.6 * lift; }
     if (let_) { const a = jump, g = floor(u * 4) % 2; P.kb = 1.6 - 1.9 * ease((u - 4.8) / 0.3); P.kx = mix(2.35, -0.1, a); P.kz = mix(3.35, WZ, a); P.ky = a < 1 ? mix(0.04, H0, a) + 3.0 * hop(a) ** 0.8 * 0.72 : H0 + 0.1 * abs(sin((u - 6.05) * 12)) * exp(-(u - 6.05) * 4); if (u > 4.8 && u < 5.5) P.ky += 0.28 * abs(sin((u - 4.8) * 13.5)); P.kc = a > 0 && a < 1 ? 0 : 0.1 * (g ? 1 : -1) * (u < 5.5 ? 1 : 0); P.ka = 2 * PI * ease(a); if (a >= 1) P.ka = 0; }
     F.mood = u < 1.7 ? 'sniff' : u < 3.8 ? 'sniff' : u < 4.6 ? 'chuckle' : u < 5.55 ? 'chuckle' : u < 6.1 ? 'shock' : u < 6.7 ? 'blink' : 'sniff'; F.up = sigh > 0.3 ? 0 : -0.9; F.look = 0.7 * over * (1 - ease((u - 5.5) / 0.3)); F.brow = 0.9; cue('grip', grip); cue('plop', let_); cue('in', jump >= 1); for (let i = 0; i < 6; i++) cue('click' + i, u > 1.8 + i * 0.2);
@@ -234,10 +237,12 @@ export function makeActing(me) {
   // Numbers that may not fade across a seam: switches, and places in the world.
   const SOLID = new Set(['t', 'calm', 'off', 'run', 'fall', 'dropY', 'bang', 'well', 'wx', 'wz', 'kx', 'ky', 'kz', 'ka', 'kb', 'kc', 'px', 'py', 'pz', 'pa', 'pb', 'waves', 'wavep', 'wagf', 'dspin', 'sad', 'crook', 'ap0', 'ap1']);
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P; aim(s);
-    if (id !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length ? old : null; start = t; heard = {}; }
-    wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.12) : 0;
-    if (left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) { if ((n === 'out' || n === 'hook') && P[n] === 1) continue; P[n] = mix(P[n], from[n], left); }
+    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? '') + (k === 'idle' && (s.move ?? 0) >= 0.01 ? 'walk' : ''), old = P; aim(s);
+    if (id !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length ? old : null; start = t; heard = {}; fade = id.startsWith('idle') && wasK.startsWith('idle') ? 0.22 : 0.12; }
+    wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / fade) : 0;
+    const want = [P.x0, P.z0, P.x1, P.z1]; if (left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) { if ((n === 'out' || n === 'hook') && P[n] === 1) continue; P[n] = mix(P[n], from[n], left); }
+    // A boot that has to stand somewhere else now is lifted there.
+    if (left > 0 && left < 1) for (const i of [0, 1]) P['y' + i] += min(0.4, 0.6 * hypot(want[i * 2] - from['x' + i], want[i * 2 + 1] - from['z' + i])) * hop(left);
     rig.apply(P, flat()); face(P.F);
   }
 

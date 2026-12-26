@@ -6,6 +6,7 @@ import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { weld } from '../../kit/weld.js';
 import { S, HUB, ARM, STROKE, LEVER, LEAN, PEG, CAP, CAPR, SHUT, RW, AXLE, WHEELX, DRUM, SIDE, STUD, STACK, TRAY } from './model.js';
 const { exp, floor, hypot, sqrt } = Math, U = 1 / SCALE, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), R = DRUM.r, WALK = 1.5 * U, FRONT = HUB[2] - AXLE[2];
 export const CARD = { name: 'Roller', line: 'A painter with one opinion: the world should be flat, green, and exactly straight.', weapon: 'Soaks his sponge drum in acid, swings it over his head, slams it down and rolls a perfect strip over you.', tool: 'Knock the two steel pins out of his fork while he admires his strip: the drum rolls away without him.', helps: 'With one fork arm left he paints slides for the little ones, backwards, so that nobody steps in it. They are a bit crooked. He leaves them so.', size: [1.5, 2.9, 9.6] };
@@ -38,6 +39,7 @@ const rnd = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5453; return v - floo
 const keys = (u, l) => { if (u <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (u < l[i][0]) return mix(l[i - 1][1], l[i][1], ease((u - l[i - 1][0]) / (l[i][0] - l[i - 1][0]))); return l.at(-1)[1]; };
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { smoke: 0, side: 0, dizzy: 0, whirl: 0 });
   const fresh = () => ({ x: 0, z: 0, ry: 0, drive: 0, dr: 0, slL: 0, slR: 0, steer: 1, splay: 0, // the car on the floor; spin of the wheels that goes nowhere; wheels lying outwards
     y: 0, rx: 0, rz: 0, bz: 0, shake: 0, dy: 0, dz: 0, tilt: 0, turn: 0, hold: 0, ha: 1, hl: 3.5, swell: 0, twist: 0, wet: -0.72, shiver: 0, // body; drum: over the floor, further out, axle tilted/turned; held in his own space at angle and length
@@ -173,7 +175,7 @@ export function makeActing(me) {
     if (s > 0) for (let i = 0; i < 96; i++) { const T0 = 0.42, a = s / T0 + i / 96, n = floor(a), q = (a - n) * T0, born = s - q, m = i * 3 + n * 7; if (born < 0.1 || born > 1.5) continue; const x = rnd(m) * 2 - 1, an = 0.5 + 0.7 * rnd(m + 13), v = 19 + 6 * rnd(m + 5); spill(q, x * 1.4, R + 0.85 + cos(an) * R, 3.25 + sin(an) * R, x * 9, 5 - sin(an) * 3.5, v, 0.1 + 0.1 * rnd(m + 70), 0.3); }
     if (u > 2.72) {
       // Not a drop on him. Look at that drum. Look at that brim. Then the last drop comes home.
-      const a = beat(u, 2.8, 2.95, 3.4, 3.5), d = u - 3.62; P.rx = -0.08 * a; P.y = 0.08 * a; P.dy = 0.35 * a; P.tilt = 0.08 * sin(u * 9) * a; F.look = 0.5 * sin(u * 8) * a; F.up = u > 3.42 ? 1 : -0.4; F.brow = u > 3.42 ? 1 : 0.2; if (u > 3.2 && d < 0) { const q = (u - 3.2) / 0.42; P.sp.push([0.25, mix(11, 5.75, q * q), 0.5, 0.42, 1.35]); }
+      const a = beat(u, 2.8, 2.95, 3.4, 3.5), d = u - 3.62; P.rx = -0.08 * a - 0.06 * (1 - ease((u - 2.72) / 0.2)); P.y = 0.08 * a; P.dy += 0.35 * a; P.tilt = 0.08 * sin(u * 9) * a; F.look = 0.5 * sin(u * 8) * a; F.up = u > 3.42 ? 1 : -0.4; F.brow = u > 3.42 ? 1 : 0.2; if (u > 3.2 && d < 0) { const q = (u - 3.2) / 0.42; P.sp.push([0.25, mix(11, 5.75, q * q), 0.5, 0.42, 1.35]); }
       if (d > 0) { const j = snap(d, 0.05, 0.12), o = ease((d - 0.5) / 0.14); P.cap = 0.44 * j * (1 - 0.35 * o) * (1 - ease((d - 0.92) / 0.14)); P.y = -0.22 * beat(d, 0, 0.04, 0.06, 0.24); P.pop = 0.6 * beat(d, 0.02, 0.07, 0.1, 0.3); P.rx = 0.08 * beat(d, 0, 0.04, 0.08, 0.3) - 0.06 * o; F.mood = o > 0.2 ? 'dazed' : 'stun'; F.up = -0.6; F.look = 0; cue('plop', true); for (let i = 0; i < 12; i++) { const g = i * 0.55; spill(d, 0.25, 5.6, 0.7, 5 * cos(g) * (0.6 + rnd(i)), 4 + 5 * rnd(i + 8), 5 * sin(g) * (0.6 + rnd(i)) + 1, 0.1 + 0.08 * rnd(i + 4), 0.4); } }
     }
   }
@@ -304,9 +306,9 @@ export function makeActing(me) {
       if (P.free) { v.copy(w).applyQuaternion(qb).add(v0.copy(S0).applyQuaternion(qb)).add(body.position); if (v.y < 0.46) { const drop = v0.copy(S0).applyQuaternion(qb).add(body.position).y - 0.46, l = L, h = sqrt(max(0.01, l * l - drop * drop)); w.set(w.x, 0, 0); v.set(0, -drop, h).applyQuaternion(q2); v.x += w.x * 0.5; point(arm.quaternion, v); } }
       const cyl = J['cyl' + n], rod = J['rod' + n], peg = pB[i]; v.set(0, sin(LEAN) * LEVER, cos(LEAN) * LEVER).applyQuaternion(arm.quaternion).add(S0); const off = P['off' + n] ?? 0; if (off) { const a = -0.4 + 0.12 * max(0, G.droop.x); v.lerp(v0.set(peg.x, peg.y + sin(a) * 2.2, peg.z + cos(a) * 2.2), off); } w.copy(v).sub(peg); point(cyl.quaternion, w); cyl.position.copy(peg); rod.quaternion.copy(cyl.quaternion); rod.position.copy(v); J['pin' + n].position.copy(HOME['pin' + n]); J['pin' + n].quaternion.identity();
     });
-    D.add(shift); drum.position.copy(D); point(drum.quaternion, v.set(0, 0, 1)); drum.rotation.set(0, turn, tilt, 'YZX'); let floorAt = D.y + P.y * 0, spin = P.dr / R;
+    D.add(shift); drum.position.copy(D); point(drum.quaternion, v.set(0, 0, 1)); drum.rotation.set(0, turn, tilt, 'YZX'); let floorAt = D.y + P.y * 0, spin = (gone + P.dr) / R;
     if (P.dip > 0.01) floorAt = mix(9, D.y - (body.position.y + trayHome.y + 0.12), P.dip);
-    if (P.lost) { const { k, dist } = P.lost, a = LOST.yaw * ease(k * 2.5); drum.position.set(k * LOST.x, R - 0.03, HUB[2] + 0.0 + k * (LOST.z - HUB[2])); drum.rotation.set(0, a, 0, 'YZX'); J.car.updateMatrix(); drum.updateMatrix(); N.copy(J.car.matrix).invert().multiply(drum.matrix).decompose(drum.position, drum.quaternion, w); spin = dist / R; floorAt = R - 0.03; }
+    if (P.lost) { const { k, dist } = P.lost, a = LOST.yaw * ease(k * 2.5); drum.position.set(k * LOST.x, R - 0.03, HUB[2] + 0.0 + k * (LOST.z - HUB[2])); drum.rotation.set(0, a, 0, 'YZX'); J.car.updateMatrix(); drum.updateMatrix(); N.copy(J.car.matrix).invert().multiply(drum.matrix).decompose(drum.position, drum.quaternion, w); spin = (gone + dist) / R; floorAt = R - 0.03; }
     // Cap, chimney.
     const cap = capNow; J.cap.rotation.x = cap * SHUT; J.cap.position.copy(HOME.cap); J.cap.rotation.y = J.cap.rotation.z = 0; J.stack.position.copy(HOME.stack); J.stack.position.y += max(0, P.pop) * 0.55; J.stack.rotation.set((P.nodd ?? 0) + G.nod.x, 0, -P.lean + G.lean.x);
     P.fl.sort((a, b) => (a.n < 'pin' ? 0 : 1) - (b.n < 'pin' ? 0 : 1)); for (const f of P.fl) flung(f); // arms before the pins that hang on them
@@ -317,7 +319,7 @@ export function makeActing(me) {
     me.way.mesh.visible = !!(W.k || W.dab || W.splat); u.uRect.value.set(W.k ? W.z0 : 90, W.k ? W.z1 : 90, W.w, W.k); u.uWave.value.set(W.wave, W.at, W.fade, W.freq); W.flaw ? u.uFlaw.value.set(...W.flaw, W.wide) : u.uFlaw.value.set(0, 0, 0, 0); u.uSplat.value.set(...(W.splat ?? [0, 0, 0, 0])); u.uDab.value.set(...(W.dab ?? [0, 0, 0, 0])); u.uDry.value = W.dry; me.way.tracks(W.tr);
     // Drops: what was thrown, and what falls off a wet drum.
     const B = me.wet; B.clear(); for (const d of P.sp) B.put(...d); if (P.drip > 0.01 && !P.lost && !P.dead) { inAll(drum, M); for (let i = 0; i < 9; i++) { const T0 = 0.5 + 0.2 * rnd(i), a = t / T0 + rnd(i + 30), n = floor(a), k = a - n; v.set((rnd(i + n * 3) * 2 - 1) * 1.35, 0, (rnd(i + n * 5) - 0.5) * 0.5).applyMatrix4(M); const y0 = v.y - R - P.swell * R, y = k < 0.35 ? y0 + 0.05 : y0 - 23 * ((k - 0.35) * T0) ** 2 * 1.6; if (y > 0.02) B.put(v.x, y, v.z, 0.1 * P.drip * min(1, k * 4), k < 0.35 ? 1 + k : 1.5); } } B.done();
-    KID.visible = !!P.kid; if (P.kid) { const [x, y, z, a, b, c] = P.kidAt; KID.scale.setScalar(1.2); KID.position.set(x, y + 0.02 + 0.5 * abs(sin(b)) + 0.45 * abs(sin(c)), z); KID.rotation.set(c, a, b, 'YXZ'); }
+    KID.visible = !!P.kid; if (P.kid) { const [x, y, z, a, b, c] = P.kidAt; KID.position.set(x, y + 0.02 + 0.5 * abs(sin(b)) + 0.45 * abs(sin(c)), z); KID.rotation.set(c, a, b, 'YXZ'); }
     const cr = me.cracks; cr.visible = P.crack > 0.02; if (cr.visible) { const k = P.crack * (0.8 + 0.3 * sin(t * 51)); cr.material.color.setRGB(0.7 * k, 2.0 * k, 0.1 * k); }
     Object.assign(live, { smoke: P.smoke, side: P.side, dizzy: P.dizzy, whirl: P.whirl });
     const F = P.F, face = me.face; face.express(F.mood, F.k ?? 1); face.look?.(max(-1, min(1, F.look)), max(-1, min(1, F.up))); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(St.flash ?? 0); face.reduce = !!St.reduce;

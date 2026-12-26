@@ -5,9 +5,10 @@ import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
+import { weld } from '../../kit/weld.js';
 import { BODY, PIV, LEAN, REST, BALL, N, PITCH, S0, RB, TOP, HOME, TREAD, HIP, ANKLE, SHOULDER, L1, L2, CRANK, ARM, GRIP, DIMPLE, GEARS, KIDS, side, WAY, onWay } from './model.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math, U = 1 / SCALE, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), TAU = 2 * PI, mod = (a, n) => ((a % n) + n) % n;
-const WALK = 1.5 * U, PACE = 0.8, F = 0.25, SPLAY = 0.85, OPEN = 1.56; // idle turns a second; how far into a turn the screw stands when he is loaded; how far two balls on one turn lie apart
+const WALK = 1.5 * U, PACE = 0.8, F = 0.25, SPLAY = 0.85, OPEN = 1.85; // idle turns a second; how far into a turn the screw stands when he is loaded; how far two balls on one turn lie apart
 export const CARD = { name: 'Marbler', line: 'He has seven marbles, counts them all day, and always loses the same one: it is lying on his head.', weapon: 'Cranks his screw lift full, tips the glass tube over his shoulder and lets the whole herd go.', tool: 'Knock the brass latch pin out of the trunnion while the tube is tipped: it falls off his shoulder and the marbles run away.', helps: 'The gutter round his head is the best slide in the valley: he lifts the little ones up, one by one, again and again.', size: [1.75, 3.6, 12] };
 const T_WIND = 2.3, T_STRIKE = 1.0, T_REC = 9.35, T_FLICK = 4.6, T_DIS = 6.4, T_SUR = 4, T_HELP = 5.4, T_FID = 8.4, T_DIE = 2.6;
 export const REEL = {
@@ -34,10 +35,11 @@ const FAR = V(-0.75, BALL, 5.0); // where his great throw ends
 const SLOT = [[0, -1], [0, 1], [1, -1], [2, -1], [2, 1], [3, -1]], GAP = [1, 1], ALL = SLOT.length;
 
 export function makeActing(me) {
+  weld(me); // nothing leaves me.root when he bursts: the joints fly, the one skin goes with them
   const J = me.joints, live = (me.live = { dizzy: 0 });
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, hop: 0, turn: 0, aim: 0, tip: 0, swing: 0, out: 0, scoop: 0, lid: 0, back: 0, turns: 0, rattle: 0, bump: 0, shake: 0, heat: 0, dizzy: 0, crack: 0, dead: 0, crown: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0 });
-  let P = Object.assign(fresh(), { F: {}, on: {}, fl: [], h: [], balls: null, kids: -1, gi: 0 }), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {}, lap = 0, gi = 0;
+  let P = Object.assign(fresh(), { F: {}, on: {}, fl: [], h: [], balls: null, kids: -1, gi: 0 }), from = null, start = -9, wasK = '', wasT = -9, wasM = 0, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {}, lap = 0, gi = 0;
   const G = { aim: spring(15, 0.16, 0.22, 0.3), tip: spring(13, 0.14, 0, 0.14), rx: spring(11, 0.24, 0.25, 0.22), rz: spring(10, 0.2, 0.25, 0.22), y: spring(16, 0.26, 0.25, 0.2), lid: spring(30, 0.16, 0.3, 0.6), crown: spring(34, 0.12, 0, 0.12), swing: spring(9, 0.12, 0, 0.8), swing2: spring(8, 0.12, 0, 0.8) };
 
   // ---- corners of each piece, for falls: the outermost points in 386 directions
@@ -132,7 +134,7 @@ export function makeActing(me) {
   }
 
   // ---- Stampede!
-  const AIM = 0.6, FULL = 1.32, LEVEL = 1.0, LOW = -0.36, SLID = -0.9; // tube down (added to its rest); when it is loaded; tube at the shot: 12 degrees up; body at the shot
+  const AIM = 0.6, FULL = 1.32, LEVEL = 1.36, LOW = -0.36, SLID = -0.9, SIDE = 0.3, WIDE = 0.28, SWING = 0.16, KICKUP = 1.1; // tube down (added to its rest); when it is loaded; tube at the shot: 8 degrees down, so that the herd dives under his face; body at the shot; turned to the side of the tube, tube held off: the face stays free, seen from there, too
   function wind(u, t, f, calm, T0) {
     const X = 3 + mod(F - T0, 1), lev = ease((u - 2.08) / 0.16), q = clamp01(u / FULL), E = q * q * (3 - 2 * q) * 0.35 + 0.65 * q ** 1.6, down = snap(u - 1.42, 0.2, 0.12), pull = ease((u - 1.62) / 0.36), hold = ease((u - 1.95) / 0.12), wob = hold * calm;
     P.turns = T0 + X * E; const a = P.turns * TAU, fast = beat(u, 0.05, 0.6, FULL - 0.06, FULL + 0.04);
@@ -141,7 +143,7 @@ export function makeActing(me) {
     if (u < FULL) { const c = mod(P.turns, 1); f.look = mix(1, -1, c); f.up = 0.9; f.mood = u < 0.5 ? 'smug' : u < 1.0 ? 'grit' : 'manic'; for (let i = 0; i < 6; i++) cue('pull' + i, P.turns - T0 > i + 0.5); }
     else { f.mood = u < 1.6 ? 'angry' : 'rage'; f.brow = -1; f.glow = pull; f.up = -0.1; }
     // Down comes the tube. The lid holds; the screw winds itself out behind against its spring.
-    P.aim += AIM * down + 0.22 * pull; P.aim = mix(P.aim, LEVEL, lev); P.rx = P.rx * (1 - down) + (0.14 * down - 0.36 * pull); P.rx = mix(P.rx, 0, lev); P.y += -0.1 * down - 0.12 * pull; P.y = mix(P.y, LOW, lev); P.rz += -0.07 * down; P.ry = -0.02 * down; P.tip = 0.34 * down; P.out = 0.2 * down; P.swing = 0.1 * down; roll(SLID * pull); P.back = HOME * (0.15 * floor(pull * 6.99) + 0.1 * pull); P.back = min(HOME, P.back); P.shake = wob; P.rattle += 0.35 * wob; P.heat = pull;
+    P.aim += AIM * down + 0.22 * pull; P.aim = mix(P.aim, LEVEL, lev); P.rx = P.rx * (1 - down) + (0.14 * down - 0.36 * pull); P.rx = mix(P.rx, 0, lev); P.y += -0.1 * down - 0.12 * pull; P.y = mix(P.y, LOW, lev); P.rz += -0.07 * down; P.ry = SIDE * down; P.tip = 0.34 * down; P.out = WIDE * down; P.swing = SWING * down; roll(SLID * pull); P.back = HOME * (0.15 * floor(pull * 6.99) + 0.1 * pull); P.back = min(HOME, P.back); P.shake = wob; P.rattle += 0.35 * wob; P.heat = pull;
     P.p0 = P.p1 = -0.05 * hold; for (let i = 0; i < 6; i++) cue('click' + i, pull * 6.99 > i + 1); cue('down', u > 1.6); cue('fullup', u > FULL);
     // Hand: off the crank, flat on his hip, then a fist that will give the sign.
     hand('b', ease((u - 1.36) / 0.2), [-3.0, 5.0, 0.4], [-0.15, 1, 0.1], [-0.5, 0, -0.85], 1.5, { thumb: 1 });
@@ -151,12 +153,12 @@ export function makeActing(me) {
   const T_OUT = 0.1, leave = (r) => T_OUT + (ALL - 1 - r) * 0.06, SHOOT = 26, KICK = 0.58; // one after the other; only behind the last one comes the kick
   const kickAt = (u) => snap(u - KICK, 0.08, 0) * (1 - 0.45 * ease((u - KICK - 0.22) / 0.4)), KE = kickAt(T_STRIKE), goneAt = SLOT.map(([k], r) => leave(r) + (TOP + 0.3 - S0 - PITCH * (k + F)) / SHOOT);
   // Where ball r of the herd is, `u` seconds after the sign.
-  function herd(r, u, out) { const w = u - leave(r), S1 = S0 + PITCH * (SLOT[r][0] + F), tube = (TOP + 0.3 - S1) / SHOOT; if (w < tube) return inTube(S1 + max(0, w) * SHOOT, SLOT[r][1] * SPLAY, RB, out); const a = w - tube, k = 1 - exp(-3.6 * a), [y] = bounce(a, MZ.y - BALL, 3 + (r % 3)); out.lerpVectors(MZ, FAN[r], k); out.y = BALL + y; if (a < 0.1) { inTube(TOP + 0.3 + SHOOT * 0.8 * a, SLOT[r][1] * SPLAY, RB, a2); out.lerp(a2, 1 - ease(a / 0.1)); } return out; }
+  function herd(r, u, out) { const w = u - leave(r), S1 = S0 + PITCH * (SLOT[r][0] + F), tube = (TOP + 0.3 - S1) / SHOOT; if (w < tube) return inTube(S1 + max(0, w) * SHOOT, SLOT[r][1] * SPLAY, RB, out); const a = w - tube, k = 1 - exp(-3.6 * a), [y] = bounce(a, MZ.y - BALL, 0.8 * (r % 3)); out.lerpVectors(MZ, FAN[r], k); out.y = BALL + y; if (a < 0.1) { inTube(TOP + 0.3 + SHOOT * 0.8 * a, SLOT[r][1] * SPLAY, RB, a2); out.lerp(a2, 1 - ease(a / 0.1)); } return out; }
   const LAND = 0.42; // the gold one hops on his head with the kick and comes down again in its cup
   function goldUp(u, out) { const w = u - KICK, L = T_STRIKE + LAND - KICK; if (w <= 0) return head(out); if (w < L) return head(out, 3.4 * hop(w / L)); return head(out, bounce(w - L, 0, 7, 0.45)[0]); }
   function strike(u, t, f, calm, T0) {
     const s = u - T_OUT, go = ease(s / 0.05), kick = kickAt(u), flow = clamp01(s / (KICK - T_OUT)); P.turns = T0; P.seam = 0; let jolt = 0; for (const g of goneAt) jolt = max(jolt, beat(u, g - 0.03, g, g + 0.01, g + 0.055));
-    P.back = HOME * (1 - flow); P.lid = 0.02 + (OPEN - 0.02) * snap(s, 0.05, 0.05); P.aim = LEVEL - 0.05 * jolt - 0.78 * kick; P.rx = -0.05 * jolt - 0.36 * kick; P.y = LOW + 0.2 * kick; P.rz = -0.07; P.ry = -0.02; P.tip = 0.34 * (1 - ease((u - KICK) / 0.35)); P.out = 0.2; P.swing = 0.1; roll(SLID - 0.35 * flow - 0.06 * jolt - 1.0 * ease((u - KICK) / 0.3)); P.p0 = P.p1 = -0.05 - 0.3 * beat(u, KICK, KICK + 0.07, KICK + 0.15, KICK + 0.4); P.shake = 0.5 * go * (1 - ease((u - KICK) / 0.3)); P.rattle = go * (1 - flow); P.heat = 1 - flow;
+    P.back = HOME * (1 - flow); P.lid = 0.02 + (OPEN - 0.02) * snap(s, 0.05, 0.05); P.aim = LEVEL - 0.05 * jolt - KICKUP * kick; P.rx = -0.05 * jolt - 0.36 * kick; P.y = LOW + 0.2 * kick; P.rz = -0.07; P.ry = SIDE; P.tip = 0.34 * (1 - ease((u - KICK) / 0.35)); P.out = WIDE; P.swing = SWING; roll(SLID - 0.35 * flow - 0.06 * jolt - 1.0 * ease((u - KICK) / 0.3)); P.p0 = P.p1 = -0.05 - 0.3 * beat(u, KICK, KICK + 0.07, KICK + 0.15, KICK + 0.4); P.shake = 0.5 * go * (1 - ease((u - KICK) / 0.3)); P.rattle = go * (1 - flow); P.heat = 1 - flow;
     hand('b', 1, [-2.9, 4.9 - 0.4 * go, 0.7 + 1.5 * go], [0.0, 0.85 - 0.85 * go, 0.35 + 0.7 * go], [-0.5, 0.6 * go, -0.85 + 0.9 * go], 1.5 * (1 - go) + 0.05, { spread: 0.3 * go });
     f.mood = 'bellow'; f.glow = 1 - flow; f.brow = -1; f.look = 0.2; cue('fire', s > 0); cue('kick', u > KICK); goneAt.forEach((g, i) => cue('gone1' + i, u > g)); for (let i = 0; i < 3; i++) cue('hit' + i, u > 0.62 + i * 0.1);
     P.gold = 1; P.balls = (i, o) => (i ? herd(i - 1, u, o) : goldUp(u, o));
@@ -166,7 +168,7 @@ export function makeActing(me) {
   const UPAT = 3.62, D = UPAT - 4.72, SEE = 5.45 + D, LOOK1 = 5.72 + D, LOOK2 = 6.38 + D, SHAKE = 7.04 + D, BOW = 7.5 + D, ROLL = 7.98 + D, BONK = 8.3 + D, CATCH = 8.66 + D, PUT = 9.2 + D + 0.1;
   function recover(u, t, f, calm, T0) {
     P.seam = 0; const settle = ease((u - 0.05) / 0.5), scoop = ease((u - 1.2) / 0.36) * (1 - ease((u - UPAT) / 0.34)), up = ease((u - UPAT) / 0.34), kick = (1 - settle) * KE, back = 1 - ease((u - 0.75) / 0.5), T1 = T0 - R4, X = 3 + mod(0.3 - F, 1);
-    P.turns = T0 - revs(u); P.gold = 1; roll((SLID - 1.35) * back); P.aim = mix(mix(LEVEL - 0.78 * KE, 0.12, ease(u / 0.5)), 0, up); P.swing = 0.27 * scoop + 0.1 * (1 - settle); P.out = 0.2 * max(scoop, 1 - settle); P.lid = u < UPAT + 0.4 ? OPEN + 0.36 * ease((u - 1.1) / 0.14) * (1 - ease((u - UPAT - 0.1) / 0.25)) : max(0, OPEN * (1 - snap(u - UPAT - 0.4, 0.09, 0.0))); P.rx = -0.36 * kick; P.y = LOW * (1 - settle) + 0.2 * kick; P.ry = -0.02 * (1 - settle); P.rz = -0.07 * (1 - settle); P.scoop = scoop; P.tip = 0.16 * ease((u - 0.08) / 0.4) * (1 - ease((u - 1.2) / 0.3)) - 0.45 * scoop;
+    P.turns = T0 - revs(u); P.gold = 1; roll((SLID - 1.35) * back); P.aim = mix(mix(LEVEL - KICKUP * KE, 0.12, ease(u / 0.5)), 0, up); P.swing = 0.27 * scoop + SWING * (1 - settle); P.out = max(0.2 * scoop, WIDE * (1 - settle)); P.lid = u < UPAT + 0.4 ? OPEN + 0.07 * ease((u - 1.1) / 0.14) * (1 - ease((u - UPAT - 0.1) / 0.25)) : max(0, OPEN * (1 - snap(u - UPAT - 0.4, 0.09, 0.0))); P.rx = -0.36 * kick; P.y = LOW * (1 - settle) + 0.2 * kick; P.ry = SIDE * (1 - settle); P.rz = -0.07 * (1 - settle); { const by = 4 * scoop * (1 - scoop); /* past his face, not across it */ P.swing += 0.4 * by; P.ry += 0.22 * by; } P.scoop = scoop; P.tip = 0.16 * ease((u - 0.08) / 0.4) * (1 - ease((u - 1.2) / 0.3)) - 0.45 * scoop;
     f.mood = 'smug';
     if (u < 1.35) { // The gold one comes down on his head. He notices nothing.
       const c = u - LAND, b = beat(c, 0, 0.04, 0.07, 0.25); P.y -= 0.14 * b; P.rx += 0.08 * b; f.mood = u < 0.32 ? 'manic' : c > 0 && c < 0.16 ? 'blink' : 'smug'; cue('clonk', c > 0); const pr = beat(u, 0.3, 0.5, 1.0, 1.25); P.rx -= 0.1 * pr; P.rz += 0.05 * sin((u - 0.8) * 16) * beat(u, 0.8, 0.9, 1.05, 1.2); hip(ease(u / 0.35)); }
@@ -211,7 +213,7 @@ export function makeActing(me) {
     f.mood = u < 0.6 ? 'smug' : u < 1.3 ? 'wink' : r < 0 ? 'grit' : r < 0.3 ? 'manic' : u < BACK - 0.1 ? 'smug' : 'wink'; f.up = u < 0.4 ? 0.7 : crouch > 0.3 ? -0.2 : 0; f.look = u < 0.4 ? -0.8 : 0; cue('take', u > TAKE); cue('shot', r > 0);
     if (r > 0.25) { // He leans back, polishes nothing, watches nobody. Behind him an open hand waits.
       const pose = ease((r - 0.3) / 0.35) * (1 - ease((u - TOSS) / 0.3)), got = beat(u, BACK, BACK + 0.05, BACK + 0.09, BACK + 0.28), th = beat(u, TOSS - 0.2, TOSS - 0.06, TOSS - 0.02, TOSS + 0.1), th2 = beat(u, TOSS, TOSS + 0.1, TOSS + 0.2, TOSS + 0.4); P.rx -= 0.16 * pose; P.rz += 0.1 * pose; P.ry += 0.2 * pose; P.x += 0.1 * pose; if (u < BACK) { f.look = r < 0.6 ? 0.9 : 0.2; f.up = 0.25; if (r > 0.8 && r < 1.05) f.mood = 'blink'; }
-      hand('b', ease((r - 0.35) / 0.35), [-2.55 + 0.1 * got, 1.62 - 0.12 * got - 0.25 * th + 3.6 * th2, -1.05 + 0.45 * got], [-0.35, -0.55 + 1.2 * th2, -0.7], [0.4, 0.2, 0.75], 0.35 + 0.5 * ease((u - BACK) / 0.05) * (1 - ease((u - TOSS) / 0.05)), { hold: 1 }); P.x += 0.12 * got; P.rz += 0.08 * got; roll(0.14 * got); P.y -= 0.2 * th; P.y += 0.12 * th2; cue('caught', u > BACK); cue('tossed', u > TOSS); if (u > TOSS) { f.up = u < DOWN ? 0.9 : 0.4; f.look = -0.6; f.mood = u < DOWN ? 'smug' : 'chuckle'; } cue('clonk', u > DOWN); P.y -= 0.1 * beat(u, DOWN, DOWN + 0.04, DOWN + 0.07, DOWN + 0.2); }
+      hand('b', ease((r - 0.35) / 0.35), [-2.55 + 0.1 * got - 0.7 * th2, 1.62 - 0.12 * got - 0.25 * th + 3.6 * th2, -1.05 + 0.45 * got + 1.6 * th2], [-0.35, -0.55 + 1.2 * th2, -0.7], [0.4, 0.2, 0.75], 0.35 + 0.5 * ease((u - BACK) / 0.05) * (1 - ease((u - TOSS) / 0.05)), { hold: 1 }); P.x += 0.12 * got; P.rz += 0.08 * got; roll(0.14 * got); P.y -= 0.2 * th; P.y += 0.12 * th2; cue('caught', u > BACK); cue('tossed', u > TOSS); if (u > TOSS) { f.up = u < DOWN ? 0.9 : 0.4; f.look = -0.6; f.mood = u < DOWN ? 'smug' : 'chuckle'; } cue('clonk', u > DOWN); P.y -= 0.1 * beat(u, DOWN, DOWN + 0.04, DOWN + 0.07, DOWN + 0.2); }
     hand('crank', ease((u - DOWN + 0.05) / 0.22), [0, 0, 0], [0, 0, 0], [0, 0, 0], 1.6);
     P.balls = (i, o) => { if (i) return rest(i, o); if (u < TAKE) return gold(0, o); if (r < 0) { gold(0, a2); a1.copy(a2); return o.lerpVectors(a1, HP, ease((u - TAKE) / 0.1)); }
       if (u < BACK) { const k = r / (BACK - SHOT), a = -0.5 + 1.0 * k * (2 * PI * 0.80) , e = ease(k * 6), R = mix(3.4, 5.2, ease(k * 3)) * (1 - 0.5 * ease((k - 0.72) / 0.28)); o.set(sin(a) * R, BALL, cos(a) * R); o.lerp(a1.set(...G0).setY(BALL), 1 - e); o.y = BALL + bounce(r, G0[1] - BALL, 2, 0.4)[0]; const l = ease((k - 0.88) / 0.12); if (l > 0) o.lerp(HP, l); return o; }
@@ -246,13 +248,13 @@ export function makeActing(me) {
   }
 
   // ---- broken
-  const Eu = (x, y, z, o = 'YXZ') => Q().setFromEuler(new T.Euler(x, y, z, o)), LIE = { to: V(5.8, 0, -0.5), lie: Eu(PI / 2 + 0.055, 0.8, 0) }, PIN = { to: V(3.0, 0, 3.4), lie: Eu(PI / 2, 0.6, 0) };
+  const Eu = (x, y, z, o = 'YXZ') => Q().setFromEuler(new T.Euler(x, y, z, o)), YAW = 0.15, LIE = { to: V(4.5, 0, -2.5), lie: Eu(PI / 2 + 0.055, YAW, 0) }, PIN = { to: V(3.0, 0, 3.4), lie: Eu(PI / 2, 0.6, 0) };
   const broken = (tube = 9, pin = 9) => { fling('latch', pin, PIN.to, PIN.lie, 17, [1, 0, 0.3], 3); fling('tube', tube, LIE.to, LIE.lie, 3, [0, 0, 1], 0); P.off = tube > 0 ? 1 : 0; };
   // Out of the tube, off the gutter, away.
-  const spill = (u, at, c0) => (r, o) => { const c = c0(r), w = u - at - (c < 3 ? 0.28 + 0.08 * (3 - c) : 0.02 * r); if (w <= 0) return way(c, o); const k = 1 - exp(-1.5 * w); if (c < 3) { a1.copy(LIE.to); a1.x += 2.5; a1.z += 2.4; a1.y = 1.2; } else { onWay(((min(6.4, max(3.5, c)) - 3.5) / 3) * long, a1); } o.lerpVectors(a1, LOST[r], k); const [y] = bounce(w, a1.y - BALL, c < 3 ? 0 : 3, 0.5); o.y = BALL + y; const l = 1 - ease(w / 0.12); if (l > 0) { way(c, a2); o.lerp(a2, l); } return o; };
+  const spill = (u, at, c0) => (r, o) => { const c = c0(r), w = u - at - (c < 3 ? 0.28 + 0.08 * (3 - c) : 0.02 * r); if (w <= 0) return way(c, o); const k = 1 - exp(-1.5 * w); if (c < 3) { a1.copy(LIE.to); a1.x += 3.5 * sin(YAW); a1.z += 3.5 * cos(YAW); a1.y = 1.2; } else { onWay(((min(6.4, max(3.5, c)) - 3.5) / 3) * long, a1); } o.lerpVectors(a1, LOST[r], k); const [y] = bounce(w, a1.y - BALL, c < 3 ? 0 : 3, 0.5); o.y = BALL + y; const l = 1 - ease(w / 0.12); if (l > 0) { way(c, a2); o.lerp(a2, l); } return o; };
   function disarmed(u, t, f, calm, T0) {
     const DROP = 0.5, hit = snap(u, 0.05, 0) * (1 - ease((u - 0.14) / 0.4)), sag = ease((u - 0.1) / 0.4) ** 2; P.turns = T0; P.gold = 1; broken(u - DROP, u - 0.02); P.lid = 1.1 * ease((u - DROP) / 0.2) + 0.4 * hit;
-    P.rx = -0.22 * hit; P.rz = 0.2 * hit - 0.16 * sag * (1 - ease((u - 0.7) / 0.3)); P.x = -0.2 * hit; if (u < DROP) { P.aim = 0.75 * sag; P.tip = 0.35 * sag; } cue('pin', true); cue('tubedown', u > DROP + 0.32); f.mood = u < 0.3 ? 'stun' : 'shock'; f.brow = 1;
+    P.rx = -0.22 * hit; P.rz = 0.2 * hit - 0.16 * sag * (1 - ease((u - 0.7) / 0.3)); P.x = -0.2 * hit; P.aim = 0.75 * sag; P.tip = 0.35 * sag; cue('pin', true); cue('tubedown', u > DROP + 0.32); f.mood = u < 0.3 ? 'stun' : 'shock'; f.brow = 1;
     hand('b', hit, [-3.1, 3.7, 0.6], [-0.5, 0.7, 0.5], [0, 0.5, -0.8], 0.1, { spread: 0.4 }); hang(ease((u - 0.3) / 0.3));
     // Come back! Left, right, left: always where the ball has just been.
     [[0.95, -2.7, 2.9], [1.38, -0.6, 3.6], [1.81, -3.4, 1.9]].forEach(([at, x, z], i) => { const w = beat(u, at - 0.2, at, at + 0.12, at + 0.36); if (w <= 0) return; const s = clamp01((u - at + 0.2) / 0.2); hand('a', w, [x, 0.75 + 1.1 * hop(s), z], [0.1, -0.5, 0.8], [0, 0.85, 0.5], u < at ? 0.1 : 1.3, { spread: u < at ? 0.35 : 0 }); P.rx += 0.42 * w; P.y -= 0.42 * w; P.ry += [-0.3, 0.3, -0.55][i] * w; P.rz += [0.1, -0.05, 0.12][i] * w; f.look = [-0.7, 0.6, -1][i]; f.up = -0.8; cue('miss' + i, u > at); });
@@ -283,16 +285,16 @@ export function makeActing(me) {
   function die(u, t, f, calm, T0) {
     const B = 0.9, k = clamp01(u / B), s = u - B; P.turns = T0 + 3 * k * k * u; P.gi = gi; P.shake = (0.5 + 2 * k * k) * calm; P.rattle = 1; P.bump = 0.2 + 0.7 * k; P.lid = (0.2 + 0.7 * k) * abs(sin(t * 29)); P.rx = -0.24 * snap(u, 0.05, 0) * (1 - k) - 0.12 * k; P.rz = 0.1 * sin(u * 27) * k * calm; P.y = -0.25 * beat(k, 0, 0.2, 0.35, 0.7) + 0.3 * k * k; P.aim = 0.12 * sin(u * 31) * k; for (const i of [0, 1]) lift(i, (0.1 + 0.25 * k) * max(0, sin(u * 34 + i * PI)) * ease(k * 3) * calm, -0.1 * k); hand('b', ease(u / 0.2), [-1.8 + 0.12 * sin(u * 40), 5.1, 1.2], [0.75, 0.6, -0.2], [-0.6, 0.7, 0.35], 0.2, { spread: 0.35 }); P.crack = ease(k * 1.3 - 0.15); P.heat = k; f.glow = k; f.mood = k < 0.35 ? 'stun' : 'shock'; f.brow = 1;
     if (s <= 0) return; cue('burst', true); P.crack = P.heat = P.shake = P.bump = P.rattle = 0; f.glow = 0; f.mood = 'ko'; P.dead = 1; P.lid = 1.1 * ease(s * 5); P.turns = T0 + 3 * B; const v = (x, z) => V(x, 0, z);
-    fling('body', s, v(0.2, -0.2), Eu(-0.32, 0.25, 0), 15, [0.3, 0, 1], 1); fling('crown', s, v(-3.4, -2.4), Eu(0.03, 0.9, 0.16), 17, [1, 0, 0.2], 1); fling('tube', s, v(4.0, -1.6), Eu(PI / 2 + 0.055, 1.1, 0), 19, [1, 0, 0], 1); fling('crank', s, v(-3.9, 2.7), Eu(0, 0.5, 1.2), 20, [0, 1, 1], 2); fling('latch', s, v(3.6, 3.2), PIN.lie, 22, [1, 0, 0], 3);
+    fling('body', s, v(0.2, -0.2), Eu(-0.32, 0.25, 0), 15, [0.3, 0, 1], 1); fling('crown', s, v(-3.4, -2.4), Eu(0.03, 0.9, 0.16), 17, [1, 0, 0.2], 1); fling('tube', s, v(3.4, -2.3), Eu(PI / 2 + 0.055, 1.35, 0), 19, [1, 0, 0], 1); fling('crank', s, v(-3.9, 2.7), Eu(0, 0.5, 1.2), 20, [0, 1, 1], 2); fling('latch', s, v(3.6, 3.2), PIN.lie, 22, [1, 0, 0], 3);
     fling('treadL', s, v(2.9, 2.4), Eu(0, 0.7, 0), 13, [1, 0, 0], 1); fling('treadR', s, v(-3.6, 1.4), Eu(0, 0.3, PI / 2), 16, [1, 0, 0.2], 1); fling('slideL', s, v(1.5, 3.9), Eu(PI / 2, 0.5, 0), 19, [1, 0, 0], 2); fling('slideR', s, v(-2.2, -2.7), Eu(PI / 2, 1.5, 0), 17, [1, 0, 0], 2); fling('shankL', s, v(3.4, 0.6), Eu(PI / 2, 2.2, 0), 21, [1, 0, 0], 2); fling('shankR', s, v(-3.6, -2.2), Eu(PI / 2, 0.4, 0), 18, [1, 0, 0], 2);
-    fling('upper', s, v(1.4, -3.8), Eu(PI / 2, 2.0, 0), 18, [1, 0, 0], 1); fling('fore', s, v(-0.6, 4.6), Eu(PI / 2, 0.9, 0), 20, [1, 0, 0], 2); fling('hand', s, v(-2.3, 4.4), Eu(-PI / 2 + 0.25, 0.4, 0), 21, [1, 0, 0], 2);
+    fling('upper', s, v(-1.0, -4.4), Eu(PI / 2, 2.0, 0), 18, [1, 0, 0], 1); fling('fore', s, v(-0.6, 4.6), Eu(PI / 2, 0.9, 0), 20, [1, 0, 0], 2); fling('hand', s, v(-2.3, 4.4), Eu(-PI / 2 + 0.25, 0.4, 0), 21, [1, 0, 0], 2);
     P.gold = 1; P.balls = (i, o) => { const a = i * 2.4, R = 3.8 + 0.6 * i, e = 1 - exp(-1.7 * s), up = 9 + 5 * abs(sin(i * 1.3)), [y] = bounce(s, 4, up, 0.55); i ? way(cOf(i, P.turns), a2) : head(a2); a2.y = 0; o.lerpVectors(a2, a1.set(sin(a) * R, 0, cos(a) * R), e); o.y = BALL + y * 1; return o; }; for (let i = 0; i < 4; i++) cue('rain' + i, s > 0.5 + 0.14 * i);
   }
 
   // ---- numbers into joints
   const e = new T.Euler(), q = Q(), q2 = Q(), v = V(), w = V(), hipP = V(), ank = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), W1 = V(1, 1, 1), sc = V(), HOMEAT = {}; for (const n in PTS) HOMEAT[n] = J[n].position.clone();
   const ballM = new T.Matrix4(), ballQ = Array.from({ length: N }, (_, i) => Q().setFromEuler(new T.Euler(i, i * 2, 0))), ballP = Array.from({ length: N }, () => V()), ballWas = Array.from({ length: N }, () => V()), off = Array.from({ length: N }, () => V()), thumbZ = J.thumb.rotation.z; let seamAt = -9, seamLong = 0.35;
-  const handAt = V(), handQ = Q(), handOff = V(), handOffQ = Q();
+  const handAt = V(), handQ = Q(), handRaw = V(), handOff = V(), handOffQ = Q(), grip = [0, 0, 0, 0], gripOff = [0, 0, 0, 0];
   function frame(f, n, out) { Y.set(...f).normalize(); Z.set(...n); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); }
   function bone(j, a, b, hinge) { j.position.copy(a); Y.subVectors(b, a).normalize(); X.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); Z.crossVectors(X, Y); j.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); }
   function inAll(j, out) { j.updateMatrix(); out.copy(j.matrix); for (let p = j.parent; p && p !== J.all; p = p.parent) { p.updateMatrix(); out.premultiply(p.matrix); } return out; }
@@ -329,7 +331,7 @@ export function makeActing(me) {
     // Arm: the hand first, then two bones to it.
     let c = 1.6, sp = 0, th = 0.6, pt = 0; const base = P.brokenHang || P.off ? null : 1; handPose(base ? { k: 'crank' } : { k: 'b', p: [-2.75, 2.75, 0.25], f: [-0.12, -1, 0.12], n: [-1, 0.1, 0.2] }, handAt, handQ); if (!base) { c = 0.35; th = 0.2; }
     for (const h of P.h) { handPose(h, v0, q2); const k = h.w; handAt.lerp(v0, k); handQ.slerp(q2, k); c = mix(c, h.curl, k); sp = mix(sp, h.spread, k); th = mix(th, h.thumb, k); pt = mix(pt, h.point ?? 0, k); }
-    { const lowest = lowOf('hand', handQ); if (handAt.y + lowest < 0.02) handAt.y = 0.02 - lowest; } const soft = 1 - ease((t - seamAt) / 0.2); if (soft > 0 && seamAt > -5) { handAt.addScaledVector(handOff, soft); q2.identity().slerp(handOffQ, soft); handQ.premultiply(q2); }
+    { const lowest = lowOf('hand', handQ); if (handAt.y + lowest < 0.02) handAt.y = 0.02 - lowest; } handRaw.copy(handAt); const soft = 1 - ease((t - seamAt) / 0.2); if (soft > 0 && seamAt > -5) { handAt.addScaledVector(handOff, soft); q2.identity().slerp(handOffQ, soft); handQ.premultiply(q2); c += gripOff[0] * soft; sp += gripOff[1] * soft; th += gripOff[2] * soft; pt += gripOff[3] * soft; } grip[0] = c; grip[1] = sp; grip[2] = th; grip[3] = pt;
     hipP.set(...SHOULDER).sub(B0).applyMatrix4(body.matrix); v.subVectors(handAt, hipP); let d = v.length(); const most = L1 + L2 - 0.02; if (d > most) { handAt.copy(hipP).addScaledVector(v, most / d); d = most; } { const near1 = 0.62; if (d < near1) { v.multiplyScalar(near1 / max(d, 1e-3)); handAt.copy(hipP).add(v); d = near1; } }
     Y.subVectors(handAt, hipP).normalize(); w.set(-1, -0.25, -0.75).applyQuaternion(body.quaternion); w.addScaledVector(Y, -w.dot(Y)).normalize(); const A = (L1 * L1 - L2 * L2 + d * d) / (2 * d), H = sqrt(max(0, L1 * L1 - A * A)); ank.copy(hipP).addScaledVector(Y, A).addScaledVector(w, H); const hinge = axis.crossVectors(w, Y).normalize().clone(); bone(J.upper, hipP, ank, hinge); bone(J.fore, ank, handAt, hinge); J.hand.position.copy(handAt); J.hand.quaternion.copy(handQ);
     for (const i of [0, 1, 2]) J['f' + i].rotation.set(-mix(c * (1 + 0.06 * (i - 1)), i === 2 ? 0 : c, pt), 0, -(i - 1) * sp); J.thumb.rotation.set(-0.75 * th, 0, thumbZ - 0.35 * th);
@@ -356,16 +358,16 @@ export function makeActing(me) {
 
   const rolled = [0, 0], SOLID = new Set(['t', 'turns', 'gi', 'dead', 'kids', 'scoop', 'calm', 'off', 'spin', 'seam', 'cranks', 'brokenHang', 'crack', 'gold']);
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P, change = id !== wasK || t < wasT, close = t >= wasT && t - wasT < 0.12;
+    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P, go = s.move ?? 0, change = id !== wasK || t < wasT || abs(go - wasM) > 0.3, close = t >= wasT && t - wasT < 0.12;
     if (change) { if (close && old.turns !== undefined) { gi = old.gi ?? gi; lap = unW(old.turns + gi) - wasT; } else { lap = 0; gi = 0; } if (abs(lap) > 1e4) lap = mod(lap, ROUND); }
-    aim(s);
+    aim(s); const fade = (left) => { if (from && left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left); };
     if (change) {
-      const cut = !close || old.fl.length || P.fl.length > 3; from = cut ? null : old; start = t; heard = {}; const oldB = ballP.map((p) => p.clone()), oldH = handAt.clone(), oldQ = handQ.clone(); seamAt = -9; apply();
+      const cut = !close || old.fl.length || P.fl.length > 3; from = cut ? null : old; start = t; heard = {}; const oldB = ballP.map((p) => p.clone()), oldH = handAt.clone(), oldQ = handQ.clone(), oldG = [...grip]; seamAt = -9; fade(1); apply(); // where hand and balls would be with the body still in the old pose
       if (!cut) { // Steel balls are all alike: each new place is filled by the nearest old one.
         const free = new Set(oldB.keys()); free.delete(0); off[0].subVectors(oldB[0], ballP[0]); for (let i = 1; i < N; i++) { let b = -1, m = 1e9; for (const j of free) { const d = oldB[j].distanceToSquared(ballP[i]); if (d < m) { m = d; b = j; } } free.delete(b); off[i].subVectors(oldB[b], ballP[i]); } if (P.seam === 0) off.forEach((o) => { if (o.length() > 1.2) o.set(0, 0, 0); });
-        handOff.subVectors(oldH, handAt); handOffQ.copy(oldQ).multiply(q2.copy(handQ).invert()); seamAt = t; seamLong = P.seam || 0.1; }
+        handOff.subVectors(oldH, handRaw); oldG.forEach((x, i) => { gripOff[i] = x - grip[i]; }); handOffQ.copy(oldQ).multiply(q2.copy(handQ).invert()); seamAt = t; seamLong = P.seam || 0.1; }
     }
-    wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.14) : 0; if (left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left);
+    wasK = id; wasT = t; wasM = go; fade(1 - ease((t - start) / 0.14));
     apply();
   }
 
@@ -376,7 +378,7 @@ export function makeActing(me) {
     clonk: () => { head(a1); a1.y -= 0.3; emit('clink', { on: me.root, x: a1.x, y: a1.y, z: a1.z, dir: [0, 1, 0.3], r: 0.35 }); G.y.v -= 1.5; }, gone: () => { G.lid.v += 7; G.crown.v += 1.5; }, ouchfoot: () => { emit('clink', { on: me.root, x: -1.6, y: 1.5, z: 1.4, dir: [0, 0.7, 1], r: 0.5 }); }, jolt: () => { G.crown.v += 2.4; G.lid.v += 5; }, ring: () => { emit('sparks', at('tube', 0, 0.3, 1.1, { dir: [0, 0.3, 1], n: 6, speed: 3 })); G.tip.v += 1.6; G.crown.v += 2; },
     take: () => { G.crown.v += 0.8; }, shot: () => { emit('sparks', { on: me.root, x: -1.45, y: 2.1, z: 3.6, dir: [0.1, 0, 1], n: 14, speed: 7, spread: 0.3 }); dust(-1.6, 3.2, 5, 0.16); }, caught: () => { emit('clink', { on: me.root, x: HP.x, y: HP.y, z: HP.z, dir: [-0.5, 0.4, -1], r: 0.3 }); },
     haa: () => emit('puff', at('body', -0.1, 1.45, 1.9, { kind: 'steam', n: 4, r: 0.17, speed: 1.6, dir: [-0.2, -0.05, 1] })), glint: () => emit('clink', { on: me.root, x: HP.x, y: HP.y + 0.2, z: HP.z + 0.4, dir: [0, 0.2, 1], r: 0.42 }), glint2: () => emit('clink', { on: me.root, x: HP.x + 0.2, y: HP.y, z: HP.z + 0.4, dir: [0, 0.2, 1], r: 0.24 }),
-    pin: () => { emit('clink', at('body', 2, 2.8, 0.4, { dir: [0.5, 0.3, 1], r: 0.7 })); emit('sparks', at('body', 2, 2.8, 0.3, { dir: [0.6, 0.8, 0.6], n: 14, speed: 5 })); }, tubedown: () => { emit('slam', { on: me.root, x: 5.8, y: 0.02, z: -0.2, r: 1.1, cracks: false, star: false }); dust(5.6, 0.8, 10, 0.28); G.y.v += 3; }, heave: () => { dust(1.7, 0.9, 5, 0.22); G.y.v -= 3; }, plop: () => dust(-0.9, 3.8, 2, 0.12), fold: () => dust(0, 1.4, 3, 0.16),
+    pin: () => { emit('clink', at('body', 2, 2.8, 0.4, { dir: [0.5, 0.3, 1], r: 0.7 })); emit('sparks', at('body', 2, 2.8, 0.3, { dir: [0.6, 0.8, 0.6], n: 14, speed: 5 })); }, tubedown: () => { emit('slam', { on: me.root, x: LIE.to.x, y: 0.02, z: LIE.to.z + 0.3, r: 1.1, cracks: false, star: false }); dust(4.6, -0.8, 10, 0.28); G.y.v += 3; }, heave: () => { dust(1.7, 0.9, 5, 0.22); G.y.v -= 3; }, plop: () => dust(-0.9, 3.8, 2, 0.12), fold: () => dust(0, 1.4, 3, 0.16),
     burst: () => { emit('blast', at('body', 0, 1.8, 0.4, { r: 1.6, colors: ['red', 'blue', 'yellow', 'brass'] })); emit('chips', at('body', 0, 1.8, 0.6, { n: 16, speed: 6, colors: ['red', 'blue', 'yellow'] })); emit('puff', at('body', 0, 1.0, 0.6, { n: 10, r: 0.45, speed: 3 })); },
   };
   function hear(n) {

@@ -114,7 +114,7 @@ export function makeModel() {
   node('slime', W.nozzle); node('box', [0, 0, 3]); node('post', [POST[0], 0, POST[2]]);
   const skin = new Skin(); own('all', skin.mesh, 'bubble');
   const many = (g, m, n, name) => { const x = new T.InstancedMesh(g, m, n); x.frustumCulled = false; x.count = 0; own('all', x, name); return x; };
-  const small = many(new T.SphereGeometry(1, 12, 8), film({ tiny: true }), 24, 'small bubbles'), drops = many(new T.SphereGeometry(1, 9, 7), slimeSkin(0.16), 46, 'drops'); small.renderOrder = 5; drops.castShadow = true;
+  const small = many(new T.SphereGeometry(1, 10, 7), film({ tiny: true }), 24, 'small bubbles'), drops = many(new T.SphereGeometry(1, 7, 5), slimeSkin(0.16), 46, 'drops'); small.renderOrder = 5; drops.castShadow = true;
   const dome = new T.SphereGeometry(1, 18, 6, 0, 2 * PI, 0, PI / 2); const slime = own('slime', new T.Mesh(dome, slimeSkin(0.2)), 'slime in the throat'); slime.receiveShadow = true;
   // Light behind the gaps when he bursts.
   const glow = (n, l) => { const P = [], I = []; for (const q of l) { const o = P.length / 3; P.push(...q.P); I.push(...q.I.map((i) => i + o)); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = own(n, new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })), 'light in the gaps'); m.visible = false; return m; }, O = (w, d, c, y0, y1) => prism(oct(w, d, c, y0), oct(w, d, c, y1));

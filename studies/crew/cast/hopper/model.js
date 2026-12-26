@@ -101,6 +101,7 @@ b.turned([[0.35, 0.15], [0.35, 2.98, 1], [0.31, 3.02, 1], [0, 3.02]], 16); b.blo
   b.box(0, 0, 0, 0.15, 0.4, 0.17, { at: at(-0.42, 0.62, 0.08, 0, 0, 0.75), bevel: 0.035 }); b.box(-0.55, 0.86, 0.08, 0.22, 0.2, 0.22, { bevel: 0.04 }); b.box(0, 0, 0, 0.14, 0.36, 0.16, { at: at(0.4, 0.45, 0.05, 0, 0, 0.35), bevel: 0.035 }); add('pip', 'blue', 'pip limbs');
   for (const s of [-1, 1]) b.box(s * 0.17, 0.02, 0.07, 0.29, 0.04, 0.46, { bevel: 0.01 }); add('pip', 'black', 'pip soles');
   b.turned([[0.035, 0.62], [0.035, 1.42]], 7, { at: at(-0.55, 0, 0.08) }); b.turned([[0.03, 1.34], [0.075, 1.36, 1], [0.075, 1.44, 1], [0, 1.45]], 8, { at: at(-0.55, 0, 0.08) }); add('pip', 'steel', 'pip stick');
+  for (const p of parts) if (p.node === 'pip') p.geometry.scale(1.5, 1.5, 1.5);
   // What his years of jumping have cost him, worn only in Helps: a right cylinder that is caved in, and a bolt where the brass pin was.
   node('mend', [0, 0, 0]); node('peg', [0, 0, 0]);
   { const s = -1; b.block([...circle(0.56, 8, 0, 0, PI / 8).flatMap(([z, y]) => [[s * -0.52, y, z], [s * 0.36, y, z]])], { bevel: 0.055, band: 0.08 });
@@ -115,7 +116,7 @@ b.turned([[0.35, 0.15], [0.35, 2.98, 1], [0.31, 3.02, 1], [0, 3.02]], 16); b.blo
   const glow = (g, more) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, ...more })); m.castShadow = m.receiveShadow = false; return m; }, lights = {};
   { const P = [], R = [[1.502, 1.224], [1.502, -1.224], [-1.502, -1.224], [-1.502, 1.224]]; for (let i = 0; i < 4; i++) { const [a, c] = [R[i], R[(i + 1) % 4]]; const v = [[a[0] * 0.985, -0.275, a[1] * 0.985], [c[0] * 0.985, -0.275, c[1] * 0.985], [c[0] * 0.985, -0.215, c[1] * 0.985], [a[0] * 0.985, -0.215, a[1] * 0.985]]; for (const j of [0, 1, 2, 0, 2, 3]) P.push(...v[j]); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); lights.seam = own('body', glow(g, { side: T.DoubleSide }), 'seam light'); }
   lights.lamp = own('lamp', glow(new T.OctahedronGeometry(0.26, 1).scale(0.9, 0.95, 0.9).translate(0, -0.18, 0)), 'lamp light');
-  lights.wick = own('pip', glow(new T.OctahedronGeometry(0.11, 0).translate(-0.55, 1.52, 0.08)), 'wick');
+  lights.wick = own('pip', glow(new T.OctahedronGeometry(0.165, 0).translate(-0.825, 2.28, 0.12)), 'wick');
   const soft = (rgb) => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float k;varying vec2 u;void main(){float r=length(u);float a=smoothstep(1.,.62,r)*(.8+.2*smoothstep(.5,.75,r));gl_FragColor=vec4(${rgb},a*k);}` });
   node('spot', [0, 0.02, 0]); lights.spot = own('spot', new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), soft('.02,.02,.03')), 'coming shadow'); lights.spot.renderOrder = 2;
   return { nodes, parts, face, lights, marks: marks(nodes, parts), core: { node: 'plate', at: [0, 0, Z], r: 1.05 }, mounts: [{ node: 'shinL', at: [0.6, 0, 0], r: 0.6 }, { node: 'shinR', at: [-0.6, 0, 0], r: 0.6 }], sockets: [

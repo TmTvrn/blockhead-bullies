@@ -96,7 +96,7 @@ export function makeModel() {
     const F = 'fan' + n, x = FAN[0] * s, y = FAN[1], z = FAN[2], M = at(x, y, z), R = 0.98;
     b.turned([[0.62, 2.6], [0.62, 2.72, 1], [0.56, 2.78, 1], [0.34, 2.8], [0.34, 2.95, 1], [0.24, 2.98]], 8, { at: at(x, 0, z) }); add('body', 'black', 'fan mount');
     b.turned([[0.2, -1.2], [0.2, -0.2]], 9, { at: M }); add(F, 'steel', 'post', { axis: [[x, y, z], [0, 1, 0]] });
-    b.turned([[R + 0.12, -0.24], [R + 0.12, 0.14, 1], [R + 0.07, 0.18, 1], [R - 0.01, 0.14, 1], [R - 0.01, -0.24], [R + 0.12, -0.24]], 12, { at: M }); b.box(x, y - 0.2, z, 2 * R, 0.1, 0.16, { bevel: 0.02 }); add(F, 'brass', 'fan ring', { axis: [[x, y, z], [0, 1, 0]] });
+    b.turned([[R + 0.12, -0.24], [R + 0.12, 0.14, 1], [R + 0.07, 0.18, 1], [R - 0.01, 0.14, 1], [R - 0.01, -0.24], [R + 0.12, -0.24]], 10, { at: M }); b.box(x, y - 0.2, z, 2 * R, 0.1, 0.16, { bevel: 0.02 }); add(F, 'brass', 'fan ring', { axis: [[x, y, z], [0, 1, 0]] });
     b.turned([[0.16, -0.1], [0.24, -0.06, 1], [0.24, 0.12, 1], [0.15, 0.22, 1], [0, 0.25]], 9, { at: M });
     for (let i = 0; i < 3; i++) b.block([[-0.1, 0.05], [0.1, -0.05], [-0.13, 0.1], [0.13, -0.1]].map(([u, w], k) => [u, 0, w, k]).flatMap(([u, , w, k]) => { const r = k < 2 ? 0.18 : R - 0.09, tw = k < 2 ? 0.75 : 1.9; return [[u * tw, w * 1.15 - 0.022, r], [u * tw, w * 1.15 + 0.022, r]]; }), { at: M.clone().multiply(at(0, 0.03, 0, 0, (i * 2 * PI) / 3, 0)), bevel: 0.012, band: 0.03 });
     add(F, 'brass', 'fan', { axis: [[x, y, z], [0, 1, 0]] });
@@ -144,7 +144,7 @@ export function makeModel() {
   // ---- the yoke: on each side a big hub on the axle, cheeks for the horn, an arm for the piston
   const [, ay, az] = AXLE;
   for (const [n, s] of SIDE) {
-    const O = hubAt(0, ay, az, s); b.turned([[0.3, 1.88], [0.62, 1.9, 1], [0.66, 1.94, 1], [0.66, 2.32], [0.6, 2.38], [0.42, 2.4]], 10, { at: O }); add('yoke', 'black', 'hub');
+    const O = hubAt(0, ay, az, s); b.turned([[0.3, 1.88], [0.62, 1.9, 1], [0.66, 1.94, 1], [0.66, 2.32], [0.6, 2.38], [0.42, 2.4]], 8, { at: O }); add('yoke', 'black', 'hub');
     // Two cheeks stand on the block, one before and one behind the root of the horn.
     for (const z of [az - 0.62, az + 0.62]) b.plate([[2.0, 3.3], [3.1, 3.3], [3.16, 4.1], ...Array.from({ length: 4 }, (_, i) => { const q = (i / 3) * PI; return [PIN[0] + cos(q) * 0.44, PIN[1] + sin(q) * 0.44]; }), [2.28, 4.0], [2.0, 3.75]].map(([x, y]) => [x * s, y]), z - 0.11, z + 0.11, { bevel: 0.045, band: 0.06 });
     b.block([[1.98, 2.62], [2.9, 2.62], [3.1, 2.86], [3.14, 3.42], [1.98, 3.42]].flatMap(([x, y]) => [[x * s, y, az - 0.5], [x * s, y, az + 0.5]]), { bevel: 0.06, band: 0.08 });
