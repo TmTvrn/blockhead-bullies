@@ -8,7 +8,7 @@ import * as T from 'three';
 import { at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key, hole } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { rubberSkin, sponge } from '../../kit/stuff.js';
+import { sponge } from '../../kit/stuff.js';
 import { Board, boots } from './feet.js';
 import { marks } from './marks.js';
 const { cos, sin, PI, abs } = Math;
@@ -30,7 +30,7 @@ export function makeModel() {
   [[-0.88, 0.88], [0.88, 0.88], [-0.88, -0.88], [0.88, -0.88]].forEach(([x, y], i) => parts.push(...screw('plate', { at: [x, y, 0], r: 0.085, spin: 0.5 + i * 1.9 })));
   const face = makeFace('saw', { node: 'plate', size: 2.06, x: 0, y: 0, z: 0 }); parts.push(...face.parts);
   // ---- four lids, each with its pips and its latch
-  const white = rubberSkin('#f4ecdb'); white.roughness = 0.34; white.clearcoat = 0.7; white.clearcoatRoughness = 0.25;
+  const white = new T.MeshPhysicalMaterial({ color: '#efe4cd', roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 });
   const flat = at(0, 0, 0, -PI / 2, 0, 0), outline = [[-LID + 0.08, -DEEP], [LID - 0.08, -DEEP], [LID, -DEEP + 0.08], [LID, DEEP - 0.08], [LID - 0.08, DEEP], [-LID + 0.08, DEEP], [-LID, DEEP - 0.08], [-LID, -DEEP + 0.08]];
   for (let k = 0; k < 4; k++) {
     const S = 'side' + k, a = (-PI / 2) * k; node(S, 'cube', [-sin(a) * E, cos(a) * E, 0], [0, 0, a]); const mine = PIPS.filter((p) => p[0] === k);
@@ -40,7 +40,7 @@ export function makeModel() {
     node('ram' + k, 'cube', [-sin(a) * E, cos(a) * E, 0], [0, 0, a]); for (const [, x, z] of mine) b.turned([[0.19, -1.5], [0.19, -0.36, 1], [0.15, -0.32, 1], [0, -0.32]], 12, { at: at(x, 0, z, 0, 0, 0) }); take('ram' + k, 'chrome', 'ram');
   }
   PIPS.forEach(([k, x, z], i) => {
-    node('pip' + i, 'side' + k, [x, 0.4, z]); const l = [[0.001, -CAP], [0.26, -CAP], [0.27, -0.42], [PR, -0.4], [PR, -0.09], [PR - 0.03, -0.03], [PR - 0.09, 0], [0.001, 0.005]], g = new T.LatheGeometry(l.map(([r, y]) => new T.Vector2(r, y)), 22); const flatten = g.toNonIndexed(); flatten.computeVertexNormals(); g.computeVertexNormals();
+    node('pip' + i, 'side' + k, [x, 0.4, z]); const l = [[0.001, -CAP], [0.26, -CAP], [0.27, -0.42], [PR, -0.4], [PR, -0.09], [PR - 0.03, -0.03], [PR - 0.09, 0], [0.001, 0.005]], g = new T.LatheGeometry(l.map(([r, y]) => new T.Vector2(r, y)), 22); g.computeVertexNormals();
     const mesh = new T.Mesh(g, white); mesh.castShadow = mesh.receiveShadow = true; parts.push({ node: 'pip' + i, mesh, name: 'pip' });
   });
   // ---- the back: axle, two rails, the fork, the key
