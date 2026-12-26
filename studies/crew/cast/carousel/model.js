@@ -11,7 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { calm } from './moves.js';
 const { PI, sin, cos } = Math;
-export const HIPS = [0, 1.25, 0], NECK = [0, 4.72, 0], ROOF = [0, 5.0, 0], RIM = 2.6, RING = 0.44, SHOULDER = [1.5, 3.35, 0], UPPER = 0.95, FORE = 0.98, HAND = 0.42, HIP = [0.72, 1.3, 0], ANKLE = 0.42, CUP = 0.98;
+export const HIPS = [0, 1.25, 0], NECK = [0, 4.72, 0], ROOF = [0, 5.0, 0], RIM = 2.86, RING = 0.44, SHOULDER = [1.5, 3.35, 0], UPPER = 0.95, FORE = 0.98, HAND = 0.42, HIP = [0.72, 1.3, 0], ANKLE = 0.42, CUP = 0.98;
 export const SPOT = [0, 1, 2, 3].map((k) => PI / 4 + (k * PI) / 2); // where the chains hang: on the diagonals, never before his face
 
 export function makeModel() {
@@ -33,7 +33,7 @@ export function makeModel() {
   // ---- collar: brass, with the lever that holds the whole party on his neck
   node('collar', 'body'); b.turned([[0.4, 4.6], [0.7, 4.6, 1], [0.76, 4.66, 1], [0.76, 4.86, 1], [0.7, 4.92, 1], [0.4, 4.92]], 24); b.block([[0.68, 4.66, -0.13], [0.68, 4.66, 0.13], [0.68, 4.86, -0.13], [0.68, 4.86, 0.13], [1.34, 4.56, -0.1], [1.34, 4.56, 0.1], [1.34, 4.74, -0.1], [1.34, 4.74, 0.1]], { bevel: 0.03 }); b.turned([[0, -0.24], [0.2, -0.16], [0.24, 0], [0.2, 0.16], [0, 0.24]], 12, { at: at(1.42, 4.65, 0) }); add('collar', 'brass', 'collar');
   // ---- roof: eight plain red plates, a thick blue rim, a steel floor under it, a brass cap nut
-  node('roof', 'collar'); const V8 = at(0, 0, 0, 0, PI / 8, 0); b.turned([[2.66, 5.36], [2.78, 5.4, 1], [0.36, 6.22, 1], [0, 6.24]], 8, { at: V8 }); add('roof', 'red', 'roof'); b.turned([[0, 4.98], [2.76, 4.98, 1], [2.94, 5.06, 1], [2.94, 5.36, 1], [2.86, 5.44, 1], [2.66, 5.44]], 8, { at: V8 }); add('roof', 'blue', 'rim'); b.turned([[0, 6.16], [0.34, 6.16, 1], [0.38, 6.22, 1], [0.38, 6.44, 1], [0.3, 6.52, 1], [0, 6.54]], 6); add('roof', 'brass', 'cap nut');
+  node('roof', 'collar'); const V8 = at(0, 0, 0, 0, PI / 8, 0); b.turned([[2.9, 5.36], [3.02, 5.4, 1], [0.36, 6.22, 1], [0, 6.24]], 8, { at: V8 }); add('roof', 'red', 'roof'); b.turned([[0, 4.98], [3.0, 4.98, 1], [3.18, 5.06, 1], [3.18, 5.36, 1], [3.1, 5.44, 1], [2.9, 5.44]], 8, { at: V8 }); add('roof', 'blue', 'rim'); b.turned([[0, 6.16], [0.34, 6.16, 1], [0.38, 6.22, 1], [0.38, 6.44, 1], [0.3, 6.52, 1], [0, 6.54]], 6); add('roof', 'brass', 'cap nut');
   SPOT.forEach((a, i) => {
     const X = RIM * sin(a), Z = RIM * cos(a); b.box(X, 4.96, Z, 0.4, 0.16, 0.4, { bevel: 0.03, at: undefined }); add('roof', 'steel', 'hook ' + i);
     for (let j = 0; j < 3; j++) { const n = 'c' + i + j, y = 4.94 - j * RING; W[n] = [X, y, Z]; node(n, j ? 'c' + i + (j - 1) : 'roof', 'chain'); const M = at(X, y - RING / 2, Z, 0, a + (j % 2 ? PI / 2 : 0), 0), t = 0.13; for (const s of [-1, 1]) { b.box(s * 0.13, 0, 0, t, RING + 0.12, t, { at: M, bevel: 0.03 }); b.box(0, s * (RING / 2 + 0.02), 0, 0.3, t, t, { at: M, bevel: 0.03 }); } add(n, 'steel', 'link'); }

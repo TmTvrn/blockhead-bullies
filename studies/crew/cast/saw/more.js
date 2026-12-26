@@ -1,0 +1,45 @@
+// What saw, bomb and walker need to survive, laid over the originals of studies/bullies-v2 without touching them. Used by all three.
+//   extend(me, makeOld, acts, { loose })   the original's acting; acts = { disarmed(t, p, state), surrender, helps }: each sets every joint it moves, from `p` alone. `loose` joints never glide in from what was before: they fly or lie.
+// While one of these plays, the original stands still underneath (his idle), all joints go back to where the model has them, then the act sets its own.
+// As soon as it is over the joints are the original's again, exactly: every old clip stays as it was.
+import * as T from 'three';
+import { ease } from '../../../../game/src/core/math.js';
+import { weld } from '../../kit/weld.js';
+export { hulls, lowest, track } from '../striker/feet.js';
+const { min, max, abs } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+export function extend(me, makeOld, acts, { fade = 0.16, loose = [] } = {}) {
+  weld(me); const J = me.joints, names = Object.keys(J), rest = names.map((n) => ({ j: J[n], p: J[n].position.clone(), q: J[n].quaternion.clone(), s: J[n].scale.clone() }));
+  const old = makeOld(me), home = () => { for (const { j, p, q, s } of rest) { j.position.copy(p); j.quaternion.copy(q); j.scale.copy(s); } };
+  let S = null, on = '', from = null, start = 0, was = -9, key = '';
+  const find = (s) => (s?.phase === 'act' && acts[s.extra?.act] ? s.extra.act : '');
+  function mine(s, passed) { home(); acts[on](s.time ?? 0, min(1, max(0, s.p ?? 0)), s, passed); const left = from ? 1 - ease(((s.time ?? 0) - start) / fade) : 0; if (left > 0) for (const [i, f] of from.entries()) { const j = rest[i].j; if (loose.includes(names[i])) continue; j.position.lerp(f.p, left); j.quaternion.slerp(f.q, left); j.scale.lerp(f.s, left); } }
+  // The original takes what it is handed as optional numbers: missing ones have its own defaults.
+  function pose(s = {}) {
+    const next = find(s), t = s.time ?? 0;
+    if (next !== key) { from = next && abs(t - was) < 0.12 && t >= was ? rest.map(({ j }) => ({ p: j.position.clone(), q: j.quaternion.clone(), s: j.scale.clone() })) : null; start = t; if (key && !next) { home(); acts.leave?.(); } key = next; } else if (t < was) from = null;
+    was = t; on = next; S = s; if (!on) return old.pose(s);
+    old.pose({ ...s, phase: 'idle', p: 0, move: 0, mode: '', yaw: 0, extra: {} }); mine(s, 0);
+  }
+  function tick(dt, camera) { old.tick(dt, camera); if (on) { mine(S, dt); acts.tick?.(dt, on, S); } }
+  return { ...old, pose, tick };
+}
+// ---- matrices in his own space (rig units, soles on y = 0)
+const M = new T.Matrix4(), M2 = new T.Matrix4(), s1 = V(), ONE = V(1, 1, 1);
+export function matrixOf(me, joint, out = new T.Matrix4()) { out.identity(); for (let o = joint; o && o !== me.root; o = o.parent) { o.updateMatrix(); out.premultiply(o.matrix); } return out; }
+// Lets a joint stand at a place of his own space, wherever its parents are.
+export function place(me, joint, at, turn) { matrixOf(me, joint.parent, M).invert().multiply(M2.compose(at, turn, ONE)).decompose(joint.position, joint.quaternion, s1); }
+export const euler = (x, y = 0, z = 0, o = 'YXZ') => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, o));
+// One number through stations [when, value, how]: soft unless told `lin`, `in` or `out`.
+const HOW = { lin: (u) => u, in: (u) => u * u, out: (u) => 1 - (1 - u) ** 2 };
+export function way(t, list) { let [ta, a] = list[0]; for (const [b, v, how] of list) { if (t <= b) return b > ta ? a + (v - a) * (HOW[how] ?? ease)((t - ta) / (b - ta)) : v; a = v; ta = b; } return a; }
+// The little ones: a body, a cap, two eyes, on a board that hangs on two flat straps. 38 triangles, one mesh for all. The straps' pin is the origin, the board hangs `long` below.
+export function hanging(count, long) {
+  const pos = [], nor = [], col = [], idx = [], C = new T.Color();
+  const quad = (p, hex) => { const a = V(...p[0]), n = V(...p[1]).sub(a).cross(V(...p[2]).sub(a)).normalize(), i = pos.length / 3; C.set(hex); for (const q of p) { pos.push(...q); nor.push(n.x, n.y, n.z); col.push(C.r, C.g, C.b); } idx.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  const box = ([x0, x1], [y0, y1], [z0, z1], hex, skip = '') => { const f = { f: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], b: [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], r: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], l: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], t: [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], d: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]] }; for (const n in f) if (!skip.includes(n)) quad(f[n], hex); };
+  const y = -long; box([-0.3, 0.3], [y, y + 0.6], [-0.24, 0.26], '#f2ae12', 'd'); box([-0.34, 0.34], [y + 0.6, y + 0.74], [-0.28, 0.4], '#1b46b8', 'b');
+  quad([[-0.5, y, 0.34], [0.5, y, 0.34], [0.5, y, -0.3], [-0.5, y, -0.3]], '#b9b4ae'); quad([[-0.5, y - 0.1, 0.34], [0.5, y - 0.1, 0.34], [0.5, y, 0.34], [-0.5, y, 0.34]], '#b9b4ae'); quad([[-0.09, y + 0.13, 0.265], [0.09, y + 0.13, 0.265], [0.05, y + 0.2, 0.265], [-0.05, y + 0.2, 0.265]], '#0b0a0c');
+  for (const s of [-1, 1]) { const x = s * 0.13; quad([[x - 0.06, y + 0.29, 0.265], [x + 0.06, y + 0.29, 0.265], [x + 0.06, y + 0.5, 0.265], [x - 0.06, y + 0.5, 0.265]], '#0b0a0c'); quad([[x - 0.1, y - 0.36, 0.42], [x + 0.1, y - 0.36, 0.42], [x + 0.08, y + 0.02, 0.35], [x - 0.08, y + 0.02, 0.35]], '#1b46b8'); quad([[s * 0.44 - 0.045, y, -0.02], [s * 0.44 + 0.045, y, -0.02], [s * 0.06 + 0.045, 0, -0.02], [s * 0.06 - 0.045, 0, -0.02]], '#c79a4c'); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const m = new T.InstancedMesh(g, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.25, side: T.DoubleSide }), count); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.visible = false; return m;
+}

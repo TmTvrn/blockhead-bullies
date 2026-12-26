@@ -6,6 +6,7 @@ import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
+import { weld } from '../../kit/weld.js';
 import { clock } from '../../kit/stuff.js';
 import { spring, run, where, toss, Floor } from './moves.js';
 import { BODY, LINK, LEGS, HIPX, HIPY, FOOTX, ANKLE } from './model.js';
@@ -18,12 +19,13 @@ export const REEL = {
   'Walk': [['idle', 2.8, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 1.9]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.6]], 'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]],
   'Disarmed': act('disarmed', 5.4), 'Surrender': act('surrender', 4.6), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.2]],
 };
-const SPEED = 1.2 / SCALE, STRIDE = 1.7, PAIR = [0, 1, 1, 0];
+const BIG = 1.15, SPEED = 1.2 / SCALE / BIG, STRIDE = 1.7, PAIR = [0, 1, 1, 0];
 // Tail shapes: per block how far it turns to his left (+) and how far it lifts.
 const HOOK = [[0, 0, 0, 0, 0], [0.12, 0.42, 0.55, 0.62, 0.7]], LAZY = [[0.3, 0.3, 0.2, 0.1, 0], [-0.75, 0.42, 0.33, 0.2, 0.5]], BITE = [[1.48, 0.87, 0.79, 0.35, 0.42], [-0.02, -0.02, -0.02, -0.02, 0.0]], STRAIGHT = [[0, 0, 0, 0, 0], [-0.42, 0.06, 0.08, 0.1, 0.1]], WHIP = [[0.35, 0.3, 0.3, 0.3, 0.3], [-0.2, 0, 0.05, 0.05, 0.05]], DROOP = [[0.2, 0.25, 0.3, 0.3, 0.3], [-0.95, 0.35, 0.35, 0.2, 0.05]];
 
 export function makeActing(me) {
-  const J = me.joints, floorOf = new Floor(me), live = (me.live = { dizzy: 0, smoke: 0 }), F0 = { mood: 'smug', look: 0, up: 0, brow: 0, glow: 0, k: 1 };
+  weld(me); me.joints.size.scale.setScalar(BIG);
+  const J = me.joints, floorOf = new Floor({ ...me, root: me.joints.size }), live = (me.live = { dizzy: 0, smoke: 0 }), F0 = { mood: 'smug', look: 0, up: 0, brow: 0, glow: 0, k: 1 };
   const fresh = () => { const o = { ax: 0, ay: 0, az: 0, turn: 0, x: 0, y: -0.02, z: 0, rx: 0, ry: 0, rz: 0, up: 0.05, lo: 0.0, lr: 0, shake: 0, dizzy: 0, smoke: 0, lost: 0, goneL: -1, goneR: -1, helps: 0, u: 0, die: 0 }; for (let i = 0; i < 5; i++) { o['ty' + i] = HOOK[0][i]; o['tx' + i] = HOOK[1][i]; } for (let i = 0; i < 8; i++) o['f' + i] = 0; for (let i = 0; i < 4; i++) { o['fx' + i] = 0; o['fy' + i] = 0; o['fz' + i] = 0; o['fw' + i] = 0.12; } return o; };
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, way = 0, winks = 0;
   const G = { rx: spring(16, 0.15, 0.1, 0.1), rz: spring(16, 0.15, 0.1, 0.1), y: spring(20, 0.18, 0.1, 0.16), up: spring(24, 0.12, 0.05, 0.25), lo: spring(24, 0.14, 0.05, 0.2), key: spring(20, 0.1, 0, 0.6), ty: [0, 1, 2, 3, 4].map((i) => spring(19 - i * 2.2, 0.13, 0.16, 0.5)), tx: [0, 1, 2, 3, 4].map((i) => spring(19 - i * 2.2, 0.13, 0.10, 0.4)) };
@@ -137,15 +139,15 @@ export function makeActing(me) {
     live.dizzy = P.dizzy; live.smoke = P.smoke;
   }
   const A = new T.Matrix4(), a0 = V(), LIE = [[V(3.0, 0.1, 3.6), Q(0, 0.4, 1.57)], [V(-3.0, 0.1, 3.9), Q(0, -0.5, -1.57)]], AX = [V(0.3, 0.2, -1).normalize(), V(0.3, -0.2, 1).normalize()];
-  function drop(n, s, i) { if (s <= 0) return; where(me.root, J[n], a0, q); const k = toss(v, a0, LIE[i][0], 0.6, 1.5, s); q1.setFromAxisAngle(AX[i], (1 - k) * TAU); floorOf.place(n, v, q.slerp(LIE[i][1], k).premultiply(q1), flying); }
+  function drop(n, s, i) { if (s <= 0) return; where(J.size, J[n], a0, q); const k = toss(v, a0, LIE[i][0], 0.6, 1.5, s); q1.setFromAxisAngle(AX[i], (1 - k) * TAU); floorOf.place(n, v, q.slerp(LIE[i][1], k).premultiply(q1), flying); }
   // A cart on its way over him: up the tail, hop, along his head, hop, down the deck, down the ramp.
-  const on = (n, x, y, z) => { J[n].updateWorldMatrix(true, false); return V(x, y, z).applyMatrix4(A.copy(me.root.matrixWorld).invert().multiply(J[n].matrixWorld)); }, WAY = [[0, 0], [0.07, 1], [0.40, 2], [0.455, 3], [0.60, 4], [0.68, 5], [0.79, 6], [0.90, 7], [1, 8]];
+  const on = (n, x, y, z) => { J[n].updateWorldMatrix(true, false); return V(x, y, z).applyMatrix4(A.copy(J.size.matrixWorld).invert().multiply(J[n].matrixWorld)); }, WAY = [[0, 0], [0.07, 1], [0.40, 2], [0.455, 3], [0.60, 4], [0.68, 5], [0.79, 6], [0.90, 7], [1, 8]];
   function ride(c, p) {
     const pts = [V(0, 0, -7.9), on('tail4', 0, 0.2, -LINK), on('tail0', 0, 0.56, -0.9), on('body', 0, 2.4, -0.8), on('body', 0, 2.4, 0.55), on('upper', 0, 0.2, 0.35), on('upper', 0, 0.2, 2.15), on('lower', 0, 0.26, 3.0), V(0, 0, 5.9)]; let i = 0; while (i < 7 && p > WAY[i + 1][0]) i++; const k = clamp01((p - WAY[i][0]) / (WAY[i + 1][0] - WAY[i][0])), jump = i === 2 || i === 4; v.lerpVectors(pts[i], pts[i + 1], k); if (jump) v.y += (i === 2 ? 0.8 : 0.35) * hop(k); if (i === 1) v.y = on_tail(v.z) ?? v.y; c.position.copy(v); u.subVectors(pts[i + 1], pts[i]).normalize(); const pitch = jump ? 0 : -asin(u.y); c.rotation.set(jump ? 0.25 * sin(k * TAU) : pitch, 0, 0); c.scale.setScalar(max(0.001, ease(p / 0.03) * (1 - ease((p - 0.97) / 0.03))));
   }
   const on_tail = (z) => { for (let i = 0; i < 5; i++) { const a = on('tail' + i, 0, 0.56 - 0.065 * i, 0), b = on('tail' + i, 0, 0.5 - 0.065 * i, -LINK); if (z <= a.z && z >= b.z) return mix(a.y, b.y, (z - a.z) / (b.z - a.z)); } return null; };
   const bv = V(), bq = new T.Quaternion(), p0 = PIECES.map(() => [V(), new T.Quaternion()]);
-  function burst(s) { PIECES.forEach(([n], i) => where(me.root, J[n], ...p0[i])); PIECES.forEach(([n, , turn, tall], i) => { const [at, tq] = p0[i], k = toss(bv, at, HOMES[i], 0.6 + (i % 4) * 0.1, tall, s); bq.setFromAxisAngle(w.set(sin(i * 2.4), 0.3, cos(i * 2.4)).normalize(), (1 - k) * TAU * (i > 2 ? 1 : 0)); floorOf.place(n, bv, tq.slerp(Q(...turn), k).premultiply(bq), flying); }); }
+  function burst(s) { PIECES.forEach(([n], i) => where(J.size, J[n], ...p0[i])); PIECES.forEach(([n, , turn, tall], i) => { const [at, tq] = p0[i], k = toss(bv, at, HOMES[i], 0.6 + (i % 4) * 0.1, tall, s); bq.setFromAxisAngle(w.set(sin(i * 2.4), 0.3, cos(i * 2.4)).normalize(), (1 - k) * TAU * (i > 2 ? 1 : 0)); floorOf.place(n, bv, tq.slerp(Q(...turn), k).premultiply(bq), flying); }); }
 
   const KEEP = new Set(['t', 'calm', 'lost', 'goneL', 'goneR', 'helps', 'die', 'u']);
   function pose(s) {
@@ -159,7 +161,7 @@ export function makeActing(me) {
   const cues = {}, cue = (n, c) => { const r = c && !cues[n]; cues[n] = c; return r; }, was = V(), vel = V(), acc = V(), top = V(), rootWas = V(), turned = new T.Quaternion(); let seen = 0, stood = [1, 1, 1, 1];
   function tick(dt, camera) {
     if (dt > 0) {
-      dt = min(dt, 0.1); const size = me.root.scale.x || 1, k = P.calm, fx = me.fx; v.copy(me.root.position).divideScalar(size); if (seen) { const dx = v.x - rootWas.x, dz = v.z - rootWas.z, go = hypot(dx, dz); if (go > 1e-4 && go < 2) way += dx * sin(me.root.rotation.y) + dz * cos(me.root.rotation.y); else way += SPEED * (S.move ?? 0) * dt; } rootWas.copy(v);
+      dt = min(dt, 0.1); const size = (me.root.scale.x || 1) * BIG, k = P.calm, fx = me.fx; v.copy(me.root.position).divideScalar(size); if (seen) { const dx = v.x - rootWas.x, dz = v.z - rootWas.z, go = hypot(dx, dz); if (go > 1e-4 && go < 2) way += dx * sin(me.root.rotation.y) + dz * cos(me.root.rotation.y); else way += SPEED * (S.move ?? 0) * dt; } rootWas.copy(v);
       J.body.updateWorldMatrix(true, false); top.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size); J.body.getWorldQuaternion(turned).invert(); acc.set(0, 0, 0); if (seen && top.distanceTo(was) < 40 * dt + 0.3) { acc.copy(top).sub(was).divideScalar(dt); v.copy(acc); acc.sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 120); if (seen < 2) acc.set(0, 0, 0); vel.copy(v); seen = 2; } else { vel.set(0, 0, 0); seen = 1; } was.copy(top); const a = acc.applyQuaternion(turned).multiplyScalar(k), held = P.k === 'recover' && P.F.up < -0.3 ? 0.3 : 1;
       run(G.rx, dt, P.rx, -a.z * 0.03); run(G.rz, dt, P.rz, a.x * 0.03); run(G.y, dt, P.y); run(G.up, dt, P.up, a.y * -0.04); run(G.lo, dt, P.lo, a.y * 0.03); run(G.key, dt, 0, a.z * 0.2); for (let i = 0; i < 5; i++) { run(G.ty[i], dt, P['ty' + i], a.x * 0.05 * held); run(G.tx[i], dt, P['tx' + i], (a.z * 0.03 - a.y * 0.05) * held); if (held < 1) G.ty[i].x *= 0.9; }
       // Sounds you can see.

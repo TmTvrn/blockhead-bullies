@@ -15,12 +15,12 @@ export const BODY = [0, 1.6, 0], UPPER = [0, 1.55, 1.52], LOWER = [0, 0.88, 0.95
 export const TEETH = [[1.12, 1.55, 0], [1.12, 2.3, 0], [1.12, 3.05, 0], [0.45, 3.72, 1], [-0.45, 3.72, 1], [-1.12, 3.05, 0], [-1.12, 2.3, 0], [-1.12, 1.55, 0]], TOP = 1.14;
 
 export function makeModel() {
-  const W = { all: [0, 0, 0], ground: [0, 0, 0], body: BODY, upper: UPPER, lower: LOWER }, nodes = [], parts = [], b = new Board();
+  const W = { size: [0, 0, 0], all: [0, 0, 0], ground: [0, 0, 0], body: BODY, upper: UPPER, lower: LOWER }, nodes = [], parts = [], b = new Board();
   const node = (name, parent, shade = name) => { const w = W[name], p = W[parent] ?? [0, 0, 0]; nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade }); };
   const add = (name, kind, label, o = {}) => { const p = b.take(name, kind, label, o); p.geometry.translate(...W[name].map((v) => -v)); parts.push(p); return p; };
   const own = (name, mesh, label) => { mesh.name = label; mesh.castShadow = mesh.receiveShadow = true; parts.push({ node: name, mesh, name: label }); return mesh; };
   const local = (name, p) => p.map((v, i) => v - W[name][i]), hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) })), up = [[0, 0, 0], [0, 1, 0]];
-  node('ground'); node('all'); node('body', 'all');
+  node('size'); node('ground', 'size'); node('all', 'size'); node('body', 'all');
   const slab = (y0, y1, l) => l.flatMap(([x, z]) => [[x, y0, z], [-x, y0, z], [x, y1, z], [-x, y1, z]]), oct = (y, w, z0, z1, c) => [[w, z0 + c], [w - c, z0], [w, z1 - c], [w - c, z1]].flatMap(([x, z]) => [[x, y, z], [-x, y, z]]);
 
   // ---- the cube

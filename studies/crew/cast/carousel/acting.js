@@ -6,6 +6,7 @@ import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
+import { weld } from '../../kit/weld.js';
 import { clock } from '../../kit/stuff.js';
 import { spring, run, reach, where, toss, Floor } from './moves.js';
 import { HIPS, HIP, ANKLE, ROOF, RIM, RING, SPOT, UPPER, FORE, HAND, CUP } from './model.js';
@@ -28,6 +29,7 @@ const LEN = 3 * RING + 0.6, lift = (w) => { let a = 0; const q = (w * w) / 22.8;
 const HOST = [2.75, 3.0, 1.25, 0.6, -0.8, -0.5], WELCOME = [3.4, 4.0, 0.8, 0.4, -1, -0.3], SINK = [2.15, 1.6, 0.5, 0.8, 0.1, -0.8], BELLY = [1.0, 1.5, 1.75, 1, -0.2, 0], RIMUP = [2.55, 4.75, 0.7, 1, -0.4, -0.2], MOUTH = [0.62, 2.05, 1.95, 1, -0.4, 0.1], HOLD = [0.98, 2.4, 2.1, 1, -0.6, 0], OUT = [3.5, 3.2, 0.1, 0, -0.6, -1], CHEEK = [1.85, 2.9, 1.1, 1, -0.6, -0.3], HIGHF = [2.6, 4.4, 1.0, 0.6, -0.8, 0], WAIST = [1.2, 2.3, 2.2, 1, -0.3, 0.2], BACK = [2.6, 2.2, -1.1, 1, 0.2, -0.4];
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, floorOf = new Floor(me), live = (me.live = { dizzy: 0, smoke: 0 }), F0 = { mood: 'smug', look: 0, up: 0, brow: 0, glow: 0, k: 1 }, ARM = ['x', 'y', 'z', 'ox', 'oy', 'oz'];
   const fresh = () => { const o = { ax: 0, ay: 0, az: 0, turn: 0, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, cx: TILT, cz: 0, cy: 0, spin: 0, w: 0, slack: 0, shake: 0, dizzy: 0, smoke: 0, lost: 0, gone: 0, hold: 0, bx: 0, by: 0, bz: 0, helps: 0, u: 0, die: 0, away: 0, sit: 0, s: 0, fy0: 0, fy1: 0, fz0: 0, fz1: 0, fx0: 0, fx1: 0, fp0: 0, fp1: 0 }; for (const i of [0, 1]) ARM.forEach((n, j) => { o[n + i] = HOST[j]; }); return o; };
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, way = 0, winks = 0;
@@ -81,7 +83,7 @@ export function makeActing(me) {
 
   // Second trick: he asks you to dance. Three turns across the floor with the buckets flying. He stops; his hat does not, and every bucket comes by to say good evening.
   function ask(t, s, F, calm) { const bow = span(s, 0.02, 0.5, 0.18), up = ease((s - 0.5) / 0.25); P.rx = 0.38 * bow; P.cx = TILT + 0.1 * bow; put(1, OUT, bow); put(0, BELLY, bow); P.spin = 0; put(0, WAIST, up); put(1, HIGHF, up); P.turn = 0.5 * up; P.y -= 0.12 * up; P.shake = 0.3 * up; F.mood = s < 0.5 ? 'wink' : 'manic'; }
-  const FAR = 2.7;
+  const FAR = 2.5;
   function dance(t, p, F, calm) { const u = ease(p / 0.96), k = ease(p / 0.15), q = u * 3; put(0, WAIST); put(1, HIGHF); P.az = FAR * u; P.ax = 0.9 * sin(u * TAU) * calm; P.turn = 0.5 + (-3 * TAU - 0.5) * u; P.spin = -u * 1.5 * PI; P.w = 4.6 * k; P.cx = mix(TILT, 0, k); for (const i of [0, 1]) { P['fy' + i] = 0.34 * max(0, (i ? 1 : -1) * sin(q * TAU)); P['fp' + i] = 0.2 * k; } P.y = 0.12 * abs(sin(q * PI)) - 0.08; P.rz = 0.14 * k * calm * (1 - ease((p - 0.85) / 0.15)); F.mood = p < 0.5 ? 'haha' : 'manic'; F.look = -0.5; }
   function bonk(t, s, F, calm) {
     const at = [0.34, 0.74, 1.18, 1.68], hs = (s - 2.3) / 0.8, home = ease(hs), wh = clamp01(s / 1.9); P.az = FAR * (1 - home); P.turn = 0; P.spin = -1.5 * PI - TAU * (1 - (1 - wh) ** 1.7) * 1.0; P.w = 4.6 * (1 - ease(s / 0.35)) + 1.6 * (1 - ease((s - 1.4) / 0.6)); P.cx = mix(0, 0.12, ease(s / 0.3)) * (1 - ease((s - 1.9) / 0.4)) + TILT * ease((s - 1.9) / 0.4); both(WELCOME, 1 - ease((s - 0.3) / 0.1)); both(SINK, ease((s - 0.3) / 0.1) * (1 - ease((s - 2.0) / 0.3))); let hit = 0, side = 0; at.forEach((a, i) => { const h = beat(s, a, a + 0.04, a + 0.07, a + 0.34); hit += h; side += h * (i % 2 ? 1 : 1); }); P.rx = -0.2 * hit; P.ry = 0.35 * side; P.z = -0.12 * hit; P.y = -0.05 * hit; const catch_ = span(s, 1.95, 2.35, 0.12); both(RIMUP, catch_);
@@ -89,7 +91,7 @@ export function makeActing(me) {
   }
 
   // The lever is gone. The roof lifts off, floats down and stands beside him on its own four buckets: a party without him. He takes one bucket and offers it to everybody.
-  const FAIR = V(-5.0, 0, 1.0), SAT = 0.66;
+  const FAIR = V(-4.6, 0, 1.0), SAT = 0.66;
   function disarmed(t, p, F, calm) {
     const s = p * 5.6; P.lost = 1; P.gone = s - 0.2; P.w = 0; P.spin = 0; const wave = span(s, 0.45, 1.15, 0.16), pat = span(s, 1.5, 2.15, 0.16), take = ease((s - 2.35) / 0.22), got = ease((s - 2.55) / 0.35), o1 = span(s, 3.1, 3.65, 0.16), o2 = span(s, 3.75, 4.3, 0.16), sad = ease((s - 4.5) / 0.5); both(OUT, 0.8 * (1 - ease((s - 0.4) / 0.2)) * ease(s / 0.1)); put(0, [2.6, 4.7, 0.5, 1, -0.4, 0], wave); put(1, CHEEK, wave); both([0.7, 5.0, 0.1, 1, 0.3, -0.2], pat); for (const i of [0, 1]) move(i, 0, 0.16 * abs(sin(s * 13 + i * 1.6)) * pat);
     P.hold = got; both(HOLD, take); P.by = -0.35 * got; const z = 0.35 * max(o1, o2); P.ry = 0.5 * o1 - 0.5 * o2 - 0.35 * wave; P.bz = z; for (const i of [0, 1]) move(i, 0, -0.35 * got, z); P.rx = 0.12 * max(o1, o2) + 0.14 * sad; P.y -= 0.08 * sad; P.by -= 0.3 * sad; for (const i of [0, 1]) move(i, 0, -0.3 * sad); P.rz = 0.05 * sin(s * 5) * max(o1, o2);

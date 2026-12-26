@@ -55,6 +55,18 @@ Every bully plays: main attack · second attack or trick · Walk (or roll, crawl
 - His laugh, fear and knock-out come from his mechanism. No two of the crew share a gag.
 - Springs on everything loose, planted feet, treads and wheels turn exactly as far as he moves. When `move` is 1 and he stands in place on the bench, take his own walking speed.
 
+## Motion rules (from the first motion review, `reviews/motion.md`)
+Stills do not show these. Film every clip with `film.cjs` and step through it before you report.
+- **A hold is right, a freeze is not.** In Surrender and other holds he shivers in short bouts (9 to 11 per second, 1 to 1.5 degrees, the hiding part .04 s later), holds his breath between them, and loose parts rattle along.
+- **Hold the joke.** The picture that explains the gag (full reach, "oh no", stuck) stays .16 to .3 s before the next thing starts.
+- **Cause before result.** Flash, then smoke, lava or ball within .05 s; the lid opens before anything comes out; nothing passes through a closed wall.
+- **Every shot and landing kicks the whole body**, like the walker's rockets: back in .04 s, home in .15 s, a foot that gives way.
+- **One line of force.** A fall grows out of the push; he never stands upright again in between.
+- **Give the surprise a tell**, about .3 s in which something trembles or he goes quiet.
+- **His own body does the work.** In attacks and in Helps, hands or head visibly move the thing, with an effort and a result. No still life, nothing that flies into place by itself.
+- **No gag twice in the same shape or length.** Short, then deep.
+- **Clips end finished:** nobody mid-gesture, and after Knocked out every piece lies on the floor. Look one second past the end.
+
 ## Budget
 25k triangles (giants 40k), under 45 draws. Baking one sheet per bully is done by `rig.js`. At most three meshes with glass or liquid.
 
