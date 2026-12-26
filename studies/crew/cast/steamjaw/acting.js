@@ -336,7 +336,7 @@ export function makeActing(me) {
     // Brick and jaw. They never shut further than shut.
     let up = -P.gape * (1 - P.share) + P.nod + G.nod.x, lo = P.gape * P.share + G.low.x; if (on && lo - up < 0) { const c = (up - lo) / 2; up -= c; lo += c; } if (!on) lo = 0;
     body.rotation.set(P.rx + G.rx.x + 0.016 * wob * sin(t * 97), P.ry + 0.014 * wob * sin(t * 71), P.rz + G.rz.x + 0.02 * wob * sin(t * 83)); q.setFromEuler(body.rotation);
-    const swell = max(0, P.press - 0.35); puff = (k) => 1 + 0.06 * (1 - exp(-k / 0.05)); J.upper.scale.set(puff(0.04 * swell + 0.06 * P.fat), puff(0.05 * P.fat), puff(0.02 * swell + 0.06 * P.fat)); // cast metal: never more than 6 percent
+    const swell = max(0, P.press - 0.35); const puff = (k) => 1 + 0.06 * (1 - exp(-k / 0.05)); J.upper.scale.set(puff(0.04 * swell + 0.06 * P.fat), puff(0.05 * P.fat), puff(0.02 * swell + 0.06 * P.fat)); // cast metal: never more than 6 percent
     J.lower.position.set(hinge.x + P.cx * 0.35, hinge.y - P.cy, hinge.z);
     const jig = 0.006 * wob * sin(t * 91), lowest = (pts, j) => { let l = 0; for (const p of pts) l = min(l, v.copy(p).applyQuaternion(j.quaternion).add(j.position).applyQuaternion(q).y); return l; }, jawAt = (a) => { J.lower.rotation.set(a, P.cx * 0.25, P.cr); return lowest(PTS.lower, J.lower); };
     J.upper.rotation.set(up + jig, 0, 0);

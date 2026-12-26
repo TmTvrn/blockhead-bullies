@@ -1,5 +1,11 @@
 // What happened to him: he keeps bending down to look for a marble, and he meets everything on his left side with the tube first.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+// How bare each edge is worn, by part: steel balls run through the gutter and hammer the collar all day, the hand turns the crank. Over 1 broad bare metal, .9 a chipped line, .8 nearly whole. The rest: `keep` in model.js.
+const RUB = {
+  gutter: 1.08, 'spout and inlet': 1.1, collar: 1.02, lid: 1.0, 'lid plate': 1.06, hopper: (x, y) => (y > 0.8 ? 1.04 : 0.88), frame: 0.9, 'foot and clamp': 0.98, flight: 1.0, 'tread frame': 0.92, palm: 1.0, finger: 1.0, thumb: 1.0, 'face plate': 0.88,
+  forearm: 0.88, 'upper arm': 0.84, 'crank grip': 0.92, 'gear case': 0.88, 'shaft bearing': 0.88, 'gutter brackets': 0.84, 'service plate': 0.84, 'latch block': 0.94, shank: 0.88, sleeve: 0.88, 'hip block': 0.84,
+};
+export const rub = (part, at, i) => { const f = RUB[part.name]; return typeof f === 'function' ? f(at.getX(i), at.getY(i), at.getZ(i)) : f; };
 const KEPT = new Set(['belly pan', 'service plate', 'gutter brackets', 'gutter', 'collar', 'hip block', 'sleeve', 'shank', 'upper arm', 'forearm', 'spout and inlet', 'wheel', 'mount', 'ball rest', 'rivet', 'bolt', 'latch pin', 'latch block', 'finger', 'thumb', 'flight', 'crank grip', 'foot bore', 'holes', 'lid plate', 'frame', 'face plate', 'tie rods', 'spring', 'shoulder boss', 'crank boss', 'trunnion boss', 'gear case', 'shaft bearing']);
 export function marks(nodes, parts, { local }) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c)), Z = 1.61;

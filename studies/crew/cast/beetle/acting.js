@@ -112,7 +112,7 @@ export function makeActing(me) {
   }
   // On two feet, over the edge of falling: k 0..1. They hop under him to catch the weight.
   function teeter(k, now, up = 1) {
-    P.rz = 1.02 * k; P.x = -0.9 * k; P.y = mix(0.3 * up, 1.25, k); foot(0, 0.2 * up * (1 - k), 0.9 * up * (1 - k), 0.5 * up, -0.4 * up); for (const i of [1, 3]) foot(i, -1.1 * k, 0.55 * hop(k), 0); hang(0, k, 0.4, 0.9 + 0.2 * sin(now * 19), 0.4, -0.5); hang(2, k, 0.3, 0.8 + 0.2 * sin(now * 19 + 2), -0.3, 0.5);
+    P.rz = 1.02 * k; P.x = -0.42 * k; P.y = mix(0.3 * up, 1.25, k); foot(0, 0.2 * up * (1 - k), 0.9 * up * (1 - k), 0.5 * up, -0.4 * up); for (const i of [1, 3]) foot(i, -1.58 * k, 0.55 * hop(k), 0); hang(0, k, 0.4, 0.9 + 0.2 * sin(now * 19), 0.4, -0.5); hang(2, k, 0.3, 0.8 + 0.2 * sin(now * 19 + 2), -0.3, 0.5);
   }
 
   // His own swing takes him over. On his round back; the wing cases try to help; the last pop does.
@@ -123,7 +123,7 @@ export function makeActing(me) {
     if (t < 3.14) {
       const l = max(0, t - land), r = exp(-l * 1.15), w1 = l * 5.6, grow = down(t, 2.3, 3.0), c = (0.3 * down(t, 1.34, 1.45) + 0.7 * down(t, 1.42, 1.74)) * (1 - fall(t, 1.98, 2.09)), at0 = 1 - down(t, 0.42, 0.6), g = sin((t - 2.3) * 8.2) * grow * (t > 2.3 ? 1 : 0);
       if (at0 > 0) teeter(1, now); P.over = 1 - at0; P.rz = mix(1.18, PI, roll ** 1.4) + (t > land ? (0.42 * r * sin(w1) * (1 - grow) * (1 - 0.75 * c) + 0.46 * g) * calm : 0); P.rx = t > land ? (0.2 * r * sin(w1 * 0.73 + 0.6) * (1 - grow) - 0.08) * calm : 0; P.ry = 0.35 * l * 0.35 * (1 - grow) * calm;
-      P.x = mix(-0.9, 0, ease(roll)) - R * 0.8 * (P.rz - PI) * (t > land ? 1 : 0); P.y = 1.25 * at0; P.up = 1.3 * hop(roll) * 0.6 + (t > land ? 0.35 * max(0, sin(min(PI, l * 13))) : 0);
+      P.x = mix(-0.42, 0, ease(roll)) - R * 0.8 * (P.rz - PI) * (t > land ? 1 : 0); P.y = 1.25 * at0; P.up = 1.3 * hop(roll) * 0.6 + (t > land ? 0.35 * max(0, sin(min(PI, l * 13))) : 0);
       P.k = mix(0.5, 2.3, down(t, 0.42, 0.66)) + 0.12 * sin(now * 7) * (l > 0 ? r : 0); horns(0.3 + 0.12 * sin(now * 5.2)); P.qL = mix(P.qL, 0.4, at0); P.qR = mix(P.qR, 0.1, at0);
       paddle(down(t, 0.42, 0.6), now, mix(17, 24, grow), 1 - 0.5 * beat(t, 1.42, 1.5, 2.0, 2.2)); P.hood = 0.12;
       // One great push: the cases open below him and lift him like a jack, slowly; at the top he hangs trembling while the fans blow at the floor. Nothing. He lets go and drops.
