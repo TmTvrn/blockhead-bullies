@@ -5,8 +5,9 @@
 // It can NOT: hide or show single me.meshes, swap a part's material, bend a part between two joints, or follow joints that are taken out of me.root.
 //   Meshes of his own (parts with `mesh`: face, glass, slime) are left alone. Under node (check.mjs, tests) nothing is welded: there the single meshes are measured.
 import * as T from 'three';
+import { broken } from './broken.js';
 export function weld(me) {
-  me.unweld = me.reweld = () => {}; if (globalThis.process?.versions?.node) return [];
+  broken(me); me.unweld = me.reweld = () => {}; if (globalThis.process?.versions?.node) return [];
   const own = new Set([...(me.own ?? []), ...(me.parts ?? []).filter((p) => p.mesh).map((p) => p.mesh)]), groups = new Map(), names = Object.keys(me.joints), bones = names.map((n) => me.joints[n]), made = [], single = [];
   for (const m of me.meshes) { if (own.has(m)) continue; if (!groups.has(m.material)) groups.set(m.material, []); groups.get(m.material).push(m); }
   const skeleton = new T.Skeleton(bones, bones.map(() => new T.Matrix4())), gone = new Set(), update = skeleton.update;

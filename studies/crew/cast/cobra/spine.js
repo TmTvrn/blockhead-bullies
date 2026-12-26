@@ -16,7 +16,9 @@ const MAX = 260, X = Array.from({ length: MAX }, V), L = new Float32Array(MAX); 
 const start = () => { n = 0; }, put = (x, y, z) => { X[n].set(x, y, z); L[n] = n ? L[n - 1] + X[n].distanceTo(X[n - 1]) : 0; n++; };
 const read = (s, out) => { let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (L[m] <= s) a = m; else b = m; } const k = (s - L[a]) / max(1e-6, L[b] - L[a]); return out.lerpVectors(X[a], X[b], k); };
 const B = Array.from({ length: 6 }, V), C4 = Array.from({ length: 4 }, V), W = V(), W2 = V(), W3 = V(), up = V(), tan = V(), goal = V(), aim = V();
-function quint(u, o) { const q = 1 - u, c = [q ** 5, 5 * q ** 4 * u, 10 * q ** 3 * u * u, 10 * q * q * u ** 3, 5 * q * u ** 4, u ** 5]; o.set(0, 0, 0); for (let i = 0; i < 6; i++) o.addScaledVector(B[i], c[i]); return o; }
+// The six shares at u, worked out once: the searches ask for the same few places again and again.
+const SHARE = new Map(), share = (u) => { let c = SHARE.get(u); if (!c) { const q = 1 - u; c = Float64Array.of(q ** 5, 5 * q ** 4 * u, 10 * q ** 3 * u * u, 10 * q * q * u ** 3, 5 * q * u ** 4, u ** 5); SHARE.set(u, c); } return c; };
+function quint(u, o) { const c = share(u); let x = 0, y = 0, z = 0; for (let i = 0; i < 6; i++) { const b = B[i], k = c[i]; x += b.x * k; y += b.y * k; z += b.z * k; } return o.set(x, y, z); }
 function cubic(u, o) { const q = 1 - u; return o.set(0, 0, 0).addScaledVector(C4[0], q * q * q).addScaledVector(C4[1], 3 * q * q * u).addScaledVector(C4[2], 3 * q * u * u).addScaledVector(C4[3], u * u * u); }
 const long = (f, k) => { let l = 0; f(0, W2); for (let i = 1; i <= k; i++) { f(i / k, W3); l += W3.distanceTo(W2); W2.copy(W3); } return l; };
 // The neck: from the head down, back, out over his chest, and flat into what lies on the floor. `bow` = how deep the S is.

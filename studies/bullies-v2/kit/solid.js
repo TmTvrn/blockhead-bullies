@@ -11,7 +11,7 @@ import { Toy, at, circle, cog } from '../../valley/shapes.js';
 export { at, circle, cog };
 const GRAY = { color: new T.Color(1, 1, 1), metal: 0, rough: 0, glow: 0 };
 export class Board extends Toy {
-  put(p, n, o, edge) { return super.put(p, n, { ...o, paint: GRAY }, edge); }
+  put(p, n, o, edge) { return super.put(p, n, o?.paint === GRAY ? o : { ...o, paint: GRAY }, edge); }
   block(p, o = {}) { return super.block(p, { ...o, paint: GRAY }); }
   box(x, y, z, w, h, d, o = {}) { return super.box(x, y, z, w, h, d, { ...o, paint: GRAY }); }
   plate(l, a, b, o = {}, holes) { return super.plate(l, a, b, { ...o, paint: GRAY }, holes); }

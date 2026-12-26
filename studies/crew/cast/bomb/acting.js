@@ -1,5 +1,6 @@
 // The bomb's old moves are the original's (studies/bullies-v2/bomb/acting.js), untouched. Here is what happens when somebody takes the fuse instead of setting it off.
 import * as T from 'three';
+import { broken } from '../../kit/broken.js';
 import { ease } from '../../../../game/src/core/math.js';
 import { makeActing as original } from '../../../bullies-v2/bomb/acting.js';
 import { REEL as OLD } from '../../../bullies-v2/reel.js';
@@ -15,6 +16,7 @@ export const REEL = { ...OLD.bomb, 'Disarmed': act('disarmed', T_OFF), 'Surrende
 const STAR = V(3.9, 0, 2.7), FUSE = V(-3.5, 0, 2.9), UP = V(0, 1, 0), FUSES = [0, 1, 2, 3, 4].map((i) => 'fuse' + i);
 
 export function makeActing(me) {
+  broken(me);
   const J = me.joints, L = me.lights, hull = hulls(J), sides = [-1, 1], N = ['R', 'L'], v = V(), w = V(), a = V(), q = Q(), q1 = Q(), q2 = Q(), M = new T.Matrix4(), M2 = new T.Matrix4(), ONE = V(1, 1, 1), hip = V();
   const pulse = (s, at, up, down) => (s < at ? 0 : s < at + up ? ease((s - at) / up) : 1 - ease((s - at - up) / down));
   // How deep the ball with its plates and lid would hang below its middle, turned like this.

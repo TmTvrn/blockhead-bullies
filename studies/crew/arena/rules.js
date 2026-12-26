@@ -8,7 +8,7 @@
 export const RULES = {
   saw: { 'Charge!': { dash: 15.5, len: 12, from: 7, near: 3.2 } },
   walker: { 'Stomp and rockets!': { from: 6.5, near: 3.5, shots: 'sparks' } },
-  slinger: { core: 4, 'Fire!': { marks: [[3.98, 0.82, 2.41, 0.75]], from: 2.6 }, 'It sticks': { from: 2.6 } },
+  slinger: { core: 5, 'Fire!': { marks: [[3.98, 0.82, 2.41, 0.75]], from: 2.6 }, 'It sticks': { from: 2.6 } },
 };
 export const HERO = { tall: 1.45, wide: 0.5 };
 // How many blows a tool takes here. On his own floor he is the whole evening: two or three rounds, not one lucky pair of fists.

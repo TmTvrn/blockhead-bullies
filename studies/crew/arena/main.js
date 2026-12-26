@@ -11,6 +11,7 @@ import { makeSparks } from '../../hero-v2/sparks.js';
 import { dress, rough, PLAIN } from '../../bullies-v2/rig.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
 import { makeMarks } from '../../bullies-v2/marks.js';
+import { TEARS } from '../kit/fight.js';
 import { makeArena } from './sim.js';
 import { makeBody } from './body.js';
 import { makeBot } from './bot.js';
@@ -32,7 +33,7 @@ async function start() {
   const air = (m) => m.transparent && (!m.isMeshPhysicalMaterial || m.polygonOffset || m.blending === T.AdditiveBlending);
   function fewer(parts) { const sets = new Map(), out = []; for (const p of parts) { const k = `${p.node}|${p.kind}`; if (p.mesh || !p.geometry.index) out.push(p); else sets.has(k) ? sets.get(k).push(p) : sets.set(k, [p]); } for (const l of sets.values()) { for (const p of l) for (const k in p.geometry.attributes) if (k !== 'position' && k !== 'normal') p.geometry.deleteAttribute(k); const g = l.length > 1 && mergeGeometries(l.map((p) => p.geometry)); if (g) out.push({ ...l[0], geometry: g }); else out.push(...l); } return out; }
   function make(id, painted, big) {
-    const c = cast.get(id), m = c.mod.makeModel(), rig = painted ? dress(renderer, id, m.nodes, m.parts, { size: big, rays: still ? 16 : 48, anisotropy: weak ? 4 : 8, scars: m.marks ?? [] }) : rough(id, m.nodes, fewer(m.parts)), me = Object.assign({}, m, rig);
+    const c = cast.get(id), m = c.mod.makeModel(), rig = painted ? dress(renderer, id, m.nodes, m.parts, { size: big, rays: still ? 16 : 48, anisotropy: weak ? 4 : 8, scars: m.marks ?? [], tears: TEARS }) : rough(id, m.nodes, fewer(m.parts)), me = Object.assign({}, m, rig);
     if (painted) for (const o of rig.own) if (o.material.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true; const b = makeBody(id, c.mod, me, c.facts, { fx, into: scene, floor: 0, land: (_, x, y, z, v) => v > 1.5 && fx.emit('puff', { at: [x, y + 0.05, z], dir: [0, 1, 0], kind: 'dust', n: 3, r: 0.2, speed: 1 }) }); b.painted = painted; if (painted) me.paint.shared.uFine.value = LEVELS[level].fine; return b;
   }
   function free(b) {
@@ -62,7 +63,7 @@ async function start() {
   on('hurt', () => { flash = 1; hero.surge(0.7); }); on('crate', (e) => { F.break(e.x, max(0.2, e.y - 0.3), e.z, e.yaw ?? 0); fx.emit('puff', { ...P(e), dir: [0, 1, 0], kind: 'dust', n: 6, r: 0.4, speed: 2 }); });
   on('hit', (e) => e.foe && fx.emit('clink', { ...P(e), dir: [-sin(e.yaw ?? 0), 0.2, -cos(e.yaw ?? 0)], r: e.part === 'mount' ? 0.75 : 0.6 })); on('clink', (e) => fx.emit('clink', { ...P(e), dir: [-sin(e.yaw ?? 0), 0.4, -cos(e.yaw ?? 0)], r: 0.4 })); on('boom', (e) => fx.emit('blast', { ...P(e), r: e.kind === 'rocket' ? 0.9 : 1.6 }));
   on('stun', () => say('Caught!', 0.9)); on('loose', () => tip('It sits loose. Hands, now!', 2.4)); on('toolOff', (e) => e.left && say('One less!', 1.2)); on('surrender', () => { say('He gives up.', 2.2); }); on('up', () => { document.body.classList.add('over'); tip('Up again. He is still waiting for you.', 3); });
-  on('helps', (e) => { if (A.foes.every((f) => f.dead || f.ghost)) { helped[e.foe.id] = 1; try { localStorage.setItem('arena', JSON.stringify(helped)); } catch { /* private window */ } for (const b of $('strip').children) b.classList.toggle('done', !!helped[b.dataset.id]); tip(e.foe.body.CARD.helps, 9); } });
+  on('helps', (e) => { for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, r = e.foe.r + 0.5; fx.emit('puff', { at: [e.x + sin(a) * r, 0.4 + (i % 3) * 0.6, e.z + cos(a) * r], dir: [sin(a), 0.6, cos(a)], kind: 'dust', n: 5, r: 0.5, speed: 1.6 }); } if (A.foes.every((f) => f.dead || f.ghost)) { helped[e.foe.id] = 1; try { localStorage.setItem('arena', JSON.stringify(helped)); } catch { /* private window */ } for (const b of $('strip').children) b.classList.toggle('done', !!helped[b.dataset.id]); tip(e.foe.body.CARD.helps, 9); } });
   on('ko', (e) => { fx.emit('blast', { at: [e.x, e.h * 0.55, e.z], r: 1.1, colors: ['red', 'yellow', 'blue'] }); say('In pieces.', 1.8); }); on('over', () => document.body.classList.add('over'));
   let shuts = 0; on('shut', () => { if (++shuts % 6 === 3) tip('He is shut now. Let him strike first, then he stands open.', 4); });
   // ---- what flies, and the small ring that says what his fist would find

@@ -113,6 +113,7 @@ export class Tread {
   at(d, out = [0, 0]) { const { S, L } = this; d = ((d % this.long) + this.long) % this.long; let lo = 0, hi = 720; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (L[m] <= d) lo = m; else hi = m; } const a = S[lo], b = S[(lo + 1) % 720], k = (d - L[lo]) / Math.max(1e-6, L[lo + 1] - L[lo]); out[0] = a[0] + (b[0] - a[0]) * k; out[1] = a[1] + (b[1] - a[1]) * k; return out; }
   // `distance` he has gone forward (+z), in rig units: the lower run stands still on the floor.
   roll(distance) {
+    if (distance === this.far) return; this.far = distance;
     const M = this.mesh.instanceMatrix.array, a = (this.A ??= [0, 0]), b = (this.B ??= [0, 0]);
     for (let i = 0, w = 0; i < this.n; i++, w += 16) {
       const d = i * this.step + distance; this.at(d - this.step * 0.4, a); this.at(d + this.step * 0.4, b); const z = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(z, y) || 1, c = z / l, s = y / l;

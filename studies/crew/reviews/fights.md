@@ -2,7 +2,7 @@
 
 `node studies/crew/fights.cjs <name>` plays it in one page with kit/fight.js and kit/burst.js: every mount is hit until its tool flies, he looks tough, attacks with what is left, surrender, reset, he helps, reset, blows on the face until he bursts, reset. Then every mesh and joint must be as before, and the picture too. The strips go to `studies/crew/dist/fights-<name>.jpg` (not in git, the command makes them again).
 
-**50 work, 3 are broken. 1 hard to reach by the rule for reach.**
+**50 work, 3 are broken. All can be reached by the rule for reach (boxer just so).**
 
 ## Broken
 
@@ -18,7 +18,7 @@ The rule (PLAN.md): a fist from the front, the corners or the sides, y .8 to 5, 
 
 | Bully | Mount | Height y | In all % | Longest opening after the attack | What to do |
 |---|---|---|---|---|---|
-| boxer | 1, `wheel` | 2 to 7.9 | 23 | 1.25 s | let him hang low a little longer after the punches: his opening lacks a quarter of a second |
+| boxer | 1, `wheel` | 2 to 7.9 | 23 | 1.50 s | solved: he hangs low longer after the punches, and passes exactly |
 
 These pass only through the opening after the attack: clawpod (`nut`, 2.25 s), walker (`rackL`, 3.75 s), walker (`rackR`, 3.50 s). Do not shorten their recover.
 
@@ -30,7 +30,7 @@ These pass only through the opening after the attack: clawpod (`nut`, 2.25 s), w
 |---|---|---|---|---|---|
 | beetle | works | 100 / 94, 100 / 99 | 2.2 s, 3.0 s | 1.50 s | one yoke carries both horns and falls at the second mount; better `tool: 'hornL'` / `'hornR'` (tried) |
 | bomb | works | 100 / 50 | 0.0 s | - |  |
-| boxer | works, **hard to reach** | 0 / 23 | 1.2 s | - |  |
+| boxer | works | 0 / 23 | 1.2 s | - |  |
 | bridge | works | 100 / 100, 100 / 100 | 2.8 s, 2.8 s | gasp |  |
 | bubbler | works | 100 / 82, 100 / 99 | 3.8 s, 5.5 s | 1.50 s | the red hood lid flies, ring and dome stay; better `mounts[0].tool: 'nozzle'` (tried) |
 | carousel | works | 100 / 100 | 5.5 s | - | the whole roof comes down, as meant |
@@ -42,7 +42,7 @@ These pass only through the opening after the attack: clawpod (`nut`, 2.25 s), w
 | die | works | 100 / 95, 100 / 98, 100 / 85 | 2.2 s, 3.8 s, 1.2 s | gasp, 1.50 s |  |
 | digger | works | 100 / 88 | 3.2 s | - | mount is under the floor for part of his clips |
 | domino | works | 100 / 100 | 4.2 s | - |  |
-| dredger | works | 100 / 100, 58 / 41 | 2.2 s, 0.2 s | 1.50 s | if the hook is hit first, the pail would hang without it: `tool: ['hook', 'pail']` for the hook (not tried) |
+| dredger | works | 100 / 100, 58 / 41 | 2.2 s, 0.2 s | 1.50 s | solved: whoever hits the hook first gets both, hook and pail fall together and he surrenders |
 | drum | **broken** | 100 / 99, 100 / 97 | 2.2 s, 2.2 s | 1.50 s |  |
 | foldfrost | works | 100 / 89 | 2.0 s | - |  |
 | geyser | works | 100 / 100, 100 / 100, 100 / 100 | 2.8 s, 2.8 s, 2.8 s | 1.50 s, 1.50 s |  |

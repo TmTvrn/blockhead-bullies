@@ -39,7 +39,7 @@ export function makeBout({ scene, camera, fx, calm, size, wide, change }) {
     const on = is('mount') || is('burst'); fx.emit('clink', { at: point.toArray(), dir: [-dir.x, -dir.y, -dir.z], r: on ? 0.75 : is('crack') ? 0.62 : 0.45 }); shake = on ? 1 : 0.6; if (mode === 'fight') words('');
     if (miss && (given || miss.why === 'cancelled')) return miss.why;
     // The dent stays where the fist was. On his face plate it is two blows wide, with scratches running out.
-    const skin = hits.find((h) => h.object.userData.toy !== undefined && h.point.distanceTo(point) < 0.35); if (skin && b.me.damage && !is('burst')) { const own = skin.object.worldToLocal(skin.point.clone()), t = skin.object.userData.toy, k = is('crack'); fight.dent(b.me.damage, t, own, k ? { r: 0.3 + 0.25 * k.share, dent: 1, scrape: 1, chip: 1 } : { r: 0.26 }); if (k) fight.dent(b.me.damage, t, own, { r: 0.4 + 0.3 * k.share, dent: 0.2, scrape: 1, chip: 0.5, along: { x: 0.8, y: 0.6 - k.level * 0.3, z: 0 } }); }
+    const skin = hits.find((h) => h.object.userData.toy !== undefined && h.point.distanceTo(point) < 0.35); if (skin && b.me.damage && !is('burst')) { const own = skin.object.worldToLocal(skin.point.clone()), t = skin.object.userData.toy; fight.scar(b.me.damage, t, own, is('crack')); }
     const off = is('toolOff'); if (off) { b.me.root.getWorldPosition(v); fight.where(off.mount, c); room(1, 1.3); lies = 0; burst.toolOff(off.tool, { dir: [c.x < v.x - 0.05 ? -1 : 1, 0, -0.1] /* to his side: in front it would hide him */ }); }
     if (is('burst')) { over(); return 'burst'; }
     // He takes the blow first, then he answers: shocked by what is gone, or he gives up.
