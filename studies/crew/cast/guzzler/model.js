@@ -74,10 +74,10 @@ export function makeModel() {
   const D = both(LOW), DA = [-6, -25, -44, -63, -82].reverse(); for (const [i, l, r] of [[0, FREE, SEAM], [1, SEAM, SEAM], [2, SEAM, SEAM], [3, SEAM, SEAM], [4, SEAM, FREE]]) barrel(b, D, DA, i, 0.13, { left: l, right: r }); add('jawD', 'red', 'jaw');
 
   // ---- the hatch: one thick red lip above; a steel rim below with three blunt blocks, inside him while he keeps his mouth shut. Both hang on
-  // the yellow latches at the corners of his mouth. They come off; the mouth stays.
+  // the brass latches at the corners of his mouth. They come off; the mouth stays.
   b.plate(band(UP, 0.17, 0.12, 1.12), -0.38, 0.32, { at: FLAT(0), bevel: 0.065, band: 0.09 }); add('ringU', 'red', 'lip');
   b.plate(band(LOW, 0.1, 0.16, 0.95), -0.36, -0.02, { at: FLAT(0), bevel: 0.05, band: 0.07 }); for (const u of [-0.46, 0, 0.46]) { const [x, z, a] = lip(LOW, u, -0.05); b.box(0, 0.12, 0, 0.62, 0.42, 0.24, { at: at(x, 0, z, 0, a, 0), bevel: 0.05 }); } add('ringD', 'steel', 'rim');
-  for (const s of [-1, 1]) { b.box(s * 2.53, 0.0, 1.02, 0.24, 0.6, 0.5, { bevel: 0.05 }); add('ringU', 'yellow', 'latch'); parts.push(...screw('ringU', { at: [s * 2.65, 0, 1.02], out: [s, 0, 0], r: 0.15, n: 14, spin: s })); }
+  for (const s of [-1, 1]) { b.box(s * 2.53, 0.0, 1.02, 0.24, 0.6, 0.5, { bevel: 0.05 }); add('ringU', 'brass', 'latch'); parts.push(...screw('ringU', { at: [s * 2.65, 0, 1.02], out: [s, 0, 0], r: 0.15, n: 14, spin: s })); }
 
   // ---- inside: black iron, and a whirlpool where his throat should be
   onBoard(b, lining(within(both(UP), 0.17), UA)); b.turned([[0.62, A0[1] - 0.12], [0.62, A0[1] + 0.02, 1], [0.54, A0[1] + 0.1, 1], [0.3, A0[1] + 0.1], [0.24, A0[1] + 0.02]], 8, { at: at(0, 0, A0[2], 0, 0, 0) }); add('jawU', 'black', 'palate'); onBoard(b, lining(within(both(LOW), 0.15), DA)); add('jawD', 'black', 'gum'); onBoard(b, lining(within(H, 0.17), ANG)); add('den', 'black', 'cavity');

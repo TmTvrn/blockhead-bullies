@@ -10,7 +10,7 @@ import { V, mix, spring, run, reach, stand, flight, slide, inAll, putInAll, piec
 const { floor, hypot, PI: pi } = Math, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
 const STEP = 0.86, SPEED = 2.3, BELLY = 0.42, UP = V(0, 1, 0), SOLE = 0.015;
 
-export const CARD = { name: 'Guzzler', line: 'A bottomless glutton who would swallow the room, and once swallowed his own lamp.', weapon: 'Lures you with his lamp, sucks everything into his maw, then burps it all back out', tool: 'Prop his maw open with the big bolt; knock the yellow latches at the corners of his mouth and both rims of his hatch fall off', helps: 'His lamp lights the dark way and the little ones ride in his clean, empty maw', size: [1.75, 3.2, 12.5] };
+export const CARD = { name: 'Guzzler', line: 'A bottomless glutton who would swallow the room, and once swallowed his own lamp.', weapon: 'Lures you with his lamp, sucks everything into his maw, then burps it all back out', tool: 'Prop his maw open with the big bolt; knock the brass latches at the corners of his mouth and both rims of his hatch fall off', helps: 'His lamp lights the dark way and the little ones ride in his clean, empty maw', size: [1.75, 3.2, 12.5] };
 const ACT = (what, s, o) => [['act', s, { extra: { act: what }, ...o }]];
 export const REEL = {
   'Gulp!': [['notice', 0.6], ['wind', 3.8], ['strike', 0.95], ['recover', 2.2]],

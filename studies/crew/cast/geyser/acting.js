@@ -6,11 +6,11 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { ANKLE, AXLE, BED, CRANK, FEET, FLOOR, LINK, PIN, PIVOT, ROD, SOCKET, TAIL, WHEEL } from './model.js';
-import { V, mix, spring, run, flight, slide, inAll, putInAll, pieces } from '../guzzler/tools.js';
+import { V, mix, spring, run, flight, slide, inAll, putInAll, pieces } from './tools.js';
 const { floor, hypot, atan2, sqrt, round } = Math, TAU = 2 * PI, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
 const GAIT = 0.5, SPEED = 1.9, UP = PI / 2, DOWN = -PI / 2, SUNK = 0.72, OFF = 2.75; // OFF: when the wheel leaves him in 'disarmed'
 
-export const CARD = { name: 'Geyser', line: 'A hot-tempered old beam engine who nods at everything until he boils over.', weapon: 'Pumps himself up, holds his breath, then blasts steam along the floor and shoots into the air', tool: 'Knock the yellow relief valve off his side so he leaks and sinks; then the hub bolts, and his flywheel rolls away', helps: 'His rocking beam is a see-saw for the little ones, with a soft toot at the top', size: [1.15, 3.2, 13] };
+export const CARD = { name: 'Geyser', line: 'A hot-tempered old beam engine who nods at everything until he boils over.', weapon: 'Pumps himself up, holds his breath, then blasts steam along the floor and shoots into the air', tool: 'Knock the brass relief valve off his side so he leaks and sinks; then the hub bolts, and his flywheel rolls away', helps: 'His rocking beam is a see-saw for the little ones, with a soft toot at the top', size: [1.15, 3.2, 13] };
 const ACT = (what, s) => [['act', s, { extra: { act: what } }]];
 export const REEL = {
   'Boil over': [['notice', 0.6], ['wind', 3.4], ['strike', 1.0], ['recover', 2.8]],
@@ -151,8 +151,8 @@ export function makeActing(me) {
     for (let i = 0; i < 4; i++) {
       const [fx, fz] = FEET[i], foot = J['foot' + i], leg = J['leg' + i]; sock.set(fx, SOCKET - BED, fz).applyMatrix4(base.matrix); foot.position.set(fx + P['x' + i], P['y' + i], fz + P['z' + i]);
       v.set(0, -1, 0).applyQuaternion(base.quaternion); hung.copy(sock).addScaledVector(v, len + P['h' + i]); w.copy(hung).addScaledVector(v, ANKLE); foot.position.lerp(w, P.hang); foot.quaternion.identity().slerp(base.quaternion, P.hang); foot.quaternion.multiply(rot0.setFromAxisAngle(axis.set(1, 0, 0), P['a' + i]));
-      if (P['a' + i]) { const a = P['a' + i]; foot.position.y += max(0, a < 0 ? -0.48 * sin(a) * (1 - P.hang) : 0.72 * sin(a) * (1 - P.hang)); }
-      ank.copy(Y).applyQuaternion(foot.quaternion).multiplyScalar(ANKLE).add(foot.position); u.subVectors(ank, sock); let l = u.length(); const far = 0.6; if (l > far) { u.multiplyScalar(far / l); foot.position.add(v.copy(sock).add(u).sub(ank)); ank.copy(sock).add(u); } if (P.hang > 0) { let lo = 0; for (const [x, z] of [[0.52, 0.74], [-0.52, 0.74], [0.52, -0.48], [-0.52, -0.48]]) lo = min(lo, v.set(x, 0.01, z).applyQuaternion(foot.quaternion).y + foot.position.y); foot.position.y -= lo; ank.y -= lo; }
+      if (P['a' + i]) { const a = P['a' + i]; foot.position.y += max(0, a < 0 ? -0.63 * sin(a) * (1 - P.hang) : 0.96 * sin(a) * (1 - P.hang)); }
+      ank.copy(Y).applyQuaternion(foot.quaternion).multiplyScalar(ANKLE).add(foot.position); u.subVectors(ank, sock); let l = u.length(); const far = 0.6; if (l > far) { u.multiplyScalar(far / l); foot.position.add(v.copy(sock).add(u).sub(ank)); ank.copy(sock).add(u); } if (P.hang > 0) { let lo = 0; for (const [x, z] of [[0.68, 0.97], [-0.68, 0.97], [0.68, -0.63], [-0.68, -0.63]]) lo = min(lo, v.set(x, 0.01, z).applyQuaternion(foot.quaternion).y + foot.position.y); foot.position.y -= lo; ank.y -= lo; }
       w.copy(Y).applyQuaternion(foot.quaternion).multiplyScalar(-0.35).add(ank).sub(sock).normalize().negate(); leg.quaternion.copy(base.quaternion).invert().multiply(rot0.setFromUnitVectors(Y, w));
     }
     // What has come off.

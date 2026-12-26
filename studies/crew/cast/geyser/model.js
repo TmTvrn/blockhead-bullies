@@ -9,7 +9,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, glass, rubber, sponge, tire } from '../../kit/stuff.js';
-import { V } from '../guzzler/tools.js';
+import { V } from './tools.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, max } = Math;
 export const BED = 1.3, PIVOT = [0, 5.0, -0.3], HEAD = [0, 5.0, 1.62], TAIL = [0, 4.95, -2.0], AXLE = [0, 2.02, -2.15], CRANK = 0.58, ROD = 2.93, PIN = [0, 4.55, 1.2], LINK = 1.05, FLOOR = 1.72, WHEEL = 1.8,
@@ -88,12 +88,12 @@ export function makeModel() {
 
   // ---- the relief valve on his left side: what you hit
   { const M = X([1.46, 1.36, 0.05]); b.turned([[0.2, 0], [0.44, 0, 1], [0.44, 0.1, 1], [0.3, 0.16, 1], [0.26, 0.4], [0.34, 0.44, 1], [0.34, 0.56, 1], [0.12, 0.6], [0.1, 0.76]], 20, { at: M }); add('valve', 'brass', 'valve', { axis: [[0, 1.36, 0.05], [1, 0, 0]] });
-    b.plate(circle(0.46, 16), 0, 0.1, { at: new T.Matrix4().makeRotationY(PI / 2).premultiply(new T.Matrix4().setPosition(2.16, 1.36, 0.05)), bevel: 0.03 }, [0, 1, 2, 3].map((i) => circle(0.12, 8, cos(i * PI / 2 + 0.78) * 0.26, sin(i * PI / 2 + 0.78) * 0.26))); add('valve', 'yellow', 'hand wheel'); parts.push(...bolt('valve', { at: local('valve', [2.26, 1.36, 0.05]), out: [1, 0, 0], r: 0.12, gap: false })); }
+    b.plate(circle(0.46, 16), 0, 0.1, { at: new T.Matrix4().makeRotationY(PI / 2).premultiply(new T.Matrix4().setPosition(2.16, 1.36, 0.05)), bevel: 0.03 }, [0, 1, 2, 3].map((i) => circle(0.12, 8, cos(i * PI / 2 + 0.78) * 0.26, sin(i * PI / 2 + 0.78) * 0.26))); add('valve', 'blue', 'hand wheel'); parts.push(...bolt('valve', { at: local('valve', [2.26, 1.36, 0.05]), out: [1, 0, 0], r: 0.12, gap: false })); }
   b.turned([[0.23, 0.02], [0, 0.02]], 14, { at: X([1.5, 1.36, 0.05]) }); add('base', 'black', 'hole');
 
   // ---- feet
   FEET.forEach(([x, z], i) => {
-    const F = 'foot' + i, O = { at: at(x, 0, z) }, o = (w, back, tip, y, nose = 0.8) => [[-w, y, back], [w, y, back], [w, y, tip - 0.3], [w * nose, y, tip], [-w * nose, y, tip], [-w, y, tip - 0.3]];
+    const F = 'foot' + i, O = { at: at(x, 0, z) }, o = (w, back, tip, y, nose = 0.8) => shoe(w * 1.3, back * 1.3, tip * 1.3, y, nose), shoe = (w, back, tip, y, nose) => [[-w, y, back], [w, y, back], [w, y, tip - 0.39], [w * nose, y, tip], [-w * nose, y, tip], [-w, y, tip - 0.39]];
     b.block([...o(0.52, -0.48, 0.74, 0.01), ...o(0.52, -0.48, 0.74, 0.1)], { ...O, bevel: 0.02 }); add(F, 'black', 'sole');
     b.block([...o(0.5, -0.46, 0.72, 0.1), ...o(0.48, -0.45, 0.69, 0.34), ...o(0.34, -0.36, 0.3, 0.62, 0.86)], { ...O, bevel: 0.05, band: 0.08 }); add(F, 'blue', 'boot');
     b.turned([[0.26, 0.6], [0.26, 0.7, 1], [0.2, 0.73, 1], [0.14, 0.73]], 16, O); add(F, 'brass', 'cuff', { axis: [[x, 0, z], [0, 1, 0]] });

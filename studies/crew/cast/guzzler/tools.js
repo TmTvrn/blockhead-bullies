@@ -1,4 +1,4 @@
-// What guzzler and geyser share: armour plates with a chamfer per edge, webbed fins, springs, a two-bone reach, lights in the seams.
+// Helpers: armour plates with a chamfer per edge, webbed fins, springs, a two-bone reach, lights in the seams.
 import * as T from 'three';
 import { Board } from '../../../bullies-v2/kit/solid.js';
 const { sin, cos, abs, max, min, sqrt, PI } = Math;

@@ -14,7 +14,7 @@ import { splash, run, join, block } from './slime.js';
 import { marks } from './marks.js';
 const { PI, cos, sin } = Math, both = [-1, 1];
 export const MID = 3.85, HALF = [1.95, 1.5, 1.55], HIPS = [[-1.15, -1.56, 0.72], [1.15, -1.56, 0.72], [0, -1.56, -0.95]], THIGH = 1.3, SHIN = 1.3, ANKLE = 0.68, FEET = [[-1.75, 1.1], [1.75, 1.1], [0, -1.95]];
-export const SLEW = 1.5, PIVOT = [0, 0.56, 0.34], JIB = 3.0, WHEEL = 0.36, WIRE = 0.09, DRUM = [0, 0.6, -0.66], LUFF = 0.2, SIDE = 1.15, RAM = [0, 0.12, 0.98], LUG = [0, -0.3, 1.5]; // in the turntable; LUG on the boom; SIDE: where the boom rests
+export const SLEW = 1.5, PIVOT = [0, 0.56, 0.34], JIB = 3.0, WHEEL = 0.36, WIRE = 0.09, DRUM = [0, 0.6, -0.66], LUFF = 0.2, SIDE = 1.15, RAM = [0, 0.12, 0.98], LUG = [0, -0.5, 1.5]; // in the turntable; LUG on the boom; SIDE: where the boom rests
 export const HANG = 0.9, EYE = 1.36, DEEP = 1.16, TUB = 1.2; // end of the rope to the eye of the pail, from there to its hinge, to its bottom; its radius
 const X = at(0, 0, 0, 0, PI / 2, 0), side = (b, l, x0, x1, o = {}, holes = []) => b.plate(l.map(([z, y]) => [-z, y]), x0, x1, { bevel: 0.045, ...o, at: X }, holes.map((h) => h.map(([z, y]) => [-z, y])));
 const across = (b, l, y, z, n = 20, x = 0) => b.turned(l, n, { at: at(x, y, z, 0, 0, -PI / 2) }), mirror = (l) => l.flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]);
@@ -43,13 +43,13 @@ export function makeModel() {
   node('jib', 'slew', PIVOT, 'jib', [-LUFF, 0, 0]);
   across(b, [[0.12, -0.52], [0.4, -0.52, 1], [0.44, -0.48, 1], [0.44, 0.48, 1], [0.4, 0.52, 1], [0.12, 0.52]], 0, 0, 20); take('jib', 'blue', 'boom hub');
   b.block(mirror([[0.42, 0.36, 0.1], [0.42, -0.36, 0.1], [0.42, 0.38, 0.75], [0.42, -0.42, 0.75], [0.42, -0.42, 1.6], [0.33, 0.27, JIB - 0.42], [0.33, -0.25, JIB - 0.42]]), { bevel: 0.055 }); take('jib', 'red', 'boom', { covered: (x, y, z) => z < 0.25 });
-  for (const s of both) side(b, [[JIB - 0.85, 0.33], [JIB - 0.3, 0.33], ...arc(JIB, 0, 0.29, 1.1, -1.1, 7), [JIB - 0.3, -0.31], [JIB - 0.85, -0.31]], s > 0 ? 0.18 : -0.38, s > 0 ? 0.38 : -0.18, { bevel: 0.04 }); b.box(0, 0.01, JIB - 0.68, 0.5, 0.62, 0.34, { bevel: 0.03 }); for (const s of both) side(b, [[LUG[2] - 0.24, -0.3], [LUG[2] + 0.24, -0.3], ...arc(LUG[2], LUG[1] - 0.2, 0.17, 0, -PI, 6)], s > 0 ? 0.13 : -0.25, s > 0 ? 0.25 : -0.13, { bevel: 0.03 }); take('jib', 'blue', 'boom head');
-  parts.push(...pin('jib', { from: [-0.38, 0, JIB], to: [0.38, 0, JIB], r: 0.09, caps: 0.18, kind: 'brass', n: 14 }), ...pin('jib', { from: [-0.25, LUG[1] - 0.2, LUG[2]], to: [0.25, LUG[1] - 0.2, LUG[2]], r: 0.06, caps: 0.1, kind: 'brass', n: 10 }));
+  for (const s of both) side(b, [[JIB - 0.85, 0.33], [JIB - 0.3, 0.33], ...arc(JIB, 0, 0.29, 1.1, -1.1, 7), [JIB - 0.3, -0.31], [JIB - 0.85, -0.31]], s > 0 ? 0.18 : -0.38, s > 0 ? 0.38 : -0.18, { bevel: 0.04 }); b.box(0, 0.01, JIB - 0.68, 0.5, 0.62, 0.34, { bevel: 0.03 }); for (const s of both) side(b, [[LUG[2] - 0.24, -0.3], [LUG[2] + 0.24, -0.3], ...arc(LUG[2], LUG[1], 0.17, 0, -PI, 6)], s > 0 ? 0.13 : -0.25, s > 0 ? 0.25 : -0.13, { bevel: 0.03 }); take('jib', 'blue', 'boom head');
+  parts.push(...pin('jib', { from: [-0.38, 0, JIB], to: [0.38, 0, JIB], r: 0.09, caps: 0.18, kind: 'brass', n: 14 }), ...pin('jib', { from: [-0.25, LUG[1], LUG[2]], to: [0.25, LUG[1], LUG[2]], r: 0.06, caps: 0.1, kind: 'brass', n: 10 }));
   for (const s of both) parts.push(...many([[0.16, JIB - 0.7], [-0.14, JIB - 0.7]], ([y, z]) => rivet('jib', { at: [s * 0.38, y, z], out: [s, 0, 0], r: 0.06, n: 7, gap: false })));
   node('pulley', 'jib', [0, 0, JIB]); across(b, [[0.07, -0.15], [WHEEL + 0.12, -0.15, 1], [WHEEL + 0.12, -0.1, 1], [WHEEL - 0.01, -0.05], [WHEEL - 0.01, 0.05], [WHEEL + 0.12, 0.1, 1], [WHEEL + 0.12, 0.15, 1], [0.07, 0.15]], 0, 0, 20); take('pulley', 'steel', 'pulley', { axis: [[0, 0, 0], [1, 0, 0]] });
   // The ram under it: a cylinder on the turntable, a rod on the boom. Both lie along their own z.
   node('ram', 'slew', RAM); b.turned([[0.0001, -0.1], [0.15, -0.07], [0.19, 0.05, 1], [0.19, 0.52, 1], [0.15, 0.56, 1], [0.1, 0.56]], 14, { at: at(0, 0, 0, PI / 2, 0, 0) }); take('ram', 'black', 'cylinder');
-  node('rod', 'jib', [0, LUG[1] - 0.2, LUG[2]]); b.turned([[0.095, 0], [0.095, 0.5], [0, 0.5]], 10, { at: at(0, 0, 0, PI / 2, 0, 0) }); across(b, [[0.14, -0.12, 1], [0.14, 0.12, 1], [0, 0.12]], 0, 0, 12); take('rod', 'chrome', 'rod');
+  node('rod', 'jib', [0, LUG[1], LUG[2]]); b.turned([[0.095, 0], [0.095, 0.85], [0, 0.85]], 10, { at: at(0, 0, 0, PI / 2, 0, 0) }); across(b, [[0.14, -0.12, 1], [0.14, 0.12, 1], [0, 0.12]], 0, 0, 12); take('rod', 'chrome', 'rod');
   // ---- three legs: blue blocks, red knees, blue boots
   HIPS.forEach((h, i) => {
     const [Hn, S, A] = ['thigh', 'shin', 'foot'].map((x) => x + i); node(Hn, 'body', h); node(S, Hn, [0, -THIGH, 0]); node(A, S, [0, -SHIN, 0]);
