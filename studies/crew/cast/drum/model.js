@@ -129,7 +129,7 @@ export function makeModel() {
     // The coupling rod: all three wheels turn together, as on an engine.
     const R = 'rod' + n; W[R] = [X(0.2), HUB, 0]; node(R, N, N); b.plate([[-1.32, -0.1], [-1.24, -0.16], [-1.06, -0.16], [-0.98, -0.08], [-0.17, -0.08], [-0.1, -0.16], [0.1, -0.16], [0.17, -0.08], [0.98, -0.08], [1.06, -0.16], [1.24, -0.16], [1.32, -0.1], [1.32, 0.1], [1.24, 0.16], [1.06, 0.16], [0.98, 0.08], [0.17, 0.08], [0.1, 0.16], [-0.1, 0.16], [-0.17, 0.08], [-0.98, 0.08], [-1.06, 0.16], [-1.24, 0.16], [-1.32, 0.1]], -0.05, 0.05, { at: at(X(0.2 + 0.4), HUB, 0, 0, PI / 2, 0), bevel: 0.022 }); add(R, 'steel', 'coupling rod');
     for (const z of WHEELS) b.turned([[0.12, 0], [0.12, 0.05, 1], [0.076, 0.07]], 8, { at: at(X(0.65), HUB, z, 0, 0, -s * PI / 2) }); add(R, 'brass', 'rod eyes');
-    const t = new Tread({ wheels: WHEELS.map((z) => [z, HUB, WR]), width: 1.0, link: 0.4, thick: 0.15 }); belts[n] = t; t.mesh.geometry.rotateX(PI); own(N, t.mesh, 'belt', false);
+    const t = new Tread({ wheels: WHEELS.map((z) => [z, HUB, WR]), width: 1.0, link: 0.4, thick: 0.15 }); belts[n] = t; own(N, t.mesh, 'belt', false);
   }
   // Four springs, one mesh.
   const coils = [], g = new T.BufferGeometry(); { for (let i = 0; i < 4; i++) coils.push(new Tube(27, 0.062, steelSkin(), 5)); const len = coils[0].P.length, P = new Float32Array(len * 4), N = new Float32Array(len * 4), I = []; coils.forEach((q, i) => { P.set(q.P, i * len); N.set(q.N, i * len); for (const v of q.g.index.array) I.push(v + (i * len) / 3); q.P = P.subarray(i * len, (i + 1) * len); q.N = N.subarray(i * len, (i + 1) * len); }); g.setIndex(I); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); }
