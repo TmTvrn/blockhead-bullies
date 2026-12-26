@@ -205,6 +205,7 @@ export function makeActing(me) {
     was.at.copy(hips.position); was.v.copy(first ? V.set(0, 0, 0) : V); was.t = 0;
     for (let n = Math.ceil(dt * 240), h = dt / n; n--; ) { spring('rx', h, 17, 0.22); spring('rz', h, 17, 0.22); spring('y', h, 20, 0.28); spring('hx', h, 25, 0.24, -A.z * 0.10 - A.y * 0.05); spring('hz', h, 25, 0.24, A.x * 0.10); spring('pod', h, 38, 0.13, A.y * 0.10); }
     for (const [n, l] of [['rx', 0.10], ['rz', 0.10], ['y', 0.35], ['hx', 0.10], ['hz', 0.08], ['pod', 0.035]]) if (abs(S[n]) > l) { S[n] = Math.sign(S[n]) * l; W[n] *= 0.5; }
+    for (const n in S) if (!Number.isFinite(S[n] + W[n])) S[n] = W[n] = 0; for (const n of ['x', 'z', 'spin', 'amp']) if (!Number.isFinite(walk[n])) walk[n] = 0;
     events();
     was.flash = last.flash; was.phase = last.phase; was.p = last.p; was.cyc = last.cyc;
   }

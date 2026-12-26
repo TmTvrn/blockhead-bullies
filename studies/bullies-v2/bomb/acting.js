@@ -18,7 +18,7 @@ function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag;
   s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 
 export function makeActing(me) {
@@ -186,6 +186,7 @@ export function makeActing(me) {
     let ride = 0; for (let i = 0; i < 2 && !P.off; i++) { e.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); q.setFromEuler(e); let floor = 9, high = -9; for (const p of UNDER) floor = min(floor, v.copy(p).applyQuaternion(q).y); for (let k = 0; k < 4; k++) high = max(high, v.copy(BUMPS[k]).applyQuaternion(q).y); ride = max(ride, (high - floor + P['y' + i] - 1.21) * (1 - ease((abs(P['z' + i]) - 0.75) / 0.55)) * (1 - ease((abs(P['x' + i]) - 0.4) / 0.6))); }
     // Eased, and kept from the loose parts (see tick): being lifted by his own boots is no blow to the lid.
     rode = abs(t - eased) > 0.12 ? max(0, MID + ride + max(0, KEEL - low) * 0.85 - stand) : mix(rode, max(0, MID + ride + max(0, KEEL - low) * 0.85 - stand), 1 - exp(-passed * 30));
+    if (!Number.isFinite(rode)) rode = 0; for (const o of push) if (!Number.isFinite(o.lengthSq())) o.set(0, 0, 0);
     body.position.set(P.x - body.rotation.z * roll, mix(stand + rode, -low, P.sit), P.z + body.rotation.x * roll);
     // Boots, then the legs that slide through him. They pull a boot along before they would slip out.
     for (let i = 0; i < 2; i++) {
@@ -249,7 +250,7 @@ export function makeActing(me) {
       wasSit = P.sit; wasOff = P.off;
       for (const r of rattle) run(r, dt, 0);
       // The key turns in clicks, faster and faster; before the end it only whirrs. The star starts to spin.
-      const fast = P.lit ? 2 + P.tick * P.tick * 1.6 : S.phase === 'sleep' ? 0.5 : 1.3; clicks += dt * fast * k; const want = floor(clicks) * (PI / 6); turnKey = want; run(G.key, dt, want);
+      const fast = P.lit ? 2 + P.tick * P.tick * 1.6 : S.phase === 'sleep' ? 0.5 : 1.3; clicks += dt * fast * k; if (!Number.isFinite(clicks + starAt)) clicks = starAt = 0; const want = floor(clicks) * (PI / 6); turnKey = want; run(G.key, dt, want);
       starAt = (starAt + dt * k * (P.lit ? 1.7 + 2.6 * P.tick : 0.35)) % (2 * PI); run(G.roll, dt, 0, a.x * 0.5 - a.y * 0.2);
       const n = P.lit ? floor(P.tick) : 0; if (n > lastTick && n < 3) { shudder(3 + n * 2); me.fx?.emit('sparks', { on: J.star, x: 0, y: 0, z: 0.3, n: 6 + 6 * n, speed: 3 }); } lastTick = n;
       const b = floor(((S.time ?? 0) + 1.1) / 2.96); if (b !== winks) { winks = b; if (S.phase === 'idle' && !P.lit) me.face?.blink?.(); }

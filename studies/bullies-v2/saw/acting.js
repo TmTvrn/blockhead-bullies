@@ -292,6 +292,8 @@ export function makeActing(me) {
     S.key += dt * (1 + min(3, abs(S.spin[0]) / 9));
     // Boots that come down raise a little dust.
     for (let i = 0; i < 2; i++) { const on = !F.free && boot[i].position.y < SOLE + 0.09; if (on && !S.planted[i] && k !== 'panic') puff(i, k === 'fume' ? 5 : 2); S.planted[i] = on; }
+    for (const i of [0, 1]) { if (!Number.isFinite(S.spin[i] + S.turn[i])) { S.spin[i] = 1.79; S.turn[i] = 0; } if (!Number.isFinite(S.tip[i].lengthSq() + S.tipV[i].lengthSq())) { S.tip[i].set(0, 0, 0); S.tipV[i].set(0, 0, 0); } }
+    if (!Number.isFinite(S.back + S.backV + S.side + S.sideV)) S.back = S.backV = S.side = S.sideV = 0; if (!Number.isFinite(S.nod.lengthSq() + S.nodV.lengthSq() + S.hullV.lengthSq())) { S.nod.set(0, 0, 0); S.nodV.set(0, 0, 0); S.hullV.set(0, 0, 0); } if (!Number.isFinite(S.key)) S.key = 0;
     S.hurt *= exp(-dt * 9); me.face?.tick?.(dt); reach();
   }
   const puff = (i, n) => me.fx?.emit('puff', { on: J.body, x: boot[i].position.x, y: 0.05, z: boot[i].position.z + 0.3, n, r: 0.12 + n * 0.012 });
