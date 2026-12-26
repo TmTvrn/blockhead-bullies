@@ -16,7 +16,7 @@ There are 37 pictures: ten layers that every toy shares, and nine materials with
 - One run per prompt. Ask before any retry. Stop and report on sign-in, quota, billing or terms screens.
 - 8K originals are too heavy for the repository. **Keep the untouched originals on your computer**, and commit a copy of each, scaled down to 4096 pixels, as JPEG at 92 percent quality in `assets/requests/pbr-8k/v1/`.
 - Add a short README: model, settings, real size, and what came out differently.
-- Commit to a branch of its own, `art/pbr-8k-v1`, started from `claude/magical-faraday-q0firc`, and push it to `TmTvrn/blockhead-bullies`. If that repository refuses the push, use `stevencasteel/blockhead-bullies-audit` and say so. Do not change anything else.
+- Commit to a branch of its own, `art/pbr-8k-v1`, started from `claude/magical-faraday-q0firc`, and push it to `TmTvrn/blockhead-bullies`. If the push fails, keep the local commit and report the error. Use only the TmTvrn repository. Do not change anything else.
 - **Push everything, even a picture that missed the prompt.** The owner decides.
 
 ## Check each result

@@ -8,7 +8,7 @@ Saw, Bomb and Walker as finished toys, in the worn, die-cast look of [the approv
 - 3:2 landscape, the largest size available, opaque background.
 - One run per prompt. Ask before any retry or replacement. Stop and report on sign-in, quota, billing or terms screens.
 - Save each untouched original in `assets/requests/bully-sheets/v1/`, such as `bully-saw.png`, with a short README: model, settings, real pixel size and what came out differently.
-- Commit to a branch of its own, `art/bully-sheets-v1`, started from `claude/magical-faraday-q0firc`, and push it to `TmTvrn/blockhead-bullies`. If that repository refuses the push, use `stevencasteel/blockhead-bullies-audit` and say so. Do not change anything else.
+- Commit to a branch of its own, `art/bully-sheets-v1`, started from `claude/magical-faraday-q0firc`, and push it to `TmTvrn/blockhead-bullies`. If the push fails, keep the local commit and report the error. Use only the TmTvrn repository. Do not change anything else.
 - **Push everything, even a picture that missed the prompt.** The owner decides.
 
 ## Check each result
