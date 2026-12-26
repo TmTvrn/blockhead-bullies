@@ -9,7 +9,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, abs, sign, min, max } = Math;
 const K = 0.45; // his upper half is drawn at the height of the first sketch and lifted by this much: longer stilts
 export const HIP = [0.85, 3.15 + K, 0], WAIST = 3.7 + K, ANKLE = 0.72, LEG = HIP[1] - ANKLE; // hip ball, where the red block turns, ankle ball, rest length of a leg
@@ -123,9 +123,8 @@ export function makeModel() {
   const chain = new T.InstancedMesh(linkShape(), linkSteel(), LINKS); chain.castShadow = chain.receiveShadow = true; chain.frustumCulled = false; own('all', chain, 'chain');
   const fruit = new T.InstancedMesh(fruitShape(), new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }), 4); fruit.castShadow = fruit.receiveShadow = true; fruit.frustumCulled = false; fruit.visible = false; own('all', fruit, 'fruit');
   const cracks = crackLight(local); own('body', cracks, 'cracks');
-  // Edge wear broken into short runs, less round the face.
-  const worn = marks(nodes, parts, { local, on }), rag = (x, y, z) => { const v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); return v > 0.5 ? 0.95 : v > -0.4 ? 0.5 : 0.2; };
-  for (const p of parts) if (!p.mesh && ['red', 'blue', 'yellow'].includes(p.kind) && p.node !== 'kid') { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) E.setX(i, E.getX(i) * rag(P.getX(i), P.getY(i), P.getZ(i)) * (p.name === 'face plate' ? 0.75 : 0.88)); }
+  // Marks first, they look for sharp edges; then how bare each edge is.
+  const worn = marks(nodes, parts, { local, on }); rub(parts);
   void abs; void sign; void min; void max;
   return { nodes, parts, face, W, chain, fruit, gems, lights: { cracks }, marks: worn,
     mounts: [{ node: 'hookL', at: [0, -0.35, 0], r: 0.45, tool: ['hookL', 'trayL', 'gemL'] }, { node: 'hookR', at: [0, -0.35, 0], r: 0.45, tool: ['hookR', 'trayR', 'gemR'] }], core: { node: 'face', at: [0, 0, 0.25], r: 1.2 },

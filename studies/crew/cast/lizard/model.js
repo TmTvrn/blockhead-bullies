@@ -10,7 +10,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt as hex } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './spring.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { PI, sin, cos } = Math;
 export const LEG = 1.2; // legs and boots are drawn at 1 and made this much larger as a whole
 export const BODY = [0, 2.38, -0.45], NECK = [0, 1.3, 0.5], HIP = [0.94, -0.1, 0.0], FOOTX = 1.1, ANKLE = 0.76 * LEG, THIGH = 0.94 * LEG, SHIN = 0.92 * LEG;
@@ -44,7 +44,9 @@ export function makeModel() {
   // ---- head: one big casting under a hood whose lip stands out over the face like a cap pulled down
   b.block([...oct(1.34, -1.0, 1.3, 0.3, -0.12), ...oct(1.42, -1.16, 1.36, 0.34, 0.3), ...oct(1.42, -1.16, 1.36, 0.34, 1.7), ...oct(1.18, -0.8, 1.3, 0.3, 2.28)], { bevel: 0.055, band: 0.1 }); add('head', 'red', 'head');
   // Its lower rim runs down to the nape, so that from the side he wears a cowl with a tip at the back.
-  { const two = (x, y, z) => [[-x, y, z], [x, y, z]]; b.block([...two(1.3, 2.3, 1.98), ...two(1.3, 2.47, 1.95), ...two(1.5, 2.12, 1.3), ...two(1.53, 1.3, -1.0), ...two(1.53, 1.72, -1.0), ...two(1.2, 1.2, -1.34), ...two(1.02, 2.86, 0.7), ...two(0.86, 2.86, -0.7), ...two(0.42, 2.62, -1.9), ...two(0.42, 2.36, -1.95)], { bevel: 0.055, band: 0.1 }); add('head', 'red', 'hood'); }
+  { const two = (x, y, z) => [[-x, y, z], [x, y, z]]; b.block([...two(1.34, 2.2, 1.62), ...two(1.3, 2.5, 1.62), ...two(1.5, 2.12, 1.3), ...two(1.53, 1.3, -1.0), ...two(1.53, 1.72, -1.0), ...two(1.2, 1.2, -1.34), ...two(1.02, 2.86, 0.7), ...two(0.86, 2.86, -0.7), ...two(0.42, 2.62, -1.9), ...two(0.42, 2.36, -1.95)], { bevel: 0.055, band: 0.1 }); add('head', 'red', 'hood');
+    // The brim of the cap: a thick visor of its own, far out over the plate and hanging down at the front.
+    b.block([...two(1.4, 2.27, 1.2), ...two(1.4, 2.45, 1.2), ...two(1.4, 2.16, 2.05), ...two(1.4, 2.34, 2.05), ...two(0.92, 2.05, 2.62), ...two(0.92, 2.22, 2.62)], { bevel: 0.05, band: 0.1 }); add('head', 'red', 'brim'); }
   b.turned([[0.3, -0.34], [0.46, -0.24], [0.5, -0.06], [0.5, 0.05]], 18, { at: at(0, 0, -0.1) }); add('head', 'steel', 'neck ball', { axis: [[0, 0, 0], [0, 1, 0]] });
   // The face plate.
   const [, fy, fz] = FACE, c = 0.25, plate = (s) => [[-s + c, -s], [s - c, -s], [s, -s + c], [s, s - c], [s - c, s], [-s + c, s], [-s, s - c], [-s, -s + c]].map(([x, y]) => [x, y + fy]);
@@ -115,7 +117,7 @@ export function makeModel() {
   b.turned([[0.3, 0.66], [0.33, 0.68, 1], [0.33, 0.74, 1], [0.29, 0.77, 1], [0, 0.78]], 14); for (const s of [-1, 1]) b.box(s * 0.17, 0.07, 0.05, 0.22, 0.14, 0.36, { bevel: 0.035 }); add('kid', 'blue', 'little hat and feet');
   for (const s of [-1, 1]) b.box(s * 0.14, 0.47, 0.325, 0.09, 0.15, 0.04, { bevel: 0.01 }); b.box(0, 0.31, 0.33, 0.13, 0.06, 0.04, { bevel: 0.01 }); add('kid', 'black', 'little eyes');
 
-  const scars = marks(nodes, parts), keep = { red: 0.84, blue: 0.84, yellow: 0.75 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array, k = p.node === 'kid' || p.node === 'well' ? 0.25 : keep[p.kind]; for (let i = 0; i < E.length; i++) E[i] *= k; }
+  const scars = marks(nodes, parts); rub(parts); const keep = { red: 0.92, blue: 0.91, yellow: 0.85 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array, k = p.node === 'kid' || p.node === 'well' ? 0.25 : keep[p.kind]; for (let i = 0; i < E.length; i++) E[i] *= k; }
   for (const p of parts) if (['mainspring', 'cable', 'seam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, strip, rope, wrap, cup, seams, marks: scars, mounts: [{ node: 'pin', at: [0.2, 0, 0], r: 0.5 }], core: { node: 'head', at: FACE, r: 1.1 },
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.3, 0.2], r: 1.4, size: 0.34 } }] };

@@ -3,7 +3,8 @@
 //   const f = far(me)      once, after makeModel, dress (or rough) and makeActing        f.set(true)   far        f.set(false)   near again
 //   f.at(d)                each picture instead of set(): d = metres to the camera. Far beyond 23, near again under 21 (options `dist` 22, `slack` 2)
 //     options: { body: 3400, most: 4300, wild: 7000, shadow: 1300 } triangles. Up to `most` where 3,400 would move something by more than .04 units, up to `wild` where even
-//     those would move it by more than .07; { small: .2, thin: .07 } parts under this size (units) are left out; { live: 260 } triangles of each soft mesh
+//     those would move it by more than .08; { small: .2, thin: .07 } parts under this size (units) are left out; { live: 260 } triangles of each soft mesh
+//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: 10 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
 //   f.on    f.mesh    f.stats { triangles, shadow, draws, ms, left out }    f.dispose()
 // How: the painted meshes and his own hard ones are put into one list, screws and seams go, the rest is simplified (simplify.js), each corner keeps the color of its
 // paint and reads its corner shadow from the baked sheet. A bone per near mesh. The near ones stay where they are, only in no layer, so that nobody draws them.
@@ -12,6 +13,7 @@
 // Two bodies of one kind share the geometry.   The face is the near one's own: two triangles, every mood.   Left out: the fine paint. Rays do not hit him while he is far (layers).
 import * as T from 'three';
 import { simplify, weldCorners, partsOf } from './simplify.js';
+import { unpack, unpackSoft } from './pack.js';
 const { sqrt, min, max, log2, hypot, imul, round } = Math, NONE = 0, IDLE = () => ({ time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: { calm: true } });
 const count = (g) => (g.index?.count ?? g.attributes.position?.count ?? 0) / 3;
 const chain = (o, root) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === root) return true; } return true; };
@@ -19,7 +21,7 @@ const chain = (o, root) => { for (; o; o = o.parent) { if (!o.visible) return fa
 // Formulas of crew/kit/stuff.js that come down to one color from afar, and how much darker it is there: blue rubber, sponge. Everything else with a formula stays soft.
 const FORMULAS = [['.80+.3*f;', 0.92], ['mix(1.05+.2*f-.1,.26,ho)', 0.72]], tone = (m) => (Object.hasOwn(m, 'onBeforeCompile') ? FORMULAS.find(([k]) => String(m.customProgramCacheKey()).includes(k))?.[1] : 1), plain = (m) => tone(m) !== undefined;
 const MADE = new Map(), DENTS = 32, HURT = new WeakMap(); // what was worked out per kind of bully; the blows each body took
-export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, small = 0.2, thin = 0.07, live = 260, dist = 22, slack = 2 } = {}) {
+export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, small = 0.2, thin = 0.07, live = 260, dist = 22, slack = 2, lists } = {}) {
   const t0 = performance.now(), root = me.root, painted = new Set(me.meshes.filter((m) => !(me.own ?? []).includes(m) && !(me.parts ?? []).some((p) => p.mesh === m))), welded = [], own = [], faces = new Set(), stats = { out: 0 };
   // Things that take their shape only in his first pose.
   if (me.act?.pose) me.act.pose(IDLE()); root.updateMatrixWorld(true);
@@ -43,7 +45,9 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   let nv = 0, ni = 0, sum = 0; const sheet = src.map((s) => (!s.own && me.maps && s.g.attributes.uv ? s.g.attributes.uv.array : null)), dip = (a, k) => { if (a) for (let i = 0; i < a.length; i += 11) sum = (imul(sum, 31) + round(a[i] * k)) | 0; };
   const looks = src.map((s, q) => skinOf(s, !!sheet[q])), casts = src.map((s) => s.m.castShadow || !s.own), colors = src.map((s) => (s.own && s.m.material.vertexColors ? s.g.attributes.color : null));
   src.forEach((s, q) => { s.from = nv; nv += s.g.attributes.position.count; ni += count(s.g) * 3; dip(s.g.attributes.position.array, 1e4); dip(sheet[q], 1e4); dip(colors[q]?.array, 255); dip([looks[q].tone, looks[q].rough, looks[q].metal, looks[q].coat, casts[q] ? 1 : 0, s.many].flatMap((x) => Array(11).fill(x)), 1e3); });
-  const id = [root.name, nv, ni, sum, own.length, body, most, wild, shadow, small, thin, live].join('|'), known = MADE.get(id) ?? { users: 0, soft: new Map() }; if (!MADE.has(id)) { build(); MADE.set(id, known); } known.users++; const { g, lit, total, ball } = known; Object.assign(stats, { out: known.out, error: known.error });
+  const sizes = [body, most, wild, shadow, small, thin, live].join(), id = [root.name, nv, ni, sum, own.length, sizes].join('|'), known = MADE.get(id) ?? { users: 0, soft: new Map() };
+  if (!MADE.has(id)) { const m = lists || lists === null ? { nv, ni, own: own.length, bones: bones.length, sizes, mark: markOf(src) } : null, fits = lists && Object.keys(m).every((k) => (k === 'mark' ? Math.abs(m.mark - lists.mark) < 0.5 : m[k] === lists[k])); known.from = fits ? 'list' : 'worked out'; known.mark = m;
+    if (fits) { finish(unpack(lists.data)); for (const [k, text] of Object.entries(lists.soft)) { const { index, from } = unpackSoft(text); known.soft.set(k, { index: new T.BufferAttribute(index, 1), from }); } } else finish(build()); MADE.set(id, known); } known.users++; const { g, lit, total, ball } = known; Object.assign(stats, { out: known.out, error: known.error, from: known.from });
 
   function build() {
   // ---- all corners in one list, one number per place, part and color
@@ -69,7 +73,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   const size = Array.from({ length: part.n }, (_, i) => [0, 1, 2].map((a) => hi[i * 3 + a] - lo[i * 3 + a]).sort((p, q) => q - p)), group = (i) => src[who[w.first[i]]].many; let out = 0;
   // Teeth and other working edges stay longer than a seam or a screw. An error weighs more on a small or narrow part: a peg is a shard sooner than a wall is. And more on a
   // wall with a liquid close behind it: flat pieces of it would cut through the liquid.
-  const edge = (p) => (tag[w.first[p]] & 63) >> 2 === 4 ? 0.65 : 1, weigh = new Float32Array(w.n); for (let i = 0; i < w.n; i++) { const p = part.of[i]; weigh[i] = min(5, max(1, 0.8 * 8 * size[p][0] / (area[p] + 1e-3))) ** 1.5; } dam(W, w, who, weigh);
+  const edge = (p) => (tag[w.first[p]] & 63) >> 2 === 4 ? 0.65 : 1, weigh = new Float32Array(w.n); for (let i = 0; i < w.n; i++) { const p = part.of[i]; weigh[i] = min(3, max(1, 6 * size[p][0] / (area[p] + 1e-3))); } dam(W, w, who, weigh);
   const keep = [], bits = new Map(); for (let i = 0; i < ni; i += 3) { const p = J[i], s = size[part.of[p]], many = group(p); if (many) { const q = who[w.first[p]]; (bits.get(q) ?? bits.set(q, []).get(q)).push(J[i], J[i + 1], J[i + 2]); } else if (s[0] < small * edge(p) || s[1] < thin * edge(p)) out++; else keep.push(J[i], J[i + 1], J[i + 2]); }
   // Links of belts and chains: each a plain block. The biggest piece of a link is enough.
   const links = []; let used = 0; for (const [q, l] of bits) { const big = max(...new Set(l.map((p) => size[part.of[p]][0] * size[part.of[p]][1]))), only = l.filter((p) => size[part.of[p]][0] * size[part.of[p]][1] >= big * 0.7), n = src[q].many, goal = min(only.length / 3, max(12, 640 / n | 0)), r = simplify(W, only, { goals: [goal], free: 0.02 })[0]; links.push({ q, tri: r.tri, n }); used += (r.tri.length / 3) * n; }
@@ -77,39 +81,43 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
 
   // ---- corners for the picture. Each takes normal, paint and corner shadow of that old corner in the same place which looks the way the new face does
   const nextOf = new Int32Array(nv).fill(-1), firstOf = new Int32Array(w.n).fill(-1); for (let i = nv - 1; i >= 0; i--) { nextOf[i] = firstOf[w.of[i]]; firstOf[w.of[i]] = i; }
-  // How open a place is gets read a little inside of the old face, not on its very edge: x, y of the sheet and how much face, per corner.
-  const inside = new Float32Array(nv * 3), taken = new Uint8Array(w.n); for (const l of [near.tri, dark.tri, ...links.map((l) => l.tri)]) for (const i of l) taken[i] = 1;
+  // How open a place is gets read a little inside of the biggest old face at the corner, not on its very edge: towards the two mates.
+  const wide = new Float32Array(nv), most_ = new Float32Array(nv), face = new Int32Array(nv).fill(-1), taken = new Uint8Array(w.n); for (const l of [near.tri, dark.tri, ...links.map((l) => l.tri)]) for (const i of l) taken[i] = 1;
   for (let i = 0; i < ni; i += 3) {
-    if (!taken[J[i]] && !taken[J[i + 1]] && !taken[J[i + 2]]) continue; const q = who[I[i]], uv = sheet[q]; if (!uv) continue; const f = src[q].from, a = (I[i] - f) * 2, b = (I[i + 1] - f) * 2, c = (I[i + 2] - f) * 2, x = (uv[a] + uv[b] + uv[c]) / 3, y = (uv[a + 1] + uv[b + 1] + uv[c + 1]) / 3, A = I[i] * 3, B = I[i + 1] * 3, C = I[i + 2] * 3;
-    const ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2], e = uy * vz - uz * vy, h = uz * vx - ux * vz, j = ux * vy - uy * vx, area = sqrt(e * e + h * h + j * j) + 1e-9; for (const o of [A, B, C]) { inside[o] += x * area; inside[o + 1] += y * area; inside[o + 2] += area; }
+    if (!taken[J[i]] && !taken[J[i + 1]] && !taken[J[i + 2]]) continue; const A = I[i] * 3, B = I[i + 1] * 3, C = I[i + 2] * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2], e = uy * vz - uz * vy, h = uz * vx - ux * vz, j = ux * vy - uy * vx, area = sqrt(e * e + h * h + j * j) + 1e-9;
+    for (let a = 0; a < 3; a++) { const o = I[i + a]; wide[o] += area; if (area > most_[o]) { most_[o] = area; face[o] = i; } }
   }
-  const room = near.tri.length + dark.tri.length + links.reduce((n, l) => n + l.tri.length * l.n * 2, 0);
-  const put = { p: new Float32Array(room * 3), n: new Float32Array(room * 3), uv: new Float32Array(room * 2), tint: new Float32Array(room * 4), feel: new Float32Array(room * 4), bone: new Uint16Array(room * 4), index: [] }, given = new Map(); let nc = 0;
-  function corner(i, bone, bent) { // i: the old corner; bent: it cannot give the normal
-    const o = given.get(i * 1024 + bone); if (o !== undefined && !bent) return o; const q = who[i], l = looks[q], j = i - src[q].from, id = nc++;
-    for (let a = 0; a < 3; a++) { put.p[id * 3 + a] = P[i * 3 + a]; put.n[id * 3 + a] = bent ? bent[a] : N[i * 3 + a]; } put.bone[id * 4] = bone;
-    const x = src[q].own ? undefined : src[q].g.attributes.kind?.array[j], k = x === undefined ? l : x === 4.25 ? BRIGHT : KINDS[x | 0], h = i * 3; if (k === l) for (let a = 0; a < 3; a++) put.tint[id * 4 + a] = l.tone * (hue ? hue[h + a] : 1); else k.color.toArray(put.tint, id * 4); put.tint[id * 4 + 3] = k.coat; put.feel.set([k.rough, k.metal, sheet[q] ? 1 : 0, q], id * 4);
-    if (sheet[q]) { const u = sheet[q][j * 2], v = sheet[q][j * 2 + 1], e = inside[i * 3 + 2], k = e ? 0.8 : 0; put.uv[id * 2] = u + (inside[i * 3] / (e || 1) - u) * k; put.uv[id * 2 + 1] = v + (inside[i * 3 + 1] / (e || 1) - v) * k; }
-    if (!bent) given.set(i * 1024 + bone, id); return id;
+  const old = [], mates = [], bone_ = [], bent = [], index = [], given = new Map();
+  function corner(i, bone, turn) { // i: the old corner; turn: it cannot give the normal
+    const o = given.get(i * 1024 + bone); if (o !== undefined && !turn) return o; const id = old.push(i) - 1, f = face[i]; bone_.push(bone); bent.push(turn);
+    for (let a = 0; a < 3; a++) if (f < 0 ? a < 2 : I[f + a] !== i) mates.push(f < 0 ? i : I[f + a]); while (mates.length < old.length * 2) mates.push(i); if (!turn) given.set(i * 1024 + bone, id); return id;
   }
   const pick = [0, 0, 0], fit = [0, 0, 0]; function faces3(tri, own, dim) { // own: the bone, or -1 = the one of the mesh it came from
     for (let t = 0; t < tri.length; t += 3) {
       const a = tri[t] * 3, b = tri[t + 1] * 3, d = tri[t + 2] * 3, ux = W[b] - W[a], uy = W[b + 1] - W[a + 1], uz = W[b + 2] - W[a + 2], vx = W[d] - W[a], vy = W[d + 1] - W[a + 1], vz = W[d + 2] - W[a + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l;
       const q = who[w.first[tri[t]]], bone = own < 0 ? src[q].bones[0] : own; if (dim && !casts[q]) continue;
-      for (let j = 0; j < 3; j++) { let best = -1, d = -9; for (let i = firstOf[tri[t + j]]; i >= 0; i = nextOf[i]) { if (dim && given.has(i * 1024 + bone)) { best = i; d = 1; break; } const e = N[i * 3] * x + N[i * 3 + 1] * y + N[i * 3 + 2] * z + min(inside[i * 3 + 2], 1) * 0.02; if (e > d) { d = e; best = i; } } pick[j] = best; fit[j] = d; }
-      const flat = l > 0.06 && plane[part.of[tri[t]]] > 0.6; for (let j = 0; j < 3; j++) put.index.push(corner(pick[j], bone, (fit[j] < 0.6 || (flat && fit[j] < 0.99)) && !dim ? [x, y, z] : null));
+      for (let j = 0; j < 3; j++) { let best = -1, d = -9; for (let i = firstOf[tri[t + j]]; i >= 0; i = nextOf[i]) { if (dim && given.has(i * 1024 + bone)) { best = i; d = 1; break; } const e = N[i * 3] * x + N[i * 3 + 1] * y + N[i * 3 + 2] * z + min(wide[i], 1) * 0.02; if (e > d) { d = e; best = i; } } pick[j] = best; fit[j] = d; }
+      const flat = l > 0.06 && plane[part.of[tri[t]]] > 0.6; for (let j = 0; j < 3; j++) index.push(corner(pick[j], bone, (fit[j] < 0.6 || (flat && fit[j] < 0.99)) && !dim ? [x, y, z] : null));
     }
   }
-  faces3(near.tri, -1); for (const l of links) for (const b of src[l.q].bones) faces3(l.tri, b); const lit = put.index.length;
+  faces3(near.tri, -1); for (const l of links) for (const b of src[l.q].bones) faces3(l.tri, b); const lit = index.length;
   // The shadow has its own, still shorter list over the same corners. Things that cast none are not in it.
   faces3(dark.tri, -1, true); for (const l of links) for (const b of src[l.q].bones) faces3(l.tri, b, true);
 
-  // ---- the mesh
-  const g = new T.BufferGeometry(), at = (name, a, n) => g.setAttribute(name, new T.BufferAttribute(a.slice(0, nc * n), n)), ones = new Float32Array(nc * 4); for (let i = 0; i < nc; i++) ones[i * 4] = 1;
-  at('position', put.p, 3); at('normal', put.n, 3); at('paintuv', put.uv, 2); at('tint', put.tint, 4); at('feel', put.feel, 4); at('skinIndex', put.bone, 4); at('skinWeight', ones, 4); g.setIndex(new T.BufferAttribute(nc > 65535 ? new Uint32Array(put.index) : new Uint16Array(put.index), 1)); g.setDrawRange(0, lit);
-  // How far the corners of each bone reach.
-  const reach = bones.map(() => new T.Box3()); for (let i = 0; i < nc; i++) reach[put.bone[i * 4]].expandByPoint(v.set(put.p[i * 3], put.p[i * 3 + 1], put.p[i * 3 + 2]));
-  Object.assign(known, { g, lit, total: put.index.length, corners: nc, out, error: near.error, ball: reach.map((b) => (b.isEmpty() ? null : b.getBoundingSphere(new T.Sphere()))) });
+  return { old, mates, bone: bone_, bent, index, lit, out, error: near.error };
+  }
+
+  // ---- the geometry: which old corners it takes is all that has to be known
+  function finish({ old, mates, bone, bent, index, lit, out, error }) {
+    const nc = old.length, p = new Float32Array(nc * 3), n = new Float32Array(nc * 3), uv = new Float32Array(nc * 2), tint = new Float32Array(nc * 4), feel = new Float32Array(nc * 4), joint = new Uint16Array(nc * 4), ones = new Float32Array(nc * 4), from = src.map((s) => s.from), reach = bones.map(() => new T.Box3());
+    for (let c = 0; c < nc; c++) {
+      let q = 0, b = src.length; while (b - q > 1) { const m = (q + b) >> 1; if (from[m] <= old[c]) q = m; else b = m; } const s = src[q], j = old[c] - s.from, l = looks[q], a = s.g.attributes, turn = bent[c], hue = colors[q], u = sheet[q]; if (!a.normal && !turn) { s.g = s.g.clone(); s.g.computeVertexNormals(); }
+      v.fromBufferAttribute(a.position, j).toArray(p, c * 3); reach[bone[c]].expandByPoint(v); if (turn) for (let k = 0; k < 3; k++) n[c * 3 + k] = turn[k]; else v.fromBufferAttribute(s.g.attributes.normal, j).toArray(n, c * 3);
+      const x = s.own ? undefined : a.kind?.array[j], k = x === undefined ? l : x === 4.25 ? BRIGHT : KINDS[x | 0], i = c * 4; if (k === l) for (let e = 0; e < 3; e++) tint[i + e] = l.tone * (hue ? hue.getComponent(j, e) : 1); else k.color.toArray(tint, i); tint[i + 3] = k.coat;
+      feel[i] = k.rough; feel[i + 1] = k.metal; feel[i + 2] = u ? 1 : 0; feel[i + 3] = q; joint[i] = bone[c]; ones[i] = 1; if (u) for (let e = 0; e < 2; e++) { const o = u[j * 2 + e]; uv[c * 2 + e] = o + ((o + u[(mates[c * 2] - s.from) * 2 + e] + u[(mates[c * 2 + 1] - s.from) * 2 + e]) / 3 - o) * 0.8; }
+    }
+    const g = new T.BufferGeometry(), at = (name, a, n) => g.setAttribute(name, new T.BufferAttribute(a, n)); at('position', p, 3); at('normal', n, 3); at('paintuv', uv, 2); at('tint', tint, 4); at('feel', feel, 4); at('skinIndex', joint, 4); at('skinWeight', ones, 4); g.setIndex(new T.BufferAttribute(nc > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.setDrawRange(0, lit);
+    Object.assign(known, { g, lit, total: index.length, corners: nc, out, error, ball: reach.map((b) => (b.isEmpty() ? null : b.getBoundingSphere(new T.Sphere()))) }); if (lists === null) known.plan = { old, mates, bone, bent, index, lit, out, error }; // lists.mjs asks for it
   }
 
   function dam(W, w, who, weigh) {
@@ -168,7 +176,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   const bends = (s) => { s.soft = true; const o = { m: s.m, id: s.id, g: null, low: null }; soft.push(o); if (masks.has(s.m)) { s.m.layers.mask = masks.get(s.m); masks.delete(s.m); } if (on) thinOut(o, true); };
   const masks = new Map(), plates = [...faces].map(({ material: m }) => ({ m, o: [m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits] }));
   let gone = false; const f = {
-    mesh, stats, get on() { return on; },
+    mesh, stats, known, get on() { return on; },
     set(yes) {
       yes = !!yes; if (yes && root.parent && mesh.parent !== root.parent) root.parent.add(mesh); if (yes === on) return f; on = yes; mesh.visible = false;
       for (const m of [...painted, ...welded, ...src.filter((s) => s.own && !s.soft).map((s) => s.m)]) if (yes) { masks.set(m, m.layers.mask); m.layers.mask = NONE; } else if (masks.has(m)) { m.layers.mask = masks.get(m); masks.delete(m); }
@@ -188,6 +196,8 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
 const kind = (color, rough, metal, coat) => ({ color: new T.Color(color), rough, metal, coat });
 const KINDS = [kind('#b8302a', 0.52, 0, 0.62), kind('#394f94', 0.52, 0, 0.62), kind('#ecab22', 0.5, 0, 0.62), kind('#262322', 0.74, 0, 0.1), kind('#9f9c9a', 0.44, 1, 0), kind('#c8c5c2', 0.27, 0.96, 0), kind('#ac8d5d', 0.44, 0.98, 0), kind('#19181a', 0.55, 0, 0.25), kind('#0d0b10', 0.75, 0, 0)];
 const BRIGHT = kind('#cbc8c4', 0.4, 0.74, 0); // steel with `bright: true`, kind 4.25
+// A number that is another one as soon as a part has moved, but the same in every browser (their last digits differ).
+function markOf(src) { let m = 0; for (const s of src) { const a = s.g.attributes.position.array; for (let i = 0; i < a.length; i += 7) m += a[i] * ((i % 97) + 1); } return m; }
 function skinOf({ m: { material: m } }, baked) { return baked ? { tone: 1, ...KINDS[0] } : { tone: tone(m) ?? 1, rough: m.roughness ?? 1, metal: m.metalness ?? 0, coat: m.clearcoat ?? 0 }; }
 // Blows: me.damage.hit(toy, at, power) is listened to, and the last 32 are kept as a short list for the far paint: place and size, joint, how deep, how scraped.
 // What he had before far() was called is read from his damage sheet, corner by corner.

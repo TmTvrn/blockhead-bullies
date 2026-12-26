@@ -6,6 +6,7 @@ export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new 
 // One loose thing: how far it is behind where the pose wants it. `lag` = how much of a sudden move it misses.
 export const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
 export function run(s, dt, want = 0, push = 0) {
+  if (!Number.isFinite(s.x + s.v + (s.was ?? 0) + want + push)) { s.x = s.v = 0; s.was = null; return; } // one bad picture must not stay in him
   if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
   if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }

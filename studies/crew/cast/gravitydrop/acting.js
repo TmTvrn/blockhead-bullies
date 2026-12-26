@@ -61,7 +61,7 @@ export function makeActing(me) {
   }
 
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, reduce = false, extra = NONE }) {
-    P = fresh(); Object.assign(P, { F: { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, on: {}, fl: [], S: {} }); extra = extra ?? NONE; p = clamp01(p);
+    P = fresh(); Object.assign(P, { F: { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, on: {}, fl: [], S: {} }); extra = extra ?? NONE; p = Number.isFinite(p) ? clamp01(p) : 0; if (!Number.isFinite(t)) t = 0; if (!Number.isFinite(m)) m = 0;
     const F = P.F, calm = (P.calm = reduce ? 0.35 : 1); P.t = t;
     if (k === 'idle' || k === 'notice') { // the two trays go on arguing under their breath, and his head has to agree with both
       const w = 1 - min(1, m * 2), q = t * 1.15, s = sin(q), e = s + 0.25 * sin(3 * q); P.d = 0.62 * e * w; P.rz = -0.07 * s * w; P.x = 0.16 * s * w; P.y = 0.03 * sin(2.3 * t) * w; F.look = 0.75 * s * w; F.up = -0.35 * abs(s) * w; F.brow = -0.2;
@@ -194,7 +194,7 @@ export function makeActing(me) {
   function disarmed(u, t, F, calm) {
     const SLAP = 0.44, BOOM = 0.62, SPIN = 1.95, SNAP = 3.3, FALL = SNAP + 0.27, FRAY = SNAP - 0.32, hit = snap(u, 0.05, 0) * (1 - ease((u - 0.1) / 0.4)); lost(u - 0.02, u - SNAP); cue('pin0'); if (!P.S.off1) hold(1, 0, 0, 0);
     P.d = keys(u, [[0.05, -D], [SLAP, 0.15, 'i'], [BOOM, D + 0.1, 'l'], [1.42, D + 0.1], [1.52, 0.9], [1.6, 0.9], [1.7, 0.2], [1.78, 0.2], [1.9, -0.55], [SNAP, -0.55]]);
-    P.a0 = keys(u, [[0.05, 0], [SLAP, 4.75, 'i'], [SLAP + 0.16, 3.7, 'o'], [SLAP + 0.5, 6.0, 'i'], [SLAP + 0.68, 6.65, 'o'], [1.4, 2 * PI]]); P.whip0 = 1.1 * beat(u, 0.1, 0.3, 0.4, 0.6);
+    P.a0 = keys(u, [[0.05, 0], [SLAP, 4.66, 'i'], [SLAP + 0.16, 3.7, 'o'], [SLAP + 0.5, 0.2, 'i'], [SLAP + 0.64, -0.36, 'o'], [SLAP + 0.82, 0.16], [1.42, 0]]); P.whip0 = keys(u, [[0.1, 0], [0.3, 1.1], [0.36, 1], [SLAP, -1.7, 'i'], [SLAP + 0.07, -1.8], [SLAP + 0.22, 0.5], [SLAP + 0.4, 0]]); // the end lashes his face, then over his head and back the way it came
     P.rx = -0.12 * hit; P.rz = -0.18 * hit; P.x = 0.25 * hit; F.mood = 'stun'; F.brow = 0.7;
     const slap = beat(u, SLAP, SLAP + 0.05, SLAP + 0.1, SLAP + 0.4); cue('slap', u > SLAP); cue('boom1', u > BOOM); P.rx -= 0.24 * slap; P.ry = 0.28 * slap; P.rz += -0.12 * slap; P.y = -0.3 * beat(u, BOOM, BOOM + 0.05, BOOM + 0.08, BOOM + 0.3); P.g1 = 0.6 * hop(clamp01((u - BOOM) / 0.28));
     if (u > 0.8) { F.mood = u < 1.4 ? 'shock' : u < SPIN ? 'angry' : u < SPIN + 0.5 ? 'manic' : 'smug'; const see = beat(u, 0.85, 1.0, 1.3, 1.44); look(-1, -0.2 + 0.5 * see); P.rz = 0.1 * see; P.ry = -0.22 * see; F.brow = u < 1.4 ? 1 : -1; for (const [i, at] of [1.44, 1.62, 1.8].entries()) { cue('tooth' + i, u > at); P.rz += -0.09 * beat(u, at, at + 0.06, at + 0.08, at + 0.17); } }
@@ -314,7 +314,7 @@ export function makeActing(me) {
       const n = LR[i], g = sides[i], o = side[i], arm = J['arm' + n], wh = J['wheel' + n]; arm.position.set(g * (PIN[0] - 0.13 * P['in' + i]), PIN[1] - WAIST, PIN[2]).applyMatrix4(BM); arm.quaternion.copy(bq).multiply(q.setFromAxisAngle(w.set(0, 0, 1), g * 0.08 * P['in' + i])).multiply(q.setFromAxisAngle(SKY, -g * PI * P['fold' + i])); wh.position.set(g * (WHEEL[0] - PIN[0]), 0, WHEEL[2] - PIN[2]).applyQuaternion(arm.quaternion).add(arm.position); wh.quaternion.copy(arm.quaternion).multiply(q.setFromAxisAngle(w.set(0, 0, 1), (bare ? 0 : turnOf(g, turning)) + P['wr' + i]));
       // Down the chain: an angle outwards, an angle forwards.
       const a = P['a' + i] + G['a' + i].x, f = P['f' + i] + G['f' + i].x, off = P.S['off' + i], whirl = i === 0 && P.S.whirl; OUT.copy(X).multiplyScalar(g); dir.copy(OUT).multiplyScalar(sin(a)).addScaledVector(SKY, -cos(a)); w.copy(dir); dir.multiplyScalar(cos(f)).addScaledVector(FWD, sin(f)).normalize();
-      if (off && i === 0 && P.d < -0.6) dir.set((HEAP[0] - (wh.position.x + g * R)) * ease((-0.6 - P.d) / 2), -(wh.position.y), (HEAP[1] - wh.position.z) * ease((-0.6 - P.d) / 2)).normalize(); // runs off to its heap
+      if (off && P.S.off1 && i === 0 && P.d < -0.6) dir.set((HEAP[0] - (wh.position.x + g * R)) * ease((-0.6 - P.d) / 2), -(wh.position.y), (HEAP[1] - wh.position.z) * ease((-0.6 - P.d) / 2)).normalize(); // runs off to its heap
       v.copy(dir).applyQuaternion(inv); let ab = atan2(g * v.x, -v.y); ab += 2 * PI * round((a - ab) / (2 * PI)); let am = ab; if (whirl || off) { am = ((((ab + PI / 2) % (2 * PI)) + 2 * PI) % (2 * PI)) - PI / 2; } o.wrap = wrapOf(am, whirl); const at = PI / 2 - o.wrap / R; o.top.set(g * (WHEEL[0] + R * cos(at)), WHEEL[1] + R * sin(at) - WAIST, WHEEL[2]).applyMatrix4(BM);
       o.h = HANG + (PI / 2) * R + g * turning - o.wrap; o.dir.copy(dir); o.free = off; o.whip = i === 0 ? P.whip0 : 0; o.to = null; o.out.copy(OUT).addScaledVector(FWD, 0.2).normalize();
       // Tray: hangs in line with its chain, or stands on the floor.
@@ -329,7 +329,7 @@ export function makeActing(me) {
     chain({ body: BM, d: turning, side, scatter: P.S.scatter ?? 0 });
     J.key.rotation.z = clickKey(t, { every: 1.4 }) + P.key; J.kid.visible = false; J.nut.visible = false; me.fruit.visible = false;
     if (P.S.nut) { // lands on the crystal's shoulder, rides down with it, slides off
-      const N = J.nut, G0 = J.gemR; N.visible = true; v.set(-0.3, 0.98, 0.16).applyQuaternion(G0.quaternion).add(G0.position); if (P.S.on === 0) { N.position.set(v.x, v.y + 0.3 + P.S.ny, v.z); N.rotation.set(P.S.ny * 0.7, 0, P.S.ny * 0.4); } else if (P.S.on === 1) { N.position.set(v.x, v.y + P.S.ny, v.z); N.rotation.set(1.2 + P.S.ny * 5, 0.3, 0.7 - P.S.ny * 3); } else { const o = P.S.no, [h, k] = thrown(o, 1.1, 7); N.rotation.set(1.2 + (PI / 2 - 1.2) * k + (1 - k) * o * 14, 0.3, 0.7 * (1 - k)); N.position.set(mix(-4.3, -5.5, k), h - lowOf(PTS.nut, N.quaternion), mix(2.2, 3.3, k));  } }
+      const N = J.nut, G0 = J.gemR; N.visible = true; v.set(-0.3, 0.98, 0.16).applyQuaternion(G0.quaternion).add(G0.position); if (P.S.on === 0) { N.position.set(v.x, v.y + 0.3 + P.S.ny, v.z); N.rotation.set(P.S.ny * 0.7, 0, P.S.ny * 0.4); } else if (P.S.on === 1) { N.position.set(v.x, v.y + P.S.ny, v.z); N.rotation.set(1.2 + P.S.ny * 5, 0.3, 0.7 - P.S.ny * 3); } else { const o = P.S.no, [h, k] = thrown(o, 1.1, 7); N.rotation.set(1.2 + (PI / 2 - 1.2) * k + (1 - k) * o * 14, 0.3, 0.7 * (1 - k)); N.position.set(mix(-4.3, -5.5, k), h - lowOf(PTS.nut, N.quaternion), mix(2.2, 3.3, k)); if (o < 0.2) N.position.lerp(v, 1 - ease(o / 0.2)); } }
     if (P.S.helps !== undefined) { me.fruit.visible = true; harvest(P.S.helps); }
     me.lights.cracks.visible = P.crack > 0.02; if (P.crack > 0.02) { const k = P.crack * (0.8 + 0.3 * sin(t * 51)); me.lights.cracks.material.color.setRGB(2.1 * k, 0.9 * k * k, 0.05 * k); }
     if (P.S.block > 0) block(P.S.block); for (const f of P.fl) flung(f);
@@ -338,11 +338,15 @@ export function makeActing(me) {
   }
   const X_ = V(), Z_ = V(), eye = V();
 
+  const REST = Object.entries(fresh()), near = (a) => a - 2 * PI * round(a / (2 * PI));
+  const settled = (o) => o.S.off0 && o.S.off1 && !o.S.scatter && o.fl.every((f) => f.t > 2); // both hooks lie on the floor
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P; aim(s);
-    const m = s.move ?? 0, halt = abs(m - wasM) > 0.4; wasM = m; if (id !== wasK || t < wasT || halt) { const same = (k === 'recover' && wasK === 'strike') || (k === 'strike' && wasK === 'wind'); from = !same && t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length ? old : null; start = t; if (!same) heard = {}; }
+    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P; aim(s); for (const [n, x] of REST) if (!Number.isFinite(P[n])) P[n] = x;
+    const m = s.move ?? 0, halt = abs(m - wasM) > 0.4; wasM = m; if (id !== wasK || t < wasT || halt) { const same = (k === 'recover' && wasK === 'strike') || (k === 'strike' && wasK === 'wind'); from = !same && t >= wasT && t - wasT < 0.12 && ((!old.fl.length && !P.fl.length) || (settled(old) && settled(P) && old.fl.length === P.fl.length)) ? old : null; start = t; if (!same) heard = {}; }
     wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.16) : 0;
-    if (left > 0) { for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && n !== 't' && n !== 'calm' && n !== 'turn' && !/^h[xzw]/.test(n)) P[n] = mix(P[n], from[n], left); const h = 0.16 * sin(PI * left); for (const i of [0, 1]) if (hypot(P['x' + i] - from['x' + i], P['z' + i] - from['z' + i]) > 0.03 && P['y' + i] < h) P['y' + i] = h; }
+    if (left > 0) { P.turn += near(from.turn - P.turn) * left; const spin = [P.wr0, P.wr1]; for (const i of [0, 1]) if (from['hold' + i] > 0 && !P['hold' + i]) for (const n of ['hx', 'hz', 'hw']) P[n + i] = from[n + i]; // a tray that lay somewhere is picked up there
+      for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && n !== 't' && n !== 'calm' && n !== 'turn' && !/^h[xzw]/.test(n)) P[n] = mix(P[n], from[n], left); const h = 0.16 * sin(PI * left); for (const i of [0, 1]) if (hypot(P['x' + i] - from['x' + i], P['z' + i] - from['z' + i]) > 0.03 && P['y' + i] < h) P['y' + i] = h;
+      for (const i of [0, 1]) P['wr' + i] = spin[i] + near(from['wr' + i] + (P.S.bare && !from.S.bare ? turnOf(sides[i], from.d) : 0) - spin[i]) * left; } // wheels go the short way round
     apply();
   }
 

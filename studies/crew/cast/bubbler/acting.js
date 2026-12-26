@@ -26,7 +26,7 @@ const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was:
 function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 // Something thrown: how high it is and how much of its way it has gone after `t` seconds. It bounces off `floor`, slides and stops.
 function thrown(t, y, vy, floor, bounce = 0.36) {

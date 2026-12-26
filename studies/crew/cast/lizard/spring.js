@@ -1,6 +1,6 @@
 // His two long things, both bent anew every frame: the clock spring he has for a tail and the cable of his winch.
 import * as T from 'three';
-const { sin, cos, PI, max, min, hypot } = Math;
+const { sin, cos, PI, max, min, hypot, sqrt } = Math;
 
 // A fat cast bar, painted blue, bare only on its narrow bevels, thinner towards the end. frames(i) fills point, tangent and width axis of ring i; the strip lies in the space of its parent.
 export const LONG = 14.4, RINGS = 109;
@@ -53,13 +53,13 @@ export class Rope {
     this.n = n; this.s = sides; const g = new T.BufferGeometry(), I = [], C = new Float32Array(n * (sides + 1) * 3); this.pos = new Float32Array(n * (sides + 1) * 3); this.nor = new Float32Array(n * (sides + 1) * 3);
     for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) { const a = i * (sides + 1) + k, c = a + sides + 1; I.push(a, a + 1, c + 1, a, c + 1, c); }
     g.setAttribute('position', new T.BufferAttribute(this.pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(this.nor, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute((this.col = C), 3).setUsage(T.DynamicDrawUsage)); g.setIndex(I);
-    const x = (this.mesh = new T.Mesh(g, steel())); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.name = 'cable'; this.D = new T.Vector3(); this.X = new T.Vector3(); this.Y = new T.Vector3(); this.ring = Array.from({ length: sides + 1 }, (_, k) => { const a = (k / sides) * 2 * PI; return [cos(a), sin(a)]; });
+    const x = (this.mesh = new T.Mesh(g, steel())); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; x.name = 'cable'; this.D = new T.Vector3(); this.X = new T.Vector3(); this.Y = new T.Vector3(); this.ring = Array.from({ length: sides + 1 }, (_, k) => { const a = (k / sides) * 2 * PI; return [cos(a), sin(a), cos((k * 4 * PI) / 3), sin((k * 4 * PI) / 3)]; });
   }
   set(P) {
     const { n, s, pos, nor, col } = this; let run = 0; const D = this.D, X = this.X.set(1, 0, 0), Y = this.Y, ring = this.ring;
     for (let i = 0; i < n; i++) {
-      if (i) run += P[i].distanceTo(P[i - 1]); D.subVectors(P[min(n - 1, i + 1)], P[max(0, i - 1)]); if (D.lengthSq() < 1e-10) D.set(0, 0, 1); D.normalize(); X.addScaledVector(D, -X.dot(D)); if (X.lengthSq() < 1e-6) X.set(D.y, D.z, D.x).addScaledVector(D, -(D.y * D.x + D.z * D.y + D.x * D.z)); X.normalize(); Y.crossVectors(D, X);
-      for (let k = 0; k <= s; k++) { const c = ring[k][0], q = ring[k][1], o = (i * (s + 1) + k) * 3, p = P[i], h = twist(run * TWIST, k); col[o] = col[o + 1] = h; col[o + 2] = h * 1.02; nor[o] = X.x * c + Y.x * q; nor[o + 1] = X.y * c + Y.y * q; nor[o + 2] = X.z * c + Y.z * q; pos[o] = p.x + nor[o] * WIRE; pos[o + 1] = p.y + nor[o + 1] * WIRE; pos[o + 2] = p.z + nor[o + 2] * WIRE; }
+      if (i) run += P[i].distanceTo(P[i - 1]); D.subVectors(P[min(n - 1, i + 1)], P[max(0, i - 1)]); if (D.lengthSq() < 1e-10) D.set(0, 0, 1); D.normalize(); X.addScaledVector(D, -X.dot(D)); if (X.lengthSq() < 1e-6) X.set(D.y, D.z, D.x).addScaledVector(D, -(D.y * D.x + D.z * D.y + D.x * D.z)); X.normalize(); Y.crossVectors(D, X); const ca = cos(run * TWIST), sa = sin(run * TWIST);
+      for (let k = 0; k <= s; k++) { const c = ring[k][0], q = ring[k][1], o = (i * (s + 1) + k) * 3, p = P[i], h = 0.2 + 0.5 * sqrt(max(0, ring[k][2] * ca - ring[k][3] * sa)); col[o] = col[o + 1] = h; col[o + 2] = h * 1.02; nor[o] = X.x * c + Y.x * q; nor[o + 1] = X.y * c + Y.y * q; nor[o + 2] = X.z * c + Y.z * q; pos[o] = p.x + nor[o] * WIRE; pos[o + 1] = p.y + nor[o + 1] * WIRE; pos[o + 2] = p.z + nor[o + 2] * WIRE; }
     }
     for (const a of ['position', 'normal', 'color']) this.mesh.geometry.attributes[a].needsUpdate = true;
   }
