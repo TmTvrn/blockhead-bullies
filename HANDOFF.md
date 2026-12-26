@@ -8,7 +8,9 @@ The work on the new look is in `studies/`, on the branch `claude/magical-faraday
 
 **There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
 
-**Clean-up:** where everything lives is in [studies/README.md](studies/README.md). The big move, the formatting and the shared helpers for lanes A and C are done and proven with `studies/crew/same.mjs`. What is left stands in [studies/cleanup/README.md](studies/cleanup/README.md): above all session 3's 17 bullies and the level.
+**Clean-up:** where everything lives is in [studies/README.md](studies/README.md). The big move, the formatting and the shared helpers for lanes A and C are done and proven with `studies/crew/same.mjs`. What is left stands in [studies/cleanup/README.md](studies/cleanup/README.md): above all session 3's 17 bullies and parts 3 to 6 of the level.
+
+**The level:** its map is [studies/goo-level/README.md](studies/goo-level/README.md), its 72 open findings are in [reviews/round-3.md](studies/goo-level/reviews/round-3.md) (old paths). Sessions 1 and 2 have ended; whoever goes on claims a lane in issue 17. The owner's Slime Lab page shows cf83d2d, the level before its clean-up.
 
 **Performance, after that:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
 
