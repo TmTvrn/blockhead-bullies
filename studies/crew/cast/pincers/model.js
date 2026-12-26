@@ -7,6 +7,7 @@ import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
+import { sponge } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { PI, cos, sin, abs } = Math, both = [-1, 1];
 export const MID = 3.36, HIPS = [0.95, -1.28, 0], THIGH = 0.84, SHIN = 0.84, ANKLE = 0.52, FEET = [1.05, 0.1], SHOULDER = [2.12, 0.12, 0], UPPER = 1.55, FORE = 1.45, KNUCKLE = 1.32, FACE = 1.66;
@@ -64,7 +65,9 @@ export function makeModel() {
   const helps = both.map((s) => { const n = s > 0 ? 'wallL' : 'wallR'; node(n, undefined, [0, 0, 0]); return own(n, plank([0, 1, 2].map((i) => [0.42, [1.7, 1.86, 1.74][s > 0 ? i : 2 - i], 0.16, s * (0.23 + i * 0.45), [0.85, 0.93, 0.87][s > 0 ? i : 2 - i], 0, i % 2 ? A : B]).concat([[1.36, 0.24, 0.12, s * 0.68, 1.3, -0.12, G], [1.36, 0.24, 0.12, s * 0.68, 0.45, -0.12, G]])), n); });
   node('strap', undefined, [0, 0, 0]); helps.push(own('strap', plank([[0.9, 0.2, 0.07, 0, 1.3, 0.12, [0.03, 0.09, 0.36]], [0.9, 0.2, 0.07, 0, 0.45, 0.12, [0.03, 0.09, 0.36]]]), 'straps'));
   const bolts = []; for (let i = 0; i < 4; i++) { const n = 'bolt' + i; node(n, undefined, [0, 0, 0]); const g = new T.CylinderGeometry(0.12, 0.12, 0.1, 6); g.rotateX(PI / 2); bolts.push(own(n, g, n, new T.MeshStandardMaterial({ color: '#c79a4c', metalness: 1, roughness: 0.3 }))); }
-  const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
+  // The little one who turns the screws.
+  node('chum', undefined, [0, 0, 0]); { const m = sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: '#f2c531' }), e = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2), q = m.geometry.attributes.position, p = new T.Vector3(); both.forEach((s, k) => e.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); m.add(e); for (let k = 0; k < q.count; k++) { p.fromBufferAttribute(q, k); p.multiplyScalar(0.72 + 0.14 / p.length()); q.setXYZ(k, p.x, p.y, p.z); } m.geometry.computeVertexNormals(); m.name = 'chum'; m.visible = false; parts.push({ node: 'chum', mesh: m, name: 'chum' }); helps.push(m); }
+  const scars = marks(nodes, parts), WEAR = { red: 1, blue: 0.95, yellow: 0.95 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
   return { nodes, parts, face, helps, bolts, marks: scars, mounts: both.map((s) => ({ node: s > 0 ? 'gloveL' : 'gloveR', at: [s * 0.95, 0.05, 0], r: 0.45 })), core: { node: 'body', at: [0, 0, FACE], r: 1.25 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.9, 0], r: 2.1, size: 0.42 } }] };
 }
 void cos; void sin;
