@@ -15,7 +15,7 @@ export function clearView(ctx) {
     c.onBeforeCompile = (s, r) => { first.call(m, s, r); s.uniforms.uHero = uHero; s.fragmentShader = ('uniform vec3 uHero;\n' + s.fragmentShader).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + HOLE); };
     twins.set(m, c); return c;
   }
-  const list = ctx.list.filter((f) => f.m.material && !f.off).map((f) => ({ f, m: f.m, plain: f.m.material, clear: twin(f.m.material), on: false })).filter((o) => o.clear);
+  const list = ctx.list.filter((f) => f.m.material && !f.many).map((f) => ({ f, m: f.m, plain: f.m.material, clear: twin(f.m.material), on: false })).filter((o) => o.clear);
   // The second programs are built at the start, not at the first post.
   const warm = new T.Group(); { const g = new T.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new T.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)); g.setAttribute('edge', new T.Float32BufferAttribute([0, 0, 0], 1)); for (const o of new Set(list.map((l) => l.clear))) { const m = new T.Mesh(g, o); m.receiveShadow = true; warm.add(m); } }
   return { warm, count: () => list.filter((o) => o.on).length, tick(camera, hero) {

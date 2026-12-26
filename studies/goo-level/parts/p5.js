@@ -47,7 +47,7 @@ export default function (k) {
   // The dam. He walks on its crown.
   const crown = (z0, z1) => k.solid('dam', loc(-3, TOP, (z0 + z1) / 2), k.rect(3, abs(z1 - z0)), 11.4, { w: 3, d: abs(z1 - z0), slick: true });
   crown(-21.4, -5); crown(5, 21.4); k.deck(loc(-4, TOP, -13), 5, 5.6, { depth: 0.9, skin: 'ledge', arm: 0 }); k.check('The dam', loc(-3.4, TOP, -12), k.S, 2.8);
-  k.deck([31.8, 62, -140.7], 5.4, 6, { depth: 3 }); /* 15 m from the dam: nobody jumps past the west lung */ k.exit5 = [32.6, 62, -140.7];
+  k.deck([31.8, 62, -140.7], 5.4, 6, { depth: 3 }); k.exit5 = [32.6, 62, -140.7]; // too far from the dam for a jump; only from Cobra's own ground an expert gets over
   // ---- what swims
   const cork = (x, z, pool, w = 3.6) => { const s = k.round(loc(x, pool.y + 0.62, z), w / 2, { skin: 'cork', move: true, depth: 0.9 }); return k.thing({ view: 'cork', at: { x: s.x, y: pool.y, z: s.z }, solid: s, pool, bob: 0, bv: 0, before(_, dt) { const was = s.top, on = L.s.hero.floor === s; if (on && !this.on) this.bv -= 2.2; this.on = on; this.bv += (((on ? -0.16 : 0) - this.bob) * 60 - this.bv * 5) * dt; this.bob += this.bv * dt; s.top = pool.y + 0.62 + this.bob + 0.05 * sin(L.time * 1.3 + x); k.moved(s, s.x, was, s.z, dt); } }).solid; };
   const C1 = cork(14.7, 4.4, east), C2 = cork(14.9, -3.3, east);
