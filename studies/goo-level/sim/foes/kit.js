@@ -26,7 +26,7 @@ import { wrapAngle } from '../../../../game/src/core/math.js';
 import { sendHome } from '../../../../game/src/game/hero/mitts.js';
 export { inDisc, inLane, ahead, beside } from '../../../../game/src/game/foes/base/reach.js';
 // `gawk`: seconds he looks at his empty hands before he gives up.
-const { sin, cos, atan2, hypot, abs, min, max, PI } = Math, OPEN = new Set(['recover', 'stun', 'laugh', 'gasp', 'panic', 'fume', 'boast']), under = {};
+const { sin, cos, atan2, hypot, abs, min, max, PI } = Math, OPEN = new Set(['recover', 'stun', 'laugh', 'gasp', 'panic', 'fume', 'boast', 'vain']), under = {};
 
 // Beads for a beaten bully come one after the other out of the place he stood on. Burst or friend: the same.
 export const pay = (L, at, n) => { for (let i = 0; i < n; i++) L.later(0.25 + i * 0.07, () => { L.beads++; const a = i * 2.4; L.emit('gem', { x: at.x + sin(a) * 0.9, y: at.y + 1 + (i % 3) * 0.3, z: at.z + cos(a) * 0.9, n: L.beads, from: 'bully' }); if (L.beads % 25 === 0 && L.s.hero.hp < L.s.hero.max) { L.s.hero.hp++; L.emit('heal', {}); } }); };
@@ -42,7 +42,7 @@ export class Bully extends Foe {
   get numb() { return this.over || super.numb; }
   mountAt(b) {
     const a = wrapAngle(atan2(b.x - this.x, b.z - this.z) - this.yaw); let best = null, near = 9;
-    for (const m of this.mounts) { if (m.off || (m.open && !m.open())) continue; if (m.low && b.y > this.y + m.low) continue; const d = abs(wrapAngle(a - m.at)); if (d < m.wide && d < near) { near = d; best = m; } }
+    for (const m of this.mounts) { if (m.off || (m.open && !m.open())) continue; if (m.low && (b.y > this.y + m.low || (b.kind === 'punch' && this.L.s.hero.y > this.y + 0.9))) continue; const d = abs(wrapAngle(a - m.at)); if (d < m.wide && d < near) { near = d; best = m; } }
     return best;
   }
   get open() { return OPEN.has(this.phase) || (this.phase === 'idle' && !this.awake); }
@@ -57,7 +57,7 @@ export class Bully extends Foe {
     this.flash = 1; s.freeze = max(s.freeze, heavy ? 0.09 : open ? 0.05 : 0.03); s.emit({ type: 'hit', kind: this.kind, part: m?.name ?? 'core', foe: this, x: b.x, y: b.y, z: b.z, yaw: b.yaw, power: n }); this.shove(b, heavy ? 9 : open ? 3.4 : 2);
     this.taken += n; if (m) {
       m.hp -= n; this.onMount?.(s, m, n, b);
-      if (m.hp <= 0) { m.off = true; this.extra.off[m.name] = true; this.extra.dents = min(1, this.extra.dents + 0.3); const all = this.mounts.every((o) => o.off); this.L.emit('disarmed', { foe: this, part: m.name, all, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); if (all) this.disarm(s); else { this.taken = 0; this.mode = ''; this.go('ouch', 0.5); this.onHalf?.(s, m); } return 'hit'; }
+      if (m.hp <= 0) { m.off = true; this.extra.off[m.name] = true; this.extra.dents = min(1, this.extra.dents + 0.3); const all = this.mounts.every((o) => o.off); this.L.emit('disarmed', { foe: this, part: m.name, all, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); if (all) this.disarm(s); else if (this.onHalf?.(s, m) !== 'stay') { this.taken = 0; this.mode = ''; this.go('ouch', 0.5); } return 'hit'; }
     } else { this.hp -= n; this.extra.dents = max(this.extra.dents, 1 - this.hp / this.max); this.onCore?.(s, n, b); if (this.hp <= 0) { this.beaten = true; this.die(s, b); return 'hit'; } }
     if (heavy || (open && this.taken >= this.patience)) this.enough(s); return 'hit';
   }

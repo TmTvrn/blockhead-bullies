@@ -3,7 +3,7 @@
 // The way back up is a bubble. It is there from the first moment and leaves him beside the hole he fell into.
 //   L.flags.drainOpen, L.flags.guzzler = 'burst' | 'friend'
 // Blocks: loose sponges to carry (hands), soak (under a running tap, or in his hands under it) and throw.
-//   { x, y, z, w 0..1 wet, mode: 'loose' 'held' 'flown' 'throat' 'eaten' 'air', yaw, squash, hold }
+//   { x, y, z, w 0..1 wet, mine: he had it in his hands   mode: 'loose' 'held' 'flown' 'throat' 'eaten' 'air', yaw, squash, hold }
 import { guzzler } from '../sim/foes/index.js';
 import { floorAt } from '../../../game/src/game/course/solids.js';
 import { pickUp } from '../../../game/src/game/hero/carry.js';
@@ -36,7 +36,7 @@ export default function (k) {
     let i = 0; while (i < far.length - 2 && this.s > far[i + 1]) i++; const a = BUBBLE[i], b = BUBBLE[i + 1], u = (this.s - far[i]) / (far[i + 1] - far[i]); ride.x = a[0] + (b[0] - a[0]) * u; ride.top = a[1] + (b[1] - a[1]) * u; ride.z = a[2] + (b[2] - a[2]) * u; if (this.gone > 0 || this.s === 0) ride.vx = ride.vy = ride.vz = 0; else k.moved(ride, px, py, pz, dt); } });
   // ---- the toys
   const blocks = [[41.6, -100.2, 1], [45.4, -96.2, 0], [53.2, -96.6, 0], [51.6, -91.2, 0]].map(([x, z, w], i) => { const b = { i, x, y: P.y, z, w, mode: 'loose', yaw: i, vx: 0, vy: 0, vz: 0, squash: 0, gone: 0, pulled: 0, from: { x: 0, y: 0, z: 0 }, to: { x: 0, z: 0 }, t: 0, hx: x, hz: z, hold: null };
-    b.hold = { kind: 'block', range: 2.5, cone: 1.35, x, y: P.y + 0.5, z, off: false, take(s) { b.mode = 'held'; b.hold.off = true; pickUp(s, { kind: 'block', foe: b, wide: 0.5 }, b); L.emit('haul', { kind: 'block', x: b.x, y: b.y, z: b.z }); } };
+    b.hold = { kind: 'block', range: 2.5, cone: 1.35, x, y: P.y + 0.5, z, off: false, take(s) { b.mode = 'held'; b.mine = true; b.hold.off = true; pickUp(s, { kind: 'block', foe: b, wide: 0.5 }, b); L.emit('haul', { kind: 'block', x: b.x, y: b.y, z: b.z }); } };
     b.shake = (time) => L.later(time, () => { if (b.mode === 'loose') wring(b); }); b.spit = (from, to) => { b.mode = 'air'; b.t = 0; Object.assign(b.from, from); Object.assign(b.to, to); }; return b; });
   const wring = (b) => { b.squash = 1; if (b.w < 0.15) return; const n = b.w; b.w = 0; L.emit('squirt', { x: b.x, y: b.y + 0.5, z: b.z, from: { x: b.x, y: b.y + 0.5, z: b.z }, to: null, yaw: b.yaw, n, time: 0.45 }); };
   const ground = (b) => floorAt(L.solids, b.x, b.z, b.y + 0.3, 0.1, 0.2, under)?.y ?? P.y;
