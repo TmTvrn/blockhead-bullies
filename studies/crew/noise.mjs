@@ -1,8 +1,8 @@
 // node studies/crew/noise.mjs [names...]       does every bully make the right noise at the right moment? All his clips, under node, without a loudspeaker: what the ear of kit/noise.js would play.
-//   For every blow of crew.json (time and kind of effect) there must be a noise within 90 ms; every clip needs noises; no gap longer than 1.6 s inside an attack; no more than 14 starts in any second, without ticks and beds.
+//   For every blow of crew.json (time and kind of effect) there must be a noise within 90 ms; every clip needs noises; no gap longer than 1.6 s inside an attack; no more than 14 starts in any second, without ticks and beds (20 when he falls apart).
 //   --list     prints the noises of each clip with their times          --cost     time of the ear per frame, eight bullies in their attacks together
 // node studies/crew/noise.mjs --board [out.jpg]   renders every noise through the real desk into an OfflineAudioContext (Chromium), measures it against what the real thing should have, and draws a picture of its spectrum;
-//   then a whole fight and twelve bullies at once: peak and loudness -> reviews/noise.md and reviews/noise.jpg
+//   then ten bullies in their attack and in a whole fight, and a line-up, as the page plays them: peak and loudness. The board -> reviews/noise.jpg, the numbers -> the console (--all: of every noise, --quick: only one bully)
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -45,7 +45,7 @@ async function ears() {
       if (a) for (const h of a.hits) { blows++; if (loud.some((x) => abs(x[0] - h.t) < 0.09 && x[2] > 0.2)) met++; else said.push(`${clip}: silent blow at ${h.t} (${h.by})`); }
       if (clip === first) { let was = 0, gap = 0, where = 0; for (const h of [...loud.map((x) => x[0]), min(long, a?.strike[1] ?? long)]) { if (h - was > gap) { gap = h - was; where = was; } was = max(was, h); } if (gap > 1.6) said.push(`${clip}: nothing for ${gap.toFixed(1)} s from ${where.toFixed(1)}`); }
       if (!/fidget/i.test(clip) && loud.length === 0) said.push(`${clip}: no noise at all`);
-      const own = loud.filter((h) => h[2] > 0.2 && !BEDS.has(h[1]) && !/^(tick|tock)$/.test(h[1])); for (let i = 0; i < own.length; i++) if (own.filter((h) => h[0] >= own[i][0] && h[0] < own[i][0] + 1).length > 14) { said.push(`${clip}: more than 14 in the second after ${own[i][0].toFixed(1)}`); break; }
+      const own = loud.filter((h) => h[2] > 0.2 && !BEDS.has(h[1]) && !/^(tick|tock)$/.test(h[1])); for (let i = 0; i < own.length; i++) if (own.filter((h) => h[0] >= own[i][0] && h[0] < own[i][0] + 1).length > (/knocked/i.test(clip) ? 20 : 14)) { said.push(`${clip}: more than 14 in the second after ${own[i][0].toFixed(1)}`); break; }
     }
     rows.push([name, total, said]); wrong += said.length; console.log(`${name.padEnd(12)} ${String(total).padStart(4)} noises  ${said.length ? said.join('; ') : 'good'}`);
   }

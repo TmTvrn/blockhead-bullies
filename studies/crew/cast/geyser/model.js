@@ -106,11 +106,11 @@ export function makeModel() {
   for (const p of parts) if (['steam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   // The valve was knocked off its pipe: a torn flange.
   stump({ nodes, parts }, { after: 'valve', parent: 'base', at: [1.46, 0.06, 0.05], turn: facing([1, 0, 0]) }, (b, take) => {
-    b.turned([[0.2, -0.04], [0.42, -0.04, 1], [0.42, 0.07, 1], [0.28, 0.12, 1]], 20); torn(b, 0.27, { y: 0.06, high: 0.46, n: 8, wide: 0.9, thick: 0.05, seed: 5 }); take('brass', 'torn flange'); loose(b, at(0, 0.06, 0.34, 0.5, 0, 0), 0.09); take('steel', 'loose screw');
+    b.turned([[0.2, -0.04], [0.42, -0.04, 1], [0.42, 0.07, 1], [0.28, 0.12, 1]], 14); torn(b, 0.27, { y: 0.06, high: 0.46, n: 7, wide: 0.9, thick: 0.05, seed: 5 }); take('brass', 'torn flange'); loose(b, at(0, 0.06, 0.34, 0.5, 0, 0), 0.09); take('steel', 'loose screw');
   });
   // The wheel left its axle behind, bent.
   stump({ nodes, parts }, { after: 'wheel', parent: 'base', at: [0, 0.72, -2.15], turn: [0, 0, 0] }, (b, take) => {
-    b.hose([[-1.18, 0, 0], [-0.7, 0, 0], [-0.3, -0.05, -0.05], [-0.1, -0.24, -0.2]], 0.11, 10, { steps: 10 }); b.hose([[1.18, 0, 0], [0.75, 0, 0], [0.45, 0.06, -0.06], [0.3, 0.22, -0.26]], 0.11, 10, { steps: 10 }); take('steel', 'bent axle');
+    b.hose([[-1.18, 0, 0], [-0.7, 0, 0], [-0.3, -0.05, -0.05], [-0.1, -0.24, -0.2]], 0.11, 8, { steps: 7 }); b.hose([[1.18, 0, 0], [0.75, 0, 0], [0.45, 0.06, -0.06], [0.3, 0.22, -0.26]], 0.11, 8, { steps: 7 }); take('steel', 'bent axle');
   });
   return { nodes, parts, face, bell, chums, clock, nozzles: NOZZLES.map((n) => ({ at: local('base', n.p), dir: n.d })), marks: marks(nodes, parts, local),
     core: { node: 'head', at: f0, r: 1.36 }, mounts: [{ node: 'valve', at: [0.5, 0, 0], r: 0.5 }, { node: 'wheel', at: [1.25, 0, 0], r: 0.36 }, { node: 'wheel', at: [-1.25, 0, 0], r: 0.36 }],

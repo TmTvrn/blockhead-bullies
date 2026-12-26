@@ -26,7 +26,7 @@ export function makeModel() {
   for (const [x, y] of [[-1, 2.6], [1, 2.6], [-1, 4.3], [1, 4.3]]) parts.push(...rivet('body', { at: loc([x, y, -1]), out: [0, 0, -1], r: 0.08, n: 9, gap: false }));
   const f = [1.24, 1.24, 0.24], fy = 3.38; b.plate([[-f[0] + f[2], -f[1]], [f[0] - f[2], -f[1]], [f[0], -f[1] + f[2]], [f[0], f[1] - f[2]], [f[0] - f[2], f[1]], [-f[0] + f[2], f[1]], [-f[0], f[1] - f[2]], [-f[0], -f[1] + f[2]]].map(([x, y]) => [x, y + fy]), 0.94, 1.17, { bevel: 0.055, band: 0.09 }); add('body', 'yellow', 'face plate');
   [[-1.01, 1.01], [1.01, 1.01], [-1.01, -1.01], [1.01, -1.01]].forEach(([x, y], i) => parts.push(...screw('body', { at: loc([x, y + fy, 1.17]), r: 0.09, spin: 0.3 + i * 1.2, n: 14 })));
-  const face = makeFace('saw', { node: 'mask', size: 2.44, y: fy + 0.02 - 3.4, z: 0.17 }); parts.push(...face.parts);
+  const eyes = loc([0, fy + 0.02, 1.17]), face = makeFace('saw', { node: 'body', size: 2.44, x: eyes[0], y: eyes[1], z: eyes[2] }); parts.push(...face.parts); // on the joint of the plate: at the burst they fly together
   const sq = (r, y, z = r) => [[-r, y, -z], [r, y, -z], [-r, y, z], [r, y, z]]; b.block([...sq(1.0, HIGH - 0.04, 0.8), ...sq(1.0, HIGH + 0.16, 0.8), ...sq(0.92, HIGH + 0.28, 0.72)], { bevel: 0.045 }); add('body', 'brass', 'collar');
   // ---- the point: red pyramid, solid steel at the end, held by one steel pin through the collar
   b.block([...sq(1.3, HIGH + 0.3, 0.97), ...sq(1.3, HIGH + 0.46, 0.97), ...sq(0.42, 5.62, 0.36)], { bevel: 0.055, band: 0.09 }); add('point', 'blue', 'roof'); b.block([...sq(0.4, 5.6, 0.34), ...sq(0.4, 5.68, 0.34), ...sq(0.06, TOP, 0.06)], { bevel: 0.03 }); add('point', 'steel', 'tip');

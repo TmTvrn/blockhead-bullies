@@ -66,7 +66,8 @@ body:not(.row) .rowonly,.row .soloonly,body:not(.fight) .fightonly,.fight .calmo
 #rings i.on{opacity:.9;scale:1}
 @media (min-width:900px) and (pointer:fine){#clips .pill{font-size:14px;padding:0 13px}#clips{gap:6px}}
 @media (max-width:640px){.arrow{width:52px;height:52px;top:calc(100% - var(--panel,240px) + 12px);margin:0}#prev{left:10px}#next{right:10px}#card{padding-inline:68px;min-height:88px;align-content:start}.fight #card{min-height:0}#moves #clips{padding-inline-start:14px}#card p{font-size:14px}.tile,.tile canvas{width:72px}.tile canvas{height:72px}.tile span{font-size:11px}#panel{gap:8px}#names button{font-size:12px}}
-@media (max-width:380px){.pill{padding:0 11px}}
+@media (max-width:420px){header{gap:6px}header .pill:not(#noise){padding:0 12px}}
+@media (max-width:380px){.pill{padding:0 11px}header{flex-wrap:wrap}}
 @media (max-height:520px){#panel{gap:4px}#card p,#count{display:none}#card h1{font-size:20px}.tile,.tile canvas{width:68px}.tile canvas{height:40px;object-fit:cover}.tile span{font-size:11px}}
 @media (prefers-reduced-motion:reduce){#rings i{scale:1}*,*::before{transition:none!important}#busy::before{animation-duration:3s!important}button:active{transform:none}}
 </style>

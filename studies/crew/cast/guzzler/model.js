@@ -68,7 +68,8 @@ export function makeModel() {
   const Fm = at(...FACE, -TILT, 0, 0), f = [1.34, 1.34, 0.24]; b.plate([[-f[0] + f[2], -f[1]], [f[0] - f[2], -f[1]], [f[0], -f[1] + f[2]], [f[0], f[1] - f[2]], [f[0] - f[2], f[1]], [-f[0] + f[2], f[1]], [-f[0], f[1] - f[2]], [-f[0], -f[1] + f[2]]], -0.14, 0.08, { at: Fm, bevel: 0.055, band: 0.09 }); add('jawU', 'yellow', 'face plate');
   const onFace = (x, y, z = 0.08) => V(x, y, z).applyMatrix4(Fm).toArray(), out = V(0, 0, 1).transformDirection(Fm).toArray();
   [[-1.1, 1.1], [1.1, 1.1], [-1.1, -1.1], [1.1, -1.1]].forEach(([x, y], i) => parts.push(...screw('jawU', { at: onFace(x, y), out, r: 0.1, spin: 0.4 + i * 1.1, n: 14 })));
-  node('mask', 'jawU', FACE, 'jawU'); nodes.at(-1).turn = [-TILT, 0, 0]; const face = makeFace('walker', { node: 'mask', size: 2.62, y: -0.02, z: 0.08 }); parts.push(...face.parts);
+  node('mask', 'jawU', FACE, 'jawU'); nodes.at(-1).turn = [-TILT, 0, 0]; const face = makeFace('walker', { node: 'jawU', size: 2.62 }); parts.push(...face.parts); // on the joint of the plate: at the burst they fly together
+  face.mesh.rotation.x = -TILT; face.mesh.position.set(0, -0.02, 0.083).applyEuler(face.mesh.rotation).add(new T.Vector3(...FACE));
   for (const s of [-1, 1]) for (const [y, z] of [[0.95, 1.9], [2.9, 1.5]]) parts.push(...rivet('jawU', { at: [s * (y > 2 ? 1.36 : 1.41), y, z], out: [s, 0.05, 0], r: 0.075, n: 9, gap: false }));
 
   // ---- the lower jaw slides up into the hull

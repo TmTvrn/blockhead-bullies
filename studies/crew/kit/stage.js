@@ -31,14 +31,14 @@ export function whoGoes(kinds, need, budget) {
 // What is to be done next for him. '' = nothing.
 export function nextStep(b, { come = COME } = {}) {
   const near = b.near || b.d < 22; if (!b.kind.cut) return 'lay out'; if (b.look === 'plain') return 'put on';
-  const far = b.lists && !b.far, paint = b.look !== 'painted' && (b.near || (b.seen && (b.d < come || !b.lists)));
+  const far = b.lists && !b.far && !b.kind.stale, paint = b.look !== 'painted' && (b.near || (b.seen && (b.d < come || !b.far)));
   if (near && paint) return 'paint'; if (far) return 'far'; if (paint) return 'paint'; return b.warmed ? '' : 'burst';
 }
 const urgent = (b) => (b.near ? 0 : b.d) + (b.seen || b.near ? 0 : 40);
 const real = { layOut: tailoring, paint: baking, coat, far: farOf, burst: makeBurst };
 
 export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null, into = scene, floor = 0, land, size = 1024, budget = 160, slice = 4, rays = 48, anisotropy = 4, fine = 2, tears = TEARS, come = COME, tools = {}, ...fall } = {}) {
-  const work = { ...real, ...tools }, kinds = new Map(), bodies = [], wings = new Map(), asked = [], pending = [], broken = [], warm = new Set(), gl = renderer?.getContext?.(); let clock = 0, dropped = 0, fence = null, gone = false, longest = 0;
+  const work = { ...real, ...tools }, kinds = new Map(), bodies = [], wings = new Map(), asked = [], pending = [], broken = [], warm = new Set(), gl = renderer?.getContext?.(); let clock = 0, dropped = 0, fence = null, gone = false, doing = ''; const times = {}, stale = new Set();
   const kindOf = (name) => { if (!crew[name]) throw new Error(`nobody called ${name} is in this crew`); let k = kinds.get(name); if (!k) kinds.set(name, (k = { name, cut: null, maps: null, sky: null, plain: null, bytes: 0, last: 0, seen: false, wait: 0 })); return k; };
   const wearers = (k) => [...bodies, ...[...wings.values()].flat()].filter((b) => b.kind === k);
 
@@ -90,7 +90,11 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
     if (!renderer?.compileAsync) return; const g = new T.BufferGeometry(), root = new T.Group(), dot = new T.DataTexture(new Uint8Array(4), 1, 1), made = []; for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(k, new T.BufferAttribute(new Float32Array(3 * n), n)); dot.needsUpdate = true;
     const { weld } = await import('./weld.js'), joint = new T.Group(), plain = makePlain(), maps = { color: dot, normal: dot, orm: dot, sky: dot, brush: null, relief: null, whole: false, size, texels: 100 }, baked = coat(renderer, [], maps, { tears, shared: plain.shared }).paint; joint.name = 'j'; root.add(joint);
     const me = { root, joints: { j: joint }, nodes: [{ name: 'j' }], own: [], meshes: [plain.shell, plain.metal, baked.shell, baked.metal].map((mat) => { const m = new T.Mesh(g.clone(), mat); m.name = 'probe'; m.castShadow = m.receiveShadow = true; joint.add(m); made.push(mat); return m; }) };
-    weld(me); await settle(root); // they are pinned by now (keep() in material.js)
+    weld(me); await settle(root);
+    // The programs that paint, too: one small box is painted for nothing.
+    const box = new T.BoxGeometry(); for (const [k, n] of [['kind', 1], ['node', 1], ['edge', 1], ['axisdir', 3]]) box.setAttribute(k, new T.BufferAttribute(new Float32Array(24 * n), n));
+    const toy = { geometry: box, rest: new T.Matrix4(), group: 'j', metal: false, s: { joint: 'j', metal: false } }; for (const w = work.paint(renderer, [toy], { size, texels: 100, rays: 1, anisotropy }); ; ) { const { done, value } = w.next(); if (done) { value.dispose(); break; } if (value?.then) await value; else await new Promise((go) => setTimeout(go)); }
+    box.dispose(); // they are pinned by now (keep() in material.js)
     await new Promise((go) => setTimeout(go, 30)); for (const m of made) m.dispose(); root.traverse((o) => { if (o.name === 'welded') { o.skeleton.dispose(); o.material.dispose(); } }); dot.dispose();
   }
   const ready = programs(); let built = false; ready.then(() => (built = true), (e) => { built = true; broken.push(['programs', e.message]); });
@@ -99,17 +103,18 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
   function* chores() {
     for (;;) {
       if (!built) { yield ready.catch(() => {}); continue; }
-      if (asked.length) { const a = asked[0]; const b = build(a.name); b.d = 0; b.near = a.paint; b.seen = false; (wings.get(a.name) ?? wings.set(a.name, []).get(a.name)).push(b); a.bodies.push(b); if (!--a.n) asked.shift(); yield 'whole'; continue; }
+      if (asked.length) { const a = asked[0]; doing = 'build'; const b = build(a.name); b.d = 0; b.near = a.paint; b.seen = false; (wings.get(a.name) ?? wings.set(a.name, []).get(a.name)).push(b); a.bodies.push(b); if (!--a.n) asked.shift(); yield 'whole'; continue; }
       let b = null, step = ''; for (const x of [...bodies.filter((x) => !x.hidden), ...[...wings.values()].flat()].sort((p, q) => urgent(p) - urgent(q))) { if (x.broken || (!bodies.includes(x) && !x.near)) continue; const s = nextStep(x, { come }); if (s && !(s === 'paint' && !x.kind.maps && x.kind.wait > clock)) { b = x; step = s; break; } }
       if (!b) { yield 'idle'; continue; }
-      try { yield* does(b, step); } catch (e) { b.broken = e.message; broken.push([b.name, `${step}: ${e.message}`]); yield 'whole'; }
+      doing = step; try { yield* does(b, step); } catch (e) { b.broken = e.message; broken.push([b.name, `${step}: ${e.message}`]); yield 'whole'; }
     }
   }
   function* does(b, step) {
     const k = b.kind;
     if (step === 'lay out') { const cut = yield* work.layOut(k.name, k.nodes, k.sets, size); if (renderer) k.sky = skySheet(size, renderer); k.cut = cut; yield 'whole'; }
     else if (step === 'put on') { putOn(b); yield 'whole'; }
-    else if (step === 'far') { goFar(b); if (!warm.has('far') && renderer?.compileAsync) { warm.add('far'); yield settle(b.far.mesh); } yield 'whole'; }
+    else if (step === 'far') { goFar(b); if (b.far.stats?.from === 'worked out' && !stale.has(k.name)) { stale.add(k.name); k.stale = true; // the next of his kind do without: once is enough
+      console.warn(`stage: the far lists of ${k.name} are out of date, he had to work them out himself. Run node studies/crew/far/lists.mjs ${k.name}`); } if (!warm.has('far') && renderer?.compileAsync) { warm.add('far'); yield settle(b.far.mesh); } yield 'whole'; }
     else if (step === 'burst') { b.warmed = true; void b.burst; yield 'whole'; }
     else if (step === 'paint') {
       if (!k.maps) {
@@ -127,12 +132,12 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
     const t = now(); for (;;) {
       const { value } = job.next(); if (value?.then) { held = value; const on = () => (held = null); value.then(on, on); break; } if (value === 'idle') return; if (value === 'whole' || now() - t >= slice) break;
     }
-    longest = max(longest, now() - t); if (gl?.fenceSync) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
+    times[doing] = max(times[doing] ?? 0, now() - t); if (gl?.fenceSync) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
   }
 
   const T3 = new T.Vector3(), view = new T.Matrix4(), eye = new T.Frustum(), ball = new T.Sphere();
   return {
-    ready, bodies, get kinds() { return kinds; }, get longest() { return longest; }, set longest(x) { longest = x; },
+    ready, bodies, get kinds() { return kinds; }, times, // the longest bit of each kind of work, ms
     set camera(c) { camera = c; }, set fine(n) { fine = n; for (const b of [...bodies, ...[...wings.values()].flat()]) b.plain.shared.uFine.value = n; },
     call(name, o) { const l = wings.get(name); let b = l?.find((x) => x.look === 'painted') ?? l?.[0]; if (b) l.splice(l.indexOf(b), 1); else b = build(name); return enter(b, o); },
     // Resolves when they are there and, with `paint`, painted. tick() has to go on meanwhile.
@@ -147,7 +152,7 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
       }
       labour(); for (let i = pending.length; i--; ) if (pending[i].done()) pending.splice(i, 1);
     },
-    report() { const list = [...bodies, ...[...wings.values()].flat()], hurt = list.reduce((s, b) => s + (b.blows && b.me.damage.blows.length ? (b.boss ? 768 : 512) ** 2 * 8 * (4 / 3) : 0), 0); return { bodies: bodies.length, waiting: list.length - bodies.length, awake: bodies.filter((b) => !b.asleep).length, painted: bodies.filter((b) => b.look === 'painted').length, far: bodies.filter((b) => b.far?.on).length, megabytes: ([...kinds.values()].reduce((s, k) => s + (k.maps?.bytes ?? 0) + (k.sky ? (k.sky.width ** 2) * 4 * (4 / 3) : 0), 0) + hurt) / MB, dropped, broken }; },
+    report() { const list = [...bodies, ...[...wings.values()].flat()], hurt = list.reduce((s, b) => s + (b.blows && b.me.damage.blows.length ? (b.boss ? 768 : 512) ** 2 * 8 * (4 / 3) : 0), 0); return { bodies: bodies.length, waiting: list.length - bodies.length, awake: bodies.filter((b) => !b.asleep).length, painted: bodies.filter((b) => b.look === 'painted').length, far: bodies.filter((b) => b.far?.on).length, megabytes: ([...kinds.values()].reduce((s, k) => s + (k.maps?.bytes ?? 0) + (k.sky ? (k.sky.width ** 2) * 4 * (4 / 3) : 0), 0) + hurt) / MB, dropped, broken, stale: [...stale] }; },
     dispose() { gone = true; for (const b of [...bodies]) leave(b); for (const l of wings.values()) for (const b of l) drop(b); wings.clear(); for (const k of kinds.values()) { k.maps?.dispose(); k.sky?.dispose(); for (const t of [...(k.plain ?? []), ...(k.cut?.toys ?? [])]) t.geometry.dispose(); } kinds.clear(); if (fence) gl.deleteSync(fence); if (renderer) freeBake(renderer); },
   };
 }

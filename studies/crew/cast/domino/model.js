@@ -28,7 +28,7 @@ export function makeModel() {
   for (const s of [-1, 1]) for (const y of [3.9, 5.6]) parts.push(...rivet('top', { at: loc([s * 1.2, y, -0.8], 'top'), out: [0, 0, -1], r: 0.09, n: 9, gap: false }));
   const f = 1.12, c = 0.2, fy = 4.74; b.plate([[-f + c, -f], [f - c, -f], [f, -f + c], [f, f - c], [f - c, f], [-f + c, f], [-f, f - c], [-f, -f + c]].map(([x, y]) => [x, y + fy]), 0.76, 1.0, { bevel: 0.055, band: 0.09 }); add('top', 'yellow', 'face plate');
   [[-0.9, 0.9], [0.9, 0.9], [-0.9, -0.9], [0.9, -0.9]].forEach(([x, y], i) => parts.push(...screw('top', { at: loc([x, y + fy, 1.0], 'top'), r: 0.09, spin: 0.7 + i * 1.3, n: 14 })));
-  const face = makeFace('bomb', { node: 'mask', size: 2.2, y: fy + 0.02 - 4.7, z: 0.16 }); parts.push(...face.parts);
+  const eyes = loc([0, fy + 0.02, 1.0], 'top'), face = makeFace('bomb', { node: 'top', size: 2.2, x: eyes[0], y: eyes[1], z: eyes[2] }); parts.push(...face.parts); // on the joint of the plate: at the burst they fly together
   for (const s of [-1, 1]) b.turned([[0, 0], [0.42, 0], [0.42, 0.1, 1], [0.34, 0.16, 1], [0, 0.16]], 16, { at: at(s * 1.46, SHOULDER[1], SHOULDER[2], 0, 0, (-s * PI) / 2) }); add('top', 'black', 'cups');
 
   // ---- the belly door: plain red cast metal on two brass barrels, and one brass latch
@@ -56,7 +56,7 @@ export function makeModel() {
   for (const p of parts) if (['plates'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   // Two hinge leaves without a door, one bent out, one bent in.
   stump({ nodes, parts }, { after: 'door', parent: 'low', at: [1.13, 0.1, 0.9], turn: facing([0, 0, 1]) }, (b, take) => {
-    strap(b, [[0.02, -0.92], [0.3, -0.86], [0.52, -0.6]].map(([y, z]) => [y, z + 0.2]), 0.5, 0.08, { x: 0.1 }); strap(b, [[0.02, 0.52], [0.18, 0.56], [0.5, 0.36], [0.72, 0.5]], 0.46, 0.08, { x: 0 }); take('brass', 'bent leaves'); loose(b, at(0.14, 0.05, 0.05, 0.5, 0, 0.2), 0.1); take('steel', 'loose screw');
+    strap(b, [[0.0, -0.92], [0.09, -0.7], [0.03, -0.36]], 0.5, 0.07, { x: -0.16, tear: 0.1 }); strap(b, [[0.0, 0.3], [0.1, 0.5], [0.05, 0.86]], 0.46, 0.07, { x: -0.1, tear: 0.12 }); take('brass', 'bent leaves'); loose(b, at(0.0, -0.05, 0.05, 0.4, 0, 0.2), 0.09, 0.06); take('steel', 'loose screw');
   });
   return { nodes, parts, face, tiles, chums, clock, marks: marks(nodes, parts, loc), core: { node: 'mask', at: [0, 0.04, 0.16], r: 1.12 }, mounts: [{ node: 'door', at: loc([-1.1, 2.3, 1.12], 'door'), r: 0.45 }], sockets: [{ fx: 'stars', node: 'top', live: 'dizzy', o: { at: loc([0, 6.5, 0], 'top'), r: 1.5, size: 0.34 } }] };
 }
