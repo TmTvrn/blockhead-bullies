@@ -3,7 +3,6 @@
 // an exclamation mark.
 // Joints: all > head > visor ; all > leg0/1 (turn on the rivet) > bar0/1 ; all > foot0/1, rivet, cyl, rod. 0 stands on his right (-x), 1 on his left.
 // How to disarm him: a steel cutting bar is clamped to each leg by one brass latch (`mounts`), which looks out to the side.
-import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
@@ -11,7 +10,6 @@ import { marks } from './marks.js';
 const { sin, cos, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Rivet to ankle; ankle to floor; half opening at rest; lever length and bend; how far behind the head each leg lies; where the latch sits; middle of a sole; the visor pushed up.
 export const LEN = 4.15, ANKLE = 0.42, REST = 0.4, LEVER = 2.75, BEND = 0.62, LAYER = [-0.98, -1.56], LATCH = 2.35, MIDZ = -0.9, UPV = -1.1, CYL = 2.6, ROD = 3.6;
-const BRIGHT = new T.MeshPhysicalMaterial({ color: '#dcd8d0', metalness: 0.35, roughness: 0.34, clearcoat: 0.4, clearcoatRoughness: 0.2 }); // his cutting bars: polished every evening, and the first thing one sees of him after the face. Bare metal would mirror the dark side of the room
 const cut = (w, h, k) => [[-w + k, -h], [w - k, -h], [w, -h + k], [w, h - k], [w - k, h], [-w + k, h], [-w, h - k], [-w, -h + k]];
 
 export function makeModel() {
@@ -40,7 +38,7 @@ function leg(b, nodes, parts, take, s, i, y) {
   b.turned([[0, -0.3], [0.32, -0.3, 1], [0.32, 0.3, 1], [0, 0.3]], 16, { at: at(0, -LEN, z, PI / 2, 0, 0) }); take(n, 'black', 'ankle');
   // Cutting bar on the inner edge, a strap round the leg, and the latch on the outer edge.
   const X = (x) => s * (x - 0.62); b.block([[-0.98, 1.45], [-0.36, 1.5], [-0.28, -1.3], [-0.72, -1.5]].flatMap(([x, v]) => [[X(x), v, -0.26], [X(x), v, 0.26]]).concat([[X(-1.18), 1.2, 0], [X(-0.98), -1.36, 0]]), { bevel: 0.03 });
-  for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); { const p = b.take('bar' + i, 'steel', 'cutting bar'), m = new T.Mesh(p.geometry, BRIGHT); m.castShadow = m.receiveShadow = true; m.name = 'cutting bar'; parts.push({ node: 'bar' + i, mesh: m, name: 'cutting bar' }); };
+  for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); parts.push(b.take('bar' + i, 'steel', 'cutting bar', { bright: true })); // polished every evening
   b.box(X(0.74), 0, 0, 0.3, 0.62, 0.78, { bevel: 0.06 }); b.turned([[0.26, 0], [0.26, 0.2, 1], [0.2, 0.26, 1], [0, 0.26]], 6, { at: at(X(0.86), 0, 0, 0, 0, (-s * PI) / 2) }); take('bar' + i, 'brass', 'latch', { axis: [[0, 0, 0], [1, 0, 0]] });
   b.turned([[0, -0.3], [0.15, -0.3, 1], [0.15, 0.3, 1], [0, 0.3]], 14, { at: at(bx * L, by * L, z, PI / 2, 0, 0) }); take(n, 'black', 'lever pin');
   if (i) { b.turned([[0.62, 0], [0.62, 0.08, 1], [0.56, 0.14, 1], [0, 0.14]], 26, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'brass', 'washer', { axis: [[0, 0, 0], [0, 0, 1]] }); const k = key('walker', { parent: 'rivet', at: [0, 0, -0.27], out: [0, 0, -1], size: 1.4 }); nodes.push(k.node); parts.push(...k.parts); b.turned([[0.48, -0.04], [0.48, 0.14, 1], [0.4, 0.24, 1], [0.18, 0.28], [0, 0.28]], 24, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'steel', 'rivet', { axis: [[0, 0, 0], [0, 0, 1]] }); }
