@@ -41,7 +41,7 @@ const code = outputFiles[0].text.replaceAll('</script', '<\\/script'),
   out = join(here, `dist/${process.env.OUT ?? (name ? basename(name) : 'level')}.html`),
   page = name
     ? '<!doctype html><meta charset="utf-8"><title>bench</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#23273a}canvas{display:block}</style><body><script>/*CODE*/</script>'
-    : readFileSync(join(here, 'view/page.html'), 'utf8');
+    : readFileSync(join(here, 'view/screen/page.html'), 'utf8');
 writeFileSync(
   out,
   page.replace('/*CODE*/', () => code),

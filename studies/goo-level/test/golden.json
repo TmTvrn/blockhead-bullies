@@ -1,0 +1,32 @@
+{
+  "way at 60 Hz": {
+    "arrived": true,
+    "seconds": 276.367,
+    "falls": 0,
+    "hits": 10,
+    "beads": 201,
+    "steps": 16582,
+    "events": 748,
+    "print": "ac47dcea0136e189bd884045"
+  },
+  "way at 144 Hz": {
+    "arrived": true,
+    "seconds": 274.66,
+    "falls": 0,
+    "hits": 12,
+    "beads": 206,
+    "steps": 39551,
+    "events": 732,
+    "print": "2eab824b0260906ce791ccb1"
+  },
+  "clumsy way": {
+    "arrived": true,
+    "seconds": 275.95,
+    "falls": 0,
+    "hits": 10,
+    "beads": 196,
+    "steps": 16557,
+    "events": 745,
+    "print": "cfcad9b3f98d401f91fee37d"
+  }
+}

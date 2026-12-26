@@ -6,7 +6,7 @@
 //   bins 1.5 (three for recycling)   poster 2.4 x 3.4 (flat, at = its middle, against a wall)   board (the poster on a stand, 4.4 high)   station (poster, bins, wrappers)
 //   apple .45   sandwich .3   lunch (crate, apple, sandwich, somebody's cup)   stool .6   cone .8   barrier 1.1 (striped)
 // Own thing with labels: ctx.props.custom(partId, matrix, (m, label) => { m.ink('#fff').box(...); label('acid', x, y, z, w, h); })
-import { Mass } from '../decor/hall-kit.js';
+import { Mass } from '../../parts/hall/kit.js';
 import { RECT, sheet } from './print.js';
 export default function (ctx) {
   const { T, shape: K } = ctx,

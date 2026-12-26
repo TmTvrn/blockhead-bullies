@@ -14,7 +14,7 @@ import { boom, dropCargo, launch, tickMissiles, tickWaves } from '../../../game/
 import { sendHome } from '../../../game/src/game/hero/mitts.js';
 import { PIP } from '../../../game/src/game/tuning.js';
 import { makeMoves } from '../../hero-v2/moves.js';
-import { makeKit } from './kit.js';
+import { makeKit } from './words.js';
 const { hypot, abs, max, min, ceil } = Math,
   FAR = 1e6,
   AWAKE = 34,
