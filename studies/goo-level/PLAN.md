@@ -8,6 +8,7 @@ Owner's order: "an awesome full fledged level … take the goo sponge stuff and 
 - Hero: `studies/hero-v2` (`moves.js` = the original game's own movement and camera, `acting.js`, `sparks.js`). Never change his moves or numbers.
 - Playing against bullies: `studies/bullies-v2/main.js` and `arena.js`. Solids and course things: `game/src/game/course/`.
 - 39 finished parts and materials: `studies/goo-room/{parts,kit,layout.js}`; the look: `studies/goo-room/reference/picture.jpg`. More surfaces: `studies/materials`.
+- **The owner's level pictures** (branch `codex/dec25-concept-library`, `assets/concepts/2026-12-25/worlds/`): 001 zigzag slimeway, 002 toy factory showdown, 003 to 005 spongeworks, 015 factory route, 021 and 022 slimeway, 030 tilting sponge crossing, 031 conveyor course, 110 and 111 spongeworks valley; `details/`: 006 to 020 (valve boss, sponge homes, brass door, roller, treadmill). Look at all of them first. Photoreal toy look as in the goo room.
 - New bullies: `studies/crew/cast/` as they are finished (cobra, siphon, squeezer, slinger, guzzler, punchy, boxer). Use saw and bomb until then.
 
 ## The one idea: sponge drinks, sponge gives back
