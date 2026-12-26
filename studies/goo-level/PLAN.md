@@ -1,6 +1,16 @@
 # The goo works: one full level, played from start to finish
 
-Owner's order: "an awesome full fledged level … take the goo sponge stuff and really flesh that out into an Astro Bot, Nintendo, Mario platformer of the highest degree", with "hidden paths with bosses that are optional to casual players". **The owner is sending a design document. Where it differs from this plan, the document wins.** Until it arrives build what any version needs: play test, sponge and slime physics, set pieces 1 to 3.
+Owner's order: "an awesome full fledged level … take the goo sponge stuff and really flesh that out into an Astro Bot, Nintendo, Mario platformer of the highest degree", with "hidden paths with bosses that are optional to casual players". 
+
+**The owner's design document is here: [game/docs/DESIGN_V3.md](../../game/docs/DESIGN_V3.md). It wins wherever it differs from this plan.** This level is its **Slime Lab**, world 2 of 5. What that means here:
+- **The player** climbs foam steps, turns valves and dodges green acid. **The royals** squeeze captive workers in presses; releasing the pressure frees them. The level is a playground first.
+- **Every bully can survive.** A punch does damage to the part it strikes. Weapon mounts break off, then he covers his face, peeks and never attacks again; the lock-on lets go and queued blows are cancelled. Faces crack until he bursts. Both open the same gate and pay the same. Survivors, known by their dents, turn up later in the level doing something useful; there is always another way if one is gone.
+- **The infrastructure miniboss: Squeezer, guardian of the acid press.** Off the main way, never required. Angle a shield so that his own spray bounces into the press lock. Then the workers are free, the acid site stays offline, channels drain and open low paths. Mark machine, hazard and tank with one shared acid symbol.
+- **A second hidden boss, Guzzler,** is an ordinary side boss. Casual players may meet neither.
+- **Carrying** takes both hands: he can dodge but not punch. Safe places to set someone down on each route. One cage is already unlocked: sit beside it and wait.
+- **PEP** in packs, cans, wrappers and machines as set dressing, heals a little; fresh food is always there too. The ingredients are scuffed in the same spot on every pack. Nobody comments. **Posters:** Queen Bully beaming, "Nothing Goes to Waste!", above the recycling bins, and the identical poster over an intake.
+- Fear never powers machinery. Black concentrate only with bosses.
+- Count, but do not show, incidents for "Know When to Stop" (page 1).
 
 **Done when:** a new player gets from start to goal with the hero's real moves on a normal computer at 60 frames; nobody can get stuck; every set piece works on the first try and in any order the way allows; both hidden bosses can be found, skipped and beaten; one offline page.
 
@@ -30,8 +40,8 @@ Checkpoints at the start of every part. Fall = back on the last safe ground, one
 ## Hidden paths
 Never needed, never announced; the game does not count them at you. Each is hinted at by something that is slightly wrong in the picture: a drip that falls upward, a pipe that bubbles in rhythm, a sponge of another color, a light under a grate. Eight small ones (view, joke, marbles, a freed little one) and two big ones:
 - **The drain (off part 3).** A mat that is wrung out a third time opens a grate. Below: a pit, half dry, a warm lamp swinging in the dark. **Guzzler.** He can only be beaten by feeding him the right sponges until he bursts his seams.
-- **The old pump room (off part 5).** At lowest slime a round door is visible for four seconds. Behind it: **Squeezer**, posing for nobody. Turn his own press against him by swapping his sponge.
-They reward with something that changes the level: Guzzler drinks the last climb half empty; Squeezer's press opens a short way back to the start. Beating both adds a last gag at the goal.
+- **The old pump room (off part 5).** At lowest slime a round door is visible for four seconds. Behind it: **Squeezer** at the acid press, posing for nobody. Bounce his spray into the press lock with a shield.
+They reward with something that changes the level: Guzzler drinks the last climb half empty; with Squeezer's press off, the acid channels stay drained and open low paths. Beating both adds a last gag at the goal.
 
 ## How it should feel
 - Everything answers a touch: sponges dent and spring back, slime ripples, hanging things swing, screws rattle. Ten little toys that do nothing useful.
