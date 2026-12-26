@@ -1,168 +1,16 @@
-// Pictures of what moves in parts 1 and 2. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }); beats the gray one of the same name.
-// dominoes, chime, updrip (part 1) · sluice, raft, gum, scale (part 2). Skins: toy (deck), sluice, shutter, raft, bar, dish. Shapes come from view/decor/p12-kit.js.
-
-import { box, brass, column, pipe, smooth } from '../../view/shapes/lacquer.js';
+// Pictures of what moves in part 1, by view name: (ctx, thing) => ({ tick?(dt, time) }).
 import * as T from 'three';
-import { many, share } from '../../view/shapes/instanced.js';
+import { share } from '../../view/shapes/instanced.js';
+import { brass, pipe } from '../../view/shapes/lacquer.js';
 
-const { PI, exp, sin, min, abs, cos } = Math;
+export { dominoes } from './dominoes.js';
 
-export const put = (g, x, y, z) => (g.position.set(x, y, z), g);
+const { sin, min, abs, cos } = Math;
 
-// ---- part 1
-// Dominoes on a keel: cream with a violet frame and 1 to 6 pips. thing.tiles [{ z, a }]: a = how far one has gone over. A brass bell at the far end answers the last one.
-export const dominoes = (ctx, t) => {
-  brass(ctx);
-  const K = ctx.shape,
-    id = t.partId,
-    { y } = t.at,
-    W = t.wide,
-    H = t.tall,
-    D = t.thick,
-    g = new K.Board(),
-    v = new K.Board(),
-    far = t.tiles.at(-1).z,
-    near = t.tiles[0].z,
-    Z = (far + near) / 2 - 0.9,
-    l = near - far + 1.9;
-  const PIPS = [
-      [[0, 0]],
-      [
-        [-1, 1],
-        [1, -1],
-      ],
-      [
-        [-1, 1],
-        [0, 0],
-        [1, -1],
-      ],
-      [
-        [-1, 1],
-        [1, 1],
-        [-1, -1],
-        [1, -1],
-      ],
-      [
-        [-1, 1],
-        [1, 1],
-        [0, 0],
-        [-1, -1],
-        [1, -1],
-      ],
-      [
-        [-1, 1],
-        [1, 1],
-        [-1, 0],
-        [1, 0],
-        [-1, -1],
-        [1, -1],
-      ],
-    ],
-    F = K.at(0, H / 2, -D);
-  const c = new K.Board(),
-    f = new K.Board(),
-    p = new K.Board(),
-    N = new T.Matrix4(),
-    ball = [0, y + 1, (near + far) / 2, l];
-  c.plate(box(W - 0.1, H - 0.1, 0.26), 0, D - 0.015, { bevel: 0.06, at: F });
-  f.plate(box(W, H, 0.3), 0.07, D - 0.09, { bevel: 0.05, at: F }, [box(W - 0.24, H - 0.24, 0.2)]);
-  f.box(0, -0.1, -D / 2, W * 0.7, 0.3, D * 0.8, { bevel: 0.05 });
-  p.turned(
-    [
-      [0, 0.07],
-      [0.13, 0.055],
-      [0.2, 0],
-      [0, -0.02],
-    ].reverse(),
-    18,
-    {},
-  );
-  const dots = t.tiles.flatMap((_, i) =>
-      [0, 1].flatMap((e) =>
-        PIPS[i].map(([u, w]) => [
-          i,
-          K.at(u * 0.56, H / 2 + w * 0.56, e ? -D + 0.004 : -0.012, e ? -PI / 2 : PI / 2, 0, 0),
-        ]),
-      ),
-    ),
-    tiles = many(ctx, id, [c.take('cream'), f.take('violet')], t.tiles.length, { ball }),
-    pips = many(ctx, id, [p.take('black')], dots.length, { ball, shadow: false }),
-    at = t.tiles.map(() => new T.Matrix4());
-  v.box(0, y - 0.72, Z, 0.7, 0.36, l, { bevel: 0.07 });
-  for (const o of t.tiles)
-    for (const e of [-0.8, 0.8]) {
-      v.box(e, y - 0.6, o.z - 0.1, 0.3, 0.5, 0.5, { bevel: 0.05 });
-    }
-  for (const o of t.tiles) v.box(0, y - 0.72, o.z - 0.1, 2, 0.24, 0.34, { bevel: 0.05 });
-  ctx.still(id, [v.take('violet'), ...[near - 2.6, far + 0.6].flatMap((z) => column(K, 0, z, 0.36, 24.5, y - 0.8))]);
-  // the bell
-  const bx = 3.1,
-    bz = far - 2.6,
-    post = smooth(
-      [
-        [bx + 0.35, y, bz],
-        [bx + 0.35, y + 2.2, bz],
-        [bx + 0.1, y + 2.75, bz],
-        [bx - 0.5, y + 2.7, bz],
-      ],
-      0.25,
-    );
-  v.turned(
-    [
-      [0.34, 0],
-      [0.34, 0.12, 1],
-      [0.12, 0.3],
-    ],
-    20,
-    { at: K.at(bx + 0.35, y, bz) },
-  );
-  v.hose(post, 0.09, 12, {});
-  ctx.still(id, [v.take('violet')]);
-  g.turned(
-    [
-      [0, 0],
-      [0.12, 0],
-      [0.2, -0.1],
-      [0.27, -0.42],
-      [0.42, -0.66],
-      [0.47, -0.74, 1],
-      [0.43, -0.76, 1],
-      [0.24, -0.44],
-      [0, -0.2],
-    ],
-    32,
-    {},
-  );
-  g.turned(
-    [
-      [0, -0.85],
-      [0.09, -0.78],
-      [0.05, -0.66],
-      [0.02, -0.2],
-    ],
-    12,
-    {},
-  );
-  const bell = ctx.moving(id, [g.take('brass')]);
-  put(bell, bx - 0.42, y + 2.66, bz);
-  let rung = 9;
-  ctx.on('gong', () => (rung = 0));
-  ctx.light(id, '#ffb35a', 12, [bx - 0.6, y + 2, bz + 1], 8);
-  return {
-    tick(dt) {
-      t.tiles.forEach((o, i) => tiles.put(i, at[i].makeRotationX(-o.a).setPosition(0, y + o.dip, o.z)));
-      dots.forEach(([i, m], q) => pips.put(q, N.multiplyMatrices(at[i], m)));
-      tiles.done();
-      pips.done();
-      rung += dt;
-      bell.rotation.x = rung < 6 ? 0.7 * exp(-rung * 0.7) * sin(rung * 7) : 0;
-    },
-  };
-};
-
-const tubes = (K) => {
-  const b = new K.Board();
-  b.turned(
+// A brass tube two metres long, hanging from y 0 by a cord.
+const tubeParts = (K) => {
+  const brassBoard = new K.Board();
+  brassBoard.turned(
     [
       [0.075, -2],
       [0.115, -2, 1],
@@ -173,7 +21,7 @@ const tubes = (K) => {
     18,
     {},
   );
-  b.turned(
+  brassBoard.turned(
     [
       [0.075, -2],
       [0.075, -1.6],
@@ -181,7 +29,7 @@ const tubes = (K) => {
     16,
     {},
   );
-  b.hose(
+  brassBoard.hose(
     [
       [0, -0.3, 0],
       [0, 0, 0],
@@ -190,7 +38,7 @@ const tubes = (K) => {
     6,
     {},
   );
-  b.turned(
+  brassBoard.turned(
     [
       [0.115, -0.5],
       [0.145, -0.48, 1],
@@ -200,54 +48,61 @@ const tubes = (K) => {
     18,
     {},
   );
-  return [b.take('brass')];
+  return [brassBoard.take('brass')];
 };
 
+// thing.long: its length, a and b: how far it swings to the side and forward.
 export const chime = (ctx, t) => {
   brass(ctx);
-  const p = share(ctx, t.partId, 'chime', tubes, 8, { shadow: false }),
-    i = p.take(),
-    M = new T.Matrix4(),
-    E = new T.Euler(),
-    S = new T.Vector3(1, t.long / 2, 1);
+  const pool = share(ctx, t.partId, 'chime', tubeParts, 8, { shadow: false });
+  const mine = pool.take();
+  const matrix = new T.Matrix4();
+  const swing = new T.Euler();
+  const size = new T.Vector3(1, t.long / 2, 1);
   return {
     tick() {
-      p.m.put(
-        i,
-        M.makeRotationFromEuler(E.set(t.b || 0, 0, -t.a))
-          .scale(S)
+      pool.m.put(
+        mine,
+        matrix
+          .makeRotationFromEuler(swing.set(t.b || 0, 0, -t.a))
+          .scale(size)
           .setPosition(t.at.x, t.at.y, t.at.z),
       );
-      p.m.done();
+      pool.m.done();
     },
   };
 };
 
-// Drops that fall the wrong way: out of a dish, up, into a funnel.
-export const updrip = (ctx, t) => {
-  brass(ctx);
-  const K = ctx.shape,
-    N = 5,
-    g = new T.SphereGeometry(1, 18, 14),
-    P = g.attributes.position,
-    M = new T.Matrix4(),
-    h = t.to - t.at.y,
-    m = new T.InstancedMesh(g, ctx.mats.slime, N);
-  for (let i = 0; i < P.count; i++) {
-    const y = P.getY(i);
+// A ball drawn out into a tail below: it rises.
+const dropShape = () => {
+  const ball = new T.SphereGeometry(1, 18, 14);
+  const spots = ball.attributes.position;
+  for (let i = 0; i < spots.count; i++) {
+    const y = spots.getY(i);
     if (y < 0) {
-      const k = 1 - 0.55 * y * y;
-      P.setXYZ(i, P.getX(i) * k, y * 1.7, P.getZ(i) * k);
+      const thin = 1 - 0.55 * y * y;
+      spots.setXYZ(i, spots.getX(i) * thin, y * 1.7, spots.getZ(i) * thin);
     }
   }
-  g.computeVertexNormals();
-  g.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(P.count), 1));
-  m.frustumCulled = false;
-  m.castShadow = true;
-  ctx.group(t.partId).add(m);
-  const b = new K.Board(),
-    c = new K.Board();
-  b.turned(
+  ball.computeVertexNormals();
+  ball.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(spots.count), 1));
+  return ball;
+};
+
+// Drops that fall the wrong way: from thing.at up into a funnel at thing.to, whose pipe goes on to the roof.
+export const updrip = (ctx, t) => {
+  brass(ctx);
+  const K = ctx.shape;
+  const DROPS = 5;
+  const matrix = new T.Matrix4();
+  const height = t.to - t.at.y;
+  const drops = new T.InstancedMesh(dropShape(), ctx.mats.slime, DROPS);
+  drops.frustumCulled = false;
+  drops.castShadow = true;
+  ctx.group(t.partId).add(drops);
+  const violetBoard = new K.Board();
+  const brassBoard = new K.Board();
+  violetBoard.turned(
     [
       [0.62, 0],
       [0.7, 0.02, 1],
@@ -258,7 +113,7 @@ export const updrip = (ctx, t) => {
     28,
     { at: K.at(t.at.x, t.to, t.at.z) },
   );
-  c.turned(
+  brassBoard.turned(
     [
       [0.66, -0.03],
       [0.76, 0, 1],
@@ -269,8 +124,8 @@ export const updrip = (ctx, t) => {
     { at: K.at(t.at.x, t.to, t.at.z) },
   );
   ctx.still(t.partId, [
-    b.take('violet'),
-    c.take('brass'),
+    violetBoard.take('violet'),
+    brassBoard.take('brass'),
     ...pipe(
       K,
       [
@@ -285,20 +140,18 @@ export const updrip = (ctx, t) => {
   ]);
   return {
     tick(_, time) {
-      for (let i = 0; i < N; i++) {
-        const u = (((time / 2.4 + i / N) % 1) + 1) % 1,
-          grow = min(1, u * 5),
-          y = t.at.y + 0.25 + h * u * u,
-          s = 0.15 * grow * (0.85 + 0.3 * abs(sin(i * 2.3))),
-          k = 1 + u * 0.7;
-        M.makeScale(s / Math.sqrt(k), s * k, s / Math.sqrt(k)).setPosition(
-          t.at.x + 0.05 * sin(time * 2 + i * 2),
-          y,
-          t.at.z + 0.05 * cos(time * 1.7 + i),
-        );
-        m.setMatrixAt(i, M);
+      for (let i = 0; i < DROPS; i++) {
+        const way = (((time / 2.4 + i / DROPS) % 1) + 1) % 1;
+        const grow = min(1, way * 5);
+        const y = t.at.y + 0.25 + height * way * way;
+        const size = 0.15 * grow * (0.85 + 0.3 * abs(sin(i * 2.3)));
+        const stretch = 1 + way * 0.7;
+        matrix
+          .makeScale(size / Math.sqrt(stretch), size * stretch, size / Math.sqrt(stretch))
+          .setPosition(t.at.x + 0.05 * sin(time * 2 + i * 2), y, t.at.z + 0.05 * cos(time * 1.7 + i));
+        drops.setMatrixAt(i, matrix);
       }
-      m.instanceMatrix.needsUpdate = true;
+      drops.instanceMatrix.needsUpdate = true;
     },
   };
 };

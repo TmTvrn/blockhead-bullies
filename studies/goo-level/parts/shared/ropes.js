@@ -7,17 +7,17 @@ import { V } from '../p5/lungs.js';
 const { atan2, PI, hypot, cos, sin, max, abs } = Math;
 
 export const hook = (ctx, t) => {
-  const { shape: K } = ctx,
-    id = t.partId,
-    b = new K.Board(),
-    { x, y, z } = t.at,
-    tank = id === 'p6',
-    a = tank ? atan2(x, z + 130) : (t.yaw ?? 0),
-    h = tank ? 2.5 : 4,
-    out = [],
-    links = [];
+  const { shape: K } = ctx;
+  const id = t.partId;
+  const board = new K.Board();
+  const { x, y, z } = t.at;
+  const tank = id === 'p6';
+  const a = tank ? atan2(x, z + 130) : (t.yaw ?? 0);
+  const h = tank ? 2.5 : 4;
+  const out = [];
+  const links = [];
   for (let i = 0; i < Math.round(h / 0.27); i++) links.push(i);
-  b.turned(
+  board.turned(
     [
       [0, 0.42],
       [0.14, 0.42],
@@ -28,7 +28,7 @@ export const hook = (ctx, t) => {
     18,
     {},
   );
-  b.hose(
+  board.hose(
     [
       [0, 0.5, 0],
       [0, 0.22, 0],
@@ -41,9 +41,9 @@ export const hook = (ctx, t) => {
     14,
     { steps: 22 },
   );
-  const steel = b.take('steel');
+  const steel = board.take('steel');
   for (const i of links)
-    b.hose(
+    board.hose(
       [
         [0, 0.78 + i * 0.27, -0.06],
         [0.0, 0.94 + i * 0.27, -0.06],
@@ -59,7 +59,7 @@ export const hook = (ctx, t) => {
     );
   out.push(
     steel,
-    b.take('black'),
+    board.take('black'),
     lathe(
       K,
       'amber',
@@ -77,8 +77,8 @@ export const hook = (ctx, t) => {
   const g = ctx.moving(id, out);
   g.position.set(x, y, z);
   if (tank) {
-    b.box(0, h + 0.9, -2, 0.5, 0.5, 5.2, { bevel: 0.1 });
-    b.turned(
+    board.box(0, h + 0.9, -2, 0.5, 0.5, 5.2, { bevel: 0.1 });
+    board.turned(
       [
         [0, 0],
         [0.42, 0, 1],
@@ -88,7 +88,7 @@ export const hook = (ctx, t) => {
       24,
       { at: K.at(0, h + 0.4, 0) },
     );
-    b.hose(
+    board.hose(
       [
         [0, h + 0.8, 0.2],
         [0, h - 0.2, -2],
@@ -98,10 +98,10 @@ export const hook = (ctx, t) => {
       12,
       {},
     );
-    ctx.still(id, [b.take('violet')], K.at(x, y, z, 0, a, 0));
+    ctx.still(id, [board.take('violet')], K.at(x, y, z, 0, a, 0));
   }
-  const top = V(0, h + 0.7, 0),
-    v = V(0, 0, 0);
+  const top = V(0, h + 0.7, 0);
+  const v = V(0, 0, 0);
   return {
     tick() {
       g.rotation.set(t.lean.z * 0.6, 0, -t.lean.x * 0.6);
@@ -113,68 +113,68 @@ export const hook = (ctx, t) => {
 
 // A running cable: rope, small clamps that show which way it runs, posts with wheels.
 export const cable = (ctx, t) => {
-  const { shape: K, L } = ctx,
-    id = t.partId,
-    c = t.cable,
-    P = c.points,
-    b = new K.Board(),
-    rope = ctx.moving(id, [
-      tube(
-        K,
-        'steel',
-        P.filter((_, i) => i % 2 === 0 || i === P.length - 1).map((p) => [p.x, p.y, p.z]),
-        id === 'p6' ? 0.07 : 0.05,
-        8,
-      ),
-      ...(id === 'p6'
-        ? [
-            tube(
-              K,
-              'amber',
-              Array.from({ length: 9 }, (_, i) => {
-                const p = c.at(0.1 + i * 0.75, {});
-                return [p.x, p.y, p.z];
-              }),
-              0.105,
-              10,
-            ),
-          ]
-        : []),
-    ]),
-    n = Math.round(c.length / 1.6),
-    clamps = many(
-      ctx,
-      id,
-      [
-        lathe(
-          K,
-          'amber',
-          [
-            [0, -0.16],
-            [0.1, -0.14, 1],
-            [0.1, 0.14, 1],
-            [0, 0.16],
-          ],
-          10,
-          K.at(0, 0, 0, PI / 2, 0, 0),
-        ),
-      ],
-      n,
+  const { shape: K, L } = ctx;
+  const id = t.partId;
+  const c = t.cable;
+  const P = c.points;
+  const violetBoard = new K.Board();
+  const rope = ctx.moving(id, [
+    tube(
+      K,
+      'steel',
+      P.filter((_, i) => i % 2 === 0 || i === P.length - 1).map((p) => [p.x, p.y, p.z]),
+      id === 'p6' ? 0.07 : 0.05,
+      8,
     ),
-    o = {};
+    ...(id === 'p6'
+      ? [
+          tube(
+            K,
+            'amber',
+            Array.from({ length: 9 }, (_, i) => {
+              const p = c.at(0.1 + i * 0.75, {});
+              return [p.x, p.y, p.z];
+            }),
+            0.105,
+            10,
+          ),
+        ]
+      : []),
+  ]);
+  const n = Math.round(c.length / 1.6);
+  const clamps = many(
+    ctx,
+    id,
+    [
+      lathe(
+        K,
+        'amber',
+        [
+          [0, -0.16],
+          [0.1, -0.14, 1],
+          [0.1, 0.14, 1],
+          [0, 0.16],
+        ],
+        10,
+        K.at(0, 0, 0, PI / 2, 0, 0),
+      ),
+    ],
+    n,
+  );
+  const o = {};
   const post = (s, down) => {
     c.at(s, o);
-    const a = atan2(o.dx, o.dz),
-      side = !down
-        ? 0
-        : id === 'p6'
-          ? (hypot(o.x + cos(a), o.z - sin(a) + 130) > hypot(o.x, o.z + 130) ? 1 : -1) *
-            max(1.4, 25 - hypot(o.x, o.z + 130))
-          : 1.4,
-      x = o.x + cos(a) * side,
-      z = o.z - sin(a) * side;
+    const a = atan2(o.dx, o.dz);
+    const side = !down
+      ? 0
+      : id === 'p6'
+        ? (hypot(o.x + cos(a), o.z - sin(a) + 130) > hypot(o.x, o.z + 130) ? 1 : -1) *
+          max(1.4, 25 - hypot(o.x, o.z + 130))
+        : 1.4;
+    const x = o.x + cos(a) * side;
+    const z = o.z - sin(a) * side;
     if (down) {
-      b.turned(
+      violetBoard.turned(
         [
           [0, -46],
           [0.36, -46],
@@ -187,14 +187,14 @@ export const cable = (ctx, t) => {
         20,
         { at: K.at(x, o.y, z) },
       );
-      b.box(-side / 2, 0.8, 0, abs(side) + 0.4, 0.26, 0.3, { bevel: 0.06, at: K.at(x, o.y, z, 0, a, 0) });
+      violetBoard.box(-side / 2, 0.8, 0, abs(side) + 0.4, 0.26, 0.3, { bevel: 0.06, at: K.at(x, o.y, z, 0, a, 0) });
     }
-    b.box(0, 0.45, 0, 0.16, 0.8, 0.5, {
+    violetBoard.box(0, 0.45, 0, 0.16, 0.8, 0.5, {
       bevel: 0.05,
       at: K.at(o.x + cos(a) * 0.22, o.y, o.z - sin(a) * 0.22, 0, a, 0),
     });
     ctx.still(id, [
-      b.take('violet'),
+      violetBoard.take('violet'),
       lathe(
         K,
         'steel',

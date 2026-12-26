@@ -5,13 +5,13 @@
 import { floorAt } from '../../../../game/src/game/course/solids.js';
 const { sin, cos, PI, min, max, exp, hypot, abs } = Math;
 export const jar = (ctx, t) => {
-  const K = ctx.shape,
-    b = new K.Board(),
-    lid = new K.Board(),
-    out = [],
-    cap = [],
-    at = t.at;
-  b.turned(
+  const K = ctx.shape;
+  const board = new K.Board();
+  const lid = new K.Board();
+  const out = [];
+  const cap = [];
+  const at = t.at;
+  board.turned(
     [
       [0.6, 0.1],
       [0.7, 0.1, 0.4],
@@ -30,8 +30,8 @@ export const jar = (ctx, t) => {
     40,
     {},
   );
-  out.push(b.take('clear'));
-  b.turned(
+  out.push(board.take('clear'));
+  board.turned(
     [
       [0, 0],
       [0.82, 0],
@@ -42,7 +42,7 @@ export const jar = (ctx, t) => {
     36,
     {},
   );
-  out.push(b.take('violet'));
+  out.push(board.take('violet'));
   for (let i = 0; i < 3; i++) K.screw(out, sin(i * 2.1) * 0.78, 0.11, cos(i * 2.1) * 0.78, 0.045);
   lid.turned(
     [
@@ -81,8 +81,8 @@ export const jar = (ctx, t) => {
     );
   }
   cap.push(lid.take('dark'));
-  const g = ctx.moving(t.partId, out),
-    l = ctx.moving(t.partId, cap);
+  const g = ctx.moving(t.partId, out);
+  const l = ctx.moving(t.partId, cap);
   g.position.set(at.x, at.y, at.z);
   l.position.set(at.x, at.y + 1.66, at.z);
   let age = -1;
@@ -92,8 +92,8 @@ export const jar = (ctx, t) => {
       if (dead && age < 0) age = 0;
       if (!dead) {
         age = -1;
-        const d = hypot(L_(ctx).x - at.x, L_(ctx).z - at.z),
-          k = d < 9 && !ctx.calm ? 0.02 * max(0, sin(time * 9.4)) : 0;
+        const d = hypot(L_(ctx).x - at.x, L_(ctx).z - at.z);
+        const k = d < 9 && !ctx.calm ? 0.02 * max(0, sin(time * 9.4)) : 0;
         g.rotation.z = k;
         l.rotation.set(0, 0, k * 2);
         l.position.y = at.y + 1.66 + k;
@@ -117,38 +117,38 @@ const bulb = (r, y) =>
   });
 const L_ = (ctx) => ctx.L.me;
 export function makeChecks(ctx) {
-  const { T, L, shape: K, scene, mats } = ctx,
-    all = [],
-    un = {},
-    n = L.checks.length,
-    O = new T.Object3D(),
-    many = (g, mat, order = 0) => {
-      const o = new T.InstancedMesh(g, mat, n || 1);
-      o.frustumCulled = false;
-      o.receiveShadow = true;
-      o.renderOrder = order;
-      o.count = 0;
-      o.visible = false;
-      scene.add(o);
-      return o;
-    };
-  const b = new K.Board(),
-    foam = K.soft(
-      'foam',
-      'cushion',
-      (X, Y, Z) =>
-        Math.max(hypot(X, Z) - 0.36, abs(Y - 0.17) - 0.17) * 0.7 +
-        0.03 * (hypot(X, (Y - 0.17) * 1.6, Z) - 0.36) +
-        0.02 * (K.noise(X * 6, Y * 6, Z * 6) - 0.5),
-      [
-        [-0.45, -0.05, -0.45],
-        [0.45, 0.42, 0.45],
-      ],
-      0.05,
-    ).geometry;
+  const { T, L, shape: K, scene, mats } = ctx;
+  const all = [];
+  const un = {};
+  const n = L.checks.length;
+  const O = new T.Object3D();
+  const many = (g, mat, order = 0) => {
+    const o = new T.InstancedMesh(g, mat, n || 1);
+    o.frustumCulled = false;
+    o.receiveShadow = true;
+    o.renderOrder = order;
+    o.count = 0;
+    o.visible = false;
+    scene.add(o);
+    return o;
+  };
+  const board = new K.Board();
+  const foam = K.soft(
+    'foam',
+    'cushion',
+    (X, Y, Z) =>
+      Math.max(hypot(X, Z) - 0.36, abs(Y - 0.17) - 0.17) * 0.7 +
+      0.03 * (hypot(X, (Y - 0.17) * 1.6, Z) - 0.36) +
+      0.02 * (K.noise(X * 6, Y * 6, Z * 6) - 0.5),
+    [
+      [-0.45, -0.05, -0.45],
+      [0.45, 0.42, 0.45],
+    ],
+    0.05,
+  ).geometry;
   if (!foam.attributes.edge)
     foam.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(foam.attributes.position.count), 1));
-  b.turned(
+  board.turned(
     [
       [0, 0.31],
       [0.09, 0.31],
@@ -161,20 +161,20 @@ export function makeChecks(ctx) {
     20,
     {},
   );
-  const cushions = many(foam, mats.foam),
-    sockets = many(b.take('steel').geometry, mats.steel);
-  b.turned([...bulb(0.27, 0), ...bulb(0.235, 0).reverse()], 36, {});
-  const bulbs = many(b.take('clear').geometry, mats.clear, 2);
-  b.turned([...bulb(0.18, 0.02), [0, 0.1]], 28, {});
-  const cores = many(b.take('amber').geometry, mats.amber);
+  const cushions = many(foam, mats.foam);
+  const sockets = many(board.take('steel').geometry, mats.steel);
+  board.turned([...bulb(0.27, 0), ...bulb(0.235, 0).reverse()], 36, {});
+  const bulbs = many(board.take('clear').geometry, mats.clear, 2);
+  board.turned([...bulb(0.18, 0.02), [0, 0.1]], 28, {});
+  const cores = many(board.take('amber').geometry, mats.amber);
   // The shine: one quad each that faces us, its strength in the color.
   const shines = many(
-      new T.PlaneGeometry(1, 1),
-      new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: soft(T) }),
-      3,
-    ),
-    tone = new T.Color(),
-    AMBER = new T.Color('#ffa436');
+    new T.PlaneGeometry(1, 1),
+    new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: soft(T) }),
+    3,
+  );
+  const tone = new T.Color();
+  const AMBER = new T.Color('#ffa436');
   shines.receiveShadow = false;
   shines.setColorAt(0, AMBER);
   const put = (o, i, x, y, z, rz, sx, sy = sx) => {
@@ -186,8 +186,8 @@ export function makeChecks(ctx) {
   };
   for (const c of L.checks) {
     // Beside the way, where there is floor: right, left, then further.
-    let x = c.x,
-      z = c.z;
+    let x = c.x;
+    let z = c.z;
     const free = (x, z) => {
       for (const [a, b] of [
         [0, 0],
@@ -216,8 +216,8 @@ export function makeChecks(ctx) {
     let found = false;
     for (const r of [3.2, 2.6, 3.9, 2.1, 1.7]) {
       for (const a of [1.35, -1.35, 0.9, -0.9, 1.9, -1.9, 2.6, -2.6]) {
-        const X = c.x + sin(c.yaw + a) * r,
-          Z = c.z + cos(c.yaw + a) * r;
+        const X = c.x + sin(c.yaw + a) * r;
+        const Z = c.z + cos(c.yaw + a) * r;
         if (free(X, Z)) {
           x = X;
           z = Z;
@@ -231,9 +231,9 @@ export function makeChecks(ctx) {
       x += sin(c.yaw + 1.57) * 1.6;
       z += cos(c.yaw + 1.57) * 1.6;
     }
-    const m = K.at(x, c.y, z, 0, c.yaw, 0),
-      out = [];
-    b.turned(
+    const m = K.at(x, c.y, z, 0, c.yaw, 0);
+    const out = [];
+    board.turned(
       [
         [0, 0],
         [0.56, 0],
@@ -250,8 +250,8 @@ export function makeChecks(ctx) {
       36,
       {},
     );
-    out.push(b.take('violet'));
-    b.turned(
+    out.push(board.take('violet'));
+    board.turned(
       [
         [0.262, 0.42],
         [0.3, 0.44, 1],
@@ -261,7 +261,7 @@ export function makeChecks(ctx) {
       28,
       {},
     );
-    b.turned(
+    board.turned(
       [
         [0.255, 0.68],
         [0.29, 0.7, 1],
@@ -271,7 +271,7 @@ export function makeChecks(ctx) {
       28,
       {},
     );
-    b.hose(
+    board.hose(
       [
         [0.2, 0.3, -0.22],
         [0.42, 0.5, -0.34],
@@ -284,7 +284,7 @@ export function makeChecks(ctx) {
       10,
       {},
     );
-    out.push(b.take('steel'));
+    out.push(board.take('steel'));
     for (let i = 0; i < 5; i++) K.screw(out, sin(i * 1.257) * 0.47, 0.17, cos(i * 1.257) * 0.47, 0.045);
     ctx.still(c.part, out, m);
     all.push({
@@ -303,13 +303,13 @@ export function makeChecks(ctx) {
   return {
     all,
     tick(dt, t) {
-      let i = 0,
-        lit = 0,
-        shine = 0;
+      let i = 0;
+      let lit = 0;
+      let shine = 0;
       const cam = ctx.camera;
       for (const o of all) {
-        const rung = o.c.rung,
-          d = hypot(cam.position.x - o.x, cam.position.y - o.y, cam.position.z - o.z);
+        const rung = o.c.rung;
+        const d = hypot(cam.position.x - o.x, cam.position.y - o.y, cam.position.z - o.z);
         if (rung && !o.was) {
           o.age = 0;
           o.v = -9;
@@ -324,9 +324,9 @@ export function makeChecks(ctx) {
         o.k += ((rung ? 1 : 0) - o.k) * (1 - exp(-dt * 3));
         o.v += (-o.s * 190 - o.v * 9) * min(dt, 0.02);
         o.s = max(-0.6, min(0.4, o.s + o.v * min(dt, 0.02)));
-        const H = 1 + o.s + (rung ? 0 : 0.05 * sin(t * 2.2)),
-          f = o.k * (0.93 + 0.07 * sin(t * 7 + o.x)) + max(0, 1 - o.age * 1.6) * 0.9,
-          w = ctx.calm ? 0 : 0.1 * exp(-o.age * 0.9) * sin(o.age * 8) + 0.02 * sin(t * 1.3 + o.z);
+        const H = 1 + o.s + (rung ? 0 : 0.05 * sin(t * 2.2));
+        const f = o.k * (0.93 + 0.07 * sin(t * 7 + o.x)) + max(0, 1 - o.age * 1.6) * 0.9;
+        const w = ctx.calm ? 0 : 0.1 * exp(-o.age * 0.9) * sin(o.age * 8) + 0.02 * sin(t * 1.3 + o.z);
         o.light.on = f;
         put(cushions, i, o.x, o.y + 0.98, o.z, 0, 1 / Math.sqrt(H), H);
         put(sockets, i, o.x, o.y + 1.72, o.z, w, 1);
@@ -359,8 +359,8 @@ const show = (o, n) => {
 function soft(T) {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d'),
-    r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   r.addColorStop(0, '#fff');
   r.addColorStop(0.25, '#ffffff70');
   r.addColorStop(1, '#ffffff00');

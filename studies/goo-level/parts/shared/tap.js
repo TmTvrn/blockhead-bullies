@@ -4,19 +4,19 @@ import * as T from 'three';
 const { sin, cos, PI, min, max, sqrt, floor } = Math;
 export const skins = {}; // { <skin>: (shape, solid, ctx) => parts }, beats view/skins.js
 export const tap = (ctx, t) => {
-  const { shape: K, L } = ctx,
-    id = t.partId,
-    { x, y, z } = t.at,
-    r = t.r ?? 0.17,
-    R = r + 0.17,
-    b = new K.Board(),
-    parts = [],
-    hung = t.wall === undefined && t.pipe === undefined && t.partId !== 'drain',
-    up = t.pipe ?? (hung ? 1.5 : 9),
-    at = K.at(x, y, z),
-    wall = t.wall !== undefined;
+  const { shape: K, L } = ctx;
+  const id = t.partId;
+  const { x, y, z } = t.at;
+  const r = t.r ?? 0.17;
+  const R = r + 0.17;
+  const board = new K.Board();
+  const parts = [];
+  const hung = t.wall === undefined && t.pipe === undefined && t.partId !== 'drain';
+  const up = t.pipe ?? (hung ? 1.5 : 9);
+  const at = K.at(x, y, z);
+  const wall = t.wall !== undefined;
   // Mouth, collar, body; then the pipe with a flange every three metres.
-  b.turned(
+  board.turned(
     [
       [r + 0.03, -0.02],
       [R, -0.05, 1],
@@ -34,7 +34,7 @@ export const tap = (ctx, t) => {
     32,
     { at },
   );
-  b.turned(
+  board.turned(
     [
       [0, 0.12],
       [r + 0.03, 0.1],
@@ -43,8 +43,8 @@ export const tap = (ctx, t) => {
     24,
     { at },
   );
-  parts.push(b.take('violet', 'tap'));
-  b.turned(
+  parts.push(board.take('violet', 'tap'));
+  board.turned(
     [
       [R + 0.13, 0.66],
       [R + 0.17, 0.68, 1],
@@ -54,23 +54,23 @@ export const tap = (ctx, t) => {
     32,
     { at },
   );
-  parts.push(b.take('steel', 'band'));
+  parts.push(board.take('steel', 'band'));
   const m = wall
     ? K.at(x, y + 1.3, z, PI / 2, 0, 0).premultiply(new T.Matrix4().makeTranslation(0, 0, 0))
     : K.at(x, y + 1.3, z);
   if (wall) {
-    const s = sin(t.wall),
-      c = cos(t.wall),
-      l = t.pipe ?? 2,
-      pts = [];
+    const s = sin(t.wall);
+    const c = cos(t.wall);
+    const l = t.pipe ?? 2;
+    const pts = [];
     for (let i = 0; i <= 8; i++) {
       const a = ((i / 8) * PI) / 2;
       pts.push([x - s * 0.5 * (1 - cos(a)), y + 1.25 + 0.5 * sin(a), z - c * 0.5 * (1 - cos(a))]);
     }
     pts.push([x - s * l, y + 1.75, z - c * l]);
-    b.hose(pts, R - 0.05, 20, {});
+    board.hose(pts, R - 0.05, 20, {});
   } else {
-    b.turned(
+    board.turned(
       [
         [R - 0.05, 0],
         [R - 0.05, up],
@@ -79,7 +79,7 @@ export const tap = (ctx, t) => {
       { at: m },
     );
     for (let h = 0.5; h < up; h += 3)
-      b.turned(
+      board.turned(
         [
           [R - 0.05, h - 0.02],
           [R + 0.09, h, 1],
@@ -95,9 +95,9 @@ export const tap = (ctx, t) => {
   }
   // In the open hall it ends in a small header tank of its own: a round belly with a window of slime, a brass band, a lid, and a rod up to the girder under the roof.
   if (hung) {
-    const q = K.at(x, y + 1.3 + up, z),
-      W = R + 0.62;
-    b.turned(
+    const q = K.at(x, y + 1.3 + up, z);
+    const W = R + 0.62;
+    board.turned(
       [
         [R - 0.05, -0.1],
         [R + 0.12, -0.05, 1],
@@ -119,7 +119,7 @@ export const tap = (ctx, t) => {
     );
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * 2 * PI + 0.4;
-      b.box(0, 1.06, W - 0.03, 0.2, 0.92, 0.12, { bevel: 0.03, at: q.clone().multiply(K.at(0, 0, 0, 0, a, 0)) });
+      board.box(0, 1.06, W - 0.03, 0.2, 0.92, 0.12, { bevel: 0.03, at: q.clone().multiply(K.at(0, 0, 0, 0, a, 0)) });
     }
     const g = new K.Board();
     g.turned(
@@ -166,7 +166,7 @@ export const tap = (ctx, t) => {
       parts.push(g.take('steel', 'rod'));
     }
   }
-  parts.push(b.take('violet', 'pipe'));
+  parts.push(board.take('violet', 'pipe'));
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * PI * 2;
     K.screw(parts, x + (R + 0.05) * cos(a), y + 0.93, z + (R + 0.05) * sin(a), 0.045, 0, 0, 0);
@@ -201,17 +201,17 @@ export const tap = (ctx, t) => {
     { at: K.at(0, 0, 0, PI / 2, 0, 0) },
   );
   hub.push(w.take('steel', 'axle'));
-  const g = ctx.moving(id, hub),
-    yaw = (t.wall ?? 0) + 0.5;
+  const g = ctx.moving(id, hub);
+  const yaw = (t.wall ?? 0) + 0.5;
   g.position.set(x + sin(yaw) * (R + 0.08), y + 0.74, z + cos(yaw) * (R + 0.08));
   g.rotation.set(0, yaw, 0, 'YXZ');
-  let turn = 0,
-    open = t.on ? 1 : 0;
+  let turn = 0;
+  let open = t.on ? 1 : 0;
   const under = () => {
-      const s = t.onto?.solid;
-      return s && s.on ? s.top : L.s.place?.floorAt?.(x, z, y - 0.5) || t.floor || y - 3;
-    },
-    low = { y: under() };
+    const s = t.onto?.solid;
+    return s && s.on ? s.top : L.s.place?.floorAt?.(x, z, y - 0.5) || t.floor || y - 3;
+  };
+  const low = { y: under() };
   // It sticks a little to the mouth even when it is shut.
   const lip = ctx.slime.drips(
     id,
@@ -224,31 +224,31 @@ export const tap = (ctx, t) => {
   );
   if (t.slow) {
     // One drop: it swells at the mouth, lets go, falls, and says plop. All from L.time.
-    const every = max(t.every ?? 1.2, sqrt(max(0.3, y - under()) / 11) + 0.35),
-      ball = K.skin(
-        'slime',
-        'drop',
-        (u, v) => {
-          const a = u * 2 * PI,
-            q = v * PI,
-            k = sin(q) * (1 - 0.34 * cos(q));
-          return [cos(a) * k, cos(q) * 1.25 + (v < 0.5 ? 0.35 * cos(q) ** 6 : 0), sin(a) * k];
-        },
-        20,
-        14,
-        true,
-      ),
-      d = ctx.moving(id, [ball]);
+    const every = max(t.every ?? 1.2, sqrt(max(0.3, y - under()) / 11) + 0.35);
+    const ball = K.skin(
+      'slime',
+      'drop',
+      (u, v) => {
+        const a = u * 2 * PI;
+        const q = v * PI;
+        const k = sin(q) * (1 - 0.34 * cos(q));
+        return [cos(a) * k, cos(q) * 1.25 + (v < 0.5 ? 0.35 * cos(q) ** 6 : 0), sin(a) * k];
+      },
+      20,
+      14,
+      true,
+    );
+    const d = ctx.moving(id, [ball]);
     let last = -1;
     const size = r * 0.85;
     return {
       tick(dt, time) {
         low.y = under();
-        const h = max(0.3, y - low.y),
-          fall = sqrt((2 * h) / 22),
-          c = time / every,
-          k = floor(c),
-          a = (c - k) * every;
+        const h = max(0.3, y - low.y);
+        const fall = sqrt((2 * h) / 22);
+        const c = time / every;
+        const k = floor(c);
+        const a = (c - k) * every;
         d.visible = t.on;
         const hang = every * 0.86;
         if (!t.on) return;

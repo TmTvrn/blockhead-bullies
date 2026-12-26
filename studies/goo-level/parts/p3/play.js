@@ -10,10 +10,10 @@ import { helper, pay } from '../../foes/kit.js';
 import { punchy } from '../../foes/punchy.js';
 const { abs, min, max, hypot, sin, cos } = Math;
 export default function (k) {
-  const { L } = k,
-    Y = 43,
-    UP = 48.7,
-    h_ = () => L.s.hero;
+  const { L } = k;
+  const Y = 43;
+  const UP = 48.7;
+  const h_ = () => L.s.hero;
   k.part('p3', 'The wringer hall');
   // Two corners are cut out: part 2 has its hook and its scale down there, and the breathing room its walk in the north.
   k.pool({
@@ -57,9 +57,9 @@ export default function (k) {
   // The nip: only the side where the sponge goes in. Leaning on it for a moment is allowed, then he is spat out the way he came. `dir`: which way the sponge runs.
   // soft: a roller in a coat of sponge, the first one: it only pushes him back, with a boing. turned: the sponge runs along z.
   const nip = (t, dt, x, y, z, wide, dir) => {
-    const h = h_(),
-      u = (t.turned ? z - h.z : x - h.x) * dir,
-      close = abs(t.turned ? h.x - x : h.z - z) < wide / 2 + 0.2 && h.y > y - 1 && h.y < y + 0.7;
+    const h = h_();
+    const u = (t.turned ? z - h.z : x - h.x) * dir;
+    const close = abs(t.turned ? h.x - x : h.z - z) < wide / 2 + 0.2 && h.y > y - 1 && h.y < y + 0.7;
     t.near = close && u > 0 && u < 4 ? 1 - u / 4 : 0;
     if (close && u > 0.05 && u < 1.12) {
       if ((t.lean += dt) > 0.13) {
@@ -75,10 +75,10 @@ export default function (k) {
     t.ouch = max(0, t.ouch - dt);
   };
   const roller = (b, x, o = {}) => {
-    const { y, z } = b.at,
-      dir = Math.sign(b.v),
-      wide = b.w + 0.7,
-      s = k.solid('hidden', [x, y + 1.45, z], k.rect(1.1, wide), 1.45, { vx: b.v, slick: true, role: 'roller' });
+    const { y, z } = b.at;
+    const dir = Math.sign(b.v);
+    const wide = b.w + 0.7;
+    const s = k.solid('hidden', [x, y + 1.45, z], k.rect(1.1, wide), 1.45, { vx: b.v, slick: true, role: 'roller' });
     b.rollers.push(x);
     return k.thing({
       view: 'wringer',
@@ -136,17 +136,17 @@ export default function (k) {
   k.zone([36, UP, -72.4], 8, { look: 0.16, pitch: 0.42, dist: 14, lift: 0.6 });
   const c = belt(29.2, 43.6, UP, -72.4, -3);
   roller(c, 30);
-  const CYCLE = 4.2,
-    OPEN = 2.1,
-    LIFT = 3; // it goes up so high that one sees him under it from the side, down to his boots
+  const CYCLE = 4.2;
+  const OPEN = 2.1;
+  const LIFT = 3; // it goes up so high that one sees him under it from the side, down to his boots
   // seconds; it closes in the last 0.3 of OPEN and warns 0.65 before
   const gate = (x, late) => {
     const drum = k.solid('hidden', [x, UP + 1.45, -72.4], k.rect(1.1, 4.7), 1.45, {
-        move: true,
-        slick: true,
-        role: 'roller',
-      }),
-      head = k.solid('hidden', [x, UP + 7.6, -72.4], k.rect(1.7, 5.4), 5.4, { slick: true, move: true }); // what the drum hangs in: comes down with it, nobody flies between c.rollers.push(x);
+      move: true,
+      slick: true,
+      role: 'roller',
+    });
+    const head = k.solid('hidden', [x, UP + 7.6, -72.4], k.rect(1.7, 5.4), 5.4, { slick: true, move: true }); // what the drum hangs in: comes down with it, nobody flies between c.rollers.push(x);
     return k.thing({
       view: 'gatewringer',
       at: { x, y: UP, z: -72.4 },
@@ -161,9 +161,9 @@ export default function (k) {
       ouch: 0,
       time: () => (L.time + late) % CYCLE,
       before(_, dt) {
-        const t = this.time(),
-          was = drum.top,
-          shut = this.open;
+        const t = this.time();
+        const was = drum.top;
+        const shut = this.open;
         this.open = t < OPEN ? k.ease(min(1, t / 0.35)) * (1 - k.ease(max(0, min(1, (t - OPEN + 0.3) / 0.3)))) : 0;
         this.warn = t > OPEN - 0.95 && t < OPEN ? 1 : 0;
         drum.top = UP + 1.45 + LIFT * this.open;
@@ -189,8 +189,8 @@ export default function (k) {
       danger: (h) => abs(h.x - x) < 3 && abs(h.y - UP) < 3,
     });
   };
-  const g1 = gate(34.4, 0),
-    g2 = gate(39.8, CYCLE / 2);
+  const g1 = gate(34.4, 0);
+  const g2 = gate(39.8, CYCLE / 2);
   k.trail([31.4, UP, -72.4], [33, UP, -72.4], 2);
   k.trail([36, UP, -72.4], [38.4, UP, -72.4], 3);
   k.trail([41.4, UP, -72.4], [43, UP, -72.4], 2);
@@ -198,12 +198,12 @@ export default function (k) {
   k.zone([47.4, UP, -72.6], 3.4, { look: k.E + 0.35, pitch: 0.78, dist: 10.5, lift: 0.4 });
   // The scale again, the other way round: now HE is the weight. The pan carries him down into the press room, slowly enough to look round; the sponge on the other pan goes up. Off it, it comes back up.
   {
-    const X = 51,
-      Z = -76.9,
-      LO = 43.42,
-      left = k.deck([X - 3.4, UP, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }),
-      right = k.deck([X + 3.4, LO, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }),
-      fat = k.sponge([X + 3.4, LO, Z], [1.2], { dry: 0.9, full: 1.9, w: 0.95, leak: 0, spring: 3 });
+    const X = 51;
+    const Z = -76.9;
+    const LO = 43.42;
+    const left = k.deck([X - 3.4, UP, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 });
+    const right = k.deck([X + 3.4, LO, Z], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 });
+    const fat = k.sponge([X + 3.4, LO, Z], [1.2], { dry: 0.9, full: 1.9, w: 0.95, leak: 0, spring: 3 });
     fat.splash = true;
     k.round([X, 58, Z], 0.55, { skin: 'hidden', depth: 19, slick: true });
     k.thing({
@@ -220,10 +220,10 @@ export default function (k) {
       LO,
       HI: UP,
       before(_, dt) {
-        const h = h_(),
-          on = h.floor === left,
-          py = left.top,
-          qy = right.top;
+        const h = h_();
+        const on = h.floor === left;
+        const py = left.top;
+        const qy = right.top;
         this.idle = on ? 0 : this.idle + dt;
         const to = on ? 0 : this.idle > 1.6 ? 1 : this.u;
         if (on && this.u > 0.98 && this.v > -0.02) L.emit('pan', { x: left.x, y: left.top, z: Z });
@@ -282,8 +282,8 @@ export default function (k) {
   // His roller. Whoever is thrown at it, or reaches into it with his glove, goes through and comes out as a poster of himself. He is fine.
   const P = { x: 51.5, z: -81.1, wide: 2.7 };
   k.solid('hidden', [P.x, Y + 1.45, P.z], k.rect(P.wide, 1.1), 1.45, { slick: true, role: 'roller' });
-  const OUT = { x: 49.3, z: -80 },
-    show = k.zone([49.4, Y, -80.6], -999, { look: k.E - 0.12, pitch: 0.3, dist: 9.6, lift: 0.6, lean: 0.62 });
+  const OUT = { x: 49.3, z: -80 };
+  const show = k.zone([49.4, Y, -80.6], -999, { look: k.E - 0.12, pitch: 0.3, dist: 9.6, lift: 0.6, lean: 0.62 });
   const press = k.thing({
     view: 'flatpress',
     turned: true,
@@ -306,13 +306,13 @@ export default function (k) {
         nip(this, dt, P.x, Y, P.z, P.wide - 0.3, 1);
         for (const f of L.foes) {
           if (f.dead || f.boss || f.pressed || abs(f.y - Y) > 1.6) continue;
-          const arm = f.extra?.reach > 0.5 && !f.over && f.far ? f.far * f.extra.reach : 0,
-            tx = (f.ax ?? f.x) + sin(f.yaw) * arm,
-            tz = (f.az ?? f.z) + cos(f.yaw) * arm,
-            bite = arm && abs(tx - P.x) < P.wide / 2 && tz > P.z - 1.2 && f.z < P.z;
+          const arm = f.extra?.reach > 0.5 && !f.over && f.far ? f.far * f.extra.reach : 0;
+          const tx = (f.ax ?? f.x) + sin(f.yaw) * arm;
+          const tz = (f.az ?? f.z) + cos(f.yaw) * arm;
+          const bite = arm && abs(tx - P.x) < P.wide / 2 && tz > P.z - 1.2 && f.z < P.z;
           if (!bite && abs(f.x - P.x) > P.wide / 2 + 0.35) continue;
-          const u = P.z - f.z,
-            fast = f.doomed || f.phase === 'strike' || f.phase === 'thrown' || hypot(f.vx, f.vz) > 2.2;
+          const u = P.z - f.z;
+          const fast = f.doomed || f.phase === 'strike' || f.phase === 'thrown' || hypot(f.vx, f.vz) > 2.2;
           if (!bite && (u < -0.3 || u > 1.75 || !fast)) continue;
           this.from = { x: f.x, z: f.z };
           if (L.s.hurled.length) L.s.hurled = L.s.hurled.filter((b) => b.foe !== f);
@@ -369,8 +369,8 @@ export default function (k) {
         this.t += dt;
         f.y = Y;
         {
-          const u = min(1, this.t / 0.4),
-            v = max(0, min(1, (this.t - 0.4) / 1));
+          const u = min(1, this.t / 0.4);
+          const v = max(0, min(1, (this.t - 0.4) / 1));
           f.z = this.from.z + (P.z - 1.1 - this.from.z) * u * u + 2.15 * v;
           f.x = this.from.x + (P.x - this.from.x) * u;
           this.through = v;
@@ -423,11 +423,11 @@ export default function (k) {
     danger: (h) => abs(h.x - P.x) < 3 && abs(h.z - P.z) < 3,
   });
   // ---- 5. The wet belt
-  const e = belt(54.3, 66.4, Y, -83, 4),
-    r1 = roller(e, 58.8),
-    r2 = roller(e, 65.4),
-    LONG = 22,
-    wet = 62;
+  const e = belt(54.3, 66.4, Y, -83, 4);
+  const r1 = roller(e, 58.8);
+  const r2 = roller(e, 65.4);
+  const LONG = 22;
+  const wet = 62;
   e.wetAt = wet;
   for (const i of [0, 1]) e.bumps.push({ x: 0, w: 1, h: 1, i, flat: false });
   const tickBumps = (dt) => {
