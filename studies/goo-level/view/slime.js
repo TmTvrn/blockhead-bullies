@@ -35,13 +35,16 @@ float swell(vec2 w,out vec2 s){float t=uTime*uCalm;s=vec2(0.);
 float rings(vec2 q,inout vec2 s){float h=0.;for(int i=0;i<${RINGS};i++){vec4 o=uRing[i];float a=uTime-o.z;if(o.w<=0.||a<0.||a>4.5)continue;vec2 v=q-o.xy;float d=length(v)+1e-3,x=d-2.3*a,k=o.w*exp(-a*1.15),e=.11*k*exp(-x*x*1.7);
     h+=e*cos(x*5.);float c=-.30*o.w*exp(-d*d*1.6)*exp(-a*4.5);h+=c;s+=v/d*(-e*(5.*sin(x*5.)+3.4*x*cos(x*5.))-c*3.2*d);}return h;}`;
 const POOL_V = `uniform float uTime,uCalm;uniform vec4 uField,uRing[${RINGS}];uniform vec2 uAt;uniform sampler2D tBank;${SWELL}
-void form(inout vec3 P,inout vec3 N,inout vec3 Q){vec4 f=texture2D(tBank,(P.xz-uField.xy)*uField.zw);vec2 s;float d=max(f.x,0.);P.y+=swell(P.xz+uAt,s)*smoothstep(0.,1.8,d)+.07*exp(-d*5.);s=vec2(0.);P.y+=clamp(rings(P.xz,s)*.75,-.28,.2)*smoothstep(0.,.6,d);}`;
-const POOL = `uniform vec3 uDeep,uMid,uLight,uHot;uniform float uCalm;uniform vec4 uField,uRing[${RINGS}],uTouch[${TOUCH}];uniform vec2 uAt;uniform sampler2D tBank;${SWELL}
+void form(inout vec3 P,inout vec3 N,inout vec3 Q){vec4 f=texture2D(tBank,(P.xz-uField.xy)*uField.zw);vec2 s;float d=max(mix(f.x,f.z,smoothstep(.02,.4,modelMatrix[3].y-f.y)),0.);P.y+=swell(P.xz+uAt,s)*smoothstep(0.,1.8,d)+.07*exp(-d*5.);s=vec2(0.);P.y+=clamp(rings(P.xz,s)*.75,-.28,.2)*smoothstep(0.,.6,d);}`;
+const POOL = `uniform vec3 uDeep,uMid,uLight,uHot;uniform float uCalm,uHigh;uniform vec4 uField,uRing[${RINGS}],uTouch[${TOUCH}];uniform vec2 uAt;uniform sampler2D tBank;${SWELL}
 // Little bubbles under the skin, drawn as rings with one spark
 float pearl(vec2 q,float size,float seed,vec2 lit){q/=size;vec2 i=floor(q);vec3 r=fract(sin(vec3(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9)))+seed)*43758.5453);float crowd=sin(i.x*.51+seed+1.7*sin(i.y*.4))*sin(i.y*.47+seed*2.);if(r.x>.5||crowd<-.05)return 0.;
   float R=.10+.26*r.z*r.z,a=px/size/R;if(a>.8)return 0.;vec2 d=(q-i-.5-(r.xy-.5)*.4)/R;float g=length(d),in_=1.-smoothstep(1.-a,1.+a,g);return (in_*.10+smoothstep(.66,.95,g)*in_*.55*(.45+.55*smoothstep(-.6,.8,dot(d,lit)))+(1.-smoothstep(.10,.24+a,length(d-lit*.45)))*.9)*(1.-smoothstep(.3,.8,a));}
 void body(){
-  vec2 q=vAt.xz;vec4 f=texture2D(tBank,(q-uField.xy)*uField.zw);float d=f.x;if(d<-.25)discard;vec2 to=f.yz;
+  vec2 q=vAt.xz,tq=(q-uField.xy)*uField.zw;vec4 f=texture2D(tBank,tq);
+  // f: how far to the nearest thing in it, how high that is, how far to the bank. What has sunk makes no shore any more, only a soft shadow under the skin.
+  float over=uHigh-f.y,sunk=smoothstep(.02,.40,over),d=mix(f.x,f.z,sunk),ghost=sunk*exp(-max(f.x,0.)*2.6)*exp(-max(over,0.)*.42);if(f.z<-.25)discard;vec2 to=vec2(0.);
+  if(d<1.4){float k=.22;vec4 x1=texture2D(tBank,tq+vec2(k,0.)*uField.zw),x0=texture2D(tBank,tq-vec2(k,0.)*uField.zw),y1=texture2D(tBank,tq+vec2(0.,k)*uField.zw),y0=texture2D(tBank,tq-vec2(0.,k)*uField.zw);to=mix(vec2(x1.x-x0.x,y1.x-y0.x),vec2(x1.z-x0.z,y1.z-y0.z),sunk);to/=max(length(to),1e-3);}
   for(int i=0;i<${TOUCH};i++){vec4 o=uTouch[i];if(o.z<=0.)continue;vec2 a=q-o.xy,b=abs(a)-(o.z-o.w),m=max(b,0.);float l=length(m),k=l+min(max(b.x,b.y),0.)-o.w;if(k<d){d=k;to=l>1e-4?sign(a)*m/l:to;}}
   d=max(d,0.);vec2 g,r=vec2(0.);float h=swell(q+uAt,g)*smoothstep(0.,1.8,d);g*=smoothstep(0.,1.8,d);float w=rings(q,r);g+=r*1.5;h+=w;
   {vec2 z=q+uAt+.35*vec2(sin(q.y*.9+uTime*.2),sin(q.x*.8-uTime*.17)),k=vec2(0.);float m=fold(dot(z,vec2(2.3,.9))+uTime*.31*uCalm,vec2(2.3,.9),.022,k)+fold(dot(z,vec2(-1.2,2.6))-uTime*.27*uCalm,vec2(-1.2,2.6),.020,k);float o=smoothstep(.2,1.2,d)*(1.-smoothstep(.03,.14,px));h+=(m-.026)*o;g+=k*o;}
@@ -53,22 +56,34 @@ void body(){
   float fade=1.-smoothstep(.015,.09,px),side=1.-ndv,depth=1.-exp(-d*.62),shore=exp(-d*2.3);
   float swirl=(a.b-.5)*.8+(b.b-.5)*1.5;
   // Where a wave stands up one looks through less of it: light. In the valleys it is deep.
-  float light=.72-depth*.50+(big.b-.5)*.62*depth+swirl*.27*(.15+.85*fade)+h*2.6*depth+shore*.26+dot(g,vec2(.45,-.75))*1.3;
-  float vein=thread(b.a+(a.b-.5)*.34,.030)*smoothstep(.44,.66,a.b)+.6*thread(a.a+(b.b-.5)*.5,.022)*smoothstep(.46,.62,b.b);light+=vein*fade*.20;
+  float light=.80-depth*.40+(big.b-.5)*.62*depth+swirl*.26*(.25+.75*fade)+h*3.0*depth+shore*.22+dot(g,vec2(.45,-.75))*1.25-ghost*.70;
+  float vein=thread(b.a+(a.b-.5)*.34,.030)*smoothstep(.44,.66,a.b)+.6*thread(a.a+(b.b-.5)*.5,.022)*smoothstep(.46,.62,b.b);light+=vein*fade*.13;
   vec2 lit=normalize(vec2(.6,-.8));float pearls=(pearl(q+into.xz*.03+run*.6,1.35,1.,lit)+pearl(q+into.xz*.05+run,.66,3.,lit)+.8*pearl(q+into.xz*.16+run*.7,.37,8.,lit))*smoothstep(.1,.4,d);light+=pearls*.16;
-  light+=smoothstep(.35,1.,side)*.16;light=light>.86?.86+.45*(1.-exp(-(light-.86)*1.7)):light;
+  light+=smoothstep(.35,1.,side)*.16;light=max(light,.16-ghost*.2);light=light>.86?.86+.45*(1.-exp(-(light-.86)*1.7)):light;
   vec3 c=mix(mix(uDeep,uMid,smoothstep(-.12,.44,light)),uLight,smoothstep(.42,.86,light));c=mix(c,uHot,smoothstep(.86,1.26,light));c=mix(c,uHot,sat(pearls*.62));
   // Where it touches something it creeps up a little and leaves a line of cream.
   float wob=(s.b-.5)*.16+(a.a-.5)*.10,line=smoothstep(.10+wob*.6,.05+wob*.6,d),foam_=thread(s.a+d*.35,.05)*smoothstep(.85,.25,d)*smoothstep(.45,.6,a.b);
   c=mix(c,uCream,sat(line*.86+foam_*.42*fade));
-  col=c*.40;glow=c*mix(.44,.80,smoothstep(.15,.9,light));rough=.12+line*.2;coat=1.;coatRough=.045+line*.12;
-  vec3 up=vec3(g.x,0.,g.y)-vec3(to.x,0.,to.y)*exp(-d*7.)*.85;bump=up+lumps*.03*fade;skin=up+lumps*.04*fade;
+  col=c*.44;glow=c*mix(.42,.74,smoothstep(.15,.9,light));rough=.20+line*.2;coat=1.;coatRough=.05+line*.12;
+  vec3 up=vec3(g.x,0.,g.y)-vec3(to.x,0.,to.y)*exp(-d*7.)*.85;bump=up*.8;skin=up*.8+lumps*.012*fade;
 }`;
+// What a pool mirrors is swallowed by it: no soft box shows as a white patch. The key and the lamps stay, as small sharp sparks.
+const DRINK = 'float drunk_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.80,1.,.22)/(1.+drunk_*7.);reflectedLight.indirectSpecular*=vec3(.3,.42,.08)/(1.+drunk_*4.);{float c=max(clearcoatSpecularDirect.r,max(clearcoatSpecularDirect.g,clearcoatSpecularDirect.b));clearcoatSpecularDirect*=vec3(1.,1.,.60)*smoothstep(.9,11.,c)*min(1.,2.2/max(c,.01));}{float k=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));reflectedLight.directSpecular*=vec3(.55,.62,.25)/(1.+k*2.5);}';
 const film = (which) => `uniform float uLevel,uTide;uniform vec3 uGoo;
-void body(){under_();float y=vPlace.y-uLevel,h=uTide-uLevel;lod_+=1.;vec4 a=flow_(vec2(.04,.115),vec2(0.),vec3(0.)),c=flow_(vec2(.05,.37),vec2(.3,.1),vec3(0.)),b=flow_(vec2(.09,.42),vec2(uTime*.05,0.),vec3(0.));
-  // Down to the slime: a wet skin with fingers, as high as it stood lately. Above it: green light from below.
-  float reach=.16+h-(1.25*smoothstep(.30,.72,a.b)+.55*smoothstep(.42,.70,c.a))*min(1.,h*.7+.2)-.14*(b.b-.5),wet_=smoothstep(.05,-.05,y-reach),lip=wet_*smoothstep(-.16,-.02,y-reach),low=exp(-max(y,0.)*.85);
-  vec3 goo=uGoo*(.42+.22*smoothstep(-.2,1.6,h-y)+.45*smoothstep(.35,.7,b.b)+.6*lip);col=mix(col,goo*.45,wet_*(${which ? '.75' : '.9'}));glow+=goo*wet_*(.30+.25*lip)+uGoo*low*(${which ? '.05+.12' : '.10+.22'}*(1.-ndv))*(1.-wet_);rough=mix(rough,.14,wet_);coat=mix(coat,1.,wet_);coatRough=mix(coatRough,.05,wet_);bump+=slope*.03*wet_-lip*vec3(0.,.5,0.);alpha=max(alpha,wet_*.9);}`;
+// Where the slime stood until just now it still clings: a thick rolled brim, and out of it round-headed tongues that creep down, few and very unlike each other.
+// a: metres along the wall, y: metres below the old brim, h: how far the slime has sunk since. < 0 inside, metres.
+float tongues_(float a,float y,float h){float brim=y-.24-.10*sin(a*1.1)-.09*sin(a*.43+2.),d=max(brim,-y-.02+.03*sin(a*2.3)),i=floor(a/1.9),few=min(1.,h*.6);
+  for(float k=-1.;k<=1.;k++){vec3 r=fract(sin(vec3((i+k)*127.1,(i+k)*311.7,(i+k)*74.7)+3.)*43758.5453);if(r.x<.18)continue;float c=(i+k+.5+(r.y-.5)*.9)*1.9,l=few*(.12+3.6*r.z*r.z*r.z+.4*r.x),v=clamp(y/max(l,.05),0.,1.),big=.6+.9*r.z,w=(mix(.36,.13+.05*r.y,smoothstep(0.,.6,v))+.09*smoothstep(.62,.97,v)*smoothstep(.3,.9,l))*big;
+    float q=length(vec2(a-c-.05*sin(y*2.+r.x*9.),y-clamp(y,0.,l)))-w,m=clamp(.5+.5*(q-d)/.34,0.,1.);d=mix(q,d,m)-.34*m*(1.-m);}return d;}
+void body(){float along=vEdge>5.?vEdge-10.:vPlace.x+vPlace.z;if(vEdge>5.)rim=0.;under_();float y=vPlace.y-uLevel,h=uTide-uLevel,low=exp(-max(y,0.)*.85);
+  vec4 b=flow_(vec2(.12,.42),vec2(0.),vec3(0.));float down=h+.12-y,wet_=0.,lip=0.;vec3 goo=uGoo;
+  // Right at the slime a damp line; what lies below the old brim is wet all over, thinner and thinner further down.
+  float damp=smoothstep(.13+.08*b.b,.02,y),skin_=smoothstep(-.02,.10,down)*exp(-max(down-.2,0.)*.55)*(.30+.35*smoothstep(.4,.6,b.b));
+  if(h>.12&&down>-.3&&down<4.5){float d=tongues_(along,down,h),e=.02,gx=tongues_(along+e,down,h)-d,gy=tongues_(along,down+e,h)-d,a=max(px,.004),thick=sat(-d/.19);wet_=smoothstep(a,-a,d)*sat((h-.12)*3.);
+    // thick in the middle, round at the rim: the slope of half a sausage
+    vec3 t=normalize(cross(vec3(0.,1.,0.),n)+1e-5);float s=.85*(1.-thick)*wet_;bump+=(-t*gx+vec3(0.,1.,0.)*gy)/e*-s;skin+=(-t*gx+vec3(0.,1.,0.)*gy)/e*-s;lip=wet_*(1.-smoothstep(.0,.055,-d));goo=mix(goo*vec3(.45,.62,.3),mix(goo,vec3(.62,1.,.02),.35),thick)*(1.+.35*smoothstep(.45,0.,down));}
+  float any=max(max(wet_,damp),skin_);col=mix(col,goo*.42,max(wet_,damp)*.95);col=mix(col,col*.5+goo*.16,skin_*(1.-wet_));
+  glow+=goo*(max(wet_,damp)*.66+skin_*(1.-wet_)*.14)+uGoo*lip*.16+uGoo*low*(${which ? '.05+.12' : '.10+.22'}*(1.-ndv))*(1.-wet_);rough=mix(rough,.14,any);coat=mix(coat,1.,any)*(1.-.5*wet_);coatRough=mix(coatRough,.05,any);alpha=max(alpha,max(wet_,damp)*.95);}`;
 const STREAM_V = `uniform float uTime;uniform vec3 uGo,uSide;uniform vec4 uRun,uForm;varying mat3 vTurn;
 void form(inout vec3 P,inout vec3 N,inout vec3 Q){
   float u=min(P.y,1.),v=max(P.y-1.,0.),g=uForm.w,t=mix(uRun.z,uRun.y,u),born=uTime-t;vec2 o=P.xz;vec3 to=uGo-vec3(0.,g*t,0.);float fast=length(to),wide=uForm.x;vec3 Y=-to/max(fast,1e-3),S=normalize(uSide-Y*dot(uSide,Y)),Z=cross(S,Y);
@@ -115,6 +130,7 @@ export function dress(m, name, { uniforms = {}, vertex, body, around, turned }) 
     let f = s.fragmentShader; const a = f.indexOf('void body(){'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('slime: no body');
     if (around) f = f.slice(0, a) + 'void under_(){' + f.slice(a + 12, b) + around + '\n' + f.slice(b); else if (body) { const c = f.lastIndexOf('uniform vec3', a); f = f.slice(0, c) + 'uniform vec3 uCream;float near_(){return near;}\n' + body + '\n' + f.slice(b); }
     if (turned) f = once(f, '#ifdef USE_INSTANCING\nflat varying mat3 vTurn;\n#else', '#if 1\nvarying mat3 vTurn;\n#elif 0\n#else');
+    if (name === 'pool') { f = f.replace(/clearcoatSpecularIndirect\*=vec3\(\.62,\.80,\.10\);reflectedLight\.indirectSpecular\*=vec3\(\.62,\.80,\.10\);/, () => DRINK); if (!f.includes('drunk_')) throw new Error('slime: no shine'); }
     if (body || turned || name === 'drip' || name === 'drop' || name === 'crown') f = f.replace('clearcoatSpecularIndirect*=vec3(.62,.80,.10)', 'clearcoatSpecularIndirect*=vec3(.86,.95,.50)');
     s.fragmentShader = f;
   };
@@ -157,17 +173,17 @@ export default function (ctx) {
   // ---- pools
   const swellAt = (x, z, t) => { const f = (a, k) => k * sqrt(sin(a) ** 2 + 0.1); t *= slow.value; return f(x * 0.62 + z * 0.27 + 1.1 * sin(x * 0.19 - z * 0.23 + t * 0.21) + t * 0.17, 0.115) + f(-x * 0.41 + z * 0.83 + 0.9 * sin(x * 0.31 + z * 0.12 - t * 0.17) - t * 0.23, 0.085) - 0.115; };
   for (const p of L.pools) {
-    const w = (p.r ? p.r * 2 : p.w) + 0.5, d = (p.r ? p.r * 2 : p.d) + 0.5, cell = clamp(sqrt((w * d) / 6500), 0.4, 1.1), g = new T.PlaneGeometry(w, d, ceil(w / cell), ceil(d / cell)); g.rotateX(-PI / 2); g.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
-    const u = { uField: { value: new T.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) }, uAt: { value: new T.Vector2(p.x, p.z) }, tBank: { value: null }, uRing: { value: Array.from({ length: RINGS }, () => new T.Vector4(0, 0, 0, 0)) }, uTouch: { value: Array.from({ length: TOUCH }, () => new T.Vector4(0, 0, 0, 0)) }, uDeep: { value: new T.Color('#0f4300') }, uMid: { value: new T.Color('#4f9a00') }, uLight: { value: new T.Color('#a9e200') }, uHot: { value: new T.Color('#eeff5a') } };
+    const w = (p.r ? p.r * 2 : p.w) + 0.5, d = (p.r ? p.r * 2 : p.d) + 0.5, plane = (n) => { const cell = max(0.4, sqrt((w * d) / n)), g = new T.PlaneGeometry(w, d, ceil(w / cell), ceil(d / cell)); g.rotateX(-PI / 2); g.deleteAttribute('uv'); g.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); g.computeBoundingSphere(); g.boundingSphere.radius += 1; return g; }, g = plane(4000), far = plane(550);
+    const u = { uField: { value: new T.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) }, uAt: { value: new T.Vector2(p.x, p.z) }, tBank: { value: null }, uHigh: { value: p.y }, uRing: { value: Array.from({ length: RINGS }, () => new T.Vector4(0, 0, 0, 0)) }, uTouch: { value: Array.from({ length: TOUCH }, () => new T.Vector4(0, 0, 0, 0)) }, uDeep: { value: new T.Color('#1f6200') }, uMid: { value: new T.Color('#54a400') }, uLight: { value: new T.Color('#b4ec00') }, uHot: { value: new T.Color('#f0ff62') } };
     const m = new T.Mesh(g, goo('pool', { vertex: POOL_V, body: POOL, uniforms: u })); m.position.set(p.x, p.y, p.z); m.name = 'pool'; add(m, p.partId); m.receiveShadow = true;
-    pools.push({ p, m, u, w, d, next: 0, posts: [], level: { value: p.y }, tide: { value: p.y }, moving: null });
+    pools.push({ p, m, u, w, d, fine: g, coarse: far, next: 0, posts: [], level: { value: p.y }, tide: { value: p.y }, moving: null });
   }
   const of = (p) => pools.find((q) => q.p === p), at = (x, y, z) => { const p = L.poolAt(x, y, z); return p && of(p); };
   // Once everything stands: how far it is from every spot of the slime to the next wall.
   function survey(o, sunk) {
-    const { p, w, d } = o, k = clamp(sqrt(42000 / (w * d)), 1.6, 5), nx = ceil(w * k), nz = ceil(d * k), A = new Uint16Array(nx * nz * 4), D = new Float32Array(nx * nz), half = T.DataUtils.toHalfFloat, lo = sunk ? p.y - 4.2 : p.wave?.low ?? p.y, hi = sunk ? lo : p.wave?.high ?? p.y, still = L.solids.filter((s) => !s.move && !s.gx && !s.gz && s.on !== false && s.skin !== 'hidden' && s.top > lo && s.top - s.depth < hi && inward(p, s.x, s.z) > -s.reach - 1);
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = p.x - w / 2 + ((i + 0.5) / nx) * w, z = p.z - d / 2 + ((j + 0.5) / nz) * d; let v = inward(p, x, z); for (const s of still) { if (abs(x - s.x) - s.reach > v || abs(z - s.z) - s.reach > v) continue; v = min(v, max(0, s.probe(x, z))); } for (const q of o.posts) v = min(v, max(0, hypot(x - q[0], z - q[1]) - q[2])); D[j * nx + i] = v; }
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const e = (a, b) => D[clamp(b, 0, nz - 1) * nx + clamp(a, 0, nx - 1)], gx = e(i + 1, j) - e(i - 1, j), gz = e(i, j + 1) - e(i, j - 1), l = hypot(gx, gz) || 1, q = (j * nx + i) * 4; A[q] = half(D[j * nx + i]); A[q + 1] = half(gx / l); A[q + 2] = half(gz / l); }
+    const { p, w, d } = o, k = clamp(sqrt(42000 / (w * d)), 1.6, 5), nx = ceil(w * k), nz = ceil(d * k), A = new Uint16Array(nx * nz * 4), D = new Float32Array(nx * nz), H = new Float32Array(nx * nz), B = new Float32Array(nx * nz), half = T.DataUtils.toHalfFloat, lo = sunk ? p.y - 4.2 : p.wave?.low ?? p.y, hi = sunk ? lo : p.wave?.high ?? p.y, still = L.solids.filter((s) => !s.move && !s.gx && !s.gz && s.on !== false && s.skin !== 'hidden' && s.top > lo && s.top - s.depth < hi && inward(p, s.x, s.z) > -s.reach - 1);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = p.x - w / 2 + ((i + 0.5) / nx) * w, z = p.z - d / 2 + ((j + 0.5) / nz) * d; const e = inward(p, x, z); let v = e, t = 900, b = e; for (const s of still) { if (abs(x - s.x) - s.reach > v || abs(z - s.z) - s.reach > v) continue; const q = max(0, s.probe(x, z)); if (s.top > hi + 0.2) b = min(b, q); if (q < v || (q === v && s.top > t)) { v = q; t = s.top > hi + 0.2 ? 900 : s.top; } } for (const q of o.posts) { const c = max(0, hypot(x - q[0], z - q[1]) - q[2]); if (c < v) { v = c; t = 900; } b = min(b, c); } const q = j * nx + i; D[q] = v; H[q] = t; B[q] = b; }
+    for (let q = 0; q < D.length; q++) { A[q * 4] = half(D[q]); A[q * 4 + 1] = half(H[q]); A[q * 4 + 2] = half(B[q]); }
     const t = new T.DataTexture(A, nx, nz, T.RGBAFormat, T.HalfFloatType); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; if (sunk) { o.dry = t; return; } o.full = o.u.tBank.value = t; o.far = (x, z) => D[clamp(floor(((z - p.z + d / 2) / d) * nz), 0, nz - 1) * nx + clamp(floor(((x - p.x + w / 2) / w) * nx), 0, nx - 1)];
     o.moving = L.solids.filter((s) => s.move && s.skin !== 'chute' && s.skin !== 'hidden' && (s.sponge?.kind === 'float' || s.skin === 'cork' || (inward(p, s.x, s.z) > 0 && s.top - s.depth < hi + 0.5 && s.top > lo - 1))).filter((s) => !s.sponge?.pool || s.sponge.pool === p).filter((s) => inward(p, s.x, s.z) > -s.reach);
     foam(o);
@@ -193,7 +209,7 @@ export default function (ctx) {
     // Under a deck the rim ducks, so that it never stands up through a floor or across a way.
     const duck = line.map((q) => { let h = 0; for (const s of L.solids) if (s.on !== false && !s.move && s.skin !== 'hidden' && s.skin !== 'sponge' && s.top < y + 0.02 && s.top > y - D + 1 && s.probe(q.x + q.nx * 0.3, q.z + q.nz * 0.3) < 0.8) h = max(h, y - s.top + 0.2); for (const [x, z, r] of o.gaps) if (hypot(q.x - x, q.z - z) < r) h = max(h, o.rim + 0.3); return min(h, D - 2); }), sag = (q) => q.duck; line.forEach((q, i) => (q.duck = duck[i]));
     const bend = (q, j, [a, b]) => [a, y + (b > -1.1 ? b - sag(q) : min(b, -sag(q) - 1.1))];
-    geo(inner, band(line, [[0.02, -D], [0.02, -D * 0.5], [0.02, -1.2], [0.02, -0.3], [-0.02, -0.2]].reverse(), bend));
+    { const g = band(line, [[0.02, -D], [0.02, -D * 0.5], [0.02, -1.2], [0.02, -0.3], [-0.02, -0.2]].reverse(), bend), e = g.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, 10 + line[i % line.length].s); geo(inner, g); } // edge = 10 + metres along the wall: read by film()
     // The head of the wall: a fat worn roll with a groove under it, inside and out.
     geo('violet', band(line, [[-0.02, -0.2], [-0.1, -0.17, 0.3], [-0.13, -0.09, 1], [-0.1, -0.02, 1], [-0.03, 0.02, 0.6], [t * 0.5, 0.05], [t + 0.03, 0.02, 0.6], [t + 0.1, -0.02, 1], [t + 0.13, -0.09, 1], [t + 0.1, -0.2, 0.3], [t - 0.02, -0.26], [t - 0.06, -0.34], [t - 0.05, -0.9], [t - 0.04, -D * 0.5], [t - 0.04, -D + 0.9]].reverse(), bend));
     geo('floor', band(line, [[t - 0.04, -D + 0.9, 0], [t + 0.12, -D + 0.84, 1], [t + 0.14, -D + 0.6, 1], [t + 0.02, -D + 0.5], [t - 0.12, -D + 0.1], [t - 0.7, -D - 0.45], [t - 1.6, -D - 0.7]].reverse(), (q, j, [a, b]) => [a, y + b]));
@@ -278,7 +294,7 @@ export default function (ctx) {
     tick(dt, t) {
       now.value = t; const h = L.s.hero; if (!born) { born = true; for (const o of pools) { survey(o); o.y0 = o.p.wave?.low ?? o.p.y; survey(o, true); } }
       for (const o of pools) {
-        const { p, m, u } = o; if (!ctx.group(p.partId).visible) continue; m.position.y = p.y; u.tBank.value = p.y < o.y0 - 2 ? o.dry : o.full; if (o.bubbles) { o.bubbles.position.y = p.y; o.bubbles.visible = p.on !== false && inward(p, h.x, h.z) > -26 && abs(h.y - p.y) < 34; } o.level.value = p.y; o.tide.value = max(p.y, o.tide.value - dt * (p.y < o.tide.value - 0.02 ? 0.22 : 0)); m.visible = p.on !== false;
+        const { p, m, u } = o; if (!ctx.group(p.partId).visible) continue; m.position.y = u.uHigh.value = p.y; const e = camera.position; m.geometry = hypot(max(0, abs(e.x - p.x) - o.w / 2), e.y - p.y, max(0, abs(e.z - p.z) - o.d / 2)) > 30 ? o.coarse : o.fine; u.tBank.value = p.y < o.y0 - 2 ? o.dry : o.full; if (o.bubbles) { o.bubbles.position.y = p.y; o.bubbles.visible = p.on !== false && inward(p, h.x, h.z) > -26 && abs(h.y - p.y) < 34; } o.level.value = p.y; o.tide.value = max(p.y, o.tide.value - dt * (p.y < o.tide.value - 0.02 ? 0.10 : 0)); m.visible = p.on !== false;
         let n = 0; for (const s of o.moving) { if (n >= TOUCH) break; if (!s.on || s.top < p.y - 0.12 || s.top - s.depth > p.y + 0.05 || (o.moving.length > TOUCH && (abs(s.x - h.x) > 26 || abs(s.z - h.z) > 26))) continue; const q = s.sponge, box = q ? q.size.length > 1 : !!s.w && !s.r, a = q ? (box ? min(...q.size) / 2 : q.r) : s.r ?? min(s.w ?? s.reach * 2, s.d ?? s.reach * 2) / 2; u.uTouch.value[n++].set(s.x - p.x, s.z - p.z, a * (1 + 0.1 * (q?.w ?? 0)), box ? a * 0.34 : a); } while (n < TOUCH) u.uTouch.value[n++].z = 0;
       }
       for (const o of hung) o.m.visible = o.u.uFlow.value > 0.03 && (still ? camera.position.distanceTo(o.at) < o.far + 14 || o.at.distanceTo(h) < o.far : o.at.distanceTo(h) < o.far);

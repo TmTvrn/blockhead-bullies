@@ -58,6 +58,19 @@ void lab_(){where_();bool on=deck_();float up_=smoothstep(.80,.96,upward),t=sat(
   if(on){float k=up_*smoothstep(.16,.08,abs(vPlace.y-dA.z));b=mix(b,mix(uTop1,uRim,.40+.35*(t-.5)+crest*.4),k);rough=mix(rough,.36,k);}
   else if(vOwn<.5){coat*=.75;coatRough+=.06;}
   col=mix(b,b*vec3(.45,.9,.08),sat((1.-smoothstep(uUse.w-.42,uUse.w+.04,vPlace.y))*.85));}`;
+// Slime behind glass and in ropes: even green, lighter where one looks along it, slow round bubbles in two depths. No streaks.
+const GOO = `
+uniform vec3 uDeep,uMid,uLight,uHot;uniform vec4 uBody,uLive;
+vec2 pearl_(vec2 q,float size,float seed){q/=size;vec2 i=floor(q);vec3 r=fract(sin(vec3(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3)),dot(i,vec2(419.2,371.9)))+seed)*43758.5453);if(r.x>.42)return vec2(0.);float R=.10+.24*r.z*r.z,a=px/size/R;if(a>.7)return vec2(0.);
+  vec2 d=(q-i-.5-(r.xy-.5)*.4)/R;float g=length(d),in_=1.-smoothstep(1.-a,1.+a,g);return vec2(in_*.12+smoothstep(.70,.96,g)*in_*(.35+.45*smoothstep(-.5,.8,dot(d,vec2(-.5,.8))))+(1.-smoothstep(.10,.24+a,length(d-vec2(-.34,.40))))*.9,in_)*(1.-smoothstep(.3,.7,a));}
+void body(){
+  vec3 into=refract(-e,n,.7);into-=n*dot(into,n);float T_=uTime*.09;vec3 m=abs(n);bool x_=m.x>m.z;vec2 q=m.y>max(m.x,m.z)?p.xz:x_?p.zy:p.xy,slip=m.y>max(m.x,m.z)?into.xz:x_?into.zy:into.xy;float flat_=smoothstep(.55,.95,max(m.y,max(m.x,m.z)))*step(max(m.y,.72),max(m.y,max(m.x,m.z)));
+  lod_+=3.;vec4 big=flow_(vec2(.16,.11),vec2(uTime*.004),into*.2);lod_-=2.;vec4 a=flow_(vec2(.55,.30),vec2(uTime*.01,0.),into*.10);vec3 lumps=slope;float side=1.-ndv,up_=smoothstep(.5,.95,n.y);
+  vec2 b=pearl_(q+slip*.05-vec2(0.,T_),.62,1.)+pearl_(q+slip*.22-vec2(.3,T_*.6),.40,5.)*.55;b*=flat_;
+  float light=.44+(big.b-.5)*.42+(a.b-.5)*.14+side*side*.42+smoothstep(.70,1.,side)*.18+up_*.12+b.x*.36;light=light>.8?.8+.5*(1.-exp(-(light-.8)*1.6)):light;
+  vec3 c=mix(mix(uDeep,uMid,smoothstep(-.12,.42,light)),uLight,smoothstep(.38,.86,light));c=mix(c,uHot,smoothstep(.84,1.25,light));
+  col=c*.38;glow=c*.72;rough=.15;coat=1.;coatRough=.05;bump=lumps*.03;skin=lumps*.03;
+}`;
 // Lamps stay lamps, but no soft box may wash a whole floor white: what is mirrored is pressed together towards the top.
 const CALM = 'float shine_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect/=1.+shine_*SOFT_;reflectedLight.indirectSpecular*=.6;';
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('surfaces: the shader has changed at ' + a.slice(0, 40)); return s.replace(a, () => b); };
@@ -73,7 +86,19 @@ export function lab(m, kind) {
   };
   const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-' + kind + low; return m;
 }
-export function surfaces(mats, options) { void options; for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind); return mats; }
+function gooey(m) {
+  const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); const f = s.fragmentShader, a = f.indexOf('uniform vec3 uDeep'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('surfaces: no slime');
+    s.fragmentShader = swap(f.slice(0, a) + GOO + '\n' + f.slice(b), 'clearcoatSpecularIndirect*=vec3(.62,.80,.10);', 'float sip_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.80,1.,.30)/(1.+sip_*3.);'); };
+  const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-slime' + low; return m;
+}
+export function surfaces(mats, options) {
+  void options; for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind); if (mats.slime) gooey(mats.slime);
+  // The softened lips: clear lavender, bright where they are thick, never a dark fringe.
+  if (mats.lilac) { const u = mats.lilac.userData.look; u.uDeep.value.set('#6d4f86'); u.uLight.value.set('#a786bb'); u.uEdge.value.set('#f6e8ff'); }
+  // Glass: what it mirrors may shine, but no window of it goes white and hides what is behind.
+  if (mats.clear) { const m = mats.clear, first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); s.fragmentShader = swap(s.fragmentShader, 'reflectedLight.indirectSpecular*=open;', 'reflectedLight.indirectSpecular*=open;{float k=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=.8/(1.+k*2.6);reflectedLight.indirectSpecular*=.35;}'); }; const key = m.customProgramCacheKey(), low = m.defines.LOW === '' ? '-low' : ''; void key; m.customProgramCacheKey = () => 'lab-clear' + low; }
+  return mats;
+}
 // how a ground is laid: 0 plain · 1 straight plates with drawn joints · 2 straight plates somebody else built, only their tone · 3 rings with joints · 4 rings, tone only
 const LAID = { toy: 2, deck: 1, ledge: 1, round: 3, stone: 3, tower: 3, grottofloor: 3, lid: 4, dam: 1 };
 export function ground(L) {
