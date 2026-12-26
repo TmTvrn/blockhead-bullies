@@ -1,7 +1,7 @@
 // The page: puts the simulation (sim/, parts/) and the picture (view/) together, reads keys, touch and gamepad, runs the clock.
 // ?still          nothing moves by itself; window.go steps and shoots (view/shot.cjs)      ?from=p4 start there     ?bot plays itself
 // ?calm          reduced motion, also with ?still
-// ?quality=low|medium|high   ?size=1024 paint size
+// ?quality=low|medium|high   ?size=1024 paint size (512 at least: smaller ones never finish painting the hero)
 import * as T from 'three';
 import { makeRoom } from '../../hero-v2/room.js';
 import { build as buildHero } from '../../hero-v2/hero.js';
@@ -24,7 +24,7 @@ const LEVELS = { low: { detail: 0.6, fine: 0, shadow: 1024, size: 1024, pixel: 1
 const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 0.1, 420), pause = () => new Promise((r) => setTimeout(r, 0));
 document.body.prepend(renderer.domElement);
 async function start() {
-  const size = +(q.get('size') ?? LEVELS[first].size), times = {}, lap = ((t) => (n) => { times[n] = Math.round(performance.now() - t); t = performance.now(); })(performance.now());
+  const size = max(512, +(q.get('size') ?? LEVELS[first].size)), times = {}, lap = ((t) => (n) => { times[n] = Math.round(performance.now() - t); t = performance.now(); })(performance.now());
   const L = makeLevel(course, { calm }); if (q.get('from')) L.restart(max(0, L.checks.findIndex((c) => c.part === q.get('from')))); lap('level');
   const room = makeRoom(renderer, scene), mats = surfaces(materials(GOO_ROOM, { low: first === 'low' }), { calm }), under = {}, fx = makeFx(scene, { floor: (x, z) => floorAt(L.solids, x, z, L.me.y + 3, 0.1, 0, under)?.y ?? L.me.y - 8, reduce: calm }); scene.add(fx.root ?? new T.Group());
   const ctx = makeCtx({ scene, renderer, camera, L, mats, room, calm, still, fx }), marks = makeMarks(scene); ctx.quality = LEVELS[first]; ctx.props = props.default?.(ctx) ?? {}; await pause();
