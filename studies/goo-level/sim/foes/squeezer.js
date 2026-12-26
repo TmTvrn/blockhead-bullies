@@ -14,7 +14,7 @@ const { sin, cos, hypot, abs, min, max, PI } = Math, HALF = 0.95, Y = 1.05;
 export class Squeezer extends Bully {
   constructor(k, at, o) {
     const tired = () => this.phase === 'stun' || this.phase === 'recover';
-    super(k, { kind: 'squeezer', body: 'squeezer', stand: 'walker', big: true, hp: 10, r: 1.5, h: 3.9, aimY: 1.2, gawk: 3.4, sight: 12.8, weight: 30, fixed: true, pay: 14, size: 1.45, stays: true, mounts: { lock: { at: 0, wide: 4, low: 1.95, hp: 10, open: tired } } }, at, o);
+    super(k, { kind: 'squeezer', body: 'squeezer', stand: 'walker', big: true, hp: 10, r: 1.5, h: 3.9, aimY: 1.2, gawk: 3.4, sight: 12.8, weight: 30, fixed: true, pay: 14, size: 1.6, stays: true, mounts: { lock: { at: 0, wide: 4, low: 1.95, hp: 10, open: tired } } }, at, o);
     this.stage = 0; this.count = 0; Object.assign(this.extra, { ray: { n: 0, p: Array.from({ length: 9 }, () => ({ x: 0, z: 0 })), end: '', lock: null }, aim: 0, beam: 0, stage: 0, act: 'pose', roll: 0 });
   }
   get numb() { return true; }

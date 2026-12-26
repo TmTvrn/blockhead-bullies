@@ -20,7 +20,7 @@ export default function (k) {
   const wall = (x0, x1, z0, z1, y = 47, h = 20) => k.wall([(x0 + x1) / 2, y, (z0 + z1) / 2], x1 - x0, h, z1 - z0, { skin: 'hidden' });
   wall(R.x0 - 1.2, R.x0, -157, -141.9); wall(R.x0 - 1.2, R.x0, -138.1, -134); wall(R.x1, R.x1 + 1.2, -157, -129); wall(R.x0 - 1.2, R.x1 + 1.2, R.z0 - 1.2, R.z0); wall(88.6, R.x1 + 1.2, -130, -128.8); wall(77, 78, -134.4, -129.6, 47, 7.6); wall(77, 82.6, -130, -129, 47, 7.6);
   // ---- the channel along the front. Acid as long as the press works
-  k.solid('hidden', [91, 48.3, -132], k.rect(28, 4.2), 2); const acid = k.pool({ x: 91.4, z: -132, w: 27.6, d: 4, y: 50.35, deep: 3, over: 4, acid: true });
+  k.solid('hidden', [91, 48.3, -132], k.rect(28, 4.2), 2); const acid = k.pool({ x: 91.4, z: -132, w: 27.6, d: 4, y: 50.35, deep: 3, over: 4, bare: true, acid: true });
   // ---- up and out
   k.sponge([86, Y, -137], [1.4], { kind: 'bale', dry: 1.1, spring: 5.2 }); k.solid('hidden', [85.6, 55, -128.6], k.rect(6, 4.4), 4.6); k.trail([86, 54, -135], [86, 55, -130], 4, 1.2);
   const lid = k.solid('hidden', [HATCH.x - 0.2, 59, HATCH.z], k.rect(0.6, 4.4), 4.1, { slick: true });
@@ -32,10 +32,10 @@ export default function (k) {
   const locks = [{ x: 104.7, z: -147, yaw: -PI / 2 }, { x: 86, z: -155.1, yaw: 0 }, { x: 92, z: -155.1, yaw: 0 }].map((l, i) => ({ ...l, i, y: Y + 1.05, open: false, done: false, heat: 0, knock: 0 }));
   const boss = k.add(squeezer(k, [92, Y, -152.3], { yaw: 0, id: 'squeezer', room: R, lanes: [86, 92, 98], shields, locks, nudge: shields[1] }));
   for (const l of locks) k.thing({ view: 'lock', at: l, lock: l, boss, range: 45, tick(_, dt) { l.knock = max(0, l.knock - dt * 2); l.heat = max(0, l.heat - dt * 0.6); } });
-  const press = k.thing({ view: 'press', at: { x: 92, y: Y, z: -158.5 }, boss, open: 0, push: 0, crew: [], tick(_, dt) { this.open += ((L.flags.press === 'off' ? 1 : 0) - this.open) * min(1, dt * 2); this.push = L.flags.press === 'off' ? max(0, this.push - dt) : 0.5 + 0.5 * Math.sin(L.time * 1.7); } });
+  const press = k.thing({ view: 'press', at: { x: 92, y: Y + 2, z: -158.5 }, boss, open: 0, push: 0, crew: [], tick(_, dt) { this.open += ((L.flags.press === 'off' ? 1 : 0) - this.open) * min(1, dt * 2); this.push = L.flags.press === 'off' ? max(0, this.push - dt) : 0.5 + 0.5 * Math.sin(L.time * 1.7); } });
   k.thing({ view: 'spray', at: boss, boss, range: 45, danger: (h) => !boss.beaten && h.x > R.x0 + 3 && h.z < -138 && h.x < R.x1 && h.y < Y + 4 && h.y > Y - 1 });
   // The little ones in the press. `jar` keeps them from being picked up through the glass.
-  for (let i = 0; i < 3; i++) { const f = k.friend(`worker${i + 1}`, [90.6 + i * 1.4, Y + 1.3, -158.4], { yaw: 0 }); f.jar = true; f.captive = true; press.crew.push(f); }
+  for (let i = 0; i < 3; i++) { const f = k.friend(`worker${i + 1}`, [90.6 + i * 1.4, Y + 2.2, -158.0], { yaw: 0 }); f.jar = true; f.captive = true; press.crew.push(f); }
   k.on('press', () => { acid.to(47.2, 5); press.crew.forEach((f, i) => L.later(1.8 + i * 0.6, () => { f.hop = { x: f.x, y: f.y, z: f.z, tx: 89 + i * 3, ty: Y, tz: -149.6 + (i % 2), t: 0 }; })); L.emit('workers', { x: 92, y: Y + 1, z: -156, n: 3 }); });
   k.thing({ at: { x: 92, z: -150 }, tick(_, dt) { for (const f of press.crew) if (f.hop && f.hop.t < 1) { const o = f.hop; o.t = min(1, o.t + dt / 0.8); f.x = o.x + (o.tx - o.x) * o.t; f.z = o.z + (o.tz - o.z) * o.t; f.y = o.y + (o.ty - o.y) * o.t + 6 * o.t * (1 - o.t); if (o.t >= 1) { f.captive = f.jar = false; L.free(f); } } } });
   // ---- the cage nobody locked. Sit beside it, do nothing.

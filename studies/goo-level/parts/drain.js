@@ -19,12 +19,12 @@ export default function (k) {
   const grate = k.thing({ view: 'grate', at: { x: X, y: Y, z: Z }, n: 0, open: 0, shake: 0, range: 40, tick(_, dt) { this.shake = max(0, this.shake - dt * 1.6); if (L.flags.drainOpen) this.open = min(1, this.open + dt * 2.2); } });
   bale.onWring = (n) => { if (n < 0.4 || L.flags.drainOpen) return; grate.n++; grate.shake = 1; L.emit('creak', { x: X, y: Y, z: Z, n: grate.n }); if (grate.n >= 3) { L.flags.drainOpen = true; tap.on = false; L.later(0.35, () => { bale.on = bale.solid.on = false; lid.on = false; L.emit('grate', { x: X, y: Y, z: Z }); }); } };
   k.zone([X, Y, Z], 4.5, { look: k.N, pitch: 0.6, dist: 13 });
-  for (let y = 38; y > 18; y -= 2.6) k.gem(X, y, Z);
+  for (let y = 38; y > 22; y -= 2.2) k.gem(X, y, Z);
   // ---- down there
   k.part('pit', 'The pit');
   const P = PIT, floor = k.solid('hidden', [P.x, P.y, P.z], k.disc(P.floor, 36), 5); void floor;
   for (let i = 0; i < 20; i++) { const a = (i * 2 * PI) / 20; k.solid('hidden', [P.x + sin(a) * (P.r + 0.6), P.top, P.z + cos(a) * (P.r + 0.6)], k.turned(k.rect(4.2, 1.2), a), 24, { slick: true }); }
-  const moat = k.pool({ x: P.x, z: P.z, r: P.r + 0.2, y: P.y - 0.55, deep: 6, over: 11 });
+  const moat = k.pool({ x: P.x, z: P.z, r: P.r + 0.2, y: P.y - 0.55, deep: 6, over: 11, bare: true });
   const soft = k.sponge([X, P.y, Z], [1.9], { kind: 'bale', dry: 1.4, spring: 2.6, tint: 'old' }), pad = soft.target;
   k.zone([P.x, P.y, P.z - 1], P.floor, { look: k.N, pitch: 0.4, dist: 14.5, lean: 0.22, lift: 0.6 });
   k.zone([X, 28, Z], 3, { look: k.N, pitch: 0.55, dist: 13 });
@@ -42,7 +42,7 @@ export default function (k) {
   const ground = (b) => floorAt(L.solids, b.x, b.z, b.y + 0.3, 0.1, 0.2, under)?.y ?? P.y;
   const valves = [];
   const taps = [[41.6, -100.2, 40.2, -101.6], [54.6, -101, 56.1, -102.1]].map(([x, z, vx, vz], i) => { const on = { x, y: P.y, z, solid: { top: P.y }, soak(n) { const b = this.b; if (b && b.w < 1) { b.w = min(1, b.w + n * 2.4); if (b.w >= 1) L.emit('soaked', { x: b.x, y: b.y + 1, z: b.z }); } } };
-    const t = k.tap([x, P.y + 4.6, z], on, { on: i === 0, rate: 0.28, deep: true, before_: null }), v = k.thing({ view: 'valve', at: { x: vx, y: P.y + 1.3, z: vz }, yaw: i ? -0.5 : 0.5, target: k.target({ x: vx, y: P.y + 0.5, z: vz, r: 0.55, h: 1.6, kind: 'valve', hit() { t.open(12); v.spun = 0; } }) }); valves.push([v, v.target]); k.solid('hidden', [vx, P.y + 1.9, vz], k.disc(0.32, 10), 1.9, { slick: true }); t.under = on; return t; });
+    const t = k.tap([x, P.y + 4.6, z], on, { on: i === 0, rate: 0.28, deep: true, before_: null }), v = k.thing({ view: 'pitvalve', at: { x: vx, y: P.y + 1.3, z: vz }, yaw: i ? -0.5 : 0.5, target: k.target({ x: vx, y: P.y + 0.5, z: vz, r: 0.55, h: 1.6, kind: 'valve', hit() { t.open(12); v.spun = 0; } }) }); valves.push([v, v.target]); k.solid('hidden', [vx, P.y + 1.9, vz], k.disc(0.32, 10), 1.9, { slick: true }); t.under = on; return t; });
   const boss = k.add(guzzler(k, [48, P.y, -106.4], { yaw: 0, id: 'guzzler', pit: { x: P.x, z: P.z, r: P.r, y: P.y }, blocks: () => blocks }));
   k.thing({ view: 'blocks', at: { x: P.x, y: P.y, z: P.z }, range: 40, list: blocks, taps, danger: () => false, before(_, dt) {
     const s = S(), h = s.hero, full = !!h.carry; for (const [v, t] of valves) v.target = full ? null : t; soft.target = full ? null : pad; // with a sponge overhead he aims at the one who is hungry
