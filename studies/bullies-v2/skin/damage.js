@@ -16,7 +16,7 @@ export function makeTears(renderer, toys, joints, size = 1024) {
           float big=noise(p*2.6+seed),n=noise(p*8.+seed),f=noise(p*23.+seed),e=l/r*(1.+.30*(big-.5)+.10*(n-.5));
           float dent=1.-smoothstep(.12,1.,e);
           // Bare where the fist sat, and a broken ring where the sheet turns down: there the paint could not follow.
-          float mid=.5+(.27-e+(n-.5)*.55+(f-.5)*.25)*1.3,ring=.5+(.125-abs(e-.70)+(n-.5)*.30+(f-.5)*.14-.16*smoothstep(.45,.25,big))*1.7,flake=.5+(n*.6+f*.4-.70-.25*max(0.,e-.7))*2.4;
+          float mid=.5+(.20-e+(n-.5)*.55+(f-.5)*.25)*1.3,ring=.5+(.105-abs(e-.70)+(n-.5)*.30+(f-.5)*.14-.16*smoothstep(.45,.25,big))*1.7,flake=.5+(n*.6+f*.4-.70-.25*max(0.,e-.7))*2.4;
           float chip=clamp(max(max(mid,ring),step(e,1.5)*flake),0.,1.)*power.z;
           float line=noise(vec3(o.x*90.+seed,o.y*90.,o.z*90.)+along*run*4.),scrape=smoothstep(.62,.80,line)*smoothstep(r*.7,r*.2,length(o))*smoothstep(r*1.9,r*.5,abs(run));
           float tear=0.;
@@ -43,7 +43,7 @@ export const TEARS = {
   paint: `float line=gHurt.g,low_=gHurt.r;if(painted){float b=gHurt.b,w=max(fwidth(b)*.75,.012),prim=smoothstep(-w,w,b-.5),bare=smoothstep(-w,w,b-.58),lip=smoothstep(.40,.5,b)*(1.-prim);
     c0.rgb*=1.+.42*smoothstep(.0,.10,low_)*(1.-smoothstep(.14,.45,low_)); // stretched and polished where the sheet turns down
     c0.rgb=mix(c0.rgb,c0.rgb*1.35+vec3(.05,.045,.04),line*.55*(1.-prim));c0.rgb*=1.-.45*lip;
-    c0.rgb=mix(c0.rgb,PRIMER,prim);c0.rgb=mix(c0.rgb,mix(IRON,BRIGHT,.62+.38*line),bare);c0.rgb*=1.-.46*smoothstep(.40,1.,low_);
+    c0.rgb=mix(c0.rgb,PRIMER,prim);c0.rgb=mix(c0.rgb,mix(IRON,BRIGHT,.80+.20*line),bare);c0.rgb*=1.-.46*smoothstep(.40,1.,low_);
     float a=gHurt.a,v=max(fwidth(a)*.75,.015),through=smoothstep(-v,v,a-.62),edge_=smoothstep(-v,v,a-.50)*(1.-through);
     c0.rgb=mix(c0.rgb,BRIGHT*1.15,edge_*(.25+.75*prim));c0.rgb=mix(c0.rgb,vec3(.012,.009,.008),through);
     gOrm.b=mix(gOrm.b,.75,max(bare,edge_*prim))*(1.-through);gOrm.g=mix(mix(gOrm.g,.66,prim),.42,bare);gOrm.g=clamp(mix(gOrm.g,.85,through)+line*.12,0.,1.);gCoat*=1.-max(max(prim,line*.6),max(edge_,through));}

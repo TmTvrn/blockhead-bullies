@@ -3,6 +3,7 @@
 // where a fist gets at them. Then he goes on exactly as before. In the game too his `recover` should last that long.
 // Hips and boots are handles, exactly as in the original; its own legs.js puts the legs between.
 import * as T from 'three';
+import { broken } from '../../kit/broken.js';
 import { ease } from '../../../../game/src/core/math.js';
 import { makeActing as original } from '../../../bullies-v2/walker/acting.js';
 import { solve } from '../../../bullies-v2/walker/legs.js';
@@ -18,6 +19,7 @@ export const REEL = { ...OLD.walker, [SALVO]: OLD.walker[SALVO].map((x) => (x[0]
 const FALL = 0.76, N = ['R', 'L'], LIE = [V(-5.1, 0, 1.3), V(5.1, 0, 0.7)], X = V(1, 0, 0);
 
 export function makeActing(me) {
+  broken(me);
   const J = me.joints, hull = hulls(J), v = V(), w = V(), a = V(), q = Q(), q1 = Q(), M = new T.Matrix4(), hips = { position: V(), quaternion: Q() }, boots = LEGS.map(() => ({ position: V(), quaternion: Q() }));
   const pulse = (s, at, up, down) => (s < at ? 0 : s < at + up ? ease((s - at) / up) : 1 - ease((s - at - up) / down));
   const lit = [1, 1, 1, 1], barrel = [0, 0, 0, 0];

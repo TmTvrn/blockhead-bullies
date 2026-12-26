@@ -114,7 +114,7 @@ export function makeActing(me) {
       const rock = recoil(clamp01((p - 0.6) / 0.4), 2);
       down = ease(p / 0.14) * 0.72 + ease((p - 0.20) / 0.13) * 1.05 + ease((p - 0.42) / 0.16) ** 2 * 1.15; spread = 0.35 * ease((p - 0.08) / 0.2) + 0.65 * ease((p - 0.30) / 0.26);
       hips.position.y -= down - 0.20 * rock; hips.rotation.z = 0.20 * ease(p / 0.14) * (1 - ease((p - 0.2) / 0.16)) + 0.06 * rock; hips.rotation.x = 0.05 * ease((p - 0.4) / 0.2) - 0.04 * rock;
-      head.rotation.set(0.12 * sin(p * 13) * (1 - p) + 0.05, 0.7 * sin(p * 11) * (1 - p) ** 1.5, 0.05 * ease((p - 0.5) / 0.2));
+      head.rotation.set(0.12 * sin(p * 13) * (1 - p) + 0.05, 0.7 * sin(p * 11) * max(0, 1 - p) ** 1.5, 0.05 * ease((p - 0.5) / 0.2));
       LEGS.forEach(({ i }) => { const out = p - 0.12 - 0.14 * i; lit[i] = out < 0 ? 1 : out < 0.12 ? 1.2 * (sin(out * 260) > 0) : 0; slide[i] = 0.42 * ease(out / 0.12) * (i < 2 ? 1 : 0.2); });
     } else if (k === 'act') {
       const act = c.extra.act;

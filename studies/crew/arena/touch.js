@@ -11,8 +11,11 @@ const thin = (g) => { // { tri: corners of the coarse triangles, dots: points sp
   const small = n < 900, corner = (i) => { if (to[i] >= 0) return to[i]; if (small) return (to[i] = i); const k = `${round(p.getX(i) / FINE)},${round(p.getY(i) / FINE)},${round(p.getZ(i) / FINE)}`; let b = box.get(k); if (b === undefined) box.set(k, (b = i)); return (to[i] = b); };
   const put = (i) => { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); tri.push(x, y, z); const k = `${round(x / COARSE)},${round(y / COARSE)},${round(z / COARSE)}`; if (!seen.has(k)) { seen.add(k); dots.push(x, y, z); } };
   for (let i = 0; i < n; i += 3) { const a = corner(I ? I[i] : i), b = corner(I ? I[i + 1] : i + 1), c = corner(I ? I[i + 2] : i + 2); if (a !== b && b !== c && a !== c) { put(a); put(b); put(c); } }
-  const b = new T.Box3(), v = new T.Vector3(), s = new T.Sphere(); for (let i = 0; i < tri.length; i += 3) b.expandByPoint(v.fromArray(tri, i)); b.getBoundingSphere(s); return { tri: new Float32Array(tri), dots: new Float32Array(dots), x: s.center.x, y: s.center.y, z: s.center.z, r: tri.length ? s.radius : 0 };
+  const b = new T.Box3(), v = new T.Vector3(), s = new T.Sphere(); for (let i = 0; i < tri.length; i += 3) b.expandByPoint(v.fromArray(tri, i)); b.getBoundingSphere(s); return { tri: new Float32Array(tri), dots: new Float32Array(dots), rim: outer(tri), x: s.center.x, y: s.center.y, z: s.center.z, r: tri.length ? s.radius : 0 };
 };
+// Of each part the point farthest out in each of 18 directions: his outline from wherever one looks.
+const WAYS = []; for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (abs(x) + abs(y) + abs(z) === 1 || abs(x) + abs(y) + abs(z) === 2) WAYS.push([x, y, z]);
+const outer = (D) => { const at = new Set(); for (const [x, y, z] of WAYS) { let b = -Infinity, w = -1; for (let i = 0; i < D.length; i += 3) { const v = D[i] * x + D[i + 1] * y + D[i + 2] * z; if (v > b) { b = v; w = i; } } if (w >= 0) at.add(w); } return new Float32Array([...at].flatMap((i) => [D[i], D[i + 1], D[i + 2]])); };
 const DECOR = /crack|broken floor|grass|shadow|hum|dust|ghost|glow|halo|string/i, air = (m) => !m || m.blending === T.AdditiveBlending || m.colorWrite === false || (m.transparent && m.opacity < 0.05);
 export function makeSkin(me) {
   const root = me.root, painted = new Set(me.meshes), known = new Map(), parts = me.meshes.map((m) => { const s = known.get(m.geometry) ?? thin(m.geometry); known.set(m.geometry, s); return { m, s, was: null, now: null, fresh: false }; }).filter((p) => p.s.r), soft = [];
@@ -46,7 +49,9 @@ export function makeSkin(me) {
     }
     p.fresh = true; p.n = n;
   }
-  return { cast, parts, soft,
+  // His outer points in the world, written into `out` from place n on. Returns the next free place.
+  function outline(out, n) { for (const p of parts) { if (!alive(p.m)) continue; const e = p.m.matrixWorld.elements, r = p.s.rim; for (let i = 0; i < r.length && n < out.length - 2; i += 3) { const x = r[i], y = r[i + 1], z = r[i + 2]; out[n++] = e[0] * x + e[4] * y + e[8] * z + e[12]; out[n++] = e[1] * x + e[5] * y + e[9] * z + e[13]; out[n++] = e[2] * x + e[6] * y + e[10] * z + e[14]; } } return n; }
+  return { cast, parts, soft, outline,
     forget() { for (const p of parts) p.fresh = false; for (const p of soft) p.fresh = false; },
     sweep(h, tall, wide, least, dt, out) {
       best.v = 0; gap = max(1e-3, dt);

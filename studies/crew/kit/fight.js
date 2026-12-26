@@ -137,7 +137,7 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
     scar(damage, toy, at, crack) {
       const s = crack?.share ?? 0, new_ = damage?.tears, along = crack && { x: 0.8, y: 0.6 - crack.level * 0.3, z: 0 };
       if (!crack) return me.dent(damage, toy, at, new_ ? { r: 0.42, dent: 1, scrape: 0.8, chip: 1 } : { r: 0.26 });
-      if (new_) me.dent(damage, toy, at, { r: 0.56 + 0.04 * s, dent: 0.9 + 0.25 * s, scrape: 1, chip: 1, soot: max(0, s - 0.38) * 2 }); else me.dent(damage, toy, at, { r: 0.3 + 0.25 * s, dent: 1, scrape: 1, chip: 1 });
+      if (new_) me.dent(damage, toy, at, { r: 0.52 + 0.06 * s, dent: 0.9 + 0.25 * s, scrape: 1, chip: 1, soot: max(0, s - 0.38) * 2 }); else me.dent(damage, toy, at, { r: 0.3 + 0.25 * s, dent: 1, scrape: 1, chip: 1 });
       me.dent(damage, toy, at, { r: 0.4 + 0.3 * s, dent: new_ ? 0 : 0.2, scrape: 1, chip: new_ ? 0 : 0.5, along });
     },
     // o: { r, dent, scrape, chip, soot, along } of skin/damage.js. `toy` = mesh.userData.toy, `at` in that mesh's own space.
