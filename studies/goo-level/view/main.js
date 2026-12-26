@@ -15,7 +15,7 @@ import course from '../parts/index.js';
 import { makeBot } from '../play/bot.js';
 import { makeCtx } from './kit.js';
 import { makeCrew } from './crew.js';
-import scenery from './scenery.js'; import sponges from './sponges.js'; import slime from './slime.js'; import things from './things/index.js'; import finds from './finds.js'; import chute from './chute.js'; import decor from './decor/index.js'; import light from './light.js'; import effects from './fx.js'; import hud from './hud.js'; import sound from './sound.js';
+import scenery from './scenery.js'; import sponges from './sponges.js'; import slime from './slime.js'; import things from './things/index.js'; import finds from './finds.js'; import chute from './chute.js'; import decor from './decor/index.js'; import light from './light.js'; import effects from './fx.js'; import hud from './hud.js'; import * as props from './props/index.js'; import sound from './sound.js';
 const { sin, cos, min, max, hypot, exp, abs, atan2 } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches && !still, weak = matchMedia('(pointer:coarse)').matches;
 const LEVELS = { low: { fine: 0, shadow: 1024, size: 1024, pixel: 1 }, medium: { fine: 1, shadow: 1024, size: weak ? 1024 : 2048, pixel: 1.5 }, high: { fine: 2, shadow: 2048, size: 2048, pixel: 2 } }, STEPS = ['low', 'medium', 'high'], asked = STEPS.includes(q.get('quality')) ? q.get('quality') : null, first = asked ?? (weak ? 'medium' : 'high');
 const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 0.1, 420), pause = () => new Promise((r) => setTimeout(r, 0));
@@ -24,8 +24,8 @@ async function start() {
   const size = +(q.get('size') ?? LEVELS[first].size), times = {}, lap = ((t) => (n) => { times[n] = Math.round(performance.now() - t); t = performance.now(); })(performance.now());
   const L = makeLevel(course, { calm }); if (q.get('from')) L.restart(max(0, L.checks.findIndex((c) => c.part === q.get('from')))); lap('level');
   const room = makeRoom(renderer, scene), mats = materials(GOO_ROOM, { low: first === 'low' }), under = {}, fx = makeFx(scene, { floor: (x, z) => floorAt(L.solids, x, z, L.me.y + 3, 0.1, 0, under)?.y ?? L.me.y - 8, reduce: calm }); scene.add(fx.root ?? new T.Group());
-  const ctx = makeCtx({ scene, renderer, camera, L, mats, room, calm, still, fx }), marks = makeMarks(scene); ctx.quality = LEVELS[first]; await pause();
-  const mods = {}; for (const [n, f] of Object.entries({ scenery, sponges, slime, things, finds, chute, decor, light, effects, hud, sound })) { if (q.has('without') && q.get('without').split(',').includes(n)) continue; ctx[n] = mods[n] = f(ctx); lap(n); await pause(); }
+  const ctx = makeCtx({ scene, renderer, camera, L, mats, room, calm, still, fx }), marks = makeMarks(scene); ctx.quality = LEVELS[first]; ctx.props = props.default?.(ctx) ?? {}; await pause();
+  const mods = {}; for (const [n, f] of Object.entries({ slime, scenery, sponges, things, finds, chute, decor, light, effects, hud, sound })) { if (q.has('without') && q.get('without').split(',').includes(n)) continue; ctx[n] = mods[n] = f(ctx); lap(n); await pause(); }
   ctx.bake(); lap('bake'); await pause();
   const hero = buildHero(renderer, { size: min(size, 2048), anisotropy: 4, rays: still ? 16 : 64 }), acts = makeActing(hero.rig, calm), sparks = makeSparks(calm), palms = [hero.rig.nodes.handR, hero.rig.nodes.handL], H = L.me; sparks.watch(L.moves.events, camera); scene.add(sparks.root, hero.rig.nodes.root, ...hero.under); lap('hero'); await pause();
   const crew = q.has('nobody') ? { tick() {} } : await makeCrew(ctx, { size, anisotropy: 4, pause }); ctx.crew = crew; lap('crew');
@@ -62,7 +62,7 @@ async function start() {
   pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); stick.id = e.pointerId; tilt(e); }); pad.addEventListener('pointermove', (e) => e.pointerId === stick.id && tilt(e)); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { Object.assign(stick, { id: null, x: 0, y: 0 }); nub.style.transform = ''; });
   // ---- time
   L.on('hurt', () => { flash = 1; hero.surge(0.7); });
-  const always = new Set(['p6']), body = hero.rig.nodes;
+  const always = new Set(['p6', 'hall']), body = hero.rig.nodes;
   function step(dt) {
     if (dt && (playing || bot)) L.tick(dt, bot ? bot.tick(dt) : steer()); clock.value = L.time; const t = L.time, sliding = H.act === 'stand' || H.act === 'run', act = H.act; if (sliding && L.s.hero.floor?.skin === 'chute') H.act = 'skid'; acts.tick(H, dt); acts.pose(H); acts.eye = atan2(camera.position.x - H.x, camera.position.z - H.z); H.act = act;
     crew.tick(dt); marks.begin(); for (const f of L.foes) if (!f.dead && hypot(f.x - H.x, f.z - H.z) < 30 && (!calm || f.phase !== 'idle')) f.marks?.(marks, L.s.hero); for (const w of L.waves) marks.ring(w); for (const o of L.things) o.marks?.(marks, L.s.hero);
