@@ -20,7 +20,7 @@
 //   guard: (mount, kind) => true        while a mount is shut to fists, pulls and rockets. A clap jams it all the same, and a jammed mount is open.
 //   fight.dent(rig.damage, toy, at, o)  stamps a dent and remembers it; wearDents(record, rig.damage) puts them all on a fresh rig.
 //   const tally = makeTally(saved); tally.note(fight.record); tally.clean      "Know When to Stop": no incidents
-// A mount is { node, at, r } in rig units; `tool` names the joint that falls off when it is not `node` itself, `hits` how many blows it takes.
+// A mount is { node, at, r } in rig units; `tool` names the joint (or a list of joints) that falls off when it is not `node` itself, `hits` how many blows it takes.
 // The core is { node, at, r, half }: `at` = middle of the FRONT of the face plate, which looks along +z of its node; half = [x, y], half its size (.92 r each if left out).
 const { abs, hypot, max, min, round } = Math;
 const FIST = 0.16, STOP = 3, DENTS = 24, FRONT = 0.3; // FRONT: at most 72 degrees from the side

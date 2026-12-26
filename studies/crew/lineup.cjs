@@ -13,7 +13,7 @@ async function shoot() {
   const { chromium } = require('playwright'), { build } = require(require.resolve('esbuild', { paths: [game] })), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   try {
     for (const name of names) {
-      const t0 = Date.now(), dir = OLD.includes(name) ? path.join(__dirname, '../bullies-v2', name) : path.join(__dirname, 'cast', name), page = path.join(SHOTS, name + '.html'), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p));
+      const t0 = Date.now(), dir = path.join(__dirname, 'cast', name), page = path.join(SHOTS, name + '.html'), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p));
       const source = `import { stage } from ${v2('bench/stage.js')}; import { makeModel } from ${q(path.join(dir, 'model.js'))}; import { makeActing } from ${q(path.join(dir, 'acting.js'))}; stage({ name: '${name}', makeModel, makeActing });`;
       const { outputFiles } = await build({ stdin: { contents: source, resolveDir: __dirname }, bundle: true, minify: true, write: false, target: 'es2022', logLevel: 'error', nodePaths: [path.join(game, 'node_modules')], plugins: [{ name: 'no-pictures', setup(p) { p.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' })); p.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' })); } }] });
       fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}canvas{display:block}</style><body><script>${outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);

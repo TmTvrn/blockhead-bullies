@@ -2,7 +2,7 @@
 //   far 0 = the distance of his card. Example: node studies/crew/film.cjs punchy /tmp/p.jpg 0,.65,2.5,.12 'Big punch!@2-4/12' 'Knocked out/8'
 //   S = size of one picture (190), COLS = pictures per row (9). Rough paint. Builds from the files as they are now. Past the end of Knocked out it films one second more.
 const path=require('path'),fs=require('fs'),os=require('os'),R=path.join(__dirname,'../..'),{chromium}=require('playwright');
-const [name,out,cam,...clips]=process.argv.slice(2),C=R+'/studies/crew',V=R+'/studies/bullies-v2',game=R+'/game',old=['saw','bomb','walker'].includes(name),dir=old?V+'/'+name:C+'/cast/'+name;
+const [name,out,cam,...clips]=process.argv.slice(2),C=R+'/studies/crew',V=R+'/studies/bullies-v2',game=R+'/game',dir=C+'/cast/'+name;
 (async()=>{const src=`import {stage} from '${V}/bench/stage.js';import {REEL as REELS} from '${V}/reel.js';import {makeModel} from '${dir}/model.js';import * as A from '${dir}/acting.js';stage({name:'${name}',makeModel,makeActing:A.makeActing});window.CAST={REEL:A.REEL??REELS['${name}'],CARD:A.CARD};`;
 const {build}=require(game+'/node_modules/esbuild');const r=await build({stdin:{contents:src,resolveDir:C},bundle:true,minify:true,write:false,target:'es2022',nodePaths:[game+'/node_modules'],plugins:[{name:'n',setup(b){b.onResolve({filter:/^hero-textures$/},()=>({path:'x',namespace:'none'}));b.onLoad({filter:/.*/,namespace:'none'},()=>({contents:'export default {}'}))}}]});
 const html=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'film-')),name+'.html');fs.writeFileSync(html,'<!doctype html><meta charset=utf-8><style>body{margin:0}</style><body><script>'+r.outputFiles[0].text.replaceAll('</script','<\\/script')+'</script>');

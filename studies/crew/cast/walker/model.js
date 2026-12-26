@@ -3,7 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeModel as original } from '../../../bullies-v2/walker/model.js';
 import { FIRST } from '../../kit/fight.js';
-import { hanging } from '../saw/more.js';
+import { hanging } from '../../kit/first.js';
 import { RACK } from '../../../bullies-v2/walker/frame.js';
 export * from '../../../bullies-v2/walker/frame.js';
 export const LONG = 2.75, SIZE = 1.95, BAR = 4.15; // how far the straps hang (before SIZE), how much bigger his guests are than Saw's, where a swing hangs

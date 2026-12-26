@@ -1,5 +1,5 @@
 // node studies/crew/check.mjs <name...|all>   plays a bully without a browser and says what is broken. FAIL = must be fixed, warn = look at it.
-//   all = every folder of cast/ with a model.js. saw, bomb and walker work too: they are the measure, their missing contract pieces are only named.
+//   all = every folder of cast/ with a model.js. The originals of saw, bomb and walker work by path (../bullies-v2/saw): they are the measure, their missing contract pieces are only named.
 //   A folder may also be given as a path (its model.js and acting.js are read). VERBOSE=1 prints every find, not only the worst of each kind. LIMIT=30 gives up after 30 seconds instead of 120.
 // Lengths are rig units (1 = .43 m). Every line names the clip of REEL and its second: `MOMENTS=2.6,2.65 ROUGH=1 node sheet.cjs <name> /some/where.jpg` shows seconds of the first clip.
 //   FAIL: contract pieces, over budget (the most that is ever drawn at once: hidden joints and empty pools are free), more than .06 under the floor (only slime, drops, stones and the like of his own meshes just warn),
@@ -20,7 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const { abs, max, min, hypot, round } = Math, here = fileURLToPath(new URL('.', import.meta.url)), game = join(here, '../../game'), THREE_OLD = ['saw', 'bomb', 'walker'];
 const TRIANGLES = 25000, GIANT = 40000, OLD = { saw: 25000, bomb: 25000, walker: 40000 }, DRAWS = 45, FLOOR = 0.03, DEEP = 0.06, TOUCH = 0.02, SLIDE = 0.18, JUMP = 0.6, SCALED = 0.06, LEFT = 0.6, ROUND = 3.4, FADE = 0.15, LOW = 3.9, HIGH = 9.1, FPS = 60;
 const BLOWS = new Set(['strike', 'held', 'thrown', 'ouch', 'stun', 'die', 'buckle']); // a blow may land on its first frame
-const folder = (name) => (/[\\/]/.test(name) ? resolve(name) : THREE_OLD.includes(name) ? join(here, '../bullies-v2', name) : join(here, 'cast', name));
+const folder = (name) => (/[\\/]/.test(name) ? resolve(name) : join(here, 'cast', name));
 const f2 = (x) => x.toFixed(2), n0 = (x) => round(x).toLocaleString('en');
 
 const asked = process.argv.slice(2), names = asked.includes('all') ? readdirSync(join(here, 'cast')).filter((n) => !n.startsWith('_') && existsSync(join(here, 'cast', n, 'model.js'))) : asked;
@@ -34,7 +34,7 @@ if (!noteTo) { // each in a process of his own: one that hangs or dies takes nob
 const at = (where) => writeFileSync(noteTo, where);
 
 // ---- what was found: one line for each kind of problem on each part, the worst, then the other clips that have it
-let now = 'at rest', X = null, canvas; const name = basename(folder(names[0])), dir = folder(names[0]), old = THREE_OLD.includes(names[0]), finds = new Map(), notes = [];
+let now = 'at rest', X = null, canvas; const name = basename(folder(names[0])), dir = folder(names[0]), old = THREE_OLD.includes(name) && dir === join(here, '../bullies-v2', name), finds = new Map(), notes = [];
 const say = (level, key, size, text) => { if (process.env.VERBOSE) key += finds.size; const f = finds.get(key); const clip = Object.keys(X?.REELS[name] ?? {}).find((c) => now.startsWith(c + ' ')); if (!f) finds.set(key, { level, size, text, clips: new Set([clip]), clip }); else { f.clips.add(clip); if (size > f.size) Object.assign(f, { level, size, text, clip }); } };
 const fail = (key, text, size = 0) => say('FAIL', key, size, text), warn = (key, text, size = 0) => say('warn', key, size, text), contract = (text) => (old ? notes.push(text) : fail('contract ' + text, 'contract: ' + text));
 const also = ({ clips, clip }) => { const l = [...clips].filter((c) => c && c !== clip); return l.length ? `; less of it in ${l.slice(0, 5).join(', ')}${l.length > 5 ? ` and ${l.length - 5} more` : ''}` : ''; };

@@ -9,20 +9,8 @@ import { dress, rough, PLAIN, SCALE } from '../../bullies-v2/rig.js';
 import { player, REEL as REELS } from '../../bullies-v2/reel.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
 import { clock } from '../kit/stuff.js';
-import * as SAW from '../../bullies-v2/saw/model.js';
-import * as SAWS from '../../bullies-v2/saw/acting.js';
-import * as BOMB from '../../bullies-v2/bomb/model.js';
-import * as BOMBS from '../../bullies-v2/bomb/acting.js';
-import * as WALKER from '../../bullies-v2/walker/model.js';
-import * as WALKERS from '../../bullies-v2/walker/acting.js';
 const { sin, cos, tan, min, max, abs, exp, hypot, round, floor, PI } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, weak = matchMedia('(pointer:coarse)').matches, make = (tag, o, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
-// The first three were made before CARD: this is theirs.
-const FIRST = [
-  { id: 'saw', makeModel: SAW.makeModel, makeActing: SAWS.makeActing, REEL: REELS.saw, CARD: { name: 'Saw Dasher', line: 'Always leaning into a race that nobody else is running.', weapon: 'Spins up both blades, tucks his feet in and rides at you.', tool: 'Punch a blade mount, or clap to jam both blades and pull them free.', helps: 'Cuts boards for the houses on the walk home.', size: [1.15, 2.2, 7.4] } },
-  { id: 'bomb', makeModel: BOMB.makeModel, makeActing: BOMBS.makeActing, REEL: REELS.bomb, CARD: { name: 'Bomb Roller', line: 'Short legs, short fuse, and very proud of both.', weapon: 'Lights himself and runs after you.', tool: 'Pick him up and give him back before the fuse is out.', size: [0.95, 2.3, 8] } },
-  { id: 'walker', makeModel: WALKER.makeModel, makeActing: WALKERS.makeActing, REEL: REELS.walker, CARD: { name: 'Salvo Walker', line: 'Four legs, four lamps, four rockets, one plan.', weapon: 'Stomps his feet down, then fires all four barrels.', tool: 'Send a rocket back to the rack latch and lift the launcher off.', helps: 'His empty saddle carries rescued animals home.', size: [1.8, 3.9, 11.5] } },
-];
 const LEVELS = [{ fine: 0, shadow: 1024, pixel: 0.75 }, { fine: 1, shadow: 1024, pixel: 1 }, { fine: 1, shadow: 2048, pixel: 1.5 }, { fine: 2, shadow: 2048, pixel: 2 }], asked = { low: 0, high: 3 }[q.get('quality')], size = max(256, +(q.get('size') ?? (weak ? 1024 : 2048))), FOV = 24, HALF = tan((FOV * PI) / 360), PIC = 168;
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1, 0.05, 200), eye = new T.PerspectiveCamera(FOV, 1, 0.05, 200), crew = new Map(), broken = new Map(), black = new T.MeshBasicMaterial({ color: '#0d0c10' });
 
@@ -31,7 +19,7 @@ const air = (m) => m.transparent && (!m.isMeshPhysicalMaterial || m.polygonOffse
 async function start() {
   let renderer; try { renderer = new T.WebGLRenderer({ canvas: $('stage'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }); } catch { throw new Error('this browser has 3D graphics (WebGL) switched off.'); }
   const room = makeRoom(renderer, scene), fx = makeFx(scene, { reduce: calm }), tidy = () => { for (const k in room.raw) (room.raw[k].dispose(), delete room.raw[k]); }, fixed = new Set(scene.children); tidy();
-  for (const c of [...FIRST, ...CREW]) {
+  for (const c of CREW) {
     try { const b = c.load ? { ...(await c.load()), id: c.id } : c; if (!b.CARD?.name || !b.REEL || !Object.keys(b.REEL).length) throw new Error('empty CARD or REEL'); if (!crew.has(b.id)) { REELS[b.id] = b.REEL; crew.set(b.id, b); } } catch (e) { broken.set(c.id, e.message); console.info(`${c.id} stays away: ${e.message}`); }
   }
   const ids = [...crew.keys()], view = { yaw: 0.5, pitch: 0.12, zoom: 1, lift: 0, turn: 0, far: 8, y: 1 }, aim = { zoom: 1, lift: 0 };

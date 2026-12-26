@@ -1,13 +1,13 @@
 // SIZE=1024 ROUGH=1 node studies/crew/sheet.cjs <name> [out.jpg]   the picture for the board: cast/<name>/sheet.jpg, 1400 wide, under 400 KB.
 //   Front, side, back · five moments of the first clip of REEL · Surrender. He and his effects are measured before every picture, so nothing is cut off (smoke and flying bits far away from him may be).
 //   The moments are the wildest pose of the strike, one each of the wind-up and the recovery, then those that differ most from these; MOMENTS=.3,1.1,1.5,1.9,2.4 names the seconds yourself.
-//   SIZE = paint sheet (1024 here unless you say more), ROUGH = plain paint, quick. saw, bomb and walker work too: dist/sheet-<name>.jpg.
+//   SIZE = paint sheet (1024 here unless you say more), ROUGH = plain paint, quick. The originals of saw, bomb and walker work by path (studies/bullies-v2/saw): dist/sheet-<name>-old.jpg.
 //   The gray floor is only a shadow, so what is under it still shows: more than .3 m of that, unless CARD.digs names the part, gets a red line in the picture and one in the console. check.mjs says more.
 // Builds its own page from the files as they are now, so nobody's dist/ is touched.
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
-const game = path.join(__dirname, '../../game'), { build } = require(require.resolve('esbuild', { paths: [game] })), CELL = 466, LIMIT = process.env.LIMIT ?? 240, name = process.argv[2], old = ['saw', 'bomb', 'walker'].includes(name);
+const game = path.join(__dirname, '../../game'), { build } = require(require.resolve('esbuild', { paths: [game] })), CELL = 466, LIMIT = process.env.LIMIT ?? 240, name = process.argv[2], old = !!name && /[\\/]bullies-v2[\\/](saw|bomb|walker)[\\/]?$/.test(path.resolve(name));
 if (!name) { console.log('node studies/crew/sheet.cjs <name> [out.jpg]'); process.exit(1); }
-const dir = old ? path.join(__dirname, '../bullies-v2', name) : /[\\/]/.test(name) ? path.resolve(name) : path.join(__dirname, 'cast', name), id = path.basename(dir), out = path.resolve(process.argv[3] ?? (old ? path.join(__dirname, 'dist', `sheet-${id}.jpg`) : path.join(dir, 'sheet.jpg'))), has = (f) => fs.existsSync(path.join(dir, f)), q = (p) => JSON.stringify(p), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p));
+const dir = /[\\/]/.test(name) ? path.resolve(name) : path.join(__dirname, 'cast', name), id = path.basename(dir), out = path.resolve(process.argv[3] ?? (old ? path.join(__dirname, 'dist', `sheet-${id}-old.jpg`) : path.join(dir, 'sheet.jpg'))), has = (f) => fs.existsSync(path.join(dir, f)), q = (p) => JSON.stringify(p), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p));
 if (!has('model.js')) { console.log(`no ${path.join(dir, 'model.js')} yet`); process.exit(1); }
 
 // ---- runs in the page

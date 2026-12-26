@@ -3,14 +3,15 @@
 // While one of these plays, the original stands still underneath (his idle), all joints go back to where the model has them, then the act sets its own.
 // As soon as it is over the joints are the original's again, exactly: every old clip stays as it was.
 import * as T from 'three';
-import { ease } from '../../../../game/src/core/math.js';
+import { ease } from '../../../game/src/core/math.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Board } from '../../../bullies-v2/kit/solid.js';
-import { hulls as round, lowest } from '../striker/feet.js';
-export { lowest };
+import { Board } from '../../bullies-v2/kit/solid.js';
+const { min, max, abs, cos, sin } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+// The corners of a joint that lie farthest out in 160 directions (as in cast/striker/feet.js), and how far down they go when it is turned.
+function round(J) { const kept = {}; return (n) => (kept[n] ??= (() => { const pts = new Set(), c = V(), all = []; for (const o of J[n].children) if (o.isMesh) { o.updateMatrix(); const A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone()); } for (let k = 0; k < 160; k++) { const y = 1 - (2 * k + 1) / 160, r = Math.sqrt(1 - y * y), g = k * 2.39996; c.set(r * cos(g), y, r * sin(g)); let best = null, most = -1e9; for (const p of all) { const d = p.dot(c); if (d > most) { most = d; best = p; } } if (best) pts.add(best); } return [...pts]; })()); }
+export const lowest = (pts, q, v = V()) => { let y = 9; for (const p of pts) y = min(y, v.copy(p).applyQuaternion(q).y); return pts.length ? y : 0; };
 // The outermost corners of a joint: round about, and a small hub in the middle of a big wheel is not forgotten.
 export function hulls(J) { const some = round(J), kept = {}; return (n) => (kept[n] ??= (() => { const all = some(n), v = V(), best = [...'xyzxyz'].map((a, k) => ({ a, s: k < 3 ? 1 : -1, d: -1e9, p: V() })); for (const o of J[n].children) if (o.isMesh && o.geometry.attributes.position) { o.updateMatrix(); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrix); for (const b of best) if (v[b.a] * b.s > b.d) { b.d = v[b.a] * b.s; b.p.copy(v); } } } return [...all, ...best.filter((b) => b.d > -1e9).map((b) => b.p)]; })()); }
-const { min, max, abs } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export function extend(me, makeOld, acts, { fade = 0.16, loose = [], after } = {}) {
   // Not welded: kit/weld.js turns the light on him a little wherever he is squashed, and shifts a few edges. His old pictures must stay the same to the last pixel. burst.js finds what it asks for.
   me.unweld ??= () => {}; me.reweld ??= () => {}; const J = me.joints, names = Object.keys(J), rest = names.map((n) => ({ j: J[n], p: J[n].position.clone(), q: J[n].quaternion.clone(), s: J[n].scale.clone() }));

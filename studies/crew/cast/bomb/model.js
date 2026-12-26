@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { makeModel as original } from '../../../bullies-v2/bomb/model.js';
 import { FIRST } from '../../kit/fight.js';
-import { littles } from '../saw/more.js';
+import { littles } from '../../kit/first.js';
 export * from '../../../bullies-v2/bomb/model.js';
 export function makeModel() {
   const m = original(), sleepers = littles(2, true), g = new T.RingGeometry(0.01, 1, 40, 5).rotateX(-Math.PI / 2), P = g.attributes.position, c = new Float32Array(P.count * 3);

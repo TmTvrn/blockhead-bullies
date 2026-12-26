@@ -4,6 +4,7 @@
 //     gravity, bounce, grip       land(joint, x, y, z, speed)   a piece knocks on the floor: for sound, dust and sparks
 //   burst.burst({ dir, power, stay, seed })    from the pose he is in. dir: the way of the last blow. stay: seconds they lie there (1.6); Infinity = for good.
 //   burst.toolOff('bladeL', { dir, power, stay })   one joint with all below it falls off as one piece; it stays unless told otherwise. A later burst leaves it lying.
+//                       a list of joints, ['roller0', 'roller1'], falls as so many pieces
 //   burst.tick(dt)      -> true while something moves: on any floor a piece lies still at most about 6 s after it first landed (one wedged in a wall: 20). The same seed gives the same fall, whatever the frame rate.
 //   burst.reset()       puts every mesh back exactly as it was
 // Bullies welded by weld.js are taken apart and welded again in here: callers never call me.unweld or me.reweld.
@@ -124,6 +125,8 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
       return pieces;
     },
     toolOff(joint, { dir, power = 1, stay = Infinity, seed: s = seed } = {}) {
+      // A list falls as so many pieces, fanned out about `dir`: the first one is returned.
+      if (Array.isArray(joint)) { const n = joint.length, x = dir?.x ?? dir?.[0], z = dir?.z ?? dir?.[2]; return joint.map((j, i) => { const a = (i - (n - 1) / 2) * 0.5; return this.toolOff(j, { dir: dir && [x * cos(a) + z * sin(a), 0, z * cos(a) - x * sin(a)], power, stay, seed: s + i }); }).find((b) => b) ?? null; }
       const j = typeof joint === 'string' ? rig.joints[joint] : joint; rig.unweld?.(j); begin(); const rest = free(), list = rest.filter((m) => under(m, j)), rnd = random(s * 31 + taken.length); if (!list.length) return null;
       const b = piece(j, list); rig.root.getWorldPosition(mid); if (dir) to.set(dir.x ?? dir[0], 0, dir.z ?? dir[2]); else to.subVectors(b.p, mid).setY(0); if (to.length() < 0.05) to.set(1, 0, 0); to.normalize(); shrunk.push([j, j.scale.clone()]); j.scale.setScalar(1e-3); j.userData.off = true;
       // It must come down beside him, not in his feet: how far does he reach that way, below his knees?

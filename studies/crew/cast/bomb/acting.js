@@ -4,7 +4,7 @@ import { ease } from '../../../../game/src/core/math.js';
 import { makeActing as original } from '../../../bullies-v2/bomb/acting.js';
 import { REEL as OLD } from '../../../bullies-v2/reel.js';
 import { ANKLE, HIP, LEG, MID, PETALS } from './model.js';
-import { euler, extend, hulls, lowest, matrixOf, place, way } from '../saw/more.js';
+import { euler, extend, hulls, lowest, matrixOf, place, way } from '../../kit/first.js';
 const { PI, abs, cos, exp, max, min, sin } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const T_OFF = 7.2, act = (what, time) => [['act', time, { extra: { act: what } }]];
 // Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was. In all other clips nothing of him goes under it.

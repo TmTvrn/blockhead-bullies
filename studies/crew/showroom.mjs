@@ -1,13 +1,13 @@
 // node studies/crew/showroom.mjs [names...] [--check]   every finished bully on one offline page -> dist/showroom.html
 //   Finished = cast/<name>/ with model.js and acting.js that bundle and export makeModel, makeActing, CARD and REEL. The rest is skipped and listed.
-//   No names: all of cast/. A name with a slash is a folder anywhere (test bullies). The first three always stay in the page.
+//   No names: all of cast/. A name with a slash is a folder anywhere (test bullies). saw, bomb and walker always stay in the page and stand first.
 //   --check opens the page without a window, dresses every one, plays every clip, watches the memory, then tries the running page at two widths. LOOPS=30 adds that many switches.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url)), game = join(here, '../../game'), { build } = createRequire(join(game, 'package.json'))('esbuild'), args = process.argv.slice(2), names = args.filter((a) => !a.startsWith('--'));
-const cast = readdirSync(join(here, 'cast'), { withFileTypes: true }).filter((d) => d.isDirectory() && !/^[_.]/.test(d.name)).map((d) => d.name).sort(), folders = (names.length ? names : cast).map((n) => (n.includes('/') ? resolve(n) : join(here, 'cast', n)));
+const cast = readdirSync(join(here, 'cast'), { withFileTypes: true }).filter((d) => d.isDirectory() && !/^[_.]/.test(d.name)).map((d) => d.name).sort(), three = ['saw', 'bomb', 'walker'], folders = [...new Set([...three, ...(names.length ? names : cast)])].map((n) => (n.includes('/') ? resolve(n) : join(here, 'cast', n)));
 const none = { name: 'no-pictures', setup(b) { b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' })); } };
 const setup = { bundle: true, write: false, target: 'es2022', logLevel: 'silent', nodePaths: [join(game, 'node_modules')] };
 // What is missing for the page, or nothing.
@@ -24,7 +24,7 @@ const list = `export const CREW=[${ready.map((d) => `{id:${JSON.stringify(basena
 const crew = { name: 'crew', setup(b) { b.onResolve({ filter: /^the-crew$/ }, () => ({ path: 'crew', namespace: 'crew' })); b.onLoad({ filter: /.*/, namespace: 'crew' }, () => ({ contents: list, resolveDir: here })); } };
 const { outputFiles } = await build({ ...setup, logLevel: 'error', entryPoints: [join(here, 'bench/showroom.js')], minify: true, plugins: [none, crew] }), code = outputFiles[0].text.replaceAll('</script', '<\\/script'), out = join(here, 'dist/showroom.html');
 mkdirSync(join(here, 'dist'), { recursive: true }); writeFileSync(out, readFileSync(join(here, 'showroom.html'), 'utf8').replace('/*CODE*/', () => code));
-console.log(out, Math.round(code.length / 1024), 'KB'); console.log(`In the page: the first three${ready.map((d) => ', ' + basename(d)).join('')}`); for (const [n, why] of skipped) console.log(`Skipped ${n}: ${why}`);
+console.log(out, Math.round(code.length / 1024), 'KB'); console.log(`In the page: ${ready.map((d) => basename(d)).join(', ')}`); for (const [n, why] of skipped) console.log(`Skipped ${n}: ${why}`);
 if (args.includes('--check')) {
   const { chromium } = createRequire(import.meta.url)('playwright'), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 480, height: 480 } }), bad = [];
   p.on('pageerror', (e) => bad.push(e.message)); p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
