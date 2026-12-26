@@ -22,7 +22,8 @@ export function makeModel() {
   for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.86); }
   parts.push(...face.parts);
   return { nodes, parts, face, treads, marks: marks(nodes, parts),
-    mounts: [2, 4].map((k, i) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8, tool: i ? ['blade1', 'blade3', 'blade5'] : six.map((n) => 'cut' + n) })), // one clamp holds the rollers, the other every second petal core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
+    // One clamp holds the rollers, the other every second petal.
+    mounts: [2, 4].map((k, i) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8, tool: i ? ['blade1', 'blade3', 'blade5'] : six.map((n) => 'cut' + n) })), core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
     sockets: [
       { fx: 'swish', node: 'wheel', live: 'spin', o: { r: 4.7, r0: 3.3, teeth: 6, thick: 0.8, axis: [0, 0, 1], at: [0, 0, 0.3], ghost: 0 } },
       { fx: 'grind', node: 'hub', live: 'grind', o: { at: [0, -RIM, 0.2], dir: [-1, 0.35, 0.3], speed: 8 } },
@@ -73,21 +74,20 @@ function drum(b, nodes, parts, take) {
 function hub(b, parts, take) {
   // Push ram: one thick chrome piston and two guide rods, long enough to stay in their glands.
   b.turned([[1.3, -4.2], [1.3, -0.5]], 32, { at: lying(0, 0, 0) }); for (const s of both) b.turned([[0.22, -3.4], [0.22, -0.4]], 12, { at: lying(s * 2.1, 0, 0) }); take('hub', 'chrome', 'push ram', roundZ(0, 0));
-  b.turned([[0, -0.72], [2.35, -0.72, 1], [2.42, -0.66, 1], [2.42, -0.46, 1], [1.8, -0.44], [1.8, 0.2]], 36, { at: lying(0, 0, 0) }); take('hub', 'black', 'bearing plate');
+  b.turned([[0, -0.72], [2.35, -0.72, 1], [2.42, -0.66, 1], [2.42, -0.46, 1], [2.0, -0.44], [2.0, 0.2]], 36, { at: lying(0, 0, 0) }); take('hub', 'black', 'bearing plate');
   const cut = (w, c) => [[-w + c, -w], [w - c, -w], [w, -w + c], [w, w - c], [w - c, w], [-w + c, w], [-w, w - c], [-w, -w + c]];
-  b.plate(cut(1.62, 0.52), -0.2, 0.42, { bevel: 0.07 }); take('hub', 'red', 'face block');
-  b.plate(cut(1.47, 0.42), 0.38, 0.62, { bevel: 0.05, band: 0.07 }); take('hub', 'yellow', 'face plate');
-  [[-1.17, 1.2], [1.17, 1.2], [-1.17, -1.2], [1.17, -1.2]].forEach(([x, y], i) => parts.push(...screw('hub', { at: [x, y, 0.62], r: 0.115, spin: i * 1.4 + 0.3, n: 14 })));
-  return makeFace('walker', { node: 'hub', size: 2.75, z: 0.62 });
+  b.plate(cut(1.8, 0.6), -0.2, 0.42, { bevel: 0.07 }); take('hub', 'red', 'face block');
+  b.plate(cut(1.69, 0.48), 0.38, 0.62, { bevel: 0.05, band: 0.07 }); take('hub', 'yellow', 'face plate');
+  [[-1.36, 1.38], [1.36, 1.38], [-1.36, -1.38], [1.36, -1.38]].forEach(([x, y], i) => parts.push(...screw('hub', { at: [x, y, 0.62], r: 0.115, spin: i * 1.4 + 0.3, n: 14 })));
+  return makeFace('walker', { node: 'hub', size: 3.16, z: 0.62 });
 }
 
 function wheel(b, parts, take) {
   // Inner ring round the hub, six spokes, the rim.
-  b.plate(circle(2.5, 36), -0.4, 0.3, { bevel: 0.06, bareSides: true }, [circle(1.93, 30)]); b.plate(circle(4.62, 48), -0.45, 0.36, { bevel: 0.07 }, [circle(4.2, 48)]);
+  b.plate(circle(2.5, 36), -0.4, 0.3, { bevel: 0.06, bareSides: true }, [circle(2.15, 30)]); b.plate(circle(4.62, 48), -0.45, 0.36, { bevel: 0.07 }, [circle(4.2, 48)]);
   for (const k of six) { const o = { at: at(0, 0, 0, 0, 0, -spoke(k)) }; b.block([[0.46, 2.4], [0.38, 4.3]].flatMap(([w, r]) => both.flatMap((e) => [[e * w, r, -0.34], [e * w, r, 0.02], [e * (w - 0.12), r, 0.14]])), { ...o, bevel: 0.05 }); for (const r of [2.62, 4.14]) b.box(0, r, 0.3, 0.62, 0.24, 0.72, { ...o, bevel: 0.045 }); for (const e of both) { const q = petal(k); b.box(e * 0.42, HINGE, LIFT - 0.12, 0.2, 0.34, 0.36, { at: at(0, 0, 0, 0, 0, -q), bevel: 0.03 }); } }
   for (const k of six) { const q = petal(k); b.box(0, 4.42, 0.02, 0.66, 0.56, 0.86, { at: at(0, 0, 0, 0, 0, -q), bevel: 0.05 }); }
   take('wheel', 'blue', 'wheel');
-  b.turned([[1.93, 0.28], [1.93, 0.4, 1], [2.0, 0.44, 1], [2.12, 0.44, 1], [2.16, 0.38, 1], [2.16, 0.28]].reverse(), 40, { at: lying(0, 0, 0) });
   // On two of the spokes the big clamps with their handles: the only brass on the rim.
   for (const k of [2, 4]) { const o = (z) => ({ at: at(0, 0, 0, 0, 0, -spoke(k)), ...z }); b.box(0, 4.32, 0.06, 0.95, 0.72, 1.0, o({ bevel: 0.06 })); b.turned([[0.32, 0.5], [0.32, 0.66, 1], [0.22, 0.7, 1], [0.2, 0.86, 1], [0, 0.88]], 16, { at: o().at.clone().multiply(lying(0, 4.26, 0)) }); b.plate([[-0.7, 0.2], [-0.76, 0.0], [-0.7, -0.2], [-0.3, -0.15], [0.3, -0.15], [0.7, -0.2], [0.76, 0], [0.7, 0.2], [0.3, 0.15], [-0.3, 0.15]].map(([x, y]) => [x, y + 4.26]), 0.74, 0.88, o({ bevel: 0.03 })); }
   take('wheel', 'brass', 'clamps', roundZ(0, 0));
@@ -105,11 +105,11 @@ function blade(b, nodes, take, k) {
   const out = [[0.5, 0.5], [1.19, 1.02], [0.98, 1.6], [0.36, PETAL + 0.12], [-0.36, PETAL + 0.12], [-1.12, 1.44], [-1.12, 0.84], [-0.5, 0.5]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
   for (const e of both) b.turned([[0.1, -0.12], [0.1, 0.12, 1], [0, 0.13]], 8, { at: at(e * 0.56, 0, 0, 0, 0, -e * PI / 2) }); take(n, 'steel', 'edge');
 }
-// A roller cutter: a fat brass barrel with three collars of studs.
+// A roller cutter: a small dark steel barrel with two rings of studs. The face is the loudest thing on the wheel.
 function cutter(b, nodes, take, k) {
   const a = spoke(k), n = 'cut' + k; nodes.push({ name: n, parent: 'wheel', at: [...polar(OUT - 0.02, a), 0.5], turn: [0, 0, -a], shade: n });
-  b.turned([[0, -0.53], [0.36, -0.5], [0.46, -0.48, 1], [0.5, -0.42, 1], [0.5, -0.18, 1], [0.42, -0.15], [0.42, -0.13], [0.52, -0.1, 1], [0.52, 0.14, 1], [0.43, 0.17], [0.43, 0.19], [0.5, 0.22, 1], [0.5, 0.44, 1], [0.44, 0.5, 1], [0.34, 0.52], [0, 0.53]], 20);
-  for (const [y, r, o] of [[-0.3, 0.5, 0], [0.02, 0.52, 0.5], [0.33, 0.5, 0]]) for (let i = 0; i < 7; i++) { const q = ((i + o) * 2 * PI) / 7; b.turned([[0.095, -0.02], [0.08, 0.07, 1], [0, 0.1]], 6, { at: at(r * sin(q), y, r * cos(q), PI / 2, 0, 0).multiply(at(0, 0, 0)).premultiply(new T.Matrix4()) && at(0, y, 0, 0, q, 0).multiply(at(0, 0, r, PI / 2, 0, 0)) }); }
+  b.turned([[0, -0.48], [0.24, -0.46], [0.32, -0.43, 1], [0.36, -0.38, 1], [0.36, 0.38, 1], [0.32, 0.43, 1], [0.24, 0.46], [0, 0.48]], 18);
+  for (const [y, o] of [[-0.2, 0], [0.2, 0.5]]) for (let i = 0; i < 6; i++) { const q = ((i + o) * 2 * PI) / 6; b.turned([[0.11, -0.02], [0.09, 0.07, 1], [0, 0.1]], 6, { at: at(0, y, 0, 0, q, 0).multiply(at(0, 0, 0.36, PI / 2, 0, 0)) }); }
   take(n, 'steel', 'roller', roundY);
-  for (const e of both) b.turned([[0, 0.5], [0.24, 0.5], [0.24, 0.64, 1], [0.18, 0.68, 1], [0, 0.68]], 12, { at: at(0, 0, 0, e > 0 ? 0 : PI, 0, 0) }); take(n, 'brass', 'axle', roundY);
+  for (const e of both) b.turned([[0, 0.5], [0.2, 0.44], [0.2, 0.64, 1], [0.15, 0.68, 1], [0, 0.68]], 12, { at: at(0, 0, 0, e > 0 ? 0 : PI, 0, 0) }); take(n, 'steel', 'axle', roundY);
 }

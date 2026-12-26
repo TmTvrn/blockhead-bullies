@@ -6,9 +6,9 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { DOWN, FLOOR, PIN, PLANK, RAM, SHUT, TRACK } from './model.js';
+import { DOWN, FLOOR, LEAN, PIN, PLANK, RAM, SHUT, TRACK } from './model.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
-export const CARD = { name: 'Sir Bridge', line: 'A doorman without a door who is very strict about who may pass.', weapon: 'Shoulders his two planks, and slams them down where you stand, left, right.', tool: 'A slammed plank stays on the floor for a moment: knock the pin with the brass ring out of its hinge, from the side.', helps: 'Lays his planks down as a ramp and nods the little carts through.', size: [2.2, 3.75, 11.5] };
+export const CARD = { name: 'Sir Bridge', line: 'A doorman without a door who is very strict about who may pass.', weapon: 'Shoulders his two planks, and slams them down where you stand, left, right.', tool: 'A slammed plank stays on the floor for a moment: knock the pin with the brass ring out of its hinge, from the side.', helps: 'Lays his planks down as a ramp and nods the little carts through.', size: [2.45, 3.7, 11.5] };
 const TIME = { notice: 0.8, wind: 1.3, strike: 2.5, recover: 2.8, clap: 4.4, disarmed: 6.4, surrender: 4.6, helps: 4.4, die: 3.2, stun: 2.4, laugh: 2, panic: 1.8, gasp: 0.9, ouch: 0.6 };
 const act = (what, more) => [['act', TIME[what], { extra: { act: what }, ...more }]];
 export const REEL = {
@@ -110,7 +110,7 @@ export function makeActing(me) {
   const keyAt = J.key.position.clone(), keyQ = J.key.quaternion.clone(), v = V(), w = V(), q = new T.Quaternion(), q2 = new T.Quaternion(), e = new T.Euler(), m4 = new T.Matrix4(), inv = new T.Matrix4(), one = V(), UP = V(0, 1, 0), slow = (t) => (1 - exp(-1.5 * t)) / 1.5;
   const bounce = (y, u, r, t) => { for (let i = 0; i < 6; i++) { const land = (u + sqrt(max(0, u * u + 2 * G * (y - r)))) / G; if (t < land) return y + u * t - (G * t * t) / 2; t -= land; u = (G * land - u) * 0.3; y = r; if (u < 0.5) return r; } return r; };
   // Where the rod's lug is, seen from the ram's foot, in the yoke.
-  const lug = (a) => { const [y, z] = RAM.lug; return [y * cos(a) - z * sin(a) - RAM.base[0], y * sin(a) + z * cos(a) - RAM.base[1]]; };
+  const lug = (a, o) => { const y = RAM.lug[0] * cos(o), z = RAM.lug[1]; return [y * cos(a) - z * sin(a) - RAM.base[0], y * sin(a) + z * cos(a) - RAM.base[1]]; };
   function apply() {
     const t = P.t, sh = P.shake * P.calm, all = J.all, tip = P.tipX * (TRACK.x + TRACK.w / 2); all.rotation.set(0, P.turn, P.roll, 'YXZ'); v.set(tip, 0, 0); w.copy(v).applyEuler(e.set(0, 0, P.roll)); all.position.set(0, 0, P.z); if (P.roll) { v.sub(w).applyEuler(e.set(0, P.turn, 0)); all.position.add(v); }
     const body = J.body; body.position.set(0.02 * sh * sin(t * 71), FLOOR + max(-0.12, P.by) + 0.015 * sh * sin(t * 97), 0); body.rotation.set(P.bp + K.p.x + 0.01 * sh * sin(t * 88), P.bw, P.br + K.r.x + 0.012 * sh * sin(t * 77), 'YXZ');
@@ -118,8 +118,8 @@ export function makeActing(me) {
     const turnBy = P.turn * TRACK.x, dl = P.treadL + rolled - turnBy, dr = P.treadR + rolled + turnBy; me.treads[0].roll(dl); me.treads[1].roll(dr); for (const i of [0, 1]) { J['wheelL' + i].rotation.x = dl / (TRACK.r + TRACK.thick / 2); J['wheelR' + i].rotation.x = dr / (TRACK.r + TRACK.thick / 2); }
     for (const [s, k] of [[1, 'L'], [-1, 'R']]) {
       const off = P['off' + k], plank = J['plank' + k], jig = (k === 'L' ? K.a : K.b).x; let a = P['a' + k]; const lies = a > 1.6; a += lies ? 0 : jig * (1 - 0.4 * abs(P['y' + k])); if (a > 1.3) a = down(a, s);
-      J['yoke' + k].rotation.set(0, -s * P['y' + k], 0); plank.position.set(s * PIN, 0, 0); plank.rotation.set(max(-0.62, a), 0, 0); plank.scale.setScalar(off > 500 ? 0 : 1);
-      const free = off > 0 || P.burst > 0, g = max(off, P.burst), ra = plank.rotation.x, [ly, lz] = lug(ra), len = free ? mix(hypot(ly, lz), 1.6, ease(g / 0.25)) + 0.06 * ring(g - 0.2, 20, 5) : hypot(ly, lz), an = atan2(lz, ly), at_ = (n, d) => { const j = J[n + k]; j.rotation.set(an, 0, 0); j.position.set(s * PIN, RAM.base[0] + cos(an) * d, RAM.base[1] + sin(an) * d); };
+      J['yoke' + k].rotation.set(0, -s * P['y' + k], 0); plank.position.set(s * PIN, 0, 0); const o = LEAN * (1 - ease(a / 0.9)) * (1 - ease(abs(P['y' + k]) / 0.8)) * (off > 0 ? 1 - ease(off / 0.25) : 1); plank.rotation.set(max(-0.62, a), 0, -s * o); // the salute, the clap and the slam are straight plank.scale.setScalar(off > 500 ? 0 : 1);
+      const free = off > 0 || P.burst > 0, g = max(off, P.burst), ra = plank.rotation.x, [ly, lz] = lug(ra, o), out = RAM.lug[0] * sin(o), len = free ? mix(hypot(ly, lz, out), 1.6, ease(g / 0.25)) + 0.06 * ring(g - 0.2, 20, 5) : hypot(ly, lz, out), side = -s * Math.asin(out / hypot(ly, lz, out)), an = atan2(lz, ly), at_ = (n, d) => { const j = J[n + k]; j.rotation.set(an, 0, side); j.position.set(s * PIN - sin(side) * d, RAM.base[0] + cos(an) * cos(side) * d, RAM.base[1] + sin(an) * cos(side) * d); };
       const rest = max(0, len - RAM.barrel - 0.12); at_('ram', 0); at_('mid', min(RAM.barrel - 0.08, max(0.02, RAM.barrel - RAM.mid + rest * 0.55 + 0.02))); at_('rod', len);
       if (off > 0 && off < 500) toss(plank, s, off);
     }

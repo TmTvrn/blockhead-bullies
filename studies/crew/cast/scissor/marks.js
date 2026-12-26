@@ -5,5 +5,5 @@ export function marks(nodes, parts) {
     m('scrape', 'leg0', [-0.2, -1.2, -0.73], [0.2, -1.5, -0.73], 0.1, 0.9), m('scrape', 'leg1', [0.25, -3.1, -1.31], [-0.1, -3.3, -1.31], 0.09, 0.8), m('cut', 'head', [-0.95, 0.5, 1.2], [-0.72, 0.25, 1.2], 0.013, 0.8), m('scrape', 'head', [1.5, -0.4, 0.4], [1.5, -0.8, 0.1], 0.08, 0.8),
     m('knock', 'foot0', [-0.3, -0.12, 0.08], [0.3, -0.12, 0.08], 0.1, 0.8), m('knock', 'foot1', [-0.3, -0.12, 0.08], [0.3, -0.12, 0.08], 0.1, 0.8),
   ];
-  return [...l, ...wearOf(nodes, parts.filter((p) => !/toe/.test(p.name)), { room: 96 - l.length, amount: 0.45 })];
+  return [...l, ...wearOf(nodes, parts.filter((p) => !/toe/.test(p.name)), { room: 96 - l.length, amount: 0.7 })];
 }
