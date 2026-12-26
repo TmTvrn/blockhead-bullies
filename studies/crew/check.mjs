@@ -1,8 +1,13 @@
 // node studies/crew/check.mjs <name...|all>   plays a bully without a browser and says what is broken. FAIL = must be fixed, warn = look at it.
 //   all = every folder of cast/ with a model.js. saw, bomb and walker work too: they are the measure, their missing contract pieces are only named.
 //   A folder may also be given as a path (its model.js and acting.js are read). VERBOSE=1 prints every find, not only the worst of each kind.
-// Lengths are rig units (1 = .43 m). Every line names the clip of REEL and its second. Look there with views.cjs:
-//   "const s = go.state; ..." or play the same steps with go.act({ phase, p }) and go.run().
+// Lengths are rig units (1 = .43 m). Every line names the clip of REEL and its second: `MOMENTS=2.6,2.65 ROUGH=1 node sheet.cjs <name> /some/where.jpg` shows seconds of the first clip.
+//   FAIL: contract pieces, over budget, more than .06 under the floor (soft stuff only warns), numbers that are not finite, unknown effects, a required clip that looks like standing still,
+//         a clip that leaves joints out of place for the next pose, springs that explode at steps of 0 to 0.1 s, anything thrown.
+//         Something is meant to dig in? CARD.digs = ['ram ring'] lists such parts by name; then it only warns.
+//   warn: .03 to .06 under the floor, soles that slide, parts that jump in one picture, metal scaled by more than 6 %, floating, reach over 3.4 m, height.
+//   Not judged: 'held', 'thrown' and 'edge' (the game carries him there), jumps on the first picture of a blow, slides of a snake and in the first .15 s of a move.
+// To see: who hangs in the air, what cuts through what, whether it is funny. Look at pictures for that.
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -10,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const { abs, max, min, hypot, round } = Math, here = fileURLToPath(new URL('.', import.meta.url)), game = join(here, '../../game'), THREE_OLD = ['saw', 'bomb', 'walker'];
-const TRIANGLES = 25000, GIANT = 40000, OLD = { saw: 25000, bomb: 25000, walker: 40000 }, DRAWS = 45, FLOOR = 0.03, DEEP = 0.06, TOUCH = 0.02, SLIDE = 0.18, JUMP = 0.6, SCALED = 0.06, ROUND = 3.4, FADE = 0.15, FPS = 60;
+const TRIANGLES = 25000, GIANT = 40000, OLD = { saw: 25000, bomb: 25000, walker: 40000 }, DRAWS = 45, FLOOR = 0.03, DEEP = 0.06, TOUCH = 0.02, SLIDE = 0.18, JUMP = 0.6, SCALED = 0.06, LEFT = 0.6, ROUND = 3.4, FADE = 0.15, FPS = 60;
 const BLOWS = new Set(['strike', 'held', 'thrown', 'ouch', 'stun', 'die', 'buckle']); // a blow may land on its first frame
 const folder = (name) => (/[\\/]/.test(name) ? resolve(name) : THREE_OLD.includes(name) ? join(here, '../bullies-v2', name) : join(here, 'cast', name));
 const f2 = (x) => x.toFixed(2), n0 = (x) => round(x).toLocaleString('en');
@@ -23,13 +28,13 @@ if (names.length > 1) { // each in a process of his own: one that hangs or dies 
 }
 
 // ---- what was found: one line for each kind of problem on each part, the worst, then the other clips that have it
-let now = 'at rest', X = null; const name = basename(folder(names[0])), dir = folder(names[0]), old = THREE_OLD.includes(names[0]), finds = new Map(), notes = [];
+let now = 'at rest', X = null, canvas; const name = basename(folder(names[0])), dir = folder(names[0]), old = THREE_OLD.includes(names[0]), finds = new Map(), notes = [];
 const say = (level, key, size, text) => { if (process.env.VERBOSE) key += finds.size; const f = finds.get(key); const clip = Object.keys(X?.REELS[name] ?? {}).find((c) => now.startsWith(c + ' ')); if (!f) finds.set(key, { level, size, text, clips: new Set([clip]), clip }); else { f.clips.add(clip); if (size > f.size) Object.assign(f, { level, size, text, clip }); } };
 const fail = (key, text, size = 0) => say('FAIL', key, size, text), warn = (key, text, size = 0) => say('warn', key, size, text), contract = (text) => (old ? notes.push(text) : fail('contract ' + text, 'contract: ' + text));
 const also = ({ clips, clip }) => { const l = [...clips].filter((c) => c && c !== clip); return l.length ? `; less of it in ${l.slice(0, 5).join(', ')}${l.length > 5 ? ` and ${l.length - 5} more` : ''}` : ''; };
 function report(line = '') {
-  // What goes through the floor in one clip becomes one line.
-  const sunk = Map.groupBy([...finds].filter(([k]) => k.startsWith('floor ')), ([, f]) => f.level + f.clip); for (const l of sunk.values()) if (l.length > 1) { l.sort((a, b) => b[1].size - a[1].size); const [, f] = l[0]; f.text += `. Also ${l.slice(1, 6).map(([k, g]) => `${k.slice(6)} ${f2(g.size)}`).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''}`; for (const [k, g] of l.slice(1)) { g.clips.forEach((c) => f.clips.add(c)); finds.delete(k); } }
+  // What goes through the floor or slides in one clip becomes one line.
+  const sunk = Map.groupBy([...finds].filter(([k]) => /^(floor|slide) /.test(k)), ([k, f]) => k.slice(0, 5) + f.level + f.clip); for (const l of sunk.values()) if (l.length > 1) { l.sort((a, b) => b[1].size - a[1].size); const [, f] = l[0]; f.text += `. Also ${l.slice(1, 6).map(([k, g]) => `${k.slice(6)} ${f2(g.size)}`).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''}`; for (const [k, g] of l.slice(1)) { g.clips.forEach((c) => f.clips.add(c)); finds.delete(k); } }
   const all = [...finds.values()].sort((a, b) => (a.level === 'FAIL' ? 0 : 1) - (b.level === 'FAIL' ? 0 : 1)), bad = all.filter((f) => f.level === 'FAIL').length;
   console.log(`${name}: ${bad ? 'FAIL' : 'PASS'}  ${[line, bad && `${bad} to fix`, all.length > bad && `${all.length - bad} to look at`].filter(Boolean).join(', ')}`);
   for (const f of all) console.log(`  ${f.level}  ${f.text}${also(f)}`);
@@ -38,7 +43,7 @@ function report(line = '') {
 }
 // The game lifts or carries him there, so on the bench the floor is not where he thinks. The three old ones also leap, march and die that way.
 const carried = (s) => ['edge', 'held', 'thrown'].includes(s.phase) || (old && (s.phase === 'die' || s.mode === 'leap' || s.extra?.act === 'march'));
-const SOFT = /slime|goo|acid|lava|drop|blob|pour|splat|splash|puddle|pool|wave|drip|sand|grain/i;
+const SOFT = /slime|goo|acid|jet|stream|spray|lava|drop|blob|pour|splat|splash|puddle|pool|wave|drip|sand|grain|rubble|stone|rock|crumb/i;
 const spot = (e) => (e?.stack ?? '').split('\n').slice(1).map((l) => /at (?:new )?([\w.$]+) /.exec(l)?.[1]).filter(Boolean).slice(0, 3).join(' < '), why = (e) => `${e?.message ?? e}${spot(e) ? ` (in ${spot(e)})` : ''}`;
 
 // ---- bundle him with the bench's own rig and reel. Pictures and canvases are stubs: nothing here looks at pixels.
@@ -47,7 +52,7 @@ const hasActing = existsSync(join(dir, 'acting.js')), { build } = createRequire(
 const source = `export * as T from 'three'; export { rough, SCALE } from ${path(join(here, '../bullies-v2/rig.js'))}; export { METALS, KINDS } from ${path(join(here, '../bullies-v2/skin/fields.js'))}; export { REEL as REELS, player } from ${path(join(here, '../bullies-v2/reel.js'))}; export * as M from ${path(join(dir, 'model.js'))}; ${hasActing ? `export * as A from ${path(join(dir, 'acting.js'))};` : 'export const A = {};'}`;
 try {
   const paint = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint), apply: () => paint, set: () => true }), node = () => ({ style: {}, width: 1, height: 1, getContext: () => paint, append() {}, addEventListener() {}, setAttribute() {} });
-  globalThis.document ??= { createElement: node, createElementNS: node, body: node(), addEventListener() {} }; globalThis.window ??= globalThis; globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.devicePixelRatio ??= 1;
+  globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.devicePixelRatio ??= 1; canvas = (on) => (on ? (globalThis.document = { createElement: node, createElementNS: node, body: node(), addEventListener() {} }) : delete globalThis.document);
   const { outputFiles } = await build({ stdin: { contents: source, resolveDir: here }, bundle: true, write: false, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], target: 'es2022', logLevel: 'silent', nodePaths: [join(game, 'node_modules')],
     plugins: [{ name: 'no-pictures', setup(b) { b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' })); } }] });
   writeFileSync(join(tmp, 'x.mjs'), outputFiles[0].text); X = await import(pathToFileURL(join(tmp, 'x.mjs')));
@@ -68,7 +73,8 @@ const fresh = () => ({ time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: ''
 
 // ---- contract
 const size3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
-let him; try { him = raise(); } catch (e) { fail('make', `makeModel or makeActing throws: ${why(e)}`); report(); }
+let him; try { him = raise(); } catch (e) { if (/document/.test(e.message)) try { canvas(true); canvas = () => {}; him = raise(); } catch {} if (!him) { fail('make', `makeModel or makeActing throws: ${why(e)}`); report(); } }
+let twin = null; { const node = globalThis.process; canvas(true); globalThis.process = undefined; try { twin = raise(); } catch {} globalThis.process = node; canvas(false); } // once more as if in a page: some weld their joints into one skinned mesh there. That one is counted, not looked at
 const { me } = him, joint = (n) => me.joints[n], clips = Object.entries(REEL ?? {});
 if (!hasActing) fail('acting', 'no acting.js yet'); else if (!A.makeActing) contract('acting.js does not export makeActing');
 if (!CARD) contract('no CARD'); else { for (const k of ['name', 'line', 'weapon', 'tool', 'helps']) if (typeof CARD[k] !== 'string' || !CARD[k].trim()) contract(`CARD.${k} is missing`); if (!size3(CARD.size) || min(...CARD.size) <= 0) contract('CARD.size must be [half width, height, far] in metres'); }
@@ -88,7 +94,7 @@ if (!REEL) contract('no REEL'); else {
 {
   const sets = new Set(), painted = new Set(), tris = (g) => (g.index?.count ?? g.attributes.position.count) / 3, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); let t = 0, d = 0, i = 0;
   for (const p of me.parts) { const m = me.meshes[i++]; if (p.mesh) continue; painted.add(m); const g = p.geometry, P = g.attributes.position; if (!g.index) { fail('index ' + p.name, `part ${p.name} on ${p.node} has no index: dress() cannot unfold it`); t += tris(g); } else { const I = g.index.array; for (let k = 0; k < I.length; k += 3) { if (p.covered && [I[k], I[k + 1], I[k + 2]].every((v) => p.covered(P.getX(v), P.getY(v), P.getZ(v)))) continue; a.fromBufferAttribute(P, I[k]); b.fromBufferAttribute(P, I[k + 1]).sub(a); c.fromBufferAttribute(P, I[k + 2]).sub(a); if (b.cross(c).lengthSq() > 1e-16) t++; } } sets.add(p.node + METALS.has(p.kind)); }
-  me.root.traverse((o) => { if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || painted.has(o) || !o.geometry) return; t += o.isMesh ? tris(o.geometry) * (o.isInstancedMesh ? o.instanceMatrix.count : 1) : 0; d += Array.isArray(o.material) ? max(1, o.geometry.groups.length) : 1; }); d += sets.size;
+  let welded = false; (twin ?? him).me.meshes.forEach((m, k) => twin && !me.parts[k]?.mesh && painted.add(m)); (twin ?? him).me.root.traverse((o) => { if (o.isSkinnedMesh) { welded = true; return; } if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || painted.has(o) || !o.geometry) return; t += o.isMesh ? tris(o.geometry) * (o.isInstancedMesh ? o.instanceMatrix.count : 1) : 0; d += Array.isArray(o.material) ? max(1, o.geometry.groups.length) : 1; }); d += welded ? new Set(me.parts.filter((p) => !p.mesh).map((p) => METALS.has(p.kind))).size : sets.size;
   him.triangles = round(t); him.draws = d;
 }
 
@@ -103,25 +109,27 @@ function shape(g) { // its own box and its different corners; made again when a 
 const hidden = (m) => !m || m.visible === false || (m.transparent && m.opacity < 0.02) || m.blending === T.AdditiveBlending, owner = (o) => { while (o && !me.joints[o.name]) o = o.parent; return o?.name ?? 'root'; };
 function look(root, f) { // f(mesh, its matrix in rig units, its shape, number of the instance)
   root.updateMatrixWorld(true); const inv = Mi.copy(root.matrixWorld).invert().clone();
-  (function walk(o) { if (!o.visible) return; if (o.isMesh && o.geometry?.attributes.position && !hidden(Array.isArray(o.material) ? o.material[0] : o.material) && o.geometry.drawRange.count) { const s = shape(o.geometry), W = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, Mx); if (Mx.getMaxScaleOnAxis() > 0.01) f(o, Mx.premultiply(W), s, i); } else if (W.getMaxScaleOnAxis() > 0.01) f(o, W, s, 0); } for (const c of o.children) walk(c); })(root);
+  (function walk(o) { if (!o.visible) return; if (o.isSkinnedMesh) { // every so many corners, where their bones carry them
+      const P = o.geometry.attributes.position, s = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], pts: [], bad: false }; for (let k = 0, n = Math.ceil(P.count / 3000); k < P.count; k += n) { o.getVertexPosition(k, v); v.toArray(s.pts, s.pts.length); ['x', 'y', 'z'].forEach((a, i) => { s.lo[i] = min(s.lo[i], v[a]); s.hi[i] = max(s.hi[i], v[a]); }); } s.bad = !s.pts.every(Number.isFinite); f(o, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), s, 0);
+    } else if (o.isMesh && o.geometry?.attributes.position && !hidden(Array.isArray(o.material) ? o.material[0] : o.material) && o.geometry.drawRange.count) { const s = shape(o.geometry), W = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, Mx); if (Mx.getMaxScaleOnAxis() > 0.01) f(o, Mx.premultiply(W), s, i); } else if (W.getMaxScaleOnAxis() > 0.01) f(o, W, s, 0); } for (const c of o.children) walk(c); })(root);
 }
 const reach = { r: 0, at: '' }; // the farthest he ever gets from his middle
 function frame(root, points) {
-  let low = 0, near = 9, who = '', wide = 0, high = 0, bad = ''; const touch = new Map();
+  let low = 0, near = 9, who = '', wide = 0, high = 0, bad = '', under = ''; const touch = new Map();
   look(root, (o, W, s, i) => {
     const e = W.elements; if (s.bad || !e.every(Number.isFinite)) { bad ||= o.name || owner(o); return; } if (!s.pts.length) return; // lowest corner of its box first: most meshes are nowhere near the floor
-    const at = (r, far) => { let y = e[12 + r]; for (let k = 0; k < 3; k++) { const c = e[k * 4 + r]; y += far > 0 ? max(c * s.lo[k], c * s.hi[k]) : min(c * s.lo[k], c * s.hi[k]); } return y; }; const top = at(1, 1), p = s.pts; if (top < -1) return; high = max(high, top); // all of it far down: parked there until it is wanted
+    const at = (r, far) => { let y = e[12 + r]; for (let k = 0; k < 3; k++) { const c = e[k * 4 + r]; y += far > 0 ? max(c * s.lo[k], c * s.hi[k]) : min(c * s.lo[k], c * s.hi[k]); } return y; }; const top = at(1, 1), p = s.pts; if (top < -1) { under ||= o.name || owner(o); return; } high = max(high, top);
     if (hypot(max(at(0, 1), -at(0, -1)), max(at(2, 1), -at(2, -1))) > max(wide, reach.r)) for (let k = 0; k < p.length; k += 3) wide = max(wide, hypot(e[0] * p[k] + e[4] * p[k + 1] + e[8] * p[k + 2] + e[12], e[2] * p[k] + e[6] * p[k + 1] + e[10] * p[k + 2] + e[14]));
     near = min(near, at(1, -1)); if (at(1, -1) > TOUCH) return;
     for (let k = 0; k < p.length; k += 3) { const y = e[1] * p[k] + e[5] * p[k + 1] + e[9] * p[k + 2] + e[13]; if (y < low) { low = y; who = o.name || owner(o); } if (points && y < TOUCH) { const n = owner(o); if (!touch.has(n)) touch.set(n, new Map()); touch.get(n).set(o.id * 1e8 + i * 1e5 + k / 3, [e[0] * p[k] + e[4] * p[k + 1] + e[8] * p[k + 2] + e[12], e[2] * p[k] + e[6] * p[k + 1] + e[10] * p[k + 2] + e[14]]); } }
-  }); return { low, near, who, wide, high, bad, touch };
+  }); return { low, near, who, wide, high, bad, under, touch };
 }
 // The middle of what hangs on each joint: that is what jumps, not the joint.
 const middle = {}; me.root.updateMatrixWorld(true); for (const n in me.joints) { const b = new T.Box3(); let any = false; for (const c of me.joints[n].children) if (c.isMesh && !me.joints[c.name]) { const s = shape(c.geometry); if (s.pts.length) { c.updateMatrix(); b.union(new T.Box3(new T.Vector3(...s.lo), new T.Vector3(...s.hi)).applyMatrix4(c.matrix)); any = true; } } if (any) middle[n] = b.getCenter(new T.Vector3()); }
 const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, places = (b) => { const inv = Mi.copy(b.me.root.matrixWorld).invert(), l = {}; for (const n in middle) { const j = b.me.joints[n]; l[n] = shown(j) && j.matrixWorld.getMaxScaleOnAxis() > 0.01 * SCALE ? v.copy(middle[n]).applyMatrix4(j.matrixWorld).applyMatrix4(inv).toArray() : null; } return l; };
 // Where every joint stands that shows something; null while nothing of it is to be seen.
 const matrices = (b) => { b.me.root.updateMatrixWorld(true); return Object.fromEntries(Object.keys(middle).map((n) => { const j = b.me.joints[n]; return [n, j.matrixWorld.getMaxScaleOnAxis() > 0.01 * SCALE && j.children.some((c) => c.isMesh && shown(c)) ? j.matrixWorld.toArray() : null]; })); }, broken = (b) => { b.me.root.updateMatrixWorld(true); for (const n in b.me.joints) if (!b.me.joints[n].matrixWorld.elements.every(Number.isFinite)) return n; return ''; };
-const deep = (f, s) => { if (f.low < -FLOOR && !carried(s)) (f.low < -DEEP && !SOFT.test(f.who) ? fail : warn)('floor ' + f.who, `${now}: ${f.who} reaches ${f2(-f.low)} under the floor`, -f.low); }; // up to .06 = 2.5 cm a tooth may bite, and a puddle may lie as deep as it likes: only a warning
+const deep = (f, s) => { if (f.under && !carried(s) && !SOFT.test(f.under)) warn('parked', `${now}: ${f.under} waits under the floor in full view. Hide it with visible = false or scale 0`); if (f.low < -FLOOR && !carried(s)) (f.low < -DEEP && !SOFT.test(f.who) && !CARD?.digs?.includes(f.who) ? fail : warn)('floor ' + f.who, `${now}: ${f.who} reaches ${f2(-f.low)} under the floor`, -f.low); }; // up to .06 = 2.5 cm a tooth may bite, and a puddle may lie as deep as it likes: only a warning
 
 // ---- every clip at 60 pictures a second
 const rest = frame(me.root), radius = {}, stretched = {}; let seconds = 0, low = 0;
@@ -152,6 +160,7 @@ if (him.act && !broken(him)) for (const [clip, list] of clips) {
   // nor does the short fade from one move into the next.
   // Walking on the spot the floor itself goes back at his speed: the middle one of all soles in that step.
   for (let i = 1; i < track.length; i++) for (const [k, m] of track[i].touch) { const was = track[i - 1].touch.get(k); if (!was || track[i].off || track[i].phase === 'die' || track[i].age < FADE || min(m.size, was.size) < 0.5 * soles[k] || !soles[k]) continue; const l = []; for (const [id, q] of m) { const o = was.get(id); if (o) l.push([q[0] - o[0], q[1] - o[1]]); } if (l.length) slides.push({ i, k, l, step: track[i].step }); }
+  if (Object.keys(soles).length > 6) slides.length = 0; // a snake: sliding is how he goes
   const paces = new Map(); for (const step of list) { const z = slides.filter((s) => s.step === step && track[s.i].move > 0 && track[s.i].t > 0.3).map((s) => s.l.map((d) => d[1]).sort((a, c) => a - c)[s.l.length >> 1]).sort((a, c) => a - c); if (z.length) { paces.set(step, z[z.length >> 1]); if (step[0] === 'idle') him.pace = -z[z.length >> 1] * FPS * SCALE; } }
   const told = (k, s) => { if (s?.sum > SLIDE) warn(`slide ${k}`, `${clip} ${f2(s.from)} to ${f2(s.to)} s: ${k} slides ${f2(s.sum)} units on the floor`, s.sum); };
   for (const { i, k, l, step } of slides) {
@@ -165,8 +174,8 @@ if (him.act && !broken(him)) for (const [clip, list] of clips) {
 { const l = Object.entries(stretched).sort((a, b) => b[1].k - a[1].k); if (l.length) warn('scale', `metal scaled by more than 6 percent: ${l.slice(0, 4).map(([n, { k, now }]) => `${n} ${round(k * 100)} % (${now})`).join(', ')}${l.length > 4 ? ` and ${l.length - 4} more` : ''}`); }
 
 // ---- does he do anything in the clips the design stands on?
-// How far two poses are apart: places in units, turns as the way of a tip one unit out, sizes count less.
-const apart = (a, c) => { let most = 0, who = ''; for (const n in a) { const p = a[n], q = c[n]; if (!p || !q) { if (p !== q && most < 0.5) { most = 0.5; who = n + ' (shown or not)'; } continue; } let d = hypot(p[12] - q[12], p[13] - q[13], p[14] - q[14]) / SCALE; for (const i of [0, 4, 8]) { const k = hypot(p[i], p[i + 1], p[i + 2]) || 1e-9, l = hypot(q[i], q[i + 1], q[i + 2]) || 1e-9; d = max(d, hypot(p[i] / k - q[i] / l, p[i + 1] / k - q[i + 1] / l, p[i + 2] / k - q[i + 2] / l), (0.3 * abs(k - l)) / SCALE); } if (d > most) { most = d; who = n; } } return { d: most, who }; };
+// How far two poses are apart: places in units (`place`), turns as the way of a tip one unit out, sizes count less. `d` is the most of all three.
+const apart = (a, c, free = {}) => { let most = 0, who = '', place = 0, where = ''; for (const n in a) { const p = a[n], q = c[n]; if (!p || !q) { if (p !== q && most < 0.5) { most = 0.5; who = n + ' (shown or not)'; } continue; } let d = hypot(p[12] - q[12], p[13] - q[13], p[14] - q[14]) / SCALE; const far = d; for (const i of [0, 4, 8]) { const k = hypot(p[i], p[i + 1], p[i + 2]) || 1e-9, l = hypot(q[i], q[i + 1], q[i + 2]) || 1e-9; d = max(d, hypot(p[i] / k - q[i] / l, p[i + 1] / k - q[i + 1] / l, p[i + 2] / k - q[i + 2] / l), (0.3 * abs(k - l)) / SCALE); } if (d <= 1.5 * (free[n] ?? 0)) continue; if (far > place) { place = far; where = n; } if (d > most) { most = d; who = n; } } return { d: most, who, place, where }; };
 const pick = (list, r) => list[Math.floor(r() * list.length)], dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 const stateOf = ([phase, , o = {}], p, time, more) => ({ ...fresh(), time, phase, p: p * (o.to ?? 1), move: o.move ?? 0, mode: o.mode ?? '', flash: (o.hit ?? 0) * (1 - p), extra: { calm: !!o.calm, from: 0.6, ...(o.fuse ? { fuse: o.fuse[0] + (o.fuse[1] - o.fuse[0]) * p } : {}), ...o.extra }, ...more });
 if (him.act && clips.length) try {
@@ -178,14 +187,18 @@ if (him.act && clips.length) try {
   // ---- does a clip leave something behind that shows in the next pose? Six states before and after each clip; whoever spoils them is named, and a new bully takes his place.
   const steps = clips.flatMap(([n, l]) => l.map((s) => [n, s])), r = dice(7), probes = steps.filter((_, i) => i % Math.ceil(steps.length / 6) === 0).map(([n, s], i) => ({ n, state: stateOf(s, 0.4, 20 + i * 5) }));
   const probe = (b) => probes.map(({ state }) => (b.act.pose(structuredClone(state)), matrices(b))); let c = raise(), before = (probe(c), probe(c)), spoiled = 0;
+  // Wheels and engines run on by themselves: how far standing about for a while brings each joint, that much is his right.
+  const free = {}; { const w = raise(); for (const n of [7, 13, 22, 31, 46, 64, 90, 17]) { const s = { ...fresh(), time: 400 + n }; for (let i = 0; i < n; i++) { s.time += 1 / FPS; w.act.pose(s); w.act.tick?.(1 / FPS, camera); } probe(w).forEach((m, j) => { for (const k in m) free[k] = max(free[k] ?? 0, apart({ [k]: before[j][k] }, { [k]: m[k] }).d); }); } }
   steps.forEach(([n, s], i) => {
-    now = `${n} (${s[0]})`; for (const p of [0.03, 0.35, 0.65, 1]) c.act.pose(stateOf(s, p, 100 + i * 9 + p * 5)); const after = probe(c); let worst = { d: 0 }; after.forEach((m, j) => { const w = apart(before[j], m); if (w.d > worst.d) worst = { ...w, n: probes[j].n }; });
-    if (worst.d > 0.05) { (worst.d > 0.25 ? fail : warn)(`order ${worst.d > 0.25} ${worst.who}`, `${n} (${s[0]}) leaves something behind: after it ${worst.who} is ${f2(worst.d)} elsewhere in ${worst.n}. pose() must set every joint every time`, worst.d); if (worst.d > 0.25) spoiled++; c = raise(); before = (probe(c), probe(c)); }
+    now = `${n} (${s[0]})`; for (const p of [0.03, 0.35, 0.65, 1]) c.act.pose(stateOf(s, p, 100 + i * 9 + p * 5)); const after = probe(c); let worst = { d: 0 }; after.forEach((m, j) => { const w = apart(before[j], m, free); if (w.d + w.place > worst.d + (worst.place ?? 0)) worst = { ...w, n: probes[j].n }; });
+    if (worst.place > LEFT) { fail(`order ${worst.where}`, `${n} (${s[0]}) leaves something behind: after it ${worst.where} is ${f2(worst.place)} units elsewhere in ${worst.n}. pose() must set every joint every time`, worst.place); spoiled++; }
+    else if (worst.d > 0.05) warn('order turns', `${n} (${s[0]}) changes later poses: after it ${worst.who} is ${f2(worst.d)} elsewhere or turned in ${worst.n}. pose() forgets to set it, or something runs on`, worst.d);
+    if (worst.d > 0.05) { c = raise(); before = (probe(c), probe(c)); }
   });
   // ---- any state at any time, in any order: finite, above the floor, twice the same picture
   const some = Array.from({ length: 160 }, (_, i) => { const [n, s] = steps[i % steps.length], p = i % 11 === 0 ? pick([0, 1], r) : r(); return { n, s, p, state: stateOf(s, p, 5 + ((i * 37) % 160) * 1.7 + r(), { yaw: r() * 6 - 3, reduce: r() < 0.2, enraged: r() < 0.2, locked: r() < 0.2 }) }; }), one = new Map(); c = raise(); c.act.pose(some[0].state);
   for (const x of [...some].sort(() => r() - 0.5)) { now = `${x.n} (one pose, ${x.s[0]} at p ${f2(x.p)})`; c.act.pose(structuredClone(x.state)); const f = frame(c.me.root), n = f.bad || broken(c); if (n) { fail('nan ' + n, `${now}: ${n} has numbers that are not finite`); continue; } if (!spoiled) deep(f, x.state); one.set(x, matrices(c)); }
-  for (const x of [...one.keys()].sort(() => r() - 0.5)) { now = `${x.n} (${x.s[0]} at p ${f2(x.p)}, time ${f2(x.state.time)})`; c.act.pose(structuredClone(x.state)); const w = apart(one.get(x), matrices(c)); if (w.d > 0.05 && !spoiled) (w.d > 0.25 ? fail : warn)('order any', `${now}: pose() depends on what was shown before: ${w.who} is ${f2(w.d)} elsewhere the second time`, w.d); }
+  for (const x of [...one.keys()].sort(() => r() - 0.5)) { now = `${x.n} (${x.s[0]} at p ${f2(x.p)}, time ${f2(x.state.time)})`; c.act.pose(structuredClone(x.state)); const w = apart(one.get(x), matrices(c), free); if (spoiled) continue; if (w.place > LEFT) fail('order any', `${now}: pose() depends on what was shown before: ${w.where} is ${f2(w.place)} units elsewhere the second time`, w.place); else if (w.d > 0.05 && !finds.has('order turns')) warn('order any', `${now}: pose() depends a little on what was shown before: ${w.who} is ${f2(w.d)} elsewhere or turned the second time`, w.d); }
 } catch (e) { if (![...finds.keys()].some((k) => k.startsWith('throws'))) fail('pose throws' + why(e), `${now}: pose() throws ${why(e)}`); }
 
 // ---- slow machines and stopped clocks

@@ -17,5 +17,5 @@ export function marks(nodes, parts) {
     ...['L', 'R'].flatMap((n) => [m('knock', 'fist' + n, [-0.45, 1.3, 0.1], [0.45, 1.3, 0.1], n === 'R' ? 0.13 : 0.09, 0.8, [0.15, 1.36, 0.1]), m('scrape', 'fist' + n, [-0.35, 0.95, 0.56], [0.3, 1.1, 0.5], 0.08, 0.8), m('scuff', 'fore' + n, [0.3, 0.5, 0.1], [0.3, 0.7, 0], 0.07, 0.8)]),
     m('scrape', 'tray', [-1.2, 0.3, 1.7], [-0.6, 0.25, 1.7], 0.07, 0.9), m('scrape', 'tray', [0.6, 0.36, 1.7], [1.0, 0.3, 1.7], 0.06, 0.8), m('scuff', 'tray', [-1.78, 0.3, -0.8], [-1.78, 0.35, 0.5], 0.09, 0.9),
   ];
-  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: Math.min(30, 96 - mine.length), amount: 0.6 })];
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: Math.min(22, 96 - mine.length), amount: 0.52 })];
 }

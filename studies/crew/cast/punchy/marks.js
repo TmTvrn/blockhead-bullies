@@ -12,5 +12,5 @@ export function marks(nodes, parts) {
     m('scrape', 'glove', [-0.5, 0.35, 2.78], [0.45, 0.45, 2.75], 0.13, 0.9), m('chip', 'glove', [-0.2, 0.62, 2.68], [0.3, 0.66, 2.66], 0.06, 1), m('chip', 'glove', [0.5, 0.2, 2.72], [0.75, 0.3, 2.6], 0.05, 1), m('dent', 'glove', [0.7, 0.7, 2.2], null, 0.32, 1), m('scuff', 'glove', [-0.4, 1.18, 1.4], [0.4, 1.18, 1.9], 0.12, 0.8), m('cut', 'glove', [0.95, 0.45, 1.3], [1.12, 0.35, 1.9], 0.014, 0.9), m('scrape', 'glove', [-0.5, -1.17, 1.4], [-0.4, -1.17, 2.3], 0.15, 1), m('scrape', 'glove', [0.4, -1.17, 1.3], [0.5, -1.17, 2.2], 0.15, 1), m('chip', 'glove', [-1.4, -0.2, 1.7], [-1.35, -0.3, 1.95], 0.05, 1),
     ...['L', 'R'].flatMap((n) => [m('knock', 'boot' + n, [-0.3, 0.35, 0.98], [0.3, 0.35, 0.98], n === 'L' ? 0.17 : 0.12, 0.85), m('scuff', 'boot' + n, [0.55, 0.35, -0.2], [0.55, 0.4, 0.3], 0.08, 0.8)]),
   ];
-  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: Math.min(30, 96 - mine.length), amount: 0.6 })];
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: Math.min(24, 96 - mine.length), amount: 0.52 })];
 }

@@ -13,5 +13,5 @@ export function marks(nodes, parts) {
     // The right foot does the kicking.
     m('knock', 'toesR', [-0.45, -0.1, 0.7], [0.45, -0.1, 0.7], 0.15, 1, [0, -0.1, 0.8]), m('scrape', 'footR', [-0.66, -0.4, 0.3], [-0.66, -0.4, -0.4], 0.08, 0.9), m('scuff', 'shinR', [-0.2, -0.65, 0.38], [0.2, -0.8, 0.38], 0.1, 0.9),
   ];
-  return [...l, ...wearOf(nodes, parts, { room: 96 - l.length, amount: 0.6 })];
+  return [...l, ...wearOf(nodes, parts, { room: 96 - l.length, amount: 0.4 })];
 }

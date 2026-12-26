@@ -16,7 +16,7 @@ const chamfered = (w, h, d, c, y) => [-1, 1].flatMap((i) => [-1, 1].flatMap((j) 
 const rounded = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]];
 
 // How much the edges of each painted part have suffered. Restraint: only what hits things is worn to the crest.
-const WORN = { box: 0.92, 'lower shell': 0.9, tray: 0.91, fist: 0.86, cheeks: 0.8, 'winch lid': 0.84, 'upper arm': 0.8, forearm: 0.78, socket: 0.78, collar: 0.8, 'face plate': 0.9, star: 0.8 };
+const WORN = { box: 0.86, 'lower shell': 0.84, tray: 0.85, fist: 0.80, cheeks: 0.74, 'winch lid': 0.78, 'upper arm': 0.74, forearm: 0.73, socket: 0.73, collar: 0.74, 'face plate': 0.84, star: 0.74 };
 class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 1; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 export function makeModel() {
