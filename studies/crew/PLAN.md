@@ -29,7 +29,9 @@ Owner, December 26: "many of those new design references need refinement to prop
 
 ## Every bully can survive (owner's design, `game/docs/DESIGN_V3.md`, page 1: read it)
 **Break the tool, not the toy.** Punches on the face crack the body until he bursts into toy parts. Punches on the weapon's mount take the weapon off, then he surrenders and never attacks again. So every bully needs:
-- **A mount you can see and aim at:** a clear joint, latch or pin that holds the weapon, reachable from the side in at least one moment of his attack. Export its place: `makeModel()` returns `mounts: [{ node, at: [x, y, z], r }]` (rig units) and `core: { node, at, r }` for the face.
+- **A mount you can see and aim at:** a clear joint, latch or pin that holds the weapon, reachable from the side in at least one moment of his attack. Export its place: `makeModel()` returns `mounts: [{ node, at: [x, y, z], r }]` (rig units) and `core: { node, at, r }` for the face. `tool` names the joint, or a list of joints, that falls when it is not `node` itself. Never one that carries the face.
+- **The mount can be hit.** A fist comes from the front, the corners or the sides, y .8 to 5 (hero of 4 units, with a jump). Every mount is open to it at least 30 % of the time in the fight, or once for 1.5 s without a break after his main attack: he kneels, lies, is stuck. `node studies/crew/fights.cjs <name>` measures it and prints "hard to reach" for whoever fails.
+- **Nothing comes out of a tool that is gone.** kit/burst.js silences effects and `me.live` on its joint and sets `userData.off`. What the acting draws itself (balls, bolts, ribbons, lamps) it leaves out by asking that; a joint that belongs to a tool without hanging on it gets `userData.follows = 'bladeL'`.
 - **`Disarmed`** in two beats where he has two tools: he tries to look tough with what is left, then it goes too. The weapon really leaves its joint and lies on the floor.
 - **`Surrender`** (`act`, `extra.act: 'surrender'`, 4 s): he covers his face. No hands? Then with what he has: a tread, a hood, a lid, his own tail. The player steps back: he **peeks**, sees nobody is hitting him, slowly lowers the cover. The most important animation he has. Small, honest, not a joke. The same flinch in everybody, done with a different body.
 - **`Helps`** (`act`, `extra.act: 'helps'`, a loop of about 4 s): the same dented bully later, using the same tool or what is left of him for something kind. Say in `CARD.helps` what it is. (Saw cuts boards. Bonk braces his spring as a launch pad. Walker's empty saddle carries animals.)
@@ -59,6 +61,8 @@ Every bully plays: main attack · second attack or trick · Walk (or roll, crawl
 Stills do not show these. Film every clip with `film.cjs` and step through it before you report.
 - **A hold is right, a freeze is not.** In Surrender and other holds he shivers in short bouts (9 to 11 per second, 1 to 1.5 degrees, the hiding part .04 s later), holds his breath between them, and loose parts rattle along.
 - **No picture lasts longer than .25 s without something loose moving,** and a wind-up grows until it goes off. Look first where he should be hit or feared: dizzy, full wind-up, just before the burst.
+  - Find them: `node studies/crew/still.mjs <name...|all> [table.md]` lists every span over .25 s in which nothing on him moves (`*` = only the face changes); the last full run is `reviews/still.md`. Run it with `check.mjs` before you report.
+  - A span over .5 s needs a reason (he judges, he holds his breath), and then something small still lives in it: a rattle, a drip, a peek. Best is one small joke of his trade, never sway to fill time.
 - **Work needs contact:** the hand is on the thing, and the thing answers within .05 s.
 - **Hold the joke.** The picture that explains the gag (full reach, "oh no", stuck) stays .16 to .3 s before the next thing starts.
 - **Cause before result.** Flash, then smoke, lava or ball within .05 s; the lid opens before anything comes out; nothing passes through a closed wall.
@@ -68,6 +72,13 @@ Stills do not show these. Film every clip with `film.cjs` and step through it be
 - **His own body does the work.** In attacks and in Helps, hands or head visibly move the thing, with an effort and a result. No still life, nothing that flies into place by itself.
 - **No gag twice in the same shape or length.** Short, then deep.
 - **Clips end finished:** nobody mid-gesture, and after Knocked out every piece lies on the floor. Look one second past the end.
+
+## Wear (model: `cast/pincers`; best example of the table: `cast/dredger/marks.js`)
+- **Ask what he does for a living:** broad bare edges where he rubs, hits and gets hit; a chipped line elsewhere; few specks on flat sides; one or two honest dents. On the yellow plate at most a scratch and a chipped rim, eyes and mouth untouched.
+- **`RUB` in `marks.js`** says how bare the edges of a part are, by part name: a number or `(x, y, z, node) => number` in the part's own space. Over 1 = broad bare metal (1.14 is much), .98 = well worn, .9 = a chipped line, .8 = nearly whole. Copy `rub(parts)` with it.
+- **Order in `model.js`:** `const scars = marks(nodes, parts); rub(parts);` and then `marks: scars`. `wearOf` finds a corner only where the edge is over .9, so whoever scales first gets hardly any worn corners.
+- **Round and many-sided parts** (sleeves, wheels, drums) stay out of `wearOf` and at .92 or less, or they go blotchy. A fold without an edge band stays clean whatever `RUB` says: put `chip` marks along it.
+- **`knock` is three round spots** (a, b and the middle, or a third point), not a line, and shows only on edges. Look at the sheet after every change: `amount` .3 to .55 is enough.
 
 ## Budget
 25k triangles (giants 40k), under 45 draws. Baking one sheet per bully is done by `rig.js`. At most three meshes with glass or liquid.

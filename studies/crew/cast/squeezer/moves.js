@@ -7,7 +7,7 @@ export function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag;
   s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 // Two bones that hang along -y and fold toward -z. All in the space of the shoulder's parent.
 const d1 = V(), d2 = V(), n = V(), y = V(), z = V(), e = V(), k = V(), M = new T.Matrix4(), qa = new T.Quaternion(), qb = new T.Quaternion();

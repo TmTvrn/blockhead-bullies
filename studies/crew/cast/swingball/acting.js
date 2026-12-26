@@ -17,7 +17,7 @@ export const REEL = {
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
 };
 const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)), fall = (u, T0) => (u <= 0 ? 0 : u >= T0 ? 1 : (u / T0) ** 2);
 const G = 23, REST = [-2.5, 0, 1.5], LIFT = 1; export const pace = 1.9; // units a second
 // Through these points, smoothly: keys [[time, x, y, z], ...]

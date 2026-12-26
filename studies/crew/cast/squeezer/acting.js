@@ -17,7 +17,7 @@ export const REEL = {
   'Squeeze!': [['notice', 0.42], ['wind', 2.3], ['strike', 0.8], ['recover', 3.2]],
   'Triple shot': [['notice', 0.3], ['wind', 0.55, { mode: 'lob' }], ['strike', 2.1, { mode: 'lob' }], ['recover', 0.9, { mode: 'lob' }]],
   'Roll': [['idle', 2.8, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 1.9]], 'Panic': [['panic', 1.6]], 'Gasp': [['gasp', 0.6]],
-  'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]], 'Disarmed': act('disarmed', 4.4), 'Surrender': act('surrender', 4.4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.2]],
+  'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]], 'Disarmed': act('disarmed', 4.4), 'Surrender': act('surrender', 4.4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Waves': act('waves', 4), 'Knocked out': [['die', 2.2]],
 };
 const SPEED = 1.5 / SCALE, STRIKE = 0.8, RECOVER = 3.2, LOB = 2.1, LIMP = { t: 1, F: 1, calm: 1, wave: 1, k: 1, noblend: 1 };
 // When each of the three shots leaves (of p), and where it lands. The third is only a bubble.
@@ -60,7 +60,7 @@ export function makeActing(me) {
       const on = ease(p / 0.08) * (1 - ease((p - 0.9) / 0.1)), s = sin(t * 26); P.ext = (0.42 + 0.16 * s) * on; P.jig = 0.34 * sin(t * 13) * on * calm; P.ry = 0.35 * f.look * on; P.shake = 0.5 * on; P.valve = 0.5 * on * abs(s); for (const i of [0, 1]) { hand(i, 1.95, 4.75 + 0.1 * s, 0.9, on); elbow(i, 1.5, -0.4, -0.2, on); P['puff' + i] = 0.5 - 0.35 * on; } F.brow = 1; }
     else if (k === 'ouch') { const hit = beat(p, -0.02, 0.06, 0.24, 1); P.jaw = 0.42 * hit; P.rx = 0.4 * f.lean * -1 * 0.5; P.rz = 0.35 * f.roll; P.tip = -0.05 * hit; P.z = -0.35 * hit; P.stretch = 0.3 * hit; for (const i of [0, 1]) { hand(i, 2.9, 3.1, 0.9, hit); } P.valve = hit; }
     else if (k === 'stun') dizzy(t, p, F, calm);
-    else if (k === 'act') ({ disarmed, surrender, helps }[extra.act] ?? flex)(t, p, F, calm);
+    else if (k === 'act') ({ disarmed, surrender, helps, waves }[extra.act] ?? flex)(t, p, F, calm, extra);
     else if (k === 'die') { P.die = p; const on = ease(p / 0.3); P.shake = on * 1.4; P.ext = 0.5 * on; P.jaw = 0.1 * on * abs(sin(t * 30)); P.steam = on; P.valve = 1; P.puff0 = P.puff1 = 0.5 + on * 0.9; P.level = 0.03 + 0.81 * on; for (const i of [0, 1]) hand(i, 2.9, 3.4, 0.8, on); F.mood = p < 0.3 ? 'shock' : 'ko'; F.brow = 1; F.glow = on; }
     else if (k === 'idle' && extra.calm) fidget(t, F, calm);
     if (k === 'idle' && flash > 0.42) F.mood = 'stun';
@@ -127,7 +127,7 @@ export function makeActing(me) {
     // Clack. Clack. Clack: see how strong he is.
     const v = s - 1.15, tough = span(s, 1.2, 2.5, 0.2); const bite = [0, 0.32, 0.64].reduce((a, h) => a + beat(v, h, h + 0.10, h + 0.12, h + 0.26), 0); P.ext = s < 2.55 ? 1.32 * bite : 0; biceps(0, tough); biceps(1, tough); P.rx += 0.05 * bite; P.shake = 0.9 * bite; P.jaw += -0.03 * bite;
     // The platen lets go (s = 2.3). He looks at it, at you, at his arms.
-    const see = ease((s - 2.55) / 0.3); P.jaw += -0.16 * see - 0.1 * ease((s - 3.5) / 0.5); P.rx += 0.07 * see; const sag = ease((s - 3.0) / 0.6); P.puff0 = mix(P.puff0, 0.02, sag); P.puff1 = mix(P.puff1, 0.02, sag); for (const i of [0, 1]) { hand(i, 2.35, 1.35, 0.8, sag); elbow(i, 1, 0.3, -0.5, sag); } P.ry = 0.14 * beat(s, 2.9, 3.1, 3.4, 3.7);
+    const see = ease((s - 2.55) / 0.3); P.jaw += -0.16 * see - 0.1 * ease((s - 3.5) / 0.5); P.rx += 0.07 * see; const sag = ease((s - 3.0) / 0.6); P.puff0 = mix(P.puff0, 0.02, sag); P.puff1 = mix(P.puff1, 0.02, sag); for (const i of [0, 1]) { hand(i, 2.35, 1.35, 0.8, sag); elbow(i, 1, 0.3, -0.5, sag); } P.ry = 0.14 * beat(s, 2.9, 3.1, 3.4, 3.7); { const u = beat(s, 3.98, 4.06, 4.1, 4.3); P.puff0 += 0.55 * u; P.valve += 0.5 * beat(s, 4.1, 4.13, 4.16, 4.3); } /* one arm tries once more, and lets out a toot */
     F.mood = s < 0.95 ? 'shock' : s < 1.15 ? 'stun' : s < 2.35 ? (bite > 0.5 ? 'grit' : 'angry') : s < 3.3 || (s > 3.42 && s < 3.9) ? 'shock' : 'blink'; F.up = s > 2.5 ? -0.7 : 0; F.brow = s > 2.4 ? 1 : 0;
   }
   // Two fists over the eyes, the jaw pulled down as far as it goes. Then one eye. Then, slowly, all of him.
@@ -136,7 +136,7 @@ export function makeActing(me) {
     P.jaw = -0.50 * w - 0.17 * low; P.rx = -0.05 * w + 0.05 * low; P.z = -0.5 * ease(p / 0.12);
     // Fear comes in bouts, the breath held between them; the fists follow a moment later. When he peeks, his own sponge on the floor answers with a wobble.
     const sec = p * 4.4, bouts = (x) => (beat(x, 0.5, 0.56, 0.86, 0.94) + beat(x, 1.2, 1.26, 1.62, 1.7) + 0.6 * beat(x, 2.5, 2.54, 2.66, 2.72)) * w * calm, bout = bouts(sec), late = bouts(sec - 0.04), u = sec - 2.2;
-    P.rz = 0.024 * sin(t * 63) * bout; P.jaw += 0.012 * sin(t * 63 + 1) * bout; P.valve = 0.5 * late * abs(sin(t * 31)); if (u > 0) P.stretch = 0.26 * sin(u * 22) * exp(-u * 4.2); P.ry = 0.16 * peek * (1 - low);
+    P.rz = 0.024 * sin(t * 63) * bout; P.jaw += 0.012 * sin(t * 63 + 1) * bout; P.valve = 0.5 * late * abs(sin(t * 31)); if (u > 0) P.stretch = 0.26 * sin(u * 22) * exp(-u * 4.2); P.ry = 0.16 * peek * (1 - low); { const u = beat(sec, 3.98, 4.04, 4.08, 4.26); P.jaw += 0.07 * u; P.valve += 0.5 * u; } /* the last drop */
     for (const i of [0, 1]) { const s = i ? 0 : peek * (1 - low); hand(i, 0.58 + 0.60 * s, 5.02 - 0.6 * s + 0.05 * sin(t * 63 - 1.2) * late, 2.42 - 0.1 * s, w); elbow(i, 1.6, -0.7, 0.2, w); wrist(i, -0.55, 0, 0, w); if (low > 0) { hand(i, 2.0, 1.75, 1.25, low); elbow(i, 1.2, 0.4, -0.4, low); } }
     F.mood = p < 0.07 ? 'shock' : p < 0.45 || (p > 0.60 && p < 0.625) || (p > 0.9 && p < 0.92) ? 'blink' : 'shock'; F.k = p > 0.7 ? 0.8 : 1; F.look = peek * (1 - low) * -0.5; F.up = -0.2 * w - 0.35 * low; F.brow = 1;
   }
@@ -152,11 +152,25 @@ export function makeActing(me) {
     hand(0, 2.3, 2.0, 1.0); elbow(0, 1.5, 0.3, 0); const w = go * (1 - back); hand(0, mix(0.2, 0.9, lift), mix(1.35, 1.7, lift), mix(2.55, 2.8, lift), w); elbow(0, 1.6, 0.4, -0.2, w); P.rx += 0.36 * bend; P.rz += 0.14 * bend; P.held = s > 2.92 && s < 3.8 ? 1 : 0; P.lift = lift; P.ry = -0.1 * look;
     F.mood = s < 0.3 ? 'haha' : l > 0.4 ? 'grit' : s < 1.8 ? 'chuckle' : s < 3.05 ? 'smug' : s < 3.6 ? 'haha' : 'smug'; F.up = -0.5 - 0.4 * look; F.look = -0.5 * look; F.brow = 0.5;
   }
+  // He greets with a hug, and the hero is only a little too far away for it. Arms as wide as they go, and squeeze. Wider, and SQUEEZE: that was too much, his own head pops up and the valve toots.
+  // He holds both fists before his mouth. It was the valve.
+  function waves(t, p, F, calm, extra) {
+    const s = p * 4, bare = !!(extra.bare || J.lock.userData.off || J.platen.userData.off), big = mix(1, calm, 0.5); if (bare) { P.lost = 1; P.gone = 99; P.level = 0.04; }
+    const crouch = beat(s, 0.02, 0.16, 0.2, 0.34), wide = beat(s, 0.24, 0.46, 0.84, 1.02) + 1.0 * beat(s, 1.22, 1.44, 1.7, 1.86), hug = beat(s, 0.86, 1.04, 1.16, 1.34) + beat(s, 1.72, 1.9, 2.22, 2.27), hard = ease((s - 1.86) / 0.36) * (s < 2.24 ? 1 : 0), u = s - 2.24, pop = beat(u, 0, 0.05, 0.22, 0.46), ringing = u > 0 ? exp(-5 * u) * sin(u * 30) : 0, shy = beat(s, 2.62, 2.84, 3.42, 3.7), more = ease((s - 1.1) / 0.2) * (1 - ease((s - 1.8) / 0.2));
+    P.jaw = 0.012 + 0.014 * sin(s * 2 * PI) + 0.1 * wide - 0.03 * hug + 0.62 * pop + 0.12 * ringing + shy * (0.05 * abs(sin((s - 2.8) * 14)) - 0.24); P.ext = 0.3 * hug + 0.25 * hard; P.y = 0; P.rx = -0.03 - 0.12 * wide + 0.15 * hug - 0.16 * pop + 0.1 * shy; P.rz = 0.1 * wide * (s < 1.1 ? 1 : -1) * big - 0.07 * shy; P.ry = 0.2 * shy; P.tip = -0.03 * wide + 0.03 * hug - 0.07 * pop; P.drop = 0.1 * crouch + 0.06 * hug + 0.08 * shy * abs(sin((s - 2.8) * 14)) * big; P.z = 0.18 * hug - 0.3 * pop; P.lever = 0.12 * hard;
+    for (const i of [0, 1]) {
+      hand(i, 2.72, 1.72 + 0.06 * sin(s * 2 * PI - 0.7) * calm, 0.35); P['puff' + i] = 0.5 + 0.5 * wide + 0.35 * hug + 0.25 * hard - 0.3 * shy; hand(i, 2.6, 1.35, 0.3, crouch); const wag = 0.35 * sin((s - 0.4) * 15 + i) * wide * big;
+      hand(i, 4.05 - 0.75 * more, 4.95 + 0.75 * more + wag, 0.55, wide); elbow(i, 0.4, -1, -0.4, wide); wrist(i, -0.3, 0, 0.3 * wag, wide); hand(i, i ? -0.15 : -0.35, 3.05 - 0.5 * i, 2.5 + 0.3 * i, hug); elbow(i, 1.7, 0.25, 0.5, hug); hand(i, 3.6, 3.7 + 0.9 * i, 0.9, pop); elbow(i, 0.8, -0.8, -0.3, pop); hand(i, 0.56, 4.78 + 0.05 * sin(s * 14 + i), 2.5, shy); elbow(i, 1.6, -0.6, 0.2, shy); wrist(i, -0.55, 0, 0, shy);
+    }
+    P.shake = 0.35 * hug + 0.9 * hard; P.steam = pop; P.valve = 0.5 * wide * abs(sin(s * 9)) + 0.6 * hard * abs(sin(s * 50)) + 1.5 * pop; P.stretch = bare ? (u > 0 ? 0.24 * sin(u * 22) * exp(-u * 4.2) : 0) : 0.35 * pop; P.lockShake = 6 * hard;
+    F.mood = s < 0.2 ? 'chuckle' : s < 1.88 ? 'haha' : s < 2.24 ? 'blink' : s < 2.7 ? 'shock' : s < 3.5 ? 'haha' : 'chuckle'; F.brow = 0.8; F.up = 0.9 * beat(s, 2.3, 2.4, 2.6, 2.75); F.look = -0.5 * shy; F.glow = 0.4 * hard;
+  }
   function flex(t, p, F) { const on = pulse(p, 0.2, 0.8); biceps(0, on); biceps(1, on); F.mood = 'smug'; }
 
   // One: the pose-down. Two: a biceps goes soft with a toot, and he pumps it up again. Nobody saw that.
   function fidget(t, F, calm) {
-    const a = now(t, 8, 3.1, 0.7), c = now(t, 8, 3.0, 4.5);
+    const a = now(t, 8, 3.1, 0.7), c = now(t, 8, 3.0, 4.5), sip = now(t, 8, 0.9, 7.75);
+    if (sip >= 0) { const s = sip * 0.9, u = beat(s, 0.05, 0.13, 0.16, 0.28) + 1.3 * beat(s, 0.42, 0.52, 0.56, 0.72); P.ext += 0.13 * u; P.rx += 0.03 * u; P.valve = 0.7 * u; F.mood = u > 0.4 ? 'grit' : 'smug'; } // two little presses in between: one has to stay in shape
     if (a >= 0) {
       const one = span(a, 0.04, 0.34, 0.08), two = span(a, 0.34, 0.62, 0.08), three = span(a, 0.62, 0.95, 0.08), throb = 0.18 * abs(sin(a * 40)); biceps(0, one); biceps(1, one); biceps(0, two); point(1, two); crab(three);
       P.puff0 += throb * one; P.puff1 += throb * one; P.ry = 0.42 * two - 0.1 * one; P.rz = -0.05 * two; P.rx = -0.07 * one + 0.12 * three; P.jaw += 0.05 * one - 0.03 * three; P.ext = 0.02 + 0.10 * three * abs(sin(a * 60)); P.shake = 0.3 * three; P.valve = 0.5 * three * abs(sin(a * 50)); F.look = -0.9 * two; F.mood = a < 0.34 ? 'smug' : a < 0.62 ? 'wink' : a < 0.93 ? 'grit' : 'smug';
@@ -282,6 +296,7 @@ export function makeActing(me) {
       if (P.k === 'panic' && (drip -= dt) < 0) { drip = 0.07; const sd = Math.random() < 0.5 ? -1 : 1; drops.add(at('head', sd * 1.2, 2.5, 1.2), sd * 3, 4, 1.5, 0.07, 1); }
       if (P.lost && !P.helps) { const s = P.gone; if (cue('burst', s > 0.45 && s < 9)) { fx?.emit('clink', { on: J.body, at: [0, LOCK[1] - TURN[1], 2], r: 0.8 }); fx?.emit('chips', { on: J.body, at: [0, LOCK[1] - TURN[1], 2], n: 8, colors: ['brass', 'red'], dir: [0, 0.3, 1] }); drops.splash(at('body', 0, 1.7, 1.9), 10, 4, 4, 0.08); }
         for (const h of [1.25, 1.57, 1.89]) if (cue('clack' + h, s > h && s < h + 0.2)) { fx?.emit('sparks', { on: J.body, at: [0, 2.2, 1.3], n: 8, speed: 3, dir: [0, 0.4, 1] }); G.rx.v += 1; G.valve.v += 6; } if (cue('drop', s > 2.98 && s < 9)) fx?.emit('puff', { on: J.ground, at: [-0.35, 0.05, 3.6], n: 6, r: 0.24, speed: 1.6 }); if (cue('land', s > 1.2 && s < 9)) fx?.emit('puff', { on: J.ground, at: [2.4, 0.05, 3.5], n: 4, r: 0.2 }); } else for (const c of ['burst', 'drop', 'land']) cues[c] = false;
+      if (cue('toot', S.phase === 'act' && S.extra?.act === 'waves' && S.p > 0.56 && S.p < 0.66)) { fx?.emit('puff', { on: J.valve, at: [0, 0.3, 0], kind: 'steam', n: 9, r: 0.3, speed: 2.6, dir: [0, 1, 0] }); G.valve.v += 8; G.rx.v -= 0.6; }
       if (cue('die', P.die > 0.3)) { fx?.emit('blast', { on: J.all, at: [0, 3.4, 0], r: 1.5, colors: ['red', 'yellow', 'blue', 'brass'] }); drops.splash(u.set(0, 3, 0.5), 30, 5, 7, 0.14); }
       drops.tick(dt); const b = floor(((S.time ?? 0) + 0.7) / 3.3); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face.blink?.(); }
       apply();

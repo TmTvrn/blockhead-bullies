@@ -7,7 +7,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { sin, cos, max, min, sqrt, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Bottom of the block when he stands; its height; shoulders in the block's frame; arm bones; hips; leg bones; ankle; tip of a blade.
@@ -18,8 +18,8 @@ export function makeModel() {
   const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'hip', parent: 'all', at: [0, MID, 0], turn: [0, -0.6, 0] }, { name: 'body', parent: 'all', at: [0, MID, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   body(b, nodes, parts, take); both.forEach((s, i) => { arm(b, nodes, parts, take, s, i); leg(b, nodes, parts, take, s, i); });
   const face = makeFace('bomb', { node: 'body', size: 1.98, y: 2.28, z: 1.2 }); parts.push(...face.parts);
-  melon(nodes, parts); for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
-  return { nodes, parts, face, marks: marks(nodes, parts), core: { node: 'body', at: [0, 2.28, 1.2], r: 1.05 }, mounts: [0, 1].map((i) => ({ node: 'blade' + i, at: [0, 0, 0], r: 0.45 })),
+  melon(nodes, parts); const scars = marks(nodes, parts); rub(parts);
+  return { nodes, parts, face, marks: scars, core: { node: 'body', at: [0, 2.28, 1.2], r: 1.05 }, mounts: [0, 1].map((i) => ({ node: 'blade' + i, at: [0, 0, 0], r: 0.45 })),
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.3, 0], r: 1.5, size: 0.4 } }] };
 }
 

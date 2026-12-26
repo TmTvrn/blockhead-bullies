@@ -53,16 +53,16 @@ export function makeRibbon() {
   }
 
   // o: out (length outside), q (of it lies unrolled), wind (turns more than loose), zf (where it meets the floor), air 0..1 (straight ahead instead), up (slope in the air),
-  //    wave [height, phase], pile 0..1 (falls in loops), fall (seconds it has had to topple), ring, free 0..1 (its end has left him), tight 0..1 (the roll),
-  //    raise 0..1 (his end stands up before his face), drop (that much lower), tip (so far out of level), shiver, wild 0..1 (the whole spring jumps loose), at: [x, y, z, r] of it then.
+  //    wave [height, phase], hump [height, where]: one bump under the band, pile 0..1 (falls in loops), fall (seconds it has had to topple), ring, free 0..1 (its end has left him), tight 0..1 (the roll),
+  //    raise 0..1 (his end stands up before his face), drop (that much lower), melt 0..1 (from there it falls into its loops), tip (so far out of level), shiver, wild 0..1 (the whole spring jumps loose), at: [x, y, z, r] of it then.
   //    `body`: his matrix, `slot`: the slot in his space.
   function lay(o, body, slot, yaw) {
-    p0.copy(slot).applyMatrix4(body); X.set(1, 0, 0).transformDirection(body); const out = min(LONG, o.out), end = Math.round(out / STEP), q = min(o.q, out), Y = max(p0.y, FLOOR), zf = o.zf, [amp, ph] = o.wave, pile = o.pile;
+    p0.copy(slot).applyMatrix4(body); X.set(1, 0, 0).transformDirection(body); const out = min(LONG, o.out), end = Math.round(out / STEP), q = min(o.q, out), Y = max(p0.y, FLOOR), zf = o.zf, [amp, ph] = o.wave, [bump, bz] = o.hump, pile = o.pile;
     // The way it would lie if it never curled: over the lip, down, and along the floor.
     let len = 0, k = 1; B[0] = 0; B[1] = Y; const need = q + STEP * 2; let lz = 0, ly = Y;
     for (let i = 1; len < need && i < 4000; i++) {
       const g = i * 0.02; let z, y; if (g <= 1) { const a = 1 - g; z = 3 * a * a * g * min(0.42, zf * 0.4) + 3 * a * g * g * zf * 0.52 + g * g * g * zf; y = a * a * a * Y + 3 * a * a * g * Y + 3 * a * g * g * FLOOR + g * g * g * FLOOR; } else { z = zf + (g - 1) * 2.4; y = FLOOR; }
-      if (amp > 0) { const en = soft((z - 0.7) / 1.4); y += amp * en * (0.5 - 0.5 * cos(z * 2.3 - ph)); } if (o.air > 0) { const s = (i * 0.045); z = mix(z, s, o.air); y = mix(y, Y + o.up * s - 0.012 * s * s, o.air); } y = max(y, FLOOR);
+      if (amp > 0) { const en = soft((z - 0.7) / 1.4); y += amp * en * (0.5 - 0.5 * cos(z * 2.3 - ph)); } if (bump > 0) y += bump * soft((z - 0.7) / 1.4) * Math.exp(-(((z - bz) / 0.85) ** 2)); if (o.air > 0) { const s = (i * 0.045); z = mix(z, s, o.air); y = mix(y, Y + o.up * s - 0.012 * s * s, o.air); } y = max(y, FLOOR);
       const dl = hypot(z - lz, y - ly); while (len + dl >= k * STEP && k * STEP <= need + STEP) { const f = (k * STEP - len) / dl; O[k * 2] = mix(lz, z, f); O[k * 2 + 1] = mix(ly, y, f); k++; } len += dl; lz = z; ly = y;
     } O[0] = 0; O[1] = Y;
     const i0 = min(end, max(1, Math.round(q / STEP)));
@@ -74,7 +74,7 @@ export function makeRibbon() {
       H[0] = FIRST; H[1] = FLOOR; heap(H, 0, ALL, LAST, o.fall, o.ring); H[ALL * 2 + 2] = H[ALL * 2]; H[ALL * 2 + 3] = H[ALL * 2 + 1];
       if (o.raise > 0.001) {
         const g0 = Math.round(NEAR / STEP), gz = H[g0 * 2], gy = H[g0 * 2 + 1], r1 = 0.62, front = slot.z + 0.19 + 0.03 + THICK / 2; a0.set(0, -0.9, front).applyMatrix4(body); a1v.set(0, 1.93 - o.drop, front).applyMatrix4(body);
-        const lean = atan2(a1v.z - a0.z, a1v.y - a0.y), th = PI / 2 + lean, F0 = max(0.1, gz - r1 * sin(th) - (a0.z + (r1 * (1 - cos(th)) + FLOOR - a0.y) * tan(lean))), e1 = F0 + r1 * th, UP = max(0.5, (a1v.y - FLOOR - r1 * (1 - cos(th))) / cos(lean)), e2 = e1 + UP, rest = NEAR - e2, k = o.raise, sure = soft(k * 6); let z = gz, y = gy, turn = 0;
+        u.set(0, 1.93, front).applyMatrix4(body); const lean = atan2(u.z - a0.z, u.y - a0.y), th = PI / 2 + lean, F0 = max(0.1, gz - r1 * sin(th) - (a0.z + (r1 * (1 - cos(th)) + FLOOR - a0.y) * tan(lean))), e1 = F0 + r1 * th, UP = max(0.5, (a1v.y - FLOOR - r1 * (1 - cos(th))) / cos(lean)), e2 = e1 + UP, rest = NEAR - e2, k = o.raise, sure = soft(k * 6) * (1 - o.melt); let z = gz, y = gy, turn = 0;
         for (let j = g0 - 1; j >= 0; j--) { const d = (g0 - j - 0.5) * STEP; if (d <= e2) turn = min(th, max(0, d - F0) / r1); else if (d > e2) turn += STEP / sqrt(0.05 + (max(0, rest - (d - e2)) * 0.34) / PI); const a = mix(PI + TH[j + 1], PI - turn, k); z += cos(a) * STEP; y += sin(a) * STEP; const f = soft((y - 0.5) / 0.8), wall = a0.z + (y - a0.y) * tan(lean); H[j * 2] = mix(H[j * 2], mix(z, max(z, wall), f), sure); H[j * 2 + 1] = max(FLOOR, mix(H[j * 2 + 1], y, sure)); }
       }
     }
@@ -87,7 +87,7 @@ export function makeRibbon() {
         at(O, d, pt); c.set(p0.x + fx * pt[0], pt[1], p0.z + fz * pt[0]); const k = soft(d / 0.9); wv.set(mix(X.x, sx, k), mix(X.y, 0, k), mix(X.z, sz2, k));
         if (o.free > 0) {
           at(H, d, ph2); u.set(0, ph2[1], ph2[0]); v.set(1, 0, 0);
-          if (o.raise > 0) { const g = o.raise * soft((ph2[1] - 0.4) / 1.6) * soft((NEAR - d) / 1.5), f = (ph2[1] - a0.y) / max(0.5, a1v.y - a0.y); u.x += g * (mix(a0.x, a1v.x, f) + o.shiver); v.lerp(t.copy(X).applyAxisAngle(a1v.clone().sub(a0).normalize().cross(X), -o.tip), g).normalize(); }
+          if (o.raise > 0) { const g = o.raise * (1 - o.melt) * soft((ph2[1] - 0.4) / 1.6) * soft((NEAR - d) / 1.5), f = (ph2[1] - a0.y) / max(0.5, a1v.y - a0.y); u.x += g * (mix(a0.x, a1v.x, f) + o.shiver); v.lerp(t.copy(X).applyAxisAngle(a1v.clone().sub(a0).normalize().cross(X), -o.tip), g).normalize(); }
           c.lerp(u, o.free); wv.lerp(v, o.free);
         }
       } else {

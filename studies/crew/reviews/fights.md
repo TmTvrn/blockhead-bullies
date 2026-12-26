@@ -1,102 +1,91 @@
 # The whole fight, 53 bullies
 
-`node studies/crew/fights.cjs <name>` plays it in one page with kit/fight.js and kit/burst.js: every mount is hit until its tool flies, he attacks with what is left, surrender, reset, he helps, reset, blows on the face until he bursts, reset, compared with the first picture. The strips are in `studies/crew/dist/fights-<name>.jpg` (not in git, the command makes them again).
+`node studies/crew/fights.cjs <name>` plays it in one page with kit/fight.js and kit/burst.js: every mount is hit until its tool flies, he looks tough, attacks with what is left, surrender, reset, he helps, reset, blows on the face until he bursts, reset. Then every mesh and joint must be as before, and the picture too. The strips go to `studies/crew/dist/fights-<name>.jpg` (not in git, the command makes them again).
 
-**45 work, 8 are broken.** No page errors, everybody surrenders after his last mount, everybody bursts from blows on the face, nothing is left standing after a burst, and every mesh is back on its joint after reset.
+**50 work, 3 are broken. 1 hard to reach by the rule for reach.**
 
 ## Broken
 
-"tried" means: run with this value through `TRY='...' node fights.cjs`, and the strip looks right. The files themselves are unchanged.
+| Bully | What happens | Fix |
+|---|---|---|
+| drum | mount 1 (body): his face flies off with "body"; mount 1 (body): "body" is 66 % of him | `tool: ['upperL', 'foreL', 'handL', 'stickL']` for the first mount, the same with R for the second (tried, looks right) |
+| marbler | mount 0 (body): his face flies off with "body"; mount 0 (body): "body" is 74 % of him | `tool: 'latch'`; his acting drops the tube itself (tried, looks right) |
+| thunderloop | mount 0 (hub): his face flies off with "hub" | `tool: 'cap'`; his acting rolls the hoop away itself (tried, looks right) |
 
-| Bully | What happens | Fix | |
-|---|---|---|---|
-| bubbler | wrong part: the red hood lid flies, brass ring and glass dome stay and go on blowing | `mounts[0].tool: 'nozzle'` | tried |
-| drum | both mounts sit on `body` without a tool: at the second one the whole body flies with his face (66 % of him) | `tool: ['upperL', 'foreL', 'handL', 'stickL']` for the first mount, the same with R for the second | tried |
-| gravitydrop | the hook flies and the tray stays hanging in the air without it, until his next clip | `tool: ['hookL', 'trayL', 'gemL']`, the same with R | tried |
-| lizard | second mount on `body`: hips, waist and chest fly off, head and tail hang in the air. His CARD only speaks of the pin | take the second mount out | tried |
-| marbler | mount on `body` without a tool: 74 % of him flies, face included | `tool: 'latch'`; his acting drops the tube itself | tried |
-| piledriver | second mount on `head`: his head flies off with the face. A fist also gets there only 33 % of the time, never while he stands | a joint of its own for the chain eye (shackle) and that as `tool`; set the mount lower, or let him kneel in recover | not tried, needs a new joint |
-| thunderloop | mount on `hub` without a tool: hub and face fly out of the hoop | `tool: 'cap'`; his acting rolls the hoop away itself | tried |
-| walker | the racks fly, but their lamps go on shining in the air where the barrels were; and a fist hardly ever reaches the racks (standing 0 %, in his clips 3 to 4 %, y 6.3 to 8.2) | put the lamps out while `rackL/rackR.userData.off` is set; bring the racks below y 5 in recover (kneel, or tip over after the salvo) | not tried |
+## Hard to reach
 
-## Mounts a fist hardly gets at
+The rule (PLAN.md): a fist from the front, the corners or the sides, y .8 to 5, gets at every mount at least 30 % of the time, or once for 1.5 s without a break after his main attack. Measured while he idles and in his first two clips.
 
-A fist from the front, the corners and the sides, y .8 to 5 (hero of 4 units, with a jump), stopped by the first thing it meets. "Standing" = while he idles, "all" = idle and his first two clips together.
+| Bully | Mount | Height y | In all % | Longest opening after the attack | What to do |
+|---|---|---|---|---|---|
+| boxer | 1, `wheel` | 2 to 7.9 | 23 | 1.25 s | let him hang low a little longer after the punches: his opening lacks a quarter of a second |
 
-| Bully | Mount | Height y | Standing % | All % |
-|---|---|---|---|---|
-| walker | 2, `rackR` | 6.4 to 8 | 0 | 3 |
-| walker | 1, `rackL` | 6.3 to 8.2 | 0 | 4 |
-| boxer | 1, `wheel` | 3.8 to 7.9 | 0 | 21 |
-| clawpod | 1, `nut` | 3.5 to 9.4 | 0 | 29 |
-| piledriver | 2, `head` | 4.8 to 6.8 | 0 | 33 |
-| tunnel | 2, `wheel` | 1 to 9.8 | 0 | 44 |
-| bomb | 1, `fuse0` | 5.2 to 7.4 | 100 | 50 |
-| dredger | 2, `hook` | 3.2 to 6.6 | 58 | 51 |
-
-Walker is the only one who cannot be beaten this way in practice. For the others the openings exist, but the player has to wait for them: boxer when he dips, clawpod when he squats, piledriver from the front only, tunnel when his wheel brings the clamp down.
+These pass only through the opening after the attack: clawpod (`nut`, 2.25 s), walker (`rackL`, 3.75 s), walker (`rackR`, 3.50 s). Do not shorten their recover.
 
 ## Everybody
 
-| Bully | Result | Reach per mount, standing / all % | Remark |
-|---|---|---|---|
-| beetle | works | 100 / 94, 100 / 99 | works, but one yoke carries both horns and falls at the second mount; his Disarmed drops horn by horn. Better `tool: 'hornL'` / `'hornR'` (tried, looks right) |
-| bomb | works | 100 / 50 | fuse in reach half of the time in his clips |
-| boxer | works | 0 / 21 | tool and burst fine. The nut is only in reach when he dips |
-| bridge | works | 100 / 100, 100 / 100 | `tough` already drops the second tool, see below |
-| bubbler | **broken** | 100 / 83, 100 / 99 | see above |
-| carousel | works | 100 / 100 | the whole roof comes down (53 % of him), as meant |
-| charger | works | 100 / 100, 100 / 100 |  |
-| cindertop | works | 100 / 100, 100 / 100, 100 / 100 |  |
-| clawpod | works | 0 / 29, 100 / 88 | collar in reach only when he squats |
-| cobra | works | 100 / 100, 100 / 100 |  |
-| croc | works | 100 / 100, 100 / 100 | pins are low (y .4 to 1.4) but in reach |
-| die | works | 100 / 95, 100 / 98, 100 / 85 | `tough` already drops the second tool, see below |
-| digger | works | 100 / 88 | mount is under the floor for part of his clips |
-| domino | works | 100 / 100 |  |
-| dredger | works | 100 / 100, 58 / 51 | the pail's stream stays after the pail is gone |
-| drum | **broken** | 100 / 99, 100 / 97 | see above |
-| foldfrost | works | 100 / 89 |  |
-| geyser | works | 100 / 100, 100 / 100, 100 / 100 |  |
-| gravitydrop | **broken** | 100 / 84, 100 / 94 | see above |
-| guzzler | works | 100 / 100, 100 / 100 |  |
-| hopper | works | 100 / 77, 100 / 76 | high jumps take the shins away, that is his move |
-| jugglers | works | 100 / 93 |  |
-| lizard | **broken** | 100 / 93, 100 / 98 | see above |
-| magma | works | 100 / 96, 100 / 96 | the missing head still fires |
-| magnet | works | 100 / 100 |  |
-| mantis | works | 100 / 100, 100 / 100 | `tough` already drops the second tool, see below |
-| marbler | **broken** | 100 / 100 | see above |
-| orbiter | works | 100 / 100 |  |
-| piledriver | **broken** | 100 / 100, 0 / 33 | see above |
-| pincers | works | 100 / 100, 100 / 100 |  |
-| potter | works | 100 / 100 |  |
-| pounder | works | 100 / 100, 100 / 95 | small rest of the idle swing after reset |
-| punchy | works | 100 / 93 | the whole boxing arm falls (48 %), as meant |
-| quakehammer | works | 100 / 92, 100 / 92 |  |
-| ribcage | works | 100 / 100, 100 / 100 |  |
-| roller | works | 100 / 97, 100 / 97 | `tough` already drops the second tool, see below |
-| saw | works | 100 / 100, 100 / 100 | sparks and swish stay where the lost blade was |
-| scissor | works | 100 / 100, 100 / 100 |  |
-| shellroll | works | 100 / 100, 100 / 99 | `tough` shows the pin already out although it is only loose |
-| siphon | works | 100 / 70 | was out of reach (3 %); lowered and given a bigger mount this round |
-| skate | works | 100 / 100, 100 / 100 | the arc still jumps to the missing coil |
-| slinger | works | 100 / 100, 100 / 100, 100 / 100 | goes on cranking without the key |
-| snapper | works | 100 / 100, 100 / 100 |  |
-| springsurge | works | 100 / 100 |  |
-| squeezer | works | 100 / 100, 100 / 91 | `tough` already drops the second tool, see below |
-| steamjaw | works | 100 / 100, 100 / 100 |  |
-| striker | works | 100 / 100 |  |
-| sweeper | works | 100 / 100, 100 / 100 |  |
-| swingball | works | 100 / 100 |  |
-| thunderloop | **broken** | 100 / 100 | see above |
-| tuba | works | 100 / 100 |  |
-| tunnel | works | 100 / 94, 0 / 44 | new tools this round: one clamp drops the rollers, the other every second petal. Picture differs after reset only because his wheel goes on turning |
-| walker | **broken** | 0 / 4, 0 / 3 | see above |
+"Tough" is what the first of two lost tools leads to: seconds of `disarmed` that may be played before it would drop the next tool, or `gasp` instead.
+
+| Bully | Result | Reach per mount, standing / in all % | Opening after the attack | Tough | Remark |
+|---|---|---|---|---|---|
+| beetle | works | 100 / 94, 100 / 99 | 2.2 s, 3.0 s | 1.50 s | one yoke carries both horns and falls at the second mount; better `tool: 'hornL'` / `'hornR'` (tried) |
+| bomb | works | 100 / 50 | 0.0 s | - |  |
+| boxer | works, **hard to reach** | 0 / 23 | 1.2 s | - |  |
+| bridge | works | 100 / 100, 100 / 100 | 2.8 s, 2.8 s | gasp |  |
+| bubbler | works | 100 / 82, 100 / 99 | 3.8 s, 5.5 s | 1.50 s | the red hood lid flies, ring and dome stay; better `mounts[0].tool: 'nozzle'` (tried) |
+| carousel | works | 100 / 100 | 5.5 s | - | the whole roof comes down, as meant |
+| charger | works | 100 / 100, 100 / 100 | 6.0 s, 6.0 s | 1.50 s |  |
+| cindertop | works | 100 / 100, 100 / 100, 100 / 100 | 6.5 s, 6.5 s, 6.5 s | 1.50 s, 1.50 s |  |
+| clawpod | works | 0 / 29, 100 / 88 | 2.2 s, 3.0 s | 1.50 s |  |
+| cobra | works | 100 / 100, 100 / 100 | 2.2 s, 2.2 s | gasp |  |
+| croc | works | 100 / 100, 100 / 100 | 4.5 s, 4.5 s | 1.50 s |  |
+| die | works | 100 / 95, 100 / 98, 100 / 85 | 2.2 s, 3.8 s, 1.2 s | gasp, 1.50 s |  |
+| digger | works | 100 / 88 | 3.2 s | - | mount is under the floor for part of his clips |
+| domino | works | 100 / 100 | 4.2 s | - |  |
+| dredger | works | 100 / 100, 58 / 41 | 2.2 s, 0.2 s | 1.50 s | if the hook is hit first, the pail would hang without it: `tool: ['hook', 'pail']` for the hook (not tried) |
+| drum | **broken** | 100 / 99, 100 / 97 | 2.2 s, 2.2 s | 1.50 s |  |
+| foldfrost | works | 100 / 89 | 2.0 s | - |  |
+| geyser | works | 100 / 100, 100 / 100, 100 / 100 | 2.8 s, 2.8 s, 2.8 s | 1.50 s, 1.50 s |  |
+| gravitydrop | works | 100 / 84, 100 / 94 | 3.5 s, 6.2 s | gasp | the tray hangs in the air without its hook until his next clip; `tool: ['hookL', 'trayL', 'gemL']`, the same with R (tried) |
+| guzzler | works | 100 / 100, 100 / 100 | 2.2 s, 2.2 s | 1.50 s |  |
+| hopper | works | 100 / 77, 100 / 76 | 3.0 s, 3.0 s | 1.50 s |  |
+| jugglers | works | 100 / 93 | 4.2 s | - |  |
+| lizard | works | 100 / 93, 100 / 98 | 7.8 s, 7.8 s | 1.50 s | second mount on `body` throws hips, waist and chest, the head hangs in the air; take that mount out (tried) |
+| magma | works | 100 / 96, 100 / 96 | 3.8 s, 3.8 s | 0.60 s |  |
+| magnet | works | 100 / 100 | 2.2 s | - |  |
+| mantis | works | 100 / 100, 100 / 100 | 6.2 s, 6.2 s | 0.57 s |  |
+| marbler | **broken** | 100 / 100 | 9.5 s | - |  |
+| orbiter | works | 100 / 100 | 3.2 s | - |  |
+| piledriver | works | 100 / 100, 100 / 68 | 3.8 s, 2.8 s | 1.50 s |  |
+| pincers | works | 100 / 100, 100 / 100 | 4.5 s, 4.5 s | gasp |  |
+| potter | works | 100 / 100 | 4.5 s | - |  |
+| pounder | works | 100 / 100, 100 / 99 | 6.0 s, 6.0 s | gasp |  |
+| punchy | works | 100 / 93 | 2.8 s | - | the whole boxing arm falls, as meant |
+| quakehammer | works | 100 / 92, 100 / 92 | 7.5 s, 7.5 s | 1.50 s |  |
+| ribcage | works | 100 / 100, 100 / 100 | 2.8 s, 2.8 s | gasp |  |
+| roller | works | 100 / 97, 100 / 97 | 8.8 s, 8.8 s | gasp |  |
+| saw | works | 100 / 100, 100 / 100 | 1.5 s, 1.5 s | 1.50 s |  |
+| scissor | works | 100 / 100, 100 / 100 | 7.0 s, 7.0 s | 1.50 s |  |
+| shellroll | works | 100 / 100, 100 / 99 | 4.0 s, 4.0 s | 0.63 s |  |
+| siphon | works | 100 / 71 | 1.5 s | - |  |
+| skate | works | 100 / 100, 100 / 100 | 5.5 s, 5.5 s | 1.50 s |  |
+| slinger | works | 100 / 100, 100 / 100, 100 / 100 | 3.0 s, 3.0 s, 3.0 s | 1.50 s, 1.50 s |  |
+| snapper | works | 100 / 100, 100 / 100 | 4.8 s, 4.8 s | 1.50 s |  |
+| springsurge | works | 100 / 100 | 5.0 s | - |  |
+| squeezer | works | 100 / 100, 100 / 91 | 3.2 s, 1.2 s | 1.13 s |  |
+| steamjaw | works | 100 / 100, 100 / 100 | 6.5 s, 6.5 s | 1.50 s |  |
+| striker | works | 100 / 100 | 4.5 s | - |  |
+| sweeper | works | 100 / 100, 100 / 100 | 5.5 s, 5.5 s | gasp |  |
+| swingball | works | 100 / 100 | 3.0 s | - |  |
+| thunderloop | **broken** | 100 / 100 | 7.5 s | - |  |
+| tuba | works | 100 / 100 | 3.8 s | - |  |
+| tunnel | works | 100 / 94, 0 / 44 | 5.2 s, 4.8 s | 1.50 s |  |
+| walker | works | 0 / 17, 0 / 15 | 3.8 s, 3.5 s | 1.50 s | kneels after the salvo: racks can be hit there, and only there |
 
 ## For whoever builds the fight
 
-- `tough` is meant to play `disarmed`, but in its 1.4 s the second tool already falls in die, bridge, roller, mantis and squeezer (its sponge). Play only the first beat, or give them an act `tough`.
-- The acting does not know which tool is gone. burst.js now sets `joint.userData.off = true` from `toolOff` to `reset`: ask it before a jet, spark or lamp starts from that joint (cobra does). Open in saw, magma, dredger, skate, slinger, walker.
+- Measure `fallTimes(rig, acting, m.mounts, seconds of his act 'disarmed')` once per kind of bully and give it to makeFight as `falls`. The event `tough` then says what to play and how long: `{ time, play, until }`.
+- After `toolOff` nothing comes out of the lost tool any more: burst.js silences `me.fx` and `me.live` there until `reset`. What an acting draws itself it leaves out by asking `joint.userData.off`.
+- Walker's recover lasts 4.65 s (`SPENT` in his acting.js). His racks can only be hit there.
 - Show the helper only after `burst.reset()`, otherwise his tools are still missing.
-- A bully whose wheel, chain or lava keeps moving does not come back to the same picture. That is not a fault.
+- Lava, wheels and chains go on moving, so some never come back to the very same picture. The tool allows for that: it compares with eight pictures from before the fight.

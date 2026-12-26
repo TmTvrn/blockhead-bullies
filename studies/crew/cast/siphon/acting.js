@@ -18,10 +18,10 @@ export const REEL = {
   'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
 };
 const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
-function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
+function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // rings out after a blow, u in seconds
 const G = 23, FLIGHT = 0.5, AIM = 5.9; // slime: pull of the earth, seconds in the air, where it lands
-const REST = 0.73; // how high the slime stands in the glass when he has had his usual
+const REST = 0.8; // how high the slime stands in the glass when he has had his usual
 const FOOT = [-1.45, 0.3], BOOT = [0.62, -0.05], NECK = [0.02, 4.1, 0], STEP = 1.9, BEAT = 0.98; // how he stands; units and seconds of one step
 export const pace = STEP / BEAT;
 

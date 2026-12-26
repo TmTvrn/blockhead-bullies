@@ -11,7 +11,7 @@ import { weld } from '../../kit/weld.js';
 const { exp, floor, round, hypot, atan2, acos, sqrt } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Champ', line: 'A washed-up champion on a spring who still boxes for a crowd that went home.', weapon: 'Winds himself down with his own handwheel, then lets go into a one-two', tool: 'Dodge: the whip-round makes him punch himself and bow. Hit the big nut and the handwheel spins off; his coil goes slack', helps: 'Spars with the little ones: holds up his gloves as pads, and falls over on purpose', size: [1.7, 3.5, 11] };
 const act = (what, time, o) => [['act', time, { ...o, extra: { act: what } }]];
-const MISS = 3.1, KO = 1.56; // seconds: the whole of the missed blow, and when he is on his nose
+const MISS = 3.4, KO = 1.56, RISES = 2.9; // seconds: the whole of the missed blow, when he is on his nose, and when he gets up: that long his wheel can be hit
 export const REEL = {
   'One-two!': [['notice', 0.55], ['wind', 1.9], ['strike', 0.95], ['recover', MISS, { mode: 'miss' }]],
   'Rope-a-dope': [['notice', 0.42], ['wind', 1.7, { mode: 'rope' }], ['strike', 0.75, { mode: 'rope' }], ['recover', 1.1]],
@@ -25,7 +25,7 @@ function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag;
   s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 // The bend that carries the top of a coil `x` lengths to the side: (1 - cos b) / b = x.
 const bendFor = (x) => { const s = Math.sign(x), a = min(0.7, abs(x)); let b = 2 * a; for (let i = 0; i < 4; i++) b = a * b * b / max(1e-6, 1 - cos(b)) || 0; return s * min(1.9, b); };
@@ -114,7 +114,7 @@ export function makeActing(me) {
   // He missed. The blow keeps going, the coil winds up behind it, thinks about it, and gives it back to him.
   function whip(t, p, F, calm) {
     // p from here on is the clock of the blow; while he lies on his nose it nearly stands still.
-    const sec = p * MISS, down = sec - KO; p = sec < 1.75 ? sec / 2.5 : sec < 2.6 ? mix(0.7, 0.86, (sec - 1.75) / 0.85) : mix(0.86, 1, (sec - 2.6) / (MISS - 2.6)); const flat = ease((down - 0.12) / 0.2), lies = ease(down / 0.1) * (1 - ease((sec - 2.6) / 0.12)), twitch = (beat(sec, 1.98, 2.02, 2.1, 2.16) + 0.7 * beat(sec, 2.3, 2.34, 2.4, 2.46)) * sin(sec * 60);
+    const sec = p * MISS, down = sec - KO; p = sec < 1.75 ? sec / 2.5 : sec < RISES ? mix(0.7, 0.86, (sec - 1.75) / (RISES - 1.75)) : mix(0.86, 1, (sec - RISES) / (MISS - RISES)); const flat = ease((down - 0.12) / 0.2), lies = ease(down / 0.1) * (1 - ease((sec - RISES) / 0.12)), twitch = (beat(sec, 1.98, 2.02, 2.1, 2.16) + 0.7 * beat(sec, 2.3, 2.34, 2.4, 2.46) + 0.6 * beat(sec, 2.6, 2.64, 2.7, 2.76)) * sin(sec * 60);
     const round1 = 1 - (1 - clamp01(p / 0.27)) ** 2.2, back = clamp01((p - 0.35) / 0.115) ** 2, hit = max(0, p - 0.465), spun = 0.8 + round1 * 6.5, r = exp(-hit * 9), rise = ease((p - 0.88) / 0.12), fly = beat(p, 0, 0.05, 0.42, 0.47);
     P.sway = 0; P.slack = 0.5; P.tw = p < 0.465 ? mix(spun, -0.25, back) : -0.25 + 0.9 * r * sin(hit * 46) * calm; P.H = REST + 0.55 * (1 - ease(p / 0.12)) - 0.42 * (spun / 7.3) * (1 - back) - 0.12 * ease((p - 0.27) / 0.06) * (1 - back);
     const swirl = 0.62 * (1 - ease(p / 0.24)) + 0.22; lean(P.tw * (1 - back) - 0.2, (0.85 * swirl) * (1 - ease((p - 0.4) / 0.05)));
@@ -276,6 +276,7 @@ export function makeActing(me) {
     me.coil.set((u, o) => { const a = u * turns * TAU + u * tw, c = clamp01((u * turns - 0.7) / (turns - 1.4)), h = r + c * (line.H - 2 * r) + ring * sin(c * TAU) * line.H * 0.4, k = h / line.H; along(k, mid); turnAt(k, q); v.set(cos(a) * R, 0, sin(a) * R).applyQuaternion(q); o.copy(mid).add(v); });
     // The cable from the eye to the winch: straight when taut, a slack loop when not.
     const loop = max(0, P.slack * 0.34 - 0.25 * max(0, G.H.x)), buzz = P.slack < 0.02 ? 0.02 * wob * sin(t * 140) : 0; me.cable.set((u, o) => { const s = sin(PI * u) * loop, k = u * 1.04 - 0.02; along(k, o); o.x += s * cos(u * 7 + 1) + buzz * sin(PI * u); o.z += s * sin(u * 7 + 1); }); me.cable.mesh.visible = !boom;
+    for (const i of [0, 1]) { J['upper' + N[i]].position.set(sides[i] * SHOULDER[0], SHOULDER[1], SHOULDER[2]); J['fist' + N[i]].position.set(0, FORE, 0); } // burst() starts from here: without this each picture flies on from the last one
     limb(0); limb(1);
     // The face plate sits on four screws that can rattle; cracks open the seam of the belt.
     J.plate.position.set(PLATE[0], PLATE[1], PLATE[2] + max(0, G.plate.x) + P.plate); J.plate.rotation.set(-0.5 * G.plate.x + P.plate * 0.8, 0, P.plate * 1.5); J.hips.position.y = -0.03 * P.crack; J.hips.rotation.z = 0.025 * P.crack;

@@ -18,7 +18,7 @@ export const CARD = {
 export const WIND = 3.4, SWEEP = 2.3, SERVE = [1.7, 1.3], GONE = 8.0;
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
-  'Round it goes!': [['notice', 0.6], ['wind', WIND], ['strike', SWEEP], ['recover', 2.4]], 'Serve': [['wind', SERVE[0], { mode: 'serve' }], ['strike', SERVE[1], { mode: 'serve' }], ['recover', 2, { mode: 'serve' }]],
+  'Round it goes!': [['notice', 0.6], ['wind', WIND], ['strike', SWEEP], ['recover', 3.3]], 'Serve': [['wind', SERVE[0], { mode: 'serve' }], ['strike', SERVE[1], { mode: 'serve' }], ['recover', 2, { mode: 'serve' }]],
   'Walk': [['idle', 3, { move: 1 }]], 'Fidget': [['idle', 8.6, { calm: true }]], 'Laugh': [['laugh', 2]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.5]], 'Fume': [['fume', 1]], 'Punched': [['ouch', 0.45, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]],
   'Disarmed': act('disarmed', GONE), 'Surrender': act('surrender', 4), 'Helps': [...act('helps', 5), ...act('helps', 5)], 'Knocked out': [['die', 2.6]],
 };
@@ -94,6 +94,8 @@ export function makeActing(me) {
     // Served. He bows, eyes shut. Then the pail comes round before his nose: empty. One drop is left.
     const bow = serve ? 0 : beat(p, 0.03, 0.12, 0.17, 0.26), proud = serve ? 0 : beat(p, 0, 0.04, 0.24, 0.32), look = beat(p, 0.26, 0.42, 0.72, 0.92), shake = beat(p, 0.46, 0.49, 0.56, 0.60); P.sx = 0.25 * ring(p, 2.2, 5); P.y += 0.12 * proud - 0.42 * bow; P.rx += 0.30 * bow - 0.08 * proud; P.z -= 0.35 * bow; P.L -= 0.5 * proud; P.luff += 0.1 * proud; P.y2 = 0.45 * bow; P.p2 = 0.5 * bow;
     P.slew = SIDE - 0.62 * look; P.L -= 0.35 * look; P.luff += 0.12 * look; P.ry = 0.34 * look; P.tip = 1.6 * beat(p, 0.44, 0.52, 0.62, 0.74) + 0.18 * shake * sin(p * 190); P.level = keys(p, [[0, 0.22], [0.44, 0.2], [0.48, 0.05], [0.72, 0.06], [1, LEVEL]]); P.rx += 0.08 * look; P.y -= 0.1 * look;
+    // He goes right down to it, knees apart, and hangs his face over the empty pail: a bully half as high as before, who sees nothing but the bottom of it.
+    if (!serve) { const deep = beat(p, 0.28, 0.4, 0.78, 0.94); P.y -= 0.62 * deep; P.rx += 0.34 * deep; P.bend = 1.0 * deep; P.slew -= 0.2 * deep; P.L -= 0.25 * deep; P.x0 = -0.4 * step(0, p, 0.27, 0.07, 0.3) * (1 - step(0, p, 0.88, 0.05, 0.3)); P.x1 = 0.4 * step(1, p, 0.31, 0.07, 0.3) * (1 - step(1, p, 0.93, 0.05, 0.3)); P.ry += 0.12 * deep; P.rz += 0.05 * sin(p * 60) * deep * calm; }
     if (p > 0.60 && p < 0.74) { const u = (p - 0.60) / 0.13; L.blob = u < 1 ? 0.36 : 0; L.at = [0, -3.4 - 3.3 * min(1, u) ** 2, 0.7]; L.long = 1.4; } L.splat = 0.3 * beat(p, 0.72, 0.75, 0.86, 0.98); L.spot = [0, 0, 0.7];
     F.mood = p < 0.27 ? (serve ? 'dazed' : bow > 0.4 ? 'blink' : 'smug') : p < 0.42 ? 'idle' : p < 0.72 ? 'shock' : p < 0.9 ? 'dazed' : 'idle'; F.up = -0.3 * look; F.look = 0.7 * look; F.brow = 0.9 * look + 0.25;
   }
@@ -255,7 +257,7 @@ export function makeActing(me) {
       // The tip of the jib drags the pail behind it. When the rope gets shorter the swing gets faster, as it must.
       top.copy(piv); acc.set(0, 0, 0); if (seen) { v.copy(top).sub(was).divideScalar(dt); if (seen > 1) acc.copy(v).sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 130); vel.copy(v); } seen = min(2, seen + 1); was.copy(top);
       const l = max(0.4, P.long ?? ROPE) + 1.9, dl = (l - swing.L) / dt; swing.L = l; const quiet = P.loose && !L.pail ? (P.fix ? 0.25 : 1) : 0;
-      for (let left = dt; left > 1e-6; left -= 1 / 120) { const h = min(left, 1 / 120); for (const [n, s] of [['x', acc.x], ['z', acc.z]]) { const V0 = 'v' + n; swing[V0] += (-(G0 / l) * swing[n] - 0.75 * swing[V0] - 2 * max(-6, min(6, dl)) / l * swing[V0] - (0.55 * quiet * s) / l) * h; swing[n] += swing[V0] * h; if (abs(swing[n]) > 0.5) { swing[n] = max(-0.5, min(0.5, swing[n])); swing[V0] *= 0.5; } } if (!quiet) { swing.vx *= 0.96; swing.vz *= 0.96; swing.x *= 0.96; swing.z *= 0.96; } }
+      for (let left = dt; left > 1e-6; left -= 1 / 120) { const h = min(left, 1 / 120); for (const [n, s] of [['x', acc.x], ['z', acc.z]]) { const V0 = 'v' + n; swing[V0] += (-(G0 / l) * swing[n] - 0.75 * swing[V0] - 2 * max(-6, min(6, dl)) / l * swing[V0] - (0.55 * quiet * s) / l) * h; swing[n] += swing[V0] * h; if (abs(swing[n]) > 0.5) { swing[n] = max(-0.5, min(0.5, swing[n])); swing[V0] *= 0.5; } } if (!Number.isFinite(swing.x + swing.z + swing.vx + swing.vz)) swing.x = swing.z = swing.vx = swing.vz = 0; if (!quiet) { swing.vx *= 0.96; swing.vz *= 0.96; swing.x *= 0.96; swing.z *= 0.96; } }
       v.copy(root.position).divideScalar(root.scale.x || 1); const go = hypot(v.x - rootWas.x, v.z - rootWas.z) / dt; speed = go > 0.4 && go < 12 ? mix(speed ?? go, go, 0.35) : null; rootWas.copy(v);
       if ((S.flash ?? 0) > 0.7 && (prev.flash ?? 0) < 0.5) { const a = S.extra?.from ?? 0; G.rx.v += 1.6 * cos(a); G.rz.v -= 1.6 * sin(a); G.jib.v += 1.8; swing.vx += 2.4 * sin(a); swing.vz += 2.4 * cos(a); G.y.v -= 2; }
       // The pail pulls at him wherever it swings.

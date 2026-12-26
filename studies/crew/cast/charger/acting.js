@@ -9,7 +9,7 @@ import { makeFrame } from './frame.js';
 import { run, spring } from './loose.js';
 import { ANKLE, FOOT, PLATES, REST, SEAT, STUMP } from './model.js';
 const { exp, floor } = Math, H = PI / 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, FIVE = [0, 1, 2, 3, 4];
-export const CARD = { name: 'Charger', line: 'The noblest knight on the board: two hops ahead, one aside, always, and then he has to show his better side.', weapon: 'Stamps you flat with one round steel foot: two hops ahead, then a great leap aside, hanging in the air under his crest.', tool: 'While he poses, two brass lugs shine on the collar of his foot. Hit both, and he jumps out of his boot.', helps: 'Leads the little ones round the slime: only his squares are safe, and he waits on each one.', size: [1.6, 3.4, 17] };
+export const CARD = { name: 'Charger', line: 'The noblest knight on the board: two hops ahead, one aside, always, and then he has to show his better side.', weapon: 'Stamps you flat with one round steel foot: two hops ahead, then a great leap aside, hanging in the air under his crest.', tool: 'While he poses, two brass lugs shine on the collar of his foot. Hit both, and he jumps out of his boot.', helps: 'Leads the little ones round the slime: only his squares are safe, and he waits on each one.', size: [1.6, 3.4, 26] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Two ahead, one aside': [['notice', 0.8], ['wind', 1.3], ['strike', 2.9], ['recover', 6]], 'Parade': act('parade', 3.2),
@@ -53,11 +53,12 @@ export function makeActing(me) {
   }
 
   function wind(t, p, F) {
-    const up = beat(p, 0, 0.2, 0.36, 0.55), load = ease((p - 0.42) / 0.3), hang = ease((p - 0.78) / 0.05); P.L += 0.5 * up - 0.7 * load; P.bx += -0.22 * up + 0.16 * load; P.px += -0.1 * up + 0.1 * load; crest((i, c) => mix(c, -1.0 - 0.1 * i, load)); if (p > 0.05 && p < 0.55) ripple((p - 0.05) / 0.4, 0.45); P.shake = 0.5 * hang; F.mood = p < 0.42 ? 'smug' : hang > 0.5 ? 'manic' : 'grit'; F.brow = -0.8 * load; F.glow = 0.4 * load;
+    // One hop on the spot, like a horse that stamps. Then he draws himself back and down against the way he will go: a column that leans is a column that is about to jump.
+    const h = hop(p / 0.42, 0.75), up = beat(p, 0, 0.1, 0.2, 0.4) + 0 * h, load = ease((p - 0.4) / 0.28), hang = ease((p - 0.78) / 0.05), pull = load * (0.8 + 0.2 * ease((p - 0.6) / 0.4)); P.L += 0.3 * up - 0.85 * load; P.bx += -0.22 * up + 0.42 * pull; P.px += -0.06 * up - 0.36 * pull; P.pz += -0.34 * pull + 0.02 * sin(t * 60) * hang * P.calm; P.bz += 0.2 * pull; crest((i, c) => mix(c, -1.0 - 0.1 * i, load)); if (p > 0.05 && p < 0.55) ripple((p - 0.05) / 0.4, 0.45); P.shake = 0.5 * hang; F.mood = p < 0.42 ? 'smug' : hang > 0.5 ? 'manic' : 'grit'; F.brow = -0.8 * load; F.glow = 0.4 * load;
   }
   function strike(t, p, F) {
     // Ahead. Ahead. And then the great one, aside: he stops at the top, spreads his crest, and lets you look at him. Then he remembers.
-    const a = hop(p / 0.27, 0.9), b = p > 0.27 ? hop((p - 0.27) / 0.27, 0.9) : 0; if (p < 0.08) { P.L -= 0.7 * (1 - ease(p / 0.05)); crest((i, c) => mix(-1.0 - 0.1 * i, c, ease(p / 0.05))); } P.gz = GO * (a + b); F.mood = 'manic'; F.brow = -1; F.glow = 0.4;
+    const a = hop(p / 0.27, 0.9), b = p > 0.27 ? hop((p - 0.27) / 0.27, 0.9) : 0; if (p < 0.08) { const w = 1 - ease(p / 0.06); P.px -= 0.36 * w; P.pz -= 0.34 * w; P.bx += 0.42 * w; P.bz += 0.2 * w; P.L -= 0.85 * (1 - ease(p / 0.05)); crest((i, c) => mix(-1.0 - 0.1 * i, c, ease(p / 0.05))); } P.gz = GO * (a + b); F.mood = 'manic'; F.brow = -1; F.glow = 0.4;
     if (p > LEAP[0]) {
       const [r1, top, go, land] = UPTO, rise = clamp01((p - r1) / (top - r1)), fall = clamp01((p - go) / (land - go)), hang = span(p, 0.7, go, 0.025), side = ease((p - r1) / (0.76 - r1)), after = max(0, p - land), sq = beat(p, LEAP[0], 0.6, 0.62, r1 + 0.01), hit = p > land ? exp(-after * 38) : 0;
       P.air = rise > 0 && fall < 1 ? 1 : 0; P.hop = 4.2 * (1 - (1 - rise) ** 2) * (1 - fall ** 2) + 0.12 * sin((p - top) * 70) * hang; P.gx = GO * side; P.fy = H * side; P.by = -1.0 * side; P.L += -0.7 * sq + 0.9 * beat(p, r1 - 0.01, r1 + 0.02, r1 + 0.03, 0.72) - 0.55 * hang + 1.15 * beat(p, go - 0.01, land - 0.008, land, land + 0.012) - 0.75 * hit; fan(hang); P.fp = 0.1 * hang * sin((p - top) * 45); P.pz += 0.1 * hang * sin((p - top) * 32); P.bx += -0.14 * hang + 0.12 * hit; if (fall > 0 && fall < 1) crest((i, c) => c + 0.35); if (hit) crest((i, c) => c + 0.6 * hit);
@@ -119,7 +120,7 @@ export function makeActing(me) {
     if (side >= 0) { // The left side? The right side. Yes, the right side.
       const a = span(side, 0.06, 0.4, 0.07), b = span(side, 0.5, 0.94, 0.07); P.by = -0.75 * a + 0.75 * b; P.bx -= 0.12 * (a + b); P.L += 0.3 * b; P.bz = 0.07 * (a - b); if (side > 0.58 && side < 0.86) ripple((side - 0.58) / 0.28, 0.45); F.mood = a > 0.5 ? (side > 0.3 ? 'sniff' : 'smug') : side > 0.8 ? 'wink' : 'smug'; F.look = 0.6 * a - 0.6 * b;
     } else if (odd >= 0) { // The last plate does not lie right. He throws his head; now it does, and another one stands up.
-      const bad = ease((odd - 0.05) / 0.05) * (1 - ease((odd - 0.42) / 0.02)), other = ease((odd - 0.45) / 0.03) * (1 - ease((odd - 0.8) / 0.03)), throw1 = beat(odd, 0.3, 0.36, 0.38, 0.46), nudge = beat(odd, 0.7, 0.76, 0.78, 0.84), eye = span(odd, 0.12, 0.3, 0.04), eye2 = span(odd, 0.52, 0.68, 0.04); P.c4 += 0.65 * bad; P.c0 += 0.75 * other; P.bx += 0.2 * throw1 - 0.22 * nudge; P.L -= 0.25 * (throw1 + nudge); F.up = 0.95 * (eye + eye2); F.look = -0.3 * eye + 0.3 * eye2; F.mood = eye > 0.4 ? 'sniff' : throw1 > 0.4 ? 'grit' : eye2 > 0.4 ? 'shock' : nudge > 0.4 ? 'grit' : odd > 0.84 ? 'smug' : 'idle'; }
+      const bad = ease((odd - 0.05) / 0.05) * (1 - ease((odd - 0.42) / 0.02)), other = ease((odd - 0.45) / 0.03) * (1 - ease((odd - 0.8) / 0.03)), throw1 = beat(odd, 0.3, 0.36, 0.38, 0.46), nudge = beat(odd, 0.7, 0.76, 0.78, 0.84), eye = span(odd, 0.12, 0.3, 0.04), eye2 = span(odd, 0.52, 0.68, 0.04); P.c4 += 0.65 * bad - 0.85 * abs(sin(odd * 95)) * (beat(odd, 0.11, 0.125, 0.15, 0.17) + beat(odd, 0.2, 0.215, 0.24, 0.26)) * bad; P.c0 += 0.3 * abs(sin(odd * 95)) * (beat(odd, 0.11, 0.125, 0.15, 0.17) + beat(odd, 0.2, 0.215, 0.24, 0.26)); /* it rattles at him, and the front one chatters along */ P.c0 += 0.75 * other; P.bx += 0.2 * throw1 - 0.22 * nudge; P.L -= 0.25 * (throw1 + nudge); F.up = 0.95 * (eye + eye2); F.look = -0.3 * eye + 0.3 * eye2; F.mood = eye > 0.4 ? 'sniff' : throw1 > 0.4 ? 'grit' : eye2 > 0.4 ? 'shock' : nudge > 0.4 ? 'grit' : odd > 0.84 ? 'smug' : 'idle'; }
   }
 
   // ---- numbers into joints
@@ -156,6 +157,7 @@ export function makeActing(me) {
   }
   const events = () => frame.moments((k, a, over) => {
     const dust = (x, z, n = 6, r = 0.26) => emit('puff', null, { x, y: 0.05, z, n, r, speed: 1.8 }), stamp = (x, z, r = 1.9, cracks = false) => { emit('slam', null, { x, y: 0, z, r, cracks, star: cracks }); dust(x + 1.5, z); dust(x - 1.5, z); }, land = (p0, p1) => p0 + (p1 - p0) * ON;
+    if (k === 'wind' && over(0.42 * ON)) stamp(0, 0, 1.5);
     if (k === 'strike') { if (over(land(0, 0.27))) stamp(0, GO); if (over(land(0.27, 0.54))) stamp(0, GO * 2); if (over(UPTO[3])) stamp(GO, GO * 2, 2.5, true); if (over(0.75)) emit('clink', 'body', { at: [0, 4.2, 0.6], dir: [0, 0.4, 1], r: 0.7 }); }
     if (k === 'recover') { if (over(land(0.6, 0.72))) dust(0, GO * 2); if (over(land(0.725, 0.845))) dust(0, GO); if (over(land(0.85, 0.97))) dust(0, 0); if (over(0.222) || over(0.362)) emit('clink', 'body', { at: [0, 1.7, 1.9], dir: [0, 0, 1], r: 0.45 }); if (over(0.275)) emit('puff', 'body', { at: [0, 0.8, 1.6], dir: [0, 1, 0.5], n: 5, r: 0.2, speed: 2.4 }); }
     if (a === 'parade') for (let i = 0; i < 4; i++) if (over(0.06 + 0.2 * (i + ON))) stamp(0, 0, 1.8);

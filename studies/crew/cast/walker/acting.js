@@ -63,10 +63,12 @@ export function makeActing(me) {
   // ---- he sits down hard, and up come his two front boots, soles out, a wall as wide as his face. Then they part, just a gap. Nobody is hitting him.
   const seat = (rx) => { const e = euler(rx, 0, 0); return 0.01 - lowest(hull('hips'), e, v); };
   function surrender(t, p, S) {
-    const s = p * 4, calm = S.reduce ? 0.35 : 1; quiet(); const sit = way(s, [[0, 0], [0.42, 1, 'in'], [3.0, 1], [3.75, 0.42]]), up = way(s, [[0.18, 0], [0.62, 1], [2.95, 1], [3.55, 0]]), part = way(s, [[1.55, 0], [1.85, 1], [2.3, 1], [2.45, 0], [2.85, 0], [3.2, 1]]), dip = pulse(s, 0.42, 0.06, 0.25), quake = up * (1 - part * 0.8) * calm * 0.035 * sin(t * 61), RX = 0.12, low = seat(RX), end = ease((s - 3.55) / 0.4);
+    const s = p * 4, calm = S.reduce ? 0.35 : 1; quiet(); const sit = way(s, [[0, 0], [0.42, 1, 'in'], [3.0, 1], [3.75, 0.42]]), up = way(s, [[0.18, 0], [0.62, 1], [2.95, 1], [3.55, 0]]), part = way(s, [[1.55, 0], [1.85, 1], [2.3, 1], [2.45, 0], [2.85, 0], [3.2, 1]]), dip = pulse(s, 0.42, 0.06, 0.25), quake = up * (1 - part * 0.8) * calm * 0.035 * sin(t * 61), RX = 0.12, low = seat(RX),
+      // Behind his soles he pants, his knees knock, and at .95 s he makes himself smaller still.
+      heave = up * calm * sin(s * 6.4), knock = up * (1 - part) * calm * 0.11 * max(0, sin(s * 11.5)), duck = up * way(s, [[0.85, 0], [1.05, 1], [1.45, 1], [1.7, 0]]), end = ease((s - 3.55) / 0.4);
     lit.fill(0); barrel.fill(-0.2); slides();
-    stand({ loose: true, y: (low - HIPS) * sit + 0.12 * dip, z: -0.5 * sit, rx: RX * sit, nx: 0.2 * up * (1 - 0.3 * part) + 0.05 * end, nz: 0.05 * part * up, ny: quake * 0.4, up: -0.02 * dip,
-      boots: (i, d, f) => (f > 0 ? { x: d * ((1.22 - STAND.x) * up + 0.62 * part * up) + quake, z: (5.35 - STAND.z) * up + (s > 1 ? 1.5 * sit * (1 - up) : 0), y: 1.8 * up, pitch: -1.5 * up, yaw: (-toes(d, f) + d * 0.5 * part) * up } : { x: d * 1.45 * sit, z: 2.6 * sit, yaw: d * -1.7 * sit, y: 1.2 * pulse(s, 0.05, 0.18, 0.2) }) });
+    stand({ loose: true, y: (low - HIPS) * sit + 0.12 * dip, z: -0.5 * sit, rx: RX * sit, nx: 0.2 * up * (1 - 0.3 * part) + 0.05 * end + 0.05 * heave + 0.1 * duck, nz: 0.05 * part * up, ny: quake * 0.4, up: -0.02 * dip - 0.05 * duck + 0.035 * heave,
+      boots: (i, d, f) => (f > 0 ? { x: d * ((1.22 - STAND.x) * up + 0.62 * part * up + knock) + quake, z: (5.35 - STAND.z) * up + (s > 1 ? 1.5 * sit * (1 - up) : 0), y: (1.8 + 0.05 * heave + 0.12 * duck) * up, pitch: (-1.5 + 0.05 * heave) * up, yaw: (-toes(d, f) + d * 0.5 * part) * up } : { x: d * 1.45 * sit, z: 2.6 * sit, yaw: d * -1.7 * sit, y: 1.2 * pulse(s, 0.05, 0.18, 0.2) }) });
     lying(0); lying(1); lamps();
     if (s < 0.4) look('shock', 0, 0, { brow: 1 }); else if (s < 1.6) look('stun'); else if (s < 2.4) look('shock', way(s, [[1.7, 0], [1.9, 0.7], [2.1, -0.7], [2.3, 0]]), 0, { brow: 1, k: 0.7 }); else if (s < 2.95) look('stun'); else look('shock', 0, 0.2, { brow: 1, k: 0.9 });
   }
@@ -85,7 +87,8 @@ export function makeActing(me) {
 
   // ---- spent. His own recover, slowed down at its lowest point (p .16 to .235 of the old one), and from there lower still.
   const track = [[0, 0], [0.3, 0.158, 'lin'], [3.2, 0.235, 'lin'], [SPENT, 1, 'lin']], zero = new T.Matrix4().makeScale(0, 0, 0);
-  // A rack that is gone has no lamps.
+  // A rack that is gone has no lamps, and when he bursts all four go out.
+  for (const m of me.lamps.meshes) m.userData.stays = true;
   function dark() { for (let i = 0; i < 4; i++) if (J['rack' + N[i % 2]].userData.off) { me.lamps.power.setX(i, 0); for (const m of me.lamps.meshes) m.setMatrixAt(i, zero); } }
   function tired(rig) {
     const old = original(rig), H = old.handles; let sank = 9;
@@ -94,8 +97,8 @@ export function makeActing(me) {
         if (s.phase !== 'recover') { sank = 9; return old.pose(s); } const u = (s.p ?? 0) * SPENT, q0 = way(u, track); old.pose({ ...s, p: q0 }); sank = u;
         const low = ease((u - 0.04) / (DOWN_AT - 0.04)) * (1 - ease((u - 3.2) / 1.2)), t = s.time ?? 0, breath = sin(t * 5.2) * low * (s.reduce ? 0.4 : 1); if (u > 4.55) return;
         let wide = 0; for (const { i, d, f } of LEGS) { const out = ease(u / DOWN_AT) * (1 - ease((q0 - 0.36 - 0.115 * i) / 0.11)), b = H['boot' + i]; b.position.x += d * 0.7 * out; b.position.z += f * 0.7 * out; wide = max(wide, out); }
-        H.hips.position.y -= max(2.05 * low, 0.95 * wide) - 0.07 * breath;
-        solve(J, H.hips, LEGS.map(({ i }) => H['boot' + i]), true); J.head.quaternion.multiply(q1.setFromAxisAngle(X, (0.07 + 0.02 * breath) * low)); J.rackL.rotation.x += 0.3 * low; J.rackR.rotation.x += 0.3 * low; me.lamps.place(J);
+        H.hips.position.y -= max(2.05 * low, 0.95 * wide) - 0.13 * breath;
+        solve(J, H.hips, LEGS.map(({ i }) => H['boot' + i]), true); J.head.quaternion.multiply(q1.setFromAxisAngle(X, (0.07 + 0.05 * breath) * low)); J.rackL.rotation.x += 0.3 * low; J.rackR.rotation.x += 0.3 * low; me.lamps.place(J);
         if (u > 0.7 && low > 0.4) { me.face.express(u < 2.3 || (u > 2.7 && u < 2.85) ? 'dazed' : 'sleepy'); me.face.look?.(0, -0.5 * low); }
       },
       tick(dt, camera) { old.tick(dt, camera); if (sank < 9 && sank >= DOWN_AT && bump) { bump = false; emit('puff', { x: 0, y: 0.05, z: 0, n: 14, r: 0.5, speed: 3 }); } if (sank < DOWN_AT) bump = true; } };
@@ -104,5 +107,5 @@ export function makeActing(me) {
   const EVENTS = { disarmed: [[0.01, () => { emit('sparks', { x: 2.0, y: 7.7, z: 0.4, n: 24, speed: 5 }); emit('clink', { x: 2.2, y: 7.7, z: 1.6, r: 1.1, dir: [0, 0, 1] }); }], [0.62, () => emit('puff', { x: 2.7, y: 0.05, z: 2.6, n: 5, r: 0.3 })], [FALL, () => land(1, 1.6)], [1.14, () => emit('puff', { x: -2.8, y: 0.05, z: 2.6, n: 5, r: 0.3 })], ...[[2.17, 0], [2.67, 2]].map(([c, i]) => [c, () => me.fx?.emit('sparks', { on: J['barrel' + i], x: 0, y: 0, z: 0.8, n: 6, speed: 2 })]), [SHOT, () => { me.fx?.emit('puff', { on: J.barrel0, x: 0, y: 0, z: MOUTH + 0.3, dir: [0, 0.2, 1], kind: 'steam', n: 10, r: 0.4, speed: 3 }); me.fx?.emit('sparks', { on: J.barrel0, x: 0, y: 0, z: MOUTH, dir: [0, 0.1, 1], n: 16, speed: 6 }); }], [DOWN, () => land(0, 1.6)]], surrender: [[0.42, () => emit('puff', { x: 0, y: 0.05, z: 0.6, n: 12, r: 0.45, speed: 2.6 })]] }, LAST = { disarmed: T_OFF, surrender: 4, helps: 4 };
   const acts = { disarmed, surrender, helps, leave: quiet, tick(dt, on, S) { const now = (S.p ?? 0) * LAST[on]; if (on !== what || now < last) last = -1; what = on; for (const [at, f] of EVENTS[on] ?? []) if (now >= at && last < at) f(); last = now; } };
   const all = extend(me, tired, acts, { loose: ['rackL', 'rackR'], after: () => me.lamps.place(J) });
-  return { ...all, pose(s) { all.pose(s); dark(); }, tick(dt, camera) { all.tick(dt, camera); dark(); } };
+  return { ...all, pose(s = {}) { all.pose(s.p > 1 ? { ...s, p: 1 } : s); dark(); }, tick(dt, camera) { all.tick(dt, camera); dark(); } };
 }

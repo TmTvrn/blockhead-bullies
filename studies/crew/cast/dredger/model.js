@@ -87,6 +87,6 @@ export function makeModel() {
   const water = own('all', new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshPhysicalMaterial({ color: '#9fd4ff', roughness: 0.08, clearcoat: 1 }), 30), 'water'); water.frustumCulled = false; const garden = { stems, heads, water }; for (const m of [stems, heads, water]) m.visible = false;
   const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['juice', 'slime runs', 'blob', 'splat', 'stream', 'rope to the tip', 'rope to the hook', 'water'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, winch, line, juice, runs, ribbon, garden, marks: scars, mounts: [{ node: 'pail', at: [0, 0, 0], r: 0.6 }, { node: 'hook', at: [0, -0.25, 0], r: 0.45 }], core: { node: 'body', at: [0, 0, F], r: 1.4 },
+  return { nodes, parts, face, winch, line, juice, runs, ribbon, garden, marks: scars, mounts: [{ node: 'pail', at: [0, 0, 0], r: 0.6 }, { node: 'hook', tool: ['hook', 'pail'], at: [0, -0.25, 0], r: 0.45 }], core: { node: 'body', at: [0, 0, F], r: 1.4 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.9, 0.2], r: 2.3, size: 0.45 } }] };
 }

@@ -13,14 +13,14 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, hypot, max, min, sign, abs } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const SIDE = [['L', 1], ['R', -1]], LEGS = [['FL', 1, 1], ['FR', -1, 1], ['BL', 1, -1], ['BR', -1, -1]];
-export const BODY = [0, 2.7, -0.6], AXLE = [0, 3.1, 2.2], PIN = [2.72, 4.12, 2.2], LUG = [4.22, 4.78, 2.2], CYL = [3.42, 3.0, 2.2], HEAD = [0, 2.92, 1.7], FAN = [1.3, 3.42, -1.45];
+export const BODY = [0, 2.7, -0.6], AXLE = [0, 3.1, 2.2], PIN = [2.72, 4.12, 2.2], LUG = [4.22, 4.78, 2.2], CYL = [3.42, 3.0, 2.2], HEAD = [0, 2.84, 1.7], FAN = [1.3, 3.42, -1.45];
 export const HIP = [2.62, 1.6, [0.75, -2.0]], L1 = 1.4, L2 = 1.5, ANKLE = 0.95, STANCE = [3.85, [1.2, -2.35]];
 export const CASE = { at: [1.35, 4.55, 0.5], axis: (s) => V(1, -0.3 * s, 0).normalize() }; // + angle opens
 // The door: the arm turns about a pin at DOOR.at and holds the case at DOOR.grip (rest place in his space); at the front the case stands upright, turned by 90 degrees about x.
 export const DOOR = { at: [2.95, 3.3, 1.2], grip: [2.6, 3.3, -1.8] };
 // The armour is flat plates: roof, shoulder, side; behind, the same three slope down to the tail. Every row: z, then x/y from the middle outwards.
 const ROOF = [[0.5, [0.035, 4.74], [1.62, 4.6], [2.86, 3.62], [2.9, 2.2]], [-2.15, [0.035, 4.66], [1.62, 4.52], [2.86, 3.54], [2.9, 2.2]], [-3.5, [0.035, 3.05], [1.2, 2.947], [1.944, 2.359], [1.949, 2.2]]];
-const ARCH = [[0.56, [1.62, 4.6], [2.86, 3.62], [2.9, 2.2]], [1.6, [1.46, 4.5], [2.58, 3.614], [2.62, 2.2]]];
+const ARCH = [[0.56, [1.62, 4.6], [2.86, 3.62], [2.9, 2.2]], [1.6, [1.7, 4.72], [2.64, 3.68], [2.67, 2.2]]];
 
 // A polygon looking along n: turned the right way round by itself.
 function face(b, pts, n, edges, o = {}) {
@@ -79,16 +79,16 @@ export function makeModel() {
   const plan = (rows, g) => [...rows.map(([z, w]) => [w + g, z]), ...[...rows].reverse().map(([z, w]) => [-w - g, z])], ring = (y, rows, g) => plan(rows, g).map(([x, z]) => [x, y, z]);
   const low = [[0.55, 2.4], [-2.3, 2.4], [-3.1, 1.6]], keel = [[0.4, 1.7], [-1.9, 1.7], [-2.6, 0.95]], lift = (l, a, c) => l.flatMap(([x, z]) => [[x, a, z], [x, c, z]]);
   b.block([...ring(1.9, low, 0), ...ring(1.0, keel, 0)], { bevel: 0.05, band: 0.09 });
-  for (const s of [1, -1]) b.block([[1.5, 1.05, 0.35], [2.0, 1.05, 0.35], [2.5, 1.7, 0.35], [1.5, 1.7, 0.35], [1.5, 1.2, 1.4], [1.9, 1.2, 1.4], [2.35, 1.7, 1.4], [1.5, 1.7, 1.4]].map(([x, y, z]) => [x * s, y, z]), { bevel: 0.05, band: 0.09 });
+  for (const s of [1, -1]) b.block([[1.68, 1.05, 0.35], [2.08, 1.05, 0.35], [2.5, 1.7, 0.35], [1.68, 1.7, 0.35], [1.68, 1.2, 1.4], [2.02, 1.2, 1.4], [2.38, 1.7, 1.4], [1.68, 1.7, 1.4]].map(([x, y, z]) => [x * s, y, z]), { bevel: 0.05, band: 0.09 });
   add('body', 'red', 'belly');
   for (const s of [1, -1]) { const f = (l) => l.map(([x, z]) => [x * s, z]);
     b.block(lift(f([[2.2, 1.0], [3.02, 1.0], [3.02, -2.2], [2.2, -2.2]]), 1.5, 2.14), { bevel: 0.06, band: 0.08 });
-    b.block(lift(f([[1.53, 1.0], [1.53, 1.66], [2.62, 1.66], [3.02, 1.24], [3.02, 1.02]]), 1.5, 2.14), { bevel: 0.06, band: 0.08 });
+    b.block(lift(f([[1.7, 1.0], [1.7, 1.66], [2.62, 1.66], [3.02, 1.24], [3.02, 1.02]]), 1.5, 2.14), { bevel: 0.06, band: 0.08 });
     b.block(lift(f([[2.2, -2.22], [3.02, -2.22], [2.1, -3.62], [1.32, -3.62], [1.32, -2.6]]), 1.5, 2.14), { bevel: 0.06, band: 0.08 }); }
   add('body', 'blue', 'chassis');
   const both = (r) => [...r.slice(1).reverse().map(([x, y]) => V(-x, y, r[0])), ...r.slice(1).map(([x, y]) => V(x, y, r[0]))];
   shell(b, ARCH.map(both), 0.22, (p) => V(p.x, p.y - 1.9, 0), { bevel: 0.05, band: 0.07 }); add('body', 'red', 'front arch');
-  b.plate([[-2.42, 1.75], [-2.4, 3.5], [-1.4, 4.33], [1.4, 4.33], [2.4, 3.5], [2.42, 1.75], [1.47, 1.75], [1.47, 4.27], [-1.47, 4.27], [-1.47, 1.75]], 1.34, 1.52, { bevel: 0.02, band: 0.03 }); add('body', 'black', 'bulkhead');
+  b.plate([[-2.42, 1.75], [-2.4, 3.5], [-1.62, 4.49], [1.62, 4.49], [2.4, 3.5], [2.42, 1.75], [1.68, 1.75], [1.68, 4.43], [-1.68, 4.43], [-1.68, 1.75]], 1.34, 1.52, { bevel: 0.02, band: 0.03 }); add('body', 'black', 'bulkhead');
   // Under the wing cases: a clean steel deck with screws, two posts, two brass fans that could not lift a hat.
   const deck = [[0.45, 2.5], [-2.1, 2.5], [-3.1, 1.6]]; b.block([...ring(1.95, deck, 0), ...ring(2.62, deck, -0.1)], { bevel: 0.05 }); add('body', 'steel', 'deck');
   for (const [x, z] of [[2.2, 0.1], [-2.2, 0.1]]) put(rivet, 'body', { at: [x, 2.62, z], out: [0, 1, 0], r: 0.12, n: 6, gap: false });
@@ -107,7 +107,7 @@ export function makeModel() {
     const p1 = panel(0, 0, [0.14, 0.86, 0.2, 0.86]), p2 = panel(0, 2, [0.12, 0.88, 0.14, 0.72]); add(C, 'red', 'wing case');
     for (const [p, l, r] of [[p1, [[0.22, 0.32], [0.78, 0.32], [0.22, 0.74], [0.78, 0.74]], 0.1], [p2, [[0.2, 0.43], [0.8, 0.43]], 0.1]]) for (const [a, c] of l) put(rivet, C, { ...p(a, c), r: 0.11, n: 6, gap: false, kind: 'red' });
     // ---- the wall beside the head: carries hood and yoke, and hides the face when he pulls it in
-    b.plate([[-1.4, 1.98], [-2.7, 1.98], [-3.0, 2.28], [-3.0, 4.26], [-2.84, 4.42], [-1.4, 4.42]], -0.12, 0.12, { at: side(1.76 * s), bevel: 0.045 }); add('body', 'red', 'wall');
+    b.plate([[-1.4, 1.98], [-2.7, 1.98], [-3.0, 2.28], [-3.0, 4.26], [-2.84, 4.42], [-1.4, 4.42]], -0.12, 0.12, { at: side(1.97 * s), bevel: 0.045 }); add('body', 'red', 'wall');
     // The door arm, drawn as it stands when the door is shut: out round the horn's root and in again behind the case. Two blue lugs and a brass pin on the arch.
     { const [ax, ay, az] = DOOR.at, bar = (l, y0, y1) => b.block(l.flatMap(([x, z]) => [[(ax + x) * s, ay + y0, az + z], [(ax + x) * s, ay + y1, az + z]]), { bevel: 0.05, band: 0.07 });
       bar([[-0.05, -0.2], [0.2, -0.24], [1.34, 0.3], [0.94, 0.62], [-0.05, 0.2]], -0.17, 0.17); bar([[0.94, 0.28], [1.34, 0.28], [1.34, 1.98], [0.94, 1.82]], -0.17, 0.17); bar([[1.34, 1.94], [0.94, 1.78], [-0.4, 2.78], [-0.4, 3.2], [-0.16, 3.2]], -0.17, 0.17);
@@ -124,19 +124,19 @@ export function makeModel() {
   for (const s of [1, -1]) for (const z of [-0.2, -0.95]) put(rivet, 'body', { at: [3.02 * s, 1.82, z], out: [s, 0, 0], r: 0.13, n: 6, gap: false });
   // ---- the head: a square block with the plate, sliding on a black neck
   const oct = (x, y, c, m = HEAD[1]) => [[-x + c, -y], [x - c, -y], [x, -y + c], [x, y - c], [x - c, y], [-x + c, y], [-x, y - c], [-x, -y + c]].map(([a, d]) => [a, d + m]);
-  b.plate(oct(1.33, 1.33, 0.34), 1.78, 3.26, { bevel: 0.06, band: 0.1 }); b.block([[-0.72, 1.29], [0.72, 1.29], [-0.95, 1.67], [0.95, 1.67]].flatMap(([x, y]) => [[x, y + 0.06, 2.05], [x, y, 3.1]]), { bevel: 0.045 }); add('head', 'red', 'head');
-  b.plate(oct(1.16, 1.16, 0.3), 0.75, 1.82, { bevel: 0.03 }); for (const z of [1.4]) b.plate(oct(1.24, 1.24, 0.32), z - 0.07, z + 0.07, { bevel: 0.03 }); b.box(0, 1.46, 3.1, 1.0, 0.16, 0.1, { bevel: 0.03 }); add('head', 'black', 'neck');
-  const Z = 3.46, f = 1.25; b.plate(oct(f, f, 0.32), 3.24, Z, { bevel: 0.065, band: 0.1 }); add('head', 'yellow', 'face plate');
-  [[-0.97, 0.97], [0.97, 0.97], [-0.97, -0.92], [0.97, -0.92]].forEach(([x, y], i) => put(screw, 'head', { at: [x, y + HEAD[1], Z], r: 0.1, spin: 0.5 + i * 1.3, n: 9 }));
-  const f0 = local('head', [0, HEAD[1] + 0.04, Z]), look = makeFace('walker', { node: 'head', size: 2.38, x: f0[0], y: f0[1], z: f0[2] }); parts.push(...look.parts);
-  for (const s of [1, -1]) for (const y of [2.27, 3.57]) put(rivet, 'head', { at: [1.33 * s, y, 3.02], out: [s, 0, 0], r: 0.08, n: 6, gap: false });
+  b.plate(oct(1.56, 1.56, 0.4), 1.78, 3.26, { bevel: 0.06, band: 0.1 }); add('head', 'red', 'head');
+  b.plate(oct(1.3, 1.3, 0.34), 0.75, 1.82, { bevel: 0.03 }); for (const z of [1.4]) b.plate(oct(1.4, 1.4, 0.36), z - 0.07, z + 0.07, { bevel: 0.03 }); add('head', 'black', 'neck');
+  const Z = 3.46, f = 1.5; b.plate(oct(f, f, 0.38), 3.24, Z, { bevel: 0.065, band: 0.1 }); add('head', 'yellow', 'face plate');
+  [[-1.18, 1.18], [1.18, 1.18], [-1.18, -1.14], [1.18, -1.14]].forEach(([x, y], i) => put(screw, 'head', { at: [x, y + HEAD[1], Z], r: 0.12, spin: 0.5 + i * 1.3, n: 9 }));
+  const f0 = local('head', [0, HEAD[1] + 0.04, Z]), look = makeFace('walker', { node: 'head', size: 2.86, x: f0[0], y: f0[1], z: f0[2] }); parts.push(...look.parts);
+  for (const s of [1, -1]) for (const y of [2.1, 3.58]) put(rivet, 'head', { at: [1.56 * s, y, 3.02], out: [s, 0, 0], r: 0.08, n: 6, gap: false });
 
   // ---- the hood: flat plates round the axle with solid cheeks, a steel lip, and the knot every wrestler wears
   const HR = 2.15, round = (q, r, x) => V(x, AXLE[1] + cos(q) * r, AXLE[2] + sin(q) * r), Q0 = -0.72, Q1 = 0.72, qs = [0, 0.25, 0.5, 0.75, 1].map((k) => Q0 + (Q1 - Q0) * k);
-  shell(b, qs.map((q) => [[-1.6, 0.2], [-1.12, 0], [1.12, 0], [1.6, 0.2]].map(([x, d]) => round(q, HR - d, x))), 0.15, (p) => V(p.x * 0.4, p.y - AXLE[1], p.z - AXLE[2]), { bevel: 0.05, band: 0.07 });
-  for (const s of [1, -1]) { const p = (q, r) => [-(AXLE[2] + sin(q) * r), AXLE[1] + cos(q) * r]; b.plate([...[-0.7, -0.35, 0, 0.35, 0.7].map((q) => p(q, 1.86)), p(0.95, 0.9), p(1.6, 0.4), p(2.6, 0.4), p(3.7, 0.4), p(4.8, 0.4), p(-1.32, 1.35), p(-1.0, 1.62)], -0.07, 0.07, { at: side(1.505 * s), bevel: 0.03 }); }
+  shell(b, qs.map((q) => [[-1.83, 0.2], [-1.35, 0], [1.35, 0], [1.83, 0.2]].map(([x, d]) => round(q, HR - d, x))), 0.15, (p) => V(p.x * 0.4, p.y - AXLE[1], p.z - AXLE[2]), { bevel: 0.05, band: 0.07 });
+  for (const s of [1, -1]) { const p = (q, r) => [-(AXLE[2] + sin(q) * r), AXLE[1] + cos(q) * r]; b.plate([...[-0.7, -0.35, 0, 0.35, 0.7].map((q) => p(q, 1.86)), p(0.95, 0.9), p(1.6, 0.4), p(2.6, 0.4), p(3.7, 0.4), p(4.8, 0.4), p(-1.32, 1.35), p(-1.0, 1.62)], -0.07, 0.07, { at: side(1.735 * s), bevel: 0.03 }); }
   add('hood', 'red', 'hood');
-  b.block([[-1.5, 2.06], [1.5, 2.06], [-1.5, 1.84], [1.5, 1.84]].flatMap(([x, r]) => [round(Q1 - 0.01, r, x), round(Q1 + 0.055, r, x)]), { bevel: 0.025 }); add('hood', 'steel', 'lip');
+  b.block([[-1.73, 2.06], [1.73, 2.06], [-1.73, 1.84], [1.73, 1.84]].flatMap(([x, r]) => [round(Q1 - 0.01, r, x), round(Q1 + 0.055, r, x)]), { bevel: 0.025 }); add('hood', 'steel', 'lip');
   { const M = new T.Matrix4().makeTranslation(0, AXLE[1] + HR - 0.03, AXLE[2] - 0.35).multiply(at(0, 0, 0, -0.16, 0, 0));
     b.block([[0.24, 0.2, -0.5], [0.24, 0.2, 0.2], [0.3, 0.42, 0.62], [0.26, 0.72, 0.66], [0.3, 0.74, -0.3], [0.32, 0.5, -0.72]].flatMap(([x, y, z]) => [[x, y, z], [-x, y, z]]), { at: M, bevel: 0.05 }); add('hood', 'blue', 'topknot');
     b.turned([[0.44, -0.08], [0.54, 0], [0.56, 0.05, 1], [0.56, 0.2, 1], [0.5, 0.26, 1], [0.2, 0.26]], 8, { at: M.clone().multiply(at(0, 0, 0, 0, PI / 8, 0)) }); add('hood', 'brass', 'knot ring'); }
@@ -146,8 +146,8 @@ export function makeModel() {
   for (const [n, s] of SIDE) {
     const O = hubAt(0, ay, az, s); b.turned([[0.3, 1.88], [0.62, 1.9, 1], [0.66, 1.94, 1], [0.66, 2.32], [0.6, 2.38], [0.42, 2.4]], 8, { at: O }); add('yoke', 'black', 'hub');
     // Two cheeks stand on the block, one before and one behind the root of the horn.
-    for (const z of [az - 0.62, az + 0.62]) b.plate([[2.0, 3.3], [3.1, 3.3], [3.16, 4.1], ...Array.from({ length: 4 }, (_, i) => { const q = (i / 3) * PI; return [PIN[0] + cos(q) * 0.44, PIN[1] + sin(q) * 0.44]; }), [2.28, 4.0], [2.0, 3.75]].map(([x, y]) => [x * s, y]), z - 0.11, z + 0.11, { bevel: 0.045, band: 0.06 });
-    b.block([[1.98, 2.62], [2.9, 2.62], [3.1, 2.86], [3.14, 3.42], [1.98, 3.42]].flatMap(([x, y]) => [[x * s, y, az - 0.5], [x * s, y, az + 0.5]]), { bevel: 0.06, band: 0.08 });
+    for (const z of [az - 0.62, az + 0.62]) b.plate([[2.14, 3.3], [3.1, 3.3], [3.16, 4.1], ...Array.from({ length: 4 }, (_, i) => { const q = (i / 3) * PI; return [PIN[0] + cos(q) * 0.44, PIN[1] + sin(q) * 0.44]; }), [2.32, 4.0], [2.14, 3.75]].map(([x, y]) => [x * s, y]), z - 0.11, z + 0.11, { bevel: 0.045, band: 0.06 });
+    b.block([[2.13, 2.62], [2.9, 2.62], [3.1, 2.86], [3.14, 3.42], [2.13, 3.42]].flatMap(([x, y]) => [[x * s, y, az - 0.5], [x * s, y, az + 0.5]]), { bevel: 0.06, band: 0.08 });
     for (const z of [-0.27, 0.27]) b.plate([[2.9, 2.68], [3.35, 2.72], ...Array.from({ length: 4 }, (_, i) => { const q = -PI / 2 + (i / 3) * PI; return [CYL[0] + cos(q) * 0.25, CYL[1] + sin(q) * 0.25]; }), [2.9, 3.36]].map(([x, y]) => [x * s, y]), az + z - 0.06, az + z + 0.06, { bevel: 0.02 });
     add('yoke', 'red', 'yoke');
     put(pin, 'yoke', { from: [PIN[0] * s, PIN[1], az - 0.73], to: [PIN[0] * s, PIN[1], az + 0.73], r: 0.17, caps: 0.3, kind: 'brass', n: 8 }); put(pin, 'yoke', { from: [CYL[0] * s, CYL[1], az - 0.33], to: [CYL[0] * s, CYL[1], az + 0.33], r: 0.08, caps: 0.13, n: 6, bare: true });
@@ -216,6 +216,6 @@ export function makeModel() {
   // The marks have found his corners; along the long edges the paint may stay on.
   for (const p of parts) if (!p.mesh && ['red', 'blue', 'yellow'].includes(p.kind)) { const E = p.geometry.attributes.edge; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * (p.kind === 'red' ? 0.74 : 0.8)); }
   return { nodes, parts, face: look, deck: local('yoke', SEAT.toArray()), tip: { L: W.tipL, R: W.tipR },
-    mounts: SIDE.map(([, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.6 })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.25 },
+    mounts: SIDE.map(([n, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.6, tool: 'horn' + n })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.5 },
     marks: placed, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.1, 1.2], r: 1.9, size: 0.42, n: 5 } }] };
 }

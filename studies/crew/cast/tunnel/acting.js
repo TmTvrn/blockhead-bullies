@@ -45,7 +45,7 @@ export function makeActing(me) {
 
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', yaw = 0, reduce = false, extra = NONE }) {
     P = fresh(); extra = extra ?? NONE; const F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, calm = reduce ? 0.35 : 1; let how = null, join = 0, rate = 0.35;
-    P.out += 0.07 * sin(t * 1.5) * calm; P.nod = 0.012 * sin(t * 1.5 - 0.6) * calm; P.roll = 0.008 * sin(t * 1.1) * calm; petals((i) => 0.05 + 0.04 * sin(t * 1.5 - i));
+    P.out += 0.07 * sin(t * 1.5) * calm; P.nod = 0.012 * sin(t * 1.5 - 0.6) * calm; P.roll = 0.008 * sin(t * 1.1) * calm; petals((i) => 0.07 + 0.065 * sin(t * 1.9 - i));
     if (m > 0) { // Heavy on his belts: every step of the chain is a small thud, and the wheel nods.
       rate = 1.3 * m; P.nod += m * (0.02 + 0.022 * sin(t * 6.2)); P.roll += 0.014 * m * sin(t * 3.1) * calm; P.jump = 0.03 * m * abs(sin(t * 6.2)); P.out += 0.1 * m * sin(t * 6.2 - 1); }
     const f = feel(t, k, p, { extra, reduce, yaw, mode }, 11);
@@ -103,14 +103,18 @@ export function makeActing(me) {
     const [A, B] = CLAMP, h1 = p >= A ? exp(-(p - A) * 40) : 0, h2 = p >= B ? exp(-(p - B) * 40) : 0, tough = ease((p - 0.37) / 0.05) * (1 - ease((p - B) / 0.02)), shy = ease((p - 0.78) / 0.1); let tick = 0, lost = 0; P.rim = 1;
     POPS.forEach((k, n) => { const x = p - pop(n); P['c' + k] = x >= 0 ? x * 7 : -1; if (x >= 0) { tick += exp(-x * 55); lost++; } }); [1, 3, 5].forEach((k, n) => { const x = p - fall(n); P['g' + k] = x >= 0 ? x * 7 : -1; if (x >= 0) tick += 0.8 * exp(-x * 50); });
     P.jump = 0.16 * tick * calm; P.roll = 0.07 * (h1 - h2) + 0.03 * tick * (lost % 2 ? 1 : -1); P.nod = -0.06 * (h1 + h2) + 0.05 * shy; P.out = 0.25 - 0.45 * (h1 + h2) + 0.35 * tough - 0.65 * shy; P.shake = 0.35 * tough; petals((i) => 0.05 + 0.35 * tick * abs(sin(i * 3)) + tough * (0.95 + 0.07 * sin(t * 30 + i)) + shy * 0.95 + 0.25 * beat(p, 0.66, 0.69, 0.72, 0.78));
+    { const sob = beat(p, 0.885, 0.895, 0.9, 0.925) + 0.7 * beat(p, 0.935, 0.945, 0.95, 0.975); P.nod += 0.035 * sob; P.out -= 0.16 * sob; for (const k of [0, 2, 4]) P['b' + k] += 0.3 * sob; } // two sobs
     const seek = span(p, 0.29, 0.35, 0.02), see = span(p, 0.65, 0.78, 0.02); F.look = seek * sin((p - 0.29) * 100) + see * mix(-0.9, 0.9, ease((p - 0.705) / 0.022)); F.up = 0.7 * seek * cos((p - 0.29) * 100) + 0.2 * see; P.ry = 0.08 * F.look * see; P.z = -0.4 * shy;
     F.mood = p < A ? 'angry' : p < A + 0.03 ? 'stun' : p < 0.29 ? (tick > 0.45 ? 'haha' : 'shock') : p < 0.36 ? 'dazed' : p < B - 0.09 ? 'angry' : p < B ? 'manic' : p < 0.65 ? (tick > 0.4 ? 'stun' : 'shock') : p < 0.79 ? 'dazed' : 'sleepy'; F.brow = tough ? -0.8 * tough : p > 0.65 ? 1 : 0.4; F.glow = 0.45 * tough; P.purr = 0;
   }
   const bare = (floorToo) => { for (const k of SIX) P['c' + k] = floorToo ? 9 : 99; for (const k of [1, 3, 5]) P['g' + k] = floorToo ? 9 : 99; };
+  // Fear comes in bouts: .4 s of shivering, .22 s of holding his breath. Between -1 and 1.
+  const bout = (u, a, b) => { const v = u - a; if (v <= 0 || u >= b) return 0; const x = v % 0.62; return x < 0.4 ? sin((PI * x) / 0.4) ** 2 * sin(TWO * 9.7 * u) : 0; }, TWO = 2 * PI;
   // Two petals over his eyes like hands, the third over his mouth. One lifts, one eye looks out; then the other.
   function surrender(t, p, F, calm) {
     bare(true); const cover = ease(p / 0.07) * (1 - ease((p - 0.76) / 0.17)), low = ease(p / 0.07) * (1 - ease((p - 0.70) / 0.17)), flinch = beat(p, 0, 0.04, 0.07, 0.18), shiver = cover * (1 - ease((p - 0.28) / 0.14)), peek = ease((p - 0.44) / 0.08), left = 1 - ease((p - 0.88) / 0.12), breath = beat(p, 0.87, 0.92, 0.93, 0.99);
     const other = ease((p - 0.59) / 0.05); P.b0 = 2.66 * cover - 0.85 * peek * cover + 0.01; P.b4 = 2.58 * cover - 0.75 * other * cover + 0.01; P.b2 = 2.6 * low + 0.05; P.out = 0.25 - 0.85 * mix(left, cover, 0.5) - 0.1 * flinch + 0.12 * breath; P.nod = 0.075 * cover - 0.05 * flinch - 0.02 * breath; P.z = -0.9 * mix(left, cover, 0.4) - 0.3 * flinch; P.shake = 0.3 * shiver;
+    const u = p * 4.8, sh = bout(u, 0.4, 2.12) + 0.6 * bout(u, 2.35, 3.6), late = bout(u - 0.04, 0.4, 2.12) + 0.6 * bout(u - 0.04, 2.35, 3.6); P.roll += 0.022 * sh * calm; P.b0 += 0.09 * late; P.b4 -= 0.09 * late; P.b2 += 0.06 * late; P.out -= 0.05 * abs(sh); // he shivers, the three petals rattle on his face .04 s later
     F.look = 0.95 * (span(p, 0.52, 0.59, 0.02) - span(p, 0.62, 0.69, 0.02)); F.up = -0.2 * peek * cover; P.ry = 0.05 * F.look; P.steam = 0.15 * beat(p, 0.91, 0.93, 0.95, 0.99); F.mood = p < 0.04 ? 'shock' : p < 0.44 ? 'ko' : p < 0.76 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; F.brow = 1.2;
   }
   // Later: the wheel of the mill. The three petals he has left stand out as paddles. The water falls on one, takes it down with it, and it tickles; then
@@ -209,7 +213,7 @@ export function makeActing(me) {
       root.copy(me.root.position).divideScalar(size); const yaw = me.root.rotation.y, dx = root.x - rootWas.x, dz = root.z - rootWas.z, moved = seen ? dx * sin(yaw) + dz * cos(yaw) : 0; way += abs(moved) > 0.004 && abs(moved) < 1.5 ? moved : (P.m || 0) * PACE * dt; if (seen) yawed += Math.atan2(sin(yaw - yawWas), cos(yaw - yawWas)); yawWas = yaw; rootWas.copy(root);
       hubAt.setFromMatrixPosition(loose.where('hub', M)); acc.copy(hubAt).sub(hubWas).divideScalar(dt); v.copy(acc); acc.sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 160); vel.copy(v); hubWas.copy(hubAt); if (seen++ < 2 || P.burst >= 0) acc.set(0, 0, 0); const a = acc.multiplyScalar(k);
       run(G.nod, dt, P.nod, -a.y * 0.012); run(G.roll, dt, P.roll, a.x * 0.012); run(G.out, dt, P.out, -a.z * 0.05); for (const i of SIX) run(G.b[i], dt, P['b' + i], (-a.z * 0.10 - a.y * 0.08 * cos(petal(i) + W)) * (P['b' + i] > 2 ? 0.2 : 1)); run(G.wheel, dt, 0, a.x * 0.1); run(G.key, dt, 0, a.y * 0.2);
-      spinRate = mix(spinRate, (W - wasW) / dt, 0.4); wasW = W; live.spin = P.burst >= 0 || abs(spinRate) < 4 ? 0 : -spinRate;
+      if (!Number.isFinite(W + purr + twirled + way + yawed)) W = purr = twirled = way = yawed = 0; spinRate = mix(spinRate, (W - wasW) / dt, 0.4); if (!Number.isFinite(spinRate)) spinRate = 0; wasW = W; live.spin = P.burst >= 0 || abs(spinRate) < 4 ? 0 : -spinRate;
       events(dt); pWas = P.p; kWas = S.phase + (S.extra?.act ?? '');
       const b = floor(((S.time ?? 0) + 0.4) / 3.7); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face.blink(0.07); }
     }

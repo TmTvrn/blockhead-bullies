@@ -43,15 +43,21 @@ export function boots(J, P, lean) {
     const rod = J['thigh' + side]; rod.quaternion.copy(leg.quaternion); rod.position.copy(A).addScaledVector(D, max(0.06, B.distanceTo(A) - ROD + 0.12));
   }
 }
-// Every piece flies from where it is now, turns, bounces and lies on the floor. pieces: { joint: [vx, vy, vz, turns] }
+// Every piece flies from where it was at the bang, turns, bounces and lies still. pieces: { joint: [vx, vy, vz, whole turns in the air] }
+// Its last pose is worked out first and the tumble runs INTO it, so nothing can flip over on the floor. The pose at the bang must be the same in every picture.
+const FALL = 30, BACK = 0.28, SPREAD = 0.82;
 export function burst(J, pieces, age, hull) {
   const root = J.all; root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), list = Object.entries(pieces), done = list.map(([n]) => new T.Matrix4().multiplyMatrices(inv, J[n].matrixWorld)), M = new T.Matrix4(), M2 = new T.Matrix4(), one = V(1, 1, 1);
-  list.forEach(([n, [vx, vy, vz, turn = 5]], i) => {
-    const p = V(), r = Q(), s = V(); done[i].decompose(p, r, s); let y = p.y, sp = vy, turned = 0; for (let left = age; left > 0; left -= 1 / 60) { const h = min(left, 1 / 60); sp -= 28 * h; y += sp * h; if (y < 0.3) { y = 0.3; sp = sp < -3 ? -0.34 * sp : 0; } if (sp !== 0) turned += h; }
-    const far = (1 - exp(-age * 2)) / 1.15, k = turn * turned; const spun = n === 'ring' ? Q(0.12 * k, k * 3, 0.05 * k) : Q(k, 0.5 * k * (i % 2 ? 1 : -1), 0.7 * k * (i % 3 ? 1 : -1)); r.premultiply(spun);
-    // Everything comes to rest on its flat side; the face looks up.
-    const k2 = soft((age - 0.45) / 0.45); if (k2 > 0) { const d = (n === 'ring' || n === 'race' || n === 'lid' || n.startsWith('boot') ? V(0, 1, 0) : n.startsWith('leg') || n.startsWith('thigh') ? V(1, 0, 0) : V(0, 0, 1)).applyQuaternion(r); if (d.y < 0 && n !== 'plate') d.negate(); r.premultiply(Q().slerp(new T.Quaternion().setFromUnitVectors(d, UP), k2)); }
-    p.set(p.x + vx * far, y, p.z + vz * far); p.y = max(sp === 0 ? 0 : p.y, -lowest(hull(n), r)); if (sp === 0) p.y = -lowest(hull(n), r);
-    const j = J[n]; j.parent.updateWorldMatrix(true, false); M.multiplyMatrices(inv, j.parent.matrixWorld).invert().multiply(M2.compose(p, r, one)).decompose(j.position, j.quaternion, s); j.updateWorldMatrix(false, true);
+  list.forEach(([n, [vx, vy, vz, turns = 1]], i) => {
+    const p = V(), r0 = Q(), s = V(); done[i].decompose(p, r0, s); const flat = n === 'ring' || n === 'race' || n === 'lid' || n.startsWith('boot') || n === 'plate';
+    // It comes to rest on its flat side: the face, the lid, the ring and the boots look up, all else takes the nearer side.
+    const d = (n === 'plate' ? V(0, 0, 1) : flat || n === 'key' ? V(0, 1, 0) : n.startsWith('leg') || n.startsWith('thigh') || n.startsWith('latch') ? V(1, 0, 0) : V(0, 0, 1)).applyQuaternion(r0), turn = new T.Quaternion(); if (d.y < 0 && !flat) turn.setFromUnitVectors(d.negate(), UP); else turn.setFromUnitVectors(d, UP); const end = turn.multiply(r0), rest = -lowest(hull(n), end);
+    // Two flights and it lies: when, and how high now.
+    const up = max(0.01, p.y - rest), t1 = (vy + sqrt(vy * vy + 2 * FALL * up)) / FALL, v2 = BACK * (FALL * t1 - vy), t2 = t1 + (2 * v2) / FALL, y = age < t1 ? p.y + vy * age - (FALL / 2) * age * age : age < t2 ? rest + v2 * (age - t1) - (FALL / 2) * (age - t1) ** 2 : rest;
+    const u = clamp(age / t2), e = 1 - (1 - u) ** 1.7, far = SPREAD * (1 - (1 - u) ** 2), side = (0.7 + i * 2.4) % TAU, q = n === 'ring' ? Q(0, TAU * turns * (e - 1), 0) : new T.Quaternion().setFromAxisAngle(V(cos(side), 0.35, sin(side)).normalize(), TAU * turns * (e - 1)); q.multiply(r0.slerp(end, e));
+    // The ring is heavy and wide: it lands on its edge and rattles round it before it lies.
+    if (n === 'ring' && age > t1 * 0.6 && age < t2 + 0.12) { const k = soft((age - t1 * 0.6) / (t1 * 0.4)) * clamp((t2 + 0.12 - age) / (t2 + 0.12 - t1)) ** 1.3 * 0.26, a = age * 19; q.premultiply(new T.Quaternion().setFromAxisAngle(V(cos(a), 0, sin(a)), k)); }
+    p.set(p.x + vx * far, max(y, u < 1 || n === 'ring' ? -lowest(hull(n), q) : rest), p.z + vz * far);
+    const j = J[n]; j.parent.updateWorldMatrix(true, false); M.multiplyMatrices(inv, j.parent.matrixWorld).invert().multiply(M2.compose(p, q, one)).decompose(j.position, j.quaternion, s); j.updateWorldMatrix(false, true);
   });
 }

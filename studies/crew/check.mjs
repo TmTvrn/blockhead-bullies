@@ -10,6 +10,7 @@
 //         Only CARD.giant = true allows more height, reach and triangles.
 //   Not judged: 'held', 'thrown' and 'edge' (the game carries him there), jumps on the first picture of a clip or a blow, the way back to idle after Disarmed, Surrender, Helps and Knocked out
 //         (in the game there is none), slides of a snake and in the first .15 s of a move.
+//         With numbers that are not finite it says which line of his took the root of a negative number. One bad picture that stays in his springs for ever is a warn.
 // To see: how full a liquid is, who hangs in the air, what cuts through what, whether it is funny. Look at pictures for that.
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -36,7 +37,10 @@ const at = (where) => writeFileSync(noteTo, where);
 // ---- what was found: one line for each kind of problem on each part, the worst, then the other clips that have it
 let now = 'at rest', X = null, canvas; const name = basename(folder(names[0])), dir = folder(names[0]), old = THREE_OLD.includes(name) && dir === join(here, '../bullies-v2', name), finds = new Map(), notes = [];
 const say = (level, key, size, text) => { if (process.env.VERBOSE) key += finds.size; const f = finds.get(key); const clip = Object.keys(X?.REELS[name] ?? {}).find((c) => now.startsWith(c + ' ')); if (!f) finds.set(key, { level, size, text, clips: new Set([clip]), clip }); else { f.clips.add(clip); if (size > f.size) Object.assign(f, { level, size, text, clip }); } };
-const fail = (key, text, size = 0) => say('FAIL', key, size, text), warn = (key, text, size = 0) => say('warn', key, size, text), contract = (text) => (old ? notes.push(text) : fail('contract ' + text, 'contract: ' + text));
+// Where the first number that is none came from: the roots, powers and arcs of his own files, asked for something they do not have (hop(p) ** 0.8 a hair before p = 0). Only while `sums.on`.
+const sums = { on: false, poison: false, first: '', all: new Map() }, origin = () => { const t = sums.first; sums.first = ''; return t ? `. The first one: ${t}` : ''; };
+for (const n of ['pow', 'sqrt', 'acos', 'asin', 'log']) { const is = Math[n]; Math[n] = (a, b) => { const x = is(a, b); if (x !== x && sums.on && Number.isFinite(a) && (b === undefined || Number.isFinite(b))) { const l = (new Error().stack.split('\n').slice(2).find((l) => !/__pow|x\.mjs/.test(l)) ?? '').match(/((?:cast|kit|bullies-v2|src)\/[^():]*:\d+)/)?.[1]; if (l) { const t = `${l} takes ${n}(${[a, b].filter((v) => v !== undefined).map((v) => +v.toPrecision(2)).join(', ')})`; sums.first ||= t; if (!sums.all.has(t.split(' ')[0])) sums.all.set(t.split(' ')[0], `${now}: ${t}`); } } return x; }; }
+const fail = (key, text, size = 0) => say('FAIL', key, size, /^(nan|tick)/.test(key) ? text + origin() : text), warn = (key, text, size = 0) => say('warn', key, size, text), contract = (text) => (old ? notes.push(text) : fail('contract ' + text, 'contract: ' + text));
 const also = ({ clips, clip }) => { const l = [...clips].filter((c) => c && c !== clip); return l.length ? `; less of it in ${l.slice(0, 5).join(', ')}${l.length > 5 ? ` and ${l.length - 5} more` : ''}` : ''; };
 function report(line = '') {
   // What goes through the floor or slides in one clip becomes one line.
@@ -59,9 +63,9 @@ const source = `export * as T from 'three'; export { rough, SCALE } from ${path(
 try {
   const paint = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint), apply: () => paint, set: () => true }), node = () => ({ style: {}, width: 1, height: 1, getContext: () => paint, append() {}, addEventListener() {}, setAttribute() {} });
   globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false }); globalThis.devicePixelRatio ??= 1; canvas = (on) => (on ? (globalThis.document = { createElement: node, createElementNS: node, body: node(), addEventListener() {} }) : delete globalThis.document);
-  const { outputFiles } = await build({ stdin: { contents: source, resolveDir: here }, bundle: true, write: false, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], target: 'es2022', logLevel: 'silent', nodePaths: [join(game, 'node_modules')],
+  const { outputFiles } = await build({ stdin: { contents: source, resolveDir: here }, bundle: true, write: false, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], target: 'es2022', supported: { 'exponent-operator': false }, sourcemap: 'inline', outfile: join(tmp, 'x.mjs'), logLevel: 'silent', nodePaths: [join(game, 'node_modules')],
     plugins: [{ name: 'no-pictures', setup(b) { b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' })); } }] });
-  writeFileSync(join(tmp, 'x.mjs'), outputFiles[0].text); X = await import(pathToFileURL(join(tmp, 'x.mjs')));
+  process.setSourceMapsEnabled?.(true); writeFileSync(join(tmp, 'x.mjs'), outputFiles[0].text); X = await import(pathToFileURL(join(tmp, 'x.mjs')));
 } catch (e) { const l = e.errors?.[0]; fail('build', l ? `does not build: ${l.text} (${l.location?.file}:${l.location?.line})` : `throws while loading: ${why(e)}`); } finally { rmSync(tmp, { recursive: true, force: true }); }
 if (!X) report();
 const { T, M, A, SCALE, METALS, KINDS } = X, CARD = A.CARD, REEL = old ? X.REELS[name] : A.REEL; if (REEL) X.REELS[name] = REEL;
@@ -71,7 +75,7 @@ const EFFECTS = new Set(['slash', 'sparks', 'blast', 'puff', 'slam', 'clink', 'c
 function raise() {
   const model = M.makeModel(); for (const p of model.parts) if (!p.mesh && KINDS.indexOf(p.kind) < 0) throw new Error(`part ${p.name}: unknown kind ${p.kind}`);
   const rig = X.rough(name, model.nodes, model.parts), me = Object.assign({}, model, rig); me.live ??= {};
-  me.fx = { emit(n, o) { if (!EFFECTS.has(n)) fail('fx ' + n, `${now}: asks for an effect that does not exist: ${n}`); if (!numbers(o).every(Number.isFinite)) fail('fxnan ' + n, `${now}: effect ${n} gets a number that is not finite`); }, attach: () => ({ free() {}, turn: () => 0 }) };
+  me.fx = { emit(n, o) { if (!EFFECTS.has(n)) fail('fx ' + n, `${now}: asks for an effect that does not exist: ${n}`); if (!sums.poison && !numbers(o).every(Number.isFinite)) fail('fxnan ' + n, `${now}: effect ${n} gets a number that is not finite`); }, attach: () => ({ free() {}, turn: () => 0 }) };
   const solid = new Set(model.parts.filter((p) => !p.mesh && !['ink', 'dark'].includes(p.kind)).map((p, i) => rig.meshes[model.parts.indexOf(p)])), rest = new Map(); rig.root.traverse((o) => rest.set(o, o.scale.clone()));
   const painted = new Map(model.parts.flatMap((p, i) => (p.mesh ? [] : [[rig.meshes[i], i]]))), act = A.makeActing?.(me), loose = []; rig.root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !painted.has(o) && o.geometry?.attributes.position) loose.push(o); });
   return { me, solid, rest, act, painted, loose };
@@ -80,7 +84,7 @@ const fresh = () => ({ time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: ''
 
 // ---- contract
 const size3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
-let him; try { him = raise(); } catch (e) { if (/document/.test(e.message)) try { canvas(true); canvas = () => {}; him = raise(); } catch {} if (!him) { fail('make', `makeModel or makeActing throws: ${why(e)}`); report(); } }
+sums.on = true; let him; try { him = raise(); } catch (e) { if (/document/.test(e.message)) try { canvas(true); canvas = () => {}; him = raise(); } catch {} if (!him) { fail('make', `makeModel or makeActing throws: ${why(e)}`); report(); } }
 let twin = null; { const node = globalThis.process; canvas(true); globalThis.process = undefined; try { twin = raise(); } catch {} globalThis.process = node; canvas(false); } // once more as if in a page: some weld their joints into one skinned mesh there. That one is counted, not looked at
 const { me } = him, joint = (n) => me.joints[n], clips = Object.entries(REEL ?? {});
 if (!hasActing) fail('acting', 'no acting.js yet'); else if (!A.makeActing) contract('acting.js does not export makeActing');
@@ -218,7 +222,11 @@ if (him.act && clips.length) try {
   });
   // ---- any state at any time, in any order: finite, above the floor, twice the same picture
   // Every step a hair before its start and after its end: a list read at entry -1 gives NaN, a spring keeps it, and he is gone for good.
-  for (const [n, st] of steps) for (const p of [-1e-9, 1 + 1e-9]) { const e = raise(), state = stateOf(st, p, 40); now = `${n} (${st[0]}, a hair ${p < 0 ? 'before its start' : 'after its end'})`; for (let i = 0; i < 2; i++) { e.act.pose(structuredClone(state)); e.act.tick?.(1 / FPS, camera); } const bad = broken(e) || lost(e.me); if (bad) fail('nan edge ' + n, `${now}: ${bad} has numbers that are not finite`); }
+  // So each step runs from a hair before to a hair after with his springs on, 44 places.
+  { let e = raise(), time = 40; for (const [n, st] of steps) for (let i = 0; i < 44; i++) { const p = [-1e-9, 0, 1e-9, ...Array(38), 1 - 1e-9, 1, 1 + 1e-9][i] ?? (i - 2) / 39; now = `${n} (${st[0]} at p ${p < 0 ? 'a hair before 0' : p > 1 ? 'a hair after 1' : f2(p)})`; try { e.act.pose(stateOf(st, p, (time += 1 / FPS))); e.act.tick?.(1 / FPS, camera); } catch (x) { fail('pose throws' + why(x), `${now}: pose() throws ${why(x)}`); e = raise(); continue; } const bad = broken(e) || lost(e.me); if (bad) { fail('nan edge ' + n, `${now}: ${bad} has numbers that are not finite`); e = raise(); } } }
+  // One bad number, once. What he adds up from picture to picture (springs, wheels, a filter) must not keep it: he would be gone for good.
+  { let e = raise(), time = 90; sums.on = false; sums.poison = true; const tame = (b) => { const { express } = b.me.face ?? {}; if (express) b.me.face.express = (m, k = 1, snap) => express(m, Number.isFinite(k) ? k : 1, snap); return b; }; tame(e); // the face alone would never come back from it: pair() in bullies-v2/kit/face.js turns for ever
+    for (const [n, st] of steps) { now = `${n} (${st[0]})`; const go = (p) => { try { e.act.pose(stateOf(st, p, (time += 1 / FPS))); e.act.tick?.(1 / FPS, camera); } catch { /* what throws at once is found at once */ } }; for (let i = 0; i < 3; i++) go(0.2 + i / 50); go(NaN); for (let i = 0; i < 12; i++) go(0.3 + i / 50); const bad = broken(e) || lost(e.me); if (bad) { warn('nan kept', `${now}: one picture with a bad number and ${bad} never comes back. Where he adds up from picture to picture: not finite? then the value of rest`); e = tame(raise()); } } sums.on = true; sums.poison = false; }
   const some = Array.from({ length: 160 }, (_, i) => { const [n, s] = steps[i % steps.length], p = i % 11 === 0 ? pick([0, 1], r) : r(); return { n, s, p, state: stateOf(s, p, 5 + ((i * 37) % 160) * 1.7 + r(), { yaw: r() * 6 - 3, reduce: r() < 0.2, enraged: r() < 0.2, locked: r() < 0.2 }) }; }), one = new Map(); c = raise(); c.act.pose(some[0].state);
   for (const x of [...some].sort(() => r() - 0.5)) { now = `${x.n} (one pose, ${x.s[0]} at p ${f2(x.p)})`; c.act.pose(structuredClone(x.state)); const f = frame(c), n = f.bad || broken(c); if (n) { fail('nan ' + n, `${now}: ${n} has numbers that are not finite`); continue; } if (!spoiled) deep(f, x.state); one.set(x, matrices(c)); }
   for (const x of [...one.keys()].sort(() => r() - 0.5)) { now = `${x.n} (${x.s[0]} at p ${f2(x.p)}, time ${f2(x.state.time)})`; c.act.pose(structuredClone(x.state)); const w = apart(one.get(x), matrices(c), free); if (spoiled) continue; if (w.place > LEFT) fail('order any', `${now}: pose() depends on what was shown before: ${w.where} is ${f2(w.place)} units elsewhere the second time`, w.place); else if (w.d > 0.05 && !finds.has('order turns')) warn('order any', `${now}: pose() depends a little on what was shown before: ${w.who} is ${f2(w.d)} elsewhere or turned the second time`, w.d); }
@@ -232,6 +240,7 @@ if (him.act && ![...finds.keys()].some((k) => /^(nan|throws|pose throws)/.test(k
   } catch (e) { fail('tick throws ' + what, `${now} in ${what}: throws ${why(e)}`); }
 }
 
+for (const [, t] of sums.all) if (![...finds.values()].some((f) => f.text.includes(t.split(': ').at(-1)))) warn('root ' + t, `${t}, which is no number. It does not show yet`);
 // ---- the sum
 const giant = !!CARD?.giant, allowed = OLD[old ? name : ''] ?? (giant ? GIANT : TRIANGLES);
 if (most.t > allowed) fail('triangles', `${n0(most.t)} triangles at once (${most.tAt}), ${n0(allowed)} allowed${giant || old ? '' : ` (${n0(GIANT)} for a giant: CARD.giant = true if the brief says so)`}`); if (most.d >= DRAWS) fail('draws', `${most.d} draws at once (${most.dAt}), under ${DRAWS} allowed`);

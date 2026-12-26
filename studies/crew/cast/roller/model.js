@@ -10,6 +10,7 @@ import { screw, rivet, bolt } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber, tire, liquid } from '../../kit/stuff.js';
 import { sponge, road, drops, DRUM, GREEN } from './slime.js';
+import { path } from './path.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, hypot, abs } = Math;
 export { DRUM };
@@ -103,7 +104,7 @@ export function makeModel() {
     const w = 'wheel' + n, wx = WHEELX * s; own(w, rubber(tire({ r: 1.42, width: 0.9, lugs: 14 })), 'tire');
     b.plate(circle(0.93, 20), 0.2, 0.32, { at: at(wx, AXLE[1], AXLE[2], 0, (s * PI) / 2, 0), bevel: 0.03 }, Array.from({ length: 5 }, (_, i) => circle(0.2, 10, sin((i * 2 * PI) / 5) * 0.6, cos((i * 2 * PI) / 5) * 0.6)));
     b.turned([[0.8, 0.31], [0.92, 0.32, 1], [0.95, 0.36, 1], [0.95, 0.42, 1], [0.89, 0.45, 1], [0.82, 0.42, 1], [0.8, 0.31]], 28, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) });
-    b.turned([[0.4, 0.3], [0.38, 0.4, 1], [0.3, 0.46, 1], [0.24, 0.47], [0.22, 0.6, 1], [0.15, 0.66, 1], [0, 0.67]], 20, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); add(w, 'brass', 'wheel', { axis: [[wx, AXLE[1], AXLE[2]], [1, 0, 0]] }).covered = (x) => abs(x) < 0.235; // the back of the spokes lies against the dark hub
+    b.turned([[0.4, 0.3], [0.38, 0.4, 1], [0.3, 0.46, 1], [0.24, 0.47], [0.22, 0.6, 1], [0.15, 0.66, 1], [0, 0.67]], 20, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); add(w, 'red', 'wheel').covered = (x) => abs(x) < 0.235; // the back of the spokes lies against the dark hub
     b.turned([[0.95, -0.3], [0.95, 0.16], [0, 0.16]], 24, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); b.turned([[0, -0.26], [0.95, -0.26]], 24, { at: at(wx, AXLE[1], AXLE[2], 0, 0, (-s * PI) / 2) }); add(w, 'dark', 'dark hub');
     // ---- end of the drum: a steel plate with a brass boss
     b.turned([[0.62, -0.1], [0.8, -0.1], [0.82, -0.06, 1], [0.82, 0.02, 1], [0.76, 0.07, 1], [0.4, 0.07]], 26, { at: X(DRUM.half + 0.02, HUB[1], HUB[2], s) }); add('discs', 'steel', 'drum plate', { axis: [HUB, [1, 0, 0]] }).covered = (x) => abs(x) < DRUM.half - 0.05; // inside the sponge
@@ -113,7 +114,7 @@ export function makeModel() {
       b.turned([[r * 0.76, r * 0.618], [r * 0.68, r * 0.69, 1], [0, r * 0.71]], 10, { at: X(...p.map((v, k) => (k ? v : abs(v))), s) }); } add('discs', 'steel', 'bolt face', { axis: [HUB, [1, 0, 0]] });
   }
   const drum = sponge(); own('drum', drum.mesh, 'sponge');
-  const way = road(), wet = drops(); way.mesh.position.y = 0.03; own('road', way.mesh, 'road'); own('drops', wet.mesh, 'drops'); own('drops', wet.flat, 'drops on the floor');
+  const way = road(), wet = drops(); way.mesh.position.y = 0.03; own('road', way.mesh, 'road'); const lane = path(); own('road', lane.mesh, 'path'); own('drops', wet.mesh, 'drops'); own('drops', wet.flat, 'drops on the floor');
 
   // ---- somebody small who likes a green road (hidden until then)
   { const o = { bevel: 0.05 }, soft = () => { for (let i = 0; i < b.kind.length; i += 4) b.kind[i] *= 0.2; };
@@ -126,8 +127,8 @@ export function makeModel() {
   const cracks = crackLight(local); own('body', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on });
   for (const p of parts) if (['face plate', 'cab', 'cap', 'tail', 'brim', 'cylinder', 'fork arm'].includes(p.name)) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) { if ((p.name === 'cap' && abs(P.getX(i)) > 1.4 && P.getY(i) < 1.72) || (p.name === 'fork arm' && P.getZ(i) < 0.55)) { E.setX(i, E.getX(i) * 0.12); continue; } const x = P.getX(i), y = P.getY(i), z = P.getZ(i), v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); E.setX(i, E.getX(i) * (v > 0.5 ? 0.9 : v > -0.4 ? 0.45 : 0.18)); } }
-  for (const p of parts) if (['paint', 'road', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, W, drum, way, wet, slop: W.slop, cracks, marks: worn,
+  for (const p of parts) if (['paint', 'road', 'path', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  return { nodes, parts, face, W, drum, way, lane, wet, slop: W.slop, cracks, marks: worn,
     mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.05 },
     sockets: [
       { fx: 'steam', node: 'stack', live: 'smoke', o: { at: [0, 3.0, 0], dir: [0, 1, -0.3], r: 0.3 } },
@@ -136,10 +137,10 @@ export function makeModel() {
       ...[-1.2, 0, 1.2].map((x) => ({ fx: 'swish', node: 'drum', live: 'whirl', o: { at: [x, 0, 0], r: x ? 1.42 : 1.6, r0: x ? 1.12 : 1.3, teeth: 7, thick: 0.1, color: '#a6ee2a' } })),
     ] };
 }
-// Light breaking out of the cab just before he bursts.
+// Light breaking out of the cab just before he bursts. The pieces lie in the order in which they break open, so that drawRange lets them grow; `set(k)`, 0..1.
 function crackLight(local) {
-  const P = [], run = (l, place, w = 0.045) => { for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], L = hypot(dx, dy), wa = i ? w : 0.004, wb = i < l.length - 2 ? w : 0.004, n = [-dy / L, dx / L], c = [[a[0] + n[0] * wa, a[1] + n[1] * wa], [a[0] - n[0] * wa, a[1] - n[1] * wa], [b[0] - n[0] * wb, b[1] - n[1] * wb], [b[0] + n[0] * wb, b[1] + n[1] * wb]].map(place); for (const k of [0, 1, 2, 0, 2, 3]) P.push(...local('body', c[k])); } };
-  for (const s of [-1, 1]) { const cheek = ([z, y]) => [s * 1.432, y, z], tail = ([z, y]) => [s * 1.262, y, z]; run([[0.95, 3.4], [0.6, 3.2], [0.5, 3.5], [0.1, 3.35], [-0.2, 3.1]], cheek); run([[0.6, 3.2], [0.7, 2.9], [0.98, 2.75]], cheek); run([[-0.4, 4.3], [-0.6, 3.9], [-0.45, 3.5], [-0.9, 3.0], [-0.8, 2.4]], cheek); run([[-1.3, 3.0], [-1.6, 2.8], [-1.75, 3.1], [-2.2, 2.9]], tail); }
-  run([[1.02, 4.05], [0.8, 3.95], [0.72, 3.7]], ([x, y]) => [x, y, 1.226]); run([[-1.03, 3.1], [-0.8, 3.05], [-0.7, 2.75]], ([x, y]) => [x, y, 1.226]);
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })); m.castShadow = false; m.visible = false; return m;
+  const L = [], run = (l, place, first, w = 0.075) => { for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], len = hypot(dx, dy), wa = i ? w : 0.006, wb = i < l.length - 2 ? w : 0.006, n = [-dy / len, dx / len], c = [[a[0] + n[0] * wa, a[1] + n[1] * wa], [a[0] - n[0] * wa, a[1] - n[1] * wa], [b[0] - n[0] * wb, b[1] - n[1] * wb], [b[0] + n[0] * wb, b[1] + n[1] * wb]].map(place); L.push({ at: first + i, p: [0, 1, 2, 0, 2, 3].flatMap((k) => local('body', c[k])) }); } };
+  for (const s of [-1, 1]) { const cheek = ([z, y]) => [s * 1.432, y, z], tail = ([z, y]) => [s * 1.262, y, z]; run([[0.95, 3.4], [0.6, 3.2], [0.5, 3.5], [0.1, 3.35], [-0.2, 3.1]], cheek, 0); run([[0.6, 3.2], [0.7, 2.9], [0.98, 2.75]], cheek, 2); run([[-0.4, 4.3], [-0.6, 3.9], [-0.45, 3.5], [-0.9, 3.0], [-0.8, 2.4]], cheek, 3); run([[-1.3, 3.0], [-1.6, 2.8], [-1.75, 3.1], [-2.2, 2.9]], tail, 6); }
+  run([[1.02, 4.05], [0.8, 3.95], [0.72, 3.7]], ([x, y]) => [x, y, 1.226], 2); run([[-1.03, 3.1], [-0.8, 3.05], [-0.7, 2.75]], ([x, y]) => [x, y, 1.226], 5); run([[0.3, 2.68], [0.42, 2.95], [0.2, 3.1]], ([x, y]) => [x, y, 1.226], 6);
+  L.sort((a, b) => a.at - b.at); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L.flatMap((l) => l.p), 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })); m.castShadow = false; m.visible = false; m.set = (k) => g.setDrawRange(0, 6 * Math.round(L.length * Math.min(1, k))); return m;
 }

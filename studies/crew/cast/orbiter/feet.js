@@ -41,7 +41,7 @@ export const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limi
 export function run(s, dt, want, push = 0) {
   if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
   for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
-  if (Math.abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+  if (!Number.isFinite(s.x + s.v)) { s.x = s.v = 0; s.was = null; } if (Math.abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 // The outermost corners of the meshes of a joint in 160 directions: enough to lay it on a floor exactly.
 export function hulls(J, skip = () => false) { const kept = {}; return (n) => (kept[n] ??= (() => { const pts = new Set(), c = V(), all = []; for (const o of J[n].children) if (o.isMesh && !skip(o)) { o.updateMatrix(); const A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone()); } for (let k = 0; k < 160; k++) { const y = 1 - (2 * k + 1) / 160, r = Math.sqrt(1 - y * y), g = k * 2.39996; c.set(r * cos(g), y, r * sin(g)); let best = null, most = -1e9; for (const p of all) { const d = p.dot(c); if (d > most) { most = d; best = p; } } if (best) pts.add(best); } return [...pts]; })()); }
@@ -49,9 +49,9 @@ export const lowest = (pts, q, v = V()) => { let y = 9; for (const p of pts) y =
 // Every piece flies from where it is now, turns, bounces and lies on the floor. pieces: { node: [vx, vy, vz, turns] }
 export function burst(J, pieces, a, hull) {
   const root = J.all; root.updateWorldMatrix(true, true); const inv = new T.Matrix4().copy(root.matrixWorld).invert(), list = Object.entries(pieces), done = list.map(([n]) => new T.Matrix4().multiplyMatrices(inv, J[n].matrixWorld)), e = new T.Euler(), q = new T.Quaternion(), M = new T.Matrix4(), M2 = new T.Matrix4(), one = V(1, 1, 1);
-  list.forEach(([n, [vx, vy, vz, turn = 5]], i) => {
-    const p0 = V(), r0 = new T.Quaternion(), s0 = V(); done[i].decompose(p0, r0, s0); let y = p0.y, sp = vy, turned = 0; for (let left = a; left > 0; left -= 1 / 60) { const h = min(left, 1 / 60); sp -= 26 * h; y += sp * h; if (y < 0.3) { y = 0.3; sp = sp < -3 ? -0.34 * sp : 0; } if (sp !== 0) turned += h; }
-    const slow = (1 - Math.exp(-a * 2.2)) / 1.5; q.setFromEuler(e.set(turn * turned, 0.5 * turn * turned * (i % 2 ? 1 : -1), 0.7 * turn * turned * (i % 3 ? 1 : -1))).multiply(r0); p0.set(p0.x + vx * slow, y, p0.z + vz * slow); p0.y -= min(0, p0.y + lowest(hull(n), q));
+  list.forEach(([n, [vx, vy, vz, turn = 5, up]], i) => {
+    const p0 = V(), r0 = new T.Quaternion(), s0 = V(); done[i].decompose(p0, r0, s0); let y = p0.y, sp = vy, turned = 0, lies = 0; for (let left = a; left > 0; left -= 1 / 60) { const h = min(left, 1 / 60); sp -= 26 * h; y += sp * h; if (lies) lies += h; if (y < 0.3) { lies ||= h; y = 0.3; sp = sp < -3 ? -0.34 * sp : 0; } if (sp !== 0) turned += h; }
+    const slow = (1 - Math.exp(-a * 2.2)) / 1.5; q.setFromEuler(e.set(turn * turned, 0.5 * turn * turned * (i % 2 ? 1 : -1), 0.7 * turn * turned * (i % 3 ? 1 : -1))).multiply(r0); if (up && lies) { const w = V(...up).applyQuaternion(q), k = min(1, lies / 0.5); q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(w, V(0, 1, 0)), k * k * (3 - 2 * k))); } p0.set(p0.x + vx * slow, y, p0.z + vz * slow); p0.y -= min(0, p0.y + lowest(hull(n), q));
     const j = J[n]; j.parent.updateWorldMatrix(true, false); M.multiplyMatrices(inv, j.parent.matrixWorld).invert().multiply(M2.compose(p0, q, one)).decompose(j.position, j.quaternion, s0); j.updateWorldMatrix(false, true);
   });
 }

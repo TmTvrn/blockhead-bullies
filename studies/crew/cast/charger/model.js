@@ -7,7 +7,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 import * as T from 'three';
 const { PI } = Math, both = [-1, 1];
 // Foot radius; ankle height; where the head-body sits on the post = SEAT + length of the column; the mast's own length; plates [hinge z, half width, length, rest angle].
@@ -19,9 +19,9 @@ export function makeModel() {
   const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'foot', parent: 'all', at: [0, 0, 0] }, { name: 'post', parent: 'all', at: [0, ANKLE, 0] }, { name: 'mast', parent: 'post', at: [0, -0.6, 0], shade: 'mast' }, { name: 'body', parent: 'post', at: [0, SEAT + REST, 0], turn: [0.1, 0, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   foot(b, nodes, parts, take); column(b, take); body(b, nodes, parts, take); PLATES.forEach((p, i) => plate(b, nodes, take, p, i));
   const face = makeFace('walker', { node: 'body', size: 2.02, y: 1.3, z: 1.27 }); parts.push(...face.parts);
-  for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
+  const scars = marks(nodes, parts); rub(parts);
   const { yard, guests } = helpers(nodes, parts);
-  return { nodes, parts, face, yard, guests, marks: marks(nodes, parts), core: { node: 'body', at: [0, 1.3, 1.27], r: 1.05 }, mounts: both.map((s, i) => ({ node: 'lug' + i, at: [s * 0.22, 0, 0], r: 0.45 })),
+  return { nodes, parts, face, yard, guests, marks: scars, core: { node: 'body', at: [0, 1.3, 1.27], r: 1.05 }, mounts: both.map((s, i) => ({ node: 'lug' + i, at: [s * 0.22, 0, 0], r: 0.45 })),
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.3, 0], r: 1.5, size: 0.4 } }] };
 }
 

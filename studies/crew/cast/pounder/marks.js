@@ -17,7 +17,7 @@ export function marks(nodes, parts) {
     m('dent', 'fist', [0.3, 0.45, 0.66], null, 0.26, 1), m('knock', 'fist', [1.25, 0.46, 0.64], null, 0.16, 0.9), m('scrape', 'fist', [-0.6, 0.4, 0.66], [-0.2, 0.55, 0.66], 0.06, 0.8), m('knock', 'finger0', [-0.27, 0.62, 0.28], null, 0.13, 0.8), m('knock', 'finger1', [0.58, 0.62, 0.28], [0.06, 0.64, 0.3], 0.1, 0.8), m('knock', 'finger2', [0.27, 0.6, 0.28], null, 0.12, 0.8),
     m('knock', 'footL', [0.4, 0.3, 1.04], [-0.2, 0.3, 1.04], 0.13, 0.8), m('scrape', 'footR', [-0.3, 0.5, 0.7], [0.15, 0.55, 0.62], 0.07, 0.8), m('scuff', 'footR', [-0.55, 0.28, -0.3], [-0.55, 0.3, 0.3], 0.09, 0.9),
     // The glove is polished; only the finger tips of it are dull.
-    m('scuff', 'mitt', [-0.15, 0.3, 0.12], [0.15, 0.3, 0.12], 0.08, 0.6),
+    m('scuff', 'mitt', [-0.19, 0.37, 0.15], [0.19, 0.37, 0.15], 0.1, 0.6),
   ];
   return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 30, amount: 0.7, bleeds: false })];
 }

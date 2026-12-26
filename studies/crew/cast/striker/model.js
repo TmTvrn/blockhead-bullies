@@ -11,9 +11,9 @@ import { sponge } from '../../kit/stuff.js';
 import { Board, boots } from './feet.js';
 import { marks } from './marks.js';
 const { cos, sin, PI, abs } = Math;
-export const STAND = 1.38, TALL = 3.45, PLATE = [0, 2.2, 1.26], HIP = [0.8, 0.02, 0], ANKLE = 0.78, ROD = 1.15, FEET = 0.9, MAST = 6.0, SLEEVE = 3.8, DROP = 2.52, LIP = -2.2, SHOULDER = [2.55, 1.12, -0.3], BONE = 1.58, HEAD = 1.0, HALF = 1.1, PAD = [1.72, 0.72, 1.3], PUCK = 3.42;
+export const STAND = 1.38, TALL = 3.45, PLATE = [0, 2.2, 1.26], HIP = [0.8, 0.02, 0], ANKLE = 0.78, ROD = 1.15, FEET = 0.9, MAST = 6.0, SLEEVE = 3.8, DROP = 2.52, LIP = -1.85, SHOULDER = [2.55, 1.12, -0.3], BONE = 1.58, HEAD = 1.0, HALF = 1.1, PAD = [1.72, 0.72, 1.3], PUCK = 3.42;
 export const BIG = [[-0.45, -0.7], [2.5, -0.7], [2.5, 1.75], [2.15, 2.15], [-0.1, 2.15], [-0.45, 1.75]];
-export const WORN = { block: 0.98, bell: 0.96, arm: 0.96, boot: 0.96, 'face plate': 0.94, mallet: 0.92, yoke: 0.9 };
+export const WORN = { block: 0.98, bell: 0.96, arm: 0.96, boot: 0.96, 'face plate': 0.94, mallet: 0.56, yoke: 0.9 };
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(WORN), node = (name, parent, p) => nodes.push({ name, parent, at: p, shade: name }), take = (n, kind, name, o) => parts.push(b.take(n, kind, name, o));
   node('all', undefined, [0, 0, 0]); node('body', 'all', [0, STAND, 0]);
@@ -35,10 +35,10 @@ export function makeModel() {
   node('bell', 'mast', [0, 0, 0]);
   // Four walls, mitered; [y, outer half width] from tier to tier.
   const wall = (y0, a0, y1, a1, t = 0.14, o = {}) => { for (let i = 0; i < 4; i++) { const p = [[y0, a0], [y1, a1]].flatMap(([y, a]) => [[-a, y, a], [a, y, a], [a - t, y, a - t], [-a + t, y, a - t]]); b.block(p, { at: at(0, 0, 0, 0, (i * PI) / 2, 0), bevel: 0.03, band: 0.07, ...o }); } };
-  wall(-1.94, 1.66, -0.4, 1.64); wall(-0.41, 1.64, 0.02, 1.2, 0.16); b.block([...oct(-0.04, 1.2, 1.2, 0.05), ...oct(0.13, 1.15, 1.15, 0.05)], { bevel: 0.05 }); take('bell', 'red', 'bell');
-  wall(LIP, 1.8, -1.92, 1.68, 0.2, { bevel: 0.05 }); take('bell', 'steel', 'lip');
+  wall(-1.59, 1.66, -0.4, 1.64); wall(-0.41, 1.64, 0.02, 1.2, 0.16); b.block([...oct(-0.04, 1.2, 1.2, 0.05), ...oct(0.13, 1.15, 1.15, 0.05)], { bevel: 0.05 }); take('bell', 'red', 'bell');
+  wall(LIP, 1.8, -1.57, 1.68, 0.2, { bevel: 0.05 }); take('bell', 'steel', 'lip');
   b.hose([[-0.42, 0.1, 0], [-0.42, 0.3, 0], [-0.3, 0.48, 0], [0, 0.55, 0], [0.3, 0.48, 0], [0.42, 0.3, 0], [0.42, 0.1, 0]], 0.13, 12, { steps: 18 }); take('bell', 'blue', 'handle');
-  for (let i = 0; i < 4; i++) { const a = (i * PI) / 2; for (const s of [-1, 1]) parts.push(...rivet('bell', { at: [1.67 * sin(a) + s * 1.3 * cos(a), -1.66, 1.67 * cos(a) - s * 1.3 * sin(a)], out: [sin(a), 0, cos(a)], r: 0.075, n: 10, gap: false })); }
+  for (let i = 0; i < 4; i++) { const a = (i * PI) / 2; for (const s of [-1, 1]) parts.push(...rivet('bell', { at: [1.67 * sin(a) + s * 1.3 * cos(a), -1.31, 1.67 * cos(a) - s * 1.3 * sin(a)], out: [sin(a), 0, cos(a)], r: 0.075, n: 10, gap: false })); }
 
   // ---- the arm: two blue pieces, brass pins; the mallet
   const bone = (n, name) => { b.box(0, -BONE / 2, 0, 0.6, BONE - 0.5, 0.56, { bevel: 0.07, band: 0.09 }); for (const y of [0, -BONE]) b.turned([[0, -0.34], [0.4, -0.34, 1], [0.42, -0.29, 1], [0.42, 0.29, 1], [0.4, 0.34, 1], [0, 0.34]], 24, { at: at(0, y, 0, 0, 0, PI / 2) }); take(n, 'blue', name); };

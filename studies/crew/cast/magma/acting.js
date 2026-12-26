@@ -35,7 +35,7 @@ export function makeActing(me) {
   const J = me.joints, live = (me.live = { smoke: [0, 0], puff: [0, 0], dizzy: 0 }), loose = makeLoose(me, 'all', ['body', 'crank', 'bank0', 'bank1', 'cyl0', 'cyl1', 'head0', 'head1', 'exhR', 'exhL', 'kick', 'thigh0', 'thigh1', 'shin0', 'shin1', 'foot0', 'foot1']);
   const fresh = () => ({ x: 0, y: UPRIGHT, z: 0, rx: -0.03, ry: 0, rz: 0, tip: 0, t0: 0, t1: 0, hop: 0, a0: 0, a1: 0, f0: 0, f1: 0, h0: 0.75, h1: 0.75, l0: 1, l1: 1, k0: 1, k1: 1,
     run: 1, kick: 0.42, peg: 0, fl0: 0, fl1: 0, x0: 0, y0: 0, z0: 0, p0: 0, w0: 0, r0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0, r1: 0 });
-  let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, phi = 0, off = 0, speed = null, plain = false, lastFire = null, wasP = 0, winks = 0;
+  let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, phi = 0, rev = 0, slip = 0, base = 0, shown = 0, wayWas = '', timeWas = -9, speed = null, plain = false, lastFire = null, wasP = 0, winks = 0;
   const G = { rx: spring(15, 0.2, 0.25, 0.2), rz: spring(15, 0.2, 0.25, 0.2), y: spring(20, 0.25, 0.2, 0.15), tip: spring(34, 0.16, 0.35, 0.16), exh: [spring(30, 0.1, 0, 0.2), spring(33, 0.1, 0, 0.2)], arm: REST.map((_, i) => spring(19 + i, 0.18, 0.5, 0.3)), flap: REST.map((_, i) => spring(36 + 3 * i, 0.14, 0.6, 1.4)), slosh: REST.map((_, i) => spring(17 + i, 0.16, 0, 0.25)), kick: spring(40, 0.15, 0, 0.3) };
   const put = (i, z, y = 0, pitch = 0, x = 0, yaw = 0, roll = 0) => { P['x' + i] = x; P['y' + i] = max(0, y); P['z' + i] = z; P['p' + i] = pitch; P['w' + i] = yaw; P['r' + i] = roll; };
   const arms = (out, twist = 0) => { P.a0 = -out + twist; P.a1 = out + twist; }, flaps = (k) => { for (let i = 0; i < 2; i++) P['f' + i] = k; }, heat = (k) => { for (let i = 0; i < 2; i++) P['h' + i] = k; }, fire = (k) => { P.fl0 = P.fl1 = k; };
@@ -51,7 +51,7 @@ export function makeActing(me) {
   }
 
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', yaw = 0, reduce = false, extra = NONE }) {
-    P = fresh(); extra = extra ?? NONE; const F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, calm = reduce ? 0.35 : 1; let way = null, rate = IDLE, join = 0;
+    P = fresh(); extra = extra ?? NONE; const F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, calm = reduce ? 0.35 : 1; let way = null, rate = IDLE, join = 0; rev = 0;
     P.w0 = -0.2; P.w1 = 0.2; P.y += 0.03 * sin(t * 2.1) * calm; P.rz = 0.03 * sin(1.3 * t) * calm; P.x = -0.05 * sin(1.3 * t) * calm;
     walk(t, m); if (m > 0) rate = IDLE * 1.5;
     const f = feel(t, k, p, { extra, reduce, yaw, mode }, 11);
@@ -62,22 +62,22 @@ export function makeActing(me) {
     else if (k === 'act' && turns[extra.act]) { way = extra.act; join = 0.08; ({ pound, disarmed, surrender, helps })[extra.act](t, p, F, calm); }
     else if (k === 'laugh') {
       // Every ha is a burst of revs. It twists him to one side, and his outer cylinders slap his hips.
-      const ha = f.ha; rate = IDLE * (1 + 4.5 * ha); P.rz = -0.13 * ha + 0.04 + 0.05 * sin(t * 3.7); P.rx = -0.2 * f.back + 0.13 * (1 - f.back); P.y += 0.12 * ha - 0.12; arms(0.62 * (1 - ha) + 0.05); flaps(0.7 * ha); fire(0.2 + 0.9 * ha); P.tip = 0.12 * ha;
+      const ha = f.ha; rate = IDLE * 3.2; rev = 0.6 * ha; P.rz = -0.13 * ha + 0.04 + 0.05 * sin(t * 3.7); P.rx = -0.2 * f.back + 0.13 * (1 - f.back); P.y += 0.12 * ha - 0.12; arms(0.62 * (1 - ha) + 0.05); flaps(0.7 * ha); fire(0.2 + 0.9 * ha); P.tip = 0.12 * ha;
       put(0, 0.1, 0.34 * max(0, sin(t * 11)) , -0.3 * max(0, sin(t * 11)), 0, -0.25); F.mood = f.mood; F.up = 0.5 * f.back; F.glow = 0.3 * ha;
     } else if (k === 'gasp') {
       // His heart stops. Both lids stand open.
-      const up = beat(p, 0, 0.14, 0.62, 1); rate = IDLE * (1 - up) * 1.3; P.run = 1 - up; P.y += 0.22 * up; P.rx = -0.2 * up; arms(-0.16 * up); flaps(1.25 * up); heat(0.75 - 0.45 * up); fire(0.16 * (1 - up)); P.kick += 0.4 * up; F.mood = 'shock'; F.brow = 0.9 * up; F.look = f.look; for (let i = 0; i < 2; i++) put(i, 0, 0, 0, -sides[i] * 0.22 * up, sides[i] * (0.2 - 0.35 * up));
+      const up = beat(p, 0, 0.14, 0.62, 1); rate = 0; rev = 1.2 * ease(p / 0.16) + 3.4 * ease((p - 0.62) / 0.38); P.run = 1 - up; P.y += 0.22 * up; P.rx = -0.2 * up; arms(-0.16 * up); flaps(1.25 * up); heat(0.75 - 0.45 * up); fire(0.16 * (1 - up)); P.kick += 0.4 * up; F.mood = 'shock'; F.brow = 0.9 * up; F.look = f.look; for (let i = 0; i < 2; i++) put(i, 0, 0, 0, -sides[i] * 0.22 * up, sides[i] * (0.2 - 0.35 * up));
     } else if (k === 'panic') {
       // Overheated: he runs on the spot with steam under every lid.
       rate = IDLE * 5; heat(1.7); fire(0.5 + 0.4 * sin(t * 23)); for (let i = 0; i < 2; i++) { const s = sin(t * 26 + i * PI); put(i, 0.3 * max(0, s) * calm, 0.32 * max(0, s) * calm, 0.3 * max(0, s) * calm, 0, sides[i] * 0.2); } for (let i = 0; i < 2; i++) P['f' + i] = 0.5 + 0.4 * sin(t * 31 + i * 1.9); arms(0.12 + 0.3 * sin(t * 17), 0.2 * sin(t * 13)); P.steam = 0.7; P.ry = 0.3 * sin(t * 9) * calm; P.rz = 0.06 * sin(t * 26); F.mood = f.mood; F.look = f.look; F.brow = 1; F.glow = 0.4;
     } else if (k === 'fume') {
       // Three short revs, a stamp and a flame with each.
-      const up = f.hop / 0.26; rate = IDLE * (1.5 + 4 * max(0, f.squash * 5)); P.y += 0.2 * up - 0.18 * max(0, f.squash * 5); put(0, 0.1, 0.7 * up, -0.2 * up, 0, -0.2); P.x = 0.25 * beat(p, 0, 0.1, 0.9, 1); P.rz -= 0.08 * up; fire(0.2 + 1.1 * max(0, f.squash * 5.5)); heat(1.2); arms(0.25 * up - 0.1); P.rx = f.lean; F.mood = f.mood; F.brow = -0.8; F.glow = 0.4;
-    } else if (k === 'notice') { const up = beat(p, 0.02, 0.2, 0.45, 0.8); rate = IDLE * (1 + 4 * beat(p, 0.4, 0.55, 0.7, 1)); P.y += 0.18 * up; P.rx -= 0.1 * up; arms(-0.14 * up + 0.2 * ease((p - 0.5) / 0.3)); flaps(0.9 * up); fire(0.16 + 0.9 * beat(p, 0.45, 0.55, 0.65, 1)); F.mood = p < 0.42 ? 'shock' : 'smug'; }
+      const up = f.hop / 0.26; rate = IDLE * 2.6; P.y += 0.2 * up - 0.18 * max(0, f.squash * 5); put(0, 0.1, 0.7 * up, -0.2 * up, 0, -0.2); P.x = 0.25 * beat(p, 0, 0.1, 0.9, 1); P.rz -= 0.08 * up; fire(0.2 + 1.1 * max(0, f.squash * 5.5)); heat(1.2); arms(0.25 * up - 0.1); P.rx = f.lean; F.mood = f.mood; F.brow = -0.8; F.glow = 0.4;
+    } else if (k === 'notice') { const up = beat(p, 0.02, 0.2, 0.45, 0.8); rate = 0; rev = IDLE * 0.5 * (p + 1.5 * ease((p - 0.4) / 0.6)); P.y += 0.18 * up; P.rx -= 0.1 * up; arms(-0.14 * up + 0.2 * ease((p - 0.5) / 0.3)); flaps(0.9 * up); fire(0.16 + 0.9 * beat(p, 0.45, 0.55, 0.65, 1)); F.mood = p < 0.42 ? 'shock' : 'smug'; }
     else if (k === 'ouch' || k === 'stun') { const down = k === 'ouch' ? 0 : ease(p / 0.12) * (1 - ease((p - 0.82) / 0.16)), hit = beat(p, -0.02, 0.05, k === 'ouch' ? 0.25 : 0.08, k === 'ouch' ? 1 : 0.2);
       P.rx = -0.32 * hit * cos(extra.from || 0) - 0.05 * down; P.rz += 0.3 * hit * sin(extra.from || 0); P.z = -0.3 * hit; flaps(0.8 * hit); arms(0.3 * hit); P.tip = 0.25 * hit; F.mood = 'stun';
       if (down) { // Dazed: the crank rocks to and fro and never gets over the top. All of him goes round like a top.
-        const u = p * 1.9; rate = IDLE * mix(1, 1.3 * cos(u * 9), down); P.run = 1 - 0.7 * down; P.rz += 0.17 * sin(u * 5) * down; P.rx += 0.15 * cos(u * 5) * down; P.x = -0.25 * sin(u * 5) * down; P.z += -0.2 * cos(u * 5) * down; P.y -= 0.22 * down; arms(0.5 * down, 0.3 * sin(u * 5 - 0.8) * down); P.f0 = 0.6 * down * max(0, sin(u * 9)); P.f1 = 0.5 * down * max(0, -sin(u * 9)); heat(0.4); fire(0.05); P.dizzy = down; F.mood = p < 0.32 ? 'stun' : 'dazed'; F.look = sin(u * 5) * down; F.up = cos(u * 5) * down; for (let i = 0; i < 2; i++) put(i, 0, 0, 0, sides[i] * 0.12 * down, sides[i] * (0.2 - 0.5 * down)); }
+        const u = p * 1.9; rate = 0; rev = IDLE * 0.15 * sin(u * 9) * down; P.run = 1 - 0.7 * down; P.rz += 0.17 * sin(u * 5) * down; P.rx += 0.15 * cos(u * 5) * down; P.x = -0.25 * sin(u * 5) * down; P.z += -0.2 * cos(u * 5) * down; P.y -= 0.22 * down; arms(0.5 * down, 0.3 * sin(u * 5 - 0.8) * down); P.f0 = 0.6 * down * max(0, sin(u * 9)); P.f1 = 0.5 * down * max(0, -sin(u * 9)); heat(0.4); fire(0.05); P.dizzy = down; F.mood = p < 0.32 ? 'stun' : 'dazed'; F.look = sin(u * 5) * down; F.up = cos(u * 5) * down; for (let i = 0; i < 2; i++) put(i, 0, 0, 0, sides[i] * 0.12 * down, sides[i] * (0.2 - 0.5 * down)); }
     } else if (k === 'sleep') { rate = IDLE * 0.3; P.y -= 0.3; P.tip = 0.35; heat(0.35); fire(0); arms(0.6); F.mood = 'sleepy'; }
     else if (k === 'held' || k === 'thrown') { rate = IDLE * 4; for (let i = 0; i < 2; i++) put(i, 0.5 * sin(t * 15 + i * PI), 0.8, -0.5, 0, 0); P.hop = k === 'held' ? 0.4 : 0; P.air = 1; F.mood = f.mood; }
     else if (k === 'idle' && extra.calm) rate = fidget(t, F, calm);
@@ -89,12 +89,12 @@ export function makeActing(me) {
     // Two feet planted, two warm-up revs, one long climb. Then he holds his breath, and it is quiet.
     const b1 = beat(p, 0.17, 0.23, 0.26, 0.38), b2 = beat(p, 0.38, 0.44, 0.48, 0.58), up = ease((p - 0.56) / 0.25), hush = ease((p - 0.85) / 0.05), wide = 0.26;
     put(0, 0.15 * ease(p / 0.08), 0.4 * beat(p, 0, 0.04, 0.05, 0.09), 0, -wide * ease(p / 0.08), -0.3); put(1, 0.15 * ease((p - 0.09) / 0.08), 0.4 * beat(p, 0.09, 0.13, 0.14, 0.18), 0, wide * ease((p - 0.09) / 0.08), 0.3);
-    P.y -= 0.12 * ease(p / 0.18) + 0.28 * up - 0.2 * hush + 0.1 * (b1 + b2); P.rz = -0.12 * b1 - 0.15 * b2 - 0.06 * up * (1 - hush); P.rx = -0.05 - 0.05 * (b1 + b2) + 0.12 * up - 0.3 * hush; P.tip = 0.3 * up * (1 - hush) + 0.18 * hush; arms(0.2 * b1 + 0.24 * b2 + 0.22 * up - 0.42 * hush);
+    /* a rev to the right, a bigger one to the left, then he rears with the barrels flung wide, and drops behind them: both mouths look at you */ const rear = up * (1 - hush); P.y -= 0.12 * ease(p / 0.18) - 0.1 * rear + 0.42 * hush + 0.12 * (b1 + b2); P.rz = -0.24 * b1 + 0.28 * b2 + 0.03 * sin(t * 31) * rear * calm; P.x = 0.3 * b1 - 0.34 * b2; P.ry = 0.2 * b1 - 0.24 * b2; P.rx = -0.05 - 0.05 * (b1 + b2) - 0.26 * rear + 0.1 * hush; P.tip = 0.72 * hush; arms(0.3 * b1 + 0.36 * b2 + 0.62 * rear - 0.3 * hush);
     heat(0.75 + 0.5 * (b1 + b2) + 1.1 * up + 0.7 * hush); fire(0.16 + 0.9 * (b1 + b2) + 1.0 * up * (1 - hush)); flaps(0.12 * up * abs(sin(t * 40)) * (1 - hush)); P.run = 1 + 0.6 * up - 1.6 * hush; P.shake = 0.5 * up * (1 - hush) + 0.25 * hush;
     F.mood = p < 0.17 ? 'smug' : p < 0.56 ? (b1 + b2 > 0.4 ? 'haha' : 'smug') : hush > 0.5 ? 'grit' : p < 0.7 ? 'grit' : 'manic'; F.brow = -0.8 * up; F.glow = 0.35 * (b1 + b2) + 0.7 * up;
   }
   function strike(t, p, F, calm) {
-    put(0, 0.15, 0, 0, -0.26, -0.3); put(1, 0.15, 0, 0, 0.26, 0.3); P.y -= 0.2; P.tip = mix(0.18, 0.42, ease(p / 0.03)); P.rx = mix(-0.2, 0.04, ease(p / 0.2)); arms(0.05); heat(1.9); P.run = 0.3; fire(0.5);
+    put(0, 0.15, 0, 0, -0.26, -0.3); put(1, 0.15, 0, 0, 0.26, 0.3); P.y -= 0.2; P.y -= 0.34 * (1 - ease(p / 0.05)); P.tip = mix(0.72, 0.42, ease(p / 0.04)); P.rx = mix(0.02, 0.04, ease(p / 0.2)); arms(mix(-0.3, 0.05, ease(p / 0.04))); heat(1.9); P.run = 0.3; fire(0.5);
     SHOTS.forEach((s, n) => { const i = ORDER[n], x = p - s, a = REST[i], sec = x * 1.6, kick = x < 0 ? 0 : (n === 3 ? 1.6 : 1) * ease(sec / 0.04) * (1 - ease((sec - 0.05) / (n === 3 ? 0.26 : 0.15))), load = beat(x, -0.09, -0.01, 0, 0.02), side = sin(a);
       if (x > -0.1) { P['l' + i] = n < 2 ? (x < 0 ? 1 : max(0.15, 1 - x / 0.015, ease((x - 0.12) / 0.14))) : x < 0 ? P['l' + i] : max(0.1, 1 - x / 0.015); P['h' + i] = x < 0 ? 1.9 + 1.2 * load : n < 2 ? 0.8 + 1.1 * ease((x - 0.12) / 0.14) : 0.8; } P['f' + i] += 1.6 * beat(sec, -0.025, 0, 0.21, 0.25) + 0.4 * load * abs(sin(t * 60));
       // Away from the shot, down into the knees, and that shoulder thrown back.
@@ -110,7 +110,7 @@ export function makeActing(me) {
     P.y -= 0.05 * wide; P.run = 1 - dead; heat(0.8 - 0.5 * dead); fire(0.3 * (1 - dead) * (1 - ease(p / 0.1)) + 0.16 * (1 - dead)); P.rx = -0.15 * (1 - ease(p / 0.05)) + 0.16 * cough; P.y -= 0.16 * max(0, cough); P.tip = 0.12 * max(0, cough);
     for (let i = 0; i < 2; i++) { const u = p - 0.68 - 0.08 * i; P['l' + i] = max(0.1, ease(u / 0.06)); P['f' + i] = 0.5 * max(0, cough) * (i % 2) + 0.7 * beat(u, -0.01, 0.01, 0.02, 0.05); }
     P.f1 += 1.2 * ease((p - 0.13) / 0.02) * (1 - ease((p - 0.6) / 0.03)); // one lid stays open, and smokes
-    arms(0.45 * sad - 0.05, 0); P.y -= 0.18 * sad; P.rx += 0.09 * sad; const look = beat(p, 0.17, 0.19, 0.225, 0.245) - beat(p, 0.235, 0.255, 0.29, 0.31), down = span(p, 0.32, 0.64, 0.03); P.ry = 0.22 * look; F.look = look - 0.8 * down; F.up = -0.7 * down;
+    /* he hangs over his own dead engine, barrels on his knees, until it catches: that is your moment */ const slump = ease((p - 0.12) / 0.05) * (1 - ease((p - 0.61) / 0.03)), low = ease((p - 0.12) / 0.05) * (1 - ease((p - 0.36) / 0.05)); arms(0.45 * sad + 0.55 * slump - 0.05, 0); P.y -= 0.46 * low + 0.12 * slump; P.rx += 0.3 * low + 0.1 * slump; P.tip += 0.75 * slump; P.rz += 0.06 * sin(t * 3.4) * low * calm; const look = beat(p, 0.17, 0.19, 0.225, 0.245) - beat(p, 0.235, 0.255, 0.29, 0.31), down = span(p, 0.32, 0.64, 0.03); P.ry = 0.22 * look; F.look = look - 0.8 * down; F.up = -0.7 * down;
     // Up on the peg, and all his weight on it. The first kick only makes it sneeze.
     const on = ease((p - 0.33) / 0.05) * (1 - ease((p - 0.67) / 0.04)), k1 = ease((p - 0.41) / 0.022) * (1 - ease((p - 0.49) / 0.06)), k2 = ease((p - 0.61) / 0.02) * (1 - ease((p - 0.68) / 0.03)), lift1 = beat(p, 0.35, 0.40, 0.405, 0.425), lift2 = beat(p, 0.51, 0.595, 0.605, 0.625), hit = k1 + k2;
     P.peg = on; P.kick = mix(0.42, 0.2, on) + 0.12 * (lift1 + 2 * lift2) - 1.05 * hit; P.x = 0.32 * on - 0.42 * hit; P.y += 0.1 * on + 0.1 * lift1 + 0.2 * lift2 - 0.34 * hit; P.rz += -0.06 * on + 0.17 * hit; P.rx += 0.05 * on; P.z = 0.1 * on; P.a0 += 0.25 * (lift1 + lift2) - 0.3 * hit; P.a1 += 0.3 * (lift1 + 1.4 * lift2) - 0.5 * hit;
@@ -165,10 +165,10 @@ export function makeActing(me) {
     const flex = now(t, 8, 2.7, 0.9), hic = now(t, 8, 2.9, 4.6); let rate = IDLE;
     if (flex >= 0) {
       // Blip, blip, and a pose: both arms down and in, one more look at the left one. He would kiss it if he could reach.
-      const b = beat(flex, 0.04, 0.09, 0.11, 0.18) + beat(flex, 0.18, 0.23, 0.26, 0.34), pose = ease((flex - 0.34) / 0.09) * (1 - ease((flex - 0.9) / 0.1)), pump = pose * (0.5 + 0.5 * sin(flex * 44)); rate = IDLE * (1 + 4 * b + 0.8 * pose); P.rz += -0.1 * b - 0.09 * pose; P.y += -0.1 * b - 0.14 * pose + 0.05 * pump; arms(-0.13 * b + 0.42 * pose - 0.12 * pump, 0.06 * pose); fire(0.16 + 0.9 * b + 0.2 * pose); P.h1 += 0.9 * pose; P.ry = 0.2 * pose; P.rx -= 0.1 * pose; put(1, 0.55 * pose, 0.18 * beat(flex, 0.33, 0.38, 0.39, 0.44), 0, 0.12 * pose, 0.2 + 0.25 * pose); F.look = 0.9 * pose; F.up = 0.8 * pose; F.mood = b > 0.4 ? 'haha' : flex > 0.6 && flex < 0.86 ? 'wink' : 'smug';
+      const b = beat(flex, 0.04, 0.09, 0.11, 0.18) + beat(flex, 0.18, 0.23, 0.26, 0.34), pose = ease((flex - 0.34) / 0.09) * (1 - ease((flex - 0.9) / 0.1)), pump = pose * (0.5 + 0.5 * sin(flex * 44)); /* four extra turns: blip, blip, and the pose */ rev = TAU * (1.1 * ease((flex - 0.04) / 0.14) + 1.3 * ease((flex - 0.18) / 0.16) + 1.6 * clamp01((flex - 0.36) / 0.6)); P.rz += -0.1 * b - 0.09 * pose; P.y += -0.1 * b - 0.14 * pose + 0.05 * pump; arms(-0.13 * b + 0.42 * pose - 0.12 * pump, 0.06 * pose); fire(0.16 + 0.9 * b + 0.2 * pose); P.h1 += 0.9 * pose; P.ry = 0.2 * pose; P.rx -= 0.1 * pose; put(1, 0.55 * pose, 0.18 * beat(flex, 0.33, 0.38, 0.39, 0.44), 0, 0.12 * pose, 0.2 + 0.25 * pose); F.look = 0.9 * pose; F.up = 0.8 * pose; F.mood = b > 0.4 ? 'haha' : flex > 0.6 && flex < 0.86 ? 'wink' : 'smug';
     } else if (hic >= 0) {
       // A hiccup in the second cylinder. He holds his breath until it is gone. It is not gone.
-      const h = [0.05, 0.24, 0.86].map((a) => (hic > a ? exp(-(hic - a) * 26) : 0)), jump = h[0] + h[1] + 1.3 * h[2], hold = ease((hic - 0.38) / 0.05) * (1 - ease((hic - 0.8) / 0.04)); P.y += 0.32 * jump * calm; P.f1 = 1.3 * jump; P.h1 += 1.6 * jump; P.rz -= 0.06 * jump; rate = IDLE * (1 - hold); P.run = 1 - hold; P.y += 0.12 * hold; arms(-0.13 * hold); heat(0.75 + 0.5 * hold); P.shake = 0.3 * hold * ease((hic - 0.55) / 0.2); fire(0.16 * (1 - hold)); const eye = ease((hic - 0.09) / 0.04) * (1 - ease((hic - 0.36) / 0.04)); F.look = -0.5 * eye; F.up = 0.95 * eye; F.brow = 0.8 * eye;
+      const h = [0.05, 0.24, 0.86].map((a) => (hic > a ? exp(-(hic - a) * 26) : 0)), jump = h[0] + h[1] + 1.3 * h[2], hold = ease((hic - 0.38) / 0.05) * (1 - ease((hic - 0.8) / 0.04)); P.y += 0.32 * jump * calm; P.f1 = 1.3 * jump; P.h1 += 1.6 * jump; { const kn = beat(hic, 0.47, 0.485, 0.49, 0.52) + 1.5 * beat(hic, 0.54, 0.555, 0.56, 0.6); P.h1 += 0.5 * kn; P.y += 0.07 * kn; P.rz -= 0.025 * kn; } /* it knocks from inside, he keeps it shut */ P.rz -= 0.06 * jump; /* stopped while he holds his breath; the last hiccup throws it round, one turn behind */ rev = -IDLE * 2.9 * 0.42 * clamp01((hic - 0.4) / 0.42) + (IDLE * 2.9 * 0.42 - TAU) * ease((hic - 0.84) / 0.1); P.run = 1 - hold; P.y += 0.12 * hold; arms(-0.13 * hold); heat(0.75 + 0.5 * hold); P.shake = 0.3 * hold * ease((hic - 0.55) / 0.2); fire(0.16 * (1 - hold)); const eye = ease((hic - 0.09) / 0.04) * (1 - ease((hic - 0.36) / 0.04)); F.look = -0.5 * eye; F.up = 0.95 * eye; F.brow = 0.8 * eye;
       F.mood = jump > 0.3 ? 'shock' : hold > 0.3 ? 'grit' : hic > 0.86 ? 'dazed' : eye > 0.3 ? 'chatter' : 'idle';
     }
     return rate;
@@ -187,7 +187,7 @@ export function makeActing(me) {
     // Legs: the boot stands, the hips give way when it is too far.
     const feet = [0, 1].map((i) => { const a = V(sides[i] * STANCE + P['x' + i], 0, P['z' + i]); e.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); q.setFromEuler(e); let low = 0; for (const c of SOLE) low = min(low, v.copy(c).applyQuaternion(q).y); a.y = P['y' + i] - low; return { a, q: q.clone(), down: P['y' + i] < 0.01 && !P.air && !P.sit }; });
     const hipAt = (i) => hip.set(sides[i] * HIP[0], HIP[1], HIP[2]).applyQuaternion(body.quaternion).add(body.position);
-    J.kick.rotation.x = -(P.kick + s * G.kick.x);
+    J.kick.rotation.set(-(P.kick + s * G.kick.x), 0, 0);
     if (P.peg > 0) { v.set(-0.42, 0.13, KICK.long - 0.08).applyEuler(J.kick.rotation).add(w.fromArray(KICK.at)); v.applyQuaternion(body.quaternion).add(body.position); v.y += ANKLE; v.z -= 0.2; feet[0].a.lerp(v, P.peg); feet[0].down = false; e.set(P.p0, mix(P.w0, 0.05, P.peg), P.rz * 0.6 * P.peg, 'YXZ'); feet[0].q.setFromEuler(e); }
     for (let n = 0; n < 5; n++) { let down = 0; for (let i = 0; i < 2; i++) if (feet[i].down) { const d = hipAt(i).distanceTo(feet[i].a); if (d > REACH) down = max(down, ((d - REACH) * d) / max(0.6, hip.y - feet[i].a.y)); } if (!down) break; body.position.y -= min(0.4, down); } // out of a seat the hips can start below the boots: never far
     J.all.position.set(0, P.hop, 0);
@@ -198,7 +198,7 @@ export function makeActing(me) {
       bone(J['thigh' + i], hip, knee, w); bone(J['shin' + i], knee, ank, w); J['foot' + i].position.copy(ank); J['foot' + i].quaternion.copy(feet[i].q);
     }
     // The engine: the crank, and for each cylinder where its piston must be and how its rod leans.
-    J.crank.rotation.z = -phi;
+    J.crank.rotation.set(0, 0, -phi);
     for (let i = 0; i < 2; i++) {
       const out = sides[i], a = out * max(P.gone0 >= 0 && P.gone1 >= 0 ? -0.42 : -0.07, min(1.02, out * (REST[i] + P['a' + i] + s * (G.arm[i].x + G.rz.x * 0.4)))), c = J['cyl' + i];
       c.position.set(0, PIN, -HINGE[1]); c.rotation.set(0, 0, -a); if (i && P.roast) c.quaternion.multiply(q.setFromAxisAngle(v.set(0, 1, 0), P.roast)); c.scale.setScalar(1); J['piston' + i].position.y = slider(phi + (i ? PI : 0) - REST[i]); J['head' + i].position.set(0, 0, 0); J['head' + i].rotation.set(0, 0, 0);
@@ -255,8 +255,8 @@ export function makeActing(me) {
   function pose(s) {
     S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.extra?.act ?? ''); aim(s);
     const fresh = key !== wasK || t < wasT || (P.p < wasP - 0.3 && P.way);
-    if (fresh) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && P.way !== 'helps' && !(old.burst >= 0) ? old : null; start = t; if (P.way) { const d = phi - turns[P.way](P.p); off = follows && P.join ? d - ROUND * Math.round(d / ROUND) : 0; } }
-    if (P.way) phi = turns[P.way](P.p) + off * (1 - ease(P.p / (P.join || 1)));
+    if (fresh) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && P.way !== 'helps' && !(old.burst >= 0) ? old : null; start = t;  }
+    base = P.way ? turns[P.way](P.p) : P.rate * t + rev; if (t < timeWas || t - timeWas > 0.2) slip = 0; phi = base + slip; // the crank follows from the input alone; `slip` only smooths the change of a clip, see tick
     wasK = key; wasT = t; wasP = P.p; const left = from ? 1 - ease((t - start) / 0.14) : 0;
     if (left > 0) for (const n in P) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !/^(t|p|calm|rate|join|gone.|burst|air|sit|wash|roast|rx0)$/.test(n)) P[n] = mix(P[n], from[n], left);
     apply();
@@ -267,7 +267,7 @@ export function makeActing(me) {
   const emit = (name, node, o) => me.fx?.emit?.(name, { on: node ? J[node] : me.root, ...o });
   function tick(dt) {
     if (dt > 0) {
-      dt = min(dt, 0.1); const size = me.root.scale.x || 1; if (!P.way) phi += P.rate * dt; if (phi > 400 * ROUND) phi -= 400 * ROUND;
+      dt = min(dt, 0.1); const size = me.root.scale.x || 1; const wayNow = S.phase + (S.extra?.act ?? '') + (S.move > 0); if (wayNow !== wayWas && timeWas >= 0 && P.t >= timeWas && P.t - timeWas < 0.12) { const d = shown + IDLE * dt - base; slip = d - ROUND * Math.round(d / ROUND); } wayWas = wayNow; slip *= exp(-dt * 9); if (abs(slip) < 1e-3 || !Number.isFinite(slip)) slip = 0; timeWas = P.t; phi = shown = base + slip;
       root.copy(me.root.position).divideScalar(size); const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt; speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null; rootWas.copy(root);
       acc.copy(J.body.position).sub(bodyWas).divideScalar(dt); v.copy(acc); acc.sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 200); vel.copy(v); bodyWas.copy(J.body.position); if (seen++ < 2) acc.set(0, 0, 0);
       const k = P.calm, a = acc.multiplyScalar(k); run(G.rx, dt, P.rx, -a.z * 0.03); run(G.rz, dt, P.rz, a.x * 0.03); run(G.y, dt, P.y); run(G.tip, dt, P.tip, -a.z * 0.12 - a.y * 0.08); G.exh.forEach((s, i) => run(s, dt, 0, a.x * 0.12 + a.y * 0.1 * sides[i])); run(G.kick, dt, 0, a.y * 0.2);
