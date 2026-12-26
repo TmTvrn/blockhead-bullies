@@ -1,16 +1,21 @@
 // Pictures of things, owner: see CONTRACT.md. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }); beats the gray one of the same name.
-// tap: hangs on a pipe that comes from above (or, wall: yaw, out of a wall behind it). Pours as long as thing.on; slow: true lets single fat drops fall, one every 1.2 s. pipe: metres of pipe above it, r: how much comes.
+// tap: hangs under a small header tank on a rod from the roof (with pipe: n under n metres of pipe that go on behind something; in the drain always; or, wall: yaw, out of a wall behind it). Pours as long as thing.on; slow: true lets single fat drops fall, one every 1.2 s. pipe: metres of pipe above it, r: how much comes.
 import * as T from 'three';
 const { sin, cos, PI, min, max, sqrt, floor } = Math;
 export const skins = {}; // { <skin>: (shape, solid, ctx) => parts }, beats view/skins.js
 export const tap = (ctx, t) => {
-  const { shape: K, L } = ctx, id = t.partId, { x, y, z } = t.at, r = t.r ?? 0.17, R = r + 0.17, b = new K.Board(), parts = [], up = t.pipe ?? 9, at = K.at(x, y, z), wall = t.wall !== undefined;
+  const { shape: K, L } = ctx, id = t.partId, { x, y, z } = t.at, r = t.r ?? 0.17, R = r + 0.17, b = new K.Board(), parts = [], hung = t.wall === undefined && t.pipe === undefined && t.partId !== 'drain', up = t.pipe ?? (hung ? 1.5 : 9), at = K.at(x, y, z), wall = t.wall !== undefined;
   // Mouth, collar, body; then the pipe with a flange every three metres.
   b.turned([[r + 0.03, -0.02], [R, -0.05, 1], [R + 0.05, 0.02, 1], [R + 0.05, 0.14, 1], [R - 0.02, 0.2], [R - 0.04, 0.32], [R + 0.1, 0.5], [R + 0.13, 0.62], [R + 0.13, 0.86], [R + 0.08, 0.98], [R - 0.05, 1.06], [R - 0.05, 1.3]], 32, { at }); b.turned([[0, 0.12], [r + 0.03, 0.1], [r + 0.03, -0.02]].reverse(), 24, { at });
   parts.push(b.take('violet', 'tap')); b.turned([[R + 0.13, 0.66], [R + 0.17, 0.68, 1], [R + 0.17, 0.8, 1], [R + 0.13, 0.82]], 32, { at }); parts.push(b.take('steel', 'band'));
   const m = wall ? K.at(x, y + 1.3, z, PI / 2, 0, 0).premultiply(new T.Matrix4().makeTranslation(0, 0, 0)) : K.at(x, y + 1.3, z);
   if (wall) { const s = sin(t.wall), c = cos(t.wall), l = t.pipe ?? 2, pts = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * PI / 2; pts.push([x - s * 0.5 * (1 - cos(a)), y + 1.25 + 0.5 * sin(a), z - c * 0.5 * (1 - cos(a))]); } pts.push([x - s * l, y + 1.75, z - c * l]); b.hose(pts, R - 0.05, 20, {}); }
   else { b.turned([[R - 0.05, 0], [R - 0.05, up]], 28, { at: m }); for (let h = 0.5; h < up; h += 3) b.turned([[R - 0.05, h - 0.02], [R + 0.09, h, 1], [R + 0.09, h + 0.13, 1], [R + 0.04, h + 0.15], [R + 0.09, h + 0.17, 1], [R + 0.09, h + 0.3, 1], [R - 0.05, h + 0.32]], 28, { at: m }); }
+  // In the open hall it ends in a small header tank of its own: a round belly with a window of slime, a brass band, a lid, and a rod up to the girder under the roof.
+  if (hung) {
+    const q = K.at(x, y + 1.3 + up, z), W = R + 0.62; b.turned([[R - 0.05, -0.1], [R + 0.12, -0.05, 1], [W * 0.72, 0.16], [W, 0.52], [W, 0.62, 0.6], [W - 0.06, 0.62], [W - 0.06, 1.5], [W, 1.5, 0.6], [W, 1.62], [W * 0.84, 1.92], [W * 0.4, 2.12], [0.16, 2.16], [0.13, 2.45, 0.6], [0, 2.45]], 32, { at: q }); for (let i = 0; i < 4; i++) { const a = (i / 4) * 2 * PI + 0.4; b.box(0, 1.06, W - 0.03, 0.2, 0.92, 0.12, { bevel: 0.03, at: q.clone().multiply(K.at(0, 0, 0, 0, a, 0)) }); }
+    const g = new K.Board(); g.turned([[W - 0.05, 0.62], [W - 0.05, 1.5]], 32, { at: q }); parts.push(g.take('slime', 'belly')); for (const h of [0.5, 1.5]) g.turned([[W, h], [W + 0.05, h + 0.03, 1], [W + 0.05, h + 0.12, 1], [W, h + 0.15]], 32, { at: q }); parts.push(g.take('amber', 'band')); const roof = 101.2 - (y + 1.3 + up); if (roof > 3) { g.turned([[0.05, 2.4], [0.05, roof]], 6, { at: q }); g.turned([[0, 2.42], [0.13, 2.5, 1], [0.13, 2.62, 1], [0, 2.7]], 12, { at: q }); parts.push(g.take('steel', 'rod')); }
+  }
   parts.push(b.take('violet', 'pipe')); for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; K.screw(parts, x + (R + 0.05) * cos(a), y + 0.93, z + (R + 0.05) * sin(a), 0.045, 0, 0, 0); }
   ctx.still(id, parts);
   // A small cross wheel at the side that turns while it runs.

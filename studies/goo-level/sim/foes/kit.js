@@ -6,7 +6,12 @@
 //   k.add(helper(k, 'punchy3', [12, 55, -90], { yaw: 0, job: 'crank', body: 'punchy' }))
 //                  the same fellow later, with his dents, doing something kind there. Only if the player let him live. He is never seen
 //                  arriving. h.here says whether he is there. ALWAYS leave another way if he is not: he may only make it easier or funnier.
-//                  jobs: wave crank rope hold sit (the body plays 'helps', the job is only a hint for whoever draws the rope or the crank)
+//                  He works (the body plays 'helps') and, when he sees his old friend, he greets him (4 s, 'waves'; the saw has only his wheels). Who comes
+//                  close for the first time gets a heart and three beads from him. Options: size, yaw, greet: how far he sees (30), look: false (never turns),
+//                  unseenFrom: he turns up only while the hero is further away than this (16), work(L, f, dt): something of your own every step,
+//                  arrive(L, f). f.greeting is true while he waves, f.p runs from 0 to 1 over the 4 s of either act. Events: helper { foe }, gift { foe }.
+//                  Bodies: saw (two Ferris wheels), cobra (lies down as a stair and a slide), slinger (lobs parcels), squeezer (presses berries), guzzler, punchy.
+// Whoever has fallen or died gets three seconds of peace from all of them (`calm`); after a death they are back at home and asleep, bosses only calm down.
 //
 // How a fight goes: idle -> notice -> wind (at least .7 s, his mark lies on the floor) -> strike -> recover (now!) and stun when clapped.
 //   Shut (idle, wind, strike, back): he goes on with what he is doing. The first fist of a round leaves a scratch, the others bounce off him: clink.
@@ -37,8 +42,13 @@ export class Bully extends Foe {
     super({ weight: 1, pay: 4, pause: 0.6, mounts: {}, stand: 'saw', gawk: 2.6, patience: 3, ...defaults }, { yaw: 0, ...o, x, y, z });
     this.L = k.L; this.kit = k; this.beaten = false; this.over = false; this.taken = 0; this.scratched = false; this.id = o.id ?? `${this.body}${Math.round(x)}${Math.round(z)}`;
     this.mounts = Object.entries(this.mounts).map(([name, m]) => ({ name, wide: 0.6, hp: 2, ...m, full: m.hp ?? 2, off: false }));
-    Object.assign(this.extra, { off: {}, peek: 0, dents: 0, act: '' });
+    Object.assign(this.extra, { off: {}, peek: 0, dents: 0, act: '' }); this.peace = 0; k.on('respawn', () => this.relent(false)); k.on('restart', () => this.relent(true));
   }
+  // Nobody is hit while he is still finding his feet. What this one had already taken, dents and lost weapons, stays as it is.
+  relent(home) {
+    if (this.over || this.dead || this.doomed) return; this.peace = 3; this.mood = null; if (!home || this.boss) return; const o = this.home; Object.assign(this, { x: o.x, y: o.y, z: o.z, yaw: o.yaw, vx: 0, vy: 0, vz: 0, awake: false, mode: '', taken: 0, scratched: false }); this.go('idle', 1);
+  }
+  calmly(dt) { this.peace -= dt; if (this.phase === 'wind' || this.phase === 'strike' || (this.phase === 'notice' && this.age + dt * 2 > this.time)) { this.mode = ''; this.go('idle', 1); } else if (this.phase === 'idle' || this.phase === 'rest') this.age = this.p = 0; }
   get numb() { return this.over || super.numb; }
   mountAt(b) {
     const a = wrapAngle(atan2(b.x - this.x, b.z - this.z) - this.yaw); let best = null, near = 9;
@@ -49,7 +59,7 @@ export class Bully extends Foe {
   hit(s, b) {
     if (this.dead || this.ghost || this.over) return null;
     const heavy = b.big || b.kind === 'throw' || b.kind === 'boom', open = this.open, m = b.mount ?? (b.kind === 'boom' ? null : this.mountAt(b)), dumb = !m && this.guard?.(s, b);
-    this.awake = true; this.extra.from = wrapAngle(b.yaw - this.yaw);
+    this.awake = true; this.peace = 0; this.extra.from = wrapAngle(b.yaw - this.yaw);
     if (b.dmg <= 0) return 'hit'; // the second fist of a big pair
     // Shut: he takes no notice, but he rings like a bell and rocks on his feet.
     if (dumb || (!open && !heavy && this.scratched)) { this.flash = max(this.flash, 0.55); this.shove(b, 1.2); s.emit({ type: 'clink', kind: this.kind, foe: this, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); this.onClink?.(s, b); return 'clink'; }
@@ -86,7 +96,7 @@ export class Bully extends Foe {
   burst(s) { if (this.dead) return; this.beaten = true; super.burst(s); pay(this.L, this, this.pay); this.onOver?.(s, 'burst'); this.L.emit('beaten', { foe: this, how: 'burst', x: this.x, y: this.y, z: this.z }); }
   tick(s, dt) {
     if (this.faceY) this.aimY = s.hero.y > this.y + 0.9 ? this.faceY : this.toolY; // out of a jump the fists go for his face
-    if (!this.over) return super.tick(s, dt);
+    if (!this.over) { if (this.peace > 0 && !this.doomed) this.calmly(dt); return super.tick(s, dt); }
     this.flash = max(0, this.flash - dt * 7); this.move = 0; this.since += dt; this.advance(dt); const h = s.hero, far = this.gap(h); this.settle(s, dt); if (this.dead) return;
     if (this.phase === 'act') { if (this.p >= 1) { this.go('surrender', 4); this.extra.act = 'surrender'; this.L.emit('surrender', { foe: this, x: this.x, y: this.y + this.h * 0.6, z: this.z }); } return; }
     this.scare = max(0, (this.scare ?? 0) - dt); const dare = this.scare > 0 ? -5 : far > 3 ? 0.45 : far < 2.2 ? -1.6 : 0; this.extra.peek = max(0, min(1, this.extra.peek + dare * dt)); if (this.extra.peek > 0.5) this.turn(this.toward(h), 1.6, dt);
@@ -99,11 +109,16 @@ export class Bully extends Foe {
 }
 
 // The survivor at work. See the top.
+const WAVES = new Set(['cobra', 'slinger', 'squeezer', 'guzzler', 'punchy']), LOOP = 4;
 export function helper(k, id, [x, y, z], o = {}) {
-  const L = k.L, f = { id: `helper-${id}`, kind: o.body ?? 'punchy', body: o.body, stand: o.stand ?? 'saw', x, y, z, vx: 0, vz: 0, yaw: o.yaw ?? 0, r: 0.8, h: 2, hp: 1, phase: 'act', p: 0, move: 0, flash: 0, mode: '', extra: { act: 'helps', job: o.job ?? 'wave', off: {}, peek: 1, dents: 0.5, calm: true }, dead: false, ghost: true, doomed: true, beaten: true, helps: true, here: false, unseen: true, job: o.job ?? 'wave', cheer: 0, mourn() {}, top: () => y + 2, tick() {} };
+  const L = k.L, body = o.body ?? 'punchy', home = o.yaw ?? 0, sees = o.greet ?? 30;
+  const f = { id: `helper-${id}`, kind: body, body, stand: o.stand ?? 'saw', size: o.size ?? { saw: 0.9, punchy: 1.2, cobra: 1.2, slinger: 1, squeezer: 1.3, guzzler: 1.7 }[body], x, y, z, vx: 0, vz: 0, yaw: home, r: 0.8, h: 2, hp: 1, phase: 'act', p: 0, move: 0, flash: 0, mode: '', extra: { act: 'helps', job: o.job ?? 'wave', off: {}, peek: 1, dents: 0.5, calm: true }, dead: false, ghost: true, doomed: true, beaten: true, helps: true, here: false, unseen: true, job: o.job ?? 'wave', greeting: false, cheer: 0, mourn() {}, top: () => y + 2, tick() {} };
   k.thing({ at: f, always: true, tick(_, dt) {
     const h = L.s.hero, d = hypot(h.x - x, h.z - z); if (!f.here) { const who = L.flags.survivors?.[id]; if (who && d > (o.unseenFrom ?? 16)) { const old = L.foes.find((b) => b.id === id); if (!old || old.dead || (old.over && hypot(h.x - old.x, h.z - old.z) > 24)) { if (old) old.dead = old.away = true; f.here = true; f.unseen = false; f.extra.dents = who.dents; L.flags.helpers = (L.flags.helpers ?? 0) + 1; o.arrive?.(L, f); } } return; }
-    // He waves when he sees him, once in a while, and goes on working.
-    if (d < 11 && f.cheer <= -6) { f.cheer = 1.6; L.emit('helper', { foe: f, x, y: y + 1.6, z }); } f.cheer -= dt; f.extra.job = f.cheer > 0 ? 'wave' : f.job; f.p = (L.time / 4) % 1; if (o.look !== false && f.cheer > 0) { const a = wrapAngle(atan2(h.x - x, h.z - z) - f.yaw); f.yaw += a * min(1, dt * 5); } else f.yaw += wrapAngle((o.yaw ?? 0) - f.yaw) * min(1, dt * 3); o.work?.(L, f, dt);
+    // He greets when he sees him, once in a while, and goes on working. One act always ends before the next begins.
+    f.cheer -= dt; f.p += dt / LOOP; if (f.p >= 1) { f.p -= 1; const near = d < sees && abs(h.y - y) < 14, wave = near && f.cheer <= 0 && WAVES.has(body); f.greeting = wave; f.extra.act = wave ? 'waves' : 'helps'; if (wave || (near && f.cheer <= 0)) { f.cheer = 13; L.emit('helper', { foe: f, x, y: y + 1.6, z }); } }
+    f.extra.job = f.greeting ? 'wave' : f.job; const a = o.look !== false && f.greeting ? atan2(h.x - x, h.z - z) : home; f.yaw += wrapAngle(a - f.yaw) * min(1, dt * (f.greeting ? 4 : 2.5));
+    if (!f.gave && d < 4.2 && abs(h.y - y) < 2.5 && h.state === 'ground') { f.gave = true; if (h.hp < h.max) { h.hp++; L.emit('heal', {}); } pay(L, f, 3); L.emit('gift', { foe: f, x, y: y + 1.4, z }); }
+    o.work?.(L, f, dt);
   } }); return f;
 }

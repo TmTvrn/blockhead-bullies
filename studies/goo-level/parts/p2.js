@@ -1,9 +1,9 @@
 // 2. Stepping sponges. One idea after the other on the canal: floats that sink under him · a soaked sponge squirts its neighbour full, and that opens a sluice · floats that drift · a calm island
-// with somebody on it · a raft one squirts along with a sponge, and two bars to hop · a hook · the scale. Every set piece finds back to its beginning by itself, or stays open for good.
+// with somebody on it · a raft one squirts along with a sponge (every punch pushes, a full sponge most), and two bars: hop them or be tossed, and they wring the sponge · a hook · the scale. Every set piece finds back to its beginning by itself, or stays open for good.
 //   secrets: a lone float ferries from the sluice island out to a grotto in the west (a little one); the round island in the middle (beads, telescope, cable back to the sluice).
 import { saw } from '../sim/foes/index.js';
 export default function (k) {
-  const { L } = k, Y = 33.6, { max, min, hypot } = Math;
+  const { L } = k, Y = 33.6, { max, min, hypot, abs } = Math;
   k.part('p2', 'Stepping sponges');
   k.deck([0, 35.6, -23], 11, 9, { depth: 2.4, skin: 'toy', feet: [[-3, 0, 1.4], [3, 0, 1.4]], down: 24.5 });
   k.solid('hidden', [0, 35.58, -18.6], k.rect(11.2, 0.7), 2.3, { slick: true }); // its front edge drips: no hold for the hands, or part 1 could be skipped with one great jump
@@ -25,38 +25,49 @@ export default function (k) {
   k.trail([X, 35, W + 1.4], [X, 35, W - 3.2], 4);
   // ---- a lone float goes west
   k.sponge([-19, Y, -38.4], [1.6], { kind: 'float', pool, drink: 16, dryIn: 2, path: [[-18.9, -38.4], [-29.6, -39.4]], leg: 6.5, tint: 'pale' }); k.trail([-20.6, 34.7, -38.5], [-28.4, 34.7, -39.3], 4, 0.4);
-  k.round([-35, 35.2, -39.4], 3.7, { depth: 1.6, skin: 'toy', feet: [[0, 0, 1.2]] }); k.zone([-34, 35, -39.4], 5, { look: k.W + 0.25, pitch: 0.26, dist: 12.5, lift: 0.8 }); k.decor('grotto', [-35, 35.2, -39.4]);
-  k.friend('sud', [-36.6, 35.2, -38.6], { yaw: 1.3, jar: true }); k.ring([-34.6, 35.2, -39.8], 1.7, 8);
+  k.round([-35, 35.2, -39.4], 3.7, { depth: 1.6, skin: 'toy', feet: [[0, 0, 1.2]] }); k.zone([-34, 35, -39.4], 5, { look: k.W - 0.85, pitch: 0.6, dist: 12.5, lift: 0.8 }); k.decor('grotto', [-35, 35.2, -39.4]);
+  k.friend('sud', [-36.4, 35.2, -37.6], { yaw: 1.3, jar: true }); k.ring([-34.6, 35.2, -39.8], 1.7, 8);
   // ---- 3. they drift
   k.zone([-20, 35, -52.5], 4.5, { look: k.N + 0.75, pitch: 0.4, dist: 14 });
   f(-15, -50.8, 1.6, { path: [[-13, -50.8], [-17.6, -51]], leg: 2.8, drink: 5.6 }); f(-21, -54.2, 1.6, { path: [[-19, -54.6], [-23, -54]], leg: 2.8, offset: 2.8, drink: 5.6 }); // one comes while the other goes: they meet every 5.6 s
-  // ---- a calm island, and whoever sits on it. His stage: nothing on it, a fat sponge bumper round the far side
+  // ---- a calm island, and whoever sits on it. His stage: nothing on it, a fat sponge bumper all round with two gaps: where the float comes by and where the raft docks
   const I = [-31, 35.4, -62], RIM = 6.05; k.round(I, 6.4, { depth: 2, skin: 'toy', medal: true, feet: [[0, 0, 2]] }); k.check('The calm island', [-26.6, 35.4, -57.6], k.N + 0.6, 3.2); k.zone([-30, 35.4, -61], 6.4, { look: k.N + 0.42, pitch: 0.34, dist: 15, lift: 1.4 });
-  { const n = 14, from = 1.95, to = 2 * Math.PI + 0.2, parts = []; for (let i = 0; i < n; i++) { const a = from + ((to - from) * (i + 0.5)) / n; parts.push(a); k.solid('hidden', [I[0] + RIM * Math.sin(a), I[1] + 0.5, I[2] + RIM * Math.cos(a)], k.turned(k.rect(((to - from) / n) * RIM + 0.06, 0.6), a), 0.5, {}); } k.thing({ view: 'bumper', at: { x: I[0], y: I[1], z: I[2] }, r: RIM, from, to }); }
-  k.add(saw(k, [-33, 35.4, -65], { yaw: 0.6, sight: 6, id: 'saw2' })); k.ring(I, 5.1, 7);
+  for (const [from, to, n] of [[1.56, 2 * Math.PI + 0.5, 15], [0.94, 1.13, 1]]) { for (let i = 0; i < n; i++) { const a = from + ((to - from) * (i + 0.5)) / n; k.solid('hidden', [I[0] + RIM * Math.sin(a), I[1] + 0.5, I[2] + RIM * Math.cos(a)], k.turned(k.rect(((to - from) / n) * RIM + 0.06, 0.6), a), 0.5, {}); } k.thing({ view: 'bumper', at: { x: I[0], y: I[1], z: I[2] }, r: RIM, from, to }); }
+  const sawyer = k.add(saw(k, [-33, 35.4, -65], { yaw: 0.6, sight: 10.5, id: 'saw2' }));
+  // He begins it himself, as soon as somebody lands. But whoever has just come back here and does not move is left alone. And he takes his time at the rim: long enough to run there and hit him first.
+  { let back = null; k.on('restart', () => { const h = L.s.hero; back = { x: h.x, z: h.z }; }); k.on('respawn', () => { const h = L.s.hero; back = { x: h.x, z: h.z }; }); const tick = sawyer.tick, go = sawyer.go; sawyer.tick = function (s, dt) { if (back) { const h = s.hero; if (hypot(h.x - back.x, h.z - back.z) > 1.4 || s.buffer.hand > 0) back = null; else this.peace = max(this.peace, 0.6); } return tick.call(this, s, dt); }; sawyer.go = function (phase, time, ...a) { return go.call(this, phase, phase === 'recover' ? 3 : time, ...a); }; } k.ring(I, 5.1, 7);
+  // First fight, first lesson: his blow never throws anybody off the island.
+  k.on('hurt', () => { const h = L.s.hero, dx = h.x - I[0], dz = h.z - I[2], d = hypot(dx, dz); if (sawyer.over || sawyer.dead || d > 6.4 || abs(h.y - I[1]) > 1.5) return; const out = (h.vx * dx + h.vz * dz) / (d || 1), most = max(0, 5 - d) * 1.6; if (out > most) { h.vx -= ((out - most) * dx) / d; h.vz -= ((out - most) * dz) / d; } });
   // ---- 4. the raft. A sponge sits at its stern and drinks out of the canal: wring it, and it squirts the raft ahead. It comes to the island when he is there, and home again when he is gone
   const P = [[-22.3, -60.6], [-15.5, -56.2], [-7, -53.4], [2, -52.8], [11, -55.6], [18.6, -63.2]], C = []; for (let i = 0; i < P.length - 1; i++) { const q = (j) => P[max(0, min(P.length - 1, j))]; for (let n = 0; n < 10; n++) { const u = n / 10, c = (a) => { const [p, b, e, d] = [q(i - 1)[a], q(i)[a], q(i + 1)[a], q(i + 2)[a]]; return 0.5 * (2 * b + (e - p) * u + (2 * p - 5 * b + 4 * e - d) * u * u + (3 * b - p - 3 * e + d) * u * u * u); }; C.push([c(0), c(1)]); } } C.push(P.at(-1));
   const far = [0]; for (let i = 1; i < C.length; i++) far.push(far[i - 1] + hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1])); const LONG = far.at(-1), AWAY = 8, isle = L.checks.at(-1);
   const raft = k.deck([P[0][0], 34.9, P[0][1]], 5, 4.4, { skin: 'raft', move: true, depth: 0.8, cut: 0.7 });
-  const wake = { x: 0, y: Y, z: 0 }, motor = k.sponge([P[0][0] - 1.7, 34.9, P[0][1]], [0.72], { dry: 0.7, full: 1.45, spring: 1.6, w: 1, aim: wake, onWring: (n) => { if (n > 0.3) { ride.v = min(9.5, max(ride.v, 0) + 6 * n); L.emit('jet', { x: motor.x, y: 34.9, z: motor.z, n }); } } });
-  const ride = k.thing({ view: 'raft', at: { x: 0, y: 34.9, z: -56 }, always: true, solid: raft, motor, s: AWAY, v: 0, idle: 9, dip: 0, dv: 0, line: C, before(_, dt) {
-    const h = L.s.hero, on = h.floor === raft || h.floor === motor.solid, air = !on && hypot(h.x - raft.x, h.z - raft.z) < 4.6 && h.state === 'air', px = raft.x, py = raft.top, pz = raft.z; this.idle = on || air ? 0 : this.idle + dt;
+  const bars = [], wake = { x: 0, y: Y, z: 0 }, motor = k.sponge([P[0][0] - 1.7, 34.9, P[0][1]], [0.72], { dry: 0.7, full: 1.45, spring: 1.6, w: 1, aim: wake, onWring: (n) => { if (ride.idle > 1.5) return; ride.v = min(9.5, max(ride.v, 0) + 1 + 7 * n ** 1.5); L.emit('jet', { x: motor.x, y: 34.9, z: motor.z, n }); }, onPunch: (n) => { if (n < 0.12 && ride.idle < 1.5) ride.v = min(9.5, max(ride.v, 0) + 0.8); } });
+  // On the raft one looks along the way it goes, from low enough that the sluice stays behind the camera and the next bar lies across the picture.
+  const eye = k.zone([0, 35, -56], -999, { look: k.N - 0.8, pitch: 0.46, dist: 12.5, lift: 0.8 });
+  const ride = k.thing({ view: 'raft', at: { x: 0, y: 34.9, z: -56 }, always: true, solid: raft, motor, bars, s: AWAY, v: 0, idle: 9, seen: 0, full: false, kin: false, along: false, dip: 0, dv: 0, line: C, before(_, dt) {
+    const h = L.s.hero, on = h.state !== 'air' && (h.floor === raft || h.floor === motor.solid), air = !on && hypot(h.x - raft.x, h.z - raft.z) < 4.6 && h.state === 'air', px = raft.x, py = raft.top, pz = raft.z; this.idle = on || air ? 0 : this.idle + dt;
+    // Who jumps up on it comes down on it, however fast it glides: near the raft he flies along with it, and off it with its speed.
+    const by = !on && h.state === 'air' && abs(h.x - raft.x) < 3.4 && abs(h.z - raft.z) < 3.2 && h.y > raft.top - 0.3; if (on) { this.kin = true; this.along = false; } else if (h.state !== 'air') this.kin = this.along = false; else if (this.kin && by !== this.along) { this.along = by; const q = by ? -1 : 1; h.vx += raft.vx * q; h.vz += raft.vz * q; if (!by) this.kin = false; } if (isle.rung) this.seen += dt; eye.x = raft.x; eye.z = raft.z; eye.r = (on || this.along) && this.s > 1.5 ? 99 : -999;
     // With him on it: glides on what the sponge gave, and never quite stands still. Without him: home, once he has seen the island.
     if (this.idle < 1.6) { this.v += (max(on ? 0.7 : 0, this.v * 0.0) - this.v) * min(1, 0.62 * dt); this.v = min(this.v, Math.sqrt(12 * max(0, LONG - this.s)) + 0.02); }
-    else { const to = isle.rung ? 0 : AWAY, d = to - this.s; this.v += max(-7 * dt, min(7 * dt, Math.sign(d) * min(7, Math.sqrt(7 * Math.abs(d))) - this.v)); }
+    else { const to = this.seen > 4 || sawyer.beaten ? 0 : AWAY, d = to - this.s; this.v += max(-7 * dt, min(7 * dt, Math.sign(d) * min(7, Math.sqrt(7 * Math.abs(d))) - this.v)); }
     this.s = max(0, min(LONG, this.s + this.v * dt)); if ((this.s === 0 && this.v < 0) || (this.s === LONG && this.v > 0)) this.v = 0;
     let i = 0; while (i < far.length - 2 && far[i + 1] < this.s) i++; const u = (this.s - far[i]) / (far[i + 1] - far[i]), dx = (C[i + 1][0] - C[i][0]) / (far[i + 1] - far[i]), dz = (C[i + 1][1] - C[i][1]) / (far[i + 1] - far[i]); raft.x = C[i][0] + (C[i + 1][0] - C[i][0]) * u; raft.z = C[i][1] + (C[i + 1][1] - C[i][1]) * u;
-    this.dv += ((on ? -0.1 : 0) - this.dip) * 60 * dt - this.dv * 5 * dt; this.dip += this.dv * dt; raft.top = 34.9 + this.dip + 0.03 * Math.sin(L.time * 1.7); k.moved(raft, px, py, pz, dt);
-    motor.x = motor.solid.x = raft.x - 1.75; motor.z = motor.solid.z = raft.z; motor.y = raft.top; motor.solid.vx = raft.vx; motor.solid.vz = raft.vz; if (motor.squeezed > 0.35) motor.soak(dt * 0.95); wake.x = motor.x - dx * 5; wake.z = motor.z - dz * 5;
+    this.dv += ((on ? -0.1 : 0) - this.dip) * 60 * dt - this.dv * 5 * dt; this.dip += this.dv * dt; raft.top = 34.9 + this.dip + 0.03 * Math.sin(L.time * 1.7); k.moved(raft, px, py, pz, dt); if (this.along) { h.x += raft.x - px; h.z += raft.z - pz; if (this.v > 2.5) { h.x = max(raft.x - 2.1, min(raft.x + 2, h.x)); h.z = max(raft.z - 1.8, min(raft.z + 1.8, h.z)); } }
+    motor.x = motor.solid.x = raft.x - 1.75; motor.z = motor.solid.z = raft.z; motor.y = raft.top; motor.solid.vx = raft.vx; motor.solid.vz = raft.vz; motor.soak(dt * 0.95); if (motor.w > 0.85 !== this.full) { this.full = !this.full; if (this.full) { motor.hv += 5; motor.pv -= 3; if (on) L.emit('glug', { x: motor.x, y: motor.solid.top, z: motor.z, w: 1, sponge: motor }); } } // full: one hiccup
+    // The bars wring the motor, and that is one more jet for nothing. Whoever stands there and does not hop is tossed over, and the raft slips away under him.
+    for (const b of bars) { if (abs(motor.x - b.x) < 1.05) { if (!b.on) { b.on = true; motor.wring(1); if (on || air) ride.v = max(ride.v, 6.5); } motor.press = 0.85; motor.pv = 0; motor.h = min(motor.h, 0.62); motor.hv = min(0, motor.hv); motor.w = min(motor.w, 0.1); } else b.on = false;
+      const u = b.x - h.x; b.bend += b.bv * dt; b.bv += (-b.bend * 240 - b.bv * 7) * dt; if (on && u > -0.2 && u < 0.98 && abs(h.z - b.z) < 3 && h.state === 'ground') { this.v = max(this.v, 5); L.bounce(1.7, 1.01); h.vx = h.vz = 0; this.kin = this.along = true; b.bv = 5; L.emit('boing', { x: b.x, y: 35.9, z: h.z, power: 0.6 }); } } wake.x = motor.x - dx * 5; wake.z = motor.z - dz * 5;
   } });
   k.on('land', (e) => { if (L.s.hero.floor === raft) ride.dv -= min(1.4, e.power * 0.09); });
-  k.solid('bar', [-10.6, 35.85, -54.4], k.rect(0.7, 5.6), 0.7, { d: 5.6 }); k.solid('bar', [8, 35.85, -54.4], k.rect(0.7, 5.6), 0.7, { d: 5.6 });
+  for (const x of [-10.6, 8]) bars.push(Object.assign(k.solid('bar', [x, 35.85, -54.4], k.rect(0.7, 5.6), 0.7, { d: 5.6 }), { bend: 0, bv: 0 }));
   for (const [x, z, look] of [[-19, -59, -0.5], [-9, -54.5, -0.62], [3, -54, -0.62], [13, -57.5, -0.62]]) k.zone([x, 35, z], 5, { look: k.N + look, pitch: 0.36, dist: 14.5, lift: 1 });
   k.gem(-10.6, 36.6, -54.4); k.gem(8, 36.6, -54.4); k.trail([-6.4, 35.2, -53.2], [3, 35.2, -52.8], 4); k.trail([12, 35.2, -56.2], [16, 35.2, -60], 3, 0.8);
   // ---- the round island in the middle: one long jump from the second float. Its cable comes down before the sluice, so it leads back into the way and never past it
   k.round([4, 35.85, -43.2], 3.3, { depth: 1.6, skin: 'toy', feet: [[0, 0, 1.1]] }); k.zone([4, 35.85, -44], 2.4, { look: k.N - 0.2, pitch: 0.26, dist: 13, lift: 1.4 }); k.decor('pod', [4, 35.85, -43.2]); k.ring([4, 35.85, -43.2], 1.9, 8);
-  const gum = k.thing({ view: 'gum', at: { x: 2.4, y: 35.85, z: -41.9 }, left: 5, shake: 0, tick(_, dt) { this.shake = max(0, this.shake - dt * 2); } }); k.round([2.4, 37.6, -41.9], 0.62, { skin: 'hidden', depth: 1.75, slick: true });
-  gum.target = k.target({ x: 2.4, y: 35.85, z: -41.9, r: 0.6, h: 1.9, kind: 'gum', hit() { gum.shake = 1; if (gum.left > 0) { const i = gum.left--, a = 0.2 + i * 0.5; k.gem(2.4 + 1.7 * Math.sin(a), 35.85, -41.9 - 1.7 * Math.cos(a)); L.emit('gum', { x: 2.4, y: 36.6, z: -41.9, n: i }); } } });
+  const gum = k.thing({ view: 'gum', at: { x: 2.4, y: 35.85, z: -41.9 }, left: 5, stash: k.stash(5), shake: 0, tick(_, dt) { this.shake = max(0, this.shake - dt * 2); } }); k.round([2.4, 37.6, -41.9], 0.62, { skin: 'hidden', depth: 1.75, slick: true });
+  gum.target = k.target({ x: 2.4, y: 35.85, z: -41.9, r: 0.6, h: 1.9, kind: 'gum', hit() { gum.shake = 1; if (gum.left > 0) { const i = gum.left--, a = 0.2 + i * 0.5; Object.assign(gum.stash[i - 1], { x: 2.4 + 1.7 * Math.sin(a), y: 36.57, z: -41.9 - 1.7 * Math.cos(a), wait: false }); L.emit('gum', { x: 2.4, y: 36.6, z: -41.9, n: i }); } } });
   k.cable([[2.6, 40.3, -42.6], [-2.5, 39.5, -41], [-7.6, 38.6, -39.6], [-11.2, 38, -38.6]], { speed: 13 });
   // ---- 5. the hook
   k.deck([20, 35.4, -69.6], 6.4, 7.4, { depth: 1.8, skin: 'toy', feet: [[0, 0, 1.3]] }); k.zone([19, 35.4, -69.6], 5, { look: k.W - 0.55, pitch: 0.22, dist: 14, lift: 2 });
@@ -77,8 +88,8 @@ export default function (k) {
   } });
   k.trail([-3.4, 39, -73.4], [-3.4, 42, -73.4], 3); k.trail([-3.4, 43.2, -76.2], [-3.2, 43.2, -79.4], 3, 0.9);
   const at = (z) => () => L.sponges.find((s) => s.path && s.path[0][1] === z), aboard = { *[Symbol.iterator]() { yield raft.x + 0.4; yield raft.z; } }, hop = { jump: () => [raft.x + 1, raft.z], ty: 34.9, now: true, when: () => L.s.hero.age > 0.06 };
-  k.found({ 'the grotto': [-35, 35.2, -39.4], 'the round island': [4, 35.85, -43.2] });
+  k.found({ 'the grotto': [-35, 35.2, -39.4], 'the round island': [4, 35.85, -43.2] }, { 'the grotto': true });
   k.route({ run: [0, -26.5] }, { jump: [0, -30.6] }, { jump: [2.8, -34.5] }, { jump: [-0.8, -37.6] }, { jump: [-5.2, -38.8] }, { jump: [-10, -38.6] }, { run: [X - 0.7, W + 4.4] }, { punch: () => giver, until: () => jack.w > 0.5 }, { wait: () => shutter.top > 41.4 }, { run: [X, W + 1.8] }, { run: [X, W - 3.6] },
-    { chase: at(-50.8) }, { chase: at(-54.6) }, { jump: [-27, -57.8] }, { fight: 40, max: 40 }, { run: [-25.6, -60.4], max: 9 }, { wait: () => ride.s < 0.1 }, { jump: () => [raft.x + 0.2, raft.z], ty: 34.9 }, { punch: () => motor, until: () => raft.x > -14.4 }, { run: aboard, until: () => raft.x > -12.7 }, hop, { punch: () => motor, until: () => raft.x > 3.4 }, { run: aboard, until: () => raft.x > 5.9 }, hop, { punch: () => motor, until: () => raft.x > 17 }, { run: aboard, until: () => raft.x > 18.2 },
+    { chase: at(-50.8) }, { chase: at(-54.6) }, { jump: [-26.8, -57.8] }, { fight: 40, max: 40 }, { run: [-26.6, -60.6] }, { run: [-25.5, -60.4], max: 9 }, { wait: () => ride.s < 0.1 }, { jump: () => [raft.x + 0.2, raft.z], ty: 34.9 }, { punch: () => motor, until: () => raft.x > -14.4 }, { run: aboard, until: () => raft.x > -12.7 }, hop, { punch: () => motor, until: () => raft.x > 3.4 }, { run: aboard, until: () => raft.x > 5.9 }, hop, { punch: () => motor, until: () => raft.x > 17 }, { run: aboard, until: () => raft.x > 18.2 },
     { jump: [19, -68] }, { hook: [11.9, 40.7, -70.8], to: [3.4, -70.6] }, { run: [-3.2, -70.6] }, { run: [-3.4, -73] }, { wait: () => A.w > 0.9 }, { punch: () => A, until: () => B.w > 0.34 }, { wait: () => left.top > 42.6 }, { jump: [-3.4, -80.5] });
 }

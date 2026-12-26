@@ -102,17 +102,25 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
   }
   // Put him down at checkpoint i, everything around as it is.
   // A moment to look at something: L.film([{ eye: [x, y, z], at: [x, y, z], eyeTo?, atTo?, time }, ...]). He stands still and safe meanwhile; any button ends it.
+  // An eye far away is a cut, there and back: a flight would go through walls.
   // The page looks at L.show = { eye, at, blend 0..1 }. Shots after the first are cuts.
-  L.film = (shots) => { L.show = { shots, i: 0, t: 0, all: 0, blend: 0, end: 0, eye: [...shots[0].eye], at: [...shots[0].at] }; L.emit('film', { n: shots.length }); };
+  L.film = (shots) => { const h = s.hero, e = shots[0].eye; L.show = { cut: hypot(e[0] - h.x, e[1] - h.y, e[2] - h.z) > 26, shots, i: 0, t: 0, all: 0, blend: 0, end: 0, eye: [...shots[0].eye], at: [...shots[0].at] }; L.emit('film', { n: shots.length }); };
   L.skipFilm = () => { if (L.show && L.show.all > 0.5 && !L.show.end) L.show.end = 1e-6; };
   function roll(dt) {
     const f = L.show, c = f.shots[f.i], u = min(1, f.t / c.time), k = u * u * (3 - 2 * u); f.t += dt; f.all += dt; s.hero.inv = max(s.hero.inv ?? 0, 0.5);
     for (let a = 0; a < 3; a++) { f.eye[a] = c.eye[a] + ((c.eyeTo ?? c.eye)[a] - c.eye[a]) * k; f.at[a] = c.at[a] + ((c.atTo ?? c.at)[a] - c.at[a]) * k; }
     if (f.t >= c.time) { if (f.i < f.shots.length - 1) { f.i++; f.t = 0; } else f.end ||= 1e-6; }
-    if (f.end) { f.end += dt; const b = max(0, 1 - f.end / 0.7); f.blend = min(f.blend, b * b * (3 - 2 * b)); if (b <= 0) { L.show = null; L.emit('filmend', {}); } } else { const b = min(1, f.all / 0.6); f.blend = b * b * (3 - 2 * b); }
+    if (f.end) { f.end += dt; const b = f.cut ? 0 : max(0, 1 - f.end / 0.7); f.blend = min(f.blend, b * b * (3 - 2 * b)); if (b <= 0) { L.show = null; L.emit('filmend', {}); } } else { const b = f.cut ? 1 : min(1, f.all / 0.6); f.blend = b * b * (3 - 2 * b); }
   }
   L.restart = (i = L.check, full = true) => { L.show = null;
     const c = L.checks[i]; Object.assign(s.hero, makePipState(c), { hp: full ? PIP.hp : s.hero.hp, inv: 1.2 }); s.status = 'live'; s.freeze = 0; sendHome(s, true); L.check = i; L.camera.find(s.hero); L.emit('restart', { i });
+  };
+  // What is kept when the page is closed: a plain object. L.load(o) before the first tick. Bosses beaten stay beaten through L.flags; the great drain is done again.
+  L.found = new Set(); L.on('secret', (e) => L.found.add(e.id));
+  L.save = () => ({ v: 1, n: L.gems.length, check: L.check, rung: L.checks.map((c) => +!!c.rung), gems: L.gems.flatMap((g, i) => (g.taken ? [i] : [])), friends: L.friends.flatMap((f, i) => (f.free ? [i] : [])), found: [...L.found], flags: Object.fromEntries(['guzzler', 'press', 'squeezer'].filter((n) => L.flags[n]).map((n) => [n, L.flags[n]])), clock: L.clock, falls: L.falls, hits: L.hits });
+  L.load = (o) => {
+    if (o?.v !== 1 || o.n !== L.gems.length || !(o.check > 0)) return false; for (const i of o.gems) if (L.gems[i]) L.gems[i].taken = true; L.beads = o.gems.length; o.rung.forEach((r, i) => { if (L.checks[i]) L.checks[i].rung = !!r; });
+    for (const i of o.friends) { const f = L.friends[i]; if (f) { f.free = true; f.jar = null; f.t = -20 - i; s.freed++; } } for (const id of o.found) L.found.add(id); Object.assign(L.flags, o.flags); Object.assign(L, { clock: o.clock, falls: o.falls, hits: o.hits }); L.restart(o.check); return true;
   };
   L.win = () => { if (L.won) return; L.won = true; s.status = 'won'; setState(s.hero, 'ground'); L.emit('won', { time: L.clock, beads: L.beads, freed: s.freed }); };
   L.on('fall', () => L.falls++); L.on('hurt', () => L.hits++);
@@ -121,7 +129,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
     for (const off of L.offs) off(); L.offs.length = 0;
     // Everything new. The course is built again from nothing, so no half-finished state is left anywhere.
     for (const n of ['things', 'sponges', 'pools', 'gems', 'friends', 'foes', 'zones', 'checks', 'hazards', 'decor', 'routes', 'parts', 'timers']) L[n].length = 0;
-    L.solids.length = 0; Object.assign(L, { flags: {}, check: 0, falls: 0, hits: 0, beads: 0, won: false, time: 0, clock: 0 }); near.length = 0;
+    L.found.clear(); L.hidden = []; L.solids.length = 0; Object.assign(L, { flags: {}, check: 0, falls: 0, hits: 0, beads: 0, won: false, time: 0, clock: 0 }); near.length = 0;
     moves.reset(); Object.assign(s, { shots: [], waves: [], springs: [], grips: [], gates: [], cables: [], status: 'live', freed: 0, hurled: new Hurled() });
     makeCourse(); L.camera.zones = L.zones; L.restart(from);
   };

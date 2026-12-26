@@ -1,13 +1,18 @@
 // Set dressing of part 1, the drip: rails, lanterns, the foot of the canal wall with its spillways, glass pipes, the nook behind the start, the little island. Shapes: p12-kit.js.
 import { bolt, brass, column, dressed, lantern, pipe, rail, ring, tube } from './p12-kit.js';
-const { sin, cos, PI, hypot } = Math, ID = 'p1';
+const { sin, cos, PI, hypot, min, max } = Math, ID = 'p1';
 // A pipe mouth in a wall that lets slime run out: middle of the mouth, radius, where the wall is behind it (dz).
 export function spout(ctx, id, [x, y, z], r, floor, back = 1.4) {
-  const K = ctx.shape, v = new K.Board(), g = new K.Board(), d = new K.Board(), m = K.at(x, y, z, PI / 2, 0, 0); v.turned([[r * 0.86, -back], [r, -back], [r, -0.3], [r * 1.18, -0.26, 1], [r * 1.2, 0, 1], [r * 0.9, 0.02, 1], [r * 0.86, -0.1], [r * 0.86, -back]], 36, { at: m }); v.turned([[r * 1.0, -back + 0.02], [r * 1.5, -back + 0.02, 1], [r * 1.5, -back + 0.2, 1], [r, -back + 0.26]], 36, { at: m }); g.turned([[r, -back * 0.55 - 0.08], [r * 1.08, -back * 0.55 - 0.06, 1], [r * 1.08, -back * 0.55 + 0.06, 1], [r, -back * 0.55 + 0.08]], 36, { at: m }); d.turned([[0, -back + 0.3], [r * 0.87, -back + 0.3]], 30, { at: m }); for (let i = 0; i < 8; i++) { const a = (i * PI) / 4 + 0.2; bolt(K, g, 0, 0, 0, r * 0.1, m.clone().multiply(K.at(r * 1.3 * cos(a), -back + 0.2, r * 1.3 * sin(a)))); }
-  ctx.still(id, [v.take('violet'), g.take('brass'), d.take('dark')]); return ctx.slime?.fall?.(id, { from: [x, y - r * 0.42, z - 0.25], to: [x, floor, z + 0.75], w: r * 1.35, r: r * 0.3 });
+  const K = ctx.shape, v = new K.Board(), g = new K.Board(), d = new K.Board(), m = K.at(x, y, z, PI / 2, 0, 0); v.turned([[r * 0.86, -back], [r, -back], [r, -0.3], [r * 1.18, -0.26, 1], [r * 1.2, 0, 1], [r * 0.9, 0.02, 1], [r * 0.86, -0.1], [r * 0.86, -back]], 36, { at: m }); v.turned([[r * 1.0, -back + 0.02], [r * 1.5, -back + 0.02, 1], [r * 1.5, -back + 0.2, 1], [r, -back + 0.26]], 36, { at: m }); g.turned([[r, -back * 0.55 - 0.08], [r * 1.08, -back * 0.55 - 0.06, 1], [r * 1.08, -back * 0.55 + 0.06, 1], [r, -back * 0.55 + 0.08]], 36, { at: m }); d.turned([[0, -back + 0.3], [r * 0.87, -back + 0.3]], 30, { at: m }); g.turned([[r * 0.855, -back + 0.3], [r * 0.85, -0.08]].reverse(), 36, { at: m }); for (let i = 0; i < 8; i++) { const a = (i * PI) / 4 + 0.2; bolt(K, g, 0, 0, 0, r * 0.1, m.clone().multiply(K.at(r * 1.3 * cos(a), -back + 0.2, r * 1.3 * sin(a)))); }
+  ctx.still(id, [v.take('violet'), g.take('brass'), d.take('dark')]);
+  // The slime fills the lower half of the pipe up to its rim, and bends over the lip as one thick tongue: only then does it fall.
+  const path = [[-back + 0.35, -0.34], [-0.55 * r, -0.34], [-0.1, -0.35], [0.24 * r, -0.4], [0.46 * r, -0.58], [0.58 * r, -0.86], [0.64 * r, -1.25], [0.68 * r, -1.75]], n = path.length - 1, mix = (a, b, k) => a + (b - a) * k;
+  ctx.still(id, [K.skin('slime', 'tongue', (u, v) => { const f = v * n, i = min(n - 1, Math.floor(f)), k = f - i, q = (j) => path[max(0, min(n, j))], c = (d) => { const [a, b, e, g] = [q(i - 1)[d], q(i)[d], q(i + 1)[d], q(i + 2)[d]]; return 0.5 * (2 * b + (e - a) * k + (2 * a - 5 * b + 4 * e - g) * k * k + (3 * b - a - 3 * e + g) * k ** 3); }, t = [q(i + 1)[0] - q(i)[0], (q(i + 1)[1] - q(i)[1]) * r], t2 = [q(i + 2)[0] - q(i + 1)[0] || t[0], (q(i + 2)[1] - q(i + 1)[1]) * r || t[1]], z1 = mix(t[0], t2[0], k), y1 = mix(t[1], t2[1], k), l = hypot(z1, y1), out = max(0, min(1, (v - 0.3) / 0.36)), o = out * out * (3 - 2 * out), a = -u * PI * 2, end = v > 0.985 ? 0.5 : 1,
+    X = r * mix(0.84 * cos(a), 0.68 * cos(a), o) * end, H = r * mix(min(0.84 * sin(a), 0.14 + 0.03 * sin(cos(a) * 5)) + 0.34, 0.27 * sin(a) * (1 + 0.12 * sin(cos(a) * 6 + 1)), o) * end; return [x + X, y + c(1) * r + (H * z1) / l, z + c(0) - (H * y1) / l]; }, 40, 40, true)]);
+  return ctx.slime?.fall?.(id, { from: [x, y - r * 1.05, z + 0.6 * r], to: [x, floor, z + 0.6 * r + 0.45], w: r * 1.36, r: r * 0.28 });
 }
 export default function (ctx) {
-  brass(ctx); const K = ctx.shape, S = ctx.slime, P = ctx.props ?? {}, at = K.at, still = (parts, m) => ctx.still(ID, parts, m), lamp = (x, y, z, yaw, h = 2.6) => { still(lantern(K, h), at(x, y, z, 0, yaw, 0)); ctx.light(ID, '#ffb158', 15, [x + 0.55 * cos(yaw), y + h - 0.7, z - 0.55 * sin(yaw)], 9); };
+  brass(ctx); const K = ctx.shape, S = ctx.slime, P = ctx.props ?? {}, at = K.at, still = (parts, m) => ctx.still(ID, parts, m), lamp = (x, y, z, yaw, h = 2.6) => { still(lantern(K, h), at(x, y, z, 0, yaw, 0)); way.push(ctx.light(ID, '#ffb158', 24, [x + 0.55 * cos(yaw), y + h - 0.7, z - 0.55 * sin(yaw)], 9)); }, way = [];
   dressed(ctx, ID);
   // ---- lanterns where the way goes on
   lamp(-3.3, 30, -17.2, 0.4); lamp(-12.2, 30, -13, -2.6); lamp(-20.2, 34.4, -14.8, 0); lamp(-19.6, 33, -25.6, 0.5, 2.3); lamp(4.9, 35.6, -26.8, PI);
@@ -33,4 +38,7 @@ export default function (ctx) {
       P.can?.(ID, { at: [d.x - 3.75, d.y + 0.64, d.z + 1.2], yaw: 0.6, size: 0.7 }); P.wrapper?.(ID, { at: [d.x - 0.9, d.y, d.z + 0.6], yaw: 2 }); P.board?.(ID, { at: [d.x + 2.75, d.y, d.z - 1.7], yaw: -PI / 2 - 0.35, size: 0.58 }); ctx.set(ID, 'slime-barrel', { at: [d.x + 0.8, d.y, d.z + 1.9], size: 0.55, stage: 2 });
     }
   }
+  // The way is lit for him: a lamp wakes when he comes near, and stays awake.
+  for (const l of way) l.on = 0.12; ctx.on('restart', () => { for (const l of way) l.on = 0.12; });
+  return { tick(dt) { const h = ctx.L.me; for (const l of way) if (l.on < 1 && (l.on > 0.13 || hypot(l.at.x - h.x, l.at.z - h.z) < 7.5)) l.on = min(1, l.on + dt * 2.4); } };
 }

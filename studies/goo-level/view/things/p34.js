@@ -5,6 +5,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROOM } from '../room-parts.js';
+import { brass } from './p56-kit.js';
 const { sin, cos, PI, min, max, abs, hypot, round, floor, exp, atan2 } = Math, TAU = PI * 2, M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), E = new T.Euler(), NONE = new T.Matrix4().makeScale(0, 0, 0);
 const pose = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, order = 'XYZ') => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz, order)), S.set(sx, sy, sz));
 const R = 0.88, HUB = 0.57; // a drum: its radius, and how high its middle is over the belt
@@ -21,7 +22,9 @@ export function many(ctx, id, parts, n, { shadow = true, ball } = {}) { // ball:
 }
 // One pool of a kind for a whole part, handed out one by one while the page is built: const i = share(ctx, 'p3', 'drum', make, 12).take()
 const pools = new WeakMap();
-const share = (ctx, id, name, make, n, o) => { let all = pools.get(ctx); if (!all) pools.set(ctx, (all = {})); const k = id + name; if (!all[k]) { const m = many(ctx, id, make(ctx.shape), n, o); let next = 0; all[k] = { m, take: (c = 1) => { const i = next; next += c; if (next > n) throw new Error(`${k}: more than ${n}`); return i; } }; } return all[k]; };
+// Drips of part 3 are collected and hang there as one lot per place (flushed by view/decor/p3.js); everybody else's go straight out.
+const wetList = new WeakMap(); export const dripAt = (ctx, id, list) => { if (id !== 'p3') return ctx.slime?.drips?.(id, list); let l = wetList.get(ctx.L); if (!l) wetList.set(ctx.L, (l = [])); l.push(...list); }, flushDrips = (ctx) => { const l = wetList.get(ctx.L); if (l?.length) ctx.slime?.drips?.('p3', l.splice(0)); };
+export const share = (ctx, id, name, make, n, o) => { let all = pools.get(ctx); if (!all) pools.set(ctx, (all = {})); const k = id + name; if (!all[k]) { const m = many(ctx, id, make(ctx.shape), n, o); let next = 0; all[k] = { m, take: (c = 1) => { const i = next; next += c; if (next > n) throw new Error(`${k}: more than ${n}`); return i; } }; } return all[k]; };
 // A finished goo-room part: what never moves is joined, the rest comes back as groups by name.
 const split = (ctx, id, name, at, yaw = 0, size = 1) => { const made = ROOM[name].make(ctx.shape, {}), m = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(0, yaw, 0)), new T.Vector3(size, size, size)); ctx.still(id, made.parts, m); const nodes = {}; for (const v of made.moving ?? []) { const g = ctx.moving(id, v.parts); g.matrixAutoUpdate = true; const rest = m.clone().multiply(v.parent ? new T.Matrix4() : ctx.shape.at(...v.at, ...(v.turn ?? [0, 0, 0]))); rest.decompose(g.position, g.quaternion, g.scale); g.userData.rest = g.quaternion.clone(); nodes[v.name] = g; } return nodes; };
 const turn = (g, a, x = 0, y = 0, z = 1) => { g.quaternion.copy(g.userData.rest).multiply(Q.setFromAxisAngle(P.set(x, y, z), a)); };
@@ -35,8 +38,8 @@ const drumParts = (K) => {
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; b.box(0, R - 0.035, 0, 0.17, 0.09, LEN - 0.5, { bevel: 0.03, at: K.at(0, 0, 0, 0, 0, a) }); } out.push(b.take('black', 'bars'));
   for (const s of [-1, 1]) {
     b.turned([[0, h - 0.02], [R + 0.03, h - 0.02, 0.8], [R + 0.06, h + 0.02, 1], [R + 0.06, h + 0.09, 1], [R + 0.02, h + 0.13, 0.7], [0.62, h + 0.13], [0.58, h + 0.08, 0.4], [0.4, h + 0.08, 0.3], [0.36, h + 0.15, 1], [0.32, h + 0.18, 0.8], [0, h + 0.18]], 22, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) });
-  } out.push(b.take('violet', 'caps'));
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.turned([[0, 0], [0.07, 0], [0.07, 0.04, 1], [0.05, 0.07, 0.6], [0, 0.07]], 6, { at: K.at(sin(a) * 0.49, cos(a) * 0.49, s * (h + 0.08), (s * PI) / 2, 0, 0) }); } out.push(b.take('steel', 'bolts'));
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.turned([[0, 0], [0.07, 0], [0.07, 0.04, 1], [0.05, 0.07, 0.6], [0, 0.07]], 6, { at: K.at(sin(a) * 0.49, cos(a) * 0.49, s * (h + 0.08), (s * PI) / 2, 0, 0) }); } out.push(b.take('violet', 'caps'));
   return out;
 };
 // A sponge roller to climb: soft, orange, dented all over. Steel ones bite, sponge ones do not.
@@ -44,8 +47,8 @@ const spongeRoll = (K) => { const h = LEN / 2, b = new K.Board(), out = [K.skin(
   for (const s of [-1, 1]) b.turned([[0, h - 0.08], [R - 0.06, h - 0.08, 0.8], [R - 0.02, h - 0.03, 1], [R - 0.02, h + 0.06, 1], [R - 0.08, h + 0.1, 0.7], [0.4, h + 0.1], [0.36, h + 0.16, 1], [0, h + 0.18]], 36, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) }); out.push(b.take('violet')); return out; };
 export const gearParts = (n, r, wide, kind = 'steel') => (K) => {
   const b = new K.Board(), t = (TAU * r) / n / 2, holes = [0, 1, 2, 3, 4].map((i) => { const a = ((i + 0.5) / 5) * TAU; return K.circle(r * 0.2, r > 0.7 ? 12 : 7, cos(a) * r * 0.54, sin(a) * r * 0.54); });
-  b.plate(K.cog(n, r - t * 0.75, r + t * 0.6, 0.56, 0.3), -wide / 2, wide / 2, { bevel: 0.022 }, holes); const out = [b.take(kind, 'gear')];
-  for (const s of [-1, 1]) b.turned([[0, wide / 2], [r * 0.3, wide / 2, 0.4], [r * 0.3, wide / 2 + 0.05, 1], [r * 0.2, wide / 2 + 0.09, 0.8], [0, wide / 2 + 0.09]], 20, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) }); out.push(b.take(kind === 'violet' ? 'steel' : 'violet', 'hub')); return out;
+  b.plate(K.cog(n, r - t * 0.75, r + t * 0.6, 0.56, 0.3), -wide / 2, wide / 2, { bevel: 0.022 }, holes);
+  for (const s of [-1, 1]) b.turned([[0, wide / 2], [r * 0.3, wide / 2, 0.4], [r * 0.3, wide / 2 + 0.05, 1], [r * 0.2, wide / 2 + 0.09, 0.8], [0, wide / 2 + 0.09]], 20, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) }); return [b.take(kind, 'gear')];
 };
 const lampParts = (K) => { const b = new K.Board(); b.turned([[0.13, 0], [0.125, 0.1, 0.5], [0.09, 0.18, 0.7], [0.04, 0.215], [0, 0.22]], 20, {}); return [b.take('amber')]; };
 const lampFoot = (K) => { const b = new K.Board(); b.turned([[0, -0.1], [0.17, -0.1, 0.6], [0.19, -0.07, 1], [0.19, 0, 1], [0.14, 0.03, 0.7], [0, 0.03]], 20, {}); return [b.take('black')]; };
@@ -74,7 +77,7 @@ export const belt = (ctx, t) => {
   for (const x of [a0, a1]) b.turned([[0, -w / 2 - 0.04], [r - 0.36, -w / 2 - 0.04, 1], [r - 0.32, -w / 2, 1], [r - 0.32, w / 2, 1], [r - 0.36, w / 2 + 0.04, 1], [0, w / 2 + 0.04]], 32, { at: K.at(x, cy, z, PI / 2, 0, 0) }); ctx.still(id, [b.take('black')]);
   const G = gear(ctx, id), g = [G.take(), G.take()];
   // Where it is wrung, goo runs out at both sides and down the beam.
-  const wet = []; for (const x of t.rollers) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) wet.push([x - dir * (0.25 + i * 0.32), y - 0.34 - 0.05 * i, z + s * (w / 2 + 0.3), 0.75 - 0.18 * i, 0.09]); if (wet.length) ctx.slime?.drips?.(id, wet);
+  const wet = []; for (const x of t.rollers) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) wet.push([x - dir * (0.25 + i * 0.32), y - 0.34 - 0.05 * i, z + s * (w / 2 + 0.3), 0.75 - 0.18 * i, 0.09]); if (wet.length) dripAt(ctx, id, wet);
   const bumps = t.bumps.length ? many(ctx, id, cushion(K), t.bumps.length, { ball }) : null, box = t.cargo ? many(ctx, id, blockParts(K), 5, { ball }) : null;
   // How flat the sponge is at x: pressed quickly, comes up again slowly.
   const mills = t.rollers.map((q) => ({ x: q, gate: ctx.L.things.find((o) => o.view === 'gatewringer' && abs(o.at.x - q) < 0.1 && abs(o.at.z - z) < 1) }));
@@ -109,20 +112,21 @@ export function trim(ctx, s, { sides = 'nsew', plate = 2.3, drip = true, port = 
     ctx.still(id, [b.take('violet')]); for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * (L - 0.2); b.turned([[0, 0], [0.1, 0], [0.1, 0.05, 1], [0.05, 0.09, 0.7], [0, 0.09]], 10, { at: at(u, 0.62, 0.15, PI / 2) }); }
     if (port && D > 3) for (let i = 0; i < n; i += 2) { const u = ((i + 0.5) / n - 0.5) * (L - 0.2); b.turned([[0.36, 0], [0.5, 0, 0.7], [0.52, 0.1, 1], [0.44, 0.17, 1], [0.36, 0.12, 0.8], [0.36, 0]], 24, { at: at(u, 1.85, 0.02, PI / 2) }); lit.push(at(u, 1.85, 0.04, PI / 2)); }
     ctx.still(id, [b.take('steel')]); if (drip) for (let u = 0.5 - L / 2, q = 0; u < L / 2 - 0.2; u += 0.55 + 1.3 * K.noise(u * 3.1 + x, q * 5.3, z), q++) wet.push([x + dx * (o + 0.13) + dz * u, y - 0.76, z + dz * (o + 0.13) - dx * u, 0.2 + 0.5 * K.noise(q * 4.7, u, x), 0.05 + 0.05 * K.noise(u, q * 3.9, z)]);
-  } if (wet.length) ctx.slime?.drips?.(id, wet);
+  } if (wet.length) dripAt(ctx, id, wet);
   if (lit.length) { for (const m of lit) b.turned([[0, 0.03], [0.4, 0.02], [0.4, 0]].reverse(), 20, { at: m }); ctx.still(id, [b.take('amber')]); } else ctx.still(id, [b.take('steel')].filter((p) => p.geometry.attributes.position.count));
 }
 
 // ---- the frame of a roller: a stout cheek on each side, bearing, gears, lamp
-function cheeks(ctx, id, x, y, z, half, { high = 1.75, deep = 1.5, lamps = true } = {}) {
+function cheeks(ctx, id, x, y, z, half, { high: tall = 1.75, deep = 1.5, lamps = true } = {}) {
   const K = ctx.shape, b = new K.Board(), out = [];
+  const low = (s) => (id === 'p3' && s < 0 ? 1.2 : tall); // in part 3 one looks from the north: that side is low
   for (const s of [-1, 1]) {
-    const e = z + s * (half + 0.36), arc = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * PI; arc.push([0.46 * cos(a), high - 0.46 + 0.46 * sin(a)]); }
+    const high = low(s), e = z + s * (half + 0.36), arc = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * PI; arc.push([0.46 * cos(a), high - 0.46 + 0.46 * sin(a)]); }
     b.plate([[-0.98, -deep], [0.98, -deep], [0.98, -deep + 0.42], [0.62, -0.35], [0.56, 0.6], ...arc, [-0.56, 0.6], [-0.62, -0.35], [-0.98, -deep + 0.42]], -0.17, 0.17, { bevel: 0.05, at: K.at(x, y, e) });
     b.box(x, y - deep + 0.2, e + s * 0.24, 1.7, 0.3, 0.26, { bevel: 0.05 }); b.box(x, y - 0.62, e + s * 0.22, 0.24, 0.9, 0.2, { bevel: 0.04 });
     ctx.still(id, [b.take('violet')]); b.turned([[0, 0], [0.4, 0, 0.5], [0.4, 0.06, 1], [0.34, 0.1, 0.8], [0.24, 0.11], [0.22, 0.2, 1], [0, 0.2]], 32, { at: K.at(x, y + HUB, e + s * 0.16, (s * PI) / 2, 0, 0) });
     for (const [q, u] of [[-0.72, -deep + 0.24], [0.72, -deep + 0.24], [0, high - 0.24]]) b.turned([[0, 0], [0.085, 0], [0.085, 0.04, 1], [0.05, 0.08, 0.7], [0, 0.08]], 16, { at: K.at(x + q, y + u, e + s * (u < 0 ? 0.36 : 0.16), (s * PI) / 2, 0, 0) }); out.push(e); }
-  ctx.still(id, [b.take('steel')]); return { lamps: lamps ? [-1, 1].map((s) => lampAt(ctx, id, x, y + high + 0.08, z + s * (half + 0.36))) : [], e: out };
+  ctx.still(id, [b.take('steel')]); return { lamps: lamps ? [-1, 1].map((s) => lampAt(ctx, id, x, y + low(s) + 0.08, z + s * (half + 0.36))) : [], e: out };
 }
 export const wringer = (ctx, t) => {
   const id = t.partId, { x, y, z } = t.at, half = t.wide / 2, D = t.soft ? share(ctx, id, 'roll', spongeRoll, 4) : drum(ctx, id), d = D.take(), B = bead(ctx, id), k = B.take(), wet = ctx.L.things.some((o) => o.view === 'belt' && o.bumps.length && o.rollers.includes(x) && o.at.z === z), F = wet && plume(ctx, id), f = wet && F.take(4), G = gear(ctx, id), H = small(ctx, id), g = G.take(), h = H.take(), c = cheeks(ctx, id, x, y, z, half); let jolt = 0;
@@ -139,16 +143,17 @@ const calmOr = (ctx, time, f) => ctx.calm || sin(time * f * 2) > -0.1;
 // ---- the wringer that opens and closes: a portal, the drum hangs in a yoke on two pistons
 export const gatewringer = (ctx, t) => {
   const K = ctx.shape, id = t.partId, { x, y, z } = t.at, half = t.wide / 2, b = new K.Board(), D = drum(ctx, id), d = D.take(), B = bead(ctx, id), k = B.take(), G = gear(ctx, id), g = G.take(), H = small(ctx, id), h = H.take();
-  for (const s of [-1, 1]) { const e = z + s * (half + 0.42); for (const q of [-1, 1]) b.box(x + q * 0.72, y + 1.9, e, 0.26, 7, 0.5, { bevel: 0.07 }); b.box(x, y - 0.75, e, 1.5, 1.3, 0.5, { bevel: 0.07 }); b.box(x, y - 1.35, e, 2.1, 0.5, 0.8, { bevel: 0.07 }); b.box(x, y + 4.6, e, 1.6, 1.5, 0.5, { bevel: 0.07 }); }
+  for (const s of [-1, 1]) { const e = z + s * (half + 0.42); b.box(x, y + 5.55, e, 1.6, 1.5, 0.5, { bevel: 0.07 }); if (s < 0) continue; // it hangs from its far side only: from the north one sees right under it
+    for (const q of [-1, 1]) { b.box(x + q * 0.72, y + 2.3, e, 0.26, 7.8, 0.5, { bevel: 0.07 }); b.box(x + q * 0.72, y + 5.1, e + 0.1, 0.36, 2.6, 0.7, { bevel: 0.09 }); } b.box(x, y - 0.75, e, 1.5, 1.3, 0.5, { bevel: 0.07 }); b.box(x, y - 1.35, e, 2.1, 0.5, 0.8, { bevel: 0.07 }); }
   // The box on top is hollow: the yoke goes up into it.
-  for (const s of [-1, 1]) b.box(x + s * 0.68, y + 4.5, z, 0.22, 1.5, t.wide + 1.3, { bevel: 0.06 }); b.box(x, y + 5.35, z, 1.8, 0.36, t.wide + 1.7, { bevel: 0.08 }); ctx.still(id, [b.take('violet')]);
-  for (const s of [-1, 1]) { ctx.still(id, stripes(K, t.wide - 0.3, 0.34, K.at(x + s * 0.82, y + 4.02, z, 0, (s * PI) / 2, 0))); for (const e of [-1.4, 1.4]) b.turned([[0, 0], [0.34, 0, 0.5], [0.36, 0.05, 1], [0.36, 0.7, 1], [0.3, 0.78, 0.7], [0.14, 0.8], [0.12, 0.95, 0.7], [0, 0.95]], 28, { at: K.at(x, y + 5.5, z + e) }); } ctx.still(id, [b.take('black')]);
-  for (const s of [-1, 1]) for (const [q, u] of [[-0.72, 0.9], [0.72, 0.9], [-0.72, 2.4], [0.72, 2.4], [0, 4.6], [0, -0.7]]) b.turned([[0, 0], [0.09, 0], [0.09, 0.04, 1], [0.05, 0.08, 0.7], [0, 0.08]], 16, { at: K.at(x + q, y + u, z + s * (half + 0.67), (s * PI) / 2, 0, 0) });
-  for (const s of [-1, 1]) b.box(x, y + 1.65, z + s * (half + 0.14), 0.34, 3.6, 0.07, { bevel: 0.02 }); ctx.still(id, [b.take('steel')]); // rails
-  b.box(0, 1.42, 0, 1.02, 0.74, t.wide - 0.35, { bevel: 0.07 }); for (const s of [-1, 1]) b.box(0, 0.5, s * (half - 0.06), 0.62, 1.7, 0.16, { bevel: 0.05 }); const parts = [b.take('violet')]; for (const e of [-1.4, 1.4]) b.turned([[0.17, 1.7], [0.17, 5.4]], 20, { at: K.at(0, 0, e) }); parts.push(b.take('steel')); for (const s of [-1, 1]) parts.push(...stripes(K, t.wide - 0.8, 0.4, K.at(s * 0.52, 1.4, 0, 0, (s * PI) / 2, 0)));
-  const yoke = ctx.moving(id, parts), lamps = [-1, 1].flatMap((s) => [-1, 1].map((e) => lampAt(ctx, id, x + s * 0.83, y + 3.05, z + e * (half + 0.42), 0, (-s * PI) / 2))), l = ctx.light(id, '#ff9a2e', 26, [x, y + 3.4, z], 11);
+  for (const s of [-1, 1]) b.box(x + s * 0.72, y + 5.45, z, 0.22, 1.5, t.wide + 1.3, { bevel: 0.06 }); b.box(x, y + 6.3, z, 1.8, 0.36, t.wide + 1.7, { bevel: 0.08 }); ctx.still(id, [b.take('violet')]);
+  for (const s of [-1, 1]) { ctx.still(id, stripes(K, t.wide - 0.3, 0.34, K.at(x + s * 0.86, y + 4.98, z, 0, (s * PI) / 2, 0))); for (const e of [-1.4, 1.4]) b.turned([[0, 0], [0.34, 0, 0.5], [0.36, 0.05, 1], [0.36, 0.7, 1], [0.3, 0.78, 0.7], [0.14, 0.8], [0.12, 0.95, 0.7], [0, 0.95]], 28, { at: K.at(x, y + 6.45, z + e) }); } ctx.still(id, [b.take('black')]);
+  for (const s of [-1, 1]) for (const [q, u] of s < 0 ? [[-0.4, 5.55], [0.4, 5.55]] : [[-0.72, 0.9], [0.72, 0.9], [-0.72, 2.4], [0.72, 2.4], [0, 5.55], [0, -0.7]]) b.turned([[0, 0], [0.09, 0], [0.09, 0.04, 1], [0.05, 0.08, 0.7], [0, 0.08]], 16, { at: K.at(x + q, y + u, z + s * (half + 0.67), (s * PI) / 2, 0, 0) });
+  for (const s of [1]) b.box(x, y + 2.3, z + s * (half + 0.14), 0.34, 4.9, 0.07, { bevel: 0.02 }); ctx.still(id, [b.take('steel')]); // rails
+  const Y = share(ctx, id, 'yoke' + t.wide, () => { b.box(0, 1.42, 0, 1.02, 0.74, t.wide - 0.35, { bevel: 0.07 }); for (const s of [-1, 1]) b.box(0, 0.5, s * (half - 0.06), 0.62, 1.7, 0.16, { bevel: 0.05 }); const v = b.take('violet'); for (const e of [-1.4, 1.4]) b.turned([[0.17, 1.7], [0.17, 5.4]], 20, { at: K.at(0, 0, e) }); return [v, b.take('steel')]; }, 4), yoke = Y.take();
+  const lamps = [-1, 1].flatMap((s) => [-1, 1].map((e) => lampAt(ctx, id, x + s * (e < 0 ? 0.85 : 0.87), y + (e < 0 ? 5.6 : 3.05), z + e * (half + (e < 0 ? 0.2 : 0.42)), 0, (-s * PI) / 2))), l = ctx.light(id, '#ff9a2e', 26, [x, y + 3.4, z], 11);
   return { tick(dt, time) {
-    const up = t.solid.top - 1.45, a = (t.speed * time) / R, shake = t.ouch * 0.08 * sin(time * 70); yoke.position.set(x, up + HUB - 0.55 + shake, z); D.m.put(d, pose(x, up + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.09)); D.m.done();
+    const up = t.solid.top - 1.45, a = (t.speed * time) / R, shake = t.ouch * 0.08 * sin(time * 70); Y.m.put(yoke, pose(x, up + HUB - 0.55 + shake, z)); Y.m.done(); D.m.put(d, pose(x, up + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.09)); D.m.done();
     G.m.put(g, pose(x, y + 2.4, z + half + 0.82, 0, 0, t.dir * a)); G.m.done(); H.m.put(h, pose(x + 0.45, y + 1.72, z + half + 0.82, 0, 0, (-t.dir * a * 14) / 9)); H.m.done();
     t.open < 0.1 ? B.m.put(k, pose(x - t.dir * 0.52, y - 0.02, z, 0, 0, t.dir * time * 1.5, 1.1 + 0.18 * sin(time * 3.1), 1 + 0.15 * sin(time * 4.3), 1)) : B.m.hide(k); B.m.done();
     const on = t.warn ? calmOr(ctx, time, 7) : t.open < 0.5; for (const q of lamps) q.set(on); l.on = on ? 1 : 0.12;
@@ -207,40 +212,62 @@ export const pulley = (ctx, t) => {
   for (const y of [42.1, 47.6, 53.4, 63]) { for (const s of [-1, 1]) b.box(XL - 0.12, y, z + s * w, 2 * w - 0.2, 0.26, 0.3, { bevel: 0.05 }); if (y > 58) for (const q of [-w, w - 0.24]) b.box(XL + q, y, z, 0.3, 0.26, 2 * w, { bevel: 0.05 }); } ctx.still(id, [b.take('violet')]);
   for (const [px, pz] of posts) for (const y of [42.1, 47.6, 53.4, 63]) b.turned([[0.2, -0.24], [0.27, -0.24, 0.8], [0.29, -0.2, 1], [0.29, 0.2, 1], [0.27, 0.24, 0.8], [0.2, 0.24]], 20, { at: K.at(px, y, pz) }); ctx.still(id, [b.take('steel')]);
   // Glass at the back (over the valve) and beside the door
-  b.box(XL - 0.12, 50.5, z - w, 2 * w - 0.5, 5.5, 0.09, { bevel: 0.03 }); b.box(XL - 0.12, 56.1, z + w, 2 * w - 0.5, 5, 0.09, { bevel: 0.03 }); b.box(XL - 0.12, 44.85, z + w, 2 * w - 0.5, 5.2, 0.09, { bevel: 0.03 }); ctx.still(id, [b.take('clear')]);
+  b.box(XL - 0.12, 56.1, z + w, 2 * w - 0.5, 5, 0.09, { bevel: 0.03 }); b.box(XL - 0.12, 44.85, z + w, 2 * w - 0.5, 5.2, 0.09, { bevel: 0.03 }); ctx.still(id, [b.take('clear')]);
   // The cage of the sponge
   b.turned([[0, -0.16], [1.5, -0.16, 0.7], [1.72, -0.06, 1], [1.72, 0.1, 1], [1.62, 0.14, 0.6], [1.5, 0.02], [0, 0.02]], 44, {}); b.turned([[1.56, 2.96], [1.74, 2.96, 1], [1.74, 3.16, 1], [1.56, 3.16, 1], [1.56, 2.96]], 44, {}); b.turned([[0, 3.7], [0.3, 3.7, 0.7], [0.36, 3.78, 1], [0.3, 4.02, 0.8], [0.12, 4.1], [0, 4.1]], 28, {}); const cage = [b.take('violet')]; for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * TAU, s = sin(a), c = cos(a); b.hose([[s * 1.64, 0.02, c * 1.64], [s * 1.66, 1, c * 1.66], [s * 1.66, 2, c * 1.66], [s * 1.64, 3, c * 1.64], [s * 0.95, 3.55, c * 0.95], [s * 0.22, 3.86, c * 0.22]], 0.05, 8, { steps: 14 }); } cage.push(b.take('steel')); const hang = ctx.moving(id, cage);
   const N = 150, links = many(ctx, id, linkParts(K), N, { shadow: false, ball: [xm, 56, z, 14] }); let swing = 0, sv = 0, last = lift.top; const g = small(ctx, id), gi = g.take(); ctx.light(id, '#ffb45a', 24, [xm - 1, 58.4, z + 2.4], 13); ctx.light(id, '#ffb45a', 18, [XL - 1, 46.6, z - 2], 9);
+  const eye = ctx.camera.position; // links that hang right before the lens are left out
   return { tick(dt, time) {
     const top = lift.top, a = -(top - 43) / RW, vy = dt ? (top - last) / dt : 0; last = top; sv += (-swing * 14 - sv * 1.4 + (C.squeezed < 0.1 ? 3 : 0) + vy * 0.02) * min(dt, 0.05); swing += sv * min(dt, 0.05); wheel.rotation.z = -a; g.m.put(gi, pose(xm, WY + RW + 0.45, z, 0, 0, (a * RW) / 0.32)); g.m.done();
     hang.position.set(C.x, C.y - 0.02, z); hang.rotation.set(0, 0, swing * 0.05);
     // Links by length: up from the roof of the lift, over the wheel, down to the cage.
-    const from = top + 3.75, up = WY - from, arc = PI * RW, all = up + arc + (WY - C.y - 4.05), step = 0.27, off = ((top - 43) % (2 * step)); let i = 0; for (let s = step - off + (off > step ? step * 2 : 0); s < all && i < N; s += step, i++) { const odd = round((s + off) / step) & 1; let x, y, r = 0; if (s < up) { x = XL; y = from + s; } else if (s < up + arc) { const q = (s - up) / RW; x = xm - cos(q) * RW; y = WY + sin(q) * RW; r = -q; } else { x = XC; y = WY - (s - up - arc); } links.put(i, pose(x, y, z, 0, odd ? PI / 2 : 0, r, 1, 1, 1, 'ZYX')); } for (; i < N; i++) links.hide(i); links.done();
+    const from = top + 3.75, up = WY - from, arc = PI * RW, all = up + arc + (WY - C.y - 4.05), step = 0.27, off = ((top - 43) % (2 * step)); let i = 0; for (let s = step - off + (off > step ? step * 2 : 0); s < all && i < N; s += step, i++) { const odd = round((s + off) / step) & 1; let x, y, r = 0; if (s < up) { x = XL; y = from + s; } else if (s < up + arc) { const q = (s - up) / RW; x = xm - cos(q) * RW; y = WY + sin(q) * RW; r = -q; } else { x = XC; y = WY - (s - up - arc); } if (hypot(x - eye.x, y - eye.y, z - eye.z) < 6.5) { links.hide(i); continue; } links.put(i, pose(x, y, z, 0, odd ? PI / 2 : 0, r, 1, 1, 1, 'ZYX')); } for (; i < N; i++) links.hide(i); links.done();
   } };
 };
+// A big yellow handwheel: "turn me". The same one lies under Cobra in part 5. In the plane y = 0, middle of its rim at 1.15.
+export const handwheel = (K) => { const b = new K.Board(), rim = K.skin('brass', 'rim', (u, v) => { const a = u * TAU, p = v * TAU, w = 0.13 + 0.014 * cos(a * 14); return [(1.15 + w * cos(p)) * sin(a), 0.14 * sin(p), (1.15 + w * cos(p)) * cos(a)]; }, 72, 12, true), N = rim.geometry.attributes.normal; if (N.getZ(0) < 0) { const I = rim.geometry.index.array; for (let j = 0; j < I.length; j += 3) [I[j], I[j + 1]] = [I[j + 1], I[j]]; for (let j = 0; j < N.array.length; j++) N.array[j] *= -1; }
+  for (let i = 0; i < 4; i++) b.hose([[0, 0, 0.2], [0.05, 0.03, 0.7], [0, 0, 1.1]], 0.08, 10, { at: K.at(0, 0, 0, 0, (i * PI) / 2, 0), steps: 6 }); b.turned([[0, -0.16], [0.28, -0.16, 0.8], [0.28, 0.16, 0.8], [0, 0.18]], 20, {}); return [rim, b.take('brass')]; };
+// The valve of the lift: a wall behind the shaft, on it a housing turned to whoever arrives, and a glass pipe from there up to the tap over the sponge.
+// Slap it and green runs up the pipe: one sees where it goes.
 export const valve = (ctx, t) => {
-  { const K = ctx.shape, b = new K.Board(), { x, y, z } = t.at, q = z - 0.56; b.box(x, y - 2.3, q, 5.7, 8, 0.5, { bevel: 0.1 }); for (const s of [-1, 1]) b.box(x + s * 2.6, y - 2.2, q + 0.1, 0.5, 8.3, 0.7, { bevel: 0.1 }); b.box(x, y + 1.72, q + 0.1, 5.9, 0.42, 0.8, { bevel: 0.1 }); b.turned([[0, 0.24], [1.02, 0.24, 0.7], [1.1, 0.3, 1], [1.1, 0.36, 1], [1, 0.42, 0.7], [0, 0.42]], 40, { at: K.at(x, y, q, PI / 2, 0, 0) }); ctx.still(t.partId, [b.take('violet')]);
-    for (const s of [-1, 1]) for (const u of [1, -0.2, -1.4, -2.6, -3.8]) b.turned([[0, 0], [0.1, 0], [0.1, 0.05, 1], [0.05, 0.09, 0.7], [0, 0.09]], 12, { at: K.at(x + s * 2.6, y + u, q + 0.45, PI / 2, 0, 0) }); ctx.still(t.partId, [b.take('steel')]); ctx.set(t.partId, 'gauge', { at: [x + 1.75, y - 0.55, q + 0.22], size: 1.05 }); ctx.still(t.partId, stripes(K, 4.4, 0.24, K.at(x, y - 1.18, q + 0.27))); for (const s of [-1, 1]) lampAt(ctx, t.partId, x + s * 2.6, y + 2, q + 0.1); } const n = split(ctx, t.partId, 'valve', [t.at.x, t.at.y, t.at.z + 0.1], t.yaw ?? 0, 1.35); const l = ctx.light(t.partId, '#ff9a3c', 14, [t.at.x, t.at.y + 1.6, t.at.z + 1], 7); return { tick(dt, time) { if (n.wheel) turn(n.wheel, t.a ?? 0); l.on = t.tap?.on ? 0.4 : 0.8 + 0.2 * sin(time * 3); } }; };
-
-// ---- the room half way: walls, a shutter on a chain, the little sponge that weighs it
-export const liftdoor = (ctx, t) => {
-  const K = ctx.shape, id = t.partId, { x, y, z } = t.at, b = new K.Board(), D = t.D, fz = t.solid.z;
-  b.box(x, y + 1.6, z + 1.98, 5.2, 4.1, 0.24, { bevel: 0.05 }); b.box(x + 2.55, y + 1.6, z + 0.1, 0.24, 4.1, 3.9, { bevel: 0.05 }); b.box(x, y + 3.5, z + 0.1, 5.3, 0.4, 4.1, { bevel: 0.08 }); for (const s of [-1, 1]) b.box(x + s * 2.42, y + 1.6, fz + 0.1, 0.36, 4.2, 0.5, { bevel: 0.06 }); b.box(x, y + 3.3, fz, 5.2, 0.5, 0.6, { bevel: 0.07 }); ctx.still(id, [b.take('violet')]);
-  ctx.still(id, stripes(K, 4.3, 0.3, K.at(x, y + 3.3, fz - 0.33, 0, PI, 0))); // the bracket of the little sponge
-  b.turned([[0, -0.2], [0.55, -0.2, 0.6], [0.74, -0.1, 1], [0.74, 0, 1], [0.68, 0.03, 0.6], [0.6, -0.03], [0, -0.03]], 32, { at: K.at(D.x, D.y, D.z) }); b.box(D.x - 0.75, D.y - 0.14, D.z, 0.9, 0.16, 0.34, { bevel: 0.04 }); const dish = [b.take('violet')]; ctx.still(id, dish);
-  const slats = []; for (let i = 0; i < 8; i++) b.box(0, 0.22 + i * 0.385, 0, 4.36, 0.34, 0.16, { bevel: 0.05 }); slats.push(b.take('cream')); b.box(0, 0.07, 0, 4.44, 0.16, 0.26, { bevel: 0.05 }); for (const s of [-1, 1]) b.box(s * 2.16, 1.55, 0, 0.12, 3.05, 0.24, { bevel: 0.04 }); slats.push(b.take('violet')); const door = ctx.moving(id, slats), wx = D.x - 0.1, n = 26, links = many(ctx, id, linkParts(K), n, { shadow: false, ball: [D.x, y + 2, D.z, 5] });
-  b.turned([[0, -0.08], [0.3, -0.08, 0.6], [0.34, -0.04, 1], [0.26, 0, 0.5], [0.34, 0.04, 1], [0.3, 0.08, 0.6], [0, 0.08]], 28, { at: K.at(0, 0, 0, PI / 2, 0, 0) }); for (let i = 0; i < 4; i++) b.box(0, 0.16, 0, 0.05, 0.22, 0.2, { bevel: 0.01, at: K.at(0, 0, 0, 0, 0, (i * PI) / 2) }); const wheel = ctx.moving(id, [b.take('steel')]); wheel.position.set(wx - 0.3, y + 4.3, D.z - 0.05);
-  const l = ctx.light(id, '#ffb45a', 20, [x - 0.4, y + 2.6, z], 8); for (const s of [-1, 1]) lampAt(ctx, id, x + s * 1.5, y + 3.78, z + 0.4);
-  return { tick(dt, time) { door.position.set(x, t.solid.top - 3.1, fz); const top = D.solid.top + 0.1, L = y + 4.3 - top; for (let i = 0; i < n; i++) { const q = i * 0.2 + 0.1; q < L ? links.put(i, pose(wx, top + q, D.z, 0, i & 1 ? PI / 2 : 0, 0, 0.75)) : links.hide(i); } links.done(); wheel.rotation.z = t.u * 6; l.on = 0.75 + 0.1 * sin(time * 2.1); } };
+  brass(ctx); const K = ctx.shape, id = t.partId, b = new K.Board(), { x, y, z } = t.at, c = 77.6, q = -87.56, face = K.at(x, y, z, 0, t.yaw, 0);
+  b.box(c + 0.7, y - 2.3, q, 4.2, 8, 0.5, { bevel: 0.1 }); b.box(c + 2.6, y - 2.2, q + 0.1, 0.5, 8.3, 0.7, { bevel: 0.1 }); b.box(c + 0.7, y + 1.72, q + 0.1, 4.5, 0.42, 0.8, { bevel: 0.1 });
+  b.turned([[0, -1.5], [0.92, -1.5], [0.92, -0.45, 0.7], [1.12, -0.36, 1], [1.12, -0.16, 1], [1, -0.08, 0.7], [0, -0.08]], 44, { at: face.clone().multiply(K.at(0, 0, 0, PI / 2, 0, 0)) }); ctx.still(id, [b.take('violet')]);
+  b.turned([[0, -0.1], [0.94, -0.1], [0.94, -0.05, 0.6], [0, -0.05]], 40, { at: face.clone().multiply(K.at(0, 0, 0, PI / 2, 0, 0)) }); ctx.still(id, [b.take('cream')]); b.turned([[0, -0.1], [0.16, -0.1], [0.16, 0.3, 1], [0, 0.3]], 18, { at: face.clone().multiply(K.at(0, 0, 0, PI / 2, 0, 0)) }); for (const s of [-0.45, 1]) for (const u of [1, -0.2, -1.4, -2.6]) b.turned([[0, 0], [0.1, 0], [0.1, 0.05, 1], [0.05, 0.09, 0.7], [0, 0.09]], 12, { at: K.at(c + s * 2.6, y + u, q + 0.45, PI / 2, 0, 0) }); ctx.still(id, [b.take('steel')]);
+  lampAt(ctx, id, c + 2.6, y + 2, q + 0.1); lampAt(ctx, id, c - 1.2, y + 1.93, q + 0.1);
+  const g = ctx.moving(id, handwheel(K)); g.position.set(x + sin(t.yaw) * 0.2, y, z + cos(t.yaw) * 0.2); g.rotation.set(PI / 2, 0, 0, 'YXZ'); g.scale.setScalar(0.74);
+  // the pipe
+  const T0 = t.tap.at, way = [[c + 2.1, y + 1.9, q + 0.1], [c + 2.2, y + 2.6, q + 0.15], [c + 4, y + 3.1, q + 0.7], [c + 6.2, y + 3.7, q + 1.4], [c + 6.5, y + 5, q + 1.5], [c + 6.5, y + 13.6, q + 1.5], [c + 6.2, y + 15.1, q + 2], [T0.x + 0.3, T0.y + 1.1, T0.z - 0.2], [T0.x, T0.y + 0.4, T0.z]]; b.hose(way, 0.24, 16, { steps: 44 }); ctx.still(id, [b.take('clear')]); b.hose(way, 0.17, 10, { steps: 44 }); const juice = ctx.moving(id, [b.take('slime')]), jm = juice.children[0]; jm.castShadow = false; jm.geometry.translate(-c - 4, -y - 8, -q); juice.position.set(c + 4, y + 8, q); /* its own middle: view/kit.js measures from there */ const all = jm.geometry.index.count; jm.geometry.setDrawRange(0, 0);
+  for (const [px, py, pz] of [way[0], way[4], way[5]]) b.turned([[0.24, -0.16], [0.36, -0.14, 1], [0.36, 0.14, 1], [0.24, 0.16]], 22, { at: K.at(px, py, pz) }); ctx.still(id, [b.take('brass')]);
+  const l = ctx.light(id, '#ff9a3c', 16, [x - 0.9, y + 1.3, z + 1.4], 7); let up = 0, down = 1;
+  return { tick(dt, time) { g.rotation.y = t.yaw; g.rotation.z = -(t.a ?? 0) - (t.tap.on || ctx.calm ? 0 : 0.12 * max(0, sin(time * 2.2)) * sin(time * 17)); const on = t.tap.on; if (on) { up = min(1, up + dt * 2.6); down = 0; } else if ((down = min(1, down + dt * 1.6)) >= 1) up = 0; const n = all / 3; jm.visible = up > 0; const from = floor((down * n) / 20) * 60, to = floor((up * n) / 20) * 60; jm.geometry.setDrawRange(from, max(0, to - from)); l.on = on ? 0.4 : 0.8 + 0.2 * sin(time * 3); } };
 };
 
-// ---- the grate across the shaft: two leaves of bars. The little sponge pulls them open with a chain over a wheel.
+// ---- the room half way: walls and a shutter. The lever of the grate lifts it, too.
+export const liftdoor = (ctx, t) => {
+  const K = ctx.shape, id = t.partId, { x, y, z } = t.at, b = new K.Board(), fz = t.solid.z;
+  b.box(x, y + 1.6, z + 1.98, 5.2, 4.1, 0.24, { bevel: 0.05 }); b.box(x + 2.55, y + 1.6, z + 0.1, 0.24, 4.1, 3.9, { bevel: 0.05 }); b.box(x, y + 3.5, z + 0.1, 5.3, 0.4, 4.1, { bevel: 0.08 }); for (const s of [-1, 1]) b.box(x + s * 2.42, y + 1.6, fz + 0.1, 0.36, 4.2, 0.5, { bevel: 0.06 }); b.box(x, y + 3.3, fz, 5.2, 0.5, 0.6, { bevel: 0.07 }); ctx.still(id, [b.take('violet')]);
+  ctx.still(id, stripes(K, 4.3, 0.3, K.at(x, y + 3.3, fz - 0.33, 0, PI, 0)));
+  const slats = []; for (let i = 0; i < 8; i++) b.box(0, 0.22 + i * 0.385, 0, 4.36, 0.34, 0.16, { bevel: 0.05 }); slats.push(b.take('cream')); b.box(0, 0.07, 0, 4.44, 0.16, 0.26, { bevel: 0.05 }); for (const s of [-1, 1]) b.box(s * 2.16, 1.55, 0, 0.12, 3.05, 0.24, { bevel: 0.04 }); slats.push(b.take('violet')); const door = ctx.moving(id, slats);
+  const l = ctx.light(id, '#ffb45a', 20, [x - 0.4, y + 2.6, z], 8); for (const s of [-1, 1]) lampAt(ctx, id, x + s * 1.5, y + 3.78, z + 0.4);
+  return { tick(dt, time) { door.position.set(x, t.solid.top - 3.1, fz); l.on = 0.75 + 0.1 * sin(time * 2.1); } };
+};
+
+// ---- the grate across the shaft: two striped leaves like a level crossing. The left one has a lever; the little sponge hangs on it in a stirrup.
 export const liftgrate = (ctx, t) => {
-  const K = ctx.shape, id = t.partId, b = new K.Board(), { x, y, z } = t.at, w = 2.3, leaf = [], D = t.D; for (let i = 0; i < 5; i++) b.box(w / 2, 0, -1.9 + i * 0.95, w, 0.16, 0.17, { bevel: 0.05 }); leaf.push(b.take('steel')); for (const q of [0.1, w - 0.1]) b.box(q, 0, 0, 0.26, 0.26, 4.5, { bevel: 0.07 }); leaf.push(b.take('violet')); ctx.moving; leaf.push(...stripes(K, 4.2, 0.26, K.at(w - 0.1, -0.15, 0, PI / 2, 0, PI / 2)));
-  const L_ = ctx.moving(id, leaf), R_ = ctx.moving(id, leaf); L_.position.set(x - w - 0.06, y, z); R_.position.set(x + w + 0.06, y, z); R_.rotation.set(0, PI, 0, 'YXZ'); L_.rotation.order = 'YXZ';
-  // the chain from the dish of the little sponge
-  const n = 22, links = many(ctx, id, linkParts(K), n, { shadow: false, ball: [D.x, y, D.z, 5] }), wx = D.x - 0.45, wy = y + 0.5, wz = D.z - 0.9; b.turned([[0, -0.09], [0.36, -0.09, 0.6], [0.4, -0.04, 1], [0.3, 0, 0.5], [0.4, 0.04, 1], [0.36, 0.09, 0.6], [0, 0.09]], 26, { at: K.at(0, 0, 0, 0, 0, PI / 2) }); for (let i = 0; i < 3; i++) b.box(0, 0.18, 0, 0.22, 0.2, 0.05, { bevel: 0.01, at: K.at(0, 0, 0, (i * TAU) / 3, 0, 0) }); const wheel = ctx.moving(id, [b.take('steel')]); wheel.position.set(wx, wy, wz);
-  return { tick(dt, time) { const a = 1.45 * t.u + 0.05 * t.knock * sin(time * 50), up = 0.12 * t.knock; L_.rotation.z = a; R_.rotation.z = a; L_.position.y = R_.position.y = y + up; wheel.rotation.x = t.u * 5; const top = D.solid.top + 0.15, L = wy - top; for (let i = 0; i < n; i++) { const q = i * 0.24 + 0.12; q < L ? links.put(i, pose(wx + 0.02, top + q, wz + 0.38, 0, i & 1 ? PI / 2 : 0, 0, 0.8)) : links.hide(i); } links.done(); } };
+  brass(ctx); const K = ctx.shape, id = t.partId, b = new K.Board(), { x, y, z } = t.at, w = 2.28, half = 2.12, D = t.D;
+  const leaf = (lever) => { for (let i = 0; i < 4; i++) b.box(-1.44 + i * 0.96, 0, w / 2, 0.15, 0.15, w, { bevel: 0.04 }); for (const q of [0.06, w - 0.1]) b.box(0, 0, q, 2 * half, 0.2, 0.2, { bevel: 0.05 }); if (lever) { b.box(0, 0, 0, 4.2, 0.24, 0.24, { bevel: 0.08 }); b.box(D.x - x, 0, -0.62, 0.2, 0.24, 1.3, { bevel: 0.06 }); b.turned([[0, -0.16], [0.2, -0.16, 1], [0.2, 0.16, 1], [0, 0.16]], 18, { at: K.at(D.x - x, 0, -1.2, 0, 0, PI / 2) }); } const o = [b.take('brass')]; for (const s of [-1, 1]) o.push(...stripes(K, w - 0.06, 0.4, K.at(s * (half + 0.02), 0.02, w / 2, 0, (s * PI) / 2, 0))); return o; };
+  const A = ctx.moving(id, leaf(true)), B = ctx.moving(id, leaf(false)); for (const g of [A, B]) g.rotation.order = 'YXZ'; A.position.set(x, y, z - w); B.position.set(x, y, z + w); B.rotation.y = PI;
+  // the stirrup of the little sponge, and the chain up to the lever
+  b.turned([[0, -0.2], [0.6, -0.2, 0.6], [0.86, -0.1, 1], [0.86, 0.02, 1], [0.8, 0.05, 0.6], [0.7, -0.03], [0, -0.03]], 32, {}); b.hose([[0.84, 0, 0], [0.9, 0.9, 0], [0.62, 1.75, 0], [0, 2, 0], [-0.62, 1.75, 0], [-0.9, 0.9, 0], [-0.84, 0, 0]], 0.055, 8, { steps: 30 }); const dish = ctx.moving(id, [b.take('brass')]), n = 16, links = many(ctx, id, linkParts(K), n, { shadow: false, ball: [D.x, y - 1.5, D.z, 4] }); let last = -1, sw = 0, sv = 0;
+  return { tick(dt, time) { const a = 1.5 * t.u + 0.06 * t.knock * sin(time * 50), up = 0.12 * t.knock * (1 - t.u), down = 0.55 * max(0, t.u - 0.75) * 4; A.rotation.x = B.rotation.x = -a; A.position.y = B.position.y = y + up - down * 0.3; sv += (-sw * 30 - sv * 2.2 + (D.squeezed < 0.1 ? 6 : 0)) * min(dt, 0.05); sw += sv * min(dt, 0.05);
+    dish.position.set(D.x, D.y, D.z); dish.rotation.y = 0.5 + sw * 0.1; const ly = y + up - down * 0.3 - 1.2 * sin(a), lz = z - w - 1.2 * cos(a), from = D.y + 2; const key = ly + D.y; if (key === last) return; last = key; const L = ly - from; for (let i = 0; i < n; i++) { const q = (i + 0.4) * 0.24; q < L ? links.put(i, pose(D.x, from + q, D.z + ((lz - D.z) * q) / max(0.2, L), 0, i & 1 ? PI / 2 : 0, 0, 0.8)) : links.hide(i); } links.done(); } };
+};
+// The roll of sponge that swells up along the edge of the thrower's deck.
+export const edgeroll = (ctx, t) => {
+  brass(ctx); const K = ctx.shape, b = new K.Board(), h = t.w / 2, foam = K.skin('foam', 'roll', (u, v) => { const a = u * TAU, x = (v - 0.5) * (2 * h - 0.2), e = min(1, (h - 0.1 - abs(x)) / 0.12), r = 0.33 * Math.sqrt(max(0, 1 - (1 - e) ** 2)) * (1 + 0.1 * (K.noise(x * 1.7, cos(a) + 3, sin(a)) - 0.5)); return [x, 0.27 + r * 0.92 * cos(a), r * sin(a)]; }, 18, 46, true); { const N = foam.geometry.attributes.normal, i = 19 * 23, I = foam.geometry.index.array; if (N.getY(i) < 0) { for (let j = 0; j < I.length; j += 3) [I[j], I[j + 1]] = [I[j + 1], I[j]]; for (let j = 0; j < N.array.length; j++) N.array[j] *= -1; } }
+  for (const x of [-h, -h / 2, 0, h / 2, h]) { const e = abs(x) === h ? 0.2 : 0.08; b.turned([[abs(x) === h ? 0 : 0.3, -e], [0.37, -e * 0.8, 1], [0.37, e * 0.8, 1], [abs(x) === h ? 0 : 0.3, e]], 20, { at: K.at(x, 0.27, 0, 0, 0, PI / 2) }); }
+  const g = ctx.moving(t.partId, [foam, b.take('brass')]); g.position.set(t.at.x, t.at.y, t.at.z); return { tick() { const u = t.u; g.visible = u > 0; if (!g.visible) return; const k = u < 1 ? 1 + 0.35 * sin(u * PI) * (1 - u) : 1; g.scale.set(1, max(0.03, u * k), 0.5 + 0.5 * u * k); } };
 };
 // ---- his spare spoon: a cradle on the deck, a long red arm, and a bowl one can sit in. Its lamps are dark until he is beaten.
 export const spoon = (ctx, t) => {
@@ -254,7 +281,7 @@ export const spoon = (ctx, t) => {
 // ---- thrown blocks: in the air, over his head, and in the basket
 export const slinger = (ctx, t) => {
   const K = ctx.shape, id = t.partId, n = 26, air = many(ctx, id, blockParts(K), n, { ball: [t.at.x + 3, t.at.y + 3, -107, 26] }), b = new K.Board(), { L } = ctx, pile = []; t.always = false;
-  const bx = t.at.x + 3.2, by = t.at.y, bz = t.foe.home.z - 4.4; for (const y of [0.12, 0.95, 1.75]) b.turned([[1.38, y - 0.1], [1.5, y - 0.1, 1], [1.5, y + 0.1, 1], [1.38, y + 0.1, 1], [1.38, y - 0.1]], 40, { at: K.at(bx, by, bz) }); b.turned([[0, 0.02], [1.4, 0.02], [1.4, 0.08], [0, 0.08]], 40, { at: K.at(bx, by, bz) }); ctx.still(id, [b.take('violet')]); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; b.hose([[bx + sin(a) * 1.44, by, bz + cos(a) * 1.44], [bx + sin(a) * 1.44, by + 1.85, bz + cos(a) * 1.44]], 0.05, 8, { steps: 1 }); } ctx.still(id, [b.take('steel')]);
+  const bx = 80.4, by = t.at.y, bz = -128.5; for (const y of [0.12, 0.95, 1.75]) b.turned([[1.38, y - 0.1], [1.5, y - 0.1, 1], [1.5, y + 0.1, 1], [1.38, y + 0.1, 1], [1.38, y - 0.1]], 40, { at: K.at(bx, by, bz) }); b.turned([[0, 0.02], [1.4, 0.02], [1.4, 0.08], [0, 0.08]], 40, { at: K.at(bx, by, bz) }); ctx.still(id, [b.take('violet')]); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; b.hose([[bx + sin(a) * 1.44, by, bz + cos(a) * 1.44], [bx + sin(a) * 1.44, by + 1.85, bz + cos(a) * 1.44]], 0.05, 8, { steps: 1 }); } ctx.still(id, [b.take('steel')]);
   for (let i = 0; i < 11; i++) { const lay = floor(i / 4), a = i * 1.7 + lay; pile.push([bx + sin(a) * (i === 10 ? 0 : 0.68), by + 0.55 + lay * 0.8, bz + cos(a) * (i === 10 ? 0 : 0.68), a * 1.3]); }
   let left = 11; return { tick(dt, time) {
     let i = 0; const show = (x, y, z, rx, ry, k = 1, sy = k) => { if (i < n) air.put(i++, pose(x, y, z, rx, ry, 0, k, sy, k)); };

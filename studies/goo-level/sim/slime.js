@@ -15,7 +15,7 @@ export class Pool {
     if (abs(x - this.x) > this.w / 2 || abs(z - this.z) > this.d / 2) return false; if (!this.poly) return true;
     let odd = false; for (let i = 0, p = this.poly, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) odd = !odd; return odd;
   }
-  to(y, time) { this.go = { from: this.y, y, time, t: 0 }; this.wave = null; }
+  to(y, time) { this.go = { from: this.y, y, time, t: 0 }; this.wave = null; this.high = undefined; } // for good: it no longer rises, so what it leaves dry is no danger
   breathe(o) { this.wave = { rest: 4, rise: 5, stay: 3, fall: 5, t: 0, ...o }; this.high = o.high; return this; }
   tick(L, dt) {
     if (L.pools[0] === this) { if (L.twin?.home !== this) L.twin = new Twin(this); L.twin.tick(L, dt); }
