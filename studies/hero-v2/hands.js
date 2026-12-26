@@ -5,7 +5,7 @@
 // Space: his left hand (+x), hanging, thumb towards his body (-x), palm at the back (-z). Units: 100 px of the sheet.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mesh } from '../hero/solid.js';
+import { mesh } from '../shared/solid.js';
 import { edges } from '../shared/edges.js';
 import { makePortal } from './portal.js';
 import { bolt } from './body.js';

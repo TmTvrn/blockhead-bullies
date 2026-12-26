@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { stand, ready } from './kit.js';
 import { edges } from '../../shared/edges.js';
-import { ball, melt, mesh, above } from '../../hero/solid.js';
+import { ball, melt, mesh, above } from '../../shared/solid.js';
 import { dress } from '../rig.js';
 import { headScar, scar } from '../skin/scars.js';
 const go = stand();

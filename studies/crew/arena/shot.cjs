@@ -1,5 +1,5 @@
 // node studies/crew/arena/shot.cjs out.jpg who [moments] [WIDTHxHEIGHT] [friend|burst]     pictures out of a fight that plays itself, side by side in one file
-//   moments: start,wind,strike,open,hit,off,sorry,helps,ko or seconds. Builds nothing: run arena.mjs first. COLS=3 SIZE=1024
+//   moments: start,wind,strike,open,hit,off,sorry,helps,ko or seconds. Builds nothing: run tools/arena.mjs first. COLS=3 SIZE=1024
 const fs = require('fs'), path = require('path'), { chromium } = require('playwright'); const [out, who, what = 'wind,strike,open,off,helps', box = '800x500', way = 'friend'] = process.argv.slice(2), [W, H] = box.split('x').map(Number), COLS = +(process.env.COLS || 3);
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.log('ERR', e.message, e.stack?.slice(0, 400))); p.on('console', (m) => m.type() === 'error' && console.log('ERR', m.text().slice(0, 600)));

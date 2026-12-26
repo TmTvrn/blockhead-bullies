@@ -1,7 +1,7 @@
 // Puts him together: gathers the parts by joint and material, lays them out, bakes his skin, and hands out his joints.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { shade } from '../hero/shade.js';
+import { shade } from '../shared/shade.js';
 import { unfold } from './skin/unfold.js';
 import { bakeMaps } from './skin/bake.js';
 import { makeDamage } from './skin/damage.js';

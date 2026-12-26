@@ -1,6 +1,6 @@
 # The crew in numbers
 
-Made by `node studies/crew/facts.mjs`; run it again instead of editing it. `--check` says who is out of date. The same for machines: `crew.json`; what each number means and how it was measured: top of `facts.mjs`.
+Made by `node studies/crew/tools/facts.mjs`; run it again instead of editing it. `--check` says who is out of date. The same for machines: `crew.json`; what each number means and how it was measured: top of `facts.mjs`.
 Metres and seconds; every clip starts at 0. Measured from the bullies' own files, except where it says "told". The hero: 1.72 m tall, his fist leaves at 0.86 m, a jump lifts it by 2.08 m, it flies 5.2 m.
 **Opening** = the mount that is longest open after the main attack: from, to, in seconds of that clip. "jump" = not from the ground; %: how much of the time in all, attack included. **Reaches** = at least so far: steam, shock and shots that only the game lets fly are not in it. **Hit** = the first one: when, and how far from his middle. **Room** = radius all round / height, from his middle, for walking and attacking on the spot; add what the game moves him.
 

@@ -5,7 +5,7 @@ Director: Claude, lane A. Board: the GitHub issue "[BATCH] The crew". Rules and 
 | Lane | Bullies (folder names in `cast/`) | Concept sheets (branch `art/bully-concept-sheets`, `assets/reference/concept-art/`) |
 | --- | --- | --- |
 | **A** | boxer, cobra, slinger, punchy, siphon, squeezer, dredger, guzzler, geyser, magma, piledriver, tunnel | sponge-trio, valley-workers, power, construction |
-| **B** | 19: magnet, pounder, lizard, clawpod, roller, bubbler, quakehammer, steamjaw, cindertop, gravitydrop, thunderloop, sweeper, springsurge, marbler, drum, beetle, mantis, hopper, scissor | [ROSTER.md](ROSTER.md), pictures in [concepts/](concepts/) |
+| **B** | 19: magnet, pounder, lizard, clawpod, roller, bubbler, quakehammer, steamjaw, cindertop, gravitydrop, thunderloop, sweeper, springsurge, marbler, drum, beetle, mantis, hopper, scissor | [CONCEPTS.md](briefs/CONCEPTS.md), pictures in [concepts/](concepts/) |
 | **C** | 19: shellroll, digger, ribcage, croc, carousel, striker, die, charger, snapper, domino, foldfrost, swingball, bridge, skate, potter, pincers, jugglers, tuba, orbiter | the same |
 | **D** | the playable goo level with hidden bosses: [plan](../goo-level/PLAN.md) | folder `studies/goo-level/` |
 

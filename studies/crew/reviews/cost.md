@@ -1,6 +1,6 @@
 # What a bully costs per frame
 
-Processor time of pose() and tick() alone, measured with `node cost.mjs`. Drawing, browser, effects and the bones of the welded mesh are not in it. This is a busy shared machine, not the owner's M2.
+Processor time of pose() and tick() alone, measured with `node ../tools/cost.mjs`. Drawing, browser, effects and the bones of the welded mesh are not in it. This is a busy shared machine, not the owner's M2.
 
 <!-- table -->
 node v22.24.0, times in ms per frame (pose + tick), median / worst frame. Goal: idle under .15, attack under .4. Bold: over it.
@@ -81,7 +81,7 @@ Before, eight were over the goal, all because of things that bend. ms per frame,
 
 Shared parts, which help everybody who uses them: `kit/normals.js` (instead of computeVertexNormals on things that bend every frame), `kit/curve.js` (instead of a CatmullRomCurve3 whose points move), and Tube, Coil and Tread in `kit/stuff.js`.
 
-Each changed bully was built twice, with the old and the new files, and compared in 160 random poses and in all his clips: `node cost.mjs --same <folder>`. Joints, lamps, face and effects agree to 1e-9. Corners of bent surfaces are 32-bit numbers and agree to 1e-6 units. The comparison was checked with files made wrong on purpose. Roller and Lizard's body.js: session 3 changed these; not compared by me.
+Each changed bully was built twice, with the old and the new files, and compared in 160 random poses and in all his clips: `node ../tools/cost.mjs --same <folder>`. Joints, lamps, face and effects agree to 1e-9. Corners of bent surfaces are 32-bit numbers and agree to 1e-6 units. The comparison was checked with files made wrong on purpose. Roller and Lizard's body.js: session 3 changed these; not compared by me.
 
 ## Garbage
 

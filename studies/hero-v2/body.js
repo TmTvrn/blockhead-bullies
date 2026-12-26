@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { edges } from '../shared/edges.js';
-import { ball, melt, rod } from '../hero/solid.js';
+import { ball, melt, rod } from '../shared/solid.js';
 import { makePortal } from './portal.js';
 import { makeCuff } from './hands.js';
 

@@ -1,6 +1,6 @@
 # The car canyon, clean assets
 
-Scene C (`reference/picture.jpg`) rebuilt from the rough draft in `studies/canyon/` with finished parts and formula materials. It will grow into a full stage, so every part must hold up from all sides and close by. Good assets matter more than the exact pose of the picture.
+Scene C (`reference/picture.jpg`) rebuilt from the rough draft in `studies/archive/canyon/` (its camera and its road are in `draft/`) with finished parts and formula materials. It will grow into a full stage, so every part must hold up from all sides and close by. Good assets matter more than the exact pose of the picture.
 
 - Shared rules and shape kit: `studies/goo-room/README.md`, `studies/goo-room/kit/shapes.js`. Look at `studies/wind-up/parts/` and `studies/wind-up/kit/` for the level wanted.
 - Where things stand: `layout.js`. Kinds of material: `kit/materials.js`. Light and sky: `world.js`. Hero and bullies: `cast.js` (finished figures, never changed here).

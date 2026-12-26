@@ -1,4 +1,4 @@
-// What cannot be measured from a bully's files and is the game's own decision. Everything else comes from crew.json (made by facts.mjs) and from what his body and his effects really do.
+// What cannot be measured from a bully's files and is the game's own decision. Everything else comes from crew.json (made by tools/facts.mjs) and from what his body and his effects really do.
 // Keys: name of the bully, then the clip. All in metres and seconds.
 //   dash    he is moved forward at this speed (m/s) while he strikes: his clip plays on the spot     len    how far at most
 //   from    the distance at which he likes to begin                          at     [x, z] where the blow lands, if crew.json cannot see it      t, r   when (seconds of the clip) and how wide

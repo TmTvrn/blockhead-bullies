@@ -4,7 +4,7 @@
 //   me.resew(true)   his single meshes have got other geometries (same corners, same joints) or, with true, other materials: the welded ones follow. kit/stage.js does this.
 //     burst.js calls the first three by itself; nobody who uses it has to.                  Joints may turn, slide, scale, hide; dents, flash, shadows and hits on me.meshes go on as before.
 // It can NOT: hide or show single me.meshes, swap a part's material, bend a part between two joints, or follow joints that are taken out of me.root.
-//   Meshes of his own (parts with `mesh`: face, glass, slime) are left alone. Under node (check.mjs, tests) nothing is welded: there the single meshes are measured.
+//   Meshes of his own (parts with `mesh`: face, glass, slime) are left alone. Under node (tools/check.mjs, tests) nothing is welded: there the single meshes are measured.
 import * as T from 'three';
 import { broken } from './broken.js';
 const FUSED = new WeakMap(); // the geometry of the first part -> all in one

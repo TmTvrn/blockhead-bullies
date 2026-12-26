@@ -1,4 +1,4 @@
-// What it costs to dress a bully, part by part. Opened by dress.cjs, which hands in window.CREW = { name: () => { makeModel, makeActing } } and the kit under test.
+// What it costs to dress a bully, part by part. Opened by tools/dress.cjs, which hands in window.CREW = { name: () => { makeModel, makeActing } } and the kit under test.
 //   go.one(name, { slice, like })   dresses him and draws him once. Milliseconds: model (makeModel with its marks) · unfold, paint (inside dress) · acting (makeActing, welding) · first (first picture)
 //     `own` = the page's own work in all of these, `wait` = standing still for the graphics chip (asking it anything makes the page wait until it has done all before), `chip` = after that until the last map is really painted
 //     With slice, `paint` is the time from start to end, pauses and the chip's work included, and `own` means nothing.

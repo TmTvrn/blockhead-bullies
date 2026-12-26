@@ -1,4 +1,4 @@
-// Cast and machined parts. A drawing board after studies/valley/shapes.js: draw with block, box, plate, turned, hose, then
+// Cast and machined parts. A drawing board after studies/shared/shapes.js: draw with block, box, plate, turned, hose, then
 // `take(node, kind, name)` lifts everything drawn since the last take off the board as one part, in the space of that node.
 //   block(corners, o)              convex solid by its corners, every edge beveled
 //   box(x, y, z, w, h, d, o)       by middle and size
@@ -7,7 +7,7 @@
 //   hose(points, r, n, o)          bent rod
 // `o`: { at: Matrix4, bevel: .04, band: width where the wear fades out, wear: 1 }.
 import * as T from 'three';
-import { Toy, at, circle, cog } from '../../valley/shapes.js';
+import { Toy, at, circle, cog } from '../../shared/shapes.js';
 export { at, circle, cog };
 const GRAY = { color: new T.Color(1, 1, 1), metal: 0, rough: 0, glow: 0 };
 export class Board extends Toy {

@@ -13,7 +13,7 @@ For the local GPT agent (Astra) that works in the owner's own Chrome. The owner 
 2. `kits/design-kit/reference/images.md`: rules for AI Studio, sign-in, quota and recovery.
 3. [REQUEST.md](REQUEST.md): rules and checks. [REQUEST-worlds.md](REQUEST-worlds.md): the second set.
 
-Every prompt is also its own file here: `<name>.txt`. **Paste the file as it is.** What it looks like when it works: `studies/overview.jpg`, left column.
+Every prompt is also its own file here: `<name>.txt`. **Paste the file as it is.** What it looks like when it works: `studies/archive/overview.jpg`, left column.
 
 ## Set up
 

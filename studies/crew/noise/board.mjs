@@ -1,4 +1,4 @@
-// The noises measured, because nobody here can listen. Called by `node noise.mjs --board`. Everything goes through the same desk as on the page, into an OfflineAudioContext.
+// The noises measured, because nobody here can listen. Called by `node tools/noise.mjs --board`. Everything goes through the same desk as on the page, into an OfflineAudioContext.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -20,7 +20,7 @@ const GROUP = [['Hero', 'brass no face clap rip last free shut tink'], ['Tin and
 
 export async function board(here, args) {
   const need = createRequire(join(here, '../../game/package.json')), { build } = need('esbuild'); let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { ({ chromium } = createRequire('/opt/node-tools/node_modules/')('playwright')); }
-  const js = (await build({ stdin: { contents: `export { makeNoise, MIX } from './kit/noise.js'; export { bakery } from './noise/bake.js';`, resolveDir: here }, bundle: true, write: false, format: 'iife', globalName: 'K', logLevel: 'silent' })).outputFiles[0].text;
+  const js = (await build({ stdin: { contents: `export { makeNoise, MIX } from './noise/ear.js'; export { bakery } from './noise/bake.js';`, resolveDir: here }, bundle: true, write: false, format: 'iife', globalName: 'K', logLevel: 'silent' })).outputFiles[0].text;
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 1560, height: 1000 } }); p.on('pageerror', (e) => console.log('page: ' + e.message)); await p.setContent('<body style="margin:0;background:#fcfcfb"></body>'); await p.addScriptTag({ content: js });
   const known = await p.evaluate(() => Object.keys(K.MIX)), miss = known.filter((n) => !WANT[n]); if (miss.length) throw new Error('board.mjs does not know: ' + miss); const seen = GROUP.flatMap((g) => g[1].split(' ')), lost = known.filter((n) => !seen.includes(n)); if (lost.length) throw new Error('not on the board: ' + lost);
   const rows = await p.evaluate(async ({ WANT, GROUP }) => {
@@ -54,7 +54,7 @@ export async function board(here, args) {
 
 // The real page: a fight blow by blow, his attack, a line-up; the ear, the voices and the desk as the visitor has them, only the loudspeaker is an OfflineAudioContext.
 async function fights(b, here, args) {
-  const page = join(here, 'dist/showroom.html'); if (!existsSync(page)) { console.log('no dist/showroom.html: run showroom.mjs first'); return []; } const out = [], names = args.includes('--quick') ? ['walker'] : ['walker', 'cobra', 'striker', 'beetle', 'thunderloop', 'bubbler', 'tuba', 'boxer', 'siphon', 'snapper'];
+  const page = join(here, 'dist/showroom.html'); if (!existsSync(page)) { console.log('no dist/showroom.html: run tools/showroom.mjs first'); return []; } const out = [], names = args.includes('--quick') ? ['walker'] : ['walker', 'cobra', 'striker', 'beetle', 'thunderloop', 'bubbler', 'tuba', 'boxer', 'siphon', 'snapper'];
   const p = await b.newPage({ viewport: { width: 390, height: 390 } }); p.on('pageerror', (e) => console.log('page: ' + e.message)); await p.goto(`file://${page}?still&size=256#${names[0]}`); await p.waitForFunction('window.go?.ready', null, { timeout: 120000 });
   for (const what of [...names.flatMap((n) => [[n, 'attack'], [n, 'fight']]), ['row:1', 'line-up, all attack']]) {
     const r = await p.evaluate(async ([id, how]) => {

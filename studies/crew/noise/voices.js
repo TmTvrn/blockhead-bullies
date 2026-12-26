@@ -1,4 +1,4 @@
-// What each bully says with his own mechanism, where the common rules of kit/noise.js are not enough. One entry each; nobody's acting.js knows of it.
+// What each bully says with his own mechanism, where the common rules of ear.js are not enough. One entry each; nobody's acting.js knows of it.
 //   a step of his clips ('wind', 'strike/clap', 'act:helps'): 'noise loudness pitch | seconds noise loudness pitch | ~.4 rattle'      ~ again and again as long as the step lasts. Names: noise/bake.js
 //   laugh, gasp, sorry (he gives up)   of his mechanism: a hinge, a lid, a bellows, a ratchet. Never a voice, never a tune
 //   step (a foot comes down)   jump ('' = none)   stop (something of his stops dead)   tread (wheels)      slam clink slash chips sparks steam dust soot blast: instead of the common noise of that effect

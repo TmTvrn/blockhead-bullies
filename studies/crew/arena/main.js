@@ -9,7 +9,7 @@ import { makeActing } from '../../hero-v2/acting.js';
 import { makeSparks } from '../../hero-v2/sparks.js';
 import { PLAIN } from '../../bullies-v2/rig.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
-import { makeNoise } from '../kit/noise.js';
+import { makeNoise } from '../noise/ear.js';
 import { makeMarks } from '../../bullies-v2/marks.js';
 import { makeArena } from './sim.js';
 import { makeLoader } from './load.js';

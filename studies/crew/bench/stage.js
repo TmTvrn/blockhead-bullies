@@ -1,4 +1,4 @@
-// Eight bullies arrive one after another through kit/stage.js. Opened by stage.cjs.
+// Eight bullies arrive one after another through kit/stage.js. Opened by tools/stage.cjs.
 //   go.arrive({ every, ready })    one more every so many pictures; ready = they stood in the wings before. Milliseconds: `work` = the longest the page itself worked on one picture (arrival, poses, painting), `wait` = the longest it stood still for the graphics chip, `gap` = the longest from picture to picture
 //   go.look(name)  go.same(name)   his picture, and the difference to one who was dressed the old way, all at once
 import * as T from 'three';

@@ -1,6 +1,6 @@
 // The noises themselves: real toys and tin, worked out sample by sample. No tones, no tunes, no humming, no voices.
 // A thing that is struck rings in its own crooked partials (`strike`); a thing that rubs sticks and slips (`rub`); air and water are noise through a filter that moves (`air`), drops are bubbles that shrink (`drop`).
-//   const B = bakery(44100); B.names; B.bake('tin', 0) -> { data: Float32Array, loop }     The same name and number give the same noise. Every noise leaves here equally loud for the ear (`LOUD`); how loud it is played stands in kit/noise.js.
+//   const B = bakery(44100); B.names; B.bake('tin', 0) -> { data: Float32Array, loop }     The same name and number give the same noise. Every noise leaves here equally loud for the ear (`LOUD`); how loud it is played stands in ear.js.
 // Everything stands inside this one function, because it is sent to a worker as text.
 export function bakery(RATE = 44100, TWEAK = 0) {
   const { sin, cos, exp, PI, max, min, abs, floor, sqrt, tanh } = Math, TAU = 2 * PI, LOUD = 0.16;

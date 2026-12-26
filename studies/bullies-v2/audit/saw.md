@@ -1,5 +1,7 @@
 # Saw audit
 
+Old studies are now under `studies/archive/`.
+
 Sheet of pictures: `<scratchpad>/audit/saw.jpg` (rows: game, sheet model, valley, lab, canyon, fortress; last strip: valley swishes, canyon sparks).
 The bench light is one neutral studio light, not each scene's own, so colour and wear read brighter than in the scenes.
 Short paths: `saw.js` = game/src/actors/bullies/saw.js, `foe` = game/src/game/foes/saw.js, `bullies.js` = studies/valley/bullies.js (the shared sheet model and rig). Other paths are under studies/.

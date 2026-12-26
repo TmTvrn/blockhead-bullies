@@ -22,7 +22,7 @@ How to add one: [A new bully](game/docs/ARCHITECTURE.md#a-new-bully). How they p
 
 ## Waiting for the owner
 
-- [ ] **Spring Valley in clay.** A playable first stretch, if the owner says yes. See the [look test](studies/clay-valley/README.md).
+- [ ] **Spring Valley in clay.** A playable first stretch, if the owner says yes. See the [look test](studies/archive/clay-valley/README.md).
 - [ ] **Wave 6 portraits**, #85 to #90 (Dropkick, Reel Menace, Jackpot, Corkscrew, Road Rage, The Clacker). Not voted on yet. They are not in this repository, only in the owner's local voting gallery.
 
 ## Not checked yet

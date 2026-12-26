@@ -1,6 +1,6 @@
 # Damage that stays: how they look beaten up
 
-**How it was looked at.** `node ../damage.cjs` gives the real blows of `kit/fight.js`, the dents of `bench/fight-mode.js` and the pieces of `kit/burst.js`: fresh, after three blows (two on the body, one on the face), one tool lost, all tools lost and given up, one blow before he bursts, and that face from the front with everything before it taken away. Paint sheet 1024. The blows on the face are spread over the plate; tools go off with one strong blow, so there is one dent fewer on them than after two fists. Not judged: the moment of the blow, the pieces in flight, other angles.
+**How it was looked at.** `node ../tools/damage.cjs` gives the real blows of `kit/fight.js`, the dents of `bench/fight-mode.js` and the pieces of `kit/burst.js`: fresh, after three blows (two on the body, one on the face), one tool lost, all tools lost and given up, one blow before he bursts, and that face from the front with everything before it taken away. Paint sheet 1024. The blows on the face are spread over the plate; tools go off with one strong blow, so there is one dent fewer on them than after two fists. Not judged: the moment of the blow, the pieces in flight, other angles.
 
 Boards: `damage-proposal.jpg` (before above, now below, close and as far as the play camera), `broken-1.jpg` and `broken-2.jpg` (where the tools were), `face-burst.jpg` (four faces that now stay on their plate). `damage-1.jpg` and `damage-2.jpg` show the first twelve as they were BEFORE the repair.
 

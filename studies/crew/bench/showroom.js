@@ -1,4 +1,4 @@
-// The showroom: every finished bully on one page, one dressed at a time. Built by showroom.mjs, which hands over CREW; markup and looks in showroom.html.
+// The showroom: every finished bully on one page, one dressed at a time. Built by tools/showroom.mjs, which hands over CREW; markup and looks in showroom.html.
 //   He arrives at once in plain paint, then the last one's maps are already gone and his own are baked: never more than two bodies, one baked sheet.
 //   ?still = no clock, for tests and pictures; ?size=512 smaller sheet (256 is for quick tests, the paint falls apart); ?quality=low|high; #name opens with him.
 import * as T from 'three';
@@ -10,7 +10,7 @@ import { player, REEL as REELS } from '../../bullies-v2/reel.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
 import { clock } from '../kit/stuff.js';
 import { TEARS } from '../kit/fight.js';
-import { makeNoise } from '../kit/noise.js';
+import { makeNoise } from '../noise/ear.js';
 import { makeBout } from './fight-mode.js';
 const { sin, cos, tan, min, max, abs, exp, hypot, round, floor, PI } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, weak = matchMedia('(pointer:coarse)').matches, make = (tag, o, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
