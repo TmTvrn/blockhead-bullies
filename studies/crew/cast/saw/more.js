@@ -1,5 +1,5 @@
 // What saw, bomb and walker need to survive, laid over the originals of studies/bullies-v2 without touching them. Used by all three.
-//   extend(me, makeOld, acts, { loose })   the original's acting; acts = { disarmed(t, p, state), surrender, helps }: each sets every joint it moves, from `p` alone. `loose` joints never glide in from what was before: they fly or lie.
+//   extend(me, makeOld, acts, { loose, after })   the original's acting; acts = { disarmed(t, p, state), surrender, helps }: each sets every joint it moves, from `p` alone. `loose` joints never glide in from what was before: they fly or lie. `after()` once more when the joints have glided.
 // While one of these plays, the original stands still underneath (his idle), all joints go back to where the model has them, then the act sets its own.
 // As soon as it is over the joints are the original's again, exactly: every old clip stays as it was.
 import * as T from 'three';
@@ -11,13 +11,13 @@ export { lowest };
 // The outermost corners of a joint: round about, and a small hub in the middle of a big wheel is not forgotten.
 export function hulls(J) { const some = round(J), kept = {}; return (n) => (kept[n] ??= (() => { const all = some(n), v = V(), best = [...'xyzxyz'].map((a, k) => ({ a, s: k < 3 ? 1 : -1, d: -1e9, p: V() })); for (const o of J[n].children) if (o.isMesh && o.geometry.attributes.position) { o.updateMatrix(); const P = o.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrix); for (const b of best) if (v[b.a] * b.s > b.d) { b.d = v[b.a] * b.s; b.p.copy(v); } } } return [...all, ...best.filter((b) => b.d > -1e9).map((b) => b.p)]; })()); }
 const { min, max, abs } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-export function extend(me, makeOld, acts, { fade = 0.16, loose = [] } = {}) {
+export function extend(me, makeOld, acts, { fade = 0.16, loose = [], after } = {}) {
   // Not welded: kit/weld.js turns the light on him a little wherever he is squashed, and shifts a few edges. His old pictures must stay the same to the last pixel. burst.js finds what it asks for.
   me.unweld ??= () => {}; me.reweld ??= () => {}; const J = me.joints, names = Object.keys(J), rest = names.map((n) => ({ j: J[n], p: J[n].position.clone(), q: J[n].quaternion.clone(), s: J[n].scale.clone() }));
   const old = makeOld(me), home = () => { for (const { j, p, q, s } of rest) { j.position.copy(p); j.quaternion.copy(q); j.scale.copy(s); } };
   let S = null, on = '', from = null, start = 0, was = -9, key = '';
   const find = (s) => (s?.phase === 'act' && acts[s.extra?.act] ? s.extra.act : '');
-  function mine(s, passed) { home(); acts[on](s.time ?? 0, min(1, max(0, s.p ?? 0)), s, passed); const left = from ? 1 - ease(((s.time ?? 0) - start) / fade) : 0; if (!(left > 0)) return; const lie = loose.map((n) => matrixOf(me, J[n])); for (const [i, f] of from.entries()) { const j = rest[i].j; if (loose.includes(names[i])) continue; j.position.lerp(f.p, left); j.quaternion.slerp(f.q, left); j.scale.lerp(f.s, left); } loose.forEach((n, i) => { matrixOf(me, J[n].parent, M).invert().multiply(lie[i]).decompose(J[n].position, J[n].quaternion, s1); }); }
+  function mine(s, passed) { home(); acts[on](s.time ?? 0, min(1, max(0, s.p ?? 0)), s, passed); const left = from ? 1 - ease(((s.time ?? 0) - start) / fade) : 0; if (!(left > 0)) return; const lie = loose.map((n) => matrixOf(me, J[n])); for (const [i, f] of from.entries()) { const j = rest[i].j; if (loose.includes(names[i])) continue; j.position.lerp(f.p, left); j.quaternion.slerp(f.q, left); j.scale.lerp(f.s, left); } loose.forEach((n, i) => { matrixOf(me, J[n].parent, M).invert().multiply(lie[i]).decompose(J[n].position, J[n].quaternion, s1); }); after?.(); }
   // Underneath he makes no faces: two moods in one picture would pull his brow to pieces.
   const still = (f) => { const F = me.face, was = F.express; F.express = () => {}; try { f(); } finally { F.express = was; } };
   // The original takes what it is handed as optional numbers: missing ones have its own defaults.

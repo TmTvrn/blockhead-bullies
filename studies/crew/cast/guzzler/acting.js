@@ -9,12 +9,13 @@ import { ARM, C, CORNERS, FIN, SHOULDER, STUB, TIP, TIPS } from './model.js';
 import { V, mix, spring, run, reach, stand, flight, slide, inAll, putInAll, pieces } from './tools.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, PI: pi } = Math, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
+const LEAVE = 0.1, AIR = 1.15; // his lamp leaves the maw so long after the burp began and is in the air so long
 const STEP = 0.86, SPEED = 2.3, BELLY = 0.42, UP = V(0, 1, 0), SOLE = 0.015;
 
 export const CARD = { name: 'Guzzler', line: 'A bottomless glutton who would swallow the room, and once swallowed his own lamp.', weapon: 'Lures you with his lamp, sucks everything into his maw, then burps it all back out', tool: 'Prop his maw open with the big bolt; knock the brass latches at the corners of his mouth and both rims of his hatch fall off', helps: 'His lamp lights the dark way and the little ones ride in his clean, empty maw', size: [1.75, 3.2, 12.5] };
 const ACT = (what, s, o) => [['act', s, { extra: { act: what }, ...o }]];
 export const REEL = {
-  'Gulp!': [['notice', 0.6], ['wind', 3.8], ['strike', 0.95], ['recover', 2.2]],
+  'Gulp!': [['notice', 0.6], ['wind', 3.4], ['strike', 0.95], ['recover', 2.2]],
   'Big bite': [['wind', 0.9, { mode: 'bite' }], ['strike', 0.45, { mode: 'bite' }], ['recover', 1.9, { mode: 'bite' }]],
   'Walk': [['idle', STEP * 4, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.2]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.6]], 'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2.4, { hit: 1 }]],
   'Disarmed': ACT('disarmed', 5.6), 'Surrender': ACT('surrender', 4), 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
@@ -22,10 +23,10 @@ export const REEL = {
 
 export function makeActing(me) {
   weld(me);
-  me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { lamp: 0, beam: 0, dizzy: 0, steam: 0 }), KEEP = ['t', 'calm', 'p', 'blow', 'blowT', 'burst', 'ru', 'rd', 'wedge', 'wedgeT', 'chums', 'bare', 'alone'];
-  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, up: 0, dn: 0, swell: 0, level: 0.16, suck: 0, green: 0, warm: 0, lit: 0.75, swx: 0, swz: 0, eat: 0, arm: 0, tail: 0, ripple: 0, shake: 0, steam: 0, dizzy: 0, beam: 0,
-    x0: 0, y0: 0, z0: 0, w0: 0, c0: 0, k0: 0, x1: 0, y1: 0, z1: 0, w1: 0, c1: 0, k1: 0, blow: -1, blowT: 0, burst: -1, ru: -1, rd: -1, wedge: 0, wedgeT: -1, chums: 0, bare: 0, alone: 0 });
-  let P = fresh(), S = { time: 0, phase: 'idle', p: 0 }, from = null, start = -9, wasK = '', wasT = -9, speed = null, whirl = 0, winks = 0, gapWas = 0, wasBlow = -1, wasBurst = -1, wasR = [-1, -1], wasY = 0, handle = null, turnNow = 0;
+  me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { lamp: 0, beam: 0, dizzy: 0, steam: 0 }), KEEP = ['t', 'calm', 'p', 'blow', 'blowT', 'burst', 'ru', 'rd', 'wedge', 'wedgeT', 'chums', 'bare', 'alone', 'toss'];
+  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, up: 0, dn: 0, swell: 0, level: 0.16, suck: 0, green: 0, warm: 0, lit: 0.75, swx: 0, swz: 0, eat: 0, arm: 0, tail: 0, ripple: 0, shake: 0, steam: 0, dizzy: 0, beam: 0, sink: 0, cs: 0, point: 0,
+    x0: 0, y0: 0, z0: 0, w0: 0, c0: 0, k0: 0, x1: 0, y1: 0, z1: 0, w1: 0, c1: 0, k1: 0, blow: -1, blowT: 0, burst: -1, ru: -1, rd: -1, wedge: 0, wedgeT: -1, chums: 0, bare: 0, alone: 0, toss: -1 });
+  let P = fresh(), S = { time: 0, phase: 'idle', p: 0 }, from = null, start = -9, wasK = '', wasT = -9, speed = null, whirl = 0, winks = 0, gapWas = 0, wasBlow = -1, wasToss = -1, wasBurst = -1, wasR = [-1, -1], wasY = 0, handle = null, turnNow = 0;
   const G = { rx: spring(8, 0.22, 0.3, 0.25), rz: spring(8, 0.22, 0.3, 0.25), up: spring(26, 0.2, 0.35, 0.3), dn: spring(23, 0.18, 0.4, 0.35), swell: spring(19, 0.13, 0.5, 0.5), arm: spring(11, 0.12, 0.25, 0.4), lx: spring(5.6, 0.08, 0, 1.1), lz: spring(5.6, 0.08, 0, 1.1), tail: spring(10, 0.15, 0.5, 0.8), sx: spring(7, 0.09, 0, 0.5), sz: spring(7, 0.09, 0, 0.5) },
     rattle = [0, 1, 2, 3, 4, 5, 6].map((i) => spring(48 + ((i * 17) % 23), 0.09, 0, 0.7));
   const fins = (o) => { for (const i of [0, 1]) for (const n in o) P[n + i] = typeof o[n] === 'function' ? o[n](i ? 1 : -1, i) : o[n]; }; // fin 0 is his right (-x)
@@ -64,33 +65,33 @@ export function makeActing(me) {
 
   // 1 the lamp swings and the eyes go with it. 2 the maw opens and pulls. 3 the lamp goes in too, clap. 4 he holds it, round and glowing.
   function gulp(t, p, F, calm) {
-    const s = p * 3.8, lure = sm(0, 0.35, s) * (1 - sm(1.35, 1.6, s)), swing = sin((s - 0.15) * 4.9), open = sm(1.36, 1.62, s) * (1 - sm(2.92, 3.0, s)), pull = sm(1.5, 2.3, s) * (1 - sm(2.9, 3.0, s)), hold = sm(2.95, 3.05, s), late = clamp01((s - 3.0) / 0.8);
-    P.swx = 0.85 * swing * lure; P.lit = 0.8 + 0.5 * lure; P.rz = -0.05 * swing * lure; P.ry = 0.10 * swing * lure; P.x = 0.12 * swing * lure; P.arm = 0.16 * lure; P.rx = 0.07 * lure; F.look = 0.9 * swing * lure; F.up = 0.5 * lure; P.tail = 0.5 * swing * lure; P.dn = 0.08 * lure;
+    const w = p * 3.4, s = w < 0.95 ? (w * 1.35) / 0.95 : w + 0.4, lure = sm(0, 0.22, w) * (1 - sm(0.9, 1.15, w)), swing = sin((w - 0.08) * 8.8) * (1 - 0.92 * sm(0.52, 0.66, w)), rumble = beat(w, 0.62, 0.68, 0.7, 0.8) + 1.4 * beat(w, 0.8, 0.86, 0.88, 0.98), open = sm(1.36, 1.62, s) * (1 - sm(2.92, 3.0, s)), pull = sm(1.5, 2.3, s) * (1 - sm(2.9, 3.0, s)), hold = sm(2.95, 3.05, s), late = clamp01((s - 3.0) / 0.8);
+    P.swx = 0.85 * swing * lure; P.lit = 0.8 + 0.5 * lure; P.rz = -0.05 * swing * lure; P.ry = 0.10 * swing * lure; P.x = 0.12 * swing * lure; P.arm = 0.16 * lure; P.rx = 0.07 * lure; F.look = 0.9 * swing * lure; F.up = 0.5 * lure; P.tail = 0.5 * swing * lure; P.dn = 0.08 * lure; P.swell += 0.3 * rumble; P.ripple = 0.35 * rumble; P.shake = 0.8 * rumble;
     F.mood = s < 0.2 ? 'smug' : s < 1.3 ? 'chuckle' : s < 1.6 ? 'manic' : s < 2.9 ? 'bellow' : 'shock';
     // The pull. He leans in, braced on fins that stand far forward.
-    P.up = 0.36 * open + 0.03 * open * sin(t * 37) * pull * calm; P.dn += 0.88 * open + 0.04 * open * sin(t * 31) * pull * calm; P.suck = pull; P.rx += 0.13 * open - 0.05 * hold; P.shake = 0.8 * pull; P.level = 0.16 + 0.14 * pull;
-    const fed = clamp01((s - 1.6) / 1.35), step = fed ** 1.4; P.swell += 0.8 * step * (0.92 + 0.08 * sin(t * 23)) + 0.3 * hold; P.green = 0.55 * step * (1 - 0.3 * hold); P.z = -0.12 * lure + 0.2 * open; fins({ z: 0.35 * open, x: (d) => d * 0.12 * open, w: 0.15 * open });
+    P.up = 0.36 * open + 0.03 * open * sin(t * 37) * pull * calm; P.dn += 0.88 * open + 0.04 * open * sin(t * 31) * pull * calm; P.suck = pull; P.rx += (0.13 + 0.12 * pull) * open - 0.05 * hold; P.shake += 0.8 * pull; P.tail += 0.6 * sin(t * 19) * pull * calm; P.level = 0.16 + 0.14 * pull;
+    const fed = clamp01((s - 1.6) / 1.35), step = fed ** 1.4; P.swell += 0.8 * step * (0.92 + 0.08 * sin(t * 23)) + 0.3 * hold; P.green = 0.55 * step * (1 - 0.3 * hold); P.z = -0.12 * lure + (0.2 + 0.6 * sm(1.6, 2.7, s) + 0.05 * sin(t * 13) * pull * calm) * open; fins({ z: 0.35 * open, x: (d) => d * 0.12 * open, w: 0.15 * open });
     // His own lamp: it streams towards the maw, holds, holds, and is gone.
     P.eat = s < 2.45 ? 0.38 * sm(1.6, 2.2, s) + 0.03 * pull * sin(t * 26) : s < 3 ? mix(0.38, 1, sm(2.45, 2.88, s)) : 1; P.arm += 0.3 * sm(1.7, 2.8, s) * (1 - 0.4 * hold); if (s > 2.3 && s < 3) { F.mood = 'bellow'; F.up = 0.8; }
     P.lit += 0.3 * pull;
     if (hold > 0) {
       // Clap. Then he notices what it was that he swallowed: light between all his plates, and a hiccup.
-      const hic = beat(s, 3.36, 3.41, 3.43, 3.56), wob = sin(late * 15) * (1 - late); P.warm = hold * (0.55 + 0.45 * sin(t * 9) * sin(t * 3.7) + 0.8 * hic + 0.6 * late * late); P.level = 0.8; P.swell += 0.2 * hic + 0.18 * late * late; P.y = 0.12 * hold + 0.4 * hic; P.rz += 0.07 * wob * calm; P.shake = 0.3 + 1.8 * late * late; P.rx += -0.06 * hic - 0.16 * late * late; P.z -= 0.35 * late * late;
-      F.mood = s < 3.33 ? 'shock' : s < 3.5 ? 'stun' : 'grit'; F.brow = s < 3.36 ? 1 : -0.4; F.glow = 0.5 * hold + 0.5 * late; F.look = s < 3.33 ? 0.5 * sin(s * 20) : 0; F.up = s < 3.33 ? -1 : 0; P.dn += 0.05 * hic;
+      const hic = 0.3 * beat(s, 3.14, 3.19, 3.21, 3.32) + 0.62 * beat(s, 3.4, 3.45, 3.47, 3.6) + 1.1 * beat(s, 3.64, 3.69, 3.72, 3.86), wob = sin(late * 15) * (1 - late); P.warm = hold * (0.55 + 0.45 * sin(t * 9) * sin(t * 3.7) + 0.8 * hic + 0.6 * late * late); P.level = 0.8; P.swell += 0.2 * hic + 0.18 * late * late; P.y = 0.12 * hold + 0.4 * hic; P.rz += (0.07 * wob + (s < 3.35 || s > 3.62 ? 0.07 : -0.07) * hic) * calm; P.shake = 0.3 + 1.8 * late * late + hic; P.ripple = 0.9 * hic; P.tail = 0.5 * hic; P.rx += -0.15 * hic - 0.16 * late * late; P.z -= 0.35 * late * late;
+      F.mood = hic > 0.2 && s < 3.6 ? 'stun' : s < 3.64 ? 'shock' : 'grit'; F.brow = s < 3.64 ? 1 : -0.4; F.glow = 0.5 * hold + 0.5 * late; F.look = s < 3.33 ? 0.5 * sin(s * 20) : 0; F.up = s < 3.33 ? -1 : 0; P.dn += 0.05 * hic;
     }
   }
   // The burp: everything he had, his lamp last.
   function burp(t, p, F, calm) {
     const duck = beat(p, -0.03, 0.05, 0.05, 0.12), out = sm(0.05, 0.1, p) * (1 - sm(0.72, 1, p)), left = 1 - sm(0.07, 0.55, p), back = sm(0.05, 0.22, p);
     P.blow = p; P.blowT = p * 0.95; P.up = 0.5 * out + 0.05 * sin(t * 47) * out * calm; P.dn = 1.0 * out + 0.06 * sin(t * 39) * out * calm; P.swell = 0.1 + 1.25 * left + 0.12 * sin(p * 50) * left; P.level = 0.12 + 0.6 * left ** 7; P.green = 0.5 * left; P.warm = 1.4 * (1 - sm(0.1, 0.3, p)); P.rx = 0.12 * duck - 0.24 * back * (1 - sm(0.6, 1, p)); P.z = -0.35 - 0.75 * back + 0.35 * sm(0.75, 1, p); P.shake = 1.6 * out; P.y = 0.14 * out * abs(sin(p * 28));
-    P.eat = 1 - sm(0.1, 0.24, p); P.swz = 1.15 * sm(0.18, 0.32, p) * (1 - sm(0.45, 0.9, p)); P.arm = 0.35 * (1 - sm(0.1, 0.2, p)) - 0.35 * beat(p, 0.14, 0.3, 0.4, 0.9); P.lit = p < 0.22 ? 1.2 : 0.05; P.steam = 0.8 * sm(0.55, 0.75, p); fins({ z: 0.35 - 0.2 * back, x: (d) => d * 0.12, w: 0.15 });
-    F.mood = p < 0.05 ? 'grit' : p < 0.74 ? 'bellow' : 'dazed'; F.glow = out; F.brow = -1;
+    P.eat = P.blowT < LEAVE ? 1 : 0; P.toss = P.blowT - LEAVE; P.swz = 1.15 * sm(0.18, 0.32, p) * (1 - sm(0.45, 0.9, p)); P.arm = 0.35 * (1 - sm(0.1, 0.2, p)) - 0.35 * beat(p, 0.14, 0.3, 0.4, 0.9); P.lit = 1.2; P.steam = 0.8 * sm(0.55, 0.75, p); fins({ z: 0.35 - 0.2 * back, x: (d) => d * 0.12, w: 0.15 });
+    F.mood = p < 0.05 ? 'grit' : p < 0.74 ? 'bellow' : 'dazed'; F.glow = out; F.brow = -1; if (p > 0.74) { F.up = 1; F.look = 0.3 * sin(p * 16); }
   }
   // The plates rattle home, the lamp comes back in three flickers. One more little one gets out. He looks round: that was not him.
   function settle(t, p, F, calm) {
-    const s = p * 2.2, burpAt = beat(s, 1.18, 1.25, 1.3, 1.5), pant = (1 - sm(0.6, 1.1, s)) * abs(sin(s * 7)); P.blow = 1 + p; P.blowT = 0.95 + s; P.z = -0.75 * (1 - sm(0, 0.5, s)) + 0; fins({ z: 0.15 * (1 - sm(0.5, 0.8, s)), y: (d) => 0.25 * beat(s, 0.5, 0.6, 0.65, 0.8) });
-    P.dn = 0.28 * pant * calm + 0.3 * burpAt; P.up = 0.05 * pant + 0.1 * burpAt; P.swell = 0.1 + 0.2 * pant * 0.5 + 0.35 * beat(s, 0.95, 1.16, 1.18, 1.28); P.steam = 0.6 * (1 - sm(0, 0.7, s)); P.swz = 0; P.lit = s < 0.7 ? 0.04 : s < 0.78 ? 0.7 : s < 0.9 ? 0.06 : s < 1.0 ? 0.8 : s < 1.06 ? 0.2 : 0.75; P.rx = 0.07 * pant - 0.1 * burpAt;
-    F.mood = s < 0.7 ? 'dazed' : s < 1.16 ? 'stun' : s < 1.42 ? 'shock' : 'smug'; F.look = s > 1.42 ? sin((s - 1.42) * 9) * 0.9 : 0; F.up = s > 1.42 ? 0.7 : 0; P.steam += 0.5 * burpAt;
+    const s = p * 2.2, clack = LEAVE + AIR - 0.95, land = beat(s, clack, clack + 0.05, clack + 0.07, clack + 0.24), burpAt = beat(s, 1.18, 1.25, 1.3, 1.5), pant = (1 - sm(0.6, 1.1, s)) * abs(sin(s * 7)); P.blow = 1 + p; P.blowT = 0.95 + s; P.z = -0.75 * (1 - sm(0, 0.5, s)) + 0; fins({ z: 0.15 * (1 - sm(0.5, 0.8, s)), y: (d) => 0.25 * beat(s, 0.5, 0.6, 0.65, 0.8) });
+    P.dn = 0.28 * pant * calm + 0.3 * burpAt; P.up = 0.05 * pant + 0.1 * burpAt; P.swell = 0.1 + 0.2 * pant * 0.5 + 0.35 * beat(s, 0.95, 1.16, 1.18, 1.28); P.steam = 0.6 * (1 - sm(0, 0.7, s)); P.swz = 0; P.toss = P.blowT - LEAVE; P.lit = s < clack ? 1.2 : s < 0.5 ? 0.04 : s < 0.55 ? 0.6 : s < 0.7 ? 0.04 : s < 0.78 ? 0.7 : s < 0.9 ? 0.06 : s < 1.0 ? 0.8 : s < 1.06 ? 0.2 : 0.75; P.rx = 0.07 * pant - 0.1 * burpAt + 0.1 * land; P.dn += 0.16 * land; P.sink = land;
+    F.mood = s < 0.7 ? 'dazed' : s < 1.16 ? 'stun' : s < 1.42 ? 'shock' : 'smug'; F.look = s > 1.42 ? sin((s - 1.42) * 9) * 0.9 : 0; F.up = s > 1.42 ? 0.7 : s < clack ? 1 : 0; if (s < clack) F.mood = 'shock'; else if (s < clack + 0.3) F.mood = 'stun'; P.steam += 0.5 * burpAt;
   }
 
   // The bite: he rears on his tail, throws himself forward and bites the floor. Then he is stuck in it.
@@ -123,14 +124,14 @@ export function makeActing(me) {
   }
   // The fins fold over his face, the lamp goes down. He waits for the blow. Nothing. One fin sinks a little, one eye; then slowly both.
   function surrender(t, p, F, calm) {
-    const s = p * 4, on = sm(0, 0.42, s), one = sm(1.55, 1.95, s) - sm(2.15, 2.3, s) * 0.85 + 0.85 * sm(2.6, 2.95, s), low = sm(3.05, 3.85, s), tremble = on * (1 - sm(1.2, 1.7, s)) + 0.5 * beat(s, 2.12, 2.25, 2.4, 2.6);
-    P.c0 = P.c1 = on * (1 - low); P.k0 = one; P.k1 = 0.12 * one + 0.6 * sm(2.9, 3.2, s); P.ru = 9; P.rd = 9; P.wedge = 1; P.wedgeT = 9; P.alone = 9; P.rx = 0.18 * on - 0.12 * low; P.z = -0.35 * on * (1 - 0.6 * low); P.lit = mix(0.75, 0.1, on) + 0.35 * low; P.arm = -0.5 * on + 0.5 * low; P.swell = 0.03 * sin(t * 6) * tremble; P.rz = 0.012 * sin(t * 43) * tremble * calm; P.ry = 0.008 * sin(t * 37) * tremble * calm; P.tail = 0; P.swx = 0.03 * sin(t * 2.4);
+    const s = p * 4, on = sm(0, 0.42, s), one = sm(1.55, 1.95, s) - sm(2.15, 2.3, s) * 0.85 + 0.85 * sm(2.6, 2.95, s), low = sm(3.05, 3.85, s), tremble = beat(s, 0.36, 0.46, 0.8, 0.9) + beat(s, 1.12, 1.2, 1.5, 1.62) + 0.7 * beat(s, 2.2, 2.28, 2.45, 2.6), shiver = (d) => sin((t - d) * 60) * tremble * calm;
+    P.c0 = P.c1 = on * (1 - low); P.k0 = one; P.k1 = 0.12 * one + 0.6 * sm(2.9, 3.2, s); P.ru = 9; P.rd = 9; P.wedge = 1; P.wedgeT = 9; P.alone = 9; P.rx = 0.18 * on - 0.12 * low; P.z = -0.35 * on * (1 - 0.6 * low); P.lit = mix(0.75, 0.1, on) + 0.35 * low; P.arm = -0.5 * on + 0.5 * low; P.swell = 0.03 * sin(t * 6) * tremble; P.rz = 0.022 * shiver(0); P.ry = 0.012 * shiver(0.03); P.tail = 0.16 * shiver(0.05); P.swx = 0.03 * sin(t * 2.4) + 0.09 * shiver(0.04); P.dn = 0.05 * tremble * abs(sin(t * 60)); P.cs = 0.05 * shiver(0.04);
     F.mood = s < 0.12 ? 'shock' : s < 1.62 || (s > 2.13 && s < 2.62) ? 'blink' : s < 3.3 ? 'shock' : 'sniff'; F.brow = 1; F.up = low * 0.4 - 0.2; F.look = s > 2.6 && s < 3.4 ? -0.5 * sin((s - 2.6) * 5) : 0; P.level = 0.1; P.steam = 0;
   }
   // Later: no teeth, a clean mouth, two little ones in it. He walks softly and holds the light ahead of them.
-  function helps(t, p, F, calm) {
-    const a = p * 2 * PI, st = sin(a * 2), soft = 0.5 + 0.5 * cos(a * 2); P.ru = P.rd = -2; P.chums = 1; P.bare = 1; P.level = 0; P.up = 0.24 + 0.03 * sin(a); P.dn = 0.5 + 0.03 * sin(a + 1); P.rx = -0.06; P.rz = 0.055 * st * calm; P.x = -0.12 * st * calm; P.y = 0.06 * abs(st); P.lit = 1.25; P.beam = 0.75; P.arm = 0.1; P.swz = 0.12 * sin(a); P.swx = 0.2 * sin(a); P.tail = 0.3 * st; P.swell = 0.05;
-    P.y0 = 0.4 * max(0, st); P.y1 = 0.4 * max(0, -st); P.z0 = 0.2 * cos(a * 2) * 1; P.z1 = -0.2 * cos(a * 2); const look = beat(p, 0.42, 0.5, 0.72, 0.8); F.up = -0.9 * look; F.look = 0.5 * sin(a) * (1 - look); F.mood = look > 0.4 ? 'chuckle' : p > 0.86 && p < 0.9 ? 'blink' : 'smug'; F.brow = 0.8; void soft;
+  function helps(t, p, F, calm) { // a step every half second; see = there is something over there
+    const a = p * 2 * PI, b = a * 4, st = sin(b), see = beat(p, 0.42, 0.5, 0.72, 0.8); P.ru = P.rd = -2; P.chums = 1; P.bare = 1; P.level = 0; P.up = 0.24 + 0.03 * sin(a); P.dn = 0.5 + 0.03 * sin(a + 1); P.rx = -0.06 + 0.03 * cos(b * 2); P.rz = 0.09 * st * calm; P.ry = 0.05 * cos(b) * calm + 0.2 * see; P.x = -0.16 * st * calm; P.y = 0.1 * abs(st); P.lit = 1.25; P.beam = 0.75; P.arm = 0.1; P.swz = 0.12 * sin(a) + 0.08 * cos(b * 2) - 0.25 * see; P.swx = 0.2 * sin(a) * (1 - see) + 0.75 * see - 0.12 * sin(b - 0.6); P.tail = 0.4 * sin(b - 0.7); P.swell = 0.05; P.point = see;
+    P.y0 = 0.5 * max(0, st); P.y1 = 0.5 * max(0, -st); P.z0 = 0.2 * cos(b); P.z1 = -0.2 * cos(b); F.up = 0.2 * see; F.look = 0.4 * sin(a) * (1 - see) + 0.95 * see; F.mood = see > 0.4 ? 'chuckle' : p > 0.86 && p < 0.9 ? 'blink' : 'smug'; F.brow = 0.8;
   }
   // Cracks of light, one last gulp of air, and he goes to pieces. The lamp is the last to stop.
   function die(t, p, F, calm) {
@@ -161,13 +162,13 @@ export function makeActing(me) {
     const shut = (s) => (s === -1 ? 0 : 0.1 * ease((s === -2 ? 1 : s) * 3)), up = max(-0.02, P.up + G.up.x) - shut(P.ru), dn = max(-0.02, P.dn + G.dn.x) - shut(P.rd), sw = max(0, P.swell + G.swell.x);
     J.jawU.rotation.x = -up; J.jawD.rotation.x = min(1.02, dn);
     PLATES.forEach(([n, s, a], i) => { const r = max(0, 0.3 * sw + 0.13 * rattle[i].x + 0.24 * P.ripple * max(0, sin(t * 10 - WAVE[i])) + 0.012 * wob * sin(t * (88 + i * 5) + i * 2)), j = J[n]; if (s) { j.position.set(s * r, 0, 0); j.rotation.set(0, 0, -s * r * 0.0); } else j.position.set(0, sin((a * pi) / 180) * r * (a > 200 ? 0.45 : 1), cos((a * pi) / 180) * r); });
-    J.tail.rotation.y = max(-0.95, min(0.95, P.tail + G.tail.x)); { const pull = eaten(P.eat) > 0 ? 0 : P.eat; J.arm0.rotation.set(0.7 * P.arm + 0.5 * G.arm.x + 0.45 * (P.swz + G.lz.x) + 1.1 * pull, 0, -0.85 * (P.swx + 0.5 * G.lx.x)); }
+    J.tail.rotation.y = max(-0.95, min(0.95, P.tail + G.tail.x)); { const pull = eaten(P.eat) > 0 ? 0 : P.eat; J.arm0.rotation.set(0.7 * P.arm + 0.5 * G.arm.x + 0.45 * (P.swz + G.lz.x) + 2 * pull, 0, -0.85 * (P.swx + 0.5 * G.lx.x)); }
 
     // The fins. They stand on their middle rib, or fold over the face; the elbow bends outwards.
     inAll(J.jawU, all, M); for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1, n = i ? 'L' : 'R', cov = P['c' + i], k = ease(cov), arm = J['arm' + n], fan = J['fin' + n]; S0.set(s * (SHOULDER[0] + J['cheek' + n].position.x * s), SHOULDER[1], SHOULDER[2]).applyMatrix4(M); tipOf(i, Q0); const lift = Q0.y; const yaw = 0.62 + P['w' + i];
       pole.set(s, 0.55, 0.05); fwd.set(s * sin(yaw), 0, cos(yaw));
-      if (k > 0) { const pk = P['k' + i]; A.set(s * (0.7 * pk - 0.7), 2.1 + (i ? 0.42 : -0.42) - 1.5 * pk, 2.78 + (i ? 0.45 : 0)).applyMatrix4(M); v.set(s * 3.5, 2.7, 3.2).lerp(A, k); Q0.lerp(v, ease(k * 1.7)); pole.lerp(w.set(s, 0.15, 0.95), k); fwd.lerp(w.set(0, 1, 0.1), ease(k * 1.25)); }
+      if (k > 0) { const pk = P['k' + i]; A.set(s * (0.7 * pk - 0.7) + P.cs, 2.1 + (i ? 0.42 : -0.42) - 1.5 * pk + 0.5 * P.cs, 2.78 + (i ? 0.85 : 0)).applyMatrix4(M); v.set(s * 3.5, 2.7, 3.2).lerp(A, k); Q0.lerp(v, ease(k * 1.7)); pole.lerp(w.set(s, 0.15, 0.95), k); fwd.lerp(w.set(0, 1, 0.1), ease(k * 1.25)); }
       const plant = k < 0.02; const y = lift + SOLE; if (plant) Q0.y = y;
       for (let r = 0; r < (plant ? 4 : 1); r++) { reach(S0, Q0, ARM, FIN, pole, E0); stand(fan, v.subVectors(E0, Q0), fwd); fan.position.copy(E0); if (plant) { let l = 9; for (const c of TIPS) l = min(l, low.copy(c).applyQuaternion(fan.quaternion).y + E0.y); tipOf(i, A); Q0.set(A.x, Q0.y + (lift + SOLE - l), A.z); } }
       if (!plant) { let l = SOLE; for (const c of TIPS) l = min(l, low.copy(c).applyQuaternion(fan.quaternion).y + E0.y); if (l < SOLE) { Q0.y += SOLE - l; reach(S0, Q0, ARM, FIN, pole, E0); stand(fan, v.subVectors(E0, Q0), fwd); fan.position.copy(E0); } }
@@ -176,6 +177,8 @@ export function makeActing(me) {
     // The lamp sits on its stub, or it is on the way into his own mouth: round the side, never across the face.
     const eat = eaten(P.eat); inAll(J.arm0, all, M); M.decompose(J.lamp.position, J.lamp.quaternion, sc); J.lamp.position.add(v.set(0, STUB, 0).applyQuaternion(J.lamp.quaternion));
     if (eat > 0) { inAll(body, all, M2); const a = ease(eat / 0.8), b2 = ease((eat - 0.72) / 0.28); J.lamp.position.multiplyScalar((1 - a) ** 3).addScaledVector(A.set(3.4, 5.0, 2.4).applyMatrix4(M2), 3 * a * (1 - a) ** 2).addScaledVector(A.set(3.0, 0.2, 4.6).applyMatrix4(M2), 3 * a * a * (1 - a)).addScaledVector(A.set(0.3, -0.75, 2.7).applyMatrix4(M2), a ** 3).lerp(A.set(0, -0.8, 0.3).applyMatrix4(M2), b2); J.lamp.quaternion.multiply(q.setFromEuler(e.set(5.2 * a, 0, -2.2 * a * (1 - a)))); }
+    // Out with the slime, up in an arc of its own, turning over twice, and down on its stub.
+    J.lamp.position.y -= 0.12 * P.sink; if (P.toss >= 0 && P.toss < AIR) { const u = P.toss / AIR; inAll(body, all, M2); A.set(0, 0.1, 3.0 + 1.6 * u * (1 - u)).applyMatrix4(M2); v.copy(J.lamp.position); J.lamp.position.lerpVectors(A, v, u ** 1.3); J.lamp.position.z += 5 * u * (1 - u) ** 2; J.lamp.position.y += 15 * u * (1 - u); J.lamp.quaternion.multiply(q.setFromAxisAngle(axis.set(1, 0, 0), -4 * PI * (1 - u))); }
     // Light and slime.
     const flick = 0.88 + 0.08 * sin(t * 41) + 0.06 * sin(t * 67 + 1), lit = max(0, P.lit), g = P.green * flick, h = P.warm * flick; me.bulb.material.color.setRGB(0.10 + 2.6 * lit, 0.06 + 1.65 * lit, 0.03 + 0.55 * lit); live.lamp = clamp01(lit * 0.8) * (eat > 0.8 ? 0 : 1); live.beam = P.beam;
     me.glow.hull.material.color.setRGB(0.012 + 0.30 * g + 2.4 * h, 0.03 + 1.5 * g + 1.35 * h, 0.004 + 0.05 * g + 0.25 * h); me.flow.uTurn.value = whirl; me.flow.uPull.value = min(1, P.suck + (P.blow >= 0 && P.blow < 0.7 ? 0.8 : 0)); me.flow.uClean.value = P.chums; me.flow.uHot.value = eat > 0.8 ? 1.2 * min(1.4, lit) : 0;
@@ -190,7 +193,7 @@ export function makeActing(me) {
   function loose() {
     for (const [n, s, end, turn, rest] of [['ringU', P.ru, [-0.5, 2.7], [0, 0.22, 0], 0.76], ['ringD', P.rd, [1.5, 6.6], [0.0, 2.7, 0], 0.33]]) { const j = J[n]; j.visible = s > -1.5; j.position.set(0, 0, 0); j.quaternion.identity(); j.scale.setScalar(1); if (s >= 0) lie(j, s, end, turn, 3.2, rest); }
     const b = J.wedge; b.visible = P.wedge > 0; if (b.visible) { const s = min(1, (P.alone - 0.3) / 0.0001); void s; inAll(J.body, all, M); b.position.set(0.32, -0.18, 1.74).applyMatrix4(M); b.quaternion.copy(J.body.quaternion).multiply(spin.setFromAxisAngle(axis.set(1, 0, 0), 0.3)); b.scale.setScalar(1); if (P.wedgeT >= 0) lie(b, P.wedgeT, [-4.5, 2.4], [0, 0.6, PI / 2 - 0.02], 5, 0.44); }
-    me.chums.forEach((m, i) => { const j = J['chum' + i]; j.visible = P.chums > 0; if (!j.visible) return; inAll(J.jawD, all, M); const a = P.p * 2 * PI, h = 0.13 * abs(sin(a * 2 + i * 0.9)); j.position.set(i ? 0.62 : -0.48, -0.42 + h, 1.42 - (i ? 0.14 : 0)); j.position.applyAxisAngle(axis.set(1, 0, 0), -J.jawD.rotation.x * 0.62).applyMatrix4(M); j.quaternion.setFromEuler(e.set(0, (i ? -0.35 : 0.3) + 0.2 * sin(a + i * 2), 0.12 * sin(a * 2 + i * 2))); j.scale.set(1 + 0.05 * cos(a * 4 + i), 1 - 0.05 * cos(a * 4 + i), 1); });
+    me.chums.forEach((m, i) => { const j = J['chum' + i]; j.visible = P.chums > 0; if (!j.visible) return; inAll(J.jawD, all, M); const a = P.p * 8 * PI - 1.0 - i * 0.5, up = i ? P.point : 0, h = 0.16 * abs(sin(a)) * (1 - 0.5 * up) + 0.42 * up; j.position.set((i ? 0.62 : -0.48) + 0.1 * up, -0.42 + h, 1.42 - (i ? 0.14 : 0) + 0.3 * up); j.position.applyAxisAngle(axis.set(1, 0, 0), -J.jawD.rotation.x * 0.62).applyMatrix4(M); j.quaternion.setFromEuler(e.set(0, (i ? -0.35 : 0.3) + 0.12 * sin(a / 2) + (i ? 0.95 : 0.6) * P.point, 0.12 * sin(a) - 0.16 * up)); { const sq = 0.06 * cos(a * 2) * (1 - up); j.scale.set(1 + sq - 0.05 * up, 1 - sq + 0.1 * up, 1); } });
   }
   // Slime in the air: sucked in on a spiral, thrown out in a gush, lying in puddles that dry up.
   function slime(t) {
@@ -233,6 +236,7 @@ export function makeActing(me) {
       // Jaws that meet hard ring through the whole hull.
       const gap = P.up + P.dn; if (gap < 0.12 && gapWas > 0.6 && P.burst < 0) { shudder(11); fx?.emit('clink', { on: J.body, at: [0.9, 0, 2.5], dir: [0, 0, 1], r: 0.42 }); fx?.emit('sparks', { on: J.body, at: [0, 0, 2.4], dir: [0, 0.3, 1], n: 16, speed: 4 }); } gapWas = gapWas > 0.6 && gap >= 0.12 ? max(gap, 0.61) : gap;
       if (P.blow >= 0.07 && P.blow < 0.5 && (wasBlow < 0.07 || wasBlow > 0.9)) { shudder(14); fx?.emit('slash', { on: J.body, at: [0, 0, 2.2], axis: [1, 0, 0], dir: [0, 0, 1], r: 1.5, sweep: 2.6, life: 0.3, color: 'cream' }); fx?.emit('puff', { on: J.body, at: [0, 0.2, 2.6], dir: [0, 0.25, 1], kind: 'steam', n: 8, r: 0.34, speed: 2.4 }); } wasBlow = P.blow;
+      if (P.toss >= AIR && P.toss < AIR + 0.3 && wasToss < AIR && wasToss >= 0) { shudder(7); fx?.emit('clink', { on: J.lamp, at: [0, 0.05, 0.5], dir: [0, 0, 1], r: 0.36 }); } wasToss = P.toss;
       if (P.y < 0.02 && wasY > 0.12) { shudder(3); fx?.emit('puff', { on: all, at: [0, 0.05, P.z + 0.4], n: 6, r: 0.26, speed: 1.6 }); } wasY = P.y > 0.12 ? P.y : P.y < 0.02 ? 0 : wasY;
       if (P.burst >= 0 && wasBurst < 0) { fx?.emit('blast', { on: J.body, at: [0, 0, 0], r: 1.5, colors: ['red', 'blue', 'brass', 'yellow'] }); } wasBurst = P.burst;
       [P.ru, P.rd].forEach((s, i) => { if (s >= 0 && s < 1 && wasR[i] < 0) { shudder(12); fx?.emit('sparks', { on: J.jawU, at: [2.5, 0, 1], dir: [1, 0.4, 0], n: 10, speed: 4 }); fx?.emit('sparks', { on: J.jawU, at: [-2.5, 0, 1], dir: [-1, 0.4, 0], n: 10, speed: 4 }); } const l = i ? 0.55 : 0.62; if (s > l && s < 1 && wasR[i] <= l) fx?.emit('puff', { on: J[i ? 'ringD' : 'ringU'], at: [0, 0, 1.5], n: 6, r: 0.25 }); wasR[i] = s; });
