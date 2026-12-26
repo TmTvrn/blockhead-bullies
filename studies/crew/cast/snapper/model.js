@@ -8,6 +8,8 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
+import * as T from 'three';
+import { sponge } from '../../kit/stuff.js';
 const { sin, cos, PI } = Math, both = [-1, 1], ZX = -PI / 2;
 // Bottom of the dish when he stands; how far the head stands above it and ducks; hinge of a jaw [x, y]; reach and half length of a jaw.
 export const MID = 1.05, UP = 0.86, DUCK = 0.8, PIN = [1.62, 0.66], REACH = 2.0, HALF = 1.5, HIP = [0.8, 0.14, 0.42], ANKLE = 0.5, TALL = 2.1, KNOB = 0.36, PRESS = 0.2, SHUT = 1.74;
@@ -17,6 +19,9 @@ const flat = (y = 0) => at(0, y, 0, ZX, 0, 0); // a plate lies down: its z looks
 export function makeModel() {
   const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'body', parent: 'all', at: [0, MID, 0] }, { name: 'head', parent: 'body', at: [0, UP, 0] }, { name: 'button', parent: 'head', at: [0, TALL, 0], shade: 'head' }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   dish(b, parts, take, nodes); head(b, parts, take); both.forEach((s, i) => { jaw(b, nodes, take, s, i); leg(b, nodes, take, s, i); });
+  // The little one of `Helps`: a yellow sponge with two eyes, no paint of his own, seen only there.
+  nodes.push({ name: 'chum', parent: 'all', at: [0, 1, 0] }); const g = new T.BoxGeometry(0.76, 0.76, 0.62, 3, 3, 3), P = g.attributes.position, v = new T.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).multiplyScalar(0.74 + 0.123 / v.length()); P.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals();
+  const chum = sponge(g, { color: '#f2c531' }), eyes = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); both.forEach((s, i) => eyes.setMatrixAt(i, new T.Matrix4().setPosition(s * 0.15, 0.08, 0.27))); chum.add(eyes); parts.push({ node: 'chum', mesh: chum, name: 'chum' });
   const face = makeFace('saw', { node: 'head', size: 1.86, y: 1.06, z: 1.1 }); parts.push(...face.parts);
   for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
   return { nodes, parts, face, marks: marks(nodes, parts), core: { node: 'head', at: [0, 1.06, 1.1], r: 1 },

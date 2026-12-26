@@ -119,7 +119,7 @@ export function makeModel() {
   ];
   const wear = wearOf(nodes, parts.filter((p) => ['head', 'face plate', 'frame', 'gate', 'crown', 'crown cap'].includes(p.name)), { room: 96 - mine.length, amount: 0.5 });
   calm(parts, ['blue', 'red'], 0.82); calm(parts, ['yellow'], 0.9);
-  for (const p of parts) if (['rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['chain', 'rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, treads, coil, chain, crater, stones, shock, fence,
     // The pin that holds the ram, and the eye of the chain: both stand open to the front and the sides whenever he is down.
     mounts: [{ node: 'ram', at: [0, -0.26, 0.72], r: 0.42 }, { node: 'head', at: [0, TALL + EYE, 0], r: 0.4 }], core: { node: 'head', at: local('head', [0, y0 + 1.58, fz]), r: 1.4 },
