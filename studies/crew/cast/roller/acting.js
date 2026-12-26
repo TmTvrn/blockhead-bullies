@@ -221,7 +221,7 @@ export function makeActing(me) {
   }
 
   // ---- broken: where drum, pins and the right arm lie
-  const SLIT = 0.37, CHINK = 0.56, E = (x, y, z) => Q().setFromEuler(new T.Euler(x, y, z, 'YXZ')), LOST = { x: -2.35, z: 5.3, yaw: -0.7 }, PINS = { L: [V(3.7, 0, 1.0), E(0, 0.4, 0.14)], R: [V(-4.3, 0, 2.6), E(0, -0.6, -0.14)] }, ARMR = [V(-2.3, 0, 3.1), E(0, 1.3, PI / 2)], ASIDE = [V(-1.0, 0, -5.0), E(0, 1.1, PI / 2)], ASIDEPIN = [V(3.4, 0, -4.4), E(0, -0.6, -0.14)];
+  const SLIT = 0.37, CHINK = 0.56, E = (x, y, z) => Q().setFromEuler(new T.Euler(x, y, z, 'YXZ')), LOST = { x: -2.35, z: 5.3, yaw: -0.7 }, PINS = { L: [V(3.7, 0, 1.0), E(0, 0.4, 0.14)], R: [V(-4.3, 0, 2.6), E(0, -0.6, -0.14)] }, ARMR = [V(-2.3, 0, 3.1), E(0, 1.3, PI / 2)], ASIDE = [V(-2.4, 0, -5.8), E(0, 1.1, PI / 2)], ASIDEPIN = [V(2.6, 0, -5.6), E(0, -0.6, -0.14)];
   const lose = (roll01 = 1, dist = 3.66, pins = 9) => { P.free = 1; P.lost = { k: roll01, dist }; for (const [n] of SIDE) fling('pin' + n, pins, ...PINS[n], n === 'L' ? 13 : 16, [0, 1, 0.4], 2); };
   function disarmed(u, t, F, calm) {
     // Tink, tink. The drum looks at the door, and goes.
@@ -257,11 +257,11 @@ export function makeActing(me) {
 
   // ---- Helps: a bumpy path, rolled flat for a little one. He is proud. But who has left those prints on it? He sighs, and mops his way back out, swinging the drum over both tracks,
   // so that every print his wheels leave lies in front of the drum. The path lies a little across the picture; s runs along it, l across it.
-  const HEAD = 1.32, ORG = [0.6, 0.1], AX0 = -6.9, AX1 = 2.4, DRIVE = 0.55, BIG = 0.46; // heading of the path, its middle, rear axle at the start and at the far end, when he sets off, how long he is stuck at the big bump
+  const HEAD = 1.32, ORG = [0.1, -1.0], AX0 = -6.9, AX1 = 2.4, DRIVE = 0.55, BIG = 0.46; // heading of the path, its middle, rear axle at the start and at the far end, when he sets off, how long he is stuck at the big bump
   const spot = (s, l) => [ORG[0] + s * sin(HEAD) - l * cos(HEAD), ORG[1] + s * cos(HEAD) + l * sin(HEAD)], TOUCH = BUMPS.map(([c, , h, L]) => c - L * 0.75 - 0.35 * h), HITS = [];
   // The way out, run once: each bump takes his speed away. RIDE[i] = rear axle at i / 240 s.
   const RIDE = (() => { const l = []; let s = AX0, v = 0; for (let i = 0; i < 240 * 9; i++) { const u = i / 240; l.push(s); if (HITS.length < TOUCH.length && s + NOSE >= TOUCH[HITS.length]) HITS.push(u); const n = HITS.length, q = n ? u - HITS[n - 1] : 9; let want = u < DRIVE ? 0 : 4.2 * (q < 0.2 && n < 4 ? 0.18 : 1); if (n === 4 && q < BIG) want = q < 0.12 ? -2.2 : q < 0.24 ? 0 : 3.4; want = min(want, sqrt(max(0, 13 * (AX1 - s)))); v += (want - v) * min(1, 26 / 240); s = min(AX1, s + v / 240); } return l; })();
-  const STOP = RIDE.findIndex((s) => s > AX1 - 0.04) / 240, TRIP = STOP + 0.62, HEAR = TRIP + 0.14, SEE = HEAR + 0.62, SIGH = SEE + 0.62, BACKW = SIGH + 0.85, MOP = 3.2, DONE = BACKW + MOP, THETA = 0.18 - HEAD;
+  const STOP = RIDE.findIndex((s) => s > AX1 - 0.04) / 240, TRIP = STOP + 0.62, HEAR = TRIP + 0.14, SEE = HEAR + 0.62, SIGH = SEE + 0.62, BACKW = SIGH + 0.85, MOP = 3.2, DONE = BACKW + MOP, THETA = 0.72 - HEAD;
   const LANES = 0.85, sweep = (s) => { const q = (4.5 - s) / LANES, w = ease(q * 1.4) * ease((s + 3.0) / 0.4); return -0.34 * w * max(-1, min(1, 1.35 * cos(q * PI))); };
   function ride(u) { // [rear axle along the path, across it, heading against the path, drum on the floor]
     if (u < HEAR + 0.12) return [RIDE[min(RIDE.length - 1, floor(max(0, u) * 240))], 0, 0, u < STOP + 0.1 ? 1 : 0];
@@ -295,15 +295,15 @@ export function makeActing(me) {
   }
   // The little one: hops for joy beside the path, comes after him, falls over a wheel print, gets out of the way, and has the smooth path for itself in the end.
   function little(u) {
-    const NEAR = 3.95, ON = STOP - 0.95, go = (a, b, f) => mix(a, b, f), put = (s, l, y, yaw, roll = 0, pitch = 0) => { const [x, z] = spot(s, l); P.kidAt = [x, y + 0.05, z, yaw, roll, pitch]; }, along = HEAD, face = HEAD - PI, n = clamp01((u - ON) / 0.34), walk = clamp01((u - ON - 0.34) / (TRIP - ON - 0.34)), fall = u - TRIP, OUT = SIGH + 0.45, o = clamp01((u - OUT) / 0.4), RUN = DONE + 0.3, r1 = clamp01((u - RUN) / 0.34), r2 = clamp01((u - RUN - 0.34) / 1.15);
+    const NEAR = 3.95, ON = STOP - 0.95, go = (a, b, f) => mix(a, b, f), put = (s, l, y, yaw, roll = 0, pitch = 0) => { const [x, z] = spot(s, l); P.kidAt = [x, y + 0.05, z, yaw, roll, pitch]; }, along = HEAD, face = HEAD - PI, n = clamp01((u - ON) / 0.34), walk = clamp01((u - ON - 0.34) / (TRIP - ON - 0.34)), fall = u - TRIP, OUT = SEE + 0.12, o = clamp01((u - OUT) / 0.4), RUN = DONE + 0.3, r1 = clamp01((u - RUN) / 0.34), r2 = clamp01((u - RUN - 0.34) / 1.15);
     if (u < ON) put(-2.5, NEAR, 0.4 * abs(sin(u * 7)) * beat(u, 0.05, 0.15, DRIVE + 0.2, DRIVE + 0.6) + 0.12 * abs(sin(u * 9)), go(face * 0.3, along, ease((u - 0.8) / 0.4)), 0.08 * sin(u * 9));
     else if (n < 1) put(-2.5, go(NEAR, 1.7, n), 0.95 * hop(n), go(along, face, beat(n, 0, 0.3, 0.6, 1)), 0, 0.15 * sin(n * PI));
     else if (fall < 0) put(go(-2.5, -1.5, walk), go(1.7, 2.0, walk), 0.28 * abs(sin(walk * 3 * PI)), along, 0.17 * sin(walk * 6 * PI), 0.08);
-    else if (o <= 0) { const d = min(1, fall / 0.13), sit = ease((u - SEE - 0.25) / 0.25); put(go(-1.5, -1.3, d), 2.0, 0.05 * beat(fall, 0.13, 0.17, 0.19, 0.25), go(along, along - 0.9, sit), 0, go(1.5 * d * d, 0, sit)); if (sit > 0 && sit < 1) P.kidAt[1] += 0.3 * hop(sit); }
+    else if (o <= 0) { const d = min(1, fall / 0.13), sit = ease((u - SEE + 0.2) / 0.25); put(go(-1.5, -1.3, d), 2.0, 0.05 * beat(fall, 0.13, 0.17, 0.19, 0.25), go(along, along - 0.9, sit), 0, go(1.5 * d * d, 0, sit)); if (sit > 0 && sit < 1) P.kidAt[1] += 0.3 * hop(sit); }
     else if (o < 1) put(-1.3, go(2.0, NEAR, o), 0.05 + 0.9 * hop(o), go(along - 0.9, 0.2, ease(o * 2)), 0, 0.12 * sin(o * PI));
     else if (r1 <= 0) put(-1.3, NEAR, 0.1 * abs(sin(u * 6)), go(0.2, HEAD + PI * 0.75, ease((u - OUT - 0.6) / 0.4)), 0.05 * sin(u * 6));
     else if (r1 < 1) put(-1.3, go(NEAR, 0.4, r1), 0.95 * hop(r1), go(HEAD + PI * 0.75, along, ease(r1 * 1.4)), 0, 0.12 * sin(r1 * PI));
-    else put(go(-1.3, 3.9, ease(r2)), 0.4, 0.3 * abs(sin(r2 * 5 * PI)) * (r2 < 1 ? 1 : 0), along - 2.2 * ease((u - RUN - 1.35) / 0.25), 0.14 * sin(r2 * 5 * PI) * (1 - r2), 0.1 * (1 - ease(r2 * 3 - 2)));
+    else put(go(-1.3, 3.9, ease(r2)), 0.4, 0.3 * abs(sin(r2 * 5 * PI)) * (r2 < 1 ? 1 : 0), along - 1.5 * ease((u - RUN - 1.35) / 0.25), 0.14 * sin(r2 * 5 * PI) * (1 - r2), 0.1 * (1 - ease(r2 * 3 - 2)));
     cue('fallen', fall > 0.12); P.END = RUN + 1.75;
   }
 

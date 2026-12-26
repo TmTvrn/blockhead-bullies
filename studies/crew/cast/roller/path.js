@@ -22,7 +22,7 @@ export function path() {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rest;attribute vec2 st;varying vec4 vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=vec4(rest.xz,st);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vS;float ph(vec2 p){p=fract(p*vec2(.3183,.3678)+.13);p*=17.;return fract(p.x*p.y*(p.x+p.y)*3.1);}float pn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y);}')
       .replace('#include <map_fragment>', `#include <map_fragment>
-{ float loose=1.-vS.z,a=pn(vS.xy*2.2),b=pn(vS.xy*7.);vec3 raw=mix(vec3(.17,.082,.03),vec3(.30,.155,.062),.6*a+.4*b),flatc=vec3(.50,.315,.145)*(.93+.1*pn(vS.xy*vec2(.8,6.)));
+{ float loose=1.-vS.z,a=pn(vS.xy*2.2),b=pn(vS.xy*7.);vec3 raw=mix(vec3(.17,.082,.03),vec3(.30,.155,.062),.6*a+.4*b),flatc=vec3(.40,.262,.135)*(.93+.1*pn(vS.xy*vec2(.8,6.)));
   vec3 c=mix(flatc,raw,smoothstep(.3,.7,loose+.35*(b-.5)));
   float d=abs(vS.y)-${TRACK.toFixed(2)},in_=smoothstep(.44,.38,abs(d))*smoothstep(.35,.6,vS.w),sd=d>0.?1.:-1.,q=mod(vS.x+abs(d)*.35+(sd>0.?0.:.327),.655)-.327,lug=smoothstep(.17,.11,abs(q))*smoothstep(.03,.07,abs(d));
   c=mix(c,mix(vec3(.27,.145,.06),vec3(.085,.038,.014),lug),in_);c+=vec3(.12,.08,.04)*smoothstep(.06,.0,abs(abs(d)-.46))*smoothstep(.35,.6,vS.w);

@@ -275,7 +275,7 @@ export function makeActing(me) {
     // He shivers in short bouts, ten a second, the hand a little later; between them he holds his breath.
     const bout = (beat(u, 0.42, 0.5, 0.74, 0.84) + 0.8 * beat(u, 1.0, 1.06, 1.26, 1.36) + 0.5 * beat(u, 1.86, 1.94, 2.1, 2.2) + 0.35 * beat(u, 2.5, 2.56, 2.7, 2.85)) * calm, q = u * 10 * TAU, late = sin(q - 2.5) * bout;
     P.rx += 0.022 * sin(q) * bout; P.rz += 0.014 * sin(q + 0.8) * bout; P.shake += 1.2 * bout;
-    hang(1); hand('b', c * (1 - ease((u - 3.0) / 0.65)), [mix(-0.98, -1.75, sink) + 0.05 * late, mix(3.72 - 0.06 * peek, 2.75, sink) + 0.04 * late, mix(2.02, 2.15, sink)], [mix(0.97, 0.55, sink), mix(0.22, 0.45, sink), mix(0, 0.5, sink)], [0.05, mix(0, -0.7, sink), mix(1, 0.6, sink)], 0.05, { spread: 0.42 * peek, thumb: 0 });
+    hang(1); hand('b', c * (1 - ease((u - 3.0) / 0.65)), [mix(-0.98, -1.75, sink) + 0.05 * late, mix(3.98 - 0.3 * peek, 2.75, sink) + 0.04 * late, mix(2.02, 2.15, sink)], [mix(0.97, 0.55, sink), mix(0.22, 0.45, sink), mix(0, 0.5, sink)], [0.05, mix(0, -0.7, sink), mix(1, 0.6, sink)], 0.05, { spread: 0.42 * peek, thumb: 0 });
     f.mood = u > 3.55 && u < 3.68 ? 'blink' : 'shock'; f.brow = 1; f.look = peek > 0.3 ? 0.35 + 0.5 * sin((u - 1.75) * 7) : up > 0.4 ? 0.25 * sin(u * 2.1) : -0.2; f.up = peek > 0.3 ? 0.9 : up > 0.3 ? 0.25 : -0.4; cue('fold', u > 0.2);
   }
   // The slide: hand down, up you go, over his brow, round the back, off the end, and again.
