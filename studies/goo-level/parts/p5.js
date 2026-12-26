@@ -89,7 +89,7 @@ export default function (k) {
     if (L.flags.drained) { this.on = false; B2.leak = 0.2; } } });
   k.trail(loc(-7.6, 60, 5.4), loc(-9.4, 58.6, 6), 2); k.trail([38.6, 61.8, -135], [35, 62, -138.4], 3); pocket(341, 61.2);
   // As long as the west lung is not full: a niche in its wall. Its sponge throws him up to the pocket, and from there he is on the dam again.
-  k.deck(at(320, 23.4, 57.8), 4.6, 3.4, { yaw: A(320), depth: 1, skin: 'ledge', arm: 1 }); k.friend('bather', at(316.6, 23.9, 57.8), { jar: true, yaw: A(320) + PI }); k.sponge(at(325, 22.5, 57.8), [0.95], { kind: 'bale', dry: 0.8, spring: 7.4, tint: 'pale' }); k.decor('niche', at(320, 23.4, 57.8), { yaw: A(320) });
+  k.deck(at(320, 23.4, 57.8), 4.6, 3.4, { yaw: A(320), depth: 1, skin: 'ledge', arm: 1 }); k.friend('bather', at(319.4, 24.4, 57.8), { jar: true, yaw: A(320) + PI }); k.sponge(at(325, 22.5, 57.8), [0.95], { kind: 'bale', dry: 0.8, spring: 7.4, tint: 'pale' }); k.decor('niche', at(320, 23.4, 57.8), { yaw: A(320) });
   // ---- the gutter of the acid press, along the north wall behind the wheel. Full, nobody walks there. Dry, it is the short way past the wheel.
   k.deck([60.4, 57.2, -158], 12.8, 2.7, { skin: 'gutter', depth: 0.7, cut: 0.05, leg: false }); const acid = k.pool({ name: 'gutter', x: 60.4, z: -158, w: 12.3, d: 2.2, y: 58.15, deep: 1.3, over: 1.2, bare: true, acid: true });
   for (let i = 0; i < 8; i++) k.gem(65.6 - i * 1.15, 57.2, -158); k.sponge([55.4, 57.2, -158], [0.9], { kind: 'bale', dry: 0.8, spring: 7 }); let dry = false;
