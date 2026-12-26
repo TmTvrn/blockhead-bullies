@@ -18,7 +18,7 @@ export const REEL = {
 };
 // Crank angles at which each cylinder fires, once a turn. His throws stand opposite and his cylinders in a V: long, short, long, short. A gallop.
 const FIRE = [REST[0], REST[1] + PI], ORDER = [0, 1, 0, 1], SHOTS = [0.04, 0.26, 0.36, 0.55], FLIGHT = 0.4, ROUND = TAU, IDLE = 1.3 * TAU;
-const STRIDE = 1.5, STAND = 0.58, WALK = 4.1, STANCE = 1.12, UPRIGHT = 0.18, REACH = THIGH + SHIN - 0.03, POUND = 0.53, LOST = [0.10, 0.52], BURST = 0.36;
+const STRIDE = 1.5, STAND = 0.58, WALK = 4.1, STANCE = 1.12, UPRIGHT = 0.02, REACH = THIGH + SHIN - 0.03, POUND = 0.53, LOST = [0.10, 0.52], BURST = 0.36;
 const turns = {
   wind: rev((p) => (0.5 + 3.5 * beat(p, 0.17, 0.23, 0.26, 0.38) + 4.5 * beat(p, 0.38, 0.44, 0.48, 0.58) + 6.5 * ease((p - 0.56) / 0.25)) * (1 - ease((p - 0.85) / 0.05)) + 0.02, 38, -50 * RAD),
   strike: course([[0, -50], [SHOTS[0], -34], [SHOTS[1], 214], [SHOTS[2], 326], [SHOTS[3], 574], [0.75, 780], [1, 960]].map(([p, a]) => [p, a * RAD])),
@@ -224,7 +224,7 @@ export function makeActing(me) {
   }
 
   // Glass, lava, balls and flames follow the joints.
-  const D = V(), R = V(), O = V(), target = [V(-1.6, 0, 9.5), V(-0.7, 0, 7.2), V(1.0, 0, 8.6), V(1.9, 0, 10.4)];
+  const D = V(), R = V(), O = V(), target = [V(-1.5, 0, 6.6), V(1.0, 0, 5.4), V(-0.5, 0, 7.4), V(1.8, 0, 6.4)];
   function inside(s) {
     const { panes, col, balls, fire: fl } = me;
     for (let i = 0; i < 2; i++) {

@@ -77,9 +77,12 @@ export function inAll(j, all, m = new T.Matrix4()) { j.updateMatrix(); m.copy(j.
 export function putInAll(j, all, m) { if (j.parent !== all) { inAll(j.parent, all, inv); chain.copy(inv).invert().multiply(m); } else chain.copy(m); chain.decompose(j.position, j.quaternion, j.scale); }
 // He goes to pieces: every joint of `list` becomes a thing of its own that flies, bounces and comes to rest ON the floor, however it lies.
 // list: [joint, its middle, radius while it flies, speed, [axis * angle]]. Call fly(seconds) after the joints have their pose.
+// Only the outermost points along many directions matter for what touches the floor.
+const WAYS = Array.from({ length: 90 }, (_, i) => { const y = 1 - (2 * i + 1) / 90, r = sqrt(1 - y * y), a = i * 2.39996; return V(cos(a) * r, y, sin(a) * r); });
+const hullOf = (l) => [...new Set(WAYS.map((w) => { let best = null, m = -1e9; for (const p of l) { const q = p.dot(w); if (q > m) { m = q; best = p; } } return best; }))];
 export function pieces(J, all, list) {
   const names = new Set(list.map((l) => l[0])), hold = list.map(() => new T.Matrix4()), cm = V(), axis = V(), turn = new T.Quaternion(), A = new T.Matrix4(), M = new T.Matrix4(), v = V();
-  const pts = list.map(([n]) => { const out = [], top = J[n]; const walk = (o, m) => { if (o !== top && !o.isMesh && names.has(o.name)) return; if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) { const P = o.geometry.attributes.position, s = max(1, Math.floor(P.count / 70)); for (let i = 0; i < P.count; i += s) out.push(V().fromBufferAttribute(P, i).applyMatrix4(m)); } for (const c of o.children) { c.updateMatrix(); walk(c, m.clone().multiply(c.matrix)); } }; walk(top, new T.Matrix4()); return out; });
+  const pts = list.map(([n]) => { const out = [], top = J[n]; const walk = (o, m) => { if (o !== top && !o.isMesh && names.has(o.name)) return; if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) { const P = o.geometry.attributes.position, s = 1; for (let i = 0; i < P.count; i += s) out.push(V().fromBufferAttribute(P, i).applyMatrix4(m)); } for (const c of o.children) { c.updateMatrix(); walk(c, m.clone().multiply(c.matrix)); } }; walk(top, new T.Matrix4()); return hullOf(out); });
   return (s) => {
     list.forEach(([n], i) => inAll(J[n], all, hold[i]));
     list.forEach(([n, c, r, sp, ro], i) => {

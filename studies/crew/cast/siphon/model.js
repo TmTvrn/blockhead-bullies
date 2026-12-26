@@ -24,7 +24,7 @@ export function makeModel() {
     for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) { const a = ((i + row / 2) / 12) * 2 * PI, k = row ? 0.7 : 0.27, r = 0.97 - 0.37 * k, y = 0.34 + 0.32 * k, o = [sin(a) * 0.65, 0.76, cos(a) * 0.65]; b.turned([[0.085 - row * 0.015, 0], [0, 0.001]], 8, { at: seat([sin(a) * (r + 0.004), y + 0.005, cos(a) * (r + 0.004)], o) }); } add('foot', 'black', 'holes'); }
   b.turned([[0.4, 0.62], [0.66, 0.62, 1], [0.7, 0.66, 1], [0.7, 0.84, 1], [0.66, 0.88, 1], [0.5, 0.89]], 24); add('foot', 'blue', 'collar', Y);
   for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; stud('foot', [sin(a) * 0.695, 0.75, cos(a) * 0.695], [sin(a), 0, cos(a)], 0.075); }
-  b.turned([[0, 0.1], [0.9, 0.1], [0.9, 0.02]], 20); add('foot', 'black', 'inside'); for (const a of [0, PI / 2]) b.box(0, 0.06, 0, 1.78, 0.07, 0.16, { at: at(0, 0, 0, 0, a, 0), bevel: 0.015 }); add('foot', 'brass', 'grate');
+  b.turned([[0, 0.1], [0.9, 0.1], [0.9, 0.02]], 20); b.turned([[0.62, 0.76], [0, 0.761]], 14); add('foot', 'black', 'inside'); for (const a of [0, PI / 2]) b.box(0, 0.06, 0, 1.78, 0.07, 0.16, { at: at(0, 0, 0, 0, a, 0), bevel: 0.015 }); add('foot', 'brass', 'grate');
 
   // ---- the boot, the rubber shin, the collars
   node('boot', 'all', [3, ANKLE, -9]); node('shin', 'all', [3, 1, -9]);
@@ -78,6 +78,7 @@ export function makeModel() {
   const hose = new Tube(M, THICK, null, 16), slime = new Tube(M, THICK * 0.84, null, 12), wrap = (t, make) => { const m = make(t.g); t.mesh = m; return m; }, green = '#6fe00c';
   hose.g.setAttribute('uv', new T.BufferAttribute(new Float32Array((hose.P.length / 3) * 2), 2)); wrap(slime, (g) => liquid(g, { color: green, deep: '#2a8f08', glow: 0.2, level: 0.8 })); wrap(hose, (g) => glass(g, { tint: '#e6f6ff', strength: 0.14 }));
   const wet = goo({ color: green, glow: 0.2 }), jet = new Tube(26, 0.27, wet, 8), drops = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), wet, DROPS), bubbles = new T.InstancedMesh(new T.SphereGeometry(1, 20, 12), glass(new T.BufferGeometry(), { tint: '#a8f06a', strength: 0.3 }).material, BUBBLES);
+  bubbles.material.emissive.set('#6fdc1e'); bubbles.material.emissiveIntensity = 0.3;
   const pools = [0, 1].map(() => { const m = new T.Mesh(blob(), wet); m.receiveShadow = true; m.frustumCulled = false; return m; }); for (const m of [drops, bubbles]) { m.castShadow = m === drops; m.frustumCulled = false; } bubbles.renderOrder = 7;
   for (const [m, n] of [[slime.mesh, 'slime'], [hose.mesh, 'glass'], [jet.mesh, 'jet'], [drops, 'drops'], [bubbles, 'bubbles'], [pools[0], 'puddle'], [pools[1], 'pool']]) { m.name = n; parts.push({ node: 'all', mesh: m, name: n }); }
   // ---- his history

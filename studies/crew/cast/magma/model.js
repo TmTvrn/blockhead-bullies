@@ -12,7 +12,7 @@ import { glass, lava, clock } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, sqrt, asin } = Math, both = [-1, 1], ZX = -PI / 2, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 // Height of the body's origin; hood hinge [y, z] and place of the shoe; pin of the cylinder above the hinge; throw, rod.
-export const MID = 1.75, HINGE = [4.08, 1.28], SHOULDER = 1.1, PIN = 0.5, THROW = 0.2, ROD = 1.9, SEAT = 0.74;
+export const MID = 1.75, HINGE = [4.08, 1.28], SHOULDER = 1.1, PIN = 0.47, THROW = 0.2, ROD = 1.9, SEAT = 0.74;
 export const REST = [-34, 34].map((a) => (a * PI) / 180); // lean of the cylinders at rest, towards +x
 export const STOUT = 1.2, HIP = [0.92, 0.24, 0], THIGH = 0.95, SHIN = 0.95, ANKLE = 0.52, MOUTH = 1.74, KICK = { at: [-1.66, 0.35, 0.25], long: 1.15, peg: -0.5 };
 const EXH = [2.08, 1.15, -0.45], PIPE = [[0, 0, 0], [0.34, 0.0, 0], [0.58, 0.2, -0.04], [0.64, 0.72, -0.1]];
@@ -37,7 +37,7 @@ export function makeModel() {
   for (const p of parts) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (/collar|cap|boot|thigh|shin|toe/.test(p.name) ? 0.8 : 0.88)); }
   const pane = glass(new T.LatheGeometry([[0.62, 0.68], [0.7, 0.67], [0.7, 1.28], [0.62, 1.28], [0.62, 0.68]].map((p) => new T.Vector2(...p)), 28), { strength: 0.13 }), panes = new T.InstancedMesh(pane.geometry, pane.material, 2); Object.assign(panes, { renderOrder: 6, frustumCulled: false });
   const col = many(new T.LatheGeometry([[0, 0], [0.6, 0], [0.6, 0.5], [0.6, 0.93], [0.54, 0.985], [0.3, 1.02], [0, 1.03]].map((p) => new T.Vector2(...p)), 24), 2), balls = many(new T.IcosahedronGeometry(1, 2), 20), fire = flames();
-  parts.push({ node: 'all', mesh: panes, name: 'glass' }, { node: 'all', mesh: col.mesh, name: 'lava' }, { node: 'all', mesh: balls.mesh, name: 'balls' }, { node: 'body', mesh: fire.mesh, name: 'flames' });
+  parts.push({ node: 'all', mesh: panes, name: 'glass' }, { node: 'all', mesh: col.mesh, name: 'lava' }, { node: 'all', mesh: balls.mesh, name: 'lava balls' }, { node: 'body', mesh: fire.mesh, name: 'flames' });
   const face = makeFace('saw', { node: 'body', size: 2.2, y: 2.88 - MID, z: 1.62 }); parts.push(...face.parts);
   const mouths = both.map((s) => { const l = pipe(s); return { node: s < 0 ? 'exhR' : 'exhL', at: l.getPoint(1).toArray(), dir: l.getTangent(1).toArray() }; });
   return { nodes, parts, face, panes, col, balls, fire, mouths, marks: marks(nodes, parts),
