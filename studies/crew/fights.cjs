@@ -3,6 +3,7 @@
 //   Reach: at every quarter second of standing and of his first two clips a fist comes from the front, the corners and the sides, between .8 and 5 units above the floor (hero of 4 units, with a jump), and
 //   THE RULE (PLAN.md): every mount is open to a fist at least 30 % of that time, or once for 1.5 s without a break after his main attack (first clip, from the end of the strike). Who fails gets "hard to reach".
 //   stops at the first thing it meets. What fight.js says then counts. SIZE = paint sheet (1024), ROUGH = plain paint.
+//   FIRST=1 begins with the second mount (then 0).
 //   TRY='{"0":{"tool":["armL","handL"]},"1":null}' tries other values for a mount (null: without it) and leaves the bully's files alone. Give it an [out.jpg] of its own.
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
 const game = path.join(__dirname, '../../game'), { build } = require(require.resolve('esbuild', { paths: [game] })), name = process.argv[2], CELL = 300, dir = path.join(__dirname, 'cast', name ?? ''), out = path.resolve(process.argv[3] ?? path.join(__dirname, 'dist', `fights-${name}.jpg`)), q = (p) => JSON.stringify(p), v2 = (p) => q(path.join(__dirname, '../bullies-v2', p)), kit = (p) => q(path.join(__dirname, 'kit', p));
@@ -46,7 +47,8 @@ function play() {
   const act = (o) => Object.assign(state, { p: 0, mode: '', move: 0, extra: {} }, o), over = (s, f) => { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { state.p = i / n; tick(1 / 60); f?.(i / n); } };
   if (!core) say('no core: his face cannot be hit'); for (const l of fight.lost) say(`mount or face on a joint that does not exist: ${l}`);
   let sorry = false; const find = (r) => clips.find((c) => r.test(c));
-  for (let i = 0; i < mounts.length; i++) {
+  for (const i of [...mounts.keys()].sort((a, b) => (b === window.FIRST) - (a === window.FIRST))) {
+    if (sorry) continue;
     const m = mounts[i], tool = m.tool ?? m.node; let list = []; for (let n = 0; n < 4 && !list.some((e) => e.type === 'toolOff' || e.type === 'loose'); n++) { scene.updateMatrixWorld(true); fight.where(i, at); list = fight.hit({ point: at.clone(), dir: [0, 0, -1], fresh: true }); state.flash = 1; if (n === 0 && i === 0) { act({ phase: 'ouch' }); over(0.12); shot('2 the first blow'); } if (!list.some((e) => e.type === 'mount')) { say(`mount ${i} (${m.node}): a blow on its middle counts as ${list[0].type} ${list[0].why ?? ''}`); break; } }
     let e = list.find((x) => x.type === 'toolOff' || x.type === 'loose'); if (!e) { list = fight.state !== 'surrendered' ? fight.disarm(i) : []; e = list[0]; }
     const hangs = e?.type === 'loose'; if (hangs) notes.push(`mount ${i} (${m.node}): "${tool}" hangs on the next mount`);
@@ -80,7 +82,7 @@ function play() {
     fs.writeFileSync(page, `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}canvas{display:block}</style><body><script>${outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
     b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const p = await b.newPage({ viewport: { width: CELL, height: CELL } }), errors = [];
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 200))); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall/.test(m.text()) && errors.push(m.text().slice(0, 200)));
-    if (process.env.TRY) await p.addInitScript(`window.TRY = ${JSON.stringify(JSON.parse(process.env.TRY))}`); await p.goto(`file://${page}?still${process.env.ROUGH ? '&rough' : ''}&size=${process.env.SIZE ?? 1024}`); await p.waitForSelector('body.ready', { timeout: 100000, state: 'attached' });
+    if (process.env.FIRST) await p.addInitScript(`window.FIRST = ${+process.env.FIRST}`); if (process.env.TRY) await p.addInitScript(`window.TRY = ${JSON.stringify(JSON.parse(process.env.TRY))}`); await p.goto(`file://${page}?still${process.env.ROUGH ? '&rough' : ''}&size=${process.env.SIZE ?? 1024}`, { timeout: 100000 }); await p.waitForSelector('body.ready', { timeout: 100000, state: 'attached' });
     const { cells, ...r } = await p.evaluate(`(${play})()`); r.errors = [...new Set(errors)]; cells.forEach((x, i) => fs.writeFileSync(path.join(tmp, `${i}.png`), Buffer.from(x.url.split(',')[1], 'base64')));
     fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out.replace(/\.\w+$/, '.json'), JSON.stringify(r, null, 1));
     execFileSync('python3', ['-c', `

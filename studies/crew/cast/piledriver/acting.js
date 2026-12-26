@@ -62,7 +62,9 @@ export function makeActing(me) {
     const tap = beat(p, 0.0, 0.035, 0.036, 0.075) + beat(p, 0.08, 0.115, 0.116, 0.16), up = clicks((p - 0.17) / 0.57, 9), top = ease((p - 0.74) / 0.03); P.h = mix(REST - 0.15, TOUCH - 0.12, tap); P.h = mix(P.h, HIGH, up); P.hp = 0;
     const pull = p > 0.17 && p < 0.75 ? 1 - ((((p - 0.17) / 0.57) * 9) % 1) : 0; P.mx = -0.014 * pull; P.cy = -0.04 * pull; const peep = span(p, 0.43, 0.55, 0.02), clutch = ease((p - 0.2) / 0.1); gates(mix(OPEN, 1.75, clutch)); gates(1.1 + 0.4 * sin(t * 27), 1.1 - 0.4 * sin(t * 27), peep); P.g0 -= 0.35 * pull * clutch; P.g1 -= 0.35 * pull * clutch; P.hr = 0.022 * sin(t * 62) * up * (0.4 + 0.6 * up) * calm; P.hp = 0.03 * peep; F.mood = p < 0.17 ? 'grit' : p < 0.43 ? 'blink' : p < 0.55 ? 'shock' : p < 0.76 ? 'stun' : p < 0.835 ? 'blink' : 'shock'; F.up = peep > 0.3 || p > 0.8 ? -1 : 0; F.brow = 1;
     // Oh. That is a long way.
-    const oh = ease((p - 0.835) / 0.03); P.hr += 0.03 * sin(t * 2.6) * top * calm + 0.012 * oh * sin(t * 41); P.shake = 0.7 * oh; P.hx = 0.02 * sin(t * 2.6) * top; gates(1.5 + 0.9 * sin(t * 25), 1.5 - 0.9 * sin(t * 25), oh * 0.9); P.h += 0.03 * oh * abs(sin(t * 18)) * 0.5 - 0.05 * oh; F.look = 0.5 * sin(t * 7) * oh; P.loose = 0.6 * top;
+    const oh = ease((p - 0.835) / 0.03); P.hr += 0.03 * sin(t * 2.6) * top * calm + 0.012 * oh * sin(t * 41); P.shake = 0.7 * oh; P.hx = 0.02 * sin(t * 2.6) * top; gates(1.5 + 0.9 * sin(t * 25), 1.5 - 0.9 * sin(t * 25), oh * 0.9); P.h += 0.03 * oh * abs(sin(t * 18)) * 0.5 - 0.05 * oh;
+    // The higher the hammer, the less the frame likes it: every click hops the treads, and at the top the whole tower leans back on its hind wheels and sways.
+    const high = up * (1 - ease((p - 0.985) / 0.015)) , sway = sin((p - 0.17) * 24); P.tip = -(0.05 * pull * up + 0.17 * ease((up - 0.35) / 0.65) + 0.03 * oh * sin(t * 6.5)) * high; P.mz += 0.085 * sway * up * high * calm; P.jig = 0.12 * sway * up * high; P.h -= 0.35 * beat(p, 0.13, 0.17, 0.19, 0.24); F.look = 0.5 * sin(t * 7) * oh; P.loose = 0.6 * top;
   }
   const HIT = 0.70; // of the strike: when the ram meets the floor
   function drop(t, p, F, calm) {

@@ -127,7 +127,7 @@ export function makeActing(me) {
     // Clack. Clack. Clack: see how strong he is.
     const v = s - 1.15, tough = span(s, 1.2, 2.5, 0.2); const bite = [0, 0.32, 0.64].reduce((a, h) => a + beat(v, h, h + 0.10, h + 0.12, h + 0.26), 0); P.ext = s < 2.55 ? 1.32 * bite : 0; biceps(0, tough); biceps(1, tough); P.rx += 0.05 * bite; P.shake = 0.9 * bite; P.jaw += -0.03 * bite;
     // The platen lets go (s = 2.3). He looks at it, at you, at his arms.
-    const see = ease((s - 2.55) / 0.3); P.jaw += -0.16 * see - 0.1 * ease((s - 3.5) / 0.5); P.rx += 0.07 * see; const sag = ease((s - 3.0) / 0.6); P.puff0 = mix(P.puff0, 0.02, sag); P.puff1 = mix(P.puff1, 0.02, sag); for (const i of [0, 1]) { hand(i, 2.35, 1.35, 0.8, sag); elbow(i, 1, 0.3, -0.5, sag); } P.ry = 0.14 * beat(s, 2.9, 3.1, 3.4, 3.7);
+    const see = ease((s - 2.55) / 0.3); P.jaw += -0.16 * see - 0.1 * ease((s - 3.5) / 0.5); P.rx += 0.07 * see; const sag = ease((s - 3.0) / 0.6); P.puff0 = mix(P.puff0, 0.02, sag); P.puff1 = mix(P.puff1, 0.02, sag); for (const i of [0, 1]) { hand(i, 2.35, 1.35, 0.8, sag); elbow(i, 1, 0.3, -0.5, sag); } P.ry = 0.14 * beat(s, 2.9, 3.1, 3.4, 3.7); { const u = beat(s, 3.98, 4.06, 4.1, 4.3); P.puff0 += 0.55 * u; P.valve += 0.5 * beat(s, 4.1, 4.13, 4.16, 4.3); } /* one arm tries once more, and lets out a toot */
     F.mood = s < 0.95 ? 'shock' : s < 1.15 ? 'stun' : s < 2.35 ? (bite > 0.5 ? 'grit' : 'angry') : s < 3.3 || (s > 3.42 && s < 3.9) ? 'shock' : 'blink'; F.up = s > 2.5 ? -0.7 : 0; F.brow = s > 2.4 ? 1 : 0;
   }
   // Two fists over the eyes, the jaw pulled down as far as it goes. Then one eye. Then, slowly, all of him.
@@ -136,7 +136,7 @@ export function makeActing(me) {
     P.jaw = -0.50 * w - 0.17 * low; P.rx = -0.05 * w + 0.05 * low; P.z = -0.5 * ease(p / 0.12);
     // Fear comes in bouts, the breath held between them; the fists follow a moment later. When he peeks, his own sponge on the floor answers with a wobble.
     const sec = p * 4.4, bouts = (x) => (beat(x, 0.5, 0.56, 0.86, 0.94) + beat(x, 1.2, 1.26, 1.62, 1.7) + 0.6 * beat(x, 2.5, 2.54, 2.66, 2.72)) * w * calm, bout = bouts(sec), late = bouts(sec - 0.04), u = sec - 2.2;
-    P.rz = 0.024 * sin(t * 63) * bout; P.jaw += 0.012 * sin(t * 63 + 1) * bout; P.valve = 0.5 * late * abs(sin(t * 31)); if (u > 0) P.stretch = 0.26 * sin(u * 22) * exp(-u * 4.2); P.ry = 0.16 * peek * (1 - low);
+    P.rz = 0.024 * sin(t * 63) * bout; P.jaw += 0.012 * sin(t * 63 + 1) * bout; P.valve = 0.5 * late * abs(sin(t * 31)); if (u > 0) P.stretch = 0.26 * sin(u * 22) * exp(-u * 4.2); P.ry = 0.16 * peek * (1 - low); { const u = beat(sec, 3.98, 4.04, 4.08, 4.26); P.jaw += 0.07 * u; P.valve += 0.5 * u; } /* the last drop */
     for (const i of [0, 1]) { const s = i ? 0 : peek * (1 - low); hand(i, 0.58 + 0.60 * s, 5.02 - 0.6 * s + 0.05 * sin(t * 63 - 1.2) * late, 2.42 - 0.1 * s, w); elbow(i, 1.6, -0.7, 0.2, w); wrist(i, -0.55, 0, 0, w); if (low > 0) { hand(i, 2.0, 1.75, 1.25, low); elbow(i, 1.2, 0.4, -0.4, low); } }
     F.mood = p < 0.07 ? 'shock' : p < 0.45 || (p > 0.60 && p < 0.625) || (p > 0.9 && p < 0.92) ? 'blink' : 'shock'; F.k = p > 0.7 ? 0.8 : 1; F.look = peek * (1 - low) * -0.5; F.up = -0.2 * w - 0.35 * low; F.brow = 1;
   }
@@ -169,7 +169,8 @@ export function makeActing(me) {
 
   // One: the pose-down. Two: a biceps goes soft with a toot, and he pumps it up again. Nobody saw that.
   function fidget(t, F, calm) {
-    const a = now(t, 8, 3.1, 0.7), c = now(t, 8, 3.0, 4.5);
+    const a = now(t, 8, 3.1, 0.7), c = now(t, 8, 3.0, 4.5), sip = now(t, 8, 0.9, 7.75);
+    if (sip >= 0) { const s = sip * 0.9, u = beat(s, 0.05, 0.13, 0.16, 0.28) + 1.3 * beat(s, 0.42, 0.52, 0.56, 0.72); P.ext += 0.13 * u; P.rx += 0.03 * u; P.valve = 0.7 * u; F.mood = u > 0.4 ? 'grit' : 'smug'; } // two little presses in between: one has to stay in shape
     if (a >= 0) {
       const one = span(a, 0.04, 0.34, 0.08), two = span(a, 0.34, 0.62, 0.08), three = span(a, 0.62, 0.95, 0.08), throb = 0.18 * abs(sin(a * 40)); biceps(0, one); biceps(1, one); biceps(0, two); point(1, two); crab(three);
       P.puff0 += throb * one; P.puff1 += throb * one; P.ry = 0.42 * two - 0.1 * one; P.rz = -0.05 * two; P.rx = -0.07 * one + 0.12 * three; P.jaw += 0.05 * one - 0.03 * three; P.ext = 0.02 + 0.10 * three * abs(sin(a * 60)); P.shake = 0.3 * three; P.valve = 0.5 * three * abs(sin(a * 50)); F.look = -0.9 * two; F.mood = a < 0.34 ? 'smug' : a < 0.62 ? 'wink' : a < 0.93 ? 'grit' : 'smug';

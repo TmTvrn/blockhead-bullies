@@ -127,11 +127,13 @@ export function makeActing(me) {
     p *= SLOW;     const q = min(p, BURST), jerk = [0.08, 0.17, 0.26].reduce((s, a) => s + (q > a ? exp(-(q - a) * 26) * sin((q - a) * 70) : 0), 0), w = ease(q / BURST); P.burst = p > BURST ? (p - BURST) * 2.1 : -1; P.y += 0.2 * w ** 3 - 0.15 * abs(jerk); P.rx += -0.25 * jerk; P.rz += 0.14 * jerk; arm(1, 'salute', w); nudge(1, { bz: 0.5 * jerk }); nudge(0, { bz: -0.5 * jerk }); P.shake = w * w; F.mood = p < 0.08 ? 'stun' : p < BURST ? 'shock' : 'ko'; F.brow = 1; F.glow = p > BURST ? 0 : w; // he salutes to the very end
   }
   function fidget(t, F) {
-    const edge = now(t, 8.4, 3.0, 0.4), bad = now(t, 8.4, 3.6, 4.2);
+    const edge = now(t, 8.4, 3.0, 0.4), bad = now(t, 8.4, 3.6, 4.2), tap = now(t, 8.4, 1.2, 7.35);
     if (edge >= 0) { // Is the edge straight? He sights along it with one eye. Two fine flicks.
       const w = ease(edge / 0.14) * (1 - ease((edge - 0.86) / 0.14)), flick = beat(edge, 0.62, 0.65, 0.66, 0.7) + beat(edge, 0.72, 0.75, 0.76, 0.8); arm(1, [1.3, 1.95, 2.1, 0.9, -1, 0, 0.75, 0.55, -0.15], w); nudge(1, { bz: 0.35 * w * sin(edge * 9), bx: 0.5 * flick }); P.ry += 0.14 * w; P.rx += 0.05 * w; F.look = 0.8 * w; F.up = 0.1; F.mood = w > 0.5 ? (edge < 0.6 ? 'wink' : 'sniff') : 'smug';
     } else if (bad >= 0) { // The other one creeps out beside his head, all by itself, and beckons. He coughs. It is gone. He hopes that you did not see it.
       const out = ease((bad - 0.05) / 0.2) * (1 - ease((bad - 0.56) / 0.03)), cough = beat(bad, 0.5, 0.54, 0.58, 0.64), see = span(bad, 0.3, 0.5, 0.03), after = ease((bad - 0.64) / 0.04) * (1 - ease((bad - 0.95) / 0.05)); arm(0, [2.2, 2.3, -0.75, 1, -0.3, -0.7, 0.2, -0.3, -0.15], out); nudge(0, { bx: 0.35 * out * sin(bad * 60) * span(bad, 0.22, 0.5, 0.03) }); P.y -= 0.1 * cough; P.rx += 0.16 * cough; P.ry += 0.06 * see; F.look = -0.95 * see + 0.7 * after; F.up = 0.3 * see + 0.35 * after; F.mood = see > 0.4 ? 'shock' : cough > 0.3 ? 'grit' : after > 0.4 ? 'smug' : 'idle'; F.brow = 0.6 * see; }
+    if (tap >= 0) { // It is not gone. Behind his back it knocks on his plates: tock, tock. He holds it tight. Tock.
+      const s = tap * 1.2, k = beat(s, 0.1, 0.15, 0.16, 0.24) + beat(s, 0.3, 0.35, 0.36, 0.44) + 1.4 * beat(s, 0.86, 0.91, 0.92, 1.02), hold = span(s, 0.52, 0.8, 0.1); nudge(0, { bx: 0.34 * k, y: 0.12 * k }); P.rx += 0.06 * k; P.y -= 0.05 * k; P.ry += 0.06 * hold; nudge(1, { y: -0.1 * hold }); F.mood = k > 0.4 ? 'stun' : hold > 0.4 ? 'grit' : s < 0.5 ? 'smug' : 'sniff'; F.look = -0.7 * hold; }
   }
 
   // ---- numbers into joints

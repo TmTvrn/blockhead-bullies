@@ -23,6 +23,7 @@
 //   fight.dent(rig.damage, toy, at, o)  stamps a dent and remembers it; wearDents(record, rig.damage) puts them all on a fresh rig.
 //   const tally = makeTally(saved); tally.note(fight.record); tally.clean      "Know When to Stop": no incidents
 // A mount is { node, at, r } in rig units; `tool` names the joint (or a list of joints) that falls off when it is not `node` itself, `hits` how many blows it takes.
+// Does one tool hang on another, name both at the lower one: { node: 'hook', tool: ['hook', 'pail'] }. Hit first, it takes the pail along, and the pail's own mount { node: 'pail' } is done with too.
 // The core is { node, at, r, half }: `at` = middle of the FRONT of the face plate, which looks along +z of its node; half = [x, y], half its size (.92 r each if left out).
 const { abs, hypot, max, min, round } = Math;
 const FIST = 0.16, STOP = 3, DENTS = 24, FRONT = 0.3; // FRONT: at most 72 degrees from the side
@@ -73,9 +74,12 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
   }
 
   function giveUp() { rec.fate = 'spared'; rec.core = max(rec.core, STOP); due = time + cover; say('surrender'); say('cancel'); say('release'); }
+  const off = new Set(), tools = (m) => [m.tool].flat();
   function disarm(i) {
-    if (!armed()) return; const m = parts[i]; rec.mounts[i] = 0; if (m) say(parts.some((o) => o.tool === m.tool && rec.mounts[o.i] > 0) ? 'loose' : 'toolOff', { mount: i, tool: m.tool, left: left() });
-    if (left()) { wait = time + tough; const until = min(tough, ...parts.filter((o) => rec.mounts[o.i] > 0).map((o) => falls?.[o.i] ?? Infinity)); say('tough', until < SHORT ? { time: tough, play: 'gasp', until: tough } : { time: tough, play: 'disarmed', until }); } else giveUp();
+    if (!armed()) return; const m = parts[i]; rec.mounts[i] = 0; if (m) for (const o of parts) if (tools(o).length < tools(m).length && tools(o).every((t) => tools(m).includes(t))) rec.mounts[o.i] = 0;
+    if (m && !parts.some((o) => o.tool === m.tool && rec.mounts[o.i] > 0)) for (const t of tools(m)) off.add(t);
+    if (m) say(parts.some((o) => o.tool === m.tool && rec.mounts[o.i] > 0) ? 'loose' : 'toolOff', { mount: i, tool: m.tool, left: left() });
+    if (left()) { wait = time + tough; const until = min(tough, ...parts.filter((o) => rec.mounts[o.i] > 0).flatMap((o) => (falls?.by ? tools(o).filter((t) => !off.has(t)).map((t) => falls.by[t] ?? Infinity) : falls?.[o.i] ?? Infinity))); say('tough', until < SHORT ? { time: tough, play: 'gasp', until: tough } : { time: tough, play: 'disarmed', until }); } else giveUp();
   }
   function breakUp(cause) { const was = armed(); rec.fate = 'destroyed'; rec.core = 0; due = Infinity; say('burst', { cause, armed: was }); say('release'); }
   function crack(n) { rec.core = max(0, rec.core - n); rec.crack = max(rec.crack, full.core - rec.core, 1); if (rec.core > 0) say('crack', { level: rec.crack, of: full.core, share: min(1, rec.crack / full.core) }); return rec.core <= 0; }
@@ -148,7 +152,7 @@ export function fallTimes(rig, acting, mounts, long, { span = 1.6, state = {} } 
   const seen = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   const watch = tools.map((l) => l.map((t) => { const p = at(t); return { t, size: p[3], near: others.map((n) => ({ n, d: J[t].parent === J[n] ? 0 : far(p, at(n)) })).sort((a, b) => a.d - b.d).slice(0, 5).map(({ n }) => ({ n, was: seenBy(n, p) })), calm: 0, off: Infinity }; }));
   for (let s = 0; s <= min(span, long); s += 1 / 30) { act(s); for (const w of watch.flat()) { if (w.off < Infinity) continue; const p = at(w.t), moved = min(...w.near.map(({ n, was }) => far(seenBy(n, p), was))); if (moved < 0.12) w.calm = s; if (moved > 0.6 || p[3] < w.size * 0.1 || !seen(J[w.t])) w.off = max(0, w.calm - 1 / 30); } }
-  acting.pose({ time: long, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', extra: {}, ...state }); rig.root.updateMatrixWorld(true); return watch.map((l) => min(Infinity, ...l.map((w) => w.off)));
+  acting.pose({ time: long, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', extra: {}, ...state }); rig.root.updateMatrixWorld(true); return Object.assign(watch.map((l) => min(Infinity, ...l.map((w) => w.off))), { by: Object.fromEntries(watch.flat().map((w) => [w.t, w.off])) });
 }
 
 // "Know When to Stop": one incident per bully at most, for ever, whatever became of him. Hand in every record when it changes, or all of them at the end.

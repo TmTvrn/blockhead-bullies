@@ -14,7 +14,7 @@ export const HIPS = [0, 1.25, 0], NECK = [0, 4.72, 0], ROOF = [0, 5.0, 0], RIM =
 export const SPOT = [0, 1, 2, 3].map((k) => PI / 4 + (k * PI) / 2); // where the chains hang: on the diagonals, never before his face
 
 // Where the paint has gone from the edges; most where buckets, boots and mittens knock.
-export const WORN = { body: 0.96, roof: 0.96, rim: 0.94, bucket: 0.93, mitten: 0.93, boot: 0.93, 'face plate': 0.95, 'upper arm': 0.96, forearm: 0.96, sleeve: 0.94, neck: 0.94 };
+export const WORN = { body: 0.96, roof: 0.96, rim: 0.9, bucket: 0.76, mitten: 0.93, boot: 0.93, 'face plate': 0.95, 'upper arm': 0.96, forearm: 0.96, sleeve: 0.94, neck: 0.94 };
 class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 1; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 export function makeModel() {

@@ -276,3 +276,14 @@ Filmed and repaired in the same round, seconds from `still.mjs`; "was" is what t
 3. **Fidget, 3.3 to 3.6 s.** Was: a short rest without anything. Now: the petals breathe half as wide again, one after the other.
 
 **Must stay:** the whole wagon going twice round its own stuck wheel; the itching chin and the petal that scratches the wrong place; the eyes that follow one roller all the way round; each roller that tickles as it goes; the mill.
+
+## The long freezes (digger, guzzler, potter, mantis, snapper, shellroll, squeezer, charger, bridge, magma, pincers)
+Found with `still.mjs`; each gap got one small thing of his own trade. Fidget runs on the clock: the seconds are those of `still.mjs`, `film.cjs` starts it elsewhere.
+1. **digger, Fidget, 5.0 to 6.6 s.** The joke is that he stands still, so he may. Now: one pump creeps up behind his back, a look and it ducks; then the other. **Disarmed, 2.3 s:** his seat still hops in the old beat, twice, with nothing under it.
+2. **guzzler, Fidget, 3.5 to 5.0 s.** Now: something he swallowed knocks from inside, twice; he looks down; it knocks harder; he swallows once more and it is quiet.
+3. **potter, Fidget, .9 to 2.2 s.** He plays a statue. Now: his tower sits down behind it, ring by ring, and only one eye minds. **Surrender, 4.0 s:** his hands knead each other.
+4. **mantis, Fidget, 3.3 to 4.6 s.** Now: the bad arm knocks behind his back, he holds it tight, it knocks again.
+5. **snapper, Fidget, 5.3 to 6.8 s.** Now: he counts one, two with jaws and button, and leans left and right to look; the itching jaw twitches before it claps. **Disarmed, 5.2 and 6.5 s:** the button rattles before he presses it, and he presses a third time, weakly. **Surrender, 2.7 and 4.8 s:** he leans on his wall too hard and it rattles; at the end the button ducks once.
+6. **shellroll, Fidget, 0 and 3.7 s.** Now: the last plate lifts and drops before it taps him: that is the culprit. **Disarmed, 5.3 s:** he tries to click twice, with nothing on his back that could.
+7. **squeezer, Fidget, 3.8 s:** two small presses to stay in shape. **Disarmed, 4.0 s:** one arm swells once more and lets out a toot. **Surrender, 4.0 s:** the last drop.
+8. **charger, Fidget, .8 s:** the crooked plate rattles at him while he looks up. **bridge, Surrender, 4.1 s:** the gate slips once more. **magma, Fidget, 1.9 s:** the hiccup knocks from inside while he holds his breath. **pincers, Disarmed, 5.9 s:** click, click, what is left still works.
