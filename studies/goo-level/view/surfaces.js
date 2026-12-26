@@ -2,6 +2,7 @@
 // Rule of three values, true for whatever anybody builds, because the shader asks the level itself and not the builder:
 //   what one may stand on is light, warm lilac-gray, with a pale worn rim   its sides are middle violet   vats, pipes, legs, walls are dark and bluer
 //   lab(m, kind)     the same for a fresh material of studies/materials ('floor' or 'violet')
+//   gooey(m)         the same for a fresh 'slime' that is seen through glass or as a body
 //   matt(m)          the same for a fresh 'foam'
 //   ground(L)        draws the map of everything that is stood on and never moves. Called once by view/slime.js, before the first picture.
 // The map: from above, 4 numbers per spot (which grounds lie there, up to four over each other); a table says where each is, how thick, how turned, how it is laid.
@@ -89,7 +90,7 @@ export function lab(m, kind) {
 }
 // Dry foam is matt. Only what has drunk shines (view/sponges.js), so gloss tells the player something.
 export function matt(m) { const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); s.fragmentShader = swap(swap(s.fragmentShader, 'coat=.75*(1.-hole*.8)', 'coat=.12*(1.-hole*.8)'), 'rough=.55+hole*.2', 'rough=.86'); }; const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-foam' + low; return m; }
-function gooey(m) {
+export function gooey(m) {
   const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); const f = s.fragmentShader, a = f.indexOf('uniform vec3 uDeep'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('surfaces: no slime');
     s.fragmentShader = swap(f.slice(0, a) + GOO + '\n' + f.slice(b), 'clearcoatSpecularIndirect*=vec3(.62,.80,.10);', 'float sip_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.80,1.,.30)/(1.+sip_*3.);'); };
   const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-slime' + low; return m;

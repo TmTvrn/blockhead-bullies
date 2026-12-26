@@ -18,6 +18,7 @@
 import * as T from 'three';
 import { materials } from '../../materials/index.js';
 import { lab, ground } from './surfaces.js';
+import { twin } from './twin.js';
 import { floorAt } from '../../../game/src/game/course/solids.js';
 const { sin, cos, PI, min, max, hypot, abs, sqrt, ceil, floor, exp, atan2 } = Math, TAU = PI * 2, TOUCH = 12, RINGS = 10;
 const hash = (n) => { const v = sin(n * 127.1 + 311.7) * 43758.5453; return v - floor(v); }, clamp = (x, a = 0, b = 1) => max(a, min(b, x));
@@ -179,9 +180,9 @@ export default function (ctx) {
     pools.push({ p, m, u, w, d, fine: g, coarse: far, next: 0, posts: [], level: { value: p.y }, tide: { value: p.y }, moving: null });
   }
   const of = (p) => pools.find((q) => q.p === p), at = (x, y, z) => { const p = L.poolAt(x, y, z); return p && of(p); };
-  // Once everything stands: how far it is from every spot of the slime to the next wall.
+  // Once everything stands: how far it is from every spot of the slime to the next wall. A deck that only the highest slime reaches is none (else its shape lies on the low slime).
   function survey(o, sunk) {
-    const { p, w, d } = o, k = clamp(sqrt(42000 / (w * d)), 1.6, 5), nx = ceil(w * k), nz = ceil(d * k), A = new Uint16Array(nx * nz * 4), D = new Float32Array(nx * nz), H = new Float32Array(nx * nz), B = new Float32Array(nx * nz), half = T.DataUtils.toHalfFloat, lo = sunk ? p.y - 4.2 : p.wave?.low ?? p.y, hi = sunk ? lo : p.wave?.high ?? p.y, still = L.solids.filter((s) => !s.move && !s.gx && !s.gz && s.on !== false && s.skin !== 'hidden' && s.top > lo && s.top - s.depth < hi && inward(p, s.x, s.z) > -s.reach - 1);
+    const { p, w, d } = o, k = clamp(sqrt(42000 / (w * d)), 1.6, 5), nx = ceil(w * k), nz = ceil(d * k), A = new Uint16Array(nx * nz * 4), D = new Float32Array(nx * nz), H = new Float32Array(nx * nz), B = new Float32Array(nx * nz), half = T.DataUtils.toHalfFloat, lo = sunk ? p.y - 4.2 : p.wave?.low ?? p.y, hi = sunk ? lo : p.wave?.high ?? p.y, still = L.solids.filter((s) => !s.move && !s.gx && !s.gz && s.on !== false && s.skin !== 'hidden' && s.top > lo && s.top - s.depth < (lo + hi) / 2 + 0.01 && inward(p, s.x, s.z) > -s.reach - 1);
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = p.x - w / 2 + ((i + 0.5) / nx) * w, z = p.z - d / 2 + ((j + 0.5) / nz) * d; const e = inward(p, x, z); let v = e, t = 900, b = e; for (const s of still) { if (abs(x - s.x) - s.reach > v || abs(z - s.z) - s.reach > v) continue; const q = max(0, s.probe(x, z)); if (s.top > hi + 0.2) b = min(b, q); if (q < v || (q === v && s.top > t)) { v = q; t = s.top > hi + 0.2 ? 900 : s.top; } } for (const q of o.posts) { const c = max(0, hypot(x - q[0], z - q[1]) - q[2]); if (c < v) { v = c; t = 900; } b = min(b, c); } const q = j * nx + i; D[q] = v; H[q] = t; B[q] = b; }
     for (let q = 0; q < D.length; q++) { A[q * 4] = half(D[q]); A[q * 4 + 1] = half(H[q]); A[q * 4 + 2] = half(B[q]); }
     const t = new T.DataTexture(A, nx, nz, T.RGBAFormat, T.HalfFloatType); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; if (sunk) { o.dry = t; return; } o.full = o.u.tBank.value = t; o.far = (x, z) => D[clamp(floor(((z - p.z + d / 2) / d) * nz), 0, nz - 1) * nx + clamp(floor(((x - p.x + w / 2) / w) * nx), 0, nx - 1)];
@@ -294,11 +295,12 @@ export default function (ctx) {
     else { const d = [sin(e.yaw ?? 0), cos(e.yaw ?? 0)]; for (let i = -1; i <= 1; i++) { const a = (e.yaw ?? 0) + i * 0.42, l = R + 2.6 - abs(i) * 0.7, X = f.x + sin(a) * l, Z = f.z + cos(a) * l, p = L.poolAt(X, f.y, Z), q = floorAt(L.solids, X, Z, f.y + 0.4, 0, 0.3, under), y = q ? q.y : p ? p.y : f.y - 3; squirt({ x: f.x + sin(a) * R * 0.8, y: f.y, z: f.z + cos(a) * R * 0.8 }, { x: X, y, z: Z }, 0.36, r * (i ? 0.45 : 0.75), 0.2); } spray(f.x, f.y, f.z, ceil(16 * e.n), { up: 3.8, out: 3.2, size: 0.08, r: R * 0.9, dir: d, push: 1.8 }); } });
   ctx.on('squish', (e) => { const s = e.sponge; if (s?.kind === 'float') { ripple(s.x, s.z, 0.5 + 0.5 * e.power, s.pool?.y ?? null); spray(e.x, s.pool ? s.pool.y + 0.1 : e.y, e.z, 5, { up: 2.4, out: 1.6, size: 0.05, r: s.r }); } });
   ctx.on('glug', (e) => { ripple(e.x, e.z, 0.35 + 0.3 * e.w, e.pool?.y ?? null); const s = e.sponge; for (let i = 0; i < 3; i++) { const a = rnd() * TAU; spray(s.x + sin(a) * (s.r + 0.1), (e.pool?.y ?? s.y) + 0.05, s.z + cos(a) * (s.r + 0.1), 2, { up: 1.6 + e.w * 1.4, out: 0.5, size: 0.05, r: 0.05, marks: false }); } });
+  let ape = null;
   const api = {
     material: ctx.mats.slime, stream, fall, drips, edge, string, basin, wet, splash, ripple, spray, squirt, splat, outline, goo, make: goo, now, pools, heightAt: (x, z, p) => p.y + swellAt(x, z, now.value),
     post(p, x, z, r) { of(p)?.posts.push([x, z, r]); },
     tick(dt, t) {
-      now.value = t; const h = L.s.hero; if (!born) { born = true; for (const o of pools) { survey(o); o.y0 = o.p.wave?.low ?? o.p.y; survey(o, true); } }
+      now.value = t; ape?.tick(dt, t); const h = L.s.hero; if (!born) { born = true; for (const o of pools) { survey(o); o.y0 = o.p.wave?.low ?? o.p.y; survey(o, true); } }
       for (const o of pools) {
         const { p, m, u } = o; if (!ctx.group(p.partId).visible) continue; m.position.y = u.uHigh.value = p.y; const e = camera.position; m.geometry = hypot(max(0, abs(e.x - p.x) - o.w / 2), e.y - p.y, max(0, abs(e.z - p.z) - o.d / 2)) > 30 ? o.coarse : o.fine; u.tBank.value = p.y < o.y0 - 2 ? o.dry : o.full; if (o.bubbles) { o.bubbles.position.y = p.y; o.bubbles.visible = p.on !== false && inward(p, h.x, h.z) > -26 && abs(h.y - p.y) < 34; } o.level.value = p.y; o.tide.value = max(p.y, o.tide.value - dt * (p.y < o.tide.value - 0.02 ? 0.10 : 0)); m.visible = p.on !== false;
         let n = 0; for (const s of o.moving) { if (n >= TOUCH) break; if (!s.on || s.top < p.y - 0.12 || s.top - s.depth > p.y + 0.05 || (o.moving.length > TOUCH && (abs(s.x - h.x) > 26 || abs(s.z - h.z) > 26))) continue; const q = s.sponge, box = q ? q.size.length > 1 : !!s.w && !s.r, a = q ? (box ? min(...q.size) / 2 : q.r) : s.r ?? min(s.w ?? s.reach * 2, s.d ?? s.reach * 2) / 2; u.uTouch.value[n++].set(s.x - p.x, s.z - p.z, a * (1 + 0.1 * (q?.w ?? 0)), box ? a * 0.34 : a); } while (n < TOUCH) u.uTouch.value[n++].z = 0;
@@ -312,5 +314,5 @@ export default function (ctx) {
       if (wetHero.t >= 0 && wetHero.t < 1.6) { wetHero.t += dt; if ((wetHero.next -= dt) < 0) { wetHero.next = 0.07 + wetHero.t * 0.1; spray(h.x, h.y + 0.5 + 0.7 * rnd(), h.z, 1, { up: 0.6, out: 0.7, size: 0.075, r: 0.28 }); } }
     },
   };
-  ctx.slime = api; for (const p of L.pools) if (!p.bare) basin(p); return api;
+  ctx.slime = api; ape = twin(ctx, api); for (const p of L.pools) if (!p.bare) basin(p); return api;
 }
