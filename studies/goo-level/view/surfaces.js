@@ -111,7 +111,7 @@ export function surfaces(mats, options) {
 // how a ground is laid: 0 plain · 1 straight plates with drawn joints · 2 straight plates somebody else built, only their tone · 3 rings with joints · 4 rings, tone only
 const LAID = { toy: 2, deck: 1, ledge: 1, round: 3, stone: 3, tower: 3, grottofloor: 3, lid: 4, dam: 1 };
 export function ground(L) {
-  const list = L.solids.filter((s) => !s.move && !s.slick && !s.sponge && s.skin !== 'wall' && s.skin !== 'glass' && s.skin !== 'chute').concat(L.solids.filter((s) => s.skin === 'dam' || s.skin === 'sister' || (s.skin === 'tank' && 0))).slice(0, 254); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  const list = L.solids.filter((s) => !s.move && (!s.slick || (LAID[s.skin] && s.skin !== 'dam')) && !s.sponge && s.skin !== 'wall' && s.skin !== 'glass' && s.skin !== 'chute').concat(L.solids.filter((s) => s.skin === 'dam' || s.skin === 'sister' || (s.skin === 'tank' && 0))).slice(0, 254); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
   for (const s of list) { x0 = Math.min(x0, s.x - s.reach); x1 = Math.max(x1, s.x + s.reach); z0 = Math.min(z0, s.z - s.reach); z1 = Math.max(z1, s.z + s.reach); } if (!list.length) return;
   x0 -= 1; z0 -= 1; const w = Math.ceil((x1 + 1 - x0) / CELL), h = Math.ceil((z1 + 1 - z0) / CELL), A = new Uint8Array(w * h * 4), D = new Float32Array(3 * 4 * (list.length + 1)); let full = 0;
   list.forEach((s, i) => {
