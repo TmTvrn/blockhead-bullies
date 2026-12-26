@@ -6,7 +6,7 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { R, WIDE } from './model.js';
 const { sin, cos, max, PI, tanh, floor, min, round, atan2, abs, hypot } = Math, TAU = 2 * PI, FINE = 240, G = 62;
 // What can touch the floor, as circles round the axle: [radius, how far to the front].
-const RIMS = [[R, WIDE], [3.2, 0.6], [3.23, 0.74], [3.1, 0.8], [2.86, 0.865], [R, -WIDE], [3.2, -0.6], [3.23, -0.74]];
+const RIMS = [[R, WIDE], [2.95, 0.45], [2.81, 0.55], [2.72, 0.6], [R, -WIDE], [2.95, -0.45], [2.81, -0.55], [2.72, -0.6]];
 export const height = (a) => { const s = sin(a), c = abs(cos(a)); let h = 0; for (const [r, z] of RIMS) h = max(h, r * c - z * s); return h; };
 // Where the middle is when the ring stands on the spot (x, z) with this heading and lean.
 export const over = (x, z, w, a) => { const d = R * sin(a) - WIDE * tanh(a * 8) * cos(a); return [x - sin(w) * d, z - cos(w) * d]; };
@@ -35,9 +35,9 @@ export const flatTurn = loop.f[loop.f.length - 1] + loop.w[loop.w.length - 1]; /
 export const RINGS = (() => { const l = [], n = Math.round((LOOP + SPIN) * FINE); let c = floor(loop.w[n] / TAU); for (let i = n; i < loop.w.length; i++) { const q = floor(loop.w[i] / TAU); if (q !== c) { c = q; l.push(i / FINE - LOOP - SPIN); } } return l; })();
 
 // ---- The ring runs away from him, once round, and lies down beside him.
-export const FREE = 1.55, DROP = 1.25, HOME = [-4.3, -0.7];
+export const FREE = 1.55, DROP = 1.25, HOME = [-4.75, -0.7], SLIP = 2.1;
 export const away = (() => {
-  const P = [[-1.5, -1.45], [0, -1.45], [2.7, -1.7], [4.7, 0.4], [3.9, 3.5], [0.6, 4.9], [-2.9, 4.0], [-4.4, 1.7], HOME, [-3.6, -2.6]].map(([x, z]) => new T.Vector3(x, 0, z)), c = new T.CatmullRomCurve3(P.slice(1, 9)), p = new T.Vector3(), d = new T.Vector3(); let w = 0, last = 0;
+  const P = [[-1.5, -SLIP], [0, -SLIP], [2.9, -2.2], [5.2, 0.3], [4.4, 3.6], [0.8, 5.0], [-2.9, 4.0], [-4.8, 1.7], HOME, [-4.0, -2.6]].map(([x, z]) => new T.Vector3(x, 0, z)), c = new T.CatmullRomCurve3(P.slice(1, 9)), p = new T.Vector3(), d = new T.Vector3(); let w = 0, last = 0;
   return roll(FREE + DROP, (t, dt) => {
     const k = min(1, t / FREE), s = k * (0.62 + 0.38 * k) * 1; c.getPointAt(min(1, s), p); c.getTangentAt(min(1, s), d);
     if (t <= FREE) { let q = -atan2(d.z, d.x); while (q - w > PI) q -= TAU; while (q - w < -PI) q += TAU; last = (q - w) / dt; w = q; return { x: p.x, z: p.z, w, a: -0.42 * ease(t / 0.35) }; }
