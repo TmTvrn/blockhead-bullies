@@ -76,6 +76,7 @@ export default function (k) {
   } });
   k.trail([-3.4, 39, -73.4], [-3.4, 42, -73.4], 3); k.trail([-3.4, 43.2, -76.2], [-3.2, 43.2, -79.4], 3, 0.9);
   const at = (z) => () => L.sponges.find((s) => s.path && s.path[0][1] === z), aboard = { *[Symbol.iterator]() { yield raft.x + 0.4; yield raft.z; } }, hop = { jump: () => [raft.x + 1, raft.z], ty: 34.9, now: true, when: () => L.s.hero.age > 0.06 };
+  k.found({ 'the grotto': [-35, 35.2, -39.4], 'the round island': [4, 35.85, -43.2] });
   k.route({ run: [0, -26.5] }, { jump: [0, -30.6] }, { jump: [2.8, -34.5] }, { jump: [-0.8, -37.6] }, { jump: [-5.2, -38.8] }, { jump: [-10, -38.6] }, { run: [X - 0.7, W + 4.4] }, { punch: () => giver, until: () => jack.w > 0.5 }, { wait: () => shutter.top > 41.4 }, { run: [X, W + 1.8] }, { run: [X, W - 3.6] },
     { chase: at(-50.8) }, { chase: at(-54.6) }, { jump: [-27, -57.8] }, { fight: 40, max: 40 }, { run: [-25.6, -60.4], max: 9 }, { wait: () => ride.s < 0.1 }, { jump: () => [raft.x + 0.2, raft.z], ty: 34.9 }, { punch: () => motor, until: () => raft.x > -14.4 }, { run: aboard, until: () => raft.x > -12.7 }, hop, { punch: () => motor, until: () => raft.x > 3.4 }, { run: aboard, until: () => raft.x > 5.9 }, hop, { punch: () => motor, until: () => raft.x > 17 }, { run: aboard, until: () => raft.x > 18.2 },
     { jump: [19, -68] }, { hook: [11.9, 40.7, -70.8], to: [3.4, -70.6] }, { run: [-3.2, -70.6] }, { run: [-3.4, -73] }, { wait: () => A.w > 0.9 }, { punch: () => A, until: () => B.w > 0.34 }, { wait: () => left.top > 42.6 }, { jump: [-3.4, -80.5] });

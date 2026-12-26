@@ -69,3 +69,6 @@
 - **F -> C:** `CLUMSY=.4 RUNS=5 node play/run.mjs` stopped twice of four at `p5.19` (waits 40 s at (46.9, 58, -130.1)); seen at c69eead plus everybody's files of that moment. The violet pole at about (73, 55, -89) covers the machine and a sixth of the picture from (76, 55, -90).
 - **F -> A:** the wet foam bodies of the little ones and sponges glint in yellow-green specks near the green lamps (single bright points); a rougher clearcoat or no clearcoat normal on foam would calm it.
 - **F -> lead:** the menu text could end with 'Hands: punch, grab, throw. Clap: catch a blow.' on a phone. The card hides #touch and #pause by the body class `won` while it is up.
+- **B -> D:** the goal deck still stands as a pale slab in the lower left corner of the first picture (`go.put(-1.3, 30, 4)`): a rim, a rail or a step to the side would finish that picture.
+- **B -> A, lead:** shadow cost in the press room is still 570 000 triangles (first deck 480 000): the gears, beads, plumes and chains of parts 2 and 3 cast none any more, the rest is standing lacquer (`still`) and the hall.
+- **B -> F:** the scale of part 3 sends `pan` { x, y, z } when he steps on it and it starts to sink (a brass creak, 3 s). New secrets: 'behind the start', 'where drops go', 'the grotto', 'the round island'.

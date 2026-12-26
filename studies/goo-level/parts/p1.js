@@ -53,11 +53,14 @@ export default function (k) {
   const drops = (x, y, z, to) => k.thing({ view: 'updrip', at: { x, y, z }, to });
   k.round([-23.9, 33, -24.1], 2, { depth: 1, skin: 'toy', feet: [[0, 0, 0.9]] }); k.sponge([-24.1, 33, -24.1], [1.25], { kind: 'bale', dry: 1, spring: 5.4 }); drops(-24.1, 34, -24.1, 41.4); k.trail([-24.1, 36, -24.1], [-24.1, 39, -24.1], 3);
   k.deck([-28.8, 38, -22.6], 4.6, 5, { depth: 0.9, skin: 'toy' }); k.decor('hung', [-28.8, 38, -22.6], { w: 3.9, d: 4.2 }); k.sponge([-29.2, 38, -21.4], [1.2], { kind: 'bale', dry: 1, spring: 5.4 }); drops(-29.2, 39, -21.4, 46.6);
-  k.zone([-27, 36, -23.5], 3.2, { look: k.N + 0.35, pitch: 0.24, dist: 14, lift: 2.4 });
+  k.zone([-29, 38.5, -22.2], 3.4, { look: 0.39, pitch: 0.42, dist: 14, lift: 0.6 }); k.zone([-26, 34, -24], 3, { look: k.N + 0.35, pitch: 0.24, dist: 14, lift: 2.4 });
   k.deck([-25.6, 43, -16.6], 6, 6, { depth: 1.2, skin: 'toy' }); k.decor('hung', [-25.6, 43, -16.6], { w: 5.2, d: 5.2 }); k.zone([-25.6, 43, -16.6], 4, { look: k.N - 0.55, pitch: 0.2, dist: 14, lift: 1.6 });
   k.friend('drip', [-27, 43, -15.4], { yaw: 0.6 }); k.ring([-25.6, 43, -17], 1.7, 7);
   k.cable([[-23.4, 47, -17.2], [-18.6, 44, -17.2], [-14, 41.6, -17.8], [-9.4, 39.8, -19.9]], { speed: 13 });
   k.route({ run: [0, 1.6] }, { punch: () => first, until: () => row.gone }, { wait: () => row.done }, { run: [0, -14.6] }, { run: [-2.8, -15.4] }, { jump: [-8.6, -14] }, { jump: [-10.6, -15.8], bounce: true }, { fly: [-15.4, -12.6] }, { run: [-17.4, -13.6] }, { jump: [-17, -23.4] }, { run: [-14.6, -23.8] },
     { jump: [step.x, step.z] }, { wait: () => step.solid.top > 34.6 && step.w > 0.8, max: 8 }, { jump: [-4, -23.2] }, { run: [-1, -23] });
+  // Whoever finds a hidden place hears it, once.
+  k.found = (list) => { const left = new Map(Object.entries(list)); k.thing({ at: { x: -10, z: -30 }, always: true, tick() { const h = k.L.s.hero; for (const [id, [x, y, z]] of left) if (Math.hypot(h.x - x, h.z - z) < 2.6 && Math.abs(h.y - y) < 1.3 && h.state !== 'air') { left.delete(id); k.L.emit('secret', { id, x, y, z }); } } }); };
+  k.found({ 'behind the start': [1.5, 27.4, 12.6], 'where drops go': [-25.6, 43, -16.6] });
   void up;
 }
