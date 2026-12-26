@@ -1,0 +1,3 @@
+{
+  "install": "npm --prefix game ci --no-audit --no-fund"
+}
