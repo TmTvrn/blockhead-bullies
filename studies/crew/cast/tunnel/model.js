@@ -19,7 +19,7 @@ export function makeModel() {
   const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'spin', parent: 'all', at: [0, AXLE, WZ] }, { name: 'cart', parent: 'spin', at: [0, -AXLE, -WZ] }, { name: 'drum', parent: 'cart', at: [0, ...PINS] }, { name: 'hub', parent: 'drum', at: [0, AXLE - PINS[0], WZ - PINS[1]] }, { name: 'wheel', parent: 'hub', at: [0, 0, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   const treads = cart(b, nodes, parts, take); drum(b, nodes, parts, take); const face = hub(b, parts, take); wheel(b, parts, take);
   six.forEach((k) => { blade(b, nodes, take, k); cutter(b, nodes, take, k); });
-  for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.86); }
+  for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (p.name === 'roller' ? 1.7 : 0.86)); }
   parts.push(...face.parts);
   return { nodes, parts, face, treads, marks: marks(nodes, parts),
     // One clamp holds the rollers, the other every second petal.
@@ -110,6 +110,6 @@ function cutter(b, nodes, take, k) {
   const a = spoke(k), n = 'cut' + k; nodes.push({ name: n, parent: 'wheel', at: [...polar(OUT - 0.02, a), 0.5], turn: [0, 0, -a], shade: n });
   b.turned([[0, -0.48], [0.24, -0.46], [0.32, -0.43, 1], [0.36, -0.38, 1], [0.36, 0.38, 1], [0.32, 0.43, 1], [0.24, 0.46], [0, 0.48]], 18);
   for (const [y, o] of [[-0.2, 0], [0.2, 0.5]]) for (let i = 0; i < 6; i++) { const q = ((i + o) * 2 * PI) / 6; b.turned([[0.11, -0.02], [0.09, 0.07, 1], [0, 0.1]], 6, { at: at(0, y, 0, 0, q, 0).multiply(at(0, 0, 0.36, PI / 2, 0, 0)) }); }
-  take(n, 'steel', 'roller', roundY);
+  take(n, 'black', 'roller');
   for (const e of both) b.turned([[0, 0.5], [0.2, 0.44], [0.2, 0.64, 1], [0.15, 0.68, 1], [0, 0.68]], 12, { at: at(0, 0, 0, e > 0 ? 0 : PI, 0, 0) }); take(n, 'steel', 'axle', roundY);
 }

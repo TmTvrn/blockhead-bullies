@@ -9,7 +9,7 @@ import { clock, sponge } from '../../kit/stuff.js';
 import { V, boot } from './tools.js';
 import { marks } from './marks.js';
 const { PI, cos, sin } = Math;
-export const WAIST = 2.5, TIP = -2.38, ARM = [1.36, 1.72, 0.92], REACH = 0.74, HIP = [0.72, 0.32, -0.15], THIGH = 1.05, SHIN = 1.2, ANKLE = 0.66, FEET = [1.5, -0.1], SLABS = 22, NUTS = 8, TREE = [-3.3, -0.9];
+export const WAIST = 3.0, TIP = -2.88, ARM = [1.36, 1.72, 0.92], REACH = 0.74, HIP = [0.8, 0.32, -0.15], THIGH = 1.4, SHIN = 1.52, ANKLE = 0.66, FEET = [1.85, -0.1], SLABS = 22, NUTS = 8, TREE = [-3.3, -0.9];
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(), node = (name, parent, p = [0, 0, 0], shade = name) => nodes.push({ name, parent, at: p, shade }), add = (n, kind, label, o = {}) => { const p = b.take(n, kind, label, o); parts.push(p); return p; };
   node('all'); node('stand', 'all'); node('body', 'stand', [0, WAIST, 0]); node('front', 'body', [0, 1.95, 1.0], 'body'); node('chisel', 'body'); node('lever', 'body', [-0.86, -0.28, 0.1]);
@@ -26,7 +26,7 @@ export function makeModel() {
   // ---- waist: a black socket, a brass quick-release collar with one lever on his right side, and the chisel in it
   b.box(0, 0, 0, 1.36, 0.2, 1.36, { bevel: 0.04 }); add('body', 'black', 'socket'); b.block([...ring(0.8, 0.8, -0.52), ...ring(0.8, 0.8, -0.08)], { bevel: 0.08, band: 0.06 }); add('body', 'brass', 'collar');
   b.turned([[0, -0.16], [0.2, -0.16, 1], [0.2, 0.16, 1], [0, 0.16]], 14, { at: at(0, 0, 0, 0, 0, PI / 2) }); b.box(-0.1, 0.28, 0, 0.17, 0.66, 0.26, { bevel: 0.05 }); add('lever', 'brass', 'lever');
-  b.block([...ring(0.4, 0.4, 0.5), ...ring(0.4, 0.4, -0.9)], { bevel: 0.05 }); b.block([...ring(0.55, 0.55, -0.62), ...ring(0.55, 0.55, -1.28), ...ring(0.1, 0.1, TIP)], { bevel: 0.05 }); add('chisel', 'steel', 'chisel');
+  b.block([...ring(0.4, 0.4, 0.5), ...ring(0.4, 0.4, -0.9)], { bevel: 0.05 }); b.block([...ring(0.6, 0.6, -0.62), ...ring(0.6, 0.6, -1.45), ...ring(0.1, 0.1, TIP)], { bevel: 0.06, band: 0.12 }); add('chisel', 'steel', 'chisel', { axis: [[0, 0, 0], [0, 1, 0]] });
 
   // ---- pumps: blue cylinder on a brass arm, steel rod, plain red cap
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {

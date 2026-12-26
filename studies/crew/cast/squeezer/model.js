@@ -40,13 +40,6 @@ function makeWave() {
   const n = 16, m = 22, mesh = new T.Mesh(new T.PlaneGeometry(1, 1, n, m), goo({ glow: 0.1 })); mesh.material.side = T.DoubleSide; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false;
   return Object.assign(mesh, { across: n, along: m });
 }
-// The sign of the acid site: a green drop with a bite out of it, glass over a dark cup. `list` = [matrix, size].
-function sign(list) {
-  const s = new T.Shape(), r = 0.5; s.moveTo(0, 1.0); s.quadraticCurveTo(0.2, 0.5, 0.42, 0.1); s.absarc(0, -0.12, r * 0.95, 0.45, -0.35, true); s.absarc(0.44, -0.44, 0.24, 1.75, 3.35, false); s.absarc(0, -0.12, r * 0.95, -1.35, -PI - 0.45, true); s.quadraticCurveTo(-0.2, 0.5, 0, 1.0);
-  const g = mergeGeometries(list.map(([m, k]) => new T.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.06, bevelSegments: 1, curveSegments: 4, steps: 1 }).translate(0, -0.1, 0).scale(k, k, k).applyMatrix4(m)));
-  const m = goo({ glow: 0.35 }); return new T.Mesh(g, m);
-}
-
 export function makeModel() {
   const W = { ground: [0, 0, 0], all: [0, 0, 0], base: [0, 0, 0], body: TURN, head: HINGE, platen: [0, PLATEN, MID], valve: [0, 7.62, -0.1], barrel: CYL.foot, rod: CYL.eye, lever: LEVER, lock: LOCK, pawl: [0.44, 3.32, 1.6], sponge: [0, TRAY, MID], cup: CUP }, nodes = [], parts = [], b = new Board();
   const node = (name, parent, shade = name) => { const w = W[name], p = W[parent] ?? [0, 0, 0]; nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade }); };
@@ -81,19 +74,18 @@ export function makeModel() {
   parts.push(...pin('body', { from: local('body', [-0.45, ...CYL.foot.slice(1)]), to: local('body', [0.45, ...CYL.foot.slice(1)]), r: 0.09, caps: 0.13, n: 10 }));
   for (const y of [3.05, 3.75]) for (const s of [-1, 1]) hw(rivet, 'body', [s * 0.66, y, -2.122], { out: [0, 0, -1], r: 0.075, n: 8, gap: false });
   // The tray: a brass dish with a grating, wide enough for a squashed sponge.
-  b.plate([[-1.36, -1.2], [-1.2, -1.36], [1.2, -1.36], [1.36, -1.2], [1.36, 0.62], [1.2, 0.78], [-1.2, 0.78], [-1.36, 0.62]].map(([x, y]) => [x, y + 0.05]), 3.32, TRAY, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.03 }, [0, 1, 2, 3, 4].map((i) => [[-0.62 + i * 0.31 - 0.07, -0.95], [-0.62 + i * 0.31 + 0.07, -0.95], [-0.62 + i * 0.31 + 0.07, 0.25], [-0.62 + i * 0.31 - 0.07, 0.25]])); add('body', 'brass', 'tray');
-  b.box(0, 3.345, MID, 1.6, 0.02, 1.3, { bevel: 0.004 }); add('body', 'ink', 'drain');
+  b.plate([[-1.36, -1.2], [-1.2, -1.36], [1.2, -1.36], [1.36, -1.2], [1.36, 0.62], [1.2, 0.78], [-1.2, 0.78], [-1.36, 0.62]].map(([x, y]) => [x, y + 0.05]), 3.37, TRAY, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.03 }, [0, 1, 2, 3, 4].map((i) => [[-0.62 + i * 0.31 - 0.07, -0.95], [-0.62 + i * 0.31 + 0.07, -0.95], [-0.62 + i * 0.31 + 0.07, 0.25], [-0.62 + i * 0.31 - 0.07, 0.25]])); add('body', 'brass', 'tray');
+  b.box(0, 3.355, MID, 1.6, 0.02, 1.3, { bevel: 0.004 }); add('body', 'ink', 'drain');
   for (const x of [-1.08, 1.08]) hw(rivet, 'body', [x, 3.1, 1.522], { r: 0.08, n: 12 });
 
   // ---- the press lock: a ratchet wheel that holds the pressure, one tooth for every pump. His weak spot, right in front
   b.plate(circle(0.52, 24, LOCK[0], LOCK[1]), 1.4, 1.57, { bevel: 0.03 }); add('body', 'black', 'lock seat');
-  b.plate(cog12(0.36, 0.46).map(([x, y]) => [x + LOCK[0], y + LOCK[1]]), 1.59, 1.76, { bevel: 0.022 }); b.turned([[0.34, 0], [0.34, 0.06, 1], [0.3, 0.09, 1], [0.27, 0.07], [0, 0.06]], 20, { at: at(LOCK[0], LOCK[1], 1.75, PI / 2, 0, 0) }); add('lock', 'brass', 'press lock', { axis: [[0, 0, 0], [0, 0, 1]] });
-  own('lock', sign([[at(0, 0, 0.21), 0.2]]), 'lock sign', LOCK);
+  b.plate(cog12(0.36, 0.46).map(([x, y]) => [x + LOCK[0], y + LOCK[1]]), 1.59, 1.76, { bevel: 0.022 }); b.turned([[0.34, 0], [0.34, 0.06, 1], [0.3, 0.1, 1], [0, 0.16]], 20, { at: at(LOCK[0], LOCK[1], 1.75, PI / 2, 0, 0) }); add('lock', 'brass', 'press lock', { axis: [[0, 0, 0], [0, 0, 1]] });
   b.plate([[0.36, 3.2], [0.44, 3.17], [0.6, 3.27], [0.6, 3.42], [0.42, 3.44], [0.24, 3.42], [0.29, 3.27]].map(([x, y]) => [x + 0.02, y]), 1.55, 1.72, { bevel: 0.02 }); add('pawl', 'steel', 'pawl');
 
   // ---- the tank under the lower jaw, brass foot and rim, and one spout
   const ax = [[0, 2, MID], [0, 1, 0]], O = { at: at(0, 0, MID) };
-  b.turned([[1.02, 1.55], [1.02, 1.74, 1], [0.98, 1.79, 1], [0.94, 1.8], [0.94, 1.77], [0, 1.77]], 32, O); b.turned([[0.9, 2.68], [1.0, 2.68, 1], [1.03, 2.72, 1], [1.03, 2.82, 1], [0.9, 2.84], [0.9, 2.68]], 32, O); b.turned([[0.36, 2.83], [0.3, 2.66, 1], [0.24, 2.64, 1], [0, 2.64]], 20, O); add('body', 'brass', 'tank rings', { axis: ax });
+  b.turned([[1.02, 1.55], [1.02, 1.74, 1], [0.98, 1.79, 1], [0.94, 1.8], [0.94, 1.72], [0, 1.72]], 32, O); b.turned([[0.9, 2.68], [1.0, 2.68, 1], [1.03, 2.72, 1], [1.03, 2.82, 1], [0.9, 2.84], [0.9, 2.68]], 32, O); b.turned([[0.36, 2.83], [0.3, 2.66, 1], [0.24, 2.64, 1], [0, 2.64]], 20, O); add('body', 'blue', 'tank rings', { axis: ax });
   b.block([[-0.3, 1.58, 1.2], [0.3, 1.58, 1.2], [-0.3, 1.9, 1.2], [0.3, 1.9, 1.2], [-0.34, 1.56, 1.58], [0.34, 1.56, 1.58], [-0.34, 1.92, 1.58], [0.34, 1.92, 1.58]], { bevel: 0.03 }); b.box(0, 1.74, 1.5, 0.86, 0.5, 0.12, { bevel: 0.03 });
   b.block([-1, 1].flatMap((s) => [[s * 0.33, 1.58, 1.52], [s * 0.33, 1.9, 1.52], [s * 0.74, 1.58, 2.06], [s * 0.74, 1.8, 2.06]]), { bevel: 0.03 }); b.box(0, 1.69, 2.08, 1.56, 0.3, 0.13, { bevel: 0.035 }); add('body', 'brass', 'spout');
   b.box(0, 1.69, 2.143, 1.34, 0.12, 0.012, { bevel: 0.002 }); add('body', 'ink', 'mouth of the spout');
@@ -109,18 +101,14 @@ export function makeModel() {
     b.plate([[-0.72, 5.4], [-0.57, 5.25], [0.57, 5.25], [0.72, 5.4], [0.72, 6.75], [0.57, 6.9], [-0.57, 6.9], [-0.72, 6.75]], 0, 0.11, { at: at(s * (H - 0.015), 0, 0.3, 0, (s * PI) / 2, 0), bevel: 0.035 });
   } add('head', 'red', 'head');
   for (const s of [-1, 1]) for (const z of [-0.26, 0.86]) for (const y of [5.42, 6.72]) hw(rivet, 'head', [s * (H + 0.094), y, z], { out: [s, 0, 0], r: 0.075, n: 8, gap: false });
-  // The green sign on both cheeks, in a brass ring.
-  for (const s of [-1, 1]) b.turned([[0.4, 0], [0.5, 0, 1], [0.52, 0.03, 1], [0.5, 0.08, 1], [0.44, 0.09, 1], [0.4, 0.04]], 24, { at: at(s * (H + 0.09), 6.07, 0.3, 0, 0, (-s * PI) / 2) }); add('head', 'brass', 'sign ring');
-  for (const s of [-1, 1]) b.turned([[0.42, 0.012], [0, 0.012]], 24, { at: at(s * (H + 0.09), 6.07, 0.3, 0, 0, (-s * PI) / 2) }); add('head', 'black', 'sign cup');
-  own('head', sign([-1, 1].map((s) => [at(s * (H + 0.11), 6.04, 0.3, 0, (s * PI) / 2, 0), 0.37])), 'sign');
   parts.push(...pin('head', { from: local('head', [-1.3, ...HINGE.slice(1)]), to: local('head', [1.3, ...HINGE.slice(1)]), r: 0.16, caps: 0.24, n: 14 }), ...pin('head', { from: local('head', [-1.27, ...CYL.eye.slice(1)]), to: local('head', [1.27, ...CYL.eye.slice(1)]), r: 0.1, caps: 0.15, n: 12 }));
-  const mount = (g, z0, z1, kind, label, o) => { const X = 1.2 + g, Y = 1.16 + g, k = 0.3; b.plate([[-X + k, -Y], [X - k, -Y], [X, -Y + k], [X, Y - k], [X - k, Y], [-X + k, Y], [-X, Y - k], [-X, -Y + k]].map(([x, y]) => [x, y + 6.17]), z0, z1, o); add('head', kind, label); };
-  mount(0.07, 1.38, 1.5, 'black', 'gasket', { bevel: 0.03 }); mount(0, 1.46, 1.66, 'yellow', 'face plate', { bevel: 0.06, band: 0.1 });
-  [[-0.95, 0.92], [0.95, 0.92], [-0.95, -0.92], [0.95, -0.92]].forEach(([x, y], i) => hw(screw, 'head', [x, y + 6.17, 1.66], { r: 0.1, n: 14, spin: 0.4 + i * 1.3 }));
-  const f = local('head', [0, 6.23, 1.66]), face = makeFace('walker', { node: 'head', size: 2.24, x: f[0], y: f[1], z: f[2] }); parts.push(...face.parts);
+  const mount = (g, z0, z1, kind, label, o) => { const X = 1.36 + g, Y = 1.2 + g, k = 0.3; b.plate([[-X + k, -Y], [X - k, -Y], [X, -Y + k], [X, Y - k], [X - k, Y], [-X + k, Y], [-X, Y - k], [-X, -Y + k]].map(([x, y]) => [x, y + 6.17]), z0, z1, o); add('head', kind, label); };
+  mount(0.05, 1.38, 1.5, 'black', 'gasket', { bevel: 0.03 }); mount(0, 1.46, 1.66, 'yellow', 'face plate', { bevel: 0.06, band: 0.1 });
+  [[-1.11, 0.96], [1.11, 0.96], [-1.11, -0.96], [1.11, -0.96]].forEach(([x, y], i) => hw(screw, 'head', [x, y + 6.17, 1.66], { r: 0.1, n: 14, spin: 0.4 + i * 1.3 }));
+  const f = local('head', [0, 6.23, 1.66]), face = makeFace('walker', { node: 'head', size: 2.5, x: f[0], y: f[1], z: f[2] }); parts.push(...face.parts);
   // Two pistons come out of brass glands in his chin and push the platen.
-  for (const x of [-0.62, 0.62]) { b.turned([[0.27, CHIN], [0.36, CHIN, 1], [0.38, 4.83, 1], [0.38, 4.94, 1]], 18, { at: at(x, 0, MID) }); add('head', 'brass', 'gland', { axis: [[x - W.head[0], 0, MID - W.head[2]], [0, 1, 0]] }); b.turned([[0.25, PLATEN + 0.15], [0.25, PLATEN + 1.7, 1], [0, PLATEN + 1.72]], 16, { at: at(x, 0, MID) }); add('platen', 'chrome', 'piston', { axis: [[x, 0, 0], [0, 1, 0]] }); b.turned([[0.42, PLATEN + 0.17], [0.42, PLATEN + 0.24, 1], [0.38, PLATEN + 0.27, 1], [0.24, PLATEN + 0.27]], 18, { at: at(x, 0, MID) }); }
-  b.plate([[-1.18, -0.72], [-1.02, -0.88], [1.02, -0.88], [1.18, -0.72], [1.18, 0.72], [1.02, 0.88], [-1.02, 0.88], [-1.18, 0.72]].map(([x, y]) => [x, y - MID]), PLATEN, PLATEN + 0.18, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.035 }); add('platen', 'brass', 'platen');
+  for (const x of [-0.62, 0.62]) { b.turned([[0.27, CHIN], [0.36, CHIN, 1], [0.38, 4.83, 1], [0.38, 4.94, 1]], 18, { at: at(x, 0, MID) }); add('head', 'brass', 'gland', { axis: [[x - W.head[0], 0, MID - W.head[2]], [0, 1, 0]] }); b.turned([[0.25, PLATEN + 0.08], [0.25, PLATEN + 1.7, 1], [0, PLATEN + 1.72]], 16, { at: at(x, 0, MID) }); add('platen', 'chrome', 'piston', { axis: [[x, 0, 0], [0, 1, 0]] }); b.turned([[0.42, PLATEN + 0.09], [0.42, PLATEN + 0.24, 1], [0.38, PLATEN + 0.27, 1], [0.24, PLATEN + 0.27]], 18, { at: at(x, 0, MID) }); }
+  b.plate([[-1.18, -0.72], [-1.02, -0.88], [1.02, -0.88], [1.18, -0.72], [1.18, 0.72], [1.02, 0.88], [-1.02, 0.88], [-1.18, 0.72]].map(([x, y]) => [x, y - MID]), PLATEN, PLATEN + 0.1, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.035 }); add('platen', 'steel', 'platen');
   // A safety valve: it lifts and whistles when he strains.
   b.turned([[0.3, 7.56], [0.3, 7.64, 1], [0.2, 7.67], [0.2, 7.76]], 20, { at: at(0, 0, -0.1) }); add('head', 'brass', 'valve seat', { axis: [[0, 0, 1.32], [0, 1, 0]] });
   b.turned([[0.1, 7.6], [0.1, 7.78], [0.29, 7.78, 1], [0.31, 7.82, 1], [0.29, 7.94, 1], [0.16, 8.03], [0.09, 8.04], [0.09, 8.12, 1], [0, 8.14]], 14, { at: at(0, 0, -0.1) }); add('valve', 'brass', 'valve', { axis: [[0, 0, 0], [0, 1, 0]] });
@@ -131,7 +119,7 @@ export function makeModel() {
   b.turned([[0.11, -1.62], [0.11, -0.05]], 14, { at: at(...CYL.eye) }); b.turned([[0.12, -0.18], [0.2, -0.15, 1], [0.2, 0.15, 1], [0.12, 0.18]], 16, { at: at(...CYL.eye, 0, 0, PI / 2) }); add('rod', 'chrome', 'rod', { axis: [[0, 0, 0], [0, 1, 0]] });
 
   // ---- the lever: brass boss, bar and ball
-  b.turned([[0.24, -0.34], [0.26, -0.3, 1], [0.26, 0.08, 1], [0.2, 0.14, 1], [0, 0.15]], 20, { at: at(...LEVER, 0, 0, -PI / 2) }); b.hose([[0, 0, 0], [0, 0.4, 0], [0, 0.8, 0], [0, ARM, 0]].map((p) => p.map((v, i) => v + LEVER[i])), 0.085, 10, { steps: 3 }); b.turned([[0, -0.24], [0.13, -0.2], [0.22, -0.09], [0.24, 0.02], [0.2, 0.14], [0.1, 0.22], [0, 0.24]], 12, { at: at(LEVER[0], LEVER[1] + ARM, LEVER[2]) }); add('lever', 'brass', 'lever');
+  b.turned([[0.24, -0.34], [0.26, -0.3, 1], [0.26, 0.08, 1], [0.2, 0.14, 1], [0, 0.15]], 20, { at: at(...LEVER, 0, 0, -PI / 2) }); b.hose([[0, 0, 0], [0, 0.4, 0], [0, 0.8, 0], [0, ARM, 0]].map((p) => p.map((v, i) => v + LEVER[i])), 0.085, 10, { steps: 3 }); b.turned([[0, -0.24], [0.13, -0.2], [0.22, -0.09], [0.24, 0.02], [0.2, 0.14], [0.1, 0.22], [0, 0.24]], 12, { at: at(LEVER[0], LEVER[1] + ARM, LEVER[2]) }); add('lever', 'steel', 'lever');
 
   // ---- arms. Each hangs along -y; the elbow folds toward -z, where the biceps sits: a ball of blue rubber under pressure
   const biceps = {};
@@ -169,13 +157,13 @@ export function makeModel() {
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x));
   const mine = [
     // His forehead has been under many things. A scrape over the brow, a knock on the corner of the plate, rust under two screws.
-    m('knock', 'head', [1.2, 7.3, 1.66], [1.5, 7.1, 1.42], 0.2, 1, [1.18, 7.42, 1.42]), m('scrape', 'head', [-0.7, 7.16, 1.66], [-0.1, 7.24, 1.66], 0.07, 0.8), m('cut', 'head', [0.55, 5.32, 1.66], [0.86, 5.6, 1.66], 0.013, 0.8), m('bleed', 'head', [-0.95, 6.99, 1.66], [-0.95, 6.6, 1.66], 0.07, 0.8), m('bleed', 'head', [0.95, 5.16, 1.66], [0.95, 5.0, 1.66], 0.07, 0.7), m('print', 'head', [0.15, 5.12, 1.66], [0.24, 5.3, 1.66], 0.15, 0.7),
+    m('knock', 'head', [1.3, 7.3, 1.66], [1.5, 7.1, 1.42], 0.2, 1, [1.18, 7.42, 1.42]), m('scrape', 'head', [-0.7, 7.16, 1.66], [-0.1, 7.24, 1.66], 0.07, 0.8), m('cut', 'head', [0.55, 5.32, 1.66], [0.86, 5.6, 1.66], 0.013, 0.8), m('bleed', 'head', [-1.11, 7.03, 1.66], [-1.11, 6.64, 1.66], 0.07, 0.8), m('bleed', 'head', [1.11, 5.12, 1.66], [1.11, 5.0, 1.66], 0.07, 0.7), m('print', 'head', [0.15, 5.12, 1.66], [0.24, 5.3, 1.66], 0.15, 0.7),
     m('dent', 'head', [1.55, 5.4, 0.2], null, 0.3, 0.9), m('scrape', 'head', [-1.62, 6.8, -0.1], [-1.62, 6.6, 0.5], 0.08, 0.9), m('crush', 'head', [-0.95, 6.4, -0.87], null, 0.2, 0.9),
     // The lower jaw is where it all lands: chips along the lip, slime has run and dried.
     m('chip', 'body', [-1.1, 3.3, 1.5], [-0.7, 3.32, 1.5], 0.05, 1), m('chip', 'body', [0.75, 3.3, 1.5], [1.0, 3.31, 1.5], 0.04, 1), m('dent', 'body', [0.92, 3.9, -1.4], null, 0.3, 0.9), m('scrape', 'body', [-0.93, 4.2, -1.1], [-0.93, 3.7, -1.6], 0.09, 0.8), m('drip', 'body', [0.82, 3.2, 1.52], [0.82, 2.95, 1.52], 0.03, 0.8),
     m('scuff', 'fistL', [1.95, 0.1, -0.45], [1.5, 0.1, -0.45], 0.09, 0.9),
   ];
-  const wear = wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'sign cup', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 });
+  const wear = wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'tank rings', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 });
   calm(parts, ['blue'], 0.8);
   for (const p of parts) if (['juice', 'glass', 'slime', 'stream', 'pour', 'wave', 'bubble', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, treads, sponge, berries, juice, slime, tank, stream, pour, wave, bubble, drops, biceps,

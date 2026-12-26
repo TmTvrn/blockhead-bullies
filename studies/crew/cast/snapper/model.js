@@ -72,5 +72,5 @@ function leg(b, nodes, take, s, i) {
   const Y = (y) => y - ANKLE, plan = (w, back, mid, tip, y, nose = 0.72) => both.flatMap((e) => [[e * w, Y(y), back], [e * w, Y(y), mid], [e * w * nose, Y(y), tip]]);
   b.plate([[-0.68, -0.7], [0.68, -0.7], [0.68, 0.7], [0.48, 1.1], [-0.48, 1.1], [-0.68, 0.7]].map(([x, z]) => [x, -z]), Y(0), Y(0.14), { at: flat(), bevel: 0.03 }); take(N('foot'), 'black', 'sole');
   b.block([...plan(0.65, -0.67, 0.68, 1.06, 0.12), ...plan(0.63, -0.64, 0.64, 1.0, 0.36), ...plan(0.48, -0.48, 0.24, 0.4, 0.62, 0.85)], { bevel: 0.055 }); take(N('foot'), 'blue', 'boot');
-  b.block(both.flatMap((e) => [[e * 0.48, Y(0.13), 1.1], [e * 0.48, Y(0.42), 1.06], [e * 0.42, Y(0.54), 0.74], [e * 0.6, Y(0.13), 0.88]]), { bevel: 0.04 }); take(N('foot'), 'red', 'toe cap');
+  b.block(both.flatMap((e) => [[e * 0.48, Y(0.13), 1.1], [e * 0.48, Y(0.42), 1.06], [e * 0.42, Y(0.54), 0.74], [e * 0.6, Y(0.13), 0.88]]), { bevel: 0.04 }); take(N('foot'), 'blue', 'toe cap');
 }

@@ -1,5 +1,5 @@
 // The skater: a red wedge of a blockhead, chest over his toes on two long steel runners, both arms stretched out behind him.
-// At the end of each arm a brass coil with a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
+// At the end of each arm a steel coil with a brass collar, one brass turn and a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
 //
 // Joints: all > footL/R (shoe and runner); all > body (origin: middle of the wedge) > head (nods and turns), thighL/R > shinL/R (find the shoes), armL/R > coilL/R (his mounts), key.
 //   `ground` never moves: the bolt and two street lamps for later.
@@ -38,8 +38,8 @@ export function makeModel() {
   const f = local('head', [0, 3.17, 1.56]), face = makeFace('saw', { node: 'head', size: 2.12, x: f[0], y: f[1], z: f[2] }); parts.push(...face.parts);
   // ---- body: the rest of the wedge, narrower and higher toward the tail
   b.turned([[0.92, 0], [0.92, 0.34]], 24, { at: at(0, 3.15, -0.04, PI / 2, 0, 0) }); add('body', 'black', 'neck');
-  b.block([...oct(0.12, 1.22, 1.04, 0.34, 3.17), ...oct(-0.2, 1.24, 1.05, 0.34, 3.2), ...oct(-1.62, 0.84, 0.66, 0.24, 3.52)], { bevel: 0.07, band: 0.12 }); add('body', 'red', 'body');
-  b.plate(circle(0.42, 8, 0, 3.52), 0, 0.12, { at: at(0, 0, -1.58, 0, PI, 0), bevel: 0.03 }); add('body', 'red', 'key plate'); const k = key('bomb', { parent: 'body', at: local('body', [0, 3.52, -1.68]), out: [0, 0, -1], size: 1.0, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
+  b.block([...oct(0.12, 1.22, 1.04, 0.34, 3.17), ...oct(-0.2, 1.24, 1.05, 0.34, 3.2), ...oct(-1.95, 0.86, 0.72, 0.24, 3.47)], { bevel: 0.07, band: 0.12 }); add('body', 'red', 'body');
+  b.plate(circle(0.42, 8, 0, 3.52), 0, 0.12, { at: at(0, 0, -1.91, 0, PI, 0), bevel: 0.03 }); add('body', 'red', 'key plate'); const k = key('bomb', { parent: 'body', at: local('body', [0, 3.52, -2.01]), out: [0, 0, -1], size: 1.0, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
 
   // ---- arms: a ball in the back corner, a thick blue tube, a brass collar, the coil. They hang along -y.
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
@@ -47,7 +47,7 @@ export function makeModel() {
     b.turned([[0, -0.48], [0.28, -0.4], [0.45, -0.2], [0.49, 0], [0.45, 0.2], [0.28, 0.4], [0, 0.48]], 18, { at: A }); b.turned([[0, -ARM + 0.06], [0.36, -ARM + 0.06, 1], [0.4, -ARM + 0.12, 1], [0.36, -0.2], [0, -0.2]], 18, { at: A }); add('arm' + n, 'blue', 'arm', { axis: up });
     b.turned([[0.2, -0.24], [0.5, -0.24, 1], [0.54, -0.18, 1], [0.54, 0.04, 1], [0.5, 0.1, 1], [0.3, 0.1]], 8, { at: M }); add('coil' + n, 'brass', 'collar', { axis: up });
     b.turned([[0, -1.4], [0.28, -1.4], [0.33, -1.34, 1], [0.33, -0.2], [0, -0.2]], 16, { at: M }); add('coil' + n, 'blue', 'core', { axis: up });
-    for (let i = 0; i < 4; i++) { const y = -0.4 - i * 0.25, r = 0.115, q = Array.from({ length: 9 }, (_, j) => { const a = (j / 8) * 2 * PI + PI; return [0.4 + r * cos(a), y + r * sin(a)]; }); b.turned(q, 20, { at: M }); } add('coil' + n, 'brass', 'turns', { axis: up });
+    for (let i = 0; i < 4; i++) { const y = -0.4 - i * 0.25, r = 0.115, q = Array.from({ length: 9 }, (_, j) => { const a = (j / 8) * 2 * PI + PI; return [0.4 + r * cos(a), y + r * sin(a)]; }); b.turned(q, 20, { at: M }); if (i === 2) add('coil' + n, 'steel', 'turns', { axis: up }); } add('coil' + n, 'brass', 'last turn', { axis: up });
     b.turned([[0, -BALL - 0.37], [0.2, -BALL - 0.31], [0.33, -BALL - 0.16], [0.37, -BALL], [0.33, -BALL + 0.16], [0.2, -BALL + 0.31], [0, -BALL + 0.37]], 18, { at: M }); add('coil' + n, 'steel', 'ball', { axis: up });
   }
 
