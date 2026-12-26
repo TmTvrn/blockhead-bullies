@@ -34,7 +34,7 @@ export default function (k) {
   k.deck([X, HI, -90.6], 9, 8, { depth: 2 }); k.check('Thrown sponges', [X, HI, -91], k.N, 3.5);
   k.add(helper(k, 'punchy3', [73.9, HI, -88.2], { yaw: k.N + 0.6, job: 'wave', body: 'punchy' }));
   k.zone([X, HI, -90.8], 5.6, { look: k.N - 0.75, pitch: 0.44, dist: 13 });
-  k.zone([X, HI, -100], 11, { look: k.N, pitch: 0.42, dist: 14.5 });
+  k.zone([X, HI, -108], 11.5, { look: k.N, pitch: 0.42, dist: 14.5 });
   const pool = k.pool({ x: 81, z: -106, w: 34, d: 24, y: HI - 2, deep: 4, over: 40 });
   k.deck([X, HI, -106.6], 5.4, 4, { depth: 1.6, cut: 1 });
   k.deck([X, HI, -123.5], 10, 13, { depth: 4 });
