@@ -2,16 +2,16 @@
 // All joints hang straight on `all` (acting.js carries every part itself, so any part can come off). Soles on y = 0, facing +z, his left is +x.
 //   body   tub with hips and shoulders, and the sleeve on which the hood slides up      hood   head with the face, flanges for the cheeks
 //   crown  slides up out of the hood; carries the threaded spigot                       nozzle brass ring, screwed on the spigot: the mount
-//   cheekL/R bellows, capL/R their end plates; arm, fore, rod (slides out of fore), hand, fingers A and B; thigh, shin, foot
+//   cheekL/R red bellows in a flat brass seat, capL/R their end plates (hang on them, so they come off together); arm, fore, rod (slides out of fore), hand, fingers A and B; thigh, shin, foot
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt as hex, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { film, slimeSkin, Skin, Bellows } from './film.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { PI, sin, cos } = Math;
 export const BODY = 2.2, HOOD = 0.66, CROWN = 1.92, NOZZLE = 0.56, MOUTH = 0.84; // heights: body over the floor, each next over the one before
-export const HIP = [0.8, -0.38, 0], ANKLE = 0.6, THIGH = 0.76, SHIN = 0.72, SHOULDER = [1.88, 0.36, 0.22], UPPER = 1.02, FORE = 0.86, ROD = 1.0, PALM = 0.34, CHEEK = [1.77, 1.0, -0.02];
+export const HIP = [0.8, -0.38, 0], ANKLE = 0.6, THIGH = 0.76, SHIN = 0.72, SHOULDER = [1.88, 0.36, 0.22], UPPER = 1.02, FORE = 0.86, ROD = 1.0, PALM = 0.34, CHEEK = [1.60, 1.0, -0.02];
 export const POST = [3.25, 5.0, -0.7]; // the shelf: x, height, z
 const EMPTY = 2;
 export const SOLE = [0.58, -0.62, 0.72, 1.02];
@@ -58,7 +58,7 @@ export function makeModel() {
   b.plate([[-fx + fc, -fy], [fx - fc, -fy], [fx, -fy + fc], [fx, fy - fc], [fx - fc, fy], [-fx + fc, fy], [-fx, fy - fc], [-fx, -fy + fc]].map(([x, y]) => [x, y + FY]), 1.33, Z, { bevel: 0.055, band: 0.08 }); add('hood', 'yellow', 'face plate');
   [[-1.06, 0.91], [1.06, 0.91], [-1.06, -0.91], [1.06, -0.91]].forEach(([x, y], i) => parts.push(...screw('hood', { at: [x, y + FY, Z], r: 0.1, spin: 0.4 + i * 1.3, n: 14 })));
   const face = makeFace('walker', { node: 'hood', size: 2.36, x: 0, y: FY + 0.02, z: Z }); parts.push(...face.parts);
-  for (const s of [-1, 1]) { const F = seat([s * 1.55, CHEEK[1], CHEEK[2]], [s, 0, 0]); b.turned([[0.66, 0], [0.66, 0.07, 1], [0.62, 0.11, 1], [0.50, 0.12], [0.48, 0.14], [0.48, 0.24], [0.44, 0.27, 1], [0.36, 0.27], [0.34, 0.14], [0, 0.14]], 20, { at: F }); add('hood', 'brass', 'cheek flange', { axis: [[0, CHEEK[1], CHEEK[2]], [1, 0, 0]] }); }
+  for (const s of [-1, 1]) { const F = seat([s * 1.55, CHEEK[1], CHEEK[2]], [s, 0, 0]); b.turned([[0.70, 0], [0.70, 0.09, 1], [0.66, 0.135, 1], [0.60, 0.135, 1], [0.565, 0.10, 1], [0.565, 0.02]], 20, { at: F }); add('hood', 'brass', 'cheek seat', { axis: [[0, CHEEK[1], CHEEK[2]], [1, 0, 0]] }); b.turned([[0.60, 0.025], [0, 0.025]], 16, { at: F }); add('hood', 'dark', 'hole behind the cheek'); }
   // Behind: one heavy hatch, bolted on. Nothing else.
   const ho = (r) => circle(r, 8, 0, 0.96, PI / 8); b.plate(ho(0.80), -1.27, -1.14, { bevel: 0.02 }); add('hood', 'black', 'hatch seat'); b.plate(ho(0.74), -1.40, -1.24, { bevel: 0.045, band: 0.08 }); b.plate(ho(0.40), -1.47, -1.38, { bevel: 0.035 }); add('hood', 'red', 'hatch');
   for (let i = 0; i < 4; i++) { const q = (i / 4) * 2 * PI + PI / 4; parts.push(...rivet('hood', { at: [sin(q) * 0.56, 0.96 + cos(q) * 0.56, -1.40], out: [0, 0, -1], r: 0.08, n: 10 })); }
@@ -76,9 +76,9 @@ export function makeModel() {
 
   // ---- cheeks
   const bellows = {}; for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
-    const p = [s * CHEEK[0], W.hood[1] + CHEEK[1], CHEEK[2]]; node('cheek' + n, p, [0, 0, (-s * PI) / 2]); node('cap' + n, [p[0] + s * 0.32, p[1], p[2]], [0, 0, (-s * PI) / 2]);
+    const p = [s * CHEEK[0], W.hood[1] + CHEEK[1], CHEEK[2]]; node('cheek' + n, p, [0, 0, (-s * PI) / 2]); nodes.push({ name: 'cap' + n, parent: 'cheek' + n, at: [0, 0.2, 0] });
     bellows[n] = new Bellows(); own('cheek' + n, bellows[n].mesh, 'bellows');
-    { const flat = at(0, 0, 0, -PI / 2, 0, 0); b.plate(circle(0.515, 8, 0, 0, PI / 8), -0.06, 0.08, { at: flat, bevel: 0.05, band: 0.05 }); add('cap' + n, 'blue', 'cheek cap'); }
+    { const flat = at(0, 0, 0, -PI / 2, 0, 0); b.plate(circle(0.56, 8, 0, 0, PI / 8), -0.06, 0.08, { at: flat, bevel: 0.05, band: 0.05 }); add('cap' + n, 'red', 'cheek cap'); }
   }
 
   // ---- arms and legs. Every bone hangs down (-y) from its joint; the hinge at its lower end runs along x.
@@ -126,8 +126,8 @@ export function makeModel() {
   { b.turned([[0.09, 0.40], [0.075, 1.1], [0.0, 1.2]], 7); for (const [q, y, l, up] of [[0.9, 0.74, 0.80, -0.55], [3.9, 0.86, 0.85, -0.6], [2.4, 1.08, 0.7, -1.0]]) b.block([[0, -0.05, 0], [0, 0.07, 0.03], [-0.29, 0.06, l * 0.55], [0.29, 0.06, l * 0.55], [0, 0.13, l], [0, -0.06, l * 0.5]], { at: at(0, y, 0, up, q, 0), bevel: 0.02 }); const g = b.take('box', 'steel').geometry, m = own('box', new T.Mesh(g, new T.MeshPhysicalMaterial({ color: '#3fae1c', roughness: 0.35, clearcoat: 0.6 })), 'seedling'); m.castShadow = true; }
   b.box(0, 0.12, 0, 1.5, 0.24, 1.3, { bevel: 0.06 }); b.box(0, POST[1] / 2, 0, 0.42, POST[1] - 0.5, 0.42, { bevel: 0.05 }); b.box(0, POST[1] - 0.42, 0, 0.62, 0.34, 0.62, { bevel: 0.05 }); add('post', 'blue', 'post');
   b.box(0, POST[1] - 0.12, 0, 1.36, 0.24, 1.2, { bevel: 0.05 }); add('post', 'steel', 'shelf'); b.box(0, 0.36, 0, 0.62, 0.26, 0.62, { bevel: 0.05 }); add('post', 'brass', 'shoe of the post');
-  // Marks find the corners by their edges; after that the edges of small parts are told to keep more of their paint.
-  const scars = marks(nodes, parts), keep = { red: 0.62, blue: 0.6, yellow: 0.7 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array; for (let i = 0; i < E.length; i++) E[i] *= keep[p.kind]; }
+  // Marks find the corners by their edges; only after that each part is told how bare its edges are.
+  const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['slime in the throat', 'light in the gaps', 'bubble', 'small bubbles', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, bellows, skin, small, drops, slime, lights, marks: scars, mounts: [{ node: 'crown', at: [0, 0.75, 0], r: 1.0, tool: 'nozzle' }, { node: 'cheekR', at: [0, 0.3, 0], r: 0.8 }], core: { node: 'hood', at: [0, 0.99, 1.5], r: 1.2 },
     sockets: [{ fx: 'stars', node: 'crown', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.75, size: 0.32 } }, { fx: 'steam', node: 'crown', live: 'steam', o: { at: [0, 1.5, 0], r: 0.24 } }, { fx: 'steam', node: 'hood', live: 'leak', o: { at: [-1.9, 1.0, 0], dir: [-1, 0.2, 0], r: 0.18 } }] };

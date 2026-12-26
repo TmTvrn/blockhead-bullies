@@ -10,8 +10,7 @@ import { screw, rivet, key, bolt, pin } from '../../../bullies-v2/kit/hardware.j
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass } from '../../kit/stuff.js';
 import { makeRibbon } from './ribbon.js';
-import { marks } from './marks.js';
-import { calm } from './moves.js';
+import { marks, rub } from './marks.js';
 const { PI, sin, cos } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const AXLE = [0, 3.3, 0], HIP = [1.05, 1.3, 0], ANKLE = 0.66, SLEEVE = 0.58, ROD = 0.82, SLOT = [0, 1.62, 2.06], CLAMP = [1.43, 1.62, 2.06];
 export const SOLE = [0.65, -0.78, 0.84, 1.1]; // half width, heel, where the nose begins, tip
@@ -90,7 +89,7 @@ export function makeModel() {
   const hole = new T.RingGeometry(0.001, 1, 40, 14), sp = hole.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i), a = Math.atan2(y, x), q = Math.hypot(x, y), lump = 1 + 0.07 * sin(a * 3 + 1) + 0.05 * sin(a * 5), r = q * 1.36 * lump, up = Math.exp(-(((q - 0.76) / 0.12) ** 2)) * (0.2 + 0.05 * sin(a * 4 + 2) + 0.03 * sin(a * 9)), pool = 0.2 * (1 - Math.min(1, Math.max(0, (q - 0.7) / 0.28)) ** 2 * 1) * (q < 0.98 ? 1 : 0); sp.setXYZ(i, cos(a) * r * 1.12, sin(a) * r * 0.98, q > 0.99 ? 0.004 : 0.012 + pool + up); } hole.rotateX(-PI / 2); hole.computeVertexNormals();
   const cart = [own('cart', new T.Mesh(tub, coat), 'cart'), own('axleA', new T.Mesh(wheel(), coat), 'wheels'), own('axleB', new T.Mesh(wheel(), coat), 'wheels'), own('ground', new T.Mesh(hole, new T.MeshPhysicalMaterial({ color: '#4a2c18', roughness: 0.42, envMapIntensity: 0.8 })), 'mud')]; for (const m of cart) { m.castShadow = m.name !== 'mud'; m.receiveShadow = true; m.visible = false; }
 
-  const made = marks(nodes, parts, { local }); calm(parts, ['blue'], 0.8); calm(parts, ['red'], 0.86); calm(parts, ['yellow'], 0.9);
+  const made = marks(nodes, parts, { local }); rub(parts);
   return { nodes, parts, face, ribbon, cart, marks: made, mounts: [{ node: 'clamp', at: [0, 0, 0.1], r: 0.45 }], core: { node: 'front', at: local('front', [0, 3.7, 2.25]), r: 1.2 },
     sockets: [{ fx: 'stars', node: 'front', live: 'dizzy', o: { at: [0, 2.5, -0.9], r: 1.5, size: 0.36 } }, { fx: 'steam', node: 'front', live: 'sigh', o: { at: [0, -1.0, 1.1], dir: [0, 0.35, 1], r: 0.18 } }] };
 }

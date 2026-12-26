@@ -1,6 +1,14 @@
 // What happened to him: he bites first and looks later. Tusks, chin and cap have paid for it; the face has not.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 const KEPT = new Set(['gasket', 'palate', 'neck', 'mount', 'hip socket', 'mouth floor', 'sockets', 'rod bracket', 'peg plate', 'gland', 'gum', 'knee fork', 'cuff', 'sole', 'ankle ball', 'closed eyes', 'little one', 'little feet and ears', 'pillow', 'valve', 'valve lid', 'hinge cap', 'key boss', 'face plate', 'skid', 'race', 'bore', 'ear bore', 'peg', 'peg head', 'rod eye', 'rod stud', 'leg pins', 'key']);
+// He bites on steel, rim against rim, and ploughs the floor with his keel. How bare each edge is worn, by place on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+const RUB = {
+  jaw: (x, y) => (y > -0.6 ? 1.14 : y < -1.2 ? 1.04 : 0.88), 'jaw floor': 1.0, ear: 1.0, 'roof cap': 1.06, head: (x, y) => (y > 2.3 ? 1.02 : 0.9), 'back door': 0.86,
+  cylinder: 0.86, boot: (x, y, z) => (z > 0.6 ? 1.0 : 0.84), thigh: 0.82, shin: 0.84, 'face plate': 0.88, 'little one': 0.8, 'little feet and ears': 0.8, pillow: 0.8,
+};
+export function rub(parts) {
+  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i)))); }
+}
 export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c));
   const mine = [

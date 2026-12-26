@@ -143,7 +143,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   const update = mesh.updateMatrixWorld; mesh.updateMatrixWorld = function (force) {
     update.call(this, force); if (!on) return; let top = this; while (top.parent) top = top.parent; still.top = top; let n = 0, last = null, here = false; all.makeEmpty();
     bones.forEach((b, i) => { if (b.o !== last) { last = b.o; here = shown(b.o) && !b.s?.soft && b.o.matrixWorld.getMaxScaleOnAxis() > 1e-4; if (b.s && !b.s.soft && (b.o.geometry !== b.s.g0 || b.o.geometry.attributes.position.version !== b.s.version || !whole(b.o.geometry))) { bends(b.s); here = false; } } seen[i] = here && (b.i < 0 || b.i < b.o.count) ? 1 : 0; if (!seen[i] || !ball[i]) return; n++; s1.copy(ball[i]).applyMatrix4(place(b)); all.expandByPoint(v.copy(s1.center).addScalar(s1.radius)); all.expandByPoint(v.copy(s1.center).addScalar(-s1.radius)); });
-    recolor(); for (const s of soft) { if (!s.was && !s.poor) thinOut(s, true); if (s.was) share(s); } this.visible = n > 0; if (n) { all.getBoundingSphere(this.boundingSphere); this.boundingSphere.radius *= 1.1; this.boundingSphere.applyMatrix4(this.bindMatrixInverse); }
+    recolor(); for (const s of soft) { if (!s.was && !s.poor) thinOut(s, true); if (s.was) { share(s); opens(s); } } this.visible = n > 0; if (n) { all.getBoundingSphere(this.boundingSphere); this.boundingSphere.radius *= 1.1; this.boundingSphere.applyMatrix4(this.bindMatrixInverse); }
   };
   skeleton.update = function () { const M = this.boneMatrices; bones.forEach((b, i) => { if (seen[i]) place(b).toArray(M, i * 16); else M.fill(0, i * 16, i * 16 + 16); }); if (this.boneTexture) this.boneTexture.needsUpdate = true; };
   for (const s of src) if (s.own) s.g0 = s.m.geometry;
@@ -157,8 +157,9 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   };
   // ---- soft meshes: the same corners, fewer triangles. Made when they first have a shape
   const shorter = (s) => {
-    const o = s.m, g0 = o.geometry, n = count(g0), many = o.isInstancedMesh ? o.instanceMatrix.count : 1; if (s.low && s.g === g0) return s.low; if (n < 60 && many < 3) { s.poor = true; return null; } if (!shown(o) || flat(o)) return null;
-    const p = g0.attributes.position, key = `${s.id}|${n}|${p.count}`; let l = known.soft.get(key); if (!l) known.soft.set(key, (l = pickOut(o, g0, n, many, p))); const low = new T.BufferGeometry(); for (const a in g0.attributes) low.setAttribute(a, g0.attributes[a]); low.setIndex(l.index); low.boundingSphere = g0.boundingSphere; s.g = g0; s.from = l.from; s.drawn = 0; loose(s); return (s.low = low);
+    const o = s.m, g0 = o.geometry, n = count(g0), many = o.isInstancedMesh ? o.instanceMatrix.count : 1; if (s.low && s.g === g0) return s.low; if (many < 3 && (n < 60 || (n <= 1000 && o.material.isMeshBasicMaterial))) { s.poor = true; return null; } // strokes of light: thin, often shut at first, never in the shadow
+    if (!shown(o) || flat(o)) return null;
+    const p = g0.attributes.position, key = `${s.id}|${n}|${p.count}|${(s.turn ??= 0)}`; let l = known.soft.get(key); if (!l) known.soft.set(key, (l = pickOut(o, g0, n, many, p))); const low = new T.BufferGeometry(); for (const a in g0.attributes) low.setAttribute(a, g0.attributes[a]); low.setIndex(l.index); low.boundingSphere = g0.boundingSphere; s.g = g0; s.from = l.from; s.drawn = 0; s.wide = extent(p); s.version = p.version; loose(s); return (s.low = low);
   };
   const pickOut = (o, g0, n, many, p) => {
     const A = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { A[i * 3] = p.getX(i); A[i * 3 + 1] = p.getY(i); A[i * 3 + 2] = p.getZ(i); } const hue = o.material.vertexColors && g0.attributes.color, u = weldCorners(A, (g0.index || hue) && !o.isInstancedMesh ? sides(g0, !g0.index) : null), B = new Float32Array(u.n * 3); for (let i = 0; i < u.n; i++) for (let j = 0; j < 3; j++) B[i * 3 + j] = A[u.first[i] * 3 + j];
@@ -166,6 +167,9 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
     const r = simplify(B, L, { shade: o.isInstancedMesh ? null : of(g0.attributes.normal), tone: of(hue), goals: [many > 1 ? max(many > 60 ? 8 : many > 30 ? 12 : 40, (live * 2) / many | 0) : o.material.userData?.mid ? max(live, 700) : max(live, min(900, n / 5 | 0))] })[0], T0 = turned(A, g0.attributes.normal, u, r.tri);
     return { index: new T.BufferAttribute(p.count > 65535 ? new Uint32Array(T0) : new Uint16Array(T0), 1), from: r.from };
   };
+  // Something that was flat or shut when its list was made (a drum skin, rings on the floor) and opens up now gets a new list, three times at most.
+  const extent = (p) => { box.makeEmpty(); const k = max(1, p.count / 300 | 0); for (let i = 0; i < p.count; i += k) box.expandByPoint(v.fromBufferAttribute(p, i)); return box.getSize(v).toArray(); };
+  const opens = (s) => { const p = s.g.attributes.position; if (s.turn > 2 || p.version === s.version || s.m.isInstancedMesh) return; s.version = p.version; if (!extent(p).some((x, a) => x > s.wide[a] * 1.6 + 0.08)) return; thinOut(s, false); s.turn++; loose(s); thinOut(s, true); };
   // His acting draws only a part of it (cracks that grow, a wire that winds off): the same share here. The triangles are still in their order.
   const before = (l, k) => { let a = 0, b = l.length; while (a < b) { const m = (a + b) >> 1; if (l[m] < k) a = m + 1; else b = m; } return a; };
   const share = (s) => { const r = s.was.drawRange; if (r.count === s.drawn && r.start === s.start) return; s.drawn = r.count; s.start = r.start; if (whole(s.was)) s.low.setDrawRange(0, Infinity); else { const a = before(s.from, r.start / 3); s.low.setDrawRange(a * 3, (before(s.from, (r.start + r.count) / 3) - a) * 3); } };
