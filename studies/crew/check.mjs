@@ -2,30 +2,36 @@
 //   all = every folder of cast/ with a model.js. saw, bomb and walker work too: they are the measure, their missing contract pieces are only named.
 //   A folder may also be given as a path (its model.js and acting.js are read). VERBOSE=1 prints every find, not only the worst of each kind.
 // Lengths are rig units (1 = .43 m). Every line names the clip of REEL and its second: `MOMENTS=2.6,2.65 ROUGH=1 node sheet.cjs <name> /some/where.jpg` shows seconds of the first clip.
-//   FAIL: contract pieces, over budget, more than .06 under the floor (soft stuff only warns), numbers that are not finite, unknown effects, a required clip that looks like standing still,
-//         a clip that leaves joints out of place for the next pose, springs that explode at steps of 0 to 0.1 s, anything thrown.
+//   FAIL: contract pieces, over budget (the most that is ever drawn at once: hidden joints and empty pools are free), more than .06 under the floor (only slime, drops, stones and the like of his own meshes just warn),
+//         numbers that are not finite, unknown effects, a required clip that looks like standing still, a clip that leaves joints out of place for the next pose,
+//         springs, tubes and pools that explode at steps of 0 to 0.1 s, anything thrown, two minutes without an end.
 //         Something is meant to dig in? CARD.digs = ['ram ring'] lists such parts by name; then it only warns.
-//   warn: .03 to .06 under the floor, soles that slide, parts that jump in one picture, metal scaled by more than 6 %, floating, reach over 3.4 m, height.
-//   Not judged: 'held', 'thrown' and 'edge' (the game carries him there), jumps on the first picture of a blow, slides of a snake and in the first .15 s of a move.
-// To see: who hangs in the air, what cuts through what, whether it is funny. Look at pictures for that.
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+//   warn: .03 to .06 under the floor, soles that slide, parts that jump in one picture, metal scaled by more than 6 %, floating, reach over 3.4 m, not 4 to 9 units tall.
+//         Only CARD.giant = true allows more height, reach and triangles.
+//   Not judged: 'held', 'thrown' and 'edge' (the game carries him there), jumps on the first picture of a clip or a blow, the way back to idle after Disarmed, Surrender, Helps and Knocked out
+//         (in the game there is none), slides of a snake and in the first .15 s of a move.
+// To see: how full a liquid is, who hangs in the air, what cuts through what, whether it is funny. Look at pictures for that.
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const { abs, max, min, hypot, round } = Math, here = fileURLToPath(new URL('.', import.meta.url)), game = join(here, '../../game'), THREE_OLD = ['saw', 'bomb', 'walker'];
-const TRIANGLES = 25000, GIANT = 40000, OLD = { saw: 25000, bomb: 25000, walker: 40000 }, DRAWS = 45, FLOOR = 0.03, DEEP = 0.06, TOUCH = 0.02, SLIDE = 0.18, JUMP = 0.6, SCALED = 0.06, LEFT = 0.6, ROUND = 3.4, FADE = 0.15, FPS = 60;
+const TRIANGLES = 25000, GIANT = 40000, OLD = { saw: 25000, bomb: 25000, walker: 40000 }, DRAWS = 45, FLOOR = 0.03, DEEP = 0.06, TOUCH = 0.02, SLIDE = 0.18, JUMP = 0.6, SCALED = 0.06, LEFT = 0.6, ROUND = 3.4, FADE = 0.15, LOW = 3.9, HIGH = 9.1, FPS = 60;
 const BLOWS = new Set(['strike', 'held', 'thrown', 'ouch', 'stun', 'die', 'buckle']); // a blow may land on its first frame
 const folder = (name) => (/[\\/]/.test(name) ? resolve(name) : THREE_OLD.includes(name) ? join(here, '../bullies-v2', name) : join(here, 'cast', name));
 const f2 = (x) => x.toFixed(2), n0 = (x) => round(x).toLocaleString('en');
 
 const asked = process.argv.slice(2), names = asked.includes('all') ? readdirSync(join(here, 'cast')).filter((n) => !n.startsWith('_') && existsSync(join(here, 'cast', n, 'model.js'))) : asked;
 if (!names.length) { console.log(asked.length ? 'nobody in cast/ yet' : 'node studies/crew/check.mjs <name...|all>'); process.exit(asked.length ? 0 : 1); }
-if (names.length > 1) { // each in a process of his own: one that hangs or dies takes nobody with him
-  let bad = 0; for (const n of names) { const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit', timeout: 120000 }); if (r.error || r.signal) console.log(`${n}: FAIL  still running after two minutes: an endless loop?`); bad += r.status !== 0; }
-  console.log(`\n${names.length - bad} of ${names.length} pass`); process.exit(bad ? 1 : 0);
+const noteTo = process.env.CREW_CHECK_NOTE; // set for the process that does the work: it writes down there which clip it is at
+if (!noteTo) { // each in a process of his own: one that hangs or dies takes nobody with him
+  let bad = 0; const box = mkdtempSync(join(tmpdir(), 'crew-check-')), note = join(box, 'at');
+  for (const n of names) { writeFileSync(note, 'loading'); const { status, error, signal } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit', timeout: 1000 * (process.env.LIMIT ?? 120), killSignal: 'SIGKILL', env: { ...process.env, CREW_CHECK_NOTE: note } }); if (error || signal) console.log(`${basename(n)}: FAIL  ${error?.code === 'ETIMEDOUT' ? `still running after ${process.env.LIMIT ?? 120} seconds: an endless loop?` : `died (${signal ?? error.message})`} Last seen at: ${readFileSync(note, 'utf8')}`); bad += status !== 0; }
+  rmSync(box, { recursive: true, force: true }); if (names.length > 1) console.log(`\n${names.length - bad} of ${names.length} pass`); process.exit(bad ? 1 : 0);
 }
+const at = (where) => writeFileSync(noteTo, where);
 
 // ---- what was found: one line for each kind of problem on each part, the worst, then the other clips that have it
 let now = 'at rest', X = null, canvas; const name = basename(folder(names[0])), dir = folder(names[0]), old = THREE_OLD.includes(names[0]), finds = new Map(), notes = [];
@@ -43,7 +49,7 @@ function report(line = '') {
 }
 // The game lifts or carries him there, so on the bench the floor is not where he thinks. The three old ones also leap, march and die that way.
 const carried = (s) => ['edge', 'held', 'thrown'].includes(s.phase) || (old && (s.phase === 'die' || s.mode === 'leap' || s.extra?.act === 'march'));
-const SOFT = /slime|goo|acid|jet|stream|spray|lava|drop|blob|pour|splat|splash|puddle|pool|wave|drip|sand|grain|rubble|stone|rock|crumb/i;
+const SOFT = /\b(slime|goo|acid|jet|stream|spray|lava|drop|blob|pour|splat|splash|puddle|pool|wave|drip|sand|grain|rubble|stone|rock|crumb)(s|es)?\b/i; // whole words, and only meshes of his own: painted metal is never soft
 const spot = (e) => (e?.stack ?? '').split('\n').slice(1).map((l) => /at (?:new )?([\w.$]+) /.exec(l)?.[1]).filter(Boolean).slice(0, 3).join(' < '), why = (e) => `${e?.message ?? e}${spot(e) ? ` (in ${spot(e)})` : ''}`;
 
 // ---- bundle him with the bench's own rig and reel. Pictures and canvases are stubs: nothing here looks at pixels.
@@ -67,7 +73,8 @@ function raise() {
   const rig = X.rough(name, model.nodes, model.parts), me = Object.assign({}, model, rig); me.live ??= {};
   me.fx = { emit(n, o) { if (!EFFECTS.has(n)) fail('fx ' + n, `${now}: asks for an effect that does not exist: ${n}`); if (!numbers(o).every(Number.isFinite)) fail('fxnan ' + n, `${now}: effect ${n} gets a number that is not finite`); }, attach: () => ({ free() {}, turn: () => 0 }) };
   const solid = new Set(model.parts.filter((p) => !p.mesh && !['ink', 'dark'].includes(p.kind)).map((p, i) => rig.meshes[model.parts.indexOf(p)])), rest = new Map(); rig.root.traverse((o) => rest.set(o, o.scale.clone()));
-  return { me, solid, rest, act: A.makeActing?.(me) };
+  const painted = new Map(model.parts.flatMap((p, i) => (p.mesh ? [] : [[rig.meshes[i], i]]))), act = A.makeActing?.(me), loose = []; rig.root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh && !painted.has(o) && o.geometry?.attributes.position) loose.push(o); });
+  return { me, solid, rest, act, painted, loose };
 }
 const fresh = () => ({ time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: { calm: true } }), camera = new T.PerspectiveCamera(24, 1, 0.05, 100); camera.position.set(3.4, 1.8, 6.1); camera.lookAt(0, 1, 0); camera.updateMatrixWorld();
 
@@ -85,18 +92,25 @@ for (const s of me.sockets ?? []) if (!joint(s.node)) fail('socket ' + s.node, `
 const steps = (l) => l.map(([phase, , o = {}]) => ({ phase, act: o.extra?.act, move: o.move })), has = (test) => clips.some(([n, l]) => test(n, steps(l)));
 if (!REEL) contract('no REEL'); else {
   for (const [n, l] of clips) if (!Array.isArray(l) || !l.length || l.some((s) => typeof s[0] !== 'string' || !(s[1] > 0))) fail('reel ' + n, `REEL: ${n} is not a list of [phase, seconds, {...}]`);
-  for (const [what, test] of [['Walk (a clip with move)', (n, s) => s.some((x) => x.phase === 'idle' && x.move > 0)], ['Fidget', (n) => /fidget/i.test(n)], ['Laugh', (n, s) => /laugh/i.test(n) || s.some((x) => x.phase === 'laugh')], ['Gasp or Panic', (n) => /gasp|panic/i.test(n)], ['Punched', (n, s) => s.some((x) => x.phase === 'ouch')], ['Dizzy', (n, s) => s.some((x) => x.phase === 'stun')],
+  for (const [what, test] of [['Walk (a clip with move)', (n, s) => s.some((x) => x.phase === 'idle' && x.move > 0)], ['Fidget', (n) => /fidget/i.test(n)], ['for a second attack or trick', (n, s) => n !== clips[0][0] && s.some((x) => ['wind', 'strike'].includes(x.phase) || (x.phase === 'act' && !['disarmed', 'surrender', 'helps'].includes(x.act)))], ['Laugh', (n, s) => /laugh/i.test(n) || s.some((x) => x.phase === 'laugh')], ['Gasp or Panic', (n) => /gasp|panic/i.test(n)], ['Punched', (n, s) => s.some((x) => x.phase === 'ouch')], ['Dizzy', (n, s) => s.some((x) => x.phase === 'stun')],
     ['Disarmed', (n, s) => s.some((x) => x.act === 'disarmed')], ['Surrender', (n, s) => s.some((x) => x.act === 'surrender')], ['Helps', (n, s) => s.some((x) => x.act === 'helps')], ['Knocked out', (n, s) => s.some((x) => x.phase === 'die')]]) if (!has(test)) contract(`no clip ${what}`);
   if (!old && clips.length && !clips[0][1].some?.(([p]) => p === 'strike')) warn('first', `REEL: the first clip, ${clips[0][0]}, has no strike. It should be the main attack`);
 }
 
-// ---- budget, counted the way rig.js dress() will draw him: painted parts of a joint in one mesh, bare metal in another
-{
-  const sets = new Set(), painted = new Set(), tris = (g) => (g.index?.count ?? g.attributes.position.count) / 3, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); let t = 0, d = 0, i = 0;
-  for (const p of me.parts) { const m = me.meshes[i++]; if (p.mesh) continue; painted.add(m); const g = p.geometry, P = g.attributes.position; if (!g.index) { fail('index ' + p.name, `part ${p.name} on ${p.node} has no index: dress() cannot unfold it`); t += tris(g); } else { const I = g.index.array; for (let k = 0; k < I.length; k += 3) { if (p.covered && [I[k], I[k + 1], I[k + 2]].every((v) => p.covered(P.getX(v), P.getY(v), P.getZ(v)))) continue; a.fromBufferAttribute(P, I[k]); b.fromBufferAttribute(P, I[k + 1]).sub(a); c.fromBufferAttribute(P, I[k + 2]).sub(a); if (b.cross(c).lengthSq() > 1e-16) t++; } } sets.add(p.node + METALS.has(p.kind)); }
-  let welded = false; (twin ?? him).me.meshes.forEach((m, k) => twin && !me.parts[k]?.mesh && painted.add(m)); (twin ?? him).me.root.traverse((o) => { if (o.isSkinnedMesh) { welded = true; return; } if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || painted.has(o) || !o.geometry) return; t += o.isMesh ? tris(o.geometry) * (o.isInstancedMesh ? o.instanceMatrix.count : 1) : 0; d += Array.isArray(o.material) ? max(1, o.geometry.groups.length) : 1; }); d += welded ? new Set(me.parts.filter((p) => !p.mesh).map((p) => METALS.has(p.kind))).size : sets.size;
-  him.triangles = round(t); him.draws = d;
+// ---- budget: what is drawn at once, counted the way rig.js dress() will draw him: painted parts of a joint in one mesh, bare metal in another
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, corners = (g) => min(g.drawRange.count, g.index?.count ?? g.attributes.position.count), kindOf = me.parts.map((p) => METALS.has(p.kind));
+const cost = me.parts.map((p) => { // triangles of a painted part
+  if (p.mesh) return 0; const g = p.geometry, P = g.attributes.position, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); let t = 0; if (!g.index) { fail('index ' + p.name, `part ${p.name} on ${p.node} has no index: dress() cannot unfold it`); return P.count / 3; }
+  const I = g.index.array; for (let k = 0; k < I.length; k += 3) { if (p.covered && [I[k], I[k + 1], I[k + 2]].every((v) => p.covered(P.getX(v), P.getY(v), P.getZ(v)))) continue; a.fromBufferAttribute(P, I[k]); b.fromBufferAttribute(P, I[k + 1]).sub(a); c.fromBufferAttribute(P, I[k + 2]).sub(a); if (b.cross(c).lengthSq() > 1e-16) t++; } return t;
+});
+function drawn(b) { // painted triangles and draws, those of his other meshes, and whether all paint is one skinned mesh
+  const l = { t: 0, sets: new Set(), T: 0, D: 0, welded: false }; (function walk(o) { if (!o.visible) return; const i = b.painted.get(o);
+    if (i !== undefined) { l.t += cost[i]; l.sets.add(me.parts[i].node + kindOf[i]); } else if (o.isSkinnedMesh) l.welded = true; else if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.geometry) { const n = o.isInstancedMesh ? o.count : 1, m = [o.material].flat().filter((m) => m?.visible !== false).length; if (n && m && corners(o.geometry)) { if (o.isMesh) l.T += (n * corners(o.geometry)) / 3; l.D += Array.isArray(o.material) ? max(1, o.geometry.groups.length) : 1; } }
+    for (const c of o.children) walk(c); })(b.me.root); return l;
 }
+const most = { t: 0, d: 0, tAt: '', dAt: '' }, page = twin && drawn(twin), bare = drawn(him), more = page ? { t: max(0, page.T - bare.T), d: max(0, page.D - bare.D) } : { t: 0, d: 0 }; // `more`: what he only makes in a page
+const paint = page?.welded && { t: cost.reduce((a, c) => a + c, 0), d: new Set(kindOf.filter((_, i) => !me.parts[i].mesh)).size };
+function weigh(b) { const l = drawn(b), t = round((paint ? paint.t : l.t) + l.T + more.t), d = (paint ? paint.d : l.sets.size) + l.D + more.d; if (t > most.t) Object.assign(most, { t, tAt: now }); if (d > most.d) Object.assign(most, { d, dAt: now }); }
 
 // ---- looking at a frame: every visible mesh, its lowest points, what touches the floor
 const boxes = new WeakMap(), Mx = new T.Matrix4(), Mi = new T.Matrix4(), v = new T.Vector3();
@@ -113,49 +127,56 @@ function look(root, f) { // f(mesh, its matrix in rig units, its shape, number o
       const P = o.geometry.attributes.position, s = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], pts: [], bad: false }; for (let k = 0, n = Math.ceil(P.count / 3000); k < P.count; k += n) { o.getVertexPosition(k, v); v.toArray(s.pts, s.pts.length); ['x', 'y', 'z'].forEach((a, i) => { s.lo[i] = min(s.lo[i], v[a]); s.hi[i] = max(s.hi[i], v[a]); }); } s.bad = !s.pts.every(Number.isFinite); f(o, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld), s, 0);
     } else if (o.isMesh && o.geometry?.attributes.position && !hidden(Array.isArray(o.material) ? o.material[0] : o.material) && o.geometry.drawRange.count) { const s = shape(o.geometry), W = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld); if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, Mx); if (Mx.getMaxScaleOnAxis() > 0.01) f(o, Mx.premultiply(W), s, i); } else if (W.getMaxScaleOnAxis() > 0.01) f(o, W, s, 0); } for (const c of o.children) walk(c); })(root);
 }
-const reach = { r: 0, at: '' }; // the farthest he ever gets from his middle
-function frame(root, points) {
-  let low = 0, near = 9, who = '', wide = 0, high = 0, bad = '', under = ''; const touch = new Map();
+const reach = { r: 0, at: '', who: '' }; // the farthest he ever gets from his middle
+function frame({ me: { root }, painted }, points, tall) { // `tall`: measure his height too, without bubbles and drops
+  let low = 0, near = 9, wide = 0, high = 0, bad = '', out = ''; const touch = new Map(), sunk = new Map();
   look(root, (o, W, s, i) => {
     const e = W.elements; if (s.bad || !e.every(Number.isFinite)) { bad ||= o.name || owner(o); return; } if (!s.pts.length) return; // lowest corner of its box first: most meshes are nowhere near the floor
-    const at = (r, far) => { let y = e[12 + r]; for (let k = 0; k < 3; k++) { const c = e[k * 4 + r]; y += far > 0 ? max(c * s.lo[k], c * s.hi[k]) : min(c * s.lo[k], c * s.hi[k]); } return y; }; const top = at(1, 1), p = s.pts; if (top < -1) { under ||= o.name || owner(o); return; } high = max(high, top);
-    if (hypot(max(at(0, 1), -at(0, -1)), max(at(2, 1), -at(2, -1))) > max(wide, reach.r)) for (let k = 0; k < p.length; k += 3) wide = max(wide, hypot(e[0] * p[k] + e[4] * p[k + 1] + e[8] * p[k + 2] + e[12], e[2] * p[k] + e[6] * p[k + 1] + e[10] * p[k + 2] + e[14]));
-    near = min(near, at(1, -1)); if (at(1, -1) > TOUCH) return;
-    for (let k = 0; k < p.length; k += 3) { const y = e[1] * p[k] + e[5] * p[k + 1] + e[9] * p[k + 2] + e[13]; if (y < low) { low = y; who = o.name || owner(o); } if (points && y < TOUCH) { const n = owner(o); if (!touch.has(n)) touch.set(n, new Map()); touch.get(n).set(o.id * 1e8 + i * 1e5 + k / 3, [e[0] * p[k] + e[4] * p[k + 1] + e[8] * p[k + 2] + e[12], e[2] * p[k] + e[6] * p[k + 1] + e[10] * p[k + 2] + e[14]]); } }
-  }); return { low, near, who, wide, high, bad, under, touch };
+    const at = (r, far) => { let y = e[12 + r]; for (let k = 0; k < 3; k++) { const c = e[k * 4 + r]; y += far > 0 ? max(c * s.lo[k], c * s.hi[k]) : min(c * s.lo[k], c * s.hi[k]); } return y; }; const p = s.pts; if (tall && !o.isInstancedMesh && at(1, 1) > high) for (let k = 0; k < p.length; k += 3) high = max(high, e[1] * p[k] + e[5] * p[k + 1] + e[9] * p[k + 2] + e[13]);
+    if (hypot(max(at(0, 1), -at(0, -1)), max(at(2, 1), -at(2, -1))) > max(wide, reach.r)) for (let k = 0; k < p.length; k += 3) { const far = hypot(e[0] * p[k] + e[4] * p[k + 1] + e[8] * p[k + 2] + e[12], e[2] * p[k] + e[6] * p[k + 1] + e[10] * p[k + 2] + e[14]); if (far > wide) { wide = far; out = o.name || owner(o); } }
+    near = min(near, at(1, -1)); if (at(1, -1) > TOUCH) return; let least = 0;
+    for (let k = 0; k < p.length; k += 3) { const y = e[1] * p[k] + e[5] * p[k + 1] + e[9] * p[k + 2] + e[13]; if (y < least) least = y; if (points && y < TOUCH) { const n = owner(o); if (!touch.has(n)) touch.set(n, new Map()); touch.get(n).set(o.id * 1e8 + i * 1e5 + k / 3, [e[0] * p[k] + e[4] * p[k + 1] + e[8] * p[k + 2] + e[12], e[2] * p[k] + e[6] * p[k + 1] + e[10] * p[k + 2] + e[14]]); } }
+    low = min(low, least); if (least < -FLOOR) { const n = o.name || owner(o); if (!(sunk.get(n)?.y < least)) sunk.set(n, { y: least, soft: !painted.has(o) && SOFT.test(n) }); }
+  }); return { low, near, wide, out, high, bad, sunk, touch };
 }
 // The middle of what hangs on each joint: that is what jumps, not the joint.
 const middle = {}; me.root.updateMatrixWorld(true); for (const n in me.joints) { const b = new T.Box3(); let any = false; for (const c of me.joints[n].children) if (c.isMesh && !me.joints[c.name]) { const s = shape(c.geometry); if (s.pts.length) { c.updateMatrix(); b.union(new T.Box3(new T.Vector3(...s.lo), new T.Vector3(...s.hi)).applyMatrix4(c.matrix)); any = true; } } if (any) middle[n] = b.getCenter(new T.Vector3()); }
-const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, places = (b) => { const inv = Mi.copy(b.me.root.matrixWorld).invert(), l = {}; for (const n in middle) { const j = b.me.joints[n]; l[n] = shown(j) && j.matrixWorld.getMaxScaleOnAxis() > 0.01 * SCALE ? v.copy(middle[n]).applyMatrix4(j.matrixWorld).applyMatrix4(inv).toArray() : null; } return l; };
+const places = (b) => { const inv = Mi.copy(b.me.root.matrixWorld).invert(), l = {}; for (const n in middle) { const j = b.me.joints[n]; l[n] = shown(j) && j.matrixWorld.getMaxScaleOnAxis() > 0.01 * SCALE ? v.copy(middle[n]).applyMatrix4(j.matrixWorld).applyMatrix4(inv).toArray() : null; } return l; };
 // Where every joint stands that shows something; null while nothing of it is to be seen.
 const matrices = (b) => { b.me.root.updateMatrixWorld(true); return Object.fromEntries(Object.keys(middle).map((n) => { const j = b.me.joints[n]; return [n, j.matrixWorld.getMaxScaleOnAxis() > 0.01 * SCALE && j.children.some((c) => c.isMesh && shown(c)) ? j.matrixWorld.toArray() : null]; })); }, broken = (b) => { b.me.root.updateMatrixWorld(true); for (const n in b.me.joints) if (!b.me.joints[n].matrixWorld.elements.every(Number.isFinite)) return n; return ''; };
-const deep = (f, s) => { if (f.under && !carried(s) && !SOFT.test(f.under)) warn('parked', `${now}: ${f.under} waits under the floor in full view. Hide it with visible = false or scale 0`); if (f.low < -FLOOR && !carried(s)) (f.low < -DEEP && !SOFT.test(f.who) && !CARD?.digs?.includes(f.who) ? fail : warn)('floor ' + f.who, `${now}: ${f.who} reaches ${f2(-f.low)} under the floor`, -f.low); }; // up to .06 = 2.5 cm a tooth may bite, and a puddle may lie as deep as it likes: only a warning
+const deep = (f, s) => { if (!carried(s)) for (const [n, { y, soft }] of f.sunk) (y < -DEEP && !soft && !CARD?.digs?.includes(n) ? fail : warn)('floor ' + n, `${now}: ${n} reaches ${f2(-y)} under the floor`, -y); }; // up to .06 = 2.5 cm a tooth may bite, and a puddle may lie as deep as it likes: only a warning
+// Tubes, belts, pools of drops: how far their own corners or pieces get from their own middle. NaN if one number is not finite, 0 while out of sight.
+const farthest = new WeakMap(), extent = (a, n = a.array.length) => { const f = farthest.get(a); if (f?.version === a.version && f.n === n) return f.most; let most = 0; const l = a.array; for (let i = 0; i < n; i++) { const x = abs(l[i]); if (!(x <= most)) most = x; if (x !== x) break; } farthest.set(a, { version: a.version, n, most }); return most; };
+const spread = (b) => b.loose.map((o) => (shown(o) ? max(extent(o.geometry.attributes.position), o.isInstancedMesh ? extent(o.instanceMatrix, o.count * 16) : 0) : 0)), widest = [];
+const lost = (me) => Object.keys(me.live).find((k) => [me.live[k]].flat().some((x) => typeof x === 'number' && !Number.isFinite(x)));
 
 // ---- every clip at 60 pictures a second
-const rest = frame(me.root), radius = {}, stretched = {}; let seconds = 0, low = 0;
-if (him.act && !broken(him)) for (const [clip, list] of clips) {
-  let b; try { b = raise(); } catch { break; } const state = fresh(), play = X.player(name, state), loops = /help/i.test(clip) ? 2 : 1, dt = 1 / FPS, track = [], cuts = new Set(), sums = {}, slides = [], soles = {}; let t = 0, began = 0;
+// One picture out of line: from b to c joints go far more than in the picture before and the one after.
+const far = (a, c) => (a && c ? hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) : 0), leap = (a, b, c, d) => { let most = 0, who = '', n = 0; for (const k in middle) { const x = far(b[k], c[k]); if (x < JUMP || x <= 4 * max(far(a?.[k], b[k]), far(c[k], d?.[k]))) continue; n++; if (x > most) { most = x; who = k; } } return { most, who, n }; };
+const radius = {}, stretched = {}; let seconds = 0, low = 0; him.high = frame(him, false, true).high; if (!him.act || !clips.length) weigh(him);
+if (broken(him)) fail('nan rest', `as he is made, ${broken(him)} has numbers that are not finite`); else if (him.act) for (const [clip, list] of clips) {
+  at(clip); let b; try { b = raise(); } catch { break; } const state = fresh(), play = X.player(name, state), loops = /help/i.test(clip) ? 2 : 1, dt = 1 / FPS, track = [], cuts = new Set(), sums = {}, slides = [], soles = {}; let t = 0, began = 0, end = null;
   const run = () => { state.flash = max(0, state.flash - dt * 7); state.time += dt; b.act.pose(state); b.act.tick?.(dt, camera); };
   try {
-    now = `${clip} (standing before it)`; for (let i = 0; i < 60; i++) run(); const stand = frame(b.me.root, true); for (const [k, m] of stand.touch) soles[k] = m.size; if (stand.near > 0.05) warn('floats', `standing still he floats ${f2(stand.near)} over the floor`, stand.near); // springs at rest; what he stands on
+    now = `${clip} (standing before it)`; for (let i = 0; i < 60; i++) run(); const stand = frame(b, true, true); him.high = stand.high; for (const [k, m] of stand.touch) soles[k] = m.size; if (stand.near > 0.05) warn('floats', `standing still he floats ${f2(stand.near)} over the floor`, stand.near); // springs at rest; what he stands on
     for (let l = 0; l < loops; l++) {
-      play.play(clip); began = t; let step = play.step, end = null, i = 0; const longest = list.reduce((s, x) => s + x[1], 0) + 1;
+      play.play(clip); began = t; let step = play.step, i = 0; end = null; const longest = list.reduce((s, x) => s + x[1], 0) + 1;
       if (l === 0 || BLOWS.has(state.phase)) cuts.add(track.length);
       for (; t < longest * (l + 1); i++) {
         now = `${clip} ${f2(t)} s`; state.time += dt; state.flash = max(0, state.flash - dt * 7); if (i) { end = play.tick(dt); if (end) break; } if (play.step !== step) { step = play.step; began = t; if (BLOWS.has(state.phase) || (old && state.mode)) cuts.add(track.length); }
-        b.act.pose(state); b.act.tick?.(dt, camera); const f = frame(b.me.root, true), n = f.bad || broken(b); if (n) { fail('nan ' + n, `${now}: ${n} has numbers that are not finite`); t = 1e9; break; }
-        deep(f, state); if (!carried(state)) low = min(low, f.low); if (f.wide > reach.r && state.phase !== 'die' && !carried(state)) Object.assign(reach, { r: f.wide, at: now });
+        b.act.pose(state); b.act.tick?.(dt, camera); const f = frame(b, true), n = f.bad || broken(b) || lost(b.me); if (n) { fail('nan ' + n, `${now}: ${n} has numbers that are not finite`); t = 1e9; break; } weigh(b); spread(b).forEach((x, i) => (widest[i] = max(widest[i] ?? 0, x)));
+        deep(f, state); if (!carried(state)) low = min(low, f.low); if (f.wide > reach.r && state.phase !== 'die' && !carried(state)) Object.assign(reach, { r: f.wide, at: now, who: f.out });
         track.push({ t, p: places(b), touch: f.touch, phase: state.phase, move: state.move, off: carried(state), age: t - began, step }); for (const [k, m] of Object.entries(b.me.joints)) { v.setFromMatrixPosition(m.matrixWorld); radius[k] = max(radius[k] ?? 0, v.length() / SCALE); }
         // Metal that is stretched. Said for the joint that does it, not for all that hangs on it.
         b.me.root.traverse((o) => { const r = b.rest.get(o); if (!r || o === b.me.root || !shown(o)) return; const k = max(...['x', 'y', 'z'].map((a) => (abs(o.scale[a]) < 0.02 || !r[a] ? 0 : abs(o.scale[a] / r[a] - 1)))); if (k > SCALED && (b.solid.has(o) || o.children.some((c) => b.solid.has(c)))) { const w = o.name || owner(o); if (k > (stretched[w]?.k ?? 0)) stretched[w] = { k, now }; } });
         t += dt;
       }
     }
+    // The two pictures after the clip: does he snap back? What has come off or given up does not come back in the game.
+    if (end === 'done' && track.length > 1 && !track.at(-1).off && !list.some(([, , o]) => ['disarmed', 'surrender', 'helps'].includes(o?.extra?.act))) { const l = [track.at(-2).p, track.at(-1).p]; for (let i = 0; i < 2; i++) { if (i) run(); else { b.act.pose(state); b.act.tick?.(dt, camera); } b.me.root.updateMatrixWorld(true); l.push(places(b)); } const j = leap(...l); if (j.n) warn('end', `${clip}, the first picture after its end: ${j.who} jumps ${f2(j.most)} units${j.n > 1 ? ` and ${j.n - 1} more with it` : ''}, back to standing still`, j.most); }
   } catch (e) { fail('throws ' + clip + why(e), `${now}: throws ${why(e)}`); continue; }
   seconds += track.length * dt;
-  now = `${clip} `; // One picture out of line: far more than the picture before and the one after.
-  const far = (a, c) => (a && c ? hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) : 0);
-  for (let i = 1; i < track.length; i++) { if (cuts.has(i) || track[i].phase === 'die' || track[i].off) continue; let worst = 0, who = '', n = 0; for (const k in middle) { const d = far(track[i].p[k], track[i - 1].p[k]); if (d < JUMP) continue; const a = i > 1 ? far(track[i - 1].p[k], track[i - 2].p[k]) : 0, c = i + 1 < track.length ? far(track[i + 1].p[k], track[i].p[k]) : 0; if (d > 4 * max(a, c)) { n++; if (d > worst) { worst = d; who = k; } } } if (n) warn('jump ' + who, `${clip} ${f2(track[i].t)} s: ${who} jumps ${f2(worst)} units in one picture${n > 1 ? ` and ${n - 1} more with it` : ''}`, worst); }
+  now = `${clip} `;    for (let i = 1; i < track.length; i++) { if (cuts.has(i) || track[i].phase === 'die' || track[i].off) continue; const { n, who, most: worst } = leap(track[i - 2]?.p, track[i - 1].p, track[i].p, track[i + 1]?.p); if (n) warn('jump ' + who, `${clip} ${f2(track[i].t)} s: ${who} jumps ${f2(worst)} units in one picture${n > 1 ? ` and ${n - 1} more with it` : ''}`, worst); }
   // Soles: what he stands on at rest. Of the points that touch the floor in two pictures the stillest one tells whether it slides; a toe that only drags does not count,
   // nor does the short fade from one move into the next.
   // Walking on the spot the floor itself goes back at his speed: the middle one of all soles in that step.
@@ -179,7 +200,7 @@ const apart = (a, c, free = {}) => { let most = 0, who = '', place = 0, where = 
 const pick = (list, r) => list[Math.floor(r() * list.length)], dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 const stateOf = ([phase, , o = {}], p, time, more) => ({ ...fresh(), time, phase, p: p * (o.to ?? 1), move: o.move ?? 0, mode: o.mode ?? '', flash: (o.hit ?? 0) * (1 - p), extra: { calm: !!o.calm, from: 0.6, ...(o.fuse ? { fuse: o.fuse[0] + (o.fuse[1] - o.fuse[0]) * p } : {}), ...o.extra }, ...more });
 if (him.act && clips.length) try {
-  const b = raise(), still = raise(); let time = 50;
+  at('single poses');  const b = raise(), still = raise(); let time = 50;
   for (const [clip, list] of clips) {
     let most = 0; for (const s of list) for (const p of [0.15, 0.3, 0.5, 0.7, 0.9]) { if (!['act', 'die', 'stun', 'laugh', 'ouch', 'strike'].includes(s[0]) || most > 0.1) { most = 9; break; } time += 7.3; now = `${clip} (${s[0]} at p ${p})`; b.act.pose(stateOf(s, p, time)); still.act.pose({ ...fresh(), time, extra: {} }); most = max(most, apart(matrices(b), matrices(still)).d); }
     if (most < 0.02) fail('same ' + clip, `${clip}: looks exactly like standing still. Does acting.js know this phase or extra.act?`);
@@ -197,20 +218,20 @@ if (him.act && clips.length) try {
   });
   // ---- any state at any time, in any order: finite, above the floor, twice the same picture
   const some = Array.from({ length: 160 }, (_, i) => { const [n, s] = steps[i % steps.length], p = i % 11 === 0 ? pick([0, 1], r) : r(); return { n, s, p, state: stateOf(s, p, 5 + ((i * 37) % 160) * 1.7 + r(), { yaw: r() * 6 - 3, reduce: r() < 0.2, enraged: r() < 0.2, locked: r() < 0.2 }) }; }), one = new Map(); c = raise(); c.act.pose(some[0].state);
-  for (const x of [...some].sort(() => r() - 0.5)) { now = `${x.n} (one pose, ${x.s[0]} at p ${f2(x.p)})`; c.act.pose(structuredClone(x.state)); const f = frame(c.me.root), n = f.bad || broken(c); if (n) { fail('nan ' + n, `${now}: ${n} has numbers that are not finite`); continue; } if (!spoiled) deep(f, x.state); one.set(x, matrices(c)); }
+  for (const x of [...some].sort(() => r() - 0.5)) { now = `${x.n} (one pose, ${x.s[0]} at p ${f2(x.p)})`; c.act.pose(structuredClone(x.state)); const f = frame(c), n = f.bad || broken(c); if (n) { fail('nan ' + n, `${now}: ${n} has numbers that are not finite`); continue; } if (!spoiled) deep(f, x.state); one.set(x, matrices(c)); }
   for (const x of [...one.keys()].sort(() => r() - 0.5)) { now = `${x.n} (${x.s[0]} at p ${f2(x.p)}, time ${f2(x.state.time)})`; c.act.pose(structuredClone(x.state)); const w = apart(one.get(x), matrices(c), free); if (spoiled) continue; if (w.place > LEFT) fail('order any', `${now}: pose() depends on what was shown before: ${w.where} is ${f2(w.place)} units elsewhere the second time`, w.place); else if (w.d > 0.05 && !finds.has('order turns')) warn('order any', `${now}: pose() depends a little on what was shown before: ${w.who} is ${f2(w.d)} elsewhere or turned the second time`, w.d); }
 } catch (e) { if (![...finds.keys()].some((k) => k.startsWith('throws'))) fail('pose throws' + why(e), `${now}: pose() throws ${why(e)}`); }
 
 // ---- slow machines and stopped clocks
-if (him.act && ![...finds.keys()].some((k) => /^(nan|throws|pose throws)/.test(k))) for (const [what, beat] of [['steps of 0.1 s', () => 0.1], ['steps of 0', (i) => (i % 2 ? 0 : 1 / FPS)], ['uneven steps', (i, r) => r() * 0.1]]) {
+if (him.act && ![...finds.keys()].some((k) => /^(nan|throws|pose throws)/.test(k))) for (const [what, beat] of [['steps of 0.1 s', () => 0.1], ['steps of 0', (i) => (i % 2 ? 1 / FPS : 0)], ['uneven steps', (i, r) => r() * 0.1]]) {
   try {
     const b = raise(), state = fresh(), play = X.player(name, state), r = dice(11); let i = 0, stop = false;
-    for (const [clip] of clips) { if (stop) break; play.play(clip); for (let t = 0; t < 30 && !stop; ) { const dt = beat(i++, r); now = `${clip} ${f2(t)} s`; state.time += dt; state.flash = max(0, state.flash - dt * 7); if (play.tick(dt)) break; b.act.pose(state); b.act.tick?.(dt, camera); t += dt; const n = broken(b); if (n) { fail('tick ' + what, `${now} in ${what}: ${n} has numbers that are not finite`); stop = true; break; } for (const k in b.me.joints) { v.setFromMatrixPosition(b.me.joints[k].matrixWorld); const d = v.length() / SCALE; if (d > 2 * (radius[k] ?? 0) + 3) { fail('tick ' + what, `${now} in ${what}: ${k} flies off, ${f2(d)} units from his middle (never over ${f2(radius[k] ?? 0)} at 60 a second)`, d); stop = true; break; } } } }
+    for (const [clip] of clips) { if (stop) break; at(`${clip} in ${what}`); play.play(clip); for (let t = 0; t < 30 && !stop; ) { const dt = beat(i++, r); now = `${clip} ${f2(t)} s`; state.time += dt; state.flash = max(0, state.flash - dt * 7); if (play.tick(dt)) break; b.act.pose(state); b.act.tick?.(dt, camera); t += dt; const wide = spread(b), n = broken(b) || lost(b.me) || b.loose[wide.findIndex((x) => !Number.isFinite(x))]?.name; if (n) { fail('tick ' + what, `${now} in ${what}: ${n} has numbers that are not finite`); stop = true; break; } const w = wide.findIndex((x, i) => x > 2 * (widest[i] ?? 0) + 3); if (w >= 0) { fail('tick ' + what, `${now} in ${what}: ${b.loose[w].name || owner(b.loose[w])} flies apart, ${f2(wide[w])} units wide (never over ${f2(widest[w] ?? 0)} at 60 a second)`); stop = true; break; } for (const k in b.me.joints) { v.setFromMatrixPosition(b.me.joints[k].matrixWorld); const d = v.length() / SCALE; if (d > 2 * (radius[k] ?? 0) + 3) { fail('tick ' + what, `${now} in ${what}: ${k} flies off, ${f2(d)} units from his middle (never over ${f2(radius[k] ?? 0)} at 60 a second)`, d); stop = true; break; } } } }
   } catch (e) { fail('tick throws ' + what, `${now} in ${what}: throws ${why(e)}`); }
 }
 
 // ---- the sum
-const giant = CARD?.giant || (him.act && rest.high > 9.3), most = OLD[old ? name : ''] ?? (giant ? GIANT : TRIANGLES);
-if (him.triangles > most) fail('triangles', `${n0(him.triangles)} triangles, ${n0(most)} allowed${giant || old ? '' : ` (${n0(GIANT)} for a giant: CARD.giant = true if the brief says so)`}`); if (him.draws >= DRAWS) fail('draws', `${him.draws} draws, under ${DRAWS} allowed`);
-if (him.act && !old && (rest.high < 3.9 || (rest.high > 9.3 && !giant))) warn('height', `${f2(rest.high)} units tall, 4 to 9 asked`); if (!old && !giant && reach.r * SCALE > ROUND) warn('reach', `${reach.at}: reaches ${f2(reach.r * SCALE)} m from his middle, the round floor has ${ROUND}`);
-report(`${n0(him.triangles)} triangles, ${him.draws} draws, ${f2(rest.high)} units tall${seconds ? `, reach ${f2(reach.r * SCALE)} m, ${clips.length} clips of ${round(seconds)} s` : ''}${him.pace ? `, walks ${f2(him.pace)} m/s` : ''}${seconds ? `, lowest ${f2(low)}` : ''}`);
+const giant = !!CARD?.giant, allowed = OLD[old ? name : ''] ?? (giant ? GIANT : TRIANGLES);
+if (most.t > allowed) fail('triangles', `${n0(most.t)} triangles at once (${most.tAt}), ${n0(allowed)} allowed${giant || old ? '' : ` (${n0(GIANT)} for a giant: CARD.giant = true if the brief says so)`}`); if (most.d >= DRAWS) fail('draws', `${most.d} draws at once (${most.dAt}), under ${DRAWS} allowed`);
+if (!old && (him.high < LOW || (him.high > HIGH && !giant))) warn('height', `${f2(him.high)} units tall, 4 to 9 asked${him.high > HIGH ? ' (CARD.giant = true if the brief says so)' : ''}`); if (!old && !giant && reach.r * SCALE > ROUND) warn('reach', `${reach.at}: ${reach.who} reaches ${f2(reach.r * SCALE)} m from his middle, the round floor has ${ROUND}`);
+report(`${n0(most.t)} triangles, ${most.d} draws, ${f2(him.high)} units tall${seconds ? `, reach ${f2(reach.r * SCALE)} m, ${clips.length} clips of ${round(seconds)} s` : ''}${him.pace ? `, walks ${f2(him.pace)} m/s` : ''}${seconds ? `, lowest ${f2(low)}` : ''}`);

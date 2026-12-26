@@ -23,14 +23,14 @@ export const REEL = {
 };
 // `sx` and `sz` of the pose count in the space of the boom: sz away from him, sx to its left. ROPE: from the wheel at the tip to the hook.
 const ROPE = 1.0, FULL = 3.6, LEVEL = 0.74, CYCLE = 1.05, DUTY = 0.7, PACE = 0.85 / SCALE, STEPS = 6, G0 = 62, LONG = 7.5, SIZE = HANG + EYE + DEEP - 0.06, FLOOR = 0.05, OUT = PIVOT[2] + JIB * cos(LUFF), TIPX = sin(SIDE) * OUT, TIPZ = cos(SIDE) * OUT;
-const PAILOFF = [TIPX + 0.5, 0, TIPZ + 0.3], HOOKOFF = [0.7, 0.29, 3.0];
+const PAILOFF = [TIPX + 1.15, 0, TIPZ + 0.35], HOOKOFF = [0.7, 0.29, 3.0];
 const clicks = (u, n) => { if (u <= 0) return 0; if (u >= 1) return 1; const i = floor(u * n), s = u * n - i, k = min(1, s / 0.45); return (i + k * k * (3 - 2 * k)) / n; };
 // Up and down a stair without ever standing between two steps for long: [height of the stair, 0..1 through the air].
 const stair = (u) => { const i = floor(u), s = (u - i - 0.58) / 0.42; return s <= 0 ? [i, 0] : [i + ease(s), s]; };
 
 export function makeActing(me) {
   const J = me.joints, root = me.root, live = (me.live = { dizzy: 0 });
-  const fresh = () => { const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, turn: 0, slew: SIDE, luff: LUFF, L: ROPE, sx: 0, sz: 0, tip: 0, twist: 0, level: LEVEL, bend: 0, up: 0, fall: 0, loose: 1, squeeze: 0, wrap: 0 }; for (const i of N) o['x' + i] = o['y' + i] = o['z' + i] = o['p' + i] = o['q' + i] = 0; return o; };
+  const fresh = () => { const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, turn: 0, slew: SIDE, luff: LUFF, L: ROPE, sx: 0, sz: 0, tip: 0, twist: 0, level: LEVEL, bend: 0, hide: 0, sink: 0, fall: 0, loose: 1, squeeze: 0, wrap: 0 }; for (const i of N) o['x' + i] = o['y' + i] = o['z' + i] = o['p' + i] = o['q' + i] = 0; return o; };
   // `spot`: where slime lies, `blob` at `at`. `under`: both are counted from the point under the tip of the boom, `at` from the tip itself.
   const calmStuff = () => ({ blob: 0, at: [0, 0, 0], long: 1, splat: 0, spot: [0, 0, 0], under: true, pail: 0, hook: 0, gift: false, stream: 0, boom: -1 });
   let slack = 0, P = fresh(), L = calmStuff(), F = {}, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, prev = { what: '', p: 0 }, speed = null, winks = 0;
@@ -153,12 +153,11 @@ export function makeActing(me) {
     L.under = false; L.spot = [PAILOFF[0] + 0.2, 0, PAILOFF[2] + 1.3]; L.splat = 1.0 * ease((q - 0.4) / 0.35);
     F.mood = q < 0.25 ? 'stun' : q < 1.4 ? 'shock' : q < 2.05 ? 'smug' : q < TIE[0] ? (u > 0.4 ? 'manic' : 'grit') : q < TEAR ? (hop1 + hop2 > 0.3 ? 'stun' : 'shock') : 'shock'; F.look = 0.8 * see + 0.8 * sin(az) * (u > 0 && u < 1); if (q < TEAR) F.up = -0.6 * see - 0.9 * tied; F.brow = 0.8 * max(see, tied, free); F.glow = 0.4 * wide;
   }
-  // He sits down on the floor and pulls his two big boots up before his eyes.
+  // Three legs have one to spare: he crouches on two and holds the third boot across his eyes.
   function surrender(p, t, calm) {
-    const q = p * 4; lost(); const sat = keys(q, [[0, 0.3], [0.26, 1, 'o'], [3.1, 1], [3.95, 0.35]]), shut = keys(q, [[0, 0], [0.12, 0], [0.42, 1, 'o'], [1.5, 1], [1.82, 0.3], [2.0, 0.3], [2.1, 1], [2.5, 1], [2.95, 0.12], [3.2, 0.1]]), held = keys(q, [[0.08, 0], [0.4, 1, 'o'], [3.05, 1], [3.6, 0]]), shake = (1 - ease((q - 0.8) / 1.3)) * calm, open = ease((q - 2.5) / 0.4), low = ease((q - 3.1) / 0.7);
-    P.y = -1.83 * sat; P.z = -0.62 * sat; P.rx = 0.02 - 0.05 * sat; P.x = 0.016 * sin(t * 50) * shake; P.rz = 0.012 * sin(t * 44) * shake + 0.03 * sat; P.luff = LUFF - 0.32 + 0.12 * low; P.slew = SIDE - 0.1 * sat; P.up = ease(q / 0.1) * (1 - ease((q - 3.5) / 0.4));
-    for (const i of [0, 1]) { const s = i ? 1 : -1; foot(i, -s * (0.55 + 0.62 * shut) * held, 1.72 * held, mix(0, 0.75, held), -1.12 * held); } P.x2 = 0; P.z2 = 0; P.ry = open * (1 - low) * 0.12 * sin((q - 2.5) * 5);
-    F.mood = q < 1.45 ? 'blink' : 'shock'; F.look = 0.6 * beat(q, 1.55, 1.8, 2.0, 2.09) + open * (1 - low) * sin((q - 2.5) * 5); F.up = 0.2 * open; F.brow = 1;
+    const q = p * 4; lost(); const small = keys(q, [[0, 0.4], [0.3, 1, 'o'], [3.0, 1], [3.9, 0.35]]), held = keys(q, [[0, 0], [0.34, 1, 'o'], [3.05, 1], [3.75, 0]]), peek = beat(q, 1.5, 1.8, 2.0, 2.1), open = ease((q - 2.5) / 0.45), low = ease((q - 3.1) / 0.7), shake = (1 - ease((q - 0.8) / 1.3)) * calm;
+    P.y = -1.0 * small; P.z = -0.25 * small; P.x = -0.55 * held + 0.016 * sin(t * 50) * shake; P.rx = 0.02 - 0.05 * small; P.rz = 0.04 * held + 0.012 * sin(t * 44) * shake; P.luff = LUFF - 0.3 + 0.12 * low; P.slew = SIDE + 0.25 * small; P.hide = held; P.sink = 0.62 * peek + 0.80 * open; P.ry = 0.10 * peek + open * (1 - low) * 0.14 * sin((q - 2.5) * 5); P.bend = -0.3 * small;
+    F.mood = q < 1.45 ? 'blink' : 'shock'; F.look = 0.6 * peek + open * (1 - low) * sin((q - 2.5) * 5); F.up = 0.1 + 0.2 * open; F.brow = 1;
   }
   // A lift with one attendant. From the front to his side, and the next lot back again.
   function helps(p, t, calm) {
@@ -167,7 +166,7 @@ export function makeActing(me) {
   }
   // A tripod is put away: legs together, straight up, and over it goes.
   function fold(p, t, calm) {
-    const q = p * 2.6, shut = ease((q - 0.10) / 0.30), tip = clamp01((q - 0.52) / 0.62), snap = 0.10 * ring(q - 0.4, 6, 9); P.squeeze = 0.6 * shut; P.y += 0.62 * shut + snap - 0.2 * beat(q, 0, 0.08, 0.1, 0.25); for (const i of N) P['y' + i] = 0.3 * sin(PI * shut); P.L = ROPE - 0.6 * shut; P.luff = LUFF + 0.45 * shut; P.slew = SIDE * (1 - shut); P.fall = 1.42 * tip * tip * (0.35 + 0.65 * tip); P.rz = 0.03 * sin(q * 40) * (1 - shut) * calm; P.fix = 0.6; F.mood = q < 0.5 ? 'shock' : q < 0.8 ? 'dazed' : 'ko'; F.glow = 0.8 * tip; F.brow = 0.6; if (q > 1.14) L.boom = q - 1.14; P.level = 0.5 * (1 - tip); L.under = false; L.spot = [-4.0, 0, 2.6]; L.splat = 0.9 * ease((q - 1.2) / 0.15);
+    const q = p * 2.6, shut = ease((q - 0.10) / 0.30), tip = clamp01((q - 0.52) / 0.62), snap = 0.10 * ring(q - 0.4, 6, 9); P.squeeze = 0.6 * shut; P.y += 0.62 * shut + snap - 0.2 * beat(q, 0, 0.08, 0.1, 0.25); for (const i of N) P['y' + i] = 0.3 * sin(PI * shut); P.L = ROPE - 0.6 * shut; P.luff = LUFF + 0.45 * shut; P.slew = SIDE * (1 - shut); P.fall = 1.38 * tip * tip * (0.35 + 0.65 * tip); P.rz = 0.03 * sin(q * 40) * (1 - shut) * calm; P.fix = 0.6; F.mood = q < 0.5 ? 'shock' : q < 0.8 ? 'dazed' : 'ko'; F.glow = 0.8 * tip; F.brow = 0.6; if (q > 1.14) L.boom = q - 1.14; P.level = 0.5 * (1 - tip); L.under = false; L.spot = [-4.0, 0, 2.6]; L.splat = 0.9 * ease((q - 1.2) / 0.15);
   }
 
   // ---- numbers into joints
@@ -180,13 +179,14 @@ export function makeActing(me) {
       const A = ankles[i], Q = turned[i], pitch = P['p' + i], k = 1 - P.squeeze, a = P['q' + i]; Q.setFromAxisAngle(X, pitch); q.setFromAxisAngle(UP, a); Q.premultiply(q);
       // On the front edge of the ring with the heel up, on the back edge with the toe up.
       const s = pitch >= 0 ? 0.7 : -0.66; A.set(0, ANKLE, -s).applyQuaternion(Q); A.x += (FEET[i][0] * k + P['x' + i]) * cos(a) + (FEET[i][1] * k + P['z' + i] + s) * sin(a); A.z += -(FEET[i][0] * k + P['x' + i]) * sin(a) + (FEET[i][1] * k + P['z' + i] + s) * cos(a); A.y += P['y' + i];
+      if (i === 1 && P.hide) { Q.slerp(ACROSS, P.hide); v.set(0.12, 0.08 - P.sink, 2.42).applyQuaternion(body.quaternion).add(body.position); const up = 0.5 * sin(PI * P.hide); A.lerp(v, P.hide); A.z += up; A.y += 0.4 * up; }
     }
-    if (fall) { q.setFromAxisAngle(Z, fall); body.position.applyQuaternion(q); body.quaternion.premultiply(q); for (const i of N) { ankles[i].applyQuaternion(q); turned[i].premultiply(q); } const up = 1.3 * sin(fall); body.position.y += up; for (const i of N) ankles[i].y += up; }
+    if (fall) { q.setFromAxisAngle(Z, fall); body.position.applyQuaternion(q); body.quaternion.premultiply(q); for (const i of N) { ankles[i].applyQuaternion(q); turned[i].premultiply(q); } const up = 1.36 * sin(fall); body.position.y += up; for (const i of N) ankles[i].y += up; }
     // The longest leg decides how high he can stand.
     for (let n = 0; n < 7; n++) { let over = 0; for (const i of N) { hips[i].set(...HIPS[i]).applyQuaternion(body.quaternion).add(body.position); over = max(over, hips[i].distanceTo(ankles[i]) - (THIGH + SHIN - 0.02)); } if (over <= 0) break; if (fall) { v.set(0, 1, 0).applyQuaternion(body.quaternion); body.position.addScaledVector(v, -over * 1.1); } else body.position.y -= over * 1.1; }
     slack = 0; for (const i of N) { hips[i].set(...HIPS[i]).applyQuaternion(body.quaternion).add(body.position); const s = i === 1 ? 1 : i === 0 ? -1 : 0;
-      // Knees point away from him; `bend` turns them to each other, `up`: he sits and holds his boots before his face.
-      pole.set(s * 0.5, 0.1, s ? 1 : -1); if (s && P.bend) pole.x -= s * P.bend; if (P.up) pole.lerp(v.set(s, 1.4, s ? 0.3 : -0.3), P.up); pole.applyQuaternion(q.setFromAxisAngle(UP, mix(turn, P['q' + i], 0.5))); if (fall) pole.applyQuaternion(q.setFromAxisAngle(Z, fall)); slack = max(slack, leg(J['thigh' + i], J['shin' + i], J['foot' + i], body, hips[i], ankles[i], pole, turned[i], THIGH, SHIN)); knees[i].set(0, -THIGH, 0).applyMatrix4(world(J['thigh' + i], root)); }
+      // Knees point away from him; `bend` turns them to each other, `hide`: his left boot comes up before his eyes, sole up, `sink` lower.
+      pole.set(s * 0.5, 0.1, s ? 1 : -1); if (s && P.bend) pole.x -= s * P.bend; if (i === 1 && P.hide) pole.lerp(v.set(1.6, 0.2, 0.6), P.hide); pole.applyQuaternion(q.setFromAxisAngle(UP, mix(turn, P['q' + i], 0.5))); if (fall) pole.applyQuaternion(q.setFromAxisAngle(Z, fall)); slack = max(slack, leg(J['thigh' + i], J['shin' + i], J['foot' + i], body, hips[i], ankles[i], pole, turned[i], THIGH, SHIN)); knees[i].set(0, -THIGH, 0).applyMatrix4(world(J['thigh' + i], root)); }
     // The crane.
     const luff = P.luff + G.jib.x * c; J.slew.rotation.y = P.slew - turn - P.ry * (P.fix ? 1 : 0); J.jib.rotation.x = -luff; a0.set(...LUG).applyAxisAngle(X, -luff).add(v.set(...PIVOT)); b0.set(...RAM); v.subVectors(a0, b0); const push = atan2(-v.y, v.z); J.ram.rotation.x = push; J.rod.rotation.x = push + PI + luff;
     const tipY = PIVOT[1] + JIB * sin(luff), tipZ = PIVOT[2] + JIB * cos(luff), phi = atan2(tipY - PIVOT[1], tipZ - DRUM[2]), up = phi + PI / 2, W = WHEEL + WIRE - 0.02;
@@ -229,7 +229,7 @@ export function makeActing(me) {
   // ---- the ribbon of slime behind the swing: where the rim was, fallen since
   const past = []; let lastTrail = -9;
   function trail() { const on = L.stream > 0.02 && past.length > 4; me.ribbon.mesh.visible = on; if (!on) return; me.ribbon.set((u, o) => { const i = u * (past.length - 1), j = floor(i), a = past[j], b = past[min(j + 1, past.length - 1)]; o.lerpVectors(a.p, b.p, i - j); const age = mix(a.age, b.age, i - j); o.addScaledVector(a.v, age * 0.08); o.y = max(0.06, o.y - 9 * age * age); }, (u) => max(0.02, L.stream * (0.35 + 1.1 * sin(PI * min(1, u * 1.15 + 0.12))) * (0.8 + 0.35 * sin(u * 26 + P.t * 9)))); }
-  const PIECES = [['body', { v: [-0.3, 7, -0.4], lie: [0.05, 0.4, 0], r: 1.72, spin: 1 }], ['slew', { v: [-2.0, 9, -2.2], lie: [0.5, 0.8, 0.1], r: 0.95, spin: 1 }], ['jib', { v: [0.6, 11, 0.8], lie: [0.03, 1.2, 0], r: 0.6, spin: 0 }],
+  const PIECES = [['body', { v: [-0.3, 7, -0.4], lie: [0.0, 0.4, 0], r: 1.72, spin: 1 }], ['slew', { v: [-2.0, 9, -2.2], lie: [0.5, 0.8, 0.1], r: 0.95, spin: 1 }], ['jib', { v: [0.6, 11, 0.8], lie: [0, 1.2, PI / 2], r: 0.5, spin: 0 }],
     ...[[1.2, 6, 2.0], [0.8, 8, -2.0], [1.8, 7, 0.4]].flatMap((v, i) => [['thigh' + i, { v, lie: [PI / 2, 0, 0.7 + i * 1.3], r: 0.5, spin: 0 }], ['shin' + i, { v: [v[0] + 0.6, 7, v[2] * 1.25], lie: [PI / 2, 0, i * 2.2 - 0.9], r: 0.5, spin: 0 }], ['foot' + i, { v: [v[0] + 0.3, 6 + i, v[2] * 0.6 + 0.5], lie: [[0, 0.5, 0], [PI, 0, 0], [0, 2, 0]][i], r: i === 1 ? 0.06 : ANKLE, spin: 1 }]]), ['pail', { v: [-0.4, 5, 0.3], lie: [OVER, 0, 0], r: 0.4, spin: 0 }], ['hook', { v: [0.8, 6, 1.0], lie: [0, 0.6, PI / 2], r: 0.3, spin: 1 }]];
 
   const CYCLIC = new Set(['slew', 'turn', 'q0', 'q1', 'q2', 'twist']);
@@ -280,5 +280,6 @@ export function makeActing(me) {
   const mouth = (me.mouth = (target = new T.Vector3()) => { J.tub.updateWorldMatrix(true, false); return target.set(0, 0, 0).applyMatrix4(J.tub.matrixWorld); });
   return { pose, tick, mouth, springs: G, reel: REEL, get slack() { return slack; } };
 }
+const ACROSS = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, 0, -1), new T.Vector3(0, -1, 0), new T.Vector3(-1, 0, 0)));
 const UP = new T.Vector3(0, 1, 0), DOWN = new T.Vector3(0, -1, 0), X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1);
 void SLEW; void exp;

@@ -57,7 +57,7 @@ export function makeModel() {
 
   // ---- the brow: five plates and the block that carries his face
   const W = both(UP), UA = [6, 26, 46, 66, 86, 105]; barrel(b, W, UA, 2, 0.15);
-  b.block([[-1.44, 0.55, 2.32], [1.44, 0.55, 2.32], [-1.44, 3.36, 2.04], [1.44, 3.36, 2.04], [-1.22, 3.2, 0.72], [1.22, 3.2, 0.72], [-1.34, 0.55, 1.6], [1.34, 0.55, 1.6], [-1.24, 1.9, 0.42], [1.24, 1.9, 0.42]], { bevel: 0.07, band: 0.11 }); add('jawU', 'red', 'brow');
+  b.block([[-1.44, 0.55, 2.32], [1.44, 0.55, 2.32], [-1.44, 3.36, 2.04], [1.44, 3.36, 2.04], [-1.28, 3.2, 0.72], [1.28, 3.2, 0.72], [-1.354, 0.55, 1.6], [1.354, 0.55, 1.6], [-1.228, 1.9, 0.42], [1.228, 1.9, 0.42]], { bevel: 0.07, band: 0.11 }); add('jawU', 'red', 'brow');
   for (const [o, m, n] of sides) { const s = n === 'L' ? 1 : -1; barrel(b, W, UA, m, 0.14); barrel(b, W, UA, o, 0.12, s > 0 ? { right: FREE } : { left: FREE }); add('cheek' + n, 'red', 'cheek');
     // The arm from the lip to the axle, with an eye round it.
     b.box(s * 2.45, 0.02, 0.62, 0.16, 0.36, 0.9, { bevel: 0.04 }); const M = s > 0 ? ROLL([2.36, 0, 0]) : ROLL([2.36, 0, 0]).premultiply(new T.Matrix4().makeRotationY(PI)); b.turned([[0.2, 0.0], [0.44, 0.0, 1], [0.46, 0.04, 1], [0.46, 0.15, 1], [0.41, 0.2, 1], [0.26, 0.2], [0.24, 0.27, 1], [0.15, 0.33], [0, 0.35]], 20, { at: M }); add('cheek' + n, 'brass', 'jaw arm', { axis: [[0, 0, 0], [1, 0, 0]] });
