@@ -10,7 +10,7 @@ import { Mass } from '../decor/hall-kit.js';
 import { RECT, sheet } from './print.js';
 export default function (ctx) {
   const { T, shape: K } = ctx, by = {}, { sin, cos, PI } = Math, TEAL = '#0d8fa3', PINK = '#f0357e', YEL = '#ffc021', CREAM = '#efe2c6', WOOD = '#a97a48', STEEL = '#a7a6b4', INK = '#1d1620', RED = '#c22018', VIOLET = '#5d2a78';
-  let map = null; const mat = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.2 }); mat.name = 'props';
+  let map = null; const mat = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.18, clearcoatRoughness: 0.45 }); mat.name = 'props';
   mat.onBeforeCompile = (s) => { s.vertexShader = 'attribute float glow;varying float vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow=glow;'); s.fragmentShader = 'varying float vGlow;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vGlow;'); };
   // kind of a Mass: 0 plain color, otherwise 1 + number of the label
   const names = Object.keys(RECT), kindOf = (n) => 1 + names.indexOf(n);
