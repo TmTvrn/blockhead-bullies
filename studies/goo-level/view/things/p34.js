@@ -22,6 +22,8 @@ export function many(ctx, id, parts, n, { shadow = true, ball } = {}) { // ball:
 }
 // One pool of a kind for a whole part, handed out one by one while the page is built: const i = share(ctx, 'p3', 'drum', make, 12).take()
 const pools = new WeakMap();
+// Drips of part 3 are collected and hang there as one lot per place (flushed by view/decor/p3.js); everybody else's go straight out.
+const wetList = new WeakMap(); export const dripAt = (ctx, id, list) => { if (id !== 'p3') return ctx.slime?.drips?.(id, list); let l = wetList.get(ctx.L); if (!l) wetList.set(ctx.L, (l = [])); l.push(...list); }, flushDrips = (ctx) => { const l = wetList.get(ctx.L); if (l?.length) ctx.slime?.drips?.('p3', l.splice(0)); };
 export const share = (ctx, id, name, make, n, o) => { let all = pools.get(ctx); if (!all) pools.set(ctx, (all = {})); const k = id + name; if (!all[k]) { const m = many(ctx, id, make(ctx.shape), n, o); let next = 0; all[k] = { m, take: (c = 1) => { const i = next; next += c; if (next > n) throw new Error(`${k}: more than ${n}`); return i; } }; } return all[k]; };
 // A finished goo-room part: what never moves is joined, the rest comes back as groups by name.
 const split = (ctx, id, name, at, yaw = 0, size = 1) => { const made = ROOM[name].make(ctx.shape, {}), m = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(0, yaw, 0)), new T.Vector3(size, size, size)); ctx.still(id, made.parts, m); const nodes = {}; for (const v of made.moving ?? []) { const g = ctx.moving(id, v.parts); g.matrixAutoUpdate = true; const rest = m.clone().multiply(v.parent ? new T.Matrix4() : ctx.shape.at(...v.at, ...(v.turn ?? [0, 0, 0]))); rest.decompose(g.position, g.quaternion, g.scale); g.userData.rest = g.quaternion.clone(); nodes[v.name] = g; } return nodes; };
@@ -36,8 +38,8 @@ const drumParts = (K) => {
   for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; b.box(0, R - 0.035, 0, 0.17, 0.09, LEN - 0.5, { bevel: 0.03, at: K.at(0, 0, 0, 0, 0, a) }); } out.push(b.take('black', 'bars'));
   for (const s of [-1, 1]) {
     b.turned([[0, h - 0.02], [R + 0.03, h - 0.02, 0.8], [R + 0.06, h + 0.02, 1], [R + 0.06, h + 0.09, 1], [R + 0.02, h + 0.13, 0.7], [0.62, h + 0.13], [0.58, h + 0.08, 0.4], [0.4, h + 0.08, 0.3], [0.36, h + 0.15, 1], [0.32, h + 0.18, 0.8], [0, h + 0.18]], 22, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) });
-  } out.push(b.take('violet', 'caps'));
-  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.turned([[0, 0], [0.07, 0], [0.07, 0.04, 1], [0.05, 0.07, 0.6], [0, 0.07]], 6, { at: K.at(sin(a) * 0.49, cos(a) * 0.49, s * (h + 0.08), (s * PI) / 2, 0, 0) }); } out.push(b.take('steel', 'bolts'));
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; b.turned([[0, 0], [0.07, 0], [0.07, 0.04, 1], [0.05, 0.07, 0.6], [0, 0.07]], 6, { at: K.at(sin(a) * 0.49, cos(a) * 0.49, s * (h + 0.08), (s * PI) / 2, 0, 0) }); } out.push(b.take('violet', 'caps'));
   return out;
 };
 // A sponge roller to climb: soft, orange, dented all over. Steel ones bite, sponge ones do not.
@@ -45,8 +47,8 @@ const spongeRoll = (K) => { const h = LEN / 2, b = new K.Board(), out = [K.skin(
   for (const s of [-1, 1]) b.turned([[0, h - 0.08], [R - 0.06, h - 0.08, 0.8], [R - 0.02, h - 0.03, 1], [R - 0.02, h + 0.06, 1], [R - 0.08, h + 0.1, 0.7], [0.4, h + 0.1], [0.36, h + 0.16, 1], [0, h + 0.18]], 36, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) }); out.push(b.take('violet')); return out; };
 export const gearParts = (n, r, wide, kind = 'steel') => (K) => {
   const b = new K.Board(), t = (TAU * r) / n / 2, holes = [0, 1, 2, 3, 4].map((i) => { const a = ((i + 0.5) / 5) * TAU; return K.circle(r * 0.2, r > 0.7 ? 12 : 7, cos(a) * r * 0.54, sin(a) * r * 0.54); });
-  b.plate(K.cog(n, r - t * 0.75, r + t * 0.6, 0.56, 0.3), -wide / 2, wide / 2, { bevel: 0.022 }, holes); const out = [b.take(kind, 'gear')];
-  for (const s of [-1, 1]) b.turned([[0, wide / 2], [r * 0.3, wide / 2, 0.4], [r * 0.3, wide / 2 + 0.05, 1], [r * 0.2, wide / 2 + 0.09, 0.8], [0, wide / 2 + 0.09]], 20, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) }); out.push(b.take(kind === 'violet' ? 'steel' : 'violet', 'hub')); return out;
+  b.plate(K.cog(n, r - t * 0.75, r + t * 0.6, 0.56, 0.3), -wide / 2, wide / 2, { bevel: 0.022 }, holes);
+  for (const s of [-1, 1]) b.turned([[0, wide / 2], [r * 0.3, wide / 2, 0.4], [r * 0.3, wide / 2 + 0.05, 1], [r * 0.2, wide / 2 + 0.09, 0.8], [0, wide / 2 + 0.09]], 20, { at: K.at(0, 0, 0, (s * PI) / 2, 0, 0) }); return [b.take(kind, 'gear')];
 };
 const lampParts = (K) => { const b = new K.Board(); b.turned([[0.13, 0], [0.125, 0.1, 0.5], [0.09, 0.18, 0.7], [0.04, 0.215], [0, 0.22]], 20, {}); return [b.take('amber')]; };
 const lampFoot = (K) => { const b = new K.Board(); b.turned([[0, -0.1], [0.17, -0.1, 0.6], [0.19, -0.07, 1], [0.19, 0, 1], [0.14, 0.03, 0.7], [0, 0.03]], 20, {}); return [b.take('black')]; };
@@ -75,7 +77,7 @@ export const belt = (ctx, t) => {
   for (const x of [a0, a1]) b.turned([[0, -w / 2 - 0.04], [r - 0.36, -w / 2 - 0.04, 1], [r - 0.32, -w / 2, 1], [r - 0.32, w / 2, 1], [r - 0.36, w / 2 + 0.04, 1], [0, w / 2 + 0.04]], 32, { at: K.at(x, cy, z, PI / 2, 0, 0) }); ctx.still(id, [b.take('black')]);
   const G = gear(ctx, id), g = [G.take(), G.take()];
   // Where it is wrung, goo runs out at both sides and down the beam.
-  const wet = []; for (const x of t.rollers) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) wet.push([x - dir * (0.25 + i * 0.32), y - 0.34 - 0.05 * i, z + s * (w / 2 + 0.3), 0.75 - 0.18 * i, 0.09]); if (wet.length) ctx.slime?.drips?.(id, wet);
+  const wet = []; for (const x of t.rollers) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) wet.push([x - dir * (0.25 + i * 0.32), y - 0.34 - 0.05 * i, z + s * (w / 2 + 0.3), 0.75 - 0.18 * i, 0.09]); if (wet.length) dripAt(ctx, id, wet);
   const bumps = t.bumps.length ? many(ctx, id, cushion(K), t.bumps.length, { ball }) : null, box = t.cargo ? many(ctx, id, blockParts(K), 5, { ball }) : null;
   // How flat the sponge is at x: pressed quickly, comes up again slowly.
   const mills = t.rollers.map((q) => ({ x: q, gate: ctx.L.things.find((o) => o.view === 'gatewringer' && abs(o.at.x - q) < 0.1 && abs(o.at.z - z) < 1) }));
@@ -110,7 +112,7 @@ export function trim(ctx, s, { sides = 'nsew', plate = 2.3, drip = true, port = 
     ctx.still(id, [b.take('violet')]); for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * (L - 0.2); b.turned([[0, 0], [0.1, 0], [0.1, 0.05, 1], [0.05, 0.09, 0.7], [0, 0.09]], 10, { at: at(u, 0.62, 0.15, PI / 2) }); }
     if (port && D > 3) for (let i = 0; i < n; i += 2) { const u = ((i + 0.5) / n - 0.5) * (L - 0.2); b.turned([[0.36, 0], [0.5, 0, 0.7], [0.52, 0.1, 1], [0.44, 0.17, 1], [0.36, 0.12, 0.8], [0.36, 0]], 24, { at: at(u, 1.85, 0.02, PI / 2) }); lit.push(at(u, 1.85, 0.04, PI / 2)); }
     ctx.still(id, [b.take('steel')]); if (drip) for (let u = 0.5 - L / 2, q = 0; u < L / 2 - 0.2; u += 0.55 + 1.3 * K.noise(u * 3.1 + x, q * 5.3, z), q++) wet.push([x + dx * (o + 0.13) + dz * u, y - 0.76, z + dz * (o + 0.13) - dx * u, 0.2 + 0.5 * K.noise(q * 4.7, u, x), 0.05 + 0.05 * K.noise(u, q * 3.9, z)]);
-  } if (wet.length) ctx.slime?.drips?.(id, wet);
+  } if (wet.length) dripAt(ctx, id, wet);
   if (lit.length) { for (const m of lit) b.turned([[0, 0.03], [0.4, 0.02], [0.4, 0]].reverse(), 20, { at: m }); ctx.still(id, [b.take('amber')]); } else ctx.still(id, [b.take('steel')].filter((p) => p.geometry.attributes.position.count));
 }
 
