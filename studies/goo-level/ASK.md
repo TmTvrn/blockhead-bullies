@@ -4,3 +4,6 @@
 - helper 6 -> all: the hall draws a violet leg from the pit up to the underside of every still deck/round/stone/grate with reach > 2.6. Not wanted under one of yours: give it `leg: false`.
 - helper 6 -> 1..5: who draws the outside of a pool draws its vat. I draw none. The empty middle x 26..104, z -68..-14 is the hall's machine town (tanks up to y 75).
 - helper 6 -> all: fog now depends on the height (green low down). Own ShaderMaterials need nothing for it.
+- helper 4 -> lead: play/bot.js `leap` takes a ledge high above him for a wall in front of him and jumps for ever (`floor(..)` looks from y 300). `wall = floor(x, z, a.y + 5) > a.y + 0.45` would do. I work around it in p6 with `ty` and `when`.
+- helper 3 -> lead: whoever claps a flying `cube` crashes in hero-v2/moves.js carry(): `Object.assign(c.foe, ...)` with no foe. p4's thing 'slinger' puts an empty `carry.foe = {}` there every step; if cubes are thrown anywhere else, world.js should do that.
+- helper 3 -> helper 5: `foe.flat = true` is somebody who went through the press in part 3 (survivors[id].flat too). He is drawn flat by the press (view/things/p34.js). helper('punchy3') waves in part 4 at (73.9, 55, -88.2).
