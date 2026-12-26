@@ -14,8 +14,9 @@ const MOODS = {
   p5: { ...COOL, key: ['#f1ffe4', 2.4], rim: ['#beff5c', 2.0], fog: ['#436a55', 0.0085], sky: '#67879a', haze: '#4d7a74', deep: '#5b920f', warm: 0.9, env: 0.74 },
   p6: { ...COOL, key: ['#ffebdf', 2.7], rim: ['#ffae78', 2.3], fog: ['#6a4c86', 0.0072], sky: '#8a6cae', haze: '#76559a', warm: 1.35 },
   top: { ...COOL, key: ['#ffcf9c', 2.9], rim: ['#ff8a58', 2.7], fog: ['#a56a62', 0.0058], sky: '#b98480', haze: '#b8755f', thin: 0.0050, warm: 1.8, env: 0.78, out: 1.08 },
-  drain: { ...COOL, key: ['#ffd9a8', 0.9], rim: ['#ff9340', 1.3], env: 0.34, fog: ['#33264a', 0.013], sky: '#5a4470', haze: '#3c2c58', warm: 1.2, out: 1.12 },
-  pump: { ...COOL, key: ['#e2ffd0', 1.1], rim: ['#c4ff3a', 1.5], env: 0.38, fog: ['#2f4038', 0.012], sky: '#4c6a62', haze: '#35524c', warm: 1, out: 1.1 },
+  drain: { ...COOL, key: ['#ffd9a8', 1.3], rim: ['#ff9340', 1.8], env: 0.42, fog: ['#33264a', 0.013], sky: '#5a4470', haze: '#3c2c58', warm: 1.2, out: 1.12 },
+  pit: { ...COOL, key: ['#ffd9a8', 1.3], rim: ['#ff9340', 1.8], env: 0.42, fog: ['#33264a', 0.013], sky: '#5a4470', haze: '#3c2c58', warm: 1.2, out: 1.12 },
+  pump: { ...COOL, key: ['#e2ffd0', 1.5], rim: ['#c4ff3a', 2.0], env: 0.46, fog: ['#2f4038', 0.012], sky: '#4c6a62', haze: '#35524c', warm: 1, out: 1.1 },
   dawn: { key: ['#fff2dc', 3.3], rim: ['#ffd2a0', 1.5], env: 0.9, fog: ['#b9a3c4', 0.0052], deep: '#8a83a8', sky: '#c3b2dc', haze: '#c0a8cf', thin: 0.0040, warm: 0.55, out: 1.10 },
 };
 // What the lacquer mirrors: a dim lilac hall with a soft box above, long cool windows to the sides, a row of amber lamps low down and the green pit underneath.

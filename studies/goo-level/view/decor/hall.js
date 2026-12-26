@@ -103,13 +103,15 @@ export default function (ctx) {
   const glow = new T.Mesh(quad, glowMaterial(mat.uniforms)); glow.frustumCulled = false; glow.renderOrder = 3; group.add(glow);
   const sm = shaftMaterial(mat.uniforms), shafts = cones.map((c) => { const o = new T.Mesh(c, sm); o.renderOrder = 4; group.add(o); return o; });
   furnish(ctx);
+  // The big tank shines through the haze from the very first step; close by the shine is gone.
+  const shine = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=position.xy;vec4 v=modelViewMatrix*vec4(0.,0.,0.,1.);v.xy+=position.xy*vec2(26.,44.);gl_Position=projectionMatrix*v;}', fragmentShader: 'varying vec2 q;uniform float k;void main(){float d=max(0.,1.-length(q));gl_FragColor=vec4(vec3(.50,.86,.10)*d*d*k,1.);}' })); shine.position.set(0, 62, -114); shine.renderOrder = 5; shine.frustumCulled = false; group.add(shine);
   // ---- the crane: carries a bale of sponge from here to there under the roof, for ever
   const crane = new T.Group(), cm = new Mass(); cm.ink(BRASS).box(0, 0, 0, 150, 1.6, 2.4, 0.3); cm.ink(VIOLET).box(0, -1.4, 0, 9, 2.2, 5, 0.4); crane.add(new T.Mesh(cm.take(), mat)); const load = new T.Group(), lm = new Mass(); lm.ink(INK).box(-2.6, 11, 0, 0.16, 22, 0.16).box(2.6, 11, 0, 0.16, 22, 0.16); lm.ink(BRASS).box(0, 0.4, 0, 6.4, 0.8, 1.4, 0.2); lm.ink('#b8551a', 0, 0.12).box(0, -3, 0, 6, 5.4, 4.6, 1.1); lm.ink(VIOLET).box(-1.6, -3, 0, 0.5, 5.7, 4.9, 0.1).box(1.6, -3, 0, 0.5, 5.7, 4.9, 0.1); load.add(new T.Mesh(lm.take(), mat)); load.position.y = -24; crane.add(load); crane.position.set(MX, 100, -40); group.add(crane);
   const o = new T.Object3D(), calm = ctx.calm ? 0.25 : 1;
   ctx.hall = { uniforms: mat.uniforms, lamps, shafts, count: () => Object.values(parts).reduce((n, m) => n + m.I.length / 3, 0) };
   let first = true;
   return { tick(dt, t) {
-    mat.uniforms.uTime.value = t; if (first) { first = false; }
+    mat.uniforms.uTime.value = t; { const e = ctx.camera.position, d = hypot(e.x - shine.position.x, e.z - shine.position.z), k = max(0, min(1, (d - 40) / 60)) * (L.flags.drained ? 0 : 1); shine.visible = k > 0.01; shine.material.uniforms.k.value = 0.5 * k * (0.92 + 0.08 * sin(t * 0.7)); } if (first) { first = false; }
     for (let i = 0; i < wheels.length; i++) { const w = wheels[i]; o.position.set(w.x, w.y, w.z); o.rotation.set(0, w.yaw, 0); o.rotateZ(t * w.v * calm); o.scale.setScalar(w.k); o.updateMatrix(); Wh.setMatrixAt(i, o.matrix); } Wh.instanceMatrix.needsUpdate = true;
     crane.position.z = -40 + 22 * sin(t * 0.035); load.position.x = 40 + 14 * sin(t * 0.05 + 1); load.rotation.z = 0.03 * sin(t * 0.8) * calm;
   } };
