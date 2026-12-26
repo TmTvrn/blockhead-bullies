@@ -26,7 +26,7 @@ function head(b, nodes, parts, take) {
   b.plate(cut(1.15, 1.1, 0.14), 0.98, 1.2, { bevel: 0.05, band: 0.05 }); take('head', 'yellow', 'face plate'); [[-1.0, -0.95], [1.0, -0.95], [-1.0, 0.95], [1.0, 0.95]].forEach(([x, y], i) => parts.push(...screw('head', { at: [x, y, 1.2], r: 0.1, spin: i * 1.1 + 0.5, n: 12 })));
   b.turned([[0.62, 0], [0.62, 0.3], [0.5, 0.36], [0, 0.36]], 20, { at: at(0, 0, -0.5, ZX, 0, 0) }); take('head', 'black', 'neck');
   // The visor: a red shield on two arms that turn on his temples. Pushed up it is the peak of a cap.
-  b.block([[1.42, 1.28], [1.42, 0.24], [1.2, 0.02]].flatMap(([x, y]) => both.flatMap((e) => [[e * x, y, 1.33], [e * x, y, 1.53]])), { bevel: 0.05 }); for (const e of both) { b.plate([[-0.3, -0.3], [0.3, -0.3], [1.44, 0.3], [1.44, 1.2], [1.1, 1.2], [-0.3, 0.3]], e * 1.62 - 0.08, e * 1.62 + 0.08, { at: at(0, 0, 0, 0, -PI / 2, 0), bevel: 0.035 }); b.box(e * 1.5, 0.76, 1.4, 0.32, 0.88, 0.2, { bevel: 0.03 }); } take('visor', 'red', 'visor');
+  b.block([[1.42, 1.28], [1.42, 0.12], [1.2, -0.1]].flatMap(([x, y]) => both.flatMap((e) => [[e * x, y, 1.33], [e * x, y, 1.53]])), { bevel: 0.05 }); for (const e of both) { b.plate([[-0.3, -0.3], [0.3, -0.3], [1.44, 0.3], [1.44, 1.2], [1.1, 1.2], [-0.3, 0.3]], e * 1.62 - 0.08, e * 1.62 + 0.08, { at: at(0, 0, 0, 0, -PI / 2, 0), bevel: 0.035 }); b.box(e * 1.5, 0.76, 1.4, 0.32, 0.88, 0.2, { bevel: 0.03 }); } take('visor', 'red', 'visor');
   for (const e of both) b.turned([[0.24, 0], [0.24, 0.08, 1], [0.18, 0.14, 1], [0, 0.14]], 16, { at: at(e * 1.68, 0, 0, 0, 0, (-e * PI) / 2) }); take('visor', 'steel', 'visor pins');
 }
 
