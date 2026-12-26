@@ -1,5 +1,6 @@
 // The page: puts the simulation (sim/, parts/) and the picture (view/) together, reads keys, touch and gamepad, runs the clock.
 // ?still          nothing moves by itself; window.go steps and shoots (view/shot.cjs)      ?from=p4 start there     ?bot plays itself
+// ?calm          reduced motion, also with ?still
 // ?quality=low|medium|high   ?size=1024 paint size
 import * as T from 'three';
 import { makeRoom } from '../../hero-v2/room.js';
@@ -16,7 +17,7 @@ import { makeBot } from '../play/bot.js';
 import { makeCtx } from './kit.js';
 import { makeCrew } from './crew.js';
 import scenery from './scenery.js'; import sponges from './sponges.js'; import slime from './slime.js'; import things from './things/index.js'; import finds from './finds.js'; import chute from './chute.js'; import decor from './decor/index.js'; import light from './light.js'; import effects from './fx.js'; import hud from './hud.js'; import * as props from './props/index.js'; import sound from './sound.js';
-const { sin, cos, min, max, hypot, exp, abs, atan2, round } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches && !still, weak = matchMedia('(pointer:coarse)').matches;
+const { sin, cos, min, max, hypot, exp, abs, atan2, round } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), still = q.has('still'), calm = q.has('calm') || (matchMedia('(prefers-reduced-motion:reduce)').matches && !still), weak = matchMedia('(pointer:coarse)').matches;
 const LEVELS = { low: { detail: 0.6, fine: 0, shadow: 1024, size: 1024, pixel: 1 }, medium: { detail: 0.8, fine: 1, shadow: 1024, size: weak ? 1024 : 2048, pixel: 1.5 }, high: { detail: 1, fine: 2, shadow: 2048, size: 2048, pixel: 2 } }, STEPS = ['low', 'medium', 'high'], asked = STEPS.includes(q.get('quality')) ? q.get('quality') : null, first = asked ?? (weak ? 'medium' : 'high');
 const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 0.1, 420), pause = () => new Promise((r) => setTimeout(r, 0));
 document.body.prepend(renderer.domElement);
