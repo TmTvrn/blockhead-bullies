@@ -7,6 +7,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { ARM, C, CORNERS, FIN, SHOULDER, STUB, TIP, TIPS } from './model.js';
 import { V, mix, spring, run, reach, stand, flight, slide, inAll, putInAll, pieces } from './tools.js';
+import { weld } from '../../kit/weld.js';
 const { floor, hypot, PI: pi } = Math, NONE = Object.freeze({}), hash = (n) => { const v = sin(n * 91.7 + 3.1) * 43758.5; return v - floor(v); }, sm = (a, b, x) => ease((x - a) / (b - a));
 const STEP = 0.86, SPEED = 2.3, BELLY = 0.42, UP = V(0, 1, 0), SOLE = 0.015;
 
@@ -20,6 +21,7 @@ export const REEL = {
 };
 
 export function makeActing(me) {
+  weld(me);
   me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { lamp: 0, beam: 0, dizzy: 0, steam: 0 }), KEEP = ['t', 'calm', 'p', 'blow', 'blowT', 'burst', 'ru', 'rd', 'wedge', 'wedgeT', 'chums', 'bare', 'alone'];
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, up: 0, dn: 0, swell: 0, level: 0.16, suck: 0, green: 0, warm: 0, lit: 0.75, swx: 0, swz: 0, eat: 0, arm: 0, tail: 0, ripple: 0, shake: 0, steam: 0, dizzy: 0, beam: 0,
     x0: 0, y0: 0, z0: 0, w0: 0, c0: 0, k0: 0, x1: 0, y1: 0, z1: 0, w1: 0, c1: 0, k1: 0, blow: -1, blowT: 0, burst: -1, ru: -1, rd: -1, wedge: 0, wedgeT: -1, chums: 0, bare: 0, alone: 0 });

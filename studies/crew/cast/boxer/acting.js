@@ -7,6 +7,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { FLOOR, PAD, SEAT, REST, COIL, SHOULDER, UPPER, FORE, FIST, WHEEL, PLATE } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, round, hypot, atan2, acos, sqrt } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k;
 export const CARD = { name: 'Champ', line: 'A washed-up champion on a spring who still boxes for a crowd that went home.', weapon: 'Winds himself down with his own handwheel, then lets go into a one-two', tool: 'Dodge: the whip-round makes him punch himself and bow. Hit the big nut and the handwheel spins off; his coil goes slack', helps: 'Turns his handwheel slowly as a merry-go-round for the little ones', size: [1.7, 3.5, 11] };
 const act = (what, time, o) => [['act', time, { ...o, extra: { act: what } }]];
@@ -32,6 +33,7 @@ const BOX = [-1, 1].flatMap((i) => [-1, 1].flatMap((k) => [[i * 1.65, 0.2, k * 1
 const LIES = [-3.7, 0.16, 1.7]; // where the handwheel comes to rest
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }), N = ['R', 'L'];
   me.tip = J.wheel;
   const fresh = () => ({ H: REST, bx: 0, bz: 0, tw: 0, sq: 0.12, x: 0, y: 0, z: 0, pitch: 0, roll: 0, w: 0, wy: 0, off: 0, slack: 0.12, shake: 0, sway: 1, plate: 0, crack: 0, boom: -1, guest: 0, arm: [0, 1].map(() => ({ c: V(), d: V(0, 1, 0), b: V(0, 0, 1), p: V(1, -0.8, -0.3), floor: 0, gc: V(), gd: V(0, 1, 0), gb: V(0, 0, 1) })) });

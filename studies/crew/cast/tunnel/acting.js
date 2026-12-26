@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev, run, spring } from './loose.js';
 import { AXLE, BELT, HINGE, LIFT, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot } = Math, TAU = 2 * PI, SIX = [0, 1, 2, 3, 4, 5], NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, RAD = PI / 180;
 export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel turns slowly for the little ones: a carousel, or a water wheel by the river.', size: [2.4, 4.6, 19] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -31,6 +32,7 @@ const turns = {
 const TWIRL = course([[0, 0], [0.03, -9], [0.06, -9], [0.17, 180], [0.26, 420], [0.34, 640], [0.385, 726], [0.42, 716], [0.45, 720], [1, 720]].map(([p, a]) => [p, -a * RAD]));
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { spin: 0, grind: 0, steam: 0, dizzy: 0 }), LOOSE = ['drum', 'hub', 'wheel', ...SIX.map((k) => 'blade' + k), ...SIX.map((k) => 'cut' + k), 'key'], loose = makeLoose(me, 'all', LOOSE);
   for (const k of SIX) J['blade' + k].rotation.order = J['cut' + k].rotation.order = 'ZYX';
   const fresh = () => ({ z: 0, y: 0, ry: 0, spin: 0, nod: 0, roll: 0, out: 0.25, purr: 0, shake: 0, jump: 0, grind: 0, steam: 0, dizzy: 0, twist: 0, run: 0, b0: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 });

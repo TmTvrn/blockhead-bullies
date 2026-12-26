@@ -8,6 +8,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { V, mix, spring, run, keys, ring, leg, world, burst, rehang } from './limbs.js';
 import { MID, HIP, THIGH, SHIN, ANKLE, STAND, PIVOT, TIP, SEAT, HOOK, LOAD, GEARS, TRAY, KEY, CUBE } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot } = Math, NONE = Object.freeze({});
 export const CARD = {
   name: 'Slinger', line: 'A proud artilleryman with terrible aim: every shot goes just where he meant it, he says.', weapon: 'Scoops a slimy sponge off his back, cranks the arm down click by click and hurls it. Sometimes it sticks.',
@@ -28,12 +29,13 @@ const clicks = (u, n) => { if (u <= 0) return 0; if (u >= 1) return 1; const i =
 const arcTo = (a, b, time, t, g, out) => { const u = t / time, vy = (b[1] - a[1]) / time + (g * time) / 2; return out.set(mix(a[0], b[0], u), a[1] + vy * t - (g / 2) * t * t, mix(a[2], b[2], u)); };
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, root = me.root, live = (me.live = { dizzy: 0 });
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, a: REST, roll: 0, pawl: 0, tip: 0, slack: 0, whirl: 0, knees: 0.3,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0, t0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0, t1: 0 });
   // Which block is where: `on` tray, bowl or free; `k` how far it has settled there; `at`, `turn` when free; `lift` out of the bowl; `flat` squash.
   const calmLoad = () => ({ on: 'tray', k: 1, at: [0, 0, 0], turn: [0, 0, 0], lift: 0, flat: 0, size: 1, next: 0, string: 0, splat: 0, spot: FAR });
-  let slack = 0, P = fresh(), L = calmLoad(), F = {}, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, off = {}, helping = false, boom = -1, prev = { phase: '', p: 0, act: '' }, speed = null, winks = 0;
+  let slack = 0, P = fresh(), L = calmLoad(), F = {}, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, off = {}, helping = false, boom = -1, prev = { phase: '', p: 0, act: '' }, speed = null, winks = 0, since = 0; // since: when what he does now began
   const G = { rx: spring(11, 0.22, 0.3, 0.22), rz: spring(11, 0.22, 0.3, 0.2), arm: spring(26, 0.12, 0, 0.3), tray: spring(30, 0.12, 0, 0.12), jig: spring(32, 0.12, 0, 0.16), key: spring(48, 0.16, 0.5, 0.5), roll: spring(24, 0.14, 0.25, 0.5) };
   const foot = (i, z, y = 0, pitch = 0, x = 0, yaw = 0, toes = 0) => { P['x' + i] = x; P['y' + i] = max(0, y); P['z' + i] = z; P['p' + i] = pitch; P['w' + i] = yaw; P['t' + i] = toes; };
 
@@ -141,7 +143,7 @@ export function makeActing(me) {
     for (let i = 0; i < 2; i++) foot(i, 0, 0, 0, sides[i] * 0.2 * on, -sides[i] * 0.35 * on, -0.45 * on * max(0, sin(u * 5.2 + i * PI))); F.mood = p < 0.32 ? 'stun' : 'dazed'; F.look = sin(u * 5.2) * on; F.up = cos(u * 5.2) * on; live.dizzy = on;
   }
   function fidget(t, calm) {
-    const toss = now(t, 8.4, 3.5, 0.7), guard = now(t, 8.4, 2.6, 5.2);
+    const toss = now(t - since, 8.4, 3.5, 0.7), guard = now(t - since, 8.4, 2.6, 5.2);
     if (toss >= 0) {
       // Up, catch. Higher, catch. And quickly back to its place, nobody has seen it.
       const u = toss * 3.5, h1 = clamp01((u - 1.18) / 0.44), h2 = clamp01((u - 1.86) / 0.76), high = 4 * h1 * (1 - h1) * 0.85 + 4 * h2 * (1 - h2) * 2.5, dip = beat(u, 1.0, 1.1, 1.12, 1.2) + beat(u, 1.6, 1.66, 1.68, 1.76) + 1.3 * beat(u, 1.7, 1.8, 1.82, 1.9) + 1.5 * beat(u, 2.6, 2.67, 2.69, 2.85);
@@ -224,7 +226,7 @@ export function makeActing(me) {
   function pieces(t) { burst(J, root, PIECES, t); me.winch.mesh.visible = false; for (const x of me.springs) x.t.mesh.visible = false; m.copy(world(J.tray, root)); J.load.position.set(...LOAD).applyMatrix4(m); J.load.quaternion.setFromRotationMatrix(m); }
 
   function pose(s) {
-    S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? ''), old = P; me.winch.mesh.visible = true; for (const x of me.springs) x.t.mesh.visible = true;
+    S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? '') + (k === 'idle' && s.move > 0.05 ? 'walk' : ''), old = P; if (name !== wasK || t < wasT) since = t; me.winch.mesh.visible = true; for (const x of me.springs) x.t.mesh.visible = true;
     aim(s);
     if (name !== wasK || t < wasT) { from = k !== 'strike' && k !== 'die' && t >= wasT && t - wasT < 0.12 ? old : null; start = t; }
     wasK = name; wasT = t; const left = from ? 1 - ease((t - start) / 0.14) : 0;

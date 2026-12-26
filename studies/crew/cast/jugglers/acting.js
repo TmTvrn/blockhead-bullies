@@ -7,6 +7,7 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { weld } from '../../kit/weld.js';
 import { V, mix, spring, run, keys, ring, leg, rehang } from './limbs.js';
 import { MID, CX, HIP, THIGH, SHIN, ANKLE, BALL, SEAT, ANCHOR, HOOK, CORD } from './model.js';
 const { floor, hypot, atan2, sqrt } = Math, NONE = Object.freeze({}), TAU = 2 * PI, TWO = ['L', 'R'], SIGN = { L: 1, R: -1 };
@@ -34,6 +35,7 @@ function hops(q, from, list) {
 }
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 });
   const fresh = () => { const o = { nod: 0, tilt: 0, yaw: 0, sit: 1, jx: 0, jy: 0, jz: 0, roll: 0, bx: 0, by: 2, bz: 0, sag: 0.3, turn: 0, hang: 0.5, back: 0.4, swing: 0, up: 0, loose: 1 }; for (const n of TWO) for (const k of HALF) o[k + n] = 0; return o; };
   const plain = () => ({ mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 });
@@ -245,7 +247,7 @@ export function makeActing(me) {
 
   const CYCLIC = new Set(['oL', 'oR', 'uL', 'uR', 'swing', 'roll']);
   function pose(s) {
-    S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? ''), old = P, sat = old.sit; if (name !== wasK || t < wasT) since = t; aim(s);
+    S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? '') + (k === 'idle' && s.move > 0.05 ? 'walk' : ''), old = P, sat = old.sit; if (name !== wasK || t < wasT) since = t; aim(s);
     if (name !== wasK || t < wasT) { from = k !== 'strike' && t >= wasT && t - wasT < 0.12 && sat === P.sit && !(s.extra?.act === 'disarmed') ? old : null; start = t; } wasK = name; wasT = t; const left = from ? 1 - ease((t - start) / 0.2) : 0;
     const aimed = { L: [P.fxL, P.fzL], R: [P.fxR, P.fzR] }; if (left > 0) for (const n in P) if (typeof P[n] === 'number' && n !== 't' && n !== 'calm' && n !== 'sit') { let o = from[n] ?? P[n]; if (CYCLIC.has(n)) o -= TAU * Math.round((o - P[n]) / TAU); P[n] = mix(P[n], o, left); }
     // Whoever has to stand somewhere else goes there through the air.

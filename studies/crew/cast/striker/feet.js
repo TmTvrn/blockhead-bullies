@@ -1,4 +1,4 @@
-// Two boots on sliding legs: the parts and the mathematics. A rod stands on a ball in each boot and slides up into the hips.
+// Two boots on sliding legs: the parts and the mathematics. `sole` is [right, left]: this one has two very different feet. A rod stands on a ball in each boot and slides up into the hips.
 import * as T from 'three';
 import { Board as Plain, at } from '../../../bullies-v2/kit/solid.js';
 import { screw } from '../../../bullies-v2/kit/hardware.js';
@@ -23,9 +23,9 @@ export const soleOf = (k) => [[-0.6, -0.66], [0.6, -0.66], [0.6, 0.86], [-0.6, 0
 export function stand({ J, P, hip, ankle, rod, sole }) {
   const q = new T.Quaternion(), q2 = new T.Quaternion(), e = new T.Euler(), v = V(), w = V(), A = V(), B = V(), D = V(), body = J.body;
   for (const [i, s, n] of [[0, -1, 'R'], [1, 1, 'L']]) {
-    const boot = J['boot' + n], leg = J['leg' + n]; q.setFromEuler(e.set(P['p' + i], s * P['w' + i], 0, 'YXZ')); let low = 9; for (const c of sole) low = min(low, v.copy(c).applyQuaternion(q).y);
+    const boot = J['boot' + n], leg = J['leg' + n]; q.setFromEuler(e.set(P['p' + i], s * P['w' + i], 0, 'YXZ')); const S = sole[i]; let low = 9; for (const c of S) low = min(low, v.copy(c).applyQuaternion(q).y);
     boot.position.set((P.fx ?? P.x) + s * (hip[0] + P['x' + i]), P['y' + i] - low, (P.fz ?? P.z) + P['z' + i]); boot.quaternion.copy(q);
-    const h = min(1, max(0, P['h' + i])); if (h > 0) { q2.setFromEuler(e.set(P['p' + i] * 0.7, s * 0.2, s * 0.1, 'YXZ')).premultiply(body.quaternion); v.set(s * (hip[0] + 0.06), hip[1] - 0.4, 0.05 - 0.35 * P['p' + i]).applyMatrix4(body.matrix); w.set(0, ankle, 0).applyQuaternion(q2); v.sub(w); let down = 9; for (const c of sole) down = min(down, w.copy(c).applyQuaternion(q2).y); v.y = max(v.y, -down); boot.position.lerp(v, h); boot.quaternion.slerp(q2, h); }
+    const h = min(1, max(0, P['h' + i])); if (h > 0) { q2.setFromEuler(e.set(P['p' + i] * 0.7, s * 0.2, s * 0.1, 'YXZ')).premultiply(body.quaternion); v.set(s * (hip[0] + 0.06), hip[1] - 0.4, 0.05 - 0.35 * P['p' + i]).applyMatrix4(body.matrix); w.set(0, ankle, 0).applyQuaternion(q2); v.sub(w); let down = 9; for (const c of S) down = min(down, w.copy(c).applyQuaternion(q2).y); v.y = max(v.y, -down); boot.position.lerp(v, h); boot.quaternion.slerp(q2, h); }
     A.set(0, ankle, 0).applyQuaternion(boot.quaternion).add(boot.position); B.set(s * hip[0], hip[1], 0).applyMatrix4(body.matrix); D.subVectors(B, A); const far = D.length(); if (far > rod - 0.1) { v.copy(D).multiplyScalar((far - rod + 0.1) / far); boot.position.add(v); A.add(v); D.subVectors(B, A); }
     D.y = max(D.y, 0.05 + 0.7 * Math.hypot(D.x, D.z)); leg.position.copy(A); // folded deep, the rod still points up into him
     leg.quaternion.setFromUnitVectors(v.set(0, 1, 0), D.lengthSq() > 1e-6 ? D.normalize() : v);

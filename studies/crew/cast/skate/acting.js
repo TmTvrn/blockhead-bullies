@@ -9,6 +9,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { spring, run, reach, where, toss, Floor } from './moves.js';
 import { BODY, ANKLE, THIGH, SHIN, BALL } from './model.js';
+import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, round } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)), TAU = 2 * PI;
 export const CARD = { name: 'Skate', line: 'The star of every show, and the only one who knows there is a show.', weapon: 'Two coils on his arms with a bolt between them, whirled round in a pirouette', tool: 'When the pirouette lets go of him he hangs there dizzy with both arms down: twist off the brass collars. One coil gone, and the bolt has nowhere to go but him.', helps: 'Glides through the village at dusk and lights the dark street lamps with the tip of a coil', size: [2.0, 2.4, 11] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]], WIND = 2.6, STRIKE = 1.3, RECOVER = 5.6, HELPS = 5.6;
@@ -26,6 +27,7 @@ const SPUN = 2.95, out = (s) => { const a = 1 - ease((s - 1.6) / 0.16) * (1 - ea
 const END = STRIKE + SPUN - 0.35, speedAt = (s) => (ease(s / 0.14) * exp(-0.13 * s) * (1 - ease((s - END + 0.5) / 0.5))) / (0.34 + 0.66 * out(s)), TURNS = (() => { const l = [0], h = 1 / 240; for (let i = 0; i < END * 240; i++) l.push(l[i] + speedAt(i * h) * h); const n = -7 * TAU / l[l.length - 1]; return l.map((x) => x * n); })(), turned_ = (s) => { const i = clamp01(s / END) * (TURNS.length - 1), k = floor(i); return mix(TURNS[k], TURNS[min(TURNS.length - 1, k + 1)], i - k); };
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, floorOf = new Floor(me), live = (me.live = { dizzy: 0, smoke: 0 }), F0 = { mood: 'smug', look: 0, up: 0, brow: 0, glow: 0, k: 1 };
   const fresh = () => { const o = { ax: 0, ay: 0, az: 0, turn: 0, x: 0, y: 0, z: 0, rx: 0.1, ry: 0, rz: 0, nx: -0.12, ny: 0, nz: 0, bolt: 0.55, nip: 0, nipBy: 0, shake: 0, dizzy: 0, smoke: 0, lost: 0, goneL: -1, goneR: -1, lamps: 0, u: 0, die: 0, sit: 0 }; for (const i of [0, 1]) { FOOT.forEach((n) => { o['f' + n + i] = 0; }); o['fx' + i] = 1.2; o['fw' + i] = 0.06; ARMS.forEach((n, j) => { o[n + i] = BACK[j]; }); } return o; };
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, way = 0, winks = 0;
@@ -146,7 +148,7 @@ export function makeActing(me) {
   const tip = (o, n) => o.set(0, -BALL, 0).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J[n].matrixWorld)), w4 = new T.Matrix4();
   function spark(t) {
     const k = P.die > 0.3 ? 0 : P.bolt; me.bolt.visible = k > 0.05; if (!me.bolt.visible) return; me.root.updateWorldMatrix(true, true); tip(ba, P.nipBy ? 'coilL' : 'coilR'); if (P.nip > 0.1) { bb.set(P.nipBy ? 0.4 : -0.4, 0.6, -0.9).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J.body.matrixWorld)); } else tip(bb, P.nipBy ? 'coilR' : 'coilL');
-    u.subVectors(bb, ba).normalize(); ba.addScaledVector(u, 0.34); if (!(P.nip > 0.1)) bb.addScaledVector(u, -0.34); const n = floor(t * (S.reduce ? 4 : 17)); me.bolt.lay(ba, bb, (0.05 + 0.055 * min(1.6, k)) * (S.reduce ? 0.8 : 1), n % 61);
+    u.subVectors(bb, ba).normalize(); ba.addScaledVector(u, 0.34); if (!(P.nip > 0.1)) bb.addScaledVector(u, -0.34); const n = floor(t * (S.reduce ? 4 : 17)); me.bolt.lay(ba, bb, (0.034 + 0.034 * min(1.6, k)) * (S.reduce ? 0.8 : 1), n % 61);
   }
   const a0 = V(), LIE = [[V(3.4, 0.3, 2.2), Q(PI / 2, 0, 0.9)], [V(-3.2, 0.3, 2.6), Q(PI / 2, 0, -0.7)]], AX = [V(0.7, 0.2, -0.6).normalize(), V(0.8, -0.2, 0.5).normalize()];
   function drop(n, s, i) { if (s <= 0) return; where(me.root, J[n], a0, q); const k = toss(v, a0, LIE[i][0], 0.6, 1.3, s); q1.setFromAxisAngle(AX[i], (1 - k) * TAU); floorOf.place(n, v, q.slerp(LIE[i][1], k).premultiply(q1), flying); }

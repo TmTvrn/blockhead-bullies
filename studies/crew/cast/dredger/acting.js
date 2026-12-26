@@ -7,6 +7,7 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { weld } from '../../kit/weld.js';
 import { V, mix, spring, run, keys, ring, leg, world, burst, rehang } from './limbs.js';
 import { MID, HIPS, THIGH, SHIN, ANKLE, FEET, SLEW, PIVOT, JIB, WHEEL, WIRE, LUFF, SIDE, RAM, LUG, DRUM, HANG, EYE, DEEP } from './model.js';
 const { exp, floor, hypot, atan2, sqrt } = Math, NONE = Object.freeze({}), TAU = 2 * PI, N = [0, 1, 2];
@@ -29,11 +30,12 @@ const clicks = (u, n) => { if (u <= 0) return 0; if (u >= 1) return 1; const i =
 const stair = (u) => { const i = floor(u), s = (u - i - 0.58) / 0.42; return s <= 0 ? [i, 0] : [i + ease(s), s]; };
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, root = me.root, live = (me.live = { dizzy: 0 });
   const fresh = () => { const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, turn: 0, slew: SIDE, luff: LUFF, L: ROPE, sx: 0, sz: 0, tip: 0, twist: 0, level: LEVEL, bend: 0, hide: 0, sink: 0, fall: 0, loose: 1, squeeze: 0, wrap: 0 }; for (const i of N) o['x' + i] = o['y' + i] = o['z' + i] = o['p' + i] = o['q' + i] = 0; return o; };
   // `spot`: where slime lies, `blob` at `at`. `under`: both are counted from the point under the tip of the boom, `at` from the tip itself.
   const calmStuff = () => ({ blob: 0, at: [0, 0, 0], long: 1, splat: 0, spot: [0, 0, 0], under: true, pail: 0, hook: 0, gift: false, stream: 0, boom: -1 });
-  let slack = 0, P = fresh(), L = calmStuff(), F = {}, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, prev = { what: '', p: 0 }, speed = null, winks = 0;
+  let slack = 0, P = fresh(), L = calmStuff(), F = {}, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, prev = { what: '', p: 0 }, speed = null, winks = 0, since = 0; // since: when what he does now began
   const G = { rx: spring(9, 0.2, 0.3, 0.14), rz: spring(9, 0.2, 0.3, 0.14), y: spring(14, 0.2, 0, 0.2), jib: spring(21, 0.13, 0.25, 0.12), key: spring(40, 0.16, 0.6, 0.5), juiceX: spring(11, 0.12, 0, 0.36), juiceZ: spring(11, 0.12, 0, 0.36) }, swing = { x: 0, z: 0, vx: 0, vz: 0, L: ROPE };
   const foot = (i, x, y, z, pitch = 0) => { P['x' + i] = x; P['y' + i] = max(0, y); P['z' + i] = z; P['p' + i] = pitch; };
   // A foot that goes somewhere goes there through the air: 0..1 from time a on, for d seconds.
@@ -129,7 +131,7 @@ export function makeActing(me) {
     const on = ease(p / 0.08) * (1 - ease((p - 0.84) / 0.15)), u = p * 2, a = u * 5.4, hit = beat(p, 0, 0.03, 0.05, 0.2); P.x = 0.5 * sin(a) * on; P.z = 0.32 * cos(a) * on; P.y += (-0.32 - 0.14 * sin(2 * a)) * on; P.rz = -0.17 * sin(a + 0.5) * on * calm; P.rx = 0.13 * cos(a + 0.5) * on * calm - 0.22 * hit; P.slew = SIDE + TAU * ease(p / 0.92); P.L = ROPE - 0.35 * on; P.luff = LUFF + 0.1 * on; P.sz = 0.36 * on; P.bend = 0.9 * sin(a * 2) * on; F.mood = p < 0.32 ? 'stun' : 'dazed'; F.look = sin(a) * on; F.up = cos(a) * on; live.dizzy = on;
   }
   function fidget(t, calm) {
-    const taste = now(t, 8.6, 3.2, 0.7), stork = now(t, 8.6, 3, 4.9);
+    const taste = now(t - since, 8.6, 3.2, 0.7), stork = now(t - since, 8.6, 3, 4.9);
     if (taste >= 0) {
       // Under his nose with it. Is it warm, is it green, is it full? It is. He bows.
       const on = span(taste, 0.16, 0.66, 0.14), sniff = on * max(0, sin(taste * 60)) ** 2 * (taste > 0.26 && taste < 0.52), bow = beat(taste, 0.70, 0.80, 0.86, 0.98); P.slew = SIDE - 0.62 * on; P.L = ROPE - 0.45 * clicks((taste - 0.06) / 0.18, 4) * (1 - ease((taste - 0.6) / 0.14)); P.luff = LUFF + 0.10 * on; P.ry = 0.42 * on; P.rx += 0.10 * on - 0.03 * sniff + 0.24 * bow; P.z += -0.2 * bow; P.y += -0.08 * on - 0.2 * bow; P.rz += -0.05 * on; F.mood = taste < 0.3 ? 'idle' : taste < 0.54 ? (sniff > 0.3 ? 'sniff' : 'sleepy') : 'smug'; F.look = 0.5 * on; F.up = -0.5 * on - 0.5 * bow; F.brow = 0.6 * on;
@@ -234,7 +236,7 @@ export function makeActing(me) {
 
   const CYCLIC = new Set(['slew', 'turn', 'q0', 'q1', 'q2', 'twist']);
   function pose(s) {
-    S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? ''), old = P; aim(s);
+    S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, name = k + (s.extra?.act ?? '') + (s.mode ?? '') + (k === 'idle' && s.move > 0.05 ? 'walk' : ''), old = P; if (name !== wasK || t < wasT) since = t; aim(s);
     if (name !== wasK || t < wasT) { from = k !== 'strike' && !(k === 'recover') && t >= wasT && t - wasT < 0.12 ? old : null; if (k === 'recover' && t - wasT < 0.12 && t >= wasT) from = old; start = t; }
     wasK = name; wasT = t; const left = from ? 1 - ease((t - start) / 0.2) : 0;
     if (left > 0) for (const n in P) if (typeof P[n] === 'number' && !['t', 'calm', 'az', 'fix', 'long', 'wrap', 'fall'].includes(n) && !(L.pail && (n === 'L' || n === 'level'))) { let o = from[n] ?? P[n]; if (CYCLIC.has(n)) o -= TAU * Math.round((o - P[n]) / TAU); P[n] = mix(P[n], o, left); }

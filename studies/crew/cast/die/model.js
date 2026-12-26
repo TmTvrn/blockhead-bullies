@@ -35,7 +35,7 @@ export function makeModel() {
   for (let k = 0; k < 4; k++) {
     const S = 'side' + k, a = (-PI / 2) * k; node(S, 'cube', [-sin(a) * E, cos(a) * E, 0], [0, 0, a]); const mine = PIPS.filter((p) => p[0] === k);
     b.plate(outline, -0.2, 0, { at: flat, bevel: 0.045, band: 0.08 }, mine.map(([, x, z]) => hole(x, -z, PR + 0.01, 20)));
-    for (const s of [-1, 1]) { b.box(s * 1.05, -0.36, 0, 0.12, 0.36, 2.3, { bevel: 0.02 }); b.box(0, -0.36, s * 1.15, 1.98, 0.36, 0.12, { bevel: 0.02 }); } take(S, 'red', 'lid');
+    for (const s of [-1, 1]) { b.box(s * 1.31, -0.29, 0, 0.12, 0.22, 2.4, { bevel: 0.02 }); b.box(0, -0.34, s * 1.18, 2.5, 0.32, 0.12, { bevel: 0.02 }); } take(S, 'red', 'lid');
     b.box(0, -0.11, 1.5, 0.5, 0.12, 0.5, { bevel: 0.02 }); b.box(0, -0.27, 1.8, 0.54, 0.48, 0.17, { bevel: 0.055 }); take(S, 'brass', 'latch'); parts.push(...screw(S, { at: [0, -0.27, 1.89], out: [0, 0, 1], r: 0.12, n: 14, spin: k + 0.4 }));
     node('ram' + k, 'cube', [-sin(a) * E, cos(a) * E, 0], [0, 0, a]); for (const [, x, z] of mine) b.turned([[0.19, -1.5], [0.19, -0.36, 1], [0.15, -0.32, 1], [0, -0.32]], 12, { at: at(x, 0, z, 0, 0, 0) }); take('ram' + k, 'chrome', 'ram');
   }
