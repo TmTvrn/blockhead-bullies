@@ -9,18 +9,24 @@
 //                  jobs: wave crank rope hold sit (the body plays 'helps', the job is only a hint for whoever draws the rope or the crank)
 //
 // How a fight goes: idle -> notice -> wind (at least .7 s, his mark lies on the floor) -> strike -> recover (now!) and stun when clapped.
-// Parts: every bully has a core (the face) and mounts (what holds the weapon). Which one is struck depends on where the fist lands.
-//   core 0   -> cracks, bursts                                          events: ko (the game's)
+//   Shut (idle, wind, strike, back): he goes on with what he is doing. The first fist of a round leaves a scratch, the others bounce off him: clink.
+//   Open (recover, stun, laughing at somebody): every fist counts, until he has had `patience` of them. Then ouch, he hops back and nobody can hurry him.
+//   A caught blow that comes back, or anything thrown at him, counts three and breaks through everything, also through his wind-up.
+// Parts: every bully has a core (the face) and mounts (what holds the weapon). Which one is struck depends on where the fist lands: from the
+// side or the front, and for the tall ones from the floor or out of a jump (`toolY`, `faceY`: where fists go then).
+//   core 0   -> cracks, bursts                                          events: ko (the game's; bosses: bossKO)
 //   mounts 0 -> weapon gone -> 'act' disarmed -> phase 'surrender'      events: disarmed { foe, part }, surrender { foe }
+//   either way: beaten { foe, how: 'burst' | 'friend' | 'lost' }
 // Surrender: he covers his face. extra.peek 0..1 is how far he has dared to look; it rises while nobody is near and drops at every fist.
 // For the picture: phase, p, move, flash, mode, extra { from, peek, off: { mount: true }, dents 0..1, act } as in the game's foes.
 // L.flags.survivors[id] = { id, body, stand, dents }     L.flags.incidents counts silently (game/docs/DESIGN_V3.md, page 1). Never show it.
 import { Foe } from '../../../../game/src/game/foes/foe.js';
+import { floorAt } from '../../../../game/src/game/course/solids.js';
 import { wrapAngle } from '../../../../game/src/core/math.js';
 import { sendHome } from '../../../../game/src/game/hero/mitts.js';
 export { inDisc, inLane, ahead, beside } from '../../../../game/src/game/foes/base/reach.js';
 // `gawk`: seconds he looks at his empty hands before he gives up.
-const { sin, cos, atan2, hypot, abs, min, max, PI } = Math;
+const { sin, cos, atan2, hypot, abs, min, max, PI } = Math, OPEN = new Set(['recover', 'stun', 'laugh', 'gasp', 'panic', 'fume', 'boast']), under = {};
 
 // Beads for a beaten bully come one after the other out of the place he stood on. Burst or friend: the same.
 export const pay = (L, at, n) => { for (let i = 0; i < n; i++) L.later(0.25 + i * 0.07, () => { L.beads++; const a = i * 2.4; L.emit('gem', { x: at.x + sin(a) * 0.9, y: at.y + 1 + (i % 3) * 0.3, z: at.z + cos(a) * 0.9, n: L.beads, from: 'bully' }); if (L.beads % 25 === 0 && L.s.hero.hp < L.s.hero.max) { L.s.hero.hp++; L.emit('heal', {}); } }); };
@@ -28,8 +34,8 @@ export const pay = (L, at, n) => { for (let i = 0; i < n; i++) L.later(0.25 + i 
 export class Bully extends Foe {
   // mounts: { name: { at: angle from his nose, wide: half angle, hp, top?: only from above, open?: () => boolean } }
   constructor(k, defaults, [x, y, z], o = {}) {
-    super({ weight: 1, pay: 4, pause: 0.6, mounts: {}, stand: 'saw', gawk: 2.6, ...defaults }, { yaw: 0, ...o, x, y, z });
-    this.L = k.L; this.kit = k; this.beaten = false; this.over = false; this.id = o.id ?? `${this.body}${Math.round(x)}${Math.round(z)}`;
+    super({ weight: 1, pay: 4, pause: 0.6, mounts: {}, stand: 'saw', gawk: 2.6, patience: 3, ...defaults }, { yaw: 0, ...o, x, y, z });
+    this.L = k.L; this.kit = k; this.beaten = false; this.over = false; this.taken = 0; this.scratched = false; this.id = o.id ?? `${this.body}${Math.round(x)}${Math.round(z)}`;
     this.mounts = Object.entries(this.mounts).map(([name, m]) => ({ name, wide: 0.6, hp: 2, ...m, full: m.hp ?? 2, off: false }));
     Object.assign(this.extra, { off: {}, peek: 0, dents: 0, act: '' });
   }
@@ -39,33 +45,47 @@ export class Bully extends Foe {
     for (const m of this.mounts) { if (m.off || (m.open && !m.open())) continue; if (m.low && b.y > this.y + m.low) continue; const d = abs(wrapAngle(a - m.at)); if (d < m.wide && d < near) { near = d; best = m; } }
     return best;
   }
+  get open() { return OPEN.has(this.phase) || (this.phase === 'idle' && !this.awake); }
   hit(s, b) {
     if (this.dead || this.ghost || this.over) return null;
-    const m = b.kind === 'boom' || b.kind === 'throw' ? null : b.mount ?? this.mountAt(b);
-    if (!m && this.guard?.(s, b)) { s.emit({ type: 'clink', kind: this.kind, x: b.x, y: b.y, z: b.z }); return 'clink'; }
-    const open = this.soft && b.dmg > 0, n = b.dmg > 0 ? (b.big ? 3 : min(2, b.dmg) + (open && !this.boss && !this.opened ? 1 : 0)) : 0; this.opened = open; this.awake = true; this.flash = 1; this.extra.from = wrapAngle(b.yaw - this.yaw);
-    s.freeze = max(s.freeze, b.big || n > 1 ? 0.08 : 0.04); s.emit({ type: 'hit', kind: this.kind, part: m?.name ?? 'core', foe: this, x: b.x, y: b.y, z: b.z, yaw: b.yaw, power: n });
-    const v = (b.push ?? (b.big ? 9 : 4.2)) / this.weight; this.vx = sin(b.yaw) * v; this.vz = cos(b.yaw) * v;
-    if (m) {
-      m.hp -= n; this.onMount?.(s, m, n, b); if (m.hp > 0) { this.flinch(s, b); return 'hit'; }
-      m.off = true; this.extra.off[m.name] = true; this.extra.dents = min(1, this.extra.dents + 0.3); this.L.emit('disarmed', { foe: this, part: m.name, x: b.x, y: b.y, z: b.z, yaw: b.yaw });
-      if (this.mounts.every((o) => o.off)) this.disarm(s); else { this.go('ouch', 0.5); this.onHalf?.(s, m); }
-      return 'hit';
-    }
-    this.hp -= n; this.extra.dents = max(this.extra.dents, 1 - this.hp / this.max); this.onCore?.(s, n, b);
-    if (this.hp <= 0) { this.beaten = true; this.die(s, b); } else this.flinch(s, b); return 'hit';
+    const heavy = b.big || b.kind === 'throw' || b.kind === 'boom', open = this.open, m = b.mount ?? (b.kind === 'boom' ? null : this.mountAt(b)), dumb = !m && this.guard?.(s, b);
+    this.awake = true; this.extra.from = wrapAngle(b.yaw - this.yaw);
+    if (b.dmg <= 0) return 'hit'; // the second fist of a big pair
+    // Shut: he takes no notice, but he rings like a bell and rocks on his feet.
+    if (dumb || (!open && !heavy && this.scratched)) { this.flash = max(this.flash, 0.55); this.shove(b, 1.2); s.emit({ type: 'clink', kind: this.kind, foe: this, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); this.onClink?.(s, b); return 'clink'; }
+    if (!open && !heavy) this.scratched = true; const n = heavy ? 3 : 1;
+    this.flash = 1; s.freeze = max(s.freeze, heavy ? 0.09 : open ? 0.05 : 0.03); s.emit({ type: 'hit', kind: this.kind, part: m?.name ?? 'core', foe: this, x: b.x, y: b.y, z: b.z, yaw: b.yaw, power: n }); this.shove(b, heavy ? 9 : open ? 3.4 : 2);
+    this.taken += n; if (m) {
+      m.hp -= n; this.onMount?.(s, m, n, b);
+      if (m.hp <= 0) { m.off = true; this.extra.off[m.name] = true; this.extra.dents = min(1, this.extra.dents + 0.3); const all = this.mounts.every((o) => o.off); this.L.emit('disarmed', { foe: this, part: m.name, all, x: b.x, y: b.y, z: b.z, yaw: b.yaw }); if (all) this.disarm(s); else { this.taken = 0; this.mode = ''; this.go('ouch', 0.5); this.onHalf?.(s, m); } return 'hit'; }
+    } else { this.hp -= n; this.extra.dents = max(this.extra.dents, 1 - this.hp / this.max); this.onCore?.(s, n, b); if (this.hp <= 0) { this.beaten = true; this.die(s, b); return 'hit'; } }
+    if (heavy || (open && this.taken >= this.patience)) this.enough(s); return 'hit';
+  }
+  shove(b, v) { v /= this.weight; this.vx = sin(b.yaw) * v; this.vz = cos(b.yaw) * v; }
+  // Now he comes to his senses. ouch -> back (a hop away, nobody can hurry him) -> rest.
+  enough(s) { this.taken = 0; this.mood = null; this.mode = ''; this.go('ouch', 0.45); s.emit({ type: 'ouch', kind: this.kind, x: this.x, y: this.y + this.h, z: this.z }); }
+  emote(s, dt) { if (this.phase !== 'ouch') return super.emote(s, dt); if (this.p >= 1) { this.go('back', 0.8); this.taken = 0; } }
+  on_back(s, dt, h) { this.turn(this.toward(h), 5, dt); if (!this.fixed && this.p < 0.6 && this.gap(h) < 4.5) this.walk(s, this.toward(h) + PI, 3.4, dt); if (this.p >= 1) this.go('rest', 0.25); }
+  tell(s, time, mode) { this.taken = 0; this.scratched = false; super.tell(s, time, mode); }
+  rig() { return this.phase === 'back' ? 'idle' : super.rig(); }
+  flinch() {} // see hit
+  // Nobody is ever pushed over an edge, and who is bolted to the floor slides home again.
+  settle(s, dt) {
+    const { x, z } = this; super.settle(s, dt); if (this.fixed) { const k = min(1, dt * 6); this.x += (this.home.x - this.x) * k; this.z += (this.home.z - this.z) * k; }
+    else if (!this.floor && this.vy > -3 && this.kept && !floorAt(s.solids, this.x, this.z, this.y, 0.1, 0.5, under)) { this.x = x; this.z = z; this.vx = this.vz = 0; super.settle(s, 0); } this.kept = !!this.floor;
   }
   // Somebody wrung a sponge out over him: he shakes himself, nothing more.
   drench() { if (this.dead || this.over) return; this.awake = true; this.flash = max(this.flash, 0.4); if (!this.big && (this.phase === 'idle' || this.phase === 'rest')) this.go('gasp', 0.8); }
   // The weapon is gone. Whatever was on its way to him turns round, and nobody aims at him any more.
   disarm(s) {
     if (this.over) return; this.over = this.beaten = this.ghost = this.doomed = true; this.mood = null; this.extra.act = 'disarmed'; this.extra.peek = 0; this.vx *= 0.4; this.vz *= 0.4; this.go('act', this.gawk); s.buffer.hand = 0; s.hero.charged = 0; sendHome(s);
-    (this.L.flags.survivors ??= {})[this.id] = { id: this.id, body: this.body, stand: this.stand, size: this.size, dents: max(0.35, this.extra.dents), x: this.x, y: this.y, z: this.z }; pay(this.L, this, this.pay); this.onOver?.(s, 'friend'); this.since = 0; this.fists = 0;
+    (this.L.flags.survivors ??= {})[this.id] = { id: this.id, body: this.body, stand: this.stand, size: this.size, dents: max(0.35, this.extra.dents), x: this.x, y: this.y, z: this.z }; pay(this.L, this, this.pay); this.onOver?.(s, 'friend'); this.L.emit('beaten', { foe: this, how: 'friend', x: this.x, y: this.y, z: this.z }); this.since = 0; this.fists = 0;
     const swing = (e) => { const h = this.L.s.hero; if (this.dead || this.since < this.gawk + 0.6 || this.gap(h) > 5 || abs(h.y - this.y) > 2 || abs(wrapAngle(this.toward(h) + PI - e.yaw)) > 0.5) return; this.extra.peek = 0; this.scare = 0.9; this.flash = 0.5; if (++this.fists === 3) this.L.flags.incidents = (this.L.flags.incidents ?? 0) + 1; };
     this.kit.on('punch', swing); this.kit.on('double', swing);
   }
-  burst(s) { if (this.dead) return; this.beaten = true; super.burst(s); pay(this.L, this, this.pay); this.onOver?.(s, 'burst'); }
+  burst(s) { if (this.dead) return; this.beaten = true; super.burst(s); pay(this.L, this, this.pay); this.onOver?.(s, 'burst'); this.L.emit('beaten', { foe: this, how: 'burst', x: this.x, y: this.y, z: this.z }); }
   tick(s, dt) {
+    if (this.faceY) this.aimY = s.hero.y > this.y + 0.9 ? this.faceY : this.toolY; // out of a jump the fists go for his face
     if (!this.over) return super.tick(s, dt);
     this.flash = max(0, this.flash - dt * 7); this.move = 0; this.since += dt; this.advance(dt); const h = s.hero, far = this.gap(h); this.settle(s, dt); if (this.dead) return;
     if (this.phase === 'act') { if (this.p >= 1) { this.go('surrender', 4); this.extra.act = 'surrender'; this.L.emit('surrender', { foe: this, x: this.x, y: this.y + this.h * 0.6, z: this.z }); } return; }
@@ -74,7 +94,7 @@ export class Bully extends Foe {
     if (far > 27 && this.since > 6 && !this.stays) { this.dead = true; this.away = true; }
   }
   // Over the edge: gone, but he climbs out somewhere. A bully that falls into the slime by himself costs nobody anything.
-  lost(s) { if (this.over) { this.dead = this.away = true; return; } this.beaten = true; super.lost(s); }
+  lost(s) { if (this.over) { this.dead = this.away = true; return; } this.beaten = true; super.lost(s); this.L.emit('beaten', { foe: this, how: 'lost', x: this.x, y: this.y, z: this.z }); }
   floorMark(m, x, z, r) { m.disc(x, this.y, z, r, { p: this.p, locked: this.p > 0.62 }); }
 }
 
