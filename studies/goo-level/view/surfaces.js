@@ -9,17 +9,42 @@
 // What moves (lifts, floats, wheels) has a matrix of its own: its violet is always the middle one, because it is there to be used.
 import * as T from 'three';
 import { materials } from '../../materials/index.js';
-const CELL = 0.25, rgb = (hex) => ({ value: new T.Color(hex) }), blank = (w = 1, h = 1, type = T.UnsignedByteType) => { const t = new T.DataTexture(type === T.FloatType ? new Float32Array(w * h * 4) : new Uint8Array(w * h * 4), w, h, T.RGBAFormat, type); t.needsUpdate = true; return t; };
+const CELL = 0.25,
+  rgb = (hex) => ({ value: new T.Color(hex) }),
+  blank = (w = 1, h = 1, type = T.UnsignedByteType) => {
+    const t = new T.DataTexture(
+      type === T.FloatType ? new Float32Array(w * h * 4) : new Uint8Array(w * h * 4),
+      w,
+      h,
+      T.RGBAFormat,
+      type,
+    );
+    t.needsUpdate = true;
+    return t;
+  };
 // One table of values for the whole level. Dark and light of each, the bevel's worn color.
 export const VALUES = {
-  uTop0: rgb('#6d5b7f'), uTop1: rgb('#9985ae'), uRim: rgb('#d3c5da'), // stood on
-  uSide0: rgb('#4c2563'), uSide1: rgb('#79418f'), uSideE: rgb('#c39ad8'), // what carries it
-  uBack0: rgb('#221b45'), uBack1: rgb('#403775'), uBackE: rgb('#6a63a8'), // everything else
+  uTop0: rgb('#6d5b7f'),
+  uTop1: rgb('#9985ae'),
+  uRim: rgb('#d3c5da'), // stood on
+  uSide0: rgb('#4c2563'),
+  uSide1: rgb('#79418f'),
+  uSideE: rgb('#c39ad8'), // what carries it
+  uBack0: rgb('#221b45'),
+  uBack1: rgb('#403775'),
+  uBackE: rgb('#6a63a8'), // everything else
 };
 // Walls of a room that shall be a bright place: lacquer panels one step lighter than his helmet. Use: lab(m, 'violet', PANEL), or the kind panel(ctx).
 export const PANEL = { uBack0: rgb('#5a3f94'), uBack1: rgb('#8a68c0'), uBackE: rgb('#cdb6f0') };
-export const panel = (ctx) => { ctx.mats.panel ??= lab(materials(['violet'], { low: ctx.quality?.fine === 0 }).violet, 'violet', PANEL); return 'panel'; };
-const MAP = { tWalk: { value: blank() }, tDeck: { value: blank(4, 1, T.FloatType) }, uWalk: { value: new T.Vector4(0, 0, 1 / CELL, 0) } };
+export const panel = (ctx) => {
+  ctx.mats.panel ??= lab(materials(['violet'], { low: ctx.quality?.fine === 0 }).violet, 'violet', PANEL);
+  return 'panel';
+};
+const MAP = {
+  tWalk: { value: blank() },
+  tDeck: { value: blank(4, 1, T.FloatType) },
+  uWalk: { value: new T.Vector4(0, 0, 1 / CELL, 0) },
+};
 const HEAD = `
 uniform highp sampler2D tWalk,tDeck;uniform vec4 uWalk;uniform vec3 uTop0,uTop1,uRim,uSide0,uSide1,uSideE,uBack0,uBack1,uBackE;flat varying float vOwn;
 vec4 dA=vec4(0.),dB=vec4(0.),dC=vec4(0.);float upward=0.;
@@ -78,46 +103,199 @@ void body(){
   col=c*.38;glow=c*.72;rough=.15;coat=1.;coatRough=.05;bump=lumps*.03;skin=lumps*.03;
 }`;
 // Lamps stay lamps, but no soft box may wash a whole floor white: what is mirrored is pressed together towards the top.
-const CALM = 'float shine_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect/=1.+shine_*SOFT_;reflectedLight.indirectSpecular*=.6;';
-const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('surfaces: the shader has changed at ' + a.slice(0, 40)); return s.replace(a, () => b); };
+const CALM =
+  'float shine_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect/=1.+shine_*SOFT_;reflectedLight.indirectSpecular*=.6;';
+const swap = (s, a, b) => {
+  if (!s.includes(a)) throw new Error('surfaces: the shader has changed at ' + a.slice(0, 40));
+  return s.replace(a, () => b);
+};
 export function lab(m, kind, own) {
   const first = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
-    first.call(m, s, r); Object.assign(s.uniforms, VALUES, MAP, own);
-    s.vertexShader = 'flat varying float vOwn;\n' + swap(s.vertexShader, '#include <begin_vertex>', '#include <begin_vertex>\nvOwn=0.;if(dot(modelMatrix[3].xyz,modelMatrix[3].xyz)>1e-6)vOwn=1.;\n#ifdef USE_INSTANCING\nvOwn=1.;\n#endif');
-    let f = s.fragmentShader; const a = f.indexOf('#ifdef MIRROR'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('surfaces: no body');
+    first.call(m, s, r);
+    Object.assign(s.uniforms, VALUES, MAP, own);
+    s.vertexShader =
+      'flat varying float vOwn;\n' +
+      swap(
+        s.vertexShader,
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvOwn=0.;if(dot(modelMatrix[3].xyz,modelMatrix[3].xyz)>1e-6)vOwn=1.;\n#ifdef USE_INSTANCING\nvOwn=1.;\n#endif',
+      );
+    let f = s.fragmentShader;
+    const a = f.indexOf('#ifdef MIRROR'),
+      b = f.indexOf('void main() {');
+    if (a < 0 || b < a) throw new Error('surfaces: no body');
     const uses = 'uniform vec3 uDeep,uLight,uEdge,uThrough,uLip;uniform vec4 uGloss,uHaze,uUse;float wipe=0.;\n';
-    if (kind === 'floor') f = f.slice(0, a) + uses + HEAD + FLOOR + '\n' + f.slice(b); else f = swap(f.slice(0, b) + HEAD + VIOLET + '\n' + f.slice(b), 'place_();body();', 'place_();body();lab_();');
-    s.fragmentShader = swap(f, 'reflectedLight.indirectSpecular*=open;', 'reflectedLight.indirectSpecular*=open;' + CALM.replace('SOFT_', kind === 'floor' ? '1.3' : '1.1'));
+    if (kind === 'floor') f = f.slice(0, a) + uses + HEAD + FLOOR + '\n' + f.slice(b);
+    else f = swap(f.slice(0, b) + HEAD + VIOLET + '\n' + f.slice(b), 'place_();body();', 'place_();body();lab_();');
+    s.fragmentShader = swap(
+      f,
+      'reflectedLight.indirectSpecular*=open;',
+      'reflectedLight.indirectSpecular*=open;' + CALM.replace('SOFT_', kind === 'floor' ? '1.3' : '1.1'),
+    );
   };
-  const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-' + kind + low; return m;
+  const low = m.defines.LOW === '' ? '-low' : '';
+  m.customProgramCacheKey = () => 'lab-' + kind + low;
+  return m;
 }
 // Dry foam is matt. Only what has drunk shines (view/sponges.js), so gloss tells the player something.
-export function matt(m) { const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); s.fragmentShader = swap(swap(s.fragmentShader, 'coat=.75*(1.-hole*.8)', 'coat=.12*(1.-hole*.8)'), 'rough=.55+hole*.2', 'rough=.86'); }; const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-foam' + low; return m; }
+export function matt(m) {
+  const first = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    first.call(m, s, r);
+    s.fragmentShader = swap(
+      swap(s.fragmentShader, 'coat=.75*(1.-hole*.8)', 'coat=.12*(1.-hole*.8)'),
+      'rough=.55+hole*.2',
+      'rough=.86',
+    );
+  };
+  const low = m.defines.LOW === '' ? '-low' : '';
+  m.customProgramCacheKey = () => 'lab-foam' + low;
+  return m;
+}
 export function gooey(m) {
-  const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); const f = s.fragmentShader, a = f.indexOf('uniform vec3 uDeep'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('surfaces: no slime');
-    s.fragmentShader = swap(f.slice(0, a) + GOO + '\n' + f.slice(b), 'clearcoatSpecularIndirect*=vec3(.62,.80,.10);', 'float sip_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.80,1.,.30)/(1.+sip_*3.);'); };
-  const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-slime' + low; return m;
+  const first = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    first.call(m, s, r);
+    const f = s.fragmentShader,
+      a = f.indexOf('uniform vec3 uDeep'),
+      b = f.indexOf('void main() {');
+    if (a < 0 || b < a) throw new Error('surfaces: no slime');
+    s.fragmentShader = swap(
+      f.slice(0, a) + GOO + '\n' + f.slice(b),
+      'clearcoatSpecularIndirect*=vec3(.62,.80,.10);',
+      'float sip_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.80,1.,.30)/(1.+sip_*3.);',
+    );
+  };
+  const low = m.defines.LOW === '' ? '-low' : '';
+  m.customProgramCacheKey = () => 'lab-slime' + low;
+  return m;
 }
 export function surfaces(mats, options) {
-  void options; for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind); if (mats.slime) gooey(mats.slime); if (mats.foam) matt(mats.foam);
+  void options;
+  for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind);
+  if (mats.slime) gooey(mats.slime);
+  if (mats.foam) matt(mats.foam);
   // The softened lips: clear lavender, bright where they are thick, never a dark fringe.
-  if (mats.lilac) { const u = mats.lilac.userData.look; u.uDeep.value.set('#6d4f86'); u.uLight.value.set('#a786bb'); u.uEdge.value.set('#f6e8ff'); }
+  if (mats.lilac) {
+    const u = mats.lilac.userData.look;
+    u.uDeep.value.set('#6d4f86');
+    u.uLight.value.set('#a786bb');
+    u.uEdge.value.set('#f6e8ff');
+  }
   // Glass: what it mirrors may shine, but no window of it goes white and hides what is behind.
-  if (mats.clear) { const m = mats.clear, first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); s.fragmentShader = swap(s.fragmentShader, 'reflectedLight.indirectSpecular*=open;', 'reflectedLight.indirectSpecular*=open;{float k=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=.8/(1.+k*2.6);reflectedLight.indirectSpecular*=.35;}'); }; const key = m.customProgramCacheKey(), low = m.defines.LOW === '' ? '-low' : ''; void key; m.customProgramCacheKey = () => 'lab-clear' + low; }
+  if (mats.clear) {
+    const m = mats.clear,
+      first = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      first.call(m, s, r);
+      s.fragmentShader = swap(
+        s.fragmentShader,
+        'reflectedLight.indirectSpecular*=open;',
+        'reflectedLight.indirectSpecular*=open;{float k=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=.8/(1.+k*2.6);reflectedLight.indirectSpecular*=.35;}',
+      );
+    };
+    const key = m.customProgramCacheKey(),
+      low = m.defines.LOW === '' ? '-low' : '';
+    void key;
+    m.customProgramCacheKey = () => 'lab-clear' + low;
+  }
   return mats;
 }
 // (a ledge that lies on the dam is one floor with it: no rim across the way)
 // how a ground is laid: 0 plain · 1 straight plates with drawn joints · 2 straight plates somebody else built, only their tone · 3 rings with joints · 4 rings, tone only
 const LAID = { toy: 2, deck: 1, ledge: 1, round: 3, stone: 3, tower: 3, grottofloor: 3, lid: 4, dam: 1 };
 export function ground(L) {
-  const list = L.solids.filter((s) => !s.move && (!s.slick || (LAID[s.skin] && s.skin !== 'dam')) && !s.sponge && s.skin !== 'wall' && s.skin !== 'glass' && s.skin !== 'chute').concat(L.solids.filter((s) => s.skin === 'dam' || s.skin === 'sister' || (s.skin === 'tank' && 0))).slice(0, 254); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
-  for (const s of list) { x0 = Math.min(x0, s.x - s.reach); x1 = Math.max(x1, s.x + s.reach); z0 = Math.min(z0, s.z - s.reach); z1 = Math.max(z1, s.z + s.reach); } if (!list.length) return;
-  x0 -= 1; z0 -= 1; const w = Math.ceil((x1 + 1 - x0) / CELL), h = Math.ceil((z1 + 1 - z0) / CELL), A = new Uint8Array(w * h * 4), D = new Float32Array(3 * 4 * (list.length + 1)); let full = 0;
+  const list = L.solids
+    .filter(
+      (s) =>
+        !s.move &&
+        (!s.slick || (LAID[s.skin] && s.skin !== 'dam')) &&
+        !s.sponge &&
+        s.skin !== 'wall' &&
+        s.skin !== 'glass' &&
+        s.skin !== 'chute',
+    )
+    .concat(L.solids.filter((s) => s.skin === 'dam' || s.skin === 'sister' || (s.skin === 'tank' && 0)))
+    .slice(0, 254);
+  let x0 = 1e9,
+    z0 = 1e9,
+    x1 = -1e9,
+    z1 = -1e9;
+  for (const s of list) {
+    x0 = Math.min(x0, s.x - s.reach);
+    x1 = Math.max(x1, s.x + s.reach);
+    z0 = Math.min(z0, s.z - s.reach);
+    z1 = Math.max(z1, s.z + s.reach);
+  }
+  if (!list.length) return;
+  x0 -= 1;
+  z0 -= 1;
+  const w = Math.ceil((x1 + 1 - x0) / CELL),
+    h = Math.ceil((z1 + 1 - z0) / CELL),
+    A = new Uint8Array(w * h * 4),
+    D = new Float32Array(3 * 4 * (list.length + 1));
+  let full = 0;
   list.forEach((s, i) => {
-    const o = (i + 1) * 12, yaw = s.yaw ?? 0, own = s.partId === 'p3' || s.partId === 'p4', kind = s.skin === 'ledge' && list.some((q) => q.skin === 'dam' && q.top === s.top && q.probe(s.x, s.z) < 1) ? 2 : LAID[s.skin] ?? 0, r = s.r ?? (kind > 2 ? s.reach : 0), IN = s.skin === 'toy' ? 0.585 : 0, a = r || (s.w ?? 0) / 2 - IN, b = r ? 0 : (s.d ?? 0) / 2 - IN, round = r > 0, lay = !(a > 0) ? 0 : round ? (kind === 1 ? 3 : kind === 2 ? 0 : kind) : kind > 2 ? 0 : own && kind === 1 ? 0 : kind;
-    D.set([s.x, s.z, s.top, s.depth + 0.12, Math.cos(yaw), Math.sin(yaw), a, b, lay, round ? Math.max(1, Math.round(a / 2.3)) : Math.max(1, Math.round((a * 2) / 1.75)), round ? Math.max(6, Math.round((a * 6.28) / 2.4)) : Math.max(1, Math.round((b * 2) / 1.75)), s.skin === 'dam' ? 1 : 0], o);
-    const R = s.reach + 0.4; for (let z = Math.max(0, Math.floor((s.z - R - z0) / CELL)); z < h && z0 + z * CELL < s.z + R; z++) for (let x = Math.max(0, Math.floor((s.x - R - x0) / CELL)); x < w && x0 + x * CELL < s.x + R; x++) { if (s.probe(x0 + (x + 0.5) * CELL, z0 + (z + 0.5) * CELL) > 0.32) continue; const q = (z * w + x) * 4; let k = 0; while (k < 4 && A[q + k]) k++; if (k < 4) A[q + k] = i + 1; else full++; }
+    const o = (i + 1) * 12,
+      yaw = s.yaw ?? 0,
+      own = s.partId === 'p3' || s.partId === 'p4',
+      kind =
+        s.skin === 'ledge' && list.some((q) => q.skin === 'dam' && q.top === s.top && q.probe(s.x, s.z) < 1)
+          ? 2
+          : (LAID[s.skin] ?? 0),
+      r = s.r ?? (kind > 2 ? s.reach : 0),
+      IN = s.skin === 'toy' ? 0.585 : 0,
+      a = r || (s.w ?? 0) / 2 - IN,
+      b = r ? 0 : (s.d ?? 0) / 2 - IN,
+      round = r > 0,
+      lay = !(a > 0)
+        ? 0
+        : round
+          ? kind === 1
+            ? 3
+            : kind === 2
+              ? 0
+              : kind
+          : kind > 2
+            ? 0
+            : own && kind === 1
+              ? 0
+              : kind;
+    D.set(
+      [
+        s.x,
+        s.z,
+        s.top,
+        s.depth + 0.12,
+        Math.cos(yaw),
+        Math.sin(yaw),
+        a,
+        b,
+        lay,
+        round ? Math.max(1, Math.round(a / 2.3)) : Math.max(1, Math.round((a * 2) / 1.75)),
+        round ? Math.max(6, Math.round((a * 6.28) / 2.4)) : Math.max(1, Math.round((b * 2) / 1.75)),
+        s.skin === 'dam' ? 1 : 0,
+      ],
+      o,
+    );
+    const R = s.reach + 0.4;
+    for (let z = Math.max(0, Math.floor((s.z - R - z0) / CELL)); z < h && z0 + z * CELL < s.z + R; z++)
+      for (let x = Math.max(0, Math.floor((s.x - R - x0) / CELL)); x < w && x0 + x * CELL < s.x + R; x++) {
+        if (s.probe(x0 + (x + 0.5) * CELL, z0 + (z + 0.5) * CELL) > 0.32) continue;
+        const q = (z * w + x) * 4;
+        let k = 0;
+        while (k < 4 && A[q + k]) k++;
+        if (k < 4) A[q + k] = i + 1;
+        else full++;
+      }
   });
-  const walk = new T.DataTexture(A, w, h, T.RGBAFormat, T.UnsignedByteType), deck = new T.DataTexture(D, 3, list.length + 1, T.RGBAFormat, T.FloatType); walk.unpackAlignment = 1; walk.needsUpdate = deck.needsUpdate = true; MAP.tWalk.value = walk; MAP.tDeck.value = deck; MAP.uWalk.value.set(x0, z0, 1 / CELL, 0); if (full > 50) console.log('surfaces: more than four grounds over each other at', full, 'spots');
+  const walk = new T.DataTexture(A, w, h, T.RGBAFormat, T.UnsignedByteType),
+    deck = new T.DataTexture(D, 3, list.length + 1, T.RGBAFormat, T.FloatType);
+  walk.unpackAlignment = 1;
+  walk.needsUpdate = deck.needsUpdate = true;
+  MAP.tWalk.value = walk;
+  MAP.tDeck.value = deck;
+  MAP.uWalk.value.set(x0, z0, 1 / CELL, 0);
+  if (full > 50) console.log('surfaces: more than four grounds over each other at', full, 'spots');
 }
