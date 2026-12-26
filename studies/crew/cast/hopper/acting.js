@@ -53,15 +53,26 @@ export function makeActing(me) {
   const put = (i, o) => { for (const k in o) P[(k === 'L' || k.length > 1 ? k : 'f' + k) + i] = o[k]; }, both = (o) => { put(0, o); put(1, o); }, jets = (k) => { P.jet0 = P.jet1 = k; };
   const arm = (i, k, ax, ay, az, sl = 0) => { P['aw' + i] = 1; for (const [n, x] of [['ax', ax], ['ay', ay], ['az', az], ['sl', sl]]) P[n + i] = mix(P[n + i], x, k); };
   const fling = (n, t, to, lie, up = 12, spin = [1, 0, 0], turns = 1) => { if (t > 0) P.fl.push({ n, t, to, lie, up, spin, turns }); };
-  const step = (i, u, a, b, f, t, up = 0.35) => { const k = clamp01((u - a) / (b - a)); P['fx' + i] = mix(f[0], t[0], ease(k)); P['fz' + i] = mix(f[1], t[1], ease(k)); P['fy' + i] = up * sin(PI * k); P['fp' + i] = 0.3 * sin(TAU * k); };
+  const soft = (k, by) => k - (by * sin(TAU * k)) / TAU; // 0..1 that starts and stops gently: a boot leaves the floor and comes back without a jerk of the knee
+  const step = (i, u, a, b, f, t, up = 0.35) => { const k = clamp01((u - a) / (b - a)); P['fx' + i] = mix(f[0], t[0], ease(k)); P['fz' + i] = mix(f[1], t[1], ease(k)); const j = soft(k, 0.6); P['fy' + i] = up * sin(PI * j); P['fp' + i] = 0.3 * sin(TAU * j); };
 
   // He does not walk, he hops: down on the rods, up, and the body swings on its axle against it.
   function walk(t, m) {
     if (m < 0.01) return; const a = min(0.95, ((speed ?? m * WALK) * STAND) / PACE / 2), up = min(1, m * 1.4), c = t * PACE;
-    for (const i of [0, 1]) { const u = frac(c + 0.07 * i); if (u < STAND) put(i, { z: a * (1 - (2 * u) / STAND) }); else { const s = (u - STAND) / (1 - STAND); put(i, { z: -a * cos(PI * s), y: 0.75 * up * sin(PI * s), p: 0.75 * up * sin(TAU * s) * (s < 0.5 ? 1 : 0.7) }); } }
+    for (const i of [0, 1]) { const u = frac(c + 0.07 * i); if (u < STAND) put(i, { z: a * (1 - (2 * u) / STAND) }); else { const s = (u - STAND) / (1 - STAND), j = soft(s, 0.7); put(i, { z: -a * cos(PI * s), y: 0.75 * up * sin(PI * j), p: 0.75 * up * sin(TAU * j) * (s < 0.5 ? 1 : 0.7) }); } }
     const u = frac(c + 0.035), st = u < STAND ? sin((PI * u) / STAND) : 0, air = u < STAND ? 0 : sin((PI * (u - STAND)) / (1 - STAND)); P.h = HIGH + up * (0.12 - 0.72 * st + 0.72 * air); P.L0 = P.L1 = REST + up * (0.45 * air - 0.5 * st); P.rx = up * (0.12 + 0.3 * sin(TAU * u - 0.5)); P.rz = 0.03 * up * sin(PI * c); P.pad = 0.25 * st * up; P.F.up = 0.3 * air;
   }
 
+  // At rest the knees stand outwards, like a frog's; every other clip starts from there and comes back to it. KNEES = how far each leg turns about
+  // its line from hip to ankle, SINK = how much shorter the rods are, so that the knee has somewhere to go. The boots do not notice.
+  const KNEES = 0.64, SINK = 0.42;
+  function rest(k, u, m, act, kick_) {
+    const back = (a, b) => 1 - tw(u, a, b), again = (a, b) => tw(u, a, b);
+    if (k === 'idle') return 1 - min(1, 2 * m); if (k === 'notice' || k === 'ouch' || k === 'laugh') return 1;
+    if (k === 'wind') return back(0, 0.24); if (k === 'recover') return kick_ ? again(1.6, 1.88) : again(OVER + 0.5, OVER + 0.86);
+    if (k === 'gasp') return max(back(0, 0.1), again(0.78, 0.98)); if (k === 'panic') return max(back(0, 0.12), again(1.2, 1.4)); if (k === 'stun') return max(back(0, 0.3), again(2.2, 2.58));
+    if (k === 'act' && act === 'fidget') return max(back(0, 0.3), again(9.0, 9.5)); if (k === 'die' || (k === 'act' && act === 'disarmed')) return back(0, 0.14); return 0;
+  }
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', reduce = false, extra = NONE }) {
     P = fresh(); extra = extra ?? NONE; const F = (P.F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }); P.off = [-1, -1]; P.ft = [-1, -1]; P.pin = [0, 0]; P.fl = []; P.help = 0; P.lit = 0; P.sad = 0; const c = (P.calm = reduce ? 0.35 : 1); P.t = t; p = clamp01(p); const kick_ = mode === 'kick', act = extra.act;
     if (k === 'idle' || k === 'notice') { const w = 1 - min(1, 2 * m); P.h += 0.06 * sin(2.3 * t) * w * c; P.x = 0.12 * sin(1.15 * t) * w * c; P.rz = -0.025 * sin(1.15 * t) * w * c; P.rx = 0.05 * sin(2.3 * t - 0.8) * w * c; const tap = now(t, 5.2, 1.1, 1.4); if (tap >= 0 && w > 0.9) P.fp0 = -0.3 * abs(sin(tap * PI * 4)) * c; }
@@ -75,6 +86,8 @@ export function makeActing(me) {
     else if (k === 'fume') { const q = p * 5; put(floor(q) % 2, { y: 0.8 * sin(PI * frac(q)) }); P.h = 2.2; P.L0 = P.L1 = 3.8; P.rx = 0.15; jets(0.7); P.seam = 0.7; F.mood = 'rage'; }
     else if (k === 'held' || k === 'thrown') { P.h = 3.4; for (const i of [0, 1]) { const s = sin(t * 13 + i * PI); put(i, { y: 1.0 + 0.4 * s, z: 0.7 * s, p: 0.5 * s, L: REST + 0.5 * s }); } P.rx = 0.4 * sin(t * 7); if (k === 'thrown') P.rx = -p * TAU; F.mood = 'shock'; }
     else if (k === 'act') ({ disarmed, surrender, helps, fidget }[act] ?? (() => {}))(p * ({ disarmed: D.off, surrender: D.give, helps: D.help, fidget: D.fid }[act] ?? 1), act === 'fidget' ? t : F, act === 'fidget' ? F : t);
+    const gag = k === 'idle' && extra.calm && m < 0.01 ? (t % 17) - 7 : -1, fid = gag > 0 && gag < D.fid, len = { notice: D.notice, wind: kick_ ? D.kw : D.wind, recover: kick_ ? D.kr : D.rec, gasp: D.gasp, panic: D.panic, stun: D.stun, die: D.die, act: act === 'fidget' ? D.fid : act === 'disarmed' ? D.off : 1 }[k] ?? 1;
+    const r = fid ? rest('act', gag, 0, 'fidget') : rest(k, p * len, m, act, kick_); P.kn += KNEES * r; P.L0 -= SINK * r; P.L1 -= SINK * r;
   }
 
   // ---- Boing! Wiggles like something about to pounce, goes down notch by notch, hangs, trembles.

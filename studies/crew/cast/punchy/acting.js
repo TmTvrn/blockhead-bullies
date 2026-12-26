@@ -208,7 +208,7 @@ export function makeActing(me) {
     Object.assign(P, { x: -0.05, y: 0, z: 0, rx: 0, ry: 0, rz: 0.05 });
     if (bare) {
       // One boot out and up, its sole to you, the other leg stretched under him.
-      P.off = 1; Object.assign(P, LIES, { gx: LIES.gx + 4.4, oa: SHUT }); const k = up; P.x = mix(-0.05, 0.55, k) + 0.1 * swing; P.rz = mix(0.05, -0.27, k) - 0.1 * late - 0.2 * tip; P.y = 0.16 * k + 0.06 * abs(swing); P.rx = -0.1 * k; P.fx = 0;
+      P.off = 1; Object.assign(P, LIES, { gx: LIES.gx + 4.0, oa: SHUT }); const k = up; P.x = mix(-0.05, 0.55, k) + 0.1 * swing; P.rz = mix(0.05, -0.27, k) - 0.1 * late - 0.2 * tip; P.y = 0.16 * k + 0.06 * abs(swing); P.rx = -0.1 * k; P.fx = 0;
       put(0, { x: 1.35 * k - 0.1 * swing, y: 1.95 * k + 0.28 * abs(swing), z: 0.95 * k, p: -1.25 * k, r: (0.2 * k + 0.62 * swing) }); put(1, { p: 0.22 * tip, w: 0.14 });
     } else {
       track(s, [[0.2, { gx: 3.1, gy: LOW, gz: 0.8, gf: 0, ga: 0 }], [0.5, { gx: 2.75, gy: 5.75, gz: 0.35, gf: 1 }, 'out'], [1.58, { gx: 2.75, gy: 5.7 }], [1.92, { gx: 5.2, gy: LOW + 0.1, gz: 0.8, gf: 0.2 }, 'in'], [3.44, { gx: 4.6, gy: LOW, gz: 0.8, gf: 0 }, 'out'], [3.8, { gx: REST[0], gz: REST[2] }], [4, { gx: REST[0] }]]);

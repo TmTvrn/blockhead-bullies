@@ -132,7 +132,7 @@ export function makeActing(me) {
     }
     // The click of a real beetle: both cases slam open against the floor and throw him up and round.
     const l = t - feet; if (l < 0) { P.over = 1 - jump; P.rz = PI + 0.262 + (PI - 0.262) * ease(jump * 1.05); P.up = 2.1 * hop(jump) * calm + 0.2 * hop(jump); P.x = -0.46 * (1 - jump); P.rx = -0.08 * (1 - jump); cases(down(t, 3.12, 3.17) * (1 - down(t, 3.24, 3.5))); P.k = mix(2.3, 0.3, jump); horns(0.2); paddle(1 - down(t, 3.36, 3.54), now, 10, 0.6); F.mood = 'shock'; P.y = 0; P.fan = 20 * (1 - jump); return; }
-    const r = exp(-l * 7) * down(l, 0, 0.06); P.y -= 0.7 * r * cos(l * 17); { const was = 1 - down(l, 0, 0.12); P.k += 0.2 * was; horns(0.02 + 0.18 * was + 0.3 * r * cos(l * 15)); } cases(0.2 * r * abs(sin(l * 18))); P.hood += 0.5 * r; P.k += 0.5 * r * cos(l * 13);
+    const r = exp(-l * 7) * down(l, 0, 0.06); P.y -= 0.7 * r * cos(l * 17); { const was = 1 - down(l, 0, 0.12); P.k += 0.72 * (1 - down(l, 0, 0.26)); horns(0.02 + 0.18 * was + 0.3 * r * cos(l * 15)); } cases(0.2 * r * abs(sin(l * 18))); P.hood += 0.5 * r; P.k += 0.5 * r * cos(l * 13);
     const s = beat(t, 3.68, 3.74, 3.92, 4.0); P.rz += 0.12 * sin(l * 34) * s * calm; P.hry += 0.12 * sin(l * 34 + 1) * s; F.mood = l < 0.16 ? 'shock' : t < 3.95 ? 'grit' : 'smug'; const pr = down(t, 3.9, 4.05); P.rx -= 0.08 * pr * (1 - down(t, 4.1, 4.2)); 
   }
 
