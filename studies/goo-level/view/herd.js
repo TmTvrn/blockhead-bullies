@@ -21,7 +21,8 @@ class Herd extends T.Mesh {
   }
   onBeforeRender(r, s, camera) { this.gather(camera, false); }
   onBeforeShadow(r, o, camera, shadowCamera) { this.gather(shadowCamera, true); }
-  sort() { const L = this.list; for (let i = 1; i < L.length; i++) { const p = L[i]; let j = i; for (; j > 0 && L[j - 1].d > p.d; j--) L[j] = L[j - 1]; L[j] = p; } }
+  // Glass the other way round: far ones first.
+  sort() { const L = this.list; if (this.material.transparent) for (const p of L) p.d = -p.d; for (let i = 1; i < L.length; i++) { const p = L[i]; let j = i; for (; j > 0 && L[j - 1].d > p.d; j--) L[j] = L[j - 1]; L[j] = p; } }
   get triangles() { let n = 0; for (let i = 0; i < this._multiDrawCount; i++) n += this._multiDrawCounts[i] / 3; return n; }
 }
 export function herd(name, material, pieces, { cast = true, receive = true, clear } = {}) {

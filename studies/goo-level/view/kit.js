@@ -39,9 +39,9 @@ export function makeCtx(base) {
     bake() {
       const lots = new Map(); for (const [k, list] of stills) { const [id, kind] = k.split('|'), to = (OPEN.includes(id) ? 'still' : id) + '|' + kind; ctx.group(id); lots.has(to) ? lots.get(to).push(...list) : lots.set(to, [...list]); } stills.clear();
       for (const [k, list] of lots) { const [id, kind] = k.split('|'), mat = mats[kind];
-        if (!mat.transparent && !(mat.transmission > 0)) {
+        if (!(mat.transmission > 0)) {
           const pieces = chunks(mergeGeometries(list), true).map((c) => { c.geometry.computeBoundingBox(); return { fine: c.geometry, coarse: c.coarse, coarsest: c.coarsest, box: c.geometry.boundingBox, reach: reachOf(TIERS[c.tier][0]), shadow: TIERS[c.tier][2] }; });
-          const h = herd(kind, mat, pieces, { cast: !['lamp', 'wall'].includes(kind), receive: kind !== 'slime', clear: twinOf(ctx, mat) }); h.group = ctx.group(id); for (const m of [h.mesh, h.hole]) if (m) { if (kind === 'lilac') m.renderOrder = 1; h.group.add(m); } herds.push(h); continue;
+          const h = herd(kind, mat, pieces, { cast: !['clear', 'lamp', 'wall'].includes(kind), receive: kind !== 'slime', clear: twinOf(ctx, mat) }); h.group = ctx.group(id); for (const m of [h.mesh, h.hole]) if (m) { m.renderOrder = kind === 'clear' ? 2 : kind === 'lilac' ? 1 : 0; h.group.add(m); } herds.push(h); continue;
         }
         for (const c of chunks(mergeGeometries(list))) { const m = new T.Mesh(c.geometry, mats[kind]); m.name = kind; m.castShadow = TIERS[c.tier][2] && !['clear', 'lamp', 'wall'].includes(kind); m.receiveShadow = kind !== 'slime'; if (kind === 'clear') m.renderOrder = 2; else if (kind === 'lilac') m.renderOrder = 1; m.matrixAutoUpdate = false; ctx.group(id).add(m); c.geometry.computeBoundingBox(); far.push({ m, box: c.geometry.boundingBox, at: c.sphere.center, r: c.sphere.radius, reach: reachOf(TIERS[c.tier][0]), shadow: m.castShadow, fine: c.geometry, coarse: c.coarse, coarsest: c.coarsest }); } }
       for (const [id, g] of Object.entries(groups)) { scene.add(g); g.updateMatrixWorld(true); g.userData.box = new T.Box3().setFromObject(g); void id; }
