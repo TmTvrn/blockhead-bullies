@@ -93,7 +93,7 @@ export function makeActing(me) {
       const x = r * RECOVER, w = ease(x / 0.13), ha = 1 - ease((x - LAUGH) / 0.06), jerk = [[0, 0.05], [0.1, 0.09], [0.2, 0.14]].reduce((a, [h, y]) => a + y * beat(x - LAUGH, h, h + 0.03, h + 0.06, h + 0.1), 0), tell = 1 - ha;
       P.ext = 1 - jerk / STROKE; P.lever = 1 - 0.5 * jerk; P.grip = 1; hips(0, 1); P.puff0 = P.puff1 = 1; F.mood = x < LAUGH + 0.03 ? 'haha' : 'shock'; F.up = -0.9 * tell; F.brow = tell; P.jaw = 0.035 * abs(sin(x * 24)) * ha + 0.55 * jerk; P.rx = 0.03 * abs(sin(x * 24)) * ha * -1 + 0.05 * tell; P.ry = 0.1 * w * ha; P.lockShake = 12 * jerk; P.valve = 4 * jerk; return;
     }
-    P.ext = 0.02; P.lever = max(0, 1 - u * 40); P.grip = 0; P.jaw = open * (1 + 0.16 * rock) + 0.03 * beat(p, 0.79, 0.805, 0.81, 0.86);
+    P.ext = 0.02; P.lever = max(0, 1 - u * 22); P.grip = 1 - ease(u / 0.032); P.jaw = open * (1 + 0.16 * rock) + 0.03 * beat(p, 0.79, 0.805, 0.81, 0.86);
     // Up it goes, over once, and home again.
     const s = clamp01(u / 0.2); P.sy = 2.5 * hop(s); P.sr = -2 * PI * ease(s); P.stretch = 0.35 * beat(u, 0, 0.02, 0.05, 0.12) - 0.4 * beat(u, 0.19, 0.205, 0.215, 0.28) + 0.2 * beat(u, 0.23, 0.26, 0.27, 0.34) - 0.35 * beat(p, 0.78, 0.795, 0.80, 0.85);
     const shock = beat(u, 0, 0.02, 0.10, 0.2); hand(1, 3.0, 4.6, -0.3, shock); hand(0, 2.9, 3.6, 0.2, shock); P.rx = -0.12 * shock; P.tip = -0.06 * beat(u, 0, 0.03, 0.05, 0.14); P.valve = shock;

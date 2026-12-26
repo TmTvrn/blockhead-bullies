@@ -253,7 +253,7 @@ export function makeActing(me) {
   function pose(s) {
     S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.extra?.act ?? ''); aim(s);
     const fresh = key !== wasK || t < wasT || (P.p < wasP - 0.3 && P.way);
-    if (fresh) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && !(old.burst >= 0) ? old : null; start = t; if (P.way) { const d = phi - turns[P.way](P.p); off = follows && P.join ? d - ROUND * Math.round(d / ROUND) : 0; } }
+    if (fresh) { const follows = t >= wasT && t - wasT < 0.12; from = follows && k !== 'strike' && k !== 'recover' && P.way !== 'helps' && !(old.burst >= 0) ? old : null; start = t; if (P.way) { const d = phi - turns[P.way](P.p); off = follows && P.join ? d - ROUND * Math.round(d / ROUND) : 0; } }
     if (P.way) phi = turns[P.way](P.p) + off * (1 - ease(P.p / (P.join || 1)));
     wasK = key; wasT = t; wasP = P.p; const left = from ? 1 - ease((t - start) / 0.14) : 0;
     if (left > 0) for (const n in P) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !/^(t|p|calm|rate|join|gone.|burst|air|sit|wash|roast|rx0)$/.test(n)) P[n] = mix(P[n], from[n], left);

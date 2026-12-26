@@ -2,6 +2,7 @@
 //   node studies/crew/lineup.cjs shoot <name> ...    one picture per bully -> $SHOTS (default: <tmp>/crew-lineup)/<name>.png + .json. One browser. SIZE=512 paint sheet, YAW=.55, PITCH=.1 (.47 = from as high as the play camera), ROUGH=1 plain paint
 //   node studies/crew/lineup.cjs paste               -> reviews/lineup-1.jpg ... (8 a row, names and height), lineup-black.jpg (outlines), lineup-small.jpg (as big as in the game)
 //   ORDER=a,b,c node ... paste                       in this order; without it: saw, bomb, walker, then by name. LATE=d,e: those check.mjs does not pass yet go on a board of their own, lineup-not-passing.jpg, and last on the other two
+//   ONLY=lineup-high.jpg node ... paste              only the small board, under that name (for SHOTS made with PITCH=.47: what the play camera sees)
 // The camera is square on and far away with a long lens, so that a bully at the edge is as big as one in the middle. Nothing of anybody else is touched.
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process'), game = path.join(__dirname, '../../game');
 const OLD = ['saw', 'bomb', 'walker'], SHOTS = process.env.SHOTS ?? path.join(os.tmpdir(), 'crew-lineup'), W = 780, H = 720, PX = 110, FOOT = 90; // PX = pixels for a metre; FOOT = where the floor is, from below
@@ -47,12 +48,13 @@ info = {n: json.load(open(f'{shots}/{n}.json')) for n in order}; pic = lambda n,
 def box(n): # where he is in his picture, from the outline
     b = pic(n, True).convert('L').point(lambda v: 255 if v < 128 else 0).getbbox(); return b
 boxes = {n: box(n) for n in order}
+H0 = pic(order[0]).height
 def board(rowlist, k, name, black=False, bg=None, gap=26, quality=84, text=22, limit=700000):
     lines = []
     for r in rowlist:
-        cells = []
+        cells = []; low = max([H0 - FOOT + 60] + [boxes[n][3] + 8 for n in r])
         for n in r:
-            x0, y0, x1, y1 = boxes[n]; im = pic(n, black); W, H = im.size; pad = 24; c = im.crop((max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, H - FOOT + 60))); cells.append((n, c.resize((max(1, round(c.width * k)), max(1, round(c.height * k))), Image.LANCZOS)))
+            x0, y0, x1, y1 = boxes[n]; im = pic(n, black); W, H = im.size; pad = 24; c = im.crop((max(0, x0 - pad), max(0, y0 - pad), min(W, x1 + pad), min(H, low))); cells.append((n, c.resize((max(1, round(c.width * k)), max(1, round(c.height * k))), Image.LANCZOS)))
         lines.append(cells)
     wide = max(sum(max(c.width, 14 * text // 2) + gap for _, c in r) for r in lines) + gap; high = sum(max(c.height for _, c in r) + text * 3 for r in lines) + 10
     tone = bg or ((255, 255, 255) if black else pic(order[0]).getpixel((6, 6))); g = Image.new('RGB', (wide, high), tone); d = ImageDraw.Draw(g); y = 8
@@ -65,9 +67,11 @@ def board(rowlist, k, name, black=False, bg=None, gap=26, quality=84, text=22, l
         g.save(f'{out}/{name}', quality=q, optimize=True, progressive=True)
         if os.path.getsize(f'{out}/{name}') < limit: break
     print(name, g.size, os.path.getsize(f'{out}/{name}') // 1024, 'KB')
+only = os.environ.get('ONLY')
 for f in os.listdir(out):
-    if f.startswith('lineup-'): os.remove(f'{out}/{f}')
+    if not only and f.startswith('lineup-') and f != 'lineup-high.jpg': os.remove(f'{out}/{f}')
 late = [n for n in sys.argv[6].split(',') if n in info]; seq = [n for n in ('saw', 'bomb', 'walker') if n in info] + [n for n in order if n not in old and n not in late]; cut = lambda l, n: [l[i:i + n] for i in range(0, len(l), n)]
+if only: board(cut(seq + late, 12), 40 / PX, only, text=12, gap=14, limit=400000, quality=92); sys.exit()
 for i, r in enumerate(cut(cut(seq, 8), 2)): board(r, 0.85, f'lineup-{i + 1}.jpg', limit=480000)
 if late: board(cut(late, 6), 0.85, 'lineup-not-passing.jpg', limit=480000)
 board(cut(seq + late, 12), 0.3, 'lineup-black.jpg', black=True, text=12, gap=14, limit=330000)
