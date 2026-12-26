@@ -5,7 +5,7 @@
 import { Bully } from './kit.js';
 const { sin, cos, PI, hypot, max, min } = Math;
 export class Slinger extends Bully {
-  constructor(k, at, o) { super(k, { kind: 'slinger', body: 'slinger', stand: 'walker', hp: 7, size: 1, r: 1.05, h: 3.2, aimY: 1.7, sight: 9, weight: 2.4, pay: 5, gawk: 3.2, mounts: { key: { at: PI / 2, wide: 0.9, hp: 4, open: () => this.phase === 'recover' || this.phase === 'stun' } } }, at, o); this.extra.load = 0; }
+  constructor(k, at, o) { super(k, { kind: 'slinger', body: 'slinger', stand: 'walker', hp: 9, size: 1, r: 1.05, h: 3.2, aimY: 1.7, sight: 9, weight: 2.4, pay: 5, gawk: 3.2, mounts: { key: { at: PI / 2, wide: 0.9, hp: 6, open: () => this.phase === 'recover' || this.phase === 'stun' } } }, at, o); this.extra.load = 0; }
   get lag() { return 0.1; }
   tick(s, dt) {
     const job = !this.over && !this.dead && !this.doomed && this.duty?.(this.L); if (!job) return super.tick(s, dt);

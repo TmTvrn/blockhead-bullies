@@ -7,7 +7,7 @@ const { sin, cos, max, min, PI } = Math;
 export class Cobra extends Bully {
   constructor(k, at, o) {
     const low = () => this.phase === 'strike' || this.open;
-    super(k, { kind: 'cobra', body: 'cobra', stand: 'bomb', hp: 7, size: 1.2, r: 1.0, h: 3.4, aimY: 1.8, toolY: 1.8, faceY: 2.7, sight: 10, weight: 3, fixed: true, pay: 5, gawk: 3.4, mounts: { left: { at: PI / 3, wide: 4, low: 2.35, hp: 3, open: low }, right: { at: -PI / 3, wide: 4, low: 2.35, hp: 3, open: low } } }, at, o);
+    super(k, { kind: 'cobra', body: 'cobra', stand: 'bomb', hp: 8, size: 1.2, r: 1.0, h: 3.4, aimY: 1.8, toolY: 1.8, faceY: 2.7, sight: 10, weight: 3, fixed: true, pay: 5, gawk: 3.4, mounts: { left: { at: PI / 3, wide: 4, low: 2.35, hp: 4, open: low }, right: { at: -PI / 3, wide: 4, low: 2.35, hp: 4, open: low } } }, at, o);
     Object.assign(this.extra, { wet: [1, 1], aim: { x: at[0], z: at[2], r: 1.3 }, puddles: [0, 1].map(() => ({ x: 0, y: at[1], z: 0, r: 0, t: 9 })) }); this.next = 0;
     k.thing({ view: 'spit', at: this, foe: this, range: 40, tick: (_, dt) => this.pools(dt), danger: (h) => !this.beaten && this.gap(h) < 6 });
   }
