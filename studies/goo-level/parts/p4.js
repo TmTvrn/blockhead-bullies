@@ -15,7 +15,7 @@ export default function (k) {
   k.deck([71, LO, -83.5], 8, 12, { depth: 8 }); k.check('The slime lift', [70.5, LO, -83.5], k.E, 4.5);
   k.zone([75, 46, -83], 9, { look: k.E, pitch: 0.3, dist: 15, lift: 1.5 });
   const lift = k.deck([X + 0.6, LO, -83.5], 4.4, 4.4, { skin: 'lift', move: true, depth: 0.6 });
-  const C = k.sponge([X + 4.9, 53, -83.5], [1.25], { kind: 'post', dry: 1.1, full: 2.3, spring: 3, cage: true }), tap = k.tap([X + 4.9, 58.6, -83.5], C, { rate: 0.24 });
+  const C = k.sponge([X + 4.9, 53, -83.5], [1.25], { kind: 'post', dry: 1.1, full: 2.3, spring: 3, cage: true }), tap = k.tap([X + 5.6, 58.6, -84.2], C, { rate: 0.24 });
   const valve = k.thing({ view: 'valve', at: { x: X + 0.6, y: LO + 1.3, z: -87 }, yaw: 0, v: 0, a: 0, tap, target: k.target({ x: X + 0.6, y: LO + 0.5, z: -87, r: 0.8, h: 1.6, kind: 'valve', hit() { tap.open(9); valve.v = 16; } }), tick(_, dt) { this.v *= Math.exp(-dt * 1.4); this.a += this.v * dt; } });
   // ---- the room half way, its door, and the little sponge that holds it
   const MID = 49, D = k.sponge([X + 4.3, 48.4, -79.4], [0.62], { kind: 'post', dry: 0.7, full: 1.3, spring: 2.6, leak: 0.035 }); C.aim = D;
@@ -27,12 +27,13 @@ export default function (k) {
     const on = h_().floor === lift, was = lift.top, to = LO + (HI - LO) * (C.w > 0.06 ? min(1, C.w * 1.15) : 0), v = max(-5, min(3.4, (to - was) * 2.2)); C.leak = on || tap.on || h_().y > HI - 1 ? 0 : 0.12;
     lift.top += v * dt; C.y = 53 - 8 * ((lift.top - LO) / (HI - LO)); k.moved(lift, lift.x, was, lift.z, dt);
   } });
-  k.wall([X + 0.6, LO - 5, -87.6], 6, 8, 0.6);
+  k.solid('hidden', [X + 0.6, LO + 3, -87.6], k.rect(6, 0.6), 8, { slick: true });
   for (let i = 0; i < 4; i++) k.gem(X + 0.6, LO + 2.5 + i * 2.6, -83.5);
 
   // ---- up there: the throwing ground
   k.deck([X, HI, -90.6], 9, 8, { depth: 2 }); k.check('Thrown sponges', [X, HI, -91], k.N, 3.5);
   k.add(helper(k, 'punchy3', [73.9, HI, -88.2], { yaw: k.N + 0.6, job: 'wave', body: 'punchy' }));
+  k.zone([X, HI, -89.5], 3.6, { look: k.N - 0.75, pitch: 0.44, dist: 13 });
   k.zone([X, HI, -100], 11, { look: k.N, pitch: 0.42, dist: 14.5 });
   const pool = k.pool({ x: 81, z: -106, w: 34, d: 24, y: HI - 2, deep: 4, over: 40 });
   k.deck([X, HI, -106.6], 5.4, 4, { depth: 1.6, cut: 1 });

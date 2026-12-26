@@ -10,7 +10,8 @@ const { abs, min, max, hypot, sin, cos } = Math;
 export default function (k) {
   const { L } = k, Y = 43, UP = 48.7, h_ = () => L.s.hero;
   k.part('p3', 'The wringer hall');
-  k.pool({ x: 34, z: -79, w: 64, d: 19, y: 39, deep: 4, over: 60 });
+  // Two corners are cut out: part 2 has its hook and its scale down there, and the breathing room its walk in the north.
+  k.pool({ x: 35, z: -78.6, w: 62, d: 17.2, y: 39, deep: 4, over: 60, poly: [[4, -87.2], [66, -87.2], [66, -70], [28.6, -70], [28.6, -79.2], [4, -79.2]] });
   k.deck([0, Y, -83.5], 14, 10, { depth: 8 });
   k.check('The wringer hall', [-1, Y, -83], k.E, 5);
   k.zone([10, Y, -83], 9, { look: k.E, pitch: 0.4, dist: 13.5 });
@@ -60,14 +61,14 @@ export default function (k) {
   // Secret: a dry sponge, a perch, and a rail home over the wet belt.
   k.sponge([49.4, UP, -71.4], [0.95], { kind: 'bale', dry: 0.9, spring: 4.9 });
   k.deck([56.4, 53.2, -72.6], 3.6, 3.6, { depth: 0.8 }); k.ring([56.4, 53.2, -72.6], 1.1, 6);
-  k.cable([[56.8, 55.8, -73], [59.5, 54.9, -74.4], [64, 51, -78], [69, 46.4, -80.8]]); k.trail([59.5, 52.4, -74.4], [66, 46.9, -79], 4);
+  k.cable([[56.8, 55.8, -73], [59.5, 54.9, -74.4], [64, 51, -78], [69, 46.4, -79.2]]); k.trail([59.5, 52.4, -74.4], [66, 46.9, -78.4], 4);
   // ---- 4. The press room
   k.deck([48.6, Y, -82.1], 9.4, 11, { depth: 5 }); k.check('The press room', [47.4, Y, -83.6], k.E, 3.6);
   k.zone([48.6, Y, -83], 5, { look: k.E, pitch: 0.46, dist: 14 }); k.trail([47.6, UP - 1, -76], [47.6, Y, -78.4], 3, 0.5);
   const foe = k.add(punchy(k, [50.2, Y, -83.6], { yaw: -Math.PI / 2, sight: 6, id: 'punchy3' }));
   // His roller. Whoever is thrown at it, or reaches into it with his glove, goes through and comes out as a poster of himself. He is fine.
   const P = { x: 51.1, z: -78.9, wide: 2.7 }; k.solid('hidden', [P.x, Y + 1.45, P.z], k.rect(1.1, P.wide), 1.45, { slick: true, role: 'roller' });
-  const press = k.thing({ view: 'press', at: { x: P.x, y: Y, z: P.z }, range: 60, wide: P.wide, dir: 1, speed: 2.4, lean: 0, near: 0, ouch: 0, foe: null, through: 0, t: 0, sway: 0, sv: 0, busy: 0, tick(_, dt) {
+  const press = k.thing({ view: 'flatpress', at: { x: P.x, y: Y, z: P.z }, range: 60, wide: P.wide, dir: 1, speed: 2.4, lean: 0, near: 0, ouch: 0, foe: null, through: 0, t: 0, sway: 0, sv: 0, busy: 0, tick(_, dt) {
     if (!this.foe) { nip(this, dt, P.x, Y, P.z, P.wide - 0.3, 1);
       for (const f of L.foes) { const arm = f.extra?.reach > 0.5 && !f.over ? 0.8 + 4.4 * f.extra.reach : 0, tx = f.x + sin(f.yaw) * arm, tz = f.z + cos(f.yaw) * arm, bite = arm && abs(tz - P.z) < P.wide / 2 && tx > P.x - 1.8 && f.x < P.x && !f.dead && !f.flat && abs(f.y - Y) < 1.6; if (!bite && (f.dead || f.boss || f.flat || abs(f.z - P.z) > P.wide / 2 + 0.35 || abs(f.y - Y) > 1.6)) continue; const u = P.x - f.x, fast = f.doomed || f.phase === 'strike' || f.phase === 'thrown' || hypot(f.vx, f.vz) > 2.2; if (!bite && (u < -0.3 || u > 1.75 || !fast)) continue; this.from = { x: f.x, z: f.z };
         if (L.s.hurled.length) L.s.hurled = L.s.hurled.filter((b) => b.foe !== f); L.flags.survivors = { ...L.flags.survivors, [f.id]: { id: f.id, body: f.body, stand: f.stand, dents: 0.4, flat: true, x: P.x, y: Y, z: P.z } }; pay(L, f, f.pay ?? 4); Object.assign(f, { flat: true, tick() {}, marks() {}, over: true, beaten: true, doomed: true, ghost: true, grab: null, hp: 9, vx: 0, vy: 0, vz: 0, y: Y, yaw: -Math.PI / 2, phase: 'stun', p: 0.3, mode: '', flash: 0 }); this.foe = f; this.t = 0; L.emit('flatten', { x: P.x, y: Y + 1, z: P.z }); L.s.freeze = max(L.s.freeze, 0.05); break; } }
