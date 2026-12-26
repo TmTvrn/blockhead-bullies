@@ -1,6 +1,6 @@
 // Set dressing of p5: the breathing room. A round cage of ribs under a hoop, a paneled wall with round windows to the north and west, baskets for the sponge pockets,
 // the slime behind the glass dam (it moves with the west lung), the tide board, and who lives in the nook and the niche.
-import { melted, lathe, tube, bolts, drips, brass, face, rnd, smooth } from '../things/p56-kit.js';
+import { melted, goo, lathe, tube, bolts, drips, brass, face, rnd, smooth } from '../things/p56-kit.js';
 export default function (ctx) {
   const { L, shape: K } = ctx, { sin, cos, PI, max, min, floor } = Math, id = 'p5', X = 54, Z = -140, A = (d) => (d * PI) / 180, b = new K.Board(), W = L.pools.find((p) => p.name === 'west lung'), E = L.pools.find((p) => p.name === 'east lung');
   const on = (deg, r, y, more = 0) => K.at(X + r * sin(A(deg)), y, Z + r * cos(A(deg)), 0, A(deg) + more, 0);
@@ -41,7 +41,7 @@ export default function (ctx) {
   const lo = { e: 50, w: 54.4 }, board = [tube_(X - 1.2, Z - 5.6, { get y() { return E.y; }, min: lo.e - 0.4, max: 54.4 }, 61.5, 64.2), tube_(X - 1.2, Z + 5.6, { get y() { return W.y; }, min: lo.w - 0.4, max: 60.8 }, 61.5, 64.2)];
   // ---- secrets have their own light
   for (const d of L.decor) if (d.partId === id && (d.name === 'nook' || d.name === 'niche')) {
-    const m = K.at(d.x, d.y, d.z, 0, d.yaw + (d.name === 'niche' ? PI : 0), 0), l = on(0, 0, 0); void l; const back = d.name === 'nook' ? -0.4 : -1.4; b.box(0, 1.9, back - 0.3, 5, 4, 0.3, { bevel: 0.1 }); for (const x of [-1, 1]) b.box(x * 2.45, 1.9, back + 0.35, 0.3, 4, 1.4, { bevel: 0.1 }); b.box(0, 3.95, back + 0.4, 5.4, 0.3, 1.9, { bevel: 0.1 }); ctx.still(id, [b.take('violet'), melted(K, 'lilac', (u) => [(u - 0.5) * 5.4, 4.1, back + 1.34, 0, 1], 5.4, { seed: d.x, sag: 0.8, size: 1.3 }), lathe(K, 'amber', [[0, -0.3], [0.2, -0.25], [0.26, 0], [0.18, 0.2], [0, 0.22]], 18, K.at(0, 3.3, back + 0.5)), tube(K, 'steel', [[0, 3.5, back + 0.5], [0, 3.9, back + 0.5]], 0.03)], m);
+    const m = K.at(d.x, d.y, d.z, 0, d.yaw + (d.name === 'niche' ? PI : 0), 0), l = on(0, 0, 0); void l; const back = d.name === 'nook' ? -0.4 : -1.4; b.box(0, 1.9, back - 0.3, 5, 4, 0.3, { bevel: 0.1 }); for (const x of [-1, 1]) b.box(x * 2.45, 1.9, back + 0.35, 0.3, 4, 1.4, { bevel: 0.1 }); b.box(0, 3.95, back + 0.4, 5.4, 0.3, 1.9, { bevel: 0.1 }); const eave = (u) => [(u - 0.5) * 5.4, 4.1, back + 1.34, 0, 1]; ctx.still(id, [b.take(PANE), melted(K, 'lilac', eave, 5.4, { size: 1.3 }), goo(K, eave, 5.4, { at: [0.17, 0.3, 0.86], seed: d.x, size: 1.2 }), lathe(K, 'amber', [[0, -0.3], [0.2, -0.25], [0.26, 0], [0.18, 0.2], [0, 0.22]], 18, K.at(0, 3.3, back + 0.5)), tube(K, 'steel', [[0, 3.5, back + 0.5], [0, 3.9, back + 0.5]], 0.03)], m);
     ctx.light(id, '#ffb256', 12, [d.x, d.y + 2.6, d.z], 8); const at = (x, z) => { const v = new ctx.T.Vector3(x, 0, z).applyMatrix4(m); return [v.x, v.y, v.z]; };
     if (ctx.props) { if (d.name === 'nook') { ctx.props.stool?.(id, { at: at(-1.4, back + 0.7), yaw: 0.3 }); ctx.props.lunch?.(id, { at: at(1.4, back + 0.6), yaw: d.yaw - 0.2 }); } else ctx.props.cleaning?.(id, { at: at(1.4, back + 0.6), yaw: d.yaw + PI }); }
   }

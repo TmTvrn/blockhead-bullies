@@ -73,7 +73,7 @@ void body(){
   vec3 into=refract(-e,n,.7);into-=n*dot(into,n);float T_=uTime*.09;vec3 m=abs(n);bool x_=m.x>m.z;vec2 q=m.y>max(m.x,m.z)?p.xz:x_?p.zy:p.xy,slip=m.y>max(m.x,m.z)?into.xz:x_?into.zy:into.xy;float flat_=smoothstep(.55,.95,max(m.y,max(m.x,m.z)))*step(max(m.y,.72),max(m.y,max(m.x,m.z)));
   lod_+=3.;vec4 big=flow_(vec2(.16,.11),vec2(uTime*.004),into*.2);lod_-=2.;vec4 a=flow_(vec2(.55,.30),vec2(uTime*.01,0.),into*.10);vec3 lumps=slope;float side=1.-ndv,up_=smoothstep(.5,.95,n.y);
   vec2 b=pearl_(q+slip*.05-vec2(0.,T_),.62,1.)+pearl_(q+slip*.22-vec2(.3,T_*.6),.40,5.)*.55;b*=flat_;
-  float light=.44+(big.b-.5)*.42+(a.b-.5)*.14+side*side*.42+smoothstep(.70,1.,side)*.18+up_*.12+b.x*.36;light=light>.8?.8+.5*(1.-exp(-(light-.8)*1.6)):light;
+  float light=.44+(big.b-.5)*.20+(a.b-.5)*.14+side*side*.42+smoothstep(.70,1.,side)*.18+up_*.12+b.x*.36;light=light>.8?.8+.5*(1.-exp(-(light-.8)*1.6)):light;
   vec3 c=mix(mix(uDeep,uMid,smoothstep(-.12,.42,light)),uLight,smoothstep(.38,.86,light));c=mix(c,uHot,smoothstep(.84,1.25,light));
   col=c*.38;glow=c*.72;rough=.15;coat=1.;coatRough=.05;bump=lumps*.03;skin=lumps*.03;
 }`;
