@@ -12,15 +12,15 @@ import { matt } from './surfaces.js';
 const { sin, cos, PI, min, max, hypot, abs, sqrt, floor, exp } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), hash = (n) => { const v = sin(n * 127.1 + 311.7) * 43758.5453; return v - floor(v); };
 // deep, light, holes, thin edges
 export const TINTS = { foam: ['#cf5208', '#ff8a24', '#7e2a04', '#ffae66'], cream: ['#c9a878', '#f6e3bd', '#8a6a42', '#fff2d8'], pink: ['#cf3f78', '#ff8fb8', '#86214c', '#ffc0d8'], blue: ['#2a6fb8', '#6fbcf2', '#1b4276', '#b0dcff'], lemon: ['#d09a06', '#ffd842', '#8c5e04', '#ffec94'], old: ['#6e4a2a', '#a87a48', '#3c2716', '#c29a68'], dark: ['#5a2408', '#93430f', '#301004', '#b8652a'] };
-const FORM = `uniform vec4 uShape,uFoot,uLean,uFist;uniform float uDry,uTime;varying float vTall;
-// uShape: height now, press, wet, shake. uFoot: x, z, how deep, how wide. uLean: x, z at the top
+const FORM = `uniform vec4 uShape,uSole,uLean,uFist;uniform float uDry,uTime;varying float vTall;
+// uShape: height now, press, wet, shake. uSole: x, z, how deep, how wide. uLean: x, z at the top
 // uFist: where a fist went in, and how deep: foam remembers it for a while.
 vec3 bend(vec3 p){
   if(abs(uFist.w)>.002){vec3 a=p-uFist.xyz;p.xz-=normalize(uFist.xz+1e-4)*uFist.w*exp(-dot(a,a)*6.);}
   float v=clamp(p.y/uDry,0.,1.12),press=uShape.y,wet=uShape.z,squeeze=max(press,0.),belly=sin(clamp(v,0.,1.)*2.9+.12);
   // Pressed it goes out at the sides, stretched it gets slim, full it is fat and heavy below.
   float fat=1.+wet*(.10+.035*(1.-v)+.03*sin(v*9.+p.x*3.))+squeeze*(.07+.38*belly)+min(press,0.)*.42*belly;vec3 o=vec3(p.x*fat,p.y*uShape.x/uDry,p.z*fat);
-  vec2 a=p.xz-uFoot.xy;float q=dot(a,a)/(uFoot.w*uFoot.w),dent=exp(-q),roll=q*exp(1.-q)*.35;o.y+=smoothstep(.45,1.,v)*uFoot.z*(1.-dent+roll);
+  vec2 a=p.xz-uSole.xy;float q=dot(a,a)/(uSole.w*uSole.w),dent=exp(-q),roll=q*exp(1.-q)*.35;o.y+=smoothstep(.45,1.,v)*uSole.z*(1.-dent+roll);
   o.xz+=uLean.xy*v*v+uShape.w*.045*v*vec2(sin(uTime*47.),cos(uTime*39.));return o;}
 void form(inout vec3 P,inout vec3 N,inout vec3 Q){vTall=P.y/uDry;Q=P;vec3 t=normalize(cross(N,abs(N.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),s=cross(N,t),a=bend(P);N=normalize(cross(bend(P+t*.03)-a,bend(P+s*.03)-a));P=a;}`;
 const SKIN = `varying float vTall;uniform vec4 uShape;uniform vec3 uGoo;uniform float uTop,uSwell,uGrain;
@@ -56,7 +56,7 @@ export function spongeKit(ctx) {
     const p = K.soft('foam', 'sponge', f, [[-hx - 0.14, -0.04, -hz - 0.14], [hx + 0.14, dry + 0.12, hz + 0.14]], cell); p.geometry.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(p.geometry.attributes.position.count), 1)); p.geometry.computeBoundingSphere(); p.geometry.boundingSphere.radius *= 1.5; return (shapes[key] = p.geometry);
   }
   function material(tint = 'foam', own = {}) {
-    const c = TINTS[tint] ?? TINTS.foam, u = { uShape: { value: new T.Vector4(1, 0, 0, 0) }, uFoot: { value: new T.Vector4(0, 0, 0, 0.5) }, uLean: { value: new T.Vector4() }, uFist: { value: new T.Vector4(0, 0, 0, 0) }, uDry: { value: 1 }, uTop: { value: 1 }, uSwell: { value: 1 }, uGrain: { value: 1 }, uTime: now, uGoo: goo, uDeep: { value: new T.Color(c[0]) }, uLight: { value: new T.Color(c[1]) }, uPit: { value: new T.Color(c[2]) }, uThin: { value: new T.Color(c[3]) }, ...own }, m = dress(matt(materials(['foam'], { low }).foam), 'sponge', { uniforms: u, vertex: FORM, around: SKIN }); m.userData.u = u; return m;
+    const c = TINTS[tint] ?? TINTS.foam, u = { uShape: { value: new T.Vector4(1, 0, 0, 0) }, uSole: { value: new T.Vector4(0, 0, 0, 0.5) }, uLean: { value: new T.Vector4() }, uFist: { value: new T.Vector4(0, 0, 0, 0) }, uDry: { value: 1 }, uTop: { value: 1 }, uSwell: { value: 1 }, uGrain: { value: 1 }, uTime: now, uGoo: goo, uDeep: { value: new T.Color(c[0]) }, uLight: { value: new T.Color(c[1]) }, uPit: { value: new T.Color(c[2]) }, uThin: { value: new T.Color(c[3]) }, ...own }, m = dress(matt(materials(['foam'], { low }).foam), 'sponge', { uniforms: u, vertex: FORM, around: SKIN }); m.userData.u = u; return m;
   }
   const kit = ctx.spongeKit_ = {
     now, shape, material, parts: ({ size, dry }) => [K.own('foam', 'sponge', shape(size, dry))], mats: new Proxy({}, { get: (o, tint) => (o[tint] ??= material(tint, { uShape: { value: new T.Vector4(1, 0, 0, 0) } })) }),
@@ -64,7 +64,7 @@ export function spongeKit(ctx) {
       const swell = max(1, full / dry), m = material(tint), u = m.userData.u, mesh = new T.Mesh(shape(size, dry, swell), m); u.uGrain.value = clamp((size[1] === undefined ? size[0] : min(...size) / 2) * 0.80, 0.62, 1.3); mesh.userData.swell = swell; mesh.userData.fine = mesh.geometry; mesh.userData.far = shape(size, dry, swell, true); u.uDry.value = dry; u.uShape.value.x = dry; mesh.castShadow = mesh.receiveShadow = true; mesh.userData.seed = seed; mesh.name = 'sponge';
       const deep = new T.MeshDepthMaterial(); deep.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = (FORM + '\n' + s.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=bend(position);vTall=0.;'); }; deep.customProgramCacheKey = () => 'sponge-shadow'; mesh.customDepthMaterial = deep;
       mesh.boundingSphere = new T.Sphere(new T.Vector3(0, dry, 0), hypot(size[0], size[1] ?? size[0]) + dry * 1.5);
-      return { mesh, u, set({ h, press, wet, lean, shake, top, foot }) { const s = u.uShape.value; if (h !== undefined) s.x = h; if (press !== undefined) s.y = press; if (wet !== undefined) { s.z = wet; u.uSwell.value = 1 + (swell - 1) * wet; } if (shake !== undefined) s.w = shake; if (lean) { u.uLean.value.x = lean[0]; u.uLean.value.y = lean[1]; } if (top !== undefined) u.uTop.value = top ? 1 : 0; if (foot) u.uFoot.value.set(...foot); } };
+      return { mesh, u, set({ h, press, wet, lean, shake, top, foot }) { const s = u.uShape.value; if (h !== undefined) s.x = h; if (press !== undefined) s.y = press; if (wet !== undefined) { s.z = wet; u.uSwell.value = 1 + (swell - 1) * wet; } if (shake !== undefined) s.w = shake; if (lean) { u.uLean.value.x = lean[0]; u.uLean.value.y = lean[1]; } if (top !== undefined) u.uTop.value = top ? 1 : 0; if (foot) u.uSole.value.set(...foot); } };
     },
   }; return kit;
 }
@@ -89,7 +89,7 @@ export default function (ctx) {
       // What one sees of the wet follows what is in it: creeps in, shoots out.
       if (s.w > o.was + 0.12 && !float) o.shake = calm ? 0.2 : 1; if (s.w !== o.was) o.top = !float; o.was = s.w; o.wet += (s.w - o.wet) * (1 - exp(-dt * (s.w < o.wet ? (float ? 3 : 16) : 5))); o.shake *= exp(-dt * 5); const q = float && on && s.w < 0.42 ? (calm ? 0.25 : 0.85) * min(1, s.w * 9) : 0;
       const c = cos(o.turn), z = sin(o.turn), X = h.x - s.x, Z = h.z - s.z; if (on) { o.fx = X * c - Z * z; o.fz = X * z + Z * c; } o.foot += ((on ? 1 : 0) - o.foot) * (1 - exp(-dt * (on ? 22 : 20)));
-      g.position.set(s.x, y, s.z); b.mesh.geometry = eye.distanceTo(g.position) < 26 ? b.mesh.userData.fine : b.mesh.userData.far; const u = b.u, W = u.uLean.value, wx = clamp(s.wobble.x * 0.42, -0.5, 0.5), wz = clamp(s.wobble.z * 0.42, -0.5, 0.5); u.uShape.value.set(max(0.12, top - y), s.press, o.wet, max(o.shake, q)); u.uFoot.value.set(o.fx, o.fz, o.foot * min(0.17, s.dry * 0.16) * (1 + 0.8 * o.wet), 0.46); W.x = wx * c - wz * z; W.y = wx * z + wz * c; { const F = u.uFist.value; if (o.fist < 4) { o.fist += dt; const a = o.fist; F.w = o.deep * (a < 2 ? min(1, a * 22) * (1 - 0.12 * a) : -0.9 * exp(-(a - 2) * 5) * cos((a - 2) * 24 + 2.6)); } else F.w = 0; } u.uTop.value = o.top ? 1 : 0; u.uSwell.value = 1 + (b.mesh.userData.swell - 1) * o.wet;
+      g.position.set(s.x, y, s.z); b.mesh.geometry = eye.distanceTo(g.position) < 26 ? b.mesh.userData.fine : b.mesh.userData.far; const u = b.u, W = u.uLean.value, wx = clamp(s.wobble.x * 0.42, -0.5, 0.5), wz = clamp(s.wobble.z * 0.42, -0.5, 0.5); u.uShape.value.set(max(0.12, top - y), s.press, o.wet, max(o.shake, q)); u.uSole.value.set(o.fx, o.fz, o.foot * min(0.17, s.dry * 0.16) * (1 + 0.8 * o.wet), 0.46); W.x = wx * c - wz * z; W.y = wx * z + wz * c; { const F = u.uFist.value; if (o.fist < 4) { o.fist += dt; const a = o.fist; F.w = o.deep * (a < 2 ? min(1, a * 22) * (1 - 0.12 * a) : -0.9 * exp(-(a - 2) * 5) * cos((a - 2) * 24 + 2.6)); } else F.w = 0; } u.uTop.value = o.top ? 1 : 0; u.uSwell.value = 1 + (b.mesh.userData.swell - 1) * o.wet;
       if (o.drips) { const f = clamp(o.wet * 1.4 - 0.35); if (abs(o.drips.flow - f) > 0.004) o.drips.flow = f; const k = 1 + 0.15 * o.wet + 0.4 * max(0, s.press); o.ring.scale.set(k, 1, k); o.ring.position.y = (top - y - s.dry) * 0.45; }
     }
   } };
