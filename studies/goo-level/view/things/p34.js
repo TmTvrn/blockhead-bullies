@@ -125,7 +125,7 @@ function cheeks(ctx, id, x, y, z, half, { high = 1.75, deep = 1.5, lamps = true 
   ctx.still(id, [b.take('steel')]); return { lamps: lamps ? [-1, 1].map((s) => lampAt(ctx, id, x, y + high + 0.08, z + s * (half + 0.36))) : [], e: out };
 }
 export const wringer = (ctx, t) => {
-  const id = t.partId, { x, y, z } = t.at, half = t.wide / 2, D = drum(ctx, id), d = D.take(), B = bead(ctx, id), k = B.take(), wet = ctx.L.things.some((o) => o.view === 'belt' && o.bumps.length && o.rollers.includes(x) && o.at.z === z), F = wet && plume(ctx, id), f = wet && F.take(4), G = gear(ctx, id), H = small(ctx, id), g = G.take(), h = H.take(), c = cheeks(ctx, id, x, y, z, half); let jolt = 0;
+  const id = t.partId, { x, y, z } = t.at, half = t.wide / 2, D = t.soft ? share(ctx, id, 'roll', spongeRoll, 4) : drum(ctx, id), d = D.take(), B = bead(ctx, id), k = B.take(), wet = ctx.L.things.some((o) => o.view === 'belt' && o.bumps.length && o.rollers.includes(x) && o.at.z === z), F = wet && plume(ctx, id), f = wet && F.take(4), G = gear(ctx, id), H = small(ctx, id), g = G.take(), h = H.take(), c = cheeks(ctx, id, x, y, z, half); let jolt = 0;
   return { tick(dt, time) {
     const a = (t.speed * time) / R, side = z + half + 0.36 + 0.36; jolt = max(0, t.ouch * 2); const shake = jolt * 0.05 * sin(time * 70);
     D.m.put(d, pose(x, y + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.03)); D.m.done(); G.m.put(g, pose(x, y + HUB, side, 0, 0, t.dir * a)); G.m.done(); H.m.put(h, pose(x + 0.42 * t.dir, y + HUB - 0.7, side, 0, 0, (-t.dir * a * 14) / 9 + 0.2)); H.m.done();
@@ -157,7 +157,7 @@ export const gatewringer = (ctx, t) => {
 
 // ---- the log pile: three drums between two stepped cheeks, their gears mesh
 export const log = (ctx, t) => {
-  const K = ctx.shape, id = t.partId, { x, y, z } = t.at, half = t.wide / 2, D = share(ctx, id, 'roll', spongeRoll, 3), d = D.take(), W = share(ctx, id, 'wheel', gearParts(18, R1, 0.2, 'violet'), 6), w = W.take(2), cy = y - R;
+  const K = ctx.shape, id = t.partId, { x, y, z } = t.at, half = t.wide / 2, D = share(ctx, id, 'roll', spongeRoll, 4), d = D.take(), W = share(ctx, id, 'wheel', gearParts(18, R1, 0.2, 'violet'), 6), w = W.take(2), cy = y - R;
   if (t.i === 0) { const b = new K.Board(), dz = 1.25, dy = 1.45, y0 = y - 1.45; for (const s of [-1, 1]) {
     const e = x + s * (half + 0.3), at = K.at(e, y0, z, 0, -PI / 2, 0), step = [[-0.75, 0], [dz * 2 + 1.5, 0], [dz * 2 + 1.5, dy * 2 + 1.25], [dz * 2 - 0.45, dy * 2 + 1.25], [dz * 2 - 0.75, dy + 1.2], [dz - 0.45, dy + 1.2], [dz - 0.75, 1.2], [-0.45, 1.2]].map(([u, v]) => [-u + 0, v]); void at;
     b.plate(step.map(([u, v]) => [-u, v]).reverse(), -0.14, 0.14, { bevel: 0.05, at: K.at(e, y0, z, 0, -PI / 2, 0) }); b.box(e, y0 + 0.12, z + dz, 0.5, 0.24, 4.3, { bevel: 0.05 }); }
@@ -177,13 +177,14 @@ export const tunnel = (ctx, t) => {
 };
 
 // ---- somebody's own press. What goes in comes out flat, and does not mind much.
-export const flatpress = (ctx, t) => {
-  const id = t.partId, { x, y, z } = t.at, half = t.wide / 2, K = ctx.shape, D = drum(ctx, id), d = D.take(), G = gear(ctx, id), g = G.take(), H = small(ctx, id), h = H.take(), b = new K.Board(); cheeks(ctx, id, x, y, z, half, { high: 2, deep: 0.02 }); t.always = true;
+export const flatpress = (real, t) => {
+  // turned: the whole machine a quarter round, so that things go through it to +z
+  const id = t.partId, W = t.turned ? new T.Matrix4().makeTranslation(t.at.x, t.at.y, t.at.z).multiply(new T.Matrix4().makeRotationY(-PI / 2)).multiply(new T.Matrix4().makeTranslation(-t.at.x, -t.at.y, -t.at.z)) : new T.Matrix4(), at = (m) => m.premultiply(W), ctx = Object.create(real, { still: { value: (i, parts) => real.still(i, parts, W) } }), { x, y, z } = t.at, half = t.wide / 2, K = ctx.shape, D = drum(real, id), d = D.take(), G = gear(real, id), g = G.take(), H = small(real, id), h = H.take(), b = new K.Board(); cheeks(ctx, id, x, y, z, half, { high: 2, deep: 0.02, lamps: false }); t.always = true;
   b.box(x + 1.15, y + 0.06, z, 1.7, 0.12, t.wide, { bevel: 0.03 }); b.block([[-1.55, 0], [-0.45, 0], [-0.45, 0.1], [-1.55, 0.02]].flatMap(([u, v]) => [-half, half].map((e) => [x + u, y + v, z + e])), { bevel: 0.01 }); ctx.still(id, [b.take('steel')]); ctx.still(id, stripes(K, t.wide - 0.2, 0.3, K.at(x - 1.85, y + 0.015, z, -PI / 2, 0, PI / 2)));
   let last = null, base = 1; const flat = (f, th, lie, bend, squash = 1) => { const m = ctx.crew?.bodyFor?.(f); if (last && last !== m) { last.root.scale.setScalar(base); last.root.rotation.order = 'XYZ'; last = null; } if (!m) return; if (!last) { last = m; base = m.root.scale.x; } const r = m.root; r.rotation.order = 'YXZ'; r.rotation.set(-lie * 1.5 + bend, f.yaw, bend * 0.5); r.scale.set(base * (1 + 0.16 * (1 - th)), base * (1 + 0.22 * (1 - th)) * squash, base * th); r.position.y += 0.12 * lie; };
   let help = null, mate = null;
   return { tick(dt, time) {
-    const a = ((t.busy ? 5 : t.speed) * time) / R, sh = (t.ouch + t.busy * 0.6) * 0.06 * sin(time * 70), sc = t.wide / LEN; D.m.put(d, pose(x, y + HUB + sh + t.busy * 0.1, z, 0, 0, a, 1, 1, sc - 0.04)); D.m.done(); G.m.put(g, pose(x, y + HUB, z + half + 0.72, 0, 0, a)); G.m.done(); H.m.put(h, pose(x + 0.42, y + HUB - 0.33, z + half + 0.72, 0, 0, (-a * 14) / 9, 0.6)); H.m.done();
+    const a = ((t.busy ? 5 : t.speed) * time) / R, sh = (t.ouch + t.busy * 0.6) * 0.06 * sin(time * 70), sc = t.wide / LEN; D.m.put(d, at(pose(x, y + HUB + sh + t.busy * 0.1, z, 0, 0, a, 1, 1, sc - 0.04))); D.m.done(); G.m.put(g, at(pose(x, y + HUB, z + half + 0.72, 0, 0, a))); G.m.done(); H.m.put(h, at(pose(x + 0.42, y + HUB - 0.33, z + half + 0.72, 0, 0, (-a * 14) / 9, 0.6))); H.m.done();
     if (t.foe) { const v = t.through, up = max(0, min(1, (t.t - 1.5) / 0.5)), spring = up < 1 ? up * up * (3 - 2 * up) : 1, thin = 0.075 + (1 - 0.075) * (1 - min(1, max(0, v * 1.6))); flat(t.foe, thin, min(1, v * 2.2) * (1 - spring), t.sway, 1 + 0.08 * sin(time * 9) * (1 - spring)); } else if (last) flat(null, 1, 0, 0);
     // The same fellow later on, still flat.
     help ??= ctx.L.foes.find((f) => f.id === 'helper-punchy3') ?? false; const on = help && help.here && ctx.L.flags.survivors?.punchy3?.flat ? ctx.crew?.bodyFor?.(help) : null; if (mate && mate.m !== on) { mate.m.root.scale.setScalar(mate.s); mate = null; } if (on) { mate ??= { m: on, s: on.root.scale.x }; on.root.scale.set(mate.s * 1.14, mate.s * 1.2, mate.s * 0.08); on.root.rotation.z = 0.09 * sin(time * 2.3); }

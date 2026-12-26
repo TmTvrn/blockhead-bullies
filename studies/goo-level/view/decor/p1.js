@@ -10,7 +10,7 @@ export default function (ctx) {
   brass(ctx); const K = ctx.shape, S = ctx.slime, P = ctx.props ?? {}, at = K.at, still = (parts, m) => ctx.still(ID, parts, m), lamp = (x, y, z, yaw, h = 2.6) => { still(lantern(K, h), at(x, y, z, 0, yaw, 0)); ctx.light(ID, '#ffb158', 15, [x + 0.55 * cos(yaw), y + h - 0.7, z - 0.55 * sin(yaw)], 9); };
   dressed(ctx, ID);
   // ---- lanterns where the way goes on
-  lamp(-3.4, 30, -17.1, 0.4); lamp(-12.2, 30, -13, -2.6); lamp(-20.2, 34.4, -14.8, 0); lamp(-19.6, 33, -25.6, 0.5, 2.3); lamp(4.9, 35.6, -26.8, PI);
+  lamp(-3.3, 30, -17.2, 0.4); lamp(-12.2, 30, -13, -2.6); lamp(-20.2, 34.4, -14.8, 0); lamp(-19.6, 33, -25.6, 0.5, 2.3); lamp(4.9, 35.6, -26.8, PI);
   // ---- the foot of the canal: a plinth over the slime, pilasters, two spillways
   { const v = new K.Board(), g = new K.Board(), l = new K.Board(); v.box(1.5, 26.4, -28.6, 51.6, 4.4, 1.6, { bevel: 0.1 }); v.box(1.5, 28.5, -28.2, 52, 0.5, 1.7, { bevel: 0.12 }); g.box(1.5, 28.17, -27.62, 51.8, 0.12, 0.5, { bevel: 0.04 });
     for (const x of [-23.4, -11, -6.8, 6.8, 10.2, 17, 23.6, 26.4]) { v.box(x, 29.6, -27.75, 1.25, 9, 0.7, { bevel: 0.12 }); v.box(x, 33.9, -27.6, 1.6, 0.5, 1, { bevel: 0.1 }); g.box(x, 33.55, -27.55, 1.42, 0.12, 0.85, { bevel: 0.035 }); const m = at(x, 31.4, -27.4, PI / 2, 0, 0); g.turned([[0.2, 0], [0.3, 0.02, 1], [0.3, 0.12, 1], [0.2, 0.14]], 18, { at: m }); l.turned([[0.21, 0.02], [0.16, 0.14], [0, 0.2]], 16, { at: m }); } still([v.take('violet'), g.take('brass'), l.take('amber')]); }
@@ -18,9 +18,9 @@ export default function (ctx) {
   // ---- a fat glass pipe that dives in and out of the slime on the right
   still(pipe(K, [[17.6, 23, 9.5], [17.6, 29.4, 6], [18.4, 30.2, -6], [19.4, 28.6, -14], [18.6, 23.6, -18.5]], 0.85, { glass: true, every: 5, corner: 3 }));
   // ---- goo that got everywhere: thick drips under some rims
-  if (S) { S.edge(ID, [-4.1, 29.72, -10.12], [3.2, 29.72, -10.12], { every: 0.7, long: 0.5 }); S.edge(ID, [-12.6, 29.72, -12.12], [-7, 29.72, -12.12], { every: 0.8, long: 0.6 }); S.edge(ID, [-20.6, 34.1, -8.02], [-14.3, 34.1, -8.02], { every: 1, long: 0.7 }); S.edge(ID, [-19.8, 32.7, -21.32], [-14.4, 32.7, -21.32], { every: 0.9, long: 0.6 }); S.edge(ID, [-5, 35.3, -18.42], [5, 35.3, -18.42], { every: 0.8, long: 0.9, r: 0.09 }); }
+  if (S) { S.edge(ID, [-3.8, 29.72, -13.36], [-1.6, 29.72, -13.36], { every: 0.7, long: 0.5 }); S.edge(ID, [-12.6, 29.72, -12.36], [-7.6, 29.72, -12.36], { every: 0.8, long: 0.6 }); S.edge(ID, [-20.6, 34.1, -8.02], [-14.3, 34.1, -8.02], { every: 1, long: 0.7 }); S.edge(ID, [-19.8, 32.7, -21.32], [-14.4, 32.7, -21.32], { every: 0.9, long: 0.6 }); S.edge(ID, [-5, 35.3, -18.42], [5, 35.3, -18.42], { every: 0.8, long: 0.9, r: 0.09 }); }
   // ---- machines on the way
-  ctx.set(ID, 'gauge', { at: [3.4, 30, -16.6], yaw: -0.5, size: 1.15 }); ctx.set(ID, 'slime-barrel', { at: [-7.9, 30, -17.3], yaw: 0.4, size: 0.62, stage: 1 }); ctx.set(ID, 'small-tank', { at: [-19.2, 34.4, -9.7], yaw: 0.6, size: 0.62 }); ctx.set(ID, 'pump', { at: [-14.9, 33, -25.1], yaw: -0.4, size: 0.72 });
+  ctx.set(ID, 'slime-barrel', { at: [-7.9, 30, -17.3], yaw: 0.4, size: 0.62, stage: 1 }); ctx.set(ID, 'small-tank', { at: [-19.2, 34.4, -9.7], yaw: 0.6, size: 0.62 }); ctx.set(ID, 'pump', { at: [-14.9, 33, -25.1], yaw: -0.4, size: 0.72 });
   P.can?.(ID, { at: [-15.3, 34.4, -9], yaw: 1.2, size: 0.8, down: true }); P.pack?.(ID, { at: [-4.6, 35.6, -26.4], yaw: 0.7, size: 0.8 });
   for (const d of ctx.L.decor) if (d.partId === ID) {
     const M = at(d.x, d.y, d.z);

@@ -1,5 +1,5 @@
 // Pictures of what moves in parts 1 and 2. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }); beats the gray one of the same name.
-// pinwheel, chime, updrip (part 1) · sluice, raft, gum, scale (part 2). Skins: toy (deck), sluice, shutter, raft, bar, dish. Shapes come from view/decor/p12-kit.js.
+// dominoes, chime, updrip (part 1) · sluice, raft, gum, scale (part 2). Skins: toy (deck), sluice, shutter, raft, bar, dish. Shapes come from view/decor/p12-kit.js.
 import * as T from 'three';
 import { bolt, box, brass, column, deck, lantern, merge, pipe, ring, smooth, tube } from '../decor/p12-kit.js';
 const { sin, cos, PI, min, max, abs, exp } = Math, TAU = PI * 2;
@@ -28,12 +28,19 @@ const circle = (r, n = 32) => Array.from({ length: n }, (_, i) => [r * cos((i * 
 const put = (g, x, y, z) => (g.position.set(x, y, z), g);
 
 // ---- part 1
-// Eight cups on a wheel: whatever is squirted at them turns them round. Faces the sponge under the drip.
-export const pinwheel = (ctx, t) => {
-  brass(ctx); const K = ctx.shape, v = new K.Board(), g = new K.Board(), f = new K.Board(), yaw = Math.atan2(4.1 + 4.6, -0.6 + 3); ctx.still(t.partId, [...column(K, 0, 0, 0.2, -0.1, 0.5), tube(K, [[0, 0.4, 0], [0, 1.7, 0]], 0.09, 'brass')], K.at(t.at.x, t.at.y, t.at.z));
-  for (let i = 0; i < 8; i++) { const m = K.at(0, 0, 0, 0, 0, (i * TAU) / 8); g.hose([[0, 0.12, 0], [0, 0.78, 0]], 0.035, 8, { at: m }); (i % 2 ? v : f).block([[-0.02, 0.36, 0], [0.34, 0.42, 0.13], [0.36, 1.02, 0.16], [-0.04, 1.08, 0], [-0.02, 0.36, 0.05], [0.33, 0.42, 0.18], [0.35, 1.02, 0.21], [-0.04, 1.08, 0.05]], { bevel: 0.02, at: m }); }
-  g.turned([[0, -0.1], [0.2, -0.08, 1], [0.24, 0.02], [0.16, 0.16, 1], [0, 0.22]], 24, { at: K.at(0, 0, 0, PI / 2, 0, 0) }); const w = ctx.moving(t.partId, [v.take('violet'), g.take('brass'), f.take('cream')]); put(w, t.x, t.y, t.z); w.rotation.order = 'YXZ'; w.rotation.y = yaw;
-  return { tick() { w.rotation.z = t.turn; } };
+// Dominoes on a keel: cream with a violet frame and 1 to 6 pips. thing.tiles [{ z, a }]: a = how far one has gone over. A brass bell at the far end answers the last one.
+export const dominoes = (ctx, t) => {
+  brass(ctx); const K = ctx.shape, id = t.partId, { y } = t.at, W = t.wide, H = t.tall, D = t.thick, g = new K.Board(), v = new K.Board(), far = t.tiles.at(-1).z, near = t.tiles[0].z, Z = (far + near) / 2 - 0.9, l = near - far + 1.9;
+  const PIPS = [[[0, 0]], [[-1, 1], [1, -1]], [[-1, 1], [0, 0], [1, -1]], [[-1, 1], [1, 1], [-1, -1], [1, -1]], [[-1, 1], [1, 1], [0, 0], [-1, -1], [1, -1]], [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]]], F = K.at(0, H / 2, -D);
+  const all = t.tiles.map((o, i) => { const c = new K.Board(), f = new K.Board(), p = new K.Board(), b = new K.Board(); c.plate(box(W - 0.1, H - 0.1, 0.26), 0, D - 0.015, { bevel: 0.06, at: F }); f.plate(box(W, H, 0.3), 0.07, D - 0.09, { bevel: 0.05, at: F }, [box(W - 0.24, H - 0.24, 0.2)]);
+    for (const e of [0, 1]) for (const [u, w] of PIPS[i]) p.turned([[0, 0.07], [0.13, 0.055], [0.2, 0], [0, -0.02]].reverse(), 20, { at: K.at(u * 0.56, H / 2 + w * 0.56, e ? -D + 0.004 : -0.012, e ? -PI / 2 : PI / 2, 0, 0) }); b.box(0, -0.1, -D / 2, W * 0.7, 0.3, D * 0.8, { bevel: 0.05 });
+    const o3 = ctx.moving(id, [c.take('cream'), f.take('violet'), p.take('black'), b.take('brass')]); put(o3, 0, y, o.z); return o3; });
+  v.box(0, y - 0.72, Z, 0.7, 0.36, l, { bevel: 0.07 }); for (const o of t.tiles) for (const e of [-0.8, 0.8]) { v.box(e, y - 0.6, o.z - 0.1, 0.3, 0.5, 0.5, { bevel: 0.05 }); } for (const o of t.tiles) v.box(0, y - 0.72, o.z - 0.1, 2, 0.24, 0.34, { bevel: 0.05 });
+  ctx.still(id, [v.take('violet'), ...[near - 2.6, far + 0.6].flatMap((z) => column(K, 0, z, 0.36, 24.5, y - 0.8))]);
+  // the bell
+  const bx = 3.1, bz = far - 2.6, post = smooth([[bx + 0.35, y, bz], [bx + 0.35, y + 2.2, bz], [bx + 0.1, y + 2.75, bz], [bx - 0.5, y + 2.7, bz]], 0.25); v.turned([[0.34, 0], [0.34, 0.12, 1], [0.12, 0.3]], 20, { at: K.at(bx + 0.35, y, bz) }); v.hose(post, 0.09, 12, {}); ctx.still(id, [v.take('violet')]);
+  g.turned([[0, 0], [0.12, 0], [0.2, -0.1], [0.27, -0.42], [0.42, -0.66], [0.47, -0.74, 1], [0.43, -0.76, 1], [0.24, -0.44], [0, -0.2]], 32, {}); g.turned([[0, -0.85], [0.09, -0.78], [0.05, -0.66], [0.02, -0.2]], 12, {}); const bell = ctx.moving(id, [g.take('brass')]); put(bell, bx - 0.42, y + 2.66, bz); let rung = 9; ctx.on('gong', () => (rung = 0)); ctx.light(id, '#ffb35a', 12, [bx - 0.6, y + 2, bz + 1], 8);
+  return { tick(dt) { for (let i = 0; i < all.length; i++) all[i].rotation.x = -t.tiles[i].a; rung += dt; bell.rotation.x = rung < 6 ? 0.7 * exp(-rung * 0.7) * sin(rung * 7) : 0; } };
 };
 export const chime = (ctx, t) => {
   brass(ctx); const K = ctx.shape, b = new K.Board(), g = new K.Board(); b.turned([[0.075, -t.long], [0.115, -t.long, 1], [0.115, -0.32, 1], [0.06, -0.27], [0, -0.26]], 18, {}); b.turned([[0.075, -t.long], [0.075, -t.long + 0.4]], 16, {}); g.hose([[0, -0.3, 0], [0, 0, 0]], 0.014, 6, {}); g.turned([[0.115, -0.5], [0.13, -0.48, 1], [0.13, -0.42, 1], [0.115, -0.4]], 18, {});
@@ -62,7 +69,13 @@ export const crane = (ctx, t) => {
   g.hose(smooth([[0, 0.95, 0], [0, 0.34, 0]], 0.3), 0.035, 8, {}); g.turned([[0, 0.2], [0.16, 0.22, 1], [0.18, 0.36], [0.08, 0.44, 1], [0, 0.45]], 20, {}); const s = new K.Board(); s.hose(smooth([[0, 0.24, 0], [0, 0.08, 0], [0.26, -0.06, 0], [0.24, -0.34, 0], [-0.02, -0.44, 0], [-0.26, -0.26, 0], [-0.24, -0.08, 0]], 0.08), 0.085, 12, {}); const o = ctx.moving(t.partId, [g.take('brass'), s.take('steel')]), p = new T.Vector3(); o.rotation.y = a;
   return { tick() { o.rotation.set(t.lean.z * 0.6, a, -t.lean.x * 0.6, 'YXZ'); p.set(0, 0.95, 0).applyEuler(o.rotation); o.position.set(x - p.x, y + 0.95 - p.y, z - p.z); } };
 };
-export const raft = (ctx, t) => { const l = ctx.light(t.partId, '#ffb35a', 12, [0, 0, 0], 9), s = t.solid; return { tick() { l.at.set(s.x + 2, s.top + 1.5, s.z - 1.6); } }; };
+export const raft = (ctx, t) => { ctx.on('jet', (e) => { ctx.effects?.splash?.({ x: e.x - 1.2, y: e.y - 0.9, z: e.z }, 0.9); }); const l = ctx.light(t.partId, '#ffb35a', 12, [0, 0, 0], 9), s = t.solid; return { tick() { l.at.set(s.x + 2, s.top + 1.5, s.z - 1.6); } }; };
+// A fat roll of sponge round the far side of an island, strapped down with brass. thing.r, from, to (angles, 0 = +z)
+export const bumper = (ctx, t) => {
+  brass(ctx); const K = ctx.shape, { x, y, z } = t.at, arc = t.to - t.from, g = new T.TorusGeometry(t.r, 0.34, 12, 72, arc), b = new K.Board(), n = 10; g.rotateX(PI / 2); g.deleteAttribute('uv'); g.rotateY(t.to - PI / 2); { const P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) * 0.92 + 0.27); } g.computeVertexNormals(); g.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1));
+  const dir = (a) => K.at(x + t.r * sin(a), y + 0.27, z + t.r * cos(a), 0, a + PI / 2, 0); for (let i = 0; i <= n; i++) { const m = dir(t.from + (arc * i) / n).multiply(K.at(0, 0, 0, PI / 2, 0, 0)), e = i % n ? 0.09 : 0.2; b.turned([[0.3, -e], [0.37, -e * 0.8, 1], [0.37, e * 0.8, 1], [0.3, e]], 20, { at: m }); if (!(i % n)) b.turned([[0, -0.22], [0.36, -0.2, 1], [0.36, 0.2, 1], [0, 0.22]], 20, { at: m }); }
+  ctx.still(t.partId, [{ kind: 'foam', name: 'foam', geometry: g }], K.at(x, y, z)); ctx.still(t.partId, [b.take('brass')]); return {};
+};
 // A glass full of beads on a stand: hit it.
 export const gum = (ctx, t) => {
   brass(ctx); const K = ctx.shape, v = new K.Board(), g = new K.Board(), c = new K.Board(); v.turned([[0.5, 0], [0.55, 0.05, 1], [0.5, 0.2], [0.3, 0.4], [0.3, 0.55], [0.52, 0.72, 1], [0.52, 0.8, 1], [0, 0.8]], 28, {}); g.turned([[0.5, 0.66], [0.58, 0.68, 1], [0.58, 0.78, 1], [0.5, 0.8]], 28, {}); c.turned([[0.4, 0.8], [0.62, 1.05], [0.66, 1.3], [0.55, 1.58], [0.34, 1.7]], 36, {}); v.turned([[0.36, 1.66], [0.4, 1.68, 1], [0.38, 1.78], [0.16, 1.88, 1], [0.12, 1.96], [0, 2]], 28, {}); g.box(0, 0.5, 0.36, 0.24, 0.16, 0.14, { bevel: 0.03 });
@@ -72,8 +85,8 @@ export const gum = (ctx, t) => {
 };
 // The big balance. Two brass pans on chains that run over wheels at the ends of a beam; the needle says which side is heavier.
 export const scale = (ctx, t) => {
-  brass(ctx); const K = ctx.shape, { x, y, z } = t.at, TOP = 19, ARM = 3.4, W = 0.62, id = t.partId, v = new K.Board(), g = new K.Board(), l = new K.Board(), A = K.at(x, y, z);
-  v.turned([[0, 0], [1.55, 0], [1.6, 0.08, 1], [1.6, 0.3, 1], [1.15, 0.5], [0.72, 0.9], [0.5, 1.6], [0.44, 3], [0.5, 3.05, 1], [0.44, 3.4], [0.4, TOP - 1.6], [0.62, TOP - 1.2, 1], [0.62, TOP - 0.9, 1], [0.4, TOP - 0.5]], 40, { at: A }); for (const [h, r] of [[0.34, 1.52], [1.62, 0.52], [3.2, 0.54], [8, 0.44], [13, 0.44]]) g.turned([[r - 0.04, h - 0.07], [r + 0.08, h - 0.05, 1], [r + 0.08, h + 0.05, 1], [r - 0.04, h + 0.07]], 36, { at: A });
+  brass(ctx); const K = ctx.shape, { x, y, z } = t.at, TOP = t.top ?? 19, ARM = 3.4, W = 0.62, id = t.partId, v = new K.Board(), g = new K.Board(), l = new K.Board(), A = K.at(x, y, z);
+  v.turned([[0, 0], [1.55, 0], [1.6, 0.08, 1], [1.6, 0.3, 1], [1.15, 0.5], [0.72, 0.9], [0.5, 1.6], [0.44, 3], [0.5, 3.05, 1], [0.44, 3.4], [0.4, TOP - 1.6], [0.62, TOP - 1.2, 1], [0.62, TOP - 0.9, 1], [0.4, TOP - 0.5]], 40, { at: A }); for (const [h, r] of [[0.34, 1.52], [1.62, 0.52], [3.2, 0.54], [8, 0.44], [TOP - 6, 0.44]]) g.turned([[r - 0.04, h - 0.07], [r + 0.08, h - 0.05, 1], [r + 0.08, h + 0.05, 1], [r - 0.04, h + 0.07]], 36, { at: A });
   for (let i = 0; i < 6; i++) { const a = ((i + 0.5) * TAU) / 6; l.turned([[0.11, 0], [0.08, 0.09], [0, 0.11]], 12, { at: K.at(x + 1.34 * sin(a), y + 0.4, z + 1.34 * cos(a), 0.55 * cos(a), 0, -0.55 * sin(a)) }); }
   ctx.still(id, [v.take('violet'), g.take('brass'), l.take('amber')]);
   // beam: a lattice of two curved bars, a round dial in the middle
@@ -84,7 +97,7 @@ export const scale = (ctx, t) => {
   const wheel = [-1, 1].map((e) => { const a = new K.Board(), b = new K.Board(), M = K.at(0, 0, 0, PI / 2, 0, 0); a.turned([[0.2, -0.1], [W, -0.12, 1], [W + 0.06, -0.09, 1], [W - 0.06, 0], [W + 0.06, 0.09, 1], [W, 0.12, 1], [0.2, 0.1]], 36, { at: M }); for (let i = 0; i < 5; i++) b.turned([[0.09, 0.09], [0.09, 0.13, 1], [0, 0.14]], 12, { at: K.at(0.38 * sin((i * TAU) / 5), 0.38 * cos((i * TAU) / 5), 0, PI / 2, 0, 0) }); const w = ctx.moving(id, [a.take('violet'), b.take('brass')]); beam.add(w); put(w, e * ARM, 0, 0); return w; });
   // chains
   ctx.on('scale', (e) => ctx.fx?.emit?.('puff', { x: e.x, y: e.y - 0.6, z: e.z, kind: 'steam', n: 5 })); const N = 2 * 52, link = new T.TorusGeometry(0.115, 0.036, 8, 14); link.scale(0.72, 1.18, 1); link.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(link.attributes.position.count).fill(0.35), 1)); const chain = new T.InstancedMesh(link, ctx.mats.brass, N), M = new T.Matrix4(), Q = [new T.Quaternion(), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), PI / 2)], P = new T.Vector3(), one = new T.Vector3(1, 1, 1); chain.castShadow = true; chain.frustumCulled = false; ctx.group(id).add(chain); let old = -1;
-  ctx.still(id, pipe(K, [[x + 0.3, y + 15.2, z - 0.4], [x, y + 17.2, z - 1.3], [x - 3.4, y + 17.2, z - 1]], 0.2, { every: 9 }));
+  if (!t.top) ctx.still(id, pipe(K, [[x + 0.3, y + 15.2, z - 0.4], [x, y + 17.2, z - 1.3], [x - 3.4, y + 17.2, z - 1]], 0.2, { every: 9 }));
   return { tick() { const u = t.u, tilt = (0.5 - u) * 0.13 * -1 + t.sway * 0.05; beam.rotation.z = -tilt; needle.rotation.z = (u - 0.5) * -2 * -0.95 + t.sway * 0.2; wheel[0].rotation.z = wheel[1].rotation.z = (u * (t.HI - t.LO)) / W; const sum = u + tilt * 9; if (sum === old) return; old = sum; let n = 0;
     for (const [e, pan] of [[-1, t.left], [1, t.right]]) { const lo = pan.top + 4.9, hi = y + TOP - W * 0.2 - e * ARM * sin(tilt), L = max(0, hi - lo), c = min(52, Math.floor(L / 0.215)); for (let i = 0; i < c; i++) { P.set(pan.x, lo + i * 0.215, pan.z); chain.setMatrixAt(n++, M.compose(P, Q[i % 2], one)); } } chain.count = n; chain.instanceMatrix.needsUpdate = true; } };
 };
