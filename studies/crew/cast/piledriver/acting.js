@@ -89,7 +89,7 @@ export function makeActing(me) {
     if (s < 0.35) { P.h = TOUCH + 0.1; P.shake = 1; F.mood = 'grit'; F.up = -0.8; }
     else if (s < 0.95) { P.h = TOUCH + 0.1 + 0.9 * ease((s - 0.35) / 0.1) - 0.3 * ease((s - 0.5) / 0.3); F.mood = 'shock'; F.up = -1; F.brow = 1; }
     else if (s < 1.75) { P.h = mix(TOUCH + 0.7, 3.3, clicks((s - 0.95) / 0.7, 6)); F.mood = 'angry'; gates(2.3, 2.3, ease((s - 0.95) / 0.2)); F.up = 0.4; }
-    else if (s < 2.3) { P.h = rel(1.75, 3.3, 1.97) + 0.55 * hop(clamp01((s - 1.97) / 0.22)) ; P.dash = s < 1.97 ? 1 : 0; F.mood = s < 1.97 ? 'bellow' : s < 2.15 ? 'stun' : 'grit'; P.shake = 1.5 * beat(s, 1.96, 1.98, 2.0, 2.25); P.cy = 0.15 * beat(s, 1.96, 2.0, 2.03, 2.2); gates(1.4, 1.4, beat(s, 1.96, 2.02, 2.1, 2.3)); }
+    else if (s < 2.3) { gates(2.3, 2.3, 1 - ease((s - 1.75) / 0.15)); P.h = rel(1.75, 3.3, 1.97) + 0.55 * hop(clamp01((s - 1.97) / 0.22)) ; P.dash = s < 1.97 ? 1 : 0; F.mood = s < 1.97 ? 'bellow' : s < 2.15 ? 'stun' : 'grit'; P.shake = 1.5 * beat(s, 1.96, 1.98, 2.0, 2.25); P.cy = 0.15 * beat(s, 1.96, 2.0, 2.03, 2.2); gates(1.4, 1.4, beat(s, 1.96, 2.02, 2.1, 2.3)); }
     else if (s < 3.0) { P.h = mix(LOW, 2.95, clicks((s - 2.3) / 0.6, 5)); F.mood = s < 2.9 ? 'angry' : 'shock'; F.up = 0.5; gates(2.4, 2.4, ease((s - 2.3) / 0.2) * (1 - ease((s - 2.85) / 0.14))); }
     else {
       P.h = rel(3.0, 2.95, 3.2) + 0.4 * hop(clamp01((s - 3.2) / 0.2)); P.dash = s < 3.2 ? 1 : 0; F.mood = s < 3.2 ? 'shock' : s < 3.4 ? 'stun' : 'shock'; F.up = s > 3.4 ? 0.9 : 0; P.cy = 0.2 * beat(s, 3.0, 3.06, 3.1, 3.3); gates(1.4, 1.4, beat(s, 3.0, 3.1, 3.25, 3.5));

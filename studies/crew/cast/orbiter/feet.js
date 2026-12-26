@@ -27,7 +27,8 @@ export function stand({ J, P, hip, ankle, rod, sole }) {
     boot.position.set((P.fx ?? P.x) + s * (hip[0] + P['x' + i]), P['y' + i] - low, (P.fz ?? P.z) + P['z' + i]); boot.quaternion.copy(q);
     const h = min(1, max(0, P['h' + i])); if (h > 0) { q2.setFromEuler(e.set(P['p' + i] * 0.7, s * 0.2, s * 0.1, 'YXZ')).premultiply(body.quaternion); v.set(s * (hip[0] + 0.06), hip[1] - 0.4, 0.05 - 0.35 * P['p' + i]).applyMatrix4(body.matrix); w.set(0, ankle, 0).applyQuaternion(q2); v.sub(w); let down = 9; for (const c of sole) down = min(down, w.copy(c).applyQuaternion(q2).y); v.y = max(v.y, -down); boot.position.lerp(v, h); boot.quaternion.slerp(q2, h); }
     A.set(0, ankle, 0).applyQuaternion(boot.quaternion).add(boot.position); B.set(s * hip[0], hip[1], 0).applyMatrix4(body.matrix); D.subVectors(B, A); const far = D.length(); if (far > rod - 0.1) { v.copy(D).multiplyScalar((far - rod + 0.1) / far); boot.position.add(v); A.add(v); D.subVectors(B, A); }
-    leg.position.copy(A); leg.quaternion.setFromUnitVectors(v.set(0, 1, 0), D.lengthSq() > 1e-6 ? D.normalize() : v);
+    D.y = max(D.y, 0.05 + 0.7 * Math.hypot(D.x, D.z)); leg.position.copy(A); // folded deep, the rod still points up into him
+    leg.quaternion.setFromUnitVectors(v.set(0, 1, 0), D.lengthSq() > 1e-6 ? D.normalize() : v);
   }
 }
 // A move as a list of stations: [when, { numbers }, how]. A number not named keeps its last value; null = what it was before.
@@ -43,7 +44,7 @@ export function run(s, dt, want, push = 0) {
   if (Math.abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
 }
 // The outermost corners of the meshes of a joint in 160 directions: enough to lay it on a floor exactly.
-export function hulls(J, skip = () => false) { const kept = {}; return (n) => (kept[n] ??= (() => { const pts = new Set(), c = V(), all = []; for (const o of J[n].children) if (o.isMesh && !J[o.name] && !skip(o)) { o.updateMatrix(); const A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone()); } for (let k = 0; k < 160; k++) { const y = 1 - (2 * k + 1) / 160, r = Math.sqrt(1 - y * y), g = k * 2.39996; c.set(r * cos(g), y, r * sin(g)); let best = null, most = -1e9; for (const p of all) { const d = p.dot(c); if (d > most) { most = d; best = p; } } if (best) pts.add(best); } return [...pts]; })()); }
+export function hulls(J, skip = () => false) { const kept = {}; return (n) => (kept[n] ??= (() => { const pts = new Set(), c = V(), all = []; for (const o of J[n].children) if (o.isMesh && !skip(o)) { o.updateMatrix(); const A = o.geometry.attributes.position; for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone()); } for (let k = 0; k < 160; k++) { const y = 1 - (2 * k + 1) / 160, r = Math.sqrt(1 - y * y), g = k * 2.39996; c.set(r * cos(g), y, r * sin(g)); let best = null, most = -1e9; for (const p of all) { const d = p.dot(c); if (d > most) { most = d; best = p; } } if (best) pts.add(best); } return [...pts]; })()); }
 export const lowest = (pts, q, v = V()) => { let y = 9; for (const p of pts) y = min(y, v.copy(p).applyQuaternion(q).y); return pts.length ? y : 0; };
 // Every piece flies from where it is now, turns, bounces and lies on the floor. pieces: { node: [vx, vy, vz, turns] }
 export function burst(J, pieces, a, hull) {

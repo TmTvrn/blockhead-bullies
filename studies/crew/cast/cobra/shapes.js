@@ -2,11 +2,11 @@
 // `tile`, a small chamfered plate for 18 triangles; `loft`, a round bar of changing radius.
 import * as T from 'three';
 const V = (x, y, z) => new T.Vector3(x, y, z);
-// `line`: [[x, y], ...] evenly spaced. w = width in the plane (number or u => number), d = depth, c = chamfer, z = middle.
+// `line`: [[x, y], ...] evenly spaced. w = width in the plane, z = middle in depth (numbers or u => number), d = depth, c = chamfer.
 export function beam(b, line, { w = 0.3, d = 0.3, c = 0.05, z = 0, at, start = true, end = true } = {}) {
-  const o = at ? { at } : {}, n = line.length - 1, W = typeof w === 'function' ? w : () => w, rings = line.map(([x, y], i) => {
+  const o = at ? { at } : {}, n = line.length - 1, W = typeof w === 'function' ? w : () => w, Z = typeof z === 'function' ? z : () => z, rings = line.map(([x, y], i) => {
     const a = line[Math.max(0, i - 1)], e = line[Math.min(n, i + 1)], l = Math.hypot(e[0] - a[0], e[1] - a[1]), N = [-(e[1] - a[1]) / l, (e[0] - a[0]) / l], h = W(i / n) / 2, k = d / 2;
-    return { t: V((e[0] - a[0]) / l, (e[1] - a[1]) / l, 0), N, p: [[h, -k + c], [h, k - c], [h - c, k], [-h + c, k], [-h, k - c], [-h, -k + c], [-h + c, -k], [h - c, -k]].map(([u, v]) => V(x + N[0] * u, y + N[1] * u, z + v)) };
+    return { t: V((e[0] - a[0]) / l, (e[1] - a[1]) / l, 0), N, p: [[h, -k + c], [h, k - c], [h - c, k], [-h + c, k], [-h, k - c], [-h, -k + c], [-h + c, -k], [h - c, -k]].map(([u, v]) => V(x + N[0] * u, y + N[1] * u, Z(i / n) + v)) };
   });
   const faces = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
   faces.forEach(([u, v], f) => { const g = (f + 1) % 8, worn = f % 2; let last = null; for (const r of rings) { const m = V(r.N[0] * u, r.N[1] * u, v).normalize(), q = [b.put(r.p[f], m, o, worn), b.put(r.p[g], m, o, worn)]; if (last) { b.tri(last[0], q[1], q[0]); b.tri(last[0], last[1], q[1]); } last = q; } });

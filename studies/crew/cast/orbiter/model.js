@@ -1,5 +1,5 @@
 // Orbiter: a square red head on a round red belly, a big blue ring round his waist, and three heavy balls that hang from it.
-// 5.4 units tall with the nut on top, soles on y = 0, facing +z.
+// 5.6 units tall with the nut on top, soles on y = 0, facing +z.
 // Joints: all > body (middle of his waist) > head (turns on the neck) > plate; body > ring (turns round the waist, rolls on three pinions)
 //   > pinion0..2, arm0..2 (hinges at the rim) > ball0..2; body > buckle (the hook that holds the ring up). all > boots and legs.
 // The machine: a steel gear wheel is fixed to his belly. Ring and pinions roll round it, so a pinion turns SUN / PIN times against the ring.
@@ -12,7 +12,7 @@ import { sponge } from '../../kit/stuff.js';
 import { Board, boots } from './feet.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, abs } = Math, X = [[0, 0, 0], [1, 0, 0]], Y = [[0, 0, 0], [0, 1, 0]];
-export const WAIST = 2.0, NECK = 0.62, PLATE = [0, 1.36, 1.25], HIP = [0.74, -0.72, 0], ANKLE = 0.8, ROD = 1.05, SUN = 30, PIN = 8, PITCH = 1.46, IN = 1.84, OUT = 2.3, HINGE = 2.42, ARM = 0.72;
+export const WAIST = 2.2, NECK = 0.62, PLATE = [0, 1.36, 1.25], HIP = [0.74, -0.72, 0], ANKLE = 0.8, ROD = 1.25, SUN = 30, PIN = 8, PITCH = 1.46, IN = 1.84, OUT = 2.3, HINGE = 2.42, ARM = 0.72;
 export const BALL = [0.66, 0.78, 0.94], TURN = [0, 1, 2].map((i) => 0.62 + (i * 2 * PI) / 3); // radius of each ball; where its arm sits on the ring, from the front to his left
 const PR = (PITCH * PIN) / SUN, PC = PITCH + PR;
 export const WORN = { head: 0.84, belly: 0.82, ring: 0.8, arm: 0.76, boot: 0.8, 'face plate': 0.84, ball0: 0.6, ball1: 0.6, ball2: 0.6, cap: 0.76, hook: 0.7 };
@@ -30,9 +30,9 @@ export function makeModel() {
   b.box(0, -0.1, 2.42, 1.0, 0.84, 0.2, { bevel: 0.06 }); take('buckle', 'brass', 'buckle'); parts.push(...screw('buckle', { at: [0, -0.1, 2.52], r: 0.22, spin: 0.5, n: 20 }));
 
   // ---- head: one square block in two halves, a face as wide as he is
-  const cube = (z0, z1, k) => [[z0, 1], [z1, k]].flatMap(([z, q]) => [[-1.42, 0.3], [-1.12, 0.06], [1.12, 0.06], [1.42, 0.3], [1.42, 2.42], [1.16, 2.68], [-1.16, 2.68], [-1.42, 2.42]].map(([x, y]) => [x * q, 1.37 + (y - 1.37) * q, z]));
-  b.block(cube(0.03, 0.96, 1).concat(cube(1.16, 1.16, 0.9)), { bevel: 0.055, band: 0.09 }); b.block(cube(-0.03, -0.96, 1).concat(cube(-1.18, -1.18, 0.86)), { bevel: 0.055, band: 0.09 }); take('head', 'red', 'head');
-  b.block(cube(-0.1, 0.1, 0.97), { bevel: 0.01 }); b.plate([[-1.16, 0.22], [1.16, 0.22], [1.16, 2.5], [-1.16, 2.5]], 1.1, 1.2, { bevel: 0.02 }); take('head', 'black', 'gasket'); b.turned([[0.95, -0.02], [1.02, 0.0, 1], [1.02, 0.1]], 28); take('head', 'black', 'neck ring');
+  const face8 = (z, q) => [[-1.42, 0.3], [-1.12, 0.06], [1.12, 0.06], [1.42, 0.3], [1.42, 2.42], [1.16, 2.68], [-1.16, 2.68], [-1.42, 2.42]].map(([x, y]) => [x * q, 1.37 + (y - 1.37) * q, z]);
+  b.block([...face8(0.03, 1), ...face8(0.96, 1), ...face8(1.16, 0.88)], { bevel: 0.055, band: 0.09 }); b.block([...face8(-0.03, 1), ...face8(-0.96, 1), ...face8(-1.18, 0.86)], { bevel: 0.055, band: 0.09 }); take('head', 'red', 'head');
+  b.block([...face8(-0.1, 0.97), ...face8(0.1, 0.97)], { bevel: 0.01 }); b.plate([[-1.16, 0.24], [1.16, 0.24], [1.16, 2.5], [-1.16, 2.5]], 1.1, 1.2, { bevel: 0.02 }); take('head', 'black', 'gasket'); b.turned([[0.95, -0.02], [1.02, 0.0, 1], [1.02, 0.1]], 28); take('head', 'black', 'neck ring');
   b.plate([[-0.96, -1.11], [0.96, -1.11], [1.11, -0.96], [1.11, 0.96], [0.96, 1.11], [-0.96, 1.11], [-1.11, 0.96], [-1.11, -0.96]], -0.14, 0, { bevel: 0.05, band: 0.08 }); take('plate', 'yellow', 'face plate');
   [[-0.92, 0.92], [0.92, 0.92], [-0.92, -0.92], [0.92, -0.92]].forEach(([x, y], i) => parts.push(...screw('plate', { at: [x, y, 0], r: 0.09, spin: 0.7 + i * 1.3 })));
   const face = makeFace('bomb', { node: 'plate', size: 2.18, x: 0, y: 0, z: 0 }); parts.push(...face.parts);
@@ -54,7 +54,7 @@ export function makeModel() {
     b.box(0, -0.02, 0, 0.36, 0.38, 0.38, { bevel: 0.05 }); b.turned([[fat, -ARM + 0.05], [fat, -0.14]], 14); take(A, 'blue', 'arm'); b.turned([[0.12, -ARM - 0.2], [r * 0.5, -ARM - 0.14, 1], [r * 0.52, -ARM + 0.0, 1], [r * 0.4, -ARM + 0.09, 1], [fat, -ARM + 0.1]], 22); take(A, 'brass', 'cup', { axis: Y });
     // Each ball: two cast halves and a belt that sits askew, so that one sees it turn.
     node(B, A, [0, -ARM - r, 0]); const tilt = at(0, 0, 0, 0.45, 0, 0.3), line = []; for (let j = 0; j <= 14; j++) { const q = -PI / 2 + (j / 14) * PI; if (abs(sin(q)) < 0.2) continue; line.push([r * cos(q), r * sin(q)]); }
-    b.turned(line.slice(0, line.length / 2), 28, { at: tilt }); b.turned(line.slice(line.length / 2), 28, { at: tilt }); take(B, ['red', 'yellow', 'red'][i], 'ball' + i);
+    b.turned(line.slice(0, line.length / 2), 28, { at: tilt }); b.turned(line.slice(line.length / 2), 28, { at: tilt }); take(B, ['red', 'blue', 'red'][i], 'ball' + i);
     b.turned([[r * 0.9, -r * 0.21], [r * 1.03, -r * 0.2, 1], [r * 1.05, -r * 0.13, 1], [r * 1.05, r * 0.13, 1], [r * 1.03, r * 0.2, 1], [r * 0.9, r * 0.21]], 32, { at: tilt }); take(B, 'steel', 'belt', { axis: [[0, 0, 0], [-sin(0.3), cos(0.3) * cos(0.45), sin(0.45)]] });
   }
   boots({ nodes, parts, board: b, hip: HIP, ankle: ANKLE, rod: ROD });
