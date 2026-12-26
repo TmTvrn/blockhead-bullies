@@ -1,25 +1,29 @@
 // How the surfaces of this level differ from the goo room's. surfaces(mats, { calm }) changes the set in place, before anything is built.
 // Rule of three values, true for whatever anybody builds, because the shader asks the level itself and not the builder:
 //   what one may stand on is light, warm lilac-gray, with a pale worn rim   its sides are middle violet   vats, pipes, legs, walls are dark and bluer
-//   lab(m, kind)     the same for a fresh material of studies/materials ('floor' or 'violet')
+//   lab(m, kind, own)  the same for a fresh material of studies/materials ('floor' or 'violet')
 //   gooey(m)         the same for a fresh 'slime' that is seen through glass or as a body
 //   matt(m)          the same for a fresh 'foam'
 //   ground(L)        draws the map of everything that is stood on and never moves. Called once by view/slime.js, before the first picture.
 // The map: from above, 4 numbers per spot (which grounds lie there, up to four over each other); a table says where each is, how thick, how turned, how it is laid.
 // What moves (lifts, floats, wheels) has a matrix of its own: its violet is always the middle one, because it is there to be used.
 import * as T from 'three';
+import { materials } from '../../materials/index.js';
 const CELL = 0.25, rgb = (hex) => ({ value: new T.Color(hex) }), blank = (w = 1, h = 1, type = T.UnsignedByteType) => { const t = new T.DataTexture(type === T.FloatType ? new Float32Array(w * h * 4) : new Uint8Array(w * h * 4), w, h, T.RGBAFormat, type); t.needsUpdate = true; return t; };
 // One table of values for the whole level. Dark and light of each, the bevel's worn color.
 export const VALUES = {
-  uTop0: rgb('#6b5f75'), uTop1: rgb('#94869f'), uRim: rgb('#d3c5da'), // stood on
+  uTop0: rgb('#6d5b7f'), uTop1: rgb('#9985ae'), uRim: rgb('#d3c5da'), // stood on
   uSide0: rgb('#4c2563'), uSide1: rgb('#79418f'), uSideE: rgb('#c39ad8'), // what carries it
   uBack0: rgb('#221b45'), uBack1: rgb('#403775'), uBackE: rgb('#6a63a8'), // everything else
 };
+// Walls of a room that shall be a bright place: lacquer panels one step lighter than his helmet. Use: lab(m, 'violet', PANEL), or the kind panel(ctx).
+export const PANEL = { uBack0: rgb('#5a3f94'), uBack1: rgb('#8a68c0'), uBackE: rgb('#cdb6f0') };
+export const panel = (ctx) => { ctx.mats.panel ??= lab(materials(['violet'], { low: ctx.quality?.fine === 0 }).violet, 'violet', PANEL); return 'panel'; };
 const MAP = { tWalk: { value: blank() }, tDeck: { value: blank(4, 1, T.FloatType) }, uWalk: { value: new T.Vector4(0, 0, 1 / CELL, 0) } };
 const HEAD = `
 uniform highp sampler2D tWalk,tDeck;uniform vec4 uWalk;uniform vec3 uTop0,uTop1,uRim,uSide0,uSide1,uSideE,uBack0,uBack1,uBackE;flat varying float vOwn;
 vec4 dA=vec4(0.),dB=vec4(0.),dC=vec4(0.);float upward=0.;
-// Which ground this spot belongs to. dA: x, z, top, thickness. dB: cos, sin, half its width, half its depth (or radius, 0). dC: how it is laid, plates across, plates along
+// Which ground this spot belongs to. dA: x, z, top, thickness. dB: cos, sin, half its width, half its depth (or radius, 0). dC: how it is laid, plates across, plates along, 1 = it goes on at both ends, no rim there
 bool deck_(){ivec2 c=ivec2(floor((vPlace.xz-uWalk.xy)*uWalk.z)),s=textureSize(tWalk,0);if(c.x<0||c.y<0||c.x>=s.x||c.y>=s.y)return false;vec4 i=floor(texelFetch(tWalk,c,0)*255.+.5);
   for(int k=0;k<4;k++){int j=int(i[k]);if(j==0)return false;vec4 a=texelFetch(tDeck,ivec2(0,j),0);if(vPlace.y<a.z+.09&&vPlace.y>a.z-a.w){dA=a;dB=texelFetch(tDeck,ivec2(1,j),0);dC=texelFetch(tDeck,ivec2(2,j),0);return true;}}return false;}
 void where_(){vec3 v=vTurn*n;upward=dot(v,vec3(viewMatrix[1].x,viewMatrix[1].y,viewMatrix[1].z));}`;
@@ -34,7 +38,7 @@ void body(){
     vec2 q=vPlace.xz-dA.xy;q=vec2(q.x*dB.x-q.y*dB.y,q.y*dB.x+q.x*dB.y);vec2 id;float toEdge;
     if(dC.x>2.5){float r=length(q),R=dB.z,a=atan(q.x,q.y)/6.2831853+.5,ring_=floor(r/R*dC.y),n_=max(1.,floor(dC.z*(ring_+.35)/dC.y+.5)),w=R/dC.y;float t=a*n_+ring_*.5,dr=(r/w-ring_);dr=min(dr,1.-dr)*w;if(r>R-w*.5)dr=max(dr,(ring_+1.)*w-r);float da=ring_<.5?9.:min(fract(t),1.-fract(t))*6.2831853*r/n_;id=vec2(ring_,floor(t));toEdge=R-r;
       if(mod(dC.x,2.)>.5){float d=min(dr,da);seam=line_(d,.013);lip=line_(d-.030,.010);}}
-    else{vec2 t=vec2(dB.z*2./dC.y,dB.w*2./dC.z),u=(q+dB.zw)/t,f=fract(u);id=floor(u);vec2 d=min(f,1.-f)*t,e=dB.zw-abs(q);toEdge=min(e.x,e.y);if(mod(dC.x,2.)>.5){if(e.x<t.x*.5)d.x=9.;if(e.y<t.y*.5)d.y=9.;float m=min(d.x,d.y);seam=line_(m,.013);lip=line_(m-.030,.010);}}
+    else{vec2 t=vec2(dB.z*2./dC.y,dB.w*2./dC.z),u=(q+dB.zw)/t,f=fract(u);id=floor(u);vec2 d=min(f,1.-f)*t,e=dB.zw-abs(q);toEdge=dC.w>.5?e.x:min(e.x,e.y);if(mod(dC.x,2.)>.5){if(e.x<t.x*.5)d.x=9.;if(e.y<t.y*.5)d.y=9.;float m=min(d.x,d.y);seam=line_(m,.013);lip=line_(m-.030,.010);}}
     plate_=fract(sin(dot(id,vec2(12.7,41.3))+dA.x)*4375.5)-.5;
     if(mod(dC.x,2.)>.5){rimmed=1.-smoothstep(.20-px,.20+px,toEdge);seam=max(seam*(1.-rimmed),line_(toEdge-.215,.013));lip*=1.-rimmed;}
   }
@@ -76,10 +80,10 @@ void body(){
 // Lamps stay lamps, but no soft box may wash a whole floor white: what is mirrored is pressed together towards the top.
 const CALM = 'float shine_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect/=1.+shine_*SOFT_;reflectedLight.indirectSpecular*=.6;';
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('surfaces: the shader has changed at ' + a.slice(0, 40)); return s.replace(a, () => b); };
-export function lab(m, kind) {
+export function lab(m, kind, own) {
   const first = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
-    first.call(m, s, r); Object.assign(s.uniforms, VALUES, MAP);
+    first.call(m, s, r); Object.assign(s.uniforms, VALUES, MAP, own);
     s.vertexShader = 'flat varying float vOwn;\n' + swap(s.vertexShader, '#include <begin_vertex>', '#include <begin_vertex>\nvOwn=0.;if(dot(modelMatrix[3].xyz,modelMatrix[3].xyz)>1e-6)vOwn=1.;\n#ifdef USE_INSTANCING\nvOwn=1.;\n#endif');
     let f = s.fragmentShader; const a = f.indexOf('#ifdef MIRROR'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('surfaces: no body');
     const uses = 'uniform vec3 uDeep,uLight,uEdge,uThrough,uLip;uniform vec4 uGloss,uHaze,uUse;float wipe=0.;\n';
@@ -103,6 +107,7 @@ export function surfaces(mats, options) {
   if (mats.clear) { const m = mats.clear, first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); s.fragmentShader = swap(s.fragmentShader, 'reflectedLight.indirectSpecular*=open;', 'reflectedLight.indirectSpecular*=open;{float k=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=.8/(1.+k*2.6);reflectedLight.indirectSpecular*=.35;}'); }; const key = m.customProgramCacheKey(), low = m.defines.LOW === '' ? '-low' : ''; void key; m.customProgramCacheKey = () => 'lab-clear' + low; }
   return mats;
 }
+// (a ledge that lies on the dam is one floor with it: no rim across the way)
 // how a ground is laid: 0 plain · 1 straight plates with drawn joints · 2 straight plates somebody else built, only their tone · 3 rings with joints · 4 rings, tone only
 const LAID = { toy: 2, deck: 1, ledge: 1, round: 3, stone: 3, tower: 3, grottofloor: 3, lid: 4, dam: 1 };
 export function ground(L) {
@@ -110,8 +115,8 @@ export function ground(L) {
   for (const s of list) { x0 = Math.min(x0, s.x - s.reach); x1 = Math.max(x1, s.x + s.reach); z0 = Math.min(z0, s.z - s.reach); z1 = Math.max(z1, s.z + s.reach); } if (!list.length) return;
   x0 -= 1; z0 -= 1; const w = Math.ceil((x1 + 1 - x0) / CELL), h = Math.ceil((z1 + 1 - z0) / CELL), A = new Uint8Array(w * h * 4), D = new Float32Array(3 * 4 * (list.length + 1)); let full = 0;
   list.forEach((s, i) => {
-    const o = (i + 1) * 12, yaw = s.yaw ?? 0, own = s.partId === 'p3' || s.partId === 'p4', kind = LAID[s.skin] ?? 0, r = s.r ?? (kind > 2 ? s.reach : 0), IN = s.skin === 'toy' ? 0.585 : 0, a = r || (s.w ?? 0) / 2 - IN, b = r ? 0 : (s.d ?? 0) / 2 - IN, round = r > 0, lay = !(a > 0) ? 0 : round ? (kind === 1 ? 3 : kind === 2 ? 0 : kind) : kind > 2 ? 0 : own && kind === 1 ? 0 : kind;
-    D.set([s.x, s.z, s.top, s.depth + 0.12, Math.cos(yaw), Math.sin(yaw), a, b, lay, round ? Math.max(1, Math.round(a / 2.3)) : Math.max(1, Math.round((a * 2) / 1.75)), round ? Math.max(6, Math.round((a * 6.28) / 2.4)) : Math.max(1, Math.round((b * 2) / 1.75)), 0], o);
+    const o = (i + 1) * 12, yaw = s.yaw ?? 0, own = s.partId === 'p3' || s.partId === 'p4', kind = s.skin === 'ledge' && list.some((q) => q.skin === 'dam' && q.top === s.top && q.probe(s.x, s.z) < 1) ? 2 : LAID[s.skin] ?? 0, r = s.r ?? (kind > 2 ? s.reach : 0), IN = s.skin === 'toy' ? 0.585 : 0, a = r || (s.w ?? 0) / 2 - IN, b = r ? 0 : (s.d ?? 0) / 2 - IN, round = r > 0, lay = !(a > 0) ? 0 : round ? (kind === 1 ? 3 : kind === 2 ? 0 : kind) : kind > 2 ? 0 : own && kind === 1 ? 0 : kind;
+    D.set([s.x, s.z, s.top, s.depth + 0.12, Math.cos(yaw), Math.sin(yaw), a, b, lay, round ? Math.max(1, Math.round(a / 2.3)) : Math.max(1, Math.round((a * 2) / 1.75)), round ? Math.max(6, Math.round((a * 6.28) / 2.4)) : Math.max(1, Math.round((b * 2) / 1.75)), s.skin === 'dam' ? 1 : 0], o);
     const R = s.reach + 0.4; for (let z = Math.max(0, Math.floor((s.z - R - z0) / CELL)); z < h && z0 + z * CELL < s.z + R; z++) for (let x = Math.max(0, Math.floor((s.x - R - x0) / CELL)); x < w && x0 + x * CELL < s.x + R; x++) { if (s.probe(x0 + (x + 0.5) * CELL, z0 + (z + 0.5) * CELL) > 0.32) continue; const q = (z * w + x) * 4; let k = 0; while (k < 4 && A[q + k]) k++; if (k < 4) A[q + k] = i + 1; else full++; }
   });
   const walk = new T.DataTexture(A, w, h, T.RGBAFormat, T.UnsignedByteType), deck = new T.DataTexture(D, 3, list.length + 1, T.RGBAFormat, T.FloatType); walk.unpackAlignment = 1; walk.needsUpdate = deck.needsUpdate = true; MAP.tWalk.value = walk; MAP.tDeck.value = deck; MAP.uWalk.value.set(x0, z0, 1 / CELL, 0); if (full > 50) console.log('surfaces: more than four grounds over each other at', full, 'spots');

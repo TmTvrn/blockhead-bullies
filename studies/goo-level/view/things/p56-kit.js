@@ -1,5 +1,6 @@
 // Tools of parts 5, 6 and the way home (used by things/p56.js, decor/p5 p6 slide.js, chute.js). K = ctx.shape.
-//   melted(K, kind, path, length, { closed, seed, sag, size, per })   a softened, dripping lip along an edge; path(u) => [x, y, z, ox, oz], (ox, oz) = over the edge
+//   melted(K, kind, path, length, { closed, size, per })   a clean rolled lip along an edge; path(u) => [x, y, z, ox, oz], (ox, oz) = over the edge. (seed and sag of old calls do nothing)
+//   goo(K, path, length, { at: [u, ...] | n, seed, size, long }) => part   a few fat green tongues over the same edge
 //   lathe(K, kind, [[r, y, edge], ...], sides, m)   tube(K, kind, points, r, sides)   box(K, kind, x, y, z, w, h, d, o)
 //   bolts(K, [matrix, ...], r) => parts             drips(K, [[x, y, z, length, r], ...]) => part
 //   many(ctx, partId, parts, count) => { set(i, x, y, z, sx, sy, sz, ry), show(n), done() }     equal things in one draw
@@ -13,15 +14,21 @@ export const rnd = (n) => { const v = sin(n * 127.1 + 11.7) * 43758.5453; return
 export const brass = (ctx) => (ctx.mats.brass ??= materials(['brass']).brass);
 // Normals and faces the other way round if point `i` does not look towards `d`.
 export const face = (p, i, d) => { const N = p.geometry.attributes.normal; if (N.getX(i) * d[0] + N.getY(i) * d[1] + N.getZ(i) * d[2] < 0) { const I = p.geometry.index.array; for (let j = 0; j < I.length; j += 3) [I[j], I[j + 1]] = [I[j + 1], I[j]]; for (let j = 0; j < N.array.length; j++) N.array[j] *= -1; } return p; };
-export function melted(K, kind, path, length, { closed = false, seed = 1, sag = 0.3, size = 1, per = 6 } = {}) {
-  const nu = max(8, Math.round((length * per) / size)), tongues = []; for (let s = 0.2 * size, i = 0; s < length - 0.1 * size; i++) { const w = (0.09 + 0.13 * rnd(seed + i * 3)) * size; tongues.push([s, w, sag * (0.18 + 0.95 * rnd(seed + i * 3 + 1) ** 2.2)]); s += w * 1.5 + (0.12 + 0.42 * rnd(seed + i * 3 + 2)) * size; }
-  const cache = new Map(), section = (u) => {
-    const s = u * length, [x, y, z, ox, oz] = path(u); let d = 0; for (const [a, w, h] of tongues) { const e = abs(s - a) / w; if (e < 3) d += h * (0.35 * exp(-((e / 1.5) ** 2)) + 0.65 * exp(-((e / 0.8) ** 4))); }
-    const f = size, wave = K.noise(x * 0.9 / f, y, z * 0.9 / f), back = (0.2 + 0.34 * K.noise(x * 0.7 / f + 9, 3, z * 0.7 / f)) * f, c = (0.045 + 0.03 * wave) * f, e = (0.1 + 0.05 * wave) * f, dn = (0.13 + 0.09 * wave) * f + d, r = min(0.075 * f, 0.04 * f + 0.16 * d), t = 0.05 * f + 0.05 * d;
-    const p = [[-back, -0.004], [-back * 0.9, 0.012 * f], [-back * 0.55, c * 0.6], [-back * 0.2, c], [e * 0.4, c * 0.92], [e * 0.85, c * 0.35], [e, -0.05 * f], [e * 0.9 + t * 0.4, -dn * 0.45], [t + r * 1.1, -dn + r * 1.6], [t + r, -dn + r * 0.8], [t + r * 0.6, -dn + r * 0.2], [t, -dn], [t - r * 0.7, -dn + r * 0.35], [t - r, -dn + r], [-0.02 * f, -dn * 0.4], [-back * 0.5, -0.09 * f]];
-    return (v) => { const q = v * (p.length - 1), i = min(p.length - 2, floor(q)), k = q - i, a = p[i][0] + (p[i + 1][0] - p[i][0]) * k, b = p[i][1] + (p[i + 1][1] - p[i][1]) * k; return [x + ox * a, y + b, z + oz * a]; };
-  };
-  const m = K.skin(kind, 'lip', (u, v) => { let g = cache.get(u); if (!g) cache.set(u, (g = section(u))); return g(v); }, nu, 12, closed); return face(m, 3 * (nu + 1) + (nu >> 1), [0, 1, 0]);
+// The rolled lip: one even, soft bead that the edge of a cast plastic part has. Nothing hangs from it, so it stays clean against any wall. Few corners: 7 along the section.
+export function melted(K, kind, path, length, { closed = false, size = 1, per = 1.6 } = {}) {
+  const nu = max(closed ? 40 : 6, Math.ceil(length * min(per, 2.4))), f = size, S = [[-0.24, -0.004], [-0.16, 0.03], [0, 0.046], [0.085, 0.022], [0.122, -0.05], [0.112, -0.135], [0.04, -0.175], [-0.06, -0.12]], cache = new Map();
+  const m = K.skin(kind, 'lip', (u, v) => { let g = cache.get(u); if (!g) cache.set(u, (g = path(u))); const q = v * (S.length - 1), i = min(S.length - 2, floor(q)), k = q - i, a = (S[i][0] + (S[i + 1][0] - S[i][0]) * k) * f, b = (S[i][1] + (S[i + 1][1] - S[i][1]) * k) * f; return [g[0] + g[3] * a, g[1] + b, g[2] + g[4] * a]; }, nu, 7, closed); return face(m, 2 * (nu + 1) + (nu >> 1), [0, 1, 0]);
+}
+// Fat tongues of green goo over an edge, few and unlike each other: a small puddle on the rim, round shoulders, a heavy drop at the end. at: where on the path (0..1), else n of them spread out.
+export function goo(K, path, length, { n = max(1, floor(length / 5)), at, seed = 1, size = 1, long = 1 } = {}) {
+  const list = at ?? Array.from({ length: n }, (_, i) => (i + 0.2 + 0.6 * rnd(seed + i * 7)) / n), all = list.map((c, i) => {
+    const w = (0.17 + 0.13 * rnd(seed + i * 3)) * size, l = w * (1.6 + 2 * rnd(seed + i * 5 + 1)) * long, [x, y, z, ox, oz] = path(c), h = hypot(ox, oz) || 1, dx = ox / h, dz = oz / h, R = 0.13 * size;
+    // Along it: in from the edge, over the bead, down. [out, up, half width, half thickness]
+    const C = [[-2.1 * w, 0.02, 0, 0], [-1.8 * w, 0.03, 0.8 * w, 0.03 * size], [-0.8 * w, 0.05 * size, 1.45 * w, 0.055 * size], [R * 0.4, 0.045 * size, 1.5 * w, 0.06 * size], [R, -0.05 * size, 1.3 * w, 0.065 * size], [R * 1.05, -0.2 * size, 0.92 * w, 0.075 * size], [R, -0.2 * size - l * 0.5, 0.66 * w, 0.42 * w], [R, -0.2 * size - l * 0.8, 0.82 * w, 0.72 * w], [R, -0.2 * size - l - 0.3 * w, 0.86 * w, 0.8 * w], [R, -0.2 * size - l - 0.8 * w, 0.55 * w, 0.52 * w], [R, -0.2 * size - l - w, 0, 0]];
+    const N = C.map((_, j) => { const p = C[max(0, j - 1)], r = C[min(C.length - 1, j + 1)], q = hypot(r[0] - p[0], r[1] - p[1]) || 1; return [(p[1] - r[1]) / q, (r[0] - p[0]) / q]; }), last = C.length - 1;
+    const m = K.skin('slime', 'tongue', (u, v) => { const q = v * last, j = min(last - 1, floor(q)), k = q - j, g = (T_, e) => T_[j][e] + (T_[j + 1][e] - T_[j][e]) * k, t = u * 2 * PI, side = cos(t) * g(C, 2), th = sin(t) * g(C, 3), o = g(C, 0) + g(N, 0) * th, up = g(C, 1) + g(N, 1) * th; return [x + dx * o - dz * side, y + up, z + dz * o + dx * side]; }, 12, last, true);
+    return clean(face(m, 3 * 13 + 3, [0, 1, 0]).geometry); });
+  const part = { kind: 'slime', name: 'goo', geometry: mergeGeometries(all) }; return part;
 }
 export const lathe = (K, kind, l, n = 40, m) => { const b = new K.Board(); b.turned(l, n, m ? { at: m } : {}); return b.take(kind); };
 export const tube = (K, kind, p, r, n = 14) => { const b = new K.Board(); b.hose(p, r, n, { steps: max(10, p.length * 3) }); return b.take(kind); };
@@ -37,7 +44,7 @@ export function many(ctx, id, parts, count) {
   return { list, put(i, at) { for (const m of list) { m.setMatrixAt(i, at); m.instanceMatrix.needsUpdate = true; } }, set(i, x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) { M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz)); for (const m of list) m.setMatrixAt(i, M); }, show(n) { for (const m of list) m.count = n; }, done() { for (const m of list) m.instanceMatrix.needsUpdate = true; } };
 }
 export function spray(ctx) {
-  if (ctx.p56spray) return ctx.p56spray; const N = 240, a = Array.from({ length: N }, () => ({ t: 1, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 })), g = new T.SphereGeometry(1, 10, 8), m = many(ctx, 'p56spray', [{ kind: 'slime', geometry: g }], N); let next = 0;
+  if (ctx.p56spray) return ctx.p56spray; const N = 240, a = Array.from({ length: N }, () => ({ t: 1, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 })), g = new T.SphereGeometry(1, 10, 8), m = many(ctx, 'p6', [{ kind: 'slime', geometry: g }], N); let next = 0;
   const burst = (x, y, z, n, { vx = 0, vy = 0, vz = 0, spread = 2, size = 0.14, life = 0.9 } = {}) => { if (ctx.calm) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) { const o = a[(next = (next + 1) % N)], r = Math.random; Object.assign(o, { t: 0, life: life * (0.6 + 0.7 * r()), x, y, z, vx: vx + (r() - 0.5) * 2 * spread, vy: vy + (r() - 0.4) * 2 * spread, vz: vz + (r() - 0.5) * 2 * spread, s: size * (0.45 + 0.9 * r() * r()) }); } };
   burst.tick = (dt) => { let n = 0; for (const o of a) { if (o.t >= o.life) continue; o.t += dt; o.vy -= 17 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = o.s * min(1, (o.life - o.t) * 5), v = min(0.8, hypot(o.vx, o.vy, o.vz) * 0.06); m.set(n++, o.x, o.y, o.z, k * (1 - v * 0.35), k * (1 + v * (abs(o.vy) > 2 ? 0.7 : 0)), k * (1 - v * 0.35)); } m.show(n); if (n) m.done(); };
   return (ctx.p56spray = burst);

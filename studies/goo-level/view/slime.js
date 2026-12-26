@@ -11,13 +11,14 @@
 //   ctx.slime.string(a, b, r, sag)           -> parts: a strand between two points, thin in the middle. ctx.still(partId, ctx.slime.string(...))
 //   ctx.slime.basin(pool, o)                 the tub around a pool, inside and outside. Every pool gets one by itself unless it says `bare: true`.
 //       o (or pool.basin) = { rim: .55 above the slime, thick: .62, drips: true, depth, gaps: [[x, z, r], ...] no rim there, ribs: 3.2 metres apart }
+//   (pool.wave) the higher a breathing pool stands, the more green light its walls get (0 to 0.9). ctx.slime.up(pool) => { value } for other materials
 //   ctx.slime.wet(pool, 'violet')            -> name of a kind for ctx.still(...): the same plastic, lit green from below, wet as high as the slime lately stood
 //   ctx.slime.post(pool, x, z, r)            something round that stands in the pool and is no solid of the level (call it while the page is built)
 //   ctx.slime.splash(x, y, z, power, o)      drops and a crown; ripples if there is a pool. ctx.slime.ripple(x, z, power, y)   ctx.slime.squirt(from, to, time, r)   ctx.slime.spray(x, y, z, n, o)
 // Pools rise and sink by themselves with pool.y. Everything moves by L.time, so a picture of one moment is always the same.
 import * as T from 'three';
 import { materials } from '../../materials/index.js';
-import { lab, ground } from './surfaces.js';
+import { lab, ground, PANEL } from './surfaces.js';
 import { twin } from './twin.js';
 import { floorAt } from '../../../game/src/game/course/solids.js';
 const { sin, cos, PI, min, max, hypot, abs, sqrt, ceil, floor, exp, atan2 } = Math, TAU = PI * 2, TOUCH = 12, RINGS = 10;
@@ -65,13 +66,16 @@ void body(){
 }`;
 // What a pool mirrors is swallowed by it: no soft box shows as a white patch. The key and the lamps stay, as small sharp sparks.
 const DRINK = 'float drunk_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.28,.40,.06)/(1.+drunk_*7.);reflectedLight.indirectSpecular*=vec3(.3,.42,.08)/(1.+drunk_*4.);{float c=max(clearcoatSpecularDirect.r,max(clearcoatSpecularDirect.g,clearcoatSpecularDirect.b));clearcoatSpecularDirect*=vec3(1.,1.,.60)*smoothstep(12.,160.,c)*min(1.,2.2/max(c,.01));}{float k=max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));reflectedLight.directSpecular*=vec3(.30,.40,.10)/(1.+k*2.5);}';
-const film = (which) => `uniform float uLevel,uTide;uniform vec3 uGoo;
+const film = (which) => `uniform float uLevel,uTide,uUp;uniform vec3 uGoo;
 // Where the slime stood until just now it still clings: a thick rolled brim, and out of it round-headed tongues that creep down, few and very unlike each other.
 // a: metres along the wall, y: metres below the old brim, h: how far the slime has sunk since. < 0 inside, metres.
 float tongues_(float a,float y,float h){float brim=y-.24-.10*sin(a*1.1)-.09*sin(a*.43+2.),d=max(brim,-y-.02+.03*sin(a*2.3)),i=floor(a/1.9),few=min(1.,h*.6);
   for(float k=-1.;k<=1.;k++){vec3 r=fract(sin(vec3((i+k)*127.1,(i+k)*311.7,(i+k)*74.7)+3.)*43758.5453);if(r.x<.18)continue;float c=(i+k+.5+(r.y-.5)*.9)*1.9,l=few*(.12+3.6*r.z*r.z*r.z+.4*r.x),v=clamp(y/max(l,.05),0.,1.),big=.6+.9*r.z,w=(mix(.36,.13+.05*r.y,smoothstep(0.,.6,v))+.09*smoothstep(.62,.97,v)*smoothstep(.3,.9,l))*big;
     float q=length(vec2(a-c-.05*sin(y*2.+r.x*9.),y-clamp(y,0.,l)))-w,m=clamp(.5+.5*(q-d)/.34,0.,1.);d=mix(q,d,m)-.34*m*(1.-m);}return d;}
-void body(){float along=vEdge>5.?vEdge-10.:vPlace.x+vPlace.z;if(vEdge>5.)rim=0.;under_();float y=vPlace.y-uLevel,h=uTide-uLevel,low=exp(-max(y,0.)*.85);
+void body(){float along=vEdge>5.?vEdge-10.:vPlace.x+vPlace.z;if(vEdge>5.)rim=0.;under_();
+  // The wall of a basin is laid in tall plates: a dark joint with a light edge every 3.2 metres.
+  if(vEdge>5.){float w=px*.8,a=abs(fract(along/3.2)-.5)*3.2,k=1.-smoothstep(.02-w,.02+w,a);col*=1.-.7*k;col+=col*.55*smoothstep(.10+w,.05,a)*(1.-k);coat*=1.-k;}
+  float y=vPlace.y-uLevel,h=uTide-uLevel,low=exp(-max(y,0.)*.85);
   vec4 b=flow_(vec2(.12,.42),vec2(0.),vec3(0.));float down=h+.12-y,wet_=0.,lip=0.;vec3 goo=uGoo;
   // Right at the slime a damp line; what lies below the old brim is wet all over, thinner and thinner further down.
   float damp=smoothstep(.13+.08*b.b,.02,y),skin_=smoothstep(-.02,.10,down)*exp(-max(down-.2,0.)*.55)*(.30+.35*smoothstep(.4,.6,b.b));
@@ -79,7 +83,7 @@ void body(){float along=vEdge>5.?vEdge-10.:vPlace.x+vPlace.z;if(vEdge>5.)rim=0.;
     // thick in the middle, round at the rim: the slope of half a sausage
     vec3 t=normalize(cross(vec3(0.,1.,0.),n)+1e-5);float s=.85*(1.-thick)*wet_;bump+=(-t*gx+vec3(0.,1.,0.)*gy)/e*-s;skin+=(-t*gx+vec3(0.,1.,0.)*gy)/e*-s;lip=wet_*(1.-smoothstep(.0,.055,-d));goo=mix(goo*vec3(.45,.62,.3),mix(goo,vec3(.62,1.,.02),.35),thick)*(1.+.35*smoothstep(.45,0.,down));}
   float any=max(max(wet_,damp),skin_);col=mix(col,goo*.42,max(wet_,damp)*.95);col=mix(col,col*.5+goo*.16,skin_*(1.-wet_));
-  glow+=goo*(max(wet_,damp)*.66+skin_*(1.-wet_)*.14)+uGoo*lip*.16+uGoo*low*(${which ? '.05+.12' : '.10+.22'}*(1.-ndv))*(1.-wet_);rough=mix(rough,.14,any);coat=mix(coat,1.,any)*(1.-.5*wet_);coatRough=mix(coatRough,.05,any);alpha=max(alpha,max(wet_,damp)*.95);}`;
+  glow+=goo*(max(wet_,damp)*.66+skin_*(1.-wet_)*.14)+uGoo*lip*.16+uGoo*low*(${which ? '.05+.12' : '.10+.22'}*(1.-ndv))*(1.-wet_);{float k=min(.8,uUp*exp(-max(y,0.)*.75))*(1.-wet_);col*=1.-k;glow+=uGoo*k*.5;}rough=mix(rough,.14,any);coat=mix(coat,1.,any)*(1.-.5*wet_);coatRough=mix(coatRough,.05,any);alpha=max(alpha,max(wet_,damp)*.95);}`;
 const STREAM_V = `uniform float uTime;uniform vec3 uGo,uSide;uniform vec4 uRun,uForm;varying mat3 vTurn;
 void form(inout vec3 P,inout vec3 N,inout vec3 Q){
   float u=min(P.y,1.),v=max(P.y-1.,0.),g=uForm.w,t=mix(uRun.z,uRun.y,u),born=uTime-t;vec2 o=P.xz;vec3 to=uGo-vec3(0.,g*t,0.);float fast=length(to),wide=uForm.x;vec3 Y=-to/max(fast,1e-3),S=normalize(uSide-Y*dot(uSide,Y)),Z=cross(S,Y);
@@ -162,17 +166,18 @@ function geometry(P, N, I, more = {}) { const g = new T.BufferGeometry(); g.setA
 const tube = (rows, n) => { const P = [], N = [], I = []; rows.forEach((y, j) => { for (let i = 0; i <= n; i++) { const a = (i / n) * TAU; P.push(cos(a), y, sin(a)); N.push(cos(a), 0, sin(a)); if (i < n && j < rows.length - 1) { const k = j * (n + 1) + i; I.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1); } } }); return { P, N, I }; };
 
 export default function (ctx) {
-  const { L, shape: K, scene, calm, camera, still } = ctx, low = ctx.quality?.fine === 0, pools = [], streams = [], hung = [], now = { value: 0 }, slow = { value: calm ? 0.35 : 1 }, cream = { value: new T.Color('#f2ffa0') }, fresh = (kind) => { const m = materials([kind], { low })[kind]; return kind === 'violet' || kind === 'floor' ? lab(m, kind) : m; }; ground(L);
+  const { L, shape: K, scene, calm, camera, still } = ctx, low = ctx.quality?.fine === 0, pools = [], streams = [], hung = [], now = { value: 0 }, slow = { value: calm ? 0.35 : 1 }, cream = { value: new T.Color('#f2ffa0') }, fresh = (kind, own) => { const m = materials([kind], { low })[kind]; return kind === 'violet' || kind === 'floor' ? lab(m, kind, own) : m; }; ground(L);
   const goo = (name, o) => { const m = fresh('slime'); return dress(m, name, { ...o, uniforms: { ...o.uniforms, uTime: now, uCalm: slow, uCream: cream } }); };
   const add = (m, id) => { m.castShadow = false; m.receiveShadow = false; if (id) ctx.group(id).add(m); else { m.frustumCulled = false; scene.add(m); } return m; };
   let born = false; // the first tick has been
   // ---- pools
   const swellAt = (x, z, t) => { const f = (a, k) => k * sqrt(sin(a) ** 2 + 0.1); t *= slow.value; return f(x * 0.62 + z * 0.27 + 1.1 * sin(x * 0.19 - z * 0.23 + t * 0.21) + t * 0.17, 0.115) + f(-x * 0.41 + z * 0.83 + 0.9 * sin(x * 0.31 + z * 0.12 - t * 0.17) - t * 0.23, 0.085) - 0.115; };
+  const shut = (p) => p.partId === 'drain' || p.partId === 'pump'; // closed rooms. All other pools hang in the group that is always on: from the slide and in the drain film one looks into every basin.
   for (const p of L.pools) {
     const w = (p.r ? p.r * 2 : p.w) + 0.5, d = (p.r ? p.r * 2 : p.d) + 0.5, plane = (n) => { const cell = max(0.4, sqrt((w * d) / n)), g = new T.PlaneGeometry(w, d, ceil(w / cell), ceil(d / cell)); g.rotateX(-PI / 2); g.deleteAttribute('uv'); g.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1)); g.computeBoundingSphere(); g.boundingSphere.radius += 1; return g; }, g = plane(4000), far = plane(550);
     const u = { uField: { value: new T.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) }, uAt: { value: new T.Vector2(p.x, p.z) }, tBank: { value: null }, uHigh: { value: p.y }, uRing: { value: Array.from({ length: RINGS }, () => new T.Vector4(0, 0, 0, 0)) }, uTouch: { value: Array.from({ length: TOUCH }, () => new T.Vector4(0, 0, 0, 0)) }, uDeep: { value: new T.Color('#0b3d00') }, uMid: { value: new T.Color('#3a8a00') }, uLight: { value: new T.Color('#9be000') }, uHot: { value: new T.Color('#f0ff62') } };
-    const m = new T.Mesh(g, goo('pool', { vertex: POOL_V, body: POOL, uniforms: u })); m.position.set(p.x, p.y, p.z); m.name = 'pool'; add(m, p.partId); m.receiveShadow = true;
-    pools.push({ p, m, u, w, d, fine: g, coarse: far, next: 0, posts: [], level: { value: p.y }, tide: { value: p.y }, moving: null });
+    const m = new T.Mesh(g, goo('pool', { vertex: POOL_V, body: POOL, uniforms: u })); m.position.set(p.x, p.y, p.z); m.name = 'pool'; add(m, shut(p) ? p.partId : 'p6'); m.receiveShadow = true;
+    pools.push({ p, m, u, w, d, fine: g, coarse: far, next: 0, posts: [], level: { value: p.y }, tide: { value: p.y }, moving: null, up: { value: 0 } });
   }
   const of = (p) => pools.find((q) => q.p === p), at = (x, y, z) => { const p = L.poolAt(x, y, z); return p && of(p); };
   // Once everything stands: how far it is from every spot of the slime to the next wall. A deck that only the highest slime reaches is none (else its shape lies on the low slime).
@@ -201,9 +206,9 @@ export default function (ctx) {
     const m = new T.Mesh(g, film_); m.boundingSphere = new T.Sphere(new T.Vector3(), hypot(o.w, o.d) / 2 + 1); m.renderOrder = 3; m.name = 'bubbles'; add(m, p.partId); m.position.set(p.x, p.y, p.z); o.bubbles = m; m.updateMatrixWorld();
   }
   // ---- basins
-  const wet = (p, kind = 'violet') => { const o = of(p), name = `${kind}~${p.id}`; if (!ctx.mats[name]) { const m = fresh(kind); ctx.mats[name] = dress(m, 'wet-' + kind, { around: film(kind === 'lilac'), uniforms: { uLevel: o.level, uTide: o.tide, uTime: now, uGoo: { value: new T.Color('#9ddc00') } } }); } return name; };
+  const wet = (p, kind = 'violet') => { const o = of(p), name = `${kind}~${p.id}`; if (!ctx.mats[name]) { const m = fresh(kind, p.partId === 'p5' ? PANEL : undefined); ctx.mats[name] = dress(m, 'wet-' + kind, { around: film(kind === 'lilac'), uniforms: { uLevel: o.level, uTide: o.tide, uUp: o.up, uTime: now, uGoo: { value: new T.Color('#9ddc00') } } }); } return name; };
   function basin(p, o = {}) {
-    o = { rim: 0.55, thick: 0.62, drips: true, ribs: 3.2, gaps: [], ...p.basin, ...o }; const id = p.partId, y = (p.wave?.high ?? p.y) + o.rim, D = o.depth ?? max(p.deep, 5.6) + o.rim + ((p.wave?.high ?? p.y) - (p.wave?.low ?? p.y)), t = o.thick, line = outline(p, 0.45), all = line.at(-1).s, parts = [], inner = wet(p, 'violet'), lip = wet(p, 'lilac'), geo = (kind, g) => parts.push(K.own(kind, kind, g));
+    o = { rim: 0.55, thick: 0.62, drips: true, ribs: 3.2, gaps: [], ...p.basin, ...o }; const id = p.partId, y = (p.wave?.high ?? p.y) + o.rim, D = o.depth ?? max(p.deep, 5.6) + o.rim + ((p.wave?.high ?? p.y) - (p.wave?.low ?? p.y)), t = o.thick, line = outline(p, 0.45), all = line.at(-1).s, parts = [], inner = wet(p, 'violet'), lip = 'lilac', geo = (kind, g) => parts.push(K.own(kind, kind, g));
     // Under a deck the rim ducks, so that it never stands up through a floor or across a way.
     const duck = line.map((q) => { let h = 0; for (const s of L.solids) if (s.on !== false && !s.move && s.skin !== 'hidden' && s.skin !== 'sponge' && s.top < y + 0.02 && s.top > y - D + 1 && s.probe(q.x + q.nx * 0.3, q.z + q.nz * 0.3) < 0.8) h = max(h, y - s.top + 0.2); for (const [x, z, r] of o.gaps) if (hypot(q.x - x, q.z - z) < r) h = max(h, o.rim + 0.3); return min(h, D - 2); }), sag = (q) => q.duck; line.forEach((q, i) => (q.duck = duck[i]));
     const bend = (q, j, [a, b]) => [a, y + (b > -1.1 ? b - sag(q) : min(b, -sag(q) - 1.1))];
@@ -295,11 +300,11 @@ export default function (ctx) {
   let ape = null;
   const api = {
     material: ctx.mats.slime, stream, fall, drips, edge, string, basin, wet, splash, ripple, spray, squirt, splat, outline, goo, make: goo, now, pools, heightAt: (x, z, p) => p.y + swellAt(x, z, now.value),
-    post(p, x, z, r) { of(p)?.posts.push([x, z, r]); },
+    up: (p) => of(p).up, post(p, x, z, r) { of(p)?.posts.push([x, z, r]); },
     tick(dt, t) {
       now.value = t; ape?.tick(dt, t); const h = L.s.hero; if (!born) { born = true; for (const o of pools) { survey(o); o.y0 = o.p.wave?.low ?? o.p.y; survey(o, true); } }
       for (const o of pools) {
-        const { p, m, u } = o; if (!ctx.group(p.partId).visible) continue; m.position.y = u.uHigh.value = p.y; const e = camera.position; m.geometry = hypot(max(0, abs(e.x - p.x) - o.w / 2), e.y - p.y, max(0, abs(e.z - p.z) - o.d / 2)) > 30 ? o.coarse : o.fine; u.tBank.value = p.y < o.y0 - 2 ? o.dry : o.full; if (o.bubbles) { o.bubbles.position.y = p.y; o.bubbles.visible = p.on !== false && inward(p, h.x, h.z) > -26 && abs(h.y - p.y) < 34; } o.level.value = p.y; o.tide.value = max(p.y, o.tide.value - dt * (p.y < o.tide.value - 0.02 ? 0.10 : 0)); m.visible = p.on !== false;
+        const { p, m, u } = o; const near = ctx.group(p.partId).visible; m.visible = p.on !== false && (near || (ctx.reach > 10 && !shut(p))); if (!m.visible) continue; m.position.y = u.uHigh.value = p.y; const e = camera.position; m.geometry = hypot(max(0, abs(e.x - p.x) - o.w / 2), e.y - p.y, max(0, abs(e.z - p.z) - o.d / 2)) > 30 ? o.coarse : o.fine; u.tBank.value = p.y < o.y0 - 2 ? o.dry : o.full; if (o.bubbles) { o.bubbles.position.y = p.y; o.bubbles.visible = p.on !== false && inward(p, h.x, h.z) > -26 && abs(h.y - p.y) < 34; } o.level.value = p.y; o.up.value = p.wave ? 0.9 * clamp((p.y - p.wave.low) / (p.wave.high - p.wave.low)) : 0; o.tide.value = max(p.y, o.tide.value - dt * (p.y < o.tide.value - 0.02 ? 0.10 : 0)); if (!near) continue;
         let n = 0; for (const s of o.moving) { if (n >= TOUCH) break; if (!s.on || s.top < p.y - 0.12 || s.top - s.depth > p.y + 0.05 || (o.moving.length > TOUCH && (abs(s.x - h.x) > 26 || abs(s.z - h.z) > 26))) continue; const q = s.sponge, box = q ? q.size.length > 1 : !!s.w && !s.r, a = q ? (box ? min(...q.size) / 2 : q.r) : s.r ?? min(s.w ?? s.reach * 2, s.d ?? s.reach * 2) / 2; u.uTouch.value[n++].set(s.x - p.x, s.z - p.z, a * (1 + 0.1 * (q?.w ?? 0)), box ? a * 0.34 : a); } while (n < TOUCH) u.uTouch.value[n++].z = 0;
       }
       for (const o of hung) { if (o.loose) o.m.getWorldPosition(o.at); const d = camera.position.distanceTo(o.at) - o.rr; o.m.visible = o.u.uFlow.value > 0.03 && d < 42 * (ctx.detail ?? 1); o.m.geometry = d < 17 ? o.fine : o.far; }

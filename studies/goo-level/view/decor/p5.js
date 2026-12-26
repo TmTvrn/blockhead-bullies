@@ -1,6 +1,6 @@
-// Set dressing of p5: the breathing room. A round cage of ribs under a hoop, a wall with portholes to the north and west, baskets for the sponge pockets,
+// Set dressing of p5: the breathing room. A round cage of ribs under a hoop, a paneled wall with round windows to the north and west, baskets for the sponge pockets,
 // the slime behind the glass dam (it moves with the west lung), the tide board, and who lives in the nook and the niche.
-import { melted, lathe, tube, box, bolts, drips, face, rnd, smooth } from '../things/p56-kit.js';
+import { melted, lathe, tube, bolts, drips, brass, face, rnd, smooth } from '../things/p56-kit.js';
 export default function (ctx) {
   const { L, shape: K } = ctx, { sin, cos, PI, max, min, floor } = Math, id = 'p5', X = 54, Z = -140, A = (d) => (d * PI) / 180, b = new K.Board(), W = L.pools.find((p) => p.name === 'west lung'), E = L.pools.find((p) => p.name === 'east lung');
   const on = (deg, r, y, more = 0) => K.at(X + r * sin(A(deg)), y, Z + r * cos(A(deg)), 0, A(deg) + more, 0);
@@ -8,10 +8,18 @@ export default function (ctx) {
   for (let deg = 176; deg <= 372; deg += 28) { if (deg === 232) continue; // the way home comes in there
     const rib = []; for (let i = 0; i <= 16; i++) { const u = i / 16, r = 23.2 - 18.7 * smooth((u - 0.45) / 0.55), y = 53 + 23.8 * (1 - (1 - u) ** 2.6); rib.push([r * sin(A(deg)), y, r * cos(A(deg))]); } b.hose(rib, 0.34, 10, { steps: 40, at: K.at(X, 0, Z) }); b.turned([[0, 0], [0.75, 0, 0.7], [0.75, 0.3, 1], [0.5, 0.42, 0.7], [0, 0.42]], 20, { at: on(deg, 23.3, 62.4).multiply(K.at(0, 0, 0, -PI / 2, 0, 0)) }); }
   b.turned([[4.2, 76.2, 0.5], [4.8, 76, 1], [5, 76.3, 1], [5, 76.9, 1], [4.7, 77.1, 1], [4.2, 76.9, 0.6], [4.2, 76.2]], 64, { at: K.at(X, 0, Z) }); ctx.still(id, [b.take('violet'), ...bolts(K, Array.from({ length: 16 }, (_, i) => on(i * 22.5, 5, 76.6).multiply(K.at(0, 0, 0, PI / 2, 0, 0))), 0.14)]);
-  // ---- the wall between them: a low one, north and west, with round windows that glow, and a head that has run
-  const wall = (from, to, y0, y1, n) => { const R = 23.1, w = A(to - from) * R, m = Math.round(w * 1.2); ctx.still(id, [face(K.skin('violet', 'wall', (u, v) => { const a = A(from + (to - from) * u); return [X + R * sin(a), y0 + (y1 - y0) * v, Z + R * cos(a)]; }, m, 10), 5 * (m + 1) + (m >> 1), [-sin(A((from + to) / 2)), 0, -cos(A((from + to) / 2))]), melted(K, 'lilac', (u) => { const a = A(from + (to - from) * u); return [X + R * sin(a), y1, Z + R * cos(a), -sin(a), -cos(a)]; }, w, { seed: from, sag: 1.3, size: 1.9, per: 7 })]); for (let i = 0; i < n; i++) { const deg = from + ((i + 0.5) / n) * (to - from), m = on(deg, R - 0.02, y1 - 1.9, PI).multiply(K.at(0, 0, 0, PI / 2, 0, 0)); ctx.still(id, [lathe(K, 'violet', [[0.8, 0], [1.22, 0, 0.6], [1.22, 0.16, 1], [1.05, 0.26, 1], [0.86, 0.2, 0.8], [0.8, 0.02]], 36), lathe(K, 'amber', [[0.82, 0.03], [0, 0.03]], 32), box(K, 'violet', 0, 0.09, 0, 1.7, 0.09, 0.12, {}), box(K, 'violet', 0, 0.09, 0, 0.12, 0.09, 1.7, {}), ...bolts(K, Array.from({ length: 8 }, (_, j) => K.at(1.13 * sin((j * PI) / 4), 0.22, 1.13 * cos((j * PI) / 4))), 0.06)], m); } };
-  wall(282, 372, 60.6, 66.6, 5); wall(176, 258, 54.4, 66.6, 4);
-  for (const [deg, y] of [[215, 63], [332, 66]]) ctx.light(id, '#ffb256', 16, on(deg, 20, y).elements.slice(12, 15), 12);
+  // ---- the wall between them: tall flat panels with a raised field, two brass belts, a rolled head. Some are a big round window into the next tank: warm
+  // light behind, slime standing in it. None behind Cobra as one sees him from the dam (deg 297 to 357): his yellow face has plain violet there.
+  const PANE = ctx.slime.wet(W, 'violet'), BR = (brass(ctx), 'brass'), disc_ = (r, top) => { const p = []; for (let i = 0; i < 40; i++) { const a = (i / 40) * 2 * PI, x = r * cos(a); p.push([x, min(r * sin(a), top + 0.09 * sin(x * 3.1))]); } return p; };
+  const wall = (from, to, n, eyes) => { const R = 23.2, y0 = 60.7, y1 = 66.6, h = y1 - y0, step = (to - from) / n, w = 2 * R * Math.tan(A(step / 2)); for (let i = 0; i < n; i++) {
+    const m = on(from + (i + 0.5) * step, R, y0, PI), eye = eyes.includes(i); b.box(0, h / 2, 0, w - 0.07, h, 0.3, { bevel: 0.09 }); if (!eye) b.box(0, h / 2 - 0.05, 0.12, w - 1.3, h - 2.5, 0.3, { bevel: 0.13 }); b.box(w / 2, h / 2, 0.08, 0.42, h + 0.1, 0.5, { bevel: 0.1 }); const g = [b.take(PANE)]; b.box(0, h + 0.08, 0.02, w + 0.12, 0.3, 0.62, { bevel: 0.13 }); g.push(b.take('lilac'));
+    for (const y of [0.75, h - 0.62]) b.box(0, y, 0.2, w + 0.02, 0.2, 0.16, { bevel: 0.05 }); g.push(b.take(BR), ...bolts(K, [-0.34, 0.34].flatMap((x) => [0.75, h - 0.62].map((y) => K.at(x * w, y, 0.27, PI / 2, 0, 0))), 0.1));
+    if (eye) { const q = K.at(0, h / 2, 0.14, PI / 2, 0, 0), up = K.at(0, h / 2, 0); g.push(...[lathe(K, BR, [[1.5, 0], [1.98, 0, 0.6], [1.98, 0.2, 1], [1.78, 0.34, 1], [1.56, 0.26, 0.8], [1.5, 0.02]], 40, q), lathe(K, 'amber', [[1.55, 0.03], [0, 0.03]], 32, q)]); b.plate(disc_(1.55, 0.1 + 0.3 * rnd(from + i)), 0.18, 0.24, { bevel: 0.02, at: up }); g.push(b.take('slime')); ctx.light(id, '#ffb256', 15, on(from + (i + 0.5) * step, 20.6, 63.6).elements.slice(12, 15), 11); }
+    ctx.still(id, g, m); } };
+  wall(282, 372, 6, [0, 5]); wall(176, 258, 6, [1, 4]);
+  // One warm pool of light on every landing, and green light up the walls while the west lung stands high.
+  for (const [x, y, z, c, p] of [[67.5, 58.4, -127, '#ffc37a', 26], [50.8, 64.8, -152, '#ffc37a', 26], [52.5, 65.5, -139, '#ffeedd', 14], [32.8, 65.4, -139.6, '#ffc37a', 26]]) ctx.light(id, c, p, [x, y, z], 11); // nearly white on the tower, so that his plate stays yellow
+  const high = ctx.light(id, '#a6ff2e', 0, [37.5, 61, -134], 17), up = ctx.slime.up(W);
   // ---- baskets
   for (const d of L.decor) if (d.partId === id && d.name === 'basket') {
     const r = (d.r ?? 1.5) + 0.12, m = K.at(d.x, d.y, d.z, 0, d.yaw, 0), hoop = (y, q) => { const p = []; for (let i = 0; i <= 24; i++) p.push([q * sin((i / 12) * PI), y, q * cos((i / 12) * PI)]); return p; }; b.hose(hoop(0.42, r + 0.06), 0.075, 9, { steps: 44 }); b.hose(hoop(-0.5, r * 0.8), 0.06, 9, { steps: 40 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI; b.hose([[(r + 0.06) * sin(a), 0.42, (r + 0.06) * cos(a)], [r * sin(a), 0, r * cos(a)], [r * 0.8 * sin(a), -0.5, r * 0.8 * cos(a)], [r * 0.25 * sin(a), -0.72, r * 0.25 * cos(a)]], 0.045, 6, { steps: 8 }); } const steel = b.take('steel');
@@ -38,6 +46,6 @@ export default function (ctx) {
     if (ctx.props) { if (d.name === 'nook') { ctx.props.stool?.(id, { at: at(-1.4, back + 0.7), yaw: 0.3 }); ctx.props.lunch?.(id, { at: at(1.4, back + 0.6), yaw: d.yaw - 0.2 }); } else ctx.props.cleaning?.(id, { at: at(1.4, back + 0.6), yaw: d.yaw + PI }); }
   }
   if (ctx.props) { ctx.props.sign?.(id, { at: [71.2, 55, -129], yaw: 0.35, size: 0.9 }); ctx.props.cone?.(id, { at: [34.6, 62, -138.4] }); }
-  void rnd; void floor; void min;
-  return { tick(dt, time) { for (const f of whirls) f(time); spill.on = E.phase === 'low' && !L.flags.drained ? 0.85 + 0.15 * sin(time * 2.3) : 0; for (const g of slabs) g.position.y = min(60.9, W.y); for (const f of board) f(); } };
+  void floor;
+  return { tick(dt, time) { high.power = 70 * up.value; high.at.y = W.y + 1.5; for (const f of whirls) f(time); spill.on = E.phase === 'low' && !L.flags.drained ? 0.85 + 0.15 * sin(time * 2.3) : 0; for (const g of slabs) g.position.y = min(60.9, W.y); for (const f of board) f(); } };
 }
