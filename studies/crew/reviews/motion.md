@@ -259,3 +259,20 @@ Filmed and repaired in the same round; "was" is what the film showed, "now" is w
 4. **Helps.** Was: the ball left the ring by itself and he stood there until it was back. Now: hips back, hips forward, the ring lets it go; he bounces on his toes while it rolls; coming home it knocks the ring and him round.
 
 **Must stay:** the ball that does not come back, his look over both shoulders, and the hit on the head; the belly laugh at 4.2 to 5.4; the hoop as a hiding place; the head that comes up its thread.
+
+## scissor
+Filmed and repaired in the same round, seconds from `still.mjs`; "was" is what the film showed, "now" is what stands in his acting.js.
+1. **Surrender, .8 to 2.0 and 2.3 to 2.8 s.** Was: down on the floor under his visor, one picture. Now: the head shivers in bouts of .4 s with .22 s of held breath, the visor rattles after it .04 s later, weaker while he peeks. At the end one nod drops the visor and he puts it back.
+2. **Disarmed, 6.2 to 6.9 s.** Was: he looked down and stood there. Now: two sobs, the second smaller, and each time the visor claps.
+3. **Made to measure, 3.2 to 3.8 s.** Was: at full stretch he stood still, just when he should be feared. Now: he trembles more and more until he jumps, the visor chatters.
+4. **Fidget, 3.9 to 4.7 and 8.1 to 8.7 s.** Was: two rests with nothing in them. Now: a nod to set the visor straight, and three taps with one point. The .37 s over his line on the floor (1.4 s) stay: he is judging it.
+5. **Pirouette, 2.4 s.** Was: shut, and dead at once. Now: the head rings on for .2 s.
+
+**Must stay:** the measuring with one eye shut; the legs that kick each other while he looks from one to the other like a judge at tennis; the clap that ends it; the snip after which nothing falls apart.
+
+## tunnel
+1. **Surrender, .4 to 2.1 s.** Was: petals before his face and hardly a tremble, dead from 1.7 s. Now: the whole wheel shivers in bouts, the three petals rattle on his face .04 s later, weaker while he peeks.
+2. **Disarmed, 5.9 to 7.0 s.** Was: he sank back and stayed one picture for a second. Now: two sobs, the three petals he has left droop and lift with them.
+3. **Fidget, 3.3 to 3.6 s.** Was: a short rest without anything. Now: the petals breathe half as wide again, one after the other.
+
+**Must stay:** the whole wagon going twice round its own stuck wheel; the itching chin and the petal that scratches the wrong place; the eyes that follow one roller all the way round; each roller that tickles as it goes; the mill.
