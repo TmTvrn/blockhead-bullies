@@ -19,7 +19,7 @@ export const REEL = {
 const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
 function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)), fall = (u, T0) => (u <= 0 ? 0 : u >= T0 ? 1 : (u / T0) ** 2);
-const G = 23, WIDE = 1.75, HALF = 0.62, SIX = ['L0', 'L1', 'L2', 'R0', 'R1', 'R2']; export const pace = 2.2; // units a second. Bars: 0 shut, HALF at rest, WIDE open (radians)
+const G = 23, WIDE = 1.75, HALF = 0.85, SIX = ['L0', 'L1', 'L2', 'R0', 'R1', 'R2']; export const pace = 2.2; // units a second. Bars: 0 shut, HALF at rest, WIDE open (radians)
 
 export function makeActing(me) {
   weld(me);
@@ -59,7 +59,7 @@ export function makeActing(me) {
   // The stiff march of a guard: knees high, chin up, eyes left, eyes right.
   function march(t, m) {
     const d = still ? pace * m * t : went, STEP = 1.15, f = d / (2 * STEP), st = 0.56, up2 = abs(sin(2 * PI * f)); wide = 0.3; P.hp = mix(P.hp, -0.06, m); P.rp = mix(P.rp, 0.04, m); P.z *= 1 - m; P.y = mix(P.y, 0.1 * up2, m); P.rr = 0.045 * sin(2 * PI * f) * m; P.x = -0.08 * sin(2 * PI * f) * m; const lookAt = (d / 5.2) % 1, side = floor(d / 5.2) % 2 ? 1 : -1; P.hw = m * side * 0.85 * span(lookAt, 0.35, 0.75, 0.08); P.look = m * side * 0.4 * span(lookAt, 0.3, 0.75, 0.08); P.up = 0.2; P.key = 1.4 * t;
-    all((i, q) => mix(P[q + i], 0.5 + 0.2 * (q === 'L' ? 1 : -1) * sin(2 * PI * f - 0.35 * i) + 0.05 * ring((((f * 2) % 1) * STEP) / pace, 30, 9), m)); P.fx = m > 0.5 ? 'step' + floor(f * 2 + 0.02) : '';
+    all((i, q) => mix(P[q + i], HALF - 0.12 + 0.2 * (q === 'L' ? 1 : -1) * sin(2 * PI * f - 0.35 * i) + 0.05 * ring((((f * 2) % 1) * STEP) / pace, 30, 9), m)); P.fx = m > 0.5 ? 'step' + floor(f * 2 + 0.02) : '';
     for (const [k, h] of [['L', 0], ['R', 0.5]]) { const q = (((f + h) % 1) + 1) % 1; P['m' + k] = m * (q < st ? STEP * st - 2 * STEP * q : mix(-STEP * st, STEP * st, ease((q - st) / (1 - st)))); P['u' + k] = q < st ? 0 : m * 0.72 * sin((PI * (q - st)) / (1 - st)) ** 0.8; P['p' + k] = q < st ? 0 : m * 0.5 * sin((2 * PI * (q - st)) / (1 - st)); }
   }
   // Beat 4: the jump, and the bars go shut from the bottom to the top. Clack, clack, clack; the bolt. Beat 5: got you! ... Has he?

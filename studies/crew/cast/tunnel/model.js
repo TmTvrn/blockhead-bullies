@@ -6,7 +6,7 @@ import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { Tread } from '../../kit/stuff.js';
+import { Tread, Tube, goo } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI } = Math, both = [-1, 1], six = [0, 1, 2, 3, 4, 5], ZX = -PI / 2;
 // Height and place of the wheel, its radius with the bits, pins of the drum [y, z], how far the hub stands out at rest.
@@ -20,8 +20,8 @@ export function makeModel() {
   const treads = cart(b, nodes, parts, take); drum(b, nodes, parts, take); const face = hub(b, parts, take); wheel(b, parts, take);
   six.forEach((k) => { blade(b, nodes, take, k); cutter(b, nodes, take, k); });
   for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (p.name === 'roller' ? 1.7 : 0.86)); }
-  parts.push(...face.parts);
-  return { nodes, parts, face, treads, marks: marks(nodes, parts),
+  parts.push(...face.parts); const mill = millrace(b, nodes, parts);
+  return { nodes, parts, face, treads, mill, marks: marks(nodes, parts),
     // One clamp holds the rollers, the other every second petal.
     mounts: [2, 4].map((k, i) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8, tool: i ? ['blade1', 'blade3', 'blade5'] : six.map((n) => 'cut' + n) })), core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
     sockets: [
@@ -30,6 +30,18 @@ export function makeModel() {
       { fx: 'steam', node: 'drum', live: 'steam', o: { at: [0, 6.2, -0.6], dir: [0, 1, -0.2], r: 0.35 } },
       { fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 5.6, 0], r: 2.2, size: 0.55, n: 5 } },
     ] };
+}
+
+// For Helps only: the race of the mill, a wooden gutter on two trestles at his left, and the water that falls out of it on his petals.
+export const LIP = [2.45, 10.62, 4.75]; // where the water leaves the gutter
+function millrace(b, nodes, parts) {
+  nodes.push({ name: 'mill', parent: 'all', at: [0, 0, 0] }); const [X, Y, Z] = LIP, wood = new T.MeshStandardMaterial({ color: '#8a5a30', roughness: 0.85 }), slope = 0.05, up = (x) => Y + (x - X) * slope;
+  const plank = (x0, x1, z0, z1, y0, y1) => b.block([x0, x1].flatMap((x) => [z0, z1].flatMap((z) => [y0, y1].map((y) => [x, up(x) + y, z]))), { bevel: 0.03 });
+  plank(X, 9.6, Z - 0.5, Z + 0.5, -0.3, -0.14); for (const s of both) plank(X - 0.1, 9.6, Z + s * 0.56 - 0.07, Z + s * 0.56 + 0.07, -0.34, 0.26);
+  for (const x of [6.3, 9.0]) { for (const s of both) b.block([[x - 0.13, 0, Z + s * 1.05 - 0.13], [x + 0.13, 0, Z + s * 1.05 - 0.13], [x - 0.13, 0, Z + s * 1.05 + 0.13], [x + 0.13, 0, Z + s * 1.05 + 0.13], [x - 0.13, up(x) - 0.2, Z + s * 0.45 - 0.13], [x + 0.13, up(x) - 0.2, Z + s * 0.45 - 0.13], [x - 0.13, up(x) - 0.2, Z + s * 0.45 + 0.13], [x + 0.13, up(x) - 0.2, Z + s * 0.45 + 0.13]], { bevel: 0.03 }); for (const y of [3.2, 7.2]) b.box(x, y, Z, 0.18, 0.24, 2.1 - y * 0.085, { bevel: 0.03 }); }
+  const race = new T.Mesh(b.take('mill', 'black').geometry, wood), blue = goo({ color: '#58b8ea', glow: 0.1 }), water = new Tube(34, 0.3, blue, 10), pool = new T.Mesh(new T.SphereGeometry(1, 28, 8, 0, 2 * PI, 0, PI / 2), blue);
+  for (const [mesh, name] of [[race, 'race'], [water.mesh, 'water'], [pool, 'pool']]) { mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.stays = true; parts.push({ node: 'mill', mesh, name }); }
+  return { race, water, pool };
 }
 
 function cart(b, nodes, parts, take) {

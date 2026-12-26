@@ -166,7 +166,7 @@ export function makeActing(me) {
     if (boom) burst(J, PIECES, P.boom, hull);
     live.dizzy = P.dizzy ?? 0; const face = me.face; face.express(F.mood, F.k); face.look(max(-1, min(1, F.look)), F.up); face.brow = F.brow; face.glow = max(0, F.glow); face.flinch = F.flinch; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
-  const PIECES = { body: [-3.2, 3, -2.6, 3], plate: [-2.6, 7, 4.6, 6], key: [-3, 7, -4, 8], sleeve: [1.5, 6, -2, 5], mast: [-2, 9, 1.5, 4], puck: [3, 8, 2.5, 7], bell: [1.8, 13, 2.2, 1.6], upper: [3.6, 5, -1, 5], fore: [4.4, 7, 1, 6], mallet: [4.6, 6, -0.6, 4], pin: [5, 8, 1, 8], bootL: [2.4, 4, 2.2, 4], bootR: [-3.6, 6, 3.4, 6], legL: [1.5, 8, -2, 7], legR: [-2.5, 8, -2, 7] };
+  const PIECES = { body: [-3.2, 3, -2.6, 3], plate: [-5, 7, 2.6, 6], key: [-3, 7, -4, 8], sleeve: [1.5, 6, -2, 5], mast: [-2, 9, 1.5, 4], puck: [3, 8, 2.5, 7], bell: [0.6, 13, 6, 1.6], upper: [3.6, 5, -1, 5], fore: [4.4, 7, 1, 6], mallet: [4.6, 6, -0.6, 4], pin: [5, 8, 1, 8], bootL: [2.4, 4, 2.2, 4], bootR: [-3.6, 6, 3.4, 6], legL: [1.5, 8, -2, 7], legR: [-2.5, 8, -2, 7] };
 
   const KEEP = ['t', 'calm', 'off', 'boom', 'pal', 'crack', 'dizzy'];
   function pose(s) {

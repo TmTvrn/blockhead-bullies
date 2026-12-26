@@ -139,3 +139,20 @@ How it was looked at: each clip played through its whole REEL at 60 steps a seco
 4. **At rest.** Fists of a boxer. Do: palms forward, arms wide, 1 unit lower, thumbs up, an offered hug. Wear: larger bare edges and dents.
 
 **Must stay:** the clap and the shaking through his whole body; locked fingers; the gauntlet coming down on his head in Knocked out.
+
+## charger
+1. **Helps, end of the first round (4.8 s), and every clip after it.** He is gone; only his foot stays, for good. Cause: at the seam p is a hair below 0, so he asks for square number -1, gets no number, and the springs keep that for ever. In the game he would vanish too. Do: hold p between 0 and 1.
+2. **Helps.** "Leads the little ones round the slime", but there is no slime and no little one: he hops in a square on an empty floor. Do: a green puddle with four plates, two sponges who follow one plate behind him. He looks back until both are over, nods, goes on. The last one dares not: a tap of his foot throws it across.
+3. **Surrender, .5 to 3.5 s.** Five plates over his brow: the same picture as scissor and lizard, and nearly still for 1.2 s. Do: he has lost his boot, so let it serve him once more. He jumps on its rim, it flips up on its edge like a coin, and he crouches behind it as a knight behind his shield. Shiver in bouts, peek over the rim. Then the shield rolls away, he hops after it, and it falls over.
+4. **Disarmed, 4.1 to 6.4 s.** On the stump he stands almost still for two seconds. Do: wobble wider and longer, and one try at a noble hop that ends worse than it began.
+
+**Must stay:** the hop itself (squash, throw, stamp) in all clips; the stop at the top of the great leap with the wink and the look down; the plate that falls before his eyes, twice; the crooked pose on one lug.
+
+## swingball
+1. **Swing shift, 4.8 to 6.4 s.** He lies on his back over his ball for 1.6 s, only the boots tick. Do: two tries to sit up (.2 s up, .1 hold, falls back with a bounce), boots pedalling, fans pushing; between them limp. The pin under his belly stays in view all the time.
+2. **Knocked out, 0 to .95 s.** Seven pictures alike, then a small pop. Do: the fans run away with him: three jerks upward (.15, .35, .65), boots leave the floor, arms tremble more each time, eyes from squeezed to round; then the fans go without him and he drops on his seat.
+3. **Knocked out, 3.4 s and after.** The two rotors are still in the air when the clip ends. Do: on the floor by 3.1 s.
+4. **Surrender, .3 to 3.3 s.** Ten pictures alike, and the peek (one blade turns) can not be seen from three steps away. Do: shiver in bouts with the rings .04 s later; for the peek the right ring slides a hand's width aside, snaps back once, and comes out again.
+5. **Disarmed, 4.9 to 6.4 s.** Lies on his side without a move but the eyes. Do: the boots run in the air for .7 s, the upper fan races and lifts him a little, he falls back and gives it up.
+
+**Must stay:** the chain that says no at 1.26 and the ball that takes its time; the landing on his back over the ball; the walk, bent like a barge man; the flight and the fall like a leaf in Disarmed; the two weights that change places in Hammer throw.

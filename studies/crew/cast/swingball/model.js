@@ -10,7 +10,7 @@ import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { beam } from '../cobra/shapes.js';
 const { PI, sin, cos, sqrt } = Math;
 export const BOX = [1.4, 1.3, 1.2], STAND = 3.1, ANKLE = 0.52, HIP = [0.72, -1.2, 0], FOOT = [0.8, 0.02], ARM = { at: [1.5, 0.42, 0.25], out: 1.5, fork: 1.16 };
-export const HOOK = [0, -1.4, 0.1], RING = 0.3, LINK = 0.5, LINKS = 5, CHAIN = LINK * LINKS, BALL = { r: 1.2, eye: 1.42, stud: 1.52 }, TAUT = RING + CHAIN + BALL.eye;
+export const HOOK = [0, -1.4, 0.1], RING = 0.3, LINK = 0.5, LINKS = 5, CHAIN = LINK * LINKS, BALL = { r: 1.2, eye: 1.42, stud: 1.36 }, TAUT = RING + CHAIN + BALL.eye;
 export const STUDS = [0, 1, 2, 3].flatMap((i) => [1, -1].map((s) => { const a = (i + 0.5 + (s > 0 ? 0 : 0.5)) * PI / 2, y = s > 0 ? 0.42 : -0.5, h = sqrt(1 - y * y); return [cos(a) * h, y, sin(a) * h]; }));
 
 // Dark cast steel with real dents, rubbed bright where it meets the floor: his own skin, because the kit's `dark` is a hole and its `steel` is bright.
@@ -18,7 +18,7 @@ function lump() {
   const g = new T.SphereGeometry(BALL.r, 56, 36), p = g.attributes.position, v = new T.Vector3(), c = new Float32Array(p.count * 3), rnd = (i) => { const x = sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, hits = Array.from({ length: 26 }, (_, i) => { const y = 1.7 * rnd(i) - 0.95, a = 2 * PI * rnd(i + 40), h = sqrt(1 - y * y); return [new T.Vector3(cos(a) * h, y, sin(a) * h), 0.13 + 0.17 * rnd(i + 80) ** 2]; });
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize(); let deep = 0, lip = 0; for (const [d, r] of hits) { const k = v.distanceTo(d) / r; if (k < 1) deep = Math.max(deep, r * 0.2 * (1 - k * k)); else if (k < 1.35) lip = Math.max(lip, 1 - (k - 1) / 0.35); }
-    const rub = 0.5 + 0.5 * sin(v.x * 9 + 4 * sin(v.z * 5)) * sin(v.y * 7 + 3 * sin(v.x * 6)), low = Math.max(0, -v.y), k = 0.16 + 0.05 * rub + 0.12 * low * rub + 0.16 * lip - (deep > 0.004 ? 0.03 : 0); c.set([k * 0.68, k * 0.71, k * 0.8], i * 3); v.multiplyScalar(BALL.r - deep); p.setXYZ(i, v.x, v.y, v.z);
+    const rub = 0.5 + 0.5 * sin(v.x * 9 + 4 * sin(v.z * 5)) * sin(v.y * 7 + 3 * sin(v.x * 6)), low = Math.max(0, -v.y), k = 0.36 + 0.08 * rub + 0.14 * low * rub + 0.18 * lip - (deep > 0.004 ? 0.03 : 0); c.set([k * 0.68, k * 0.71, k * 0.8], i * 3); v.multiplyScalar(BALL.r - deep); p.setXYZ(i, v.x, v.y, v.z);
   }
   g.setAttribute('color', new T.BufferAttribute(c, 3)); g.computeVertexNormals(); const n = g.attributes.normal; for (let r = 0; r <= 36; r++) { const a = r * 57, e = a + 56; v.fromBufferAttribute(n, a).add(new T.Vector3().fromBufferAttribute(n, e)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(e, v.x, v.y, v.z); }
   const m = new T.Mesh(g, new T.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.46, envMapIntensity: 1.35 })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
@@ -58,7 +58,7 @@ export function makeModel() {
 
   // ---- the ball: one plain lump, blunt studs, a brass eye, a chain. The most worn thing he has.
   node('weight', 'all', [0, 0, 0]); node('ball', 'weight', [-9, 1.2, 0], 'ball'); parts.push({ node: 'ball', mesh: lump(), name: 'ball' });
-  for (const d of STUDS) { b.turned([[0.36, BALL.r - 0.1], [0.36, BALL.r + 0.06, 1], [0.24, BALL.stud - 0.03, 1], [0.19, BALL.stud, 1], [0, BALL.stud + 0.01]], 10, { at: seat([0, 0, 0], d) }); } add('ball', 'steel', 'studs');
+  for (const d of STUDS) { b.turned([[0.36, BALL.r - 0.1], [0.36, BALL.r + 0.06, 1], [0.27, BALL.stud - 0.03, 1], [0.22, BALL.stud, 1], [0, BALL.stud + 0.01]], 10, { at: seat([0, 0, 0], d) }); } add('ball', 'steel', 'studs');
   b.turned([[0.36, BALL.r - 0.08], [0.36, BALL.r + 0.05, 1], [0.32, BALL.r + 0.09, 1], [0, BALL.r + 0.1]], 16); beam(b, [[-0.21, BALL.r], [-0.21, BALL.eye], [-0.12, BALL.eye + 0.17], [0.12, BALL.eye + 0.17], [0.21, BALL.eye], [0.21, BALL.r]], { w: 0.15, d: 0.22, c: 0.04, z: 0 }); add('ball', 'brass', 'eye');
   for (let i = 0; i < LINKS; i++) { const n = 'link' + i, o = i % 2 ? [0, PI / 2] : [0, 0]; node(n, 'weight', [-12 - i, 1, 0], n); const r = 0.21, h = LINK / 2 - 0.11, p = []; for (let j = 0; j < 14; j++) { const a = (j / 14) * 2 * PI + PI / 14; p.push([cos(a) * r, sin(a) * r + (sin(a) > 0 ? h : -h)]); } beam(b, [...p, p[0]].map(([x, y]) => [x, y]), { w: 0.19, d: 0.19, c: 0.055, z: 0 }); const part = b.take(n, 'steel', 'link'); if (o[1]) part.geometry.rotateY(o[1]); parts.push(part); }
 
