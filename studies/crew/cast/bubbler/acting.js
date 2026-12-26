@@ -1,0 +1,367 @@
+// How the bubbler moves. He breathes in, holds it as if it were his job (it is), and blows.
+// aim(): state -> plain numbers (P), the bubble (B), lists of small bubbles and drops. apply(): numbers and springs -> every part, solved from
+// positions: legs and arms by two bones, the hand's rod slides out when he reaches far, cheeks keep their air when they are pressed.
+// tick(): springs, and the wobble of the bubble's skin, driven by how its middle really speeds up.
+import * as T from 'three';
+import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
+import { SCALE } from '../../../bullies-v2/rig.js';
+import { clock } from '../../kit/stuff.js';
+import { BODY, HOOD, CROWN, NOZZLE, MOUTH, HIP, ANKLE, THIGH, SHIN, SHOULDER, UPPER, FORE, ROD, PALM, CHEEK, SOLE } from './model.js';
+const { exp, floor, hypot, sqrt, round } = Math, U = 1 / SCALE, TAU = 2 * PI, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, frac = (x) => x - floor(x), rnd = (i, k = 0) => frac(sin(i * 127.1 + k * 311.7 + 7.7) * 43758.5453);
+const STRIDE = 1.75, STAND = 0.56, WALK = 1.75 * U, G = 9.8 * U, BIG = 2.05, GULP = 3.3, TOP = BODY + HOOD + CROWN + NOZZLE + MOUTH;
+// How long each piece of his acting takes, in seconds.
+const D = { wind: 3.9, strike: 3.3, rec: 7, spitWind: 0.75, spit: 2.4, spitRec: 1.0, laugh: 2.1, panic: 1.6, gasp: 0.7, ouch: 0.45, stun: 2.3, off: 6.2, give: 4.6, help: 4.8, die: 3.1 };
+export const SOLES = ['footL', 'footR'];
+export const CARD = { name: 'Bubbler', line: 'He holds his breath for a living, and he is very proud of his record.', weapon: 'Pumps his cheeks, blows a slime bubble as big as himself out of the ring on his head and conducts it onto you. Up close he bows and pops a row of small ones at you.', tool: 'Punch the collar under the brass ring: it unscrews and rolls away, and all he can do is pfft. Then a cheek slips off its flange.', helps: 'Blows gentle bubbles that lift seed boxes up to high places.', size: [1.55, 4.3, 12.2] };
+export const REEL = {
+  'Big one!': [['notice', 0.5], ['wind', D.wind], ['strike', D.strike], ['recover', D.rec]],
+  'Pop pop pop': [['wind', D.spitWind, { mode: 'spit' }], ['strike', D.spit, { mode: 'spit' }], ['recover', D.spitRec, { mode: 'spit' }]],
+  'Walk': [['idle', 2.4, { move: 1 }]], 'Fidget': [['idle', 9, { calm: true }]],
+  'Laugh': [['laugh', D.laugh]], 'Gasp': [['gasp', D.gasp]], 'Panic': [['panic', D.panic]], 'Punched': [['ouch', D.ouch, { hit: 1 }]], 'Dizzy': [['stun', D.stun, { hit: 1 }]],
+  'Disarmed': [['act', D.off, { hit: 1, extra: { act: 'disarmed' } }]], 'Surrender': [['act', D.give, { extra: { act: 'surrender' } }]], 'Helps': [['act', D.help, { extra: { act: 'helps' } }], ['act', D.help, { extra: { act: 'helps' } }]], 'Knocked out': [['die', D.die]],
+};
+const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
+function run(s, dt, want, push = 0) {
+  if (s.was !== null) s.x -= (want - s.was) * s.lag; s.was = want;
+  for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; }
+  if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; }
+}
+// Something thrown: how high it is and how much of its way it has gone after `t` seconds. It bounces off `floor`, slides and stops.
+function thrown(t, y, vy, floor, bounce = 0.36) {
+  let way = 0, k = 1, left = t;
+  for (let i = 0; i < 5; i++) { const T0 = (vy + sqrt(max(0, vy * vy + 2 * G * (y - floor)))) / G; if (left < T0) return [y + vy * left - (G / 2) * left * left, way + k * left, i]; left -= T0; way += k * T0; vy = (G * T0 - vy) * bounce; y = floor; k *= 0.6; if (vy < 2.2) break; }
+  return [floor, way + (k * (1 - exp(-4 * left))) / 4, 9];
+}
+// Where slime sticks to him: part, place on its skin, width, and how that skin leans (about x, about z).
+const SPOTS = [['crown', -0.55, 0.30, 1.0, 0.27, -0.62, 0], ['crown', 0.74, 0.31, 1.0, 0.2, -0.62, 0], ['crown', 1.29, 0.31, 0.3, 0.24, 0, 0.97], ['hood', 1.42, 1.82, 1.03, 0.2, 0, 0], ['hood', -1.34, 1.84, 1.10, 0.24, 0, 0], ['hood', -1.64, 1.82, 0.45, 0.2, 0, 0], ['hood', 0.12, 1.86, 1.49, 0.12, 0, 0], ['body', 0.95, 0.52, 1.24, 0.16, 0, 0]];
+
+export function makeActing(me) {
+  const J = me.joints, live = (me.live = { dizzy: 0, steam: 0, leak: 0 }), F0 = { mood: 'idle', k: 1, look: 0, up: 0, brow: 0, glow: 0 }, names = Object.keys(J).filter((n) => !['all', 'slime', 'box'].includes(n));
+  const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, lift: 0, sit: 0, s1: 0, s2: 0, c0: 0, c1: 0, q0: 0, q1: 0, g0: 0, g1: 0, spin: 0, rise: 0, tip: 0, shake: 0, light: 0, goo: 0.16, coat: 0, wet: 0, puff: 0,
+    ...Object.fromEntries([0, 1].flatMap((i) => [['fx', sides[i] * 0.92], ['fy', 0], ['fz', 0], ['fp', 0], ['fw', sides[i] * 0.14], ['fr', 0], ['hx', 2.12], ['hy', -0.62], ['hz', 0.85], ['ax', 0], ['ay', -0.45], ['az', 0.9], ['bx', -1], ['by', 0], ['bz', 0], ['cu', 0.95], ['sp', 0]].map(([k, v]) => [k + i, v]))) });
+  let P = fresh(), B = null, dots = [], blobs = [], off = NONE, box = null, burst = -1, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, cueKey = '', cueAt = 0;
+  const N = { rx: spring(9, 0.24, 0.3, 0.25), rz: spring(9, 0.24, 0.3, 0.25), y: spring(17, 0.3, 0.2, 0.12), s1: spring(23, 0.2, 0.45, 0.22), s2: spring(28, 0.17, 0.55, 0.16), c0: spring(20, 0.13, 0.5, 0.5), c1: spring(18, 0.13, 0.5, 0.5), g0: spring(15, 0.14, 0.4, 0.5), g1: spring(14, 0.14, 0.4, 0.5), goo: spring(17, 0.1, 0.6, 0.4), tip: spring(31, 0.13, 0.6, 0.14), hx0: spring(15, 0.3, 0.2, 0.4), hy0: spring(15, 0.3, 0.2, 0.4), hx1: spring(14, 0.3, 0.2, 0.4), hy1: spring(14, 0.3, 0.2, 0.4), hz0: spring(15, 0.3, 0.2, 0.4), hz1: spring(14, 0.3, 0.2, 0.4) },
+    W = { a: spring(10.5, 0.085, 0, 0.24), b: spring(12, 0.07, 0, 0.2), c: spring(8.5, 0.09, 0, 0.34), s: spring(8.1, 0.09, 0, 0.34), e: spring(16, 0.08, 0, 0.16) };
+
+  // ---- words for the poses. i = 0 his right, 1 his left; x is always outwards.
+  const put = (i, x, z, y = 0, pitch = 0, yaw = 0.14, roll = 0) => { P['fx' + i] = sides[i] * (0.92 + x); P['fy' + i] = max(0, y); P['fz' + i] = z; P['fp' + i] = pitch; P['fw' + i] = sides[i] * yaw; P['fr' + i] = sides[i] * roll; };
+  const KEY = ['hx', 'hy', 'hz', 'ax', 'ay', 'az', 'bx', 'by', 'bz', 'cu', 'sp'], hand = (i, w, [x, y, z], [a, b, c], [d, e, f], curl = 0.3, spread = 0) => { const v = [x, y, z, a, b, c, d, e, f, curl, spread]; KEY.forEach((k, j) => { P[k + i] = mix(P[k + i], v[j], w); }); }, both = (w, ...v) => { hand(0, w, ...v); hand(1, w, ...v); };
+  const cheeks = (a, b = a) => { P.c0 = a; P.c1 = b; }, tw = (u, a, b) => ease((u - a) / (b - a));
+  const dot = (x, y, z, r, on = null) => { if (r > 0.012 && dots.length < 24) dots.push([x, y, z, r, on]); }, blob = (x, y, z, sx, sy = sx, sz = sx, on = null) => { if (sx > 0.01 && blobs.length < 46) blobs.push([x, y, z, sx, sy, sz, on]); };
+  // A foot that goes from place to place: [from, to, x, z] in seconds and units; it lifts while it goes.
+  const step = (i, u, x, z, list, up = 0.3, pitch = 0, yaw = 0.14) => { let y = 0, p = pitch; for (const [a, b, X, Z] of list) { if (u >= b) { x = X; z = Z; } else if (u > a) { const k = (u - a) / (b - a); x = mix(x, X, ease(k)); z = mix(z, Z, ease(k)); y = up * sin(PI * k); p += 0.35 * sin(PI * 2 * k) * up; break; } else break; } put(i, x * sides[i], z, y, p, yaw); };
+  // A burst: drops fly out from the skin, fall, and lie flat for a while.
+  function splash(u, x, y, z, r, n = 24, gone = 2.6) {
+    if (u < 0 || u > gone) return; for (let i = 0; i < n; i++) { const h = 1 - (2 * (i + 0.5)) / n, k = sqrt(1 - h * h), a = i * 2.4, v = 2.6 + 3.6 * rnd(i), px = x + cos(a) * k * r, py = max(0.1, y + h * r), pz = z + sin(a) * k * r, vy = h * v + 3.4, size = (0.07 + 0.12 * rnd(i, 2)) * (r / 2.4) ** 0.5, land = (vy + sqrt(vy * vy + 2 * G * py)) / G, t = min(u, land), X = px + cos(a) * k * v * t, Z = pz + sin(a) * k * v * t, end = 1 - ease((u - gone + 0.7) / 0.7);
+      if (u < land) { const f = min(1.9, 1 + abs(vy - G * u) * 0.05); blob(X, py + vy * u - (G / 2) * u * u, Z, size / sqrt(f), size * f, size / sqrt(f)); } else { const w = 1 + 1.1 * ease((u - land) / 0.12); blob(X, 0.0, Z, size * w * end, size * 0.32 * end, size * w * end); } }
+  }
+  // A single tiny one that comes out of his ring. k 0..1: out, up, over the edge and down onto his own nose, where it goes `pop`.
+  const hiccup = (k, r = 0.2) => { if (k > 0 && k < 1) dot(0.22 * sin(k * 5), 1.42 + 0.95 * sin(PI * min(1, k * 1.25)) - 2.05 * max(0, k - 0.35) ** 1.5 * 2, 1.98 * ease((k - 0.3) / 0.7), r * ease(k * 5), 'crown'); };
+
+  function walk(t, m) {
+    if (m < 0.01) return; const v = speed ?? m * WALK, a = min(0.86, (v * STAND) / STRIDE / 2), up = min(1, m * 1.4), q = (t * STRIDE - STAND / 2) * TAU;
+    for (let i = 0; i < 2; i++) { const u = frac(t * STRIDE + i / 2); if (u < STAND) put(i, -0.1, a * (1 - (2 * u) / STAND)); else { const s = (u - STAND) / (1 - STAND); put(i, -0.1 + 0.12 * sin(PI * s), -a * cos(PI * s), 0.42 * up * sin(PI * s), 0.5 * up * sin(TAU * s)); } }
+    // A waddle: the cheek over the standing leg is full, the other one empty; the arms swing against the feet.
+    P.x = -0.26 * up * cos(q); P.rz = 0.13 * up * cos(q - 0.3); P.ry = 0.14 * up * sin(q); P.y += -0.08 * up + 0.13 * up * abs(cos(q)); P.rx = 0.10 * up; P.s1 = 0.10 * up * (0.5 + 0.5 * cos(2 * q + 0.8)); P.s2 = 0.05 * up * (0.5 + 0.5 * cos(2 * q));
+    P.c0 = 0.1 + 0.55 * up * cos(q); P.c1 = 0.1 - 0.55 * up * cos(q); for (let i = 0; i < 2; i++) hand(i, up, [2.25, -0.45, 0.45 + sides[i] * 0.75 * sin(q)], [0.1, -0.5, 0.8], [-1, 0, 0.1], 1.0); P.goo = 0.16 + 0.22 * max(0, cos(2 * q));
+  }
+
+  function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', reduce = false, extra = NONE }) {
+    P = fresh(); extra = extra ?? NONE; B = null; dots = []; blobs = []; off = NONE; box = null; burst = -1; P.dizzy = P.steam = P.leak = 0; P.calm = reduce ? 0.35 : 1; P.t = t; const F = { ...F0 }, c = P.calm; p = clamp01(p);
+    const b = sin(1.9 * t); P.y = -0.05 + 0.03 * b * c; P.s1 = (0.035 + 0.035 * b) * c; P.s2 = 0.02 + 0.02 * sin(1.9 * t - 0.6); cheeks((0.10 + 0.12 * sin(1.9 * t - 0.3)) * c, (0.10 + 0.12 * sin(1.9 * t - 0.5)) * c); P.rz = 0.03 * sin(1.1 * t) * c; P.x = -0.08 * sin(1.1 * t) * c; P.hy0 += 0.05 * b; P.hy1 += 0.05 * b;
+    walk(t, k === 'idle' || k === 'wind' ? m : 0); const spit = mode === 'spit';
+    if (k === 'idle') { if (extra.calm && m < 0.01) fidget(t, F); if (flash > 0.42) F.mood = 'stun'; P.rx -= 0.2 * clamp01(flash); }
+    else if (k === 'notice') { const u = p * 0.5, j = beat(u, 0, 0.12, 0.2, 0.42); P.s1 = 0.3 * j; P.s2 = 0.18 * j; P.y += 0.2 * j; cheeks(0.6 * j); both(j, [2.4, 0.2, 1.0], [0.3, 0.6, 0.6], [-0.2, 0.2, 1], 0.1, 0.3); F.mood = u < 0.26 ? 'shock' : 'angry'; }
+    else if (k === 'wind') spit ? load(p * D.spitWind, F) : blow(p * D.wind, F, t); else if (k === 'strike') spit ? pops(p * D.spit, F) : conduct(p * D.strike, F, t); else if (k === 'recover') spit ? empty(p * D.spitRec, F) : own(p * D.rec, F, t);
+    else if (k === 'laugh') laugh(p * D.laugh, F); else if (k === 'panic') panic(p * D.panic, F, t); else if (k === 'gasp') gasp(p * D.gasp, F); else if (k === 'ouch') ouch(p, F, extra.from || 0); else if (k === 'stun') dizzy(p * D.stun, F, t);
+    else if (k === 'act' && extra.act === 'disarmed') disarmed(p * D.off, F, t); else if (k === 'act' && extra.act === 'surrender') surrender(p * D.give, F, t); else if (k === 'act' && extra.act === 'helps') helps(p * D.help, F, t); else if (k === 'die') die(p * D.die, F, t);
+    else if (k === 'sleep') { const w = 0.5 + 0.5 * sin(t * 1.5); F.mood = 'sleepy'; P.y = -0.3; P.rx = 0.1; cheeks(0.8 * w - 0.3); P.s1 = 0.15 * w; B = { up: 1, r: 0.25 + 0.4 * w, d: 0.3 + 0.36 * w, re: 0.5 }; }
+    P.F = F;
+  }
+
+  // ---- "Big one!" Breathe in, hold, three blows with both hands on the cheeks, and off it goes.
+  const BLOWS = [1.75, 2.38, 3.0];
+  function blow(u, F, t) {
+    const inn = tw(u, 0.05, 1.0) ** 1.2, tense = clamp01((u - 1.0) / 0.7), k = BLOWS.map((a, i) => beat(u, a, a + 0.16, a + 0.24, a + 0.56 + (i > 1 ? 0.2 : 0))), push = max(...k), done = BLOWS.reduce((s, a) => s + tw(u, a + 0.03, a + 0.24), 0), air = inn * (1 - 0.29 * done), free = tw(u, 3.35, 3.8), hold = tw(u, 0.95, 1.05) * (1 - tw(u, 1.62, 1.75));
+    P.s1 = 0.66 * air + 0.05 * push; P.s2 = 0.36 * air; P.y = 0.22 * air - 0.05 - 0.62 * push - 0.16 * tw(u, 1.55, 1.75) * (1 - tw(u, 1.75, 1.8)) + 0.16 * free; P.rx = -0.26 * inn * (1 - tw(u, 1.0, 1.15)) + 0.09 * push - 0.13 * free; P.rz = 0; P.x = 0; P.ry = 0;
+    cheeks(1.15 * air * (0.85 + 0.15 * push) + 0.06 * tense * sin(t * 47) * hold); P.q0 = P.q1 = 0.85 * push; P.shake = 0.9 * tense * hold + 0.5 * push; P.spin = -2.5 * tw(u, 0, 1) - 0.5 * done; P.goo = mix(0.16, -0.5, beat(u, 0.1, 0.5, 0.9, 1.4)) + 0.3 * hold;
+    // Up on his toes while the air goes in, and once more as it leaves.
+    const toes = max(beat(u, 0.25, 0.8, 0.95, 1.2), free); for (let i = 0; i < 2; i++) put(i, 0.12, 0, 0, 0.36 * toes);
+    // Arms: they shovel the air in, clench, and then work the bellows.
+    const sweep = beat(u, 0.05, 0.45, 0.75, 1.05); both(sweep, [2.7, 1.9 + 0.5 * tw(u, 0.3, 0.8), 0.9], [0.5, 0.8, 0.3], [-0.5, 0.2, 0.8], 0.0, 0.35); both(tw(u, 0.85, 1.05), [1.75, 0.05, 1.5], [-0.5, 0.75, 0.3], [-0.6, 0, -0.8], 1.45);
+    const on = tw(u, 1.5, 1.72) * (1 - tw(u, 3.45, 3.75)); for (let i = 0; i < 2; i++) hand(i, on, [grip(i), CHEEK[1] + HOOD + P.s1 - 0.05, 0.1], [0, 0.85, 0.5], [-1, 0, 0], 0.15, 0.25); both(free, [1.9, 2.2, 1.2], [0.25, 0.85, 0.35], [-0.3, 0.6, 0.6], 0.05, 0.3);
+    F.mood = u < 0.12 ? 'angry' : u < 0.98 ? 'shock' : u < 1.7 ? 'grit' : push > 0.25 ? 'bellow' : u < 3.35 ? 'grit' : 'manic'; F.up = u < 1 ? 0.8 : u > 3.3 ? 1 : 0.1; F.brow = hold ? 0.6 * sin(t * 31) : 0; F.glow = 0.12 * tense;
+    if (u > BLOWS[0]) { const swell = (a, i) => tw(u, a + 0.03, a + 0.26) * (1 + 0.1 * sin((u - a) * 15) * exp(-(u - a) * 5) * (i + 1) * 0.5), r = 0.62 + 0.42 * swell(BLOWS[0], 0) + 0.45 * swell(BLOWS[1], 1) + (BIG - 1.49) * swell(BLOWS[2], 2), first = tw(u, BLOWS[0], BLOWS[0] + 0.14); B = { up: 1, r: r * mix(0.7, 1, first), d: r * mix(0.25, 0.97, first) + 0.04 + 0.85 * free ** 1.4, re: 0.7, pinch: tw(u, 3.4, 3.9) ** 0.8 * 0.99 }; }
+  }
+  // Where a palm lies on a cheek: on its cap, however far that stands out.
+  const long = (c, q) => (0.62 + 0.42 * max(0, c) + 0.3 * min(0, c)) * (1 - 0.52 * q), grip = (i) => CHEEK[0] + long(P['c' + i], P['q' + i]) + 0.36;
+
+  // The bubble is off. He leads it like an orchestra, with a puff from below whenever it wants to sink.
+  const PUFFS = [0.62, 1.2, 1.78], END = [-1.3, 2.9, 4.8];
+  const flight = (u) => [0.5 * sin(u * 1.9) * tw(u, 0, 1) * (1 - tw(u, 2.4, 3.2)) + END[0] * tw(u, 2.2, 3.3), TOP + 0.36 + 0.85 + BIG + 0.75 * tw(u, 0, 0.75) + (END[1] - TOP - BIG - 1.96) * tw(u, 1.0, 3.3) + PUFFS.reduce((s, a) => s + 0.42 * beat(u, a, a + 0.2, a + 0.25, a + 0.75), 0), END[2] * tw(u, 0.55, 2.9)];
+  function conduct(u, F, t) {
+    const [x, y, z] = flight(u), tail = 0.85 * exp(-u * 9) * cos(u * 26), puff = max(...PUFFS.map((a) => beat(u, a - 0.16, a, a + 0.08, a + 0.34))), kick = max(...PUFFS.map((a) => beat(u, a, a + 0.07, a + 0.1, a + 0.3))), sway = sin(u * 5.4), away = tw(u, 2.3, 2.7);
+    B = { x, y, z, r: BIG, d: BIG * (1 + max(0, tail) * 0.4), re: 0 }; step(1, u, 0.0, 0, [[0.18, 0.42, 0.05, 0.85]]); put(0, 0.1, -0.1, 0, 0.0, 0.3); P.goo = 0.35 * exp(-u * 5) * cos(u * 24) + 0.4 * puff;
+    P.z = 0.34 * tw(u, 0.2, 0.5) - 0.22 * kick; P.y = -0.16 + 0.12 * sway * (1 - away) - 0.26 * kick; P.rx = -0.16 + 0.36 * tw(u, 0.3, 0.6) * (0.35 + 0.65 * puff) + 0.12 * away - 0.10 * kick; P.rz = 0.21 * sway * (1 - away); P.ry = -0.2 * sway * (1 - away) - 0.12 * away; P.x = 0.24 * sway * (1 - away);
+    P.s1 = 0.22 * exp(-u * 3) + 0.26 * puff * (1 - kick) + 0.05; P.s2 = 0.12 * puff; cheeks(0.25 + 0.75 * puff - 1.0 * kick); P.spin = -4 + 0.4 * sway;
+    // Baton hands: high, wide, one after the other; then the big "there!".
+    for (let i = 0; i < 2; i++) { const a = u * 5.4 + i * 1.5; hand(i, 1, [2.3 + 0.55 * cos(a), 2.15 + 0.6 * sin(a), 1.1 + 0.2 * sin(a)], [0.15, 0.75, 0.55], [-0.2, 0.75, 0.4], i ? 0.1 : 0.5 + 0.4 * sin(a), 0.2); }
+    hand(1, away, [1.85, 1.15, 2.35], [-0.25, 0.1, 1], [-0.2, -0.95, 0.1], 0.0, 0.1); hand(0, away, [1.8, -0.1, 1.2], [-0.3, 0.55, 0.6], [-1, 0, -0.2], 1.4); F.mood = u < 0.45 ? 'manic' : kick > 0.3 ? 'bellow' : away > 0.3 ? 'haha' : 'smug'; F.look = max(-1, min(1, x * 1.5)); F.up = 1 - 1.4 * away;
+  }
+
+  // Aftermath. It comes back for him.
+  const REC = { plip: 1.42, up: 1.62, go: 2.05, stop: 3.02, plop: 3.42, burst: 4.9, land: 5.32, hic: 5.9, pop: 6.42, rise: 6.5 }, SIDE = 1.75;
+  const drift = (u) => { const x = u < REC.stop ? SIDE * tw(u, REC.go + 0.05, REC.stop) : SIDE * (1 - tw(u, REC.plop + 0.15, REC.burst - 0.1)); return x; };
+  function own(u, F, t) {
+    const c = P.calm, x = drift(u), in_ = tw(u, REC.plop - 0.02, REC.plop + 0.2), inside = u < REC.burst ? in_ : 0, late = (u) => SIDE * (u < REC.stop + 0.3 ? tw(u, REC.go + 0.22, REC.stop + 0.24) : 1);
+    if (u < REC.plop) {
+      // Dusts off his hands, chin up. Job done.
+      const dust = span(u, 0.25, 1.3, 0.2), clap = abs(sin((u - 0.2) * 11)), seen = tw(u, REC.up, REC.up + 0.28), sneak = tw(u, REC.go - 0.1, REC.go + 0.1), caught = tw(u, REC.stop, REC.stop + 0.12);
+      step(1, u, 0.05, 0.85, [[0.02, 0.26, 0, 0], [2.10, 2.32, 0.88, 0.1], [2.56, 2.78, SIDE, 0]], 0.34, 0.3 * sneak); step(0, u, -0.1, -0.1, [[2.33, 2.55, 0.88 , 0], [2.79, 3.0, SIDE, 0]].map(([a, b, X, Z]) => [a, b, X, Z]), 0.34, 0.3 * sneak);
+      P.ry = -0.42 * tw(u, 0.05, 0.3) * (1 - tw(u, REC.up, REC.up + 0.3)) + 0.42 * sneak * (1 - caught); P.rx = -0.13 * tw(u, 0.1, 0.35) * (1 - seen) - 0.34 * seen * (1 - sneak) + 0.10 * sneak - 0.30 * beat(u, REC.plop - 0.22, REC.plop - 0.1, REC.plop, REC.plop + 0.1); P.x = x + 0.1 * sin(u * 14) * sneak * (1 - caught);
+      const plip = beat(u, REC.plip, REC.plip + 0.05, REC.plip + 0.09, REC.plip + 0.3); P.y = -0.08 - 0.2 * plip - 0.36 * sneak + 0.12 * abs(sin((u - REC.go) * 13.6)) * sneak * (1 - caught) - 0.15 * caught; P.s1 = 0.05 + 0.32 * seen * (1 - sneak) - 0.05 * plip; cheeks(0.1 + 0.5 * seen - 0.5 * plip); P.rz = 0.09 * sin(u * 14) * sneak * (1 - caught);
+      for (let i = 0; i < 2; i++) hand(i, dust, [0.16 + (i ? 0.26 : 0.18) * clap, 0.35 + (i ? 1 : -1) * 0.22 * sin((u - 0.2) * 11), 2.1], [0.05, 0.3, 0.95], [-1, 0.1 * sides[i], 0], 0.0, 0.05);
+      both(tw(u, REC.up + 0.1, REC.up + 0.4), [1.35, 1.0, 1.75], [-0.1, 0.4, 0.9], [-0.1, -0.9, 0.35], 0.9, 0.05); both(beat(u, REC.plop - 0.25, REC.plop - 0.08, REC.plop, REC.plop + 0.1), [2.0, 2.3, 1.1], [0.2, 0.9, 0.1], [-0.2, 0.4, 0.8], 0, 0.4);
+      F.mood = u < 0.4 ? 'haha' : u < REC.plip ? 'smug' : u < REC.up ? 'blink' : u < REC.go ? 'shock' : u < REC.stop ? 'grit' : u < REC.plop - 0.2 ? 'stun' : 'shock'; if (u > REC.plip && u < REC.up) F.mood = 'idle'; F.up = u < REC.plip ? 0 : u < REC.stop ? 1 : u < REC.plop - 0.2 ? 0 : 1; F.look = u > REC.go && u < REC.stop ? 0.9 : 0; F.brow = u > REC.go ? 1 : 0; P.shake = 0.5 * caught;
+      const back = tw(u, 0.35, 1.35), hang = TOP + 0.2 + BIG, y = mix(END[1], hang + 0.95, tw(u, 0, 0.95)) - 0.75 * tw(u, 1.35, 2.0) + 0.1 * sin(u * 5) - 0.35 * tw(u, REC.go + 0.2, REC.stop + 0.2), down = clamp01((u - REC.plop + 0.16) / 0.3) ** 2;
+      B = { x: END[0] * (1 - back) + late(u), y: mix(y, 6.0, down), z: END[2] * (1 - back), r: BIG + 0.3 * down, d: (BIG + 0.3 * down) * (1 + 0.10 * tw(u, 1.0, 1.35) * (1 - tw(u, 1.38, 1.5))), re: 0, thin: 0.3 * down };
+      // A drop lets go of it and lands on his crown.
+      const f = (u - 1.12) / (REC.plip - 1.12); if (f > 0 && f < 1) blob(0.5, mix(TOP + 0.95, 5.3, f * f), 0.75, 0.10, 0.17, 0.10); P.wet = u > REC.plip ? 0.35 : 0;
+    } else if (u < REC.burst) {
+      // Inside. His feet leave the floor, his breath is back where it was: in his cheeks.
+      const w = u - REC.plop, up = 1.25 * tw(w, 0.12, 0.9), s = tw(w, 0.05, 0.4); P.x = x; P.lift = up + 0.02; P.y = up; P.rz = (0.30 * sin(w * 3.4) * s) * c; P.rx = (0.28 * sin(w * 2.6 + 0.4) - 0.12) * s * c; P.ry = 0.5 * sin(w * 2.1) * s; cheeks(1.15 * s); P.s1 = 0; P.goo = 0.1; P.wet = 0.35;
+      for (let i = 0; i < 2; i++) { const a = w * 9 + i * PI; put(i, 0.10 + 0.18 * s, 0.24 * sin(a) * s + 0.1, up + 0.55 * s, 0.35 * sin(a + 1) * s, 0.35, 0); hand(i, s, [1.75 + 0.15 * sin(a), 1.0 + 0.5 * sin(a), 1.7 + 0.25 * cos(a)], [0.3, 0.55, 0.75], [-0.4, -0.3, 0.8], 0.1, 0.4); }
+      F.mood = w < 0.25 ? 'shock' : w < 1.1 ? 'grit' : 'shock'; F.look = sin(w * 6); F.up = 0.5 * cos(w * 4); F.brow = 1;
+      B = { x: P.x, y: mix(6.0, 3.0 + up, tw(w, 0, 0.16)), z: 0, hug: tw(w, 0.05, 0.3), r: mix(BIG + 0.3, GULP, tw(w, 0, 0.22)) + 0.12 * tw(w, 1.1, 1.48), re: 0, thin: mix(0.3, 0.92, tw(w, 0, 0.3)) }; B.d = B.r;
+      if (w > 1.2) P.shake = 0.6;
+    } else {
+      const w = u - REC.burst, fall = clamp01((w - 0.2) / (REC.land - REC.burst - 0.2)) ** 2, l = u - REC.land, sit = l < 0 ? 0 : 1 - tw(u, REC.rise, REC.rise + 0.34), up = 1.27, hit = l >= 0 ? exp(-l * 6) : 0; splash(w, 0, 3.0 + up, 0.12, GULP, 20, 2.0);
+      // He stays in the air for as long as it takes to look at you.
+      if (l < 0) { P.y = mix(up, -1.66, fall); P.lift = max(0, up * (1 - fall)) + 0.01; for (let i = 0; i < 2; i++) put(i, 0.2, mix(0.1, 0.95, fall), mix(up + 0.2, 0.08, fall), -0.9 * fall, 0.3); both(1, [2.5, mix(1.6, 2.5, fall), 0.9], [0.5, 0.8, 0.2], [-0.2, 0.2, 0.9], 0.0, 0.4); cheeks(1.1 * (1 - fall)); F.mood = w < 0.2 ? 'stun' : 'shock'; F.up = 0; P.rx = 0.05; }
+      else { P.sit = sit; P.y = mix(-0.08, -1.66 + 0.32 * max(0, sin(l * 13)) * hit, sit) + 0.25 * beat(u, REC.rise + 0.1, REC.rise + 0.26, REC.rise + 0.3, REC.rise + 0.45); for (let i = 0; i < 2; i++) put(i, 0.18 * sit, 1.0 * sit, 0.12 * sit + 0.25 * sin(PI * tw(u, REC.rise, REC.rise + 0.34)), -0.95 * sit, 0.14 + 0.2 * sit); P.rx = (-0.16 + 0.12 * cos(l * 9) * hit) * sit + 0.06 * tw(l, 0.3, 0.7) * sit; P.rz = 0.1 * sin(l * 11) * hit;
+        const hic = beat(u, REC.hic - 0.06, REC.hic, REC.hic + 0.03, REC.hic + 0.2); P.s1 = 0.36 * hit * max(0, cos(l * 16)) + 0.3 * hic; P.y += 0.12 * hic; cheeks(-0.75 + 0.6 * hic + 0.7 * tw(u, REC.rise, REC.rise + 0.4)); both(sit, [2.2, -0.95, 1.0], [0.25, -0.35, 0.9], [-0.2, -1, -0.1], 0.35, 0.2); hiccup((u - REC.hic) / (REC.pop - REC.hic), 0.2);
+        F.mood = l < 0.5 ? 'dazed' : u < REC.hic - 0.08 ? 'sleepy' : u < REC.pop - 0.04 ? 'shock' : u < REC.pop + 0.2 ? 'stun' : 'grit'; F.up = u > REC.hic ? 1 - 1.6 * tw(u, REC.hic + 0.2, REC.pop) : -0.3; F.brow = 0.8; }
+      P.coat = w > 0.05 ? 1 - tw(u, REC.rise, D.rec) * 0.35 : 0; P.wet = w;
+    }
+  }
+
+  // ---- "Pop pop pop": he bows and becomes a cannon. The fourth shot is not one.
+  const SHOTS = [0.08, 0.46, 0.84], AIM = [0.32, -0.34, 0.0];
+  function bow(k, kick = 0) { P.rx = 0.52 * k - 0.24 * kick; P.z = -0.3 * k - 0.12 * kick; P.y = -0.36 * k - 0.16 * kick; step(0, 1, 0, 0, []); put(0, 0.16, -0.5, 0, 0, 0.3); put(1, 0.16, 0.45, 0, 0, 0.2); both(k, [1.35, -0.72, 1.45], [-0.35, -0.55, 0.75], [-0.2, -0.85, -0.5], 0.7); }
+  function load(u, F) { const back = beat(u, 0, 0.22, 0.3, 0.55), k = tw(u, 0.3, 0.6); bow(k); P.rx -= 0.34 * back; P.s1 = 0.4 * back + 0.12 * k; cheeks(1.1 * max(back, k)); P.y += 0.1 * back; F.mood = u < 0.3 ? 'shock' : 'grit'; F.up = 1; P.goo = 0.16 + 0.4 * k; P.shake = 0.4 * k; }
+  function pops(u, F) {
+    const kick = max(...SHOTS.map((a) => beat(u, a, a + 0.05, a + 0.08, a + 0.28))), fail = u - 1.4; bow(1, kick); const n = SHOTS.findIndex((a) => u < a + 0.2);
+    P.ry = n < 0 ? 0 : AIM[max(0, n)] * tw(u, 0, 0.06); P.s1 = 0.34 * kick; P.s2 = 0.2 * kick; cheeks(0.8 - 1.4 * kick * (n !== 1 ? 1 : 0.3), 0.8 - 1.4 * kick * (n !== 0 ? 1 : 0.3)); P.goo = 0.2 + 0.4 * (1 - kick); F.mood = kick > 0.3 ? 'bellow' : 'grit'; F.up = 1;
+    // Lobbed: they go up, take their time, and burst where you stand.
+    SHOTS.forEach((a, i) => { const s = u - a, life = 1.3; if (s < 0 || s > life + 0.9) return; const f = min(s, life), d = 1.75 + 3.9 * f, r = 0.26 + 0.30 * ease(f / 0.25), x = sin(AIM[i]) * d, z = cos(AIM[i]) * d - 0.3, y = 5.35 + 3.5 * f - 5.5 * f * f; if (s < life) dot(x, y, z, r * (1 + 0.06 * sin(f * 30))); else splash(s - life, x, y, z, 0.45, 9, 0.9); });
+    // The last one hangs on the ring, and lets itself down.
+    if (fail > 0) { const push = beat(fail, 0, 0.1, 0.3, 0.45); cheeks(0.3 * (1 - tw(fail, 0, 0.4)) - 0.5 * push); P.q0 = P.q1 = 0; P.shake = push; P.s1 = 0.1 * push; F.mood = push > 0.2 ? 'bellow' : 'dazed'; B = { up: 1, r: 0.2 + 0.3 * tw(fail, 0.05, 0.4), d: 0.15 + 0.3 * tw(fail, 0.05, 0.4), re: 0.42, sag: tw(fail, 0.2, 0.5) }; }
+  }
+  function empty(u, F) { const k = 1 - tw(u, 0.45, 0.8), shy = tw(u, 0.5, 0.75); bow(k); cheeks(-0.4 + 0.5 * shy); if (u < 0.22) B = { up: 1, r: 0.5 * (1 - u), d: 0.45, re: 0.42, sag: 1 }; const f = u - 0.22; if (f > 0 && f < 0.24) blob(0, 5.0 - 0.4 * f - 79 * f * f, 2.35, 0.13, 0.2, 0.13); else if (f > 0) blob(0, 0, 2.4, 0.34 * (1 - tw(u, 0.8, 1)), 0.05, 0.34 * (1 - tw(u, 0.8, 1))); F.mood = u < 0.5 ? 'stun' : 'grit'; F.up = -0.6 * k; F.look = 0.8 * sin(u * 9) * shy; F.brow = 0.8; }
+
+  // ---- the small acts
+  // Hiccups, and the cure, which makes it worse. Later a bubble on one finger, until he is too proud of it.
+  function fidget(t, F) {
+    const h = now(t, 9, 3.7, 0.5), j = now(t, 9, 3.9, 4.75);
+    if (h >= 0) { const u = h * 3.7, list = [0.15, 0.85], k = max(...list.map((a) => beat(u, a, a + 0.06, a + 0.1, a + 0.34))), cure = span(u, 1.45, 2.75, 0.24), last = beat(u, 2.86, 2.93, 3.0, 3.4);
+      P.y += 0.26 * k + 0.5 * last; P.s1 += 0.34 * k + 0.62 * last; P.s2 += 0.2 * k + 0.32 * last; P.rx -= 0.12 * k + 0.2 * last; const hop = 0.42 * beat(u, 2.88, 2.98, 3.0, 3.14); P.lift = hop; P.y += hop * 0.6; for (let i = 0; i < 2; i++) put(i, 0, 0, hop, 0.3 * hop);
+      cheeks(0.1 + 0.5 * k + 1.15 * cure * (u < 2.86 ? 1 : 0) - 0.6 * last); both(k, [2.45, -0.1, 0.9], [0.4, 0.3, 0.8], [-0.4, -0.7, 0.2], 0, 0.35); hand(1, cure, [0.3, 0.92, 2.0], [-0.6, 0.75, 0.1], [-0.3, 0.1, -1], 0.35, 0.05); hand(0, cure, [2.0, -0.05, 1.05], [-0.4, 0.2, 0.7], [-0.9, 0, -0.4], 1.2); both(last, [2.6, 1.6, 0.8], [0.5, 0.8, 0.2], [-0.2, 0.1, 0.9], 0, 0.45); P.shake = 0.35 * cure * tw(u, 2.0, 2.7);
+      F.mood = last > 0.05 ? 'shock' : k > 0.15 ? 'shock' : cure > 0.4 ? (u < 2.1 ? 'grit' : 'smug') : u > 3.0 ? 'stun' : 'idle'; F.up = u > 3 ? 0.9 : k > 0.1 ? 0.7 : 0; for (const a of list) hiccup((u - a) / 0.62, 0.15); hiccup((u - 2.92) / 0.75, 0.42); }
+    else if (j >= 0) { const u = j * 3.9, out = tw(u, 0.1, 0.5), pop = 3.02, on = tw(u, 0.35, 0.7) * (1 - tw(u, 3.45, 3.8)), proud = tw(u, 1.7, 1.95) * (1 - tw(u, pop, pop + 0.1)), oh = tw(u, pop, pop + 0.12) * (1 - tw(u, 3.55, 3.85));
+      // The finger is his left one; the hand goes up and down with the ball.
+      const hy = 1.35 + 0.22 * sin((u - 0.7) * 6) * (1 - proud) + 0.35 * proud, hx = 1.5 + 0.25 * proud; hand(1, on, [hx, hy - 0.62, 2.0], [0, 1, 0.12], [-0.2, 0.1, 1], 0.0, 0); P.solo = on; P.rz += 0.1 * on - 0.2 * proud; P.rx -= 0.06 * on - 0.12 * proud; P.ry = 0.2 * on + 0.12 * proud; P.s1 += 0.16 * proud; cheeks(0.1 + 0.4 * beat(u, 0, 0.12, 0.2, 0.5)); hand(0, proud, [1.75, -0.05, 1.3], [-0.6, 0.1, 0.6], [-0.8, 0, -0.5], 1.2);
+      // A second poke, just to show it.
+      const poke = beat(u, 2.55, 2.98, 3.2, 3.5); hand(0, poke, [-0.75 + 0.55 * (1 - tw(u, 2.8, 3.02)), 1.95, 2.35], [-0.95, 0.1, 0.2], [0, 0.2, -1], 0.0, 0); P.solo0 = poke;
+      const r = 0.52 * out, bounce = abs(sin((u - 0.75) * 5.2)) * 0.55 * (1 - tw(u, 1.5, 1.75)) * tw(u, 0.7, 0.76), k = tw(u, 0.12, 0.72); if (u < pop) B = { x: mix(0, 1.62, k), y: mix(TOP + 0.5, BODY + 1.18 + hy, k) + 1.0 * sin(PI * k) * 0.7 + bounce, z: mix(0, 2.05, tw(u, 0.12, 0.5)), r, d: r, re: 0, follow: on > 0.95 && u > 0.72 ? bounce : null }; splash(u - pop, 1.62, 4.7, 2.05, 0.5, 9, 0.8);
+      F.mood = u < 0.6 ? 'idle' : u < 1.7 ? 'chuckle' : u < pop ? 'smug' : u < 3.6 ? 'stun' : 'grit'; F.look = 0.9 * on; F.up = 0.5 * on; F.brow = 0.9 * oh; }
+  }
+  function laugh(u, F) {
+    // Head back, both hands on the belly, foam out of the top, one foot drums.
+    const on = tw(u, 0, 0.18) * (1 - tw(u, D.laugh - 0.22, D.laugh)), ha = abs(sin(u * 12.5)), flip = sin(u * 12.5); const over = tw(u, 0.95, 1.2) * (1 - tw(u, 1.75, 2.0)); P.rx = (mix(-0.38, 0.40, over) + 0.12 * ha) * on; P.y = (0.02 - 0.34 * over + 0.14 * ha) * on; P.z = mix(0.22, -0.3, over) * on; P.rz = 0.07 * sin(u * 6.25) * on; P.s1 = 0.30 * ha * on; P.s2 = 0.16 * (1 - ha) * on; cheeks(0.35 + 0.75 * flip * on, 0.35 - 0.75 * flip * on); P.goo = 0.5 * ha;
+    both(on, [0.72, 0.18 + 0.08 * ha, 1.62], [-0.85, 0.1, 0.25], [0, 0, -1], 0.35, 0.15); hand(1, over, [1.15, -0.7 + 0.65 * ha, 1.75], [-0.2, -0.35, 0.9], [0, -1, -0.3], 0.05, 0.25); put(0, 0.1, 0.5, 0, (-0.12 - 0.42 * abs(sin(u * 12.5 + 1.2))) * on * (1 - over), 0.3); put(1, 0.1, -0.15); F.mood = u < 0.12 ? 'chuckle' : u < D.laugh - 0.2 ? 'haha' : 'chuckle'; F.up = 0.5;
+    for (let i = 0; i < 18; i++) { const born = 0.1 + i * 0.085, k = (u - born) / 1.0; if (k <= 0 || k >= 1) continue; const a = i * 2.4, w = 0.35 + 1.5 * k * (0.6 + 0.8 * rnd(i)); dot(cos(a) * w * 0.9, 1.35 + 3.1 * k - 0.9 * k * k + 0.1 * sin(u * 9 + i), sin(a) * w * 0.8, (0.13 + 0.24 * rnd(i, 1)) * ease(k * 6) * (k > 0.94 ? 1.25 : 1), 'crown'); }
+  }
+  function panic(u, F, t) {
+    const c = P.calm, a = u * 19, on = tw(u, 0, 0.1); for (let i = 0; i < 2; i++) { const up = max(0, cos(a + i * PI)) * c; put(i, 0.12, 0.7 * up * up, 0.6 * up ** 0.6, -0.4 * up); } P.lift = 0.001; P.y = 0.06 * abs(sin(a)); cheeks(0.2 + 0.95 * sin(a * 0.75) * on, 0.2 - 0.95 * sin(a * 0.75) * on); P.rz = 0.12 * sin(a * 0.75) * c; P.rx = -0.12; P.ry = 0.35 * sin(u * 7);
+    // The ring is so frightened that it nearly unscrews itself.
+    const out = beat(u, 0.05, 0.8, 0.85, 1.5); P.spin = 5 * TAU * out; P.rise = 0.30 * out; P.tip = 0.12 * out * sin(u * 31); P.s1 = 0.18 * abs(sin(a * 0.75)); for (let i = 0; i < 2; i++) { const s = u * 21 + i * PI; hand(i, on, [2.35 + 0.35 * sin(s), 2.35 + 0.3 * cos(s), 0.9], [0.3 * sin(s), 0.95, 0.1], [-0.2, 0.1, 1], 0.0, 0.4); }
+    F.mood = u < 0.9 ? 'shock' : 'chatter'; F.look = sin(u * 9); F.brow = 1; for (let i = 0; i < 7; i++) { const k = (u - 0.15 - i * 0.17) / 0.7; if (k > 0 && k < 1) dot(cos(i * 2.4) * (0.6 + 1.6 * k), 1.6 + 1.6 * k, sin(i * 2.4) * (0.6 + 1.2 * k), 0.13 * ease(k * 5), 'crown'); }
+  }
+  function gasp(u, F) { const k = beat(u, 0, 0.1, 0.42, 0.7); P.s1 = 0.62 * k; P.s2 = 0.34 * k; cheeks(1.1 * k); P.rx = -0.2 * k; P.y = 0.2 * k; both(k, [0.95, 0.95, 2.05], [-0.35, 0.85, 0.2], [-0.2, 0.1, -1], 0.2, 0.3); for (let i = 0; i < 2; i++) put(i, 0, 0, 0, 0.3 * k); F.mood = 'shock'; F.up = 0.3; P.goo = -0.4 * k; }
+  function ouch(p, F, a) { const k = beat(p, 0, 0.12, 0.25, 1), r = sin(p * 17) * (1 - p); P.rx = -0.42 * k * cos(a) + 0.1 * r; P.rz = 0.3 * k * sin(a) + 0.08 * r; P.z = -0.35 * k; P.y = -0.12 * k; P.s1 = 0.46 * beat(p, 0.05, 0.22, 0.3, 0.8); P.s2 = 0.26 * beat(p, 0.1, 0.3, 0.36, 0.85); cheeks(-0.8 * k + 1.1 * beat(p, 0.3, 0.5, 0.55, 0.9)); both(k, [2.6, 0.7, 0.7], [0.5, 0.4, 0.6], [-0.3, -0.5, 0.6], 0, 0.4); step(0, p, 0, 0, [[0.1, 0.4, 0, -0.35], [0.65, 0.95, 0, 0]], 0.25); hiccup(p * 1.02, 0.26); F.mood = 'stun'; }
+  // The air inside him has lost its way: it rolls from cheek to cheek and takes his head along.
+  function dizzy(u, F, t) {
+    const e = 1 - tw(u, D.stun - 0.35, D.stun), a = u * 4.6, c = P.calm * e, w = tw(u, 0, 0.2) * e; P.rx = (0.20 * cos(a) - 0.05) * c - 0.3 * beat(u, 0, 0.07, 0.1, 0.3); P.rz = -0.36 * sin(a) * c; P.x = 0.42 * sin(a) * c; P.z = 0.18 * cos(a) * c; P.y = -0.34 * w - 0.06 * cos(2 * a) * c; const roll = sin(a - 0.5); P.c0 = -0.8 * w - 2.1 * min(0, roll) * w; P.c1 = -0.8 * w + 2.1 * max(0, roll) * w; P.g0 = 0.42 * w * (roll < 0 ? 0.6 : 1); P.g1 = 0.42 * w * (roll > 0 ? 0.6 : 1); P.s1 = 0.12 * w * (0.5 + 0.5 * cos(a)); P.spin = 1.3 * a * w; P.tip = 0.1 * w;
+    for (let i = 0; i < 2; i++) put(i, 0.24, i ? 0.25 : -0.1, 0, 0, 0.32); for (let i = 0; i < 2; i++) hand(i, w, [2.2 + 0.25 * sin(a) * sides[i], -1.0 + 0.1 * cos(a), 0.55 + 0.4 * cos(a)], [0.1, -1, 0.15], [-0.6, 0, -0.8], 0.35, 0.1);
+    F.mood = u < 0.7 ? 'stun' : 'dazed'; F.look = sin(a); F.up = cos(a); P.dizzy = w; for (let i = 0; i < 4; i++) { const k = (u - 0.35 - i * 0.42) / 0.8; if (k > 0 && k < 1) dot(0.4 * sin(k * 6 + i), 1.4 + 1.5 * k, 0.3 * cos(i * 2), 0.12 * ease(k * 5) * (1 + 0.5 * k), 'crown'); }
+  }
+
+  // ---- break the tool
+  const RINGOFF = 0.62, PFFT = 2.55, SLIP = 4.45;
+  function disarmed(u, F, t) {
+    const hit = beat(u, 0, 0.06, 0.1, 0.4), turn = tw(u, 0.02, RINGOFF) ; off = { nozzle: u - RINGOFF, cheek: u - SLIP }; P.spin = -3 * TAU * turn; P.rise = 0.36 * turn; P.tip = 0.12 * turn * sin(u * 30);
+    const feel_ = span(u, 0.95, 1.65, 0.24), brave = tw(u, 1.75, 2.35), pf = u - PFFT, first = brave * (1 - tw(u, PFFT, PFFT + 0.35)), look = span(u, 3.15, 3.65, 0.16), more = tw(u, 3.7, 4.1) * (1 - tw(u, SLIP, SLIP + 0.05)), sad = tw(u, 5.35, 5.8);
+    P.rz = 0.24 * hit + 0.06 * sin(u * 8) * feel_ ; P.x = 0.25 * hit; P.rx = -0.14 * tw(u, 0.2, 0.6) * (1 - brave) + 0.34 * beat(u, PFFT, PFFT + 0.14, PFFT + 0.4, PFFT + 0.8) - 0.12 * first + 0.22 * more + 0.13 * sad; P.s1 = 0.42 * first + 0.5 * more + 0.1 * feel_; P.s2 = 0.2 * first + 0.28 * more; P.y = -0.1 + 0.12 * first - 0.3 * more - 0.34 * sad - 0.12 * beat(u, PFFT, PFFT + 0.1, PFFT + 0.5, PFFT + 0.9); P.shake = 0.8 * more + 0.25 * first; cheeks(0.95 * first + 1.25 * more - 0.3 * look - 0.5 * sad - 0.3 * tw(u, PFFT + 0.2, PFFT + 0.5) * (1 - more));
+    // Pats the place where it was. Not there. Fists: who needs a ring?
+    hand(1, tw(u, 0.1, 0.25) * (1 - tw(u, 0.7, 0.95)), [2.4, 0.9, 1.1], [0.4, 0.8, 0.3], [-0.3, 0.1, 0.9], 0, 0.35); hand(0, feel_, [1.12 + 0.24 * sin(u * 16), 2.72 + 0.12 * abs(cos(u * 16)), 1.35], [-0.75, 0.35, -0.55], [-0.1, -1, -0.2], 0.15, 0.2); both(brave * (1 - tw(u, 5.2, 5.6)), [1.75, 0.45, 1.75], [-0.35, 0.75, 0.4], [-0.75, 0, -0.6], 1.45); hand(1, look, [0.35, 1.15, 2.05], [-0.75, 0.6, 0.1], [-0.2, 0, -1], 0.4, 0.1);
+    both(more, [grip(0) - 0.25, CHEEK[1] + HOOD + P.s1, 0.1], [0, 0.85, 0.5], [-1, 0, 0], 0.15, 0.2); const chase = tw(u, SLIP + 0.05, SLIP + 0.2) * (1 - tw(u, 5.3, 5.6)); both(chase, [2.45, 1.5, 1.2], [0.4, 0.8, 0.3], [-0.3, 0.1, 0.9], 0, 0.4); both(sad, [1.05, -0.55, 1.45], [-0.75, -0.35, 0.4], [-0.1, 0.2, -1], 0.5, 0.05); step(0, u, 0, 0, [[0.05, 0.25, -0.25, -0.2], [1.7, 1.95, -0.15, -0.1]]); step(1, u, 0, 0, [[1.8, 2.05, 0.2, 0.25]]); P.ry = 0.25 * look - 0.45 * chase * 0.7 - 0.38 * sad;
+    // Pfft. Three sad ones that do not even fly.
+    for (let i = 0; i < 4; i++) { const k = (pf - i * 0.13) / 0.85; if (k > 0 && k < 1) dot((i - 1.4) * 0.35 * k * 2 + 0.05 * sin(k * 20), 1.15 + 0.7 * sin(PI * min(1, k * 1.5)) * (1 - 0.1 * i) - 2.3 * max(0, k - 0.45) ** 1.3 * 2, 0.4 + 1.9 * ease(k * 1.4), (0.13 + 0.05 * (i % 2)) * ease(k * 6), 'crown'); }
+    P.goo = 0.1 + 0.42 * more; P.leak = u > SLIP && u < SLIP + 0.9 ? 0.8 : 0; F.mood = u < 0.5 ? 'stun' : u < 0.95 ? 'shock' : u < 1.75 ? 'grit' : u < PFFT ? 'angry' : u < PFFT + 0.45 ? 'bellow' : u < 3.65 ? 'dazed' : u < 4.0 ? 'angry' : u < SLIP ? 'bellow' : u < 5.4 ? 'shock' : 'shock'; F.k = u > 5.4 ? 0.55 : 1; F.up = u > 0.15 && u < 1.7 ? 1 : u > SLIP && u < 5.3 ? 0.6 * cos((u - SLIP) * 9) : -0.8 * sad; F.look = look ? 0.9 * sin(u * 7) : u > SLIP ? (u < 5.3 ? sin((u - SLIP) * 7) : -0.9) : u > RINGOFF && u < 1 ? 0.8 : 0; F.brow = u > SLIP ? 1 : 0;
+  }
+  // The quiet one. Both mitts over the face; a look between two fingers; then the breath he has held all his life.
+  function surrender(u, F, t) {
+    const c = P.calm, down = tw(u, 0, 0.2), peek = tw(u, 1.35, 1.6) * (1 - tw(u, 1.85, 1.93)), wait = tw(u, 2.35, 2.7), low = tw(u, 2.95, 3.55), sigh = tw(u, 3.2, 4.25), fear = down * (1 - 0.85 * low), flinch = beat(u, 1.86, 1.94, 2.0, 2.3); off = { nozzle: 99, cheek: 99 };
+    P.y = -0.52 * fear - 0.24 * sigh - 0.1 * flinch; P.rx = 0.20 * fear + 0.05 * sigh; P.rz = -0.05 * fear; P.x = 0; P.s1 = 0.10 * (1 - fear) * (1 - sigh); P.s2 = 0; cheeks(-0.85, -0.85 - 0.0 * sigh); P.shake = (0.42 * fear * (1 - 0.6 * wait) + 0.4 * flinch) * c; for (let i = 0; i < 2; i++) put(i, -0.12, 0, 0, 0, -0.10); P.goo = 0.05;
+    // Cover, close.
+    for (let i = 0; i < 2; i++) { const s = sides[i], cover = down * (1 - low), a = i ? 0 : peek, w = wait; hand(i, cover, [0.46 + 0.02 * s, 1.72 - 0.10 * a - 0.62 * w + 0.03 * flinch, 1.98 + 0.05 * i], [-0.16 - 0.2 * w, 1, 0.02], [0, 0.05, -1], 0.06, 0.02 + (i ? 0.1 : 0.62) * a + 0.1 * w); hand(i, low, [mix(0.5, 1.05, sigh), mix(0.35, -0.75, sigh), mix(1.75, 1.35, sigh)], [-0.55, mix(0.2, -0.6, sigh), 0.6], [-0.4, -0.2, -0.9], 0.5, 0.05); }
+    F.mood = u < 1.3 ? 'stun' : u < 1.86 ? 'shock' : u < 2.3 ? 'stun' : u < 3.3 ? 'shock' : u < 4.15 ? 'yawn' : 'shock'; F.k = u < 1.86 ? 1 : u > 4.15 ? 0.85 : u > 2.3 && u < 3.3 ? 0.6 : 1; F.look = peek > 0.2 ? 0.7 * sin(u * 8) : 0.3 * sin(u * 2.4) * wait; F.up = 0.4 * wait * (1 - sigh); F.brow = 1; P.steam = 0.5 * span(u, 3.3, 4.2, 0.2);
+  }
+  // Later. The ring sits a little crooked, one cheek is a bit slack, and the seedlings get their sun.
+  function helps(u, F, t) {
+    const out = tw(u, 0.35, 1.15), pinch = tw(u, 1.15, 1.42), over = tw(u, 1.42, 1.85), rise = tw(u, 1.95, 3.0) * (1 - tw(u, 3.35, 4.25)), pop = 4.36, puffs = [1.95, 2.42, 2.9], puff = max(...puffs.map((a) => beat(u, a - 0.18, a - 0.02, a + 0.04, a + 0.3))), kick = max(...puffs.map((a) => beat(u, a, a + 0.06, a + 0.1, a + 0.3))), hold = 1 - tw(u, 1.9, 2.15) + tw(u, 3.95, 4.25), R = 1.18; P.tip = 0.13;
+    const swell = beat(u, 0.0, 0.3, 0.4, 1.1), sway = sin(u * TAU / D.help * 2); P.s1 = 0.05 + 0.34 * swell + 0.14 * puff; P.s2 = 0.16 * swell; P.y = -0.12 + 0.10 * swell - 0.18 * out * (1 - pinch) - 0.14 * kick; P.rx = -0.05 + 0.02 * swell - 0.15 * over * rise + 0.12 * puff; P.rz = 0.06 * sway * rise; P.x = 0; cheeks(0.05 + 0.75 * swell + 0.6 * puff - 0.7 * kick, 0.05 + 0.95 * swell + 0.6 * puff - 0.7 * kick); P.g0 = 0.28;
+    for (let i = 0; i < 2; i++) put(i, 0.05, i ? 0.15 : -0.1); const h = clamp01(hold), lift = 3.4 * rise; const SX = 1.75; hand(1, h, [SX, 0.05, 1.75], [-0.1, 0.05, 0.95], [0, 1, 0], 0.12, 0.2); hand(0, h, [1.7, -0.2, 1.3], [-0.5, 0.3, 0.6], [-0.9, 0, -0.4], 1.0); hand(1, 1 - h, [2.5, 0.75 + 0.45 * rise + 0.1 * sway, 1.6], [0.05, 0.5, 0.75], [-0.1, 0.9, -0.4], 0.05, 0.3); hand(0, 1 - h, [1.0, 0.05 + 0.2 * rise, 2.0], [-0.9, 0.3, 0.3], [-0.2, 0.75, 0.6], 0.05, 0.25); P.ry = 0.34 * (1 - out) + 0.34 * over;
+    const aside = 0.75 * tw(u, 1.5, 2.1) * (1 - tw(u, 3.7, 4.2)), by = BODY + 0.34 + P.y + lift + 0.10 * sin(u * 5) * rise, bx = SX * cos(P.ry) + 1.95 * sin(P.ry) + aside, bz = 1.95 * cos(P.ry) - SX * sin(P.ry) + 0.3 * rise; box = { x: bx + 0.25 * sway * rise, y: by, z: bz, rz: 0.12 * sin(u * 4) * rise, ry: 0.5 + 1.6 * rise };
+    if (u > 0.36 && u < pop) { if (u < 1.42) B = { up: 1, r: 0.55 + (R - 0.55) * out, d: (0.55 + (R - 0.55) * out) * mix(0.3, 0.97, tw(u, 0.35, 0.6)) + 0.45 * pinch ** 1.4, re: 0.7, pinch: pinch * 0.99 }; else B = { x: box.x * over, y: mix(TOP + P.y + 0.05 + P.s1 + P.s2 + 0.45 + R + 0.5 * sin(PI * over), by + 0.42, over), z: mix(0, bz, over), r: R, d: R, re: 0, thin: 0.45 * over }; }
+    splash(u - pop, bx, by + 0.5, bz, 0.8, 9, 0.45); F.mood = u < 0.32 ? 'chuckle' : u < 1.2 ? 'grit' : puff > 0.35 ? 'yawn' : u < 4.1 ? 'chuckle' : 'wink'; F.look = 0.9 * (h > 0.5 ? 1 - out : 1); F.up = 0.9 * rise + (out * (1 - over) > 0.3 ? 0.7 : 0) - 0.5 * h * (1 - out); F.brow = 0.8;
+  }
+  const BANG = 1.0;
+  function die(u, F, t) {
+    const w = min(u, BANG), k = tw(w, 0, 0.85), jolt = beat(w, 0, 0.05, 0.1, 0.3); P.s1 = 0.72 * k; P.s2 = 0.40 * k; cheeks(1.35 * k + 0.12 * sin(w * 60) * k); P.y = 0.1 * k - 0.2 * jolt; P.rx = -0.1 * k - 0.3 * jolt; P.shake = 1.8 * k; P.light = k ** 1.5; P.goo = 0.7 * k; P.rise = 0.3 * k; P.spin = -14 * k; P.tip = 0.1 * k * sin(w * 50); for (let i = 0; i < 2; i++) { put(i, 0.15, 0, 0, 0.34 * k); hand(i, k, [grip(i) - 0.05, CHEEK[1] + HOOD + P.s1, 0.15], [0, 0.85, 0.5], [-1, 0, 0], 0.1, 0.3); }
+    F.mood = w < 0.12 ? 'stun' : u < BANG ? 'shock' : 'ko'; F.brow = 1; F.glow = k * 0.4; P.puffed = 0.05 * k; if (u > BANG) { burst = u - BANG; splash(burst, 0, 3.4, 0, 1.9, 34, 9); P.light = 0; P.shake = 0; cheeks(1.35 - 1.9 * tw(burst, 0, 0.5)); }
+  }
+
+  // ---- numbers into parts
+  const M = Object.fromEntries(names.map((n) => [n, new T.Matrix4()])), e = new T.Euler(), q = new T.Quaternion(), q2 = new T.Quaternion(), ONE = V(1, 1, 1), v = V(), w = V(), X = V(), Y = V(), Z = V(), a3 = V(), b3 = V(), m4 = new T.Matrix4(), tmp = new T.Matrix4(), bodyQ = new T.Quaternion(), middle = V(), mouth = V(), upAxis = V(), I4 = new T.Matrix4();
+  const inOf = (out, base, x, y, z, rx = 0, ry = 0, rz = 0) => out.multiplyMatrices(base, tmp.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), ONE)), show = (n) => M[n].decompose(J[n].position, J[n].quaternion, J[n].scale);
+  // Bone of which y points from its far end back to its joint, x along the hinge.
+  const bone = (m, a, b, hinge) => { Y.subVectors(a, b).normalize(); X.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize(); Z.crossVectors(X, Y); m.makeBasis(X, Y, Z).setPosition(a); };
+  // Two bones between a and c; the joint between them goes towards `pole`. Returns it in `out`.
+  function bend(out, a, c, l1, l2, pole) { const d = max(0.05, min(l1 + l2 - 0.001, a.distanceTo(c))); Y.subVectors(c, a).normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = sqrt(max(0, l1 * l1 - x * x)); Z.copy(pole).addScaledVector(Y, -pole.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1).addScaledVector(Y, -Y.z); Z.normalize(); return out.copy(a).addScaledVector(Y, x).addScaledVector(Z, h); }
+  const UNDER = (([w, back, mid, tip]) => [[-w, back], [w, back], [w, mid], [-w, mid], [w * 0.8, tip], [-w * 0.8, tip]])(SOLE).map(([x, z]) => V(x, 0, z)), KEEL = [[0.78, 0.8], [1.12, 0.46]].flatMap(([x, z]) => [[x, z], [-x, z], [x, -z], [-x, -z]]).map(([x, z]) => V(x, -0.48, z)).concat([[0.8, 0], [-0.8, 0]].map(([x, z]) => V(x, -0.77, z)), [[1.17, 0.5], [-1.17, 0.5], [1.17, -0.5], [-1.17, -0.5]].map(([x, z]) => V(x, -0.54, z)), [[1.2, 1.15], [-1.2, 1.15], [1.2, -1.15], [-1.2, -1.15]].map(([x, z]) => V(x, 0.1, z)));
+  // For parts that lie on the floor: their outermost points, so that any turn finds the floor.
+  const GROUPS = [['nozzle'], ['crown'], ['hood'], ['body'], ...['L', 'R'].flatMap((n) => [['cheek' + n, 'cap' + n], ['arm' + n], ['fore' + n, 'rod' + n], ['hand' + n, 'fA' + n, 'fB' + n], ['thigh' + n], ['foot' + n], ['shin' + n]])], rest = Object.fromEntries(names.map((n) => [n, new T.Matrix4().compose(J[n].position, J[n].quaternion, ONE)]));
+  const hullOf = (list) => { const inv = rest[list[0]].clone().invert(), pts = [], out = new Set(); for (const n of list) for (const c of J[n].children) if (c.isMesh && !c.isInstancedMesh && c.name !== 'light in the gaps' && c.name !== 'face') { const A = c.geometry.attributes.position; m4.multiplyMatrices(inv, rest[n]); for (let i = 0; i < A.count; i++) pts.push(V().fromBufferAttribute(A, i).applyMatrix4(m4)); }
+    for (let i = 0; i < 90; i++) { const h = 1 - (2 * (i + 0.5)) / 90, k = sqrt(1 - h * h), d = v.set(cos(i * 2.4) * k, h, sin(i * 2.4) * k); let best = -1e9, at = null; for (const p of pts) { const s = p.dot(d); if (s > best) { best = s; at = p; } } out.add(at); } return [...out].filter(Boolean); };
+  const HULLS = Object.fromEntries(GROUPS.map((g) => [g[0], hullOf(g)])), lowest = (n, turn) => { let y = 1e9; for (const p of HULLS[n]) y = min(y, w.copy(p).applyQuaternion(turn).y); return y; };
+  // Where each group comes to lie when he bursts: x, z, and how it lies.
+  const LIE = { nozzle: [4.3, 3.6, 0, 0.6, 0], crown: [-3.2, 1.7, PI, 0.5, 0.0], hood: [0.5, 0.9, 0, 0.3, 0], body: [2.8, -2.7, 0, 0.9, 0], cheekL: [4.4, 0.6, 0, 0.4, 0], cheekR: [-4.9, -0.6, 0, 0.4, 0], armL: [-0.4, -3.6, PI / 2, 0, 1.0], armR: [-3.4, -2.5, PI / 2, 0, -0.7], foreL: [2.2, -3.7, PI / 2, 0, 2.2], foreR: [-1.8, 3.9, PI / 2, 0, -1.2], handL: [4.0, 2.7, PI / 2, 0, 0.8], handR: [-3.9, 3.0, -PI / 2, 0, 0.5], thighL: [1.5, 4.2, PI / 2, 0, 0.3], thighR: [-4.9, 1.6, PI / 2, 0, 1.4], shinL: [3.0, 4.6, PI / 2, 0, -0.9], shinR: [-1.0, 5.0, PI / 2, 0, 1.1], footL: [4.9, -1.5, 0, 1.9, 0], footR: [-2.4, -4.4, 0, 0.8, PI / 2] };
+  const f0 = new T.Matrix4(), p0 = V(), r0 = new T.Quaternion(), end = new T.Quaternion(), roll = new T.Quaternion(), rel = {}, face3 = V();
+  // Group `g`, thrown from where it is now, `t` seconds ago.
+  function toss(g, t, [X1, Z1, rx, ry, rz], vy, turns = 1.2) {
+    const n = g[0]; f0.copy(M[n]); f0.decompose(p0, r0, face3); for (const k of g) (rel[k] ??= new T.Matrix4()).multiplyMatrices(m4.copy(f0).invert(), M[k]); end.setFromEuler(e.set(rx, ry, rz, 'YXZ')); if (rx && n !== 'crown') end.setFromEuler(e.set(rx, rz, 0, 'YXZ'));
+    const ground = -lowest(n, end), [y, way] = thrown(t, p0.y, vy, ground), [, all] = thrown(60, p0.y, vy, ground), k = way / all, left = 1 - k; v.set(Z1 - p0.z, 0.0, -(X1 - p0.x)); if (v.lengthSq() < 0.01) v.set(1, 0, 0); roll.setFromAxisAngle(v.normalize(), -turns * TAU * left); q2.copy(roll).multiply(end); q2.slerp(r0, 1 - ease(t / 0.22)); m4.identity();
+    const low = -lowest(n, q2) + (n.startsWith('fore') ? 0.09 : 0); f0.compose(w.set(mix(p0.x, X1, k), max(y, low), mix(p0.z, Z1, k)), q2, ONE); for (const j of g) M[j].multiplyMatrices(f0, rel[j]);
+  }
+  const lastB = { on: false, r: 1 }, quat = (o, a, b) => o.setFromUnitVectors(a, b), DOWN = V(0, -1, 0);
+
+  function apply(skinned = true) {
+    const t = P.t, k = P.shake * P.calm, puffed = 1 + (P.puffed ?? 0), loose = (n) => (burst >= 0 ? 0 : N[n].x); clock.value = t;
+    e.set(P.rx + loose('rx') + 0.013 * k * sin(t * 97), P.ry + 0.012 * k * sin(t * 71), P.rz + loose('rz') + 0.016 * k * sin(t * 83), 'YXZ'); bodyQ.setFromEuler(e);
+    // Feet first, then as high as both legs allow, and never through the floor.
+    const feet = [0, 1].map((i) => { const n = i ? 'L' : 'R', Q = new T.Quaternion().setFromEuler(e.set(P['fp' + i], P['fw' + i], P['fr' + i], 'YXZ')); let low = 9; for (const p of UNDER) low = min(low, w.copy(p).applyQuaternion(Q).y); const pos = V(P['fx' + i], P['fy' + i] - low, P['fz' + i]); M['foot' + n].compose(pos, Q, ONE); return pos; });
+    let y = BODY + P.y + (P.sit ? 0 : loose('y')); const reach = THIGH + SHIN - 0.015;
+    for (let i = 0; i < 2; i++) { const s = sides[i], n = i ? 'L' : 'R'; a3.set(s * HIP[0], HIP[1], 0).applyQuaternion(bodyQ); w.set(0, ANKLE, 0).applyMatrix4(M['foot' + n]); const dx = P.x + a3.x - w.x, dz = P.z + a3.z - w.z, far = min(dx * dx + dz * dz, reach * reach - 0.04); y = min(y, w.y + sqrt(reach * reach - far) - a3.y); }
+    let low = 0; for (const p of KEEL) low = min(low, w.copy(p).applyQuaternion(bodyQ).y); y = max(y, -low + 0.005); middle.set(P.x, y, P.z); M.body.compose(middle, bodyQ, ONE);
+    for (let i = 0; i < 2; i++) { const s = sides[i], n = i ? 'L' : 'R'; a3.set(s * HIP[0], HIP[1], 0).applyMatrix4(M.body); b3.set(0, ANKLE, 0).applyMatrix4(M['foot' + n]);
+      // If he hangs in the air or is pulled away, the foot comes along.
+      const d = a3.distanceTo(b3); if (d > reach) { w.subVectors(a3, b3).multiplyScalar((d - reach) / d); feet[i].add(w); feet[i].y = max(0, feet[i].y); M['foot' + n].setPosition(feet[i]); b3.set(0, ANKLE, 0).applyMatrix4(M['foot' + n]); }
+      const pole = face3.set(s * 0.35, 0.05, 1).applyQuaternion(bodyQ), knee = bend(V(), a3, b3, THIGH, SHIN, pole), side = V(1, 0, 0).applyQuaternion(bodyQ); w.subVectors(knee, a3); v.subVectors(b3, knee); side.crossVectors(v, w); if (side.lengthSq() < 1e-5) side.set(1, 0, 0).applyQuaternion(bodyQ); if (side.dot(X.set(1, 0, 0).applyQuaternion(bodyQ)) < 0) side.negate(); bone(M['thigh' + n], a3, knee, side); bone(M['shin' + n], knee, b3, side); }
+    // Up through the sliding plates.
+    const s1 = max(-0.02, P.s1 + loose('s1')), s2 = max(-0.02, P.s2 + loose('s2')); inOf(M.hood, M.body, 0, HOOD + s1, 0, 0.012 * k * sin(t * 61), 0, 0.012 * k * sin(t * 77)); inOf(M.crown, M.hood, 0, CROWN + s2, 0); inOf(M.nozzle, M.crown, 0, NOZZLE + P.rise, 0, P.tip + 0.6 * loose('tip'), P.spin, P.tip * 0.6 + 0.5 * loose('tip'));
+    // Cheeks: length and girth from the air in them; a hand that presses makes them short and wide.
+    for (let i = 0; i < 2; i++) { const s = sides[i], n = i ? 'L' : 'R', c = max(-1, min(1.6, P['c' + i] + loose('c' + i))), press = P['q' + i]; let sag = P['g' + i] + loose('g' + i) * 0.5; inOf(M['cheek' + n], M.hood, s * CHEEK[0], CHEEK[1], CHEEK[2], 0, 0, s * (-PI / 2 - sag)); cheekShape(n, c, press); }
+    // Arms: reach for the wish, slide the rod if it is far, and let the hand turn as it was told.
+    for (let i = 0; i < 2; i++) { const s = sides[i], n = i ? 'L' : 'R', H = (h) => P[h + i], hang = burst >= 0 ? 0 : 1; a3.set(s * SHOULDER[0], SHOULDER[1], SHOULDER[2]).applyMatrix4(M.body); const f = V(s * H('ax'), H('ay'), H('az')).normalize().transformDirection(M.body), pal = V(s * H('bx'), H('by'), H('bz')).transformDirection(M.body); pal.addScaledVector(f, -pal.dot(f)).normalize();
+      const want = V(s * H('hx') + hang * s * N['hx' + i].x, H('hy') + hang * N['hy' + i].x, H('hz') + hang * N['hz' + i].x).applyMatrix4(M.body); want.addScaledVector(f, -PALM); want.y = max(want.y, 0.42 - min(0, f.y) * 1.08); let d = want.distanceTo(a3); const least = FORE + 0.13, most = FORE + ROD - 0.1, L2 = max(least, min(most, d - UPPER + 0.03)), full = UPPER + L2 - 0.004; if (d > full) want.sub(a3).multiplyScalar(full / d).add(a3);
+      const elbow = bend(V(), a3, want, UPPER, L2, face3.set(s * 0.95, -0.55, -0.35 + 1.1 * clamp01((H('hy') - 1.2) / 0.9) * clamp01((H('hz') - 0.3) / 0.8)).transformDirection(M.body)), side = V().crossVectors(w.subVectors(elbow, a3), v.subVectors(want, elbow)); if (side.lengthSq() < 1e-5) side.set(1, 0, 0).transformDirection(M.body); side.normalize(); bone(M['arm' + n], a3, elbow, side); bone(M['fore' + n], elbow, want, side); M['rod' + n].copy(M['fore' + n]).setPosition(want);
+      X.crossVectors(f, pal); M['hand' + n].makeBasis(X, f, pal).setPosition(want); const curl = H('cu'), solo = i ? P.solo ?? 0 : P.solo0 ?? 0; for (const [g, o] of [['A', -s], ['B', s]]) inOf(M['f' + g + n], M['hand' + n], o * 0.18, 0.58, 0, curl + (g === 'B' ? 1.3 * solo : 0), 0, -o * (0.04 + H('sp') * 0.45)); }
+    // What has come off, and at last everything.
+    mouth.set(0, MOUTH, 0).applyMatrix4(M.nozzle); upAxis.set(0, 1, 0).transformDirection(M.nozzle); const bare = off.nozzle > 0;
+    if (bare) { inOf(M.nozzle, M.crown, 0, NOZZLE + 0.36, 0, 0, -3 * TAU, 0); toss(['nozzle'], off.nozzle, [2.75, 2.7, 0, 0.6, 0], 5.6, 1); }
+    if (off.cheek > 0) runaway(off.cheek);
+    if (burst >= 0) for (const [i, g] of GROUPS.entries()) toss(g, burst, LIE[g[0]], 4.5 + 4.2 * rnd(i, 4) + (g[0] === 'nozzle' ? 4 : 0) - (g[0] === 'hood' ? 2 : 0), g[0] === 'hood' ? 1 : g[0] === 'body' ? 0.5 : 1 + round(rnd(i)));
+    for (const n of names) { show(n); } if (puffed !== 1 && burst < 0) { J.body.scale.setScalar(puffed); J.hood.scale.setScalar(puffed); }
+    // Slime in the throat: a skin that bulges and sinks.
+    const blownUp = B?.up, lid = blownUp ? 0.02 : P.goo + loose('goo'); inOf(m4, bare ? M.crown : M.nozzle, 0, bare ? 0.9 : MOUTH - 0.16, 0); m4.decompose(J.slime.position, J.slime.quaternion, J.slime.scale); const g = bare ? 0.455 : 0.70; J.slime.scale.set(g, max(0.03, abs(lid)) * (lid < 0 ? -1 : 1), g); me.slime.visible = burst < 0; if (lid < 0) J.slime.scale.set(g, 0.05, g), J.slime.position.addScaledVector(upAxis, lid * 0.5);
+    // Light behind the gaps.
+    const L = P.light * (0.8 + 0.2 * sin(t * 53)); for (const m of me.lights) { m.visible = L > 0.02; m.material.color.setRGB(0.35 * L, 2.2 * L, 0.06 * L); }
+    J.box.visible = !!box; if (box) { J.box.position.set(box.x, box.y, box.z); J.box.rotation.set(0, box.ry, box.rz); }
+    bubble(t); small(t); Object.assign(live, { dizzy: P.dizzy ?? 0, steam: P.steam ?? 0, leak: P.leak ?? 0 });
+    const F = P.F, face = me.face; if (F) { face.express(F.mood, F.k); face.look(max(-1, min(1, F.look)), max(-1, min(1, F.up))); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; } const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1); void skinned;
+  }
+  function cheekShape(n, c, press) { const l = long(c, press), full = max(0, c); me.bellows[n].set(l, (0.68 + 0.36 * full + 0.10 * min(0, c)) * (1 + 0.2 * press), (0.25 - 0.02 * full - 0.04 * min(0, c)) * (1 + 0.3 * press)); inOf(M['cap' + n], M['cheek' + n], 0, l, 0); }
+  // The cheek goes off like a balloon somebody let go of, and lies down flat.
+  function runaway(t) {
+    const go = 1.05, k = clamp01(t / go), n = 'cheekR'; let c = 1.2 * (1 - k) - 0.8 * k; f0.copy(M[n]); f0.decompose(p0, r0, face3); const path = (u, o) => { const a = u * 11; return o.set(mix(p0.x - 0.3, -3.1, ease(u)) - 0.9 * sin(a) * u * (1 - u) * 3, mix(p0.y, 4.9, sin(PI * u * 0.62)) + 0.75 * cos(a) * (1 - u) - 0.75 * (1 - u), mix(p0.z, 1.9, u) + 1.3 * sin(a * 0.8) * (1 - u) * u * 3); };
+    if (t < go) { path(k, a3); path(k + 0.02, b3); b3.sub(a3).normalize(); q2.setFromUnitVectors(V(0, 1, 0), b3).slerp(r0, 1 - ease(t / 0.15)); M[n].compose(a3, q2, ONE); }
+    else { path(1, a3); const [y, way] = thrown(t - go, a3.y, 0.5, 0.03, 0.2); end.setFromEuler(e.set(0, 0.5, 0)); path(1.02, b3); b3.sub(a3).normalize(); path(1, a3); q2.setFromUnitVectors(V(0, 1, 0), b3).slerp(end, ease((t - go) / 0.4)); const tilt = 0.75 * abs(q2.x) + 0.75 * abs(q2.z); M[n].compose(v.set(a3.x - 0.2 * way, max(y, tilt * 1.3 + 0.03), a3.z + 0.2 * way), q2, ONE); c = -0.9; }
+    cheekShape('R', c, t < go ? 0 : 0.35 * exp(-(t - go) * 3));
+  }
+  const inn = V(), bubbleQ = new T.Quaternion(), dirB = V();
+  function bubble(t) {
+    const m = me.skin.mesh; m.visible = !!B && burst < 0; if (!m.visible) { lastB.on = false; return; } let { r, d = r, re = 0, pinch = 0, thin = 0, up, sag = 0 } = B;
+    if (up) { // Sitting on his ring: the neck hangs on the mouth, the rest stands up over it.
+      dirB.copy(upAxis).lerp(v.set(0, 1, 0), 0.35 * (1 - sag)).normalize(); if (sag) { dirB.y -= 0.9 * sag; dirB.normalize(); } inn.copy(mouth).addScaledVector(dirB, d); inn.addScaledVector(upAxis, -0.06); bubbleQ.setFromUnitVectors(DOWN, v.subVectors(mouth, inn).addScaledVector(upAxis, -0.06).normalize()); }
+    else { inn.set(B.x, B.y, B.z); if (B.hug) { inn.lerp(v.set(0, 0.92, 0.05).applyMatrix4(M.body), B.hug); } inn.y = max(inn.y, d * 1.1 + 0.02); if (B.follow !== null && B.follow !== undefined) { inn.set(0, 0.98 + r + B.follow, 0.05); const h = v.set(-0.18, 1.04, 0.05).applyMatrix4(M.handL); inn.set(h.x, h.y + r + B.follow + 0.02, h.z); } bubbleQ.identity(); }
+    const o = 1 - 0.68 * (B.hug ?? 0); m.position.copy(inn); m.quaternion.copy(bubbleQ); const calm = P.calm, i = 0.022 * calm; me.skin.shape({ r, d, re, pinch, thin, a: o * W.a.x + i * sin(t * 6.1), b: o * W.b.x + i * sin(t * 7.7 + 1), c: o * W.c.x + i * sin(t * 4.3), s: o * W.s.x + i * cos(t * 3.9), e: o * W.e.x + 0.5 * i * sin(t * 9.1) }); lastB.on = true; lastB.r = r;
+    // Little ones ride inside, up along the skin and down through the middle.
+    if (r > 0.9) for (let j = 0; j < 7; j++) { const u = frac(t * (0.07 + 0.05 * rnd(j)) + rnd(j, 3)), a = j * 2.4 + t * 0.25, R = r * (0.35 + 0.5 * rnd(j, 5)), rr = r * (0.04 + 0.045 * rnd(j, 1)); dot(inn.x + cos(a) * R * sin(PI * u), inn.y + (u * 1.6 - 0.8) * r * 0.95, inn.z + sin(a) * R * sin(PI * u), rr * min(1, u * 8, (1 - u) * 8)); }
+  }
+  function small(t) {
+    const s = me.small, d = me.drops; s.count = dots.length; s.visible = d.visible = true; dots.forEach(([x, y, z, r, on], i) => { w.set(x, y, z); if (on) w.applyMatrix4(M[on]); q.setFromEuler(e.set(0, i * 1.7, 0)); const j = 0.07 * sin(t * 17 + i * 2.1) * P.calm; s.setMatrixAt(i, m4.compose(w, q, v.set(r * (1 - j), r * (1 + j), r * (1 - j)))); }); s.instanceMatrix.needsUpdate = true; if (!dots.length) s.visible = false;
+    if (P.coat > 0 && burst < 0) SPOTS.forEach(([on, x, y, z, a, rx, rz], i) => { const r = a * P.coat, run_ = (0.10 + 0.30 * ease(P.wet * (0.35 + 0.5 * rnd(i)))) * P.coat; inOf(m4, M[on], x, y, z, rx, 0, rz); const side = rx || !rz ? (abs(x) > 1.6 ? 1 : 0) : 1; const S = (w, h) => (side ? [0.06, h, w] : [w, h, 0.06]); for (const [dx, dy, w, h] of [[0, 0, r, r * 0.42], [r * 0.25, -run_ * 0.75, r * 0.42, run_ * 0.95], [-r * 0.5, -run_ * 0.3, r * 0.3, run_ * 0.55]]) { a3.set(side ? 0 : dx, dy, side ? dx : 0).applyMatrix4(m4); if (blobs.length < 46) blobs.push([a3.x, a3.y, a3.z, ...S(w, h), null, new T.Quaternion().setFromRotationMatrix(m4)]); } }); else if (P.wet > 0 && burst < 0) blob(0.5, 0.44, 0.75, 0.24, 0.09, 0.22, 'crown');
+    d.count = blobs.length; blobs.forEach(([x, y, z, sx, sy, sz, on, turn], i) => { w.set(x, y, z); q.identity(); if (turn) q.copy(turn); if (on) { w.applyMatrix4(M[on]); q.setFromRotationMatrix(M[on]); } d.setMatrixAt(i, m4.compose(w, q, v.set(sx, sy, sz))); }); d.instanceMatrix.needsUpdate = true; if (!blobs.length) d.visible = false;
+  }
+
+  function pose(s) {
+    S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? ''); aim(s);
+    // What was cut short fades into what comes next; blows land on their first frame.
+    if (key !== wasK || t < wasT) { from = !['ouch', 'die'].includes(k) && t >= wasT && t - wasT < 0.12 && !old.over ? old : null; start = t; } wasK = key; wasT = t; if (burst >= 0) P.over = 1;
+    const left = from ? 1 - ease((t - start) / 0.14) : 0, goal = left > 0 ? { ...P } : P; if (left > 0) for (const n of BLEND) { let f = from[n]; if (n === 'spin') f -= TAU * round((f - P[n]) / TAU); P[n] = mix(P[n], f, left); }
+    if (left > 0 && left < 1 && !P.lift && !from.lift) for (let i = 0; i < 2; i++) { const way = hypot(goal['fx' + i] - from['fx' + i], goal['fz' + i] - from['fz' + i]) + 0.6 * abs(goal['fw' + i] - from['fw' + i]); if (way > 0.02) P['fy' + i] += min(0.34, 0.06 + way * 0.5) * sin(PI * left); }
+    apply();
+  }
+  const BLEND = Object.keys(fresh()).filter((n) => !['wet', 'coat', 'light'].includes(n));
+
+  // ---- things that happen once: [second, what]
+  const K = (n) => J[n], steam = (n = 4, r = 0.16, speed = 1.6, y = 1.5, dir = [0, 1, 0]) => me.fx?.emit('puff', { on: J.crown, x: 0, y, z: 0, dir, kind: 'steam', n, r, speed }), dust = (x, z, n = 4, r = 0.2) => me.fx?.emit('puff', { on: me.root, x, y: 0.05, z, n, r }), kick = (n, a) => { W[n].v += a * P.calm; };
+  const whirl = (r, y = 1.9) => me.fx?.emit('slash', { on: J.crown, x: 0, y, z: 0, axis: [0.1, -1, 0.05], dir: [cos(y * 7), 0, sin(y * 7)], r, sweep: 4.2, wide: 0.05, life: 0.32, color: 'cream' }), ring = (x, y, z, r) => me.fx?.emit('slash', { on: me.root, x, y, z, axis: [0.2, 1, 0.1], dir: [0, 0, 1], r, sweep: 5.6, wide: 0.05, life: 0.24, color: 'cream' });
+  const CUES = {
+    notice: [[0.02, () => steam(3, 0.1)]],
+    wind: [[0.15, () => whirl(0.75, 2.6)], [0.32, () => whirl(0.62, 2.2)], [0.5, () => whirl(0.5, 1.9)], [0.68, () => whirl(0.42, 1.7)], [1.05, () => steam(3, 0.09, 1, 0.3, [1, 0.3, 0])], ...BLOWS.flatMap((a) => [[a + 0.1, () => { kick('a', 1.8); kick('b', 1); dust(-1, 0, 2, 0.13); dust(1, 0, 2, 0.13); }]])],
+    strike: [[0.01, () => { kick('a', -4.5); kick('e', 3); steam(3, 0.12); }], ...PUFFS.map((a) => [a, () => { steam(6, 0.2, 2.6, 1.6, [0, 1, 0.25]); kick('a', 2.6); kick('c', -1.6); }])],
+    recover: [[0.5, () => kick('a', -2)], [REC.plop, () => { kick('a', 4); kick('b', 2.5); ring(SIDE, 2.4, 0, 1.4); }], [REC.plop + 0.5, () => kick('c', 2)], [REC.burst, () => { ring(0, 4.2, 0, 1.5); me.fx?.emit('puff', { on: me.root, x: 0, y: 4.2, z: 0.2, kind: 'steam', n: 6, r: 0.24, speed: 2.4 }); }], [REC.land, () => { dust(0, 0.3, 9, 0.3); N.s1.v += 5; N.s2.v += 4; N.hy0.v += 7; N.hy1.v += 7; N.c0.v += 5; N.c1.v -= 5; }], [REC.hic, () => { N.s2.v += 3; }], [REC.pop, () => pop('crown', [0.02, -0.55, 2.0], 0.14)]],
+    windspit: [[0.05, () => whirl(0.6, 2.2)]], strikespit: [...SHOTS.map((a) => [a, () => steam(5, 0.18, 2.6, 1.45)]), [1.45, () => steam(3, 0.12, 0.8, 1.5)], ...SHOTS.map((a, i) => [a + 1.3, () => ring(sin(AIM[i]) * 6.8, 0.7, cos(AIM[i]) * 6.8 - 0.3, 0.35)])],
+    panic: [0.2, 0.5, 0.8, 1.1, 1.35].map((a, i) => [a, () => { dust(i % 2 ? 1 : -1, 0, 2, 0.13); steam(2, 0.12, 1.6, 1.9); }]), gasp: [[0.02, () => whirl(0.5, 2)]], ouch: [[0.0, () => { N.c0.v += 6; N.c1.v += 6; }], [0.36, () => pop('crown', [0, -0.2, 1.6], 0.12)]],
+    laugh: [[1.9, () => steam(2, 0.1)]],
+    actdisarmed: [[0.0, () => me.fx?.emit('clink', { on: J.crown, x: 0.9, y: 0.6, z: 0.4, dir: [0.7, 0.2, 0.6], r: 0.42 })], [0.06, () => me.fx?.emit('sparks', { on: J.crown, x: 0, y: 0.6, z: 0.8, dir: [0, 0.4, 1], n: 14 })], [RINGOFF, () => { steam(6, 0.2, 2.2, 1.0); }], [1.32, () => dust(2.5, 2.2, 3, 0.14)], ...[0, 0.13, 0.26, 0.39].map((a) => [PFFT + a, () => steam(2, 0.09, 1.0, 1.15, [0, 0.8, 0.6])]), [SLIP, () => { me.fx?.emit('puff', { on: J.hood, x: -1.9, y: 1, z: 0, dir: [-1, 0.2, 0], kind: 'steam', n: 6, r: 0.2, speed: 2.2 }); N.rz.v -= 2.5; N.c1.v += 5; }], ...[0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((a) => [SLIP + a, () => me.fx?.emit('puff', { on: J.cheekR, x: 0, y: -0.15, z: 0, dir: [0, -1, 0], kind: 'steam', n: 2, r: 0.1, speed: 1.2 })]), [SLIP + 1.25, () => dust(-3.1, 1.9, 3, 0.13)]],
+    acthelps: [[1.42, () => { kick('a', -4); }], ...[1.95, 2.42, 2.9].map((a) => [a, () => { steam(3, 0.13, 1.6, 1.6, [0, 1, 0.5]); kick('a', 1.8); }]), [4.36, () => ring(2.2, 3.1, 1.3, 0.55)]],
+    die: [[0.0, () => me.fx?.emit('chips', { on: J.hood, x: 0, y: 1, z: 1.6, dir: [0, 0.3, 1], n: 6, colors: ['red', 'yellow'] })], [0.45, () => steam(4, 0.16)], [0.75, () => steam(5, 0.2)], [BANG, () => { me.fx?.emit('slam', { on: me.root, x: 0, y: 0, z: 0, r: 1.9 }); ring(0, 3.4, 0, 1.7); me.fx?.emit('puff', { on: me.root, x: 0, y: 3.2, z: 0, kind: 'steam', n: 12, r: 0.4, speed: 3 }); me.fx?.emit('chips', { on: me.root, x: 0, y: 3.4, z: 0, n: 18, speed: 5, colors: ['red', 'yellow', '#6fd40c', 'blue'] }); }]],
+  };
+  const pop = (n, at, r) => me.fx?.emit('slash', { on: K(n), at, axis: [0, 0, 1], dir: [0, 1, 0], r, sweep: 5.8, wide: 0.02, life: 0.16, color: 'cream' });
+  const LAST = { notice: 0.5, wind: D.wind, strike: D.strike, recover: D.rec, windspit: D.spitWind, strikespit: D.spit, panic: D.panic, gasp: D.gasp, ouch: 1, laugh: D.laugh, actdisarmed: D.off, acthelps: D.help, die: D.die };
+  function cues() { const key = S.phase + (S.mode === 'spit' ? 'spit' : '') + (S.phase === 'act' ? S.extra?.act ?? '' : ''), u = clamp01(S.p ?? 0) * (LAST[key] ?? 1); if (key !== cueKey || u < cueAt) { cueAt = -1e-6; cueKey = key; } for (const [at, what] of CUES[key] ?? []) if (at > cueAt && at <= u && u - at < 0.2) what(); cueAt = u; }
+
+  // ---- time passes
+  const top = V(), was = V(), vel = V(), acc = V(), back = new T.Quaternion(), root = V(), rootWas = V(), bw = V(), bv = V(), ba = V(); let seen = 0, bseen = 0;
+  function tick(dt) {
+    if (dt > 0) {
+      dt = min(dt, 0.1); const size = me.root.scale.x || 1; cues();
+      root.copy(me.root.position).divideScalar(size); const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt; speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null; rootWas.copy(root);
+      // How his head is thrown about, in his own frame: everything loose lags behind it.
+      top.set(0, 1.6, 0).applyMatrix4(M.body).add(root); acc.set(0, 0, 0); if (seen && top.distanceTo(was) < 40 * dt + 0.3) { v.copy(top).sub(was).divideScalar(dt); acc.copy(v).sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 220); if (seen < 2) acc.set(0, 0, 0); vel.copy(v); seen = 2; } else { vel.set(0, 0, 0); seen = 1; } was.copy(top); acc.applyQuaternion(back.copy(bodyQ).invert()); const k = P.calm, a = acc.multiplyScalar(k);
+      if (burst < 0) { run(N.rx, dt, P.rx, -a.z * 0.05); run(N.rz, dt, P.rz, a.x * 0.05); run(N.y, dt, P.sit ? 0 : P.y, 0); run(N.s1, dt, P.s1, -a.y * 0.10); run(N.s2, dt, P.s2, -a.y * 0.14); run(N.c0, dt, P.c0, a.x * 0.35); run(N.c1, dt, P.c1, -a.x * 0.35); run(N.g0, dt, P.g0, a.y * 0.25); run(N.g1, dt, P.g1, a.y * 0.25); run(N.goo, dt, P.goo, -a.y * 0.22); run(N.tip, dt, P.tip, a.x * 0.1 - a.z * 0.1);
+        for (let i = 0; i < 2; i++) { run(N['hx' + i], dt, P['hx' + i], -a.x * sides[i] * 0.10); run(N['hy' + i], dt, P['hy' + i], -a.y * 0.12); run(N['hz' + i], dt, P['hz' + i], -a.z * 0.10); } if (P.s1 + N.s1.x < 0) { N.s1.x = -P.s1; if (N.s1.v < 0) { if (N.s1.v < -2.5) N.s2.v += 1.5; N.s1.v *= -0.3; } } if (P.s2 + N.s2.x < 0) { N.s2.x = -P.s2; if (N.s2.v < 0) N.s2.v *= -0.3; } }
+      // The skin of the bubble.
+      if (lastB.on) { bw.copy(me.skin.mesh.position).add(root); ba.set(0, 0, 0); if (bseen && bw.distanceTo(v.copy(top3)) < 30 * dt + 0.3) { v.copy(bw).sub(top3).divideScalar(dt); ba.copy(v).sub(bv).divideScalar(max(dt, 1 / 60)).clampLength(0, 120); if (bseen < 2) ba.set(0, 0, 0); bv.copy(v); bseen = 2; } else { bv.set(0, 0, 0); bseen = 1; } top3.copy(bw); } else { bseen = 0; ba.set(0, 0, 0); for (const n in W) { W[n].x *= 0.8; W[n].v *= 0.8; } }
+      const o = 0.16 / max(0.5, lastB.r); run(W.a, dt, 0, -ba.y * o); run(W.b, dt, 0, (abs(ba.x) - abs(ba.z)) * o * 0.3); run(W.c, dt, 0, ba.z * o); run(W.s, dt, 0, ba.x * o); run(W.e, dt, 0, ba.y * o * 0.4);
+      const n = floor(((S.time ?? 0) + 1.3) / 3.1); if (n !== winks) { winks = n; if (S.phase === 'idle') me.face?.blink?.(); } apply();
+    }
+    me.face?.tick?.(dt);
+  }
+  const top3 = V(); pose(S);
+  return { pose, tick, punch([x, , z], power = 1) { N.rx.v += 3 * z * power; N.rz.v -= 3 * x * power; N.s1.v += 3 * power; N.s2.v += 3 * power; N.c0.v -= 6 * power; N.c1.v += 6 * power; } };
+}
