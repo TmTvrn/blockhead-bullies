@@ -8,14 +8,16 @@ import { ease } from '../../../../game/src/core/math.js';
 import { makeActing as original } from '../../../bullies-v2/walker/acting.js';
 import { solve } from '../../../bullies-v2/walker/legs.js';
 import { REEL as OLD } from '../../../bullies-v2/reel.js';
-import { ANKLE, BAR, HIP, HIPS, LEGS, MOUTH, NECK, POD, RACK, REACH, SIZE, STAND, toes } from './model.js';
+import { ANKLE, HIP, HIPS, LEGS, MOUTH, NECK, POD, RACK, REACH, STAND, toes } from './model.js';
+import { LONG as CHANGE, ON, flight } from '../../kit/change.js';
+import { CROOKED, change as moment, changing, hang, hauls, helping } from './helps.js';
 import { euler, extend, hulls, lowest, matrixOf, place, way } from '../../kit/first.js';
 const { PI, abs, cos, exp, max, min, sin } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const T_OFF = 7.8, act = (what, time) => [['act', time, { extra: { act: what } }]];
-export const CARD = { name: 'Salvo Walker', line: 'Four boots, four rockets, and never once a look at what he steps on.', weapon: 'He stamps his four boots down one after the other, and every stamp loads a rocket.', tool: 'Hit the axles of his racks. With one rack he is lopsided; the first shot from it turns him round and throws the other one off.', helps: 'He stands very still for once. Where the racks hung there are two swings.', size: [2.1, 4.6, 16], giant: true };
+export const CARD = { name: 'Salvo Walker', line: 'Four boots, four rockets, and never once a look at what he steps on.', weapon: 'He stamps his four boots down one after the other, and every stamp loads a rocket.', tool: 'Hit the axles of his racks. With one rack he is lopsided; the first shot from it turns him round and throws the other one off.', helps: 'He stands very still for once. Out of his racks hang two swings.', size: [2.1, 4.6, 16], giant: true };
 export const SPENT = 4.65;
 const SALVO = 'Stomp and rockets!', DOWN_AT = 0.42;
-export const REEL = { ...OLD.walker, [SALVO]: OLD.walker[SALVO].map((x) => (x[0] === 'recover' ? ['recover', SPENT] : x)), 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Helps': act('helps', 4) };
+export const REEL = { ...OLD.walker, [SALVO]: OLD.walker[SALVO].map((x) => (x[0] === 'recover' ? ['recover', SPENT] : x)), 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Change': [...act('change', CHANGE), ...act('helps', 4)], 'Helps': act('helps', 4) };
 const FALL = 0.76, N = ['R', 'L'], LIE = [V(-5.1, 0, 1.3), V(5.1, 0, 0.7)], X = V(1, 0, 0);
 
 export function makeActing(me) {
@@ -40,7 +42,7 @@ export function makeActing(me) {
   const slides = () => { for (const { i, d } of LEGS) J['barrel' + i].position.set(d * POD[0], (i < 2 ? 1 : -1) * POD[1], barrel[i]); };
   // Last of all: the lamps follow their barrels, wherever those lie.
   function lamps() { const { power, beam, smoke } = me.live; for (let i = 0; i < 4; i++) { me.lamps.power.setX(i, lit[i]); power[i] = lit[i]; beam[i] = smoke[i] = 0; } me.lamps.place(J); me.live.dizzy = 0; }
-  const quiet = () => { me.guests.visible = me.bars.visible = false; J.rackL.visible = J.rackR.visible = true; };
+  const STUMP = N.map((n) => J['stump rack' + n]), quiet = () => { me.kids.visible = me.props.visible = false; for (const m of me.lamps.meshes) m.visible = true; N.forEach((n, i) => { STUMP[i].visible = !!J['rack' + n].userData.off; }); J.rackL.visible = J.rackR.visible = true; };
   const look = (mood, x = 0, y = 0, { k = 1, brow = 0, glow = 0 } = {}) => { const f = me.face; f.express(mood, k); f.look?.(max(-1, min(1, x)), max(-1, min(1, y))); f.brow = brow; f.glow = glow; f.flash = 0; };
   // A rack that falls: from where it hangs, over onto its outer side, with one bounce.
   function falls(side, u, turns = 0) {
@@ -76,15 +78,25 @@ export function makeActing(me) {
   }
 
   // ---- later: a frame with four legs and two hooks. He rocks from his ankles, just enough to keep them going.
-  const m4 = new T.Matrix4();
   function helps(t, p) {
-    quiet(); const a0 = TAU * p, side = way(p, [[0, 0], [0.12, 1], [0.38, 1], [0.5, 0], [0.62, -1], [0.88, -1], [1, 0]]); lit.fill(0); barrel.fill(0);
-    stand({ y: -0.06 + 0.05 * cos(2 * a0), z: 0.1 * sin(a0 + 0.9), rx: 0.02, ry: 0.035 * sin(a0 + 0.9), rz: -0.015 * side, nx: 0.11, ny: 0.34 * side, nz: 0.03 * side, key: 0.5 * sin(a0), boots: (i, d, f) => ({ x: -d * 0.45, z: f * 0.55 }) }); slides();
-    J.rackL.visible = J.rackR.visible = false; J.rackL.scale.setScalar(1e-3); J.rackR.scale.setScalar(1e-3); lamps(); me.bars.visible = me.guests.visible = true; matrixOf(me, J.head, M);
-    // The bars stay with the hips, he only turns his head between them.
-    q.copy(J.head.quaternion).invert(); J.later.quaternion.copy(q); matrixOf(me, J.later, M);
-    for (const [k, d] of [-1, 1].entries()) { v.set(d * BAR, RACK[1] - 0.1, 0).applyMatrix4(M); q1.copy(euler(0.4 * d * sin(a0), 0, 0)); me.guests.setMatrixAt(k, m4.compose(v, q1, w.setScalar(SIZE))); }
-    me.guests.instanceMatrix.needsUpdate = true; look(p > 0.44 && p < 0.54 ? 'blink' : 'haha', 0.9 * side, -0.4, { brow: 1, k: 0.45 });
+    quiet(); const a0 = TAU * p, side = way(p, [[0, 0], [0.12, 1], [0.38, 1], [0.5, 0], [0.62, -1], [0.88, -1], [1, 0]]), swing = [[-0.42 * sin(a0), -cos(a0)], [0.42 * sin(a0), cos(a0)]]; lit.fill(0); barrel.fill(0);
+    stand({ y: -0.06 + 0.05 * cos(2 * a0), z: 0.1 * sin(a0 + 0.9), rx: 0.02, ry: 0.035 * sin(a0 + 0.9), rz: -0.015 * side, nx: 0.09, ny: 0.13 * side, nz: 0.025 * side, key: 0.5 * sin(a0), boots: (i, d, f) => ({ x: -d * 0.45, z: f * 0.55 }) }); slides(); crooked(); lamps(); dim();
+    helping(me.kids, p, hang(me, rackAt, barrelAt, [1, 1], swing), swing); look(p > 0.44 && p < 0.54 ? 'blink' : 'haha', 0.9 * side, -0.4, { brow: 1, k: 0.45 });
+  }
+  // From now on the racks sit as they landed: neither is straight.
+  const rackAt = (i) => matrixOf(me, J['rack' + N[i]], new T.Matrix4()), barrelAt = (i) => matrixOf(me, J['barrel' + i], new T.Matrix4()), dim = () => { for (const m of me.lamps.meshes) m.visible = false; }, crooked = (k = [1, 1]) => { for (const i of [0, 1]) J['rack' + N[i]].rotation.set(CROOKED[i][0] * k[i], CROOKED[i][1] * k[i], CROOKED[i][2] * k[i]); };
+
+  // ---- four little ones, two to a rack. He sits down on the spot and shuts his eyes. Clonk, clonk: he has them back, and he could. He thinks it over; and out of each comes a beam with a swing.
+  const A = new T.Matrix4(), B = new T.Matrix4(), C = new T.Matrix4(), LATE = [0.1, 0];
+  function change(t, p, S) {
+    const s = p * CHANGE, c = moment(s), late = [moment(s - LATE[0]), c], calm = S.reduce ? 0.35 : 1, up = way(s, [[2.12, 0], [2.55, 1]]), duck = c.flinch * (1 - 0.15 * c.peek), quake = calm * 0.035 * sin(t * 61) * duck * (1 - c.peek), jolt = c.jolt + late[0].jolt, out = [0.1, 0].map((l) => ease((s - 2.46 - l) / 0.2)), drop = [0.1, 0].map((l) => { const x = s - 2.5 - l; return x < 0.2 ? -2.5 + 0.9 * max(0, x / 0.2) ** 2 : -1.6 * cos((x - 0.2) * 7.2) * exp(-(x - 0.2) * 4.2); }), glad = c.proud, RX = 0.12, low = seat(RX);
+    lit.fill(0); barrel.fill(-0.2 * (1 - up)); slides(); quiet();
+    stand({ loose: up < 1, y: (low - HIPS) * (0.42 + 0.33 * duck) * (1 - up) - 0.06 * up - 0.3 * jolt - 0.16 * c.shy * (1 - glad) + 0.12 * pulse(s, 3.04, 0.14, 0.2), z: -0.21 * (1 - up), rx: RX * 0.42 * (1 - up) + 0.02 * up, rz: 0.05 * (c.jolt - late[0].jolt), nx: 0.05 + 0.16 * duck - 0.1 * c.peek + 0.08 * jolt + 0.05 * glad, ny: quake + 0.16 * way(s, [[2.02, 0], [2.12, 1], [2.24, 1], [2.36, -1], [2.5, -1], [2.7, 0]]) + 0.12 * way(s, [[3.05, 0], [3.2, 1], [3.35, 1], [3.6, 0]]), nz: quake * 0.6, up: -0.05 * duck,
+      boots: (i, d, f) => { const k = way(s, [[2.12 + 0.05 * i, 0], [2.4 + 0.05 * i, 1]]), m = (a_, b_) => a_ + (b_ - a_) * k; return f > 0 ? { x: m(0, -d * 0.45), z: m(0.87, 0.55), y: 0.45 * sin(PI * k) } : { x: m(d * 0.61, -d * 0.45), z: m(1.09, -0.55), yaw: m(d * -0.71, 0), y: 0.45 * sin(PI * k) }; } });
+    crooked([late[0].hang || 1, c.hang || 1]); const h = hauls(s);
+    for (const i of [0, 1]) { STUMP[i].visible = false; if (late[i].on) continue; const j = J['rack' + N[i]], turn = euler(0, 0.12 * late[i].tug * (i ? -1 : 1), 0).multiply(flat(i)); matrixOf(me, j, B); A.compose(a.set(h[i].x, 0.005 - deep(i, turn), h[i].z), turn, w.set(1, 1, 1)); if (late[i].fly > 0) flight(A, B, late[i].fly, 2.6, 0, C); else C.copy(A); C.decompose(a, q, w); place(me, j, a.clone(), q.clone()); }
+    lamps(); dim(); changing(me.kids, s, h, hang(me, rackAt, barrelAt, out, drop.map((x) => [x, 0]), s < ON ? matrixOf(me, J.head, new T.Matrix4()) : null));
+    const [mood, x, y, o] = s < 0.32 ? ['shock', 0.6, -0.5, { brow: 1, k: 0.8 }] : c.peek > 0.5 && s < 1.6 ? ['wink', 0.5, -0.5, { brow: 0.8 }] : s < 1.62 ? ['stun'] : s < 2.02 ? ['shock', 0, 0, { brow: 1 }] : s < 2.5 ? ['shock', way(s, [[2.02, 0], [2.12, 0.9], [2.24, 0.9], [2.36, -0.9]]), 0.2, { brow: 0.6, k: 0.7 }] : s < 3.02 ? ['blink', 0, -0.4, { brow: 0.9 }] : ['haha', 0.5 * sin(s * 7), -0.4, { brow: 1, k: 0.6 }]; look(mood, x, y, o);
   }
 
   // ---- spent. His own recover, slowed down at its lowest point (p .16 to .235 of the old one), and from there lower still.
@@ -106,8 +118,8 @@ export function makeActing(me) {
       tick(dt, camera) { old.tick(dt, camera); if (sank < 9 && sank >= DOWN_AT && bump) { bump = false; emit('puff', { x: 0, y: 0.05, z: 0, n: 14, r: 0.5, speed: 3 }); } if (sank < DOWN_AT) bump = true; } };
   }
   let bump = false, last = 0, what = ''; const emit = (n, o) => me.fx?.emit(n, { on: me.root, ...o }), land = (side, r) => { emit('slam', { x: LIE[side].x, y: 0.03, z: LIE[side].z, r }); emit('puff', { x: LIE[side].x, y: 0.05, z: LIE[side].z, n: 12, r: 0.4, speed: 3.4 }); };
-  const EVENTS = { disarmed: [[0.01, () => { emit('sparks', { x: 2.0, y: 7.7, z: 0.4, n: 24, speed: 5 }); emit('clink', { x: 2.2, y: 7.7, z: 1.6, r: 1.1, dir: [0, 0, 1] }); }], [0.62, () => emit('puff', { x: 2.7, y: 0.05, z: 2.6, n: 5, r: 0.3 })], [FALL, () => land(1, 1.6)], [1.14, () => emit('puff', { x: -2.8, y: 0.05, z: 2.6, n: 5, r: 0.3 })], ...[[2.17, 0], [2.67, 2]].map(([c, i]) => [c, () => me.fx?.emit('sparks', { on: J['barrel' + i], x: 0, y: 0, z: 0.8, n: 6, speed: 2 })]), [SHOT, () => { me.fx?.emit('puff', { on: J.barrel0, x: 0, y: 0, z: MOUTH + 0.3, dir: [0, 0.2, 1], kind: 'steam', n: 10, r: 0.4, speed: 3 }); me.fx?.emit('sparks', { on: J.barrel0, x: 0, y: 0, z: MOUTH, dir: [0, 0.1, 1], n: 16, speed: 6 }); }], [DOWN, () => land(0, 1.6)]], surrender: [[0.42, () => emit('puff', { x: 0, y: 0.05, z: 0.6, n: 12, r: 0.45, speed: 2.6 })]] }, LAST = { disarmed: T_OFF, surrender: 4, helps: 4 };
-  const acts = { disarmed, surrender, helps, leave: quiet, tick(dt, on, S) { const now = (S.p ?? 0) * LAST[on]; if (on !== what || now < last) last = -1; what = on; for (const [at, f] of EVENTS[on] ?? []) if (now >= at && last < at) f(); last = now; } };
+  const EVENTS = { disarmed: [[0.01, () => { emit('sparks', { x: 2.0, y: 7.7, z: 0.4, n: 24, speed: 5 }); emit('clink', { x: 2.2, y: 7.7, z: 1.6, r: 1.1, dir: [0, 0, 1] }); }], [0.62, () => emit('puff', { x: 2.7, y: 0.05, z: 2.6, n: 5, r: 0.3 })], [FALL, () => land(1, 1.6)], [1.14, () => emit('puff', { x: -2.8, y: 0.05, z: 2.6, n: 5, r: 0.3 })], ...[[2.17, 0], [2.67, 2]].map(([c, i]) => [c, () => me.fx?.emit('sparks', { on: J['barrel' + i], x: 0, y: 0, z: 0.8, n: 6, speed: 2 })]), [SHOT, () => { me.fx?.emit('puff', { on: J.barrel0, x: 0, y: 0, z: MOUTH + 0.3, dir: [0, 0.2, 1], kind: 'steam', n: 10, r: 0.4, speed: 3 }); me.fx?.emit('sparks', { on: J.barrel0, x: 0, y: 0, z: MOUTH, dir: [0, 0.1, 1], n: 16, speed: 6 }); }], [DOWN, () => land(0, 1.6)]], surrender: [[0.42, () => emit('puff', { x: 0, y: 0.05, z: 0.6, n: 12, r: 0.45, speed: 2.6 })]], change: [[0.42, () => emit('puff', { x: 0, y: 0.05, z: 0.4, n: 6, r: 0.35 })], [ON, () => emit('clink', { x: 2.6, y: 6.2, z: 1.4, r: 0.8, dir: [0, 0, 1] })], [ON + LATE[0], () => emit('clink', { x: -2.6, y: 6.2, z: 1.4, r: 0.8, dir: [0, 0, 1] })]] }, LAST = { disarmed: T_OFF, surrender: 4, change: CHANGE, helps: 4 };
+  const acts = { disarmed, surrender, change, helps, leave: quiet, tick(dt, on, S) { const now = (S.p ?? 0) * LAST[on]; if (on !== what || now < last) last = -1; what = on; for (const [at, f] of EVENTS[on] ?? []) if (now >= at && last < at) f(); last = now; } };
   const all = extend(me, tired, acts, { loose: ['rackL', 'rackR'], after: () => me.lamps.place(J) });
   return { ...all, pose(s = {}) { all.pose(s.p > 1 ? { ...s, p: 1 } : s); dark(); }, tick(dt, camera) { all.tick(dt, camera); dark(); } };
 }

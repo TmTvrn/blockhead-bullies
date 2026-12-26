@@ -5,7 +5,7 @@ import { change, hauled } from '../../kit/change.js';
 const { sin, max, min, PI } = Math, soft = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 export { change };
 // How crooked the fuse sits in its socket from now on, and the star on the fuse.
-export const CROOKED = [0.16, 0, -0.56], ASKEW = 0.5, LATE = 0.12, SIZE = 1.5;
+export const CROOKED = [0.1, 0, 0.72], ASKEW = 0.5, LATE = 0.12, SIZE = 1.5;
 export function helpers(m) {
   const g = new T.RingGeometry(0.01, 1, 40, 5).rotateX(-PI / 2), P = g.attributes.position, c = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) c.fill(max(0, 1 - Math.hypot(P.getX(i), P.getZ(i))) ** 1.5, i * 3, i * 3 + 3); g.setAttribute('color', new T.BufferAttribute(c, 3));
   const pool = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, color: 0, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); pool.visible = false;

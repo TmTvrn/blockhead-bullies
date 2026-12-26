@@ -7,7 +7,7 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | bully | tall | room | speed | triangles / draws | main attack | tell | first hit | reaches | mounts | opening | needs (told) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [beetle](#beetle) | 3.7 | 3.7 / 4.8 | 1.20 | 24810 / 5 | Sumo! | 5.8 | 6.3 s, 1.7 m | 3.5 | 2 | 7.2-11.4 (4.2 s), 100 % | - |
-| [bomb](#bomb) | 3.2 | 5.6 / 4.8 | 2.60 | 23734 / 44 | Short fuse! | 3.0 | 3.4 s, 0.0 m | 2.0 | 1 | 0.0-3.4 (3.4 s), 100 % | - |
+| [bomb](#bomb) | 3.2 | 5.6 / 4.8 | 2.60 | 24514 / 44 | Short fuse! | 3.0 | 3.4 s, 0.0 m | 2.0 | 1 | 0.0-3.4 (3.4 s), 100 % | - |
 | [boxer](#boxer) | 3.3 | 3.2 / 4.2 | 1.25 | 24934 / 12 | One-two! | 2.0 | 2.6 s, 0.4 m | 3.2 | 1 | 3.4-6.8 (3.4 s), 96 % | - |
 | [bridge](#bridge) | 3.5 | 3.0 / 3.9 | 1.16 | 14150 / 5 | No entry! | 1.3 | 2.1 s, 2.8 m | 2.8 | 2 | 4.9-7.7 (2.8 s), 100 % | - |
 | [bubbler](#bubbler) | 3.5 | 3.8 / 5.5 | 1.75 | 24344 / 13 | Big one! | 6.8 | 7.4 s, 2.4 m | 4.1 | 2 | 7.7-16.6 (8.9 s), 100 % | - |
@@ -19,11 +19,11 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | [croc](#croc) | 1.8 | 3.6 / 4.5 | 1.20 | 11672 / 5 | Just a bridge | 3.3 | 3.7 s, 2.3 m | 3.5 | 2 | 4.0-8.6 (4.6 s), 99 % | - |
 | [die](#die) | 2.2 | 3.3 / 3.7 | 0.75 | 19688 / 19 | Come on, six! | 3.2 | 3.9 s, 1.9 m | 3.1 | 3 | 6.9-10.5 (3.6 s), 100 % | - |
 | [digger](#digger) | 3.0 | 2.9 / 4.2 | 0.65 | 9364 / 12 | Quake | 3.5 | 4.0 s, 1.4 m | 3.7 | 1 | 4.8-8.0 (3.2 s), 88 % | soft floor |
-| [domino](#domino) | 2.6 | 3.4 / 3.1 | 0.65 | 12685 / 8 | Domino | 3.6 | 4.1 s, 2.0 m | 4.6 | 1 | 4.2-8.4 (4.2 s), 100 % | - |
+| [domino](#domino) | 2.6 | 3.4 / 3.1 | 0.65 | 12520 / 5 | Domino | 3.6 | 4.1 s, 2.0 m | 4.6 | 1 | 4.2-8.4 (4.2 s), 100 % | - |
 | [dredger](#dredger) | 3.0 | 3.3 / 3.5 | 0.85 | 22200 / 9 | Round it goes! | 3.5 | 4.1 s, 0.0 m | 3.6 | 2 | 6.3-9.6 (3.3 s), 100 % | slime |
 | [drum](#drum) | 2.5 | 3.3 / 7.4 | 1.35 | 23540 / 11 | Solo! | 2.2 | 2.7 s, 1.0 m | 3.1 | 2 | 9.4-11.7 (2.3 s), 100 % | - |
 | [foldfrost](#foldfrost) | 2.6 | 3.1 / 4.6 | 0.95 | 11204 / 8 | Dart | 3.8 | 4.4 s, 1.7 m | 3.4 | 1 | 4.7-9.3 (4.6 s), 100 % | - |
-| [geyser](#geyser) | 3.3 | 3.0 / 5.2 | 0.82 | 25062 / 11 | Boil over | 3.4 | 4.0 s, 1.7 m | 1.8 | 3 | 5.0-9.0 (4.0 s), 100 % | - |
+| [geyser](#geyser) | 3.3 | 3.0 / 5.2 | 0.82 | 24742 / 11 | Boil over | 3.4 | 4.0 s, 1.7 m | 1.8 | 3 | 5.0-9.0 (4.0 s), 100 % | - |
 | [gravitydrop](#gravitydrop) | 3.2 | 3.4 / 5.9 | 1.20 | 23874 / 11 | Heavy or not? | 2.6 | 3.2 s, 1.9 m | 3.8 | 2 | 3.5-10.0 (6.5 s), 100 % | - |
 | [guzzler](#guzzler) | 3.1 | 3.2 / 4.0 | 0.98 | 22940 / 12 | Gulp! | 3.5 | 4.1 s, 0.8 m | 2.7 | 2 | 5.0-8.2 (3.2 s), 100 % | - |
 | [hopper](#hopper) | 2.4 | 4.8 / 21.4 | 1.90 | 20214 / 7 | Boing! | 2.7 | 3.2 s, 0.0 m | 3.6 | 2 | 8.1-12.1 (4.0 s), 88 % | - |
@@ -88,7 +88,7 @@ Clips: Sumo! 11.4 (notice 0.45, wind 5.32, strike 1.40, recover 4.20) · Horn cl
 - **Weapon:** He lights himself, runs at you, and his boots run on without him. Then he goes off.
 - **Taking it:** Hit the foot of his fuse. The star flies; he looks for it, swells up without it, and only the fuse falls off.
 - **Helps:** A lantern. He glows a little, stands very still and lets the small ones sleep at his boots.
-- **Body:** 3.16 m tall, walks 2.60 m/s, 23734 triangles, 44 draws.
+- **Body:** 3.16 m tall, walks 2.60 m/s, 24514 triangles, 44 draws.
 - **Give him:** 5.6 m free all round, 4.8 m of height (highest in "Short fuse!"), flat ground 5.5 m round his middle; lost tools roll up to 2.5 m.
 
 | attack | tell | hits | reaches | ends |
@@ -101,7 +101,7 @@ Clips: Sumo! 11.4 (notice 0.45, wind 5.32, strike 1.40, recover 4.20) · Horn cl
 | fuse0 | 2 | 3.3 m | 108° his left ± 135° | 0.0-3.4 s of "Short fuse!", before it | 100 % | fuse0, 5.03 s into Disarmed | Surrender |
 | face | 6 | 1.6 m | front | 0.0-3.4 s | 100 % | | bursts |
 
-Clips: Short fuse! 3.4 (notice 0.42, wind 3.00) · Leap 2.9 (wind 2.00, strike leap 0.85) · Walk 2.4 (idle 2.40) · Fidget 8.0 (idle 8.00) · March 2.0 (act march 1.00, act march 1.00) · Tease 4.0 (act tease 2.00, act tease 2.00) · Held 2.0 (held 2.00) · Thrown 0.8 (thrown 0.80) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.55) · Panic 1.1 (panic 1.15) · Fume 0.9 (fume 0.95) · Punched 0.3 (ouch 0.34) · Dizzy 1.7 (stun 1.70) · Disarmed 7.2 (act disarmed 7.20) · Surrender 4.0 (act surrender 4.00) · Helps 4.0 (act helps 4.00) · Knocked out 0.9 (die 0.90)
+Clips: Short fuse! 3.4 (notice 0.42, wind 3.00) · Leap 2.9 (wind 2.00, strike leap 0.85) · Walk 2.4 (idle 2.40) · Fidget 8.0 (idle 8.00) · March 2.0 (act march 1.00, act march 1.00) · Tease 4.0 (act tease 2.00, act tease 2.00) · Held 2.0 (held 2.00) · Thrown 0.8 (thrown 0.80) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.55) · Panic 1.1 (panic 1.15) · Fume 0.9 (fume 0.95) · Punched 0.3 (ouch 0.34) · Dizzy 1.7 (stun 1.70) · Disarmed 7.2 (act disarmed 7.20) · Surrender 4.0 (act surrender 4.00) · Change 7.6 (act change 3.60, act helps 4.00) · Helps 4.0 (act helps 4.00) · Knocked out 0.9 (die 0.90)
 
 ## boxer
 **Champ**. A washed-up champion on a spring who still boxes for a crowd that went home.
@@ -350,7 +350,7 @@ Clips: Quake 8.0 (notice 0.55, wind 1.55, strike 2.65, recover 3.20) · Tack tac
 - **Weapon:** Sets his plates in a ring round the floor and tips the first one: the last one tips him
 - **Taking it:** While he bends over the row, knock the brass latch on his belly door: all his plates fall out
 - **Helps:** He sets the whole row up again and lets the smallest little one give the push
-- **Body:** 2.64 m tall, walks 0.65 m/s, 12685 triangles, 8 draws.
+- **Body:** 2.64 m tall, walks 0.65 m/s, 12520 triangles, 5 draws.
 - **Give him:** 3.4 m free all round, 3.1 m of height (highest in "Panic"), flat ground 3.4 m round his middle; lost tools roll up to 2.6 m.
 
 | attack | tell | hits | reaches | ends |
@@ -363,7 +363,7 @@ Clips: Quake 8.0 (notice 0.55, wind 1.55, strike 2.65, recover 3.20) · Tack tac
 | door | 2 | 1.0 m | 146° his right ± 158° | 4.2-8.4 s of "Domino" | 100 % | door | Surrender |
 | face | 6 | 2.0 m | front | 4.2-8.4 s | 100 % | | bursts |
 
-Clips: Domino 8.4 (notice 0.55, wind 2.06, strike 1.60, recover 4.20) · Deal 3.4 (wind deal 0.80, strike deal 0.60, recover deal 2.00) · Walk 3.5 (idle 3.52) · Fidget 8.0 (idle 8.00) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.6 (panic 1.60) · Punched 0.4 (ouch 0.40) · Dizzy 2.6 (stun 2.60) · Disarmed 6.0 (act disarmed 6.00) · Surrender 4.0 (act surrender 4.00) · Helps 4.0 (act helps 4.00) · Knocked out 1.9 (die 1.90)
+Clips: Domino 8.4 (notice 0.55, wind 2.06, strike 1.60, recover 4.20) · Deal 3.4 (wind deal 0.80, strike deal 0.60, recover deal 2.00) · Walk 3.5 (idle 3.52) · Fidget 8.0 (idle 8.00) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.6 (panic 1.60) · Punched 0.4 (ouch 0.40) · Dizzy 2.6 (stun 2.60) · Disarmed 6.0 (act disarmed 6.00) · Surrender 4.0 (act surrender 4.00) · Change 7.6 (act change 3.60, act helps 4.00) · Helps 4.0 (act helps 4.00) · Knocked out 1.9 (die 1.90)
 
 ## dredger
 **Dredger**. A tall, nervous waiter who carries everything with the greatest care and spills it all.
@@ -436,7 +436,7 @@ Clips: Dart 9.3 (notice 0.55, wind 3.00, strike 1.10, recover 4.60) · Wing clap
 - **Weapon:** Pumps himself up, holds his breath, then blasts steam along the floor and shoots into the air
 - **Taking it:** Knock the brass relief valve off his side so he leaks and sinks; then the hub bolts, and his flywheel rolls away
 - **Helps:** His rocking beam is a see-saw for the little ones, with a soft toot at the top
-- **Body:** 3.32 m tall, walks 0.82 m/s, 25062 triangles, 11 draws.
+- **Body:** 3.32 m tall, walks 0.82 m/s, 24742 triangles, 11 draws.
 - **Give him:** 3.0 m free all round, 5.2 m of height (highest in "Boil over"), flat ground 2.7 m round his middle; lost tools roll up to 3.3 m.
 
 | attack | tell | hits | reaches | ends |
@@ -1193,7 +1193,7 @@ Clips: Drill! 11.0 (notice 0.70, wind 2.60, strike 1.90, recover 5.80) · Rim dr
 
 - **Weapon:** He stamps his four boots down one after the other, and every stamp loads a rocket.
 - **Taking it:** Hit the axles of his racks. With one rack he is lopsided; the first shot from it turns him round and throws the other one off.
-- **Helps:** He stands very still for once. Where the racks hung there are two swings.
+- **Helps:** He stands very still for once. Out of his racks hang two swings.
 - **Body:** 4.51 m tall, walks 2.10 m/s, 39819 triangles, 44 draws.
 - **Give him:** 3.4 m free all round, 5.5 m of height (highest in "Bounce"), flat ground 3.2 m round his middle; lost tools roll up to 3.4 m.
 
@@ -1207,4 +1207,4 @@ Clips: Drill! 11.0 (notice 0.70, wind 2.60, strike 1.90, recover 5.80) · Rim dr
 | rackR | 2 | 2.0 m | 90° his right ± 124° | 7.4-12.0 s of "Stomp and rockets!" | 100 % | rackR, 3.57 s into Disarmed | Surrender |
 | face | 6 | 2.0 m | front | 7.4-12.0 s | 100 % | | bursts |
 
-Clips: Stomp and rockets! 12.0 (notice 0.60, wind 2.82, strike 3.97, recover 4.65) · Buckle 10.0 (buckle 2.50, buckle 2.50, buckle 2.50, buckle 2.50) · Walk 3.0 (idle 3.00) · Fidget 8.4 (idle 8.40) · March 2.0 (act march 1.00, act march 1.00) · Poke 2.0 (act poke 1.00, act poke 1.00) · Bounce 2.0 (act bounce 1.00, act bounce 1.00) · Knocked out 1.0 (die 1.00) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.55) · Panic 1.1 (panic 1.15) · Fume 0.9 (fume 0.95) · Punched 0.3 (ouch 0.34) · Dizzy 1.7 (stun 1.70) · Disarmed 7.8 (act disarmed 7.80) · Surrender 4.0 (act surrender 4.00) · Helps 4.0 (act helps 4.00)
+Clips: Stomp and rockets! 12.0 (notice 0.60, wind 2.82, strike 3.97, recover 4.65) · Buckle 10.0 (buckle 2.50, buckle 2.50, buckle 2.50, buckle 2.50) · Walk 3.0 (idle 3.00) · Fidget 8.4 (idle 8.40) · March 2.0 (act march 1.00, act march 1.00) · Poke 2.0 (act poke 1.00, act poke 1.00) · Bounce 2.0 (act bounce 1.00, act bounce 1.00) · Knocked out 1.0 (die 1.00) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.55) · Panic 1.1 (panic 1.15) · Fume 0.9 (fume 0.95) · Punched 0.3 (ouch 0.34) · Dizzy 1.7 (stun 1.70) · Disarmed 7.8 (act disarmed 7.80) · Surrender 4.0 (act surrender 4.00) · Change 7.6 (act change 3.60, act helps 4.00) · Helps 4.0 (act helps 4.00)

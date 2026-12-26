@@ -2,7 +2,7 @@
 //   uMount[i] = middle in the world, radius in metres (0 = nothing here)       uGleam[i] = open 0..1, where the glint is (-1..1 across, beyond = none), flash 0..1, w of the first: is it in use at all
 import * as T from 'three';
 export const SLOTS = 4;
-export const gleam = () => ({ uMount: { value: Array.from({ length: SLOTS }, () => new T.Vector4()) }, uGleam: { value: Array.from({ length: SLOTS }, () => new T.Vector4(0, 9, 0, 0)) } });
+export const gleam = () => ({ uMount: { value: Array.from({ length: SLOTS }, () => new T.Vector4(0, 0, 0, 0)) }, uGleam: { value: Array.from({ length: SLOTS }, () => new T.Vector4(0, 9, 0, 0)) } });
 export const GLEAM = {
   head: `uniform vec4 uMount[${SLOTS}],uGleam[${SLOTS}];float gLit=0.,gGlint=0.;`,
   // After the paint and the blows, before the light.

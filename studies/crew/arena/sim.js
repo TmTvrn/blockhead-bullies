@@ -96,7 +96,7 @@ export function makeArena({ calm = false } = {}) {
     offset() { if (!this.core) return { x: 0, z: 0 }; const e = this.core.matrixWorld.elements, x = e[12] - this.rx, z = e[14] - this.rz, c = cos(this.yaw), n = sin(this.yaw); return { x: c * x - n * z, z: n * x + c * z }; }
     pose(dt) {
       const { me, state, act } = this.body; state.yaw = this.yaw - moves.camera.yaw; state.time += dt; state.flash = max(0, state.flash - dt * 7); me.root.position.set(this.rx, this.y, this.rz); me.root.rotation.set(0, this.yaw, 0);
-      act.pose(state); const skin = me.paint?.shared.uFlash; if (skin) skin.value = min(0.05, skin.value * 0.35); if (me.face) me.face.flash = min(0.3, me.face.flash ?? 0); if (dt) act.tick?.(dt, A.lens); me.root.updateMatrixWorld(true);
+      act.pose(state); if (dt) act.tick?.(dt, A.lens); const skin = me.paint?.shared.uFlash; if (skin) skin.value = min(0.035, skin.value * 0.2); if (me.face) me.face.flash = min(0.3, me.face.flash ?? 0); me.root.updateMatrixWorld(true);
       // The clip was cut and the next one begins in the middle: he stays where he was.
       if (this.stay && this.home) { const o = this.offset(), c = cos(this.yaw), n = sin(this.yaw), dx = c * o.x + n * o.z + this.rx - this.stay.x, dz = c * o.z - n * o.x + this.rz - this.stay.z; this.stay = null; if (hypot(dx, dz) > 0.3) { this.rx -= dx; this.rz -= dz; me.root.position.set(this.rx, this.y, this.rz); me.root.updateMatrixWorld(true); this.body.skin.forget(); } }
       if (this.home) { const o = this.offset(), ox = o.x - this.home.x, oz = o.z - this.home.z, c = cos(this.yaw), n = sin(this.yaw); this.x = this.bx = this.rx + c * ox + n * oz; this.z = this.bz = this.rz + c * oz - n * ox; }

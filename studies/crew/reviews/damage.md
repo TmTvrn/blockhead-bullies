@@ -2,32 +2,57 @@
 
 **How it was looked at.** `node ../damage.cjs` gives the real blows of `kit/fight.js`, the dents of `bench/fight-mode.js` and the pieces of `kit/burst.js`: fresh, after three blows (two on the body, one on the face), one tool lost, all tools lost and given up, one blow before he bursts, and that face from the front with everything before it taken away. Paint sheet 1024. The blows on the face are spread over the plate; tools go off with one strong blow, so there is one dent fewer on them than after two fists. Not judged: the moment of the blow, the pieces in flight, other angles.
 
-So far: `damage-1.jpg`, `damage-2.jpg` (as it is now) and `damage-proposal.jpg` (now above, proposal below, close and as far as the play camera). First half of the round: judgement only, nothing repaired yet.
+Boards: `damage-proposal.jpg` (before above, now below, close and as far as the play camera), `broken-1.jpg` and `broken-2.jpg` (where the tools were), `face-burst.jpg` (four faces that now stay on their plate). `damage-1.jpg` and `damage-2.jpg` show the first twelve as they were BEFORE the repair.
 
-## The same for all
-- **Dents: weak.** A blow makes a gray cloud with black pepper. It reads as soot or mold, not as metal: no border of the paint, no pale primer, no bowl, no light rim. The old scars beside it (walker's torn corner, the chips on the edges) are far better, so the fresh damage looks like the cheaper one.
-- **On the body** a blow can hardly be found again from close by, and not at all from the play camera. On blue least of all.
-- **The face has no order.** Every blow is the same cloud, a little larger. Five clouds are five clouds: nothing says that the next one breaks him.
-- **Good:** eyes and mouth stay readable to the end on everybody. Nobody is gruesome, everybody is still himself. The faces they make when they give up do half the work.
+## The same for all: repaired once
+- **Before:** a blow was a gray cloud with black pepper, on the body hardly to be found, on the face always the same cloud.
+- **Now** (`../bullies-v2/skin/damage.js`): a bowl with a light rim and a shadow, bare metal where the fist sat and in a broken ring around it. From the third blow on the face a tear: wide at the blow, thin at its end, one bright edge with a raised lip, three branches. Eyes and mouth stay whole; a tear runs up to them.
+- **The order of the face:** 1 and 2 bowls, 3 the first short tear, 4 a longer one, 5 it runs across him.
+- **From the play camera** the first blow is one light ring on the plate; on red and blue it shows, on small feet and hands it does not.
+- **Switch:** `TEARS` in `../kit/fight.js` (showroom, fights, arena, damage.cjs). Without `tears` dress() gives the old look: maps and pictures the same to the last bit (dress.cjs, cobra and slinger). Strengths per blow: `fight.scar()`.
+- **Cost:** no new draw. Boxer's face filling a picture of 640, software graphics, busy machine, two rounds: damage adds 10 to 13 % to that picture, the old gray one 12 to 18 %. Not measured on a real graphics chip.
+- **Not done: the plate that tilts at the last stage.** Only about ten have the plate on a joint of its own; on all the others the head or the whole body would tilt.
 
-## One line for each: where the tool was
+## Where the tool was
+The broken places are in `../kit/broken.js`: a joint "stump <tool>" in his model.js that shows exactly while `userData.off` of the tool is true.
+
 | Bully | Verdict |
 | --- | --- |
 | saw | Good. The bare axles are the joke |
-| bomb | **Weak.** A clean black lid, as if there never was a fuse. Wish: a torn stump with two wires |
-| walker | **Weak.** A flat black ring painted on his cheek. Wish: a bent bracket and one loose screw |
-| boxer | Good. The bare spindle on his head reads at once |
-| cobra | **Weak.** The gums are clean, no trace of a fang. Wish: a brass socket, broken off crooked |
-| slinger | Key: good, the brass hole stays. Tray: **weak**, it was simply never there. Wish: two bent hooks |
-| punchy | Good, the best of all: two bent brackets stick out of his shoulder. The measure for the others |
-| siphon | **Weak.** A smooth dark ball, as if finished. Wish: a broken collar and a drop now and then |
-| squeezer | Lock: good, a round hole. Plate: good, the bare grating |
-| dredger | Hook alone: good. Both gone: **weak**, the rope has vanished too. Wish: a frayed end over the pulley |
-| guzzler | **Weak.** Without the ring his belly is clean. Wish: a pale band where it sat, two screw holes |
-| geyser | Fair. The hub is bare, but it is low and behind him. Wish: a bent spoke in it |
+| bomb | Repaired: a torn fuse and two wires, like feelers |
+| walker | Repaired: two bent brackets, a cable, a loose screw, on each side |
+| boxer | Good. The bare spindle on his head |
+| cobra | Repaired: a torn cup with a jagged root, one longer than the other |
+| slinger | Key good. Tray repaired: two pin stubs, two bent hooks. Only seen from behind and the side |
+| punchy | Good: two bent brackets. The measure for the others |
+| siphon | Repaired: a torn collar and the spring in it. No drop: a spring is funnier than a leak |
+| squeezer | Good: a round hole, a bare grating |
+| dredger | Repaired: the rope hangs frayed over the wheel. Its yellow is a little stronger than that of the rope |
+| guzzler | Repaired: a rag of the lip, two bent clips, loose latches. No pale band |
+| geyser | Repaired: a torn flange, a bent axle behind him. Now 24,742 triangles, near the limit |
+| magma | Good. Bare hinges, glands open |
+| piledriver | Repaired: three links over the wheel, the last pulled open. The ram: fair, an empty chin |
+| mantis | Repaired: torn cuffs, a cable with bare strands |
+| shellroll | Good. Two lugs without a pin, his shell lies behind him |
+| digger | Repaired: the bent root of the lever. Small, seen only from his right |
+| ribcage | Repaired: pin stubs below and above, one bent rib each side |
+| croc | Good. The jaw lies before him, the pins beside it |
+| carousel | Repaired: a torn collar and his spring. Looks like a crown, he earned it |
+| striker | Good. The mallet lies there, the fork is empty |
+| die | Good. The open sides say all |
+| charger | Good. He stands on a bare tube, the platform lies beside him |
+| snapper | Fair. Rubber studs, but no trace of the jaws |
+| domino | Repaired: two bent hinge leaves, small, half behind his hands. The open cupboard does the work |
+| foldfrost | Repaired: the spring is out, the catch hangs open |
+| swingball | Good. The hook is left without its ball |
+| bridge | Good. Empty yokes, the planks lie beside him |
+| skate | Repaired: torn collars, a soft spring |
+| potter | Good. The bare rubber rim |
+| pincers | Good, very. A small blue hand was in the big glove all the time |
+| jugglers | Repaired: the cord lies snapped over the edge |
+| tuba | Good. An empty fork |
+| orbiter | Good. The belt lies around him, the cogs are bare |
+| scissor | Good. The studs are bare, the bars lie there |
+| tunnel | Good. Empty rods in the wheel (only judged) |
 
-## Proposal for all, once, in the shared place
-- **Dent:** a bowl with a flat floor, a light rim where the paint is stretched, a soft shadow in it. **Chip:** crooked flakes with a sharp border, pale primer, bare iron inside, in the same colors as the old scars.
-- **The face in an order you can read:** 1 to 2 blows: dent and scratches, the first paint gone. 3: more bare metal, a short crack. 4: a star of cracks. 5: long cracks from eye to edge, about to go.
-- **Eyes and mouth** stay whole: the holes lie over the damage, a crack only runs up to them.
-- **Cost:** no new texture and no new draw; the fourth channel (soot, used by no blow) carries the cracks. Records of old savegames stay valid, a dent has the same twelve numbers.
+Nobody is gruesome, everybody is still himself. Not looked at: lane B, giants and royals in this respect.
