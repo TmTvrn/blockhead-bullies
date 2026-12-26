@@ -48,12 +48,12 @@ export default function (k) {
   k.round([4, 35.85, -43.2], 3.3, { depth: 1.6, skin: 'toy', feet: [[0, 0, 1.1]] }); k.zone([4, 35.85, -44], 2.4, { look: k.N - 0.2, pitch: 0.26, dist: 13, lift: 1.4 }); k.decor('pod', [4, 35.85, -43.2]); k.ring([4, 35.85, -43.2], 1.9, 8);
   const gum = k.thing({ view: 'gum', at: { x: 2.4, y: 35.85, z: -41.9 }, left: 5, shake: 0, tick(_, dt) { this.shake = max(0, this.shake - dt * 2); } }); k.round([2.4, 37.6, -41.9], 0.62, { skin: 'hidden', depth: 1.75, slick: true });
   gum.target = k.target({ x: 2.4, y: 35.85, z: -41.9, r: 0.6, h: 1.9, kind: 'gum', hit() { gum.shake = 1; if (gum.left > 0) { const i = gum.left--, a = 0.2 + i * 0.5; k.gem(2.4 + 1.7 * Math.sin(a), 35.85, -41.9 - 1.7 * Math.cos(a)); L.emit('gum', { x: 2.4, y: 36.6, z: -41.9, n: i }); } } });
-  k.cable([[3.6, 40.3, -44.8], [2.2, 39.6, -53], [2.4, 38.7, -62], [3.4, 37.9, -70.6]], { speed: 13 });
+  k.cable([[3.6, 40.3, -44.8], [2.4, 39.7, -51], [2.4, 39, -57], [3.2, 38.4, -62.6]], { speed: 13 });
   // ---- 5. the hook
   k.deck([20, 35.4, -69.6], 6.4, 7.4, { depth: 1.8, skin: 'toy', feet: [[0, 0, 1.3]] }); k.zone([19, 35.4, -69.6], 5, { look: k.W - 0.55, pitch: 0.22, dist: 14, lift: 2 });
   k.hook(11.9, 40.7, -70.8, { view: 'crane', mast: [21.6, 35.4, -72.2] }); k.round([21.6, 41.6, -72.2], 0.6, { skin: 'hidden', depth: 6.2, slick: true }); k.trail([15.4, 36.2, -70.3], [8.6, 36.2, -71.2], 5, -1);
   // ---- 6. the scale. Left: a sponge under a tap. Punch it, and all of it lands in the right one: that pan sinks, his own rises
-  k.deck([0, 35, -72.5], 14, 10, { depth: 2, skin: 'toy', feet: [[-4, 0, 1.4], [4, 0, 1.4]] }); k.check('The scale', [2.4, 35, -70], k.N, 5);
+  k.deck([0, 35, -72.5], 14, 10, { depth: 2, skin: 'toy', feet: [[-4, 0, 1.4], [4, 0, 1.4]] }); k.check('The scale', [4.4, 35, -70.2], k.N, 6);
   k.round([0, 37, -74], 0.95, { skin: 'hidden', depth: 2, slick: true });
   k.zone([0, 35, -73], 7, { look: k.N, pitch: 0.24, dist: 16, lift: 3 }); k.zone([-3.4, 43, -75], 3, { look: k.N - 0.1, pitch: 0.3, dist: 15, lift: 1.4 });
   const [LO, HI] = [35.3, 43], left = k.deck([-3.4, LO, -74], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 }), right = k.deck([3.4, HI, -74], 4, 4, { skin: 'dish', move: true, depth: 0.5, cut: 1.1 });

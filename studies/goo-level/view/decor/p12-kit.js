@@ -28,7 +28,7 @@ export function column(K, x, z, r, y0, y1) {
 }
 export function deck(K, s) {
   const out = shape(s), FLAT = K.at(0, 0, 0, -PI / 2, 0, 0), v = new K.Board(), f = new K.Board(), g = new K.Board(), d = new K.Board(), l = new K.Board(), st = new K.Board(), parts = [], small = (s.r ?? min(s.w, s.d) / 2) < 2.3, IN = small ? 0.34 : 0.5, D = s.depth, seed = s.x * 3.1 + s.z;
-  v.plate(out(0.08), -0.32, 0.012, { bevel: 0.07, at: FLAT }, [out(-IN)]); g.plate(out(-IN + 0.03), -0.2, 0.004, { bevel: 0.015, at: FLAT }, [out(-IN - 0.06)]); d.plate(out(-IN), -0.3, -0.1, { bevel: 0.01, at: FLAT });
+  v.plate(out(0.08), -0.32, 0.012, { bevel: 0.07, band: 0.05, at: FLAT }, [out(-IN)]); g.plate(out(-IN + 0.03), -0.2, 0.004, { bevel: 0.015, band: 0.01, at: FLAT }, [out(-IN - 0.06)]); d.plate(out(-IN), -0.3, -0.1, { bevel: 0.01, at: FLAT });
   const inner = out(-IN - 0.085), gap = 0.022;
   if (s.r) {
     // A round deck: a disc in the middle and one or two rings of segments
@@ -76,4 +76,11 @@ export function rail(K, P, { high = 0.86, every = 1.5 } = {}) {
 export function lantern(K, h = 2.6, reach = 0.55) {
   const g = new K.Board(), l = new K.Board(), v = new K.Board(); v.turned([[0.26, 0], [0.26, 0.1, 1], [0.12, 0.22], [0.07, 0.4]], 18, {}); g.hose(smooth([[0, 0.2, 0], [0, h * 0.8, 0], [reach * 0.35, h, 0], [reach, h - 0.12, 0]], 0.2), 0.05, 10, {});
   v.turned([[0.05, h - 0.16], [0.3, h - 0.36, 1], [0.32, h - 0.42, 1], [0.24, h - 0.42]], 20, { at: K.at(reach, 0, 0) }); l.turned([[0, h - 0.74], [0.12, h - 0.72], [0.2, h - 0.6], [0.2, h - 0.48], [0.14, h - 0.4]], 16, { at: K.at(reach, 0, 0) }); return [g.take('brass'), v.take('violet'), l.take('amber')];
+}
+// What both parts ask for by name: rails (k.decor 'rail', { line }) and decks that hang from the roof ('hung', { w, d }).
+export function dressed(ctx, id) {
+  const K = ctx.shape; for (const d of ctx.L.decor) if (d.partId === id) {
+    if (d.name === 'rail') ctx.still(id, rail(K, d.line));
+    if (d.name === 'hung') { const g = new K.Board(), v = new K.Board(), H = 9; for (const x of [-1, 1]) for (const z of [-1, 1]) { const X = (x * d.w) / 2, Z = (z * d.d) / 2; g.hose([[X, 0, Z], [X * 0.12, H, Z * 0.12]], 0.05, 8, {}); v.turned([[0.18, 0], [0.18, 0.1, 1], [0.09, 0.24], [0, 0.26]], 14, { at: K.at(X, 0.01, Z) }); } v.turned([[0, H - 0.2], [0.5, H - 0.16, 1], [0.55, H], [0.3, H + 0.3, 1], [0.16, H + 0.5], [0.16, H + 34]], 20, {}); for (let h = H + 5; h < H + 34; h += 6) g.turned([[0.15, h], [0.24, h + 0.03, 1], [0.24, h + 0.2, 1], [0.15, h + 0.23]], 16, {}); ctx.still(id, [g.take('brass'), v.take('violet')], K.at(d.x, d.y, d.z)); }
+  }
 }
