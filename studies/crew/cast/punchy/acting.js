@@ -209,7 +209,7 @@ export function makeActing(me) {
     if (bare) {
       // One boot out and up, its sole to you, the other leg stretched under him.
       P.off = 1; Object.assign(P, LIES, { gx: LIES.gx + 4.0, oa: SHUT }); const k = up; P.x = mix(-0.05, 0.55, k) + 0.1 * swing; P.rz = mix(0.05, -0.27, k) - 0.1 * late - 0.2 * tip; P.y = 0.16 * k + 0.06 * abs(swing); P.rx = -0.1 * k; P.fx = 0;
-      put(0, { x: 1.35 * k - 0.1 * swing, y: 1.95 * k + 0.28 * abs(swing), z: 0.95 * k, p: -1.25 * k, r: (0.2 * k + 0.62 * swing) }); put(1, { p: 0.22 * tip, w: 0.14 });
+      put(0, { x: 1.35 * k - 0.32 * swing, y: 1.95 * k + 0.28 * abs(swing), z: 0.95 * k, p: -1.25 * k, r: (0.2 * k + 0.85 * swing) }); put(1, { p: 0.22 * tip, w: 0.14 });
     } else {
       track(s, [[0.2, { gx: 3.1, gy: LOW, gz: 0.8, gf: 0, ga: 0 }], [0.5, { gx: 2.75, gy: 5.75, gz: 0.35, gf: 1 }, 'out'], [1.58, { gx: 2.75, gy: 5.7 }], [1.92, { gx: 5.2, gy: LOW + 0.1, gz: 0.8, gf: 0.2 }, 'in'], [3.44, { gx: 4.6, gy: LOW, gz: 0.8, gf: 0 }, 'out'], [3.8, { gx: REST[0], gz: REST[2] }], [4, { gx: REST[0] }]]);
       P.gx += 2.05 * swing; P.gy -= 0.5 * swing * swing; P.gc = -0.25 * late; P.x = -0.05 - 0.34 * swing * up + 0.3 * tip; P.rz = 0.05 + 0.17 * late * up - 0.34 * tip; P.y = 0.12 * up; P.gy += 0.4 * beat(s, 3.5, 3.6, 3.64, 3.8); P.fx = 0;
@@ -217,7 +217,7 @@ export function makeActing(me) {
     }
     // Down he sits. Oh. Then the arches of his eyes come up again, and the boots go like two hands.
     P.y -= 0.35 * crouch; P.y = mix(P.y, -1.05, down) + 0.55 * hop - 0.3 * land - 0.06 * thump + 0.035 * sin(s * 2 * PI) * calm; P.x = mix(P.x, 0, down); P.rz = mix(P.rz, 0.05, down) + 0.1 * sin(b / 2) * feet * big - 0.11 * shy; P.rx = mix(P.rx, -0.16, down) + 0.12 * thump + 0.13 * beat(s, 2.2, 2.3, 2.36, 2.5); P.ry = 0.16 * shy;
-    for (const i of [0, 1]) { const w = feet * sin(b) * big; for (const [n, v] of [['x', 0.3 + 0.85 * feet + 0.16 * w * sides[i]], ['y', 0.7 * feet + 0.25 * max(0, thump)], ['z', 1.45 - 0.4 * feet], ['p', -0.98 - 0.32 * feet], ['r', 0.5 * w]]) P[n + i] = mix(P[n + i], v, legs); P['y' + i] += 0.5 * hop; } P.fz = 0;
+    for (const i of [0, 1]) { const w = feet * sin(b) * big; for (const [n, v] of [['x', 0.3 + 0.95 * feet + 0.3 * w * sides[i]], ['y', 0.7 * feet + 0.25 * max(0, thump)], ['z', 1.45 - 0.4 * feet], ['p', -0.98 - 0.32 * feet], ['r', 0.75 * w]]) P[n + i] = mix(P[n + i], v, legs); P['y' + i] += 0.5 * hop; } P.fz = 0;
     P.key = 1.6 * swing + 7 * ease((s - 0.2) / 0.3) - 7 * ease((s - 3.4) / 0.4) + 0.9 * w2(b) * feet; P.grip = 1.1 * hop + 0.8 * max(0, thump) + 0.35 * abs(late) * up + 0.3 * feet * abs(sin(b)); P.strain = bare ? 0 : up;
     F.mood = s < 0.2 ? 'chuckle' : s < 1.6 ? 'haha' : s < 2.36 ? 'shock' : s < 3.36 ? 'haha' : 'chuckle'; F.brow = 0.8; F.up = s > 2.0 && s < 2.36 ? -0.8 : 0.2 * up; F.look = bare ? -0.35 * up : 0.35 * up + 0.3 * swing * up;
   }

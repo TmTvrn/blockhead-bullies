@@ -34,19 +34,21 @@ export const BASE = {
   d: 0, dx: -2.6, dy: 0, dz: 1, da: 0, db: 0, dc: 0, vx: -0.35, vy: -1, vz: 0.1,                          // d: the forearm is off and lies there (da.. turned); v: where the stump points
   g: 0, lx: 0, ly: 0, lz: 0, la: 0, lb: 0, lc: 0, dg: 0, bench: 0, peg: 0, br: -1, spin: 0, sp: 0,        // g: the glove is off; bench; how deep the peg is; seconds since the burst
 };
-const NUM = Object.keys(BASE).filter((k) => typeof BASE[k] === 'number'), STEPPED = new Set(['d', 'g', 'bench', 'br']);
+const NUM = Object.keys(BASE).filter((k) => typeof BASE[k] === 'number'), KEYS = Object.keys(BASE), SOFT = NUM.filter((k) => !['d', 'g', 'bench', 'br'].includes(k)); // SOFT: all that may lie between two keys
 const EASE = { io: ease, in: (u) => u * u, in3: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 2, lin: (u) => u, back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2, hold: () => 0, boing: (u) => 1 - cos(u * PI * 3.5) * exp(-u * 4.5) * (1 - u) };
 // Keys: [second, what changes, how]. What a key does not say stays as it was.
 function track(...keys) { let was = { ...BASE }; return keys.map(([t, o, e = 'io', flag = '']) => { was = { ...was, ...o }; return { t, p: was, e: EASE[e], flag }; }); }
-const planted = (a, b, i) => a['y' + i] < 0.01 && b['y' + i] < 0.01;
-function play(l, t) {
-  let i = 0; while (i < l.length - 1 && t >= l[i + 1].t) i++; const A = l[i], B = l[Math.min(i + 1, l.length - 1)]; if (A === B) return { ...A.p };
-  const u = clamp01((t - A.t) / (B.t - A.t)), k = B.e(u), a = A.p, b = B.p, P = { ...a, mood: b.mood }; for (const n of NUM) P[n] = STEPPED.has(n) ? a[n] : mix(a[n], b[n], k); P.sad = b.sad;
+const X0 = { x: 'x0', y: 'y0', z: 'z0', p: 'p0', w: 'w0', r: 'r0' }, X1 = { x: 'x1', y: 'y1', z: 'z1', p: 'p1', w: 'w1', r: 'r1' }; // the numbers of a foot
+const stride = (a, b, F) => (a[F.y] < 0.01 && b[F.y] < 0.01 ? hypot(b[F.x] - a[F.x], b[F.z] - a[F.z]) + 0.4 * abs(b[F.w] - a[F.w]) : 0);
+const fill = (P, a) => { for (let i = 0; i < KEYS.length; i++) P[KEYS[i]] = a[KEYS[i]]; P.off = 0; P.s = undefined; return P; };
+function play(P, l, t) { // into P
+  let i = 0; while (i < l.length - 1 && t >= l[i + 1].t) i++; const A = l[i], B = l[Math.min(i + 1, l.length - 1)], a = A.p, b = B.p; fill(P, a); if (A === B) return P;
+  const u = clamp01((t - A.t) / (B.t - A.t)), k = B.e(u); P.mood = b.mood; for (let i = 0; i < SOFT.length; i++) { const n = SOFT[i], x = a[n], y = b[n]; if (x !== y) P[n] = x + (y - x) * k; } P.sad = b.sad;
   // Whoever has to be somewhere else picks up his foot, one after the other; the same for the fist.
-  const far = [0, 1].map((f) => (planted(a, b, f) ? hypot(b['x' + f] - a['x' + f], b['z' + f] - a['z' + f]) + 0.4 * abs(b['w' + f] - a['w' + f]) : 0)), both = far[0] > 0.02 && far[1] > 0.02 && B.flag !== 'jump';
-  for (const f of [0, 1]) if (far[f] > 0.02) { const s = both ? clamp01(u * 2.1 - f * 1.05) : clamp01(u * 1.15 - 0.08), g = ease(s); for (const n of ['x', 'z', 'w']) P[n + f] = mix(a[n + f], b[n + f], g); P['y' + f] = (0.12 + min(0.4, far[f] * 0.25)) * sin(PI * s); P['p' + f] = 0.25 * sin(2 * PI * s); }
+  const near0 = stride(a, b, X0), near1 = stride(a, b, X1), both = near0 > 0.02 && near1 > 0.02 && B.flag !== 'jump';
+  for (let f = 0; f < 2; f++) { const go = f ? near1 : near0, F = f ? X1 : X0; if (go > 0.02) { const s = both ? clamp01(u * 2.1 - f * 1.05) : clamp01(u * 1.15 - 0.08), g = ease(s); P[F.x] = mix(a[F.x], b[F.x], g); P[F.z] = mix(a[F.z], b[F.z], g); P[F.w] = mix(a[F.w], b[F.w], g); P[F.y] = (0.12 + min(0.4, go * 0.25)) * sin(PI * s); P[F.p] = 0.25 * sin(2 * PI * s); }
   // Taking off or landing on the way somewhere: up at once, down at the last moment, so that no sole scrapes.
-  for (const f of [0, 1]) if ((a['y' + f] < 0.01) !== (b['y' + f] < 0.01) && hypot(b['x' + f] - a['x' + f], b['z' + f] - a['z' + f]) > 0.04) P['y' + f] += 0.12 * min(1, u * 20, (1 - u) * 20);
+    if ((a[F.y] < 0.01) !== (b[F.y] < 0.01) && hypot(b[F.x] - a[F.x], b[F.z] - a[F.z]) > 0.04) P[F.y] += 0.12 * min(1, u * 20, (1 - u) * 20); }
   if (a.aw > 0.99 && b.aw > 0.99 && abs(a.wy) < 0.01 && abs(b.wy) < 0.01) { const m = hypot(b.wx - a.wx, b.wz - a.wz); if (m > 0.02) P.wy = min(0.7, 0.12 + m * 0.3) * sqrt(sin(PI * k)); }
   return P;
 }
@@ -145,6 +147,7 @@ const C = {
     [2.95, { fl: 0, wy: 2.0, wx: -4.1, wz: 1.9, ft: 0.5, su: 0, sx: 1.5, sy: 1.6, sz: 2.3, cry: -0.1, by: 1.8, hx: -0.02, hy: 0.1, look: 0.1, up: 0.2, mood: 'haha', brow: 0.4, th: 1, crx: 0.1 }, 'back'], [3.35, { mood: 'wink' }], [3.64, { ...WORK(), wy: TOP + 0.5, su: 0.7, peg: 0.48 }], [3.84, { peg: 0 }, 'back'], [4, { ...WORK(), mood: 'shock' }]),
   die: track([0, { by: 1.6, brx: -0.3, crx: -0.2, mood: 'stun', hx: -0.3, sx: 2.6, sy: 2.6, sz: 1.2, gc: 0, shake: 0.6 }], [0.25, { by: 1.75, brx: 0, crx: 0.1, hx: 0, mood: 'shock', brow: 1, glow: 0.5, shake: 1 }], [0.6, { by: 1.95, ch: -0.12, hx: -0.15, mood: 'ko', glow: 1, shake: 2, sx: 2.7, sy: 3.2, sz: 0.9 }], [2.8, { mood: 'ko', glow: 0, shake: 0 }]),
 };
+const PANIC = track([0, {}], [0.15, { by: 1.9, mood: 'shock', brow: 1, crx: 0, hx: -0.1 }], [0.45, { bx: 0.75, by: 1.62, bz: -1.1, brz: -0.16, crz: -0.1, cry: 0.1, brx: -0.1, crx: 0.15, nx: -0.6, nz: 0.8, hy: 0.3, mood: 'shock', sx: 2.7, sy: 3.7, sz: 1.0, mx: 0, mz: -1, gc: 0, x0: 1.5, x1: -0.2, z0: -1.0, z1: -1.1 }], [1.8, {}]);
 function LOST() { return { d: 1, dx: -3.3, dy: 0, dz: -0.5, da: PI / 2, db: -0.55, dc: 0, g: 1, lx: 3.4, ly: 0, lz: 1.6, la: 1.6, lb: 2.2, lc: 0, vx: -0.3, vy: -1, vz: 0.4 }; }
 function WORK() { return { bench: 1, by: 1.6, bx: -0.09, bz: -0.06, brx: 0.14, crx: 0.3, cry: -0.42, aw: 1, fl: 1, fy: 0, fd: 0, ft: 0, wx: PEG[0], wy: TOP, wz: PEG[2], nx: -0.6, ny: 0, nz: 0.8, su: 1, ux: PEG[0] + 2.32, uy: 0.83, uz: PEG[2] + 0.09, sx: 1.4, sy: 1.2, sz: 2.3, gc: 0.7, gp: 0.3, gr: 0, mx: -0.5, my: 0.7, mz: -0.5, hx: 0.1, hy: -0.22, look: -0.9, up: -0.9, brow: 0.2, peg: 0, x0: 1.05, z0: -0.1, x1: -0.95, z1: -0.3, th: 0 }; }
 const WALK = 2.9, BEAT = 1.15, DUTY = 0.58; // units per second, seconds per step, how much of it a sole stands
@@ -155,12 +158,15 @@ function run(s, dt, want, push = 0) { if (s.was !== null) s.x -= (want - s.was) 
 export function makeActing(me) {
   weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }), G = { cx: spring(11, 0.2, 0.3, 0.22), cz: spring(11, 0.2, 0.3, 0.22), by: spring(18, 0.28, 0.2, 0.16), hx: spring(15, 0.18, 0.35, 0.3), hy: spring(14, 0.22, 0.3, 0.3), hz: spring(15, 0.18, 0.35, 0.3), key: spring(42, 0.18, 1, 0.6), fan: spring(30, 0.14, 0, 0.3), vx: spring(12, 0.12, 0.6, 0.9), vz: spring(12, 0.12, 0.6, 0.9), sx: spring(20, 0.16, 0.25, 0.35), sy: spring(20, 0.16, 0.25, 0.35), ck: spring(40, 0.15, 0, 0.6) };
-  let P = { ...BASE }, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, clicks = 0, turn = 0, calmAt = 0, fade = 0.14, speed = null, seen = {}, winks = 0;
+  const NONE = {}, pages = [0, 1, 2].map(() => fill({ ...BASE }, BASE)); // the pose, the one before, and the one a clip starts from
+  let P = pages[0], from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, clicks = 0, turn = 0, calmAt = 0, fade = 0.14, speed = null, seen = {}, winks = 0;
   // The outermost points of each part, so that whatever lies about really lies on the floor.
   const HULL = {}, DIRS = []; for (let x = -3; x < 4; x++) for (let y = -3; y < 4; y++) for (let z = -3; z < 4; z++) if (max(abs(x), abs(y), abs(z)) === 3) DIRS.push(V(x, y, z).normalize());
-  for (const [n, j] of Object.entries(J)) { const best = DIRS.map(() => [-1e9, null]), got = new Set(), v = V(); for (const m of j.children) { if (!m.isMesh || m.name === 'face') continue; const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); DIRS.forEach((d, k) => { const s = d.dot(v); if (s > best[k][0]) best[k] = [s, v.clone()]; }); } } HULL[n] = best.filter((b) => b[1] && !got.has(b[1].toArray().join()) && got.add(b[1].toArray().join())).map((b) => b[1]); }
-  const lv = V(), lowest = (j, m) => { let y = 1e9; for (const p of HULL[j.name] ?? []) y = min(y, lv.copy(p).applyMatrix4(m).y); for (const c of j.children) if (HULL[c.name] && c.visible) { c.updateMatrix(); y = min(y, lowest(c, new T.Matrix4().multiplyMatrices(m, c.matrix))); } return y; };
-  const rest = (j, y) => { j.position.y = 0; j.updateMatrix(); const m = j.matrix.clone(); m.setPosition(0, 0, 0); j.position.y = y - lowest(j, m); };
+  for (const [n, j] of Object.entries(J)) { const best = DIRS.map(() => [-1e9, null]), got = new Set(), v = V(); for (const m of j.children) { if (!m.isMesh || m.name === 'face') continue; const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i); DIRS.forEach((d, k) => { const s = d.dot(v); if (s > best[k][0]) best[k] = [s, v.clone()]; }); } } HULL[n] = best.filter((b) => b[1] && !got.has(b[1].toArray().join()) && got.add(b[1].toArray().join())).flatMap((b) => b[1].toArray()); }
+  // Only the height counts, so only that row of the matrix is carried down to the children.
+  const low4 = (j, a, b, c, d) => { let y = 1e9; const H = HULL[j.name]; if (H) for (let i = 0; i < H.length; i += 3) { const h = a * H[i] + b * H[i + 1] + c * H[i + 2] + d; if (h < y) y = h; } const l = j.children; for (let i = 0; i < l.length; i++) { const o = l[i]; if (!o.visible || !HULL[o.name]) continue; o.updateMatrix(); const m = o.matrix.elements, h = low4(o, a * m[0] + b * m[1] + c * m[2], a * m[4] + b * m[5] + c * m[6], a * m[8] + b * m[9] + c * m[10], a * m[12] + b * m[13] + c * m[14] + d); if (h < y) y = h; } return y; };
+  const lowest = (j, { elements: m }) => low4(j, m[1], m[5], m[9], m[13]), hanging = (j) => { j.updateMatrix(); const m = j.matrix.elements; return low4(j, m[1], m[5], m[9], 0); }; // hanging: as if its joint were at height 0
+  const rest = (j, y) => { j.position.y = y - hanging(j); };
 
   function walk(t, m) {
     const v = speed ?? m * WALK, a = (v * BEAT * DUTY) / 2, up = min(1, m * 1.4), step = (from, lift, c) => { const u = (((t / BEAT + from) % 1) + 1) % 1; if (u < DUTY) return [c + a * (1 - (2 * u) / DUTY), 0, 0]; const s = (u - DUTY) / (1 - DUTY); return [c - a * cos(PI * s), lift * up * sin(PI * s), sin(2 * PI * s) * 0.4 * up, s]; };
@@ -196,11 +202,11 @@ export function makeActing(me) {
   };
 
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', reduce = false, extra }) {
-    extra = extra ?? {}; const what = k === 'act' ? extra.act : k, name = C[what + mode] ? what + mode : what, calm = reduce ? 0.35 : 1;
-    if (C[name]) { const s = clamp01(p) * (TIME[k + mode + (extra.act ?? '')] ?? TIME[k] ?? 1); P = play(C[name], s); over[name]?.(t, s); P.s = s; }
-    else if (k === 'panic') panic(t, p); else if (k === 'idle' && extra.calm && m < 0.01) { if (p > 0) calmAt = t; const s = p > 0 ? p * 10 : (t - calmAt + 13) % 17; P = play(C.fidget, min(10, s)); over.fidget(t, s); P.s = s; }
-    else P = { ...BASE };
-    P.name = name; P.t = t; P.calm = calm; P.off ??= 0;
+    extra ??= NONE; P = pages.find((x) => x !== P && x !== from); const what = k === 'act' ? extra.act : k, name = C[what + mode] ? what + mode : what, calm = reduce ? 0.35 : 1;
+    if (C[name]) { const s = clamp01(p) * (TIME[k + mode + (extra.act ?? '')] ?? TIME[k] ?? 1); play(P, C[name], s); over[name]?.(t, s); P.s = s; }
+    else if (k === 'panic') panic(t, p); else if (k === 'idle' && extra.calm && m < 0.01) { if (p > 0) calmAt = t; const s = p > 0 ? p * 10 : (t - calmAt + 13) % 17; play(P, C.fidget, min(10, s)); over.fidget(t, s); P.s = s; }
+    else fill(P, BASE);
+    P.name = name; P.t = t; P.calm = calm;
     if (k === 'idle' && m >= 0.01) walk(t, m);
     // He breathes: the barrel rises and sinks between the braces of his arms.
     if (what !== 'die' && what !== 'surrender') { const b = sin(t * 2.6) * calm * (k === 'idle' ? 1 : 0.4); P.ch -= 0.025 * b; P.crx -= 0.018 * b; P.hx += 0.012 * b; if (k === 'idle' && !m) { P.brz += 0.018 * sin(t * 1.3) * calm; P.sy += 0.02 * b; } }
@@ -209,7 +215,7 @@ export function makeActing(me) {
   }
   // He wants to run. The fist does not come along; the little arm waves for help, and the feet run on the spot.
   function panic(t, p) {
-    const s = p * 1.8, jerk = abs(sin(s * 8)); P = { ...play(track([0, {}], [0.15, { by: 1.9, mood: 'shock', brow: 1, crx: 0, hx: -0.1 }], [0.45, { bx: 0.75, by: 1.62, bz: -1.1, brz: -0.16, crz: -0.1, cry: 0.1, brx: -0.1, crx: 0.15, nx: -0.6, nz: 0.8, hy: 0.3, mood: 'shock', sx: 2.7, sy: 3.7, sz: 1.0, mx: 0, mz: -1, gc: 0, x0: 1.5, x1: -0.2, z0: -1.0, z1: -1.1 }], [1.8, {}]), s) };
+    const s = p * 1.8, jerk = abs(sin(s * 8)); play(P, PANIC, s);
     const on = ease((s - 0.4) / 0.15); P.bx += 0.16 * jerk * on; P.e = OUT[0] + 0.2 * jerk * on; P.brz -= 0.05 * jerk * on; P.look = sin(s * 11) * 0.8; P.hy += 0.35 * sin(s * 5.5) * on; P.sx += 0.6 * sin(s * 17) * on; P.sy += 0.25 * cos(s * 34) * on; if (s > 0.9) P.mood = 'shock';
     for (const i of [0, 1]) if (on > 0) { const a = s * 26 + i * PI; P['y' + i] += (0.06 + 0.34 * max(0, sin(a))) * on; P['z' + i] += 0.42 * cos(a) * on; P['p' + i] = 0.5 * cos(a) * on; }
   }
@@ -223,7 +229,7 @@ export function makeActing(me) {
     d.subVectors(b, a); let L = d.length(); d.divideScalar(L || 1); L = min(l1 + l2 - 0.004, max(abs(l1 - l2) + 0.03, L)); b.copy(a).addScaledVector(d, L); const s = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - s * s)); n.copy(N).addScaledVector(d, -N.dot(d)).normalize(); E.crossVectors(d, n);
     mid.copy(a).addScaledVector(d, s).addScaledVector(E, h); along(qa, v.subVectors(mid, a).normalize(), N); along(qb, v.subVectors(b, mid).normalize(), N);
   }
-  const N = V(), N0 = V(), lev = Q(), HAND = V(), under = [0, 0];
+  const N = V(), N0 = V(), lev = Q(), HAND = V(), wrWas = V(), under = [0, 0];
   const bent = {}, line = V(), want = V(), held = V(), N1 = V(); let cut = true, past = 0;
   // An elbow or a knee that wants to bend the other way swings there, it does not flip: it gathers speed and slows down again. After a cut it is there at once.
   // `want` is where the middle joint should lie, w how eager it is, way = 1 or -1 makes it go round that side. The hinge line for reach() comes in N1.
@@ -233,36 +239,50 @@ export function makeActing(me) {
     return N1.crossVectors(h.next, line);
   }
   // What the small arm goes round, not through: barrel with its key plate, head with its axles, the big sleeve. Each says how far a point of its own space is away, less than 0 = inside.
-  const TUB = [[-0.12, 0.95, 0.8, 0.34], [0.5, 1.6, 1.29, 0.5], [1.7, 1.74, 1.34, 0.58], [2.2, 1.62, 1.24, 0.56], [2.78, 1, 0.8, 0.36]], out2 = (x, y) => (x > 0 && y > 0 ? hypot(x, y) : max(x, y));
+  const TUB = [[-0.12, 0.95, 0.8, 0.34], [0.5, 1.6, 1.29, 0.5], [1.7, 1.74, 1.34, 0.58], [2.2, 1.62, 1.24, 0.56], [2.78, 1, 0.8, 0.36]], hyp = (x, y) => sqrt(x * x + y * y), out2 = (x, y) => (x > 0 && y > 0 ? sqrt(x * x + y * y) : x > y ? x : y);
   const ROUND = {
-    chest(p) { const x = abs(p.x), z = abs(p.z), y = max(-0.12, min(2.78, p.y)); let i = 0; while (i < 3 && y > TUB[i + 1][0]) i++; const A = TUB[i], B = TUB[i + 1], u = (y - A[0]) / (B[0] - A[0]), wide = mix(A[1], B[1], u), deep = mix(A[2], B[2], u); return min(out2(max(out2(x - wide, z - deep), (x + z - wide - deep + mix(A[3], B[3], u)) * 0.707), max(-0.12 - p.y, p.y - 2.78)), max(hypot(p.x, p.y - 1.5) - 0.97, p.z, -1.5 - p.z)); },
-    head(p) { const x = abs(p.x) / HEAD, y = p.y / HEAD, z = p.z / HEAD; return HEAD * min(out2(out2(x - 1.06, abs(z - 0.31) - 0.67), abs(y - 0.29) - 1.3), out2(x - 1.23, hypot(y - 0.3, z - 0.12) - 0.34)); },
-    fore(p) { return K * out2(hypot(p.x, p.z) / K - 1.08, abs(p.y / K - 0.9) - 1.05); },
+    chest(X, Y, Z) { const x = abs(X), z = abs(Z), y = max(-0.12, min(2.78, Y)); let i = 0; while (i < 3 && y > TUB[i + 1][0]) i++; const A = TUB[i], B = TUB[i + 1], u = (y - A[0]) / (B[0] - A[0]), wide = A[1] + (B[1] - A[1]) * u, deep = A[2] + (B[2] - A[2]) * u; return min(out2(max(out2(x - wide, z - deep), (x + z - wide - deep + A[3] + (B[3] - A[3]) * u) * 0.707), max(-0.12 - Y, Y - 2.78)), max(hyp(X, Y - 1.5) - 0.97, Z, -1.5 - Z)); },
+    head(X, Y, Z) { const x = abs(X) / HEAD, y = Y / HEAD, z = Z / HEAD; return HEAD * min(out2(out2(x - 1.06, abs(z - 0.31) - 0.67), abs(y - 0.29) - 1.3), out2(x - 1.23, hyp(y - 0.3, z - 0.12) - 0.34)); },
+    fore(X, Y, Z) { return K * out2(hyp(X, Z) / K - 1.08, abs(Y / K - 0.9) - 1.05); },
   };
-  const turnBack = { chest: Q(), head: Q(), fore: Q() }, near = (n, p) => ROUND[n](pt.copy(p).sub(J[n].position).applyQuaternion(turnBack[n])), pt = V(), spotted = V(), slope = V(), shoved = V(), shove = { now: V(), next: V() };
-  // Pushes a round thing of radius r out of barrel and head, p goes along.
-  function clear(p, r) { shoved.set(0, 0, 0); for (let k = 0; k < 4; k++) { let any = false; for (const n of ['chest', 'head']) { const d = near(n, p); if (d >= r - 0.005) continue; any = true; for (const c of ['x', 'y', 'z']) { spotted.copy(p)[c] += 0.02; slope[c] = near(n, spotted) - d; } if (slope.lengthSq() < 1e-9) slope.set(0, 0, 1); slope.setLength(r - d); p.add(slope); shoved.add(slope); } if (!any) break; } return shoved; }
-  const e1 = V(), e2 = V(), at0 = V(), mid0 = V(), wish = V();
+  const SOLID = ['chest', 'head', 'fore'], turnBack = { chest: Q(), head: Q(), fore: Q() }, near = (n, p) => { pt.copy(p).sub(J[n].position).applyQuaternion(turnBack[n]); return ROUND[n](pt.x, pt.y, pt.z); }, pt = V(), spotted = V(), slope = V(), shove = { now: V(), next: V() };
+  // Pushes a round thing of radius r out of barrel and head.
+  function clear(p, r) { for (let k = 0; k < 4; k++) { let any = false; for (let i = 0; i < 2; i++) { const n = SOLID[i], d = near(n, p); if (d >= r - 0.005) continue; any = true; spotted.copy(p).x += 0.02; slope.x = near(n, spotted) - d; spotted.copy(p).y += 0.02; slope.y = near(n, spotted) - d; spotted.copy(p).z += 0.02; slope.z = near(n, spotted) - d; if (slope.lengthSq() < 1e-9) slope.set(0, 0, 1); slope.setLength(r - d); p.add(slope); } if (!any) break; } }
+  // The angle of the elbow round the line shoulder to hand. All points of the arm go in circles, so shoulder, hand, centre and both radii are turned once into the space of barrel, head and sleeve (`circle`);
+  // then one angle costs a sine, a cosine and at most eight points, and it stops as soon as it is worse than the best one known. The last answer is asked first, so nearly all others stop at once.
+  const e1 = V(), e2 = V(), at0 = V(), mid0 = V(), circle = SOLID.map(() => new Float64Array(15)), M3 = new Float64Array(9), ARMAT = [0.35, 0.3, 0.55, 0.36, 0.78, 0.4, 1, 0.42], TIP = [0.25, 0.5, 0.75, 1], RING = Array.from({ length: 36 }, (_, k) => (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (PI / 18));
+  let solids = 3, was = 0, open = false, asked = 0, bestAt = 0, best = 0; const floorY = new Float64Array(5);
+  const into = (o, i, x, y, z) => { o[i] = M3[0] * x + M3[1] * y + M3[2] * z; o[i + 1] = M3[3] * x + M3[4] * y + M3[5] * z; o[i + 2] = M3[6] * x + M3[7] * y + M3[8] * z; };
+  function cost(a, limit = Infinity) {
+    let c = 0.05 * abs(a); if (!cut) c += 0.06 * abs(((a - was + 3 * PI) % (2 * PI)) - PI); if (c > limit) return c; const C = cos(a), D = sin(a), F = floorY, my = F[1] + C * F[2] + D * F[3];
+    for (let i = 0; i < 4; i++) { const u = ARMAT[2 * i], g = ARMAT[2 * i + 1] - (F[0] + (my - F[0]) * u); if (g > 0) c += g; const t = 0.36 - (my + (F[4] - my) * TIP[i]); if (t > 0) c += t; }
+    for (let n = 0; n < solids; n++) { const o = circle[n], f = ROUND[SOLID[n]], x = o[3] + C * o[6] + D * o[9], y = o[4] + C * o[7] + D * o[10], z = o[5] + C * o[8] + D * o[11], veil = n === 1 && open;
+      for (let i = 0; i < 8; i++) { if (c > limit) return c; const first = i < 4, u = first ? ARMAT[2 * i] : TIP[i - 4], r = first ? ARMAT[2 * i + 1] : 0.36, X = first ? o[0] + (x - o[0]) * u : x + (o[12] - x) * u, Y = first ? o[1] + (y - o[1]) * u : y + (o[13] - y) * u, Z = first ? o[2] + (z - o[2]) * u : z + (o[14] - z) * u;
+        const g = r - f(X, Y, Z); if (g > 0) c += g; if (veil && Z > 1.1) c += 0.7 * max(0, min(1.35 - abs(X), Y + 1.05, 1.5 - Y)); } }
+    return c;
+  }
+  const bad = (o) => max(cost(was + o * 0.2), cost(was + o * 0.4), cost(was + o * 0.6), cost(was + o * 0.8)), ask = (a) => { const c = cost(a, best); if (c < best) { best = c; bestAt = a; } };
   function around(s, b, N, mid) {
-    const [l1, l2] = THIN; line.subVectors(b, s); const L = min(l1 + l2 - 0.004, max(abs(l1 - l2) + 0.03, line.length())); line.normalize(); at0.copy(s).addScaledVector(line, L); const u0 = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - u0 * u0));
-    e1.crossVectors(line, N); if (e1.lengthSq() < 1e-6) e1.copy(bent.thin?.now ?? UP).addScaledVector(line, -line.dot(bent.thin?.now ?? UP)); e1.normalize(); e2.crossVectors(line, e1); const was = !cut && bent.thin ? Math.atan2(bent.thin.now.dot(e2), bent.thin.now.dot(e1)) : 0, free = P.d || P.so + P.sf + P.sk + P.su > 0.05;
-    const cost = (a) => { mid0.copy(s).addScaledVector(line, u0).addScaledVector(e1, h * cos(a)).addScaledVector(e2, h * sin(a)); let c = 0; const look = (p, r) => { c += max(0, r - p.y); for (const n of free ? ['chest', 'head'] : ['chest', 'head', 'fore']) c += max(0, r - near(n, p)); if (P.hs < 0.1) { pt.copy(p).sub(J.head.position).applyQuaternion(turnBack.head); if (pt.z > 1.1) c += 0.7 * max(0, min(1.35 - abs(pt.x), pt.y + 1.05, 1.5 - pt.y)); } };
-      for (const [u, r] of [[0.35, 0.3], [0.55, 0.36], [0.78, 0.4], [1, 0.42]]) look(wish.lerpVectors(s, mid0, u), r); for (const u of [0.25, 0.5, 0.75, 1]) look(wish.lerpVectors(mid0, at0, u), 0.36); const turn = abs(((a - was + 3 * PI) % (2 * PI)) - PI); return c + 0.05 * abs(a) + (cut ? 0 : 0.06 * turn); };
-    let best = 1e9, by = 0; for (let k = 0; k < 36; k++) { const a = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (PI / 18), c = cost(a); if (c < best) { best = c; by = a; } if (!k && c < 1e-3) break; } for (let d = PI / 36; d > 0.008; d /= 2) for (const a of [by - d, by + d]) { const c = cost(a); if (c < best) { best = c; by = a; } }
-    want.copy(e1).multiplyScalar(cos(by)).addScaledVector(e2, sin(by)); 
+    const l1 = THIN[0], l2 = THIN[1], old = bent.thin?.now ?? UP; line.subVectors(b, s); const L = min(l1 + l2 - 0.004, max(abs(l1 - l2) + 0.03, line.length())); line.normalize(); at0.copy(s).addScaledVector(line, L); const u0 = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = sqrt(max(0, l1 * l1 - u0 * u0));
+    e1.crossVectors(line, N); if (e1.lengthSq() < 1e-6) e1.copy(old).addScaledVector(line, -line.dot(old)); e1.normalize(); e2.crossVectors(line, e1); const known = !cut && bent.thin; was = known ? Math.atan2(old.dot(e2), old.dot(e1)) : 0; solids = P.d || P.so + P.sf + P.sk + P.su > 0.05 ? 2 : 3; open = P.hs < 0.1; mid0.copy(s).addScaledVector(line, u0);
+    floorY[0] = s.y; floorY[1] = mid0.y; floorY[2] = h * e1.y; floorY[3] = h * e2.y; floorY[4] = at0.y;
+    for (let n = 0; n < solids; n++) { const o = circle[n], j = J[SOLID[n]], c = j.position, m = m4.makeRotationFromQuaternion(turnBack[SOLID[n]]).elements; M3[0] = m[0]; M3[1] = m[4]; M3[2] = m[8]; M3[3] = m[1]; M3[4] = m[5]; M3[5] = m[9]; M3[6] = m[2]; M3[7] = m[6]; M3[8] = m[10]; into(o, 0, s.x - c.x, s.y - c.y, s.z - c.z); into(o, 3, mid0.x - c.x, mid0.y - c.y, mid0.z - c.z); into(o, 6, h * e1.x, h * e1.y, h * e1.z); into(o, 9, h * e2.x, h * e2.y, h * e2.z); into(o, 12, at0.x - c.x, at0.y - c.y, at0.z - c.z); }
+    best = cost(0); bestAt = 0; if (best >= 1e-3) { let k = 0; if (asked) { const c = cost(RING[asked], best); if (c < best) { best = c; k = asked; } } for (let i = 1; i < 36; i++) { const a = RING[i]; if (0.05 * abs(a) > best) break; if (i === asked) continue; const c = cost(a, best); if (c < best || (c === best && i < k)) { best = c; k = i; } } asked = k; bestAt = RING[k]; }
+    for (let d = PI / 36; d > 0.008; d /= 2) { const a = bestAt; ask(a - d); ask(a + d); } const by = bestAt;
+    want.copy(e1).multiplyScalar(cos(by)).addScaledVector(e2, sin(by));
     // In a hurry when he is about to cut into himself, and the long way round when the short one leads through the barrel.
-    let way = 0, hurry = 0; if (!cut && bent.thin) { hurry = min(1, 2 * max(0, cost(was) - 0.25)); const x = by - was - 2 * PI * Math.round((by - was) / (2 * PI)), y = x - 2 * PI * Math.sign(x), bad = (o) => max(...[0.2, 0.4, 0.6, 0.8].map((u) => cost(was + o * u))); if (abs(x) > 0.9 && bad(y) + 0.4 < bad(x)) way = Math.sign(y); }
+    let way = 0, hurry = 0; if (known) { hurry = min(1, 2 * max(0, cost(was) - 0.25)); const x = by - was - 2 * PI * Math.round((by - was) / (2 * PI)), y = x - 2 * PI * Math.sign(x); if (abs(x) > 0.9 && bad(y) + 0.4 < bad(x)) way = Math.sign(y); }
     lean('thin', s, b, want, 24 + 22 * hurry, way); reach(s, b, l1, l2, N1, mid, J.arm.quaternion, J.wrist.quaternion); me.cuts = best;
   }
   function fingers() {
     const relax = P.off * (P.name === 'die' ? 0 : 0.42); for (let i = 0; i < 3; i++) { const c = P['c' + (i > 1 ? 3 : i)] * (1 - relax * (0.8 + 0.15 * i)) - G.fan.x * (0.5 + 0.25 * i); J['finger' + i].rotation.x = 0.2 - 0.2 * min(1.02, c); J['tip' + i].rotation.x = -min(1.0, c) * PI / 2; }
     q.setFromUnitVectors(UP, thumbs[0][0]); q2.setFromUnitVectors(UP, thumbs[1][0]); J.thumb0.quaternion.copy(q).slerp(q2, P.th); q.invert().multiply(cq.setFromUnitVectors(UP, thumbs[0][1])); J.thumb1.quaternion.copy(q).slerp(cq.identity(), P.th);
   }
-  const grip = { up: Q(), fore: Q(), fist: Q(), at: V() }; function apply(dt = 0) {
+  const grip = { up: Q(), fore: Q(), fist: Q(), at: V() }, BOT = V(), SHOULDER = V(), GOAL = V(), SOLE = [[-0.56, -0.7], [0.56, -0.7], [-0.56, 1.08], [0.56, 1.08]]; function apply(dt = 0) {
     past = dt; J.key.rotation.z = turn + G.key.x;
-    const t = P.t, sk = P.shake, jit = (f, a) => a * sk * sin(t * f), bot = V(P.bx + jit(71, 0.02), P.by + G.by.x + jit(83, 0.015), P.bz), ch = J.chest, pel = J.pelvis, head = J.head;
+    const t = P.t, sk = P.shake, jit = (f, a) => a * sk * sin(t * f), bot = BOT.set(P.bx + jit(71, 0.02), P.by + G.by.x + jit(83, 0.015), P.bz), ch = J.chest, pel = J.pelvis, head = J.head;
     // Feet first: turned, and with the lowest corner where it should be.
-    for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL']; f.rotation.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); let low = 0; if (P['p' + i] || P['r' + i]) for (const [x, z] of [[-0.56, -0.7], [0.56, -0.7], [-0.56, 1.08], [0.56, 1.08]]) low = min(low, v.set(x, 0, z).applyQuaternion(f.quaternion).y); under[i] = -low; f.position.set(P['x' + i], max(P['y' + i] - low * (1 - ease((P['y' + i] - 0.2) / 0.8)), -low), P['z' + i]); }
+    for (const i of [0, 1]) { const f = J[i ? 'footR' : 'footL']; f.rotation.set(P['p' + i], P['w' + i], P['r' + i], 'YXZ'); let low = 0; if (P['p' + i] || P['r' + i]) for (const [x, z] of SOLE) low = min(low, v.set(x, 0, z).applyQuaternion(f.quaternion).y); under[i] = -low; f.position.set(P['x' + i], max(P['y' + i] - low * (1 - ease((P['y' + i] - 0.2) / 0.8)), -low), P['z' + i]); }
     pel.rotation.set(P.brx, P.bry, P.brz + jit(61, 0.012), 'YXZ');
     // The saddle goes down until both standing legs reach; a foot in the air comes after him.
     const LONG = THIGH + SHIN - 0.012, stuck = P.name === 'recover' && P.s < 3.85, FAR = UPPER + (SLEEVE + OUT[1]) * K - 0.02; e.set(P.crx + G.cx.x, P.cry, P.crz + G.cz.x, 'YXZ'); q2.copy(pel.quaternion).multiply(q.setFromEuler(e)); for (let k = 0; k < 4; k++) {
@@ -303,12 +323,12 @@ export function makeActing(me) {
     if (P.d) { rest(fore, P.dy); if (lent > 0) { up.quaternion.slerp(grip.up, lent); fore.quaternion.slerp(grip.fore, lent); fist.quaternion.slerp(grip.fist, lent); fore.position.lerp(grip.at, lent); fore.position.y += 0.3 * sin(PI * lent); fore.updateMatrix(); fore.position.y -= min(0, lowest(fore, fore.matrix)); } }
 
     // ---- the little arm
-    const s = V(...SMALL); onChest(s); J.arm.position.copy(s); const hand = P.g ? J.hand : J.glove, palm = P.g ? 0.24 * BARE : 0.42 * MITT, goal = V(P.sx + G.sx.x, P.sy + G.sy.x, P.sz); onChest(goal); goal.lerp(v.set(P.ux, P.uy, P.uz), P.su);
+    const s = onChest(SHOULDER.set(...SMALL)); J.arm.position.copy(s); const hand = P.g ? J.hand : J.glove, palm = P.g ? 0.24 * BARE : 0.42 * MITT, goal = onChest(GOAL.set(P.sx + G.sx.x, P.sy + G.sy.x, P.sz)); goal.lerp(v.set(P.ux, P.uy, P.uz), P.su);
     const inFore = (o) => o.multiplyScalar(K).applyQuaternion(fore.quaternion).add(fore.position); if (P.so > 0) goal.lerp(inFore(v.set(P.ox, P.oy, P.oz)), P.so);
     if (P.sf > 0) { v.set(P.qx, P.qy, P.qz).applyQuaternion(fist.quaternion); v.y += SLEEVE + ext; goal.lerp(inFore(v), P.sf); }
     if (P.sk > 0) { v.set(...GRIP).applyQuaternion(J.crank.quaternion).add(w.set(...CRANK)); goal.lerp(inFore(v), P.sk); }
     if (P.hs > 0) goal.lerp(v.set(P.px, P.py, P.pz).multiplyScalar(HEAD).applyQuaternion(head.quaternion).add(head.position), P.hs);
-    N.set(P.mx, P.my, P.mz).applyQuaternion(ch.quaternion); e.set(P.gp, P.gy, P.gr); q2.setFromEuler(e); HAND.copy(goal); if (!cut) HAND.add(shove.now); for (const n of ['chest', 'head', 'fore']) turnBack[n].copy(J[n].quaternion).invert(); const thick = P.g ? 0.24 : 0.48; for (let k = 0; k < 4; k++) { HAND.y = max(HAND.y, 0.36); wr.copy(HAND); around(s, wr, N, el); hand.quaternion.copy(J.wrist.quaternion).multiply(q2); HAND.copy(goal).sub(v.set(0, palm, 0).applyQuaternion(hand.quaternion));
+    N.set(P.mx, P.my, P.mz).applyQuaternion(ch.quaternion); e.set(P.gp, P.gy, P.gr); q2.setFromEuler(e); HAND.copy(goal); if (!cut) HAND.add(shove.now); for (const n of SOLID) turnBack[n].copy(J[n].quaternion).invert(); const thick = P.g ? 0.24 : 0.48; for (let k = 0; k < 4; k++) { HAND.y = max(HAND.y, 0.36); if (k > 1 && wrWas.distanceToSquared(HAND) < 1e-9) break; wrWas.copy(HAND); wr.copy(HAND); around(s, wr, N, el); hand.quaternion.copy(J.wrist.quaternion).multiply(q2); HAND.copy(goal).sub(v.set(0, palm, 0).applyQuaternion(hand.quaternion));
       // Neither glove nor wrist goes through him on the way. What lies between goal and wrist changes softly, so the hand never leaps.
       w.copy(HAND); clear(w, 0.36); d.set(0, palm, 0).applyQuaternion(hand.quaternion); w.add(d); clear(w, thick); w.sub(d).sub(goal); if (cut) shove.next.copy(w); else shove.next.lerpVectors(shove.now, w, 1 - exp(-past * 26)); HAND.copy(goal).add(shove.next); if (k) { hand.position.copy(HAND); hand.updateMatrix(); HAND.y -= min(0, lowest(hand, hand.matrix) - 0.02); } }
     J.wrist.position.copy(el); hand.position.copy(wr); me.miss = hypot(wr.x - HAND.x, wr.y - HAND.y, wr.z - HAND.z);
@@ -335,11 +355,17 @@ export function makeActing(me) {
       j.position.x = mix(w.x, x, k / (1 - exp(-2.2 * (heavy ? 1.9 : 3.2)))); j.position.z = mix(w.z, z, k / (1 - exp(-2.2 * (heavy ? 1.9 : 3.2)))); if (t > 2.2) { j.position.x = x; j.position.z = z; } rest(j, max(0, h)); }
   }
 
+  // His clock was set back: a new life. Springs, key and face stand as on the first day, or he would never look quite the same again.
+  const SPRINGS = Object.values(G); function again() {
+    for (const s of SPRINGS) { s.x = s.v = 0; s.was = null; } clicks = turn = winks = 0; speed = null; stepOf.fill(0); frown = P.sad; mine.length = 0;
+    const F = me.face; if (F?.settle) { F.express(P.mood, 1, true); F.look?.(max(-1, min(1, P.look)), max(-1, min(1, P.up))); F.brow = P.brow; F.glow = P.glow; F.flash = 0; F.settle(); }
+  }
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle', mode = '', extra } = s, tag = k + mode + (extra?.act ?? '') + (k !== 'idle' ? '' : (s.move ?? 0) >= 0.01 ? 'go' : extra?.calm ? 'calm' : ''), old = P, fresh = tag !== wasK || t < wasT; cut ||= t < wasT || t - wasT > 0.12; if (fresh) calmAt = t; aim(s); // he stands four seconds before he plays about
+    S = s; const { time: t = 0, phase: k = 'idle', mode = '', extra } = s, tag = k + mode + (extra?.act ?? '') + (k !== 'idle' ? '' : (s.move ?? 0) >= 0.01 ? 'go' : extra?.calm ? 'calm' : ''), old = P, anew = t < wasT, fresh = tag !== wasK || anew; cut ||= anew || t - wasT > 0.12; if (fresh) calmAt = t; aim(s); // he stands four seconds before he plays about
     if (fresh) { fade = wasK === 'idlego' ? 0.3 : 0.14; from = t >= wasT && t - wasT < 0.12 && k !== 'strike' && old.br < 0 && old.d === P.d && old.g === P.g && old.bench === P.bench ? old : null; start = t; seen = {}; }
+    if (anew) again();
     wasK = tag; wasT = t; const left = from ? 1 - ease((t - start) / fade) : 0;
-    if (left > 0) { const goal = P, step = (x, z, y) => (goal[y] < 0.01 && hypot(goal[x] - from[x], goal[z] - from[z]) > 0.04 ? 0.2 * sin(PI * left) : 0), up = [step('x0', 'z0', 'y0'), step('x1', 'z1', 'y1')]; for (const f of NUM) if (!STEPPED.has(f)) P[f] = mix(P[f], from[f], left); P.y0 += up[0]; P.y1 += up[1]; }
+    if (left > 0) { const goal = P, step = (x, z, y) => (goal[y] < 0.01 && hypot(goal[x] - from[x], goal[z] - from[z]) > 0.04 ? 0.2 * sin(PI * left) : 0), up = [step('x0', 'z0', 'y0'), step('x1', 'z1', 'y1')]; for (const f of SOFT) P[f] = mix(P[f], from[f], left); P.y0 += up[0]; P.y1 += up[1]; }
     apply();
   }
 
@@ -366,7 +392,7 @@ export function makeActing(me) {
     if (mine.n !== n || mine.some((y, i) => y !== L[MOUTH[0] + i].y)) { raw.length = 0; for (let i = 0; i < n; i++) raw.push(L[MOUTH[0] + i].y); } for (const y of raw) { lo = min(lo, y); hi = max(hi, y); }
     mine.length = 0; mine.n = n; raw.forEach((y, i) => mine.push((L[MOUTH[0] + i].y = mix(y, lo + hi - y, frown)))); if (frown) { B.y = lo; B.w = hi; }
   }
-  const root = V(), rootWas = V(); let stepOf = [0, 0, 0];
+  const root = V(), rootWas = V(); const stepOf = [0, 0, 0];
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1); const k = P.calm; root.copy(me.root.position).divideScalar(me.root.scale.x || 1); const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt; speed = go > 0.4 && go < 12 ? mix(speed ?? go, go, 0.35) : null; rootWas.copy(root);
