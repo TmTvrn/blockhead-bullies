@@ -27,7 +27,7 @@ export default function (k) {
   const moat = k.pool({ x: P.x, z: P.z, r: P.r + 0.2, y: P.y - 0.55, deep: 6, over: 11, bare: true });
   const soft = k.sponge([X, P.y, Z], [1.9], { kind: 'bale', dry: 1.4, spring: 2.6, tint: 'old' }), pad = soft.target;
   k.zone([P.x, P.y, P.z - 1], P.floor, { look: k.N, pitch: 0.4, dist: 14.5, lean: 0.22, lift: 0.6 });
-  k.zone([X, 28, Z], 3, { look: k.N, pitch: 0.55, dist: 13 });
+  for (const [x, y, z, r, dist] of [[X, 27, Z, 3.4, 9], [X, 33, Z, 3.4, 7], [X, 38, Z, 3.4, 7], [52.5, 22, -93, 4, 9]]) k.zone([x, y, z], r, { look: k.N, pitch: 1.22, dist }); // on the way up and down one looks into the shaft, not past it
   // ---- the bubble
   const ride = k.solid('hidden', BUBBLE[0], k.disc(1.35, 20), 0.35, { move: true }), far = [0]; for (let i = 1; i < BUBBLE.length; i++) far.push(far[i - 1] + hypot(...BUBBLE[i].map((v, a) => v - BUBBLE[i - 1][a])));
   k.thing({ view: 'bubble', at: { x: BUBBLE[0][0], y: BUBBLE[0][1], z: BUBBLE[0][2] }, always: true, solid: ride, s: 0, v: 0, gone: 0, size: 1, wob: 0, before(_, dt) {
@@ -60,11 +60,14 @@ export default function (k) {
   for (const b of blocks) k.thing({ at: b, range: 40, hold: b.hold });
   // The stronger he gets, the thirstier: after the first meal nobody lets the tap run any more.
   k.on('gulp', (e) => { if (e.n === 1) taps[0].on = false; });
+  // An old duck. She has not been squeezed for years. Three times and she remembers what a duck keeps in her tummy.
+  k.thing({ view: 'duck', at: { x: 43.4, y: P.y, z: -90 }, wob: 0, n: 0, range: 40, target: k.target({ x: 43.4, y: P.y, z: -90, r: 1.0, h: 2.2, kind: 'duck', hit() { const t = this.duck ?? {}; t.wob = 1; t.n = (t.n ?? 0) + 1; L.emit('squeak', { x: 43.4, y: P.y + 1.4, z: -90, n: t.n }); if (t.n === 3) for (let i = 0; i < 3; i++) L.later(0.15 * i, () => { L.beads++; L.emit('gem', { x: 43.6 + i * 0.4, y: P.y + 1.8, z: -90.8, n: L.beads, from: 'duck' }); }); } }), before() { this.target.duck = this; }, tick(_, dt) { this.wob = max(0, this.wob - dt * 1.1); } });
   // ---- afterwards
   k.friend('drop', [39.6, P.y, -94.4], { jar: true, yaw: 1 }); const lost = k.friend('nap', [58.6, P.y - 2.4, -104.6], { yaw: -2 }); lost.jar = true;
   k.solid('hidden', [P.x, P.y - 2.6, P.z], k.disc(P.r, 24), 2); // the bottom of the moat
   k.on('guzzler', () => { for (const t of taps) t.on = false; moat.to(P.y - 3.4, 4); L.later(3.6, () => { lost.jar = false; }); }); for (let i = 0; i < 9; i++) { const a = -2.4 + i * 0.6; k.gem(P.x + sin(a) * 11.4, P.y - 2.6, P.z + cos(a) * 11.4).moat = true; }
   // Down for good in here: he wakes up in here, on the soft thing, and nobody has healed in the meantime.
-  let inside = false; k.on('dead', () => { inside = boss.inPit; }); k.on('restart', () => { if (!inside) return; inside = false; const h = S().hero; Object.assign(h, { x: X + 3, y: P.y, z: Z + 1, yaw: PI }); Object.assign(h.safe, { x: h.x, y: h.y, z: h.z, yaw: PI }); L.camera.find(h); });
+  let inside = false; k.thing({ at: { x: P.x, z: P.z }, always: true, tick() { const h = S().hero, o = h.safe; if (h.state !== 'fall' && h.state !== 'dead') inside = boss.inPit; if (boss.inPit && h.state === 'ground' && (o.y > P.y + 6 || hypot(o.x - P.x, o.z - P.z) > P.floor)) Object.assign(o, { x: X + 3, y: P.y, z: Z + 1, yaw: PI }); } }); // into the moat costs a breath, not the way down
+  k.on('restart', () => { if (!inside) return; inside = false; const h = S().hero; Object.assign(h, { x: X + 3, y: P.y, z: Z + 1, yaw: PI }); Object.assign(h.safe, { x: h.x, y: h.y, z: h.z, yaw: PI }); L.camera.find(h); });
   void cos;
 }

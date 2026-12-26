@@ -24,7 +24,7 @@ export default function (k) {
     for (let i = 0; i < count; i++) {
       const s0 = r.from + i * step, s1 = s0 + step, a = P(s0), b = P(s1), ya = a.y + r.lift(s0), yb = b.y + r.lift(s1), l = hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, sl = (yb - ya) / l, e = i === count - 1 ? 0 : 0.6, v = V(-sl);
       const f = k.ramp([a.x - dx * (i ? 0.3 : 0), ya - sl * (i ? 0.3 : 0), a.z - dz * (i ? 0.3 : 0)], [b.x + dx * e, yb + sl * e, b.z + dz * e], W, { skin: 'chute', on: false, move: true, vx: dx * v, vz: dz * v, s: s0, dx, dz, v, run: n }); parts.push(f); solids.push(f);
-      for (const o of [-1, 1]) { const q = P(s0, o * (W / 2 + 0.2)), t = P(s1, o * (W / 2 + 0.2)); solids.push(k.ramp([q.x, ya + 4.4, q.z], [t.x, yb + 4.4, t.z], 0.5, { skin: 'hidden', on: false, slick: true, depth: r.upper || n === 2 ? 4.6 : 5 })); }
+      for (const o of [-1, 1]) { const more = s0 < 14 ? 2.4 : 0, q = P(s0, o * (W / 2 + 0.2)), t = P(s1, o * (W / 2 + 0.2)); if (!s0 && o < 0) { q.x -= q.dx * 1.6; q.z -= q.dz * 1.6; } solids.push(k.ramp([q.x, ya + 4.4 + more, q.z], [t.x, yb + 4.4 + more, t.z], 0.5, { skin: 'hidden', on: false, slick: true, depth: (r.upper || n === 2 ? 4.6 : 5) + more })); }
     }
   });
   const Y = (s, upper) => { const r = runs.find((q) => !!q.upper === !!upper && s >= q.from && s <= q.to); return P(s).y + (r ? r.lift(s) : 0); };
@@ -46,6 +46,9 @@ export default function (k) {
   for (let i = 0; i < 4; i++) { put('puddle', m(34.3 + i * 0.75), i % 2 ? 1.3 : -1.3, { w: 1.35, l: 3.2 }); bead(m(34.3 + i * 0.75), i % 2 ? -1.4 : 1.4); }
   crates(m(37.7), [-1.6, 0, 1.6]); crates(m(38.4), [-0.8, 0.8]); arc(gaps[2], 7, 2); weave(m(41.4), m(43.4), 9, 1.5, 3); put('beam', m(42.4)); crates(m(43.8), [-1.5, 0, 1.5]); crates(m(43.8) + 3, [-0.8, 0.8]); weave(m(44.4), m(45.4), 5, 1.2, 1);
   L.chute = k.chute = { runs, props, wide: W, all: ALL, line: Array.from({ length: floor(ALL / 2) }, (_, i) => { const p = P(i * 2); return [p.x, Y(i * 2), p.z]; }), s: 0, at: P, on: false };
+  // As soon as the valve is off a railing comes up round the lid: there is one way down now, and nobody falls into the crack beside it.
+  const rail = L.chute.rail = [], bars = [], q = {}; for (let i = 0; i < 40; i++) { const g = ((i + 0.5) / 40) * 2 * PI, x = 10.35 * sin(g), z = -130 + 10.35 * cos(g); let open = false; for (let s = 0; s < 10; s++) { P(s, 0, q); const dx = x - q.x, dz = z - q.z, on = dx * q.dx + dz * q.dz; if (on > -0.4 && on < 1.2 && abs(dx * q.dz - dz * q.dx) < 2.4) open = true; } rail.push({ a: g, open }); bars.push(k.solid('hidden', [x, 92.5, z], k.turned(k.rect(1.75, 0.5), g), 6, { on: false, slick: true, open })); }
+  k.on('drain', () => { for (const s of bars) s.on = true; }); k.on('chute', () => { for (const s of bars) if (s.open) s.on = false; });
   // ---- it comes three seconds after the slime has begun to go
   k.on('drain', () => L.later(3, () => { for (const p of solids) p.on = true; L.flags.chute = true; L.emit('chute', { x: PATH[0][0], y: PATH[0][2], z: PATH[0][1] }); }));
   // ---- the ride: where he is on it, what he runs into, where he comes back to, and a camera that looks ahead

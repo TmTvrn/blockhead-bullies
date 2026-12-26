@@ -54,7 +54,7 @@ export class Guzzler extends Bully {
     if (this.mode === 'suck') {
       const x = this.extra, m = this.mouth; x.suck = min(1, this.age / 0.4) * min(1, (1 - this.p) * 5); this.turn(max(-0.55, min(0.55, this.toward(h))), 0.8, dt);
       const pull = (o, v) => { const dx = m.x - o.x, dz = m.z - o.z, d = hypot(dx, dz) || 1; if (d > REACH) return d; const k = min(d, v * x.suck * dt * (0.55 + 0.45 * (1 - d / REACH))) / d; o.x += dx * k; o.z += dz * k; return d; };
-      if (this.inPit && h.y < this.y + 2.6 && (h.state === 'ground' || h.state === 'air')) { const d = pull(h, 3.4 + this.stage * 0.8); if (d < 1.25 && h.inv <= 0) { this.L.emit('gulp', { ...m, n: 0, hero: true }); s.blow(m, { push: 15, clap: false }); this.go('recover', 1.6); return; } }
+      if (this.inPit && h.y < this.y + 2.6 && (h.state === 'ground' || h.state === 'air') && !h.floor?.move /* whoever stands in the bubble is out of it */) { const d = pull(h, 3.4 + this.stage * 0.8); if (d < 1.25 && h.inv <= 0) { this.L.emit('gulp', { ...m, n: 0, hero: true }); s.blow(m, { push: 15, clap: false }); this.go('recover', 1.6); return; } }
       for (const b of this.blocks()) if (b.mode === 'loose') { b.pulled = 0.2; const d = pull(b, 6.5); if (d < 1.0) { this.eat(s, b); return; } }
       if (this.p >= 1) this.go('recover', 1.5); return;
     }

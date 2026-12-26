@@ -55,6 +55,8 @@ export class Bully extends Foe {
     this.hp -= n; this.extra.dents = max(this.extra.dents, 1 - this.hp / this.max); this.onCore?.(s, n, b);
     if (this.hp <= 0) { this.beaten = true; this.die(s, b); } else this.flinch(s, b); return 'hit';
   }
+  // Somebody wrung a sponge out over him: he shakes himself, nothing more.
+  drench() { if (this.dead || this.over) return; this.awake = true; this.flash = max(this.flash, 0.4); if (!this.big && (this.phase === 'idle' || this.phase === 'rest')) this.go('gasp', 0.8); }
   // The weapon is gone. Whatever was on its way to him turns round, and nobody aims at him any more.
   disarm(s) {
     if (this.over) return; this.over = this.beaten = this.ghost = this.doomed = true; this.mood = null; this.extra.act = 'disarmed'; this.extra.peek = 0; this.vx *= 0.4; this.vz *= 0.4; this.go('act', this.gawk); s.buffer.hand = 0; s.hero.charged = 0; sendHome(s);

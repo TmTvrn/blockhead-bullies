@@ -39,20 +39,21 @@ export default function (k) {
   k.gem(24.4, Y + 1.5, -76.1); k.gem(24.4, Y + 2.95, -74.85); k.gem(24.4, Y + 4.4, -73.6);
   // ---- 3. Against him, and through a wringer that breathes
   k.deck([25, UP, -71.4], 7.4, 3.5, { depth: 0.9, cut: 0.3 });
-  k.zone([30, UP, -72.4], 8, { look: k.E, pitch: 0.36, dist: 12.5 });
+  // From the side: here one must see both nips and himself between them.
+  k.zone([26, UP, -71.6], 3, { look: 0.9, pitch: 0.46, dist: 13 }); k.zone([36, UP, -72.4], 8, { look: 0.16, pitch: 0.42, dist: 14, lift: 0.6 });
   const c = belt(29.2, 43.6, UP, -72.4, -3); roller(c, 30);
   const CYCLE = 4.2, OPEN = 2.1; // seconds; it closes in the last 0.3 of OPEN and warns 0.65 before
   const gate = (x, late) => { const drum = k.solid('hidden', [x, UP + 1.45, -72.4], k.rect(1.1, 4.7), 1.45, { move: true, slick: true, role: 'roller' }); k.solid('hidden', [x, UP + 6.4, -72.4], k.rect(1.7, 6.2), 4, { slick: true }); c.rollers.push(x);
     return k.thing({ view: 'gatewringer', at: { x, y: UP, z: -72.4 }, solid: drum, wide: 4.7, dir: -1, speed: 3, open: 0, warn: 0, lean: 0, near: 0, ouch: 0, time: () => (L.time + late) % CYCLE, before(_, dt) {
       const t = this.time(), was = drum.top, shut = this.open; this.open = t < OPEN ? k.ease(min(1, t / 0.35)) * (1 - k.ease(max(0, min(1, (t - OPEN + 0.3) / 0.3)))) : 0; this.warn = t > OPEN - 0.95 && t < OPEN ? 1 : 0;
-      drum.top = UP + 1.45 + 2.05 * this.open; k.moved(drum, drum.x, was, drum.z, dt); if (shut > 0.02 && this.open <= 0.02) L.emit('press', { x, y: UP, z: -72.4 });
+      drum.top = UP + 1.45 + 2.05 * this.open; k.moved(drum, drum.x, was, drum.z, dt); if (shut > 0.02 && this.open <= 0.02) L.emit('clamp', { x, y: UP, z: -72.4 });
       const h = h_(); if (this.open < 0.2) nip(this, dt, x, UP, -72.4, 4.7, -1); else this.ouch = max(0, this.ouch - dt);
       if (t > OPEN - 0.3 && this.open < 0.72 && this.open > 0 && abs(h.x - x) < 0.95 && abs(h.z + 72.4) < 2.6 && h.y > UP - 0.5 && h.y < UP + 1.5) { this.ouch = 0.5; k.hurt({ x: x + (h.x > x ? -0.5 : 0.5), z: h.z }, { push: 8 }); }
     }, danger: (h) => abs(h.x - x) < 3 && abs(h.y - UP) < 3 }); };
   const g1 = gate(34.4, 0), g2 = gate(39.8, CYCLE / 2);
   k.trail([31.4, UP, -72.4], [33, UP, -72.4], 2); k.trail([36, UP, -72.4], [38.4, UP, -72.4], 3); k.trail([41.4, UP, -72.4], [43, UP, -72.4], 2);
   k.deck([47.6, UP, -72.4], 6.4, 4.8, { depth: 1.2 });
-  k.zone([47.4, UP, -72.6], 4, { look: k.E, pitch: 0.5, dist: 14 });
+  k.zone([47.4, UP, -72.6], 4, { look: 0.45, pitch: 0.5, dist: 13 });
   // The way back below it. The low tunnel lets nobody jump upstream.
   const back = belt(28.2, 43.7, Y, -77.2, -8.6, 4.2, { cargo: true }); k.solid('hidden', [35.6, Y + 5, -77.2], k.rect(2.4, 5), 3.35, { slick: true });
   k.thing({ view: 'tunnel', at: { x: 35.6, y: Y, z: -77.2 }, belt: back });
@@ -60,8 +61,8 @@ export default function (k) {
   k.deck([39.8, Y, -72.6], 4.4, 3.4, { depth: 0.8, cut: 0.4 }); k.friend('wringer-shelf', [40.6, Y, -72], { yaw: Math.PI }); k.ring([39.6, Y, -72.8], 1.2, 5); k.zone([38, Y, -76], 4, { look: k.S, pitch: 0.4, dist: 12 });
   // Secret: a dry sponge, a perch, and a rail home over the wet belt.
   k.sponge([49.4, UP, -71.4], [0.95], { kind: 'bale', dry: 0.9, spring: 4.9 });
-  k.deck([56.4, 53.2, -72.6], 3.6, 3.6, { depth: 0.8 }); k.ring([56.4, 53.2, -72.6], 1.1, 6);
-  k.cable([[56.8, 55.8, -73], [59.5, 54.9, -74.4], [64, 51, -78], [69, 46.4, -79.2]]); k.trail([59.5, 52.4, -74.4], [66, 46.9, -78.4], 4);
+  k.deck([56.4, 53.2, -72.6], 3.6, 3.6, { depth: 0.8 }); k.ring([56.4, 53.2, -72.6], 1.1, 6); k.zone([56.4, 53.2, -72.6], 2.6, { look: 2.05, pitch: 0.34, dist: 12 });
+  k.cable([[55, 55.7, -71.2], [57.2, 55.6, -72.7], [59.5, 54.9, -74.4], [64, 51, -78], [69, 46.4, -79.2]]); k.trail([59.5, 52.4, -74.4], [66, 46.9, -78.4], 4);
   // ---- 4. The press room
   k.deck([48.6, Y, -82.1], 9.4, 11, { depth: 5 }); k.check('The press room', [47.4, Y, -83.6], k.E, 3.6);
   k.zone([48.6, Y, -83], 5, { look: k.E, pitch: 0.46, dist: 14 }); k.trail([47.6, UP - 1, -76], [47.6, Y, -78.4], 3, 0.5);
@@ -70,8 +71,8 @@ export default function (k) {
   const P = { x: 51.1, z: -78.9, wide: 2.7 }; k.solid('hidden', [P.x, Y + 1.45, P.z], k.rect(1.1, P.wide), 1.45, { slick: true, role: 'roller' });
   const press = k.thing({ view: 'flatpress', at: { x: P.x, y: Y, z: P.z }, range: 60, wide: P.wide, dir: 1, speed: 2.4, lean: 0, near: 0, ouch: 0, foe: null, through: 0, t: 0, sway: 0, sv: 0, busy: 0, tick(_, dt) {
     if (!this.foe) { nip(this, dt, P.x, Y, P.z, P.wide - 0.3, 1);
-      for (const f of L.foes) { const arm = f.extra?.reach > 0.5 && !f.over ? 0.8 + 4.4 * f.extra.reach : 0, tx = f.x + sin(f.yaw) * arm, tz = f.z + cos(f.yaw) * arm, bite = arm && abs(tz - P.z) < P.wide / 2 && tx > P.x - 1.8 && f.x < P.x && !f.dead && !f.flat && abs(f.y - Y) < 1.6; if (!bite && (f.dead || f.boss || f.flat || abs(f.z - P.z) > P.wide / 2 + 0.35 || abs(f.y - Y) > 1.6)) continue; const u = P.x - f.x, fast = f.doomed || f.phase === 'strike' || f.phase === 'thrown' || hypot(f.vx, f.vz) > 2.2; if (!bite && (u < -0.3 || u > 1.75 || !fast)) continue; this.from = { x: f.x, z: f.z };
-        if (L.s.hurled.length) L.s.hurled = L.s.hurled.filter((b) => b.foe !== f); L.flags.survivors = { ...L.flags.survivors, [f.id]: { id: f.id, body: f.body, stand: f.stand, dents: 0.4, flat: true, x: P.x, y: Y, z: P.z } }; pay(L, f, f.pay ?? 4); Object.assign(f, { flat: true, tick() {}, marks() {}, over: true, beaten: true, doomed: true, ghost: true, grab: null, hp: 9, vx: 0, vy: 0, vz: 0, y: Y, yaw: -Math.PI / 2, phase: 'stun', p: 0.3, mode: '', flash: 0 }); this.foe = f; this.t = 0; L.emit('flatten', { x: P.x, y: Y + 1, z: P.z }); L.s.freeze = max(L.s.freeze, 0.05); break; } }
+      for (const f of L.foes) { const arm = f.extra?.reach > 0.5 && !f.over ? 0.8 + 4.4 * f.extra.reach : 0, tx = (f.ax ?? f.x) + sin(f.yaw) * arm, tz = (f.az ?? f.z) + cos(f.yaw) * arm, bite = arm && abs(tz - P.z) < P.wide / 2 && tx > P.x - 1.8 && f.x < P.x && !f.dead && !f.pressed && abs(f.y - Y) < 1.6; if (!bite && (f.dead || f.boss || f.pressed || abs(f.z - P.z) > P.wide / 2 + 0.35 || abs(f.y - Y) > 1.6)) continue; const u = P.x - f.x, fast = f.doomed || f.phase === 'strike' || f.phase === 'thrown' || hypot(f.vx, f.vz) > 2.2; if (!bite && (u < -0.3 || u > 1.75 || !fast)) continue; this.from = { x: f.x, z: f.z };
+        if (L.s.hurled.length) L.s.hurled = L.s.hurled.filter((b) => b.foe !== f); L.flags.survivors = { ...L.flags.survivors, [f.id]: { id: f.id, body: f.body, stand: f.stand, dents: 0.4, flat: true, x: P.x, y: Y, z: P.z } }; pay(L, f, f.pay ?? 4); Object.assign(f, { pressed: true, tick() {}, marks() {}, over: true, beaten: true, doomed: true, ghost: true, grab: null, hp: 9, vx: 0, vy: 0, vz: 0, y: Y, yaw: -Math.PI / 2, phase: 'stun', p: 0.3, mode: '', flash: 0 }); this.foe = f; this.t = 0; L.emit('flatten', { x: P.x, y: Y + 1, z: P.z }); L.s.freeze = max(L.s.freeze, 0.05); break; } }
     else { const f = this.foe; this.t += dt; f.y = Y; { const u = min(1, this.t / 0.4), v = max(0, min(1, (this.t - 0.4) / 1)); f.x = this.from.x + (P.x - 1.1 - this.from.x) * u * u + 2.15 * v; f.z = this.from.z + (P.z - this.from.z) * u; this.through = v; } f.phase = this.t < 1.4 ? 'stun' : 'surrender'; f.p = min(1, this.t / 2); f.move = 0; f.flash = 0; f.extra.calm = true; f.extra.reach = 0; f.extra.peek = this.t > 2.4 ? 1 : 0;
       this.busy = this.t < 1.4 ? 1 : 0; this.sv += (-this.sway * 60 - this.sv * 1.6) * dt; this.sway += this.sv * dt; if (this.t > 1.4 && !this.out) { this.out = true; this.sv = 5; L.emit('flat', { x: f.x, y: Y + 1, z: f.z }); this.target.dead = false; } }
   }, target: k.target({ x: P.x + 1.3, y: Y, z: P.z, r: 0.8, h: 1.9, dead: true, kind: 'paper', hit() { press.sv += 9; L.emit('boing', { x: P.x + 1.3, y: Y + 1, z: P.z, power: 0.4 }); } }), danger: (h) => abs(h.x - P.x) < 3 && abs(h.z - P.z) < 3 });
@@ -87,6 +88,8 @@ export default function (k) {
   k.gem(56.6, Y, -83); k.gem(58.8, Y + 2.1, -83); k.gem(62, Y, -83); k.gem(65.4, Y + 2.1, -83);
   // Two dials to slap. They do nothing at all.
   for (const [x, y, z, yaw] of [[3.4, Y, -87.9, 0], [27.2, Y, -86.8, -0.5]]) { const d = k.thing({ view: 'dial', at: { x, y, z }, yaw, v: 0, a: 0, tick(_, dt) { this.v += (-this.a * 30 - this.v * 1.1) * dt; this.a += this.v * dt; }, target: k.target({ x, y, z, r: 0.45, h: 1.3, kind: 'dial', hit() { d.v += 14; L.emit('dial', { x, y: y + 0.9, z }); } }) }); }
+  // Whoever finds a hidden place hears it, once.
+  { const left = new Map([['wringer shelf', [39.8, Y, -72.6]], ['wringer perch', [56.4, 53.2, -72.6]]]); k.thing({ at: { x: 48, z: -72 }, range: 40, tick() { const h = h_(); for (const [id, [x, y, z]] of left) if (hypot(h.x - x, h.z - z) < 2.4 && abs(h.y - y) < 1.2 && h.state !== 'air') { left.delete(id); L.emit('secret', { id, x, y, z }); } } }); }
   L.wring = { press, foe };
 
   const gap = (r, front) => () => { const hot = r.squirt > -0.05 && r.squirt > 0; return !hot && !e.bumps.some((b) => b.w > 0.5 && !b.flat && b.x < r.at.x && b.x > r.at.x - front); };
