@@ -1,5 +1,7 @@
 // The light: a big cool soft box high up (its shadow falls almost under him), a rim light that always stands behind him as we see him, a mood for every room,
 // haze that is green in the deep, and the nearest few lamps of the level burning for real. Asked for with ctx.light(...), never with new real lights.
+// Whoever of the bullies is nearest gets one of the five as a soft lamp from our side (face). It measures what already falls on his plate and adds only what is missing up to FACE;
+// where a room's own lamps give more than that, they are held back. Too much light is as bad as too little: the tone curve turns bright yellow into salmon.
 // A mood is chosen by the ground he stands on (partId), then everything glides there. After the drain it is morning.
 import { floorAt } from '../../../game/src/game/course/solids.js';
 import { HDRI, hdri } from '../../hero-v2/room.js';
@@ -15,7 +17,7 @@ const MOODS = {
   p4: { ...COOL, key: ['#f2f7ff', 3.7], rim: ['#c4dcff', 2.2], fog: ['#7787a4', 0.0078], sky: '#b8c8e0', haze: '#a4b6d2', wall: '#74849c', warm: 0.85, env: 0.76 }, // steel and cold white
   p5: { ...COOL, key: ['#f1ffe4', 3.1], rim: ['#beff5c', 1.9], fog: ['#357a70', 0.0088], sky: '#64a8a4', haze: '#3f948a', wall: '#257a72', deep: '#5b920f', warm: 0.9, env: 0.70 }, // teal
   p6: { ...COOL, key: ['#ffe9e6', 3.5], rim: ['#ffa890', 2.1], fog: ['#7a4c98', 0.0076], sky: '#b088cc', haze: '#a06cbc', wall: '#7c46a4', warm: 1.25 }, // violet, then ...
-  top: { ...COOL, key: ['#ffcf9c', 3.7], rim: ['#ff8a58', 2.5], fog: ['#c4785e', 0.0062], sky: '#eaa488', haze: '#ec9a70', wall: '#c06a50', thin: 0.0070, warm: 1.6, env: 0.74, out: 1.08 }, // ... peach
+  top: { ...COOL, key: ['#ffe0c2', 3.7], rim: ['#ff9a6a', 2.4], fog: ['#7d5590', 0.0062], sky: '#e2a2b4', haze: '#aa78ae', wall: '#7c4a8a', deep: '#4a6a1c', thin: 0.0070, warm: 1.5, env: 0.74, out: 1.06 }, // ... dusk: rose light, violet walls. Orange stays with sponge and brass, peach with the way home
   drain: { ...COOL, key: ['#ffd9a8', 1.7], rim: ['#ff9340', 1.7], env: 0.42, fog: ['#33264a', 0.013], sky: '#5a4470', haze: '#3c2c58', wall: '#5a3a44', warm: 1.2, out: 1.12 },
   pit: { ...COOL, key: ['#ffd9a8', 1.7], rim: ['#ff9340', 1.7], env: 0.42, fog: ['#33264a', 0.013], sky: '#5a4470', haze: '#3c2c58', wall: '#5a3a44', warm: 1.2, out: 1.12 },
   pump: { ...COOL, key: ['#e2ffd0', 1.9], rim: ['#c4ff3a', 1.9], env: 0.46, fog: ['#2f4038', 0.012], sky: '#4c6a62', haze: '#35524c', wall: '#3a5a58', warm: 1, out: 1.1 },
@@ -56,7 +58,7 @@ if (!C.lights_fragment_begin.includes('keyShade')) {
 	#endif`;
 }
 export default function (ctx) {
-  const { T, scene, room, L, lamps, renderer } = ctx, H = L.me, N = 5, pool = Array.from({ length: N }, () => { const l = new T.PointLight('#fff', 0, 14, 1.7); scene.add(l); return { l, of: null, k: 0 }; });
+  const { T, scene, room, L, lamps, renderer } = ctx, H = L.me, N = 5, pool = Array.from({ length: N }, () => { const l = new T.PointLight('#fff', 0, 14, 1.7); scene.add(l); return { l, of: null, k: 0, want: 0 }; });
   const pm = new T.PMREMGenerator(renderer), raw = hdri(renderer, 'lab', 1024); scene.environment = pm.fromEquirectangular(raw.texture).texture; raw.dispose(); pm.dispose();
   scene.fog = new T.FogExp2('#4b4a86', 0.0075); scene.background = new T.Color('#4b4a86'); room.floor.visible = false; room.key.shadow.radius = 7; room.key.shadow.bias = -0.0004;
   for (const p of L.pools) ctx.light(p.partId, '#b4ff14', 26, [p.x, p.y + 1, p.z], 16).pool = p;
@@ -73,6 +75,15 @@ export default function (ctx) {
   // Things of many copies used to be drawn always, in the shadow too. Here they get a true size: three meshes a frame are measured again (or at once, when their number changes). userData.always = true: stay out of this.
   let many = null, turn = 0; const measure = (o) => { o.computeBoundingSphere(); const s = o.boundingSphere; if (s.radius >= 0) s.radius += 4; o.userData.many = o.count; };
   const bounds = () => { if (!many) { many = []; scene.traverse((o) => { if (!o.isInstancedMesh || o.frustumCulled || !(o.castShadow || o.userData.casts) || o.geometry.isInstancedBufferGeometry || o.userData.always) return; for (let g = o; g; g = g.parent) if (g.name === 'hero') return; many.push(o); }); for (const o of many) { measure(o); o.frustumCulled = true; } } for (let i = 0; i < 3 && many.length; i++) measure(many[turn = (turn + 1) % many.length]); for (const o of many) if (o.count !== o.userData.many) measure(o); }; ctx.on('respawn', () => many?.forEach(measure));
+  const front = ctx.light('hall', '#fff1d2', 34, [0, 0, 0], 9), looked = new T.Vector3(); front.face = null; front.on = 0; front.full = 1;
+  const face = (dt, far) => { let best = null, d = 17; for (const f of L.foes) { if (f.dead || f.flat || f.unseen || abs(f.y - H.y) > 7) continue; const q = hypot(f.x - H.x, f.z - H.z) - (f === front.face ? 1.5 : 0) - (f.big ? 6 : 0); if (q < d) { d = q; best = f; } }
+    if (best !== front.face && front.on < 0.03) front.face = best; const f = front.face, k = far ? 1 : 1 - exp(-dt * 5); front.on += ((f && f === best ? 1 : 0) - front.on) * k; if (!f) return; const s = f.big ? 1.7 : f.size ?? 1; looked.set(ctx.camera.position.x - f.x, 0, ctx.camera.position.z - f.z).normalize(); front.at.set(f.x + looked.x * 3.1 * s, f.y + 2.3 * s, f.z + looked.z * 3.1 * s); front.far = 8 * s; 
+    // What reaches the plate, which looks at us: the key, then the other lamps that burn.
+    const fx = f.x + looked.x * 0.9 * s, fy = f.y + 1.9 * s, fz = f.z + looked.z * 0.9 * s, key = max(0, looked.x * dir.x + looked.z * dir.z) * room.key.intensity * 0.8; let r = now.key.r * key, g = now.key.g * key, b = now.key.b * key;
+    for (const o of pool) { if (!o.of || o.of === front) continue; const l = o.l, k = reach(l, fx, fy, fz) * o.want; r += l.color.r * k; g += l.color.g * k; b += l.color.b * k; }
+    const own = reach(front.at, fx, fy, fz, front.far), most = max(r, g * 1.1); hold += (min(1, most > FACE ? FACE / most : 1) - hold) * k; const R = max(0, FACE - r * hold), G = max(0, FACE * 0.97 - g * hold), B = max(0, FACE * 0.3 - b * hold), top = max(R, G, B, 0.001); front.color.setRGB(R / top, G / top, B / top); front.power = min(60, (front.full * top) / max(own, 0.004)); };
+  // How much of one candela arrives (three's own falloff), for a plate that looks at the lamp half way.
+  let hold = 1; const FACE = 1.6, reach = (l, x, y, z, far = l.distance) => { const p = l.position ?? l, dx = p.x - x, dy = p.y - y, dz = p.z - z, d = max(0.6, hypot(dx, dy, dz)), c = max(0, (dx * looked.x + dz * looked.z) / d); return d > far ? 0 : (c * max(0, 1 - (d / far) ** 4) ** 2) / d ** 1.7; };
   const SPAN = 18.5, UP = new T.Vector3(0, 1, 0), span = room.span; span(SPAN, 54); room.span = () => {}; // the camera asks for its own span each step: here it is settled once
   let id = 'p1', px = 1e9, pz = 0, dry = 0; const goal = new T.Vector3(), dir = new T.Vector3(), X = new T.Vector3(), Y = new T.Vector3(), at = new T.Vector3(), back = new T.Vector3();
   const where = () => { const f = L.s.hero.floor; let p = f?.partId; if (f && !p) for (const s of L.sponges) if (s.solid === f) p = s.partId; if (p) id = p; if (id === 'p6' && H.y > 85) return 'top'; return id; };
@@ -88,10 +99,10 @@ export default function (ctx) {
     // Rim: behind him as we see him, a little to the side, high.
     back.subVectors(at, ctx.camera.position).setY(0).normalize(); room.rim.target.position.copy(at); room.rim.position.copy(at).addScaledVector(back, 9); room.rim.position.x += back.z * 5; room.rim.position.z -= back.x * 5; room.rim.position.y += 6;
     const up = H.y - H.groundY, h = L.s.hero, f = h.floor; blob.visible = up > -0.2 && up < 24 && h.state !== 'fall' && h.state !== 'swing' && !(L.poolAt(H.x, H.groundY + 0.05, H.z)?.y > H.groundY); if (blob.visible) { blob.position.set(H.x, H.groundY + 0.03, H.z); const v = blob.material.uniforms; v.k.value = 0.72 + 0.28 * min(1, up * 2) - min(0.5, up * 0.03); v.ring.value = max(0, min(1, up * 1.4 - 0.3)); blob.scale.setScalar(0.72 + min(0.35, up * 0.05)); if (up < 0.3 && f?.gx !== undefined) blob.rotation.set(0, 0, 0), blob.quaternion.setFromUnitVectors(UP, back.set(-(f.gx || 0), 1, -(f.gz || 0)).normalize()); else blob.quaternion.identity(); }
-    contact(); bounds();
+    contact(); bounds(); face(dt, far);
     // The nearest lamps. One that goes out fades first; its place is given away only then.
-    for (let i = 0; i < lamps.length; i++) { const l = lamps[i]; if (l.pool) { const p = l.pool, w = (p.r ?? p.w / 2) * 0.8, d = (p.r ?? p.d / 2) * 0.8; l.at.set(p.x + max(-w, min(w, H.x - p.x)), p.y + 1, p.z + max(-d, min(d, H.z - p.z))); } l.d = hypot(l.at.x - H.x, (l.at.y - H.y) * 1.2, l.at.z - H.z) / max(0.3, l.far / 14); l.rank = 0; }
+    for (let i = 0; i < lamps.length; i++) { const l = lamps[i]; if (l === front) { l.d = l.on > 0.02 ? -1 : 1e3; l.rank = 0; continue; } if (l.pool) { const p = l.pool, w = (p.r ?? p.w / 2) * 0.8, d = (p.r ?? p.d / 2) * 0.8; l.at.set(p.x + max(-w, min(w, H.x - p.x)), p.y + 1, p.z + max(-d, min(d, H.z - p.z))); } l.d = hypot(l.at.x - H.x, (l.at.y - H.y) * 1.2, l.at.z - H.z) / max(0.3, l.far / 14); l.rank = 0; }
     for (let i = 0; i < lamps.length; i++) for (let j = 0; j < i; j++) lamps[i].d < lamps[j].d ? lamps[j].rank++ : lamps[i].rank++;
-    for (const o of pool) { const wanted = o.of && o.of.rank < N && o.of.d < 45; o.k = far ? (wanted ? 1 : 0) : max(0, min(1, o.k + (wanted ? dt : -dt) * 2.5)); if (!wanted && o.k <= 0) { o.of = null; for (const l of lamps) if (l.rank < N && l.d < 45) { let taken = false; for (const q of pool) if (q.of === l) taken = true; if (!taken) { o.of = l; if (far) o.k = 1; break; } } } const l = o.of; if (!l) { o.l.intensity = 0; continue; } o.l.position.copy(l.at); o.l.color.copy(l.color); o.l.distance = l.far; o.l.intensity = l.power * l.on * o.k * max(0, 1 - l.d / 45); }
+    for (const o of pool) { const wanted = o.of && o.of.rank < N && o.of.d < 45; o.k = far ? (wanted ? 1 : 0) : max(0, min(1, o.k + (wanted ? dt : -dt) * 2.5)); if (!wanted && o.k <= 0) { o.of = null; for (const l of lamps) if (l.rank < N && l.d < 45) { let taken = false; for (const q of pool) if (q.of === l) taken = true; if (!taken) { o.of = l; if (far) o.k = 1; break; } } } const l = o.of; if (!l) { o.l.intensity = 0; continue; } o.l.position.copy(l.at); o.l.color.copy(l.color); o.l.distance = l.far; o.want = l.power * l.on * o.k * max(0, 1 - max(0, l.d) / 45); o.l.intensity = o.want * (l === front || !front.face ? 1 : 1 + (hold - 1) * front.on); }
   } };
 }
