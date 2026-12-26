@@ -43,7 +43,7 @@ export function makeModel() {
   for (let i = 0; i < 5; i++) {
     const n = 'tail' + i, Z = ROOT[2] - i * LINK, w = 0.62 - i * 0.075, h = 0.56 - i * 0.065; W[n] = [0, ROOT[1], Z]; node(n, i ? 'tail' + (i - 1) : 'body'); const M = at(0, ROOT[1], Z);
     b.turned([[0, -h * 0.98], [w * 0.62, -h * 0.98, 1], [w * 0.72, -h * 0.86, 1], [w * 0.72, h * 0.86, 1], [w * 0.62, h * 0.98, 1], [0, h * 0.98]], 14, { at: M }); add(n, 'blue', 'knuckle', { axis: up });
-    const w1 = w - 0.06, h1 = h - 0.05, y = ROOT[1], c = 0.14, ring = (z, w, h) => [[w, h - c], [w - c, h], [w, -h + c], [w - c, -h]].flatMap(([a, q]) => [[a, y + q, z], [-a, y + q, z]]); b.block([...ring(Z - 0.3, w, h), ...ring(Z - LINK + 0.36, w1, h1), ...(i < 4 ? [] : ring(Z - LINK - 0.2, 0.16, 0.18))], { bevel: 0.05 }); add(n, i < 4 ? 'red' : 'blue', i < 4 ? 'tail' : 'tail tip');
+    const w1 = w - 0.06, h1 = h - 0.05, y = ROOT[1], c = 0.14, ring = (z, w, h) => [[w, h - c], [w - c, h], [w, -h + c], [w - c, -h]].flatMap(([a, q]) => [[a, y + q, z], [-a, y + q, z]]); b.block([...ring(Z - 0.3, w, h), ...ring(Z - LINK + 0.29, w1, h1), ...(i < 4 ? [] : ring(Z - LINK - 0.2, 0.16, 0.18))], { bevel: 0.05 }); add(n, i < 4 ? 'red' : 'blue', i < 4 ? 'tail' : 'tail tip');
   }
   const k = key('bomb', { parent: 'tail0', at: local('tail0', [0, ROOT[1] + 0.5, ROOT[2] - 0.56]), out: [0, 1, 0], size: 0.95, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
 

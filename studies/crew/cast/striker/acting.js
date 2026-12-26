@@ -142,7 +142,7 @@ export function makeActing(me) {
   const e = new T.Euler(), q = new T.Quaternion(), q2 = new T.Quaternion(), v = V(), w = V(), M = new T.Matrix4(), M2 = new T.Matrix4(), ONE = V(1, 1, 1), hull = hulls(J), keyAt = J.key.position.clone(), keyTurn = J.key.rotation.clone(), Z = V(0, 0, 1);
   function armTo(wy) {
     const body = J.body; v.set(P.x + SHOULDER[0], wy, (P.fz ?? P.z) + P.wz).applyMatrix4(M.copy(body.matrix).invert()); const dy = v.y - SHOULDER[1], dz = v.z - SHOULDER[2], far = max(0.5, min(2 * BONE - 0.01, hypot(dy, dz))), A = atan2(-dz, -dy), g = acos(far / (2 * BONE)); J.upper.position.set(...SHOULDER); J.upper.rotation.set(A + g, 0, 0); J.fore.position.set(0, -BONE, 0); J.fore.rotation.set(-2 * g, 0, 0); J.mallet.position.set(0, -BONE, 0); J.mallet.rotation.set(P.wh - body.rotation.x - (A - g), 0, 0); J.pin.position.set(0, -BONE, 0); J.pin.rotation.set(0, 0, 0);
-    J.upper.updateMatrix(); J.fore.updateMatrix(); J.mallet.updateMatrix(); M.multiplyMatrices(body.matrix, J.upper.matrix).multiply(J.fore.matrix); // the lower arm on the floor
+    J.upper.updateMatrix(); J.fore.updateMatrix(); J.mallet.updateMatrix(); J.pin.updateMatrix(); M.multiplyMatrices(body.matrix, J.upper.matrix).multiply(J.fore.matrix); // the lower arm on the floor
   }
   const under = (n, m) => { m.decompose(v, q, w); return v.y + lowest(hull(n), q, w); };
   function apply() {

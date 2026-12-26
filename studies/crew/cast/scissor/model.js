@@ -40,7 +40,7 @@ function leg(b, nodes, parts, take, s, i, y) {
   const X = (x) => s * (x - 0.62); b.block([[-0.78, 1.45], [-0.5, 1.5], [-0.42, -1.3], [-0.6, -1.5]].flatMap(([x, v]) => [[X(x), v, -0.26], [X(x), v, 0.26]]).concat([[X(-0.94), 1.2, 0], [X(-0.8), -1.36, 0]]), { bevel: 0.03 });
   for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); take('bar' + i, 'steel', 'cutting bar');
   b.box(X(0.74), 0, 0, 0.3, 0.62, 0.78, { bevel: 0.06 }); b.turned([[0.26, 0], [0.26, 0.2, 1], [0.2, 0.26, 1], [0, 0.26]], 6, { at: at(X(0.86), 0, 0, 0, 0, (-s * PI) / 2) }); take('bar' + i, 'brass', 'latch', { axis: [[0, 0, 0], [1, 0, 0]] });
-  b.turned([[0, -0.36], [0.2, -0.36, 1], [0.2, 0.36, 1], [0, 0.36]], 14, { at: at(bx * L, by * L, z, PI / 2, 0, 0) }); take(n, 'black', 'lever pin');
+  b.turned([[0, -0.3], [0.15, -0.3, 1], [0.15, 0.3, 1], [0, 0.3]], 14, { at: at(bx * L, by * L, z, PI / 2, 0, 0) }); take(n, 'black', 'lever pin');
   if (i) { b.turned([[0.62, 0], [0.62, 0.08, 1], [0.56, 0.14, 1], [0, 0.14]], 26, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'brass', 'washer', { axis: [[0, 0, 0], [0, 0, 1]] }); const k = key('walker', { parent: 'rivet', at: [0, 0, -0.27], out: [0, 0, -1], size: 1.4 }); nodes.push(k.node); parts.push(...k.parts); b.turned([[0.48, -0.04], [0.48, 0.14, 1], [0.4, 0.24, 1], [0.18, 0.28], [0, 0.28]], 24, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'steel', 'rivet', { axis: [[0, 0, 0], [0, 0, 1]] }); }
 }
 
@@ -54,6 +54,6 @@ function foot(b, nodes, take, s, i) {
 // Between the two lever pins: a red cylinder, and a steel rod that slides out of it. x runs along it.
 function piston(b, nodes, take, y) {
   const z = (LAYER[0] + LAYER[1]) / 2; nodes.push({ name: 'cyl', parent: 'all', at: [-2.4, y + 1.5, z], shade: 'cyl' }, { name: 'rod', parent: 'all', at: [2.4, y + 1.5, z], shade: 'rod' }); const lay = at(0, 0, 0, 0, 0, ZX);
-  b.turned([[0, 0.24], [0.36, 0.24, 1], [0.42, 0.3, 1], [0.42, CYL - 0.3, 1], [0.48, CYL - 0.26, 1], [0.48, CYL - 0.06, 1], [0.42, CYL, 1], [0.24, CYL]], 22, { at: lay }); take('cyl', 'red', 'cylinder', { axis: [[0, 0, 0], [1, 0, 0]] }); for (const e of both) b.plate([...circle(0.3, 14)], e * 0.46 - 0.09, e * 0.46 + 0.09, { bevel: 0.03 }); b.box(0.2, 0, 0, 0.3, 0.4, 0.9, { bevel: 0.04 }); take('cyl', 'black', 'yoke');
-  b.turned([[0, 0.1], [0.2, 0.1], [0.2, ROD], [0, ROD]], 16, { at: at(0, 0, 0, 0, 0, PI / 2) }); take('rod', 'steel', 'rod', { axis: [[0, 0, 0], [1, 0, 0]] }); for (const e of both) b.plate([...circle(0.3, 14)], e * 0.46 - 0.09, e * 0.46 + 0.09, { bevel: 0.03 }); b.box(-0.2, 0, 0, 0.3, 0.4, 0.9, { bevel: 0.04 }); take('rod', 'black', 'yoke');
+  b.turned([[0, 0.24], [0.36, 0.24, 1], [0.42, 0.3, 1], [0.42, CYL - 0.3, 1], [0.48, CYL - 0.26, 1], [0.48, CYL - 0.06, 1], [0.42, CYL, 1], [0.24, CYL]], 22, { at: lay }); take('cyl', 'red', 'cylinder', { axis: [[0, 0, 0], [1, 0, 0]] }); for (const e of both) b.plate([...circle(0.25, 14)], e * 0.46 - 0.09, e * 0.46 + 0.09, { bevel: 0.03 }); b.box(0.2, 0, 0, 0.3, 0.4, 0.9, { bevel: 0.04 }); take('cyl', 'black', 'yoke');
+  b.turned([[0, 0.1], [0.2, 0.1], [0.2, ROD], [0, ROD]], 16, { at: at(0, 0, 0, 0, 0, PI / 2) }); take('rod', 'steel', 'rod', { axis: [[0, 0, 0], [1, 0, 0]] }); for (const e of both) b.plate([...circle(0.25, 14)], e * 0.46 - 0.09, e * 0.46 + 0.09, { bevel: 0.03 }); b.box(-0.2, 0, 0, 0.3, 0.4, 0.9, { bevel: 0.04 }); take('rod', 'black', 'yoke');
 }
