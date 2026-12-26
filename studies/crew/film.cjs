@@ -9,7 +9,7 @@ const html=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'film-')),name+'.html'
 const S=+(process.env.S||190),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:S,height:S}});p.on('pageerror',e=>console.log('ERR',e.message));
 await p.goto('file://'+html+'?still&rough');await p.waitForSelector('body.ready',{timeout:50000,state:'attached'});
 const u=await p.evaluate(([cam,clips,S,COLS])=>{const {REEL,CARD}=CAST,[far,yaw,y,pitch]=cam.split(',').map(Number);const cells=[];
- for(const c of clips){const [,n,a,z,f]=c.match(/^([^@]+)(?:@([\d.]+)-([\d.]+))?(?:\/(\d+))?$/),fps=+(f||12),L=REEL[n];if(!L){cells.push({t:'no '+n+' of '+Object.keys(REEL)});continue}
+ for(const c of clips){const [,n,a,z,f]=c.match(/^([^@/]+)(?:@([\d.]+)-([\d.]+))?(?:\/(\d+))?$/),fps=+(f||12),L=REEL[n];if(!L){cells.push({t:'no '+n+' of '+Object.keys(REEL)});continue}
   const total=L.reduce((s,x)=>s+x[1],0)+(L.at(-1)[0]=='die'?1:0),from=+(a||0),to=Math.min(total-.001,+(z||99));
   Object.assign(go.state,{phase:'idle',p:0,move:0,flash:0,mode:'',extra:{}});go.set({far:far||(CARD?.size?.[2]??9)*.85,yaw,y,pitch,x:0});go.run(1);
   while(cells.length%COLS)cells.push(null);let i=-1,age=0,t=0,next=from;go.root0=null;
