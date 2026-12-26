@@ -1,8 +1,15 @@
 // His history: a machine that lands on everything it has. Placed marks first, corners and screws after them.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set(['seam', 'mount', 'bearing', 'hatch seat', 'cuff', 'post', 'pip', 'pip stick', 'lamp', 'hoops', 'shoe gap', 'pip face', 'pip cuts', 'pip limbs', 'pip soles', 'bent hoops']);
-// Round and folded parts lose less paint than square ones, or they turn into a cream grid.
-const CALM = { lid: 0.8, tub: 0.8, 'face plate': 0.78, cylinder: 0.8, 'dented cylinder': 0.8, hoops: 0.6, 'bent hoops': 0.8, boot: 0.85, thigh: 0.8, knuckle: 0.85, post: 0.4, pip: 0.3, 'pip limbs': 0.3, 'pip face': 0.3, hatch: 0.5 };
+const KEPT = new Set(['seam', 'mount', 'bearing', 'hatch seat', 'cuff', 'post', 'pip', 'pip stick', 'lamp', 'hoops', 'cylinder', 'dented cylinder', 'shoe gap', 'pip face', 'pip cuts', 'pip limbs', 'pip soles', 'bent hoops']);
+// How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// He lands on his soles, sits down on his belly, stands on his lid, and his knees meet over his head. Round parts stay calm.
+const RUB = {
+  knuckle: 1.12, lid: (x, y) => (y > 1.2 ? 1.05 : 0.92), tub: (x, y) => (y < -1 ? 1.08 : 0.93), 'face plate': 0.9, hatch: 0.8, cylinder: 0.88, 'dented cylinder': 0.92, hoops: 0.94, 'bent hoops': 1.0,
+  boot: (x, y, z) => (z > 0.9 ? 1.02 : 0.86), thigh: 0.86, post: 0.4, pip: 0.3, 'pip limbs': 0.3, 'pip face': 0.3,
+};
+export function rub(parts) {
+  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node))); }
+}
 export function marks(nodes, parts) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, a, b, w, power, c), Z = 0.27;
   const mine = [
@@ -18,7 +25,5 @@ export function marks(nodes, parts) {
     // Shoes: what they do for a living.
     m('scrape', 'footL', [0.76, 0.3, -0.7], [0.76, 0.4, 0.3], 0.08, 0.9), m('dent', 'footL', [-0.2, 0.4, 1.85], null, 0.18, 0.8), m('scrape', 'footR', [-0.76, 0.4, 0.3], [-0.76, 0.28, -0.6], 0.08, 0.8), m('dent', 'footR', [0.25, 0.5, 1.85], null, 0.14, 0.8),
   ];
-  const all = [...mine, ...wearOf(nodes, parts.filter((p) => !p.mesh && !KEPT.has(p.name)), { room: 76 - mine.length, amount: 0.5 })];
-  for (const p of parts) { const k = CALM[p.name], e = p.geometry?.attributes.edge; if (k && e) for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); }
-  return all;
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !p.mesh && !KEPT.has(p.name)), { room: 80 - mine.length, amount: 0.5 })];
 }

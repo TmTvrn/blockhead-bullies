@@ -64,7 +64,9 @@ export function makeModel() {
     b.plate([[0.3, 0.02], [1.36, 0.02], [1.5, -0.12], [1.5, dy - 0.16], [1.2, dy - 0.62], [0.72, dy - 0.62], [0.36, dy - 0.24]], -s * 1.02 - 0.11, -s * 1.02 + 0.11, { at: side, bevel: 0.045, band: 0.08 }); add('head', 'red', 'chin plate');
     b.turned([[0.31, 0], [0.31, 0.06, 1], [0.27, 0.1, 1], [0.17, 0.1]], 16, { at: at(s * 1.12, dy, dz, 0, 0, -s * PI / 2) }); add('head', 'brass', 'bearing', { axis: [[0, dy, dz], [1, 0, 0]] });
   }
-  b.box(0, dy - 0.6, 1.42, 1.9, 0.18, 0.26, { bevel: 0.04 }); b.box(0, dy - 0.45, 1.6, 0.5, 0.42, 0.18, { bevel: 0.04 }); b.box(0, dy + 0.3, 0.4, 1.86, 0.3, 0.12, { bevel: 0.03 }); add('head', 'black', 'chin beam');
+  // Between them a red jaw round the drum: a lip under the face, a trough below. Without it the bare coil was a gray gap that cut his head off from far away.
+  b.box(0, 0.0, 1.54, 1.86, 0.2, 0.16, { bevel: 0.04 }); b.plate([[1.6, dy - 0.2], [1.69, dy - 0.24], [1.69, dy - 0.42], [1.36, dy - 0.75], [0.8, dy - 0.75], [0.8, dy - 0.64], [1.29, dy - 0.64], [1.57, dy - 0.36]], -0.92, 0.92, { at: side, bevel: 0.04, band: 0.08 }); add('head', 'red', 'chin trough');
+  b.box(0, dy - 0.45, 1.6, 0.5, 0.42, 0.18, { bevel: 0.04 }); b.box(0, dy + 0.3, 0.4, 1.86, 0.3, 0.12, { bevel: 0.03 }); add('head', 'black', 'chin beam');
   b.turned([[0.17, -0.1], [0.32, -0.1, 1], [0.38, -0.05, 1], [0.38, 0.06, 1], [0.32, 0.12, 1], [0.22, 0.12, 1], [0.15, 0.02], [0.17, -0.1, 1]], 20, { at: at(...EYE.map((v, i) => v - (i > 1 ? 0.06 : 0)), PI / 2) }); add('head', 'brass', 'cable eye', { axis: [EYE, [0, 0, 1]] });
 
   // ---- the drum
