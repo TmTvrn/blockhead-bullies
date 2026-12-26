@@ -35,21 +35,21 @@ export default function (k) {
   const up = k.sponge([-10.6, 30, -15.8], [1.6], { kind: 'bale', dry: 1.15, spring: 5.4 }); k.trail([-10.9, 32.6, -15.6], [-13.6, 35.2, -13.8], 4, 0.6);
   k.deck([-17.4, 34.4, -11.6], 7, 7, { depth: 1.2, skin: 'toy', feet: [[-1.5, 0, 0.9], [1.6, 1, 0.7]] }); k.zone([-17.4, 34.4, -12.6], 4.4, { look: k.N - 0.12, pitch: 0.3, dist: 14, lift: 1.4 });
   // ---- one jump is not enough: twice
-  k.trail([-17.4, 34.4, -15.6], [-17.2, 33.4, -22], 6, 2.5);
-  k.deck([-17, 33, -24.6], 6.4, 5.4, { depth: 1.4, skin: 'toy', feet: [[0, 0, 1.2]] }); k.zone([-16, 33, -24.6], 3.6, { look: k.N - 0.5, pitch: 0.28, dist: 13.5, lift: 1.4 });
+  k.trail([-17.4, 34.4, -15.6], [-17.2, 33.4, -21.6], 6, 2.5);
+  k.deck([-17, 33, -23.7], 6.4, 4.8, { depth: 1.4, skin: 'toy', feet: [[0, 0, 1.2]] }); k.zone([-16, 33, -24.6], 3.6, { look: k.N - 0.5, pitch: 0.28, dist: 13.5, lift: 1.4 });
   // ---- a sponge under a drip is tall. Under his boots it gives, drinks again and carries him up
   k.round([-9.8, 32.3, -23.6], 1.75, { depth: 1, skin: 'toy', feet: [[0, 0, 1]] });
   const step = k.sponge([-9.8, 32.3, -23.6], [1.5], { dry: 0.7, full: 2.9, spring: 2.2, w: 1 }); k.tap([-9.8, 41, -23.6], step, { on: true, rate: 0.42 }); step.dripped = true;
   k.trail([-9.8, 35.4, -23.6], [-5.2, 35.9, -23.2], 3, 1);
   // ---- drops that fall upward
   const drops = (x, y, z, to) => k.thing({ view: 'updrip', at: { x, y, z }, to });
-  k.round([-23.9, 33, -25.4], 2, { depth: 1, skin: 'toy', feet: [[0, 0, 0.9]] }); k.sponge([-24.1, 33, -25.4], [1.25], { kind: 'bale', dry: 1, spring: 5.4 }); drops(-24.1, 34, -25.4, 41.4); k.trail([-24.1, 36, -25.4], [-24.1, 39, -25.4], 3);
+  k.round([-23.9, 33, -24.1], 2, { depth: 1, skin: 'toy', feet: [[0, 0, 0.9]] }); k.sponge([-24.1, 33, -24.1], [1.25], { kind: 'bale', dry: 1, spring: 5.4 }); drops(-24.1, 34, -24.1, 41.4); k.trail([-24.1, 36, -24.1], [-24.1, 39, -24.1], 3);
   k.deck([-28.8, 38, -22.6], 4.6, 5, { depth: 0.9, skin: 'toy' }); k.decor('hung', [-28.8, 38, -22.6], { w: 3.9, d: 4.2 }); k.sponge([-29.2, 38, -21.4], [1.2], { kind: 'bale', dry: 1, spring: 5.4 }); drops(-29.2, 39, -21.4, 46.6);
   k.zone([-27, 36, -23.5], 3.2, { look: k.N + 0.35, pitch: 0.24, dist: 14, lift: 2.4 });
   k.deck([-25.6, 43, -16.6], 6, 6, { depth: 1.2, skin: 'toy' }); k.decor('hung', [-25.6, 43, -16.6], { w: 5.2, d: 5.2 }); k.zone([-25.6, 43, -16.6], 4, { look: k.N - 0.55, pitch: 0.2, dist: 14, lift: 1.6 });
   k.friend('drip', [-27, 43, -15.4], { yaw: 0.6 }); k.ring([-25.6, 43, -17], 1.7, 7);
   k.cable([[-23.4, 47, -17.2], [-18.6, 44, -17.2], [-14, 41.6, -17.8], [-9.4, 39.8, -19.9]], { speed: 13 });
-  k.route({ run: [0, -4] }, { jump: [0, -13] }, { run: [-2.8, -14.4] }, { jump: [-8, -14] }, { jump: [-10.6, -15.8], bounce: true }, { fly: [-15.4, -12.6] }, { run: [-17.4, -13.6] }, { jump: [-17, -24] }, { run: [-14.6, -24.2] },
+  k.route({ run: [0, -4] }, { jump: [0, -13] }, { run: [-2.8, -14.4] }, { jump: [-8, -14] }, { jump: [-10.6, -15.8], bounce: true }, { fly: [-15.4, -12.6] }, { run: [-17.4, -13.6] }, { jump: [-17, -23.4] }, { run: [-14.6, -23.8] },
     { jump: [step.x, step.z] }, { wait: () => step.solid.top > 34.6 && step.w > 0.8, max: 8 }, { jump: [-4, -23.2] }, { run: [-1, -23] });
   void up;
 }
