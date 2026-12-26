@@ -53,7 +53,7 @@ export function makeModel() {
   const on = (x, y, z) => [x, Fy + y, FRONT + z];
   [[-0.95, 0.94], [0.95, 0.94], [-0.95, -0.94], [0.95, -0.94]].forEach(([x, y], i) => fix(screw, 'body', on(x, y, 0.25), { out: [0, 0, 1], r: 0.105, spin: 0.4 + i * 1.3, n: 14 }));
   W.face = on(0, 0.02 + K, 0); nodes.push({ name: 'face', parent: 'body', at: local('body', on(0, 0.02, 0)), shade: 'body' });
-  const face = makeFace('saw', { node: 'face', size: 2.3, z: 0.25 }); parts.push(...face.parts);
+  const f0 = nodes.at(-1).at, face = makeFace('saw', { node: 'body', size: 2.3, x: f0[0], y: f0[1], z: f0[2] + 0.25 }); parts.push(...face.parts); // in the space of the plate's own joint: burst.js throws one piece per joint, and eyes and mouth must stay in their plate. The joint 'face' only marks the core.
 
   // ---- hips: one blue block, a black socket for each stilt
   slab([[cut(1.5, -0.74, 0.74, 0.2), 3.24], [cut(1.5, -0.74, 0.74, 0.2), 3.5], [cut(1.3, -0.6, 0.6, 0.18), 3.66]], { bevel: 0.06, band: 0.1 }); add('hips', 'blue', 'hip block');

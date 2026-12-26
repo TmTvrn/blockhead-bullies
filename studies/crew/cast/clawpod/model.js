@@ -89,7 +89,7 @@ export function makeModel() {
   const on = (x, y, z) => [x, FACE[1] + y, FACE[2] + z];
   [[-0.99, 0.99], [0.99, 0.99], [-0.99, -0.99], [0.99, -0.99]].forEach(([x, y], i) => fix('body', on(x, y, 0.25), { out: [0, 0, 1], r: 0.1, spin: 0.4 + i * 1.3 }));
   W.face = on(0, 0.03, 0); nodes.push({ name: 'face', parent: 'body', at: local('body', W.face), shade: 'body' });
-  const face = makeFace('saw', { node: 'face', size: 2.4, z: 0.25 }); parts.push(...face.parts);
+  const f0 = nodes.at(-1).at, face = makeFace('saw', { node: 'body', size: 2.4, x: f0[0], y: f0[1], z: f0[2] + 0.25 }); parts.push(...face.parts); // in the space of the plate's own joint: burst.js throws one piece per joint, and eyes and mouth must stay in their plate. The joint 'face' only marks the core.
 
   // ---- props. His dearest: a steel ball with a red belt.
   const kept = () => { for (let i = 0; i < b.kind.length; i += 4) b.kind[i] *= 0.2; };

@@ -1,6 +1,7 @@
 // How the drum moves. He knows one song: BOOM, boom, ba-boom, BOOM. Everything he does has it in it.
 // `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets springs, skin and nuts run.
 // The skin is a real sheet: a grid that waves run over. Beaters, a falling stick and the little one push it down, the rest it does alone.
+import { split } from '../gravitydrop/split.js';
 import * as T from 'three';
 import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
@@ -40,9 +41,9 @@ const BURST = 1.36, CRACKS = [[0.16, 0.33], [0.48, 0.67], [0.8, 1.17]]; // the s
 function bounce(u, y0, v0, y1, e = 0.42, g = GRAV) { let t = (v0 + sqrt(v0 * v0 + 2 * g * max(0, y0 - y1))) / g; const vi = sqrt(v0 * v0 + 2 * g * max(0, y0 - y1)), end = t + (2 * vi * e) / g / (1 - e); if (u < t) return [y0 + v0 * u - (g * u * u) / 2, u / end]; let v = vi * e, left = u - t; for (let i = 0; i < 7; i++) { const d = (2 * v) / g; if (left < d) return [y1 + v * left - (g * left * left) / 2, min(1, u / end)]; left -= d; v *= e; } return [y1, 1]; }
 
 export function makeActing(me) {
-  weld(me);
+  weld(me); split(me, me.nuts, NUTS, (i) => i);
   const J = me.joints, live = (me.live = { dizzy: 0 }), OFF = ['x', 'y', 'z'];
-  const fresh = () => ({ x: 0, z: 0, yaw: 0, hop: 0, tip: 0, y: 0, rx: 0.12, ry: 0, rz: 0, tl: 0, tr: 0, drive: 0, vis: 0, lidA: 0, lidB: 0, dome: 0, shake: 0, part: 0, turn: 0, tuner: 0,
+  const fresh = () => ({ x: 0, z: 0, yaw: 0, hop: 0, tip: 0, y: 0, rx: 0.12, ry: 0, rz: 0, tl: 0, tr: 0, drive: 0, vis: 0, lidA: 0, lidB: 0, lidC: 0, dome: 0, shake: 0, part: 0, turn: 0, tuner: 0,
     h0: 1, h1: 1, sw0: 0, sw1: 0, x0: NEAR[0], y0: NEAR[1], z0: NEAR[2], e0: NEAR[3], a0: NEAR[4], x1: NEAR[0], y1: NEAR[1], z1: NEAR[2], e1: NEAR[3], a1: NEAR[4], k0: 0, k1: 0, X0: 0, Y0: 0, Z0: 0, E0: 0, A0: 0, X1: 0, Y1: 0, Z1: 0, E1: 0, A1: 0 });
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, rolled = 0, turned = 0, keyBy = 0, lastU = -1, lastId = '', calmAt = 0, winks = 0, seed = 1;
   const G = { rx: spring(13, 0.2, 0.3, 0.2), rz: spring(13, 0.2, 0.3, 0.2), y: spring(24, 0.22, 0.35, 0.22), vis: spring(26, 0.13, 0.55, 0.7), visz: spring(31, 0.14, 0, 0.12), key: spring(46, 0.18, 1, 0.8), rim: spring(70, 0.1, 0, 0.09), swing: [spring(15, 0.2, 0, 0.5), spring(15, 0.2, 0, 0.5)] };
@@ -244,15 +245,15 @@ export function makeActing(me) {
       const sigh = beat(u, 7.0, 7.2, 7.24, 7.56); P.y += 0.14 * sigh; P.rx -= 0.04 * sigh; P.vis -= 0.25 * sigh; P.dome += 0.4 * sigh; const kept = 1 - ease(a / 0.13); to(1, [0.6, 2.2, -0.4, 1.0, -0.2], a < 0.13 ? 1 : 0); P.y += 0.35 * kept; P.rx -= 0.1 * kept; P.rz -= 0.1 * kept; }
     cues('disarmed', u, hits, [[0.02, 'pop0'], [0.1 + dropAt(0), 'drop0'], [0.4 + dropAt(0), 'slap0'], [GONE, 'pop1'], [GONE + dropAt(1), 'drop1'], [GONE + 0.3 + dropAt(1), 'slap1'], [2.35, 'click'], [2.75, 'click'], [GONE + 0.28, 'click'], [GONE + 0.7, 'click']]);
   }
-  // The hood claps down, one shutter, the other, and he makes himself small behind them. Later two eyes under the rim. Nobody hits.
+  // The hood claps down, one shutter after the other, and he makes himself small behind them. Later two eyes under the rim. Nobody hits.
   function surrender(u, F, t) {
     P.loose = [90, 90]; const calmly = P.calm, back = ease((u - 0.08) / 0.5), low = ease((u - 0.1) / 0.35), peek = ease((u - 2.0) / 0.42) * (1 - ease((u - 2.86) / 0.13)), end = ease((u - 3.6) / 0.85), hide = low * (1 - 0.72 * end), tremble = low * (1 - ease((u - 3.2) / 0.6)) * (1 - 0.8 * peek), open = max(peek, end);
     P.z = -1.15 * back + 0.25 * end; P.y = -0.4 * hide + 0.014 * sin(t * 47) * tremble - 0.03; P.rx = 0.09 + 0.2 * hide - 0.1 * peek + 0.006 * sin(t * 53) * tremble; P.rz = 0.012 * sin(t * 43) * tremble + 0.07 * peek; P.tip = 0.16 * hide; P.ry = 0.05 * peek;
-    P.vis = 0.85 * ease((u - 0.02) / 0.15) - 0.55 * peek - 0.85 * end; P.lidA = ease((u - 0.17) / 0.09) * (1 - ease(open / 0.75)); P.lidB = ease((u - 0.27) / 0.1) * (1 - ease(open / 0.5)); P.visz = -0.05 * peek; P.dome = -0.25 * hide;
+    P.vis = 0.85 * ease((u - 0.02) / 0.15) - 0.55 * peek - 0.85 * end; P.lidA = ease((u - 0.17) / 0.08) * (1 - ease(open / 0.8)); P.lidB = ease((u - 0.24) / 0.08) * (1 - ease(open / 0.6)); P.lidC = ease((u - 0.31) / 0.09) * (1 - ease(open / 0.42)); P.visz = -0.05 * peek; P.dome = -0.25 * hide;
     // He shivers in bouts, the hood a moment behind him; between two of them he holds his breath and swallows. While he peeks, his head goes with his eyes.
     const bout = (x) => tremble * calmly * (beat(x, 0.5, 0.6, 0.95, 1.08) + beat(x, 1.25, 1.33, 1.62, 1.74) + 1.4 * beat(x, 3.02, 3.08, 3.28, 3.42)), gulp = beat(u, 1.05, 1.13, 1.15, 1.3) + beat(u, 1.74, 1.84, 1.87, 2.0), peer = sin((u - 2.4) * 9) * peek * (1 - end);
     P.rx += 0.02 * sin(u * 63) * bout(u) - 0.03 * gulp; P.rz += 0.02 * sin(u * 58) * bout(u) + 0.03 * peer; P.ry += 0.06 * peer; P.vis += 0.09 * sin((u - 0.04) * 63) * bout(u - 0.04) - 0.1 * gulp; P.y += 0.1 * gulp; P.dome += 0.3 * gulp;
-    F.mood = u < 1.95 || (u > 2.86 && u < 3.62) ? 'stun' : 'shock'; F.k = u < 0.15 ? 1 : 0.6; F.brow = 1; F.look = peek > 0.6 ? 0.75 * sin((u - 2.4) * 9) : 0; F.up = peek > 0.3 || end > 0.2 ? 0.55 : -0.4; if ((u > 2.55 && u < 2.62) || (u > 4.3 && u < 4.38)) F.mood = 'blink'; cues('surrender', u, [], [[0.16, 'clack'], [0.26, 'clack'], [0.37, 'clack'], [2.98, 'soft'], [4.45, 'sigh'], ...[0.56, 0.7, 0.84, 1.3, 1.44, 1.58, 3.06, 3.17, 3.28].map((x) => [x, 'shiver'])]);
+    F.mood = u < 1.95 || (u > 2.86 && u < 3.62) ? 'stun' : 'shock'; F.k = u < 0.15 ? 1 : 0.6; F.brow = 1; F.look = peek > 0.6 ? 0.75 * sin((u - 2.4) * 9) : 0; F.up = peek > 0.3 || end > 0.2 ? 0.55 : -0.4; if ((u > 2.55 && u < 2.62) || (u > 4.3 && u < 4.38)) F.mood = 'blink'; cues('surrender', u, [], [[0.16, 'clack'], [0.25, 'clack'], [0.32, 'clack'], [0.4, 'clack'], [2.98, 'soft'], [4.45, 'sigh'], ...[0.56, 0.7, 0.84, 1.3, 1.44, 1.58, 3.06, 3.17, 3.28].map((x) => [x, 'shiver'])]);
   }
   // The same drum later: he holds still, except when the little one is about to miss.
   function helps(u, F) {
@@ -336,7 +337,7 @@ export function makeActing(me) {
     body.rotation.set(P.rx + G.rx.x + 0.01 * wob * sin(t * 91), P.ry + 0.008 * wob * sin(t * 71), P.rz + G.rz.x + 0.012 * wob * sin(t * 83)); let y = P.y + G.y.x; for (const s of side) for (const z of [-1.75, 1.75]) { v.set(s * 1.45, 0, z).applyEuler(body.rotation); y = max(y, 1.72 - (FLOOR - 0.16) - v.y + (abs(z) > 1 ? -0.12 : 0)); } body.position.set(0, FLOOR + min(0.62, y), 0); if (gone) { body.position.set(...PIVOT); body.rotation.set(0, 0, 0); }
     for (const [i, n] of [[1, 'L'], [0, 'R']]) { const o = J['tread' + n], a = i ? P.tl : P.tr; o.rotation.set(-a, 0, 0); hub.set(0, HUB, a >= 0 ? WHEELS[2] : WHEELS[0]); v.copy(hub).applyQuaternion(o.quaternion); o.position.set(side[i] * TREAD, HUB - v.y, hub.z - v.z);
       const far = rolled + P.z + P.drive - P.yaw * side[i] * TREAD, ang = far / WR; me.belts[n].roll(far); for (let j = 0; j < 3; j++) J[`wheel${n}${j}`].rotation.x = ang; J['rod' + n].position.set(side[i] * 0.2, HUB - sin(ang) * CRANK, cos(ang) * CRANK); }
-    const vis = max(-1.3, min(1.12, P.vis + G.vis.x)); J.lidA.position.y = -LIDS[0] * P.lidA; J.lidB.position.y = -LIDS[0] * P.lidA - LIDS[1] * P.lidB; J.visor.rotation.set(min(0, PARK + (vis > 0 ? 0.42 + 0.07 * vis : 0.085) * vis), 0, (P.visz ?? 0) + G.visz.x); J.hoop.position.set(0, SKIN - FLOOR + G.rim.x, 0); J.hoop.rotation.set(0, 0, 0); J.key.rotation.z = PI / 2 + turned + G.key.x; J.tuner.rotation.y = P.tuner; J.front.position.set(0, 0, 0.3 * P.part); J.back.position.set(0, 0, -0.3 * P.part); J.front.quaternion.identity(); J.back.quaternion.identity(); J.low.quaternion.identity(); J.low.position.set(0, 0, 0); J.visor.position.set(0, SHOULDER[1] - FLOOR, 0.2 * P.part);
+    const vis = max(-1.3, min(1.12, P.vis + G.vis.x)); J.lidA.position.y = -LIDS[0] * P.lidA; J.lidB.position.y = J.lidA.position.y - LIDS[1] * P.lidB; J.lidC.position.y = J.lidB.position.y - LIDS[2] * P.lidC; J.visor.rotation.set(min(0, PARK + (vis > 0 ? 0.42 + 0.07 * vis : 0.085) * vis), 0, (P.visz ?? 0) + G.visz.x); J.hoop.position.set(0, SKIN - FLOOR + G.rim.x, 0); J.hoop.rotation.set(0, 0, 0); J.key.rotation.z = PI / 2 + turned + G.key.x; J.tuner.rotation.y = P.tuner; J.front.position.set(0, 0, 0.3 * P.part); J.back.position.set(0, 0, -0.3 * P.part); J.front.quaternion.identity(); J.back.quaternion.identity(); J.low.quaternion.identity(); J.low.position.set(0, 0, 0); J.visor.position.set(0, SHOULDER[1] - FLOOR, 0.2 * P.part);
     me.glow.visible = P.part > 0.01 && !gone; me.glow.material.color.setRGB(1.6, 0.62, 0.1).multiplyScalar(0.4 + P.part);
     all.updateMatrix(); body.updateMatrix(); MB.copy(all.matrix).multiply(body.matrix).multiply(M.makeTranslation(-PIVOT[0], -PIVOT[1], -PIVOT[2])); MI.copy(MB).invert();
     // Springs: from saddle to cup.

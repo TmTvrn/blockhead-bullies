@@ -1,6 +1,7 @@
 // How Gravity Drop moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
 // One number rules him: `d`, how far the chain has gone to his left. d > 0: left tray low, right tray high; the wheels turn by d / radius.
 // No knees: his height follows from how far his boots are apart, only the steel rods in the stilts give a little.
+import { split } from './split.js';
 import * as T from 'three';
 import { clamp01, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -32,7 +33,7 @@ export function makeActing(me) {
   for (const n of ['hips', 'body', 'armL', 'armR', 'wheelL', 'wheelR', 'legL', 'legR', 'rodL', 'rodR', 'bootL', 'bootR', 'hookL', 'hookR', 'trayL', 'trayR', 'gemL', 'gemR', 'nut', 'kid']) PTS[n] = corners(J, n, n === 'body' ? ['key'] : []);
   for (let i = 0; i < 12; i++) PTS.body.push(V(0.86 * cos((i * PI) / 6), 1.42 + 0.86 * sin((i * PI) / 6), -2.2)); // the key sweeps this circle
   for (let i = 0; i < 16; i++) PTS.body.push(V(0.62 * cos((i * PI) / 8), -0.1, 0.62 * sin((i * PI) / 8))); // the rim of his waist, which he stands on when he lies about
-  weld(me);
+  weld(me); split(me, me.chain, 12, (i) => Math.floor(i / 3)); // he bursts: the chain breaks up
   const live = (me.live = { dizzy: 0 }), chain = makeChain(me.chain);
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, turn: 0, d: 0, key: 0, shake: 0, crack: 0, dizzy: 0,
     a0: 0, a1: 0, f0: 0, f1: 0, up0: 0, up1: 0, g0: 0, g1: 0, q0: 0, q1: 0, hold0: 0, hold1: 0, hx0: 0, hx1: 0, hz0: 0, hz1: 0, hw0: 0, hw1: 0, fold0: 0, fold1: 0, wr0: 0, wr1: 0, whip0: 0, sad: 0, in0: 0, in1: 0, eye: 1, tiny: 0,
