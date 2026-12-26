@@ -18,10 +18,12 @@ export const bodyOf = (f) => (f.body && can(f.body) ? f.body : can(f.kind) ? f.k
 const cower = (s, f, act) => { act('surrender'); s.p = f.since < f.gawk + 1.4 ? 0.35 * max(0, min(1, (f.since - f.gawk) / 1.4)) : 0.35 + 0.55 * f.extra.peek; };
 const CLIP = {
   guzzler(s, f) {
+    if (f.phase === 'idle' && !f.awake) { s.phase = 'sleep'; return; } if (f.phase === 'dark') { s.phase = 'panic'; s.p = (f.age / 1.6) % 1; s.mode = ''; return; }
+    if (f.phase === 'swell') { const end = f.time - 0.7; s.phase = f.age < end ? 'panic' : 'gasp'; s.p = f.age < end ? (f.age / 1.15) % 1 : (f.age - end) / 0.7; s.mode = ''; return; }
     const m = f.mode; if (m === 'suck') { if (f.phase === 'wind') s.p = 0.36 * f.p; else if (f.phase === 'strike') { s.phase = 'wind'; s.p = 0.39 + 0.53 * f.p; } s.mode = ''; }
     else if (m === 'burp') { if (f.phase === 'wind') s.p = 0.78 + 0.22 * f.p; s.mode = ''; } else if (m === 'flop') s.mode = 'bite'; else s.mode = ''; if (f.phase === 'ouch') { s.phase = 'laugh'; s.p = f.p; }
   },
-  squeezer(s, f, act) { if (f.phase === 'idle' && !f.awake) act('pose'); if (f.mode === 'stamp') { s.mode = 'lob'; if (f.phase === 'strike') s.p = 0.1 + 0.2 * f.p; } else s.mode = ''; },
+  squeezer(s, f, act) { if ((f.phase === 'idle' && !f.awake) || f.phase === 'vain') act('pose'); if (f.phase === 'vain') s.p = f.p; if (f.mode === 'stamp') { s.mode = 'lob'; if (f.phase === 'strike') s.p = 0.1 + 0.2 * f.p; } else s.mode = ''; },
   cobra(s, f, act) { s.mode = ''; if (f.phase === 'act') act('disarmed'); },
   // He loses the left one first in his own clip. If it was the right one, he skips to the end.
   saw(s, f, act) { if (f.phase === 'boast') { if (f.first === 'left') { act('disarmed'); s.p = (2.3 + 1.7 * f.p) / 7.6; } else { s.phase = 'laugh'; } } else if (f.phase === 'act') { act('disarmed'); s.p = f.first === 'left' ? (4.1 + 3.5 * f.p) / 7.6 : min(2.2, f.p * f.gawk) / 7.6; } else s.mode = ''; },
@@ -72,6 +74,6 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
       b.dt += dt; if (dt && f.away_ > 24 && (b.skip ^= 1)) continue; // far away every second picture is enough
       s.time = L.time + 3; s.phase = f.rig?.() ?? f.phase; s.p = f.p; s.move = f.move; s.flash = f.flash; s.mode = f.mode; s.yaw = f.yaw - L.camera.yaw; s.enraged = !!f.enraged; s.locked = f.p > 0.66; s.calm = f.phase === 'idle' && !f.awake; b.extra.act = f.extra.act;
       if (f.phase === 'surrender') cower(s, f, b.act); else { if (f.phase === 'act') s.p = f.p; if (!f.helps) CLIP[b.name]?.(s, f, b.act); }
-      b.me.act.pose(s); if (dt) b.me.act.tick?.(b.dt, camera); b.dt = 0; for (const w of wake) w(f, b); if (b.me.paint?.shared.uFlash) b.me.paint.shared.uFlash.value = f.flash * (calm ? 0.02 : 0.1); }
+      b.me.act.pose(s); if (dt) b.me.act.tick?.(b.dt, camera); b.dt = 0; if (f.extra.wave === false && b.me.wave) b.me.wave.visible = false; /* the level draws his spray */ for (const w of wake) w(f, b); if (b.me.paint?.shared.uFlash) b.me.paint.shared.uFlash.value = f.flash * (calm ? 0.02 : 0.1); }
   } };
 }
