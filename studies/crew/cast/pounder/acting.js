@@ -35,7 +35,7 @@ export const BASE = {
   g: 0, lx: 0, ly: 0, lz: 0, la: 0, lb: 0, lc: 0, dg: 0, bench: 0, peg: 0, br: -1, spin: 0, sp: 0,        // g: the glove is off; bench; how deep the peg is; seconds since the burst
 };
 const NUM = Object.keys(BASE).filter((k) => typeof BASE[k] === 'number'), KEYS = Object.keys(BASE), SOFT = NUM.filter((k) => !['d', 'g', 'bench', 'br'].includes(k)); // SOFT: all that may lie between two keys
-const EASE = { io: ease, in: (u) => u * u, in3: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 2, lin: (u) => u, back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2, hold: () => 0, boing: (u) => 1 - cos(u * PI * 3.5) * exp(-u * 4.5) * (1 - u) };
+const EASE = { io: ease, in: (u) => u * u, in3: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 2, lin: (u) => u, back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2, tug: (u) => EASE.back(ease(u)), hold: () => 0, boing: (u) => 1 - cos(u * PI * 3.5) * exp(-u * 4.5) * (1 - u) };
 // Keys: [second, what changes, how]. What a key does not say stays as it was.
 function track(...keys) { let was = { ...BASE }; return keys.map(([t, o, e = 'io', flag = '']) => { was = { ...was, ...o }; return { t, p: was, e: EASE[e], flag }; }); }
 const X0 = { x: 'x0', y: 'y0', z: 'z0', p: 'p0', w: 'w0', r: 'r0' }, X1 = { x: 'x1', y: 'y1', z: 'z1', p: 'p1', w: 'w1', r: 'r1' }; // the numbers of a foot
@@ -83,7 +83,7 @@ const C = {
     [0.4, { by: 1.8, brx: 0.22, crx: 0.25, hx: -0.05, mood: 'smug', glow: 0, ...ONHIP }, 'back'], [0.85, { hz: 0.12 }],
     // Now go. It does not come along.
     [1.02, { by: 1.5, bz: 0.4, hz: 0 }], [1.16, { by: 1.95, bz: -0.1, brx: -0.2, crx: -0.05, cry: 0, mood: 'stun', e: 0.6 }, 'back'], [1.42, { hx: 0.3, hy: -0.35, look: -0.4, up: -0.8, mood: 'shock', brow: 0.8 }], [1.7, {}],
-    [1.86, { by: 1.4, bz: 0.4, brx: 0.3, crx: 0.35, cry: -0.47, so: 1, ox: -1.42, oy: 1.4, oz: 0.35, gc: 1, gp: 0.4, mood: 'grit', brow: -0.8 }], [1.99, { by: 1.8, bz: -0.25, brx: -0.25, crx: -0.1, e: 0.75 }, 'back'], [2.1, { by: 1.5, bz: 0.2, brx: 0.1, crx: 0.2 }], [2.27, { by: 1.8, bz: -0.3, brx: -0.28, crx: -0.1, e: 0.8 }, 'out'],
+    [1.83, { by: 1.4, bz: 0.4, brx: 0.3, crx: 0.35, cry: -0.47, so: 1, ox: -1.42, oy: 1.4, oz: 0.35, gc: 1, gp: 0.4, mood: 'grit', brow: -0.8 }], [2.03, { by: 1.8, bz: -0.25, brx: -0.25, crx: -0.1, e: 0.75 }, 'tug'], [2.12, { by: 1.5, bz: 0.2, brx: 0.1, crx: 0.2 }], [2.27, { by: 1.8, bz: -0.3, brx: -0.28, crx: -0.1, e: 0.8 }, 'out'],
     // Both feet against it. The rod comes out, click by click, and he hangs there flat in the air.
     [2.44, { x1: FX - 1.1, y1: 1.4, z1: 3.2, p1: -0.45, w1: -0.3, by: 2.1, bz: 1.1, bx: FX * 0.45, brx: -0.1 }, 'in'], [2.66, { x0: FX + 1.12, y0: 1.4, z0: 3.2, p0: -0.5, w0: 0.3, by: 2.25, bx: FX + 1, bz: 1.35, brx: -0.8, crx: -0.1, cry: 0, bry: 0.08, hx: -0.4, hy: 0.12, e: 0.5, so: 0, sx: 2.9, sy: 2.4, sz: 1.2, mx: 0, mz: -1, gc: 0.2, shake: 0.3 }, 'back'],
     ...[0, 1, 2].flatMap((i) => [[2.9 + i * 0.27, { e: 0.65 + 0.24 * i, shake: 0.5 + 0.3 * i }], [2.96 + i * 0.27, { e: 0.89 + 0.24 * i, brx: -0.98 - 0.15 * i, crx: -0.12 - 0.05 * i, bz: 1.15 - 0.16 * i, by: 2.2 - 0.1 * i, p0: -0.65 - 0.12 * i, p1: -0.6 - 0.12 * i, mood: i > 0 ? 'rage' : 'grit' }, 'back']]),
@@ -91,7 +91,7 @@ const C = {
     // Pop. The rubber band.
     [3.9, { fl: 0, wy: 0.6, wz: 2.6, mood: 'shock', y0: 0.9, y1: 0.9, p0: -1.0, p1: -1.0, bx: FX * 0.35, bz: 0.0, by: 1.75, so: 0, su: 0, sx: 2.4, sy: 3.0, sz: 1.2, hy: 0, look: 0, e: 0.9 }, 'in'], [4.12, { bx: 0, by: 0.95, bz: -1.6, brx: -1.15, bry: 0.1, crx: -0.15, cry: 0, e: OUT[0], aw: 0, kx: -2.9, ky: 0.0, kz: 2.2, nx: -0.4, ny: -0.8, nz: 0.45, x0: 1.2, y0: 1.7, z0: 0.0, p0: -1.5, w0: 0.5, x1: -0.9, y1: 1.8, z1: 0.0, p1: -1.4, w1: -0.5, hx: -0.75, sx: 2.6, sy: 3.4, sz: 0.4, gc: 0, mood: 'stun' }, 'in'],
     [4.24, { by: 0.72, ch: 0.14, kz: 1.95, y0: 1.2, z0: 0.15, y1: 1.2, z1: 0.15, hx: -0.5 }, 'out'], [4.5, { ch: 0, kz: 2.1, mood: 'dazed', sad: 1, dizzy: 1 }], [4.85, { hx: -0.35, hz: 0.15 }],
-    [5.2, { by: 1.0, bz: -1.35, brx: -0.35, crx: 0.1, dizzy: 0, sad: 0, y0: 0, z0: -0.1, p0: 0, x0: 1.1, y1: 0, z1: -0.2, p1: 0, x1: -1.0, w0: 0.4, w1: -0.4, kx: -3.0, ky: -0.5, kz: 1.8, nx: -0.7, ny: -0.5, nz: 0.3, sx: 0.5, sy: 0.9, sz: 1.75, gp: 0.3, mx: -0.55, my: 0, mz: -0.85, hx: 0.2, hy: 0.15, look: 0.1, up: -0.7, mood: 'sniff', gc: 0.2 }], [5.3, { sx: 1.0 }], [5.38, { sx: 0.4 }], [5.46, { sx: 1.0 }], [5.54, { sx: 0.4 }], [5.66, { ...BASE, mood: 'smug', by: 1.5, bx: 0.2, wy: 0.5, bz: -1.0 }], [5.9, { ...BASE, mood: 'smug' }]),
+    [5.2, { by: 1.0, bz: -1.35, brx: -0.35, crx: 0.1, dizzy: 0, sad: 0, y0: 0, z0: -0.1, p0: 0, x0: 1.1, y1: 0, z1: -0.2, p1: 0, x1: -1.0, w0: 0.4, w1: -0.4, kx: -3.0, ky: -0.5, kz: 1.8, nx: -0.7, ny: -0.5, nz: 0.3, sx: 0.5, sy: 0.9, sz: 1.75, gp: 0.3, mx: -0.55, my: 0, mz: -0.85, hx: 0.2, hy: 0.15, look: 0.1, up: -0.7, mood: 'sniff', gc: 0.2 }], [5.3, { sx: 1.0 }], [5.38, { sx: 0.4 }], [5.46, { sx: 1.0 }], [5.54, { sx: 0.4 }], [5.76, { ...BASE, mood: 'smug', by: 1.5, bx: 0.2, wy: 0.5, bz: -1.0 }], [5.9, { ...BASE, mood: 'smug' }]),
 
   // The long shot: the little one aims him like a cannon and slaps the sleeve. The fist flies, and he is on the other end of it.
   noticeshot: track([0, {}], [0.2, { by: 1.5, hx: 0.1, hy: 0.2, mood: 'grit', crx: 0.35 }, 'out'], [0.4, { by: 1.75, crx: 0.1, mood: 'smug', hy: 0 }]),
@@ -113,7 +113,7 @@ const C = {
     [5.9, { by: 1.5, bx: 0.1, crx: 0.22, cry: -0.59, wx: -2.5, wy: 0.0, wz: 2.46, nx: -1, ny: -0.2, nz: 0, fl: 0, ft: 0, sf: 1, qx: -1.84, qy: 0.91, qz: 0, gp: 0.5, gc: 0.7, mx: -0.2, my: 0.3, mz: -0.9, hx: 0.12, hy: -0.05, mood: 'grit', brow: -0.8, look: -0.3, up: -0.5 }], [6.35, { wx: -2.8, crz: 0.08, shake: 0.5, brz: -0.04 }], [6.9, { wx: -1.85, nz: 0.4, brz: -0.08, crz: -0.1, look: 0.5, mood: 'manic', shake: 0.8 }], [7.1, { wx: -1.7 }],
     // The little one cheats.
     [7.36, { sf: 0, so: 1, ox: -1.4, oy: 1.06, oz: 0.37, gc: 0.3, shake: 0, mood: 'shock', brow: 0.8, c0: 0.6, c1: 0.5, c2: 0.6, c3: 0.5, th: 0.6 }], [8.0, { mood: 'haha', brow: 0.3, wx: -2.7, wy: 0.35, crz: 0.05, brz: 0, hx: -0.15, up: 0, look: 0 }],
-    [8.28, { so: 0, sx: 2.2, sy: 2.4, sz: 1.6, wx: -3.1, wy: 0, wz: 1.0, fl: 1, nx: -0.25, nz: 1, c0: 1, c1: 1, c2: 1, c3: 1, th: 0, crz: 0.05, by: 1.5, mood: 'stun' }, 'in'],
+    [8.14, { so: 0, sx: 1.2, sy: 1.5, sz: 2.4 }], [8.28, { sx: 2.2, sy: 2.4, sz: 1.6, wx: -3.1, wy: 0, wz: 1.0, fl: 1, nx: -0.25, nz: 1, c0: 1, c1: 1, c2: 1, c3: 1, th: 0, crz: 0.05, by: 1.5, mood: 'stun' }, 'in'],
     [8.6, { by: 1.75, sx: 2.5, sy: 4.4, sz: 0.6, mx: 0, mz: -1, gc: 1, gp: 0, hy: 0.5, hx: -0.15, hz: -0.1, look: 0.8, up: 0.8, mood: 'shock' }, 'back'], [9.1, { hy: -0.4, hx: 0.25, look: -0.6, up: -0.6, mood: 'dazed' }], [9.45, { hy: 0.1, hx: 0, look: 0, up: 0, mood: 'smug' }], [10, { ...BASE }]),
 
   laugh: track([0, {}], [0.25, { by: 1.8, brx: -0.05, crx: -0.1, hx: -0.28, aw: 0, kx: -1.9, ky: 0.35, kz: 3.0, nx: -0.1, ny: 1, nz: 0.2, ft: PI, fl: 0, mood: 'haha', sx: 2.3, sy: 1.6, sz: 1.2 }],
@@ -182,7 +182,7 @@ export function makeActing(me) {
     recover(t, s) { if (s > 0) { const r = hit(s, 0, 0.12); P.by += 0.25 * r * abs(sin(s * 24)); } if (s > 2.7 && s < 3.45) { P.bx += 0.05 * sin(s * 40) * P.shake; P.crz += 0.05 * sin(s * 33) * P.shake; P.sy += 0.5 * sin(s * 19) * min(1, P.shake * 2); P.sx += 0.4 * cos(s * 19) * min(1, P.shake * 2); } if (s > 4.2 && s < 5) { P.hz += 0.22 * sin(s * 7); P.look = 0.7 * sin(s * 7); } const round = bump(s, 4.88, 5.04, 5.06, 5.24); P.sx += 0.9 * round; P.sz += 0.9 * round; },
     windshot(t, s) { const low = bump(s, 1.81, 1.875, 1.88, 1.905); P.sy -= 1.6 * low; P.sz += 2.8 * low; }, fidget(t, s) {
       if (s > 1 && s < 1.95 || (s > 2.95 && s < 3.35)) { P.qx += 0.42 * sin(s * 19); P.qz += 0.3 * cos(s * 19); P.crz += 0.025 * sin(s * 19); P.hz += 0.05 * sin(s * 9.5); }
-      if (s > 7.25 && s < 8.05) { P.oy += 0.16 * sin(s * 37); P.oz += 0.1 * cos(s * 29); P.wx += 0.14 * sin(s * 26); P.crz += 0.05 * sin(s * 26); P.by += 0.07 * abs(sin(s * 18)); for (let i = 0; i < 4; i++) P['c' + i] = 0.45 + 0.35 * sin(s * 23 + i * 1.3); }
+      const g = bump(s, 7.22, 7.36, 8.0, 8.12); if (g > 0) { P.oy += 0.16 * g * sin(s * 37); P.oz += 0.1 * g * cos(s * 29); P.wx += 0.14 * g * sin(s * 26); P.crz += 0.05 * g * sin(s * 26); P.by += 0.07 * g * abs(sin(s * 18)); for (let i = 0; i < 4; i++) P['c' + i] = mix(P['c' + i], 0.45 + 0.35 * sin(s * 23 + i * 1.3), g); }
       const away = bump(s, 3.35, 3.42, 3.46, 3.6); P.sx += 1.2 * away; P.sz += 1.6 * away; if (s > 8.6 && s < 9.4) P.sy += 0.18 * abs(sin(s * 12));
     },
     laugh(t, s) { if (s < 1.45) { P.by += 0.05 * abs(sin(s * 17)); P.sy += 0.3 * sin(s * 17); P.hz += 0.05 * sin(s * 8); } if (s > 2.25 && s < 2.8) P.sz += 0.22 * abs(sin(s * 15)); if (s > 1.95) P.crx += 0.05 * sin(s * 26) * hit(s, 1.95, 0.5); },
@@ -278,6 +278,8 @@ export function makeActing(me) {
     const relax = P.off * (P.name === 'die' ? 0 : 0.42); for (let i = 0; i < 3; i++) { const c = P['c' + (i > 1 ? 3 : i)] * (1 - relax * (0.8 + 0.15 * i)) - G.fan.x * (0.5 + 0.25 * i); J['finger' + i].rotation.x = 0.2 - 0.2 * min(1.02, c); J['tip' + i].rotation.x = -min(1.0, c) * PI / 2; }
     q.setFromUnitVectors(UP, thumbs[0][0]); q2.setFromUnitVectors(UP, thumbs[1][0]); J.thumb0.quaternion.copy(q).slerp(q2, P.th); q.invert().multiply(cq.setFromUnitVectors(UP, thumbs[0][1])); J.thumb1.quaternion.copy(q).slerp(cq.identity(), P.th);
   }
+  // From a to b, always the same way round: slerp() takes the shorter one, and that changes while the glove tumbles.
+  const turned = (a, b, k) => { const dot = max(-0.999, min(0.999, a.dot(b))), o = Math.acos(dot), x = sin((1 - k) * o) / sin(o), y = sin(k * o) / sin(o); return a.set(a.x * x + b.x * y, a.y * x + b.y * y, a.z * x + b.z * y, a.w * x + b.w * y).normalize(); };
   const grip = { up: Q(), fore: Q(), fist: Q(), at: V() }, BOT = V(), SHOULDER = V(), GOAL = V(), SOLE = [[-0.56, -0.7], [0.56, -0.7], [-0.56, 1.08], [0.56, 1.08]]; function apply(dt = 0) {
     past = dt; J.key.rotation.z = turn + G.key.x;
     const t = P.t, sk = P.shake, jit = (f, a) => a * sk * sin(t * f), bot = BOT.set(P.bx + jit(71, 0.02), P.by + G.by.x + jit(83, 0.015), P.bz), ch = J.chest, pel = J.pelvis, head = J.head;
@@ -332,7 +334,7 @@ export function makeActing(me) {
       // Neither glove nor wrist goes through him on the way. What lies between goal and wrist changes softly, so the hand never leaps.
       w.copy(HAND); clear(w, 0.36); d.set(0, palm, 0).applyQuaternion(hand.quaternion); w.add(d); clear(w, thick); w.sub(d).sub(goal); if (cut) shove.next.copy(w); else shove.next.lerpVectors(shove.now, w, 1 - exp(-past * 26)); HAND.copy(goal).add(shove.next); if (k) { hand.position.copy(HAND); hand.updateMatrix(); HAND.y -= min(0, lowest(hand, hand.matrix) - 0.02); } }
     J.wrist.position.copy(el); hand.position.copy(wr); me.miss = hypot(wr.x - HAND.x, wr.y - HAND.y, wr.z - HAND.z);
-    J.hand.visible = !!P.g; J.glove.visible = true; J.mitt.rotation.x = -P.gc * 1.75 + 0.1; J.digits.rotation.x = -P.dg * 1.7; if (P.g) { e.set(P.la, P.lb, P.lc, 'YXZ'); J.glove.quaternion.setFromEuler(e); J.glove.position.set(P.lx, 0, P.lz); rest(J.glove, P.ly); const on = P.name === 'disarmed' ? 1 - ease((P.s - 4.01) / 0.2) : 0; if (on > 0) { J.glove.quaternion.slerp(hand.quaternion, on); J.glove.position.lerp(wr, on); } }
+    J.hand.visible = !!P.g; J.glove.visible = true; J.mitt.rotation.x = -P.gc * 1.75 + 0.1; J.digits.rotation.x = -P.dg * 1.7; if (P.g) { e.set(P.la, P.lb, P.lc, 'YXZ'); J.glove.quaternion.setFromEuler(e); J.glove.position.set(P.lx, 0, P.lz); rest(J.glove, P.ly); const on = P.name === 'disarmed' ? 1 - ease((P.s - 4.01) / 0.2) : 0; if (on > 0) { J.glove.quaternion.copy(turned(J.glove.quaternion, hand.quaternion, on)); J.glove.position.lerp(wr, on); } }
     J.bench.visible = J.peg.visible = !!P.bench; J.peg.position.y = 1.1 - P.peg;
     if (P.br >= 0) burst(P.br);
     // The hole he has made: broken floor stands up round the fist as long as it is stuck, and settles when it is out.

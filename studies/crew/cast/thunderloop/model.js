@@ -11,7 +11,7 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { PI, sin, cos, hypot, max } = Math, V = (x, y, z) => new T.Vector3(x, y, z), RAD = PI / 180, TAU = 2 * PI;
 export const R = 3.0, MID = 3.0, WIDE = 0.42, NR = 40, NP = 8, PIN = 1.84, BEAD = 2.65; // radius over the pads, height of the middle, half width of a pad, teeth of hoop and pinion, place of the pinion, middle of the red
 export const PADS = 10, PAD0 = 18 * RAD, PADH = 8.6 * RAD; // the pads: how many, where the first is, half a pad
@@ -65,7 +65,7 @@ export function makeModel() {
   b.plate(chin(0.56, -PIN, 0.4), 0.33, 1.02, { bevel: 0.05, band: 0.06 }); b.plate(chin(0.56, -PIN, 0.36), -0.72, -0.33, { bevel: 0.05, band: 0.06 }); add('hub', 'red', 'chin');
   b.turned([[0.17, 0], [0.17, 0.12, 1], [0.13, 0.16, 1], [0, 0.16]], 8, { at: seat([0, -PIN, 1.02], [0, 0, 1]) }); b.turned([[0.22, 0], [0.22, 0.06, 1], [0.17, 0.1, 1], [0, 0.1]], 6, { at: seat([0, -PIN, -0.72], [0, 0, -1]) }); add('hub', 'steel', 'shaft');
   // The one big brass thing on him.
-  b.turned([[0.3, 0], [0.47, 0], [0.47, 0.15, 1], [0.41, 0.21, 1], [0.3, 0.21]], 12, { at: seat([0, 0, 0], [0, 0, 1], 0.26) }); b.turned([[0.3, 0.17], [0.3, 0.3, 1], [0.25, 0.35, 1], [0, 0.35]], 6, { at: seat([0, 0, 0], [0, 0, 1], 0.5) }); add('cap', 'brass', 'cap', { axis: [[0, 0, 0], [0, 0, 1]] });
+  b.turned([[0.22, 0], [0.47, 0], [0.47, 0.15, 1], [0.41, 0.21, 1], [0.22, 0.21]], 12, { at: seat([0, 0, 0], [0, 0, 1], 0.26) }); b.turned([[0.3, 0.17], [0.3, 0.3, 1], [0.25, 0.35, 1], [0, 0.35]], 6, { at: seat([0, 0, 0], [0, 0, 1], 0.5) }); add('cap', 'brass', 'cap', { axis: [[0, 0, 0], [0, 0, 1]] });
   b.plate(cog(NP, 0.335, 0.572, 0.78, 0.34), -0.25, 0.25, { bevel: 0.025, band: 0.025 }); b.turned([[0.24, -0.31], [0.24, 0.31]], 10, { at: at(0, 0, 0, PI / 2, 0, 0) }); add('pin', 'steel', 'pinion', { axis: [[0, 0, 0], [0, 0, 1]] });
   // Face: a black step and the plate, with the red frame all round.
   const F = 1.07, fc = 0.24, Z = 1.37; b.box(0, 0, 1.2, 1.98, 1.98, 0.08, { bevel: 0.02 }); add('hub', 'black', 'face mount');
@@ -114,7 +114,7 @@ export function makeModel() {
   const keys = (() => { const { w, th, h } = KEYS; b.block([[-w + 0.04, -th], [w - 0.04, -th], [w, th - 0.05], [-w, th - 0.05]].flatMap(([x, y]) => [-1.66, 1.72].map((z) => [x, y, z])), { bevel: 0.035 }); const board = geo(); b.box(0, th - 0.045, -1.18, 2 * w - 0.12, 0.09, 0.86, { bevel: 0.03 }); const plate = geo(); b.turned([[0, -w - 0.12], [h - 0.17, -w - 0.12], [h - 0.12, -w - 0.07, 1], [h - 0.12, w + 0.07, 1], [h - 0.17, w + 0.12], [0, w + 0.12]], 10, { at: at(0, -0.12, 0, 0, 0, PI / 2) }); const bar = geo(); b.turned([[0.34, 0], [0.42, 0], [0.42, 0.05, 1], [0.36, 0.09, 1], [0, 0.09]], 10, { at: at(0, th - 0.05, 1.3) }); return many(...painted([[board, '#1b3f9e'], [plate, '#8d9096'], [bar, '#17181c'], [geo(), '#c4281c']]), 4, 'boards'); })();
   const kid = (() => { const e = (x, y, z, r, sx = 1, sy = 1, sz = 1, d = 1) => new T.IcosahedronGeometry(r, d).scale(sx, sy, sz).translate(x, y, z); const list = [[e(0, 0.3, 0, 0.3, 0.95, 1.1, 0.88, 1), '#efe3c4'], [e(0, 0.7, 0, 0.06, 1, 2, 1, 0), '#58a82a']]; for (const s of [-1, 1]) list.push([e(s * 0.115, 0.38, 0.235, 0.055, 1, 1.35, 0.6), '#141014'], [e(s * 0.3, 0.22, 0.09, 0.09, 1, 1, 1), '#efe3c4'], [e(s * 0.1, 0.8, 0, 0.13, 1, 0.45, 0.6, 0), '#58a82a']); const [g, m] = painted(list); return many(g.translate(0, 0.045, 0), m, 4, 'little ones'); })();
 
-  const scars = marks(nodes, parts), keep = { red: 0.55, blue: 0.5, yellow: 0.65, steel: 0.6 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array; for (let i = 0; i < E.length; i++) E[i] *= keep[p.kind]; }
+  const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['mud', 'boards', 'little ones'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, keys, kid, marks: scars, mounts: [{ node: 'hub', at: [0, -PIN, 1.3], r: 0.5, tool: 'cap' }], core: { node: 'hub', at: [0, 0, Z], r: 1.1 }, sockets: [{ fx: 'stars', node: 'star', live: 'dizzy', o: { at: [0, 0, 0], r: 1.35, size: 0.32 } }] };
 }
