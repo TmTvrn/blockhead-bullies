@@ -7,10 +7,10 @@ import { PI, sin, cos, max, min, abs, sides, beat, now } from '../../../../game/
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { WAIST, NECK, PLATE, HIP, ANKLE, ROD, SUN, PIN, PITCH, HINGE, ARM, BALL, TURN } from './model.js';
+import { WAIST, NECK, PLATE, HIP, ANKLE, ROD, SUN, PIN, PITCH, CLASP, HINGE, ARM, BALL, TURN } from './model.js';
 import { stand, soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
 const { exp, floor, round, hypot, atan2 } = Math, U = 1 / SCALE, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, FLAT = PI / 2, CROWN = WAIST + NECK + 3.2;
-export const CARD = { name: 'Orbiter', line: 'He is quite sure that everything turns round him.', weapon: 'Whirls three heavy balls and lets them go: they fly a wide loop and come back, except for one', tool: 'Stand outside the loop. Hit the brass buckle under his chin: the ring drops round his ankles', helps: 'Plays catch with the little ones, and is glad every time a ball comes back', size: [2.3, 2.6, 13] };
+export const CARD = { name: 'Orbiter', line: 'He is quite sure that everything turns round him.', weapon: 'Whirls three heavy balls and lets them go: they fly a wide loop and come back, except for one', tool: 'Stand outside the loop. Hit the brass buckle of his ring when it stops: the ring drops round his ankles', helps: 'Plays catch with the little ones, and is glad every time a ball comes back', size: [2.3, 2.6, 13] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Everything comes back!': [['notice', 0.7], ['wind', 1.8], ['strike', 2.3], ['recover', 3.2]],
@@ -45,7 +45,8 @@ export function makeActing(me) {
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', yaw = 0, reduce = false, extra }) {
     P = fresh(); extra = extra ?? {}; const calm = reduce ? 0.35 : 1; F = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0, flinch: 0, k: 1, free: [] }; P.t = t; P.calm = calm; P.dizzy = 0;
     // At rest: chin up, and the ring swings slowly as if somebody had just left the room.
-    P.y = 0.03 * sin(t * 4) * calm; P.hx = -0.05; P.hz = 0.03 * sin(t * 1.3) * calm; P.th = 0.13 * sin(t * 1.5) * calm;
+    P.y = 0.03 * sin(t * 4) * calm; P.hx = -0.1; P.hz = 0.03 * sin(t * 1.3) * calm; P.th = 0.3 * sin(t * 1.1) * calm;
+    if (k === 'idle' || k === 'notice' || k === 'laugh') P.tz = 0.17; // the belt sits askew, his left side high: a vain man's sash
     if (k === 'idle') walk(t, m);
     const f = feel(t, k, p, { extra, reduce, yaw }, 11); if (f.mood && !['held', 'thrown'].includes(k)) emote(t, k, p, f, calm);
     const tour = mode === 'tour';
@@ -98,7 +99,7 @@ export function makeActing(me) {
     F.mood = p < dig ? 'bellow' : p < 0.7 ? 'shock' : 'stun'; F.glow = 0.7 * (1 - u); F.brow = p < dig ? -0.6 : 0;
     if (p >= dig) { const q = clamp01((p - dig) / 0.36), a = 1 - (1 - q) ** 1.7; P.spin = a * 2 * TAU; const up = beat(p, dig, dig + 0.05, 0.86, 0.985); P.y = mix(-0.3, 0.5, up); P.rx = 0.3 * (1 - ease(q)); P.hx = -0.32 * (1 - q); P.hz = 0.25 * up; P.rz = 0.1 * up * sin(q * 20); both({ h: up }); for (const i of [0, 1]) P['p' + i] = -0.9 * up + 0.3 * sin(t * 22 + i * 2) * up; P.key = 6 * q; arms(REST + 0.5, 1 - up); P.shake = 0; F.look = 0.7 * sin(q * 30); }
   }
-  function home(t, p, calm) { const back = clamp01((p - 0.42) / 0.5), z = 1.7 * (1 - back); P.z = z; P.th = STOP + (4 * TAU + 0 - STOP) * ease((p - 0.3) / 0.5); P.spin = 0; if (p > 0.4) steps(z, beat(p, 0.4, 0.44, 0.9, 0.96), 0.45); const d = 1 - ease((p - 0.32) / 0.1); P.dizzy = d; P.hz = 0.3 * sin(t * 6) * d; P.hx = 0.12 * cos(t * 6) * d; P.rz = 0.1 * sin(t * 6 - 0.8) * d; P.x = 0.1 * sin(t * 6 - 0.8) * d; P.y = -0.2 * d; arms(REST + 0.35 * d); F.mood = p < 0.35 ? 'dazed' : p < 0.55 ? 'shock' : p < 0.8 ? 'angry' : 'smug'; F.look = sin(t * 6) * d; if (p > 0.4 && p < 0.6) { P.hy = 0.5 * sin((p - 0.4) * 5 * TAU); F.k = 0.6; } }
+  function home(t, p, calm) { const back = clamp01((p - 0.42) / 0.5), z = 1.7 * (1 - back); P.z = z; P.fx = 0; P.th = STOP + (4 * TAU + 0 - STOP) * ease((p - 0.3) / 0.5); P.spin = 0; if (p > 0.4) steps(z, beat(p, 0.4, 0.44, 0.9, 0.96), 0.45); const d = 1 - ease((p - 0.32) / 0.1); P.dizzy = d; P.hz = 0.3 * sin(t * 6) * d; P.hx = 0.12 * cos(t * 6) * d; P.rz = 0.1 * sin(t * 6 - 0.8) * d; P.x = 0.1 * sin(t * 6 - 0.8) * d; P.y = -0.2 * d; arms(REST + 0.35 * d); F.mood = p < 0.35 ? 'dazed' : p < 0.55 ? 'shock' : p < 0.8 ? 'angry' : 'smug'; F.look = sin(t * 6) * d; if (p > 0.4 && p < 0.6) { P.hy = 0.5 * sin((p - 0.4) * 5 * TAU); F.k = 0.6; } }
 
   function emote(t, k, p, f, calm) {
     F.mood = f.mood; P.rx += f.lean * 0.6; P.rz += f.roll; P.hy += f.look; F.look = f.look;
@@ -126,11 +127,11 @@ export function makeActing(me) {
   function fidget(t, calm) {
     const watch = now(t, 9, 3.4, 0.6), hula = now(t, 9, 3.5, 4.8);
     if (watch >= 0) {
-      const u = ease((watch - 0.08) / 0.8), a = TAU * u, on = beat(watch, 0, 0.1, 0.9, 1); P.th = mix(P.th, a, on); arms(REST + 0.35 * sin(PI * u)); const f = TURN[0] + a; // the small ball: from his front left, behind him, home
+      const u = ease((watch - 0.08) / 0.8), a = TAU * u, on = beat(watch, 0, 0.1, 0.9, 1); P.th = P.th * (1 - on) + a; arms(REST + 0.35 * sin(PI * u)); const f = TURN[0] + a; // the small ball: from his front left, behind him, home
       const far = clamp01((watch - 0.1) / 0.42), snap = ease((watch - 0.56) / 0.05); P.hy = on * mix(min(2.7, f * 0.98), (f - TAU) * (f > PI ? 1 : 0), snap); if (watch > 0.6) P.hy = on * min(0, max(-2.4, f - TAU)) * 1; P.hx = 0.18 * on * (1 - ease((watch - 0.86) / 0.06)); P.hz = -0.12 * sin(PI * far) * on; P.ry = 0.25 * clamp01(far) * (1 - snap) * on - 0.2 * snap * (1 - ease((watch - 0.75) / 0.15));
       F.mood = watch < 0.5 ? 'smug' : watch < 0.62 ? 'shock' : watch < 0.9 ? 'idle' : 'smug'; F.up = -0.4 * on; P.hop = 0.16 * beat(watch, 0.53, 0.57, 0.58, 0.64);
     } else if (hula >= 0) {
-      const on = beat(hula, 0.02, 0.14, 0.78, 0.84), a = hula * 3.5 * TAU * 1.15; P.x = 0.28 * sin(a) * on; P.z = 0.22 * cos(a) * on; P.fx = P.fz = 0; P.rz = 0.12 * sin(a) * on; P.rx = -0.12 * cos(a) * on; P.hz = -0.16 * sin(a) * on; P.hx = 0.14 * cos(a) * on - 0.1 * on; P.th = TAU * 3 * ease(hula / 0.95); arms(REST + 0.85 * on); P.tz = 0.1 * sin(a + 0.8) * on; P.tx = -0.1 * cos(a + 0.8) * on; P.y = -0.15 * on; brace(ease(hula / 0.05) * (1 - ease((hula - 0.92) / 0.06))); if (hula < 0.05) both({ y: 0.2 * sin((PI * hula) / 0.05) }); if (hula > 0.92 && hula < 0.98) both({ y: 0.2 * sin((PI * (hula - 0.92)) / 0.06) });
+      const on = beat(hula, 0.02, 0.14, 0.78, 0.84), a = hula * 3.5 * TAU * 1.15; P.x = 0.28 * sin(a) * on; P.z = 0.22 * cos(a) * on; P.fx = P.fz = 0; P.rz = 0.12 * sin(a) * on; P.rx = -0.12 * cos(a) * on; P.hz = -0.16 * sin(a) * on; P.hx = 0.14 * cos(a) * on - 0.1 * on; P.th += TAU * 3 * ease(hula / 0.95); arms(REST + 0.85 * on); P.tz = 0.1 * sin(a + 0.8) * on; P.tx = -0.1 * cos(a + 0.8) * on; P.y = -0.15 * on; brace(ease(hula / 0.05) * (1 - ease((hula - 0.92) / 0.06))); if (hula < 0.05) both({ y: 0.2 * sin((PI * hula) / 0.05) }); if (hula > 0.92 && hula < 0.98) both({ y: 0.2 * sin((PI * (hula - 0.92)) / 0.06) });
       F.mood = hula < 0.15 ? 'smug' : hula < 0.8 ? 'haha' : 'smug'; P.hx -= 0.14 * beat(hula, 0.82, 0.88, 0.94, 1);
     }
   }
@@ -177,7 +178,7 @@ export function makeActing(me) {
     // The ring: round his waist, askew, or down on the floor round his ankles.
     const ring = J.ring; ring.rotation.set(P.tx, P.th - P.spin, P.tz, 'ZXY'); q.setFromEuler(e.set(P.tx, 0, P.tz, 'ZXY')).multiply(q2.setFromAxisAngle(v.set(0, 1, 0), P.th - P.spin)); ring.quaternion.copy(q); ring.position.set(0, -0.12 * min(1, abs(P.tx) * 5) * P.open, 0); ring.updateMatrix();
     if (P.drop > 0) { M.multiplyMatrices(body.matrix, ring.matrix).decompose(w, q2, v); const d = P.drop; q2.slerp(q, d); w.lerp(v.set(0, 0.34 + 2.3 * (abs(P.tx) + abs(P.tz)) * 0.8, 0), d); w.y = max(w.y, 0.33 + 2.3 * hypot(P.tx, P.tz) * d); M.copy(body.matrix).invert().multiply(M2.compose(w, q2, ONE)).decompose(ring.position, ring.quaternion, v); ring.updateMatrix(); }
-    const buckle = J.buckle; buckle.position.set(0, 0, 0); buckle.rotation.set(0, 0, 0); if (P.open > 0) { const a = S.extra?.act === 'disarmed' ? clamp01((S.p - 0.005) / 0.14) : 1, y = max(0.42, WAIST + 6 * a - 14 * a * a + (a > 0.75 ? 1.2 * (1 - a) : 0)); q.setFromEuler(e.set(0.22 * a + 9 * (1 - a) * a, 0.7 * a, 0)); w.set(-1.0 * a, y, 3.4 * a); q2.copy(q); const l = lowest(hull('buckle'), q2, v); w.y = a >= 1 ? -l : max(w.y, -l); M.copy(body.matrix).invert().multiply(M2.compose(w, q2, ONE)).decompose(buckle.position, buckle.quaternion, v); }
+    const buckle = J.buckle; buckle.position.set(0, 0, 0); buckle.rotation.set(0, CLASP, 0); if (P.open > 0) { const a = S.extra?.act === 'disarmed' ? clamp01((S.p - 0.005) / 0.14) : 1; if (a > 0) { q2.setFromEuler(e.set(0.22 * a + 9 * (1 - a) * a, CLASP + 1.1 * a, 0)); w.set(-0.8 * a, WAIST + 6 * a - 14 * a * a, 3.4 * a); const l = -lowest(hull('buckle'), q2, v); w.y = a >= 1 ? l : max(w.y, l); inAll('ring', M); M.invert().multiply(M2.compose(w, q2, ONE)).decompose(buckle.position, buckle.quaternion, v); } }
     for (let i = 0; i < 3; i++) {
       const arm = J['arm' + i], ball = J['ball' + i], r = BALL[i], L = ARM + r, free = F.free[i]; J['pinion' + i].rotation.y = ((P.th - P.spin) * SUN) / PIN + 0.2 * i; J['pinion' + i].rotation.x = J['pinion' + i].rotation.z = 0; const pa = TURN[i], pc = PITCH * (1 + PIN / SUN); J['pinion' + i].position.set(sin(pa) * pc, 0, cos(pa) * pc);
       arm.position.set(sin(TURN[i]) * HINGE, 0, cos(TURN[i]) * HINGE); let l = max(-0.25, P['l' + i] + (P.drop >= 1 ? 0.2 : 1) * G['l' + i].x); inAll('ring', M);
@@ -189,7 +190,7 @@ export function makeActing(me) {
     if (boom) burst(J, PIECES, P.boom, hull);
     live.dizzy = P.dizzy ?? 0; const face = me.face; face.express(F.mood, F.k); face.look(max(-1, min(1, F.look)), F.up); face.brow = F.brow; face.glow = max(0, F.glow); face.flinch = F.flinch; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
-  const PIECES = { body: [-0.6, 4, -1.4, 3], head: [-1.6, 9, -1.2, 5], plate: [1.2, 7.5, 5, 6], key: [-4, 8, -3, 8], buckle: [2, 6, 6, 7], ring: [0.8, 6.5, 0.8, 2.4], arm0: [4, 8, 3, 6], arm1: [3, 9, -5, 7], arm2: [-5, 7, 0.5, 5], ball0: [6, 6, 4, 4], ball1: [4, 7, -5, 4], ball2: [-6, 5, 2, 3], pinion0: [2, 11, 3, 9], pinion1: [3, 10, -3, 9], pinion2: [-3, 11, 2, 9], bootL: [3.4, 6, 3.6, 6], bootR: [-3.4, 7, 4, 6], legL: [2, 8, -2, 7], legR: [-2.5, 8, -2, 7] };
+  const PIECES = { body: [-0.6, 4, -1.4, 3], head: [-1.6, 9, -1.2, 5], plate: [1.2, 7.5, 5, 6], key: [-4, 8, -3, 8], ring: [0.8, 6.5, 0.8, 2.4], buckle: [2, 6, 6, 7], arm0: [4, 8, 3, 6], arm1: [3, 9, -5, 7], arm2: [-5, 7, 0.5, 5], ball0: [6, 6, 4, 4], ball1: [4, 7, -5, 4], ball2: [-6, 5, 2, 3], pinion0: [2, 11, 3, 9], pinion1: [3, 10, -3, 9], pinion2: [-3, 11, 2, 9], bootL: [3.4, 6, 3.6, 6], bootR: [-3.4, 7, 4, 6], legL: [2, 8, -2, 7], legR: [-2.5, 8, -2, 7] };
 
   const KEEP = ['t', 'calm', 'open', 'drop', 'boom', 'guest', 'crack', 'dizzy', 'spin'];
   function pose(s) {
@@ -203,7 +204,7 @@ export function makeActing(me) {
   const puff = (n, r, o) => me.fx?.emit('puff', { on: me.root, x: P.x, y: 0.05, z: P.z, n, r, speed: 2, ...o }), jolt = (n) => { G.plate.v += 1.1 * n; G.key.v += 3 * n; G.hx.v += 0.7 * n; }, clink = (on, r, o) => me.fx?.emit('clink', { on, x: 0, y: 0, z: 0, dir: [0, 0, 1], r, ...o }), sparks = (on, n = 10, o) => me.fx?.emit('sparks', { on, x: 0, y: 0, z: 0, n, speed: 3.5, ...o }), turn = (th) => th / TURNS;
   const EVENTS = [['wind', 0.24, () => (jolt(1), puff(4, 0.2))], ...[0, 1, 2].map((i) => ['strike', turn(LET[i]), () => { jolt(1.5); clink(J['ball' + i], 0.6); me.fx?.emit('slash', { on: me.root, x: -3.6, y: 2.0, z: 1.5, axis: [0, 1, 0], dir: [-0.4, 0, 1], r: 1.6, sweep: 1.4, wide: 0.14, color: 'cream' }); }]), ...[0, 1].map((i) => ['strike', turn(HOME[i]), () => { jolt(2.5); clink(J['ball' + i], 0.5); sparks(J['ball' + i], 8); }]),
     ['recover', 0.6, () => { jolt(4); clink(J.head, 1.0, { y: 3.2, dir: [0, 1, 0] }); puff(8, 0.26); me.fx?.emit('chips', { on: J.head, x: 0.4, y: 2.8, z: 0.4, n: 9, colors: ['red', 'red', 'brass'] }); }], ['recover', 0.7, () => (jolt(1.5), clink(J.ball2, 0.4))], ['striketour', 0.62, () => { jolt(4); me.fx?.emit('slam', { on: me.root, x: 0, y: 0.03, z: P.z + 3.7, r: 1.2 }); puff(8, 0.28, { z: 5 }); }], ['striketour', 0.97, () => puff(5, 0.22)],
-    ['actdisarmed', 0.006, () => { jolt(3); sparks(J.buckle, 20, { y: -0.1, z: 2.4 }); clink(J.body, 0.7, { y: -0.1, z: 2.5 }); }], ['actdisarmed', 0.135, () => puff(3, 0.16, { x: -1, z: 4.6 })], ['actdisarmed', 0.48, () => { jolt(4); puff(9, 0.28); me.fx?.emit('slam', { on: me.root, x: 0, y: 0.03, z: 0, r: 1.3, cracks: false }); }], ...[0.53, 0.58, 0.62, 0.65].map((a) => ['actdisarmed', a, () => puff(2, 0.13, { x: 2.3 * sin(a * 90), z: 2.3 * cos(a * 90) })]),
+    ['actdisarmed', 0.006, () => { jolt(3); sparks(J.buckle, 20, { z: 2.4 }); clink(J.buckle, 0.7, { z: 2.6 }); }], ['actdisarmed', 0.135, () => puff(3, 0.16, { x: -1, z: 4.6 })], ['actdisarmed', 0.48, () => { jolt(4); puff(9, 0.28); me.fx?.emit('slam', { on: me.root, x: 0, y: 0.03, z: 0, r: 1.3, cracks: false }); }], ...[0.53, 0.58, 0.62, 0.65].map((a) => ['actdisarmed', a, () => puff(2, 0.13, { x: 2.3 * sin(a * 90), z: 2.3 * cos(a * 90) })]),
     ...[0.18, 0.32, 0.46].map((a, i) => ['die', a, () => { jolt(3); sparks(J.body, 8, { y: 0.5 }); me.fx?.emit('chips', { on: J.plate, x: 0.9 - 0.8 * i, y: 0.7 - 0.6 * i, z: 0.1, n: 5 + i, colors: ['red', 'yellow'] }); }]), ['die', BURST, () => { const o = { on: me.root, x: 0, y: 3, z: 0 }; clink(me.root, 1.6, { y: 3, z: 1.5 }); me.fx?.emit('chips', { ...o, n: 34, speed: 6.5, size: 0.09, colors: ['red', 'red', 'blue', 'yellow', 'brass'] }); me.fx?.emit('sparks', { ...o, n: 22, speed: 6, spread: 1 }); puff(8, 0.32, { speed: 3 }); }]];
   const top = V(), was = V(), vel = V(), acc = V(), turned = new T.Quaternion(), root = V(), rootWas = V(), down = [1, 1, 1]; let seen = 0;
   function tick(dt) {

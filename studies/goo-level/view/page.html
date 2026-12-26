@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Slime Lab</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1e2e;font:600 16px/1.25 system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+@keyframes breathe{50%{opacity:.35}}
+#wait{animation:breathe 1.6s infinite;position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+.ready #wait{display:none}
+#ui{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+.ready #ui{opacity:1}
+button{pointer-events:auto;font:inherit;color:inherit;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#17161b;box-shadow:inset 0 1px 0 #ffffff2e,0 3px 0 #0007;touch-action:manipulation;cursor:pointer}
+button:hover{background:#2a2830}button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#hud{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;font-size:20px}
+#hearts{letter-spacing:3px}
+#say{position:absolute;left:50%;top:18%;transform:translateX(-50%);text-align:center;font-size:clamp(22px,4vw,44px);opacity:0;transition:opacity .5s;text-shadow:0 2px 12px #000a}
+#say.on{opacity:1}
+#veil{position:absolute;inset:0;background:#0c0d16;opacity:0;transition:opacity .25s}
+#menu{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:14px;background:#0c0d16b0;pointer-events:auto;text-align:center}
+.menu #menu{display:grid}
+#menu h1{font-size:clamp(30px,6vw,60px);margin:0 0 6px}#menu p{margin:0;max-width:34em;padding:0 20px}
+#touch{display:none}
+@media (pointer:coarse){#touch{display:block}.menu #touch{display:none}}
+#stick{position:absolute;left:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#17161b80;pointer-events:auto;touch-action:none}
+#nub{position:absolute;inset:36px;border-radius:50%;background:#d3127c}
+#acts{position:absolute;right:16px;bottom:calc(30px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#acts button{width:92px;height:62px;border-radius:31px;touch-action:none}
+</style>
+<div id="wait">Filling the tanks…</div>
+<div id="ui">
+<div id="hud"><div id="hearts" aria-label="Beads left"></div><div id="count"></div></div>
+<div id="say" role="status"></div>
+<div id="touch"><div id="stick"><div id="nub"></div></div><div id="acts"><button id="tclap">Clap</button><button id="thand">Hands</button><button id="tjump">Jump</button></div></div>
+<div id="veil"></div>
+<div id="menu"><h1 id="title">The Slime Lab</h1><p id="text"></p><button id="go">Play</button><button id="again">From the beginning</button><button id="sound">Sound off</button><button id="full">Full screen</button></div>
+</div>
+<script>/*CODE*/</script>
+</html>

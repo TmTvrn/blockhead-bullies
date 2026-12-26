@@ -39,7 +39,7 @@ export function makeModel() {
   // The golden ball he sets so much store by.
   node('ball', 'all', [6, 1, -9]);
   b.turned([[0.1, -0.3], [0.1, 0], [0, 0.02]], 10); b.turned([[0.13, -0.2], [0.17, -0.18, 1], [0.17, -0.1, 1], [0.13, -0.08]], 12); add('ball', 'steel', 'stalk', Y);
-  { const B = BALL, y = -STALK, l = []; for (let i = 0; i <= 10; i++) { const a = -PI / 2 + (i / 10) * PI; l.push([max(0, cos(a) * B), y + sin(a) * B, 0]); } b.turned(l, 20); b.turned([[B * 0.98, y - 0.075], [B * 1.09, y - 0.055, 1], [B * 1.09, y + 0.055, 1], [B * 0.98, y + 0.075]], 24); b.turned([[0.13, y + B * 0.9], [0.19, y + B * 0.95, 1], [0.17, y + B + 0.1, 1], [0.11, y + B + 0.12]], 14); add('ball', 'brass', 'ball', Y); }
+  { const B = BALL, y = -STALK, l = []; for (let i = 0; i <= 10; i++) { const a = -PI / 2 + (i / 10) * PI; l.push([max(0, cos(a) * B), y + sin(a) * B, 0]); } b.turned(l, 20); b.turned([[B * 0.98, y - 0.075], [B * 1.09, y - 0.055, 1], [B * 1.09, y + 0.055, 1], [B * 0.98, y + 0.075]], 16); b.turned([[0.13, y + B * 0.9], [0.19, y + B * 0.95, 1], [0.17, y + B + 0.1, 1], [0.11, y + B + 0.12]], 14); add('ball', 'brass', 'ball', Y); }
 
   // ---- the head
   const [W, H] = HEAD, y0 = 0.12, y1 = y0 + H, my = (y0 + y1) / 2, hw = W / 2, hh = H / 2; node('head', 'all', [0, 4, 0], 'head');
