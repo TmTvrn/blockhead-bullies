@@ -6,11 +6,14 @@
 //   ctx.crew.bodyFor(foe) -> the rig, if he has one just now              ctx.crew.dent(foe, x, y, z, r)   a dent that stays with the foe, not with the body
 //   ctx.crew.wake      add functions (foe, body) here that run after his pose: decor of his own
 // What the simulation calls a phase and what a body calls a clip is not always the same: see CLIP. A weapon in several parts (TOOL) loses them one by one.
+// Dressing takes a second or more each. With a dress() that can work in slices (option `slice`, it returns a promise then) only who stands nearest to the
+// start is ready before the first picture; the others follow in the order of their way, SLICE ms at a time. ctx.crew.ready = a promise, all of them are there.
+// Whoever comes near somebody who is not dressed yet: he sees nobody, and nobody hurts him; that body is next.   ?late tries this with any dress().
 // Beyond NEAR metres he has a coarse skin: the same corners, dents and paint, a sixth of the triangles.
 import * as T from 'three';
 import * as saw from 'cast:saw'; import * as bomb from 'cast:bomb'; import * as walker from 'cast:walker'; import * as cobra from 'cast:cobra'; import * as squeezer from 'cast:squeezer'; import * as guzzler from 'cast:guzzler'; import * as punchy from 'cast:punchy'; import * as slinger from 'cast:slinger';
 import { dress } from '../../bullies-v2/rig.js'; import { makeBurst } from '../../crew/kit/burst.js'; import { floorAt } from '../../../game/src/game/course/solids.js';
-const { hypot, min, max, sin, cos, abs, PI } = Math, SCALE = 0.43, FAR = 46, NEAR = 20;
+const { hypot, min, max, sin, cos, abs, PI } = Math, SCALE = 0.43, FAR = 46, NEAR = 20, SLICE = 5;
 const CREW = { cobra, squeezer, guzzler, punchy, slinger, saw, bomb, walker }, can = (n) => !!(CREW[n]?.makeModel && CREW[n]?.makeActing);
 const TOOL = { saw: { left: 'bladeL', right: 'bladeR' }, cobra: { left: 'fangL', right: 'fangR' } };
 export const bodyOf = (f) => (f.body && can(f.body) ? f.body : can(f.kind) ? f.kind : f.stand ?? 'saw');
@@ -27,7 +30,7 @@ const CLIP = {
   cobra(s, f, act) { s.mode = ''; if (f.phase === 'act') act('disarmed'); },
   // He loses the left one first in his own clip. If it was the right one, he skips to the end.
   saw(s, f, act) { if (f.phase === 'boast') { if (f.first === 'left') { act('disarmed'); s.p = (2.3 + 1.7 * f.p) / 7.6; } else { s.phase = 'laugh'; } } else if (f.phase === 'act') { act('disarmed'); s.p = f.first === 'left' ? (4.1 + 3.5 * f.p) / 7.6 : min(2.2, f.p * f.gawk) / 7.6; } else s.mode = ''; },
-  slinger(s, f) { if (f.mode === 'key') { s.phase = 'recover'; s.mode = 'stuck'; } },
+  slinger(s, f) { if (f.mode === 'stuffed') { const go = f.age < 2.7; s.phase = go ? 'strike' : 'recover'; s.mode = 'stuck'; s.p = go ? f.age / 2.8 : min(1, (f.age - 2.7) / (f.time - 2.7)); } /* it sticks: he pulls and pulls */ else if (f.mode === 'key') { s.phase = 'recover'; s.mode = 'stuck'; } },
 };
 // The far skin: corners that lie in one small box, on one joint, in one paint and look the same way become one. Same buffers, only another list.
 const GRID = 0.2;
@@ -38,17 +41,24 @@ function coarse(g) {
   const o = new T.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(out); o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; return o;
 }
 export async function makeCrew(ctx, { size, anisotropy, pause }) {
-  const { L, scene, renderer, camera, calm, still, fx } = ctx, pools = {}, count = {}, under = {}, all = [], dents = new Map(), at = new T.Vector3(), v = new T.Vector3(), inv = new T.Matrix4();
+  const { L, scene, renderer, camera, calm, fx } = ctx, still = new URLSearchParams(location.search).has('still') /* ctx.still is a function */, pools = {}, count = {}, under = {}, all = [], dents = new Map(), at = new T.Vector3(), v = new T.Vector3(), inv = new T.Matrix4();
   const everybody = L.foes;
   // How many of one body stand within 38 m of each other, at most 3. Who is big stands alone.
   for (const f of everybody) { const b = bodyOf(f), n = everybody.filter((o) => bodyOf(o) === b && hypot(o.x - f.x, o.z - f.z) < 38 && abs(o.y - f.y) < 16).length; count[b] = min(f.big ? 1 : 3, max(count[b] ?? 0, n)); }
   const only = new URLSearchParams(location.search).get('crew')?.split(',');
-  for (const [name, n] of Object.entries(count)) { if (only && !only.includes(name)) continue; pools[name] = []; for (let i = 0; i < n; i++) {
-    const src = CREW[name], m = src.makeModel(), rig = dress(renderer, name, m.nodes, m.parts, { size: i ? size / 2 : size, anisotropy, rays: still ? 16 : 40, scars: m.marks ?? [] }), me = Object.assign({}, m, rig); me.live ??= {}; me.act = src.makeActing(me); fx.wire?.(me); rig.root.visible = false; scene.add(rig.root);
+  const Q = new URLSearchParams(location.search), h0 = L.s.hero, close = (name) => { let d = Infinity; for (const f of everybody) if (bodyOf(f) === name && !f.dead) { const q = hypot(f.x - h0.x, f.z - h0.z) + abs(f.y - h0.y); d = min(d, f.boss && q > 20 ? q + 90 : q); } return d; /* bosses sit in side rooms */ }, sleep = () => new Promise((r) => setTimeout(r, 0)); let later = Q.has('late') && !still;
+  const build = async (name, i, late) => {
+    const src = CREW[name], m = src.makeModel(); if (late) await sleep(); const job = dress(renderer, name, m.nodes, m.parts, { size: i ? size / 2 : size, anisotropy, rays: late ? 40 : 16, scars: m.marks ?? [], ...(still ? {} : { slice: SLICE }) }); if (typeof job.then === 'function') later = true; const rig = await job, me = Object.assign({}, m, rig); me.live ??= {}; if (late) await sleep(); me.act = src.makeActing(me); fx.wire?.(me); rig.root.visible = false; if (late) { if (ctx.quality) me.paint.shared.uFine.value = ctx.quality.fine; await sleep(); }
     const b = { name, me, state: { time: i * 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, calm: false, extra: null }, extra: null, foe: null, broke: 0, lost: 0, none: true, skip: 0, skins: [], far: false, dt: 0, burst: null }; b.act = (what) => { b.state.phase = 'act'; b.extra.act = what; };
-    try { b.burst = makeBurst(me, { into: scene, floor: (x, z) => floorAt(L.solids, x, z, b.level + 1.5, 0.05, 0, under)?.y ?? -Infinity, seed: 5 + i }); } catch { b.burst = null; }
+    try { b.burst = makeBurst(me, { into: scene, floor: (x, z) => floorAt(L.solids, x, z, b.level + 1.5, 0.05, 0, under)?.y ?? -Infinity, seed: 5 + i }); } catch { b.burst = null; } if (late) await sleep();
     me.root.traverse((o) => { if (o.isMesh && o.visible && (o.isSkinnedMesh || me.meshes.includes(o))) { const far = coarse(o.geometry); if (far) b.skins.push({ o, near: o.geometry, far }); } });
-    pools[name].push(b); all.push(b); await pause(); } }
+    // The first picture of him must not wait for his shaders either.
+    if (late) { rig.root.visible = true; try { await renderer.compileAsync?.(rig.root, camera, scene); } catch { /* then he costs one long frame */ } rig.root.visible = false; }
+    scene.add(rig.root); pools[name].push(b); all.push(b);
+  };
+  const jobs = []; for (const [name, n] of Object.entries(count)) { if (only && !only.includes(name)) continue; pools[name] = []; for (let i = 0; i < n; i++) jobs.push({ name, i }); } const next = () => { let b = 0; for (let i = 1; i < jobs.length; i++) if (jobs[i].i < jobs[b].i || (jobs[i].i === jobs[b].i && close(jobs[i].name) < close(jobs[b].name))) b = i; return jobs.splice(b, 1)[0]; };
+  while (jobs.length) { const j = next(); await build(j.name, j.i, false); await pause(); if (later) break; }
+  const ready = (async () => { while (jobs.length) { const j = next(); try { await build(j.name, j.i, true); } catch (e) { console.warn(j.name, e); } await sleep(); } })();
   const hush = (me) => { for (const k in me.live) { const l = me.live[k]; if (typeof l === 'number') me.live[k] = 0; else l?.fill?.(0); } };
   // ---- dents. They belong to the foe; a body that is lent to somebody else puts on the other's.
   const lose = (b, part, o) => { const j = TOOL[b.name]?.[part]; if (j && b.burst && !b.me.joints[j].userData.off) { b.burst.toolOff(j, o); b.lost = 6; } }, restore = (b) => { b.burst.reset(); b.lost = 0; b.none = true; };
@@ -60,13 +70,14 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
   ctx.on?.('hit', (e) => e.foe && e.power > 0 && dent(e.foe, e.x, e.y, e.z, e.power > 1 ? 0.34 : 0.22)); ctx.on?.('disarmed', (e) => { dent(e.foe, e.x, e.y, e.z, 0.4); const b = all.find((o) => o.foe === e.foe && !o.broke); if (!b) return; b.none = false; if (!e.all || b.name === 'cobra') { skin(b, false); lose(b, e.part, { dir: [sin(e.yaw), 0, cos(e.yaw)], power: 0.8, stay: 6 }); } }); void inv;
   const free = (b) => { if (b.broke || !b.none) { b.broke = 0; if (b.burst) restore(b); } b.foe = null; b.me.root.visible = false; hush(b.me); };
   const seen = (f, h) => !f.dead && !f.flat && !f.unseen && hypot(f.x - h.x, f.z - h.z) < FAR && abs(f.y - h.y) < 26, near = [];
-  const wake = []; return { pools, dent, wake, bodyFor(f) { return pools[bodyOf(f)]?.find((b) => b.foe === f && !b.broke)?.me; }, tick(dt) {
+  const wake = []; return { pools, dent, wake, ready, bodyFor(f) { return pools[bodyOf(f)]?.find((b) => b.foe === f && !b.broke)?.me; }, tick(dt) {
     const h = L.s.hero; near.length = 0; for (const f of L.foes) if (seen(f, h)) { f.away_ = hypot(f.x - h.x, f.z - h.z); near.push(f); } near.sort((a, b) => a.away_ - b.away_);
     for (const b of all) { const f = b.foe; if (!f) continue;
       // He flies apart into his own parts, and they stay for a moment.
       if (f.dead && !b.broke && b.burst && f.beaten && !f.away && !f.over && b.me.root.visible) { b.broke = 3; b.level = f.y; hush(b.me); skin(b, false); b.burst.burst({ dir: [f.vx || sin(f.yaw + PI), 0, f.vz || cos(f.yaw + PI)], power: f.big ? 1.35 : 1, stay: 1.5 }); }
       if (b.broke) { if (dt) b.burst.tick(dt); if ((b.broke -= dt) <= 0 || !f.dead) { free(b); } continue; }
       if (!near.includes(f)) free(b); }
+    if (jobs.length || later) for (const f of near) if (pools[bodyOf(f)]?.length === 0) f.peace = max(f.peace ?? 0, 0.4); // not dressed yet: he leaves everybody alone
     for (const name in pools) { const pool = pools[name]; let k = 0; for (const f of near) { if (bodyOf(f) !== name) continue; if (k++ >= pool.length) break; let has = false; for (const b of pool) if (b.foe === f) has = true; if (has) continue;
       let b = pool.find((o) => !o.foe); if (!b) { for (const o of pool) if (!o.broke && (!b || o.foe.away_ > b.foe.away_)) b = o; if (!b || b.foe.away_ < f.away_ + 2) continue; free(b); } b.foe = f; b.extra = b.state.extra = Object.create(f.extra); b.level = f.y; b.skip = 0; wear(b); } }
     for (const b of all) { const f = b.foe, r = b.me.root, s = b.state; if (!f || b.broke) continue; r.visible = true; r.position.set(f.x - (f.ox ?? 0), f.y, f.z - (f.oz ?? 0)); r.rotation.set(0, f.yaw, 0); const fat = 1 + 0.22 * (f.extra.full ?? 0), k = SCALE * (f.size ?? 1); r.scale.set(k * fat, k * (1 + 0.1 * (f.extra.full ?? 0)), k * fat);
