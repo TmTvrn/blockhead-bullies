@@ -19,6 +19,7 @@ export default function (k) {
     if (L.flags.drained) { t.out = max(0, min(1, (L.time - L.flags.drainedAt - 0.8) / 7)); t.y += (45.4 - t.y) * min(1, dt * 0.62 * max(0, min(1, (L.time - L.flags.drainedAt - 0.8) * 1.5))); return; }
     if (hypot(h.x - X, h.z - Z) < 32 && h.state !== 'fall') this.top = max(this.top, min(85, h.y)); const to = min(85.2, this.top + 1.2) - 3.2 * (L.wheel?.thirds ?? 0) - (L.flags.guzzler ? 9 : 0); t.y += max(-1, min(1.6, (to - t.y) * 0.8)) * dt; const n = floor((t.y - 60) / 5); if (n > this.step) { this.step = n; L.emit('gurgle', { x: X, y: t.y, z: Z, n }); }
   } });
+  (L.hidden ??= []).push(['p6', 'balcony']); // hidden places without a little one of their own, for the map
   const secret = (id, p, r) => k.trigger(p, r, () => L.emit('secret', { id, x: p[0], y: p[1], z: p[2] }));
   const step = (deg, y, w = 4.4, o = {}) => k.deck(at(deg, 12.4, y), w, 4.2, { yaw: A(deg), depth: 0.8, skin: 'ledge', ...o });
   // ---- how it can get on his nerves: nozzles in the wall. `beat`: 1.1 s quiet, 0.8 s of warning, 1.2 s of slime. `swing`: never stops, sweeps to and fro. `into` a sponge: harmless, it drinks all of it.
