@@ -44,6 +44,7 @@ void body(){
   for(int i=0;i<${TOUCH};i++){vec4 o=uTouch[i];if(o.z<=0.)continue;vec2 a=q-o.xy,b=abs(a)-(o.z-o.w),m=max(b,0.);float l=length(m),k=l+min(max(b.x,b.y),0.)-o.w;if(k<d){d=k;to=l>1e-4?sign(a)*m/l:to;}}
   d=max(d,0.);vec2 g,r=vec2(0.);float h=swell(q+uAt,g)*smoothstep(0.,1.8,d);g*=smoothstep(0.,1.8,d);float w=rings(q,r);g+=r*1.5;h+=w;
   {vec2 z=q+uAt+.35*vec2(sin(q.y*.9+uTime*.2),sin(q.x*.8-uTime*.17)),k=vec2(0.);float m=fold(dot(z,vec2(2.3,.9))+uTime*.31*uCalm,vec2(2.3,.9),.022,k)+fold(dot(z,vec2(-1.2,2.6))-uTime*.27*uCalm,vec2(-1.2,2.6),.020,k);float o=smoothstep(.2,1.2,d)*(1.-smoothstep(.03,.14,px));h+=(m-.026)*o;g+=k*o;}
+  g=mix(g,r*1.2,smoothstep(.018,.10,px)*.86);h*=1.-smoothstep(.03,.16,px)*.7;
   vec3 into=refract(-e,n,.7);into-=n*dot(into,n);vec2 run=vec2(uTime*.022,uTime*.009)*uCalm;
   lod_+=3.4;vec4 big=flow_(vec2(.085,.09),run*.25,vec3(0.));lod_-=2.5;vec2 warp=(big.ba-.5)*1.1;
   vec4 s=flow_(vec2(.40,.44),run+warp,vec3(0.));vec3 lumps=slope;
