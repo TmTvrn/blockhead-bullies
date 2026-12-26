@@ -96,5 +96,6 @@ export const LIVE = {
     #define getIBLAnisotropyRadiance brushed
 `,
   // Metal in a corner mirrors the dark corner.
-  light: 'reflectedLight.indirectSpecular*=what>4.5&&what<5.5?mix(.12,1.,smoothstep(.45,.92,gSky.a)):mix(.30,1.,smoothstep(.10,.75,gSky.a));',
+  light:
+    'reflectedLight.indirectSpecular*=what>4.5&&what<5.5?mix(.12,1.,smoothstep(.45,.92,gSky.a)):mix(.30,1.,smoothstep(.10,.75,gSky.a));',
 };

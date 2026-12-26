@@ -4,25 +4,29 @@ import * as T from 'three';
 
 const { min, max, hypot, sqrt } = Math;
 
-export const ball = (x, y, z, a, b = a, c = a) => (p) => {
-  const u = (p[0] - x) / a,
-    v = (p[1] - y) / b,
-    w = (p[2] - z) / c,
-    k = hypot(u, v, w),
-    g = hypot(u / a, v / b, w / c);
-  return g < 1e-6 ? -min(a, b, c) : (k * (k - 1)) / g;
-};
+export const ball =
+  (x, y, z, a, b = a, c = a) =>
+  (p) => {
+    const u = (p[0] - x) / a,
+      v = (p[1] - y) / b,
+      w = (p[2] - z) / c,
+      k = hypot(u, v, w),
+      g = hypot(u / a, v / b, w / c);
+    return g < 1e-6 ? -min(a, b, c) : (k * (k - 1)) / g;
+  };
 // A finger: a rod with round ends that may swell toward its tip.
-export const rod = (a, b, ra, rb = ra) => (p) => {
-  const x = p[0] - a[0],
-    y = p[1] - a[1],
-    z = p[2] - a[2],
-    u = b[0] - a[0],
-    v = b[1] - a[1],
-    w = b[2] - a[2],
-    t = max(0, min(1, (x * u + y * v + z * w) / (u * u + v * v + w * w)));
-  return hypot(x - u * t, y - v * t, z - w * t) - (ra + (rb - ra) * t);
-};
+export const rod =
+  (a, b, ra, rb = ra) =>
+  (p) => {
+    const x = p[0] - a[0],
+      y = p[1] - a[1],
+      z = p[2] - a[2],
+      u = b[0] - a[0],
+      v = b[1] - a[1],
+      w = b[2] - a[2],
+      t = max(0, min(1, (x * u + y * v + z * w) / (u * u + v * v + w * w)));
+    return hypot(x - u * t, y - v * t, z - w * t) - (ra + (rb - ra) * t);
+  };
 export const melt =
   (k, ...parts) =>
   (p) => {
@@ -45,7 +49,8 @@ export function mesh(f, lo, hi, step) {
     pos = [],
     index = [];
   for (let k = 0; k < nz; k++)
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) d[at(i, j, k)] = f([lo[0] + i * step, lo[1] + j * step, lo[2] + k * step]);
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) d[at(i, j, k)] = f([lo[0] + i * step, lo[1] + j * step, lo[2] + k * step]);
   const grad = (p) => {
     const e = 0.004,
       g = [0, 1, 2].map((a) => {
@@ -92,9 +97,12 @@ export function mesh(f, lo, hi, step) {
     for (let j = 1; j < ny - 1; j++)
       for (let i = 1; i < nx - 1; i++) {
         const s = d[at(i, j, k)] < 0;
-        if (s !== d[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
-        if (s !== d[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !s);
-        if (s !== d[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !s);
+        if (s !== d[at(i + 1, j, k)] < 0)
+          quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], !s);
+        if (s !== d[at(i, j + 1, k)] < 0)
+          quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], !s);
+        if (s !== d[at(i, j, k + 1)] < 0)
+          quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], !s);
       }
   const g = new T.BufferGeometry(),
     nor = [];

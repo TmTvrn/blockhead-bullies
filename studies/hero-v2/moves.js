@@ -75,14 +75,25 @@ const clamp01 = (v) => max(0, min(1, v));
 
 // What the original's picture answers with a shake, view/fx/answers. `p` is the event's power.
 const KICK = {
-  land: (p) => 0.25 * clamp01((p - 2) / 14), bounce: (p) => (p > 1 ? 0.08 * p : 0), hit: (p) => 0.16 * min(1.6, p || 1),
-  counter: (p) => (p > 1 ? 0.52 : 0.42), catch: () => 0.5, bigmitts: () => 0.2, haul: () => 0.12, follow: () => 0.22,
-  slingGo: () => 0.55, flowUp: () => 0.2, knock: (p) => 0.25 + 0.1 * p,
+  land: (p) => 0.25 * clamp01((p - 2) / 14),
+  bounce: (p) => (p > 1 ? 0.08 * p : 0),
+  hit: (p) => 0.16 * min(1.6, p || 1),
+  counter: (p) => (p > 1 ? 0.52 : 0.42),
+  catch: () => 0.5,
+  bigmitts: () => 0.2,
+  haul: () => 0.12,
+  follow: () => 0.22,
+  slingGo: () => 0.55,
+  flowUp: () => 0.2,
+  knock: (p) => 0.25 + 0.1 * p,
 };
 // The plan's names for the original's events.
 const ALSO = {
-  hook: [['grab', { what: 'hook' }], ['swing']], ledge: [['grab', { what: 'ledge' }]], haul: [['grab', { what: 'dummy' }]],
-  slingGo: [['sling']], fling: [['release']],
+  hook: [['grab', { what: 'hook' }], ['swing']],
+  ledge: [['grab', { what: 'ledge' }]],
+  haul: [['grab', { what: 'dummy' }]],
+  slingGo: [['sling']],
+  fling: [['release']],
 };
 const FLUNG = new Set(['fling', 'follow']);
 
@@ -113,13 +124,32 @@ export function makeMoves(place, calm = false, more = null) {
 
   // ---- The stage: what his modules may ask of the world ----------------------------
   const s = {
-    status: 'live', solids: place.solids, foes: place.dummies, springs: [], gates: [place.gate], cables: null, boss: null, shots: [],
-    targets: [], holds: [], camera, learned: {}, input: { jumpHeld: false, handHeld: false }, stick: { x: 0, z: 0, m: 0, across: 0 },
-    get flow() { return this.run.value; },
+    status: 'live',
+    solids: place.solids,
+    foes: place.dummies,
+    springs: [],
+    gates: [place.gate],
+    cables: null,
+    boss: null,
+    shots: [],
+    targets: [],
+    holds: [],
+    camera,
+    learned: {},
+    input: { jumpHeld: false, handHeld: false },
+    stick: { x: 0, z: 0, m: 0, across: 0 },
+    get flow() {
+      return this.run.value;
+    },
     near: (o, d) => hypot(s.hero.x - o.x, s.hero.z - o.z) < d,
     killY: () => -1e9,
     danger: () => false,
-    learn() {}, flip() {}, pay() {}, launch() {}, drop() {}, later() {},
+    learn() {},
+    flip() {},
+    pay() {},
+    launch() {},
+    drop() {},
+    later() {},
     overhead: (h, before) => overhead(s, h, before),
     wallAt: (x, y, z) => place.wallAt(x, y, z),
     emit(e) {
@@ -135,7 +165,8 @@ export function makeMoves(place, calm = false, more = null) {
       if (e.type === 'fling' && e.kind === 'hook') place.hook.tug(-s.hero.vx * 0.3, -s.hero.vz * 0.3);
       if (e.type === 'throw') e.kind = lob ? 'lob' : 'throw';
       say(e);
-      for (const [type, more] of ALSO[e.type] ?? []) say({ ...e, type, ...(type === 'release' && { what: e.kind }), ...more });
+      for (const [type, more] of ALSO[e.type] ?? [])
+        say({ ...e, type, ...(type === 'release' && { what: e.kind }), ...more });
       if (e.type === 'punch' || e.type === 'double') swung(e);
     },
     // One flying glove against everything it could hit. As in game/stage.js.
@@ -147,7 +178,15 @@ export function makeMoves(place, calm = false, more = null) {
           far = t.r + r;
         if (dx * dx + dz * dz > far * far || m.y < t.y - r * 0.6 || m.y > t.y + t.h + r * 0.6) continue;
         m.struck.push(t);
-        const out = t.hit(s, { dmg: m.dmg, big: m.big > 0, kind: 'punch', yaw: atan2(m.dx, m.dz), x: m.x, y: m.y, z: m.z });
+        const out = t.hit(s, {
+          dmg: m.dmg,
+          big: m.big > 0,
+          kind: 'punch',
+          yaw: atan2(m.dx, m.dz),
+          x: m.x,
+          y: m.y,
+          z: m.z,
+        });
         if (out) return out;
       }
       return null;
@@ -161,7 +200,24 @@ export function makeMoves(place, calm = false, more = null) {
   };
 
   let kick, flung, skid, hard, lob, late, lastYaw;
-  const fists = [-1, 1].map((side) => ({ side, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, away: 0, phase: 'dock', role: '', age: 0, gap: 0, grab: 0, power: 0, dx: 0, dy: 0, dz: 0 })),
+  const fists = [-1, 1].map((side) => ({
+      side,
+      x: 0,
+      y: 0,
+      z: 0,
+      yaw: 0,
+      pitch: 0,
+      away: 0,
+      phase: 'dock',
+      role: '',
+      age: 0,
+      gap: 0,
+      grab: 0,
+      power: 0,
+      dx: 0,
+      dy: 0,
+      dz: 0,
+    })),
     punch = { side: 0, double: false, t: 0, out: 0, home: 0, power: 0, yaw: 0, reach: 0, on: false, turned: false },
     hook = { x: 0, y: 0, z: 0, angle: 0, w: 0, dx: 0, dz: 1, yarn: 0, taut: 0 },
     ledge = { x: 0, y: 0, z: 0, nx: 0, nz: 1 },
@@ -173,7 +229,15 @@ export function makeMoves(place, calm = false, more = null) {
     s.hero = makePipState(place.start);
     s.mitts = makeMitts(s.hero);
     s.run = new Flow(s);
-    Object.assign(s, { time: 0, freeze: 0, kos: 0, hurled: [], focus: null, gate: null, buffer: { jump: 0, hand: 0, clap: 0 } });
+    Object.assign(s, {
+      time: 0,
+      freeze: 0,
+      kos: 0,
+      hurled: [],
+      focus: null,
+      gate: null,
+      buffer: { jump: 0, hand: 0, clap: 0 },
+    });
     kick = skid = hard = late = 0;
     flung = lob = punch.on = false;
     pressed.jump = pressed.hand = pressed.clap = held.jump = held.hand = false;
@@ -190,7 +254,8 @@ export function makeMoves(place, calm = false, more = null) {
     input.jumpHeld = held.jump || !!want.jump;
     input.handHeld = held.hand;
     if (pressed.jump) buffer.jump = PIP.buffer;
-    if (pressed.hand) buffer.hand = s.mitts.every((m) => m.phase === 'out' || m.phase === 'back') ? MITT.queue : PIP.buffer;
+    if (pressed.hand)
+      buffer.hand = s.mitts.every((m) => m.phase === 'out' || m.phase === 'back') ? MITT.queue : PIP.buffer;
     if (pressed.clap) buffer.clap = 0.09;
     pressed.jump = pressed.hand = pressed.clap = false;
     const x = want.x || 0,
@@ -221,10 +286,14 @@ export function makeMoves(place, calm = false, more = null) {
     if (!more) palms(h);
     // Standing still with nobody ahead he lobs it up instead: jump after it.
     const was = s.hurled.length;
-    lob = !!h.carry && s.stick.m < 0.2 && !s.targets.some((t) => !t.ghost && abs(wrapAngle(atan2(t.x - h.x, t.z - h.z) - h.yaw)) < 1.2 && s.near(t, 17));
+    lob =
+      !!h.carry &&
+      s.stick.m < 0.2 &&
+      !s.targets.some((t) => !t.ghost && abs(wrapAngle(atan2(t.x - h.x, t.z - h.z) - h.yaw)) < 1.2 && s.near(t, 17));
     tickHands(s, dt);
     const b = s.hurled.at(-1);
-    if (lob && b?.age === 0 && s.hurled.length > was) Object.assign(b, { t: null, vx: b.vx * 0.12, vy: sqrt(2 * 14 * THROW.lob), vz: b.vz * 0.12 });
+    if (lob && b?.age === 0 && s.hurled.length > was)
+      Object.assign(b, { t: null, vx: b.vx * 0.12, vy: sqrt(2 * 14 * THROW.lob), vz: b.vz * 0.12 });
     s.hurled.forEach(fence);
     tickMitts(s, dt);
     carry(h);
@@ -245,7 +314,9 @@ export function makeMoves(place, calm = false, more = null) {
   // his gloves.
   function palms(h) {
     if (!clapping(h) || h.carry) return;
-    const d = place.dummies.find((o) => !o.ghost && hypot(o.x - h.x, o.z - h.z) <= o.r + CLAP.reach && h.y < o.y + o.h && h.y + PIP.h > o.y);
+    const d = place.dummies.find(
+      (o) => !o.ghost && hypot(o.x - h.x, o.z - h.z) <= o.r + CLAP.reach && h.y < o.y + o.h && h.y + PIP.h > o.y,
+    );
     if (d) caughtBlow(s, d);
   }
 
@@ -281,8 +352,21 @@ export function makeMoves(place, calm = false, more = null) {
       m = double ? null : s.mitts.find((o) => o.phase === 'out' && o.age === 0),
       reach = MITT.range + FLOW.reach * s.flow + (big ? 3 : 0),
       out = reach / (MITT.speed * (1 + FLOW.fists * s.flow));
-    Object.assign(punch, { on: true, turned: false, t: 0, side: m?.side ?? 0, double, power: big ? 1 : double ? 0.72 : 0.33, yaw: e.yaw, reach, out, home: out + reach / MITT.home });
-    for (const o of s.mitts) if (o.phase === 'out' && o.age === 0) say({ ...e, type: 'throwFist', side: o.side, double, power: punch.power, x: o.x, y: o.y, z: o.z });
+    Object.assign(punch, {
+      on: true,
+      turned: false,
+      t: 0,
+      side: m?.side ?? 0,
+      double,
+      power: big ? 1 : double ? 0.72 : 0.33,
+      yaw: e.yaw,
+      reach,
+      out,
+      home: out + reach / MITT.home,
+    });
+    for (const o of s.mitts)
+      if (o.phase === 'out' && o.age === 0)
+        say({ ...e, type: 'throwFist', side: o.side, double, power: punch.power, x: o.x, y: o.y, z: o.z });
   }
 
   function what(h) {
@@ -293,8 +377,12 @@ export function makeMoves(place, calm = false, more = null) {
 
   function settle(dt) {
     const h = s.hero;
-    me.x = h.x; me.y = h.y; me.z = h.z;
-    me.vx = h.vx; me.vy = h.vy; me.vz = h.vz;
+    me.x = h.x;
+    me.y = h.y;
+    me.z = h.z;
+    me.vx = h.vx;
+    me.vy = h.vy;
+    me.vz = h.vz;
     me.t = s.time;
     me.stop = max(0, s.freeze);
     // A snap turn becomes a very quick one, as in actors/pip/motion.js.
@@ -316,18 +404,29 @@ export function makeMoves(place, calm = false, more = null) {
     me.ledge = null;
     if (h.state === 'hang' || h.state === 'hoist') {
       const { solid, x, z, nx, nz, lift } = h.hold;
-      me.ledge = Object.assign(ledge, { x: solid.x + x - nx * PIP.r, y: solid.top + lift, z: solid.z + z - nz * PIP.r, nx, nz });
+      me.ledge = Object.assign(ledge, {
+        x: solid.x + x - nx * PIP.r,
+        y: solid.top + lift,
+        z: solid.z + z - nz * PIP.r,
+        nx,
+        nz,
+      });
     }
     me.landT = h.land;
     me.landed = hard * (1 - ease(h.land / 0.35));
-    me.handupT = h.handup; me.clapT = h.clap; me.caughtT = h.caught;
-    me.punchT[0] = h.punch[0]; me.punchT[1] = h.punch[1];
+    me.handupT = h.handup;
+    me.clapT = h.clap;
+    me.caughtT = h.caught;
+    me.punchT[0] = h.punch[0];
+    me.punchT[1] = h.punch[1];
     me.clap = h.clap < 1 ? clamp01(h.clapWait / (h.caught < h.clap ? CLAP.hit : CLAP.miss)) : 0;
     me.charged = h.charged / CLAP.charge;
     me.combo = h.chain > 0 ? h.combo || 0 : 0;
     me.stretch = h.stretch;
     me.held = h.carry?.foe ?? null;
-    me.flow = s.run.value; me.tier = s.run.tier; me.combos = s.run.combo;
+    me.flow = s.run.value;
+    me.tier = s.run.tier;
+    me.combos = s.run.combo;
     me.kick = kick;
 
     const sy = sin(h.yaw),
@@ -336,14 +435,27 @@ export function makeMoves(place, calm = false, more = null) {
     for (let i = 0; i < 2; i++) {
       const m = s.mitts[i],
         f = fists[i];
-      f.x = m.x; f.y = m.y; f.z = m.z; f.yaw = m.yaw; f.pitch = m.pitch; f.age = m.age;
-      f.dx = m.dx; f.dy = m.dy; f.dz = m.dz;
-      f.phase = m.phase; f.role = m.role;
+      f.x = m.x;
+      f.y = m.y;
+      f.z = m.z;
+      f.yaw = m.yaw;
+      f.pitch = m.pitch;
+      f.age = m.age;
+      f.dx = m.dx;
+      f.dy = m.dy;
+      f.dz = m.dz;
+      f.phase = m.phase;
+      f.role = m.role;
       f.away = m.phase === 'dock' ? 0 : 1;
-      f.gap = hypot(m.x - h.x - cy * m.side * 0.74 - sy * 0.1, m.y - h.y - 0.82, m.z - h.z + sy * m.side * 0.74 - cy * 0.1);
+      f.gap = hypot(
+        m.x - h.x - cy * m.side * 0.74 - sy * 0.1,
+        m.y - h.y - 0.82,
+        m.z - h.z + sy * m.side * 0.74 - cy * 0.1,
+      );
       f.grab = m.phase === 'latch' || m.phase === 'ledge' || m.phase === 'hold' ? ease(m.age / 0.06) : 0;
       f.power = m.big ? 1 : m.phase === 'out' && m.role === 'punch' ? punch.power : me.charged > 0 ? 1 : 0;
-      if ((punch.side === 0 || punch.side === m.side) && m.age <= punch.t + 0.02) busy |= m.phase === 'out' ? 1 : m.phase === 'back' ? 2 : 0;
+      if ((punch.side === 0 || punch.side === m.side) && m.age <= punch.t + 0.02)
+        busy |= m.phase === 'out' ? 1 : m.phase === 'back' ? 2 : 0;
     }
     me.punch = null;
     if (punch.on) {
@@ -358,12 +470,16 @@ export function makeMoves(place, calm = false, more = null) {
       else me.punch = punch;
     }
 
-    const grip = (h.state === 'zip' && h.zip.grip.kind === 'hook' && h.zip.grip) || (h.state === 'swing' && h.swing.hook) || null;
+    const grip =
+      (h.state === 'zip' && h.zip.grip.kind === 'hook' && h.zip.grip) || (h.state === 'swing' && h.swing.hook) || null;
     me.hook = null;
     if (grip) {
       const g = h.state === 'swing' ? h.swing : null;
-      hook.x = grip.x; hook.y = grip.y; hook.z = grip.z;
-      hook.dx = g?.dx ?? h.zip.dx; hook.dz = g?.dz ?? h.zip.dz;
+      hook.x = grip.x;
+      hook.y = grip.y;
+      hook.z = grip.z;
+      hook.dx = g?.dx ?? h.zip.dx;
+      hook.dz = g?.dz ?? h.zip.dz;
       hook.angle = g ? g.a : atan2((h.x - grip.x) * hook.dx + (h.z - grip.z) * hook.dz, grip.y - h.y);
       hook.w = g?.w ?? 0;
       hook.yarn = hypot(h.x - grip.x, h.y + 0.9 - grip.y, h.z - grip.z);
@@ -372,23 +488,41 @@ export function makeMoves(place, calm = false, more = null) {
     }
     me.aim = null;
     const g = s.gate ?? s.focus;
-    if (g && isFree(h)) me.aim = Object.assign(aim, { kind: s.gate ? 'post' : g.kind, x: g.x, y: s.gate ? g.y + 1.25 : g.y, z: g.z });
+    if (g && isFree(h))
+      me.aim = Object.assign(aim, { kind: s.gate ? 'post' : g.kind, x: g.x, y: s.gate ? g.y + 1.25 : g.y, z: g.z });
   }
 
   const none = { x: 0, z: 0, jump: false };
   reset();
   return {
-    me, events, camera, place, reset, stage: s,
+    me,
+    events,
+    camera,
+    place,
+    reset,
+    stage: s,
     press: {
-      jump() { pressed.jump = held.jump = true; },
-      hands() { pressed.hand = held.hand = true; },
-      clap() { pressed.clap = true; },
+      jump() {
+        pressed.jump = held.jump = true;
+      },
+      hands() {
+        pressed.hand = held.hand = true;
+      },
+      clap() {
+        pressed.clap = true;
+      },
     },
     release: {
-      jump() { held.jump = false; },
-      hands() { held.hand = false; },
+      jump() {
+        held.jump = false;
+      },
+      hands() {
+        held.hand = false;
+      },
       clap() {},
-      all() { held.jump = held.hand = false; },
+      all() {
+        held.jump = held.hand = false;
+      },
     },
     // Whole steps of 1/120 s where the display allows it, slightly shorter ones where it does not, so that motion never beats
     // against the refresh. As in game/src/app/hands.js.
@@ -398,7 +532,16 @@ export function makeMoves(place, calm = false, more = null) {
       const n = max(1, ceil(dt / STEP - 0.02)),
         gate = s.hero.state;
       for (let i = 0; i < n; i++) step(dt / n, want);
-      if (s.hero.state === 'sling' && gate !== 'sling') say({ type: 'grab', what: 'post', x: s.hero.x, y: s.hero.y + 1.25, z: s.hero.z, yaw: s.hero.yaw, groundY: s.hero.y });
+      if (s.hero.state === 'sling' && gate !== 'sling')
+        say({
+          type: 'grab',
+          what: 'post',
+          x: s.hero.x,
+          y: s.hero.y + 1.25,
+          z: s.hero.z,
+          yaw: s.hero.yaw,
+          groundY: s.hero.y,
+        });
       kick *= exp(-7 * dt);
       if (kick < 0.004) kick = 0;
       settle(dt);

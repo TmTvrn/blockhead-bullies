@@ -52,7 +52,10 @@ class Dummy extends Target {
     this.flash = max(0, this.flash - dt * 6);
     this.poseT += dt;
     this.age += dt;
-    for (const [a, v] of [['x', 'vx'], ['z', 'vz']]) {
+    for (const [a, v] of [
+      ['x', 'vx'],
+      ['z', 'vz'],
+    ]) {
       w[v] += (-this.stiff * w[a] - this.damp * w[v]) * dt;
       w[a] = max(-0.9, min(0.9, w[a] + w[v] * dt));
     }
@@ -81,7 +84,11 @@ class Heavy extends Dummy {
 
   flinch(s, b) {
     super.flinch(s, b);
-    this.dents.push({ yaw: wrapAngle(atan2(b.x - this.x, b.z - this.z) - this.yaw), y: max(0.2, min(this.h - 0.15, b.y - this.y)), depth: min(1, 0.25 + b.dmg * 0.18) });
+    this.dents.push({
+      yaw: wrapAngle(atan2(b.x - this.x, b.z - this.z) - this.yaw),
+      y: max(0.2, min(this.h - 0.15, b.y - this.y)),
+      depth: min(1, 0.25 + b.dmg * 0.18),
+    });
     if (this.dents.length > 16) this.dents.shift();
   }
 
@@ -145,7 +152,15 @@ class Light extends Dummy {
       this.vx = sin(this.out) * v;
       this.vz = cos(this.out) * v;
       this.vy = 5.2;
-      s.emit({ type: 'knock', kind: 'light', x: this.x, y: this.y + this.h / 2, z: this.z, yaw: this.out, power: force });
+      s.emit({
+        type: 'knock',
+        kind: 'light',
+        x: this.x,
+        y: this.y + this.h / 2,
+        z: this.z,
+        yaw: this.out,
+        power: force,
+      });
     }
     this.go('tumble');
   }
@@ -158,7 +173,13 @@ class Light extends Dummy {
       if (this.phase === 'squash' && this.age > 0.3) this.stand();
       if (this.phase === 'stun' && this.age > 0.8) this.stand();
       const { home } = this;
-      if (this.phase === 'notice' && this.age > 2.5 && this.gap(home) > 3 && this.gap(s.hero) > 3.4 && hypot(s.hero.x - home.x, s.hero.z - home.z) > 2) {
+      if (
+        this.phase === 'notice' &&
+        this.age > 2.5 &&
+        this.gap(home) > 3 &&
+        this.gap(s.hero) > 3.4 &&
+        hypot(s.hero.x - home.x, s.hero.z - home.z) > 2
+      ) {
         this.jump = { x: this.x, y: this.y, z: this.z };
         this.yaw = this.toward(home);
         this.vx = this.vy = this.vz = 0;
@@ -183,7 +204,8 @@ class Light extends Dummy {
       this.vx -= (wasX - this.vx) * 0.5;
       this.vz -= (wasZ - this.vz) * 0.5;
     }
-    const f = this.vy <= 0 && floorAt(s.solids, this.x, this.z, this.y, this.r * 0.4, max(0.05, before - this.y + 0.03), under);
+    const f =
+      this.vy <= 0 && floorAt(s.solids, this.x, this.z, this.y, this.r * 0.4, max(0.05, before - this.y + 0.03), under);
     if (!f) return;
     this.y = f.y;
     this.vx *= 0.62;
@@ -234,21 +256,51 @@ export function fence(d) {
 export function makePlace() {
   const solids = [
     new Solid({ id: 'floor', skin: 'stone', x: 0, z: 0, top: 0, depth: 6, poly: rect(120, 120) }),
-    ...BLOCKS.map((b) => new Solid({ id: b.name, skin: 'stone', x: b.x, z: b.z, top: b.top, depth: b.top + 1, poly: rect(b.w, b.d, b.cut) })),
+    ...BLOCKS.map(
+      (b) =>
+        new Solid({
+          id: b.name,
+          skin: 'stone',
+          x: b.x,
+          z: b.z,
+          top: b.top,
+          depth: b.top + 1,
+          poly: rect(b.w, b.d, b.cut),
+        }),
+    ),
   ];
   const yaw = atan2(GATE.to.x - GATE.x, GATE.to.z - GATE.z),
     dx = sin(yaw),
     dz = cos(yaw);
   const hook = {
-    ...HOOK, top: 12, lean: { x: 0, z: 0, vx: 0, vz: 0 },
+    ...HOOK,
+    top: 12,
+    lean: { x: 0, z: 0, vx: 0, vz: 0 },
     hold: { kind: 'hook', range: 12, held: false, ...HOOK, vx: 0, vz: 0 },
-    get held() { return this.hold.held; },
-    tug(x, z) { this.lean.vx += x * 0.12; this.lean.vz += z * 0.12; },
+    get held() {
+      return this.hold.held;
+    },
+    tug(x, z) {
+      this.lean.vx += x * 0.12;
+      this.lean.vz += z * 0.12;
+    },
   };
   const place = {
-    rim: RIM, start: { x: 0, y: 0, z: 0, yaw: 0 }, blocks: BLOCKS, solids, hook, hits: [], dummies: [],
+    rim: RIM,
+    start: { x: 0, y: 0, z: 0, yaw: 0 },
+    blocks: BLOCKS,
+    solids,
+    hook,
+    hits: [],
+    dummies: [],
     // As makeGate in the game: two posts, 3.2 m apart, and where a full pull lands.
-    gate: { ...GATE, yaw, dx, dz, posts: [-1, 1].map((d) => ({ x: GATE.x + dz * d * 1.6, y: 1.25, z: GATE.z - dx * d * 1.6 })) },
+    gate: {
+      ...GATE,
+      yaw,
+      dx,
+      dz,
+      posts: [-1, 1].map((d) => ({ x: GATE.x + dz * d * 1.6, y: 1.25, z: GATE.z - dx * d * 1.6 })),
+    },
     floorAt: (x, z, y = 50) => floorAt(solids, x, z, y, 0, 0.05, {})?.y ?? 0,
     wallAt: (x, y, z) => wallAt(solids, x, y, z),
     mark(e) {
@@ -257,7 +309,13 @@ export function makePlace() {
     },
     reset() {
       place.hits.length = 0;
-      place.dummies.splice(0, 3, new Post({ x: -5.6, z: 2.2, yaw: 1.9 }), new Light({ x: 0.6, z: -5.6, yaw: 0 }), new Heavy({ x: 6, z: 2.6, yaw: -1.9 }));
+      place.dummies.splice(
+        0,
+        3,
+        new Post({ x: -5.6, z: 2.2, yaw: 1.9 }),
+        new Light({ x: 0.6, z: -5.6, yaw: 0 }),
+        new Heavy({ x: 6, z: 2.6, yaw: -1.9 }),
+      );
       Object.assign(hook.lean, { x: 0, z: 0, vx: 0, vz: 0 });
       hook.hold.held = false;
     },
@@ -265,7 +323,10 @@ export function makePlace() {
     tick(dt, swing) {
       const l = hook.lean,
         tip = swing ? 0.3 * swing.a : 0;
-      for (const [a, v, way] of [['x', 'vx', swing?.dx ?? 0], ['z', 'vz', swing?.dz ?? 0]]) {
+      for (const [a, v, way] of [
+        ['x', 'vx', swing?.dx ?? 0],
+        ['z', 'vz', swing?.dz ?? 0],
+      ]) {
         l[v] += ((tip * way - l[a]) * (swing ? 160 : 26) - l[v] * (swing ? 16 : 1.5)) * dt;
         l[a] = max(-0.6, min(0.6, l[a] + l[v] * dt));
       }

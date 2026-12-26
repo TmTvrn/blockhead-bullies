@@ -109,7 +109,11 @@ export class Toy {
       caps = P.map(() => []);
     for (const f of F) {
       const L = f.ids.length,
-        e = f.ids.map((q, i) => V().subVectors(P[f.ids[(i + 1) % L]], P[q]).normalize()),
+        e = f.ids.map((q, i) =>
+          V()
+            .subVectors(P[f.ids[(i + 1) % L]], P[q])
+            .normalize(),
+        ),
         inward = e.map((d) => V().crossVectors(f.n, d)),
         mid = f.ids.reduce((s, q) => s.add(P[q]), V()).divideScalar(L),
         room = min(...f.ids.map((q, i) => inward[i].dot(V().subVectors(mid, P[q])))),
@@ -151,7 +155,8 @@ export class Toy {
   }
   box(x, y, z, w, h, d, o) {
     const p = [];
-    for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) p.push([x + i * w, y + j * h, z + k * d]);
+    for (const i of [-0.5, 0.5])
+      for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) p.push([x + i * w, y + j * h, z + k * d]);
     return this.block(p, o);
   }
   // A plate cut to an outline in x and y, from z0 to z1, with holes.
@@ -197,19 +202,35 @@ export class Toy {
           }
         }
       }
-      for (const [i, j, k] of T.ShapeUtils.triangulateShape(all[0].r2, all.slice(1).map((c) => c.r2)))
+      for (const [i, j, k] of T.ShapeUtils.triangulateShape(
+        all[0].r2,
+        all.slice(1).map((c) => c.r2),
+      ))
         if (s > 0) this.tri(inner[i], inner[j], inner[k]);
         else this.tri(inner[i], inner[k], inner[j]);
     }
     const deep = z1 - z0 > 6 * b && !o.bareSides,
-      rows = deep ? [[z1 - b, 1], [z1 - b - band, 0], [z0 + b + band, 0], [z0 + b, 1]] : [[z1 - b, 1], [z0 + b, 1]],
+      rows = deep
+        ? [
+            [z1 - b, 1],
+            [z1 - b - band, 0],
+            [z0 + b + band, 0],
+            [z0 + b, 1],
+          ]
+        : [
+            [z1 - b, 1],
+            [z0 + b, 1],
+          ],
       soft = (p, q) => (p.dot(q) > 0.8 ? new T.Vector2().addVectors(p, q).normalize() : null);
     for (const c of all)
       for (let i = 0; i < c.m; i++) {
         const j = (i + 1) % c.m,
           na = soft(c.out[(i + c.m - 1) % c.m], c.out[i]) ?? c.out[i],
           nb = soft(c.out[i], c.out[j]) ?? c.out[i],
-          side = rows.map(([z, e]) => [this.put(V(c.L[i].x, c.L[i].y, z), V(na.x, na.y, 0), o, e), this.put(V(c.L[j].x, c.L[j].y, z), V(nb.x, nb.y, 0), o, e)]),
+          side = rows.map(([z, e]) => [
+            this.put(V(c.L[i].x, c.L[i].y, z), V(na.x, na.y, 0), o, e),
+            this.put(V(c.L[j].x, c.L[j].y, z), V(nb.x, nb.y, 0), o, e),
+          ]),
           k = side.at(-1);
         this.tri(c[1][i], side[0][0], c[1][j]);
         this.tri(c[1][j], side[0][0], side[0][1]);
@@ -313,12 +334,19 @@ export class Toy {
   }
 }
 
-export const at = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(s, s, s));
-export const circle = (r, n, x = 0, y = 0, from = 0) => Array.from({ length: n }, (_, i) => [x + r * cos(from + (i / n) * 2 * PI), y + r * sin(from + (i / n) * 2 * PI)]);
+export const at = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1) =>
+  new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(s, s, s));
+export const circle = (r, n, x = 0, y = 0, from = 0) =>
+  Array.from({ length: n }, (_, i) => [x + r * cos(from + (i / n) * 2 * PI), y + r * sin(from + (i / n) * 2 * PI)]);
 export function cog(teeth, root, tip, wide = 0.5, narrow = 0.36) {
   const p = [];
   for (let i = 0; i < teeth; i++)
-    for (const [k, r] of [[-wide / 2, root], [-narrow / 2, tip], [narrow / 2, tip], [wide / 2, root]]) {
+    for (const [k, r] of [
+      [-wide / 2, root],
+      [-narrow / 2, tip],
+      [narrow / 2, tip],
+      [wide / 2, root],
+    ]) {
       const a = ((i + k) / teeth) * 2 * PI;
       p.push([r * cos(a), r * sin(a)]);
     }

@@ -33,12 +33,18 @@ export function shade(blockers, takers) {
       I = m.geometry.index.array;
     for (let t = 0; t < I.length; t += 3) {
       a.fromBufferAttribute(P, I[t]).applyMatrix4(m.matrixWorld);
-      b.fromBufferAttribute(P, I[t + 1]).applyMatrix4(m.matrixWorld).sub(a);
-      c.fromBufferAttribute(P, I[t + 2]).applyMatrix4(m.matrixWorld).sub(a);
+      b.fromBufferAttribute(P, I[t + 1])
+        .applyMatrix4(m.matrixWorld)
+        .sub(a);
+      c.fromBufferAttribute(P, I[t + 2])
+        .applyMatrix4(m.matrixWorld)
+        .sub(a);
       const s = Math.ceil(Math.max(b.length(), c.length(), p.subVectors(b, c).length()) / (CELL * 0.8));
       for (let u = 0; u <= s; u++)
         for (let v = 0; v <= s - u; v++) {
-          p.copy(a).addScaledVector(b, u / s).addScaledVector(c, v / s);
+          p.copy(a)
+            .addScaledVector(b, u / s)
+            .addScaledVector(c, v / s);
           const q = at(p.x, p.y, p.z);
           if (q >= 0) full[q] = 1;
         }

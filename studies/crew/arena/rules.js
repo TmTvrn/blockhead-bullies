@@ -15,4 +15,7 @@ export const RULES = {
 };
 export const HERO = { tall: 1.45, wide: 0.5 };
 // How many blows a tool takes here. On his own floor he is the whole evening: two or three rounds, not one lucky pair of fists.
-export const blows = (mount, count, foes = 1) => (foes > 1 ? Math.min(3, Math.max(mount.hits ?? 2, count === 1 ? 3 : 2)) : Math.max(mount.hits ?? 2, count === 1 ? 5 : count === 2 ? 3 : 2));
+export const blows = (mount, count, foes = 1) =>
+  foes > 1
+    ? Math.min(3, Math.max(mount.hits ?? 2, count === 1 ? 3 : 2))
+    : Math.max(mount.hits ?? 2, count === 1 ? 5 : count === 2 ? 3 : 2);

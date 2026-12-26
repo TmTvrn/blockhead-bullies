@@ -1,6 +1,7 @@
 // The metal half: turned steel cuffs, screws, spring wire.
 // Wire lies in the coil's space: its closed turns sit on these two heights.
-const LOW = 1.414, HIGH = 2.048;
+const LOW = 1.414,
+  HIGH = 2.048;
 export const METAL = `
 // Fine lines left by a tool: \`across\` counts them, \`along\` lets each fade in and out.
 float drawn(float across,vec2 along,float seed){return noise(vec3(across,along))*.42+noise(vec3(across*2.3,along*1.7+seed))*.36+noise(vec3(across*4.1+seed,along*2.6))*.22;}
@@ -90,5 +91,6 @@ export const LIVE = {
     #define getIBLAnisotropyRadiance brushed
 `,
   // Metal in a corner mirrors the dark corner.
-  light: 'reflectedLight.indirectSpecular*=what>5.5&&what<6.5?mix(.12,1.,smoothstep(.45,.92,gSky.a)):mix(.30,1.,smoothstep(.10,.75,gSky.a));',
+  light:
+    'reflectedLight.indirectSpecular*=what>5.5&&what<6.5?mix(.12,1.,smoothstep(.45,.92,gSky.a)):mix(.30,1.,smoothstep(.10,.75,gSky.a));',
 };
