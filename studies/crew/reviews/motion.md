@@ -202,3 +202,60 @@ Reviewed and repaired by the same hand; "Done" says what the clip does now.
 8. **Knocked out, 0 to .95 s.** Six pictures alike. Do: the door hammers up and down, faster and higher, the planks beat against each other's time, then all of it goes.
 
 **Must stay:** left, right, the two slams with the body bending after them; the salute that hits his own roof; Mind the gap from the friendly nod to the look for the one who is not there; the two planks that lean on him like tired guards and the door that falls out last.
+
+## carousel
+1. **Surrender, .25 to 1.3 and 2.15 to 2.75 s.** The bucket hides nose and mouth, both eyes look past it, and its rim is stuck in the plate. Do: bucket and both mittens close before the eyes, head down behind them; shiver in two bouts, the bucket .04 s later; then the bucket sinks and he peeks as now.
+2. **Helps, whole clip.** The roof turns by itself and apples come out by themselves; he nods. Do: he is the motor. His right mitten takes a chain, he winds back and shoves; the roof rolls a quarter turn; his left mitten stops it; the apple hops out and he presents it. Four times, 1.6 s each.
+3. **Walk, 1.0 and 2.0 s.** With each turn of the body the front bucket passes over the corner of his mouth. Do: body turns 6 degrees, not 15; the waltz sits in hips and roof.
+4. **Grand opening!, 1.0 to 2.0 s.** Same bucket, while he looks for his guests. Do: the look to his right is smaller, he droops turned a little to his left.
+5. **May I have this dance, 2.0 to 2.28 s.** On the last bar the feet slide over the floor. Do: he ends on a jump with both feet and stamps.
+6. **Disarmed, 4.8 to 5.6 s.** Sad, but still. Do: two deep sighs, bucket and shoulders with them.
+7. **Buckets "jump" at the start and end of blows (check.mjs).** Four equal buckets change places by a quarter turn; only the dent in the roof could tell. Nothing to do.
+
+**Must stay:** the welcome, the look for guests, the arms that sink; the buckets climbing with the speed; one, two, three, four; the roof that runs off with him and the sick sitting; the buckets that come by one after another; the roof on its own four feet beside him; offering the last bucket left and right.
+
+## siphon
+1. **Shape.** The upper half of the S looked broken off. Done: slime stands a third of the way up in it at rest, the wall of the glass is three times as visible, the bands of both collars, the strainer's collar and the boot's cuff are red; box, frame and boot worn at the edges.
+2. **Slurp and spit, 2.95 to 4.4.** The jet pressed on nothing: both feet were nailed down. Done: the boot hops half a unit back with the first jet and home again when it ends, the strainer rattles.
+3. **Slurp and spit, 4.5 to 5.4.** .9 s of one picture before the hiccups. Done: he pats his cheek with the spout, the cheek dents, the boot taps along.
+4. **The big bubble, 2.6 to 4.1.** 1.5 s of showing off without moving. Done: he sways with it from foot to foot. From 4.1 the bubble swells and trembles, he leans away from it and trips on the spot; then it bursts.
+5. **The big bubble, 5.2 to 7.** Done: he droops, shakes himself twice as hard, and stamps twice, 6.45 and 6.7, slime sloshing.
+6. **Disarmed, 2.0 to 5.2.** The gulp ran up three times into the same picture. Done: each time he swells further, head to one side, then the other; the third time the boot kicks faster and faster until the lid goes.
+7. **Surrender, .35 to 1.5 and 3.9 to 4.6.** Done: shiver in bouts, the foot before his face .04 s late, a breath between; at the end a deep breath and a sigh.
+8. **Walk; Gasp; Fidget, 1.0 to 2.5.** Done: he sinks a little with every step; on tiptoe and trembling in Gasp; while he holds his breath it goes from one cheek to the other.
+
+**Must stay:** three gulps climbing the S and landing in the cheeks; the face behind his own foot, then the look over its rim; everything in the glass shooting up in Gasp; the runaway hose in Panic; the foot stealing a sip in Fidget; the head whirling down on its spout into his own foot.
+
+## piledriver
+1. **Rat-tat-tat, .8 to the end.** Broken: head, gates and wheels vanished at the first blow, only the empty frame rolled about. The root of a number a hair under zero gave NaN, and the springs kept it for good. check.mjs did not see it, film.cjs did. Done.
+2. **Who he is.** The card said what quakehammer's says. Now: "He is terrified of heights, and works by falling." Done, and the acting says it too:
+   - **At rest** he hangs .3 lower, as near to the floor as he can.
+   - **Drop!, .9 to 2.9:** he winds himself up with his eyes squeezed shut, gates clutching at every click; one look down half way, 1.65; at the top he looks once more, and that is what drops him. Before, he was proud all the way up.
+   - **Drop!, 4.15 to 4.75:** down again he laughs and rocks, so glad is he of the floor; and then the ram is stuck and up he goes.
+   - **Fidget, .6 to 3.5:** he practises: two clicks up, a look down, down he drops, and pats the ground. Before, he scratched his head on the crown for 1.4 s, at the very top.
+3. **Drop!, 4.8 to 5.4.** Two pulls of one size. Done: the second is half as big again and bends the mast.
+4. **Disarmed, 3.0.** The chain only slipped off. Done: the brass shackle breaks off his head with it, flies and lies in front of him. It is a joint of its own, `eye`, and his second tool; before, his whole head flew off in a fight.
+5. **Disarmed, 3.6 to 5.2.** Four equal hops and a still end. Done: every hop is higher and tips the other way, then a sigh.
+6. **Surrender, .3 to 1.5 and 3.9 to 4.6.** Done: shiver in bouts, the gates rattle late, left behind right; one gate opens before the other; a sigh.
+7. **Wear.** Done: edges worn, most on gates, frame and crown.
+
+**Must stay:** the ram stuck in the floor so that the rest of him goes up, treads turning in the air; going to sleep on the chain, click by click; two eyes over the shut gates; hitting his head on the crown in Gasp; the posts, tapped in with all the care in the world.
+**Wear (carousel).** The first try left the roof bare all over: in `turned` a face between two edge rings counts as edge from end to end. Plain rings now stand between them. WORN needs a Board that reads it (`cast/striker/feet.js` has one; the one in bullies-v2/kit/solid.js does not).
+
+## ribcage
+Filmed and repaired in the same round; "was" is what the film showed, "now" is what stands in his acting.js.
+1. **Knocked out, 1.6 s and after.** Was: the head stopped in the air in front of his feet, with nothing under it. Now: it lands on the floor of his own cell, his knees give way under it (.55 down in .12 s, boots turn out), and the bars shut round it.
+2. **Knocked out, .3 to .9 s.** Was: .6 s in one pose before the head goes. Now: the neck strains, higher with every jerk (up to .34), the bars rattle three times wider at the end than at the start.
+3. **Surrender.** Was: frozen .95 to 1.73, 2.05 to 2.5, 2.98 to 3.7 and 4.1 to 4.8 s. Now: shivers in bouts of .4 s with .22 s of held breath, 1.5 degrees, the head .04 s behind, the key rattles; two sobs at the end, the second smaller.
+4. **Disarmed, 3.4 to 4.0 s.** Was: he guards the hole in one pose until the second pin simply falls. Now: two slaps of the bars at you, then the pin dances for .28 s (the tell), he hears it, and down they go. Two sobs at 6.0 and 6.3.
+5. **Lock up!, 4.7 to 5.2 s, and Bar by bar, .35 to .75 s.** Was: still. Now: a gulp when he sees that the bolt is outside, then the bars begin to tremble before he pulls; in the other the open bars shake harder and harder until the first one snaps. Bars ring on for .5 s after a punch, and drum while he looks behind himself in Fidget.
+
+**Must stay:** left corner, right corner, nobody there; the forehead on the bolt; his own chin caught by the last bar; half a cell held up against you.
+
+## orbiter
+1. **Surrender after Disarmed, 5.0 s and after.** Was: from the first picture of the second clip he was gone, only his boots stood there, and every clip after it too. At the seam `p` lies a hair below 0, and a power of 1.15 of that is not a number. Now: never below 0. For everybody: no broken powers of anything that has not been held at 0.
+2. **Knocked out, 2.4 s and after.** Was: head, face, ring and wheels stopped in the air, the clip ended .7 s after the burst. Now: the clip lasts 4 s, each piece falls over onto its flat side after its first knock (all still by 3.4 s), the ring lies round his belly, the face looks at the sky.
+3. **Disarmed, 3.8 to 4.6 s.** Was: he shook a little inside the ring, which did not answer. Now: two small hops with the ring caught on his shins and one big one, the ring tips up with him and claps back; before it, one look down.
+4. **Helps.** Was: the ball left the ring by itself and he stood there until it was back. Now: hips back, hips forward, the ring lets it go; he bounces on his toes while it rolls; coming home it knocks the ring and him round.
+
+**Must stay:** the ball that does not come back, his look over both shoulders, and the hit on the head; the belly laugh at 4.2 to 5.4; the hoop as a hiding place; the head that comes up its thread.

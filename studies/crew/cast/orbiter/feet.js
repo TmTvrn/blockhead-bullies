@@ -49,9 +49,9 @@ export const lowest = (pts, q, v = V()) => { let y = 9; for (const p of pts) y =
 // Every piece flies from where it is now, turns, bounces and lies on the floor. pieces: { node: [vx, vy, vz, turns] }
 export function burst(J, pieces, a, hull) {
   const root = J.all; root.updateWorldMatrix(true, true); const inv = new T.Matrix4().copy(root.matrixWorld).invert(), list = Object.entries(pieces), done = list.map(([n]) => new T.Matrix4().multiplyMatrices(inv, J[n].matrixWorld)), e = new T.Euler(), q = new T.Quaternion(), M = new T.Matrix4(), M2 = new T.Matrix4(), one = V(1, 1, 1);
-  list.forEach(([n, [vx, vy, vz, turn = 5]], i) => {
-    const p0 = V(), r0 = new T.Quaternion(), s0 = V(); done[i].decompose(p0, r0, s0); let y = p0.y, sp = vy, turned = 0; for (let left = a; left > 0; left -= 1 / 60) { const h = min(left, 1 / 60); sp -= 26 * h; y += sp * h; if (y < 0.3) { y = 0.3; sp = sp < -3 ? -0.34 * sp : 0; } if (sp !== 0) turned += h; }
-    const slow = (1 - Math.exp(-a * 2.2)) / 1.5; q.setFromEuler(e.set(turn * turned, 0.5 * turn * turned * (i % 2 ? 1 : -1), 0.7 * turn * turned * (i % 3 ? 1 : -1))).multiply(r0); p0.set(p0.x + vx * slow, y, p0.z + vz * slow); p0.y -= min(0, p0.y + lowest(hull(n), q));
+  list.forEach(([n, [vx, vy, vz, turn = 5, up]], i) => {
+    const p0 = V(), r0 = new T.Quaternion(), s0 = V(); done[i].decompose(p0, r0, s0); let y = p0.y, sp = vy, turned = 0, lies = 0; for (let left = a; left > 0; left -= 1 / 60) { const h = min(left, 1 / 60); sp -= 26 * h; y += sp * h; if (lies) lies += h; if (y < 0.3) { lies ||= h; y = 0.3; sp = sp < -3 ? -0.34 * sp : 0; } if (sp !== 0) turned += h; }
+    const slow = (1 - Math.exp(-a * 2.2)) / 1.5; q.setFromEuler(e.set(turn * turned, 0.5 * turn * turned * (i % 2 ? 1 : -1), 0.7 * turn * turned * (i % 3 ? 1 : -1))).multiply(r0); if (up && lies) { const w = V(...up).applyQuaternion(q), k = min(1, lies / 0.5); q.premultiply(new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(w, V(0, 1, 0)), k * k * (3 - 2 * k))); } p0.set(p0.x + vx * slow, y, p0.z + vz * slow); p0.y -= min(0, p0.y + lowest(hull(n), q));
     const j = J[n]; j.parent.updateWorldMatrix(true, false); M.multiplyMatrices(inv, j.parent.matrixWorld).invert().multiply(M2.compose(p0, q, one)).decompose(j.position, j.quaternion, s0); j.updateWorldMatrix(false, true);
   });
 }

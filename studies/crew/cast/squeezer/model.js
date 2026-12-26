@@ -160,7 +160,11 @@ export function makeModel() {
     m('knock', 'head', [1.3, 7.3, 1.66], [1.5, 7.1, 1.42], 0.2, 1, [1.18, 7.42, 1.42]), m('cut', 'head', [0.55, 5.32, 1.66], [0.86, 5.6, 1.66], 0.013, 0.8),
     m('dent', 'head', [1.55, 5.4, 0.2], null, 0.3, 0.9), m('scrape', 'head', [-1.62, 6.8, -0.1], [-1.62, 6.6, 0.5], 0.08, 0.9), m('crush', 'head', [-0.95, 6.4, -0.87], null, 0.2, 0.9),
     // The lower jaw is where it all lands: chips along the lip, slime has run and dried.
-    m('chip', 'body', [-1.1, 3.3, 1.5], [-0.7, 3.32, 1.5], 0.05, 1), m('chip', 'body', [0.75, 3.3, 1.5], [1.0, 3.31, 1.5], 0.04, 1), m('dent', 'body', [0.92, 3.9, -1.4], null, 0.3, 0.9), m('scrape', 'body', [-0.93, 4.2, -1.1], [-0.93, 3.7, -1.6], 0.09, 0.8), m('drip', 'body', [0.82, 3.2, 1.52], [0.82, 2.95, 1.52], 0.03, 0.8),
+    m('chip', 'body', [-1.1, 3.3, 1.5], [-0.7, 3.32, 1.5], 0.08, 1), m('chip', 'body', [0.75, 3.3, 1.5], [1.0, 3.31, 1.5], 0.075, 1), m('dent', 'body', [0.92, 3.9, -1.4], null, 0.3, 0.9), m('scrape', 'body', [-0.93, 4.2, -1.1], [-0.93, 3.7, -1.6], 0.09, 0.8), m('drip', 'body', [0.82, 3.2, 1.52], [0.82, 2.95, 1.52], 0.03, 0.8),
+    // What he does all day: the lower rim of the head goes down on the block, the bow goes first through every wall, the fists hold it still.
+    mark('knock', nodes, 'head', [-1.35, -0.38, 2.7], [1.35, -0.38, 2.7], 0.3, 1, [1.55, -0.3, 1.5]), mark('knock', nodes, 'head', [-1.55, 2.3, 2.6], [-1.3, 2.55, 0.6], 0.26, 0.9, [1.5, 2.4, -0.9]), mark('knock', nodes, 'base', [-1.08, 1.05, 1.5], [1.08, 1.05, 1.5], 0.28, 1, [0.95, 0.5, 1.5]), mark('knock', nodes, 'base', [-1.08, 1.05, -1.65], [1.08, 1.05, -1.65], 0.26, 0.9), mark('scrape', nodes, 'base', [-0.75, 0.9, 1.55], [-0.2, 0.75, 1.55], 0.09, 0.9), mark('dent', nodes, 'base', [0.35, 0.75, 1.55], null, 0.3, 0.9),
+    ...[[-1.05, -0.45, 1.0, 1.47], [0.05, 0.4, 1.0, 1.47], [0.7, 1.05, 1.0, 1.47], [-0.6, 0.1, 0.6, 1.51], [0.55, 1.0, 0.6, 1.51]].map(([x, u, y, z], i) => mark('chip', nodes, 'base', [x, y, z], [u, y, z], [0.085, 0.05, 0.075, 0.06, 0.08][i], 1)),
+    ...['L', 'R'].map((n) => mark('knock', nodes, 'fist' + n, [-0.3, -0.2, -0.55], [0.3, 0.2, -0.55], 0.2, 0.9)),
     m('scuff', 'fistL', [1.95, 0.1, -0.45], [1.5, 0.1, -0.45], 0.09, 0.9),
   ];
   const wear = wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'tank rings', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 });

@@ -81,7 +81,7 @@ export function makeModel() {
     m('dent', 'body', [1.76, 2.5, 0.4], null, 0.26, 0.9), m('scrape', 'body', [-1.76, 2.6, -0.5], [-1.76, 2.5, 0.4], 0.07, 0.8), m('crush', 'body', [-0.95, 4.0, -1.4], null, 0.17, 0.8), m('scuff', 'handL', [F(1), 1.2, 0.2], [F(1) + 0.4, 0.9, 0.2], 0.1, 0.9), m('scuff', 'handR', [-F(1), 1.2, 0.2], [-F(1) - 0.3, 0.9, 0.2], 0.1, 0.9),
   ];
   function F(s) { return s * SHOULDER[0] - 0.2; }
-  const wear = wearOf(nodes, parts.filter((p) => ['body', 'face plate', 'hips', 'shoe', 'sole', 'elbow', 'hand', 'wheel', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); rub(parts);
+  const wear = wearOf(nodes, parts.filter((p) => ['body', 'face plate', 'hips', 'shoe', 'sole', 'elbow', 'hand', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); rub(parts);
   return { nodes, parts, face, hoop, rim,
     mounts: [{ node: 'latch', at: [0, -0.05, 0.16], r: 0.5 }], core: { node: 'body', at: local('body', [0, 3.12, 1.64]), r: 1.28 }, marks: [...mine, ...wear], sockets: [
       { fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.3, 0], r: 2.1, size: 0.34 } }, { fx: 'steam', node: 'wheel', live: 'smoke', o: { at: [0, 0.1, 1.5], r: 0.2 } },

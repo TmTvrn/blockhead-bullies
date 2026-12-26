@@ -9,7 +9,7 @@ import { makeFrame } from './frame.js';
 import { run, spring } from './loose.js';
 import { ANKLE, FOOT, PLATES, REST, SEAT, STUMP } from './model.js';
 const { exp, floor } = Math, H = PI / 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, FIVE = [0, 1, 2, 3, 4];
-export const CARD = { name: 'Charger', line: 'The noblest knight on the board: two hops ahead, one aside, always, and then he has to show his better side.', weapon: 'Stamps you flat with one round steel foot: two hops ahead, then a great leap aside, hanging in the air under his crest.', tool: 'While he poses, two brass lugs shine on the collar of his foot. Hit both, and he jumps out of his boot.', helps: 'Leads the little ones round the slime: only his squares are safe, and he waits on each one.', size: [1.6, 3.4, 17] };
+export const CARD = { name: 'Charger', line: 'The noblest knight on the board: two hops ahead, one aside, always, and then he has to show his better side.', weapon: 'Stamps you flat with one round steel foot: two hops ahead, then a great leap aside, hanging in the air under his crest.', tool: 'While he poses, two brass lugs shine on the collar of his foot. Hit both, and he jumps out of his boot.', helps: 'Leads the little ones round the slime: only his squares are safe, and he waits on each one.', size: [1.6, 3.4, 26] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Two ahead, one aside': [['notice', 0.8], ['wind', 1.3], ['strike', 2.9], ['recover', 6]], 'Parade': act('parade', 3.2),
