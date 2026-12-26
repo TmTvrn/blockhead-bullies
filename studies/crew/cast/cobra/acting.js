@@ -1,6 +1,7 @@
 // How the cobra moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into a spine, joints, sponges and slime,
 // `tick()` lets the springs run. Everything exact lives in the numbers, so pose() works for any time on its own.
 import * as T from 'three';
+import { normals } from '../../kit/normals.js';
 import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -206,7 +207,7 @@ export function makeActing(me) {
         for (let j = 0; j <= PK; j++) { const k = (2 * j) / PK - 1, r = sqrt(max(0, 1 - k ** 4)), lump = 1 + 0.13 * sin(u * 9 + k * 5) + 0.1 * sin(u * 17 - k * 8 + 1), z = (0.09 + (T0 * lump - 0.09) * r) * max(0.12, edge) * min(1, 0.35 + u * 4), n = i * (PK + 1) + j, xx = s * (PIN + cx + hx * sh * k), yy = cy + hy * k; attr.setXYZ(n, xx, yy, z); attr.setXYZ(n + NP, xx, yy, -z); }
       }
     };
-    if (first) { put(rest, 0, 0, 0.3); rest.needsUpdate = true; m.userData.rest = true; } put(pos, sq, fl, fat); pos.needsUpdate = true; m.geometry.computeVertexNormals();
+    if (first) { put(rest, 0, 0, 0.3); rest.needsUpdate = true; m.userData.rest = true; } put(pos, sq, fl, fat); pos.needsUpdate = true; normals(m.geometry);
   }
   // ---- slime: two arcs, the puddle they make, drops
   const mm = new T.Matrix4(), Z = V(), one = V(), id = new T.Quaternion(), land = [V(), V()], sp = [V(), V()], dry = (i) => !!(P.only && i) || !!J[i ? 'fangR' : 'fangL'].userData.off; // knocked off: nothing comes from there

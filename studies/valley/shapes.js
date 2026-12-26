@@ -15,19 +15,36 @@ function hull(points) {
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++)
       for (let k = j + 1; k < n; k++) {
-        const nor = a.subVectors(points[j], points[i]).cross(b.subVectors(points[k], points[i])).clone();
-        if (nor.lengthSq() < 1e-9) continue;
-        nor.normalize();
-        let d = nor.dot(points[i]),
+        const o = points[i],
+          p1 = points[j],
+          p2 = points[k],
+          ax = p1.x - o.x,
+          ay = p1.y - o.y,
+          az = p1.z - o.z,
+          bx = p2.x - o.x,
+          by = p2.y - o.y,
+          bz = p2.z - o.z;
+        let x = ay * bz - az * by,
+          y = az * bx - ax * bz,
+          z = ax * by - ay * bx;
+        const long = x * x + y * y + z * z;
+        if (long < 1e-9) continue;
+        const s = 1 / Math.sqrt(long);
+        x *= s;
+        y *= s;
+        z *= s;
+        let d = x * o.x + y * o.y + z * o.z,
           lo = 0,
           hi = 0;
-        for (const p of points) {
-          const e = nor.dot(p) - d;
+        for (let q = 0; q < n; q++) {
+          const p = points[q],
+            e = x * p.x + y * p.y + z * p.z - d;
           if (e > EPS * 10) hi++;
           else if (e < -EPS * 10) lo++;
           if (lo && hi) break;
         }
         if (lo && hi) continue;
+        const nor = V(x, y, z);
         if (hi) {
           nor.negate();
           d = -d;

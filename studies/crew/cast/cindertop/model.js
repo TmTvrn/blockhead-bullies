@@ -10,7 +10,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tube } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, hypot, max, min, sign, abs } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const MID = 2.28, HIP = [0.92, 1.84, 0], ANKLE = 0.44, REACH = 1.86, OUT = 1.3; // OUT: how far the point still slides from where it rests to where it carries him
 export const FOOTX = 0.98, SOLE = [0.5, -0.56, 0.32, 0.92]; // half width, heel, where the nose begins, tip (from the ankle)
@@ -34,7 +34,7 @@ function sector(b, line, a0, a1, am = (a0 + a1) / 2, cut = 0.03, seam = 0.8) {
 const ground = (part, dir) => { const g = part.geometry, n = g.attributes.position.count, a = new Float32Array(n * 3), d = V(...dir).normalize(); for (let i = 0; i < n; i++) d.toArray(a, i * 3); g.setAttribute('axisdir', new T.BufferAttribute(a, 3)); return part; };
 
 // A curved blade, sharp on the outside: for each station along it [inner edge, ridge, cutting edge] in [out, along]. It hangs outwards by `droop` from `from` on, so that its broad side faces whoever stands before him.
-function scythe(b, rows, at, droop, from, thick = 0.15, fine = 0.022) {
+function scythe(b, rows, at, droop, from, thick = 0.19, fine = 0.022) {
   const o = { at }, P = ([u, v], w) => { const d = max(0, u - from); return V(min(u, from) + d * cos(droop) - w * sin(droop) * -1 * (d > 0 ? 1 : 0), v, -d * sin(droop) + w * cos(droop)); };
   const face = (l, e) => { const n = V(0, 0, 0), a = V(0, 0, 0), c = V(0, 0, 0); for (let i = 2; i < l.length; i++) n.add(a.subVectors(l[i - 1], l[0]).clone().cross(c.subVectors(l[i], l[0]))); if (n.lengthSq() < 1e-10) return; n.normalize(); const q = l.map((p, i) => b.put(p, n, o, e[i])); for (let i = 2; i < l.length; i++) b.tri(q[0], q[i - 1], q[i]); };
   const quad = (p, q, s, t, e) => face([p, q, s, t].filter((x, i, l) => l.findIndex((y) => y.distanceTo(x) < 1e-4) === i), e);
@@ -91,9 +91,10 @@ export function makeModel() {
   b.turned([[1.1, 2.5], [1.37, 2.52, 1], [1.37, 2.64, 1], [1.28, 2.67], [1.28, 2.75]], 32); add('body', 'steel', 'bearing collar', { axis: up });
   b.turned([[0.4, 1.98], [1.24, 1.98, 1], [1.34, 2.06, 1], [1.34, 2.6]], 24); add('body', 'black', 'core');
   // Hips: a lug before and behind on the core, a brass pin through both, and on it the blue block through which the leg slides.
-  for (const [s, n] of [[1, 'hipL'], [-1, 'hipR']]) { const x = s * HIP[0], y = HIP[1]; W[n] = [x, y, 0]; node(n, 'body', 'body'); for (const e of [-1, 1]) b.plate([[x - 0.24, 2.04], [x - 0.24, y], [x - 0.13, y - 0.19], [x + 0.13, y - 0.19], [x + 0.24, y], [x + 0.24, 2.04]], e > 0 ? 0.54 : -0.7, e > 0 ? 0.7 : -0.54, { bevel: 0.03 });
+  for (const s of [1, -1]) { const x = s * HIP[0], y = HIP[1]; for (const e of [-1, 1]) b.plate([[x - 0.24, 2.04], [x - 0.24, y], [x - 0.13, y - 0.19], [x + 0.13, y - 0.19], [x + 0.24, y], [x + 0.24, 2.04]], e > 0 ? 0.54 : -0.7, e > 0 ? 0.7 : -0.54, { bevel: 0.03 }); } add('body', 'blue', 'hip lugs');
+  for (const [s, n] of [[1, 'hipL'], [-1, 'hipR']]) { const x = s * HIP[0], y = HIP[1]; W[n] = [x, y, 0]; node(n, 'body', 'body');
     const oct = (r) => circle(r, 8, 0, 0).map(([i, j]) => [x + i * cos(PI / 8) - j * sin(PI / 8), i * sin(PI / 8) + j * cos(PI / 8)]); slab([[oct(0.3), y - 0.27], [oct(0.37), y - 0.2], [oct(0.37), y + 0.16]], { bevel: 0.03 }); add(n, 'blue', 'hip block'); }
-  add('body', 'blue', 'hip lugs'); for (const s of [-1, 1]) for (const e of [-1, 1]) b.turned([[0.13, 0], [0.13, 0.05, 1], [0.09, 0.09, 1], [0, 0.09]], 12, { at: at(s * HIP[0], HIP[1], e * 0.7, e * PI / 2, 0, 0) }); add('body', 'brass', 'hip pins');
+  for (const s of [-1, 1]) for (const e of [-1, 1]) b.turned([[0.13, 0], [0.13, 0.05, 1], [0.09, 0.09, 1], [0, 0.09]], 12, { at: at(s * HIP[0], HIP[1], e * 0.7, e * PI / 2, 0, 0) }); add('body', 'brass', 'hip pins');
   b.turned([[0.44, 1.86], [0.5, 1.88, 1], [0.5, 2.0]], 20); add('body', 'brass', 'gland', { axis: up });
 
   // ---- the point: drawn slid in, only its tip looks out between the boots
@@ -145,9 +146,7 @@ export function makeModel() {
   const rope = makeRopes(own);
   const cracks = crackLight(local); own('head', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on });
-  // Thin broken wear round the edges, heavy only at a few corners.
-  const rag = (x, y, z) => { const v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); return v > 0.5 ? 0.9 : v > -0.4 ? 0.45 : 0.18; };
-  for (const p of parts) if (!p.mesh && ['red', 'blue', 'yellow'].includes(p.kind)) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) E.setX(i, E.getX(i) * rag(P.getX(i), P.getY(i), P.getZ(i)) * (p.name === 'face plate' ? 0.8 : p.name === 'rim' ? 1.05 : 0.9)); }
+  rub(parts); // after the marks: wearOf looks for corners on the untouched edges
   return { nodes, parts, face, W, marks: worn, rope, lights: { cracks },
     mounts: [{ node: 'bladeA', at: [0, 0.35, 0], r: 0.45 }, { node: 'buckle', at: [0, 0, 0.2], r: 0.5 }, { node: 'bladeB', at: [0, 0.35, 0], r: 0.45 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.08 },
     sockets: [

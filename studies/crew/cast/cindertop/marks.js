@@ -1,6 +1,12 @@
 // What happened to him: he falls over at the end of every dance, and always on the same side of the skirt. The face never touched the floor.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 const KEPT = new Set(['gasket', 'mount', 'door gap', 'core', 'gland', 'bearing collar', 'sole', 'ankle ball', 'shaft', 'little one', 'little face', 'little feet', 'little hand', 'little eyes', 'point hole', 'hip pins', 'ankle pin', 'spring', 'hinges and latch', 'hip block', 'hip lugs', 'face plate', 'blade', 'point', 'blade pin', 'buckle', 'hook', 'eye', 'stud', 'key flange', 'key', 'key stem']);
+// How bare the edges are, by what they do for a living: the skirt's rim is what hits, the lid takes the falls, the lower corners of the cube scrape when he lies there. Over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+const far = (a, b) => (x, y, z) => (Math.hypot(x, z) > 2 ? a : b);
+const RUB = { deck: far(0.98, 0.86), rim: far(1.0, 0.86), 'blade root': 1.0, ear: 1.0, lid: 0.97, cube: (x, y) => (y < 0.3 ? 0.95 : 0.84), door: 0.86, 'window frame': 0.84, 'knee guard': 0.96, leg: 0.84, 'hip block': 0.84, 'hip lugs': 0.84, boot: (x, y, z) => (z > 0.5 ? 0.95 : 0.82), 'ankle fork': 0.84, 'face plate': 0.88, 'little one': 0.8, 'little face': 0.8, 'little feet': 0.8, 'little hand': 0.8 };
+export function rub(parts) {
+  for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i)))); }
+}
 export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c)), R = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
   const mine = [

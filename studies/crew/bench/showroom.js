@@ -9,6 +9,7 @@ import { dress, rough, PLAIN, SCALE } from '../../bullies-v2/rig.js';
 import { player, REEL as REELS } from '../../bullies-v2/reel.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
 import { clock } from '../kit/stuff.js';
+import { TEARS } from '../kit/fight.js';
 import { makeBout } from './fight-mode.js';
 const { sin, cos, tan, min, max, abs, exp, hypot, round, floor, PI } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, weak = matchMedia('(pointer:coarse)').matches, make = (tag, o, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
@@ -37,7 +38,7 @@ async function start() {
     return out;
   }
   function body(id, painted) {
-    const c = crew.get(id), m = c.makeModel(), rig = painted ? dress(renderer, id, m.nodes, m.parts, { size, rays: still ? 16 : 48, anisotropy: weak ? 4 : 8, scars: m.marks ?? [] }) : rough(id, m.nodes, fewer(m.parts)), me = Object.assign({}, m, rig),
+    const c = crew.get(id), m = c.makeModel(), rig = painted ? dress(renderer, id, m.nodes, m.parts, { size, rays: still ? 16 : 48, anisotropy: weak ? 4 : 8, scars: m.marks ?? [], tears: TEARS }) : rough(id, m.nodes, fewer(m.parts)), me = Object.assign({}, m, rig),
       state = { time: 0, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, extra: { calm: true } }, b = { id, c, me, rig, state, painted, x: 0, player: player(id, state), gone: false };
     // Props that somebody forgot to give a shadow.
     if (painted) for (const o of rig.own) if (o.material.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true;

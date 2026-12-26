@@ -10,7 +10,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, hypot, max, min, sign, abs } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const SIDE = [['L', 1], ['R', -1]], LEGS = [['FL', 1, 1], ['FR', -1, 1], ['BL', 1, -1], ['BR', -1, -1]];
 export const BODY = [0, 2.7, -0.6], AXLE = [0, 3.1, 2.2], PIN = [2.72, 4.12, 2.2], LUG = [4.22, 4.78, 2.2], CYL = [3.42, 3.0, 2.2], HEAD = [0, 2.84, 1.7], FAN = [1.3, 3.42, -1.45];
@@ -213,8 +213,7 @@ export function makeModel() {
   prop('pal', 'pal');
   const at3 = (z, v, s) => { const i = z < ROOF[1][0] ? 1 : 0, k = (z - ROOF[i][0]) / (ROOF[i + 1][0] - ROOF[i][0]), j = v < 0.5 ? 0 : v < 0.75 ? 1 : 2, u = j === 0 ? v * 2 : (v - 0.25 * (j + 1)) * 4, q = (r) => [0, 1].map((c) => r[j + 1][c] * (1 - u) + r[j + 2][c] * u), a = q(ROOF[i]), c = q(ROOF[i + 1]); return [(a[0] * (1 - k) + c[0] * k) * s, a[1] * (1 - k) + c[1] * k, z]; };
   const placed = marks(nodes, parts, { local, dome: at3, horn: (t, u, s) => { const i = min(2, Math.floor(t * 3)), [x, y] = on(i, t * 3 - i, -u * WIDE[1]); return [x * s, y, PIN[2] + THICK * (abs(u) > 0.9 ? 0.2 : 1)]; } });
-  // The marks have found his corners; along the long edges the paint may stay on.
-  for (const p of parts) if (!p.mesh && ['red', 'blue', 'yellow'].includes(p.kind)) { const E = p.geometry.attributes.edge; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * (p.kind === 'red' ? 0.74 : 0.8)); }
+  rub(parts); // after the marks: they look for corners by the same edge values
   return { nodes, parts, face: look, deck: local('yoke', SEAT.toArray()), tip: { L: W.tipL, R: W.tipR },
     mounts: SIDE.map(([n, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.6, tool: 'horn' + n })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.5 },
     marks: placed, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.1, 1.2], r: 1.9, size: 0.42, n: 5 } }] };

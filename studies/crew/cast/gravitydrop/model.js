@@ -13,8 +13,8 @@ import { marks, rub } from './marks.js';
 const { sin, cos, PI, abs, sign, min, max } = Math;
 const K = 0.45; // his upper half is drawn at the height of the first sketch and lifted by this much: longer stilts
 export const HIP = [0.85, 3.15 + K, 0], WAIST = 3.7 + K, ANKLE = 0.72, LEG = HIP[1] - ANKLE; // hip ball, where the red block turns, ankle ball, rest length of a leg
-export const PIN = [1.9, 6.0 + K, 2.15], WHEEL = [2.95, 6.0 + K, 1.83];                       // hinge of an arm, middle of a wheel
-export const R = 0.7, LINKS = 35, PITCH = (2 * PI * R) / 12, LEN = LINKS * PITCH;     // six flat links and six upright ones once round a wheel
+export const PIN = [2.05, 6.0 + K, 2.15], WHEEL = [3.1, 6.0 + K, 1.83];                       // hinge of an arm, middle of a wheel
+export const R = 0.72, LINKS = 35, PITCH = (2 * PI * R) / 12, LEN = LINKS * PITCH;     // six flat links and six upright ones once round a wheel
 export const HANG = LEN / 2 - WHEEL[0] - (PI / 2) * R, DROP = 2.1, PLAY = 1.86;       // free chain on each side when level; from the hook's eye to the tray's sole; how far a side can sink
 export const FRONT = 1.3, HOLE = 0.42;                                                // front of the red block; the wheel's three windows sit this far out
 const flat = at(0, 0, 0, -PI / 2, 0, 0);
@@ -61,14 +61,15 @@ export function makeModel() {
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
     const A = 'arm' + n, H = 'wheel' + n, P0 = [s * PIN[0], PIN[1], PIN[2]], C0 = [s * WHEEL[0], WHEEL[1] - K, WHEEL[2]];
     W[A] = P0; W[H] = [C0[0], WHEEL[1], C0[2]]; node(A, 'all'); node(H, 'all');
-    // Bracket on the corner of the block: two ears hold the hinge pin.
-    b.block([[1.36, 5.46, 0.95], [2.1, 5.46, 0.95], [1.36, 6.44, 0.95], [2.1, 6.44, 0.95], [1.4, 5.5, 1.74], [2.08, 5.5, 1.74], [1.4, 6.42, 1.74], [2.08, 6.42, 1.74]].map(([x, y, z]) => [s * x, y, z]), { bevel: 0.05, band: 0.08 });
-    { const ear = [[1.56, -1.6], ...Array.from({ length: 9 }, (_, i) => { const q = PI + (i / 8) * PI; return [PIN[0] + 0.31 * cos(q), -PIN[2] + 0.31 * sin(q)]; }), [2.2, -1.6]].map(([x, y]) => [s * x, y]); if (s < 0) ear.reverse(); for (const [y0, y1] of [[5.46, 5.64], [6.3, 6.45]]) b.plate(ear, y0, y1, { at: flat, bevel: 0.035, band: 0.05 }); }
+    // Bracket on the corner of the block: two ears hold the hinge pin. Its inner side runs outward, so that the edge of the face stays free from the side too.
+    b.block([[1.4, 5.46, 0.95], [2.26, 5.46, 0.95], [1.4, 6.44, 0.95], [2.26, 6.44, 0.95], [1.64, 5.5, 1.74], [2.26, 5.5, 1.74], [1.64, 6.42, 1.74], [2.26, 6.42, 1.74]].map(([x, y, z]) => [s * x, y, z]), { bevel: 0.05, band: 0.08 });
+    { const ear = [[1.74, -1.6], ...Array.from({ length: 9 }, (_, i) => { const q = PI + (i / 8) * PI; return [PIN[0] + 0.25 * cos(q), -PIN[2] + 0.25 * sin(q)]; }), [2.32, -1.6]].map(([x, y]) => [s * x, y]); if (s < 0) ear.reverse(); for (const [y0, y1] of [[5.46, 5.64], [6.3, 6.45]]) b.plate(ear, y0, y1, { at: flat, bevel: 0.035, band: 0.05 }); }
     add('body', 'red', 'bracket');
     b.turned([[0.19, 5.36], [0.19, 5.47, 1], [0.13, 5.47], [0.13, 6.44], [0.19, 6.44, 1], [0.19, 6.5, 1], [0.14, 6.53, 1], [0, 6.53]], 14, { at: at(P0[0], 0, P0[2]) }); add('body', 'brass', 'hinge pin', { axis: [[P0[0], 0, P0[2]], [0, 1, 0]] });
     // The arm: thick at the hinge, a boss at the wheel.
-    b.turned([[0, 5.67], [0.25, 5.67, 1], [0.28, 5.7, 1], [0.28, 6.24, 1], [0.25, 6.27, 1], [0, 6.27]], 14, { at: at(P0[0], 0, P0[2]) });
-    b.block([[1.9, 0.28, 2.2, 2.42], [2.2, 0.44, 2.18, 2.58], [2.55, 0.42, 2.18, 2.6], [2.95, 0.24, 2.18, 2.56], [3.13, 0.17, 2.18, 2.56]].flatMap(([x, h, z0, z1]) => [-h, h].flatMap((y) => [[s * x, 6 + y, z0], [s * x, 6 + y, z1]])), { bevel: 0.055, band: 0.09 }); add(A, 'blue', 'arm');
+    b.turned([[0, 5.67], [0.2, 5.67, 1], [0.23, 5.7, 1], [0.23, 6.24, 1], [0.2, 6.27, 1], [0, 6.27]], 14, { at: at(P0[0], 0, P0[2]) });
+    b.box(s * 1.9, 6, P0[2], 0.36, 0.54, 0.24, { bevel: 0.03, band: 0.05 }); // tongue: folded in, the arm slides inward on its pin by this much
+    b.block([[2.05, 0.28, 2.17, 2.36], [2.35, 0.44, 2.18, 2.58], [2.7, 0.42, 2.18, 2.6], [3.1, 0.24, 2.18, 2.56], [3.28, 0.17, 2.18, 2.56]].flatMap(([x, h, z0, z1]) => [-h, h].flatMap((y) => [[s * x, 6 + y, z0], [s * x, 6 + y, z1]])), { bevel: 0.055, band: 0.09 }); add(A, 'red', 'arm');
     b.turned([[0.2, 0], [0.2, 0.06, 1], [0.15, 0.1, 1], [0, 0.11]], 16, { at: at(C0[0], C0[1], 2.55, PI / 2, 0, 0) }); add(A, 'brass', 'axle cap', { axis: [C0, [0, 0, 1]] });
     // The wheel: two cheeks with six fat teeth; the upright links run in the groove between them.
     const line = []; for (let i = 0; i < 6; i++) for (const [a, r] of [[-15, 0.6], [-7, 0.83], [7, 0.83], [15, 0.6]]) { const q = ((i * 60 + a) * PI) / 180; line.push([C0[0] + r * cos(q), C0[1] + r * sin(q)]); }

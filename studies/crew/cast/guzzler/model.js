@@ -11,6 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { liquid, goo, sponge, Tube, clock } from '../../kit/stuff.js';
 import { V, RAD, FREE, SEAM, barrel, light, lining, onBoard, spot } from './tools.js';
 import { marks } from './marks.js';
+import { loose, facing, strap, stump } from '../../kit/broken.js';
 const { sin, cos, PI, min, max } = Math;
 export const C = 2.36, ARM = 1.6, FIN = 2.3, SHOULDER = [2.3, 0.86, 1.12], TIP = [3.0, 0, 1.0], A0 = [0, 3.3, 1.3], STUB = 0.5, FACE = [0, 1.98, 2.25], TILT = 0.1;
 // The paddle: outline [z, y] below its hinge, half thickness, and the corners it stands on.
@@ -117,6 +118,15 @@ export function makeModel() {
   const jet = new Tube(22, 0.6, slime, 14); own('all', jet.mesh, 'gush'); jet.mesh.visible = false;
   for (const p of parts) { const e = p.geometry?.attributes.edge?.array; if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95; } // edges worn like saw, bomb and walker
   for (const p of parts) if (['throat', 'slime', 'hull light', 'brow light', 'blobs', 'gush'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The lip was held by one latch on each cheek: they are still here, bent open, with a screw on its way out.
+  for (const s of [-1, 1]) stump({ nodes, parts }, { after: 'ringU', parent: 'jawU', name: 'stump lip' + s, at: [s * 2.36, 0, 1.02], turn: facing([s, 0, 0.25]) }, (b, take) => {
+    strap(b, [[-0.05, -0.2], [0.3, -0.22], [0.62, 0.02], [0.66, 0.36]], 0.42, 0.09, { x: 0.1, tear: 0.08 }); take('steel', 'bent latch');
+    loose(b, at(-0.26, 0.05, 0.05, 0.35, 0, 0.3), 0.13); take('steel', 'loose screw');
+  });
+  // In front, under his chin, the last bite of the red lip itself, folded down, and the clip that let go.
+  { const [x, z, a] = lip(UP, 0.2, 0.05); stump({ nodes, parts }, { after: 'ringU', parent: 'jawU', name: 'stump chin', at: [x, 0.02, z], turn: facing([Math.sin(a), 0, Math.cos(a)]) }, (b, take) => {
+    strap(b, [[-0.12, -0.12], [0.16, -0.1], [0.3, 0.14], [0.2, 0.52]], 0.62, 0.12, { x: 0.35, tear: 0.16 }); take('red', 'rag of the lip'); strap(b, [[-0.1, -0.1], [0.3, -0.12], [0.52, -0.42]], 0.3, 0.09, { x: -0.55, tear: 0.08 }); strap(b, [[-0.1, -0.1], [0.42, -0.06], [0.58, 0.2]], 0.3, 0.09, { x: 1.25 }); take('steel', 'bent clips');
+  }); }
   return { nodes, parts, face, glow, gut, bulb, flow, throat, blobs, jet, chums, clock, marks: marks(nodes, parts),
     core: { node: 'mask', at: [0, 0, 0.08], r: 1.34 }, mounts: [-1, 1].map((s) => ({ node: 'ringU', at: [s * 2.65, 0, 1.02], r: 0.36 })),
     sockets: [{ fx: 'lamp', node: 'lamp', live: 'lamp', o: { at: [0, 0.56, 0.42], r: 0.36, lens: false } }, { fx: 'beam', node: 'lamp', live: 'beam', o: { at: [0, 0.56, 0.4], dir: [0, -0.42, 1], r: 0.32, wide: 0.24, long: 8 } }, { fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.9, 1.2], r: 1.7, size: 0.36 } }, { fx: 'steam', node: 'body', live: 'steam', o: { at: [0, 0, 2.3], dir: [0, 0.6, 1], r: 0.35 } }] };

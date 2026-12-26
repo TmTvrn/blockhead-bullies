@@ -10,7 +10,7 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tread, Coil, glass, steelSkin } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, abs, hypot, max, min, atan2 } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const BODY = [0, 2.2, 0], PIV = [3.0, 4.35, 0], LEAN = 0.12, REST = 0.35, BALL = 0.4, N = 7, GOLD = 0;
 export const PITCH = 1.36, S0 = -0.98, RB = 0.56, TOP = 3.7, FOOT = -1.62, HOME = 0.5; // screw; where a ball rides; ends of the tube; how far the screw can back out
@@ -33,7 +33,7 @@ export const WAY = (() => {
 export function onWay(d, out) { const { P, L, long } = WAY; d = max(0, min(long, d)); let i = 1; while (i < L.length - 1 && L[i] < d) i++; return out.lerpVectors(P[i - 1], P[i], (d - L[i - 1]) / (L[i] - L[i - 1])); }
 
 // Two triangles that look along n, whatever the order of the corners round the quad.
-function quad(b, p, n, e, o = {}) { const v = p.map((q, i) => b.put(q, Array.isArray(n) ? n[i] : n, o, e[i])), a = V().subVectors(p[1], p[0]), c = V().subVectors(p[2], p[0]), m = Array.isArray(n) ? n[0] : n; if (a.cross(c).dot(m) > 0) { b.tri(v[0], v[1], v[2]); b.tri(v[0], v[2], v[3]); } else { b.tri(v[0], v[2], v[1]); b.tri(v[0], v[3], v[2]); } }
+function quad(b, p, n, e, o = {}) { const v = p.map((q, i) => b.put(q, Array.isArray(n) ? n[i] : n, o, e[i] ?? 0)), a = V().subVectors(p[1], p[0]), c = V().subVectors(p[2], p[0]), m = Array.isArray(n) ? n[0] : n; if (a.cross(c).dot(m) > 0) { b.tri(v[0], v[1], v[2]); b.tri(v[0], v[2], v[3]); } else { b.tri(v[0], v[2], v[1]); b.tri(v[0], v[3], v[2]); } }
 // A profile [across, up, worn] (closed, counterclockwise) pulled along the way.
 function gutter(b, line) {
   const P = WAY.P, S = P.map((p, i) => { const d = (u, v) => V(v.x - u.x, 0, v.z - u.z).normalize(), a = i ? d(P[i - 1], p) : d(p, P[1]), c = i < P.length - 1 ? d(p, P[i + 1]) : a, n = V(-(a.z + c.z), 0, a.x + c.x), k = n.length(); return n.multiplyScalar(2 / (k * k)); }), at3 = (i, [a, u]) => V(P[i].x + S[i].x * a, P[i].y + u, P[i].z + S[i].z * a);
@@ -74,7 +74,7 @@ export function makeModel() {
   const face = makeFace('saw', { node: 'body', size: 2.76, y: FY - BODY[1] + 0.02, z: FRONT + 0.26 }); parts.push(...face.parts);
 
   // ---- the gutter over his brow
-  gutter(b, [[-0.46, -0.54, 0.4], [0.46, -0.54, 0.4], [0.56, -0.43, 0.5], [0.56, -0.02, 0.8], [0.52, 0.03, 0.8], [0.45, 0.03, 0.5], [0.43, -0.02], [0.42, -0.26], [0.26, -0.43], [-0.26, -0.43], [-0.42, -0.26], [-0.43, -0.02], [-0.45, 0.03, 0.5], [-0.52, 0.03, 0.8], [-0.56, -0.02, 0.8], [-0.56, -0.43, 0.5]]); add('crown', 'red', 'gutter');
+  gutter(b, [[-0.46, -0.54, 0.5], [0.46, -0.54, 0.5], [0.56, -0.43, 0.6], [0.56, -0.02, 0.82], [0.52, 0.03, 1], [0.45, 0.03, 0.9], [0.43, -0.02], [0.42, -0.26], [0.26, -0.43], [-0.26, -0.43], [-0.42, -0.26], [-0.43, -0.02], [-0.45, 0.03, 0.9], [-0.52, 0.03, 1], [-0.56, -0.02, 0.82], [-0.56, -0.43, 0.6]]); add('crown', 'red', 'gutter');
   // Two steel rails on which the balls run; the paint would not last a day.
   for (const m of [-1, 1]) gutter(b, [[-0.06, 0.0, 0.3], [0.06, 0.0, 0.3], [0.05, 0.11, 0.5], [-0.05, 0.11, 0.5]].map(([a, u, e]) => [m * 0.21 + a, u - 0.45, e])); add('crown', 'steel', 'rails');
 
@@ -97,7 +97,7 @@ export function makeModel() {
   b.plate(circle(1.25, 8, 0, 0, PI / 8), -0.2, 0.2, { at: flat, bevel: 0.03, band: 0.02 }, bore(1.02)); b.block([[-1.24, 0.4], [-0.98, 0.4], [-0.98, -0.4], [-1.24, -0.4]].flatMap(([x, y]) => [[x, y, -0.42], [x, y, 0.42]]), { bevel: 0.05 }); add('cuff', 'blue', 'foot and clamp');
   b.turned([[0.985, -1.46], [0.985, -0.9]].reverse(), 20); add('tube', 'dark', 'foot bore');
   // Muzzle: an open red collar round the end of the glass, a steel mouth with a wall you can see.
-  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, h = Math.tan(PI / 8), M = at(0, 0, 0, 0, a, 0); b.block([[2.6, 1.0], [2.6, 1.14], [3.4, 1.14], [3.4, 1.0]].flatMap(([y, z]) => [[-h * z, y, z], [h * z, y, z]]), { at: M, bevel: 0.03, wear: 0.6 }); } add('tube', 'red', 'collar');
+  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, h = Math.tan(PI / 8), M = at(0, 0, 0, 0, a, 0); b.block([[2.6, 1.0], [2.6, 1.14], [3.4, 1.14], [3.4, 1.0]].flatMap(([y, z]) => [[-h * z, y, z], [h * z, y, z]]), { at: M, bevel: 0.03, wear: 0.95 }); } add('tube', 'red', 'collar');
   b.turned([[1.0, 3.36], [1.12, 3.36], [1.12, 3.44, 0.4], [1.24, 3.5, 0.6], [1.27, 3.56, 0.6], [1.27, TOP - 0.05, 0.8], [1.22, TOP, 0.8], [1.02, TOP, 0.8], [0.98, TOP - 0.05, 0.5], [0.98, 2.62], [1.02, 2.6]], 28); add('tube', 'steel', 'muzzle', upY);
   // Spout to his head, inlet behind.
   { const trough = (M) => { b.block([[-0.5, -0.52], [0.5, -0.52], [-0.5, -0.4], [0.5, -0.4]].flatMap(([x, y]) => [[x, y, -0.06], [x, y, 0.42]]), { at: M, bevel: 0.025 }); for (const s of [-1, 1]) b.block([[0.42, -0.5], [0.53, -0.5], [0.42, 0.3], [0.53, 0.3]].flatMap(([x, y]) => [[s * x, y, -0.06], [s * x, y > 0 ? 0.02 : y, 0.42]]), { at: M, bevel: 0.025 }); };
@@ -176,9 +176,9 @@ export function makeModel() {
 
   for (const n in LAY) node(n, LAY[n][0], { at: V(...LAY[n][1]).applyMatrix4(FLAT).negate().toArray(), turn: [-PI / 2, 0, 0], shade: LAY[n][0] }); // last: the paint of a joint depends on its number
   const cracks = crackLight(); own('body', cracks, 'cracks'); cracks.geometry.translate(...BODY.map((v) => -v));
-  // The marks find the corners by their edges; after that every painted edge is told to keep its paint.
-  // Only where he really hits something (his own knocks) the edge stays bare.
-  const scars = marks(nodes, parts, { local }), keep = { red: 0.6, blue: 0.54, yellow: 0.5, black: 0.6 }, hits = scars.filter((m) => m.kind === 6), q = V(); for (const p of parts) if (p.geometry && keep[p.kind]) { const E = p.geometry.attributes.edge?.array, A = p.geometry.attributes.position, n = nodes.findIndex((x) => x.name === p.node) + 100, l = hits.filter((m) => m.node === n); if (E) for (let i = 0; i < E.length; i++) { q.fromBufferAttribute(A, i); const near = l.some((m) => [m.a, m.b, m.m].some((c) => hypot(c[0] - q.x, c[1] - q.y, c[2] - q.z) < 0.1 + m.w)); E[i] *= near ? 0.95 : keep[p.kind]; } }
+  // The marks find the corners by their edges; after that every painted edge is told how much of its paint it keeps: RUB where he works, `keep` elsewhere.
+  // Where he really hits something (his own knocks) the edge is bare in any case.
+  const scars = marks(nodes, parts, { local }), keep = { red: 0.6, blue: 0.54, yellow: 0.5, black: 0.6 }, hits = scars.filter((m) => m.kind === 6), q = V(); for (const p of parts) if (p.geometry && keep[p.kind]) { const E = p.geometry.attributes.edge?.array, A = p.geometry.attributes.position, n = nodes.findIndex((x) => x.name === p.node) + 100, l = hits.filter((m) => m.node === n); if (E) for (let i = 0; i < E.length; i++) { q.fromBufferAttribute(A, i); const near = l.some((m) => [m.a, m.b, m.m].some((c) => hypot(c[0] - q.x, c[1] - q.y, c[2] - q.z) < 0.1 + m.w)); const r = rub(p, A, i) ?? keep[p.kind]; E[i] *= near ? max(0.95, r) : r; } }
   return { nodes, parts, face, marks: scars, belts, coil, balls, kids, cracks,
     mounts: [{ node: 'body', at: local('body', [2.0, PIV[1] + 0.6, 0]), r: 0.6, tool: 'latch' }], core: { node: 'body', at: local('body', [0, FY, FRONT + 0.26]), r: 1.5 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 7.3, 0]), r: 1.5, size: 0.36 } }] };

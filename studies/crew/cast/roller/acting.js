@@ -11,7 +11,7 @@ import { BUMPS, NOSE } from './path.js';
 import { S, HUB, ARM, STROKE, LEVER, LEAN, PEG, CAP, CAPR, SHUT, RW, AXLE, WHEELX, DRUM, SIDE, STUD, STACK, TRAY } from './model.js';
 const { exp, floor, hypot, sqrt } = Math, U = 1 / SCALE, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), R = DRUM.r, WALK = 1.5 * U, FRONT = HUB[2] - AXLE[2];
 export const CARD = { name: 'Roller', line: 'A painter with one opinion: the world should be flat, green, and exactly straight.', weapon: 'Soaks his sponge drum in acid, swings it over his head, slams it down and rolls a perfect strip over you.', tool: 'Knock the two steel pins out of his fork while he admires his strip: the drum rolls away without him.', helps: 'With one fork arm left he rolls a bumpy path flat for the little ones. Then he sees his own wheel prints on it, sighs, and mops his way back.', size: [1.5, 2.9, 9.6] };
-const T_WIND = 3.1, T_STRIKE = 0.8, T_REC = 9.15, T_DRY = 4.7, T_DIS = 6.7, T_SUR = 4.4, T_HELP = 11.9, T_FID = 9, T_DIE = 2.5;
+const T_WIND = 3.1, T_STRIKE = 0.8, T_REC = 9.63, T_DRY = 4.7, T_DIS = 6.7, T_SUR = 4.4, T_HELP = 11.9, T_FID = 9, T_DIE = 2.5;
 export const REEL = {
   'Fresh coat!': [['notice', 0.7], ['wind', T_WIND], ['strike', T_STRIKE], ['recover', T_REC]],
   'Spin dry!': [['notice', 0.4], ['act', T_DRY, { extra: { act: 'dry' } }]],
@@ -43,7 +43,7 @@ const keys = (u, l) => { if (u <= l[0][0]) return l[0][1]; for (let i = 1; i < l
 export function makeActing(me) {
   weld(me);
   const J = me.joints, live = (me.live = { smoke: 0, side: 0, dizzy: 0, whirl: 0 });
-  const fresh = () => ({ x: 0, z: 0, ry: 0, drive: 0, dr: 0, slL: 0, slR: 0, steer: 1, splay: 0, // the car on the floor; spin of the wheels that goes nowhere; wheels lying outwards
+  const fresh = () => ({ x: 0, z: 0, ry: 0, drive: 0, dr: 0, slL: 0, slR: 0, steer: 1, splay: 0, flop: 0, // the car on the floor; spin of the wheels that goes nowhere; wheels lying outwards; wheels fallen flat, hubs up
     y: 0, rx: 0, rz: 0, bz: 0, shake: 0, dy: 0, dz: 0, tilt: 0, turn: 0, hold: 0, ha: 1, hl: 3.5, swell: 0, twist: 0, wet: -0.72, shiver: 0, // body; drum: over the floor, further out, axle tilted/turned; held in his own space at angle and length
     free: 0, aL: -0.4, lL: 2.5, iL: 0, aR: -0.4, lR: 2.5, iR: 0, cap: 0, lean: 0, pop: 0, squat: 0, out: 0, level: 0.72, smoke: 0.12, side: 0, dizzy: 0, crack: 0, drip: 0, grip: 0, by: 0, whirl: 0, nodd: 0, tip: 0, offA: 0, capHeld: 0, lead: 0 });
   const way = () => ({ z0: 0, z1: 0, w: 1.5, k: 0, wave: 0, at: 0, fade: 99, freq: 1, flaw: null, wide: 0, splat: null, dab: null, tr: null, dry: 0 });
@@ -141,7 +141,9 @@ export function makeActing(me) {
   function wheels(u) { // where both wheels have been since he left for the flaw: [x, z, distance rolled]
     const end = min(u, SEAT), ts = [OFF, OFF + 0.35, OFF + 0.6, SPIN]; for (let i = 0; i < 26; i++) ts.push(SLIDE + (SEAT - SLIDE) * (0.35 * (i / 25) ** 2 + (0.65 * i) / 25)); return [1, -1].map((s) => { const l = []; let d = 0; for (const tt of ts) { const q = min(tt, end), [x, z, a] = car(q), X = x + s * WHEELX * cos(a), Z = z - 1.5 - s * WHEELX * sin(a); if (l.length) d += hypot(X - l.at(-1)[0], Z - l.at(-1)[1]); l.push([X, Z, d]); if (tt >= end) break; } return l; });
   }
+  const LOOK = 1.5, SLOW = 1.44; // the look along his strip takes 1.44 s instead of .96: he lies there and is open
   function recover(u, t, F, calm) {
+    u = u < LOOK ? u : u < LOOK + SLOW ? LOOK + ((u - LOOK) * 0.96) / SLOW : u - SLOW + 0.96;
     const [x, z, yaw] = car(u); P.x = x; P.z = z; P.ry = u > SEAT ? 0 : yaw; P.steer = u < SLIDE ? 1 : 0; P.drive = u < OFF ? z : u < SLIDE ? z + 0.25 * ease((u - OFF) / 0.8) : z; P.dr = 4.4 + 0.45; P.level = 0.38; P.wet = 0.6 - 0.25 * ease(u / 3); strip(FAR + 2.5); const W = P.way; W.flaw = u < 4.15 ? [EYE[0], EYE[1], EYE[2] * (1 - ease((u - 4.0) / 0.12))] : null; W.wide = 1;
     if (u > OFF) W.tr = wheels(u);
     if (u < OFF) {
@@ -152,6 +154,8 @@ export function makeActing(me) {
         const a = beat(u, 1.5, 1.66, 1.88, 1.98), b = beat(u, 1.94, 2.08, 2.34, 2.46); P.rx = 0.085 * look; P.dy = mix(0.95, 0.12, look); P.cap = 0.34 * look; P.rz = 0.1 * (b - a); P.y = 0.03 * look; F.mood = see < -0.02 ? 'wink' : 'shock'; F.look = 0.9 * (a - b) * -1; F.up = -0.8; F.brow = -0.5;
         if (see > 0) { const j = snap(see, 0.05, 0.3), g = ease((see - 0.24) / 0.1); P.cap = mix(0.34, -0.05, min(1, j)); P.rx = 0.085 - 0.14 * j + 0.17 * g; P.y = 0.12 * j - 0.1 * g; P.pop = 0.6 * beat(see, 0, 0.06, 0.1, 0.24); F.look = 0.9; F.brow = g > 0.5 ? -1 : 1; F.mood = g > 0.5 ? 'grit' : 'shock'; P.shake = 0.7 * g * calm; P.smoke = 0.3 + 0.6 * g; cue('toot3', see > 0.02); }
       }
+      // For that look he goes down on his belly: wheels apart, the fork stretched out before him. Up again only with the shock.
+      const low = ease((u - 1.12) / 0.32) * (1 - ease(see / 0.09)); P.y -= 0.36 * low; P.rx -= 0.085 * low; P.rz *= 1 - 0.35 * low; P.dz += 1.25 * low; P.dy -= 0.2 * low; P.flop = 0.6 * low; P.lean = 0.09 * sin(u * 17) * low; P.pop = 0.1 * low * abs(sin(u * 8.5));
     } else if (u < SLIDE) {
       // There. Dab. Dab. Gone. Now back ... back! ... why does it not go back?
       const go = beat(u, OFF, OFF + 0.12, THERE - 0.2, THERE), d1 = beat(u, 3.86, 3.94, 3.97, 4.04), d2 = beat(u, 4.04, 4.12, 4.16, 4.26), ok = beat(u, 4.18, 4.26, 4.36, 4.42), sp = clamp01((u - SPIN) / 0.2), s = u - SPIN; P.dy = 0.5 - 0.56 * max(d1, d2) + 0.25 * ok + 0.3 * sp; P.dz = 0.1; P.rx = -0.05 * go + 0.06 * max(d1, d2) - 0.03 * ok + 0.05 * sp; P.tilt = -0.1 * max(d1, d2); P.rz = 0.03 * go; P.smoke = 0.4 + 0.5 * sp; P.pop = 0.3 * ok + 0.25 * sp * abs(sin(u * 40)); P.cap = 0.18 * (1 - sp);
@@ -164,7 +168,7 @@ export function makeActing(me) {
       const fly = ease((s - 0.13) / 0.22) * (1 - ease((l + 0.12) / 0.12)); P.rz = (0.16 * slip - 0.13 * fly) * calm; P.turn = -0.2 * slip; P.lean = -0.3 * slip; P.rx = -0.08 * fly; P.dy = 0.55 * (1 - fly) * (1 - ease((l + 0.12) / 0.12)) + 1.15 * fly + 0.35 * fly * sin(s * 11); P.dz = 0.5 * fly; P.tilt = 0.26 * fly * sin(s * 9); P.cap = 0.3 * fly * abs(sin(s * 12)); P.smoke = 0.7 * (1 - k); F.mood = k < 0.5 ? 'shock' : k < 0.92 ? 'dazed' : 'stun'; F.brow = 1; F.look = sin(s * 9); if (k < 0.8) spray(0.34 + s, 0.7);
       const rest = 1 - ease(s / 0.12); if (rest > 0) { P.dy = mix(P.dy, 0.8, rest); P.dz = mix(P.dz, 0.1, rest); P.rx += 0.05 * rest; P.y -= 0.05 * rest; P.rz += 0.05 * sin((SLIDE - SPIN + s) * 30) * rest; } // out of the straining he was in
       if (l > -0.05) {
-        P.splay = 0.62 * sit; P.y = -0.47 * sit; P.rx = -0.11 * sit + 0.05 * sin(l * 24) * ring * sit; P.rz = 0.05 * sin(l * 19) * ring * sit; P.dy = -0.1 * sit + 0.5 * beat(l, 0, 0.08, 0.1, 0.26); P.level = mix(0.38, 0.12, sit); W.splat = [0, SITZ - 0.75, 2.25 * ease((l + 0.02) / 0.12), 1]; splash(l, SITZ - 0.4, 22, 0, 1.6, 12); cue('seat', l > 0); P.pop = 0.5 * beat(l, 0, 0.05, 0.08, 0.3);
+        P.flop = sit; P.dz += 0.75 * sit; P.turn += 0.16 * sit; P.y = -0.66 * sit; P.rx = -0.33 * sit + 0.05 * sin(l * 24) * ring * sit; P.rz = 0.05 * sin(l * 19) * ring * sit; P.dy = -0.1 * sit + 0.5 * beat(l, 0, 0.08, 0.1, 0.26); P.level = mix(0.38, 0.12, sit); W.splat = [0, SITZ - 0.75, 2.25 * ease((l + 0.02) / 0.12), 1]; splash(l, SITZ - 0.4, 22, 0, 1.6, 12); cue('seat', l > 0); P.pop = 0.5 * beat(l, 0, 0.05, 0.08, 0.3);
         // The cap falls over his eyes. He lifts it. He sees it.
         const shut = snap(l - 0.03, 0.07, 0.1) * (1 - ease((l - 0.5) / 0.22)), h = l - 0.55, a = beat(h, 0.18, 0.28, 0.48, 0.58), b = beat(h, 0.5, 0.6, 0.84, 0.98), slump = ease((h - 0.92) / 0.16) * (1 - ease((u - UP + 0.05) / 0.2)), last = ease((h - 1.06) / 0.2); P.cap = shut * 0.95 - 0.07 * ease(h / 0.2) * sit; F.mood = h < 0 ? 'dazed' : h < 0.98 ? 'shock' : 'sleepy'; F.look = a - b; P.by = (0.36 * a - 0.36 * b) * sit; P.rx += 0.09 * max(a, b) * sit + 0.04 * slump; P.y += (0.17 * ease((h - 0.08) / 0.14) * (1 - slump) - 0.02 * slump) * sit; F.up = h > 0 ? -0.9 : 0; F.brow = 1; P.rz += 0.09 * (b - a) * sit; P.lean = (0.12 * (b - a) + 0.05 * sin(h * 21) * exp(-max(0, h - 0.1) * 3) + 0.5 * last) * (1 - ease((u - UP - 0.3) / 0.3)); P.smoke = 0.14 + 0.5 * beat(h, 1.2, 1.28, 1.36, 1.6); cue('sigh', h > 1.2);
         if (u > UP - 0.1) { const v = u - UP; P.y += 0.16 * beat(v, -0.05, 0.08, 0.12, 0.3); P.dy = 0.5 * beat(v, 0.02, 0.14, 0.7, 0.9); F.mood = 'sleepy'; F.up = -0.6; W.dry = ease((v - 0.05) / 0.85); P.wet = mix(0.35, -0.72, ease(v / 0.9)); P.level = mix(0.12, 0.72, ease(v / 0.9)); }
@@ -340,7 +344,7 @@ export function makeActing(me) {
     const t = P.t, wob = P.shake * P.calm, body = J.body; clock.value = t; for (const n in HOME) { J[n].position.copy(HOME[n]); J[n].quaternion.identity(); }
     J.car.position.set(CAR.x + P.x, 0, CAR.z + P.z); J.car.rotation.set(0, P.ry, 0);
     // Wheels. When he teeters, the whole axle tips over the wheel that stays down.
-    const tip = P.tip ?? 0, lifted = WHEELX * abs(sin(tip)); SIDE.forEach(([n, s], i) => { const j = J['wheel' + n], roll = (gone + P.drive - s * P.ry * WHEELX * P.steer) / RW + P['sl' + n], a = P.splay; j.rotation.set(roll, 0, -s * a + tip, 'ZXY'); const up = RW * cos(a) + 0.45 * abs(sin(a)); j.position.set(s * (WHEELX * cos(tip) + 0.42 * max(0, a)), (a > 0.001 ? up : RW) + lifted + s * WHEELX * sin(tip), 0); void i; });
+    const tip = P.tip ?? 0, lifted = WHEELX * abs(sin(tip)); SIDE.forEach(([n, s], i) => { const j = J['wheel' + n], roll = (gone + P.drive - s * P.ry * WHEELX * P.steer) / RW + P['sl' + n], a = P.splay - 1.2 * P.flop; j.rotation.set(roll, 0, -s * a + tip, 'ZXY'); const up = RW * cos(a) + 0.45 * abs(sin(a)); j.position.set(s * (WHEELX * cos(tip) + 0.42 * max(0, a) + 0.98 * P.flop), (abs(a) > 0.001 ? up : RW) + lifted + s * WHEELX * sin(tip), 0); void i; });
     body.position.set(BODY.x, BODY.y + P.y + lifted + max(-0.12, G.y.x), BODY.z + P.bz); body.rotation.set(P.rx + G.rx.x + 0.011 * wob * sin(t * 97), P.by + 0.008 * wob * sin(t * 71), P.rz + G.rz.x + 0.012 * wob * sin(t * 83));
     qb.setFromEuler(body.rotation);
     // Tray and what slops in it.

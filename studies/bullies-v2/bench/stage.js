@@ -7,11 +7,11 @@ import * as T from 'three';
 import { makeRoom } from '../../hero-v2/room.js';
 import { makeFx } from '../fx/fx.js';
 import { dress, rough } from '../rig.js';
-export function stage({ name, makeModel, makeActing, scars = [] }) {
+export function stage({ name, makeModel, makeActing, scars = [], tears }) {
   const q = new URLSearchParams(location.search), renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }), scene = new T.Scene(), camera = new T.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 100);
   renderer.setSize(innerWidth, innerHeight); document.body.append(renderer.domElement);
   const room = makeRoom(renderer, scene); room.set(q.get('room') ?? 'studio');
-  const model = makeModel(); scars = model.marks ?? scars; const rig = q.has('rough') ? rough(name, model.nodes, model.parts) : dress(renderer, name, model.nodes, model.parts, { size: +(q.get('size') ?? 2048), rays: q.has('still') ? 24 : 48, scars });
+  const model = makeModel(); scars = model.marks ?? scars; const rig = q.has('rough') ? rough(name, model.nodes, model.parts) : dress(renderer, name, model.nodes, model.parts, { size: +(q.get('size') ?? 2048), rays: q.has('still') ? 24 : 48, scars, tears });
   scene.add(rig.root);
   const me = Object.assign({}, model, rig), fx = makeFx(scene); me.live ??= {}; fx.size(innerHeight);
   const acting = makeActing?.(me), view = { yaw: 0.5, pitch: 0.12, far: 7, y: 1, x: 0 }, state = { time: 0, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: {} };

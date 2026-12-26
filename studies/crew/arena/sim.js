@@ -28,8 +28,8 @@ const CRATES = [[-6.6, -4.6, 0.3], [7.2, -2.4, -0.5], [6.4, -3.7, 0.2], [-7.6, 2
 const bearing = (from, to) => atan2(to.x - from.x, to.z - from.z), hit3 = {}, seen = {}, seen2 = {}, P = {}, W = {};
 
 export function makeArena({ calm = false } = {}) {
-  const solids = [new Solid({ id: 'floor', skin: 'stone', x: 0, z: 0, top: 0, depth: 6, poly: rect(120, 120) })], foes = [], crates = [], timers = [], S = () => moves.stage, eye = { x: 0, z: 0, awake: true, dead: false, view: { dist: -1.6, lift: 0.35 } };
-  let moves = null, press = 0, pressAt = 0, last = 0, over = null, falls = 0, bodies = [], clock = 0;
+  const solids = [new Solid({ id: 'floor', skin: 'stone', x: 0, z: 0, top: 0, depth: 6, poly: rect(120, 120) })], foes = [], crates = [], timers = [], S = () => moves.stage, eye = { x: 0, z: 0, awake: true, dead: false, view: { dist: 0.6, lift: 0.35 } };
+  let moves = null, press = 0, last = 0, over = null, falls = 0, bodies = [], clock = 0;
   const place = { rim: ROOM - 0.55, start: { x: 0, y: 0, z: 5.2, yaw: PI }, blocks: [], solids, hits: [], dummies: [], gate: { x: FAR, y: 0, z: FAR, yaw: 0, dx: 0, dz: 1, posts: [], off: true }, hook: { tug() {}, hold: {} },
     floorAt: (x, z, y = 50) => floorAt(solids, x, z, y, 0, 0.05, {})?.y ?? 0, wallAt: (x, y, z) => wallAt(solids, x, y, z), mark() {}, tick() {}, reset() {} };
   const stage = {
@@ -45,7 +45,7 @@ export function makeArena({ calm = false } = {}) {
   moves = makeMoves(place, calm, { stage, lift: (kind) => (kind === 'rocket' ? 2.02 : 2.14), gather, after });
   const s = moves.stage, on = moves.events.on.bind(moves.events), emit = (type, o) => s.emit({ type, x: s.hero.x, y: s.hero.y, z: s.hero.z, ...o });
   // One press of the button is one blow, however many fists fly.
-  for (const n of ['punch', 'double']) on(n, () => { press++; pressAt = s.time; for (const m of s.mitts) if (m.phase === 'out' && m.age === 0) m.press = press; });
+  for (const n of ['punch', 'double']) on(n, () => { press++; for (const m of s.mitts) if (m.phase === 'out' && m.age === 0) { m.press = press; m.pressAt = s.time; } for (const f of foes) f.aim = f.spot.on ? f.spot.which : 0; });
 
   // ---- the hero's fists
   function strike(m, r) {
@@ -55,7 +55,7 @@ export function makeArena({ calm = false } = {}) {
       if (f.dead || f.waiting || m.struck.includes(f) || hypot(f.x - m.x, f.z - m.z) > f.reach + 1.2) continue;
       let dx = m.dx, dy = m.dy, dz = m.dz; if (close && back > 0.05) { dx = (m.x - ox) / back; dy = (m.y - oy) / back; dz = (m.z - oz) / back; }
       const seenHit = f.body.skin.cast(ox, oy, oz, dx, dy, dz, back + tip, hit3), at = seenHit ? { x: hit3.x, y: hit3.y, z: hit3.z } : f.brush(m, tip); if (!at) continue;
-      m.struck.push(f); return f.blow({ point: at, dir: { x: m.dx, y: m.dy, z: m.dz }, shell: seenHit, kind: 'fist', big: m.big > 0, dmg: m.dmg, press: m.press, yaw: atan2(m.dx, m.dz) });
+      m.struck.push(f); return f.blow({ point: at, dir: { x: m.dx, y: m.dy, z: m.dz }, shell: seenHit, kind: 'fist', big: m.big > 0, dmg: m.dmg, press: m.press, at: m.pressAt, yaw: atan2(m.dx, m.dz) });
     }
     return null;
   }
@@ -79,9 +79,9 @@ export function makeArena({ calm = false } = {}) {
     constructor(body, x, z, yaw) {
       const { facts } = body, core = body.me.core ? body.me.joints[body.me.core.node] : null, r = max(0.5, min(1.3, min(facts.r, facts.height * 0.32)));
       Object.assign(this, { body, id: body.id, kind: 'bully', bully: true, awake: true, big: true, r, h: facts.height * 0.9, reach: max(facts.r, facts.reach ?? 0) + 0.6, x, y: 0, z, rx: x, rz: z, bx: x, bz: z, vx: 0, vz: 0, yaw, dead: false, ghost: false, waiting: false, core, home: null,
-        claps: 0, doing: 'stand', rest: 0.9, turns: 0, ct: 0, clip: null, attack: null, taken: 0, scratched: false, struck: false, lock: false, heard: [], holds: [], burst: body.burst, left: 0, pace: facts.speed ?? 2, last: { x, z }, stuckFor: 0, cool: 0, flat: 0 });
+        claps: 0, aim: 0, owed: false, wide: min(1.9, max(facts.r, r)) * 0.92, doing: 'stand', rest: 0.9, turns: 0, ct: 0, clip: null, attack: null, taken: 0, scratched: false, struck: false, lock: false, heard: [], holds: [], burst: body.burst, left: 0, pace: facts.speed ?? 2, last: { x, z }, stuckFor: 0, cool: 0, flat: 0 });
       this.spot = { kind: 'bully', bully: true, hp: 1, x, y: 0, z, h: 1, r: 0.4, aimY: 0.5, on: false, which: -1, look: 0, dead: false, ghost: false, hit: (_, b) => this.thrown(b), get phase() { return ''; } };
-      this.fight = makeFight({ id: body.id, joints: body.me.joints, mounts: body.mounts.map((m, _, l) => ({ ...m, hits: blows(m, l.length, bodies.length) })), core: body.core, falls: body.falls, hits: { core: (RULES[body.id]?.core ?? 5) - (bodies.length > 1) } });
+      this.fight = makeFight({ id: body.id, joints: body.me.joints, mounts: body.mounts.map((m, _, l) => ({ ...m, hits: blows(m, l.length, bodies.length) })), core: body.core, falls: body.falls, hits: { core: (RULES[body.id]?.core ?? 5) - (bodies.length > 1) }, cover: 1.3 });
       this.holds = body.mounts.map((m, i) => ({ kind: 'knob', x: 0, y: 0, z: 0, range: 2.3, cone: 1.3, bias: -1, off: true, i, pull: (p) => { this.tug = p; }, done: () => { this.tug = 0; const g = this.holds[i]; this.blow({ point: { x: g.x, y: g.y, z: g.z }, dir: { x: -sin(s.hero.yaw), y: 0, z: -cos(s.hero.yaw) }, kind: 'pull', press: ++press, yaw: s.hero.yaw + PI }); } }));
       body.listen = (n, o) => { if (n === 'slam' || n === 'blast') this.heard.push([n, o]); else if (this.rule?.shots === n) this.heard.push(['shot', o]); };
       const st = body.state; Object.assign(st, { time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', enraged: false, locked: false, reduce: calm, extra: { calm: false } }); body.player.stop(); body.skin.forget(); this.pose(0); this.home = this.offset(); this.pose(0);
@@ -96,7 +96,7 @@ export function makeArena({ calm = false } = {}) {
     offset() { if (!this.core) return { x: 0, z: 0 }; const e = this.core.matrixWorld.elements, x = e[12] - this.rx, z = e[14] - this.rz, c = cos(this.yaw), n = sin(this.yaw); return { x: c * x - n * z, z: n * x + c * z }; }
     pose(dt) {
       const { me, state, act } = this.body; state.yaw = this.yaw - moves.camera.yaw; state.time += dt; state.flash = max(0, state.flash - dt * 7); me.root.position.set(this.rx, this.y, this.rz); me.root.rotation.set(0, this.yaw, 0);
-      act.pose(state); if (dt) act.tick?.(dt, A.lens); me.root.updateMatrixWorld(true);
+      act.pose(state); const skin = me.paint?.shared.uFlash; if (skin) skin.value = min(0.05, skin.value * 0.35); if (me.face) me.face.flash = min(0.3, me.face.flash ?? 0); if (dt) act.tick?.(dt, A.lens); me.root.updateMatrixWorld(true);
       // The clip was cut and the next one begins in the middle: he stays where he was.
       if (this.stay && this.home) { const o = this.offset(), c = cos(this.yaw), n = sin(this.yaw), dx = c * o.x + n * o.z + this.rx - this.stay.x, dz = c * o.z - n * o.x + this.rz - this.stay.z; this.stay = null; if (hypot(dx, dz) > 0.3) { this.rx -= dx; this.rz -= dz; me.root.position.set(this.rx, this.y, this.rz); me.root.updateMatrixWorld(true); this.body.skin.forget(); } }
       if (this.home) { const o = this.offset(), ox = o.x - this.home.x, oz = o.z - this.home.z, c = cos(this.yaw), n = sin(this.yaw); this.x = this.bx = this.rx + c * ox + n * oz; this.z = this.bz = this.rz + c * oz - n * ox; }
@@ -109,22 +109,27 @@ export function makeArena({ calm = false } = {}) {
 
     // ---- what he does
     frame(dt) {
-      const st = this.body.state, h = s.hero, { fight } = this; if (this.waiting) return; fight.tick(dt); this.burst?.tick(dt); this.cool = max(0, this.cool - dt); if (this.dead) return;
+      const st = this.body.state, h = s.hero, { fight } = this; if (this.waiting) return; this.after = max(0, (this.after ?? 0) - dt); this.owes = this.owed && !this.dead && !this.ghost ? (this.owes ?? 0) + dt : 0; if (this.owes > 5) this.owed = false; fight.tick(dt); this.burst?.tick(dt); this.cool = max(0, this.cool - dt); if (this.dead) return;
       this.rx += this.x - this.bx; this.rz += this.z - this.bz; // elbows
       const far = hypot(h.x - this.x, h.z - this.z), to = bearing(this, h), k = exp(-6 * dt); this.rx += this.vx * dt; this.rz += this.vz * dt; this.vx *= k; this.vz *= k; let walks = 0;
       if (this.clip) { this.ct += dt; const said = this.body.player.tick(dt); if (this.attack) this.during(dt, h, to); if (said === 'done' || said === 'back' || (said === 'boom' && this.attack)) { const f = this.then; this.then = null; this.clip = null; if (said === 'boom') this.boomed = true; if (f) f(); } }
       if (this.doing === 'stand') {
-        this.rest -= dt; const a = this.next(); let d = wrapAngle(to - (a.bear ?? 0) - this.yaw); this.turn(to - (a.bear ?? 0), 3.4, dt);
+        const second = this.second && !this.owed; this.rest -= dt; const a = second ? { from: 4.6, near: 3.9, bear: 0, seconds: 0 } : this.next();
+        // The one who is not on turn stands aside and makes fun of the hero now and then.
+        if (second && this.rest < -0.6 && far < 6 && !this.teased && this.body.REEL.Laugh) { this.teased = true; this.doing = 'laugh'; this.play('Laugh', () => this.stand(0.3)); this.pose(dt); this.fence(); this.look(dt, h); return; } if (!second) this.teased = false; let d = wrapAngle(to - (a.bear ?? 0) - this.yaw); this.turn(to - (a.bear ?? 0), 3.4, dt);
         if (far > a.from + 0.35 && !over) { walks = 1; const v = this.pace * dt * (abs(d) > 1.2 ? 0.2 : 1); this.rx += sin(to) * v; this.rz += cos(to) * v; }
         else if (far < a.near && this.rest < 0.8 && this.space(to + PI) > 0.8) { walks = 0.8; const v = this.pace * 0.7 * dt; this.rx -= sin(to) * v; this.rz -= cos(to) * v; this.shy = (this.shy ?? 0) + dt; }
-        if (this.rest <= 0 && abs(d) < 0.5 && far < a.from + 0.8 + min(6, max(0, -0.8 - this.rest) * 1.6) && (far >= a.near || (this.shy ?? 0) > 1.2) && this.may()) this.begin(a);
+        if (!second && this.rest <= 0 && abs(d) < 0.5 && far < a.from + 0.8 + min(6, max(0, -0.8 - this.rest) * 1.6) && (far >= a.near || (this.shy ?? 0) > 1.2) && this.may()) this.begin(a);
       } else if (this.doing === 'back') { this.left -= dt; walks = 1; this.turn(to, 5, dt); if (this.space(to + PI) > 0.4 && far < 4.5) { this.rx -= sin(to) * 3 * dt; this.rz -= cos(to) * 3 * dt; } if (this.left <= 0) this.stand(0.35); }
       else if (this.doing === 'sorry' && !this.clip) { const l = this.body.REEL[this.sorry]?.at(-1); if (l) Object.assign(st, { phase: l[0], p: 1, move: 0, mode: '', extra: { calm: false, from: 0.6, ...l[2]?.extra } }); this.left -= dt; if (this.left <= 0) this.help(); }
-      if (this.doing === 'sorry') this.turn(to, 3.2, dt); if (!this.clip && this.doing !== 'sorry') st.move += ((walks ? 1 : 0) - st.move) * min(1, dt * 9); this.pose(dt); this.fence(); this.touch(dt, h); this.look(dt, h);
+      if (this.doing === 'sorry') this.turn(to, 3.2, dt); if (!this.clip && this.doing !== 'sorry') st.move += ((walks ? 1 : 0) - st.move) * min(1, dt * 9); this.pose(dt); this.apart(dt); this.fence(); this.touch(dt, h); this.look(dt, h);
     }
     next() { const l = this.body.attacks; return l[this.turns % l.length]; }
-    may() { const h = s.hero; return !over && h.hp > 0 && h.state !== 'hurt' && h.state !== 'dead' && this.fight.mayAttack && !foes.some((f) => f !== this && !f.dead && f.attack && BUSY.has(f.phase)); }
-    begin(a) { this.shy = 0; this.taken = 0; this.struck = false; this.dashed = 0; this.play(a.name, () => this.end()); this.doing = 'attack'; this.attack = a; this.rule = a.rule; this.shot = 0; emit('begin', { foe: this, clip: a.name, x: this.x, y: this.h, z: this.z }); }
+    may() { const h = s.hero; return !over && h.hp > 0 && h.state !== 'hurt' && h.state !== 'dead' && this.fight.mayAttack && !foes.some((f) => f !== this && !f.dead && (f.attack && BUSY.has(f.phase) || (f.owed && f.free))) && !(this.after > 0); }
+    // Of two each strikes in turn. Who has just struck waits until the other one has begun, or cannot.
+    get free() { return !this.dead && !this.ghost && this.fight.mayAttack && (this.doing === 'stand' || this.doing === 'laugh'); }
+    get second() { return foes.length > 1 && this.doing === 'stand' && foes.some((f) => f !== this && !f.dead && !f.ghost && (f.attack || f.owed)) ; }
+    begin(a) { this.owed = false; for (const f of foes) if (f !== this) { f.owed = !f.dead && !f.ghost; f.after = 0.7; } this.shy = 0; this.taken = 0; this.struck = false; this.dashed = 0; this.play(a.name, () => this.end()); this.doing = 'attack'; this.attack = a; this.rule = a.rule; this.shot = 0; emit('begin', { foe: this, clip: a.name, x: this.x, y: this.h, z: this.z }); }
     // His attack is over. If it got him he has to laugh: that costs him a moment, too.
     end() { const hit = this.struck; this.turns++; this.scratched = false; this.stand(0.45); if (hit && this.body.REEL.Laugh) { this.doing = 'laugh'; this.play('Laugh', () => this.stand(0.2)); } }
     during(dt, h, to) {
@@ -134,6 +139,8 @@ export function makeArena({ calm = false } = {}) {
     // Metres of floor in that direction before the wall.
     space(yaw) { const R = ROOM - this.r - 0.35, dx = sin(yaw), dz = cos(yaw), b = this.x * dx + this.z * dz, c = this.x * this.x + this.z * this.z - R * R; return c >= 0 && b > 0 ? 0 : max(0, -b + Math.sqrt(max(0, b * b - c))); }
     turn(yaw, rate, dt) { const d = wrapAngle(yaw - this.yaw), t = sign(d) * min(abs(d), rate * dt); if (this.home) { const c0 = cos(this.yaw), n0 = sin(this.yaw), hx = this.home.x, hz = this.home.z; void c0; void n0; void hx; void hz; } this.yaw += t; }
+    // Two never stand in each other. Who strikes keeps his way, the other one gives it.
+    apart(dt) { for (const f of foes) { if (f === this || f.dead || this.dead) continue; const dx = this.x - f.x, dz = this.z - f.z, d = hypot(dx, dz) || 0.01, room = this.wide + f.wide, mine = this.attack && this.phase !== 'recover' ? 0.15 : 1; if (d < room) { const k = min(room - d, (this.doing === 'helps' ? 1.5 : 4.5) * dt) * mine; this.rx += (dx / d) * k; this.rz += (dz / d) * k; this.x = this.bx = this.x + (dx / d) * k; this.z = this.bz = this.z + (dz / d) * k; } } }
     // Nobody leaves the floor, whatever his clip does.
     fence() { const R = ROOM - this.r - 0.25, d = hypot(this.x, this.z); if (d > R) { const k = (d - R) / d; this.rx -= this.x * k; this.rz -= this.z * k; this.x = this.bx = this.x * (1 - k); this.z = this.bz = this.z * (1 - k); } for (const c of crates) if (!c.gone && hypot(c.x - this.x, c.z - this.z) < this.r * 0.9 + 0.42) smash(c, this.yaw); }
 
@@ -165,11 +172,13 @@ export function makeArena({ calm = false } = {}) {
       const { fight, body } = this, st = body.state, say = (type, o) => emit(type, { foe: this, kind: this.id, x: b.point.x, y: b.point.y, z: b.point.z, yaw: b.yaw, ...o }); if (this.dead) return null; if (b.dmg <= 0) return 'hit'; // the second fist of a big pair
       const given = fight.state === 'surrendered', heavy = b.big || b.kind !== 'fist', open = this.open || given; st.extra.from = wrapAngle(b.yaw - this.yaw); this.lastYaw = b.yaw;
       if (!open && !heavy && this.scratched) { st.flash = max(st.flash, 0.5); this.shove(b.yaw, 0.7); say('clink'); say('shut'); return 'clink'; }
-      const list = fight.hit({ point: b.point, dir: b.dir, fresh: true, kind: b.kind, press: b.press, age: s.time - pressAt, power: b.big ? 2 : 1, r: b.big ? 0.3 : undefined }), is = (t) => list.find((e) => e.type === t), miss = is('none');
+      // While he still has his tools his face only counts for a fist that was meant for it: thrown out of a jump, when the ring was on the face. Nobody breaks him by accident.
+      const asked = { point: b.point, dir: b.dir, fresh: true, kind: b.kind, press: -1, power: 1, r: b.big ? 0.3 : undefined }; if (!given && b.kind === 'fist' && this.aim >= 0 && fight.left) { const e = makeFight({ joints: body.me.joints, mounts: body.mounts, core: body.core, record: { ...fight.record, fate: 'armed', dents: [] } }).hit(asked)[0].type; if (e === 'crack' || e === 'burst') { this.dent(b); st.flash = max(st.flash, 0.5); this.shove(b.yaw, 0.8); say('clink'); say('plate'); return 'clink'; } }
+      const list = fight.hit({ point: b.point, dir: b.dir, fresh: true, kind: b.kind, press: b.press, age: s.time - (b.at ?? s.time), power: b.big ? 2 : 1, r: b.big ? 0.3 : undefined }), is = (t) => list.find((e) => e.type === t), miss = is('none');
       if (given) { this.left = max(this.left, 2.6); if (this.doing === 'helps') { this.doing = 'sorry'; this.sorry = body.clipOf('surrender'); this.play(this.sorry); } if (miss && miss.why !== 'gone') { st.flash = 0.4; say('clink'); return 'clink'; } }
       if (miss && !given) { st.flash = max(st.flash, 0.6); this.dent(b, 0.2); this.shove(b.yaw, 0.8); say('clink'); return 'clink'; }
       if (!open && !heavy) this.scratched = true; st.flash = 1; s.freeze = max(s.freeze, heavy ? 0.09 : 0.05); this.shove(b.yaw, heavy ? 5 : 2); body.act.punch?.([sin(b.yaw - this.yaw), 0, cos(b.yaw - this.yaw)], heavy ? 1.4 : 1);
-      const cracked = is('crack'), off = is('toolOff'); say('hit', { power: heavy ? 3 : 1, part: is('mount') ? 'mount' : 'core' }); this.dent(b, cracked ? 0.3 + 0.25 * cracked.share : 0.26, cracked); if (cracked) say('crack', { share: cracked.share }); this.taken += b.big && b.kind === 'fist' ? 2 : 1;
+      const cracked = is('crack'), off = is('toolOff'); say('hit', { power: heavy ? 3 : 1, part: is('mount') ? 'mount' : 'core' }); this.dent(b, 0, cracked); if (cracked) say('crack', { share: cracked.share }); this.taken += b.big && b.kind === 'fist' ? 2 : 1;
       if (off) { this.burst?.toolOff(off.tool, { dir: [sin(b.yaw) + cos(b.yaw) * 0.4, 0, cos(b.yaw) - sin(b.yaw) * 0.4], power: heavy ? 1.2 : 0.9 }); say('toolOff', { tool: off.tool, left: off.left }); }
       if (is('burst')) { this.breakUp(b); return 'hit'; }
       if (is('surrender')) { this.giveUp(); return 'hit'; }
@@ -181,7 +190,7 @@ export function makeArena({ calm = false } = {}) {
     }
     // Something thrown at him. It finds its way to what he is looking at anyway.
     thrown(b) { const c = this.spot, d = hypot(c.x - b.x, c.y + 0.5 - b.y, c.z - b.z) || 1; return this.blow({ point: { x: c.x, y: c.y + 0.5, z: c.z }, dir: { x: (c.x - b.x) / d, y: (c.y + 0.5 - b.y) / d, z: (c.z - b.z) / d }, kind: b.kind === 'boom' ? 'rocket' : 'ricochet', press: ++press, yaw: b.yaw, power: 2, big: true }); }
-    dent(b, r, deep) { const x = b.shell && hit3.mesh; if (!x || !this.body.me.damage || x.userData.toy === undefined) return; const at = { x: hit3.lx, y: hit3.ly, z: hit3.lz }; this.fight.dent(this.body.me.damage, x.userData.toy, at, { r, dent: 1, scrape: 0.8, chip: 0.8 }); if (deep) this.fight.dent(this.body.me.damage, x.userData.toy, at, { r: r * 1.4, dent: 0.2, scrape: 1, chip: 0.5, along: { x: 0.8, y: 0.3, z: 0 } }); }
+    dent(b, r, deep) { const x = b.shell && hit3.mesh; if (!x || !this.body.me.damage || x.userData.toy === undefined) return; const at = { x: hit3.lx, y: hit3.ly, z: hit3.lz }; if (r) this.fight.dent(this.body.me.damage, x.userData.toy, at, { r, dent: 1, scrape: 0.8, chip: 0.8 }); else this.fight.scar(this.body.me.damage, x.userData.toy, at, deep); }
     shove(yaw, v) { v /= max(0.8, this.r); this.vx += sin(yaw) * v; this.vz += cos(yaw) * v; }
     goBack() { this.stop(); this.taken = 0; this.scratched = true; this.doing = 'back'; this.left = 0.55; emit('back', { foe: this, x: this.x, y: 0, z: this.z }); }
     // Caught between two palms.
@@ -190,9 +199,14 @@ export function makeArena({ calm = false } = {}) {
     jam() { if (++this.claps < 2) return; let i = -1, best = Infinity; const h = s.hero; this.fight.record.mounts.forEach((hp, k) => { if (hp > 0 && this.fight.where(k, seen)) { const d = hypot(seen.x - h.x, seen.y - h.y - FIST_Y, seen.z - h.z); if (d < best) { best = d; i = k; } } }); if (i < 0) return; this.fight.where(i, seen); this.fight.hit({ kind: 'clap', point: { x: seen.x, y: seen.y, z: seen.z } }); if (this.fight.jammed(i)) emit('loose', { foe: this, mount: i, x: seen.x, y: seen.y, z: seen.z }); }
     lay() { s.buffer.hand = 0; s.hero.charged = 0; sendHome(s); }
     giveUp() { this.ghost = true; this.spot.on = false; this.lay(); this.stop(); this.doing = 'sorry'; this.sorry = this.body.clipOf('surrender'); this.left = 2.6; this.play(this.sorry); emit('surrender', { foe: this, x: this.x, y: this.h, z: this.z }); done(); }
-    help() { this.doing = 'helps'; const go = () => this.doing === 'helps' && this.play(this.body.clipOf('helps'), go); emit('helps', { foe: this, x: this.x, y: this.h, z: this.z }); go(); }
+    help() { this.doing = 'helps'; /* what he lost is his again, for something better */ this.burst?.reset(); this.body.skin.forget(); const go = () => this.doing === 'helps' && this.play(this.body.clipOf('helps'), go); emit('helps', { foe: this, x: this.x, y: this.h, z: this.z }); go(); }
     breakUp(b) { this.lay(); this.dead = this.ghost = true; this.spot.on = false; this.doing = 'gone'; const live = this.body.me.live; for (const k in live) { if (typeof live[k] === 'number') live[k] = 0; else live[k]?.fill?.(0); } this.body.state.flash = 0; this.burst?.burst({ dir: [sin(b.yaw), 0, cos(b.yaw)], power: 1, stay: Infinity }); emit('ko', { foe: this, kind: this.id, x: this.x, y: 0, z: this.z, h: this.h, yaw: b.yaw, power: 2 }); done(); }
 
+    // Where he or his blow will be in the next moments, for the camera. [[x, z]]
+    goes() {
+      const a = this.attack, st = this.body.state, l = []; if (!a || this.dead || !BUSY.has(st.phase)) return l; const c = cos(this.yaw), n = sin(this.yaw); if (a.rule.dash) { const v = max(0, min(a.rule.len - (this.dashed ?? 0), this.space(this.yaw))) * (st.phase === 'notice' ? 0.4 : st.phase === 'wind' ? 0.5 + 0.5 * st.p : 1); l.push([this.x + n * v, this.z + c * v]); return l; }
+      for (const [t, x, z] of a.marks) if (t > this.ct) l.push([this.rx + c * x + n * z, this.rz + c * z - n * x]); return l;
+    }
     // Where the next blow lands, on the floor. `m` = marks of bullies-v2/marks.js
     marks(m) {
       const a = this.attack, st = this.body.state; if (!a || this.dead || (st.phase !== 'wind' && st.phase !== 'strike')) return; const c = cos(this.yaw), n = sin(this.yaw), at = (x, z) => [this.rx + c * x + n * z, this.rz + c * z - n * x];

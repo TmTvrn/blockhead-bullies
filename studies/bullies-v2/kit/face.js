@@ -199,12 +199,12 @@ export function makeFace(id, { node = 'head', size = 1, z = 0, x = 0, y = 0, dee
     parts: [{ node, mesh, name: 'face' }], mesh, glow: 0, brow: 0, flash: 0, flinch: 0, fury: true, reduce: false, moods: MOODS, uniforms: u,
     get mood() { return mood; },
     express(next, k = 1, snap = false) {
-      next ||= 'idle'; k = max(0, min(1, k)); if (next === mood && abs(k - much) < 0.02 && !snap) return;
+      next ||= 'idle'; k = Number.isFinite(k) ? max(0, min(1, k)) : 1; if (next === mood && abs(k - much) < 0.02 && !snap) return;
       if (next !== mood && !snap && next !== 'blink' && mood !== 'blink') kickV += (ACCENT[next] ?? -0.25) * (face.reduce ? 8 : 26);
       mood = next; much = k; if (next !== 'blink') kept = next; aim(snap || !lines[0].goal);
     },
     blink(hold = 0.05) { shut = hold + 0.03; aim(); },
-    look(a = 0, b = 0) { gx = max(-1, min(1, a)); gy = max(-1, min(1, b)); },
+    look(a = 0, b = 0) { gx = max(-1, min(1, a || 0)); gy = max(-1, min(1, b || 0)); },
     tick(dt = 0) {
       if (!lines[0].goal) face.express('idle'); dt = min(dt, 0.25); time += dt;
       if (shut > 0 && (shut -= dt) <= 0) { shut = 0; aim(); }
@@ -212,9 +212,9 @@ export function makeFace(id, { node = 'head', size = 1, z = 0, x = 0, y = 0, dee
       lines.forEach((l, i) => l.tick(dt, i < 2 && lids ? 120 : 52, i < 2 && lids ? 0.9 : z));
       // The accent of the brow swings out in a fifth of a second.
       const e = exp(-14 * dt), a = kick, v = kickV + 14 * a; kick = e * (a + v * dt); kickV = e * (kickV - 14 * v * dt); if (abs(kick) + abs(kickV) * 0.05 < 1e-3) kick = kickV = 0;
-      const soft = (r) => 1 - exp(-dt * r); lx += (gx - lx) * soft(22); ly += (gy - ly) * soft(22); const b = max(-1.5, min(1.5, face.brow)); const was = brow; brow += (b - brow) * soft(26);
+      const soft = (r) => 1 - exp(-dt * r); lx += (gx - lx) * soft(22); ly += (gy - ly) * soft(22); const b = max(-1.5, min(1.5, face.brow || 0)); const was = brow; brow += (b - brow) * soft(26);
       grow += (growTo - grow) * soft(38); hotK += (hotTo - hotK) * soft(24); if (hotK < 0.004) hotK = 0; if (abs(growTo - grow) < 0.003) grow = growTo;
-      warm += (max(face.glow, face.fury ? (LIT[mood] ?? 0) * much : 0) - warm) * soft(20); if (warm < 0.002) warm = 0;
+      warm += (max(face.glow || 0, face.fury ? (LIT[mood] ?? 0) * much : 0) - warm) * soft(20); if (warm < 0.002) warm = 0;
       u.uGlow.value = warm * (face.reduce ? 1 : 0.93 + 0.05 * sin(time * 31) + 0.04 * sin(time * 47.3 + 1)); u.uHotK.value = hotK; u.uFlashK.value = face.flash; mesh.scale.set(size * (1 - 0.06 * face.flinch), size * (1 + 0.12 * face.flinch), size); u.uLook.value.set(lx, ly);
       if (busy || dirty || kick || abs(brow - was) > 1e-5 || abs(gx - lx) + abs(gy - ly) > 1e-4 || abs(growTo - grow) > 0) write();
     },

@@ -26,7 +26,7 @@ async function start() {
   const room = makeRoom(renderer, scene), fx = makeFx(scene, { floor: 0, reduce: calm }), marks = makeMarks(scene), crew = {}, seconds = {};
   room.set(q.get('room') ?? 'studio'); scene.add(fx.root ?? new T.Group());
   for (const kind of KINDS) {
-    const t0 = performance.now(), [model, acting, x, yaw, z] = CAST[kind], m = model.makeModel(), rig = dress(renderer, kind, m.nodes, m.parts, { size, anisotropy, rays: still ? 24 : 64, scars: m.marks ?? [] }), me = Object.assign({}, m, rig), state = { time: 3 + x, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, extra: { calm: true } };
+    const t0 = performance.now(), [model, acting, x, yaw, z] = CAST[kind], m = model.makeModel(), rig = dress(renderer, kind, m.nodes, m.parts, { size, anisotropy, rays: still ? 24 : 64, scars: m.marks ?? [], whole: true }), me = Object.assign({}, m, rig), state = { time: 3 + x, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, extra: { calm: true } };
     me.live ??= {}; me.act = acting.makeActing(me); if (fx.wire) fx.wire(me);
     crew[kind] = { kind, me, state, player: player(kind, state), x, yaw, z, gone: false }; scene.add(rig.root); seconds[kind] = Math.round(performance.now() - t0); await pause();
   }

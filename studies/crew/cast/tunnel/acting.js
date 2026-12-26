@@ -14,23 +14,23 @@ const { exp, floor, hypot } = Math, TAU = 2 * PI, SIX = [0, 1, 2, 3, 4, 5], NONE
 export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel is the water wheel of the mill by the river, and he never lets it stop.', pace: 1.29, size: [2.4, 4.6, 19], giant: true };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
-  'Drill!': [['notice', 0.7], ['wind', 2.6], ['strike', 1.9], ['recover', 5.2]], 'Rim drop': act('drop', 2.4),
+  'Drill!': [['notice', 0.7], ['wind', 2.6], ['strike', 1.9], ['recover', 5.8]], 'Rim drop': act('drop', 2.4),
   'Roll': [['idle', 3, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.2]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.5]], 'Fume': [['fume', 1.1]],
   'Punched': [['ouch', 0.6, { hit: 1 }]], 'Dizzy': [['stun', 2.2, { hit: 1 }]], 'Disarmed': act('disarmed', 7), 'Surrender': act('surrender', 4.8), 'Helps': act('helps', 8.4), 'Knocked out': [['die', 2.2]],
 };
-const PACE = 3.0, BITE = 0.60, REACH = 4.2, POPS = [0, 3, 1, 5, 2, 4], CLAMP = [0.07, 0.54], BURST = 0.4, DROP = 0.44, NOTCH = PI / 6;
+const PACE = 3.0, BITE = 0.60, REACH = 4.2, POPS = [0, 3, 1, 5, 2, 4], CLAMP = [0.07, 0.54], BURST = 0.4, DROP = 0.44, BACKS = 2.4, NOTCH = PI / 6;
 const pop = (n) => CLAMP[0] + 0.012 + 0.036 * n, fall = (n) => CLAMP[1] + 0.012 + 0.034 * n; // when roller POPS[n] leaves; when blade 1, 3, 5 leaves
 const calmTurn = course([[0, 0], [0.05, 0], [0.075, 30], [0.52, 30], [0.545, 60], [0.60, 60], [0.80, 420], [0.955, 420], [0.98, 480], [1, 480]].map(([p, a]) => [p, a * RAD]));
 const turns = {
   wind: rev((p) => 0.02 + ease((p - 0.08) / 0.75) ** 1.7 + 0.12 * beat(p, 0.05, 0.1, 0.12, 0.2), 20, -11.5),
-  strike: rev((p) => (p < BITE ? 1 - 0.35 * ease((p - 0.1) / 0.4) : max(0, 1 - (p - BITE) / 0.012) * 0.65), 11.5, 0), recover: course([[0, 0], [0.5, 0], [0.6, 0.55], [0.7, 0.4], [1, 60 * RAD]]),
+  strike: rev((p) => (p < BITE ? 1 - 0.35 * ease((p - 0.1) / 0.4) : max(0, 1 - (p - BITE) / 0.012) * 0.65), 11.5, 0), recover: course([[0, 0], [0.64, 0], [0.72, 0.55], [0.8, 0.4], [1, 60 * RAD]]),
   drop: course([[0, 0], [0.3, -0.5], [DROP, -0.5], [0.6, 0.3], [0.8, 0], [1, 0]]), laugh: (p) => 0.3 * sin(p * 2.2 * 27) * (1 - ease((p - 0.85) / 0.15)), ouch: (p) => 0.35 * sin(p * 30) * exp(-p * 5),
   disarmed: course([[0, 0], [CLAMP[0], 0], [0.34, 0], [0.40, -0.3], [0.52, 11.9], [0.545, 4 * PI], [0.62, 4 * PI + 0.25], [0.68, 4 * PI + 0.1], [0.74, 4 * PI + 0.3], [1, 4 * PI + NOTCH]]),
   helps: (p) => { const u = p * 3, n = floor(u); return 0.17 + ((n + (u - n) - 0.172 * sin((u - n) * TAU)) * TAU) / 3; }, // three petals, three pushes: the water takes one down, and he hangs still until it finds the next
   surrender: () => NOTCH, die: course([[0, 0], [0.09, 0.5], [0.14, 0.4], [0.2, 1.0], [0.24, 0.9], [0.3, 1.2], [1, 1.2]]), calm: calmTurn,
 };
-// He turns twice round the stuck wheel. Starts by surprise, goes over the top, and comes down with a bump.
-const TWIRL = course([[0, 0], [0.03, -9], [0.06, -9], [0.17, 180], [0.26, 420], [0.34, 640], [0.385, 726], [0.42, 716], [0.45, 720], [1, 720]].map(([p, a]) => [p, -a * RAD]));
+// Round the stuck wheel by surprise, over the top, and once more; only halfway this time. There he hangs, belts in the air, and they run and run, until the wheel lets go and drops him.
+const TWIRL = course([[0, 0], [0.03, -9], [0.06, -9], [0.17, 180], [0.24, 380], [0.29, 520], [0.32, 552], [0.345, 532], [0.37, 540], [0.655, 540], [0.67, 530], [0.72, 640], [0.752, 727], [0.77, 716], [0.785, 720], [1, 720]].map(([p, a]) => [p, -a * RAD]));
 
 export function makeActing(me) {
   weld(me);
@@ -75,23 +75,23 @@ export function makeActing(me) {
   function wind(t, p, F, calm) {
     // Backs off to take a run, winds the wheel up, shuts the petals like a flower at night, leans the rim onto the floor. Holds.
     const back = ease(p / 0.22), up = ease((p - 0.08) / 0.75), shut = ease((p - 0.46) / 0.3), lean = ease((p - 0.72) / 0.12), hang = ease((p - 0.88) / 0.05);
-    P.z = -1.3 * back - 0.25 * hang; P.out = 0.25 + 0.35 * beat(p, 0.1, 0.25, 0.3, 0.45) - 0.55 * ease((p - 0.6) / 0.25); P.nod = -0.05 * beat(p, 0.02, 0.14, 0.3, 0.5) + 0.1 * lean * (1 - hang) - 0.02 * hang; petals((i) => 0.08 - 0.25 * beat(p, 0.2, 0.36, 0.4, 0.5) + 1.3 * ease((p - 0.46 - 0.02 * i) / 0.22) + 0.05 * sin(t * 37 + i) * up);
-    P.shake = 0.35 * up + 0.4 * hang; P.purr = 10 * up; P.steam = 0.5 * lean; P.run = 0; F.mood = p < 0.2 ? 'smug' : p < 0.5 ? 'angry' : p < 0.86 ? 'manic' : 'grit'; F.brow = -0.7 * up; F.glow = 0.75 * up; F.look = 0; void shut;
+    P.z = -BACKS * back - 0.3 * hang; P.out = 0.25 + 0.35 * beat(p, 0.1, 0.25, 0.3, 0.45) - 0.55 * ease((p - 0.6) / 0.25); P.nod = -0.06 * beat(p, 0.02, 0.14, 0.24, 0.4) - 0.16 * ease((p - 0.4) / 0.3) * (1 - lean) + 0.1 * lean * (1 - hang) - 0.02 * hang; petals((i) => 0.08 - 0.25 * beat(p, 0.2, 0.36, 0.4, 0.5) + 1.3 * ease((p - 0.46 - 0.02 * i) / 0.22) + 0.05 * sin(t * 37 + i) * up);
+    P.shake = 0.5 * up + 0.6 * hang; P.roll += 0.05 * sin(t * 9) * up * (1 - lean); P.purr = 10 * up; P.steam = 0.5 * lean; P.run = 0; F.mood = p < 0.2 ? 'smug' : p < 0.5 ? 'angry' : p < 0.86 ? 'manic' : 'grit'; F.brow = -0.7 * up; F.glow = 0.75 * up; F.look = 0; void shut;
   }
   function strike(t, p, F, calm) {
     // The ram shoots, then the belts push. Slow, and nothing stops him. Until something does.
     const shot = ease(p / 0.07), push = ease((p - 0.04) / 0.14) * 0.42 + 0.58 * clamp01((p - 0.1) / (BITE - 0.1)), stuck = p > BITE ? 1 : 0, x = max(0, p - BITE), jar = stuck * exp(-x * 26) * cos(x * 90), strain = ease((p - BITE - 0.08) / 0.12);
-    P.z = -1.55 + (REACH + 1.55) * push + 0.2 * jar; P.out = mix(-0.3, 1.5, shot) + 0.14 * sin(t * 31) * (1 - stuck) - 0.7 * jar * stuck - 0.35 * strain; P.nod = 0.02 + 0.115 * ease(p / 0.05); petals((i) => 1.38 + 0.05 * sin(t * 41 + i * 2) * (1 - stuck) + 0.25 * jar);
+    P.z = -BACKS - 0.3 + (REACH + BACKS + 0.3) * push + 0.2 * jar; P.out = mix(-0.3, 1.5, shot) + 0.14 * sin(t * 31) * (1 - stuck) - 0.7 * jar * stuck - 0.35 * strain; P.nod = 0.02 + 0.115 * ease(p / 0.05); petals((i) => 1.38 + 0.05 * sin(t * 41 + i * 2) * (1 - stuck) + 0.25 * jar);
     P.shake = 0.7 * (1 - stuck) + 0.5 * strain; P.purr = 16 * (1 - stuck); P.grind = (1 - stuck) * ease((p - 0.02) / 0.05); P.steam = 0.6; P.run = 2.5 * strain; P.jump = 0.05 * abs(sin(t * 29)) * (1 - stuck); P.roll = -0.05 * strain - 0.1 * jar;
     F.mood = !stuck ? (p < 0.12 ? 'bellow' : 'manic') : x < 0.07 ? 'stun' : x < 0.2 ? 'shock' : 'grit'; F.glow = 0.8 * (1 - 0.7 * stuck); F.brow = stuck ? 0.4 : -1; F.look = 0.7 * beat(p, BITE + 0.09, BITE + 0.12, BITE + 0.18, BITE + 0.22); F.up = -0.6 * strain;
   }
   function recover(t, p, F, calm) {
     // The surprise: the wheel sits fast in the floor, so he goes round it instead. Twice.
-    const over = ease((p - 0.03) / 0.05) * (1 - ease((p - 0.40) / 0.05)), land = max(0, p - 0.385), bump = p > 0.385 ? exp(-land * 26) * cos(land * 80) : 0, free = p - 0.52, home = ease((p - 0.70) / 0.24), dizzy = ease((p - 0.38) / 0.03) * (1 - ease((p - 0.66) / 0.06)), u = p * 5.2;
-    P.spin = TWIRL(p); P.z = REACH * (1 - home); P.nod = 0.135 * (1 - ease(p / 0.05)) + dizzy * (0.05 + 0.03 * cos(u * 5)) + 0.06 * beat(p, 0.515, 0.535, 0.54, 0.6); P.out = mix(1.15, 0.45, ease((p - 0.02) / 0.1)) + 0.25 * bump + 0.25 * sin(u * 5) * dizzy - 0.2 * home; P.run = 5 * over; P.roll = 0.05 * sin(u * 5) * dizzy; P.ry = 0.07 * sin(u * 2.5) * dizzy - 0.05 * sin(p * 40) * home * (1 - ease((p - 0.9) / 0.1)); P.dizzy = dizzy;
+    const over = ease((p - 0.03) / 0.05) * (1 - ease((p - 0.74) / 0.04)), hangs = ease((p - 0.31) / 0.03) * (1 - ease((p - 0.65) / 0.03)), tired = 0.5 + 0.5 * cos((p - 0.35) * 5.8 * 6.5), land = max(0, p - 0.752), bump = p > 0.752 ? exp(-land * 26) * cos(land * 80) : 0, free = p - 0.52, home = ease((p - 0.80) / 0.17), dizzy = ease((p - 0.35) / 0.04) * (1 - ease((p - 0.86) / 0.06)), u = p * 5.8;
+    P.spin = TWIRL(p); P.jump += 0.14 * beat(p, 0.7, 0.72, 0.738, 0.754); P.z = REACH * (1 - home); P.nod = 0.135 * (1 - ease(p / 0.05)) + dizzy * (0.05 + 0.03 * cos(u * 5)) - 0.09 * beat(p, 0.712, 0.728, 0.745, 0.765) + 0.06 * beat(p, 0.75, 0.765, 0.77, 0.81); P.out = mix(1.15, 0.45, ease((p - 0.02) / 0.1)) + 0.25 * bump + 0.25 * sin(u * 5) * dizzy - 0.2 * home; P.run = 5 * over * mix(1, 0.25 + 1.3 * tired, hangs); P.spin += 0.13 * sin((p - 0.35) * 5.8 * 6.5) * hangs * calm; P.roll = 0.05 * sin(u * 5) * dizzy; P.ry = 0.07 * sin(u * 2.5) * dizzy - 0.05 * sin(p * 40) * home * (1 - ease((p - 0.93) / 0.07)); P.dizzy = dizzy;
     // The petals let go one after the other, each with a flop.
-    petals((i) => { const x = (p - 0.54 - 0.022 * i) / 0.05; return x < 0 ? 1.38 + 0.12 * bump : 1.38 * (1 - ease(x)) - 0.3 * exp(-max(0, x - 0.7) * 1.3) * sin(max(0, x - 0.7) * 5); }); P.steam = 0.4 * (1 - ease((p - 0.1) / 0.1)) + 0.5 * beat(p, 0.52, 0.54, 0.56, 0.64); P.purr = 6 * beat(p, 0.52, 0.56, 0.6, 0.7);
-    F.mood = p < 0.05 ? 'grit' : p < 0.4 ? (sin(P.spin) > 0.3 ? 'stun' : 'shock') : p < 0.52 ? 'dazed' : p < 0.6 ? 'shock' : p < 0.72 ? 'chatter' : p < 0.88 ? 'chuckle' : 'smug'; F.brow = p < 0.7 ? 0.8 : 0.2; F.look = sin(u * 5) * dizzy; F.up = cos(u * 5) * dizzy + 0.3 * home; void free;
+    petals((i) => { const x = (p - 0.655 - 0.018 * i) / 0.05; return x < 0 ? 1.38 + 0.12 * bump : 1.38 * (1 - ease(x)) - 0.3 * exp(-max(0, x - 0.7) * 1.3) * sin(max(0, x - 0.7) * 5); }); P.steam = 0.4 * (1 - ease((p - 0.1) / 0.1)) + 0.5 * beat(p, 0.64, 0.66, 0.68, 0.76); P.purr = 6 * beat(p, 0.64, 0.68, 0.72, 0.8);
+    F.mood = p < 0.05 ? 'grit' : p < 0.32 ? (sin(P.spin) > 0.3 ? 'stun' : 'shock') : p < 0.4 ? 'stun' : p < 0.645 ? (tired > 0.5 ? 'grit' : 'dazed') : p < 0.75 ? 'shock' : p < 0.84 ? 'stun' : p < 0.92 ? 'chuckle' : 'smug'; F.brow = p < 0.7 ? 0.8 : 0.2; F.look = sin(u * 5) * dizzy; F.up = cos(u * 5) * dizzy + 0.3 * home; void free;
   }
   // Second trick: rears up on the back of his belts and lets ten tons of rim fall.
   function drop(t, p, F, calm) {
@@ -224,7 +224,7 @@ export function makeActing(me) {
     const k = S.phase, a = S.extra?.act, p = P.p, same = kWas === k + (a ?? '') && p >= pWas, w = same ? pWas : -1, over = (x) => p >= x && w < x && p - x < 0.2; if (!me.fx) return; const z = P.z + WZ;
     const low = { x: 0, y: 0.1, z: z + max(0.3, P.out + 0.3) }, thud = (r) => { emit('slam', null, { x: 0, y: 0, z: P.z - 1, r, cracks: true, star: true }); G.nod.v += 0.5; for (const s of G.b) s.v += 4; };
     if (k === 'strike') { if (over(0.03)) thud(1.6); if (P.grind > 0.5 && (gritWait -= dt) < 0) { gritWait = 0.05; emit('chips', null, { ...low, x: 1.4 * sin(p * 90), dir: [0.6 * sin(p * 50), 0.9, 0.5], n: 4, speed: 5, size: 0.09, colors: ['#8c867c', '#5e5a55', '#a9a296'] }); emit('puff', null, { ...low, x: -1.5 * sin(p * 70), n: 1, r: 0.34, speed: 2 }); } if (over(BITE)) { emit('clink', null, { ...low, y: 1, dir: [0, 0.6, 1], r: 0.9 }); emit('sparks', null, { ...low, y: 0.6, dir: [0, 0.8, 0.6], n: 30, speed: 7 }); emit('chips', null, { ...low, n: 14, speed: 7, size: 0.13, colors: ['#8c867c', '#5e5a55'] }); G.wheel.v += 5; for (const s of G.b) s.v -= 6; } }
-    else if (k === 'recover') { if (over(0.215)) thud(1.5); if (over(0.383)) thud(2.4); if (over(0.52)) { emit('chips', null, { ...low, n: 12, speed: 6, size: 0.11, colors: ['#8c867c', '#5e5a55'] }); emit('puff', null, { ...low, n: 6, r: 0.4 }); } }
+    else if (k === 'recover') { if (over(0.205)) thud(1.5); if (over(0.752)) thud(2.4); if (over(0.65)) { emit('chips', null, { ...low, n: 12, speed: 6, size: 0.11, colors: ['#8c867c', '#5e5a55'] }); emit('puff', null, { ...low, n: 6, r: 0.4 }); } }
     else if (k === 'fume') [0.31, 0.61, 0.89].forEach((s) => over(s) && emit('slam', null, { x: 0, y: 0, z: z + 0.6, r: 1.3, cracks: false, star: true }));
     else if (k === 'act') {
       if (a === 'drop' && over(DROP)) { emit('slam', null, { x: 0, y: 0, z: z + 1, r: 3, cracks: true, star: true }); emit('puff', null, { x: 0, y: 0.05, z: z + 0.6, n: 14, r: 0.45, speed: 3 }); emit('chips', null, { ...low, n: 10, speed: 5, colors: ['#8c867c', '#5e5a55'] }); G.wheel.v += 3; }

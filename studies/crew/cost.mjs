@@ -2,6 +2,7 @@
 //   Each one alone in a process of his own, in plain paint, without a page: pose(state) and tick(1/60) in his main attack, standing, and in Surrender.
 //   Every clip runs WARM times, then PASSES times. The same frame counts with its quickest pass, so that another program on this machine does not count; from these the median and the worst frame.
 //   Garbage: heap before and after 2000 frames of standing and of the attack, without a collection in between. Springs: turns of the 1/240 s loop per frame. Not in here: drawing, effects, bones of the welded mesh, the browser.
+//   WITH=<folder> before it: measures him with the files of that folder instead (laid out as for --same), to try a change without touching his own files.
 // node studies/crew/cost.mjs --where [names...]   which functions take the time and leave the garbage while he stands and in his attack
 // node studies/crew/cost.mjs --same <folder> [names...]   is he still the same? <folder> holds the old files under their place in studies/crew (kit/stuff.js, cast/drum/acting.js, ../../game/... as game/...). He is built twice,
 //   with the old and the new files, and asked for 160 random poses and all his clips: joints, meshes, bent geometry, face, lamps, effects. Anything more than 1e-9 apart is told; corners and normals of bent surfaces are 32-bit numbers, whose last digit is 1e-7, so there it is 1e-6.
@@ -63,7 +64,7 @@ async function look() {
 }
 
 async function cost() {
-  const X = await load(''), b = raise(X, () => {}), { REEL } = b, clips = { idle: '', attack: Object.keys(REEL)[0], surrender: find(REEL, /surrender/i) }, out = { name };
+  const X = await load(process.env.WITH ? resolve(process.env.WITH) : ''), b = raise(X, () => {}), { REEL } = b, clips = { idle: '', attack: Object.keys(REEL)[0], surrender: find(REEL, /surrender/i) }, out = { name };
   const reset = (clip) => { b.play.stop(); b.state.time = 3; if (clip) b.play.play(clip); }, frames = (clip) => Math.max(60, Math.round((clip ? length(REEL[clip]) : 8) / DT) - 2);
   for (const [k, clip] of Object.entries(clips)) for (let i = 0; i < WARM; i++) { reset(clip); for (let n = frames(clip); n > 0; n--) b.step(DT); }
   for (const [k, clip] of Object.entries(clips)) {
@@ -85,7 +86,7 @@ async function same() {
         const m = [o.material].flat()[0], v = o.geometry.attributes.position, n = o.geometry.drawRange.count; walk(m.uniforms, l, 4, new Set()); if (m.color) l.push(m.color.r, m.color.g, m.color.b, m.opacity, m.emissiveIntensity ?? 0); l.push(n === Infinity ? -1 : n);
         if (o.isInstancedMesh) out.push([`${o.name || o.type} surface`, [o.count, ...o.instanceMatrix.array]]);
         // Bent by him, not once and for all: its corners were sent again.
-        if (v?.version) { const f = []; for (const a of ['position', 'normal', 'color']) if (o.geometry.attributes[a]) for (const x of o.geometry.attributes[a].array) f.push(x); out.push([`${o.name || o.type} surface`, f]); }
+        if (v?.version) { const f = []; for (const a of ['position', 'normal', 'color']) if (o.geometry.attributes[a]) for (const x of o.geometry.attributes[a].array) f.push(x); if (o.geometry.boundingBox) f.push(...o.geometry.boundingBox.min.toArray(), ...o.geometry.boundingBox.max.toArray()); out.push([`${o.name || o.type} surface`, f]); }
       } out.push([o.name || o.type, l]); });
     out.push(['his lamps', walk(b.me.live, [], 4, new Set())], ['his face', walk(b.me.face, [], 4, new Set())], ['effects', s.flatMap(([n, o]) => walk([n, { ...o, on: o?.on?.name }], [], 4, new Set()))]); s.length = 0; return out;
   };

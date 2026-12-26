@@ -12,6 +12,7 @@ import { goo, liquid, rope, Tube } from '../../kit/stuff.js';
 import { Winch } from './limbs.js';
 import { splash, run, join } from './slime.js';
 import { marks, rub } from './marks.js';
+import { cable, strands, stump } from '../../kit/broken.js';
 const { PI, cos, sin } = Math, both = [-1, 1];
 export const MID = 3.85, HALF = [1.95, 1.5, 1.55], HIPS = [[-1.15, -1.56, 0.72], [1.15, -1.56, 0.72], [0, -1.56, -0.95]], THIGH = 1.3, SHIN = 1.3, ANKLE = 0.68, FEET = [[-1.75, 1.1], [1.75, 1.1], [0, -1.95]];
 export const SLEW = 1.5, PIVOT = [0, 0.56, 0.34], JIB = 3.0, WHEEL = 0.36, WIRE = 0.09, DRUM = [0, 0.6, -0.66], LUFF = 0.2, SIDE = 1.15, RAM = [0, 0.12, 0.98], LUG = [0, -0.5, 1.5]; // in the turntable; LUG on the boom; SIDE: where the boom rests
@@ -87,6 +88,10 @@ export function makeModel() {
   const water = own('all', new T.InstancedMesh(new T.SphereGeometry(1, 7, 5), new T.MeshPhysicalMaterial({ color: '#9fd4ff', roughness: 0.08, clearcoat: 1 }), 30), 'water'); water.frustumCulled = false; const garden = { stems, heads, water }; for (const m of [stems, heads, water]) m.visible = false;
   const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['juice', 'slime runs', 'blob', 'splat', 'stream', 'rope to the tip', 'rope to the hook', 'water'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // Rope without a hook: it frayed right behind the wheel.
+  stump({ nodes, parts }, { after: 'hook', parent: 'jib', at: [0, 0, JIB] }, (b, take) => {
+    const r = WHEEL + 0.05, l = [[0, r * 0.7, r * 0.72], [0, 0.1, r + 0.02], [0, -0.3, r + 0.03], [0, -0.66, r - 0.05]]; cable(b, l, 0.085); strands(b, l, 0.1, { n: 6, long: 0.42 }); take('yellow', 'rope end');
+  });
   return { nodes, parts, face, winch, line, juice, runs, ribbon, garden, marks: scars, mounts: [{ node: 'pail', at: [0, 0, 0], r: 0.6 }, { node: 'hook', tool: ['hook', 'pail'], at: [0, -0.25, 0], r: 0.45 }], core: { node: 'body', at: [0, 0, F], r: 1.4 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.9, 0.2], r: 2.3, size: 0.45 } }] };
 }
