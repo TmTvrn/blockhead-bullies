@@ -11,7 +11,7 @@ import { sponge } from '../../kit/stuff.js';
 import { Board, boots } from './feet.js';
 import { marks } from './marks.js';
 const { cos, sin, PI, abs } = Math;
-export const STAND = 1.38, TALL = 3.45, PLATE = [0, 2.2, 1.26], HIP = [0.8, 0.02, 0], ANKLE = 0.78, ROD = 1.15, FEET = 0.9, MAST = 6.0, SLEEVE = 3.8, DROP = 2.52, LIP = -2.2, SHOULDER = [2.55, 0.72, -0.3], BONE = 1.58, HEAD = 1.0, HALF = 1.1, PAD = [1.72, 0.72, 1.3], PUCK = 3.42;
+export const STAND = 1.38, TALL = 3.45, PLATE = [0, 2.2, 1.26], HIP = [0.8, 0.02, 0], ANKLE = 0.78, ROD = 1.15, FEET = 0.9, MAST = 6.0, SLEEVE = 3.8, DROP = 2.52, LIP = -2.2, SHOULDER = [2.55, 1.12, -0.3], BONE = 1.58, HEAD = 1.0, HALF = 1.1, PAD = [1.72, 0.72, 1.3], PUCK = 3.42;
 export const BIG = [[-0.45, -0.7], [2.5, -0.7], [2.5, 1.75], [2.15, 2.15], [-0.1, 2.15], [-0.45, 1.75]];
 export const WORN = { block: 0.84, bell: 0.78, arm: 0.8, boot: 0.8, 'face plate': 0.84, mallet: 0.78, yoke: 0.8 };
 export function makeModel() {

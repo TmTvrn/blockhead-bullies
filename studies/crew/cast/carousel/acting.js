@@ -97,7 +97,7 @@ export function makeActing(me) {
   }
   // The last bucket before his eyes. It sinks a little; he looks left and right. Then he puts it down between you and him.
   function surrender(t, p, F, calm) {
-    P.lost = 1; P.gone = 99; P.w = 0; P.spin = 0; const s = p * 4.6, up = ease(s / 0.24), peek = span(s, 1.3, 2.15, 0.2), down = ease((s - 2.75) / 0.9), back = ease((s - 3.75) / 0.4), tr = (1 - down) * (1 - 0.6 * peek) * calm; P.hold = 1; const by = mix(mix(-0.65, 1.16 - 1.15 * peek + 0.015 * sin(t * 41) * tr, up), -2.0, down), bz = mix(-0.28 * up, 0.9, down), rx = 0.05 * up + 0.62 * down * (1 - back); P.by = by; P.bz = bz; both(HOLD); for (const i of [0, 1]) move(i, 0, max(by, -1.3), bz); P.rx = rx; P.y = -0.14 * up - 0.12 * down * (1 - back); P.shake = 0.6 * tr; P.s = s; both(SINK, back); P.away = back > 0 || down >= 1 ? 2 : 0;
+    P.lost = 1; P.gone = 99; P.w = 0; P.spin = 0; const s = p * 4.6, up = ease(s / 0.24), peek = span(s, 1.3, 2.15, 0.2), down = ease((s - 2.75) / 0.9), back = ease((s - 3.75) / 0.4), tr = (1 - down) * (1 - 0.6 * peek) * calm; P.hold = 1; const by = mix(mix(-0.65, 1.16 - 1.15 * peek + 0.015 * sin(t * 41) * tr, up), -2.0, down), bz = mix(-0.28 * up, 0.9, down), rx = 0.05 * up + 0.54 * down * (1 - back); P.by = by; P.bz = bz; both(HOLD); for (const i of [0, 1]) move(i, 0, max(by, -1.05), bz); P.rx = rx; P.y = -0.14 * up - 0.02 * down * (1 - back); P.shake = 0.6 * tr; P.s = s; both(SINK, back); P.away = back > 0 || down >= 1 ? 2 : 0;
     F.mood = s < 0.25 ? 'shock' : s < 1.35 || (s > 2.15 && s < 2.75) || s > 4.4 ? 'blink' : 'shock'; F.brow = 1; F.k = 0.9; F.look = peek * sin((s - 1.35) * 8); F.up = 0.2 * peek - 0.5 * down * (1 - back);
   }
   // Later: lunch, a quarter turn at a time. Help yourself!

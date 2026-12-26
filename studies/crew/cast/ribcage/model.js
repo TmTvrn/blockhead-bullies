@@ -37,7 +37,7 @@ export function makeModel() {
     // The long brass pin with its knob: draw it, and three bars fall.
     b.turned([[0, -0.2], [0.16, -0.2, 1], [0.18, -0.16, 1], [0.18, 2.34], [0.26, 2.36, 1], [0.26, 2.44, 1], [0.17, 2.48], [0.17, 2.56], [0.29, 2.62, 0.5], [0.35, 2.76, 0.5], [0.29, 2.92, 0.5], [0.14, 2.99, 0.5], [0, 3.0]], 18); add(G, 'brass', 'hinge pin', { axis: [[0, 0, 0], [0, 1, 0]] });
     BARS.forEach((y, i) => {
-      const B = 'bar' + k + i, mid = i === 1, last = mid ? 86 : 82, l = []; node(B, G, [0, y, 0], B); b.turned([[0.17, -0.25], [0.33, -0.25, 1], [0.37, -0.21, 1], [0.37, 0.21, 1], [0.33, 0.25, 1], [0.17, 0.25]], 18); add(B, 'blue', 'knuckle');
+      const B = 'bar' + k + i, mid = i === 1, last = 86, l = []; node(B, G, [0, y, 0], B); b.turned([[0.17, -0.25], [0.33, -0.25, 1], [0.37, -0.21, 1], [0.37, 0.21, 1], [0.33, 0.25, 1], [0.17, 0.25]], 18); add(B, 'blue', 'knuckle');
       for (let j = 0; j <= 10; j++) { const a = ((8 + ((last - 8) * j) / 10) * PI) / 180; l.push([s * R * (cos(a) - 1), R * sin(a)]); } beam(b, l, { w: 0.44, d: 0.44, c: 0.1, z: 0, at: at(0, 0, 0, PI / 2, 0, 0) }); add(B, 'steel', 'bar');
       if (mid) { const x = -s * R, z = R, h = s * 0.13; b.box(x, h, z, 0.56, 0.24, 0.52, { bevel: 0.05 }); add(B, 'blue', 'bolt eye'); }
     });
