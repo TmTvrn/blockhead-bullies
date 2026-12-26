@@ -17,6 +17,7 @@ export const REEL = { ...OLD.saw, 'Disarmed': act('disarmed', T_OFF), 'Surrender
 const LIE = [V(-3.5, 0, 3.3), V(4.5, 0, 2.0)], X = V(1, 0, 0), Y = V(0, 1, 0), DOWN = V(0, -1, 0);
 
 export function makeActing(me) {
+  for (const n of 'RL') me.joints['bite' + n].userData.follows = 'blade' + n; // no sparks without a blade, see kit/burst.js
   const J = me.joints, hull = hulls(J), N = ['R', 'L'], sides = [-1, 1], hullQ = Q(), hullP = V(), v = V(), w = V(), a = V(), d3 = V(), q = Q(), q1 = Q(), M = new T.Matrix4(), Mi = new T.Matrix4();
   const floor = (n, p, turn) => { p.y = max(p.y, 0.005 - lowest(hull(n), turn, v)); return p; };
   // o: hull x y z rx ry rz, neck nx ny nz up, boots [x, z, y, pitch] beside where they stand

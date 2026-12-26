@@ -33,15 +33,15 @@ export function makeModel() {
 }
 
 // For Helps only: the race of the mill, a wooden gutter on two trestles at his left, and the water that falls out of it on his petals.
-export const LIP = [2.45, 10.62, 4.75]; // where the water leaves the gutter
+export const LIP = [2.72, 10.62, 4.75]; // where the water leaves the gutter
 function millrace(b, nodes, parts) {
   nodes.push({ name: 'mill', parent: 'all', at: [0, 0, 0] }); const [X, Y, Z] = LIP, wood = new T.MeshStandardMaterial({ color: '#8a5a30', roughness: 0.85 }), slope = 0.05, up = (x) => Y + (x - X) * slope;
   const plank = (x0, x1, z0, z1, y0, y1) => b.block([x0, x1].flatMap((x) => [z0, z1].flatMap((z) => [y0, y1].map((y) => [x, up(x) + y, z]))), { bevel: 0.03 });
   plank(X, 9.6, Z - 0.5, Z + 0.5, -0.3, -0.14); for (const s of both) plank(X - 0.1, 9.6, Z + s * 0.56 - 0.07, Z + s * 0.56 + 0.07, -0.34, 0.26);
   for (const x of [6.3, 9.0]) { for (const s of both) b.block([[x - 0.13, 0, Z + s * 1.05 - 0.13], [x + 0.13, 0, Z + s * 1.05 - 0.13], [x - 0.13, 0, Z + s * 1.05 + 0.13], [x + 0.13, 0, Z + s * 1.05 + 0.13], [x - 0.13, up(x) - 0.2, Z + s * 0.45 - 0.13], [x + 0.13, up(x) - 0.2, Z + s * 0.45 - 0.13], [x - 0.13, up(x) - 0.2, Z + s * 0.45 + 0.13], [x + 0.13, up(x) - 0.2, Z + s * 0.45 + 0.13]], { bevel: 0.03 }); for (const y of [3.2, 7.2]) b.box(x, y, Z, 0.18, 0.24, 2.1 - y * 0.085, { bevel: 0.03 }); }
-  const race = new T.Mesh(b.take('mill', 'black').geometry, wood), blue = goo({ color: '#58b8ea', glow: 0.1 }), water = new Tube(34, 0.3, blue, 10), pool = new T.Mesh(new T.SphereGeometry(1, 28, 8, 0, 2 * PI, 0, PI / 2), blue);
-  for (const [mesh, name] of [[race, 'race'], [water.mesh, 'water'], [pool, 'pool']]) { mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.stays = true; parts.push({ node: 'mill', mesh, name }); }
-  return { race, water, pool };
+  const race = new T.Mesh(b.take('mill', 'black').geometry, wood), blue = goo({ color: '#58b8ea', glow: 0.1 }), water = new Tube(34, 0.3, blue, 10), pool = new T.Mesh(new T.SphereGeometry(1, 28, 8, 0, 2 * PI, 0, PI / 2), blue), drops = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), blue, 30);
+  for (const [mesh, name] of [[race, 'race'], [water.mesh, 'water'], [pool, 'pool'], [drops, 'splashes']]) { mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.stays = true; parts.push({ node: 'mill', mesh, name }); }
+  return { race, water, pool, drops };
 }
 
 function cart(b, nodes, parts, take) {

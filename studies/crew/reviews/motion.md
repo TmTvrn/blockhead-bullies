@@ -156,3 +156,49 @@ How it was looked at: each clip played through its whole REEL at 60 steps a seco
 5. **Disarmed, 4.9 to 6.4 s.** Lies on his side without a move but the eyes. Do: the boots run in the air for .7 s, the upper fan races and lifts him a little, he falls back and gives it up.
 
 **Must stay:** the chain that says no at 1.26 and the ball that takes its time; the landing on his back over the ball; the walk, bent like a barge man; the flight and the fall like a leaf in Disarmed; the two weights that change places in Hammer throw.
+
+## die
+Reviewed and repaired by the same hand; "Done" says what the clip does now.
+1. **Knocked out, 2.67 to the end.** Pieces froze on their corners and leaning on air, because the clip ended .8 s into their fall. Done: the clip lasts 3.2 s, everything turns onto a broad side as it lands and lies by 3.12. Before the bang, .54 to .61, he swells: lids bulge, he rattles.
+2. **Come on, six!, 7.0 to 8.6.** The jammed lids were 1.6 s of nearly one picture. Done: he presses one lid in, the other pops out, then the other way round; then three strains, each stronger, boots kicking.
+3. **Come on, six!, 3.9 to 4.5.** The teetering on his edge got smaller. Done: he hangs far over the wrong side and then falls on the five. The five stomps were all one height; now 1.7, 2.0, 2.3, 2.7 and 3.5.
+4. **Spin the corner, 4.5 to 6.0.** On his face, only the boots moved. Done: three heaves, each higher, a thud after each.
+5. **Disarmed, 2.0 to 2.5 and 5.2 to 5.8.** He felt in the hole with his back to us, and stood still at the end. Done: turned to the camera, three pokes, each deeper, the whole block with them.
+6. **Surrender, 1.5 to 2.0 and 2.4 to 2.9.** Frozen. Done: shiver in bouts; boots, key and lid answer late.
+7. **Helps, .75 to 2.1; Walk; Laugh.** Same small tilt three times: now it grows. Boots slid .33 with the swaying body: now they stand.
+
+**Must stay:** the kiss of the lucky pip and the shake; the pips on top counting down, one per stomp; the face upside down clicking right again; hiding behind his own five, one eye and then the other; the pips shot out until he is empty.
+
+## croc
+1. **Shape.** The tail was a string behind a heavy head. Done: 25 % thicker, 8 % longer links, and at the end a broad blue paddle, so that it reads as a tail and can cover something.
+2. **Surrender, whole clip.** He hid behind his jaw, as snapper and steamjaw do. Done: the tail comes round and slaps over both eyes, .42; shiver in bouts; a look under it, 1.35 to 2.0; slap, shut again; it slides down link by link, he sighs, and lies there as a real bridge.
+3. **Just a bridge, 7.02.** The end of the tail jumped 2 units in one picture. Done: it swings home in .4 s, root first, paddle last.
+4. **Just a bridge, .75 to 3.0.** Only the tip of the tail drummed. Done: the teeth ripple with the whistle, and the deck creeps up twice, 1.95 and 2.26, and drops again when he feels watched.
+5. **Just a bridge, 5.9 to 6.4.** The chewing stopped between the tugs. Done: he chews on.
+6. **Tail!, .67 to 1.12, 2.6 to 2.9, 3.1 to 3.3, 3.9 to 4.3.** The wind-up stood still at its widest, and so did his glances. Done: the wind-up grows till it goes off; he sniffs while he looks round and barks with his whole body.
+7. **Disarmed, .8 to 1.5 and 4.8 to 5.4; Walk.** Still, and without weight. Done: heaves against the lost pin, a sigh at the end; the deck dips with every step.
+8. **Reach.** 3.57 m outside Helps; now 3.66 with the longer tail, at 1.25 of Tail!, tail straight out. Curling it further cost the line of the stroke, so it stays.
+
+**Must stay:** the tail coming round into his own mouth and the three tugs; the tail knocking on his own head, and "who was that?"; teeth falling like dominoes and played like a piano; the cart rolling down over his face; Gasp with the tail straight up; the end of Knocked out.
+
+## striker
+1. **Knocked out, 2.7 and after.** The worst end of the crew: bell, puck and mast hung in the air for good, because the clip ended .8 s after the bang, and the pieces on the floor changed their place every picture. Done: 4.2 s; the bell is still up there when everything else lies, and comes down last, 3.35, with sparks, in front of him. After that nothing moves.
+2. **Disarmed, 4.3 to 4.9.** .6 s looking up at a bell that does nothing. Done: it creaks to one side, 4.4, then to the other, 4.65, further, he ducks both times; then it comes down in four jerks.
+3. **Surrender, 0 to 1.6, 2.7 to 3.2, 4.0 to 4.8.** The best idea, but he hummed like a refrigerator without a pause. Done: shiver in bouts, the bell .04 s behind him, small boot pattering; a gulp lifts the bell between bouts; it shuts with a clack that goes through his knees, 2.7; at the end a deep breath, a sigh, and the bell swings out.
+4. **Ring the bell!, 3.49.** The blow went into the giant foot and the rest of him did not know. Done: the small foot jumps off the floor, .05 s later.
+5. **Walk, Fume.** Boots slid .35 to .84 with the swaying body. Done: they stand; the clomp of the giant foot is half as heavy again.
+6. **Wear.** Hardly a bare corner anywhere. Done: all edges and corners worn, most on mallet and giant foot.
+
+**Must stay:** the look from head to foot and the "no"; the two small taps before the blow; the puck passing behind his face and lifting it; proud first, and then the news from the toe, 6.2; the bell over his eyes and groping about in Three tries; pulling the bell down to the puck in Fidget; the mallet that comes down on his toe in Disarmed, a new record.
+
+## bridge
+1. **Surrender, whole clip.** Both planks are lost, yet they stand in the air beside him and hold on to nothing. Cause: the line that hides them had slipped behind a comment. Do: they lie on the floor where Disarmed left them; in a fight, where they have flown away, they are not drawn.
+2. **Surrender, .25 to 1.5 s.** One picture. Do: shiver in bouts, the door rattles in its rails .04 s later, breath held between.
+3. **Helps.** The planks are down in one blink, a cart rolls down by itself, then 1.2 s of nothing. Do: he lets them down with care, the cart stops halfway, he looks the other way (he has seen nothing) and helps with two small lifts of the plank; off it goes, he nods, and shoulders his planks again.
+4. **No entry!, 3.0 to 4.4 s.** The planks lie there and only his eyes move. Do: he leans over them to see whom he got, taps his door twice, waits; then two real tugs, treads running backwards, planks stuck.
+5. **No entry!, 1.5 to 2.1 s.** The full wind-up stands still. Do: it grows until it goes: planks creep back, shake from .3 to 1.4, the door chatters faster.
+6. **Walk.** A box on rails. Do: a march, two beats a second: body down .06 and over 2 degrees, the planks one beat late.
+7. **Disarmed, 5.2 to 6.4 s.** He sits there. Do: once more he salutes, with the empty hinge; he looks at it; the door drops.
+8. **Knocked out, 0 to .95 s.** Six pictures alike. Do: the door hammers up and down, faster and higher, the planks beat against each other's time, then all of it goes.
+
+**Must stay:** left, right, the two slams with the body bending after them; the salute that hits his own roof; Mind the gap from the friendly nod to the look for the one who is not there; the two planks that lean on him like tired guards and the door that falls out last.

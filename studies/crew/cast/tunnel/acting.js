@@ -26,7 +26,7 @@ const turns = {
   strike: rev((p) => (p < BITE ? 1 - 0.35 * ease((p - 0.1) / 0.4) : max(0, 1 - (p - BITE) / 0.012) * 0.65), 11.5, 0), recover: course([[0, 0], [0.5, 0], [0.6, 0.55], [0.7, 0.4], [1, 60 * RAD]]),
   drop: course([[0, 0], [0.3, -0.5], [DROP, -0.5], [0.6, 0.3], [0.8, 0], [1, 0]]), laugh: (p) => 0.3 * sin(p * 2.2 * 27) * (1 - ease((p - 0.85) / 0.15)), ouch: (p) => 0.35 * sin(p * 30) * exp(-p * 5),
   disarmed: course([[0, 0], [CLAMP[0], 0], [0.34, 0], [0.40, -0.3], [0.52, 11.9], [0.545, 4 * PI], [0.62, 4 * PI + 0.25], [0.68, 4 * PI + 0.1], [0.74, 4 * PI + 0.3], [1, 4 * PI + NOTCH]]),
-  helps: (p) => { const u = p * 3, n = floor(u); return ((n + (u - n) - 0.172 * sin((u - n) * TAU)) * TAU) / 3; }, // three petals, three pushes: the water takes one down, and he hangs still until it finds the next
+  helps: (p) => { const u = p * 3, n = floor(u); return 0.17 + ((n + (u - n) - 0.172 * sin((u - n) * TAU)) * TAU) / 3; }, // three petals, three pushes: the water takes one down, and he hangs still until it finds the next
   surrender: () => NOTCH, die: course([[0, 0], [0.09, 0.5], [0.14, 0.4], [0.2, 1.0], [0.24, 0.9], [0.3, 1.2], [1, 1.2]]), calm: calmTurn,
 };
 // He turns twice round the stuck wheel. Starts by surprise, goes over the top, and comes down with a bump.
@@ -158,19 +158,22 @@ export function makeActing(me) {
   const clamp = (x, a, b) => max(a, min(b, x)), KEY = J.key.position.clone(), KEYR = J.key.rotation.clone();
 
   // The water: out of the gutter, down on the petal that stands in its way, along it to the lower edge, and to the floor.
-  const B0 = new T.Matrix4(), qa = V(), qb = V(), mid = V(), way4 = [V(), V(), V(), V()], wetAt = { on: 0, x: 0, y: 0, z: 0 };
+  const B0 = new T.Matrix4(), qa = V(), qb = V(), mid = V(), way4 = [V(), V(), V(), V()], wetAt = { on: 0 };
   function stream() {
-    const { race, water, pool } = me.mill, on = P.wet > 0 && !plain; race.visible = water.mesh.visible = pool.visible = on; wetAt.on = 0; if (!on) return;
+    const { race, water, pool, drops } = me.mill, on = P.wet > 0 && !plain; race.visible = water.mesh.visible = pool.visible = drops.visible = on; wetAt.on = 0; if (!on) return;
     const t = P.t, X = LIP[0] - 0.42; let best = null;
     for (const k of [0, 2, 4]) { loose.where('blade' + k, B0); qa.set(-1, 1.25, -0.36).applyMatrix4(B0); qb.set(1, 1.25, -0.36).applyMatrix4(B0); if (qb.x - qa.x < 0.05 || qa.y < AXLE) continue; const s = (X - qa.x) / (qb.x - qa.x); if (s < 0 || s > 1) continue; mid.lerpVectors(qa, qb, s); if (!best || mid.y > best.at.y) best = { at: mid.clone(), end: qb.clone(), w: ease((1 - s) / 0.12) * ease(s / 0.12) }; }
-    const [a, b, c, d] = way4, w = best?.w ?? 0; a.set(...LIP); b.set(X, 5.2, LIP[2]); c.set(X, 4.0, LIP[2]); d.set(X + 0.02, 0.05, LIP[2]); if (best) { b.lerp(best.at, w); c.lerp(best.end, w); d.lerp(v.set(best.end.x + 0.55, 0.05, best.end.z), w); Object.assign(wetAt, { on: w, x: b.x, y: b.y, z: b.z }); }
+    const [a, b, c, d] = way4, w = best?.w ?? 0; a.set(...LIP); b.set(X, 5.2, LIP[2]); c.set(X, 4.0, LIP[2]); d.set(X + 0.02, 0.05, LIP[2]); if (best) { b.lerp(best.at, w); c.lerp(best.end, w); d.lerp(v.set(best.end.x + 0.55, 0.05, best.end.z), w); wetAt.on = w; }
     water.set((u, o) => {
       if (u < 0.15) { const q = u / 0.15; o.set(9.3 + (a.x - 9.3) * q, a.y + (9.3 - a.x) * (1 - q) * 0.05, a.z); }
       else if (u < 0.55) { const q = (u - 0.15) / 0.4; o.set(a.x + (b.x - a.x) * min(1, q * 1.7) ** 0.8, a.y + (b.y - a.y) * q * q * (0.4 + 0.6 * q) , a.z + (b.z - a.z) * q); }
       else if (u < 0.68) o.lerpVectors(b, c, (u - 0.55) / 0.13);
       else { const q = (u - 0.68) / 0.32; o.set(c.x + (d.x - c.x) * q, c.y + (d.y - c.y) * (0.35 * q + 0.65 * q * q), c.z + (d.z - c.z) * q); }
     }, (u) => (u < 0.15 ? 1.15 : 1 - 0.25 * beat(u, 0.2, 0.45, 0.5, 0.56) + 0.35 * w * beat(u, 0.5, 0.56, 0.66, 0.74)) * (1 + 0.12 * sin(u * 46 - t * 17) + 0.06 * sin(u * 91 - t * 29)));
-    pool.position.set(d.x, 0.005, d.z); const r = 0.95 + 0.07 * sin(t * 13); pool.scale.set(r * 1.15, 0.16 + 0.05 * sin(t * 19), r);
+    for (let i = 0; i < 30; i++) { // round drops: every third one jumps off the petal, the others out of the pool
+      const f = t * (1.5 + 0.25 * sin(i * 5.1)) + i * 0.381, u = f - floor(f), h = sin((i + 31 * floor(f)) * 12.9) * 43758.5, r = h - floor(h), way = (i * 2.4 + r * 2) % TAU, off = i % 3 === 0, s = (off && wetAt.on < 0.3 ? 0 : 1) * (0.05 + 0.06 * r) * (1 - u * u), x = (0.5 + 1.1 * r) * u;
+      B0.makeScale(max(s, 1e-4), max(s, 1e-4) * 1.25, max(s, 1e-4)).setPosition((off ? b.x + 0.35 : d.x) + sin(way) * x, max(0.03, (off ? b.y + 0.15 : 0.12) + (off ? 1.6 : 2.6 + 1.6 * r) * u - (off ? 2.6 : 3.4 + 1.6 * r) * u * u), (off ? b.z : d.z) + cos(way) * x); drops.setMatrixAt(i, B0); }
+    drops.instanceMatrix.needsUpdate = true; pool.position.set(d.x, 0.005, d.z); const r = 0.95 + 0.07 * sin(t * 13); pool.scale.set(r * 1.15, 0.16 + 0.05 * sin(t * 19), r);
   }
 
   const left = new Map();
@@ -221,7 +224,6 @@ export function makeActing(me) {
     else if (k === 'fume') [0.31, 0.61, 0.89].forEach((s) => over(s) && emit('slam', null, { x: 0, y: 0, z: z + 0.6, r: 1.3, cracks: false, star: true }));
     else if (k === 'act') {
       if (a === 'drop' && over(DROP)) { emit('slam', null, { x: 0, y: 0, z: z + 1, r: 3, cracks: true, star: true }); emit('puff', null, { x: 0, y: 0.05, z: z + 0.6, n: 14, r: 0.45, speed: 3 }); emit('chips', null, { ...low, n: 10, speed: 5, colors: ['#8c867c', '#5e5a55'] }); G.wheel.v += 3; }
-      if (a === 'helps' && (gritWait -= dt) < 0) { gritWait = 0.07; const drop = { n: 2, speed: 3, size: 0.09, colors: ['#8fd6f7', '#d9f2ff', '#58b8ea'] }; if (wetAt.on > 0.3) emit('chips', null, { x: wetAt.x, y: wetAt.y + 0.1, z: wetAt.z, dir: [0.4, 1, 0.5], ...drop }); emit('chips', null, { x: me.mill.pool.position.x, y: 0.2, z: me.mill.pool.position.z, dir: [0.3 * sin(p * 90), 1, 0.4], ...drop }); }
       if (a === 'disarmed') { CLAMP.forEach((s, i) => over(s) && (emit('clink', null, { x: i ? -3.9 : 3.9, y: 3.0, z: 3.2, dir: [i ? -1 : 1, 0, 0.6], r: 0.8 }), emit('sparks', null, { x: i ? -3.9 : 3.9, y: 3.0, z: 3.2, dir: [i ? -1 : 1, 0.5, 0.5], n: 16 }))); POPS.forEach((c, n) => { if (over(pop(n))) { emit('sparks', null, { at: loose.where('cut' + c).elements.slice(12, 15), dir: [0, 0.6, 1], n: 8, speed: 4 }); } }); }
     } else if (k === 'die') { [0.09, 0.2, 0.3].forEach((s, i) => { if (over(s)) emit('sparks', 'hub', { at: [[2, 1.5, 0.6], [-2, -1, 0.6], [0.5, 2.6, 0.6]][i], dir: [0, 0.4, 1], n: 18, speed: 6 }); }); if (over(BURST)) emit('blast', null, { x: 0, y: AXLE, z: 1.5, r: 2.8, colors: ['red', 'blue', 'yellow', 'brass'] }); }
     if (P.m > 0.5 && (gritWait -= dt) < 0) { gritWait = 0.5; emit('puff', null, { x: (floor(S.time * 2) % 2 ? 1 : -1) * TRACK, y: 0.05, z: -3.8, n: 2, r: 0.24, speed: 0.8 }); }

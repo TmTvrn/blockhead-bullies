@@ -8,8 +8,8 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub } from './marks.js';
 import { rubber, tire } from '../../kit/stuff.js';
-import { calm } from './moves.js';
 const { PI, sin, cos } = Math;
 export const HIPS = [0, 1.36, 0], TURN = [0, 1.62, 0], HIP = [0.84, 1.3, 0.05], ANKLE = 0.42, WHEEL = [0, 5.0, 0], DISC = [0, 5.38, 0], RISE = 0.46, RINGS = [[1.42, 1.14], [1.1, 0.86], [0.82, 0.62], [0.58, 0.0]], TALL = 0.7;
 export const SHOULDER = [1.98, 3.5, 0], UPPER = 1.45, FORE = 1.5, PALM = 0.95;
@@ -77,11 +77,11 @@ export function makeModel() {
 
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x));
   const mine = [
-    m('scrape', 'body', [-0.5, 2.08, 1.64], [0.1, 2.16, 1.64], 0.06, 0.8), m('dent', 'body', [0.72, 4.0, 1.64], null, 0.22, 0.8), m('cut', 'body', [0.86, 2.4, 1.64], [1.1, 2.7, 1.64], 0.013, 0.8), m('knock', 'body', [1.02, 4.28, 1.64], [1.26, 4.04, 1.64], 0.17, 0.9, [1.14, 4.16, 1.64]),
+    m('cut', 'body', [0.86, 2.4, 1.64], [1.1, 2.7, 1.64], 0.013, 0.8), m('knock', 'body', [1.02, 4.28, 1.64], [1.26, 4.04, 1.64], 0.17, 0.9, [1.14, 4.16, 1.64]),
     m('dent', 'body', [1.76, 2.5, 0.4], null, 0.26, 0.9), m('scrape', 'body', [-1.76, 2.6, -0.5], [-1.76, 2.5, 0.4], 0.07, 0.8), m('crush', 'body', [-0.95, 4.0, -1.4], null, 0.17, 0.8), m('scuff', 'handL', [F(1), 1.2, 0.2], [F(1) + 0.4, 0.9, 0.2], 0.1, 0.9), m('scuff', 'handR', [-F(1), 1.2, 0.2], [-F(1) - 0.3, 0.9, 0.2], 0.1, 0.9),
   ];
   function F(s) { return s * SHOULDER[0] - 0.2; }
-  const wear = wearOf(nodes, parts.filter((p) => ['body', 'face plate', 'hips', 'shoe', 'sole', 'elbow', 'hand', 'wheel', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); calm(parts, ['blue', 'red'], 0.84); calm(parts, ['yellow'], 0.92);
+  const wear = wearOf(nodes, parts.filter((p) => ['body', 'face plate', 'hips', 'shoe', 'sole', 'elbow', 'hand', 'wheel', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); rub(parts);
   return { nodes, parts, face, hoop, rim,
     mounts: [{ node: 'latch', at: [0, -0.05, 0.16], r: 0.5 }], core: { node: 'body', at: local('body', [0, 3.12, 1.64]), r: 1.28 }, marks: [...mine, ...wear], sockets: [
       { fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.3, 0], r: 2.1, size: 0.34 } }, { fx: 'steam', node: 'wheel', live: 'smoke', o: { at: [0, 0.1, 1.5], r: 0.2 } },

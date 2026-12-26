@@ -31,6 +31,7 @@ const turns = {
 };
 export function makeActing(me) {
   weld(me);
+  for (const i of [0, 1]) me.joints['cyl' + i].userData.follows = 'head' + i; // no sparks from a barrel without its head, see kit/burst.js
   const J = me.joints, live = (me.live = { smoke: [0, 0], puff: [0, 0], dizzy: 0 }), loose = makeLoose(me, 'all', ['body', 'crank', 'bank0', 'bank1', 'cyl0', 'cyl1', 'head0', 'head1', 'exhR', 'exhL', 'kick', 'thigh0', 'thigh1', 'shin0', 'shin1', 'foot0', 'foot1']);
   const fresh = () => ({ x: 0, y: UPRIGHT, z: 0, rx: -0.03, ry: 0, rz: 0, tip: 0, t0: 0, t1: 0, hop: 0, a0: 0, a1: 0, f0: 0, f1: 0, h0: 0.75, h1: 0.75, l0: 1, l1: 1, k0: 1, k1: 1,
     run: 1, kick: 0.42, peg: 0, fl0: 0, fl1: 0, x0: 0, y0: 0, z0: 0, p0: 0, w0: 0, r0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0, r1: 0 });
@@ -231,6 +232,7 @@ export function makeActing(me) {
   // Glass, lava, balls and flames follow the joints.
   const D = V(), R = V(), O = V(), W = V(), target = [V(-1.5, 0, 6.6), V(1.0, 0, 5.4), V(-0.5, 0, 7.4), V(1.8, 0, 6.4)];
   function inside(s) {
+    for (let i = 0; i < 2; i++) if (J['head' + i].userData.off) P['l' + i] = 0;
     const { panes, col, balls, fire: fl } = me;
     for (let i = 0; i < 2; i++) {
       loose.where('head' + i, N); panes.setMatrixAt(i, N); loose.where('cyl' + i, N); const h = max(0.02, 0.5 * P['l' + i]), hot = P['h' + i] * (0.75 + 0.3 * cos(phi + (i ? PI : 0) - REST[i])) + 0.9 * blow(i, 0.8) * P.run; const y = J['piston' + i].position.y + 0.15;
@@ -240,7 +242,7 @@ export function makeActing(me) {
     // Four balls in the air, each with two drops behind it; then four puddles that cool.
     const k = S.phase, p = k === 'strike' ? P.p : k === 'recover' ? 1 + (P.p * 3.8) / 1.6 : -1, none = M.makeScale(0, 0, 0).clone(); for (let i = 0; i < 20; i++) balls.mesh.setMatrixAt(i, none);
     if (p >= 0 && !plain) SHOTS.forEach((at, n) => {
-      const i = ORDER[n], f = leaving('shot' + i, { phase: 'strike', p: at }, ['cyl' + i])['cyl' + i], x = p - at; if (x < 0) return; O.set(0, MOUTH - 0.05, 0).applyMatrix4(f); W.set(0, 1, 0).transformDirection(f); const G0 = 26, T0 = FLIGHT * 1.6, end = target[i];
+      const i = ORDER[n]; if (J['head' + i].userData.off) return; const f = leaving('shot' + i, { phase: 'strike', p: at }, ['cyl' + i])['cyl' + i], x = p - at; if (x < 0) return; O.set(0, MOUTH - 0.05, 0).applyMatrix4(f); W.set(0, 1, 0).transformDirection(f); const G0 = 26, T0 = FLIGHT * 1.6, end = target[i];
       for (let j = 0; j < 3; j++) { const u = (x - j * 0.032) * 1.6; if (u < 0 || u > T0) continue; D.set((end.x - O.x) / T0, (end.y + 0.3 - O.y) / T0 + (G0 * T0) / 2, (end.z - O.z) / T0); v.copy(O).addScaledVector(D, u); v.y -= (G0 * u * u) / 2; v.addScaledVector(W, 21 * u * (1 - u / T0) ** 3); // first out along the barrel, then over to where it will land
         const r = [0.5, 0.26, 0.15][j] * min(1, 0.8 + u * 6), l = 1 + 0.35 * min(1, hypot(D.x, D.y - G0 * u, D.z) / 18); R.set(D.x, D.y - G0 * u, D.z).addScaledVector(W, 21 * (1 - u / T0) ** 2 * (1 - (4 * u) / T0)).normalize(); q.setFromUnitVectors(Y.set(0, 1, 0), R); balls.mesh.setMatrixAt(n * 3 + j, M.compose(v, q, w.set(r / sqrt(l), r * l, r / sqrt(l)))); balls.heat(n * 3 + j, 1.7); }
       const y = x - FLIGHT; if (y > 0) { const wide = 1.05 * ease(y / 0.07) * (1 - ease((y - 1.1) / 0.9)); if (wide > 0.01) { balls.mesh.setMatrixAt(12 + n, M.compose(v.set(end.x, 0.02, end.z), q.identity(), w.set(wide, 0.16 * wide * (1 + 1.6 * exp(-y * 14)), wide * 0.85))); balls.heat(12 + n, 1.6 * (1 - ease(y / 1.3)) + 0.05); } }
@@ -281,8 +283,8 @@ export function makeActing(me) {
   }
   function events() {
     const k = S.phase, p = P.p, same = kWas === k + (S.extra?.act ?? '') && p >= pWas, w = same ? pWas : -1, over = (x) => p >= x && w < x && x > w && p - x < 0.2; if (!me.fx) return;
-    if (k === 'strike') SHOTS.forEach((s, n) => { const i = ORDER[n]; if (over(s)) { emit('sparks', 'cyl' + i, { at: [0, MOUTH, 0], dir: [0, 1, 0], n: 16, speed: 6 }); emit('puff', 'cyl' + i, { at: [0, MOUTH + 0.2, 0], dir: [0, 1, 0], kind: 'soot', n: 4, r: 0.22, speed: 2 }); emit('puff', null, { x: 0, y: 0.05, z: 0, kind: 'dust', n: 3, r: 0.2 }); } if (over(s + FLIGHT)) splat(target[i]); });
-    else if (k === 'recover') { if (over(0.03)) splat(target[1]); if (over(0.07)) emit('puff', 'exhL', { at: me.mouths[1].at, dir: me.mouths[1].dir, kind: 'soot', n: 6, r: 0.26, speed: 1.6 }); if (over(0.115)) emit('puff', 'exhR', { at: me.mouths[0].at, dir: me.mouths[0].dir, kind: 'soot', n: 4, r: 0.2, speed: 1.2 }); if (over(0.44)) { emit('puff', 'cyl1', { at: [0, MOUTH, 0], dir: [0, 1, 0], kind: 'soot', n: 5, r: 0.2, speed: 1.4 }); emit('sparks', 'kick', { at: [0, 0, 0.2], n: 6, speed: 2 }); } if (over(0.645)) for (const m of me.mouths) { emit('sparks', m.node, { at: m.at, dir: m.dir, n: 14, speed: 5 }); emit('puff', m.node, { at: m.at, dir: m.dir, kind: 'soot', n: 5, r: 0.25, speed: 2 }); } }
+    if (k === 'strike') SHOTS.forEach((s, n) => { const i = ORDER[n]; if (J['head' + i].userData.off) return; if (over(s)) { emit('sparks', 'cyl' + i, { at: [0, MOUTH, 0], dir: [0, 1, 0], n: 16, speed: 6 }); emit('puff', 'cyl' + i, { at: [0, MOUTH + 0.2, 0], dir: [0, 1, 0], kind: 'soot', n: 4, r: 0.22, speed: 2 }); emit('puff', null, { x: 0, y: 0.05, z: 0, kind: 'dust', n: 3, r: 0.2 }); } if (over(s + FLIGHT)) splat(target[i]); });
+    else if (k === 'recover') { if (over(0.03) && !J.head1.userData.off) splat(target[1]); if (over(0.07)) emit('puff', 'exhL', { at: me.mouths[1].at, dir: me.mouths[1].dir, kind: 'soot', n: 6, r: 0.26, speed: 1.6 }); if (over(0.115)) emit('puff', 'exhR', { at: me.mouths[0].at, dir: me.mouths[0].dir, kind: 'soot', n: 4, r: 0.2, speed: 1.2 }); if (over(0.44)) { emit('puff', 'cyl1', { at: [0, MOUTH, 0], dir: [0, 1, 0], kind: 'soot', n: 5, r: 0.2, speed: 1.4 }); emit('sparks', 'kick', { at: [0, 0, 0.2], n: 6, speed: 2 }); } if (over(0.645)) for (const m of me.mouths) { emit('sparks', m.node, { at: m.at, dir: m.dir, n: 14, speed: 5 }); emit('puff', m.node, { at: m.at, dir: m.dir, kind: 'soot', n: 5, r: 0.25, speed: 2 }); } }
     else if (k === 'act') { const a = S.extra?.act;
       if (a === 'pound') { if (over(POUND - 0.07)) for (const m of me.mouths) emit('sparks', m.node, { at: m.at, dir: m.dir, n: 20, speed: 7 }); if (over(POUND)) { emit('slam', null, { r: 2.2, cracks: true, star: true }); emit('puff', null, { x: 0, y: 0.05, z: 0, n: 10, r: 0.34, speed: 2.4 }); } }
       if (a === 'surrender' && over(2.2 / 4.4)) emit('puff', 'exhL', { at: me.mouths[1].at, dir: me.mouths[1].dir, kind: 'soot', n: 4, r: 0.2, speed: 1.5 });

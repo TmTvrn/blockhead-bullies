@@ -153,8 +153,8 @@ export function makeActing(me) {
   // From ball to ball; or, when it cannot, into himself.
   const tip = (o, n) => o.set(0, -BALL, 0).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J[n].matrixWorld)), w4 = new T.Matrix4();
   function spark(t) {
-    const k = P.die > 0.3 ? 0 : P.bolt; me.bolt.visible = k > 0.05; if (!me.bolt.visible) return; me.root.updateWorldMatrix(true, true); tip(ba, P.nipBy ? 'coilL' : 'coilR'); if (P.nip > 0.1) { bb.set(P.nipBy ? 0.4 : -0.4, 0.6, -0.9).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J.body.matrixWorld)); } else tip(bb, P.nipBy ? 'coilR' : 'coilL');
-    u.subVectors(bb, ba).normalize(); ba.addScaledVector(u, 0.34); if (!(P.nip > 0.1)) bb.addScaledVector(u, -0.34); const n = floor(t * (S.reduce ? 4 : 17)); me.bolt.lay(ba, bb, (0.034 + 0.034 * min(1.6, k)) * (S.reduce ? 0.8 : 1), n % 61);
+    const k = P.die > 0.3 ? 0 : P.bolt; const noL = J.coilL.userData.off, noR = J.coilR.userData.off, self = noL || noR || P.nip > 0.1, by = noL ? 0 : noR ? 1 : P.nipBy; me.bolt.visible = noL || noR ? !(noL && noR) && k > 0.9 : k > 0.05; if (!me.bolt.visible) return; // with one coil left the bolt goes into himself me.root.updateWorldMatrix(true, true); tip(ba, by ? 'coilL' : 'coilR'); if (self) { bb.set(by ? 0.4 : -0.4, 0.6, -0.9).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J.body.matrixWorld)); } else tip(bb, P.nipBy ? 'coilR' : 'coilL');
+    u.subVectors(bb, ba).normalize(); ba.addScaledVector(u, 0.34); if (!self) bb.addScaledVector(u, -0.34); const n = floor(t * (S.reduce ? 4 : 17)); me.bolt.lay(ba, bb, (0.034 + 0.034 * min(1.6, k)) * (S.reduce ? 0.8 : 1), n % 61);
   }
   const a0 = V(), LIE = [[V(3.4, 0.3, 2.2), Q(PI / 2, 0, 0.9)], [V(-3.2, 0.3, 2.6), Q(PI / 2, 0, -0.7)]], AX = [V(0.7, 0.2, -0.6).normalize(), V(0.8, -0.2, 0.5).normalize()];
   function drop(n, s, i) { if (s <= 0) return; where(me.root, J[n], a0, q); const k = toss(v, a0, LIE[i][0], 0.6, 1.3, s); q1.setFromAxisAngle(AX[i], (1 - k) * TAU); floorOf.place(n, v, q.slerp(LIE[i][1], k).premultiply(q1), flying); }

@@ -1,4 +1,6 @@
 // The walker's old moves are the original's (studies/bullies-v2/walker/acting.js), untouched. Here is what happens when somebody takes his rocket racks instead of breaking him.
+// One thing is new in his old clips: after the salvo he is spent. His recover takes SPENT seconds instead of 1.9 and stops where he hangs lowest: down on his belly between his boots, lamps out, racks drooping
+// where a fist gets at them. Then he goes on exactly as before. In the game too his `recover` should last that long.
 // Hips and boots are handles, exactly as in the original; its own legs.js puts the legs between.
 import * as T from 'three';
 import { ease } from '../../../../game/src/core/math.js';
@@ -10,7 +12,9 @@ import { euler, extend, hulls, lowest, matrixOf, place, way } from '../../kit/fi
 const { PI, abs, cos, exp, max, min, sin } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const T_OFF = 7.8, act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const CARD = { name: 'Salvo Walker', line: 'Four boots, four rockets, and never once a look at what he steps on.', weapon: 'He stamps his four boots down one after the other, and every stamp loads a rocket.', tool: 'Hit the axles of his racks. With one rack he is lopsided; the first shot from it turns him round and throws the other one off.', helps: 'He stands very still for once. Where the racks hung there are two swings.', size: [2.1, 4.6, 16], giant: true };
-export const REEL = { ...OLD.walker, 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Helps': act('helps', 4) };
+export const SPENT = 4.65;
+const SALVO = 'Stomp and rockets!', DOWN_AT = 0.42;
+export const REEL = { ...OLD.walker, [SALVO]: OLD.walker[SALVO].map((x) => (x[0] === 'recover' ? ['recover', SPENT] : x)), 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Helps': act('helps', 4) };
 const FALL = 0.76, N = ['R', 'L'], LIE = [V(-5.1, 0, 1.3), V(5.1, 0, 0.7)], X = V(1, 0, 0);
 
 export function makeActing(me) {
@@ -79,8 +83,26 @@ export function makeActing(me) {
     me.guests.instanceMatrix.needsUpdate = true; look(p > 0.44 && p < 0.54 ? 'blink' : 'haha', 0.9 * side, -0.4, { brow: 1, k: 0.45 });
   }
 
-  let last = 0, what = ''; const emit = (n, o) => me.fx?.emit(n, { on: me.root, ...o }), land = (side, r) => { emit('slam', { x: LIE[side].x, y: 0.03, z: LIE[side].z, r }); emit('puff', { x: LIE[side].x, y: 0.05, z: LIE[side].z, n: 12, r: 0.4, speed: 3.4 }); };
+  // ---- spent. His own recover, slowed down at its lowest point (p .16 to .235 of the old one), and from there lower still.
+  const track = [[0, 0], [0.3, 0.158, 'lin'], [3.2, 0.235, 'lin'], [SPENT, 1, 'lin']], zero = new T.Matrix4().makeScale(0, 0, 0);
+  // A rack that is gone has no lamps.
+  function dark() { for (let i = 0; i < 4; i++) if (J['rack' + N[i % 2]].userData.off) { me.lamps.power.setX(i, 0); for (const m of me.lamps.meshes) m.setMatrixAt(i, zero); } }
+  function tired(rig) {
+    const old = original(rig), H = old.handles; let sank = 9;
+    return { ...old,
+      pose(s = {}) {
+        if (s.phase !== 'recover') { sank = 9; return old.pose(s); } const u = (s.p ?? 0) * SPENT, q0 = way(u, track); old.pose({ ...s, p: q0 }); sank = u;
+        const low = ease((u - 0.04) / (DOWN_AT - 0.04)) * (1 - ease((u - 3.2) / 1.2)), t = s.time ?? 0, breath = sin(t * 5.2) * low * (s.reduce ? 0.4 : 1); if (u > 4.55) return;
+        let wide = 0; for (const { i, d, f } of LEGS) { const out = ease(u / DOWN_AT) * (1 - ease((q0 - 0.36 - 0.115 * i) / 0.11)), b = H['boot' + i]; b.position.x += d * 0.7 * out; b.position.z += f * 0.7 * out; wide = max(wide, out); }
+        H.hips.position.y -= max(2.05 * low, 0.95 * wide) - 0.07 * breath;
+        solve(J, H.hips, LEGS.map(({ i }) => H['boot' + i]), true); J.head.quaternion.multiply(q1.setFromAxisAngle(X, (0.07 + 0.02 * breath) * low)); J.rackL.rotation.x += 0.3 * low; J.rackR.rotation.x += 0.3 * low; me.lamps.place(J);
+        if (u > 0.7 && low > 0.4) { me.face.express(u < 2.3 || (u > 2.7 && u < 2.85) ? 'dazed' : 'sleepy'); me.face.look?.(0, -0.5 * low); }
+      },
+      tick(dt, camera) { old.tick(dt, camera); if (sank < 9 && sank >= DOWN_AT && bump) { bump = false; emit('puff', { x: 0, y: 0.05, z: 0, n: 14, r: 0.5, speed: 3 }); } if (sank < DOWN_AT) bump = true; } };
+  }
+  let bump = false, last = 0, what = ''; const emit = (n, o) => me.fx?.emit(n, { on: me.root, ...o }), land = (side, r) => { emit('slam', { x: LIE[side].x, y: 0.03, z: LIE[side].z, r }); emit('puff', { x: LIE[side].x, y: 0.05, z: LIE[side].z, n: 12, r: 0.4, speed: 3.4 }); };
   const EVENTS = { disarmed: [[0.01, () => { emit('sparks', { x: 2.0, y: 7.7, z: 0.4, n: 24, speed: 5 }); emit('clink', { x: 2.2, y: 7.7, z: 1.6, r: 1.1, dir: [0, 0, 1] }); }], [0.62, () => emit('puff', { x: 2.7, y: 0.05, z: 2.6, n: 5, r: 0.3 })], [FALL, () => land(1, 1.6)], [1.14, () => emit('puff', { x: -2.8, y: 0.05, z: 2.6, n: 5, r: 0.3 })], ...[[2.17, 0], [2.67, 2]].map(([c, i]) => [c, () => me.fx?.emit('sparks', { on: J['barrel' + i], x: 0, y: 0, z: 0.8, n: 6, speed: 2 })]), [SHOT, () => { me.fx?.emit('puff', { on: J.barrel0, x: 0, y: 0, z: MOUTH + 0.3, dir: [0, 0.2, 1], kind: 'steam', n: 10, r: 0.4, speed: 3 }); me.fx?.emit('sparks', { on: J.barrel0, x: 0, y: 0, z: MOUTH, dir: [0, 0.1, 1], n: 16, speed: 6 }); }], [DOWN, () => land(0, 1.6)]], surrender: [[0.42, () => emit('puff', { x: 0, y: 0.05, z: 0.6, n: 12, r: 0.45, speed: 2.6 })]] }, LAST = { disarmed: T_OFF, surrender: 4, helps: 4 };
   const acts = { disarmed, surrender, helps, leave: quiet, tick(dt, on, S) { const now = (S.p ?? 0) * LAST[on]; if (on !== what || now < last) last = -1; what = on; for (const [at, f] of EVENTS[on] ?? []) if (now >= at && last < at) f(); last = now; } };
-  return extend(me, original, acts, { loose: ['rackL', 'rackR'], after: () => me.lamps.place(J) });
+  const all = extend(me, tired, acts, { loose: ['rackL', 'rackR'], after: () => me.lamps.place(J) });
+  return { ...all, pose(s) { all.pose(s); dark(); }, tick(dt, camera) { all.tick(dt, camera); dark(); } };
 }

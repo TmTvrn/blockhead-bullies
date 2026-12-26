@@ -24,7 +24,7 @@ export function makeModel() {
   b.turned([[0.86, 0], [1.0, 0, 0.6], [1.06, 0.05, 1], [1.06, 0.13, 1], [1.0, 0.17]], 30); add('foot', 'blue', 'lip', Y);
   { const w = [[1.0, 0.15], [1.02, 0.2, 1], [1.02, 0.3, 1], [0.97, 0.34, 1], [0.6, 0.66, 1], [0.52, 0.7]]; b.turned(w, 30); add('foot', 'brass', 'bell', Y);
     for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) { const a = ((i + row / 2) / 12) * 2 * PI, k = row ? 0.7 : 0.27, r = 0.97 - 0.37 * k, y = 0.34 + 0.32 * k, o = [sin(a) * 0.65, 0.76, cos(a) * 0.65]; b.turned([[0.085 - row * 0.015, 0], [0, 0.001]], 8, { at: seat([sin(a) * (r + 0.004), y + 0.005, cos(a) * (r + 0.004)], o) }); } add('foot', 'black', 'holes'); }
-  b.turned([[0.4, 0.62], [0.66, 0.62, 1], [0.7, 0.66, 1], [0.7, 0.84, 1], [0.66, 0.88, 1], [0.5, 0.89]], 24); add('foot', 'blue', 'collar', Y);
+  b.turned([[0.4, 0.62], [0.66, 0.62, 1], [0.7, 0.66, 1], [0.7, 0.84, 1], [0.66, 0.88, 1], [0.5, 0.89]], 24); add('foot', 'red', 'collar', Y);
   for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; stud('foot', [sin(a) * 0.695, 0.75, cos(a) * 0.695], [sin(a), 0, cos(a)], 0.075); }
   b.turned([[0, 0.1], [0.9, 0.1], [0.9, 0.02]], 20); b.turned([[0.62, 0.76], [0, 0.761]], 14); add('foot', 'black', 'inside'); for (const a of [0, PI / 2]) b.box(0, 0.06, 0, 1.78, 0.07, 0.16, { at: at(0, 0, 0, 0, a, 0), bevel: 0.015 }); add('foot', 'brass', 'grate');
 
@@ -33,12 +33,12 @@ export function makeModel() {
   const last = (w, z0, z1) => [[-w * 0.8, z0], [w * 0.8, z0], [w, z0 + 0.2], [w * 1.08, z1 - 0.42], [w * 0.62, z1], [-w * 0.62, z1], [-w * 1.08, z1 - 0.42], [-w, z0 + 0.2]];
   b.block([[0, 1], [0.13, 1]].flatMap(([y, k]) => last(0.5 * k, -0.52, 0.98).map(([x, z]) => [x, y - ANKLE, z])), { bevel: 0.025 }); add('boot', 'black', 'sole');
   b.block([...last(0.47, -0.48, 0.93).map(([x, z]) => [x, 0.12 - ANKLE, z]), ...last(0.45, -0.46, 0.9).map(([x, z]) => [x, 0.34 - ANKLE, z]), ...last(0.36, -0.42, 0.34).map(([x, z]) => [x, 0.62 - ANKLE, z])], { bevel: 0.05 }); add('boot', 'blue', 'boot');
-  b.turned([[0.3, -0.02], [0.41, 0, 1], [0.43, 0.04, 1], [0.43, 0.14, 1], [0.39, 0.18, 1], [0.24, 0.18]], 20); add('boot', 'brass', 'cuff', Y);
+  b.turned([[0.3, -0.02], [0.41, 0, 1], [0.43, 0.04, 1], [0.43, 0.14, 1], [0.39, 0.18, 1], [0.24, 0.18]], 20); add('boot', 'red', 'cuff', Y);
   const bellows = rubber(new T.LatheGeometry(Array.from({ length: 17 }, (_, i) => new T.Vector2(0.27 + (i % 4 === 2 ? 0.07 : i % 2 ? 0.035 : 0), i / 16)), 16)); parts.push({ node: 'shin', mesh: bellows, name: 'shin' });
   for (const n of ['heel', 'waist']) {
     node(n, 'all', [n === 'heel' ? 6 : 9, 2, -9]); const h = n === 'heel' ? 0.24 : 0.19;
     b.turned([[THICK + 0.01, -h - 0.09], [0.6, -h - 0.09, 1], [0.63, -h - 0.05, 1], [0.63, -h], [0.63, h], [0.63, h + 0.05, 1], [0.6, h + 0.09, 1], [THICK + 0.01, h + 0.09]], 22); add(n, 'blue', 'ring', Y);
-    b.turned([[0.61, -h], [0.69, -h, 1], [0.71, -h + 0.03, 1], [0.71, h - 0.03, 1], [0.69, h, 1], [0.61, h]], 22); add(n, 'brass', 'band', Y); for (let i = 0; i < 6; i++) { const a = PI / 6 + (i * PI) / 3; stud(n, [sin(a) * 0.705, 0, cos(a) * 0.705], [sin(a), 0, cos(a)], 0.07); }
+    b.turned([[0.61, -h], [0.69, -h, 1], [0.71, -h + 0.03, 1], [0.71, h - 0.03, 1], [0.69, h, 1], [0.61, h]], 22); add(n, 'red', 'band', Y); for (let i = 0; i < 6; i++) { const a = PI / 6 + (i * PI) / 3; stud(n, [sin(a) * 0.705, 0, cos(a) * 0.705], [sin(a), 0, cos(a)], 0.07); }
   }
 
   // ---- the head: broad, thick, and a little fat
@@ -77,10 +77,10 @@ export function makeModel() {
   b.turned([[0.36, NOSE - 0.12], [0, NOSE - 0.119]], 14, { at: Z }); add('nozzle', 'black', 'bore');
 
   // As worn as saw, bomb and walker, not more.
-  for (const p of parts) if (['box', 'frame', 'boot'].includes(p.name)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.5); }
+  for (const p of parts) if (['box', 'frame', 'boot'].includes(p.name)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.94); }
   // ---- soft things, moved by acting.js
   const hose = new Tube(M, THICK, null, 16), slime = new Tube(M, THICK * 0.84, null, 12), wrap = (t, make) => { const m = make(t.g); t.mesh = m; return m; }, green = '#6fe00c';
-  hose.g.setAttribute('uv', new T.BufferAttribute(new Float32Array((hose.P.length / 3) * 2), 2)); wrap(slime, (g) => liquid(g, { color: green, deep: '#2a8f08', glow: 0.2, level: 0.8 })); wrap(hose, (g) => glass(g, { tint: '#e6f6ff', strength: 0.14 }));
+  hose.g.setAttribute('uv', new T.BufferAttribute(new Float32Array((hose.P.length / 3) * 2), 2)); wrap(slime, (g) => liquid(g, { color: green, deep: '#2a8f08', glow: 0.2, level: 0.8 })); wrap(hose, (g) => glass(g, { tint: '#cfeaff', strength: 0.42 }));
   const wet = goo({ color: green, glow: 0.2 }), jet = new Tube(26, 0.27, wet, 8), drops = new T.InstancedMesh(new T.SphereGeometry(1, 12, 9), new T.MeshPhysicalMaterial({ color: '#5fc40c', roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, emissive: '#2c6a04', emissiveIntensity: 0.5 }), DROPS), bubbles = new T.InstancedMesh(new T.SphereGeometry(1, 20, 12), glass(new T.BufferGeometry(), { tint: '#a8f06a', strength: 0.3 }).material, BUBBLES);
   bubbles.material.emissive.set('#6fdc1e'); bubbles.material.emissiveIntensity = 0.7;
   const pools = [0, 1].map(() => { const m = new T.Mesh(blob(), wet); m.receiveShadow = true; m.frustumCulled = false; return m; }); for (const m of [drops, bubbles]) { m.castShadow = m === drops; m.frustumCulled = false; } bubbles.renderOrder = 7;
@@ -88,7 +88,7 @@ export function makeModel() {
   // ---- his history
   const m = (kind, n, ...a) => mark(kind, nodes, n, ...a), f = 1.12, mine = [m('knock', 'head', [-1.52, 2.3, f], [-1.3, 2.52, f], 0.2, 1), m('knock', 'head', [1.5, 0.35, f], [1.3, 0.2, f], 0.17, 0.9), m('scrape', 'head', [0.3, 2.47, f], [0.9, 2.49, f], 0.07, 0.8), m('scrape', 'head', [-1.45, 1.2, f], [-1.43, 1.7, f], 0.06, 0.7), m('dent', 'head', [-0.7, 2.52, -0.2], null, 0.24, 0.8), m('cut', 'head', [-1.0, 0.55, 1.05], [-0.72, 0.42, 1.05], 0.012, 0.7), m('bleed', 'head', [1.32, 2.35, f], [1.32, 2.0, f], 0.05, 0.7), m('scuff', 'head', [0.3, 2.15, 1.05], [0.9, 2.05, 1.05], 0.08, 0.5),
     m('knock', 'boot', [0.2, 0.3 - ANKLE, 0.86], [-0.2, 0.3 - ANKLE, 0.86], 0.14, 1), m('scuff', 'boot', [0.45, 0.25 - ANKLE, 0.1], [0.45, 0.3 - ANKLE, 0.5], 0.08, 0.8), m('scrape', 'arm', [0.9, 0.39, 0.1], [1.1, 0.33, 0.45], 0.07, 0.9), m('dent', 'foot', [0.7, 0.55, 0.45], null, 0.16, 0.8)];
-  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'boot', 'elbow', 'cheek'].includes(p.name)), { room: 90 - mine.length, amount: 0.22, bleeds: false })];
+  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'frame', 'plate', 'boot', 'elbow', 'cheek'].includes(p.name)), { room: 90 - mine.length, amount: 0.6, bleeds: false })];
   void bolt; void pin; void circle;
   for (const p of parts) if (['slime', 'glass', 'jet', 'drops', 'bubbles', 'puddle', 'pool'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, marks, face, hose, slime, jet, drops, bubbles, pools, core: { node: 'head', at: [0, my, 1.05], r: 1.15 }, mounts: [{ node: 'arm', at: [0.5, -0.1, 0.1], r: 0.6 }], sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.4, 0], r: 1.5, size: 0.34 } }] };

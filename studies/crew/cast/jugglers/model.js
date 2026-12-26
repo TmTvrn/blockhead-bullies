@@ -7,7 +7,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubberSkin, sponge, Tube } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { PI, cos, sin, abs } = Math, both = [-1, 1];
 export const MID = 3.36, CX = 0.765, W = 1.47, H = 1.5, D = 1.1, HIP = -1.44, THIGH = 0.76, SHIN = 0.76, ANKLE = 0.54, BALL = 0.78, SEAT = [0, 1.88, 0.2]; // SEAT: middle of the ball from the middle of the pair
 export const DRUM = [0.6, 1.46, -0.78], ANCHOR = [0.34, 1.66, -0.78], HOOK = 1.4, CORD = 0.26; // HOOK: middle of the ball to the cord
@@ -53,7 +53,7 @@ export function makeModel() {
   node('chum', undefined, [0, 0, 0]); const chum = sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: '#f2c531' }), eyes = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); both.forEach((s, k) => eyes.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); chum.add(eyes); chum.name = 'chum'; { const q = chum.geometry.attributes.position, p = new T.Vector3(); for (let k = 0; k < q.count; k++) { p.fromBufferAttribute(q, k); p.multiplyScalar(0.72 + 0.14 / p.length()); q.setXYZ(k, p.x, p.y, p.z); } chum.geometry.computeVertexNormals(); } parts.push({ node: 'chum', mesh: chum, name: 'chum' });
   const L = faces.L, R = faces.R, two = [L, R], face = { L, R, express: (...a) => two.forEach((f) => f.express(...a)), look: (...a) => two.forEach((f) => f.look(...a)), blink: (...a) => two.forEach((f) => f.blink(...a)), tick: (d) => two.forEach((f) => f.tick(d)), settle: () => two.forEach((f) => f.settle()) };
   for (const k of ['flash', 'glow', 'brow', 'reduce', 'fury']) Object.defineProperty(face, k, { get: () => L[k], set: (v) => two.forEach((f) => (f[k] = v)) });
-  const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
+  const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['cord'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, cord, marks: scars, mounts: [{ node: 'hook', at: [0, -0.35, 0], r: 0.45 }], core: { node: 'halfL', at: [-CX, -0.2, D + 0.17], r: 1.2 }, sockets: [{ fx: 'stars', node: 'all', live: 'dizzy', o: { at: [0, MID + 1.9, 0], r: 2.2, size: 0.42 } }] };
 }

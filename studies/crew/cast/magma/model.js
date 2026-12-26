@@ -9,7 +9,7 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, pin, rivet } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass, lava, clock, sponge } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, sqrt, asin } = Math, both = [-1, 1], ZX = -PI / 2, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0);
 // Height of the body's origin; hood hinge [y, z] and place of the shoe; pin of the cylinder above the hinge; throw, rod.
 export const MID = 1.75, HINGE = [4.08, 1.28], SHOULDER = 1.1, PIN = 0.47, THROW = 0.2, ROD = 1.9, SEAT = 0.74;
@@ -35,7 +35,7 @@ export function makeModel() {
   { const o = { at: at(-0.12, 0, KICK.long - 0.08, 0, 0, -PI / 2) }; b.turned([[0, -0.62], [0.1, -0.62, 1], [0.13, -0.58, 1], [0.13, 0.06, 1], [0, 0.1]], 12, o); for (const k of [-0.48, -0.26]) b.turned([[0.13, k - 0.04], [0.155, k - 0.03, 1], [0.155, k + 0.03, 1], [0.13, k + 0.04]], 12, o); } take('kick', 'steel', 'peg');
   const above = parts.length; both.forEach((s, i) => leg(b, nodes, parts, take, s, i)); for (const p of parts.slice(above)) p.geometry.scale(STOUT, 1, STOUT);
 
-  for (const p of parts) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (/collar|cap|boot|thigh|shin|toe/.test(p.name) ? 0.8 : 0.88)); }
+  const scars = marks(nodes, parts); rub(parts);
   const pane = glass(new T.LatheGeometry([[0.62, 0.68], [0.7, 0.67], [0.7, 1.28], [0.62, 1.28], [0.62, 0.68]].map((p) => new T.Vector2(...p)), 28), { strength: 0.13 }), panes = new T.InstancedMesh(pane.geometry, pane.material, 2); Object.assign(panes, { renderOrder: 6, frustumCulled: false });
   const col = many(new T.LatheGeometry([[0, 0], [0.6, 0], [0.6, 0.5], [0.6, 0.93], [0.54, 0.985], [0.3, 1.02], [0, 1.03]].map((p) => new T.Vector2(...p)), 24), 2), balls = many(new T.IcosahedronGeometry(1, 2), 20), fire = flames();
   parts.push({ node: 'all', mesh: panes, name: 'glass' }, { node: 'all', mesh: col.mesh, name: 'lava' }, { node: 'all', mesh: balls.mesh, name: 'lava balls' }, { node: 'body', mesh: fire.mesh, name: 'flames' });
@@ -46,7 +46,7 @@ export function makeModel() {
   const bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z), join = (l) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal']) o.setAttribute(k, new T.BufferAttribute(Float32Array.from(l.flatMap((g) => [...g.toNonIndexed().attributes[k].array])), 3)); return o; };
   const line = new T.Mesh(join([...[-1, 1].flatMap((s) => [bx(s * POLE[0], LINE[1] / 2 + 0.05, POLE[1], 0.3, LINE[1] + 0.1, 0.3), bx(s * POLE[0], 0.12, POLE[1], 0.9, 0.24, 0.9), bx(s * POLE[0], LINE[1], (POLE[1] + LINE[2]) / 2, 0.24, 0.24, LINE[2] - POLE[1] + 0.3)]), bx(0, LINE[1], LINE[2], 2 * POLE[0], 0.09, 0.09)]), new T.MeshStandardMaterial({ color: '#8a5a34', roughness: 0.85 })); line.name = 'washing line'; line.castShadow = line.receiveShadow = true; line.visible = false; parts.push({ node: 'all', mesh: line, name: 'washing line' });
   const wash = [0, 1, 2].map((i) => { nodes.push({ name: 'wash' + i, parent: 'all', at: [(i - 1) * 1.65, LINE[1], LINE[2]], shade: 'wash' + i }); const g = new T.BoxGeometry(0.95, 0.95, 0.6, 4, 4, 3), q = g.attributes.position; for (let j = 0; j < q.count; j++) { const v = new T.Vector3().fromBufferAttribute(q, j); v.multiplyScalar(0.72 + 0.16 / v.length()); q.setXYZ(j, v.x, v.y - 0.56, v.z); } g.computeVertexNormals(); const m = sponge(g, { color: ['#d9a51f', '#e08a24', '#d9a51f'][i] }), extra = new T.Mesh(join([bx(-0.17, -0.5, 0.33, 0.12, 0.16, 0.06), bx(0.17, -0.5, 0.33, 0.12, 0.16, 0.06), bx(-0.25, -0.02, 0, 0.1, 0.28, 0.16), bx(0.25, -0.02, 0, 0.1, 0.28, 0.16)]), new T.MeshStandardMaterial({ color: '#1a1512', roughness: 0.4 })); m.add(extra); m.name = 'little one'; m.castShadow = true; parts.push({ node: 'wash' + i, mesh: m, name: 'little one' }); return m; });
-  return { nodes, parts, line, wash, face, panes, col, balls, fire, mouths, marks: marks(nodes, parts),
+  return { nodes, parts, line, wash, face, panes, col, balls, fire, mouths, marks: scars,
     mounts: both.map((s, i) => ({ node: 'head' + i, at: [s * 0.92, 0.98, 0], r: 0.5 })), core: { node: 'body', at: [0, 2.88 - MID, 1.62], r: 1.15 },
     sockets: [
       ...mouths.map((m, i) => ({ fx: 'steam', node: m.node, live: 'smoke', i, o: { at: m.at, dir: m.dir, r: 0.22, tone: 'soot' } })),

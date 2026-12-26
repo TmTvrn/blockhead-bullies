@@ -10,7 +10,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { calm } from './moves.js';
+import { rub } from './marks.js';
 import { glass, liquid, sponge as spongeOf, rubber, goo, Tread, Tube } from '../../kit/stuff.js';
 const { PI, sin, cos } = Math, SIDE = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in [z, y], standing along x
 export const TRAY = 3.42, MID = 0.35, SPONGE = { w: 1.95, h: 1.1, d: 1.65 }, STROKE = 0.82, HINGE = [0, 5.0, -1.42], PLATEN = TRAY + SPONGE.h, CHIN = 4.8;
@@ -156,15 +156,15 @@ export function makeModel() {
 
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x));
   const mine = [
-    // His forehead has been under many things. A scrape over the brow, a knock on the corner of the plate, rust under two screws.
-    m('knock', 'head', [1.3, 7.3, 1.66], [1.5, 7.1, 1.42], 0.2, 1, [1.18, 7.42, 1.42]), m('scrape', 'head', [-0.7, 7.16, 1.66], [-0.1, 7.24, 1.66], 0.07, 0.8), m('cut', 'head', [0.55, 5.32, 1.66], [0.86, 5.6, 1.66], 0.013, 0.8), m('bleed', 'head', [-1.11, 7.03, 1.66], [-1.11, 6.64, 1.66], 0.07, 0.8), m('bleed', 'head', [1.11, 5.12, 1.66], [1.11, 5.0, 1.66], 0.07, 0.7), m('print', 'head', [0.15, 5.12, 1.66], [0.24, 5.3, 1.66], 0.15, 0.7),
+    // His forehead has been under many things. A scratch, and a knock on the corner of the plate.
+    m('knock', 'head', [1.3, 7.3, 1.66], [1.5, 7.1, 1.42], 0.2, 1, [1.18, 7.42, 1.42]), m('cut', 'head', [0.55, 5.32, 1.66], [0.86, 5.6, 1.66], 0.013, 0.8),
     m('dent', 'head', [1.55, 5.4, 0.2], null, 0.3, 0.9), m('scrape', 'head', [-1.62, 6.8, -0.1], [-1.62, 6.6, 0.5], 0.08, 0.9), m('crush', 'head', [-0.95, 6.4, -0.87], null, 0.2, 0.9),
     // The lower jaw is where it all lands: chips along the lip, slime has run and dried.
     m('chip', 'body', [-1.1, 3.3, 1.5], [-0.7, 3.32, 1.5], 0.05, 1), m('chip', 'body', [0.75, 3.3, 1.5], [1.0, 3.31, 1.5], 0.04, 1), m('dent', 'body', [0.92, 3.9, -1.4], null, 0.3, 0.9), m('scrape', 'body', [-0.93, 4.2, -1.1], [-0.93, 3.7, -1.6], 0.09, 0.8), m('drip', 'body', [0.82, 3.2, 1.52], [0.82, 2.95, 1.52], 0.03, 0.8),
     m('scuff', 'fistL', [1.95, 0.1, -0.45], [1.5, 0.1, -0.45], 0.09, 0.9),
   ];
   const wear = wearOf(nodes, parts.filter((p) => !['ribs', 'cylinder seat', 'axle beam', 'socket', 'turntable', 'gasket', 'lock seat', 'tank rings', 'barrel', 'deck', 'cuff', 'upper arm', 'pin', 'cap', 'forearm'].includes(p.name)), { room: 96 - mine.length, amount: 0.6 });
-  calm(parts, ['blue'], 0.8);
+  rub(parts);
   for (const p of parts) if (['juice', 'glass', 'slime', 'stream', 'pour', 'wave', 'bubble', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, treads, sponge, berries, juice, slime, tank, stream, pour, wave, bubble, drops, biceps,
     // His weapon hangs on the press lock; under it the platen on its two pistons.

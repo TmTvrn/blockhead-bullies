@@ -8,7 +8,9 @@
 //     press   number of that press, if you count them: two fists of one press count once, also when the next press overtakes the second fist.   age   seconds since the press (.0), for blows that waited in a queue
 //     kind    'fist' | 'clap' (jams the mount; without a point it jams all of them; the next fist or pull takes a jammed one off) | 'pull' | 'rocket' (one that was returned) | 'ricochet' | 'world' (acid, a fall: no point needed)
 //   Events: { type }
-//     mount { mount, tool, damage, left, jammed }     toolOff { mount, tool, left }  -> burst.toolOff(tool)     tough { time }: the first of several is gone, play `disarmed`
+//     mount { mount, tool, damage, left, jammed }     toolOff { mount, tool, left }  -> burst.toolOff(tool)     tough { time, play, until }: the first of several is gone. Play `disarmed` from its beginning, but only `until` seconds of it,
+//                       then let him stand: after that the clip would drop the next tool, which still hangs on him. Is there no time for it, `play` is 'gasp'. He does not attack for `time` seconds in any case.
+//                       `until` needs `falls`, measured once per kind of bully and kept:  const falls = fallTimes(rig, acting, m.mounts, seconds of his act 'disarmed');  makeFight({ ..., falls })
 //     loose { mount, tool, left }: comes instead of toolOff while the same tool still hangs on another mount: it sags, nothing flies
 //     surrender -> play `surrender`     cancel -> empty the hero's queue of blows     release -> let go of the lock-on     (these three always come together)
 //     crack { level, of, share }: never goes back     incident     burst { cause, armed } -> burst.burst()     none { why: 'body' | 'closed' | 'cancelled' | 'gone' }
@@ -24,6 +26,7 @@
 // The core is { node, at, r, half }: `at` = middle of the FRONT of the face plate, which looks along +z of its node; half = [x, y], half its size (.92 r each if left out).
 const { abs, hypot, max, min, round } = Math;
 const FIST = 0.16, STOP = 3, DENTS = 24, FRONT = 0.3; // FRONT: at most 72 degrees from the side
+const SHORT = 0.4; // s of `disarmed` that are still worth playing
 const POWER = { fist: [1, 1], ricochet: [1, 1], rocket: [99, 2], clap: [0, 0], pull: [0, 0] }; // on a mount, on the face
 // The three finished bullies have no mounts of their own yet.
 export const FIRST = {
@@ -33,7 +36,7 @@ export const FIRST = {
 };
 const read = (o, p) => { if (Array.isArray(p)) { o[0] = p[0]; o[1] = p[1]; o[2] = p[2]; } else { o[0] = p.x; o[1] = p.y; o[2] = p.z; } return o; };
 
-export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, record, tough = 1.5, cover = 0.8, jam = 2.4, guard, on } = {}) {
+export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, record, tough = 1.5, cover = 0.8, jam = 2.4, falls, guard, on } = {}) {
   const full = { mount: hits.mount ?? 2, core: hits.core ?? 6 }, fresh = mounts.map((m) => m.hits ?? full.mount);
   const parts = mounts.map((m, i) => ({ ...m, i, tool: m.tool ?? m.node, joint: joints[m.node], jammed: 0 })), face = core && joints[core.node] ? { ...core, joint: joints[core.node] } : null;
   const lost = [...mounts, ...(core ? [core] : [])].filter((m) => !joints[m.node]).map((m) => m.node); // names without a joint: that part can not be hit
@@ -72,7 +75,7 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
   function giveUp() { rec.fate = 'spared'; rec.core = max(rec.core, STOP); due = time + cover; say('surrender'); say('cancel'); say('release'); }
   function disarm(i) {
     if (!armed()) return; const m = parts[i]; rec.mounts[i] = 0; if (m) say(parts.some((o) => o.tool === m.tool && rec.mounts[o.i] > 0) ? 'loose' : 'toolOff', { mount: i, tool: m.tool, left: left() });
-    if (left()) { wait = time + tough; say('tough', { time: tough }); } else giveUp();
+    if (left()) { wait = time + tough; const until = min(tough, ...parts.filter((o) => rec.mounts[o.i] > 0).map((o) => falls?.[o.i] ?? Infinity)); say('tough', until < SHORT ? { time: tough, play: 'gasp', until: tough } : { time: tough, play: 'disarmed', until }); } else giveUp();
   }
   function breakUp(cause) { const was = armed(); rec.fate = 'destroyed'; rec.core = 0; due = Infinity; say('burst', { cause, armed: was }); say('release'); }
   function crack(n) { rec.core = max(0, rec.core - n); rec.crack = max(rec.crack, full.core - rec.core, 1); if (rec.core > 0) say('crack', { level: rec.crack, of: full.core, share: min(1, rec.crack / full.core) }); return rec.core <= 0; }
@@ -134,6 +137,19 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
 // A dent is twelve whole numbers: which mesh, then hundredths: place (3), size, dent, scrape, chip, soot, way of the scratches (3).
 const stamp = (damage, d) => { const [, x, y, z, r, dent, scrape, chip, soot, ax, ay, az] = d.map((v) => v / 100); damage?.hit(d[0], { x, y, z }, { r, dent, scrape, chip, soot, along: { x: ax, y: ay, z: az } }); };
 export function wearDents(record, damage) { damage.clear?.(); for (const d of record.dents) stamp(damage, d); }
+
+// When does the clip `disarmed` drop the tool of each mount? Seconds from its beginning, Infinity if not within `span`. Asks his acting for one pose after the other and watches where every tool
+// is as seen from its parent and the four joints it is nearest to: it has moved for all of them only when the tool itself goes. Afterwards he stands idle. `long` = how many seconds the act lasts.
+export function fallTimes(rig, acting, mounts, long, { span = 1.6, state = {} } = {}) {
+  const J = rig.joints, tools = mounts.map((m) => [m.tool ?? m.node].flat().filter((n) => J[n])), under = (o, j) => { for (; o; o = o.parent) if (o === j) return true; return false; };
+  const others = Object.keys(J).filter((n) => !tools.flat().some((t) => under(J[n], J[t]))), at = (n) => { const e = J[n].matrixWorld.elements; return [e[12], e[13], e[14], hypot(e[0], e[1], e[2])]; }, far = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const seenBy = (n, p) => { const e = J[n].matrixWorld.elements, s = e[0] ** 2 + e[1] ** 2 + e[2] ** 2 || 1; return [0, 4, 8].map((k) => ((p[0] - e[12]) * e[k] + (p[1] - e[13]) * e[k + 1] + (p[2] - e[14]) * e[k + 2]) / s); }; // in units of that joint
+  const act = (s) => { acting.pose({ time: s, phase: 'act', p: s / long, move: 0, flash: 0, mode: '', extra: { from: 0.6, act: 'disarmed' }, ...state }); rig.root.updateMatrixWorld(true); }; act(0);
+  const seen = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const watch = tools.map((l) => l.map((t) => { const p = at(t); return { t, size: p[3], near: others.map((n) => ({ n, d: J[t].parent === J[n] ? 0 : far(p, at(n)) })).sort((a, b) => a.d - b.d).slice(0, 5).map(({ n }) => ({ n, was: seenBy(n, p) })), calm: 0, off: Infinity }; }));
+  for (let s = 0; s <= min(span, long); s += 1 / 30) { act(s); for (const w of watch.flat()) { if (w.off < Infinity) continue; const p = at(w.t), moved = min(...w.near.map(({ n, was }) => far(seenBy(n, p), was))); if (moved < 0.12) w.calm = s; if (moved > 0.6 || p[3] < w.size * 0.1 || !seen(J[w.t])) w.off = max(0, w.calm - 1 / 30); } }
+  acting.pose({ time: long, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', extra: {}, ...state }); rig.root.updateMatrixWorld(true); return watch.map((l) => min(Infinity, ...l.map((w) => w.off)));
+}
 
 // "Know When to Stop": one incident per bully at most, for ever, whatever became of him. Hand in every record when it changes, or all of them at the end.
 export function makeTally(saved) {
