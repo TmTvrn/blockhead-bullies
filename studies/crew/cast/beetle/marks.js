@@ -4,7 +4,7 @@ const KEPT = new Set(['neck', 'bulkhead', 'deck', 'hub', 'fan mount', 'fan ring'
 // How bare each edge is worn, by where it is on the part (in its joint's own space): over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 // The horns scrape the floor with their upper halves, the arch takes every charge, roof, tail and knot take the landings on his back.
 const RUB = {
-  horn: (x, y) => (y > 2.5 ? 1.12 : 0.94), 'front arch': 1.04, yoke: 1.04, 'wing case': (x, y, z) => (y > 0 || z < -3.4 ? 1.06 : 0.88), wall: 0.94, hood: 0.92, head: 0.88, belly: 0.8, 'face plate': 0.88,
+  horn: (x, y) => (y > 2.5 ? 1.12 : 0.94), 'front arch': 1.04, yoke: 1.04, 'wing case': (x, y, z) => (y > 0 || z < -3.4 ? 1.06 : 0.88), wall: (x, y, z) => (z > 3.2 ? 0.86 : 0.94), hood: 0.92, head: 0.88, belly: 0.8, 'face plate': 0.88,
   'tail block': 1.02, chassis: 0.9, hip: 0.84, topknot: 1.04, 'door arm': 0.86, boot: (x, y, z) => (z > 0.6 ? 1.0 : 0.84), thigh: 0.82, shin: 0.84,
 };
 export function rub(parts) {

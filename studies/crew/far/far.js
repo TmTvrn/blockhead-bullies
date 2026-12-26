@@ -1,10 +1,10 @@
-// A finished bully for far away: about 3,500 triangles, one draw for all of him and one for his face, 1,500 triangles in the shadow. He moves with the
+// A finished bully for far away: 3,000 to 4,900 triangles, one draw for all of him and one for his face, about 1,300 triangles in the shadow. He moves with the
 // near one because he hangs on the near one's own meshes: whatever pose(), tick(), weld.js or burst.js do with those, the far one does too.
 //   const f = far(me)      once, after makeModel, dress (or rough) and makeActing        f.set(true)   far        f.set(false)   near again
 //   f.at(d)                each picture instead of set(): d = metres to the camera. Far beyond 23, near again under 21 (options `dist` 22, `slack` 2)
 //     options: { body: 3400, most: 4300, wild: 7000, shadow: 1300 } triangles. Up to `most` where 3,400 would move something by more than .04 units, up to `wild` where even
 //     those would move it by more than .08; { small: .2, thin: .07 } parts under this size (units) are left out; { live: 260 } triangles of each soft mesh
-//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: 10 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
+//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: about 5 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
 //   f.on    f.mesh    f.stats { triangles, shadow, draws, ms, left out }    f.dispose()
 // How: the painted meshes and his own hard ones are put into one list, screws and seams go, the rest is simplified (simplify.js), each corner keeps the color of its
 // paint and reads its corner shadow from the baked sheet. A bone per near mesh. The near ones stay where they are, only in no layer, so that nobody draws them.
@@ -29,7 +29,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   root.traverse((o) => { if (!o.isMesh || painted.has(o)) return; if (o.isSkinnedMesh) { if (o.name === 'welded') welded.push(o); return; } if (o.name.startsWith('face') && o.material.transparent && count(o.geometry) === 2) faces.add(o); if (!faces.has(o) && o.geometry.attributes.position) own.push(o); });
 
   // ---- who goes into the one mesh, and who stays soft
-  const bones = [], soft = [], one = new T.Matrix4(), box = new T.Box3(), v = new T.Vector3();
+  const bones = [], soft = [], box = new T.Box3(), v = new T.Vector3();
   const flat = (o) => { box.setFromBufferAttribute(o.geometry.attributes.position); return !(hypot(...box.getSize(v)) > 1e-3); }; // no shape yet
   const hard = (o) => { const m = o.material; return !Array.isArray(m) && !m.isShaderMaterial && !m.transparent && !(m.transmission > 0) && m.blending === T.NormalBlending && !m.map && plain(m) && !o.power && !o.isPoints && !o.instanceColor && !Object.hasOwn(o, 'onBeforeRender') && whole(o.geometry) && !o.geometry.attributes.position.isInterleavedBufferAttribute && Object.keys(o.geometry.morphAttributes).length === 0 && o.geometry.attributes.position.usage !== T.DynamicDrawUsage; };
   const whole = (g) => g.drawRange.start === 0 && g.drawRange.count >= count(g) * 3; // nothing of it is held back
@@ -82,14 +82,14 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   // ---- corners for the picture. Each takes normal, paint and corner shadow of that old corner in the same place which looks the way the new face does
   const nextOf = new Int32Array(nv).fill(-1), firstOf = new Int32Array(w.n).fill(-1); for (let i = nv - 1; i >= 0; i--) { nextOf[i] = firstOf[w.of[i]]; firstOf[w.of[i]] = i; }
   // How open a place is gets read a little inside of the biggest old face at the corner, not on its very edge: towards the two mates.
-  const wide = new Float32Array(nv), most_ = new Float32Array(nv), face = new Int32Array(nv).fill(-1), taken = new Uint8Array(w.n); for (const l of [near.tri, dark.tri, ...links.map((l) => l.tri)]) for (const i of l) taken[i] = 1;
+  const wide = new Float32Array(nv), widest = new Float32Array(nv), face = new Int32Array(nv).fill(-1), taken = new Uint8Array(w.n); for (const l of [near.tri, dark.tri, ...links.map((l) => l.tri)]) for (const i of l) taken[i] = 1;
   for (let i = 0; i < ni; i += 3) {
     if (!taken[J[i]] && !taken[J[i + 1]] && !taken[J[i + 2]]) continue; const A = I[i] * 3, B = I[i + 1] * 3, C = I[i + 2] * 3, ux = P[B] - P[A], uy = P[B + 1] - P[A + 1], uz = P[B + 2] - P[A + 2], vx = P[C] - P[A], vy = P[C + 1] - P[A + 1], vz = P[C + 2] - P[A + 2], e = uy * vz - uz * vy, h = uz * vx - ux * vz, j = ux * vy - uy * vx, area = sqrt(e * e + h * h + j * j) + 1e-9;
-    for (let a = 0; a < 3; a++) { const o = I[i + a]; wide[o] += area; if (area > most_[o]) { most_[o] = area; face[o] = i; } }
+    for (let a = 0; a < 3; a++) { const o = I[i + a]; wide[o] += area; if (area > widest[o]) { widest[o] = area; face[o] = i; } }
   }
-  const old = [], mates = [], bone_ = [], bent = [], index = [], given = new Map();
+  const old = [], mates = [], limbs = [], bent = [], index = [], given = new Map();
   function corner(i, bone, turn) { // i: the old corner; turn: it cannot give the normal
-    const o = given.get(i * 1024 + bone); if (o !== undefined && !turn) return o; const id = old.push(i) - 1, f = face[i]; bone_.push(bone); bent.push(turn);
+    const o = given.get(i * 1024 + bone); if (o !== undefined && !turn) return o; const id = old.push(i) - 1, f = face[i]; limbs.push(bone); bent.push(turn);
     for (let a = 0; a < 3; a++) if (f < 0 ? a < 2 : I[f + a] !== i) mates.push(f < 0 ? i : I[f + a]); while (mates.length < old.length * 2) mates.push(i); if (!turn) given.set(i * 1024 + bone, id); return id;
   }
   const pick = [0, 0, 0], fit = [0, 0, 0]; function faces3(tri, own, dim) { // own: the bone, or -1 = the one of the mesh it came from
@@ -104,7 +104,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   // The shadow has its own, still shorter list over the same corners. Things that cast none are not in it.
   faces3(dark.tri, -1, true); for (const l of links) for (const b of src[l.q].bones) faces3(l.tri, b, true);
 
-  return { old, mates, bone: bone_, bent, index, lit, out, error: near.error };
+  return { old, mates, bone: limbs, bent, index, lit, out, error: near.error };
   }
 
   // ---- the geometry: which old corners it takes is all that has to be known

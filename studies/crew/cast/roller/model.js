@@ -19,7 +19,7 @@ export const S = [1.93, 2.5, 0.45], HUB = [0, DRUM.r, 2.5], ARM = hypot(HUB[1] -
 export const LEVER = 0.62, LEAN = 1.92, PEG = [1.93, 3.55, -2.05], ROD = 1.55; // the crank on the shoulder, its angle to the arm, tail end of the steam cylinder
 export const CAP = [0, 3.75, -0.1], CAPR = 1.76, SHUT = 1.43; // hinge of the cap, inner radius, how far it folds down
 export const STUD = { a: 1.7, r: 1.9 }; // steel stud on each end of the cap, angle and radius about its hinge: the fork eye fits over it (Surrender)
-export const STACK = [0.62, 3.55, -2.08], TRAY = [0, 0.5, 0.61], FACE = [0, 3.7, 1.0];
+export const STACK = [0.62, 3.55, -2.08], TRAY = [0, 0.5, 0.61], FACE = [0, 3.66, 1.0];
 const flat = at(0, 0, 0, -PI / 2, 0, 0), side = at(0, 0, 0, 0, -PI / 2, 0); // plates in [x, -z]; plates in [z, y] with x = -depth
 const lift = (l, a, c) => l.flatMap(([x, z]) => [[x, a, z], [x, c, z]]);
 
@@ -55,12 +55,12 @@ export function makeModel() {
     for (const [y, z] of [[2.16, -0.85], [2.16, 0.78]]) fix(rivet, 'body', [1.42 * s, y, z], { out: [s, 0, 0], r: 0.085, gap: false, n: 8 });
   }
   // ---- the face, upright on the front of the cab
-  const F = at(...FACE), H = 1.06, c = 0.24, plate = (k) => [[-k + c, -k], [k - c, -k], [k, -k + c], [k, k - c], [k - c, k], [-k + c, k], [-k, k - c], [-k, -k + c]], on = (x, y, z) => [x, y + FACE[1], z + FACE[2]];
+  const F = at(...FACE), H = 1.22, c = 0.27, plate = (k) => [[-k + c, -k], [k - c, -k], [k, -k + c], [k, k - c], [k - c, k], [-k + c, k], [-k, k - c], [-k, -k + c]], on = (x, y, z) => [x, y + FACE[1], z + FACE[2]];
   b.plate(plate(H * 1.06), -0.04, 0.07, { at: F, bevel: 0.03 }); add('body', 'black', 'mount');
   b.plate(plate(H), 0.04, 0.22, { at: F, bevel: 0.06, band: 0.09 }); add('body', 'yellow', 'face plate');
-  [[-0.83, 0.83], [0.83, 0.83], [-0.83, -0.81], [0.83, -0.81]].forEach(([x, y], i) => fix(screw, 'body', on(x, y, 0.22), { out: [0, 0, 1], r: 0.088, spin: 0.4 + i * 1.3, n: 14 }));
+  [[-0.96, 0.96], [0.96, 0.96], [-0.96, -0.94], [0.96, -0.94]].forEach(([x, y], i) => fix(screw, 'body', on(x, y, 0.22), { out: [0, 0, 1], r: 0.1, spin: 0.4 + i * 1.3, n: 14 }));
   W.face = FACE; nodes.push({ name: 'face', parent: 'body', at: local('body', FACE), shade: 'body' });
-  const face = makeFace('saw', { node: 'face', size: 2.02, z: 0.22 }); parts.push(...face.parts);
+  const face = makeFace('saw', { node: 'face', size: 2.32, z: 0.22 }); parts.push(...face.parts);
 
   // ---- the cap: two thick plates bent over the hinge line, cheeks down to the hinge, a brass boss each side
   { const e = 0.44 * PI / 1.8, o = 0.2, dir = (a, r) => [CAP[2] + cos(a) * r, CAP[1] + sin(a) * r], a0 = 0.77, a1 = 1.535, a2 = 2.3, k = 1 / cos((a1 - a0) / 2); void e; void o;
@@ -129,7 +129,7 @@ export function makeModel() {
   rub(parts);
   for (const p of parts) if (['paint', 'road', 'path', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, W, drum, way, lane, wet, slop: W.slop, cracks, marks: worn,
-    mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.05 },
+    mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.2 },
     sockets: [
       { fx: 'steam', node: 'stack', live: 'smoke', o: { at: [0, 3.0, 0], dir: [0, 1, -0.3], r: 0.3 } },
       ...[1, -1].map((s) => ({ fx: 'steam', node: 'body', live: 'side', o: { at: local('body', [s * 1.5, 2.2, -2.4]), dir: [s, 0.1, -0.5], r: 0.24 } })),
@@ -141,6 +141,6 @@ export function makeModel() {
 function crackLight(local) {
   const L = [], run = (l, place, first, w = 0.075) => { for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], dx = b[0] - a[0], dy = b[1] - a[1], len = hypot(dx, dy), wa = i ? w : 0.006, wb = i < l.length - 2 ? w : 0.006, n = [-dy / len, dx / len], c = [[a[0] + n[0] * wa, a[1] + n[1] * wa], [a[0] - n[0] * wa, a[1] - n[1] * wa], [b[0] - n[0] * wb, b[1] - n[1] * wb], [b[0] + n[0] * wb, b[1] + n[1] * wb]].map(place); L.push({ at: first + i, p: [0, 1, 2, 0, 2, 3].flatMap((k) => local('body', c[k])) }); } };
   for (const s of [-1, 1]) { const cheek = ([z, y]) => [s * 1.432, y, z], tail = ([z, y]) => [s * 1.262, y, z]; run([[0.95, 3.4], [0.6, 3.2], [0.5, 3.5], [0.1, 3.35], [-0.2, 3.1]], cheek, 0); run([[0.6, 3.2], [0.7, 2.9], [0.98, 2.75]], cheek, 2); run([[-0.4, 4.3], [-0.6, 3.9], [-0.45, 3.5], [-0.9, 3.0], [-0.8, 2.4]], cheek, 3); run([[-1.3, 3.0], [-1.6, 2.8], [-1.75, 3.1], [-2.2, 2.9]], tail, 6); }
-  run([[1.02, 4.05], [0.8, 3.95], [0.72, 3.7]], ([x, y]) => [x, y, 1.226], 2); run([[-1.03, 3.1], [-0.8, 3.05], [-0.7, 2.75]], ([x, y]) => [x, y, 1.226], 5); run([[0.3, 2.68], [0.42, 2.95], [0.2, 3.1]], ([x, y]) => [x, y, 1.226], 6);
+  run([[1.17, 4.06], [0.93, 3.95], [0.84, 3.66]], ([x, y]) => [x, y, 1.226], 2); run([[-1.18, 2.97], [-0.92, 2.91], [-0.8, 2.57]], ([x, y]) => [x, y, 1.226], 5); run([[0.34, 2.49], [0.48, 2.8], [0.23, 2.97]], ([x, y]) => [x, y, 1.226], 6);
   L.sort((a, b) => a.at - b.at); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(L.flatMap((l) => l.p), 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })); m.castShadow = false; m.visible = false; m.set = (k) => g.setDrawRange(0, 6 * Math.round(L.length * Math.min(1, k))); return m;
 }

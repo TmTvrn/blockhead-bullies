@@ -1,4 +1,4 @@
-// node studies/crew/far/lists.mjs punchy cobra ...  (or: all)      -> far/lists/<name>.js, 80 to 95 KB each
+// node studies/crew/far/lists.mjs punchy cobra ...  (or: all)      -> far/lists/<name>.js, 80 to 100 KB each, 35 zipped
 // Works out the far version of a bully here instead of while the level loads. Then:  import lists from '../far/lists/punchy.js'; far(me, { lists })
 // Run it again after his model.js has changed. An old list does no harm: far() sees that it is not from this model and works it out itself, only slower.
 //   --check   writes nothing, says which lists are out of date (exit 1)
