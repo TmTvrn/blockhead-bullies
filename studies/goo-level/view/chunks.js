@@ -2,7 +2,7 @@
 // It finds what hangs together (a screw, a rail, a deck), sorts it by size into tiers and by place into cells. Small things are only drawn when near.
 import { BufferAttribute, BufferGeometry } from 'three';
 // up to this radius (m), size of a cell (m), throws a shadow
-export const TIERS = [[0.07, 14, false], [0.16, 16, true], [0.35, 24, true], [0.9, 32, true], [Infinity, 34, true]];
+export const TIERS = [[0.07, 14, false], [0.16, 16, false], [0.35, 24, true], [0.9, 32, true], [Infinity, 34, true]];
 // How far something of this radius is drawn: always about the same size on the screen when it goes. From 1.3 m on: always.
 export const reachOf = (r) => (r > 1.3 ? Infinity : 7 + r * 85);
 const { floor, hypot, imul, max, min, round } = Math;
@@ -14,9 +14,10 @@ export function chunks(g) {
   const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, join = (a, b) => { a = root(a); b = root(b); if (a !== b) up[max(a, b)] = min(a, b); };
   for (let t = 0; t < I.length; t += 3) { join(I[t], I[t + 1]); join(I[t], I[t + 2]); }
   const box = new Map(); for (let i = 0; i < n; i++) { const r = root(i); let b = box.get(r); if (!b) box.set(r, (b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity, null])); for (let k = 0; k < 3; k++) { const v = P[i * 3 + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } }
-  // Where little stands, the cells are wider: a draw costs about as much as a thousand triangles.
-  const load = TIERS.map(() => 0); for (let t = 0; t < I.length; t += 3) { const b = box.get(root(I[t])), r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; load[TIERS.findIndex((q) => r <= q[0])]++; }
-  const size = TIERS.map((t, i) => t[1] * (load[i] < 2500 ? 5 : load[i] < 9000 ? 2.5 : load[i] < 30000 ? 1.5 : 1));
+  // Where little stands, the cells are wider: a draw costs about as much as some thousand triangles.
+  const load = TIERS.map(() => 0), places = TIERS.map(() => new Set()), sort = (b) => { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; return TIERS.findIndex((q) => r <= q[0]); };
+  for (const b of box.values()) { const i = sort(b), c = TIERS[i][1]; places[i].add([0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join()); } for (let t = 0; t < I.length; t += 3) load[sort(box.get(root(I[t])))]++;
+  const size = TIERS.map((t, i) => t[1] * max(1, min(i > 3 ? 2.2 : 5, Math.sqrt((3000 * places[i].size) / max(1, load[i])))));
   const cells = new Map(); for (const b of box.values()) { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, tier = TIERS.findIndex((t) => r <= t[0]), c = size[tier], long = r > c, at = long ? 'long' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(), key = tier + '|' + at; if (long) { b[6] = null; continue; } b[6] = cells.get(key); if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] })); }
   for (let t = 0; t < I.length; t += 3) {
     let to = box.get(root(I[t]))[6]; // what is longer than a cell is cut where the cells end
