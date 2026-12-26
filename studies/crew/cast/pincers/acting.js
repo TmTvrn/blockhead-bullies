@@ -171,7 +171,7 @@ export function makeActing(me) {
   const v = V(), hipAt = V(), ankle = V(), pole = V(), wrist = V(), sh = V(), UPV = V(0, 1, 0), RIGHT = V(1, 0, 0), e = new T.Euler(), q = new T.Quaternion(), turned = new T.Quaternion(), hand = new T.Quaternion(), wristAt = { L: V(), R: V() }, handAt = { L: new T.Quaternion(), R: new T.Quaternion() };
   function apply() {
     const c = (P.calm ?? 1) * P.loose, b = J.body; rehang(J, me.nodes); slack = 0;
-    b.position.set(P.x, MID + P.y + G.y.x * c, P.z); b.quaternion.setFromEuler(e.set(P.rx + G.rx.x * c, P.ry, P.rz + G.rz.x * c, 'YXZ')); if (P.roll) b.quaternion.setFromAxisAngle(RIGHT, P.roll);
+    b.position.set(P.x, MID + P.y + G.y.x * c, P.z); b.quaternion.setFromEuler(e.set(P.rx + G.rx.x * c, P.ry, P.rz + G.rz.x * c, 'YXZ')); if (P.roll) { b.quaternion.setFromAxisAngle(RIGHT, P.roll); let low = 0; for (const [y, z] of ROUND) low = min(low, v.set(0, y, z).applyQuaternion(b.quaternion).y); b.position.y = max(b.position.y, mix(b.position.y, 0.03 - low, P.tuck)); }
     const feet = {}; both((n, s) => { const f = P['fp' + n], back = f >= 0 ? 0.98 : -0.8; q.setFromEuler(e.set(f, s * 0.16 + P['fr' + n], 0, 'YXZ')); feet[n] = { a: V(0, ANKLE, -back).applyQuaternion(q), r: q.clone() }; v.set(0, 0, back).applyQuaternion(q.setFromAxisAngle(UPV, s * 0.16 + P['fr' + n])); feet[n].a.add(v).add(v.set(s * FEET[0] + P['fx' + n], P['fy' + n], FEET[1] + P['fz' + n])); });
     if (P.tuck < 0.5) for (let i = 0; i < 6; i++) { let over = 0; both((n, s) => { hipAt.set(s * HIPS[0], HIPS[1], HIPS[2]).applyQuaternion(b.quaternion).add(b.position); over = max(over, hipAt.distanceTo(feet[n].a) - (THIGH + SHIN - 0.015)); }); if (over <= 0) break; b.position.y -= over * 1.1; }
     both((n, s) => {
@@ -180,24 +180,24 @@ export function makeActing(me) {
       hipAt.set(s * HIPS[0], HIPS[1], HIPS[2]).applyQuaternion(b.quaternion).add(b.position); pole.set(s * (0.45 + P['kn' + n]), 0, 1); if (P.tuck) pole.set(s * 0.5, 1, 0.4).applyQuaternion(b.quaternion); slack = max(slack, leg(J['thigh' + n], J['shin' + n], J['foot' + n], b, hipAt, F0.a, pole, F0.r, THIGH, SHIN));
       // The arm: wrists never farther than it is long.
       wrist.set(s * (P['hx' + n] + (G.sx.x * s) * c) + P.x * 0.6, P['hy' + n] + P.y * 0.5 + (G.sy.x + 0) * c, P['hz' + n] + P.z + G.sz.x * c + (P.mesh ? s * 0.135 * P.mesh : 0)); wrist.sub(b.position).applyAxisAngle(UPV, P.ry).add(b.position);
-      if (P.roll) { v.set(s * 2.75, -0.75 - 0.3 * P.droop, 0.85).applyQuaternion(b.quaternion).add(b.position); v.y = max(0.5, v.y); wrist.lerp(v, P.tuck); }
+      if (P.roll) { v.set(s * 2.75, -0.75 - 0.3 * P.droop, 0.85).applyQuaternion(b.quaternion).add(b.position); v.y = max(0.95, v.y); wrist.lerp(v, P.tuck); }
       sh.set(s * SHOULDER[0], SHOULDER[1], SHOULDER[2]).applyQuaternion(b.quaternion).add(b.position); v.subVectors(wrist, sh); if (v.length() > REACH) wrist.copy(sh).addScaledVector(v, REACH / v.length());
       hand.setFromEuler(e.set(0, P.ry - s * P['hb' + n], 0)).multiply(q.setFromAxisAngle(RIGHT, P['ha' + n])).multiply(q.setFromAxisAngle(ZED, s * P['hc' + n])); if (P.roll) hand.slerp(q.copy(b.quaternion).multiply(turned.setFromAxisAngle(RIGHT, 1.9)), P.tuck);
       pole.set(s * 0.75, -1, -0.55); if (P['pole' + n]) pole.lerp(v.set(s * 1.2, 0.5, -0.2), P['pole' + n]); if (P.roll) pole.applyQuaternion(b.quaternion); leg(J['arm' + n], J['fore' + n], J['mitt' + n], b, sh, wrist, pole, hand, UPPER, FORE);
       wristAt[n].copy(wrist); handAt[n].copy(hand); const g = J['glove' + n], gone = K[n]; g.visible = true; J['mitt' + n].visible = !!gone; if (!gone) { g.position.copy(wrist); g.quaternion.copy(hand); } else drop(n, s, gone);
-      J['fingers' + n].rotation.z = s * (gone ? (S.phase === 'die' ? 0.2 : n === 'R' ? 1.5 : 0.5) : P['hg' + n] + G.buzz.x); J['thumb' + n].rotation.z = s * (gone ? 0.1 : 0.35 * P['hg' + n]);
+      J['fingers' + n].rotation.z = s * (gone ? (S.phase === 'die' ? 0.2 : n === 'R' ? mix(1.5, 0.45, ease(gone / 0.5)) : 0.4) : P['hg' + n] + G.buzz.x); J['thumb' + n].rotation.z = s * (gone ? 0.1 : 0.35 * P['hg' + n]);
     });
     J.key.rotation.z = -0.7 * floor((P.t ?? 0) / 0.8) + G.key.x * c; wall();
     const f = me.face; f.express(F.mood); f.look(max(-1, min(1, F.look)), max(-1, min(1, F.up))); f.brow = F.brow; f.glow = max(F.glow, S.enraged ? 0.35 : 0); f.flash = clamp01(S.flash ?? 0) * 0.6; f.reduce = !!S.reduce; if (me.paint) me.paint.shared.uFlash.value = clamp01(S.flash ?? 0) * 0.12;
   }
   // A gauntlet that came off: from where it was to the floor, on its back; the one he swung goes farther.
-  const flat = { L: new T.Quaternion().setFromEuler(new T.Euler(1.45, 0.5, 0)).multiply(new T.Quaternion().setFromAxisAngle(UPV2, PI / 2)), R: new T.Quaternion().setFromEuler(new T.Euler(1.45, -0.7, 0)).multiply(new T.Quaternion().setFromAxisAngle(UPV2, -PI / 2)) };
+  const flat = { L: new T.Quaternion().setFromEuler(new T.Euler(1.45, 0.5, 0)).multiply(new T.Quaternion().setFromAxisAngle(UPV2, -PI / 2)), R: new T.Quaternion().setFromEuler(new T.Euler(1.45, -0.7, 0)).multiply(new T.Quaternion().setFromAxisAngle(UPV2, PI / 2)) };
   function drop(n, s, t) {
     const g = J['glove' + n]; if (S.phase === 'die') { // Straight up, and down again: one beside him, one on his head.
       const i = s > 0 ? 0 : 1, T0 = LAND[i] - 0.27, u = clamp01(t / T0), a = [s * 0.67, 2.0, 2.0], b0 = i ? [-0.15, 3.86, -2.75] : [3.6, 0.70, -0.6], over = max(0, t - T0), y = mix(a[1], b0[1], u) + 4 * u * (1 - u) * (i ? 5.2 : 4.5) + 0.35 * abs(sin(over * 10)) * max(0, 1 - over * 3.2) * (i ? 0.6 : 1);
       g.position.set(mix(a[0], b0[0], u), y, mix(a[2], b0[2], u)); if (i) q.setFromEuler(e.set(1.42, 0, 0)).premultiply(turned.setFromAxisAngle(UPV, 0.25)).multiply(turned.setFromAxisAngle(UPV2, PI / 2)); else q.copy(flat.L); g.quaternion.setFromEuler(e.set(1.45 - 6.28 * (1 - u), 0.6 * u, 3 * (1 - u))).slerp(q, ease(u)); return; }
     if (S.phase !== 'act' || S.extra?.act !== 'disarmed') { g.visible = false; return; }
-    const T0 = n === 'L' ? 0.42 : 0.5, u = clamp01(t / T0), a = n === 'L' ? [3.5, 2.5, 0.9] : [-1.4, 2.5, 2.3], b0 = LIE[n], end = n === 'L' ? b0 : [-1.2, 0.70, 5.0], over = max(0, t - T0), hopY = 0.5 * abs(sin(over * 9)) * max(0, 1 - over * 2.9); g.position.set(mix(a[0], end[0], u), mix(a[1], end[1], u * u) + hopY + (n === 'R' ? 0.7 * sin(PI * u) : 0), mix(a[2], end[2], u)); g.quaternion.setFromEuler(e.set(mix(0.4, 1.45 + (n === 'R' ? TAU : 0), u), 0, 0)).slerp(flat[n], ease(u));
+    const T0 = n === 'L' ? 0.42 : 0.5, u = clamp01(t / T0), a = wristAt[n].toArray(), b0 = LIE[n], end = n === 'L' ? b0 : [-1.2, 0.70, 5.0], over = max(0, t - T0), hopY = 0.5 * abs(sin(over * 9)) * max(0, 1 - over * 2.9); g.position.set(mix(a[0], end[0], u), mix(a[1], end[1], u * u) + hopY + (n === 'R' ? 0.7 * sin(PI * u) : 0), mix(a[2], end[2], u)); g.quaternion.copy(handAt[n]).slerp(flat[n], ease(u)); if (n === 'R' && u < 1) g.quaternion.premultiply(q.setFromAxisAngle(RIGHT, TAU * u));
   }
   // The wall between his palms.
   function wall() {
@@ -244,4 +244,6 @@ export function makeActing(me) {
   const mouth = (me.mouth = (target = new T.Vector3()) => { J.gloveL.updateWorldMatrix(true, false); J.gloveR.updateWorldMatrix(true, false); return target.set(-0.5, 0.9, 0).applyMatrix4(J.gloveL.matrixWorld).add(v.set(0.5, 0.9, 0).applyMatrix4(J.gloveR.matrixWorld)).multiplyScalar(0.5); });
   return { pose, tick, mouth, springs: G, reel: REEL, get slack() { return slack; } };
 }
+// What he rolls over: barrel, key, boots.
+const ROUND = [[-0.98, 1.5], [-1.5, 0.98], [-1.5, -0.98], [-0.98, -1.5], [0.98, -1.5], [1.5, -0.98], [1.5, 0.98], [0.98, 1.5], [0.7, -2.2], [-0.5, -2.2], [-2.05, 2.05], [0.05, 2.25]];
 const ZED = new T.Vector3(0, 0, 1), UPV2 = new T.Vector3(0, 1, 0);

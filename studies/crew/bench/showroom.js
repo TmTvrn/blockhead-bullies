@@ -35,7 +35,7 @@ async function start() {
     try { const b = c.load ? { ...(await c.load()), id: c.id } : c; if (!b.CARD?.name || !b.REEL || !Object.keys(b.REEL).length) throw new Error('empty CARD or REEL'); if (!crew.has(b.id)) { REELS[b.id] = b.REEL; crew.set(b.id, b); } } catch (e) { broken.set(c.id, e.message); console.info(`${c.id} stays away: ${e.message}`); }
   }
   const ids = [...crew.keys()], view = { yaw: 0.5, pitch: 0.12, zoom: 1, lift: 0, turn: 0, far: 8, y: 1 }, aim = { zoom: 1, lift: 0 };
-  let stage = [], want = '', have = '', busy = false, inRow = false, level = asked ?? (weak ? 1 : 3), pixel = 1, frees = [], rest = 0, frames = 0, home = '', roam = 0, W = 1, H = 1, frame = { top: 0, low: 0 }, blasts = 0, attack = 0;
+  let stage = [], want = '', have = '', busy = false, inRow = false, level = asked ?? (weak ? 1 : 3), pixel = 1, frees = [], rest = 0, frames = 0, home = '', spot = 0, roam = 0, W = 1, H = 1, frame = { top: 0, low: 0 }, blasts = 0, attack = 0;
   const emit = fx.emit; fx.emit = (n, o) => { if (n === 'blast') blasts++; emit(n, o); };
 
   // ---- bodies
@@ -71,9 +71,9 @@ async function start() {
 
   // ---- who is on stage. `want` is a name, or 'row:n' for page n of the line-up; only the newest wish is worked on.
   const per = () => clamp(floor(W / 118), 3, 8), pages = () => Math.ceil(ids.length / per()), isRow = (x) => x.startsWith('row:'), group = (x) => { const n = +x.slice(4) * per(); return ids.slice(n, n + per()); };
-  // A page of the line-up depends on the width too: `key` tells one from the other. `home` is who comes back after the line-up.
+  // A page of the line-up depends on the width too: `key` tells one from the other. `home` is who comes back after the line-up, `spot` who the page was opened for: turning the phone there and back ends on the same page.
   const key = () => (isRow(want) ? `${want}/${per()}` : want);
-  function show(id) { if (isRow(id)) want = `row:${clamp(+id.slice(4) || 0, 0, pages() - 1)}`; else want = home = id; label(); return work(); }
+  function show(id, turned) { if (isRow(id)) { want = `row:${clamp(+id.slice(4) || 0, 0, pages() - 1)}`; if (!turned) spot = +want.slice(4) * per(); } else want = home = id; label(); return work(); }
   let job = null; const work = () => (job ??= (async () => { while (key() !== have) { const id = want, k = key(); try { await (isRow(id) ? line(id) : solo(id)); } catch (e) { lose(id, e); say(`${crew.get(id)?.CARD.name ?? 'He'} could not be built.`, true); } have = k; } })().finally(() => (job = null)));
   async function solo(id) {
     clear(); inRow = false; mode(); say('Painting him…'); const r = body(id, false); stage = [r]; scene.add(r.me.root); fit(); aim.zoom = 1; aim.lift = 0; view.yaw = 0.5; view.pitch = 0.12; view.turn = 0; if (calm || still) settle();
@@ -204,7 +204,7 @@ async function start() {
     if (k === 'ArrowRight' || k === 'ArrowLeft') { const d = k === 'ArrowRight' ? 1 : -1; if (e.shiftKey) view.yaw += d * 0.25; else move(d); } else if (k === 'ArrowUp' || k === '+' || k === '=') zoom(0.85, H / 2 - (frame.low - frame.top) / 2); else if (k === 'ArrowDown' || k === '-') zoom(1.18, H / 2); else if (k === 'Home' || k === 'End') { if (!inRow) show(ids.at(k === 'Home' ? 0 : -1)); }
     else if (k === ' ' && !on) $('clips').firstChild.click(); else if (n >= 0 && $('clips').children[n]) $('clips').children[n].click(); else if (k === 'l') toggle(); else if (k === 's' && inRow) $('dark').click(); else if (k === 'Escape') { if (inRow) toggle(); else tell(false); } else return; e.preventDefault(); touched();
   });
-  addEventListener('resize', () => { const n = per(); resize(); if (isRow(want) && per() !== n) show(`row:${floor((+want.slice(4) * n) / per())}`); }); addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== want && crew.has(n)) show(n); });
+  addEventListener('resize', () => { const n = per(); resize(); if (isRow(want) && per() !== n) show(`row:${floor(spot / per())}`, true); }); addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== want && crew.has(n)) show(n); });
   el.addEventListener('webglcontextlost', (e) => { e.preventDefault(); say('The graphics card let go. Starting again…'); setTimeout(() => location.reload(), 600); });
 
   const memory = () => { const { geometries, textures } = renderer.info.memory; return { geometries, textures, programs: renderer.info.programs.length, bodies: stage.length }; };
