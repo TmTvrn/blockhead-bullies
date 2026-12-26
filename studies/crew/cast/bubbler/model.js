@@ -11,7 +11,7 @@ import { film, slimeSkin, Skin, Bellows } from './film.js';
 import { marks } from './marks.js';
 const { PI, sin, cos } = Math;
 export const BODY = 2.2, HOOD = 0.66, CROWN = 1.92, NOZZLE = 0.56, MOUTH = 0.84; // heights: body over the floor, each next over the one before
-export const HIP = [0.8, -0.38, 0], ANKLE = 0.6, THIGH = 0.76, SHIN = 0.72, SHOULDER = [1.88, 0.36, 0.22], UPPER = 1.02, FORE = 0.86, ROD = 0.62, PALM = 0.34, CHEEK = [1.77, 1.0, -0.02];
+export const HIP = [0.8, -0.38, 0], ANKLE = 0.6, THIGH = 0.76, SHIN = 0.72, SHOULDER = [1.88, 0.36, 0.22], UPPER = 1.02, FORE = 0.86, ROD = 1.0, PALM = 0.34, CHEEK = [1.77, 1.0, -0.02];
 export const POST = [3.25, 5.0, -0.7]; // the shelf: x, height, z
 const EMPTY = 2;
 export const SOLE = [0.58, -0.62, 0.72, 1.02];
@@ -91,7 +91,7 @@ export function makeModel() {
     hinge('arm', -UPPER, 0.30, 0.10); add('arm' + n, 'black', 'elbow pin');
     // Forearm: knuckle and a wide sleeve. The hand sits on a rod that slides out of it when he reaches far.
     hinge('fore', 0, 0.125, 0.18); slab(-0.78, 0.30, 0.27, -0.10, 0.125, 0.18); add('fore' + n, 'blue', 'forearm'); slab(-0.86, 0.26, 0.23, -0.76, 0.27, 0.24); add('fore' + n, 'black', 'sleeve lip');
-    b.turned([[0, 0.0], [0.15, 0.0], [0.15, ROD - 0.02, 1], [0.12, ROD, 1], [0, ROD]], 12); add('rod' + n, 'chrome', 'rod', { axis: [[0, 0, 0], [0, 1, 0]] });
+    b.turned([[0, 0.0], [0.15, 0.0], [0.15, 0.56, 1], [0.105, 0.60, 1], [0.105, ROD, 1], [0, ROD]], 12); add('rod' + n, 'chrome', 'rod', { axis: [[0, 0, 0], [0, 1, 0]] });
     // Hand: +y to the fingertips, the palm looks to +z, the thumb is on his inner side. Drawn for the left, mirrored for the right.
     b.turned([[0.12, -0.17], [0.25, -0.16, 1], [0.31, -0.08, 1], [0.31, 0.03, 1], [0.26, 0.08]], 12); add('hand' + n, 'black', 'cuff');
     b.block([[0.02, 0.27, 0.19], [0.16, 0.36, 0.23], [0.56, 0.38, 0.22], [0.62, 0.35, 0.18]].flatMap(([y, w, d]) => [-1, 1].flatMap((i) => [-1, 1].map((k) => [i * w, y, k * d]))), { bevel: 0.05, band: 0.07 });

@@ -13,11 +13,11 @@ import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, min, max } = Math, TAU = 2 * PI;
-export const STAND = 1.25, HALF = 1.6, CUT = 0.5, TOP = 3.42, FACE = [0, 2.17, HALF + 0.17]; // the post
+export const STAND = 1.25, HALF = 1.6, CUT = 0.5, TOP = 3.42, FACE = [0, 2.14, HALF + 0.14]; // the post
 export const RING = 1.68, HIGH = 0.5, INNER = 2.2, OUTER = 2.58, ELBOW = 3.15, SHOE = 0.34; // height of the ring's middle at rest, half its height, radii, where the elbow pins stand
 export const REST = 1.0, STUD = 0.8, ROWS = [1.35, 2.2, 3.05], LONG = 3.72; // how far the logs hang back; radius over the studs; where the rows of studs are, from the elbow; tip
 export const HIP = [0.76, 0.2], ANKLE = 0.88, ROD = 1.55, SOLE = [[-0.6, -0.69], [0.6, -0.69], [0.6, 0.83], [-0.6, 0.83], [0.46, 1.08], [-0.46, 1.08]];
-export const NUT = [1.25, 0.22, 5.0], PITCH = (TAU * STUD) / 5, BED = { x: 5.35, half: 3.3, soil: 0.75 };
+export const NUT = [1.25, 0.22, 5.0], BED = { x: 5.35, half: 3.3, soil: 0.75 };
 // How worn each part is: bare edges times this. The face and the big blocks stay calm.
 const WORN = { post: 0.93, lid: 0.94, 'face plate': 0.86, ring: 0.9, bracket: 0.88, arm: 0.86, drum: 0.88, boot: 0.92, hatch: 0.93, pal: 0.3 };
 class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 0.88; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
@@ -48,18 +48,18 @@ export function makeModel() {
   }
 
   // ---- the face
-  node('plate', 'body', FACE); const S = 1.05, c = 0.22;
+  node('plate', 'body', FACE); const S = 1.19, c = 0.24;
 const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S - c, S], [-S + c, S], [-S, S - c], [-S, -S + c]];
-  b.plate(clip(1.11, 0.22), -0.2, -0.11, { at: at(...FACE), bevel: 0.02 }); take('body', 'black', 'gasket');
+  b.plate(clip(1.25, 0.25), -0.17, -0.1, { at: at(...FACE), bevel: 0.02 }); take('body', 'black', 'gasket');
   b.plate(clip(S, c), -0.14, 0, { bevel: 0.05, band: 0.08 }); take('plate', 'yellow', 'face plate');
-  [[-0.83, 0.83], [0.83, 0.83], [-0.83, -0.83], [0.83, -0.83]].forEach(([x, y], i) => parts.push(...screw('plate', { at: [x, y, 0], r: 0.09, spin: 0.4 + i * 1.3, n: 14 })));
-  const face = makeFace('saw', { node: 'plate', size: 2.04, x: 0, y: 0.02, z: 0 }); parts.push(...face.parts);
+  [[-0.95, 0.95], [0.95, 0.95], [-0.95, -0.95], [0.95, -0.95]].forEach(([x, y], i) => parts.push(...screw('plate', { at: [x, y, 0], r: 0.09, spin: 0.4 + i * 1.3, n: 14 })));
+  const face = makeFace('saw', { node: 'plate', size: 2.32, x: 0, y: 0.02, z: 0 }); parts.push(...face.parts);
 
   // ---- lid, with the key of his clockwork in the middle
   const oct = (w, k) => [[-w + k, -w], [w - k, -w], [w, -w + k], [w, w - k], [w - k, w], [-w + k, w], [-w, w - k], [-w, -w + k]];
   node('lid', 'body', [0, TOP, 0]); b.plate(oct(HALF - 0.22, CUT), -0.06, 0.09, { at: flat(), bevel: 0.02 }); take('lid', 'black', 'neck');
   b.block([[HALF - 0.02, 0.08], [HALF, 0.13], [HALF, 0.27], [HALF - 0.22, 0.42]].flatMap(([w, y]) => oct(w, CUT).map(([x, z]) => [x, y, z])), { bevel: 0.05, band: 0.09 }); take('lid', 'red', 'lid');
-  { const k = key('bomb', { parent: 'lid', at: [0, 0.42, 0], out: [0, 1, 0], size: 1.25, n: 18 }); nodes.push(k.node); parts.push(...k.parts); }
+  { const k = key('bomb', { parent: 'lid', at: [0, 0.42, 0], out: [0, 1, 0], size: 1.05, n: 18 }); nodes.push(k.node); parts.push(...k.parts); }
 
   // ---- the ring: a cast channel with two lips, twelve flat sides, a round bore. A forked bracket on each side.
   node('ring', 'all', [0, RING, 0]); const twelve = (r) => circle(r / cos(PI / 12), 12, 0, 0, PI / 12), bore = [circle(INNER, 36)];
@@ -72,7 +72,7 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
     for (const z of [-0.58, 0.58]) parts.push(...bolt('ring', { at: [s * (OUTER + 0.17), 0, z], out: [s, 0, 0], r: 0.11, n: 6 }));
   }
   // ---- what carries it: a steel track on four black shoes that grip the rails
-  node('race', 'all', [0, RING + SHOE, 0]); b.plate(circle(2.16, 32), -0.06, 0.06, { at: flat(), bevel: 0.015 }, [circle(1.98, 32)]); take('race', 'steel', 'race', { axis: [[0, 0, 0], [0, 1, 0]] });
+  node('race', 'all', [0, RING + SHOE, 0]); b.plate(circle(2.17, 32), -0.06, 0.06, { at: flat(), bevel: 0.015 }, [circle(2.06, 32)]); take('race', 'steel', 'race', { axis: [[0, 0, 0], [0, 1, 0]] });
   for (let i = 0; i < 4; i++) b.box(0, 0, 2.04, 0.54, 0.36, 0.24, { at: at(0, 0, 0, 0, PI / 4 + (i * PI) / 2, 0), bevel: 0.045 }); take('race', 'black', 'shoe');
 
 
@@ -111,22 +111,22 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
   const own = (n, mesh, name) => { mesh.visible = false; mesh.frustumCulled = false; parts.push({ node: n, mesh, name }); return mesh; };
   const glow = own('body', new T.Mesh(new T.BoxGeometry(3.08, TOP - 0.1, 0.52), new T.MeshBasicMaterial({ color: '#ffae3a' })), 'hot core'); glow.position.set(0, TOP / 2, 0); glow.castShadow = false;
   node('bed', 'all', [BED.x, 0, 0]);
-  return { nodes, parts, face, glow, bed: bed(own), marks: marks(nodes, parts), mounts: [{ node: 'latchL', at: [0, 0.5, 0], r: 0.5 }, { node: 'latchR', at: [0, 0.5, 0], r: 0.5 }], core: { node: 'plate', at: [0, 0, 0], r: 1.05 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.75, 0], r: 1.5, size: 0.34 } }] };
+  return { nodes, parts, face, glow, bed: bed(own), marks: marks(nodes, parts), mounts: [{ node: 'latchL', at: [0, 0.5, 0], r: 0.5 }, { node: 'latchR', at: [0, 0.5, 0], r: 0.5 }], core: { node: 'plate', at: [0, 0, 0], r: 1.19 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.75, 0], r: 1.5, size: 0.34 } }] };
 }
 
-// A garden bed that passes under his log: soil in tiles as long as the way from stud to stud, holes behind the log, a seed in each, then green. `set(way, z)`: how far he has come, where his log lies.
+// The garden bed stands still. `set(holes, green, fall)`: holes [x, z, how open 0..1], sprouts [x, z, how tall], seeds in the air [x, y, z]; x and z in the room, x from the middle of the bed.
 function bed(own) {
-  const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Z = new T.Vector3(), W = 3.0, N = 7;
+  const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Z = new T.Vector3(), W = 3.0, N = 7, L = (2 * BED.half) / N, HOLES = 8, GREEN = 3;
   const many = (g, color, n, name, o) => { const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color, roughness: 0.95, ...o }), n); m.receiveShadow = true; m.castShadow = false; return own('bed', m, name); };
-  const tile = new T.BoxGeometry(W, BED.soil, PITCH, 8, 1, 4), A = tile.attributes.position; for (let i = 0; i < A.count; i++) if (A.getY(i) > 0) { const x = A.getX(i), z = A.getZ(i), e = Math.abs(x) > W / 2 - 0.01; A.setY(i, BED.soil / 2 - 0.035 + (e ? 0 : 0.035 * sin(x * 9 + 2 * sin((z / PITCH) * TAU)) * cos((z / PITCH) * TAU))); } tile.computeVertexNormals();
-  const soil = many(tile, '#6e4526', N, 'soil'), holes = many(new T.CircleGeometry(0.24, 12).rotateX(-PI / 2), '#170c07', 24, 'holes'), leaf = new T.ConeGeometry(0.2, 0.55, 5).translate(0, 0.27, 0), green = many(leaf, '#58b52c', 24, 'green', { roughness: 0.55 });
+  const tile = new T.BoxGeometry(W, BED.soil, L, 8, 1, 4), A = tile.attributes.position; for (let i = 0; i < A.count; i++) if (A.getY(i) > 0) { const x = A.getX(i), z = A.getZ(i), e = Math.abs(x) > W / 2 - 0.01; A.setY(i, BED.soil / 2 - 0.035 + (e ? 0 : 0.035 * sin(x * 9 + 2 * sin((z / L) * TAU)) * cos((z / L) * TAU))); } tile.computeVertexNormals();
+  const soil = many(tile, '#6e4526', N, 'soil'), holes = many(new T.CircleGeometry(0.3, 12).rotateX(-PI / 2), '#170c07', HOLES, 'holes'), leaf = new T.ConeGeometry(0.2, 0.55, 5).translate(0, 0.27, 0), green = many(leaf, '#58b52c', GREEN, 'green', { roughness: 0.55 });
   const board = many(new T.BoxGeometry(1, 1, 1), '#a87440', 4, 'boards', { roughness: 0.6 }), seeds = many(new T.IcosahedronGeometry(0.1, 0), '#f6dca0', 3, 'seeds', { roughness: 0.5 }); board.castShadow = true;
   [[-W / 2 - 0.06, 0, 0.14, 2 * BED.half + 0.2], [W / 2 + 0.06, 0, 0.14, 2 * BED.half + 0.2], [0, -BED.half - 0.03, W, 0.14], [0, BED.half + 0.03, W, 0.14]].forEach(([x, z, w, d], i) => board.setMatrixAt(i, M.compose(P.set(x, BED.soil / 2 - 0.05, z), Q.identity(), Z.set(w, BED.soil - 0.1, d))));
-  // crook: [which hole of the middle row, how far beside its place]; fall: a list of [x, y, z] of seeds in the air
-  return { meshes: [soil, holes, green, board, seeds], set(way, front, crook = [0, 0], fall = []) {
-    const r = ((way % PITCH) + PITCH) % PITCH, now = Math.round((way - r) / PITCH); for (let i = 0; i < N; i++) { const z = (i - (N - 1) / 2) * PITCH - r + PITCH / 2, a = max(-BED.half, z - PITCH / 2), e = min(BED.half, z + PITCH / 2), k = max(0.0001, (e - a) / PITCH); soil.setMatrixAt(i, M.compose(P.set(0, BED.soil / 2, (a + e) / 2), Q.identity(), Z.set(1, 1, k))); }
-    let n = 0, g = 0; for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const z = front - r - i * PITCH + (j % 2 ? PITCH / 2 : 0), old = front - z, on = old > 0.12 && z > -BED.half + 0.3, off = j === 1 && now - i === crook[0] ? crook[1] : 0; const X = ROWS[j] + ELBOW - BED.x + off; holes.setMatrixAt(n++, M.compose(P.set(X, BED.soil + 0.008, z + off * 0.4), Q.identity(), Z.setScalar(on ? 1 : 0.0001))); const up = on ? max(0, min(1, (old - 2.15) / 0.9)) : 0; green.setMatrixAt(g++, M.compose(P.set(X, BED.soil, z), Q.setFromAxisAngle(Z.set(0, 1, 0), i + j), Z.set(0.5 + 0.5 * up, up, 0.5 + 0.5 * up).multiplyScalar(up > 0 ? 1 : 0.0001))); }
-    for (let i = 0; i < 3; i++) seeds.setMatrixAt(i, M.compose(fall[i] ? P.set(-fall[i][0], fall[i][1], -fall[i][2]) : P.set(0, 0.3, 0), Q.identity(), Z.setScalar(fall[i] ? 1 : 0.0001)));
-    for (const m of [soil, holes, green, seeds, board]) m.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < N; i++) soil.setMatrixAt(i, M.makeTranslation(0, BED.soil / 2, (i - (N - 1) / 2) * L)); soil.instanceMatrix.needsUpdate = board.instanceMatrix.needsUpdate = true;
+  return { meshes: [soil, holes, green, board, seeds], set(open, tall, fall) {
+    for (let i = 0; i < HOLES; i++) { const [x, z, k] = open[i] ?? [0, 0, 0]; holes.setMatrixAt(i, M.compose(P.set(x, BED.soil + 0.012, z), Q.identity(), Z.setScalar(max(0.0001, k)))); }
+    for (let i = 0; i < GREEN; i++) { const [x, z, k] = tall[i]; green.setMatrixAt(i, M.compose(P.set(x, BED.soil - 0.03, z), Q.setFromAxisAngle(Z.set(0, 1, 0), i), Z.set(1, k, 1))); }
+    for (let i = 0; i < 3; i++) seeds.setMatrixAt(i, M.compose(fall[i] ? P.fromArray(fall[i]) : P.set(0, 0.3, 0), Q.identity(), Z.setScalar(fall[i] ? 1 : 0.0001)));
+    for (const m of [holes, green, seeds]) m.instanceMatrix.needsUpdate = true;
   } };
 }
