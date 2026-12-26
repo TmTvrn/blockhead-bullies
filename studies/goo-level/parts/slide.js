@@ -101,7 +101,7 @@ export default function (k) {
   // Whoever was spared down in the drain comes to see it, too: a deck of his own beside the door.
   { const [x, , z] = front(-0.6, -8.6); k.round([x, GY + 0.4, z], 2.7, { depth: 1.4, skin: 'toy', feet: [[0, 0, 1.4]], down: 14 }); k.ring([x, GY + 0.4, z], 1.5, 3); k.add(helper(k, 'guzzler', [x, GY + 0.4, z], { body: 'guzzler', stand: 'bomb', job: 'wave', yaw: turn + 0.5 })).size = 1.5; }
   // Spared Slinger stands beside the last square and throws confetti out of his spoon.
-  const [px, , pz] = front(3.9, -3.5), party = k.add(helper(k, 'slinger4', [px, GY, pz], { body: 'slinger', stand: 'bomb', job: 'wave', yaw: turn + 0.75, look: false }));
+  const [px, , pz] = front(3.5, -2.95), party = k.add(helper(k, 'slinger4', [px, GY, pz], { body: 'slinger', stand: 'bomb', job: 'wave', size: 0.85, yaw: turn + 0.6, look: false }));
   k.on('lookaround', () => { goal.show = false; Object.assign(look, wide); });
   const goal = k.thing({ view: 'goal', at: { x: DX, y: GY, z: DZ }, yaw: turn, always: true, open: 0, won: 0, knock: 0, full: 1, topper: 0, show: true, guest: party, tick(_, dt) {
     const h = L.s.hero, d = hypot(h.x - bx, h.z - bz), near = L.flags.drained && d < 9 && abs(h.y - GY) < 5; this.knock = max(0, this.knock - dt); this.full = L.flags.drained ? max(0, this.full - dt / 5) : 1;
