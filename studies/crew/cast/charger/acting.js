@@ -16,7 +16,7 @@ export const REEL = {
   'Walk': [['idle', 3.6, { move: 1 }]], 'Fidget': [['idle', 8.4, { calm: true }]], 'Laugh': [['laugh', 2]], 'Gasp': [['gasp', 0.9]], 'Panic': [['panic', 1.6]], 'Fume': [['fume', 1.1]],
   'Punched': [['ouch', 0.6, { hit: 1 }]], 'Dizzy': [['stun', 2.2, { hit: 1 }]], 'Disarmed': act('disarmed', 6.4), 'Surrender': act('surrender', 5), 'Helps': [...act('helps', 4.8), ...act('helps', 4.8)], 'Knocked out': [['die', 2.1]],
 };
-const GO = 2.0, HOP = 0.6, WALK = 2.2, ASIDE = 0.8, LUGS = [0.1, 0.5], BURST = 0.36, SIDE = 2.7, FOLD = [2.55, 1.72, 1.52, 1.34, 1.16];
+const GO = 2.0, HOP = 0.6, WALK = 2.2, ASIDE = 0.8, LUGS = [0.1, 0.5], BURST = 0.36, SIDE = 2.7, FOLD = [2.8, 1.72, 1.52, 1.34, 1.16];
 // Strike: hops [from, to, z0, z1, x0, x1, height]. The last is the great one: up, a long proud moment in the air, and down.
 const OFF = 0.26, ON = 0.76, LEAP = [0.54, 1], UPTO = [0.64, 0.72, 0.885, 0.925];
 
@@ -119,7 +119,7 @@ export function makeActing(me) {
     if (off) { const lean = min(0.6, Math.hypot(px, pz)); post.position.set(P.sx, P.sy + STUMP * cos(lean) + 0.72 * sin(lean), P.sz); } else post.position.set(0, foot.position.y + ANKLE, 0); post.rotation.set(px, 0, pz);
     mast.rotation.set(0, 0, 0); mast.position.set(0, max(off ? -0.28 : -0.8, min(0.72, L - 2.3)), 0); body.position.set(sh * sin(t * 97), SEAT + L, 0); body.rotation.set(P.bx + s * G.bx.x, P.by + sh * 0.4 * sin(t * 67), P.bz, 'YXZ');
     // A plate never goes through the brow, and never through the one before it.
-    let before = 9; FIVE.forEach((i) => { let c = min(FOLD[i], P['c' + i] + s * G.c[i].x * (P['c' + i] > 1 ? 0.25 : 1)); c = max(-1.5, min(c, before - (before > 1 ? 0.12 : 0.03))); before = c; J['crest' + i].rotation.set(c, 0, 0); J['crest' + i].position.set(0, 2.86, PLATES[i][0]); });
+    let before = 9; FIVE.forEach((i) => { let c = min(FOLD[i], P['c' + i] + s * G.c[i].x * (P['c' + i] > 1 ? 0.25 : 1)); c = max(-1.5, min(c, before - (before > 1 ? 0.12 : 0.03))); before = c; J['crest' + i].rotation.set(c, 0, 0); const k = i ? 0 : ease((c - 1.1) / 1.2); J['crest' + i].position.set(0, 2.86 - 0.5 * k, PLATES[i][0] + 0.44 * k); }); // the front one slides over the brow, so that it reaches his eyes
     sides.forEach((x, i) => { J['lug' + i].position.set(x * 1.02, 1.08, 0); J['lug' + i].rotation.set(0, 0, 0); }); if (!frame || frame.plain) return; pieces(P); live.dizzy = P.dizzy;
   }
   const THROW = { foot: [0, 3, -1.5], post: [-3, 8, 1.5], mast: [3.4, 10, -1], body: [0.4, 11, 2.4], lug0: [-6, 6, 3], lug1: [6, 7, 2], crest0: [-1.5, 15, 5], crest1: [3, 16, 3], crest2: [-4.5, 14, 0], crest3: [5, 13, -1.5], crest4: [-2, 17, -4] };
