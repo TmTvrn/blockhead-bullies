@@ -71,6 +71,13 @@ Stills do not show these. Film every clip with `film.cjs` and step through it be
 - **No gag twice in the same shape or length.** Short, then deep.
 - **Clips end finished:** nobody mid-gesture, and after Knocked out every piece lies on the floor. Look one second past the end.
 
+## Wear (model: `cast/pincers`; best example of the table: `cast/dredger/marks.js`)
+- **Ask what he does for a living:** broad bare edges where he rubs, hits and gets hit; a chipped line elsewhere; few specks on flat sides; one or two honest dents. On the yellow plate at most a scratch and a chipped rim, eyes and mouth untouched.
+- **`RUB` in `marks.js`** says how bare the edges of a part are, by part name: a number or `(x, y, z, node) => number` in the part's own space. Over 1 = broad bare metal (1.14 is much), .98 = well worn, .9 = a chipped line, .8 = nearly whole. Copy `rub(parts)` with it.
+- **Order in `model.js`:** `const scars = marks(nodes, parts); rub(parts);` and then `marks: scars`. `wearOf` finds a corner only where the edge is over .9, so whoever scales first gets hardly any worn corners.
+- **Round and many-sided parts** (sleeves, wheels, drums) stay out of `wearOf` and at .92 or less, or they go blotchy. A fold without an edge band stays clean whatever `RUB` says: put `chip` marks along it.
+- **`knock` is three round spots** (a, b and the middle, or a third point), not a line, and shows only on edges. Look at the sheet after every change: `amount` .3 to .55 is enough.
+
 ## Budget
 25k triangles (giants 40k), under 45 draws. Baking one sheet per bully is done by `rig.js`. At most three meshes with glass or liquid.
 

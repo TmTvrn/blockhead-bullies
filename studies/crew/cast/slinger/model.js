@@ -10,7 +10,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge, goo, steelSkin, rope, Tube } from '../../kit/stuff.js';
 import { Winch } from './limbs.js';
 import { soak, splash, block, run, join } from './slime.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { PI, cos, sin } = Math, both = [-1, 1];
 // Places in his own space, standing at rest.
 export const MID = 3.75, HALF = [1.8, 1.2, 1.42], HIP = [1.32, 2.72, 0], THIGH = 1.24, SHIN = 1.24, ANKLE = 0.66, STAND = [1.62, 0.1], PIVOT = 6.5, DRUM = 5.5, TIP = 2.2, BOWL = 0.9;
@@ -106,7 +106,7 @@ export function makeModel() {
   // Torsion springs: one leg rests on the frame, the other on the arm. Their turns count with the arm.
   const steel = steelSkin(), springs = both.map((s) => { const t = new Tube(38, 0.062, steel, 5); own('body', t.mesh, 'torsion spring'); return { s, t }; });
   // Paint suffers less on limbs than on the box: he looks used, not ruined.
-  const scars = marks(nodes, parts), WEAR = { red: 0.82, blue: 0.78, yellow: 0.8 }; for (const p of parts) if (WEAR[p.kind]) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * WEAR[p.kind]); }
+  const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['pile slime', 'load slime', 'next slime', 'splat', 'string'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, winch, string, springs, load, next, pile: pileMeshes, gift, gifts, marks: scars,
     mounts: [{ node: 'key', at: [0, 0, 0.3], r: 0.95 }, { node: 'tray', at: [1.55, -0.1, -0.06], r: 0.5 }, { node: 'tray', at: [-1.55, -0.1, -0.06], r: 0.5 }], core: { node: 'body', at: [0, 0, 1.6], r: 1.15 },
