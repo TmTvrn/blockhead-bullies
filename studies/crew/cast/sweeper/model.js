@@ -5,20 +5,21 @@
 //   body (front casting; its origin is the middle of its underside) > plate (the face), back (rear casting), lid > key, core (hot light between the castings)
 //   ring (slides on four steel rails and turns round him; origin in its middle)   latchL/R (the brass elbow pins: the mounts)
 //   armL/R (origin on the elbow, log along +x / -x) > rollL/R (turns on its own length)
-//   bootL/R, legL/R     nut (the speck on his floor)     pal, bed (for "Helps")
+//   race (four black shoes that grip his rails, joined by a steel track: the ring turns on it)
+//   bootL/R, legL/R (sleeve on the boot), thighL/R (rod that slides in it)     nut (the speck on his floor)     pal, bed (for "Helps")
 import * as T from 'three';
 import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, min, max } = Math, TAU = 2 * PI;
-export const STAND = 0.95, HALF = 1.6, CUT = 0.5, TOP = 3.42, FACE = [0, 2.17, HALF + 0.17]; // the post
-export const RING = 1.45, HIGH = 0.5, INNER = 2.2, OUTER = 2.58, ELBOW = 3.15; // height of the ring's middle at rest, half its height, radii, where the elbow pins stand
+export const STAND = 1.25, HALF = 1.6, CUT = 0.5, TOP = 3.42, FACE = [0, 2.17, HALF + 0.17]; // the post
+export const RING = 1.68, HIGH = 0.5, INNER = 2.2, OUTER = 2.58, ELBOW = 3.15, SHOE = 0.34; // height of the ring's middle at rest, half its height, radii, where the elbow pins stand
 export const REST = 1.0, STUD = 0.8, ROWS = [1.35, 2.2, 3.05], LONG = 3.72; // how far the logs hang back; radius over the studs; where the rows of studs are, from the elbow; tip
-export const HIP = [0.72, 0.12], ANKLE = 0.62, ROD = 1.2, SOLE = [[-0.52, -0.6], [0.52, -0.6], [0.52, 0.72], [-0.52, 0.72], [0.4, 0.94], [-0.4, 0.94]];
-export const NUT = [1.25, 0.22, 5.0], PITCH = (TAU * STUD) / 5, BED = { x: 5.35, half: 3.3, soil: 0.16 };
+export const HIP = [0.76, 0.2], ANKLE = 0.88, ROD = 1.55, SOLE = [[-0.6, -0.69], [0.6, -0.69], [0.6, 0.83], [-0.6, 0.83], [0.46, 1.08], [-0.46, 1.08]];
+export const NUT = [1.25, 0.22, 5.0], PITCH = (TAU * STUD) / 5, BED = { x: 5.35, half: 3.3, soil: 0.75 };
 // How worn each part is: bare edges times this. The face and the big blocks stay calm.
-const WORN = { post: 0.82, lid: 0.86, 'face plate': 0.82, ring: 0.8, bracket: 0.84, arm: 0.84, drum: 0.84, boot: 0.8, pal: 0.3 };
+const WORN = { post: 0.96, lid: 1, 'face plate': 0.86, ring: 0.97, bracket: 0.95, arm: 0.9, drum: 0.92, boot: 0.97, hatch: 0.95, pal: 0.3 };
 class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 0.88; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 export function makeModel() {
@@ -34,14 +35,16 @@ export function makeModel() {
   casting(1); take('body', 'red', 'post');
   b.box(0, TOP / 2, 0, 3.02, TOP - 0.16, 0.5, { bevel: 0.03 }); b.box(0, -0.03, 0, 2.7, 0.14, 2.2, { bevel: 0.04 }); for (const s of [-1, 1]) b.turned([[0.2, 0], [0.35, -0.02, 1], [0.35, -0.11, 1], [0.2, -0.13]], 16, { at: at(s * HIP[0], -0.08, 0) }); take('body', 'black', 'core');
   node('back', 'body', [0, 0, 0]); casting(-1); take('back', 'red', 'post');
-  // A plain hatch in his back.
-  b.plate([[-0.8, -1.05], [0.8, -1.05], [0.95, -0.9], [0.95, 0.9], [0.8, 1.05], [-0.8, 1.05], [-0.95, 0.9], [-0.95, -0.9]], 0, 0.09, { at: at(0, 2.0, -HALF, 0, PI, 0), bevel: 0.035, band: 0.07 }); take('back', 'red', 'hatch');
-  for (const [x, y] of [[-0.76, 1.14], [0.76, 1.14], [-0.76, 2.86], [0.76, 2.86]]) parts.push(...screw('back', { at: [x, y, -HALF - 0.09], out: [0, 0, -1], r: 0.085, spin: x * 3 + y, n: 14 }));
+  // The way to his clockwork: a hatch in a black recess, two hinges, one latch.
+  const door = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]], rear = (x, y, z = 0) => at(x, y, -HALF - z, 0, PI, 0);
+  b.plate(door(1.04, 1.16, 0.2), -0.04, 0.015, { at: rear(0, 2.0), bevel: 0.01 }); take('back', 'black', 'gasket');
+  b.plate(door(0.95, 1.07, 0.17), 0, 0.1, { at: rear(0, 2.0), bevel: 0.045, band: 0.08 }); take('back', 'red', 'hatch');
+  for (const y of [1.35, 2.65]) b.turned([[0, -0.24], [0.1, -0.24, 1], [0.1, 0.24, 1], [0, 0.24]], 10, { at: at(1.0, y, -HALF - 0.1) }); b.box(-0.93, 2, -HALF - 0.13, 0.3, 0.42, 0.12, { bevel: 0.035 }); take('back', 'steel', 'hinge', { axis: [[1.0, 0, -HALF - 0.1], [0, 1, 0]] });
   // Four steel rails on the cut corners: the ring slides on them. A stop above and below.
   for (const [n, zs] of [['body', 1], ['back', -1]]) {
-    for (const s of [-1, 1]) { const q = Math.atan2(s, zs), d = (2 * HALF - CUT) / Math.SQRT2; b.box(0, 1.71, d + 0.06, 0.3, 3.0, 0.2, { at: at(0, 0, 0, 0, q, 0), bevel: 0.035, band: 0.05 }); }
-    take(n, 'chrome', 'rail'); ground([0, 1, 0]);
-    for (const s of [-1, 1]) for (const y of [0.17, 3.24]) { const q = Math.atan2(s, zs), d = (2 * HALF - CUT) / Math.SQRT2; b.box(0, y, d + 0.04, 0.46, 0.2, 0.2, { at: at(0, 0, 0, 0, q, 0), bevel: 0.04 }); } take(n, 'black', 'rail foot');
+    for (const s of [-1, 1]) { const q = Math.atan2(s, zs), d = (2 * HALF - CUT) / Math.SQRT2; b.box(0, 1.6, d + 0.06, 0.3, 3.2, 0.2, { at: at(0, 0, 0, 0, q, 0), bevel: 0.035, band: 0.05 }); }
+    take(n, 'steel', 'rail'); ground([0, 1, 0]);
+    for (const s of [-1, 1]) for (const y of [3.24]) { const q = Math.atan2(s, zs), d = (2 * HALF - CUT) / Math.SQRT2; b.box(0, y, d + 0.04, 0.46, 0.2, 0.2, { at: at(0, 0, 0, 0, q, 0), bevel: 0.04 }); } take(n, 'black', 'rail foot');
   }
 
   // ---- the face
@@ -68,7 +71,10 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
     b.turned([[0.2, 0.495], [0, 0.495]], 16, { at: at(s * ELBOW, 0, 0) }); b.box(s * (OUTER + 0.17), 0, 0, 0.05, 0.5, 0.86, { bevel: 0.015 }); take('ring', 'black', 'bore');
     for (const z of [-0.58, 0.58]) parts.push(...bolt('ring', { at: [s * (OUTER + 0.17), 0, z], out: [s, 0, 0], r: 0.11, n: 6 }));
   }
-  for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; parts.push(...screw('ring', { at: [(OUTER - 0.09) * sin(a), 0, (OUTER - 0.09) * cos(a)], out: [sin(a), 0, cos(a)], r: 0.13, n: 14, spin: i + 0.4 })); }
+  // ---- what carries it: a steel track on four black shoes that grip the rails
+  node('race', 'all', [0, RING + SHOE, 0]); b.plate(circle(2.16, 32), -0.06, 0.06, { at: flat(), bevel: 0.015 }, [circle(1.98, 32)]); take('race', 'steel', 'race', { axis: [[0, 0, 0], [0, 1, 0]] });
+  for (let i = 0; i < 4; i++) b.box(0, 0, 2.04, 0.54, 0.36, 0.24, { at: at(0, 0, 0, 0, PI / 4 + (i * PI) / 2, 0), bevel: 0.045 }); take('race', 'black', 'shoe');
+
 
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
     // ---- elbow pin: a thick brass bolt with a wing to grab it by
@@ -86,18 +92,21 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
     b.turned([[0, -0.03], [0.46, -0.03, 1], [0.5, 0.02, 1], [0.5, 0.14, 1], [0.42, 0.22, 1], [0.2, 0.24], [0, 0.24]], 20, X(LONG - 0.24)); take(R, 'brass', 'end cap', { axis: [[0, 0, 0], [1, 0, 0]] }); parts.push(...screw(R, { at: [s * LONG, 0, 0], out: [s, 0, 0], r: 0.14, n: 14 }));
   }
 
-  // ---- boots, small enough to live inside the ring, each on a sliding rod that goes up into him
+  // ---- boots: heavy shoe, stepped cuff, black collar; a sleeve on the boot and a rod in it that goes up into him
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
-    const B = 'boot' + n, L = 'leg' + n, line = (g, y, nose = 0) => SOLE.slice(0, 3).concat([[0.4, 0.94], [-0.4, 0.94]], [SOLE[3]]).map(([x, z]) => [x * (1 - g), y, z > 0.5 ? z - nose - g * 0.4 : z + g * 0.4]); node(B, 'all', [s * HIP[0], 0, 0]); node(L, 'all', [s * HIP[0], ANKLE, 0]);
-    b.plate(line(0, 0).map(([x, , z]) => [x, -z]), 0, 0.1, { at: flat(), bevel: 0.02 }); take(B, 'black', 'sole');
-    b.block([...line(-0.02, 0.09), ...line(-0.01, 0.3), ...line(0.16, 0.46, 0.32)], { bevel: 0.045, band: 0.07 }); b.block([[0.42, 0.4, 0], [0.37, ANKLE + 0.02, 0.06]].flatMap(([w, y, g]) => [[-w, y, -0.5 + g], [w, y, -0.5 + g], [w, y, 0.34 - g], [-w, y, 0.34 - g]]), { bevel: 0.045, band: 0.07 }); take(B, 'blue', 'boot');
-    b.turned([[0.29, ANKLE], [0.29, ANKLE + 0.05, 1], [0.24, ANKLE + 0.08, 1], [0.13, ANKLE + 0.08]], 16); take(B, 'black', 'cuff'); b.turned([[0.17, 0], [0.17, ROD - 0.03, 1], [0.14, ROD, 1], [0, ROD]], 14); take(L, 'chrome', 'leg', { axis: [[0, 0, 0], [0, 1, 0]] });
+    const B = 'boot' + n, L = 'leg' + n, H = 'thigh' + n, line = (g, y, nose = 0) => SOLE.slice(0, 3).concat([SOLE[4], SOLE[5]], [SOLE[3]]).map(([x, z]) => [x * (1 - g), y, z > 0.5 ? z - nose - g * 0.4 : z + g * 0.4]); node(B, 'all', [s * HIP[0], 0, 0]); node(L, 'all', [s * HIP[0], ANKLE, 0]); node(H, 'all', [s * HIP[0], ANKLE, 0]);
+    b.plate(line(0, 0).map(([x, , z]) => [x, -z]), 0, 0.12, { at: flat(), bevel: 0.02 }); take(B, 'black', 'sole');
+    b.block([...line(-0.02, 0.11), ...line(-0.01, 0.33), ...line(0.13, 0.56, 0.36)], { bevel: 0.05, band: 0.08 }); b.block([[0.49, 0.5, 0], [0.49, 0.74, 0], [0.42, ANKLE + 0.01, 0.07]].flatMap(([w, y, g]) => [[-w, y, -0.62 + g], [w, y, -0.62 + g], [w, y, 0.46 - g], [-w, y, 0.46 - g]]), { bevel: 0.05, band: 0.08 }); take(B, 'blue', 'boot');
+    b.turned([[0.33, ANKLE], [0.33, ANKLE + 0.06, 1], [0.27, ANKLE + 0.1, 1], [0.13, ANKLE + 0.1]], 14); take(B, 'black', 'cuff'); const rod = (r, l) => b.turned([[r, 0], [r, l - 0.03, 1], [r - 0.03, l, 1], [0, l]], 12); rod(0.2, ROD); take(L, 'steel', 'leg', { axis: [[0, 0, 0], [0, 1, 0]] }); rod(0.14, ROD); take(H, 'steel', 'thigh', { axis: [[0, 0, 0], [0, 1, 0]] });
   }
 
   // ---- the speck: one nut that does not belong there
   node('nut', 'all', NUT); b.plate(circle(0.42, 6), -0.22, 0.22, { at: flat(), bevel: 0.04 }, [circle(0.2, 14)]); take('nut', 'brass', 'nut');
   // ---- the little one with the seeds
-  node('pal', 'all', [BED.x, 0, 0]); b.block([[0.27, 0.12], [0.32, 0.2], [0.3, 0.62], [0.2, 0.72]].flatMap(([w, y]) => [[-w, -w], [w, -w], [w, w], [-w, w]].map(([x, z]) => [x, y, z * 0.9])), { bevel: 0.04 }); take('pal', 'red', 'pal'); for (const s of [-1, 1]) b.box(s * 0.16, 0.07, 0.05, 0.2, 0.14, 0.34, { bevel: 0.03 }); b.turned([[0, 0.3], [0.15, 0.3, 1], [0.2, 0.52, 1], [0.15, 0.52, 1], [0.13, 0.44], [0, 0.44]], 12, { at: at(0, -0.06, 0.42) }); take('pal', 'blue', 'pal'); for (const s of [-1, 1]) b.box(s * 0.13, 0.5, 0.285, 0.09, 0.13, 0.03, { bevel: 0.008 }); take('pal', 'black', 'pal eyes');
+  node('pal', 'all', [BED.x, 0, 0]); const four = (w, d) => [[-w, -d], [w, -d], [w, d], [-w, d]];
+  b.block([[0.36, 0.14], [0.42, 0.24], [0.42, 0.86], [0.3, 0.98]].flatMap(([w, y]) => four(w, w * 0.85).map(([x, z]) => [x, y, z])), { bevel: 0.05 }); take('pal', 'red', 'pal'); b.box(0, 0.62, 0.37, 0.66, 0.5, 0.07, { bevel: 0.025 }); take('pal', 'yellow', 'pal');
+  for (const s of [-1, 1]) { b.box(s * 0.21, 0.08, 0.06, 0.28, 0.16, 0.46, { bevel: 0.035 }); b.box(s * 0.36, 0.3, 0.42, 0.14, 0.14, 0.4, { bevel: 0.03 }); } b.turned([[0, 0.2], [0.18, 0.2, 1], [0.26, 0.42, 1], [0.2, 0.42, 1], [0.16, 0.34], [0, 0.34]], 10, { at: at(0, 0, 0.66) }); take('pal', 'blue', 'pal');
+  for (const s of [-1, 1]) b.box(s * 0.15, 0.72, 0.408, 0.11, 0.16, 0.02, { bevel: 0.006 }); b.plate([[-0.18, 0.55], [-0.1, 0.46], [0.1, 0.46], [0.18, 0.55]], 0.4, 0.418, { bevel: 0.004 }); take('pal', 'black', 'pal eyes');
 
   const own = (n, mesh, name) => { mesh.visible = false; mesh.frustumCulled = false; parts.push({ node: n, mesh, name }); return mesh; };
   const glow = own('body', new T.Mesh(new T.BoxGeometry(3.08, TOP - 0.1, 0.52), new T.MeshBasicMaterial({ color: '#ffae3a' })), 'hot core'); glow.position.set(0, TOP / 2, 0); glow.castShadow = false;
@@ -109,11 +118,15 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
 function bed(own) {
   const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Z = new T.Vector3(), W = 3.0, N = 7;
   const many = (g, color, n, name, o) => { const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color, roughness: 0.95, ...o }), n); m.receiveShadow = true; m.castShadow = false; return own('bed', m, name); };
-  const tile = new T.BoxGeometry(W, BED.soil, PITCH, 14, 1, 5), A = tile.attributes.position; for (let i = 0; i < A.count; i++) if (A.getY(i) > 0) { const x = A.getX(i), z = A.getZ(i), e = Math.abs(x) > W / 2 - 0.01; A.setY(i, e ? 0 : BED.soil / 2 - 0.035 + 0.035 * sin(x * 9 + 2 * sin((z / PITCH) * TAU)) * cos((z / PITCH) * TAU)); } tile.computeVertexNormals();
-  const soil = many(tile, '#4a2c1a', N, 'soil'), holes = many(new T.CircleGeometry(0.21, 12).rotateX(-PI / 2), '#170c07', 24, 'holes'), leaf = new T.ConeGeometry(0.17, 0.5, 5).translate(0, 0.25, 0), green = many(leaf, '#58b52c', 24, 'green', { roughness: 0.55 });
-  return { meshes: [soil, holes, green], set(way, front) {
-    const r = ((way % PITCH) + PITCH) % PITCH; for (let i = 0; i < N; i++) { const z = (i - (N - 1) / 2) * PITCH - r + PITCH / 2, k = max(0.001, min(1, (BED.half + PITCH / 2 - Math.abs(z)) / (PITCH / 2))); soil.setMatrixAt(i, M.compose(P.set(0, BED.soil / 2, z), Q.identity(), Z.set(1, 0.2 + 0.8 * k, k > 0.99 ? 1 : k))); }
-    let n = 0, g = 0; for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const z = front - r - i * PITCH + (j % 2 ? PITCH / 2 : 0), old = front - z; const on = old > 0.12 && z > -BED.half + 0.15; const X = ROWS[j] + ELBOW - BED.x; holes.setMatrixAt(n++, M.compose(P.set(X, BED.soil + 0.008, z), Q.identity(), Z.setScalar(on ? 1 : 0.0001))); const up = on ? max(0, min(1, (old - 1.75) / 1.5)) : 0; green.setMatrixAt(g++, M.compose(P.set(X, BED.soil, z), Q.setFromAxisAngle(Z.set(0, 1, 0), i + j), Z.set(0.5 + 0.5 * up, up, 0.5 + 0.5 * up).multiplyScalar(up > 0 ? 1 : 0.0001))); }
-    for (const m of [soil, holes, green]) m.instanceMatrix.needsUpdate = true;
+  const tile = new T.BoxGeometry(W, BED.soil, PITCH, 8, 1, 4), A = tile.attributes.position; for (let i = 0; i < A.count; i++) if (A.getY(i) > 0) { const x = A.getX(i), z = A.getZ(i), e = Math.abs(x) > W / 2 - 0.01; A.setY(i, BED.soil / 2 - 0.035 + (e ? 0 : 0.035 * sin(x * 9 + 2 * sin((z / PITCH) * TAU)) * cos((z / PITCH) * TAU))); } tile.computeVertexNormals();
+  const soil = many(tile, '#4a2c1a', N, 'soil'), holes = many(new T.CircleGeometry(0.24, 12).rotateX(-PI / 2), '#170c07', 24, 'holes'), leaf = new T.ConeGeometry(0.2, 0.55, 5).translate(0, 0.27, 0), green = many(leaf, '#58b52c', 24, 'green', { roughness: 0.55 });
+  const board = many(new T.BoxGeometry(1, 1, 1), '#b9c0c6', 4, 'boards', { roughness: 0.6 }), seeds = many(new T.IcosahedronGeometry(0.1, 0), '#f6dca0', 3, 'seeds', { roughness: 0.5 }); board.castShadow = true;
+  [[-W / 2 - 0.06, 0, 0.14, 2 * BED.half + 0.2], [W / 2 + 0.06, 0, 0.14, 2 * BED.half + 0.2], [0, -BED.half - 0.03, W, 0.14], [0, BED.half + 0.03, W, 0.14]].forEach(([x, z, w, d], i) => board.setMatrixAt(i, M.compose(P.set(x, BED.soil / 2 - 0.05, z), Q.identity(), Z.set(w, BED.soil - 0.1, d))));
+  // crook: [which hole of the middle row, how far beside its place]; fall: a list of [x, y, z] of seeds in the air
+  return { meshes: [soil, holes, green, board, seeds], set(way, front, crook = [0, 0], fall = []) {
+    const r = ((way % PITCH) + PITCH) % PITCH, now = Math.round((way - r) / PITCH); for (let i = 0; i < N; i++) { const z = (i - (N - 1) / 2) * PITCH - r + PITCH / 2, a = max(-BED.half, z - PITCH / 2), e = min(BED.half, z + PITCH / 2), k = max(0.0001, (e - a) / PITCH); soil.setMatrixAt(i, M.compose(P.set(0, BED.soil / 2, (a + e) / 2), Q.identity(), Z.set(1, 1, k))); }
+    let n = 0, g = 0; for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const z = front - r - i * PITCH + (j % 2 ? PITCH / 2 : 0), old = front - z, on = old > 0.12 && z > -BED.half + 0.3, off = j === 1 && now - i === crook[0] ? crook[1] : 0; const X = ROWS[j] + ELBOW - BED.x + off; holes.setMatrixAt(n++, M.compose(P.set(X, BED.soil + 0.008, z + off * 0.4), Q.identity(), Z.setScalar(on ? 1 : 0.0001))); const up = on ? max(0, min(1, (old - 2.15) / 0.9)) : 0; green.setMatrixAt(g++, M.compose(P.set(X, BED.soil, z), Q.setFromAxisAngle(Z.set(0, 1, 0), i + j), Z.set(0.5 + 0.5 * up, up, 0.5 + 0.5 * up).multiplyScalar(up > 0 ? 1 : 0.0001))); }
+    for (let i = 0; i < 3; i++) seeds.setMatrixAt(i, M.compose(fall[i] ? P.set(-fall[i][0], fall[i][1], -fall[i][2]) : P.set(0, 0.3, 0), Q.identity(), Z.setScalar(fall[i] ? 1 : 0.0001)));
+    for (const m of [soil, holes, green, seeds, board]) m.instanceMatrix.needsUpdate = true;
   } };
 }

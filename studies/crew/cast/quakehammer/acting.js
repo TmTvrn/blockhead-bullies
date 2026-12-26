@@ -7,6 +7,7 @@ import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { weld } from '../../kit/weld.js';
 import { BODY, L1, L2, WRIST, HIPX, HIPY, HIPZ, FOOTX, FOOTZ, ANKLE, THIGH, SHIN, SOLE, HEAD, MID, SLAB, SLABAT, CHIN, BOTTOM, WEDGE, CELL, PATHZ, PAVED, HEAP } from './model.js';
 const { exp, floor, hypot, sqrt } = Math, U = 1 / SCALE, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 const WALK = 1.45 * U, STAND = 0.5, PACE = 1.0, REACH = THIGH + SHIN - 0.02, ARM = L1 + L2;
@@ -38,10 +39,10 @@ function thrown(t, h, up, g = 62) {
 }
 
 export function makeActing(me) {
-  const J = me.joints, live = (me.live = { dizzy: 0 });
+  weld(me); const J = me.joints, live = (me.live = { dizzy: 0 });
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, sit: 0, turn: 0, wx: WRIST[0], wy: WRIST[1], wz: WRIST[2], tie: 1, es: 1, hp: 0.05, hy: 0, hr: 0, tw: 0, tipx: 0, tipz: 0, touch: 0, gap: 0, near: 0, ring: 0, ringArm: 0, ringBody: 0, ringFeet: 0, hum: 0, shake: 0, skew: 0, dizzy: 0, bare: 0, props: 0, sad: 0, sc: 0, heap: 1, kx: 0, ky: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: -0.16, r0: 0, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.16, r1: 0 });
-  let P = Object.assign(fresh(), { F: {}, on: {}, fl: [] }), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {};
+  let P = Object.assign(fresh(), { F: {}, on: {}, fl: [] }), from = null, start = -9, fade = 0.14, wasM = 0, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, heard = {};
   const G = { rx: spring(11, 0.25, 0.22, 0.2), rz: spring(11, 0.22, 0.25, 0.2), y: spring(18, 0.3, 0.2, 0.14), hp: spring(13, 0.24, 0.13, 0.2), hr: spring(12, 0.2, 0.25, 0.2), wy: spring(15, 0.25, 0.1, 0.2), slab: spring(60, 0.07, 0, 0.05), skew: spring(13, 0.1, 0.5, 0.35), wedge: spring(40, 0.12, 0, 0.06) };
 
   // ---- outermost points of each piece, for floors and falls
@@ -322,9 +323,10 @@ export function makeActing(me) {
 
   const SOLID = new Set(['t', 'calm', 'bare', 'props', 'dead', 'sc', 'heap', 'kx', 'ky', 'near']), ROUND = new Set(['tw', 'turn', 'hp']);
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P; aim(s);
-    if (id !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !(P.fl.length > 1) && old.F.mood ? old : null; start = t; heard = {}; }
-    wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.14) : 0;
+    S = s; const { time: t = 0, phase: k = 'idle', move: m = 0 } = s, id = k + (s.extra?.act ?? ''), old = P; aim(s);
+    const halt = id === wasK && k === 'idle' && abs(m - wasM) > 0.3; // stops or sets off all at once: the head needs a moment for the way
+    if (id !== wasK || t < wasT || halt) { fade = halt ? 0.36 : 0.14; from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !(P.fl.length > 1) && old.F.mood ? old : null; start = t; heard = {}; }
+    wasK = id; wasT = t; wasM = m; const left = from ? 1 - ease((t - start) / fade) : 0;
     if (left > 0) { for (const i of [0, 1]) P['y' + i] += 0.5 * left * (1 - left) * 4 * min(0.3, hypot(P['x' + i] - from['x' + i], P['z' + i] - from['z' + i])); for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) { let a = from[n]; if (ROUND.has(n)) a -= 2 * PI * Math.round((a - P[n]) / (2 * PI)); P[n] = mix(P[n], a, left); } }
     apply();
   }

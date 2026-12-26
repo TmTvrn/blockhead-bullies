@@ -95,9 +95,9 @@ export function makeModel() {
     b.box(s * 1.74, PEG[1], PEG[2], 0.2, 0.84, 0.84, { bevel: 0.05 }); add('upper', 'black', 'peg plate'); b.turned([[0.17, 0], [0.17, 0.5]], 14, { at: at(s * 1.75, PEG[1], PEG[2], 0, 0, -s * PI / 2) }); add('upper', 'steel', 'peg', { axis: [[0, PEG[1], PEG[2]], [1, 0, 0]] });
     // Eight flat sides like the pods of the walker; a black gland where the rod comes out.
     const oct = (r) => circle(r, 8, 0, 0).map(([x, z]) => { const a = PI / 8; return [X + x * cos(a) - z * sin(a), PEG[2] + x * sin(a) + z * cos(a)]; });
-    slab([[oct(0.3), PEG[1] + 0.42], [oct(0.38), PEG[1] + 0.32], [oct(0.38), PEG[1] - 1.18], [oct(0.33), PEG[1] - 1.26]], { bevel: 0.03, band: 0.06 }); add(C, 'red', 'cylinder');
-    slab([[oct(0.32), PEG[1] - 1.2], [oct(0.32), PEG[1] - 1.42], [oct(0.25), PEG[1] - 1.48]], { bevel: 0.025 }); add(C, 'black', 'gland');
-    b.turned([[0.22, 0], [0.22, 0.05, 1], [0.17, 0.09, 1], [0, 0.09]], 16, { at: at(X + s * 0.34, PEG[1], PEG[2], 0, 0, -s * PI / 2) }); add(C, 'steel', 'peg head', { axis: [[X, PEG[1], PEG[2]], [1, 0, 0]] });
+    slab([[oct(0.25), PEG[1] + 0.38], [oct(0.31), PEG[1] + 0.3], [oct(0.31), PEG[1] - 0.86], [oct(0.27), PEG[1] - 0.93]], { bevel: 0.03, band: 0.06 }); add(C, 'blue', 'cylinder');
+    slab([[oct(0.27), PEG[1] - 0.87], [oct(0.27), PEG[1] - 1.05], [oct(0.21), PEG[1] - 1.1]], { bevel: 0.025 }); add(C, 'black', 'gland');
+    b.turned([[0.22, 0], [0.22, 0.05, 1], [0.17, 0.09, 1], [0, 0.09]], 16, { at: at(X + s * 0.28, PEG[1], PEG[2], 0, 0, -s * PI / 2) }); add(C, 'steel', 'peg head', { axis: [[X, PEG[1], PEG[2]], [1, 0, 0]] });
     const o = { at: at(X, PEG[1], PEG[2]) }; b.turned([[0.15, -ROD + 0.14], [0.15, -0.06, 1], [0, -0.04]], 16, o); add(D, 'chrome', 'piston rod', { axis: [[X, PEG[1], PEG[2]], [0, 1, 0]] });
     b.turned([[0.13, -0.13], [0.25, -0.13, 1], [0.28, -0.1, 1], [0.28, 0.1, 1], [0.25, 0.13, 1], [0.13, 0.13]], 16, { at: at(X, PEG[1] - ROD, PEG[2], 0, 0, PI / 2) }); add(D, 'steel', 'rod eye');
   }

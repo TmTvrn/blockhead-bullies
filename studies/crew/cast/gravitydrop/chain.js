@@ -32,10 +32,10 @@ export function makeChain(mesh) {
         t.multiplyScalar(g);
       }
       n.crossVectors(bz, t); if (n.lengthSq() < 1e-6) n.set(0, 1, 0); n.normalize(); z.copy(j % 2 ? bz : n); y.crossVectors(z, t).normalize(); z.crossVectors(t, y).normalize(); M.makeBasis(t, y, z); q.setFromRotationMatrix(M);
-      if (heap) { heapAt(j, e); p.lerp(e, heap); q2.setFromAxisAngle(ax.set(1, 0, 0), PI / 2).premultiply(q2b(j)); q.slerp(q2, heap); }
+      if (heap) { heapAt(j, e); p.lerp(e, heap); p.y += 0.3 * sin(PI * heap); q2.setFromAxisAngle(ax.set(1, 0, 0), PI / 2).premultiply(q2b(j)); q.slerp(q2, heap); }
       if (scatter > 0) { // every link for itself: out, two hops, flat on the floor
         const a = j * 2.4 + 0.5, far = 2.4 + 3.6 * (((j * 37) % 35) / 35), v0 = 9 + 11 * (((j * 13) % 17) / 17), G = 46, T1 = (v0 + sqrt(v0 * v0 + 2 * G * p.y)) / G, v1 = (G * T1 - v0) * 0.3, T2 = (2 * v1) / G, s1 = scatter, h = s1 < T1 ? p.y + v0 * s1 - (G * s1 * s1) / 2 : s1 < T1 + T2 ? v1 * (s1 - T1) - (G * (s1 - T1) ** 2) / 2 : 0, k = s1 < T1 ? (0.85 * s1) / T1 : min(1, 0.85 + (0.15 * (s1 - T1)) / T2);
-        p.x += (cos(a) * far - p.x) * k; p.z += (sin(a) * far * 0.9 + 0.6 - p.z) * k; p.y = max(0.1, h + 0.1 + 0.3 * (1 - k)); q2.setFromAxisAngle(ax.set(1, 0, 0), PI / 2).premultiply(q2b(j)); const e1 = ease(k / 0.95); q.slerp(q2, e1); q.premultiply(q2.setFromAxisAngle(ax.set(sin(j), 0.3, cos(j)).normalize(), (1 - e1) * 9 * ease(s1 * 8)));
+        p.x += (cos(a) * far - p.x) * k; p.z += (sin(a) * far * 0.9 + 0.6 - p.z) * k; p.y = max(0.1, h + 0.1 + 0.45 * min(1, 3 * (1 - ease(k / 0.95)))); q2.setFromAxisAngle(ax.set(1, 0, 0), PI / 2).premultiply(q2b(j)); const e1 = ease(k / 0.95); q.slerp(q2, e1); q.premultiply(q2.setFromAxisAngle(ax.set(sin(j), 0.3, cos(j)).normalize(), (1 - e1) * 9 * ease(s1 * 8)));
       }
       M.compose(p, q, was.setScalar(alive)); mesh.setMatrixAt(j, M);
     }
