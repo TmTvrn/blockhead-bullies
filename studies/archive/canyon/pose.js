@@ -120,7 +120,7 @@ export function afterAll({ pip, me, view, bullies, time, calm, place }) {
       for (const b of hero.boots) b.scale.setScalar(0.001);
       hero.hands.forEach((o, i) => {
         // A fist that is on its way stays free; the other one steers.
-        if (i && (me.punch >= 0 || me.charging)) return;
+        if (me.clap || me.boost || (me.punch >= 0 && (!me.side || me.side === (i ? 1 : -1)))) return;
         car.grip[i].getWorldPosition(v);
         o.g.position.copy(root.worldToLocal(v));
         frame(o.g.quaternion, [0, 0.3, -0.9], [0, 0.9, 0.35]);
