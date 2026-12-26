@@ -50,7 +50,7 @@ const RUNS = {
   drainFriend: (H) => { TEST.descend(H); TEST.disarm(H); TEST.bubble(H); },
   drainLeave: (H) => { const G = H.L.foes.find((f) => f.id === 'guzzler'); TEST.descend(H); H.go(48, -98.4, { near: 1 }); H.until(() => G.awake, 6); H.wait(3, () => dodge(H, G)); TEST.bubble(H); H.wait(3); TEST.descendAgain(H); TEST.burst(H); TEST.bubble(H); },
   drainDie: (H) => { TEST.descend(H); H.h.hp = 0; H.h.state = 'dead'; H.h.age = 0; H.L.emit('dead'); H.wait(2); ok(H.h.y < 16 && H.h.hp > 3, 'back in the pit'); TEST.bubble(H); },
-  pump: (H) => { TEST.enter(H); TEST.shy(H); TEST.locks(H); TEST.low(H); TEST.hatch(H); H.go(80, -127); H.go(86, -128.6, { sec: 6 }); ok(H.h.x > 84, 'in again by the hatch'); },
+  pump: (H) => { TEST.enter(H); TEST.shy(H); TEST.locks(H); TEST.low(H); TEST.hatch(H); H.go(80, -127, { near: 0.9 }); H.go(86, -128.6, { sec: 6 }); ok(H.h.x > 84, 'in again by the hatch'); },
   pumpFriend: (H) => { TEST.enter(H); TEST.punched(H, false); TEST.hatch(H); }, pumpBurst: (H) => { TEST.enter(H); TEST.punched(H, true); TEST.hatch(H); }, pumpSkip: (H) => { TEST.enter(H); TEST.hatch(H); TEST.enter(H); TEST.locks(H); TEST.hatch(H); },
   pumpDie: (H) => { TEST.enter(H); H.h.hp = 0; H.h.state = 'dead'; H.h.age = 0; H.L.emit('dead'); H.wait(2); ok(H.h.x > 79 && H.h.hp > 3, 'back at the door inside'); TEST.hatch(H); },
 };

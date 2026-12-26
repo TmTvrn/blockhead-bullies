@@ -13,7 +13,7 @@
 import * as T from 'three';
 import * as saw from 'cast:saw'; import * as bomb from 'cast:bomb'; import * as walker from 'cast:walker'; import * as cobra from 'cast:cobra'; import * as squeezer from 'cast:squeezer'; import * as guzzler from 'cast:guzzler'; import * as punchy from 'cast:punchy'; import * as slinger from 'cast:slinger';
 import { dress } from '../../bullies-v2/rig.js'; import { makeBurst } from '../../crew/kit/burst.js'; import { floorAt } from '../../../game/src/game/course/solids.js';
-const { hypot, min, max, sin, cos, abs, PI } = Math, SCALE = 0.43, FAR = 46, NEAR = 20, SLICE = 5;
+const { hypot, min, max, sin, cos, abs, PI } = Math, SCALE = 0.43, FAR = 46, NEAR = 20, SLICE = 5, SMALL = 0.3;
 const CREW = { cobra, squeezer, guzzler, punchy, slinger, saw, bomb, walker }, can = (n) => !!(CREW[n]?.makeModel && CREW[n]?.makeActing);
 const TOOL = { saw: { left: 'bladeL', right: 'bladeR' }, cobra: { left: 'fangL', right: 'fangR' } };
 export const bodyOf = (f) => (f.body && can(f.body) ? f.body : can(f.kind) ? f.kind : f.stand ?? 'saw');
@@ -44,7 +44,7 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
   const { L, scene, renderer, camera, calm, fx } = ctx, still = new URLSearchParams(location.search).has('still') /* ctx.still is a function */, pools = {}, count = {}, under = {}, all = [], dents = new Map(), at = new T.Vector3(), v = new T.Vector3(), inv = new T.Matrix4();
   const everybody = L.foes;
   // How many of one body stand within 38 m of each other, at most 3. Who is big stands alone.
-  for (const f of everybody) { const b = bodyOf(f), n = everybody.filter((o) => bodyOf(o) === b && hypot(o.x - f.x, o.z - f.z) < 38 && abs(o.y - f.y) < 16).length; count[b] = min(f.big ? 1 : 3, max(count[b] ?? 0, n)); }
+  for (const f of everybody) { const b = bodyOf(f), n = everybody.filter((o) => bodyOf(o) === b && (o === f || o.id !== `helper-${f.id}` && f.id !== `helper-${o.id}`) /* nobody meets himself */ && hypot(o.x - f.x, o.z - f.z) < 38 && abs(o.y - f.y) < 16).length; count[b] = min(f.big ? 1 : 3, max(count[b] ?? 0, n)); }
   const only = new URLSearchParams(location.search).get('crew')?.split(',');
   const Q = new URLSearchParams(location.search), h0 = L.s.hero, close = (name) => { let d = Infinity; for (const f of everybody) if (bodyOf(f) === name && !f.dead) { const q = hypot(f.x - h0.x, f.z - h0.z) + abs(f.y - h0.y); d = min(d, f.boss && q > 20 ? q + 90 : q); } return d; /* bosses sit in side rooms */ }, sleep = () => new Promise((r) => setTimeout(r, 0)); let later = Q.has('late') && !still;
   const build = async (name, i, late) => {
@@ -52,6 +52,8 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
     const b = { name, me, state: { time: i * 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: calm, calm: false, extra: null }, extra: null, foe: null, broke: 0, lost: 0, none: true, skip: 0, skins: [], far: false, dt: 0, burst: null }; b.act = (what) => { b.state.phase = 'act'; b.extra.act = what; };
     try { b.burst = makeBurst(me, { into: scene, floor: (x, z) => floorAt(L.solids, x, z, b.level + 1.5, 0.05, 0, under)?.y ?? -Infinity, seed: 5 + i }); } catch { b.burst = null; } if (late) await sleep();
     me.root.traverse((o) => { if (o.isMesh && o.visible && (o.isSkinnedMesh || me.meshes.includes(o))) { const far = coarse(o.geometry); if (far) b.skins.push({ o, near: o.geometry, far }); } });
+    // Little parts (screws, teeth, buckles) cast no shadow of their own: each would be one more draw.
+    { const k = SCALE * (everybody.find((f) => bodyOf(f) === name)?.size ?? 1); me.root.traverse((o) => { if (!o.isMesh || !o.castShadow) return; o.geometry.boundingSphere ?? o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius * k < SMALL) o.castShadow = false; }); }
     // The first picture of him must not wait for his shaders either.
     if (late) { rig.root.visible = true; try { await renderer.compileAsync?.(rig.root, camera, scene); } catch { /* then he costs one long frame */ } rig.root.visible = false; }
     scene.add(rig.root); pools[name].push(b); all.push(b);
