@@ -2,6 +2,7 @@
 // Rule of three values, true for whatever anybody builds, because the shader asks the level itself and not the builder:
 //   what one may stand on is light, warm lilac-gray, with a pale worn rim   its sides are middle violet   vats, pipes, legs, walls are dark and bluer
 //   lab(m, kind)     the same for a fresh material of studies/materials ('floor' or 'violet')
+//   matt(m)          the same for a fresh 'foam'
 //   ground(L)        draws the map of everything that is stood on and never moves. Called once by view/slime.js, before the first picture.
 // The map: from above, 4 numbers per spot (which grounds lie there, up to four over each other); a table says where each is, how thick, how turned, how it is laid.
 // What moves (lifts, floats, wheels) has a matrix of its own: its violet is always the middle one, because it is there to be used.
@@ -86,13 +87,15 @@ export function lab(m, kind) {
   };
   const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-' + kind + low; return m;
 }
+// Dry foam is matt. Only what has drunk shines (view/sponges.js), so gloss tells the player something.
+export function matt(m) { const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); s.fragmentShader = swap(swap(s.fragmentShader, 'coat=.75*(1.-hole*.8)', 'coat=.12*(1.-hole*.8)'), 'rough=.55+hole*.2', 'rough=.86'); }; const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-foam' + low; return m; }
 function gooey(m) {
   const first = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { first.call(m, s, r); const f = s.fragmentShader, a = f.indexOf('uniform vec3 uDeep'), b = f.indexOf('void main() {'); if (a < 0 || b < a) throw new Error('surfaces: no slime');
     s.fragmentShader = swap(f.slice(0, a) + GOO + '\n' + f.slice(b), 'clearcoatSpecularIndirect*=vec3(.62,.80,.10);', 'float sip_=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=vec3(.80,1.,.30)/(1.+sip_*3.);'); };
   const low = m.defines.LOW === '' ? '-low' : ''; m.customProgramCacheKey = () => 'lab-slime' + low; return m;
 }
 export function surfaces(mats, options) {
-  void options; for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind); if (mats.slime) gooey(mats.slime);
+  void options; for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind); if (mats.slime) gooey(mats.slime); if (mats.foam) matt(mats.foam);
   // The softened lips: clear lavender, bright where they are thick, never a dark fringe.
   if (mats.lilac) { const u = mats.lilac.userData.look; u.uDeep.value.set('#6d4f86'); u.uLight.value.set('#a786bb'); u.uEdge.value.set('#f6e8ff'); }
   // Glass: what it mirrors may shine, but no window of it goes white and hides what is behind.
@@ -106,7 +109,7 @@ export function ground(L) {
   for (const s of list) { x0 = Math.min(x0, s.x - s.reach); x1 = Math.max(x1, s.x + s.reach); z0 = Math.min(z0, s.z - s.reach); z1 = Math.max(z1, s.z + s.reach); } if (!list.length) return;
   x0 -= 1; z0 -= 1; const w = Math.ceil((x1 + 1 - x0) / CELL), h = Math.ceil((z1 + 1 - z0) / CELL), A = new Uint8Array(w * h * 4), D = new Float32Array(3 * 4 * (list.length + 1)); let full = 0;
   list.forEach((s, i) => {
-    const o = (i + 1) * 12, yaw = s.yaw ?? 0, own = s.partId === 'p3' || s.partId === 'p4', kind = LAID[s.skin] ?? 0, r = s.r ?? (kind > 2 ? s.reach : 0), IN = s.skin === 'toy' ? 0.585 : 0, a = r || (s.w ?? 0) / 2 - IN, b = r ? 0 : (s.d ?? 0) / 2 - IN, round = r > 0, lay = !(a > 0) ? 0 : round ? (kind === 1 ? 3 : kind === 2 ? 0 : kind) : kind > 2 ? 0 : own && kind === 1 ? 2 : kind;
+    const o = (i + 1) * 12, yaw = s.yaw ?? 0, own = s.partId === 'p3' || s.partId === 'p4', kind = LAID[s.skin] ?? 0, r = s.r ?? (kind > 2 ? s.reach : 0), IN = s.skin === 'toy' ? 0.585 : 0, a = r || (s.w ?? 0) / 2 - IN, b = r ? 0 : (s.d ?? 0) / 2 - IN, round = r > 0, lay = !(a > 0) ? 0 : round ? (kind === 1 ? 3 : kind === 2 ? 0 : kind) : kind > 2 ? 0 : own && kind === 1 ? 0 : kind;
     D.set([s.x, s.z, s.top, s.depth + 0.12, Math.cos(yaw), Math.sin(yaw), a, b, lay, round ? Math.max(1, Math.round(a / 2.3)) : Math.max(1, Math.round((a * 2) / 1.75)), round ? Math.max(6, Math.round((a * 6.28) / 2.4)) : Math.max(1, Math.round((b * 2) / 1.75)), 0], o);
     const R = s.reach + 0.4; for (let z = Math.max(0, Math.floor((s.z - R - z0) / CELL)); z < h && z0 + z * CELL < s.z + R; z++) for (let x = Math.max(0, Math.floor((s.x - R - x0) / CELL)); x < w && x0 + x * CELL < s.x + R; x++) { if (s.probe(x0 + (x + 0.5) * CELL, z0 + (z + 0.5) * CELL) > 0.32) continue; const q = (z * w + x) * 4; let k = 0; while (k < 4 && A[q + k]) k++; if (k < 4) A[q + k] = i + 1; else full++; }
   });
