@@ -67,7 +67,7 @@ export function makeActing(me) {
   const brace = (k = 1) => { put(0, { x: 0.3 * k, z: -0.15 * k, w: 0.4 * k + 0.16 * (1 - k) }); put(1, { x: 0.3 * k, z: 0.15 * k, w: 0.4 * k + 0.16 * (1 - k) }); };
   function whirl(t, p, calm) {
     const back = ease(p / 0.2), u = clamp01((p - 0.22) / 0.78), on = ease(u / 0.8); P.fx = P.fz = 0; brace(clamp01(p / 0.08)); if (p < 0.08) both({ y: 0.25 * sin((PI * p) / 0.08) });
-    P.th = -0.9 * back + (0.9 + 2 * TAU) * u * u; arms(REST - 0.05 * back); arms(HIGH, ease(u ** 1.3)); go(p, [[0.2, { y: -0.34, ry: -0.35, rx: 0.1 }], [0.3, { y: 0.05, ry: 0.3, rx: -0.05 }], [0.45, { ry: 0, rx: 0, y: 0 }], [0.86, { y: 0.06 }], [1, { y: -0.12 }]]); P.hy = -P.ry; lean(P.th, on); P.hx = -0.05 - 0.14 * on; P.hz = -P.rz * 0.8; P.shake = 0.3 * on * u; P.key = -5 * u;
+    P.th = -0.9 * back + (0.9 + 2 * TAU) * u * u; arms(REST - 0.05 * back); arms(HIGH, ease(u / 0.5)); arms(HIGH + 0.55, beat(u, 0.3, 0.62, 0.8, 0.98)); go(p, [[0.2, { y: -0.34, ry: -0.35, rx: 0.1 }], [0.3, { y: 0.05, ry: 0.3, rx: -0.05 }], [0.45, { ry: 0, rx: 0, y: 0.14 }], [0.86, { y: 0.32 }], [1, { y: -0.12 }]]); P.hy = -P.ry; lean(P.th, on); P.hx = -0.05 - 0.14 * on; P.hz = -P.rz * 0.8; P.shake = 0.3 * on * u; P.key = -5 * u;
     F.mood = p < 0.22 ? 'grit' : p < 0.5 ? 'smug' : p < 0.8 ? 'wink' : 'manic'; F.glow = 0.5 * u; F.brow = -0.5 * u; F.up = 0.1;
   }
   // One ball on its loop. u 0..1 from hand to hand.

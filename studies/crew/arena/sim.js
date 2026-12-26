@@ -28,7 +28,7 @@ const CRATES = [[-6.6, -4.6, 0.3], [7.2, -2.4, -0.5], [6.4, -3.7, 0.2], [-7.6, 2
 const bearing = (from, to) => atan2(to.x - from.x, to.z - from.z), hit3 = {}, seen = {}, seen2 = {}, P = {}, W = {};
 
 export function makeArena({ calm = false } = {}) {
-  const solids = [new Solid({ id: 'floor', skin: 'stone', x: 0, z: 0, top: 0, depth: 6, poly: rect(120, 120) })], foes = [], crates = [], timers = [], S = () => moves.stage, eye = { x: 0, z: 0, awake: true, dead: false, view: { dist: -1.6, lift: 0.35 } };
+  const solids = [new Solid({ id: 'floor', skin: 'stone', x: 0, z: 0, top: 0, depth: 6, poly: rect(120, 120) })], foes = [], crates = [], timers = [], S = () => moves.stage, eye = { x: 0, z: 0, awake: true, dead: false, view: { dist: 0.6, lift: 0.35 } };
   let moves = null, press = 0, pressAt = 0, last = 0, over = null, falls = 0, bodies = [], clock = 0;
   const place = { rim: ROOM - 0.55, start: { x: 0, y: 0, z: 5.2, yaw: PI }, blocks: [], solids, hits: [], dummies: [], gate: { x: FAR, y: 0, z: FAR, yaw: 0, dx: 0, dz: 1, posts: [], off: true }, hook: { tug() {}, hold: {} },
     floorAt: (x, z, y = 50) => floorAt(solids, x, z, y, 0, 0.05, {})?.y ?? 0, wallAt: (x, y, z) => wallAt(solids, x, y, z), mark() {}, tick() {}, reset() {} };
@@ -169,7 +169,7 @@ export function makeArena({ calm = false } = {}) {
       if (given) { this.left = max(this.left, 2.6); if (this.doing === 'helps') { this.doing = 'sorry'; this.sorry = body.clipOf('surrender'); this.play(this.sorry); } if (miss && miss.why !== 'gone') { st.flash = 0.4; say('clink'); return 'clink'; } }
       if (miss && !given) { st.flash = max(st.flash, 0.6); this.dent(b, 0.2); this.shove(b.yaw, 0.8); say('clink'); return 'clink'; }
       if (!open && !heavy) this.scratched = true; st.flash = 1; s.freeze = max(s.freeze, heavy ? 0.09 : 0.05); this.shove(b.yaw, heavy ? 5 : 2); body.act.punch?.([sin(b.yaw - this.yaw), 0, cos(b.yaw - this.yaw)], heavy ? 1.4 : 1);
-      const cracked = is('crack'), off = is('toolOff'); say('hit', { power: heavy ? 3 : 1, part: is('mount') ? 'mount' : 'core' }); this.dent(b, cracked ? 0.3 + 0.25 * cracked.share : 0.26, cracked); if (cracked) say('crack', { share: cracked.share }); this.taken += b.big && b.kind === 'fist' ? 2 : 1;
+      const cracked = is('crack'), off = is('toolOff'); say('hit', { power: heavy ? 3 : 1, part: is('mount') ? 'mount' : 'core' }); this.dent(b, 0, cracked); if (cracked) say('crack', { share: cracked.share }); this.taken += b.big && b.kind === 'fist' ? 2 : 1;
       if (off) { this.burst?.toolOff(off.tool, { dir: [sin(b.yaw) + cos(b.yaw) * 0.4, 0, cos(b.yaw) - sin(b.yaw) * 0.4], power: heavy ? 1.2 : 0.9 }); say('toolOff', { tool: off.tool, left: off.left }); }
       if (is('burst')) { this.breakUp(b); return 'hit'; }
       if (is('surrender')) { this.giveUp(); return 'hit'; }
@@ -181,7 +181,7 @@ export function makeArena({ calm = false } = {}) {
     }
     // Something thrown at him. It finds its way to what he is looking at anyway.
     thrown(b) { const c = this.spot, d = hypot(c.x - b.x, c.y + 0.5 - b.y, c.z - b.z) || 1; return this.blow({ point: { x: c.x, y: c.y + 0.5, z: c.z }, dir: { x: (c.x - b.x) / d, y: (c.y + 0.5 - b.y) / d, z: (c.z - b.z) / d }, kind: b.kind === 'boom' ? 'rocket' : 'ricochet', press: ++press, yaw: b.yaw, power: 2, big: true }); }
-    dent(b, r, deep) { const x = b.shell && hit3.mesh; if (!x || !this.body.me.damage || x.userData.toy === undefined) return; const at = { x: hit3.lx, y: hit3.ly, z: hit3.lz }; this.fight.dent(this.body.me.damage, x.userData.toy, at, { r, dent: 1, scrape: 0.8, chip: 0.8 }); if (deep) this.fight.dent(this.body.me.damage, x.userData.toy, at, { r: r * 1.4, dent: 0.2, scrape: 1, chip: 0.5, along: { x: 0.8, y: 0.3, z: 0 } }); }
+    dent(b, r, deep) { const x = b.shell && hit3.mesh; if (!x || !this.body.me.damage || x.userData.toy === undefined) return; const at = { x: hit3.lx, y: hit3.ly, z: hit3.lz }; if (r) this.fight.dent(this.body.me.damage, x.userData.toy, at, { r, dent: 1, scrape: 0.8, chip: 0.8 }); else this.fight.scar(this.body.me.damage, x.userData.toy, at, deep); }
     shove(yaw, v) { v /= max(0.8, this.r); this.vx += sin(yaw) * v; this.vz += cos(yaw) * v; }
     goBack() { this.stop(); this.taken = 0; this.scratched = true; this.doing = 'back'; this.left = 0.55; emit('back', { foe: this, x: this.x, y: 0, z: this.z }); }
     // Caught between two palms.
@@ -190,7 +190,7 @@ export function makeArena({ calm = false } = {}) {
     jam() { if (++this.claps < 2) return; let i = -1, best = Infinity; const h = s.hero; this.fight.record.mounts.forEach((hp, k) => { if (hp > 0 && this.fight.where(k, seen)) { const d = hypot(seen.x - h.x, seen.y - h.y - FIST_Y, seen.z - h.z); if (d < best) { best = d; i = k; } } }); if (i < 0) return; this.fight.where(i, seen); this.fight.hit({ kind: 'clap', point: { x: seen.x, y: seen.y, z: seen.z } }); if (this.fight.jammed(i)) emit('loose', { foe: this, mount: i, x: seen.x, y: seen.y, z: seen.z }); }
     lay() { s.buffer.hand = 0; s.hero.charged = 0; sendHome(s); }
     giveUp() { this.ghost = true; this.spot.on = false; this.lay(); this.stop(); this.doing = 'sorry'; this.sorry = this.body.clipOf('surrender'); this.left = 2.6; this.play(this.sorry); emit('surrender', { foe: this, x: this.x, y: this.h, z: this.z }); done(); }
-    help() { this.doing = 'helps'; const go = () => this.doing === 'helps' && this.play(this.body.clipOf('helps'), go); emit('helps', { foe: this, x: this.x, y: this.h, z: this.z }); go(); }
+    help() { this.doing = 'helps'; /* what he lost is his again, for something better */ this.burst?.reset(); this.body.skin.forget(); const go = () => this.doing === 'helps' && this.play(this.body.clipOf('helps'), go); emit('helps', { foe: this, x: this.x, y: this.h, z: this.z }); go(); }
     breakUp(b) { this.lay(); this.dead = this.ghost = true; this.spot.on = false; this.doing = 'gone'; const live = this.body.me.live; for (const k in live) { if (typeof live[k] === 'number') live[k] = 0; else live[k]?.fill?.(0); } this.body.state.flash = 0; this.burst?.burst({ dir: [sin(b.yaw), 0, cos(b.yaw)], power: 1, stay: Infinity }); emit('ko', { foe: this, kind: this.id, x: this.x, y: 0, z: this.z, h: this.h, yaw: b.yaw, power: 2 }); done(); }
 
     // Where the next blow lands, on the floor. `m` = marks of bullies-v2/marks.js

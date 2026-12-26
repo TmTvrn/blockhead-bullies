@@ -20,6 +20,7 @@
 //   fight.record                        plain data for the savegame: { id, fate: 'armed' | 'spared' | 'destroyed', mounts, core, crack, pokes, incident, dents }. makeFight({ record }) goes on from there.
 //                                       Fate, incident, cracks and dents hold whatever `mounts` you pass: a helper may have none. If their number changed, an armed bully starts with whole ones.
 //   guard: (mount, kind) => true        while a mount is shut to fists, pulls and rockets. A clap jams it all the same, and a jammed mount is open.
+//   fight.scar(rig.damage, toy, at, crack)   what a fist leaves where it landed: `crack` = the event of that name for a blow on the face, nothing for one on the body. Uses dent().
 //   fight.dent(rig.damage, toy, at, o)  stamps a dent and remembers it; wearDents(record, rig.damage) puts them all on a fresh rig.
 //   const tally = makeTally(saved); tally.note(fight.record); tally.clean      "Know When to Stop": no incidents
 // A mount is { node, at, r } in rig units; `tool` names the joint (or a list of joints) that falls off when it is not `node` itself, `hits` how many blows it takes.
@@ -30,6 +31,8 @@ const FIST = 0.16, STOP = 3, DENTS = 24, FRONT = 0.3; // FRONT: at most 72 degre
 const SHORT = 0.4; // s of `disarmed` that are still worth playing
 const POWER = { fist: [1, 1], ricochet: [1, 1], rocket: [99, 2], clap: [0, 0], pull: [0, 0] }; // on a mount, on the face
 // The three finished bullies have no mounts of their own yet.
+// THE SWITCH for how the crew looks beaten: true = bowls, bare metal and tears (bullies-v2/skin/damage.js), false = the gray dents of the owner's approved page. Showroom, fights, arena and damage.cjs all read it here.
+export const TEARS = true;
 export const FIRST = {
   saw: { mounts: ['L', 'R'].map((n, i) => ({ node: 'wrist' + n, tool: 'blade' + n, at: [i ? -0.8 : 0.8, 0, 0], r: 0.75 })), core: { node: 'neck', at: [0, 1.1, 1.06], r: 1.2, half: [1.1, 1.1] } },
   bomb: { mounts: [{ node: 'fuse0', at: [0, 0.15, 0], r: 0.6 }], core: { node: 'petal0', at: [0, 0.95, 0.45], r: 1.35, half: [1.28, 1.26] } },
@@ -128,6 +131,14 @@ export function makeFight({ id = 'bully', joints, mounts = [], core, hits = {}, 
       else if (kind !== 'clap' && !me.jammed(part.i) && guard?.(part.i, kind)) say('none', { why: 'closed', mount: part.i }); // the moment is wrong: it clinks
       else onMount(part, b, kind);
       return out;
+    },
+    // How strong, blow by blow. On the face you can read how far he is: 1 a bowl with a bare ring, 2 a deeper one, 3 the first tear, 4 a longer one, 5 it runs across him. Scratches run out from each.
+    // `soot` means tears where the rig was dressed with { tears: true }; the old look has its own numbers.
+    scar(damage, toy, at, crack) {
+      const s = crack?.share ?? 0, new_ = damage?.tears, along = crack && { x: 0.8, y: 0.6 - crack.level * 0.3, z: 0 };
+      if (!crack) return me.dent(damage, toy, at, new_ ? { r: 0.42, dent: 1, scrape: 0.8, chip: 1 } : { r: 0.26 });
+      if (new_) me.dent(damage, toy, at, { r: 0.56 + 0.04 * s, dent: 0.9 + 0.25 * s, scrape: 1, chip: 1, soot: max(0, s - 0.38) * 2 }); else me.dent(damage, toy, at, { r: 0.3 + 0.25 * s, dent: 1, scrape: 1, chip: 1 });
+      me.dent(damage, toy, at, { r: 0.4 + 0.3 * s, dent: new_ ? 0 : 0.2, scrape: 1, chip: new_ ? 0 : 0.5, along });
     },
     // o: { r, dent, scrape, chip, soot, along } of skin/damage.js. `toy` = mesh.userData.toy, `at` in that mesh's own space.
     dent(damage, toy, at, o = {}) {

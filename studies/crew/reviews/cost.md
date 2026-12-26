@@ -1,63 +1,107 @@
 # What a bully costs per frame
 
+Processor time of pose() and tick() alone, measured with `node cost.mjs`. Drawing, browser, effects and the bones of the welded mesh are not in it. This is a busy shared machine, not the owner's M2.
+
 <!-- table -->
 node v22.24.0, times in ms per frame (pose + tick), median / worst frame. Goal: idle under .15, attack under .4. Bold: over it.
 
 | bully | idle | attack | surrender | garbage KB per frame, idle / attack | spring steps | joints | meshes |
 |---|---|---|---|---|---|---|---|
-| **roller** | 0.582 / 0.746 | 0.612 / 0.792 | 0.611 / 0.732 | 11.7 / 25.3 | 44 | 24 | 109 |
-| **cobra** | 0.498 / 0.708 | 0.501 / 0.716 | 0.507 / 0.671 | 22.7 / 29.6 | 28 | 54 | 137 |
-| **lizard** | 0.398 / 0.945 | 0.389 / 0.605 | 0.869 / 1.068 | 43.0 / 38.7 | 48 | 16 | 75 |
-| **squeezer** | 0.352 / 0.513 | 0.370 / 0.841 | 0.359 / 0.462 | 39.7 / 42.9 | 72 | 26 | 113 |
-| **springsurge** | 0.361 / 0.522 | 0.360 / 0.972 | 0.749 / 0.864 | 31.4 / 96.6 | 28 | 17 | 112 |
-| **bubbler** | 0.290 / 0.491 | 0.297 / 0.507 | 0.076 / 0.208 | 93.1 / 15.4 | 88 | 32 | 127 |
-| **drum** | 0.270 / 0.423 | 0.285 / 0.509 | 0.264 / 0.436 | 90.0 / 94.6 | 36 | 32 | 134 |
-| **siphon** | 0.187 / 0.297 | 0.195 / 0.305 | 1.319 / 2.705 | 31.4 / 38.2 | 40 | 12 | 79 |
-| boxer | 0.075 / 0.199 | 0.081 / 0.213 | 0.076 / 0.213 | 20.3 / 24.4 | 60 | 14 | 122 |
-| dredger | 0.069 / 0.207 | 0.080 / 0.223 | 0.070 / 0.122 | 27.7 / 31.9 | 30 | 23 | 100 |
-| cindertop | 0.064 / 0.239 | 0.081 / 0.256 | 0.071 / 0.162 | 12.5 / 21.9 | 44 | 22 | 137 |
-| pounder | 0.060 / 0.322 | 0.078 / 0.278 | 0.092 / 0.225 | 52.1 / 85.1 | 72 | 33 | 144 |
-| jugglers | 0.061 / 0.273 | 0.072 / 0.293 | 0.061 / 0.223 | 27.8 / 37.8 | 24 | 17 | 78 |
-| slinger | 0.060 / 0.202 | 0.066 / 0.226 | 0.061 / 0.126 | 21.2 / 26.0 | 28 | 19 | 90 |
-| geyser | 0.057 / 0.164 | 0.067 / 0.176 | 0.062 / 0.123 | 28.4 / 33.1 | 36 | 21 | 93 |
-| gravitydrop | 0.051 / 0.175 | 0.071 / 0.196 | 0.071 / 0.156 | 32.2 / 39.1 | 40 | 23 | 98 |
-| piledriver | 0.052 / 0.141 | 0.064 / 0.175 | 0.061 / 0.126 | 41.7 / 44.1 | 48 | 22 | 75 |
-| marbler | 0.050 / 0.147 | 0.056 / 0.247 | 0.056 / 0.121 | 31.5 / 39.3 | 28 | 30 | 114 |
-| carousel | 0.035 / 0.130 | 0.063 / 0.158 | 0.052 / 0.109 | 15.8 / 31.8 | 84 | 33 | 77 |
-| clawpod | 0.045 / 0.196 | 0.051 / 0.212 | 0.070 / 0.133 | 56.6 / 56.2 | 28 | 29 | 84 |
-| hopper | 0.044 / 0.151 | 0.049 / 0.163 | 0.054 / 0.105 | 24.9 / 25.7 | 28 | 27 | 106 |
-| steamjaw | 0.041 / 0.165 | 0.047 / 0.197 | 0.047 / 0.148 | 14.8 / 16.7 | 36 | 23 | 108 |
-| beetle | 0.044 / 0.185 | 0.039 / 0.181 | 0.036 / 0.108 | 51.1 / 62.3 | 44 | 31 | 154 |
-| saw | 0.037 / 0.130 | 0.042 / 0.141 | 0.059 / 0.168 | 23.4 / 25.7 | 0 | 23 | 199 |
-| punchy | 0.034 / 0.177 | 0.042 / 0.135 | 0.034 / 0.116 | 18.4 / 21.8 | 36 | 24 | 116 |
-| magnet | 0.023 / 0.113 | 0.050 / 0.180 | 0.022 / 0.073 | 24.6 / 39.8 | 28 | 26 | 117 |
-| potter | 0.027 / 0.102 | 0.042 / 0.149 | 0.045 / 0.107 | 23.4 / 33.5 | 60 | 33 | 67 |
-| bomb | 0.014 / 0.112 | 0.050 / 0.141 | 0.047 / 0.131 | 9.3 / 25.3 | 108 | 26 | 111 |
-| quakehammer | 0.025 / 0.098 | 0.032 / 0.149 | 0.050 / 0.126 | 13.0 / 17.5 | 36 | 25 | 67 |
-| pincers | 0.024 / 0.157 | 0.033 / 0.158 | 0.025 / 0.109 | 27.5 / 33.4 | 32 | 29 | 89 |
-| thunderloop | 0.027 / 0.137 | 0.029 / 0.153 | 0.033 / 0.103 | 25.2 / 28.2 | 32 | 21 | 98 |
-| die | 0.023 / 0.103 | 0.032 / 0.118 | 0.032 / 0.142 | 36.7 / 39.8 | 24 | 34 | 87 |
-| guzzler | 0.021 / 0.125 | 0.030 / 0.171 | 0.022 / 0.075 | 14.4 / 20.6 | 72 | 25 | 87 |
-| croc | 0.023 / 0.121 | 0.027 / 0.108 | 0.033 / 0.110 | 17.1 / 18.5 | 64 | 40 | 82 |
-| swingball | 0.023 / 0.118 | 0.025 / 0.115 | 0.012 / 0.054 | 18.5 / 22.5 | 24 | 24 | 82 |
-| walker | 0.019 / 0.143 | 0.022 / 0.193 | 0.040 / 0.174 | 19.0 / 31.4 | 0 | 31 | 189 |
-| orbiter | 0.017 / 0.127 | 0.024 / 0.112 | 0.020 / 0.098 | 15.6 / 20.0 | 40 | 21 | 95 |
-| tunnel | 0.017 / 0.133 | 0.023 / 0.157 | 0.030 / 0.148 | 25.3 / 25.7 | 44 | 24 | 107 |
-| skate | 0.016 / 0.116 | 0.025 / 0.118 | 0.031 / 0.096 | 15.6 / 21.4 | 48 | 17 | 77 |
-| sweeper | 0.014 / 0.070 | 0.024 / 0.132 | 0.026 / 0.129 | 21.9 / 32.4 | 48 | 23 | 92 |
-| magma | 0.017 / 0.097 | 0.020 / 0.107 | 0.015 / 0.084 | 18.1 / 19.3 | 52 | 25 | 86 |
-| bridge | 0.015 / 0.157 | 0.021 / 0.146 | 0.018 / 0.105 | 21.2 / 23.9 | 20 | 19 | 91 |
-| shellroll | 0.017 / 0.085 | 0.018 / 0.108 | 0.012 / 0.047 | 9.0 / 11.1 | 36 | 19 | 103 |
-| striker | 0.016 / 0.094 | 0.018 / 0.096 | 0.018 / 0.083 | 11.0 / 13.8 | 32 | 22 | 80 |
-| tuba | 0.012 / 0.131 | 0.019 / 0.131 | 0.015 / 0.135 | 14.8 / 19.8 | 36 | 17 | 88 |
-| mantis | 0.011 / 0.073 | 0.018 / 0.105 | 0.018 / 0.098 | 16.6 / 20.2 | 28 | 21 | 65 |
-| domino | 0.012 / 0.088 | 0.017 / 0.102 | 0.013 / 0.084 | 10.7 / 14.2 | 36 | 19 | 66 |
-| foldfrost | 0.011 / 0.101 | 0.017 / 0.122 | 0.014 / 0.062 | 13.2 / 18.1 | 36 | 17 | 80 |
-| ribcage | 0.011 / 0.092 | 0.013 / 0.082 | 0.010 / 0.065 | 12.7 / 15.0 | 20 | 20 | 74 |
-| digger | 0.008 / 0.114 | 0.012 / 0.123 | 0.011 / 0.079 | 7.5 / 11.1 | 28 | 23 | 62 |
-| charger | 0.008 / 0.122 | 0.009 / 0.125 | 0.013 / 0.118 | 9.3 / 11.2 | 36 | 16 | 53 |
-| snapper | 0.005 / 0.078 | 0.007 / 0.078 | 0.009 / 0.071 | 7.4 / 10.2 | 28 | 14 | 49 |
-| scissor | 0.005 / 0.100 | 0.007 / 0.117 | 0.007 / 0.110 | 7.0 / 11.0 | 20 | 13 | 52 |
+| springsurge | 0.149 / 0.263 | 0.151 / 0.737 | 0.523 / 0.611 | 35.6 / 100.7 | 28 | 17 | 112 |
+| lizard | 0.135 / 0.593 | 0.134 / 0.283 | 0.557 / 0.725 | 86.9 / 79.0 | 48 | 16 | 76 |
+| cobra | 0.132 / 0.299 | 0.135 / 0.300 | 0.135 / 0.226 | 46.2 / 51.9 | 28 | 54 | 137 |
+| drum | 0.125 / 0.265 | 0.137 / 0.334 | 0.115 / 0.261 | 20.3 / 26.4 | 36 | 32 | 134 |
+| bubbler | 0.110 / 0.242 | 0.103 / 0.241 | 0.059 / 0.173 | 46.1 / 62.0 | 88 | 32 | 127 |
+| siphon | 0.074 / 0.167 | 0.087 / 0.191 | 0.179 / 0.386 | 33.1 / 40.5 | 40 | 12 | 79 |
+| cindertop | 0.065 / 0.219 | 0.080 / 0.239 | 0.071 / 0.154 | 13.4 / 22.0 | 44 | 22 | 137 |
+| pounder | 0.062 / 0.280 | 0.078 / 0.233 | 0.071 / 0.216 | 51.3 / 83.2 | 72 | 33 | 144 |
+| gravitydrop | 0.060 / 0.181 | 0.066 / 0.153 | 0.081 / 0.172 | 34.4 / 41.2 | 40 | 23 | 98 |
+| geyser | 0.057 / 0.154 | 0.067 / 0.157 | 0.061 / 0.115 | 28.8 / 33.0 | 36 | 21 | 93 |
+| squeezer | 0.050 / 0.148 | 0.060 / 0.366 | 0.063 / 0.121 | 16.0 / 20.3 | 72 | 26 | 113 |
+| boxer | 0.052 / 0.168 | 0.059 / 0.180 | 0.055 / 0.189 | 20.0 / 24.7 | 60 | 14 | 122 |
+| roller | 0.050 / 0.145 | 0.060 / 0.205 | 0.022 / 0.110 | 10.5 / 24.6 | 44 | 24 | 109 |
+| carousel | 0.035 / 0.133 | 0.064 / 0.160 | 0.052 / 0.100 | 16.3 / 28.1 | 84 | 33 | 77 |
+| clawpod | 0.045 / 0.177 | 0.049 / 0.188 | 0.068 / 0.118 | 39.5 / 38.8 | 28 | 29 | 84 |
+| dredger | 0.041 / 0.157 | 0.051 / 0.182 | 0.042 / 0.088 | 26.9 / 30.7 | 30 | 23 | 100 |
+| hopper | 0.045 / 0.134 | 0.046 / 0.149 | 0.061 / 0.112 | 25.2 / 26.6 | 28 | 27 | 106 |
+| jugglers | 0.039 / 0.234 | 0.050 / 0.276 | 0.041 / 0.180 | 28.5 / 39.2 | 24 | 17 | 78 |
+| steamjaw | 0.041 / 0.185 | 0.047 / 0.217 | 0.045 / 0.154 | 15.8 / 17.5 | 36 | 23 | 108 |
+| slinger | 0.039 / 0.178 | 0.046 / 0.179 | 0.043 / 0.097 | 21.9 / 26.9 | 28 | 19 | 90 |
+| beetle | 0.043 / 0.188 | 0.039 / 0.166 | 0.048 / 0.116 | 50.9 / 61.8 | 44 | 31 | 154 |
+| saw | 0.037 / 0.143 | 0.042 / 0.131 | 0.060 / 0.173 | 23.5 / 27.1 | 0 | 23 | 199 |
+| punchy | 0.035 / 0.188 | 0.042 / 0.141 | 0.034 / 0.127 | 17.9 / 21.3 | 36 | 24 | 116 |
+| marbler | 0.029 / 0.136 | 0.042 / 0.213 | 0.037 / 0.100 | 12.5 / 19.0 | 28 | 30 | 114 |
+| magnet | 0.023 / 0.103 | 0.048 / 0.189 | 0.020 / 0.050 | 24.8 / 38.9 | 28 | 26 | 117 |
+| bomb | 0.015 / 0.085 | 0.053 / 0.135 | 0.048 / 0.134 | 9.7 / 24.9 | 108 | 26 | 111 |
+| potter | 0.026 / 0.129 | 0.041 / 0.135 | 0.044 / 0.107 | 23.6 / 34.7 | 60 | 33 | 67 |
+| quakehammer | 0.026 / 0.096 | 0.032 / 0.149 | 0.050 / 0.122 | 14.3 / 18.2 | 36 | 25 | 67 |
+| pincers | 0.023 / 0.145 | 0.032 / 0.143 | 0.025 / 0.106 | 27.3 / 36.1 | 32 | 29 | 89 |
+| die | 0.023 / 0.102 | 0.032 / 0.115 | 0.032 / 0.126 | 36.3 / 38.0 | 24 | 34 | 87 |
+| thunderloop | 0.025 / 0.123 | 0.030 / 0.172 | 0.032 / 0.094 | 24.6 / 28.5 | 32 | 21 | 98 |
+| piledriver | 0.023 / 0.094 | 0.029 / 0.125 | 0.030 / 0.074 | 11.9 / 16.1 | 48 | 22 | 75 |
+| guzzler | 0.022 / 0.116 | 0.029 / 0.154 | 0.021 / 0.069 | 14.7 / 20.7 | 72 | 25 | 87 |
+| croc | 0.023 / 0.109 | 0.028 / 0.114 | 0.034 / 0.125 | 16.9 / 18.2 | 64 | 40 | 82 |
+| swingball | 0.022 / 0.107 | 0.025 / 0.099 | 0.011 / 0.059 | 18.5 / 22.2 | 24 | 24 | 82 |
+| skate | 0.015 / 0.110 | 0.025 / 0.124 | 0.030 / 0.103 | 15.8 / 22.4 | 48 | 17 | 77 |
+| walker | 0.019 / 0.146 | 0.021 / 0.196 | 0.040 / 0.179 | 19.5 / 31.9 | 0 | 31 | 189 |
+| magma | 0.017 / 0.093 | 0.023 / 0.102 | 0.016 / 0.087 | 17.5 / 22.4 | 52 | 25 | 86 |
+| orbiter | 0.016 / 0.110 | 0.023 / 0.107 | 0.019 / 0.072 | 15.4 / 19.9 | 40 | 21 | 95 |
+| sweeper | 0.013 / 0.068 | 0.024 / 0.134 | 0.026 / 0.095 | 21.6 / 30.6 | 48 | 23 | 92 |
+| shellroll | 0.017 / 0.086 | 0.019 / 0.125 | 0.013 / 0.049 | 9.2 / 11.9 | 36 | 19 | 103 |
+| striker | 0.016 / 0.093 | 0.018 / 0.108 | 0.018 / 0.089 | 10.8 / 13.7 | 32 | 22 | 80 |
+| tuba | 0.013 / 0.136 | 0.019 / 0.126 | 0.015 / 0.128 | 15.2 / 20.2 | 36 | 17 | 88 |
+| tunnel | 0.009 / 0.138 | 0.021 / 0.136 | 0.028 / 0.141 | 14.8 / 18.2 | 44 | 24 | 107 |
+| domino | 0.012 / 0.097 | 0.017 / 0.088 | 0.012 / 0.045 | 10.5 / 14.8 | 36 | 19 | 66 |
+| foldfrost | 0.012 / 0.086 | 0.017 / 0.120 | 0.014 / 0.060 | 13.6 / 18.3 | 36 | 17 | 80 |
+| mantis | 0.011 / 0.065 | 0.017 / 0.097 | 0.018 / 0.096 | 16.5 / 19.9 | 28 | 21 | 65 |
+| ribcage | 0.011 / 0.102 | 0.012 / 0.084 | 0.010 / 0.063 | 13.3 / 14.8 | 20 | 20 | 74 |
+| digger | 0.008 / 0.108 | 0.012 / 0.106 | 0.010 / 0.067 | 8.0 / 11.6 | 28 | 23 | 62 |
+| bridge | 0.007 / 0.130 | 0.011 / 0.118 | 0.011 / 0.080 | 8.7 / 12.0 | 20 | 19 | 91 |
+| charger | 0.008 / 0.127 | 0.009 / 0.124 | 0.013 / 0.117 | 9.7 / 12.2 | 36 | 16 | 53 |
+| scissor | 0.006 / 0.105 | 0.007 / 0.123 | 0.007 / 0.116 | 8.1 / 10.9 | 20 | 13 | 52 |
+| snapper | 0.005 / 0.078 | 0.007 / 0.076 | 0.009 / 0.069 | 7.5 / 10.6 | 28 | 14 | 49 |
 
-All 53: the middle one takes 0.027 standing and 0.042 in his attack; 8 over the goal. Eight of the dearest in their attack together: 3.01 ms.
+All 53: the middle one takes 0.025 standing and 0.039 in his attack; 0 over the goal. Eight of the dearest in their attack together: 0.91 ms.
 <!-- end -->
+
+## What was made cheaper
+
+Before, eight were over the goal, all because of things that bend. ms per frame, idle / attack / surrender, medians:
+
+| bully | before | what it was |
+|---|---|---|
+| roller | .582 / .612 / .611 | normals of the sponge drum, slow three.js route (the version now in is session 3's) |
+| cobra | .498 / .501 / .507 | normals of the sponge pads; neck curve recomputed its weights 300 times a frame |
+| lizard | .398 / .389 / .869 | cut of the bar worked out anew for each of 109 rings |
+| squeezer | .352 / .370 / .359 | normals of sponge and wave; now also skipped while the sponge stands still |
+| springsurge | .361 / .360 / .749 | lists walked for each of 11,000 corners |
+| bubbler | .290 / .297 / .076 | Math.hypot per corner |
+| drum | .270 / .285 / .264 | powers and grid places of the sheet, which never change |
+| siphon | .187 / .195 / 1.319 | the curve was set up again for each of 160 points, 13 times a frame |
+
+Shared parts, which help everybody who uses them: `kit/normals.js` (instead of computeVertexNormals on things that bend every frame), `kit/curve.js` (instead of a CatmullRomCurve3 whose points move), and Tube, Coil and Tread in `kit/stuff.js`.
+
+Each changed bully was built twice, with the old and the new files, and compared in 160 random poses and in all his clips: `node cost.mjs --same <folder>`. Joints, lamps, face and effects agree to 1e-9. Corners of bent surfaces are 32-bit numbers and agree to 1e-6 units. The comparison was checked with files made wrong on purpose. Roller and Lizard's body.js: session 3 changed these; not compared by me.
+
+## Garbage
+
+Nearly all of it is short-lived numbers and small vectors. The browser clears it about once per 16 MB, which took about 0.4 to 1.3 ms here (median, busy machine; single ones up to 9 ms). Eight bullies at 25 KB a frame fill 16 MB in 1.4 seconds. That is my estimate for a level, not a measurement in the browser.
+
+## Lane B: findings only, not put in
+
+Tried in copies, numbers the same as his:
+
+**lizard, `cast/lizard/body.js`**, .148 / .143 / .557 to .130 / .127 / .371:
+- `import { Line } from '../../kit/curve.js';`, `const line = new Line(60)`, and in lay() `const long = line.lay(pts); return { long, at: ...` instead of the four lines with points, arcLengthDivisions, needsUpdate, updateArcLengths.
+- After `bend`: `curls = (r0, gap, foot) => Float64Array.from({ length: RINGS }, (_, i) => bend(r0, gap, foot, i * step)), SLACK = curls(1.52, 0.13, 9), WOUND = curls(1.3, 0.03, 8)`; in the ring loop `SLACK[i]` for `bend(1.52, 0.13, 9, s)` and `WOUND[i]` for `bend(1.3, 0.03, 8, s)`.
+- `STRAIGHT = cos(step / 0.5) + 1e-6` beside `step`; then `top = step / 0.5; if (was_.dot(d[i]) < STRAIGHT && was_.angleTo(d[i]) > top)`.
+
+**beetle, `cast/beetle/acting.js`**, garbage 51 / 63 KB to 23 / 28 KB, time .040 to .032:
+- `lowest`: plain loop, `E[1]`, `E[5]`, `E[9]` read once, `E[13]` added at the end.
+- `const deep = () => { const r = lowest('hornR', Am.hornR); return P.gone ? r : min(r, lowest('hornL', Am.hornL)); };` instead of the list with map and spread.
+- One fixed list of the raised parts instead of `['head', ...].includes(n)` for every joint.
+
+**springsurge, `cast/springsurge/ribbon.js`**, only garbage, in the attack 101 to 47 KB:
+- `pt` and `ph2` as `new Float64Array(2)` made once in makeRibbon, one spare vector `flip` instead of `a1v.clone()`. His idle is at the edge of the goal; the rest is honest work on 11,000 corners. Fewer rings (340) would help, but changes the picture.
+
+**pounder**: garbage of the elbow search `cost()`; the search itself is already lean. **clawpod**: `put` makes a function and `l = [0, 0, 0, 0]` per finger in apply(). **bubbler**: `V()` for want, elbow and side per arm, `blobs.push([...])` per drop. All three far below the goal in time.
