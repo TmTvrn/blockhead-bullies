@@ -7,7 +7,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { ARM, BALL, FANG, HEAD, LONG, N, PAD, PIN, R, STALK, TIP } from './model.js';
 import { coil, frames, hold, pace, stair, wind, S, STAIR } from './spine.js';
-import { weld } from './weld.js';
+import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, UP = V(0, 1, 0);
 export const CARD = { name: 'Count Cobra', line: 'An elegant hypnotist who takes himself very seriously and is his own best customer.', weapon: 'His hood frames wring two sponges; the slime shoots out of his fangs in two arcs.', tool: 'Knock off the brass cups of his fangs when they swing forward to spit. Without them he wrings his sponges dry for one drip.', helps: 'Lies down as a spiral stair and slide for everybody small.', size: [1.95, 3.25, 11.5] };
 const TIME = { notice: 0.6, wind: 1.9, strike: 1.5, recover: 2.4, gaze: 7, disarmed: 5.6, surrender: 4.4, helps: 4.2, die: 3, stun: 2.4, laugh: 1.9, panic: 1.8, gasp: 0.8, ouch: 0.6 };

@@ -138,11 +138,11 @@ export function makeActing(me) {
   // The most important one. Both shoulders tip forward and the two bare pistons come down before his face like fists.
   function surrender(t, p, F, calm) {
     P.gone0 = P.gone1 = 9; P.k0 = P.k1 = P.l0 = P.l1 = 0; const cover = ease((p - 0.015) / 0.075) * (1 - ease((p - 0.70) / 0.2)), peek = ease((p - 0.45) / 0.07) * (1 - ease((p - 0.72) / 0.12)), flinch = beat(p, 0, 0.05, 0.08, 0.2), shiver = cover * (1 - ease((p - 0.3) / 0.14)), left = 1 - ease((p - 0.86) / 0.14);
-    P.tip = 3.08 * cover - 0.16 * peek * cover; const part = 1.02 * cover - 0.78 * peek * cover; P.a0 = part - 0.12 * (1 - cover); P.a1 = -part + 0.12 * (1 - cover); P.y -= 0.3 * cover + 0.12 * flinch + 0.08 * left; P.rx = 0.02 * cover - 0.12 * flinch; P.z = -0.35 * cover - 0.12 * flinch; P.shake = 0.32 * shiver; P.run = 0.25 + 0.4 * (1 - cover); heat(0.32 + 0.12 * peek + 0.15 * (1 - left)); fire(0.02); P.kick = 0.42 + 0.35 * cover;
+    P.tip = 2.92 * cover + 0.1 * peek * cover; const part = 1.02 * cover - 0.78 * peek * cover; P.a0 = part - 0.12 * (1 - cover); P.a1 = -part + 0.12 * (1 - cover); P.y -= 0.3 * cover + 0.12 * flinch + 0.08 * left; P.rx = 0.02 * cover - 0.12 * flinch; P.z = -0.35 * cover - 0.12 * flinch; P.shake = 0.32 * shiver; P.run = 0.25 + 0.4 * (1 - cover); heat(0.32 + 0.12 * peek + 0.15 * (1 - left)); fire(0.02); P.kick = 0.42 + 0.35 * cover;
     for (let i = 0; i < 2; i++) { const k = ease((p - 0.015 - 0.03 * i) / 0.05) * (1 - ease((p - 0.72 - 0.1 * i) / 0.08)); put(i, 0, 0.7 * k * (1 - k), 0, -sides[i] * 0.1 * k, sides[i] * (0.2 - 0.55 * k)); } // toes in, one boot after the other
     // Left. Right. Nobody. Then a breath.
     F.look = 0.95 * (span(p, 0.52, 0.585, 0.02) - span(p, 0.61, 0.68, 0.02)); F.up = 0.35 * peek; P.ry = 0.1 * F.look; const breath = beat(p, 0.86, 0.91, 0.92, 0.985); P.y += 0.12 * breath; P.rx -= 0.05 * breath; P.steam = 0.12 * beat(p, 0.92, 0.935, 0.95, 0.98);
-    F.mood = p < 0.45 ? 'ko' : p < 0.7 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; if (p < 0.06) F.mood = 'shock'; F.brow = 1.2;
+    F.mood = p < 0.45 ? 'stun' : p < 0.7 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; if (p < 0.06) F.mood = 'shock'; F.brow = 1.2;
   }
   // Later: he sits on the floor with his legs out and burns low. Two warm pistons, held out over whoever sits between his boots.
   function helps(t, p, F, calm) {

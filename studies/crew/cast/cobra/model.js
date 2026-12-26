@@ -9,7 +9,7 @@ import { screw, rivet, bolt, pin, seat } from '../../../bullies-v2/kit/hardware.
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { sponge, goo, Tube } from '../../kit/stuff.js';
-import { beam, loft, tile } from './weld.js';
+import { beam, loft, tile } from './shapes.js';
 const { sin, cos, PI, max, min } = Math;
 export const N = 20, R = Array.from({ length: N + 1 }, (_, i) => (i < 7 ? 0.58 + 0.014 * i : i < 11 ? 0.67 : 0.67 - 0.041 * (i - 10))), LONG = Array.from({ length: N }, (_, i) => min(0.88, max(0.56, 1.42 * R[i])));
 export const BALL = 0.36, STALK = 0.62, HEAD = [3.0, 2.5], FANG = [0.82, 0.08, 0.92], HINGE = [1.66, 1.4, 0.62], LINK = 0.44, PIN = 0.3;

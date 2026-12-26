@@ -8,7 +8,7 @@ import { screw, bolt, pin, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { glass, liquid, goo, rubber, Tube } from '../../kit/stuff.js';
-import { loft } from '../cobra/weld.js';
+import { loft } from '../cobra/shapes.js';
 import { M, THICK, TOP } from './hose.js';
 const { sin, cos, PI, max } = Math;
 export const HEAD = [3.1, 2.4], ANKLE = 0.56, SHOULDER = [1.62, 1.78, -0.1], WRIST = [1.02, -0.02, 0.86], CHEEK = [1.5, 0.74, 0.3], NOSE = 0.86; // NOSE: from the wrist to the mouth of the spout
