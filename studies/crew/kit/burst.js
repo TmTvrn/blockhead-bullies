@@ -6,6 +6,9 @@
 //   burst.toolOff('bladeL', { dir, power, stay })   one joint with all below it falls off as one piece; it stays unless told otherwise. A later burst leaves it lying.
 //   burst.tick(dt)      -> true while something moves: on any floor a piece lies still at most about 6 s after it first landed (one wedged in a wall: 20). The same seed gives the same fall, whatever the frame rate.
 //   burst.reset()       puts every mesh back exactly as it was
+// Bullies welded by weld.js are taken apart and welded again in here: callers never call me.unweld or me.reweld.
+// What cannot be thrown goes out instead, at once: a mesh with userData.stays (jets, puddles, slime, hoses that bend) and whatever else his acting hung on him besides rig.meshes and rig.own.
+// What nobody could see, in a hidden joint or one shrunk to nothing, stays unseen: no guest falls out of him.
 // After toolOff go on calling his pose() as always: his joint moves on, empty, and shrunk to nothing so that the swishes and lamps that follow it go too.
 // Sparks do not shrink: his acting must hold me.live of a lost tool at 0. After burst stop calling it, and set the numbers in me.live to 0, or swishes and stars go on without him.
 import * as T from 'three';
@@ -25,10 +28,12 @@ const glows = (o) => o.material?.blending === T.AdditiveBlending, solid = (o) =>
 export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, grip = 0.55, seed = 1, land } = {}) {
   const all = [...rig.meshes, ...(rig.own ?? [])], pieces = [], taken = [], shrunk = [], flat = typeof floor === 'number', ground = flat ? () => floor : floor;
   for (const m of all) m.traverse((o) => o.geometry?.attributes.position && cornersOf(o.geometry)); // now, not in the middle of the fight
+  const hidden = [], hide = (o) => { hidden.push(o, o.visible); o.visible = false; }, stays = (o) => !!o.userData.stays, drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+  const seen = (o) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === rig.root) return true; } return true; }, tiny = (o) => o.matrixWorld.getMaxScaleOnAxis() < 0.01;
   let home = into, late = 0;
 
   // Moves these meshes off him into one piece of their own, without a jump. `joint` gives it its axes.
-  function piece(joint, list, at) {
+  function piece(joint, list) {
     const g = new T.Group(), q = new T.Quaternion(), s = V(), p = V(), pts = [], m4 = new T.Matrix4(), m5 = new T.Matrix4(); g.name = joint.name + '-piece';
     joint.matrixWorld.decompose(p, q, s); const inv = new T.Matrix4().makeRotationFromQuaternion(q).setPosition(p).invert(), show = list.some(solid) ? solid : (o) => o.geometry;
     for (const m of list) m.traverse((o) => { if (!show(o)) return; m4.multiplyMatrices(inv, o.matrixWorld); const c = cornersOf(o.geometry); if (!o.isInstancedMesh) for (const v of c) pts.push(v.clone().applyMatrix4(m4)); else for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m5); m5.premultiply(m4); for (const v of c) pts.push(v.clone().applyMatrix4(m5)); } });
@@ -37,7 +42,7 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
     inv.premultiply(new T.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z));
     for (const m of list) {
       const up = m.parent; taken.push({ m, up, i: up.children.indexOf(m), auto: m.matrixAutoUpdate, matrix: m.matrix.clone(), visible: m.visible });
-      g.add(m); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, m.matrixWorld); if (glows(m)) m.visible = false;
+      g.add(m); m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, m.matrixWorld); if (glows(m)) m.visible = false; m.traverse((o) => { if (o !== m && o.visible && (stays(o) || glows(o))) hide(o); });
     }
     g.position.copy(mid).applyQuaternion(q).add(p); g.quaternion.copy(q); home.add(g); half.clampScalar(0.03, 99); // metres
     const b = { name: joint.name, g, p: g.position, q: g.quaternion, v: V(), w: V(), c, n: corners.length, reach: max(...corners.map((v) => v.length())), size: hypot(half.x, half.y, half.z), girth: (half.x + half.y + half.z) / 3,
@@ -48,7 +53,8 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
     if (!home) { home = rig.root; while (home.parent) home = home.parent; } if (home === rig.root) throw new Error('burst: he stands in no scene');
     rig.root.updateWorldMatrix(true, true);
   }
-  const free = () => all.filter((m) => !taken.some((t) => t.m === m)), under = (o, j) => { while (o && o !== j) o = o.parent; return !!o; };
+  // Still on him, can be seen, and may fly.
+  const flies = (m) => m.visible && !stays(m) && !taken.some((t) => t.m === m) && seen(m.parent) && !tiny(m.parent), free = () => all.filter(flies), under = (o, j) => { while (o && o !== j) o = o.parent; return !!o; };
   const way = V(), mid = V(), to = V();
 
   // ---- a hard body on its corners
@@ -105,9 +111,10 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
   return {
     pieces,
     burst({ dir, power = 1, stay = 1.6, seed: s = seed } = {}) {
-      begin(); const rnd = random(s), rest = free(), sets = new Map(), box = new T.Box3(), fresh = [];
+      rig.unweld?.(); begin(); const rnd = random(s), rest = free(), sets = new Map(), box = new T.Box3(), fresh = [];
       for (const m of rest) { if (!sets.has(m.parent)) sets.set(m.parent, []); sets.get(m.parent).push(m); }
       for (const [joint, list] of sets) { const b = piece(joint, list); fresh.push(b); box.expandByPoint(b.p); }
+      rig.root.traverse((o) => { if (drawn(o) && o.visible) hide(o); }); // what is left of him now has nothing to hang on
       if (!fresh.length) return pieces; box.getCenter(mid); const big = max(...fresh.map((b) => b.size)); if (dir) way.set(dir.x ?? dir[0], 0, dir.z ?? dir[2]).normalize(); else way.set(0, 0, 0);
       for (const b of fresh) {
         const a = rnd() * 2 * PI, light = 1.25 - 0.55 * sqrt(b.size / big); to.subVectors(b.p, mid).setY(0); if (to.length() < 0.05) to.set(cos(a), 0, sin(a)); to.normalize().multiplyScalar(1.4 + 1.9 * rnd()).addScaledVector(way, 1.2 + 0.8 * rnd());
@@ -116,7 +123,7 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
       return pieces;
     },
     toolOff(joint, { dir, power = 1, stay = Infinity, seed: s = seed } = {}) {
-      begin(); const j = typeof joint === 'string' ? rig.joints[joint] : joint, rest = free(), list = rest.filter((m) => under(m, j)), rnd = random(s * 31 + taken.length); if (!list.length) return null;
+      const j = typeof joint === 'string' ? rig.joints[joint] : joint; rig.unweld?.(j); begin(); const rest = free(), list = rest.filter((m) => under(m, j)), rnd = random(s * 31 + taken.length); if (!list.length) return null;
       const b = piece(j, list); rig.root.getWorldPosition(mid); if (dir) to.set(dir.x ?? dir[0], 0, dir.z ?? dir[2]); else to.subVectors(b.p, mid).setY(0); if (to.length() < 0.05) to.set(1, 0, 0); to.normalize(); shrunk.push([j, j.scale.clone()]); j.scale.setScalar(1e-3);
       // It must come down beside him, not in his feet: how far does he reach that way, below his knees?
       let far = 0; const low = b.p.y - (b.p.y - mid.y) * 0.65, up = (2.4 + 0.8 * rnd()) * power, air = (up + sqrt(up * up + 2 * gravity * max(0.1, b.p.y - mid.y - b.girth))) / gravity;
@@ -129,9 +136,10 @@ export function makeBurst(rig, { into, floor = 0, gravity = 20, bounce = 0.42, g
       for (let i = 0; i < pieces.length; i++) { const b = pieces[i]; if (b.state === 'fly' || (b.state === 'rest' && b.stay < Infinity)) busy = true; } return busy;
     },
     reset() {
+      while (hidden.length) { const on = hidden.pop(); hidden.pop().visible = on; }
       while (taken.length) { const { m, up, i, auto, matrix, visible } = taken.pop(); up.add(m); up.children.pop(); up.children.splice(i, 0, m); m.matrixAutoUpdate = auto; m.matrix.copy(matrix); m.matrixWorldNeedsUpdate = true; m.visible = visible; }
       for (const [j, scale] of shrunk) j.scale.copy(scale); shrunk.length = 0;
-      for (const b of pieces) b.g.removeFromParent(); pieces.length = 0; late = 0; rig.root.updateMatrixWorld(true);
+      for (const b of pieces) b.g.removeFromParent(); pieces.length = 0; late = 0; rig.reweld?.(); rig.root.updateMatrixWorld(true);
     },
   };
 }

@@ -1,7 +1,7 @@
 // A bully with 20 joints costs 30 draws; welded he costs 2 (paint, metal) plus his own soft meshes. three's skinning, one joint per corner.
 //   weld(me)            first line of makeActing(me). me = model + what dress() or rough() of bullies-v2/rig.js returned. Safe to call for anybody.
-//   me.unweld()         single meshes again: call it right before burst.burst().   me.unweld('arm')   only this joint with all below it: right before burst.toolOff('arm')
-//   me.reweld()         after burst.reset(): one mesh again.                        Joints may turn, slide, scale, hide; dents, flash, shadows and hits on me.meshes go on as before.
+//   me.unweld()   single meshes again      me.unweld('arm')   only this joint with all below it      me.reweld()   one mesh again
+//     burst.js calls all three by itself; nobody who uses it has to.                  Joints may turn, slide, scale, hide; dents, flash, shadows and hits on me.meshes go on as before.
 // It can NOT: hide or show single me.meshes, swap a part's material, bend a part between two joints, or follow joints that are taken out of me.root.
 //   Meshes of his own (parts with `mesh`: face, glass, slime) are left alone. Under node (check.mjs, tests) nothing is welded: there the single meshes are measured.
 import * as T from 'three';

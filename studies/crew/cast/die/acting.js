@@ -8,6 +8,7 @@ import { PI, sin, cos, max, min, abs, beat, now } from '../../../../game/src/act
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { weld } from '../../kit/weld.js';
 import { E, STAND, ANKLE, ROD, FEET, HIP, HINGE, LOW, HIGH, REACH, LID, DEEP, PIPS, PR, CAP } from './model.js';
 import { soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
 const { floor, round, hypot, exp } = Math, U = 1 / SCALE, TAU = 2 * PI, Q = PI / 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, OUT = 0.4, DOWN = E - STAND;
@@ -25,6 +26,7 @@ const SOLE = soleOf(FEET), CORNERS = [-1, 1].flatMap((x) => [-1, 1].flatMap((y) 
 const TILES = [0, 1, 2, 3].map((k) => new T.Quaternion().setFromAxisAngle(V(0, 0, 1), -Q * k)), out = (k, x, y, z, o = V()) => o.set(x, E + y, z).applyQuaternion(TILES[k]);
 
 export function makeActing(me) {
+  weld(me);
   const J = me.joints, live = (me.live = { dizzy: 0 }); me.tip = J.body;
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, A: 0, fa: 0, lift: 0, f: 0, h: 0, s0: OUT, s1: OUT, s2: 0, s3: OUT, o0: 0, o1: 0, o2: 0, o3: 0, fx: null, fz: null, key: 0, shake: 0, off: 0, pals: 0, boom: -1, plate: 0, crack: 0,
     x0: 0, y0: 0, z0: 0, p0: 0, w0: 0.18, x1: 0, y1: 0, z1: 0, p1: 0, w1: 0.18 });

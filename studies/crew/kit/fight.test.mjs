@@ -148,6 +148,22 @@ test('toolOff: one weapon with all that hangs on it, lies there while he moves o
   b.burst(); fall(b, 12); assert.equal(p.state, 'rest'); assert.ok(p.g.visible); assert.equal(b.pieces.length, 6); // the pin of the spring went with the hammer
   b.reset(); rig.joints.armL.rotation.z = 0; rig.root.position.x -= 1; scene.updateMatrixWorld(true); assert.equal(shape(scene), was);
 });
+test('burst: jets and puddles go out, guests stay unseen, and all are back after reset', () => {
+  const { rig, scene } = meet(), glass = () => new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial()), put = (name, joint) => { const m = glass(); m.name = name; rig.joints[joint].add(m); return m; };
+  const hose = put('hose', 'armL'), jet = put('jet', 'hammerL'), puddle = put('puddle', 'body'), rag = put('rag', 'body'), drop = glass(), idle = put('idle', 'head'), kid = put('kid', 'springL'), far = put('far', 'armR'); hose.userData.stays = jet.userData.stays = drop.userData.stays = true; rag.add(drop); idle.visible = false; rig.own.push(hose, jet, rag, idle, kid, far); // the puddle hangs on him without being on any list
+  rig.joints.springL.visible = false; rig.joints.armR.scale.setScalar(1e-3); scene.updateMatrixWorld(true); const was = shape(scene), b = makeBurst(rig, { floor: 0.5 }), inPiece = (m) => { for (let o = m; o; o = o.parent) if (o.name.endsWith('-piece')) return true; return false; };
+  const lit = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  const t = b.toolOff('hammerL'); assert.deepEqual(t.g.children.map((m) => m.name), ['hammer']); b.burst();
+  assert.deepEqual(b.pieces.map((p) => p.name).sort(), ['armL', 'body', 'hammerL', 'head']); assert.ok(inPiece(rag) && lit(rag)); for (const m of [hose, jet, puddle, drop, idle, kid, far]) assert.ok(!lit(m), m.name); for (const m of [hose, jet, puddle, idle, kid, far]) assert.ok(!inPiece(m), m.name);
+  fall(b, 12); b.reset(); scene.updateMatrixWorld(true); assert.equal(shape(scene), was);
+});
+test('burst: a welded bully comes apart like any other, and is one mesh again after reset', async () => {
+  const { weld } = await import('./weld.js'), plain = meet(), { rig, scene } = meet(), node = globalThis.process; Object.defineProperty(globalThis, 'process', { value: undefined, configurable: true, writable: true }); let made; try { made = weld(rig); } finally { globalThis.process = node; }
+  scene.updateMatrixWorld(true); const was = shape(scene), single = rig.meshes.filter((m) => m.name !== 'heat'), on = (l) => l.every((m) => m.visible), off = (l) => l.every((m) => !m.visible); assert.ok(made.length && on(made) && off(single));
+  const go = (r) => { const b = makeBurst(r, { floor: 0.5, seed: 4 }); b.toolOff('hammerL'); for (let i = 0; i < 40; i++) b.tick(1 / 60); return b; }, a = go(plain.rig), b = go(rig); assert.ok(on(made)); assert.deepEqual(single.filter((m) => m.visible).map((m) => m.name), ['hammer', 'spring']); assert.deepEqual(look(b), look(a));
+  made[0].skeleton.update(); const k = made[0].skeleton.bones.indexOf(rig.joints.hammerL) * 16; assert.ok(made[0].skeleton.boneMatrices.slice(k, k + 16).every((v) => v === 0), 'his hand is empty');
+  for (const x of [a, b]) { x.burst(); for (let i = 0; i < 60; i++) x.tick(1 / 60); } assert.ok(off(made) && on(single)); assert.deepEqual(look(b), look(a)); b.reset(); scene.updateMatrixWorld(true); assert.equal(shape(scene), was); b.burst(); assert.equal(b.pieces.length, 7); b.reset(); assert.equal(shape(scene), was);
+});
 test('burst: into a hole they are gone', () => { const { rig } = meet(), b = makeBurst(rig, { floor: () => -Infinity }); b.burst(); fall(b, 9); assert.ok(b.pieces.every((p) => p.state === 'gone')); });
 for (const name of ['saw', 'bomb', 'walker']) test(`${name}: on hills and stairs every piece comes to rest, on the floor, and goes away`, async () => {
   const { makeModel } = await import(`../../bullies-v2/${name}/model.js`), { rig } = meet({}, { ...makeModel(), ...FIRST[name] }), v = V();

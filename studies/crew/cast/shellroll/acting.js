@@ -6,7 +6,7 @@ import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { weld } from '../../kit/weld.js';
-import { ANKLE, APO, FEET, HIP, LINK, MID, RIM, SIDE, TURN } from './model.js';
+import { ANKLE, APO, FEET, HIP, LINK, MID, RIM, SIDE } from './model.js';
 import { V, mix, spring, run, stand, flight, slide, inAll, putInAll, pieces } from './tools.js';
 const { floor, hypot } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.1) => ease((s - t) / d);
 const STEP = 0.3, SPEED = 1.7, HUB = LINK - APO, UP = RIM - MID; // HUB: where the wheel's middle is, behind his feet; UP: how much higher it lies when he rolls
@@ -20,7 +20,7 @@ export const REEL = {
   'Disarmed': ACT('disarmed', 6), 'Surrender': ACT('surrender', 4), 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
 };
 // The six knuckles in degrees, nape first.
-const SHELL = { hood: [11, 60, 50, 42, 48, 38], shut: Array(6).fill(360 / 7), tight: [8, 61, 54, 45, 49, 40], proud: [16, 43, 47, 45.5, 34.5, 35], stretch: [31, 35, 32, 37, 41, 32], slack: [18, 54, 47, 44, 49.5, 36], lid: [360 / 7, 360 / 7, 360 / 7, 360 / 7, 360 / 7, 98], cradle: Array(6).fill(360 / 7) };
+const SHELL = { hood: [11, 60, 50, 42, 48, 38], shut: Array(6).fill(360 / 7), tight: [8, 61, 54, 45, 49, 40], proud: [16, 43, 47, 45.5, 34.5, 35], stretch: [31, 35, 32, 37, 41, 32], slack: [18, 54, 47, 44, 49.5, 36], lid: [360 / 7, 360 / 7, 360 / 7, 72.4, 61.6, 49.6], cradle: Array(6).fill(360 / 7) };
 
 // Once round the floor, starting where he stands, ending in front of the middle. Then as many turns as that is long, and a quarter: nose down.
 const TRACK = (() => { const c = new T.CatmullRomCurve3([[0, HUB], [0, 1.6], [2.1, 3.9], [4.2, 2.0], [4.1, -1.5], [1.7, -4.0], [-1.7, -4.1], [-4.1, -1.6], [-3.9, 1.8], [-1.6, 3.0], [0.2, 1.5]].map(([x, z]) => V(x, 0, z)), false, 'centripetal'); c.arcLengthDivisions = 600; return c; })(), LONG = TRACK.getLength(), TURNS = Math.round((LONG / RIM - PI / 2) / TAU) * TAU + PI / 2;
@@ -101,12 +101,12 @@ export function makeActing(me) {
     const s = p * 6, a = t * 5.5, pre = 1 - sm(0.6, 0.72, s), hit = beat(s, 0.62, 0.68, 0.72, 1.0), gone = clamp01((s - 0.85) / 1.15); shell('slack', pre); P.k0 += 0.05 * sin(a) * pre; shell('tight', snap(s, 0.66, 0.1)); P.pin = s < 0.65 ? -1 : s - 0.65; P.rz = 0.14 * sin(a) * pre * calm + 0.1 * hit; P.dizzy = pre; if (s > 0.85) away(gone, s - 2.0);
     const feelIt = beat(s, 1.7, 1.85, 2.2, 2.35), look = beat(s, 1.15, 1.3, 1.6, 1.75), crouch = beat(s, 2.6, 2.8, 2.85, 3.0), fly = clamp01((s - 2.9) / 0.6), sit = snap(s, 3.44, 0.1), slump = sm(4.4, 4.9, s); P.x = SEAT * sm(2.9, 3.5, s); P.yaw = 0.75 * look; P.by = -0.35 * crouch - 0.1 * hit; P.rx = -0.2 * feelIt; P.rz += 0.1 * sin(s * 20) * feelIt * calm; if (fly > 0 && fly < 1) { P.rx = TAU * ease(fly); P.y = 1.55 * 4 * fly * (1 - fly); } P.tuck = max(sm(0, 0.25, fly) * (1 - sm(0.8, 1, fly)), 0);
     // down on his seat, legs out in front
-    P.by -= 0.88 * sit; feet({ z: 0.75 * sit, y: 0.02 * sit, a: -0.95 * sit, w: 0.3 + 0.1 * sit }); P.rx += (0.1 * beat(s, 3.5, 3.56, 3.6, 3.8) - 0.1 + 0.2 * slump) * sit; P.rz += 0.09 * sin(s * 8) * beat(s, 3.6, 3.7, 4.1, 4.3) * calm; P.z = -0.1 * sit; P.ry = 0.55 * sm(4.9, 5.2, s);
+    P.by -= 0.76 * sit; feet({ z: 0.75 * sit, y: 0.1 * sit, a: -0.95 * sit, w: 0.3 + 0.1 * sit }); P.rx += (0.1 * beat(s, 3.5, 3.56, 3.6, 3.8) - 0.1 + 0.14 * slump) * sit; P.rz += 0.09 * sin(s * 8) * beat(s, 3.6, 3.7, 4.1, 4.3) * calm; P.z = -0.1 * sit; P.ry = 0.55 * sm(4.9, 5.2, s);
     F.mood = s < 0.6 ? 'dazed' : s < 0.95 ? 'stun' : s < 2.45 ? 'shock' : s < 3.4 ? 'grit' : s < 3.65 ? 'stun' : s < 4.4 ? 'dazed' : 'sniff'; F.look = s < 0.6 ? cos(a) : s > 4.9 ? 0.9 : look * 0.9; F.up = feelIt * 1 - 0.7 * slump * (s < 4.9 ? 1 : 0); F.brow = 1;
   }
   // Face first into his own lost shell. Clack: shut. After a while the last plate lifts, one eye; clack; it lifts again, and he comes out, slowly.
   function surrender(t, p, F, calm) {
-    const s = p * 4, go = sm(0.15, 0.6, s), dive = clamp01((s - 0.6) / 0.36), turn = sm(0.98, 1.2, s), lift = 0.3 * sm(1.75, 2.0, s) * (1 - snap(s, 2.2, 0.08)) + 0.36 * sm(2.5, 2.75, s) + 0.75 * sm(2.95, 3.2, s), out = sm(3.15, 3.8, s), clap = snap(s, 0.93, 0.09), front = LAIR[1] + 4.6; P.lost = 1; P.pin = 9; P.sx = LAIR[0]; P.sy = RIM; P.sz = LAIR[1]; P.sw = PI; P.sr = -PI + 0.05 * beat(s, 0.88, 0.96, 1.0, 1.2) + 0.012 * sin(t * 45) * beat(s, 1.05, 1.15, 1.6, 1.75) * calm; shell('cradle'); shell('lid', clap); P.k5 -= lift;
+    const s = p * 4, go = sm(0.15, 0.6, s), dive = clamp01((s - 0.6) / 0.36), turn = sm(0.98, 1.2, s), lift = 0.3 * sm(1.75, 2.0, s) * (1 - snap(s, 2.2, 0.08)) + 0.36 * sm(2.5, 2.75, s) + 0.75 * sm(2.95, 3.2, s), out = sm(3.15, 3.8, s), clap = snap(s, 0.93, 0.09), front = LAIR[1] + 4.6; P.lost = 1; P.pin = 9; P.sx = LAIR[0]; P.sy = RIM; P.sz = LAIR[1]; P.sw = PI; P.sr = -PI + 0.05 * beat(s, 0.88, 0.96, 1.0, 1.2) + 0.012 * sin(t * 45) * beat(s, 1.05, 1.15, 1.6, 1.75) * calm; shell('cradle'); shell('lid', clap); P.k5 -= lift * 0.6; P.k4 -= lift * 0.5; P.k3 -= lift * 0.35;
     P.x = mix(SEAT, LAIR[0], go); P.z = mix(mix(0, front, go), LAIR[1] - 0.15, ease(dive)) + 2.75 * out; P.y = 0.5 * (abs(sin(go * PI * 2)) * (go < 1 ? 1 : 0)) + 1.0 * sin(PI * dive) + 0.52 * ease(dive) * (1 - sm(0.2, 0.75, out)); P.yaw = mix(0.4, PI, go) * (1 - turn) + 0; P.rx = 0.5 * sin(PI * dive); P.tuck = 0.8 * beat(dive, 0.05, 0.3, 0.7, 1); P.by = -0.55 * sm(0.5, 1, dive) * (1 - out) + 0.25 * lift * (1 - out) - 0.12 * out; P.shake = 0.8 * (1 - out) * clap; feet({ x: (d) => -0.12 * d, w: 0.5, y: (d) => 0.2 * max(0, sin(out * PI * 5 + (d > 0 ? PI : 0))) * (out < 1 ? 1 : 0) });
     F.mood = s < 1.2 ? 'shock' : lift > 0.15 && s < 3.6 ? 'shock' : s > 3.6 ? 'sniff' : 'blink'; F.brow = 1; F.up = 0.5 * lift; F.look = lift > 0.2 && s < 3.1 ? 0.8 * sin(s * 6) : 0;
   }
@@ -135,6 +135,8 @@ export function makeActing(me) {
       if (k > 0) { q1.setFromAxisAngle(X, 2.45 * k); alt.set(0, mix(-0.75, -0.5, k), 0).applyQuaternion(q1).add(v.set(s * mix(HIP[0], 0.55, k), HIP[1] + 0.1 * k, HIP[2] + 0.15 * k)).applyMatrix4(body.matrix); q1.premultiply(body.quaternion); const m = min(1, k * 2.5); ank.lerp(alt, m); foot.quaternion.slerp(q1, m); foot.position.copy(ank).sub(v.set(0, ANKLE, 0).applyQuaternion(foot.quaternion)); }
       leg.position.copy(ank); stand(leg, v.subVectors(hip, ank), w.set(0, 0, 1).applyQuaternion(foot.quaternion));
     }
+    // The shell drags on the floor; it never goes through it.
+    if (!P.lost && !burst && !P.clear) for (let n = 0; n < 4; n++) { const d = 0.04 - lowest(true); if (d <= 0) break; J.p1.rotation.x += d / 3.2; }
     if (P.clear) J.stand.position.y += max(0, -lowest());
     if (P.lost) { if (P.cr !== undefined) cradle(); else { M.compose(v.set(P.sx, P.sy + 1.4 * abs(sin(P.sl)), P.sz), Q.setFromEuler(e.set(P.sr, P.sw, P.sl, 'YZX')), one); M.multiply(N.makeTranslation(0, SIDE / 2, APO)).multiply(N.makeRotationX(-P.k0)); putInAll(J.p1, all, M); } }
     if (P.pin >= 0) { inAll(J.pin, all, L0).decompose(l0, lq, ls); const s = P.pin > 8 ? 9 : P.pin, y = flight(l0.y, 6, s, 0.29)[0], far = slide(l0.y, 6, 9, 0.29), k = min(1, slide(l0.y, 6, s, 0.29) / far); if (P.pin > 8) l0.set(0, 0, 0); l0.set(mix(l0.x, -3.6, k), P.pin > 8 ? 0.29 : y, mix(l0.z, 2.6, k)); lq.slerp(q1.setFromEuler(e.set(0, 0.7, 0)), min(1, k * 1.15)); if (k < 1) lq.multiply(q1.setFromAxisAngle(X, 9 * PI / 2 * k)); putInAll(J.pin, all, A0.compose(l0, lq, one)); }
@@ -148,9 +150,9 @@ export function makeActing(me) {
     // plate y runs along the chain, plate +z (its back) points down and outwards, plate x is the rocking axis
     M.makeBasis(v.set(0, 0, 1), w.set(cos(first), sin(first), 0), l0.set(sin(first), -cos(first), 0)).setPosition(-cx, -low + 0.5, 0); M.elements[0] = 0; M.elements[1] = 0; M.elements[2] = -1; putInAll(J.p1, all, M.premultiply(CR)); }
   // The lowest corner of cube and boots while he tumbles.
-  const box = (x0, x1, y0, y1, z0, z1) => [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => V(x, y, z)))), CORNERS = { body: box(-1.2, 1.2, -1.1, 0.9, -1.55, 0.26), footL: box(-0.5, 0.5, 0, 0.7, -0.54, 0.86), footR: box(-0.5, 0.5, 0, 0.7, -0.54, 0.86), ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => ['p' + i, [0.1, 0.55, 1.08, 1.6, 2.05].map((y) => V(0, y, Math.sqrt(RIM * RIM - (y - SIDE / 2) ** 2) - APO))])) }, inv = new T.Matrix4();
-  function lowest() { let y = 9; J.stand.updateMatrixWorld(true); inv.copy(all.matrixWorld).invert(); for (const n in CORNERS) { M.multiplyMatrices(inv, J[n].matrixWorld); for (const c of CORNERS[n]) y = min(y, w.copy(c).applyMatrix4(M).y); } return y; }
-  const fly = pieces(J, all, [['body', [0, -0.1, -0.7], 0.9, [0, 6, 1.2], [0.2, 0.3, 0.1]], ['pin', [0, 0, 0], 0.3, [-2.6, 10, 2.4], [0.4, 2, 0]], ...[1, 2, 3, 4, 5, 6].map((i) => { const a = i * 1.05 + 0.5; return ['p' + i, [0, SIDE / 2, 0.2], 0.4, [cos(a) * (3.2 + (i % 3)), 7 + (i % 3) * 1.6, sin(a) * (3 + (i % 2)) - 0.6], [1.57 * (i % 2 ? 1 : -1), 0.4 * i, 0.1]]; }), ...[[1, 'L'], [-1, 'R']].flatMap(([s, n]) => [['leg' + n, [0, 0.3, 0], 0.35, [s * 2.4, 6 + s, 3.2], [1.57, 0.6 * s, 0]], ['foot' + n, [0, 0.35, 0.1], 0.4, [s * 3.8, 5 - s, 2.0], [0, s, s > 0 ? 0 : PI]]])]);
+  const box = (x0, x1, y0, y1, z0, z1) => [x0, x1].flatMap((x) => [y0, y1].flatMap((y) => [z0, z1].map((z) => V(x, y, z)))), CORNERS = { body: box(-1.2, 1.2, -1.1, 0.9, -1.55, 0.26), footL: box(-0.5, 0.5, 0, 0.7, -0.54, 0.86), footR: box(-0.5, 0.5, 0, 0.7, -0.54, 0.86), ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((i) => ['p' + i, [0.1, 0.55, 1.08, 1.6, 2.05].flatMap((y) => [-1.56, 1.56].map((x) => V(x, y, Math.sqrt(RIM * RIM - (y - SIDE / 2) ** 2) - APO)))])) }, inv = new T.Matrix4();
+  function lowest(only = false) { let y = 9; J.stand.updateMatrixWorld(true); inv.copy(all.matrixWorld).invert(); for (const n in CORNERS) { if (only && n[0] !== 'p') continue; M.multiplyMatrices(inv, J[n].matrixWorld); for (const c of CORNERS[n]) y = min(y, w.copy(c).applyMatrix4(M).y); } return y; }
+  const fly = pieces(J, all, [['body', [0, -0.1, -0.7], 0.9, [0, 6, 1.2], [0.2, 0.3, 0.1]], ['pin', [0, 0, 0], 0.3, [-2.6, 10, 2.4], [0.4, 2, 0]], ...[1, 2, 3, 4, 5, 6].map((i) => { const a = i * 1.05 + 0.5; return ['p' + i, [0, SIDE / 2, 0.2], 0.4, [cos(a) * (3.2 + (i % 3)), 7 + (i % 3) * 1.6, sin(a) * (3 + (i % 2)) - 0.6], [1.57 * (i % 2 ? 1 : -1), 0, 0.25 * ((i % 3) - 1)]]; }), ...[[1, 'L'], [-1, 'R']].flatMap(([s, n]) => [['leg' + n, [0, 0.3, 0], 0.35, [s * 2.4, 6 + s, 3.2], [1.57, 0.6 * s, 0]], ['foot' + n, [0, 0.35, 0.1], 0.4, [s * 3.8, 5 - s, 2.0], [0, s, s > 0 ? 0 : PI]]])]);
 
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, tag = k + (s.extra?.act ?? '') + (s.mode ?? ''); aim(s);
@@ -179,6 +181,6 @@ export function makeActing(me) {
     }
     me.face.tick(dt);
   }
-  void TURN; pose(S);
+  pose(S);
   return { pose, tick, punch([x, , z], power = 1) { G.rx.v += 2.4 * z * power; G.rz.v -= 2.4 * x * power; KS.forEach((s, i) => { s.v += (i % 2 ? 2.5 : -2.5) * power; }); } };
 }

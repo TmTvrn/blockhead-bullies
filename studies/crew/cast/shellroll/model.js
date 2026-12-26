@@ -33,9 +33,9 @@ export function makeModel() {
   for (let i = 1; i < 7; i++) {
     const n = 'p' + i, end = i === 6 ? 2.02 : SIDE - 0.27, hull = side(0.27, end, 2.68, 0);
     // one convex curved plate: inner side flat, back round
-    b.block(hull.flatMap(([z, y]) => [[-1.28, y, z], [1.28, y, z]]), { bevel: 0.07, band: 0.1 }); add(n, 'red', 'plate');
+    b.plate(hull, -1.28, 1.28, { at: at(0, 0, 0, 0, -PI / 2, 0), bevel: 0.06, band: 0.09 }); add(n, 'red', 'plate');
     const rib = side(0.06, i === 6 ? 2.1 : SIDE - 0.06, RIM, 0.06); for (const s of [-1, 1]) b.block(rib.flatMap(([z, y]) => [[s * 1.3, y, z], [s * 1.54, y, z]]), { bevel: 0.045 }); add(n, 'steel', 'running ribs');
-    if (i > 1) { b.turned([[0, -1.2], [0.24, -1.2, 1], [0.24, 1.2, 1], [0, 1.2]], 16, { at: at(0, 0, 0, 0, 0, PI / 2) }); add(n, 'blue', 'knuckle'); } else { for (const s of [-0.38, 0.38]) b.turned([[0, -0.3], [0.25, -0.3, 1], [0.25, 0.3, 1], [0, 0.3]], 16, { at: at(s, 0, 0, 0, 0, PI / 2) }); b.box(0, 0.2, 0.06, 1.3, 0.3, 0.3, { bevel: 0.04 }); add(n, 'blue', 'knuckle'); }
+    if (i > 1) { b.turned([[0, -1.2], [0.24, -1.2, 1], [0.24, 1.2, 1], [0, 1.2]], 16, { at: at(0, 0, 0, 0, 0, PI / 2), wear: 0.55 }); add(n, 'blue', 'knuckle'); } else { for (const s of [-0.38, 0.38]) b.turned([[0, -0.3], [0.25, -0.3, 1], [0.25, 0.3, 1], [0, 0.3]], 16, { at: at(s, 0, 0, 0, 0, PI / 2), wear: 0.55 }); b.box(0, 0.2, 0.06, 1.3, 0.3, 0.3, { bevel: 0.04 }); add(n, 'blue', 'knuckle'); }
     for (const s of [-1, 1]) parts.push(...screw(n, { at: [s * 0.86, SIDE / 2, arc(0, 2.68)], out: [0, 0, 1], r: 0.11, spin: i + s, n: 12 }));
   }
   // ---- legs: short blocks that slide in the cube; boots with the toes turned in (acting.js)
