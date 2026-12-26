@@ -5,18 +5,18 @@ import { HDRI, hdri } from '../../hero-v2/room.js';
 import * as THREE from 'three';
 const { exp, min, max, hypot, round } = Math;
 // key, rim: [color, strength]  env: strength of what shiny things mirror  fog: [color, density]  deep: haze in the pit  sky, haze: hall  thin: its haze  warm: its lamps  out: exposure
-const COOL = { key: ['#e4e6ff', 2.0], rim: ['#b9a6ff', 1.5], env: 0.62, fog: ['#5a56a0', 0.0062], deep: '#44700f', sky: '#8a80cc', haze: '#675dae', thin: 0.0052, warm: 1, out: 1.05 };
+const COOL = { key: ['#eceaff', 2.7], rim: ['#c3b0ff', 2.2], env: 0.80, fog: ['#5a56a0', 0.0062], deep: '#44700f', sky: '#8a80cc', haze: '#675dae', thin: 0.0052, warm: 1, out: 1.05 };
 const MOODS = {
   p1: COOL,
-  p2: { ...COOL, key: ['#e9e4ff', 2.0], haze: '#5f55a4', rim: ['#a9b4ff', 1.5] },
-  p3: { ...COOL, key: ['#ffe7cf', 2.05], rim: ['#ff9d5c', 1.7], fog: ['#6b4a78', 0.0080], sky: '#87679f', haze: '#7d5488', warm: 1.55, deep: '#5a6a12', out: 1.06 },
-  p4: { ...COOL, key: ['#f3e0ff', 1.95], rim: ['#d68cff', 1.7], fog: ['#5a4590', 0.0078], sky: '#7f67bb', haze: '#6a4fa2', warm: 1.25 },
-  p5: { ...COOL, key: ['#e6ffd9', 1.75], rim: ['#b6ff4a', 1.5], fog: ['#436a55', 0.0085], sky: '#67879a', haze: '#4d7a74', deep: '#5b920f', warm: 0.9, env: 0.58 },
-  p6: { ...COOL, key: ['#ffe9dc', 2.0], rim: ['#ffa66b', 1.6], fog: ['#6a4c86', 0.0072], sky: '#8a6cae', haze: '#76559a', warm: 1.35 },
-  top: { ...COOL, key: ['#ffc78f', 2.25], rim: ['#ff7f4d', 2.0], fog: ['#a56a62', 0.0058], sky: '#b98480', haze: '#b8755f', thin: 0.0050, warm: 1.8, env: 0.64, out: 1.08 },
+  p2: { ...COOL, key: ['#f0eaff', 2.7], haze: '#5f55a4', rim: ['#b4bdff', 2.2] },
+  p3: { ...COOL, key: ['#ffe9d2', 2.7], rim: ['#ffa566', 2.4], fog: ['#6b4a78', 0.0080], sky: '#87679f', haze: '#7d5488', warm: 1.55, deep: '#5a6a12', out: 1.06 },
+  p4: { ...COOL, key: ['#f6e6ff', 2.6], rim: ['#dc9cff', 2.4], fog: ['#5a4590', 0.0078], sky: '#7f67bb', haze: '#6a4fa2', warm: 1.25 },
+  p5: { ...COOL, key: ['#f1ffe4', 2.4], rim: ['#beff5c', 2.0], fog: ['#436a55', 0.0085], sky: '#67879a', haze: '#4d7a74', deep: '#5b920f', warm: 0.9, env: 0.74 },
+  p6: { ...COOL, key: ['#ffebdf', 2.7], rim: ['#ffae78', 2.3], fog: ['#6a4c86', 0.0072], sky: '#8a6cae', haze: '#76559a', warm: 1.35 },
+  top: { ...COOL, key: ['#ffcf9c', 2.9], rim: ['#ff8a58', 2.7], fog: ['#a56a62', 0.0058], sky: '#b98480', haze: '#b8755f', thin: 0.0050, warm: 1.8, env: 0.78, out: 1.08 },
   drain: { ...COOL, key: ['#ffd9a8', 0.9], rim: ['#ff9340', 1.3], env: 0.34, fog: ['#33264a', 0.013], sky: '#5a4470', haze: '#3c2c58', warm: 1.2, out: 1.12 },
   pump: { ...COOL, key: ['#e2ffd0', 1.1], rim: ['#c4ff3a', 1.5], env: 0.38, fog: ['#2f4038', 0.012], sky: '#4c6a62', haze: '#35524c', warm: 1, out: 1.1 },
-  dawn: { key: ['#fff0d6', 2.75], rim: ['#ffd2a0', 1.5], env: 0.78, fog: ['#b9a3c4', 0.0052], deep: '#8a83a8', sky: '#c3b2dc', haze: '#c0a8cf', thin: 0.0040, warm: 0.55, out: 1.10 },
+  dawn: { key: ['#fff2dc', 3.3], rim: ['#ffd2a0', 1.5], env: 0.9, fog: ['#b9a3c4', 0.0052], deep: '#8a83a8', sky: '#c3b2dc', haze: '#c0a8cf', thin: 0.0040, warm: 0.55, out: 1.10 },
 };
 // What the lacquer mirrors: a dim lilac hall with a soft box above, long cool windows to the sides, a row of amber lamps low down and the green pit underneath.
 HDRI.lab = `float r=d.y;vec3 c=mix(vec3(.120,.105,.185),vec3(.24,.23,.36),smoothstep(-.05,.9,r));c=mix(c,vec3(.115,.20,.035)*(.7+.9*smoothstep(-.1,-.9,r)),smoothstep(.02,-.10,r));
