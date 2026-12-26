@@ -4,10 +4,11 @@
 //   three locks of the press, one, two and three turns away              -> the rig is off, he has nothing left to spray with     'locks'
 //   the ratchet lock on his belly, while he is dizzy                     -> it flies off, he is disarmed                          'friend'
 //   his face, the same way, but it is high up: jump                      -> he bursts                                             'burst'
-// All three do the same to the press. Four fists each time, then he stamps: two good sprays at least.
+// All three do the same to the press. Four fists each time, then he stamps: three openings.
 // Stage 2: he also stamps, a ring to jump over, if somebody stands right in front of him. Stage 3: before he sprays he jerks the shield `nudge`
 // one notch back. One punch puts it right again; whoever knows him leaves it one notch too far.
 // The surprise: the second time a shield looks him straight in the face he forgets to shoot. What a handsome fellow in there! (phase 'vain', wide open)
+// After that he knows the trick: he jerks such a shield one notch away while he takes aim. One quick punch puts it back.
 //   squeezer(k, at, { room: { x0, x1, z0, z1, y }, lanes: [x, ...], shields: [{ x, z, a }], locks: [{ x, z, open, done }], nudge: shield })
 //   extra.ray { n, p: [{ x, z }...], end: 'wall'|'lock'|'boss' }  valid while extra.way > 0 (always, once he is awake), extra.aim 0..1 taking aim, extra.beam > 0
 // Events: vain spray lock { n } turn { shield } stamp press { how }
@@ -16,7 +17,7 @@ const { sin, cos, hypot, abs, min, max, PI } = Math, HALF = 0.95, Y = 1.05;
 export class Squeezer extends Bully {
   constructor(k, at, o) {
     const tired = () => !this.guard();
-    super(k, { kind: 'squeezer', body: 'squeezer', stand: 'walker', big: true, boss: true, patience: 4, hp: 7, r: 1.5, h: 3.9, aimY: 1.95, gawk: 3.4, sight: 12.8, weight: 30, fixed: true, pay: 14, size: 1.6, stays: true, mounts: { lock: { at: 0, wide: 4, low: 2.4, hp: 7, open: tired } } }, at, o);
+    super(k, { kind: 'squeezer', body: 'squeezer', stand: 'walker', big: true, boss: true, patience: 4, hp: 9, r: 1.5, h: 3.9, aimY: 1.95, gawk: 3.4, sight: 12.8, weight: 30, fixed: true, pay: 14, size: 1.6, stays: true, mounts: { lock: { at: 0, wide: 4, low: 2.4, hp: 9, open: tired } } }, at, o);
     this.stage = 0; this.count = 0; this.dazed = 0; this.vained = false; this.rung = 0; Object.assign(this.extra, { ray: { n: 0, p: Array.from({ length: 9 }, () => ({ x: 0, z: 0 })), end: '', lock: null }, aim: 0, beam: 0, way: 0, wave: false, stage: 0, act: 'pose', roll: 0 });
   }
   get numb() { return true; }
@@ -51,7 +52,10 @@ export class Squeezer extends Bully {
   }
   on_wind(s, dt) {
     if (this.mode === 'stamp') { if (this.p >= 1) this.go('strike', 0.3); return; }
-    this.turn(0, 5, dt); if (this.stage >= 2 && !this.nudged && this.p > 0.12) { this.nudged = true; const o = this.nudge; if (o) { o.a = (o.a + 3) % 4; o.spun = -1; this.L.emit('turn', { x: o.x, y: this.y + 1, z: o.z, shield: o, by: 'boss' }); } }
+    this.turn(0, 5, dt); if (!this.nudged && this.p > 0.12) {
+      // From the third lock on he spoils the shield `nudge`; and once he has admired himself he knows that trick too and jerks whatever looks at him.
+      this.nudged = true; const R = this.trace(this.x, this.z + 1.3, 0, 1); let o = this.stage >= 2 ? this.nudge : null; if (this.vained && R.end === 'boss') o = this.shields.find((q) => q.x === this.lane && hypot(q.x - R.p[1].x, q.z - R.p[1].z) < 0.6) ?? o;
+      if (o) { o.a = (o.a + 3) % 4; o.spun = -1; this.L.emit('turn', { x: o.x, y: this.y + 1, z: o.z, shield: o, by: 'boss' }); } }
     this.extra.aim = this.p; this.trace(this.x, this.z + 1.3, 0, 1); if (this.p >= 1) { this.go('strike', 1.15); this.on = 0; this.L.emit('spray', { x: this.x, y: this.y + Y, z: this.z + 1.3, yaw: 0, ray: this.extra.ray }); }
   }
   on_strike(s, dt, h) {
