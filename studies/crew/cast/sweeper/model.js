@@ -19,7 +19,7 @@ export const REST = 1.0, STUD = 0.8, ROWS = [1.35, 2.2, 3.05], LONG = 3.72; // h
 export const HIP = [0.76, 0.2], ANKLE = 0.88, ROD = 1.55, SOLE = [[-0.6, -0.69], [0.6, -0.69], [0.6, 0.83], [-0.6, 0.83], [0.46, 1.08], [-0.46, 1.08]];
 export const NUT = [1.25, 0.22, 5.0], PITCH = (TAU * STUD) / 5, BED = { x: 5.35, half: 3.3, soil: 0.75 };
 // How worn each part is: bare edges times this. The face and the big blocks stay calm.
-const WORN = { post: 0.96, lid: 1, 'face plate': 0.86, ring: 0.97, bracket: 0.95, arm: 0.9, drum: 0.92, boot: 0.97, hatch: 0.95, pal: 0.3 };
+const WORN = { post: 0.93, lid: 0.94, 'face plate': 0.86, ring: 0.9, bracket: 0.88, arm: 0.86, drum: 0.88, boot: 0.92, hatch: 0.93, pal: 0.3 };
 class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 0.88; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 export function makeModel() {
@@ -119,8 +119,8 @@ function bed(own) {
   const M = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), Z = new T.Vector3(), W = 3.0, N = 7;
   const many = (g, color, n, name, o) => { const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color, roughness: 0.95, ...o }), n); m.receiveShadow = true; m.castShadow = false; return own('bed', m, name); };
   const tile = new T.BoxGeometry(W, BED.soil, PITCH, 8, 1, 4), A = tile.attributes.position; for (let i = 0; i < A.count; i++) if (A.getY(i) > 0) { const x = A.getX(i), z = A.getZ(i), e = Math.abs(x) > W / 2 - 0.01; A.setY(i, BED.soil / 2 - 0.035 + (e ? 0 : 0.035 * sin(x * 9 + 2 * sin((z / PITCH) * TAU)) * cos((z / PITCH) * TAU))); } tile.computeVertexNormals();
-  const soil = many(tile, '#4a2c1a', N, 'soil'), holes = many(new T.CircleGeometry(0.24, 12).rotateX(-PI / 2), '#170c07', 24, 'holes'), leaf = new T.ConeGeometry(0.2, 0.55, 5).translate(0, 0.27, 0), green = many(leaf, '#58b52c', 24, 'green', { roughness: 0.55 });
-  const board = many(new T.BoxGeometry(1, 1, 1), '#b9c0c6', 4, 'boards', { roughness: 0.6 }), seeds = many(new T.IcosahedronGeometry(0.1, 0), '#f6dca0', 3, 'seeds', { roughness: 0.5 }); board.castShadow = true;
+  const soil = many(tile, '#6e4526', N, 'soil'), holes = many(new T.CircleGeometry(0.24, 12).rotateX(-PI / 2), '#170c07', 24, 'holes'), leaf = new T.ConeGeometry(0.2, 0.55, 5).translate(0, 0.27, 0), green = many(leaf, '#58b52c', 24, 'green', { roughness: 0.55 });
+  const board = many(new T.BoxGeometry(1, 1, 1), '#a87440', 4, 'boards', { roughness: 0.6 }), seeds = many(new T.IcosahedronGeometry(0.1, 0), '#f6dca0', 3, 'seeds', { roughness: 0.5 }); board.castShadow = true;
   [[-W / 2 - 0.06, 0, 0.14, 2 * BED.half + 0.2], [W / 2 + 0.06, 0, 0.14, 2 * BED.half + 0.2], [0, -BED.half - 0.03, W, 0.14], [0, BED.half + 0.03, W, 0.14]].forEach(([x, z, w, d], i) => board.setMatrixAt(i, M.compose(P.set(x, BED.soil / 2 - 0.05, z), Q.identity(), Z.set(w, BED.soil - 0.1, d))));
   // crook: [which hole of the middle row, how far beside its place]; fall: a list of [x, y, z] of seeds in the air
   return { meshes: [soil, holes, green, board, seeds], set(way, front, crook = [0, 0], fall = []) {
