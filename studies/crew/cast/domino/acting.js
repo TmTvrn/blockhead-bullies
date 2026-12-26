@@ -11,9 +11,13 @@ const { floor, hypot, asin } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm 
 const STEP = 0.44, YAW = 0.3, [TW, TH, TD] = PLATE, BACK = 0.8;
 
 export const CARD = { name: 'Domino', line: 'A door that has never bent in its life, and the last plate in every row he builds.', weapon: 'Sets his plates in a ring round the floor and tips the first one: the last one tips him', tool: 'While he bends over the row, knock the brass latch on his belly door: all his plates fall out', helps: 'He sets the whole row up again and lets the smallest little one give the push', size: [2.4, 2.75, 14] };
+// He builds and pushes on a clock of his own (4.4 s and 3 s, everything below counts in those): the first plate with all his care, then faster and faster, the squint along the row in peace, and the row falls like a rattle.
+// [real second, his second]. From his first move until he lies on you: 3.6 s.
+const WIND = 2.06, STRIKE = 1.6, clock = (l) => { const at = (x) => { let i = 0; while (i < l.length - 2 && x > l[i + 1][0]) i++; const [a, b] = l[i], [c, d] = l[i + 1]; return b + ((d - b) * (x - a)) / (c - a); }, end = l.at(-1)[0]; return (x) => { const w = min(0.05, x, end - x); return (at(x - w) + at(x) + at(x + w)) / 3; }; };
+const BUILD = clock([[0, 0], [0.26, 0.35], [0.6, 0.8], [1.2, 2.78], [1.4, 3.2], [1.54, 3.45], [1.93, 3.98], [WIND, 4.4]]), FALLS = clock([[0, 0], [0.4, 0.62], [0.6, 0.95], [1.08, 2.05], [1.5, 2.93], [STRIKE, 3]]);
 const ACT = (what, s) => [['act', s, { extra: { act: what } }]];
 export const REEL = {
-  'Domino': [['notice', 0.55], ['wind', 4.4], ['strike', 3.0], ['recover', 4.2]],
+  'Domino': [['notice', 0.55], ['wind', WIND], ['strike', STRIKE], ['recover', 4.2]],
   'Deal': [['wind', 0.8, { mode: 'deal' }], ['strike', 0.6, { mode: 'deal' }], ['recover', 2.0, { mode: 'deal' }]],
   'Walk': [['idle', STEP * 8, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.4]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.6]], 'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2.6, { hit: 1 }]],
   'Disarmed': ACT('disarmed', 6), 'Surrender': ACT('surrender', 4), 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
@@ -69,7 +73,7 @@ export function makeActing(me) {
   const STEPS = [[0.1, 0, 0], ...[0, 1, 2].flatMap((i) => { const far = max(0, hypot(RING[i].x, RING[i].z) - 4.0); return [[DEALT(i) + 0.02, THETA[i], far], [DEALT(i) + 0.36, THETA[i], far]]; }), ...Array.from({ length: ROW - 4 }, (_, k) => [DEALT(k + 3) + 0.06, THETA[k + 3], 0]), [2.78, PI, -1.15], [3.2, PI, -1.15], [3.5, TAU, 0]];
   function steps(s) { let i = 0; while (i < STEPS.length - 2 && s > STEPS[i + 1][0]) i++; const [a, r0, d0] = STEPS[i], [b, r1, d1] = STEPS[i + 1], x = clamp01((s - a) / (b - a)), k = i > 6 && i < STEPS.length - 4 ? x : ease(x), y = mix(r0, r1, k), d = mix(d0, d1, k); P.ry = y; P.x += d * sin(y); P.z += d * cos(y); return abs(r1 - r0) + abs(d1 - d0) > 0.05 ? sin(PI * x) : 0; }
   function setUp(t, p, F, calm) {
-    const s = p * 4.4, step = steps(s), rattle = s > 1.7 && s < 2.75 ? abs(sin((PI * (s - 1.72)) / 0.09)) : 0, squint = beat(s, 3.5, 3.62, 3.88, 4.02); P.show = 'ring'; P.q = s; P.door = 1.75 * sm(0.08, 0.3, s) * (1 - sm(3.2, 3.42, s)); P.y = 0.1 * step * (s < 1.7 || s > 2.7 ? 1 : 0) + 0.04 * rattle; P.rz = 0.03 * (rattle - 0.5 * (rattle > 0 ? 1 : 0)) * calm; both(sm(0.05, 0.3, s) * (1 - sm(3.3, 3.55, s)), [2.4, 3.3, 1.0], [0.4, -0.6, 0.7]);
+    const s = BUILD(p * WIND), step = steps(s), rattle = s > 1.7 && s < 2.75 ? abs(sin((PI * (s - 1.72)) / 0.09)) : 0, squint = beat(s, 3.5, 3.62, 3.88, 4.02); P.show = 'ring'; P.q = s; P.door = 1.75 * sm(0.08, 0.3, s) * (1 - sm(3.2, 3.42, s)); P.y = 0.1 * step * (s < 1.7 || s > 2.7 ? 1 : 0) + 0.04 * rattle; P.rz = 0.03 * (rattle - 0.5 * (rattle > 0 ? 1 : 0)) * calm; both(sm(0.05, 0.3, s) * (1 - sm(3.3, 3.55, s)), [2.4, 3.3, 1.0], [0.4, -0.6, 0.7]);
     [0, 1, 2, ROW - 1].forEach((i) => { const d = s - DEALT(i), last = i > 3, on = sm(0.02, 0.12, d) * (1 - sm(0.38, 0.5, d)); if (on <= 0) return; P.rx += (last ? 0.3 : 0.4) * on; hand(0, on, [1.2, 3.3, 1.8], [0.25, -0.6, 0.76]); P.g0 = on; P.carry = i; });
     P.rx += 0.21 * squint; hand(0, sm(4.05, 4.3, s), ...FINGER); F.mood = s < 0.3 ? 'smug' : s < 1.65 ? 'wink' : s < 2.75 ? 'manic' : s < 3.5 ? 'wink' : squint > 0.3 ? 'wink' : 'smug'; F.up = s < 1.65 || (s > 2.78 && s < 3.2) ? -0.8 : -0.5 * squint; F.look = squint > 0.3 ? mix(-0.8, 0.9, (s - 3.6) / 0.3) : 0; F.glow = 0.3 * sm(3.9, 4.4, s);
   }
@@ -79,7 +83,7 @@ export function makeActing(me) {
   // One tiny push. It runs round him; his eyes run with it; he is so proud. He notices one plate too late.
   const TIP = 0.62, HIT = TIP + (ROW - 1) * CHAIN + 0.1, SLAM = HIT + 0.75, FLAT = 1.38;
   function push(t, p, F, calm) {
-    const s = p * 3.0, down = sm(0, 0.35, s) * (1 - sm(0.75, 1.05, s)), poke = beat(s, 0.5, 0.62, 0.7, 0.9), run = clamp01((s - TIP) / (HIT - TIP)), proud = sm(1.0, 1.3, s) * (1 - sm(HIT - 0.12, HIT - 0.02, s)), sway = s - HIT; P.show = 'ring'; P.q = 4.4 + s; hand(0, 1 - sm(0, 0.2, s), ...FINGER); lean(down, 0.09 * poke); both(proud, [2.5, 5.3, 0.4], [0.3, 1, 0]); P.rz = 0.02 * sin(s * 20) * proud * calm;
+    const s = FALLS(p * STRIKE), down = sm(0, 0.35, s) * (1 - sm(0.75, 1.05, s)), poke = beat(s, 0.5, 0.62, 0.7, 0.9), run = clamp01((s - TIP) / (HIT - TIP)), proud = sm(1.0, 1.3, s) * (1 - sm(HIT - 0.12, HIT - 0.02, s)), sway = s - HIT; P.show = 'ring'; P.q = 4.4 + s; hand(0, 1 - sm(0, 0.2, s), ...FINGER); lean(down, 0.09 * poke); both(proud, [2.5, 5.3, 0.4], [0.3, 1, 0]); P.rz = 0.02 * sin(s * 20) * proud * calm;
     F.mood = s < 0.8 ? 'wink' : s < HIT - 0.14 ? 'haha' : s < SLAM ? 'shock' : 'ko'; F.look = down > 0.4 ? 0.5 : s < HIT - 0.12 ? sin(PI * min(1, run * 1.1)) : -0.9 * (1 - sm(HIT, HIT + 0.1, s)); F.up = -0.8 * down; F.brow = s > HIT - 0.14 ? 1 : 0;
     if (sway > 0) { const a = clamp01(sway / 0.75), k = 0.16 * sin(PI * min(1, a / 0.5)) * (a < 0.5 ? 1 : 0) + 0; P.rx = max(k * 0.9 + 0.1 * sm(0, 0.3, a), FLAT * (sm(0.3, 1.25, a) ** 1.4) / (sm(0.3, 1.25, 1) ** 1.4)); const w = t * 21, r = 1 - sm(0.85, 1, a), g = sm(0, 0.18, a); hand(0, g, [2.9, 4.6 + 1.1 * sin(w) * r, 0.5 + 0.8 * cos(w) * r], [0.9, 0.3, 0]); hand(1, g, [2.9, 4.6 - 1.1 * sin(w) * r, 0.5 - 0.8 * cos(w) * r], [0.9, 0.3, 0]); P.shake = 0; }
     if (s > SLAM) { const e = (s - SLAM) / (3.0 - SLAM); const a = s - SLAM; void e; P.rx = FLAT - bounce(a); splat(1); P.z0 -= mitts(a); P.z1 -= mitts(a); F.mood = 'ko'; }

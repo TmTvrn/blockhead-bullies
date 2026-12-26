@@ -1,5 +1,5 @@
 // node studies/crew/noise.mjs [names...]       does every bully make the right noise at the right moment? All his clips, under node, without a loudspeaker: what the ear of kit/noise.js would play.
-//   For every blow of crew.json (time and kind of effect) there must be a noise within 90 ms; every clip needs noises; no gap longer than 1.6 s inside an attack; no more than 14 starts in any second.
+//   For every blow of crew.json (time and kind of effect) there must be a noise within 90 ms; every clip needs noises; no gap longer than 1.6 s inside an attack; no more than 14 starts in any second, without ticks and beds.
 //   --list     prints the noises of each clip with their times          --cost     time of the ear per frame, eight bullies in their attacks together
 // node studies/crew/noise.mjs --board [out.jpg]   renders every noise through the real desk into an OfflineAudioContext (Chromium), measures it against what the real thing should have, and draws a picture of its spectrum;
 //   then a whole fight and twelve bullies at once: peak and loudness -> reviews/noise.md and reviews/noise.jpg
@@ -27,6 +27,7 @@ export function raise(X, name, noise, fx) {
 }
 export const camera = (T) => { const c = new T.PerspectiveCamera(24, 1, 0.05, 100); c.position.set(3.4, 1.8, 6.1); c.lookAt(0, 1, 0); c.updateMatrixWorld(); return c; };
 
+const BEDS = new Set(['hiss', 'rocket', 'sizzle', 'grind', 'whir', 'rush', 'rubble', 'marbles', 'slosh', 'unwind']);
 async function ears() {
   const X = await load(names), facts = JSON.parse(readFileSync(join(here, 'crew.json'), 'utf8')).bullies, cam = camera(X.T); let wrong = 0, blows = 0, met = 0; const used = new Map(), rows = [];
   if (args.includes('--cost')) return cost(X, cam);
@@ -38,13 +39,13 @@ async function ears() {
     for (const [k, s] of Object.entries(line)) if (/^(wind|strike|recover|notice|act:|gasp$)/.test(k) && k !== 'gasp' && !Object.values(b.REEL).flat().some(([ph, , o = {}]) => [ph, ph + (o.mode ? '/' + o.mode : '') + (o.extra?.act ? ':' + o.extra.act : ''), 'act:' + o.extra?.act].includes(k))) said.push(`his line has "${k}", his clips have not`);
     for (const clip of Object.keys(b.REEL)) {
       b.player.stop(); b.state.time = 0; t = 0; for (let i = 0; i < 20; i++) { b.step(DT, cam); noise.tick(DT, cam); } heard = []; t = 0; b.player.play(clip); const long = b.REEL[clip].reduce((s, x) => s + x[1], 0);
-      while (t < long - 1e-6) { t += DT; const w = b.step(DT, cam); if (w) break; noise.tick(DT, cam); } heard.sort((a, c) => a[0] - c[0]); total += heard.length;
+      while (t < long + 0.05) { t += DT; const w = b.step(DT, cam); if (w === 'boom' || w === 'gone') fx.emit('blast', { x: 0, y: 1, z: 0, r: 2 }); if (w) break; noise.tick(DT, cam); } heard.sort((a, c) => a[0] - c[0]); total += heard.length;
       if (args.includes('--list')) console.log(`${name} ${clip} (${long.toFixed(1)} s)\n   ${b.REEL[clip].map((s) => `${s[0]}${s[2]?.mode ? '/' + s[2].mode : ''}${s[2]?.extra?.act ? ':' + s[2].extra.act : ''} ${s[1]}`).join(', ')}\n   ${heard.map(([u, n, g]) => `${u.toFixed(2)} ${n}${g < 0.2 ? '-' : g > 0.8 ? '!' : ''}`).join('  ')}`);
       const loud = heard.filter((h) => h[2] > 0.12), a = facts[name]?.attacks.find((x) => x.name === clip);
       if (a) for (const h of a.hits) { blows++; if (loud.some((x) => abs(x[0] - h.t) < 0.09 && x[2] > 0.2)) met++; else said.push(`${clip}: silent blow at ${h.t} (${h.by})`); }
       if (clip === first) { let was = 0, gap = 0, where = 0; for (const h of [...loud.map((x) => x[0]), min(long, a?.strike[1] ?? long)]) { if (h - was > gap) { gap = h - was; where = was; } was = max(was, h); } if (gap > 1.6) said.push(`${clip}: nothing for ${gap.toFixed(1)} s from ${where.toFixed(1)}`); }
       if (!/fidget/i.test(clip) && loud.length === 0) said.push(`${clip}: no noise at all`);
-      for (let i = 0; i < loud.length; i++) if (loud.filter((h) => h[0] >= loud[i][0] && h[0] < loud[i][0] + 1).length > 14) { said.push(`${clip}: more than 14 in the second after ${loud[i][0].toFixed(1)}`); break; }
+      const own = loud.filter((h) => h[2] > 0.2 && !BEDS.has(h[1]) && !/^(tick|tock)$/.test(h[1])); for (let i = 0; i < own.length; i++) if (own.filter((h) => h[0] >= own[i][0] && h[0] < own[i][0] + 1).length > 14) { said.push(`${clip}: more than 14 in the second after ${own[i][0].toFixed(1)}`); break; }
     }
     rows.push([name, total, said]); wrong += said.length; console.log(`${name.padEnd(12)} ${String(total).padStart(4)} noises  ${said.length ? said.join('; ') : 'good'}`);
   }

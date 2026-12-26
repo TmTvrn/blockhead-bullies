@@ -43,7 +43,7 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | [ribcage](#ribcage) | 2.9 | 2.8 / 3.6 | 0.95 | 11918 / 4 | Lock up! | 1.9 | 2.7 s, 1.8 m | 3.7 | 2 | 5.6-8.4 (2.8 s), 100 % | - |
 | [roller](#roller) | 2.8 | 4.1 / 5.0 | 1.50 | 24478 / 10 | Fresh coat! | 3.3 | 4.0 s, 0.3 m | 4.1 | 2 | 4.6-14.2 (9.6 s), 100 % | - |
 | [saw](#saw) | 3.0 | 2.4 / 3.5 | 1.70 | 25000 / 27 | Charge! | 0.9 | 1.4 s, 1.9 m | 1.9 | 2 | 3.6-5.1 (1.5 s), 100 % | - |
-| [scissor](#scissor) | 2.7 | 3.4 / 3.5 | 0.99 | 8202 / 17 | Made to measure | 4.9 | 5.7 s, 1.8 m | 3.9 | 2 | 6.1-13.1 (7.0 s), 100 % | - |
+| [scissor](#scissor) | 2.7 | 3.5 / 3.5 | 0.99 | 8202 / 17 | Made to measure | 3.6 | 4.4 s, 1.8 m | 3.9 | 2 | 4.8-11.8 (7.0 s), 100 % | - |
 | [shellroll](#shellroll) | 2.8 | 3.2 / 3.7 | 0.73 | 12096 / 9 | Roll up | 3.1 | 3.7 s, 3.1 m | 3.2 | 2 | 6.4-10.8 (4.4 s), 100 % | - |
 | [siphon](#siphon) | 3.1 | 3.1 / 4.7 | 0.83 | 19676 / 10 | Slurp and spit | 3.1 | 3.8 s, 3.0 m | 3.1 | 1 | 4.4-7.7 (3.3 s), 100 % | slime |
 | [skate](#skate) | 2.0 | 2.6 / 3.3 | 1.90 | 12636 / 8 | Pirouette! | 2.6 | 3.0 s, 0.0 m | 3.3 | 2 | 4.3-9.9 (5.6 s), 100 % | - |
@@ -870,20 +870,20 @@ Clips: Charge! 5.1 (notice 0.42, wind 0.92, strike 0.77, wind back 0.70, strike 
 - **Taking it:** After the big cut he is stuck shut, and the two brass latches of his cutting bars look out to the sides.
 - **Helps:** Cuts blankets for the little ones, and the smallest one twice, because the edge was not straight.
 - **Body:** 2.73 m tall, walks 0.99 m/s, 8202 triangles, 17 draws.
-- **Give him:** 3.4 m free all round, 3.5 m of height (highest in "Made to measure"), flat ground 2.5 m round his middle; lost tools roll up to 1.8 m.
+- **Give him:** 3.5 m free all round, 3.5 m of height (highest in "Made to measure"), flat ground 2.5 m round his middle; lost tools roll up to 1.8 m.
 
 | attack | tell | hits | reaches | ends |
 |---|---|---|---|---|
-| Made to measure | 4.87 s | 5.67 s at (0.0, 0.0, 1.8), r 2.1, slam | 3.9 m (slam), full at 5.7 s | strike 3.82-6.12, all 13.10 s |
+| Made to measure | 3.58 s | 4.38 s at (0.0, 0.0, 1.8), r 2.1, slam | 3.9 m (slam), full at 4.7 s | strike 2.77-4.77, all 11.75 s |
 | Pirouette (trick) | 2.38 s | 2.38 s at (0.0, 0.7, 0.3), r 0.9, clink | 1.9 m (sole), full at 0.9 s | strike 0.00-3.00, all 3.00 s |
 
 | part | blows | height | from | best opening | in all | falls | then |
 |---|---|---|---|---|---|---|---|
-| bar0 | 2 | 1.3 m | 68° his right ± 169° | 6.1-13.1 s of "Made to measure" | 100 % | bar0, 0.63 s into Disarmed | Disarmed for 1.5 s, fights on |
-| bar1 | 2 | 0.9 m | 101° his left ± 158° | 6.1-13.1 s of "Made to measure" | 100 % | bar1, 3.27 s into Disarmed | Surrender |
-| face | 6 | 1.9 m | front | 6.1-13.1 s | 100 % | | bursts |
+| bar0 | 2 | 1.3 m | 68° his right ± 169° | 4.8-11.8 s of "Made to measure" | 100 % | bar0, 0.63 s into Disarmed | Disarmed for 1.5 s, fights on |
+| bar1 | 2 | 0.9 m | 101° his left ± 158° | 4.8-11.8 s of "Made to measure" | 100 % | bar1, 3.27 s into Disarmed | Surrender |
+| face | 6 | 1.9 m | front | 4.8-11.8 s | 100 % | | bursts |
 
-Clips: Made to measure 13.1 (notice 0.80, wind 3.00, strike 2.30, recover 7.00) · Pirouette 3.0 (act pirouette 3.00) · Walk 2.9 (idle 2.85) · Fidget 8.4 (idle 8.40) · Laugh 2.0 (laugh 2.00) · Gasp 0.9 (gasp 0.90) · Panic 1.6 (panic 1.60) · Fume 1.1 (fume 1.10) · Punched 0.6 (ouch 0.60) · Dizzy 2.2 (stun 2.20) · Disarmed 7.0 (act disarmed 7.00) · Surrender 5.0 (act surrender 5.00) · Helps 10.0 (act helps 5.00, act helps 5.00) · Knocked out 2.1 (die 2.10)
+Clips: Made to measure 11.8 (notice 0.80, wind 1.95, strike 2.00, recover 7.00) · Pirouette 3.0 (act pirouette 3.00) · Walk 2.9 (idle 2.85) · Fidget 8.4 (idle 8.40) · Laugh 2.0 (laugh 2.00) · Gasp 0.9 (gasp 0.90) · Panic 1.6 (panic 1.60) · Fume 1.1 (fume 1.10) · Punched 0.6 (ouch 0.60) · Dizzy 2.2 (stun 2.20) · Disarmed 7.0 (act disarmed 7.00) · Surrender 5.0 (act surrender 5.00) · Helps 10.0 (act helps 5.00, act helps 5.00) · Knocked out 2.1 (die 2.10)
 
 ## shellroll
 **Shellroll**. So shy that hiding is his attack: he rolls himself up, shuts his eyes and hopes for the best.

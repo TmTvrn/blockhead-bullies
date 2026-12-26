@@ -5,13 +5,14 @@ import { KINDS } from './fields.js';
 import { LIVE as SOFT } from './enamel.js';
 import { LIVE as METAL } from './metal.js';
 import { TEARS } from './damage.js';
+import { GLEAM, gleam } from './gleam.js'; // shut or open: the metal round a mount
 // All bullies share four programs (paint, metal, each also welded). three.js throws a program away with the last material that uses it; these are kept, so the next bully need not build them again.
 const kept = new WeakSet(), keep = (renderer) => renderer?.info && setTimeout(() => { for (const p of renderer.info.programs ?? []) if (/bully2/.test(p.cacheKey) && p.usedTimes > 0 && !kept.has(p)) { kept.add(p); p.usedTimes++; } });
 // `extra` = { head, glow, uniforms }: GLSL that adds light of its own, like the horn's on the back of his head.
 export function makeMaterials(maps, damage, extra = {}) {
   const whole = maps.whole ?? true; // false: PACKED, see bake.js
   const tears = !!damage?.tears; // the crew's way of being hurt, see damage.js
-  const shared = { tOrm: { value: maps.orm }, tSky: { value: maps.sky }, tBrush: { value: maps.brush }, uDmg: { value: damage?.texture ?? null }, uHurt: { value: 0 }, uTexel: { value: maps.texels / maps.size }, uFlash: { value: 0 }, uShow: { value: 0 }, tRelief: { value: maps.relief }, uFine: { value: 2 } };
+  const shared = { tOrm: { value: maps.orm }, tSky: { value: maps.sky }, tBrush: { value: maps.brush }, uDmg: { value: damage?.texture ?? null }, uHurt: { value: 0 }, uTexel: { value: maps.texels / maps.size }, uFlash: { value: 0 }, uShow: { value: 0 }, ...gleam(), tRelief: { value: maps.relief }, uFine: { value: 2 } };
   // Nothing about blows is asked until the first one lands.
   if (damage) { const { hit, clear } = damage; damage.hit = (...a) => { shared.uHurt.value = 1; hit.apply(damage, a); }; damage.clear = () => { shared.uHurt.value = 0; clear(); }; }
   const make = (metal, glove) => {
@@ -27,7 +28,7 @@ export function makeMaterials(maps, damage, extra = {}) {
       s.fragmentShader = `${glove ? '#define GLOVE\nvarying vec4 vFist;\n' : ''}varying vec3 vAxis;uniform mat3 normalMatrix;uniform int uShow;uniform sampler2D tRelief;uniform sampler2D tOrm,tSky,tBrush,uDmg;uniform float uHurt,uTexel,uFlash,uFine;varying float vNode;varying vec3 vAt;varying vec3 vOut;vec4 gOrm,gSky,gHurt=vec4(0.),gNor;float gCoat,gDull,gBrush;vec3 gBent;
         #define WORN ${whole ? 'texture2D(tRelief,vMapUv).b' : '(gNor.a*.57-.3001)'}
         ${m.userData.head ?? ''}
-${tears ? TEARS.head : ''}${live.head}\n` + s.fragmentShader
+${tears ? TEARS.head : ''}${metal ? GLEAM.head : ''}${live.head}\n` + s.fragmentShader
         .replace('#include <map_fragment>', `gOrm=texture2D(tOrm,vMapUv);gSky=texture2D(tSky,vMapUv);vec4 c0=texture2D(map,vMapUv);gCoat=c0.a;gNor=texture2D(normalMap,vMapUv);${whole ? 'gDull=gNor.a;' : 'gDull=gNor.b;gBrush=gNor.a;{vec2 q=gNor.xy*2.-1.;gNor.b=sqrt(max(0.,1.-dot(q,q)))*.5+.5;}gSky=vec4(gSky.rgb*2.-1.,gOrm.a);'}if(uHurt>0.)gHurt=texture2D(uDmg,vMapUv);${metal && whole ? 'gBrush=texture2D(tBrush,vMapUv).b;' : ''}
           ${m.userData.cut ?? ''}
           float what=gOrm.r*${KINDS.length - 1}.;bool painted=what<3.5;
@@ -36,7 +37,7 @@ ${tears ? TEARS.head : ''}${live.head}\n` + s.fragmentShader
           ${tears ? `if(uHurt>0.){${metal ? TEARS.metal : TEARS.paint}}` : `if(uHurt>0.){vec3 raw=painted?vec3(.40,.385,.375):c0.rgb*.7;float line=painted?gHurt.g*.7:gHurt.g;
             c0.rgb=mix(c0.rgb,mix(raw,vec3(.55,.49,.50),painted?.35:.2),line*.75);c0.rgb=mix(c0.rgb,raw,gHurt.b*(painted?1.:.55));c0.rgb*=1.-.75*gHurt.a;
             gOrm.b=mix(gOrm.b,painted?1.:gOrm.b,gHurt.b);gOrm.g=clamp(gOrm.g+line*.22+gHurt.a*.3+gHurt.b*(painted?.05:.12),0.,1.);gCoat*=1.-max(gHurt.b,line*.8);}`}
-          diffuseColor.rgb*=c0.rgb;`)
+          ${metal ? GLEAM.paint : ''}diffuseColor.rgb*=c0.rgb;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gOrm.g;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gOrm.b;')
         .replace('#include <normal_fragment_maps>', `vec3 mapN=gNor.xyz*2.-1.;
@@ -60,7 +61,7 @@ ${tears ? TEARS.head : ''}${live.head}\n` + s.fragmentShader
           ${live.light}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           ${m.userData.glow ?? ''}
-          totalEmissiveRadiance+=uFlash*vec3(1.,.55,.7);`)
+          ${metal ? GLEAM.glow : ''}totalEmissiveRadiance+=uFlash*vec3(1.,.55,.7);`)
         // The map viewer: each map as it lies on him.
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
           if(uShow>0){vec3 v=vec3(0.),b=${whole ? 'texture2D(tBrush,vMapUv).rgb' : 'vec3(.5,.5,gBrush)'};if(uShow==1)v=sRGBTransferOETF(vec4(c0.rgb,1.)).rgb;else if(uShow==2)v=gNor.rgb;else if(uShow==3)v=vec3(.5+texture2D(tRelief,vMapUv).r*42.);
