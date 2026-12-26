@@ -145,9 +145,10 @@ export function makeModel() {
     for (const [s, n] of [[1, 'kidL'], [-1, 'kidR']]) { const z = s > 0 ? 0.8 : 0.64; b.block([[0.6, 0.02], [0.46, 0.02], [0.23, z - 0.1], [0.12, z - 0.02]].flatMap(([i, q]) => [-0.08, 0.08].map((y) => [s * i, 0.5 + (q > 0.1 ? -0.14 : 0.1) + y, q])), { bevel: 0.03 }); b.box(0, 0.36, z, 0.3, 0.27, 0.2, { bevel: 0.04 }); kid(n, 'blue', 'little hand'); } }
   const rope = makeRopes(own);
   const cracks = crackLight(local); own('head', cracks, 'cracks');
+  const fans = Object.fromEntries(Object.entries(bladeFans()).map(([k, m]) => [k, own('skirt', m, 'fan ' + k)]));
   const worn = marks(nodes, parts, { local, on });
   rub(parts); // after the marks: wearOf looks for corners on the untouched edges
-  return { nodes, parts, face, W, marks: worn, rope, lights: { cracks },
+  return { nodes, parts, face, W, marks: worn, rope, fans, lights: { cracks },
     mounts: [{ node: 'bladeA', at: [0, 0.35, 0], r: 0.45 }, { node: 'buckle', at: [0, 0, 0.2], r: 0.5 }, { node: 'bladeB', at: [0, 0.35, 0], r: 0.45 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.08 },
     sockets: [
       { fx: 'swish', node: 'skirt', live: 'spin', o: { r: 4.0, r0: 2.75, teeth: 3, hook: 0.3, thick: 0.3, axis: [0, 1, 0], ghost: 0.7, color: '#d9dde2' } },
@@ -160,6 +161,13 @@ export const CORD = 0.115, TWIST = 6, STEP = (6 * PI) / 250, ROPE = Math.round((
 function makeRopes(own) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), hide = (n, sides, where, label) => { const t = new Tube(n, CORD, m, sides), C = new Float32Array((n + 1) * sides * 3); for (let i = 0; i <= n; i++) for (let j = 0; j < sides; j++) { const q = (((i / TWIST - (3 * j) / sides) % 1) + 1) % 1, k = q < 0.18 ? 0.3 : 0.62 + 0.38 * sin(q * PI); C.set([0.74 * k, 0.53 * k, 0.27 * k], (i * sides + j) * 3); } t.g.setAttribute('color', new T.BufferAttribute(C, 3)); own(where, t.mesh, label); t.mesh.visible = false; t.mesh.frustumCulled = false; return t; };
   return { cord: hide(ROPE, 6, 'all', 'rope') };
+}
+// The blur of one single blade, for when not all three are left (then the swish of the whole ring would lie): a fan that hangs down as the blade does and trails behind it, with a few thin strokes from its tip.
+function bladeFans() {
+  const P = [], C = [], I = [], steel = new T.Color('#d9dde2'), cream = new T.Color('#fff3d6'), drop = (r) => -max(0, r - PIN - 0.26) * 0.63, band = (r0, r1, long, c, al, lift = 0) => { const n = 22, from = P.length / 3; for (let i = 0; i <= n; i++) { const u = i / n, a = 0.1 - u * long, k = r1 - r0 < 0.2 ? 1 - u : 1; for (const [r, q] of [[r1 - (r1 - r0) * k, al[0]], [r1, al[1]]]) { P.push(sin(a) * r, drop(r) + lift, cos(a) * r); C.push(c.r, c.g, c.b, q * (1 - u) ** 1.3 * min(1, i / 2 + 0.3)); } if (i < n) { const j = from + i * 2; I.push(j, j + 1, j + 2, j + 2, j + 1, j + 3); } } };
+  band(2.55, 3.1, 1.9, steel, [0.05, 0.3]); band(3.1, 4.1, 1.7, steel, [0.3, 0.6]); for (const [r, l, w] of [[4.14, 1.75, 0.07], [3.86, 1.2, 0.045], [3.5, 1.45, 0.035]]) band(r - w, r, l, cream, [0.95, 0.95], 0.03);
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 4)); g.setIndex(I); const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide });
+  return Object.fromEntries(Object.entries(BLADES).map(([k, a]) => { const m = new T.Mesh(g, mat); m.rotation.y = a; m.castShadow = m.receiveShadow = false; m.visible = false; return [k, m]; }));
 }
 // Light breaking out of the cube just before he bursts: ragged lines on front and cheeks, unseen until then.
 function crackLight(local) {

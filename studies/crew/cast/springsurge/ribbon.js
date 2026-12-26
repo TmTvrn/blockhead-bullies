@@ -39,7 +39,7 @@ export function makeRibbon() {
   const mesh = new T.Mesh(g, new T.MeshPhysicalMaterial({ map: paint(), metalness: 0.78, roughness: 0.46, envMapIntensity: 0.95, side: T.DoubleSide })); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
 
   const mid = Array.from({ length: RINGS }, () => new T.Vector3()), side = Array.from({ length: RINGS }, () => new T.Vector3()), fat = new Float32Array(RINGS).fill(1);
-  const ALL = Math.round(LONG / STEP), O = new Float32Array(2 * (ALL + 8)), B = new Float32Array(2 * 400), H = O.slice(), TH = new Float32Array(ALL + 8), SN = TH.slice(), LE = TH.slice(), AM = TH.slice(), p0 = new T.Vector3(), X = new T.Vector3(), v = new T.Vector3(), t = new T.Vector3(), u = new T.Vector3(), a0 = new T.Vector3(), a1v = new T.Vector3(), info = { R: WALL, turns: 0, tip: new T.Vector3(), roll: new T.Vector3(), r: 0 };
+  const ALL = Math.round(LONG / STEP), O = new Float32Array(2 * (ALL + 8)), B = new Float32Array(2 * 400), H = O.slice(), TH = new Float32Array(ALL + 8), SN = TH.slice(), LE = TH.slice(), AM = TH.slice(), p0 = new T.Vector3(), X = new T.Vector3(), v = new T.Vector3(), t = new T.Vector3(), u = new T.Vector3(), a0 = new T.Vector3(), a1v = new T.Vector3(), flip = new T.Vector3(), pt = new Float64Array(2), ph2 = new Float64Array(2), info = { R: WALL, turns: 0, tip: new T.Vector3(), roll: new T.Vector3(), r: 0 };
   const at = (A, d, q) => { d = max(0, d) / STEP; const i = min(floor(d), ALL), k = d - i; q[0] = mix(A[i * 2], A[i * 2 + 2], k); q[1] = mix(A[i * 2 + 1], A[i * 2 + 3], k); return q; };
   // Rolls up what is left of the band, from step i on, tight around itself.
   function curl(A, i, end, r0, pitch, heading) { let z = A[i * 2], y = A[i * 2 + 1], a = heading; const all = (end - i) * STEP, R = sqrt(r0 * r0 + (all * pitch) / PI); info.r = R; info.roll.set(0, y + cos(a) * R, z - sin(a) * R); for (let k = i + 1; k <= end; k++) { const left = (end - k) * STEP, r = sqrt(r0 * r0 + (left * pitch) / PI); a += (STEP / r) * 0.5; z += cos(a) * STEP; y += sin(a) * STEP; a += (STEP / r) * 0.5; A[k * 2] = z; A[k * 2 + 1] = max(FLOOR, y); } }
@@ -56,6 +56,7 @@ export function makeRibbon() {
   // o: out (length outside), q (of it lies unrolled), wind (turns more than loose), zf (where it meets the floor), air 0..1 (straight ahead instead), up (slope in the air),
   //    wave [height, phase], hump [height, where]: one bump under the band, pile 0..1 (falls in loops), fall (seconds it has had to topple), ring, free 0..1 (its end has left him), tight 0..1 (the roll),
   //    raise 0..1 (his end stands up before his face), drop (that much lower), melt 0..1 (from there it falls into its loops), tip (so far out of level), shiver, wild 0..1 (the whole spring jumps loose), at: [x, y, z, r] of it then.
+  //    left [x, z, yaw]: the heap stays where it fell while he walks on.
   //    `body`: his matrix, `slot`: the slot in his space.
   function lay(o, body, slot, yaw) {
     p0.copy(slot).applyMatrix4(body); X.set(1, 0, 0).transformDirection(body); const out = min(LONG, o.out), end = Math.round(out / STEP), q = min(o.q, out), Y = max(p0.y, FLOOR), zf = o.zf, [amp, ph] = o.wave, [bump, bz] = o.hump, pile = o.pile;
@@ -84,15 +85,16 @@ export function makeRibbon() {
       }
     }
     // Inside: from the slot straight to the coil, then round and round to the arbor.
-    const inside = LONG - out, sz = slot.z, sy = slot.y, far = hypot(sz, sy); let R = WALL, r = R0, L = 0, T0 = 0, turns = 0; for (let i = 0; i < 4; i++) { T0 = sqrt(max(0.01, far * far - R * R)); L = max(0, inside - T0); turns = max(0.02, L / (PI * (WALL + R0)) + o.wind); R = L / (PI * turns) - R0; if (R > WALL) { R = WALL; r = min(WALL - 0.1, max(R0, L / (PI * turns) - WALL)); } R = max(R, R0 + 0.3); } turns = L / (PI * (R + r)); const a1 = atan2(sy, sz) - acos(min(1, R / far)), thin = min(1, (0.82 * (R - r)) / max(0.5, turns) / THICK); info.R = R; info.turns = turns;
-    const yw = yaw, fz = cos(yw), fx = sin(yw), sx = cos(yw), sz2 = -sin(yw), pt = [0, 0], ph2 = [0, 0];
+    const inside = LONG - out, sz = slot.z, sy = slot.y, far = hypot(sz, sy); let R = WALL, r = R0, L = 0, T0 = 0, turns = 0; for (let i = 0; i < 4; i++) { T0 = sqrt(max(0.01, far * far - R * R)); L = max(0, inside - T0); turns = max(0.02, L / (PI * (WALL + R0)) + o.wind); R = L / (PI * turns) - R0; if (R > WALL) { R = WALL; r = min(WALL - 0.1, max(R0, L / (PI * turns) - WALL)); } R = max(R, R0 + 0.3); } turns = L / (PI * (R + r)); const a1 = atan2(sy, sz) - acos(min(1, R / far)), thin = min(1, (0.82 * (R - r)) / max(0.5, turns) / THICK); info.R = R; info.turns = turns; info.out = out; info.q = q; info.flat = T0; info.heap = max(pile, o.free, o.wild);
+    const yw = yaw, fz = cos(yw), fx = sin(yw), sx = cos(yw), sz2 = -sin(yw);
     for (let i = 0; i < RINGS; i++) {
       const s = (i / (RINGS - 1)) * LONG, d = out - s, c = mid[i], wv = side[i]; fat[i] = 1;
       if (d >= 0) {
         at(O, d, pt); c.set(p0.x + fx * pt[0], pt[1], p0.z + fz * pt[0]); const k = soft(d / 0.9); wv.set(mix(X.x, sx, k), mix(X.y, 0, k), mix(X.z, sz2, k));
         if (o.free > 0) {
           at(H, d, ph2); u.set(0, ph2[1], ph2[0]); v.set(1, 0, 0);
-          if (o.raise > 0) { const g = o.raise * (1 - o.melt) * soft((ph2[1] - 0.4) / 1.6) * soft((NEAR - d) / 1.5), f = (ph2[1] - a0.y) / max(0.5, a1v.y - a0.y); u.x += g * (mix(a0.x, a1v.x, f) + o.shiver); v.lerp(t.copy(X).applyAxisAngle(a1v.clone().sub(a0).normalize().cross(X), -o.tip), g).normalize(); }
+          if (o.raise > 0) { const g = o.raise * (1 - o.melt) * soft((ph2[1] - 0.4) / 1.6) * soft((NEAR - d) / 1.5), f = (ph2[1] - a0.y) / max(0.5, a1v.y - a0.y); u.x += g * (mix(a0.x, a1v.x, f) + o.shiver); v.lerp(t.copy(X).applyAxisAngle(flip.copy(a1v).sub(a0).normalize().cross(X), -o.tip), g).normalize(); }
+          if (o.left) { const [lx, lz, a] = o.left; if (lx || lz || a) { const co = cos(a), si = sin(a); u.set(u.x * co + u.z * si + lx, u.y, u.z * co - u.x * si + lz); v.set(v.x * co + v.z * si, v.y, v.z * co - v.x * si); } }
           c.lerp(u, o.free); wv.lerp(v, o.free);
         }
       } else {
@@ -112,5 +114,7 @@ export function makeRibbon() {
       if (i === 0 || i === RINGS - 1) { t.set(tx, ty, tz).normalize().multiplyScalar(i ? 1 : -1); let q = (body + (i ? RIM.length : 0)) * 3; for (const [x, y] of RIM) { P[q] = cx + wx * x * b + ux * y * f; P[q + 1] = cy + wy * x * b + uy * y * f; P[q + 2] = cz + wz * x * b + uz * y * f; N[q] = t.x; N[q + 1] = t.y; N[q + 2] = t.z; q += 3; } }
     } g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
   }
-  return { mesh, lay, draw, info };
+  // Where it breaks when he bursts: where its roll begins outside and where its coil begins inside; a heap of loops breaks every 3.5 units.
+  const breaks = { ring: M, rings: RINGS, cuts: () => { const at = info.heap > 0.3 ? [1, 2, 3, 4, 5].map((k) => k * 3.5) : [info.out - info.q, info.out + info.flat].filter((s) => s > 0.6 && s < LONG - 0.6); return at.map((s) => Math.round((s / LONG) * (RINGS - 1))); } };
+  return { mesh, lay, draw, info, breaks };
 }

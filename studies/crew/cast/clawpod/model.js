@@ -98,7 +98,7 @@ export function makeModel() {
   { const [x, y, z] = W.baby, o = { at: at(x, y, z) }; b.block([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([i, j]) => [[i * 0.3, 0.02, j * 0.26], [i * 0.36, 0.2, j * 0.32], [i * 0.33, 0.5, j * 0.3], [i * 0.22, 0.66, j * 0.2]]), { ...o, bevel: 0.04 }); kept(); add('baby', 'yellow', 'little one');
     for (const s of [-1, 1]) { b.box(s * 0.2, -0.02, 0.26, 0.19, 0.14, 0.22, { ...o, bevel: 0.03 }); b.box(s * 0.14, 0.36, 0.305, 0.08, 0.13, 0.04, { ...o, bevel: 0.008 }); } b.box(0, 0.2, 0.325, 0.12, 0.05, 0.04, { ...o, bevel: 0.008 }); add('baby', 'black', 'little eyes'); }
   own('hut', hutWalls(), 'hut walls'); own('roof', hutRoof(), 'hut roof');
-  const hutM = parts.at(-2).mesh, roofM = parts.at(-1).mesh, mark = own('all', floorMark(), 'warning'); const cracks = own('body', crackLight(local), 'cracks');
+  const hutM = parts.at(-2).mesh, roofM = parts.at(-1).mesh, mark = own('all', floorMark(), 'warning'); mark.userData.stays = true; /* goes out instead of flying when he bursts */ const cracks = own('body', crackLight(local), 'cracks');
 
   const worn = marks(nodes, parts, { local, on }); rub(parts);
   return { nodes, parts, face, W, mark, hut: hutM, roof: roofM, cracks, marks: worn,

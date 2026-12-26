@@ -1,5 +1,6 @@
 // The sneak. Everything he is up to shows in his tail: `aim()` turns a state into plain numbers, body.js turns numbers and springs into joints,
 // `tick()` lets the springs run. The tail is the engine: winding it loads the shot, and when it curls up again it turns the winch and reels him in.
+import { split } from '../gravitydrop/split.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -34,7 +35,7 @@ const snap = (s, quick = 0.07, ring = 0.25, f = 42, d = 13) => (s <= 0 ? 0 : eas
 const SPOT = 6.9, CUPY = STEM + 0.5 * DEEP, AHEAD = 1.1; // where the plunger lands, how high its eye stands then, how far he has sneaked by then
 
 export function makeActing(me) {
-  weld(me); // every part hangs on `all` for good, so nothing has to be taken apart for the burst
+  weld(me); split(me, me.strip.mesh, 6, null, { ring: 16, rings: me.strip.n, cuts: () => [18, 36, 54, 72, 90] }); // he bursts: the tail breaks up; every other part hangs on `all` for good
   const rig = makeBody(me), J = me.joints, live = (me.live = { dizzy: 0 });
   const TY = -1.12, TR = -0.5; // at rest the snail stands out to his left, leaning away from the hood, so that you see it from the front
   const fresh = () => ({ x: 0, y: 0, z: 0, rx: 0.06, ry: 0, rz: 0, hx: -0.06, hy: 0, hz: 0, sit: 0, hop: 0, turn: 0, shake: 0, air: 0, knees: 0,
