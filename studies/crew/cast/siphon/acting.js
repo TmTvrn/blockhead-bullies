@@ -9,7 +9,7 @@ import { weld } from '../../kit/weld.js';
 import { ANKLE, BUBBLES, CHEEK, DROPS, HEAD, NOSE, SHOULDER, WRIST } from './model.js';
 import { ess, free, HEEL, LONG, M, TOP, WAIST } from './hose.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, UP = V(0, 1, 0);
-export const CARD = { name: 'Siphon', line: 'Greedy. Has always just had one sip too many, and takes another.', weapon: 'His strainer foot sucks up a puddle, the gulp climbs through the glass S, his cheeks fill, and the spout spits it at you.', tool: 'Knock the brass nut of his spout arm off its blue ball while his cheeks are full. Without it nothing can get out: his foot sticks and the gulp runs up and down in him.', helps: 'Drinks acid puddles off the path, and enjoys every drop.', size: [2.0, 3.45, 9.5] };
+export const CARD = { name: 'Siphon', line: 'Greedy. Has always just had one sip too many, and takes another.', weapon: 'His strainer foot sucks up a puddle, the gulp climbs through the glass S, his cheeks fill, and the spout spits it at you.', tool: 'Knock the brass nut of his spout arm off its blue ball while his cheeks are full. Without it nothing can get out: his foot sticks and the gulp runs up and down in him.', helps: 'Drinks acid puddles off the path, and enjoys every drop.', needs: ['slime'], size: [2.0, 3.45, 9.5] };
 const TIME = { notice: 0.7, wind: 2.2, strike: 1.5, recover: 2.6, bubble: 7, disarmed: 6, surrender: 4.6, helps: 4.2, die: 3.6, stun: 2.4, laugh: 2, panic: 1.8, gasp: 0.9, ouch: 0.6 };
 const act = (what, more) => [['act', TIME[what], { extra: { act: what }, ...more }]];
 export const REEL = {
