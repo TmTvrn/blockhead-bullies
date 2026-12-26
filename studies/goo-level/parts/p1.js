@@ -16,11 +16,11 @@ export default function (k) {
   // A fist alone only makes them rock. Whoever wrings the sponge in any way (blow, jump on it) or lands on a domino sets them off. They never stand up again.
   const N = 6, STEP = 1.88, TALL = 2.02, Z0 = -2.2, row = k.thing({ view: 'dominoes', at: { x: 0, y: 30, z: -8 }, always: true, tiles: [], tall: TALL, wide: 2.8, thick: 0.34, gone: false, done: false, before(_, dt) {
     const h = L.s.hero; this.target.dead = this.gone; this.tiles.forEach((t, i) => {
-      if (!t.falls) { t.v += (-t.a * 60 - t.v * 2.4) * dt; t.a += t.v * dt; if (h.floor === t.up) this.push(); return; }
+      if (!t.falls) { t.v += (-t.a * 60 - t.v * 2.4) * dt; t.a += t.v * dt; if (h.floor === t.up) { this.push(); this.tip(t); } return; }
       if (t.rest) return; t.v += (13 * Math.sin(t.a) + 2) * dt; t.a += t.v * dt; const next = this.tiles[i + 1];
       if (next && !next.falls && TALL * Math.sin(t.a) > STEP - 0.36) { next.falls = true; next.v = 1.5; next.up.on = false; next.down.on = true; L.emit('chime', { x: 0, y: 31.6, z: next.z, n: i }); }
       const flat = Math.PI / 2 - 0.02; if (t.a > flat) { t.a = flat; if (t.v > 0.9) { t.v *= -0.2; if (!t.hit) { t.hit = true; L.emit('domino', { x: 0, y: 30.1, z: t.z - 1, n: i }); } } else { t.v = 0; t.rest = true; if (!next) { this.done = true; L.emit('gong', { x: 0, y: 31, z: t.z - 2 }); } } }
-    }); }, push() { if (this.gone) return; this.gone = true; const t = this.tiles[0]; t.falls = true; t.v = Math.max(t.v, 1.1); t.up.on = false; t.down.on = true; }, soak() { this.push(); }, x: 0, y: 31.7, z: Z0 });
+    }); }, tip(t) { if (t.falls) return; t.falls = true; t.v = Math.max(t.v, 1.1); t.up.on = false; t.down.on = true; }, push() { if (this.gone) return; this.gone = true; this.tip(this.tiles[0]); }, soak() { this.push(); }, x: 0, y: 31.7, z: Z0 });
   for (let i = 0; i < N; i++) { const z = Z0 - i * STEP; row.tiles.push({ z, a: 0, v: 0, falls: false, rest: false, hit: false, up: k.solid('hidden', [0, 30 + TALL, z], k.rect(2.8, 0.34), TALL, { slick: true, move: true }), down: k.solid('hidden', [0, 30, z - STEP / 2 - 0.02], k.rect(2.8, STEP + 0.08), 0.34, { on: false, move: true }) }); }
   row.target = k.target({ x: 0, y: 30, z: Z0, r: 1, h: 2, kind: 'domino', hit() { row.tiles[0].v += 1.1; L.emit('chime', { x: 0, y: 31, z: Z0, n: 0 }); return 'clink'; } });
   const first = k.sponge([2.7, 30, 0.2], [1.2], { dry: 1, full: 2.1, spring: 4.6, w: 1, aim: row }); k.tap([2.7, 38.4, 0.2], first, { on: true, rate: 0.12, slow: true });

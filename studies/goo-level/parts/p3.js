@@ -96,6 +96,7 @@ export default function (k) {
   const plain = e.tick; e.tick = (l, dt) => { plain?.call(e, l, dt); tickBumps(dt); };
   k.on('land', (ev) => { if (h_().floor !== e.solid) return; for (const b of e.bumps) if (abs(b.x - ev.x) < 1.05 && b.w > 0.5 && !b.flat) { b.flat = true; b.w = 0; L.emit('squirt', { x: b.x, y: Y + 0.3, z: -83, from: { x: b.x, y: Y + 0.3, z: -83 }, to: null, yaw: 0, n: 0.6, time: 0.4 }); L.emit('squish', { x: b.x, y: Y, z: ev.z, power: 1, n: 0.6 }); } });
   k.gem(56.6, Y, -83); k.gem(58.8, Y + 2.1, -83); k.gem(62, Y, -83); k.gem(65.4, Y + 2.1, -83);
+  k.solid('hidden', [62, Y + 4.4, -80.45], k.rect(9.4, 0.3), 5, { slick: true }); // a splash guard of glass (view/decor/p3.js): the belt is wet, and nobody flies in from the scale
   // Two dials to slap. They do nothing at all.
   for (const [x, y, z, yaw] of [[3.4, Y, -87.9, 0], [27.2, Y, -86.8, -0.5]]) { const d = k.thing({ view: 'dial', at: { x, y, z }, yaw, v: 0, a: 0, tick(_, dt) { this.v += (-this.a * 30 - this.v * 1.1) * dt; this.a += this.v * dt; }, target: k.target({ x, y, z, r: 0.45, h: 1.3, kind: 'dial', hit() { d.v += 14; L.emit('dial', { x, y: y + 0.9, z }); } }) }); }
   // Whoever finds a hidden place hears it, once.

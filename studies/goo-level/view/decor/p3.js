@@ -11,6 +11,9 @@ export default function (ctx) {
   const sz = -86.35, sy = Y - 0.7, runs = [[8, 20], [54.4, 65.6]], stops = [9.2, 14.2, 19.2, 55.6, 60, 64.8], big = many(ctx, id, gearParts(26, 1.02, 0.26, 'violet')(K), stops.length);
   for (const [a, c] of runs) { const h = c - a; b.turned([[0, 0], [0.15, 0, 0.8], [0.15, h, 0.8], [0, h]], 18, { at: K.at(a, sy, sz, 0, 0, -PI / 2) }); } ctx.still(id, [b.take('steel')]);
   for (const x of stops) { b.box(x + 0.62, sy - 1.6, sz, 0.36, 3.8, 0.7, { bevel: 0.07 }); b.turned([[0, -0.26], [0.36, -0.26, 0.7], [0.4, -0.2, 1], [0.4, 0.2, 1], [0.36, 0.26, 0.7], [0, 0.26]], 24, { at: K.at(x + 0.62, sy, sz, 0, 0, PI / 2) }); } ctx.still(id, [b.take('violet')]);
+  // ---- the splash guard along the wet belt: three panes in a frame, open for the eye
+  for (const x of [57.3, 60.43, 63.56, 66.7]) b.box(x, Y + 1.7, -80.45, 0.18, 5.6, 0.24, { bevel: 0.05 }); for (const y of [0.1, 4.4]) b.box(62, Y + y, -80.45, 9.6, 0.18, 0.28, { bevel: 0.05 }); ctx.still(id, [b.take('violet')]);
+  for (let i = 0; i < 3; i++) b.box(58.87 + i * 3.13, Y + 2.25, -80.45, 2.9, 4.1, 0.05, { bevel: 0.01 }); ctx.still(id, [b.take('clear')]);
   // ---- a high pipe bridge behind the machines (south), it feeds the upper wringers and looks good
   const pz = -68.9, line = (y, r, x0, x1) => { b.turned([[0, 0], [r, 0], [r, x1 - x0], [0, x1 - x0]], 18, { at: K.at(x0, y, pz, 0, 0, -PI / 2) }); for (let x = x0 + 1; x < x1; x += 4) b.turned([[r, -0.16], [r + 0.08, -0.16, 1], [r + 0.08, 0.16, 1], [r, 0.16]], 18, { at: K.at(x, y, pz, 0, 0, -PI / 2) }); };
   line(57.2, 0.34, 28.5, 44.5); line(56.2, 0.2, 28.5, 44.5); for (const x of [34.4, 39.8]) b.hose([[x, 57.2, pz], [x, 57.2, pz - 0.9], [x, 56.9, -71.4], [x, 55.6, -71.7], [x, 54.4, -71.8]], 0.2, 14, { steps: 22 }); for (const x of [29.4, 43.6]) { b.box(x, 48, pz + 0.1, 0.55, 19.4, 0.55, { bevel: 0.07 }); b.box(x, 57.9, pz, 0.9, 0.5, 1.1, { bevel: 0.08 }); } ctx.still(id, [b.take('violet')]);

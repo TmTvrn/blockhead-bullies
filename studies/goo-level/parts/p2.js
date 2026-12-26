@@ -6,6 +6,7 @@ export default function (k) {
   const { L } = k, Y = 33.6, { max, min, hypot } = Math;
   k.part('p2', 'Stepping sponges');
   k.deck([0, 35.6, -23], 11, 9, { depth: 2.4, skin: 'toy', feet: [[-3, 0, 1.4], [3, 0, 1.4]], down: 24.5 });
+  k.solid('hidden', [0, 35.58, -18.6], k.rect(11.2, 0.7), 2.3, { slick: true }); // its front edge drips: no hold for the hands, or part 1 could be skipped with one great jump
   k.check('Stepping sponges', [0, 35.6, -23], k.N, 5);
   const pool = k.pool({ poly: [[-24, -27.8], [27, -27.8], [27, -79], [-16, -79], [-16, -71.6], [-40, -71.6], [-40, -31.5], [-24, -31.5]], y: Y, deep: 5, over: 60 });
   const f = (x, z, r = 1.45, o = {}) => k.sponge([x, Y, z], [r], { kind: 'float', pool, ...o });
