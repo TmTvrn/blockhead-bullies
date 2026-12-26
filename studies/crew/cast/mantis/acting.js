@@ -95,7 +95,7 @@ export function makeActing(me) {
   // Down on one knee, both forearms before his face like closed shutters. A slit. Then the shutters open and sink, palms down, to his knee.
   function surrender(t, p, F) {
     P.gone0 = P.gone1 = 9; const down = ease((p - 0.05) / 0.14), hide = ease(p / 0.09) * (1 - ease((p - 0.7) / 0.16)), shiver = hide * (1 - ease((p - 0.3) / 0.12)), slit = ease((p - 0.42) / 0.07) * (1 - 0.85 * beat(p, 0.57, 0.595, 0.61, 0.65)), low = ease((p - 0.7) / 0.18);
-    P.y -= 0.5 * down; P.z = -0.35 * down; foot(0, { z: -1.75, x: -0.75, w: -0.1, p: 0.95 }, down); P.y0 = 0.5 * down * (1 - down); P.hy = mix(-0.6, -0.12, down); P.rx += 0.16 * down + 0.05 * low; for (const i of [0, 1]) { arm(i, i ? 'guard' : 'salute'); arm(i, 'cover', hide); nudge(i, { x: 0.36 * slit * hide }); arm(i, 'knee', low); } if (low > 0) nudge(0, { x: -0.75 * low, z: 0.1 * low }), nudge(1, { x: 0.05 * low });
+    P.y -= 0.38 * down; P.z = -0.35 * down; foot(0, { z: -1.75, x: -0.75, w: -0.1, p: 0.95 }, down); P.y0 = 0.5 * down * (1 - down); P.hy = mix(-0.6, -0.12, down); P.rx += 0.16 * down + 0.05 * low; for (const i of [0, 1]) { arm(i, i ? 'guard' : 'salute'); arm(i, 'cover', hide); nudge(i, { x: 0.36 * slit * hide }); arm(i, 'knee', low); } if (low > 0) nudge(0, { x: -0.75 * low, z: 0.1 * low }), nudge(1, { x: 0.05 * low });
     P.shake = 0.5 * shiver; F.look = slit > 0.4 && low < 0.5 ? 0.8 * (span(p, 0.47, 0.53, 0.015) - span(p, 0.63, 0.69, 0.02)) : 0; F.up = 0.35 * down - 0.4 * low; F.brow = 1.2; F.mood = p < 0.05 ? 'shock' : p < 0.42 ? 'stun' : p < 0.88 ? 'dazed' : 'sleepy';
   }
   // Later: one salute, one clean stroke, and the slice comes to you on the flat of his blade.

@@ -112,7 +112,7 @@ export function makeActing(me) {
     const other = ease((p - 0.59) / 0.05); P.b0 = 2.66 * cover - 0.85 * peek * cover + 0.01; P.b4 = 2.58 * cover - 0.75 * other * cover + 0.01; P.b2 = 2.6 * low + 0.05; P.out = 0.25 - 0.85 * mix(left, cover, 0.5) - 0.1 * flinch + 0.12 * breath; P.nod = 0.075 * cover - 0.05 * flinch - 0.02 * breath; P.z = -0.9 * mix(left, cover, 0.4) - 0.3 * flinch; P.shake = 0.3 * shiver;
     F.look = 0.95 * (span(p, 0.52, 0.59, 0.02) - span(p, 0.62, 0.69, 0.02)); F.up = -0.2 * peek * cover; P.ry = 0.05 * F.look; P.steam = 0.15 * beat(p, 0.91, 0.93, 0.95, 0.99); F.mood = p < 0.04 ? 'shock' : p < 0.44 ? 'ko' : p < 0.76 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; F.brow = 1.2;
   }
-  // Later: the wheel goes round at a walk. The three petals lie flat out as seats, always level with the way they go.
+  // Later: the wheel of the mill. The three petals stand out as paddles, the river pushes them, and he watches one go round.
   function helps(t, p, F, calm) {
     bare(false); P.out = 0.7 + 0.04 * sin(p * TAU); P.nod = -0.015 + 0.012 * sin(p * TAU * 2); petals((k) => 1.32 + 0.05 * sin(p * TAU * 2 + k)); P.roll = 0.01 * sin(p * TAU); const a = W + petal(0); F.look = 0.75 * sin(a); F.up = 0.75 * cos(a); F.brow = 1; F.glow = 0.2; F.mood = p > 0.35 && p < 0.8 ? 'chuckle' : 'sleepy';
   }
