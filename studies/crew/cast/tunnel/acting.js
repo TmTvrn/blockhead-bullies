@@ -7,7 +7,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { course, makeLoose, rev, run, spring } from '../magma/loose.js';
+import { course, makeLoose, rev, run, spring } from './loose.js';
 import { AXLE, BELT, HINGE, LIFT, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
 const { exp, floor, hypot } = Math, TAU = 2 * PI, SIX = [0, 1, 2, 3, 4, 5], NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, RAD = PI / 180;
 export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel turns slowly for the little ones: a carousel, or a water wheel by the river.', size: [2.4, 4.6, 19] };

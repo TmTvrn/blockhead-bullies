@@ -22,8 +22,8 @@ export function makeModel() {
   b.turned([[0.86, 0], [1.0, 0, 0.6], [1.06, 0.05, 1], [1.06, 0.13, 1], [1.0, 0.17]], 30); add('foot', 'blue', 'lip', Y);
   { const w = [[1.0, 0.15], [1.02, 0.2, 1], [1.02, 0.3, 1], [0.97, 0.34, 1], [0.6, 0.66, 1], [0.52, 0.7]]; b.turned(w, 30); add('foot', 'brass', 'bell', Y);
     for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) { const a = ((i + row / 2) / 12) * 2 * PI, k = row ? 0.7 : 0.27, r = 0.97 - 0.37 * k, y = 0.34 + 0.32 * k, o = [sin(a) * 0.65, 0.76, cos(a) * 0.65]; b.turned([[0.085 - row * 0.015, 0], [0, 0.001]], 8, { at: seat([sin(a) * (r + 0.004), y + 0.005, cos(a) * (r + 0.004)], o) }); } add('foot', 'black', 'holes'); }
-  b.turned([[0.4, 0.62], [0.6, 0.62, 1], [0.64, 0.66, 1], [0.64, 0.84, 1], [0.6, 0.88, 1], [0.46, 0.89]], 24); add('foot', 'blue', 'collar', Y);
-  for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; stud('foot', [sin(a) * 0.635, 0.75, cos(a) * 0.635], [sin(a), 0, cos(a)], 0.075); }
+  b.turned([[0.4, 0.62], [0.66, 0.62, 1], [0.7, 0.66, 1], [0.7, 0.84, 1], [0.66, 0.88, 1], [0.5, 0.89]], 24); add('foot', 'blue', 'collar', Y);
+  for (let i = 0; i < 4; i++) { const a = PI / 4 + (i * PI) / 2; stud('foot', [sin(a) * 0.695, 0.75, cos(a) * 0.695], [sin(a), 0, cos(a)], 0.075); }
   b.turned([[0, 0.1], [0.9, 0.1], [0.9, 0.02]], 20); add('foot', 'black', 'inside'); for (const a of [0, PI / 2]) b.box(0, 0.06, 0, 1.78, 0.07, 0.16, { at: at(0, 0, 0, 0, a, 0), bevel: 0.015 }); add('foot', 'brass', 'grate');
 
   // ---- the boot, the rubber shin, the collars
@@ -35,8 +35,8 @@ export function makeModel() {
   const bellows = rubber(new T.LatheGeometry(Array.from({ length: 17 }, (_, i) => new T.Vector2(0.27 + (i % 4 === 2 ? 0.07 : i % 2 ? 0.035 : 0), i / 16)), 16)); parts.push({ node: 'shin', mesh: bellows, name: 'shin' });
   for (const n of ['heel', 'waist']) {
     node(n, 'all', [n === 'heel' ? 6 : 9, 2, -9]); const h = n === 'heel' ? 0.24 : 0.19;
-    b.turned([[THICK + 0.01, -h - 0.09], [0.55, -h - 0.09, 1], [0.58, -h - 0.05, 1], [0.58, -h], [0.58, h], [0.58, h + 0.05, 1], [0.55, h + 0.09, 1], [THICK + 0.01, h + 0.09]], 22); add(n, 'blue', 'ring', Y);
-    b.turned([[0.56, -h], [0.64, -h, 1], [0.66, -h + 0.03, 1], [0.66, h - 0.03, 1], [0.64, h, 1], [0.56, h]], 22); add(n, 'brass', 'band', Y); for (let i = 0; i < 6; i++) { const a = PI / 6 + (i * PI) / 3; stud(n, [sin(a) * 0.655, 0, cos(a) * 0.655], [sin(a), 0, cos(a)], 0.07); }
+    b.turned([[THICK + 0.01, -h - 0.09], [0.6, -h - 0.09, 1], [0.63, -h - 0.05, 1], [0.63, -h], [0.63, h], [0.63, h + 0.05, 1], [0.6, h + 0.09, 1], [THICK + 0.01, h + 0.09]], 22); add(n, 'blue', 'ring', Y);
+    b.turned([[0.61, -h], [0.69, -h, 1], [0.71, -h + 0.03, 1], [0.71, h - 0.03, 1], [0.69, h, 1], [0.61, h]], 22); add(n, 'brass', 'band', Y); for (let i = 0; i < 6; i++) { const a = PI / 6 + (i * PI) / 3; stud(n, [sin(a) * 0.705, 0, cos(a) * 0.705], [sin(a), 0, cos(a)], 0.07); }
   }
 
   // ---- the head: broad, thick, and a little fat
@@ -51,8 +51,8 @@ export function makeModel() {
   b.turned([[0.86, 0], [0.86, 0.1, 1], [0.8, 0.15, 1], [0.62, 0.17, 1], [0.56, 0.12, 1], [0, 0.12]], 26, { at: seat([0, my, -1.1], [0, 0, -1]) }); add('head', 'blue', 'hatch', { axis: [[0, my, 0], [0, my, 1]] });
   for (let i = 0; i < 6; i++) { const a = (i * PI) / 3 + PI / 6; stud('head', [cos(a) * 0.71, my + sin(a) * 0.71, -1.255], [0, 0, -1], 0.09, 'steel'); }
   // Neck: a blue nut on the end of the hose.
-  b.turned([[THICK, -0.26], [0.6, -0.26, 1], [0.64, -0.22, 1], [0.64, 0.02, 1], [0.6, 0.06, 1], [0.84, 0.08, 1], [0.88, 0.12, 1], [0.88, 0.26]], 24); add('head', 'blue', 'neck', Y);
-  b.turned([[0.6, -0.17], [0.69, -0.17, 1], [0.69, -0.02, 1], [0.6, -0.02]], 24); add('head', 'brass', 'neck band', Y);
+  b.turned([[THICK, -0.26], [0.66, -0.26, 1], [0.7, -0.22, 1], [0.7, 0.02, 1], [0.66, 0.06, 1], [0.84, 0.08, 1], [0.88, 0.12, 1], [0.88, 0.26]], 24); add('head', 'blue', 'neck', Y);
+  b.turned([[0.66, -0.17], [0.76, -0.17, 1], [0.76, -0.02, 1], [0.66, -0.02]], 24); add('head', 'brass', 'neck band', Y);
   // The valve on top: a blue seat, a brass cap that every hiccup knocks up.
   b.turned([[0.66, y1 - 0.12], [0.66, y1 + 0.05, 1], [0.6, y1 + 0.1, 1], [0.44, y1 + 0.12, 1], [0.44, y1 + 0.2, 1], [0.3, y1 + 0.2], [0.28, y1 + 0.02]], 24); b.turned([[0.3, y1 + 0.06], [0, y1 + 0.061]], 12); add('head', 'blue', 'valve', Y);
   node('lid', 'head', [0, y1 + 0.18, 0]); b.turned([[0, -0.12], [0.22, -0.12], [0.22, 0.02], [0.5, 0.02, 1], [0.53, 0.05, 1], [0.53, 0.13, 1], [0.48, 0.18, 1], [0.2, 0.25, 1], [0.2, 0.33, 1], [0.15, 0.38, 1], [0, 0.39]], 22); add('lid', 'brass', 'lid', Y);

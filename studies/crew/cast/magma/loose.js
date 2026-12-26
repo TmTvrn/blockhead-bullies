@@ -1,5 +1,5 @@
 // Parts that come off: they fly, bounce twice, and come to lie on their flat side. Everything is a plain function of the time since they
-// left, so any moment can be drawn on its own. Used by magma and tunnel.
+// left, so any moment can be drawn on its own.
 //   const loose = makeLoose(me, 'all', ['cyl0', 'block', ...])   parents before children; what hangs on a piece and is not named goes with it
 //   loose.where('cyl0')                      his place now, in the space of the root node (a new Matrix4)
 //   loose.fly('cyl0', from, { v: [x, y, z], spin: [x, y, z] rad/s, face: +-1 }, t)   sets the joint t seconds after it left `from`

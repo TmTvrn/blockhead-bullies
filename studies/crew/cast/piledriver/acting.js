@@ -123,7 +123,7 @@ export function makeActing(me) {
 
   // ---- numbers into joints
   const v = V(), w = V(), q = new T.Quaternion(), q1 = new T.Quaternion(), M = new T.Matrix4(), N = new T.Matrix4(), DOWN = V(0, -1, 0), X = V(1, 0, 0), t1 = V(), n1 = V(), rest = Object.fromEntries(Object.keys(J).map((n) => [n, J[n].position.clone()]));
-  const PIECES = [['base', [0, 0.02, -0.6], [0, -0.2, 0], 0.7], ['railL', [2.6, 0.32, -2.6], [1.57, 0, -0.35], 1.5], ['railR', [-3.0, 0.32, -2.4], [1.57, 0, 0.25], 1.5], ['crown', [-0.4, 0.75, -3.6], [1.2, 0.5, 0], 2.5], ['head', [-0.3, 0.84, 3.2], [-1.45, 0.0, 0.25], 2.6], ['ram', [3.1, 0.64, 2.6], [1.57, 0, 0.9], 4.4], ['gateL', [3.4, 0.12, 0.2], [-1.57, 0, 0.4], 4.6], ['gateR', [-3.4, 0.12, 2.2], [-1.57, 0, -0.5], 5], ['drum', [-3.6, 0.56, -0.2], [0, 0.5, 0], 5.2], ['key', [1.4, 0.1, 4.6], [1.57, 0, 0.3], 5.6], ['wheelL2', [2.4, 0.46, 4.4], [0, 0.5, 1.57], 3.4]], HOMES = PIECES.map(([, to]) => V(...to));
+  const PIECES = [['base', [0, 0.02, -0.6], [0, -0.2, 0], 0.7], ['railL', [2.6, 0.32, -2.6], [1.57, 0, -0.35], 1.5], ['railR', [-3.0, 0.32, -2.4], [1.57, 0, 0.25], 1.5], ['crown', [-0.4, 0.75, -3.6], [1.2, 0.5, 0], 2.5], ['head', [-0.3, 0.84, 3.2], [-1.45, 0.0, 0.25], 2.6], ['ram', [3.1, 0.3, 2.6], [1.733, 0, 0], 4.4], ['gateL', [3.4, 0.12, 0.2], [-1.57, 0, 0.4], 4.6], ['gateR', [-3.4, 0.12, 2.2], [-1.57, 0, -0.5], 5], ['drum', [-3.6, 0.56, -0.2], [0, 0.5, 0], 5.2], ['key', [1.4, 0.1, 4.6], [1.57, 0, 0.3], 5.6], ['wheelL2', [2.4, 0.46, 4.4], [0, 0.5, 1.57], 3.4]], HOMES = PIECES.map(([, to]) => V(...to));
   let total = 0, total0 = 0;
   function apply() {
     const t = P.t, sh = P.shake * P.calm; J.all.position.set(0, P.y - SINK, P.z); J.all.rotation.y = -P.jig / 1.76;
@@ -169,7 +169,7 @@ export function makeActing(me) {
     } m.instanceMatrix.needsUpdate = true; if (!total0) total0 = total;
   }
 
-  const a0 = V(), LIE = [V(0.75, 0.64, 3.35), Q(0.0, 0.25, 1.57)], bv = V(), bq = new T.Quaternion(), pq = new T.Quaternion();
+  const a0 = V(), LIE = [V(0.75, 0.3, 3.35), Q(0.0, 0.25, 1.733)], bv = V(), bq = new T.Quaternion(), pq = new T.Quaternion();
   function lose() { const s = P.gone - 0.35; if (s < 0) return; J.ram.position.set(0, -SPRING, 0); J.ram.quaternion.identity(); where(me.root, J.ram, a0, q); if (s < 9) { a0.y = min(a0.y, RAM + 0.75); } const k = toss(bv, a0, LIE[0], 0.55, 0.7, s); floorOf.place('ram', bv, q.slerp(LIE[1], ease(k))); }
   const flying = new Set(PIECES.map((p) => p[0])), p0 = PIECES.map(() => [V(), new T.Quaternion()]);
   function burst(s) { PIECES.forEach(([n], i) => where(me.root, J[n], ...p0[i])); PIECES.forEach(([n, , turn, high], i) => { const [at, tq] = p0[i], k = toss(bv, at, HOMES[i], 0.6 + (i % 4) * 0.1, high, s); bq.setFromAxisAngle(w.set(sin(i * 2.4), 0.3, cos(i * 2.4)).normalize(), (1 - k) * 2 * PI * (i > 4 ? 1 : 0)); floorOf.place(n, bv, tq.slerp(Q(...turn), k).premultiply(bq), flying); }); }

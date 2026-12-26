@@ -2,12 +2,12 @@
 // `ess()` finds the bends for a given foot and neck; `free()` lays the same hose along any points; both write M + 1 evenly spaced points.
 import * as T from 'three';
 const { PI, sin, cos, sqrt, min, max, abs } = Math;
-export const M = 60, THICK = 0.45, TOP = 0.8, LONG = 8.44; // steps, radius, height of the brass foot, length
+export const M = 60, THICK = 0.5, TOP = 0.8, LONG = 8.44; // steps, radius, height of the brass foot, length
 // The bends along the hose: up out of the foot, right, half round to the left, half round to the right, up into the neck.
 const KNOTS = [[0, 0], [0.97, 1], [2.37, 1], [4.32, -1], [5.52, -1], [7.47, 1], [8.44, 0]].map(([s, a]) => [s / LONG, a]);
 const swing = Array.from({ length: M }, (_, i) => { const at = (u) => { u = max(0, min(1, u)); let k = 0; while (k < KNOTS.length - 2 && KNOTS[k + 1][0] < u) k++; const [a, x] = KNOTS[k], [b, y] = KNOTS[k + 1]; return x + ((y - x) * (u - a)) / (b - a); }; let s = 0; for (let j = -3; j <= 3; j++) s += at((i + 0.5 + j * 0.8) / M); return s / 7; });
 const smooth = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); };
-export const HEEL = 0.275, WAIST = 0.585; // where the two collars sit, 0..1
+export const HEEL = 0.275, WAIST = 0.65; // where the two collars sit, 0..1
 // foot and neck: where the hose begins and ends. o: { heel: z of the boot, wag: a wave through the S, bow: how far the middle comes forward }
 export function ess(foot, neck, o, C) {
   const ds = LONG / M, dz = new Float64Array(M), k = new Float64Array(M), heel = o.heel ?? (foot.z + neck.z) / 2, wag = o.wag ?? 0, bow = o.bow ?? 0;
