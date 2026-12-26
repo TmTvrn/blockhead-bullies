@@ -34,7 +34,7 @@ async function start() {
   // Go on where he was. A page without storage (a locked frame) simply starts anew.
   const KEEP = 'slime-lab', keep = { read() { try { return JSON.parse(localStorage.getItem(KEEP)); } catch { return null; } }, write(o) { try { o ? localStorage.setItem(KEEP, JSON.stringify(o)) : localStorage.removeItem(KEEP); } catch { /* not here */ } } };
   const again = !still && !q.has('bot') && !q.get('from') && (() => { try { return L.load(keep.read()); } catch (e) { console.warn(e); return false; } })();
-  if (!still && !q.has('bot')) { const put = () => (L.won ? keep.write(null) : keep.write(L.save())); for (const n of ['check', 'friend', 'secret', 'won', 'guzzler', 'press']) L.on(n, () => setTimeout(put, 50)); }
+  if (!still && !q.has('bot')) { const put = () => (L.won ? keep.write(null) : keep.write(L.save())); for (const n of ['check', 'friend', 'secret', 'won', 'guzzler', 'press', 'squeezer']) L.on(n, () => setTimeout(put, 50)); }
   const room = makeRoom(renderer, scene), mats = surfaces(materials(GOO_ROOM, { low: first === 'low' }), { calm }), under = {}, fx = makeFx(scene, { floor: (x, z) => floorAt(L.solids, x, z, L.me.y + 3, 0.1, 0, under)?.y ?? L.me.y - 8, reduce: calm }); scene.add(fx.root ?? new T.Group());
   const ctx = makeCtx({ scene, renderer, camera, L, mats, room, calm, still, fx }), marks = makeMarks(scene); ctx.quality = LEVELS[first]; ctx.props = props.default?.(ctx) ?? {}; await pause();
   const mods = {}; for (const [n, f] of Object.entries({ slime, scenery, sponges, things, finds, chute, decor, light, effects, hud, sound })) { if (q.has('without') && q.get('without').split(',').includes(n)) continue; ctx[n] = mods[n] = f(ctx); lap(n); await pause(); }
