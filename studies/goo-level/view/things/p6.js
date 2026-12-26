@@ -104,6 +104,12 @@ export const seams = (ctx, t) => {
     lids.show(n); lids.done(); beams.show(m); beams.done();
   } };
 };
+// The railing over the first grates: two brass rails on violet posts. Drops into the lid when the valve is off.
+export const lidrail = (ctx, t) => {
+  brass(ctx); const { shape: K, L } = ctx, id = t.partId, b = new K.Board(), p = (d, y) => [t.r * sin((d * PI) / 180), y, t.r * cos((d * PI) / 180)], line = (y) => Array.from({ length: 19 }, (_, i) => p(t.from + ((t.to - t.from) * i) / 18, y)), out = [tube(K, 'brass', line(1.38), 0.09, 9), tube(K, 'brass', line(0.72), 0.05, 7)];
+  for (let i = 0; i < 12; i++) { const [x, , z] = p(t.from + ((t.to - t.from) * i) / 11, 0); b.turned([[0, 0], [0.2, 0, 0.6], [0.2, 0.08, 1], [0.08, 0.16], [0.08, 1.3], [0.15, 1.36, 1], [0.15, 1.48, 1], [0, 1.54]], 14, { at: K.at(x, 0, z) }); } out.push(b.take('violet')); const g = ctx.moving(id, out);
+  return { tick() { const u = L.flags.drained ? smooth((L.time - L.flags.drainedAt) * 1.6) : 0; g.visible = u < 1; g.position.set(t.at.x, t.at.y - 1.9 * u, t.at.z); } };
+};
 // The bubble that brings him back up.
 export const liftbubble = (ctx, t) => {
   const u = { t: { value: 0 } }, mat = new T.ShaderMaterial({ name: 'liftbubble', transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 n,v,p;uniform float t;void main(){p=position;vec3 q=position*(1.+.03*sin(position.y*4.+t*3.)+.025*sin(position.x*5.-t*2.3));vec4 m=modelViewMatrix*vec4(q,1.);v=-m.xyz;n=normalMatrix*normal;gl_Position=projectionMatrix*m;}', fragmentShader: `varying vec3 n,v,p;uniform float t;void main(){vec3 N=normalize(n),V=normalize(v);float s=1.-max(dot(N,V),0.),f=pow(s,2.4);vec3 c=mix(vec3(.72,1.,.25),.5+.5*cos(6.283*(vec3(.0,.33,.67)+s*1.3+.25*sin(p.y*2.+t*.7))),.45)*f*1.25;float g=smoothstep(.93,.985,dot(N,normalize(vec3(-.45,.65,.6))))+.45*smoothstep(.965,.99,dot(N,normalize(vec3(.5,-.55,.65))));gl_FragColor=vec4(c+g,f*.75+g+.06);
