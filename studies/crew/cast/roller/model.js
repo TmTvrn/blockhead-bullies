@@ -60,7 +60,7 @@ export function makeModel() {
   b.plate(plate(H), 0.04, 0.22, { at: F, bevel: 0.06, band: 0.09 }); add('body', 'yellow', 'face plate');
   [[-0.96, 0.96], [0.96, 0.96], [-0.96, -0.94], [0.96, -0.94]].forEach(([x, y], i) => fix(screw, 'body', on(x, y, 0.22), { out: [0, 0, 1], r: 0.1, spin: 0.4 + i * 1.3, n: 14 }));
   W.face = FACE; nodes.push({ name: 'face', parent: 'body', at: local('body', FACE), shade: 'body' });
-  const face = makeFace('saw', { node: 'face', size: 2.32, z: 0.22 }); parts.push(...face.parts);
+  const f0 = nodes.at(-1).at, face = makeFace('saw', { node: 'body', size: 2.32, x: f0[0], y: f0[1], z: f0[2] + 0.22 }); parts.push(...face.parts); // in the space of the plate's own joint: burst.js throws one piece per joint, and eyes and mouth must stay in their plate. The joint 'face' only marks the core.
 
   // ---- the cap: two thick plates bent over the hinge line, cheeks down to the hinge, a brass boss each side
   { const e = 0.44 * PI / 1.8, o = 0.2, dir = (a, r) => [CAP[2] + cos(a) * r, CAP[1] + sin(a) * r], a0 = 0.77, a1 = 1.535, a2 = 2.3, k = 1 / cos((a1 - a0) / 2); void e; void o;

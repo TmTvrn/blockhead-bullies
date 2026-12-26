@@ -1,0 +1,13 @@
+{
+  "bomb": {"Leap":{"from":2.47,"lo":1,"hi":3.1,"bear":0}},
+  "boxer": {"One-two!":{"from":1.6,"lo":1,"hi":1.9,"bear":0.7},"Rope-a-dope":{"from":2.26,"lo":1,"hi":2.8,"bear":0}},
+  "charger": {"Two ahead, one aside":{"from":3.1,"lo":1,"hi":4,"bear":0}},
+  "cobra": {"Venom!":{"from":2.26,"lo":1,"hi":2.8,"bear":0.7}},
+  "dredger": {"Round it goes!":{"from":2.26,"lo":1,"hi":2.8,"bear":0},"Serve":{"from":2.47,"lo":1,"hi":3.1,"bear":0.35}},
+  "geyser": {"Boil over":{"from":1.3,"lo":1,"hi":1.6,"bear":0},"Wheel ram":{"from":2.05,"lo":1,"hi":2.5,"bear":0}},
+  "guzzler": {"Gulp!":{"from":1.6,"lo":1,"hi":1.9,"bear":0},"Big bite":{"from":1.84,"lo":1,"hi":2.2,"bear":0}},
+  "punchy": {"Big punch!":{"from":2.26,"lo":1,"hi":2.8,"bear":0},"Jack-drop":{"from":2.47,"lo":1,"hi":3.1,"bear":0}},
+  "siphon": {"Slurp and spit":{"from":1,"lo":1,"hi":1,"bear":0.35}},
+  "slinger": {"Fire!":{"from":2.05,"lo":1,"hi":2.5,"bear":0},"It sticks":{"from":1.6,"lo":1,"hi":1.9,"bear":0}},
+  "squeezer": {"Squeeze!":{"from":1.3,"lo":1,"hi":1.6,"bear":0},"Triple shot":{"from":1.3,"lo":1,"hi":1.6,"bear":0}}
+}

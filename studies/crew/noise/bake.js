@@ -16,8 +16,8 @@ export function bakery(RATE = 44100, TWEAK = 0) {
     }
   }
   // Sheet metal: partials that fit nowhere together, the high ones gone first.
-  const PLATE = [1, 1.43, 1.91, 2.38, 2.87, 3.49, 4.13, 4.94, 5.81, 6.77, 8.05, 9.4], sheet = (f, t60, n = 10, tilt = 0.12) => PLATE.slice(0, n).map((k, i) => [near(f * k, 0.045), any(0.55, 1) / (1 + tilt * i), (t60 * any(0.75, 1.15)) / (1 + 0.16 * i)]);
-  const bell = (f, t60) => [1, 1.537, 2.29, 2.93, 3.81, 5.07, 6.63, 8.4].flatMap((k, i) => { const x = near(f * k, 0.02), a = [0.5, 0.8, 1, 0.8, 0.7, 0.5, 0.35, 0.2][i], d = t60 / (1 + 0.3 * i); return [[x, a, d], [x * 1.004 + 3, a * 0.5, d * 0.9]]; });
+  const PLATE = [1, 1.43, 1.91, 2.38, 2.87, 3.49, 4.13, 4.94, 5.81, 6.77, 8.05, 9.4], sheet = (f, t60, n = 10, tilt = 0.12) => PLATE.slice(0, n).flatMap((k, i) => { const a = any(0.55, 1) / (1 + tilt * i), d = (t60 * any(0.75, 1.15)) / (1 + 0.16 * i); /* no partial alone, or it is a note; the lowest weak */ return [[near(f * k, 0.045), a * (i ? 1 : 0.55), d], [f * k * any(1.05, 1.3), a * any(0.4, 0.8), d * any(0.5, 0.9)]]; });
+  const bell = (f, t60) => [1, 1.537, 2.29, 2.93, 3.81, 5.07, 6.63, 8.4].flatMap((k, i) => { const x = near(f * k, 0.02), a = [0.5, 0.8, 1, 0.8, 0.7, 0.5, 0.35, 0.2][i], d = t60 / (1 + 0.3 * i); return [[x, a, d], [x * any(1.01, 1.05), a * 0.35, d * 0.7]]; });
   const box = (f, t60 = 0.05) => [[near(f), 1, t60], [near(f * 2.17), 0.8, t60 * 0.8], [near(f * 3.9), 0.55, t60 * 0.55], [near(f * 6.6), 0.3, t60 * 0.35]]; // hollow plastic
   const pin = (f, t60 = 0.12) => [[near(f), 1, t60], [near(f * 1.62), 0.8, t60 * 0.8], [near(f * 2.31), 0.5, t60 * 0.5]];
 
@@ -49,7 +49,7 @@ function air(o, t, d, f, g, { q = 1.2 } = {}) { let s1 = 0, s2 = 0, h = 0, a1 = 
     lid: [0.26, (o) => { strike(o, 0, sheet(1350, 0.2, 9), { ms: 0.5 }); strike(o, 0.028, sheet(1500, 0.08, 7), { g: 0.4 }); strike(o, 0.001, box(520), { g: 0.5, ms: 1 }); }, 4],
     clink: [0.3, (o) => strike(o, 0, sheet(1900, 0.26, 7, 0.08), { ms: 0.3 }), 4],
     nick: [0.12, (o) => strike(o, 0, pin(2500, 0.06), { ms: 0.25 }), 4],
-    brass: [0.95, (o) => { strike(o, 0, bell(1240, 1.5), { ms: 0.3, rough: 0.3 }); strike(o, 0, pin(3300, 0.05), { g: 0.7, ms: 0.2 }); }, 3],
+    brass: [0.95, (o) => { strike(o, 0, bell(1240, 1.2), { ms: 0.3, rough: 0.3 }); strike(o, 0, pin(3300, 0.05), { g: 1.3, ms: 0.2 }); }, 3],
     no: [0.17, (o) => { const dead = () => [[near(330), 1, 0.06], [near(590), 1, 0.05], [near(1040), 0.6, 0.035], [near(1720), 0.3, 0.02]]; strike(o, 0, dead(), { ms: 1.6 }); strike(o, 0.021, dead(), { g: 0.45, ms: 1.6 }); air(o, 0, 0.05, line(900, 400), fall(6), { q: 0.8 }); }, 3],
     knock: [0.14, (o) => { strike(o, 0, box(430, 0.06), { ms: 1.1, rough: 0.3 }); }, 4],
     clatter: [0.42, (o) => { let t = 0; for (let i = 0; i < 6; i++) { strike(o, t, i % 2 ? box(any(480, 720), 0.045) : sheet(any(1200, 1700), 0.07, 7), { g: 1 - 0.13 * i, ms: 0.6 }); t += any(0.045, 0.085); } }, 3],
@@ -61,7 +61,7 @@ function air(o, t, d, f, g, { q = 1.2 } = {}) { let s1 = 0, s2 = 0, h = 0, a1 = 
     glass: [0.32, (o) => { strike(o, 0, [[near(2750, 0.03), 1, 0.22], [near(4680, 0.03), 0.7, 0.14], [near(7100, 0.03), 0.4, 0.08], [near(980), 0.35, 0.03]], { ms: 0.3, rough: 0.2 }); }, 3],
     // heavy
     stamp: [0.5, (o) => { boom(o, 0, 200, 70, 0.24, 0.55); strike(o, 0, sheet(640, 0.34, 11), { g: 1.5, ms: 0.8 }); air(o, 0, 0.13, line(2200, 420), (u) => 1.1 * fall(5)(u), { q: 0.7 }); bits(o, 0.05, 0.3, 7, (u, k) => strike(o, u, pin(any(2000, 3600), 0.04), { g: 0.16 * k, ms: 0.3 })); }, 3],
-    slam: [0.95, (o) => { boom(o, 0, 170, 48, 0.4, 0.8); strike(o, 0, sheet(470, 0.7, 12, 0.05), { g: 1.8, ms: 0.8 }); strike(o, 0.032, sheet(560, 0.4, 11), { g: 0.9, ms: 0.7 }); air(o, 0, 0.26, line(2200, 220), (u) => 1.1 * fall(5)(u), { q: 0.6 }); bits(o, 0.09, 0.7, 16, (u, k) => strike(o, u, pin(any(1700, 3900), 0.05), { g: 0.17 * k, ms: 0.35 })); }, 3],
+    slam: [0.95, (o) => { boom(o, 0, 170, 48, 0.4, 0.8); strike(o, 0, sheet(470, 0.62, 12, 0.03), { g: 1.8, ms: 0.8 }); strike(o, 0.032, sheet(560, 0.4, 11), { g: 0.9, ms: 0.7 }); air(o, 0, 0.26, line(2200, 220), (u) => 1.1 * fall(5)(u), { q: 0.6 }); bits(o, 0.09, 0.7, 16, (u, k) => strike(o, u, pin(any(1700, 3900), 0.05), { g: 0.17 * k, ms: 0.35 })); }, 3],
     blast: [1.5, (o) => { boom(o, 0, 150, 40, 0.6, 0.9); air(o, 0, 0.8, line(3000, 240), (u) => 3 * fall(5, 0.006)(u), { q: 0.55 }); strike(o, 0.004, sheet(420, 0.45, 12, 0.06), { g: 0.9, ms: 1.4 }); bits(o, 0.16, 1.2, 26, (u, k) => (rnd() < 0.6 ? strike(o, u, sheet(any(1100, 2300), 0.09, 6), { g: 0.2 * k, ms: 0.5 }) : strike(o, u, box(any(420, 800), 0.05), { g: 0.25 * k, ms: 1 })), 1.4); }, 2],
     chips: [0.5, (o) => bits(o, 0, 0.42, 9, (u, k) => (rnd() < 0.5 ? strike(o, u, box(any(700, 1300), 0.03), { g: k, ms: 0.6 }) : strike(o, u, pin(any(2100, 3900), 0.05), { g: 0.6 * k, ms: 0.3 })), 1.5), 4],
     // clockwork
@@ -71,6 +71,10 @@ function air(o, t, d, f, g, { q = 1.2 } = {}) { let s1 = 0, s2 = 0, h = 0, a1 = 
     crank: [0.8, (o) => { for (let i = 0; i < 5; i++) { const t = i * 0.15 + any(0, 0.012); strike(o, t, sheet(900, 0.06, 7), { g: 0.7, ms: 0.8 }); tock(o, t + 0.028, 0.7, 0.8); rub(o, t + 0.04, 0.09, line(60, 85), hump(), HINGE()); } }, 3],
     grit: [0.3, (o) => { let t = 0; for (let i = 0; i < 9; i++) { strike(o, t, [[any(500, 900), 1, 0.02], [any(1500, 2600), 0.9, 0.015]], { g: any(0.5, 1), ms: 0.5, rough: 0.9 }); t += any(0.02, 0.042); } }, 3],
     unlatch: [0.2, (o) => { tock(o, 0, 0.8, 0.8); strike(o, 0.06, sheet(1500, 0.09, 7), { g: 0.9, ms: 0.5 }); }, 3],
+    // his mounts (kit/open.js): a latch springs free; it shuts again; a fist rings off the shut one, or would, if it were not so dead
+    free: [0.2, (o) => { tock(o, 0, 0.5, 1.1); strike(o, 0.028, sheet(2300, 0.11, 7), { g: 1, ms: 0.25 }); spring(o, 0.03, 0.16, { f: 420, wide: 0.25, fast: 38, slow: 26, g: 0.35, bright: 1.2 }); }, 3],
+    shut: [0.16, (o) => { strike(o, 0, [[near(260), 1, 0.07], [near(440), 0.9, 0.05], [near(810), 0.5, 0.03]], { ms: 2 }); air(o, 0, 0.05, line(800, 350), fall(6), { q: 0.8 }); }, 3],
+    tink: [0.09, (o) => { strike(o, 0, [[near(1750), 1, 0.045], [near(2890), 0.9, 0.035], [near(4630), 0.6, 0.022], [near(620), 0.5, 0.03]], { ms: 0.3 }); }, 3],
     // springs
     boing: [0.75, (o) => { spring(o, 0, 0.72, { f: near(165), wide: 0.5, fast: 20, slow: 8, bright: 0.9 }); strike(o, 0, pin(2300, 0.05), { g: 0.35, ms: 0.3 }); }, 4],
     sproing: [1.15, (o) => { strike(o, 0, sheet(1500, 0.1, 7), { g: 0.5, ms: 0.4 }); spring(o, 0, 1.1, { f: near(125), wide: 0.75, fast: 26, slow: 6, bright: 1.5 }); }, 3],
@@ -85,7 +89,7 @@ function air(o, t, d, f, g, { q = 1.2 } = {}) { let s1 = 0, s2 = 0, h = 0, a1 = 
     scrape: [0.4, (o) => { rub(o, 0, 0.36, () => any(180, 420), hump(0.3), [[near(1300), 1, 0.012], [near(2350), 1, 0.012], [near(3900), 0.7, 0.008]], { wild: 0.6, ms: 0.3 }); air(o, 0, 0.36, line(2600, 3400), (u) => 0.35 * hump(0.3)(u), { q: 1.5 }); }, 3],
     // sponge, slime, water
     squelch: [0.4, (o) => { air(o, 0, 0.17, line(1300, 330), (u) => 1.1 * fall(3)(u), { q: 3 }); air(o, 0.12, 0.24, (u) => 380 + 1500 * u * u + 160 * sin(u * 46), (u) => 0.9 * hump(0.55)(u), { q: 5 }); for (let i = 0; i < 5; i++) drop(o, any(0.05, 0.3), any(260, 620), any(0.5, 1.3), any(0.03, 0.07), 0.4); }, 4],
-    splat: [0.55, (o) => { air(o, 0, 0.12, line(2600, 500), (u) => 1.4 * fall(4)(u), { q: 0.9 }); boom(o, 0, 230, 105, 0.12, 0.6); for (let i = 0; i < 9; i++) drop(o, any(0.05, 0.45), any(420, 1300), any(0.4, 1), any(0.025, 0.06), any(0.15, 0.4)); }, 3],
+    splat: [0.55, (o) => { air(o, 0, 0.12, line(2600, 500), (u) => 2.6 * fall(4)(u), { q: 0.9 }); boom(o, 0, 230, 105, 0.12, 0.8); for (let i = 0; i < 9; i++) drop(o, any(0.05, 0.45), any(420, 1300), any(0.4, 1), any(0.025, 0.06), any(0.1, 0.24)); }, 3],
     drip: [0.13, (o) => { strike(o, 0, pin(3400, 0.012), { g: 0.2, ms: 0.3 }); drop(o, 0.012, any(780, 1050), 0.9, 0.085, 0.9); }, 5],
     glug: [0.3, (o) => { drop(o, 0, any(190, 240), 1.5, 0.13, 1); drop(o, 0.12, any(260, 330), 1.1, 0.11, 0.8); air(o, 0, 0.24, line(500, 900), (u) => 0.35 * hump()(u), { q: 4 }); }, 4],
     spray: [0.6, (o) => { air(o, 0, 0.56, line(1700, 3600), (u) => fall(2.2, 0.04)(u) * (0.75 + 0.25 * sin(u * 150)), { q: 1 }); for (let i = 0; i < 7; i++) drop(o, any(0.1, 0.5), any(700, 1700), 0.7, 0.04, 0.16); }, 3],
@@ -105,7 +109,7 @@ function air(o, t, d, f, g, { q = 1.2 } = {}) { let s1 = 0, s2 = 0, h = 0, a1 = 
     // The best one: rivets give, one, two, three four; the sheet tears; the mainspring jumps out.
     rip: [1.55, (o) => { for (const [t, g] of [[0, 1], [0.105, 0.85], [0.175, 0.95], [0.215, 1]]) { strike(o, t, pin(2900, 0.05), { g, ms: 0.2 }); strike(o, t, box(520, 0.05), { g: 0.9 * g, ms: 1 }); }
       rub(o, 0.235, 0.24, line(120, 520), (u) => 0.5 + 0.9 * u, [[840, 1, 0.02], [1490, 1, 0.018], [2410, 1, 0.014], [3900, 0.8, 0.010]], { wild: 0.45, ms: 0.35 }); air(o, 0.235, 0.25, line(1500, 4300), (u) => 0.7 * u, { q: 1 }); crush(o, 0.24, 0.24, 16, 0.5);
-      strike(o, 0.485, bell(1100, 1.2), { g: 1.2, ms: 0.35 }); strike(o, 0.485, sheet(610, 0.35, 11), { g: 0.8, ms: 1 }); boom(o, 0.485, 200, 80, 0.16, 0.8); spring(o, 0.5, 1.0, { f: near(140), wide: 0.8, fast: 24, slow: 6, g: 1.3, bright: 1.5 }); }, 3],
+      strike(o, 0.485, bell(1100, 1.2), { g: 1.2, ms: 0.35 }); strike(o, 0.485, sheet(610, 0.35, 11), { g: 0.8, ms: 1 }); boom(o, 0.485, 200, 80, 0.16, 0.8); spring(o, 0.5, 1.0, { f: near(140), wide: 0.8, fast: 24, slow: 6, g: 2.4, bright: 1.5 }); }, 3],
     // The last blow: a dent, half a breath of nothing, a creak that asks, and everything comes down.
     last: [2.1, (o) => { boom(o, 0, 220, 80, 0.2, 0.7); strike(o, 0, sheet(520, 0.4, 11), { g: 1.4, ms: 0.8 }); crush(o, 0.01, 0.22, 24, 0.7); rub(o, 0.36, 0.13, line(45, 70), () => 0.55, HINGE()); boom(o, 0.56, 160, 46, 0.42, 0.9); strike(o, 0.56, sheet(430, 0.7, 12, 0.05), { g: 2, ms: 0.8 }); air(o, 0.56, 0.4, line(2600, 260), (u) => 1.5 * fall(5, 0.01)(u), { q: 0.6 });
       spring(o, 0.6, 0.9, { f: 130, wide: 0.8, fast: 25, slow: 6, g: 0.8, bright: 1.4 }); bits(o, 0.62, 1.3, 30, (u, k) => (rnd() < 0.55 ? strike(o, u, sheet(any(900, 2000), 0.12, 8), { g: 0.36 * k, ms: 0.6 }) : strike(o, u, box(any(380, 760), 0.05), { g: 0.4 * k, ms: 1 })), 1.3); }, 2],
@@ -116,6 +120,9 @@ function air(o, t, d, f, g, { q = 1.2 } = {}) { let s1 = 0, s2 = 0, h = 0, a1 = 
     rocket: [1.8, (o) => { air(o, 0, 1.8, (u) => 420 + 90 * sin(u * TAU * 5), () => 1.6, { q: 0.7 }); air(o, 0, 1.8, () => 2100, () => 0.7, { q: 0.6 }); bits(o, 0, 1.75, 110, (u) => strike(o, u, [[any(500, 2600), 1, 0.014]], { g: any(0.2, 0.7), rough: 1 }), 1); }, 1, true],
     sizzle: [1.7, (o) => { air(o, 0, 1.7, () => 5200, () => 0.22, { q: 0.7 }); bits(o, 0, 1.66, 210, (u) => strike(o, u, [[any(2200, 7000), 1, any(0.003, 0.012)]], { g: any(0.1, 1) ** 2, ms: 0.15, rough: 1 }), 1); }, 1, true],
     grind: [1.5, (o) => { rub(o, 0, 1.48, () => any(260, 640), () => 1, [[1420, 1, 0.012], [2630, 1, 0.012], [4350, 0.8, 0.008]], { wild: 0.7, ms: 0.25 }); air(o, 0, 1.5, () => 3300, () => 0.45, { q: 1 }); }, 1, true],
+    rubble: [1.6, (o) => { bits(o, 0, 1.56, 60, (u) => (rnd() < 0.6 ? strike(o, u, box(any(420, 1100), 0.03), { g: any(0.2, 1), ms: 0.8, rough: 0.8 }) : strike(o, u, pin(any(1700, 3600), 0.03), { g: any(0.1, 0.5), ms: 0.3 })), 1); air(o, 0, 1.6, () => 900, () => 0.35, { q: 0.7 }); }, 1, true],
+    marbles: [1.6, (o) => { bits(o, 0, 1.56, 62, (u) => strike(o, u, [[near(any(2300, 3700), 0.02), 1, 0.05], [any(5200, 7600), 0.5, 0.02], [any(600, 900), 0.5, 0.02]], { g: any(0.15, 1), ms: 0.3, rough: 0.3 }), 1); }, 1, true],
+    slosh: [1.8, (o) => { air(o, 0, 1.8, (u) => 760 + 420 * sin(u * TAU * 2) + 120 * sin(u * TAU * 7), (u) => 0.55 + 0.35 * sin(u * TAU * 2 - 1), { q: 2.4 }); bits(o, 0, 1.7, 22, (u) => drop(o, u, any(280, 900), any(0.4, 1.2), any(0.03, 0.08), any(0.1, 0.45)), 1); }, 1, true],
     whir: [1.2, (o) => { for (let i = 0; i < 6; i++) { air(o, i * 0.2, 0.2, (u) => 480 + 1100 * sin(PI * u), (u) => hump()(u) * any(0.9, 1), { q: 1.6 }); tock(o, i * 0.2 + 0.1, 0.25, 0.8); } }, 1, true],
     rush: [1.6, (o) => { air(o, 0, 1.6, (u) => 1100 + 260 * sin(u * TAU * 3), () => 1, { q: 0.8 }); }, 1, true],
     // Dizzy: his mainspring runs out: clicks that slow down, catch, run again, with a loose coil that slaps.

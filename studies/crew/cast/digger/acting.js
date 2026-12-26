@@ -13,9 +13,10 @@ const { floor, hypot } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, 
 const STEP = 0.13, SPEED = 1.5, DOWN = -7.3, HALF = 1.45;
 
 export const CARD = { name: 'Digger', line: 'He has been shaking since the day he was switched on, and he would so like to hold still for once.', weapon: 'Pogos on his chisel, drills himself into the floor, and comes up again behind you', tool: 'He comes up with a floor plate stuck on his chisel and cannot drill: knock the brass lever at his waist, and chisel and plate stay behind', helps: 'He leans on a tree, and his shaking brings down the ripe golden nuts', needs: ['soft floor'], size: [2.1, 2.75, 14], digs: ['welded', 'chisel', 'sole', 'boot', 'shin', 'thigh', 'knee', 'collar', 'lever', 'socket', 'wedge', 'pump', 'rivet', 'screw', 'screw slot', 'grime', 'gland', 'rod', 'cap', 'arm', 'face plate', 'gasket', 'key', 'slabs', 'floor plate', 'lid', 'face', 'key flange', 'key stem', 'key socket', 'key plate'] };
+const GO = 0.64, POP = 1.8, DRILL = 2.65; // in the strike: gone at GO, out again behind you at POP
 const ACT = (what, s) => [['act', s, { extra: { act: what } }]];
 export const REEL = {
-  'Quake': [['notice', 0.55], ['wind', 2.0], ['strike', 3.3], ['recover', 3.2]],
+  'Quake': [['notice', 0.55], ['wind', 1.55], ['strike', DRILL], ['recover', 3.2]],
   'Tack tack tack': [['wind', 0.7, { mode: 'tack' }], ['strike', 1.1, { mode: 'tack' }], ['recover', 1.9, { mode: 'tack' }]],
   'Walk': [['idle', STEP * 24, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.2]], 'Gasp': [['gasp', 1.0]], 'Panic': [['panic', 1.7]], 'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2.6, { hit: 1 }]],
   'Disarmed': ACT('disarmed', 6), 'Surrender': ACT('surrender', 4), 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
@@ -66,9 +67,8 @@ export function makeActing(me) {
     F.mood = s < 0.4 ? 'angry' : s < 1.2 ? 'manic' : 'smug'; F.up = up > 0.5 ? -0.8 : 0; F.glow = 0.5 * up;
   }
   // Down he goes, turning; gone. A bump runs through the floor. And out, with something on his nose.
-  const GO = 0.72, POP = 2.45;
   function drill(t, p, F, calm) {
-    const s = p * 3.3, w = t * 30; P.under = 1; P.jit = 2.4; pumps(1, 0.5 + 0.5 * sin(w), 0.5 - 0.5 * sin(w)); dangle(1, t, 0.4);
+    const s = p * DRILL, w = t * 30; P.under = 1; P.jit = 2.4; pumps(1, 0.5 + 0.5 * sin(w), 0.5 - 0.5 * sin(w)); dangle(1, t, 0.4);
     if (s < GO) { P.y = s < 0.14 ? mix(2.7, 0, (s / 0.14) ** 2) : mix(0, DOWN, ((s - 0.14) / (GO - 0.14)) ** 1.5); P.yaw = 0.5 + 12 * max(0, s - 0.14) ** 1.3; F.mood = 'bellow'; F.brow = -1; F.glow = 1; }
     else if (s < POP) { P.y = DOWN; P.x = OUT[0] * 0; F.mood = 'manic'; P.bump = (s - GO) / (POP - 0.18 - GO); }
     else { const a = s - POP, up = clamp01(a / 0.26), fall = clamp01((a - 0.26) / 0.34); P.plate = 1; P.x = OUT[0]; P.z = OUT[1]; P.y = up < 1 ? mix(DOWN, 1.9, 1 - (1 - up) ** 1.6) : mix(1.9, 0.02, fall ** 2); P.yaw = TAU - 3.6 * (1 - ease(clamp01(a / 0.34))); P.tz = 0.1 * sin(a * 9) * calm; F.mood = a < 0.62 ? 'bellow' : 'manic'; P.bump = 1 + a; tips(up, -0.3); }
@@ -143,7 +143,7 @@ export function makeActing(me) {
   // Broken floor: a ring where he went in, a bump that runs, a ring where he comes out. Slabs come up, tilt, and lie down again.
   const p0 = V();
   function ground() {
-    const m = me.slabs, b = P.bump, s = S.phase === 'strike' && !S.mode ? S.p * 3.3 : -1, go = s >= 0 || b >= 2; m.visible = go; if (!go) return; const hid = (i) => m.setMatrixAt(i, M.makeScale(0.0001, 0.0001, 0.0001).setPosition(0, 0.05, 0));
+    const m = me.slabs, b = P.bump, s = S.phase === 'strike' && !S.mode ? S.p * DRILL : -1, go = s >= 0 || b >= 2; m.visible = go; if (!go) return; const hid = (i) => m.setMatrixAt(i, M.makeScale(0.0001, 0.0001, 0.0001).setPosition(0, 0.05, 0));
     const ringAt = (i, n, x, z, r, k, q) => { const a = (i / n) * TAU + q, up = k; v.set(x + cos(a) * r, -0.2 + 0.42 * up, z + sin(a) * r); M.compose(v, Q.setFromEuler(e.set(0, -a, 0.62 * up, 'YXZ')), w.setScalar(up > 0.01 ? 1 : 0.0001)); };
     for (let i = 0; i < 7; i++) { const k = s >= 0 ? sm(0.14, 0.3, s) * (1 - sm(1.1, 1.5, s)) : 0; ringAt(i, 7, 0, 0, 1.75, k, 0.2); m.setMatrixAt(i, M); }
     for (let i = 7; i < 14; i++) { const tell = s >= 0 ? sm(POP - 0.5, POP - 0.2, s) * (0.16 + 0.12 * sin(s * 58 + i * 2.1)) : 0, k = s >= 0 ? max(tell, sm(POP - 0.12, POP + 0.05, s)) : 1 - sm(3.0, 3.5, b - 2); ringAt(i - 7, 7, OUT[0], OUT[1], 2.05, k, 0.5); m.setMatrixAt(i, M); }
@@ -176,7 +176,7 @@ export function makeActing(me) {
       const a = acc.multiplyScalar(P.calm), q = P.sw0 > 0 ? 0 : 1; run(G.by, dt, P.by); run(G.rx, dt, P.rx, -a.z * 0.03); run(G.rz, dt, P.rz, a.x * 0.03); run(G.t0, dt, P.tl0 * q, a.x * 0.05 + a.y * 0.02); run(G.t1, dt, P.tl1 * q, -a.x * 0.05 + a.y * 0.02); run(G.fx, dt, 0, -a.x * 0.05); run(G.fy, dt, 0, -a.y * 0.05);
       const X = P.x, Z = P.z, tip = P.y; // the chisel: chips where it bites
       const inIt = P.under && tip < 0.05; if (inIt && !tipWas && P.burst < 0) { fx?.emit('chips', { on: all, at: [X, 0.1, Z], n: 6, speed: 4 }); fx?.emit('puff', { on: all, at: [X, 0.08, Z], n: 6, r: 0.24, speed: 2.4 }); if (S.phase !== 'laugh') fx?.emit('sparks', { on: all, at: [X, 0.1, Z], n: 6, speed: 4 }); G.by.v -= 1.6; } tipWas = inIt ? 1 : 0;
-      if (S.phase === 'strike' && !S.mode) { const s = S.p * 3.3; if ((rumble += dt) > 0.07) { rumble = 0; if (s > 0.14 && s < GO + 0.1) { fx?.emit('puff', { on: all, at: [0, 0.1, 0], n: 5, r: 0.4, speed: 4 }); fx?.emit('chips', { on: all, at: [0, 0.2, 0], n: 3, speed: 5 }); } else if (P.bump > 0 && P.bump < 1) { TRACK.getPointAt(clamp01(P.bump), p0); fx?.emit('puff', { on: all, at: [p0.x, 0.15, p0.z], n: 3, r: 0.32, speed: 1.8 }); fx?.emit('chips', { on: all, at: [p0.x, 0.6, p0.z], n: 1, speed: 3 }); } if (s > POP - 0.5 && s < POP) { fx?.emit('puff', { on: all, at: [OUT[0], 0.1, OUT[1]], n: 2, r: 0.24, speed: 2.6 }); fx?.emit('chips', { on: all, at: [OUT[0], 0.25, OUT[1]], n: 2, speed: 3 }); } } }
+      if (S.phase === 'strike' && !S.mode) { const s = S.p * DRILL; if ((rumble += dt) > 0.07) { rumble = 0; if (s > 0.14 && s < GO + 0.1) { fx?.emit('puff', { on: all, at: [0, 0.1, 0], n: 5, r: 0.4, speed: 4 }); fx?.emit('chips', { on: all, at: [0, 0.2, 0], n: 3, speed: 5 }); } else if (P.bump > 0 && P.bump < 1) { TRACK.getPointAt(clamp01(P.bump), p0); fx?.emit('puff', { on: all, at: [p0.x, 0.15, p0.z], n: 3, r: 0.32, speed: 1.8 }); fx?.emit('chips', { on: all, at: [p0.x, 0.6, p0.z], n: 1, speed: 3 }); } if (s > POP - 0.5 && s < POP) { fx?.emit('puff', { on: all, at: [OUT[0], 0.1, OUT[1]], n: 2, r: 0.24, speed: 2.6 }); fx?.emit('chips', { on: all, at: [OUT[0], 0.25, OUT[1]], n: 2, speed: 3 }); } } }
       const under = P.y < -3; if (!under && underWas && S.phase === 'strike') { fx?.emit('slam', { on: all, at: [OUT[0], 0.03, OUT[1]], r: 2.3 }); fx?.emit('chips', { on: all, at: [OUT[0], 0.3, OUT[1]], n: 12, speed: 8 }); fx?.emit('puff', { on: all, at: [OUT[0], 0.2, OUT[1]], n: 9, r: 0.45, speed: 4.5 }); } underWas = under;
       const high = P.y > 0.15; if (!high && airWas && !under && !P.under) { G.by.v -= 2.4; fx?.emit('puff', { on: all, at: [X, 0.05, Z], n: 5, r: 0.22, speed: 1.6 }); } airWas = high;
       if (P.lost && !lostWas && S.p < 0.3) { fx?.emit('sparks', { on: all, at: [OFF - 0.9, 2.2, 0.3], n: 14, speed: 5 }); fx?.emit('clink', { on: all, at: [OFF - 1, 2.2, 0.4], dir: [-1, 0, 0.4], r: 0.5 }); } lostWas = P.lost;

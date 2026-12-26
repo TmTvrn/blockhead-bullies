@@ -19,6 +19,7 @@ button:focus-visible,.tile:focus-visible{outline:3px solid #fff;outline-offset:2
 .pill[aria-pressed=true],.pill[aria-expanded=true]{background:#fff;color:#17161b}
 header{position:fixed;z-index:2;top:calc(10px + env(safe-area-inset-top));left:var(--gap);right:var(--gap);display:flex;gap:8px;justify-content:flex-end;pointer-events:none}
 #rooms{display:flex;border-radius:22px;background:var(--dark);pointer-events:auto}
+#noise{width:44px;padding:0;flex:none;display:grid;place-items:center}#noise svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#noise[aria-pressed=false] .yes,#noise[aria-pressed=true] .nope{display:none}
 #rooms button{width:44px;height:44px;border-radius:22px;background:none;display:grid;place-items:center}
 #rooms i{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px #ffffff80}
 #rooms [aria-pressed=true] i{box-shadow:0 0 0 2px #17161b,0 0 0 5px #fff}
@@ -65,7 +66,8 @@ body:not(.row) .rowonly,.row .soloonly,body:not(.fight) .fightonly,.fight .calmo
 #rings i.on{opacity:.9;scale:1}
 @media (min-width:900px) and (pointer:fine){#clips .pill{font-size:14px;padding:0 13px}#clips{gap:6px}}
 @media (max-width:640px){.arrow{width:52px;height:52px;top:calc(100% - var(--panel,240px) + 12px);margin:0}#prev{left:10px}#next{right:10px}#card{padding-inline:68px;min-height:88px;align-content:start}.fight #card{min-height:0}#moves #clips{padding-inline-start:14px}#card p{font-size:14px}.tile,.tile canvas{width:72px}.tile canvas{height:72px}.tile span{font-size:11px}#panel{gap:8px}#names button{font-size:12px}}
-@media (max-width:380px){.pill{padding:0 11px}}
+@media (max-width:420px){header{gap:6px}header .pill:not(#noise){padding:0 12px}}
+@media (max-width:380px){.pill{padding:0 11px}header{flex-wrap:wrap}}
 @media (max-height:520px){#panel{gap:4px}#card p,#count{display:none}#card h1{font-size:20px}.tile,.tile canvas{width:68px}.tile canvas{height:40px;object-fit:cover}.tile span{font-size:11px}}
 @media (prefers-reduced-motion:reduce){#rings i{scale:1}*,*::before{transition:none!important}#busy::before{animation-duration:3s!important}button:active{transform:none}}
 </style>
@@ -77,6 +79,7 @@ body:not(.row) .rowonly,.row .soloonly,body:not(.fight) .fightonly,.fight .calmo
 <header>
 <button class="pill fightonly" id="leave">Stop fight</button>
 <button class="pill soloonly calmonly" id="tell" aria-expanded="false" aria-controls="more">Tactics</button>
+<button class="pill" id="noise" aria-pressed="false" aria-label="Noises" title="Noises (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="yes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="nope" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
 <button class="pill rowonly" id="dark" aria-pressed="false">Silhouettes</button>
 <button class="pill" id="line" aria-pressed="false">Line-up</button>
 <div id="rooms" role="group" aria-label="Room"></div>

@@ -9,7 +9,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { PI, sin, cos } = Math;
 export const HIGH = 2.5, HIP = 1.85, OUT = 0.88, THIGH = 2.9, SHIN = [3.3, 4.3, 5.8], ANKLE = 1.05, FOOT = 2.38, PAD = 0.24; // SHIN: shortest, at rest, longest (the rod slides)
 export const SOLE = [0.76, -1.1, 1.0, 1.85]; // of a boot: half width, heel, where the nose begins, tip
@@ -120,7 +120,8 @@ b.turned([[0.35, 0.15], [0.35, 2.98, 1], [0.31, 3.02, 1], [0, 3.02]], 16); b.blo
   const soft = (rgb) => new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float k;varying vec2 u;void main(){float r=length(u);float a=smoothstep(1.,.62,r)*(.8+.2*smoothstep(.5,.75,r));gl_FragColor=vec4(${rgb},a*k);}` });
   node('spot', [0, 0.02, 0]); lights.spot = own('spot', new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), soft('.02,.02,.03')), 'coming shadow'); lights.spot.renderOrder = 2;
   for (const p of parts) if (['seam light', 'lamp light', 'coming shadow'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, lights, marks: marks(nodes, parts), core: { node: 'plate', at: [0, 0, Z], r: 1.05 }, mounts: [{ node: 'shinL', at: [0.6, 0, 0], r: 0.6 }, { node: 'shinR', at: [-0.6, 0, 0], r: 0.6 }], sockets: [
+  const scars = marks(nodes, parts); rub(parts); // in this order: wearOf looks for whole edges
+  return { nodes, parts, face, lights, marks: scars, core: { node: 'plate', at: [0, 0, Z], r: 1.05 }, mounts: [{ node: 'shinL', at: [0.6, 0, 0], r: 0.6 }, { node: 'shinR', at: [-0.6, 0, 0], r: 0.6 }], sockets: [
     { fx: 'lamp', node: 'lamp', live: 'lamp', o: { at: [0, -0.18, 0], dir: [0.4, -0.2, 1], r: 0.42, lens: false } },
     { fx: 'stars', node: 'halo', live: 'dizzy', o: { at: O, r: 1.35, size: 0.34 } },
     { fx: 'steam', node: 'shinL', live: 'jetL', o: { at: [0, -2.85, -0.45], dir: [0.4, 0.1, -1], r: 0.16 } }, { fx: 'steam', node: 'shinR', live: 'jetR', o: { at: [0, -2.85, -0.45], dir: [-0.4, 0.1, -1], r: 0.16 } },

@@ -2,7 +2,7 @@
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 const KEPT = new Set(['mount', 'hatch seat', 'chin beam', 'hip block', 'tail jaw', 'tail ball', 'swivel', 'seam', 'waist', 'cuff', 'little one', 'little hat and feet', 'little eyes', 'well', 'face plate', 'boot', 'tail bracket']);
 // How bare each edge is worn: brim under every low door, chin plates by the cable, the weight on everything.
-const RUB = { thigh: 0.88, shin: 0.88, hood: (x, y) => (y > 2.5 ? 1.08 : 0.94), brim: (x, y, z) => (z > 1.8 ? 1.14 : 0.98), 'chin plate': 1.08, weight: 1.14, chest: (x, y, z) => (z > 0.6 ? 1.02 : 0.9), head: 0.92, belly: 0.92, boot: (x, y, z) => (z > 0.7 ? 1.03 : 0.85), hatch: 0.88, 'face plate': 0.92 };
+const RUB = { thigh: 0.88, shin: 0.88, hood: (x, y) => (y > 2.5 ? 1.08 : 0.94), brim: (x, y, z) => (z > 1.8 ? 1.14 : 0.98), 'chin plate': 1.08, 'chin trough': 1.04, weight: 1.14, chest: (x, y, z) => (z > 0.6 ? 1.02 : 0.9), head: 0.92, belly: 0.92, boot: (x, y, z) => (z > 0.7 ? 1.03 : 0.85), hatch: 0.88, 'face plate': 0.92 };
 export function rub(parts) {
   for (const p of parts) { const e = p.geometry?.attributes.edge, f = RUB[p.name], q = p.geometry?.attributes.position; if (!e || !f) continue; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i)))); }
 }

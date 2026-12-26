@@ -51,15 +51,19 @@ export function makeBody(me) {
   // Never through his own head. A curl that swings over is moved out the shortest way as a whole; the scarf, while it closes, is laid on the nearest side.
   // Which way out is remembered: a new way fades in over a tenth of a second, or the curl would be on the other side of his head from one picture to the next.
   const K = [0, 0, 0, 0]; let kind = -1;
-  function settle(dt) { if (kind < 0 || dt <= 0) return; const f = 1 - exp(-dt * 16); for (let k = 0; k < 4; k++) K[k] += ((k === kind ? 1 : 0) - K[k]) * f; }
-  const need = new Float32Array(RINGS), way = [V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)], loc = Array.from({ length: RINGS }, () => V());
+  // The push itself comes at once and goes slowly: `held` is what it was at the last tick, `hold` how much of that is left.
+  const held = Array.from({ length: RINGS }, () => V()), given = Array.from({ length: RINGS }, () => V()); let hold = 0;
+  function settle(dt) { if (dt <= 0) return; hold = exp(-dt * 13); given.forEach((g, i) => held[i].copy(g)); if (kind < 0) return; const f = 1 - exp(-dt * 16); for (let k = 0; k < 4; k++) K[k] += ((k === kind ? 1 : 0) - K[k]) * f; }
+  // `into`: how deep a ring is by the shortest way. One that only touches, but has to leave by another way, is pushed gently at first.
+  const need = new Float32Array(RINGS), into = new Float32Array(RINGS), way = [V(1, 0, 0), V(-1, 0, 0), V(0, 1, 0), V(0, 0, -1), V(0, 0, 1)], loc = Array.from({ length: RINGS }, () => V());
   function clear(P) {
-    const scarf = P.wrap > 0.001, gap = scarf ? 0.03 : 0.15, last = RINGS - 1, side = (q) => (q.y > 2.12 ? 1.53 - (q.y - 2.12) * 0.75 : q.y > 1.25 ? 1.53 : 1.43), back = (q) => (q.y > 1.15 ? -1.34 - 0.6 * ease((q.y - 1.15) / 0.8) * (1 - ease(abs(q.x) / 1.2)) : -1.3), front = (q) => (q.y > 2.05 ? 2.62 : 1.56), top = 2.88;
-    const outs = way.map(() => 0), deep = (q, k, r) => (k === 0 ? side(q) - q.x : k === 1 ? side(q) + q.x : k === 2 ? top - q.y : k === 3 ? q.z - back(q) : front(q) - q.z) + r; let any = false; v0q.copy(hq).invert();
-    for (let i = 6; i < RINGS; i++) { const q = loc[i].copy(p[i]); if (i === last) q.addScaledVector(d[i], 0.3); q.sub(HD).applyQuaternion(v0q); const r = (i === last ? (scarf ? 0.22 : 0.36) : thick(i / last) / 2) + gap; need[i] = 0; if (q.y + r < -0.1) continue; let m = 9; for (let k = 0; k < 5; k++) m = min(m, deep(q, k, r)); if (m > 0) { any = true; need[i] = r; for (let k = 0; k < 4; k++) outs[k] = max(outs[k], deep(q, k, r)); } }
-    if (!any) { kind = -1; return; } { const best = outs.indexOf(min(outs[0], outs[1], outs[2], outs[3])); if (kind < 0) { kind = best; for (let k = 0; k < 4; k++) K[k] = k === kind ? 1 : 0; } else if (outs[best] < outs[kind] - 0.12) kind = best; } const push = loc.map(() => V());
-    for (let i = 6; i < RINGS; i++) { if (!need[i]) continue; let near = 0; if (scarf) { let m = 9; for (const j of [0, 1, 3, 4]) { const e = deep(loc[i], j, need[i]); if (e < m) { m = e; near = j; } } } for (const k of scarf ? [near] : [0, 1, 2, 3]) { const e = max(0, deep(loc[i], k, need[i])) * (scarf ? 1 : K[k]); if (e < 1e-4) continue; const reach = scarf ? 7 : 34; for (let j = max(1, i - reach); j <= min(last, i + reach); j++) { const f = e * (1 - ease(abs(i - j) / reach)); u.copy(way[k]); const have = push[j].dot(u); if (f > have) push[j].addScaledVector(u, f - have); } } }
-    for (let i = 1; i < RINGS; i++) p[i].add(push[i].applyQuaternion(hq));
+    const scarf = P.wrap > 0.001, gap = scarf ? 0.03 : 0.15, last = RINGS - 1, side = (q) => (q.y > 2.12 ? 1.53 - (q.y - 2.12) * 0.75 : q.y > 1.25 ? 1.53 : 1.43), back = (q) => (q.y > 1.15 ? -1.34 - 0.6 * ease((q.y - 1.15) / 0.8) * (1 - ease(abs(q.x) / 1.2)) : -1.3), front = (q) => (scarf ? (q.y > 2.05 ? 2.62 : 1.56) : mix(1.56, 2.62, ease((q.y - 0.9) / 1.15))), top = (q) => 2.88 - 0.6 * clamp01((q.z - 0.7) / 1.9); // the hood falls away towards its brim
+    const outs = way.map(() => 0), deep = (q, k, r) => (k === 0 ? side(q) - q.x : k === 1 ? side(q) + q.x : k === 2 ? top(q) - q.y : k === 3 ? q.z - back(q) : front(q) - q.z) + r; let any = false; v0q.copy(hq).invert();
+    for (let i = 6; i < RINGS; i++) { const q = loc[i].copy(p[i]); if (i === last) q.addScaledVector(d[i], 0.3); q.sub(HD).applyQuaternion(v0q); const r = (i === last ? (scarf ? 0.22 : 0.36) : thick(i / last) / 2) + gap; need[i] = 0; if (q.y + r < -0.1) continue; let m = 9; for (let k = 0; k < 5; k++) m = min(m, deep(q, k, r)); if (m > 0) { any = true; need[i] = r; into[i] = m; for (let k = 0; k < 4; k++) outs[k] = max(outs[k], deep(q, k, r)); } }
+    if (!any) kind = -1; else { const best = outs.indexOf(min(outs[0], outs[1], outs[2], outs[3])); if (kind < 0) { kind = best; for (let k = 0; k < 4; k++) K[k] = k === kind ? 1 : 0; } else if (outs[best] < outs[kind] - 0.12) kind = best; } const push = loc.map(() => V());
+    for (let i = 6; i < RINGS; i++) { if (!need[i]) continue; let near = 0; if (scarf) { let m = 9; for (const j of [0, 1, 3, 4]) { const e = deep(loc[i], j, need[i]); if (e < m) { m = e; near = j; } } } for (const k of scarf ? [near] : [0, 1, 2, 3]) { let e = max(0, deep(loc[i], k, need[i])); if (!scarf) e *= K[k] * mix(1, ease(into[i] / 0.25), clamp01((e - into[i]) / 0.2)); if (e < 1e-4) continue; const reach = scarf ? 7 : 34; for (let j = max(1, i - reach); j <= min(last, i + reach); j++) { const f = e * (1 - ease(abs(i - j) / reach)); u.copy(way[k]); const have = push[j].dot(u); if (f > have) push[j].addScaledVector(u, f - have); } } }
+    let most = 0; for (let i = 1; i < RINGS; i++) { const g = push[i], a0 = held[i].length(), a1 = g.length(); if (!scarf && a0 > 1e-3 && a0 > a1) g.lerp(held[i], hold * min(1, (a0 - a1) / (0.3 * a0))); given[i].copy(g); most = max(most, a0, a1); }
+    if (most < 1e-3) return; for (let i = 1; i < RINGS; i++) p[i].add(push[i].applyQuaternion(hq));
     for (let i = 1; i < RINGS; i++) { v.subVectors(p[min(last, i + 1)], p[i - 1]); if (v.lengthSq() > 1e-5) d[i].copy(v).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])); if (w[i].lengthSq() < 0.01) w[i].copy(w[i - 1]); w[i].normalize(); }
   }
   const now = Array.from({ length: 8 }, Q), before = Array.from({ length: 8 }, Q), link = Q(), bent = Q(), whole = Q(), fX = V(), fY = V(), fZ = V(), fM = new T.Matrix4();
@@ -77,10 +81,10 @@ export function makeBody(me) {
     const pull = (l) => { const n = l.length - 1; for (let i = 3; i <= n; i++) { const k = ((i - 2) / (n - 2)) ** 1.5; l[i].x += P.tx * k; l[i].y += P.ty * k; l[i].z += P.tz * k; } };
     drawn(P.tap, TAP_, 0, pull); drawn(P.hand, HAND_, 1, pull); drawn(P.claw, HOOK_, 0, (l) => { l.forEach((c, i) => c.lerp(v.set(...BACK_[i]), P.load)); pull(l); });
     if (P.sit4 > 0.001) { ovalOf(P.coil); const lens = [0]; for (let i = 1; i < oval.length; i++) lens.push(lens[i - 1] + oval[i].distanceTo(oval[i - 1])); const all = lens.at(-1), out = []; let j = 1; for (let i = 0; i < RINGS; i++) { const s = (i / (RINGS - 1)) * all; while (j < oval.length - 1 && lens[j] < s) j++; out.push(V().subVectors(oval[j], oval[j - 1]).normalize().applyQuaternion(bq)); } const across = V(1, 0, 0).applyQuaternion(bq); seat = (i) => { d[i].multiplyScalar(1 - P.sit4).addScaledVector(out[i], P.sit4); w[i].multiplyScalar(1 - P.sit4).addScaledVector(across, P.sit4); if (d[i].lengthSq() < 1e-4) d[i].copy(out[i]); }; }
-    const wound = P.wind + G.tw, open = 0.1 + 0.05 * G.tn;
+    const wound = P.wind + G.tw * (1 - P.stiff), open = 0.1 + 0.05 * G.tn;
     q2.setFromEuler(new T.Euler(P.tp + 0.25 * G.tn, P.ty0 + 0.3 * G.ts, P.tr, 'YXZ')).premultiply(bq); let th = P.ta, D = V(), W = V();
     for (let i = 0; i < RINGS; i++) {
-      const s = i * step, k = min(1.05, wound + P.whip * ease(s / 9)), k0 = bend(1.52, 0.13, 9, s), kk = k >= 0 ? mix(k0, bend(1.3, 0.03, 8, s), k) : mix(k0, open, min(1.1, -k)), free = clamp01(s / 0.6);
+      const s = i * step, sl = max(0, s - P.lead), k = min(1.05, wound + P.whip * ease(s / 9)), k0 = bend(1.52, 0.13, 9, sl), kk = k >= 0 ? mix(k0, bend(1.3, 0.03, 8, sl), k) : mix(k0, open, min(1.1, -k)), free = clamp01(s / 0.6);
       const g = sin(th), c = cos(th), sway = (G.ts + P.wag * sin(P.t * P.wagf - s * 0.42) + P.wag2 * sin(P.t * P.wagf2 - s * 0.42)) * 0.1 * s * free; 
       d[i].set(sin(sway), g, -c * cos(sway)).applyQuaternion(q2); w[i].set(cos(sway), 0, sin(sway)).applyQuaternion(q2); th += kk * step * free; seat?.(i);
       if (big.length) {
@@ -189,5 +193,5 @@ export function makeBody(me) {
     for (const m of me.seams) { m.visible = P.seam > 0.02; m.material.color.setRGB(1.7 * P.seam, 0.62 * P.seam * P.seam, 0.06 * P.seam); }
     me.rope.set(rope); tail(P); R.eye = eye; R.plug = J.plug.position; R.tip = J.tip.position; R.B = B; R.HD = HD;
   }
-  return { apply, settle, forget: () => { kind = -1; }, PTS, lowOf };
+  return { apply, settle, forget: () => { kind = -1; hold = 0; for (const g of [...held, ...given]) g.set(0, 0, 0); }, PTS, lowOf };
 }

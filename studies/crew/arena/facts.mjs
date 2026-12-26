@@ -9,4 +9,4 @@ export function factsOf(n) {
   const line = execFileSync(process.execPath, [join(crew, 'facts.mjs'), n], { env: { ...process.env, FACTS_CHILD: '1' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').find((l) => l.startsWith('{"id"')); mkdirSync(join(crew, 'dist'), { recursive: true }); writeFileSync(kept, line); return JSON.parse(line);
 }
 // What the page takes along: only what the fight reads.
-export const slim = ({ name, line, height, r, reach, speed, room, needs, attacks, clips }) => ({ name, line, height, r, reach, speed, room, needs, attacks, clips: clips?.map((c) => ({ name: c.name, seconds: c.seconds })) });
+export const slim = ({ name, line, height, r, reach, speed, room, needs, attacks, windows, clips }) => ({ name, line, height, r, reach, speed, room, needs, attacks, windows, clips: clips?.map((c) => ({ name: c.name, seconds: c.seconds })) });

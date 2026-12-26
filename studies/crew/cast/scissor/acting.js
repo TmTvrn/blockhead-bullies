@@ -12,7 +12,7 @@ const { exp, floor, asin, atan2 } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0
 export const CARD = { name: 'Scissor', line: 'A perfectionist tailor who has never yet found anybody whose size is right.', weapon: 'Measures you with one eye, then comes snipping: one cut, two cuts, and a great leap with both legs.', tool: 'After the big cut he is stuck shut, and the two brass latches of his cutting bars look out to the sides.', helps: 'Cuts blankets for the little ones, and the smallest one twice, because the edge was not straight.', size: [2.1, 2.75, 8] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
-  'Made to measure': [['notice', 0.8], ['wind', 3], ['strike', 2.3], ['recover', 7]], 'Pirouette': act('pirouette', 3),
+  'Made to measure': [['notice', 0.8], ['wind', 1.95], ['strike', 2.0], ['recover', 7]], 'Pirouette': act('pirouette', 3),
   'Walk': [['idle', 2.85, { move: 1 }]], 'Fidget': [['idle', 8.4, { calm: true }]], 'Laugh': [['laugh', 2]], 'Gasp': [['gasp', 0.9]], 'Panic': [['panic', 1.6]], 'Fume': [['fume', 1.1]],
   'Punched': [['ouch', 0.6, { hit: 1 }]], 'Dizzy': [['stun', 2.2, { hit: 1 }]], 'Disarmed': act('disarmed', 7), 'Surrender': act('surrender', 5), 'Helps': [...act('helps', 5), ...act('helps', 5)], 'Knocked out': [['die', 2.1]],
 };
@@ -52,9 +52,9 @@ export function makeActing(me) {
   // Fear comes in bouts: .4 s of shivering, .22 s of holding his breath. Between -1 and 1.
   const bout = (u, a, b) => { const v = u - a; if (v <= 0 || u >= b) return 0; const x = v % 0.62; return x < 0.4 ? sin((PI * x) / 0.4) ** 2 * sin(TWO * 9.7 * u) : 0; }, TWO = 2 * PI;
   function wind(t, p, F) {
-    // One eye shut, visor down for a blink: about so wide. One point feels out to the side, tap, tap, a fine line on the floor. Then he opens, wide, wider, and waits.
-    const eye = span(p, 0.03, 0.2, 0.02), blink = beat(p, 0.08, 0.1, 0.13, 0.15), reach = ease((p - 0.2) / 0.09) * (1 - ease((p - 0.46) / 0.08)), taps = beat(p, 0.29, 0.305, 0.31, 0.33) + beat(p, 0.34, 0.355, 0.36, 0.38), draw = span(p, 0.38, 0.46, 0.02), no = span(p, 0.52, 0.62, 0.015), tall = ease((p - 0.5) / 0.05), wide = ease((p - 0.68) / 0.12), hang = ease((p - 0.88) / 0.04);
-    P.visor = UPV + 0.95 * blink; P.x1 += 1.35 * reach - 0.3 * draw; P.y1 = 0.5 * 4 * reach * (1 - reach) + 0.28 * taps; P.z1 += 0.5 * reach; P.hz += -0.1 * eye - 0.14 * reach; P.y0 = 0.3 * 4 * wide * (1 - wide); P.y1 += 0.3 * 4 * wide * (1 - wide); P.hy += 0.1 * eye + 0.22 * reach + 0.2 * no * sin(p * 110); P.hx += 0.16 * reach; P.x0 = mix(P.x0, -SHUT, tall); P.x1 = mix(P.x1, SHUT, tall); P.x0 = mix(P.x0, -FULL, wide); P.x1 = mix(P.x1, FULL, wide); /* first shut and tall like a pin, then down, wide open */ P.hx -= 0.08 * wide; P.lean -= 0.09 * wide; P.shake = 0.4 * hang; { const g = ease((p - 0.78) / 0.22); P.hz += 0.055 * g * sin(t * 47); P.visor += 0.22 * g * abs(sin(t * 31)); } // stretched to the last hair he trembles, more and more, and his visor chatters
+    // One eye shut, visor down for a blink: about so wide. One point feels out to the side, tap, a fine line on the floor. Then he opens, wide, wider, and waits.
+    const eye = span(p, 0.03, 0.2, 0.02), blink = beat(p, 0.08, 0.1, 0.13, 0.15), reach = ease((p - 0.2) / 0.09) * (1 - ease((p - 0.46) / 0.08)), taps = beat(p, 0.3, 0.33, 0.335, 0.37), draw = span(p, 0.38, 0.46, 0.02), no = span(p, 0.52, 0.62, 0.015), tall = ease((p - 0.5) / 0.05), wide = ease((p - 0.68) / 0.12), hang = ease((p - 0.88) / 0.04);
+    P.visor = UPV + 0.95 * blink; P.x1 += 1.35 * reach - 0.3 * draw; P.y1 = 0.5 * 4 * reach * (1 - reach) + 0.28 * taps; P.z1 += 0.5 * reach; P.hz += -0.1 * eye - 0.14 * reach; P.y0 = 0.3 * 4 * wide * (1 - wide); P.y1 += 0.3 * 4 * wide * (1 - wide); P.hy += 0.1 * eye + 0.22 * reach + 0.2 * no * sin(p * 72); P.hx += 0.16 * reach; P.x0 = mix(P.x0, -SHUT, tall); P.x1 = mix(P.x1, SHUT, tall); P.x0 = mix(P.x0, -FULL, wide); P.x1 = mix(P.x1, FULL, wide); /* first shut and tall like a pin, then down, wide open */ P.hx -= 0.08 * wide; P.lean -= 0.09 * wide; P.shake = 0.4 * hang; { const g = ease((p - 0.78) / 0.22); P.hz += 0.055 * g * sin(t * 47); P.visor += 0.22 * g * abs(sin(t * 31)); } // stretched to the last hair he trembles, more and more, and his visor chatters
     F.mood = p < 0.2 ? (p < 0.03 ? 'smug' : 'wink') : p < 0.5 ? 'sniff' : p < 0.64 ? 'angry' : hang > 0.5 ? 'manic' : 'grit'; F.look = 0.95 * reach - 0.2 * eye; F.up = -0.7 * reach; F.brow = -0.6 * wide; F.glow = 0.4 * wide;
   }
   function strike(t, p, F) {
@@ -143,7 +143,7 @@ export function makeActing(me) {
   }
   const events = () => frame.moments((k, a, over) => {
     const dust = (x, z, n = 5, r = 0.22) => emit('puff', null, { x, y: 0.05, z, n, r, speed: 1.7 }), snap = (z, r, x = 0) => { emit('clink', null, { x, y: 1.6, z: z + 0.6, dir: [0, 0.2, 1], r }); emit('sparks', null, { x, y: 1.4, z: z + 0.4, dir: [0, 0.8, 1], n: 12, speed: 5 }); };
-    if (k === 'wind') { for (const s of [0.31, 0.36]) if (over(s)) dust(X0 + 1.35, 0.5, 2, 0.14); if (over(0.8)) { dust(-2.7, 0); dust(2.7, 0); } }
+    if (k === 'wind') { for (const s of [0.29, 0.37]) if (over(s)) dust(X0 + 1.35, 0.5, 2, 0.14); if (over(0.8)) { dust(-2.7, 0); dust(2.7, 0); } }
     if (k === 'strike') { if (over(LANDS[0])) { snap(CUTZ[0], 0.7); dust(0, CUTZ[0]); } if (over(LANDS[1])) { snap(CUTZ[1], 0.8); dust(0, CUTZ[1]); } if (over(LANDS[2])) { snap(CUTZ[2], 1.4); emit('slam', null, { x: 0, y: 0, z: CUTZ[2], r: 2.1, cracks: true, star: true }); dust(1, CUTZ[2], 8, 0.3); dust(-1, CUTZ[2], 8, 0.3); } }
     if (k === 'recover') { if (over(POP)) { snap(CUTZ[2], 0.8); emit('chips', null, { x: 0, y: 4.2, z: CUTZ[2] - 1.5, n: 5, colors: ['brass', 'steel'] }); } KICKS.forEach((s, n) => over(s) && emit('clink', null, { x: n % 2 ? -1.1 : 1.1, y: 0.8, z: CUTZ[2] + 0.5, dir: [0, 0.3, 1], r: 0.5 + 0.05 * n })); if (over(CLAP)) { snap(CUTZ[2], 1.0); dust(0, CUTZ[2], 6); } }
     if (a === 'pirouette' && over(0.79)) { snap(0, 0.9); dust(0, 0, 7); }

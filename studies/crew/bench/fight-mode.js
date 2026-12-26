@@ -1,5 +1,5 @@
 // The fight in the showroom: the visitor punches him himself. kit/fight.js decides what a blow does, kit/burst.js throws the pieces; this file is his small brain, the aim, the rings and the words.
-//   const bout = makeBout(page)    page = { scene, camera, fx, calm, size() -> [W, H], wide(k) = so many times farther away, change(on) = the layout has changed }
+//   const bout = makeBout(page)    page = { scene, camera, fx, noise, calm, size() -> [W, H], wide(k) = so many times farther away, change(on) = the layout has changed }
 //   bout.start(b) · bout.stop() · bout.tap(x, y) in pixels · bout.tick(dt) before he is posed · bout.after(dt) when the camera stands · bout.on
 //   b.down is true while he lies in pieces: the page must not pose him then. stop() puts everything back; call it before he is freed.
 import * as T from 'three';
@@ -9,7 +9,7 @@ const { max, min, hypot, sin, exp } = Math, $ = (id) => document.getElementById(
 // What to hit, in his own word, where his card does not speak of brass. A short CARD.hit goes before all of it.
 const WORD = { saw: 'the hubs', bomb: 'the foot of his fuse', walker: 'the axles of his racks', boxer: 'the big nut', bubbler: 'the collar', dredger: 'the eye of the hook', foldfrost: 'the steel latch', jugglers: 'the snap hook', piledriver: 'the yellow pin', pincers: 'the bayonet pins', potter: 'the steel pin', punchy: 'the steel latch', roller: 'the steel pins', slinger: 'the wind-up key', squeezer: 'the press lock', swingball: 'the cross pin' };
 const hint = ({ id, c }) => `Hit ${c.CARD.hit ?? WORD[id] ?? (/brass/i.test(c.CARD.tool) ? 'the brass' : 'the ring')} to take his weapon, or the face.`, knownFalls = new Map();
-export function makeBout({ scene, camera, fx, calm, size, wide, change }) {
+export function makeBout({ scene, camera, fx, noise, calm, size, wide, change }) {
   let b = null, fight, burst, mounts, core, mode = '', plan = 0, left = 0, next = null, press = 0, shake = 0, look = 0, rings = [], was = [], aimed = 1;
   const ray = new T.Raycaster(), at = new T.Vector3(), c = new T.Vector3(), v = new T.Vector3(), ndc = new T.Vector2(), away = [0, 0, -1], inv = new T.Matrix4();
   const clip = (r) => Object.keys(b.c.REEL).find((n) => r.test(n)), walk = () => Object.keys(b.c.REEL).find((n) => b.c.REEL[n].every((s) => s[0] === 'idle' && s[2]?.move)), play = (n) => { if (n) b.player.play(n); else b.player.stop(); };
@@ -35,7 +35,7 @@ export function makeBout({ scene, camera, fx, calm, size, wide, change }) {
   const struck = (point, dir) => makeFight({ joints: b.me.joints, mounts, core, record: { ...fight.record, fate: 'armed' } }).hit({ point, dir, fresh: true })[0].type;
 
   function blow(point, dir, hits = []) {
-    const said = fight.hit({ point, dir, fresh: true, press: ++press }), is = (t) => said.find((e) => e.type === t), miss = is('none'), given = fight.state === 'surrendered'; away[0] = dir.x; away[2] = dir.z;
+    const said = fight.hit({ point, dir, fresh: true, press: ++press }), is = (t) => said.find((e) => e.type === t), miss = is('none'), given = fight.state === 'surrendered'; away[0] = dir.x; away[2] = dir.z; noise?.fight(said, point, b);
     const on = is('mount') || is('burst'); fx.emit('clink', { at: point.toArray(), dir: [-dir.x, -dir.y, -dir.z], r: on ? 0.75 : is('crack') ? 0.62 : 0.45 }); shake = on ? 1 : 0.6; if (mode === 'fight') words('');
     if (miss && (given || miss.why === 'cancelled')) return miss.why;
     // The dent stays where the fist was. On his face plate it is two blows wide, with scratches running out.
@@ -64,7 +64,7 @@ export function makeBout({ scene, camera, fx, calm, size, wide, change }) {
   }
   function help() { lies = -1; wide(1); burst.reset(); b.player.stop(); b.state.time = 0; mode = 'helps'; next = null; words(''); choose(['Again', again]); play(clip(/help/i)); }
   function start(who) {
-    if (b) stop(); b = who; mounts = b.me.mounts ?? FIRST[b.id]?.mounts ?? []; core = b.me.core ?? FIRST[b.id]?.core; burst = makeBurst(b.me, { floor: 0, seed: 7, land: (j, x, y, z, speed) => speed > 2 && fx.emit('puff', { x, y, z, n: 2, r: 0.1, speed: 0.8 }) }); b.player.stop(); b.gone = false;
+    if (b) stop(); b = who; mounts = b.me.mounts ?? FIRST[b.id]?.mounts ?? []; core = b.me.core ?? FIRST[b.id]?.core; burst = makeBurst(b.me, { floor: 0, seed: 7, land(j, x, y, z, speed) { noise?.land(j, x, y, z, speed, b); if (speed > 2) fx.emit('puff', { x, y, z, n: 2, r: 0.1, speed: 0.8 }); } }); b.player.stop(); b.gone = false;
     if (!knownFalls.has(b.id) && mounts.length > 1) { const fall = Object.values(b.c.REEL).flat().find((s) => s[2]?.extra?.act === 'disarmed'); if (fall) knownFalls.set(b.id, fallTimes(b.me, b.act, mounts, fall[1])); }
     b.state.time = 0; rings = mounts.map(() => document.createElement('i')); $('rings').replaceChildren(...rings); document.body.classList.add('fight'); fresh(); change(true);
   }
