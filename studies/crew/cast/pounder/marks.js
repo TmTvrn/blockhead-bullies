@@ -1,6 +1,6 @@
 // His history. The fist has hit everything there is; the little arm has hardly been outside. Then corners and screws (wearOf).
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set(['core', 'throat', 'big cup', 'small cup', 'waist ball', 'fork', 'elbow eye', 'neck ball', 'hip ball', 'ankle ball', 'cuff', 'knee', 'wrist', 'knuckle bed', 'thumb ball', 'finger pin', 'little eye', 'glove cuff', 'face bed', 'key bed', 'little upper arm', 'little forearm', 'little shoulder', 'step', 'step feet', 'sole']);
+const KEPT = new Set(['core', 'throat', 'big cup', 'small cup', 'waist ball', 'pin hole', 'cage core', 'bellows', 'neck ball', 'hip ball', 'ankle ball', 'cuff', 'knee', 'wrist', 'knuckle bed', 'thumb ball', 'finger pin', 'little eye', 'glove cuff', 'face bed', 'key bed', 'little upper arm', 'little forearm', 'little shoulder', 'step', 'step feet', 'sole']);
 export function marks(nodes, parts) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, a, b, w, power, c);
   const mine = [
@@ -13,11 +13,11 @@ export function marks(nodes, parts) {
     // Fell on his back more than once.
     m('knock', 'chest', [0.7, 2.35, -1.05], [-0.6, 2.35, -1.05], 0.12, 0.8), m('scrape', 'chest', [0.5, 2.0, -1.47], [0.72, 1.62, -1.47], 0.07, 0.8), m('bleed', 'chest', [0, 0.76, -1.45], [0, 0.6, -1.42], 0.07, 0.7),
     // The big arm: the corner of the shoulder, dents in the sleeve, the fist worn where it lands.
-    m('knock', 'upper', [-0.4, -0.36, 0.96], [-0.96, -0.36, 0.4], 0.13, 0.9), m('dent', 'upper', [0.5, 0.0, 0.8], null, 0.24, 0.8), m('dent', 'fore', [0.1, 0.95, 1.02], null, 0.24, 1), m('scrape', 'fore', [-0.3, 1.62, 1.02], [0.25, 1.72, 1.02], 0.07, 0.9), m('dent', 'fore', [0.75, 1.7, 0.7], null, 0.2, 0.8),
-    m('dent', 'fist', [0.3, 0.45, 0.66], null, 0.26, 1), m('knock', 'fist', [1.0, 0.4, 0.62], null, 0.16, 0.9), m('scrape', 'fist', [-0.6, 0.4, 0.66], [-0.2, 0.55, 0.66], 0.06, 0.8), ...[0, 1, 2, 3].map((i) => m('knock', 'tip' + i, [0.1, 0.35, 0.26], [-0.1, 0.55 + 0.1 * (i % 2), 0.25], 0.12, 0.7)),
+    m('knock', 'upper', [-0.4, -0.36, 0.96], [-0.96, -0.36, 0.4], 0.13, 0.9), m('dent', 'upper', [0.5, 0.0, 0.8], null, 0.24, 0.8), m('dent', 'fore', [0.1, 0.62, 0.9], null, 0.24, 1), m('scrape', 'fore', [-0.3, 1.36, 1.02], [0.25, 1.44, 1.02], 0.07, 0.9), m('knock', 'fore', [0.4, 1.85, 0.98], null, 0.1, 0.8),
+    m('dent', 'fist', [0.3, 0.45, 0.66], null, 0.26, 1), m('knock', 'fist', [1.25, 0.46, 0.64], null, 0.16, 0.9), m('scrape', 'fist', [-0.6, 0.4, 0.66], [-0.2, 0.55, 0.66], 0.06, 0.8), m('knock', 'finger0', [-0.27, 0.62, 0.28], null, 0.13, 0.8), m('knock', 'finger1', [0.58, 0.62, 0.28], [0.06, 0.64, 0.3], 0.1, 0.8), m('knock', 'finger2', [0.27, 0.6, 0.28], null, 0.12, 0.8),
     m('knock', 'footL', [0.4, 0.3, 1.04], [-0.2, 0.3, 1.04], 0.13, 0.8), m('scrape', 'footR', [-0.3, 0.5, 0.7], [0.15, 0.55, 0.62], 0.07, 0.8), m('scuff', 'footR', [-0.55, 0.28, -0.3], [-0.55, 0.3, 0.3], 0.09, 0.9),
     // The glove is polished; only the finger tips of it are dull.
     m('scuff', 'mitt', [-0.15, 0.3, 0.12], [0.15, 0.3, 0.12], 0.08, 0.6),
   ];
-  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 96 - mine.length, amount: 0.6 })];
+  return [...mine, ...wearOf(nodes, parts.filter((p) => !KEPT.has(p.name)), { room: 30, amount: 0.7, bleeds: false })];
 }
