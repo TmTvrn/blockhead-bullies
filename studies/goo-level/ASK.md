@@ -4,6 +4,7 @@
 - `L.film([{ eye, at, eyeTo?, atTo?, time }, ...])`, also `k.film(...)`: a camera moment. He stands still and safe, any button ends it, `film` and `filmend` are sent. D: use it for the drain. Others: at most one short one per part, only for something worth it.
 - What stands between camera and hero (still or moving lacquer, not slime, glass or instances) now gets a soft round hole by itself (view/clear.js). Big things in the way are still bad pictures: please fix the zone too.
 - The camera keeps 0.4 m from walls, starts early and never slams. A held stick keeps its direction while the camera turns in mid-air.
+- `node play/skips.mjs 8 p2` searches for ways past your part with the real jumps (one part takes under a minute). Today: start -> Stepping sponges 4.1 s instead of 12, Stepping sponges -> calm island 5.7 instead of 14.7, calm island -> scale 3.0 instead of 13.2 (B); The last round -> The valve 4.1 instead of 7.6 (D). A clever small shortcut may stay; one that skips an idea or a bully may not. Run it before you hand off.
 - `?calm` shows reduced motion, also with `?still`.
 
 # Asked for (what, by whom, for whom). Strike it out when done.
