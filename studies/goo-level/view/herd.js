@@ -1,7 +1,7 @@
 // Everything of one material that stands still, in one draw call: the pieces lie one after the other in one long geometry and the graphics card gets a list
 // of the stretches to draw (WEBGL_multi_draw; three.js draws them one by one where that is missing). Each piece is still skipped, thinned or left
 // out of the shadow on its own. herd(name, material, pieces, { hole }) -> { mesh, holes }: holes = the same pieces with the material that lets the hero
-// be seen (view/clear.js). A piece: { fine, coarse, coarsest, box, level 0 none 1 fine 2 coarse 3 coarsest, casts, hole }. view/kit.js sets the last three.
+// be seen (view/clear.js). A piece: { fine, coarse, coarsest, faint, box, level 0 none 1 fine .. 4 faint, casts, hole }. view/kit.js sets the last three.
 import * as T from 'three';
 const frustum = new T.Frustum(), M = new T.Matrix4();
 // A copy of a material for herds: three.js takes the class for its own BatchedMesh, but nothing here needs a matrix of its own. Uniforms stay shared, only the seed is always 0.
@@ -26,11 +26,11 @@ class Herd extends T.Mesh {
   get triangles() { let n = 0; for (let i = 0; i < this._multiDrawCount; i++) n += this._multiDrawCounts[i] / 3; return n; }
 }
 export function herd(name, material, pieces, { cast = true, receive = true, clear } = {}) {
-  let points = 0, corners = 0; const all = []; for (const p of pieces) { p.at = [null]; for (const k of ['fine', 'coarse', 'coarsest']) { const g = p[k] ?? p.coarse ?? p.fine; let e = all.find((q) => q.g === g && q.p === p); if (!e) { all.push((e = { g, p, from: points, at: [corners * 4, g.index.count] })); points += g.attributes.position.count; corners += g.index.count; } p.at.push(e.at); } }
+  let points = 0, corners = 0; const all = []; for (const p of pieces) { p.at = [null]; let g = p.fine; for (const k of ['fine', 'coarse', 'coarsest', 'faint']) { g = p[k] ?? g; let e = all.find((q) => q.g === g && q.p === p); if (!e) { all.push((e = { g, p, from: points, at: [corners * 4, g.index.count] })); points += g.attributes.position.count; corners += g.index.count; } p.at.push(e.at); } }
   const P = new Float32Array(points * 3), N = new Float32Array(points * 3), E = new Float32Array(points), I = new Uint32Array(corners);
   for (const { g, from, at } of all) { P.set(g.attributes.position.array, from * 3); N.set(g.attributes.normal.array, from * 3); E.set(g.attributes.edge.array, from); const a = g.index.array; for (let i = 0, o = at[0] / 4; i < a.length; i++) I[o + i] = a[i] + from; }
   const G = new T.BufferGeometry(); G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setAttribute('normal', new T.BufferAttribute(N, 3)); G.setAttribute('edge', new T.BufferAttribute(E, 1)); G.setIndex(new T.BufferAttribute(I, 1)); G.computeBoundingSphere(); G.computeBoundingBox();
-  for (const p of pieces) { p.fine = p.coarse = p.coarsest = null; p.level = 1; p.d = 0; p.casts = false; p.hole = false; }
+  for (const p of pieces) { p.fine = p.coarse = p.coarsest = p.faint = null; p.level = 1; p.d = 0; p.casts = false; p.hole = false; }
   const make = (m, hole) => { const o = new Herd(G, forHerd(m), pieces, hole); o.name = name; o.castShadow = cast && !hole; o.receiveShadow = receive; return o; }, mesh = make(material, false), hole = clear ? make(clear, true) : null;
   return { mesh, hole, pieces };
 }
