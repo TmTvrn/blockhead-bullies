@@ -8,7 +8,7 @@ import { clickKey } from '../../../bullies-v2/kit/hardware.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev, run, spring } from './loose.js';
-import { AXLE, BELT, HINGE, LIFT, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
+import { AXLE, BELT, HINGE, LIFT, LIP, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot } = Math, TAU = 2 * PI, SIX = [0, 1, 2, 3, 4, 5], NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, RAD = PI / 180;
 export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel is the water wheel of the mill by the river, and he never lets it stop.', size: [2.4, 4.6, 19], giant: true };
@@ -16,7 +16,7 @@ const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Drill!': [['notice', 0.7], ['wind', 2.6], ['strike', 1.9], ['recover', 5.2]], 'Rim drop': act('drop', 2.4),
   'Roll': [['idle', 3, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.2]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.5]], 'Fume': [['fume', 1.1]],
-  'Punched': [['ouch', 0.6, { hit: 1 }]], 'Dizzy': [['stun', 2.2, { hit: 1 }]], 'Disarmed': act('disarmed', 7), 'Surrender': act('surrender', 4.8), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.2]],
+  'Punched': [['ouch', 0.6, { hit: 1 }]], 'Dizzy': [['stun', 2.2, { hit: 1 }]], 'Disarmed': act('disarmed', 7), 'Surrender': act('surrender', 4.8), 'Helps': act('helps', 8.4), 'Knocked out': [['die', 2.2]],
 };
 const PACE = 3.0, BITE = 0.60, REACH = 4.2, POPS = [0, 3, 1, 5, 2, 4], CLAMP = [0.07, 0.54], BURST = 0.4, DROP = 0.44, NOTCH = PI / 6;
 const pop = (n) => CLAMP[0] + 0.012 + 0.036 * n, fall = (n) => CLAMP[1] + 0.012 + 0.034 * n; // when roller POPS[n] leaves; when blade 1, 3, 5 leaves
@@ -26,6 +26,7 @@ const turns = {
   strike: rev((p) => (p < BITE ? 1 - 0.35 * ease((p - 0.1) / 0.4) : max(0, 1 - (p - BITE) / 0.012) * 0.65), 11.5, 0), recover: course([[0, 0], [0.5, 0], [0.6, 0.55], [0.7, 0.4], [1, 60 * RAD]]),
   drop: course([[0, 0], [0.3, -0.5], [DROP, -0.5], [0.6, 0.3], [0.8, 0], [1, 0]]), laugh: (p) => 0.3 * sin(p * 2.2 * 27) * (1 - ease((p - 0.85) / 0.15)), ouch: (p) => 0.35 * sin(p * 30) * exp(-p * 5),
   disarmed: course([[0, 0], [CLAMP[0], 0], [0.34, 0], [0.40, -0.3], [0.52, 11.9], [0.545, 4 * PI], [0.62, 4 * PI + 0.25], [0.68, 4 * PI + 0.1], [0.74, 4 * PI + 0.3], [1, 4 * PI + NOTCH]]),
+  helps: (p) => { const u = p * 3, n = floor(u); return 0.17 + ((n + (u - n) - 0.172 * sin((u - n) * TAU)) * TAU) / 3; }, // three petals, three pushes: the water takes one down, and he hangs still until it finds the next
   surrender: () => NOTCH, die: course([[0, 0], [0.09, 0.5], [0.14, 0.4], [0.2, 1.0], [0.24, 0.9], [0.3, 1.2], [1, 1.2]]), calm: calmTurn,
 };
 // He turns twice round the stuck wheel. Starts by surprise, goes over the top, and comes down with a bump.
@@ -35,7 +36,7 @@ export function makeActing(me) {
   weld(me);
   const J = me.joints, live = (me.live = { spin: 0, grind: 0, steam: 0, dizzy: 0 }), LOOSE = ['drum', 'hub', 'wheel', ...SIX.map((k) => 'blade' + k), ...SIX.map((k) => 'cut' + k), 'key'], loose = makeLoose(me, 'all', LOOSE);
   for (const k of SIX) J['blade' + k].rotation.order = J['cut' + k].rotation.order = 'ZYX';
-  const fresh = () => ({ z: 0, y: 0, ry: 0, spin: 0, nod: 0, roll: 0, out: 0.25, purr: 0, shake: 0, jump: 0, grind: 0, steam: 0, dizzy: 0, twist: 0, run: 0, b0: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 });
+  const fresh = () => ({ z: 0, y: 0, ry: 0, spin: 0, nod: 0, roll: 0, out: 0.25, purr: 0, shake: 0, jump: 0, grind: 0, steam: 0, dizzy: 0, wet: 0, twist: 0, run: 0, b0: 0, b1: 0, b2: 0, b3: 0, b4: 0, b5: 0 });
   let hold = 0, P = fresh(), from = null, start = -9, wasK = '', wasT = -9, wasP = 0, S = { time: 0, phase: 'idle', p: 0 }, W = 0, off = 0, plain = false, way = 0, yawed = 0, purr = 0, twirled = 0, winks = 0, spinRate = 0, wasW = 0;
   const G = { nod: spring(11, 0.2, 0.3, 0.1), roll: spring(13, 0.2, 0.3, 0.08), y: spring(16, 0.25, 0.1, 0.2), out: spring(20, 0.22, 0.4, 0.4), b: SIX.map((k) => spring(21 + k, 0.12, 0.5, 0.6)), wheel: spring(30, 0.1, 0, 0.25), key: spring(46, 0.2, 0, 0.6) };
   const petals = (f) => { for (const k of SIX) P['b' + k] = typeof f === 'function' ? f(k) : f; };
@@ -50,7 +51,7 @@ export function makeActing(me) {
     const f = feel(t, k, p, { extra, reduce, yaw, mode }, 11);
     if (k === 'wind') { how = 'wind'; join = 0.4; wind(t, p, F, calm); } else if (k === 'strike') { how = 'strike'; strike(t, p, F, calm); } else if (k === 'recover') { how = 'recover'; recover(t, p, F, calm); }
     else if (k === 'die') { how = 'die'; join = 0.15; die(t, p, F, calm); }
-    else if (k === 'act' && (turns[extra.act] || extra.act === 'helps')) { how = extra.act === 'helps' ? null : extra.act; if (!how) rate = TAU / 14; join = extra.act === 'disarmed' ? 0.06 : extra.act === 'surrender' ? 0.06 : 0.12; ({ drop, disarmed, surrender, helps })[extra.act](t, p, F, calm); }
+    else if (k === 'act' && turns[extra.act]) { how = extra.act; join = extra.act === 'disarmed' ? 0.06 : extra.act === 'surrender' ? 0.06 : 0.12; ({ drop, disarmed, surrender, helps })[extra.act](t, p, F, calm); }
     else if (k === 'laugh') { how = 'laugh'; join = 0.15; tickled(t, 1 - ease((p - 0.88) / 0.12), F, calm); }
     else if (k === 'ouch') {
       // A blow hurts for a moment. Then it tickles.
@@ -112,9 +113,12 @@ export function makeActing(me) {
     const other = ease((p - 0.59) / 0.05); P.b0 = 2.66 * cover - 0.85 * peek * cover + 0.01; P.b4 = 2.58 * cover - 0.75 * other * cover + 0.01; P.b2 = 2.6 * low + 0.05; P.out = 0.25 - 0.85 * mix(left, cover, 0.5) - 0.1 * flinch + 0.12 * breath; P.nod = 0.075 * cover - 0.05 * flinch - 0.02 * breath; P.z = -0.9 * mix(left, cover, 0.4) - 0.3 * flinch; P.shake = 0.3 * shiver;
     F.look = 0.95 * (span(p, 0.52, 0.59, 0.02) - span(p, 0.62, 0.69, 0.02)); F.up = -0.2 * peek * cover; P.ry = 0.05 * F.look; P.steam = 0.15 * beat(p, 0.91, 0.93, 0.95, 0.99); F.mood = p < 0.04 ? 'shock' : p < 0.44 ? 'ko' : p < 0.76 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy'; F.brow = 1.2;
   }
-  // Later: the wheel goes round at a walk. The three petals lie flat out as seats, always level with the way they go.
+  // Later: the wheel of the mill. The three petals he has left stand out as paddles. The water falls on one, takes it down with it, and it tickles; then
+  // nothing pushes, the wheel hangs, he looks up for more, and the next petal swings into the water.
   function helps(t, p, F, calm) {
-    bare(false); P.out = 0.7 + 0.04 * sin(p * TAU); P.nod = -0.015 + 0.012 * sin(p * TAU * 2); petals((k) => 1.32 + 0.05 * sin(p * TAU * 2 + k)); P.roll = 0.01 * sin(p * TAU); const a = W + petal(0); F.look = 0.75 * sin(a); F.up = 0.75 * cos(a); F.brow = 1; F.glow = 0.2; F.mood = p > 0.35 && p < 0.8 ? 'chuckle' : 'sleepy';
+    const u = (p * 3) % 1, push = beat(u, 0.06, 0.2, 0.42, 0.62), wait = 1 - ease(u / 0.1) + ease((u - 0.8) / 0.12), hit = beat(u, 0.05, 0.09, 0.11, 0.24); bare(false); P.wet = 1;
+    P.out = 0.7 - 0.12 * hit + 0.05 * push; P.nod = -0.012 - 0.03 * wait + 0.03 * push; P.roll = 0.035 * push - 0.012 * wait; petals((k) => 1.32 + 0.03 * sin(t * 3 + k)); P.jump = 0.05 * abs(sin(t * 12)) * push * calm;
+    const k = (6 - 2 * floor(p * 3)) % 6; P['b' + k] += 0.13 * hit + 0.02 * sin(t * 31) * push * calm; F.look = 0.75 * wait + 0.6 * push; F.up = 0.9 * wait - 0.5 * push; F.brow = 0.5 + 0.5 * wait; F.glow = 0.15; F.mood = wait > 0.5 ? 'sniff' : u < 0.5 ? 'haha' : u < 0.7 ? 'chuckle' : 'sleepy';
   }
   function die(t, p, F, calm) {
     const q = min(p, BURST), jerk = [0.09, 0.2, 0.3].reduce((s, a) => s + (q > a ? exp(-(q - a) * 26) * cos((q - a) * 85) : 0), 0), w = ease(q / BURST); P.burst = p > BURST ? (p - BURST) * 2.2 : -1; P.jump = 0.25 * max(0, jerk) + 0.1 * w ** 4; P.roll = 0.05 * jerk; P.nod = -0.05 * w + 0.04 * jerk; P.out = 0.25 + 0.4 * jerk + 0.7 * w ** 4; petals((i) => 0.6 * abs(jerk) * abs(sin(i * 2.4)) - 0.3 * w ** 3); P.shake = 0.9 * w * w; P.steam = p < BURST ? w : 0; F.mood = p < 0.09 ? 'stun' : p < BURST ? 'shock' : 'ko'; F.glow = p > BURST ? 0 : w; F.brow = 1;
@@ -147,11 +151,30 @@ export function makeActing(me) {
     for (const k of SIX) { const b = J['blade' + k], c = J['cut' + k], a = petal(k), e = spoke(k); b.position.set(HINGE * sin(a), HINGE * cos(a), LIFT); b.rotation.set(clamp(P['b' + k] + s * G.b[k].x, -0.42, 2.7), 0, -a); b.scale.setScalar(1); c.position.set((OUT - 0.02) * sin(e), (OUT - 0.02) * cos(e), 0.5); c.rotation.set(0, purr * (k % 2 ? 1 : -1), -e); c.scale.setScalar(1); }
     J.key.position.copy(KEY); J.key.rotation.set(KEYR.x, KEYR.y, KEYR.z + clickKey(t, { every: S.phase === 'wind' ? 0.2 : 0.8 }) + s * G.key.x, KEYR.order); J.drum.position.set(0, ...PINS);
     const go = way + P.z, turn = (yawed + P.ry) * TRACK; [0, 1].forEach((i) => { const d = go + (i ? -turn : turn) + twirled; me.treads[i].roll(d); J['roll' + i + 0].rotation.x = J['roll' + i + 1].rotation.x = d / BELT.wheels[0][2]; });
-    pieces();
+    pieces(); stream();
     const F = P.F, face = me.face; face.express(F.mood); face.look(clamp(F.look, -1, 1), clamp(F.up, -1, 1)); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce;
     const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1); Object.assign(live, { grind: P.grind, steam: P.burst >= 0 ? 0 : P.steam, dizzy: P.dizzy });
   }
   const clamp = (x, a, b) => max(a, min(b, x)), KEY = J.key.position.clone(), KEYR = J.key.rotation.clone();
+
+  // The water: out of the gutter, down on the petal that stands in its way, along it to the lower edge, and to the floor.
+  const B0 = new T.Matrix4(), qa = V(), qb = V(), mid = V(), way4 = [V(), V(), V(), V()], wetAt = { on: 0 };
+  function stream() {
+    const { race, water, pool, drops } = me.mill, on = P.wet > 0 && !plain; race.visible = water.mesh.visible = pool.visible = drops.visible = on; wetAt.on = 0; if (!on) return;
+    const t = P.t, X = LIP[0] - 0.42; let best = null;
+    for (const k of [0, 2, 4]) { loose.where('blade' + k, B0); qa.set(-1, 1.25, -0.36).applyMatrix4(B0); qb.set(1, 1.25, -0.36).applyMatrix4(B0); if (qb.x - qa.x < 0.05 || qa.y < AXLE) continue; const s = (X - qa.x) / (qb.x - qa.x); if (s < 0 || s > 1) continue; mid.lerpVectors(qa, qb, s); if (!best || mid.y > best.at.y) best = { at: mid.clone(), end: qb.clone(), w: ease((1 - s) / 0.12) * ease(s / 0.12) }; }
+    const [a, b, c, d] = way4, w = best?.w ?? 0; a.set(...LIP); b.set(X, 5.2, LIP[2]); c.set(X, 4.0, LIP[2]); d.set(X + 0.02, 0.05, LIP[2]); if (best) { b.lerp(best.at, w); c.lerp(best.end, w); d.lerp(v.set(best.end.x + 0.55, 0.05, best.end.z), w); wetAt.on = w; }
+    water.set((u, o) => {
+      if (u < 0.15) { const q = u / 0.15; o.set(9.3 + (a.x - 9.3) * q, a.y + (9.3 - a.x) * (1 - q) * 0.05, a.z); }
+      else if (u < 0.55) { const q = (u - 0.15) / 0.4; o.set(a.x + (b.x - a.x) * min(1, q * 1.7) ** 0.8, a.y + (b.y - a.y) * q * q * (0.4 + 0.6 * q) , a.z + (b.z - a.z) * q); }
+      else if (u < 0.68) o.lerpVectors(b, c, (u - 0.55) / 0.13);
+      else { const q = (u - 0.68) / 0.32; o.set(c.x + (d.x - c.x) * q, c.y + (d.y - c.y) * (0.35 * q + 0.65 * q * q), c.z + (d.z - c.z) * q); }
+    }, (u) => (u < 0.15 ? 1.15 : 1 - 0.25 * beat(u, 0.2, 0.45, 0.5, 0.56) + 0.35 * w * beat(u, 0.5, 0.56, 0.66, 0.74)) * (1 + 0.12 * sin(u * 46 - t * 17) + 0.06 * sin(u * 91 - t * 29)));
+    for (let i = 0; i < 30; i++) { // round drops: every third one jumps off the petal, the others out of the pool
+      const f = t * (1.5 + 0.25 * sin(i * 5.1)) + i * 0.381, u = f - floor(f), h = sin((i + 31 * floor(f)) * 12.9) * 43758.5, r = h - floor(h), way = (i * 2.4 + r * 2) % TAU, off = i % 3 === 0, s = (off && wetAt.on < 0.3 ? 0 : 1) * (0.05 + 0.06 * r) * (1 - u * u), x = (0.5 + 1.1 * r) * u;
+      B0.makeScale(max(s, 1e-4), max(s, 1e-4) * 1.25, max(s, 1e-4)).setPosition((off ? b.x + 0.35 : d.x) + sin(way) * x, max(0.03, (off ? b.y + 0.15 : 0.12) + (off ? 1.6 : 2.6 + 1.6 * r) * u - (off ? 2.6 : 3.4 + 1.6 * r) * u * u), (off ? b.z : d.z) + cos(way) * x); drops.setMatrixAt(i, B0); }
+    drops.instanceMatrix.needsUpdate = true; pool.position.set(d.x, 0.005, d.z); const r = 0.95 + 0.07 * sin(t * 13); pool.scale.set(r * 1.15, 0.16 + 0.05 * sin(t * 19), r);
+  }
 
   const left = new Map();
   function leaving(tag, state, names) {

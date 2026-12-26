@@ -22,7 +22,8 @@ export function dress(renderer, name, nodes, parts, { size = 2048, scars = [], w
     if (p.covered) g.setIndex(g.index.array.reduce((l, v, i, I) => { if (i % 3 === 0 && ![v, I[i + 1], I[i + 2]].every((k) => p.covered(P.getX(k), P.getY(k), P.getZ(k)))) l.push(v, I[i + 1], I[i + 2]); return l; }, []));
     for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'edge', 'axisdir'].includes(k)) g.deleteAttribute(k);
     if (KINDS.indexOf(p.kind) < 0) throw new Error(`${name}: unknown kind ${p.kind}`);
-    g.setAttribute('kind', fill(KINDS.indexOf(p.kind))); g.setAttribute('node', fill(names.indexOf(p.node)));
+    g.setAttribute('kind', fill(KINDS.indexOf(p.kind) + (p.bright && p.kind === 'steel' ? 0.25 : 0))); // bright: see skin/metal.js
+    g.setAttribute('node', fill(names.indexOf(p.node)));
     if (!g.attributes.edge) g.setAttribute('edge', fill(0));
     if (!g.attributes.axisdir) g.setAttribute('axisdir', fill(0, 3));
     const metal = METALS.has(p.kind), key = p.node + (metal ? ':metal' : ':shell');

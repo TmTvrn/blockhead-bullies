@@ -72,8 +72,8 @@ export function makeModel() {
   // ---- his history
   const m = (kind, n, ...a) => mark(kind, nodes, n, ...a), mine = [m('knock', 'body', [1.66, 3.36, 1.36], [1.4, 3.38, 1.36], 0.18, 0.9), m('knock', 'body', [-1.58, 0.05, 1.28], null, 0.17, 0.9), m('scrape', 'body', [-0.9, 3.2, 1.38], [-0.2, 3.22, 1.38], 0.07, 0.8), m('dent', 'body', [1.6, 2.6, 0.4], null, 0.22, 0.8), m('cut', 'body', [0.6, 0.95, 1.42], [0.95, 1.1, 1.42], 0.012, 0.6), m('scuff', 'body', [-0.5, 2.6, 1.42], [0.1, 2.68, 1.42], 0.07, 0.5),
     ...['L', 'R'].flatMap((k, i) => [m('scrape', 'plank' + k, [-0.4, 5.1, 0.25], [0.5, 5.06, 0.25], 0.1, 0.9), m('dent', 'plank' + k, [0.6, 3.4 - i, 0.25], null, 0.15, 0.8), m('scuff', 'plank' + k, [-0.5, 2.2 + i, -0.25], [-0.3, 3.6, -0.25], 0.09, 0.8)]), m('scrape', 'gate', [-0.9, -1.1, 1.66], [0.2, -1.15, 1.66], 0.08, 0.9)];
-  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'roof', 'plate', 'plank', 'deck', 'chassis', 'gate'].includes(p.name)), { room: 80 - mine.length, amount: 0.45, bleeds: false })];
-  for (const p of parts) if (p.geometry && ['red', 'blue'].includes(p.kind)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.9); }
+  const marks = [...mine, ...wearOf(nodes, parts.filter((p) => ['box', 'roof', 'plate', 'plank', 'deck', 'chassis', 'gate'].includes(p.name)), { room: 80 - mine.length, amount: 0.75, bleeds: false })];
+  for (const p of parts) if (p.geometry && ['red', 'blue'].includes(p.kind)) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (p.name === 'ram' ? 0.6 : 0.97)); }
   void bolt; void sin; void sqrt; void T;
   return { nodes, parts, marks, face, treads, core: { node: 'body', at: [0, 1.84, 1.42], r: 1.3 }, mounts: ['L', 'R'].map((k, i) => ({ node: 'plank' + k, at: [(i ? -1 : 1) * 0.86, 0, 0], r: 0.45 })), sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.0, 0], r: 1.4, size: 0.34 } }] };
 }

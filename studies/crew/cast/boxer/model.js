@@ -4,11 +4,11 @@
 // The coil is no spring picture: acting.js bends it as an arc of true length and twists its wire with him. A cable runs through its
 // middle from an eye in the seat to the winch in his head; the handwheel winds it up and that is what loads him.
 import * as T from 'three';
-import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tube, sponge, steelSkin } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, abs, hypot, max, exp } = Math;
 export const FLOOR = 0.455, PAD = 0.66, SEAT = 0.12, REST = 2.3, COIL = { r: 0.92, wire: 0.145, turns: 4 }; // tray floor, height of the sponge, of the seat on it, length of the coil at rest
 export const SHOULDER = [1.78, 1.78, 0.2], UPPER = 1.3, FORE = 1.12, FIST = 0.68, WHEEL = { y: 4.02, r: 1.12, peg: 1.36 }, PLATE = [0, 1.72, 1.47];
@@ -16,13 +16,11 @@ const chamfered = (w, h, d, c, y) => [-1, 1].flatMap((i) => [-1, 1].flatMap((j) 
 const rounded = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]];
 
 // How much the edges of each painted part have suffered. Restraint: only what hits things is worn to the crest.
-const WORN = { box: 0.86, 'lower shell': 0.84, tray: 0.85, fist: 0.80, cheeks: 0.74, 'winch lid': 0.78, 'upper arm': 0.74, forearm: 0.73, socket: 0.73, collar: 0.74, 'face plate': 0.84, star: 0.74 };
-class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 1; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(), node = (name, parent, p, shade = name) => nodes.push({ name, parent, at: p, shade });
   const flat = (x, y, z, ry = 0) => at(x, y, z, -PI / 2, 0, ry), Y = [[0, 0, 0], [0, 1, 0]], take = (n, kind, name, o) => parts.push(b.take(n, kind, name, o));
-  node('tray', undefined, [0, 0, 0]); node('seat', 'tray', [0, FLOOR + PAD, 0], 'tray'); node('body', 'tray', [0, FLOOR + PAD + SEAT + REST, 0]); node('hips', 'body', [0, 0, 0], 'body'); node('plate', 'body', PLATE, 'body'); node('wheel', 'body', [0, WHEEL.y, 0]);
+  node('tray', undefined, [0, 0, 0]); for (const i of [0, 1]) node('little' + i, undefined, [0, 0, 4.7], 'tray'); node('seat', 'tray', [0, FLOOR + PAD, 0], 'tray'); node('body', 'tray', [0, FLOOR + PAD + SEAT + REST, 0]); node('hips', 'body', [0, 0, 0], 'body'); node('plate', 'body', PLATE, 'body'); node('wheel', 'body', [0, WHEEL.y, 0]);
 
   // ---- the tray: a cast blue pan on four rubber feet, brass studs round its wall
   b.plate(rounded(1.78, 1.7, 0.42), 0.1, 0.44, { at: flat(0, 0, 0), bevel: 0.05, band: 0.1 });
@@ -95,8 +93,10 @@ export function makeModel() {
     b.plate([[-0.18, -0.42], [0.18, -0.42], [0.2, 0.2], [0.12, 0.42], [-0.08, 0.46], [-0.19, 0.3]], -0.16, 0.17, { at: at(-s * 0.32, 0.5, -0.6, 0, 0, s * 1.28), bevel: 0.065 }); b.block(chamfered(0.17, 0.26, 0.3, 0.08, 0), { at: at(-s * 0.62, 0.42, -0.3, 0.3, 0, 0), bevel: 0.05 });
     take(H, 'red', 'fist');
   }
-  // ---- the coil and the cable, both in the tray's space; and a small guest for the "Helps" clip only
+  // ---- the coil and the cable, both in the tray's space; and two small sparring partners for the "Helps" clip only
   const coil = new Tube(COIL.turns * 18, COIL.wire, steelSkin(), 8), cable = new Tube(20, 0.055, new T.MeshPhysicalMaterial({ color: '#8d8a86', metalness: 1, roughness: 0.42 }), 6); parts.push({ node: 'tray', mesh: coil.mesh, name: 'coil' }, { node: 'tray', mesh: cable.mesh, name: 'cable' });
-  const small = new T.BoxGeometry(2, 2, 2, 7, 7, 7), Q = small.attributes.position, v = new T.Vector3(); for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i); v.multiplyScalar(1 / (abs(v.x) ** 5 + abs(v.y) ** 5 + abs(v.z) ** 5) ** 0.2); Q.setXYZ(i, v.x * 0.5, v.y * 0.42 + 0.42, v.z * 0.45); } small.computeVertexNormals(); const guest = sponge(small, { color: '#f7c23a' }); guest.visible = false; parts.push({ node: 'wheel', mesh: guest, name: 'guest' });
-  return { nodes, parts, face, coil, cable, pad, guest, marks: marks(nodes, parts), mounts: [{ node: 'wheel', at: [0, 0.15, 0], r: 0.9 }], core: { node: 'plate', at: [0, 0, 0], r: 1.15 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.7, 0], r: 1.5, size: 0.36 } }] };
+  const small = new T.BoxGeometry(2, 2, 2, 5, 5, 5), Q = small.attributes.position, v = new T.Vector3(); for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i); v.multiplyScalar(1 / (abs(v.x) ** 5 + abs(v.y) ** 5 + abs(v.z) ** 5) ** 0.2); Q.setXYZ(i, v.x * 0.5, v.y * 0.42 + 0.42, v.z * 0.45); } small.computeVertexNormals(); // Two sponges with two eyes and two red gloves each.
+  const black = new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), red = new T.MeshPhysicalMaterial({ color: '#b3161a', roughness: 0.4, clearcoat: 0.5 }), guests = [0, 1].map((i) => { const m = sponge(small, { color: i ? '#f0a02c' : '#f7c23a' }), e = new T.InstancedMesh(new T.SphereGeometry(0.085, 10, 8), black, 2), g = new T.InstancedMesh(new T.SphereGeometry(0.2, 12, 9), red, 2); [-1, 1].forEach((s, k) => { e.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.17, 0.56, 0.43)); g.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.46, 0.45, 0.42)); }); m.add(e, g); m.userData.gloves = g; m.visible = false; parts.push({ node: 'little' + i, mesh: m, name: 'guest' }); return m; });
+  const scars = marks(nodes, parts); rub(parts);
+  return { nodes, parts, face, coil, cable, pad, guests, marks: scars, mounts: [{ node: 'wheel', at: [0, 0.15, 0], r: 0.9 }], core: { node: 'plate', at: [0, 0, 0], r: 1.15 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.7, 0], r: 1.5, size: 0.36 } }] };
 }

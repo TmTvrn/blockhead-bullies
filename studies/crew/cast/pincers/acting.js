@@ -22,7 +22,7 @@ export const REEL = {
   'Walk': [['idle', 3, { move: 1 }]], 'Fidget': [['idle', 8.8, { calm: true }]], 'Laugh': [['laugh', 2]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.5]], 'Fume': [['fume', 1]], 'Punched': [['ouch', 0.45, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]],
   'Disarmed': act('disarmed', GONE), 'Surrender': act('surrender', 4), 'Helps': [...act('helps', 5), ...act('helps', 5)], 'Knocked out': [['die', 2.8]],
 };
-const CYCLE = 0.56, DUTY = 0.56, PACE = 1.25 / SCALE, HAND = { hx: 3.85, hy: 2.6, hz: 0.75, ha: 0.42, hb: 0.12, hc: 0.12, hg: 0.35, hd: 0 }, LIE = { L: [4.2, 1.2, 2.2] };
+const CYCLE = 0.56, DUTY = 0.56, PACE = 1.25 / SCALE, HAND = { hx: 3.75, hy: 1.75, hz: 1.05, ha: 0.85, hb: -1.2, hc: 0.12, hg: 0.3, hd: 0 }, LIE = { L: [4.2, 1.2, 2.2] };
 
 export function makeActing(me) {
   weld(me);
@@ -40,7 +40,7 @@ export function makeActing(me) {
     if (m < 0.01) return;
     const v = speed ?? m * PACE, up = min(1, m * 1.3), r = min(0.75, (v * DUTY * CYCLE) / 2), c = t / CYCLE;
     both((n, s) => { const u = (((c + (s > 0 ? 0 : 0.5)) % 1) + 1) % 1; if (u < DUTY) { P['fz' + n] = r * (1 - (2 * u) / DUTY); P['fp' + n] = up * 0.42; } else { const w = (u - DUTY) / (1 - DUTY); P['fz' + n] = r * (-1 + 2 * ease(w)); P['fy' + n] = 0.42 * up * sin(PI * w); P['fp' + n] = up * (0.42 + 0.2 * sin(PI * w)); } });
-    const q = c * TAU; P.y += (0.10 + 0.09 * abs(cos(q))) * up; P.rz = 0.085 * up * sin(q + 0.9); P.x = 0.10 * up * sin(q + 0.9); P.rx += 0.10 * up; both((n, s) => { one(n, { hx: 3.9, hy: 2.75, hz: 1.1, ha: 0.55, hb: 0.35 }, up); P['hx' + n] -= s * 0.28 * up * sin(q - 0.4); P['hy' + n] += 0.16 * up * sin(2 * q + 0.6) + s * 0.18 * up * sin(q - 0.4); P['hg' + n] = mix(P['hg' + n], 0.3 + 0.35 * sin(q * 1 + s), up); }); F.mood = m > 0.4 ? 'chuckle' : 'idle'; F.brow = 0.6 * up;
+    const q = c * TAU; P.y += (0.10 + 0.09 * abs(cos(q))) * up; P.rz = 0.085 * up * sin(q + 0.9); P.x = 0.10 * up * sin(q + 0.9); P.rx += 0.10 * up; both((n, s) => { one(n, { hx: 3.8, hy: 2.15, hz: 1.35, ha: 0.75, hb: -1.05 }, up); P['hx' + n] -= s * 0.28 * up * sin(q - 0.4); P['hy' + n] += 0.16 * up * sin(2 * q + 0.6) + s * 0.18 * up * sin(q - 0.4); P['hg' + n] = mix(P['hg' + n], 0.3 + 0.35 * sin(q * 1 + s), up); }); F.mood = m > 0.4 ? 'chuckle' : 'idle'; F.brow = 0.6 * up;
   }
 
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, mode = '', yaw = 0, reduce = false, extra = NONE }) {
@@ -67,7 +67,7 @@ export function makeActing(me) {
   function ask(q, t, calm) {
     const open = keys(q, [[0, 0], [0.32, 1, 'o'], [1.35, 1], [1.62, 0]]), hurt = beat(q, 1.36, 1.55, 1.86, 2.05), back = ease((q - 1.98) / 0.34), hold = ease((q - 2.3) / 0.12), come = open * sin(q * 13); trot(q, 0.35, 1.3, 0, STEP1, 4); toes(0.85 * open * calm + 0.3 * back);
     P.y += 0.10 * open - 0.20 * hurt - 0.34 * back; P.rx += 0.10 * open - 0.05 * hurt - 0.20 * back; P.rz += 0.06 * open * sin(q * 7);
-    hands({ hx: 4.1, hy: 2.9, hz: 1.35, ha: 0.75, hb: 0.55, hc: 0.0, hg: 0.35 }, open); both((n) => { P['hg' + n] += 0.35 * come * calm; P['hy' + n] += 0.10 * come; });
+    hands({ hx: 4.05, hy: 2.45, hz: 1.45, ha: 0.8, hb: -1.0, hc: 0.0, hg: 0.3 }, open); both((n) => { P['hg' + n] += 0.35 * come * calm; P['hy' + n] += 0.10 * come; });
     hands({ hx: 3.0, hy: 1.75, hz: 1.35, ha: 1.15, hb: -0.1, hc: 0.1, hg: 0.6 }, hurt); hands({ hx: 4.25, hy: 3.05, hz: -0.55, ha: 0.95, hb: 0.75, hc: -0.1, hg: -0.12 }, back); both((n, s) => { P['hx' + n] += 0.03 * hold * sin(t * 46 + s) * calm; }); P.z -= 0.35 * back;
     F.mood = q < 0.12 ? 'idle' : q < 1.38 ? (sin(q * 13) > 0 ? 'haha' : 'chuckle') : q < 1.8 ? 'shock' : q < 2.05 ? 'dazed' : q < 2.35 ? 'angry' : 'rage'; F.brow = open > 0.2 && q < 1.4 ? 0.7 : hurt > 0.2 ? 1 : -1; F.up = 0.2 * open - 0.6 * hurt; F.glow = 0.6 * back; F.look = 0.5 * hurt * sin(q * 9);
   }
@@ -83,7 +83,7 @@ export function makeActing(me) {
   // His fingers have locked. Well then: how do you do. Pleased to meet you. 1.8 seconds, and both pins stand beside him at the height of a fist.
   function locked(q, t, calm) {
     const free = clamp01((q - 2.62) / 0.2), tug = beat(q, 0.05, 0.14, 0.2, 0.32) + beat(q, 0.36, 0.45, 0.5, 0.62), polite = ease((q - 0.72) / 0.18) * (1 - ease((q - 2.25) / 0.15)), shake = sin((q - 0.72) * TAU * 2.2) * polite, plant = ease((q - 2.3) / 0.2) * (1 - free), home = ease((q - 3.5) / 0.6), reel = q - 2.72;
-    P.z = STEP2 * 1; both((n) => { P['fz' + n] = STEP2; }); hands(SHUT); hands({ hy: 1.40, hz: 1.75, ha: 1.42 }); both((n, s) => { P['hg' + n] = 1.15; P['hy' + n] += 0.22 * shake; P['ha' + n] -= 0.07 * shake; P['hz' + n] += -0.30 * tug - 0.25 * plant; }); P.mesh = 1 - free; P.y += 0.12 * (1 - free); toes(0.35 * (1 - free)); P.rx += -0.09 - 0.12 * tug + 0.06 * polite * abs(shake) - 0.20 * plant; P.z -= 0.15 * tug + 0.2 * plant; P.y += -0.05 * polite * abs(shake) - 0.25 * plant; P.rz += 0.05 * sin((q - 0.72) * TAU * 1.1) * polite;
+    P.z = STEP2 * 1; both((n) => { P['fz' + n] = STEP2; }); hands(SHUT); hands({ hy: 1.40, hz: 1.75, ha: 1.42 }); both((n, s) => { P['hg' + n] = 1.15; P['hy' + n] += 0.36 * shake; P['ha' + n] -= 0.12 * shake; P['fy' + n] += 0.3 * max(0, s * sin((q - 0.72) * TAU * 1.1)) * polite; P['hz' + n] += -0.30 * tug - 0.25 * plant; }); P.mesh = 1 - free; P.y += 0.12 * (1 - free); toes(0.35 * (1 - free)); P.rx += -0.09 - 0.12 * tug - 0.13 * shake + 0.05 * polite - 0.20 * plant; P.z -= 0.15 * tug + 0.2 * plant; P.y += 0.13 * shake - 0.08 * polite - 0.25 * plant; P.rz += 0.09 * sin((q - 0.72) * TAU * 1.1) * polite;
     // Off they come, and he with them, the other way.
     if (free > 0) { const wide = ease((q - 2.62) / 0.16), sway = ring(reel, 1.2, 1.9); hands({ hx: 4.2, hy: 3.3, hz: 0.3, ha: 0.5, hb: 0.7, hc: -0.35, hg: -0.1 }, wide * (1 - home)); if (home) both((n) => { for (const i in HAND) P[i + n] = mix(P[i + n], HAND[i], home); P['fr' + n] = 0; }); P.rx = -0.26 * wide * (1 - ease(reel / 0.5)) + 0.16 * sway; P.z += -0.25 * wide * (1 - home); both((n, s) => { P['hy' + n] += 0.35 * sin(reel * 13 + s) * beat(reel, 0, 0.15, 0.5, 0.85); P['fp' + n] = -0.35 * beat(reel, 0, 0.12, 0.3, 0.55); });
       const u = clamp01((q - 3.45) / 0.8); if (u > 0) { P.z = 0; trot(q, 3.45, 4.25, STEP2, 0, 4); P.rx = 0.03; } }
@@ -111,7 +111,7 @@ export function makeActing(me) {
     if (k === 'laugh') {
       // He would clap his hands with joy. Each time he remembers just in time.
       const on = ease(p / 0.1) * (1 - ease((p - 0.9) / 0.1)), u = p * 3.4, c = ((u % 1) + 1) % 1, near = beat(c, 0.25, 0.45, 0.62, 0.95); hands({ hx: mix(3.5, 1.75, near), hy: 1.9, hz: 1.9, ha: 1.15, hb: 0.0, hc: 0.05, hg: 0.1 }, on); const catchd = near > 0.8; P.y += 0.12 * abs(sin(t * 8)) * on * (catchd ? 0.2 : 1); F.mood = catchd ? 'shock' : sin(t * 16) > -0.2 ? 'haha' : 'chuckle'; F.up = catchd ? -0.6 : 0.3 * f.back; F.brow = 0.7; P.rx = (catchd ? -0.10 : 0.05) * on; both((n, s) => { P['hx' + n] += 0.04 * sin(t * 60 + s) * (catchd ? 1 : 0) * calm; });
-    } else if (k === 'notice') { const up = beat(p, 0.05, 0.25, 0.7, 1); toes(up * 0.8); P.y += 0.12 * up; hands({ hx: 3.6, hy: 3.0, hz: 1.2, ha: 0.2, hb: 0.3, hg: -0.1 }, up); F.mood = p < 0.4 ? 'shock' : 'haha'; F.brow = 0.8; }
+    } else if (k === 'notice') { const up = beat(p, 0.05, 0.25, 0.7, 1); toes(up * 0.8); P.y += 0.12 * up; hands({ hx: 3.9, hy: 2.9, hz: 1.3, ha: 0.7, hb: -1.1, hg: -0.1 }, up); F.mood = p < 0.4 ? 'shock' : 'haha'; F.brow = 0.8; }
     else if (k === 'gasp') {
       // Hands to the cheeks. It rings.
       const u = clamp01((p - 0.02) / 0.2), on = u * u * (1 - ease((p - 0.72) / 0.26)), w = p - 0.22; hands({ hx: 2.72, hy: 2.1, hz: 1.35, ha: 0.12, hb: 0.0, hc: 0.05, hg: 0.12 }, on); toes(0.7 * on); P.y += 0.10 * on; P.x += 0.05 * ring(w, 9, 5); P.rz += 0.05 * ring(w, 9, 5); F.mood = w > 0 && w < 0.12 ? 'stun' : 'shock'; F.brow = 1; F.look = 0;
@@ -149,18 +149,18 @@ export function makeActing(me) {
     const show = late * (1 - end); one('L', { hx: 0.95, hy: 1.8, hz: 1.95, ha: 0.35, hb: -0.5, hc: 0.1 }, show); one('R', { hx: 0.95, hy: 1.8, hz: 1.95, ha: 0.35, hb: -0.5, hc: 0.1, hg: 0 }, show); both((n, s) => { P['hy' + n] += 0.10 * show * sin((q - 4.4) * 9 + (s > 0 ? 0 : PI)); }); if (end) { const k = K.L, r = K.R; const old = {}; both((n) => { for (const i in HAND) old[i + n] = P[i + n]; }); bare(); K.L = k; K.R = r; for (const i in old) P[i] = mix(old[i], P[i], end); } P.rx += 0.05 * show; P.y -= 0.14 * end;
     F.mood = q < 0.3 ? 'stun' : q < 1.2 ? 'shock' : q < 1.95 ? 'dazed' : q < 2.7 ? 'angry' : q < 3.45 ? 'manic' : q < 3.8 ? 'rage' : q < 4.4 ? 'dazed' : 'shock'; F.up = -0.7 * stare - 0.8 * show; F.look = 0.6 * stare - 0.5 * wind + 0.8 * show * sin((q - 4.4) * 4.5) + (q > 3.85 && q < 4.35 ? -0.7 : 0); F.brow = q > 1.95 && q < 3.8 ? -1 : 0.9; F.glow = 0.4 * wind;
   }
-  // They were made for smaller faces.
+  // One for each eye. Only then does he feel the draught on his teeth, and from there on he has a hand too few. They were made for smaller faces.
   function surrender(p, t, calm) {
-    const q = p * 4; bare(); const up = ease(q / 0.22) * (1 - ease((q - 3.0) / 0.55)), side = keys(q, [[0.75, 0], [0.92, 1], [1.45, 1], [1.62, 0], [2.0, 0], [2.14, 1], [3.0, 1]]), freeze = beat(q, 2.3, 2.4, 2.95, 3.1), shiver = (1 - freeze) * up * calm, x = mix(0.42, -0.42, side); // his left eye, his right eye
+    const q = p * 4; bare(); const up = ease(q / 0.22) * (1 - ease((q - 3.0) / 0.55)), hide = 1 - ease((q - 1.5) / 0.16), side = keys(q, [[1.95, 0], [2.08, 1], [2.32, 1], [2.45, 0], [2.6, 0], [2.7, 1], [3.0, 1]]), bouts = (x) => (beat(x, 0.36, 0.42, 0.7, 0.78) + beat(x, 0.98, 1.04, 1.24, 1.32)) * calm, freeze = beat(q, 2.7, 2.78, 2.95, 3.1), x = mix(0.42, -0.42, side); // his left eye, his right eye
     both((n, s) => { const over = s > 0 ? side : 1 - side; // the hand that has to cross over does not get up there
-      one(n, { hx: 0.30 * over + s * (x + 0.1 * Math.sign(x)) + 0.13, hy: 3.42 - 0.66 * over, hz: 1.98 + (s > 0 ? 0.34 : 0), ha: 0.05, hb: 0.0, hc: 0.45 * over }, up); P['low' + n] = up; P['hb' + n] = mix(P['hb' + n], -PI / 2 * 0.92, up); P['hx' + n] += 0.012 * sin(t * 47 + s) * shiver; }); P.y += -0.22 * up; P.rx += -0.04 * up; P.x += 0.012 * sin(t * 50) * shiver; both((n) => { P['kn' + n] = -0.3 * up; }); P.rz += 0.05 * (0.5 - side) * up;
-    F.mood = q < 0.18 ? 'shock' : q < 3.05 ? 'shock' : 'dazed'; F.look = q < 3 ? (freeze > 0.3 ? 0 : (side - 0.5) * -1.2) : 0.4 * sin(q * 5); F.up = q > 3.1 ? -0.7 : 0; F.brow = 1;
+      one(n, { hx: 0.30 * over + s * (x + 0.1 * Math.sign(x)) + 0.13, hy: 3.42 - 0.66 * over, hz: 1.98 + (s > 0 ? 0.34 : 0), ha: 0.05, hb: 0.0, hc: 0.45 * over }, up); one(n, { hx: 0.5, hy: 3.3, hz: 1.98, hc: 0 }, up * hide); P['low' + n] = up; P['hb' + n] = mix(P['hb' + n], -PI / 2 * 0.92, up); P['hy' + n] += 0.035 * sin(t * 63 + s) * bouts(q - 0.04); }); P.y += -0.22 * up; P.rx += -0.04 * up; P.rz += 0.024 * sin(t * 63) * bouts(q); both((n) => { P['kn' + n] = -0.3 * up; }); P.rz += 0.09 * (0.5 - side) * up * (1 - hide);
+    F.mood = q < 0.18 ? 'shock' : q < 1.44 ? 'blink' : q < 3.05 ? 'shock' : 'dazed'; F.look = q < 3 ? (freeze > 0.3 ? 0 : (side - 0.5) * -1.2) : 0.4 * sin(q * 5); F.up = q > 3.1 ? -0.7 : 0; F.brow = 1;
   }
   // Two halves, one wall. He holds still as he has never held still before.
   const WALL = 3.15;
   function helps(p, t, calm) {
-    const q = p * 5, shut = keys(q, [[0, 0], [0.8, 1], [4.3, 1], [5, 0]]), glad = beat(q, 3.2, 3.4, 3.95, 4.25), tense = shut * (1 - glad); K.help = shut; K.turn = q; P.y += -0.30 + 0.10 * glad; P.rx += 0.10 - 0.06 * glad; hands({ hx: mix(2.85, 2.05, shut), hy: 1.2, hz: 1.62, ha: 1.42, hb: 0.05, hc: 0.0, hg: 0.25 }); hands({ hx: 3.0, hy: 1.75, hz: 1.35, ha: 0.9, hb: 0.5, hg: 0.0 }, glad); both((n, s) => { P['hx' + n] += 0.006 * sin(t * 40 + s) * tense; P['hg' + n] += glad * 0.35 * sin(q * 14 + s); }); P.rz += 0.06 * glad * sin(q * 9); toes(0.5 * glad); P.wall = shut;
-    const i = floor((q - 0.95) / 0.55); F.look = q < 0.9 ? 0 : i < 4 ? [0.35, -0.35, 0.35, -0.35][max(0, i)] : 0; F.up = -0.7 * (1 - glad); F.mood = glad > 0.3 ? (sin(q * 14) > 0 ? 'haha' : 'chuckle') : q < 0.8 ? 'idle' : (q * 2) % 1.1 < 0.14 ? 'blink' : 'smug'; F.brow = 0.8;
+    const q = p * 5, shut = keys(q, [[0, 0], [0.8, 1], [3.2, 1], [3.3, 1], [4.3, 1], [5, 0]]), gape = [0.98, 1.53, 2.08, 2.63].reduce((s, x, j) => s + (0.34 - 0.07 * j) * beat(q, x - 0.12, x, x + 0.03, x + 0.14), 0), press = [0.98, 1.53, 2.08, 2.63].reduce((s, x) => s + beat(q, x, x + 0.13, x + 0.36, x + 0.46), 0), glad = beat(q, 3.2, 3.4, 4.1, 4.5), tense = shut * (1 - glad); K.help = keys(q, [[0, 0], [0.8, 1]]) - gape; K.turn = q; P.y += -0.30 + 0.10 * glad; P.rx += 0.10 - 0.06 * glad; hands({ hx: mix(2.85, 2.05, shut), hy: 1.2, hz: 1.62, ha: 1.42, hb: 0.05, hc: 0.0, hg: 0.25 }); hands({ hx: 3.0, hy: 1.75, hz: 1.35, ha: 0.9, hb: 0.5, hg: 0.0 }, glad); both((n, s) => { P['hx' + n] += 0.62 * gape + 0.012 * sin(t * 57 + s) * press * tense * calm; P['fp' + n] += 0.28 * press * (1 - glad); P['hg' + n] += glad * 0.35 * sin(q * 14 + s); }); P.rz += 0.06 * glad * sin(q * 9); toes(0.5 * glad); P.wall = shut; P.y -= 0.2 * press; both((n) => { P['hy' + n] += 0.13 * press * (1 - glad); }); P.rx += 0.1 * press; P.rz += 0.035 * gape * sin(q * 40);
+    const i = floor((q - 0.95) / 0.55); F.look = q < 0.9 ? 0 : i < 4 ? [0.35, -0.35, 0.35, -0.35][max(0, i)] : 0; F.up = -0.7 * (1 - glad); F.mood = glad > 0.3 ? (sin(q * 14) > 0 ? 'haha' : 'chuckle') : q < 0.8 ? 'idle' : gape > 0.1 ? 'shock' : press > 0.4 ? 'grit' : 'smug'; F.brow = press > 0.4 && glad < 0.3 ? -0.4 : 0.8;
   }
   // One clap too many. The barrel rolls, and he with it, right over and back on his seat; then the gauntlets come down.
   const LAND = [1.62, 1.98];
@@ -204,8 +204,11 @@ export function makeActing(me) {
   }
   // The wall between his palms.
   function wall() {
-    const on = K.help >= 0; for (const m of [...me.helps, ...me.bolts]) m.visible = on; if (!on) return; const x = mix(0.62, 0, K.help), q0 = K.turn, z = WALL; J.wallL.position.set(x, 0.02, z); J.wallR.position.set(-x, 0.02, z); const lay = ease((q0 - 0.72) / 0.12) * (1 - ease((q0 - 4.3) / 0.2)); J.strap.position.set(0, 0.02, z + 0.5 * (1 - lay)); me.helps[2].visible = lay > 0.05;
-    me.bolts.forEach((m, i) => { const w = clamp01((q0 - 0.95 - i * 0.55) / 0.5), b = J['bolt' + i]; m.visible = w > 0 && q0 < 4.45; b.position.set([0.3, -0.3, 0.3, -0.3][i], [1.32, 1.32, 0.47, 0.47][i], z + 0.19 + 0.45 * (1 - ease(w / 0.95))); b.rotation.z = -w * 9; });
+    const on = K.help >= 0; for (const m of [...me.helps, ...me.bolts]) m.visible = on; if (!on) return; const x = mix(0.62, 0, K.help), q0 = K.turn, z = WALL; J.wallL.position.set(x, 0.02, z); J.wallR.position.set(-x, 0.02, z); const lay = ease((q0 - 0.72) / 0.12); J.strap.position.set(0, 0.02, z + 0.5 * (1 - lay)); me.helps[2].visible = lay > 0.05;
+    me.bolts.forEach((m, i) => { const w = clamp01((q0 - 0.95 - i * 0.55) / 0.5), b = J['bolt' + i]; m.visible = w > 0; b.position.set([0.3, -0.3, 0.3, -0.3][i], [1.32, 1.32, 0.47, 0.47][i], z + 0.19 + 0.45 * (1 - ease(w / 0.95))); b.rotation.z = -w * 9; });
+    // Up to the screw, round with it, and on to the next. In the end he stands before the wall and hops.
+    const c = J.chum, i = max(0, min(3, floor((q0 - 0.95) / 0.55))), w = clamp01((q0 - 0.95 - i * 0.55) / 0.55), to = (n) => (n < 0 || n > 3 ? [n < 0 ? -1.5 : 0, 0.44] : [[0.3, -0.3, 0.3, -0.3][n], [1.32, 1.32, 0.52, 0.52][n]]), done = q0 > 3.15, go = done ? clamp01((q0 - 3.15) / 0.3) : q0 < 0.95 ? clamp01((q0 - 0.6) / 0.35) : ease((w - 0.78) / 0.22), a = to(done ? 3 : q0 < 0.95 ? -1 : i), b = to(done ? 9 : q0 < 0.95 ? 0 : min(3, i + 1)), spin = q0 > 0.95 && !done ? ease(w / 0.75) : 0, late = q0 - 3.5, leap = late > 0 ? 0.55 * abs(sin(late * 6.5)) * (late < 1.45) : 0;
+    c.position.set(mix(a[0], b[0], go), mix(a[1], b[1], go) + 0.4 * sin(PI * go) + leap + 0.04, z + 0.78 + 0.35 * (1 - ease(w / 0.7)) * (q0 > 0.95 && !done) + (q0 < 0.95 ? 0.35 : 0) + (done ? 0.5 * go : 0)); c.rotation.set(0, 0, -TAU * spin + (late > 0 ? 0.12 * sin(late * 6.5) : 0));
   }
 
   function pose(s) {

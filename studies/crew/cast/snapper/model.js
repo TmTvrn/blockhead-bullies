@@ -7,7 +7,7 @@
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 import * as T from 'three';
 import { sponge } from '../../kit/stuff.js';
 const { sin, cos, PI } = Math, both = [-1, 1], ZX = -PI / 2;
@@ -23,8 +23,8 @@ export function makeModel() {
   nodes.push({ name: 'chum', parent: 'all', at: [0, 1, 0] }); const g = new T.BoxGeometry(0.76, 0.76, 0.62, 3, 3, 3), P = g.attributes.position, v = new T.Vector3(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).multiplyScalar(0.74 + 0.123 / v.length()); P.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals();
   const chum = sponge(g, { color: '#f2c531' }), eyes = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); both.forEach((s, i) => eyes.setMatrixAt(i, new T.Matrix4().setPosition(s * 0.15, 0.08, 0.27))); chum.add(eyes); parts.push({ node: 'chum', mesh: chum, name: 'chum' });
   const face = makeFace('saw', { node: 'head', size: 1.86, y: 1.06, z: 1.1 }); parts.push(...face.parts);
-  for (const p of parts) if (p.geometry?.attributes.edge) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.8); }
-  return { nodes, parts, face, marks: marks(nodes, parts), core: { node: 'head', at: [0, 1.06, 1.1], r: 1 },
+  const scars = marks(nodes, parts); rub(parts);
+  return { nodes, parts, face, marks: scars, core: { node: 'head', at: [0, 1.06, 1.1], r: 1 },
     mounts: both.map((s, i) => ({ node: 'jaw' + i, at: [0, 0, HALF + 0.2], r: 0.45 })),
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.0, 0], r: 1.4, size: 0.36 } }] };
 }
@@ -72,5 +72,5 @@ function leg(b, nodes, take, s, i) {
   const Y = (y) => y - ANKLE, plan = (w, back, mid, tip, y, nose = 0.72) => both.flatMap((e) => [[e * w, Y(y), back], [e * w, Y(y), mid], [e * w * nose, Y(y), tip]]);
   b.plate([[-0.68, -0.7], [0.68, -0.7], [0.68, 0.7], [0.48, 1.1], [-0.48, 1.1], [-0.68, 0.7]].map(([x, z]) => [x, -z]), Y(0), Y(0.14), { at: flat(), bevel: 0.03 }); take(N('foot'), 'black', 'sole');
   b.block([...plan(0.65, -0.67, 0.68, 1.06, 0.12), ...plan(0.63, -0.64, 0.64, 1.0, 0.36), ...plan(0.48, -0.48, 0.24, 0.4, 0.62, 0.85)], { bevel: 0.055 }); take(N('foot'), 'blue', 'boot');
-  b.block(both.flatMap((e) => [[e * 0.48, Y(0.13), 1.1], [e * 0.48, Y(0.42), 1.06], [e * 0.42, Y(0.54), 0.74], [e * 0.6, Y(0.13), 0.88]]), { bevel: 0.04 }); take(N('foot'), 'red', 'toe cap');
+  b.block(both.flatMap((e) => [[e * 0.48, Y(0.13), 1.1], [e * 0.48, Y(0.42), 1.06], [e * 0.42, Y(0.54), 0.74], [e * 0.6, Y(0.13), 0.88]]), { bevel: 0.04 }); take(N('foot'), 'blue', 'toe cap');
 }

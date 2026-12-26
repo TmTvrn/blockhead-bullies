@@ -11,7 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { calm } from './moves.js';
 const { PI } = Math;
-export const BODY = [0, 1.6, 0], UPPER = [0, 1.55, 1.52], LOWER = [0, 0.88, 0.95], LONG = 3.05, HOLD = [1.46, 0.92, 1.95], CYL = [1.58, 2.55, 0.25], ROOT = [0, 1.75, -1.42], LINK = 1.28, LEGS = [['FL', 1, 0.62], ['FR', -1, 0.62], ['BL', 1, -0.78], ['BR', -1, -0.78]], HIPX = 1.42, HIPY = 1.12, FOOTX = 1.92, ANKLE = 0.42;
+export const BODY = [0, 1.6, 0], UPPER = [0, 1.55, 1.52], LOWER = [0, 0.88, 0.95], LONG = 3.05, HOLD = [1.46, 0.92, 1.95], CYL = [1.58, 2.55, 0.25], ROOT = [0, 1.75, -1.42], LINK = 1.38, PADDLE = 0.82, LEGS = [['FL', 1, 0.62], ['FR', -1, 0.62], ['BL', 1, -0.78], ['BR', -1, -0.78]], HIPX = 1.42, HIPY = 1.12, FOOTX = 1.92, ANKLE = 0.42;
 export const TEETH = [[1.12, 1.55, 0], [1.12, 2.3, 0], [1.12, 3.05, 0], [0.45, 3.72, 1], [-0.45, 3.72, 1], [-1.12, 3.05, 0], [-1.12, 2.3, 0], [-1.12, 1.55, 0]], TOP = 1.14;
 
 export function makeModel() {
@@ -24,7 +24,7 @@ export function makeModel() {
   const slab = (y0, y1, l) => l.flatMap(([x, z]) => [[x, y0, z], [-x, y0, z], [x, y1, z], [-x, y1, z]]), oct = (y, w, z0, z1, c) => [[w, z0 + c], [w - c, z0], [w, z1 - c], [w - c, z1]].flatMap(([x, z]) => [[x, y, z], [-x, y, z]]);
 
   // ---- the cube
-  b.block([...oct(0.78, 1.16, -1.0, 0.86, 0.3), ...oct(1.1, 1.42, -1.2, 1.06, 0.34), ...oct(3.72, 1.42, -1.2, 1.06, 0.34), ...oct(3.98, 1.18, -0.98, 0.84, 0.3)], { bevel: 0.07, band: 0.12 }); b.block([...oct(1.3, 0.72, -1.42, -1.0, 0.16), ...oct(2.2, 0.72, -1.42, -1.0, 0.16)], { bevel: 0.05 }); for (const x of [-0.72, 0.72]) b.box(x, 1.56, 1.32, 0.34, 0.36, 0.7, { bevel: 0.05 }); add('body', 'red', 'body');
+  b.block([...oct(0.78, 1.16, -1.0, 0.86, 0.3), ...oct(1.1, 1.42, -1.2, 1.06, 0.34), ...oct(3.72, 1.42, -1.2, 1.06, 0.34), ...oct(3.98, 1.18, -0.98, 0.84, 0.3)], { bevel: 0.07, band: 0.12 }); b.block([...oct(1.16, 0.86, -1.42, -1.0, 0.16), ...oct(2.34, 0.86, -1.42, -1.0, 0.16)], { bevel: 0.05 }); for (const x of [-0.72, 0.72]) b.box(x, 1.56, 1.32, 0.34, 0.36, 0.7, { bevel: 0.05 }); add('body', 'red', 'body');
   const plate = (w, h, z0, z1, kind, label, o) => { const c = 0.22; b.plate([[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]].map(([x, y]) => [x, y + 2.8]), z0, z1, o); add('body', kind, label); };
   plate(1.2, 1.02, 0.96, 1.14, 'black', 'gasket', { bevel: 0.03 }); plate(1.12, 0.94, 1.1, 1.28, 'yellow', 'face plate', { bevel: 0.055, band: 0.09 }); [[-0.91, 0.73], [0.91, 0.73], [-0.91, -0.73], [0.91, -0.73]].forEach(([x, y], i) => hw(screw, 'body', [x, y + 2.8, 1.28], { r: 0.09, n: 14, spin: 0.6 + i * 1.3 }));
   const f = local('body', [0, 2.82, 1.28]), face = makeFace('saw', { node: 'body', size: 2.02, x: f[0], y: f[1], z: f[2] }); parts.push(...face.parts);
@@ -41,11 +41,11 @@ export function makeModel() {
 
   // ---- tail: five blocks, each thinner, on blue knuckles; a blue paddle at the end
   for (let i = 0; i < 5; i++) {
-    const n = 'tail' + i, Z = ROOT[2] - i * LINK, w = 0.62 - i * 0.075, h = 0.56 - i * 0.065; W[n] = [0, ROOT[1], Z]; node(n, i ? 'tail' + (i - 1) : 'body'); const M = at(0, ROOT[1], Z);
+    const n = 'tail' + i, Z = ROOT[2] - i * LINK, w = 0.775 - i * 0.094, h = 0.7 - i * 0.081; W[n] = [0, ROOT[1], Z]; node(n, i ? 'tail' + (i - 1) : 'body'); const M = at(0, ROOT[1], Z);
     b.turned([[0, -h * 0.98], [w * 0.62, -h * 0.98, 1], [w * 0.72, -h * 0.86, 1], [w * 0.72, h * 0.86, 1], [w * 0.62, h * 0.98, 1], [0, h * 0.98]], 14, { at: M }); add(n, 'blue', 'knuckle', { axis: up });
-    const w1 = w - 0.06, h1 = h - 0.05, y = ROOT[1], c = 0.14, ring = (z, w, h) => [[w, h - c], [w - c, h], [w, -h + c], [w - c, -h]].flatMap(([a, q]) => [[a, y + q, z], [-a, y + q, z]]); b.block([...ring(Z - 0.3, w, h), ...ring(Z - LINK + 0.29, w1, h1), ...(i < 4 ? [] : ring(Z - LINK - 0.2, 0.16, 0.18))], { bevel: 0.05 }); add(n, i < 4 ? 'red' : 'blue', i < 4 ? 'tail' : 'tail tip');
+    const w1 = w - 0.06, h1 = h - 0.05, y = ROOT[1], c = 0.14, ring = (z, w, h) => [[w, h - c], [w - c, h], [w, -h + c], [w - c, -h]].flatMap(([a, q]) => [[a, y + q, z], [-a, y + q, z]]); b.block([...ring(Z - 0.3, w, h), ...ring(Z - LINK + 0.29, w1, h1), ...(i < 4 ? [] : [...ring(Z - 0.85, w * 0.95, h * 1.42), ...ring(Z - LINK - 0.1, w * 0.8, h * 1.3), ...ring(Z - LINK - PADDLE + 0.06, 0.18, 0.2)])], { bevel: 0.05 }); add(n, i < 4 ? 'red' : 'blue', i < 4 ? 'tail' : 'tail tip');
   }
-  const k = key('bomb', { parent: 'tail0', at: local('tail0', [0, ROOT[1] + 0.5, ROOT[2] - 0.56]), out: [0, 1, 0], size: 0.95, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
+  const k = key('bomb', { parent: 'tail0', at: local('tail0', [0, ROOT[1] + 0.64, ROOT[2] - 0.6]), out: [0, 1, 0], size: 0.95, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
 
   // ---- legs: four pegs in four sleeves, square boots with black soles
   for (const [n, s, z] of LEGS) {

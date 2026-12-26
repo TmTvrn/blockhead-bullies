@@ -211,7 +211,7 @@ export function makeActing(me) {
   }
   // The block in play, its string of slime and its splash.
   function place(c) {
-    const j = J.load, bowl = world(J.bowl, root).clone(), show = L.size > 0.02; for (const x of me.load) x.visible = show && !helping; me.gift.visible = show && helping; me.gifts.visible = helping; for (const x of me.pile) x.visible = !helping; for (const x of me.next) x.visible = L.next > 0.02 && !helping;
+    const j = J.load, bowl = world(J.bowl, root).clone(), show = L.size > 0.02; me.load[0].visible = show && !helping; me.load[1].visible = show && !helping && !(L.on === 'tray' && L.k >= 1 && S.phase === 'idle'); me.gift.visible = show && helping; me.gifts.visible = helping; for (const x of me.pile) x.visible = !helping; me.next[0].visible = L.next > 0.02 && !helping; me.next[1].visible = false;
     J.next.position.set(LOAD[0], LOAD[1] - 0.95 * (1 - L.next), LOAD[2]); J.next.scale.setScalar(0.86 + 0.14 * min(1, L.next));
     const tray = () => { m.copy(world(J.tray, root)); a0.set(...LOAD).applyMatrix4(m); q1.setFromRotationMatrix(m); };
     if (L.on === 'tray') tray();

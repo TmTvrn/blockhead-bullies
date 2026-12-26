@@ -10,7 +10,7 @@ import { clock, sponge } from '../../kit/stuff.js';
 import { V, boot } from './tools.js';
 import { marks } from './marks.js';
 const { PI } = Math;
-export const LOW = 2.2, HIGH = 4.62, MID = 3.4, SHOULDER = [1.5, 4.02, 0.1], CREASE = 1.62, HIP = [0.74, 2.24, -0.05], ANKLE = 0.72, THIGH = 0.98, SHIN = 0.98, FEET = [0.86, -0.1], TOP = 6.12;
+export const LOW = 2.02, HIGH = 4.62, MID = 3.4, SHOULDER = [1.62, 4.02, 0.1], CREASE = 1.62, HIP = [0.78, 2.24, -0.05], ANKLE = 0.72, THIGH = 0.98, SHIN = 0.98, FEET = [0.94, -0.1], TOP = 6.12;
 const FLAT = at(0, 0, 0, -PI / 2, 0, 0); // outline x, -z; thickness goes up
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(), W = { stand: [0, 0, 0], body: [0, MID, 0] };
@@ -20,15 +20,15 @@ export function makeModel() {
   node('chum0', 'all', [-2.6, 0.45, 0.4]); node('chum1', 'all', [2.6, 0.45, 0.4]);
 
   // ---- the house: one red box, a black foot under it, a face, a brass collar on the roof
-  b.block([[-1.3, LOW + 0.1, -1], [1.3, LOW + 0.1, -1], [-1.3, LOW + 0.1, 1], [1.3, LOW + 0.1, 1], [-1.3, HIGH, -1], [1.3, HIGH, -1], [-1.3, HIGH, 1], [1.3, HIGH, 1]], { bevel: 0.075, band: 0.11 }); add('body', 'red', 'box');
-  b.box(0, LOW + 0.03, 0, 2.3, 0.2, 1.7, { bevel: 0.05 }); add('body', 'black', 'pan'); for (const s of [-1, 1]) for (const y of [2.7, 3.3]) parts.push(...rivet('body', { at: loc([s * 1.3, y, -0.72]), out: [s, 0, 0], r: 0.075, n: 9, gap: false }));
+  b.block([LOW + 0.1, HIGH].flatMap((y) => [[-1.42, y, -1], [1.42, y, -1], [-1.42, y, 1], [1.42, y, 1]]), { bevel: 0.075, band: 0.11 }); add('body', 'red', 'box');
+  b.box(0, LOW + 0.03, 0, 2.5, 0.2, 1.7, { bevel: 0.05 }); add('body', 'black', 'pan'); for (const s of [-1, 1]) for (const y of [2.7, 3.3]) parts.push(...rivet('body', { at: loc([s * 1.42, y, -0.72]), out: [s, 0, 0], r: 0.075, n: 9, gap: false }));
   for (const [x, y] of [[-1, 2.6], [1, 2.6], [-1, 4.3], [1, 4.3]]) parts.push(...rivet('body', { at: loc([x, y, -1]), out: [0, 0, -1], r: 0.08, n: 9, gap: false }));
-  const f = [1.12, 1.12, 0.22], fy = 3.45; b.plate([[-f[0] + f[2], -f[1]], [f[0] - f[2], -f[1]], [f[0], -f[1] + f[2]], [f[0], f[1] - f[2]], [f[0] - f[2], f[1]], [-f[0] + f[2], f[1]], [-f[0], f[1] - f[2]], [-f[0], -f[1] + f[2]]].map(([x, y]) => [x, y + fy]), 0.94, 1.17, { bevel: 0.055, band: 0.09 }); add('body', 'yellow', 'face plate');
-  [[-0.9, 0.9], [0.9, 0.9], [-0.9, -0.9], [0.9, -0.9]].forEach(([x, y], i) => parts.push(...screw('body', { at: loc([x, y + fy, 1.17]), r: 0.09, spin: 0.3 + i * 1.2, n: 14 })));
-  const face = makeFace('saw', { node: 'mask', size: 2.2, y: fy + 0.02 - 3.4, z: 0.17 }); parts.push(...face.parts);
+  const f = [1.24, 1.24, 0.24], fy = 3.38; b.plate([[-f[0] + f[2], -f[1]], [f[0] - f[2], -f[1]], [f[0], -f[1] + f[2]], [f[0], f[1] - f[2]], [f[0] - f[2], f[1]], [-f[0] + f[2], f[1]], [-f[0], f[1] - f[2]], [-f[0], -f[1] + f[2]]].map(([x, y]) => [x, y + fy]), 0.94, 1.17, { bevel: 0.055, band: 0.09 }); add('body', 'yellow', 'face plate');
+  [[-1.01, 1.01], [1.01, 1.01], [-1.01, -1.01], [1.01, -1.01]].forEach(([x, y], i) => parts.push(...screw('body', { at: loc([x, y + fy, 1.17]), r: 0.09, spin: 0.3 + i * 1.2, n: 14 })));
+  const face = makeFace('saw', { node: 'mask', size: 2.44, y: fy + 0.02 - 3.4, z: 0.17 }); parts.push(...face.parts);
   const sq = (r, y, z = r) => [[-r, y, -z], [r, y, -z], [-r, y, z], [r, y, z]]; b.block([...sq(1.0, HIGH - 0.04, 0.8), ...sq(1.0, HIGH + 0.16, 0.8), ...sq(0.92, HIGH + 0.28, 0.72)], { bevel: 0.045 }); add('body', 'brass', 'collar');
   // ---- the point: red pyramid, solid steel at the end, held by one steel pin through the collar
-  b.block([...sq(1.2, HIGH + 0.3, 0.95), ...sq(1.2, HIGH + 0.44, 0.95), ...sq(0.42, 5.62, 0.36)], { bevel: 0.055, band: 0.09 }); add('point', 'red', 'roof'); b.block([...sq(0.4, 5.6, 0.34), ...sq(0.4, 5.68, 0.34), ...sq(0.06, TOP, 0.06)], { bevel: 0.03 }); add('point', 'steel', 'tip');
+  b.block([...sq(1.3, HIGH + 0.3, 0.97), ...sq(1.3, HIGH + 0.46, 0.97), ...sq(0.42, 5.62, 0.36)], { bevel: 0.055, band: 0.09 }); add('point', 'blue', 'roof'); b.block([...sq(0.4, 5.6, 0.34), ...sq(0.4, 5.68, 0.34), ...sq(0.06, TOP, 0.06)], { bevel: 0.03 }); add('point', 'steel', 'tip');
   b.turned([[0, 0.6], [0.17, 0.6], [0.17, 1.12, 1], [0, 1.14]], 14, { at: at(0, HIGH + 0.13, 0, PI / 2, 0, 0) }); b.turned([[0, 1.02], [0.3, 1.02, 1], [0.3, 1.14, 1], [0.22, 1.2, 1], [0, 1.2]], 6, { at: at(0, HIGH + 0.13, 0, PI / 2, 0, 0) }); add('point', 'steel', 'latch', { axis: [[0, HIGH + 0.13, 0], [0, 0, 1]] });
 
   // ---- wings, drawn stretched out sideways and lying flat: blue on top, red below, a steel core that looks out as the edge
@@ -41,12 +41,12 @@ export function makeModel() {
     // Shoulder: a brass ball in a black cup; crease: three brass barrels on a steel pin.
     b.turned([[0, -0.3], [0.21, -0.21], [0.3, 0], [0.21, 0.21], [0, 0.3]], 14); b.box(s * 0.3, 0, 0, 0.4, 0.26, 0.6, { bevel: 0.04 }); for (const z of [-0.66, 0.66]) b.turned([[0, -0.19], [0.15, -0.19, 1], [0.15, 0.19, 1], [0, 0.19]], 12, { at: at(s * CREASE, -0.17, z, PI / 2, 0, 0) }); parts.push(b.take('wing' + n, 'brass', 'knuckle')); b.turned([[0, -0.42], [0.15, -0.42, 1], [0.15, 0.42, 1], [0, 0.42]], 12, { at: at(0, 0, 0, PI / 2, 0, 0) }); parts.push(b.take('tip' + n, 'brass', 'barrel'));
   }
-  for (const s of [-1, 1]) b.turned([[0.42, 0], [0.42, 0.12, 1], [0.36, 0.18, 1], [0.24, 0.12]], 16, { at: new T.Matrix4().makeRotationZ((-s * PI) / 2).premultiply(at(s * 1.27, SHOULDER[1], SHOULDER[2])) });
+  for (const s of [-1, 1]) b.turned([[0.42, 0], [0.42, 0.12, 1], [0.36, 0.18, 1], [0.24, 0.12]], 16, { at: new T.Matrix4().makeRotationZ((-s * PI) / 2).premultiply(at(s * 1.39, SHOULDER[1], SHOULDER[2])) });
   add('body', 'black', 'cups');
   // ---- legs: two thick plates each, on brass pins. Drawn hanging from their joint.
   for (const n of 'LR') {
-    const slab = (w0, w1, l, z = 0) => b.block([[-w0, -0.02, z - 0.2], [w0, -0.02, z - 0.2], [-w0, -0.02, z + 0.2], [w0, -0.02, z + 0.2], [-w1, -l + 0.06, z - 0.19], [w1, -l + 0.06, z - 0.19], [-w1, -l + 0.06, z + 0.19], [w1, -l + 0.06, z + 0.19]], { bevel: 0.05, band: 0.08, wear: 0.6 }), roll = (y, w, r) => b.turned([[0, -w], [r, -w, 1], [r, w, 1], [0, w]], 14, { at: at(0, y, 0, 0, 0, PI / 2) });
-    for (const x of [-0.45, 0.45]) b.turned([[0, 0], [0.13, 0], [0.13, 0.06, 1], [0, 0.09]], 6, { at: at(x + Math.sign(x) * 0.05, -SHIN + 0, 0, 0, 0, (-Math.sign(x) * PI) / 2) }); parts.push(b.take('shin' + n, 'steel', 'pin')); slab(0.46, 0.42, THIGH); parts.push(b.take('thigh' + n, 'blue', 'thigh')); roll(0, 0.52, 0.2); parts.push(b.take('thigh' + n, 'brass', 'hip')); slab(0.4, 0.36, SHIN); parts.push(b.take('shin' + n, 'blue', 'shin')); roll(0, 0.5, 0.21); roll(-SHIN, 0.44, 0.17); parts.push(b.take('shin' + n, 'brass', 'knee')); boot(b, parts, 'foot' + n, new T.Matrix4(), 0.6, 0.66, -0.62, 1.0);
+    const slab = (w0, w1, l, z = 0) => b.block([[-w0, -0.02, z - 0.29], [w0, -0.02, z - 0.29], [-w0, -0.02, z + 0.29], [w0, -0.02, z + 0.29], [-w1, -l + 0.06, z - 0.27], [w1, -l + 0.06, z - 0.27], [-w1, -l + 0.06, z + 0.27], [w1, -l + 0.06, z + 0.27]], { bevel: 0.05, band: 0.08, wear: 0.6 }), roll = (y, w, r) => b.turned([[0, -w], [r, -w, 1], [r, w, 1], [0, w]], 14, { at: at(0, y, 0, 0, 0, PI / 2) });
+    for (const x of [-0.56, 0.56]) b.turned([[0, 0], [0.13, 0], [0.13, 0.06, 1], [0, 0.09]], 6, { at: at(x + Math.sign(x) * 0.05, -SHIN + 0, 0, 0, 0, (-Math.sign(x) * PI) / 2) }); parts.push(b.take('shin' + n, 'steel', 'pin')); slab(0.57, 0.54, THIGH); parts.push(b.take('thigh' + n, 'blue', 'thigh')); roll(0, 0.62, 0.29); parts.push(b.take('thigh' + n, 'brass', 'hip')); slab(0.53, 0.49, SHIN); parts.push(b.take('shin' + n, 'blue', 'shin')); roll(0, 0.62, 0.31); roll(-SHIN, 0.55, 0.22); parts.push(b.take('shin' + n, 'brass', 'knee')); boot(b, parts, 'foot' + n, new T.Matrix4(), 0.64, 0.66, -0.62, 1.0);
   }
   // ---- later: two little sponges out of the rain, and the rain
   const own = (n, mesh, name) => { mesh.name = name; parts.push({ node: n, mesh, name }); return mesh; };

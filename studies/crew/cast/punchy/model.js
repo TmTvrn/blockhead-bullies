@@ -5,18 +5,16 @@
 //   > glove (ball joint). all > bootL/R, legL/R (rods that slide up into him).
 // The lattice is solved: one angle opens all five crosses at once, and its outer pins slide in the slots of both end frames.
 import * as T from 'three';
-import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
-import { marks } from './marks.js';
+import { marks, rub } from './marks.js';
 const { sin, cos, PI, abs, max, min, hypot, sqrt } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const STAND = 2.32, HALF = [1.65, 1.25, 1.12], HIP = [0.84, -1.12, 0], ANKLE = 0.8, ROD = 1.75;
 export const SHOULDER = [2.42, 0.0, -0.55], RAIL = 0.42, CELLS = 5, BAR = 1.3, BALL = 0.36, SHUT = 1.4, OPEN = 0.47, LONG = CELLS * BAR * cos(OPEN); // lattice angle folded and stretched
 export const PLATE = [0, 0.02, 1.27];
 const rounded = (w, h, c) => [[-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c], [-w, -h + c]];
-const WORN = { shell: 0.85, 'back shell': 0.85, boot: 0.83, 'key mount': 0.75, lid: 0.81, 'face plate': 0.85, drum: 0.75, grip: 0.81, cuff: 0.85 , bar: 0.72, 'first frame': 0.8, 'last frame': 0.8 };
-class Board extends Plain { take(node, kind, name = kind, o) { const p = super.take(node, kind, name, o), e = p.geometry.attributes.edge, k = WORN[name] ?? 1; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k); return p; } }
 
 // ---- the glove, as a formula: mitt, rolled-in fingers and thumb are blobs that touch in a sharp crease. +z is where he hits.
 const ball3 = (x, y, z, [a, b, c, r, s, t]) => { const u = (x - a) / r, v = (y - b) / s, w = (z - c) / t, k = hypot(u, v, w), g = hypot(u / r, v / s, w / t); return g < 1e-6 ? -min(r, s, t) : (k * (k - 1)) / g; };
@@ -118,5 +116,6 @@ export function makeModel() {
   const stone = new T.MeshStandardMaterial({ color: '#8f8b84', roughness: 0.9 }), prop = (geo, mat, name) => { const m = new T.Mesh(geo, mat); m.name = name; m.visible = false; m.castShadow = m.receiveShadow = true; parts.push({ node: 'all', mesh: m, name }); return m; }, bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z), join = (l) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal']) o.setAttribute(k, new T.BufferAttribute(Float32Array.from(l.flatMap((g) => [...g.toNonIndexed().attributes[k].array])), 3)); return o; };
   const ledge = prop(join([bx(2.6, LEDGE / 2, -2.5, 4.4, LEDGE, 0.5), bx(2.6, LEDGE + 0.25, -1.0, 4.9, 0.5, 3.6)]), stone, 'ledge'), soot = prop(join([bx(0, 0, 0, 2.9, 0.1, 1.5), bx(0.3, 0, 0.2, 2.2, 0.12, 1.9), bx(-0.6, 0, -0.1, 1.1, 0.14, 1.75)]), new T.MeshStandardMaterial({ color: '#2a2320', roughness: 1 }), 'soot'); soot.position.set(2.75, LEDGE - 0.04, -0.15);
   void sqrt;
-  return { nodes, parts, face, guest, ledge, soot, marks: marks(nodes, parts), mounts: [{ node: 'arm', at: [0, 0.6, 0], r: 0.6 }], core: { node: 'plate', at: [0, 0, 0], r: 1.05 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.25, size: 0.32 } }] };
+  const scars = marks(nodes, parts); rub(parts);
+  return { nodes, parts, face, guest, ledge, soot, marks: scars, mounts: [{ node: 'arm', at: [0, 0.6, 0], r: 0.6 }], core: { node: 'plate', at: [0, 0, 0], r: 1.05 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.25, size: 0.32 } }] };
 }

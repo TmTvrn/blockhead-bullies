@@ -38,7 +38,7 @@ function leg(b, nodes, parts, take, s, i, y) {
   b.turned([[0, -0.3], [0.32, -0.3, 1], [0.32, 0.3, 1], [0, 0.3]], 16, { at: at(0, -LEN, z, PI / 2, 0, 0) }); take(n, 'black', 'ankle');
   // Cutting bar on the inner edge, a strap round the leg, and the latch on the outer edge.
   const X = (x) => s * (x - 0.62); b.block([[-0.98, 1.45], [-0.36, 1.5], [-0.28, -1.3], [-0.72, -1.5]].flatMap(([x, v]) => [[X(x), v, -0.26], [X(x), v, 0.26]]).concat([[X(-1.18), 1.2, 0], [X(-0.98), -1.36, 0]]), { bevel: 0.03 });
-  for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); take('bar' + i, 'chrome', 'cutting bar');
+  for (const e of both) b.box(X(0.02), 0, e * 0.31, 1.3, 0.42, 0.1, { bevel: 0.03 }); parts.push(b.take('bar' + i, 'steel', 'cutting bar', { bright: true })); // polished every evening
   b.box(X(0.74), 0, 0, 0.3, 0.62, 0.78, { bevel: 0.06 }); b.turned([[0.26, 0], [0.26, 0.2, 1], [0.2, 0.26, 1], [0, 0.26]], 6, { at: at(X(0.86), 0, 0, 0, 0, (-s * PI) / 2) }); take('bar' + i, 'brass', 'latch', { axis: [[0, 0, 0], [1, 0, 0]] });
   b.turned([[0, -0.3], [0.15, -0.3, 1], [0.15, 0.3, 1], [0, 0.3]], 14, { at: at(bx * L, by * L, z, PI / 2, 0, 0) }); take(n, 'black', 'lever pin');
   if (i) { b.turned([[0.62, 0], [0.62, 0.08, 1], [0.56, 0.14, 1], [0, 0.14]], 26, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'brass', 'washer', { axis: [[0, 0, 0], [0, 0, 1]] }); const k = key('walker', { parent: 'rivet', at: [0, 0, -0.27], out: [0, 0, -1], size: 1.4 }); nodes.push(k.node); parts.push(...k.parts); b.turned([[0.48, -0.04], [0.48, 0.14, 1], [0.4, 0.24, 1], [0.18, 0.28], [0, 0.28]], 24, { at: at(0, 0, 0, ZX, 0, 0) }); take('rivet', 'steel', 'rivet', { axis: [[0, 0, 0], [0, 0, 1]] }); }

@@ -33,16 +33,17 @@ export function inAll(j, all, m = new T.Matrix4()) { j.updateMatrix(); m.copy(j.
 export function putInAll(j, all, m) { if (j.parent !== all) { inAll(j.parent, all, inv); chain.copy(inv).invert().multiply(m); } else chain.copy(m); chain.decompose(j.position, j.quaternion, j.scale); }
 // He goes to pieces: every joint of `list` becomes a thing of its own that flies, bounces and comes to rest ON the floor, however it lies.
 // list: [joint, its middle, radius while it flies, speed, [axis * angle]]. Call fly(seconds) after the joints have their pose.
+// A sixth entry names the way of his own axes that ends straight up or down (`only down` with a seventh, true): so plates come to lie flat.
 // Only the outermost points along many directions matter for what touches the floor.
 const WAYS = Array.from({ length: 90 }, (_, i) => { const y = 1 - (2 * i + 1) / 90, r = sqrt(1 - y * y), a = i * 2.39996; return V(cos(a) * r, y, sin(a) * r); });
 const hullOf = (l) => [...new Set(WAYS.map((w) => { let best = null, m = -1e9; for (const p of l) { const q = p.dot(w); if (q > m) { m = q; best = p; } } return best; }))];
 export function pieces(J, all, list) {
-  const names = new Set(list.map((l) => l[0])), hold = list.map(() => new T.Matrix4()), cm = V(), axis = V(), turn = new T.Quaternion(), A = new T.Matrix4(), M = new T.Matrix4(), v = V();
+  const names = new Set(list.map((l) => l[0])), hold = list.map(() => new T.Matrix4()), cm = V(), axis = V(), lay = V(), UP = V(0, 1, 0), DOWN = V(0, -1, 0), fix = new T.Quaternion(), I = new T.Quaternion(), turn = new T.Quaternion(), A = new T.Matrix4(), M = new T.Matrix4(), v = V();
   const pts = list.map(([n]) => { const out = [], top = J[n]; const walk = (o, m) => { if (o !== top && !o.isMesh && names.has(o.name)) return; if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) { const P = o.geometry.attributes.position, s = 1; for (let i = 0; i < P.count; i += s) out.push(V().fromBufferAttribute(P, i).applyMatrix4(m)); } for (const c of o.children) { c.updateMatrix(); walk(c, m.clone().multiply(c.matrix)); } }; walk(top, new T.Matrix4()); return hullOf(out); });
   return (s) => {
     list.forEach(([n], i) => inAll(J[n], all, hold[i]));
-    list.forEach(([n, c, r, sp, ro], i) => {
-      cm.set(...c).applyMatrix4(hold[i]); const y = flight(cm.y, sp[1], s, r)[0], k = slide(cm.y, sp[1], s, r), far = slide(cm.y, sp[1], 9, r); axis.set(...ro); const ang = axis.length() * min(1, k / far); turn.setFromAxisAngle(axis.normalize(), ang);
+    list.forEach(([n, c, r, sp, ro, flat, down], i) => {
+      cm.set(...c).applyMatrix4(hold[i]); const y = flight(cm.y, sp[1], s, r)[0], k = slide(cm.y, sp[1], s, r), far = slide(cm.y, sp[1], 9, r); axis.set(...ro); const ang = axis.length() * min(1, k / far); turn.setFromAxisAngle(axis.normalize(), ang); if (flat) { lay.set(...flat).transformDirection(hold[i]).applyQuaternion(turn); fix.setFromUnitVectors(lay, down || lay.y < 0 ? DOWN : UP); const q = min(1, max(0, (k / far - 0.35) / 0.6)); turn.premultiply(I.identity().slerp(fix, q * q * (3 - 2 * q))); }
       M.makeTranslation(cm.x + sp[0] * k * 0.75, y, cm.z + sp[2] * k * 0.75).multiply(A.makeRotationFromQuaternion(turn)).multiply(A.makeTranslation(-cm.x, -cm.y, -cm.z)).multiply(hold[i]);
       let lo = 9; for (const p of pts[i]) lo = min(lo, v.copy(p).applyMatrix4(M).y); const settled = min(1, max(0, (k / far - 0.6) / 0.4)); M.elements[13] += lo < 0 ? -lo : -lo * settled; putInAll(J[n], all, M);
     });

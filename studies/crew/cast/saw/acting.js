@@ -9,7 +9,7 @@ import { euler, extend, hulls, lowest, matrixOf, place, shiver, way } from '../.
 const { PI, abs, acos, cos, exp, max, min, sin, sqrt } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
 // Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was. In all other clips nothing of him goes under it.
 const DIGS = ['edges', 'rim', 'head', 'rivet', 'ring', 'plate', 'fin', 'lid', 'screw', 'screw slot', 'grime', 'face', 'deep', 'hub', 'sole', 'boot'];
-export const CARD = { name: 'Saw', line: 'Two wheels with teeth and a race that nobody else is running.', weapon: 'He drops onto his two blades and rolls you down like a cart without a driver.', tool: 'Hit the hubs. One blade rolls away; he shows off with the other until it unscrews itself and flies off.', helps: 'His blades hang safely off the floor as two little Ferris wheels. He turns them very slowly, and looks after every guest.', size: [1.5, 2.9, 9],
+export const CARD = { name: 'Saw Dasher', line: 'Two wheels with teeth and a race that nobody else is running.', weapon: 'He drops onto his two blades and rolls you down like a cart without a driver.', tool: 'Hit the hubs. One blade rolls away; he shows off with the other until it unscrews itself and flies off.', helps: 'His blades hang safely off the floor as two little Ferris wheels. He turns them very slowly, and looks after every guest.', size: [1.5, 2.9, 9],
   digs: DIGS };
 const T_OFF = 7.6, act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = { ...OLD.saw, 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Helps': act('helps', 4) };
@@ -17,6 +17,7 @@ export const REEL = { ...OLD.saw, 'Disarmed': act('disarmed', T_OFF), 'Surrender
 const LIE = [V(-3.5, 0, 3.3), V(4.5, 0, 2.0)], X = V(1, 0, 0), Y = V(0, 1, 0), DOWN = V(0, -1, 0);
 
 export function makeActing(me) {
+  for (const n of 'RL') me.joints['bite' + n].userData.follows = 'blade' + n; // no sparks without a blade, see kit/burst.js
   const J = me.joints, hull = hulls(J), N = ['R', 'L'], sides = [-1, 1], hullQ = Q(), hullP = V(), v = V(), w = V(), a = V(), d3 = V(), q = Q(), q1 = Q(), M = new T.Matrix4(), Mi = new T.Matrix4();
   const floor = (n, p, turn) => { p.y = max(p.y, 0.005 - lowest(hull(n), turn, v)); return p; };
   // o: hull x y z rx ry rz, neck nx ny nz up, boots [x, z, y, pitch] beside where they stand

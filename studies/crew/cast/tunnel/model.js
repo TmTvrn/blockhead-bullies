@@ -6,11 +6,11 @@ import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { Tread } from '../../kit/stuff.js';
+import { Tread, Tube, goo } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI } = Math, both = [-1, 1], six = [0, 1, 2, 3, 4, 5], ZX = -PI / 2;
 // Height and place of the wheel, its radius with the bits, pins of the drum [y, z], how far the hub stands out at rest.
-export const AXLE = 5.35, WZ = 2.3, RIM = 4.78, PINS = [2.0, -1.4], HINGE = 2.35, PETAL = 1.9, LIFT = 0.45, OUT = 3.4, TRACK = 2.15, BELT = { wheels: [[0.32, 1.1, 0.92], [-3.0, 1.1, 0.92]], width: 1.65, link: 0.42, thick: 0.13 };
+export const AXLE = 5.35, WZ = 2.3, RIM = 4.78, PINS = [2.0, -1.4], HINGE = 2.35, PETAL = 2.12, LIFT = 0.45, OUT = 3.4, TRACK = 2.15, BELT = { wheels: [[0.32, 1.1, 0.92], [-3.0, 1.1, 0.92]], width: 1.65, link: 0.42, thick: 0.13 };
 export const spoke = (k) => (k * PI) / 3, petal = (k) => ((k + 0.5) * PI) / 3; // angles from upright, clockwise seen from the front
 const lying = (x, y, z, back) => at(x, y, z, back ? -PI / 2 : PI / 2, 0, 0), roundZ = (x, y) => ({ axis: [[x, y, 0], [0, 0, 1]] }), roundY = { axis: [[0, 0, 0], [0, 1, 0]] }, roundX = (y, z) => ({ axis: [[0, y, z], [1, 0, 0]] });
 const polar = (r, a) => [r * sin(a), r * cos(a)], arc = (r, a0, a1, n, x = 0, y = 0) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [x + r * sin(a), y + r * cos(a)]; });
@@ -19,9 +19,9 @@ export function makeModel() {
   const nodes = [{ name: 'all', at: [0, 0, 0] }, { name: 'spin', parent: 'all', at: [0, AXLE, WZ] }, { name: 'cart', parent: 'spin', at: [0, -AXLE, -WZ] }, { name: 'drum', parent: 'cart', at: [0, ...PINS] }, { name: 'hub', parent: 'drum', at: [0, AXLE - PINS[0], WZ - PINS[1]] }, { name: 'wheel', parent: 'hub', at: [0, 0, 0] }], parts = [], b = new Board(), take = (...a) => parts.push(b.take(...a));
   const treads = cart(b, nodes, parts, take); drum(b, nodes, parts, take); const face = hub(b, parts, take); wheel(b, parts, take);
   six.forEach((k) => { blade(b, nodes, take, k); cutter(b, nodes, take, k); });
-  for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.86); }
-  parts.push(...face.parts);
-  return { nodes, parts, face, treads, marks: marks(nodes, parts),
+  for (const p of parts) if (!p.mesh) { const e = p.geometry.attributes.edge; for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (p.name === 'roller' ? 1.7 : 0.86)); }
+  parts.push(...face.parts); const mill = millrace(b, nodes, parts);
+  return { nodes, parts, face, treads, mill, marks: marks(nodes, parts),
     // One clamp holds the rollers, the other every second petal.
     mounts: [2, 4].map((k, i) => ({ node: 'wheel', at: [...polar(4.26, spoke(k)), 0.6], r: 0.8, tool: i ? ['blade1', 'blade3', 'blade5'] : six.map((n) => 'cut' + n) })), core: { node: 'hub', at: [0, 0, 0.62], r: 1.6 },
     sockets: [
@@ -30,6 +30,18 @@ export function makeModel() {
       { fx: 'steam', node: 'drum', live: 'steam', o: { at: [0, 6.2, -0.6], dir: [0, 1, -0.2], r: 0.35 } },
       { fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 5.6, 0], r: 2.2, size: 0.55, n: 5 } },
     ] };
+}
+
+// For Helps only: the race of the mill, a wooden gutter on two trestles at his left, and the water that falls out of it on his petals.
+export const LIP = [2.72, 10.62, 4.75]; // where the water leaves the gutter
+function millrace(b, nodes, parts) {
+  nodes.push({ name: 'mill', parent: 'all', at: [0, 0, 0] }); const [X, Y, Z] = LIP, wood = new T.MeshStandardMaterial({ color: '#8a5a30', roughness: 0.85 }), slope = 0.05, up = (x) => Y + (x - X) * slope;
+  const plank = (x0, x1, z0, z1, y0, y1) => b.block([x0, x1].flatMap((x) => [z0, z1].flatMap((z) => [y0, y1].map((y) => [x, up(x) + y, z]))), { bevel: 0.03 });
+  plank(X, 9.6, Z - 0.5, Z + 0.5, -0.3, -0.14); for (const s of both) plank(X - 0.1, 9.6, Z + s * 0.56 - 0.07, Z + s * 0.56 + 0.07, -0.34, 0.26);
+  for (const x of [6.3, 9.0]) { for (const s of both) b.block([[x - 0.13, 0, Z + s * 1.05 - 0.13], [x + 0.13, 0, Z + s * 1.05 - 0.13], [x - 0.13, 0, Z + s * 1.05 + 0.13], [x + 0.13, 0, Z + s * 1.05 + 0.13], [x - 0.13, up(x) - 0.2, Z + s * 0.45 - 0.13], [x + 0.13, up(x) - 0.2, Z + s * 0.45 - 0.13], [x - 0.13, up(x) - 0.2, Z + s * 0.45 + 0.13], [x + 0.13, up(x) - 0.2, Z + s * 0.45 + 0.13]], { bevel: 0.03 }); for (const y of [3.2, 7.2]) b.box(x, y, Z, 0.18, 0.24, 2.1 - y * 0.085, { bevel: 0.03 }); }
+  const race = new T.Mesh(b.take('mill', 'black').geometry, wood), blue = goo({ color: '#58b8ea', glow: 0.1 }), water = new Tube(34, 0.3, blue, 10), pool = new T.Mesh(new T.SphereGeometry(1, 28, 8, 0, 2 * PI, 0, PI / 2), blue), drops = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), blue, 30);
+  for (const [mesh, name] of [[race, 'race'], [water.mesh, 'water'], [pool, 'pool'], [drops, 'splashes']]) { mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false; mesh.userData.stays = true; parts.push({ node: 'mill', mesh, name }); }
+  return { race, water, pool, drops };
 }
 
 function cart(b, nodes, parts, take) {
@@ -98,11 +110,11 @@ function wheel(b, parts, take) {
 
 // A petal: a red blade on a hinge at the hub, steel along its cutting edge, a rib down its back.
 function blade(b, nodes, take, k) {
-  const a = petal(k), n = 'blade' + k, line = [[-0.3, -0.12], [0.3, -0.12], [0.62, 0.45], [1.05, 1.05], [0.86, 1.5], [0.3, PETAL], [-0.3, PETAL], [-0.98, 1.36], [-0.98, 0.9], [-0.62, 0.45]];
+  const a = petal(k), n = 'blade' + k, line = [[-0.3, -0.12], [0.3, -0.12], [0.62, 0.45], [1.05, 1.17], [0.86, 1.7], [0.3, PETAL], [-0.3, PETAL], [-0.98, 1.55], [-0.98, 1.0], [-0.62, 0.45]];
   nodes.push({ name: n, parent: 'wheel', at: [...polar(HINGE, a), LIFT], turn: [0, 0, -a], shade: n });
   b.plate(line, -0.1, 0.1, { bevel: 0.05 }); b.block([[-0.16, 0.1, 0.08], [0.16, 0.1, 0.08], [-0.1, 0.14, 0.26], [0.1, 0.14, 0.26], [-0.1, 1.4, 0.08], [0.1, 1.4, 0.08], [-0.06, 1.15, 0.2], [0.06, 1.15, 0.2]], { bevel: 0.03 }); b.turned([[0, -0.31], [0.17, -0.31, 1], [0.17, 0.31, 1], [0, 0.31]], 12, { at: at(0, 0, 0, 0, 0, PI / 2) }); take(n, 'red', 'blade');
   // The edge: a ground strip that stands out all round the outer half.
-  const out = [[0.5, 0.5], [1.19, 1.02], [0.98, 1.6], [0.36, PETAL + 0.12], [-0.36, PETAL + 0.12], [-1.12, 1.44], [-1.12, 0.84], [-0.5, 0.5]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
+  const out = [[0.5, 0.5], [1.19, 1.14], [0.98, 1.8], [0.36, PETAL + 0.12], [-0.36, PETAL + 0.12], [-1.12, 1.63], [-1.12, 0.94], [-0.5, 0.5]]; b.plate(out, -0.065, 0.065, { bevel: 0.03 });
   for (const e of both) b.turned([[0.1, -0.12], [0.1, 0.12, 1], [0, 0.13]], 8, { at: at(e * 0.56, 0, 0, 0, 0, -e * PI / 2) }); take(n, 'steel', 'edge');
 }
 // A roller cutter: a small dark steel barrel with two rings of studs. The face is the loudest thing on the wheel.
@@ -110,6 +122,6 @@ function cutter(b, nodes, take, k) {
   const a = spoke(k), n = 'cut' + k; nodes.push({ name: n, parent: 'wheel', at: [...polar(OUT - 0.02, a), 0.5], turn: [0, 0, -a], shade: n });
   b.turned([[0, -0.48], [0.24, -0.46], [0.32, -0.43, 1], [0.36, -0.38, 1], [0.36, 0.38, 1], [0.32, 0.43, 1], [0.24, 0.46], [0, 0.48]], 18);
   for (const [y, o] of [[-0.2, 0], [0.2, 0.5]]) for (let i = 0; i < 6; i++) { const q = ((i + o) * 2 * PI) / 6; b.turned([[0.11, -0.02], [0.09, 0.07, 1], [0, 0.1]], 6, { at: at(0, y, 0, 0, q, 0).multiply(at(0, 0, 0.36, PI / 2, 0, 0)) }); }
-  take(n, 'steel', 'roller', roundY);
+  take(n, 'black', 'roller');
   for (const e of both) b.turned([[0, 0.5], [0.2, 0.44], [0.2, 0.64, 1], [0.15, 0.68, 1], [0, 0.68]], 12, { at: at(0, 0, 0, e > 0 ? 0 : PI, 0, 0) }); take(n, 'steel', 'axle', roundY);
 }

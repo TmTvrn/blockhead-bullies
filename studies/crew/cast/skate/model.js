@@ -1,5 +1,5 @@
 // The skater: a red wedge of a blockhead, chest over his toes on two long steel runners, both arms stretched out behind him.
-// At the end of each arm a brass coil with a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
+// At the end of each arm a steel coil with a brass collar, one brass turn and a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
 //
 // Joints: all > footL/R (shoe and runner); all > body (origin: middle of the wedge) > head (nods and turns), thighL/R > shinL/R (find the shoes), armL/R > coilL/R (his mounts), key.
 //   `ground` never moves: the bolt and two street lamps for later.
@@ -9,7 +9,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { calm } from './moves.js';
+import { rub } from './marks.js';
 const { PI, sin, cos, floor } = Math, SIDE = [0, -PI / 2, 0];
 export const BODY = [0, 3.15, 0], NECK = [0, 3.15, 0.12], HIP = [1.3, 2.46, -0.1], ANKLE = 0.92, THIGH = 1.25, SHIN = 1.2, SHOULDER = [0.94, 3.5, -1.28], ARM = 1.0, BALL = 1.62;
 
@@ -38,8 +38,8 @@ export function makeModel() {
   const f = local('head', [0, 3.17, 1.56]), face = makeFace('saw', { node: 'head', size: 2.12, x: f[0], y: f[1], z: f[2] }); parts.push(...face.parts);
   // ---- body: the rest of the wedge, narrower and higher toward the tail
   b.turned([[0.92, 0], [0.92, 0.34]], 24, { at: at(0, 3.15, -0.04, PI / 2, 0, 0) }); add('body', 'black', 'neck');
-  b.block([...oct(0.12, 1.22, 1.04, 0.34, 3.17), ...oct(-0.2, 1.24, 1.05, 0.34, 3.2), ...oct(-1.62, 0.84, 0.66, 0.24, 3.52)], { bevel: 0.07, band: 0.12 }); add('body', 'red', 'body');
-  b.plate(circle(0.42, 8, 0, 3.52), 0, 0.12, { at: at(0, 0, -1.58, 0, PI, 0), bevel: 0.03 }); add('body', 'red', 'key plate'); const k = key('bomb', { parent: 'body', at: local('body', [0, 3.52, -1.68]), out: [0, 0, -1], size: 1.0, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
+  b.block([...oct(0.12, 1.22, 1.04, 0.34, 3.17), ...oct(-0.2, 1.24, 1.05, 0.34, 3.2), ...oct(-1.95, 0.86, 0.72, 0.24, 3.47)], { bevel: 0.07, band: 0.12 }); add('body', 'red', 'body');
+  b.plate(circle(0.42, 8, 0, 3.52), 0, 0.12, { at: at(0, 0, -1.91, 0, PI, 0), bevel: 0.03 }); add('body', 'red', 'key plate'); const k = key('bomb', { parent: 'body', at: local('body', [0, 3.52, -2.01]), out: [0, 0, -1], size: 1.0, n: 14 }); k.node.shade = 'key'; nodes.push(k.node); parts.push(...k.parts);
 
   // ---- arms: a ball in the back corner, a thick blue tube, a brass collar, the coil. They hang along -y.
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) {
@@ -47,7 +47,7 @@ export function makeModel() {
     b.turned([[0, -0.48], [0.28, -0.4], [0.45, -0.2], [0.49, 0], [0.45, 0.2], [0.28, 0.4], [0, 0.48]], 18, { at: A }); b.turned([[0, -ARM + 0.06], [0.36, -ARM + 0.06, 1], [0.4, -ARM + 0.12, 1], [0.36, -0.2], [0, -0.2]], 18, { at: A }); add('arm' + n, 'blue', 'arm', { axis: up });
     b.turned([[0.2, -0.24], [0.5, -0.24, 1], [0.54, -0.18, 1], [0.54, 0.04, 1], [0.5, 0.1, 1], [0.3, 0.1]], 8, { at: M }); add('coil' + n, 'brass', 'collar', { axis: up });
     b.turned([[0, -1.4], [0.28, -1.4], [0.33, -1.34, 1], [0.33, -0.2], [0, -0.2]], 16, { at: M }); add('coil' + n, 'blue', 'core', { axis: up });
-    for (let i = 0; i < 4; i++) { const y = -0.4 - i * 0.25, r = 0.115, q = Array.from({ length: 9 }, (_, j) => { const a = (j / 8) * 2 * PI + PI; return [0.4 + r * cos(a), y + r * sin(a)]; }); b.turned(q, 20, { at: M }); } add('coil' + n, 'brass', 'turns', { axis: up });
+    for (let i = 0; i < 4; i++) { const y = -0.4 - i * 0.25, r = 0.115, q = Array.from({ length: 9 }, (_, j) => { const a = (j / 8) * 2 * PI + PI; return [0.4 + r * cos(a), y + r * sin(a)]; }); b.turned(q, 20, { at: M }); if (i === 2) add('coil' + n, 'steel', 'turns', { axis: up }); } add('coil' + n, 'brass', 'last turn', { axis: up });
     b.turned([[0, -BALL - 0.37], [0.2, -BALL - 0.31], [0.33, -BALL - 0.16], [0.37, -BALL], [0.33, -BALL + 0.16], [0.2, -BALL + 0.31], [0, -BALL + 0.37]], 18, { at: M }); add('coil' + n, 'steel', 'ball', { axis: up });
   }
 
@@ -70,10 +70,10 @@ export function makeModel() {
   for (const n of ['A', 'B']) { W['lamp' + n] = [0, 0, 0]; node('lamp' + n, 'ground'); const p = own('lamp' + n, new T.Mesh(post, wear), 'lamp post'), g = own('lamp' + n, new T.Mesh(new T.SphereGeometry(0.29, 14, 9).translate(0, 2.36, 0), new T.MeshStandardMaterial({ color: '#4a4538', roughness: 0.3, emissive: '#ffc845', emissiveIntensity: 0 })), 'bulb', false); p.visible = g.visible = false; lamps.push(p); bulbs.push(g); }
 
   const m = (kind, n, a, q, w, power, x) => mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)), mine = [
-    m('scrape', 'head', [-0.6, 2.32, 1.56], [0.0, 2.38, 1.56], 0.05, 0.8), m('dent', 'head', [0.7, 3.95, 1.56], null, 0.18, 0.7), m('cut', 'head', [0.8, 2.6, 1.56], [1.05, 2.9, 1.56], 0.013, 0.8), m('knock', 'head', [1.0, 4.35, 1.3], [1.4, 3.95, 1.3], 0.16, 0.9, [1.2, 4.15, 1.3]),
-    m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8), m('dent', 'head', [-1.4, 3.4, 0.8], null, 0.22, 0.8), m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9), m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9)];
+    m('cut', 'head', [0.8, 2.6, 1.56], [1.05, 2.9, 1.56], 0.013, 0.8), m('knock', 'head', [1.0, 4.35, 1.3], [1.4, 3.95, 1.3], 0.16, 0.9, [1.2, 4.15, 1.3]),
+    m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8), m('dent', 'head', [-1.4, 3.3, 0.75], null, 0.34, 0.9), mark('knock', nodes, 'head', [-1.05, -1.17, 1.15], [1.05, -1.17, 1.15], 0.26, 0.95, [0.1, -1.18, 1.18]), mark('knock', nodes, 'body', [-1.0, -0.9, -1.8], [1.0, -0.9, -1.8], 0.26, 0.9, [1.2, -0.6, -1.0]), m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9), m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9)];
   function X(s) { return s * HIP[0]; }
-  const worn = wearOf(nodes, parts.filter((p) => ['body', 'head', 'face plate', 'thigh', 'shin', 'shoe', 'arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); calm(parts, ['blue', 'red'], 0.84); calm(parts, ['yellow'], 0.92);
+  const worn = wearOf(nodes, parts.filter((p) => ['body', 'head', 'face plate', 'thigh', 'shin', 'shoe', 'arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.55 }); rub(parts);
   for (const p of parts) if (['bolt'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, bolt, lamps, bulbs,
     mounts: ['L', 'R'].map((n) => ({ node: 'coil' + n, at: [0, -0.07, 0], r: 0.5 })), core: { node: 'head', at: local('head', [0, 3.15, 1.56]), r: 1.2 }, marks: [...mine, ...worn], sockets: [

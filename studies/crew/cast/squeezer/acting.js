@@ -30,7 +30,7 @@ export function makeActing(me) {
   weld(me);
   const floorOf = new Floor(me);
   const J = me.joints, live = (me.live = { steam: 0, sizzle: 0, dizzy: 0 }), F0 = { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, drops = new Drops(me.drops, 6);
-  const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, rx: 0, ry: 0, rz: 0, jaw: 0, ext: 0, lever: 0, tooth: 0, lockShake: 0, level: 0.34, flow: 0, spout: 0, bubble: 0, by: 0, wave: -1, steam: 0, shake: 0, jig: 0, puff0: 0.5, puff1: 0.5, valve: 0,
+  const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, rx: 0, ry: 0, rz: 0, jaw: 0, ext: 0, lever: 0, tooth: 0, lockShake: 0, level: 0.03, flow: 0, spout: 0, bubble: 0, by: 0, wave: -1, steam: 0, shake: 0, jig: 0, puff0: 0.5, puff1: 0.5, valve: 0,
     // Hands: how far out, how high, how far to the front; the elbow's way; how the fist is turned. 0 = right, 1 = left (at the lever).
     x0: 2.72, y0: 1.72, z0: 0.35, ox0: 1.4, oy0: 0.5, oz0: -1, a0: 0, b0: 0, c0: 0, x1: 2.72, y1: 1.72, z1: 0.35, ox1: 1.4, oy1: 0.5, oz1: -1, a1: 0, b1: 0, c1: 0, grip: 0,
     sy: 0, sr: 0, stretch: 0, gone: 0, lost: 0, helps: 0, juice: 0, cup: 0, pour: 0, act: 0, dizzy: 0, die: 0, drop: 0, flat: 1, wide: 1, held: 0, lift: 0 });
@@ -61,7 +61,7 @@ export function makeActing(me) {
     else if (k === 'ouch') { const hit = beat(p, -0.02, 0.06, 0.24, 1); P.jaw = 0.42 * hit; P.rx = 0.4 * f.lean * -1 * 0.5; P.rz = 0.35 * f.roll; P.tip = -0.05 * hit; P.z = -0.35 * hit; P.stretch = 0.3 * hit; for (const i of [0, 1]) { hand(i, 2.9, 3.1, 0.9, hit); } P.valve = hit; }
     else if (k === 'stun') dizzy(t, p, F, calm);
     else if (k === 'act') ({ disarmed, surrender, helps }[extra.act] ?? flex)(t, p, F, calm);
-    else if (k === 'die') { P.die = p; const on = ease(p / 0.3); P.shake = on * 1.4; P.ext = 0.5 * on; P.jaw = 0.1 * on * abs(sin(t * 30)); P.steam = on; P.valve = 1; P.puff0 = P.puff1 = 0.5 + on * 0.9; P.level = 0.34 + 0.5 * on; for (const i of [0, 1]) hand(i, 2.9, 3.4, 0.8, on); F.mood = p < 0.3 ? 'shock' : 'ko'; F.brow = 1; F.glow = on; }
+    else if (k === 'die') { P.die = p; const on = ease(p / 0.3); P.shake = on * 1.4; P.ext = 0.5 * on; P.jaw = 0.1 * on * abs(sin(t * 30)); P.steam = on; P.valve = 1; P.puff0 = P.puff1 = 0.5 + on * 0.9; P.level = 0.03 + 0.81 * on; for (const i of [0, 1]) hand(i, 2.9, 3.4, 0.8, on); F.mood = p < 0.3 ? 'shock' : 'ko'; F.brow = 1; F.glow = on; }
     else if (k === 'idle' && extra.calm) fidget(t, F, calm);
     if (k === 'idle' && flash > 0.42) F.mood = 'stun';
     if (k === 'idle' || k === 'recover') P.jaw += 0.12 * clamp01(flash);
@@ -75,7 +75,7 @@ export function makeActing(me) {
     const on = ease((p - 0.15) / 0.08); P.grip = on; hips(0, on);
     let [l, e, n] = strokes(p, [[0.24, 0.32, 0.40], [0.43, 0.51, 0.59], [0.62, 0.72, 9]]); P.lever = l; P.ext = 0.02 + 0.98 * e; P.tooth = n; P.lockShake = 0.4 * e * calm;
     P.rx = 0.14 * l - 0.05 * e; P.rz = -0.05 * l; P.ry += -0.12 * l * (1 - show); P.y = 0; P.tip = 0.02 * l; P.jaw = -0.03 * l + 0.012;
-    P.level = 0.34 + 0.62 * e; P.flow = 0.35 * e + 0.65 * (p > 0.24 && p < 0.8 ? 1 : 0) * l; P.puff1 = 0.5 + 0.55 * l; P.puff0 = 0.5 + 0.3 * e;
+    P.level = 0.03 + 0.93 * e; P.flow = 0.35 * e + 0.65 * (p > 0.24 && p < 0.8 ? 1 : 0) * l; P.puff1 = 0.5 + 0.55 * l; P.puff0 = 0.5 + 0.3 * e;
     const hang = ease((p - 0.76) / 0.08); P.shake = 0.35 * l * e + 0.9 * hang; P.steam = hang; P.valve = 0.35 * e * abs(sin(t * 31)) + hang * (0.8 + 0.2 * sin(t * 60)); P.spout = 0.5 * hang * abs(sin(t * 40)); F.glow = 0.2 * e + 0.8 * hang; F.brow = -e;
   }
   // Release: the wave leaves flat and low, and kicks him back on his own treads.
@@ -87,7 +87,7 @@ export function makeActing(me) {
   // The sponge has the last word: it springs back and throws his jaw open. He cannot reach it.
   function sproing(t, whole, F, calm) {
     const p = told(whole), r = whole;
-    const at = 0.15, u = p - at, go = u > 0 ? 1 : 0; P.wave = STRIKE + r * RECOVER; P.level = mix(0.08, 0.34, ease((r - 0.3) / 0.45)); P.flow = go * 0.5 * (1 - ease((p - 0.7) / 0.1)); P.z = -1.15 + 1.15 * ease((r - 0.38) / 0.48); P.tooth = 3;
+    const at = 0.15, u = p - at, go = u > 0 ? 1 : 0; P.wave = STRIKE + r * RECOVER; P.level = mix(0.08, 0.03, ease((r - 0.3) / 0.45)); P.flow = go * 0.5 * (1 - ease((p - 0.7) / 0.1)); P.z = -1.15 + 1.15 * ease((r - 0.38) / 0.48); P.tooth = 3;
     const shut = clamp01((p - 0.74) / 0.055) ** 2, fling = go * (1 - exp(-max(0, u) * 60)), open = 0.98 * fling * (1 - shut), rock = exp(-max(0, u) * 9) * sin(max(0, u) * 62);
     if (!go) { // He laughs. Then the plate under his chin lifts, three times, each time higher; the laugh stops, he looks down.
       const x = r * RECOVER, w = ease(x / 0.13), ha = 1 - ease((x - LAUGH) / 0.06), jerk = [[0, 0.05], [0.1, 0.09], [0.2, 0.14]].reduce((a, [h, y]) => a + y * beat(x - LAUGH, h, h + 0.03, h + 0.06, h + 0.1), 0), tell = 1 - ha;
@@ -106,13 +106,13 @@ export function makeActing(me) {
   }
 
   // Second trick: three quick shots. The third is only a bubble.
-  function cock(t, p, F) { const on = ease(p / 0.35); P.grip = on; hips(0, on); P.lever = 0.25 * on - 0.25 * ease((p - 0.5) / 0.4); P.rx = -0.08 * on; P.jaw = 0.05 * on; P.level = 0.34 + 0.3 * on; F.mood = 'manic'; P.tooth = 0; P.valve = 0.2 * on; }
+  function cock(t, p, F) { const on = ease(p / 0.35); P.grip = on; hips(0, on); P.lever = 0.25 * on - 0.25 * ease((p - 0.5) / 0.4); P.rx = -0.08 * on; P.jaw = 0.05 * on; P.level = 0.03 + 0.61 * on; F.mood = 'manic'; P.tooth = 0; P.valve = 0.2 * on; }
   function triple(t, p, F, calm) {
     P.grip = 1; hips(0); const hits = [0.10, 0.36, 0.60], l = hits.reduce((s, h) => s + beat(p, h - 0.07, h, h + 0.03, h + 0.13), 0), kick = hits.slice(0, 2).reduce((s, h) => s + beat(p, h, h + 0.025, h + 0.04, h + 0.16), 0), dud = p > 0.56 ? 1 : 0;
     P.lever = l; P.ext = 0.62 * l; P.puff1 = 0.5 + 0.5 * l; P.rx = 0.10 * l - 0.12 * kick; P.tip = -0.07 * kick; P.z = -0.3 * kick; P.level = 0.64 - 0.26 * ease((p - 0.1) / 0.1) - 0.26 * ease((p - 0.36) / 0.1) + 0.1 * dud; P.spout = kick; P.tooth = hits.reduce((s, h) => s + ease((p - h + 0.07) / 0.07), 0); P.ry = -0.10 * beat(p, 0, 0.06, 0.16, 0.24) + 0.12 * beat(p, 0.24, 0.32, 0.42, 0.52);
     P.by = p; const grow = ease((p - 0.60) / 0.22) * (p < 0.88 ? 1 : 0); P.bubble = 0.62 * grow * (1 + 0.05 * sin(t * 14)); F.mood = p < 0.56 ? (l > 0.3 ? 'grit' : 'haha') : p < 0.66 ? 'grit' : p < 0.88 ? 'shock' : 'blink'; F.up = dud ? -0.8 : 0; F.brow = dud; P.jaw += 0.05 * (1 - l) - 0.10 * dud * ease((p - 0.66) / 0.1);
   }
-  function puzzled(t, p, F) { const on = 1 - ease((p - 0.7) / 0.3); P.level = 0.34; P.jaw = -0.08 * on; P.rx = 0.12 * on; hand(0, 0.9, 1.72 + 0.35 * abs(sin(p * 16)), 2.5, on); elbow(0, 1.5, 0.8, 0, on); hips(1, on); F.up = -0.8 * on; F.mood = p < 0.6 ? 'dazed' : 'smug'; }
+  function puzzled(t, p, F) { const on = 1 - ease((p - 0.7) / 0.3); P.level = 0.03; P.jaw = -0.08 * on; P.rx = 0.12 * on; hand(0, 0.9, 1.72 + 0.35 * abs(sin(p * 16)), 2.5, on); elbow(0, 1.5, 0.8, 0, on); hips(1, on); F.up = -0.8 * on; F.mood = p < 0.6 ? 'dazed' : 'smug'; }
 
   function dizzy(t, p, F, calm) {
     const up = ease((p - 0.84) / 0.14), w = ease(p / 0.08) * (1 - up), r = 1 - 0.5 * p; P.dizzy = w; P.jaw = (0.24 + 0.16 * sin(t * 4.2)) * w; P.rz = 0.13 * sin(t * 3.4) * w * r * calm; P.rx = 0.09 * cos(t * 3.4) * w * calm; P.ry = 0.35 * sin(t * 1.7) * w; P.stretch = 0.06 * w * sin(t * 4.2);
@@ -200,7 +200,8 @@ export function makeActing(me) {
       const b = max(0, P['puff' + i] + G['b' + i].x), m = me.biceps[n]; m.scale.set(0.62 + 0.5 * b, 0.86 + 0.14 * min(1, b) - 0.12 * max(0, b - 1), 0.42 + 0.95 * b); m.position.z = -0.17 - 0.13 * b; m.position.y = -0.72 - 0.10 * max(0, 0.5 - b);
     }
     // Slime: tank, stream from the funnel, cup, bubble, wave.
-    me.slime.set(clamp01(P.level), -G.sz.x, G.sx.x, 1); me.slime.tone(P.juice); const surface = TANK.y0 + 0.94 * clamp01(P.level) - TURN[1], mouth = 2.66 - TURN[1], fl = P.flow; me.stream.mesh.visible = fl > 0.03 && mouth - surface > 0.03; const tint = P.juice > 0.5 ? '#f59a12' : '#7be314'; for (const x of [me.stream, me.pour]) x.mesh.material.color.set(tint);
+    me.slime.set(clamp01(P.level), -G.sz.x, G.sx.x, 1); me.slime.tone(P.juice); me.slime.visible = P.level > 0.045; // an empty glass at rest: then the sponge is his only bright colour
+    const surface = TANK.y0 + 0.94 * clamp01(P.level) - TURN[1], mouth = 2.66 - TURN[1], fl = P.flow; me.stream.mesh.visible = fl > 0.03 && mouth - surface > 0.03; const tint = P.juice > 0.5 ? '#f59a12' : '#7be314'; for (const x of [me.stream, me.pour]) x.mesh.material.color.set(tint);
     if (me.stream.mesh.visible) me.stream.set((k, o) => o.set(0.015 * sin(k * 9 - t * 16), mix(mouth, surface - 0.06, k), midAt + 0.015 * cos(k * 8 - t * 14)), (k) => (0.35 + 0.65 * fl) * (1 - 0.35 * k + 0.7 * max(0, k - 0.85)));
     const low = P.pour > 0.03; me.pour.mesh.visible = low; if (low) { const y0 = NOZZLE[1] - TURN[1], z0 = NOZZLE[2] - TURN[2], end = P.helps ? 0.1 + 0.52 * P.cup : 0.03; me.pour.set((k, o) => { const d = k * 0.55 * (0.4 + 0.6 * P.pour) * 1.4; o.set(0.01 * sin(k * 8 - t * 18), mix(y0, end - TURN[1], k * k), z0 - 0.06 + d); }, (k) => (0.4 + 0.6 * P.pour) * (1.1 - 0.4 * k + 0.6 * max(0, k - 0.88))); }
     J.cup.visible = !!P.helps; me.juice.visible = !!P.helps && P.cup > 0.02; me.juice.position.y = 0.11 + 0.52 * P.cup; me.juice.scale.setScalar(0.33 + 0.07 * P.cup);

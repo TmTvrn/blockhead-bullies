@@ -11,7 +11,7 @@ import { Board, boots } from './feet.js';
 import { marks } from './marks.js';
 const { cos, sin, PI } = Math, X = [[0, 0, 0], [1, 0, 0]];
 export const STAND = 2.62, PLATE = [0, 0.06, 1.22], HIP = [0.8, -1.28, 0], ANKLE = 0.84, ROD = 1.35, FEET = 1.12, CHEEK = [1.5, -0.3, 0.1], COUPLE = [0, 1.98, -1.42], AXIS = 1.42, THROAT = 0.45, LONG = 2.3, MOUTH = 1.72, SEAT = 0.62; // AXIS: how high the middle line of the bell lies over the hinge
-export const WORN = { block: 0.84, bell: 0.72, neck: 0.76, elbow: 0.76, boot: 0.8, 'face plate': 0.84, lip: 0.9, ear: 0.8 };
+export const WORN = { block: 0.915, bell: 0.84, neck: 0.86, elbow: 0.86, boot: 0.885, 'face plate': 0.9, lip: 0.94, ear: 0.87 };
 // Half width of the bell at u (0 throat, 1 mouth).
 export const flare = (u) => 0.46 + 0.42 * u + (MOUTH - 0.88) * u ** 3.4;
 export function makeModel() {
