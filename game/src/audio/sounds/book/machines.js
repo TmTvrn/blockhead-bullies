@@ -33,8 +33,6 @@ export const CUES = {
   engineOn: (a) => { a.hit('cough', { prio: 7 }); a.say('nut', 'laugh', { delay: 1 }); },
   engineOff: (a, e, kind) => { a.hit('dying', { prio: 7 }); if (kind !== 'muncher') a.say('nut', 'huh', { delay: 1.7 }); },
   honk: (a) => a.hit('honk', { prio: 6 }),
-  clawOpen: (a) => { a.hit('coilDrop', { bend: -5 }); a.hit('far:chain', { gain: 1.4, prio: 4 }); },
-  clawShut: (a) => { a.hit('claw', { gain: 0.85, prio: 7, wet: 0.3 }); a.duck(0.55, 0.2); },
   foeOut: (a, e, kind) => { a.hit('pop2', { prio: 5 }); a.say(kind, 'fall', { gain: 0.7 }); },
   liftGo: (a) => a.hit('liftGo', { prio: 6, wet: 0.4 }),
   liftStop: (a) => a.hit('liftStop', { prio: 6, wet: 0.4 }),

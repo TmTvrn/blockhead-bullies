@@ -10,8 +10,10 @@
     "cut": "node scripts/cut.mjs",
     "test": "node --test \"test/**/*.test.js\"",
     "test:coverage": "node --test --experimental-test-coverage \"test/**/*.test.js\"",
+    "test:studies": "node --test \"../studies/*.test.mjs\" ../studies/hero-v2/moves.test.mjs ../studies/bullies-v2/arena.test.mjs \"../studies/crew/kit/*.test.mjs\"",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
+    "lint:studies": "cd .. && node game/node_modules/eslint/bin/eslint.js -c game/eslint.studies.js studies",
     "smoke": "node scripts/smoke.mjs",
     "check": "npm run lint && npm test && npm run build"
   },

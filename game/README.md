@@ -3,6 +3,7 @@
 A 3D platform brawler for the browser. It builds to one HTML file that runs offline.
 
 - [Spring Valley](docs/SPRING_VALLEY.md): the design. World, hero, bullies, villains, the route and its secrets.
+- [Design, version 3](docs/DESIGN_V3.md): the next game, being built in `../studies/`.
 - [Design](docs/DESIGN.md): how the screens are laid out. Space, sizes for fingers and eyes, every shape of window.
 - [Architecture](docs/ARCHITECTURE.md): how the code is laid out, and where to add a bully, a prop, a sound or a place.
 - [Credits](CREDITS.md): fonts and instrument recordings, and their licences.
@@ -74,6 +75,7 @@ For looking at one thing quickly. They work on the built file too.
 | --- | --- |
 | `npm test` | All tests. In many of them the pilot plays the game from start to finish. |
 | `npm run lint` | ESLint |
+| `npm run test:studies`, `npm run lint:studies` | The same for `../studies/`, kept short: a few tests, whether every import resolves, and only the rules that find real faults. Most of the lint's output is advice; add `-- --quiet` for the errors alone. |
 | `npm run build` | `dist/index.html` |
 | `npm run smoke` | Opens the built file in a headless Chromium, goes into every mode, pauses and restarts, then breaks it on purpose. Takes a minute or so. Build first. |
 | `npm run cut` | Finds the moments of the trailer again. Run it after a change to a place, the pilot or the clip list. A test says so if you forget. |

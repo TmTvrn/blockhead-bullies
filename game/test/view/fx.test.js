@@ -25,7 +25,7 @@ import { buildPractice } from '../../src/modes/yard/course.js';
 const names = `jump handup land skid step ledge hoist punch double mittBack hit clink clap catch bigmitts zip fling tug yank
 slingPull slingGo throw hurt fall respawn dead checkpoint marble bigMarble yarn bounce swap crate crown win
 notice wind lock strike slam wave timberFall thudSlam ah achoo cube sawRev sawGo sawStop edge flap fuse boom doorBash doorOff
-ko bossKO roar bossPhase fistOff fistOut fistBack tugStart snap
+ko bossKO roar bossPhase fistOff fistOut fistBack tugStart
 shrug spin topple stun buckle rocket grab drawer wallBreak revive rope`.split(/\s+/);
 const lens = () => {
   const c = new T.PerspectiveCamera();
