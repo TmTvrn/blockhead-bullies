@@ -179,7 +179,7 @@ export function makeModel() {
   const kg = new T.BufferGeometry(); { const all = { position: [], normal: [], color: [] }, I = []; for (const g of kid) { const n = all.position.length / 3; for (const k in all) for (const v of g.attributes[k].array) all[k].push(v); for (const i of g.index.array) I.push(i + n); } for (const k in all) kg.setAttribute(k, new T.Float32BufferAttribute(all[k], 3)); kg.setIndex(I); }
   const ball = own('toy', shadow(new T.Mesh(kg, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12 }))), 'toy', false);
 
-  const mounts = [1, -1].map((s) => ({ node: 'body', at: [s * SHOULDER[0], SHOULDER[1] - FLOOR, 0], r: 0.55 }));
+  const mounts = [1, -1].map((s) => ({ node: 'body', at: [s * SHOULDER[0], SHOULDER[1] - FLOOR, 0], r: 0.55, tool: ['upper', 'fore', 'hand', 'stick'].map((n) => n + (s > 0 ? 'L' : 'R')) }));
   for (const p of parts) if (['springs', 'rings'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, belts, coils, springs, skin, nuts, rings, toy: ball, SKINMESH: [RN, AN], marks: marks(nodes, parts, { local }), mounts, core: { node: 'front', at: [0, FY - FLOOR, FZ], r: 1 }, glow: core, sockets: [{ fx: 'stars', node: 'hoop', live: 'dizzy', o: { at: [0, 1.7, 0], r: 1.5, size: 0.4 } }] };
 }

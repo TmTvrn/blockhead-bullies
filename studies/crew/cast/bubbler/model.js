@@ -129,6 +129,6 @@ export function makeModel() {
   // Marks find the corners by their edges; after that the edges of small parts are told to keep more of their paint.
   const scars = marks(nodes, parts), keep = { red: 0.62, blue: 0.6, yellow: 0.7 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array; for (let i = 0; i < E.length; i++) E[i] *= keep[p.kind]; }
   for (const p of parts) if (['slime in the throat', 'light in the gaps', 'bubble', 'small bubbles', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, bellows, skin, small, drops, slime, lights, marks: scars, mounts: [{ node: 'crown', at: [0, 0.75, 0], r: 1.0 }, { node: 'cheekR', at: [0, 0.3, 0], r: 0.8 }], core: { node: 'hood', at: [0, 0.99, 1.5], r: 1.2 },
+  return { nodes, parts, face, bellows, skin, small, drops, slime, lights, marks: scars, mounts: [{ node: 'crown', at: [0, 0.75, 0], r: 1.0, tool: 'nozzle' }, { node: 'cheekR', at: [0, 0.3, 0], r: 0.8 }], core: { node: 'hood', at: [0, 0.99, 1.5], r: 1.2 },
     sockets: [{ fx: 'stars', node: 'crown', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.75, size: 0.32 } }, { fx: 'steam', node: 'crown', live: 'steam', o: { at: [0, 1.5, 0], r: 0.24 } }, { fx: 'steam', node: 'hood', live: 'leak', o: { at: [-1.9, 1.0, 0], dir: [-1, 0.2, 0], r: 0.18 } }] };
 }

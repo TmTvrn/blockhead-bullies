@@ -128,7 +128,7 @@ export function makeModel() {
   for (const p of parts) if (!p.mesh && ['red', 'blue', 'yellow'].includes(p.kind) && p.node !== 'kid') { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) E.setX(i, E.getX(i) * rag(P.getX(i), P.getY(i), P.getZ(i)) * (p.name === 'face plate' ? 0.75 : 0.88)); }
   void abs; void sign; void min; void max;
   return { nodes, parts, face, W, chain, fruit, gems, lights: { cracks }, marks: worn,
-    mounts: [{ node: 'hookL', at: [0, -0.35, 0], r: 0.45 }, { node: 'hookR', at: [0, -0.35, 0], r: 0.45 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.2 },
+    mounts: [{ node: 'hookL', at: [0, -0.35, 0], r: 0.45, tool: ['hookL', 'trayL', 'gemL'] }, { node: 'hookR', at: [0, -0.35, 0], r: 0.45, tool: ['hookR', 'trayR', 'gemR'] }], core: { node: 'face', at: [0, 0, 0.25], r: 1.2 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 7.7, 0.1]), r: 1.7, size: 0.42 } }] };
 }
 export const SOLE = [0.68, -0.8, 0.62, 1.2]; // half width, heel, where the nose begins, tip

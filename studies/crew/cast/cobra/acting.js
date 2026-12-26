@@ -10,12 +10,12 @@ import { coil, frames, hold, pace, stair, wind, S, STAIR } from './spine.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math, NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, UP = V(0, 1, 0);
 export const CARD = { name: 'Count Cobra', line: 'An elegant hypnotist who takes himself very seriously and is his own best customer.', weapon: 'His hood frames wring two sponges; the slime shoots out of his fangs in two arcs.', tool: 'Knock off the brass cups of his fangs when they swing forward to spit. Without them he wrings his sponges dry for one drip.', helps: 'Lies down as a spiral stair and slide for everybody small.', size: [1.95, 3.25, 11.5] };
-const TIME = { notice: 0.6, wind: 1.9, strike: 1.5, recover: 2.4, gaze: 7, disarmed: 5.6, surrender: 4.4, helps: 4.2, die: 3, stun: 2.4, laugh: 1.9, panic: 1.8, gasp: 0.8, ouch: 0.6 };
+const TIME = { notice: 0.6, wind: 1.9, strike: 1.5, recover: 2.4, gaze: 7, disarmed: 5.6, surrender: 4.4, helps: 4.2, waves: 4, die: 3, stun: 2.4, laugh: 1.9, panic: 1.8, gasp: 0.8, ouch: 0.6 };
 const act = (what, more) => [['act', TIME[what], { extra: { act: what }, ...more }]];
 export const REEL = {
   'Venom!': [['notice', TIME.notice], ['wind', TIME.wind], ['strike', TIME.strike], ['recover', TIME.recover]], 'Look into the ball': act('gaze'), 'Walk': [['idle', 4, { move: 1 }]], 'Fidget': [['idle', 8.4, { calm: true }]],
   'Laugh': [['laugh', TIME.laugh]], 'Gasp': [['gasp', TIME.gasp]], 'Panic': [['panic', TIME.panic]], 'Punched': [['ouch', TIME.ouch, { hit: 1 }]], 'Dizzy': [['stun', TIME.stun, { hit: 1 }]],
-  'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Knocked out': [['die', TIME.die]],
+  'Disarmed': act('disarmed'), 'Surrender': act('surrender'), 'Helps': [...act('helps'), ...act('helps')], 'Waves': act('waves'), 'Knocked out': [['die', TIME.die]],
 };
 const spring = (w, damp, limit) => ({ x: 0, v: 0, w, damp, limit });
 function run(s, dt, push = 0) { for (let left = dt; left > 1e-6; left -= 1 / 240) { const h = min(left, 1 / 240); s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h; s.x += s.v * h; } if (!Number.isFinite(s.x + s.v)) s.x = s.v = 0; if (abs(s.x) > s.limit) { s.x = max(-s.limit, min(s.limit, s.x)); s.v *= 0.4; } }
@@ -53,7 +53,7 @@ export function makeActing(me) {
     else if (k === 'die') end(p, u, t, calm);
     else if (k === 'sleep') { const b = sin(t * 1.4); P.len = 3.4; P.hy = 1.75 + 0.05 * b; P.hz = 0.5; P.hp = 0.16; both('w', -0.9); both('q', 0.2 + 0.05 * b); P.fang = 0.5; P.mood = 'sleepy'; P.lie = 1; }
     else if (k === 'held' || k === 'thrown') { P.hy += 0.4; P.mood = 'shock'; P.fl = 0.5 * sin(t * 26) * calm; both('w', 0.1); P.turn = -2; P.shake = 0.4; }
-    else if (k === 'act') ({ gaze, disarmed, surrender, helps }[x.act] ?? (() => {}))(p, u * (TIME[x.act] ?? 1), t, calm);
+    else if (k === 'act') ({ gaze, disarmed, surrender, helps, waves }[x.act] ?? (() => {}))(p, u * (TIME[x.act] ?? 1), t, calm, x);
     else if (k === 'idle' && x.calm) fidget(t, calm);
     if (k === 'idle' && flash > 0.42) P.mood = 'stun';
   }
@@ -119,6 +119,17 @@ export function makeActing(me) {
   // ---- later: he lies as a stair, holds quite still, and looks after his guests.
   function helps(p, u) {
     P.offL = P.offR = 999; P.stair = 1; P.wet = 0; P.guest = clamp01(p); const g = guestAt(p), up = min(1, p / CLIMB), h = span(p, SLIDE, HOME, 0.06), top = span(p, CLIMB, SLIDE, 0.02); P.hx = 0; P.hy = 4.35 + 0.05 * sin(p * 4 * PI); P.hz = 0.45; P.hr = 0.05 * sin(p * 2 * PI); P.hp = 0.12 - 0.1 * h; const a = g.a; P.hp += 0.12 * top; P.hw = 0.42 * sin(a); P.look = 0.8 * sin(a); P.up = mix(-0.7, 0, up); both('l', -0.15); both('w', -0.35 + 0.12 * h); both('q', 0.02 - 0.1 * h); P.turn = -1.2 * h; P.mood = p > HOME ? 'wink' : p > SLIDE ? 'chuckle' : top > 0.3 ? 'chatter' : 'smug'; P.brow = 0.35; void u;
+  }
+  // ---- old friends, seen from afar: he makes himself tall and waves with one half of the hood and then with the other, and the golden ball beats time beside him. Then a bow, as deep as it becomes a count, and the hood
+  // falls shut in front of him like a curtain. It is dark. He looks out at one side, throws it open, and hopes that nobody saw.
+  function waves(p, u, t, calm, x) {
+    const gone = (k) => (x.bare || J['fang' + k].userData.off ? 999 : -1), big = mix(1, calm, 0.5); P.tx = 3.75; P.ty = 1.55; P.offL = gone('L'); P.offR = gone('R'); P.green = 0; P.wet = 0.6;
+    const up = beat(u, 0.05, 0.5, 1.72, 2.1), b = ((u - 0.5) * PI) / 0.42, ding = sin(b) * beat(u, 0.42, 0.62, 1.62, 1.86) * big, late = sin(b - 0.9) * beat(u, 0.5, 0.7, 1.7, 1.95) * big, bow = beat(u, 1.76, 2.1, 2.98, 3.22), shut = clamp01((u - 2.06) / 0.13) ** 2 * (1 - ease((u - 3.0) / 0.12)), flop = ring(u - 2.19, 24, 8), peek = beat(u, 2.5, 2.64, 2.94, 3.0), tada = beat(u, 3.0, 3.14, 3.34, 3.7), again = beat(u, 2.98, 3.24, 3.5, 3.95), dart = beat(u, 2.74, 2.79, 2.86, 2.93), c = ((u - 3.1) * PI) / 0.2, open = max(up, tada);
+    const side = (d) => ease(0.5 + 0.95 * d) * up, fold = (d) => 1 - side(d); P.hx = 0.62 * ding * up; P.hr = -0.17 * ding * up - 0.12 * peek + 0.1 * tada; P.hw = 0.14 * late * up + 0.12 * tada; P.ux = 0.12 * late * up; P.len = 5.15 + 0.3 * open - 0.3 * bow; P.hy = 4.15 + 0.45 * open - 1.35 * bow + 0.07 * sin(u * 2 * PI) * calm; P.hz = 0.35 - 0.1 * up + 0.95 * bow - 0.2 * tada; P.hp = -0.1 * open + 0.52 * bow - 0.26 * peek; P.dx = 0.15; P.puff = 0.03 * sin(u * 2 * PI - 1);
+    both('l', mix(mix(-0.3, 0.02, open), 1.42, shut)); both('w', mix(mix(-0.62, 0.1, open) + 0.1 * late, 0.9, shut) + 0.12 * flop); both('q', 0.04 - 0.1 * open); for (const [k, d] of [['L', ding], ['R', -ding]]) { const f = fold(d) * up * (1 - shut); P['w' + k] -= 1.05 * f; P['l' + k] += 0.12 * up - 0.5 * f; P['q' + k] += 0.16 * f - 0.06 * up; } P.wR -= 1.15 * peek; P.lR -= 0.55 * peek; P.hw += 0.34 * dart - 0.24 * peek; P.wR += 0.05 * peek * sin(u * 60) * calm; P.fl = 0; P.fang = 0.1 + 0.3 * bow; P.turn = -1.2 * open + 0.6 * late;
+    // The tail beats time, always outside the hood, never through it; it stops dead when the light goes out, then two small ones to make up for it.
+    tail(4.9 + 0.5 * ding, 4.3 - 0.9 * ding, 0.6, up, 0.3 - 0.8 * late, 0.95, 0.1); P.swing = 0.3 * late; tail(4.6, 3.3, 0.4, beat(u, 1.9, 2.1, 2.98, 3.3) * 0.9, 0.35, 0.9, 0); tail(5.2 + 0.5 * sin(c) * big, 4.2 - 0.35 * sin(c) * big, 0.6, again, -0.1 + 0.5 * sin(c) * big, 0.95, 0);
+    P.rip = 0.1 * up * calm; P.ripAt = u * 1.5; P.look = 0.35 * ding - 0.8 * peek + 1.5 * dart; P.up = 0.25 * up - 0.5 * shut * (1 - peek); P.brow = 0.7; P.mood = u < 1.72 ? (u < 0.24 ? 'chuckle' : 'haha') : u < 2.1 ? 'blink' : u < 3.0 ? 'shock' : u < 3.6 ? 'haha' : 'chuckle';
   }
   // Up the stair in seven hops, one look down, then round and round on the seat of his sponge, and a bump. `press`: how hard he sits on the coil below.
   const CLIMB = 0.6, SLIDE = 0.68, HOME = 0.9;

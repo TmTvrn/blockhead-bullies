@@ -117,6 +117,6 @@ export function makeModel() {
 
   const scars = marks(nodes, parts), keep = { red: 0.84, blue: 0.84, yellow: 0.75 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array, k = p.node === 'kid' || p.node === 'well' ? 0.25 : keep[p.kind]; for (let i = 0; i < E.length; i++) E[i] *= k; }
   for (const p of parts) if (['mainspring', 'cable', 'seam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, strip, rope, wrap, cup, seams, marks: scars, mounts: [{ node: 'pin', at: [0.2, 0, 0], r: 0.5 }, { node: 'body', at: ROOT, r: 0.6 }], core: { node: 'head', at: FACE, r: 1.1 },
+  return { nodes, parts, face, strip, rope, wrap, cup, seams, marks: scars, mounts: [{ node: 'pin', at: [0.2, 0, 0], r: 0.5 }], core: { node: 'head', at: FACE, r: 1.1 },
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.3, 0.2], r: 1.4, size: 0.34 } }] };
 }

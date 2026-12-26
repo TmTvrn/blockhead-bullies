@@ -10,7 +10,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { SX, SZ, ROOT, OFF, L1, L2, TIP, OUT, stand } from './hand.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, abs, min, max } = Math;
-export const BODY = [0, 4.2, 0], MAST = [0, 5.66, 0], NUT = [0, 6.02, 0], ROTOR = [0, 6.42, 0], PIN = [0, 3.0, 0], FACE = [0, 4.24, 1.52], SPAN = 2.3, BALL = 0.44;
+export const BODY = [0, 4.2, 0], MAST = [0, 5.66, 0], NUT = [0, 6.02, 0], ROTOR = [0, 6.42, 0], PIN = [0, 3.0, 0], FACE = [0, 4.24, 1.52], SPAN = 2.3, BALL = 0.44, POCKET = [-0.84, 0.45]; // pocket: z, radius
 const flat = at(0, 0, 0, -PI / 2, 0, 0), side = at(0, 0, 0, 0, -PI / 2, 0); // plates drawn in [x, -z] lying down; in [z, y] with x = -depth
 
 export function makeModel() {
@@ -33,7 +33,9 @@ export function makeModel() {
   slab([[cut(1.17, 0.9, 1.52, 0.02), 3.1], [cut(1.17, 0.9, 1.52, 0.02), 5.34], [cut(1.1, 0.9, 1.3, 0.02), 5.44]], { bevel: 0.04, band: 0.08 }); add('body', 'red', 'box');
   slab([[cut(1.63, -1.43, 1.43, 0.4), 3.36], [cut(1.63, -1.43, 1.43, 0.4), 3.6]], { bevel: 0.02 });
   for (let i = 0; i < 4; i++) slab([[oct(0.52, SX[i] * ROOT[0], SZ[i] * ROOT[2]), 3.36], [oct(0.56, SX[i] * ROOT[0], SZ[i] * ROOT[2]), 3.58]], { bevel: 0.03 });
-  b.plate(oct(0.72), 2.86, 3.0, { at: flat, bevel: 0.03 }, [circle(0.4, 16)]); add('body', 'black', 'gasket');
+  b.plate(oct(0.72), 2.86, 3.0, { at: flat, bevel: 0.03 }, [circle(0.4, 16)]);
+  b.turned([[0, 2.925], [POCKET[1] - 0.03, 2.925], [POCKET[1], 2.95, 1], [POCKET[1], 3.0]], 18, { at: at(0, 0, POCKET[0]) }); // the mouth of his pocket, just behind the palm: here the ball lives
+  add('body', 'black', 'gasket');
   // Back: a door with the key.
   b.plate([[-0.86, 3.9], [-0.68, 3.72], [0.68, 3.72], [0.86, 3.9], [0.86, 4.9], [0.68, 5.08], [-0.68, 5.08], [-0.86, 4.9]], 1.45, 1.62, { at: at(0, 0, 0, 0, PI, 0), bevel: 0.045, band: 0.08 }); add('body', 'red', 'back door');
   for (const [x, y] of [[-0.62, 3.95], [0.62, 3.95], [-0.62, 4.85], [0.62, 4.85]]) fix('body', [x, y, -1.62], { out: [0, 0, -1], r: 0.1, spin: x * 3 + y });

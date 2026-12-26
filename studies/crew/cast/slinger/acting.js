@@ -21,7 +21,7 @@ export const REEL = {
   'Fire!': [['notice', 0.6], ['wind', WIND], ['strike', SHOT], ['recover', 1.5], ['wind', WIND * 0.8], ['strike', STUCK, { mode: 'stuck' }], ['recover', 1.6, { mode: 'stuck' }]],
   'It sticks': [['wind', WIND], ['strike', STUCK, { mode: 'stuck' }], ['recover', 1.6, { mode: 'stuck' }]],
   'Walk': [['idle', 2.4, { move: 1 }]], 'Fidget': [['idle', 8.4, { calm: true }]], 'Laugh': [['laugh', 2]], 'Gasp': [['gasp', 0.6]], 'Panic': [['panic', 1.4]], 'Fume': [['fume', 1]],
-  'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 1.9, { hit: 1 }]], 'Disarmed': act('disarmed', GONE), 'Surrender': act('surrender', 4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.1]],
+  'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 1.9, { hit: 1 }]], 'Disarmed': act('disarmed', GONE), 'Surrender': act('surrender', 4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Waves': act('waves', 4), 'Knocked out': [['die', 2.1]],
 };
 const REST = 0.38, COCK = 0.04, PICK = -0.39, COVER = 3.88, CYCLE = 0.86, DUTY = 0.58, PACE = 1.55 / SCALE, FAR = [1.9, 0.5, 5.6], KICKED = [0.8, 0.5, 5.6], TWIST = -0.66, NEAR = [0.15, 0.5, 4.0], STEP = 1.0, DROPPED = [-0.95, 0.49, 2.75];
 const KEYOFF = { v: [4.2, 6, 1.6], lie: [-PI / 2, 0, 0.7], r: 0.0, spin: 2, from: [[KEY[0], KEY[1] + MID, 0], [0, PI / 2, 0]] }, TRAYOFF = { v: [0.4, 3.4, -2.2], lie: [-0.27, 0.12, 0], r: 0.75, spin: 0, from: [TRAY, [-0.1, 0, 0]] };
@@ -62,7 +62,7 @@ export function makeActing(me) {
     if (k === 'wind') load(p * WIND, t, calm, noKey, dry);
     else if (k === 'strike') { if (noKey || dry) limp(p, t, calm, noKey); else if (mode === 'stuck') stuck(p * STUCK, t, calm); else shoot(p * SHOT, t, calm); L.low = ease((p - 0.3) / 0.5); }
     else if (k === 'recover') again(p, noKey || dry ? 'limp' : mode, t);
-    else if (k === 'act') (extra.act === 'surrender' ? surrender : extra.act === 'helps' ? helps : extra.act === 'disarmed' ? disarmed : strut)(p, t, calm);
+    else if (k === 'act') (extra.act === 'surrender' ? surrender : extra.act === 'helps' ? helps : extra.act === 'disarmed' ? disarmed : extra.act === 'waves' ? waves : strut)(p, t, calm, extra);
     else if (k === 'die') { const u = min(p, 0.3) / 0.3; boom = p > 0.3 ? (p - 0.3) * 2.1 : -1; P.y = -0.35 * ease(u * 1.4) + 0.4 * ease((u - 0.8) / 0.2); P.rz = 0.10 * sin(u * 34) * u * calm; P.rx = -0.18 * ease(u); P.a = mix(REST, 1.5 + 0.9 * sin(u * 21), ease(u * 7)); P.roll = u * 9; P.whirl = 14 * u * u; P.knees = 0.3 + 0.8 * u; for (let i = 0; i < 2; i++) foot(i, 0, 0, 0, sides[i] * 0.25 * ease(u * 3), 0, -0.6 * u); F.mood = u < 0.8 ? 'shock' : 'ko'; F.glow = u; }
     else if (k === 'stun') dizzy(p, t, f, calm, extra.from || 0);
     else if (f.mood) emote(k, p, t, f, calm);
@@ -200,6 +200,19 @@ export function makeActing(me) {
     if (q >= 3.99) L = { ...calmLoad() }; F.mood = q > 2.6 && q < 3.3 ? 'wink' : q > 3.3 ? 'chuckle' : 'smug'; F.brow = 0.6; F.look = -0.5 * reach; F.up = 0.6 * toss;
   }
 
+  // A greeting for somebody far away: the arm straight up, the bowl for a hand, and he rocks from boot to boot under it. The third swing has too much in it: the bowl claps down
+  // on his own head. He looks out from under it. A hat, of course. He meant that. So he lifts it to you.
+  function waves(p, t, calm, extra) {
+    const q = p * 4, gone = (n) => !!(extra.bare || J[n].userData.off), big = mix(1, calm, 0.5); off = { key: gone('key') ? 9 : 0, tray: gone('tray') ? 9 : 0 }; if (off.tray) L.size = 0; if (off.key) { P.slack = 0.35; P.pawl = 1.2; }
+    const up = beat(q, 0.24, 0.5, 1.6, 1.84), a = ((q - 0.46) * PI) / 0.44, sway = sin(a) * beat(q, 0.42, 0.62, 1.62, 1.86) * big, late = sin(a - 0.8) * beat(q, 0.46, 0.7, 1.7, 1.95) * big, crouch = beat(q, 0.02, 0.17, 0.2, 0.36), clap = beat(q, 1.9, 1.96, 1.99, 2.2) - 0.35 * beat(q, 2.14, 2.22, 2.24, 2.4), dazed = beat(q, 1.92, 2.0, 2.3, 2.5), doff = beat(q, 2.62, 2.86, 3.14, 3.34), proud = beat(q, 2.4, 2.6, 3.3, 3.6);
+    P.a = keys(q, [[0, REST], [0.18, 0.2], [0.44, 1.78, 'o'], [0.6, 1.57], [1.62, 1.52], [1.74, 1.36], [1.94, 3.52, 'i'], [2.02, 3.4], [2.26, 3.44], [2.36, 3.22, 'o'], [2.48, 3.44, 'i'], [2.6, 3.42], [2.86, 2.3, 'o'], [2.99, 2.48], [3.12, 2.3], [3.34, 2.9], [3.72, 0.3], [3.86, 0.42], [4, REST]]) + 0.1 * late + 0.03 * sin(q * 2 * PI - 0.8) * calm;
+    P.roll = 0.75 * late * up + 0.3 * doff; P.x = -0.5 * sway * up; P.rz = 0.27 * sway * up; P.y = 0.1 * up - 0.2 * crouch - 0.42 * clap - 0.1 * dazed + 0.1 * proud + 0.045 * sin(q * 2 * PI) * calm; P.rx = -0.06 * up + 0.16 * clap + 0.27 * doff - 0.05 * beat(q, 3.4, 3.55, 3.6, 3.85); P.ry = 0.14 * doff + 0.1 * dazed * sin(q * 14) * calm; P.rz -= 0.08 * doff; P.z = 0; P.tip = 0.03 * late;
+    for (let i = 0; i < 2; i++) { const l = max(0, -sides[i] * sway) * up; foot(i, 0, 0.42 * l, 0.42 * l, 0, 0, -0.3 * l - 0.3 * max(0, clap)); } P.y0 = max(P.y0, 0); P.p1 = max(P.p1, 0); P.knees = 0.3 + 0.3 * max(0, clap);
+    if (doff > 0) foot(0, -0.42 * doff, 0.25 * beat(q, 2.6, 2.7, 2.72, 2.84), 0.4 * doff, 0, 0, -0.3 * doff); if (q > 3.1) P.y0 = max(P.y0, 0.22 * beat(q, 3.12, 3.22, 3.24, 3.36));
+    if (!off.tray) L.flat = 0.12 * max(0, clap);
+    F.mood = q < 0.22 ? 'chuckle' : q < 1.66 ? 'haha' : q < 1.92 ? 'shock' : q < 2.2 ? 'blink' : q < 2.56 ? 'shock' : q < 3.4 ? 'haha' : 'chuckle'; F.brow = 0.8; F.look = 0.4 * sway * up + 0.6 * beat(q, 2.2, 2.28, 2.34, 2.42) - 0.6 * beat(q, 2.38, 2.44, 2.5, 2.58); F.up = 0.5 * dazed;
+  }
+
   // ---- numbers into joints
   const v = V(), w = V(), hip = V(), ankle = V(), pole = V(), hook = V(), a0 = V(), b0 = V(), e = new T.Euler(), q = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), m = new T.Matrix4(), sc = V(), ONE = V(1, 1, 1), turned = [new T.Quaternion(), new T.Quaternion()], ankles = [V(), V()];
   function apply() {
@@ -273,6 +286,7 @@ export function makeActing(me) {
     else if (k === 'fume') [0.31, 0.61, 0.89].forEach((x) => over(x) && emit('puff', 'all', { at: [0, 0.05, 0.3], n: 5 }));
     else if (k === 'die' && over(0.31)) { emit('clink', 'body', { at: [0, 0.2, 1.8], dir: [0, 0.3, 1], r: 1.3 }); emit('chips', 'body', { at: [0, 0, 0], n: 34, speed: 6, colors: ['red', 'blue', 'yellow', 'brass'], size: 0.09 }); emit('sparks', 'body', { at: [0, 0, 0], n: 30, speed: 6, spread: 1 }); emit('puff', 'body', { at: [0, -0.4, 0.6], kind: 'steam', n: 10, r: 0.4, speed: 3 }); emit('puff', 'all', { at: [0, 0.1, 0], n: 12, r: 0.4, speed: 3 }); slime('body', [0, 0.5, -1], 26, 5); }
     else if (k === 'act') { const g = (x) => over(x / GONE); if (what === 'actdisarmed') { if (g(0.02)) { emit('clink', 'body', { at: [KEY[0] + 0.5, KEY[1], 0], dir: [1, 0, 0], r: 0.6 }); emit('sparks', 'body', { at: KEY, dir: [1, 0.4, 0], n: 18 }); } if (g(0.92) || g(3.03)) slime('all', [DROPPED[0], 0.2, DROPPED[2]], 10, 3); if (g(3.03)) emit('slash', 'all', { at: [-1, 1, 1.5], axis: [1, 0, 0], dir: [0, 0.2, 1], r: 0.7, sweep: -1.8, color: 'cream' }); if (g(3.65)) slime('all', [KICKED[0], 0.2, KICKED[2]], 24, 4); if (g(4.13)) { emit('clink', 'body', { at: [-1.6, 0.1, -1.6], dir: [-1, 0, 0], r: 0.6 }); slime('body', [0, 0.6, -2.4], 16, 4); } if (g(4.62)) { emit('puff', 'all', { at: [0, 0.1, -3], n: 9, r: 0.35 }); slime('all', [0, 0.6, -3.2], 14, 3); } }
+      else if (what === 'actwaves' && over(0.485)) { emit('clink', 'body', { at: [0, 1.3, 1.2], dir: [0, 0.6, 1], r: 0.45 }); emit('puff', 'all', { at: [0, 0.05, 0.3], n: 4 }); G.key.v += 10; G.tray.v -= 1; G.roll.v += 5; }
       else if (what === 'acthelps' && over(0.92)) emit('puff', 'all', { at: [0, 0.05, 6.6], n: 3 }); }
     if (S.move > 0.4) { const u = floor(((S.time ?? 0) / CYCLE) * 2 + 0.02); if (u !== prev0.step) { prev0.step = u; emit('puff', 'all', { at: [sides[u & 1 ? 1 : 0] * STAND[0], 0.05, 1], n: 2, r: 0.18, speed: 0.7 }); } }
   }
