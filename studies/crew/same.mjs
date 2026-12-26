@@ -11,7 +11,10 @@
 //        DRESS    his sheet, materials, shader texts, and every step of painting him, taken down by a graphics card that only listens. If one of these differs, the numbers cannot say how it looks: PICTURE NEEDED
 //        MOTION   every clip at 1/60 s and 160 random poses with fixed dice: joints, what is visible, bent surfaces, materials and lamps, his face, what he asks of the effects, and the effects themselves
 // The fingerprint also keeps the code of that day, bundled. So a difference is measured by playing old and new side by side, and it does not matter where the files have moved since.
-// Not in here: the arena, the showroom, fights (kit/*.test.mjs), falling apart, far versions, sound.
+// Time: writing everybody 80 s on a quiet machine with 4 cores, 195 s on a crowded one; comparing with --full 120 to 145 s; one bully 4 s, the hero 20 to 40 s. Code that has not changed by a letter costs nothing. A picture takes about 20 s per body.
+// Works (26 Dec 2026): all 57 twice unchanged say "same", also after folders were moved. Found in a copy: a corner by 0.0001, a joint by 4e-14, a digit in a shader, in the wear and in the effects. Pictures: tried on potter, saw-original and hero-v2 only.
+// Not in here: the arena, the showroom, fights (kit/*.test.mjs), falling apart, blows and scars from play (only in the picture "fighting"), far versions, sound, frame rate.
+// Mind: one corner moved also lays out the whole sheet anew, so many DRESS lines follow; read the MODEL lines first. If play.mjs or sum.mjs change, everybody is played old beside new, which takes longer. One browser at a time: --pictures opens its own.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -19,6 +22,7 @@ import { createRequire } from 'node:module';
 import { availableParallelism, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { quiet } from './same/sum.mjs';
 import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib';
 
 // ---- WHERE THINGS ARE. Moved something? Add its new place here, seen from the root of the repository: the first one that exists counts. Nothing else in this tool knows a path.
@@ -47,7 +51,7 @@ const top = (dir) => (existsSync(join(dir, 'game/package.json')) ? dir : dirname
 const home = top(TOOL), root = resolve(take('--root') ?? home), game = join(home, 'game'), need = createRequire(join(game, 'package.json')), { build } = need('esbuild');
 if (!write === !against || args.some((a) => a.startsWith('--')) || !(eps >= 0)) { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 9).join('\n')); process.exit(2); }
 const place = (k) => PLACES[k].map((p) => join(root, p)).find(existsSync), q = JSON.stringify, hash = (s) => createHash('sha1').update(s).digest('hex');
-const age = { three: need('three/package.json').version, node: process.version, tool: hash(['play.mjs', 'sum.mjs'].map((f) => readFileSync(join(TOOL, f), 'utf8')).join()) };
+const age = { three: JSON.parse(readFileSync(join(game, 'node_modules/three/package.json'), 'utf8')).version, node: process.version, tool: hash(['play.mjs', 'sum.mjs'].map((f) => readFileSync(join(TOOL, f), 'utf8')).join()) };
 
 // ---- the code of one of them, in one piece. three stays outside: both sides share it.
 const all = () => {
@@ -56,6 +60,7 @@ const all = () => {
   return [...readdirSync(place('cast')).filter((n) => !/^[_.]/.test(n) && whole(join(place('cast'), n))).sort().map((n) => ({ id: n, name: n, dir: join(place('cast'), n) })), ...ORIGINALS.map((n) => ({ id: `${n}-original`, name: n, dir: join(place('originals'), n) })).filter((x) => whole(x.dir)), { id: HERO }];
 };
 const silent = { name: 'no-pictures', setup(b) { b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' })); } };
+const names = { name: 'names', setup(b) { b.onLoad({ filter: /three\.core\.js$/ }, ({ path }) => ({ contents: quiet(readFileSync(path, 'utf8')) })); } };
 async function pack({ id, dir }) {
   const line = (k, what) => (place(k) ? `export { ${what} } from ${q(place(k))};` : ''), contents = id === HERO
     ? line('hero', 'build') + line('heroActing', 'makeActing') + line('heroMoves', 'makeMoves') + line('heroPlace', 'makePlace') + line('heroProps', 'makeProps') + line('heroSparks', 'makeSparks') + line('heroPlays', 'plays') + line('room', 'makeRoom')
@@ -122,7 +127,7 @@ async function paint(list) {
   try {
     for (const { id, name, codes } of list) {
       const files = codes.map((c, i) => { const f = join(box, `${id}.page${i}.mjs`); writeFileSync(f, c); return f; }), page = join(box, `${id}.html`);
-      const { outputFiles } = await build({ stdin: { contents: `import { compare } from ${q(join(TOOL, 'page.js'))}; import * as was from ${q(files[0])}; import * as now from ${q(files[1])}; window.go = () => compare(was, now, ${q(name ?? null)});`, resolveDir: root }, bundle: true, write: false, logLevel: 'error', nodePaths: [join(game, 'node_modules')] });
+      const { outputFiles } = await build({ stdin: { contents: `import { compare } from ${q(join(TOOL, 'page.js'))}; import * as was from ${q(files[0])}; import * as now from ${q(files[1])}; window.go = () => compare(was, now, ${q(name ?? null)});`, resolveDir: root }, bundle: true, write: false, logLevel: 'error', plugins: [names], nodePaths: [join(game, 'node_modules')] });
       writeFileSync(page, `<!doctype html><meta charset=utf-8><body><script>${outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`);
       const p = await b.newPage({ viewport: { width: 400, height: 400 } }), bad = []; p.setDefaultTimeout(300000); p.on('pageerror', (e) => bad.push(e.message)); p.on('console', (m) => m.type() === 'error' && bad.push(m.text().slice(0, 200)));
       try {
