@@ -113,9 +113,16 @@ function makeSheets(size, half) {
 const kitOf = (renderer) => { let k = kits.get(renderer); if (!k) { kits.set(renderer, (k = { ...makeTools(), sheets: [], timer: 0 })); renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(k.timer); kits.delete(renderer); }, { once: true }); } return k; };
 export function freeBake(renderer) { const k = kits.get(renderer); if (!k) return; clearTimeout(k.timer); k.timer = 0; k.sheets = k.sheets.filter((s) => s.busy || s.free()); }
 
+// `sky`: a sheet from skySheet(size) to paint the open sky on, if somebody has to know it before. It stays his: maps.dispose() leaves it alone.
+// With `renderer` it is white from the start: all open.
+export function skySheet(size, renderer) {
+  const s = target(Math.min(1536, size * 0.75) / 2, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); if (!renderer) return s;
+  const c = renderer.getClearColor(new T.Color()), a = renderer.getClearAlpha(), t = renderer.getRenderTarget(), gl = renderer.getContext(); renderer.setClearColor(0xffffff, 1); renderer.setRenderTarget(s); renderer.clear(); renderer.setRenderTarget(t); renderer.setClearColor(c, a);
+  renderer.state.bindTexture(gl.TEXTURE_2D, renderer.properties.get(s.texture).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D); renderer.state.unbindTexture(); return s;
+}
 // `toys`: [{ geometry (uv, position, normal, kind, node, edge, axisdir?), rest: Matrix4, group }]. Things of one group shade each other.
 export function bakeMaps(renderer, toys, o) { const w = baking(renderer, toys, o); for (;;) { const { done, value } = w.next(); if (done) return value; } }
-export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear = 1, rays = 64, anisotropy = 8, before, whole = false }) {
+export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear = 1, rays = 64, anisotropy = 8, before, whole = false, sky: given }) {
   const kit = kitOf(renderer), half = Math.min(1536, size * 0.75); clearTimeout(kit.timer); let S = kit.sheets.find((s) => !s.busy && s.size === size); if (!S) { freeBake(renderer); kit.sheets.push((S = makeSheets(size, half))); } S.busy = true;
   let old; const enter = () => { old = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new T.Color()), a: renderer.getClearAlpha(), tone: renderer.toneMapping, shadow: renderer.shadowMap.autoUpdate, clear: renderer.autoClear };
     renderer.toneMapping = T.NoToneMapping; renderer.shadowMap.autoUpdate = false; renderer.autoClear = false; renderer.setClearColor(0, 0); };
@@ -170,7 +177,7 @@ export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear 
   go(raw, coat);
   before?.(); yield* rest();
   const done = finish(raw, whole ? 3 : 2, near, [T.SRGBColorSpace, T.NoColorSpace], true, whole ? [T.UnsignedByteType, T.UnsignedByteType, T.HalfFloatType] : null), high = whole ? done.textures[2] : fill(S.high, [raw.textures[2]], near).texture;
-  if (!whole) { sky = target(half / 2, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); sky.texture.anisotropy = anisotropy; kit.small.uniforms.t.value = open.texture; screen(sky, kit.small); open.dispose(); }
+  if (!whole) { sky = given ?? skySheet(size); sky.texture.anisotropy = anisotropy; kit.small.uniforms.t.value = open.texture; screen(sky, kit.small); open.dispose(); }
 
   // ---- 3. relief into a normal map, in the very frame three.js will read it with
   set(bend, { h: high, c: raw.textures[3], px: 1 / size, pack: whole ? 0 : 1 });
@@ -181,5 +188,5 @@ export function* baking(renderer, toys, { size = 2048, texels, scars = [], wear 
   leave(); S.busy = false; clearTimeout(kit.timer); kit.timer = setTimeout(() => freeBake(renderer), 4000);
   const px = size * size * (4 / 3);
   return { color: done.textures[0], orm: done.textures[1], relief: whole ? high : null, normal: last.textures[0], brush: last.textures[1] ?? null, sky: sky.texture, whole, size, texels,
-    bytes: whole ? px * (4 * 4 + 8) + half * half * (4 / 3) * 8 : px * 4 * 3 + half * half / 3 * 4, targets: [done, last, sky], dispose() { [done, last, sky].forEach((t) => t.dispose()); } };
+    bytes: whole ? px * (4 * 4 + 8) + half * half * (4 / 3) * 8 : px * 4 * 3 + half * half / 3 * 4, targets: [done, last, sky], dispose() { [done, last, sky].forEach((t) => t !== given && t.dispose()); } };
 }

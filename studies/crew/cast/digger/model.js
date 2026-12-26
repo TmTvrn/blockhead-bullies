@@ -8,6 +8,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, sponge } from '../../kit/stuff.js';
 import { V, boot } from './tools.js';
 import { marks } from './marks.js';
+import { loose, facing, strap, stump } from '../../kit/broken.js';
 const { PI, cos, sin } = Math;
 export const WAIST = 3.0, TIP = -2.88, ARM = [1.36, 1.72, 0.92], REACH = 0.74, HIP = [0.8, 0.32, -0.15], THIGH = 1.4, SHIN = 1.52, ANKLE = 0.66, FEET = [1.85, -0.1], SLABS = 22, NUTS = 8, TREE = [-3.3, -0.9];
 export function makeModel() {
@@ -50,5 +51,9 @@ export function makeModel() {
   const chums = [0, 1].map((i) => { const m = own('chum' + i, sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: i ? '#f0a02c' : '#f2c531' }), 'chum'), e = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); [-1, 1].forEach((s, j) => e.setMatrixAt(j, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); m.add(e); const q = m.geometry.attributes.position; for (let j = 0; j < q.count; j++) { const v = V().fromBufferAttribute(q, j), r = v.length(); v.multiplyScalar(0.72 + 0.14 / r); q.setXYZ(j, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); own('chum' + i, new T.Mesh(new T.CylinderGeometry(0.62, 0.44, 0.42, 10, 1, true).translate(0, 0.72, 0), new T.MeshStandardMaterial({ color: '#b07a3c', roughness: 0.9, side: T.DoubleSide })), 'basket'); return m; });
   for (const p of parts) { const e = p.geometry?.attributes.edge?.array; if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95; } // edges worn like saw, bomb and walker
   for (const p of parts) if (['slabs', 'floor plate', 'lid', 'golden nuts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The lever snapped: its bent root, and the screw that held it.
+  stump({ nodes, parts }, { after: 'lever', parent: 'body', at: [-0.96, -0.28, 0.1], turn: facing([-1, 0, 0.1], [0, 1, 0]) }, (b, take) => {
+    b.turned([[0.12, -0.1], [0.27, -0.08, 1], [0.27, 0.1, 1], [0.12, 0.12]], 14); strap(b, [[0.06, 0], [0.34, 0.02], [0.52, 0.28], [0.42, 0.66]], 0.28, 0.12, { tear: 0.14 }); take('brass', 'bent root'); loose(b, at(0, 0.1, -0.24, -0.5, 0, 0), 0.1); take('steel', 'loose screw');
+  });
   return { nodes, parts, face, slabs, lid, nuts, chums, clock, marks: marks(nodes, parts), core: { node: 'front', at: [0, 0, 0.25], r: 1.15 }, mounts: [{ node: 'lever', at: [-0.1, 0.1, 0], r: 0.5 }], sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.0, 0], r: 1.5, size: 0.34 } }] };
 }

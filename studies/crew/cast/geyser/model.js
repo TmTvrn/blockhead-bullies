@@ -11,6 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock, glass, rubber, sponge, tire } from '../../kit/stuff.js';
 import { V } from './tools.js';
 import { marks } from './marks.js';
+import { loose, facing, stump, torn } from '../../kit/broken.js';
 const { sin, cos, PI, max } = Math;
 export const BED = 1.3, PIVOT = [0, 5.0, -0.3], HEAD = [0, 5.0, 1.62], TAIL = [0, 4.95, -2.0], AXLE = [0, 2.02, -2.15], CRANK = 0.58, ROD = 2.93, PIN = [0, 4.55, 1.2], LINK = 1.05, FLOOR = 1.72, WHEEL = 1.8,
   FEET = [[1.22, 1.78], [-1.22, 1.78], [1.36, -1.95], [-1.36, -1.95]], ANKLE = 0.62, SOCKET = 0.95, LEG = 0.5;
@@ -103,6 +104,14 @@ export function makeModel() {
   const chums = [0, 1].map((i) => { const m = own('chum' + i, sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: i ? '#f0a02c' : '#f2c531' }), 'chum'), e = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); [-1, 1].forEach((s, k) => e.setMatrixAt(k, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); m.add(e); const q = m.geometry.attributes.position; for (let k = 0; k < q.count; k++) { const v = V().fromBufferAttribute(q, k), r = v.length(); v.multiplyScalar(0.72 + (0.28 * 0.5) / r); q.setXYZ(k, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); return m; });
   const jet = (n, o) => ({ fx: 'steam', node: 'base', live: 'jet', o: { at: local('base', n.p), dir: n.d, r: 0.4, ...o } });
   for (const p of parts) if (['steam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The valve was knocked off its pipe: a torn flange.
+  stump({ nodes, parts }, { after: 'valve', parent: 'base', at: [1.46, 0.06, 0.05], turn: facing([1, 0, 0]) }, (b, take) => {
+    b.turned([[0.2, -0.04], [0.42, -0.04, 1], [0.42, 0.07, 1], [0.28, 0.12, 1]], 14); torn(b, 0.27, { y: 0.06, high: 0.46, n: 7, wide: 0.9, thick: 0.05, seed: 5 }); take('brass', 'torn flange'); loose(b, at(0, 0.06, 0.34, 0.5, 0, 0), 0.09); take('steel', 'loose screw');
+  });
+  // The wheel left its axle behind, bent.
+  stump({ nodes, parts }, { after: 'wheel', parent: 'base', at: [0, 0.72, -2.15], turn: [0, 0, 0] }, (b, take) => {
+    b.hose([[-1.18, 0, 0], [-0.7, 0, 0], [-0.3, -0.05, -0.05], [-0.1, -0.24, -0.2]], 0.11, 8, { steps: 7 }); b.hose([[1.18, 0, 0], [0.75, 0, 0], [0.45, 0.06, -0.06], [0.3, 0.22, -0.26]], 0.11, 8, { steps: 7 }); take('steel', 'bent axle');
+  });
   return { nodes, parts, face, bell, chums, clock, nozzles: NOZZLES.map((n) => ({ at: local('base', n.p), dir: n.d })), marks: marks(nodes, parts, local),
     core: { node: 'head', at: f0, r: 1.36 }, mounts: [{ node: 'valve', at: [0.5, 0, 0], r: 0.5 }, { node: 'wheel', at: [1.25, 0, 0], r: 0.36 }, { node: 'wheel', at: [-1.25, 0, 0], r: 0.36 }],
     sockets: [...NOZZLES.map((n) => jet(n)), { fx: 'steam', node: 'head', live: 'toot', o: { at: local('head', [0, 7.0, 2.2]), dir: [0.05, 1, 0], r: 0.28 } }, { fx: 'steam', node: 'base', live: 'leak', o: { at: local('base', [1.55, 1.36, 0.05]), dir: [1, 0.15, 0], r: 0.24 } }, { fx: 'stars', node: 'head', live: 'dizzy', o: { at: local('head', [0, 7.4, 2.2]), r: 1.6, size: 0.34 } }] };

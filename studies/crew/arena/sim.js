@@ -83,7 +83,7 @@ export function makeArena({ calm = false } = {}) {
       this.spot = { kind: 'bully', bully: true, hp: 1, x, y: 0, z, h: 1, r: 0.4, aimY: 0.5, on: false, which: -1, look: 0, dead: false, ghost: false, hit: (_, b) => this.thrown(b), get phase() { return ''; } };
       this.fight = makeFight({ id: body.id, joints: body.me.joints, mounts: body.mounts.map((m, _, l) => ({ ...m, hits: blows(m, l.length, bodies.length) })), core: body.core, falls: body.falls, hits: { core: (RULES[body.id]?.core ?? 5) - (bodies.length > 1) }, cover: 1.3 });
       this.holds = body.mounts.map((m, i) => ({ kind: 'knob', x: 0, y: 0, z: 0, range: 2.3, cone: 1.3, bias: -1, off: true, i, pull: (p) => { this.tug = p; }, done: () => { this.tug = 0; const g = this.holds[i]; this.blow({ point: { x: g.x, y: g.y, z: g.z }, dir: { x: -sin(s.hero.yaw), y: 0, z: -cos(s.hero.yaw) }, kind: 'pull', press: ++press, yaw: s.hero.yaw + PI }); } }));
-      body.listen = (n, o) => { if (n === 'slam' || n === 'blast') this.heard.push([n, o]); else if (this.rule?.shots === n) this.heard.push(['shot', o]); };
+      body.listen = (n, o) => { if (n === 'slam' || n === 'blast' || (n === 'slash' && o.r > 0.9)) this.heard.push([n, o]); else if (this.rule?.shots === n) this.heard.push(['shot', o]); };
       const st = body.state; Object.assign(st, { time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', enraged: false, locked: false, reduce: calm, extra: { calm: false } }); body.player.stop(); body.skin.forget(); this.pose(0); this.home = this.offset(); this.pose(0);
     }
     top() { return this.y + this.h; }
@@ -112,14 +112,16 @@ export function makeArena({ calm = false } = {}) {
       const st = this.body.state, h = s.hero, { fight } = this; if (this.waiting) return; this.after = max(0, (this.after ?? 0) - dt); this.owes = this.owed && !this.dead && !this.ghost ? (this.owes ?? 0) + dt : 0; if (this.owes > 5) this.owed = false; fight.tick(dt); this.burst?.tick(dt); this.cool = max(0, this.cool - dt); if (this.dead) return;
       this.rx += this.x - this.bx; this.rz += this.z - this.bz; // elbows
       const far = hypot(h.x - this.x, h.z - this.z), to = bearing(this, h), k = exp(-6 * dt); this.rx += this.vx * dt; this.rz += this.vz * dt; this.vx *= k; this.vz *= k; let walks = 0;
-      if (this.clip) { this.ct += dt; const said = this.body.player.tick(dt); if (this.attack) this.during(dt, h, to); if (said === 'done' || said === 'back' || (said === 'boom' && this.attack)) { const f = this.then; this.then = null; this.clip = null; if (said === 'boom') this.boomed = true; if (f) f(); } }
+      if (this.clip) { this.ct += dt; const said = this.body.player.tick(dt); if (this.attack) this.during(dt, h, to); if (said === 'done' || said === 'back' || (said === 'boom' && this.attack)) { const f = this.then; this.then = null; this.clip = null; if (said === 'boom') { this.boomed = true; const r = this.attack?.rule.boom ?? 2.3; if (this.attack && !over && hypot(h.x - this.x, h.z - this.z) < r && h.y < 1.7 && s.blow(this, { push: 9, at: { x: this.x, z: this.z }, clap: false }) === 'hurt') this.hurtHim(); } if (f) f(); } }
       if (this.doing === 'stand') {
         const second = this.second && !this.owed; this.rest -= dt; const a = second ? { from: 4.6, near: 3.9, bear: 0, seconds: 0 } : this.next();
         // The one who is not on turn stands aside and makes fun of the hero now and then.
         if (second && this.rest < -0.6 && far < 6 && !this.teased && this.body.REEL.Laugh) { this.teased = true; this.doing = 'laugh'; this.play('Laugh', () => this.stand(0.3)); this.pose(dt); this.fence(); this.look(dt, h); return; } if (!second) this.teased = false; let d = wrapAngle(to - (a.bear ?? 0) - this.yaw); this.turn(to - (a.bear ?? 0), 3.4, dt);
-        if (far > a.from + 0.35 && !over) { walks = 1; const v = this.pace * dt * (abs(d) > 1.2 ? 0.2 : 1); this.rx += sin(to) * v; this.rz += cos(to) * v; }
+        if (far > a.from + (a.hi ? min(0.35, (a.hi - a.from) * 0.4) : 0.35) && !over) { walks = 1; const v = max(1.5, this.pace) * (second ? 1 : 1 + min(0.8, max(0, -0.6 - this.rest) * 0.3)) * dt * (abs(d) > 1.2 ? 0.2 : 1); this.rx += sin(to) * v; this.rz += cos(to) * v; }
         else if (far < a.near && this.rest < 0.8 && this.space(to + PI) > 0.8) { walks = 0.8; const v = this.pace * 0.7 * dt; this.rx -= sin(to) * v; this.rz -= cos(to) * v; this.shy = (this.shy ?? 0) + dt; }
-        if (!second && this.rest <= 0 && abs(d) < 0.5 && far < a.from + 0.8 + min(6, max(0, -0.8 - this.rest) * 1.6) && (far >= a.near || (this.shy ?? 0) > 1.2) && this.may()) this.begin(a);
+        // Whoever is close but keeps just out of his reach does not hold him off for ever: he tries it from farther and farther away.
+        this.eager = !second && this.rest <= 0 && far < a.from + 2.2 ? (this.eager ?? 0) + dt : max(0, (this.eager ?? 0) - dt);
+        if (!second && this.rest <= 0 && abs(d) < 0.5 && far < (a.hi ? max(a.from + 0.15, a.hi - 0.1) : a.from + 0.45) + min(1.5, max(0, this.eager - 1.2) * 0.8) && (far >= a.near || (this.shy ?? 0) > 1.2) && this.may()) this.begin(a);
       } else if (this.doing === 'back') { this.left -= dt; walks = 1; this.turn(to, 5, dt); if (this.space(to + PI) > 0.4 && far < 4.5) { this.rx -= sin(to) * 3 * dt; this.rz -= cos(to) * 3 * dt; } if (this.left <= 0) this.stand(0.35); }
       else if (this.doing === 'sorry' && !this.clip) { const l = this.body.REEL[this.sorry]?.at(-1); if (l) Object.assign(st, { phase: l[0], p: 1, move: 0, mode: '', extra: { calm: false, from: 0.6, ...l[2]?.extra } }); this.left -= dt; if (this.left <= 0) this.help(); }
       if (this.doing === 'sorry') this.turn(to, 3.2, dt); if (!this.clip && this.doing !== 'sorry') st.move += ((walks ? 1 : 0) - st.move) * min(1, dt * 9); this.pose(dt); this.apart(dt); this.fence(); this.touch(dt, h); this.look(dt, h);
@@ -129,11 +131,12 @@ export function makeArena({ calm = false } = {}) {
     // Of two each strikes in turn. Who has just struck waits until the other one has begun, or cannot.
     get free() { return !this.dead && !this.ghost && this.fight.mayAttack && (this.doing === 'stand' || this.doing === 'laugh'); }
     get second() { return foes.length > 1 && this.doing === 'stand' && foes.some((f) => f !== this && !f.dead && !f.ghost && (f.attack || f.owed)) ; }
-    begin(a) { this.owed = false; for (const f of foes) if (f !== this) { f.owed = !f.dead && !f.ghost; f.after = 0.7; } this.shy = 0; this.taken = 0; this.struck = false; this.dashed = 0; this.play(a.name, () => this.end()); this.doing = 'attack'; this.attack = a; this.rule = a.rule; this.shot = 0; emit('begin', { foe: this, clip: a.name, x: this.x, y: this.h, z: this.z }); }
+    begin(a) { this.owed = false; for (const f of foes) if (f !== this) { f.owed = !f.dead && !f.ghost; f.after = 0.7; } this.shy = 0; this.eager = 0; this.taken = 0; this.struck = false; this.dashed = 0; this.play(a.name, () => this.end()); this.doing = 'attack'; this.attack = a; this.rule = a.rule; this.shot = 0; emit('begin', { foe: this, clip: a.name, x: this.x, y: this.h, z: this.z }); }
     // His attack is over. If it got him he has to laugh: that costs him a moment, too.
     end() { const hit = this.struck; this.turns++; this.scratched = false; this.stand(0.45); if (hit && this.body.REEL.Laugh) { this.doing = 'laugh'; this.play('Laugh', () => this.stand(0.2)); } }
     during(dt, h, to) {
       const st = this.body.state, a = this.attack, { rule } = a, was = this.lock; if (st.phase === 'notice' || (st.phase === 'wind' && st.p < 0.66)) { this.lock = false; this.turn(to - (a.bear ?? 0), 3.6, dt); } else if (st.phase === 'wind') this.lock = true; st.locked = this.lock; if (this.lock && !was) this.dashed = 0;
+      if (rule.chase && (st.phase === 'wind' || st.phase === 'strike') && hypot(h.x - this.x, h.z - this.z) > 1.3 && this.space(this.yaw) > 0.1) { const v = rule.chase * min(1, st.p * 5) * dt; this.lock = false; this.turn(to, 2.2, dt); this.rx += sin(this.yaw) * v; this.rz += cos(this.yaw) * v; }
       if (rule.dash && st.phase === 'strike') { const left = min(rule.len - this.dashed, this.space(this.yaw)), v = min(rule.dash * min(1, 0.35 + st.p * 3.85), left / max(dt, 1e-4)) * dt; if (v > 0) { this.dashed += v; this.rx += sin(this.yaw) * v; this.rz += cos(this.yaw) * v; } }
     }
     // Metres of floor in that direction before the wall.
@@ -148,7 +151,8 @@ export function makeArena({ calm = false } = {}) {
     // ---- what he touches
     touch(dt, h) {
       const st = this.body.state, live = this.attack && dt > 0 && !over, strikes = live && st.phase === 'strike';
-      if (live) for (const [n, o] of this.heard) { where(o, W); if (n === 'shot') { this.fire(W); continue; } const r = n === 'slam' ? o.r ?? 1.6 : o.r ?? 2; if (st.phase !== 'strike' && st.phase !== 'wind') continue; if (hypot(h.x - W.x, h.z - W.z) < r * (n === 'slam' ? 0.92 : 1) + 0.15 && (n === 'slam' ? h.y < 0.42 : abs(h.y + 0.7 - W.y) < r) && s.blow(this, { push: 8, at: { x: W.x, z: W.z }, clap: false }) === 'hurt') this.hurtHim(); for (const c of crates) if (!c.gone && hypot(c.x - W.x, c.z - W.z) < r + 0.3) smash(c, this.yaw); }
+      if (live) for (const [n, o] of this.heard) { where(o, W); if (n === 'shot') { this.fire(W); continue; } const r = n === 'slam' ? o.r ?? 1.6 : n === 'slash' ? o.r * 0.8 : o.r ?? 2; if (st.phase !== 'strike' && st.phase !== 'wind') continue; if (hypot(h.x - W.x, h.z - W.z) < r * (n === 'slam' ? 0.92 : 1) + 0.15 && (n === 'slam' ? h.y < 0.42 : abs(h.y + 0.7 - W.y) < (n === 'slash' ? 1.15 : r)) && s.blow(this, { push: 8, at: { x: W.x, z: W.z }, clap: false }) === 'hurt') this.hurtHim(); for (const c of crates) if (!c.gone && hypot(c.x - W.x, c.z - W.z) < r + 0.3) smash(c, this.yaw); }
+      const p = live && this.attack.spill; if (p && this.ct >= p[0] && this.ct - dt < p[0]) { const c = cos(this.yaw), n = sin(this.yaw), X = this.rx + c * p[1] + n * p[2], Z = this.rz + c * p[2] - n * p[1]; if (hypot(h.x - X, h.z - Z) < p[3] + 0.2 && h.y < 0.42 && s.blow(this, { push: 6, at: { x: this.x, z: this.z }, clap: false }) === 'hurt') this.hurtHim(); for (const q of crates) if (!q.gone && hypot(q.x - X, q.z - Z) < p[3] + 0.3) smash(q, this.yaw); }
       this.heard.length = 0; if (!strikes) { if (this.sweeping) this.body.skin.forget(); this.sweeping = false; return; } this.sweeping = true;
       const x = this.body.skin.sweep(h, HERO.tall, HERO.wide, 2.4, dt, P); if (!x || h.inv > 0) return; const said = s.blow(this, { push: min(10, 5 + x.v * 0.3), at: { x: this.x, z: this.z } }); if (said === 'hurt') this.hurtHim(); this.by = x.name;
     }
@@ -183,7 +187,7 @@ export function makeArena({ calm = false } = {}) {
       if (!open && !heavy) this.scratched = true; st.flash = 1; s.freeze = max(s.freeze, heavy ? 0.09 : 0.05); this.shove(b.yaw, heavy ? 5 : 2); body.act.punch?.([sin(b.yaw - this.yaw), 0, cos(b.yaw - this.yaw)], heavy ? 1.4 : 1);
       const cracked = is('crack'), off = is('toolOff'); say('hit', { power: heavy ? 3 : 1, part: is('mount') ? 'mount' : 'core' }); this.dent(b, 0, cracked); if (cracked) say('crack', { share: cracked.share }); this.taken += b.big && b.kind === 'fist' ? 2 : 1;
       if (off) { this.burst?.toolOff(off.tool, { dir: [sin(b.yaw) + cos(b.yaw) * 0.4, 0, cos(b.yaw) - sin(b.yaw) * 0.4], power: heavy ? 1.2 : 0.9 }); say('toolOff', { tool: off.tool, left: off.left }); }
-      if (is('burst')) {console.log('BROKE',this.id,s.time.toFixed(2),b.kind,'press',b.press,'aim',this.aim,'given',given,'left',fight.left,'open',open,list.map(e=>e.type+(e.why??'')).join()); this.breakUp(b); return 'hit'; }
+      if (is('burst')) { this.breakUp(b); return 'hit'; }
       if (is('surrender')) { this.giveUp(); return 'hit'; }
       if (given) { this.sorry = body.clipOf('surrender'); this.play(this.sorry); return 'hit'; }
       const t = is('tough'); if (t) { say('tough'); this.scratched = true; this.doing = 'tough'; this.stop(); if (t.play === 'gasp') this.play(body.REEL.Gasp ? 'Gasp' : 'Punched', () => this.goBack()); else { this.play(body.clipOf('disarmed')); this.cutAt = t.until - 1 / 60; } this.toughFor = max(0.5, t.until); timers.push({ time: t.play === 'gasp' ? 0.9 : t.until, run: () => { if (this.doing === 'tough') this.goBack(); } }); return 'hit'; }

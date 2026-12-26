@@ -9,6 +9,7 @@ import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { spring, stump, torn } from '../../kit/broken.js';
 const { PI, sin, cos } = Math;
 export const HIPS = [0, 1.25, 0], NECK = [0, 4.72, 0], ROOF = [0, 5.0, 0], RIM = 2.86, RING = 0.44, SHOULDER = [1.5, 3.35, 0], UPPER = 0.95, FORE = 0.98, HAND = 0.42, HIP = [0.72, 1.3, 0], ANKLE = 0.42, CUP = 0.98;
 export const SPOT = [0, 1, 2, 3].map((k) => PI / 4 + (k * PI) / 2); // where the chains hang: on the diagonals, never before his face
@@ -68,6 +69,10 @@ export function makeModel() {
     m('scrape', 'body', [0.3, 1.98, 1.38], [0.8, 2.06, 1.38], 0.05, 0.8), m('dent', 'body', [-0.7, 3.72, 1.38], null, 0.18, 0.7), m('cut', 'body', [-1.0, 2.2, 1.38], [-0.75, 2.45, 1.38], 0.013, 0.8), m('dent', 'body', [1.44, 2.4, 0.3], null, 0.3, 0.95), m('scrape', 'body', [-1.42, 2.2, -0.6], [-1.42, 2.3, 0.4], 0.07, 0.8),
     m('crush', 'roof', [1.6, 5.76, 0.5], null, 0.24, 0.8), m('scrape', 'roof', [-0.6, 5.76, 1.6], [0.5, 5.76, 1.62], 0.07, 0.8), m('knock', 'roof', [2.6, 5.2, 0.9], [2.6, 5.2, 1.3], 0.14, 0.9, [2.7, 5.4, 1.1]), m('scuff', 'footL', [0.4, 0.4, 0.96], [1.0, 0.4, 0.96], 0.08, 0.9)];
   const wear = wearOf(nodes, parts.filter((p) => ['body', 'roof', 'rim', 'face plate', 'bucket', 'mitten', 'boot', 'upper arm', 'screw'].includes(p.name)), { room: 96 - mine.length, amount: 0.75 });
+  // The roof was wrung off his neck: a torn collar, and the spring that made it go round.
+  stump({ nodes, parts }, { after: 'collar', parent: 'body', at: [0, 3.42, 0], turn: [0.05, 0.6, -0.06] }, (b, take) => {
+    b.turned([[0.6, -0.12], [0.7, -0.1, 1], [0.7, 0.06, 1], [0.6, 0.08]], 24); torn(b, 0.67, { high: 0.44, n: 12, wide: 0.75, thick: 0.07, seed: 6 }); take('brass', 'torn collar'); spring(b, { r: 0.26, high: 1.25, turns: 6, wire: 0.055, lean: 0.7 }); take('steel', 'spring');
+  });
   return { nodes, parts, face, fruit, apple,
     mounts: [{ node: 'collar', at: [1.3, -0.07, 0], r: 0.5 }], core: { node: 'body', at: local('body', [0, 2.86, 1.38]), r: 1.2 }, marks: [...mine, ...wear], sockets: [
       { fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 2.6, 0.9], r: 1.5, size: 0.32 } }, { fx: 'steam', node: 'collar', live: 'smoke', o: { at: [0, 0.1, 0.7], r: 0.2 } },

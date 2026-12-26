@@ -24,7 +24,7 @@ export function makeModel() {
   for (const s of [-1, 1]) { b.box(s * 0.86, 1.24, -0.02, 0.3, 0.44, 0.5, { bevel: 0.05 }); for (const [y, z] of [[-0.9, -1.0], [0.8, -1.0]]) parts.push(...rivet('body', { at: [s * W, y, z], out: [s, 0, 0], r: 0.08, n: 9, gap: false })); } add('body', 'brass', 'lugs');
   const f = 1.1, c = 0.2, fy = FY; b.plate([[-f + c, -f], [f - c, -f], [f, -f + c], [f, f - c], [f - c, f], [-f + c, f], [-f, f - c], [-f, -f + c]].map(([x, y]) => [x, y + fy]), FZ - 0.04, FZ + 0.16, { bevel: 0.05, band: 0.08 }); add('body', 'yellow', 'face plate');
   [[-0.9, 0.9], [0.9, 0.9], [-0.9, -0.9], [0.9, -0.9]].forEach(([x, y], i) => parts.push(...screw('body', { at: [x, y + fy, FZ + 0.16], r: 0.09, spin: 0.5 + i * 1.1, n: 14 })));
-  const face = makeFace('bomb', { node: 'mask', size: 2.18, y: 0.02, z: 0.12 }); parts.push(...face.parts);
+  const face = makeFace('bomb', { node: 'body', size: 2.18, y: FY + 0.02, z: FZ + 0.16 }); parts.push(...face.parts); // on the joint of the plate: at the burst they fly together
   { const k = key('walker', { parent: 'body', at: [0, 0.05, BACK], out: [0, 0, -1], size: 1.25, n: 14 }); nodes.push(k.node); parts.push(...k.parts); }
   // ---- the nape pin: brass, a square head at each end
   b.turned([[0, -1.5], [0.17, -1.5], [0.17, 1.5], [0, 1.5]], 14, { at: at(0, 0, 0, 0, 0, PI / 2) }); for (const s of [-1, 1]) b.box(s * 1.66, 0, 0, 0.28, 0.55, 0.55, { bevel: 0.06 }); add('pin', 'brass', 'nape pin');

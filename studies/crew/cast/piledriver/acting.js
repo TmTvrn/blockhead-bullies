@@ -15,7 +15,7 @@ export const CARD = { name: 'Pile Driver', line: 'He is terrified of heights, an
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Drop!': [['notice', 0.42], ['wind', 2.6], ['strike', 0.68], ['recover', 3.6]],
-  'Rat-tat-tat': [['notice', 0.3], ['wind', 0.5, { mode: 'tap' }], ['strike', 2, { mode: 'tap' }], ['recover', 1.5, { mode: 'tap' }]],
+  'Rat-tat-tat': [['notice', 0.3], ['wind', 0.85, { mode: 'tap' }], ['strike', 2, { mode: 'tap' }], ['recover', 1.5, { mode: 'tap' }]],
   'Roll': [['idle', 2.8, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 1.9]], 'Gasp': [['gasp', 0.7]], 'Panic': [['panic', 1.6]],
   'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]], 'Disarmed': act('disarmed', 5.2), 'Surrender': act('surrender', 4.6), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.2]],
 };
@@ -82,7 +82,7 @@ export function makeActing(me) {
 
   // Second trick: a pneumatic hammer that cannot stop.
   const COUNT = 12, beatAt = (p) => COUNT * (0.55 * p + 0.45 * p * p);
-  function cock(t, p, F) { const on = ease(p / 0.4); P.h = REST + 0.55 * on; P.shake = 0.6 * on; gates(2.0, 2.0, on); F.mood = 'manic'; P.mx = -0.03 * on; }
+  function cock(t, p, F) { const on = ease(p / 0.24), crank = beat(p, 0.36, 0.44, 0.5, 0.58) + 1.6 * beat(p, 0.66, 0.76, 0.84, 0.94); P.h = REST + 0.55 * on - 0.2 * crank; P.shake = 0.6 * on; gates(2.0, 2.0, on); F.mood = 'manic'; F.brow = -0.5 * crank; P.mx = -0.03 * on - 0.02 * crank; }
   function rattle(t, p, F, calm) { const n = beatAt(p), u = n % 1, high = mix(1.05, 0.5, p); P.h = TOUCH - 0.16 + high * max(0, hop(u)) ** 0.8; if (p >= 1) P.h = TOUCH; P.z = 3.0 * p; P.y = 0.10 * hop(clamp01(u * 2)) * (n > 1 ? 1 : 0); P.mx = 0.025 * cos(u * 2 * PI); P.shake = 0.5 + 1.2 * p; gates(2.7 + 0.5 * sin(n * 2 * PI), 2.7 - 0.5 * sin(n * 2 * PI)); P.cy = 0.06 * hop(u); F.mood = p < 0.35 ? 'manic' : p < 0.62 ? 'haha' : 'chatter'; F.brow = p > 0.62 ? 1 : -0.4; }
   // It goes on inside him. He takes hold of himself until it is over.
   function buzz(t, p, F, calm) { const w = 1 - ease((p - 0.28) / 0.14), hold = span(p, 0.22, 0.62, 0.1); P.h = TOUCH + 0.12 + 0.10 * abs(sin(t * 40)) * w * calm; P.h = mix(P.h, REST, ease((p - 0.6) / 0.25)); P.hr = 0.03 * sin(t * 71) * w * calm; P.shake = 2 * w; gates(1.7 + 0.4 * sin(t * 63) * w); gates(0.16 + 0.05 * sin(t * 60) * w, 0.16 - 0.05 * sin(t * 60) * w, hold); P.z = 3.0 * (1 - ease((p - 0.5) / 0.48)); F.mood = p < 0.34 ? 'chatter' : p < 0.62 ? 'blink' : p < 0.8 ? 'dazed' : 'smug'; }

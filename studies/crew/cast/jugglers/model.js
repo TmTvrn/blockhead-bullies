@@ -8,6 +8,7 @@ import { screw, rivet, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubberSkin, sponge, Tube } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
+import { cable, strands, stump } from '../../kit/broken.js';
 const { PI, cos, sin, abs } = Math, both = [-1, 1];
 export const MID = 3.36, CX = 0.765, W = 1.47, H = 1.5, D = 1.1, HIP = -1.44, THIGH = 0.76, SHIN = 0.76, ANKLE = 0.54, BALL = 0.78, SEAT = [0, 1.88, 0.2]; // SEAT: middle of the ball from the middle of the pair
 export const DRUM = [0.6, 1.46, -0.78], ANCHOR = [0.34, 1.66, -0.78], HOOK = 1.4, CORD = 0.26; // HOOK: middle of the ball to the cord
@@ -55,5 +56,9 @@ export function makeModel() {
   for (const k of ['flash', 'glow', 'brow', 'reduce', 'fury']) Object.defineProperty(face, k, { get: () => L[k], set: (v) => two.forEach((f) => (f[k] = v)) });
   const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['cord'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The rubber cord snapped: its end lies over the edge between the two of them and points at whoever did it.
+  stump({ nodes, parts }, { after: 'hook', parent: 'halfL', at: DRUM }, (b, take) => {
+    const l = [[0, 0.2, -0.3], [-0.05, 0.36, 0.1], [-0.2, 0.42, 0.75], [-0.38, 0.36, 1.3], [-0.5, 0.05, 1.72]]; cable(b, l, 0.17); take('blue', 'cord end'); strands(b, l, 0.17, { n: 6, long: 0.42 }); take('yellow', 'frayed cord');
+  });
   return { nodes, parts, face, cord, marks: scars, mounts: [{ node: 'hook', at: [0, -0.35, 0], r: 0.45 }], core: { node: 'halfL', at: [-CX, -0.2, D + 0.17], r: 1.2 }, sockets: [{ fx: 'stars', node: 'all', live: 'dizzy', o: { at: [0, MID + 1.9, 0], r: 2.2, size: 0.42 } }] };
 }

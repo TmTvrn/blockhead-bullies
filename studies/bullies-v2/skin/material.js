@@ -9,10 +9,12 @@ import { GLEAM, gleam } from './gleam.js'; // shut or open: the metal round a mo
 // All bullies share four programs (paint, metal, each also welded). three.js throws a program away with the last material that uses it; these are kept, so the next bully need not build them again.
 const kept = new WeakSet(), keep = (renderer) => renderer?.info && setTimeout(() => { for (const p of renderer.info.programs ?? []) if (/bully2/.test(p.cacheKey) && p.usedTimes > 0 && !kept.has(p)) { kept.add(p); p.usedTimes++; } });
 // `extra` = { head, glow, uniforms }: GLSL that adds light of its own, like the horn's on the back of his head.
-export function makeMaterials(maps, damage, extra = {}) {
+// `kept`: { uFlash, uFine, uShow, uHurt, uMount, uGleam } of what he wore before: the very same objects are used again, so whoever holds one of them goes on turning it.
+export function makeMaterials(maps, damage, extra = {}, kept) {
   const whole = maps.whole ?? true; // false: PACKED, see bake.js
   const tears = !!damage?.tears; // the crew's way of being hurt, see damage.js
   const shared = { tOrm: { value: maps.orm }, tSky: { value: maps.sky }, tBrush: { value: maps.brush }, uDmg: { value: damage?.texture ?? null }, uHurt: { value: 0 }, uTexel: { value: maps.texels / maps.size }, uFlash: { value: 0 }, uShow: { value: 0 }, ...gleam(), tRelief: { value: maps.relief }, uFine: { value: 2 } };
+  if (kept) for (const k of ['uFlash', 'uFine', 'uShow', 'uHurt', 'uMount', 'uGleam']) if (kept[k]) shared[k] = kept[k];
   // Nothing about blows is asked until the first one lands.
   if (damage) { const { hit, clear } = damage; damage.hit = (...a) => { shared.uHurt.value = 1; hit.apply(damage, a); }; damage.clear = () => { shared.uHurt.value = 0; clear(); }; }
   const make = (metal, glove) => {
