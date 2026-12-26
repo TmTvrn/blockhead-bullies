@@ -6,7 +6,9 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { FOOT, FORE, PLATE, SHOULDER, SLOT, TILES, UPPER } from './model.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, spring, run, reach, stand, pieces } from './tools.js';
+import { V, mix, spring, run, reach, stand, pieces, inAll, putInAll } from './tools.js';
+import { AJAR, CROOKED, STANDS, change as moment, changing, door, helping, tips } from './helps.js';
+import { LONG, ON } from '../../kit/change.js';
 const { floor, hypot, asin } = Math, TAU = 2 * PI, NONE = Object.freeze({}), sm = (a, b, x) => ease((x - a) / (b - a)), snap = (s, t, d = 0.1) => ease((s - t) / d), out = (x) => 1 - (1 - clamp01(x)) ** 3;
 const STEP = 0.44, YAW = 0.3, [TW, TH, TD] = PLATE, BACK = 0.8;
 
@@ -20,7 +22,7 @@ export const REEL = {
   'Domino': [['notice', 0.55], ['wind', WIND], ['strike', STRIKE], ['recover', 4.2]],
   'Deal': [['wind', 0.8, { mode: 'deal' }], ['strike', 0.6, { mode: 'deal' }], ['recover', 2.0, { mode: 'deal' }]],
   'Walk': [['idle', STEP * 8, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 2.4]], 'Gasp': [['gasp', 0.8]], 'Panic': [['panic', 1.6]], 'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2.6, { hit: 1 }]],
-  'Disarmed': ACT('disarmed', 6), 'Surrender': ACT('surrender', 4), 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
+  'Disarmed': ACT('disarmed', 6), 'Surrender': ACT('surrender', 4), 'Change': [...ACT('change', LONG), ...ACT('helps', 4)], 'Helps': ACT('helps', 4), 'Knocked out': [['die', 1.9]],
 };
 
 // The row: from in front of him, round his left side, to his own heels.
@@ -31,8 +33,8 @@ const CHAIN = 0.112, K = (2 * asin((1.3 - TD) / TH)) / CHAIN ** 2;
 function topple(row, t, wall = 9) { const a = []; for (let i = row.length - 1; i >= 0; i--) { const s = t - i * CHAIN, free = s <= 0 ? 0 : (K * s * s) / 2, next = a[i + 1]; const stop = next === undefined ? min(PI / 2, wall) : next + asin(max(-0.9, min(0.95, (row[i].gap * cos(next) - TD) / TH))); a[i] = max(0, min(free, stop)); } return a; }
 
 export function makeActing(me) {
-  weld(me); me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { dizzy: 0 }), KEEP = ['t', 'calm', 'p', 'burst', 'show', 'q', 'ry', 'carry'];
-  const fresh = () => ({ y: 0, z: 0, x: 0, rx: 0, ry: 0, rz: 0, door: 0, latch: 0, shake: 0, dizzy: 0, burst: -1, chums: 0, legs: 0, float: 0, show: '', q: 0, lost: 0, carry: -1,
+  weld(me); me.reel = REEL; const J = me.joints, all = J.all, live = (me.live = { dizzy: 0 }), KEEP = ['t', 'calm', 'p', 'burst', 'show', 'q', 'ry', 'carry', 'haul', 'hang', 'chums'];
+  const fresh = () => ({ y: 0, z: 0, x: 0, rx: 0, ry: 0, rz: 0, door: 0, latch: 0, shake: 0, dizzy: 0, burst: -1, chums: 0, haul: -1, hang: 0, legs: 0, float: 0, show: '', q: 0, lost: 0, carry: -1,
     x0: 1.0, y0: 2.95, z0: 1.25, u0: 0, v0: 0, w0: 0, c0: 0, g0: 0, X0: 0, Y0: 0, Z0: 0, x1: 1.0, y1: 2.95, z1: 1.25, u1: 0, v1: 0, w1: 0, c1: 0, g1: 0, X1: 0, Y1: 0, Z1: 0 });
   let P = fresh(), S = { time: 0, phase: 'idle', p: 0 }, from = null, start = -9, wasK = '', wasT = -9, speed = null, winks = 0, burstWas = -1, qWas = 0, downWas = false;
   const G = { rx: spring(9, 0.2, 0.2, 0.16), rz: spring(9, 0.2, 0.2, 0.16), door: spring(14, 0.2, 0.5, 0.9), floor: spring(20, 0.12, 0.2, 0.3) }, D = Array.from({ length: 2 }, () => [spring(15, 0.3, 0.3, 0.5), spring(15, 0.3, 0.3, 0.5), spring(15, 0.3, 0.3, 0.5)]);
@@ -59,7 +61,7 @@ export function makeActing(me) {
     else if (k === 'recover') (mode === 'deal' ? oneMore : tidy)(t, p, F, calm);
     else if (k === 'ouch') { const h = beat(p, -0.02, 0.07, 0.26, 1), a = extra.from || 0; P.rx = -0.26 * h * cos(a); P.rz = -0.2 * h * sin(a); both(h, OUT[0], OUT[1]); P.door = 0.35 * h; F.mood = 'stun'; }
     else if (k === 'stun') dizzy(t, p, F, calm);
-    else if (k === 'act') ({ disarmed, surrender, helps }[extra.act] ?? (() => {}))(t, p, F, calm);
+    else if (k === 'act') ({ disarmed, surrender, change, helps }[extra.act] ?? (() => {}))(t, p, F, calm);
     else if (k === 'die') die(t, p, F, calm);
     else if (k === 'sleep') { P.rx = -0.05 + 0.02 * sin(t * 1.5); F.mood = 'sleepy'; }
     else if (k === 'held' || k === 'thrown') { P.y = 0.5; both(1, [2.9, 5.2, 0.6], [0.6, 0.8, 0]); P.y0 += 0.5 * sin(t * 17); P.y1 -= 0.5 * sin(t * 17); P.legs = 0.5 * sin(t * 15); F.mood = f.mood || 'shock'; }
@@ -122,11 +124,18 @@ export function makeActing(me) {
     const s = p * 4, fall = clamp01((s - 0.2) / 0.55) ** 2.2, boing = bounce(s - 0.75), quake = span(s, 0.98, 1.36, 0.06) + span(s, 2.12, 2.34, 0.05), peek = sm(1.45, 1.75, s) * (1 - sm(2.0, 2.15, s)) * 0.75 + sm(2.35, 2.7, s), rise = sm(2.95, 3.85, s); P.show = 'floor'; P.lost = 1; P.door = 0.04; P.rx = (1.5 * fall - boing) * (1 - rise) - 0.52 * peek * (1 - rise); const over = sm(0.05, 0.35, s) * (1 - sm(3.05, 3.6, s)); both(1, SIDE[0], SIDE[1]); both(over, [1.42, 5.3, -1.12 - mitts(s - 0.75)], [-1, 0.12, 0]); P.rx -= 0.022 * (0.5 + 0.5 * sin(t * 63)) * quake * calm; P.rz = 0.008 * sin(t * 63) * quake * calm; P.y0 += 0.035 * sin(t * 63 - 2.5) * quake * calm; P.y1 -= 0.035 * sin(t * 63 - 2.5) * quake * calm; both(sm(3.5, 3.95, s), [1.0, 2.75, 1.25]);
     F.mood = s < 0.8 ? 'shock' : peek > 0.35 && rise < 0.6 ? 'shock' : rise > 0.6 ? 'sniff' : 'blink'; F.brow = 1; F.up = 0.9 * peek * (1 - rise); F.look = peek > 0.6 && rise < 0.3 ? 0.7 * sin(s * 8) : 0;
   }
+  // Somebody brings him his door back. He goes behind his arms; nothing; one eye. It hangs on one barrel only. He stands ONE plate up, and does not look while the little one tips it over. And that was all right.
+  function change(t, p, F, calm) {
+    const s = p * LONG, c = moment(s), sad = 1 - sm(ON, 2.3, s), reach_ = beat(s, 2.38, 2.56, 2.66, 2.86), wince = beat(s, 2.7, 2.8, 2.98, 3.1); P.show = 'try'; P.q = s; P.haul = s; P.hang = c.hang; P.door = AJAR * c.on + 0.5 * c.jolt;
+    both(sad, [1.0, 2.75, 1.25]); both(c.flinch * (1 - 0.6 * c.peek), [0.95, 4.75 - 0.3 * c.peek, 1.85], [-0.5, 0.8, 0.1]); both(c.fly * (1 - c.on) + c.jolt, OUT[0], OUT[1]); hand(0, reach_, [2.5, 3.0, 1.9], [0.35, -0.75, 0.55], 1); both(c.proud * 0.9, [1.5, 3.0, 1.5], [-0.6, -0.2, 0.3]); both(beat(s, 3.02, 3.14, 3.3, 3.5), UP[0], UP[1]);
+    P.rx = 0.05 * sad - 0.17 * c.flinch + 0.1 * c.peek + 0.14 * c.jolt + 0.08 * c.amazed + 0.13 * reach_ - 0.06 * wince; P.rz = 0.012 * sin(t * 61) * c.flinch * (1 - c.peek) * calm + 0.05 * c.jolt * sin(s * 40) + 0.05 * reach_; P.ry = 0.1 * sm(0.1, 0.4, s) * (1 - sm(ON, 2.3, s)) - 0.3 * sm(2.36, 2.56, s) * (1 - sm(3.3, 3.55, s)); hopUp(s, 3.06, 0.26, 0.28);
+    F.mood = s < 0.32 ? 'sniff' : c.flinch > 0.4 && !(c.peek > 0.5) && s < 1.6 ? 'stun' : s < 1.6 ? 'wink' : s < 2.4 ? 'shock' : s < 2.72 ? 'smug' : s < 3.02 ? 'grit' : 'haha'; F.brow = s < 3 ? 1 : 0.6; F.look = s < ON ? 0.6 * (1 - c.drag) + 0.1 : s < 2.4 ? 0 : -0.7; F.up = s < 2.4 && s > ON ? -0.9 : -0.6; F.much = 0.85;
+  }
   // Later: the whole row, set up with great care, and the smallest one gives the push. Then his finger runs along the row, and one after the other they get up.
   // He turns with his finger in four steps: he rocks onto one foot and swings round it. [from, to, angle before, angle after, the foot that stays]
   const TURNS = [[2.3, 2.5, 0, -0.3, 1], [2.62, 2.87, -0.3, 0.06, -1], [3.02, 3.27, 0.06, 0.42, 1], [3.55, 3.85, 0.42, 0, -1]];
   function turnBy(s) { let x = 0, z = 0; for (const [a, b, r0, r1, f] of TURNS) { if (s <= a) break; const k = clamp01((s - a) / (b - a)), r = mix(r0, r1, ease(k)); P.ry = r; x += f * FOOT[0] * (cos(r0) - cos(r)); z += f * FOOT[0] * (sin(r) - sin(r0)); P.rz -= 0.085 * f * sin(PI * k); } const home = 1 - clamp01((s - 3.55) / 0.3); P.x += x * home; P.z += z * home; }
-  function helps(t, p, F, calm) { const s = p * 4, up = sm(2.3, 2.48, s) * (1 - sm(3.55, 3.9, s)), along = clamp01((s - 2.5) / 0.96), joy = beat(s, 1.75, 1.9, 2.1, 2.3); P.show = 'row'; P.q = s; P.chums = 1; hand(0, up, [mix(3.1, -0.3, along), 3.15 - 0.35 * sin(PI * along), mix(1.0, 1.75, sin(PI * along))], [mix(0.7, -0.6, along), -0.35, 0.75], 1); turnBy(s); both(joy, UP[0], UP[1]); hopUp(s, 1.8, 0.3, 0.26); P.rz += -0.045 * sin(PI * clamp01((s - 0.7) / 1.0)) * cos(clamp01((s - 0.7) / 1.0) * PI) * calm; P.rx = 0.05 * (1 - joy) + 0.1 * up; F.look = s < 0.7 ? -0.9 : s < 1.75 ? mix(-0.9, 0.9, clamp01((s - 0.7) / 0.95)) : s < 2.4 ? 0 : mix(-0.9, 0.9, along) * up; F.up = -0.5; F.mood = joy > 0.2 ? 'haha' : s < 0.7 || s > 2.5 ? 'smug' : 'manic'; F.brow = 0.6; }
+  function helps(t, p, F, calm) { const s = p * 4, up = sm(2.3, 2.48, s) * (1 - sm(3.55, 3.9, s)), along = clamp01((s - 2.5) / 0.96), joy = beat(s, 1.75, 1.9, 2.1, 2.3); P.show = 'row'; P.q = s; P.chums = 1; P.hang = 1; P.door = AJAR + 0.05 * sin(PI * p) ** 2; hand(0, up, [mix(3.1, -0.3, along), 3.15 - 0.35 * sin(PI * along), mix(1.0, 1.75, sin(PI * along))], [mix(0.7, -0.6, along), -0.35, 0.75], 1); turnBy(s); both(joy, UP[0], UP[1]); hopUp(s, 1.8, 0.3, 0.26); P.rz += -0.045 * sin(PI * clamp01((s - 0.7) / 1.0)) * cos(clamp01((s - 0.7) / 1.0) * PI) * calm; P.rx = 0.05 * (1 - joy) + 0.1 * up; F.look = s < 0.7 ? -0.9 : s < 1.75 ? mix(-0.9, 0.9, clamp01((s - 0.7) / 0.95)) : s < 2.4 ? 0 : mix(-0.9, 0.9, along) * up; F.up = -0.5; F.mood = joy > 0.2 ? 'haha' : s < 0.7 || s > 2.5 ? 'smug' : 'manic'; F.brow = 0.6; }
   function die(t, p, F, calm) { const s = p * 1.9, c = sm(0, 0.52, s); P.shake = 2.4 * c; P.rz = 0.12 * sin(s * 22) * c * calm; P.door = 0.9 * c * abs(sin(s * 19)); both(c, OUT[0], OUT[1]); F.mood = s < 0.2 ? 'shock' : 'ko'; F.glow = c; if (s > 0.55) { P.burst = s - 0.55; P.shake = 0; P.rz = 0; P.door = 0; } }
 
   // Two small stories: a plate he stands on the floor with great care falls over as soon as he looks away. And he conducts a row nobody else can see.
@@ -150,7 +159,8 @@ export function makeActing(me) {
       const arm = J['arm' + n], fore = J['fore' + n], mitt = J['mitt' + n]; back.set(s * 0.5, 0.1, 1); stand(arm, v.subVectors(sh, el), back); stand(fore, v.subVectors(el, wr), back); Q2.copy(fore.quaternion); fore.quaternion.premultiply(Q.copy(arm.quaternion).invert());
       back.x *= 1 - g; dir.set(s * P['u' + i], P['v' + i], P['w' + i]); const k = min(1, dir.length()); v.subVectors(wr, el).normalize(); if (k > 0.001) dir.normalize().lerp(v, 1 - k); else dir.copy(v); dir.x += 1.4 * s * k * (1 - k) * (1 - g); dir.z += 1.4 * k * (1 - k) * (1 - g) * (abs(P.rx) > 0.7 ? 0 : 1); stand(mitt, v.copy(dir).negate(), back); mitt.quaternion.premultiply(Q.copy(Q2).invert()); J['curl' + n].rotation.x = -1.75 * P['c' + i];
     }
-    me.chums.forEach((m, i) => { const j = J['chum' + i]; j.visible = P.chums > 0; if (!j.visible) return; const s = P.p * 4, hop = 0.35 * abs(sin(s * 6)) * beat(s, 1.7, 1.8, 2.3, 2.5); if (i) { j.position.set(5.5, 0.49 + hop, 2.2); j.rotation.set(0, -0.9, 0); } else { const go = beat(s, 0.1, 0.55, 0.62, 1.0); j.position.set(-5.6 + 0.72 * go, 0.49 + hop + 0.1 * abs(sin(s * 14)) * (go > 0 && go < 1 ? 1 : 0), 2.05 + 0.3 * go); j.rotation.set(0.2 * beat(s, 0.5, 0.62, 0.66, 0.8), mix(0.7, 1.0, go), 0); } });
+    J['stump door'].visible = !!J.door.userData.off || (P.haul >= 0 && P.haul < ON); if (P.hang) { J.door.rotation.z = CROOKED * P.hang; J.latch.rotation.z = 0.5 * P.hang; }
+    if (P.haul >= 0) { if (P.haul < ON) putInAll(J.door, all, door(P.haul, inAll(J.door, all, M), C)); changing(me.kids, P.haul); } else if (P.chums) helping(me.kids, P.p * 4); else me.kids.visible = false;
     tiles(); me.clock.value = t; live.dizzy = P.dizzy; if (burst) fly(P.burst);
     const F = P.F, face = me.face; face.express(F.mood, F.much ?? 1); face.look(max(-1, min(1, F.look)), max(-1, min(1, F.up))); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; const fl = me.paint?.shared?.uFlash; if (fl) fl.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
@@ -174,6 +184,7 @@ export function makeActing(me) {
     else if (shows === 'deal') { keep(q > 0.16 && q < 2.05 ? [1, 2, 3, ...(q > 1.15 && q < 1.9 ? [0] : [])].filter((i) => q < 1.95) : []); [2, 1, 3].forEach((slot, i) => { const s = q - 0.16 - 0.03 * i; if (s <= 0 || q > 2.45) return; const gone = sm(1.75, 2.0, q); hop(inside(slot, A), THROWN[i], out(s / 0.5), 0.35, 0, M); if (gone > 0) hop(THROWN[i], inside(slot, C), gone, 2.2, 1, M); set(i, M); }); const s = q - 1.15; if (s > 0 && s < 0.9) { const end = AWAY[0]; inside(0, A); B.makeRotationX(0.5).setPosition(0, 4.4, 1.75); if (s < 0.14) hop(A, B, s / 0.14, 0, 0, M); else if (s < 0.6) hop(B, end, (s - 0.14) / 0.46, 0.7, 1, M); else hop(end, A.copy(inside(0, C)), (s - 0.6) / 0.25, 1.5, 0, M); if (s < 0.85) set(5, M); } }
     else if (shows === 'spill') { stands(RING[0], 0.12 * beat(q, 0.9, 0.96, 1.0, 1.1), A); set(6, A); for (let i = 0; i < 5; i++) { const s = q - 1.0 - 0.09 * i; inside(i, A); if (s <= 0) { set(i, A); continue; } if (i < 4) { set(i, hop(A, SPILL[i], s / 0.6, 0.55 + 0.2 * (i % 2), 1, M)); continue; } A.copy(J.stand.matrix).multiply(R.makeRotationX(-0.08).setPosition(0, P.y0 - 0.1 - 0.62, 2.12)); if (q < 2.2) hop(inside(i, C), A, sm(1.55, 2.2, q), 0.1, 0, M); else if (q < 3.9) M.copy(A); else hop(A, SPILL[4], (q - 3.9) / 0.62, 1.7, 2, M); set(i, M); } }
     else if (shows === 'floor') AWAY.forEach((o, i) => set(i, o));
+    else if (shows === 'try') AWAY.forEach((o, i) => { if (i || q < 2.5) { set(i, o); return; } const u = (q - 2.5) / 0.24, k = tips(q), knock = q > 3.02 ? 0.1 * abs(sin((q - 3.02) * 14)) * Math.exp(-7 * (q - 3.02)) : 0; if (u < 1) hop(o, stands(STANDS, 0, C), u, 0.7, 0, M); else stands(STANDS, (PI / 2) * k - knock, M); set(0, M); });
     else if (shows === 'row') { keep([]); const fall = topple(ARC, q - 0.62); for (let i = 0; i < HOMEROW; i++) { const s = q - 2.6 - i * 0.12, up = ease(s / 0.2); stands(ARC[i], fall[i] * (1 - up) + 0.1 * abs(sin(max(0, s - 0.2) * 22)) * Math.exp(-7 * max(0, s - 0.2)) * (s > 0.2 ? 1 : 0), M); M.elements[13] += 0.4 * sin(PI * clamp01(s / 0.22)); set(i, M); } }
     else if (shows === 'one') { keep(q > 0.2 && q < 3.35 ? [2] : []); if (q > 0.2 && q < 3.35) { const r = max(0, q - 2.2), a = min(PI / 2, 9 * r * r) - (r > 0.42 ? 0.12 * abs(sin((r - 0.42) * 14)) * Math.exp(-6 * (r - 0.42)) : 0); if (q < 0.55) hop(inside(2, A), stands(ONE, 0, C), (q - 0.2) / 0.35, 0.5, 0, M); else if (q < 3.0) { stands(ONE, a, M); if (q < 1.5) M.multiply(R.makeRotationY(0.16 * (1 - sm(0.9, 1.4, q)) + 0.05 * sin(q * 19) * beat(q, 0.8, 0.9, 1.3, 1.45))); } else hop(stands(ONE, PI / 2, C), inside(2, A), (q - 3.0) / 0.35, 1.6, 1, M); set(5, M); } }
     else keep([]);

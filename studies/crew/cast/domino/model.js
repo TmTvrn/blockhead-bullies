@@ -7,7 +7,8 @@ import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { clock, sponge } from '../../kit/stuff.js';
+import { clock } from '../../kit/stuff.js';
+import { helpers } from './helps.js';
 import { V, boot } from './tools.js';
 import { marks } from './marks.js';
 import { loose, facing, strap, stump } from '../../kit/broken.js';
@@ -18,7 +19,6 @@ export function makeModel() {
   const node = (name, parent, p = [0, 0, 0], shade = name) => nodes.push({ name, parent, at: p, shade }), add = (n, kind, label, o = {}) => { const p = b.take(n, kind, label, o), w = W[n]; if (w) p.geometry.translate(-w[0], -w[1], -w[2]); parts.push(p); return p; }, loc = (p, n) => p.map((v, i) => v - W[n][i]);
   node('all'); node('stand', 'all'); node('low', 'stand', W.low); node('top', 'stand', W.top); node('door', 'low', loc(W.door, 'low')); node('latch', 'door', loc(W.latch, 'door')); node('mask', 'top', loc([0, 4.7, 0.84], 'top'), 'top');
   for (const [s, n] of [[1, 'L'], [-1, 'R']]) { node('leg' + n, 'low', loc([s * LEG, 1.05, 0], 'low')); node('arm' + n, 'top', loc([s * SHOULDER[0], SHOULDER[1], SHOULDER[2]], 'top')); node('fore' + n, 'arm' + n, [0, -UPPER, 0]); node('mitt' + n, 'fore' + n, [0, -FORE, 0]); node('curl' + n, 'mitt' + n, [s * 0.25, -0.62, 0]); }
-  node('chum0', 'all', [-4.6, 0.45, 3]); node('chum1', 'all', [4.6, 0.45, 3]);
 
   // ---- the slab: two cast halves with one groove between them
   const box = (x, y0, y1) => [[-x, y0], [x, y0], [x, y1], [-x, y1]], hole = box;
@@ -51,12 +51,12 @@ export function makeModel() {
   b.box(0, h / 2, 0, w - 0.12, h - 0.12, d, { bevel: 0.03 }); bit('blue', '#0e2f86'); b.box(0, h / 2, 0, w, h, d - 0.1, { bevel: 0.03 }); b.turned([[0, 0], [0.17, 0], [0.17, 0.03, 1], [0.12, 0.06], [0, 0.06]], 12, { at: at(0, h / 2, -d / 2 + 0.015, -PI / 2, 0, 0) }); bit('steel', '#7d8288');
   const g = new T.BufferGeometry(), N = bits.reduce((a, [q]) => a + q.attributes.position.count, 0), P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 3); let k = 0; for (const [q, col] of bits) { P.set(q.attributes.position.array, k * 3); Q.set(q.attributes.normal.array, k * 3); for (let i = 0; i < q.attributes.position.count; i++) col.toArray(C, (k + i) * 3); k += q.attributes.position.count; }
   g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Q, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); const tiles = own('all', new T.InstancedMesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.15 }), TILES), 'plates'); tiles.frustumCulled = false; tiles.castShadow = tiles.receiveShadow = true;
-  const chums = [0, 1].map((i) => { const m = own('chum' + i, sponge(new T.BoxGeometry(0.8, 0.84, 0.6, 3, 3, 3), { color: i ? '#f0a02c' : '#f2c531' }), 'chum'), e = new T.InstancedMesh(new T.SphereGeometry(0.1, 10, 8), new T.MeshStandardMaterial({ color: '#0b0a0c', roughness: 0.15 }), 2); [-1, 1].forEach((s, j) => e.setMatrixAt(j, new T.Matrix4().setPosition(s * 0.17, 0.1, 0.29))); m.add(e); const q = m.geometry.attributes.position; for (let j = 0; j < q.count; j++) { const v = V().fromBufferAttribute(q, j), r = v.length(); v.multiplyScalar(0.72 + 0.14 / r); q.setXYZ(j, v.x, v.y, v.z); } m.geometry.computeVertexNormals(); return m; });
+  const kids = helpers(parts);
   for (const p of parts) { const e = p.geometry?.attributes.edge?.array; if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95; } // edges worn like saw, bomb and walker
   for (const p of parts) if (['plates'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   // Two hinge leaves without a door, one bent out, one bent in.
   stump({ nodes, parts }, { after: 'door', parent: 'low', at: [1.13, 0.1, 0.9], turn: facing([0, 0, 1]) }, (b, take) => {
     strap(b, [[0.0, -0.92], [0.09, -0.7], [0.03, -0.36]], 0.5, 0.07, { x: -0.16, tear: 0.1 }); strap(b, [[0.0, 0.3], [0.1, 0.5], [0.05, 0.86]], 0.46, 0.07, { x: -0.1, tear: 0.12 }); take('brass', 'bent leaves'); loose(b, at(0.0, -0.05, 0.05, 0.4, 0, 0.2), 0.09, 0.06); take('steel', 'loose screw');
   });
-  return { nodes, parts, face, tiles, chums, clock, marks: marks(nodes, parts, loc), core: { node: 'mask', at: [0, 0.04, 0.16], r: 1.12 }, mounts: [{ node: 'door', at: loc([-1.1, 2.3, 1.12], 'door'), r: 0.45 }], sockets: [{ fx: 'stars', node: 'top', live: 'dizzy', o: { at: loc([0, 6.5, 0], 'top'), r: 1.5, size: 0.34 } }] };
+  return { nodes, parts, face, tiles, kids, clock, marks: marks(nodes, parts, loc), core: { node: 'mask', at: [0, 0.04, 0.16], r: 1.12 }, mounts: [{ node: 'door', at: loc([-1.1, 2.3, 1.12], 'door'), r: 0.45 }], sockets: [{ fx: 'stars', node: 'top', live: 'dizzy', o: { at: loc([0, 6.5, 0], 'top'), r: 1.5, size: 0.34 } }] };
 }

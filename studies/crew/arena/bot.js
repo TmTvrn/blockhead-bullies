@@ -30,10 +30,10 @@ export function makeBot(A, { way = 'friend', clumsy = 0, random = Math.random } 
     if (f.ghost && high) { const e = f.body.me.joints[f.body.core.node].matrixWorld.elements, l = hypot(e[8], e[10]) || 1, px = c.x + (e[8] / l) * 2, pz = c.z + (e[10] / l) * 2; if (hypot(px - a.x, pz - a.z) > 0.9 && a.state === 'ground') { go(px, pz); return want; } face(c); }
     if (!high && open && d < reach + 0.6 && (f.spot.which < 0 || !f.spot.sure) && f.fight.left && round < 2.5) { round += dt; go(a.x + uz * side - ux * 0.2, a.z - ux * side - uz * 0.2); return want; } if (!open) round = 0; // walk round him to the brass
     if (d > reach + 0.5) go(f.x, f.z); else if (d < f.r + 0.7) go(a.x + ux, a.z + uz, 0.6);
-    if (!high && f.fight.left && f.spot.on && f.spot.which < 0 && a.state === 'air') return want; // the ring is on his face, that is not what a friend hits
+    if (!high && f.fight.left && f.spot.on && f.spot.which < 0 && a.state === 'air') { if (a.vy < 1.5 && f.holds.length && f.brassHigh) tap('jump', 0.3); return want; } // the ring is on his face, that is not what a friend hits
     if (d < reach + 1.6) {
       face(high ? c : f.spot.on ? f.spot : f); if (high && c.y > 1.5) { if (a.state === 'ground') { tap('jump', 0.35); return want; } const y = a.y + 0.86; if (y > c.y - R * 0.7 && y < c.y + R * 0.7) { if (hypot(want.x, want.z) < 0.1) go(c.x, c.z, 0.05); tap('hands'); } else if (a.vy < 1 && y < c.y) tap('jump', 0.3); }
-      else { const j = f.holds.find((g) => !g.off); if (j && hypot(j.x - a.x, j.z - a.z) > 2.2) go(j.x, j.z, 0.5); if (a.state === 'ground' || f.spot.y + 0.5 - a.y < 1.4) { if (f.spot.on && f.spot.sure === false && f.spot.y > 1.6) tap('jump', 0.3); else tap('hands'); } }
+      else { const j = f.holds.find((g) => !g.off); if (j && hypot(j.x - a.x, j.z - a.z) > 2.2) go(j.x, j.z, 0.5); if (a.state === 'ground' || f.spot.y + 0.5 - a.y < 1.4) { if (f.brassHigh && a.state === 'ground') tap('jump', 0.35); else if (f.spot.on && f.spot.sure === false && f.spot.y > 1.6) tap('jump', 0.3); else tap('hands'); } }
     }
     return want;
   };
