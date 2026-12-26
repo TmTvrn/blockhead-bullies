@@ -1,0 +1,85 @@
+// The page: puts the simulation (sim/, parts/) and the picture (view/) together, reads keys, touch and gamepad, runs the clock.
+// ?still          nothing moves by itself; window.go steps and shoots (view/shot.cjs)      ?from=p4 start there     ?bot plays itself
+// ?quality=low|medium|high   ?size=1024 paint size
+import * as T from 'three';
+import { makeRoom } from '../../hero-v2/room.js';
+import { build as buildHero } from '../../hero-v2/hero.js';
+import { makeActing } from '../../hero-v2/acting.js';
+import { makeSparks } from '../../hero-v2/sparks.js';
+import { makeFx } from '../../bullies-v2/fx/fx.js';
+import { makeMarks } from '../../bullies-v2/marks.js';
+import { materials, clock, GOO_ROOM } from '../../materials/index.js';
+import { makeLevel } from '../sim/world.js';
+import { floorAt } from '../../../game/src/game/course/solids.js';
+import course from '../parts/index.js';
+import { makeBot } from '../play/bot.js';
+import { makeCtx } from './kit.js';
+import { makeCrew } from './crew.js';
+import scenery from './scenery.js'; import sponges from './sponges.js'; import slime from './slime.js'; import things from './things/index.js'; import finds from './finds.js'; import chute from './chute.js'; import decor from './decor/index.js'; import light from './light.js'; import effects from './fx.js'; import hud from './hud.js'; import sound from './sound.js';
+const { sin, cos, min, max, hypot, exp, abs, atan2 } = Math, $ = (id) => document.getElementById(id), clamp = (x, a, b) => min(b, max(a, x)), q = new URLSearchParams(location.search), still = q.has('still'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches && !still, weak = matchMedia('(pointer:coarse)').matches;
+const LEVELS = { low: { fine: 0, shadow: 1024, size: 1024, pixel: 1 }, medium: { fine: 1, shadow: 1024, size: weak ? 1024 : 2048, pixel: 1.5 }, high: { fine: 2, shadow: 2048, size: 2048, pixel: 2 } }, STEPS = ['low', 'medium', 'high'], asked = STEPS.includes(q.get('quality')) ? q.get('quality') : null, first = asked ?? (weak ? 'medium' : 'high');
+const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: still }), scene = new T.Scene(), camera = new T.PerspectiveCamera(42, 1, 0.1, 420), pause = () => new Promise((r) => setTimeout(r, 0));
+document.body.prepend(renderer.domElement);
+async function start() {
+  const size = +(q.get('size') ?? LEVELS[first].size), times = {}, lap = ((t) => (n) => { times[n] = Math.round(performance.now() - t); t = performance.now(); })(performance.now());
+  const L = makeLevel(course, { calm }); if (q.get('from')) L.restart(max(0, L.checks.findIndex((c) => c.part === q.get('from')))); lap('level');
+  const room = makeRoom(renderer, scene), mats = materials(GOO_ROOM, { low: first === 'low' }), under = {}, fx = makeFx(scene, { floor: (x, z) => floorAt(L.solids, x, z, L.me.y + 3, 0.1, 0, under)?.y ?? L.me.y - 8, reduce: calm }); scene.add(fx.root ?? new T.Group());
+  const ctx = makeCtx({ scene, renderer, camera, L, mats, room, calm, still, fx }), marks = makeMarks(scene); ctx.quality = LEVELS[first]; await pause();
+  const mods = {}; for (const [n, f] of Object.entries({ scenery, sponges, slime, things, finds, chute, decor, light, effects, hud, sound })) { if (q.has('without') && q.get('without').split(',').includes(n)) continue; ctx[n] = mods[n] = f(ctx); lap(n); await pause(); }
+  ctx.bake(); lap('bake'); await pause();
+  const hero = buildHero(renderer, { size: min(size, 2048), anisotropy: 4, rays: still ? 16 : 64 }), acts = makeActing(hero.rig, calm), sparks = makeSparks(calm), palms = [hero.rig.nodes.handR, hero.rig.nodes.handL], H = L.me; sparks.watch(L.moves.events, camera); scene.add(sparks.root, hero.rig.nodes.root, ...hero.under); lap('hero'); await pause();
+  const crew = q.has('nobody') ? { tick() {} } : await makeCrew(ctx, { size, anisotropy: 4, pause }); ctx.crew = crew; lap('crew');
+  // ---- settings
+  let level = first, pixel = 1, flash = 0; const fit = () => { renderer.setPixelRatio(pixel); renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fx.size?.(innerHeight * pixel, camera.fov); sparks.size?.(innerHeight * pixel); };
+  const quality = (name) => { const l = (ctx.quality = LEVELS[(level = name)]); hero.fine(l.fine); for (const list of Object.values(crew.pools ?? {})) for (const b of list) b.me.paint.shared.uFine.value = l.fine; room.shadow(l.shadow); pixel = min(devicePixelRatio, l.pixel); for (const f of ctx.tune) f(l); fit(); }; addEventListener('resize', fit); quality(first);
+  // ---- camera: the original's, plus what the player turns by hand, and never inside a wall
+  const own = { yaw: 0, pitch: 0, zoom: 1, idle: 9, near: 1 }, at = new T.Vector3(), eye = new T.Vector3(), dir = new T.Vector3(), film = { on: null };
+  function look(dt) {
+    const c = L.camera; own.idle += dt; if (own.idle > 2.5 && H.speed > 2) { const k = exp(-1.2 * dt); own.yaw *= k; own.pitch *= k; }
+    const yaw = c.yaw + own.yaw, pitch = clamp(c.pitch + own.pitch, 0.04, 1.3), wide = clamp(1.25 / camera.aspect, 1, 1.5); at.set(c.x, c.y, c.z); dir.set(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)); let far = c.dist * own.zoom * wide, free = 1;
+    for (let i = 3; i <= 14; i++) { const u = i / 14, s = L.s.wallAt(at.x + dir.x * far * u, at.y + dir.y * far * u, at.z + dir.z * far * u); if (s && s.skin !== 'hidden' && s.skin !== 'sponge' && s.skin !== 'roller') { free = max(0.22, (i - 1.2) / 14); break; } }
+    own.near += (free - own.near) * (dt ? 1 - exp(-(free < own.near ? 14 : 2.5) * dt) : 1); eye.copy(at).addScaledVector(dir, far * own.near); const p = L.poolAt(eye.x, eye.y, eye.z); if (p && eye.y < p.y + 0.6) eye.y = p.y + 0.6; if (!calm) eye.x += sin(H.t * 61) * H.kick * 0.13;
+    camera.position.copy(eye); camera.lookAt(at); if (film.on) film.on(camera, dt); camera.updateMatrixWorld(); room.span(17, 90); room.follow(H.x, H.y, H.z, 2.4);
+  }
+  // ---- hands
+  const keys = new Set(), stick = { id: null, x: 0, y: 0 }, want = { x: 0, z: 0 }, GO = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] }, DO = { Space: 'jump', KeyJ: 'hands', KeyX: 'hands', KeyK: 'clap', KeyC: 'clap' };
+  let playing = still, bot = null, padWas = 0; const press = (n) => { if (!playing) return; mods.sound?.wake?.(); L.press[n](); }, release = (n) => L.release[n]?.(), turn = (x, y) => { own.yaw += x; own.pitch = clamp(own.pitch + y, -0.5, 0.8); own.idle = 0; };
+  function steer() {
+    let x = stick.x, y = stick.y; const pad = navigator.getGamepads?.()[0];
+    if (pad) { const d = (i) => pad.buttons[i]?.pressed, now = (d(0) ? 1 : 0) | (d(1) || d(2) || d(7) ? 2 : 0) | (d(3) || d(5) ? 4 : 0) | (d(9) ? 8 : 0), on = now & ~padWas, up = padWas & ~now; padWas = now; if (on & 1) playing ? press('jump') : menu(false); if (on & 2) press('hands'); if (on & 4) press('clap'); if (on & 8) menu(playing); if (up & 1) release('jump'); if (up & 2) release('hands'); if (hypot(pad.axes[0], pad.axes[1]) > 0.18) { x += pad.axes[0]; y -= pad.axes[1]; } if (abs(pad.axes[2]) > 0.15) turn(-pad.axes[2] * 0.045, 0); if (abs(pad.axes[3]) > 0.15) turn(0, pad.axes[3] * 0.025); }
+    for (const k of keys) if (GO[k]) { x += GO[k][0]; y += GO[k][1]; } const l = max(1, hypot(x, y)), c = atan2(at.x - camera.position.x, at.z - camera.position.z); x /= l; y /= l; want.x = sin(c) * y - cos(c) * x; want.z = cos(c) * y + sin(c) * x; return want;
+  }
+  function menu(on) { playing = !on; document.body.classList.toggle('menu', on); if (on) { L.release.all(); keys.clear(); $('go').textContent = L.won ? 'Look around' : L.clock > 1 ? 'Go on' : 'Play'; $('text').textContent = weak ? 'Left thumb to move. Jump twice for the hand-up.' : 'WASD to move · Space to jump, twice for the hand-up · J or click to punch and grab · K to clap · drag to look around'; $('go').focus(); } }
+  $('go').onclick = () => { mods.sound?.wake?.(); menu(false); }; $('again').onclick = () => location.reload(); $('sound').onclick = () => { const on = mods.sound?.toggle?.(); $('sound').textContent = on ? 'Sound off' : 'Sound on'; }; $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+  let drag = null; const el = renderer.domElement; el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); if (e.button === 2) return press('clap'); drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; if (e.pointerType === 'mouse') press('hands'); });
+  el.addEventListener('pointermove', (e) => { if (drag?.id !== e.pointerId) return; turn(-(e.clientX - drag.x) * 0.006, (e.clientY - drag.y) * 0.004); drag.x = e.clientX; drag.y = e.clientY; }); const up = (e) => { if (e.pointerType === 'mouse') release('hands'); if (drag?.id === e.pointerId) drag = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', (e) => { e.preventDefault(); own.zoom = clamp(own.zoom * exp(e.deltaY * 0.001), 0.5, 1.6); }, { passive: false });
+  addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' || e.code === 'KeyP') return void (e.repeat || menu(playing)); if (!playing) return; if (GO[e.code]) { e.preventDefault(); keys.add(e.code); } else if (DO[e.code]) { e.preventDefault(); if (!e.repeat) press(DO[e.code]); } });
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (DO[e.code]) release(DO[e.code]); }); addEventListener('blur', () => { keys.clear(); L.release.all(); });
+  for (const [id, n] of [['tjump', 'jump'], ['thand', 'hands'], ['tclap', 'clap']]) { const o = $(id); o.addEventListener('pointerdown', (e) => { e.preventDefault(); o.setPointerCapture(e.pointerId); press(n); }); for (const x of ['pointerup', 'pointercancel']) o.addEventListener(x, () => release(n)); }
+  const pad = $('stick'), nub = $('nub'), tilt = (e) => { const r = pad.getBoundingClientRect(), k = r.width / 2; let x = (e.clientX - r.left - k) / (k * 0.75), y = (e.clientY - r.top - k) / (k * 0.75); const l = max(1, hypot(x, y)); x /= l; y /= l; stick.x = x; stick.y = -y; nub.style.transform = `translate(${x * k * 0.55}px,${y * k * 0.55}px)`; };
+  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); stick.id = e.pointerId; tilt(e); }); pad.addEventListener('pointermove', (e) => e.pointerId === stick.id && tilt(e)); for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, () => { Object.assign(stick, { id: null, x: 0, y: 0 }); nub.style.transform = ''; });
+  // ---- time
+  L.on('hurt', () => { flash = 1; hero.surge(0.7); });
+  const always = new Set(['p6']), body = hero.rig.nodes;
+  function step(dt) {
+    if (dt && (playing || bot)) L.tick(dt, bot ? bot.tick(dt) : steer()); clock.value = L.time; const t = L.time, sliding = H.act === 'stand' || H.act === 'run', act = H.act; if (sliding && L.s.hero.floor?.skin === 'chute') H.act = 'skid'; acts.tick(H, dt); acts.pose(H); acts.eye = atan2(camera.position.x - H.x, camera.position.z - H.z); H.act = act;
+    crew.tick(dt); marks.begin(); for (const f of L.foes) if (!f.dead && hypot(f.x - H.x, f.z - H.z) < 30 && (!calm || f.phase !== 'idle')) f.marks?.(marks, L.s.hero); for (const w of L.waves) marks.ring(w); for (const o of L.things) o.marks?.(marks, L.s.hero);
+    look(dt); for (const n in mods) mods[n].tick?.(dt, t); at.set(H.x, H.y, H.z); ctx.near(at, always); at.set(L.camera.x, L.camera.y, L.camera.z);
+    flash *= exp(-12 * dt); hero.skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.1); hero.floor = H.groundY; for (let i = 0; i < 2; i++) { const p = hero.rig.hands[i].portal.push; p.value += ((H.fists[i].away ? 1 : 0) - p.value) * min(1, dt * 12); } hero.rig.cushion = max(0, acts.cushion - 0.3) * 1.4; hero.tick(dt, camera); body.root.visible = !(L.s.hero.state === 'fall' && L.s.hero.age > 0.25); sparks.tick(dt, H, palms, body.body, true); fx.tick(dt, camera);
+  }
+  const draw = () => renderer.render(scene, camera); if (q.has('bot')) bot = makeBot(L, { from: q.get('from') });
+  window.go = { T, L, ctx, scene, renderer, camera, hero, crew, mods, own, film, times, step, draw, quality, get info() { return { ...renderer.info.render, level, pixel }; },
+    bot(from) { bot = from === null ? null : makeBot(L, { from }); }, run(sec, f) { for (let i = 0; i < sec * 60; i++) { f?.(i / 60); step(1 / 60); } },
+    // Quick: the simulation alone, without the picture. until: a condition
+    skip(sec, until) { for (let i = 0; i < sec * 60 && !until?.(); i++) L.tick(1 / 60, bot ? bot.tick(1 / 60) : { x: 0, z: 0 }); step(1 / 60); L.camera.find(L.s.hero); step(1 / 60); },
+    put(x, y, z, yaw = 0) { Object.assign(L.s.hero, { x, y, z, yaw, vx: 0, vy: 0, vz: 0, state: 'ground', inv: 9 }); L.camera.find(L.s.hero); L.tick(1 / 60); step(1 / 60); }, view(px, py, pz, tx, ty, tz, fov = 42) { film.on = px === null ? null : (c) => { c.position.set(px, py, pz); c.fov = fov; c.updateProjectionMatrix(); c.lookAt(tx, ty, tz); }; step(0); },
+    shot() { step(0); draw(); return renderer.domElement.toDataURL('image/png'); } };
+  step(1 / 60); draw(); console.log('ready', JSON.stringify(times)); if (still) return; await renderer.compileAsync(scene, camera); if (!bot) menu(true);
+  // Too slow for this machine: one level down, then fewer pixels (down to 720 lines). A step that gained nothing is taken back.
+  const N = 90, laps = new Float32Array(N); let last = performance.now(), n = -60, was = 0, undo = null, done = !!asked;
+  const judge = () => { laps.sort(); const t = laps[N >> 1]; n = -20; if (undo && t > was * 0.92 && t < 0.036) { undo(); undo = null; done = true; return; } undo = null; was = t; if (t < 0.0185) return; const i = STEPS.indexOf(level), old = level, px = pixel, least = min(1, 720 / innerHeight); if (i > 0) { quality(STEPS[i - 1]); undo = () => quality(old); } else if (pixel > least) { pixel = max(least, pixel * 0.8); fit(); undo = () => { pixel = px; fit(); }; } else done = true; };
+  renderer.setAnimationLoop((now) => { const raw = (now - last) / 1000; last = now; step(min(0.05, raw)); draw(); if (!done && playing && raw < 0.5) { if (n >= 0) laps[n] = raw; if (++n === N) judge(); } });
+}
+requestAnimationFrame(() => setTimeout(async () => { try { await start(); document.body.classList.add('ready'); } catch (e) { $('wait').textContent = 'It could not be built: ' + e.message; console.error(e.stack); } }, 30));
