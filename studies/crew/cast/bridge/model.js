@@ -28,7 +28,7 @@ export function makeModel() {
       b.turned([[0, -0.56], [0.17, -0.56, 1], [0.2, -0.52, 1], [0.2, -0.42], [r * 0.72, -0.4], [r * 0.78, -0.46, 1], [r, -0.46, 1], [r, 0.46, 1], [r * 0.78, 0.46, 1], [r * 0.72, 0.4], [0.2, 0.42], [0.2, 0.52, 1], [0.17, 0.56, 1], [0, 0.56]], 22, { at: X }); add(n, 'brass', 'wheel', { axis: [[0, 0, 0], [1, 0, 0]] });
       for (let j = 0; j < 5; j++) { const a = (j * 2 * PI) / 5; b.turned([[0.075, 0], [0, 0.002]], 8, { at: seat([s * 0.405, cos(a) * 0.3, sin(a) * 0.3], [s, 0, 0]) }); } add(n, 'black', 'wheel holes');
     }
-    const t = new Tread({ wheels: [[-TRACK.z, TRACK.y, TRACK.r + TRACK.thick / 2], [TRACK.z, TRACK.y, TRACK.r + TRACK.thick / 2]], width: TRACK.w, link: 0.5, thick: TRACK.thick, x }); treads.push(t); parts.push({ node: 'all', mesh: t.mesh, name: 'tread' });
+    const t = new Tread({ wheels: [[-TRACK.z, TRACK.y, TRACK.r - TRACK.thick * 0.1], [TRACK.z, TRACK.y, TRACK.r - TRACK.thick * 0.1]], width: TRACK.w, link: 0.5, thick: TRACK.thick, x }); treads.push(t); parts.push({ node: 'all', mesh: t.mesh, name: 'tread' });
   }
   // ---- the gatehouse: one cast box, a face, a flat roof
   const H = 3.4, y = (v) => v - FLOOR, slab = (w, d, y0, y1, c, bevel) => b.block([[-w + c, -d], [w - c, -d], [w, -d + c], [w, d - c], [w - c, d], [-w + c, d], [-w, d - c], [-w, -d + c]].flatMap(([x, z]) => [[x, y0, z], [x, y1, z]]), { bevel }); node('body', 'all', [0, FLOOR, 0], 'body');

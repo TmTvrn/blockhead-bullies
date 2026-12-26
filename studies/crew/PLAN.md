@@ -58,6 +58,8 @@ Every bully plays: main attack · second attack or trick · Walk (or roll, crawl
 ## Motion rules (from the first motion review, `reviews/motion.md`)
 Stills do not show these. Film every clip with `film.cjs` and step through it before you report.
 - **A hold is right, a freeze is not.** In Surrender and other holds he shivers in short bouts (9 to 11 per second, 1 to 1.5 degrees, the hiding part .04 s later), holds his breath between them, and loose parts rattle along.
+- **No picture lasts longer than .25 s without something loose moving,** and a wind-up grows until it goes off. Look first where he should be hit or feared: dizzy, full wind-up, just before the burst.
+- **Work needs contact:** the hand is on the thing, and the thing answers within .05 s.
 - **Hold the joke.** The picture that explains the gag (full reach, "oh no", stuck) stays .16 to .3 s before the next thing starts.
 - **Cause before result.** Flash, then smoke, lava or ball within .05 s; the lid opens before anything comes out; nothing passes through a closed wall.
 - **Every shot and landing kicks the whole body**, like the walker's rockets: back in .04 s, home in .15 s, a foot that gives way.

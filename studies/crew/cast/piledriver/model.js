@@ -37,7 +37,7 @@ export function makeModel() {
   node('ground'); node('all'); node('base', 'all'); node('drum', 'base'); node('mast', 'base'); node('railL', 'mast'); node('railR', 'mast'); node('crown', 'mast'); node('sheaveF', 'crown'); node('sheaveB', 'crown'); node('gateL', 'mast'); node('gateR', 'mast'); node('head', 'mast'); node('ram', 'head');
 
   // ---- two blue treads with a gate between them: what he works on stands in the middle
-  const treads = [-1, 1].map((s) => { const t = new Tread({ wheels: WHEELS.map((z) => [z, WHEEL.y, WHEEL.r]), width: 1.04, link: 0.26, thick: 0.13, x: s * 2.16 }); own('base', t.mesh, 'tread'); return t; });
+  const treads = [-1, 1].map((s) => { const t = new Tread({ wheels: WHEELS.map((z) => [z, WHEEL.y, WHEEL.r - 0.08]), width: 1.04, link: 0.26, thick: 0.13, x: s * 2.16 }); own('base', t.mesh, 'tread'); return t; });
   for (const s of [-1, 1]) WHEELS.forEach((z, i) => {
     const n = `wheel${s > 0 ? 'L' : 'R'}${i}`; W[n] = [s * 2.16, WHEEL.y, z]; node(n, 'base', 'wheels');
     const M = at(s * 2.16, WHEEL.y, z, 0, 0, (-s * PI) / 2), r = WHEEL.r - 0.075;
@@ -119,6 +119,7 @@ export function makeModel() {
   ];
   const wear = wearOf(nodes, parts.filter((p) => ['head', 'face plate', 'frame', 'gate', 'crown', 'crown cap'].includes(p.name)), { room: 96 - mine.length, amount: 0.5 });
   calm(parts, ['blue', 'red'], 0.82); calm(parts, ['yellow'], 0.9);
+  for (const p of parts) if (['rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, treads, coil, chain, crater, stones, shock, fence,
     // The pin that holds the ram, and the eye of the chain: both stand open to the front and the sides whenever he is down.
     mounts: [{ node: 'ram', at: [0, -0.26, 0.72], r: 0.42 }, { node: 'head', at: [0, TALL + EYE, 0], r: 0.4 }], core: { node: 'head', at: local('head', [0, y0 + 1.58, fz]), r: 1.4 },

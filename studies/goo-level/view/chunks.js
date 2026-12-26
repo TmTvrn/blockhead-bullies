@@ -1,4 +1,4 @@
-// Cuts what stands still into pieces the camera can skip. In: one long geometry of one material. Out: [{ geometry, coarse, tier, sphere }]; coarse = the same with corners snapped to a 14 cm grid, for far away (or null).
+// Cuts what stands still into pieces the camera can skip. In: one long geometry of one material. Out: [{ geometry, coarse, coarsest, tier, sphere }]; coarse = the same with corners snapped to a grid, for far away (or null).
 // It finds what hangs together (a screw, a rail, a deck), sorts it by size into tiers and by place into cells. Small things are only drawn when near.
 import { BufferAttribute, BufferGeometry } from 'three';
 // up to this radius (m), size of a cell (m), throws a shadow
@@ -14,21 +14,28 @@ export function chunks(g) {
   const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, join = (a, b) => { a = root(a); b = root(b); if (a !== b) up[max(a, b)] = min(a, b); };
   for (let t = 0; t < I.length; t += 3) { join(I[t], I[t + 1]); join(I[t], I[t + 2]); }
   const box = new Map(); for (let i = 0; i < n; i++) { const r = root(i); let b = box.get(r); if (!b) box.set(r, (b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity, null])); for (let k = 0; k < 3; k++) { const v = P[i * 3 + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } }
-  const cells = new Map(); for (const b of box.values()) { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, tier = TIERS.findIndex((t) => r <= t[0]), c = TIERS[tier][1], at = r > c ? 'whole' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(), key = tier + '|' + at; b[6] = cells.get(key); if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] })); }
-  for (let t = 0; t < I.length; t += 3) box.get(root(I[t]))[6].tris.push(t);
+  const cells = new Map(); for (const b of box.values()) { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, tier = TIERS.findIndex((t) => r <= t[0]), c = TIERS[tier][1], long = r > c, at = long ? 'long' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(), key = tier + '|' + at; if (long) { b[6] = null; continue; } b[6] = cells.get(key); if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] })); }
+  for (let t = 0; t < I.length; t += 3) {
+    let to = box.get(root(I[t]))[6]; // what is longer than a cell is cut where the cells end
+    if (!to) { const c = TIERS.at(-1)[1], [a, b, d] = [0, 1, 2].map((k) => floor((P[I[t] * 3 + k] + P[I[t + 1] * 3 + k] + P[I[t + 2] * 3 + k]) / 3 / c)), key = `${TIERS.length - 1}|${a},${b},${d}`; to = cells.get(key); if (!to) cells.set(key, (to = { tier: TIERS.length - 1, tris: [] })); }
+    to.tris.push(t);
+  }
   const now = new Int32Array(n).fill(-1), out = [];
   for (const { tier, tris } of cells.values()) {
     const used = [], index = new Uint32Array(tris.length * 3); let w = 0; for (const t of tris) for (let k = 0; k < 3; k++) { const v = I[t + k]; if (now[v] < 0) { now[v] = used.length; used.push(v); } index[w++] = now[v]; }
     const p = new Float32Array(used.length * 3), a = new Float32Array(used.length * 3), e = new Float32Array(used.length); used.forEach((v, i) => { for (let k = 0; k < 3; k++) { p[i * 3 + k] = P[v * 3 + k]; a[i * 3 + k] = A[v * 3 + k]; } e[i] = E[v]; now[v] = -1; });
-    if (!tris.length) continue; const o = new BufferGeometry(); o.setAttribute('position', new BufferAttribute(p, 3)); o.setAttribute('normal', new BufferAttribute(a, 3)); o.setAttribute('edge', new BufferAttribute(e, 1)); o.setIndex(new BufferAttribute(used.length < 65536 ? new Uint16Array(index) : index, 1)); o.computeBoundingSphere(); out.push({ geometry: o, coarse: tier > 2 && tris.length > 150 ? coarser(o, 0.14) : null, tier, sphere: o.boundingSphere, tris: tris.length });
+    if (!tris.length) continue; const o = new BufferGeometry(); o.setAttribute('position', new BufferAttribute(p, 3)); o.setAttribute('normal', new BufferAttribute(a, 3)); o.setAttribute('edge', new BufferAttribute(e, 1)); o.setIndex(new BufferAttribute(used.length < 65536 ? new Uint16Array(index) : index, 1)); o.computeBoundingSphere(); out.push({ geometry: o, coarse: tier > 1 && tris.length > 150 ? coarser(o, [0, 0, 0.1, 0.13, 0.16][tier]) : null, coarsest: tier > 3 && tris.length > 150 ? coarser(o, 0.34) : null, tier, sphere: o.boundingSphere, tris: tris.length });
   }
   return out;
 }
-// Corners in the same little cube that look the same way become one; triangles that lost a corner go.
+// Corners in the same little cube move to one place, so nothing tears; triangles that lost a corner go. null = not worth it.
 export function coarser(g, grid) {
-  const P = g.attributes.position.array, A = g.attributes.normal.array, E = g.attributes.edge.array, I = g.index.array, n = P.length / 3, to = new Int32Array(n), seen = new Map(), p = [], a = [], e = [], k = [];
-  for (let i = 0; i < n; i++) { const x = round(P[i * 3] / grid) + 2048, y = round(P[i * 3 + 1] / grid) + 2048, z = round(P[i * 3 + 2] / grid) + 2048, key = ((x * 4096 + y) * 4096 + z) * 27 + (round(A[i * 3]) + 1) * 9 + (round(A[i * 3 + 1]) + 1) * 3 + round(A[i * 3 + 2]) + 1; let v = seen.get(key); if (v === undefined) { seen.set(key, (v = e.length)); p.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); a.push(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); e.push(E[i]); } to[i] = v; }
-  const cube = (v) => (round(p[v * 3] / grid) * 4096 + round(p[v * 3 + 1] / grid)) * 4096 + round(p[v * 3 + 2] / grid);
-  for (let t = 0; t < I.length; t += 3) { const u = to[I[t]], v = to[I[t + 1]], w = to[I[t + 2]], cu = cube(u), cv = cube(v), cw = cube(w); if (cu !== cv && cv !== cw && cu !== cw) k.push(u, v, w); }
-  if (k.length > I.length * 0.75) return null; const o = new BufferGeometry(); o.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); o.setAttribute('normal', new BufferAttribute(new Float32Array(a), 3)); o.setAttribute('edge', new BufferAttribute(new Float32Array(e), 1)); o.setIndex(k); o.boundingSphere = g.boundingSphere; return o;
+  const P = g.attributes.position.array, A = g.attributes.normal.array, E = g.attributes.edge.array, I = g.index?.array ?? [...Array(g.attributes.position.count).keys()], n = P.length / 3, to = new Int32Array(n), cubes = new Map(), cube = [], seen = new Map(), p = [], a = [], e = [], k = [];
+  for (let i = 0; i < n; i++) {
+    const at = ((round(P[i * 3] / grid) + 4096) * 8192 + round(P[i * 3 + 1] / grid) + 4096) * 8192 + round(P[i * 3 + 2] / grid) + 4096; let c = cubes.get(at); if (c === undefined) cubes.set(at, (c = [cubes.size, 0, 0, 0, 0])); c[1] += P[i * 3]; c[2] += P[i * 3 + 1]; c[3] += P[i * 3 + 2]; c[4]++;
+    const key = c[0] * 27 + (round(A[i * 3]) + 1) * 9 + (round(A[i * 3 + 1]) + 1) * 3 + round(A[i * 3 + 2]) + 1; let v = seen.get(key); if (v === undefined) { seen.set(key, (v = e.length)); cube.push(c); a.push(A[i * 3], A[i * 3 + 1], A[i * 3 + 2]); e.push(E[i]); } to[i] = v;
+  }
+  for (const c of cube) p.push(c[1] / c[4], c[2] / c[4], c[3] / c[4]);
+  for (let t = 0; t < I.length; t += 3) { const u = to[I[t]], v = to[I[t + 1]], w = to[I[t + 2]]; if (cube[u] !== cube[v] && cube[v] !== cube[w] && cube[u] !== cube[w]) k.push(u, v, w); }
+  if (k.length > I.length * 0.75 || k.length < 12) return null; const o = new BufferGeometry(); o.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); o.setAttribute('normal', new BufferAttribute(new Float32Array(a), 3)); o.setAttribute('edge', new BufferAttribute(new Float32Array(e), 1)); o.setIndex(k); o.boundingSphere = g.boundingSphere; return o;
 }

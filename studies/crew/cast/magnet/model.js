@@ -134,6 +134,7 @@ export function makeModel() {
     ...[1, -1].map((s) => ['lower' + (s > 0 ? 'L' : 'R'), [s * RAD, 2.52, 0], [PI / 2, 0, 0], 0.67, 0.71, 0.07]), ...[1, -1].map((s) => ['hub', [s * 0.47, HUB, 0], [0, PI / 2, 0], 0.56, 0.56, 0.06]), ...[1, -1].map((s) => ['lower' + (s > 0 ? 'L' : 'R'), [s * RAD, 1.34, 0], [PI / 2, 0, 0], 0.72, 0.76, 0.07]), ['block', [0, BLOCK, -0.135], [0, 0, 0], 1.37, 1.37, 0.07], ['block', [0, BLOCK, 0.76], [0, 0, 0], 1.37, 1.37, 0.09]];
   const cracks = new T.InstancedMesh(slab8, new T.MeshBasicMaterial({ color: '#ffc34d', transparent: true, blending: T.AdditiveBlending, depthWrite: false }), SEAMS.length); cracks.frustumCulled = false; cracks.name = 'cracks'; cracks.castShadow = false; cracks.visible = false; cracks.setColorAt(0, new T.Color(1, 1, 1)); parts.push({ node: 'all', mesh: cracks, name: 'cracks' });
   cracks.userData.seams = SEAMS.map(([n, p, r, x, y, z]) => [n, new T.Matrix4().compose(V(...local(n, p)), new T.Quaternion().setFromEuler(new T.Euler(...r)), V(x, y, z))]);
+  for (const p of parts) if (['grass', 'hum', 'cracks'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, hum, cracks, grass, marks: marks(nodes, parts, local), mounts: [{ node: 'pin', at: [0, 0, 0.7], r: 0.55 }], core: { node: 'block', at: [0, 0, 0.9], r: 1.25 }, sockets: [{ fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 1.1, 0], r: 1.3, size: 0.36 } }] };
 }
 // Blades of toy grass in four clumps: thick, bent, three flat sides.

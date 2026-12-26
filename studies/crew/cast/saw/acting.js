@@ -7,7 +7,10 @@ import { REEL as OLD } from '../../../bullies-v2/reel.js';
 import { ARM, BLADE, HULL, LEG, LONG, NECK, SLEEVE } from './model.js';
 import { euler, extend, hulls, lowest, matrixOf, place, way } from './more.js';
 const { PI, abs, acos, cos, exp, max, min, sin, sqrt } = Math, TAU = 2 * PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion();
-export const CARD = { name: 'Saw', line: 'Two wheels with teeth and a race that nobody else is running.', weapon: 'He drops onto his two blades and rolls you down like a cart without a driver.', tool: 'Hit the hubs. One blade rolls away; he shows off with the other until it unscrews itself and flies off.', helps: 'His blades hang safely off the floor as two little Ferris wheels. He turns them very slowly, and looks after every guest.', size: [1.5, 2.9, 9] };
+// Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was. In all other clips nothing of him goes under it.
+const DIGS = ['edges', 'rim', 'head', 'rivet', 'ring', 'plate', 'fin', 'lid', 'screw', 'screw slot', 'grime', 'face', 'deep', 'hub', 'sole', 'boot'];
+export const CARD = { name: 'Saw', line: 'Two wheels with teeth and a race that nobody else is running.', weapon: 'He drops onto his two blades and rolls you down like a cart without a driver.', tool: 'Hit the hubs. One blade rolls away; he shows off with the other until it unscrews itself and flies off.', helps: 'His blades hang safely off the floor as two little Ferris wheels. He turns them very slowly, and looks after every guest.', size: [1.5, 2.9, 9],
+  digs: DIGS };
 const T_OFF = 7.6, act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = { ...OLD.saw, 'Disarmed': act('disarmed', T_OFF), 'Surrender': act('surrender', 4), 'Helps': act('helps', 4) };
 // Where the blades lie in the end, left and right.
@@ -73,7 +76,7 @@ export function makeActing(me) {
     const s = p * 4, calm = S.reduce ? 0.35 : 1; quiet(); const hide = way(s, [[0, 0.5], [0.3, 1], [2.85, 1], [3.7, 0]]), left = way(s, [[0.8, 0], [1.05, 1], [1.35, 1], [1.6, 0]]), right = way(s, [[1.35, 0], [1.6, 1], [1.8, 1], [2.05, 0]]), peek = way(s, [[1.85, 0], [2.1, 1], [2.4, 1], [2.55, 0]]), duck = way(s, [[2.4, 0], [2.58, 1], [2.85, 1], [3.5, 0]]), quake = hide * (1 - 0.8 * peek) * calm * 0.012 * sin(t * 71), end = 1 - hide;
     stand({ y: -0.3 * hide - 0.06 * duck - 0.08 * end, z: -0.2 * hide, rx: 0.3 * hide + 0.06 * duck + 0.05 * end, rz: quake + 0.05 * (left - right), nx: 0.34 * hide + 0.14 * duck - 0.12 * peek + 0.05 * end, ny: 0.2 * (right - left) + quake * 2, nz: 0.1 * (left - right), boots: [[0.12 * hide, -0.05, 0, 0, 0.12 * hide], [-0.12 * hide, -0.35, 0, 0, -0.12 * hide]] });
     const both = (i, k) => arm(i, { el: 0.72 * hide + 0.1 * k - 0.05 * duck - 0.1 * end, fw: 1.05 * hide + 0.12 * k * hide + 0.12 * end, long: ARM.max * hide + ARM.rest * end, bel: -0.5 * hide - 0.15 * end, bfw: 1.75 * hide }); both(1, left - 0.6 * right - 0.9 * peek); both(0, right - 0.6 * left - 0.1 * peek); lyingBoth();
-    if (s < 0.85) look('stun'); else if (s < 1.85) look('shock', way(s, [[0.85, 0], [1.05, 0.9], [1.35, 0.9], [1.6, -0.9], [1.8, -0.9]]), -0.3, { brow: 1, k: 0.7 }); else if (s < 2.45) look('shock', 0, 0.35, { brow: 1, k: 0.55 }); else if (s < 2.95) look('stun'); else look('shock', way(s, [[3.0, 0], [3.2, -0.6], [3.4, 0.6], [3.6, 0]]), 0.2, { brow: 1, k: 0.6 });
+    if (s < 0.85) look('stun'); else if (s < 1.85) look('shock', way(s, [[0.85, 0], [1.05, 0.9], [1.35, 0.9], [1.6, -0.9], [1.8, -0.9]]), -0.3, { brow: 1, k: 0.7 }); else if (s < 2.45) look('shock', 0, 0.35, { brow: 1, k: 0.55 }); else if (s < 2.95) look('stun'); else look('shock', way(s, [[3.0, 0], [3.2, -0.6], [3.4, 0.6], [3.6, 0]]), 0.2, { brow: 1, k: 0.9 });
   }
   const lyingBoth = () => { lying(0, 0); lying(1, 0.6); };
 

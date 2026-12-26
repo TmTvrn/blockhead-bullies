@@ -119,6 +119,7 @@ export function makeModel() {
   // The big calm surfaces keep their paint: edges of block and plate wear in broken pieces only.
   const rag = (x, y, z) => { const v = sin(x * 5.1 + z * 2.3) + sin(y * 6.3 + 1.7) + 0.6 * sin((x + y) * 11); return v > 0.5 ? 0.95 : v > -0.4 ? 0.5 : 0.2; };
   for (const p of parts) if (['face plate', 'head block'].includes(p.name)) { const P = p.geometry.attributes.position, E = p.geometry.attributes.edge; for (let i = 0; i < P.count; i++) E.setX(i, E.getX(i) * rag(P.getX(i), P.getY(i), P.getZ(i)) * 0.95); } else if (CALM[p.name]) { const E = p.geometry.attributes.edge; for (let i = 0; i < E.count; i++) E.setX(i, E.getX(i) * CALM[p.name]); }
+  for (const p of parts) if (['steel slab', 'afterimage', 'path'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return { nodes, parts, face, thin, marks: worn,
     mounts: ['L', 'R'].map((n, i) => ({ node: 'wedge' + n, at: [i ? -0.45 : 0.45, 0, 0], r: 0.45 })), core: { node: 'face', at: [0, 0, 0], r: 1.2 },
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 1.9, MID], r: 1.7, size: 0.36 } }] };

@@ -14,15 +14,17 @@ const { exp, hypot, floor, atan2 } = Math, NONE = Object.freeze({}), V = (x = 0,
 export const CARD = { name: 'Squeezer', line: 'A show-off with a press for a mouth, guardian of the acid site: he squeezes, he fires, he poses.', weapon: 'Three pumps on the lever, then a flat wave of acid slime across the floor', tool: 'Bounce his own spray into the press lock on his front: it jams, bursts off, and the sponge shoots out of his jaws. Then the platen falls off its pistons.', helps: 'Presses golden berries, gently, with his bare chin, and pours cups for everybody', size: [1.45, 3.55, 11] };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
-  'Squeeze!': [['notice', 0.42], ['wind', 2.3], ['strike', 0.8], ['recover', 2.6]],
+  'Squeeze!': [['notice', 0.42], ['wind', 2.3], ['strike', 0.8], ['recover', 3.2]],
   'Triple shot': [['notice', 0.3], ['wind', 0.55, { mode: 'lob' }], ['strike', 2.1, { mode: 'lob' }], ['recover', 0.9, { mode: 'lob' }]],
   'Roll': [['idle', 2.8, { move: 1 }]], 'Fidget': [['idle', 8, { calm: true }]], 'Laugh': [['laugh', 1.9]], 'Panic': [['panic', 1.6]], 'Gasp': [['gasp', 0.6]],
   'Punched': [['ouch', 0.4, { hit: 1 }]], 'Dizzy': [['stun', 2, { hit: 1 }]], 'Disarmed': act('disarmed', 4.4), 'Surrender': act('surrender', 4.4), 'Helps': [...act('helps', 4), ...act('helps', 4)], 'Knocked out': [['die', 2.2]],
 };
-const SPEED = 1.5 / SCALE, STRIKE = 0.8, RECOVER = 2.6, LOB = 2.1, LIMP = { t: 1, F: 1, calm: 1, wave: 1, k: 1, noblend: 1 };
+const SPEED = 1.5 / SCALE, STRIKE = 0.8, RECOVER = 3.2, LOB = 2.1, LIMP = { t: 1, F: 1, calm: 1, wave: 1, k: 1, noblend: 1 };
 // When each of the three shots leaves (of p), and where it lands. The third is only a bubble.
 const SHOTS = [[0.10, -0.9, 6.6], [0.36, 1.0, 7.0]], FLIGHT = 0.24;
 
+// The recover in its own beats: half a second of laughing, .3 s in which the plate trembles up, then the pop. `told` gives the beat (0 to 1.16) that belongs to p.
+const LAUGH = 0.5, POP = 0.8, told = (p) => { const s = p * RECOVER; if (s < POP) return (0.1499 * s) / POP; const o = 0.39 + s - POP + 0.0002; return (o < 1.35 ? o : o + (PI / 34) * 2.6) / 2.6; };
 const SINK = 0.075; // the lugs of the treads end that high over y = 0 in the model
 export function makeActing(me) {
   weld(me);
@@ -31,7 +33,7 @@ export function makeActing(me) {
   const fresh = () => ({ x: 0, y: 0, z: 0, tip: 0, rx: 0, ry: 0, rz: 0, jaw: 0, ext: 0, lever: 0, tooth: 0, lockShake: 0, level: 0.34, flow: 0, spout: 0, bubble: 0, by: 0, wave: -1, steam: 0, shake: 0, jig: 0, puff0: 0.5, puff1: 0.5, valve: 0,
     // Hands: how far out, how high, how far to the front; the elbow's way; how the fist is turned. 0 = right, 1 = left (at the lever).
     x0: 2.72, y0: 1.72, z0: 0.35, ox0: 1.4, oy0: 0.5, oz0: -1, a0: 0, b0: 0, c0: 0, x1: 2.72, y1: 1.72, z1: 0.35, ox1: 1.4, oy1: 0.5, oz1: -1, a1: 0, b1: 0, c1: 0, grip: 0,
-    sy: 0, sr: 0, stretch: 0, gone: 0, lost: 0, helps: 0, juice: 0, cup: 0, pour: 0, act: 0, dizzy: 0, die: 0 });
+    sy: 0, sr: 0, stretch: 0, gone: 0, lost: 0, helps: 0, juice: 0, cup: 0, pour: 0, act: 0, dizzy: 0, die: 0, drop: 0, flat: 1, wide: 1, held: 0, lift: 0 });
   let P = fresh(), from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, way = 0, winks = 0;
   const G = { rx: spring(9, 0.22, 0.3, 0.16), rz: spring(9, 0.22, 0.3, 0.16), jaw: spring(26, 0.13, 0.45, 0.35), sx: spring(9, 0.07, 0, 0.55), sz: spring(9, 0.07, 0, 0.55), sponge: spring(30, 0.13, 0, 0.45), sway: spring(16, 0.12, 0, 0.3), valve: spring(40, 0.12, 0.6, 0.3), lever: spring(34, 0.13, 0.3, 0.4), pawl: spring(60, 0.14, 0, 0.5), b0: spring(26, 0.13, 0.4, 0.25), b1: spring(26, 0.13, 0.4, 0.25) },
     lag = [0, 1].map(() => [0, 1, 2].map(() => spring(17, 0.42, 0.3, 0.6)));
@@ -44,7 +46,7 @@ export function makeActing(me) {
     // Standing about: he breathes with his chest out, and the slime with him.
     const b = sin(t * 2.4); P.jaw = 0.012 + 0.012 * b; P.rx = -0.03; P.y0 += 0.05 * b; P.y1 += 0.05 * b; P.x0 += 0.05 * b; P.x1 += 0.05 * b; P.ext = 0.02 - 0.02 * b;
     if (m > 0.01) { // the walk of a man who carries two invisible barrels
-      const s = sin(t * 5.2), c = cos(t * 5.2); P.ry = 0.17 * s * m; P.rz = 0.055 * c * m * calm; P.rx = 0.03 * m + 0.02 * abs(c) * m; for (const [i, d] of [[0, 1], [1, -1]]) { hand(i, 2.8, 1.9 + 0.12 * abs(s), 0.35 + 0.75 * d * s, m); P['puff' + i] = 0.62; } P.jaw += 0.03 * abs(s) * m; F.mood = 'smug';
+      const s = sin(t * 2 * PI / 1.4), c = cos(t * 2 * PI / 1.4), clack = (x) => { const u = (((x % 0.35) + 0.35) % 0.35) / 0.12; return u < 0.3 ? ease(u / 0.3) : 1 - ease((u - 0.3) / 0.7); }, hit = clack(t) * m * calm, late = clack(t - 0.08) * m * calm; P.ry = 0.17 * s * m; P.rz = 0.055 * c * m * calm; P.rx = 0.03 * m + 0.02 * abs(c) * m; for (const [i, d] of [[0, 1], [1, -1]]) { hand(i, 2.8, 1.9 + 0.12 * abs(s), 0.35 + 0.75 * d * s, m); P['puff' + i] = 0.62; } P.jaw += 0.03 * abs(s) * m + 0.05 * late; P.y0 -= 0.07 * late; P.y1 -= 0.07 * late; P.drop = 0.05 * hit; P.stretch = -0.09 * late; P.level += 0.05 * late; P.valve = 0.25 * late; F.mood = 'smug';
     }
     const f = feel(t, k, p, { extra, reduce }, 12); if (f.mood) { F.mood = f.mood; F.look = f.look; }
     if (k === 'wind') mode === 'lob' ? cock(t, p, F) : pump(t, p, F, calm);
@@ -83,10 +85,14 @@ export function makeActing(me) {
     F.mood = p < 0.5 ? 'bellow' : 'manic'; F.glow = 1 - p;
   }
   // The sponge has the last word: it springs back and throws his jaw open. He cannot reach it.
-  function sproing(t, p, F, calm) {
-    const at = 0.15, u = p - at, go = u > 0 ? 1 : 0; P.wave = STRIKE + p * RECOVER; P.level = mix(0.08, 0.34, ease((p - 0.2) / 0.6)); P.flow = go * 0.5 * (1 - ease((p - 0.7) / 0.1)); P.z = -1.15 + 1.15 * ease((p - 0.3) / 0.62); P.tooth = 3;
+  function sproing(t, whole, F, calm) {
+    const p = told(whole), r = whole;
+    const at = 0.15, u = p - at, go = u > 0 ? 1 : 0; P.wave = STRIKE + r * RECOVER; P.level = mix(0.08, 0.34, ease((r - 0.3) / 0.45)); P.flow = go * 0.5 * (1 - ease((p - 0.7) / 0.1)); P.z = -1.15 + 1.15 * ease((r - 0.38) / 0.48); P.tooth = 3;
     const shut = clamp01((p - 0.74) / 0.055) ** 2, fling = go * (1 - exp(-max(0, u) * 60)), open = 0.98 * fling * (1 - shut), rock = exp(-max(0, u) * 9) * sin(max(0, u) * 62);
-    if (!go) { const w = ease(p / 0.05); P.ext = 1; P.lever = 1; P.grip = 1; hips(0, 1); P.puff0 = P.puff1 = 1; F.mood = 'haha'; P.jaw = 0.02 * abs(sin(p * 160)); P.ry = 0.1 * w; P.shake = 0.6 * ease(p / at); return; }
+    if (!go) { // He laughs. Then the plate under his chin lifts, three times, each time higher; the laugh stops, he looks down.
+      const x = r * RECOVER, w = ease(x / 0.13), ha = 1 - ease((x - LAUGH) / 0.06), jerk = [[0, 0.05], [0.1, 0.09], [0.2, 0.14]].reduce((a, [h, y]) => a + y * beat(x - LAUGH, h, h + 0.03, h + 0.06, h + 0.1), 0), tell = 1 - ha;
+      P.ext = 1 - jerk / STROKE; P.lever = 1 - 0.5 * jerk; P.grip = 1; hips(0, 1); P.puff0 = P.puff1 = 1; F.mood = x < LAUGH + 0.03 ? 'haha' : 'shock'; F.up = -0.9 * tell; F.brow = tell; P.jaw = 0.035 * abs(sin(x * 24)) * ha + 0.55 * jerk; P.rx = 0.03 * abs(sin(x * 24)) * ha * -1 + 0.05 * tell; P.ry = 0.1 * w * ha; P.lockShake = 12 * jerk; P.valve = 4 * jerk; return;
+    }
     P.ext = 0.02; P.lever = max(0, 1 - u * 40); P.grip = 0; P.jaw = open * (1 + 0.16 * rock) + 0.03 * beat(p, 0.79, 0.805, 0.81, 0.86);
     // Up it goes, over once, and home again.
     const s = clamp01(u / 0.2); P.sy = 2.5 * hop(s); P.sr = -2 * PI * ease(s); P.stretch = 0.35 * beat(u, 0, 0.02, 0.05, 0.12) - 0.4 * beat(u, 0.19, 0.205, 0.215, 0.28) + 0.2 * beat(u, 0.23, 0.26, 0.27, 0.34) - 0.35 * beat(p, 0.78, 0.795, 0.80, 0.85);
@@ -95,7 +101,7 @@ export function makeActing(me) {
     const try1 = span(p, 0.40, 0.68, 0.06), jump = abs(sin((p - 0.40) * 34)); for (const i of [0, 1]) { hand(i, 1.45, 4.9 + 1.0 * jump, 1.2, try1); elbow(i, 1.4, -0.4, 0.3, try1); wrist(i, -0.6, 0, 0, try1); P['puff' + i] = 0.4; } P.rx += try1 * (-0.05 - 0.05 * jump);
     // Then he simply nods, and it falls shut.
     P.rx += 0.2 * beat(p, 0.69, 0.75, 0.78, 0.86) - 0.10 * beat(p, 0.66, 0.70, 0.705, 0.75); P.tip += 0.03 * beat(p, 0.7, 0.77, 0.79, 0.84);
-    const fine = ease((p - 0.86) / 0.06); biceps(0, fine * (1 - ease((p - 0.97) / 0.03))); hips(1, fine); P.ry = -0.12 * fine;
+    const fine = ease((p - 0.86) / 0.06); const home = 1 - ease((p - 1.04) / 0.07); biceps(0, fine * home); hips(1, fine * home); P.ry = -0.12 * fine * home;
     F.mood = p < 0.32 ? 'shock' : p < 0.40 ? 'blink' : p < 0.72 ? 'grit' : p < 0.86 ? 'stun' : 'wink'; F.up = p < 0.72 ? 0.8 : 0;
   }
 
@@ -126,16 +132,25 @@ export function makeActing(me) {
   }
   // Two fists over the eyes, the jaw pulled down as far as it goes. Then one eye. Then, slowly, all of him.
   function surrender(t, p, F, calm) {
-    P.lost = 1; P.gone = 99; P.level = 0.04; P.puff0 = P.puff1 = 0.12; const hide = ease(p / 0.09), peek = ease((p - 0.40) / 0.08), low = ease((p - 0.66) / 0.22), w = hide * (1 - low), tremble = w * (1 - 0.7 * peek) * calm;
-    P.jaw = -0.50 * w - 0.17 * low; P.rx = -0.05 * w + 0.05 * low; P.shake = 0.35 * tremble; P.z = -0.5 * ease(p / 0.12); P.ry = 0.16 * peek * (1 - low);
-    for (const i of [0, 1]) { const s = i ? 0 : peek * (1 - low); hand(i, 0.58 + 0.60 * s, 5.02 - 0.6 * s + 0.03 * sin(t * 23 + i) * tremble, 2.42 - 0.1 * s, w); elbow(i, 1.6, -0.7, 0.2, w); wrist(i, -0.55, 0, 0, w); if (low > 0) { hand(i, 2.0, 1.75, 1.25, low); elbow(i, 1.2, 0.4, -0.4, low); } }
+    P.lost = 1; P.gone = 99; P.level = 0.04; P.puff0 = P.puff1 = 0.12; const hide = ease(p / 0.09), peek = ease((p - 0.40) / 0.08), low = ease((p - 0.66) / 0.22), w = hide * (1 - low);
+    P.jaw = -0.50 * w - 0.17 * low; P.rx = -0.05 * w + 0.05 * low; P.z = -0.5 * ease(p / 0.12);
+    // Fear comes in bouts, the breath held between them; the fists follow a moment later. When he peeks, his own sponge on the floor answers with a wobble.
+    const sec = p * 4.4, bouts = (x) => (beat(x, 0.5, 0.56, 0.86, 0.94) + beat(x, 1.2, 1.26, 1.62, 1.7) + 0.6 * beat(x, 2.5, 2.54, 2.66, 2.72)) * w * calm, bout = bouts(sec), late = bouts(sec - 0.04), u = sec - 2.2;
+    P.rz = 0.024 * sin(t * 63) * bout; P.jaw += 0.012 * sin(t * 63 + 1) * bout; P.valve = 0.5 * late * abs(sin(t * 31)); if (u > 0) P.stretch = 0.26 * sin(u * 22) * exp(-u * 4.2); P.ry = 0.16 * peek * (1 - low);
+    for (const i of [0, 1]) { const s = i ? 0 : peek * (1 - low); hand(i, 0.58 + 0.60 * s, 5.02 - 0.6 * s + 0.05 * sin(t * 63 - 1.2) * late, 2.42 - 0.1 * s, w); elbow(i, 1.6, -0.7, 0.2, w); wrist(i, -0.55, 0, 0, w); if (low > 0) { hand(i, 2.0, 1.75, 1.25, low); elbow(i, 1.2, 0.4, -0.4, low); } }
     F.mood = p < 0.07 ? 'shock' : p < 0.45 || (p > 0.60 && p < 0.625) || (p > 0.9 && p < 0.92) ? 'blink' : 'shock'; F.k = p > 0.7 ? 0.8 : 1; F.look = peek * (1 - low) * -0.5; F.up = -0.2 * w - 0.35 * low; F.brow = 1;
   }
   // Later: he presses berries with his bare chin, as gently as he can, and pours a cup.
   function helps(t, p, F, calm) {
-    P.lost = 1; P.helps = 1; P.juice = 1; const press = beat(p, 0.06, 0.30, 0.42, 0.56) * (0.94 + 0.06 * sin(p * 50)), pour = beat(p, 0.42, 0.50, 0.72, 0.80); P.jaw = -0.03 - 0.23 * press; P.rx = 0.05 * press + 0.05 * pour; P.level = 0.2 + 0.45 * ease((p - 0.14) / 0.26) - 0.45 * ease((p - 0.46) / 0.3); P.flow = 0.6 * press; P.pour = pour; P.cup = ease((p - 0.47) / 0.27) * (1 - ease((p - 0.96) / 0.03));
-    P.grip = 1; P.lever = 0.12 + 0.3 * press; P.puff0 = P.puff1 = 0.45; const pat = beat(p, 0.74, 0.79, 0.93, 0.99); hand(0, 1.32, 2.3 + 0.12 * abs(sin(p * 44)) * pat, 1.55, 1); elbow(0, 1.5, 0.3, 0, 1); P.ry = -0.06 * pat; P.rz = 0.03 * sin(p * 2 * PI);
-    F.mood = p < 0.05 || p > 0.74 ? 'haha' : press > 0.4 ? 'chuckle' : 'smug'; F.up = -0.5; F.look = 0; F.brow = 0.5;
+    const s = p * 4, push = [0.6, 1.0, 1.4].map((h) => beat(s, h - 0.14, h, h + 0.16, h + 0.26)), l = push[0] + push[1] + push[2], deep = 0.7 * push[0] + 0.85 * push[1] + push[2], done = (h) => ease((s - h + 0.1) / 0.1);
+    P.lost = 1; P.helps = 1; P.juice = 1; P.grip = 1; P.lever = 0.06 + 0.42 * l; P.jaw = -0.02 - 0.3 * deep; P.rx = 0.07 * l; P.puff1 = 0.45 + 0.45 * l; P.puff0 = 0.45; P.flow = 0.7 * l;
+    // The berries give a little more every time and stay flat; what is left sinks into the grid, and new ones come up from below.
+    const eaten = ease((s - 1.85) / 0.25), next = ease((s - 2.2) / 0.22); P.flat = s < 2.15 ? mix(1 - 0.2 * done(0.6) - 0.18 * done(1.0) - 0.17 * done(1.4), 0.04, eaten) : max(0.04, next * (1 + 0.22 * sin(clamp01((s - 2.3) / 0.4) * 2 * PI) * exp(-max(0, s - 2.3) * 5))); P.wide = s < 2.15 ? 1 + 0.45 * (1 - max(0.45, P.flat)) : mix(0.8, 1, next);
+    P.level = 0.2 + 0.15 * (done(0.6) + done(1.0) + done(1.4)) - 0.45 * ease((s - 1.75) / 1.05); const pour = beat(s, 1.6, 1.8, 2.6, 2.8); P.pour = pour; P.cup = ease((s - 1.8) / 0.95) * (1 - ease((s - 3.88) / 0.1)); P.rz = 0.03 * sin(p * 2 * PI);
+    // His right hand goes down for the full cup, lifts it, and he has a good look at what he made.
+    const go = ease((s - 2.35) / 0.5), back = ease((s - 3.78) / 0.2), lift = ease((s - 2.98) / 0.24) * (1 - ease((s - 3.6) / 0.2)), bend = beat(s, 2.45, 2.88, 2.98, 3.2) + beat(s, 3.56, 3.78, 3.8, 3.99), look = beat(s, 2.5, 2.8, 3.6, 3.8);
+    hand(0, 2.3, 2.0, 1.0); elbow(0, 1.5, 0.3, 0); const w = go * (1 - back); hand(0, mix(0.2, 0.9, lift), mix(1.35, 1.7, lift), mix(2.55, 2.8, lift), w); elbow(0, 1.6, 0.4, -0.2, w); P.rx += 0.36 * bend; P.rz += 0.14 * bend; P.held = s > 2.92 && s < 3.8 ? 1 : 0; P.lift = lift; P.ry = -0.1 * look;
+    F.mood = s < 0.3 ? 'haha' : l > 0.4 ? 'grit' : s < 1.8 ? 'chuckle' : s < 3.05 ? 'smug' : s < 3.6 ? 'haha' : 'smug'; F.up = -0.5 - 0.4 * look; F.look = -0.5 * look; F.brow = 0.5;
   }
   function flex(t, p, F) { const on = pulse(p, 0.2, 0.8); biceps(0, on); biceps(1, on); F.mood = 'smug'; }
 
@@ -155,6 +170,7 @@ export function makeActing(me) {
   // ---- numbers into joints
   const v = V(), w = V(), u = V(), q = new T.Quaternion(), q1 = new T.Quaternion(), pole = V(), UP = V(0, 1, 0), zero = V(), body3 = ([x, y, z]) => V(x - TURN[0], y - TURN[1], z - TURN[2]);
   const rest = Object.fromEntries(Object.keys(J).map((n) => [n, J[n].position.clone()])), headAt = J.head.position.clone(), leverAt = J.lever.position.clone(), foot = body3(CYL.foot), eyeIn = V(CYL.eye[0] - HINGE[0], CYL.eye[1] - HINGE[1], CYL.eye[2] - HINGE[2]), trayAt = TRAY - TURN[1], midAt = MID - TURN[2];
+  const cupAt = J.cup.position.clone(), CUPUP = V(-0.62, 1.0, 0.2).add(cupAt);
   let gap = SPONGE.h, tilt = 0, touching = true;
   const HOMES = {}; // where the parts of him lie after the burst: [x, y, z], turn, height of the throw
   const PIECES = [['base', [0, 0.02, -0.4], [0.0, 0.25, 0], 0.5], ['body', [-0.4, 2.3, -2.9], [-1.57, 0.2, 0], 1.6], ['head', [3.9, 1.58, 1.0], [0.1, -0.35, 1.57], 4.2], ['armL', [2.6, 0.45, -3.2], [1.5, 0.4, 0.2], 4.4], ['armR', [-4.0, 0.45, 0.6], [1.5, -0.7, 0.2], 3.8], ['lever', [3.2, 0.15, -2.4], [1.5, 0, 1.0], 5.5], ['lock', [-2.0, 0.12, 3.9], [-1.57, 0, 0.6], 3.6], ['sponge', [-2.2, 0, 2.2], [0, 0.6, 0], 5.8], ['valve', [-0.8, 0.2, 5.0], [1.4, 0, 0.4], 6.5], ['wheelL0', [0.6, 0.40, 4.2], [0, 0.4, 1.57], 3.2], ['wheelR2', [-3.6, 0.40, -1.8], [0, 0.4, -1.57], 3]];
@@ -162,7 +178,7 @@ export function makeActing(me) {
     const t = P.t, sh = P.shake * P.calm; J.all.position.set(P.x, P.y - SINK, P.z); J.all.rotation.y = -P.jig / 1.55; for (const n of ['lever', 'armL', 'armR']) J[n].position.copy(rest[n]);
     // Treads stay on the floor: he tips over the end of them.
     const e = P.tip < 0 ? -1.35 : 1.15; J.base.rotation.set(P.tip, 0, 0); J.base.position.set(0, 0, 0); v.set(0, WHEEL.y, e).applyQuaternion(J.base.quaternion); J.base.position.set(0, WHEEL.y - v.y, e - v.z);
-    J.body.position.set(...TURN); J.body.rotation.set(P.rx + G.rx.x + 0.006 * sh * sin(t * 91), P.ry, P.rz + G.rz.x + 0.008 * sh * sin(t * 83));
+    J.body.position.set(TURN[0], TURN[1] - P.drop, TURN[2]); J.body.rotation.set(P.rx + G.rx.x + 0.006 * sh * sin(t * 91), P.ry, P.rz + G.rz.x + 0.008 * sh * sin(t * 83));
     const roll = way + P.z; me.treads[0].roll(roll - P.jig); me.treads[1].roll(roll + P.jig); for (const [s, d] of [['L', P.jig], ['R', -P.jig]]) for (let i = 0; i < 3; i++) { const j = J[`wheel${s}${i}`]; j.position.copy(rest[`wheel${s}${i}`]); j.rotation.set((roll + d) / WHEEL.r, 0, 0); }
     // Upper jaw, then the platen, then whatever room that leaves for the sponge.
     J.head.position.copy(headAt); J.head.rotation.set(-(P.jaw + G.jaw.x) + 0.006 * sh * sin(t * 77), 0, 0);
@@ -192,7 +208,9 @@ export function makeActing(me) {
     lay(P.wave); for (let i = 0; i < 2; i++) { const [at, x, z] = SHOTS[i], k = (P.by - at) / FLIGHT; if (P.by > 0 && k > 0 && k < 1) { const h = 4 * 2.5 * k * (1 - k); drops.put(i, x * k, mix(1.6, 0.2, k) + h, mix(2.3, z, k), 0.42 * min(1, 0.4 + k * 6), 1 + 0.18 * sin(t * 26)); } else drops.put(i, 0, -5, 0, 0); }
     // What has left him.
     J.sponge.visible = J.lock.visible = J.platen.visible = true; me.berries.visible = !!P.helps; me.sponge.visible = !P.helps;
-    if (P.lost) lose(t); if (P.helps) { J.lock.visible = J.platen.visible = false; const room = min(1, (gapChin() - 0.0) / 1.12); me.berries.scale.set(1 + 0.35 * (1 - room), room, 1 + 0.35 * (1 - room)); }
+    if (P.lost) lose(t); if (P.helps) { J.lock.visible = J.platen.visible = false; const room = min(P.flat, max(0.04, gapChin() / 1.12)); me.berries.scale.set(P.wide, room, P.wide); }
+    // The cup goes with the fist that holds it.
+    J.cup.position.copy(cupAt); if (P.held && P.helps) { J.cup.position.lerpVectors(cupAt, CUPUP, P.lift); }
     if (P.die > 0.3) burst((P.die - 0.3) * 2.2);
     const F = P.F, face = me.face; face.express(F.mood, F.k ?? 1); face.look?.(max(-1, min(1, F.look)), F.up); face.brow = F.brow; face.glow = F.glow; face.flash = clamp01(S.flash ?? 0); face.reduce = !!S.reduce; const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
     live.steam = P.steam; live.sizzle = P.sizzle ?? 0; live.dizzy = P.dizzy;
@@ -257,8 +275,8 @@ export function makeActing(me) {
       if (S.phase === 'wind' && S.mode !== 'lob' && P.lever > 0.3 && (drip -= dt) < 0) { drip = 0.05; const sd = Math.random() < 0.5 ? -1 : 1; drops.add(at('sponge', sd * 1.1, 0.25, 0.9 * Math.random() - 0.1), sd * (1 + 2 * Math.random()), 2 * Math.random(), 1.4, 0.05 + 0.05 * Math.random(), 1); }
       if (cue('fire', S.phase === 'strike' && S.mode !== 'lob')) fx?.emit('puff', { on: J.ground, at: [0, 0.3, 2.6], kind: 'steam', n: 5, r: 0.22, speed: 1.6, dir: [0, 0.3, 1] });
       if (S.phase === 'strike' && S.mode !== 'lob' && P.spout > 0.2 && (drip -= dt) < 0) { drip = 0.022; const x = Math.random() * 2 - 1, fr = 2.2 + 5.2 * (1 - exp(-P.wave * 3.6)); drops.add(u.set(x * (0.7 + 0.24 * fr), 0.5, fr - 0.3), x * 2, 3 + 3 * Math.random(), 1 + 2 * Math.random(), 0.06 + 0.08 * Math.random(), 1.1); }
-      if (cue('sproing', S.phase === 'recover' && S.mode !== 'lob' && S.p > 0.15)) { fx?.emit('clink', { on: J.body, at: [0, 3.4, 1.4], dir: [0, 1, 0.3], r: 0.7 }); drops.splash(at('sponge', 0, 0.6, 0), 12, 4, 6, 0.09); G.lever.v += 6; }
-      if (cue('shut', S.phase === 'recover' && S.mode !== 'lob' && S.p > 0.793)) { fx?.emit('puff', { on: J.body, at: [0, 2.6, 1.2], kind: 'steam', n: 5, r: 0.16, speed: 1.4 }); drops.splash(at('sponge', 0, 0.4, 0.6), 8, 4, 2, 0.07); G.jaw.v += 1.5; }
+      if (cue('sproing', S.phase === 'recover' && S.mode !== 'lob' && told(S.p) > 0.15)) { fx?.emit('clink', { on: J.body, at: [0, 3.4, 1.4], dir: [0, 1, 0.3], r: 0.7 }); drops.splash(at('sponge', 0, 0.6, 0), 12, 4, 6, 0.09); G.lever.v += 6; }
+      if (cue('shut', S.phase === 'recover' && S.mode !== 'lob' && told(S.p) > 0.793)) { fx?.emit('puff', { on: J.body, at: [0, 2.6, 1.2], kind: 'steam', n: 5, r: 0.16, speed: 1.4 }); drops.splash(at('sponge', 0, 0.4, 0.6), 8, 4, 2, 0.07); G.jaw.v += 1.5; }
       if (S.mode === 'lob' && S.phase === 'strike') { SHOTS.forEach(([h, x, z], i) => { if (cue('shot' + i, S.p > h && S.p < h + 0.1)) fx?.emit('puff', { on: J.body, at: [0, 0.4, 2.6], kind: 'steam', n: 3, r: 0.16, speed: 1.4, dir: [0, 0.4, 1] }); if (cue('land' + i, S.p > h + FLIGHT && S.p < h + FLIGHT + 0.1)) drops.splash(u.set(x, 0.25, z), 16, 5, 5, 0.13); }); if (cue('pop', S.p > 0.88)) drops.splash(at('body', 0, 0.35, 3.0), 9, 2.5, 2.5, 0.06); } else cues.pop = false;
       if (P.k === 'panic' && (drip -= dt) < 0) { drip = 0.07; const sd = Math.random() < 0.5 ? -1 : 1; drops.add(at('head', sd * 1.2, 2.5, 1.2), sd * 3, 4, 1.5, 0.07, 1); }
       if (P.lost && !P.helps) { const s = P.gone; if (cue('burst', s > 0.45 && s < 9)) { fx?.emit('clink', { on: J.body, at: [0, LOCK[1] - TURN[1], 2], r: 0.8 }); fx?.emit('chips', { on: J.body, at: [0, LOCK[1] - TURN[1], 2], n: 8, colors: ['brass', 'red'], dir: [0, 0.3, 1] }); drops.splash(at('body', 0, 1.7, 1.9), 10, 4, 4, 0.08); }

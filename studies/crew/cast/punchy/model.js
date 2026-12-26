@@ -48,6 +48,7 @@ function skinOf(f, lo, hi, step) {
   return { P, N, I };
 }
 
+export const LEDGE = 9.6;
 export function makeModel() {
   const nodes = [], parts = [], b = new Board(), node = (name, parent, p, shade = name) => nodes.push({ name, parent, at: p, shade }), take = (n, kind, name, o) => parts.push(b.take(n, kind, name, o)), X = [[0, 0, 0], [1, 0, 0]], Zx = [[0, 0, 0], [0, 0, 1]];
   const side = (s, x = 0, y = 0, z = 0) => at(x, y, z, 0, 0, (-s * PI) / 2), [W, H, D] = HALF;
@@ -113,6 +114,9 @@ export function makeModel() {
   }
   // A small guest, for "Helps" only.
   const g = new T.BoxGeometry(2, 2, 2, 7, 7, 7), Q = g.attributes.position, v = V(0, 0, 0); for (let i = 0; i < Q.count; i++) { v.fromBufferAttribute(Q, i); v.multiplyScalar(1 / (abs(v.x) ** 5 + abs(v.y) ** 5 + abs(v.z) ** 5) ** 0.2); Q.setXYZ(i, v.x * 0.5, v.y * 0.42 + 0.42, v.z * 0.45); } g.computeVertexNormals(); const guest = sponge(g, { color: '#f7c23a' }); guest.visible = false; parts.push({ node: 'glove', mesh: guest, name: 'guest' });
+  // A ledge with soot under it, for "Helps" only: a wall, a slab that sticks out of it, and what the little one wipes off.
+  const stone = new T.MeshStandardMaterial({ color: '#8f8b84', roughness: 0.9 }), prop = (geo, mat, name) => { const m = new T.Mesh(geo, mat); m.name = name; m.visible = false; m.castShadow = m.receiveShadow = true; parts.push({ node: 'all', mesh: m, name }); return m; }, bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z), join = (l) => { const o = new T.BufferGeometry(); for (const k of ['position', 'normal']) o.setAttribute(k, new T.BufferAttribute(Float32Array.from(l.flatMap((g) => [...g.toNonIndexed().attributes[k].array])), 3)); return o; };
+  const ledge = prop(join([bx(2.6, LEDGE / 2, -2.5, 4.4, LEDGE, 0.5), bx(2.6, LEDGE + 0.25, -1.0, 4.9, 0.5, 3.6)]), stone, 'ledge'), soot = prop(join([bx(0, 0, 0, 2.9, 0.1, 1.5), bx(0.3, 0, 0.2, 2.2, 0.12, 1.9), bx(-0.6, 0, -0.1, 1.1, 0.14, 1.75)]), new T.MeshStandardMaterial({ color: '#2a2320', roughness: 1 }), 'soot'); soot.position.set(2.75, LEDGE - 0.04, -0.15);
   void sqrt;
-  return { nodes, parts, face, guest, marks: marks(nodes, parts), mounts: [{ node: 'arm', at: [0, 0.6, 0], r: 0.6 }], core: { node: 'plate', at: [0, 0, 0], r: 1.05 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.25, size: 0.32 } }] };
+  return { nodes, parts, face, guest, ledge, soot, marks: marks(nodes, parts), mounts: [{ node: 'arm', at: [0, 0.6, 0], r: 0.6 }], core: { node: 'plate', at: [0, 0, 0], r: 1.05 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.25, size: 0.32 } }] };
 }

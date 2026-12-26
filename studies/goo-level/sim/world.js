@@ -65,6 +65,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
   function gather() {
     const dt = 1 / 120, h = s.hero;
     L.time += dt; if (!L.won) L.clock += dt;
+    if (h.carry && !h.carry.foe) h.carry.foe = {}; // a caught block has nobody in it, but moves.js asks
     near.length = 0;
     for (const f of L.foes) if (!f.dead && (f.boss || hypot(f.x - h.x, f.z - h.z) < AWAKE)) near.push(f);
     for (const p of L.pools) p.tick?.(L, dt);

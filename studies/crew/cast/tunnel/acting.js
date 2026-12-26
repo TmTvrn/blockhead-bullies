@@ -11,7 +11,7 @@ import { course, makeLoose, rev, run, spring } from './loose.js';
 import { AXLE, BELT, HINGE, LIFT, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot } = Math, TAU = 2 * PI, SIX = [0, 1, 2, 3, 4, 5], NONE = Object.freeze({}), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), mix = (a, b, k) => a + (b - a) * k, RAD = PI / 180;
-export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel turns slowly for the little ones: a carousel, or a water wheel by the river.', size: [2.4, 4.6, 19] };
+export const CARD = { name: 'Tunnel', line: 'The slowest, strongest bully of all, and the most ticklish.', weapon: 'Spins up his cutter, closes its petals into a drill and pushes through everything.', tool: 'When the wheel bites and sticks, he turns round it and it stands still: knock open the two brass clamps on its rim.', helps: 'His bare wheel turns slowly for the little ones: a carousel, or a water wheel by the river.', size: [2.4, 4.6, 19], giant: true };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Drill!': [['notice', 0.7], ['wind', 2.6], ['strike', 1.9], ['recover', 5.2]], 'Rim drop': act('drop', 2.4),
@@ -161,7 +161,7 @@ export function makeActing(me) {
     if (plain) return;
     for (const k of SIX) for (const [n, g, tag, when, up] of [['cut' + k, P['c' + k], 'c' + k, pop(POPS.indexOf(k)), 1], ['blade' + k, P['g' + k], 'g' + k, fall((k - 1) / 2), 0]]) {
       if (!(g >= 0)) continue; if (g > 50) { J[n].scale.setScalar(1e-4); continue; } const f = leaving(tag, { phase: 'act', p: when - 1e-4, extra: { act: 'disarmed' } }, [n])[n], x = f.elements[12], y = f.elements[13] - AXLE, r = hypot(x, y) || 1, side = Math.sign(x) || (k < 3 ? 1 : -1);
-      loose.fly(n, f, up ? { v: [(x / r) * 6 + side * 1.5, 7 + 5 * max(0, y / r), 5.5 + 1.2 * sin(k * 2.2)], spin: [6, 3 * sin(k), 5 * side] } : { v: [side * 3.2, 4.5, 4.2 + 0.8 * k], spin: [-3.5, 0, 2.2 * side] }, g);
+      loose.fly(n, f, up ? { v: [(x / r) * 2.8 + side * 0.9, 6 + 3 * max(0, y / r), 2.7 + 0.7 * sin(k * 2.2)], spin: [6, 3 * sin(k), 5 * side] } : { v: [side * 2.6, 4.5, 3.4 + 0.3 * k], spin: [-3.5, 0, 2.2 * side] }, g);
     }
     if (P.burst >= 0) { const f = leaving('burst', { phase: 'die', p: BURST - 1e-4 }, LOOSE); LOOSE.forEach((n, i) => { const x = f[n].elements[12], y = f[n].elements[13] - AXLE; loose.fly(n, f[n], n === 'drum' ? { v: [0, 5, -2], spin: [-0.3, 0, 0.2] } : n === 'hub' ? { v: [0, 9, 4.5], spin: [-1.6, 0.4, 0.5] } : n === 'wheel' ? { v: [1.5, 12, 1.5], spin: [3.0, 0.5, 1] } : { v: [x * 2.2 + sin(i * 2.7), 9 + y * 1.6 + 2 * sin(i * 1.9), 3 + 3 * sin(i * 3.1)], spin: [5 * sin(i * 2.3 + 1), 3 * sin(i * 4.1), 6 * cos(i * 1.7)] }, P.burst); }); }
   }
