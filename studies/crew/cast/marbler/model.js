@@ -74,7 +74,7 @@ export function makeModel() {
   const face = makeFace('saw', { node: 'body', size: 2.76, y: FY - BODY[1] + 0.02, z: FRONT + 0.26 }); parts.push(...face.parts);
 
   // ---- the gutter over his brow
-  gutter(b, [[-0.46, -0.54, 0.4], [0.46, -0.54, 0.4], [0.56, -0.43, 0.5], [0.56, -0.02, 0.8], [0.52, 0.03, 0.8], [0.45, 0.03, 0.5], [0.43, -0.02], [0.42, -0.26], [0.26, -0.43], [-0.26, -0.43], [-0.42, -0.26], [-0.43, -0.02], [-0.45, 0.03, 0.5], [-0.52, 0.03, 0.8], [-0.56, -0.02, 0.8], [-0.56, -0.43, 0.5]]); add('crown', 'red', 'gutter');
+  gutter(b, [[-0.46, -0.54, 0.5], [0.46, -0.54, 0.5], [0.56, -0.43, 0.6], [0.56, -0.02, 0.82], [0.52, 0.03, 1], [0.45, 0.03, 0.9], [0.43, -0.02], [0.42, -0.26], [0.26, -0.43], [-0.26, -0.43], [-0.42, -0.26], [-0.43, -0.02], [-0.45, 0.03, 0.9], [-0.52, 0.03, 1], [-0.56, -0.02, 0.82], [-0.56, -0.43, 0.6]]); add('crown', 'red', 'gutter');
   // Two steel rails on which the balls run; the paint would not last a day.
   for (const m of [-1, 1]) gutter(b, [[-0.06, 0.0, 0.3], [0.06, 0.0, 0.3], [0.05, 0.11, 0.5], [-0.05, 0.11, 0.5]].map(([a, u, e]) => [m * 0.21 + a, u - 0.45, e])); add('crown', 'steel', 'rails');
 
@@ -97,7 +97,7 @@ export function makeModel() {
   b.plate(circle(1.25, 8, 0, 0, PI / 8), -0.2, 0.2, { at: flat, bevel: 0.03, band: 0.02 }, bore(1.02)); b.block([[-1.24, 0.4], [-0.98, 0.4], [-0.98, -0.4], [-1.24, -0.4]].flatMap(([x, y]) => [[x, y, -0.42], [x, y, 0.42]]), { bevel: 0.05 }); add('cuff', 'blue', 'foot and clamp');
   b.turned([[0.985, -1.46], [0.985, -0.9]].reverse(), 20); add('tube', 'dark', 'foot bore');
   // Muzzle: an open red collar round the end of the glass, a steel mouth with a wall you can see.
-  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, h = Math.tan(PI / 8), M = at(0, 0, 0, 0, a, 0); b.block([[2.6, 1.0], [2.6, 1.14], [3.4, 1.14], [3.4, 1.0]].flatMap(([y, z]) => [[-h * z, y, z], [h * z, y, z]]), { at: M, bevel: 0.03, wear: 0.6 }); } add('tube', 'red', 'collar');
+  for (let i = 0; i < 8; i++) { const a = (i * PI) / 4, h = Math.tan(PI / 8), M = at(0, 0, 0, 0, a, 0); b.block([[2.6, 1.0], [2.6, 1.14], [3.4, 1.14], [3.4, 1.0]].flatMap(([y, z]) => [[-h * z, y, z], [h * z, y, z]]), { at: M, bevel: 0.03, wear: 0.95 }); } add('tube', 'red', 'collar');
   b.turned([[1.0, 3.36], [1.12, 3.36], [1.12, 3.44, 0.4], [1.24, 3.5, 0.6], [1.27, 3.56, 0.6], [1.27, TOP - 0.05, 0.8], [1.22, TOP, 0.8], [1.02, TOP, 0.8], [0.98, TOP - 0.05, 0.5], [0.98, 2.62], [1.02, 2.6]], 28); add('tube', 'steel', 'muzzle', upY);
   // Spout to his head, inlet behind.
   { const trough = (M) => { b.block([[-0.5, -0.52], [0.5, -0.52], [-0.5, -0.4], [0.5, -0.4]].flatMap(([x, y]) => [[x, y, -0.06], [x, y, 0.42]]), { at: M, bevel: 0.025 }); for (const s of [-1, 1]) b.block([[0.42, -0.5], [0.53, -0.5], [0.42, 0.3], [0.53, 0.3]].flatMap(([x, y]) => [[s * x, y, -0.06], [s * x, y > 0 ? 0.02 : y, 0.42]]), { at: M, bevel: 0.025 }); };

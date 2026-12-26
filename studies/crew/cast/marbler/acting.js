@@ -148,7 +148,7 @@ export function makeActing(me) {
     // Hand: off the crank, flat on his hip, then a fist that will give the sign.
     hand('b', ease((u - 1.36) / 0.2), [-3.0, 5.0, 0.4], [-0.15, 1, 0.1], [-0.5, 0, -0.85], 1.5, { thumb: 1 });
     const c0 = Array.from({ length: N }, (_, i) => { const c = cOf(i, T0); return c < 2.85 ? c : c - N; }), order = [1, 2, 3, 4, 5, 6].sort((a, b) => c0[a] - c0[b]), rank = []; order.forEach((i, r) => { rank[i] = r; });
-    P.balls = (i, o) => { const [k, s] = SLOT[rank[i] ?? 0], to = k + F; let e = c0[i]; if (e > to) e -= N; const g = E, c = mix(e, to, g), phi = s * SPLAY * ease((u - FULL + 0.35) / 0.3); if (g >= 1) return slot(0, o, [k, s]); return way(c, o, phi); };
+    P.balls = (i, o) => { const [k, s] = SLOT[rank[i] ?? 0], to = k + F; let e = c0[i]; if (e > to) e -= N; const g = E, c = mix(e, to, g), phi = s * SPLAY * ease((u - FULL + 0.35) / 0.3); if (g >= 1) return slot(0, o, [k, s]); if (k === 3 && c > 1.5) return inTube(S0 + PITCH * (c + phi / TAU), phi, RB, o); /* the top one stops under the lid, short of the spout */ return way(c, o, phi); };
   }
   const T_OUT = 0.1, leave = (r) => T_OUT + (ALL - 1 - r) * 0.06, SHOOT = 26, KICK = 0.58; // one after the other; only behind the last one comes the kick
   const kickAt = (u) => snap(u - KICK, 0.08, 0) * (1 - 0.45 * ease((u - KICK - 0.22) / 0.4)), KE = kickAt(T_STRIKE), goneAt = SLOT.map(([k], r) => leave(r) + (TOP + 0.3 - S0 - PITCH * (k + F)) / SHOOT);
@@ -205,7 +205,7 @@ export function makeActing(me) {
     const g = ease((u - PUT - 0.2) / (T_REC - PUT - 0.2)); if (u > PUT) { P.turns = T1 + X * g; P.y += 0.05 * sin(P.turns * TAU) * (1 - g); f.mood = u < PUT + 0.5 ? 'chuckle' : 'idle'; f.up = 0.8 * beat(u, PUT, PUT + 0.2, T_REC - 0.4, T_REC); f.look = -0.6; }
     P.gi = mod(N - 0.7 - (T1 + X), N); P.gi = Math.round(P.gi) % N;
     P.balls = (i, o) => {
-      if (i) { const r = i - 1; if (u > PUT) return way(mix(SLOT[r][0] + F, i - 0.7, g), o, SLOT[r][1] * SPLAY * (1 - g)); const at = when(r), c = SLOT[r][0] + F + R4 - revs(u); if (u >= at) return inTube(min(TOP + 0.3, S0 + PITCH * (c + (SLOT[r][1] * SPLAY) / TAU) + 0.32 * P.jump * (0.6 + 0.4 * sin(r * 2.1))), SLOT[r][1] * SPLAY + P.rattle * 0.3 * sin(t * 47 + r), RB, o);
+      if (i) { const r = i - 1; if (u > PUT) { way(mix(SLOT[r][0] + F, i - 0.7, g), o, SLOT[r][1] * SPLAY * (1 - g)); const still = SLOT[r][0] === 3 ? 1 - ease((u - PUT) / 0.3) : 0; return still > 0 ? o.lerp(slot(r, a1), still) : o; } const at = when(r), c = SLOT[r][0] + F + R4 - revs(u); if (u >= at) return inTube(min(TOP + 0.3, S0 + PITCH * (c + (SLOT[r][1] * SPLAY) / TAU) + 0.32 * P.jump * (0.6 + 0.4 * sin(r * 2.1))), SLOT[r][1] * SPLAY + P.rattle * 0.3 * sin(t * 47 + r), RB, o);
         herd(r, u + T_STRIKE, o); const go = max(CALL - 0.1 + 0.03 * r, at - 1.0), k = clamp01((u - go) / (at - go)); if (k > 0) { a2.copy(o); inTube(TOP + 0.3, SLOT[r][1] * SPLAY, RB, a1); a1.y = max(BALL, a1.y); const e = k * k * (1.6 - 0.6 * k); o.lerpVectors(a2, a1, e); o.x += 0.5 * sin(PI * k) * (r % 2 ? 1 : -1); o.z += 0.7 * sin(PI * k); o.y = mix(BALL + 0.95 * hop(clamp01((k - 0.7) / 0.3)), a1.y, ease((k - 0.88) / 0.12)); } return o; }
       if (u < ROLL) { goldUp(u + T_STRIKE, o); o.x += 0.13 * sin((u - 0.45) * 19) * beat(u, 0.5, 0.58, 0.68, 0.98); return o; }
       if (u < BONK) { const w = u - ROLL, off = 0.13; if (w < off) { const k = w / off; a2.set(-0.05, DIM.y + 0.22 * hop(k) + 0.2 * k, mix(DIM.z, 1.75, k * k)); return onBody(a2, o); } const k = (w - off) / (BONK - ROLL - off); onBody(a2.set(-0.05, DIM.y + 0.2, 1.75), a1); o.set(mix(a1.x, -1.55, k), mix(a1.y, 1.5 + BALL, k * k), mix(a1.z, 1.35, k)); return o; }
@@ -216,7 +216,7 @@ export function makeActing(me) {
   // ---- Flick!  One shot, all the way round, and he does not even look.
   const TAKE = 0.38, SHOT = 1.72, BACK = 3.1, TOSS = 3.42, DOWN = 4.0;
   // Its way: straight out as from a gun, turns far out, home behind his back.
-  const TRACK = new T.CatmullRomCurve3([V(-1.25, 0, 3.0), V(-1.0, 0, 5.8), V(0.4, 0, 8.4), V(3.6, 0, 7.6), V(5.7, 0, 3.4), V(4.9, 0, -1.8), V(1.6, 0, -4.4), V(-1.4, 0, -3.6), V(-2.8, 0, -1.9)]);
+  const TRACK = new T.CatmullRomCurve3([V(-1.25, 0, 3.0), V(-1.0, 0, 5.8), V(0.4, 0, 7.3), V(3.4, 0, 6.6), V(5.7, 0, 3.4), V(4.9, 0, -1.8), V(1.6, 0, -4.4), V(-1.4, 0, -3.6), V(-2.8, 0, -1.9)]);
   function flick(u, t, f, calm, T0) {
     P.gold = 1; const crouch = beat(u, 0.6, 0.95, SHOT, SHOT + 0.045), cock = beat(u, 1.3, 1.55, SHOT - 0.02, SHOT + 0.03), dip = beat(u, SHOT - 0.17, SHOT - 0.06, SHOT - 0.005, SHOT + 0.03), r = u - SHOT, kick = beat(r, 0, 0.042, 0.07, 0.25), late = beat(r, 0, 0.05, 0.1, 0.24) - 0.6 * beat(r, 0.16, 0.26, 0.3, 0.5), again = max(0, u - DOWN - 0.1); P.turns = T0 + 0.5 * again * again * 1.33; const gold = (i, o) => head(o), rest = queue(T0, u), G0 = [-1.25, 2.1, 3.0];
     hand('b', ease(u / 0.24) * (1 - ease((u - 0.7) / 0.2)), [DIM.x, DIM.y, DIM.z], [0.75, 0.1, -0.05], [-0.1, 1, 0.1], mix(0.3, 0.85, ease((u - 0.3) / 0.1)), { hold: 1, thumb: 0.7 });
@@ -250,7 +250,7 @@ export function makeActing(me) {
     const lay = ease((u - GOT - 0.32) / 0.22); hand('b', lay * (1 - ease((u - PUTB - 0.02) / 0.1)), [DIM.x, DIM.y, DIM.z], [0.75, 0.1, -0.05], [-0.1, 1, 0.1], 0.8, { hold: 1 }); cue('clonk', u > PUTB); hand('crank', ease((u - PUTB) / 0.2), [0, 0, 0], [0, 0, 0], [0, 0, 0], 1.6);
     f.mood = u < 0.7 ? 'idle' : u < 1.0 ? 'chuckle' : u < 1.42 ? 'shock' : u < 2.62 ? 'grit' : u < 3.6 ? 'manic' : u < 4.7 ? 'chuckle' : u < 5.7 ? 'idle' : u < SLIP ? 'dazed' : u < GOT + 0.14 ? 'shock' : u < PUTB ? 'blink' : 'smug'; f.look = u < 0.7 ? -0.9 : u < 3.55 ? -0.65 : u < SLIP ? -0.6 + 0.6 * dz * sin(ang * 1.4) : -0.7; f.up = u < 0.7 ? 0.8 : u < 1.5 ? -0.5 : u < 2.6 ? -1 : u < 3.55 ? 0.8 : u < SLIP ? 0.1 + 0.7 * dz * cos(ang * 1.4) : u < GOT + 0.2 ? -1 : 0.6; f.brow = 0.4;
     P.spin = u > 3.7 && u < SLIP ? w * 2.2 : 0;
-    P.balls = (i, o) => { if (i) return rest(i, o); gold(0, a2); if (u < TK) return o.copy(a2); if (u > PUTB) return o.lerpVectors(HP, a2, ease((u - PUTB) / 0.1)); o.lerpVectors(a2, HP, ease((u - TK) / 0.1)); const tip = ease((u - 3.55) / 0.25); if (tip > 0) { P.tipAt(a1); const l = clamp01((u - 3.55) / 0.25); a1.y += 1.1 * hop(l); if (u < SLIP) o.lerp(a1, tip); else { const k = clamp01((u - SLIP) / (GOT - SLIP)); a1.set(cx + 0.35, 4.85, cz + 0.2); onBody(a1, a1); o.lerpVectors(a1, HP, k * k); o.x += 0.3 * hop(k); } } return o; };
+    P.balls = (i, o) => { if (i) return rest(i, o); gold(0, a2); if (u < TK) return o.copy(a2); if (u > PUTB) return o.lerpVectors(HP, a2, ease((u - PUTB) / 0.1)); o.lerpVectors(a2, HP, ease((u - TK) / 0.1)); const tip = ease((u - 3.55) / 0.25); if (tip > 0) { P.tipAt(a1); const l = clamp01((u - 3.55) / 0.25); a1.y += 1.1 * hop(l); if (u < SLIP) o.lerp(a1, tip); else { const k = clamp01((u - SLIP) / (GOT - SLIP)); a1.set(cx + 0.35, 4.85, cz + 0.2); onBody(a1, a1); o.lerpVectors(a1, HP, k * k); o.x += 0.3 * hop(k); const l = 1 - ease((u - SLIP) / 0.14); if (l > 0) { P.tipAt(a1); o.lerp(a1, l); } } } return o; };
   }
 
   // His lid laughs with him, every marble hops, and his hand slaps the tread.
@@ -285,7 +285,7 @@ export function makeActing(me) {
       hand('b', half, [-2.35, 3.35, 2.35], [-0.1, 0.45, 0.9], [-0.3, -0.9, 0.4], 0.45, { spread: 0.15 }); P.rx -= 0.08 * half; P.y += 0.1 * half; P.x += 0.05 * half;
       P.rx += 0.42 * drop - 0.09 * sigh; P.y -= 0.5 * drop - 0.13 * sigh; P.rz -= 0.15 * last; P.p0 -= 0.07 * drop; P.p1 -= 0.07 * drop; P.w0 += 0.14 * drop; P.w1 -= 0.14 * drop; P.shake += 0.55 * beat(u, 6.3, 6.36, 6.55, 6.68); cue('slump', fall > 0.1); cue('sigh', u > 6.32); f.look = -0.2 - 0.5 * ease((u - 5.3) / 0.5) * (1 - drop); f.up = -0.6 - 0.3 * drop; f.mood = u < 5.4 ? 'idle' : fall < 0.05 ? 'shock' : 'sleepy'; f.brow = 1; }
     P.brokenHang = 1; const run1 = spill(u, DROP - 0.12, (r) => cOf(r + 1, T0));
-    P.balls = (i, o) => { if (i) return run1(i - 1, o); if (u < THROW - 0.05) { head(a2, u < 0.45 ? 1.5 * hop(u / 0.45) : bounce(u - 0.45, 0, 6, 0.4)[0]); return o.lerpVectors(a2, HP, ease((u - TK) / 0.08)); } const w = u - THROW + 0.05, [y] = bounce(w, 3.1, 1, 0.22), k2 = 1 - exp(-2.6 * w), g = V(-0.9, BALL, 4.1); a1.set(-1.6, 3.4, 2.6); o.lerpVectors(a1, g, k2); o.y = BALL + y; o.lerp(a2.copy(FAR), 0); const away = ease((u - 5.0) / 1.0); o.x += (FAR.x - g.x) * away; o.z += (FAR.z - g.z) * away; return o; };
+    P.balls = (i, o) => { if (i) return run1(i - 1, o); if (u < THROW - 0.05) { head(a2, u < 0.45 ? 1.5 * hop(u / 0.45) : bounce(u - 0.45, 0, 6, 0.4)[0]); return o.lerpVectors(a2, HP, ease((u - TK) / 0.08)); } const w = u - THROW + 0.05, [y] = bounce(w, 3.1, 1, 0.22), k2 = 1 - exp(-2.6 * w), g = V(-0.9, BALL, 4.1); a1.set(-1.6, 3.4, 2.6); o.lerpVectors(a1, g, k2); o.y = BALL + y; o.lerp(a2.copy(FAR), 0); const away = ease((u - 5.0) / 1.0); o.x += (FAR.x - g.x) * away; o.z += (FAR.z - g.z) * away; const l = 1 - ease(w / 0.11); return l > 0 ? o.lerp(HP, l) : o; };
   }
   const lie = (gold = FAR) => (i, o) => o.copy(i ? LOST[i - 1] : gold);
   // Down goes his face until it sees nothing but the floor, one flat hand before eyes and mouth. Then the chin comes up a little and two fingers open. Nobody hits? The hand sinks, he rolls upright.
@@ -300,7 +300,7 @@ export function makeActing(me) {
   }
   // The slide: hand down, up you go, over his brow, round the back, off the end, and again.
   function helps(u, t, f, calm, T0) {
-    P.gold = 1; P.turns = T0; broken(); P.lid = 1.1; P.balls = (i, o) => (i ? o.set(-5.7 * cos(-0.55 + i * 0.17), BALL, 1.0 + 5.7 * sin(-0.55 + i * 0.17)) : o.copy(a2.set(0, BALL + 0.0, 5.7)).setX(-1.6)); P.kids = u; P.stance = 1; const beatT = T_HELP / KIDS, s = mod(u, beatT);
+    P.gold = 1; P.turns = floor(T0); /* whole turns: the crank stands the same however often he starts anew */ broken(); P.lid = 1.1; P.balls = (i, o) => (i ? o.set(-5.7 * cos(-0.55 + i * 0.17), BALL, 1.0 + 5.7 * sin(-0.55 + i * 0.17)) : o.copy(a2.set(0, BALL + 0.0, 5.7)).setX(-1.6)); P.kids = u; P.stance = 1; const beatT = T_HELP / KIDS, s = mod(u, beatT);
     // Three little ones, three ways up: the first with one good push; the second is heavy, he sinks back half way and has to heave again; the third gets a toss at the top.
     const at = [-2.35, 0.55, 2.35], top = [-0.45, 6.75, 1.75], n = floor(mod(u, T_HELP) / beatT), rise = (x) => (n === 1 ? 0.5 * ease(x / 0.24) - 0.17 * beat(x, 0.2, 0.32, 0.36, 0.48) + 0.5 * (1 - (1 - clamp01((x - 0.36) / 0.26)) ** 2) : 1 - (1 - ease(x / 0.62)) ** 1.35), step = beat(s, 0.17, 0.23, 0.27, 0.42), dn = ease((s - 1.12) / 0.5), k = rise(s - 0.31), h = k * (1 - dn), b = rise(s - 0.24) * (1 - ease((s - 1.16) / 0.5)), hopOff = beat(s, 0.9, 0.94, 0.95, 1.1), toss = n === 2 ? beat(s, 0.84, 0.93, 0.96, 1.12) : 0, load = n === 1 ? beat(s, 0.46, 0.56, 0.64, 0.78) : 0;
     hand('b', 1, [mix(at[0], top[0], h) - 1.5 * hop(h), mix(at[1] + 0.35, top[1], h) - 0.24 * step - 0.13 * hopOff * (n === 2 ? 0 : 1) + 0.3 * toss, mix(at[2], top[2], h) + 0.5 * hop(h)], [mix(0.35, 0.8, h), -0.05, mix(0.9, 0.1, h)], [mix(0, 0.35, beat(s, 0.8, 0.95, 1.02, 1.2)), -1, 0], 0.12, { hold: 1, palm: 1, thumb: 0 });
@@ -345,6 +345,13 @@ export function makeActing(me) {
       if (!best) return; const k = min(3, 1 / max(0.05, deep)) - 1; best.x -= MID[0]; best.y -= MID[1]; best.z -= MID[2]; best.multiplyScalar(k).applyQuaternion(J.body.quaternion); handAt.add(best);
     }
   }
+  // Nor does it leap round his corner in one picture: so many units and so far a turn in a second and no more. Who falls behind may hurry.
+  const seenP = V(), seenQ = Q(); let seenHand = false, reach = 1, behind = 0;
+  function hurry(c, pt) {
+    if (!seenHand) return 0; const step = reach * (1 + 5 * behind); let slow = 0; const a = handQ.angleTo(seenQ); if (a > 0.62 * step) { handQ.copy(q2.copy(seenQ).rotateTowards(handQ, 0.62 * step)); slow = 1; }
+    const d = handAt.distanceTo(seenP); if (d > step) { handAt.lerp(seenP, 1 - step / d); slow = 1; } if (slow) guard(c, pt); return slow;
+  }
+  let slowed = 0;
   function apply() {
     const t = P.t, wob = P.shake * P.calm, body = J.body; for (const n in HOMEAT) { J[n].position.copy(HOMEAT[n]); if (n !== 'tube') J[n].quaternion.identity(); }
     J.all.position.y = P.hop; J.all.rotation.y = P.turn;
@@ -353,21 +360,22 @@ export function makeActing(me) {
     J.crank.rotation.x = P.turns * TAU;
     // The tube on its trunnion. With its mouth on the floor the angle is found from the floor.
     const tube = J.tube, setTube = (a) => { tube.rotation.set(a, 0, -LEAN - P.tip - G.tip.x, 'ZXY'); tube.quaternion.premultiply(q2.setFromAxisAngle(axis.set(0, 1, 0), P.swing)); tube.position.x = HOMEAT.tube.x + P.out; tube.updateMatrix(); return MT.multiplyMatrices(body.matrix, tube.matrix); }; let a = REST + P.aim + G.aim.x + 0.02 * wob * sin(t * 67);
-    if (P.scoop > 0) { let lo = 1.4, hi = 2.9; for (let n = 0; n < 12; n++) { const c = (lo + hi) / 2; setTube(c); const E = MT.elements; const y = E[13] + E[5] * TOP - 1.27 * sqrt(max(0, 1 - E[5] * E[5])); if (y > 0.1) lo = c; else hi = c; } a = mix(a, lo, P.scoop); } setTube(max(0.12, a));
+    if (P.scoop > 0) { let lo = 0.9, hi = 2.9; for (let n = 0; n < 12; n++) { const c = (lo + hi) / 2; setTube(c); const E = MT.elements; const y = E[13] + E[5] * TOP - 1.27 * sqrt(max(0, 1 - E[5] * E[5])); if (y > 0.1) lo = c; else hi = c; } a = mix(a, lo, P.scoop); } setTube(max(0.12, a));
     J.screw.rotation.y = -P.turns * TAU; J.screw.position.y = -P.back + 0.02 * wob * sin(t * 90); J.pinion.rotation.y = P.turns * TAU * (GEARS[0] / GEARS[1]) + PI / 8; me.coil.stretch(0.32 + P.back - 0.02 * wob * sin(t * 90)); me.coil.mesh.position.y = -1.92 - J.screw.position.y * -1;
-    J.gate.rotation.set(-2.1 * max(0, P.lid + G.lid.x), -PI / 2, 0, 'YXZ');
+    const gate = J.gate, setGate = (g) => { gate.rotation.set(g, -PI / 2, 0, 'YXZ'); gate.updateMatrix(); M.multiplyMatrices(MT, gate.matrix); let y = 9; for (let i = 0; i < 8; i++) { const b = (i + 0.5) * PI / 4; y = min(y, v.set(1.2 * sin(b), 0.02, 1.36 + 1.2 * cos(b)).applyMatrix4(M).y, v.set(0.6 * sin(b), 0.34, 1.36 + 0.6 * cos(b)).applyMatrix4(M).y); } return y; }; let g = -2.1 * max(0, P.lid + G.lid.x), low = setGate(g) - 0.04;
+    if (P.scoop > 0 && low < 0) { const s = setGate(g + 0.02) > setGate(g - 0.02) ? 0.05 : -0.05; for (let i = 0; i < 24 && low < 0; i++) { const was = low; g += s; low = setGate(g) - 0.04; if (low > 0) g -= (s * low) / (low - was); } setGate(g); } // the open lid lies on the floor, not in it
     // Treads stand on their lowest wheel; legs reach from ball to ball.
     for (const i of [0, 1]) {
       const n = 'RL'[i], tr = J['tread' + n], p = P['p' + i]; tr.rotation.set(p, P['w' + i], 0, 'YXZ'); let low = 9; for (const z of [1.12, -1.12]) low = min(low, 0.6 * cos(p) - z * sin(p) - 0.6); v.set(side[i] * 1.42, 2.36 - BODY[1], 1.5).applyMatrix4(body.matrix); const wide = 0.3 * max(P.stance, ease((2.12 - v.y + P['y' + i] * 0.5) / 0.32) * ease((2.3 - abs(v.z - P['z' + i])) / 0.5)); // where his chin comes low the treads give way to the side; `stance` 1: they stand like that all the time
       tr.position.set(side[i] * (TREAD + wide) + P['x' + i], P['y' + i] - low, P['z' + i]);
       const r = rolled[i]; for (const k of [0, 1]) J['wheel' + n + k].rotation.x = r / 0.52; me.belts[n].roll(r);
       // A leg at its end takes its tread along.
-      ank.set(side[i] * (ANKLE[0] - TREAD), ANKLE[1], 0).applyQuaternion(tr.quaternion).add(tr.position); hipP.set(side[i] * HIP[0], HIP[1] - BODY[1], 0).applyMatrix4(body.matrix); { const h = hypot(ank.x - hipP.x, ank.z - hipP.z), up = hipP.y - ank.y - sqrt(max(0, 1.27 * 1.27 - h * h)); if (up > 0) { ank.y += up; tr.position.y += up; } } v.set(1, 0, 0); bone(J['shank' + n], ank, hipP, v); J['slide' + n].position.copy(hipP); J['slide' + n].quaternion.copy(J['shank' + n].quaternion);
+      ank.set(side[i] * (ANKLE[0] - TREAD), ANKLE[1], 0).applyQuaternion(tr.quaternion).add(tr.position); hipP.set(side[i] * HIP[0], HIP[1] - BODY[1], 0).applyMatrix4(body.matrix); { const h = hypot(ank.x - hipP.x, ank.z - hipP.z), up = hipP.y - ank.y - sqrt(max(0, 1.27 * 1.27 - h * h)); if (up > 0) { ank.y += up; tr.position.y += up; } } v.set(1, 0, 0); v.set(0, 0, 1); Y.subVectors(hipP, ank).normalize(); bone(J['shank' + n], ank, hipP, v.crossVectors(Y, v).clone()); J['slide' + n].position.copy(hipP); J['slide' + n].quaternion.copy(J['shank' + n].quaternion);
     }
     // Arm: the hand first, then two bones to it.
     let c = 1.6, sp = 0, th = 0.6, pt = 0; const base = P.brokenHang || P.off ? null : 1; handPose(base ? { k: 'crank' } : { k: 'b', p: [-2.75, 2.75, 0.25], f: [-0.12, -1, 0.12], n: [-1, 0.1, 0.2] }, handAt, handQ); if (!base) { c = 0.35; th = 0.2; }
     for (const h of P.h) { handPose(h, v0, q2); const k = h.w; handAt.lerp(v0, k); handQ.slerp(q2, k); c = mix(c, h.curl, k); sp = mix(sp, h.spread, k); th = mix(th, h.thumb, k); pt = mix(pt, h.point ?? 0, k); }
-    { const lowest = lowOf('hand', handQ); if (handAt.y + lowest < 0.02) handAt.y = 0.02 - lowest; } handRaw.copy(handAt); const soft = 1 - ease((t - seamAt) / 0.2); if (soft > 0 && seamAt > -5) { handAt.addScaledVector(handOff, soft); q2.identity().slerp(handOffQ, soft); handQ.premultiply(q2); c += gripOff[0] * soft; sp += gripOff[1] * soft; th += gripOff[2] * soft; pt += gripOff[3] * soft; } grip[0] = c; grip[1] = sp; grip[2] = th; grip[3] = pt; guard(c, pt);
+    { const lowest = lowOf('hand', handQ); if (handAt.y + lowest < 0.02) handAt.y = 0.02 - lowest; } handRaw.copy(handAt); const soft = 1 - ease((t - seamAt) / 0.2); if (soft > 0 && seamAt > -5) { handAt.addScaledVector(handOff, soft); q2.identity().slerp(handOffQ, soft); handQ.premultiply(q2); c += gripOff[0] * soft; sp += gripOff[1] * soft; th += gripOff[2] * soft; pt += gripOff[3] * soft; } grip[0] = c; grip[1] = sp; grip[2] = th; grip[3] = pt; guard(c, pt); slowed = hurry(c, pt);
     hipP.set(...SHOULDER).sub(B0).applyMatrix4(body.matrix); v.subVectors(handAt, hipP); let d = v.length(); const most = L1 + L2 - 0.02; if (d > most) { handAt.copy(hipP).addScaledVector(v, most / d); d = most; } { const near1 = 0.62; if (d < near1) { v.multiplyScalar(near1 / max(d, 1e-3)); handAt.copy(hipP).add(v); d = near1; } }
     Y.subVectors(handAt, hipP).normalize(); w.set(-1, -0.25, -0.75).applyQuaternion(body.quaternion); w.addScaledVector(Y, -w.dot(Y)).normalize(); const A = (L1 * L1 - L2 * L2 + d * d) / (2 * d), H = sqrt(max(0, L1 * L1 - A * A)); ank.copy(hipP).addScaledVector(Y, A).addScaledVector(w, H); const hinge = axis.crossVectors(w, Y).normalize().clone(); bone(J.upper, hipP, ank, hinge); bone(J.fore, ank, handAt, hinge); J.hand.position.copy(handAt); J.hand.quaternion.copy(handQ);
     for (const i of [0, 1, 2]) J['f' + i].rotation.set(-mix(c * (1 + 0.06 * (i - 1)), i === 2 ? 0 : c, pt), 0, -(i - 1) * sp); J.thumb.rotation.set(-0.75 * th, 0, thumbZ - 0.35 * th);
@@ -396,9 +404,9 @@ export function makeActing(me) {
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P, go = s.move ?? 0, change = id !== wasK || t < wasT || abs(go - wasM) > 0.3, close = t >= wasT && t - wasT < 0.12;
     if (change) { if (close && old.turns !== undefined) { gi = old.gi ?? gi; lap = unW(old.turns + gi) - wasT; } else { lap = 0; gi = 0; } if (abs(lap) > 1e4) lap = mod(lap, ROUND); }
-    aim(s); const fade = (left) => { if (from && left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left); };
+    if (t < wasT || t - wasT > 0.12) seenHand = false; aim(s); const fade = (left) => { if (from && left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left); };
     if (change) {
-      const cut = !close || old.fl.length || P.fl.length > 3; from = cut ? null : old; start = t; heard = {}; const oldB = ballP.map((p) => p.clone()), oldH = handAt.clone(), oldQ = handQ.clone(), oldG = [...grip]; seamAt = -9; fade(1); apply(); // where hand and balls would be with the body still in the old pose
+      const cut = !close || old.fl.length || P.fl.length > 3; from = cut ? null : old; start = t; heard = {}; const oldB = ballP.map((p) => p.clone()), oldH = handAt.clone(), oldQ = handQ.clone(), oldG = [...grip]; seamAt = -9; fade(1); const seenWas = seenHand; seenHand = false; apply(); seenHand = seenWas; // where hand and balls would be with the body still in the old pose
       if (!cut) { // Steel balls are all alike: each new place is filled by the nearest old one.
         const free = new Set(oldB.keys()); free.delete(0); off[0].subVectors(oldB[0], ballP[0]); for (let i = 1; i < N; i++) { let b = -1, m = 1e9; for (const j of free) { const d = oldB[j].distanceToSquared(ballP[i]); if (d < m) { m = d; b = j; } } free.delete(b); off[i].subVectors(oldB[b], ballP[i]); } if (P.seam === 0) off.forEach((o) => { if (o.length() > 1.2) o.set(0, 0, 0); });
         handOff.subVectors(oldH, handRaw); oldG.forEach((x, i) => { gripOff[i] = x - grip[i]; }); handOffQ.copy(oldQ).multiply(q2.copy(handQ).invert()); seamAt = t; seamLong = P.seam || 0.1; }
@@ -436,7 +444,7 @@ export function makeActing(me) {
       const drive = S.phase === 'idle' && (S.move ?? 0) > 0.01 ? (speed ?? S.move * WALK) * dt : speed ? speed * dt : 0; for (const i of [0, 1]) { const z = P['z' + i]; if (zWas[i] !== null && abs(z - zWas[i]) < 1.5) rolled[i] += z - zWas[i]; zWas[i] = z; rolled[i] += drive; }
       const b = floor(((S.time ?? 0) + 1.1) / 2.96); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       for (const n in P.on) if (!heard[n]) hear(n); for (const n in heard) if (!P.on[n]) delete heard[n]; for (const n in P.on) heard[n] = true;
-      apply();
+      reach = max(0.05, dt * 62); apply(); seenP.copy(handAt); seenQ.copy(handQ); seenHand = true; behind = slowed ? behind + dt : 0;
       // Balls roll by the way they have gone.
       for (let i = 0; i < N; i++) { v.subVectors(ballP[i], ballWas[i]); const d = v.length(); ballWas[i].copy(ballP[i]); if (d > 1e-5 && d < 1) { rollAx.set(v.z, 0, -v.x); const l = rollAx.length(); if (l > 1e-5) ballQ[i].premultiply(q.setFromAxisAngle(rollAx.multiplyScalar(1 / l), l / BALL)).normalize(); else ballQ[i].premultiply(q.setFromAxisAngle(rollAx.set(1, 0, 0), (d / BALL) * 0.5)).normalize(); } }
     }
