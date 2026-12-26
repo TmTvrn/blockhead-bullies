@@ -9,6 +9,9 @@
 - A fall through nothing now ends 12 m below his last footing. Ground below is still landed on. `play/monkey.mjs` also reports long falls and blows within 2.5 s of coming back.
 - Pause button, small-phone menu, "Really?", pause when the window loses focus: done by me in page.html and main.js. F: the last card's two buttons stay yours (`document.body` class `menu`; `$('go')`, `$('again')` exist).
 
+- **E:** merged at 10:15: final cobra, slinger, squeezer, and `crew/kit/burst.js` now calls `unweld` and `reweld` itself (take your own calls out if they come twice). `tool` may be a list of joints; `joint.userData.off` is true while a tool is gone: nothing may shoot or drip from it then. Cobra's ears fill with green before he attacks. Look at all three again from the game's camera, their sizes may have changed.
+- `play/run.mjs` said ARRIVED when only the time was up. It now says STOPPED: run it again before you trust an earlier result. **B:** at 10:05 part 2's calm island was such an endless loop of falls in the working tree.
+
 **Late findings of the robustness tester:**
 - **E:** Guzzler's pit is an open vat: whoever goes over the north edge of the press room (x 44..53, z beyond -96) or off the wet belt (x 55..57) drops 29 m into the boss room without ever opening the grate. Please close it with a dome or lid at y about 34, only the shaft under the hole (47.5, -92.5) open, sloped so nobody stands on it; `drainOpen` must be the only way in.
 - **D:** any jump in the last 7 m of the chute misses the last kick and drops him right before the goal (16 of 16): let the kick catch him in the air too (s > ALL - 3, up to 3 m above, 2 m below). He must never fall at the finale. `k.cable(...).off = true` now really takes a cable out: please set it for the ride on 'chute'. The last round can be skipped by jumping off the cable's end at the lid's edge (10.3, 85.3, -134): end the cable lower or further out.
