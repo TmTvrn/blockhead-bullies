@@ -58,7 +58,7 @@ async function send() {
   }
   stop('Others kept pushing at the same moment. Run send again.');
 }
-function get() { const tip = newest(HOME), files = git(['ls-tree', '-r', '--name-only', tip, '--', 'studies/BOARD.md', 'studies/goo-room', 'studies/wind-up', 'studies/materials', 'studies/hero-v2', 'studies/bullies-v2']).split('\n').filter((f) => !/(goo-room|wind-up)\/parts\/(?!floor-screw)/.test(f)); git(['restore', '--source', tip, '--worktree', '--', ...files]); console.log(`Up to date with ${tip.slice(0, 7)}: ${files.length} shared files.`); }
+function get() { const tip = newest(HOME), files = git(['ls-tree', '-r', '--name-only', tip, '--', 'studies/BOARD.md', 'studies/goo-room', 'studies/wind-up', 'studies/materials', 'studies/shared', 'studies/hero-v2', 'studies/bullies-v2']).split('\n').filter((f) => !/(goo-room|wind-up)\/parts\/(?!floor-screw)/.test(f)); git(['restore', '--source', tip, '--worktree', '--', ...files]); console.log(`Up to date with ${tip.slice(0, 7)}: ${files.length} shared files.`); }
 // Waits until the director changes the board (or `minutes` pass), brings the shared files up to date and prints the board. Needs no key.
 async function wait(minutes) {
   const file = join(top, 'studies/BOARD.md'), board = () => { const tip = newest(HOME); return tip ? git(['show', `${tip}:studies/BOARD.md`]) : ''; }, before = existsSync(file) ? readFileSync(file, 'utf8').trim() : '', end = Date.now() + minutes * 60000;

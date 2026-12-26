@@ -7,8 +7,8 @@
 // The mouth is a window in the skin: for every pixel a ray goes on into the head and meets
 // teeth, tongue, cheeks or throat, so it has real depth without a hole in the skull.
 import * as T from 'three';
-import { edges } from '../hero/surface.js';
-import { NOISE } from '../common/pbr.js';
+import { edges } from '../shared/edges.js';
+import { NOISE } from '../shared/noise.js';
 import { FIELDS, SCARS } from './skin/fields.js';
 import { LIVE } from './skin/soft.js';
 

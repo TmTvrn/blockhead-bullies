@@ -2,7 +2,7 @@
 // Everything is code. The bend is solved for eight soft points on the CPU; the vertex shader wraps the skin around them.
 import * as T from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { edges } from '../hero/surface.js';
+import { edges } from '../shared/edges.js';
 
 const { sin, cos, abs, min, max, pow, sqrt, PI, exp, ceil, atan2, hypot, tanh } = Math,
   RAD = PI / 180, E = [1, 0.91, 0.98], V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),

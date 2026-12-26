@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mesh } from '../hero/solid.js';
-import { edges } from '../hero/surface.js';
+import { edges } from '../shared/edges.js';
 import { makePortal } from './portal.js';
 import { bolt } from './body.js';
 

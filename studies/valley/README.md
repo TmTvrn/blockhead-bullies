@@ -7,7 +7,7 @@ from the picture. Measured with `studies/diff.py` the opening scores 13.8 (it wa
 above 22.
 
 ```bash
-node studies/valley/build.mjs
+node studies/common/build.mjs valley
 ```
 
 This needs `npm ci` in `game/` first. It writes `dist/valley.html`, one page of 3.3 MB that works

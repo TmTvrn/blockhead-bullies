@@ -2,7 +2,7 @@
 // One unit is 100 pixels of the approved sheet; each part lies in the space of its own node.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { edges } from '../hero/surface.js';
+import { edges } from '../shared/edges.js';
 import { ball, melt, rod } from '../hero/solid.js';
 import { makePortal } from './portal.js';
 import { makeCuff } from './hands.js';

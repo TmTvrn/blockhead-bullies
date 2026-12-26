@@ -1,7 +1,7 @@
 // Stand-in shapes in the finished skin, to judge the paint while the parts are being modelled.
 import * as T from 'three';
 import { stand, ready } from './kit.js';
-import { edges } from '../../hero/surface.js';
+import { edges } from '../../shared/edges.js';
 import { ball, melt, mesh, above } from '../../hero/solid.js';
 import { dress } from '../rig.js';
 import { headScar, scar } from '../skin/scars.js';

@@ -8,7 +8,7 @@ It is one page that works offline. It is a study and is not in the game.
 Build it with `npm ci` in `game/` once, then:
 
 ```bash
-node studies/hero/build.mjs
+node studies/common/build.mjs hero
 ```
 
 That writes `studies/hero/dist/hero.html`.
