@@ -15,12 +15,12 @@ import { sendHome } from '../../../game/src/game/hero/mitts.js';
 import { PIP } from '../../../game/src/game/tuning.js';
 import { makeMoves } from '../../hero-v2/moves.js';
 import { makeKit } from './kit.js';
-const { hypot, abs, max, min } = Math, FAR = 1e6, AWAKE = 34, STILL = { x: 0, z: 0 }, LIFT = { bomb: 1.72, rocket: 2.02 };
+const { hypot, abs, max, min, ceil } = Math, FAR = 1e6, AWAKE = 34, STILL = { x: 0, z: 0 }, LIFT = { bomb: 1.72, rocket: 2.02 };
 // Thrown bullies would be fenced in at 25 m from the middle of the training room (hero-v2/place.js). Not here.
 class Hurled extends Array { push(...list) { for (const b of list) b.ghost = true; return super.push(...list); } }
 
 export function makeLevel(course, { calm = false, from = 0 } = {}) {
-  const near = [], under = {}, L = {
+  const near = [], under = {}, own = { dt: 1 / 120, y: 0 }, L = {
     calm, time: 0, solids: [], things: [], sponges: [], pools: [], gems: [], friends: [], foes: [], zones: [], checks: [], hazards: [], knocks: [], decor: [], routes: [], parts: [],
     flags: {}, offs: [], check: 0, falls: 0, hits: 0, beads: 0, won: false, timers: [], clock: 0,
   };
@@ -37,7 +37,8 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
   const stage = {
     springs: [], grips: [], gates: [], cables: [], waves: [], walls: [], crates: [], freed: 0,
     later: L.later,
-    killY() { const h = S().hero, p = L.poolAt(h.x, h.y, h.z); return p ? p.y - 0.22 : 3; },
+    // In slime he goes under. Where slime or floor is far, he falls 12 m below his last footing and no further, unless there is ground to land on.
+    killY() { const h = S().hero, p = L.poolAt(h.x, h.y, h.z), low = p ? p.y - 0.22 : 3; if (h.state !== 'air') { own.y = h.y; return low; } return h.below && h.groundY > low ? low : max(low, own.y - 12); },
     danger(h) { return L.things.some((t) => t.danger?.(h)) || L.pools.some((p) => p.high !== undefined && p.inside(h.x, h.z) && h.y < p.high + 0.1 && h.y > p.y - p.deep); },
     overhead(h, before) { for (const s of L.sponges) if (s.catch?.(S(), h, before)) return true; return bodies(S(), h, before); },
     mayAttack(foe) { const s = S(); return s.status === 'live' && isFree(s.hero) && s.foes.filter((f) => f !== foe && !f.dead && !f.fixed && (f.phase === 'wind' || f.phase === 'strike') && s.near(f, 11)).length < 2; },
@@ -63,7 +64,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
 
   // Before he moves: everything that carries, presses or floats has already moved.
   function gather() {
-    const dt = 1 / 120, h = s.hero;
+    const dt = own.dt, h = s.hero; // the very step moves.js takes, or belts and pools run at another speed than he does on 75, 90, 144, 240 Hz
     L.time += dt; if (!L.won) L.clock += dt;
     if (h.carry && !h.carry.foe) h.carry.foe = {}; // a caught block has nobody in it, but moves.js asks
     near.length = 0;
@@ -125,7 +126,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
     makeCourse(); L.camera.zones = L.zones; L.restart(from);
   };
   s.hurled = new Hurled(); L.camera.zones = L.zones; L.checks.length && L.restart(from);
-  L.tick = (dt, want) => { if (L.show) { roll(dt); want = STILL; } moves.tick(dt, want); return L.me; };
+  L.tick = (dt, want) => { if (L.show) { roll(dt); want = STILL; } const d = min(dt, 11 / 120); own.dt = d / max(1, ceil(d * 120 - 0.02)); moves.tick(dt, want); return L.me; };
   L.land = (floor, y) => land(s, s.hero, floor, y); L.pressInto = (pad) => pressInto(s, s.hero, pad); L.bounce = (height, power, at) => bounce(s, s.hero, height, power, at);
   return L;
 }
