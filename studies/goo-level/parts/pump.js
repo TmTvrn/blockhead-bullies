@@ -22,14 +22,15 @@ export default function (k) {
   // ---- the channel along the front. Acid as long as the press works
   k.solid('hidden', [91, 48.3, -132], k.rect(28, 4.2), 2); const acid = k.pool({ x: 91.4, z: -132, w: 27.6, d: 4, y: 50.35, deep: 3, over: 4, bare: true, acid: true });
   // ---- up and out
-  k.sponge([86, Y, -137], [1.4], { kind: 'bale', dry: 1.1, spring: 5.2 }); k.solid('hidden', [85.6, 55, -128.6], k.rect(6, 4.4), 4.6); k.trail([86, 54, -135], [86, 55, -130], 4, 1.2);
+  k.sponge([86, Y, -137], [1.4], { kind: 'bale', dry: 1.1, spring: 5.2 }); k.solid('hidden', [85.6, 55, -128.6], k.rect(6, 4.4), 4.6); k.trail([86, 55, -133.6], [86, 55.2, -129.6], 4, 1.2);
   const lid = k.solid('hidden', [HATCH.x - 0.2, 59, HATCH.z], k.rect(0.6, 4.4), 4.1, { slick: true });
   const hatch = k.thing({ view: 'hatch', at: { x: HATCH.x, y: HATCH.y, z: HATCH.z }, open: 0, tick(_, dt) { const h = S().hero; if (!L.flags.hatch && h.x > HATCH.x && h.x < HATCH.x + 3.2 && abs(h.z - HATCH.z) < 2.4 && abs(h.y - HATCH.y) < 1.5) { L.flags.hatch = true; L.emit('hatch', { x: HATCH.x, y: HATCH.y + 1.5, z: HATCH.z }); } if (L.flags.hatch) { this.open = min(1, this.open + dt * 2); lid.on = this.open < 0.4; } } }); void hatch;
   k.solid('hidden', [85.6, 60, -126.1], k.rect(6.4, 0.5), 5, { slick: true });
   // ---- shields, locks, press
-  const shields = [[98, -147, 2], [92, -147, 0], [92, -141, 0], [86, -141, 2]].map(([x, z, a], i) => { const o = { i, x, z, a, y: Y, spun: 0, turn: (a * PI) / 4, wob: 0, last: -9 }; k.solid('hidden', [x, Y + 1.7, z], k.disc(0.34, 10), 1.7, { slick: true });
+  const shields = [[98, -147, 2], [92, -147, 0], [92, -141, 0], [86, -141, 1]].map(([x, z, a], i) => { const o = { i, x, z, a, y: Y, spun: 0, turn: (a * PI) / 4, wob: 0, last: -9 }; k.solid('hidden', [x, Y + 1.7, z], k.disc(0.34, 10), 1.7, { slick: true });
     k.thing({ view: 'shield', at: o, shield: o, range: 45, target: k.target({ x, y: Y, z, r: 0.75, h: 1.9, kind: 'shield', hit() { if (L.time - o.last < 0.12) return 'hit'; o.last = L.time; o.a = (o.a + 1) % 4; o.spun = 1; o.wob = 1; L.emit('turn', { x, y: Y + 1, z, shield: o, by: 'pip' }); } }), tick(_, dt) { let d = (o.a * PI) / 4 - o.turn; d -= PI * Math.round(d / PI); o.turn += d * min(1, dt * 16); o.wob = max(0, o.wob - dt * 2); } }); return o; });
-  const locks = [{ x: 104.7, z: -147, yaw: -PI / 2 }, { x: 86, z: -155.1, yaw: 0 }, { x: 92, z: -155.1, yaw: 0 }].map((l, i) => ({ ...l, i, y: Y + 1.05, open: false, done: false, heat: 0, knock: 0 }));
+  // One turn (right shield), two turns (left one), three turns on two shields: checked with a search over all 256 positions. Lane 92 comes straight back at him.
+  const locks = [{ x: 104.7, z: -147, yaw: -PI / 2 }, { x: 104.7, z: -141, yaw: -PI / 2 }, { x: 92, z: -155.1, yaw: 0 }].map((l, i) => ({ ...l, i, y: Y + 1.05, open: false, done: false, heat: 0, knock: 0 }));
   const boss = k.add(squeezer(k, [92, Y, -152.3], { yaw: 0, id: 'squeezer', room: R, lanes: [86, 92, 98], shields, locks, nudge: shields[1] }));
   for (const l of locks) k.thing({ view: 'lock', at: l, lock: l, boss, range: 45, tick(_, dt) { l.knock = max(0, l.knock - dt * 2); l.heat = max(0, l.heat - dt * 0.6); } });
   const press = k.thing({ view: 'press', at: { x: 92, y: Y + 2, z: -158.5 }, boss, open: 0, push: 0, crew: [], tick(_, dt) { this.open += ((L.flags.press === 'off' ? 1 : 0) - this.open) * min(1, dt * 2); this.push = L.flags.press === 'off' ? max(0, this.push - dt) : 0.5 + 0.5 * Math.sin(L.time * 1.7); } });
@@ -46,7 +47,9 @@ export default function (k) {
   k.solid('hidden', [82.2, Y + 1.9, -136.55], k.rect(1.5, 0.2), 1.9, { slick: true, thin: true });
   // ---- what the empty channel uncovers
   k.ring([80.4, 48.3, -132], 1, 5); k.trail([84, 48.3, -132], [102, 48.3, -132], 7); const deep = k.friend('moss', [103.6, 48.3, -132], { yaw: -PI / 2 }); void deep;
-  k.zone([92, Y, -145], 9, { look: k.N, pitch: 0.46, dist: 15, lift: 0.6 }); k.zone([82, Y, -139], 3, { look: k.N, pitch: 0.42, dist: 12 }); k.zone([76.6, 51, -140], 2.6, { look: PI / 2, pitch: 0.42, dist: 9 }); k.zone([86, 55, -128.6], 2.5, { look: k.N, pitch: 0.35, dist: 11 });
+  // Cameras: over the shields onto his belly; steep in the doorway, so that no wall comes between; the first look into the room is a picture of him, posing.
+  k.zone([92, Y, -145], 9, { look: k.N, pitch: 0.38, dist: 17, lift: 1.6 }); k.zone([77.6, 51, -140], 3.4, { look: k.N, pitch: 1.0, dist: 8 }); k.zone([84.4, 51, -140.5], 3.2, { look: k.N - 0.36, pitch: 0.4, dist: 16, lift: 1.4 }); k.zone([83, 51, -136], 1.6, { look: k.N, pitch: 0.9, dist: 8 }); k.zone([86, 52, -137], 1.6, { look: k.N - 0.24, pitch: 0.1, dist: 7 }); k.zone([86, 55, -128.6], 2.5, { look: k.N, pitch: 0.35, dist: 11 });
+  k.thing({ at: { x: 82, z: -140 }, tick() { const h = S().hero; if (L.flags.pumpSeen || boss.awake || h.state !== 'ground' || h.x < 80.6 || abs(h.y - Y) > 1 || h.z > -136 || h.x > 88) return; L.flags.pumpSeen = true; if (!boss.over) k.film({ eye: [88.6, 52.4, -143.4], at: [91.6, 54.2, -152.3], eyeTo: [89.6, 52.7, -145.2], time: 2.4 }); } });
   let inside = false; k.thing({ at: { x: 92, z: -143 }, always: true, tick() { const h = S().hero, o = h.safe; if (h.state !== 'fall' && h.state !== 'dead') inside = h.x > 77.5 && h.y > 44 && h.y < 60 && h.z < -126 && h.z > -158 && (h.x > 83 || h.z < -131); if (h.state === 'ground' && abs(h.y - Y) < 1 && h.x > R.x0 && h.z < -134 && h.z > R.z0 && (o.x < R.x0 || o.z > -134 || o.z < R.z0 || abs(o.y - Y) > 2)) Object.assign(o, { x: 82, y: Y, z: -140, yaw: PI / 2 }); } });
   k.on('restart', () => { if (!inside) return; inside = false; const h = S().hero; Object.assign(h, { x: 81.4, y: Y, z: -140, yaw: PI / 2 }); Object.assign(h.safe, { x: h.x, y: h.y, z: h.z, yaw: h.yaw }); L.camera.find(h); });
 }

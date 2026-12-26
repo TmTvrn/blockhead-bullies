@@ -14,10 +14,13 @@ export function chunks(g) {
   const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, join = (a, b) => { a = root(a); b = root(b); if (a !== b) up[max(a, b)] = min(a, b); };
   for (let t = 0; t < I.length; t += 3) { join(I[t], I[t + 1]); join(I[t], I[t + 2]); }
   const box = new Map(); for (let i = 0; i < n; i++) { const r = root(i); let b = box.get(r); if (!b) box.set(r, (b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity, null])); for (let k = 0; k < 3; k++) { const v = P[i * 3 + k]; if (v < b[k]) b[k] = v; if (v > b[k + 3]) b[k + 3] = v; } }
-  const cells = new Map(); for (const b of box.values()) { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, tier = TIERS.findIndex((t) => r <= t[0]), c = TIERS[tier][1], long = r > c, at = long ? 'long' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(), key = tier + '|' + at; if (long) { b[6] = null; continue; } b[6] = cells.get(key); if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] })); }
+  // Where little stands, the cells are wider: a draw costs about as much as a thousand triangles.
+  const load = TIERS.map(() => 0); for (let t = 0; t < I.length; t += 3) { const b = box.get(root(I[t])), r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; load[TIERS.findIndex((q) => r <= q[0])]++; }
+  const size = TIERS.map((t, i) => t[1] * (load[i] < 2500 ? 5 : load[i] < 9000 ? 2.5 : load[i] < 30000 ? 1.5 : 1));
+  const cells = new Map(); for (const b of box.values()) { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, tier = TIERS.findIndex((t) => r <= t[0]), c = size[tier], long = r > c, at = long ? 'long' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(), key = tier + '|' + at; if (long) { b[6] = null; continue; } b[6] = cells.get(key); if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] })); }
   for (let t = 0; t < I.length; t += 3) {
     let to = box.get(root(I[t]))[6]; // what is longer than a cell is cut where the cells end
-    if (!to) { const c = TIERS.at(-1)[1], [a, b, d] = [0, 1, 2].map((k) => floor((P[I[t] * 3 + k] + P[I[t + 1] * 3 + k] + P[I[t + 2] * 3 + k]) / 3 / c)), key = `${TIERS.length - 1}|${a},${b},${d}`; to = cells.get(key); if (!to) cells.set(key, (to = { tier: TIERS.length - 1, tris: [] })); }
+    if (!to) { const c = size.at(-1), [a, b, d] = [0, 1, 2].map((k) => floor((P[I[t] * 3 + k] + P[I[t + 1] * 3 + k] + P[I[t + 2] * 3 + k]) / 3 / c)), key = `${TIERS.length - 1}|${a},${b},${d}`; to = cells.get(key); if (!to) cells.set(key, (to = { tier: TIERS.length - 1, tris: [] })); }
     to.tris.push(t);
   }
   const now = new Int32Array(n).fill(-1), out = [];

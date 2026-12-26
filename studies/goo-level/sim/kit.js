@@ -44,7 +44,7 @@ export function makeKit(L) {
   // ---- hands
   k.grip = (x, y, z, o = {}) => { const g = { kind: 'grip', range: 11, age: 9, held: false, x, y, z, partId: part.id, ...o }; L.s.grips.push(g); return g; };
   k.hook = (x, y, z, o = {}) => k.thing({ view: 'hook', at: { x, y, z }, lean: { x: 0, z: 0, vx: 0, vz: 0 }, ...o, hold: { kind: 'hook', range: 12, held: false, off: false, x, y, z, vx: 0, vz: 0, tug(a, b) { this.l.vx += a * 0.12; this.l.vz += b * 0.12; }, l: null }, tick(_, dt) { const l = (this.hold.l = this.lean), g = L.s.hero.state === 'swing' && L.s.hero.swing.hook === this.hold ? L.s.hero.swing : null; for (const [a, v, w] of [['x', 'vx', g?.dx ?? 0], ['z', 'vz', g?.dz ?? 0]]) { l[v] += (((g ? 0.3 * g.a : 0) * w - l[a]) * (g ? 160 : 26) - l[v] * (g ? 16 : 1.5)) * dt; l[a] += l[v] * dt; } } });
-  k.cable = (points, o = {}) => { const c = runCable(L.s, { points: points.map(([x, y, z]) => ({ x, y, z })), ...o }); return k.thing({ view: 'cable', at: { x: c.x, y: c.y, z: c.z }, always: true, cable: c, hold: c.hold, before() { c.tick(L.s); c.hold.off ||= !!this.off; } }); };
+  k.cable = (points, o = {}) => { const c = runCable(L.s, { points: points.map(([x, y, z]) => ({ x, y, z })), ...o }); return k.thing({ view: 'cable', at: { x: c.x, y: c.y, z: c.z }, always: true, cable: c, hold: c.hold, before() { const all = L.s.cables, i = all.indexOf(c); if (this.off) { if (i >= 0) all.splice(i, 1); c.hold.off = true; return; } if (i < 0) all.push(c); c.tick(L.s); } }); };
   // Tug it with both hands: pull(p) while he pulls, done() when it is out.
   k.knob = (x, y, z, o) => k.thing({ view: 'knob', at: { x, y, z }, yaw: 0, ...o, hold: { kind: 'knob', range: 6.6, cone: 1.25, x, y, z, off: false, pull: o.pull ?? (() => {}), done: o.done } });
   k.gate = (x, y, z, yaw, to, o = {}) => { const dx = sin(yaw), dz = cos(yaw), g = { arc: 9, time: 2, x, y, z, yaw, dx, dz, to: { x: to[0], y: to[1], z: to[2] }, posts: [-1, 1].map((d) => ({ x: x + dz * d * 1.6, y: y + 1.25, z: z - dx * d * 1.6 })), partId: part.id, ...o }; L.s.gates.push(g); return g; };
@@ -67,6 +67,8 @@ export function makeKit(L) {
   k.decor = (name, [x, y, z], o = {}) => { const d = { name, x, y, z, yaw: 0, size: 1, partId: part.id, ...o }; L.decor.push(d); return d; };
   // What the automatic player does here, in order: see play/bot.js.
   k.route = (...steps) => L.routes.push({ part: part.id, steps: steps.flat() });
+  // A moment to look at something, see L.film in sim/world.js.
+  k.film = (...shots) => L.film(shots.flat());
   k.hurt = (from, o) => L.s.blow(from, { clap: false, ...o });
   return k;
 }

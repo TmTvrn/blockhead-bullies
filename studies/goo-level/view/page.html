@@ -22,6 +22,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #menu{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:14px;background:#0c0d16b0;pointer-events:auto;text-align:center}
 .menu #menu{display:grid}
 #menu h1{font-size:clamp(30px,6vw,60px);margin:0 0 6px}#menu p{margin:0;max-width:34em;padding:0 20px}
+@media (max-height:430px){#menu{gap:8px;grid-template-columns:repeat(3,auto)}#menu h1{font-size:26px;margin:0}#menu h1,#menu p,#go{grid-column:1/-1}#menu p{font-size:14px}body #menu button{min-width:0;padding:0 12px;width:min(31vw,230px);justify-self:center}}
+#pause{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(50px + env(safe-area-inset-top));width:48px;padding:0;opacity:.45}#pause:hover,#pause:focus-visible{opacity:1}#pause::before{content:'';display:block;width:5px;height:16px;margin:auto;border:solid #fff;border-width:0 5px}
+@media (pointer:coarse){#pause{opacity:.8}}.menu #pause{display:none}
 #touch{display:none}
 @media (pointer:coarse){#touch{display:block}.menu #touch{display:none}}
 #stick{position:absolute;left:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#17161b80;pointer-events:auto;touch-action:none}
@@ -35,6 +38,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="say" role="status"></div>
 <div id="touch"><div id="stick"><div id="nub"></div></div><div id="acts"><button id="tclap">Clap</button><button id="thand">Hands</button><button id="tjump">Jump</button></div></div>
 <div id="veil"></div>
+<button id="pause" aria-label="Pause"></button>
 <div id="menu"><h1 id="title">The Slime Lab</h1><p id="text"></p><button id="go">Play</button><button id="again">From the beginning</button><button id="sound">Sound off</button><button id="full">Full screen</button></div>
 </div>
 <script>/*CODE*/</script>
