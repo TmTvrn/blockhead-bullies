@@ -234,7 +234,7 @@ export function makeActing(me) {
   function disarmed(u, t, F, calm) {
     // One cap flies, the jaw hangs down on one side. He shows you that he can still bite. Clack, clack - and the other cap goes, and the jaw with it.
     const BITE = [1.0, 1.5], DROP = 1.66, OUTT = 4.32, hit = snap(u, 0.05, 0) * (1 - ease((u - 0.12) / 0.4)), sag = snap(u - 0.1, 0.08, 0.35) * (1 - ease((u - DROP) / 0.16)), cl = max(...BITE.map((at) => beat(u, at - 0.24, at - 0.06, at, at + 0.05))), sad = ease((u - 5.4) / 0.5); gone(u - DROP, u - OUTT, u - 0.02, u - DROP + 0.05);
-    if (u < DROP + 0.05) { P.sk = 0; P.cig = 1; } else { const [h, k, n] = thrown(u - DROP - 0.05, 1.7, 9); bolt(mix(-1.4, -1.6, k), h, mix(2.3, 5.2, k), 1.3 + 7 * (1 - k), 1.9 * k); if (n) cue('clang' + n, n < 3 && u < 3); }
+    if (u < DROP + 0.05) { P.sk = 0; P.cig = 1; } else { const [h, k, n] = thrown(u - DROP - 0.05, 1.7, 9); bolt(mix(-1.4, -1.6, k), h, mix(2.3, 5.2, k), 1.3 + 7 * (1 - k), 1.9 * k, ease((u - DROP - 0.03) / 0.1)); if (n) cue('clang' + n, n < 3 && u < 3); }
     P.rz = -0.16 * hit - 0.08 * sag; P.x = -0.25 * hit; P.cr = -0.13 * sag; P.cy = 0.2 * sag; P.y = 0.3 * sag; P.lid = 0.6 * hit; P.side = hit; P.press = 0.4 * (1 - ease(u)) + 0.4 * cl; cue('pin', true); cue('pin2', u > DROP - 0.05);
     if (u <= DROP) {
       // Crooked bites: the left side swings after the right one.
@@ -254,7 +254,7 @@ export function makeActing(me) {
 
   // Nothing left to hide behind but his own jaw: he squats down in it, and its two tusks stand before his eyes like two hands.
   function surrender(u, t, F, calm) {
-    const down = ease(u / 0.3), peek = beat(u, 1.5, 1.74, 2.12, 2.24), up = ease((u - 2.85) / 0.75), w = down * (1 - up), fear = max(span(u, 0.4, 0.86, 0.08), span(u, 1.12, 1.46, 0.08), 0.8 * span(u, 2.32, 2.78, 0.08)), still = fear * w * calm; P.tip = 0.36 * w + 0.018 * sin((u - 0.04) * 63) * still; gone(); // he shivers in short bouts, the jaw a moment later; between them he holds his breath
+    const down = ease(u / 0.3), peek = beat(u, 1.5, 1.74, 2.12, 2.24), up = ease((u - 2.85) / 0.75), w = down * (1 - up), fear = max(span(u, 0.4, 0.86, 0.08), span(u, 1.12, 1.46, 0.08), 0.8 * span(u, 2.32, 2.78, 0.08)), still = fear * w * calm; P.tip = 0.32 * w + 0.018 * sin((u - 0.04) * 63) * still; gone(); // he shivers in short bouts, the jaw a moment later; between them he holds his breath
     // He leans until one eye looks through the gap, ducks back at the first movement, and comes up in the end.
     P.y = -1.27 * down + 0.8 * up + 0.14 * peek * w + 0.03 * sin(u * 5) * w; P.rx = -0.1 * w - 0.03 * up; P.rz = -0.2 * peek * w; P.x = 0.12 * peek * w; P.rz += 0.022 * sin(u * 63) * still; P.y += 0.015 * sin(u * 57) * still; P.press = 0.02; P.lid = 0.07 * abs(sin(u * 40)) * still;
     F.mood = u > 0.2 && u < 1.5 ? 'sleepy' : u > 3.5 ? 'sleepy' : 'shock'; F.brow = 1; F.look = peek > 0.4 ? 0.5 * sin((u - 1.6) * 9) : up > 0.7 ? 0.3 * sin(u * 2.2) : 0; F.up = up > 0.1 ? 0.4 * (1 - up) - 0.1 : 0; cue('fold', u > 0.24);
