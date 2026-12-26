@@ -30,7 +30,7 @@ void body(){
   vec4 a=holes(q,.46,.72,0.),b=holes(q.zxy,.235,.62,5.),c=holes(q.yzx,.12,.66,9.);float pit=max(a.w,max(b.w*.95,c.w*.8));vec3 way=a.xyz+b.zxy*.85*(1.-a.w)+c.yzx*.6;
   col=mix(col,uPit*.62,pit*.88);glow*=1.-pit*.8;bump+=way*.95;skin+=way*.8;open*=1.-pit*.68;coat*=1.-pit*.7;col*=mix(.80,1.04,smoothstep(-.02,.30,vTall));
   // Wet: it creeps in from where it drinks. Darker, shiny, and the green stands in the holes and runs out of them.
-  vec4 k=lumps_(vec2(.55,.9),vec2(0.));float w=uShape.z,far=uTop>.5?1.-vTall:vTall,m=smoothstep(0.,.22,w*1.42-far-.10+(k.b-.5)*.55),run=smoothstep(.60,.72,lumps_(vec2(.16,1.5),vec2(uTime*.05,0.)).a+.10*w)*(1.-smoothstep(.6,.95,n.y))*m,ooze=m*max(pit*(.62+.38*uShape.y),run*.85);
+  vec4 k=lumps_(vec2(.55,.9),vec2(0.));float w=uShape.z,far=uTop>.5?1.-vTall:vTall,m=smoothstep(0.,.22,w*1.42-far-.10+(k.b-.5)*.55),run=smoothstep(.63,.72,lumps_(vec2(.24,.95),vec2(uTime*.05+k.a*.5,0.)).a+.09*w-.10*(k.b-.5))*(1.-smoothstep(.6,.95,n.y))*m,ooze=m*max(pit*(.62+.38*uShape.y),run*.85);
   float squash=max(uShape.y,0.);ooze=sat(ooze+m*squash*.35*smoothstep(.45,.6,k.a));col=mix(col,col*vec3(.60,.44,.26),m*.85);col=mix(col,uGoo*.6,ooze*.85);glow=glow*(1.-m*.7)+uGoo*ooze*.42;
   rough=mix(rough,.16,m);coat=mix(coat,1.,m);coatRough=mix(coatRough,.05+.05*k.a,m);bump*=1.-ooze*.6;skin=mix(skin,skin*.45,m);open=mix(open,1.,ooze);
 }`;
