@@ -70,6 +70,8 @@ export default function (k) {
   k.deck(loc(5, 63.8, -21.4), 6, 3.6, { depth: 0.8, skin: 'ledge' }); k.ring(loc(5, 63.8, -21.4), 1.1, 6); k.decor('nook', loc(5, 63.8, -23), { yaw: 0 });
   // ---- on the tower
   const cob = k.add(cobra(k, loc(-4, TOP, 1.6), { id: 'cobra5', sight: 9 })); k.ring(loc(-3, TOP, 0), 3.8, 8);
+  // Whoever just came back gets three seconds of peace from him.
+  { let peace = 0; const tick = cob.tick; L.on('respawn', () => (peace = 3)); cob.tick = function (st, dt) { if (peace > 0 && !this.over && !this.dead) { peace -= dt; if (this.phase === 'wind' || this.phase === 'strike') this.go('idle', 1); if (this.phase === 'idle') this.t = 0; } return tick.call(this, st, dt); }; }
   // ---- the west lung: a stirrer. Three pads on arms, slowly round, up and down with the slime, and a sponge on the hub.
   const M = loc(-11.5, 0, 9), LONG = 4.6, HUB2 = 1.2, pads = Array.from({ length: 3 }, () => k.round([M[0], 55, M[2]], 1.75, { skin: 'pad', move: true, depth: 0.5 }));
   const B2 = k.sponge([M[0], west.y + HUB2, M[2]], [0.85], { kind: 'post', dry: 0.8, full: 2, spring: 2.4, aim: mouth(throat(...at(296, 20.6, 62.2), west, A(116))) });
@@ -94,7 +96,7 @@ export default function (k) {
   k.zone([70, 50.8, -139], 5.5, { look: k.N - 0.14, pitch: 0.5, dist: 12.5, lift: 0.6 }); k.zone(loc(8, 51, 1), 5.5, { look: k.W, pitch: 0.36, dist: 12, lift: 0.5 }); k.zone(loc(-2, 52.2, 0), 2.5, { look: k.W, pitch: 0.24, dist: 10 });
   k.zone(loc(13, 57, -11), 5, { look: k.N + 0.5, pitch: 0.3, dist: 16 }); k.zone(loc(4, 62.5, -12), 4, { look: k.N + 0.7, pitch: 0.36, dist: 16 });
   k.zone(loc(-3.5, TOP, -13), 4, { look: k.W + 0.45, pitch: 0.34, dist: 16, lift: 1 }); k.zone(loc(-3, TOP, 0), 6.5, { look: -0.78, pitch: 0.3, dist: 16.5, lift: 1.7 }); k.zone(loc(-11.5, 59, 9), 7, { look: k.W - 0.5, pitch: 0.46, dist: 16 }); k.zone(loc(-20, 62, 0), 5, { look: k.W, pitch: 0.34, dist: 16 });
-  k.zone([39.6, 57.8, -122], 2.6, { look: 4.2, pitch: 0.1, dist: 6, lift: 0.6 }); k.zone([60.4, 57.2, -158], 4, { look: k.N + 0.5, pitch: 0.5, dist: 13 });
+  k.zone([39.6, 57.8, -122.4], 2.8, { look: -0.73, pitch: 0.24, dist: 10, lift: 0.6 }); k.zone([60.4, 57.2, -158], 4, { look: k.N + 0.5, pitch: 0.5, dist: 13 });
   const near = (list, f) => list.find(f); let pan = null, pad = null; const boards = () => (pan = near(pans, (s) => s.vy > 0 && s.top > 55.2 && s.top < 56)), high = () => pan && pan.x < HUB[0] - 1 && pan.top > 60;
   k.route({ run: [66, -127.4] }, { punch: () => B1.target, until: () => east.phase !== 'low' || east.warn > 0 }, { run: [68, -128.7] }, { wait: () => east.y > 53.2 && east.phase !== 'fall', max: 25 }, { jump: [C1.x, C1.z] }, { jump: [C2.x, C2.z] }, { jump: [S1.x, S1.z] }, { run: [67.6, -151.9] }, { wait: () => !!boards(), max: 25 }, { run: [65.2, -152], until: () => pans.includes(L.s.hero.floor) && (pan = L.s.hero.floor) }, { wait: high, max: 25 }, { jump: [X - 3.4, Z - 12.6] }, { run: [X - 3, Z - 5.6] }, { fight: 40, max: 40 }, { run: [X - 6.8, Z + 2.6] },
     { wait: () => west.y > 57 && !!(pad = near(pads, (s) => hypot(s.x - X + 8.4, s.z - Z - 5.6) < 1.3)), max: 40 }, { jump: () => [pad.x + pad.vx * 0.3, pad.z + pad.vz * 0.3] }, { wait: () => B2.w > 0.5, max: 20 }, { punch: () => B2.target, until: () => west.phase === 'high' || west.phase === 'rise' || west.warn > 0 }, { wait: () => west.y > 60.2 && (pad = near(pads, (s) => L.s.hero.floor === s)) && pad.z < Z + 7 && pad.x < X - 12.4, max: 40 }, { jump: [33.6, -139.6], double: true });

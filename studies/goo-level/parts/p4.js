@@ -79,7 +79,8 @@ export default function (k) {
       if (mean) { if (h.state === 'air' && h.groundY < h.y - 5) return; const y = max(h.groundY ?? h.y, pool.y); this.throwAt({ mean: true, time: 1.35, to: [h.x, y, h.z] }); } else this.throwAt({ spot: want, time: 1.05, to: [want.x, pool.y, want.z] });
     },
     marks(m) { for (const o of this.shots) if (o.mean) m.disc(o.to[0], o.to[1], o.to[2], 1.45, { p: min(1, o.t / o.time), locked: o.t / o.time > 0.6 }); } });
-  foe.duty = () => (S.busy ? { p: 1 - max(0, min(1, S.next / S.wait)) } : h_().x < 72.3 && h_().z < -122 ? { p: 0.13 } : null); k.add(foe); // who is through to the breathing room is no longer his business
+  foe.duty = () => (S.busy ? { p: 1 - max(0, min(1, S.next / S.wait)) } : h_().x < 72.3 && h_().z < -122 ? { p: 0.13 } : null); { let peace = 0; const tick = foe.tick; L.on('respawn', () => (peace = 3)); foe.tick = function (st, dt) { if (peace > 0 && !this.over && !this.dead) { peace -= dt; if (!S.busy && (this.phase === 'wind' || this.phase === 'strike')) this.go('idle', 1); if (this.phase === 'idle') this.t = 0; } return tick.call(this, st, dt); }; } // three seconds of peace after a fall
+  k.add(foe); // who is through to the breathing room is no longer his business
   // ---- the topper: his spare spoon. It needs somebody sitting in it, so it is his turn now.
   const seat = k.round([77.4, HI + 0.34, -128.2], 1.15, { skin: 'hidden', move: true, depth: 0.3 }), GOAL = [65.2, HI, -126.4], cam = k.zone([0, -999, 0], -999, { look: k.N + 0.5, pitch: 0.5, dist: 17 });
   const fallen = (v, d) => { const t = max(0, (23 - v) / 39), e = v * t + 19.5 * t * t; return d <= e ? (sqrt(v * v + 78 * max(0, d)) - v) / 39 : t + (d - e) / 23; }, left = (vy, y) => (vy > 0 ? vy / 27 + fallen(0, y + (vy * vy) / 54 - HI) : fallen(-vy, y - HI));
