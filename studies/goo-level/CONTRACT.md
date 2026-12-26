@@ -6,7 +6,7 @@ Round 3 (after `reviews/round-2.md`):
 
 | File | What | Owner |
 |---|---|---|
-| `sim/world.js`, `sim/kit.js`, `play/`, `view/main.js`, `view/kit.js`, `view/chunks.js`, `view/scenery.js`, `build.mjs`, `shot.cjs` | level machine, words, camera, automatic player, page, cost | lead |
+| `sim/world.js`, `sim/kit.js`, `play/`, `view/main.js`, `view/kit.js`, `view/chunks.js`, `view/herd.js`, `view/clear.js`, `view/scenery.js`, `build.mjs`, `shot.cjs` | level machine, words, camera, automatic player, page, cost | lead |
 | `sim/sponge.js`, `sim/slime.js`, `view/sponges.js`, `view/slime.js`, `view/things/goo.js`, `view/surfaces.js` (values and floors of the whole level), `view/skins.js`, `view/things/p56-kit.js`, `view/decor/p5.js`, `view/decor/pump.js` | sponge, slime, surfaces; the look of part 5 and of the pump house | A |
 | `parts/p1 p2 p3`, `view/decor/p1 p2 p3 p12-kit`, `view/things/p12.js`, `view/things/p34.js` (part 3's things) | parts 1 to 3 | B |
 | `parts/p4 p5`, `view/decor/p4`, `view/things/p34.js` (part 4's things), `view/things/p56.js` (part 5's things) | parts 4 and 5 | C |

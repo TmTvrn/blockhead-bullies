@@ -3,10 +3,12 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 // up to this radius (m), size of a cell (m), throws a shadow
 export const TIERS = [[0.07, 14, false], [0.16, 16, false], [0.35, 24, true], [0.9, 32, true], [Infinity, 34, true]];
+// In a herd (view/herd.js) a piece costs hardly anything, so the cells may be small.
+const HERD = [10, 10, 14, 18, 22];
 // How far something of this radius is drawn: always about the same size on the screen when it goes. From 1.3 m on: always.
 export const reachOf = (r) => (r > 1.3 ? Infinity : 7 + r * 85);
 const { floor, hypot, imul, max, min, round } = Math;
-export function chunks(g) {
+export function chunks(g, herd) {
   const P = g.attributes.position.array, A = g.attributes.normal.array, E = g.attributes.edge.array, I = g.index.array, n = P.length / 3, up = new Int32Array(n); let bits = 4; while (1 << bits < n * 2) bits++;
   // Corners at the same place belong together, also where a hard edge doubled them.
   const table = new Int32Array(1 << bits).fill(-1), mask = (1 << bits) - 1, K = 2000;
@@ -17,7 +19,7 @@ export function chunks(g) {
   // Where little stands, the cells are wider: a draw costs about as much as some thousand triangles.
   const load = TIERS.map(() => 0), places = TIERS.map(() => new Set()), sort = (b) => { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2; return TIERS.findIndex((q) => r <= q[0]); };
   for (const b of box.values()) { const i = sort(b), c = TIERS[i][1]; places[i].add([0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join()); } for (let t = 0; t < I.length; t += 3) load[sort(box.get(root(I[t])))]++;
-  const size = TIERS.map((t, i) => t[1] * max(1, min(i > 3 ? 2.2 : 5, Math.sqrt((3000 * places[i].size) / max(1, load[i])))));
+  const size = TIERS.map((t, i) => herd ? HERD[i] : t[1] * max(1, min(i > 3 ? 2.2 : 5, Math.sqrt((3000 * places[i].size) / max(1, load[i])))));
   const cells = new Map(); for (const b of box.values()) { const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2, tier = TIERS.findIndex((t) => r <= t[0]), c = size[tier], long = r > c, at = long ? 'long' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(), key = tier + '|' + at; if (long) { b[6] = null; continue; } b[6] = cells.get(key); if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] })); }
   for (let t = 0; t < I.length; t += 3) {
     let to = box.get(root(I[t]))[6]; // what is longer than a cell is cut where the cells end
