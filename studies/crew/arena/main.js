@@ -9,6 +9,7 @@ import { makeActing } from '../../hero-v2/acting.js';
 import { makeSparks } from '../../hero-v2/sparks.js';
 import { PLAIN } from '../../bullies-v2/rig.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
+import { makeNoise } from '../kit/noise.js';
 import { makeMarks } from '../../bullies-v2/marks.js';
 import { makeArena } from './sim.js';
 import { makeLoader } from './load.js';
@@ -39,6 +40,7 @@ async function start() {
   const near = (id, d) => ids[(ids.indexOf(id) + d + ids.length) % ids.length], go = (d) => choose(who.length > 1 ? [near(who[0], d), near(near(who[0], d), 1)] : [near(who[0], d)]);
   let helped = {}; try { helped = JSON.parse(localStorage.getItem('arena') ?? '{}'); } catch { /* private window */ }
   $('strip').append(...ids.map((id) => { const b = document.createElement('button'); b.dataset.id = id; b.textContent = title(id); b.classList.toggle('done', !!helped[id]); b.onclick = () => { choose(who.length > 1 ? (who.includes(id) ? who.filter((n) => n !== id) : [who[1], id]) : [id]); }; return b; }));
+  const noise = makeNoise({ on: !still }); noise.arena(A, fx); $('noise').setAttribute('aria-pressed', !still); $('noise').onclick = () => { $('noise').setAttribute('aria-pressed', noise.toggle()); };
   $('two').onclick = () => choose(who.length > 1 ? [who[0]] : [who[0], near(who[0], 1)]); $('prev').onclick = () => go(-1); $('next').onclick = () => go(1); $('name').onclick = () => menu(true); $('anew').onclick = () => { $('anew').blur(); again(); };
   const dots = []; let hp = -1; function hearts() { const h = A.stage.hero; if (h.hp === hp) return; while (dots.length < h.max) { const i = document.createElement('i'); $('hearts').append(i); dots.push(i); } dots.forEach((d, i) => (d.className = i < h.hp ? (i >= hp && hp >= 0 ? 'pop' : '') : 'off')); hp = h.hp; $('hearts').setAttribute('aria-label', `${hp} beads left`); $('hearts').classList.toggle('low', hp === 1); }
   // ---- what is heard from the fight
@@ -86,7 +88,7 @@ async function start() {
     const run = dt && (playing || bot); steer(); if (run) A.tick(dt, bot ? bot.tick(dt) : want); acts.tick(H, run ? dt : 0); acts.pose(H); acts.eye = atan2(camera.position.x - H.x, camera.position.z - H.z); hearts(); if (dt && sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); if (dt && tipT > 0 && (tipT -= dt) <= 0) $('tip').classList.remove('on');
     marks.begin(); for (const f of A.foes) f.marks(marks); for (const w of A.waves) marks.ring(w); flying(); look(dt); F.tick(run ? dt : 0, A);
     const t = A.foes.map((f) => f.spot).filter((o) => o.on && hypot(o.x - H.x, o.z - H.z) < 7).sort((a, b) => hypot(a.x - H.x, a.z - H.z) - hypot(b.x - H.x, b.z - H.z))[0]; ringK += ((t && !A.over ? 1 : 0) - ringK) * min(1, dt * 10); ring.visible = !!t && ringK > 0.02; if (t) { const f = A.foes.find((x) => x.spot === t), open = f.open; ring.position.set(t.x, t.y + 0.5, t.z); ring.quaternion.copy(camera.quaternion); ring.scale.setScalar(t.r * (open ? 1.05 + (calm ? 0 : 0.08 * sin(A.stage.time * 11)) : 0.85)); ring.material.opacity = ringK * (open ? 0.95 : 0.38); ring.material.color.set(open ? '#ffd23c' : '#fff2c4'); }
-    flash *= exp(-12 * dt); hero.skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.1); hero.floor = H.groundY; for (let i = 0; i < 2; i++) { const p = hero.rig.hands[i].portal.push; p.value += ((H.fists[i].away ? 1 : 0) - p.value) * min(1, dt * 12); } hero.rig.cushion = max(0, acts.cushion - 0.3) * 1.4; hero.tick(dt, camera); sparks.tick(dt, H, palms, body.body, true); fx.tick(run || !dt ? dt : 0, camera); shown++;
+    flash *= exp(-12 * dt); hero.skin.paint.shared.uFlash.value = flash * (calm ? 0.02 : 0.1); hero.floor = H.groundY; for (let i = 0; i < 2; i++) { const p = hero.rig.hands[i].portal.push; p.value += ((H.fists[i].away ? 1 : 0) - p.value) * min(1, dt * 12); } hero.rig.cushion = max(0, acts.cushion - 0.3) * 1.4; hero.tick(dt, camera); sparks.tick(dt, H, palms, body.body, true); fx.tick(run || !dt ? dt : 0, camera); noise.tick(run || !dt ? dt : 0, camera); shown++;
   }
   const draw = () => renderer.render(scene, camera); if (q.has('bot')) { bot = makeBot(A, { way: q.get('bot') || 'friend', clumsy: 0.3 }); playing = true; }
   const hash = location.hash.slice(1).split('+').filter((n) => cast.has(n));

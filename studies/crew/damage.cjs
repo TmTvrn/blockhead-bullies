@@ -1,6 +1,6 @@
 // How each bully looks beaten up: the real blows of kit/fight.js with the dents bench/fight-mode.js makes, and the pieces of kit/burst.js. Five pictures of each:
 //   fresh · three blows (body, body, face) · one tool lost · all tools lost, given up · his face one blow before he bursts
-//   node studies/crew/damage.cjs shoot <name> ...    -> $SHOTS (default <tmp>/crew-damage)/<name>-0.png ... -4.png, -face.png (the last face from the front), -gone0.png ... (his broken places, close) + .json. SIZE=1024 paint sheet, YAW=.55, BURST=1 also -burst.png, .6 s after the last blow, OLD=1 the gray dents of before
+//   node studies/crew/damage.cjs shoot <name> ...    -> $SHOTS (default <tmp>/crew-damage)/<name>-0.png ... -4.png, -face.png (the last face from the front), -gone0.png ... (his broken places, close) + .json. SIZE=1024 paint sheet, YAW=.55, BURST=1 also -burst.png, .6 s after the last blow, COST=1 time it, OLD=1 the gray dents of before
 //   node studies/crew/damage.cjs paste <out.jpg> <name> ...    one row each    (small: SMALL=1, 40 pixels a metre, as far as the play camera)
 const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process'), game = path.join(__dirname, '../../game'), q = (p) => JSON.stringify(p);
 const SHOTS = process.env.SHOTS ?? path.join(os.tmpdir(), 'crew-damage'), W = 640, H = 640, [job, ...names] = process.argv.slice(2); fs.mkdirSync(SHOTS, { recursive: true });
@@ -14,13 +14,13 @@ async function shoot() {
     const p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', (e) => console.log(name, 'ERR', e.message.slice(0, 200)));
     try {
       await p.goto(`file://${page}?still&size=${process.env.SIZE ?? 1024}`, { waitUntil: 'commit', timeout: 60000 }); await p.waitForSelector('body.ready', { timeout: 120000, state: 'attached' });
-      const r = await p.evaluate(run, [+(process.env.YAW ?? 0.55), W, H, !!process.env.BURST]);
+      const r = await p.evaluate(run, [+(process.env.YAW ?? 0.55), W, H, !!process.env.BURST, !!process.env.COST]);
       r.shots.forEach((s, i) => fs.writeFileSync(path.join(SHOTS, `${name}-${i === 5 ? 'face' : process.env.BURST && i === r.shots.length - 1 ? 'burst' : i > 5 ? 'gone' + (i - 6) : i}.png`), Buffer.from(s.split(',')[1], 'base64'))); fs.writeFileSync(path.join(SHOTS, name + '.json'), JSON.stringify({ px: r.px, log: r.log }));
       console.log(name, r.log.join(' · '), Math.round((Date.now() - t0) / 1000) + ' s');
     } catch (e) { console.log(name, 'no picture:', e.message.slice(0, 300)); } finally { await p.close(); fs.rmSync(page, { force: true }); }
   } } finally { await b.close(); }
 }
-function run([yaw, W, H, last]) {
+function run([yaw, W, H, last, cost]) {
   const { go, REEL, makeFight, makeBurst } = window, { T, me, camera, scene, renderer, room, state, fx } = go, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), log = [], shots = [], FAR = 40;
   const mounts = me.mounts ?? window.FIRST?.mounts ?? [], core = me.core ?? window.FIRST?.core, fight = makeFight({ joints: me.joints, mounts, core }), burst = makeBurst(me, { floor: 0, seed: 7 }), body = [...me.meshes, ...(me.own ?? [])];
   const time = (s, each) => { for (let t = 0; t < s; t += 1 / 60) { go.run(1 / 60, each && (() => each(t))); fight.tick(1 / 60); burst.tick(1 / 60); } }, rest = (s) => { Object.assign(state, { phase: 'idle', p: 0, move: 0, mode: '', flash: 0, extra: {} }); time(s); };
@@ -48,6 +48,8 @@ function run([yaw, W, H, last]) {
   for (let k = 0; k < 9 && fight.record.core > 1; k++) if (!face(...FACE[f++ % FACE.length])) break; shot();
   // The last face from the front, whatever he holds before it.
   scene.updateMatrixWorld(true); c.set(...core.at); joint.localToWorld(c); n.set(0, 0, 1).transformDirection(joint.matrixWorld); fight.where('core', v); const s = joint.matrixWorld.getMaxScaleOnAxis() * Math.max(...half) * 2.7; camera.fov = (Math.atan(s / 2 / 3) * 360) / Math.PI; camera.near = 0.3; camera.updateProjectionMatrix(); camera.position.copy(c).addScaledVector(n, 3).add(V(0.5, 0.35, 0)); camera.lookAt(c); camera.updateMatrixWorld(); room.span(3, 40); const under = (m, j) => { for (let o = m; o; o = o.parent) if (o === j) return true; return false; }; let plate = joint; while (plate.parent && !body.some((m) => under(m, plate))) plate = plate.parent; const cover = []; for (const m of body) { const on = under(m, plate); if (!on && m.visible) { cover.push(m); m.visible = false; } } renderer.render(scene, camera); shots.push(renderer.domElement.toDataURL('image/png')); for (const m of cover) m.visible = true;
+  // COST=1: milliseconds a picture of this face takes, with its damage and without (uHurt 0). A few rounds in turn, the quickest counts.
+  if (cost) { const gl = renderer.getContext(), px4 = new Uint8Array(4), one = () => { const t = performance.now(); for (let i = 0; i < 8; i++) renderer.render(scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px4); return (performance.now() - t) / 8; }, u = me.paint.shell.userData.uHurt ?? me.paint.uHurt, was = u?.value, best = [1e9, 1e9]; for (let k = 0; k < 8; k++) for (const i of [0, 1]) { if (u) u.value = i ? 0 : was; best[i] = Math.min(best[i], one()); } if (u) u.value = was; log.push(`face ${best[0].toFixed(1)} ms${u ? `, without damage ${best[1].toFixed(1)}` : ''}`); }
   // Where his tools were, close: each broken place of kit/broken.js, seen from outside and a little above.
   const mids = [...me.nodes].reverse().filter((o) => o.after && me.joints[o.after].userData.off).map((o) => { const j = me.joints[o.name], b = new T.Box3(), q = j.getWorldQuaternion(new T.Quaternion()); for (const g of j.children) if (g.geometry) { g.geometry.computeBoundingBox(); b.union(g.geometry.boundingBox.clone().applyMatrix4(g.matrixWorld)); } return { b, out: V(0, 1, 0).applyQuaternion(q) }; }).filter((o) => !o.b.isEmpty());
   for (const { b, out } of mids.slice(0, 3)) { b.getCenter(c); const s = Math.max(0.5, b.getSize(v).length() * 1.7); out.y = Math.max(0.25, out.y * 0.4); v.set(c.x, 0, c.z); out.add(V(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(c.z < -0.25 ? 0 : 0.9)).add(v.multiplyScalar(1.6 / Math.max(0.6, v.length()))).setY(out.y).normalize(); camera.fov = (Math.atan(s / 2 / 3) * 360) / Math.PI; camera.updateProjectionMatrix(); camera.position.copy(c).addScaledVector(out, 3); camera.lookAt(c); camera.updateMatrixWorld(); renderer.render(scene, camera); shots.push(renderer.domElement.toDataURL('image/png')); }

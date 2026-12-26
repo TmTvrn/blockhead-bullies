@@ -53,7 +53,7 @@ export function makeModel() {
   for (const p of parts) if (['slabs', 'floor plate', 'lid', 'golden nuts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   // The lever snapped: its bent root, and the screw that held it.
   stump({ nodes, parts }, { after: 'lever', parent: 'body', at: [-0.96, -0.28, 0.1], turn: facing([-1, 0, 0.1], [0, 1, 0]) }, (b, take) => {
-    b.turned([[0.12, -0.1], [0.27, -0.08, 1], [0.27, 0.1, 1], [0.12, 0.12]], 14); strap(b, [[0.06, 0], [0.34, 0.02], [0.52, 0.28], [0.42, 0.66]], 0.28, 0.12, { tear: 0.14 }); take('brass', 'bent root'); loose(b, at(0, 0.1, -0.24, -0.5, 0, 0), 0.1); take('steel', 'loose screw');
+    b.turned([[0.12, -0.1], [0.27, -0.08, 1], [0.27, 0.1, 1], [0.12, 0.12]], 14); strap(b, [[0.06, 0], [0.24, 0.02], [0.36, 0.2], [0.28, 0.5]], 0.28, 0.12, { tear: 0.14 }); take('brass', 'bent root'); loose(b, at(0, 0.1, -0.24, -0.5, 0, 0), 0.1); take('steel', 'loose screw');
   });
   return { nodes, parts, face, slabs, lid, nuts, chums, clock, marks: marks(nodes, parts), core: { node: 'front', at: [0, 0, 0.25], r: 1.15 }, mounts: [{ node: 'lever', at: [-0.1, 0.1, 0], r: 0.5 }], sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.0, 0], r: 1.5, size: 0.34 } }] };
 }

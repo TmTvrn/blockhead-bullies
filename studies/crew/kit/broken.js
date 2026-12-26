@@ -19,8 +19,9 @@ export function broken(me) {
   }
 }
 export function stump(m, { after, parent, at: p, turn, name = 'stump ' + after }, draw) {
-  const b = new Board(); m.nodes.push({ name, parent, at: p, turn, shade: name, after });
-  draw(b, (kind, label, o) => m.parts.push({ ...b.take(name, kind, label, o), stump: true }));
+  // The turn goes into the shape, not into the joint: many a pose() sets every joint of his straight first.
+  const b = new Board(), R = turn && new T.Matrix4().makeRotationFromEuler(new T.Euler(...turn)); m.nodes.push({ name, parent, at: p, shade: name, after });
+  draw(b, (kind, label) => { const part = b.take(name, kind, label); if (R) part.geometry.applyMatrix4(R); m.parts.push(part); });
 }
 // Turn of a stump: its +y points `out`, its +z `down`, x runs along the wound.
 export function facing(o, down = [0, -1, 0]) { const y = V(...o).normalize(), x = y.clone().cross(V(...down)).normalize(), e = new T.Euler().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, x.clone().cross(y))); return [e.x, e.y, e.z]; }

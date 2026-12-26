@@ -104,14 +104,14 @@ export function makeArena({ calm = false } = {}) {
     play(name, then) {
       const { player, REEL } = this.body; if (!REEL[name]) { then?.(); return; } if (this.core) { const e = this.core.matrixWorld.elements; this.stay = { x: e[12], z: e[14] }; } this.clip = name; this.ct = 0; this.then = then ?? null; this.heard.length = 0; this.lock = false; player.play(name);
     }
-    stop() { const st = this.body.state; if (this.clip && this.core) { const e = this.core.matrixWorld.elements; this.stay = { x: e[12], z: e[14] }; } this.clip = null; this.then = null; this.rule = null; this.attack = null; this.body.player.stop(); st.extra.calm = false; st.locked = false; }
+    stop() { const st = this.body.state; if (this.attack) this.turns++; if (this.clip && this.core) { const e = this.core.matrixWorld.elements; this.stay = { x: e[12], z: e[14] }; } this.clip = null; this.then = null; this.rule = null; this.attack = null; this.body.player.stop(); st.extra.calm = false; st.locked = false; }
     stand(rest) { this.stop(); this.doing = 'stand'; this.rest = rest; this.taken = 0; }
 
     // ---- what he does
     frame(dt) {
       const st = this.body.state, h = s.hero, { fight } = this; if (this.waiting) return; this.after = max(0, (this.after ?? 0) - dt); this.owes = this.owed && !this.dead && !this.ghost ? (this.owes ?? 0) + dt : 0; if (this.owes > 5) this.owed = false; fight.tick(dt); this.burst?.tick(dt); this.cool = max(0, this.cool - dt); if (this.dead) return;
       this.rx += this.x - this.bx; this.rz += this.z - this.bz; // elbows
-      const far = hypot(h.x - this.x, h.z - this.z), to = bearing(this, h), k = exp(-6 * dt); this.rx += this.vx * dt; this.rz += this.vz * dt; this.vx *= k; this.vz *= k; let walks = 0;
+      const far = this.clip ? hypot(h.x - this.x, h.z - this.z) : hypot(h.x - this.rx, h.z - this.rz), to = bearing(this, h), k = exp(-6 * dt); this.rx += this.vx * dt; this.rz += this.vz * dt; this.vx *= k; this.vz *= k; let walks = 0;
       if (this.clip) { this.ct += dt; const said = this.body.player.tick(dt); if (this.attack) this.during(dt, h, to); if (said === 'done' || said === 'back' || (said === 'boom' && this.attack)) { const f = this.then; this.then = null; this.clip = null; if (said === 'boom') { this.boomed = true; const r = this.attack?.rule.boom ?? 2.3; if (this.attack && !over && hypot(h.x - this.x, h.z - this.z) < r && h.y < 1.7 && s.blow(this, { push: 9, at: { x: this.x, z: this.z }, clap: false }) === 'hurt') this.hurtHim(); } if (f) f(); } }
       if (this.doing === 'stand') {
         const second = this.second && !this.owed; this.rest -= dt; const a = second ? { from: 4.6, near: 3.9, bear: 0, seconds: 0 } : this.next();
@@ -120,8 +120,8 @@ export function makeArena({ calm = false } = {}) {
         if (far > a.from + (a.hi ? min(0.35, (a.hi - a.from) * 0.4) : 0.35) && !over) { walks = 1; const v = max(1.5, this.pace) * (second ? 1 : 1 + min(0.8, max(0, -0.6 - this.rest) * 0.3)) * dt * (abs(d) > 1.2 ? 0.2 : 1); this.rx += sin(to) * v; this.rz += cos(to) * v; }
         else if (far < a.near && this.rest < 0.8 && this.space(to + PI) > 0.8) { walks = 0.8; const v = this.pace * 0.7 * dt; this.rx -= sin(to) * v; this.rz -= cos(to) * v; this.shy = (this.shy ?? 0) + dt; }
         // Whoever is close but keeps just out of his reach does not hold him off for ever: he tries it from farther and farther away.
-        this.eager = !second && this.rest <= 0 && far < a.from + 2.2 ? (this.eager ?? 0) + dt : max(0, (this.eager ?? 0) - dt);
-        if (!second && this.rest <= 0 && abs(d) < 0.5 && far < (a.hi ? max(a.from + 0.15, a.hi - 0.1) : a.from + 0.45) + min(1.5, max(0, this.eager - 1.2) * 0.8) && (far >= a.near || (this.shy ?? 0) > 1.2) && this.may()) this.begin(a);
+        this.eager = !second && this.rest <= 0 && this.may() && far < a.from + 2.2 ? (this.eager ?? 0) + dt : max(0, (this.eager ?? 0) - dt);
+        if (!second && this.rest <= 0 && abs(d) < 0.5 && far < (a.hi ? max(a.from + 0.15, a.hi - 0.1) : a.from + 0.45) + min(1.5, max(0, this.eager - 2) * 0.8) && (far >= a.near || (this.shy ?? 0) > 1.2) && this.may()) this.begin(a);
       } else if (this.doing === 'back') { this.left -= dt; walks = 1; this.turn(to, 5, dt); if (this.space(to + PI) > 0.4 && far < 4.5) { this.rx -= sin(to) * 3 * dt; this.rz -= cos(to) * 3 * dt; } if (this.left <= 0) this.stand(0.35); }
       else if (this.doing === 'sorry' && !this.clip) { const l = this.body.REEL[this.sorry]?.at(-1); if (l) Object.assign(st, { phase: l[0], p: 1, move: 0, mode: '', extra: { calm: false, from: 0.6, ...l[2]?.extra } }); this.left -= dt; if (this.left <= 0) this.help(); }
       if (this.doing === 'sorry') this.turn(to, 3.2, dt); if (!this.clip && this.doing !== 'sorry') st.move += ((walks ? 1 : 0) - st.move) * min(1, dt * 9); this.pose(dt); this.apart(dt); this.fence(); this.touch(dt, h); this.look(dt, h);
@@ -133,7 +133,7 @@ export function makeArena({ calm = false } = {}) {
     get second() { return foes.length > 1 && this.doing === 'stand' && foes.some((f) => f !== this && !f.dead && !f.ghost && (f.attack || f.owed)) ; }
     begin(a) { this.owed = false; for (const f of foes) if (f !== this) { f.owed = !f.dead && !f.ghost; f.after = 0.7; } this.shy = 0; this.eager = 0; this.taken = 0; this.struck = false; this.dashed = 0; this.play(a.name, () => this.end()); this.doing = 'attack'; this.attack = a; this.rule = a.rule; this.shot = 0; emit('begin', { foe: this, clip: a.name, x: this.x, y: this.h, z: this.z }); }
     // His attack is over. If it got him he has to laugh: that costs him a moment, too.
-    end() { const hit = this.struck; this.turns++; this.scratched = false; this.stand(0.45); if (hit && this.body.REEL.Laugh) { this.doing = 'laugh'; this.play('Laugh', () => this.stand(0.2)); } }
+    end() { const hit = this.struck; this.scratched = false; this.stand(0.45); if (hit && this.body.REEL.Laugh) { this.doing = 'laugh'; this.play('Laugh', () => this.stand(0.2)); } }
     during(dt, h, to) {
       const st = this.body.state, a = this.attack, { rule } = a, was = this.lock; if (st.phase === 'notice' || (st.phase === 'wind' && st.p < 0.66)) { this.lock = false; this.turn(to - (a.bear ?? 0), 3.6, dt); } else if (st.phase === 'wind') this.lock = true; st.locked = this.lock; if (this.lock && !was) this.dashed = 0;
       if (rule.chase && (st.phase === 'wind' || st.phase === 'strike') && hypot(h.x - this.x, h.z - this.z) > 1.3 && this.space(this.yaw) > 0.1) { const v = rule.chase * min(1, st.p * 5) * dt; this.lock = false; this.turn(to, 2.2, dt); this.rx += sin(this.yaw) * v; this.rz += cos(this.yaw) * v; }
@@ -165,7 +165,8 @@ export function makeArena({ calm = false } = {}) {
       for (const g of this.holds) { g.off = !(fight.record.mounts[g.i] > 0) || !fight.jammed(g.i) || this.ghost || this.dead; if (!g.off) fight.where(g.i, g); }
       if (this.ghost && !this.dead) { t.which = -1; t.sure = true; t.on = this.fight.visible && h.state === 'air' && far(h, this) < 5; } if (this.dead) t.on = false; if (this.dead || (this.ghost && !t.on)) return;
       if (t.look <= 0 && !this.ghost) { t.look = 0.08; let best = Infinity; t.on = false; const air = h.state === 'air', free = []; for (let i = -1; i < n; i++) { if (i >= 0 && !(fight.record.mounts[i] > 0)) continue; const r = fight.where(i < 0 ? 'core' : i, seen); if (!r) continue; const ok = this.clear(h, seen, r); free.push([i, ok, hypot(seen.x - h.x, seen.z - h.z) + abs(seen.y - h.y - FIST_Y) * 0.8, seen.y]); }
-        const brass = free.some((f) => f[0] >= 0 && f[1]); for (const [i, ok, d] of free) { let v = d + (ok ? 0 : 30) + (i === t.which ? -0.3 : 0); if (i < 0) v += air ? -4 : fight.left ? 100 : 0; else if (air && this.lowBrass) v += 1; if (v < best) { best = v; t.which = i; t.sure = ok; } } if (!air) this.lowBrass = brass; if (best < Infinity) t.on = true; }
+        // Brass that high is only hit out of a jump, like the face: then what is nearest to the fist counts.
+        const brass = free.some((f) => f[0] >= 0 && f[1]), high = free.some((f) => f[0] >= 0 && f[1] && f[3] > 2.3); for (const [i, ok, d] of free) { let v = d + (ok ? 0 : 30) + (i === t.which ? -0.3 : 0); if (i < 0) v += air ? (high ? 0 : -4) : fight.left ? 100 : 0; else if (air && this.lowBrass) v += 1; if (v < best) { best = v; t.which = i; t.sure = ok; } } if (!air) this.lowBrass = brass; this.brassHigh = !!free.length && free.every((f) => f[0] < 0 || f[3] > 2.3); if (best < Infinity) t.on = true; }
       if (t.on) { const r = fight.where(t.which < 0 ? 'core' : t.which, seen); t.x = seen.x; t.z = seen.z; t.y = seen.y - 0.5; t.r = max(0.3, min(0.6, r)); }
     }
     clear(h, c, r) { const oy = h.y + FIST_Y, dx = c.x - h.x, dy = c.y - oy, dz = c.z - h.z, l = hypot(dx, dy, dz) || 1, x = this.body.skin.cast(h.x, oy, h.z, dx / l, dy / l, dz / l, l, seen2); return !x || hypot(x.x - c.x, x.y - c.y, x.z - c.z) <= r + 0.14; }

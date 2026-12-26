@@ -3,7 +3,7 @@
 //     module = his { makeModel, makeActing, CARD }       lists = far/lists/<name>.js (or a function that loads it). Without one he has no far version: working it out in the middle of a level would stop the picture
 //     floor, land, gravity ... go to burst.js       budget: MB of paint on the graphics card       slice: ms of work per picture (4)       fine: 0..2, how much live grain
 //   await cast.ready                       all programs are built. Do it behind the loading picture; without it the first one of all makes the page wait
-//   await cast.expect('cobra', { n: 2, paint: true })      they stand ready in the wings: calling them costs nothing then. Also behind the loading picture, or a room ahead
+//   await cast.expect('cobra', { n: 2, paint: true })      they stand ready in the wings with sheet, far version and falls, calling them costs nothing then; with `paint` painted too. Behind the loading picture, or a room ahead (tick() has to go on)
 //   const b = cast.call('cobra', { at: [x, y, z], yaw, near, boss })      there he is, in plain paint, and he can act
 //     near: he is painted before all others (you are about to meet him)       boss: his blows are drawn finer
 //     b.me  b.act  b.state  b.burst  b.fx     as from makeModel + dress, makeActing, makeBurst. They are the SAME objects as long as he lives: his paint changes, he does not. So nothing jumps, and nobody has to be told.
@@ -54,6 +54,8 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
       clear() { D.blows.length = 0; b.blows?.clear(); } });
     for (const o of own) if (o.material?.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true;
     root.scale.setScalar(SCALE); paint.shared.uFine.value = fine; me.live ??= {}; b.fx = fx; if (fx) me.fx = fx; b.act = c.makeActing(me); const l = lists[name]; if (typeof l === 'function') Promise.resolve(l()).then((x) => (b.lists = x?.default ?? x), () => {}); else b.lists = l ?? null;
+    // How he is before he has moved at all: ropes and springs bend, and then his far lists would not fit any more (far.js knows him by his corners). See atRest().
+    if (lists[name]) { b.act.pose({ ...b.state, time: 3 }); b.rest = []; root.traverse((o) => { const p = own.includes(o) && o.geometry?.attributes.position; b.rest.push({ o, visible: o.visible, g: p ? o.geometry : null, p: p && !p.isInterleavedBufferAttribute ? p.array.slice() : null }); }); }
     let fallen = null; Object.defineProperty(b, 'burst', { get: () => {
       if (fallen) return fallen; const f = (fallen = work.burst(me, { into, floor, land, ...fall })), { burst, reset } = f; // in pieces he is not posed any more
       f.burst = (o) => { b.down = true; hush(me); return burst.call(f, o); }; f.reset = () => { b.down = false; reset.call(f); }; return f;
@@ -61,7 +63,7 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
     const s = c.CARD?.size ?? [2, 3], w = max(0.5, s[0]), h = max(0.6, s[1]); b.half = h / 2; b.reach = hypot(w, h / 2) * 1.15 + 0.6; b.leave = () => leave(b); return b;
   }
   function enter(b, { at = [0, 0, 0], yaw = 0, near = false, boss = false } = {}) {
-    Object.assign(b, { near, boss, hidden: false, awake: false, seen: true, asleep: false, idle: 0, age: 0, play: null, d: camera ? camera.position.distanceTo(T3.set(...at)) : 0 }); const r = b.me.root; r.position.set(...at); r.rotation.set(0, yaw, 0); r.visible = true; into.add(r);
+    Object.assign(b, { near, boss, ahead: false, hidden: false, awake: false, seen: true, asleep: false, idle: 0, age: 0, play: null, d: camera ? camera.position.distanceTo(T3.set(...at)) : 0 }); const r = b.me.root; r.position.set(...at); r.rotation.set(0, yaw, 0); r.visible = true; into.add(r);
     if (fx) b.wires = fx.wire(b.me); b.act.pose(b.state); b.act.tick?.(1 / 60, camera ?? null); r.updateMatrixWorld(true); bodies.push(b); return b;
   }
   function leave(b) {
@@ -80,8 +82,12 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
     if (!b.blows) { b.blows = damage; for (const h of b.me.damage.blows) damage.hit(h.toy, h.at, h.o); } wear(b, paint); b.look = 'painted';
   }
   function undress(k) { for (const b of wearers(k)) if (b.look === 'painted') { wear(b, b.plain); b.paint.shell.dispose(); b.paint.metal.dispose(); b.paint = null; b.look = 'cut'; } k.maps.dispose(); k.maps = null; k.bytes = 0; dropped++; }
+  const atRest = (b, f) => {
+    const back = []; for (const { o, visible, g, p } of b.rest ?? []) { const was = o.visible, now = p && o.geometry === g && g.attributes.position.array.length === p.length ? g.attributes.position : null, a = now?.array.slice(); if (o.name !== 'welded') o.visible = visible; if (now) now.array.set(p); back.push(() => { if (o.name !== 'welded') o.visible = was; if (a) { now.array.set(a); now.needsUpdate = true; } }); }
+    try { return f(); } finally { for (const f of back) f(); b.rest = null; }
+  };
   function goFar(b) {
-    const D = b.me.damage; b.far = work.far(b.me, { lists: b.lists }); D.still = true; for (const h of D.blows) D.hit(h.toy, h.at, h.o); D.still = false; b.act.pose(b.state); b.me.root.updateMatrixWorld(true); // far() has posed him once, and wants to hear of old blows
+    const D = b.me.damage; b.far = atRest(b, () => work.far(b.me, { lists: b.lists })); D.still = true; for (const h of D.blows) D.hit(h.toy, h.at, h.o); D.still = false; b.act.pose(b.state); b.me.root.updateMatrixWorld(true); // far() has posed him once, and wants to hear of old blows
   }
 
   // ---- programs, built while nobody waits for them: each kind of paint once, on a body welded and in single parts
@@ -103,8 +109,8 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
   function* chores() {
     for (;;) {
       if (!built) { yield ready.catch(() => {}); continue; }
-      if (asked.length) { const a = asked[0]; doing = 'build'; const b = build(a.name); b.d = 0; b.near = a.paint; b.seen = false; (wings.get(a.name) ?? wings.set(a.name, []).get(a.name)).push(b); a.bodies.push(b); if (!--a.n) asked.shift(); yield 'whole'; continue; }
-      let b = null, step = ''; for (const x of [...bodies.filter((x) => !x.hidden), ...[...wings.values()].flat()].sort((p, q) => urgent(p) - urgent(q))) { if (x.broken || (!bodies.includes(x) && !x.near)) continue; const s = nextStep(x, { come }); if (s && !(s === 'paint' && !x.kind.maps && x.kind.wait > clock)) { b = x; step = s; break; } }
+      if (asked.length) { const a = asked[0]; doing = 'build'; const b = build(a.name); b.d = 0; b.near = a.paint; b.ahead = true; b.seen = false; (wings.get(a.name) ?? wings.set(a.name, []).get(a.name)).push(b); a.bodies.push(b); if (!--a.n) asked.shift(); yield 'whole'; continue; }
+      let b = null, step = ''; for (const x of [...bodies.filter((x) => !x.hidden), ...[...wings.values()].flat()].sort((p, q) => urgent(p) - urgent(q))) { if (x.broken || (!bodies.includes(x) && !x.near && !x.ahead)) continue; const s = nextStep(x, { come }); if (s && !(s === 'paint' && !x.kind.maps && x.kind.wait > clock)) { b = x; step = s; break; } }
       if (!b) { yield 'idle'; continue; }
       doing = step; try { yield* does(b, step); } catch (e) { b.broken = e.message; broken.push([b.name, `${step}: ${e.message}`]); yield 'whole'; }
     }
@@ -141,7 +147,7 @@ export function makeStage(renderer, scene, { crew, lists = {}, camera, fx = null
     set camera(c) { camera = c; }, set fine(n) { fine = n; for (const b of [...bodies, ...[...wings.values()].flat()]) b.plain.shared.uFine.value = n; },
     call(name, o) { const l = wings.get(name); let b = l?.find((x) => x.look === 'painted') ?? l?.[0]; if (b) l.splice(l.indexOf(b), 1); else b = build(name); return enter(b, o); },
     // Resolves when they are there and, with `paint`, painted. tick() has to go on meanwhile.
-    expect(name, { n = 1, paint = false } = {}) { kindOf(name); const a = { name, n, paint, bodies: [] }; asked.push(a); return new Promise((go) => { a.done = () => { const all = !a.n && a.bodies.every((b) => b.broken || bodies.includes(b) || (paint ? b.look === 'painted' && b.warmed : true)); if (all) { for (const b of a.bodies) if (!bodies.includes(b)) b.near = false; go(a.bodies); } return all; }; pending.push(a); }); },
+    expect(name, { n = 1, paint = false } = {}) { kindOf(name); const a = { name, n, paint, bodies: [] }; asked.push(a); return new Promise((go) => { a.done = () => { const all = !a.n && a.bodies.every((b) => b.broken || bodies.includes(b) || !nextStep(b, { come })); if (all) { for (const b of a.bodies) if (!bodies.includes(b)) b.near = false; go(a.bodies); } return all; }; pending.push(a); }); },
     tick(dt) {
       if (gone) return; clock += dt; if (camera) { camera.updateMatrixWorld(); eye.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
       for (const b of [...bodies]) {

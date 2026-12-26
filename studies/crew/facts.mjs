@@ -118,7 +118,7 @@ async function measure(name) {
   // ---- standing
   stand(3); const rest = grow(empty(), solid), who = [...mounts.keys(), 'core'], share = who.map(() => [0, 0]); for (let i = 0; i < 12; i++) { look(); who.forEach((w, k) => { share[k][1]++; if (open(w, false).on) share[k][0]++; }); for (let j = 0; j < 15; j++) { state.time += dt; pose(); } }
   // ---- every clip
-  const BENIGN = new Set(['disarmed', 'surrender', 'helps', 'fidget', 'march', 'poke', 'bounce', 'shove', 'tease', 'wave', 'waves']), WORK = new Set(['disarmed', 'surrender', 'helps']), room = empty(), litter = empty(), clips = [], attacks = [], windows = {}, brought = new Set(), names2 = Object.keys(REEL); let upIn = '';
+  const BENIGN = new Set(['disarmed', 'surrender', 'helps', 'fidget', 'march', 'poke', 'bounce', 'shove', 'tease', 'wave', 'waves', 'change']), WORK = new Set(['disarmed', 'surrender', 'helps']), room = empty(), litter = empty(), clips = [], attacks = [], windows = {}, brought = new Set(), names2 = Object.keys(REEL); let upIn = '';
   const actOf = (s) => s[2]?.extra?.act, isStrike = (l) => l.some((s) => s[0] === 'strike') || l.some((s) => s[2]?.boom), isTrick = (n, l) => l.some((s) => s[0] === 'act' && !BENIGN.has(actOf(s))) && !/fidget/i.test(n);
   for (const [ci, clip] of names2.entries()) {
     const list = REEL[clip], seconds = list.reduce((s, x) => s + x[1], 0), after = list.some((s) => WORK.has(actOf(s))) || list.some((s) => ['die', 'thrown', 'held', 'edge'].includes(s[0])), attack = isStrike(list) && !after, trick = !attack && !after && isTrick(clip, list), dis = list.some((s) => actOf(s) === 'disarmed');
