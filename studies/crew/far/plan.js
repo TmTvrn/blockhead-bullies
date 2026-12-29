@@ -1,4 +1,4 @@
-// Works out which triangles of a bully are enough from afar, and which of his old corners each of them takes. That is all body.js has to know, and what far/lists/ keeps.
+// Works out which triangles of a bully are enough from afar, and which of his old corners each of them takes. That is all body.js has to know.
 //   src      { m, g, from, own, many, bones } per near mesh, see far.js: `from` = the number of its first corner when all corners stand in one row
 //   colors   per mesh: its attribute `color`, or null        casts   per mesh: does it throw a shadow
 //   wet      soft meshes with a level: the liquid in something        limits   body, most, wild, shadow, small, thin: see far.js
@@ -28,10 +28,30 @@ const colorTag = (hue, i) => (five(hue[i]) * 1024 + five(hue[i + 1]) * 32 + five
 const MOST_BONES = 1024;
 const face = new Float64Array(3); // the normal that cross() found last
 
-export function workOut(src, { colors, casts, wet, limits }) {
+//   cut      what was worked out before (see cutOf), then only the quick half is left to do
+// Gives the plan for body.js, and `cut`: the slow half of the work, as far/lists/ keeps it.
+export function workOut(src, { colors, casts, wet, limits, cut }) {
   const near = gather(src, colors);
   const places = weld(near);
   const parts = measure(near, places);
+  const work = cut ? inOther(cut, places.of) : thinOut(src, near, places, parts, { wet, limits });
+  const { shape, shade, links, out, error } = work;
+
+  const taken = new Uint8Array(places.n);
+  for (const tri of [shape, shade, ...links.map((link) => link.tri)]) for (const place of tri) taken[place] = 1;
+  const picker = makePicker(src, near, places, parts, { taken, casts });
+  picker.take(shape);
+  for (const { tri, mesh } of links) for (const bone of src[mesh].bones) picker.take(tri, bone);
+  const lit = picker.index.length;
+  // The shadow has its own, still shorter list over the same corners. Things that cast none are not in it.
+  picker.takeForShadow(shade);
+  for (const { tri, mesh } of links) for (const bone of src[mesh].bones) picker.takeForShadow(tri, bone);
+  const { old, mates, bone, bent, index } = picker;
+  return { old, mates, bone, bent, index, lit, out, error, cut: () => inOther(work, places.first) };
+}
+
+/** Which triangles stay, in places. `shape`: to be seen, `shade`: for the shadow, `links`: of belts and chains, `out`: how many were too small. */
+function thinOut(src, near, places, parts, { wet, limits }) {
   const weigh = weights(src, near, places, parts, wet);
   const { keep, links, used, out } = sift(src, near, places, parts, limits);
   const { body, shadow, most, wild } = limits;
@@ -44,18 +64,19 @@ export function workOut(src, { colors, casts, wet, limits }) {
     tone: places.hue,
     weigh,
   });
+  return { shape: shape.tri, shade: shade.tri, links, out, error: shape.error };
+}
 
-  const taken = new Uint8Array(places.n);
-  for (const { tri } of [shape, shade, ...links]) for (const place of tri) taken[place] = 1;
-  const picker = makePicker(src, near, places, parts, { taken, casts });
-  picker.take(shape.tri);
-  for (const { tri, mesh } of links) for (const bone of src[mesh].bones) picker.take(tri, bone);
-  const lit = picker.index.length;
-  // The shadow has its own, still shorter list over the same corners. Things that cast none are not in it.
-  picker.takeForShadow(shade.tri);
-  for (const { tri, mesh } of links) for (const bone of src[mesh].bones) picker.takeForShadow(tri, bone);
-  const { old, mates, bone, bent, index } = picker;
-  return { old, mates, bone, bent, index, lit, out, error: shape.error };
+/** The same with other numbers for the corners. On disk they are old corners: places are counted anew each time, and a last digit decides how. */
+function inOther({ shape, shade, links, out, error }, number) {
+  const change = (tri) => Uint32Array.from(tri, (i) => number[i]);
+  return {
+    shape: change(shape),
+    shade: change(shade),
+    links: links.map(({ mesh, tri }) => ({ mesh, tri: change(tri) })),
+    out,
+    error,
+  };
 }
 
 /** All corners in one row: place, normal, tag, whose they are, color; and all triangles. */

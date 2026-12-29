@@ -1,4 +1,4 @@
-// The one mesh of the far bully, made from the plan (plan.js, or read from far/lists/): only old corners, each with the paint of its place.
+// The one mesh of the far bully, made from the plan (plan.js): only old corners, each with the paint of its place.
 import * as T from 'three';
 import { BRIGHT, BRIGHT_KIND, KINDS } from './paint.js';
 import { withNormals } from './plan.js';

@@ -4,7 +4,7 @@
 //   f.at(d)                each picture instead of set(): d = metres to the camera. Far beyond 23, near again under 21 (options `dist` 22, `slack` 2)
 //     options: { body: 3400, most: 4300, wild: 7000, shadow: 1300 } triangles. Up to `most` where 3,400 would move something by more than .04 units, up to `wild` where even
 //     those would move it by more than .08; { small: .2, thin: .07 } parts under this size (units) are left out; { live: 260 } triangles of each soft mesh
-//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: about 5 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
+//     { lists } what `node studies/crew/far/lists.mjs <name>` worked out before: 3 to 5 times quicker at load. If it is not from this very model he works it out himself (f.stats.from says which)
 //   f.on    f.mesh    f.stats { triangles, shadow, draws, ms, left out }    f.dispose()
 // How: the painted meshes and his own hard ones are put into one list, screws and seams go, the rest is simplified (simplify.js), each corner keeps the color of its
 // paint and reads its corner shadow from the baked sheet. A bone per near mesh. The near ones stay where they are, only in no layer, so that nobody draws them.
@@ -15,12 +15,12 @@
 import * as T from 'three';
 import { makeBody } from './body.js';
 import { count, whole } from './mesh.js';
-import { unpack, unpackSoft } from './pack.js';
+import { fits, unpack, unpackSoft } from './pack.js';
 import { dentsOf, farPaint, isPlain, lookOf, makeSkin } from './paint.js';
 import { workOut } from './plan.js';
 import { isFlat, makeSoft } from './soft.js';
 
-const { abs, imul, round } = Math;
+const { imul, round } = Math;
 
 const IN_NO_LAYER = 0; // the mask of a mesh that nobody draws
 const MOST_LINKS = 64; // more copies than that in one mesh stay soft
@@ -82,9 +82,10 @@ export function far(
   const known = knownOf(root.name, { src, bones, own, sizes, lists, maps: me.maps }, (known, looks) => {
     const wet = loose.map(({ m }) => m).filter((m) => m.material.userData?.mid);
     const limits = { body, most, wild, shadow, small, thin };
-    const plan = known.from === 'list' ? unpack(lists.data) : workOut(src, { ...looks, wet, limits });
+    const cut = known.from === 'list' ? unpack(lists.data) : null;
+    const plan = workOut(src, { ...looks, wet, limits, cut });
     Object.assign(known, makeBody(src, bones.length, plan, looks), { out: plan.out, error: plan.error });
-    if (lists === null) known.plan = plan; // lists.mjs asks for it
+    if (lists === null) known.cut = plan.cut(); // lists.mjs asks for it
   });
   known.users++;
 
@@ -326,9 +327,6 @@ function knownOf(name, { src, bones, own, sizes, lists, maps }, work) {
   return known;
 }
 
-const fits = (list, mark) =>
-  Object.keys(mark).every((key) => (key === 'mark' ? abs(list.mark - mark.mark) < 0.5 : list[key] === mark[key]));
-
 /** A number that is another one as soon as something of his own meshes differs. */
 function sumOfOwn(src, { looks, casts, colors }) {
   let sum = 0;
@@ -348,12 +346,12 @@ function sumOfOwn(src, { looks, casts, colors }) {
   return sum;
 }
 
-/** A number that is another one as soon as a part has moved, but nearly the same in every browser (their last digits differ). */
+/** A number that is another one as soon as a corner has moved or changed its place in the row. */
 function markOf(src) {
   let mark = 0;
   for (const { g } of src) {
     const { array } = g.attributes.position;
-    for (let i = 0; i < array.length; i += 7) mark += array[i] * ((i % 97) + 1);
+    for (let i = 0; i < array.length; i++) mark += array[i] * ((i % 97) + 1);
   }
   return mark;
 }

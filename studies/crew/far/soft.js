@@ -39,7 +39,7 @@ export function makeSoft(lists, live, shown) {
     }
     if (!shown(s.m) || isFlat(s.m)) return null;
     const { position } = geometry.attributes;
-    const key = `${s.id}|${triangles}|${position.count}|${s.turn}`;
+    const key = [s.id, triangles, position.count, sumOfIndex(geometry), s.turn].join('|');
     if (!lists.has(key)) lists.set(key, shortList(s.m, triangles, many, live));
     const { index, from } = lists.get(key);
     const low = new T.BufferGeometry();
@@ -103,6 +103,13 @@ export function makeSoft(lists, live, shown) {
     },
     dispose: () => things.forEach(letGo),
   };
+}
+
+/** Another number as soon as his triangles take other corners: then a list from disk does not fit. */
+function sumOfIndex({ index }) {
+  let sum = 0;
+  if (index) for (const corner of index.array) sum = (imul(sum, 31) + corner) | 0;
+  return sum;
 }
 
 /** The corners belong to the near one: they must not go with the short list. */
