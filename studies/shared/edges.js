@@ -3,21 +3,21 @@ import * as T from 'three';
 // How sharply every point of a mesh bends: up to 1 on edges and tips that stick
 // out, down to -1 in hollows. `lo` and `hi` are one over the radius of the bend.
 export function edges(g, lo, hi) {
-  const P = g.attributes.position,
-    N = g.attributes.normal,
+  const n = g.attributes.position.count,
+    P = g.attributes.position.array,
+    N = g.attributes.normal.array,
     I = g.index.array,
-    n = P.count,
     sum = new Float32Array(n),
-    hits = new Float32Array(n),
-    a = new T.Vector3(),
-    b = new T.Vector3(),
-    k = new T.Vector3();
+    hits = new Float32Array(n);
   const pair = (i, j) => {
-    a.fromBufferAttribute(P, i);
-    b.fromBufferAttribute(P, j).sub(a);
-    const l = b.lengthSq();
+    const p = i * 3,
+      q = j * 3,
+      x = P[q] - P[p],
+      y = P[q + 1] - P[p + 1],
+      z = P[q + 2] - P[p + 2],
+      l = x * x + y * y + z * z;
     if (l < 1e-9) return;
-    sum[i] += (-2 * b.dot(k.fromBufferAttribute(N, i))) / l;
+    sum[i] += (-2 * (x * N[p] + y * N[p + 1] + z * N[p + 2])) / l;
     hits[i]++;
   };
   let e;

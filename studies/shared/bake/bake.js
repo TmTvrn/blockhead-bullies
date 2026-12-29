@@ -8,8 +8,9 @@
 // That is how `whole: true` keeps them (the hero always). Otherwise the same is packed tight, 17 MB instead of 38 at size 1024 (see bend() in programs.js, and PACKED in bullies-v2/skin/material.js):
 //   color   as above        orm   as above        sky   which way the open air is, small
 //   normal  relief (rg; b follows from them), how dull the lacquer is (b), and in a on metal how strongly it was brushed, on paint how far inside a chip (WORN in enamel.js, -.30 to .27)
-//   const { baking, bakeMaps } = makeBaker({ FIELDS, KINDS, SCARS })      what a skin/fields.js says
+//   const { warm, baking, bakeMaps } = makeBaker({ FIELDS, KINDS, SCARS })      what a skin/fields.js says
 //   bakeMaps(renderer, toys, o)   all at once        baking(renderer, toys, o)   the same as a generator: it stops every few milliseconds of work, with the renderer as it was
+//   warm(renderer, whole)   optional, long before: the card makes the programs while the page does something else
 // The programs for this are made once per renderer and kept. The sheets needed only on the way are kept too, for the next one, and let go 4 s after the last (freeBake(renderer) does it at once).
 import * as T from 'three';
 import { makePrograms } from './programs.js';
@@ -158,6 +159,12 @@ function makeTable(renderer, toys, kit) {
     return m;
   });
   scene.updateMatrixWorld(true);
+  // Skin that stretches is painted as it lies. If three.js saw its other shapes, it would make every program a second time for them.
+  const shapes = toys.map((t) => t.geometry.morphAttributes),
+    still = shapes.map(() => ({}));
+  // Its ball is measured now, around all its shapes: three.js would do it while painting, and keep one around this single shape for ever.
+  for (const { geometry: g } of toys) if (!g.boundingSphere) g.computeBoundingSphere();
+  const hold = (list) => toys.forEach((t, i) => (t.geometry.morphAttributes = list[i]));
   const table = {
     meshes,
     // `only`: which of the toys are painted
@@ -168,7 +175,9 @@ function makeTable(renderer, toys, kit) {
       });
       renderer.setRenderTarget(to);
       if (clear) renderer.clear();
+      hold(still);
       renderer.render(scene, camera);
+      hold(shapes);
     },
     screen(to, material) {
       plane.material = material;
@@ -333,10 +342,40 @@ function relief({ kit, sheets, table, size, whole, anisotropy }, high, near) {
   }
   return table.finish(raw2, near, anisotropy, whole ? [{}, {}] : [{}]);
 }
+// Every program that painting asks for
+const programsOf = (kit, look, whole) => [
+  ...[kit.mask, kit.jump, kit.calm, kit.coat(look), kit.bend, kit.spread(1), kit.spread(2)],
+  whole ? kit.spread(3) : kit.small,
+];
+// Gives all of them to the card, which makes them while the page goes on. -> ask(): what has to be known of each before its first use.
+// The answer waits for everything the card was given before, so the time to ask is before the next large lot of work goes there.
+function warm(look, renderer, whole = false) {
+  const kit = kitOf(renderer),
+    turns = makeTurns(renderer),
+    scene = new T.Scene(),
+    plane = new T.PlaneGeometry(2, 2),
+    dot = target(1),
+    all = programsOf(kit, look, whole);
+  for (const m of all) scene.add(new T.Mesh(plane, m));
+  kit.sun ??= makeSun(renderer.getContext());
+  turns.enter();
+  renderer.setRenderTarget(dot); // a program for a sheet is another one than for the screen
+  renderer.compile(scene, new T.Camera());
+  turns.leave();
+  dot.dispose();
+  return () => {
+    kit.sun.ask();
+    renderer.capabilities.getMaxAnisotropy();
+    for (const m of all) {
+      const program = renderer.properties.get(m).currentProgram;
+      program?.getUniforms();
+      program?.getAttributes();
+    }
+  };
+}
 // The programs outlive this toy: they must not hold on to his pictures.
-function letGo({ kit, look }) {
-  const all = [kit.calm, kit.coat(look), kit.bend, kit.jump, kit.small, kit.spread(1), kit.spread(2), kit.spread(3)];
-  for (const m of all)
+function letGo({ kit, look, whole }) {
+  for (const m of programsOf(kit, look, whole))
     for (const u of Object.values(m.uniforms)) {
       if (Array.isArray(u.value)) u.value = [];
       else if (u.value?.isTexture) u.value = null;
@@ -394,6 +433,7 @@ function* bakeWith(
 export function makeBaker(look) {
   const baking = (renderer, toys, options) => bakeWith(look, renderer, toys, options);
   return {
+    warm: (renderer, whole) => warm(look, renderer, whole),
     baking,
     bakeMaps(renderer, toys, options) {
       const work = baking(renderer, toys, options);

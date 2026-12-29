@@ -27,7 +27,9 @@ const METAL = new Set(['steel', 'chrome', 'wire']),
 const BEND = { chrome: 0.12, dark: 0.12, steel: 0.4, wire: 0.45 };
 const jointOf = (p) =>
   p.node === 'boot' ? (p.side > 0 ? 'bootL' : 'bootR') : p.node === 'hand' ? (p.side > 0 ? 'handL' : 'handR') : p.node;
-export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1, rays, anisotropy, extra } = {}) {
+// Everything that needs no graphics card: the parts on their joints, their soft shade, and all of them flat on one sheet.
+// `placed`: where the pieces of the sheet went the last time (unfold.js).
+export function lay(parts, rest, size, placed) {
   const joints = {},
     root = new T.Group(),
     sets = new Map(),
@@ -109,8 +111,18 @@ export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1
   }
   for (const f of flat) f.mesh.removeFromParent();
   log.shade = performance.now() - t0;
-  const { geometries, texels, pieces, used, per } = unfold(flat, size, size > 1024 ? 4 : 2);
+  const sheet = unfold(flat, size, size > 1024 ? 4 : 2, placed);
   log.unfold = performance.now() - t0;
+  return { joints, root, sets, own, flat, sheet, t0, log };
+}
+export function dress(
+  renderer,
+  parts,
+  rest,
+  { size = 2048, scars = [], wear = 1, rays, anisotropy, extra, placed } = {},
+) {
+  const { joints, root, sets, own, flat, sheet, t0, log } = lay(parts, rest, size, placed),
+    { geometries, texels, pieces, used, per } = sheet;
   const toys = [];
   for (const s of sets.values()) {
     const list = flat.map((f, i) => (f.s === s ? geometries[i] : null)).filter(Boolean),

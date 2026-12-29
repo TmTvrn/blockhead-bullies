@@ -2,6 +2,7 @@
 
 The hero as a photoreal toy, made entirely by code: shape, paint, scars, light and movement. No picture files.
 
+- `packed.js`: what takes seconds to work out about him, for pages that want to carry it (`goo-level/bake.js`). Without it everything is worked out while the page loads.
 - `node build.mjs` writes one offline page, `dist/hero.html`. `node build.mjs <bench>` builds a single part from `bench/`.
 - `node --test moves.test.mjs` checks that he moves like the original game.
 - `PLAN.md` holds the parts contract. Why he works and what to protect: `game/docs/CHARACTERS.md`.

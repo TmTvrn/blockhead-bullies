@@ -2,7 +2,8 @@
 // What the address line may ask for: page/options.js. Keys, touch and gamepad: page/hands.js. For pictures and the console: page/tools.js.
 import * as T from 'three';
 import { makeRoom } from '../../hero-v2/room.js';
-import { build as buildHero } from '../../hero-v2/hero.js';
+import { build as buildHero, warm as warmHero } from '../../hero-v2/hero.js';
+import { unpack as unpackHero } from '../../hero-v2/packed.js';
 import { makeActing } from '../../hero-v2/acting.js';
 import { makeSparks } from '../../hero-v2/sparks.js';
 import { makeFx } from '../../bullies-v2/fx/fx.js';
@@ -24,7 +25,7 @@ import { makeCtx } from './engine/kit.js';
 import { surfaces } from './engine/surfaces.js';
 import { clearView } from './engine/clear.js';
 import { open } from './engine/baked.js';
-import { callHelper } from './engine/cut.js';
+import { callHelpers } from './engine/cut.js';
 import light from './engine/light.js';
 import { makeCrew } from './people/crew.js';
 import { STANDING } from './standing.js';
@@ -46,6 +47,7 @@ const renderer = new T.WebGLRenderer({
   preserveDrawingBuffer: still,
 });
 renderer.debug.checkShaderErrors = still || options.check; // asking each shader for its faults means waiting for it: only in tests
+renderer.extensions.has('WEBGL_multi_draw'); // three.js asks once and remembers. Later the answer would wait for all the card has to do by then
 document.body.prepend(renderer.domElement);
 const isLost = () => renderer.getContext().isContextLost(); // while it was still loading: the sheet of page/keep.js stays
 
@@ -62,12 +64,15 @@ function startLevel() {
 }
 
 // What build.mjs has worked out beforehand (engine/baked.js). Where it cannot be unpacked the page works it out itself.
+// -> what is ready of the hero
 async function unpack() {
   try {
     const packed = new Blob([Uint8Array.from(atob($('baked').textContent), (c) => c.charCodeAt(0))]);
-    open(await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    const bytes = await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return unpackHero(open(bytes));
   } catch (e) {
     console.warn('nothing worked out beforehand:', e.message);
+    return null;
   }
 }
 
@@ -77,8 +82,9 @@ async function start() {
     { lap, creep, pause, times } = makeProgress($('bar')),
     L = startLevel(),
     H = L.me;
-  callHelper();
-  await unpack();
+  callHelpers();
+  const heroPacked = await unpack(),
+    askHero = warmHero(renderer); // the card makes the programs that paint him while the level is being built
   lap('level');
   const real = !still && !options.plays, // somebody plays it
     again = real && !from && resume(L);
@@ -112,10 +118,17 @@ async function start() {
   }
   ctx.bake();
   lap('bake');
-  // The graphics card can go to work on the programs of the level while the hero is being made.
+  // The graphics card can go to work on the programs of the level while the hero is being made. What he has to know of his own he asks
+  // first: afterwards every answer would wait for all of these.
+  askHero();
   renderer.compile(scene, camera);
   await pause();
-  const hero = buildHero(renderer, { size: min(size, 2048), anisotropy: 4, rays: still ? 16 : 64 }),
+  const hero = buildHero(renderer, {
+      size: min(size, 2048),
+      anisotropy: 4,
+      rays: still ? 16 : 64,
+      packed: heroPacked,
+    }),
     acts = makeActing(hero.rig, calm),
     sparks = makeSparks(calm),
     nodes = hero.rig.nodes,

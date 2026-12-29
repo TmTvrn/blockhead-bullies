@@ -3,8 +3,9 @@
 // worked out in bake.js, so no seam can show between pieces.
 // Turned rings and the spring wire (parts with `axisdir`) are unrolled into straight ribbons instead: their lines
 // then run along the rows of the sheet, stay crisp, and turns that lie above each other never share a spot.
-//   unfold(items, size, pad)      all at once
-//   unfolding(items, size, pad)   the same as a generator that stops every few pieces; what it returns at the end is unfold()'s answer
+//   unfold(items, size, pad, known)      all at once
+//   unfolding(items, size, pad, known)   the same as a generator that stops every few pieces; what it returns at the end is unfold()'s answer
+// `known`: `placed` of an earlier answer for the same toy and size. Then nobody has to search again where the pieces go; if it does not fit, it counts for nothing.
 // Written for speed: numbers in flat arrays, no objects in the inner loops. The sums are done in a fixed order, so the same toy always gives the very same sheet.
 import * as T from 'three';
 const { max, min, ceil, floor, abs, sin, cos, atan2, sqrt, PI } = Math;
@@ -702,20 +703,61 @@ function sheet(g, mine, lo, size) {
 }
 
 // `items` is a list of { geometry, dense } where dense is a weight for how closely he is looked at there.
-export function unfold(items, size, pad = 4) {
-  const w = unfolding(items, size, pad);
+export function unfold(items, size, pad = 4, known = null) {
+  const w = unfolding(items, size, pad, known);
   for (;;) {
     const { done, value } = w.next();
     if (done) return value;
   }
 }
-export function* unfolding(items, size, pad = 4) {
+export function* unfolding(items, size, pad = 4, known = null) {
   pad = min(pad, 3); // every gap is filled from the nearest piece (bake.js)
   const charts = [];
   for (let which = 0; which < items.length; which++) {
     cut(items[which], which, charts);
     yield;
   }
+  const lo = putBack(charts, known) ? known.texels : yield* arrange(charts, items, size, pad);
+  const parts = items.map(() => []);
+  for (const o of charts) parts[o.which].push(o);
+  const out = items.map((item, which) => sheet(item.geometry, parts[which], lo, size));
+  const used = charts.reduce((s, o) => s + o.area * (o.k * lo) ** 2, 0) / size ** 2;
+  const per = parts.map((c) => [
+    c.length,
+    +(c.reduce((q, o) => q + (o.w * o.k * lo + 2 * pad) * (o.h * o.k * lo + 2 * pad), 0) / size ** 2).toFixed(4),
+  ]);
+  return { geometries: out, texels: lo, pieces: charts.length, used, per, placed: placesOf(charts, lo) };
+}
+// Where every piece went, five whole numbers each: x, y and way it lies, which piece it is, width and height in quarter texels.
+const FIVE = 5;
+const placeOf = (o, lo) => [
+  o.x,
+  o.y | (o.r << 12),
+  (Math.imul(o.list[0] + o.which * 40503, 0x9e3779b1) ^ Math.imul(o.list.length, 0x85ebca6b)) >>> 16,
+  Math.round(o.w * o.k * lo * 4),
+  Math.round(o.h * o.k * lo * 4),
+];
+const placesOf = (charts, lo) => ({ texels: lo, spots: Uint16Array.from(charts.flatMap((o) => placeOf(o, lo))) });
+// Puts the pieces where they lay before. Only if they are the very same ones, none larger or smaller than it was by half a texel.
+function putBack(charts, known) {
+  if (known?.spots.length !== charts.length * FIVE) return false;
+  const { spots, texels } = known;
+  const same = charts.every((o, i) => {
+    const [, , id, w, h] = placeOf(o, texels),
+      at = i * FIVE;
+    return id === spots[at + 2] && abs(w - spots[at + 3]) <= 2 && abs(h - spots[at + 4]) <= 2;
+  });
+  if (!same) return false;
+  charts.forEach((o, i) => {
+    o.x = spots[i * FIVE];
+    o.y = spots[i * FIVE + 1] & 4095;
+    o.r = spots[i * FIVE + 1] >> 12;
+    o.H = (o.r & 1 ? o.w : o.h) * (o.k * texels);
+  });
+  return true;
+}
+// Looks for the largest scale at which everything fits on the sheet. -> texels per unit
+function* arrange(charts, items, size, pad) {
   let quota = 0;
   for (const o of charts) {
     outside(o, items[o.which].geometry.index.array);
@@ -755,13 +797,5 @@ export function* unfolding(items, size, pad = 4) {
     o.r = keep.r[p];
     o.H = keep.H[p];
   });
-  const parts = items.map(() => []);
-  for (const o of charts) parts[o.which].push(o);
-  const out = items.map((item, which) => sheet(item.geometry, parts[which], lo, size));
-  const used = charts.reduce((s, o) => s + o.area * (o.k * lo) ** 2, 0) / size ** 2;
-  const per = parts.map((c) => [
-    c.length,
-    +(c.reduce((q, o) => q + (o.w * o.k * lo + 2 * pad) * (o.h * o.k * lo + 2 * pad), 0) / size ** 2).toFixed(4),
-  ]);
-  return { geometries: out, texels: lo, pieces: charts.length, used, per };
+  return lo;
 }

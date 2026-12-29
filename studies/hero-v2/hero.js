@@ -6,21 +6,27 @@ import { makeHorn } from './horn.js';
 import { makeFace, MOODS } from './face.js';
 import { flow, tick as flowTick } from './portal.js';
 import { dress, SCALE } from './rig.js';
+import { warm } from './skin/bake.js';
 import { HISTORY } from './skin/history.js';
 
 export { HISTORY };
 export { MOODS };
-export function build(renderer, { size = 2048, rays = 64, anisotropy, wear = 1, history = HISTORY() } = {}) {
+export { warm };
+// His shapes, and where each joint is. `glove`: as in packed.js, if somebody has it.
+export function pieces(glove) {
   const body = makeBody(),
-    hands = makeHands(),
+    hands = makeHands(glove),
     horn = makeHorn(),
     face = makeFace(),
     f = REST.foot,
     h = REST.hand;
-  const skin = dress(
-    renderer,
-    [...body.parts, ...hands.parts, ...horn.parts, ...face.parts],
-    {
+  return {
+    body,
+    hands,
+    horn,
+    face,
+    parts: [...body.parts, ...hands.parts, ...horn.parts, ...face.parts],
+    rest: {
       body: [0, REST.bowl, 0],
       head: [0, REST.head, 0],
       bootL: f,
@@ -28,19 +34,24 @@ export function build(renderer, { size = 2048, rays = 64, anisotropy, wear = 1, 
       handL: h,
       handR: [-h[0], h[1], h[2]],
     },
-    {
-      size,
-      rays,
-      anisotropy,
-      wear,
-      scars: history,
-      extra: {
-        head: horn.spill,
-        uniforms: horn.uniforms,
-        glow: 'if(abs(vNode-1.)<.1)totalEmissiveRadiance+=hornSpill(vAt,normalize(vOut))*.30;',
-      },
+  };
+}
+// `packed`: what is the same on every load, worked out when the page was built (packed.js). Without it he takes some seconds longer.
+export function build(renderer, { size = 2048, rays = 64, anisotropy, wear = 1, history = HISTORY(), packed } = {}) {
+  const { body, hands, horn, face, parts, rest } = pieces(packed?.glove);
+  const skin = dress(renderer, parts, rest, {
+    size,
+    placed: packed?.placed[size],
+    rays,
+    anisotropy,
+    wear,
+    scars: history,
+    extra: {
+      head: horn.spill,
+      uniforms: horn.uniforms,
+      glow: 'if(abs(vNode-1.)<.1)totalEmissiveRadiance+=hornSpill(vAt,normalize(vOut))*.30;',
     },
-  );
+  });
   const J = skin.joints,
     coil = skin.meshes.find((m) => m.name.startsWith('coil'));
   body.adopt(coil.geometry);

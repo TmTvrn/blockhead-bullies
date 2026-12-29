@@ -8,9 +8,9 @@ const SHARE = {
   chute: 0.1,
   decor: 0.4,
   bake: 0.1,
-  hero: 3,
+  hero: 1,
   crew: 0.5, // only the shapes, as a rule: see people/crew.js
-  settle: 0.1, // as a rule the helper has long been ready: engine/cut.js
+  settle: 0.5, // until the helpers beside the page are done: engine/cut.js
   shaders: 2,
 };
 const ALL = Object.values(SHARE).reduce((a, b) => a + b);

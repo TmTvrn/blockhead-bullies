@@ -1,5 +1,6 @@
 // The light of the open sky on every spot of a sheet, see bake.js. Two small passes per joint and direction, thousands per toy, so they talk to the card themselves:
 // three.js does the same sums, but takes ten times as long to ask for them.
+//   ask(): what has to be known of the two programs, once
 //   load(): the toys as one list       start(), stop(): around each run of      dark(): how deep it is, seen from there      light(): what is not hidden from there gets that much sky, on the sheet
 export const EYE = 768; // corners of the picture from each direction
 function makeProgram(gl, v, f) {
@@ -103,7 +104,12 @@ export function makeSun(gl) {
     dark = null,
     open = null,
     wide = 0;
+  const ask = () => {
+    uA ??= placesOf(gl, A, ['P', 'M']);
+    uB ??= placesOf(gl, B, ['modelMatrix', 'm', 'dir', 'k', 'd']);
+  };
   return {
+    ask,
     // `list`: per group its pieces { rest, model, first, count }
     load(toys, groups) {
       const { order, list } = inOrder(toys, groups),
@@ -117,8 +123,7 @@ export function makeSun(gl) {
       return { list, ...upload(gl, row) };
     },
     start(renderer, sheets, all) {
-      uA ??= placesOf(gl, A, ['P', 'M']);
-      uB ??= placesOf(gl, B, ['modelMatrix', 'm', 'dir', 'k', 'd']);
+      ask();
       if (!sheets.raw0)
         sheets.raw0 = [sheets.eye, sheets.sky0].map((rt) => {
           renderer.setRenderTarget(rt);

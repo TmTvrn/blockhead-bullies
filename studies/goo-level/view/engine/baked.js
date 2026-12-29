@@ -11,6 +11,7 @@ export const PARTS = {
   runs: Uint8Array, // how many steps of the grid lie outside, inside, outside ...
   spots: Uint8Array, // where in its cell a corner lies, all x, all y, all z, each as the step from the one before
   turns: Uint8Array, // normals on an octahedron: u high, v high, both low halves
+  hero: Uint8Array, // not a soft shape: hero-v2/packed.js knows what it is
 };
 const DEPTHS = 32; // how many depths tell one shape from another; bake.js stops the build if they are too few
 const GRID = 9 + DEPTHS; // numbers of one soft shape in `grids`
@@ -154,7 +155,7 @@ export const quick = (soft) =>
     return made;
   };
 
-// Lays the packed bytes out. Each part is as long as the first numbers say.
+// Lays the packed bytes out. Each part is as long as the first numbers say. -> the bytes of the hero
 export function open(bytes) {
   const many = Object.keys(PARTS).length,
     long = new Uint32Array(bytes, 0, many),
@@ -180,4 +181,5 @@ export function open(bytes) {
       };
     softs.has(n) ? softs.get(n).push(one) : softs.set(n, [one]);
   }
+  return all.hero;
 }

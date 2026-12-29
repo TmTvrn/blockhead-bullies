@@ -1,6 +1,6 @@
 // The long work of joining what stands still: cutting it into pieces (chunks.js), finding the versions with fewer triangles (fewer.js), and laying it all
-// out for the graphics card. It touches nothing but lists of numbers, so a helper beside the page does it (helper.js) while the page builds the hero and
-// the bullies and the card its programs. Where a page may have no helper it is done here, only later.
+// out for the graphics card. It touches nothing but lists of numbers, so helpers beside the page do it (helper.js) while the page builds the hero and
+// the bullies and the card its programs. Where a page may have no helpers it is done here, only later.
 //   const answer = order(job);   await answer
 //   job: { lots: [[{ position, normal, edge, index }, ...], ...], shapes: [{ attributes: { name: numbers }, index, error, size }] }
 //   answer: { lots: [{ position, normal, edge, index, ball, pieces: [{ at, box, tier, whole }] }], shapes: [index, null or undefined] }
@@ -88,29 +88,56 @@ export async function cut({ lots, shapes }) {
 }
 
 // Called at the very start: a helper needs the page's attention until he is there, and once he is asked the page is busy for seconds.
-let helper = null;
-export function callHelper() {
+// Up to three, one core left for the page: a single one would be the last to finish, and the page would stand and wait for him.
+const MOST = 3;
+let helpers = [];
+export function callHelpers() {
   try {
-    const code = document.getElementById('helper').textContent; // build.mjs puts it there
-    helper = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
-    // Some pages forbid helpers only in this way, seconds before anybody asks him.
-    helper.onerror = () => (helper = null);
+    const code = document.getElementById('helper').textContent, // build.mjs puts it there
+      url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })),
+      many = Math.max(1, Math.min(MOST, (navigator.hardwareConcurrency || 2) - 1));
+    for (let i = 0; i < many; i++) {
+      const helper = new Worker(url);
+      helpers.push(helper);
+      // Some pages forbid helpers only in this way, seconds before anybody asks them.
+      helper.onerror = () => (helpers = helpers.filter((h) => h !== helper));
+    }
   } catch {
-    helper = null; // not allowed here
+    // not allowed here
   }
 }
-export async function order(job) {
-  const mine = helper;
-  if (!mine) return cut(job);
+async function ask(helper, job) {
   try {
     return await new Promise((done, fail) => {
-      mine.onmessage = ({ data }) => (data ? done(data) : fail());
-      mine.onerror = mine.onmessageerror = fail;
-      mine.postMessage(job);
+      helper.onmessage = ({ data }) => (data ? done(data) : fail());
+      helper.onerror = helper.onmessageerror = fail;
+      helper.postMessage(job);
     });
   } catch {
     return cut(job);
   } finally {
-    mine.terminate();
+    helper.terminate();
   }
+}
+// Shares the lots out, the largest first, each to whoever has least to do. The shapes stay together, because they share their numbers; one of their
+// triangles is half the work of one in a lot, which has to be cut up first.
+export async function order(job) {
+  const mine = helpers;
+  helpers = [];
+  if (!mine.length) return cut(job);
+  const size = (list) => list.reduce((n, g) => n + g.index.length, 0),
+    shares = mine.map(() => ({ work: 0, lots: [] })),
+    bySize = job.lots.map((lot, i) => [i, size(lot)]).sort((a, b) => b[1] - a[1]);
+  shares[0].work = size(job.shapes) / 2;
+  for (const [i, work] of bySize) {
+    const share = shares.reduce((a, b) => (b.work < a.work ? b : a));
+    share.lots.push(i);
+    share.work += work;
+  }
+  const answers = await Promise.all(
+      shares.map((share, k) => ask(mine[k], { lots: share.lots.map((i) => job.lots[i]), shapes: k ? [] : job.shapes })),
+    ),
+    lots = [];
+  shares.forEach((share, k) => share.lots.forEach((i, j) => (lots[i] = answers[k].lots[j])));
+  return { lots, shapes: answers[0].shapes };
 }

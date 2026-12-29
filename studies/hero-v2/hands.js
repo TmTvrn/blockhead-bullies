@@ -663,8 +663,7 @@ function glove() {
   };
   const all = POSES.map(([t, path]) => finish(pose(t, path))),
     g = all[0];
-  g.morphTargetsRelative = true;
-  g.userData.tight = 7; // the fist
+  relate(g);
   for (const k of ['position', 'normal', 'color']) {
     const zero = g.attributes[k].array;
     g.morphAttributes[k] = all.slice(1).map(
@@ -677,6 +676,33 @@ function glove() {
   }
   edges(g, 2.6, 9);
   return g;
+}
+function relate(g) {
+  g.morphTargetsRelative = true;
+  g.userData.tight = 7; // the fist
+}
+
+// ---- the glove as a page may carry it, because it takes seconds to work out (packed.js): `glove` = { shape, depths }
+// Some depths in every pose, by which it is known again: whoever changes a pose or the palm changes them.
+const depthsOf = () =>
+  Float32Array.from(
+    POSES.flatMap(([t, path], i) => {
+      const o = pose(t, path),
+        q = new T.Vector3();
+      return [0.1, 0.4, 0.7, 1].map((r, k) => {
+        const a = i + k * 2.4;
+        return skin(o, q.set(cos(a) * r * 0.5, -0.15 - 0.3 * r * sin(a * 1.7), sin(a) * r * 0.4));
+      });
+    }),
+  );
+export const gloveToPack = () => ({ shape: glove(), depths: depthsOf() });
+const NEAR = 2e-4; // another browser rounds the last digit of a sine another way
+function gloveFrom(packed) {
+  const now = packed && depthsOf();
+  if (!now || !now.every((d, i) => abs(d - packed.depths[i]) < NEAR)) return glove();
+  const g = packed.shape();
+  relate(g);
+  return edges(g, 2.6, 9);
 }
 
 // A round tube around y with `n` sides where it is seen, and two on the inside where it is not.
@@ -879,8 +905,8 @@ function mirrored(g) {
 }
 
 const NAMES = { steel: 'cuff', chrome: 'cuff-screws', dark: 'cuff-holes', enamel: 'ring' };
-export function makeHands() {
-  const skin = glove(),
+export function makeHands(packed = null) {
+  const skin = gloveFrom(packed),
     { metal, at: goo } = cuff(),
     rest = pose(0).wrist,
     unrest = rest.clone().invert(),

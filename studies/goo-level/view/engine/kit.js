@@ -151,7 +151,7 @@ export function makeCtx(base) {
       return l;
     },
     on: L.on,
-    // Joins what was collected. Called once, when every module has had its say. The long part goes to a helper (cut.js); until then nothing of it can be
+    // Joins what was collected. Called once, when every module has had its say. The long part goes to helpers (cut.js); until then nothing of it can be
     // seen, but the graphics card can already work on its programs. ctx.settle() waits for the rest and puts it in place.
     bake() {
       const lots = new Map(),

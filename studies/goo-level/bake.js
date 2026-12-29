@@ -1,6 +1,7 @@
 // Runs in node, called by build.mjs: builds everything that stands in the level once, without a screen, and packs the skins of its soft
-// shapes (view/engine/baked.js, which also unpacks them). => the bytes that go into the page.
+// shapes (view/engine/baked.js, which also unpacks them), and what takes long about the hero (hero-v2/packed.js). => the bytes that go into the page.
 import * as T from 'three';
+import { pack as packHero } from '../hero-v2/packed.js';
 import { GOO_ROOM, materials } from '../materials/index.js';
 import course from './parts/index.js';
 import { makeLevel } from './sim/world.js';
@@ -101,6 +102,7 @@ export async function bake() {
   ctx.quality = { detail: 0.7, fine: 1 }; // as on nearly every machine; what is another shape on others is worked out there
   ctx.props = props(ctx);
   for (const [name, make] of Object.entries(STANDING)) ctx[name] = make(ctx);
+  all.hero = packHero();
   const parts = Object.entries(PARTS).map(([name, Kind]) => Buffer.from(new Kind(all[name]).buffer));
   return Buffer.concat([
     Buffer.from(new Uint32Array(parts.map((p) => p.length)).buffer),
