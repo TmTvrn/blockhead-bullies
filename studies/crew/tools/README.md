@@ -1,6 +1,6 @@
 # The tools of the crew
 
-Run them from anywhere: `node studies/crew/tools/<command>`. They need `npm ci` in `game/` once and Node 22.12 or newer; the ones with a browser also need Playwright (`NODE_PATH` to where it lives), the ones that paste pictures python3 with Pillow. The head of each file says which switches it has.
+Run them from anywhere: `node studies/crew/tools/<command>`. They need `npm ci` in `game/` once. The `.cjs` ones need **Node 22.12 or newer**, because they load modules with `require`; for the others Node 22 is enough. The ones with a browser also need Playwright (`NODE_PATH` to where it lives), the ones that paste pictures python3 with Pillow. The head of each file says which switches it has.
 
 | Command | Question | Writes | Browser |
 |---|---|---|---|

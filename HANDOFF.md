@@ -2,23 +2,23 @@
 
 Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direction, playable from start to finish. The [roster](ROSTER.md) lists who is in it, with the original character review underneath. The wave catalogs and contact sheets preserve earlier explorations, including retired characters.
 
-## Start here: the state on 26 December 2026
+## Start here: the state on 29 December 2026
 
-The work on the new look is in `studies/`, on the branch `main`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. Nothing may look, move or play differently through the clean-up. No new bullies or level features meanwhile.
+The work on the new look is in `studies/`, on the branch `main`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. The first is done, the second is under way. Nothing may look, move, sound or play differently through either. No new bullies or level features meanwhile.
 
 **There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
 
-**Clean-up:** where everything lives is in [studies/README.md](studies/README.md). The big move, the formatting and the shared helpers for lanes A and C are done and proven with `studies/crew/same.mjs`. What is left stands in [studies/cleanup/README.md](studies/cleanup/README.md): above all session 3's 17 bullies and parts 3 to 6 of the level.
+**Clean-up:** done. Where everything lives is in [studies/README.md](studies/README.md), what the bullies share in [studies/crew/kit/README.md](studies/crew/kit/README.md). Faults found on the way, wishes and the last large functions are in [studies/OPEN.md](studies/OPEN.md).
 
 **The level:** its map is [studies/goo-level/README.md](studies/goo-level/README.md), its 72 open findings are in [reviews/round-3.md](studies/goo-level/reviews/round-3.md) (old paths). Sessions 1 and 2 have ended; whoever goes on claims a lane in issue 17. The owner's Slime Lab page shows cf83d2d, the level before its clean-up.
 
-**Performance, after that:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
+**Performance, now:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
 
 **Made but not switched on:** the shut and open sign on the mounts (`crew/kit/open.js`, not in the arena), the loader `crew/kit/stage.js` (not in arena or level), the moment of change (`crew/kit/change.js`, only domino, bomb, walker).
 
-**Known faults, to mend apart from the clean-up:** above 60 pictures a second loose parts swing less (`max(dt, 1 / 60)` in many `acting.js`); some effects of pounder, magnet and bubbler do not fire or land in empty air; `far/lists.mjs` does not run since the rig was split (the mend is in issue 17).
+**Known faults:** in [studies/OPEN.md](studies/OPEN.md), each with its file and what one sees. They are to be mended apart from the clean-up and the speed work.
 
-**Waiting for the owner's word:** the torn metal as damage, little ones bringing back what a bully lost, how the bullies sound, how the Slime Lab runs on the MacBook, whether the GPT parts of the goo room and the winding road go on, whether "no look may depend on a custom shader" (Roblox) still holds. `car-canyon` rests until the owner says more.
+**Waiting for the owner's word:** the torn metal as damage, little ones bringing back what a bully lost, how the bullies sound, how the Slime Lab runs on the MacBook, whether level, arena and showroom may load bullies through one common loader, whether the GPT parts of the goo room and the winding road go on, whether "no look may depend on a custom shader" (Roblox) still holds. `car-canyon` rests until the owner says more.
 
 **Never checked:** a real graphics chip, a real phone, the sound by ear.
 

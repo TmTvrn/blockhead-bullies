@@ -39,7 +39,7 @@ Owner, December 26: "many of those new design references need refinement to prop
 Posters may show Queen Bully's motto "Nothing Goes to Waste!"; bullies themselves carry no text.
 
 ## Files
-You own `cast/<name>/` only: `model.js`, `acting.js`, optional `marks.js` and more. Import from `../../../bullies-v2/{rig,kit/solid,kit/hardware,kit/face,skin/marks}.js`, `../../kit/stuff.js` (glass, liquid, lava, crystal, sponge, blue rubber, tires, treads, coils, cables, streams: read its head comment) and `../../../../game/src/...`. Contracts are those of `../bullies-v2/PLAN.md` (nodes, parts, kinds, acting state) and `../bullies-v2/fx/README.md` (sockets, `me.live`, `me.fx.emit`). Best examples to learn from: `../bullies-v2/bomb/model.js` and `bomb/acting.js`. Never edit files outside your folder; no git commands. If something shared is broken or missing, work around it and report it.
+You own `cast/<name>/` only: `model.js`, `acting.js`, optional `marks.js` and more. Look into [kit/README.md](kit/README.md) before you write a helper: springs, two-bone reach, throws and worn edges are there. Import from `../../../bullies-v2/{rig,kit/solid,kit/hardware,kit/face,skin/marks}.js`, `../../kit/stuff.js` (glass, liquid, lava, crystal, sponge, blue rubber, tires, treads, coils, cables, streams: read its head comment) and `../../../../game/src/...`. Contracts are those of `../bullies-v2/PLAN.md` (nodes, parts, kinds, acting state) and `../bullies-v2/fx/README.md` (sockets, `me.live`, `me.fx.emit`). Best examples to learn from: `../bullies-v2/bomb/model.js` and `bomb/acting.js`. Never edit files outside your folder; no git commands. If something shared is broken or missing, work around it and report it.
 Finished meshes with a material of their own go in as `{ node, mesh, name }`. Set `clock.value = state.time` in `pose()`.
 
 `model.js` exports `makeModel()`. `acting.js` exports `makeActing(me)` → `{ pose(state), tick(dt, camera) }` and also:
@@ -75,7 +75,7 @@ Stills do not show these. Film every clip with `tools/film.cjs` and step through
 
 ## Wear (model: `cast/pincers`; best example of the table: `cast/dredger/marks.js`)
 - **Ask what he does for a living:** broad bare edges where he rubs, hits and gets hit; a chipped line elsewhere; few specks on flat sides; one or two honest dents. On the yellow plate at most a scratch and a chipped rim, eyes and mouth untouched.
-- **`RUB` in `marks.js`** says how bare the edges of a part are, by part name: a number or `(x, y, z, node) => number` in the part's own space. Over 1 = broad bare metal (1.14 is much), .98 = well worn, .9 = a chipped line, .8 = nearly whole. Copy `rub(parts)` with it.
+- **`RUB` in `marks.js`** says how bare the edges of a part are, by part name: a number or `(x, y, z, node) => number` in the part's own space. Over 1 = broad bare metal (1.14 is much), .98 = well worn, .9 = a chipped line, .8 = nearly whole. `rub` comes from `kit/rub.js`: `export const rub = (parts) => wear(parts, RUB)`.
 - **Order in `model.js`:** `const scars = marks(nodes, parts); rub(parts);` and then `marks: scars`. `wearOf` finds a corner only where the edge is over .9, so whoever scales first gets hardly any worn corners.
 - **Round and many-sided parts** (sleeves, wheels, drums) stay out of `wearOf` and at .92 or less, or they go blotchy. A fold without an edge band stays clean whatever `RUB` says: put `chip` marks along it.
 - **`knock` is three round spots** (a, b and the middle, or a third point), not a line, and shows only on edges. Look at the sheet after every change: `amount` .3 to .55 is enough.
@@ -84,7 +84,7 @@ Stills do not show these. Film every clip with `tools/film.cjs` and step through
 25k triangles (giants 40k), under 45 draws. Baking one sheet per bully is done by `rig.js`. At most three meshes with glass or liquid.
 
 ## Checking (you are one of six on 4 cores with software graphics)
-`node build.mjs <name>`, then `ROUGH=1 node tools/views.cjs <name> <out.png> 480 480 "go.set({yaw:.6,far:7,y:1})" ...`: quick, plain paint. For acting: `"go.act({phase:'wind',p:.5});go.run(.3)"`; strips of 6 to 9 frames per clip. Final paint: `SIZE=1024` without ROUGH, 2 views at most. One browser at a time, each command under a minute, pictures to `/tmp/claude-0/s/031349650890/scratchpad/crew/<name>/`. LOOK at every picture beside the concept. Three rounds at least: shape, motion, finish. Check from behind too.
+`node build.mjs <name>`, then `ROUGH=1 node tools/views.cjs <name> <out.png> 480 480 "go.set({yaw:.6,far:7,y:1})" ...`: quick, plain paint. For acting: `"go.act({phase:'wind',p:.5});go.run(.3)"`; strips of 6 to 9 frames per clip. Final paint: `SIZE=1024` without ROUGH, 2 views at most. One browser at a time, each command under a minute, pictures to a temporary folder outside the repository. LOOK at every picture beside the concept. Three rounds at least: shape, motion, finish. Check from behind too.
 **Done when:** he reads at 120 pixels; face big and clear; nothing floats, gaps or cuts in where it shows, through every clip; feet stand still; all clips play without page errors at any time order; baked picture looks like a brother of saw, bomb and walker.
 
 ## Report (at most 15 lines per bully)

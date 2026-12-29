@@ -20,10 +20,14 @@ Six portraits the owner approved. Pictures are in `assets/wave5/`, with prompts 
 
 How to add one: [A new bully](game/docs/ARCHITECTURE.md#a-new-bully). How they played in the older game: `git show 0c2f6d9:game/README.md`. Their old models are in `game/cast.js` at the same commit (`buildStepper`, `buildPoles`, `buildMimic`, `buildDie`). Use them as reference; the engine has changed since.
 
+Open faults and wishes of the new look (`studies/`) stand in [studies/OPEN.md](studies/OPEN.md).
+
 ## Waiting for the owner
 
 - [ ] **Spring Valley in clay.** A playable first stretch, if the owner says yes. See the [look test](studies/archive/clay-valley/README.md).
 - [ ] **Wave 6 portraits**, #85 to #90 (Dropkick, Reel Menace, Jackpot, Corkscrew, Road Rage, The Clacker). Not voted on yet. They are not in this repository, only in the owner's local voting gallery.
+
+- [ ] **One common loader** for level, arena and showroom, **the goo room and the winding road**, and **custom shaders for Roblox**: see [OPEN.md](studies/OPEN.md#waiting-for-the-owner).
 
 ## Not checked yet
 

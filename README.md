@@ -20,7 +20,7 @@ Then open `game/dist/index.html`. Testers can download the file CI built instead
 
 ## The next look (`studies/`)
 
-A photoreal toy world with a new hero, 53 bullies and a first level. [What lives where](studies/README.md), [the design](game/docs/DESIGN_V3.md), [where it stands](HANDOFF.md).
+A photoreal toy world with a new hero, 53 bullies and a first level. [What lives where](studies/README.md), [the design](game/docs/DESIGN_V3.md), [where it stands](HANDOFF.md), [what is still open](studies/OPEN.md).
 
 ## Character references
 
