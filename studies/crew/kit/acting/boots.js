@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { clamp01, ease } from '../../../../game/src/core/math.js';
 import { Board as Plain, at } from '../../../bullies-v2/kit/solid.js';
-import { Farthest, spiral } from '../hull.js';
+import { Farthest, lowPoint, spiral } from '../hull.js';
 import { screw } from '../../../bullies-v2/kit/hardware.js';
 const { min, max, PI } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -159,11 +159,7 @@ export function hulls(J, skip = () => false) {
     })());
 }
 // How far down such corners reach when they are turned by q.
-export const lowest = (pts, q, v = V()) => {
-  let y = 9;
-  for (const p of pts) y = min(y, v.copy(p).applyQuaternion(q).y);
-  return pts.length ? y : 0;
-};
+export const lowest = (pts, q) => (pts.length ? lowPoint(pts, q, 9) : 0);
 const q = new T.Quaternion(),
   q2 = new T.Quaternion(),
   e = new T.Euler(),
@@ -185,7 +181,7 @@ export function stand({ J, P, hip, ankle, rod, soles }) {
     q.setFromEuler(e.set(P['p' + i], s * P['w' + i], 0, 'YXZ'));
     boot.position.set(
       (P.fx ?? P.x) + s * (hip[0] + P['x' + i]),
-      P['y' + i] - lowest(soles[i], q, v),
+      P['y' + i] - lowest(soles[i], q),
       (P.fz ?? P.z) + P['z' + i],
     );
     boot.quaternion.copy(q);
@@ -195,7 +191,7 @@ export function stand({ J, P, hip, ankle, rod, soles }) {
       v.set(s * (hip[0] + 0.06), hip[1] - 0.4, 0.05 - 0.35 * P['p' + i]).applyMatrix4(body.matrix);
       w.set(0, ankle, 0).applyQuaternion(q2);
       v.sub(w);
-      v.y = max(v.y, -lowest(soles[i], q2, w));
+      v.y = max(v.y, -lowest(soles[i], q2));
       boot.position.lerp(v, h);
       boot.quaternion.slerp(q2, h);
     }

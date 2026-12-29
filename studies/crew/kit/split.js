@@ -7,15 +7,11 @@ import * as T from 'three';
 const nop = () => {};
 function take(g, tris) {
   // these triangles only, with their corners
-  const at = new Map(),
+  const at = new Int32Array(g.attributes.position.count).fill(-1),
     list = [],
     I = tris.map((v) => {
-      let k = at.get(v);
-      if (k === undefined) {
-        at.set(v, (k = list.length));
-        list.push(v);
-      }
-      return k;
+      if (at[v] < 0) at[v] = list.push(v) - 1;
+      return at[v];
     }),
     out = new T.BufferGeometry();
   for (const [n, a] of Object.entries(g.attributes)) {

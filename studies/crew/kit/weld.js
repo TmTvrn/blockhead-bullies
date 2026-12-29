@@ -7,7 +7,113 @@
 //   Meshes of his own (parts with `mesh`: face, glass, slime) are left alone. Under node (tools/check.mjs, tests) nothing is welded: there the single meshes are measured.
 import * as T from 'three';
 import { broken } from './broken.js';
+const { min } = Math;
 const FUSED = new WeakMap(); // the geometry of the first part -> all in one
+const sizeOf = (g) => g.index?.count ?? g.attributes.position.count;
+
+/** How many of its corners throw a shadow. Screws and cut-outs throw none: rig.js cuts them off while the shadow is drawn. */
+function shadyOf(m, casts) {
+  const g = m.geometry,
+    all = sizeOf(g);
+  if (!casts) return 0;
+  if (!Object.hasOwn(m, 'onBeforeShadow')) return all;
+  const was = g.drawRange.count;
+  m.onBeforeShadow();
+  const n = g.drawRange.count;
+  g.drawRange.count = was;
+  return min(all, n);
+}
+
+/** All corners in one list per attribute that everybody has. */
+function joinLists(g, geometries, corners) {
+  const first = geometries[0].attributes;
+  for (const a of Object.keys(first)) {
+    if (!geometries.every((o) => o.attributes[a])) continue;
+    const one = first[a],
+      out = new one.array.constructor(corners * one.itemSize);
+    let at = 0;
+    for (const o of geometries) {
+      out.set(o.attributes[a].array, at);
+      at += o.attributes[a].array.length;
+    }
+    g.setAttribute(a, new T.BufferAttribute(out, one.itemSize, one.normalized));
+  }
+}
+
+/** These meshes as one geometry: every corner with the number of its joint, first the triangles that throw a shadow, then the rest. -> { g, dark: how many of `all` throw one, shape, of } */
+function fuse(list, shape, jointOf, casts) {
+  const of = list.map((m) => m.geometry),
+    shady = list.map((m) => shadyOf(m, casts(m))),
+    dark = shady.reduce((n, x) => n + x, 0),
+    all = of.reduce((n, g) => n + sizeOf(g), 0),
+    corners = of.reduce((n, g) => n + g.attributes.position.count, 0),
+    I = new (corners > 65535 ? Uint32Array : Uint16Array)(all),
+    J = new Uint16Array(corners * 4),
+    W = new Float32Array(corners * 4);
+  let first = 0,
+    d = 0,
+    l = dark;
+  list.forEach((m, q) => {
+    const x = m.geometry.index?.array,
+      n = sizeOf(m.geometry),
+      end = first + m.geometry.attributes.position.count,
+      joint = jointOf(m);
+    for (let k = 0; k < n; k++) {
+      const v = (x ? x[k] : k) + first;
+      if (k < shady[q]) I[d++] = v;
+      else I[l++] = v;
+    }
+    for (; first < end; first++) {
+      J[first * 4] = joint;
+      W[first * 4] = 1;
+    }
+  });
+  const g = new T.BufferGeometry();
+  joinLists(g, of, corners);
+  g.setAttribute('skinIndex', new T.BufferAttribute(J, 4));
+  g.setAttribute('skinWeight', new T.BufferAttribute(W, 4));
+  g.setIndex(new T.BufferAttribute(I, 1));
+  return { g, dark, all, shape, of };
+}
+
+/** The same paint for a welded mesh: the brushing of metal and the open sky of each part turn with its joint. */
+function seamed(old) {
+  const mat = old.clone(),
+    cook = old.onBeforeCompile;
+  mat.userData = old.userData;
+  if (Object.hasOwn(old, 'onBeforeCompile')) {
+    mat.onBeforeCompile = (s, r) => {
+      cook(s, r);
+      s.vertexShader = ('varying mat3 vBone;\n' + s.vertexShader).replace(
+        'vAxis=normalMatrix*axisdir;',
+        'vBone=normalMatrix*mat3(skinMatrix);vAxis=vBone*axisdir;',
+      );
+      s.fragmentShader = s.fragmentShader
+        .replace('uniform mat3 normalMatrix;', 'varying mat3 vBone;')
+        .replaceAll('normalMatrix', 'vBone');
+    };
+    const key = old.customProgramCacheKey();
+    mat.customProgramCacheKey = () => key + 'weld';
+  }
+  return mat;
+}
+
+/** Gives a welded mesh its geometry; while the shadow is drawn only the first `dark` corners count. */
+function cut(x, { dark, all, g }) {
+  x.geometry = g;
+  x.castShadow = dark > 0;
+  delete x.onBeforeShadow;
+  delete x.onAfterShadow;
+  if (dark && dark < all) {
+    x.onBeforeShadow = () => {
+      g.drawRange.count = dark;
+    };
+    x.onAfterShadow = () => {
+      g.drawRange.count = Infinity;
+    };
+  }
+}
+
 export function weld(me) {
   broken(me);
   me.unweld = me.reweld = me.resew = () => {};
@@ -18,6 +124,7 @@ export function weld(me) {
     bones = names.map((n) => me.joints[n]),
     made = [],
     single = [],
+    shadows = new Map(), // a single mesh -> it throws a shadow, when it is not switched off
     homes = new Map(me.meshes.map((m) => [m, names.indexOf(m.parent.name)])); // a mesh may lie about as a piece when it is sewn again
   for (const m of me.meshes) {
     if (own.has(m)) continue;
@@ -28,127 +135,33 @@ export function weld(me) {
       bones,
       bones.map(() => new T.Matrix4()),
     ),
-    gone = new Set(),
-    update = skeleton.update;
+    gone = new Set();
   // A joint that is out of sight, or whose tool has come off, has no size here, whatever his acting does with it.
   const away = (j) => {
     for (; j && j !== me.root; j = j.parent) if (!j.visible || gone.has(j)) return true;
     return false;
   };
+  // The bones begin where the joints are, so there is nothing to take off: their matrices go in as they are.
   skeleton.update = function () {
-    update.call(this);
     const M = this.boneMatrices;
     bones.forEach((j, i) => {
       if (away(j)) M.fill(0, i * 16, i * 16 + 16);
+      else M.set(j.matrixWorld.elements, i * 16);
     });
+    if (this.boneTexture) this.boneTexture.needsUpdate = true;
   };
+  /** Two of a kind have the same geometries: they share this one too. */
   const fused = (list) => {
-    // Two of a kind have the same geometries: they share this one too.
     const lead = list[0].geometry,
       known = FUSED.get(lead),
       shape = list.map((m) => `${homes.get(m)}|${casts(m)}|${m.userData.shady}`).join();
-    if (
-      known &&
-      known.shape === shape &&
-      known.of.length === list.length &&
-      known.of.every((g, i) => g === list[i].geometry)
-    )
+    if (known?.shape === shape && known.of.length === list.length && known.of.every((g, i) => g === list[i].geometry))
       return known;
-    // Screws and cut-outs throw no shadow: rig.js cuts them off while the shadow is drawn. Here they all go to the end of the list of triangles.
-    const shady = list.map((m) => {
-      const g = m.geometry,
-        all = g.index?.count ?? g.attributes.position.count;
-      if (!casts(m)) return 0;
-      if (!Object.hasOwn(m, 'onBeforeShadow')) return all;
-      const was = g.drawRange.count;
-      m.onBeforeShadow();
-      const n = g.drawRange.count;
-      g.drawRange.count = was;
-      return min(all, n);
-    });
-    const keep = Object.keys(list[0].geometry.attributes).filter((a) => list.every((m) => m.geometry.attributes[a])),
-      of = list.map((m) => homes.get(m)),
-      size = (m) => m.geometry.index?.count ?? m.geometry.attributes.position.count,
-      dark = list.reduce((n, m, q) => n + min(shady[q], size(m)), 0),
-      all = list.reduce((n, m) => n + size(m), 0),
-      corners = list.reduce((n, m) => n + m.geometry.attributes.position.count, 0);
-    // All in one: his corners with the number of their joint, first the triangles that throw a shadow, then the rest.
-    const g = new T.BufferGeometry(),
-      I = new (corners > 65535 ? Uint32Array : Uint16Array)(all),
-      J = new Uint16Array(corners * 4),
-      W = new Float32Array(corners * 4);
-    let first = 0,
-      d = 0,
-      l = dark;
-    list.forEach((m, q) => {
-      const x = m.geometry.index?.array,
-        n = size(m),
-        many = m.geometry.attributes.position.count;
-      for (let k = 0; k < n; k++) {
-        const v = (x ? x[k] : k) + first;
-        if (k < shady[q]) I[d++] = v;
-        else I[l++] = v;
-      }
-      for (let k = first; k < first + many; k++) {
-        J[k * 4] = of[q];
-        W[k * 4] = 1;
-      }
-      first += many;
-    });
-    for (const a of keep) {
-      const one = list[0].geometry.attributes[a],
-        out = new one.array.constructor(corners * one.itemSize);
-      let at = 0;
-      for (const m of list) {
-        const s = m.geometry.attributes[a].array;
-        out.set(s, at);
-        at += s.length;
-      }
-      g.setAttribute(a, new T.BufferAttribute(out, one.itemSize, one.normalized));
-    }
-    g.setAttribute('skinIndex', new T.BufferAttribute(J, 4));
-    g.setAttribute('skinWeight', new T.BufferAttribute(W, 4));
-    g.setIndex(new T.BufferAttribute(I, 1));
-    const o = { g, dark, all, shape, of: list.map((m) => m.geometry) };
+    const o = fuse(list, shape, (m) => homes.get(m), casts);
     FUSED.set(lead, o);
     return o;
   };
-  const seamed = (old) => {
-    const mat = old.clone(),
-      cook = old.onBeforeCompile;
-    mat.userData = old.userData;
-    if (Object.hasOwn(old, 'onBeforeCompile')) {
-      // The brushing of metal and the open sky of each part turn with its joint.
-      mat.onBeforeCompile = (s, r) => {
-        cook(s, r);
-        s.vertexShader = ('varying mat3 vBone;\n' + s.vertexShader).replace(
-          'vAxis=normalMatrix*axisdir;',
-          'vBone=normalMatrix*mat3(skinMatrix);vAxis=vBone*axisdir;',
-        );
-        s.fragmentShader = s.fragmentShader
-          .replace('uniform mat3 normalMatrix;', 'varying mat3 vBone;')
-          .replaceAll('normalMatrix', 'vBone');
-      };
-      const key = old.customProgramCacheKey();
-      mat.customProgramCacheKey = () => key + 'weld';
-    }
-    return mat;
-  };
-  const cut = (x, { dark, all, g }) => {
-    x.geometry = g;
-    x.castShadow = dark > 0;
-    delete x.onBeforeShadow;
-    delete x.onAfterShadow;
-    if (dark && dark < all) {
-      x.onBeforeShadow = () => {
-        g.drawRange.count = dark;
-      };
-      x.onAfterShadow = () => {
-        g.drawRange.count = Infinity;
-      };
-    }
-  };
-  const casts = (m) => single.find((s) => s.m === m)?.shadow ?? m.castShadow; // hidden ones have it switched off
+  const casts = (m) => shadows.get(m) ?? m.castShadow;
   for (const list of groups.values()) {
     const f = fused(list),
       x = new T.SkinnedMesh(f.g, seamed(list[0].material));
@@ -160,7 +173,10 @@ export function weld(me) {
     x.bind(skeleton, new T.Matrix4());
     made.push(x);
     x.userData.of = list;
-    for (const m of list) single.push({ m, shadow: m.castShadow });
+    for (const m of list) {
+      single.push(m);
+      shadows.set(m, m.castShadow);
+    }
   }
   me.resew = (paint) => {
     for (const x of made) {
@@ -174,9 +190,9 @@ export function weld(me) {
     }
   };
   me.seamed = seamed;
-  const show = (s, on) => {
-      s.m.visible = on;
-      s.m.castShadow = on && s.shadow;
+  const show = (m, on) => {
+      m.visible = on;
+      m.castShadow = on && shadows.get(m);
     },
     below = (o, j) => {
       while (o && o !== j) o = o.parent;
@@ -184,17 +200,16 @@ export function weld(me) {
     };
   me.unweld = (joint) => {
     const j = joint && (me.joints[joint] ?? joint);
-    for (const s of single) if (!j || below(s.m, j)) show(s, true);
+    for (const m of single) if (!j || below(m, j)) show(m, true);
     if (j) gone.add(j);
     else for (const x of made) x.visible = false;
   };
   me.reweld = () => {
     gone.clear();
-    for (const s of single) show(s, false);
+    for (const m of single) show(m, false);
     for (const x of made) x.visible = true;
   };
   me.reweld();
   if (me.stats) me.stats.draws = made.length + own.size;
   return made;
 }
-const { min } = Math;

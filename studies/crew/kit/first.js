@@ -5,31 +5,23 @@
 import * as T from 'three';
 import { ease } from '../../../game/src/core/math.js';
 import { hulls as roundHulls } from './acting/boots.js';
+import { Farthest } from './hull.js';
 const { min, max, abs, sin } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+const SIDES = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1), V(-1, 0, 0), V(0, -1, 0), V(0, 0, -1)];
 // The outermost corners of a joint: round about, and a small hub in the middle of a big wheel is not forgotten.
 export function hulls(J) {
   const round = roundHulls(J),
     kept = {};
   return (n) =>
     (kept[n] ??= (() => {
-      const all = round(n),
-        v = V(),
-        best = [...'xyzxyz'].map((a, k) => ({ a, s: k < 3 ? 1 : -1, d: -1e9, p: V() }));
+      const far = new Farthest(SIDES);
       for (const o of J[n].children)
         if (o.isMesh && o.geometry.attributes.position) {
           o.updateMatrix();
-          const P = o.geometry.attributes.position;
-          for (let i = 0; i < P.count; i++) {
-            v.fromBufferAttribute(P, i).applyMatrix4(o.matrix);
-            for (const b of best)
-              if (v[b.a] * b.s > b.d) {
-                b.d = v[b.a] * b.s;
-                b.p.copy(v);
-              }
-          }
+          far.addMesh(o, o.matrix);
         }
-      return [...all, ...best.filter((b) => b.d > -1e9).map((b) => b.p)];
+      return [...round(n), ...far.best()];
     })());
 }
 // Fear: ten shakes a second in bouts [from, to, how much], breath held between them. 1 = his whole body once left and right; ask again with .04 s less for whatever comes after it.

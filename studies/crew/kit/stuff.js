@@ -252,12 +252,24 @@ export class Tube {
     g.setAttribute('normal', new T.BufferAttribute(this.N, 3));
     this.mesh = mesh(g, material);
     this.c = Array.from({ length: n + 1 }, () => new T.Vector3());
+    this.laid = new Float64Array((n + 1) * 4).fill(NaN); // middle and radius of each ring as it is drawn now
   }
-  // Runs every frame for every hose, rope and spring: plain numbers, nothing new made.
+  // It has just been asked to lie where it lies already. Mostly the first ring tells.
+  liesStill(radius) {
+    const { n, r, c, laid } = this;
+    for (let i = 0; i <= n; i++) {
+      const o = c[i];
+      if (laid[i * 4] !== o.x || laid[i * 4 + 1] !== o.y || laid[i * 4 + 2] !== o.z) return false;
+    }
+    for (let i = 0; i <= n; i++) if (laid[i * 4 + 3] !== r * (radius ? radius(i / n, i) : 1)) return false;
+    return true;
+  }
+  // Runs every frame for every hose, rope and spring: plain numbers, nothing new made, and nothing at all if it lies as it lay.
   set(at, radius) {
-    const { n, sides, P, N, c } = this,
+    const { n, sides, P, N, c, laid } = this,
       ring = rings(sides);
     for (let i = 0; i <= n; i++) at(i / n, c[i], i);
+    if (this.liesStill(radius)) return;
     let ux = 0.31,
       uy = 0.17,
       uz = 0.93,
@@ -298,6 +310,10 @@ export class Tube {
         vy = z * ux - x * uz,
         vz = x * uy - y * ux,
         r = this.r * (radius ? radius(i / n, i) : 1);
+      laid[i * 4] = o.x;
+      laid[i * 4 + 1] = o.y;
+      laid[i * 4 + 2] = o.z;
+      laid[i * 4 + 3] = r;
       for (let j = 0; j < sides; j++, w += 3) {
         const p = ring[j * 2],
           q = ring[j * 2 + 1];
@@ -401,6 +417,7 @@ export class Tread {
     this.n = Math.round(this.long / link);
     this.step = this.long / this.n;
     this.x = x;
+    this.near = 0; // the last stretch of the belt somebody asked for
     this.thick = thick;
     const s = this.step * 0.86,
       g = new T.BoxGeometry(width, thick, s, 1, 1, 1),
@@ -416,16 +433,13 @@ export class Tread {
     this.m = new T.Matrix4();
     this.roll(0);
   }
+  // The point `d` along the belt. It is looked for from the last one on: one link follows the other.
   at(d, out = [0, 0]) {
     const { S, L } = this;
     d = ((d % this.long) + this.long) % this.long;
-    let lo = 0,
-      hi = 720;
-    while (hi - lo > 1) {
-      const m = (lo + hi) >> 1;
-      if (L[m] <= d) lo = m;
-      else hi = m;
-    }
+    let lo = L[this.near] <= d ? this.near : 0;
+    while (lo < 719 && L[lo + 1] <= d) lo++;
+    this.near = lo;
     const a = S[lo],
       b = S[(lo + 1) % 720],
       k = (d - L[lo]) / Math.max(1e-6, L[lo + 1] - L[lo]);

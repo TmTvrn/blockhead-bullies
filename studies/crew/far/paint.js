@@ -3,7 +3,9 @@ import * as T from 'three';
 import { KINDS as NAMES } from '../../bullies-v2/skin/fields.js';
 import { LOOK } from '../../bullies-v2/skin/plain.js';
 
-const { log2, max, min } = Math;
+const { fround, log2, max, min } = Math;
+const BLACK = new T.Color(0);
+const WHITE = new T.Color(0xffffff);
 
 // For the baked parts one of each per kind (bullies-v2/skin/fields.js), the middle of the clean paint: read from the sheet, a big face would fade between the bare metal
 // of its four worn corners.
@@ -38,8 +40,7 @@ export function makeSkin(src, dents) {
   const width = src.length;
   const texels = new Float32Array(width * 8).fill(1);
   const texture = new T.DataTexture(texels, width, 2, T.RGBAFormat, T.FloatType);
-  const c = new T.Color();
-  const was = new Float32Array(6);
+  const light = new T.Color();
   src.forEach(({ m, own }, i) => {
     const glow = (width + i) * 4;
     texels[i * 4 + 3] = own ? -1 : (dents?.limbs.get(m.userData.toy) ?? -1);
@@ -48,27 +49,30 @@ export function makeSkin(src, dents) {
   });
   texture.needsUpdate = true;
 
+  let changed = false;
+  const put = ({ r, g, b }, at) => {
+    if (texels[at] === fround(r) && texels[at + 1] === fround(g) && texels[at + 2] === fround(b)) return;
+    texels[at] = r;
+    texels[at + 1] = g;
+    texels[at + 2] = b;
+    changed = true;
+  };
+
   /** Reads the materials of his own meshes again. */
   function update() {
-    src.forEach((s, i) => {
-      if (!s.own || s.soft) return;
-      const { material: m } = s.m;
-      const color = i * 4;
-      const glow = (width + i) * 4;
-      was.set(texels.subarray(color, color + 3));
-      was.set(texels.subarray(glow, glow + 3), 3);
-      if (m.isMeshBasicMaterial) {
-        texels.fill(0, color, color + 3);
-        m.color.toArray(texels, glow);
-      } else {
-        (m.color ?? c.set(0xffffff)).toArray(texels, color);
-        if (m.emissive) c.copy(m.emissive).multiplyScalar(m.emissiveIntensity ?? 1);
-        else c.set(0);
-        c.toArray(texels, glow);
-      }
-      for (let a = 0; a < 3; a++)
-        if (was[a] !== texels[color + a] || was[a + 3] !== texels[glow + a]) texture.needsUpdate = true;
-    });
+    changed = false;
+    for (let i = 0; i < width; i++) {
+      const { own, soft, m: mesh } = src[i];
+      if (!own || soft) continue;
+      const { material: m } = mesh;
+      const flat = m.isMeshBasicMaterial;
+      put(flat ? BLACK : (m.color ?? WHITE), i * 4);
+      if (flat) light.copy(m.color);
+      else if (m.emissive) light.copy(m.emissive).multiplyScalar(m.emissiveIntensity ?? 1);
+      else light.copy(BLACK);
+      put(light, (width + i) * 4);
+    }
+    if (changed) texture.needsUpdate = true;
   }
   update();
   return { texture, update };

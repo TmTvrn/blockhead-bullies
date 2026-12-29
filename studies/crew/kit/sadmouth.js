@@ -8,7 +8,14 @@ export function sadMouth(me, quick = 30) {
   const drawn = [],
     written = [];
   let count = -1,
-    frown = 0;
+    frown = 0,
+    untouched = true; // the outline is the kit's own
+  // Has the kit drawn another mouth since the last picture?
+  const isNew = (points, first, n) => {
+    if (count !== n) return true;
+    for (let i = 0; i < written.length; i++) if (written[i] !== points[first + i].y) return true;
+    return false;
+  };
   return {
     tick(dt, want) {
       const u = me.face?.uniforms,
@@ -16,16 +23,24 @@ export function sadMouth(me, quick = 30) {
       if (!points) return;
       frown += (want - frown) * (1 - exp(-dt * quick));
       if (abs(want - frown) < 0.01) frown = want;
-      const { x: first, y: n } = u.uL.value[LINE];
-      if (count !== n || written.some((y, i) => y !== points[first + i].y)) {
+      const { x: first, y: n } = u.uL.value[LINE],
+        fresh = isNew(points, first, n);
+      if (!frown && untouched && !fresh && written.length) return;
+      if (fresh) {
         drawn.length = 0;
         for (let i = 0; i < n; i++) drawn.push(points[first + i].y);
       }
-      const low = min(1e9, ...drawn),
-        high = max(-1e9, ...drawn);
+      let low = 1e9,
+        high = -1e9;
+      for (const y of drawn) {
+        low = min(low, y);
+        high = max(high, y);
+      }
       count = n;
       written.length = 0;
-      drawn.forEach((y, i) => written.push((points[first + i].y = mix(y, low + high - y, frown))));
+      for (let i = 0; i < drawn.length; i++)
+        written.push((points[first + i].y = mix(drawn[i], low + high - drawn[i], frown)));
+      untouched = !frown;
       if (frown) {
         const box = u.uB.value[LINE];
         box.y = low;

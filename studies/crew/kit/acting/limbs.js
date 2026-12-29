@@ -128,11 +128,13 @@ function placeAt(j, stop, pos, quat) {
   IM.copy(world(j.parent, stop)).invert();
   M.compose(pos, quat, one).premultiply(IM).decompose(j.position, j.quaternion, sc);
 }
+const UPRIGHT = [0, 0, 0];
 // Every joint back where the model hung it (burst moves them).
 export const rehang = (joints, nodes) => {
-  for (const n of nodes) {
-    joints[n.name].position.set(...n.at);
-    joints[n.name].rotation.set(...(n.turn ?? [0, 0, 0]));
+  for (const { name, at, turn = UPRIGHT } of nodes) {
+    const j = joints[name];
+    j.position.set(at[0], at[1], at[2]);
+    j.rotation.set(turn[0], turn[1], turn[2]);
   }
 };
 const G = 30,

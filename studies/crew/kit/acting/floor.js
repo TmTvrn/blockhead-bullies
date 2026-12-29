@@ -78,7 +78,7 @@ export class Floor {
       const P = (mesh ?? part).geometry.attributes,
         at = P.rest ?? P.position,
         far = new Farthest(ways);
-      for (let i = 0; i < at.count; i++) far.add(at.getX(i), at.getY(i), at.getZ(i));
+      far.addCorners(at);
       const corners = far.corners();
       if (mesh) for (const c of corners) c.applyMatrix4(mesh.matrix);
       (this.hull[part.node] ??= []).push(...corners);

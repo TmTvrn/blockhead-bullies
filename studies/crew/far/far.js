@@ -90,10 +90,11 @@ export function far(
 
   let top = topOf(root);
   /** To be seen in his scene. A painted mesh may be off because he is welded: then the welded one counts. */
-  const shown = (o) => {
-    if (!o.visible && !(painted.has(o) && welded.some((m) => m.visible))) return false;
-    for (let p = o.parent; p; p = p.parent) if (!p.visible) return false;
-    return topOf(o) === top;
+  const shown = (o) => isLit(o) && (o.parent ? leadsToTop(o.parent) : o === top);
+  const isLit = (o) => o.visible || (painted.has(o) && welded.some((m) => m.visible));
+  const leadsToTop = (o) => {
+    for (; o.visible; o = o.parent) if (!o.parent) return o === top;
+    return false;
   };
   const soft = makeSoft(known.soft, live, shown);
   for (const { m, id } of loose) soft.add(m, id);
@@ -140,12 +141,17 @@ export function far(
     let any = false;
     let last = null;
     let here = false;
+    let joint = null; // many meshes hang on one: the way up from there is gone once
+    let open = false;
     box.makeEmpty();
     bones.forEach((bone, i) => {
       const { o, s } = bone;
       if (o !== last) {
         last = o;
-        here = !s?.soft && shown(o) && o.matrixWorld.getMaxScaleOnAxis() > TINY;
+        if (!o.parent) open = o === top;
+        else if (o.parent !== joint) open = leadsToTop(o.parent);
+        joint = o.parent;
+        here = !s?.soft && open && isLit(o) && o.matrixWorld.getMaxScaleOnAxis() > TINY;
       }
       seen[i] = here && (bone.i < 0 || bone.i < o.count) ? 1 : 0;
       if (!seen[i] || !known.ball[i]) return;

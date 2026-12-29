@@ -8,260 +8,137 @@
 //   seam.free(); apply(); seam.mend(t)              around EVERY apply() of pose() and tick(). Every joint goes from where it was to where it belongs; a shin stays on its thigh, a thigh on its hip, and nothing goes under the floor
 //   seam.k(t), seam.lag(t)                          for those with skins of their own (chains, ribbons, tails) that hang on his numbers, not on joints: how much of the OLD numbers still counts; lag for boots and hands, a moment later
 // While he only takes the blow (`ouch`) he stays nearly as he lies, and gets up in the clip after it. The weight goes first, limbs follow.
+// The files: seam/places.js where every joint was, belongs and is put, seam/tree.js what hangs on what.
 import * as T from 'three';
 import { ease } from '../../../game/src/core/math.js';
-import { Farthest, lowPoint } from './hull.js';
-const { min, abs } = Math,
-  LONG = 0.48,
-  LATE = 0.08,
-  STAY = 0.93,
-  NEAR = 0.12,
-  V = () => new T.Vector3(),
-  Q = () => new T.Quaternion(),
-  M = () => new T.Matrix4();
-const WAYS = [];
-for (let x = -1; x < 2; x++)
-  for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) WAYS.push(V().set(x, y, z));
+import { forgetTurn, placesOf, turnBack } from './seam/places.js';
+import { treeOf } from './seam/tree.js';
+const { min, max } = Math,
+  LONG = 0.48, // seconds from the old pose into the new clip
+  LATE = 0.08, // boots and hands start so much later
+  STAY = 0.93, // how much of the old pose he keeps while he takes the blow
+  NEAR = 0.12; // a longer gap between two pictures is a cut
+/** The clip that comes begins with a blow. */
+const isHurt = ({ phase, extra }) =>
+  phase === 'ouch' ||
+  phase === 'gasp' ||
+  (phase === 'act' && (extra?.act === 'disarmed' || extra?.act === 'surrender'));
+const q0 = new T.Quaternion(),
+  q1 = new T.Quaternion(),
+  v0 = new T.Vector3(),
+  v1 = new T.Vector3(),
+  back = new T.Matrix4(),
+  size = new T.Vector3();
+
 export function makeSeam(me, tree = '', spin = '') {
-  const root = me.root,
+  const places = placesOf(me),
+    { list, above, follow, isThere, read, undo, lowest } = places,
+    hang = treeOf(me, places, tree, spin),
     tools = (me.mounts ?? [])
       .flatMap((m) => m.tool ?? m.node)
       .map((n) => me.joints[n])
-      .filter(Boolean),
-    byJoint = new Map(),
-    list = [];
-  // a, b: old and new place in his own space. up: the joint it hangs on. deep: how far from the body. leaf: nothing hangs on it (a key, a fan).
-  root.traverse((j) => {
-    if (j !== root && Object.values(me.joints).includes(j)) {
-      const e = {
-        j,
-        up: null,
-        deep: 0,
-        was: { p: V(), q: Q(), s: V(), on: false },
-        a: { p: V(), q: Q() },
-        b: { p: V(), q: Q() },
-        way: Q(),
-        leaf: false,
-        own: { p: V(), r: new T.Euler(), s: V() },
-        wrote: false,
-        p: V(),
-        q: Q(),
-        full: M(),
-        on: false,
-        pts: null,
-      };
-      list.push(e);
-      byJoint.set(j, e);
-    }
-  }); // parents first
-  const seen = (o) => {
-    for (; o; o = o.parent) {
-      if (!o.visible || o.userData.off || abs(o.scale.x) < 0.02) return false;
-      if (o === root) break;
-    }
-    return true;
-  };
+      .filter(Boolean);
   let start = -99,
-    wince = false,
+    wince = false, // he only takes the blow, and gets up in the clip after it
     live = false,
     taken = false,
     down = false,
     lowWas = 0,
     order = [];
-  const k = (t) => (!live ? 0 : wince ? 1 - (1 - STAY) * ease((t - start) / 0.3) : 1 - ease((t - start) / LONG)),
-    lag = (t) => (!live ? 0 : wince ? k(t) : 1 - ease((t - start - LATE) / (LONG - LATE))),
+  const k = (t) => {
+      if (!live) return 0;
+      return wince ? 1 - (1 - STAY) * ease((t - start) / 0.3) : 1 - ease((t - start) / LONG);
+    },
+    lag = (t) => {
+      if (!live) return 0;
+      return wince ? k(t) : 1 - ease((t - start - LATE) / (LONG - LATE));
+    },
     first = (t) => (wince ? k(t) : 1 - ease((t - start) / (LONG - LATE)));
-  const s0 = V(),
-    m0 = M(),
-    q0 = Q(),
-    q1 = Q(),
-    qd = Q(),
-    q3 = Q(),
-    v0 = V(),
-    v1 = V();
-  // `way` = the turn from new to old. It never changes sides from one picture to the next, so nothing flips over at half a turn. For a leaf it is taken once and fades: a key goes on turning meanwhile.
-  const back = (e, now, old, w, out) => {
-    const fresh = e.way.w > 1;
-    if (fresh || !e.leaf) {
-      q3.copy(now).invert().premultiply(old);
-      if (fresh ? q3.w < 0 : q3.dot(e.way) < 0) q3.set(-q3.x, -q3.y, -q3.z, -q3.w);
-      e.way.copy(q3);
-    }
-    const { x, y, z } = e.way,
-      l = Math.hypot(x, y, z);
-    if (l < 1e-6) return out.copy(now);
-    const a = Math.atan2(l, e.way.w) * w,
-      n = Math.sin(a) / l;
-    return out.copy(now).premultiply(qd.set(x * n, y * n, z * n, Math.cos(a)));
-  };
-  // apply() often writes only one angle or one height of a joint. So before it comes, everything gets back what it had (the angles, not the quaternion: read back from that, they can be other angles for the same turn).
-  const undo = () => {
-    for (const e of list)
-      if (e.wrote) {
-        e.wrote = false;
-        e.j.position.copy(e.own.p);
-        e.j.rotation.copy(e.own.r);
-        e.j.scale.copy(e.own.s);
-      }
-  };
-  // Where everything is in his own space, without his place in the world.
-  const above = (o) =>
-    o === root
-      ? m0.identity()
-      : byJoint.has(o)
-        ? byJoint.get(o).full
-        : new T.Matrix4().compose(o.position, o.quaternion, o.scale).premultiply(above(o.parent));
-  const read = (to) => {
+  const hasLost = () => tools.some((j) => j.userData.off);
+
+  /** From where, and who hangs on whom. Again after the first tick: his springs have only just heard of the new clip. */
+  function begin() {
+    taken = true;
     for (const e of list) {
-      const u = above(e.j.parent);
-      e.full.multiplyMatrices(u, e.full.clone().compose(e.j.position, e.j.quaternion, e.j.scale));
-      e.full.decompose(e[to].p, e[to].q, s0);
+      e.on = e.was.on && isThere(e.j);
+      forgetTurn(e);
     }
-  };
-  const sound = (w) =>
-    list.every((e) => Number.isFinite(e[w].p.x + e[w].p.y + e[w].p.z + e[w].q.x + e[w].q.y + e[w].q.z + e[w].q.w)); // one picture with a bad number must not stay
-  // The outermost corners of a joint's own meshes, for the floor.
-  const corners = (e) => {
-    if (e.pts) return e.pts;
-    const far = new Farthest(WAYS);
-    for (const m of me.meshes ?? [])
-      if (m.parent === e.j && m.geometry?.attributes.position && !m.isInstancedMesh) {
-        m.updateMatrix();
-        far.addMesh(m, m.matrix);
-      }
-    return (e.pts = far.corners());
-  };
-  const lowOf = (w) => {
-    let y = 1e9;
-    for (const e of order)
-      // Props may lie where they like.
-      if (e.up || e === order[0]) y = min(y, lowPoint(corners(e), w ? e[w].q : e.q) + (w ? e[w].p : e.p).y);
-    return y;
-  };
-  // What hangs on what. A part that is lost or hidden is skipped: what hung on it hangs on the next one.
-  const over = new Map(),
-    named = tree
-      .split(/\s+/)
-      .filter(Boolean)
-      .flatMap((c) => (c.includes('*') ? [c.replaceAll('*', 'L'), c.replaceAll('*', 'R')] : [c]))
-      .map((c) => c.split('>')),
-    first0 = me.joints[named[0]?.[0]] ?? null;
-  for (const c of named)
-    c.forEach((n, i) => {
-      if (!me.joints[n]) throw new Error(`seam: no joint "${n}"`);
-      if (i) over.set(me.joints[n], me.joints[c[i - 1]]);
-    });
-  over.set(first0, null);
-  const spins = new Set(spin.split(/\s+/).map((n) => me.joints[n]));
-  const upOf = (j) => {
-    const u = over.has(j) ? over.get(j) : j.parent;
-    return byJoint.has(u) && u !== me.joints.all ? byJoint.get(u) : null;
-  };
-  function hang() {
-    order = [];
-    const put = (e) => {
-      if (order.includes(e)) return;
-      let u = upOf(e.j);
-      while (u && !u.on) u = upOf(u.j);
-      if (u) put(u);
-      e.up = u;
-      e.deep = u ? u.deep + 1 : 0;
-      e.leaf = spins.has(e.j) || !!u;
-      if (u && !spins.has(u.j)) u.leaf = false;
-      order.push(e);
-    };
-    if (first0 && byJoint.get(first0).on) put(byJoint.get(first0));
-    for (const e of list) if (e.on) put(e);
+    order = hang();
+    lowWas = min(0, lowest(order, 'a'));
   }
+  /** Works out where e goes: `w` of the old place, as seen from what it hangs on. */
+  function between(e, w) {
+    const { a, b, up: u } = e;
+    if (!u) {
+      e.p.lerpVectors(b.p, a.p, w);
+      turnBack(e, b.q, a.q, w, e.q);
+      return;
+    }
+    q0.copy(u.a.q).invert();
+    q1.copy(u.b.q).invert();
+    v0.subVectors(a.p, u.a.p).applyQuaternion(q0);
+    v1.subVectors(b.p, u.b.p).applyQuaternion(q1);
+    e.p.copy(v1.lerp(v0, w)).applyQuaternion(u.q).add(u.p);
+    q0.multiply(a.q);
+    q1.multiply(b.q);
+    turnBack(e, q1, q0, w, e.q).premultiply(u.q);
+  }
+  /** Moves the joint there, `lift` higher, and keeps what his acting had written. */
+  function put({ j, p, q, own, was }, lift, w) {
+    own.p.copy(j.position);
+    own.r.copy(j.rotation);
+    own.s.copy(j.scale);
+    const parent = above(j.parent);
+    parent.decompose(v0, q0, size);
+    p.y += lift;
+    j.position.copy(p).applyMatrix4(back.copy(parent).invert());
+    j.quaternion.copy(q0.invert().multiply(q));
+    j.scale.lerp(was.s, w);
+  }
+
   return {
     k,
     lag,
     free: undo,
     next(s, wasK, wasT, own = false) {
       const t = s.time ?? 0,
-        phase = s.phase,
-        act = s.extra?.act,
-        cont = t >= wasT && t - wasT < NEAR,
-        hurt = phase === 'ouch' || phase === 'gasp' || (phase === 'act' && (act === 'disarmed' || act === 'surrender')),
-        cut =
-          phase === 'idle' &&
-          /^act.*disarmed/.test(wasK) &&
-          tools.some((j) => j.userData.off) /* in a fight that clip is stopped half way */,
+        goesOn = t >= wasT && t - wasT < NEAR,
+        hurt = isHurt(s),
+        cut = s.phase === 'idle' && /^act.*disarmed/.test(wasK) && hasLost(), // in a fight that clip is stopped half way
         going = live && (wince || t - start < LONG);
-      down = cont && ((hurt && /^(strike|recover|stun)/.test(wasK)) || (down && wasK.startsWith('ouch')));
-      live = cont && (down || cut || going || (hurt && tools.some((j) => j.userData.off)));
-      if (own) live = false;
-      if (!live) {
-        undo();
-        return down;
-      }
-      start = t;
-      wince = down && phase === 'ouch';
-      taken = false;
-      read('a');
-      for (const e of list) {
-        e.was.on = seen(e.j);
-        e.was.s.copy(e.j.scale);
+      down = goesOn && ((hurt && /^(strike|recover|stun)/.test(wasK)) || (down && wasK.startsWith('ouch')));
+      live = !own && goesOn && (down || cut || going || (hurt && hasLost()));
+      if (live) {
+        start = t;
+        wince = down && s.phase === 'ouch';
+        taken = false;
+        live = read('a');
+        for (const e of list) {
+          e.was.on = isThere(e.j);
+          e.was.s.copy(e.j.scale);
+        }
       }
       undo();
-      if (!sound('a')) live = false;
       return down;
     },
     mend(t) {
       if (!live) return;
-      if (t < start - 1e-3 || (!wince && t - start >= LONG)) {
-        live = false;
-        return;
-      }
-      read('b');
-      if (!Number.isFinite(t) || !sound('b')) {
-        live = false;
-        return;
-      }
-      if (!taken || t <= start) {
-        taken = true;
-        /* again after the first tick: his springs have only just heard of the new clip */ for (const e of list) {
-          e.on = e.was.on && seen(e.j);
-          e.way.set(0, 0, 0, 2);
-        }
-        hang();
-        lowWas = min(0, lowOf('a'));
-      }
-      const now = [first(t), (first(t) + lag(t)) / 2, lag(t)];
-      for (const e of order) {
-        const w = now[min(2, e.deep)],
-          u = e.up;
-        if (!u) {
-          e.p.lerpVectors(e.b.p, e.a.p, w);
-          back(e, e.b.q, e.a.q, w, e.q);
-          continue;
-        }
-        q0.copy(u.a.q).invert();
-        q1.copy(u.b.q).invert();
-        v0.subVectors(e.a.p, u.a.p).applyQuaternion(q0);
-        v1.subVectors(e.b.p, u.b.p).applyQuaternion(q1);
-        e.p.copy(v1.lerp(v0, w)).applyQuaternion(u.q).add(u.p);
-        q0.multiply(e.a.q);
-        q1.multiply(e.b.q);
-        back(e, q1, q0, w, e.q).premultiply(u.q);
-      }
-      const under = min(0, now[1] * lowWas + (1 - now[1]) * min(0, lowOf('b'))) - lowOf(''),
-        up = under > 0 ? under : 0;
+      live = t >= start - 1e-3 && (wince || t - start < LONG) && read('b') && Number.isFinite(t);
+      if (!live) return;
+      if (!taken || t <= start) begin();
+      const body = first(t),
+        limbs = lag(t),
+        half = (body + limbs) / 2,
+        now = [body, half, limbs];
+      for (const e of order) between(e, now[min(2, e.deep)]);
+      const floor = min(0, half * lowWas + (1 - half) * min(0, lowest(order, 'b'))),
+        lift = max(0, floor - lowest(order));
       for (const e of list) {
-        const u = above(e.j.parent);
         if (e.on && !e.j.userData.off) {
-          e.own.p.copy(e.j.position);
-          e.own.r.copy(e.j.rotation);
-          e.own.s.copy(e.j.scale);
-          u.decompose(v0, q0, s0);
-          e.p.y += up;
-          e.j.position.copy(e.p).applyMatrix4(e.full.copy(u).invert());
-          e.j.quaternion.copy(q0.invert().multiply(e.q));
-          e.j.scale.lerp(e.was.s, now[1]);
+          put(e, lift, half);
           e.wrote = true;
         }
-        const own = new T.Matrix4().compose(e.j.position, e.j.quaternion, e.j.scale);
-        e.full.multiplyMatrices(above(e.j.parent), own);
+        follow(e);
       }
     },
   };
