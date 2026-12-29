@@ -31,6 +31,11 @@ export function twinOf(ctx, m) {
   c.userData = m.userData;
   c.defines = { ...m.defines };
   c.customProgramCacheKey = () => key;
+  // Not copied by clone(): it tells the shader which marks and holes this very thing has. Without it they changed when he went behind it.
+  c.onBeforeRender = (...all) => {
+    m.onBeforeRender(...all);
+    c.uniformsNeedUpdate ||= m.uniformsNeedUpdate;
+  };
   c.onBeforeCompile = (s, r) => {
     first.call(m, s, r);
     Object.assign(s.uniforms, { uHero, uClearUp, uClearY });
@@ -77,7 +82,7 @@ export function clearView(ctx) {
         if (h.group.visible)
           for (const f of h.pieces) {
             let on = false;
-            if (f.level && f.d < long)
+            if (f.level && f.d < long + 0.6)
               for (let i = 0; i <= 12 && !on; i++) {
                 at.lerpVectors(line.start, line.end, (i / 12) * Math.max(0, 1 - 1.2 / long));
                 on = f.box.distanceToPoint(at) < 1.1;

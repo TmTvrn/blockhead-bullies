@@ -5,6 +5,7 @@
 // A mood is chosen by the ground he stands on (partId), then everything glides there. After the drain it is morning.
 import { floorAt } from '../../../../game/src/game/course/solids.js';
 import { HDRI, hdri } from '../../../hero-v2/room.js';
+import { makeShadow } from './shadow.js';
 import * as THREE from 'three';
 const { exp, min, max, hypot, round, abs } = Math;
 // key, rim: [color, strength]  env: strength of what shiny things mirror  fog: [color, density]  deep: haze in the pit  sky, haze: hall  wall: the one large color of the part
@@ -174,18 +175,30 @@ if (!C.fog_vertex.includes('vFogY')) {
 // most of what lacquer, steel and slime mirror: without this only one light of three has a shadow, and the floor (half metal) shows none at all.
 // Sides and undersides get a fixed share instead of a grainy edge. gloom.x = what is left of the mirrored room in shadow, .y = of the rim light, .z = undersides.
 const GLOOM = 'vec3(.40,.35,.52)';
+const SPAN = 18.5; // the shadow ends so far from him, half a side
+const STEP = 52 / 1024; // the box of the shadow moves on by so much of its side: whole dots of its picture, so that edges do not crawl
+const HALF = SPAN / (1 - STEP); // and is so much larger, that he may stand anywhere within a step
+const BLUR = 7; // of 1 / 1024 of 2 * SPAN
+// How far he is from the middle of the box: shadow.js packs it into a number of three.js that is not needed otherwise.
+const SHIFT =
+  'vec2(floor(directionalLightShadow.shadowIntensity/4096.),mod(directionalLightShadow.shadowIntensity,4096.))/4095.-.5';
+// Most lamps do not reach most pixels, and half of all sides face away from a light: nothing is worked out there.
+const LIT =
+  'directLight.visible&&max(dot(geometryNormal,directLight.direction),dot(geometryClearcoatNormal,directLight.direction))>0.';
 if (!C.lights_fragment_begin.includes('keyShade')) {
   C.lights_fragment_begin =
     'float keyShade=1.;\n' +
-    C.lights_fragment_begin.replace(
-      /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]*;/,
-      `
-		if(receiveShadow){vec3 kc=vDirectionalShadowCoord[i].xyz;vec2 ke=abs(kc.xy*2.-1.);float ks=softShadow(directionalShadowMap[i],directionalLightShadow.shadowMapSize,directionalLightShadow.shadowBias,directionalLightShadow.shadowRadius,kc),kn=dot(geometryNormal,directLight.direction);
-			ks=mix(ks,1.,smoothstep(.82,.98,max(ke.x,ke.y)));directLight.color*=ks;keyShade=mix(${GLOOM}.x,1.,mix(mix(${GLOOM}.z,.9,smoothstep(-.9,-.15,kn)),ks,smoothstep(.10,.45,kn)));}
+    C.lights_fragment_begin
+      .replace(
+        /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]*;/,
+        `
+		if(receiveShadow){vec3 kc=vDirectionalShadowCoord[i].xyz;vec2 ke=abs(kc.xy*2.-1.-(${SHIFT}))*${(HALF / SPAN).toFixed(5)};float ks=1.,kn=dot(geometryNormal,directLight.direction),kd=max(ke.x,ke.y);
+			if(kd<.98&&(${LIT}))ks=mix(softShadow(directionalShadowMap[i],directionalLightShadow.shadowMapSize,directionalLightShadow.shadowBias,directionalLightShadow.shadowRadius,kc),1.,smoothstep(.82,.98,kd));directLight.color*=ks;keyShade=mix(${GLOOM}.x,1.,mix(mix(${GLOOM}.z,.9,smoothstep(-.9,-.15,kn)),ks,smoothstep(.10,.45,kn)));}
 		#endif
 		#if UNROLLED_LOOP_INDEX == 1
 		directLight.color*=mix(${GLOOM}.y,1.,keyShade)*(1.-.55*max(0.,dot(geometryNormal,viewMatrix[1].xyz)));`,
-    );
+      )
+      .replaceAll('RE_Direct( directLight,', `if(${LIT})RE_Direct( directLight,`);
   C.lights_fragment_end =
     `
 	#if defined( RE_IndirectSpecular )
@@ -215,7 +228,7 @@ export default function (ctx) {
   scene.fog = new T.FogExp2('#4b4a86', 0.0075);
   scene.background = new T.Color('#4b4a86');
   room.floor.visible = false;
-  room.key.shadow.radius = 7;
+  room.key.shadow.radius = (BLUR * SPAN) / HALF;
   room.key.shadow.bias = -0.0004;
   for (const p of L.pools) ctx.light(p.partId, '#b4ff14', 26, [p.x, p.y + 1, p.z], 16).pool = p;
   const col = (c) => new T.Color(c),
@@ -407,10 +420,9 @@ export default function (ctx) {
         c = max(0, (dx * looked.x + dz * looked.z) / d);
       return d > far ? 0 : (c * max(0, 1 - (d / far) ** 4) ** 2) / d ** 1.7;
     };
-  const SPAN = 18.5,
-    UP = new T.Vector3(0, 1, 0),
-    span = room.span;
-  span(SPAN, 54);
+  const UP = new T.Vector3(0, 1, 0),
+    shadow = makeShadow({ ctx, renderer, key: room.key });
+  room.span(HALF, 54);
   room.span = () => {}; // the camera asks for its own span each step: here it is settled once
   let id = 'p1',
     px = 1e9,
@@ -418,8 +430,6 @@ export default function (ctx) {
     dry = 0;
   const goal = new T.Vector3(),
     dir = new T.Vector3(),
-    X = new T.Vector3(),
-    Y = new T.Vector3(),
     at = new T.Vector3(),
     back = new T.Vector3();
   const where = () => {
@@ -482,17 +492,11 @@ export default function (ctx) {
           }
         }
       }
-      // Key: moves with him in whole steps of the shadow picture, so that edges do not crawl.
+      // Key: at dawn the sun turns, in steps too small to see and none once it has arrived.
+      const turned = round(dry * 200) / 200;
       at.set(H.x, H.y + 1.5, H.z);
-      dir.set(-0.5 - 0.35 * dry, 1, -0.3 + 0.02 * dry).normalize();
-      X.crossVectors(UP, dir).normalize();
-      Y.crossVectors(dir, X);
-      const s = (2 * SPAN) / (room.key.shadow.mapSize.x || 2048),
-        a = round(at.dot(X) / s) * s,
-        b = round(at.dot(Y) / s) * s,
-        c = at.dot(dir);
-      room.key.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(dir, c);
-      room.key.position.copy(room.key.target.position).addScaledVector(dir, 30);
+      dir.set(-0.5 - 0.35 * turned, 1, -0.3 + 0.02 * turned).normalize();
+      shadow.follow(at, dir, HALF, 2 * HALF * STEP);
       // Rim: behind him as we see him, a little to the side, high.
       back.subVectors(at, ctx.camera.position).setY(0).normalize();
       room.rim.target.position.copy(at);

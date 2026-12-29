@@ -9,7 +9,8 @@ const TICK = 1 / 60;
 const thousands = (n) => `${round(n / 1e3)}k`;
 
 const trianglesOf = (o) => {
-  if (o.isBatchedMesh) return o.triangles;
+  if (o.isBatchedMesh)
+    return o.triangles ?? o._multiDrawCounts.slice(0, o._multiDrawCount).reduce((a, b) => a + b, 0) / 3;
   const g = o.geometry,
     corners = min(g.index ? g.index.count : g.attributes.position.count, g.drawRange.count);
   return (corners / 3) * (o.isInstancedMesh ? o.count : 1);
@@ -86,6 +87,7 @@ export function makeTools({ L, scene, renderer, camera, play, step, draw, film, 
     cost(at) {
       if (at) this.put(...at);
       step(0);
+      draw(); // the first picture after a jump also draws the shadow that is kept from then on
       const info = renderer.info.render,
         shadows = renderer.shadowMap;
       shadows.autoUpdate = false;

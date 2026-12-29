@@ -17,27 +17,77 @@ import { placeOf, stageOf } from './stage.js';
 import { tickTwin } from './twin.js';
 import { makeKit } from './words.js';
 
-const { hypot, max, min, ceil } = Math;
+const { max, min, ceil } = Math;
 const AWAKE = 34;
 const STILL = { x: 0, z: 0 };
 const LIFT = { bomb: 1.72, rocket: 2.02 };
 // What a course fills. Emptied and filled again by L.reset.
-const LISTS = [
-  'solids',
-  'things',
-  'sponges',
-  'pools',
-  'gems',
-  'friends',
-  'foes',
-  'zones',
-  'checks',
-  'decor',
-  'routes',
-  'parts',
-  'timers',
-];
+const lists = () => ({
+  solids: [],
+  things: [],
+  sponges: [],
+  pools: [],
+  gems: [],
+  friends: [],
+  foes: [],
+  zones: [],
+  checks: [],
+  decor: [],
+  routes: [],
+  parts: [],
+  timers: [],
+});
+const LISTS = Object.keys(lists());
 const fresh = () => ({ flags: {}, check: 0, falls: 0, hits: 0, beads: 0, won: false, time: 0, clock: 0 });
+
+// Everything the level will ever carry, named from the start: an object that gets its fields by copying ends as a hash table, and this one is asked
+// thousands of times a picture.
+const blank = (calm) => ({
+  calm,
+  offs: null,
+  flags: null,
+  check: 0,
+  falls: 0,
+  hits: 0,
+  beads: 0,
+  won: false,
+  time: 0,
+  clock: 0,
+  solids: null,
+  things: null,
+  sponges: null,
+  pools: null,
+  gems: null,
+  friends: null,
+  foes: null,
+  zones: null,
+  checks: null,
+  decor: null,
+  routes: null,
+  parts: null,
+  timers: null,
+  work: { of: -1, before: null, tick: null, hold: null, target: null, danger: null, marks: null }, // see sortWork
+  s: null,
+  moves: null,
+  me: null,
+  camera: null,
+  press: null,
+  release: null,
+  on: null,
+  twin: null,
+  show: null,
+  found: null,
+  hidden: undefined,
+  // what parts put here for others: see their play files
+  band: undefined,
+  breath: undefined,
+  chute: undefined,
+  drain: undefined,
+  lift: undefined,
+  tank: undefined,
+  wheel: undefined,
+  wring: undefined,
+});
 
 // Thrown bullies would be fenced in at 25 m from the middle of the training room (hero-v2/place.js). Not here.
 class Hurled extends Array {
@@ -50,8 +100,7 @@ class Hurled extends Array {
 // from: the checkpoint it starts at.
 export function makeLevel(course, { calm = false, from = 0 } = {}) {
   const near = [];
-  const L = { calm, offs: [], ...fresh() };
-  for (const n of LISTS) L[n] = [];
+  const L = Object.assign(blank(calm), { offs: [] }, fresh(), lists());
   L.poolAt = (x, y, z) => poolAt(L, x, y, z);
   L.later = (time, run) => L.timers.push({ time, run });
   // The very step moves.js takes, or belts and pools run at another speed than he does on 75, 90, 144, 240 Hz.
@@ -64,7 +113,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
   });
   addGame(L, moves);
   Object.assign(L.s, { cables: [], freed: 0, hurled: new Hurled() });
-  course(makeKit(L));
+  build(L, course);
   addFinds(L);
   addFilm(L);
   addSaving(L);
@@ -89,7 +138,7 @@ export function makeLevel(course, { calm = false, from = 0 } = {}) {
       freed: 0,
       hurled: new Hurled(),
     });
-    course(makeKit(L));
+    build(L, course);
     L.camera.zones = L.zones;
     L.restart(from);
   };
@@ -159,39 +208,61 @@ function addEnd(L) {
   });
 }
 
+// Who has anything to do in which round, in the order of the level: most things have a word in only one or two of them.
+// What a thing only gets while one plays it must have had as a field before (null will do).
+function sortWork({ work, things }) {
+  work.of = things.length;
+  for (const n of ['before', 'tick', 'hold', 'target', 'danger', 'marks']) work[n] = things.filter((t) => n in t);
+}
+
+function build(L, course) {
+  course(makeKit(L));
+  sortWork(L);
+}
+
+const isWithin = (o, h, d) => (o.x - h.x) * (o.x - h.x) + (o.z - h.z) * (o.z - h.z) < d * d;
 // What is worth ticking: what is always on, what has no place, and what is near him.
-const isClose = (t, h) => t.always || !t.at || hypot(t.at.x - h.x, t.at.z - h.z) < (t.range ?? 60);
+const isClose = (t, h) => t.always || !t.at || isWithin(t.at, h, t.range ?? 60);
 
 // Before he moves: everything that carries, presses or floats has already moved.
 function gather(L, near, dt) {
   const { s } = L;
   const h = s.hero;
+  const { work } = L;
+  if (work.of !== L.things.length) sortWork(L);
   L.time += dt;
   if (!L.won) L.clock += dt;
   // A caught block has nobody in it, but moves.js asks.
   if (h.carry && !h.carry.foe) h.carry.foe = {};
   near.length = 0;
-  for (const f of L.foes) if (!f.dead && (f.boss || hypot(f.x - h.x, f.z - h.z) < AWAKE)) near.push(f);
+  for (const f of L.foes) if (!f.dead && (f.boss || isWithin(f, h, AWAKE))) near.push(f);
   tickTwin(L, dt);
   for (const p of L.pools) p.tick(L, dt);
-  for (const t of L.things) if (isClose(t, h)) t.before?.(L, dt);
+  for (const t of work.before) if (isClose(t, h)) t.before?.(L, dt);
   for (const p of L.sponges) p.before(L, dt);
   for (const f of near) if (f.grab) s.holds.push(f.grab);
-  for (const g of s.grips) if (s.near(g, 14)) s.holds.push(g);
-  for (const t of L.things) {
-    if (t.hold && !t.hold.off && s.near(t.hold, 16)) s.holds.push(t.hold);
-    if (t.target && !t.target.dead && s.near(t.target, 20)) s.targets.push(t.target);
-  }
-  for (const p of L.sponges) if (p.target && s.near(p.target, 20)) s.targets.push(p.target);
-  s.targets = s.targets.filter((t) => !t.dead);
+  for (const g of s.grips) if (isWithin(g, h, 14)) s.holds.push(g);
+  for (const { hold } of work.hold) if (hold && !hold.off && isWithin(hold, h, 16)) s.holds.push(hold);
+  for (const { target } of work.target) if (target && !target.dead && isWithin(target, h, 20)) s.targets.push(target);
+  for (const { target } of L.sponges) if (target && isWithin(target, h, 20)) s.targets.push(target);
+  keep(s.targets, isAlive);
 }
+
+// Throws out of the list what does not pass, without a new list.
+function keep(list, passes) {
+  let n = 0;
+  for (const o of list) if (passes(o)) list[n++] = o;
+  list.length = n;
+}
+const isAlive = (t) => !t.dead;
+const isWaiting = (t) => t.time > 0;
 
 function after(L, dt) {
   const { s } = L;
   const h = s.hero;
   tickMissiles(s, dt);
   tickWaves(s, dt);
-  for (const t of L.things) if (isClose(t, h)) t.tick?.(L, dt);
+  for (const t of L.work.tick) if (isClose(t, h)) t.tick?.(L, dt);
   for (const c of s.springs) c.age += dt;
   for (const g of s.grips) g.age += dt;
   pickUp(L, h);
@@ -202,11 +273,11 @@ function after(L, dt) {
 }
 
 function runTimers(L, dt) {
-  const due = [];
-  L.timers = L.timers.filter((t) => {
-    t.time -= dt;
-    if (t.time <= 0) due.push(t);
-    return t.time > 0;
-  });
+  if (!L.timers.length) return;
+  for (const t of L.timers) t.time -= dt;
+  if (L.timers.every(isWaiting)) return;
+  // Out of the list before they run: they may set new ones.
+  const due = L.timers.filter((t) => !isWaiting(t));
+  keep(L.timers, isWaiting);
   for (const t of due) t.run();
 }

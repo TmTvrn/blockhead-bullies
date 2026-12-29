@@ -53,11 +53,8 @@ export const wringer = (ctx, t) => {
       jolt = max(0, t.ouch * 2);
       const shake = jolt * 0.05 * sin(time * 70);
       D.m.put(d, pose(x, y + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.03));
-      D.m.done();
       G.m.put(g, pose(x, y + HUB, side, 0, 0, t.dir * a));
-      G.m.done();
       H.m.put(h, pose(x + 0.42 * t.dir, y + HUB - 0.7, side, 0, 0, (-t.dir * a * 14) / 9 + 0.2));
-      H.m.done();
       B.m.put(
         k,
         pose(
@@ -72,7 +69,6 @@ export const wringer = (ctx, t) => {
           1,
         ),
       );
-      B.m.done();
       if (wet) {
         const q = t.squirt > 0 ? sin(min(1, (0.62 - t.squirt) / 0.62) * PI) ** 0.6 : 0;
         for (let i = 0; i < 4; i++) {
@@ -93,7 +89,6 @@ export const wringer = (ctx, t) => {
             );
           else F.m.hide(f + i);
         }
-        F.m.done();
       }
       const on = t.near < 0.35 || calmOr(ctx, time, 9);
       c.lamps[0]?.set(on);

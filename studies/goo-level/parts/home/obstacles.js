@@ -138,13 +138,10 @@ export function layCrates(ctx, crates) {
         } else if (c.gold) {
           golden.set(0, c.x, c.y + 0.06 * abs(sin(time * 5)), c.z, 1.02, 1.02, 1.02, c.yaw);
           golden.show(1);
-          golden.done();
         } else whole.set(n++, c.x, c.y, c.z, 0.9, 0.9, 0.9, c.yaw);
       }
       whole.show(n);
       shards.show(m);
-      whole.done();
-      shards.done();
     },
   };
 }

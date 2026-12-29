@@ -272,7 +272,6 @@ function runChain(ctx, t, links) {
     links.put(i, pose(x, y, z, 0, odd ? PI / 2 : 0, r, 1, 1, 1, 'ZYX'));
   }
   for (; i < LINKS; i++) links.hide(i);
-  links.done();
 }
 
 export const pulley = (ctx, t) => {
@@ -289,7 +288,7 @@ export const pulley = (ctx, t) => {
   gantry(ctx, t, b);
   shaft(ctx, t, b);
   const hang = makeCage(ctx, t);
-  const links = many(ctx, id, linkParts(K), LINKS, { shadow: false, ball: [xm, 56, z, 14] });
+  const links = many(ctx, id, linkParts(K), LINKS, { shadow: false });
   let swing = 0;
   let sv = 0;
   let last = lift.top;
@@ -308,7 +307,6 @@ export const pulley = (ctx, t) => {
       swing += sv * min(dt, 0.05);
       wheel.rotation.z = -a;
       g.m.put(gi, pose(xm, WY + RW + 0.45, z, 0, 0, (a * RW) / 0.32));
-      g.m.done();
       hang.position.set(C.x, C.y - 0.02, z);
       hang.rotation.set(0, 0, swing * 0.05);
       runChain(ctx, t, links);

@@ -89,13 +89,11 @@ export const lampAt = (ctx, id, x, y, z, rx = 0, rz = 0) => {
     i = p.take(),
     m = ctx.shape.at(x, y + (rx || rz ? 0 : 0.02), z, rx, 0, rz);
   p.m.put(i, m);
-  p.m.done();
   return {
     set(on) {
       if (on === this.on) return;
       this.on = on;
       on ? p.m.put(i, m) : p.m.hide(i);
-      p.m.done();
     },
   };
 };

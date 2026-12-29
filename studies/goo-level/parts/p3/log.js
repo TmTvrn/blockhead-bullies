@@ -76,10 +76,8 @@ export const log = (ctx, t) => {
     tick(dt, time) {
       const a = (t.v * time) / R;
       D.m.put(d, pose(x, cy, z, 0, PI / 2, a, 1, 1, t.wide / LEN - 0.02, 'YXZ'));
-      D.m.done();
       for (const s of [-1, 1])
         W.m.put(w + (s > 0 ? 1 : 0), pose(x + s * (half + 0.66), cy, z, 0, PI / 2, a + up + phase, 1, 1, 1, 'YXZ'));
-      W.m.done();
     },
   };
 };

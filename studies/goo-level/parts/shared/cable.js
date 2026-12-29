@@ -38,7 +38,6 @@ export const cable = (ctx, t) => {
         c.at((i * STEP + time * 7) % c.length, o);
         clamps.set(i, o.x, o.y, o.z, 1, 1, 1, atan2(o.dx, o.dz));
       }
-      clamps.done();
     },
   };
 };

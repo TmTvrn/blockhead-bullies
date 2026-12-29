@@ -11,7 +11,8 @@ export const HERO = 'hero';
 const clamp = (x, a, b) => min(b, max(a, x));
 const ease = (u) => u * u * (3 - 2 * u);
 
-const still = {
+// How somebody stands who does nothing.
+export const still = {
   jump: 0,
   sway: 0,
   wave: 0,

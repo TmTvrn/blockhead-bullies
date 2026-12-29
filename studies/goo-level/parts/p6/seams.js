@@ -173,9 +173,7 @@ export const seams = (ctx, t) => {
           });
       }
       lids.show(n);
-      lids.done();
       beams.show(m);
-      beams.done();
     },
   };
 };

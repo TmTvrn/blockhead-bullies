@@ -40,6 +40,7 @@ export function makeBeads(ctx) {
   mesh.renderOrder = 1;
   scene.add(mesh);
   const got = new Float32Array(n),
+    looks = L.gems.map((_, i) => [rnd(i * 3.7 + 1), rnd(i + 0.3)]),
     S = spot.array;
   return {
     tick(dt, t) {
@@ -84,8 +85,7 @@ export function makeBeads(ctx) {
         S[k * 4 + 1] = y;
         S[k * 4 + 2] = z;
         S[k * 4 + 3] = r;
-        look.array[k * 2] = rnd(i * 3.7 + 1);
-        look.array[k * 2 + 1] = rnd(i + 0.3);
+        look.array.set(looks[i], k * 2);
         k++;
       }
       g.instanceCount = k;

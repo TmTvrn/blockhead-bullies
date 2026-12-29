@@ -62,7 +62,6 @@ export function makeParty(ctx, t) {
           if (place) foam.set(n++, ...place);
         }
       foam.show(n);
-      if (t.won) foam.done();
     },
   };
 }

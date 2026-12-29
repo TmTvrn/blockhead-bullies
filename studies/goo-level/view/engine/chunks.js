@@ -1,6 +1,7 @@
-// Cuts what stands still into pieces the camera can skip. In: one long geometry of one material. Out: [{ geometry, coarse, coarsest, tier, sphere }]; coarse = the same with corners snapped to a grid, for far away (or null).
+// Cuts what stands still into pieces the camera can skip. In: one long geometry of one material. Out: [{ geometry, coarse, coarsest, faint, tier, sphere }]; the last three = the same with fewer triangles, for far away (or null).
 // It finds what hangs together (a screw, a rail, a deck), sorts it by size into tiers and by place into cells. Small things are only drawn when near.
 import { BufferAttribute, BufferGeometry } from 'three';
+import { fewer } from './fewer.js';
 // up to this radius (m), size of a cell (m), throws a shadow
 export const TIERS = [
   [0.07, 14, false],
@@ -11,6 +12,11 @@ export const TIERS = [
 ];
 // In a herd (view/engine/herd.js) a piece costs hardly anything, so the cells may be small.
 const HERD = [10, 10, 14, 18, 22];
+// ... and each of these falls apart again into halves for the picture. Whether it is there and throws a shadow is asked of the whole one, or small things would go sooner.
+const HALF = 2;
+// How far the versions of a piece may be off, in metres: never more than about a pixel from where they are used (view/engine/kit.js).
+const ERRORS = [0.003, 0.012, 0.04, 0.1];
+export const FROM = [0, 24, 55, 95]; // from so many metres on, on the highest quality
 // How far something of this radius is drawn: always about the same size on the screen when it goes. From 1.3 m on: always.
 export const reachOf = (r) => (r > 1.3 ? Infinity : 7 + r * 85);
 const { floor, hypot, imul, max, min, round } = Math;
@@ -87,35 +93,37 @@ export function chunks(g, herd) {
   const size = TIERS.map((t, i) =>
     herd ? HERD[i] : t[1] * max(1, min(i > 3 ? 2.2 : 5, Math.sqrt((3000 * places[i].size) / max(1, load[i])))),
   );
-  const cells = new Map();
+  const cells = new Map(),
+    cellOf = (tier, at, x, y, z) => {
+      const whole = tier + '|' + at,
+        half = size[tier] / HALF,
+        key = herd ? `${whole}|${floor(x / half)},${floor(y / half)},${floor(z / half)}` : whole;
+      let cell = cells.get(key);
+      if (!cell) cells.set(key, (cell = { tier, whole, tris: [] }));
+      return cell;
+    };
   for (const b of box.values()) {
     const r = hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2,
       tier = TIERS.findIndex((t) => r <= t[0]),
       c = size[tier],
       long = r > c,
-      at = long ? 'long' : [0, 1, 2].map((k) => floor((b[k] + b[k + 3]) / 2 / c)).join(),
-      key = tier + '|' + at;
-    if (long) {
-      b[6] = null;
-      continue;
-    }
-    b[6] = cells.get(key);
-    if (!b[6]) cells.set(key, (b[6] = { tier, tris: [] }));
+      mid = [0, 1, 2].map((k) => (b[k] + b[k + 3]) / 2);
+    b[7] = long ? null : mid.map((v) => floor(v / c)).join();
+    b[6] = long || (herd && r > c / HALF) ? null : cellOf(tier, b[7], ...mid);
   }
   for (let t = 0; t < I.length; t += 3) {
-    let to = box.get(root(I[t]))[6]; // what is longer than a cell is cut where the cells end
+    const b = box.get(root(I[t]));
+    let to = b[6];
     if (!to) {
-      const c = size.at(-1),
-        [a, b, d] = [0, 1, 2].map((k) => floor((P[I[t] * 3 + k] + P[I[t + 1] * 3 + k] + P[I[t + 2] * 3 + k]) / 3 / c)),
-        key = `${TIERS.length - 1}|${a},${b},${d}`;
-      to = cells.get(key);
-      if (!to) cells.set(key, (to = { tier: TIERS.length - 1, tris: [] }));
+      // What is longer than a cell is cut where the cells end.
+      const mid = [0, 1, 2].map((k) => (P[I[t] * 3 + k] + P[I[t + 1] * 3 + k] + P[I[t + 2] * 3 + k]) / 3);
+      to = cellOf(TIERS.length - 1, b[7] ?? mid.map((v) => floor(v / size.at(-1))).join(), ...mid);
     }
     to.tris.push(t);
   }
   const now = new Int32Array(n).fill(-1),
     out = [];
-  for (const { tier, tris } of cells.values()) {
+  for (const { tier, whole, tris } of cells.values()) {
     const used = [],
       index = new Uint32Array(tris.length * 3);
     let w = 0;
@@ -147,20 +155,42 @@ export function chunks(g, herd) {
     o.setIndex(new BufferAttribute(used.length < 65536 ? new Uint16Array(index) : index, 1));
     o.computeBoundingSphere();
     o.computeBoundingBox();
+    // Each version is made of the one before it, and only as far away as something of this size is drawn at all.
+    const reach = reachOf(TIERS[tier][0]);
+    let last = o;
+    const [fine, coarse, coarsest, faint] = ERRORS.map((e, i) => {
+      if (tris.length <= 20 || reach <= FROM[i]) return null;
+      const less = lighter(last, e);
+      if (less) last = less;
+      return less;
+    });
     out.push({
-      geometry: o,
-      coarse: tier > 1 && tris.length > 150 ? coarser(o, [0, 0, 0.1, 0.13, 0.16][tier]) : null,
-      coarsest: tier > 2 && tris.length > 150 ? coarser(o, tier > 3 ? 0.34 : 0.26) : null,
-      faint: herd && tier > 2 && tris.length > 150 ? coarser(o, 0.55) : null,
+      geometry: fine ?? o,
+      coarse,
+      coarsest,
+      faint,
       tier,
+      whole,
       sphere: o.boundingSphere,
       tris: tris.length,
     });
   }
   return out;
 }
+// The same with fewer triangles: error = how far it may be off in metres, size = how many metres a unit of the shape is. null = not worth it.
+export function lighter(g, error, size = 1) {
+  const index = fewer(g, error / size, size);
+  if (index === undefined) return error > 0.01 ? coarser(g, (error * 8) / size) : null;
+  if (!index) return null;
+  const o = new BufferGeometry();
+  for (const name in g.attributes) o.setAttribute(name, g.attributes[name]);
+  o.setIndex(new BufferAttribute(g.attributes.position.count < 65536 ? new Uint16Array(index) : index, 1));
+  o.boundingSphere = g.boundingSphere;
+  o.boundingBox = g.boundingBox;
+  return o;
+}
 // Corners in the same little cube move to one place, so nothing tears; triangles that lost a corner go. null = not worth it.
-export function coarser(g, grid) {
+function coarser(g, grid) {
   const P = g.attributes.position.array,
     A = g.attributes.normal.array,
     E = g.attributes.edge.array,

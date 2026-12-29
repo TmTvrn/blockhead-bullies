@@ -156,7 +156,6 @@ function ridingBumps(t, bumps, time) {
         );
       else bumps.hide(i);
     });
-    bumps.done();
   }
 }
 
@@ -171,7 +170,6 @@ function ridingCargo(t, box, time) {
       if (x > x0 + 0.9) box.put(i, pose(x, y + 0.24, z + (i % 2 ? 1.25 : -1.3), 0, i * 0.7, 0, 0.5));
       else box.hide(i);
     }
-    box.done();
   }
 }
 
@@ -198,33 +196,30 @@ function circulate(t, time, pads, thick) {
       pads.put(i, pose(a0 - sin(a) * r, cy - cos(a) * r, z, 0, 0, PI - a));
     }
   }
-  pads.done();
 }
 
 export const belt = (ctx, t) => {
   const K = ctx.shape;
-  const { x: X, y, z } = t.at;
+  const { z } = t.at;
   const id = t.partId;
-  const { x0, x1, w, v } = t;
+  const { w, v } = t;
   const { loop, cy, a1, a0, r } = trackOf(t);
   const n = round(loop / 0.735);
   const dir = Math.sign(v);
-  const ball = [X, y - 0.8, z, (x1 - x0) / 2 + 3];
-  const pads = many(ctx, id, padParts(w)(K), n, { ball });
+  const pads = many(ctx, id, padParts(w)(K), n);
   beltFrame(ctx, t);
   const G = gear(ctx, id);
   const g = [G.take(), G.take()];
   // Where it is wrung, goo runs out at both sides and down the beam.
   wetBeam(ctx, t, dir);
-  const bumps = t.bumps.length ? many(ctx, id, cushion(K), t.bumps.length, { ball }) : null;
-  const box = t.cargo ? many(ctx, id, blockParts(K), 5, { ball }) : null;
+  const bumps = t.bumps.length ? many(ctx, id, cushion(K), t.bumps.length) : null;
+  const box = t.cargo ? many(ctx, id, blockParts(K), 5) : null;
   const thick = squeezeAlong(ctx, t, dir);
   return {
     tick(dt, time) {
       circulate(t, time, pads, thick);
       G.m.put(g[0], pose(a0, cy, z + w / 2 + 0.44, 0, 0, (-v * time) / r));
       G.m.put(g[1], pose(a1, cy, z - w / 2 - 0.44, 0, 0, (-v * time) / r));
-      G.m.done();
       ridingBumps(t, bumps, time);
       ridingCargo(t, box, time);
     },

@@ -15,7 +15,7 @@ import { hash, rnd } from './chance.js';
 import { CONE, GOLDEN } from './fellow-shapes.js';
 import { makeFellowBodies } from './fellow-body.js';
 import { GOLD, FOLLOW, makeGroup } from './group.js';
-import { makeMoods } from './moods.js';
+import { makeMoods, still } from './moods.js';
 import { makePlaces } from './places.js';
 import { makeTrail } from './trail.js';
 
@@ -80,7 +80,29 @@ export function makeFellows(ctx) {
     for (let i = 0; i < n; i++) if (who(i).free) order.push(i);
     order.sort(later);
   };
-  const p = {};
+  // The pose of the one whose turn it is, see moods.js. Every field from the start: an object that is filled later is slow to read.
+  const p = {
+    i: 0,
+    f: null,
+    me: null,
+    s: null,
+    body: null,
+    rank: 0,
+    golden: false,
+    age: 0,
+    T: 0,
+    late: false,
+    near: 0,
+    dt: 0,
+    t: 0,
+    x: 0,
+    y: 0,
+    z: 0,
+    yaw: 0,
+    size: 1,
+    blink: 0,
+    ...still,
+  };
   function one(i, rank, dt, t) {
     const f = who(i),
       me = looks[i],

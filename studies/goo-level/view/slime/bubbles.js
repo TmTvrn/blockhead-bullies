@@ -3,21 +3,22 @@ import * as T from 'three';
 import { hash } from './chance.js';
 import { TAU, once, tube } from './goo.js';
 
-const { sin, cos, min, hypot, ceil, floor } = Math;
+const { sin, cos, min, ceil, floor } = Math;
+const FIELD = 24; // metres
+const FAR = 22; // metres: from here on a simple dome will do
 
 export function makeBubbles({ now, slow, low, add }) {
-  const dome = tube([0, 0.05, 0.22, 0.48, 0.75, 1], low ? 12 : 18),
-    skin = new T.MeshPhysicalMaterial({
-      color: '#a8dc1c',
-      transparent: true,
-      depthWrite: false,
-      roughness: 0.05,
-      clearcoat: 1,
-      clearcoatRoughness: 0.03,
-      emissive: '#8ccc00',
-      emissiveIntensity: 0.35,
-      envMapIntensity: 1.6,
-    });
+  const skin = new T.MeshPhysicalMaterial({
+    color: '#a8dc1c',
+    transparent: true,
+    depthWrite: false,
+    roughness: 0.05,
+    clearcoat: 1,
+    clearcoatRoughness: 0.03,
+    emissive: '#8ccc00',
+    emissiveIntensity: 0.35,
+    envMapIntensity: 1.6,
+  });
   skin.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uTime: now, uCalm: slow });
     s.vertexShader = once(
@@ -37,7 +38,39 @@ export function makeBubbles({ now, slow, low, add }) {
     );
   };
   skin.customProgramCacheKey = () => 'goo-bubble';
-  // o: a pool of pools.js, far(x, z): how far the next thing is. Gives the mesh, or null where there is no place for one.
+  const shapeOf = ({ P, N, I }) => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+    g.setIndex(I.flatMap((v, i, a) => (i % 3 ? [] : [a[i], a[i + 2], a[i + 1]])));
+    return g;
+  };
+  const shapes = [shapeOf(tube([0, 0.05, 0.22, 0.48, 0.75, 1], low ? 12 : 18)), shapeOf(tube([0, 0.08, 0.5, 1], 9))];
+  // The bubbles number `list` out of B (x, z, radius, phase) and S (seconds a round).
+  function field(list, B, S) {
+    const lod = new T.LOD(),
+      at = new T.InstancedBufferAttribute(new Float32Array(list.flatMap((i) => B.slice(i * 4, i * 4 + 4))), 4),
+      time = new T.InstancedBufferAttribute(new Float32Array(list.map((i) => S[i])), 1),
+      mid = [0, 1].map((k) => (floor(B[list[0] * 4 + k] / FIELD) + 0.5) * FIELD);
+    lod.position.set(mid[0], 0, mid[1]);
+    shapes.forEach((shape, i) => {
+      const g = new T.InstancedBufferGeometry();
+      for (const name of ['position', 'normal']) g.setAttribute(name, shape.attributes[name]);
+      g.setIndex(shape.index);
+      g.setAttribute('aB', at);
+      g.setAttribute('aP', time);
+      g.instanceCount = list.length;
+      const m = new T.Mesh(g, skin);
+      m.position.set(-mid[0], 0, -mid[1]); // the shader puts each one where it belongs in the pool
+      m.boundingSphere = new T.Sphere(new T.Vector3(mid[0], 0, mid[1]), FIELD * 0.71 + 2);
+      m.renderOrder = 3;
+      m.name = 'bubbles';
+      m.castShadow = m.receiveShadow = false;
+      lod.addLevel(m, i * (FAR + FIELD * 0.71));
+    });
+    return lod;
+  }
+  // o: a pool of pools.js, far(x, z): how far the next thing is. Gives a group, or null where there is no place for one.
   return function foam(o, far) {
     const { p } = o,
       area = o.w * o.d,
@@ -63,16 +96,14 @@ export function makeBubbles({ now, slow, low, add }) {
       }
     }
     if (!S.length) return null;
-    const g = new T.InstancedBufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(dome.P, 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(dome.N, 3));
-    g.setIndex(dome.I.flatMap((v, i, a) => (i % 3 ? [] : [a[i], a[i + 2], a[i + 1]])));
-    g.setAttribute('aB', new T.InstancedBufferAttribute(new Float32Array(B), 4));
-    g.setAttribute('aP', new T.InstancedBufferAttribute(new Float32Array(S), 1));
-    g.instanceCount = S.length;
-    const m = new T.Mesh(g, skin);
-    m.boundingSphere = new T.Sphere(new T.Vector3(), hypot(o.w, o.d) / 2 + 1);
-    m.renderOrder = 3;
+    // Bubbles that stand together are one draw, and each such field is skipped or made simpler on its own.
+    const fields = new Map();
+    S.forEach((_, i) => {
+      const k = [floor(B[i * 4] / FIELD), floor(B[i * 4 + 1] / FIELD)].join();
+      fields.has(k) ? fields.get(k).push(i) : fields.set(k, [i]);
+    });
+    const m = new T.Group();
+    for (const list of fields.values()) m.add(field(list, B, S));
     m.name = 'bubbles';
     add(m, p.partId);
     m.position.set(p.x, p.y, p.z);

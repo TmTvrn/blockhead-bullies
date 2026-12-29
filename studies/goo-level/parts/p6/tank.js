@@ -266,7 +266,6 @@ export const bigtank = (ctx, t) => {
         bub.set(n++, X + (r + 0.02) * sin(w), y + shake, Z + (r + 0.02) * cos(w), g, g * 1.06, g * 0.45, w);
       }
       bub.show(n);
-      bub.done();
       let c = 0;
       for (let i = 1; i < bands.length; i++) if (k.y > bands[i] + 0.3) c = i * 6;
       if (c !== lit) lamps.show((lit = c));

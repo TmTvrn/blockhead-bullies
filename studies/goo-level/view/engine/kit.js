@@ -14,10 +14,40 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kit as shape } from '../../../goo-room/kit/shapes.js';
 import { meshes, build } from '../../../goo-room/kit/put.js';
 import { ROOM } from '../shapes/room-parts.js';
-import { chunks, coarser, reachOf, TIERS } from './chunks.js';
+import { chunks, FROM, lighter, reachOf, TIERS } from './chunks.js';
+import { flocksOf } from './flock.js';
 import { herd } from './herd.js';
+import { isShown, makeSeen } from './seen.js';
 import { twinOf } from './clear.js';
 const OPEN = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']; // what stands still in these is joined across the borders of the parts
+const ZERO = new T.Vector3();
+const at = new T.Vector3();
+// How far something that moves is from the eye: to the ball round it, wherever its own zero lies.
+function away({ m, own, many }, eye) {
+  if (many && m.count !== m.userData.counted) {
+    m.userData.counted = m.count;
+    if (!m.frustumCulled) m.boundingSphere = null; // a spray that was empty when it was measured is somewhere else now
+  }
+  const s = many ? m.boundingSphere : m.geometry.boundingSphere;
+  if (many && (!s || s.radius < 0 || !m.matrixAutoUpdate)) return 0;
+  return at.copy(s.center).applyMatrix4(own).distanceTo(eye) - s.radius * own.getMaxScaleOnAxis();
+}
+// The beam of the lamp that throws the shadows: it goes with the hero.
+const light = {
+  at: new T.Vector3(),
+  way: new T.Vector3(),
+  wide: 0,
+  look({ position, target, shadow }) {
+    this.at.copy(target.position);
+    this.way.subVectors(target.position, position).normalize();
+    this.wide = shadow.camera.right * Math.SQRT2 + 1; // to its corners, and what he runs until the next picture
+  },
+  hits(x, y, z, r) {
+    at.set(x, y, z).sub(this.at);
+    const along = at.dot(this.way);
+    return at.lengthSq() - along * along < (this.wide + r) ** 2;
+  },
+};
 export function makeCtx(base) {
   const { scene, mats, L } = base,
     herds = [],
@@ -25,16 +55,17 @@ export function makeCtx(base) {
     stills = new Map(),
     lamps = [],
     cache = {},
-    far = [];
+    far = [],
+    seen = makeSeen();
   const own = new Set(Object.values(mats)),
     thins = new Map(),
     NAMES = 'edge,normal,position';
   // The far version of something that moves or stands there often: only for plain lacquer and the like, without attributes of its own.
-  const thin = (m, one, most = 0.12, part = 0.16) => {
+  const thin = (m, error) => {
     const g = m.geometry,
-      n = (g.index?.count ?? g.attributes.position.count) / 3;
+      n = (g.index?.count ?? 0) / 3;
     if (
-      n < (m.isInstancedMesh ? 60 : 400) ||
+      n < 60 ||
       Object.keys(g.attributes).sort().join() !== NAMES ||
       g.morphAttributes.position ||
       g.drawRange.count !== Infinity ||
@@ -43,9 +74,9 @@ export function makeCtx(base) {
       (!own.has(m.material) && !m.isInstancedMesh)
     )
       return null;
-    const grid = Math.min(most, one * part) / m.matrixWorld.getMaxScaleOnAxis(),
-      k = g.uuid + grid.toFixed(3);
-    if (!thins.has(k)) thins.set(k, coarser(g, grid));
+    const size = m.matrixWorld.getMaxScaleOnAxis(),
+      k = `${g.uuid}|${error}|${size.toFixed(2)}`;
+    if (!thins.has(k)) thins.set(k, lighter(g, error, size));
     return thins.get(k);
   };
   const clean = (g) => {
@@ -138,15 +169,20 @@ export function makeCtx(base) {
             coarsest: c.coarsest,
             faint: c.faint,
             box: c.geometry.boundingBox,
+            whole: c.whole,
             reach: reachOf(TIERS[c.tier][0]),
             shadow: TIERS[c.tier][2],
           }));
+          // The boxes of the big cells: pieces of one come, go and throw their shadow together.
+          const wholes = {};
+          for (const p of pieces) p.lot = (wholes[p.whole] ??= p.box.clone()).union(p.box);
           const h = herd(kind, mat, pieces, {
             cast: !['clear', 'lamp', 'wall'].includes(kind),
             receive: kind !== 'slime',
             clear: twinOf(ctx, mat),
           });
           h.group = ctx.group(id);
+          h.eye = new T.Vector3(Infinity, 0, 0);
           for (const m of [h.mesh, h.hole])
             if (m) {
               m.renderOrder = kind === 'clear' ? 2 : kind === 'lilac' ? 1 : 0;
@@ -183,6 +219,11 @@ export function makeCtx(base) {
         g.updateMatrixWorld(true);
         g.userData.box = new T.Box3().setFromObject(g);
       }
+      // What a flock will show stands nowhere yet. From the middle of the hall, where nothing hides it, one sees it all.
+      for (const f of flocksOf(ctx)) {
+        if (f.count && f.group.userData.box) f.group.userData.box.expandByPoint(ZERO);
+        f.shape(1); // most stand there as large as they were made; else all of a part would be thinned in the very picture in which it appears
+      }
       // Whatever moves or stands there many times: the same rule. By layers, because `visible` belongs to its owner.
       for (const [id, g] of Object.entries(groups))
         if (id !== 'hall')
@@ -195,10 +236,12 @@ export function makeCtx(base) {
               m.userData.casts = m.castShadow;
               if (m.frustumCulled && !m.boundingSphere) m.computeBoundingSphere();
             }
+            // Walls and sheets of slime that reach through a whole part throw none: they would take the light from what they stand round.
+            if (one > 8 && !m.isInstancedMesh && m.name !== 'props') m.castShadow = false;
             far.push({
               m,
-              own: m.matrixWorld.elements,
-              r: 0,
+              own: m.matrixWorld,
+              r: one,
               many: m.isInstancedMesh,
               reach: Math.min(
                 reachOf(m.isInstancedMesh ? one * 1.5 : one),
@@ -206,50 +249,43 @@ export function makeCtx(base) {
               ),
               shadow: m.castShadow,
               fine: m.geometry,
-              coarse: thin(m, one),
-              coarsest: thin(m, one, 0.3, 0.3),
+              coarse: thin(m, 0.012),
+              coarsest: thin(m, 0.04),
             });
           });
     },
     near(p, always) {
       const e = base.camera.position,
         z = ctx.detail;
-      for (const h of herds) {
-        if (!h.group.visible) continue;
+      always.add('still');
+      for (const [id, g] of Object.entries(groups))
+        g.visible = always.has(id) || g.userData.box.isEmpty() || g.userData.box.distanceToPoint(p) < ctx.reach;
+      base.camera.updateMatrixWorld();
+      light.look(base.room.key);
+      seen.look(base.camera, light.way);
+      herds.forEach((h, i) => {
+        // How far a piece is changes little from picture to picture. They take turns, so that not all are asked in the same one.
+        if (!isShown(h.group) || (h.z === z && h.eye.distanceTo(e) < 0.3 + 0.05 * (i % 5))) return;
+        h.eye.copy(e);
+        h.z = z;
         for (const f of h.pieces) {
-          const d = (f.d = f.box.distanceToPoint(e));
-          f.level = d >= f.reach * z ? 0 : d < 24 * z ? 1 : d < 55 * z ? 2 : d < 95 * z ? 3 : 4;
-          f.casts = f.shadow && d < (f.reach < 40 ? 16 : 28) * (0.4 + 0.6 * z);
+          const d = (f.d = f.box.distanceToPoint(e)),
+            far = f.lot.distanceToPoint(e);
+          f.level = far >= f.reach * z ? 0 : FROM.findLastIndex((m) => d >= m * z) + 1;
         }
         h.mesh.sort();
-      }
+      });
       for (const f of far) {
-        let d;
-        if (f.own) {
-          if (f.many && f.count !== f.m.count) {
-            f.count = f.m.count;
-            if (!f.m.frustumCulled) f.m.boundingSphere = null;
-          } // a spray that was empty when it was measured is somewhere else now
-          const s = f.many ? f.m.boundingSphere : null,
-            o = s?.center,
-            w = f.own;
-          d =
-            f.many && (!s || s.radius < 0 || !f.m.matrixAutoUpdate)
-              ? 0
-              : Math.hypot(e.x - w[12] - (o?.x ?? 0), e.y - w[13] - (o?.y ?? 0), e.z - w[14] - (o?.z ?? 0)) -
-                (s?.radius ?? 0);
-        } else d = f.box.distanceToPoint(e); // to the box: the ball round a long piece reaches far beyond it
+        const d = f.own ? away(f, e) : f.box.distanceToPoint(e); // to the box: the ball round a long piece reaches far beyond it
         f.m.layers.mask = d < f.reach * z ? 1 : 0;
         if (
           (f.coarse || f.coarsest) &&
           (f.m.geometry === f.fine || f.m.geometry === f.coarse || f.m.geometry === f.coarsest)
         )
-          f.m.geometry = d < 28 * z ? f.fine : f.coarsest && d > 70 * z ? f.coarsest : (f.coarse ?? f.fine);
+          f.m.geometry = d < FROM[1] * z ? f.fine : f.coarsest && d > FROM[2] * z ? f.coarsest : (f.coarse ?? f.fine);
         if (f.shadow) f.m.castShadow = d < (f.reach < 40 ? 16 : 28) * (0.4 + 0.6 * z);
       }
-      always.add('still');
-      for (const [id, g] of Object.entries(groups))
-        g.visible = always.has(id) || g.userData.box.isEmpty() || g.userData.box.distanceToPoint(p) < ctx.reach;
+      for (const f of flocksOf(ctx)) if (isShown(f.group)) f.gather(e, seen, light, z);
     },
     reach: 62,
     list: far,

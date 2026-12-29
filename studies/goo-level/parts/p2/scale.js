@@ -1,5 +1,6 @@
 // The big balance, also the one of part 3. Two brass pans on chains that run over wheels at the ends of a beam; the needle says which side is heavier.
 import * as T from 'three';
+import { Flock } from '../../view/engine/flock.js';
 import { many } from '../../view/shapes/instanced.js';
 import { box, brass, merge, pipe, ring, smooth } from '../../view/shapes/lacquer.js';
 
@@ -320,10 +321,7 @@ function makeChains(ctx, id) {
     'edge',
     new T.Float32BufferAttribute(new Float32Array(link.attributes.position.count).fill(0.35), 1),
   );
-  const chain = new T.InstancedMesh(link, ctx.mats.brass, 2 * LINKS);
-  chain.castShadow = false;
-  chain.frustumCulled = false;
-  ctx.group(id).add(chain);
+  const chain = new Flock(link, ctx.mats.brass, 2 * LINKS).addTo(ctx, ctx.group(id));
   const matrix = new T.Matrix4();
   // Every other link is turned.
   const turns = [new T.Quaternion(), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), PI / 2)];
@@ -339,7 +337,6 @@ function makeChains(ctx, id) {
       }
     }
     chain.count = n;
-    chain.instanceMatrix.needsUpdate = true;
   };
 }
 
@@ -357,7 +354,7 @@ export const scale = (ctx, t) => {
   beam.add(needle);
   needle.position.set(0, 0.1, 0.42);
   const wheels = many(ctx, id, wheelParts(K), 2, { shadow: false });
-  const pans = many(ctx, id, panParts(K), 2, { ball: [x, y + top / 2, z, top] });
+  const pans = many(ctx, id, panParts(K), 2);
   ctx.on('scale', (e) => ctx.fx?.emit?.('puff', { x: e.x, y: e.y - 0.6, z: e.z, kind: 'steam', n: 5 }));
   const drawChains = makeChains(ctx, id);
   if (!t.top)
@@ -388,9 +385,7 @@ export const scale = (ctx, t) => {
         spin.makeRotationZ((u * (t.HI - t.LO)) / WHEEL).setPosition(end, 0, 0);
         wheels.put(i, matrix.copy(beam.matrix).multiply(spin));
       });
-      wheels.done();
       [t.left, t.right].forEach((pan, i) => pans.put(i, matrix.makeTranslation(pan.x, pan.top, pan.z)));
-      pans.done();
       // The chains only need drawing when something has moved.
       const state = u + tilt * 9;
       if (state === drawn) return;

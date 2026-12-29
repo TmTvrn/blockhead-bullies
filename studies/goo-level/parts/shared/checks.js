@@ -1,6 +1,7 @@
 // The pump lamps: one beside every checkpoint. A sponge cushion on a violet pump under a glass bulb; when it is rung it is squeezed, the bulb fills with light and stays lit.
 // All lamps together are five draws (cushions, sockets, glass, light, shine); only the pumps belong to what stands still.
 import * as T from 'three';
+import { Flock } from '../../view/engine/flock.js';
 import { floorAt } from '../../../../game/src/game/course/solids.js';
 
 const { sin, cos, min, max, exp, hypot, abs, sqrt } = Math;
@@ -55,29 +56,23 @@ function glow(o, dt, t, eye) {
 function lampDraws(ctx) {
   const { shape: K, mats, scene } = ctx;
   const n = ctx.L.checks.length || 1;
-  const many = (geometry, material, order = 0) => {
-    const o = new T.InstancedMesh(geometry, material, n);
-    o.frustumCulled = false;
-    o.receiveShadow = true;
-    o.renderOrder = order;
-    o.count = 0;
-    o.visible = false;
-    scene.add(o);
-    return o;
-  };
+  const many = (geometry, material, order = 0) =>
+    new Flock(geometry, material, n, { receive: true, order }).addTo(ctx, scene);
   const shape = lampShapes(K);
   const cushions = many(shape.cushion, mats.foam);
   const sockets = many(shape.socket, mats.steel);
   const bulbs = many(shape.bulb, mats.clear, 2);
   const cores = many(shape.core, mats.amber);
   // The shine: one quad each that faces us, its strength in the color.
-  const shines = many(
+  const shines = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, map: softSpot() }),
-    3,
+    n,
   );
-  shines.receiveShadow = false;
+  shines.frustumCulled = false;
+  shines.renderOrder = 3;
   shines.setColorAt(0, AMBER);
+  scene.add(shines);
   const draws = [cushions, sockets, bulbs, cores, shines];
   const put = (o, x, y, z, rz, sx, sy = sx) => {
     O.position.set(x, y, z);
@@ -107,11 +102,8 @@ function lampDraws(ctx) {
       shines.setColorAt(shines.count++, tone.copy(AMBER).multiplyScalar(min(1, f * 0.55)));
     },
     end() {
-      for (const o of draws) {
-        o.visible = o.count > 0;
-        if (o.visible) o.instanceMatrix.needsUpdate = true;
-      }
-      if (shines.visible) shines.instanceColor.needsUpdate = true;
+      shines.visible = shines.count > 0;
+      shines.instanceMatrix.needsUpdate = shines.instanceColor.needsUpdate = shines.visible;
     },
   };
 }

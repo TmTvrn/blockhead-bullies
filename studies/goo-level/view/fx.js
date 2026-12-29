@@ -22,11 +22,11 @@ export default function (ctx) {
       r: 0,
       t: 0,
       g: 0,
-      c: 0,
+      color: new T.Color(),
       flat: 0,
     }));
   let nd = 0,
-    live = 0;
+    live = false;
   const mat = new T.MeshPhysicalMaterial({
     color: '#ffffff',
     roughness: 0.1,
@@ -45,7 +45,9 @@ export default function (ctx) {
     tint = new T.Color();
   dm.frustumCulled = false;
   dm.visible = false;
-  for (let i = 0; i < ND; i++) dm.setColorAt(i, COLORS[0]);
+  dm.setColorAt(0, COLORS[0]);
+  dm.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  dm.instanceColor.setUsage(T.DynamicDrawUsage);
   scene.add(dm);
   const drops = (e, n, speed = 4, up = 4, size = 0.09, color) => {
     n = Math.ceil(n * few);
@@ -68,11 +70,9 @@ export default function (ctx) {
       d.g = floorAt(L.solids, d.x + d.vx * 0.5, d.z + d.vz * 0.5, d.y + 0.6, 0, 0, un)?.y ?? -99;
       const p = L.poolAt(d.x, d.y + 0.5, d.z);
       if (p && p.y > d.g) d.g = p.y - 0.12;
-      if (color) dm.setColorAt((nd - 1) % ND, tint.set(color));
-      else dm.setColorAt((nd - 1) % ND, COLORS[i % 3]);
+      d.color.copy(color ? tint.set(color) : COLORS[i % 3]);
     }
-    dm.instanceColor.needsUpdate = true;
-    live = ND;
+    live = true;
   };
   // ---- sparkles and paper: quads that face us / tumble
   const NS = 220,
@@ -279,16 +279,12 @@ export default function (ctx) {
           if (near(r.at, 22) && random() < 0.4)
             drops({ x: r.at.x + rnd(0.5), y: r.at.y + 0.1, z: r.at.z + rnd((r.wide ?? 4) / 2) }, 1, 0.7, 1.6, 0.06);
       }
-      if (live > 0) {
+      // Only those in the air are drawn: they are written to the front of the list.
+      if (live) {
         let n = 0;
         for (let i = 0; i < ND; i++) {
           const d = D[i];
-          if (!d.on) {
-            M.makeScale(0, 0, 0);
-            dm.setMatrixAt(i, M);
-            continue;
-          }
-          n++;
+          if (!d.on) continue;
           d.t += dt;
           if (!d.flat) {
             d.vy -= 15 * dt;
@@ -315,11 +311,12 @@ export default function (ctx) {
             S.set(d.r / Math.sqrt(l), d.r * l, d.r / Math.sqrt(l));
           }
           M.compose(P.set(d.x, d.y, d.z), Q, S);
-          dm.setMatrixAt(i, M);
+          dm.setMatrixAt(n, M);
+          dm.setColorAt(n++, d.color);
         }
-        live = n;
-        dm.visible = n > 0;
-        dm.instanceMatrix.needsUpdate = true;
+        dm.count = n;
+        live = dm.visible = n > 0;
+        dm.instanceMatrix.needsUpdate = dm.instanceColor.needsUpdate = true;
       }
       let n = 0;
       for (let i = 0; i < NS; i++) {

@@ -74,7 +74,7 @@ export const slinger = (ctx, t) => {
   const K = ctx.shape;
   const id = t.partId;
   const n = 26;
-  const air = many(ctx, id, blockParts(K), n, { ball: [t.at.x + 3, t.at.y + 3, -107, 26] });
+  const air = many(ctx, id, blockParts(K), n);
   const { L } = ctx;
   t.always = false;
   basket(ctx, t);
@@ -105,7 +105,6 @@ export const slinger = (ctx, t) => {
       left += ((t.over ? 3 : 11) - left) * min(1, dt * 2);
       pile.slice(0, round(left)).forEach(([x, y, z, r]) => show(x, y, z, 0, r, 0.72));
       for (; i < n; i++) air.hide(i);
-      air.done();
     },
   };
 };

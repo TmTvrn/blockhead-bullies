@@ -44,7 +44,7 @@ function ringOfTeeth() {
   return geometry(q);
 }
 
-// A store of n of the same, the oldest is used again.
+// A store of n of the same. Each takes the first free place, so that the living ones stand close together at the front and only that stretch is drawn; if there is none, the oldest goes.
 function makeStore({ goo, add }, { P, N, I }, n, sizes, name, vertex) {
   const g = new T.InstancedBufferGeometry(),
     a = {};
@@ -57,26 +57,35 @@ function makeStore({ goo, add }, { P, N, I }, n, sizes, name, vertex) {
     a[k].setUsage(T.DynamicDrawUsage);
     g.setAttribute(k, a[k]);
   }
-  g.instanceCount = n;
+  g.instanceCount = 0;
   const m = add(new T.Mesh(g, goo(name, { vertex })));
   m.visible = false;
   m.name = name;
-  let next = 0,
-    until = 0; // the last one has gone by then
+  const ends = new Float32Array(n), // when each has gone, 0: long ago
+    free = (i, t) => t > ends[i] || t < ends[i] - 12; // or the clock was set back
   return {
     a,
-    next: () => next++ % n,
+    next(t) {
+      let first = 0;
+      for (let i = 0; i < n; i++) {
+        if (free(i, t)) return i;
+        if (ends[i] < ends[first]) first = i;
+      }
+      return first;
+    },
     // number i has changed; it is gone at `end`
     show(i, end) {
       for (const k in a) {
         a[k].addUpdateRange(i * a[k].itemSize, a[k].itemSize);
         a[k].needsUpdate = true;
       }
-      until = max(until, end);
+      ends[i] = end;
+      g.instanceCount = max(g.instanceCount, i + 1);
       m.visible = true;
     },
     tick(t) {
-      if (m.visible && (t > until || t < until - 12)) m.visible = false;
+      while (g.instanceCount && free(g.instanceCount - 1, t)) g.instanceCount--;
+      m.visible = g.instanceCount > 0;
     },
   };
 }
@@ -100,8 +109,8 @@ export function makeDrops({ L, calm }, kit, ripple) {
 
   // A puddle that is there in `time` seconds.
   function splat(x, y, z, size, time) {
-    const i = splats.next(),
-      t = now.value;
+    const t = now.value,
+      i = splats.next(t);
     splats.a.aFrom.setXYZW(i, x, y + 0.004 + 0.004 * rnd(), z, t + time);
     splats.a.aGo.setXYZW(i, size, 2.6 + 2 * rnd(), rnd() * 9, 1);
     splats.show(i, t + time + 5);
@@ -127,7 +136,7 @@ export function makeDrops({ L, calm }, kit, ripple) {
     const t = now.value;
     if (calm) n = ceil(n / 3);
     for (let k = 0; k < n; k++) {
-      const i = drops.next(),
+      const i = drops.next(t),
         a = rnd() * TAU,
         o = out * (0.35 + 0.85 * rnd()),
         vx = cos(a) * o + (dir ? dir[0] * push * (0.6 + 0.7 * rnd()) : 0),

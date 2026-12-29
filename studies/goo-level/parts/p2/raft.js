@@ -127,7 +127,6 @@ export const raft = (ctx, t) => {
         matrix.makeScale(1 + abs(bend) * 0.5, 1 - abs(bend) * 0.4, 1).setPosition(x + bend, 35.49, z);
         coats.put(i, matrix);
       });
-      coats.done();
     },
   };
 };

@@ -68,7 +68,6 @@ export const chime = (ctx, t) => {
           .scale(size)
           .setPosition(t.at.x, t.at.y, t.at.z),
       );
-      pool.m.done();
     },
   };
 };

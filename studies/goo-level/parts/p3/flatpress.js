@@ -102,11 +102,8 @@ export const flatpress = (real, t) => {
       const sh = (t.ouch + t.busy * 0.6) * 0.06 * sin(time * 70);
       const sc = t.wide / LEN;
       D.m.put(d, at(pose(x, y + HUB + sh + t.busy * 0.1, z, 0, 0, a, 1, 1, sc - 0.04)));
-      D.m.done();
       G.m.put(g, at(pose(x, y + HUB, z + half + 0.72, 0, 0, a)));
-      G.m.done();
       H.m.put(h, at(pose(x + 0.42, y + HUB - 0.33, z + half + 0.72, 0, 0, (-a * 14) / 9, 0.6)));
-      H.m.done();
       if (t.foe) {
         const v = t.through;
         const up = max(0, min(1, (t.t - 1.5) / 0.5));

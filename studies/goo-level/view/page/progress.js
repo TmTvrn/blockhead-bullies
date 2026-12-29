@@ -9,7 +9,7 @@ const SHARE = {
   decor: 0.9,
   bake: 1,
   hero: 3,
-  crew: 7,
+  crew: 0.5, // only the shapes, as a rule: see people/crew.js
   shaders: 2,
 };
 const ALL = Object.values(SHARE).reduce((a, b) => a + b);

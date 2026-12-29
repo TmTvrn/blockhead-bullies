@@ -95,7 +95,6 @@ export const tubes = (ctx, t) => {
         all.set(i, o.x, top, o.z, 1, 1.9 + i * 0.36, 1, 0, -k);
       });
       all.show(n);
-      all.done();
     },
   };
 };

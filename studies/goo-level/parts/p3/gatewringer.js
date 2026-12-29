@@ -159,13 +159,9 @@ export const gatewringer = (ctx, t) => {
       const a = (t.speed * time) / R;
       const shake = t.ouch * 0.08 * sin(time * 70);
       Y.m.put(yoke, pose(x, up + HUB - 0.55 + shake, z));
-      Y.m.done();
       D.m.put(d, pose(x, up + HUB + shake, z, 0, 0, t.dir * a, 1, 1, t.wide / LEN - 0.09));
-      D.m.done();
       G.m.put(g, pose(x, y + 2.4, z + half + 0.82, 0, 0, t.dir * a));
-      G.m.done();
       H.m.put(h, pose(x + 0.45, y + 1.72, z + half + 0.82, 0, 0, (-t.dir * a * 14) / 9));
-      H.m.done();
       if (t.open < 0.1)
         B.m.put(
           k,
@@ -182,7 +178,6 @@ export const gatewringer = (ctx, t) => {
           ),
         );
       else B.m.hide(k);
-      B.m.done();
       const on = t.warn ? calmOr(ctx, time, 7) : t.open < 0.5;
       for (const q of lamps) q.set(on);
       l.on = on ? 1 : 0.12;

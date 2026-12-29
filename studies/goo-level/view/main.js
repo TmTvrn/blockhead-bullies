@@ -99,6 +99,8 @@ async function start() {
   ctx.bake();
   const clear = clearView(ctx);
   lap('bake');
+  // The graphics card can go to work on the programs of the level while the hero is being made.
+  renderer.compile(scene, camera);
   await pause();
   const hero = buildHero(renderer, { size: min(size, 2048), anisotropy: 4, rays: still ? 16 : 64 }),
     acts = makeActing(hero.rig, calm),
@@ -154,7 +156,7 @@ async function start() {
     for (const f of L.foes)
       if (!f.dead && hypot(f.x - H.x, f.z - H.z) < 30 && (!calm || f.phase !== 'idle')) f.marks?.(marks, L.s.hero);
     for (const w of L.waves) marks.ring(w);
-    for (const o of L.things) o.marks?.(marks, L.s.hero);
+    for (const o of L.work.marks) o.marks?.(marks, L.s.hero);
   }
   function drawHero(dt) {
     flash *= exp(-12 * dt);
@@ -216,6 +218,7 @@ async function start() {
   console.log('ready', JSON.stringify(times));
   if (still) return;
   if (!play.bot) menu(true);
+  crew.start?.();
   const watch = makeWatchman(quality, !!options.asked);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
@@ -223,7 +226,7 @@ async function start() {
     last = now;
     step(min(0.05, seconds));
     draw();
-    if (play.on) watch(seconds);
+    if (play.on && !crew.busy) watch(seconds); // a picture that carried other work tells nothing about the machine
   });
 }
 

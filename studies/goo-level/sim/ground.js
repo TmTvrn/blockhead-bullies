@@ -1,6 +1,7 @@
 // Words for what one stands on: floors, slopes, sponges, and the slime below. See words.js.
-import { Solid, disc, rect, turned } from '../../../game/src/game/course/solids.js';
+import { disc, rect, turned } from '../../../game/src/game/course/solids.js';
 import { Pool } from './slime.js';
+import { makeSolid } from './solid.js';
 import { Sponge } from './sponge.js';
 
 const { hypot, atan2 } = Math;
@@ -10,8 +11,8 @@ export function groundWords(k, now) {
   const { L } = k;
   // skin: 'deck' floor plates, 'round' round deck, 'pipe' big pipe top, 'wall', 'glass', 'cork' floats, 'roller', 'chute', 'mat', 'stone', 'hidden' = no picture made by itself
   const solid = (skin, [x, y, z], poly, depth = 1.2, more = {}) => {
-    const s = new Solid({ id: `${skin}${now.ids++}`, skin, x, z, top: y, depth, poly });
-    Object.assign(s, more, { partId: now.part.id });
+    const s = makeSolid({ id: `${skin}${now.ids++}`, skin, x, z, top: y, depth, poly }, more);
+    s.partId = now.part.id;
     L.solids.push(s);
     return s;
   };

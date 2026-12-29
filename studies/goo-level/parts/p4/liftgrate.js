@@ -82,7 +82,7 @@ export const liftgrate = (ctx, t) => {
   B.rotation.y = PI;
   const dish = stirrup(ctx, t);
   const n = 16;
-  const links = many(ctx, id, linkParts(K), n, { shadow: false, ball: [D.x, y - 1.5, D.z, 4] });
+  const links = many(ctx, id, linkParts(K), n, { shadow: false });
   let last = -1;
   let sw = 0;
   let sv = 0;
@@ -110,7 +110,6 @@ export const liftgrate = (ctx, t) => {
           links.put(i, pose(D.x, from + q, D.z + ((lz - D.z) * q) / max(0.2, L), 0, i & 1 ? PI / 2 : 0, 0, 0.8));
         else links.hide(i);
       }
-      links.done();
     },
   };
 };

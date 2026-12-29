@@ -3,12 +3,14 @@
 //   goo(K, path, length, { at: [u, ...] | n, seed, size, long }) => part   a few fat green tongues over the same edge
 //   lathe(K, kind, [[r, y, edge], ...], sides, m)   tube(K, kind, points, r, sides)   box(K, kind, x, y, z, w, h, d, o)
 //   bolts(K, [matrix, ...], r) => parts             drips(K, [[x, y, z, length, r], ...]) => part
-//   many(ctx, partId, parts, count) => { set(i, x, y, z, sx, sy, sz, ry), show(n), done() }     equal things in one draw
+//   many(ctx, partId, parts, count) => { set(i, x, y, z, sx, sy, sz, ry), show(n) }     equal things in one draw
 //   spray(ctx) => burst(x, y, z, n, { vx, vy, vz, spread, size, life })   blobs of slime in the air; one pool for all
 //   brass(ctx)                                     the cast brass of the toy world, made once
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { materials } from '../../../materials/index.js';
+import { Flock } from '../engine/flock.js';
+import { byKind, clean } from './instanced.js';
 const { sin, cos, PI, max, min, abs, hypot, floor } = Math;
 export const rnd = (n) => {
     const v = sin(n * 127.1 + 11.7) * 43758.5453;
@@ -199,49 +201,31 @@ export function drips(K, list, kind = 'slime') {
     );
   return b.take(kind);
 }
-const clean = (g) => {
-  const c = new T.BufferGeometry(),
-    n = g.attributes.position.count;
-  for (const a of ['position', 'normal']) c.setAttribute(a, g.attributes[a]);
-  c.setAttribute('edge', g.attributes.edge ?? new T.Float32BufferAttribute(new Float32Array(n), 1));
-  c.setIndex(g.index ?? [...Array(n).keys()]);
-  return c;
-};
 export function many(ctx, id, parts, count) {
-  const by = {};
-  for (const p of parts) (by[p.kind] ??= []).push(clean(p.geometry));
   const M = new T.Matrix4(),
     Q = new T.Quaternion(),
     E = new T.Euler(),
     P = new T.Vector3(),
     S = new T.Vector3();
-  const list = Object.entries(by).map(([kind, l]) => {
-    const m = new T.InstancedMesh(mergeGeometries(l), ctx.mats[kind], count);
-    m.name = kind;
-    m.frustumCulled = false;
-    m.count = 0;
-    m.castShadow = !['clear', 'lamp', 'slime', 'bubble'].includes(kind);
-    if (kind === 'clear' || kind === 'bubble') m.renderOrder = 2;
-    ctx.group(id).add(m);
-    return m;
-  });
+  const list = [...byKind(parts)].map(([kind, geometry]) =>
+    new Flock(geometry, ctx.mats[kind], count, {
+      name: kind,
+      cast: !['clear', 'lamp', 'slime', 'bubble'].includes(kind),
+      order: kind === 'clear' || kind === 'bubble' ? 2 : 0,
+    }).addTo(ctx, ctx.group(id)),
+  );
+  const show = (n) => {
+    for (const m of list) m.count = n;
+  };
+  show(0);
   return {
-    list,
+    show,
     put(i, at) {
-      for (const m of list) {
-        m.setMatrixAt(i, at);
-        m.instanceMatrix.needsUpdate = true;
-      }
+      for (const m of list) m.setMatrixAt(i, at);
     },
     set(i, x, y, z, sx = 1, sy = sx, sz = sx, ry = 0, rx = 0, rz = 0) {
       M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz));
       for (const m of list) m.setMatrixAt(i, M);
-    },
-    show(n) {
-      for (const m of list) m.count = n;
-    },
-    done() {
-      for (const m of list) m.instanceMatrix.needsUpdate = true;
     },
   };
 }
@@ -284,7 +268,6 @@ export function spray(ctx) {
       m.set(n++, o.x, o.y, o.z, k * (1 - v * 0.35), k * (1 + v * (abs(o.vy) > 2 ? 0.7 : 0)), k * (1 - v * 0.35));
     }
     m.show(n);
-    if (n) m.done();
   };
   return (ctx.spray_ = burst);
 }

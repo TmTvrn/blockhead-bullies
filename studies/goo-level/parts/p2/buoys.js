@@ -1,5 +1,6 @@
 // Buoys that rock on the slime and show where the canal runs.
 import * as T from 'three';
+import { Flock } from '../../view/engine/flock.js';
 import { merge } from '../../view/shapes/lacquer.js';
 
 const { sin, cos, PI } = Math;
@@ -102,12 +103,8 @@ const buoyParts = (K) => {
 // Gives back rock(time).
 export function buoys(ctx, id) {
   const meshes = buoyParts(ctx.shape).map((part) => {
-    const mesh = new T.InstancedMesh(part.geometry, ctx.mats[part.kind], PLACES.length);
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    ctx.group(id).add(mesh);
-    return mesh;
+    const flock = new Flock(part.geometry, ctx.mats[part.kind], PLACES.length, { name: part.kind, receive: true });
+    return flock.addTo(ctx, ctx.group(id));
   });
   const matrix = new T.Matrix4();
   const turn = new T.Quaternion();
@@ -126,6 +123,5 @@ export function buoys(ctx, id) {
       matrix.compose(place, turn.setFromEuler(angles), one);
       for (const mesh of meshes) mesh.setMatrixAt(i, matrix);
     });
-    for (const mesh of meshes) mesh.instanceMatrix.needsUpdate = true;
   };
 }

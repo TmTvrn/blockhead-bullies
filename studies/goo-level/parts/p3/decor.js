@@ -257,7 +257,6 @@ export default function (ctx) {
       GEARS.forEach((x, i) =>
         big.put(i, M.copy(K.at(x, SHAFT_Y, SHAFT_Z, 0, PI / 2, 0)).multiply(K.at(0, 0, 0, 0, 0, t * 1.4 + i))),
       );
-      big.done();
     },
   };
 }

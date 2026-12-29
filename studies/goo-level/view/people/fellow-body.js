@@ -30,21 +30,21 @@ const goldenGlass = () =>
 
 // nf friends of the level and ng golden ones at most
 export function makeFellowBodies(ctx, nf, ng) {
-  const { L, scene, shape: K, calm } = ctx,
+  const { L, shape: K, calm } = ctx,
     h = L.me,
     n = nf + ng,
     shapes = makeBodies(K),
     parts = makeParts(K),
-    sponges = shapes.slice(0, -1).map((b) => many(scene, b.geometry, ctx.mats.foam, nf || 1)),
-    bodies = [...sponges, many(scene, shapes.at(-1).geometry, goldenGlass(), ng)],
-    hard = makeCrowd(scene, plastic(), [
+    sponges = shapes.slice(0, -1).map((b) => many(ctx, b.geometry, ctx.mats.foam, nf || 1)),
+    bodies = [...sponges, many(ctx, shapes.at(-1).geometry, goldenGlass(), ng)],
+    hard = makeCrowd(ctx, plastic(), [
       [parts.eye, n * 2],
       [parts.mouth, n],
       [parts.shutEye, n * 2],
       [parts.boot, n * 2],
       ...makeHats().map((g) => [g, n]),
     ]),
-    soft = makeCrowd(scene, fluff(), [
+    soft = makeCrowd(ctx, fluff(), [
       [parts.lid, n * 2],
       [parts.arm, n * 2],
     ]),
@@ -189,10 +189,6 @@ export function makeFellowBodies(ctx, nf, ng) {
       drawHat(p, b, H, W, grow);
     },
     end() {
-      for (const b of bodies) {
-        b.visible = b.count > 0;
-        if (b.count) b.instanceMatrix.needsUpdate = true;
-      }
       hard.show(mouths.count > 0);
       soft.show(mouths.count > 0);
     },

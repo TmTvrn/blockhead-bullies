@@ -56,7 +56,7 @@ export function stageOf(L) {
     },
     danger(h) {
       return (
-        L.things.some((t) => t.danger?.(h)) ||
+        L.work.danger.some((t) => t.danger?.(h)) ||
         L.pools.some((p) => p.high !== undefined && p.inside(h.x, h.z) && h.y < p.high + 0.1 && h.y > p.y - p.deep)
       );
     },

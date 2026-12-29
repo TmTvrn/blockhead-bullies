@@ -4,12 +4,13 @@
 //   foe.size           how big, 1 = as he stands in the crew's showroom      foe.flat, foe.unseen   somebody else draws him, or nobody
 //   foe.ox, foe.oz     a clip that walks by itself: his boots belong at (x - ox, z - oz)
 //   ctx.crew.bodyFor(foe) -> the rig, if he has one just now              ctx.crew.dent(foe, x, y, z, r)   a dent that stays with the foe, not with the body
-//   ctx.crew.wake      add functions (foe, body) here that run after his pose: decor of his own
 // What the simulation calls a phase and what a body calls a clip is not always the same: see CLIP. A weapon in several parts (TOOL) loses them one by one.
-// Dressing takes a second or more each. With a dress() that can work in slices (option `slice`, it returns a promise then) only who stands nearest to the
-// start is ready before the first picture; the others follow in the order of their way, SLICE ms at a time. ctx.crew.ready = a promise, all of them are there.
-// Whoever comes near somebody who is not dressed yet: he sees nobody, and nobody hurts him; that body is next.   ?late tries this with any dress().
+// Before the first picture only those are dressed whom one could see from there: at the start of the level nobody. Their shapes are all made by then, that
+// cannot be cut into slices. The others are dressed in the order of their way, SLICE ms in one picture and nothing while he fights.
+// ctx.crew.ready = a promise, all of them are there        ctx.crew.busy   this picture had to carry a slice (it says nothing about the speed of the machine)
+// Whoever comes near somebody who is not dressed yet: he sees nobody, and nobody hurts him; that body is next.
 // Beyond NEAR metres he has a coarse skin: the same corners, dents and paint, a sixth of the triangles.
+// Out of the picture and farther from the hero than HEARD he rests: neither posed nor drawn. His place always comes from the simulation, so he comes back where he is.
 import * as T from 'three';
 import * as saw from 'cast:saw';
 import * as bomb from 'cast:bomb';
@@ -27,6 +28,7 @@ const { hypot, min, max, sin, cos, abs, PI } = Math,
   FAR = 46,
   NEAR = 20,
   SLICE = 5,
+  HEARD = 20, // the shadow of the level ends 18.5 m from the hero, so from here on nothing of him falls into the picture
   SMALL = 0.3;
 const CREW = { cobra, squeezer, guzzler, punchy, slinger, saw, bomb, walker },
   can = (n) => !!(CREW[n]?.makeModel && CREW[n]?.makeActing);
@@ -124,9 +126,13 @@ function coarse(g) {
   const box = new Map(),
     to = new Int32Array(p.count),
     sg = (x) => (x > 0.45 ? 2 : x < -0.45 ? 0 : 1),
+    cell = (x) => Math.round(x / GRID) + 512, // he is a few units tall
     out = [];
   for (let i = 0; i < p.count; i++) {
-    const k = `${Math.round(p.getX(i) / GRID)},${Math.round(p.getY(i) / GRID)},${Math.round(p.getZ(i) / GRID)},${sg(q.getX(i)) * 9 + sg(q.getY(i)) * 3 + sg(q.getZ(i))},${j ? j.getX(i) : 0},${c ? c.getX(i) : 0}`;
+    // All of it in one whole number: 3 x 10 bits of place, 27 ways to look, 256 joints, 64 quarters of a paint (METALS have some).
+    const place = (cell(p.getX(i)) * 1024 + cell(p.getY(i))) * 1024 + cell(p.getZ(i)),
+      way = sg(q.getX(i)) * 9 + sg(q.getY(i)) * 3 + sg(q.getZ(i)),
+      k = ((place * 27 + way) * 256 + (j ? j.getX(i) : 0)) * 64 + (c ? Math.round(c.getX(i) * 4) : 0);
     let b = box.get(k);
     if (b === undefined) box.set(k, (b = i));
     to[i] = b;
@@ -167,10 +173,10 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
       ).length;
     count[b] = min(f.big ? 1 : 3, max(count[b] ?? 0, n));
   }
-  const only = new URLSearchParams(location.search).get('crew')?.split(',');
-  const Q = new URLSearchParams(location.search),
-    h0 = L.s.hero,
+  const only = new URLSearchParams(location.search).get('crew')?.split(','),
+    seen = (f, h) => !f.dead && !f.flat && !f.unseen && hypot(f.x - h.x, f.z - h.z) < FAR && abs(f.y - h.y) < 26,
     close = (name) => {
+      const h0 = L.s.hero;
       let d = Infinity;
       for (const f of everybody)
         if (bodyOf(f) === name && !f.dead && !f.unseen && !/^helper-/.test(f.id)) {
@@ -179,30 +185,34 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
         }
       return d; /* bosses sit in side rooms */
     },
-    sleep = () => new Promise((r) => setTimeout(r, 0));
-  let later = Q.has('late') && !still;
-  const build = async (name, i, late) => {
-    const src = CREW[name],
-      m = src.makeModel();
-    if (late) await sleep();
+    // One slice in every picture. Before there are pictures, or when nobody looks, one after the other.
+    waiting = [],
+    turn = () =>
+      new Promise((go) => {
+        if (runs && !document.hidden) waiting.push(go);
+        else setTimeout(go, 0);
+      });
+  let runs = false;
+  // m: his model, late: the page is already drawing
+  const build = async ({ name, i, m }, late) => {
+    const src = CREW[name];
     const job = dress(renderer, name, m.nodes, m.parts, {
       size: i ? size / 2 : size,
       anisotropy,
       rays: late ? 40 : 16,
       scars: m.marks ?? [],
-      ...(still ? {} : { slice: SLICE }),
+      ...(still ? {} : { slice: SLICE, wait: turn }),
     });
-    if (typeof job.then === 'function') later = true;
     const rig = await job,
       me = Object.assign({}, m, rig);
     me.live ??= {};
-    if (late) await sleep();
+    if (late) await turn();
     me.act = src.makeActing(me);
     fx.wire?.(me);
     rig.root.visible = false;
     if (late) {
       if (ctx.quality) me.paint.shared.uFine.value = ctx.quality.fine;
-      await sleep();
+      await turn();
     }
     const b = {
       name,
@@ -245,13 +255,20 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
     } catch {
       b.burst = null;
     }
-    if (late) await sleep();
+    if (late) await turn();
+    const thick = [];
     me.root.traverse((o) => {
-      if (o.isMesh && o.visible && (o.isSkinnedMesh || me.meshes.includes(o))) {
-        const far = coarse(o.geometry);
-        if (far) b.skins.push({ o, near: o.geometry, far });
-      }
+      if (o.isMesh && o.visible && (o.isSkinnedMesh || me.meshes.includes(o))) thick.push(o);
     });
+    let began = performance.now();
+    for (const o of thick) {
+      const far = coarse(o.geometry);
+      if (far) b.skins.push({ o, near: o.geometry, far });
+      if (late && performance.now() - began > SLICE / 2) {
+        await turn();
+        began = performance.now();
+      }
+    }
     // Little parts (screws, teeth, buckles) cast no shadow of their own: each would be one more draw.
     {
       const k = SCALE * (everybody.find((f) => bodyOf(f) === name)?.size ?? 1);
@@ -279,7 +296,7 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
   for (const [name, n] of Object.entries(count)) {
     if (only && !only.includes(name)) continue;
     pools[name] = [];
-    for (let i = 0; i < n; i++) jobs.push({ name, i });
+    for (let i = 0; i < n; i++) jobs.push({ name, i, m: null });
   }
   const next = () => {
     let b = 0;
@@ -287,23 +304,29 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
       if (jobs[i].i < jobs[b].i || (jobs[i].i === jobs[b].i && close(jobs[i].name) < close(jobs[b].name))) b = i;
     return jobs.splice(b, 1)[0];
   };
-  while (jobs.length) {
-    const j = next();
-    await build(j.name, j.i, false);
+  for (const j of jobs) {
+    j.m = CREW[j.name].makeModel();
     await pause();
-    if (later) break;
   }
-  const ready = (async () => {
+  const isWanted = () => still || jobs.some((j) => everybody.some((f) => bodyOf(f) === j.name && seen(f, L.s.hero)));
+  while (jobs.length && isWanted()) {
+    await build(next(), false);
+    await pause();
+  }
+  // Called when the first picture is there.
+  const dressRest = async () => {
+    runs = true;
     while (jobs.length) {
+      await turn();
       const j = next();
       try {
-        await build(j.name, j.i, true);
+        await build(j, true);
       } catch (e) {
         console.warn(j.name, e);
       }
-      await sleep();
     }
-  })();
+  };
+  const isFighting = () => all.some((b) => b.broke || (b.foe?.awake && !b.foe.over && b.foe.away_ < HEARD));
   const hush = (me) => {
     for (const k in me.live) {
       const l = me.live[k];
@@ -395,19 +418,32 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
     b.me.root.visible = false;
     hush(b.me);
   };
-  const seen = (f, h) => !f.dead && !f.flat && !f.unseen && hypot(f.x - h.x, f.z - h.z) < FAR && abs(f.y - h.y) < 26,
-    near = [];
-  const wake = [];
+  const near = [],
+    view = new T.Matrix4(),
+    sight = new T.Frustum(),
+    ball = new T.Sphere();
+  // Is he in the last picture, or nearly? The three metres round him are for a camera that turns: he has found his feet before he is seen.
+  const inPicture = (f, size) => {
+    ball.center.set(f.x, f.y + size, f.z);
+    ball.radius = 1.6 * size + 3;
+    return sight.intersectsSphere(ball);
+  };
   return {
     pools,
     dent,
-    wake,
-    ready,
+    ready: null,
+    busy: false,
+    start() {
+      this.ready = dressRest();
+    },
     bodyFor(f) {
       return pools[bodyOf(f)]?.find((b) => b.foe === f && !b.broke)?.me;
     },
     tick(dt) {
       const h = L.s.hero;
+      this.busy = waiting.length > 0 && !isFighting();
+      if (this.busy) waiting.shift()();
+      sight.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       near.length = 0;
       for (const f of L.foes)
         if (seen(f, h)) {
@@ -439,8 +475,7 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
         }
         if (!near.includes(f)) free(b);
       }
-      if (jobs.length || later)
-        for (const f of near) if (pools[bodyOf(f)]?.length === 0) f.peace = max(f.peace ?? 0, 0.4); // not dressed yet: he leaves everybody alone
+      for (const f of near) if (pools[bodyOf(f)]?.length === 0) f.peace = max(f.peace ?? 0, 0.4); // not dressed yet: he leaves everybody alone
       for (const name in pools) {
         const pool = pools[name];
         let k = 0;
@@ -468,7 +503,6 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
           r = b.me.root,
           s = b.state;
         if (!f || b.broke) continue;
-        r.visible = true;
         r.position.set(f.x - (f.ox ?? 0), f.y, f.z - (f.oz ?? 0));
         r.rotation.set(0, f.yaw, 0);
         const fat = 1 + 0.22 * (f.extra.full ?? 0),
@@ -479,6 +513,14 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
           b.burst.tick(dt);
           b.lost -= dt;
         }
+        const rests = f.away_ > HEARD && !(b.lost > 0) && !inPicture(f, f.size ?? 1);
+        if (rests) {
+          if (r.visible) hush(b.me);
+          r.visible = false;
+          b.dt = 0;
+          continue;
+        }
+        r.visible = true;
         if (!b.lost || b.lost <= 0) skin(b, f.away_ > (b.far ? NEAR - 2 : NEAR) * (f.size ?? 1));
         b.dt += dt;
         if (dt && f.away_ > 24 && (b.skip ^= 1)) continue; // far away every second picture is enough
@@ -501,8 +543,7 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
         b.me.act.pose(s);
         if (dt) b.me.act.tick?.(b.dt, camera);
         b.dt = 0;
-        if (f.extra.wave === false && b.me.wave) b.me.wave.visible = false;
-        /* the level draws his spray */ for (const w of wake) w(f, b);
+        if (f.extra.wave === false && b.me.wave) b.me.wave.visible = false; // the level draws his spray
         if (b.me.paint?.shared.uFlash) b.me.paint.shared.uFlash.value = f.flash * (calm ? 0.02 : 0.1);
       }
     },

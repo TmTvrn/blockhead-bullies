@@ -53,7 +53,6 @@ export const shower = (ctx, t) => {
         }
       }
       m.show(n);
-      m.done();
     },
   };
 };

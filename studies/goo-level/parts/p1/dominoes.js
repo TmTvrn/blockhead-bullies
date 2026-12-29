@@ -152,7 +152,6 @@ export const dominoes = (ctx, t) => {
   const far = t.tiles.at(-1).z;
   const near = t.tiles[0].z;
   const long = near - far + 1.9;
-  const ball = [0, y + 1, (near + far) / 2, long];
   // Every pip belongs to a tile and has its place on it, once in front and once behind.
   const pipPlaces = t.tiles.flatMap((_, n) =>
     [0, 1].flatMap((behind) =>
@@ -169,8 +168,8 @@ export const dominoes = (ctx, t) => {
       ]),
     ),
   );
-  const tiles = many(ctx, id, tileParts(K, t.wide, t.tall, t.thick), t.tiles.length, { ball });
-  const pips = many(ctx, id, pipParts(K), pipPlaces.length, { ball, shadow: false });
+  const tiles = many(ctx, id, tileParts(K, t.wide, t.tall, t.thick), t.tiles.length);
+  const pips = many(ctx, id, pipParts(K), pipPlaces.length, { shadow: false });
   const tileMatrices = t.tiles.map(() => new T.Matrix4());
   const pipMatrix = new T.Matrix4();
   buildKeel(ctx, t, near, far, long);
@@ -183,8 +182,6 @@ export const dominoes = (ctx, t) => {
         tiles.put(i, tileMatrices[i].makeRotationX(-tile.a).setPosition(0, y + tile.dip, tile.z)),
       );
       pipPlaces.forEach(([n, place], i) => pips.put(i, pipMatrix.multiplyMatrices(tileMatrices[n], place)));
-      tiles.done();
-      pips.done();
       sinceRung += dt;
       bell.rotation.x = sinceRung < 6 ? 0.7 * exp(-sinceRung * 0.7) * sin(sinceRung * 7) : 0;
     },

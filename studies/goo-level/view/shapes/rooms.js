@@ -3,7 +3,8 @@
 //   inner(ctx, id)                          a room nobody sees from outside: { show(on) } hides everything of that part, however near he is
 
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Flock } from '../engine/flock.js';
+import { byKind } from './instanced.js';
 
 const { PI, sin, cos } = Math;
 
@@ -40,36 +41,22 @@ export const inner = (ctx, id) => {
 };
 
 export function many(ctx, id, parts, n) {
-  const by = {};
-  for (const p of parts) {
-    const g = new T.BufferGeometry(),
-      c = p.geometry.attributes.position.count;
-    for (const a of ['position', 'normal']) g.setAttribute(a, p.geometry.attributes[a]);
-    g.setAttribute('edge', p.geometry.attributes.edge ?? new T.Float32BufferAttribute(new Float32Array(c), 1));
-    g.setIndex(p.geometry.index ?? [...Array(c).keys()]);
-    (by[p.kind] ??= []).push(g);
-  }
-  const all = Object.entries(by).map(([kind, l]) => {
-    const m = new T.InstancedMesh(l.length > 1 ? mergeGeometries(l) : l[0], ctx.mats[kind], n);
-    m.name = kind;
-    m.count = 0;
-    m.castShadow = !['clear', 'lamp', 'slime'].includes(kind);
-    m.receiveShadow = kind !== 'slime';
-    if (kind === 'clear') m.renderOrder = 2;
-    m.frustumCulled = false;
-    ctx.group(id).add(m);
-    return m;
-  });
+  const all = [...byKind(parts)].map(([kind, geometry]) =>
+    new Flock(geometry, ctx.mats[kind], n, {
+      name: kind,
+      cast: !['clear', 'lamp', 'slime'].includes(kind),
+      receive: kind !== 'slime',
+      order: kind === 'clear' ? 2 : 0,
+    }).addTo(ctx, ctx.group(id)),
+  );
+  const show = (c) => {
+    for (const a of all) a.count = c;
+  };
+  show(0);
   return {
-    all,
+    show,
     put(i, m) {
       for (const a of all) a.setMatrixAt(i, m);
-    },
-    show(c) {
-      for (const a of all) {
-        a.count = c;
-        a.instanceMatrix.needsUpdate = true;
-      }
     },
   };
 }

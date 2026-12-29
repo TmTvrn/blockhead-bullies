@@ -3,8 +3,10 @@
 // out of the shadow on its own. herd(name, material, pieces, { hole }) -> { mesh, holes }: holes = the same pieces with the material that lets the hero
 // be seen (view/engine/clear.js). A piece: { fine, coarse, coarsest, faint, box, level 0 none 1 fine .. 4 faint, casts, hole }. view/engine/kit.js sets the last three.
 import * as T from 'three';
-const frustum = new T.Frustum(),
-  M = new T.Matrix4();
+import { makeSeen } from './seen.js';
+
+const picture = makeSeen(), // what the camera sees
+  beam = makeSeen(); // what the lamp that throws shadows sees
 // A copy of a material for herds: three.js takes the class for its own BatchedMesh, but nothing here needs a matrix of its own. Uniforms stay shared, only the seed is always 0.
 const plain = (s) => {
   s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader;
@@ -46,16 +48,11 @@ class Herd extends T.Mesh {
       _multiDrawCount: 0,
     });
   }
-  // Which stretches this camera needs, near ones first: what lies behind them is then thrown away cheaply.
-  gather(camera, shadow) {
-    frustum.setFromProjectionMatrix(
-      M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-      camera.coordinateSystem,
-      camera.reversedDepth,
-    );
+  // Which stretches this picture needs, near ones first: what lies behind them is then thrown away cheaply.
+  gather(isIn) {
     let n = 0;
     for (const p of this.list)
-      if (p.level && (shadow ? p.casts : p.hole === this.hole) && frustum.intersectsBox(p.box)) {
+      if (p.level && isIn(p)) {
         const s = p.at[p.level];
         this._multiDrawStarts[n] = s[0];
         this._multiDrawCounts[n++] = s[1];
@@ -63,10 +60,13 @@ class Herd extends T.Mesh {
     this._multiDrawCount = n;
   }
   onBeforeRender(r, s, camera) {
-    this.gather(camera, false);
+    picture.look(camera);
+    this.gather((p) => p.hole === this.hole && picture.box(p.box));
   }
-  onBeforeShadow(r, o, camera, shadowCamera) {
-    this.gather(shadowCamera, true);
+  // Only what the lamp sees. Not what the camera sees: this shadow is kept while the camera turns (view/engine/shadow.js, which also says how fine).
+  onBeforeShadow(r, o, camera, lamp) {
+    beam.look(lamp);
+    this.gather((p) => p.casts && beam.box(p.box));
   }
   // Glass the other way round: far ones first.
   sort() {
@@ -90,27 +90,33 @@ export function herd(name, material, pieces, { cast = true, receive = true, clea
     corners = 0;
   const all = [];
   for (const p of pieces) {
+    const own = [];
     p.at = [null];
     let g = p.fine;
     for (const k of ['fine', 'coarse', 'coarsest', 'faint']) {
       g = p[k] ?? g;
-      let e = all.find((q) => q.g === g && q.p === p);
+      let e = own.find((q) => q.g === g);
       if (!e) {
-        all.push((e = { g, p, from: points, at: [corners * 4, g.index.count] }));
-        points += g.attributes.position.count;
+        // The versions of a piece mostly share their corners.
+        const same = own.find((q) => q.g.attributes.position === g.attributes.position);
+        own.push((e = { g, from: same?.from ?? points, isNew: !same, at: [corners * 4, g.index.count] }));
+        if (!same) points += g.attributes.position.count;
         corners += g.index.count;
       }
       p.at.push(e.at);
     }
+    all.push(...own);
   }
   const P = new Float32Array(points * 3),
     N = new Float32Array(points * 3),
     E = new Float32Array(points),
     I = new Uint32Array(corners);
-  for (const { g, from, at } of all) {
-    P.set(g.attributes.position.array, from * 3);
-    N.set(g.attributes.normal.array, from * 3);
-    E.set(g.attributes.edge.array, from);
+  for (const { g, from, at, isNew } of all) {
+    if (isNew) {
+      P.set(g.attributes.position.array, from * 3);
+      N.set(g.attributes.normal.array, from * 3);
+      E.set(g.attributes.edge.array, from);
+    }
     const a = g.index.array;
     for (let i = 0, o = at[0] / 4; i < a.length; i++) I[o + i] = a[i] + from;
   }

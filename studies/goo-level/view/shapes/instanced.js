@@ -1,8 +1,9 @@
 // Many of the same in one draw, and joining shapes (used by the parts, fittings.js and rooms).
-// Everything there is many of (drums, pads, gears, lamps, chain links) is instanced: `many(ctx, part, parts, n)` gives { put(i, matrix), hide(i), done() }.
+// Everything there is many of (drums, pads, gears, lamps, chain links) is instanced: `many(ctx, part, parts, n)` gives { put(i, matrix), hide(i) }.
 
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Flock } from '../engine/flock.js';
 import { ROOM } from './room-parts.js';
 
 const { PI } = Math;
@@ -50,29 +51,36 @@ const twin = (ctx, kind) => {
   return (all[kind] = m);
 };
 
-// ---- instances
-export function many(ctx, id, parts, n, { shadow = true, ball } = {}) {
-  // ball: [x, y, z, r] holds them all: then they cost nothing out of sight
+// A shape with exactly what the kit's surfaces ask for, so that shapes can be joined.
+export function clean(geometry) {
+  const g = new T.BufferGeometry(),
+    n = geometry.attributes.position.count;
+  for (const a of ['position', 'normal']) g.setAttribute(a, geometry.attributes[a]);
+  g.setAttribute('edge', geometry.attributes.edge ?? new T.Float32BufferAttribute(new Float32Array(n), 1));
+  g.setIndex(geometry.index ?? [...Array(n).keys()]);
+  return g;
+}
+// The shapes of one kind joined to one: Map(kind => geometry).
+export function byKind(parts) {
   const by = new Map();
-  for (const p of parts) {
-    const g = new T.BufferGeometry(),
-      c = p.geometry.attributes.position.count;
-    for (const a of ['position', 'normal']) g.setAttribute(a, p.geometry.attributes[a]);
-    g.setAttribute('edge', p.geometry.attributes.edge ?? new T.Float32BufferAttribute(new Float32Array(c), 1));
-    g.setIndex(p.geometry.index ?? [...Array(c).keys()]);
-    by.has(p.kind) ? by.get(p.kind).push(g) : by.set(p.kind, [g]);
+  for (const { kind, geometry } of parts) {
+    const g = clean(geometry);
+    by.has(kind) ? by.get(kind).push(g) : by.set(kind, [g]);
   }
-  const all = [...by].map(([kind, list]) => {
-    const m = new T.InstancedMesh(list.length > 1 ? mergeGeometries(list) : list[0], twin(ctx, kind), n);
-    m.name = kind;
-    m.castShadow = shadow && !['clear', 'lamp', 'amber'].includes(kind);
-    m.receiveShadow = kind !== 'slime';
-    if (kind === 'clear') m.renderOrder = 2;
-    m.frustumCulled = false;
-    for (let i = 0; i < n; i++) m.setMatrixAt(i, NONE);
-    ctx.group(id).add(m);
-    return m;
-  });
+  for (const [kind, list] of by) by.set(kind, list.length > 1 ? mergeGeometries(list) : list[0]);
+  return by;
+}
+
+// ---- instances
+export function many(ctx, id, parts, n, { shadow = true } = {}) {
+  const all = [...byKind(parts)].map(([kind, geometry]) =>
+    new Flock(geometry, twin(ctx, kind), n, {
+      name: kind,
+      cast: shadow && !['clear', 'lamp', 'amber'].includes(kind),
+      receive: kind !== 'slime',
+      order: kind === 'clear' ? 2 : 0,
+    }).addTo(ctx, ctx.group(id)),
+  );
   return {
     put(i, m) {
       for (const a of all) a.setMatrixAt(i, m);
@@ -80,15 +88,6 @@ export function many(ctx, id, parts, n, { shadow = true, ball } = {}) {
     hide(i) {
       for (const a of all) a.setMatrixAt(i, NONE);
     },
-    done() {
-      if (ball && !all[0].frustumCulled)
-        for (const a of all) {
-          a.boundingSphere = new T.Sphere(new T.Vector3(ball[0], ball[1], ball[2]), ball[3]);
-          a.frustumCulled = true;
-        }
-      for (const a of all) a.instanceMatrix.needsUpdate = true;
-    },
-    all,
   };
 }
 

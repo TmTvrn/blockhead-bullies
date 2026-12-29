@@ -6,7 +6,7 @@ import { geometry, tube } from './goo.js';
 import { DRIP_V } from './shaders.js';
 
 const { max, hypot, floor } = Math;
-const PLACE = 18; // metres: long lists fall apart into places so big, each with its own distance
+const PLACE = 9; // metres: long lists fall apart into places so big, each with its own distance
 
 // One drip: the thread and the ball under it.
 function unit(n, thread, ball) {

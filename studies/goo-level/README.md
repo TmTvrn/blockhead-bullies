@@ -6,10 +6,10 @@ Two halves. **The machine** (`sim/`, `parts/`) knows no picture and also runs in
 
 | Folder | What |
 |---|---|
-| `sim/` | the level machine: `world.js` one step of the game, `stage.js` what the original game asks for, `words.js` the words a part is written in (with `ground.js`, `machines.js`), `sponge.js`, `slime.js`, `twin.js` the hero of goo, `finds.js` beads and checkpoints, `film.js`, `saving.js` |
+| `sim/` | the level machine: `world.js` one step of the game, `stage.js` what the original game asks for, `words.js` the words a part is written in (with `ground.js`, `machines.js`), `sponge.js`, `slime.js`, `solid.js` the game's solid laid out to be read quickly (new fields of solids are named there), `twin.js` the hero of goo, `finds.js` beads and checkpoints, `film.js`, `saving.js` |
 | `foes/` | how the six bullies think and fight, `helper.js` the one who was let live and helps later; their bodies come from `studies/crew/cast/` |
 | `parts/` | `p1` the drip, `p2` stepping sponges, `p3` wringer hall, `p4` slime lift and thrower, `p5` breathing room, `p6` big tank and lid, `home` slide and goal, `drain` Guzzler's pit, `pump` Squeezer's room, `hall` the great room around it all, `shared` things several parts use |
-| `view/` | `main.js` puts the page together and runs the clock; `page/` address line, camera, hands, menu, quality, `window.go`; `engine/` drawing cheaply, light, surfaces; `slime/` slime and sponges; `shapes/` building blocks for machines; `people/` bullies and little ones; `screen/` menus and map; `props/` posters and packs; `sound/`; `fx.js` effects |
+| `view/` | `main.js` puts the page together and runs the clock; `page/` address line, camera, hands, menu, quality, `window.go`; `engine/` drawing cheaply, light, shadow, surfaces; `slime/` slime and sponges; `shapes/` building blocks for machines; `people/` bullies and little ones; `screen/` menus and map; `props/` posters and packs; `sound/`; `fx.js` effects |
 | `test/` | the automatic player and every check |
 | `reviews/` | what critics found, round by round; `notes-*.md` old working notes |
 | `PLAN.md` | the idea of the level and the owner's rules for it |
@@ -39,7 +39,7 @@ Target: `studies/goo-room/reference/picture.jpg` and what was reached, `studies/
 Bodies come from `studies/crew/cast/`; nobody here builds a body of their own. If one breaks a rule, tell the director on issue 17; the stand-in stays until it is right.
 
 ## Limits for speed
-One view at 1080p: under 350 draws, under 900 000 triangles, no new real lights (use `ctx.light`), no transmission, no extra render pass over the whole picture without asking the lead. Things that stand still go through `ctx.still` or `ctx.set` (joined per part and material). Many equal ones: `InstancedMesh`. No garbage per frame.
+One view at 1080p: under 350 draws, under 700 000 triangles with the shadow, no new real lights (use `ctx.light`), no transmission, no extra render pass over the whole picture without asking the lead. Things that stand still go through `ctx.still` or `ctx.set` (joined per part and material). What `ctx.still` or `ctx.set` has placed never moves and never goes: its shadow is kept from picture to picture (`view/engine/shadow.js`). Many equal ones that move: `many(...)` or a `Flock` (`view/engine/flock.js`). No garbage per frame.
 
 ## Check
 Needs `npm ci` in `game/` first. The page is one file without outside parts: `dist/level.html`.

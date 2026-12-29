@@ -26,40 +26,41 @@ function isFree(L, h, p, x, z) {
 
 class Twin {
   // up 0..1 how far he is out (springy), low = where the slime is, y = his soles, hop = metres above that, wob = sideways, hands[2] = [side, up, forward] of his own
+  L = null;
+  target = null;
+  burstYaw = undefined;
+  phase = 'none';
+  age = 0;
+  still = 0;
+  up = 0;
+  uv = 0;
+  x = 0;
+  y = 0;
+  z = 0;
+  low = 0;
+  yaw = 0;
+  hop = 0;
+  wob = 0;
+  wv = 0;
+  base = 0;
+  claps = 0;
+  given = false;
+  gifts = 0;
+  giftAt = 0;
+  own = 0;
+  wave = 0;
+  clap = 0;
+  rest = 0;
+  lastClap = 9;
+  pool = null;
+  hands = [
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  ring = new Float32Array(N * W);
+  at = 0;
   constructor(home) {
-    Object.assign(this, {
-      home,
-      phase: 'none',
-      age: 0,
-      still: 0,
-      up: 0,
-      uv: 0,
-      x: 0,
-      y: 0,
-      z: 0,
-      low: 0,
-      yaw: 0,
-      hop: 0,
-      wob: 0,
-      wv: 0,
-      base: 0,
-      claps: 0,
-      given: false,
-      gifts: 0,
-      giftAt: 0,
-      own: 0,
-      wave: 0,
-      clap: 0,
-      rest: 0,
-      lastClap: 9,
-      pool: null,
-      hands: [
-        [0, 0, 0],
-        [0, 0, 0],
-      ],
-      ring: new Float32Array(N * W),
-      at: 0,
-    });
+    this.home = home;
     this.target = {
       x: 0,
       y: 0,

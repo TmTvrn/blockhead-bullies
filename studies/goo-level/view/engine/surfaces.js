@@ -70,10 +70,11 @@ void body(){
   #ifdef LOW
   vec4 w=vec4(0.,0.,.5,0.);
   #else
-  vec4 w=two(tWear,vec2(.77,.69),vec2(.13,.4),NONE);w.rg*=1.-smoothstep(.010,.030,px);
+  // From some 25 metres on the flakes are finer than a pixel: their mean will do.
+  vec4 w=vec4(0.,0.,.5,0.);if(px<.06){w=mix(two(tWear,vec2(.77,.69),vec2(.13,.4),NONE),w,smoothstep(.035,.06,px));w.rg*=1.-smoothstep(.010,.030,px);}
   #endif
   // Hair lines all one way, thin as hair: gone long before they could turn into a blur.
-  vec4 h=two(tWood,vec2(.9,2.6),vec2(0.),NONE);float hair=((h.r-.5)+(h.b-.5)*.6)*(1.-smoothstep(.0035,.010,px));
+  float hair=0.;if(px<.010){vec4 h=two(tWood,vec2(.9,2.6),vec2(0.),NONE);hair=((h.r-.5)+(h.b-.5)*.6)*(1.-smoothstep(.0035,.010,px));}
   float scuff=smoothstep(.50,.70,s.a+(c.a-.5)*.5)*w.g,nick=w.r*(.35+.65*smoothstep(.45,.6,c.b));
   float bevel_=max(smoothstep(.45,.95,rim),0.),worn=bevel_*(.55+.45*smoothstep(.40,.62,w.b+(s.b-.5)*.6));
   col=mix(uTop0,uTop1,sat(tone+plate_*.55));col*=1.+hair*.07;col=mix(col,uRim,sat(rimmed*(.55+.25*w.b)+lip*.38+worn*.85+scuff*.13+nick*.30));col*=1.-seam*.72;

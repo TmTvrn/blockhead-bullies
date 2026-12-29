@@ -61,7 +61,6 @@ export const tunnel = (ctx, t) => {
         const q = i % 8;
         flap.put(i, pose(x + s * 1.02, y + 1.6, z + (q - 3.5) * 0.53, 0, 0, -0.75 + 0.16 * sin(time * 7 + i * 1.9)));
       }
-      flap.done();
     },
   };
 };

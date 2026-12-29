@@ -9,7 +9,8 @@
 //   soak(n, from)  wring(blow)  aim: another sponge (or anything with soak()), or { x, y, z } | null
 // Events: bounce (original's), boing { power }, soaked, squirt { from, to, n, time }, squish { power }, soak { n } a squirt arrived in it,
 //   glug { w } it swallows once more and sinks (float), sunk (float under), up (float back), drench { foe, n } a squirt hit a bully: brains decide what that means
-import { Solid, disc, rect, turned } from '../../../game/src/game/course/solids.js';
+import { disc, rect, turned } from '../../../game/src/game/course/solids.js';
+import { makeSolid } from './solid.js';
 
 const { hypot, min, max, abs, exp, sin, cos, atan2, floor } = Math;
 const clamp = (x) => max(0, min(1, x));
@@ -35,6 +36,21 @@ const PLAIN = {
   hops: 0,
   hopAt: -9,
   load: 0,
+  // Only some have these. They stand here so that all sponges are built alike: reading them is quicker then.
+  yaw: undefined,
+  path: undefined,
+  leg: undefined,
+  offset: undefined,
+  hold: undefined,
+  onWring: undefined,
+  onPunch: undefined,
+  target: undefined,
+  life: undefined,
+  splash: undefined,
+  cage: undefined,
+  lift: undefined,
+  task: undefined,
+  deg: undefined,
 };
 
 export class Sponge {
@@ -54,7 +70,7 @@ export class Sponge {
     this.gulps = 0;
     this.under = false;
     this.caught = false;
-    this.solid = new Solid({
+    this.solid = makeSolid({
       id: this.id,
       skin: 'sponge',
       x,
@@ -232,13 +248,10 @@ export class Sponge {
     }
     this.bob *= exp(-dt * 3);
     const o = this.wobble;
-    for (const [a, v] of [
-      ['x', 'vx'],
-      ['z', 'vz'],
-    ]) {
-      o[v] += (-o[a] * 150 - o[v] * 7) * dt;
-      o[a] += o[v] * dt;
-    }
+    o.vx += (-o.x * 150 - o.vx * 7) * dt;
+    o.x += o.vx * dt;
+    o.vz += (-o.z * 150 - o.vz * 7) * dt;
+    o.z += o.vz * dt;
     s.top = this.topNow();
     s.vy = (s.top - py) / dt;
     s.depth = this.kind === 'float' ? this.dry + 0.4 : s.top - this.y;
