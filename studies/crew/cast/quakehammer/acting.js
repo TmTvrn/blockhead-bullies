@@ -160,12 +160,14 @@ function aim(him, s) {
 // ---- one picture
 // A new clip begins, or he stops or sets off all at once: may it start from the pose he was in?
 function begin(him, s, old, halt) {
-  const { P, clip } = him,
+  const { J, P, clip } = him,
     { time: t = 0 } = s,
     downed = him.seam.next(s, clip.id, clip.at),
+    // Parts in the air cannot be blended; those he has really lost do not matter, unless the seam carries him already.
+    whole = !old.fl.length || (him.seam.k(t) === 0 && old.fl.every((f) => J[f.n].userData.off)),
     follows = t >= clip.at && t - clip.at < 0.12;
   clip.fade = halt ? 0.36 : 0.14; // the head needs a moment for the way
-  clip.from = !downed && follows && !old.fl.length && P.fl.length < 2 ? old : null;
+  clip.from = !downed && follows && whole && P.fl.length < 2 ? old : null;
   clip.since = t;
   him.heard = {};
 }

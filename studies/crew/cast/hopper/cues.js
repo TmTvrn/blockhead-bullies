@@ -12,6 +12,7 @@ import {
   DROP,
   FALL,
   HEAD,
+  HEAVE,
   HISS,
   HIT,
   HOP,
@@ -23,7 +24,9 @@ import {
   OUTAGE,
   OVER,
   PIN2,
+  PULLS,
   PUMP,
+  RAMS,
   SIT,
   TOP1,
   TOP2,
@@ -92,6 +95,12 @@ const CUES = {
         if (i > 3) feet(him, 1, 0.1);
       }
     });
+    RAMS.forEach((a, i) => {
+      if (now(a)) {
+        feet(him, 2 + i, 0.12 + 0.03 * i);
+        springs.rat.v += 2 + i;
+      }
+    });
   },
   strike(him, now) {
     if (now(0.04)) {
@@ -100,6 +109,10 @@ const CUES = {
       slam(him, landAt(him), 0, oneLeg(him) ? 0.7 : 1.3, false, false);
     }
     if (now(0.14)) dust(him, 0, 0, 8, 0.4, 2.4);
+    // The steam that carries him gives out.
+    [0.24, 0.38, 0.54, 0.7].forEach((a, i) => {
+      if (now(a)) hiss(him, 4 - i, 0.24 - 0.04 * i, 3);
+    });
     if (now(HIT)) {
       oneLeg(him)
         ? slam(him, LAND[0] + landAt(him), LAND[1], 1.2, false, true)
@@ -136,6 +149,10 @@ const CUES = {
         springs.pad.v += 3;
       }
     });
+    if (now(HEAVE + 0.3)) {
+      dust(him, 0, 0.6, 5, 0.22);
+      springs.rat.v += 3;
+    }
     if (now(OVER + 0.1)) {
       feet(him, 4, 0.2);
       streak(him, [0.3, 1, 0], 2.3);
@@ -148,6 +165,9 @@ const CUES = {
   },
   kickwind(him, now) {
     if (now(0.55)) dust(him, -FOOT, -1, 2, 0.12);
+    PULLS.forEach((a, i) => {
+      if (now(a + 0.04)) steam(him, 'shinR', 2 + i, 0.1 + 0.03 * i, 2);
+    });
     if (now(HISS)) steam(him, 'shinR', 5, 0.2, 3);
   },
   lamewind(him, now) {

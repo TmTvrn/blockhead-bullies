@@ -23,7 +23,7 @@ import { die, surrender } from './clips-end.js';
 import { fidget } from './clips-fidget.js';
 import { helps } from './clips-helps.js';
 import { dizzy, gasp, ouch, panic } from './clips-hurt.js';
-import { drive, fume, held, laugh, notice, sleep, stand } from './clips-idle.js';
+import { coughs, drive, fume, held, laugh, notice, sleep, stand } from './clips-idle.js';
 import { recover } from './clips-recover.js';
 import { hear, scrape } from './cues.js';
 import { cornersOfAll } from './flying.js';
@@ -156,6 +156,7 @@ function aim(him) {
     else if (extra?.calm) {
       const u = (t % 17) - 7;
       if (u > 0 && u < TOTAL.fidget) fidget(P, u);
+      else coughs(P, u + 4);
     }
   }
   const clip = phase === 'act' ? actOf('roller', ACTS, extra?.act) : CLIPS[phase];

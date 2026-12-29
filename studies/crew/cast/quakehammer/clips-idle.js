@@ -100,16 +100,16 @@ export function notice(him, s) {
   const { P } = him,
     { F } = P;
   const a = ease(s / 0.16) * (1 - ease((s - 0.62) / 0.22)),
-    gap = 0.4 * min(1, min(abs(s - 0.2), abs(s - 0.42)) / 0.1) ** 1.4;
-  toWrist(P, 0, BOTTOM + gap, 1.9, a);
-  P.hp = mix(P.hp, 0, a);
+    lift = min(1, min(abs(s - 0.18), abs(s - 0.47)) / 0.145) ** 1.3;
+  toWrist(P, 0, BOTTOM + 1.2 * lift, 1.9, a);
+  P.hp = mix(P.hp, -0.2 * lift, a);
   P.rx = 0.2 * a;
   P.y -= 0.06 * a;
   F.mood = s < 0.12 ? 'idle' : 'angry';
   F.up = 0.5 * a;
   F.brow = -0.8;
-  cue(P, 'tap0', s > 0.2);
-  cue(P, 'tap1', s > 0.42);
+  cue(P, 'tap0', s > 0.18);
+  cue(P, 'tap1', s > 0.47);
 }
 export function sleep(him, s, t) {
   const { P } = him,
@@ -274,23 +274,24 @@ export function laugh(him, s) {
   up = min(1.05, max(0, up));
   const wheeze = beat(s, 1.36, 1.48, 2.1, 2.25),
     q = sin(s * 40) * wheeze,
+    roll = sin((s - 1.36) * 15) * wheeze * P.calm, // out of breath he rolls over the slab from edge to edge
     sway = sin(s * 7.85 - 1.7);
   toWrist(P, 0.35 * sway * up, BOTTOM + 2.3 * up, mix(2.1, 1.3, up), on);
   P.touch = on > 0.98 ? 1 - ease(up * 9) : 0;
   P.gap = 0.05 * max(0, q);
   P.near = on;
   P.hp = -0.4 * up * on + 0.05 * (1 - on);
-  P.hr = 0.2 * sway * up * on + 0.03 * q;
+  P.hr = 0.2 * sway * up * on + 0.03 * q + 0.13 * roll;
   P.rx = 0.2 * on - 0.25 * up;
-  P.rz = 0.05 * q;
-  P.y = -0.1 * on + jump + 0.05 * q;
+  P.rz = 0.05 * q - 0.09 * roll;
+  P.y = -0.1 * on + jump + 0.05 * q + 0.14 * abs(roll);
   P.ring = last < 0.3 ? 0.18 * exp(-last * 10) : 0;
   P.hum = exp(-last * 4);
   for (const i of [0, 1]) put(P, i, -0.25 * jump, jump * (i ? 0.75 : 0.95), 0.5 * jump, 0);
   if (wheeze > 0.3) {
     const d = max(0, sin(s * 24));
-    P.y1 += 0.3 * d * wheeze;
-    P.p1 -= 0.25 * d * wheeze;
+    P.y1 += 0.55 * d * wheeze;
+    P.p1 -= 0.4 * d * wheeze;
   }
   F.mood = s < 1.3 ? 'haha' : s < 2.2 ? 'chuckle' : 'smug';
   F.up = 0.3 * on;

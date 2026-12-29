@@ -69,6 +69,11 @@ const ONCE = {
     emit(him, 'clink', { on: me.root, x: a1.x, y: a1.y, z: a1.z, dir: [0, 1, 0.3], r: 0.35 });
     G.y.v -= 1.5;
   },
+  // The gold one is back where it always is.
+  home: (him) => {
+    const { x, y, z } = him.balls.at[0];
+    emit(him, 'clink', { on: him.me.root, x, y: y - 0.3, z, dir: [0, 1, 0.3], r: 0.45 });
+  },
   gone: ({ G }) => {
     G.lid.v += 7;
     G.crown.v += 1.5;
@@ -172,6 +177,11 @@ export function hear(him, n) {
     dust(him, side[i % 2] * 1.8, 0.8, 6, 0.2);
     G.y.v -= 2;
     G.crown.v += 1.2;
+  } else if (k === 'step') {
+    dust(him, side[i % 2] * 2, 0.9, 2, 0.13);
+    G.y.v -= 0.5;
+    G.rz.v += side[i % 2] * 0.35;
+    G.crown.v += 0.5;
   } else if (k === 'clack') {
     G.lid.v += 3;
     emit(him, 'sparks', at(him, 'tube', 0, TOP + 0.1, 1, { dir: [0, 0.4, 1], n: 4, speed: 2 }));

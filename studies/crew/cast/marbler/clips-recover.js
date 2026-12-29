@@ -260,8 +260,8 @@ function outOfBreath(P, u, slump) {
     peer = span(u, 1.12, 1.8, 0.14),
     knock = beat(u, 1.3, 1.36, 1.38, 1.47) + beat(u, 1.5, 1.56, 1.58, 1.68),
     sigh = beat(u, 1.74, 1.86, 1.94, 2.12);
-  P.y -= (0.3 - 0.05 * pant + 0.08 * sigh) * slump;
-  P.rx += (0.3 + 0.045 * pant - 0.05 * peer + 0.07 * sigh) * slump;
+  P.y -= (0.3 - 0.1 * pant + 0.08 * sigh) * slump;
+  P.rx += (0.3 - 0.08 * pant - 0.05 * peer + 0.07 * sigh) * slump;
   P.rz -= (0.17 + 0.05 * peer + 0.1 * knock) * slump;
   P.ry += (0.12 + 0.2 * peer) * slump;
   P.x += (0.1 + 0.08 * knock) * slump;
@@ -269,8 +269,6 @@ function outOfBreath(P, u, slump) {
   P.rattle += 0.6 * knock;
   P.lid -= 0.1 * knock;
   P.stance = max(P.stance, slump);
-  P.w0 += 0.14 * slump;
-  P.w1 -= 0.14 * slump;
   hand(P, 'b', slump, [-2.75, 1.75 + 0.04 * pant, 1.0 + 0.1 * pant], [0.05, -1, 0.3], [-1, 0.1, 0.2], 0.25, {
     spread: 0.12,
   });

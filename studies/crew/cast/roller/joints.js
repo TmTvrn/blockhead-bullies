@@ -43,10 +43,10 @@ export function apply(him) {
   live.whirl = P.whirl;
   showFace(him);
 }
-// When he teeters, the whole axle tips over the wheel that stays down. Gives back how far that lifts him.
+// When he teeters, the whole axle tips over the wheel that stays down; a jolt throws both up. Gives back how far that lifts him.
 function placeWheels({ P, gone, sides }) {
   const { tip } = P,
-    lifted = WHEELX * abs(sin(tip)),
+    lifted = WHEELX * abs(sin(tip)) + P.kick,
     a = P.splay - 1.2 * P.flop, // how far they lie outwards
     up = abs(a) > 0.001 ? RW * cos(a) + 0.45 * abs(sin(a)) : RW;
   for (const { s, wheel, slip } of sides) {

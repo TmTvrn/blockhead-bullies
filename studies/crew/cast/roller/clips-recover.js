@@ -44,15 +44,16 @@ function admires(P, u) {
   P.side = u < 0.2 ? 0.6 : 0;
   F.mood = u < 0.5 ? 'grit' : 'smug';
   if (look > 0) sights(P, u, look);
-  // For that look he goes down on his belly: wheels apart, the fork stretched out before him. Up again only with the shock.
+  // For that look he goes down on his belly: wheels flat out, the fork stretched far before him, his nose on the drum, wagging his tail like a dog. Up again only with the shock.
   const low = ease((u - 1.12) / 0.32) * (1 - ease((u - FLAW) / 0.09));
-  P.y -= 0.36 * low;
+  P.y -= 0.37 * low;
   P.rx -= 0.085 * low;
+  P.by = 0.15 * sin(u * 8.5) * low * P.calm;
   P.rz *= 1 - 0.35 * low;
-  P.dz += 1.25 * low;
+  P.dz += 1.1 * low;
   P.dy -= 0.2 * low;
-  P.flop = 0.6 * low;
-  P.lean = 0.09 * sin(u * 17) * low;
+  P.flop = 0.95 * low;
+  P.lean = 0.16 * sin(u * 8.5 - 0.9) * low;
   P.pop = 0.1 * low * abs(sin(u * 8.5));
 }
 // Along the left edge, along the right edge, one eye shut, the brim pulled down against the sun.
@@ -76,6 +77,7 @@ function sights(P, u, look) {
     P.cap = mix(0.34, -0.05, min(1, j));
     P.rx = 0.085 - 0.14 * j + 0.17 * g;
     P.y = 0.12 * j - 0.1 * g;
+    P.kick = 0.45 * beat(see, 0.02, 0.12, 0.15, 0.27);
     P.pop = 0.6 * beat(see, 0, 0.06, 0.1, 0.24);
     F.look = 0.9;
     F.brow = g > 0.5 ? -1 : 1;

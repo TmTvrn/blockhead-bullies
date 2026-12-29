@@ -6,7 +6,7 @@ import { snap } from '../../kit/fall.js';
 import { a1, a2, bounce, cOf, head, way } from './balls.js';
 import { PIN, broken, lie } from './clips-bare.js';
 import { BALL, KIDS } from './model.js';
-import { TAU, mod } from './numbers.js';
+import { B0, DIM, TAU, mod } from './numbers.js';
 import { cue, hand, hang, lies, lift, roll } from './pose.js';
 import { TOTAL } from './times.js';
 const { PI, abs, cos, exp, floor, max, sin } = Math;
@@ -127,6 +127,16 @@ export function helps(him, u, T0) {
   F.brow = 0.7;
   cue(P, 'whee' + floor(u / beatT), s > 2.4 % beatT);
 }
+// Only the gold one goes straight up, stays away for a while, and comes down where it always lies: in the cup on his head, wherever that lies now.
+const AWAY = 1.2;
+function goldFalls({ J: { body } }, s, from, o) {
+  a1.copy(DIM).sub(B0).applyQuaternion(body.quaternion).add(body.position);
+  const k = clamp01(s / AWAY);
+  o.lerpVectors(from, a1, ease(k));
+  if (k < 1) o.y = mix(from.y, a1.y, k) + 8 * hop(k);
+  else o.y += bounce(s - AWAY, 0, 9, 0.42)[0];
+  return o;
+}
 // Where ball i flies when he bursts.
 function everywhere(him, s, i, o) {
   const { P } = him,
@@ -136,7 +146,7 @@ function everywhere(him, s, i, o) {
     up = 9 + 5 * abs(sin(i * 1.3)),
     [y] = bounce(s, 4, up, 0.55);
   if (i) way(him, cOf(P, i, P.turns), a2);
-  else head(him, a2);
+  else return goldFalls(him, s, head(him, a2), o);
   a2.y = 0;
   o.lerpVectors(a2, a1.set(sin(a) * R, 0, cos(a) * R), e);
   o.y = BALL + y;
@@ -202,4 +212,5 @@ export function die(him, u, T0) {
   P.gold = 1;
   P.balls = (i, o) => everywhere(him, s, i, o);
   for (let i = 0; i < 4; i++) cue(P, 'rain' + i, s > 0.5 + 0.14 * i);
+  cue(P, 'home', s > AWAY);
 }

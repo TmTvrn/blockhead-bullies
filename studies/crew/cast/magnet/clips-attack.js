@@ -4,12 +4,28 @@ import { clamp01, mix } from '../../../../game/src/core/math.js';
 import { ANKLE, SIT } from './model.js';
 import { back, ring, sides, up } from './numbers.js';
 import { squat, swing, tell, to } from './pose.js';
-import { BONK, CLONK, CUES, D, DOWN, FLIP, HITS, LAST, LOOT, RECOIL, RISE, SHOT, SLIP } from './times.js';
+import {
+  BONK,
+  CLONK,
+  CUES,
+  D,
+  DOWN,
+  FLIP,
+  HEAVES,
+  HITS,
+  JUMP_BACK,
+  LAST,
+  LOOT,
+  RECOIL,
+  RISE,
+  SHOT,
+  SLIP,
+} from './times.js';
 const { PI, abs, cos, exp, max, min, sin } = Math;
 
-// ---- the attack. Pieces first: `w` counts seconds of the pull.
-function loot(P, w) {
-  for (let i = 0; i < LOOT.length; i++) P.loot[i] = { kind: 'pull', w };
+// ---- the attack. Pieces first: they all do the same and share one note about it.
+function loot(P, what) {
+  for (let i = 0; i < LOOT.length; i++) P.loot[i] = what;
 }
 
 // Every catch knocks at him, from the side it came from.
@@ -26,7 +42,7 @@ export function notice(him, u) {
   const { P } = him,
     { F } = P;
   // Something steel over there. And there. And there!
-  const a = up(u, 0.05, 0.12) - 2 * up(u, 0.28, 0.12) + 1.6 * up(u, 0.52, 0.1);
+  const a = up(u, 0.03, 0.11) - 2 * up(u, 0.22, 0.11) + 1.6 * up(u, 0.41, 0.1);
   F.x = a;
   F.y = -0.5;
   P.sy = a * 0.45;
@@ -34,34 +50,42 @@ export function notice(him, u) {
   P.ry = a * 0.12;
   P.hx += a * 0.5;
   P.rz -= a * 0.06;
-  P.hy -= 0.25 * up(u, 0.5, 0.2);
-  P.sx = -0.14 * up(u, 0.5, 0.2);
-  F.mood = u < 0.5 ? 'sniff' : 'manic';
+  P.hy -= 0.25 * up(u, 0.4, 0.2);
+  P.sx = -0.14 * up(u, 0.4, 0.2);
+  F.mood = u < 0.4 ? 'sniff' : 'manic';
   F.brow = 0.4;
-  loot(P, u - D.notice);
+  loot(P, { kind: 'pull', w: u - D.notice });
 }
+// How far he has thrown himself back, and to which side.
+const [FIRST, SECOND] = HEAVES,
+  thrown = (h, w) => h.deep * beat(w, h.from, h.down, h.go, h.over),
+  haul = (w) => max(thrown(FIRST, w), thrown(SECOND, w)),
+  aside = (w) => FIRST.side * thrown(FIRST, w) + SECOND.side * thrown(SECOND, w);
 export function pull(him, w, t) {
   const { P } = him,
     { F } = P;
-  const down = back(w / 0.42),
-    eager = up(w, 0.7, 1.5);
-  const last = up(w, 2.6, 0.35),
-    haul = (x) =>
-      max(0.42 * beat(x, 0.42, 0.56, 0.66, 0.8), 0.7 * beat(x, 0.86, 1.0, 1.1, 1.24), beat(x, 1.3, 1.48, 2.5, 2.9)),
+  const down = back(w / 0.24),
+    eager = up(w, 0.3, 0.8),
+    last = up(w, 1.36, 0.24),
     h = haul(w),
-    tug = w > 1.48 ? 1 - 0.35 * abs(sin((w - 1.48) * 7)) : 1;
-  // Three heaves, each deeper: he digs in, throws himself back, and the block hangs behind. Before each one a shoe finds a wider stand.
+    lean = aside(w),
+    deep = SECOND.down,
+    tug = w > deep ? 1 - 0.35 * abs(sin((w - deep) * 9)) : 1;
+  // Two heaves, the second with all of him: he digs in, throws himself back, and the block hangs behind. Before each one a shoe finds a wider stand.
   squat(P, min(1.04, down) * mix(0.42, 0.93, last), 3.3, 0.3);
-  P.w0 += (0.45 * up(w, 0.68, 0.16) + 0.3 * up(w, 1.12, 0.16)) * (1 - last);
-  P.w1 += (0.65 * up(w, 1.12, 0.16) + 0.1) * (1 - last);
-  P.hy -= 0.72 * h * tug;
+  P.w0 += 0.75 * up(w, 0.38, 0.14) * (1 - last);
+  P.w1 += 0.75 * up(w, 0.06, 0.14) * (1 - last);
+  P.hy += 0.75 * beat(w, SECOND.from - 0.16, SECOND.from - 0.02, SECOND.from, deep) - 0.85 * h * tug; // up on his toes first, then down with all of him
   P.hz = 0.45 * down - 1.05 * h * tug + 0.1 * eager * last;
   P.rx = 0.12 * down - 0.42 * h * tug;
   P.sx = -0.3 * haul(w - 0.08);
   P.bp = 0.1 * haul(w - 0.08);
+  P.hx = 1.15 * lean;
+  P.rz -= 0.24 * lean;
+  P.sz += 0.24 * aside(w - 0.08);
   P.rz += 0.022 * h * h * sin(t * 57);
-  P.hx = 0.03 * h * h * sin(t * 61);
-  P.hum = up(w, 0.35, 0.5) * (1 - 0.7 * up(w, LAST, 0.3));
+  P.hx += 0.03 * h * h * sin(t * 61);
+  P.hum = up(w, 0.14, 0.3) * (1 - 0.7 * up(w, LAST, 0.18));
   P.buzz = P.hum * (0.35 + 0.65 * eager);
   P.lever = mix(0.55, 0.8, down);
   // He leans to each piece as it comes.
@@ -77,14 +101,14 @@ export function pull(him, w, t) {
   F.y = -0.45;
   P.sy = 0.4 * look;
   P.sz -= 0.05 * look;
-  F.mood = w < 0.4 ? 'grit' : w < 1.1 ? 'angry' : w < 2.45 ? 'manic' : 'haha';
+  F.mood = w < 0.18 ? 'grit' : w < 0.66 ? 'angry' : w < LAST ? 'manic' : 'haha';
   F.glow = 0.55 * P.hum;
-  F.brow = w < 1.1 ? -0.7 : 0.3;
-  loot(P, w);
+  F.brow = w < 0.66 ? -0.7 : 0.3;
+  loot(P, { kind: 'pull', w });
   tell(P, w, CUES.pull);
   knocks(P, w);
   // The nut on his head: he goes cross-eyed after it.
-  if (w > HITS[4] && w < HITS[4] + 0.35) {
+  if (w > HITS[4] && w < HITS[4] + 0.18) {
     F.mood = 'shock';
     F.y = 1;
     F.x = 0;
@@ -95,16 +119,18 @@ export function pull(him, w, t) {
 export function count(him, u, t) {
   const { P } = him,
     { F } = P;
-  const rise = up(u, 0, 0.35);
+  const rise = up(u, 0, 0.16);
   squat(P, 0.93 * (1 - 0.7 * rise), 3.75, 0.3 * (1 - rise));
   P.hz = 0.1 * (1 - rise);
   // The left one is light: up, a nod, down. The right one hardly leaves the floor, sinks back, and needs all of him.
-  const L = beat(u, 0.12, 0.32, 0.56, 0.76),
-    R = max(0.34 * beat(u, 0.78, 0.96, 1.0, 1.14), beat(u, 1.18, 1.5, 1.86, 2.06)),
-    hug = up(u, 2.02, 0.22),
-    lift = L - R,
-    sag = beat(u, 1.3, 1.62, 1.86, 2.06),
-    heft = beat(u, 0.78, 0.92, 1.4, 1.55);
+  const left = (x) => beat(x, 0.04, 0.17, 0.25, 0.37),
+    right = (x) => beat(x, 0.36, 0.52, 0.66, 0.78),
+    L = left(u),
+    R = right(u),
+    hug = up(u, 0.74, 0.12),
+    lift = left(u + 0.05) - right(u + 0.05), // first he leans, then the pole goes up
+    sag = beat(u, 0.44, 0.58, 0.66, 0.78),
+    heft = beat(u, 0.32, 0.4, 0.54, 0.62);
   P.hx -= lift * 1.7;
   P.rz += lift * 0.16;
   to(P, 1, L, 2.3, 1.5 + 0.18 * sin(u * 22), 2.2, 0, -0.3, 0, 0.45);
@@ -116,16 +142,15 @@ export function count(him, u, t) {
   F.y = -0.35;
   P.sy = lift * 0.5;
   P.sz = -lift * 0.12;
-  P.bp = 0.12 * abs(lift) + 0.24 * L * abs(sin((u - 0.3) * 13)) - 0.2 * heft;
+  P.bp = 0.12 * abs(lift) + 0.24 * L * abs(sin((u - 0.04) * 19)) - 0.2 * heft;
   P.sx += 0.14 * heft;
   // Everything jingles for joy.
   P.hy += hug * (0.12 * abs(sin(u * 13)) - 0.35);
   P.rz += hug * 0.07 * sin(u * 13);
   P.sz += hug * 0.12 * sin(u * 13 - 0.8);
   P.sx += hug * -0.12;
-  F.mood =
-    u < 0.8 ? 'chuckle' : u < 1.0 ? 'manic' : u < 1.18 ? 'shock' : u < 1.6 ? 'grit' : u < 2.02 ? 'manic' : 'haha';
-  loot(P, D.pull + u);
+  F.mood = u < 0.36 ? 'chuckle' : u < 0.46 ? 'shock' : u < 0.64 ? 'grit' : 'haha';
+  loot(P, { kind: 'pull', w: D.pull + u });
   P.hum = 0.25;
   P.jingle = max(L * 0.6, R * 0.6, hug);
   P.buzz = 0.1;
@@ -135,16 +160,18 @@ export function shoot(him, u, t) {
     { F } = P;
   count(him, D.count, t);
   P.jingle = 0;
-  /* the poles go out wide on their way over, so his face stays free */ const sit = up(u, 0, 0.22),
-    a = u < 0.2 ? 0 : mix(0, 1.5 * PI - 0.07, back((u - 0.2) / (FLIP - 0.2))),
-    aim = up(u, 0.12, 0.2),
+  /* the poles go out wide on their way over, so his face stays free */ const sit = up(u, 0, 0.18),
+    a = u < 0.16 ? 0 : mix(0, 1.5 * PI - 0.07, back((u - 0.16) / (FLIP - 0.16))),
+    aim = up(u, 0.1, 0.17),
     shot = max(0, u - SHOT),
     hang = up(u, FLIP, 0.12) * (u < SHOT ? 1 : 0);
   P.hx = P.rz = P.sz = P.sx = P.bp = 0;
   P.hy = mix(P.hy, SIT, sit);
-  P.lever = mix(0.8, -0.75, back((u - 0.1) / 0.14));
+  P.lever = mix(0.8, -0.75, back((u - 0.08) / 0.13));
   // Level, aimed, and off it goes in the same frame; only then the poles punch out and are thrown up.
   const late = max(0, shot - RECOIL),
+    fly = clamp01(late / JUMP_BACK),
+    land = late - JUMP_BACK,
     kick = up(late, 0, 0.09) * exp(-max(0, late - 0.09) * 6),
     long =
       3.7 +
@@ -155,23 +182,24 @@ export function shoot(him, u, t) {
     rest = up(u, SHOT + 0.52, 0.4);
   for (const i of [0, 1]) {
     to(P, i, sit * (1 - aim), 3.7, 0, 0.2);
-    swing(P, i, aim, 2.75 + 1.35 * up(u, 0.27, 0.22), long * (1 - 0.16 * up(u, 0.27, 0.22)), a - 0.8 * kick);
+    swing(P, i, aim, 2.75 + 1.35 * up(u, 0.22, 0.19), long * (1 - 0.16 * up(u, 0.22, 0.19)), a - 0.8 * kick);
     to(P, i, rest, 3.3, 0, 2.2, 0, sides[i] * 0.2, 0, 0);
     P['w' + i] += 1.1 * sin(PI * rest);
   }
-  // The flip throws him back, stopping it throws him forward; the shot shoves him back once more.
-  P.rx = -0.2 * beat(u, 0.2, 0.42, 0.5, 0.75) + 0.1 * ring(u - FLIP, 24, 7) - 0.34 * kick;
-  P.hz = -0.55 * up(late, 0, 0.1) * (1 - up(late, 0.35, 0.35));
-  P.sx = 0.16 * kick;
-  P.hy += 0.14 * max(0, kick);
+  // The flip throws him back, stopping it throws him forward; the shot throws him off the floor, and he comes down on his chin again.
+  P.rx = -0.2 * beat(u, 0.16, 0.34, 0.42, 0.64) + 0.1 * ring(u - FLIP, 24, 7) - 0.44 * kick + 0.1 * ring(land, 20, 7);
+  P.hz = -1.15 * up(late, 0, 0.14) * (1 - up(late, 0.42, 0.4));
+  P.sx = 0.24 * kick;
+  P.bp = 0.2 * ring(land, 19, 7);
+  P.hy += 0.85 * sin(PI * fly) * (1 - 0.35 * fly);
   P.hum = hang * 1.0;
   P.buzz = hang;
-  F.mood = u < 0.25 ? 'wink' : u < FLIP ? 'grit' : u < SHOT ? 'rage' : u < SHOT + 0.5 ? 'bellow' : 'smug';
+  F.mood = u < 0.2 ? 'wink' : u < FLIP ? 'grit' : u < SHOT ? 'rage' : u < SHOT + 0.5 ? 'bellow' : 'smug';
   F.glow = hang;
   F.brow = u < SHOT ? -1 : 0;
   F.x = F.y = 0;
   P.sy = 0;
-  LOOT.forEach((_, i) => (P.loot[i] = u < SHOT ? { kind: 'stuck', shake: hang } : { kind: 'shot', u: u - SHOT }));
+  loot(P, u < SHOT ? { kind: 'stuck', shake: hang } : { kind: 'shot', u: u - SHOT });
   tell(P, u, CUES.shoot);
 }
 const LEAN = 0.76; // first on the lever, then over the front of the hub, then on his head
@@ -258,7 +286,7 @@ export function after(him, u, t) {
     1,
   );
   P.w1 += 1.1 * sin(PI * high);
-  LOOT.forEach((_, i) => (P.loot[i] = { kind: 'shot', u: D.shoot - SHOT + u }));
+  loot(P, { kind: 'shot', u: D.shoot - SHOT + u });
   P.loot[4] = { kind: 'bonk', u };
 }
 function shootEnd(P, k) {

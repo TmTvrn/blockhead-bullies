@@ -9,8 +9,10 @@ export function gasp(P, s, p) {
   const { F } = P,
     d = snap(s, 0.08, 0.25) * (1 - ease((s - 0.58) / 0.22));
   P.rx = -0.34 * d + 0.03 * sin(s * 47) * d;
-  P.y = 0.12 * d;
-  P.cap = -0.1 * d;
+  // All of him leaves the floor, and comes down with a bump.
+  P.kick = 0.6 * beat(s, 0.02, 0.14, 0.18, 0.32);
+  P.y = 0.12 * d - 0.2 * beat(s, 0.3, 0.36, 0.38, 0.54);
+  P.cap = -0.1 * d + 0.24 * beat(s, 0.32, 0.38, 0.4, 0.54);
   P.pop = 0.9 * beat(s, 0.02, 0.1, 0.16, 0.4);
   reach(P, 0.9, 0.3, d);
   P.tilt = 0.12 * sin(s * 50) * d * (1 - p);
@@ -19,6 +21,8 @@ export function gasp(P, s, p) {
   F.mood = 'shock';
   F.brow = 0.9;
   cue(P, 'toot1', s > 0.05);
+  cue(P, 'tipL', s > 0.31);
+  cue(P, 'tipR', s > 0.31);
 }
 // Forwards, backwards, forwards, and the drum the other way round.
 export function panic(P) {

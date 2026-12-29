@@ -3,11 +3,12 @@ import { beat, sides, span } from '../../../../game/src/actors/kit/curves.js';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { tween } from '../../kit/fall.js';
 import { until } from '../../kit/cues.js';
-import { FOOT, HIGH } from './model.js';
+import { FOOT, HIGH, SOLE } from './model.js';
 import { BELLY, PACE, REST, SHORT, STAND, TAU, WALK, WIDE, frac } from './numbers.js';
-import { both, buzz, fade, jets, put, soft } from './pose.js';
+import { LEG, both, buzz, fade, jets, put, soft } from './pose.js';
 import { LATE, PUMP, ROAR } from './times.js';
-const { PI, abs, cos, floor, max, min, sin } = Math;
+const { PI, abs, cos, floor, max, min, sin } = Math,
+  HEEL = -SOLE[1]; // so far behind his ankle
 
 // He does not walk, he hops: down on the rods, up, and the body swings on its axle against it.
 export function walk(him, m) {
@@ -128,17 +129,21 @@ function goOff(P, u) {
   put(P, 1, {
     po: l,
     x: 0.85 * (1 - f) * l,
-    al: mix(0.68, 1.66, min(1, 2.5 * f)),
-    re: mix(0.75, 6.2, f),
+    al: mix(0.68, 1.74, min(1, 2.5 * f)),
+    re: mix(0.75, 5.2, f),
     L: mix(SHORT + 0.35, SHORT + 0.1, f),
     z: 0,
     jet: 0.7 * f,
   });
   P.rx = 0.1 * (1 - tween(u, 1.95, 2.0)) - 0.7 * f + 0.25 * span(u, 2.95, 3.9, 0.2);
   P.gw = u < 2.75 ? spin : 0;
-  const px = -FOOT;
-  P.gx = px - px * cos(P.gw);
-  P.gz = px * sin(P.gw);
+  // Round on his heel, toes up.
+  put(P, 0, { p: -0.3 * f });
+  P.kn = 0.6 * f;
+  const px = HEEL * sin(P.fw0) - FOOT,
+    pz = -HEEL * cos(P.fw0);
+  P.gx = px - px * cos(P.gw) - pz * sin(P.gw);
+  P.gz = pz + px * sin(P.gw) - pz * cos(P.gw);
   P.rat = 0.6 * f;
   const thud = beat(u, 2.7, 2.75, 2.8, 3.0),
     tw1 = beat(u, 3.62, 3.65, 3.68, 3.8);
@@ -246,7 +251,9 @@ export function laugh(him, u) {
   P.rat = 0.3 * (one + two) + 0.5 * env + 0.3 * held;
   for (const i of [0, 1]) {
     const s = max(0, sides[i] * sin(a / 2 + 0.6));
-    put(P, i, { y: 0.15 * s * env, p: -0.12 * s * env - 0.24 * beat(u, 0.72, 0.86, 1.0, ROAR) });
+    put(P, i, { y: 0.36 * s * env, p: -0.22 * s * env - 0.42 * beat(u, 0.72, 0.86, 1.0, ROAR) });
+    P[LEG[i].L] -= 0.3 * s * env;
+    P.x -= 0.22 * sides[i] * s * env; // he leans over the one that stands
   }
   F.mood = u < 0.08 || u > 2.05 ? 'smug' : u < 0.62 || u > 1.75 ? 'chuckle' : 'haha';
   F.up = 0.7 * big;

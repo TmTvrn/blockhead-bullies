@@ -30,7 +30,7 @@ export const fresh = () => ({
   x: 0,
   z: 0,
   ry: 0,
-  // How far wheels and drum have rolled; spin of the wheels that goes nowhere; `steer`: they turn when he does; lying outwards; fallen flat, hubs up; tipped over the one that stays down.
+  // How far wheels and drum have rolled; spin of the wheels that goes nowhere; `steer`: they turn when he does; lying outwards; fallen flat, hubs up; tipped over the one that stays down; `kick`: both off the floor, and he with them.
   drive: 0,
   dr: 0,
   slL: 0,
@@ -39,6 +39,7 @@ export const fresh = () => ({
   splay: 0,
   flop: 0,
   tip: 0,
+  kick: 0,
   // His body.
   y: 0,
   rx: 0,

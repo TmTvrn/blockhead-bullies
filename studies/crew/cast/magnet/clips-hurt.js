@@ -31,6 +31,16 @@ export function gasp(him, u) {
   P.sx = 0.32 * j;
   P.bp = -0.4 * j + 0.2 * ring(u - 0.3, 16, 4);
   P.lever = 0.55 - 1.0 * j;
+  // Down again, his knees still knock.
+  const knock = beat(u, 0.36, 0.42, 0.62, 0.78),
+    shake = knock * sin(u * 57);
+  P.rz = 0.03 * shake;
+  P.sz = 0.07 * knock * sin(u * 57 - 1);
+  P.hy -= 0.22 * knock;
+  P.r0 += 0.05 * shake;
+  P.r1 += 0.05 * shake;
+  P.lever += 0.12 * knock * sin(u * 57 - 2);
+  F.x = 0.7 * knock * sin(u * 16);
   F.mood = 'shock';
   F.brow = 1;
 }
@@ -111,17 +121,30 @@ export function ouch(him, u) {
     { F } = P;
   const h = exp(-u * 6);
   P.sx = 0.75 * beat(u, 0, 0.07, 0.1, 0.3) - 0.3 * beat(u, 0.24, 0.34, 0.36, 0.5);
-  P.rx = -0.22 * beat(u, 0.02, 0.1, 0.16, 0.45);
-  P.hz = -0.55 * beat(u, 0, 0.1, 0.18, 0.5);
+  P.rx = -0.3 * beat(u, 0.02, 0.1, 0.16, 0.45);
+  P.hz = -1.0 * beat(u, 0, 0.1, 0.2, 0.5);
   P.sz = 0.16 * ring(u, 21, 5);
   P.rz = 0.09 * ring(u, 18, 6);
   P.bp = -0.45 * beat(u, 0, 0.06, 0.12, 0.35);
   P.hy -= 0.35 * h;
-  put(P, 1, RAD + 0.1, 0.3 * beat(u, 0, 0.09, 0.14, 0.3), 0, -0.3 * beat(u, 0, 0.09, 0.14, 0.3));
+  // One pole has to step back, or he would go over.
+  put(
+    P,
+    1,
+    RAD + 0.1,
+    0.3 * beat(u, 0, 0.09, 0.14, 0.3),
+    -0.95 * beat(u, 0.03, 0.16, 0.3, 0.46),
+    -0.3 * beat(u, 0, 0.09, 0.14, 0.3),
+  );
   F.mood = 'stun';
 }
 
-// The block goes head over heels in its yoke, twice, and rocks like a cradle until it hangs straight again.
+// The block goes head over heels in its yoke, twice. Then he reels: he tips to one side and a pole steps out to catch him, then to the other.
+const STEPS = [
+    [0.95, 1.13, 1.42, 1.6],
+    [1.68, 1.86, 2.08, 2.26],
+  ],
+  CATCH = [0.95, 0.85];
 export function stun(him, u) {
   const { P } = him,
     { F } = P;
@@ -129,13 +152,15 @@ export function stun(him, u) {
     w = 1 - up(u, 2.05, 0.3);
   P.bp = -2 * PI * n - 0.75 * ring(u - 0.8, 8.5, 1.7);
   P.rx = 0.1 * sin(u * 4) * w;
-  P.hx = 0.5 * sin(u * 4.2) * w;
+  const reel = up(u, 0.7, 0.35) * w,
+    tip = sin(u * 4.2);
+  P.hx = (0.5 + 0.75 * reel) * tip * w;
   P.hz = 0.3 * cos(u * 4.2) * w - 0.3 * w;
-  P.rz = -0.12 * sin(u * 4.2) * w;
+  P.rz = -(0.12 + 0.13 * reel) * tip * w;
   P.hy = HUB - 0.35 * w;
-  P.sz = 0.14 * sin(u * 4.2 - 1) * w;
+  P.sz = (0.14 + 0.12 * reel) * sin(u * 4.2 - 1) * w;
   P.sx = 0;
-  for (const i of [0, 1]) put(P, i, RAD - 0.35 * w, 0, 0, 0, -sides[i] * 0.35 * w);
+  for (const i of [0, 1]) put(P, i, RAD - 0.35 * w + CATCH[i] * beat(u, ...STEPS[i]), 0, 0, 0, -sides[i] * 0.35 * w);
   F.mood = u < 1.1 ? 'stun' : 'dazed';
   F.x = sin(u * 6);
   F.y = cos(u * 6) * 0.6;

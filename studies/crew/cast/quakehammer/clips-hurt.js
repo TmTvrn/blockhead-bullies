@@ -1,11 +1,12 @@
 // What is done to him: startled, panic, a slap, dizzy, lifted off the floor.
-import { PI, cos, max, min, sides, sin } from '../../../../game/src/actors/kit/curves.js';
-import { clamp01, ease } from '../../../../game/src/core/math.js';
+import { PI, beat, cos, max, min, sides, sin, span } from '../../../../game/src/actors/kit/curves.js';
+import { clamp01, ease, hop } from '../../../../game/src/core/math.js';
 import { snap } from '../../kit/fall.js';
 import { cue, put, toWrist, wrist } from './pose.js';
 import { D } from './times.js';
 const { floor, sqrt } = Math;
 
+// The head shoots up and pulls him off his boots; down again he stands there trembling on far too long an arm.
 export function gasp(him, s) {
   const { P } = him,
     { F } = P;
@@ -15,7 +16,17 @@ export function gasp(him, s) {
   P.hp = 0.05 - 0.1 * d;
   P.y = 0.3 * d;
   P.rx = -0.1 * d;
-  for (const i of [0, 1]) P['p' + i] = 0.28 * ease(s / 0.1) * (1 - ease((s - 0.55) / 0.2));
+  const air = hop(clamp01((s - 0.05) / 0.25)),
+    sag = beat(s, 0.28, 0.35, 0.37, 0.52),
+    late = beat(s, 0.32, 0.41, 0.43, 0.58),
+    fear = span(s, 0.34, 0.62, 0.06) * P.calm;
+  P.y += 0.75 * air - 0.4 * sag;
+  P.wy -= 0.65 * late;
+  P.hy = 0.1 * sin(s * 58) * fear;
+  P.hr = 0.05 * sin(s * 58 - 1) * fear;
+  for (const i of [0, 1]) put(P, i, 0, 0.85 * air * (i ? 1 : 0.8), 0.3 * air, sides[i] * 0.2 * air);
+  cue(P, 'hop0', s > 0.3);
+  F.look = 0.8 * sin((s - 0.34) * 20) * fear;
   F.mood = 'shock';
   F.brow = 0.9;
 }

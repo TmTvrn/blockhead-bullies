@@ -33,13 +33,16 @@ export function surrender(him, u) {
   P.y = -0.2 * w - 0.08 * up;
   P.rx = 0.28 * w;
   P.z = 0.1 * w;
-  P.gap = 0.07;
+  // Face first: thump, and once more, small.
+  const thump = hop(clamp01((u - 0.34) / 0.2)) + 0.3 * hop(clamp01((u - 0.54) / 0.12));
+  P.gap = 0.07 + 0.42 * thump;
+  P.y += 0.16 * thump;
   const heavy = 1 - 0.09 * beat(u, 1.8, 1.96, 2.0, 2.16);
-  P.tipx = -0.68 * lid * heavy;
-  P.tipz = 0.36 * lid * heavy;
-  P.tipz += 0.045 * sin(u * 61) * hide;
+  P.tipx = -1.25 * lid * heavy;
+  P.tipz = 0.26 * lid * heavy;
+  P.tipz += 0.09 * sin(u * 61) * hide;
   P.tipx -= 0.015 * (1 + sin(u * 61)) * hide;
-  P.wx = 0.1 * sin(u * 61) * hide;
+  P.wx = 0.17 * sin(u * 61) * hide;
   P.rz = 0.06 * sin(u * 61 - 2.4) * after;
   P.y += 0.03 * sin(u * 61 - 2.4) * after;
   P.ringArm = 0.5 * after;

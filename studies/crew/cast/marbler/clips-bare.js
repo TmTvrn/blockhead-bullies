@@ -129,7 +129,7 @@ function comeBack(P, u) {
 function throwsIt(P, u) {
   const { F } = P,
     reach = ease((u - 2.28) / 0.28) * (1 - ease((u - TAKEN - 0.12) / 0.2)),
-    load = beat(u, 2.78, 3.2, 3.52, THROW),
+    load = beat(u, 2.78, 3.2, 3.52, THROW) * (1 + 0.35 * clamp01((u - 3.2) / 0.32) ** 2), // and further, and further
     go = beat(u, 3.52, THROW, THROW + 0.62, THROW + 0.98),
     sinks = ease((u - THROW - 0.3) / 0.5);
   if (u > 2.2) {
@@ -147,7 +147,7 @@ function throwsIt(P, u) {
   roll(P, -0.5 * load + 0.35 * go);
   lift(P, 1, 0.55 * load, -0.4 * load);
   P.x1 += 0.5 * load;
-  P.shake = 0.5 * beat(u, 3.2, 3.3, 3.5, 3.6);
+  P.shake = 0.9 * beat(u, 3.1, 3.5, 3.52, 3.6);
   hand(
     P,
     'b',

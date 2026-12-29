@@ -6,7 +6,7 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 
 | bully | tall | room | speed | triangles / draws | main attack | tell | first hit | reaches | mounts | opening | needs (told) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| [beetle](#beetle) | 3.7 | 3.7 / 4.9 | 1.20 | 24810 / 5 | Sumo! | 6.0 | 6.4 s, 1.7 m | 3.5 | 2 | 7.3-11.5 (4.2 s), 100 % | - |
+| [beetle](#beetle) | 3.7 | 3.6 / 4.9 | 1.20 | 24810 / 5 | Sumo! | 3.5 | 3.9 s, 1.7 m | 3.5 | 2 | 4.8-9.0 (4.2 s), 100 % | - |
 | [bomb](#bomb) | 3.2 | 5.6 / 4.8 | 2.60 | 24514 / 44 | Short fuse! | 3.0 | 3.4 s, 0.0 m | 2.0 | 1 | 0.0-3.4 (3.4 s), 100 % | - |
 | [boxer](#boxer) | 3.3 | 3.2 / 4.2 | 1.25 | 24934 / 12 | One-two! | 2.0 | 2.6 s, 0.4 m | 3.2 | 1 | 3.4-6.8 (3.4 s), 96 % | - |
 | [bridge](#bridge) | 3.5 | 3.0 / 3.9 | 1.16 | 14150 / 5 | No entry! | 1.3 | 2.1 s, 2.8 m | 2.8 | 2 | 4.9-7.7 (2.8 s), 100 % | - |
@@ -26,11 +26,11 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | [geyser](#geyser) | 3.3 | 3.0 / 5.2 | 0.82 | 24742 / 11 | Boil over | 3.4 | 4.0 s, 1.7 m | 1.8 | 3 | 5.0-9.0 (4.0 s), 100 % | - |
 | [gravitydrop](#gravitydrop) | 3.2 | 3.4 / 5.9 | 1.20 | 23874 / 11 | Heavy or not? | 2.6 | 3.2 s, 1.9 m | 3.8 | 2 | 3.5-10.0 (6.5 s), 100 % | - |
 | [guzzler](#guzzler) | 3.1 | 3.2 / 4.0 | 0.98 | 22940 / 12 | Gulp! | 3.5 | 4.1 s, 0.8 m | 2.7 | 2 | 5.0-8.2 (3.2 s), 100 % | - |
-| [hopper](#hopper) | 2.4 | 4.8 / 21.4 | 1.90 | 20214 / 7 | Boing! | 2.7 | 3.2 s, 0.0 m | 3.6 | 2 | 8.1-12.1 (4.0 s), 88 % | - |
+| [hopper](#hopper) | 2.4 | 4.8 / 8.3 | 1.90 | 20214 / 7 | Boing! | 2.7 | 3.2 s, 0.0 m | 3.6 | 2 | 8.1-12.1 (4.0 s), 89 % | - |
 | [jugglers](#jugglers) | 2.6 | 3.3 / 3.9 | 1.30 | 13686 / 7 | Slingshot | 3.4 | 4.0 s, 0.9 m | 4.3 | 1 | 6.0-10.4 (4.4 s), 100 % | - |
 | [lizard](#lizard) | 3.2 | 4.1 / 7.0 | 1.50 | 19490 / 10 | Got you! | 3.0 | 3.8 s, 3.0 m | 3.8 | 1 | 4.3-12.7 (8.4 s), 97 % | - |
 | [magma](#magma) | 2.8 | 3.3 / 4.4 | 1.76 | 22292 / 14 | Fire in order! | 2.1 | 2.6 s, 1.0 m | 3.3 | 2 | 4.1-7.9 (3.8 s), 97 % | - |
-| [magnet](#magnet) | 2.8 | 4.7 / 5.6 | 1.85 | 24368 / 5 | Give me! | 6.8 | 7.6 s, 2.3 m | 4.7 | 1 | 8.5-12.0 (3.5 s), 100 % | steel |
+| [magnet](#magnet) | 2.8 | 4.7 / 5.5 | 1.85 | 24368 / 5 | Give me! | 3.5 | 4.2 s, 2.3 m | 4.7 | 1 | 5.1-8.6 (3.5 s), 100 % | steel |
 | [mantis](#mantis) | 3.1 | 3.3 / 3.9 | 0.86 | 21122 / 32 | After you | 2.9 | 3.7 s, 2.0 m | 4.2 | 2 | 5.8-12.0 (6.2 s), 100 % | - |
 | [marbler](#marbler) | 3.6 | 3.7 / 4.7 | 1.48 | 24900 / 9 | Stampede! | 2.4 | 3.0 s, 2.2 m | 3.7 | 1 | 3.9-14.3 (10.4 s), 100 % | - |
 | [orbiter](#orbiter) | 2.6 | 2.9 / 8.5 | 1.20 | 19242 / 4 | Everything comes back! | 2.0 | 2.7 s, 1.7 m | 3.3 | 1 | 4.8-8.0 (3.2 s), 100 % | - |
@@ -39,7 +39,7 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | [potter](#potter) | 3.1 | 3.4 / 4.0 | 1.30 | 14384 / 5 | Discus! | 3.4 | 3.8 s, 0.0 m | 3.4 | 1 | 4.4-9.5 (5.0 s), 100 % | - |
 | [pounder](#pounder) | 2.4 | 3.6 / 4.2 | 1.25 | 21914 / 4 | Meteor! | 3.6 | 4.1 s, 1.7 m | 3.8 | 2 | 4.3-11.4 (7.1 s), 100 % | - |
 | [punchy](#punchy) | 1.7 | 3.4 / 5.2 | 1.15 | 24660 / 6 | Big punch! | 2.3 | 2.9 s, 2.7 m | 3.7 | 1 | 3.5-6.2 (2.7 s), 98 % | - |
-| [quakehammer](#quakehammer) | 2.6 | 3.0 / 4.2 | 1.45 | 20650 / 8 | Headstrong! | 2.8 | 3.6 s, 2.1 m | 4.8 | 2 | 4.0-11.4 (7.5 s), 99 % | - |
+| [quakehammer](#quakehammer) | 2.6 | 3.0 / 4.2 | 1.45 | 20650 / 8 | Headstrong! | 2.8 | 3.6 s, 2.2 m | 4.8 | 2 | 4.0-11.4 (7.5 s), 99 % | - |
 | [ribcage](#ribcage) | 2.9 | 2.8 / 3.6 | 0.95 | 14187 / 4 | Lock up! | 1.9 | 2.7 s, 1.8 m | 3.7 | 2 | 5.6-8.4 (2.8 s), 100 % | - |
 | [roller](#roller) | 2.8 | 4.1 / 5.0 | 1.50 | 24878 / 10 | Fresh coat! | 3.3 | 4.0 s, 0.3 m | 4.1 | 2 | 4.6-14.2 (9.6 s), 100 % | - |
 | [saw](#saw) | 3.0 | 2.4 / 3.5 | 1.70 | 25000 / 27 | Charge! | 0.9 | 1.4 s, 1.9 m | 1.9 | 2 | 3.6-5.1 (1.5 s), 100 % | - |
@@ -67,20 +67,20 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 - **Taking it:** Punch the brass hinge pins of the horns while he bows or lies on his back: first one falls, then the other.
 - **Helps:** His horns carry beams and little passengers, very carefully.
 - **Body:** 3.66 m tall, walks 1.20 m/s, 24810 triangles, 5 draws.
-- **Give him:** 3.7 m free all round, 4.9 m of height (highest in "Sumo!"), flat ground 3.5 m round his middle; lost tools roll up to 3.5 m.
+- **Give him:** 3.6 m free all round, 4.9 m of height (highest in "Sumo!"), flat ground 3.5 m round his middle; lost tools roll up to 3.5 m.
 
 | attack | tell | hits | reaches | ends |
 |---|---|---|---|---|
-| Sumo! | 5.96 s | 6.43 s at (1.7, 0.0, 0.5), r 0.7, slam; 6.55 s at (0.0, 0.0, 1.0), r 2.1, slam | 3.5 m (chassis), full at 6.1 s | strike 5.92-7.30, all 11.49 s |
+| Sumo! | 3.46 s | 3.93 s at (1.7, 0.0, 0.5), r 0.7, slam; 4.05 s at (0.0, 0.0, 1.0), r 2.1, slam | 3.5 m (chassis), full at 3.6 s | strike 3.42-4.80, all 8.99 s |
 | Horn clap! | 1.90 s | 2.37 s at (0.0, 0.0, 1.4), r 2.0, slam | 3.4 m (slam), full at 2.2 s | strike 2.18-2.72, all 5.20 s |
 
 | part | blows | height | from | best opening | in all | falls | then |
 |---|---|---|---|---|---|---|---|
-| hornL | 2 | 1.4 m | 34° his right ± 112° | 7.3-11.5 s of "Sumo!" | 100 % | hornL, 0.13 s into Disarmed | Disarmed for 1.5 s, fights on |
-| hornR | 2 | 1.6 m | 40° his left ± 90° | 7.3-10.6 s of "Sumo!" | 99 % | hornR, 4.07 s into Disarmed | Surrender |
-| face | 6 | 1.1 m | front | 7.3-11.5 s | 100 % | | bursts |
+| hornL | 2 | 1.4 m | 34° his right ± 112° | 4.8-9.0 s of "Sumo!" | 100 % | hornL, 0.13 s into Disarmed | Disarmed for 1.5 s, fights on |
+| hornR | 2 | 1.6 m | 45° his left ± 124° | 4.8-8.1 s of "Sumo!" | 99 % | hornR, 4.07 s into Disarmed | Surrender |
+| face | 6 | 1.1 m | front | 4.8-9.0 s | 100 % | | bursts |
 
-Clips: Sumo! 11.5 (notice 0.45, wind 5.44, strike 1.40, recover 4.20) · Horn clap! 5.2 (notice 0.45, wind clap 1.70, strike clap 0.55, recover clap 2.50) · Walk 2.4 (idle 2.40) · Fidget 8.4 (idle 8.40) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.60) · Panic 1.3 (panic 1.30) · Punched 0.3 (ouch 0.34) · Dizzy 1.9 (stun 1.90) · Disarmed 7.2 (act disarmed 7.20) · Surrender 5.2 (act surrender 5.20) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 2.0 (die 2.00)
+Clips: Sumo! 9.0 (notice 0.45, wind 2.94, strike 1.40, recover 4.20) · Horn clap! 5.2 (notice 0.45, wind clap 1.70, strike clap 0.55, recover clap 2.50) · Walk 2.4 (idle 2.40) · Fidget 8.4 (idle 8.40) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.60) · Panic 1.3 (panic 1.30) · Punched 0.3 (ouch 0.34) · Dizzy 1.9 (stun 1.90) · Disarmed 7.2 (act disarmed 7.20) · Surrender 5.2 (act surrender 5.20) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 2.0 (die 2.00)
 
 ## bomb
 **Bomb Roller**. He is one short thought away from going off, and he wants you to know it.
@@ -504,18 +504,18 @@ Clips: Gulp! 8.2 (notice 0.60, wind 3.40, strike 0.95, recover 3.20) · Big bite
 - **Taking it:** Knock the brass pin out of his knee while he crouches: the leg stays standing without him. He hops on the other one until that pin jumps out too.
 - **Helps:** A very careful lift, with a dent in one leg and an odd bolt for a knee pin: he raises a little one up to the lamp that nobody can reach.
 - **Body:** 2.40 m tall, walks 1.90 m/s, 20214 triangles, 7 draws.
-- **Give him:** 4.8 m free all round, 21.4 m of height (highest in "Boing!"), flat ground 2.9 m round his middle; lost tools roll up to 3.5 m.
+- **Give him:** 4.8 m free all round, 8.3 m of height (highest in "Boing!"), flat ground 3.5 m round his middle; lost tools roll up to 3.5 m.
 
 | attack | tell | hits | reaches | ends |
 |---|---|---|---|---|
-| Boing! | 2.66 s | 3.18 s at (0.0, 0.0, 0.0), r 1.3, slam; 4.75 s at (0.0, 0.0, 1.2), r 2.4, slam | 3.6 m (slam), full at 4.4 s | strike 3.13-5.08, all 12.05 s |
-| Kick! | 1.62 s | 1.62 s at (-0.7, 0.9, 0.9), r 1.2, slash; 1.88 s at (0.4, 1.3, -0.2), r 2.0, slash; 2.05 s at (0.4, 0.9, -0.2), r 2.0, slash | 3.7 m (sole), full at 1.8 s | strike 1.62-2.12, all 4.15 s |
+| Boing! | 2.66 s | 3.18 s at (0.0, 0.0, 0.0), r 1.3, slam; 4.75 s at (0.0, 0.0, 1.2), r 2.4, slam | 3.6 m (slam), full at 4.1 s | strike 3.13-5.08, all 12.05 s |
+| Kick! | 1.62 s | 1.62 s at (-0.7, 1.2, 0.8), r 1.2, slash; 1.88 s at (0.4, 1.3, -0.2), r 2.0, slash; 2.05 s at (0.4, 0.9, -0.2), r 2.0, slash | 3.7 m (sole), full at 1.8 s | strike 1.62-2.12, all 4.15 s |
 
 | part | blows | height | from | best opening | in all | falls | then |
 |---|---|---|---|---|---|---|---|
-| shinL | 2 | 1.3 m | 101° his right ± 158° | 8.1-12.1 s of "Boing!" | 88 % | shinL + rodL + footL + pinL, 0.00 s into Disarmed | Gasp, fights on |
-| shinR | 2 | 1.7 m | 90° his left ± 169° | 8.1-12.1 s of "Boing!" | 86 % | shinR + rodR + footR + pinR, 0.17 s into Disarmed | Surrender |
-| face | 6 | 0.7 m | front | 6.1-12.1 s | 90 % | | bursts |
+| shinL | 2 | 1.3 m | 101° his right ± 158° | 8.1-12.1 s of "Boing!" | 89 % | shinL + rodL + footL + pinL, 0.00 s into Disarmed | Gasp, fights on |
+| shinR | 2 | 1.7 m | 90° his left ± 169° | 8.1-12.1 s of "Boing!" | 87 % | shinR + rodR + footR + pinR, 0.17 s into Disarmed | Surrender |
+| face | 6 | 0.7 m | front | 6.1-12.1 s | 89 % | | bursts |
 
 Clips: Boing! 12.1 (notice 0.50, wind 2.60, strike 1.95, recover 7.00) · Kick! 4.2 (wind kick 1.60, strike kick 0.50, recover kick 2.05) · Walk 2.4 (idle 2.40) · Fidget 9.6 (act fidget 9.55) · Laugh 2.2 (laugh 2.20) · Gasp 1.0 (gasp 1.00) · Panic 1.4 (panic 1.40) · Punched 0.6 (ouch 0.60) · Dizzy 2.6 (stun 2.60) · Disarmed 6.8 (act disarmed 6.80) · Surrender 4.4 (act surrender 4.40) · Helps 12.4 (act helps 6.20, act helps 6.20) · Knocked out 3.2 (die 3.20)
 
@@ -590,19 +590,19 @@ Clips: Fire in order! 7.9 (notice 0.50, wind 2.00, strike 1.60, recover 3.80) ·
 - **Taking it:** Punch the brass pin out of his hub while he squats and hums: one pole drops off, and a magnet with one pole holds nothing.
 - **Helps:** Combs lost screws and bolts out of the grass and drops them in a crate, so that nobody steps on them.
 - **Body:** 2.82 m tall, walks 1.85 m/s, 24368 triangles, 5 draws.
-- **Give him:** 4.7 m free all round, 5.6 m of height (highest in "Give me!"), flat ground 4.7 m round his middle; lost tools roll up to 3.7 m. Needs (told): steel.
+- **Give him:** 4.7 m free all round, 5.5 m of height (highest in "Give me!"), flat ground 4.7 m round his middle; lost tools roll up to 3.7 m. Needs (told): steel.
 
 | attack | tell | hits | reaches | ends |
 |---|---|---|---|---|
-| Give me! | 6.82 s | 7.62 s at (1.9, 1.8, 1.4), r 0.6, clink | 4.7 m (bolt), full at 8.5 s | strike 6.43-8.53, all 12.00 s |
+| Give me! | 3.52 s | 4.17 s at (1.9, 1.8, 1.4), r 0.6, clink | 4.7 m (bolt), full at 5.1 s | strike 3.17-5.08, all 8.57 s |
 | Wrong pole! (trick) | 1.18 s | 1.18 s at (0.0, 0.0, 0.1), r 1.5, slam | 2.3 m (sole rim), full at 3.8 s | strike 0.00-6.00, all 6.00 s |
 
 | part | blows | height | from | best opening | in all | falls | then |
 |---|---|---|---|---|---|---|---|
-| pin | 2 | 1.8 m | front ± 158° | 8.5-12.0 s of "Give me!" | 100 % | pin, 0.00 s into Disarmed | Surrender |
-| face | 6 | 0.8 m | front | 8.5-12.0 s | 100 % | | bursts |
+| pin | 2 | 1.9 m | 74° his right ± 180° | 5.1-8.6 s of "Give me!" | 100 % | pin, 0.00 s into Disarmed | Surrender |
+| face | 6 | 0.8 m | front | 5.1-8.6 s | 100 % | | bursts |
 
-Clips: Give me! 12.0 (notice 0.80, wind 3.00, wind count 2.60, strike 2.10, recover 3.50) · Wrong pole! 6.0 (act wrong 6.00) · Walk 3.2 (idle 3.20) · Fidget 9.0 (act fidget 9.00) · Laugh 2.2 (laugh 2.20) · Gasp 0.8 (gasp 0.80) · Panic 2.5 (panic 2.45) · Punched 0.5 (ouch 0.50) · Dizzy 2.4 (stun 2.40) · Disarmed 6.6 (act disarmed 6.60) · Surrender 4.0 (act surrender 4.00) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 3.3 (die 3.30)
+Clips: Give me! 8.6 (notice 0.65, wind 1.60, wind count 0.90, strike 1.92, recover 3.50) · Wrong pole! 6.0 (act wrong 6.00) · Walk 3.2 (idle 3.20) · Fidget 9.0 (act fidget 9.00) · Laugh 2.2 (laugh 2.20) · Gasp 0.8 (gasp 0.80) · Panic 2.5 (panic 2.45) · Punched 0.5 (ouch 0.50) · Dizzy 2.4 (stun 2.40) · Disarmed 6.6 (act disarmed 6.60) · Surrender 4.0 (act surrender 4.00) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 3.3 (die 3.30)
 
 ## mantis
 **Mantis**. A fencing master with perfect manners and one arm that has none.
@@ -637,12 +637,12 @@ Clips: After you 12.0 (notice 0.80, wind 2.60, strike 2.40, recover 6.20) · Rip
 
 | attack | tell | hits | reaches | ends |
 |---|---|---|---|---|
-| Stampede! | 2.43 s | 3.03 s at (2.0, 1.4, 0.7), r 0.3, sparks | 3.7 m (lid), full at 3.7 s | strike 2.92-3.90, all 14.30 s |
+| Stampede! | 2.43 s | 3.03 s at (2.1, 1.4, 0.7), r 0.3, sparks | 3.7 m (lid), full at 3.7 s | strike 2.92-3.90, all 14.30 s |
 | Flick! (trick) | 3.53 s | 3.53 s at (-1.2, 0.6, -0.0), r 0.3, clink; 4.43 s at (0.0, 2.6, -0.1), r 0.3, clink | 3.4 m (balls), full at 2.3 s | strike 0.00-5.02, all 5.00 s |
 
 | part | blows | height | from | best opening | in all | falls | then |
 |---|---|---|---|---|---|---|---|
-| body | 7 | 1.4 m | 45° his left ± 135° | 3.9-14.3 s of "Stampede!" | 100 % | latch, 0.00 s into Disarmed | Surrender |
+| body | 7 | 1.5 m | 45° his left ± 135° | 3.9-14.3 s of "Stampede!" | 100 % | latch, 0.00 s into Disarmed | Surrender |
 | face | 6 | 1.7 m | front | 3.9-14.3 s | 100 % | | bursts |
 
 Clips: Stampede! 14.3 (notice 0.60, wind 2.30, strike 1.00, recover 10.40) · Flick! 5.0 (notice 0.40, act flick 4.60) · Walk 2.4 (idle 2.40) · Fidget 8.4 (act fidget 8.40) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 6.7 (act disarmed 6.70) · Surrender 4.0 (act surrender 4.00) · Helps 10.8 (act helps 5.40, act helps 5.40) · Knocked out 2.6 (die 2.60)
@@ -794,7 +794,7 @@ Clips: Big punch! 6.2 (notice 0.60, wind 1.70, strike 1.22, recover 2.70) · Jac
 |---|---|---|---|---|---|---|---|
 | wedgeL | 2 | 1.3 m | 135° his left ± 124° | 4.0-11.4 s of "Headstrong!" | 99 % | wedgeL, 0.00 s into Disarmed | Disarmed for 1.5 s, fights on |
 | wedgeR | 2 | 1.8 m | 34° his right ± 112° | 4.0-11.4 s of "Headstrong!" | 99 % | wedgeR, 3.10 s into Disarmed | Surrender |
-| face | 6 | 1.9 m | front | 4.0-11.4 s | 95 % | | bursts |
+| face | 6 | 1.9 m | front | 4.0-11.4 s | 97 % | | bursts |
 
 Clips: Headstrong! 11.4 (notice 0.85, wind 2.50, strike 0.60, recover 7.50) · Hammer throw 5.4 (act throw 5.40) · Walk 3.0 (idle 3.00) · Fidget 9.0 (act fidget 9.00) · Laugh 2.6 (laugh 2.60) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.6 (ouch 0.55) · Dizzy 2.0 (stun 2.00) · Disarmed 7.8 (act disarmed 7.80) · Surrender 4.0 (act surrender 4.00) · Helps 10.4 (act helps 5.20, act helps 5.20) · Knocked out 2.6 (die 2.60)
 

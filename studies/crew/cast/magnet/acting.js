@@ -210,6 +210,12 @@ function begin(him, s, id, old, halt) {
   clip.slow = halt ? 0.36 : phase === 'ouch' ? 0.06 : 0.14;
   clip.from = !clip.downed && follows && (off || !old.free === !P.free) ? old : null;
   him.launch.torn = clip.from && off ? tornOff(him) : null;
+  // Both poles held him back; one is gone. So he starts from where he really was, not from where he wanted to be.
+  if (him.launch.torn) {
+    old.hx = him.hub.x;
+    old.hy = him.hub.y - him.G.hy.x;
+    old.hz = him.hub.z;
+  }
   clip.since = t;
   if (id !== clip.id) him.heard.clear();
 }

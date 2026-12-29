@@ -1,22 +1,26 @@
 // Helps: a bumpy path, rolled flat for a little one. He is proud. But who has left those prints on it? He sighs, and mops his way back out, swinging the drum over both tracks,
 // so that every print his wheels leave lies in front of the drum.
 import { PI, abs, beat, max, min, sin } from '../../../../game/src/actors/kit/curves.js';
-import { ease } from '../../../../game/src/core/math.js';
+import { ease, mix } from '../../../../game/src/core/math.js';
 import { snap } from '../../kit/fall.js';
 import { little } from './little.js';
 import { ASIDE, ASIDE_PIN } from './numbers.js';
 import { BUMPS, NOSE } from './path.js';
 import { cue, fling } from './pose.js';
+import { TOTAL } from './times.js';
 import { BACKW, DONE, DRIVE, HEAD, HEAR, HITS, LANES, SEE, SIGH, STOP, ride, spot } from './trip.js';
 const { exp, floor } = Math;
 
+// In the last moment everything goes back to where it began: 1 to 0.
+const notHome = (u) => 1 - ease((u - TOTAL.helps + 0.32) / 0.28);
 export function helps(P, u) {
   fling(P, 'armR', 9, ...ASIDE);
   fling(P, 'pinR', 9, ...ASIDE_PIN);
   P.offR = 1;
   P.kid = 1;
   P.wet = -0.72;
-  const [s, l, th] = ride(u),
+  const [s, l, turned] = ride(u),
+    th = u > DONE ? turned * notHome(u) : turned,
     [x, z] = spot(s, l),
     hit = HITS.map((h) => u - h),
     slam = hit[3] - 0.4;
@@ -179,4 +183,9 @@ function looksAgain(P, end) {
   F.brow = glad > 0.5 ? 0.5 : -0.3;
   F.look = 0;
   cue(P, 'hush', end > 0.78);
+  // Drum down, just as he began: the clip may start again.
+  const home = notHome(DONE + end);
+  for (const n of ['rx', 'rz', 'y', 'pop']) P[n] *= home;
+  P.dy = mix(-0.03, P.dy, home);
+  P.cap = mix(0.06, P.cap, home);
 }

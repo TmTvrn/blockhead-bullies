@@ -23,16 +23,16 @@ export const TOTAL = {
 
 // ---- Boing!
 export const NOTCH = [0.92, 1.2, 1.46, 1.68], // the rods snap in
-  GONE = 0.34, // out of the picture
-  DOWN = 1.48, // there he comes
-  HIT = 1.6;
-// The shadow walks about: [when, x, z].
+  RAMS = [2.05, 2.27, 2.43], // full to the brim the rods push him up, and he rams himself down again
+  OFF = 0.1, // his boots leave the floor
+  TOP = 0.88, // up there he hangs
+  HIT = 1.6; // from the top he falls like a stone, as fast as from his small jumps
+// The shadow walks about, and he runs in the air to stay over it: [when, x, z]. When it stops, he falls.
 export const SHADOW = [
-  [0.36, 0, 0.3],
-  [0.62, -2.3, 1.4],
-  [0.9, 1.9, 2.4],
-  [1.12, 0.6, 1.2],
-  [1.34, 0, 2.7],
+  [0.3, 0, 0],
+  [0.56, -1.8, 1.4],
+  [0.86, 1.5, 2.3],
+  [1.12, 0, 2.7],
 ];
 // Afterwards the rods are full of air. Three more jumps, none of them his idea: [start, long, how high, to x, to z, turned to].
 export const JUMPS = [
@@ -42,10 +42,12 @@ export const JUMPS = [
   ],
   HEAD = 3.24, // there he stands on his head
   CLAP = [4.88, 5.22], // the boots come down, one after the other
+  HEAVE = 5.36, // he presses himself up, and down he plops
   OVER = 5.86; // and he gets up
 
 // ---- Kick!
 export const FIRE = 0.95, // the kick was drawn for a wind of this length: the boot is back at .75, then it only trembles
+  PULLS = [0.8, 1.0, 1.18], // notch by notch he draws it tighter
   HISS = 1.36, // at the end of the real wind it begins to hiss
   THERE = 0.62, // so long after the shot the leg lies there; from here on count
   TUGS = [0.5, 0.82], // two pulls that only stretch the rod

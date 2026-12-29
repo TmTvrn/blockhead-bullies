@@ -99,12 +99,14 @@ export function strike(him, u, T0) {
     flow = clamp01(s / (KICK - T_OUT));
   P.turns = T0;
   P.seam = 0;
+  // Each ball shoves him: his nose goes up and the tube climbs, more with every one, until the last kick.
+  const climb = flow * (1 - ease((u - KICK) / 0.3));
   let jolt = 0;
   for (const g of goneAt) jolt = max(jolt, beat(u, g - 0.03, g, g + 0.01, g + 0.055));
   P.back = HOME * (1 - flow);
   P.lid = 0.02 + (OPEN - 0.02) * snap(s, 0.05, 0.05);
-  P.aim = LEVEL - 0.05 * jolt - KICKUP * kick;
-  P.rx = -0.05 * jolt - 0.36 * kick;
+  P.aim = LEVEL - 0.08 * jolt - 0.22 * climb - KICKUP * kick;
+  P.rx = -0.07 * jolt - 0.2 * climb - 0.36 * kick;
   P.y = LOW + 0.2 * kick;
   P.rz = -0.07;
   P.ry = SIDE;
@@ -112,7 +114,7 @@ export function strike(him, u, T0) {
   P.out = WIDE;
   P.swing = SWING;
   roll(P, SLID - 0.35 * flow - 0.06 * jolt - 1.0 * ease((u - KICK) / 0.3));
-  P.p0 = P.p1 = -0.05 - 0.3 * beat(u, KICK, KICK + 0.07, KICK + 0.15, KICK + 0.4);
+  P.p0 = P.p1 = -0.05 - 0.06 * jolt - 0.3 * beat(u, KICK, KICK + 0.07, KICK + 0.15, KICK + 0.4);
   P.shake = 0.5 * go * (1 - ease((u - KICK) / 0.3));
   P.rattle = go * (1 - flow);
   hand(

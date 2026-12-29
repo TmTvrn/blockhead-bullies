@@ -12,6 +12,8 @@ const { exp } = Math;
 const SKY = [0.25, 4.45, -3.05],
   ASK = [0.85, 4.55, -3.3],
   COCK = [0, 4.2, -3.55],
+  // Pulled back to the last notch: there the wind-up ends and the blow begins.
+  DRAWN = { at: [0, 3.15, -3.45], hp: -2.2, rx: -0.76, y: -0.3, toes: -0.52 },
   CLICKS = [1.18, 1.34, 1.5],
   LEAP = 0.65,
   FRONT = 2.65,
@@ -25,7 +27,8 @@ export function wind(him, u) {
     sag = snap(u - 0.84, 0.1, 0.5),
     turn = ease((u - 1.16) / 0.42),
     load = ease((u - 2.02) / 0.32),
-    tr = load * P.calm;
+    pull = clamp01((u - 2.14) / (D.wind - 2.14)) ** 2, // deeper and deeper, until it goes off
+    tr = (load + pull) * P.calm;
   let tw = 0,
     jolt = 0;
   CLICKS.forEach((c, i) => {
@@ -43,9 +46,11 @@ export function wind(him, u) {
   toWrist(P, ...ASK, turn);
   P.wy += 0.12 * jolt;
   toWrist(P, ...COCK, load);
+  toWrist(P, ...DRAWN.at, pull);
   P.es = 1;
   P.tie = 1 - b;
   P.hp = mix(mix(mix(mix(0.05, -0.35, a), BACK, b), 0.1, turn), -1.9, load);
+  P.hp = mix(P.hp, DRAWN.hp, pull);
   P.tw = tw + PI * load;
   P.hy = 0.16 * turn * (1 - load);
   P.tipz = sk;
@@ -55,6 +60,8 @@ export function wind(him, u) {
   P.rx = -0.14 * a - 0.42 * b - 0.05 * load;
   P.y = 0.14 * a - 0.1 * b - 0.12 * load - 0.35 * dip;
   P.rx += 0.1 * dip;
+  P.rx = mix(P.rx, DRAWN.rx, pull);
+  P.y = mix(P.y, DRAWN.y, pull);
   P.z = 0.25 * b + 0.15 * load;
   P.rz = 0.03 * sin(u * 40) * jolt + 0.2 * late;
   // On his heels, toes in the air.
@@ -65,7 +72,7 @@ export function wind(him, u) {
       i,
       0.3 * ease(k),
       0.2 * sin(PI * k),
-      -0.12 * ease(k) - 0.12 * b - 0.12 * load,
+      mix(-0.12 * ease(k) - 0.12 * b - 0.12 * load, DRAWN.toes, pull),
       0,
       sides[i] * mix(0.16, 0.3, ease(k)),
     );
@@ -116,18 +123,18 @@ export function strike(him, u) {
     P.z = mix(0.4, LEAP, ease(k));
     const rr = mix(3.6, FRONT - P.z + 0.9, w) + 0.45 * hop(w);
     wrist(P, 0, 2.1 + rr * cos(a), P.z - 0.9 + rr * sin(a));
-    toWrist(P, ...COCK, 1 - ease(k * 5));
+    toWrist(P, ...DRAWN.at, 1 - ease(k * 5));
     toWrist(P, 0, BOTTOM, FRONT, ease((k - 0.85) / 0.15));
-    P.hp = mix(-1.9, 0, ease(w * 1.08));
-    P.rx = mix(-0.61, 0.22, ease(k * 1.2));
-    P.y = mix(-0.08, 0.3, hop(k));
+    P.hp = mix(DRAWN.hp, 0, ease(w * 1.08));
+    P.rx = mix(DRAWN.rx, 0.22, ease(k * 1.2));
+    P.y = mix(-0.08, 0.3, hop(k)) + (DRAWN.y + 0.08) * (1 - ease(k * 2.5));
     for (const i of [0, 1])
       put(
         P,
         i,
         mix(0.3, LEAP, ease(k * 1.3)),
         0.5 * hop(clamp01(k * 1.15 - 0.1)),
-        mix(-0.36, 0, ease(k * 3)),
+        mix(DRAWN.toes, 0, ease(k * 3)),
         sides[i] * 0.1 * k,
       );
   } else {

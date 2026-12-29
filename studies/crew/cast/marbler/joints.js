@@ -7,6 +7,7 @@ import { fly } from './flying.js';
 import { placeKids } from './kids.js';
 import { ANKLE, BALL, BODY, HIP, N, TREAD, side } from './model.js';
 import { TAU } from './numbers.js';
+import { broad, lifted } from './steps.js';
 import { placeTube } from './tube.js';
 const { abs, cos, hypot, max, min, sin, sqrt } = Math,
   V = () => new T.Vector3();
@@ -57,20 +58,24 @@ function placeBody({ P, G, J: { body, crown }, bodyM }, wob) {
   bodyM.copy(body.matrix).multiply(M.makeTranslation(0, crown.position.y, 0));
 }
 // Treads stand on their lowest wheel; legs reach from ball to ball.
-const LEG = 1.27; // as far as one reaches
-function placeLeg({ P, J, me, rolled }, i) {
+const LEG = 1.27, // as far as one reaches
+  BROAD = 0.3, // so much further out he stands when he stands broad
+  LIFT = 0.2; // so high a tread steps
+function placeLeg({ P, J, me, rolled, steps }, i) {
   const n = 'RL'[i],
     tread = J['tread' + n],
     { matrix } = J.body,
-    pitch = P['p' + i],
-    y = P['y' + i],
+    step = steps[i],
+    high = lifted(step),
+    pitch = P['p' + i] - 0.1 * high,
+    y = P['y' + i] + LIFT * high,
     z = P['z' + i];
   tread.rotation.set(pitch, P['w' + i], 0, 'YXZ');
   const low = min(0.6 * cos(pitch) - 1.12 * sin(pitch) - 0.6, 0.6 * cos(pitch) + 1.12 * sin(pitch) - 0.6);
-  // Where his chin comes low the treads give way to the side; `stance` 1: they stand like that all the time.
+  // Where his chin comes low the treads give way to the side; `stance` 1: they stand like that all the time. How they get there: steps.js.
   v.set(side[i] * 1.42, 2.36 - BODY[1], 1.5).applyMatrix4(matrix);
-  const wide = 0.3 * max(P.stance, ease((2.12 - v.y + y * 0.5) / 0.32) * ease((2.3 - abs(v.z - z)) / 0.5));
-  tread.position.set(side[i] * (TREAD + wide) + P['x' + i], y - low, z);
+  step.wants = max(P.stance, ease((2.12 - v.y + P['y' + i] * 0.5) / 0.32) * ease((2.3 - abs(v.z - z)) / 0.5));
+  tread.position.set(side[i] * (TREAD + BROAD * broad(step)) + P['x' + i], y - low, z);
   for (const k of [0, 1]) J['wheel' + n + k].rotation.x = rolled[i] / 0.52;
   me.belts[n].roll(rolled[i]);
   ankle

@@ -5,7 +5,7 @@ import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
 import { a1, a2, bounce, head, queue } from './balls.js';
 import { BALL } from './model.js';
 import { cue, hand, lift, roll, toCrank, toHead } from './pose.js';
-const { abs, max, min, sin } = Math,
+const { PI, abs, max, min, sin } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
 const TAKE = 0.38,
@@ -102,8 +102,23 @@ export function flick(him, u, T0) {
   cue(P, 'take', u > TAKE);
   cue(P, 'shot', r > 0);
   if (r > 0.25) leansBack(P, r, u);
+  takesAim(P, u);
   toCrank(P, ease((u - DOWN + 0.05) / 0.22));
   P.balls = (i, o) => (i ? rest(i, o) : goldRound(him, u, o));
+}
+// The hand stays where it is; behind it all of him wriggles into place, left, right, left, right, more each time ... and holds his breath.
+function takesAim(P, u) {
+  const from = 0.96,
+    to = 1.5,
+    w = beat(u, from, from + 0.1, to - 0.08, to) * mix(0.55, 1, clamp01((u - from) / (to - from))),
+    q = sin(((u - from) / (to - from)) * 4 * PI) * w;
+  P.x += 0.27 * q;
+  P.rz += 0.16 * q;
+  P.ry -= 0.1 * q;
+  P.y -= 0.07 * abs(q);
+  P.tip -= 0.08 * q;
+  lift(P, 0, 0.16 * max(0, -q));
+  lift(P, 1, 0.16 * max(0, q));
 }
 // He leans back, polishes nothing, watches nobody. Behind him an open hand waits.
 function leansBack(P, r, u) {

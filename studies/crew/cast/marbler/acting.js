@@ -2,7 +2,7 @@
 //   numbers.js, times.js                 places and sizes, and when what happens
 //   balls.js, herd.js, homecoming.js     where every ball is: on its way round him, shot, on its way home
 //   pose.js, clips-*.js                  a clip writes the pose of this moment: plain numbers
-//   joints.js, tube.js, arm.js, kids.js, flying.js      put the pose onto his joints
+//   joints.js, steps.js, tube.js, arm.js, kids.js, flying.js      put the pose onto his joints
 //   cues.js                              effects
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets time pass. All that one of him remembers is in `him`; the files keep nothing themselves, because two can live at once.
 import * as T from 'three';
@@ -31,6 +31,7 @@ import { apply } from './joints.js';
 import { BALL, N, TOP } from './model.js';
 import { WALK, mod } from './numbers.js';
 import { SOLID, fresh } from './pose.js';
+import { cutSteps, makeSteps, step } from './steps.js';
 import { TOTAL } from './times.js';
 const { abs, floor, hypot, max, min } = Math,
   V = () => new T.Vector3(),
@@ -140,6 +141,8 @@ function makeHim(me) {
     speed: null, // how fast he really goes, null: not at all
     rolled: [0, 0], // how far each tread has gone, and where it was
     treadWas: [null, null],
+    steps: makeSteps(), // whether they stand narrow or broad, or are on their way (steps.js)
+    landed: null, // what is heard and seen when one of them comes down
     winks: 0,
     heard: {},
     clip: { id: '', at: -9, since: -9, from: null, move: 0 }, // which clip played last and when, since when it plays, the pose it came from, how fast he went
@@ -258,6 +261,10 @@ function pose(him, asked) {
   clip.at = t;
   clip.move = move;
   blend(him, 1 - ease((t - clip.since) / 0.14));
+  if (!close) {
+    apply(him); // only to hear what the treads want
+    cutSteps(him.steps);
+  }
   show(him);
 }
 
@@ -327,6 +334,7 @@ function tick(him, dt) {
     rootWas.copy(root);
     swing(him, dt, push);
     drive(him, dt);
+    step(him.steps, dt, him.landed);
     const winks = floor(((asked.time ?? 0) + 1.1) / 2.96);
     if (winks !== him.winks) {
       him.winks = winks;
@@ -362,6 +370,7 @@ export function makeActing(me) {
   me.root.updateMatrixWorld(true);
   const him = makeHim(me),
     { G } = him;
+  him.landed = (i) => hear(him, 'step' + i);
   findMuzzle(him);
   pose(him, him.asked);
   return {

@@ -28,7 +28,7 @@ export const fresh = () => ({
   crack: 0,
   dead: 0,
   jump: 0,
-  stance: 0,
+  stance: 0, // 1: he stands broad
   x0: 0,
   y0: 0,
   z0: 0,

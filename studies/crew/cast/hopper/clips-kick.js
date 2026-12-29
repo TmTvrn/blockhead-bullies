@@ -5,7 +5,7 @@ import { tween } from '../../kit/fall.js';
 import { HIGH } from './model.js';
 import { BELLY, REST, SHORT, TAU } from './numbers.js';
 import { LEG, arm, buzz, fade, lame, put, soft } from './pose.js';
-import { CLACK, FIRE, HISS, SIT, THERE, TOTAL, TUGS, YANK } from './times.js';
+import { CLACK, FIRE, HISS, PULLS, SIT, THERE, TOTAL, TUGS, YANK } from './times.js';
 const { PI, abs, exp, min, sin } = Math;
 
 // He leans over the leg he stands on. u = seconds since the wind began, as it was drawn (see FIRE).
@@ -113,16 +113,26 @@ function kick({ P }, u) {
     if (P.po0 < 1) P.fy0 -= (0.55 * sin(PI * P.po0)) / (1 - P.po0);
   }
 }
-// Boot pulled back, and it trembles more and more until it hisses.
+// Boot pulled back, three notches more: each time he leans farther behind it, the boot comes up at you, and it trembles worse, until it hisses.
 function tremble(P, u) {
   const k = tween(u, 0.7, 0.9),
     n = clamp01((u - 0.75) / (TOTAL.kickwind - 0.75)),
     go = tween(u, HISS, HISS + 0.08);
-  P.al0 += k * (0.03 + 0.05 * n) * buzz(u, 0, 11);
+  let tight = 0,
+    jerk = 0;
+  for (const at of PULLS) {
+    tight += tween(u, at, at + 0.07) / 3;
+    jerk += beat(u, at, at + 0.05, at + 0.07, at + 0.18);
+  }
+  P.al0 += k * (0.03 + 0.05 * n) * buzz(u, 0, 11) + 0.42 * tight + 0.1 * jerk;
   P.re0 -= 0.1 * go;
-  P.jet0 = 0.12 * k + 0.9 * go;
-  P.rx -= 0.1 * go;
-  P.pad = 0.12 * k * buzz(u, 0.05);
+  P.jet0 = 0.12 * k + 0.5 * jerk + 0.9 * go;
+  P.rx -= 0.34 * tight + 0.1 * jerk + 0.1 * go;
+  P.z -= 0.45 * tight + 0.08 * jerk;
+  P.h -= 0.35 * tight + 0.1 * jerk;
+  P.L1 -= 0.3 * tight;
+  P.rat = 0.5 * jerk;
+  P.pad = 0.12 * k * buzz(u, 0.05) + 0.3 * jerk;
 }
 
 export function pullBack(him, u) {

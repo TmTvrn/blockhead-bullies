@@ -5,7 +5,7 @@ import { bounce } from './flight.js';
 import { boxLow, show } from './limbs.js';
 import { WIDE } from './model.js';
 import { E, G, M4, Q, V, ring, up } from './numbers.js';
-import { BONK, CRATE, D, FLY, HOP, JUMP, LOOT } from './times.js';
+import { BONK, CRATE, D, FLY, HEAVES, HOP, JUMP, LOOT } from './times.js';
 const { PI, abs, cos, exp, hypot, max, min, sin, sqrt } = Math;
 // Only for the length of one call.
 const e = E(),
@@ -74,6 +74,8 @@ function jingle(P, i) {
   }
 }
 
+// The pieces feel each heave a moment later.
+const [H1, H2] = HEAVES.map((h) => h.from + 0.04);
 // It works its way out of the ground, trembles, is dragged, leaps. Pulled harder the nearer it is.
 function pulled(him, i, s) {
   const { P } = him,
@@ -84,12 +86,12 @@ function pulled(him, i, s) {
     grow = clamp01((w0 - born) / 0.12);
   at0.set(l.at[0], 0, l.at[1]);
   q0.setFromAxisAngle(Y, l.at[2]);
-  const yank = 0.22 * up(w0, 0.46, 0.12) + 0.34 * up(w0, 0.9, 0.12) + 0.4 * up(w0, 1.34, 0.14),
-    hop0 = 0.16 * beat(w0, 0.46, 0.52, 0.52, 0.6) + 0.24 * beat(w0, 0.9, 0.96, 0.96, 1.05),
+  const yank = 0.36 * up(w0, H1, 0.12) + 0.6 * up(w0, H2, 0.14),
+    hop0 = 0.2 * beat(w0, H1, H1 + 0.06, H1 + 0.06, H1 + 0.14) + 0.26 * beat(w0, H2, H2 + 0.06, H2 + 0.06, H2 + 0.15),
     off = hypot(l.at[0], l.at[1]);
   at0.x -= (yank * l.at[0]) / off;
   at0.z -= (yank * l.at[1]) / off;
-  const near = clamp01((w0 - 0.3) / (l.go - 0.3)),
+  const near = clamp01((w0 - 0.1) / (l.go - 0.1)),
     sh = near * near,
     j = P.calm * sh;
   at0.y = bounce(0, 5, max(0, w0 - born), 0.35) + 0.1 * j * abs(sin(t * 61 + i)) + hop0;

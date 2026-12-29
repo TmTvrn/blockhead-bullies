@@ -136,6 +136,22 @@ function bareHead(him, u) {
   if (a > 0) tonk(P, u, a, up);
   if (up > 0) sitDown(P, u, up);
 }
+// After the blow without steel: how high he is now, and which way he rolls. [when, how long, how high, to which side]
+const BOUNCES = [
+  [0, 0.3, 1, 1],
+  [0.3, 0.18, 0.4, -0.8],
+  [0.48, 0.1, 0.13, 0.4],
+];
+function bounce(e) {
+  let high = 0,
+    over = 0;
+  for (const [from, long, up, side] of BOUNCES) {
+    const h = up * hop(clamp01((e - from) / long));
+    high += h;
+    over += side * h;
+  }
+  return [high, over];
+}
 // He is still a hammer! ... tonk.
 function tonk(P, u, a, up) {
   const { F } = P,
@@ -156,10 +172,19 @@ function tonk(P, u, a, up) {
   F.look = e > 0.5 ? 0.6 * sin(e * 14) : 0;
   F.brow = e > 0 ? 1 : -1;
   if (e >= 0) {
+    // Without steel he is far too light: he bounces off the floor, tonk, tok, tk.
+    const [high, over] = bounce(e);
+    P.gap = 0.95 * high;
+    P.y += 0.3 * high;
+    P.hp -= 0.22 * high;
+    P.hr = 0.2 * over;
+    for (const i of [0, 1]) put(P, i, -0.1 * high, 0.4 * high * (i ? 1 : 0.7), 0.3 * high);
     P.touch = up <= 0 ? 1 : 0;
     cue(P, 'tonk', true);
     P.shake = 2.2 * exp(-e * 1.4);
-    P.hr = 0.05 * sin(e * 60) * exp(-e * 4);
+    P.hr += 0.05 * sin(e * 60) * exp(-e * 4);
+    cue(P, 'tap1', e > 0.3);
+    cue(P, 'tap2', e > 0.48);
   }
 }
 // It hurt. Down he sits on his hip block.

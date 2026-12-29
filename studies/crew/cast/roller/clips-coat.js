@@ -6,7 +6,8 @@ import { R } from './numbers.js';
 import { cue, over, splash } from './pose.js';
 const { floor } = Math;
 
-const TURNS = 2.6 * R * PI;
+const TURNS = 2.6 * R * PI,
+  COCK = 0.13;
 export function wind(P, u) {
   const { F, calm } = P;
   // The drawer comes out, the drum goes in, twice round, the green climbs up it.
@@ -62,12 +63,13 @@ function rears(P, u) {
     load = ease((u - 1.94) / 0.32),
     back = ease((u - 1.98) / 0.56),
     rear = ease((u - 2.44) / 0.24),
-    hang = clamp01((u - 2.6) / 0.5);
-  over(P, load, mix(0.2, 1.05, load) + 0.09 * hang, mix(3.4, 3.62, load));
+    hang = clamp01((u - 2.6) / 0.5),
+    cock = ease((u - 2.9) / 0.18); // one last haul backwards
+  over(P, load, mix(0.2, 1.05, load) + 0.09 * hang + COCK * cock, mix(3.4, 3.62, load));
   P.z = P.drive = BACK * back;
   P.shake = (0.6 + 1.0 * rear) * load * calm;
   P.swell = mix(0.08, 0.2, load) + 0.02 * sin(t * 40) * load;
-  P.rx = 0.05 * load * (1 - rear) - (0.5 + 0.07 * hang) * rear;
+  P.rx = 0.05 * load * (1 - rear) - (0.5 + 0.07 * hang) * rear - COCK * cock;
   P.y = -0.08 * load * (1 - rear);
   P.smoke = 0.3 + 0.7 * load;
   P.side = 0.7 * load * (1 - rear);
@@ -84,7 +86,7 @@ function rears(P, u) {
   cue(P, 'rear', rear > 0.5);
   P.shiver = 0.7 * rear;
 }
-// Down, and straight on.
+// Down: the drum stops dead, so his tail flies up behind it and claps down again. And straight on.
 export function strike(P, u) {
   const { F } = P,
     down = ease(u / 0.13) ** 1.3,
@@ -92,14 +94,17 @@ export function strike(P, u) {
     run = s < 0 ? 0 : clamp01(s / 0.52),
     go = run < 1 ? run * run * (2.2 - 1.2 * run) : 1,
     z = mix(BACK, FAR, go),
-    hit = beat(s, 0, 0.03, 0.05, 0.2);
+    hit = beat(s, 0, 0.03, 0.05, 0.2),
+    kick = beat(s, 0, 0.09, 0.12, 0.26),
+    clap = beat(s, 0.24, 0.29, 0.31, 0.46);
   P.z = P.drive = z;
-  over(P, 1 - down, 1.14, 3.62);
+  over(P, 1 - down, 1.14 + COCK, 3.62);
+  P.kick = 0.75 * kick;
   P.dy = -0.12 - 0.34 * hit;
   P.dz = 0.45 * (1 - ease(s / 0.4));
   P.dr = z - BACK - P.dz + 0.45;
-  P.rx = mix(-0.57, 0.05, down) - 0.05 * hit - 0.04 * run * (1 - run);
-  P.y = -0.14 * hit + 0.05 * abs(sin(u * 40)) * (1 - run);
+  P.rx = mix(-0.57 - COCK, 0.05, down) + 0.2 * kick - 0.09 * clap - 0.04 * run * (1 - run);
+  P.y = -0.08 * hit - 0.17 * clap + 0.05 * abs(sin(u * 40)) * (1 - run);
   P.swell = 0.2 * (1 - down) + 0.05;
   P.wet = 1.35 - 0.75 * go;
   P.smoke = 1;
@@ -111,6 +116,8 @@ export function strike(P, u) {
   F.glow = 1 - 0.7 * down;
   F.brow = -1;
   cue(P, 'slam', s > 0);
+  cue(P, 'tipL', s > 0.25);
+  cue(P, 'tipR', s > 0.25);
   cue(P, 'go' + floor(u * 14), s > 0.05 && run < 1);
   strip(P, s > 0 ? z + 2.5 + P.dz : -9);
   if (s > 0) splash(P, s, BACK + 2.95, 15);

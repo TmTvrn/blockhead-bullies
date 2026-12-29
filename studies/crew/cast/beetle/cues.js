@@ -2,7 +2,21 @@
 import { AXLE, LEGS, PIN, SIDE } from './model.js';
 import { V } from './numbers.js';
 import { FOOT, PAIR, heavy, off } from './pose.js';
-import { BACKSTEPS, BURST, CLAPPED, HORN_L, HORN_R, HORN_R_LIES, LATE, LEAD, ON_ROOF, POP, RUNSTEPS } from './times.js';
+import {
+  BACKSTEPS,
+  BOWED,
+  BURST,
+  CLAPPED,
+  HORN_L,
+  HORN_R,
+  HORN_R_LIES,
+  LEAD,
+  ON_ROOF,
+  POP,
+  RUNSTEPS,
+  SCRAPES,
+  STAMPS,
+} from './times.js';
 
 // Only for the length of one call.
 const v = V();
@@ -74,45 +88,37 @@ const NONE = [];
 const CUES = {
   sumo: [
     [
-      0.42,
+      BOWED,
       (him) => {
         puff(him, 1.2, 5.4, 2, 0.16);
         puff(him, -1.2, 5.4, 2, 0.16);
       },
     ],
-    [1.51, (him) => stamp(him, 0, 0.9)],
+    [STAMPS[0], (him) => stamp(him, 0, 0.9)],
     [
-      2.63,
+      STAMPS[1],
       (him) => {
         stamp(him, 1, 1.8);
         jolt(him, 3);
       },
     ],
-    [3.17, (him) => puff(him, 0, 5.4, 4, 0.16)],
-    [
-      3.3,
-      ({ me, J }) => {
-        for (const x of [-1.6, 0, 1.6])
-          me.fx?.emit('puff', { on: J.all, x, y: 0.5, z: 5.6, n: 6, r: 0.24, speed: 4.2, dir: [x * 0.25, 1, -0.1] });
-      },
-    ],
     ...BACKSTEPS.map((c, i) => [
-      c + LATE,
+      c,
       (him) => {
         for (const j of pairOf(i)) puff(him, ...inRing(him, j), 2, 0.2);
         jolt(him, 0.8);
       },
     ]),
     [
-      3.74 + LATE,
+      SCRAPES[0],
       (him) => {
         scrape(him, 1, 4);
         jolt(him, 1.5);
       },
     ],
-    ...[3.84, 3.92, 4.0].map((c) => [c + LATE, (him) => scrape(him, 1)]),
-    ...[4.13, 4.21].map((c) => [c + LATE, (him) => scrape(him, -1)]),
-    ...[4.38, 4.46, 4.54, 4.62].map((c) => [c + LATE, (him) => scrape(him, 1)]),
+    ...[0.05, 0.1].map((c) => [SCRAPES[0] + c, (him) => scrape(him, 1)]),
+    ...[0.03, 0.08].map((c) => [SCRAPES[1] + c, (him) => scrape(him, -1)]),
+    ...[0.03, 0.08, 0.13, 0.18].map((c) => [SCRAPES[2] + c, (him) => scrape(him, 1)]),
   ],
   charge: [
     ...RUNSTEPS.map((c, i) => [

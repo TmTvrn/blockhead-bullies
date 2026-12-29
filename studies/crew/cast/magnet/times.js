@@ -3,10 +3,10 @@ import { RAD } from './model.js';
 const { PI, cos, max } = Math;
 
 export const D = {
-  notice: 0.8,
-  pull: 3.0,
-  count: 2.6,
-  shoot: 2.1,
+  notice: 0.65,
+  pull: 1.6,
+  count: 0.9,
+  shoot: 1.92,
   after: 3.5,
   wrong: 6.0,
   disarmed: 6.6,
@@ -24,27 +24,34 @@ export const D = {
 // ---- his loot: where each piece lies [x, z, turn], when it lets go of the floor, where it lands on him [joint, place, way out, spin].
 const ELBOW = [RAD * cos(PI / 6), 2.3 + RAD * 0.5];
 export const LOOT = [
-    { at: [4.6, 2.6, 0.4], go: 1.25, on: ['lowerL', [RAD + 0.42 - ELBOW[0], 1.95 - ELBOW[1], 0.66], [0, 0, 1], 0.4] },
+    { at: [4.6, 2.6, 0.4], go: 0.62, on: ['lowerL', [RAD + 0.42 - ELBOW[0], 1.95 - ELBOW[1], 0.66], [0, 0, 1], 0.4] },
     {
       at: [-5.0, 1.4, 1.2],
-      go: 1.45,
+      go: 0.74,
       on: ['lowerR', [-(RAD + 0.4 - ELBOW[0]), 2.15 - ELBOW[1], 0.66], [0, 0, 1], 0.2],
     },
-    { at: [2.0, 4.6, 0.7], go: 0.95, on: ['footL', [0.1, 0.3, 0.84], [0, 0, 1], 0.25] },
-    { at: [-2.6, 4.2, 0], go: 1.05, on: ['footR', [-0.35, 0.5, 0.82], [0, 0, 1], 0] },
-    { at: [3.0, 4.4, 0.9], go: 2.05, on: ['block', [0.35, 1.3, 0.35], [0, 1, 0], 0.5] },
-    { at: [-4.2, -2.6, 0.5], go: 1.85, on: ['upperR', [-1.42, -0.14, 0.0], [-0.72, 0.69, 0], 0] },
-    { at: [5.9, 0.2, 0.2], go: 1.75, on: ['upperL', [1.2, -0.24, 0.62], [0, 0, 1], 0.9] },
-    { at: [-3.4, 4.6, 1.9], go: 1.6, on: ['footR', [-0.8, 0.46, 0.05], [-1, 0, 0], 0] },
+    { at: [2.0, 4.6, 0.7], go: 0.4, on: ['footL', [0.1, 0.3, 0.84], [0, 0, 1], 0.25] },
+    { at: [-2.6, 4.2, 0], go: 0.48, on: ['footR', [-0.35, 0.5, 0.82], [0, 0, 1], 0] },
+    { at: [3.0, 4.4, 0.9], go: 1.08, on: ['block', [0.35, 1.3, 0.35], [0, 1, 0], 0.5] },
+    { at: [-4.2, -2.6, 0.5], go: 0.98, on: ['upperR', [-1.42, -0.14, 0.0], [-0.72, 0.69, 0], 0] },
+    { at: [5.9, 0.2, 0.2], go: 0.92, on: ['upperL', [1.2, -0.24, 0.62], [0, 0, 1], 0.9] },
+    { at: [-3.4, 4.6, 1.9], go: 0.84, on: ['footR', [-0.8, 0.46, 0.05], [-1, 0, 0], 0] },
   ],
-  FLY = 0.46,
+  FLY = 0.32,
   HITS = LOOT.map((l) => l.go + FLY),
   LAST = max(...HITS);
 
-// ---- the shot
-export const FLIP = 0.7, // the arch is over
-  SHOT = 1.18, // it all leaves
-  RECOIL = 0.07;
+// ---- the pull: two heaves, the second one long and with all of him. When each begins, is at its deepest, lets go and is over; how deep, and to which side he throws himself (1 = his left).
+export const HEAVES = [
+  { from: 0.16, down: 0.3, go: 0.36, over: 0.48, deep: 0.55, side: -1 },
+  { from: 0.54, down: 0.7, go: 1.28, over: 1.5, deep: 1, side: 0.8 },
+];
+
+// ---- the shot. From the first heave to here no more than 3.6 s: longer is no warning, it is waiting.
+export const FLIP = 0.6, // the arch is over
+  SHOT = 1.0, // it all leaves
+  RECOIL = 0.07,
+  JUMP_BACK = 0.34; // so long the shot throws him off the floor
 
 // One nut went straight up. It has not forgotten him: the smallest piece of all knocks the great magnet over.
 export const BONK = 0.85,
@@ -94,6 +101,7 @@ export const CUES = {
   shoot: [
     [FLIP, 'over'],
     [SHOT, 'shot'],
+    [SHOT + RECOIL + JUMP_BACK, 'thud'],
   ],
   after: [
     [CLONK, 'clonk'],
