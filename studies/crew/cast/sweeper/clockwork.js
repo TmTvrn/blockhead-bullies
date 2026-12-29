@@ -15,25 +15,29 @@ const HOW = {
   slam: (u) => u ** 3,
   back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2,
 };
-// [[when, { numbers }, how], ...]: a number not named keeps its last value; null = what it was before.
-export function track(P, t, list) {
-  const seen = {};
-  for (const [, o] of list) for (const n in o) seen[n] = 1;
-  for (const n in seen) {
-    let a = P[n],
-      ta = 0,
-      v = null;
-    for (const [at, o, how] of list) {
-      if (!(n in o)) continue;
-      const b = o[n] === null ? P[n] : o[n];
+// [[when, { numbers }, how], ...] sorted by number, for track(). A list that never changes is sorted once, outside the clip.
+export function moves(list) {
+  const ways = {};
+  for (const [at, numbers, how] of list)
+    for (const n in numbers) (ways[n] ??= []).push([at, numbers[n], HOW[how] ?? ease]);
+  return Object.entries(ways);
+}
+// A number not named at a station keeps its last value; null = what it was before.
+export function track(P, t, ways) {
+  for (const [n, stations] of ways) {
+    const first = P[n];
+    let from = first,
+      since = 0;
+    for (const [at, value, how] of stations) {
+      const to = value ?? first;
       if (t <= at) {
-        v = mix(a, b, (HOW[how] ?? ease)(at > ta ? clamp01((t - ta) / (at - ta)) : 1));
+        from = mix(from, to, how(at > since ? clamp01((t - since) / (at - since)) : 1));
         break;
       }
-      a = b;
-      ta = at;
+      from = to;
+      since = at;
     }
-    P[n] = v ?? a;
+    P[n] = from;
   }
 }
 // `x` only ever adds to the pose; `lag`: how much of a change of the pose it keeps back at first.
@@ -45,11 +49,17 @@ export function run(s, dt, want, push = 0) {
     s.x -= d * s.lag;
   }
   s.was = want;
+  // Plain numbers inside the loop, written back once.
+  const stiff = s.w * s.w,
+    drag = 2 * s.damp * s.w;
+  let { x, v } = s;
   for (let left = dt; left > 1e-6; left -= 1 / 240) {
     const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
+    v += (push - stiff * x - drag * v) * h;
+    x += v * h;
   }
+  s.x = x;
+  s.v = v;
   if (!Number.isFinite(s.x + s.v)) {
     s.x = s.v = 0;
     s.was = null;
@@ -105,27 +115,31 @@ export function toss(t, from, to, vy, time, pts, lie, turn = 14) {
   return { at, q };
 }
 
+// Only for the length of one call.
 const soles = SOLE.map(([x, z]) => V(x, 0, z)),
   q = Q(),
+  pitch = Q(),
   v = V(),
   w = V(),
   A = V(),
   B = V(),
   D = V(),
+  X = V(1, 0, 0),
   UP = V(0, 1, 0);
+const SIDES = [
+  [0, -1, 'R'],
+  [1, 1, 'L'],
+];
 // Boots stand round the middle (fx, fz) in a frame turned by fy: per side i (0 right, 1 left) x out, y up, z, p pitch, w yaw. h: they dangle from him.
 export function boots(J, P, lean) {
   const c = cos(P.fy),
     n = sin(P.fy);
-  for (const [i, s, side] of [
-    [0, -1, 'R'],
-    [1, 1, 'L'],
-  ]) {
+  for (const [i, s, side] of SIDES) {
     const boot = J['boot' + side],
       leg = J['leg' + side],
       lx = s * (HIP[0] + P['x' + i]),
       lz = P['z' + i];
-    q.setFromAxisAngle(UP, P.fy + s * P['w' + i]).multiply(Q(P['p' + i]));
+    q.setFromAxisAngle(UP, P.fy + s * P['w' + i]).multiply(pitch.setFromAxisAngle(X, P['p' + i]));
     const low = lowPoint(soles, q, 9);
     boot.quaternion.copy(q);
     boot.position.set((P.fx ?? P.x) + lx * c + lz * n, max(0, P['y' + i]) - low, (P.fz ?? P.z) - lx * n + lz * c);

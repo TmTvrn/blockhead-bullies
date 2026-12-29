@@ -253,10 +253,12 @@ export class Tube {
     this.mesh = mesh(g, material);
     this.c = Array.from({ length: n + 1 }, () => new T.Vector3());
     this.laid = new Float64Array((n + 1) * 4).fill(NaN); // middle and radius of each ring as it is drawn now
+    this.drawn = -1; // the version of its corners then: another one means that somebody else has moved them (stage/clothes.js)
   }
   // It has just been asked to lie where it lies already. Mostly the first ring tells.
   liesStill(radius) {
-    const { n, r, c, laid } = this;
+    const { g, n, r, c, laid } = this;
+    if (this.drawn !== g.attributes.position.version) return false;
     for (let i = 0; i <= n; i++) {
       const o = c[i];
       if (laid[i * 4] !== o.x || laid[i * 4 + 1] !== o.y || laid[i * 4 + 2] !== o.z) return false;
@@ -325,7 +327,9 @@ export class Tube {
         P[w + 2] = o.z + N[w + 2] * r;
       }
     }
-    this.g.attributes.position.needsUpdate = this.g.attributes.normal.needsUpdate = true;
+    const { position, normal } = this.g.attributes;
+    position.needsUpdate = normal.needsUpdate = true;
+    this.drawn = position.version;
   }
 }
 export const steelSkin = () =>

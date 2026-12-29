@@ -1,175 +1,186 @@
 // The chain: one row of links with a place along ONE way: up from the right tray, over both wheels, down to the left tray. Everything follows
 // from `d`, how far it has been pulled to the left. A free end hangs, whips or runs off into a heap on the floor.
 import * as T from 'three';
+import { ease } from '../../../../game/src/core/math.js';
 import { R, LINKS, PITCH, LEN, WHEEL, WAIST } from './model.js';
-const { PI, sin, cos, min, max, abs, floor, sqrt } = Math,
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  ease = (u) => {
-    u = max(0, min(1, u));
-    return u * u * (3 - 2 * u);
-  };
+import { Q, V } from './tools.js';
+const { PI, sin, cos, exp, min, max, abs, floor, sqrt } = Math;
+
 export const wrapOf = (a, whirl) => R * (PI / 2 - (whirl ? min(PI / 2, abs(a)) : min(PI / 2, a)));
-export const HEAP = [-3.3, 3.9];
-const heapAt = (n, out) => {
-  const a = n * 2.4,
-    r = 0.2 + 0.62 * sqrt(((n * 7) % 12) / 12);
-  return out.set(HEAP[0] + r * cos(a), 0.1 + 0.12 * floor(n / 12) + 0.03 * (n % 3), HEAP[1] + r * sin(a) * 0.85);
-};
 // Where a wheel turns to when the chain has moved by d.
 export const turnOf = (side, d) => -(0.5 * PITCH - LEN / 2 + d - side * WHEEL[0]) / R;
+export const HEAP = [-3.3, 3.9];
 
-export function makeChain(mesh) {
-  const t = V(),
-    n = V(),
-    z = V(),
-    y = V(),
-    p = V(),
-    bz = V(),
-    M = new T.Matrix4(),
-    e = V(),
-    was = V(),
-    S = 26,
-    line = [0, 1].map(() => Array.from({ length: S + 1 }, () => V())),
-    way = [new Float32Array(S + 1), new Float32Array(S + 1)],
-    q = new T.Quaternion(),
-    q2 = new T.Quaternion(),
-    ax = V();
-  // A slack stretch from A to B that is `long`: it falls straight down beside the tray and comes up again to the hook in a narrow loop, as low as its
-  // weight takes it. What the floor stops lies on the floor, further out.
-  const LEG = 11;
-  function sag(i, A, B, long, out) {
-    const L = line[i],
-      W = way[i],
-      lay = (deep) => {
-        const room = max(0.1, B.y - 0.12),
-          over = max(0, deep - room),
-          wide = 1.02 * (1 - Math.exp(-deep * 2.2)) + 0.9 * over;
-        let s = 0;
-        for (let k = 0; k <= S; k++) {
-          if (k <= LEG) L[k].lerpVectors(A, B, k / LEG).addScaledVector(out, (wide * k) / LEG);
-          else {
-            const a = (PI * (k - LEG)) / (S - LEG);
-            L[k].copy(B).addScaledVector(out, (wide * (1 + cos(a))) / 2);
-            L[k].y -= deep * sin(a);
-          }
-          L[k].y = max(0.12, L[k].y);
-          if (k) s += L[k].distanceTo(L[k - 1]);
-          W[k] = s;
-        }
-        return s;
-      };
-    let lo = 0,
-      hi = long;
-    if (lay(0) < long) {
-      for (let m = 0; m < 12; m++) {
-        const c = (lo + hi) / 2;
-        if (lay(c) < long) lo = c;
-        else hi = c;
-      }
-      lay(lo);
-    }
-  }
-  const along = (i, v, out, dir) => {
-    const L = line[i],
-      W = way[i],
-      s = min(1, v / max(1e-6, W.long)) * W[S];
-    let k = 1;
-    while (k < S && W[k] < s) k++;
-    const u = (s - W[k - 1]) / max(1e-6, W[k] - W[k - 1]);
-    out.lerpVectors(L[k - 1], L[k], u);
-    dir.subVectors(L[k], L[k - 1]).normalize();
-  };
-  // `body`: matrix of the red block. side[i] (0 right, 1 left): { a: angle at the wheel, dir, h: free length, to: eye of the hook or null, out, whip, whirl, free }.
-  return function set({ body, d, side, scatter = 0, alive = 1 }) {
-    bz.set(0, 0, 1).transformDirection(body);
-    for (const i of [0, 1]) {
-      const o = side[i];
-      if (o.to) {
-        sag(i, o.top, o.to, o.h, o.out);
-        way[i].long = o.h;
-      }
-    }
-    for (let j = 0; j < LINKS; j++) {
-      const s = (j + 0.5) * PITCH - LEN / 2 + d,
-        i = s > 0 ? 1 : 0,
-        g = i ? 1 : -1,
-        o = side[i],
-        u = abs(s) - WHEEL[0],
-        w = o.wrap;
-      let heap = 0;
-      if (u <= 0) {
-        p.set(s, WHEEL[1] + R - WAIST, WHEEL[2]).applyMatrix4(body);
-        t.set(1, 0, 0).transformDirection(body);
-      } else if (u < w) {
-        const a = PI / 2 - u / R;
-        p.set(g * (WHEEL[0] + R * cos(a)), WHEEL[1] + R * sin(a) - WAIST, WHEEL[2]).applyMatrix4(body);
-        t.set(g * sin(a), -cos(a), 0)
-          .transformDirection(body)
-          .multiplyScalar(g);
-      } else {
-        const v = u - w;
-        if (o.to) along(i, v, p, t);
-        else {
-          // A free end: straight, or bent back by its own speed; below the floor it goes on the heap.
-          t.copy(o.dir);
-          p.copy(o.top).addScaledVector(t, v);
-          if (o.whip) {
-            const k = v / max(1, o.h);
-            q.setFromAxisAngle(bz, -g * o.whip * k);
-            t.applyQuaternion(q);
-            p.copy(o.top).addScaledVector(
-              e.copy(o.dir).applyQuaternion(q2.setFromAxisAngle(bz, -g * o.whip * k * 0.5)),
-              v,
-            );
-          }
-          const deep = 0.14 - p.y;
-          if (o.free && deep > 0) heap = ease(deep / 0.5);
-          p.y = max(p.y, 0.4);
-        }
-        t.multiplyScalar(g);
-      }
-      n.crossVectors(bz, t);
-      if (n.lengthSq() < 1e-6) n.set(0, 1, 0);
-      n.normalize();
-      z.copy(j % 2 ? bz : n);
-      y.crossVectors(z, t).normalize();
-      z.crossVectors(t, y).normalize();
-      M.makeBasis(t, y, z);
-      q.setFromRotationMatrix(M);
-      if (heap) {
-        heapAt(j, e);
-        p.lerp(e, heap);
-        p.y += 0.3 * sin(PI * heap);
-        q2.setFromAxisAngle(ax.set(1, 0, 0), PI / 2).premultiply(q2b(j));
-        q.slerp(q2, heap);
-      }
-      if (scatter > 0) {
-        // every link for itself: out, two hops, flat on the floor
-        const a = j * 2.4 + 0.5,
-          far = 2.4 + 3.6 * (((j * 37) % 35) / 35),
-          v0 = 9 + 11 * (((j * 13) % 17) / 17),
-          G = 46,
-          T1 = (v0 + sqrt(v0 * v0 + 2 * G * p.y)) / G,
-          v1 = (G * T1 - v0) * 0.3,
-          T2 = (2 * v1) / G,
-          s1 = scatter,
-          h =
-            s1 < T1 ? p.y + v0 * s1 - (G * s1 * s1) / 2 : s1 < T1 + T2 ? v1 * (s1 - T1) - (G * (s1 - T1) ** 2) / 2 : 0,
-          k = s1 < T1 ? (0.85 * s1) / T1 : min(1, 0.85 + (0.15 * (s1 - T1)) / T2);
-        p.x += (cos(a) * far - p.x) * k;
-        p.z += (sin(a) * far * 0.9 + 0.6 - p.z) * k;
-        p.y = max(0.1, h + 0.1 + 0.45 * min(1, 6 * (1 - ease(k / 0.95))));
-        q2.setFromAxisAngle(ax.set(1, 0, 0), PI / 2).premultiply(q2b(j));
-        const e1 = ease(k / 0.95);
-        q.slerp(q2, e1);
-        q.premultiply(q2.setFromAxisAngle(ax.set(sin(j), 0.3, cos(j)).normalize(), (1 - e1) * 9 * ease(s1 * 8)));
-      }
-      M.compose(p, q, was.setScalar(alive));
-      mesh.setMatrixAt(j, M);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-}
-const spun = new T.Quaternion(),
+// Only for the length of one layChain().
+const p = V(), // a link: its place, the way it goes, across it
+  t = V(),
+  n = V(),
+  y = V(),
+  z = V(),
+  forward = V(), // of the red block
+  e = V(),
+  q = Q(),
+  q2 = Q(),
+  M = new T.Matrix4(),
+  ONE = V(1, 1, 1),
   UP = V(0, 1, 0),
-  q2b = (j) => spun.setFromAxisAngle(UP, j * 1.7);
+  RIGHT = V(1, 0, 0);
+
+// ---- A slack stretch from the wheel (A) to the hook (B) that is `long`: it falls straight down beside the tray and comes up again to the hook in a narrow loop, as low as its
+// weight takes it. What the floor stops lies on the floor, further out.
+const STEPS = 26, // of these the first FALLS go down
+  FALLS = 11,
+  LOOP = Array.from({ length: STEPS + 1 }, (_, k) => {
+    const a = (PI * (k - FALLS)) / (STEPS - FALLS);
+    return [1 + cos(a), sin(a)];
+  }),
+  // One for each side: the corners of the stretch, how far each is along it, and how long it was meant to be.
+  SLACK = [0, 1].map(() => ({ at: new Float64Array(3 * STEPS + 3), way: new Float32Array(STEPS + 1), long: 0 }));
+// Lays it so deep; the answer is how long it is then.
+function lay({ at, way }, A, B, out, deep) {
+  const over = max(0, deep - max(0.1, B.y - 0.12)),
+    wide = 1.02 * (1 - exp(-deep * 2.2)) + 0.9 * over;
+  let s = 0,
+    x0 = 0,
+    y0 = 0,
+    z0 = 0;
+  for (let k = 0; k <= STEPS; k++) {
+    let x1 = B.x,
+      y1 = B.y,
+      z1 = B.z,
+      aside;
+    if (k <= FALLS) {
+      const u = k / FALLS;
+      x1 = A.x + (B.x - A.x) * u;
+      y1 = A.y + (B.y - A.y) * u;
+      z1 = A.z + (B.z - A.z) * u;
+      aside = (wide * k) / FALLS;
+    } else aside = (wide * LOOP[k][0]) / 2;
+    x1 += out.x * aside;
+    y1 += out.y * aside;
+    z1 += out.z * aside;
+    if (k > FALLS) y1 -= deep * LOOP[k][1];
+    y1 = max(0.12, y1);
+    if (k) s += sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0));
+    at[3 * k] = x0 = x1;
+    at[3 * k + 1] = y0 = y1;
+    at[3 * k + 2] = z0 = z1;
+    way[k] = s;
+  }
+  return s;
+}
+function sag(slack, A, B, long, out) {
+  slack.long = long;
+  if (!(lay(slack, A, B, out, 0) < long)) return;
+  let low = 0,
+    high = long;
+  for (let i = 0; i < 12; i++) {
+    const deep = (low + high) / 2;
+    if (lay(slack, A, B, out, deep) < long) low = deep;
+    else high = deep;
+  }
+  lay(slack, A, B, out, low);
+}
+// The place v along a slack stretch into p, its way into t.
+function along({ at, way, long }, v) {
+  const s = min(1, v / max(1e-6, long)) * way[STEPS];
+  let k = 1;
+  while (k < STEPS && way[k] < s) k++;
+  const u = (s - way[k - 1]) / max(1e-6, way[k] - way[k - 1]),
+    i = 3 * k;
+  t.set(at[i] - at[i - 3], at[i + 1] - at[i - 2], at[i + 2] - at[i - 1]);
+  p.set(at[i - 3] + t.x * u, at[i - 2] + t.y * u, at[i - 1] + t.z * u);
+  t.normalize();
+}
+
+// A free end: straight, or bent back by its own speed; below the floor it goes on the heap. The answer: how far it is there.
+function looseEnd(strand, side, v) {
+  t.copy(strand.dir);
+  p.copy(strand.top).addScaledVector(t, v);
+  if (strand.whip) {
+    const bent = -side * strand.whip * (v / max(1, strand.long));
+    t.applyQuaternion(q.setFromAxisAngle(forward, bent));
+    p.copy(strand.top).addScaledVector(e.copy(strand.dir).applyQuaternion(q.setFromAxisAngle(forward, bent * 0.5)), v);
+  }
+  const deep = 0.14 - p.y;
+  p.y = max(p.y, 0.4);
+  return strand.free && deep > 0 ? ease(deep / 0.5) : 0;
+}
+// Link j into p and t: over the wheels, round one, or down one side.
+function follow(j, block, d, strands) {
+  const s = (j + 0.5) * PITCH - LEN / 2 + d,
+    i = s > 0 ? 1 : 0,
+    side = i ? 1 : -1,
+    strand = strands[i],
+    past = abs(s) - WHEEL[0];
+  if (past <= 0) {
+    p.set(s, WHEEL[1] + R - WAIST, WHEEL[2]).applyMatrix4(block);
+    t.set(1, 0, 0).transformDirection(block);
+    return 0;
+  }
+  if (past < strand.wrap) {
+    const a = PI / 2 - past / R;
+    p.set(side * (WHEEL[0] + R * cos(a)), WHEEL[1] + R * sin(a) - WAIST, WHEEL[2]).applyMatrix4(block);
+    t.set(side * sin(a), -cos(a), 0).transformDirection(block);
+    t.multiplyScalar(side);
+    return 0;
+  }
+  let heap = 0;
+  if (strand.to) along(SLACK[i], past - strand.wrap);
+  else heap = looseEnd(strand, side, past - strand.wrap);
+  t.multiplyScalar(side);
+  return heap;
+}
+// Flat on the floor, each link turned its own way.
+const flat = (j) => q2.setFromAxisAngle(RIGHT, PI / 2).premultiply(spun.setFromAxisAngle(UP, j * 1.7)),
+  spun = Q();
+function ontoHeap(j, heap) {
+  const a = j * 2.4,
+    r = 0.2 + 0.62 * sqrt(((j * 7) % 12) / 12);
+  e.set(HEAP[0] + r * cos(a), 0.1 + 0.12 * floor(j / 12) + 0.03 * (j % 3), HEAP[1] + r * sin(a) * 0.85);
+  p.lerp(e, heap);
+  p.y += 0.3 * sin(PI * heap);
+  q.slerp(flat(j), heap);
+}
+// `s` seconds after he burst, every link for itself: out, two hops, flat on the floor.
+function scattered(j, s) {
+  const a = j * 2.4 + 0.5,
+    far = 2.4 + 3.6 * (((j * 37) % 35) / 35),
+    up = 9 + 11 * (((j * 13) % 17) / 17),
+    g = 46,
+    first = (up + sqrt(up * up + 2 * g * p.y)) / g,
+    next = (g * first - up) * 0.3,
+    second = (2 * next) / g,
+    k = s < first ? (0.85 * s) / first : min(1, 0.85 + (0.15 * (s - first)) / second),
+    lying = ease(k / 0.95);
+  let h = 0;
+  if (s < first) h = p.y + up * s - (g * s * s) / 2;
+  else if (s < first + second) h = next * (s - first) - (g * (s - first) ** 2) / 2;
+  p.x += (cos(a) * far - p.x) * k;
+  p.z += (sin(a) * far * 0.9 + 0.6 - p.z) * k;
+  p.y = max(0.1, h + 0.1 + 0.45 * min(1, 6 * (1 - lying)));
+  q.slerp(flat(j), lying);
+  q.premultiply(q2.setFromAxisAngle(e.set(sin(j), 0.3, cos(j)).normalize(), (1 - lying) * 9 * ease(s * 8)));
+}
+
+// `block`: the matrix of the red block; `strands`: what hangs right and left (trays.js); `burst`: seconds since he burst, or 0.
+export function layChain(mesh, block, d, strands, burst) {
+  forward.set(0, 0, 1).transformDirection(block);
+  strands.forEach(({ to, top, long, out }, i) => {
+    if (to) sag(SLACK[i], top, to, long, out);
+  });
+  for (let j = 0; j < LINKS; j++) {
+    const heap = follow(j, block, d, strands);
+    n.crossVectors(forward, t);
+    if (n.lengthSq() < 1e-6) n.set(0, 1, 0);
+    n.normalize();
+    z.copy(j % 2 ? forward : n); // every other link stands on edge
+    y.crossVectors(z, t).normalize();
+    z.crossVectors(t, y).normalize();
+    q.setFromRotationMatrix(M.makeBasis(t, y, z));
+    if (heap) ontoHeap(j, heap);
+    if (burst > 0) scattered(j, burst);
+    mesh.setMatrixAt(j, M.compose(p, q, ONE));
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}

@@ -86,22 +86,3 @@ Each changed bully was built twice, with the old and the new files, and compared
 ## Garbage
 
 Nearly all of it is short-lived numbers and small vectors. The browser clears it about once per 16 MB, which took about 0.4 to 1.3 ms here (median, busy machine; single ones up to 9 ms). Eight bullies at 25 KB a frame fill 16 MB in 1.4 seconds. That is my estimate for a level, not a measurement in the browser.
-
-## Lane B: findings only, not put in
-
-Tried in copies, numbers the same as his:
-
-**lizard, `cast/lizard/body.js`**, .148 / .143 / .557 to .130 / .127 / .371:
-- `import { Line } from '../../kit/curve.js';`, `const line = new Line(60)`, and in lay() `const long = line.lay(pts); return { long, at: ...` instead of the four lines with points, arcLengthDivisions, needsUpdate, updateArcLengths.
-- After `bend`: `curls = (r0, gap, foot) => Float64Array.from({ length: RINGS }, (_, i) => bend(r0, gap, foot, i * step)), SLACK = curls(1.52, 0.13, 9), WOUND = curls(1.3, 0.03, 8)`; in the ring loop `SLACK[i]` for `bend(1.52, 0.13, 9, s)` and `WOUND[i]` for `bend(1.3, 0.03, 8, s)`.
-- `STRAIGHT = cos(step / 0.5) + 1e-6` beside `step`; then `top = step / 0.5; if (was_.dot(d[i]) < STRAIGHT && was_.angleTo(d[i]) > top)`.
-
-**beetle, `cast/beetle/acting.js`**, garbage 51 / 63 KB to 23 / 28 KB, time .040 to .032:
-- `lowest`: plain loop, `E[1]`, `E[5]`, `E[9]` read once, `E[13]` added at the end.
-- `const deep = () => { const r = lowest('hornR', Am.hornR); return P.gone ? r : min(r, lowest('hornL', Am.hornL)); };` instead of the list with map and spread.
-- One fixed list of the raised parts instead of `['head', ...].includes(n)` for every joint.
-
-**springsurge, `cast/springsurge/ribbon.js`**, only garbage, in the attack 101 to 47 KB:
-- `pt` and `ph2` as `new Float64Array(2)` made once in makeRibbon, one spare vector `flip` instead of `a1v.clone()`. His idle is at the edge of the goal; the rest is honest work on 11,000 corners. Fewer rings (340) would help, but changes the picture.
-
-**pounder**: garbage of the elbow search `cost()`; the search itself is already lean. **clawpod**: `put` makes a function and `l = [0, 0, 0, 0]` per finger in apply(). **bubbler**: `V()` for want, elbow and side per arm, `blobs.push([...])` per drop. All three far below the goal in time.

@@ -58,7 +58,10 @@ function atRest(b, work) {
       at = p && o.geometry === g && g.attributes.position.array.length === p.length ? g.attributes.position : null,
       now = at?.array.slice();
     if (o.name !== 'welded') o.visible = visible;
-    if (at) at.array.set(p);
+    if (at) {
+      at.array.set(p);
+      at.needsUpdate = true; // who draws only what has changed has to notice
+    }
     back.push(() => {
       if (o.name !== 'welded') o.visible = was;
       if (!at) return;

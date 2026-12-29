@@ -987,7 +987,7 @@ export function makeActing(me) {
       if (a > 0) {
         q2.setFromEuler(e.set(0.22 * a + 9 * (1 - a) * a, CLASP + 1.1 * a, 0));
         w.set(-0.8 * a, WAIST + 6 * a - 14 * a * a, 3.4 * a);
-        const l = -lowest(hull('buckle'), q2, v);
+        const l = -lowest(hull('buckle'), q2);
         w.y = a >= 1 ? l : max(w.y, l);
         inAll('ring', M);
         M.invert()

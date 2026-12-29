@@ -4,7 +4,8 @@ const { sin, cos, PI, max, min, hypot, sqrt } = Math;
 
 // A fat cast bar, painted blue, bare only on its narrow bevels, thinner towards the end. frames(i) fills point, tangent and width axis of ring i; the strip lies in the space of its parent.
 export const LONG = 14.4,
-  RINGS = 109;
+  RINGS = 109,
+  STEP = LONG / (RINGS - 1); // from ring to ring
 export const wide = (u) => 1.0 - 0.28 * u,
   thick = (u) => 0.48 - 0.18 * u; // full width and thickness at u = 0..1 of its length
 export class Strip {

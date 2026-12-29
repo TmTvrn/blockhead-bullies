@@ -4,7 +4,9 @@ import { mix } from '../../../game/src/core/math.js';
 const { abs, exp, min, max } = Math,
   LINE = 2; // the mouth among the lines of the face
 //   const sad = sadMouth(me);   sad.tick(dt, amount) after me.face.tick, amount 0..1;   sad.reset(amount) = there at once
-export function sadMouth(me, quick = 30) {
+// `turned(y, low, high)`: where a point goes when the mouth is all the way down, for a mouth that is not simply the mirrored one.
+const mirrored = (y, low, high) => low + high - y;
+export function sadMouth(me, quick = 30, turned = mirrored) {
   const drawn = [],
     written = [];
   let count = -1,
@@ -39,7 +41,7 @@ export function sadMouth(me, quick = 30) {
       count = n;
       written.length = 0;
       for (let i = 0; i < drawn.length; i++)
-        written.push((points[first + i].y = mix(drawn[i], low + high - drawn[i], frown)));
+        written.push((points[first + i].y = mix(drawn[i], turned(drawn[i], low, high), frown)));
       untouched = !frown;
       if (frown) {
         const box = u.uB.value[LINE];

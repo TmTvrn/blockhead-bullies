@@ -73,7 +73,7 @@ export function makeActing(me) {
     q1 = Q(),
     M = new T.Matrix4();
   const floor = (n, p, turn) => {
-    p.y = max(p.y, 0.005 - lowest(hull(n), turn, v));
+    p.y = max(p.y, 0.005 - lowest(hull(n), turn));
     return p;
   };
   // o: hull x y z rx ry rz, neck nx ny nz up, boots [x, z, y, pitch] beside where they stand
@@ -84,7 +84,7 @@ export function makeActing(me) {
       const [x = 0, z = 0, y = 0, pitch = 0, yaw = 0] = o.boots?.[i] ?? [];
       const turn = euler(pitch, yaw),
         at = V(d * LEG.ankle[0] + x, 0, 0.27 * d + z);
-      at.y = y - lowest(hull('boot' + N[i]), turn, v);
+      at.y = y - lowest(hull('boot' + N[i]), turn);
       return { at, turn };
     });
     // Legs as long as they are: he sinks or rises until both reach.
@@ -377,7 +377,7 @@ export function makeActing(me) {
     if (s < 2.6)
       for (let n = 0, more = 0; n < 3; n++) {
         matrixOf(me, J.bladeR, M).decompose(a, q, w);
-        const deep = 0.02 - a.y - lowest(hull('bladeR'), q, v);
+        const deep = 0.02 - a.y - lowest(hull('bladeR'), q);
         if (deep <= 0) break;
         right((more += deep / 1.9));
       } // the wheel that is left stands on the floor when he tips
@@ -401,7 +401,7 @@ export function makeActing(me) {
           .multiply(euler(roll, 0, 0));
       at.y = at.y * (1 - fall) + bounce * (1 - fall);
       floor('bladeL', at, turnQ);
-      if (fall >= 1) at.y = 0.005 - lowest(hull('bladeL'), turnQ, v);
+      if (fall >= 1) at.y = 0.005 - lowest(hull('bladeL'), turnQ);
       place(me, b, at, turnQ);
     }
     onAxle(0, turn, 0.42 * ease((s - 3.85) / (FREE - 3.85)));

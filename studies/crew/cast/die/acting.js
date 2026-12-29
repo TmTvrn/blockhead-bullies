@@ -984,7 +984,7 @@ export function makeActing(me) {
         A.add(v);
         D.subVectors(B, A);
       }
-      const under = lowest(hull('boot' + n), boot.quaternion, w) + boot.position.y;
+      const under = lowest(hull('boot' + n), boot.quaternion) + boot.position.y;
       if (under < 0) {
         boot.position.y -= under;
         A.y -= under;
@@ -1041,7 +1041,7 @@ export function makeActing(me) {
       fork.rotation.set(Q * f, 0, 0);
       fork.updateMatrix();
       q.copy(body.quaternion).multiply(fork.quaternion);
-      deep = min(deep, v.copy(fork.position).applyQuaternion(body.quaternion).y + lowest(hull('fork'), q, w));
+      deep = min(deep, v.copy(fork.position).applyQuaternion(body.quaternion).y + lowest(hull('fork'), q));
     }
     body.position.set(P.x, max(STAND + P.y + G.y.x, 0.01 - deep), P.z);
     body.updateMatrix();

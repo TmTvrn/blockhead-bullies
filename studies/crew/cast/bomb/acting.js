@@ -126,18 +126,18 @@ export function makeActing(me) {
         leg = J['leg' + N[i]],
         [z = 0, y = 0, pitch = 0, x = 0] = o.boots?.[i] ?? [];
       q.copy(euler(pitch, d * 0.13, 0));
-      a.set(d * (HIP[0] + x) + (o.bx ?? 0), y - lowest(hull('boot' + N[i]), q, v), (o.bz ?? 0) + z);
+      a.set(d * (HIP[0] + x) + (o.bx ?? 0), y - lowest(hull('boot' + N[i]), q), (o.bz ?? 0) + z);
       if (tuck > 0) {
         q2.copy(turn);
         w.set(d * HIP[0], -MID + 0.07, 0)
           .multiplyScalar(size)
           .applyQuaternion(turn)
           .add(body.position);
-        const low = w.y + lowest(hull('boot' + N[i]), q2, v);
+        const low = w.y + lowest(hull('boot' + N[i]), q2);
         if (low < 0) w.y -= low;
         a.lerp(w, tuck);
         q.slerp(q2, tuck);
-        a.y = max(a.y, -lowest(hull('boot' + N[i]), q, v));
+        a.y = max(a.y, -lowest(hull('boot' + N[i]), q));
       }
       boot.position.copy(a);
       boot.quaternion.copy(q);
@@ -224,7 +224,7 @@ export function makeActing(me) {
   const starLies = () => {
     const t = starFlat(0.4),
       p = STAR.clone();
-    p.y = 0.005 - lowest(hull('star'), t, v);
+    p.y = 0.005 - lowest(hull('star'), t);
     place(me, J.star, p, t);
   };
   const chain = () => {
@@ -381,7 +381,7 @@ export function makeActing(me) {
           .multiply(euler(0, 0, -spin))
           .slerp(starFlat(0.4), over);
       at.y = max(at.y, 0) + (u > 0 ? 1.1 * abs(sin(u * 7)) * exp(-u * 3.4) * (1 - over) : 0);
-      const floor = 0.005 - lowest(hull('star'), turn, v);
+      const floor = 0.005 - lowest(hull('star'), turn);
       at.y = u > 0 ? floor + at.y : max(at.y, floor);
       if (over >= 1) starLies();
       else place(me, J.star, at, turn);
@@ -596,7 +596,7 @@ export function makeActing(me) {
       const { x, y, z } = h.star,
         turn = euler(-PI / 2 + 0.12 * sin(s * 13) * c.tug, 0, 0);
       matrixOf(me, J.star, B);
-      A.compose(a.set(x, y - lowest(hull('star'), turn, v), z), turn, ONE);
+      A.compose(a.set(x, y - lowest(hull('star'), turn), z), turn, ONE);
       put(J.star, late.fly > 0 ? flight(A, B, late.fly, 2.6, -1, C) : A);
     }
     const [mood, x, y, o] =

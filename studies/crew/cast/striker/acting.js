@@ -926,7 +926,7 @@ export function makeActing(me) {
   }
   const under = (n, m) => {
     m.decompose(v, q, w);
-    return v.y + lowest(hull(n), q, w);
+    return v.y + lowest(hull(n), q);
   };
   function apply() {
     const t = P.t,
@@ -939,7 +939,7 @@ export function makeActing(me) {
       P.rz + G.rz.x + 0.01 * wob * sin(t * 83),
       'YXZ',
     );
-    body.position.set(P.x, max(STAND + P.y + G.y.x, 0.01 - lowest(hull('body'), body.quaternion, v)), P.z);
+    body.position.set(P.x, max(STAND + P.y + G.y.x, 0.01 - lowest(hull('body'), body.quaternion)), P.z);
     body.updateMatrix();
     J.plate.position.set(PLATE[0], PLATE[1], PLATE[2] + max(0, G.plate.x) + P.plate);
     J.plate.rotation.set(-0.5 * G.plate.x + P.plate, 0, 0.6 * P.plate);
@@ -978,7 +978,7 @@ export function makeActing(me) {
     if (F.mal) {
       q.copy(F.mal.q);
       w.copy(F.mal.at);
-      const low = w.y + lowest(hull('mallet'), q, v);
+      const low = w.y + lowest(hull('mallet'), q);
       if (low < 0) w.y -= low;
       M2.compose(w, q, ONE);
       q2.setFromRotationMatrix(M);
@@ -987,7 +987,7 @@ export function makeActing(me) {
     if (F.pin) {
       q.copy(F.pin.q);
       w.copy(F.pin.at);
-      const low = w.y + lowest(hull('pin'), q, v);
+      const low = w.y + lowest(hull('pin'), q);
       if (low < 0) w.y -= low;
       M2.compose(w, q, ONE);
       M.clone().invert().multiply(M2).decompose(J.pin.position, J.pin.quaternion, v);

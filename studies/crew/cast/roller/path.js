@@ -5,7 +5,7 @@
 import * as T from 'three';
 import { ease } from '../../../../game/src/core/math.js';
 import { gridNormals } from './grid.js';
-const { sin, cos, PI, max, min, abs, hypot } = Math;
+const { PI, abs, ceil, cos, floor, hypot, max, min, sin } = Math;
 export const S0 = -2.9,
   S1 = 4.9,
   HALF = 2.66,
@@ -18,41 +18,43 @@ export const BUMPS = [
   [1.85, 0.2, 0.55, 0.6, 1.2],
   [3.55, 0, 1.05, 0.85, 1.35],
 ];
-export function path() {
-  const NS = 58,
-    NL = 22,
-    n = (NS + 1) * (NL + 1),
-    P = new Float32Array(n * 3),
-    rest = new Float32Array(n * 3),
-    st = new Float32Array(n * 2),
-    I = [],
-    bump = BUMPS.map(() => new Float32Array(n)),
-    clod = new Float32Array(n),
-    edge = new Float32Array(n);
+const NS = 58, // squares along and across
+  NL = 22,
+  W = NL + 1, // corners across
+  N = (NS + 1) * W,
+  NEVER = 1e9,
+  ROW = (S1 - S0) / NS;
+const low = (s) => max(0, floor((s - 0.08 - S0) / ROW)),
+  high = (s) => min(NS, ceil((s + 0.08 - S0) / ROW));
+
+/** The bed as it lies there: where each corner is, how far each bump and the clods lift it, and which ones are its rim. */
+function bed() {
+  const rest = new Float32Array(N * 3),
+    index = [],
+    bump = BUMPS.map(() => new Float32Array(N)),
+    clod = new Float32Array(N),
+    rim = new Uint8Array(N);
   for (let i = 0; i <= NS; i++)
     for (let j = 0; j <= NL; j++) {
-      const k = i * (NL + 1) + j,
+      const k = i * W + j,
         a = i / NS,
         b = (j / NL) * 2 - 1,
-        rim = i === 0 || i === NS || j === 0 || j === NL,
         w = 0.07 * sin(a * 17 + b * 2) + 0.05 * sin(a * 41),
         s = S0 + (S1 - S0) * a + (i === 0 || i === NS ? 0.08 * sin(b * 9) : 0),
         l = b * (HALF + w - ((0.28 * max(0, abs(a - 0.5) * 2 - 0.94)) / 0.06) * abs(b));
       rest.set([s, 0, l], k * 3);
-      edge[k] = rim ? 0 : 1;
+      rim[k] = i === 0 || i === NS || j === 0 || j === NL ? 1 : 0;
       clod[k] = 0.05 * sin(s * 5.3 + l * 2.1) * sin(l * 4.7 - s) + 0.035 * sin(s * 11 + l * 7);
       BUMPS.forEach(([c, d, h, L, B], m) => {
         const r = hypot((s - c) / L, (l - d) / B);
         bump[m][k] = r < 1.25 ? h * (0.5 + 0.5 * cos(PI * min(1, r / 1.25))) ** 0.8 : 0;
       });
-      if (i < NS && j < NL) I.push(k, k + 1, k + NL + 1, k + 1, k + NL + 2, k + NL + 1);
+      if (i < NS && j < NL) index.push(k, k + 1, k + W, k + 1, k + W + 1, k + W);
     }
-  const g = new T.BufferGeometry();
-  g.setIndex(I);
-  g.setAttribute('position', new T.BufferAttribute(P, 3));
-  g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 3), 3));
-  g.setAttribute('rest', new T.BufferAttribute(rest, 3));
-  g.setAttribute('st', new T.BufferAttribute(st, 2));
+  return { rest, index, bump, clod, rim };
+}
+// Loose earth, rolled earth and the prints of his tires.
+function earth() {
   const m = new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, envMapIntensity: 0.4 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
@@ -74,96 +76,90 @@ export function path() {
       );
   };
   m.customProgramCacheKey = () => 'roller-path';
-  const mesh = new T.Mesh(g, m);
+  return m;
+}
+/** When drum and wheels touch each corner: rolled flat, printed, and the print wiped out again. */
+function plan(car, total, { rest, flat, print, mop }) {
+  for (let u = 0; u <= total; u += 1 / 120) {
+    const [s, l, th, down] = car(u),
+      c = cos(th),
+      e = sin(th),
+      wide = 3 * abs(e) + 0.45,
+      under = (k) => {
+        const ds = rest[k * 3] - s,
+          dl = rest[k * 3 + 2] - l,
+          along = ds * c - dl * e,
+          across = -ds * e - dl * c;
+        if (abs(along) < 0.3 && abs(abs(across) - TRACK) < 0.5) {
+          if (print[k] > 1e8) print[k] = u;
+          mop[k] = NEVER;
+        } else if (down && abs(along - NOSE) < 0.42 && abs(across) < 1.6) {
+          if (flat[k] > 1e8) flat[k] = u;
+          if (print[k] < 1e8 && mop[k] > 1e8) mop[k] = u;
+        }
+      };
+    // Only the rows under the wheels, then those under the drum.
+    const last = (high(s + wide) + 1) * W,
+      nose = s + NOSE * c;
+    for (let k = low(s - wide) * W; k < last; k++) under(k);
+    for (let k = max(last, low(nose - wide) * W); k < (high(nose + wide) + 1) * W; k++) under(k);
+  }
+  mopTheRest(car, total, rest, print, mop);
+}
+// A handful of points between two strokes: they go with the stroke that passes nearest.
+function mopTheRest(car, total, rest, print, mop) {
+  const back = [];
+  for (let u = total; u > 0; u -= 1 / 60) {
+    const [s, l, th, down] = car(u);
+    if (!down) break;
+    back.push(u, s + NOSE * cos(th), l - NOSE * sin(th));
+  }
+  for (let k = 0; k < N; k++) {
+    if (print[k] > 1e8 || mop[k] < 1e8) continue;
+    let best = 1e9;
+    for (let i = 0; i < back.length && back[i] > print[k] + 0.4; i += 3) {
+      const d = hypot(back[i + 1] - rest[k * 3], back[i + 2] - rest[k * 3 + 2]);
+      if (d < best) {
+        best = d;
+        mop[k] = back[i];
+      }
+    }
+  }
+}
+
+export function path() {
+  const { rest, index, bump, clod, rim } = bed(),
+    P = rest.slice(),
+    st = new Float32Array(N * 2), // how firm, how deep the print
+    times = () => new Float32Array(N).fill(NEVER),
+    flat = times(),
+    print = times(),
+    mop = times(),
+    // Beside the drum, and under the wheels.
+    aside = Uint8Array.from(rim, (_, k) => (abs(rest[k * 3 + 2]) > 1.6 ? 1 : 0)),
+    trodden = Uint8Array.from(rim, (_, k) => (abs(abs(rest[k * 3 + 2]) - TRACK) < 0.46 ? 1 : 0)),
+    g = new T.BufferGeometry();
+  g.setIndex(index);
+  g.setAttribute('position', new T.BufferAttribute(P, 3));
+  g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N * 3), 3));
+  g.setAttribute('rest', new T.BufferAttribute(rest, 3));
+  g.setAttribute('st', new T.BufferAttribute(st, 2));
+  const mesh = new T.Mesh(g, earth());
   mesh.receiveShadow = true;
   mesh.castShadow = false;
   mesh.frustumCulled = false;
   mesh.visible = false;
-  const tFlat = new Float32Array(n).fill(1e9),
-    tPrint = new Float32Array(n).fill(1e9),
-    tMop = new Float32Array(n).fill(1e9);
-  let left = 0;
-  const W = NL + 1,
-    row = (S1 - S0) / NS,
-    low = (s) => max(0, Math.floor((s - 0.08 - S0) / row)),
-    high = (s) => min(NS, Math.ceil((s + 0.08 - S0) / row));
-  const plan = (car, total) => {
-    for (let u = 0; u <= total; u += 1 / 120) {
-      const [s, l, th, down] = car(u),
-        c = cos(th),
-        e = sin(th),
-        across0 = 3 * abs(e) + 0.45,
-        a1 = high(s + across0); // only the rows under the wheels, then those under the drum
-      for (let i = low(s - across0), drum = false; ; i++) {
-        if (!drum && i > a1) {
-          drum = true;
-          i = max(i, low(s + NOSE * c - across0));
-        }
-        if (i > (drum ? high(s + NOSE * c + across0) : a1)) {
-          if (drum) break;
-          continue;
-        }
-        for (let k = i * W; k < i * W + W; k++) {
-          const ds = rest[k * 3] - s,
-            dl = rest[k * 3 + 2] - l,
-            along = ds * c - dl * e,
-            across = -ds * e - dl * c;
-          if (abs(along) < 0.3 && abs(abs(across) - TRACK) < 0.5) {
-            if (tPrint[k] > 1e8) tPrint[k] = u;
-            tMop[k] = 1e9;
-          } else if (down && abs(along - NOSE) < 0.42 && abs(across) < 1.6) {
-            if (tFlat[k] > 1e8) tFlat[k] = u;
-            if (tPrint[k] < 1e8 && tMop[k] > 1e8) tMop[k] = u;
-          }
-        }
-      }
-    }
-    // A handful of points between two strokes: they go with the stroke that passes nearest.
-    const back = [];
-    for (let u = total; u > 0; u -= 1 / 60) {
-      const [s, l, th, down] = car(u);
-      if (!down) break;
-      back.push(u, s + NOSE * cos(th), l - NOSE * sin(th));
-    }
-    left = 0;
-    for (let k = 0; k < n; k++)
-      if (tPrint[k] < 1e8 && tMop[k] > 1e8) {
-        left++;
-        let best = 1e9;
-        for (let i = 0; i < back.length && back[i] > tPrint[k] + 0.4; i += 3) {
-          const d = hypot(back[i + 1] - rest[k * 3], back[i + 2] - rest[k * 3 + 2]);
-          if (d < best) {
-            best = d;
-            tMop[k] = back[i];
-          }
-        }
-      }
-    return left;
-  };
   const was = new Float64Array(BUMPS.length + 1).fill(NaN),
-    at = g.attributes.position,
-    nor = g.attributes.normal,
-    zone = new Uint8Array(n);
-  for (let k = 0; k < n; k++) {
-    P[k * 3] = rest[k * 3];
-    P[k * 3 + 2] = rest[k * 3 + 2];
-    const l = abs(rest[k * 3 + 2]);
-    zone[k] = (l > 1.6 ? 1 : 0) + (abs(l - TRACK) < 0.46 ? 2 : 0);
-  }
+    { position, normal } = g.attributes;
   const set = (u, squash) => {
-    let same = was[0] === u;
+    if (was[0] === u && squash.every((x, i) => x === was[i + 1])) return;
     was[0] = u;
-    for (let i = 0; i < squash.length; i++) {
-      if (was[i + 1] !== squash[i]) same = false;
-      was[i + 1] = squash[i];
-    }
-    if (same) return;
-    for (let k = 0; k < n; k++) {
-      const side = zone[k] & 1,
-        f = ease((u - tFlat[k]) / 0.08),
-        pr = u > tPrint[k] ? ease((u - tPrint[k]) / 0.06) * (1 - ease((u - tMop[k]) / 0.08)) : 0;
-      let y = 0.07 + (side ? 0.3 : 1 - f) * max(-0.03, clod[k]),
-        loose = side ? 0.12 : 1 - f;
+    was.set(squash, 1);
+    for (let k = 0; k < N; k++) {
+      const rolled = ease((u - flat[k]) / 0.08),
+        deep = u > print[k] ? ease((u - print[k]) / 0.06) * (1 - ease((u - mop[k]) / 0.08)) : 0;
+      let y = 0.07 + (aside[k] ? 0.3 : 1 - rolled) * max(-0.03, clod[k]),
+        loose = aside[k] ? 0.12 : 1 - rolled;
       for (let i = 0; i < bump.length; i++) {
         const b = bump[i][k];
         if (b > 0) {
@@ -171,17 +167,17 @@ export function path() {
           if (b > 0.05) loose = min(1, max(loose, 1.4 * (1 - squash[i])));
         }
       }
-      if (zone[k] & 2) y -= 0.045 * pr;
-      P[k * 3 + 1] = edge[k] ? y : 0.004;
+      if (trodden[k]) y -= 0.045 * deep;
+      P[k * 3 + 1] = rim[k] ? 0.004 : y;
       st[k * 2] = 1 - loose;
-      st[k * 2 + 1] = pr;
+      st[k * 2 + 1] = deep;
     }
-    gridNormals(P, nor.array, W, 1, NS + 1, W, false);
-    at.needsUpdate = nor.needsUpdate = g.attributes.st.needsUpdate = true;
+    gridNormals(P, normal.array, W, 1, NS + 1, W, false);
+    position.needsUpdate = normal.needsUpdate = g.attributes.st.needsUpdate = true;
   };
   set(
     0,
     BUMPS.map(() => 0),
   );
-  return { mesh, plan, set };
+  return { mesh, plan: (car, total) => plan(car, total, { rest, flat, print, mop }), set };
 }

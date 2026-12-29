@@ -15,14 +15,14 @@ Look here before you write a helper of your own. How each file is used stands at
 | `cracklines.js` | light in the cracks just before he bursts | cindertop clawpod gravitydrop steamjaw |
 | `rub.js` | how bare his edges are | 22: boxer charger cindertop clawpod dredger gravitydrop hopper jugglers magma magnet mantis potter punchy quakehammer roller scissor skate slinger snapper springsurge squeezer steamjaw. A `rub` of their own: beetle bubbler lizard marbler thunderloop |
 | `weld.js` | all his joints in two draws; first line of `makeActing` | everybody except saw bomb walker charger mantis scissor |
-| `springs.js` | loose things that swing after. `springOf` goes with `run` and `settle`, `free` with `swing` | 45. `settle`: dredger jugglers pincers slinger. `free`, `swing`: bridge cobra ribcage siphon swingball |
+| `springs.js` | loose things that swing after. `springOf` goes with `run` and `settle`, `free` with `swing` | 48. `settle`: dredger jugglers pincers slinger. `free`, `swing`: bridge cobra ribcage siphon swingball thunderloop |
 | `sway.js` | how he is thrown about, how fast he walks | 16 of lane B. The others have the same sum in their `acting.js` |
 | `joints.js` | where a joint is; two bones that reach | bubbler cindertop clawpod domino foldfrost geyser guzzler marbler roller shellroll steamjaw thunderloop |
 | `hull.js` | the lowest point of a part, however it is turned | lane B without drum mantis scissor, and `seam.js`, `acting/boots.js`, `acting/floor.js`, `acting/pieces.js` |
 | `fall.js` | moves from the time alone: a soft step, a snap, a throw with bounces | beetle bubbler cindertop clawpod gravitydrop hopper lizard marbler quakehammer roller steamjaw thunderloop |
 | `seam.js` | carries him from lying or hanging into the next clip without a jump | lane B without mantis scissor |
-| `cues.js` | sounds and sparks that happen once in a clip | cindertop clawpod gravitydrop lizard marbler quakehammer roller steamjaw |
-| `sadmouth.js` | a mouth turned down | cindertop hopper pounder quakehammer roller |
+| `cues.js` | sounds and sparks that happen once in a clip; the face that changes at certain seconds (`until`) | bubbler cindertop clawpod gravitydrop hopper lizard marbler quakehammer roller steamjaw |
+| `sadmouth.js` | a mouth turned down | cindertop hopper pounder quakehammer roller springsurge |
 | `curve.js` | a bent line whose points move every frame | lizard siphon |
 | `normals.js` | normals of something that bends every frame | cobra squeezer |
 | `first.js` | Disarmed, Surrender and Helps laid over the originals | saw bomb walker, and only its `shiver`: mantis slinger |
@@ -40,7 +40,7 @@ Look here before you write a helper of your own. How each file is used stands at
 | `drips.js` | slime on a block, and its splash | dredger slinger |
 | `pieces.js` | a reach, throws, a boot, going to pieces | digger domino foldfrost geyser guzzler shellroll |
 
-**Keep their own springs, because they really differ:** clawpod, gravitydrop, magnet, sweeper, thunderloop.
+**Keep their own springs, because they really differ:** magnet, sweeper.
 
 ## For pages, fights and tools
 

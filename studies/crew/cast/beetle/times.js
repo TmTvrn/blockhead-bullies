@@ -1,0 +1,33 @@
+// When what happens, in seconds: what more than one file has to know.
+
+// How long each clip is; the claps are the ones with their own names.
+export const TOTAL = {
+  notice: 0.45,
+  wind: 5.44,
+  strike: 1.4,
+  recover: 4.2,
+  brace: 1.7,
+  clap: 0.55,
+  rung: 2.5,
+  fidget: 8.4,
+  laugh: 1.7,
+  gasp: 0.6,
+  panic: 1.3,
+  ouch: 0.34,
+  stun: 1.9,
+  disarmed: 7.2,
+  surrender: 5.2,
+  helps: 4.8,
+  die: 2,
+};
+export const LATE = 0.54; // so much later begins what follows the second stamp of the ceremony
+export const POP = 3.86; // the cap on his roof pops up again
+export const BURST = 0.55; // wound up until every bolt rattles, then he comes apart
+export const LEAD = 0.4; // one last look before the doors: at the stump, or in a fight after the horn that has just flown off, and only then he sinks
+export const BACKSTEPS = [3.17, 3.31, 3.45, 3.58]; // in the ceremony, LATE later: a pair of feet is down again as he backs up to the rope
+export const RUNSTEPS = [0.29, 0.4, 0.51, 0.62]; // the same in his run
+export const ON_ROOF = 0.68; // he lands on his back
+export const CLAPPED = 0.17; // the tips of his horns meet
+export const HORN_L = 0.12; // the left horn bursts off
+export const HORN_R = 3.5; // the right one begins to hang
+export const HORN_R_LIES = 4.5;

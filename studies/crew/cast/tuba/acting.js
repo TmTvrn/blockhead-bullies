@@ -871,7 +871,7 @@ export function makeActing(me) {
       q.copy(body.quaternion).multiply(bell.quaternion);
       const y = v.copy(bell.position).applyMatrix4(body.matrix).y;
       if (y > 4.2) return;
-      const low = y + lowest(hull('bell'), q, v);
+      const low = y + lowest(hull('bell'), q);
       if (low > -0.004) return;
       if (nb < -0.05 && P.rx < 0.8) nb += 0.05;
       else {
@@ -900,7 +900,7 @@ export function makeActing(me) {
     for (const part of ['key', 'plate']) {
       const j = J[part];
       q.copy(body.quaternion).multiply(j.quaternion);
-      deep = min(deep, v.copy(j.position).applyQuaternion(body.quaternion).y + lowest(hull(part), q, w));
+      deep = min(deep, v.copy(j.position).applyQuaternion(body.quaternion).y + lowest(hull(part), q));
     }
     const full = [0, 1].map((i) => max(0, P['c' + i] + G['c' + i].x)),
       R = full.map((c) => 0.6 + 0.62 * min(1.6, c)),
@@ -923,7 +923,7 @@ export function makeActing(me) {
       q.setFromEuler(e.set(f.pitch + (f.wob ?? 0), f.yaw, 0, 'YXZ')).multiply(q2.setFromAxisAngle(Z, f.roll));
       w.copy(MID).applyQuaternion(q);
       w.set(f.at.x - w.x, 0, f.at.z - w.z);
-      w.y = -lowest(hull('bell'), q, v) + max(0, f.lift);
+      w.y = -lowest(hull('bell'), q) + max(0, f.lift);
       M.copy(body.matrix)
         .invert()
         .multiply(M2.compose(w, q, ONE))
@@ -1033,15 +1033,15 @@ export function makeActing(me) {
     w.copy(MID).applyQuaternion(q);
     const x = NECK.x + 1.5 * sin(yaw),
       z = NECK.z + 1.5 * cos(yaw),
-      rest = -lowest(hull('bell'), q, v);
+      rest = -lowest(hull('bell'), q);
     if (a < DOWN) {
       const u = a / DOWN,
-        h0 = bp.y + lowest(hull('bell'), bq, v),
+        h0 = bp.y + lowest(hull('bell'), bq),
         sp = 13 * DOWN - h0 / DOWN;
       aim2.copy(q);
       q.copy(bq).slerp(aim2, ease(u));
       const h = max(0, h0 + sp * a - 13 * a * a);
-      w.set(mix(bp.x, x - w.x, u), h - lowest(hull('bell'), q, v), mix(bp.z, z - w.z, u));
+      w.set(mix(bp.x, x - w.x, u), h - lowest(hull('bell'), q), mix(bp.z, z - w.z, u));
     } else w.set(x - w.x, rest + 0.25 * max(0, sin((PI * (a - DOWN)) / 0.17)) * (a - DOWN < 0.17 ? 1 : 0), z - w.z);
     M2.multiply(M.compose(w, q, ONE)).decompose(J.bell.position, J.bell.quaternion, v);
     J.bell.updateMatrix();

@@ -14,7 +14,7 @@ Run them from anywhere: `node studies/crew/tools/<command>`. They need `npm ci` 
 | `film.cjs <name> <out.jpg> <view> <clip...>` | how does a clip move? | the picture | yes |
 | `views.cjs <name> <out> ...` | how does the bench page look from here? | the picture | yes |
 | `lineup.cjs shoot`, `paste` | do the outlines differ, all to one scale? | `reviews/` | yes |
-| `fights.cjs <name> [out.jpg]` | can he be beaten, and does he come back whole? | `dist/fights-<name>.jpg`, `.json` | yes |
+| `fights.cjs <name...> [out.jpg]` | can he be beaten, and does he come back whole? | `dist/fights-<name>.jpg`, `.json` | yes |
 | `damage.cjs shoot`, `paste` | how do dents and tears look? | a temp folder, the picture | yes |
 | `open.cjs <out.png> [name...]` | does one see when a mount is open? | the picture | yes |
 | `dress.cjs [name...]` | how long does dressing him take, and is the paint the same? | `OUT`, `SHOTS` | yes |

@@ -72,11 +72,9 @@ class Round {
     g.setAttribute('normal', new T.BufferAttribute(this.N, 3));
     this.mesh = new T.Mesh(g, material);
     this.mesh.frustumCulled = false;
-    this.C = Array.from({ length: cols }, (_, j) => [
-      sin((j / cols) * 2 * PI),
-      cos((j / cols) * 2 * PI),
-      cos((j / cols) * 4 * PI),
-    ]);
+    // Of each column its x and z.
+    this.X = Float64Array.from({ length: cols }, (_, j) => sin((j / cols) * 2 * PI));
+    this.Z = Float64Array.from({ length: cols }, (_, j) => cos((j / cols) * 2 * PI));
   }
   smooth() {
     const { P, N, rows, cols } = this,
@@ -118,40 +116,49 @@ export class Skin extends Round {
   constructor(rows = 42, cols = 30) {
     super(rows, cols, film());
     this.mesh.renderOrder = 6;
-    this.th = Array.from({ length: rows + 1 }, (_, i) =>
-      i < 13 ? 0.62 * (i / 13) ** 1.35 : 0.62 + (PI - 0.62) * ((i - 13) / (rows - 13)),
-    );
+    this.twice = Float64Array.from({ length: cols }, (_, j) => cos((j / cols) * 4 * PI));
+    // What of each row never changes: q its angle from the bottom, `neck` how much it belongs to the neck, `closed` and `shut` how much it narrows when that closes, the skin and the opening.
+    this.R = Array.from({ length: rows + 1 }, (_, i) => {
+      const q = i < 13 ? 0.62 * (i / 13) ** 1.35 : 0.62 + (PI - 0.62) * ((i - 13) / (rows - 13)),
+        y = -cos(q),
+        neck = max(0, 1 - q / 0.95);
+      return {
+        out: sin(q),
+        y,
+        neck,
+        pull: neck ** 2.6,
+        width: neck ** 1.4,
+        long: 1.5 * y * y - 0.5,
+        egg: 5 * y * y * y - 3 * y,
+        closed: exp(-(((q - 0.17) / 0.17) ** 2)),
+        shut: exp(-(((q - 0.17) / 0.15) ** 2)),
+      };
+    });
     this.shape({});
   }
   // r radius; its lowest point hangs `d` under the middle and ends in a ring of radius `re` (0 = closed: a drop's tail); `pinch` 0..1 closes the neck.
   // Its wobble: a long or flat, b oval seen from above, c and s leaning to z and x, e egg.
   shape({ r = 1, d = r, re = 0, pinch = 0, a = 0, b = 0, c = 0, s = 0, e = 0, thin = 0 }) {
-    const { P, C, cols, rows } = this;
-    this.mesh.material.live.uR.value = r;
-    this.mesh.material.live.uThin.value = thin;
-    for (let i = 0; i <= rows; i++) {
-      const q = this.th[i],
-        S = sin(q),
-        Y = -cos(q),
-        w = max(0, 1 - q / 0.95),
-        free = 1 - w * (re > 0 ? 1 : 0.4),
-        pull = w ** 2.6,
-        z = 1 + free * (a * (1.5 * Y * Y - 0.5) + e * 0.5 * (5 * Y * Y * Y - 3 * Y));
-      const R0 = r * S * z * (1 - pinch * 0.985 * exp(-(((q - 0.17) / 0.17) ** 2))),
-        neck = re * w ** 1.4 * (1 - pinch * 0.97 * exp(-(((q - 0.17) / 0.15) ** 2))),
-        y = r * Y * z - (d - r) * pull;
-      for (let j = 0; j < cols; j++) {
-        const q3 = C[j],
-          sj = q3[0],
-          cj = q3[1],
-          k = (i * cols + j) * 3,
-          side = (c * cj + s * sj) * S * Y,
-          m = 1 + free * (b * S * S * q3[2] + side),
-          w1 = R0 * m,
-          h = Math.sqrt(w1 * w1 + neck * neck);
-        P[k] = sj * h;
-        P[k + 1] = y * (1 + free * side * 0.6);
-        P[k + 2] = cj * h;
+    const { P, X, Z, twice, R, cols, rows } = this,
+      { live } = this.mesh.material;
+    live.uR.value = r;
+    live.uThin.value = thin;
+    for (let i = 0, k = 0; i <= rows; i++) {
+      const row = R[i],
+        { out, y } = row,
+        free = 1 - row.neck * (re > 0 ? 1 : 0.4),
+        z = 1 + free * (a * row.long + e * 0.5 * row.egg),
+        wide = r * out * z * (1 - pinch * 0.985 * row.closed),
+        neck = re * row.width * (1 - pinch * 0.97 * row.shut),
+        high = r * y * z - (d - r) * row.pull,
+        oval = b * out * out;
+      for (let j = 0; j < cols; j++, k += 3) {
+        const side = (c * Z[j] + s * X[j]) * out * y,
+          w = wide * (1 + free * (oval * twice[j] + side)),
+          h = Math.sqrt(w * w + neck * neck);
+        P[k] = X[j] * h;
+        P[k + 1] = high * (1 + free * side * 0.6);
+        P[k + 2] = Z[j] * h;
       }
     }
     this.smooth();
@@ -187,16 +194,16 @@ export class Bellows extends Round {
   constructor() {
     super(12, 8, moulded());
     this.mesh.castShadow = this.mesh.receiveShadow = true;
-    this.C = Array.from({ length: 8 }, (_, j) => [
-      sin(((j + 0.5) * PI) / 4) * 1.06,
-      cos(((j + 0.5) * PI) / 4) * 1.06,
-      0,
-    ]);
+    this.X = Float64Array.from({ length: 8 }, (_, j) => sin(((j + 0.5) * PI) / 4) * 1.06);
+    this.Z = Float64Array.from({ length: 8 }, (_, j) => cos(((j + 0.5) * PI) / 4) * 1.06);
     this.set(0.2, 0.66, 0.13);
   }
   // A neck that stays inside the brass seat, then two thick soft folds up to the cap. Without air all of it lies in the seat, under the cap; the more he is pumped up, the wider they open.
   set(long, wide, fold) {
-    const { P, C, cols, rows } = this,
+    const { version } = this.g.attributes.position; // another one than ours: somebody else has moved the corners (stage/clothes.js)
+    if (version === this.drawn && long === this.long && wide === this.wide && fold === this.fold) return; // most of the time he holds no air
+    Object.assign(this, { long, wide, fold });
+    const { P, X: across, Z: ahead, cols, rows } = this,
       neck = min(0.12, long * 0.5);
     for (let i = 0; i <= rows; i++) {
       const step = max(0, min(10, i - 1)),
@@ -209,11 +216,12 @@ export class Bellows extends Round {
         r = 0.5 - 0.05 * X + (wide - 0.47) * bulge + fold * (high - 0.55) * min(1, min(X, 1 - X) * 9);
       for (let j = 0; j < cols; j++) {
         const o = (i * cols + j) * 3;
-        P[o] = C[j][0] * r;
+        P[o] = across[j] * r;
         P[o + 1] = i ? neck + X * (long - neck) : 0;
-        P[o + 2] = C[j][1] * r;
+        P[o + 2] = ahead[j] * r;
       }
     }
     this.smooth();
+    this.drawn = this.g.attributes.position.version;
   }
 }
