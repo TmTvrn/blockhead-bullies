@@ -365,8 +365,13 @@ const LONG = {
 export function playCues(him) {
   const { asked, cue } = him,
     { phase } = asked,
-    key = phase + (asked.mode === 'fetch' ? 'fetch' : '') + (phase === 'act' ? (asked.extra?.act ?? '') : ''),
-    s = clamp01(asked.p ?? 0) * (LONG[key] ?? 1),
+    gags = phase === 'idle' && him.gag >= 0, // the gags of Fidget, while he only stands there
+    key = gags
+      ? 'actfidget'
+      : asked.mode === 'fetch' && CUES[phase + 'fetch'] // a mode left standing does not count
+        ? phase + 'fetch'
+        : phase + (phase === 'act' ? (asked.extra?.act ?? '') : ''),
+    s = gags ? him.gag : clamp01(asked.p ?? 0) * (LONG[key] ?? 1),
     u = him.fell && key === 'actdisarmed' ? floorTime(s) : s;
   if (key !== cue.clip || u < cue.at) {
     cue.at = -1e-6;

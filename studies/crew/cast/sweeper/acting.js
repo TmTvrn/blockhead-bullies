@@ -8,6 +8,7 @@
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { makeSeam } from '../../kit/seam.js';
 import { clock } from '../../kit/stuff.js';
+import { Sway } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { disarmed, surrender } from './clips-bare.js';
 import { dies } from './clips-end.js';
@@ -24,7 +25,7 @@ import { STAND } from './model.js';
 import { LEAN } from './numbers.js';
 import { fresh, freshFace } from './pose.js';
 import { LEN } from './times.js';
-const { floor, hypot, max, min, round } = Math;
+const { floor, hypot, min, round } = Math;
 
 export const CARD = {
   name: 'Sweeper',
@@ -82,9 +83,6 @@ const CLIPS = {
     wind: [raiseHand, LEN.windtick],
     strike: [tickTock, LEN.striketick],
     recover: [exact, LEN.recovertick],
-    // Not in his reel, only when somebody leaves the mode standing: then they get no further than their first second.
-    notice: [CLIPS.notice[0], 1],
-    die: [CLIPS.die[0], 1],
   },
   ACTS = {
     disarmed: [disarmed, LEN.disarmed],
@@ -129,9 +127,8 @@ function makeHim(me) {
     clip: { id: '', phase: '', at: -9, since: -9, from: null, downed: false }, // which clip played last and when, since when it plays, the pose it came from
     told: { id: '', p: 0 }, // how far cues.js has come
     speed: null, // how fast he really goes
-    seen: 0, // for how many pictures (up to 2) his way over the floor is known
     place: V(),
-    pace: V(),
+    sway: new Sway(60, { jump: Infinity }), // his way over the floor
     turned: 0, // how far the logs have flown since the last dust, and where the ring was
     ring: 0,
     winks: 0,
@@ -220,22 +217,15 @@ const push = V(), // only for the length of one call
 // How he is thrown about: his change of speed over the floor, seen from him.
 function thrownAbout(him, dt) {
   const { root } = him.me,
-    { place, pace } = him;
+    { place, sway } = him;
   went.copy(place);
   place.copy(root.position).divideScalar(root.scale.x || 1);
   went.subVectors(place, went).divideScalar(dt);
   const fast = hypot(went.x, went.z);
-  him.speed = him.seen && fast > 0.4 && fast < 14 ? mix(him.speed ?? fast, fast, 0.35) : null;
-  push.set(0, 0, 0);
-  if (him.seen > 1 && fast < 14)
-    push
-      .copy(went)
-      .sub(pace)
-      .divideScalar(max(dt, 1 / 60))
-      .clampLength(0, 60)
-      .applyAxisAngle(UP, -root.rotation.y);
-  pace.copy(went);
-  him.seen = min(2, him.seen + 1);
+  him.speed = sway.known && fast > 0.4 && fast < 14 ? mix(him.speed ?? fast, fast, 0.35) : null;
+  push.copy(sway.follow(place, dt));
+  if (fast < 14) push.applyAxisAngle(UP, -root.rotation.y);
+  else push.set(0, 0, 0);
 }
 function swing({ P, G, asked }, dt) {
   const ax = push.x * P.calm,

@@ -16,6 +16,7 @@ const e = new T.Euler(0, 0, 0, 'YXZ'),
   b = V(),
   u = V(),
   v = V(),
+  end = V(), // where the cable begins at the plunger. Its own: mess() needs a, b, u and v for itself
   AHEAD = new T.Vector3(0, 0, 1),
   UP = new T.Vector3(0, 1, 0),
   ACROSS = new T.Vector3(1, 0, 0);
@@ -157,7 +158,10 @@ function rollAway({ P, J: { drum }, me }) {
 }
 /** The cable once the drum has gone; and when he has gone on, what lies on the floor stays where it fell. */
 export function placeCable({ P, J, me, cable }) {
-  if (P.off > 1) mess(P, cable, b.copy(J.drum.position).setY(max(WIRE, J.drum.position.y - 0.5)));
+  if (P.off > 1) {
+    end.set(0, 0, 0.05).applyQuaternion(J.plug.quaternion).add(J.plug.position);
+    mess(P, cable, end, b.copy(J.drum.position).setY(max(WIRE, J.drum.position.y - 0.5)));
+  }
   if (P.away) {
     const { x, z, yaw } = P.away,
       put = (o) => {
@@ -174,8 +178,8 @@ export function placeCable({ P, J, me, cable }) {
   }
   me.rope.set(cable);
 }
-// In loops along the way it rolled, to where the drum lies.
-function mess(P, cable, to) {
+// From the plunger in loops along the way the drum rolled, to where it lies.
+function mess(P, cable, from, to) {
   const n = cable.length,
     k = P.run;
   for (let i = 0; i < n; i++) {
@@ -183,12 +187,13 @@ function mess(P, cable, to) {
       g = s * k * 2 * PI * 6.3,
       m = 0.5 * min(1, s * 8) * min(1, (1 - s) * 8);
     TRACK.getPointAt(min(1, s * max(0.001, k)), a);
+    a.lerp(from, 1 - ease(s / 0.14));
     a.x += m * sin(g);
     a.z += m * (1 - cos(g)) * 0.9;
     a.y = max(WIRE, mix(a.y, 0, ease(s * 20))) + 0.07 * (0.5 + 0.5 * sin(g * 1.61)) * m * 2;
     if (s > 0.93) a.lerp(to, ease((s - 0.93) / 0.07));
     if (P.fly > 0) {
-      u.lerpVectors(a, to, s);
+      u.lerpVectors(from, to, s);
       u.y -= 1.2 * (1 - P.fly) * sin(PI * s);
       a.lerp(u, P.fly);
     }

@@ -1,5 +1,6 @@
 // Quakehammer: a hip block on two short legs, one long arm, and at its end his head, with a slab of steel under the chin. Read first: the clip files (what he does), pose.js (what the numbers mean), joints.js (what becomes of them).
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
+import { actOf } from '../../kit/acts.js';
 import { playNew } from '../../kit/cues.js';
 import { cornersOf } from '../../kit/hull.js';
 import { sadMouth } from '../../kit/sadmouth.js';
@@ -140,7 +141,7 @@ function aim(him, s) {
     p = clamp01(s.p ?? 0),
     idle = phase === 'idle',
     P = (him.P = fresh()),
-    [clip, long] = (phase === 'act' ? ACTS[extra.act] : CLIPS[phase]) ?? [],
+    [clip, long] = (phase === 'act' ? actOf('quakehammer', ACTS, extra.act) : CLIPS[phase]) ?? [],
     gag = idle && extra.calm && move < 0.01 ? (t % 27) - 15 : 0; // left alone, he does one now and then
   P.t = t;
   P.calm = reduce ? 0.35 : 1;
@@ -249,7 +250,7 @@ function tick(him, dt) {
       him.winks = winks;
       if (asked.phase === 'idle') me.face?.blink?.();
     }
-    playNew(P.on, him.heard, (name) => hear(him, name));
+    playNew(P.on, him.heard, him.asked, (name) => hear(him, name));
     show(him);
   }
   me.face?.tick?.(dt);

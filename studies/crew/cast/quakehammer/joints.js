@@ -263,8 +263,10 @@ function arm({ J, P }) {
   J.mast.position.copy(shoulder);
   J.mast.quaternion.copy(mastQ);
   side.copy(RIGHT).applyQuaternion(mastQ);
+  // The wrist exactly in the shoulder has no direction: then it is a hair in front of it. No upper arm is longer than L1.
+  if (!v.lengthSq()) v.set(0, 0, 1e-4).applyQuaternion(mastQ);
   const D = v.length(),
-    along = (L1 * L1 - L2 * L2 + D * D) / (2 * D);
+    along = max(-L1, min(L1, (L1 * L1 - L2 * L2 + D * D) / (2 * D)));
   out.crossVectors(v, side).normalize();
   elbow
     .copy(shoulder)

@@ -6,6 +6,7 @@
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets the springs run. All that one of him remembers is in `him`; the files keep nothing themselves, because two can live at once.
 import * as T from 'three';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
+import { actOf } from '../../kit/acts.js';
 import { playNew } from '../../kit/cues.js';
 import { makeSeam } from '../../kit/seam.js';
 import { run, springOf as spring } from '../../kit/springs.js';
@@ -153,7 +154,7 @@ function aim(him) {
     chew(P, t, w * (idle ? 1 : 1 - p));
   }
   if (idle) walk(him, t, move);
-  const clip = phase === 'act' ? ACTS[extra?.act] : CLIPS[phase];
+  const clip = phase === 'act' ? actOf('steamjaw', ACTS, extra?.act) : CLIPS[phase];
   if (clip) clip[0](him, p * clip[1]);
   else if (idle && extra?.calm && move < 0.01) {
     const u = (t % 16) - 6;
@@ -246,7 +247,7 @@ function tick(him, dt) {
       him.winks = winks;
       if (asked.phase === 'idle') me.face?.blink?.();
     }
-    playNew(P.on, him.heard, (name) => hear(him, name));
+    playNew(P.on, him.heard, him.asked, (name) => hear(him, name));
     show(him);
   }
   me.face?.tick?.(dt);

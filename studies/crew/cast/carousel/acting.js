@@ -11,6 +11,7 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { weld } from '../../kit/weld.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { reach, where, toss, Floor } from '../../kit/acting/floor.js';
 import { HIPS, HIP, ANKLE, ROOF, RIM, RING, SPOT, UPPER, FORE, HAND, CUP } from './model.js';
 const { exp, hypot, floor, round, atan } = Math,
@@ -1091,14 +1092,11 @@ export function makeActing(me) {
       cues[n] = c;
       return r;
     },
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(90),
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
   const stood = [1, 1];
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1106,7 +1104,7 @@ export function makeActing(me) {
         k = P.calm,
         fx = me.fx;
       v.copy(me.root.position).divideScalar(size);
-      if (seen) {
+      if (sway.known) {
         const dx = v.x - rootWas.x,
           dz = v.z - rootWas.z,
           go = hypot(dx, dz);
@@ -1117,22 +1115,7 @@ export function makeActing(me) {
       J.body.updateWorldMatrix(true, false);
       top.set(0, 3.5, 0).applyMatrix4(J.body.matrixWorld).divideScalar(size);
       J.all.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 90);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       const a = acc.applyQuaternion(turned).multiplyScalar(k),
         soft = P.lost ? 0 : 1;
       run(G.rx, dt, P.rx, -a.z * 0.04);

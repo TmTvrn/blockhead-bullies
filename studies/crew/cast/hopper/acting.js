@@ -182,12 +182,13 @@ function aim(him) {
   const { clip, asked } = him,
     { time = 0, phase = 'idle', move = 0, mode, reduce = false, extra } = asked,
     P = (him.P = fresh()),
-    kicks = mode === 'kick',
+    // Left standing in any other clip, the mode means nothing.
+    kicks = mode === 'kick' && (phase === 'wind' || phase === 'strike' || phase === 'recover'),
     plain = phase === 'act' ? (extra ?? NONE).act : phase;
   P.t = time;
   P.calm = reduce ? 0.35 : 1;
   clip.name = kicks ? (lame(him) < 0 ? 'kick' : 'lame') + plain : plain;
-  const [play, long, frogIn] = CLIPS[clip.name] ?? CLIPS[plain] ?? NOTHING,
+  const [play, long, frogIn] = CLIPS[clip.name] ?? NOTHING,
     u = (clip.u = clamp01(asked.p ?? 0) * long);
   if (phase === 'idle' || phase === 'notice') stand(him, move);
   let frog;
@@ -201,7 +202,7 @@ function aim(him) {
   P.L1 -= SINK * frog;
   if (phase === 'act' || phase === 'die' || phase === 'sleep') return;
   const head = plain === 'recover' && !kicks ? tween(u, HEAD - 0.4, HEAD - 0.05) * (1 - tween(u, OVER, OVER + 0.5)) : 0;
-  limp(him, head, kicks && (phase === 'wind' || phase === 'strike' || phase === 'recover'));
+  limp(him, head, kicks);
 }
 // What was cut short fades into what comes next.
 function blend({ P, clip }, t) {

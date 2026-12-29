@@ -8,6 +8,7 @@
 // `die` is for the WHOLE bully only (showroom, clip by clip): it begins with hoop, cap and pinion on. After Disarmed or Surrender he bursts through kit/burst.js, from the pose he is in; never play `die` there.
 import * as T from 'three';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
+import { actOf } from '../../kit/acts.js';
 import { makeSeam } from '../../kit/seam.js';
 import { free as spring, swing } from '../../kit/springs.js';
 import { Sway, pace } from '../../kit/sway.js';
@@ -124,6 +125,7 @@ function makeHim(me) {
     ring: new T.Matrix4(),
     fell: false, // he was hit while he lay flat
     capWas: new T.Matrix4(), // where his cap was then
+    gag: -1, // how many seconds of the two gags have gone while he only stands there; below 0: none
     isSoft: false, // his eyes are shut in a fright
     clip: { id: '', at: -9, move: 0, since: -9, from: null }, // which clip played last and when, since when it plays, the pose it came from
     cue: { clip: '', at: 0, pad: 0, nextPuff: 0, nextSpark: 0 }, // see cues.js
@@ -144,7 +146,10 @@ function idle(him, t, move, isCalm, flash) {
   if (isCalm && move < 0.01) {
     // Calm for seven seconds, then the two gags, never one that has already begun.
     const u = (t % 16) - 7;
-    if (t - him.clip.since >= u - (u < 4.6 ? 0.25 : 4.7)) fidget(him, u);
+    if (t - him.clip.since >= u - (u < 4.6 ? 0.25 : 4.7)) {
+      fidget(him, u);
+      him.gag = u;
+    }
   }
   if (flash > 0.42) P.F.mood = 'stun';
   P.r += 0.2 * clamp01(flash);
@@ -154,6 +159,7 @@ function aim(him) {
     p = clamp01(him.asked.p ?? 0),
     P = (him.P = fresh()),
     b = sin(1.5 * t);
+  him.gag = -1;
   P.t = t;
   P.calm = reduce ? 0.35 : 1;
   // At rest he is a cyclist at a crossing: weight on the front boot, the hoop rocks to and fro under him, the face stays dead level.
@@ -163,7 +169,7 @@ function aim(him) {
   P.F.look = 0.25 * sin(1.5 * t - 0.6) * (phase === 'idle' ? 1 : 0);
   if (phase === 'idle') idle(him, t, move, extra?.calm, flash);
   else {
-    const clip = phase === 'act' ? ACTS[extra?.act] : (mode === 'fetch' ? FETCH : CLIPS)[phase];
+    const clip = phase === 'act' ? actOf('thunderloop', ACTS, extra?.act) : (mode === 'fetch' ? FETCH : CLIPS)[phase];
     if (clip) clip[0](him, p * clip[1]);
   }
 }

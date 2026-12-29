@@ -269,14 +269,37 @@ function beat(him, [x, h, k, alone, spot]) {
     emit(him, 'puff', { on: J.all, x: middle * 1.6, y: 0.04, z: 1.5, n: 2, r: 0.13, speed: 0.7 });
 }
 
+// After a long picture not everything that was missed comes at once: only the heaviest blow, and the strongest beat on his skin.
+const LONG = 0.3, // seconds. What is longer than JUMP is no picture: somebody has set the clock.
+  JUMP = 1,
+  HEAVY = ['burst', 'boom', 'thud', 'plop'];
+// The cues up to `heard` only: those after it have been played.
+function catchUp(him, from, to, heard = to) {
+  const { cue, hits } = him.P,
+    missed = cue.filter(([x]) => x > from && x <= heard).map(([, name]) => name),
+    blow = HEAVY.find((name) => missed.includes(name));
+  let strongest = null;
+  for (const hit of hits) if (hit[0] > from && hit[0] <= to && !(hit[2] < strongest?.[2])) strongest = hit;
+  if (blow) EFFECT[blow](him);
+  if (strongest) beat(him, strongest);
+}
 // What happened since the last picture. A clip that has just begun catches up on what lies at its very start.
 export function happen(him) {
   const { P, told } = him,
-    goesOn = P.id === told.id;
-  if (goesOn && P.u > told.u && P.u - told.u < 0.3) {
+    goesOn = P.id === told.id,
+    step = P.u - told.u,
+    picture = P.t - told.t;
+  if (goesOn && step > 0 && step < LONG) {
     for (const [x, name] of P.cue) if (x > told.u && x <= P.u) EFFECT[name](him);
     for (const hit of P.hits) if (hit[0] > told.u && hit[0] <= P.u) beat(him, hit);
-  } else if (!goesOn) for (const [x, name] of P.cue) if (x <= P.u && x > P.u - 0.05) EFFECT[name](him);
+  } else if (goesOn) {
+    if (step >= LONG && step < JUMP) catchUp(him, told.u, P.u);
+  } else {
+    for (const [x, name] of P.cue) if (x <= P.u && x > P.u - 0.05) EFFECT[name](him);
+    // It began during a long picture: its first blow may be over already.
+    if (picture >= LONG && picture < JUMP && P.u <= picture) catchUp(him, 0, P.u, P.u - 0.05);
+  }
   told.id = P.id;
   told.u = P.u;
+  told.t = P.t;
 }

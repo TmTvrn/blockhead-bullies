@@ -137,6 +137,7 @@ export function sponge() {
     at = g.attributes.position,
     nor = g.attributes.normal,
     P = at.array;
+  let drawn = -1; // the version of its corners then: another one means that somebody else has moved them (stage/clothes.js)
   const set = ({ spin = 0, floor = 9, swell = 0, twist = 0, wet = -1.2, t = 0, shiver = 0, slope = 0 }) => {
     uWet.value = wet;
     now[0] = spin;
@@ -146,7 +147,7 @@ export function sponge() {
     now[4] = shiver;
     now[5] = slope;
     now[6] = shiver ? t : 0;
-    if (now.every((x, i) => x === was[i])) return;
+    if (drawn === at.version && now.every((x, i) => x === was[i])) return;
     was.set(now);
     const tw = min(1, abs(twist) / 2.4),
       fold = tw * 0.07,
@@ -181,6 +182,7 @@ export function sponge() {
     }
     gridNormals(P, nor.array, N, M, M, 1, true);
     at.needsUpdate = nor.needsUpdate = true;
+    drawn = at.version;
   };
   set({});
   g.computeBoundingSphere();

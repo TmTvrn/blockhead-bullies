@@ -11,6 +11,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Change, Sway } from '../../kit/sway.js';
 import { where, toss, Drops, Floor } from '../../kit/acting/floor.js';
 import {
   LOW,
@@ -31,6 +32,7 @@ import {
   CROWN,
   FOOT,
 } from './model.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, atan2 } = Math,
   NONE = Object.freeze({}),
@@ -72,6 +74,7 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', 2.2]],
 };
+const nameOf = namer(REEL);
 const SPEED = 1.25 / SCALE,
   STRIKE = 0.68,
   RECOVER = 3.6,
@@ -996,14 +999,12 @@ export function makeActing(me) {
       cues[n] = c;
       return r;
     },
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(160),
+    ram = new Change(), // of the speed of his ram
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0,
-    hWas = REST,
+  let hWas = REST,
     hv = 0,
     tooth = 0,
     wind = 0;
@@ -1014,7 +1015,7 @@ export function makeActing(me) {
         k = P.calm,
         fx = me.fx;
       v.copy(me.root.position).divideScalar(size);
-      if (seen) {
+      if (sway.known) {
         const dx = v.x - rootWas.x,
           dz = v.z - rootWas.z,
           go = hypot(dx, dz);
@@ -1025,29 +1026,15 @@ export function makeActing(me) {
       J.base.updateWorldMatrix(true, false);
       top.set(0, 5, 0).applyMatrix4(J.base.matrixWorld).divideScalar(size);
       J.base.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 160);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       const a = acc.applyQuaternion(turned).multiplyScalar(k);
       const nv = (P.h - hWas) / dt;
-      let ha = Math.max(-200, Math.min(200, (nv - hv) / max(dt, 1 / 60)));
-      if (abs(nv) > 60) ha = 0;
+      let ha = 0;
       hWas = P.h;
       hv = abs(nv) > 60 ? 0 : nv;
-      ha *= k;
+      // More than one unit in a short picture, or 60 units a second: he was put there.
+      if (abs(nv) > max(60, 1 / dt)) ram.forget(0);
+      else ha = k * Math.max(-200, Math.min(200, ram.push(nv, dt)));
       run(G.mx, dt, P.mx, -a.z * 0.04);
       run(G.mz, dt, P.mz, a.x * 0.04);
       run(G.h, dt, 0, P.stuck || P.lost ? 0 : -a.y * 0.3 - ha * 0.1);
@@ -1084,7 +1071,7 @@ export function makeActing(me) {
       if (on && !down && soft && P.h < TOUCH + 0.1) {
         G.mz.v += 0.4 * (Math.random() - 0.5);
         fx?.emit('puff', { on: J.ground, at: [0, 0.05, Z + P.z], n: 4, r: 0.18, speed: 1.4 });
-        if (S.mode === 'tap') {
+        if (nameOf(S).endsWith('tap')) {
           fx?.emit('slam', { on: J.ground, at: [0, 0, Z + P.z], r: 0.75, cracks: false });
           rubbleUp(v.set(0, 0.1, Z + P.z), 4, 3, 4, 0.07);
         }

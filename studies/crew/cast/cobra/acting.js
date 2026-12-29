@@ -11,6 +11,7 @@ import { ARM, BALL, FANG, HEAD, LONG, N, PAD, PIN, R, STALK, TIP } from './model
 import { coil, frames, hold, pace, stair, wind, S, STAIR } from './spine.js';
 import { weld } from '../../kit/weld.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { exp, floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
@@ -1341,13 +1342,10 @@ export function makeActing(me) {
     apply();
   }
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(160),
     root = V(),
     rootWas = V();
-  let seen = 0,
-    shone = false,
+  let shone = false,
     tapped = 0,
     bumped = false;
   function tick(dt) {
@@ -1358,22 +1356,7 @@ export function makeActing(me) {
       top.setFromMatrixPosition(J.head.matrixWorld).divideScalar(size);
       top.x -= G1.x.x;
       top.z -= G1.z.x;
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 160);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
       speed = go > 0.4 && go < 14 ? min(1.3, go / pace(1)) : null;
@@ -1385,7 +1368,8 @@ export function makeActing(me) {
       run(G1.wing, dt, -acc.z * 0.4 * k + acc.y * 0.12 * k);
       run(G1.ball, dt, -acc.x * 0.05 * k);
       run(G1.ballZ, dt, -acc.z * 0.05 * k);
-      run(G1.pad, dt, acc.y * 0.5 * k + (P.turn - lastTurn) * 60);
+      // His turning speed; a short picture pushes harder, so that the whole push stays the same.
+      run(G1.pad, dt, acc.y * 0.5 * k + (P.turn - lastTurn) * max(60, 1 / dt));
       lastTurn = P.turn;
       if (P.burst > 0 && lastBurst <= 0) {
         me.fx?.emit('chips', {

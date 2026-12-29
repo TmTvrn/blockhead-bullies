@@ -8,8 +8,11 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { FLOOR, PAD, SEAT, REST, COIL, SHOULDER, UPPER, FORE, FIST, WHEEL, PLATE } from './model.js';
+import { actOf } from '../../kit/acts.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { exp, floor, round, hypot, atan2, sqrt } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
@@ -53,6 +56,7 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', 2.6]],
 };
+const nameOf = namer(REEL);
 const HOP = 0.62,
   STAND = 0.5,
   WALK = 1.25 * U,
@@ -328,7 +332,7 @@ export function makeActing(me) {
     else if (k === 'strike') (mode === 'rope' ? smash : oneTwo)(t, p, F, calm);
     else if (k === 'recover') (mode === 'miss' ? whip : settle)(t, p, F, calm);
     else if (k === 'stun') dizzy(t, p, F, calm);
-    else if (k === 'act') (({ disarmed, surrender, helps })[extra.act] ?? shadow)(t, p, F, calm);
+    else if (k === 'act') actOf('boxer', { disarmed, surrender, helps }, extra.act, shadow)(t, p, F, calm);
     else if (k === 'die') count(t, p, F, calm);
     else if (k === 'sleep') {
       const b = 0.5 + 0.5 * sin(t * 1.7);
@@ -1477,14 +1481,11 @@ export function makeActing(me) {
   ];
 
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(260),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V();
-  let seen = 0,
-    air = 0;
+  let air = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1493,22 +1494,7 @@ export function makeActing(me) {
       J.tray.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.tray.matrixWorld).divideScalar(size);
       J.tray.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 260);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       acc.applyQuaternion(turned).multiplyScalar(k);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
@@ -1543,7 +1529,7 @@ export function makeActing(me) {
         puff(4, 0.18);
         wet(3);
       }
-      const key = S.phase + (S.mode ?? '') + (S.extra?.act ?? ''),
+      const key = nameOf(S),
         p = S.p ?? 0,
         before = last.k === key && p >= last.p ? last.p : -1;
       for (const [n, a, f] of EVENTS) if (n === key && before < a && p >= a && p - a < 0.2) f();

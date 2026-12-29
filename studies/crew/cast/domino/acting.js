@@ -11,6 +11,7 @@ import { weld } from '../../kit/weld.js';
 import { V, reach, stand, pieces, putInAll, ramp } from '../../kit/acting/pieces.js';
 import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { AJAR, CROOKED, STANDS, change as moment, changing, door, helping, tips } from './helps.js';
 import { LONG, ON } from '../../kit/change.js';
 const { floor, hypot, asin } = Math,
@@ -1181,15 +1182,12 @@ export function makeActing(me) {
   }
 
   // ---- time passes
-  const was = V(),
-    vel = V(),
-    acc = V(),
+  const sway = new Sway(200),
     here = V(),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V(),
     hw = V();
-  let seen = 0;
   const passed = (x) => qWas < x && P.q >= x && P.q - qWas < 0.3;
   function tick(dt) {
     if (dt > 0) {
@@ -1199,22 +1197,7 @@ export function makeActing(me) {
       J.top.updateWorldMatrix(true, false);
       here.setFromMatrixPosition(J.top.matrixWorld).divideScalar(size);
       J.top.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && here.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(here).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 200);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(here);
+      const acc = sway.follow(here, dt);
       acc.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;

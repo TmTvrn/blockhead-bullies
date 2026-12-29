@@ -24,7 +24,7 @@ export function bounce(t, h, up = 0, keep = 0.52, g = 62) {
 }
 export const inTube = (him, s, phi, r, out) => out.set(sin(phi) * r, s, cos(phi) * r).applyMatrix4(him.tubeM);
 export const onBody = (him, p, out) => out.copy(p).sub(B0).applyMatrix4(him.bodyM);
-// Only for the length of one call. One pair for all files: way() may be asked to write into a2 while it uses it itself, and what comes out then belongs to the picture.
+// Only for the length of one call. One pair for all files: way() may be asked to write into a2, which it uses itself.
 export const a1 = V(),
   a2 = V();
 const spout = (him, out) => out.set(-1.45, 2.9, 0).applyMatrix4(him.tubeM);
@@ -53,9 +53,8 @@ export function way(him, c, out, phi = 0) {
     const k = (c - 3) / 0.5;
     spout(him, a1);
     brow(him, 0.1, a2);
-    out.lerpVectors(a1, a2, k);
-    out.y = mix(a1.y, a2.y, k * k);
-    return out;
+    const y = mix(a1.y, a2.y, k * k); // before `out` is written: it may be a2
+    return out.lerpVectors(a1, a2, k).setY(y);
   }
   if (c < 6.5) return brow(him, ((c - 3.5) / 3) * long, out);
   const k = (c - 6.5) / 0.5;

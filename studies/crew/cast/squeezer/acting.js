@@ -10,6 +10,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { reach, where, toss, Drops, Floor } from '../../kit/acting/floor.js';
 import { TRAY, MID, SPONGE, STROKE, HINGE, UPPER, FORE, ARM, NOZZLE, TURN, CYL, WHEEL, TANK, LOCK } from './model.js';
 import { weld } from '../../kit/weld.js';
@@ -1222,14 +1223,11 @@ export function makeActing(me) {
       cues[n] = c;
       return r;
     },
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(160),
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0,
-    drip = 0;
+  let drip = 0;
   const at = (j, x, y, z) => {
     v.set(x, y, z);
     J[j].localToWorld(v);
@@ -1243,7 +1241,7 @@ export function makeActing(me) {
         fx = me.fx;
       // How far he has really rolled; on the bench, where he stands in place, his own pace.
       v.copy(me.root.position).divideScalar(size);
-      if (seen) {
+      if (sway.known) {
         const dx = v.x - rootWas.x,
           dz = v.z - rootWas.z,
           go = hypot(dx, dz);
@@ -1255,22 +1253,7 @@ export function makeActing(me) {
       top.set(0, 0, 0).applyMatrix4(J.body.matrixWorld).divideScalar(size);
       top.z += 0;
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 160);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       const a = acc.applyQuaternion(turned).multiplyScalar(k);
       run(G.rx, dt, P.rx, -a.z * 0.05);
       run(G.rz, dt, P.rz, a.x * 0.05);

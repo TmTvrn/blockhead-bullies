@@ -4,7 +4,7 @@ Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direct
 
 ## Start here: the state on 29 December 2026
 
-The work on the new look is in `studies/`, on the branch `main`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. The first is done, the second is under way. Nothing may look, move, sound or play differently through either. No new bullies or level features meanwhile.
+The work on the new look is in `studies/`, on the branch `main`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. The first is done; of the second two rounds are done, and what is left needs a real graphics card. Nothing may look, move, sound or play differently through either. No new bullies or level features meanwhile.
 
 **There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
 
@@ -12,7 +12,7 @@ The work on the new look is in `studies/`, on the branch `main`. The talk betwee
 
 **The level:** its map is [studies/goo-level/README.md](studies/goo-level/README.md), its 72 open findings are in [reviews/round-3.md](studies/goo-level/reviews/round-3.md) (old paths). Sessions 1 and 2 have ended; whoever goes on claims a lane in issue 17. The owner's Slime Lab page shows cf83d2d, the level before its clean-up.
 
-**Performance, now:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
+**Performance, now:** (29 December, counted without bullies, medium quality) the level draws 199k to 482k triangles at the 18 test places, shadow included. The level loads in about 22 s in software drawing, most of it painting that a graphics card does; with drawing off about 10 to 12 s. A bully of lane B costs .036 ms a frame standing and .045 ms attacking (median). **Nothing was measured on a real graphics card.** The next step is ten minutes on the owner's MacBook: the console prints `ready {...}`, then read `go.info`. Known leftovers: `pose()` and `tick()` of a bully each place the whole body, `makeModel()` runs again for every twin, no page uses the far bullies of `crew/far/` yet (waits for one common loader, the owner's decision).
 
 **Made but not switched on:** the shut and open sign on the mounts (`crew/kit/open.js`, not in the arena), the loader `crew/kit/stage.js` (not in arena or level), the moment of change (`crew/kit/change.js`, only domino, bomb, walker).
 

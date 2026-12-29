@@ -88,7 +88,7 @@ function placeHood({ me, P, G, J, turned }) {
   J.lidA.position.y = -LIDS[0] * P.lidA;
   J.lidB.position.y = J.lidA.position.y - LIDS[1] * P.lidB;
   J.lidC.position.y = J.lidB.position.y - LIDS[2] * P.lidC;
-  J.visor.rotation.set(min(0, PARK + (vis > 0 ? 0.42 + 0.07 * vis : 0.085) * vis), 0, (P.visz ?? 0) + G.visz.x);
+  J.visor.rotation.set(min(0, PARK + (vis > 0 ? 0.42 + 0.07 * vis : 0.085) * vis), 0, P.visz + G.visz.x);
   J.visor.position.set(0, SHOULDER[1] - FLOOR, 0.2 * P.part);
   J.hoop.position.set(0, SKIN - FLOOR + G.rim.x, 0);
   J.hoop.rotation.set(0, 0, 0);

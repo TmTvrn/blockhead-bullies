@@ -9,6 +9,7 @@ import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { DOWN, FLOOR, LEAN, PIN, PLANK, RAM, SHUT, TRACK } from './model.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -827,39 +828,21 @@ export function makeActing(me) {
   }
   const root = V(),
     rootWas = V(),
-    acc = V(),
-    vel = V(),
-    was = V(),
+    sway = new Sway(120),
     top = V();
-  let seen = 0,
-    stopped = 0;
+  let stopped = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || SCALE;
       J.body.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size);
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 120);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       root.copy(me.root.position).divideScalar(size);
       const dx = root.x - rootWas.x,
         dz = root.z - rootWas.z,
         go = hypot(dx, dz);
-      if (seen === 2 && go < 40 * dt) {
+      if (sway.known === 2 && go < 40 * dt) {
         me.root.getWorldQuaternion(q);
         w.set(0, 0, 1).applyQuaternion(q);
         const f = dx * w.x + dz * w.z;

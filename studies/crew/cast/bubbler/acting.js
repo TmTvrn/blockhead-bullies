@@ -160,10 +160,10 @@ function makeHim(me) {
 }
 
 // ---- the pose of this moment
-// What it is called in CLIPS and in cues.js.
+// What it is called in CLIPS and in cues.js. A mode left standing counts only where it has a clip of its own.
 function nameOf(him, plain) {
   const { mode, phase } = him.asked;
-  if (mode === 'spit') return plain + 'spit';
+  if (mode === 'spit' && CLIPS[plain + 'spit']) return plain + 'spit';
   return ringless(him) && (phase === 'strike' || phase === 'recover') ? plain + 'bare' : plain;
 }
 function breathe(P) {
@@ -191,7 +191,7 @@ function aim(him) {
     P.rx -= 0.2 * clamp01(flash);
     return;
   }
-  const [play, long] = CLIPS[nameOf(him, plain)] ?? CLIPS[plain] ?? [];
+  const [play, long] = CLIPS[nameOf(him, plain)] ?? [];
   play?.(him, clamp01(p) * long);
 }
 // The bubble on his finger does not vanish when somebody comes: it bursts.

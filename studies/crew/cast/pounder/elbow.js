@@ -5,7 +5,7 @@ import * as T from 'three';
 import { lean, reach } from './bend.js';
 import { THIN } from './model.js';
 import { UP, V } from './numbers.js';
-import { ROUND, SOLID, turnBack } from './shapes.js';
+import { SOLID, gap, spot, turnBack } from './shapes.js';
 const { PI, abs, atan2, ceil, cos, max, min, sin, sqrt } = Math;
 const ARMAT = [0.35, 0.3, 0.55, 0.36, 0.78, 0.4, 1, 0.42], // points on the upper arm and how thick it is there
   TIP = [0.25, 0.5, 0.75, 1], // and on the forearm
@@ -19,7 +19,6 @@ const line = V(),
   mid0 = V(),
   m4 = new T.Matrix4(),
   M3 = new Float64Array(9),
-  at = new Float64Array(3),
   floorY = new Float64Array(5),
   circle = SOLID.map(() => new Float64Array(15)),
   now = { was: 0, known: false, solids: 3, open: false, at: 0, best: 0 }; // the angle of the last picture and whether there was one, what is in the way, may he see past the arm, the best angle so far and what it costs
@@ -47,7 +46,6 @@ function cost(a, limit = Infinity) {
   }
   for (let n = 0; n < now.solids; n++) {
     const o = circle[n],
-      f = ROUND[SOLID[n]],
       x = o[3] + C * o[6] + D * o[9],
       y = o[4] + C * o[7] + D * o[10],
       z = o[5] + C * o[8] + D * o[11],
@@ -60,10 +58,10 @@ function cost(a, limit = Infinity) {
         X = first ? o[0] + (x - o[0]) * u : x + (o[12] - x) * u,
         Y = first ? o[1] + (y - o[1]) * u : y + (o[13] - y) * u,
         Z = first ? o[2] + (z - o[2]) * u : z + (o[14] - z) * u;
-      at[0] = X;
-      at[1] = Y;
-      at[2] = Z;
-      const g = r - f(at);
+      spot[0] = X;
+      spot[1] = Y;
+      spot[2] = Z;
+      const g = r - gap(n);
       if (g > 0) c += g;
       if (veil && Z > 1.1) c += 0.7 * max(0, min(1.35 - abs(X), Y + 1.05, 1.5 - Y));
     }

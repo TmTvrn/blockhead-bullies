@@ -9,8 +9,10 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { STAND, HALF, HIP, ANKLE, ROD, SHOULDER, RAIL, CELLS, BAR, BALL, SHUT, OPEN, PLATE, LOW } from './model.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { exp, floor, round, hypot, atan2, asin, acos } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
@@ -57,6 +59,7 @@ export const REEL = {
   Waves: act('waves', 4),
   'Knocked out': [['die', 3.1]],
 };
+const nameOf = namer(REEL);
 const CYCLE = 0.95,
   STANDS = 0.56,
   WALK = 1.15 * U,
@@ -1680,43 +1683,25 @@ export function makeActing(me) {
     if (E[0] === 'die') E[1] *= 2.4 / DIE;
   }
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(300, { jump: 60, stays: true }),
+    swayG = new Sway(300, { jump: 60, stays: true }),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V(),
-    seenG = V(),
-    wasG = V(),
-    velG = V(),
-    accG = V();
-  let seen = 0,
-    down = 1;
+    seenG = V();
+  let down = 1;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,
         k = P.calm;
       // How he and his fist are thrown about: that is what moves handle, key and wrist.
-      const feelIt = (j, now1, was1, vel1, acc1) => {
+      const feelIt = (j, at, how) => {
         j.updateWorldMatrix(true, false);
-        now1.setFromMatrixPosition(j.matrixWorld).divideScalar(size);
-        acc1.set(0, 0, 0);
-        if (seen && now1.distanceTo(was1) < 60 * dt + 0.3) {
-          acc1.copy(now1).sub(was1).divideScalar(dt);
-          v.copy(acc1);
-          acc1
-            .sub(vel1)
-            .divideScalar(max(dt, 1 / 60))
-            .clampLength(0, 300);
-          if (seen < 2) acc1.set(0, 0, 0);
-          vel1.copy(v);
-        } else vel1.set(0, 0, 0);
-        was1.copy(now1);
+        return how.follow(at.setFromMatrixPosition(j.matrixWorld).divideScalar(size), dt);
       };
-      feelIt(J.body, top, was, vel, acc);
-      feelIt(J.wrist, seenG, wasG, velG, accG);
-      seen = min(2, seen + 1);
+      const acc = feelIt(J.body, top, sway),
+        accG = feelIt(J.wrist, seenG, swayG);
       J.body.getWorldQuaternion(turned).invert();
       acc.applyQuaternion(turned).multiplyScalar(k);
       J.wrist.getWorldQuaternion(turned).invert();
@@ -1751,7 +1736,7 @@ export function makeActing(me) {
         }
       }
       wound += dt * (S.phase === 'idle' ? 0.5 : 0) * k;
-      const key = S.phase + (S.mode ?? '') + (S.extra?.act ?? ''),
+      const key = nameOf(S),
         p = S.p ?? 0,
         before = last.k === key && p >= last.p ? last.p : -1;
       for (const [n, a, f] of EVENTS) if (n === key && before < a && p >= a && p - a < 0.2) f();

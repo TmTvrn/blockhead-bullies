@@ -123,7 +123,7 @@ function makeHim(me) {
     seed: 1,
     winks: 0,
     clip: { id: '', at: -9, since: -9, from: null, downed: false, calm: 0 }, // which clip played last and when, since when it plays, the pose it came from
-    told: { id: '', u: -1 }, // how far cues.js has come
+    told: { id: '', u: -1, t: 0 }, // how far cues.js has come, and when
     // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (kit/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
     seam: makeSeam(me, 'body>tread* body>upper*>fore*>hand*>stick*'),
     sway: new Sway(240),

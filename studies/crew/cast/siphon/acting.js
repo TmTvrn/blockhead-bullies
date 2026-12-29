@@ -10,6 +10,7 @@ import { weld } from '../../kit/weld.js';
 import { ANKLE, BUBBLES, CHEEK, DROPS, HEAD, NOSE, SHOULDER, WRIST } from './model.js';
 import { ess, free, HEEL, M, TOP, WAIST } from './hose.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { exp, floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
@@ -1440,12 +1441,9 @@ export function makeActing(me) {
     apply();
   }
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(160),
     root = V(),
     rootWas = V();
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1454,22 +1452,7 @@ export function makeActing(me) {
       top.setFromMatrixPosition(J.head.matrixWorld).divideScalar(size);
       top.x -= K.x.x;
       top.z -= K.z.x;
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 160);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
       speed = go > 0.4 && go < 14 ? min(1.35, go / pace) : 1;

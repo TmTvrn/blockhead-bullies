@@ -8,6 +8,7 @@
 import * as T from 'three';
 import { mix } from '../../../../game/src/core/math.js';
 import { run, springOf } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { loose } from './places.js';
 import { ringless } from './pose.js';
 const { abs, cos, max, min, sin } = Math;
@@ -19,15 +20,13 @@ export const newWobble = () => ({
   s: springOf(8.1, 0.09, 0, 0.34),
   e: springOf(16, 0.08, 0, 0.16), // like an egg
 });
-// `seen` = pictures without a jump: from the first comes a speed, from the second a push.
-export const newSkin = () => ({ on: false, r: 1, seen: 0, at: new T.Vector3(), speed: new T.Vector3() });
+export const newSkin = () => ({ on: false, r: 1, sway: new Sway(120, { jump: 30 }) });
 
 // Only for the length of one call.
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   at = V(),
   way = V(),
   now = V(),
-  speed = V(),
   push = V(),
   v = V();
 const DOWN = V(0, -1, 0);
@@ -110,24 +109,9 @@ export function layBubble(him) {
 export function wobbleOn({ me, skin, wobble }, dt, root) {
   push.set(0, 0, 0);
   if (skin.on) {
-    now.copy(me.skin.mesh.position).add(root);
-    if (skin.seen && now.distanceTo(skin.at) < 30 * dt + 0.3) {
-      speed.copy(now).sub(skin.at).divideScalar(dt);
-      if (skin.seen > 1)
-        push
-          .copy(speed)
-          .sub(skin.speed)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 120);
-      skin.speed.copy(speed);
-      skin.seen = 2;
-    } else {
-      skin.speed.set(0, 0, 0);
-      skin.seen = 1;
-    }
-    skin.at.copy(now);
+    push.copy(skin.sway.follow(now.copy(me.skin.mesh.position).add(root), dt));
   } else {
-    skin.seen = 0;
+    skin.sway.forget();
     for (const n in wobble) {
       wobble[n].x *= 0.8;
       wobble[n].v *= 0.8;

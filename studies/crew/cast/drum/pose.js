@@ -21,7 +21,8 @@ export const fresh = () => ({
   tl: 0, // his left tread tilts, his right one
   tr: 0,
   drive: 0,
-  vis: 0, // the hood opens. (visz, its tilt to the side, is only there in clips that set it: so it is never blended from one that does not.)
+  vis: 0, // the hood opens
+  visz: 0, // and tilts to the side
   lidA: 0,
   lidB: 0,
   lidC: 0,

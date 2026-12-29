@@ -12,6 +12,7 @@ import { ANKLE, APO, FACE as DEEP, FEET, H, HIP, LINK, MID, RIM, SIDE } from './
 import { V, stand, flight, slide, putInAll, pieces, ramp } from '../../kit/acting/pieces.js';
 import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { floor, hypot } = Math,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
@@ -999,14 +1000,11 @@ export function makeActing(me) {
   }
 
   // ---- time passes
-  const was = V(),
-    vel = V(),
-    acc = V(),
+  const sway = new Sway(200),
     here = V(),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V();
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1015,22 +1013,7 @@ export function makeActing(me) {
       J.body.updateWorldMatrix(true, false);
       here.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && here.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(here).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 200);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(here);
+      const acc = sway.follow(here, dt);
       acc.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;

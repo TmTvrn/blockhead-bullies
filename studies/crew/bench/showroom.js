@@ -997,7 +997,7 @@ async function start() {
       draw();
       if (!b.player.name && !bout.on) bad.push('he does nothing');
       for (let i = 0; i < bout.count; i++)
-        for (let n = 0; n < 5 && bout.record.mounts[i] > 0; n++) {
+        for (let n = 0; n < 9 && bout.record.mounts[i] > 0; n++) {
           const x = bout.strike(i);
           if (x !== 'mount' && x !== 'toolOff') bad.push(`mount ${i}: ${x}`);
           run(n % 2 ? 2.5 : 0.2);

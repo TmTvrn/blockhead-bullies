@@ -49,9 +49,9 @@ export function sadMouth(me, quick = 30, turned = mirrored) {
         box.w = high;
       }
     },
+    // What was written last stays known: only so can the next tick tell whether the kit has drawn the mouth anew or left ours.
     reset(want) {
       frown = want;
-      written.length = 0;
     },
   };
 }

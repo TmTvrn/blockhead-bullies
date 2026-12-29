@@ -332,7 +332,9 @@ for (const [clip, p, effect] of EVENTS) (BY_CLIP[clip] ??= []).push([p, effect])
 // What has happened since the last picture. What lies too far back (the clip was entered in its middle) stays unheard.
 export function happen(him) {
   const { asked, told } = him,
-    id = asked.phase + (asked.mode ?? '') + (asked.extra?.act ?? ''),
+    act = asked.extra?.act ?? '',
+    moded = asked.phase + (asked.mode ?? '') + act,
+    id = BY_CLIP[moded] ? moded : asked.phase + act, // a mode left standing counts only where it has a clip of its own
     p = asked.p ?? 0,
     before = told.id === id && p >= told.p ? told.p : -1,
     effects = BY_CLIP[id];

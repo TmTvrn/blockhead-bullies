@@ -1,5 +1,6 @@
 // What he sets off when something happens in a clip: steam, dust, slams, and what of him wobbles from it.
 import { sinceLast } from '../../kit/cues.js';
+import { flightOf } from './clips-pops.js';
 import { POST } from './model.js';
 import { END, PLOP, SIDE, TOP } from './numbers.js';
 import {
@@ -194,12 +195,16 @@ const CUES = {
     if (now(0.05)) whirl(him, 0.6, 2.2);
   },
   strikespit(him, now) {
+    const {
+      life,
+      ring: [far, high, nearer],
+    } = flightOf(him);
     SHOTS.forEach((a) => {
       if (now(a)) steam(him, 5, 0.18, 2.6, 1.45);
     });
     if (now(FAIL + 0.05)) steam(him, 3, 0.12, 0.8, 1.5);
     SHOTS.forEach((a, i) => {
-      if (now(a + 1.3)) streak(him, sin(AIM[i]) * 6.8, 0.7, cos(AIM[i]) * 6.8 - 0.3, 0.35);
+      if (now(a + life)) streak(him, sin(AIM[i]) * far, high, cos(AIM[i]) * far - nearer, 0.35);
     });
   },
   panic(him, now) {

@@ -7,6 +7,7 @@
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets time pass. All that one of him remembers is in `him`; the files keep nothing themselves, because two can live at once.
 import * as T from 'three';
 import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
+import { actOf } from '../../kit/acts.js';
 import { playNew } from '../../kit/cues.js';
 import { makeSeam } from '../../kit/seam.js';
 import { split } from '../../kit/split.js';
@@ -148,7 +149,7 @@ function aim(him) {
   // Never still: he breathes with the spring, shifts his weight, and his eyes go everywhere but to you.
   if (phase === 'idle' || phase === 'notice') rest(him, move);
   if (phase === 'idle') walk(him, move);
-  const clip = phase === 'act' ? ACTS[extra?.act] : CLIPS[phase];
+  const clip = phase === 'act' ? actOf('lizard', ACTS, extra?.act) : CLIPS[phase];
   if (bare && phase in BARE) tailOnly(him, BARE[phase] + p * TOTAL[phase]);
   else if (clip) clip[0](him, p * clip[1]);
   else if (phase === 'idle' && extra?.calm && move < 0.01) {
@@ -297,7 +298,7 @@ function tick(him, dt) {
       him.winks = winks;
       if (asked.phase === 'idle') me.face?.blink?.();
     }
-    playNew(P.on, him.heard, (n) => hear(him, n));
+    playNew(P.on, him.heard, him.asked, (n) => hear(him, n));
     settle(him, dt);
     show(him);
   }

@@ -250,12 +250,15 @@ const REST = {
   ],
 };
 const CUES = { ...METEOR, ...SHOT, ...REST };
-// him.heard = what this clip has already let him hear.
+// him.heard = what this clip has already let him hear. If the clip has gone back, it plays once more and sounds once more.
 export function hear(him) {
-  const { P, heard } = him,
+  const { P } = him,
     cues = CUES[P.name],
     s = P.s ?? 0;
+  if (s < him.heardAt) him.heard = {};
+  him.heardAt = s;
   if (!cues) return;
+  const { heard } = him;
   for (const { id, second, effect, may, on } of cues) {
     if (heard[id] || !(on ? s >= second : s > second) || (may && !may(him))) continue;
     heard[id] = true;

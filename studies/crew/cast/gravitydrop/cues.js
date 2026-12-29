@@ -220,4 +220,4 @@ function play(him, name) {
   const [, kind, count] = /^(.*?)([ab]|\d*)$/.exec(name);
   AGAIN[kind]?.(him, count === 'b' ? 1 : +count || 0);
 }
-export const cues = (him) => playNew(him.P.on, him.heard, (name) => play(him, name));
+export const cues = (him) => playNew(him.P.on, him.heard, him.asked, (name) => play(him, name));

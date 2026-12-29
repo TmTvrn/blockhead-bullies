@@ -9,7 +9,9 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { V, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { MID, HIP, THIGH, SHIN, ANKLE, STAND, PIVOT, SEAT, HOOK, LOAD, GEARS, TRAY, KEY, CUBE } from './model.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { shiver } from '../../kit/first.js';
 const { exp, floor, hypot } = Math,
@@ -57,6 +59,7 @@ export const REEL = {
   Waves: act('waves', 4),
   'Knocked out': [['die', 2.1]],
 };
+const nameOf = namer(REEL);
 const REST = 0.38,
   COCK = 0.04,
   PICK = -0.39,
@@ -1425,11 +1428,8 @@ export function makeActing(me) {
   }
   // ---- time passes
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(140, { jump: Infinity }),
     rootWas = V();
-  let seen = 0;
   const emit = (n, on, o) => me.fx?.emit?.(n, { on: J[on], ...o }),
     slime = (on, at, n = 8, speed = 3, dir = [0, 1, 0]) =>
       emit('chips', on, { at, n, speed, dir, colors: ['#7be314', '#4fb50c'], size: 0.06 });
@@ -1438,19 +1438,7 @@ export function makeActing(me) {
       dt = min(dt, 0.1);
       const size = root.scale.x || 1;
       top.copy(J.body.position);
-      acc.set(0, 0, 0);
-      if (seen) {
-        v.copy(top).sub(was).divideScalar(dt);
-        if (seen > 1)
-          acc
-            .copy(v)
-            .sub(vel)
-            .divideScalar(max(dt, 1 / 60))
-            .clampLength(0, 140);
-        vel.copy(v);
-      }
-      seen = min(2, seen + 1);
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       v.copy(root.position).divideScalar(size);
       const go = hypot(v.x - rootWas.x, v.z - rootWas.z) / dt;
       speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
@@ -1483,7 +1471,7 @@ export function makeActing(me) {
   function events() {
     const k = S.phase,
       p = S.p ?? 0,
-      what = k + (S.extra?.act ?? '') + (S.mode ?? ''),
+      what = nameOf(S),
       old = prev.what === what && p >= prev.p ? prev.p : 0,
       over = (x) => p >= x && old < x;
     prev = { what, p, flash: S.flash ?? 0 };

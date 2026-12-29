@@ -11,7 +11,10 @@ import { clock } from '../../kit/stuff.js';
 import { STAND, PLATE, HIP, ANKLE, ROD, FEET, CHEEK, COUPLE, AXIS, THROAT, LONG, SEAT } from './model.js';
 import { stand, soleOf, track, hulls, lowest } from '../../kit/acting/boots.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { burst } from './burst.js';
+import { actOf } from '../../kit/acts.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 const { floor, round, hypot, exp } = Math,
   U = 1 / SCALE,
@@ -54,6 +57,7 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', 3.2]],
 };
+const nameOf = namer(REEL);
 const CYCLE = 1.0,
   STANDS = 0.54,
   WALK = 0.85 * U,
@@ -231,7 +235,7 @@ export function makeActing(me) {
     else if (k === 'strike') (hic ? hiccup : note)(t, p, calm);
     else if (k === 'recover') (hic ? rise : seat)(t, p, calm);
     else if (k === 'stun') dizzy(t, p, calm);
-    else if (k === 'act') (({ disarmed, surrender, helps })[extra.act] ?? nod)(t, p, calm);
+    else if (k === 'act') actOf('tuba', { disarmed, surrender, helps }, extra.act, nod)(t, p, calm);
     else if (k === 'die') swell(t, p, calm);
     else if (k === 'sleep') {
       const s = 0.5 + 0.5 * sin(t * 1.7);
@@ -1235,13 +1239,10 @@ export function makeActing(me) {
     ['die', BURST + TOCK / 3.2, () => clink(J.cork, 0.35)],
   ];
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(300, { jump: 60, stays: true }),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V();
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1249,19 +1250,7 @@ export function makeActing(me) {
         k = P.calm;
       J.bell.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.bell.matrixWorld).divideScalar(size);
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 60 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 300);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-      } else vel.set(0, 0, 0);
-      was.copy(top);
-      seen = min(2, seen + 1);
+      const acc = sway.follow(top, dt);
       J.body.getWorldQuaternion(turned).invert();
       acc.applyQuaternion(turned).multiplyScalar(k);
       root.copy(me.root.position).divideScalar(size);
@@ -1283,7 +1272,7 @@ export function makeActing(me) {
       run(G.key, dt, P.key);
       run(G.plate, dt, 0);
       wound += dt * (S.phase === 'idle' ? 0.5 : 0) * k;
-      const key = S.phase + (S.mode ?? '') + (S.extra?.act ?? ''),
+      const key = nameOf(S),
         p = S.p ?? 0,
         before = last.k === key && p >= last.p ? last.p : -1;
       for (const [n, a, f] of EVENTS) if (n === key && before < a && p >= a && p - a < 0.2) f();

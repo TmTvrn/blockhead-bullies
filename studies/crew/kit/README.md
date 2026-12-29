@@ -16,12 +16,13 @@ Look here before you write a helper of your own. How each file is used stands at
 | `rub.js` | how bare his edges are | 22: boxer charger cindertop clawpod dredger gravitydrop hopper jugglers magma magnet mantis potter punchy quakehammer roller scissor skate slinger snapper springsurge squeezer steamjaw. A `rub` of their own: beetle bubbler lizard marbler thunderloop |
 | `weld.js` | all his joints in two draws; first line of `makeActing` | everybody except saw bomb walker charger mantis scissor |
 | `springs.js` | loose things that swing after. `springOf` goes with `run` and `settle`, `free` with `swing` | 48. `settle`: dredger jugglers pincers slinger. `free`, `swing`: bridge cobra ribcage siphon swingball thunderloop |
-| `sway.js` | how he is thrown about, how fast he walks | 16 of lane B. The others have the same sum in their `acting.js` |
+| `sway.js` | how he is thrown about, how fast he walks; `Change`: how much any speed changes. The same swing at 60 and at 144 pictures a second | 48: everybody except saw bomb walker jugglers pincers |
 | `joints.js` | where a joint is; two bones that reach | bubbler cindertop clawpod domino foldfrost geyser guzzler marbler roller shellroll steamjaw thunderloop |
 | `hull.js` | the lowest point of a part, however it is turned | lane B without drum mantis scissor, and `seam.js`, `acting/boots.js`, `acting/floor.js`, `acting/pieces.js` |
 | `fall.js` | moves from the time alone: a soft step, a snap, a throw with bounces | beetle bubbler cindertop clawpod gravitydrop hopper lizard marbler quakehammer roller steamjaw thunderloop |
 | `seam.js` | carries him from lying or hanging into the next clip without a jump | lane B without mantis scissor |
-| `cues.js` | sounds and sparks that happen once in a clip; the face that changes at certain seconds (`until`) | bubbler cindertop clawpod gravitydrop hopper lizard marbler quakehammer roller steamjaw |
+| `cues.js` | sounds and sparks that happen once in a clip (`playNew`, `sinceLast`); the face that changes at certain seconds (`until`); what a list of effects calls the clip, so that a mode left standing silences nothing (`namer`) | bubbler cindertop clawpod gravitydrop hopper lizard marbler quakehammer roller steamjaw. Only `namer`: boxer die dredger jugglers orbiter piledriver pincers punchy slinger striker tuba |
+| `acts.js` | which clip `extra.act` means; an unknown name is said on the console, once | boxer die lizard marbler quakehammer roller steamjaw thunderloop tuba |
 | `sadmouth.js` | a mouth turned down | cindertop hopper pounder quakehammer roller springsurge |
 | `curve.js` | a bent line whose points move every frame | lizard siphon |
 | `normals.js` | normals of something that bends every frame | cobra squeezer |

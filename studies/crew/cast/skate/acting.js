@@ -10,6 +10,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { reach, where, toss, Floor } from '../../kit/acting/floor.js';
 import { BODY, ANKLE, THIGH, SHIN } from './model.js';
 import { weld } from '../../kit/weld.js';
@@ -1019,14 +1020,12 @@ export function makeActing(me) {
       cues[n] = c;
       return r;
     },
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(120),
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0,
-    grind = 0;
+  let grind = 0,
+    arcWas = -1;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1034,7 +1033,7 @@ export function makeActing(me) {
         k = P.calm,
         fx = me.fx;
       v.copy(me.root.position).divideScalar(size);
-      if (seen) {
+      if (sway.known) {
         const dx = v.x - rootWas.x,
           dz = v.z - rootWas.z,
           go = hypot(dx, dz);
@@ -1045,22 +1044,7 @@ export function makeActing(me) {
       J.body.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 120);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       const a = acc.applyQuaternion(turned).multiplyScalar(k);
       run(G.rx, dt, P.rx, -a.z * 0.05);
       run(G.rz, dt, P.rz, a.x * 0.05);
@@ -1089,10 +1073,11 @@ export function makeActing(me) {
       grind += dt;
       const grate = grind > 0.05;
       if (grate) grind = 0;
+      const arc = big && ph === 'strike' ? floor(s / 0.42) : -1; // which of his sweeps
       if (big && s >= 0) {
         const w = speedAt(s);
         if (grate && w > 0.5) foots(0, 2, 0);
-        if (cue('sweep' + floor(s / 0.42), ph === 'strike'))
+        if (arc >= 0 && arc !== arcWas)
           fx?.emit('slash', {
             on: J.all,
             at: [0, 1.7, 0],
@@ -1106,6 +1091,7 @@ export function makeActing(me) {
         if (cue('halt', s > END - 0.08))
           fx?.emit('puff', { on: J.all, at: [0, 0.05, 0.3], n: 10, r: 0.26, speed: 2.2 });
       }
+      arcWas = arc;
       if (!big && ph === 'strike' && grate) foots(0, 3);
       if (cue('plump', !big && ph === 'recover' && p * 3.6 > 0.46)) {
         fx?.emit('puff', { on: J.all, at: [0, 0.05, 0.2], n: 12, r: 0.32, speed: 2.8 });

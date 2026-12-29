@@ -106,6 +106,7 @@ function makeHim(me) {
     clip: { id: '', at: -9, since: -9, fade: 0.14, from: null }, // which one runs, when it was last asked for, since when, how long the old pose fades, the pose before it
     calmAt: 0, // since when nothing has happened
     heard: {}, // cues of this clip that have sounded
+    heardAt: 0, // and how far the clip was then
     bent: makeBent(), // which way elbows and knees bend
     shove: { now: V(), next: V() }, // how far the little hand is pushed out of him
     ring: 0, // where round its circle the thin elbow was found
@@ -140,9 +141,8 @@ function makeHim(me) {
 }
 // Left alone he stands four seconds, then he plays about, again and again.
 const gagTime = (him, p, t) => (p > 0 ? p * D.fidget : (t - him.calmAt + 13) % 17);
-// A clip that is asked for with a mode or an act it does not know keeps the length of its phase, an act then has one second.
-const secondsOf = (phase, mode, act) =>
-  phase === 'act' ? (!mode && D[act]) || 1 : (!act && D[phase + mode]) || D[phase];
+// A clip that is asked for with a mode it does not know keeps its own length; an unknown act has one second.
+const secondsOf = (phase, mode, act) => (phase === 'act' ? D[act] || 1 : (!act && D[phase + mode]) || D[phase]);
 function aim(him, s) {
   const { time: t = 0, phase = 'idle', p = 0, move = 0, flash = 0, mode = '', reduce = false, extra } = s,
     P = him.pages.find((x) => x !== him.P && x !== him.clip.from),

@@ -11,6 +11,7 @@ import { ANKLE, AXLE, BED, CRANK, FEET, FLOOR, LINK, PIN, PIVOT, ROD, SOCKET, TA
 import { V, flight, slide, putInAll, pieces, ramp, hash } from '../../kit/acting/pieces.js';
 import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, atan2, sqrt, round } = Math,
   TAU = 2 * PI,
@@ -1035,14 +1036,11 @@ export function makeActing(me) {
   }
 
   // ---- time passes
-  const was = V(),
-    vel = V(),
-    acc = V(),
+  const sway = new Sway(220),
     here = V(),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V();
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1051,22 +1049,7 @@ export function makeActing(me) {
       J.head.updateWorldMatrix(true, false);
       here.setFromMatrixPosition(J.head.matrixWorld).divideScalar(size);
       J.base.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && here.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(here).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 220);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(here);
+      const acc = sway.follow(here, dt);
       acc.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
@@ -1081,7 +1064,8 @@ export function makeActing(me) {
       if (P.lid + G.lid.x * 0.6 < 0 && G.lid.v < 0) G.lid.v *= -0.4;
       run(G.swell, dt, P.swell, a.y * 0.12);
       run(G.sag, dt, 0, -a.x * 0.1);
-      run(G.rod, dt, 0, -a.z * 0.05 + (P.wt >= 0 && wtWas < 0 ? -60 : 0));
+      // The jolt lasts one picture; a short picture pushes harder, so that the whole push stays the same.
+      run(G.rod, dt, 0, -a.z * 0.05 + (P.wt >= 0 && wtWas < 0 ? -max(60, 1 / dt) : 0));
       run(G.y, dt, 0, 0);
       const mid = [0, 0.1, 0],
         spin = (P.th - thWas) / dt;

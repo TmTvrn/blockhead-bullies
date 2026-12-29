@@ -10,6 +10,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { reach, where, toss, Floor } from '../../kit/acting/floor.js';
 import { HIPS, TURN, HIP, ANKLE, WHEEL, DISC, RISE, RINGS, UPPER, FORE } from './model.js';
 import { weld } from '../../kit/weld.js';
@@ -1091,14 +1092,11 @@ export function makeActing(me) {
       cues[n] = c;
       return r;
     },
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(120),
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
   const stood = [0, 0];
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1107,7 +1105,7 @@ export function makeActing(me) {
         fx = me.fx;
       spin = (spin + P.wv * dt) % (TAU * 100);
       v.copy(me.root.position).divideScalar(size);
-      if (seen) {
+      if (sway.known) {
         const dx = v.x - rootWas.x,
           dz = v.z - rootWas.z,
           go = hypot(dx, dz);
@@ -1119,22 +1117,7 @@ export function makeActing(me) {
       J.hips.updateWorldMatrix(true, false);
       top.set(0, 3, 0).applyMatrix4(J.hips.matrixWorld).divideScalar(size);
       J.hips.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 120);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       const a = acc.applyQuaternion(turned).multiplyScalar(k);
       run(G.rx, dt, P.rx, -a.z * 0.05);
       run(G.rz, dt, P.rz, a.x * 0.05);

@@ -12,7 +12,9 @@ import { clock } from '../../kit/stuff.js';
 import { WAIST, NECK, PLATE, HIP, ANKLE, ROD, SUN, PIN, PITCH, CLASP, HINGE, ARM, BALL, TURN } from './model.js';
 import { stand, soleOf, track, hulls, lowest } from '../../kit/acting/boots.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { burst } from './burst.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, round, hypot, atan2 } = Math,
   U = 1 / SCALE,
@@ -56,6 +58,7 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', DIE]],
 };
+const nameOf = namer(REEL);
 const CYCLE = 0.8,
   STANDS = 0.56,
   WALK = 1.2 * U,
@@ -856,7 +859,8 @@ export function makeActing(me) {
       P.rx += 0.1 * keen;
       arms(REST + 0.22 * keen * b);
       P.hz += 0.08 * keen * sin(p * TAU * 5);
-    } // he can hardly wait P.gy = 0.9 * beat(p, 0.45, 0.5, 0.5, 0.58) + 0.35 * abs(sin(p * TAU * 2)) * (p > 0.6 ? 1 : 0.5);
+    } // he can hardly wait
+    P.gy = 0.9 * beat(p, 0.45, 0.5, 0.5, 0.58) + 0.35 * abs(sin(p * TAU * 2)) * (p > 0.5 ? 1 : 0.5);
     F.mood = p > 0.86 || p < 0.04 ? 'haha' : p > 0.44 && p < 0.6 ? 'shock' : 'chuckle';
     F.k = p > 0.44 && p < 0.6 ? 0.5 : 1;
     F.look = 0.4;
@@ -1242,14 +1246,11 @@ export function makeActing(me) {
     ],
   ];
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(300, { jump: 60, stays: true }),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V(),
     down = [1, 1, 1];
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1257,19 +1258,7 @@ export function makeActing(me) {
         k = P.calm;
       J.head.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.head.matrixWorld).divideScalar(size);
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 60 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 300);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-      } else vel.set(0, 0, 0);
-      was.copy(top);
-      seen = min(2, seen + 1);
+      const acc = sway.follow(top, dt);
       J.body.getWorldQuaternion(turned).invert();
       acc.applyQuaternion(turned).multiplyScalar(k);
       root.copy(me.root.position).divideScalar(size);
@@ -1302,7 +1291,7 @@ export function makeActing(me) {
         }
       }
       wound += dt * (S.phase === 'idle' ? 0.5 : 0) * k;
-      const key = S.phase + (S.mode ?? '') + (S.extra?.act ?? ''),
+      const key = nameOf(S),
         p = S.p ?? 0,
         before = last.k === key && p >= last.p ? last.p : -1;
       for (const [n, a, f] of EVENTS) if (n === key && before < a && p >= a && p - a < 0.2) f();

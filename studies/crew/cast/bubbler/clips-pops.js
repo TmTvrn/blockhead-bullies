@@ -43,10 +43,32 @@ export function takeAim(him, u) {
 }
 
 // Lobbed: they go up, take their time, and burst where you stand. Without the ring they are half as big and fall on his boots.
-const FAR = { life: 1.3, size: 1, reach: 4.2, high: 5.9, up: 3.2, fall: 5.5, splash: 0.45, drops: 9 },
-  NEAR = { life: 0.86, size: 0.5, reach: 0.9, high: 4.9, up: 1.4, fall: 8, splash: 0.2, drops: 5 };
+// `ring` = where cues.js draws the ring of the burst: how far from him, how high, so much nearer in z.
+const FAR = {
+    life: 1.3,
+    size: 1,
+    reach: 4.2,
+    high: 5.9,
+    up: 3.2,
+    fall: 5.5,
+    splash: 0.45,
+    drops: 9,
+    ring: [6.8, 0.7, 0.3],
+  },
+  NEAR = {
+    life: 0.86,
+    size: 0.5,
+    reach: 0.9,
+    high: 4.9,
+    up: 1.4,
+    fall: 8,
+    splash: 0.2,
+    drops: 5,
+    ring: [2.12, 0.2, 0.2],
+  };
+export const flightOf = (him) => (ringless(him) ? NEAR : FAR);
 function lob(him, u) {
-  const how = ringless(him) ? NEAR : FAR;
+  const how = flightOf(him);
   SHOTS.forEach((a, i) => {
     const s = u - a;
     if (s < 0 || s > how.life + 0.9) return;

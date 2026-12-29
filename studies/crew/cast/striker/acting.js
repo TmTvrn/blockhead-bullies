@@ -10,10 +10,12 @@ import { PI, sin, cos, max, min, abs, beat, now } from '../../../../game/src/act
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { STAND, PLATE, HIP, ANKLE, ROD, FEET, MAST, DROP, SHOULDER, BONE, HEAD, PAD, BIG, SLEEVE } from './model.js';
 import { stand, soleOf, track, hulls, lowest, burst } from '../../kit/acting/boots.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 const { floor, round, hypot, exp, atan2, acos } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
@@ -58,6 +60,7 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', KO]],
 };
+const nameOf = namer(REEL);
 const CYCLE = 1.1,
   STANDS = 0.56,
   WALK = 0.8 * U,
@@ -1192,13 +1195,10 @@ export function makeActing(me) {
     ],
   ];
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(300, { jump: 60, stays: true }),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V();
-  let seen = 0;
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1206,19 +1206,7 @@ export function makeActing(me) {
         k = P.calm;
       J.mast.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.mast.matrixWorld).divideScalar(size);
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 60 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 300);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-      } else vel.set(0, 0, 0);
-      was.copy(top);
-      seen = min(2, seen + 1);
+      const acc = sway.follow(top, dt);
       J.body.getWorldQuaternion(turned).invert();
       acc.applyQuaternion(turned).multiplyScalar(k);
       root.copy(me.root.position).divideScalar(size);
@@ -1238,7 +1226,7 @@ export function makeActing(me) {
       run(G.key, dt, P.key);
       run(G.plate, dt, 0);
       wound += dt * (S.phase === 'idle' ? 0.5 : 0) * k;
-      const key = S.phase + (S.mode ?? '') + (S.extra?.act ?? ''),
+      const key = nameOf(S),
         p = S.p ?? 0,
         before = last.k === key && p >= last.p ? last.p : -1;
       for (const [n, a, f] of EVENTS) if (n === key && before < a && p >= a && p - a < 0.2) f();

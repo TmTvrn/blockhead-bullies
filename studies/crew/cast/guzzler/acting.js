@@ -10,6 +10,7 @@ import { ARM, C, CORNERS, FIN, SHOULDER, STUB, TIP, TIPS } from './model.js';
 import { V, reach, stand, flight, slide, putInAll, pieces, ramp, hash } from '../../kit/acting/pieces.js';
 import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, PI: pi } = Math,
   NONE = Object.freeze({});
@@ -1228,14 +1229,11 @@ export function makeActing(me) {
   const rest = { arm0: J.arm0.position.clone() };
 
   // ---- time passes
-  const was = V(),
-    vel = V(),
-    acc = V(),
+  const sway = new Sway(220),
     here = V(),
     turned = new T.Quaternion(),
     root = V(),
     rootWas = V();
-  let seen = 0;
   const shudder = (n) =>
     rattle.forEach((r, i) => {
       r.v += n * (0.6 + 0.4 * sin(i * 2.4 + P.t * 9)) * P.calm;
@@ -1248,22 +1246,7 @@ export function makeActing(me) {
       J.arm0.updateWorldMatrix(true, false);
       here.setFromMatrixPosition(J.arm0.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && here.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(here).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 220);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(here);
+      const acc = sway.follow(here, dt);
       acc.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;

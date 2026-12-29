@@ -9,6 +9,7 @@ import { clickKey } from '../../../bullies-v2/kit/hardware.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev } from '../../kit/acting/loose.js';
 import { run, springOf as spring } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { AXLE, BELT, HINGE, LIFT, LIP, OUT, PINS, RIM, TRACK, WZ, petal, spoke } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot } = Math,
@@ -974,11 +975,8 @@ export function makeActing(me) {
   const root = V(),
     rootWas = V(),
     hubAt = V(),
-    hubWas = V(),
-    vel = V(),
-    acc = V();
-  let seen = 0,
-    pWas = 0,
+    sway = new Sway(160, { jump: Infinity });
+  let pWas = 0,
     kWas = '',
     yawWas = 0,
     gritWait = 0;
@@ -997,21 +995,14 @@ export function makeActing(me) {
       const yaw = me.root.rotation.y,
         dx = root.x - rootWas.x,
         dz = root.z - rootWas.z,
-        moved = seen ? dx * sin(yaw) + dz * cos(yaw) : 0;
+        moved = sway.known ? dx * sin(yaw) + dz * cos(yaw) : 0;
       way += abs(moved) > 0.004 && abs(moved) < 1.5 ? moved : (P.m || 0) * PACE * dt;
-      if (seen) yawed += Math.atan2(sin(yaw - yawWas), cos(yaw - yawWas));
+      if (sway.known) yawed += Math.atan2(sin(yaw - yawWas), cos(yaw - yawWas));
       yawWas = yaw;
       rootWas.copy(root);
       hubAt.setFromMatrixPosition(loose.where('hub', M));
-      acc.copy(hubAt).sub(hubWas).divideScalar(dt);
-      v.copy(acc);
-      acc
-        .sub(vel)
-        .divideScalar(max(dt, 1 / 60))
-        .clampLength(0, 160);
-      vel.copy(v);
-      hubWas.copy(hubAt);
-      if (seen++ < 2 || P.burst >= 0) acc.set(0, 0, 0);
+      const acc = sway.follow(hubAt, dt);
+      if (P.burst >= 0) acc.set(0, 0, 0);
       const a = acc.multiplyScalar(k);
       run(G.nod, dt, P.nod, -a.y * 0.012);
       run(G.roll, dt, P.roll, a.x * 0.012);

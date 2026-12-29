@@ -11,7 +11,7 @@ import { playNew } from '../../kit/cues.js';
 import { sadMouth } from '../../kit/sadmouth.js';
 import { makeSeam } from '../../kit/seam.js';
 import { run, springOf as spring } from '../../kit/springs.js';
-import { pace } from '../../kit/sway.js';
+import { Change, Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { disarmed } from './clips-bare.js';
 import { pirouette, wind } from './clips-dance.js';
@@ -129,7 +129,8 @@ function makeHim(me) {
     speed: null, // how fast he really goes
     root: V(),
     rootWas: V(),
-    way: { seen: false, top: V(), vel: V(), spin: 0, fast: 0, turned: 0 }, // of his head and his skirt in the last picture
+    sway: new Sway(160, { stays: true, known: 1 }), // his head
+    way: { spin: 0, fast: new Change(), turned: 0 }, // his skirt
     winks: 0,
     // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
     seam: makeSeam(me, 'body>hip*>leg*>foot*'),
@@ -206,29 +207,16 @@ function pose(him, s) {
 
 // ---- time passes
 const top = V(), // only for the length of one tick
-  went = V(),
   push = V(),
   turned = Q();
 // How his head is thrown about, seen from his body.
 function thrownAbout(him, dt) {
-  const { J, me, way } = him,
+  const { J, me } = him,
     size = me.root.scale.x || 1;
   J.head.updateWorldMatrix(true, false);
   top.setFromMatrixPosition(J.head.matrixWorld).divideScalar(size);
   J.body.getWorldQuaternion(turned).invert();
-  push.set(0, 0, 0);
-  if (way.seen && top.distanceTo(way.top) < 40 * dt + 0.3) {
-    went.copy(top).sub(way.top).divideScalar(dt);
-    push
-      .copy(went)
-      .sub(way.vel)
-      .divideScalar(max(dt, 1 / 60))
-      .clampLength(0, 160)
-      .applyQuaternion(turned);
-    way.vel.copy(went);
-  } else way.vel.set(0, 0, 0);
-  way.top.copy(top);
-  way.seen = true;
+  push.copy(him.sway.follow(top, dt)).applyQuaternion(turned);
   him.root.copy(me.root.position).divideScalar(size);
   him.speed = pace(him.speed, him.root, him.rootWas, dt);
 }
@@ -237,11 +225,11 @@ function swing(him, dt) {
     a = P.fl.length > 5 ? push.set(0, 0, 0) : push.multiplyScalar(P.calm),
     step = P.spin - way.spin - TAU * round((P.spin - way.spin) / TAU),
     fast = max(-40, min(40, step / dt)),
-    jerk = abs(fast - way.fast) < 60 ? fast - way.fast : 0,
+    more = way.fast.of(fast, dt),
+    jerk = abs(more) < 60 ? more : 0,
     slowly = 1 - min(1, abs(fast) / 14),
     onBoots = P.tip > 0.5 ? 0 : 1;
   way.spin = P.spin;
-  way.fast = fast;
   if (!onBoots || P.flat) G.lx.was = G.lz.was = null;
   run(G.lx, dt, P.lx, a.x * 0.03 * onBoots);
   run(G.lz, dt, P.lz, a.z * 0.03 * onBoots);
@@ -266,7 +254,7 @@ function tick(him, dt) {
       him.winks = winks;
       if (him.asked.phase === 'idle') face?.blink?.();
     }
-    playNew(him.P.on, him.heard, (n) => hear(him, n));
+    playNew(him.P.on, him.heard, him.asked, (n) => hear(him, n));
     show(him);
   }
   face?.tick?.(dt);

@@ -8,9 +8,11 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { V, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import {
   MID,
   HIPS,
@@ -77,6 +79,7 @@ export const REEL = {
   Helps: [...act('helps', 5), ...act('helps', 5)],
   'Knocked out': [['die', 2.6]],
 };
+const nameOf = namer(REEL);
 // `sx` and `sz` of the pose count in the space of the boom: sz away from him, sx to its left. ROPE: from the wheel at
 // the tip to the hook.
 const ROPE = 1.0,
@@ -1344,13 +1347,10 @@ export function makeActing(me) {
   }
   // ---- time passes
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
+    sway = new Sway(130, { jump: Infinity }),
     rootWas = V(),
     rim = V(),
     rimWas = V();
-  let seen = 0;
   const emit = (n, on, o) => me.fx?.emit?.(n, { on: J[on], ...o }),
     slime = (on, at, n = 8, speed = 3, d = [0, 1, 0]) =>
       emit('chips', on, { at, n, speed, dir: d, colors: ['#7be314', '#4fb50c'], size: 0.065 });
@@ -1360,19 +1360,7 @@ export function makeActing(me) {
 
       // The tip of the jib drags the pail behind it. When the rope gets shorter the swing gets faster, as it must.
       top.copy(piv);
-      acc.set(0, 0, 0);
-      if (seen) {
-        v.copy(top).sub(was).divideScalar(dt);
-        if (seen > 1)
-          acc
-            .copy(v)
-            .sub(vel)
-            .divideScalar(max(dt, 1 / 60))
-            .clampLength(0, 130);
-        vel.copy(v);
-      }
-      seen = min(2, seen + 1);
-      was.copy(top);
+      const acc = sway.follow(top, dt);
       const l = max(0.4, P.long ?? ROPE) + 1.9,
         dl = (l - swing.L) / dt;
       swing.L = l;
@@ -1448,7 +1436,7 @@ export function makeActing(me) {
   function events() {
     const k = S.phase,
       p = S.p ?? 0,
-      what = k + (S.extra?.act ?? '') + (S.mode ?? ''),
+      what = nameOf(S),
       old = prev.what === what && p >= prev.p ? prev.p : 0,
       over = (x) => p >= x && old < x;
     prev = { what, p, flash: S.flash ?? 0 };

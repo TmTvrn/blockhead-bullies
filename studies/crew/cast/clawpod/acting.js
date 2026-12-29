@@ -252,7 +252,7 @@ function tick(him, dt) {
       him.winks = winks;
       if (asked.phase === 'idle') me.face?.blink?.();
     }
-    playNew(P.on, him.heard, (name) => hear(him, name));
+    playNew(P.on, him.heard, him.asked, (name) => hear(him, name));
     show(him);
   }
   me.face?.tick?.(dt);

@@ -7,6 +7,7 @@
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets time pass. All that one of him remembers is in `him`; the files keep nothing themselves, because two can live at once.
 import * as T from 'three';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
+import { actOf } from '../../kit/acts.js';
 import { playNew } from '../../kit/cues.js';
 import { placeIn } from '../../kit/joints.js';
 import { makeSeam } from '../../kit/seam.js';
@@ -164,7 +165,7 @@ function aim(him) {
     count(him, move, phase === 'idle');
     if (move > 0.01) march(him, move);
   }
-  const clip = phase === 'act' ? ACTS[extra?.act] : CLIPS[phase];
+  const clip = phase === 'act' ? actOf('marbler', ACTS, extra?.act) : CLIPS[phase];
   if (clip) {
     const s = p * clip[1];
     clip[0](him, s, turnsAt(him, t - s));
@@ -331,7 +332,7 @@ function tick(him, dt) {
       him.winks = winks;
       if (asked.phase === 'idle') me.face?.blink?.();
     }
-    playNew(P.on, him.heard, (n) => hear(him, n));
+    playNew(P.on, him.heard, him.asked, (n) => hear(him, n));
     arm.reach = max(0.05, dt * 62);
     show(him);
     arm.seenAt.copy(arm.at);

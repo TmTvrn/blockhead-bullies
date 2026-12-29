@@ -9,6 +9,7 @@ import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../..
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { makeFrame } from '../../kit/acting/frame.js';
 import { run, springOf as spring } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { shiver } from '../../kit/first.js';
 import { ANKLE, ARM, FORE, HIP, MID, SHIN, THIGH, TIP, UP } from './model.js';
 const { exp, floor, sqrt } = Math,
@@ -953,11 +954,8 @@ export function makeActing(me) {
   let frame = null;
   frame = makeFrame(me, { fresh, aim, apply, names: LOOSE, keep: /^(t|p|gone.|burst|cut|m|spin)$/ });
   // ---- time passes
-  const was = V(),
-    vel = V(),
-    acc = V();
-  let seen = 0,
-    winks = 0;
+  const sway = new Sway(120, { jump: Infinity });
+  let winks = 0;
   const emit = (name, node, o) => me.fx?.emit?.(name, { on: node ? J[node] : me.root, ...o });
   function tick(dt) {
     if (dt > 0) {
@@ -965,15 +963,8 @@ export function makeActing(me) {
       const P = frame.P,
         k = P.calm;
       frame.travel(dt);
-      v.copy(J.body.position).sub(was).divideScalar(dt);
-      was.copy(J.body.position);
-      acc
-        .subVectors(v, vel)
-        .divideScalar(max(dt, 1 / 60))
-        .clampLength(0, 120)
-        .multiplyScalar(k);
-      vel.copy(v);
-      if (seen++ < 2 || P.burst >= 0) acc.set(0, 0, 0);
+      const acc = sway.follow(J.body.position, dt).multiplyScalar(k);
+      if (P.burst >= 0) acc.set(0, 0, 0);
       run(G.y, dt, P.y);
       run(G.rx, dt, P.rx, -acc.z * 0.02);
       run(G.rz, dt, P.rz, acc.x * 0.02);

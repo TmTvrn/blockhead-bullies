@@ -8,6 +8,7 @@ import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { V, keys, ring, leg, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
@@ -59,6 +60,7 @@ export const REEL = {
   Helps: [...act('helps', 5), ...act('helps', 5)],
   'Knocked out': [['die', 2.8]],
 };
+const nameOf = namer(REEL);
 const CYCLE = 0.56,
   DUTY = 0.56,
   PACE = 1.25 / SCALE,
@@ -1198,7 +1200,7 @@ export function makeActing(me) {
   function events() {
     const k = S.phase,
       p = S.p ?? 0,
-      what = k + (S.extra?.act ?? '') + (S.mode ?? ''),
+      what = nameOf(S),
       old = prev.what === what && p >= prev.p ? prev.p : 0,
       over = (x) => p >= x && old < x;
     prev = { what, p, flash: S.flash ?? 0 };
@@ -1250,7 +1252,7 @@ export function makeActing(me) {
       G.buzz.v += 3;
     } else if (k === 'idle') {
       const own = (S.time ?? 0) - since,
-        q = own - 4.7;
+        q = own < 4.7 ? own - 4.7 : (own - 4.7) % 8.8; // as in fidget(): he pats himself again and again
       if (mem.pat < 1.8 && q >= 1.8 && S.extra?.calm && !(S.move > 0.05)) {
         emit('clink', 'body', { at: [-0.2, 1.6, 0.2], dir: [0, 1, 0], r: 0.8 });
         emit('puff', 'all', { at: [0, 0.05, 0.2], n: 6 });

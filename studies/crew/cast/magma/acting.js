@@ -8,6 +8,7 @@ import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev } from '../../kit/acting/loose.js';
 import { run, springOf as spring } from '../../kit/springs.js';
+import { Sway } from '../../kit/sway.js';
 import { ANKLE, HINGE, HIP, KICK, MID, MOUTH, PIN, REST, SHIN, STOUT, THIGH, slider } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math,
@@ -1341,11 +1342,8 @@ export function makeActing(me) {
   // ---- time passes
   const root = V(),
     rootWas = V(),
-    bodyWas = V(),
-    vel = V(),
-    acc = V();
-  let seen = 0,
-    pWas = 0,
+    sway = new Sway(200, { jump: Infinity });
+  let pWas = 0,
     kWas = '';
   const emit = (name, node, o) => me.fx?.emit?.(name, { on: node ? J[node] : me.root, ...o });
   function tick(dt) {
@@ -1366,15 +1364,7 @@ export function makeActing(me) {
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
       speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
       rootWas.copy(root);
-      acc.copy(J.body.position).sub(bodyWas).divideScalar(dt);
-      v.copy(acc);
-      acc
-        .sub(vel)
-        .divideScalar(max(dt, 1 / 60))
-        .clampLength(0, 200);
-      vel.copy(v);
-      bodyWas.copy(J.body.position);
-      if (seen++ < 2) acc.set(0, 0, 0);
+      const acc = sway.follow(J.body.position, dt);
       const k = P.calm,
         a = acc.multiplyScalar(k);
       run(G.rx, dt, P.rx, -a.z * 0.03);

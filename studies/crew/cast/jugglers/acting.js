@@ -8,6 +8,7 @@ import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/s
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
+import { namer } from '../../kit/cues.js';
 import { weld } from '../../kit/weld.js';
 import { V, keys, ring, leg, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
@@ -58,6 +59,7 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', 2.6]],
 };
+const nameOf = namer(REEL);
 const CYCLE = 1.0,
   DUTY = 0.6,
   PACE = 1.3 / SCALE,
@@ -1454,7 +1456,7 @@ export function makeActing(me) {
   function events() {
     const k = S.phase,
       p = S.p ?? 0,
-      what = k + (S.extra?.act ?? '') + (S.mode ?? ''),
+      what = nameOf(S),
       old = prev.what === what && p >= prev.p ? prev.p : 0,
       over = (x) => p >= x && old < x;
     prev = { what, p, flash: S.flash ?? 0 };

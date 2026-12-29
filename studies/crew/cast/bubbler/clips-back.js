@@ -290,7 +290,6 @@ export function home({ P }, u) {
   if (!last || u >= last.till + soft) return play(P, u, how);
   const before = { ...P, F: { ...P.F }, dots: [], blobs: [] };
   play(before, last.till - 1e-4, last.how);
-  P.ball = before.ball; // the bubble stays for a moment after it has burst
   play(P, u, how);
   fade(P, before, 1 - ease((u - last.till) / soft));
 }

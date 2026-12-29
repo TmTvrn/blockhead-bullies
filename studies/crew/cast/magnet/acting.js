@@ -140,6 +140,7 @@ function makeHim(me) {
     winks: 0,
     clip: { id: '', at: -9, since: -9, from: null, downed: false, slow: 0.14, move: 0 }, // which clip played last and when, since when it plays, the pose it came from
     heard: new Set(), // the cues of this clip that are over
+    heardAt: 0, // and how far the clip was then
     // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
     seam: makeSeam(me, 'block>hub>pin block>collar*>upper*>lower*>foot* block>screw'),
     sway: new Sway(90),

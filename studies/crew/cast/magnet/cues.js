@@ -127,10 +127,12 @@ const EFFECT = {
   },
 };
 
-// What happened since the last picture. Each cue of a clip sounds once; one that is long past when the clip is first seen stays silent.
+// What happened since the last picture. Each cue of a clip sounds once; one that is long past when the clip is first seen stays silent. If the clip has gone back, it plays once more and sounds once more.
 export function happen(him) {
   const { u, cue } = him.P,
     { heard } = him;
+  if (u < him.heardAt) heard.clear();
+  him.heardAt = u;
   for (const c of cue) {
     const [at, name, i] = c;
     if ((u > at || at === 0) && !heard.has(c)) {

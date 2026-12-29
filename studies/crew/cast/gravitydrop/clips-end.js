@@ -126,7 +126,6 @@ export function surrender(him, u) {
     for (const i of [0, 1]) P[HALF[i].wr] += near(turnOf(sides[i], ALL_OUT)) * k;
   }
   cue(P, 'fold', u > 0.3);
-  cue(P, 'tik2', u > 2.18);
 }
 
 // ---- Helps: that one there. No: that one. A little one takes a fruit out of the heavy tray, he leans over and holds the light one down to it,
