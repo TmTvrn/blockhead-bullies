@@ -380,10 +380,10 @@ export default function (ctx) {
     for (const o of pool) {
       if (!o.of || o.of === front) continue;
       const l = o.l,
-        k = reach(l, fx, fy, fz) * o.want;
-      r += l.color.r * k;
-      g += l.color.g * k;
-      b += l.color.b * k;
+        lit = reach(l, fx, fy, fz) * o.want;
+      r += l.color.r * lit;
+      g += l.color.g * lit;
+      b += l.color.b * lit;
     }
     const own = reach(front.at, fx, fy, fz, front.far),
       most = max(r, g * 1.1);

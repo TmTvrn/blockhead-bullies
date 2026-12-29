@@ -8,9 +8,11 @@
 import { floorAt } from '../../../game/src/game/course/solids.js';
 import { pickUp } from '../../../game/src/game/hero/carry.js';
 import { Bully } from './kit.js';
-const { sin, cos, PI, max, abs } = Math,
-  under = {},
-  V = 13;
+
+const { sin, cos, PI, max, abs } = Math;
+const under = {};
+const V = 13;
+
 export class Slinger extends Bully {
   constructor(k, at, o) {
     super(
@@ -37,8 +39,8 @@ export class Slinger extends Bully {
     );
     this.extra.load = 0;
     this.reach = 11;
-    const c = (this.cube = { on: false, x: at[0], y: at[1], z: at[2], yaw: 0, vy: 0, squash: 0, age: 0 }),
-      L = k.L;
+    const c = (this.cube = { on: false, x: at[0], y: at[1], z: at[2], yaw: 0, vy: 0, squash: 0, age: 0 });
+    const L = k.L;
     this.shot = null;
     k.thing({
       view: 'spare',
@@ -69,8 +71,8 @@ export class Slinger extends Bully {
   set patience(_) {}
   // The sponge he has shot: when it is through, it drops, bounces once and lies there until the next one comes.
   spare(dt) {
-    const c = this.cube,
-      o = this.shot;
+    const c = this.cube;
+    const o = this.shot;
     if (o?.dead) {
       this.shot = null;
       const h = this.L.s.hero;

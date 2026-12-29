@@ -1,4 +1,4 @@
-// node play/deep.mjs [beginning of a name] [SHOW=1]     the hidden paths, the two bosses and the bullies' manners, played in node. Every test starts on a fresh level
+// node test/deep.mjs [beginning of a name] [SHOW=1]     the hidden paths, the two bosses and the bullies' manners, played in node. Every test starts on a fresh level
 // and the last one goes on after L.reset(). A test is a little script: async-like steps on a hand that presses the real buttons.
 import course from '../parts/index.js';
 import { makeLevel } from '../sim/world.js';
@@ -96,7 +96,6 @@ export function hand(L) {
       }
     },
     leap(x, z, o = {}) {
-      const y0 = H.h.y;
       let up = 0;
       H.until(
         () =>
@@ -119,7 +118,6 @@ export function hand(L) {
         `leap ${x},${z}`,
       );
       H.stop();
-      void y0;
     },
     put(x, y, z, yaw = 0) {
       Object.assign(H.h, { x, y, z, yaw, vx: 0, vy: 0, vz: 0, state: 'ground', floor: null, hp: 6 });
@@ -797,7 +795,7 @@ for (const [n, f] of Object.entries({
   RUNS['fair-' + n] = {
     duel() {
       const out = [];
-      let bad = 0;
+      let lost = 0;
       for (let i = 0; i < 5; i++) {
         const L = makeLevel(course),
           H = hand(L);
@@ -810,7 +808,7 @@ for (const [n, f] of Object.entries({
         try {
           f(H);
         } catch (e) {
-          bad++;
+          lost++;
           how = e.message.slice(0, 90);
         }
         const G = L.foes.find((q) => q.id === (n[0] === 'g' ? 'guzzler' : 'squeezer'));
@@ -818,7 +816,7 @@ for (const [n, f] of Object.entries({
           `${(H.t - (H.t0 ?? 0)).toFixed(0)} s ${hits} hearts ${dead} deaths ${how === 'won' ? (G.over ? 'friend' : 'burst') : how}`,
         );
       }
-      if (bad > 1) throw new Error(out.join(' | '));
+      if (lost > 1) throw new Error(out.join(' | '));
       return out.join(' | ');
     },
   };
@@ -1027,7 +1025,6 @@ RUNS.peace = (H) => {
         () => H.push(f.x + cos(H.t) * 2.4, f.z + sin(H.t) * 2.4),
         id + ' attacks',
       );
-      const hits = L.hits;
       if (dead) {
         H.h.hp = 0;
         H.h.state = 'dead';
@@ -1041,7 +1038,6 @@ RUNS.peace = (H) => {
       const was = L.hits;
       H.wait(2.9);
       ok(L.hits === was, id + ' leaves him alone');
-      void hits;
     }
 };
 // Their own weapon against them: the slinger's sponge in his spoon, and the cobra's hood wrung out from above.

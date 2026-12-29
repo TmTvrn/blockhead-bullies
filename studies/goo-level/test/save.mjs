@@ -1,4 +1,4 @@
-// node play/save.mjs     Keeps and loads the game at every checkpoint of a whole run; from the last few the player must still reach the goal.
+// node test/save.mjs     Keeps and loads the game at every checkpoint of a whole run; from the last few the player must still reach the goal.
 import course from '../parts/index.js';
 import { makeLevel } from '../sim/world.js';
 import { makeBot } from './bot.js';

@@ -31,7 +31,7 @@ const { hypot, min, max, sin, cos, abs, PI } = Math,
 const CREW = { cobra, squeezer, guzzler, punchy, slinger, saw, bomb, walker },
   can = (n) => !!(CREW[n]?.makeModel && CREW[n]?.makeActing);
 const TOOL = { saw: { left: 'bladeL', right: 'bladeR' }, cobra: { left: 'fangL', right: 'fangR' } };
-export const bodyOf = (f) => (f.body && can(f.body) ? f.body : can(f.kind) ? f.kind : (f.stand ?? 'saw'));
+const bodyOf = (f) => (f.body && can(f.body) ? f.body : can(f.kind) ? f.kind : (f.stand ?? 'saw'));
 // (state, foe, act): changes phase, p and mode of a state into what the body has a clip for. `act(name)` plays one of his acts.
 const cower = (s, f, act) => {
   act('surrender');
@@ -153,8 +153,7 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
     all = [],
     dents = new Map(),
     at = new T.Vector3(),
-    v = new T.Vector3(),
-    inv = new T.Matrix4();
+    v = new T.Vector3();
   const everybody = L.foes;
   // How many of one body stand within 38 m of each other, at most 3. Who is big stands alone.
   for (const f of everybody) {
@@ -387,7 +386,6 @@ export async function makeCrew(ctx, { size, anisotropy, pause }) {
       lose(b, e.part, { dir: [sin(e.yaw), 0, cos(e.yaw)], power: 0.8, stay: 6 });
     }
   });
-  void inv;
   const free = (b) => {
     if (b.broke || !b.none) {
       b.broke = 0;

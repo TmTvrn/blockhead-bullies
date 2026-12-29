@@ -1,10 +1,10 @@
-// The twin: a hero of slime who comes up beside whoever stands still, and apes him (sim/slime.js says what he does, this only draws him). Called by view/slime.js.
+// The twin: a hero of slime who comes up beside whoever stands still, and apes him (sim/twin.js says what he does, this only draws him). Called by view/slime/slime.js.
 // A stalk out of the pool, on it a soft copy of the hero: head with horn, spring neck, belly, two loose fists, two bulging eyes.
 // Under a fist he bursts. His eyes drop into the slime, drift there, blink, look for you, and the rest grows back under them.
 import * as T from 'three';
 import { materials } from '../../../materials/index.js';
 import { gooey } from '../engine/surfaces.js';
-const { sin, cos, PI, min, max, hypot, exp, abs } = Math,
+const { sin, cos, PI, min, max, hypot, exp } = Math,
   clamp = (x) => max(0, min(1, x));
 export function twin(ctx, slime) {
   const { shape: K, L, mats, scene, calm } = ctx,
@@ -40,7 +40,7 @@ export function twin(ctx, slime) {
           d = melt(d, rod(x, y, z, [0, 1.58, -0.04], [0, 1.92, -0.2], 0.17, 0.1), 0.16);
           d = melt(d, rod(x, y, z, [0, 1.92, -0.2], [0, 2.12, -0.12], 0.1, 0.035), 0.05);
           const ring = 0.035 * cos(y * 48);
-          let n = rod(x, y, z, [0, 0.62, 0], [0, 0.95, 0], 0.15 + ring, 0.15 + ring);
+          const n = rod(x, y, z, [0, 0.62, 0], [0, 0.95, 0], 0.15 + ring, 0.15 + ring);
           d = melt(d, n, 0.1);
           d = melt(d, ball(x, y * 1.1, z, 0, 0.5, 0, 0.27), 0.16);
           return melt(d, rod(x, y, z, [0, -0.42, 0], [0, 0.35, 0], 0.23, 0.17), 0.24);
@@ -195,7 +195,6 @@ export function twin(ctx, slime) {
         e.g.rotation.set(burst ? -0.5 : 0, look, 0, 'YXZ');
         e.g.scale.set(1, blink, 1);
       }
-      void abs;
     },
   };
 }

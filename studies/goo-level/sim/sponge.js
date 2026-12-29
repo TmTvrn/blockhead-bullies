@@ -4,46 +4,42 @@
 //   bale   like post but never swells: only a thing to bounce on and wring.
 // w 0..1 how much is in it. h its height now, springy. press 0..1 how flat it is squeezed (picture and top both use it).
 //   dry, full = heights in metres, spring = metres it throws him, drink = seconds until it has drunk itself full under his boots, dryIn, leak
-//   tint: 'foam' | 'cream' 'pink' 'blue' 'lemon' 'old' 'dark' (view/sponges.js)      unseen: true = no picture
+//   tint: 'foam' | 'cream' 'pink' 'blue' 'lemon' 'old' 'dark' (view/slime/sponges.js)      unseen: true = no picture
 //   catch()   somebody comes down on it: dry throws him up, soaked is wrung out under him
 //   soak(n, from)  wring(blow)  aim: another sponge (or anything with soak()), or { x, y, z } | null
 // Events: bounce (original's), boing { power }, soaked, squirt { from, to, n, time }, squish { power }, soak { n } a squirt arrived in it,
 //   glug { w } it swallows once more and sinks (float), sunk (float under), up (float back), drench { foe, n } a squirt hit a bully: brains decide what that means
 import { Solid, disc, rect, turned } from '../../../game/src/game/course/solids.js';
-const { hypot, min, max, abs, exp } = Math,
-  clamp = (x) => max(0, min(1, x));
+
+const { hypot, min, max, abs, exp, sin, cos, atan2, floor } = Math;
+const clamp = (x) => max(0, min(1, x));
+// What it is unless its part says otherwise.
+const PLAIN = {
+  kind: 'post',
+  w: 0,
+  dry: 1.1,
+  full: 2.6,
+  spring: 4.9,
+  drink: 2,
+  dryIn: 3.5,
+  leak: 0,
+  tint: 'foam',
+  aim: null,
+  give: 1,
+  punch: true,
+  on: true,
+  partId: '',
+  pool: null,
+  bob: 0,
+  sink: 0.55,
+  hops: 0,
+  hopAt: -9,
+  load: 0,
+};
+
 export class Sponge {
   constructor(L, [x, y, z], size, o) {
-    Object.assign(
-      this,
-      {
-        L,
-        x,
-        y,
-        z,
-        kind: 'post',
-        w: 0,
-        dry: 1.1,
-        full: 2.6,
-        spring: 4.9,
-        drink: 2,
-        dryIn: 3.5,
-        leak: 0,
-        tint: 'foam',
-        aim: null,
-        give: 1,
-        punch: true,
-        on: true,
-        partId: '',
-        pool: null,
-        bob: 0,
-        sink: 0.55,
-        hops: 0,
-        hopAt: -9,
-        load: 0,
-      },
-      o,
-    );
+    Object.assign(this, { L, x, y, z }, PLAIN, o);
     const [a, b] = size;
     this.size = size;
     this.r = b === undefined ? a : hypot(a, b) / 2;
@@ -70,20 +66,23 @@ export class Sponge {
     this.solid.sponge = this;
     this.solid.partId = this.partId;
     if (this.kind !== 'bale') this.solid.move = true;
-    if (this.punch)
-      this.target = {
-        x,
-        y,
-        z,
-        r: this.r * 0.8,
-        h: this.h,
-        aimY: undefined,
-        minor: true,
-        dead: false,
-        kind: 'sponge',
-        sponge: this,
-        hit: (s, b) => this.punched(s, b),
-      };
+    if (this.punch) this.target = this.makeTarget();
+  }
+  makeTarget() {
+    const { x, y, z } = this;
+    return {
+      x,
+      y,
+      z,
+      r: this.r * 0.8,
+      h: this.h,
+      aimY: undefined,
+      minor: true,
+      dead: false,
+      kind: 'sponge',
+      sponge: this,
+      hit: (s, b) => this.punched(s, b),
+    };
   }
   get wet() {
     return this.w > 0.45;
@@ -112,9 +111,9 @@ export class Sponge {
     this.squeezed = 0;
     if (n < 0.12) return 0;
     this.w = 0;
-    const from = { x: this.x, y: this.solid.top - this.h * 0.3, z: this.z },
-      to = this.aim,
-      time = 0.45;
+    const from = { x: this.x, y: this.solid.top - this.h * 0.3, z: this.z };
+    const to = this.aim;
+    const time = 0.45;
     this.L.emit('squirt', {
       x: from.x,
       y: from.y,
@@ -138,14 +137,14 @@ export class Sponge {
   }
   // Whoever stands where it lands, or in the way of it, gets wet. Without an aim it goes `yaw`, four metres.
   drench(from, to, yaw, n, time) {
-    const L = this.L,
-      dx = to ? to.x - from.x : Math.sin(yaw) * (this.r + 3),
-      dz = to ? to.z - from.z : Math.cos(yaw) * (this.r + 3),
-      l2 = dx * dx + dz * dz || 1;
+    const L = this.L;
+    const dx = to ? to.x - from.x : sin(yaw) * (this.r + 3);
+    const dz = to ? to.z - from.z : cos(yaw) * (this.r + 3);
+    const l2 = dx * dx + dz * dz || 1;
     for (const f of L.foes) {
       if (f.dead) continue;
-      const u = clamp(((f.x - from.x) * dx + (f.z - from.z) * dz) / l2),
-        y = from.y + ((to?.y ?? from.y - 1) - from.y) * u;
+      const u = clamp(((f.x - from.x) * dx + (f.z - from.z) * dz) / l2);
+      const y = from.y + ((to?.y ?? from.y - 1) - from.y) * u;
       if (
         hypot(f.x - from.x - dx * u, f.z - from.z - dz * u) > (f.r ?? 0.6) + 0.55 ||
         f.y > y + 1.6 ||
@@ -155,14 +154,14 @@ export class Sponge {
       L.later(time * u, () => {
         if (f.dead) return;
         f.drench?.(n, this);
-        L.emit('drench', { x: f.x, y: f.y + 1, z: f.z, yaw: Math.atan2(dx, dz), n, foe: f });
+        L.emit('drench', { x: f.x, y: f.y + 1, z: f.z, yaw: atan2(dx, dz), n, foe: f });
       });
     }
   }
   punched(s, b) {
     const k = b.big ? 2 : 1;
-    this.wobble.vx += Math.sin(b.yaw) * 5 * k;
-    this.wobble.vz += Math.cos(b.yaw) * 5 * k;
+    this.wobble.vx += sin(b.yaw) * 5 * k;
+    this.wobble.vz += cos(b.yaw) * 5 * k;
     s.freeze = max(s.freeze, 0.03);
     const n = this.wring(k, b.yaw);
     this.L.emit('squish', { x: b.x, y: b.y, z: b.z, yaw: b.yaw, power: k, n, sponge: this });
@@ -173,8 +172,8 @@ export class Sponge {
   // Coming down on it. As onSpring in game/systems/bodies.js, over the whole of its top.
   catch(s, h, before) {
     if (!this.on) return false;
-    const top = this.solid.top,
-      d = hypot(h.x - this.x, h.z - this.z);
+    const top = this.solid.top;
+    const d = hypot(h.x - this.x, h.z - this.z);
     if (d > this.r + 0.4 || before < top - 0.06 || h.y > top || this.solid.probe(h.x, h.z) > 0.12) return false;
     const fall = -h.vy;
     if (fall < 3.2) return false;
@@ -187,7 +186,7 @@ export class Sponge {
     }
     // Standing on it and doing nothing, he is thrown lower every time and comes to rest. A jump on purpose is always the full one.
     const idle = s.stick.m < 0.3 && !s.input.jumpHeld;
-    this.hops = L_(this) < 1.6 && idle ? this.hops + 1 : 0;
+    this.hops = this.L.time - this.hopAt < 1.6 && idle ? this.hops + 1 : 0;
     this.hopAt = this.L.time;
     if (this.hops > 2) return false;
     const height = this.spring * [1, 0.45, 0.2][this.hops];
@@ -200,36 +199,22 @@ export class Sponge {
       high: top,
       low: top - this.h * 0.42,
       time: 0.1,
-      height: height + this.h * 0.0,
+      height,
       power: height > 3 ? 2 : 1.01,
     });
     this.L.emit('boing', { x: h.x, y: top, z: h.z, power: height / 5, sponge: this });
     return true;
   }
   before(L, dt) {
-    const s = this.solid,
-      py = s.top,
-      hero = L.s.hero,
-      on = hero.floor === s && hero.state === 'ground';
+    const s = this.solid;
+    const py = s.top;
+    const hero = L.s.hero;
+    const on = hero.floor === s && hero.state === 'ground';
     this.age += dt;
     this.squeezed += dt;
     this.load += ((on ? 1 : 0) - this.load) * min(1, dt * 8);
-    if (this.kind === 'float') {
-      const g = Math.floor(this.w * 5);
-      if (on && g > this.gulps && this.w < 0.98)
-        L.emit('glug', { x: hero.x, y: s.top, z: hero.z, w: this.w, sponge: this, pool: this.pool });
-      this.gulps = g;
-      if (!this.under && this.w > 0.9) {
-        this.under = true;
-        L.emit('sunk', { x: this.x, y: this.pool?.y ?? this.y, z: this.z, sponge: this });
-      } else if (this.under && this.w < 0.45) {
-        this.under = false;
-        L.emit('up', { x: this.x, y: this.pool?.y ?? this.y, z: this.z, sponge: this });
-      }
-      if (on) this.w = clamp(this.w + dt / this.drink);
-      else if (!this.hold) this.w = clamp(this.w - dt / this.dryIn);
-      if (this.path) this.drift(L, dt);
-    } else if (this.leak && !on) this.w = clamp(this.w - this.leak * dt);
+    if (this.kind === 'float') this.swim(L, dt, on);
+    else if (this.leak && !on) this.w = clamp(this.w - this.leak * dt);
     this.hv += ((this.want() - this.h) * 70 - this.hv * 9) * dt;
     this.h += this.hv * dt;
     // While it throws him it is just as flat as he is low. Then it shoots up after him, too far, and comes to rest.
@@ -267,18 +252,37 @@ export class Sponge {
       t.dead = !this.on;
     }
   }
+  // Under his boots it drinks, swallow by swallow, until it goes under.
+  swim(L, dt, on) {
+    const s = this.solid;
+    const { hero } = L.s;
+    const g = floor(this.w * 5);
+    if (on && g > this.gulps && this.w < 0.98)
+      L.emit('glug', { x: hero.x, y: s.top, z: hero.z, w: this.w, sponge: this, pool: this.pool });
+    this.gulps = g;
+    if (!this.under && this.w > 0.9) {
+      this.under = true;
+      L.emit('sunk', { x: this.x, y: this.pool?.y ?? this.y, z: this.z, sponge: this });
+    } else if (this.under && this.w < 0.45) {
+      this.under = false;
+      L.emit('up', { x: this.x, y: this.pool?.y ?? this.y, z: this.z, sponge: this });
+    }
+    if (on) this.w = clamp(this.w + dt / this.drink);
+    else if (!this.hold) this.w = clamp(this.w - dt / this.dryIn);
+    if (this.path) this.drift(L, dt);
+  }
   // Follows `path` [[x, z], ...] like something that drifts; loops, and dives under between last and first.
   drift(L, dt) {
-    const p = this.path,
-      n = p.length,
-      t = ((((L.time + (this.offset ?? 0)) / this.leg) % n) + n) % n,
-      i = Math.floor(t),
-      a = p[i],
-      b = p[(i + 1) % n],
-      u = t - i,
-      s = this.solid,
-      px = s.x,
-      pz = s.z;
+    const p = this.path;
+    const n = p.length;
+    const t = ((((L.time + (this.offset ?? 0)) / this.leg) % n) + n) % n;
+    const i = floor(t);
+    const a = p[i];
+    const b = p[(i + 1) % n];
+    const u = t - i;
+    const s = this.solid;
+    const px = s.x;
+    const pz = s.z;
     this.x = s.x = a[0] + (b[0] - a[0]) * u;
     this.z = s.z = a[1] + (b[1] - a[1]) * u;
     if (abs(s.x - px) > 1 || abs(s.z - pz) > 1) {
@@ -289,4 +293,3 @@ export class Sponge {
     s.vz = (s.z - pz) / dt;
   }
 }
-const L_ = (s) => s.L.time - s.hopAt;

@@ -1,7 +1,7 @@
 // Everything of one material that stands still, in one draw call: the pieces lie one after the other in one long geometry and the graphics card gets a list
 // of the stretches to draw (WEBGL_multi_draw; three.js draws them one by one where that is missing). Each piece is still skipped, thinned or left
 // out of the shadow on its own. herd(name, material, pieces, { hole }) -> { mesh, holes }: holes = the same pieces with the material that lets the hero
-// be seen (view/clear.js). A piece: { fine, coarse, coarsest, faint, box, level 0 none 1 fine .. 4 faint, casts, hole }. view/kit.js sets the last three.
+// be seen (view/engine/clear.js). A piece: { fine, coarse, coarsest, faint, box, level 0 none 1 fine .. 4 faint, casts, hole }. view/engine/kit.js sets the last three.
 import * as T from 'three';
 const frustum = new T.Frustum(),
   M = new T.Matrix4();

@@ -1,5 +1,5 @@
-// Pictures of the things of parts 5, 6 and the way home. Owner: helper 4. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }).
-// skins: { <skin>: (shape, solid, ctx) => parts around the solid's middle, y 0 = its top }. Tools: p56-kit.js.
+// What the ground of parts 5, 6 and the way home looks like, by skin.
+// skins: { <skin>: (shape, solid, ctx) => parts around the solid's middle, y 0 = its top }. Tools: melted.js.
 
 import { bolts, drips, face, lathe, melted, smooth } from './melted.js';
 
@@ -35,10 +35,10 @@ export const ringBolts = (K, r, y, n, size = 0.09, from = 0) =>
   );
 
 // A round deck with everything a round deck has: floor, thick violet collar, bolts, a softened lip that drips.
-const drum = (K, r, depth, { lip = 0.35, n = 48, bolt = 10, seed = 1, foot = true, slab = 'floor' } = {}) => [
+const drum = (K, r, depth, { lip = true, n = 48, bolt = 10 } = {}) => [
   lathe(
     K,
-    slab,
+    'floor',
     [
       [0, -0.2],
       [r - 0.12, -0.2],
@@ -76,11 +76,10 @@ const drum = (K, r, depth, { lip = 0.35, n = 48, bolt = 10, seed = 1, foot = tru
             return [(r - 0.06) * sin(a), 0.004, (r - 0.06) * cos(a), sin(a), cos(a)];
           },
           2 * PI * r,
-          { closed: true, seed, sag: lip, size: 0.8 },
+          { closed: true, size: 0.8 },
         ),
       ]
     : []),
-  ...(foot ? [] : []),
 ];
 
 // A thick tongue of goo over a round edge: from a puddle on the rim, over the ring, down the side, a fat drop at its end.
@@ -206,7 +205,7 @@ export const skins = {
   },
   // The window cleaner's basket: a round floor in a thick collar; its arm and rails are the thing 'gondola'.
   gondola(K, s) {
-    return [...drum(K, s.r, 0.6, { lip: 0, n: 40, bolt: 0 }), rimOf(K, s.r)];
+    return [...drum(K, s.r, 0.6, { lip: false, n: 40, bolt: 0 }), rimOf(K, s.r)];
   },
   // Hangs on one bolt and gives way: a bare steel plate in a thin frame.
   loose(K, s) {
@@ -239,7 +238,7 @@ export const skins = {
     const r = s.r,
       D = s.depth;
     return [
-      ...drum(K, r, 1.2, { lip: 0.3, n: 44, bolt: 0, seed: s.x }),
+      ...drum(K, r, 1.2, { n: 44, bolt: 0 }),
       rimOf(K, r),
       ...(D > 3
         ? [
@@ -339,7 +338,7 @@ export const skins = {
   pad(K, s) {
     const r = s.reach;
     return [
-      ...drum(K, r, 0.42, { lip: 0.24, seed: s.id.length * 7, n: 40, bolt: 0 }),
+      ...drum(K, r, 0.42, { n: 40, bolt: 0 }),
       rimOf(K, r),
       lathe(
         K,
@@ -385,7 +384,7 @@ export const skins = {
   tower(K, s) {
     const r = s.r,
       D = s.depth,
-      out = drum(K, r, 1.5, { lip: 0.6, n: 72, bolt: 16, seed: 5 }),
+      out = drum(K, r, 1.5, { n: 72, bolt: 16 }),
       b = new K.Board();
     b.turned(
       [
@@ -446,7 +445,7 @@ export const skins = {
   },
   grottofloor(K, s) {
     return [
-      ...drum(K, s.r, 1.2, { lip: 0.5, n: 64, bolt: 0, seed: 12 }),
+      ...drum(K, s.r, 1.2, { n: 64, bolt: 0 }),
       lathe(
         K,
         'violet',
@@ -465,8 +464,7 @@ export const skins = {
     const { w, d, depth: D } = s,
       b = new K.Board(),
       out = [],
-      n = max(2, Math.round(d / 4)),
-      up = K.at(0, 0, 0, -PI / 2, 0, 0);
+      n = max(2, Math.round(d / 4));
     b.box(0, -0.1, 0, w - 0.3, 0.2, d, { bevel: 0.02 });
     out.push(b.take('floor'));
     for (const x of [-1, 1]) b.box(x * (w / 2 - 0.12), -0.32, 0, 0.36, 0.62, d, { bevel: 0.09 });
@@ -486,12 +484,9 @@ export const skins = {
     for (const q of [-1, 1])
       out.push(
         melted(K, 'lilac', (u) => [q * (w / 2 - 0.04), 0.004, (u - 0.5) * d, q, 0], d, {
-          seed: s.z + q,
-          sag: 0.55,
           size: 1,
         }),
       );
-    void up;
     return out;
   },
   // The little sister of the big tank: only her lid is stood on.
@@ -538,7 +533,7 @@ export const skins = {
       );
     }
     return [
-      ...drum(K, r, 1.2, { lip: 0, n: 56, bolt: 10 }),
+      ...drum(K, r, 1.2, { lip: false, n: 56 }),
       g,
       b.take('violet'),
       K.soft(

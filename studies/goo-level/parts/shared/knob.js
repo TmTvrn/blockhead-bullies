@@ -1,6 +1,4 @@
-// Pictures of the things of parts 5, 6 and the way home. Owner: helper 4. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }).
-// skins: { <skin>: (shape, solid, ctx) => parts around the solid's middle, y 0 = its top }. Tools: p56-kit.js.
-
+// The brass knob that is pulled out with both hands.
 import { brass, lathe } from '../../view/shapes/melted.js';
 
 export const knob = (ctx, t) => {

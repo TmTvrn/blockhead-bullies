@@ -1,17 +1,21 @@
 // Set dressing of p4, the slime lift and the throwing ground: decks as machines, the pipe that feeds the tap, a crane rail with hanging sponges over the pool,
 // floats with lamps, and the camp of the thrower.
 import { lampAt, stripes, trim } from '../../view/shapes/fittings.js';
-export default function (ctx) {
-  const { L, shape: K } = ctx,
-    { PI, abs, sin, cos } = Math,
-    id = 'p4',
-    b = new K.Board(),
-    LO = 43,
-    HI = 55,
-    X = 77;
+import { HI, LO, X } from './places.js';
+
+const { PI, abs, sin } = Math;
+const id = 'p4';
+
+// a crane rail across the pool, with sponges on hooks: this is where the thrower gets them
+const RAIL_Y = 66;
+const RAIL_X = 94.6;
+
+// Decks as machines, a striped mat at every edge that matters.
+function floors(ctx) {
+  const { shape: K, L } = ctx;
   const deck = (x, z) =>
-      L.solids.find((s) => s.partId === id && s.skin === 'deck' && abs(s.x - x) < 0.3 && abs(s.z - z) < 0.3),
-    flat = (x, y, z, yaw = 0) => K.at(x, y - 0.012, z, -PI / 2, 0, yaw);
+    L.solids.find((s) => s.partId === id && s.skin === 'deck' && abs(s.x - x) < 0.3 && abs(s.z - z) < 0.3);
+  const flat = (x, y, z, yaw = 0) => K.at(x, y - 0.012, z, -PI / 2, 0, yaw);
   trim(ctx, deck(71, -83.5));
   trim(ctx, deck(77.6, -78.3), { drip: false });
   trim(ctx, deck(X, -90.1));
@@ -21,14 +25,17 @@ export default function (ctx) {
   ctx.still(id, stripes(K, 4.4, 0.36, flat(74.6, LO, -83.5, PI / 2)));
   ctx.still(id, stripes(K, 4.4, 0.36, flat(77.4, HI, -87, 0)));
   ctx.still(id, stripes(K, 5, 0.36, flat(X, HI, -93.6, 0)));
-  // ---- a crane rail across the pool, with sponges on hooks: this is where the thrower gets them
-  const rail = 66,
-    rx = 94.6;
-  b.box(rx, rail, -107, 0.5, 0.8, 27, { bevel: 0.08 });
-  b.box(rx, rail - 0.5, -107, 1.1, 0.2, 27, { bevel: 0.05 });
+}
+
+// A crane rail across the pool, with sponges on hooks: this is where the thrower gets them.
+function craneRail(ctx) {
+  const { shape: K } = ctx;
+  const b = new K.Board();
+  b.box(RAIL_X, RAIL_Y, -107, 0.5, 0.8, 27, { bevel: 0.08 });
+  b.box(RAIL_X, RAIL_Y - 0.5, -107, 1.1, 0.2, 27, { bevel: 0.05 });
   for (const z of [-94.2, -119.8]) {
-    b.box(rx + 2.6, 59, z, 0.7, 15.4, 0.7, { bevel: 0.08 });
-    b.box(rx + 1.2, rail + 0.3, z, 3.4, 0.6, 0.7, { bevel: 0.08 });
+    b.box(RAIL_X + 2.6, 59, z, 0.7, 15.4, 0.7, { bevel: 0.08 });
+    b.box(RAIL_X + 1.2, RAIL_Y + 0.3, z, 3.4, 0.6, 0.7, { bevel: 0.08 });
     b.plate(
       [
         [0, 0],
@@ -37,9 +44,9 @@ export default function (ctx) {
       ],
       -0.12,
       0.12,
-      { bevel: 0.04, at: K.at(rx + 0.2, rail, z) },
+      { bevel: 0.04, at: K.at(RAIL_X + 0.2, RAIL_Y, z) },
     );
-    b.box(rx + 2.6, 52.6, z, 1.5, 1.2, 1.5, { bevel: 0.1 });
+    b.box(RAIL_X + 2.6, 52.6, z, 1.5, 1.2, 1.5, { bevel: 0.1 });
   }
   ctx.still(id, [b.take('violet')]);
   const hang = [];
@@ -67,25 +74,31 @@ export default function (ctx) {
       8,
       { steps: 14 },
     );
-    const s = b.take('steel'),
-      foam = K.soft(
-        'foam',
-        'hung',
-        (x, y, z) => {
-          const q = [abs(x) - 0.5, abs(y + 3.5) - 0.42, abs(z) - 0.5].map((a) => Math.max(0, a));
-          return (Math.hypot(...q) - 0.18 + 0.1 * (K.noise(x * 3 + i * 7, y * 3, z * 3) - 0.5)) * 0.8;
-        },
-        [
-          [-0.9, -4.3, -0.9],
-          [0.9, -2.7, 0.9],
-        ],
-        0.13,
-      );
+    const s = b.take('steel');
+    const foam = K.soft(
+      'foam',
+      'hung',
+      (x, y, z) => {
+        const q = [abs(x) - 0.5, abs(y + 3.5) - 0.42, abs(z) - 0.5].map((a) => Math.max(0, a));
+        return (Math.hypot(...q) - 0.18 + 0.1 * (K.noise(x * 3 + i * 7, y * 3, z * 3) - 0.5)) * 0.8;
+      },
+      [
+        [-0.9, -4.3, -0.9],
+        [0.9, -2.7, 0.9],
+      ],
+      0.13,
+    );
     const g = ctx.moving(id, [v, s, foam]);
-    g.position.set(rx, rail - 0.75, -97 - i * 6.6);
+    g.position.set(RAIL_X, RAIL_Y - 0.75, -97 - i * 6.6);
     hang.push(g);
   }
-  // ---- marker lamps in the pool, pipes over the rim
+  return hang;
+}
+
+// Marker lamps in the pool.
+function poolLamps(ctx) {
+  const { shape: K } = ctx;
+  const b = new K.Board();
   for (const [x, z] of [
     [71.4, -99],
     [71, -113.6],
@@ -110,6 +123,9 @@ export default function (ctx) {
     ctx.still(id, [b.take('violet')]);
     lampAt(ctx, id, x, HI + 0.24, z);
   }
+}
+
+function setPieces(ctx) {
   ctx.set(id, 'pump', { at: [73.4, HI, -128.9], yaw: 0.6, size: 0.9 });
   ctx.set(id, 'slime-barrel', { at: [73.9, LO, -88.4], size: 1.1 });
   ctx.set(id, 'slime-barrel', { at: [72.6, LO, -88.7], size: 0.9 });
@@ -124,7 +140,13 @@ export default function (ctx) {
   P?.stool?.(id, { at: [79.4, 49, -77.2], yaw: 0.4, size: 0.9 });
   P?.can?.(id, { at: [75.8, 49, -77], yaw: 0.4 });
   P?.packs?.(id, { at: [90.9, HI + 0.4, -108.3], yaw: -0.6, size: 0.7 });
-  void cos;
+}
+
+export default function (ctx) {
+  floors(ctx);
+  const hang = craneRail(ctx);
+  poolLamps(ctx);
+  setPieces(ctx);
   return {
     tick(dt, t) {
       if (!ctx.calm)

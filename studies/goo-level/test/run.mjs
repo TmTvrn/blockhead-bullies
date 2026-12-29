@@ -1,4 +1,4 @@
-// node play/run.mjs [from part] [only]    the automatic player walks the way in node, a hundred times faster than life. CLUMSY=.5 RUNS=5 SHOW=1 HZ=144 (any screen)
+// node test/run.mjs [from part] [only]    the automatic player walks the way in node, a hundred times faster than life. CLUMSY=.5 RUNS=5 SHOW=1 HZ=144 (any screen)
 import course from '../parts/index.js';
 import { makeLevel } from '../sim/world.js';
 import { makeBot } from './bot.js';

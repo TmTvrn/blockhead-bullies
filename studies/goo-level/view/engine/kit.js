@@ -112,8 +112,8 @@ export function makeCtx(base) {
         ctx.still(id, v.parts, m.clone().multiply(w));
       }
     },
-    light(id, color, power, at, far = 14) {
-      const l = { id, color: new T.Color(color), power, at: new T.Vector3(...at), far, on: 1 };
+    light(id, color, power, at, reach = 14) {
+      const l = { id, color: new T.Color(color), power, at: new T.Vector3(...at), far: reach, on: 1 };
       lamps.push(l);
       return l;
     },
@@ -178,11 +178,10 @@ export function makeCtx(base) {
           });
         }
       }
-      for (const [id, g] of Object.entries(groups)) {
+      for (const g of Object.values(groups)) {
         scene.add(g);
         g.updateMatrixWorld(true);
         g.userData.box = new T.Box3().setFromObject(g);
-        void id;
       }
       // Whatever moves or stands there many times: the same rule. By layers, because `visible` belongs to its owner.
       for (const [id, g] of Object.entries(groups))

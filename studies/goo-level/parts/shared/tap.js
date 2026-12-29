@@ -1,21 +1,115 @@
-// Pictures of things, owner: see CONTRACT.md. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }); beats the gray one of the same name.
-// tap: hangs under a small header tank on a rod from the roof (with pipe: n under n metres of pipe that go on behind something; in the drain always; or, wall: yaw, out of a wall behind it). Pours as long as thing.on; slow: true lets single fat drops fall, one every 1.2 s. pipe: metres of pipe above it, r: how much comes.
+// tap: hangs under a small header tank on a rod from the roof, in the drain at the end of a long pipe. It pours as long as thing.on; slow: true lets single fat drops fall.
 import * as T from 'three';
+
 const { sin, cos, PI, min, max, sqrt, floor } = Math;
-export const skins = {}; // { <skin>: (shape, solid, ctx) => parts }, beats view/skins.js
+// How wide its mouth is, inside and with its wall.
+const r = 0.17;
+const R = r + 0.17;
+
 export const tap = (ctx, t) => {
-  const { shape: K, L } = ctx;
-  const id = t.partId;
   const { x, y, z } = t.at;
-  const r = t.r ?? 0.17;
-  const R = r + 0.17;
+  const isHung = t.partId !== 'drain';
+  // How long its pipe is, from 1.3 m over the mouth.
+  const up = isHung ? 1.5 : 9;
+  const K = ctx.shape;
   const board = new K.Board();
+  const parts = mouth(K, board, K.at(x, y, z));
+  pipe(board, K.at(x, y + 1.3, z), up);
+  if (isHung) parts.push(...headerTank(K, board, K.at(x, y + 1.3 + up, z), 101.2 - (y + 1.3 + up)));
+  parts.push(board.take('violet', 'pipe'));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * PI * 2;
+    K.screw(parts, x + (R + 0.05) * cos(a), y + 0.93, z + (R + 0.05) * sin(a), 0.045, 0, 0, 0);
+  }
+  ctx.still(t.partId, parts);
+  const wheel = crossWheel(ctx, t);
+  // It sticks a little to the mouth even when it is shut.
+  const stuck = [
+    [x + r * 0.5, y - 0.02, z, 0.24, 0.05],
+    [x - r * 0.6, y - 0.02, z + r * 0.4, 0.16, 0.04],
+  ];
+  ctx.slime.drips(t.partId, t.slow ? [] : stuck);
+  return t.slow ? slowDrop(ctx, t) : pouring(ctx, t, wheel);
+};
+
+// How high the thing is that it pours on.
+function under(t) {
+  const { solid } = t.onto;
+  return solid.on ? solid.top : t.at.y - 3;
+}
+
+function pouring(ctx, t, wheel) {
+  const { x, y, z } = t.at;
+  let low = under(t);
+  let turn = 0;
+  let open = t.on ? 1 : 0;
+  const s = ctx.slime.stream(t.partId, { from: [x, y + 0.02, z], to: [x, low, z], r: r * 0.92, on: t.on });
+  return {
+    tick(dt) {
+      s.on = t.on;
+      low += (under(t) - low) * min(1, dt * 14 + (dt ? 0 : 1));
+      s.at(x, low + 0.02, z);
+      open += ((t.on ? 1 : 0) - open) * min(1, dt * 7);
+      turn += dt * open * 2.2;
+      wheel.rotation.z = turn + open * 1.6;
+    },
+  };
+}
+
+// One drop: it swells at the mouth, lets go, falls, and says plop. All from the time of the level.
+function slowDrop(ctx, t) {
+  const { x, y, z } = t.at;
+  const every = max(1.2, sqrt(max(0.3, y - under(t)) / 11) + 0.35);
+  const hang = every * 0.86;
+  const size = r * 0.85;
+  const d = ctx.moving(t.partId, [dropShape(ctx.shape)]);
+  let last = -1;
+  let splashed = -1;
+  return {
+    tick(dt, time) {
+      const low = under(t);
+      const fall = sqrt((2 * max(0.3, y - low)) / 22);
+      const round = floor(time / every);
+      const age = (time / every - round) * every;
+      d.visible = t.on;
+      if (!t.on) return;
+      if (age < fall && round > 0) {
+        d.position.set(x, y - 0.12 - 11 * age * age, z);
+        const s = 1 + min(0.5, age * 0.9);
+        d.scale.set(size / sqrt(s), size * s, size / sqrt(s));
+      } else {
+        const q = min(1, max(0, (age - fall) / max(0.1, hang - fall)));
+        d.position.set(x, y + 0.06 - 0.18 * q * q, z);
+        d.scale.set(size * q, size * q * (0.7 + 0.45 * q), size * q);
+      }
+      if (last >= 0 && age >= fall && splashed !== round) {
+        splashed = round;
+        if (dt) ctx.slime.splash(x, low + 0.02, z, 0.42, { r: 0.1, n: 5 });
+      }
+      last = round;
+    },
+  };
+}
+
+function dropShape(K) {
+  return K.skin(
+    'slime',
+    'drop',
+    (u, v) => {
+      const a = u * 2 * PI;
+      const q = v * PI;
+      const k = sin(q) * (1 - 0.34 * cos(q));
+      return [cos(a) * k, cos(q) * 1.25 + (v < 0.5 ? 0.35 * cos(q) ** 6 : 0), sin(a) * k];
+    },
+    20,
+    14,
+    true,
+  );
+}
+
+// Mouth, collar, body.
+function mouth(K, board, at) {
   const parts = [];
-  const hung = t.wall === undefined && t.pipe === undefined && t.partId !== 'drain';
-  const up = t.pipe ?? (hung ? 1.5 : 9);
-  const at = K.at(x, y, z);
-  const wall = t.wall !== undefined;
-  // Mouth, collar, body; then the pipe with a flange every three metres.
   board.turned(
     [
       [r + 0.03, -0.02],
@@ -55,124 +149,113 @@ export const tap = (ctx, t) => {
     { at },
   );
   parts.push(board.take('steel', 'band'));
-  const m = wall
-    ? K.at(x, y + 1.3, z, PI / 2, 0, 0).premultiply(new T.Matrix4().makeTranslation(0, 0, 0))
-    : K.at(x, y + 1.3, z);
-  if (wall) {
-    const s = sin(t.wall);
-    const c = cos(t.wall);
-    const l = t.pipe ?? 2;
-    const pts = [];
-    for (let i = 0; i <= 8; i++) {
-      const a = ((i / 8) * PI) / 2;
-      pts.push([x - s * 0.5 * (1 - cos(a)), y + 1.25 + 0.5 * sin(a), z - c * 0.5 * (1 - cos(a))]);
-    }
-    pts.push([x - s * l, y + 1.75, z - c * l]);
-    board.hose(pts, R - 0.05, 20, {});
-  } else {
+  return parts;
+}
+
+// With a flange every three metres.
+function pipe(board, at, up) {
+  board.turned(
+    [
+      [R - 0.05, 0],
+      [R - 0.05, up],
+    ],
+    28,
+    { at },
+  );
+  for (let h = 0.5; h < up; h += 3)
     board.turned(
       [
-        [R - 0.05, 0],
-        [R - 0.05, up],
+        [R - 0.05, h - 0.02],
+        [R + 0.09, h, 1],
+        [R + 0.09, h + 0.13, 1],
+        [R + 0.04, h + 0.15],
+        [R + 0.09, h + 0.17, 1],
+        [R + 0.09, h + 0.3, 1],
+        [R - 0.05, h + 0.32],
       ],
       28,
-      { at: m },
+      { at },
     );
-    for (let h = 0.5; h < up; h += 3)
-      board.turned(
-        [
-          [R - 0.05, h - 0.02],
-          [R + 0.09, h, 1],
-          [R + 0.09, h + 0.13, 1],
-          [R + 0.04, h + 0.15],
-          [R + 0.09, h + 0.17, 1],
-          [R + 0.09, h + 0.3, 1],
-          [R - 0.05, h + 0.32],
-        ],
-        28,
-        { at: m },
-      );
+}
+
+// In the open hall it ends in a small header tank of its own: a round belly with a window of slime, a brass band, a lid, and a rod up to the girder under the roof.
+function headerTank(K, board, at, roof) {
+  const parts = [];
+  const W = R + 0.62;
+  board.turned(
+    [
+      [R - 0.05, -0.1],
+      [R + 0.12, -0.05, 1],
+      [W * 0.72, 0.16],
+      [W, 0.52],
+      [W, 0.62, 0.6],
+      [W - 0.06, 0.62],
+      [W - 0.06, 1.5],
+      [W, 1.5, 0.6],
+      [W, 1.62],
+      [W * 0.84, 1.92],
+      [W * 0.4, 2.12],
+      [0.16, 2.16],
+      [0.13, 2.45, 0.6],
+      [0, 2.45],
+    ],
+    32,
+    { at },
+  );
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * 2 * PI + 0.4;
+    board.box(0, 1.06, W - 0.03, 0.2, 0.92, 0.12, { bevel: 0.03, at: at.clone().multiply(K.at(0, 0, 0, 0, a, 0)) });
   }
-  // In the open hall it ends in a small header tank of its own: a round belly with a window of slime, a brass band, a lid, and a rod up to the girder under the roof.
-  if (hung) {
-    const q = K.at(x, y + 1.3 + up, z);
-    const W = R + 0.62;
-    board.turned(
-      [
-        [R - 0.05, -0.1],
-        [R + 0.12, -0.05, 1],
-        [W * 0.72, 0.16],
-        [W, 0.52],
-        [W, 0.62, 0.6],
-        [W - 0.06, 0.62],
-        [W - 0.06, 1.5],
-        [W, 1.5, 0.6],
-        [W, 1.62],
-        [W * 0.84, 1.92],
-        [W * 0.4, 2.12],
-        [0.16, 2.16],
-        [0.13, 2.45, 0.6],
-        [0, 2.45],
-      ],
-      32,
-      { at: q },
-    );
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * 2 * PI + 0.4;
-      board.box(0, 1.06, W - 0.03, 0.2, 0.92, 0.12, { bevel: 0.03, at: q.clone().multiply(K.at(0, 0, 0, 0, a, 0)) });
-    }
-    const g = new K.Board();
+  const g = new K.Board();
+  g.turned(
+    [
+      [W - 0.05, 0.62],
+      [W - 0.05, 1.5],
+    ],
+    32,
+    { at },
+  );
+  parts.push(g.take('slime', 'belly'));
+  for (const h of [0.5, 1.5])
     g.turned(
       [
-        [W - 0.05, 0.62],
-        [W - 0.05, 1.5],
+        [W, h],
+        [W + 0.05, h + 0.03, 1],
+        [W + 0.05, h + 0.12, 1],
+        [W, h + 0.15],
       ],
       32,
-      { at: q },
+      { at },
     );
-    parts.push(g.take('slime', 'belly'));
-    for (const h of [0.5, 1.5])
-      g.turned(
-        [
-          [W, h],
-          [W + 0.05, h + 0.03, 1],
-          [W + 0.05, h + 0.12, 1],
-          [W, h + 0.15],
-        ],
-        32,
-        { at: q },
-      );
-    parts.push(g.take('amber', 'band'));
-    const roof = 101.2 - (y + 1.3 + up);
-    if (roof > 3) {
-      g.turned(
-        [
-          [0.05, 2.4],
-          [0.05, roof],
-        ],
-        6,
-        { at: q },
-      );
-      g.turned(
-        [
-          [0, 2.42],
-          [0.13, 2.5, 1],
-          [0.13, 2.62, 1],
-          [0, 2.7],
-        ],
-        12,
-        { at: q },
-      );
-      parts.push(g.take('steel', 'rod'));
-    }
+  parts.push(g.take('amber', 'band'));
+  if (roof > 3) {
+    g.turned(
+      [
+        [0.05, 2.4],
+        [0.05, roof],
+      ],
+      6,
+      { at },
+    );
+    g.turned(
+      [
+        [0, 2.42],
+        [0.13, 2.5, 1],
+        [0.13, 2.62, 1],
+        [0, 2.7],
+      ],
+      12,
+      { at },
+    );
+    parts.push(g.take('steel', 'rod'));
   }
-  parts.push(board.take('violet', 'pipe'));
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * PI * 2;
-    K.screw(parts, x + (R + 0.05) * cos(a), y + 0.93, z + (R + 0.05) * sin(a), 0.045, 0, 0, 0);
-  }
-  ctx.still(id, parts);
-  // A small cross wheel at the side that turns while it runs.
+  return parts;
+}
+
+// A small cross wheel at the side that turns while it runs.
+function crossWheel(ctx, t) {
+  const K = ctx.shape;
+  const { x, y, z } = t.at;
   const w = new K.Board();
   for (const a of [0, PI / 2])
     w.box(0, 0, 0.3, 0.46, 0.085, 0.07, { bevel: 0.025, at: new T.Matrix4().makeRotationZ(a) });
@@ -201,89 +284,9 @@ export const tap = (ctx, t) => {
     { at: K.at(0, 0, 0, PI / 2, 0, 0) },
   );
   hub.push(w.take('steel', 'axle'));
-  const g = ctx.moving(id, hub);
-  const yaw = (t.wall ?? 0) + 0.5;
+  const g = ctx.moving(t.partId, hub);
+  const yaw = 0.5;
   g.position.set(x + sin(yaw) * (R + 0.08), y + 0.74, z + cos(yaw) * (R + 0.08));
   g.rotation.set(0, yaw, 0, 'YXZ');
-  let turn = 0;
-  let open = t.on ? 1 : 0;
-  const under = () => {
-    const s = t.onto?.solid;
-    return s && s.on ? s.top : L.s.place?.floorAt?.(x, z, y - 0.5) || t.floor || y - 3;
-  };
-  const low = { y: under() };
-  // It sticks a little to the mouth even when it is shut.
-  const lip = ctx.slime.drips(
-    id,
-    t.slow
-      ? []
-      : [
-          [x + r * 0.5, y - 0.02, z, 0.24, 0.05],
-          [x - r * 0.6, y - 0.02, z + r * 0.4, 0.16, 0.04],
-        ],
-  );
-  if (t.slow) {
-    // One drop: it swells at the mouth, lets go, falls, and says plop. All from L.time.
-    const every = max(t.every ?? 1.2, sqrt(max(0.3, y - under()) / 11) + 0.35);
-    const ball = K.skin(
-      'slime',
-      'drop',
-      (u, v) => {
-        const a = u * 2 * PI;
-        const q = v * PI;
-        const k = sin(q) * (1 - 0.34 * cos(q));
-        return [cos(a) * k, cos(q) * 1.25 + (v < 0.5 ? 0.35 * cos(q) ** 6 : 0), sin(a) * k];
-      },
-      20,
-      14,
-      true,
-    );
-    const d = ctx.moving(id, [ball]);
-    let last = -1;
-    const size = r * 0.85;
-    return {
-      tick(dt, time) {
-        low.y = under();
-        const h = max(0.3, y - low.y);
-        const fall = sqrt((2 * h) / 22);
-        const c = time / every;
-        const k = floor(c);
-        const a = (c - k) * every;
-        d.visible = t.on;
-        const hang = every * 0.86;
-        if (!t.on) return;
-        // It falls while the next one is already growing: two in turn share one body, for the fall is shorter than a round or simply longer lived.
-        const fell = a < fall ? a : -1;
-        if (fell >= 0 && k > 0) {
-          d.position.set(x, y - 0.12 - 11 * fell * fell, z);
-          const s = 1 + min(0.5, fell * 0.9);
-          d.scale.set(size / sqrt(s), size * s, size / sqrt(s));
-        } else {
-          const q = min(1, max(0, (a - fall) / max(0.1, hang - fall)));
-          d.position.set(x, y + 0.06 - 0.18 * q * q, z);
-          d.scale.set(size * q, size * q * (0.7 + 0.45 * q), size * q);
-        }
-        if (last >= 0 && a >= fall && this.hit !== k) {
-          this.hit = k;
-          if (dt) ctx.slime.splash(x, low.y + 0.02, z, 0.42, { r: 0.1, n: 5 });
-        }
-        last = k;
-        open = 1;
-        turn = 0;
-      },
-    };
-  }
-  const s = ctx.slime.stream(id, { from: [x, y + 0.02, z], to: [x, low.y, z], r: r * 0.92, on: t.on });
-  return {
-    tick(dt) {
-      s.on = t.on;
-      const f = under();
-      low.y += (f - low.y) * min(1, dt * 14 + (dt ? 0 : 1));
-      s.at(x, low.y + 0.02, z);
-      open += ((t.on ? 1 : 0) - open) * min(1, dt * 7);
-      turn += dt * open * 2.2;
-      g.rotation.z = turn + open * 1.6;
-      void lip;
-    },
-  };
-};
+  return g;
+}

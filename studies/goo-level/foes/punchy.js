@@ -8,9 +8,10 @@
 // Whoever makes him punch out over an edge sees him sail after his own glove, look down, and go.
 import { floorAt } from '../../../game/src/game/course/solids.js';
 import { Bully, inLane } from './kit.js';
-const { sin, cos, min, max } = Math,
-  FAR = 3.15,
-  OFF = 0.86; // his lane runs beside his nose, and he aims with the arm, not with the nose
+
+const { sin, cos, min, max } = Math;
+const FAR = 3.15;
+const OFF = 0.86; // his lane runs beside his nose, and he aims with the arm, not with the nose
 // Where the fist has dragged him, along his nose, at size 1: [p, metres], read off the finished clips.
 const TOW = {
   wind: [
@@ -40,14 +41,16 @@ const TOW = {
     [1, 0],
   ],
 };
+
 const read = (l, p) => {
-    let i = 1;
-    while (i < l.length - 1 && p > l[i][0]) i++;
-    const a = l[i - 1],
-      b = l[i];
-    return a[1] + (b[1] - a[1]) * ((p - a[0]) / (b[0] - a[0]));
-  },
-  under = {};
+  let i = 1;
+  while (i < l.length - 1 && p > l[i][0]) i++;
+  const a = l[i - 1];
+  const b = l[i];
+  return a[1] + (b[1] - a[1]) * ((p - a[0]) / (b[0] - a[0]));
+};
+const under = {};
+
 export class Punchy extends Bully {
   constructor(k, at, o) {
     super(
@@ -91,8 +94,8 @@ export class Punchy extends Bully {
       range: 40,
       target: this.arm,
       before: () => {
-        const a = this.arm,
-          d = this.far * 0.52;
+        const a = this.arm;
+        const d = this.far * 0.52;
         a.dead = this.over || this.dead || this.extra.reach < 0.5 || this.phase === 'wind';
         a.x = this.ax + sin(this.yaw) * d;
         a.z = this.az + cos(this.yaw) * d;

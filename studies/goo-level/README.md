@@ -2,20 +2,20 @@
 
 Two halves. **The machine** (`sim/`, `parts/`) knows no picture and also runs in node. **The picture** (`view/`) only looks at the machine, never changes it. All ground is y > 0, metres, seconds. The hero is the original game's (`hero-v2/moves.js`); his moves and numbers are never touched.
 
-**One folder per part of the level.** `parts/p3/` holds everything part 3 has: `play.js` (ground, sponges, machines, bullies, the way through), the pictures of its machines, `decor.js` (what only stands there). So a change to one machine is found in one place.
+**One folder per part of the level.** `parts/p3/` holds everything part 3 has: `play.js` (ground, sponges, machines, bullies, the way through) with one `<set piece>-play.js` for each of its set pieces, `places.js` (where things are, for play and picture), the picture of each machine in a file of its own, `things.js` (the list of these pictures), `decor.js` (what only stands there). So a change to one machine is found in one place.
 
 | Folder | What |
 |---|---|
-| `sim/` | the level machine: `world.js` one step of the game, `words.js` the words a part is written in, `sponge.js`, `slime.js` |
-| `foes/` | how the six bullies think and fight; their bodies come from `studies/crew/cast/` |
+| `sim/` | the level machine: `world.js` one step of the game, `stage.js` what the original game asks for, `words.js` the words a part is written in (with `ground.js`, `machines.js`), `sponge.js`, `slime.js`, `twin.js` the hero of goo, `finds.js` beads and checkpoints, `film.js`, `saving.js` |
+| `foes/` | how the six bullies think and fight, `helper.js` the one who was let live and helps later; their bodies come from `studies/crew/cast/` |
 | `parts/` | `p1` the drip, `p2` stepping sponges, `p3` wringer hall, `p4` slime lift and thrower, `p5` breathing room, `p6` big tank and lid, `home` slide and goal, `drain` Guzzler's pit, `pump` Squeezer's room, `hall` the great room around it all, `shared` things several parts use |
-| `view/` | `main.js` the page; `engine/` drawing cheaply, light, surfaces; `slime/` slime and sponges; `shapes/` building blocks for machines; `people/` bullies and little ones; `screen/` menus and map; `props/` posters and packs; sound and effects |
+| `view/` | `main.js` puts the page together and runs the clock; `page/` address line, camera, hands, menu, quality, `window.go`; `engine/` drawing cheaply, light, surfaces; `slime/` slime and sponges; `shapes/` building blocks for machines; `people/` bullies and little ones; `screen/` menus and map; `props/` posters and packs; `sound/`; `fx.js` effects |
 | `test/` | the automatic player and every check |
 | `reviews/` | what critics found, round by round; `notes-*.md` old working notes |
 | `PLAN.md` | the idea of the level and the owner's rules for it |
 
 ## Words
-`sim/words.js` top to bottom is the list of words for a part: `part deck round wall ramp mover solid sponge pool tap grip hook cable knob gate gem trail ring friend foe add check zone trigger decor thing target route`. `view/engine/kit.js` is the list for pictures: `ctx.still ctx.moving ctx.bring ctx.set ctx.light ctx.on ctx.shape ctx.mats`.
+The words for a part are in `sim/words.js` (`part gem trail ring friend add check zone decor route film hurt`), `sim/ground.js` (`solid deck round wall ramp moved sponge pool`) and `sim/machines.js` (`thing target trigger tap knob hook cable`). `view/engine/kit.js` is the list for pictures: `ctx.still ctx.moving ctx.bring ctx.set ctx.light ctx.on ctx.shape ctx.mats`.
 A thing's picture is chosen by `view: 'name'`; its maker is an export of that name in one of the modules listed in `view/things.js`.
 
 ## Numbers of the hero
@@ -52,4 +52,4 @@ node studies/goo-level/test/pictures.cjs level out  # the same pictures at fixed
 ```
 Look at one place: `QUERY='nobody&size=512' node studies/goo-level/shot.cjs out.png 1280 720 "go.put(0,43,-83)" "go.view(10,48,-70, 30,43,-83)"`
 
-Style: the rules of `game/eslint.config.js`, formatted by prettier with `.prettierrc.json`, 120 columns. `sim/`, `foes/` and every `play.js` must not import pictures; the linter watches it.
+Style: the rules of `game/eslint.config.js`, formatted by prettier with `.prettierrc.json`, 120 columns. `sim/`, `foes/` and everything that says how a part plays (`play.js`, `*-play.js`, `path.js`, `places.js`) must not import pictures; the linter watches it.

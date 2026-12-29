@@ -9,7 +9,7 @@ export const TIERS = [
   [0.9, 32, true],
   [Infinity, 34, true],
 ];
-// In a herd (view/herd.js) a piece costs hardly anything, so the cells may be small.
+// In a herd (view/engine/herd.js) a piece costs hardly anything, so the cells may be small.
 const HERD = [10, 10, 14, 18, 22];
 // How far something of this radius is drawn: always about the same size on the screen when it goes. From 1.3 m on: always.
 export const reachOf = (r) => (r > 1.3 ? Infinity : 7 + r * 85);

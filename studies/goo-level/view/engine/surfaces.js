@@ -1,10 +1,10 @@
-// How the surfaces of this level differ from the goo room's. surfaces(mats, { calm }) changes the set in place, before anything is built.
+// How the surfaces of this level differ from the goo room's. surfaces(mats) changes the set in place, before anything is built.
 // Rule of three values, true for whatever anybody builds, because the shader asks the level itself and not the builder:
 //   what one may stand on is light, warm lilac-gray, with a pale worn rim   its sides are middle violet   vats, pipes, legs, walls are dark and bluer
 //   lab(m, kind, own)  the same for a fresh material of studies/materials ('floor' or 'violet')
 //   gooey(m)         the same for a fresh 'slime' that is seen through glass or as a body
 //   matt(m)          the same for a fresh 'foam'
-//   ground(L)        draws the map of everything that is stood on and never moves. Called once by view/slime.js, before the first picture.
+//   ground(L)        draws the map of everything that is stood on and never moves. Called once by view/slime/pools.js, before the first picture.
 // The map: from above, 4 numbers per spot (which grounds lie there, up to four over each other); a table says where each is, how thick, how turned, how it is laid.
 // What moves (lifts, floats, wheels) has a matrix of its own: its violet is always the middle one, because it is there to be used.
 import * as T from 'three';
@@ -23,7 +23,7 @@ const CELL = 0.25,
     return t;
   };
 // One table of values for the whole level. Dark and light of each, the bevel's worn color.
-export const VALUES = {
+const VALUES = {
   uTop0: rgb('#6d5b7f'),
   uTop1: rgb('#9985ae'),
   uRim: rgb('#d3c5da'), // stood on
@@ -138,7 +138,7 @@ export function lab(m, kind, own) {
   m.customProgramCacheKey = () => 'lab-' + kind + low;
   return m;
 }
-// Dry foam is matt. Only what has drunk shines (view/sponges.js), so gloss tells the player something.
+// Dry foam is matt. Only what has drunk shines (view/slime/sponges.js), so gloss tells the player something.
 export function matt(m) {
   const first = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
@@ -171,8 +171,7 @@ export function gooey(m) {
   m.customProgramCacheKey = () => 'lab-slime' + low;
   return m;
 }
-export function surfaces(mats, options) {
-  void options;
+export function surfaces(mats) {
   for (const kind of ['floor', 'violet']) if (mats[kind]) lab(mats[kind], kind);
   if (mats.slime) gooey(mats.slime);
   if (mats.foam) matt(mats.foam);
@@ -195,9 +194,7 @@ export function surfaces(mats, options) {
         'reflectedLight.indirectSpecular*=open;{float k=max(clearcoatSpecularIndirect.r,max(clearcoatSpecularIndirect.g,clearcoatSpecularIndirect.b));clearcoatSpecularIndirect*=.8/(1.+k*2.6);reflectedLight.indirectSpecular*=.35;}',
       );
     };
-    const key = m.customProgramCacheKey(),
-      low = m.defines.LOW === '' ? '-low' : '';
-    void key;
+    const low = m.defines.LOW === '' ? '-low' : '';
     m.customProgramCacheKey = () => 'lab-clear' + low;
   }
   return mats;
@@ -216,7 +213,7 @@ export function ground(L) {
         s.skin !== 'glass' &&
         s.skin !== 'chute',
     )
-    .concat(L.solids.filter((s) => s.skin === 'dam' || s.skin === 'sister' || (s.skin === 'tank' && 0)))
+    .concat(L.solids.filter((s) => s.skin === 'dam' || s.skin === 'sister'))
     .slice(0, 254);
   let x0 = 1e9,
     z0 = 1e9,

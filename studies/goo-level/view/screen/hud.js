@@ -2,7 +2,7 @@
 // Card and pause sheet show the same MAP: the six parts as stations along the way, and the chute that leads back to the start. At every station sit the little ones and the hidden places
 // (stars) that belong there, as dark holes until they are found; behind two trapdoors in the middle live the bosses. So one sees where something is missing, and never what it is.
 // Hidden places: L.hidden = [[part, id], ...] of the parts, PLACES for a part that tells none, plus whatever sends 'secret' (L.found). A place with a little one of its own is not in the list.
-// Beads: a ring round the counter fills up to the next hundred; then a golden little one comes along (view/finds.js) and stays beside the number.
+// Beads: a ring round the counter fills up to the next hundred; then a golden little one comes along (view/people/fellows.js) and stays beside the number.
 // Small and round like a toy; everything goes away when nothing changes. Styles come from here, page.html stays as it is.
 //   ctx.hud.speak('text', seconds)   a word now and then         event 'secret' { id } puts a star on the map         ctx.hud.secrets, ctx.hud.restore(list): found places, for saving
 //   closing the last card sends the event 'lookaround'
@@ -160,6 +160,8 @@ const boss = (x, y, who, how, wait) => {
     how ? wait : -1,
   );
 };
+// Asking for a measure makes the browser take in the change of class now, so the animation starts anew.
+const restyle = (o) => o.getBoundingClientRect();
 export default function (ctx) {
   const { L } = ctx,
     $ = (id) => document.getElementById(id),
@@ -201,7 +203,7 @@ export default function (ctx) {
       )
       .join(' ');
     [...say.querySelectorAll('span')].forEach((s, i) => (s.style.transitionDelay = `${i * 0.028}s`));
-    void say.offsetWidth;
+    restyle(say);
     say.classList.add('on');
     left = time;
   };
@@ -258,11 +260,11 @@ export default function (ctx) {
   });
   const min = Math.min,
     looks = (i) => ctx.finds?.folk.looks(i) ?? { body: i % 5, hat: 6 };
-  // The map as a drawing. wait: seconds until the first icon pops up, -1 = all there at once.
-  const map = (wait) => {
+  // The map as a drawing. delay: seconds until the first icon pops up, -1 = all there at once.
+  const map = (delay) => {
     all_();
     let n = 0;
-    const w = () => (wait < 0 ? -1 : wait + 0.07 * n++),
+    const w = () => (delay < 0 ? -1 : delay + 0.07 * n++),
       groups = {};
     L.friends.forEach((f, i) => (groups[f.partId] ??= []).push([1, i]));
     for (const [p, id] of places()) (groups[p] ??= []).push([0, id]);
@@ -317,7 +319,7 @@ export default function (ctx) {
     const t = Math.round(L.clock),
       g = ctx.finds?.gold ?? 0;
     card.innerHTML = `<h2>The Slime Lab</h2>${map(0.7)}<div><span>${clock_}${(t / 60) | 0}:${String(t % 60).padStart(2, '0')}</span><span>${bead}${L.beads}<small>/ ${L.gems.length}</small></span>${g ? `<span style="gap:0">${gold_.repeat(g)}</span>` : ''}</div><p><button id="stay">Look around</button><button id="anew">Again</button></p>`;
-    void card.offsetWidth;
+    restyle(card);
     card.classList.add('on');
     document.body.classList.add('won');
     const go = card.querySelector('#stay');
@@ -368,7 +370,7 @@ export default function (ctx) {
         if (beads >= 0) {
           showC = 2.6;
           count.classList.remove('pop');
-          void count.offsetWidth;
+          restyle(count);
           count.classList.add('pop');
         }
         beads = L.beads;
@@ -382,7 +384,7 @@ export default function (ctx) {
           if (g > golds && L.time > 1) {
             showC = 4;
             count.classList.remove('gold');
-            void count.offsetWidth;
+            restyle(count);
             count.classList.add('gold');
           }
           golds = g;

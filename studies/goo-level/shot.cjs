@@ -1,5 +1,5 @@
 // node studies/goo-level/shot.cjs out.png w h 'code' 'code' ...    Runs each code in the page, then takes a picture; all in one image.
-//   QUERY='nobody&size=512&quality=low' PAGE=level   go.put(x, y, z) go.view(eye, target, fov) go.bot('p3') go.skip(5) go.run(1): see view/main.js
+//   QUERY='nobody&size=512&quality=low' PAGE=level   go.put(x, y, z) go.view(eye, target, fov) go.bot('p3') go.skip(5) go.run(1): see view/page/tools.js
 const { chromium } = require('playwright'),
   path = require('path'),
   fs = require('fs');
@@ -41,4 +41,7 @@ g=Image.new('RGB',(W*c,H*r));[g.paste(x,(i%c*W,i//c*H)) for i,x in enumerate(a)]
     out,
     String(i),
   ]);
-})().catch((e) => (console.log(e.message.slice(0, 700)), process.exit(1)));
+})().catch((e) => {
+  console.log(e.message.slice(0, 700));
+  process.exit(1);
+});

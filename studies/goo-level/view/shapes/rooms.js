@@ -1,5 +1,4 @@
-// Pictures of the two hidden rooms: grate, bubble and loose sponges of the drain; door, shields, locks, press, spray, cage and hatch of the pump
-// room; Cobra's puddles, Guzzler's burps and his suction. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }).
+// Tools of the two hidden rooms (used by parts/drain, pump and p5).
 //   acidSign(ctx, partId, matrix, size)     THE sign for acid, the same on machine, channel and tank: a fat drop over a wave, on a round amber plate, looking to +z
 //   inner(ctx, id)                          a room nobody sees from outside: { show(on) } hides everything of that part, however near he is
 

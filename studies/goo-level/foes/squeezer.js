@@ -15,9 +15,11 @@
 //   extra.ray { n, p: [{ x, z }...], end: 'wall'|'lock'|'boss' }  valid while extra.way > 0 (always, once he is awake), extra.aim 0..1 taking aim, extra.beam > 0
 // Events: vain spray lock { n } turn { shield } stamp press { how }
 import { Bully } from './kit.js';
-const { sin, cos, hypot, abs, min, max, PI } = Math,
-  HALF = 0.95,
-  Y = 1.05;
+
+const { sin, cos, hypot, abs, min, max, PI } = Math;
+const HALF = 0.95;
+const Y = 1.05;
+
 export class Squeezer extends Bully {
   constructor(k, at, o) {
     const tired = () => !this.guard();
@@ -72,16 +74,15 @@ export class Squeezer extends Bully {
     return false;
   }
   get here() {
-    const h = this.L.s.hero,
-      r = this.room;
+    const h = this.L.s.hero;
+    const r = this.room;
     return h.y > r.y - 3 && h.y < r.y + 8 && h.x > r.x0 - 0.5 && h.x < r.x1 + 1 && h.z > r.z0 - 1 && h.z < r.z1 + 1;
   }
   // The way of the spray from (x, z) along (dx, dz), off every shield it meets. Exact, and without making anything new.
   trace(x, z, dx, dz) {
-    const R = this.extra.ray,
-      r = this.room;
-    let n = 0,
-      last = null;
+    const R = this.extra.ray;
+    let n = 0;
+    let last = null;
     R.end = 'wall';
     R.lock = null;
     const add = (a, b) => {
@@ -91,42 +92,7 @@ export class Squeezer extends Bully {
     };
     add(x, z);
     while (n < 8) {
-      let t = min(
-          dx > 1e-6 ? (r.x1 - x) / dx : dx < -1e-6 ? (r.x0 - x) / dx : 1e9,
-          dz > 1e-6 ? (r.z1 - z) / dz : dz < -1e-6 ? (r.z0 - z) / dz : 1e9,
-        ),
-        hit = null,
-        kind = 'wall';
-      for (const s of this.shields) {
-        if (s === last) continue;
-        const a = (s.a * PI) / 4,
-          nx = sin(a),
-          nz = cos(a),
-          d = dx * nx + dz * nz;
-        if (abs(d) < 0.05) continue;
-        const u = ((s.x - x) * nx + (s.z - z) * nz) / d;
-        if (u < 0.05 || u >= t) continue;
-        if (hypot(x + dx * u - s.x, z + dz * u - s.z) > HALF) continue;
-        t = u;
-        hit = s;
-        kind = 'shield';
-      }
-      for (const l of this.locks) {
-        const u = (l.x - x) * dx + (l.z - z) * dz;
-        if (u > 0.3 && u < t + 0.8 && hypot(x + dx * u - l.x, z + dz * u - l.z) < 0.8) {
-          t = min(t, u);
-          hit = l;
-          kind = 'lock';
-        }
-      }
-      if (n > 1) {
-        const u = (this.x - x) * dx + (this.z - z) * dz;
-        if (u > 0.3 && u < t && hypot(x + dx * u - this.x, z + dz * u - this.z) < 1.2) {
-          t = u - 0.9;
-          hit = this;
-          kind = 'boss';
-        }
-      }
+      const { t, hit, kind } = this.meets(x, z, dx, dz, last, n > 1);
       x += dx * t;
       z += dz * t;
       add(x, z);
@@ -135,10 +101,10 @@ export class Squeezer extends Bully {
         R.lock = kind === 'lock' ? hit : null;
         break;
       }
-      const a = (hit.a * PI) / 4,
-        nx = sin(a),
-        nz = cos(a),
-        d = 2 * (dx * nx + dz * nz);
+      const a = (hit.a * PI) / 4;
+      const nx = sin(a);
+      const nz = cos(a);
+      const d = 2 * (dx * nx + dz * nz);
       dx -= d * nx;
       dz -= d * nz;
       last = hit;
@@ -146,16 +112,57 @@ export class Squeezer extends Bully {
     R.n = n;
     return R;
   }
+  // What the spray meets first on its way: { t: how far, hit, kind }. last = the shield it comes from; it may come back to himself.
+  meets(x, z, dx, dz, last, isBack) {
+    const r = this.room;
+    let t = min(
+      dx > 1e-6 ? (r.x1 - x) / dx : dx < -1e-6 ? (r.x0 - x) / dx : 1e9,
+      dz > 1e-6 ? (r.z1 - z) / dz : dz < -1e-6 ? (r.z0 - z) / dz : 1e9,
+    );
+    let hit = null;
+    let kind = 'wall';
+    for (const s of this.shields) {
+      if (s === last) continue;
+      const a = (s.a * PI) / 4;
+      const nx = sin(a);
+      const nz = cos(a);
+      const d = dx * nx + dz * nz;
+      if (abs(d) < 0.05) continue;
+      const u = ((s.x - x) * nx + (s.z - z) * nz) / d;
+      if (u < 0.05 || u >= t) continue;
+      if (hypot(x + dx * u - s.x, z + dz * u - s.z) > HALF) continue;
+      t = u;
+      hit = s;
+      kind = 'shield';
+    }
+    for (const l of this.locks) {
+      const u = (l.x - x) * dx + (l.z - z) * dz;
+      if (u > 0.3 && u < t + 0.8 && hypot(x + dx * u - l.x, z + dz * u - l.z) < 0.8) {
+        t = min(t, u);
+        hit = l;
+        kind = 'lock';
+      }
+    }
+    if (isBack) {
+      const u = (this.x - x) * dx + (this.z - z) * dz;
+      if (u > 0.3 && u < t && hypot(x + dx * u - this.x, z + dz * u - this.z) < 1.2) {
+        t = u - 0.9;
+        hit = this;
+        kind = 'boss';
+      }
+    }
+    return { t, hit, kind };
+  }
   // Is this point in the spray?
   touches(o, wide) {
     const R = this.extra.ray;
     for (let i = 0; i < R.n - 1; i++) {
-      const a = R.p[i],
-        b = R.p[i + 1],
-        dx = b.x - a.x,
-        dz = b.z - a.z,
-        l = dx * dx + dz * dz || 1,
-        u = max(0, min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / l));
+      const a = R.p[i];
+      const b = R.p[i + 1];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const l = dx * dx + dz * dz || 1;
+      const u = max(0, min(1, ((o.x - a.x) * dx + (o.z - a.z) * dz) / l));
       if (hypot(o.x - a.x - dx * u, o.z - a.z - dz * u) < wide) return true;
     }
     return false;
@@ -196,8 +203,8 @@ export class Squeezer extends Bully {
     if (this.p >= 1) this.go('rest', 0.3);
   }
   roll(to, v, dt) {
-    const d = to - this.x,
-      k = max(-v * dt, min(v * dt, d));
+    const d = to - this.x;
+    const k = max(-v * dt, min(v * dt, d));
     this.x += k;
     this.extra.roll += k;
     this.move = abs(k) > 0.01 ? 1 : 0;
@@ -368,5 +375,3 @@ export class Squeezer extends Bully {
   }
 }
 export const squeezer = (k, at, o) => new Squeezer(k, at, o);
-void PI;
-void cos;

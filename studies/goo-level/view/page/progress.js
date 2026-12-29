@@ -1,0 +1,43 @@
+// The bar while the page is built. Each step fills its share (seconds on a middling machine), and the page gets a moment to draw it.
+const SHARE = {
+  slime: 0.5,
+  scenery: 0.3,
+  sponges: 0.8,
+  things: 0.5,
+  finds: 0.3,
+  chute: 0.3,
+  decor: 0.9,
+  bake: 1,
+  hero: 3,
+  crew: 7,
+  shaders: 2,
+};
+const ALL = Object.values(SHARE).reduce((a, b) => a + b);
+
+export function makeProgress(bar) {
+  const times = { before: Math.round(performance.now()) }; // milliseconds of each step
+  let done = 0,
+    part = 0,
+    last = performance.now();
+  return {
+    times,
+    // this step is finished; `share`: how much of it the bar shows
+    lap(name, share = 1) {
+      done += (SHARE[name] ?? 0) * share;
+      part = 0;
+      const now = performance.now();
+      times[name] = Math.round(now - last);
+      last = now;
+    },
+    // some of a long step, nobody knows how much of it
+    creep(name) {
+      part += (SHARE[name] - part) * 0.09;
+    },
+    pause: () =>
+      new Promise((resolve) => {
+        bar.style.setProperty('--p', Math.min(1, (done + part) / ALL));
+        if (document.hidden) setTimeout(resolve, 0);
+        else requestAnimationFrame(() => setTimeout(resolve, 0));
+      }),
+  };
+}

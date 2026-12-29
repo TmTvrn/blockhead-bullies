@@ -1,5 +1,5 @@
 // Shapes of the ground, see scenery.js. `outline` is counterclockwise for Board.plate, which draws in x, y and lifts along z.
-const { sin, cos, PI, min, hypot } = Math;
+const { PI, min } = Math;
 const flat = (s) => s.poly.map(([x, z]) => [x, -z]);
 // A slab with worn edges from its outline: top at 0, down to -depth.
 export const slab = (K, s, kind, depth = s.depth, bevel = 0.06, top = 0) => {
@@ -77,11 +77,5 @@ export const SKINS = {
     );
     return [b.take('clear')];
   },
-  chute: (K, s, ctx) => {
-    void ctx;
-    return null;
-  },
+  chute: () => null, // drawn by parts/home/chute.js
 };
-void sin;
-void cos;
-void hypot;

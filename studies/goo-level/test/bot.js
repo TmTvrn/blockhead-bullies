@@ -19,7 +19,6 @@ export function makeBot(L, { from = null, clumsy = 0, log = () => {}, only = nul
     un = {};
   let held = 0,
     gap = 0,
-    was = 'ground',
     jumped = false,
     doubled = false,
     lag = 0,
@@ -252,7 +251,6 @@ export function makeBot(L, { from = null, clumsy = 0, log = () => {}, only = nul
         go(p[0], p[2], 0.7);
       }
     }
-    void was;
     return want;
   };
   bot.where = () => {

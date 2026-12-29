@@ -216,14 +216,14 @@ export function drawQueen(g, x, y, s) {
   g.fillStyle = '#fffaf0';
   for (let i = -3; i <= 3; i++) {
     const a = i * 10.6,
-      y = 18 - 0.0062 * a * a;
+      top = 18 - 0.0062 * a * a;
     poly(
       g,
       [
-        [a - 4.7, y - 3],
-        [a + 4.7, y - 3],
-        [a + 3.9, y + 12],
-        [a - 3.9, y + 12],
+        [a - 4.7, top - 3],
+        [a + 4.7, top - 3],
+        [a + 3.9, top + 12],
+        [a - 3.9, top + 12],
       ],
       '#fffaf0',
     );

@@ -1,5 +1,5 @@
-// Tools of parts 5, 6 and the way home (used by things/p56.js, decor/p5 p6 slide.js, chute.js). K = ctx.shape.
-//   melted(K, kind, path, length, { closed, size, per })   a clean rolled lip along an edge; path(u) => [x, y, z, ox, oz], (ox, oz) = over the edge. (seed and sag of old calls do nothing)
+// Tools of parts 5, 6 and the way home (used by parts/p5, p6 and home). K = ctx.shape.
+//   melted(K, kind, path, length, { closed, size, per })   a clean rolled lip along an edge; path(u) => [x, y, z, ox, oz], (ox, oz) = over the edge.
 //   goo(K, path, length, { at: [u, ...] | n, seed, size, long }) => part   a few fat green tongues over the same edge
 //   lathe(K, kind, [[r, y, edge], ...], sides, m)   tube(K, kind, points, r, sides)   box(K, kind, x, y, z, w, h, d, o)
 //   bolts(K, [matrix, ...], r) => parts             drips(K, [[x, y, z, length, r], ...]) => part
@@ -14,7 +14,10 @@ export const rnd = (n) => {
     const v = sin(n * 127.1 + 11.7) * 43758.5453;
     return v - floor(v);
   },
-  smooth = (u) => ((u = max(0, min(1, u))), u * u * (3 - 2 * u));
+  smooth = (u) => {
+    const v = max(0, min(1, u));
+    return v * v * (3 - 2 * v);
+  };
 export const brass = (ctx) => (ctx.mats.brass ??= materials(['brass']).brass);
 // Normals and faces the other way round if point `i` does not look towards `d`.
 export const face = (p, i, d) => {
@@ -243,7 +246,7 @@ export function many(ctx, id, parts, count) {
   };
 }
 export function spray(ctx) {
-  if (ctx.p56spray) return ctx.p56spray;
+  if (ctx.spray_) return ctx.spray_;
   const N = 240,
     a = Array.from({ length: N }, () => ({ t: 1, life: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 })),
     g = new T.SphereGeometry(1, 10, 8),
@@ -283,18 +286,5 @@ export function spray(ctx) {
     m.show(n);
     if (n) m.done();
   };
-  return (ctx.p56spray = burst);
+  return (ctx.spray_ = burst);
 }
-// Lamps that can be on or off: two meshes in one place.
-export function lampOf(ctx, id, at, on, off) {
-  const a = ctx.moving(id, on),
-    b = ctx.moving(id, off);
-  a.applyMatrix4?.(at);
-  b.applyMatrix4?.(at);
-  return (v) => {
-    a.visible = v;
-    b.visible = !v;
-  };
-}
-void PI;
-void cos;

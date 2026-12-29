@@ -1,11 +1,11 @@
-// node play/skips.mjs [seconds of thinking per pair = 6]     Can one walk PAST the level? From every checkpoint a crowd of simulated players tries to get to a later one
+// node test/skips.mjs [seconds of thinking per pair = 6]     Can one walk PAST the level? From every checkpoint a crowd of simulated players tries to get to a later one
 // in ways nobody planned: a search over real physics. State = where he stands; moves = jump, hand-up, in 16 directions with four lengths, over everything solid as it is then.
 // Reports how fast each checkpoint and each later one can be reached beside the time the automatic player needs. Much faster, or past one in between = a shortcut.
 import course from '../parts/index.js';
 import { makeLevel } from '../sim/world.js';
 import { makeBot } from './bot.js';
 const D = 1 / 60,
-  { sin, cos, PI, hypot, round, abs } = Math,
+  { sin, cos, PI, hypot, round } = Math,
   budget = +(process.argv[2] ?? 6) * 1000,
   only = process.argv[3];
 // How long the planned way takes.
@@ -129,6 +129,5 @@ for (const c of checks) {
         .join(', ') || 'no other checkpoint'
     }`,
   );
-  void abs;
 }
 console.log(found ? `${found} shortcuts` : 'no shortcut found');

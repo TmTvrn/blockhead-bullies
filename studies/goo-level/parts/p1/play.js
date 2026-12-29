@@ -8,7 +8,7 @@ import { dominoes } from './dominoes-play.js';
 // Two more words for all parts, see sim/words.js.
 function addWords(k) {
   const { L } = k;
-  // Beads that only turn up later: view/people/finds.js counts them at the start, so they wait in the dark.
+  // Beads that only turn up later: view/people/beads.js counts them at the start, so they wait in the dark.
   k.stash = (n) =>
     Array.from({ length: n }, () => {
       const bead = k.gem(0, 1, 0);

@@ -153,8 +153,7 @@ export default function (ctx) {
     paper = (e, n, v = 5, up = 8) => {
       for (let i = 0; i < n * few; i++) bit(e, 1, v, up, 0.11, 3.4, PAPER[i % 6]);
     };
-  const ring = [0, 0, 0],
-    p = { x: 0, y: 0, z: 0, kind: 'dust', n: 4, r: 0.3, speed: 1.2 },
+  const p = { x: 0, y: 0, z: 0, kind: 'dust', n: 4, r: 0.3, speed: 1.2 },
     puff = (e, kind, n, r = 0.28, speed = 1.2, dy = 0) => {
       p.x = e.x;
       p.y = e.y + dy;
@@ -165,7 +164,6 @@ export default function (ctx) {
       p.speed = speed;
       fx.emit('puff', p);
     };
-  void ring;
   const near = (e, d = 45) => hypot(e.x - H.x, e.y - H.y, e.z - H.z) < d,
     splash = (e, k = 1) => {
       drops(e, 16 * k, 2.6 * (0.7 + 0.3 * k), 4.6 * (0.7 + 0.3 * k), 0.11);

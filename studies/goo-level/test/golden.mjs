@@ -1,5 +1,5 @@
-// node play/golden.mjs [--write]   Fingerprints of whole runs: every step of the hero, every event, every bully. For changes that must not change the game.
-// It compares with play/golden.json; --write takes the present state as the right one (only after a change that was meant).
+// node test/golden.mjs [--write]   Fingerprints of whole runs: every step of the hero, every event, every bully. For changes that must not change the game.
+// It compares with test/golden.json; --write takes the present state as the right one (only after a change that was meant).
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';

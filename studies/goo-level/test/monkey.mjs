@@ -1,4 +1,4 @@
-// node play/monkey.mjs [part] [runs] [seconds]     Nobody may get stuck. For every checkpoint: a monkey presses anything for a while (stick held some seconds, jumps, punches, claps),
+// node test/monkey.mjs [part] [runs] [seconds]     Nobody may get stuck. For every checkpoint: a monkey presses anything for a while (stick held some seconds, jumps, punches, claps),
 // then (1) he must not be wedged anywhere: eight directions with jumps have to move him or let him fall, (2) from the checkpoint the automatic player still gets through the
 // part, in whatever state the monkey left the set pieces, (3) L.reset() gives the same level again. SEED=n for other luck.
 import course from '../parts/index.js';
@@ -58,9 +58,9 @@ for (const c of list)
     });
     let a = 0,
       m = 1,
-      left = 0,
-      held = {};
-    const want = { x: 0, z: 0 },
+      left = 0;
+    const held = {},
+      want = { x: 0, z: 0 },
       h = () => L.s.hero;
     try {
       for (let t = 0; t < secs; t += D) {
@@ -123,14 +123,12 @@ for (const c of list)
         Object.assign(h(), { x: k.x, y: k.y, z: k.z, state: 'ground', vx: 0, vy: 0, vz: 0, inv: 9 });
         L.tick(D, { x: 0, z: 0 });
         L.restart(c.i);
-        const next = list.find((o) => o.i === c.i + 1),
-          same = L.checks.filter((k) => k.part === c.part)[0].name === c.name;
+        const same = L.checks.filter((other) => other.part === c.part)[0].name === c.name;
         if (same) {
           const bot = makeBot(L, { from: c.part, only: c.part });
           while (!bot.done && !bot.failed && bot.time < 400) L.tick(D, bot.tick(D));
           if (!bot.done) say(`the bot cannot finish: ${bot.failed} | ${bot.where()}`);
         }
-        void next;
       }
       L.reset();
       if (count(L) !== was) say(`reset gives ${count(L)} instead of ${was}`);

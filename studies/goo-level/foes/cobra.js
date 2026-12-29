@@ -5,7 +5,9 @@
 // His hood is two sponges full of the stuff. Who lands on it while he fills his cheeks wrings them out over his own chin: nothing left to spit, and he is dizzy.
 //   extra.aim { x, z, r }  where it will land     extra.puddle { x, z, r, t }  mode 'low' while his head hangs     extra.wet [left, right] 0..1 what is left of each fang
 import { Bully, inDisc } from './kit.js';
+
 const { sin, cos, max, min, PI } = Math;
+
 export class Cobra extends Bully {
   constructor(k, at, o) {
     const low = () => this.phase === 'strike' || this.open;
@@ -146,8 +148,8 @@ export class Cobra extends Bully {
     if (this.p >= 1) this.go('rest', 0.4);
   }
   pools(dt) {
-    const s = this.L.s,
-      h = s.hero;
+    const s = this.L.s;
+    const h = s.hero;
     for (const p of this.extra.puddles) {
       p.t += dt;
       const r = p.r * min(1, p.t < 2.2 ? 1 : 1 - (p.t - 2.2) / 0.6);

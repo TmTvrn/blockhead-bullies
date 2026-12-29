@@ -1,12 +1,10 @@
-// Pictures of parts 3 and 4: belts of sponge pads, rollers and their frames, the breathing wringer, the log pile, the bully's own press,
-// the lift with its chain, wheel and cage, the door half way, the thrown blocks. export const <view name> = (ctx, thing) => ({ tick?(dt, t) }).
-// Everything there is many of (drums, pads, gears, lamps, chain links) is instanced: `many(ctx, part, parts, n)` gives { put(i, matrix), hide(i), done() }.
+// Fittings of the machines of parts 3 and 4: drips, gears, lamps, warning stripes, trims, the handwheel (used by parts/p3, p4, p5 and drain).
 
 import { TAU, share } from './instanced.js';
 
 const { cos, sin, PI, round, max, min, abs, hypot, atan2 } = Math;
 
-// Drips of part 3 are collected and hang there as one lot per place (flushed by view/decor/p3.js); everybody else's go straight out.
+// Drips of part 3 are collected and hang there as one lot per place (flushed by parts/p3/decor.js); everybody else's go straight out.
 const wetList = new WeakMap();
 
 export const dripAt = (ctx, id, list) => {

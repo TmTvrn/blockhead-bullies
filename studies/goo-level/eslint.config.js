@@ -10,8 +10,8 @@ const RULES_OF_PLAY = [
   'sim/**/*.js',
   'foes/**/*.js',
   'parts/index.js',
-  'parts/*/play.js',
-  'parts/p6/{chase,lid}.js',
+  'parts/*/{*-play,play,path}.js',
+  'parts/!(hall)/places.js',
   'test/bot.js',
 ];
 const noPictures = {

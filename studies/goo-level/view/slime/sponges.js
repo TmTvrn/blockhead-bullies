@@ -7,17 +7,13 @@
 // Tints: foam (the usual one) cream pink blue lemon old (dirty, long forgotten) dark. A secret one is another color. Never green.
 import * as T from 'three';
 import { materials } from '../../../materials/index.js';
-import { dress } from './slime.js';
+import { clamp, hash } from './chance.js';
+import { dress } from './goo.js';
 import { matt } from '../engine/surfaces.js';
 const { sin, cos, PI, min, max, hypot, abs, sqrt, floor, exp } = Math,
-  TAU = PI * 2,
-  clamp = (x, a = 0, b = 1) => max(a, min(b, x)),
-  hash = (n) => {
-    const v = sin(n * 127.1 + 311.7) * 43758.5453;
-    return v - floor(v);
-  };
+  TAU = PI * 2;
 // deep, light, holes, thin edges
-export const TINTS = {
+const TINTS = {
   foam: ['#cf5208', '#ff8a24', '#7e2a04', '#ffae66'],
   cream: ['#c9a878', '#f6e3bd', '#8a6a42', '#fff2d8'],
   pink: ['#cf3f78', '#ff8fb8', '#86214c', '#ffc0d8'],
@@ -53,7 +49,7 @@ void body(){
   col=mix(col,col*vec3(.80,.58,.38),m*(1.-ooze));vec3 g_=uGoo*(cup>lie?mix(1.25,.38,deep_):.72+.35*smoothstep(.45,.7,k.a));col=mix(col,g_*.55,ooze);glow=mix(glow*(1.-m*.6),g_*.50,ooze);
   rough=mix(rough,.17,m);coat=mix(coat,mix(.62*(1.-pit*.7),1.,ooze),m);coatRough=mix(coatRough,mix(.16+.10*k.a,.05,ooze),m);bump=mix(bump,way*-.45,ooze);skin=mix(skin,way*-.45,ooze);open=mix(open,1.,ooze);
 }`;
-export function spongeKit(ctx) {
+function spongeKit(ctx) {
   if (ctx.spongeKit_) return ctx.spongeKit_;
   const K = ctx.shape,
     now = { value: 0 },
@@ -274,7 +270,7 @@ export default function (ctx) {
           0.055 + 0.04 * hash(k * 9.7),
         ]);
       }
-      o.drips = ctx.slime.drips(null, list, { flow: 0 });
+      o.drips = ctx.slime.loose(list);
       o.ring = new T.Group();
       o.ring.add(o.drips.mesh);
       g.add(o.ring);

@@ -5,9 +5,11 @@
 //   extra.haste 0..1 how fast the wheels run     mode 'rim' while he brakes at an edge, 'stuck' when a blade sits in a bumper or a wall
 import { floorAt } from '../../../game/src/game/course/solids.js';
 import { Bully } from './kit.js';
-const { sin, cos, abs, min, max, PI } = Math,
-  under = {};
-export class Saw extends Bully {
+
+const { sin, cos, abs, min, max, PI } = Math;
+const under = {};
+
+class Saw extends Bully {
   constructor(k, at, o) {
     super(
       k,
@@ -43,13 +45,13 @@ export class Saw extends Bully {
   // How far it is from here to the last place where both boots still stand.
   // `this.bumper`: it is not an edge that ends it but something as low as a sponge bumper or as high as a wall.
   room(s, yaw) {
-    const x = sin(yaw),
-      z = cos(yaw);
+    const x = sin(yaw);
+    const z = cos(yaw);
     let d = 0;
     this.bumper = null;
     for (; d < this.far; d += 0.25) {
-      const u = this.x + x * (d + 1.2),
-        v = this.z + z * (d + 1.2);
+      const u = this.x + x * (d + 1.2);
+      const v = this.z + z * (d + 1.2);
       if ((this.bumper = s.wallAt(u, this.y + 0.3, v) ?? s.wallAt(u, this.y + 0.9, v) ?? null)) break;
       if (
         !floorAt(s.solids, this.x + x * (d + 1.05), this.z + z * (d + 1.05), this.y, 0.1, 0.4, under) ||
@@ -88,16 +90,16 @@ export class Saw extends Bully {
     s.emit({ type: 'sawGo', x: this.x, y: this.y, z: this.z, yaw: this.yaw });
   }
   on_strike(s, dt, h) {
-    const left = this.path.len - this.dashed,
-      v = min(this.speed * min(1, 0.35 + this.age * 5), max(1.5, left * 9)) * dt;
+    const left = this.path.len - this.dashed;
+    const v = min(this.speed * min(1, 0.35 + this.age * 5), max(1.5, left * 9)) * dt;
     this.x += sin(this.yaw) * v;
     this.z += cos(this.yaw) * v;
     this.dashed += v;
     this.vx = this.vz = 0;
-    const dx = h.x - this.x,
-      dz = h.z - this.z,
-      along = dx * sin(this.yaw) + dz * cos(this.yaw),
-      beside = abs(dx * cos(this.yaw) - dz * sin(this.yaw));
+    const dx = h.x - this.x;
+    const dz = h.z - this.z;
+    const along = dx * sin(this.yaw) + dz * cos(this.yaw);
+    const beside = abs(dx * cos(this.yaw) - dz * sin(this.yaw));
     if (
       along > -0.7 &&
       along < 1.1 &&

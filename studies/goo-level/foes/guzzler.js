@@ -9,15 +9,17 @@
 // that wrings every sponge lying about, and the one in your hands too unless you jump with it.
 // The surprise: with the second sponge he swallows his own lamp. It is pitch dark, and the monster of the pit is afraid of the dark. He whimpers until
 // the lamp comes up again (phase 'dark', 3.4 s, mouth wide open).
-//   guzzler(k, at, { pit: { x, z, r, y }, blocks: () => [block] })     block: see parts/drain.js
+//   guzzler(k, at, { pit: { x, z, r, y }, blocks: () => [block] })     block: see parts/drain/blocks-play.js
 //   extra.full 0..1 how fat   extra.open 0..1 mouth   extra.suck 0..1   extra.lamp { x, y, z, on }   extra.blobs [{ from, to, t, time }]   extra.jaw false = off
 // Events: dark swell gulp { n 1..3, 0: a snack or the hero } cough burp flop snore wake
 import { Bully, inDisc } from './kit.js';
-const { sin, cos, hypot, min, max, PI, exp, abs } = Math;
-const SUCK = 2.9,
-  DARK = 3.4,
-  FEAR = 3,
-  REACH = 17;
+
+const { sin, cos, hypot, min, max, PI, exp } = Math;
+const SUCK = 2.9;
+const DARK = 3.4;
+const FEAR = 3;
+const REACH = 17;
+
 export class Guzzler extends Bully {
   constructor(k, at, o) {
     const pin = (a) => ({ at: a, wide: 1.0, hp: 3, open: () => this.phase === 'stun' });
@@ -71,8 +73,8 @@ export class Guzzler extends Bully {
     return true;
   } // no feelings but his own: everything here is timed by himself
   get inPit() {
-    const h = this.L.s.hero,
-      p = this.pit;
+    const h = this.L.s.hero;
+    const p = this.pit;
     return h.y < p.y + 9 && h.y > p.y - 3 && hypot(h.x - p.x, h.z - p.z) < p.r + 1;
   }
   get mouth() {
@@ -90,21 +92,21 @@ export class Guzzler extends Bully {
   }
   tick(s, dt) {
     this.beat = dt;
-    const x = this.extra,
-      l = x.lamp,
-      home = 1.9 + (x.asleep ? 1.6 : 0);
+    const x = this.extra;
+    const l = x.lamp;
+    const home = 1.9 + (x.asleep ? 1.6 : 0);
     x.stage = this.stage;
     this.snack = max(0, this.snack - dt * 0.12);
     const fear = this.phase === 'swell' ? 0.25 + 0.45 * this.p * this.p + 0.04 * sin(this.age * 40) * this.p : 0;
     x.full += (this.fed / 3 + this.snack + fear - x.full) * min(1, dt * (fear ? 6 : 3));
     if (!this.dead) {
       // the lamp hangs from its rod and swings; asleep it sways low over the floor in front of him
-      const t = this.L.time,
-        tx = this.x + sin(this.yaw) * home + sin(t * 1.1) * (x.asleep ? 1.3 : 0.35),
-        tz = this.z + cos(this.yaw) * home + cos(t * 0.8) * 0.35,
-        ty =
-          this.y +
-          (x.asleep ? 1.5 + 0.12 * sin(t * 2.2) : 3.6 + x.full * 0.8 + (this.phase === 'wind' ? 0.4 * this.p : 0));
+      const t = this.L.time;
+      const tx = this.x + sin(this.yaw) * home + sin(t * 1.1) * (x.asleep ? 1.3 : 0.35);
+      const tz = this.z + cos(this.yaw) * home + cos(t * 0.8) * 0.35;
+      const ty =
+        this.y +
+        (x.asleep ? 1.5 + 0.12 * sin(t * 2.2) : 3.6 + x.full * 0.8 + (this.phase === 'wind' ? 0.4 * this.p : 0));
       l.vx += ((tx - l.x) * 30 - l.vx * 4) * dt;
       l.vz += ((tz - l.z) * 30 - l.vz * 4) * dt;
       l.x += l.vx * dt;
@@ -185,8 +187,8 @@ export class Guzzler extends Bully {
     }
     this.turn(max(-0.55, min(0.55, this.toward(h))), 1.6, dt);
     if (this.p < 1 || s.hero.state === 'dead') return;
-    const plan = [['suck'], ['flop', 'burp', 'suck'], ['flop', 'suck', 'flop', 'burp']][min(2, this.stage)],
-      what = plan[this.turn_++ % plan.length];
+    const plan = [['suck'], ['flop', 'burp', 'suck'], ['flop', 'suck', 'flop', 'burp']][min(2, this.stage)];
+    const what = plan[this.turn_++ % plan.length];
     this.tell(s, { suck: 1.1, burp: 1.0, flop: 1.0 }[what], what);
     if (what === 'burp')
       this.extra.blobs.forEach((b, i) => {
@@ -219,14 +221,14 @@ export class Guzzler extends Bully {
   }
   on_strike(s, dt, h) {
     if (this.mode === 'suck') {
-      const x = this.extra,
-        m = this.mouth;
+      const x = this.extra;
+      const m = this.mouth;
       x.suck = min(1, this.age / 0.4) * min(1, (1 - this.p) * 5);
       this.turn(max(-0.55, min(0.55, this.toward(h))), 0.8, dt);
       const pull = (o, v) => {
-        const dx = m.x - o.x,
-          dz = m.z - o.z,
-          d = hypot(dx, dz) || 1;
+        const dx = m.x - o.x;
+        const dz = m.z - o.z;
+        const d = hypot(dx, dz) || 1;
         if (d > REACH) return d;
         const k = min(d, v * x.suck * dt * (0.55 + 0.45 * (1 - d / REACH))) / d;
         o.x += dx * k;
@@ -311,9 +313,9 @@ export class Guzzler extends Bully {
     const b = this.throat;
     this.throat = null;
     if (b) {
-      const m = this.mouth,
-        a = this.toward(h),
-        d = min(9, this.gap(h) + 1.5);
+      const m = this.mouth;
+      const a = this.toward(h);
+      const d = min(9, this.gap(h) + 1.5);
       b.spit(m, { x: this.x + sin(a) * d, z: this.z + cos(a) * d });
       this.L.emit('burp', { ...m, dry: true });
     }
@@ -322,7 +324,10 @@ export class Guzzler extends Bully {
   // Something has reached his mouth.
   eat(s, b) {
     if (this.phase === 'ouch' || this.phase === 'stun' || this.phase === 'swell' || this.doomed) return;
-    if (this.phase === 'dark' && b.w <= 0.6) return void (b.mode = 'loose');
+    if (this.phase === 'dark' && b.w <= 0.6) {
+      b.mode = 'loose';
+      return;
+    }
     b.mode = 'eaten';
     b.gone = 0;
     const m = this.mouth;
@@ -405,7 +410,7 @@ export class Guzzler extends Bully {
   onOver(s, how) {
     this.L.flags.guzzler = how;
     this.extra.jaw = how !== 'friend';
-    this.throat && (this.throat.mode = 'loose');
+    if (this.throat) this.throat.mode = 'loose';
     this.throat = null;
     this.mode = '';
     this.L.emit('guzzler', { how, x: this.x, y: this.y + 1, z: this.z });
@@ -421,4 +426,3 @@ export class Guzzler extends Bully {
   }
 }
 export const guzzler = (k, at, o) => new Guzzler(k, at, o);
-void abs;
