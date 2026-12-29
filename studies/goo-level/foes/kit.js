@@ -30,8 +30,10 @@ const under = {};
 
 // Beads for a beaten bully come one after the other out of the place he stood on. Burst or friend: the same.
 export const pay = (L, at, n) => {
+  L.owed += n;
   for (let i = 0; i < n; i++)
     L.later(0.25 + i * 0.07, () => {
+      L.owed--;
       L.beads++;
       const a = i * 2.4;
       L.emit('gem', {

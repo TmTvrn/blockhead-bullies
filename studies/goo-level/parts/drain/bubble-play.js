@@ -3,6 +3,7 @@ import { BUBBLE } from './places.js';
 
 const { hypot, min } = Math;
 const [HX, HY, HZ] = BUBBLE[0];
+const UNDER = 36; // from here on up the way out must be free
 // Metres from the start to each point of the way.
 const FAR = [0];
 for (let i = 1; i < BUBBLE.length; i++) FAR.push(FAR[i - 1] + hypot(...BUBBLE[i].map((v, a) => v - BUBBLE[i - 1][a])));
@@ -15,7 +16,8 @@ function placeAt(s) {
   return BUBBLE[i].map((v, a) => v + (BUBBLE[i + 1][a] - v) * u);
 }
 
-export function risingBubble(k) {
+// openGrate(): who fell in past the hole, over the edge of the main way, still comes out through it.
+export function risingBubble(k, openGrate) {
   const { L } = k;
   const ride = k.solid('hidden', BUBBLE[0], k.disc(1.35, 20), 0.35, { move: true });
   // Has he only hopped, straight over it? Then it waits.
@@ -49,6 +51,7 @@ export function risingBubble(k) {
         L.emit('pop', { x: ride.x, y: ride.top + 0.8, z: ride.z });
       }
       [ride.x, ride.top, ride.z] = placeAt(this.s);
+      if (on && ride.top > UNDER) openGrate();
       if (this.gone > 0 || this.s === 0) ride.vx = ride.vy = ride.vz = 0;
       else k.moved(ride, px, py, pz, dt);
     },

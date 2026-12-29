@@ -5,6 +5,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Flock } from '../engine/flock.js';
 import { ROOM } from './room-parts.js';
+import { shade } from './shade.js';
 
 const { PI } = Math;
 
@@ -27,28 +28,24 @@ export const pose = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, 
 
 // pitch of the gears of the log pile, which mesh
 
-// Materials for instances. three.js tells only the vertex shader about instancing, so the kit's surfaces forget how an instance is turned and light it as if it were not:
-// this define tells both. 'brushed' is the steel of the drums: the kit's steel is a mirror, and in a purple hall full of slime a mirror is black and green.
-const own = new WeakMap();
+// 'brushed' is the steel of the drums: the kit's steel is a mirror, and in a purple hall full of slime a mirror is black and green.
+const brushed = new WeakMap();
 
-const twin = (ctx, kind) => {
-  let all = own.get(ctx);
-  if (!all) own.set(ctx, (all = {}));
-  if (all[kind]) return all[kind];
-  const s = ctx.mats[kind === 'brushed' ? 'steel' : kind],
-    keep = s.userData;
-  s.userData = {};
-  const m = s.clone();
-  m.userData = s.userData = keep;
-  m.onBeforeCompile = s.onBeforeCompile;
-  m.customProgramCacheKey = s.customProgramCacheKey;
-  m.defines = { ...s.defines, USE_INSTANCING: '' };
+const lacquer = (ctx, kind) => {
+  if (kind !== 'brushed') return ctx.mats[kind];
+  if (brushed.has(ctx)) return brushed.get(ctx);
+  const { steel } = ctx.mats,
+    { userData } = steel;
+  steel.userData = {}; // clone() would write it out as text
+  const m = steel.clone();
+  m.userData = steel.userData = userData;
+  for (const n of ['onBeforeCompile', 'onBeforeRender', 'customProgramCacheKey']) m[n] = steel[n];
+  m.defines = { ...steel.defines };
   m.name = kind;
-  if (kind === 'brushed') {
-    m.color.set('#e9e4f6').multiplyScalar(1.7);
-    m.envMapIntensity = 1.7;
-  }
-  return (all[kind] = m);
+  m.color.set('#e9e4f6').multiplyScalar(1.7);
+  m.envMapIntensity = 1.7;
+  brushed.set(ctx, m);
+  return m;
 };
 
 // A shape with exactly what the kit's surfaces ask for, so that shapes can be joined.
@@ -71,16 +68,17 @@ export function byKind(parts) {
   return by;
 }
 
-// ---- instances
+// ---- instances. shadow: true, false, or a simpler geometry that throws it for all the parts together.
 export function many(ctx, id, parts, n, { shadow = true } = {}) {
   const all = [...byKind(parts)].map(([kind, geometry]) =>
-    new Flock(geometry, twin(ctx, kind), n, {
+    new Flock(geometry, lacquer(ctx, kind), n, {
       name: kind,
-      cast: shadow && !['clear', 'lamp', 'amber'].includes(kind),
+      cast: shadow === true && !['clear', 'lamp', 'amber'].includes(kind),
       receive: kind !== 'slime',
       order: kind === 'clear' ? 2 : 0,
     }).addTo(ctx, ctx.group(id)),
   );
+  if (shadow.isBufferGeometry) all.push(shade(ctx, ctx.group(id), clean(shadow), n));
   return {
     put(i, m) {
       for (const a of all) a.setMatrixAt(i, m);

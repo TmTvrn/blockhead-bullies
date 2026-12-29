@@ -9,7 +9,7 @@ export function openCage(k) {
   const shy = k.friend('shy', [82.2, Y, -135.9], { yaw: 0.6 });
   shy.jar = true;
   shy.captive = true;
-  k.thing({
+  const cage = k.thing({
     view: 'cage',
     at: { x: 82.2, y: Y, z: -135.9 },
     friend: shy,
@@ -35,6 +35,9 @@ export function openCage(k) {
         L.free(shy);
       }
     },
+  });
+  k.on('loaded', () => {
+    if (shy.free) cage.open = 1;
   });
   k.solid('hidden', [82.2, Y + 1.9, -136.55], k.rect(1.5, 0.2), 1.9, { slick: true, thin: true });
 }

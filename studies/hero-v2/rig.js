@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade } from '../shared/shade.js';
 import { unfold } from '../shared/unfold.js';
+import { outlines } from './outline.js';
 import { bakeMaps } from './skin/bake.js';
 import { makeDamage } from './skin/damage.js';
 import { makeMaterials } from './skin/material.js';
@@ -133,17 +134,10 @@ export function dress(renderer, parts, rest, { size = 2048, scars = [], wear = 1
     m.castShadow = m.receiveShadow = true;
     m.userData.toy = i;
     if (!t.s.shady) m.castShadow = false;
-    else if (t.s.shady < t.geometry.index.count) {
-      m.onBeforeShadow = () => {
-        t.geometry.drawRange.count = t.s.shady;
-      };
-      m.onAfterShadow = () => {
-        t.geometry.drawRange.count = Infinity;
-      };
-    }
     joints[t.s.joint].add(m);
     return m;
   });
+  outlines(meshes.filter((m) => m.castShadow).map((m) => [m, toys[m.userData.toy].s.shady]));
   // Parts that change shape on the processor (spring, brow, lips) are laid out too: their new places are copied over.
   const live = [];
   flat.forEach((f, i) => {

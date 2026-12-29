@@ -20,13 +20,7 @@ Left over from the clean-up of 26 to 29 December 2026. Every fault here was foun
 
 | Where | What is wrong | What one sees |
 |---|---|---|
-| `view/page/hands.js`, `readPad()` | the gamepad is read only from `steer()`, and `view/main.js` calls that only while the game runs | a gamepad opens the menu but cannot close it, nor start the game |
-| `parts/drain/duck-play.js` | `hit()` runs on the options, not on the target that was given `duck` | the duck squeaks, but never wobbles and never gives her three beads |
-| `parts/p3/play.js`, `upperBelt()` | `gate()` does not enter itself in the belt's `rollers`, as `roller()` does | the sponge of the upper belt stays thick under both gate wringers, and nothing drips there |
-| `view/people/group.js`, `tick()` | the early `return` for a bully within 14 m also skips `carry()`, the sparks, the calls and the party | while he stands still near a bully one step in about 2.2 s is lost, also for the little one's time on his head. Hardly visible |
-| `parts/drain/play.js`, `pitRoom()` | Guzzler's pit has walls but no roof, and it lies under the main way of parts 3 and 4 | who falls off there lands in the boss's room with the grate still shut |
-| `sim/saving.js`, `foes/guzzler.js`, `foes/squeezer.js` | the flags of beaten bosses are saved, but nobody reads them when the bosses are made; moat, acid and workers hang on events that do not come again | after a reload both bosses are awake again, while the map shows them as beaten |
-| `view/main.js` | nothing answers a lost graphics context; the baked paint is not made again (the showroom reloads its page) | bullies and hero black after the graphics card let go. From reading, not tried |
+| `parts/drain/play.js`, `pitRoom()` | Guzzler's pit has walls but no roof, and it lies under the main way of parts 3 and 4. Nobody is trapped any more: the bubble opens the grate from below. A roof would be seen, so the owner decides | who falls off there lands in the boss's room |
 
 What the critics found beyond that: [reviews/round-3.md](goo-level/reviews/round-3.md) (old paths).
 

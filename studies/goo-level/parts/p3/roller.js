@@ -3,6 +3,7 @@
 
 import { lampAt } from '../../view/shapes/fittings.js';
 import { TAU, share } from '../../view/shapes/instanced.js';
+import { barrel } from '../../view/shapes/shade.js';
 
 const { PI, sin, cos, abs, max, hypot } = Math;
 
@@ -12,6 +13,7 @@ export const HUB = 0.57;
 
 // ---- shapes. A drum lies along z, two metres from hub to hub per unit of `len`.
 export const LEN = 4.7;
+const SHADOW = barrel(R + 0.02, LEN / 2 + 0.12);
 
 const drumParts = (K) => {
   const board = new K.Board();
@@ -76,7 +78,7 @@ const drumParts = (K) => {
 };
 
 // A sponge roller to climb: soft, orange, dented all over. Steel ones bite, sponge ones do not.
-export const spongeRoll = (K) => {
+const spongeRoll = (K) => {
   const h = LEN / 2;
   const violetBoard = new K.Board();
   const out = [
@@ -137,7 +139,9 @@ const beadParts = (K) => [
   ),
 ];
 
-export const drum = (ctx, id) => share(ctx, id, 'drum', drumParts, 9);
+export const drum = (ctx, id) => share(ctx, id, 'drum', drumParts, 9, { shadow: SHADOW });
+
+export const roll = (ctx, id) => share(ctx, id, 'roll', spongeRoll, 4, { shadow: SHADOW });
 
 export const bead = (ctx, id) => share(ctx, id, 'bead', beadParts, 7, { shadow: false });
 

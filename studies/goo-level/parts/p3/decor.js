@@ -1,6 +1,6 @@
 // Set dressing of p3, the wringer hall: every deck becomes a machine (seams, screws, ribs, lit portholes), a long shaft with big gears drives it all from the north,
 // pipes and gauges stand outside the way, a nozzle drips on the wet belt, and somebody here eats too much PEP.
-import { dripAt, flushDrips, gearParts, lampAt, stripes, trim } from '../../view/shapes/fittings.js';
+import { dripAt, flushDrips, gearParts, gearShadow, lampAt, stripes, trim } from '../../view/shapes/fittings.js';
 import { many } from '../../view/shapes/instanced.js';
 import { UP, Y } from './places.js';
 
@@ -80,7 +80,9 @@ function driveShaft(ctx) {
     [8, 20],
     [54.4, 65.6],
   ];
-  const big = many(ctx, id, gearParts(26, 1.02, 0.26, 'violet')(K), GEARS.length);
+  const big = many(ctx, id, gearParts(26, 1.02, 0.26, 'violet')(K), GEARS.length, {
+    shadow: gearShadow(26, 1.02, 0.26)(K),
+  });
   for (const [a, c] of runs) {
     const h = c - a;
     board.turned(

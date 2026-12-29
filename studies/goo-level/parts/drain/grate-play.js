@@ -1,4 +1,5 @@
 // Up there: a deck with a hole in it, on the hole a grate, on the grate a sponge under a running tap. The third good wring opens it.
+// => open(): gives way at once, also for whoever comes from below
 import { HOLE } from './places.js';
 
 const { min, max } = Math;
@@ -33,15 +34,27 @@ export function grateDeck(k) {
     grate.n++;
     grate.shake = 1;
     L.emit('creak', { x: X, y: Y, z: Z, n: grate.n });
-    if (grate.n < 3) return;
+    if (grate.n >= 3) open();
+  };
+  const clear = () => {
+    tap.on = bale.on = bale.solid.on = lid.on = false;
+  };
+  function open() {
+    if (L.flags.drainOpen) return;
     L.flags.drainOpen = true;
+    grate.shake = 1;
     tap.on = false;
     L.later(0.35, () => {
-      bale.on = bale.solid.on = false;
-      lid.on = false;
+      clear();
       L.emit('grate', { x: X, y: Y, z: Z });
     });
-  };
+  }
+  k.on('loaded', () => {
+    if (!L.flags.drainOpen) return;
+    clear();
+    grate.open = 1;
+  });
   k.zone([X, Y, Z], 4.5, { look: k.N, pitch: 0.6, dist: 13 });
   for (let y = 38; y > 22; y -= 2.2) k.gem(X, y, Z);
+  return open;
 }

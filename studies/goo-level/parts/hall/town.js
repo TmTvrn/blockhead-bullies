@@ -26,7 +26,7 @@ const TOWERS = [
 ];
 
 export function machineTown(hall) {
-  const town = hall.mass('town');
+  const town = hall.all;
   for (const t of TANKS) greatTank(hall, town, t);
   links(town);
   for (const t of TOWERS) tower(hall, town, t);

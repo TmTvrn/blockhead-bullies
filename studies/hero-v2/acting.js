@@ -25,7 +25,7 @@ import { PICTURES } from './acting/pictures.js';
 import {
   ROUND,
   BALLS,
-  RIMS,
+  HEMS,
   BOOT,
   TOP,
   AIR,
@@ -826,7 +826,8 @@ export function makeActing(rig, calm = false) {
     wp = new T.Vector3(),
     hv = new T.Vector3();
   function apart(me, dt, jumped) {
-    coil.set();
+    for (const o of trunk) o.set();
+    flame.set();
     const near = jumped ? 1 : 1 - exp(-dt / 0.035);
     // Boots that carry him stay where they are; one in the air makes way.
     for (const i of [0, 1]) {
@@ -846,9 +847,11 @@ export function makeActing(rig, calm = false) {
       }
       const y = p.y;
       shove(p, kick_, BOOT.length, trunk, loose[i]);
+      for (const o of shoe[1 - i]) o.set();
       shove(p, kick_, BOOT.length, shoe[1 - i], loose[i] / (1 + 0.6 * loose[1 - i]));
       if (mem.act === 'ground' && !hold) p.y = max(p.y, min(y, 0));
     }
+    for (const l of shoe) for (const o of l) o.set();
     for (const i of [0, 1]) {
       const m = me.fists?.[i],
         ph = m?.away && !hold ? m.phase : '',
@@ -862,26 +865,18 @@ export function makeActing(rig, calm = false) {
         b = shut < 0.4 ? BALLS[1] : BALLS[2],
         t = shut < 0.4 ? shut / 0.4 : (shut - 0.4) / 0.6;
       let n = 0;
-      const ball = (x, y, z, q) => {
-        sp.set(x * d * big, y * big, z * big).applyQuaternion(r);
-        S_[n++] = sp.x;
-        S_[n++] = sp.y;
-        S_[n++] = sp.z;
-        S_[n++] = q * big;
-      };
-      for (let k = 0; k < 36; k += 4)
-        ball(
-          mix(a[k], b[k], t),
-          mix(a[k + 1], b[k + 1], t),
-          mix(a[k + 2], b[k + 2], t),
-          mix(a[k + 3], b[k + 3], t) + 0.012,
-        );
+      for (; n < 36; n += 4) {
+        sp.set(mix(a[n], b[n], t) * d * big, mix(a[n + 1], b[n + 1], t) * big, mix(a[n + 2], b[n + 2], t) * big);
+        sp.applyQuaternion(r).toArray(S_, n);
+        S_[n + 3] = (mix(a[n + 3], b[n + 3], t) + 0.012) * big;
+      }
       wq.setFromAxisAngle(Zed, 0.4 * (1 - shut));
-      for (const [q, y] of RIMS)
-        for (let k = 0; k < 8; k++) {
-          wp.set(q * cos((k * PI) / 4), y, q * sin((k * PI) / 4)).applyQuaternion(wq);
-          ball(wp.x - 0.12 * (1 - shut), wp.y + mix(0.27, 0.23, shut), wp.z, 0.02);
-        }
+      for (let k = 0; k < HEMS.length; k += 3, n += 4) {
+        wp.fromArray(HEMS, k).applyQuaternion(wq);
+        sp.set((wp.x - 0.12 * (1 - shut)) * d * big, (wp.y + mix(0.27, 0.23, shut)) * big, wp.z * big);
+        sp.applyQuaternion(r).toArray(S_, n);
+        S_[n + 3] = 0.02 * big;
+      }
       hv.copy(p);
       // Hands that hold on to the world stay there; under his soles they carry him.
       if (ph === 'under') p.y = min(p.y, min(out.boots[0][0].y, out.boots[1][0].y) - 0.36 * big);
@@ -904,6 +899,9 @@ export function makeActing(rig, calm = false) {
         for (let a = 0; a < 132; a += 4)
           for (let b = 0; b < 132; b += 4) {
             sn.set(p.x + A[a] - q.x - C[b], p.y + A[a + 1] - q.y - C[b + 1], p.z + A[a + 2] - q.z - C[b + 2]);
+            // Too far away for even the thinnest glove to be felt.
+            const most = 0.051 + A[a + 3] + C[b + 3];
+            if (sn.x * sn.x + sn.y * sn.y + sn.z * sn.z > most * most) continue;
             const l = max(sn.length(), 1e-4),
               g = l - A[a + 3] - C[b + 3] + 0.1 * join;
             if (g >= 0.05) continue;

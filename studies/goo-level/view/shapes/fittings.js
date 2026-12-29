@@ -1,5 +1,6 @@
 // Fittings of the machines of parts 3 and 4: drips, gears, lamps, warning stripes, trims, the handwheel (used by parts/p3, p4, p5 and drain).
 
+import * as T from 'three';
 import { TAU, share } from './instanced.js';
 
 const { cos, sin, PI, round, max, min, abs, hypot, atan2 } = Math;
@@ -19,16 +20,21 @@ export const flushDrips = (ctx) => {
   if (l?.length) ctx.slime?.drips?.('p3', l.splice(0));
 };
 
+const cogOf = (K, n, r) => {
+  const t = (TAU * r) / n / 2;
+  return K.cog(n, r - t * 0.75, r + t * 0.6, 0.56, 0.3);
+};
+const gearHoles = (K, r, sides) =>
+  [0, 1, 2, 3, 4].map((i) => {
+    const a = ((i + 0.5) / 5) * TAU;
+    return K.circle(r * 0.2, sides, cos(a) * r * 0.54, sin(a) * r * 0.54);
+  });
 export const gearParts =
   (n, r, wide, kind = 'steel') =>
   (K) => {
     const b = new K.Board(),
-      t = (TAU * r) / n / 2,
-      holes = [0, 1, 2, 3, 4].map((i) => {
-        const a = ((i + 0.5) / 5) * TAU;
-        return K.circle(r * 0.2, r > 0.7 ? 12 : 7, cos(a) * r * 0.54, sin(a) * r * 0.54);
-      });
-    b.plate(K.cog(n, r - t * 0.75, r + t * 0.6, 0.56, 0.3), -wide / 2, wide / 2, { bevel: 0.022 }, holes);
+      holes = gearHoles(K, r, r > 0.7 ? 12 : 7);
+    b.plate(cogOf(K, n, r), -wide / 2, wide / 2, { bevel: 0.022 }, holes);
     for (const s of [-1, 1])
       b.turned(
         [
@@ -43,6 +49,14 @@ export const gearParts =
       );
     return [b.take(kind, 'gear')];
   };
+
+// What throws its shadow: the same teeth and holes, cut out of a plain sheet.
+export const gearShadow = (n, r, wide) => (K) => {
+  const flat = (line) => line.map(([x, y]) => new T.Vector2(x, y)),
+    sheet = new T.Shape(flat(cogOf(K, n, r)));
+  sheet.holes = gearHoles(K, r, 7).map((line) => new T.Path(flat(line)));
+  return new T.ExtrudeGeometry(sheet, { depth: wide, bevelEnabled: false }).translate(0, 0, -wide / 2);
+};
 
 const lampParts = (K) => {
   const b = new K.Board();

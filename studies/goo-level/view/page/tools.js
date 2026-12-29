@@ -9,8 +9,8 @@ const TICK = 1 / 60;
 const thousands = (n) => `${round(n / 1e3)}k`;
 
 const trianglesOf = (o) => {
-  if (o.isBatchedMesh)
-    return o.triangles ?? o._multiDrawCounts.slice(0, o._multiDrawCount).reduce((a, b) => a + b, 0) / 3;
+  if (o.triangles !== undefined) return o.triangles; // a herd counts its own
+  if (o.isBatchedMesh) return o._multiDrawCounts.slice(0, o._multiDrawCount).reduce((a, b) => a + b, 0) / 3;
   const g = o.geometry,
     corners = min(g.index ? g.index.count : g.attributes.position.count, g.drawRange.count);
   return (corners / 3) * (o.isInstancedMesh ? o.count : 1);

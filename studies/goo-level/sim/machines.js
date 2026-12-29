@@ -11,7 +11,7 @@ export function thingWords(k, now) {
     L.things.push(t);
     return t;
   };
-  // Something a fist can hit. hit(blow) is called; return 'clink' to bounce him off.
+  // Something a fist can hit. hit(blow) is called on the target itself (`this`); return 'clink' to bounce him off.
   k.target = (o) => ({
     minor: true,
     dead: false,
@@ -23,7 +23,7 @@ export function thingWords(k, now) {
     ...o,
     hit(s, b) {
       s.freeze = max(s.freeze, 0.03);
-      const out = o.hit(b) ?? 'hit';
+      const out = o.hit.call(this, b) ?? 'hit';
       s.emit({
         type: out === 'clink' ? 'clink' : 'hit',
         kind: o.kind ?? 'thing',

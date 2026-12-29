@@ -53,11 +53,8 @@ export function makeGroup(ctx, folk, places) {
       g.tumble += dt;
       const n = min(FOLLOW, order.length);
       if (g.stack < 0 && quiet > 3.2 && n > 1 && g.tumble > 1.5) {
-        if (danger(h)) {
-          quiet = 1;
-          return;
-        }
-        climb();
+        if (danger(h)) quiet = 1;
+        else climb();
       }
       if (g.stack >= 0) tower(dt, still, n);
       if (g.ride >= 0) carry(dt);

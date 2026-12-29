@@ -84,7 +84,7 @@ export function roller(k, b, x, o = {}) {
 }
 
 // seconds; it closes in the last 0.3 of OPEN and warns 0.65 before
-export function gate(k, x, late) {
+export function gate(k, b, x, late) {
   const { L } = k;
   const hero = () => L.s.hero;
   const drum = k.solid('hidden', [x, UP + 1.45, -72.4], k.rect(1.1, 4.7), 1.45, {
@@ -93,6 +93,7 @@ export function gate(k, x, late) {
     role: 'roller',
   });
   const head = k.solid('hidden', [x, UP + 7.6, -72.4], k.rect(1.7, 5.4), 5.4, { slick: true, move: true }); // what the drum hangs in: comes down with it, nobody flies between
+  b.rollers.push(x);
   return k.thing({
     view: 'gatewringer',
     at: { x, y: UP, z: -72.4 },

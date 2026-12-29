@@ -18,6 +18,12 @@ const GO = {
 const DO = { Space: 'jump', KeyJ: 'hands', KeyX: 'hands', KeyK: 'clap', KeyC: 'clap' };
 const PAD = { jump: [0], hands: [1, 2, 7], clap: [3, 5], menu: [9] };
 
+// Not always the first place: that one may be empty.
+function firstPad() {
+  for (const pad of navigator.getGamepads?.() ?? []) if (pad) return pad;
+  return null;
+}
+
 export function makeHands({ L, play, camera, canvas, still, menu, wake }) {
   const keys = new Set(),
     stick = { id: null, x: 0, y: 0 }, // the one on the glass
@@ -59,8 +65,9 @@ export function makeHands({ L, play, camera, canvas, still, menu, wake }) {
   }
 
   const padWas = {};
+  // `move` gets what the left stick says; the menu asks without it.
   function readPad(move) {
-    const pad = navigator.getGamepads?.()[0];
+    const pad = firstPad();
     if (!pad) return;
     const down = [],
       up = [];
@@ -71,10 +78,15 @@ export function makeHands({ L, play, camera, canvas, still, menu, wake }) {
       padWas[n] = is;
     }
     for (const n of down)
-      if (n === 'menu') menu(play.on);
-      else if (n === 'jump' && !play.on) menu(false);
+      if (n === 'menu' && play.on) menu(true);
+      else if (!play.on && (n === 'menu' || n === 'jump')) {
+        wake();
+        menu(false);
+      } else if (n === 'jump' && play.on && $('stay')?.closest('.on'))
+        $('stay').click(); // the card at the end
       else press(n);
     for (const n of up) if (n === 'jump' || n === 'hands') release(n);
+    if (!move) return;
     const [x, y, turn, tilt] = pad.axes;
     if (hypot(x, y) > 0.18) {
       move.x += x;
@@ -82,6 +94,14 @@ export function makeHands({ L, play, camera, canvas, still, menu, wake }) {
     }
     if (abs(turn) > 0.15) camera.turn(-turn * 0.045, 0);
     if (abs(tilt) > 0.15) camera.turn(0, tilt * 0.025);
+  }
+  // steer() is only asked while the game runs. In the menu the pad is read here, picture by picture, or it could not start the game.
+  let inMenu = false;
+  function watchMenu() {
+    inMenu = !play.on;
+    if (!inMenu) return;
+    readPad(null);
+    requestAnimationFrame(watchMenu);
   }
   // Where he shall go, once a step.
   function steer() {
@@ -220,6 +240,7 @@ export function makeHands({ L, play, camera, canvas, still, menu, wake }) {
     // the menu has come up: a finger that is still down turns nothing any more
     letGo() {
       drag = null;
+      if (!inMenu) watchMenu();
     },
   };
 }

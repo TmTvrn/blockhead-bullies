@@ -27,15 +27,48 @@ export const turned = (poly, yaw) => {
 // many times a tick, and that is quick only as long as they all look the same.
 //   swap    on which beat it is there     slick   nothing for the hands
 //   path    where it goes, `period` seconds for one way, `wake` once he is on it
-const BLANK = {
-  id: '', skin: 'lawn', x: 0, z: 0, top: 0, depth: 1.5, gx: 0, gz: 0, on: true, vx: 0, vy: 0, vz: 0, round: false, seed: 1,
-  poly: null, slick: undefined, held: undefined, act: undefined, role: undefined, part: undefined, prop: undefined, swap: undefined,
-  path: undefined, period: undefined, offset: undefined, move: undefined, wake: undefined, ride: undefined, idle: undefined, foe: undefined, drawer: undefined, cut: undefined,
-};
-
+// Each is written down on its own: copied over in one go they would make
+// every solid a hash table, and each question to it would take ten times as long.
 export class Solid {
+  id = '';
+  skin = 'lawn';
+  x = 0;
+  z = 0;
+  top = 0;
+  depth = 1.5;
+  gx = 0;
+  gz = 0;
+  on = true;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  round = false;
+  seed = 1;
+  poly = null;
+  slick = undefined;
+  held = undefined;
+  act = undefined;
+  role = undefined;
+  part = undefined;
+  prop = undefined;
+  swap = undefined;
+  path = undefined;
+  period = undefined;
+  offset = undefined;
+  move = undefined;
+  wake = undefined;
+  ride = undefined;
+  idle = undefined;
+  foe = undefined;
+  drawer = undefined;
+  cut = undefined;
+  nx = null;
+  nz = null;
+  len = null;
+  reach = 0;
+
   constructor(o) {
-    Object.assign(this, BLANK, o);
+    Object.assign(this, o);
     this.shape(this.poly);
   }
 

@@ -2,7 +2,7 @@
 
 import { gear, small } from '../../view/shapes/fittings.js';
 import { pose, share } from '../../view/shapes/instanced.js';
-import { HUB, LEN, R, bead, calmOr, cheeks, drum, spongeRoll } from './roller.js';
+import { HUB, LEN, R, bead, calmOr, cheeks, drum, roll } from './roller.js';
 
 const { PI, sin, max, hypot, min } = Math;
 
@@ -33,7 +33,7 @@ export const wringer = (ctx, t) => {
   const id = t.partId;
   const { x, y, z } = t.at;
   const half = t.wide / 2;
-  const D = t.soft ? share(ctx, id, 'roll', spongeRoll, 4) : drum(ctx, id);
+  const D = t.soft ? roll(ctx, id) : drum(ctx, id);
   const d = D.take();
   const B = bead(ctx, id);
   const k = B.take();

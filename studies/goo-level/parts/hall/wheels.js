@@ -1,27 +1,36 @@
 // Wheels on the walls and in the machine town, turning.
 import * as T from 'three';
+import { LAST } from './cells.js';
 import { Mass } from './kit.js';
 import { VIOLET, LILAC, BRASS } from './colors.js';
 import { matrix, wall, BAY } from './places.js';
+import { makeSeen } from '../../view/engine/seen.js';
 
 const { PI, atan2 } = Math;
+const REACH = 8; // metres from the middle to the teeth, for size 1
 
 export function turningWheels(ctx, group, material) {
   const wheels = wheelPlaces();
   const mesh = new T.InstancedMesh(gear().take(), material, wheels.length);
   mesh.frustumCulled = false;
+  mesh.renderOrder = LAST;
+  const seen = makeSeen();
   group.add(mesh);
   const o = new T.Object3D();
   const calm = ctx.calm ? 0.25 : 1;
   return (t) => {
-    wheels.forEach((w, i) => {
+    let n = 0;
+    seen.look(ctx.camera);
+    for (const w of wheels) {
+      if (!seen.ball(w.x, w.y, w.z, w.k * REACH + 2)) continue; // 2 m more: the camera may still move in this picture
       o.position.set(w.x, w.y, w.z);
       o.rotation.set(0, w.yaw, 0);
       o.rotateZ(t * w.v * calm);
       o.scale.setScalar(w.k);
       o.updateMatrix();
-      mesh.setMatrixAt(i, o.matrix);
-    });
+      mesh.setMatrixAt(n++, o.matrix);
+    }
+    mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
   };
 }

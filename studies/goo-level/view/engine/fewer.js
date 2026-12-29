@@ -3,9 +3,9 @@
 import { MeshoptSimplifier as mesh } from 'three/addons/libs/meshopt_simplifier.module.js';
 
 let ready = false;
-mesh.ready.then(
+export const prepared = mesh.ready.then(
   () => (ready = true),
-  () => {},
+  () => false,
 );
 // What makes the look of a corner: how many numbers it has, and how many metres one of them counts for. A normal turned by one radian counts like 3 cm.
 const LOOK = { normal: [3, 0.03], edge: [1, 0.02], color: [3, 0.03] };

@@ -11,11 +11,10 @@ import { materials, clock, GOO_ROOM } from '../../materials/index.js';
 import { floorAt } from '../../../game/src/game/course/solids.js';
 import { makeLevel } from '../sim/world.js';
 import course from '../parts/index.js';
-import chute from '../parts/home/chute.js';
 import { makeBot } from '../test/bot.js';
 import * as options from './page/options.js';
 import { makeProgress } from './page/progress.js';
-import { keepOn, resume } from './page/keep.js';
+import { keep, keepOn, mindTheCard, resume } from './page/keep.js';
 import { makeCamera } from './page/camera.js';
 import { makeHands } from './page/hands.js';
 import { makeMenu } from './page/menu.js';
@@ -24,14 +23,11 @@ import { makeTools } from './page/tools.js';
 import { makeCtx } from './engine/kit.js';
 import { surfaces } from './engine/surfaces.js';
 import { clearView } from './engine/clear.js';
-import scenery from './engine/scenery.js';
+import { open } from './engine/baked.js';
+import { callHelper } from './engine/cut.js';
 import light from './engine/light.js';
 import { makeCrew } from './people/crew.js';
-import finds from './people/finds.js';
-import sponges from './slime/sponges.js';
-import slime from './slime/slime.js';
-import things from './things.js';
-import decor from './decor.js';
+import { STANDING } from './standing.js';
 import effects from './fx.js';
 import hud from './screen/hud.js';
 import props from './props/index.js';
@@ -41,7 +37,7 @@ const { min, max, hypot, exp, atan2 } = Math;
 const { still, calm, first, from, size } = options;
 const $ = (id) => document.getElementById(id);
 // Everything the picture is made of, in the order in which it is built and moved.
-const MODULES = { slime, scenery, sponges, things, finds, chute, decor, light, effects, hud, sound };
+const MODULES = { ...STANDING, light, effects, hud, sound };
 const ALWAYS = new Set(['p6', 'hall']); // these parts are never hidden
 
 const renderer = new T.WebGLRenderer({
@@ -51,6 +47,7 @@ const renderer = new T.WebGLRenderer({
 });
 renderer.debug.checkShaderErrors = still || options.check; // asking each shader for its faults means waiting for it: only in tests
 document.body.prepend(renderer.domElement);
+const isLost = () => renderer.getContext().isContextLost(); // while it was still loading: the sheet of page/keep.js stays
 
 function startLevel() {
   const L = makeLevel(course, { calm });
@@ -64,16 +61,33 @@ function startLevel() {
   return L;
 }
 
+// What build.mjs has worked out beforehand (engine/baked.js). Where it cannot be unpacked the page works it out itself.
+async function unpack() {
+  try {
+    const packed = new Blob([Uint8Array.from(atob($('baked').textContent), (c) => c.charCodeAt(0))]);
+    open(await new Response(packed.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  } catch (e) {
+    console.warn('nothing worked out beforehand:', e.message);
+  }
+}
+
 async function start() {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.1, 420),
     { lap, creep, pause, times } = makeProgress($('bar')),
     L = startLevel(),
     H = L.me;
+  callHelper();
+  await unpack();
   lap('level');
   const real = !still && !options.plays, // somebody plays it
     again = real && !from && resume(L);
   if (real) keepOn(L);
+  if (!still)
+    mindTheCard(renderer.domElement, () => {
+      renderer.setAnimationLoop(null);
+      if (real) keep(L);
+    });
 
   // ---- the picture
   const room = makeRoom(renderer, scene),
@@ -97,7 +111,6 @@ async function start() {
     await pause();
   }
   ctx.bake();
-  const clear = clearView(ctx);
   lap('bake');
   // The graphics card can go to work on the programs of the level while the hero is being made.
   renderer.compile(scene, camera);
@@ -119,6 +132,9 @@ async function start() {
   const crew = options.nobody ? { tick() {} } : await makeCrew(ctx, { size, anisotropy: 4, pause: slowly });
   ctx.crew = crew;
   lap('crew');
+  await ctx.settle();
+  const clear = clearView(ctx);
+  lap('settle');
 
   // ---- the player
   const quality = makeQuality({ ctx, renderer, camera, room, hero, crew, fx, sparks }, first),
@@ -175,9 +191,9 @@ async function start() {
     if (dt && (play.on || play.bot)) L.tick(dt, play.bot ? play.bot.tick(dt) : hands.steer());
     clock.value = L.time;
     poseHero(dt);
+    eye.tick(dt); // before the bullies: they ask whether they are in the picture
     crew.tick(dt);
     drawMarks();
-    eye.tick(dt);
     for (const n in mods) mods[n].tick?.(dt, L.time);
     ctx.near(at.set(H.x, H.y, H.z), ALWAYS);
     at.y += 0.75;
@@ -216,7 +232,7 @@ async function start() {
   draw();
   lap('picture');
   console.log('ready', JSON.stringify(times));
-  if (still) return;
+  if (still || isLost()) return;
   if (!play.bot) menu(true);
   crew.start?.();
   const watch = makeWatchman(quality, !!options.asked);
@@ -234,7 +250,7 @@ requestAnimationFrame(() =>
   setTimeout(async () => {
     try {
       await start();
-      document.body.classList.add('ready');
+      if (!isLost()) document.body.classList.add('ready');
     } catch (e) {
       $('bar').remove();
       $('wait').firstElementChild.textContent = 'It could not be built: ' + e.message;

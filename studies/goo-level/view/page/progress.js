@@ -1,15 +1,16 @@
 // The bar while the page is built. Each step fills its share (seconds on a middling machine), and the page gets a moment to draw it.
 const SHARE = {
-  slime: 0.5,
-  scenery: 0.3,
-  sponges: 0.8,
-  things: 0.5,
-  finds: 0.3,
-  chute: 0.3,
-  decor: 0.9,
-  bake: 1,
+  slime: 0.4,
+  scenery: 0.2,
+  sponges: 0.1,
+  things: 0.3,
+  finds: 0.1,
+  chute: 0.1,
+  decor: 0.4,
+  bake: 0.1,
   hero: 3,
   crew: 0.5, // only the shapes, as a rule: see people/crew.js
+  settle: 0.1, // as a rule the helper has long been ready: engine/cut.js
   shaders: 2,
 };
 const ALL = Object.values(SHARE).reduce((a, b) => a + b);

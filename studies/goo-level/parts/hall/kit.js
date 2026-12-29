@@ -19,6 +19,7 @@ export class Mass {
     this.C = [];
     this.K = [];
     this.I = [];
+    this.S = []; // where in I a shape begins: cells.js never cuts one
     this.m = null;
     this.lamps = [];
     this.ink('#ffffff');
@@ -33,6 +34,7 @@ export class Mass {
     this.c = [C.r, C.g, C.b];
     this.k = kind;
     this.g = glow;
+    this.S.push(this.I.length);
     return this;
   }
   v(x, y, z, nx, ny, nz, u = 0, v = 0) {
@@ -54,6 +56,7 @@ export class Mass {
   }
   // f(u, v) -> [x, y, z, U?, V?]; the side it shows is du x dv
   sheet(f, nu = 1, nv = 1) {
+    this.S.push(this.I.length);
     const o = this.P.length / 3;
     const e = 1e-3;
     for (let j = 0; j <= nv; j++)
@@ -87,6 +90,7 @@ export class Mass {
   }
   // Middle and size, edges cut at `b` (bright line of light on every edge).
   box(x, y, z, w, h, d, b = 0) {
+    this.S.push(this.I.length);
     if (this.far && min(w, h, d) < 1.25) b = 0;
     const X = w / 2;
     const Y = h / 2;
@@ -142,6 +146,7 @@ export class Mass {
   }
   // Turned round the y axis: [[r, y], ...] from bottom to top, hard edges. U = angle * r, V = y.
   drum(line, n = 24, from = 0, to = 2 * PI) {
+    this.S.push(this.I.length);
     if (this.far) n = max(8, Math.round(n * 0.6));
     for (let i = 0; i < line.length - 1; i++) {
       const [r0, y0] = line[i];
@@ -160,14 +165,17 @@ export class Mass {
       }
       for (let j = 0; j < n; j++) {
         const q = o + j * 2;
-        this.quad(q, q + 2, q + 3, q + 1);
+        // Where it ends in a point there is only half of a square.
+        if (r0) this.I.push(q, q + 2, q + 3);
+        if (r1) this.I.push(q, q + 3, q + 1);
       }
     }
     return this;
   }
-  // A pipe through points, corners rounded with radius k. U = round, V = length in metres.
+  // A pipe through points, corners rounded with radius k (0: a sharp bend). U = round, V = length in metres.
   tube(points, r, n = 12, k = r * 2.2) {
-    const turns = this.far ? 3 : 6;
+    this.S.push(this.I.length);
+    const turns = k ? (this.far ? 3 : 6) : 0;
     if (this.far) n = max(5, Math.round(n * 0.6));
     const L = [];
     const a = new T.Vector3();
@@ -182,7 +190,7 @@ export class Mass {
       a.setLength(q).add(p);
       b.setLength(q).add(p);
       for (let j = 0; j <= turns; j++) {
-        const u = j / turns;
+        const u = turns ? j / turns : 0.5;
         L.push(
           new T.Vector3()
             .copy(a)
@@ -222,6 +230,7 @@ export class Mass {
     return this;
   }
   disc(r, y = 0, n = 32, up = 1) {
+    this.S.push(this.I.length);
     if (this.far) n = max(8, Math.round(n * 0.6));
     const o = this.v(0, y, 0, 0, up, 0, 0, 0);
     for (let j = 0; j <= n; j++) {

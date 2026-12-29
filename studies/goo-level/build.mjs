@@ -1,18 +1,28 @@
 // node studies/goo-level/build.mjs            the level as one page without outside files -> dist/level.html. Needs `npm ci` in game/ first.
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { deflateRawSync } from 'node:zlib';
 const here = fileURLToPath(new URL('.', import.meta.url)),
   game = join(here, '../../game'),
   { build } = createRequire(join(game, 'package.json'))('esbuild');
-const { outputFiles } = await build({
-  entryPoints: [join(here, 'view/main.js')],
-  bundle: true,
+const bundle = async (entry, options) => {
+  const { outputFiles } = await build({
+    entryPoints: [join(here, entry)],
+    bundle: true,
+    write: false,
+    target: 'es2022',
+    nodePaths: [join(game, 'node_modules')],
+    ...options,
+  });
+  return outputFiles[0].text;
+};
+const inPage = (code) => code.replaceAll('</script', '<\\/script');
+
+const level = await bundle('view/main.js', {
   minify: true,
-  write: false,
-  target: 'es2022',
-  nodePaths: [join(game, 'node_modules')],
   plugins: [
     {
       name: 'no-pictures',
@@ -35,12 +45,23 @@ const { outputFiles } = await build({
     },
   ],
 });
+// What is the same on every load is worked out here, from the very same files, and goes into the page (view/engine/baked.js).
+const once = mkdtempSync(join(tmpdir(), 'goo-level-'));
+writeFileSync(join(once, 'bake.mjs'), await bundle('bake.js', { format: 'esm', platform: 'node' }));
+const { bake } = await import(pathToFileURL(join(once, 'bake.mjs')));
+const baked = await bake();
+rmSync(once, { recursive: true });
+
+const parts = {
+    BAKED: deflateRawSync(baked, { level: 9 }).toString('base64'),
+    HELPER: inPage(await bundle('view/engine/helper.js', { minify: true })), // view/engine/cut.js
+    CODE: inPage(level),
+  },
+  scripts =
+    '<script type="text/plain" id="baked">/*BAKED*/</script>\n<script type="text/plain" id="helper">/*HELPER*/</script>\n<script>/*CODE*/</script>',
+  out = join(here, `dist/${process.env.OUT ?? 'level'}.html`);
+let page = readFileSync(join(here, 'view/screen/page.html'), 'utf8').replace('<script>/*CODE*/</script>', scripts);
+for (const [name, text] of Object.entries(parts)) page = page.replace(`/*${name}*/`, () => text);
 mkdirSync(join(here, 'dist'), { recursive: true });
-const code = outputFiles[0].text.replaceAll('</script', '<\\/script'),
-  out = join(here, `dist/${process.env.OUT ?? 'level'}.html`),
-  page = readFileSync(join(here, 'view/screen/page.html'), 'utf8');
-writeFileSync(
-  out,
-  page.replace('/*CODE*/', () => code),
-);
-console.log(out, Math.round(code.length / 1024), 'KB');
+writeFileSync(out, page);
+console.log(out, ...Object.entries(parts).map(([name, text]) => `${name} ${Math.round(text.length / 1024)} KB`));

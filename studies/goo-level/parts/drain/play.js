@@ -18,10 +18,10 @@ const P = PIT;
 
 export default function (k) {
   k.part('drain', 'The drain');
-  grateDeck(k);
+  const openGrate = grateDeck(k);
   k.part('pit', 'The pit');
   const { moat, soft } = pitRoom(k);
-  risingBubble(k);
+  risingBubble(k, openGrate);
   const blocks = looseBlocks(k);
   const { taps, valves } = pitTaps(k);
   const boss = k.add(
@@ -81,6 +81,12 @@ function afterwards(k, taps, moat) {
     k.L.later(3.6, () => {
       lost.jar = false;
     });
+  });
+  k.on('loaded', () => {
+    if (!k.L.flags.guzzler) return;
+    for (const t of taps) t.on = false;
+    moat.to(P.y - 3.4, 0.01);
+    lost.jar = false;
   });
   for (let i = 0; i < 9; i++) {
     const a = -2.4 + i * 0.6;

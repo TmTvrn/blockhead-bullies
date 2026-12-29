@@ -13,11 +13,23 @@ const { PI, min, max, hypot, abs, sqrt, ceil } = Math;
 // Closed rooms. All other pools hang in the group that is always on: from the slide and in the drain film one looks into every basin.
 const shut = (p) => p.partId === 'drain' || p.partId === 'pump';
 
-function surface(w, d, cells) {
+// A sheet of small squares, without those that lie wholly behind the bank: there the shader (POOL) throws every point away.
+function surface(p, w, d, cells) {
   const cell = max(0.4, sqrt((w * d) / cells)),
     g = new T.PlaneGeometry(w, d, ceil(w / cell), ceil(d / cell));
   g.rotateX(-PI / 2);
   g.deleteAttribute('uv');
+  const { position } = g.attributes,
+    out = -0.8 - cell * 0.71, // half a square's diagonal, and what the survey may be off
+    I = g.index.array,
+    kept = [];
+  // Two triangles are a square, and the second and third corner of the first are its ends.
+  for (let i = 0; i < I.length; i += 6) {
+    const x = (position.getX(I[i + 1]) + position.getX(I[i + 2])) / 2,
+      z = (position.getZ(I[i + 1]) + position.getZ(I[i + 2])) / 2;
+    if (inward(p, p.x + x, p.z + z) > out) kept.push(...I.subarray(i, i + 6));
+  }
+  g.setIndex(kept);
   g.setAttribute('edge', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count), 1));
   g.computeBoundingSphere();
   g.boundingSphere.radius += 1;
@@ -33,8 +45,8 @@ export function makePools(ctx, kit) {
   function build(p) {
     const w = (p.r ? p.r * 2 : p.w) + 0.5,
       d = (p.r ? p.r * 2 : p.d) + 0.5,
-      fine = surface(w, d, 4000),
-      coarse = surface(w, d, 550),
+      fine = surface(p, w, d, 4000),
+      coarse = surface(p, w, d, 550),
       u = {
         uField: { value: new T.Vector4(-w / 2, -d / 2, 1 / w, 1 / d) },
         uAt: { value: new T.Vector2(p.x, p.z) },

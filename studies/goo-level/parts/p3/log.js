@@ -1,8 +1,8 @@
 // The log pile: three drums between two stepped cheeks, their gears mesh.
 
-import { gearParts, lampAt } from '../../view/shapes/fittings.js';
+import { gearParts, gearShadow, lampAt } from '../../view/shapes/fittings.js';
 import { TAU, pose, share } from '../../view/shapes/instanced.js';
-import { LEN, R, spongeRoll } from './roller.js';
+import { LEN, R, roll } from './roller.js';
 
 const { PI } = Math;
 
@@ -62,9 +62,11 @@ export const log = (ctx, t) => {
   const id = t.partId;
   const { x, y, z } = t.at;
   const half = t.wide / 2;
-  const D = share(ctx, id, 'roll', spongeRoll, 4);
+  const D = roll(ctx, id);
   const d = D.take();
-  const W = share(ctx, id, 'wheel', gearParts(18, R1, 0.2, 'violet'), 6);
+  const W = share(ctx, id, 'wheel', gearParts(18, R1, 0.2, 'violet'), 6, {
+    shadow: gearShadow(18, R1, 0.2)(ctx.shape),
+  });
   const w = W.take(2);
   const cy = y - R;
   pileFrame(ctx, t);

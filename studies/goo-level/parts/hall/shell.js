@@ -4,7 +4,7 @@ import { VIOLET, PLUM, LILAC, WALL, SLATE, INK, BRASS, SLIME, AMBER } from './co
 import { tank } from './tank.js';
 import { matrix, onWall, flange, rnd, wall, BAY } from './places.js';
 
-const { PI, floor, max, min, sqrt, abs } = Math;
+const { PI, max, min, sqrt, abs } = Math;
 
 // What each of ten bays in a row is for. A wheel is hung up by wheels.js.
 const USE = [windows, pipes, windows, waterfall, windows, null, greatWindows, pipes, windows, wallTanks];
@@ -13,7 +13,7 @@ export function shellBays(hall) {
   for (let i = 0; i < 50; i++) {
     const s0 = i * BAY;
     const sm = s0 + BAY / 2;
-    const m = hall.mass(`w${floor(((i + 0.5) * 8) / 50)}`).at();
+    const m = hall.all.at();
     plates(m, i, s0);
     ribs(m, s0);
     belts(m, sm);

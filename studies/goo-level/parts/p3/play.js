@@ -59,8 +59,8 @@ function upperBelt(k) {
   k.zone([36, UP, -72.4], 8, { look: 0.16, pitch: 0.42, dist: 14, lift: 0.6 });
   const c = belt(k, 29.2, 43.6, UP, -72.4, -3);
   roller(k, c, 30);
-  const g1 = gate(k, 34.4, 0);
-  const g2 = gate(k, 39.8, CYCLE / 2);
+  const g1 = gate(k, c, 34.4, 0);
+  const g2 = gate(k, c, 39.8, CYCLE / 2);
   k.trail([31.4, UP, -72.4], [33, UP, -72.4], 2);
   k.trail([36, UP, -72.4], [38.4, UP, -72.4], 3);
   k.trail([41.4, UP, -72.4], [43, UP, -72.4], 2);

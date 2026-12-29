@@ -4,6 +4,9 @@ import { ROOM as R } from './places.js';
 const { sin, min, max } = Math;
 const Y = R.y;
 
+// Where the i-th little worker lands.
+const landing = (i) => [89 + i * 3, Y, -149.6 + (i % 2)];
+
 export function acidPress(k, boss, acid) {
   const { L } = k;
   const press = k.thing({
@@ -36,10 +39,24 @@ export function acidPress(k, boss, acid) {
     acid.to(47.2, 5);
     press.crew.forEach((f, i) =>
       L.later(1.8 + i * 0.6, () => {
-        f.hop = { x: f.x, y: f.y, z: f.z, tx: 89 + i * 3, ty: Y, tz: -149.6 + (i % 2), t: 0 };
+        const [tx, ty, tz] = landing(i);
+        f.hop = { x: f.x, y: f.y, z: f.z, tx, ty, tz, t: 0 };
       }),
     );
     L.emit('workers', { x: 92, y: Y + 1, z: -156, n: 3 });
+  });
+  // Kept as done: no show, the acid is gone and whoever had not hopped out yet is out.
+  k.on('loaded', () => {
+    if (L.flags.press !== 'off') return;
+    acid.to(47.2, 0.01);
+    for (const l of boss.locks) l.open = l.done = true;
+    press.open = 1;
+    press.crew.forEach((f, i) => {
+      if (f.free) return;
+      [f.x, f.y, f.z] = landing(i);
+      f.captive = f.jar = false;
+      L.free(f);
+    });
   });
   k.thing({
     at: { x: 92, z: -150 },

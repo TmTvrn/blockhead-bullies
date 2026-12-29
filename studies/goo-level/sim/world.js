@@ -38,7 +38,7 @@ const lists = () => ({
   timers: [],
 });
 const LISTS = Object.keys(lists());
-const fresh = () => ({ flags: {}, check: 0, falls: 0, hits: 0, beads: 0, won: false, time: 0, clock: 0 });
+const fresh = () => ({ flags: {}, check: 0, falls: 0, hits: 0, beads: 0, owed: 0, won: false, time: 0, clock: 0 });
 
 // Everything the level will ever carry, named from the start: an object that gets its fields by copying ends as a hash table, and this one is asked
 // thousands of times a picture.
@@ -50,6 +50,7 @@ const blank = (calm) => ({
   falls: 0,
   hits: 0,
   beads: 0,
+  owed: 0, // beads that are paid already but still come flying out one by one
   won: false,
   time: 0,
   clock: 0,

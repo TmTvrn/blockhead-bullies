@@ -2,11 +2,28 @@
 import * as T from 'three';
 import { lighter } from '../engine/chunks.js';
 import { FAR, Flock } from '../engine/flock.js';
+import { shade } from '../shapes/shade.js';
 
+const ROUGH = 0.04; // metres: how far the body that throws the shadow may be off; a point of the shadow is as large
 export const many = (ctx, geometry, material, count) => {
-  const o = new Flock(geometry, material, count, { cast: true, receive: true });
-  o.count = 0;
-  return o.addTo(ctx, ctx.scene);
+  const rough = lighter(geometry, ROUGH),
+    o = new Flock(geometry, material, count, { cast: !rough, receive: true }).addTo(ctx, ctx.scene),
+    dark = rough && shade(ctx, ctx.scene, rough, count);
+  const both = {
+    get count() {
+      return o.count;
+    },
+    set count(n) {
+      o.count = n;
+      if (dark) dark.count = n;
+    },
+    setMatrixAt(i, m) {
+      o.setMatrixAt(i, m);
+      dark?.setMatrixAt(i, m);
+    },
+  };
+  both.count = 0;
+  return both;
 };
 
 // list: [[geometry, how many], ...]. Each of `shapes` is used like an instanced mesh: count, setMatrixAt; show(any) when all are placed.

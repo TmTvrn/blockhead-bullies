@@ -3,8 +3,10 @@
 import * as T from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { edges } from '../shared/edges.js';
+import { long2, long3 } from './long.js';
+import { shadowOf } from './outline.js';
 
-const { sin, cos, abs, min, max, pow, sqrt, PI, exp, ceil, atan2, hypot, tanh } = Math,
+const { sin, cos, abs, min, max, pow, sqrt, PI, exp, ceil, atan2, tanh } = Math,
   RAD = PI / 180,
   E = [1, 0.91, 0.98],
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
@@ -24,16 +26,16 @@ function headGap(p, n) {
   const x = p.x / E[0],
     y = p.y / E[1],
     z = p.z / E[2],
-    k = max(hypot(x, y, z), 0.05),
+    k = max(long3(x, y, z), 0.05),
     gx = x / E[0],
     gy = y / E[1],
     gz = z / E[2],
-    g = max(hypot(gx, gy, gz), 0.05);
+    g = max(long3(gx, gy, gz), 0.05);
   n.set(gx / g, gy / g, gz / g);
   let d = (k * (k - 1)) / g;
-  if (p.z < 0) d -= (0.092 + 0.08 * min(1, (p.y * p.y) / 0.38)) * ease(DISC + 0.2, DISC, hypot(p.x, p.y));
+  if (p.z < 0) d -= (0.092 + 0.08 * min(1, (p.y * p.y) / 0.38)) * ease(DISC + 0.2, DISC, long2(p.x, p.y));
   // The crown bolt is a small round hill that the horn rides over.
-  const c = hypot(p.x, p.z),
+  const c = long2(p.x, p.z),
     h = p.y > 0 ? 0.075 * exp(-pow(c / 0.17, 2) * 1.2) : 0;
   return d - h;
 }
@@ -79,6 +81,8 @@ const cubic = (l, x) => {
     d = l[min(l.length - 1, i + 2)];
   return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 };
+const spline = (p, q, r, u, t) =>
+  0.5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - u) * t * t + (3 * q - p - 3 * r + u) * t * t * t);
 // Rings lie closer together toward the tip, which ends in a small round cap.
 const S = Array.from({ length: RINGS + 1 }, (_, j) => mix(j / RINGS, 1 - pow(1 - j / RINGS, 2), 0.55)),
   [WID, WID2] = [
@@ -322,28 +326,31 @@ function haloPaint(U) {
 const SPILL = `uniform vec4 uHornAt;uniform vec3 uHornGlow;
   vec3 hornSpill(vec3 p,vec3 n){vec3 l=uHornAt.xyz-p;float d2=dot(l,l),k=clamp((dot(n,l)/sqrt(d2)+.35)/1.35,0.,1.);return uHornGlow*k*k/(1.+d2/(uHornAt.w*uHornAt.w)*4.)*exp(-d2*.9);}`;
 
-function skinGeometry(rings, sides) {
-  const along = [],
-    index = [],
+// The corners of its triangles, from every ring or only from every second one.
+function net(rings, sides, every = 1) {
+  const index = [],
     n = sides + 1;
-  for (let j = 0; j <= rings; j++)
-    for (let i = 0; i <= sides; i++) along.push(Math.round((j / rings) * RINGS), (i / sides) * 2 * PI);
-  for (let j = 0; j < rings; j++)
+  for (let j = 0; j < rings; j += every)
     for (let i = 0; i < sides; i++) {
       const a = j * n + i,
         b = a + 1,
-        c = a + n,
+        c = a + n * every,
         d = c + 1;
       if (j) index.push(a, b, d);
-      if (j < rings - 1) index.push(a, d, c);
-      else index.push(a, d, c);
+      index.push(a, d, c);
     }
+  return index;
+}
+function skinGeometry(rings, sides) {
+  const along = [];
+  for (let j = 0; j <= rings; j++)
+    for (let i = 0; i <= sides; i++) along.push(Math.round((j / rings) * RINGS), (i / sides) * 2 * PI);
   const g = new T.BufferGeometry();
   g.setAttribute('along', new T.Float32BufferAttribute(along, 2));
   g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array((along.length / 2) * 3), 3));
   // Without this three would shade it flat. The shader works out the true ones.
   g.setAttribute('normal', g.attributes.position);
-  g.setIndex(index);
+  g.setIndex(net(rings, sides));
   g.boundingSphere = new T.Sphere(V(0, 0.6, -1.4), 3.4);
   return g;
 }
@@ -492,6 +499,7 @@ export function makeHorn() {
   mesh.name = 'horn';
   halo.name = 'horn-halo';
   mesh.castShadow = true;
+  shadowOf(mesh, new T.Uint16BufferAttribute(net(RINGS, SIDES, 2), 1));
   halo.renderOrder = 2;
   const shade = (m) => {
     m.onBeforeCompile = (h) => {
@@ -540,13 +548,7 @@ export function makeHorn() {
       q = pts[i],
       r = pts[i + 1],
       u = pts[min(K - 1, i + 2)];
-    for (const c of XYZ)
-      o[c] =
-        0.5 *
-        (2 * q[c] +
-          (r[c] - p[c]) * t +
-          (2 * p[c] - 5 * q[c] + 4 * r[c] - u[c]) * t * t +
-          (3 * q[c] - p[c] - 3 * r[c] + u[c]) * t * t * t);
+    o.set(spline(p.x, q.x, r.x, u.x, t), spline(p.y, q.y, r.y, u.y, t), spline(p.z, q.z, r.z, u.z, t));
   };
   // Lay the rings on the head. A little of the overlap flattens the horn (see uPress), the rest lifts its middle line.
   const lift = Array.from({ length: RINGS + 1 }, () => V()),
@@ -558,7 +560,7 @@ export function makeHorn() {
         x = q.x - p.x,
         y = q.y - p.y,
         z = q.z - p.z,
-        l = hypot(x, y, z) || 1,
+        l = long3(x, y, z) || 1,
         c = (x * way.x + y * way.y + z * way.z) / l;
       return spine[j].w * 0.93 * sqrt(max(0, 1 - c * c));
     };
@@ -654,7 +656,7 @@ export function makeHorn() {
       room[j] = j
         ? min(
             1,
-            (0.9 * hypot(spine[j].x - spine[j - 1].x, spine[j].y - spine[j - 1].y, spine[j].z - spine[j - 1].z)) /
+            (0.9 * long3(spine[j].x - spine[j - 1].x, spine[j].y - spine[j - 1].y, spine[j].z - spine[j - 1].z)) /
               max(1e-5, t0.distanceTo(t1)) /
               max(spine[j].w, 0.05),
           )
@@ -719,6 +721,9 @@ export function makeHorn() {
     HZ = [0, 0, 26, 20, 16, 13.5, 11.5, 10.5];
   const FAT = rest.map((_, k) => cubic(WIDE, (k / (K - 1)) * 10) * 0.9),
     FAT2 = rest.map((_, k) => cubic(BLOWN, (k / (K - 1)) * 10) * 0.9);
+  // What speeds a point up: its own spring, what holds it back, the wind, and its two neighbours.
+  const pull = (z, damp, drag, off, v, base, wind, both) =>
+    -z * off - damp * (v - base) - drag * (v - wind) + 520 * (both - 2 * off);
   let fresh = true,
     sway = 0,
     rush = 0;
@@ -755,7 +760,7 @@ export function makeHorn() {
       // The energy inside climbs 0.4 of the horn a second, faster in a rush. Every pattern in it comes round after 10.
       U.uFlow.value =
         (U.uFlow.value + dt * mix(0.4, 1, calm) * min(1.3, 0.4 + 0.3 * rush + 0.35 * flare + 0.45 * charge)) % 10;
-      const scale = hypot(m.elements[4], m.elements[5], m.elements[6]) || 1;
+      const scale = long3(m.elements[4], m.elements[5], m.elements[6]) || 1;
       a.setFromMatrixPosition(m);
       if (!fresh && a.distanceTo(root0) > max(3, 60 * dt) * scale * 2.4) fresh = true;
       // Without a word from the caller, running forward blows it back.
@@ -800,15 +805,13 @@ export function makeHorn() {
             z = HZ[k] * HZ[k],
             damp = 2 * 0.17 * HZ[k] * mix(3.5, 1, calm),
             last = OFF[min(K - 1, k + 1)],
-            drag = 0.9 * (k / (K - 1));
+            drag = 0.9 * (k / (K - 1)),
+            prev = OFF[k - 1];
           b.subVectors(G1[k], G0[k]).divideScalar(dt);
-          for (const c of XYZ)
-            v[c] +=
-              h *
-              (-z * o[c] -
-                damp * (v[c] - b[c]) -
-                drag * (v[c] - (wind ? wind[c] : 0)) +
-                520 * (OFF[k - 1][c] + last[c] - 2 * o[c]));
+          // Each of the three by its name: asked for by a name in a loop, every number would be a new object.
+          v.x += h * pull(z, damp, drag, o.x, v.x, b.x, wind ? wind.x : 0, prev.x + last.x);
+          v.y += h * pull(z, damp, drag, o.y, v.y, b.y, wind ? wind.y : 0, prev.y + last.y);
+          v.z += h * pull(z, damp, drag, o.z, v.z, b.z, wind ? wind.z : 0, prev.z + last.z);
           X[k].addScaledVector(v, h);
           // The head is in the way: the point is pressed back out softly, keeps sliding along it, and gives up what speed it had inward.
           a.lerpVectors(G0[k], G1[k], i / n);
@@ -879,5 +882,4 @@ export function makeHorn() {
   ];
   return horn;
 }
-const XYZ = ['x', 'y', 'z'],
-  V0 = V();
+const V0 = V();

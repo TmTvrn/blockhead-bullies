@@ -52,7 +52,7 @@ export function clearView(ctx) {
     solid = ctx.herds.filter((h) => h.hole);
   const list = ctx.list
     .filter((f) => f.m.material && !f.many)
-    .map((f) => ({ f, m: f.m, plain: f.m.material, clear: twin(f.m.material), on: false }))
+    .map((f) => ({ m: f.m, plain: f.m.material, clear: twin(f.m.material), on: false }))
     .filter((o) => o.clear);
   // The second programs are built at the start, not at the first post.
   const warm = new T.Group();
@@ -93,27 +93,13 @@ export function clearView(ctx) {
         h.hole.visible = any;
       }
       for (const o of list) {
-        const { f, m } = o;
+        const { m } = o;
         if (m.material !== o.plain && m.material !== o.clear) continue;
         let on = false;
         if (m.layers.mask) {
-          if (f.at) {
-            S.center.copy(f.at);
-            S.radius = f.r;
-          } else {
-            S.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
-          }
+          S.copy(m.geometry.boundingSphere).applyMatrix4(m.matrixWorld);
           line.closestPointToPoint(S.center, true, near);
           on = near.distanceTo(S.center) < S.radius + 1.2;
-          if (on && f.at) {
-            if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-            const b = m.geometry.boundingBox;
-            on = false;
-            for (let i = 0; i <= 8 && !on; i++) {
-              at.lerpVectors(line.start, line.end, (i / 8) * Math.max(0, 1 - 1.2 / long));
-              on = b.distanceToPoint(at) < 1.1;
-            }
-          }
         }
         if (on !== o.on) {
           o.on = on;

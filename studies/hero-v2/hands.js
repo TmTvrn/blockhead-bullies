@@ -9,6 +9,7 @@ import { mesh } from '../shared/solid.js';
 import { edges } from '../shared/edges.js';
 import { makePortal } from './portal.js';
 import { bolt } from './body.js';
+import { long2, long3 } from './long.js';
 
 const { PI, abs, cos, exp, hypot, max, min, sin } = Math;
 const mix = (a, b, t) => a + (b - a) * t,
@@ -151,51 +152,100 @@ function digit([root, dir, back, long, knuckle, joint, [ra, rb]], taper = 0) {
       k: mix(a.k, b.k, f),
     };
   };
-  const tail = at(-BACK).p,
-    spot = new T.Vector3(),
-    F = new Float64Array(line.flatMap(({ p }) => [p.x, p.y, p.z]));
-  // Nearest place on the line: [how far along, distance to the skin].
-  const near = (q, from = -BACK, to = 1) => {
-    let best = 1e9,
-      s = 0;
-    const { x, y, z } = q;
-    const seg = (ax, ay, az, bx, by, bz, sa, sb) => {
-      const ux = bx - ax,
-        uy = by - ay,
-        uz = bz - az,
-        px = x - ax,
-        py = y - ay,
-        pz = z - az,
-        m = (px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz),
-        t = m < 0 ? 0 : m > 1 ? 1 : m,
-        ex = px - ux * t,
-        ey = py - uy * t,
-        ez = pz - uz * t,
-        d = ex * ex + ey * ey + ez * ez;
-      if (d < best) {
-        best = d;
-        s = sa + (sb - sa) * t;
-        spot.set(ax + ux * t, ay + uy * t, az + uz * t);
+  // The line as bare numbers, for near(): its points, the way from each to the next, and that length squared.
+  const F = new Float64Array(line.flatMap(({ p }) => [p.x, p.y, p.z])),
+    U = new Float64Array(N * 3),
+    LL = new Float64Array(N);
+  for (let k = 0; k < N * 3; k++) U[k] = F[k + 3] - F[k];
+  for (let i = 0; i < N; i++) LL[i] = U[i * 3] * U[i * 3] + U[i * 3 + 1] * U[i * 3 + 1] + U[i * 3 + 2] * U[i * 3 + 2];
+  // Where the straight bit in the palm begins, for each length that is asked for.
+  const tails = new Map(),
+    tail = (from) => tails.get(from) ?? tails.set(from, at(from).p).get(from);
+  // A ball around all of it, skin and all.
+  const box = new T.Box3().setFromPoints([tail(-BACK), ...line.map((l) => l.p)]),
+    mid = box.getCenter(new T.Vector3()),
+    wide = max(...[tail(-BACK), ...line.map((l) => l.p)].map((p) => p.distanceTo(mid))) + max(ra, rb) + 1e-6;
+  const d = {
+    S,
+    at,
+    slide: 1,
+    // Where on the line the last answer of near() lies.
+    s: 0,
+    // Is all of it surely further away than that? Then nobody has to ask how far exactly.
+    beyond(q, far) {
+      const x = q.x - mid.x,
+        y = q.y - mid.y,
+        z = q.z - mid.z,
+        r = far + wide;
+      return r <= 0 || x * x + y * y + z * z > r * r;
+    },
+    // The distance to its skin. The nearest place on the line, from 0 to 1 and below 0 inside the palm, stays in `s`.
+    near(q, from = -BACK, to = 1) {
+      const { x, y, z } = q;
+      let best = 1e9,
+        s = 0;
+      if (from < 0) {
+        const e = tail(from),
+          ux = F[0] - e.x,
+          uy = F[1] - e.y,
+          uz = F[2] - e.z,
+          px = x - e.x,
+          py = y - e.y,
+          pz = z - e.z,
+          m = (px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz),
+          t = m < 0 ? 0 : m > 1 ? 1 : m,
+          ex = px - ux * t,
+          ey = py - uy * t,
+          ez = pz - uz * t;
+        best = ex * ex + ey * ey + ez * ez;
+        s = from + (0 - from) * t;
       }
-    };
-    if (from < 0) {
-      const e = from === -BACK ? tail : at(from).p;
-      seg(e.x, e.y, e.z, F[0], F[1], F[2], from, 0);
-    }
-    const a = min(1 - 1e-6, max(0, from)) * N,
-      b = max(0, min(1, to)) * N;
-    // Starts and ends exactly where asked, so that nothing jumps.
-    for (let i = Math.floor(a); i < b; i++) {
-      const k = i * 3,
-        u = max(0, a - i),
-        v = min(1, b - i),
-        f = (c, w) => F[k + c] + (F[k + 3 + c] - F[k + c]) * w;
-      if (u === 0 && v === 1) seg(F[k], F[k + 1], F[k + 2], F[k + 3], F[k + 4], F[k + 5], i / N, (i + 1) / N);
-      else seg(f(0, u), f(1, u), f(2, u), f(0, v), f(1, v), f(2, v), (i + u) / N, (i + v) / N);
-    }
-    return [s, Math.sqrt(best) - (s <= 0 ? ra * (1 + s * taper) : mix(ra, rb, smooth(0.1, 0.8, s)))];
+      const a = min(1 - 1e-6, max(0, from)) * N,
+        b = max(0, min(1, to)) * N;
+      // Starts and ends exactly where asked, so that nothing jumps.
+      for (let i = Math.floor(a), k = i * 3; i < b; i++, k += 3) {
+        const u = max(0, a - i),
+          v = min(1, b - i),
+          whole = u === 0 && v === 1;
+        let ax = F[k],
+          ay = F[k + 1],
+          az = F[k + 2],
+          ux = U[k],
+          uy = U[k + 1],
+          uz = U[k + 2],
+          ll = LL[i];
+        if (!whole) {
+          const bx = ax + ux * v,
+            by = ay + uy * v,
+            bz = az + uz * v;
+          ax += ux * u;
+          ay += uy * u;
+          az += uz * u;
+          ux = bx - ax;
+          uy = by - ay;
+          uz = bz - az;
+          ll = ux * ux + uy * uy + uz * uz;
+        }
+        const px = x - ax,
+          py = y - ay,
+          pz = z - az,
+          m = (px * ux + py * uy + pz * uz) / ll,
+          t = m < 0 ? 0 : m > 1 ? 1 : m,
+          ex = px - ux * t,
+          ey = py - uy * t,
+          ez = pz - uz * t,
+          e = ex * ex + ey * ey + ez * ez;
+        if (e < best) {
+          const sa = whole ? i / N : (i + u) / N;
+          best = e;
+          s = sa + ((whole ? (i + 1) / N : (i + v) / N) - sa) * t;
+        }
+      }
+      d.s = s;
+      return Math.sqrt(best) - (s <= 0 ? ra * (1 + s * taper) : mix(ra, rb, smooth(0.1, 0.8, s)));
+    },
   };
-  return { S, at, near, line, spot };
+  return d;
 }
 
 // Signed distances. Two shapes run into each other over a width of k.
@@ -232,34 +282,40 @@ const pose = (t, path = 0) => {
       ax = abs(x) - half[0] + round,
       ay = abs(y) - half[1] + round,
       az = abs(z) - half[2] + round,
-      box = hypot(max(ax, 0), max(ay, 0), max(az, 0)) + min(max(ax, ay, az), 0) - round;
+      box = long3(max(ax, 0), max(ay, 0), max(az, 0)) + min(max(ax, ay, az), 0) - round;
     l.copy(q).applyMatrix4(un);
     const h = l.y - max(-0.13, min(0.2, l.y)),
       d =
-        join(box, hypot(l.x, h, l.z) - 0.283, 0.13) -
+        join(box, long3(l.x, h, l.z) - 0.283, 0.13) -
         (puff && puff * smooth(0, 0.14, z) * exp(-(x * x) / 0.075 - (y * y) / 0.05));
     if (!hollow) return d;
-    return -join(-d, hypot(x * 0.8, y, z + half[2] + 0.42 - hollow) - 0.42, 0.13);
+    return -join(-d, long3(x * 0.8, y, z + half[2] + 0.42 - hollow) - 0.42, 0.13);
   };
   // The groove the hem lies in: palm and thumb give way around it, so that its whole roll and its stitches stay in sight.
   const neck = (q) => {
     l.copy(q).applyMatrix4(un);
-    return 0.062 - hypot(max(0, hypot(l.x, l.z) - 0.3), l.y + 0.052 - max(0, min(0.2, l.y + 0.052)));
+    return 0.062 - long2(max(0, long2(l.x, l.z) - 0.3), l.y + 0.052 - max(0, min(0.2, l.y + 0.052)));
   };
-  return { t, path, digits, palm, neck, wrist, lean, C: V(C), wide: 0.055 };
+  const thumb = mix(0.17, 0.09, smooth(0.4, 0.8, t));
+  return { t, path, digits, palm, neck, wrist, lean, C: V(C), melts: [0.055, 0.055, 0.055, thumb] };
 };
 const FROM = [0.5, 0.5, 0.5, 0.62]; // where on each digit its sleeve begins
 // The skin over palm and finger roots of a pose, seen from point q. The far halves of the digits only lie against it: `own` says how
 // much the asking point belongs to each digit, and only its own does it follow further out.
 const ALL = [1, 1, 1, 1];
 function skin(o, q, own = ALL) {
-  const firm = smooth(0.4, 0.8, o.t),
-    k = ([u], wide) => mix(wide, 0.024, smooth(0.15, 0.42, u)),
-    d = o.digits.map((f, i) => f.near(q, -BACK, mix(0.36, FROM[i] + 0.18, own[i])));
-  let f = join(o.palm(q), d[3][1], k(d[3], mix(0.17, 0.09, firm)));
-  for (let i = 0; i < 3; i++) f = join(f, d[i][1], k(d[i], o.wide));
+  let f = o.palm(q);
+  for (const i of ORDER) {
+    const d = o.digits[i],
+      wide = o.melts[i];
+    // Further off than the two run into each other it changes nothing.
+    if (d.beyond(q, f + wide)) continue;
+    const e = d.near(q, -BACK, mix(0.36, FROM[i] + 0.18, own[i]));
+    f = join(f, e, mix(wide, 0.024, smooth(0.15, 0.42, d.s)));
+  }
   return -join(-f, -o.neck(q), 0.05);
 }
+const ORDER = [3, 0, 1, 2]; // the thumb first
 
 // ---- the glove: one net. Palm and finger roots come out of the open hand's field; from there on every digit is a clean sleeve of rings,
 // sewn to the edge of that field. In every pose the rings lie on their bending line and the rest settles on the skin of that pose.
@@ -297,8 +353,8 @@ function glove() {
     if (
       t.some((k) =>
         open.digits.some((d, j) => {
-          const [s, e] = d.near(v.fromBufferAttribute(P0, k));
-          return s > FROM[j] - 0.07 && e < 0.022;
+          const e = d.near(v.fromBufferAttribute(P0, k));
+          return d.s > FROM[j] - 0.07 && e < 0.022;
         }),
       )
     )
@@ -350,8 +406,8 @@ function glove() {
       }
   });
   const turn = (d, x) => {
-    const [s] = d.near(x),
-      a = d.at(s);
+    d.near(x);
+    const a = d.at(d.s);
     v.subVectors(x, a.p);
     return Math.atan2(v.dot(d.S), -v.dot(a.U));
   };
@@ -363,7 +419,7 @@ function glove() {
     }
     l.forEach((k) => edged.add(k));
     // Sew the edge to the first ring: around both at the same pace.
-    const j = open.digits.map((d) => d.near(mid, 0, 1)[1]).reduce((b, e, i, a) => (e < a[b] ? i : b), 0),
+    const j = open.digits.map((d) => d.near(mid, 0, 1)).reduce((b, e, i, a) => (e < a[b] ? i : b), 0),
       d = open.digits[j],
       from = m + j * size,
       L = l.map((k) => [((turn(d, X0[k]) / (2 * PI)) * AROUND + AROUND) % AROUND, k]);
@@ -417,7 +473,8 @@ function glove() {
   const [ex, ey] = frame(open),
     place = X0.map((x, i) => {
       const f = open.digits.map((d) => {
-          const [s, e] = d.near(x),
+          const e = d.near(x),
+            { s } = d,
             a = d.at(s);
           v.subVectors(x, a.p);
           return {
@@ -558,7 +615,7 @@ function glove() {
     if (o.t > 0.5)
       X.forEach((x, i) => {
         if (rim.has(i) || edged.has(i)) return;
-        const e = o.digits.reduce((m, d, j) => min(m, d.near(x, FROM[j] + (place[i].own[j] > 0.1 ? 0.2 : 0), 1)[1]), 1);
+        const e = o.digits.reduce((m, d, j) => min(m, d.near(x, FROM[j] + (place[i].own[j] > 0.1 ? 0.2 : 0), 1)), 1);
         x.addScaledVector(M[i], -0.06 * smooth(0.012, -0.03, e) * (1 - place[i].own[3]));
       });
     sleeves.forEach((x, i) => {
@@ -594,9 +651,9 @@ function glove() {
       ]) {
         y.copy(p).addScaledVector(w, h);
         let d = o.palm(y);
-        for (const f of o.digits) d = min(d, f.near(y, -0.02)[1]);
+        for (const f of o.digits) if (!f.beyond(y, d)) d = min(d, f.near(y, -0.02));
         l.copy(y).applyMatrix4(un);
-        d = min(d, hypot(hypot(l.x, l.z) - 0.3, l.y - 0.012) - 0.056);
+        d = min(d, long2(long2(l.x, l.z) - 0.3, l.y - 0.012) - 0.056);
         s += clamp((h - d) / h - 0.12) * k;
       }
       c.fill(1 - 0.68 * min(1, s * 1.15), i * 3, i * 3 + 3);

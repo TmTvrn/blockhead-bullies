@@ -8,7 +8,7 @@ const { hypot, floor, min } = Math;
 
 export function glowingPit(hall, ctx) {
   const way = ctx.L.solids.filter((s) => !s.move && s.skin !== 'hidden');
-  const pit = hall.mass('core').at();
+  const pit = hall.all.at();
   pit.ink('#3f7a08', KIND.lake).sheet((u, v) => [-60 + 186 * u, 0.4, 36 - 224 * v], 8, 8);
   darkMachines(hall, pit, way);
   lowPipes(pit);

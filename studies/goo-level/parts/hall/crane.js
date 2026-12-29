@@ -1,5 +1,6 @@
 // The crane: carries a bale of sponge from here to there under the roof, for ever.
 import * as T from 'three';
+import { LAST } from './cells.js';
 import { Mass } from './kit.js';
 import { VIOLET, INK, BRASS } from './colors.js';
 import { MIDDLE } from './places.js';
@@ -17,7 +18,7 @@ export function roofCrane(group, material) {
   m.ink(BRASS).box(0, 0.4, 0, 6.4, 0.8, 1.4, 0.2);
   m.ink('#b8551a', 0, 0.12).box(0, -3, 0, 6, 5.4, 4.6, 1.1);
   m.ink(VIOLET).box(-1.6, -3, 0, 0.5, 5.7, 4.9, 0.1).box(1.6, -3, 0, 0.5, 5.7, 4.9, 0.1);
-  crane.add(new T.Mesh(m.take(), material));
+  crane.add(Object.assign(new T.Mesh(m.take(), material), { renderOrder: LAST }));
   crane.position.set(MIDDLE.x, 100, -40);
   group.add(crane);
   return (t) => {

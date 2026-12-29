@@ -1,5 +1,6 @@
 // A belt of sponge pads on a chain round two end drums. The pads are pressed flat under its rollers; cushions or crates may ride along.
 
+import { BoxGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { dripAt, gear } from '../../view/shapes/fittings.js';
 import { TAU, many, pose } from '../../view/shapes/instanced.js';
@@ -206,7 +207,7 @@ export const belt = (ctx, t) => {
   const { loop, cy, a1, a0, r } = trackOf(t);
   const n = round(loop / 0.735);
   const dir = Math.sign(v);
-  const pads = many(ctx, id, padParts(w)(K), n);
+  const pads = many(ctx, id, padParts(w)(K), n, { shadow: new BoxGeometry(0.7, 0.61, w - 0.02) });
   beltFrame(ctx, t);
   const G = gear(ctx, id);
   const g = [G.take(), G.take()];

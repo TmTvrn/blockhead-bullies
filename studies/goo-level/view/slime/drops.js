@@ -3,16 +3,17 @@ import * as T from 'three';
 import { floorAt } from '../../../../game/src/game/course/solids.js';
 import { hash } from './chance.js';
 import { TAU, geometry, tube } from './goo.js';
+import { pointed } from './drips.js';
 import { CROWN_V, DROP_V, SPLAT_V } from './shaders.js';
 
-const { sin, cos, PI, min, max, sqrt, ceil } = Math;
+const { sin, cos, PI, min, max, sqrt, ceil, hypot } = Math;
 const CROWNS = 5;
+const FAR = 20; // metres: a drop that starts so far away has a simpler shape for its short life
 
 // ---- one of each
 const evenly = (n) => Array.from({ length: n + 1 }, (_, i) => i / n);
 // Every point (x, z on a circle, y 0 to 1) of a tube moved by f(x, y, z) -> [place, normal].
-function bent(rows, n, f) {
-  const q = tube(rows, n);
+function bent(q, f) {
   for (let i = 0; i < q.P.length; i += 3) {
     const [p, normal] = f(q.P[i], q.P[i + 1], q.P[i + 2]);
     for (let k = 0; k < 3; k++) {
@@ -22,13 +23,13 @@ function bent(rows, n, f) {
   }
   return q;
 }
-const ball = () =>
-  bent(evenly(6), 9, (x, y, z) => {
+const ball = (rows, n) =>
+  bent(pointed(evenly(rows), n), (x, y, z) => {
     const p = [x * sin(y * PI), cos(y * PI), z * sin(y * PI)];
     return [p, p];
   });
 const puddle = () =>
-  bent([0, 0.45, 0.75, 0.93, 1], 30, (x, v, z) => [
+  bent(tube([0, 0.45, 0.75, 0.93, 1], 30), (x, v, z) => [
     [x * v, sqrt(max(0, 1 - v ** 3)), z * v],
     [x * v * v, 1, z * v * v],
   ]);
@@ -90,9 +91,11 @@ function makeStore({ goo, add }, { P, N, I }, n, sizes, name, vertex) {
   };
 }
 
-export function makeDrops({ L, calm }, kit, ripple) {
+export function makeDrops({ L, calm, camera }, kit, ripple) {
   const { now, goo, add, low } = kit,
-    drops = makeStore(kit, ball(), low ? 140 : 280, { aFrom: 4, aGo: 4, aEnd: 2 }, 'drop', DROP_V),
+    [near, far] = [ball(6, 9), ball(4, 6)].map((shape) =>
+      makeStore(kit, shape, low ? 140 : 280, { aFrom: 4, aGo: 4, aEnd: 2 }, 'drop', DROP_V),
+    ),
     splats = makeStore(kit, puddle(), 70, { aFrom: 4, aGo: 4 }, 'splat', SPLAT_V),
     teeth = ringOfTeeth(),
     under = {};
@@ -133,7 +136,9 @@ export function makeDrops({ L, calm }, kit, ripple) {
   // n drops from a place. dir: [x, z] it mainly flies to, with the speed push, out: speed sideways, up: speed upwards, size: radius,
   // r: how far from the middle they start, marks: whether they leave puddles
   function spray(x, y, z, n, { up = 4, out = 2.5, size = 0.07, dir = null, push = 4, marks = true, r = 0.1 } = {}) {
-    const t = now.value;
+    const t = now.value,
+      eye = camera.position,
+      drops = hypot(x - eye.x, y - eye.y, z - eye.z) < FAR ? near : far;
     if (calm) n = ceil(n / 3);
     for (let k = 0; k < n; k++) {
       const i = drops.next(t),
@@ -170,7 +175,8 @@ export function makeDrops({ L, calm }, kit, ripple) {
     },
     tick(t) {
       for (const c of crowns) if (c.m.visible && (t > c.until || t < c.until - 2)) c.m.visible = false;
-      drops.tick(t);
+      near.tick(t);
+      far.tick(t);
       splats.tick(t);
     },
   };

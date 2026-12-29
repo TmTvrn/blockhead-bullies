@@ -8,6 +8,32 @@ const HAZE = `uniform vec3 uHaze,uDeep;uniform vec4 uWay;uniform float uThin;
   // A light opening behind the next place to go to.
   float g=max(dot(to,uWay.xyz),0.);g*=g;g*=g;g*=g;h*=1.+uWay.w*g*(1.-low);return mix(c,h,f);}`;
 
+// Slow noise for the paint: a card of dice, one a square, that the graphics card blends by itself. One look instead of four dice worked out for every pixel;
+// the numbers are those of h2(), so the wall looks as it would if they were worked out.
+const CARD = [1344, 192]; // squares: the wall is 707 m long and its streaks have 1.7 to a metre
+const FIRST = [-128, -96];
+function dice() {
+  const [w, h] = CARD;
+  const f = Math.fround;
+  const fract = (v) => v - Math.floor(v);
+  const data = new Uint8Array(w * h);
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      let x = f(fract(f((i + FIRST[0]) * f(0.1031))));
+      let y = f(fract(f((j + FIRST[1]) * f(0.103))));
+      const d = f(x * (y + 33.33) + y * (x + 33.33));
+      x = f(x + d);
+      y = f(y + d);
+      data[j * w + i] = Math.round(fract(f(f(x + y) * y)) * 255);
+    }
+  const card = new T.DataTexture(data, w, h, T.RedFormat);
+  card.wrapS = card.wrapT = T.RepeatWrapping;
+  card.minFilter = card.magFilter = T.LinearFilter;
+  card.unpackAlignment = 1;
+  card.needsUpdate = true;
+  return card;
+}
+
 export function hallMaterial() {
   const uniforms = {
     uTime: { value: 0 },
@@ -20,6 +46,7 @@ export function hallMaterial() {
     uWarm: { value: 1 },
     uThin: { value: 0.0062 },
     uDry: { value: 0 },
+    tDice: { value: dice() },
   };
   const m = new T.ShaderMaterial({
     name: 'hall',
@@ -30,12 +57,13 @@ export function hallMaterial() {
     M=M*instanceMatrix;
     #endif
     vec4 w=M*vec4(position,1.);vAt=w.xyz;vN=mat3(M)*normal;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform vec3 uKey,uSky,uWall;uniform float uTime,uWarm,uDry;varying vec3 vInk,vLit,vN,vAt;varying vec4 vK;${HAZE}
+    fragmentShader: `uniform vec3 uKey,uSky,uWall;uniform float uTime,uWarm,uDry;uniform sampler2D tDice;varying vec3 vInk,vLit,vN,vAt;varying vec4 vK;${HAZE}
     float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
     float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}
+    float slow(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(tDice,(i+f*f*(3.-2.*f)+vec2(${0.5 - FIRST[0]},${0.5 - FIRST[1]}))*vec2(${1 / CARD[0]},${1 / CARD[1]})).r;}
     void main(){vec3 n=normalize(vN),e=normalize(cameraPosition-vAt);float k=floor(vK.x+.5),nv=max(dot(n,e),0.),side=1.-nv;vec2 q=vK.zw;vec3 c=vInk,add=vec3(0.);float gloss=1.;
       if(k<1.5){
-        float g=n2(vAt.xz*.21+vAt.y*.13)*.6+n2(vAt.xy*.63+vAt.z*.41)*.4,up=smoothstep(22.,66.,vAt.y),tone=dot(c,vec3(.30,.55,.15));c*=.78+.44*g;
+        float g=slow(vAt.xz*.21+vAt.y*.13)*.6+slow(vAt.xy*.63+vAt.z*.41)*.4,up=smoothstep(22.,66.,vAt.y),tone=dot(c,vec3(.30,.55,.15));c*=.78+.44*g;
         // The large color of the part; what is brass or orange keeps some of its own. The lower half is dark and quiet, the play stands in front of it.
         c=mix(c,uWall*tone*4.2,k>.5?.88:.62-.4*smoothstep(.0,.12,c.r-c.b));c*=mix(.42,1.,up);
         if(k>.5){ // riveted plates in shifted rows
@@ -43,7 +71,7 @@ export function hallMaterial() {
           float far=1.-smoothstep(.12,.6,max(w.x,w.y)),seam=smoothstep(.06+w.x,.05,d.x)+smoothstep(.06+w.y,.05,d.y),lip=smoothstep(.07,.10,f.y)*smoothstep(.30+w.y,.16,f.y);
           c*=.86+.28*h2(id);far*=.25+.75*up;c*=1.-.62*min(seam,1.)*far;c+=c*lip*.45*far;
           vec2 r=vec2(mod(f.x,.78)-.39,d.y-.42),r2=vec2(d.x-.42,mod(f.y,.775)-.39);float o=min(length(r),length(r2)),aa=max(w.x,w.y);float stud=smoothstep(.12+aa,.10,o)*(1.-smoothstep(.05,.16,aa));c+=stud*(.1+.9*up)*c*(.6+1.4*smoothstep(.0,.1,(length(r)<length(r2)?r.y:r2.y)+.03));
-          float run=n2(vec2(q.x*1.7,q.y*.10))*n2(vec2(q.x*.35+7.,q.y*.03));c*=1.-.55*smoothstep(.30,.62,run);gloss=.75-.5*smoothstep(.3,.6,run);}
+          float run=slow(vec2(q.x*1.7,q.y*.10))*slow(vec2(q.x*.35+7.,q.y*.03));c*=1.-.55*smoothstep(.30,.62,run);gloss=.75-.5*smoothstep(.3,.6,run);}
         float lo=exp(-max(vAt.y,0.)*.045);vec3 l=uSky*(.42+.36*n.y)+uKey*(max(dot(n,normalize(vec3(-.25,.9,.3))),0.)*.95+.10)*smoothstep(-10.,95.,vAt.y)+uDeep*lo*(1.35-.75*n.y);
         // The lacquer mirrors a long cool window above, a few strips, and the green below.
         gloss*=.35+.65*up;vec3 r=reflect(-e,n);float fr=.045+.75*pow(side,5.),az=atan(r.x,r.z);float strip=smoothstep(.93,1.,sin(az*3.+.6))*smoothstep(-.25,.2,r.y)*smoothstep(.95,.5,r.y),sky=smoothstep(.35,.62,r.y)*(1.-.5*smoothstep(.8,1.,r.y));

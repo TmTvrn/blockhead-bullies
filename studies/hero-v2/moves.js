@@ -123,8 +123,26 @@ export function makeMoves(place, calm = false, more = null) {
   };
 
   // ---- The stage: what his modules may ask of the world ----------------------------
+  // Every field anybody gives it is named here from the start, or the browser keeps it as a hash table and each question to it takes ten times as long.
+  // Forgetting a new one costs only speed.
   const s = {
+    // Asked for, not kept. It stands behind the object, because a `get` inside makes a hash table of it as well.
+    __proto__: {
+      get flow() {
+        return this.run.value;
+      },
+    },
     status: 'live',
+    hero: undefined,
+    mitts: undefined,
+    run: undefined,
+    time: undefined,
+    freeze: undefined,
+    kos: undefined,
+    hurled: undefined,
+    focus: undefined,
+    gate: undefined,
+    buffer: undefined,
     solids: place.solids,
     foes: place.dummies,
     springs: [],
@@ -138,9 +156,6 @@ export function makeMoves(place, calm = false, more = null) {
     learned: {},
     input: { jumpHeld: false, handHeld: false },
     stick: { x: 0, z: 0, m: 0, across: 0 },
-    get flow() {
-      return this.run.value;
-    },
     near: (o, d) => hypot(s.hero.x - o.x, s.hero.z - o.z) < d,
     killY: () => -1e9,
     danger: () => false,
@@ -196,8 +211,22 @@ export function makeMoves(place, calm = false, more = null) {
       s.emit({ type: 'clink', kind: 'stone', x: m.x, y: m.y, z: m.z });
       return true;
     },
-    ...more?.stage,
+    // Of those who fill the stage with more: the slime level, the arenas.
+    grips: undefined,
+    waves: undefined,
+    walls: undefined,
+    crates: undefined,
+    freed: undefined,
+    shotId: undefined,
+    timeouts: undefined,
+    mayAttack: undefined,
+    blow: undefined,
+    wave: undefined,
+    boom: undefined,
+    revive: undefined,
+    snapCamera: undefined,
   };
+  Object.assign(s, more?.stage);
 
   let kick, flung, skid, hard, lob, late, lastYaw;
   const fists = [-1, 1].map((side) => ({

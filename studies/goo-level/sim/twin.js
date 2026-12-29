@@ -44,7 +44,6 @@ class Twin {
   wv = 0;
   base = 0;
   claps = 0;
-  given = false;
   gifts = 0;
   giftAt = 0;
   own = 0;
@@ -227,8 +226,9 @@ class Twin {
       this.claps++;
       this.uv += 1.5;
       this.say('clap');
-      if (this.claps >= 3 && !this.given) {
-        this.given = true;
+      if (this.claps >= 3 && !this.L.flags.twin) {
+        this.L.flags.twin = true; // he gives once, also after a reload
+        this.L.owed += 5;
         this.gifts = 5;
         this.giftAt = 0.5;
         this.say('gift');
@@ -243,6 +243,7 @@ class Twin {
     const { L } = this;
     this.giftAt = 0.16;
     this.gifts--;
+    L.owed--;
     if (L.beads < L.gems.length) L.beads++;
     L.emit('gem', { x: this.x, y: this.y + 1.9, z: this.z, n: L.beads });
     if (!this.gifts) L.emit('secret', { id: 'goo twin', x: this.x, y: this.y, z: this.z });

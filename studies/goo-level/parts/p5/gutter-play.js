@@ -41,7 +41,6 @@ export function gutter(k) {
 export function overflowTubes(k) {
   const { L } = k;
   const tubes = Array.from({ length: 5 }, (_, i) => ({ x: 64.6 - i * 1.6, z: -159.05, t: 9, on: false }));
-  let paid = false;
   k.thing({
     view: 'tubes',
     at: { x: 61.4, y: 57.2, z: -159.05 },
@@ -64,13 +63,10 @@ export function overflowTubes(k) {
           o.t = 0;
           o.on = true;
           L.emit('chime', { x: o.x, y: 59, z: o.z, n: i });
-          if (!paid && tubes.every((q) => q.on)) {
-            paid = true;
-            L.later(0.5, () => {
-              L.emit('gong', { x: 61.4, y: 59, z: o.z });
-              pay(L, { x: 61.4, y: 57.2, z: -157.8 }, 10);
-            });
-          }
+          if (L.flags.tubes || !tubes.every((q) => q.on)) return;
+          L.flags.tubes = true; // they pay once, also after a reload
+          L.emit('gong', { x: 61.4, y: 59, z: o.z });
+          pay(L, { x: 61.4, y: 57.2, z: -157.8 }, 10);
         },
       }),
     }),

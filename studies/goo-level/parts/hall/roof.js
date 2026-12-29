@@ -19,7 +19,7 @@ const HOLES = [
 
 // => the cones of daylight that fall through the skylights
 export function roofOver(hall) {
-  const roof = hall.mass('core').at();
+  const roof = hall.all.at();
   ceiling(roof);
   girders(roof);
   for (let x = -30; x <= 100; x += 26)
@@ -56,7 +56,7 @@ function girders(roof) {
         ],
         0.32,
         5,
-        0.1,
+        0, // its corners are inside the girders
       );
   }
   for (const x of [-22, 5.5, 33, 60.5, 88]) roof.ink(SLATE).box(x, 109.5, MIDDLE.z, 1.8, 2.4, 190, 0.3);

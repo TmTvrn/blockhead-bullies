@@ -10,16 +10,18 @@
 //   ctx.quality         { name, fine, shadow, pixel } and ctx.tune = [(quality) => ...]
 // Parts are { kind, geometry } like in the goo room. Matrix: ctx.shape.at(x, y, z, rx, ry, rz).
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { kit as shape } from '../../../goo-room/kit/shapes.js';
 import { meshes, build } from '../../../goo-room/kit/put.js';
 import { ROOM } from '../shapes/room-parts.js';
-import { chunks, FROM, lighter, reachOf, TIERS } from './chunks.js';
+import { FROM, learn, lighter, orders, reachOf, TIERS } from './chunks.js';
+import { order } from './cut.js';
 import { flocksOf } from './flock.js';
 import { herd } from './herd.js';
+import { quick } from './baked.js';
 import { isShown, makeSeen } from './seen.js';
 import { twinOf } from './clear.js';
 const OPEN = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']; // what stands still in these is joined across the borders of the parts
+shape.soft = quick(shape.soft); // for everybody who builds with the kit
 const ZERO = new T.Vector3();
 const at = new T.Vector3();
 // How far something that moves is from the eye: to the ball round it, wherever its own zero lies.
@@ -149,9 +151,11 @@ export function makeCtx(base) {
       return l;
     },
     on: L.on,
-    // Joins what was collected. Called once, when every module has had its say.
+    // Joins what was collected. Called once, when every module has had its say. The long part goes to a helper (cut.js); until then nothing of it can be
+    // seen, but the graphics card can already work on its programs. ctx.settle() waits for the rest and puts it in place.
     bake() {
-      const lots = new Map();
+      const lots = new Map(),
+        job = { lots: [], shapes: [] };
       for (const [k, list] of stills) {
         const [id, kind] = k.split('|'),
           to = (OPEN.includes(id) ? 'still' : id) + '|' + kind;
@@ -161,71 +165,33 @@ export function makeCtx(base) {
       stills.clear();
       for (const [k, list] of lots) {
         const [id, kind] = k.split('|'),
-          mat = mats[kind];
-        if (!(mat.transmission > 0)) {
-          const pieces = chunks(mergeGeometries(list), true).map((c) => ({
-            fine: c.geometry,
-            coarse: c.coarse,
-            coarsest: c.coarsest,
-            faint: c.faint,
-            box: c.geometry.boundingBox,
-            whole: c.whole,
-            reach: reachOf(TIERS[c.tier][0]),
-            shadow: TIERS[c.tier][2],
-          }));
-          // The boxes of the big cells: pieces of one come, go and throw their shadow together.
-          const wholes = {};
-          for (const p of pieces) p.lot = (wholes[p.whole] ??= p.box.clone()).union(p.box);
-          const h = herd(kind, mat, pieces, {
+          mat = mats[kind],
+          h = herd(kind, mat, {
             cast: !['clear', 'lamp', 'wall'].includes(kind),
             receive: kind !== 'slime',
             clear: twinOf(ctx, mat),
           });
-          h.group = ctx.group(id);
-          h.eye = new T.Vector3(Infinity, 0, 0);
-          for (const m of [h.mesh, h.hole])
-            if (m) {
-              m.renderOrder = kind === 'clear' ? 2 : kind === 'lilac' ? 1 : 0;
-              h.group.add(m);
-            }
-          herds.push(h);
-          continue;
-        }
-        for (const c of chunks(mergeGeometries(list))) {
-          const m = new T.Mesh(c.geometry, mats[kind]);
-          m.name = kind;
-          m.castShadow = TIERS[c.tier][2] && !['clear', 'lamp', 'wall'].includes(kind);
-          m.receiveShadow = kind !== 'slime';
-          if (kind === 'clear') m.renderOrder = 2;
-          else if (kind === 'lilac') m.renderOrder = 1;
-          m.matrixAutoUpdate = false;
-          ctx.group(id).add(m);
-          c.geometry.computeBoundingBox();
-          far.push({
-            m,
-            box: c.geometry.boundingBox,
-            at: c.sphere.center,
-            r: c.sphere.radius,
-            reach: reachOf(TIERS[c.tier][0]),
-            shadow: m.castShadow,
-            fine: c.geometry,
-            coarse: c.coarse,
-            coarsest: c.coarsest,
-          });
-        }
-      }
-      for (const g of Object.values(groups)) {
-        scene.add(g);
-        g.updateMatrixWorld(true);
-        g.userData.box = new T.Box3().setFromObject(g);
-      }
-      // What a flock will show stands nowhere yet. From the middle of the hall, where nothing hides it, one sees it all.
-      for (const f of flocksOf(ctx)) {
-        if (f.count && f.group.userData.box) f.group.userData.box.expandByPoint(ZERO);
-        f.shape(1); // most stand there as large as they were made; else all of a part would be thinned in the very picture in which it appears
+        h.group = ctx.group(id);
+        h.eye = new T.Vector3(Infinity, 0, 0);
+        for (const m of [h.mesh, h.hole])
+          if (m) {
+            m.renderOrder = kind === 'clear' ? 2 : kind === 'lilac' ? 1 : 0;
+            h.group.add(m);
+          }
+        herds.push(h);
+        job.lots.push(
+          list.map(({ attributes: { position, normal, edge }, index }) => ({
+            position: position.array,
+            normal: normal.array,
+            edge: edge.array,
+            index: index.array,
+          })),
+        );
       }
       // Whatever moves or stands there many times: the same rule. By layers, because `visible` belongs to its owner.
-      for (const [id, g] of Object.entries(groups))
+      for (const [id, g] of Object.entries(groups)) {
+        scene.add(g);
+        g.updateMatrixWorld(true);
         if (id !== 'hall')
           g.traverse((m) => {
             if (!m.isMesh || !m.matrixAutoUpdate || !m.geometry.attributes.position) return;
@@ -249,10 +215,56 @@ export function makeCtx(base) {
               ),
               shadow: m.castShadow,
               fine: m.geometry,
-              coarse: thin(m, 0.012),
-              coarsest: thin(m, 0.04),
+              coarse: null,
+              coarsest: null,
             });
           });
+      }
+      // Their lighter shapes. Asked twice: first only to know what to order, then to get it.
+      const thinAll = () => {
+        thins.clear();
+        for (const f of far) {
+          f.coarse = thin(f.m, 0.012);
+          f.coarsest = thin(f.m, 0.04);
+        }
+        for (const f of flocksOf(ctx)) f.shape(1); // most stand there as large as they were made; else all of a part would be thinned in the very picture in which it appears
+      };
+      orders.asked = [];
+      thinAll();
+      const { asked } = orders;
+      orders.asked = null;
+      job.shapes = asked
+        .filter(({ g }) => g.index)
+        .map(({ g, error, size }) => ({
+          attributes: Object.fromEntries(Object.entries(g.attributes).map(([name, { array }]) => [name, array])),
+          index: g.index.array,
+          error,
+          size,
+        }));
+      const answer = order(job);
+      ctx.settle = async () => {
+        const made = await answer;
+        made.lots.forEach((lot, i) => {
+          // The boxes of the big cells: pieces of one come, go and throw their shadow together.
+          const wholes = {},
+            pieces = lot.pieces.map(({ at: stretches, box: b, tier, whole }) => {
+              const box = new T.Box3(new T.Vector3(...b), new T.Vector3(...b.slice(3)));
+              return {
+                at: stretches,
+                box,
+                lot: (wholes[whole] ??= box.clone()).union(box),
+                reach: reachOf(TIERS[tier][0]),
+                shadow: TIERS[tier][2],
+              };
+            });
+          herds[i].fill(lot, pieces);
+        });
+        asked.filter(({ g }) => g.index).forEach(({ g, error, size }, i) => learn(g, error, size, made.shapes[i]));
+        thinAll();
+        for (const g of Object.values(groups)) g.userData.box = new T.Box3().setFromObject(g);
+        // What a flock will show stands nowhere yet. From the middle of the hall, where nothing hides it, one sees it all.
+        for (const f of flocksOf(ctx)) if (f.count && f.group.userData.box) f.group.userData.box.expandByPoint(ZERO);
+      };
     },
     near(p, always) {
       const e = base.camera.position,
@@ -276,7 +288,7 @@ export function makeCtx(base) {
         h.mesh.sort();
       });
       for (const f of far) {
-        const d = f.own ? away(f, e) : f.box.distanceToPoint(e); // to the box: the ball round a long piece reaches far beyond it
+        const d = away(f, e);
         f.m.layers.mask = d < f.reach * z ? 1 : 0;
         if (
           (f.coarse || f.coarsest) &&
