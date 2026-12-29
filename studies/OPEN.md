@@ -29,7 +29,7 @@ What the critics found beyond that: [reviews/round-3.md](goo-level/reviews/round
 ## Wishes, no faults
 
 - **Fifty of everything:** every `acting.js` still has its own `apply`, its own fade between clips and its own search for jumps in time. A repair there has to be made again and again.
-- **Numbers that must agree by hand:** the seconds of a clip in REEL, in the pose and in the list of its effects; the places of the stumps in `model.js`; `arena/reach.json`, which goes out of date without a word (`arena/play.mjs --reach` makes it anew).
+- **Numbers that must agree by hand:** the seconds of a clip in REEL, in the pose and in the list of its effects; the places of the stumps in `model.js`; `arena/reach.json`, which goes out of date without a word. `arena/play.mjs --reach` makes it anew, but on 29 December that gave 1 m for bubbler's Pop pop pop and springsurge's Blow-out. That is nearer than they can come, so they stood still for ever, and the old file was kept.
 - **Second brain:** `bench/fight-mode.js` runs a fight beside `arena/` and casts rays at all meshes to find open mounts.
 - **Position kept more than once** in `arena/fighter.js` (`x`/`z` and `rx`/`rz`). Joining them may change fights.
 - **Work-arounds:** `arena/load.js` finds gray blocks by guessing at their color; `kit/broken.js` puts a setter on `userData.off` to notice that a tool is gone; `noise/ear.js` and `bench/showroom.js` both replace `fx.emit`, so their order matters; the field `soot` of a blow means the length of a tear in the new look.
