@@ -13,7 +13,8 @@ import { makeSeam } from '../../kit/seam.js';
 import { run, springOf as spring } from '../../kit/springs.js';
 import { Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
-import { die, helps, surrender } from './clips-end.js';
+import { die, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { dizzy, gasp, held, ouch, panic, thrown } from './clips-hurt.js';
 import { fidget, fume, laugh, notice, sleep, walk } from './clips-idle.js';
 import { recover, strike, wind } from './clips-jump.js';
@@ -33,7 +34,7 @@ export const CARD = {
     'Rams his piston legs together notch by notch and shoots out of the picture. Watch the shadow: where it stops, he lands. Up close one leg fires like a cannon.',
   tool: 'Knock the brass pin out of his knee while he crouches: the leg stays standing without him. He hops on the other one until that pin jumps out too.',
   helps:
-    'A very careful lift, with a dent in one leg and an odd bolt for a knee pin: he raises a little one up to the lamp that nobody can reach.',
+    'A foot pump, with a dent in one leg and an odd bolt for a knee pin: he blows up the ball a little one sits on. And once more, just for himself.',
   size: [2.6, 3.0, 10.5],
 };
 export const REEL = {
@@ -97,7 +98,7 @@ const CLIPS = {
     thrown: [thrown, 1, never],
     disarmed: [disarmed, TOTAL.disarmed, leaves(0.14)],
     surrender: [surrender, TOTAL.surrender, never],
-    helps: [helps, TOTAL.helps, never],
+    helps: [helps, TOTAL.helps, always],
     fidget: [fidget, TOTAL.fidget, between(0.3, 9.0, 9.5)],
   },
   NOTHING = [never, 1, never];
@@ -110,6 +111,7 @@ function makeHim(me) {
     me,
     J,
     lights: me.lights,
+    props: me.props, // the pump, see pump.js
     live: (me.live = { dizzy: 0, jetL: 0, jetR: 0 }),
     names, // the joints he moves himself
     home: Object.fromEntries(names.map((n) => [n, J[n].position.toArray()])),
@@ -231,7 +233,7 @@ function pose(him, s) {
     const { P } = him,
       downed = seam.next(s, clip.id, clip.at),
       follows = t >= clip.at && t - clip.at < 0.12 && phase !== 'ouch' && phase !== 'die',
-      whole = !old.fly && !old.fl.length && !P.fl.length && old.help === P.help;
+      whole = !old.fly && !old.fl.length && !P.fl.length && old.help < 0 === P.help < 0;
     clip.from = !downed && follows && whole ? old : null;
     clip.since = t;
   }

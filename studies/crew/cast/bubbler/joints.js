@@ -7,10 +7,11 @@ import { clock } from '../../kit/stuff.js';
 import { bend, bone } from '../../kit/joints.js';
 import { lowPoint, soleCorners } from '../../kit/hull.js';
 import { reachOut } from './arms.js';
-import { potsOnShelf } from './box.js';
+import { layBath } from './bath.js';
 import { layBubble } from './bubble.js';
 import { fallsApart, ringRolls, runaway } from './burst.js';
 import { putCheeks } from './cheeks.js';
+import { bathe } from './clips-helps.js';
 import { ANKLE, BODY, CROWN, HIP, HOOD, MOUTH, NOZZLE, SHIN, SOLE, THIGH } from './model.js';
 import { inOf, loose } from './places.js';
 import { HALF, ringless } from './pose.js';
@@ -174,7 +175,8 @@ export function apply(him) {
   }
   throat(him);
   glow(him);
-  potsOnShelf(him);
+  bathe(him);
+  layBath(him);
   layBubble(him);
   laySlime(him);
   live.dizzy = P.dizzy;

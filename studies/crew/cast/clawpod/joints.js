@@ -5,7 +5,8 @@ import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
 import { bones, placeFinger, placeTips, pullOf, under, wishes } from './fingers.js';
 import { BALL, BODY, HUT } from './model.js';
-import { ALL, FAR } from './numbers.js';
+import { placeGuests } from './guests.js';
+import { ALL, FAR, LOW, ROOMY } from './numbers.js';
 import { hasPin } from './pose.js';
 import { fly } from './pieces.js';
 const { abs, max, min, sin, tanh } = Math;
@@ -114,15 +115,21 @@ function placeBall({ J: { ball }, P }) {
   }
   ball.rotation.set(P.br, 0, 0.5);
 }
-function placeHut({ me, J, P, G }) {
-  const { t } = P;
-  J.hut.visible = J.roof.visible = J.baby.visible = !!P.hut;
-  me.hut.visible = me.roof.visible = !!P.hut;
-  J.roof.position.set(P.rox, HUT[1] + 0.03 + P.ry1 - HUT[1] * 0.07 * P.hsq + max(-0.02, P.held * G.y.x), 0.7 * P.rox);
-  J.hut.scale.set(1 + 0.05 * P.hsq, 1 - 0.07 * P.hsq, 1 + 0.05 * P.hsq);
+function placeHut(him) {
+  const { me, J, P, G } = him;
+  const wide = P.hut ? ROOMY : 1,
+    low = P.hut ? LOW : 1;
+  J.hut.visible = J.roof.visible = me.hut.visible = me.roof.visible = !!P.hut;
+  J.baby.visible = false; // lives here no more, see guests.js; still on the sheet with the paint
+  J.roof.position.set(
+    P.rox,
+    HUT[1] * low + 0.03 + P.ry1 - HUT[1] * 0.07 * P.hsq + max(-0.02, P.held * G.y.x),
+    0.7 * P.rox,
+  );
+  J.hut.scale.set(wide * (1 + 0.05 * P.hsq), low * (1 - 0.07 * P.hsq), wide * (1 + 0.05 * P.hsq));
   J.roof.rotation.set(P.rx1, P.rt, P.rz1);
-  J.baby.position.set(0, 0.12 + P.by2, P.by1);
-  J.baby.rotation.set(P.by1 > 0.9 ? -0.25 : 0, 0.1 * sin(t * 3), 0.05 * sin(t * 5));
+  J.roof.scale.set(wide, 1, wide);
+  placeGuests(him);
 }
 function showFace({ me, P: { F }, asked }) {
   const { face } = me,

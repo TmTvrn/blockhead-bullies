@@ -51,8 +51,8 @@ export const fresh = () => ({
   pinned: 'pin', // which pin holds it: pin, spare, fly, none
   pin: null, // seconds since the pin was hit out
   screw: null, // the wandering one
-  crate: null, // where they stand
-  grass: null,
+  meadow: null, // seconds into the round in which he combs the grass
+  stuck: 0, // 1: the crate sticks to his left shoe
   burst: null, // seconds since he burst
   cracks: 0, // how many seams light up
   fix: 0, // the shoes turn as far as they like
@@ -74,6 +74,8 @@ export const SOLID = new Set([
   'fix',
   'own',
   'loosen',
+  'meadow',
+  'stuck',
   'nail0',
   'nail1',
   'tip',

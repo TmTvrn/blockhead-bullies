@@ -72,6 +72,14 @@ const EFFECT = {
     G.lid.v += 5;
     G.nod.v -= 4;
   },
+  plop(him) {
+    const { G, P, J } = him,
+      o = { on: J.all, x: P.x, y: 0.05, z: P.z - 0.6 };
+    emit(him, 'puff', { ...o, n: 9, r: 0.3, speed: 1.6 });
+    emit(him, 'slam', { ...o, y: 0.02, r: 1.1, cracks: false, star: false });
+    G.lid.v += 5;
+    G.nod.v -= 4;
+  },
   chindown(him) {
     dust(him, 6, 0.2, 1.4);
   },
@@ -128,9 +136,6 @@ const EFFECT = {
   },
   peep2(him) {
     toot(him, 2, 0.13, 2);
-  },
-  hush(him) {
-    emit(him, 'puff', at(him, 'lower', 0, 1.0, 1.0, { kind: 'steam', n: 2, r: 0.16, speed: 0.6, dir: [0, 0.6, 1] }));
   },
   late(him) {
     const { G, P } = him;
@@ -196,10 +201,6 @@ const NUMBERED = {
       speed: 1.3,
     });
   },
-  tread(him, i) {
-    const { me } = him;
-    emit(him, 'puff', { on: me.root, x: sides[i] * FOOTX, y: 0.04, z: FOOTZ + 0.3, n: 2, r: 0.12, speed: 0.6 });
-  },
   step(him) {
     const { P, me } = him;
     emit(him, 'puff', { on: me.root, x: P.x, y: 0.04, z: -0.8, n: 1, r: 0.12, speed: 0.7 });
@@ -212,6 +213,16 @@ const NUMBERED = {
   clang(him, i) {
     const { P, me } = him;
     emit(him, 'sparks', { on: me.root, x: P.ox, y: 0.05, z: P.oz, n: 7 - i, speed: 2.5 });
+  },
+  // He stands turned when he plays with the little ones: this dust goes by his own boots.
+  backstep(him, i) {
+    const { P, J } = him;
+    emit(him, 'puff', { on: J.all, x: sides[i] * FOOTX, y: 0.05, z: P['z' + i] + FOOTZ, n: 4, r: 0.18, speed: 1.3 });
+  },
+  skid(him, i) {
+    const { P, J } = him;
+    emit(him, 'puff', { on: J.all, x: sides[i % 2] * FOOTX, y: 0.05, z: P.z + FOOTZ, n: 3, r: 0.22, speed: 1.8 });
+    if (i % 2) toot(him, 2, 0.14);
   },
   trail(him, i) {
     const { P, me } = him;

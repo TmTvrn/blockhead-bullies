@@ -92,9 +92,8 @@ export const fresh = () => ({
   dizzy: 0,
   crack: 0,
   dead: 0,
-  // The little one: there, and where (x, y, z, yaw, roll, pitch); the path it wants flat.
-  kid: 0,
-  kidAt: null,
+  // The little one, a pose of kit/little.js; the path it wants flat.
+  kid: null,
   lane: null,
   F: { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0, k: 1, sad: 0 }, // his face
   on: {}, // what happens now (cues.js)
@@ -103,7 +102,7 @@ export const fresh = () => ({
   way: freshWay(),
 });
 // Numbers that may not fade: switches.
-export const SOLID = new Set(['t', 'calm', 'free', 'offR', 'offL', 'dead', 'kid', 'dip']);
+export const SOLID = new Set(['t', 'calm', 'free', 'offR', 'offL', 'dead', 'dip']);
 
 // Something happens; a piece flies.
 export const cue = (P, name, when = true) => {

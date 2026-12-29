@@ -36,7 +36,7 @@ export const CARD = {
   weapon: 'Pirouette: winds up his skirt, throws out three curved blades and whirls round you on one steel point.',
   tool: 'After each dance he topples and lies there posing. Punch out a blade pin, then the brass buckle on top: the skirt flies off in two halves, and a top without a flywheel falls over.',
   helps:
-    'He is a rope winder: he turns slowly on his point and lays a tangled rope round his skirt for a little one. He gives it back as a perfect ring; one tug, and it is a heap again.',
+    'He is a rope winder: he turns slowly on his point, and the tangle in which a little one is caught runs onto his skirt, turn beside turn. He lays it down as a perfect ring, and the little one jumps in for joy.',
   pace: 1.15,
   size: [1.75, 3.0, 9.2],
 };

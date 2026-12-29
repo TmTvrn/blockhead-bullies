@@ -12,6 +12,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
 import { crackLines } from '../../kit/cracklines.js';
+import { makeTug } from './tug.js';
 const { sin, cos, PI, abs, sign, max, min } = Math;
 export const H = [0, 2.15, -0.5],
   HIP = [2.36, 3.1, -1.3],
@@ -755,7 +756,7 @@ export function makeModel() {
   const kept = () => {
     for (let i = 0; i < b.kind.length; i += 4) b.kind[i] *= 0.2;
   }; // nobody ever hit the little one
-  // ---- the little one who sleeps in his mouth later (hidden until then)
+  // ---- the little one who sleeps in his mouth later (no more: kept hidden, because the sheet with his paint is laid out with it)
   {
     const [x, y, z] = W.baby,
       o = { at: at(x, y, z, 0, 0, 0, 1.12) };
@@ -807,6 +808,7 @@ export function makeModel() {
   own('all', ring.mesh, 'steam ring');
   const cracks = crackLight(local);
   own('upper', cracks, 'cracks');
+  const tug = makeTug(own, local('lower', [0, RIM + 0.1, 2.0]));
   const worn = marks(nodes, parts, { local, on: (x, y, z) => on(x * big, y * big, z) });
   rub(parts);
   for (const p of parts) if (['throat light', 'steam ring'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
@@ -839,6 +841,7 @@ export function makeModel() {
     face,
     W,
     ring,
+    tug,
     lights: { throat, cracks },
     marks: worn,
     mounts: [

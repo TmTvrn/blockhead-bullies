@@ -1,27 +1,15 @@
 // What happens once, on its moment: sparks, dust, clinks, and what of him rattles from it.
-import { HOLE, R1, R2 } from './clips-helps.js';
-import { BED, NUT } from './model.js';
-import {
-  BURST,
-  CATCH,
-  CLONK,
-  FOLD,
-  HITLOG,
-  HITNUT,
-  LEN,
-  SEED1,
-  SEED2,
-  SIT,
-  TEAR,
-  TICK,
-  WIND,
-  WINDTICK,
-} from './times.js';
+import { HOLE, ground } from './garden.js';
+import { NUT } from './model.js';
+import { SOIL, TALL } from './plot.js';
+import { BURST, CATCH, CLONK, FOLD, GARDEN, HITLOG, HITNUT, LEN, SIT, TEAR, TICK, WIND, WINDTICK } from './times.js';
 const { PI, abs, cos, sin } = Math;
 
 // ---- what happens once, on its moment
 const puff = ({ me }, x, z, n = 4, r = 0.22, o) =>
   me.fx?.emit('puff', { on: me.root, x, y: 0.06, z, n, r, speed: 1.6, ...o });
+// Dust on the bed: along the row, out of it, how high over the earth.
+const dig = (him, x, z, n, r, y = 0, o) => puff(him, ...ground(x, z), n, r, { y: SOIL + 0.1 + y, ...o });
 const spark = ({ me, J }, j, n, o) => me.fx?.emit('sparks', { on: J[j], x: 0, y: 0.4, z: 0, n, speed: 3.5, ...o });
 const clink = ({ me, J }, j, r, o) => me.fx?.emit('clink', { on: J[j], x: 0, y: 0.6, z: 0, dir: [0, 0, 1], r, ...o });
 export const jolt = ({ G }, n) => {
@@ -275,23 +263,23 @@ const EVENTS = [
     puff(him, -1.8, 1.6, 3);
   }),
   at('actdisarmed', 5.86, (him) => jolt(him, 1)),
-  ...[
-    [0.61, R1],
-    [2.37, R2],
-    [2.65, R2 + 0.6],
-    [4.0, R2],
-  ].map(([a, z]) =>
-    at('acthelps', a, (him) => {
-      jolt(him, 0.9);
-      for (const x of HOLE) puff(him, x, z + 0.5, 2, 0.2, { y: BED.soil + 0.1 });
-    }),
-  ),
-  at('acthelps', 2.46, ({ G }) => {
+  at('acthelps', GARDEN.press + 0.01, (him) => {
+    jolt(him, 0.9);
+    for (const x of HOLE) dig(him, x, 0.6, 2, 0.2);
+  }),
+  ...GARDEN.land.map((a, i) => at('acthelps', a, (him) => dig(him, HOLE[2 - i], 0.6, 2, 0.14))),
+  at('acthelps', 2.76, ({ G }) => {
     G.key.v += 8;
     G.lt.v += 1;
   }),
-  ...[...SEED1.map((a, i) => [a, HOLE[2 - i], R1]), ...SEED2.map((a, i) => [a, HOLE[i], R2])].map(([a, x, z]) =>
-    at('acthelps', a + 0.2, (him) => puff(him, x, z + 0.3, 2, 0.13, { y: BED.soil + 0.1 })),
+  ...GARDEN.ticks.map((a, i) =>
+    at('acthelps', a + 0.06, (him) => {
+      jolt(him, 0.4 + 0.2 * i);
+      if (i === 2) dig(him, HOLE[1], 0.7, 2, 0.13);
+    }),
+  ),
+  ...[0, 1, 2].map((i) =>
+    at('acthelps', GARDEN.pop + 0.12 * i, (him) => dig(him, HOLE[2 - i], 0, 2, 0.12, TALL, { kind: 'steam' })),
   ),
   at('actsurrender', 0.4, (him) => jolt(him, 0.4)),
   ...[0, 1, 2, 3, 4, 5].map((i) =>

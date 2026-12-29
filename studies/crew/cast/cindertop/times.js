@@ -13,7 +13,7 @@ export const TOTAL = {
   ouch: 0.5,
   disarmed: 7.6,
   surrender: 4,
-  helps: 10.5,
+  helps: 7.6,
   die: 2.95,
 };
 // ---- Pirouette!  A curtsy, up on the point, four clicks backwards, and one long breath.
@@ -24,5 +24,10 @@ export const UP = 7.45 - 0.1;
 export const BEAT = 0.34;
 export const BARAT = [0, 3 * BEAT, 6 * BEAT, 10.2 * BEAT];
 export const RUNUP = [2, 2, 2.75];
-export const UPSY = 8.62;
-export const TUG = 8.6; // he hops over it at the very moment the little one pulls
+// ---- helps: all of the rope is on his skirt; he shakes it off; the little one jumps into the ring, is caught in it, and lies in the tangle again. He hops over what is being pulled away from under him.
+export const WOUND = [0.45, 3.7],
+  SHAKE = 4.15,
+  LEAP = 5.5,
+  CAUGHT = 5.86,
+  UPSY = 5.9,
+  AGAIN = 6.5;

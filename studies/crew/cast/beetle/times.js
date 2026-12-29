@@ -17,7 +17,7 @@ export const TOTAL = {
   stun: 1.9,
   disarmed: 7.2,
   surrender: 5.2,
-  helps: 4.8,
+  helps: 6.4,
   die: 2,
 };
 export const BOWED = 0.27; // the horns touch the floor
@@ -33,3 +33,17 @@ export const CLAPPED = 0.17; // the tips of his horns meet
 export const HORN_L = 0.12; // the left horn bursts off
 export const HORN_R = 3.5; // the right one begins to hang
 export const HORN_R_LIES = 4.5;
+// Helps: horns under the tree; it is stuck; free; over his head; his knees shake; breath in; blow; down; it lies; he sees them on top of it; he sighs.
+export const HELPS = {
+  lift: 0.75,
+  stuck: 1.0,
+  free: 1.25,
+  up: 1.55,
+  shake: 2.7,
+  breathe: 3.35,
+  blow: 3.65,
+  drop: 4.08,
+  land: 4.34,
+  sees: 5.05,
+  sighs: 5.45,
+};

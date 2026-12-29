@@ -5,10 +5,10 @@ import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
 import { snap } from '../../kit/fall.js';
 import { a1, a2, bounce, cOf, head, way } from './balls.js';
 import { PIN, broken, lie } from './clips-bare.js';
-import { BALL, KIDS } from './model.js';
+import { BALL } from './model.js';
 import { B0, DIM, TAU, mod } from './numbers.js';
 import { cue, hand, hang, lies, lift, roll } from './pose.js';
-import { TOTAL } from './times.js';
+import { BUMP, STEP, TOTAL } from './times.js';
 const { PI, abs, cos, exp, floor, max, sin } = Math;
 
 // Down goes his face until it sees nothing but the floor, one flat hand before eyes and mouth. Then the chin comes up a little and two fingers open. Nobody hits? The hand sinks, he rolls upright.
@@ -75,17 +75,16 @@ export function helps(him, u, T0) {
   P.gold = 1;
   P.turns = floor(T0); // whole turns: the crank stands the same however often he starts anew
   broken(P);
-  P.lid = 1.1;
+  P.lid = 0.02; // shut, or it lies outside the picture
   P.balls = (i, o) =>
     i ? o.set(-5.7 * cos(-0.55 + i * 0.17), BALL, 1.0 + 5.7 * sin(-0.55 + i * 0.17)) : o.set(-1.6, BALL, 5.7);
   P.kids = u;
   P.stance = 1;
-  const beatT = TOTAL.helps / KIDS,
-    s = mod(u, beatT);
-  // Three little ones, three ways up: the first with one good push; the second is heavy, he sinks back half way and has to heave again; the third gets a toss at the top.
+  const s = mod(u, STEP);
+  // Four little ones, three ways up: most of them with one good push; the second is heavy, he sinks back half way and has to heave again; the third gets a toss at the top.
   const at = [-2.35, 0.55, 2.35],
     top = [-0.45, 6.75, 1.75],
-    n = floor(mod(u, TOTAL.helps) / beatT),
+    n = floor(mod(u, TOTAL.helps) / STEP),
     rise = (x) =>
       n === 1
         ? 0.5 * ease(x / 0.24) -
@@ -125,7 +124,14 @@ export function helps(him, u, T0) {
   F.look = over >= 0 ? mix(-0.1, -1, over) : -0.6 * (1 - h) - 0.2 * h;
   F.up = over >= 0 ? 0.9 : mix(-0.8, 0.8, h);
   F.brow = 0.7;
-  cue(P, 'whee' + floor(u / beatT), s > 2.4 % beatT);
+  // The heavy one takes the careful one along: that shakes him, and he laughs.
+  const bump = beat(u, BUMP, BUMP + 0.05, BUMP + 0.09, BUMP + 0.4);
+  P.rz -= 0.09 * bump;
+  P.y -= 0.1 * bump;
+  if (u > BUMP && u < BUMP + 0.16) F.mood = 'shock';
+  else if (u > BUMP && u < BUMP + 0.55) F.mood = 'haha';
+  cue(P, 'whee' + floor(u / STEP), s > 2.4 % STEP);
+  cue(P, 'bump', u > BUMP);
 }
 // Only the gold one goes straight up, stays away for a while, and comes down where it always lies: in the cup on his head, wherever that lies now.
 const AWAY = 1.2;

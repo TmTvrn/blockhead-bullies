@@ -1,9 +1,10 @@
 // What he sets off when something happens in a clip: steam, dust, slams, and what of him rattles from it.
 import { sides } from '../../../../game/src/actors/kit/curves.js';
 import { sinceLast } from '../../kit/cues.js';
-import { FOOT, LAMP, THIGH } from './model.js';
+import { FOOT, THIGH } from './model.js';
 import { LAND, SEAT } from './numbers.js';
 import { lame } from './pose.js';
+import { HOME } from './pump.js';
 import {
   BANG,
   BUMP,
@@ -18,14 +19,15 @@ import {
   HOP,
   JAM,
   JUMPS,
+  LANDS,
   LATE,
-  LIGHT,
   NOTCH,
-  OUTAGE,
   OVER,
   PIN2,
+  POP,
   PULLS,
   PUMP,
+  PUSH,
   RAMS,
   SIT,
   TOP1,
@@ -320,24 +322,32 @@ const CUES = {
     if (now(5.74)) dust(him, SEAT + 1, 0.8, 4, 0.18);
   },
   helps(him, now) {
-    const { me } = him;
-    if (now(LIGHT))
-      emit(him, 'sparks', { on: me.root, x: LAMP[0], y: LAMP[1], z: LAMP[2], dir: [0, 1, 0], n: 12, speed: 2.4 });
-    if (now(OUTAGE))
-      emit(him, 'puff', {
-        on: me.root,
-        x: LAMP[0],
-        y: LAMP[1] + 0.3,
-        z: LAMP[2],
-        kind: 'soot',
-        n: 3,
-        r: 0.14,
-        speed: 0.8,
-        dir: [0, 1, 0],
-      });
-    if (now(5.05)) hiss(him, 3, 0.14, 1.4);
-    if (now(5.82)) dust(him, -FOOT, 0.4, 3, 0.15);
-    if (now(6.04)) dust(him, FOOT, 0.4, 3, 0.15);
+    const { J, springs, me } = him;
+    PUSH.forEach((a, i) => {
+      if (now(a + 0.12)) {
+        dust(him, FOOT, 2.2, 2 + i, 0.12 + 0.03 * i);
+        springs.rat.v += 1 + i;
+        springs.pad.v += 2;
+      }
+    });
+    if (now(POP)) emit(him, 'clink', { on: me.root, x: 4.4, y: 1.6, z: 3, dir: [-0.3, 0.6, 1], r: 0.5 });
+    // What was in the ball comes out behind it, less and less.
+    for (let i = 0; i < 10; i++)
+      if (now(POP + 0.03 + i * 0.11))
+        emit(him, 'puff', {
+          on: J.ball,
+          x: 0,
+          y: 0,
+          z: 0,
+          kind: 'steam',
+          n: 4 - (i >> 2),
+          r: 0.3 - 0.018 * i,
+          speed: 1.6,
+        });
+    if (now(LANDS)) {
+      dust(him, HOME[0], HOME[1] + 1, 7, 0.24);
+      springs.rat.v += 3;
+    }
   },
   die(him, now) {
     const { J, springs, me } = him;

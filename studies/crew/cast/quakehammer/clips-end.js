@@ -1,9 +1,8 @@
-// He gives up, he helps, he is knocked out.
-import { PI, abs, beat, max, min, sides, sin, span } from '../../../../game/src/actors/kit/curves.js';
+// He gives up, he is knocked out. What he does for others is in clips-helps.js.
+import { PI, abs, beat, max, sides, sin, span } from '../../../../game/src/actors/kit/curves.js';
 import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
 import { snap } from '../../kit/fall.js';
 import { WL, WR, gone, wedgeOff } from './clips-disarmed.js';
-import { BOTTOM, CELL, HEAP, PAVED } from './model.js';
 import { V, lie } from './numbers.js';
 import { bell, cue, fling, put, toWrist } from './pose.js';
 
@@ -61,64 +60,6 @@ export function surrender(him, u) {
   F.up = lid > 0.3 ? 0.9 : 0.2 * up;
   F.look = peek > 0.9 ? 0.6 * sin((u - 1.6) * 8) : 0;
   cue(P, 'fold', u > 0.32);
-}
-
-// A new path. Three soft pats on the loose ground, a look back at the small one, one hop sideways by his own width (the ground comes to him while both boots are in the air), and the small one tries the finished piece.
-export function helps(him, u) {
-  const { P } = him,
-    { F } = P;
-  P.props = 1;
-  const TAPS = [0.55, 1.1, 1.65],
-    hopK = clamp01((u - 3.0) / 0.5),
-    s = (P.sc = ease(hopK)),
-    LEFT = [1, 0.7, 0.46, 0.2];
-  let heap = LEFT[0],
-    gap = 0.75;
-  TAPS.forEach((n, i) => {
-    heap = mix(heap, LEFT[i + 1], ease((u - n + 0.02) / 0.05));
-    gap = min(gap, 0.75 * min(1, abs(u - n) / 0.24) ** 1.4);
-    cue(P, 'pat' + i, u >= n && u < 3);
-  });
-  P.heap = heap;
-  const work = 1 - ease((u - 1.95) / 0.35) + ease((u - 4.84) / 0.34),
-    air = hop(hopK),
-    nod = beat(u, 2.45, 2.55, 2.6, 2.75) + beat(u, 2.7, 2.8, 2.85, 2.98),
-    low = max(PAVED, HEAP * heap);
-  P.tie = 1 - work;
-  P.rx = 0.14 * work;
-  P.near = 1;
-  toWrist(P, 0, BOTTOM + low + gap + 0.22 * beat(u, 0.02, 0.22, 0.26, 0.4), 1.75, work);
-  P.hp = 0.05 * (1 - work);
-  P.hum = 0;
-  const back = 1 - work,
-    seen = ease((u - 3.5) / 0.2) * (1 - ease((u - 4.84) / 0.34)),
-    dips = beat(u, 4.13, 4.2, 4.22, 4.36) + 1.2 * beat(u, 4.53, 4.6, 4.62, 4.8);
-  P.hy = -0.5 * back * (1 - s) - 0.68 * seen;
-  P.wx -= 1.0 * seen;
-  P.wy -= 0.26 * dips;
-  P.hp += 0.2 * dips;
-  P.wx += -0.9 * back * (1 - s) + 0.7 * back * air;
-  P.wy += -0.25 * nod * back;
-  P.hp += 0.24 * nod * back;
-  P.y += 0.55 * air - 0.16 * beat(u, 2.85, 2.95, 3.0, 3.08) - 0.16 * beat(u, 3.46, 3.52, 3.56, 3.75);
-  P.rz = -0.16 * air;
-  for (const i of [0, 1]) put(P, i, 0, 0.7 * air * (i ? 1 : 0.85), 0, 0, sides[i] * 0.16, -0.2 * air);
-  cue(P, 'hop0', hopK >= 1 && u < 4.5);
-  F.mood = u < 1.9 || u > 4.95 ? (gap < 0.2 ? 'blink' : 'chuckle') : u < 3 || u > 4.13 ? 'chuckle' : 'smug';
-  F.look = -0.9 * max(back * (1 - s), seen);
-  F.up = -0.5 * back;
-  let x = -CELL * (1 + s),
-    y = 0;
-  for (const n of TAPS) y += 0.35 * hop(clamp01((u - n - 0.03) / 0.26));
-  for (const n of [2.1, 2.45, 2.8]) y += 0.5 * hop(clamp01((u - n) / 0.3));
-  for (const n of [3.75, 4.15]) {
-    const k = clamp01((u - n) / 0.36);
-    x += (CELL / 2) * ease(k);
-    y += 0.8 * hop(k);
-  }
-  y += 0.4 * hop(clamp01((u - 4.6) / 0.28));
-  P.kx = x;
-  P.ky = y;
 }
 
 // One blow too many on a bell.

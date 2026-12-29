@@ -36,5 +36,13 @@ export const DRAG = 1.59;
 export const TICK = 0.36;
 export const HITLOG = 2.32;
 export const OFF2 = 3.25; // where the second log points when it comes off, and when
-export const SEED1 = [1.6, 2.02, 2.44];
-export const SEED2 = [5.0, 5.4, 5.8];
+// The garden: he presses three holes; the little one hops from one to the next, throws a seed ahead and lands on it; tick, tick, tick, the log pushes the shoot into the row;
+// the little one joins the row; the flowers throw new seeds.
+export const GARDEN = {
+  press: 0.6,
+  sow: [1.15, 1.57, 1.99],
+  land: [1.37, 1.79, 2.21],
+  ticks: [4.0, 4.25, 4.5],
+  joins: 5.15,
+  pop: 6.05,
+};

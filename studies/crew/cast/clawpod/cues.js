@@ -219,9 +219,10 @@ const NUMBERED = {
     dust(him, s * 3, 3.4, i > 5 ? 1 : 2, 0.16);
     G.nod.v -= s * (i > 5 ? 0.6 : 1.6);
   },
-  corner(him) {
+  rap(him, i) {
     const { G } = him;
-    G.nod.v += 0.8;
+    emit(him, 'clink', ground(him, 0, 0, { y: HUT[1] + 0.9, dir: [0, 1, 0.3], r: 0.45 + 0.15 * i }));
+    G.nod.v += 3;
   },
   clench(him) {
     const { G } = him;

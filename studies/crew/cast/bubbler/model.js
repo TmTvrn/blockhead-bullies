@@ -7,6 +7,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt as hex, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
+import { bathThings } from './bath-things.js';
 import { film, slimeSkin, Skin, Bellows } from './film.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
@@ -576,6 +577,11 @@ export function makeModel() {
   const dome = new T.SphereGeometry(1, 18, 6, 0, 2 * PI, 0, PI / 2);
   const slime = own('slime', new T.Mesh(dome, slimeSkin(0.2)), 'slime in the throat');
   slime.receiveShadow = true;
+  const bath = bathThings();
+  own('all', bath.kids, 'little ones');
+  own('all', bath.mud, 'mud');
+  own('all', bath.clear.mesh, 'clear bubble');
+  own('all', bath.suds, 'suds');
   // Light behind the gaps when he bursts.
   const glow = (n, l) => {
       const P = [],
@@ -742,6 +748,7 @@ export function makeModel() {
     face,
     bellows,
     skin,
+    bath,
     small,
     drops,
     slime,

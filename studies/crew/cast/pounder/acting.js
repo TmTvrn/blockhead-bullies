@@ -10,7 +10,8 @@ import { weld } from '../../kit/weld.js';
 import { makeBent } from './bend.js';
 import { recoverbare, strikebare, windbare } from './clips-bare.js';
 import { fidgetbare, laughbare, recovershotbare, strikeshotbare, windshotbare } from './clips-bareshot.js';
-import { die, disarmed, helps, surrender } from './clips-end.js';
+import { die, disarmed, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { gasp, ouch, panic, panicbare, stun } from './clips-hurt.js';
 import { fidget, laugh } from './clips-idle.js';
 import { notice, recover, strike } from './clips-meteor.js';
@@ -33,7 +34,7 @@ export const CARD = {
   weapon: 'Cranks up his piston fist, hauls it overhead and lets it fall: rings run out over the floor',
   tool: 'After the slam the fist sticks in the floor. Punch the brass latch at the elbow and the arm comes off; then the padded glove of the little one',
   helps:
-    'Builds steps for small neighbours: the little hand holds the step still, the big dented fist taps it in very, very gently',
+    'Mends a stool, with a little one on it: the giant fist goes up, everybody holds his breath, and one finger goes tick',
   size: [1.9, 3.0, 10.5],
   // Meteor!: stuck in the hole he has made (joint `hole`)
   digs: ['finger tip', 'finger pin', 'finger', 'knuckle plate'],
@@ -211,7 +212,7 @@ function begin(him, s, old) {
     { time: t = 0, phase = 'idle' } = s,
     downed = him.seam.next(s, clip.id, clip.at),
     follows = t >= clip.at && t - clip.at < 0.12 && phase !== 'strike',
-    alike = old.br < 0 && old.d === P.d && old.g === P.g && old.bench === P.bench;
+    alike = old.br < 0 && old.d === P.d && old.g === P.g;
   clip.fade = clip.id === 'idlego' ? 0.3 : 0.14;
   clip.from = !downed && follows && alike ? old : null;
   clip.since = t;

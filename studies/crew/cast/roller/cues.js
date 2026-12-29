@@ -1,5 +1,7 @@
 // Effects: what is seen and what jolts the moment something happens.
 import { ARM } from './model.js';
+import { BUMPS } from './path.js';
+import { spot } from './trip.js';
 const { cos, sin } = Math;
 const emit = (him, n, o) => him.me.fx?.emit(n, o),
   at = (him, n, x, y, z, o = {}) => ({ on: him.J[n], x, y, z, ...o });
@@ -163,6 +165,9 @@ export function hear(him, n) {
     emit(him, 'puff', { on: him.me.root, ...here(him, 0, 4.2), y: 0.2, n: 5 + 2 * i, r: 0.2 + 0.04 * i, speed: 2 });
     G.nod.v += 3;
     G.cap.v += 2;
+  } else if (k === 'mole') {
+    const [x, z] = spot(BUMPS[i][0], BUMPS[i][1]);
+    emit(him, 'puff', { on: him.me.root, x, y: 0.4, z, n: 3 + i, r: 0.16 + 0.03 * i, speed: 2 });
   } else if (k === 'mop') {
     emit(him, 'puff', { on: him.me.root, ...here(him, 0, 4), y: 0.05, n: 2, r: 0.14, speed: 1.2 });
     G.lean.v += i % 2 ? 2 : -2;

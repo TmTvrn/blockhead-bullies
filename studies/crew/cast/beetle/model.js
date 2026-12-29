@@ -5,12 +5,13 @@
 // Joints: all > body > head (slides back in), hood (axle), yoke (axle) > hornL/R (hinge pins, axis z), cylL/R, rodL/R (the pistons);
 //   hood > knot (his cap, flat while he lies on it), body > caseL/R (wing cases, hinge CASE.axis), fanL/R (rise on posts). all > thighFL.., shinFL.., footFL.. (F/B = front/back, solved by acting.js).
 //   all > armL/R: cranked blue arms on a brass pin beside the front arch, folded under the wing cases; in Surrender they carry the cases round to the front, like two doors.
-//   Props for Helps, hidden otherwise: beam, pal, the saddles and repairs on the horns belong to the beam.
+//   yoke > mends: saddles and repairs on the horns, only in Helps. all > scene: the other props of Helps, see props.js.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
+import { TREE, props } from './props.js';
 const { sin, cos, PI, hypot, max, min, abs } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z);
 export const SIDE = [
@@ -201,15 +202,10 @@ const on = (i, t, d) => {
   return [a[0] + (b[0] - a[0]) * t - e[1] * d, a[1] + (b[1] - a[1]) * t + e[0] * d];
 };
 
-export const GRIP = 0.1,
-  CARRY = 0.95; // how far the horns are held out while he carries
-const rnd = (n) => {
-  const v = sin(n * 127.1 + 11.3) * 43758.5453;
-  return v - Math.floor(v);
-};
+export const GRIP = 0.1; // how far the horns are open while he carries
 
 export function makeModel() {
-  const W = { all: [0, 0, 0], body: BODY, head: HEAD, hood: AXLE, yoke: AXLE, beam: AXLE, pal: [0, 0, 0] },
+  const W = { all: [0, 0, 0], body: BODY, head: HEAD, hood: AXLE, yoke: AXLE, mends: AXLE, scene: [0, 0, 0] },
     nodes = [],
     parts = [],
     b = new Board();
@@ -225,12 +221,6 @@ export function makeModel() {
     shift(name, p.geometry);
     parts.push(p);
     return p;
-  };
-  const own = (name, mesh, label) => {
-    shift(name, mesh.geometry);
-    mesh.name = label;
-    parts.push({ node: name, mesh, name: label });
-    return mesh;
   };
   const put = (make, name, o) =>
     parts.push(
@@ -272,8 +262,8 @@ export function makeModel() {
     W['arm' + n] = [DOOR.at[0] * s, DOOR.at[1], DOOR.at[2]];
     node('arm' + n, 'body');
   }
-  node('beam', 'all');
-  node('pal', 'all');
+  node('mends', 'yoke');
+  node('scene', 'all');
   W.knot = [0, AXLE[1] + 2.12, AXLE[2] - 0.35];
   node('knot', 'hood', 'hood'); // the cap: squashed flat while he lies on it
 
@@ -1114,201 +1104,15 @@ export function makeModel() {
     put(pin, fo, { from: [fx - 0.6, ANKLE, fz], to: [fx + 0.6, ANKLE, fz], r: 0.1, caps: 0.2, n: 6, bare: true });
   }
 
-  // ---- props of Helps, painted by hand: a beam, a small friend, saddles and repairs on the horns
-  const wood = new T.MeshPhysicalMaterial({
-      vertexColors: true,
-      roughness: 0.58,
-      clearcoat: 0.3,
-      clearcoatRoughness: 0.4,
-    }),
-    bits = [],
-    hue = new T.Color(),
-    WORN = new T.Color('#d8cdbb');
-  const bit = (f) => {
-    const g = b.take('beam', 'red').geometry,
-      P = g.attributes.position,
-      E = g.attributes.edge,
-      c = new Float32Array(P.count * 3);
-    for (let i = 0; i < P.count; i++) {
-      const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)];
-      hue.set(typeof f === 'string' ? f : f(x, y, z));
-      if (E.getX(i) > 0.9 && rnd(x * 3 + y * 7 + z * 5) > 0.72) hue.lerp(WORN, 0.55);
-      hue.toArray(c, i * 3);
-    }
-    g.setAttribute('color', new T.BufferAttribute(c, 3));
-    bits.push(g);
-  };
-  const prop = (node, name) => {
-    const g = new T.BufferGeometry(),
-      idx = [];
-    let k = 0;
-    for (const x of bits) {
-      for (const i of x.index.array) idx.push(i + k);
-      k += x.attributes.position.count;
-    }
-    for (const a of ['position', 'normal', 'color'])
-      g.setAttribute(a, new T.BufferAttribute(Float32Array.from(bits.flatMap((x) => [...x.attributes[a].array])), 3));
-    g.setIndex(idx);
-    bits.length = 0;
-    const m = own(node, new T.Mesh(g, wood), name);
-    m.castShadow = m.receiveShadow = true;
-    return m;
-  };
-  const SEAT = V(0, on(1, 0.5, 0)[1] - 0.12, PIN[2] - 0.72),
-    B = new T.Matrix4().makeTranslation(...SEAT.toArray()).multiply(at(0, 0, 0, -CARRY, 0, 0));
-  // The beam: three thick planks side by side, blue end caps, a steel band in the middle.
-  for (const [i, z] of [
-    [0, -0.33],
-    [1, 0],
-    [2, 0.33],
-  ]) {
-    b.box(0, 0.012 * (i % 2), z, 8.3, 0.5, 0.32, { at: B, bevel: 0.05 });
-    bit(['#b5702f', '#c98440', '#a9652a'][i]);
-  }
-  for (const [x, y, z, l] of [
-    [1.4, 0.27, 0.04, 1.6],
-    [-0.9, 0.258, 0.38, 1.0],
-    [1.7, -0.02, 0.485, 1.6],
-    [-1.6, 0.08, 0.485, 1.9],
-  ]) {
-    y > 0.2
-      ? face(
-          b,
-          [
-            [-1, -1],
-            [1, -1],
-            [1, 1],
-            [-1, 1],
-          ].map(([i, j]) => V(x + (i * l) / 2, y + 0.004, z + j * 0.016)),
-          V(0, 1, 0),
-          [0, 0, 0, 0],
-          { at: B },
-        )
-      : face(
-          b,
-          [
-            [-1, -1],
-            [1, -1],
-            [1, 1],
-            [-1, 1],
-          ].map(([i, j]) => V(x + (i * l) / 2, y + j * 0.016, z + 0.009)),
-          V(0, 0, 1),
-          [0, 0, 0, 0],
-          { at: B },
-        );
-    bit('#6e3c17');
-  }
-  for (const s of [1, -1]) {
-    b.box(4.1 * s, 0, 0, 0.56, 0.66, 1.16, { at: B, bevel: 0.06 });
-    bit('#1a3a86');
-  }
-  // Saddles stand on the backs of the horns, turned so that the beam lies level when he holds them out. A strap of blue rubber and a bolt that does not fit hold the left one, a patch the right one.
-  for (const [, s] of SIDE) {
-    const [x] = on(1, 0.5, 0),
-      T0 = at(PIN[0] * s, PIN[1], 0, 0, 0, -s * GRIP).multiply(at(-PIN[0] * s, -PIN[1], 0)),
-      M = at((x + 0.25) * s, 0, 0).multiply(B),
-      o = { at: M, bevel: 0.05 },
-      on3 = (X, Y, z, a = 0) => T0.clone().multiply(at(X * s, Y, z, 0, 0, a));
-    b.block(
-      [
-        [-0.42, -0.25, -0.86],
-        [0.42, -0.25, -0.86],
-        [-0.42, -0.25, 0.86],
-        [0.42, -0.25, 0.86],
-        [-0.42, -0.5, -0.86],
-        [0.42, -0.5, -0.86],
-        [-0.42, -0.62, 0.86],
-        [0.42, -0.62, 0.86],
-        [-0.42, -1.3, 0.1],
-        [0.42, -1.3, 0.1],
-      ],
-      o,
-    );
-    for (const e of [1, -1]) b.box(0, 0, e * 0.73, 0.84, 0.7, 0.24, o);
-    bit('#1a3a86');
-    if (s > 0) {
-      for (const [a, k] of [
-        [0.42, 0],
-        [0.62, 0],
-      ]) {
-        const [X, Y] = on(0, a, 0),
-          e = dir(0);
-        b.box(0, 0, k, 1.24, 0.22, 1.12, { at: on3(X, Y, PIN[2], Math.atan2(-e[0] * s, e[1])), bevel: 0.05 });
-      }
-      bit('#2450b4');
-      const [X, Y] = on(0, 0.52, 0.1);
-      b.turned(
-        [
-          [0.36, 0],
-          [0.36, 0.2, 1],
-          [0.3, 0.26, 1],
-          [0, 0.26],
-        ],
-        6,
-        { at: on3(X, Y, PIN[2] + 0.5).multiply(at(0, 0, 0, PI / 2, 0, 0)) },
-      );
-      bit('#d2cdc6');
-    } else {
-      const [X, Y] = on(1, 0.35, 0);
-      b.box(0, 0, 0, 0.86, 0.66, 0.12, { at: on3(X, Y, PIN[2] + 0.5, 0.3), bevel: 0.04 });
-      bit('#c79a3e');
-      for (const [i, j] of [
-        [-0.3, 0],
-        [0.3, 0],
-      ])
-        b.turned(
-          [
-            [0.09, 0],
-            [0.09, 0.05, 1],
-            [0, 0.09],
-          ],
-          7,
-          { at: on3(X, Y, PIN[2] + 0.56, 0.3).multiply(at(i, j, 0, PI / 2, 0, 0)) },
-        );
-      bit('#d2cdc6');
-    }
-  }
-  prop('beam', 'beam');
-  // The friend: red body, yellow face, blue boots and mitts. His arms are the points beyond x .47; acting.js turns them.
-  b.box(0, 0.72, 0, 0.86, 0.84, 0.72, { bevel: 0.08 });
-  b.box(0, 1.17, 0, 0.44, 0.14, 0.4, { bevel: 0.04 });
-  bit('#b3110f');
-  b.box(0, 0.78, 0.37, 0.62, 0.58, 0.1, { bevel: 0.04 });
-  bit('#efac12');
-  for (const [x, y, w, h] of [
-    [0.15, 0.87, 0.055, 0.09],
-    [-0.15, 0.87, 0.055, 0.09],
-    [0, 0.66, 0.15, 0.055],
-  ])
-    face(
-      b,
-      [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].map(([i, j]) => V(x + i * w, y + j * h, 0.424)),
-      V(0, 0, 1),
-      [0, 0, 0, 0],
-    );
-  bit('#0b0a0c');
-  for (const s of [1, -1]) {
-    b.box(0.23 * s, 0.16, 0.05, 0.38, 0.24, 0.56, { bevel: 0.05 });
-    b.block(
-      [
-        [0.48, 0.09],
-        [0.96, 0.17],
-      ].flatMap(([x, w]) => [
-        [x * s, 0.86 - w, -w],
-        [x * s, 0.86 + w, -w],
-        [x * s, 0.86 - w, w],
-        [x * s, 0.86 + w, w],
-      ]),
-      { bevel: 0.04 },
-    );
-  }
-  bit('#1a3a86');
-  prop('pal', 'pal');
+  // ---- props of Helps, see props.js
+  const SEAT = [0, on(1, 0.8, 0)[1], PIN[2] - THICK - TREE.r - 0.24],
+    guests = props({ on, dir, grip: GRIP, pin: PIN, axle: AXLE, seat: { t: 0.8, y: SEAT[1], z: SEAT[2] } });
+  parts.push(
+    { node: 'mends', mesh: guests.mends, name: 'mends' },
+    { node: 'scene', mesh: guests.tree, name: 'fallen tree' },
+    { node: 'scene', mesh: guests.flower, name: 'flower' },
+    { node: 'scene', mesh: guests.kids, name: 'little ones' },
+  );
   const at3 = (z, v, s) => {
     const i = z < ROOF[1][0] ? 1 : 0,
       k = (z - ROOF[i][0]) / (ROOF[i + 1][0] - ROOF[i][0]),
@@ -1333,7 +1137,8 @@ export function makeModel() {
     nodes,
     parts,
     face: look,
-    deck: local('yoke', SEAT.toArray()),
+    guests,
+    seat: local('yoke', SEAT), // where the trunk lies on his horns
     tip: { L: W.tipL, R: W.tipR },
     mounts: SIDE.map(([n, s]) => ({
       node: 'yoke',

@@ -14,7 +14,7 @@ export const D = {
   fume: 3,
   disarmed: 7.8,
   surrender: 4,
-  helps: 5.2,
+  helps: 6.4,
   die: 2.6,
 };
 // In the strike: the slab hits the floor. Counted from then on he is `planted`, on into the recovery.
@@ -26,3 +26,6 @@ export const UP = 1.35,
 // Disarmed: the second wedge goes, and so long the slab falls flat.
 export const OFF = 3.1,
   DROP = 0.07;
+// Helps: his pats, and the knock that everybody feels.
+export const PATS = [0.75, 1.95, 2.95, 3.25],
+  KNOCK = 4.4;

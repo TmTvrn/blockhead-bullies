@@ -12,6 +12,9 @@ export const ALL = [0, 1, 2, 3], // his fingers
   STAND = 0.7, // how much of a step a finger stands
   INNER = -0.76, // the ends of the pad, as seen from the wrist
   OUTER = -0.42;
+// The hut of Helps: how much wider and lower it is than drawn.
+export const ROOMY = 1.4,
+  LOW = 0.75;
 // Where the pieces lie: [place, turn].
 export const eu = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
 export const NUTL = [new T.Vector3(-3.7, 0, 1.5), eu(0.05, 0.4, 0)];

@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { clamp01, ease } from '../../../../game/src/core/math.js';
 import { Q, V, boots, burst, lowest } from './clockwork.js';
+import { placeGarden } from './garden.js';
 import { ELBOW, FACE, HIGH, LONG, OUTER, ROWS, SHOE, STAND, STUD, TOP } from './model.js';
 const { max, min, sin, sqrt } = Math;
 
@@ -66,10 +67,7 @@ export function apply(him) {
   boots(J, P, lean);
   J.nut.visible = !!F.nut;
   if (F.nut) place(J.nut, F.nut);
-  J.pal.visible = !!F.pal;
-  if (F.pal) place(J.pal, F.pal);
-  for (const m of me.bed.meshes) m.visible = !!F.bed;
-  if (F.bed) me.bed.set(F.bed.open, F.bed.tall, F.bed.fall);
+  placeGarden(him);
   if (boom) burst(J, PIECES, P.boom, him.hull);
   him.live.dizzy = P.dizzy;
   showFace(him);

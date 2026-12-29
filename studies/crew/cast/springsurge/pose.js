@@ -57,6 +57,8 @@ export const fresh = () => ({
   sad: 0, // the mouth, see face.js
   cart: 0, // it is there, and its clock
   cu: 0,
+  away: 0, // how far he has stepped back for it, and turned
+  aside: 0,
   die: 0, // seconds since he burst
   t: 0,
   calm: 1,

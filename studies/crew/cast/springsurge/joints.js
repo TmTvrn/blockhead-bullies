@@ -216,8 +216,8 @@ export function apply(him) {
     J[n].position.copy(rest[n][0]);
     J[n].quaternion.copy(rest[n][1]);
   }
-  J.all.position.set(0, 0, 0);
-  J.all.rotation.set(0, 0, 0);
+  J.all.rotation.set(0, P.aside, 0);
+  J.all.position.set(P.away * sin(P.aside), 0, P.away * cos(P.aside));
   body(him, buzz);
   boots(him);
   sitDown(him);

@@ -6,9 +6,11 @@ import { SPOTS, shiver } from './clips-end.js';
 import { door } from './door.js';
 import { lowest } from './hulls.js';
 import { ofLeg, takenFrom, tossAll } from './loose.js';
-import { ANKLE, AXLE, BODY, CARRY, CASE, CYL, HIP, L1, L2, LEGS, LUG, PIN, SIDE, STANCE } from './model.js';
+import { ANKLE, AXLE, BODY, CASE, CYL, HIP, L1, L2, LEGS, LUG, PIN, SIDE, STANCE } from './model.js';
+import { guests } from './guests.js';
 import { AT, TOUCH, V, place } from './numbers.js';
 import { FOOT, fresh } from './pose.js';
+import { PLACE, TREE } from './props.js';
 import { BURST } from './times.js';
 const { sqrt } = Math;
 
@@ -217,30 +219,29 @@ function leg(him, i) {
   bone(J['shin' + n], knee, ank);
 }
 
-// The beam lies in two saddles on the backs of the horns and goes where they go; the friend stands on it and balances with his arms.
+// Helps: the tree lies in the saddles on his horns, or across the way on root and crown; P.held says how much of the one and the other.
 function carry(him) {
-  const { J, placed, me, P } = him;
-  J.beam.position.setFromMatrixPosition(placed.yoke);
-  J.beam.quaternion.setFromRotationMatrix(placed.yoke);
-  q.setFromAxisAngle(nx.set(1, 0, 0), -CARRY).premultiply(J.beam.quaternion);
-  const pal = J.pal;
-  pal.position
-    .set(...me.deck)
-    .applyMatrix4(placed.yoke)
-    .add(v.set(P.slide, 0.26 + 0.7 * P.palHop, 0).applyQuaternion(q));
-  pal.quaternion.copy(q).multiply(q2.setFromEuler(e.set(0, P.palTurn, P.palLean)));
-  const A = him.palMesh.geometry.attributes.position;
-  for (let i = 0; i < A.count; i++) {
-    const x = him.palBase[i * 3],
-      y = him.palBase[i * 3 + 1] - 0.86;
-    if (abs(x) < 0.47 || y < -0.2) continue;
-    const s = x > 0 ? 1 : -1,
-      r = s > 0 ? P.palL : P.palR,
-      X = abs(x) - 0.46;
-    A.array[i * 3] = s * (0.46 + X * cos(r) - y * sin(r));
-    A.array[i * 3 + 1] = 0.86 + X * sin(r) + y * cos(r);
-  }
-  A.needsUpdate = true;
+  const { J, placed, me, P } = him,
+    { tree, flower, kids } = me.guests;
+  v.fromArray(me.seat).applyMatrix4(placed.yoke);
+  w.set(0, TREE.y, TREE.z);
+  tree.position.lerpVectors(w, v, P.held);
+  tree.position.y = max(tree.position.y, TREE.y);
+  tree.rotation.set(P.roll, 0, P.rz * P.held);
+  tree.visible = flower.visible = true;
+  flower.rotation.set(P.bob, 0, 0);
+  kids.show(...guests(P.ct));
+  // While he steps back the tree and the way stay where they are.
+  const left = PLACE.away - P.away;
+  J.scene.position.set(-sin(P.aside) * left, 0, cos(P.aside) * left);
+  J.scene.rotation.y = PLACE.aside - P.aside;
+}
+
+function helpers(him) {
+  const { me, P } = him,
+    on = P.fork > 0;
+  if (on !== me.guests.mends.visible) for (const n in me.guests) me.guests[n].visible = on;
+  if (on) carry(him);
 }
 
 function showFace({ P, me, asked }) {
@@ -262,6 +263,9 @@ function showFace({ P, me, asked }) {
 function putOn(him) {
   const { P, J, home, springs } = him,
     tilt = P.k + (P.fork ? 0 : springs.k.x);
+  // In Helps he steps back and turns, see PLACE.
+  J.all.position.z = P.away;
+  J.all.rotation.y = P.aside;
   bodyAndShell(him);
   swing(him, tilt);
   for (const n of OF_BODY) place(him, n, 'body');
@@ -273,8 +277,7 @@ function putOn(him) {
   if (P.loose) tossAll(him);
   pistons(him);
   if (P.gone !== 3) for (let i = 0; i < 4; i++) leg(him, i);
-  J.beam.visible = J.pal.visible = P.fork > 0;
-  if (P.fork > 0) carry(him);
+  helpers(him);
   him.live.dizzy = P.dizzy ?? 0;
   showFace(him);
 }

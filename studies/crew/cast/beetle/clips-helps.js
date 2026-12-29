@@ -1,82 +1,92 @@
-// He helps: a beam in two saddles, and a small friend on it.
-import { PI, abs, beat, cos, max, min, sin } from '../../../../game/src/actors/kit/curves.js';
-import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
-import { tween } from '../../kit/fall.js';
-import { CARRY, GRIP } from './model.js';
-import { horns } from './pose.js';
-import { TOTAL } from './times.js';
-const { exp } = Math;
+// He helps: a fallen tree lies across the way and the little ones cannot get past it. He heaves it over his head, they walk through under it.
+// The smallest one stops right below to smell a flower. His knees shake; he blows it on its way like a feather. Down with the tree, he pants;
+// and there they stand on top of it, for climbing over was easy all the time. They want to go through again.
+import { beat, max, sin } from '../../../../game/src/actors/kit/curves.js';
+import { mix } from '../../../../game/src/core/math.js';
+import { until } from '../../kit/cues.js';
+import { snap, tween } from '../../kit/fall.js';
+import { GRIP } from './model.js';
+import { fall, horns, ring } from './pose.js';
+import { PLACE } from './props.js';
+import { HELPS } from './times.js';
 
-// With his horns back on, one strapped, one patched, he carries: a beam in two saddles and a small friend who walks along it; so he leans, very gently, the other way.
-// Down, brace, push; halfway it sticks and his knees tremble; up, a proud moment; then he lets them down as if they were eggs, and the friend goes for a walk just now.
-// Hops of the friend: from, to, where to, how high. Over there in five careful ones; back in two great leaps.
-const EDGE = 1.2;
-const HOPS = [
-  [2.62, 2.78, -0.72, 0.3],
-  [2.84, 2.99, -0.25, 0.26],
-  [3.06, 3.21, 0.22, 0.3],
-  [3.27, 3.42, 0.7, 0.26],
-  [3.48, 3.63, EDGE, 0.3],
-  [3.98, 4.2, 0.05, 0.75],
-  [4.28, 4.5, -EDGE, 0.75],
-];
+const { lift, stuck, free, up, shake, breathe, blow, drop, land, sees, sighs } = HELPS;
+// How he stands with his horns under the tree, and with the tree over his head: tilt of the horns, height, lean.
+const LOW = { k: 1.9, y: -1.0, rx: 0.2 },
+  HIGH = { k: 0.6, y: 0.34, rx: -0.04 };
+
+// 0 the tree lies, 1 it is over his head.
+const raised = (t) =>
+  (0.36 * tween(t, lift, stuck) -
+    0.05 * tween(t, stuck, free) +
+    0.69 * tween(t, free, up) +
+    0.07 * ring(t, up, 17, 5) -
+    0.13 * tween(t, shake, breathe) +
+    0.07 * tween(t, blow, blow + 0.2)) *
+  (1 - fall(t, drop, land));
+
 export function helps({ P }, t) {
   const { t: now, F, calm } = P,
-    walker = (t) => {
-      let x = -EDGE,
-        y = 0,
-        n = 0,
-        dip = 0;
-      t = ((t % TOTAL.helps) + TOTAL.helps) % TOTAL.helps;
-      for (const [a, b, to, hi] of HOPS) {
-        if (t <= a) break;
-        const k = clamp01((t - a) / (b - a));
-        x = mix(x, to, k);
-        y = hi * hop(k);
-        n += ease(k);
-        if (t > b) dip += hi * exp(-(t - b) * 11) * sin(min(PI, (t - b) * 20));
-      }
-      return [x, y, n, dip];
-    };
-  const [x, y, n, dip] = walker(t),
-    was = walker(t - 0.1)[0],
-    stall = beat(t, 0.66, 0.74, 1.22, 1.3),
-    tip = beat(t, 0.72, 0.84, 1.1, 1.3),
-    late = beat(t, 0.82, 0.96, 1.2, 1.4),
-    top = beat(t, 1.58, 1.66, 2.3, 2.42);
-  const up =
-      -0.17 * beat(t, 0, 0.26, 0.4, 0.52) +
-      0.52 * tween(t, 0.42, 0.68) -
-      0.09 * tween(t, 0.74, 1.22) +
-      0.67 * tween(t, 1.26, 1.52) -
-      0.1 * tween(t, 1.52, 1.7) -
-      1.0 * tween(t, 2.5, 4.4),
-    knees = stall * calm;
+    k = raised(t),
+    tight = beat(t, stuck - 0.05, stuck + 0.05, free, free + 0.1),
+    knees = max(tight, beat(t, shake, breathe - 0.2, blow, blow + 0.15)) * calm,
+    air = beat(t, breathe, blow - 0.05, blow, blow + 0.08), // cheeks full
+    puff = beat(t, blow, blow + 0.06, blow + 0.22, blow + 0.4),
+    pant = tween(t, land + 0.05, land + 0.2) * (1 - tween(t, sees - 0.1, sees + 0.1)),
+    sigh = beat(t, sighs, sighs + 0.2, sighs + 0.3, sighs + 0.6);
   P.fork = 1;
-  P.y = -0.62 + 1.1 * up + 0.045 * sin(now * 57) * knees - 0.22 * dip + 0.03 * sin(t * 9) * top;
-  P.rx = 0.05 - 0.1 * up + 0.04 * stall;
-  P.x = -0.22 * (was / EDGE) - 0.2 * late + 0.05 * sin(now * 43) * knees;
-  P.rz = ((0.055 * was) / EDGE + 0.09 * late + 0.012 * sin(now * 43 + 1) * knees) * calm - 0.03 * dip * x;
-  P.k = CARRY - P.rx + 0.05 * dip;
+  P.away = PLACE.away;
+  P.aside = PLACE.aside;
+  P.held = tween(t, lift - 0.04, lift + 0.08) * (1 - tween(t, land - 0.05, land));
+  P.k = mix(LOW.k, HIGH.k, k) - 0.05 * beat(t, 0.2, 0.45, 0.6, lift);
+  P.y = mix(LOW.y, HIGH.y, k) + 0.05 * sin(now * 53) * knees - 0.1 * beat(t, 0.45, 0.62, lift, lift + 0.15);
+  P.y += 0.09 * pant * sin((t - land) * 17) - 0.1 * sigh;
+  P.rx = mix(LOW.rx, HIGH.rx, k) - 0.07 * air + 0.09 * puff;
+  P.x = 0.05 * sin(now * 41) * knees;
+  P.rz = (0.05 * beat(t, stuck, stuck + 0.08, free, free + 0.15) + 0.014 * sin(now * 37) * knees) * calm;
+  P.roll = 0.05 * sin(now * 31) * knees + 0.1 * ring(t, up, 9, 3);
   horns(P, GRIP);
-  P.hrz = -P.rz;
-  P.hrx = -0.14 - 0.06 * up + 0.1 * stall;
-  P.hood = 0.1 * knees * abs(sin(now * 29));
-  // The friend: tips when it sticks, cheers at the top, and moves along the beam only while he is in the air.
-  P.slide = x;
-  P.palHop = (y + top * abs(sin((t - 1.58) * 11)) * 0.55 * calm) / 0.7;
-  const out = tween(t, 2.62, 2.78) - tween(t, 3.98, 4.2),
-    back = tween(t, 3.98, 4.2) - tween(t, 4.5, 4.66),
-    rock = cos(n * PI) * (t < 4.5 ? 1 : 1 - tween(t, 4.5, 4.66)) * tween(t, 2.62, 2.78);
-  P.palTurn = 0.7 * out - 0.7 * back;
-  P.palLean = (0.26 * tip * (1 + 0.3 * sin(now * 14)) - 0.1 * rock) * calm;
-  const cheer = max(top, y > 0.4 ? 1 : 0),
-    flap = 0.13 * sin(now * 6) + 0.55 * tip * sin(now * 17) + 0.3 * rock;
-  P.palL = mix(0.15 + flap, 1.15 + 0.25 * sin(now * 22), cheer);
-  P.palR = mix(0.15 - flap, 1.15 - 0.25 * sin(now * 22), cheer);
-  F.up = 0.9;
-  F.look = (0.75 * x) / EDGE;
-  F.brow = 0.5;
-  F.mood =
-    t < 1.5 ? (t > 0.8 && t < 1.2 ? 'shock' : 'grit') : t < 2.5 ? 'haha' : t > 3.98 && t < 4.5 ? 'shock' : 'smug';
+  // The head follows them: to the tree, to those below it, to the flower, and up to those on top.
+  P.hrx = -0.14 * (1 - k) + 0.12 * beat(t, 1.8, 2.1, breathe, blow) - 0.16 * beat(t, sees, sees + 0.12, 5.7, 6);
+  P.hrz = -P.rz + 0.1 * snap(t - sees) * (1 - tween(t, sighs + 0.5, sighs + 0.8));
+  P.hx = 0.3 * puff - 0.12 * air;
+  P.hood = 0.42 * air + 0.16 * pant * max(0, sin((t - land) * 17)) + 0.2 * sigh + 0.08 * knees * sin(now * 29) ** 2;
+  P.bob = 0.09 * sin(now * 2.6) + 0.75 * beat(t, blow, blow + 0.08, blow + 0.25, blow + 0.6);
+  F.up = -0.6 + 0.5 * beat(t, lift, up, up, 1.9) + 1.1 * beat(t, sees, sees + 0.1, 5.75, 5.95);
+  F.look = 0.5 * beat(t, 1.7, 1.9, 2.3, 2.6) - 0.6 * beat(t, sees, sees + 0.1, 5.75, 5.95);
+  F.brow = 0.6 * beat(t, stuck, stuck + 0.05, free, free) + 0.8 * beat(t, sees, sees + 0.08, sighs, sighs + 0.1);
+  F.mood = until(
+    t,
+    ...[
+      'chuckle',
+      0.5,
+      'grit',
+      stuck,
+      'shock',
+      free,
+      'grit',
+      up,
+      'haha',
+      shake,
+      'grit',
+      shake + 0.45,
+      'chatter',
+      breathe,
+    ],
+    ...[
+      'yawn',
+      blow,
+      'shock',
+      blow + 0.32,
+      'grit',
+      land + 0.05,
+      'stun',
+      sees,
+      'shock',
+      sighs,
+      'sleepy',
+      5.95,
+      'chuckle',
+    ],
+  );
 }

@@ -5,7 +5,7 @@ import { bounce } from './flight.js';
 import { boxLow, show } from './limbs.js';
 import { WIDE } from './model.js';
 import { E, G, M4, Q, V, ring, up } from './numbers.js';
-import { BONK, CRATE, D, FLY, HEAVES, HOP, JUMP, LOOT } from './times.js';
+import { BONK, CRASH, D, FLY, HEAVES, HOP, JUMP, LOOT } from './times.js';
 const { PI, abs, cos, exp, hypot, max, min, sin, sqrt } = Math;
 // Only for the length of one call.
 const e = E(),
@@ -213,31 +213,55 @@ function snubbed(him, i, s) {
   at0.add(w);
   place(him, 4, at0, q0, 1 - up(u, 2.5, 0.3));
 }
-// Out of the grass onto his pole, and from there into the crate.
+// A place in the crate, wherever that is just now, into at0 and q0.
+const LIES = [
+  [-0.25, 0.2, 0.15, 0.2],
+  [0.3, 0.3, -0.25, 2],
+  [0.1, 0.45, 0.3, 4],
+  [-0.3, 0.24, -0.35, 1],
+  [0.2, 0.2, 0.3, 5],
+];
+function inCrate({ J: { chest: crate } }, k) {
+  const [x, y, z, turn] = LIES[k];
+  at0.set(x, y, z).applyQuaternion(crate.quaternion).add(crate.position);
+  q0.copy(crate.quaternion).multiply(q2.setFromEuler(e.set(0.2, turn, 0.1)));
+}
+// Out of the grass onto his pole, from there into the crate, and with a crash back into the grass.
 function found(him, i, s) {
   const T1 = s.a,
-    T2 = T1 + JUMP;
-  at0.set(s.x, 0.06, s.z);
-  q0.setFromEuler(e.set(0.2, s.j * 2, 0));
-  const c = s.u - s.drop;
-  // It shows up when the sweep parts the grass.
-  if (s.u < T1) {
-    const j = up(s.u, T1 - 0.3, 0.3);
-    at0.y += 0.12 * j * abs(sin(him.P.t * 50));
-    return place(him, i, at0, q0, up(s.u, T1 - 0.34, 0.14));
+    T2 = T1 + JUMP,
+    c = (s.u - s.drop) / 0.22,
+    out = (s.u - CRASH + 0.04 * (1 - s.j)) / 0.42;
+  if (s.u < T1 || out >= 0) {
+    // Its place in the grass. Just before it leaps it trembles.
+    inCrate(him, s.j);
+    const k = s.u < T1 ? 1 : clamp01(out),
+      j = up(s.u, T1 - 0.3, 0.3) * (s.u < T1 ? 1 : 0);
+    w.set(s.x, 0.1 + 0.14 * j * abs(sin(him.P.t * 50)), s.z);
+    at0.lerp(w, k);
+    at0.y += 1.5 * sin(PI * k);
+    q0.slerp(q2.setFromEuler(e.set(0.25, s.j * 2, 0.1)), k).multiply(q2.setFromAxisAngle(X, 2 * PI * k));
+    return place(him, i, at0, q0);
+  }
+  if (c >= 1) {
+    inCrate(him, s.j);
+    return place(him, i, at0, q0);
   }
   stick(him, HUNG[s.j], 0.5 * ring(s.u - T2, 44, 7));
   if (s.u < T2) {
     const k = 1 - (1 - clamp01((s.u - T1) / JUMP) ** 1.7) ** 0.6;
+    at0.set(s.x, 0.1, s.z);
+    q0.setFromEuler(e.set(0.25, s.j * 2, 0.1));
     return place(him, i, at0.lerp(pos, k), q0.slerp(quat, k), 1);
   }
-  if (c < 0) return place(him, i, pos, quat);
-  at0.set(CRATE[0] + [-0.1, 0.3, -0.3][s.j], 0.2, CRATE[1] + (s.j % 2) * 0.3 - 0.1);
-  w.copy(pos);
-  w.lerp(at0, clamp01(c / 0.22));
-  w.y = max(at0.y, pos.y - 0.5 * 50 * c * c) + 0.12 * abs(sin(min(PI, max(0, c - 0.22) * 16)));
-  quat.slerp(q0, clamp01(c / 0.22));
-  place(him, i, w, quat, s.u < 4.23 ? 1 : 0); // gone among the others while the shoe pats the lot down
+  if (c > 0) {
+    w.copy(pos);
+    inCrate(him, s.j);
+    pos.lerp(at0, c);
+    pos.y = mix(w.y, at0.y, c * c);
+    quat.slerp(q0, c);
+  }
+  place(him, i, pos, quat);
 }
 const KINDS = {
   pull: pulled,
@@ -252,8 +276,8 @@ const KINDS = {
   help: found,
   // What he found before.
   kept(him, i, s) {
-    at0.set(CRATE[0] + s.x, i === 5 ? 0.42 : 0.2, CRATE[1] + s.z);
-    place(him, i, at0, q0.setFromEuler(e.set(i === 5 ? 0.25 : 0, i, i === 5 ? 0.2 : 0)));
+    inCrate(him, s.at);
+    place(him, i, at0, q0);
   },
 };
 export function thing(him, i, s) {

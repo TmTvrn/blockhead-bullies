@@ -1,7 +1,8 @@
 // What happens when in a clip: dust, sparks, a jolt through his springs. Each is heard once, in the first picture that has reached its second.
 import { UPPER } from './model.js';
 import { FX } from './numbers.js';
-import { BURST, CLICK, GLOVE, LATCH, OVER, POP, THUMP } from './times.js';
+import { PEGS, SEAT, STOOL } from './stool.js';
+import { BURST, CLICK, GLOVE, HOPOFF, LATCH, OVER, POP, THUMP, TICKS } from './times.js';
 import { bareHand, noArm } from './walk.js';
 const emit = ({ me, J }, what, on, o) => me.fx?.emit(what, { on: J[on], ...o }),
   ground = ({ me }, what, o) => me.fx?.emit(what, { on: me.root, ...o }),
@@ -214,12 +215,19 @@ const REST = {
     }),
     after('gl', 4.66, dust({ x: 4.2, z: 1.4, n: 3, r: 0.14 })),
   ],
-  helps: [1.0, 1.75, 2.4].map((s, i) =>
-    at('t' + i, s, (him) => {
-      emit(him, 'sparks', 'peg', { y: 0.15, n: 3, speed: 1.3, life: 0.3 });
-      him.G.key.v += 2;
+  helps: [
+    ...TICKS.map((s, i) =>
+      at('t' + i, s, (him) => {
+        ground(him, 'sparks', { x: STOOL.x + PEGS[i], y: SEAT + 0.2, z: STOOL.z, n: 3, speed: 1.3, life: 0.3 });
+        him.G.key.v += 2;
+      }),
+    ),
+    // The little one lands on the seat, and out they jump.
+    at('plop', HOPOFF[1], (him) => {
+      puff(him, { x: STOOL.x, y: SEAT, z: STOOL.z, n: 5, r: 0.13 });
+      rattle(him, 0.6);
     }),
-  ),
+  ],
   surrender: [after('sit', 0.32, dust({ z: -0.8, n: 5, r: 0.2 }))],
   die: [
     after('crack', 0.02, (him) => emit(him, 'chips', 'chest', { y: 1.4, z: 1.4, n: 8 })),

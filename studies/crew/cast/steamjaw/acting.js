@@ -2,6 +2,7 @@
 //   numbers.js, times.js       places, and when what happens
 //   pose.js, clips-*.js        a clip writes the pose of this moment: plain numbers
 //   joints.js, legs.js, snacks.js, pieces.js      put the pose onto his joints: jaws, legs and pistons, what he chews on, what has come off
+//   tug.js                     the little ones and their rope, only in Helps
 //   cues.js                    effects
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets the springs run. All that one of him remembers is in `him`; the files keep nothing themselves, because two can live at once.
 import * as T from 'three';
@@ -14,7 +15,8 @@ import { Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { disarmed, limp, surrender } from './clips-broken.js';
 import { strike, wind } from './clips-chomp.js';
-import { die, helps } from './clips-end.js';
+import { die } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { dizzy, gasp, ouch, panic } from './clips-hurt.js';
 import { fidget, fume, held, hurled, laugh, notice, sleep, walk } from './clips-idle.js';
 import { recover } from './clips-recover.js';
@@ -32,7 +34,8 @@ export const CARD = {
   line: 'A guard dog who has forgotten what he guards: always chewing on one old bolt, and proud of a bite he cannot open again.',
   weapon: 'Rears up, ratchets his jaw open down to the floor, leaps and snaps it shut.',
   tool: 'When he is stuck shut, knock the two brass caps out of his hinge: the jaw stays on the floor. Then his upper teeth fall out too.',
-  helps: 'Without teeth, his mouth is the safest bed there is: he rocks a little one to sleep between his tusks.',
+  helps:
+    'At last somebody plays with him: tug of war with the little ones. He could win every time, and lets go every time.',
   size: [1.45, 2.7, 8.2],
 };
 export const REEL = {
@@ -117,7 +120,6 @@ function makeHim(me) {
       .map((n) => ({ j: J[n], at: J[n].position.clone() })), // where these joints belong
     hinge: J.lower.position.clone(),
     roofY: J.roof.position.y,
-    babyY: J.baby.position.y,
     legs: legsOf(J),
     pistons: pistonsOf(J),
     mouth: { up: 0, lo: 0, jig: 0, roll: 0, floor: 0 }, // see joints.js

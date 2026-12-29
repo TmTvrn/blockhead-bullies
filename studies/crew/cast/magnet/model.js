@@ -10,6 +10,7 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin as pinOf, bolt, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
+import { makeMeadow } from './meadow.js';
 import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, hypot, atan2 } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z),
@@ -93,6 +94,7 @@ export function makeModel() {
       spare: [SHOULDER, HUB, 0],
       screw: LOOSE,
       crate: [0, 0, 0],
+      chest: [0, 0, 0],
     },
     nodes = [],
     parts = [],
@@ -724,7 +726,7 @@ export function makeModel() {
     }
   });
 
-  // ---- for the kind hours: an open toy crate and a patch of grass
+  // The former painted crate, never shown: it keeps its place on the paint sheet, or all his paint would be laid out anew.
   for (const [x, z, w, d] of [
     [0, 0.72, 1.6, 0.16],
     [0, -0.72, 1.6, 0.16],
@@ -736,9 +738,7 @@ export function makeModel() {
   add('crate', 'blue', 'crate');
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(x * 0.74, 0.5, z * 0.74, 0.26, 0.98, 0.26, { bevel: 0.03 });
   add('crate', 'steel', 'posts');
-  const grass = tufts();
-  grass.name = 'grass';
-  parts.push({ node: 'all', mesh: grass, name: 'grass' });
+  const { grass, kids } = makeMeadow(parts); // for the kind hours
   // The pull of his poles: rings of cold light that run up to them.
   const hum = new T.InstancedMesh(
     new T.TorusGeometry(1, 0.05, 3, 20),
@@ -787,7 +787,7 @@ export function makeModel() {
     n,
     new T.Matrix4().compose(V(...local(n, p)), new T.Quaternion().setFromEuler(new T.Euler(...r)), V(x, y, z)),
   ]);
-  for (const p of parts) if (['grass', 'hum', 'cracks'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['hum', 'cracks'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   const scars = marks(nodes, parts, local);
   rub(parts);
   // The hub pin is out: the clip is bent aside, one screw lets go.
@@ -811,6 +811,7 @@ export function makeModel() {
       take('brass', 'loose screw');
     },
   );
+  node('chest', 'all'); // the wooden crate of Helps; last, so that no other joint gets another number
   return {
     nodes,
     parts,
@@ -818,59 +819,10 @@ export function makeModel() {
     hum,
     cracks,
     grass,
+    kids,
     marks: scars,
     mounts: [{ node: 'pin', at: [0, 0, 0.7], r: 0.55 }],
     core: { node: 'block', at: [0, 0, 0.9], r: 1.25 },
     sockets: [{ fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 1.1, 0], r: 1.3, size: 0.36 } }],
   };
-}
-// Blades of toy grass in four clumps: thick, bent, three flat sides.
-function tufts() {
-  const p = [],
-    c = [],
-    a = new T.Color('#2f8a2a'),
-    z = new T.Color('#8ecb3c'),
-    put = (v, u) => {
-      p.push(...v);
-      const q = a.clone().lerp(z, u);
-      c.push(q.r, q.g, q.b);
-    };
-  for (let i = 0; i < 40; i++) {
-    const g = i % 5,
-      r = 0.42 * ((i * 0.618) % 1) ** 0.6,
-      w = i * 2.4,
-      X = [-0.9, 0.1, 0.95, -0.3, 0.6][g] + cos(w) * r,
-      Z = [0.2, 0.75, 0.1, -0.7, -0.55][g] + sin(w) * r,
-      h = 0.42 + 0.4 * ((i * 0.37) % 1),
-      lean = 0.12 + 0.3 * ((i * 0.71) % 1),
-      t = 0.075,
-      ring = [0, 1, 2].map((k) => [X + t * cos(w + k * 2.1), 0, Z + t * sin(w + k * 2.1)]),
-      mid = ring.map(([x, , y]) => [x + cos(w) * lean * 0.3, h * 0.6, y + sin(w) * lean * 0.3]),
-      tip = [X + cos(w) * lean, h, Z + sin(w) * lean];
-    for (let k = 0; k < 3; k++) {
-      const j = (k + 1) % 3;
-      for (const [v, u] of [
-        [ring[k], 0],
-        [mid[k], 0.6],
-        [ring[j], 0],
-        [ring[j], 0],
-        [mid[k], 0.6],
-        [mid[j], 0.6],
-        [mid[k], 0.6],
-        [tip, 1],
-        [mid[j], 0.6],
-      ])
-        put(v, u);
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-  g.computeVertexNormals();
-  const m = new T.Mesh(
-    g,
-    new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.3, side: T.DoubleSide }),
-  );
-  m.castShadow = m.receiveShadow = true;
-  return m;
 }

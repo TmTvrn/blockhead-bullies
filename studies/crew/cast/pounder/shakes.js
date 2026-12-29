@@ -1,8 +1,5 @@
 // What a track cannot say: shaking, rubbing, tapping, all by the second. s = second of the clip, t = time, bare = the glove is off.
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
-import { WAY } from './clips-end.js';
-import { PEG } from './model.js';
-import { GRASP } from './numbers.js';
 import { EASE, bump, during, hit } from './pose.js';
 import { BURST, GLOVE, LATCH, OVER, THUMP } from './times.js';
 const { abs, cos, exp, max, min, sin } = Math;
@@ -173,32 +170,6 @@ export const SHAKES = {
     P.px += 0.05 * a * sin(t * 53);
     P.shake = 0;
     P.by += 0.02 * sin(t * 4);
-  },
-  helps(P, s) {
-    // The step goes round his left side, always on the outside, till it is behind his barrel, and the next one comes the same way. The hand has hold of it all the time.
-    const u = ease((s - 2.72) / 0.66) - ease((s - 3.52) / 0.72);
-    if (u <= 0) return;
-    let i = 0;
-    while (i < WAY.length - 2 && u > WAY[i + 1][0]) i++;
-    const [a, A] = [WAY[i], WAY[i + 1]],
-      [b, B] = [WAY[max(0, i - 1)], WAY[min(WAY.length - 1, i + 2)]],
-      k = clamp01((u - a[0]) / (A[0] - a[0])),
-      at = (n) => {
-        const m0 = (A[n] - b[n]) / 2,
-          m1 = (B[n] - a[n]) / 2,
-          k2 = k * k,
-          k3 = k2 * k;
-        return a[n] * (2 * k3 - 3 * k2 + 1) + A[n] * (3 * k2 - 2 * k3) + m0 * (k3 - 2 * k2 + k) + m1 * (k3 - k2);
-      };
-    P.ux = at(1);
-    P.uy = at(2);
-    P.uz = at(3);
-    P.ja = at(4);
-    const c = cos(P.ja),
-      d = sin(P.ja);
-    P.jx = P.ux - (GRASP[0] * c + GRASP[2] * d) - PEG[0];
-    P.jz = P.uz - (GRASP[2] * c - GRASP[0] * d) - PEG[2];
-    P.jy = max(0, P.uy - GRASP[1]);
   },
   die(P, s) {
     P.br = s > BURST ? s - BURST : -1;

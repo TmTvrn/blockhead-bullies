@@ -10,7 +10,8 @@ import { pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { recover, strike, wind } from './clips-attack.js';
 import { disarmed } from './clips-disarmed.js';
-import { die, helps, surrender } from './clips-end.js';
+import { die, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { gasp, held, ouch, panic, stun, thrown } from './clips-hurt.js';
 import { breathe, fidget, fume, laugh, notice, sleep, walk } from './clips-idle.js';
 import { whirl } from './clips-throw.js';
@@ -26,7 +27,8 @@ export const CARD = {
   weapon:
     'Winds himself over backwards, loses you, finds you again upside down, grins, and whips the steel under his chin into the floor.',
   tool: 'While the slab rings on the floor, knock out the brass wedge on each side of his head: after the first it hangs askew, after the second his head goes up without it.',
-  helps: 'Tamps a new path with his steel slab, soft as a pat, and a small one jumps on every finished piece.',
+  helps:
+    'Harvests: one soft pat beside a tuft, and a fat root hops out of the bed to the little ones. The last one needs a real knock.',
   size: [2.3, 3.5, 11],
 };
 export const REEL = {
@@ -72,7 +74,7 @@ const LOOSE = [
     'footL',
     'footR',
   ],
-  SKIP = new Set(['afterimage', 'path', 'small one', 'face']);
+  SKIP = new Set(['afterimage', 'bed', 'roots', 'tops', 'basket', 'little ones', 'face']);
 // Everything about ONE of him: two may be on the stage.
 function makeHim(me) {
   const J = me.joints;

@@ -15,3 +15,5 @@ export const TOTAL = {
   fidget: 9.0,
   die: 3.3,
 };
+// Helps: the cup grips; three heaves; the little one is down and let go; it jumps; it is in again.
+export const HELPS = { grip: 1.12, heave: [1.34, 1.66, 1.98], off: 3.34, jump: 4.4, in: 4.9 };

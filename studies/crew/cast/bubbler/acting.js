@@ -2,7 +2,7 @@
 //   numbers.js, times.js                       places, and when what happens
 //   pose.js, clips-*.js, drops.js              a clip writes the pose of this moment: plain numbers, the big bubble, small ones and drops
 //   joints.js, arms.js, cheeks.js, places.js   put the pose onto his joints
-//   burst.js, box.js                           what comes off him, and the plants on the shelf
+//   burst.js, bath.js                          what comes off him, and the bath he gives when he is kind
 //   bubble.js, slime.js, film.js               the big bubble and everything else that is wet
 //   cues.js                                    effects
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets time pass. All that one of him remembers is in `him`; the files keep nothing themselves, because two of them can live at once.
@@ -38,7 +38,7 @@ export const CARD = {
   weapon:
     'Pumps his cheeks, blows a slime bubble as big as himself out of the ring on his head and conducts it onto you. Up close he bows and pops a row of small ones at you.',
   tool: 'Punch the collar under the brass ring: it unscrews and rolls away, and all he can do is pfft. Then a cheek slips off its flange.',
-  helps: 'Blows gentle bubbles that lift plants up to a high shelf in the sun.',
+  helps: 'Blows clear bubbles and gives muddy little ones a bath in them.',
   size: [1.55, 4.3, 12.8],
 };
 
@@ -145,7 +145,7 @@ function makeHim(me) {
     rest: { on: false, since: 0, until: -9 }, // while nobody fights
     held: null, // where the bubble on his finger is
     lost: null, // when and where it burst because somebody came
-    pots: { twin: null, swapped: false }, // see box.js
+    bathing: false, // see bath.js
     // Hit while he lies, sits or hangs in the opening he gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
     seam: makeSeam(
       me,
@@ -231,7 +231,7 @@ function show(him) {
   him.seam.mend(him.asked.time ?? 0);
 }
 function pose(him, s) {
-  const { clip, rest, pots, P: old } = him,
+  const { clip, rest, P: old } = him,
     { time: t = 0, phase = 'idle', mode = '', p = 0, extra } = s,
     walks = phase === 'idle' && s.move > 0.01,
     id = phase + (mode ?? '') + (extra?.act ?? '') + (walks ? 'go' : ''),
@@ -243,7 +243,6 @@ function pose(him, s) {
   him.asked = s;
   aim(him);
   burstHeld(him, t, phase, id !== clip.id);
-  pots.swapped = id === 'acthelps' && id === clip.id && goesOn && pots.swapped !== p < clip.p - 0.5;
   if (id !== clip.id || t < clip.at) {
     const downed = him.seam.next(s, clip.id, clip.at);
     // Blows land on their first picture.
@@ -324,6 +323,8 @@ function tick(him, dt) {
 
 export function makeActing(me) {
   weld(me);
+  // The pot and the shelf of his first Helps are still in the model, but nobody uses them.
+  me.joints.box.visible = me.joints.post.visible = false;
   const him = makeHim(me),
     N = him.springs;
   pose(him, him.asked);

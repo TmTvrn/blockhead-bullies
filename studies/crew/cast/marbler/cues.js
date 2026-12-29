@@ -144,6 +144,10 @@ const ONCE = {
     G.y.v -= 3;
   },
   plop: (him) => dust(him, -0.9, 3.8, 2, 0.12),
+  bump: (him) => {
+    emit(him, 'puff', at(him, 'body', 2.3, 2.5, -1.8, { n: 4, r: 0.16, speed: 1.8, dir: [1, 0.3, -0.2] }));
+    him.G.crown.v += 1.6;
+  },
   fold: (him) => dust(him, 0, 1.4, 3, 0.16),
   burst: (him) => {
     emit(him, 'blast', at(him, 'body', 0, 1.8, 0.4, { r: 1.6, colors: ['red', 'blue', 'yellow', 'brass'] }));

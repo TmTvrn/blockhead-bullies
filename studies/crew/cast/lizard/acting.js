@@ -16,7 +16,8 @@ import { Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { forget, noPush, settle } from './clear.js';
 import { boing } from './clips-boing.js';
-import { die, helps, surrender } from './clips-end.js';
+import { die, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { disarmed, dizzy, gasp, ouch, panic, tailOnly, unarmed } from './clips-hurt.js';
 import { fidget, fume, held, laugh, notice, rest, sleep, walk } from './clips-idle.js';
 import { recover } from './clips-recover.js';
@@ -56,7 +57,7 @@ export const CARD = {
   line: 'He cannot keep a secret: whatever he is up to, his tail says it first.',
   weapon: 'Winds up his spring tail, shoots a suction cup out of his chin and wants to reel you in.',
   tool: 'Knock the brass pin out of his chin and the cable drum rolls away. His tail alone is only good for one swing.',
-  helps: 'Lowers his suction cup into the old well, very carefully, for a little one who loves falling in.',
+  helps: 'Lowers his suction cup into the old well, very carefully, and pulls out a little one who loves falling in.',
   size: [2.7, 3.1, 13.5],
 };
 

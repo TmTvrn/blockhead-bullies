@@ -63,7 +63,7 @@ function reachOut(him) {
     lev.premultiply(q2.copy(fore.quaternion).invert());
     fist.quaternion.setFromEuler(e.set(P.fp, P.ft, P.fr)).slerp(lev, P.fl);
     // It is stuck in the floor only when it is meant to be.
-    if (P.wy * P.aw < -0.02 && !P.bench) break;
+    if (P.wy * P.aw < -0.02) break;
     fore.updateMatrix();
     const low = lowest(him, fore, fore.matrix);
     if (low > -0.004) break;

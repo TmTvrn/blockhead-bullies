@@ -33,7 +33,8 @@ export const CARD = {
   weapon:
     'Two studded logs sweep round him close to the floor, slowly like a clock hand and then much too fast: jump over them',
   tool: 'After the sweep the logs stand straight out: hit the brass pin on each elbow and the log drops off',
-  helps: 'Presses planting holes into a garden bed, in perfect rows',
+  helps:
+    'Presses planting holes in one straight row. A little one sows, and what comes up beside the row he ticks back into it',
   size: [2.95, 2.5, 15.5],
 };
 const act = (what, o) => [['act', LEN[what], { ...o, extra: { act: what } }]];

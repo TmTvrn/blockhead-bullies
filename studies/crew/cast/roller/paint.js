@@ -3,7 +3,7 @@ import * as T from 'three';
 import { matrixIn } from '../../kit/joints.js';
 import { R, rnd } from './numbers.js';
 import { HEAD, ORG } from './trip.js';
-const { PI, abs, floor, min, sin } = Math,
+const { PI, floor, min } = Math,
   M = new T.Matrix4(), // only for the length of one call
   v = new T.Vector3(),
   NONE = [0, 0, 0, 0];
@@ -55,16 +55,12 @@ export function throwDrops({ P, J, me: { wet } }) {
   }
   wet.done();
 }
-export function placePath({ P: { lane, kid, kidAt }, J, me }) {
+export function placePath({ P: { lane, kid }, me }) {
   me.lane.mesh.visible = !!lane;
   if (lane) {
     me.lane.mesh.position.set(ORG[0], 0, ORG[1]);
     me.lane.mesh.rotation.y = HEAD - PI / 2;
-    me.lane.set(lane.u, lane.squash);
+    me.lane.set(lane.u, lane.squash, lane.loose);
   }
-  J.kid.visible = !!kid;
-  if (!kid) return;
-  const [x, y, z, yaw, roll, pitch] = kidAt;
-  J.kid.position.set(x, y + 0.02 + 0.5 * abs(sin(roll)) + 0.45 * abs(sin(pitch)), z);
-  J.kid.rotation.set(pitch, yaw, roll, 'YXZ');
+  me.kids.show(kid);
 }

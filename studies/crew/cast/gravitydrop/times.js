@@ -13,7 +13,7 @@ export const TOTAL = {
   fume: 3,
   disarmed: 7.45,
   surrender: 5,
-  helps: 5.8,
+  helps: 6.4,
   fidget: 8.6,
   die: 3.1,
 };
@@ -22,9 +22,10 @@ export const TOTAL = {
 export const GO = 0.09, // so long after the strike began he lets go; from here on count
   HIT = 0.19; // the tray is down
 
-// ---- Helps: the little one takes a fruit out of the heavy tray, gives it to the light one, they are level; it hangs on the rim, and puts the fruit back.
-export const TAKE = 0.98,
-  GIVE = 2.0,
-  LEVEL = 2.75,
-  BACK = 4.05,
-  PUT = 5.35;
+// ---- Helps: the odd fruit flies up, lands on his head, both trays are level; each takes its own, eats, puts up a new one from behind its back; the one on his head rolls down into the left tray.
+export const TOSS = 2.36,
+  LAND = 3.0,
+  TAKE = 3.36,
+  EAT = [3.58, 4.5],
+  NEW = 4.66,
+  ROLL = [5.2, 5.8];

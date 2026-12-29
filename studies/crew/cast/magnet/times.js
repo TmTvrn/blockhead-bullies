@@ -11,7 +11,7 @@ export const D = {
   wrong: 6.0,
   disarmed: 6.6,
   surrender: 4,
-  helps: 4.8,
+  helps: 6.6,
   die: 3.3,
   fidget: 9,
   laugh: 2.2,
@@ -76,16 +76,22 @@ export const TIP = 0.62,
   FREE = 2.55,
   CLICK = 3.76;
 
-// ---- helps: when each piece jumps to him and where it lay [which, when, x, z], and when they all go into the crate, one after the other.
-export const FINDS = [
-    [0, 0.62, 2.8, 1.6],
-    [2, 1.15, 1.8, 2.0],
-    [4, 1.72, 2.6, 2.3],
+// ---- helps: the little one steps on a bolt; each piece jumps to him from where it lay [which, when, x, z]; they all go into the crate, one after the other; the crate comes along; it is pulled off, and spills what was in it.
+export const OUCH = 0.6,
+  FINDS = [
+    [0, 1.62, 1.75, 3.35],
+    [2, 2.04, 2.5, 2.1],
+    [4, 2.44, 3.1, 2.95],
   ],
   JUMP = 0.22,
-  CRATE = [4.4, 1.0], // where it stands
-  DROP = 3.15,
-  dropOf = (j) => DROP + j * 0.06;
+  CRATE = [5.05, 1.25], // where it stands
+  DROP = 3.12,
+  dropOf = (j) => DROP + j * 0.06,
+  PAT = 3.6, // the shoe pats the lot down
+  LIFT = 3.82, // and the crate comes along
+  GRAB = 5.0,
+  LET = 5.52, // it lets go of him
+  CRASH = LET + 0.24;
 
 // The pull goes wild: his arch claps shut round his own face, hums, glows... and everything lets go of everything.
 export const POP = 1.24,
@@ -140,9 +146,15 @@ export const CUES = {
     [4.32, 'cough'],
     [4.86, 'thud'],
   ],
-  helps: FINDS.flatMap(([i, x], j) => [
-    [x + JUMP, 'clink', i],
-    [dropOf(j) + JUMP, 'in', i],
-  ]),
+  helps: [
+    ...FINDS.flatMap(([i, x], j) => [
+      [x + JUMP, 'clink', i],
+      [dropOf(j) + JUMP, 'in', i],
+    ]),
+    [PAT, 'clink'],
+    [LIFT + 0.36, 'swings'],
+    [LET, 'click'],
+    [CRASH, 'crash'],
+  ],
   die: [[0.16, 'clap'], ...STEP.map((x, i) => [x, 'crack', i]), [POP, 'pop']],
 };

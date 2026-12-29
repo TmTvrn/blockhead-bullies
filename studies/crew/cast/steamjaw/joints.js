@@ -5,6 +5,7 @@ import { bendLegs, hangPistons, placeHips, pullDown, standBoots } from './legs.j
 import { BODY } from './model.js';
 import { flyAll } from './pieces.js';
 import { placeBolt, placeCrumb } from './snacks.js';
+import { placeTug } from './tug.js';
 const { abs, exp, max, min, sin } = Math;
 
 export function apply(him) {
@@ -27,12 +28,9 @@ export function apply(him) {
   hangPistons(him);
   topHim(him);
   flyAll(him);
-  J.baby.visible = !!P.baby;
-  if (P.baby) {
-    J.baby.position.y = him.babyY + P.by;
-    J.baby.rotation.set(0.05, 0.12, P.br);
-  }
+  J.baby.visible = false; // he sleeps in there no more, see tug.js; still on the sheet with the paint
   placeBolt(him);
+  placeTug(him);
   placeCrumb(him);
   blowRing(him);
   showFace(him);

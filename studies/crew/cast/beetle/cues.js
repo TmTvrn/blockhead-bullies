@@ -1,12 +1,14 @@
 // What is heard and seen on its moment: dust, chips, slams, and what of him rattles from it.
 import { AXLE, LEGS, PIN, SIDE } from './model.js';
 import { V } from './numbers.js';
+import { TREE } from './props.js';
 import { FOOT, PAIR, heavy, off } from './pose.js';
 import {
   BACKSTEPS,
   BOWED,
   BURST,
   CLAPPED,
+  HELPS,
   HORN_L,
   HORN_R,
   HORN_R_LIES,
@@ -316,6 +318,36 @@ const CUES = {
         puff(him, -3, 0, 4, 0.22);
       },
     ],
+  ],
+  helps: [
+    [HELPS.lift, (him) => [-1, 1].forEach((s) => puff(him, 3.7 * s, TREE.z, 3, 0.2))],
+    [HELPS.stuck, (him) => jolt(him, 2)],
+    [HELPS.up, (him) => jolt(him, 3)],
+    [
+      HELPS.blow,
+      ({ me, J }) => {
+        for (const [speed, r] of [
+          [7, 0.2],
+          [5, 0.26],
+        ])
+          me.fx?.emit('puff', { on: J.all, x: 0, y: 2.0, z: 3.9, kind: 'steam', n: 4, r, speed, dir: [-0.3, -0.3, 1] });
+      },
+    ],
+    [
+      HELPS.land,
+      (him) => {
+        const { me, J } = him;
+        me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: TREE.z, r: 1.3, star: false, cracks: false });
+        for (const x of [-4.2, -1.5, 1.5, 4.4]) puff(him, x, TREE.z, 4, 0.28);
+        jolt(him, 4);
+      },
+    ],
+    ...[0.2, 0.5].map((s) => [
+      HELPS.land + s,
+      ({ me, J }) => {
+        me.fx?.emit('puff', { on: J.hood, x: 0, y: 1.6, z: 0.6, kind: 'steam', n: 3, r: 0.16, speed: 1.4 });
+      },
+    ]),
   ],
   die: [
     [

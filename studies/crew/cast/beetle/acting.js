@@ -6,7 +6,7 @@
 //   cues.js                  effects
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets time pass. All that one beetle remembers is in `him`; the files keep nothing themselves, because two of them can live at once.
 import * as T from 'three';
-import { PI, max, min, sin } from '../../../../game/src/actors/kit/curves.js';
+import { PI, abs, max, min, sin } from '../../../../game/src/actors/kit/curves.js';
 import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
 import { tween } from '../../kit/fall.js';
 import { makeSeam } from '../../kit/seam.js';
@@ -36,7 +36,7 @@ export const CARD = {
   line: 'A grand champion of the ring who bows first, charges second and thinks last.',
   weapon: 'He spreads his horns, scrapes the floor with them, charges and flips you over his back.',
   tool: 'Punch the brass hinge pins of the horns while he bows or lies on his back: first one falls, then the other.',
-  helps: 'His horns carry beams and little passengers, very carefully.',
+  helps: 'A fallen tree lies across the way: he heaves it over his head and the little ones walk through under it.',
   size: [2.1, 3.7, 11],
 };
 const act = (what, time) => ['act', time, { extra: { act: what } }];
@@ -95,8 +95,7 @@ const clipOf = ({ phase, mode, extra }) =>
 
 // Everything one beetle is and remembers.
 function makeHim(me) {
-  const J = me.joints,
-    pal = J.pal.children.find((m) => m.isMesh);
+  const J = me.joints;
   return {
     me,
     J,
@@ -104,8 +103,6 @@ function makeHim(me) {
     hull: hullsOf(J), // see hulls.js
     home: Object.fromEntries(Object.entries(J).map(([n, j]) => [n, j.position.clone()])),
     placed: Object.fromEntries(Object.keys(J).map((n) => [n, new T.Matrix4()])), // how each joint stands, seen from the floor
-    palMesh: pal, // the friend he carries, and his corners as he was built
-    palBase: pal.geometry.attributes.position.array.slice(),
     asked: { time: 0, phase: 'idle', p: 0 }, // what pose() was asked for last
     P: fresh(), // the pose, see pose.js
     springs: {
@@ -134,7 +131,7 @@ function makeHim(me) {
     fanAt: 0,
     winks: 0,
     // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
-    seam: makeSeam(me, 'body>beam body>thighF*>shinF*>footF* body>thighB*>shinB*>footB*'),
+    seam: makeSeam(me, 'body>thighF*>shinF*>footF* body>thighB*>shinB*>footB*'),
   };
 }
 
@@ -188,7 +185,7 @@ function aim(him) {
     if (flash > 0.42) P.F.mood = 'stun';
   }
 }
-const SOLID = new Set(['t', 'ct', 'calm', 'gone', 'fork', 'slide', 'up']);
+const SOLID = new Set(['t', 'ct', 'calm', 'gone', 'fork', 'held', 'up']);
 // Out of the pose he was in into the new one. A foot that has to go somewhere else is lifted on the way.
 function blend({ P, asked, clip }, t) {
   const { from } = clip,
@@ -197,8 +194,9 @@ function blend({ P, asked, clip }, t) {
   from.rz -= 2 * PI * round((from.rz - P.rz) / (2 * PI));
   for (const n in P) if (typeof P[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n] ?? P[n], left);
   if (asked.move > 0.01) return;
+  const stride = abs(from.away - P.away);
   for (const f of FOOT) {
-    const d = left * hypot(from[f.x] - P[f.x], from[f.z] - P[f.z]);
+    const d = left * (hypot(from[f.x] - P[f.x], from[f.z] - P[f.z]) + stride);
     if (d > 0.004 && P[f.a] === 0) P[f.y] = max(P[f.y], 0.05 + 0.3 * min(1, d) * hop(left));
   }
 }

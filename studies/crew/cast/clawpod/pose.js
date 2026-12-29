@@ -86,14 +86,13 @@ export const fresh = () => ({
   rox: 0, // its roof
   ry1: 0,
   rt: 0,
-  by1: 0, // the little one in it
-  by2: 0,
+  play: 0, // the second of the round of its two little ones, see guests.js
   F: { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, // the face
   on: {}, // what happens now, see cues.js
   fl: [], // what flies, see pieces.js
 });
 export const SOLID = new Set(
-  't calm hand dead rot crack ring ringK ball bx by bz br bhold hut hsq rox ry1 rt by1 by2'.split(' '),
+  't calm hand dead rot crack ring ringK ball bx by bz br bhold hut hsq rox ry1 rt play'.split(' '),
 );
 
 // ---- the words. P = the pose, i = which finger

@@ -4,13 +4,14 @@
 //   drum  cable drum, axle along x              pin   brass T-pin through the left chin plate into the axle: the mount
 //   plug  brass swivel, +z to its rubber cup (cup is a mesh of its own, so that it can squash)      jaw  grips the root of the tail, turns on a ball      tip  weight on the end of the tail
 //   thigh, shin (hang down -y from their hinge), foot (origin on the floor under the ankle)
-//   well, kid  what he helps with later
+//   What he helps with is in props.js.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt as hex } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './tail.js';
 import { marks, rub } from './marks.js';
+import { makeWell } from './props.js';
 import * as broke from '../../kit/broken.js';
 const { PI, sin, cos } = Math;
 export const LEG = 1.2; // legs and boots are drawn at 1 and made this much larger as a whole
@@ -730,47 +731,10 @@ export function makeModel() {
   }
   for (const p of parts.slice(legs)) p.geometry.scale(LEG, LEG, LEG);
 
-  // ---- what he helps with: a well with a brass rim, and a little one who has fallen in
-  node('well', [0, 0, 4]);
-  node('kid', [0, 0, 4]);
-  b.plate(circle(1.0, 8, 0, 0, PI / 8), 0, 0.2, { at: flat, bevel: 0.05 }, [circle(0.64, 8, 0, 0, PI / 8)]);
-  b.plate(circle(0.9, 8, 0, 0, PI / 8), 0.18, 1.0, { at: flat, bevel: 0.03 }, [circle(0.66, 8, 0, 0, PI / 8)]);
-  add('well', 'blue', 'well');
-  b.plate(circle(1.02, 8, 0, 0, PI / 8), 0.98, 1.2, { at: flat, bevel: 0.05 }, [circle(0.64, 8, 0, 0, PI / 8)]);
-  add('well', 'brass', 'rim');
-  b.turned(
-    [
-      [0.7, 0.48],
-      [0, 0.48],
-    ],
-    12,
-  );
-  add('well', 'dark', 'bottom');
-  b.block(
-    [
-      [0.27, 0.12],
-      [0.36, 0.26],
-      [0.36, 0.56],
-      [0.26, 0.68],
-    ].flatMap(([r, y]) => [-1, 1].flatMap((i) => [-1, 1].map((k) => [i * r, y, k * r * 0.92]))),
-    { bevel: 0.05 },
-  );
-  add('kid', 'yellow', 'little one');
-  b.turned(
-    [
-      [0.3, 0.66],
-      [0.33, 0.68, 1],
-      [0.33, 0.74, 1],
-      [0.29, 0.77, 1],
-      [0, 0.78],
-    ],
-    14,
-  );
-  for (const s of [-1, 1]) b.box(s * 0.17, 0.07, 0.05, 0.22, 0.14, 0.36, { bevel: 0.035 });
-  add('kid', 'blue', 'little hat and feet');
-  for (const s of [-1, 1]) b.box(s * 0.14, 0.47, 0.325, 0.09, 0.15, 0.04, { bevel: 0.01 });
-  b.box(0, 0.31, 0.33, 0.13, 0.06, 0.04, { bevel: 0.01 });
-  add('kid', 'black', 'little eyes');
+  // ---- what he helps with: a well, and a little one who has fallen in
+  const helps = makeWell();
+  own('all', helps.well, 'well');
+  own('all', helps.kids, 'little ones');
 
   const scars = marks(nodes, parts);
   rub(parts);
@@ -778,7 +742,7 @@ export function makeModel() {
   for (const p of parts)
     if (keep[p.kind]) {
       const E = p.geometry.attributes.edge.array,
-        k = p.node === 'kid' || p.node === 'well' ? 0.25 : keep[p.kind];
+        k = keep[p.kind];
       for (let i = 0; i < E.length; i++) E[i] *= k;
     }
   for (const p of parts) if (['mainspring', 'cable', 'seam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
@@ -797,6 +761,7 @@ export function makeModel() {
     nodes,
     parts,
     face,
+    helps,
     strip,
     rope,
     wrap,

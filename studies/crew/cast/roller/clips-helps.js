@@ -7,17 +7,18 @@ import { little } from './little.js';
 import { ASIDE, ASIDE_PIN } from './numbers.js';
 import { BUMPS, NOSE } from './path.js';
 import { cue, fling } from './pose.js';
-import { TOTAL } from './times.js';
+import { POPS, TOTAL } from './times.js';
 import { BACKW, DONE, DRIVE, HEAD, HEAR, HITS, LANES, SEE, SIGH, STOP, ride, spot } from './trip.js';
 const { exp, floor } = Math;
 
 // In the last moment everything goes back to where it began: 1 to 0.
 const notHome = (u) => 1 - ease((u - TOTAL.helps + 0.32) / 0.28);
+// A bump is back: too high, and settles.
+const pops = (v) => snap(v, 0.07, 0.3);
 export function helps(P, u) {
   fling(P, 'armR', 9, ...ASIDE);
   fling(P, 'pinR', 9, ...ASIDE_PIN);
   P.offR = 1;
-  P.kid = 1;
   P.wet = -0.72;
   const [s, l, turned] = ride(u),
     th = u > DONE ? turned * notHome(u) : turned,
@@ -33,7 +34,10 @@ export function helps(P, u) {
   P.smoke = 0.25;
   P.lane = {
     u,
-    squash: hit.map((q, i) => (i < 3 ? ease(q / 0.09) : 0.14 * ease(q / 0.05) + 0.86 * ease(slam / 0.08))),
+    squash: hit.map(
+      (q, i) => (i < 3 ? ease(q / 0.09) : 0.14 * ease(q / 0.05) + 0.86 * ease(slam / 0.08)) * (1 - pops(u - POPS[i])),
+    ),
+    loose: ease((u - POPS[0]) / 0.5),
   };
   const going = beat(u, DRIVE, DRIVE + 0.15, STOP - 0.3, STOP),
     back = beat(u, BACKW, BACKW + 0.2, DONE - 0.2, DONE);
@@ -183,6 +187,20 @@ function looksAgain(P, end) {
   F.brow = glad > 0.5 ? 0.5 : -0.3;
   F.look = 0;
   cue(P, 'hush', end > 0.78);
+  // And up they come again, one after the other. He cannot believe it.
+  const u = DONE + end;
+  POPS.forEach((a, i) => {
+    const jolt = beat(u, a, a + 0.05, a + 0.07, a + 0.22);
+    P.y += 0.05 * (i + 1) * jolt;
+    P.rx -= 0.02 * (i + 1) * jolt;
+    P.pop += 0.2 * jolt;
+    cue(P, 'mole' + i, u > a);
+  });
+  if (u > POPS[0] + 0.05 && u < TOTAL.helps - 0.12) {
+    F.mood = u < POPS[3] ? 'stun' : 'shock';
+    F.brow = 1;
+    F.look = 0.2;
+  }
   // Drum down, just as he began: the clip may start again.
   const home = notHome(DONE + end);
   for (const n of ['rx', 'rz', 'y', 'pop']) P[n] *= home;

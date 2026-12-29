@@ -1,9 +1,6 @@
-// The big arm comes off, he gives up, he helps, he is knocked out.
-import { PEG } from './model.js';
-import { GRASP } from './numbers.js';
+// The big arm comes off, he gives up, he is knocked out.
 import { ONHIP, track } from './pose.js';
 const { PI } = Math;
-const TOP = 1.25; // of the peg before the first tap
 // Both arms' ends lie on the floor.
 const LOST = {
   d: 1,
@@ -23,51 +20,6 @@ const LOST = {
   vx: -0.3,
   vy: -1,
   vz: 0.4,
-};
-// At work, before the first tap.
-const WORK = {
-  bench: 1,
-  by: 1.6,
-  bx: -0.09,
-  bz: -0.06,
-  brx: 0.14,
-  crx: 0.3,
-  cry: -0.42,
-  aw: 1,
-  fl: 1,
-  fy: 0,
-  fd: 0,
-  ft: 0,
-  wx: PEG[0],
-  wy: TOP,
-  wz: PEG[2],
-  nx: -0.6,
-  ny: 0,
-  nz: 0.8,
-  su: 1,
-  ux: PEG[0] + GRASP[0],
-  uy: GRASP[1],
-  uz: PEG[2] + GRASP[2],
-  sx: 1.4,
-  sy: 1.2,
-  sz: 2.3,
-  gc: 0.7,
-  gp: 0.3,
-  gr: 0,
-  mx: -0.5,
-  my: 0.7,
-  mz: -0.5,
-  hx: 0.1,
-  hy: -0.22,
-  look: -0.9,
-  up: -0.9,
-  brow: 0.2,
-  peg: 0,
-  x0: 1.05,
-  z0: -0.1,
-  x1: -0.95,
-  z1: -0.3,
-  th: 0,
 };
 export const disarmed = track(
   [0, { d: 0, by: 1.6, crx: 0.3, hy: -0.3, mood: 'stun', brz: 0.05 }],
@@ -359,65 +311,9 @@ export const surrender = track(
   [4, { hx: 0.08 }],
 );
 
-export const helps = track(
-  [0, { ...WORK, mood: 'shock' }],
-  ...[
-    [0.7, 1.0, 0.16],
-    [1.45, 1.75, 0.32],
-    [2.1, 2.4, 0.48],
-  ].flatMap(([up, down, deep], i) => [
-    [up, { wy: TOP - deep + 0.16 + 0.5 - 0.1 * i, shake: 0.1, mood: 'shock', brow: 0.2, crx: 0.24, hz: 0.1, up: -0.6 }],
-    [up + 0.16, {}],
-    [down - 0.04, { wy: TOP - deep + 0.16, shake: 0, crx: 0.3, hz: 0, up: -0.9 }, 'in'],
-    [down + 0.05, { peg: deep, wy: TOP - deep }, 'out'],
-    [down + 0.26, { mood: i > 1 ? 'haha' : 'chuckle', brow: 0.5 }],
-  ]),
-  // Well done, both of us.
-  // Well done, both of us. While the big one is still proud the little one has taken the step away behind him, and comes back with the next.
-  [2.8, { fl: 0, wy: 1.6, wx: -3.3, wz: 3.0, ft: 0.8, th: 0.7, mood: 'haha' }, 'in'],
-  [
-    3.04,
-    {
-      wy: 1.95,
-      wx: -3.3,
-      wz: 3.45,
-      ft: 2.1,
-      cry: -0.2,
-      by: 1.8,
-      bx: 0.05,
-      hx: -0.02,
-      hy: 0.25,
-      look: 0.5,
-      up: 0.2,
-      mood: 'haha',
-      brow: 0.4,
-      th: 1,
-      crx: 0.1,
-    },
-    'back',
-  ],
-  [3.3, { mood: 'wink', cry: 0.35, hy: 0 }],
-  [3.44, {}],
-  [3.45, { peg: 0 }],
-  [3.7, { cry: 0.3, hy: 0.3, look: 0.6 }],
-  [3.84, { ft: 0.8, wy: 1.9, wz: 3.1, cry: 0.1 }, 'in'],
-  [4.05, { ...WORK, wy: TOP + 0.9, wx: -3.3, th: 0.5, hy: 0, look: 0, mood: 'chuckle' }],
-  [4.3, { ...WORK, wy: TOP + 0.4 }],
-  [4.6, { ...WORK, mood: 'shock' }],
-);
-
 export const die = track(
   [0, { by: 1.6, brx: -0.3, crx: -0.2, mood: 'stun', hx: -0.3, sx: 2.6, sy: 2.6, sz: 1.2, gc: 0, shake: 0.6 }],
   [0.25, { by: 1.75, brx: 0, crx: 0.1, hx: 0, mood: 'shock', brow: 1, glow: 0.5, shake: 1 }],
   [0.6, { by: 1.95, ch: -0.12, hx: -0.15, mood: 'ko', glow: 1, shake: 2, sx: 2.7, sy: 3.2, sz: 0.9 }],
   [2.8, { mood: 'ko', glow: 0, shake: 0 }],
 );
-
-// How the step goes round him in his little hand: how far, the hand, the step turned.
-export const WAY = [
-  [0, PEG[0] + GRASP[0], GRASP[1], PEG[2] + GRASP[2], 0],
-  [0.3, 1.3, 1.5, 3.3, 1.3],
-  [0.6, 3.7, 2.1, 1.0, 3.3],
-  [0.82, 3.6, 2.6, -1.1, 4.8],
-  [1, 2.35, 2.7, -2.3, 2 * PI],
-];

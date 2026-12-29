@@ -37,12 +37,9 @@ export const fresh = () => ({
   skew: 0, // it hangs askew on one wedge
   dizzy: 0,
   bare: 0, // no slab under his chin
-  props: 0, // the path and the small one: how far it has come, how much of the heap is left, where he stands
+  props: 0, // the garden and the little ones are there
+  round: 0, // seconds into the harvest
   sad: 0,
-  sc: 0,
-  heap: 1,
-  kx: 0,
-  ky: 0,
   drop: 0, // the slab falls flat, 0..1
   creep: 0, // a wedge works itself out
   dead: 0,
@@ -67,7 +64,7 @@ export const fresh = () => ({
 });
 
 // Not blended from one clip into the next, and what goes the short way round.
-export const SOLID = new Set(['t', 'calm', 'bare', 'props', 'dead', 'sc', 'heap', 'kx', 'ky', 'near']),
+export const SOLID = new Set(['t', 'calm', 'bare', 'props', 'round', 'dead', 'near']),
   ROUND = new Set(['tw', 'turn', 'hp']);
 
 // A boot: where it is, how high, how it is turned.

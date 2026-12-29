@@ -70,10 +70,13 @@ function domeOf(him) {
 
 export function layBubble(him) {
   const { P, me, skin, wobble } = him,
-    { mesh } = me.skin,
+    drawn = P.bath ? me.bath.clear : me.skin,
+    { mesh } = drawn,
     { t } = P;
   if (!P.ball && P.dome > 0.04 && !(P.ringOff > 0)) P.ball = domeOf(him);
   const { ball } = P;
+  him.drawn = drawn;
+  me.skin.mesh.visible = me.bath.clear.mesh.visible = false;
   mesh.visible = skin.on = !!ball && P.burst < 0;
   if (!skin.on) return;
   const { r, re = 0, pinch = 0, thin = 0, flat = 0, hug = 0 } = ball;
@@ -90,7 +93,7 @@ export function layBubble(him) {
   mesh.position.copy(at);
   const o = 1 - 0.68 * hug,
     i = 0.022 * P.calm; // it is never quite still
-  me.skin.shape({
+  drawn.shape({
     r,
     d,
     re: ringless(him) ? re * 0.66 : re,
@@ -106,10 +109,10 @@ export function layBubble(him) {
 }
 
 // Time passes. `root` = where he stands.
-export function wobbleOn({ me, skin, wobble }, dt, root) {
+export function wobbleOn({ drawn, skin, wobble }, dt, root) {
   push.set(0, 0, 0);
   if (skin.on) {
-    push.copy(skin.sway.follow(now.copy(me.skin.mesh.position).add(root), dt));
+    push.copy(skin.sway.follow(now.copy(drawn.mesh.position).add(root), dt));
   } else {
     skin.sway.forget();
     for (const n in wobble) {

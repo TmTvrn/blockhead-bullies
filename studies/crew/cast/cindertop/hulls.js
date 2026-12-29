@@ -26,7 +26,6 @@ export function hullsOf({ root, joints: J }) {
   root.updateMatrixWorld(true);
   const of = (joint, more = []) => cornersOf(J, [joint, ...more], SKIP),
     corners = Object.fromEntries(PIECES.map((n) => [n, of(n)]));
-  corners.kid = of('kid', ['kidL', 'kidR']);
   const shell = { halfL: of('halfL', ['buckle']), halfR: corners.halfR },
     withBlade = { halfL: of('halfL', ['bladeC']), halfR: of('halfR', ['bladeB']) };
   for (let i = 0; i < 12; i++) corners.head.push(V(0.86 * cos((i * PI) / 6), 4.05, 0.86 * sin((i * PI) / 6)));

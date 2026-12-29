@@ -3,15 +3,16 @@
 //
 // Joints all hang on `all` (acting.js places every one of them), so any part can fall off:
 //   hips (blue block) > body (red block with the face, key) > armL/R (turn on y at the front corners) > wheelL/R (turn on z)
-//   legL/R (stilt, no knee) + rodL/R (steel, slides in the stilt: his only give) + bootL/R; hookL/R, trayL/R, gemL/R at the chain's ends; nut, kid: props.
+//   legL/R (stilt, no knee) + rodL/R (steel, slides in the stilt: his only give) + bootL/R; hookL/R, trayL/R, gemL/R at the chain's ends; nut: a prop. Fruit and little ones: fruit.js, helps.js.
 // The chain is one instanced mesh; its way over the wheels is worked out link by link in chain.js.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
+import { helpers } from './fruit.js';
 import { marks, rub } from './marks.js';
 import { crackLines } from '../../kit/cracklines.js';
-const { sin, cos, PI, abs, min, max } = Math;
+const { sin, cos, PI, abs } = Math;
 const K = 0.45; // his upper half is drawn at the height of the first sketch and lifted by this much: longer stilts
 export const HIP = [0.85, 3.15 + K, 0],
   WAIST = 3.7 + K,
@@ -33,7 +34,7 @@ const flat = at(0, 0, 0, -PI / 2, 0, 0);
 export function makeModel() {
   const TX = WHEEL[0] + R,
     TY = WHEEL[1] - HANG - DROP,
-    W = { all: [0, 0, 0], hips: [0, HIP[1], 0], body: [0, WAIST, 0], nut: [0, 9, 1.83], kid: [0, 0.05, 4.4] };
+    W = { all: [0, 0, 0], hips: [0, HIP[1], 0], body: [0, WAIST, 0], nut: [0, 9, 1.83] };
   const nodes = [],
     parts = [],
     b = new Board();
@@ -603,60 +604,15 @@ export function makeModel() {
     fix(screw, C, [x + s * 0.44, 0.59, 0], { out: [s, 0.16, 0], r: 0.085, spin: s + 0.4, n: 12 });
   }
 
-  // ---- props: the nut that breaks the peace; the little one who shares out the harvest with him
+  // ---- the nut that breaks the peace
   node('nut');
-  node('kid');
   b.plate(circle(0.34, 6, 0, 0), -0.13, 0.13, { at: at(...W.nut), bevel: 0.035 }, [circle(0.17, 10)]);
   add('nut', 'brass', 'nut');
-  const kept = () => {
-      for (let i = 0; i < b.kind.length; i += 4) b.kind[i] *= 0.2;
-    },
-    o = { at: at(...W.kid, 0, 0, 0, 1.1) };
-  b.block(
-    [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ].flatMap(([i, j]) => [
-      [i * 0.36, 0.14, j * 0.3],
-      [i * 0.45, 0.3, j * 0.38],
-      [i * 0.43, 0.82, j * 0.36],
-      [i * 0.32, 0.94, j * 0.26],
-    ]),
-    { ...o, bevel: 0.05 },
-  );
-  kept();
-  add('kid', 'yellow', 'little one');
-  for (const s of [-1, 1]) {
-    b.box(s * 0.22, 0.04, 0.05, 0.28, 0.18, 0.4, { ...o, bevel: 0.04 });
-    b.box(s * 0.52, 0.52, 0.12, 0.16, 0.18, 0.34, { ...o, bevel: 0.04 });
-  }
-  kept();
-  add('kid', 'blue', 'little feet and hands');
-  for (const s of [-1, 1]) b.box(s * 0.16, 0.62, 0.37, 0.09, 0.17, 0.05, { ...o, bevel: 0.01 });
-  b.block(
-    [
-      [-0.16, 0.42],
-      [0.16, 0.42],
-      [0, 0.32],
-    ].flatMap(([x, y]) => [0.34, 0.39].map((z) => [x, y, z])),
-    { ...o, bevel: 0.008 },
-  );
-  add('kid', 'black', 'little eyes and mouth');
   const chain = new T.InstancedMesh(linkShape(), linkSteel(), LINKS);
   chain.castShadow = chain.receiveShadow = true;
   chain.frustumCulled = false;
   own('all', chain, 'chain');
-  const fruit = new T.InstancedMesh(
-    fruitShape(),
-    new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
-    4,
-  );
-  fruit.castShadow = fruit.receiveShadow = true;
-  fruit.frustumCulled = false;
-  fruit.visible = false;
-  own('all', fruit, 'fruit');
+  const guests = helpers((mesh, name) => own('all', mesh, name));
   const cracks = crackLight(local);
   own('body', cracks, 'cracks');
   // Marks first, they look for sharp edges; then how bare each edge is.
@@ -668,7 +624,7 @@ export function makeModel() {
     face,
     W,
     chain,
-    fruit,
+    guests,
     gems,
     lights: { cracks },
     marks: worn,
@@ -818,36 +774,6 @@ if(vAt.y<.8&&abs(vOut.y)<.6){ bool ax=abs(vOut.x)>abs(vOut.z); vec2 p=vec2(ax?vA
   };
   return used;
 };
-// A round fruit with a stub, orange, red at one cheek.
-function fruitShape() {
-  const g = new T.LatheGeometry(
-      [
-        [0, -0.27],
-        [0.17, -0.25],
-        [0.3, -0.1],
-        [0.3, 0.1],
-        [0.19, 0.25],
-        [0.05, 0.22],
-        [0.05, 0.36],
-        [0, 0.36],
-      ].map((p) => new T.Vector2(...p)),
-      10,
-    ),
-    P = g.attributes.position,
-    C = new Float32Array(P.count * 3),
-    a = new T.Color('#f08c16'),
-    r = new T.Color('#d8430f'),
-    s = new T.Color('#5a3a17'),
-    c = new T.Color();
-  for (let i = 0; i < P.count; i++) {
-    const y = P.getY(i),
-      in_ = Math.hypot(P.getX(i), P.getZ(i)) < 0.06 && y > 0.2;
-    c.copy(in_ ? s : a).lerp(r, in_ ? 0 : max(0, min(1, P.getX(i) * 2 + 0.2)));
-    c.toArray(C, i * 3);
-  }
-  g.setAttribute('color', new T.BufferAttribute(C, 3));
-  return g;
-}
 // Light breaking out of the block just before he bursts.
 function crackLight(local) {
   const { run, mesh } = crackLines((p) => local('body', p));

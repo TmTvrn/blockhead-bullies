@@ -2,13 +2,14 @@
 // Every part is drawn in the space of its own joint. Limbs: the origin is the upper hinge, the bone runs along +y, the hinge line is x,
 // +z is the back of the hand. acting.js puts every joint where it belongs, so all of them hang on `all`, except what really sits on another part:
 //   all > pelvis, chest (> key), head, thigh/shin/foot L R, upper (big shoulder), fore (> crank, rod > fist > finger 0..3 > tip 0..3, thumb0 > thumb1),
-//   arm, wrist (small arm), hand (> digits), glove (> mitt), bench, peg (only when he helps), hole (broken floor, only while the fist is stuck)
+//   arm, wrist (small arm), hand (> digits), glove (> mitt), hole (broken floor, only while the fist is stuck); stool and pegs only when he helps (stool.js)
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, key, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
+import { helpers } from './stool.js';
 const { PI, sin, cos, abs } = Math;
 // Measures acting.js needs too.
 export const HIP = 0.86,
@@ -51,7 +52,6 @@ export const THUMB = {
   long: 0.62,
 };
 const SOLE = { back: -0.7, front: 1.08, wide: 0.56 };
-export const PEG = [-2.75, 0, 2.9]; // where the bench stands and the peg goes in
 
 const oct = (a, b, y, c = 0.5, z = 0) =>
   [
@@ -994,58 +994,9 @@ export function makeModel() {
   );
   add('mitt', 'blue', 'mitt');
 
-  // ---- the step he builds for the little ones: two feet, a plank, one peg in, one to go
-  node('bench', 'all', PEG);
-  node('peg', 'all', [PEG[0], 0.9, PEG[2]]);
-  for (const x of [0, 1.6])
-    b.block(
-      [...oct(0.36, 0.42, 0, 0.1), ...oct(0.3, 0.36, 0.42, 0.1)]
-        .filter((_, i) => i % 8 < 8)
-        .map(([a, y, z]) => [a + x, y, z]),
-      { bevel: 0.04 },
-    );
-  add('bench', 'blue', 'step feet');
-  b.plate(
-    [
-      [-0.5, -0.46],
-      [2.1, -0.46],
-      [2.1, 0.46],
-      [-0.5, 0.46],
-    ],
-    0.42,
-    0.6,
-    { at: at(0, 0, 0, -PI / 2), bevel: 0.035 },
-    [circle(0.15, 12)],
-  );
-  add('bench', 'red', 'step');
-  b.turned(
-    [
-      [0.32, 0.6],
-      [0.32, 0.7, 1],
-      [0.27, 0.74, 1],
-      [0, 0.75],
-    ],
-    10,
-    { at: at(1.6, 0, 0) },
-  );
-  add('bench', 'red', 'peg in');
-  b.turned(
-    [
-      [0, -0.56],
-      [0.08, -0.54, 0.6],
-      [0.135, -0.44],
-      [0.135, 0],
-      [0.32, 0.005, 1],
-      [0.32, 0.1, 1],
-      [0.27, 0.14, 1],
-      [0, 0.15],
-    ],
-    14,
-  );
-  add('peg', 'brass', 'peg');
-
   node('hole', 'all', [0, 0, 0]);
   parts.push({ node: 'hole', mesh: rubble(), name: 'broken floor' });
+  const guests = helpers(parts);
 
   // Worn at the corners, not along every seam: the marks find their corners first, then the edges are calmed.
   const scars = marks(nodes, parts);
@@ -1062,6 +1013,7 @@ export function makeModel() {
     nodes,
     parts,
     face,
+    guests,
     marks: scars,
     mounts: [
       { node: 'fore', at: [0, 0.1, 0], r: 0.75 },

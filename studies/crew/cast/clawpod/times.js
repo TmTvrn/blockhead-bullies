@@ -13,7 +13,7 @@ export const TOTAL = {
   flick: 5.1,
   disarmed: 7.4,
   surrender: 4,
-  helps: 6.3,
+  helps: 6.8,
   fidget: 8.6,
   die: 2.5,
 };
@@ -45,11 +45,19 @@ export const FISTS = [
   [0, 6.28, 0.1, 0.14, 0.28],
 ];
 
-// ---- the roof on the hut: it drops, he taps its corners, sees that it is crooked, tugs
-export const DROP = 1.2;
-export const TAPS = [2.0, 2.36, 2.72, 3.08];
-export const SEE = 3.42;
-export const TUG = 4.5;
+// ---- the hut: the little ones jump IN, the roof DROPs, he SEEs that it is crooked, GRABs it, TUGs, lets it FREE; they RAP from below, he takes it AGAIN, LIFTs it, they jump OUT
+export const KNOCK = {
+  in: [0.4, 0.8],
+  drop: 2.0,
+  see: 2.25,
+  grab: 2.85,
+  tug: 3.3,
+  free: 3.55,
+  raps: [4.25, 4.6],
+  again: 4.85,
+  lift: 5.1,
+  out: [5.55, 5.9],
+};
 
 // ---- the end
 export const BURST = 0.86;

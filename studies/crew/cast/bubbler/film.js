@@ -9,7 +9,9 @@ const NOISE = `float h3(vec3 p){p=fract(p*.3183+vec3(.11,.17,.13));p*=17.;return
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fb(vec3 p){return n3(p)*.55+n3(p*2.03)*.3+n3(p*4.1)*.15;}
 float cell(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z);vec3 o=.2+.6*vec3(h3(i+g),h3(i+g+7.3),h3(i+g+3.9));a=min(a,length(g+o-f));}return a;}`;
-export function film({ tiny = false } = {}) {
+// Without slime: soap and water. Nearly nothing in the middle, a pale rim with a rainbow in it.
+const CLEAR = `green=mix(vec3(.50,.66,.70),vec3(.86,.97,1.),rim);a=clamp(.03+.03*smoothstep(.45,.75,flow)+rim*.42+lip*.04,0.,.7);shine=shine*.55+hue*vec3(.26,.20,.30)*(rim*.8+.03);`;
+export function film({ tiny = false, clear = false } = {}) {
   const live = { uR: { value: 1 }, uThin: { value: 0 }, uT: clock };
   const m = new T.MeshPhysicalMaterial({
     color: '#6fe010',
@@ -44,10 +46,10 @@ export function film({ tiny = false } = {}) {
         float a=clamp((${tiny ? '.10' : '.13'}+.17*smoothstep(.45,.75,flow))*thick+pool*.50*thick+rim*.78+lip*.30*thick+ring*.35*thick+dot_*.10,0.,.94);
         float lit=.50+.75*clamp(dot(totalDiffuse,vec3(.4,1.,.2)),0.,1.2);vec3 shine=totalSpecular*(gl_FrontFacing?1.25:.55);
         vec3 hue=.5+.5*cos(6.283*(vec3(0.,.33,.67)+nv*1.7+flow*.8));shine+=hue*vec3(.10,.16,.12)*rim;
-        gl_FragColor=vec4(green*lit*a*(gl_FrontFacing?1.:.8)+shine,a);`,
+        ${clear ? CLEAR : ''}gl_FragColor=vec4(green*lit*a*(gl_FrontFacing?1.:.8)+shine,a);`,
       );
   };
-  m.customProgramCacheKey = () => 'bubbler' + tiny;
+  m.customProgramCacheKey = () => 'bubbler' + tiny + (clear ? 'clear' : '');
   m.live = live;
   m.forceSinglePass = false;
   return m;
@@ -113,8 +115,8 @@ class Round {
   }
 }
 export class Skin extends Round {
-  constructor(rows = 42, cols = 30) {
-    super(rows, cols, film());
+  constructor(rows = 42, cols = 30, look) {
+    super(rows, cols, film(look));
     this.mesh.renderOrder = 6;
     this.twice = Float64Array.from({ length: cols }, (_, j) => cos((j / cols) * 4 * PI));
     // What of each row never changes: q its angle from the bottom, `neck` how much it belongs to the neck, `closed` and `shut` how much it narrows when that closes, the skin and the opening.

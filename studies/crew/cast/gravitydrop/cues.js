@@ -108,7 +108,16 @@ const ONCE = {
   },
   fold: (him) => emit(him, 'sparks', at(him, 'wheelL', 0, 0, 0, { n: 3, speed: 1.2 })),
   plop(him) {
-    him.springs.a0.v += 0.6;
+    him.springs.y.v -= 1.6;
+    emit(him, 'puff', at(him, 'body', 0, 3.3, 0.6, { n: 4, r: 0.12, speed: 1.2 }));
+  },
+  crumbs(him) {
+    for (const s of sides)
+      emit(him, 'chips', low(him, 2.9 * s, 3.6, { y: 0.8, n: 4, speed: 1.6, colors: ['#86a83c', '#f3f0d8'] }));
+  },
+  new(him) {
+    him.springs.a0.v += 0.5;
+    him.springs.a1.v += 0.5;
   },
   plop2(him) {
     him.springs.a1.v += 0.8;

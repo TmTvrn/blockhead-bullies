@@ -81,7 +81,7 @@ export const fresh = () => ({
     on: 0,
     ny: 0, // how high over the crystal
     no: 0, // seconds since it fell off
-    helps: undefined, // seconds: the little one is there, with fruit instead of crystals
+    helps: undefined, // seconds: the little ones are there, with fruit instead of crystals
     bareGems: false,
     scatter: 0, // seconds since he burst: the chain, the block
     block: 0,

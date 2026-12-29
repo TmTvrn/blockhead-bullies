@@ -10,6 +10,7 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tread, Coil, glass, steelSkin } from '../../kit/stuff.js';
+import { little } from '../../kit/little.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, hypot, max, min } = Math,
@@ -38,7 +39,6 @@ export const SHOULDER = [-2.16, 4.6, -0.05],
 export const roof = (x, z) => 5.5 + 0.08 * x + 0.09 * z,
   DIMPLE = [0.05, roof(0.05, -0.3) + 0.62 + BALL, -0.3]; // where a ball can lie on his head
 export const GEARS = [15, 8],
-  KIDS = 3,
   side = [-1, 1];
 const wide = (y) => 1.15 + ((y - 2.2) / 3.1) * 0.66,
   FRONT = 1.35,
@@ -1187,89 +1187,9 @@ export function makeModel() {
   balls.frustumCulled = false;
   own('balls', balls, 'balls');
 
-  // Blocks without a bevel still carry its empty triangles: leave those out.
-  const lean = (g) => {
-    const p = g.attributes.position,
-      at = (i) => (g.index ? g.index.getX(i) : i),
-      keep = [],
-      A = new T.Vector3(),
-      B = new T.Vector3(),
-      C = new T.Vector3();
-    for (let i = 0; i < (g.index?.count ?? p.count); i += 3) {
-      const [x, y, z] = [at(i), at(i + 1), at(i + 2)];
-      A.fromBufferAttribute(p, x);
-      B.fromBufferAttribute(p, y).sub(A);
-      C.fromBufferAttribute(p, z).sub(A);
-      if (B.cross(C).length() > 1e-7) keep.push(x, y, z);
-    }
-    g.setIndex(keep);
-    return g;
-  };
   // ---- the little ones who slide down him later. Soles at 0.
   node('kids', 'all');
-  const kid = [],
-    paint = (hex) => {
-      const g = b.take('kids', 'red').geometry,
-        k = new T.Color(hex),
-        e = g.attributes.edge,
-        C = new Float32Array(e.count * 3);
-      for (let i = 0; i < e.count; i++)
-        for (let j = 0; j < 3; j++) C[i * 3 + j] = min(1, k.toArray()[j] * (1 + 0.35 * e.getX(i)) + 0.05 * e.getX(i));
-      g.setAttribute('color', new T.BufferAttribute(C, 3));
-      kid.push(g);
-    };
-  const sq = (w, y, d = w) => [
-    [-w, y, -d],
-    [w, y, -d],
-    [w, y, d],
-    [-w, y, d],
-  ];
-  b.block([...sq(0.2, 0.12), ...sq(0.3, 0.26), ...sq(0.27, 0.62), ...sq(0.16, 0.74)], { bevel: 0.035 });
-  paint('#c01b10');
-  for (const s of [-1, 1]) {
-    b.box(s * 0.15, 0.07, 0.05, 0.2, 0.14, 0.3, { bevel: 0 });
-    b.box(s * 0.34, 0.42, 0.04, 0.1, 0.26, 0.14, { bevel: 0 });
-  }
-  paint('#1b46b8');
-  b.plate(
-    [
-      [-0.2, 0.24],
-      [0.2, 0.24],
-      [0.22, 0.28],
-      [0.22, 0.56],
-      [0.17, 0.61],
-      [-0.17, 0.61],
-      [-0.22, 0.56],
-      [-0.22, 0.28],
-    ],
-    0.27,
-    0.32,
-    { bevel: 0 },
-  );
-  paint('#f2ae12');
-  for (const s of [-1, 1]) b.box(s * 0.095, 0.47, 0.322, 0.07, 0.09, 0.012, { bevel: 0 });
-  b.block(
-    [
-      [-0.12, 0.36],
-      [0.12, 0.36],
-      [0.07, 0.29],
-      [-0.07, 0.29],
-    ].flatMap(([x, y]) => [
-      [x, y, 0.316],
-      [x, y, 0.328],
-    ]),
-    { bevel: 0 },
-  );
-  paint('#0b0a0c');
-  const kg = lean(merge(kid)),
-    kids = new T.InstancedMesh(
-      kg,
-      new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.25 }),
-      KIDS,
-    );
-  kids.castShadow = kids.receiveShadow = true;
-  kids.frustumCulled = false;
-  kids.visible = false;
+  const kids = little(4);
   own('kids', kids, 'little ones');
 
   for (const n in LAY)
@@ -1347,25 +1267,6 @@ export function makeModel() {
     core: { node: 'body', at: local('body', [0, FY, FRONT + 0.26]), r: 1.5 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 7.3, 0]), r: 1.5, size: 0.36 } }],
   };
-}
-function merge(list) {
-  const P = [],
-    Nn = [],
-    C = [],
-    I = [];
-  for (const g of list) {
-    const o = P.length / 3;
-    P.push(...g.attributes.position.array);
-    Nn.push(...g.attributes.normal.array);
-    C.push(...g.attributes.color.array);
-    for (const i of g.index.array) I.push(i + o);
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3));
-  g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-  g.setIndex(I);
-  return g;
 }
 const ballSkin = () => {
   const m = new T.MeshPhysicalMaterial({ color: '#ffffff', metalness: 0.92, roughness: 0.16, envMapIntensity: 1.35 });

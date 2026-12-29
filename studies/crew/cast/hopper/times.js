@@ -16,7 +16,7 @@ export const TOTAL = {
   stun: 2.6,
   disarmed: 6.8,
   surrender: 4.4,
-  helps: 6.2,
+  helps: 6.4,
   fidget: 9.55,
   die: 3.2,
 };
@@ -69,9 +69,12 @@ export const BUMP = 1.17, // the stump pushes the leg that stands alone
   PIN2 = 3.42, // the second pin
   DROP = 4.14; // down he comes
 
-// ---- the lift
-export const LIGHT = 2.05, // the lamp burns
-  OUTAGE = 4.35; // and goes out again
+// ---- the pump
+export const PUSH = [0.5, 1.25, 2.0, 3.0], // he steps on it
+  GROWN = [0.36, 0.7, 1, 2], // so full is the ball then: 1 round, 2 far too big
+  POP = 3.72, // the hose jumps off, the ball is gone
+  LANDS = 5.3, // once round him, and flat
+  PLUG = [5.85, 6.12]; // the little one puts the hose back in
 
 // ---- the end
 export const JAM = 0.93, // the body stops whirling, face to the front

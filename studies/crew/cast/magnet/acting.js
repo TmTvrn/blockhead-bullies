@@ -10,7 +10,8 @@ import { makeSeam } from '../../kit/seam.js';
 import { Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { after, count, notice, pull, shoot } from './clips-attack.js';
-import { die, helps, surrender } from './clips-end.js';
+import { die, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { disarmed, gasp, ouch, panic, stun } from './clips-hurt.js';
 import { fidget, laugh, sleep, walk } from './clips-idle.js';
 import { wrong } from './clips-wrong.js';
@@ -35,7 +36,8 @@ export const CARD = {
   weapon:
     'Pulls all the steel in the room onto himself, counts it lovingly, then throws his poles over and shoots it all back.',
   tool: 'Punch the brass pin out of his hub while he squats and hums: one pole drops off, and a magnet with one pole holds nothing.',
-  helps: 'Combs lost screws and bolts out of the grass and drops them in a crate, so that nobody steps on them.',
+  helps:
+    'Combs lost nuts and bolts out of the grass, so that a little one can roll in it. Then he cannot get rid of the crate: it has steel bands.',
   needs: ['steel'],
   size: [1.75, 2.9, 8.2],
 };

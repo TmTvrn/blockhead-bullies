@@ -1,7 +1,7 @@
 // The bumpy path of Helps: a bed of loose earth he rolls flat and prints with his own wheels. A grid in the frame of the path: s along it, l across it, both in units.
-//   path() -> { mesh, S0, S1, W, BUMPS, plan(car, T), set(u, squash) }
+//   path() -> { mesh, S0, S1, W, BUMPS, plan(car, T), set(u, squash, loose) }
 //   plan: runs the car once through the whole clip and notes for every point when drum and wheels touch it. car(u) -> [s, l of the rear axle, heading against the path, drum on the floor?]
-//   set:  the path at second u. squash[i] = how flat bump i is, 0..1. Everything on the floor is what drum and wheels really did there.
+//   set:  the path at second u. squash[i] = how flat bump i is, 0..1; loose: 0..1, all that was rolled is loose again. Everything on the floor is what drum and wheels really did there.
 import * as T from 'three';
 import { ease } from '../../../../game/src/core/math.js';
 import { gridNormals } from './grid.js';
@@ -149,14 +149,15 @@ export function path() {
   mesh.castShadow = false;
   mesh.frustumCulled = false;
   mesh.visible = false;
-  const was = new Float64Array(BUMPS.length + 1).fill(NaN),
+  const was = new Float64Array(BUMPS.length + 2).fill(NaN),
     { position, normal } = g.attributes;
-  const set = (u, squash) => {
-    if (was[0] === u && squash.every((x, i) => x === was[i + 1])) return;
+  const set = (u, squash, again = 0) => {
+    if (was[0] === u && was.at(-1) === again && squash.every((x, i) => x === was[i + 1])) return;
     was[0] = u;
     was.set(squash, 1);
+    was[BUMPS.length + 1] = again;
     for (let k = 0; k < N; k++) {
-      const rolled = ease((u - flat[k]) / 0.08),
+      const rolled = ease((u - flat[k]) / 0.08) * (1 - again),
         deep = u > print[k] ? ease((u - print[k]) / 0.06) * (1 - ease((u - mop[k]) / 0.08)) : 0;
       let y = 0.07 + (aside[k] ? 0.3 : 1 - rolled) * max(-0.03, clod[k]),
         loose = aside[k] ? 0.12 : 1 - rolled;

@@ -4,12 +4,13 @@
 // Joints: all > body (middle of the skirt, on his axis) > head (turns on the bearing collar) > key, face;
 //   body > skirt (turns on y) > halfL, halfR (hooked together at the back, closed in front by the buckle) ; halfL > buckle, bladeA (left front), bladeC (back); halfR > bladeB (right front).
 //   The blades hang on upright brass pins: the spin throws them out, by hand they fold round the rim. That is all there is to his "fire".
-//   body > point (origin at its tip; it slides 1.3 out of the core), hipL, hipR (blocks on brass pins, each with a hole for its leg). all > legL, legR (origin at the ankle, each slides through its hip into the hollow head), footL, footR, kid > kidL, kidR (its hands).
+//   body > point (origin at its tip; it slides 1.3 out of the core), hipL, hipR (blocks on brass pins, each with a hole for its leg). all > legL, legR (origin at the ankle, each slides through its hip into the hollow head), footL, footR, kid > kidL, kidR (never shown).
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tube } from '../../kit/stuff.js';
+import { little } from '../../kit/little.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
 import { crackLines } from '../../kit/cracklines.js';
@@ -812,7 +813,7 @@ export function makeModel() {
     add(B, 'brass', 'ankle pin');
   }
 
-  // ---- for later: a little one, and his long rope
+  // ---- the former little one, never shown: its parts keep their place on the paint sheet, or all his paint would be laid out anew
   node('kid', 'all');
   W.kidL = W.kidR = [0, 0, 0];
   node('kidL', 'kid', 'kid');
@@ -922,7 +923,10 @@ export function makeModel() {
       kid(n, 'blue', 'little hand');
     }
   }
-  const rope = makeRopes(own);
+  // ---- for later: a little one, and its long rope
+  const rope = makeRopes(own),
+    kids = little(1);
+  own('all', kids, 'little ones');
   const cracks = crackLight(local);
   own('head', cracks, 'cracks');
   const fans = Object.fromEntries(Object.entries(bladeFans()).map(([k, m]) => [k, own('skirt', m, 'fan ' + k)]));
@@ -989,6 +993,7 @@ export function makeModel() {
     W,
     marks: worn,
     rope,
+    kids,
     fans,
     lights: { cracks },
     mounts: [
@@ -1029,10 +1034,11 @@ function makeRopes(own) {
       t.g.setAttribute('color', new T.BufferAttribute(C, 3));
       own(where, t.mesh, label);
       t.mesh.visible = false;
+      t.mesh.userData.stays = true; // goes out instead of flying when he bursts
       t.mesh.frustumCulled = false;
       return t;
     };
-  return { cord: hide(ROPE, 6, 'all', 'rope') };
+  return { cord: hide(ROPE, 5, 'all', 'rope') };
 }
 // The blur of one single blade, for when not all three are left (then the swish of the whole ring would lie): a fan that hangs down as the blade does and trails behind it, with a few thin strokes from its tip.
 function bladeFans() {

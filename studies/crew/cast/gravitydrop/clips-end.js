@@ -1,12 +1,10 @@
-// How it ends: he gives up, he helps, he bursts.
+// How it ends: he gives up, he bursts.
 import { beat, sides } from '../../../../game/src/actors/kit/curves.js';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
-import { until } from '../../kit/cues.js';
 import { turnOf } from './chain.js';
 import { keys, snap } from './tools.js';
 import { ALL_OUT, near } from './numbers.js';
 import { HALF, cue, fling, look, lost, put } from './pose.js';
-import { BACK, GIVE, LEVEL, PUT, TAKE } from './times.js';
 import { BLOCK, PIECES } from './burst.js';
 const { PI, abs, floor, max, sin } = Math;
 
@@ -126,74 +124,6 @@ export function surrender(him, u) {
     for (const i of [0, 1]) P[HALF[i].wr] += near(turnOf(sides[i], ALL_OUT)) * k;
   }
   cue(P, 'fold', u > 0.3);
-}
-
-// ---- Helps: that one there. No: that one. A little one takes a fruit out of the heavy tray, he leans over and holds the light one down to it,
-// and both hang level: his two sides agree for once. Then the little one hangs on the rim and takes it out again, because he looks so nice when he does that.
-const HEAVY = 1.3,
-  DIP = -1.6;
-const LEVELS = [
-  [TAKE, HEAVY],
-  [TAKE + 0.2, HEAVY - 0.18],
-  [1.3, HEAVY - 0.18],
-  [1.72, DIP],
-  [GIVE + 0.24, DIP],
-  [GIVE + 0.46, 0.38],
-  [GIVE + 0.62, -0.12],
-  [LEVEL, 0],
-  [BACK - 0.06, 0],
-  [BACK + 0.1, DIP + 0.1, 'i'],
-  [BACK + 0.3, DIP + 0.1],
-  [BACK + 0.6, HEAVY + 0.15],
-  [BACK + 0.76, HEAVY - 0.18],
-  [PUT + 0.1, HEAVY - 0.18],
-  [PUT + 0.24, HEAVY + 0.12],
-  [PUT + 0.45, HEAVY],
-];
-export function helps({ P }, u) {
-  const { F } = P,
-    d = keys(u, LEVELS);
-  P.d = d;
-  P.S.helps = u;
-  P.S.bareGems = true;
-  const no = beat(u, 0.24, 0.28, 0.4, 0.46) * sin((u - 0.24) * 30),
-    bend = beat(u, 0.02, 0.2, 0.62, 0.95),
-    nod = beat(u, 0.64, 0.72, 0.75, 0.86),
-    dip = beat(u, 1.3, 1.7, GIVE + 0.2, GIVE + 0.45),
-    glad = beat(u, LEVEL - 0.15, LEVEL, BACK - 0.12, BACK),
-    pull = beat(u, BACK, BACK + 0.1, BACK + 0.28, BACK + 0.55),
-    oh = beat(u, BACK, BACK + 0.12, PUT, PUT + 0.2);
-  P.rz = -0.09 * d * (1 - pull) + 0.03 * dip;
-  P.x = 0.2 * d - 0.15 * dip;
-  P.rx = 0.08 + 0.15 * bend + 0.24 * nod + 0.12 * dip - 0.12 * glad + 0.08 * oh;
-  P.ry = 0.12 * d + 0.16 * bend + 0.17 * no;
-  P.rz -= 0.09 * bend;
-  P.x += 0.2 * bend;
-  P.y = -0.12 * bend - 0.1 * nod + 0.24 * glad - 0.16 * dip - 0.12 * pull;
-  for (const i of [0, 1]) P[HALF[i].p] = 0.34 * glad;
-  P.a1 = 0.16 * dip;
-  F.mood = until(
-    u,
-    'chuckle',
-    1.2,
-    'idle',
-    GIVE + 0.25,
-    'shock',
-    LEVEL - 0.15,
-    'chuckle',
-    BACK + 0.04,
-    'shock',
-    PUT + 0.15,
-    'chuckle',
-  );
-  F.brow = 0.7;
-  const eyes =
-    u >= BACK + 0.5 && u < PUT
-      ? mix(-0.7, 0.9, ease((u - BACK - 0.55) / 0.6))
-      : until(u, 1, 0.44, 0.35, 0.9, 0.8, 1.25, -0.8, GIVE + 0.3, 0, BACK, -0.9, BACK + 0.5, 0.8);
-  look(P, eyes, u > LEVEL && u < BACK ? 0.2 : -0.6);
-  cue(P, 'plop', u > GIVE + 0.1);
-  cue(P, 'plop2', u > PUT + 0.12);
 }
 
 // Too heavy on both sides: the chain saws back and forth, faster and faster, until nothing holds.

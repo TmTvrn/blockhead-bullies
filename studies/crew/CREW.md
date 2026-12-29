@@ -6,15 +6,15 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 
 | bully | tall | room | speed | triangles / draws | main attack | tell | first hit | reaches | mounts | opening | needs (told) |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| [beetle](#beetle) | 3.7 | 3.6 / 4.9 | 1.20 | 24810 / 5 | Sumo! | 3.5 | 3.9 s, 1.7 m | 3.5 | 2 | 4.8-9.0 (4.2 s), 100 % | - |
+| [beetle](#beetle) | 3.7 | 3.6 / 4.9 | 1.20 | 24831 / 7 | Sumo! | 3.5 | 3.9 s, 1.7 m | 3.5 | 2 | 4.8-9.0 (4.2 s), 100 % | - |
 | [bomb](#bomb) | 3.2 | 5.6 / 4.8 | 2.60 | 24514 / 44 | Short fuse! | 3.0 | 3.4 s, 0.0 m | 2.0 | 1 | 0.0-3.4 (3.4 s), 100 % | - |
 | [boxer](#boxer) | 3.3 | 3.2 / 4.2 | 1.25 | 24934 / 12 | One-two! | 2.0 | 2.6 s, 0.4 m | 3.2 | 1 | 3.4-6.8 (3.4 s), 96 % | - |
 | [bridge](#bridge) | 3.5 | 3.0 / 3.9 | 1.16 | 14150 / 5 | No entry! | 1.3 | 2.1 s, 2.8 m | 2.8 | 2 | 4.9-7.7 (2.8 s), 100 % | - |
-| [bubbler](#bubbler) | 3.5 | 3.8 / 5.4 | 1.75 | 24382 / 13 | Big one! | 3.6 | 4.1 s, 2.4 m | 4.1 | 2 | 4.6-13.5 (8.9 s), 100 % | - |
+| [bubbler](#bubbler) | 3.5 | 3.8 / 5.4 | 1.75 | 24382 / 10 | Big one! | 3.6 | 4.1 s, 2.4 m | 4.1 | 2 | 4.6-13.5 (8.9 s), 100 % | - |
 | [carousel](#carousel) | 2.8 | 3.4 / 3.2 | 1.25 | 19536 / 8 | Grand opening! | 3.6 | 4.0 s, 2.0 m | 3.7 | 1 | 5.3-10.9 (5.6 s), 100 % | - |
 | [charger](#charger) | 3.2 | 3.0 / 5.1 | 0.95 | 8692 / 21 | Two ahead, one aside | 1.9 | 2.7 s, 0.9 m | 4.4 | 2 | 5.0-11.0 (6.0 s), 100 % | - |
-| [cindertop](#cindertop) | 3.0 | 3.1 / 3.3 | 1.15 | 24786 / 5 | Pirouette! | 2.1 | 2.8 s, 0.0 m | 3.1 | 3 | 4.7-11.1 (6.4 s), 100 % | - |
-| [clawpod](#clawpod) | 3.5 | 3.4 / 4.7 | 1.15 | 24290 / 5 | Mine! | 2.6 | 3.3 s, 0.9 m | 3.3 | 2 | 3.5-8.9 (5.4 s), 87 % | - |
+| [cindertop](#cindertop) | 3.0 | 3.1 / 3.3 | 1.15 | 24734 / 5 | Pirouette! | 2.1 | 2.8 s, 0.0 m | 3.1 | 3 | 4.7-11.1 (6.4 s), 100 % | - |
+| [clawpod](#clawpod) | 3.5 | 3.4 / 4.7 | 1.15 | 24830 / 6 | Mine! | 2.6 | 3.3 s, 0.9 m | 3.3 | 2 | 3.5-8.9 (5.4 s), 87 % | - |
 | [cobra](#cobra) | 3.3 | 3.3 / 3.8 | 1.45 | 23680 / 8 | Venom! | 2.8 | 3.4 s, 3.2 m | 3.3 | 2 | 4.0-7.3 (3.3 s), 100 % | - |
 | [croc](#croc) | 1.8 | 3.6 / 4.5 | 1.20 | 11672 / 5 | Just a bridge | 3.3 | 3.7 s, 2.3 m | 3.5 | 2 | 4.0-8.6 (4.6 s), 99 % | - |
 | [die](#die) | 2.2 | 3.3 / 3.7 | 0.75 | 19688 / 19 | Come on, six! | 3.2 | 3.9 s, 1.9 m | 3.1 | 3 | 6.9-10.5 (3.6 s), 100 % | - |
@@ -24,22 +24,22 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | [drum](#drum) | 2.5 | 3.3 / 7.4 | 1.35 | 24804 / 11 | Solo! | 2.8 | 3.3 s, 0.0 m | 3.1 | 2 | 9.4-11.7 (2.3 s), 100 % | - |
 | [foldfrost](#foldfrost) | 2.6 | 3.1 / 4.6 | 0.95 | 11204 / 8 | Dart | 3.8 | 4.4 s, 1.7 m | 3.4 | 1 | 4.7-9.3 (4.6 s), 100 % | - |
 | [geyser](#geyser) | 3.3 | 3.0 / 5.2 | 0.82 | 24742 / 11 | Boil over | 3.4 | 4.0 s, 1.7 m | 1.8 | 3 | 5.0-9.0 (4.0 s), 100 % | - |
-| [gravitydrop](#gravitydrop) | 3.2 | 3.4 / 5.9 | 1.20 | 23874 / 11 | Heavy or not? | 2.6 | 3.2 s, 1.9 m | 3.8 | 2 | 3.5-10.0 (6.5 s), 100 % | - |
+| [gravitydrop](#gravitydrop) | 3.2 | 3.4 / 5.9 | 1.20 | 23842 / 11 | Heavy or not? | 2.6 | 3.2 s, 1.9 m | 3.8 | 2 | 3.5-10.0 (6.5 s), 100 % | - |
 | [guzzler](#guzzler) | 3.1 | 3.2 / 4.0 | 0.98 | 22940 / 12 | Gulp! | 3.5 | 4.1 s, 0.8 m | 2.7 | 2 | 5.0-8.2 (3.2 s), 100 % | - |
-| [hopper](#hopper) | 2.4 | 4.8 / 8.3 | 1.90 | 20214 / 7 | Boing! | 2.7 | 3.2 s, 0.0 m | 3.6 | 2 | 8.1-12.1 (4.0 s), 89 % | - |
+| [hopper](#hopper) | 2.4 | 4.8 / 8.3 | 1.90 | 19216 / 11 | Boing! | 2.7 | 3.2 s, 0.0 m | 3.6 | 2 | 8.1-12.1 (4.0 s), 89 % | - |
 | [jugglers](#jugglers) | 2.6 | 3.3 / 3.9 | 1.30 | 13686 / 7 | Slingshot | 3.4 | 4.0 s, 0.9 m | 4.3 | 1 | 6.0-10.4 (4.4 s), 100 % | - |
-| [lizard](#lizard) | 3.2 | 4.1 / 7.0 | 1.50 | 19490 / 10 | Got you! | 3.0 | 3.8 s, 3.0 m | 3.8 | 1 | 4.3-12.7 (8.4 s), 97 % | - |
+| [lizard](#lizard) | 3.2 | 4.1 / 7.0 | 1.50 | 18249 / 10 | Got you! | 3.0 | 3.8 s, 3.0 m | 3.8 | 1 | 4.3-12.7 (8.4 s), 97 % | - |
 | [magma](#magma) | 2.8 | 3.3 / 4.4 | 1.76 | 22292 / 14 | Fire in order! | 2.1 | 2.6 s, 1.0 m | 3.3 | 2 | 4.1-7.9 (3.8 s), 97 % | - |
-| [magnet](#magnet) | 2.8 | 4.7 / 5.5 | 1.85 | 24368 / 5 | Give me! | 3.5 | 4.2 s, 2.3 m | 4.7 | 1 | 5.1-8.6 (3.5 s), 100 % | steel |
+| [magnet](#magnet) | 2.8 | 4.7 / 5.5 | 1.85 | 24968 / 8 | Give me! | 3.5 | 4.2 s, 2.3 m | 4.7 | 1 | 5.1-8.6 (3.5 s), 100 % | steel |
 | [mantis](#mantis) | 3.1 | 3.3 / 3.9 | 0.86 | 21122 / 32 | After you | 2.9 | 3.7 s, 2.0 m | 4.2 | 2 | 5.8-12.0 (6.2 s), 100 % | - |
-| [marbler](#marbler) | 3.6 | 3.7 / 4.7 | 1.48 | 24900 / 9 | Stampede! | 2.4 | 3.0 s, 2.2 m | 3.7 | 1 | 3.9-14.3 (10.4 s), 100 % | - |
+| [marbler](#marbler) | 3.6 | 3.7 / 4.7 | 1.48 | 24884 / 9 | Stampede! | 2.4 | 3.0 s, 2.2 m | 3.7 | 1 | 3.9-14.3 (10.4 s), 100 % | - |
 | [orbiter](#orbiter) | 2.6 | 2.9 / 8.5 | 1.20 | 19242 / 4 | Everything comes back! | 2.0 | 2.7 s, 1.7 m | 3.3 | 1 | 4.8-8.0 (3.2 s), 100 % | - |
 | [piledriver](#piledriver) | 3.2 | 3.3 / 3.5 | 1.25 | 24564 / 10 | Drop! | 3.1 | 3.5 s, 0.1 m | 2.0 | 2 | 3.7-7.3 (3.6 s), 100 % | - |
 | [pincers](#pincers) | 2.1 | 3.0 / 3.2 | 1.25 | 14894 / 12 | Hug! | 2.8 | 3.4 s, 0.8 m | 4.2 | 2 | 4.6-9.0 (4.4 s), 100 % | - |
 | [potter](#potter) | 3.1 | 3.4 / 4.0 | 1.30 | 14384 / 5 | Discus! | 3.4 | 3.8 s, 0.0 m | 3.4 | 1 | 4.4-9.5 (5.0 s), 100 % | - |
-| [pounder](#pounder) | 2.4 | 3.6 / 4.2 | 1.25 | 21914 / 4 | Meteor! | 3.6 | 4.1 s, 1.7 m | 3.8 | 2 | 4.3-11.4 (7.1 s), 100 % | - |
+| [pounder](#pounder) | 2.4 | 3.6 / 4.2 | 1.25 | 22337 / 6 | Meteor! | 3.6 | 4.1 s, 1.7 m | 3.8 | 2 | 4.3-11.4 (7.1 s), 100 % | - |
 | [punchy](#punchy) | 1.7 | 3.4 / 5.2 | 1.15 | 24660 / 6 | Big punch! | 2.3 | 2.9 s, 2.7 m | 3.7 | 1 | 3.5-6.2 (2.7 s), 98 % | - |
-| [quakehammer](#quakehammer) | 2.6 | 3.0 / 4.2 | 1.45 | 20650 / 8 | Headstrong! | 2.8 | 3.6 s, 2.2 m | 4.8 | 2 | 4.0-11.4 (7.5 s), 99 % | - |
+| [quakehammer](#quakehammer) | 2.6 | 3.0 / 4.2 | 1.45 | 18870 / 8 | Headstrong! | 2.8 | 3.6 s, 2.2 m | 4.8 | 2 | 4.0-11.4 (7.5 s), 99 % | - |
 | [ribcage](#ribcage) | 2.9 | 2.8 / 3.6 | 0.95 | 14187 / 4 | Lock up! | 1.9 | 2.7 s, 1.8 m | 3.7 | 2 | 5.6-8.4 (2.8 s), 100 % | - |
 | [roller](#roller) | 2.8 | 4.1 / 5.0 | 1.50 | 24878 / 10 | Fresh coat! | 3.3 | 4.0 s, 0.3 m | 4.1 | 2 | 4.6-14.2 (9.6 s), 100 % | - |
 | [saw](#saw) | 3.0 | 2.4 / 3.5 | 1.70 | 25000 / 27 | Charge! | 0.9 | 1.4 s, 1.9 m | 1.9 | 2 | 3.6-5.1 (1.5 s), 100 % | - |
@@ -49,13 +49,13 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | [skate](#skate) | 2.0 | 2.6 / 3.3 | 1.90 | 15348 / 8 | Pirouette! | 2.6 | 3.0 s, 0.0 m | 3.3 | 2 | 4.3-9.9 (5.6 s), 100 % | - |
 | [slinger](#slinger) | 3.0 | 3.3 / 5.0 | 1.55 | 22070 / 10 | Fire! | 2.6 | 3.3 s, 0.6 m | 3.3 | 3 | 12.3-14.5 (2.1 s), 100 % | - |
 | [snapper](#snapper) | 1.8 | 3.0 / 3.1 | 1.25 | 10180 / 5 | Boo! | 3.6 | 4.2 s, 1.2 m | 2.8 | 2 | 4.7-9.4 (4.8 s), 100 % | - |
-| [springsurge](#springsurge) | 2.5 | 3.4 / 2.8 | 1.16 | 24712 / 9 | Overwound! | 3.7 | 4.2 s, 2.9 m | 3.9 | 1 | 4.7-9.8 (5.1 s), 100 % | - |
+| [springsurge](#springsurge) | 2.5 | 3.4 / 2.8 | 1.16 | 23092 / 10 | Overwound! | 3.7 | 4.2 s, 2.9 m | 3.9 | 1 | 4.7-9.8 (5.1 s), 100 % | - |
 | [squeezer](#squeezer) | 3.5 | 4.0 / 3.9 | 1.50 | 22352 / 13 | Squeeze! | 2.9 | 3.4 s, 3.0 m | 3.1 | 2 | 3.5-6.7 (3.2 s), 100 % | - |
-| [steamjaw](#steamjaw) | 2.2 | 3.3 / 6.2 | 1.35 | 22618 / 7 | CHOMP! | 2.3 | 3.0 s, 0.8 m | 2.3 | 2 | 3.2-9.7 (6.5 s), 100 % | - |
+| [steamjaw](#steamjaw) | 2.2 | 3.3 / 6.2 | 1.35 | 23174 / 8 | CHOMP! | 2.3 | 3.0 s, 0.8 m | 2.3 | 2 | 3.2-9.7 (6.5 s), 100 % | - |
 | [striker](#striker) | 2.9 | 3.3 / 4.2 | 0.80 | 15078 / 7 | Ring the bell! | 2.6 | 3.5 s, 1.2 m | 3.3 | 1 | 4.7-9.1 (4.4 s), 100 % | - |
-| [sweeper](#sweeper) | 2.6 | 3.4 / 10.5 | 0.72 | 24342 / 8 | Clean sweep! | 3.1 | 4.8 s, 2.2 m | 3.0 | 2 | 6.8-12.3 (5.6 s), 100 % | - |
+| [sweeper](#sweeper) | 2.6 | 3.4 / 10.5 | 0.72 | 24474 / 9 | Clean sweep! | 3.1 | 4.8 s, 2.2 m | 3.0 | 2 | 6.8-12.3 (5.6 s), 100 % | - |
 | [swingball](#swingball) | 2.2 | 3.1 / 3.7 | 0.82 | 16926 / 4 | Swing shift | 3.3 | 4.1 s, 0.7 m | 2.9 | 1 | 6.4-9.4 (3.0 s), 100 % | - |
-| [thunderloop](#thunderloop) | 2.6 | 4.2 / 3.1 | 1.02 | 22154 / 7 | Loop the loop! | 2.8 | 3.3 s, 0.3 m | 3.0 | 1 | 6.3-14.4 (8.2 s), 100 % | - |
+| [thunderloop](#thunderloop) | 2.6 | 4.2 / 3.1 | 1.02 | 22890 / 7 | Loop the loop! | 2.8 | 3.3 s, 0.3 m | 3.0 | 1 | 6.3-14.4 (8.2 s), 100 % | - |
 | [tuba](#tuba) | 3.7 | 6.5 / 6.7 | 0.85 | 20744 / 8 | One big note! | 3.7 | 4.4 s, 0.5 m | 6.5 | 1 | 4.9-8.5 (3.6 s), 100 % | - |
 | [tunnel](#tunnel) *giant* | 4.4 | 5.0 / 4.8 | 1.29 | 36998 / 9 | Drill! | 2.7 | 3.4 s, 1.6 m | 5.0 | 2 | 5.2-11.0 (5.8 s), 95 % | - |
 | [walker](#walker) *giant* | 4.5 | 3.4 / 5.5 | 2.10 | 39819 / 44 | Stomp and rockets! | 3.0 | 3.6 s, 1.4 m | 2.8 | 2 | 7.4-12.0 (4.6 s), 100 % | - |
@@ -65,8 +65,8 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 
 - **Weapon:** He spreads his horns, scrapes the floor with them, charges and flips you over his back.
 - **Taking it:** Punch the brass hinge pins of the horns while he bows or lies on his back: first one falls, then the other.
-- **Helps:** His horns carry beams and little passengers, very carefully.
-- **Body:** 3.66 m tall, walks 1.20 m/s, 24810 triangles, 5 draws.
+- **Helps:** A fallen tree lies across the way: he heaves it over his head and the little ones walk through under it.
+- **Body:** 3.66 m tall, walks 1.20 m/s, 24831 triangles, 7 draws.
 - **Give him:** 3.6 m free all round, 4.9 m of height (highest in "Sumo!"), flat ground 3.5 m round his middle; lost tools roll up to 3.5 m.
 
 | attack | tell | hits | reaches | ends |
@@ -80,7 +80,7 @@ Metres and seconds; every clip starts at 0. Measured from the bullies' own files
 | hornR | 2 | 1.6 m | 45° his left ± 124° | 4.8-8.1 s of "Sumo!" | 99 % | hornR, 4.07 s into Disarmed | Surrender |
 | face | 6 | 1.1 m | front | 4.8-9.0 s | 100 % | | bursts |
 
-Clips: Sumo! 9.0 (notice 0.45, wind 2.94, strike 1.40, recover 4.20) · Horn clap! 5.2 (notice 0.45, wind clap 1.70, strike clap 0.55, recover clap 2.50) · Walk 2.4 (idle 2.40) · Fidget 8.4 (idle 8.40) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.60) · Panic 1.3 (panic 1.30) · Punched 0.3 (ouch 0.34) · Dizzy 1.9 (stun 1.90) · Disarmed 7.2 (act disarmed 7.20) · Surrender 5.2 (act surrender 5.20) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 2.0 (die 2.00)
+Clips: Sumo! 9.0 (notice 0.45, wind 2.94, strike 1.40, recover 4.20) · Horn clap! 5.2 (notice 0.45, wind clap 1.70, strike clap 0.55, recover clap 2.50) · Walk 2.4 (idle 2.40) · Fidget 8.4 (idle 8.40) · Laugh 1.7 (laugh 1.70) · Gasp 0.6 (gasp 0.60) · Panic 1.3 (panic 1.30) · Punched 0.3 (ouch 0.34) · Dizzy 1.9 (stun 1.90) · Disarmed 7.2 (act disarmed 7.20) · Surrender 5.2 (act surrender 5.20) · Helps 12.8 (act helps 6.40, act helps 6.40) · Knocked out 2.0 (die 2.00)
 
 ## bomb
 **Bomb Roller**. He is one short thought away from going off, and he wants you to know it.
@@ -151,8 +151,8 @@ Clips: No entry! 7.7 (notice 0.80, wind 1.30, strike 2.80, recover 2.80) · Mind
 
 - **Weapon:** Pumps his cheeks, blows a slime bubble as big as himself out of the ring on his head and conducts it onto you. Up close he bows and pops a row of small ones at you.
 - **Taking it:** Punch the collar under the brass ring: it unscrews and rolls away, and all he can do is pfft. Then a cheek slips off its flange.
-- **Helps:** Blows gentle bubbles that lift plants up to a high shelf in the sun.
-- **Body:** 3.53 m tall, walks 1.75 m/s, 24382 triangles, 13 draws.
+- **Helps:** Blows clear bubbles and gives muddy little ones a bath in them.
+- **Body:** 3.53 m tall, walks 1.75 m/s, 24382 triangles, 10 draws.
 - **Give him:** 3.8 m free all round, 5.4 m of height (highest in "Big one!"), flat ground 3.8 m round his middle; lost tools roll up to 2.5 m.
 
 | attack | tell | hits | reaches | ends |
@@ -166,7 +166,7 @@ Clips: No entry! 7.7 (notice 0.80, wind 1.30, strike 2.80, recover 2.80) · Mind
 | cheekR | 2 | 2.1 m | 90° his right ± 146° | 4.6-13.5 s of "Big one!" | 100 % | cheekR, 4.40 s into Disarmed | Surrender |
 | face | 6 | 2.3 m | front | 4.6-13.5 s | 100 % | | bursts |
 
-Clips: Big one! 13.5 (notice 0.50, wind 2.10, strike 2.00, recover 8.90) · Pop pop pop 6.7 (wind spit 0.75, strike spit 3.00, recover spit 2.90) · Walk 2.4 (idle 2.40) · Fidget 9.0 (idle 9.00) · Laugh 2.1 (laugh 2.10) · Gasp 0.7 (gasp 0.70) · Panic 1.6 (panic 1.60) · Punched 0.5 (ouch 0.45) · Dizzy 2.3 (stun 2.30) · Disarmed 6.5 (act disarmed 6.50) · Surrender 4.6 (act surrender 4.60) · Helps 10.6 (act helps 5.30, act helps 5.30) · Knocked out 3.1 (die 3.10)
+Clips: Big one! 13.5 (notice 0.50, wind 2.10, strike 2.00, recover 8.90) · Pop pop pop 6.7 (wind spit 0.75, strike spit 3.00, recover spit 2.90) · Walk 2.4 (idle 2.40) · Fidget 9.0 (idle 9.00) · Laugh 2.1 (laugh 2.10) · Gasp 0.7 (gasp 0.70) · Panic 1.6 (panic 1.60) · Punched 0.5 (ouch 0.45) · Dizzy 2.3 (stun 2.30) · Disarmed 6.5 (act disarmed 6.50) · Surrender 4.6 (act surrender 4.60) · Helps 11.8 (act helps 5.90, act helps 5.90) · Knocked out 3.1 (die 3.10)
 
 ## carousel
 **Carousel**. He gives the best party in town. Nobody was invited, because nobody asked for one.
@@ -216,8 +216,8 @@ Clips: Two ahead, one aside 11.0 (notice 0.80, wind 1.30, strike 2.90, recover 6
 
 - **Weapon:** Pirouette: winds up his skirt, throws out three curved blades and whirls round you on one steel point.
 - **Taking it:** After each dance he topples and lies there posing. Punch out a blade pin, then the brass buckle on top: the skirt flies off in two halves, and a top without a flywheel falls over.
-- **Helps:** He is a rope winder: he turns slowly on his point and lays a tangled rope round his skirt for a little one. He gives it back as a perfect ring; one tug, and it is a heap again.
-- **Body:** 2.95 m tall, walks 1.15 m/s (told), 24786 triangles, 5 draws.
+- **Helps:** He is a rope winder: he turns slowly on his point, and the tangle in which a little one is caught runs onto his skirt, turn beside turn. He lays it down as a perfect ring, and the little one jumps in for joy.
+- **Body:** 2.95 m tall, walks 1.15 m/s (told), 24734 triangles, 5 draws.
 - **Give him:** 3.1 m free all round, 3.3 m of height (highest in "Gasp"), flat ground 2.0 m round his middle; lost tools roll up to 3.2 m.
 
 | attack | tell | hits | reaches | ends |
@@ -232,15 +232,15 @@ Clips: Two ahead, one aside 11.0 (notice 0.80, wind 1.30, strike 2.90, recover 6
 | bladeB | 2 | 1.5 m | 56° his right ± 158° | 4.7-11.1 s of "Pirouette!" | 100 % | bladeB, 3.83 s into Disarmed | Surrender |
 | face | 6 | 1.9 m | front | 4.7-11.1 s | 100 % | | bursts |
 
-Clips: Pirouette! 11.1 (notice 0.70, wind 2.10, strike 1.90, recover 6.40) · Waltz! 5.5 (notice 0.45, act waltz 5.00) · Walk 3.2 (idle 3.20) · Fidget 8.8 (act fidget 8.80) · Laugh 2.4 (laugh 2.40) · Gasp 1.1 (gasp 1.10) · Panic 1.4 (panic 1.40) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.6 (act disarmed 7.60) · Surrender 4.0 (act surrender 4.00) · Helps 10.5 (act helps 10.50) · Knocked out 3.0 (die 2.95)
+Clips: Pirouette! 11.1 (notice 0.70, wind 2.10, strike 1.90, recover 6.40) · Waltz! 5.5 (notice 0.45, act waltz 5.00) · Walk 3.2 (idle 3.20) · Fidget 8.8 (act fidget 8.80) · Laugh 2.4 (laugh 2.40) · Gasp 1.1 (gasp 1.10) · Panic 1.4 (panic 1.40) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.6 (act disarmed 7.60) · Surrender 4.0 (act surrender 4.00) · Helps 7.6 (act helps 7.60) · Knocked out 3.0 (die 2.95)
 
 ## clawpod
 **Clawpod**. A collector with itchy fingers: what he has grabbed is his, even if it is only air.
 
 - **Weapon:** Flies over you, spreads his four fingers, drops and claps them shut.
 - **Taking it:** When he squats on his catch the rotor nods down to one side: knock the brass collar off its mast. When he jumps after it, the grip pin under his belly pops out and the hand no longer closes.
-- **Helps:** He sets the roof on a hut so softly that nothing clicks, counts the corners, finds it crooked, tugs it straight and does it again.
-- **Body:** 3.47 m tall, walks 1.15 m/s, 24290 triangles, 5 draws.
+- **Helps:** He puts the roof on a hut, sees that it is crooked, tugs it straight. Knock, knock: the little ones want out, and in again.
+- **Body:** 3.47 m tall, walks 1.15 m/s, 24830 triangles, 6 draws.
 - **Give him:** 3.4 m free all round, 4.7 m of height (highest in "Mine!"), flat ground 3.3 m round his middle; lost tools roll up to 3.1 m.
 
 | attack | tell | hits | reaches | ends |
@@ -254,7 +254,7 @@ Clips: Pirouette! 11.1 (notice 0.70, wind 2.10, strike 1.90, recover 6.40) · Wa
 | pin | 2 | 0.7 m | front ± 135° | 3.5-6.7 s of "Mine!" | 88 % | pin, 4.77 s into Disarmed | Surrender |
 | face | 6 | 0.8 m | front | 3.5-10.4 s | 100 % | | bursts |
 
-Clips: Mine! 10.4 (notice 0.70, wind 2.30, strike 0.50, recover 6.94) · Flick! 5.5 (notice 0.40, act flick 5.10) · Walk 2.6 (idle 2.60) · Fidget 8.6 (act fidget 8.60) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.8 (panic 1.80) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.4 (act disarmed 7.40) · Surrender 4.0 (act surrender 4.00) · Helps 12.6 (act helps 6.30, act helps 6.30) · Knocked out 2.5 (die 2.50)
+Clips: Mine! 10.4 (notice 0.70, wind 2.30, strike 0.50, recover 6.94) · Flick! 5.5 (notice 0.40, act flick 5.10) · Walk 2.6 (idle 2.60) · Fidget 8.6 (act fidget 8.60) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.8 (panic 1.80) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.4 (act disarmed 7.40) · Surrender 4.0 (act surrender 4.00) · Helps 13.6 (act helps 6.80, act helps 6.80) · Knocked out 2.5 (die 2.50)
 
 ## cobra
 **Count Cobra**. An elegant hypnotist who takes himself very seriously and is his own best customer.
@@ -458,8 +458,8 @@ Clips: Boil over 9.0 (notice 0.60, wind 3.40, strike 1.00, recover 4.01) · Whee
 
 - **Weapon:** Hauls one tray to the very top, leans over you and lets go.
 - **Taking it:** While the dropped tray lies there with a slack chain, knock the brass hook off it. Then the other one: the chain runs away over his wheels.
-- **Helps:** Shares out the harvest: this one there, that one here, until both trays hang level and his two sides agree for once.
-- **Body:** 3.22 m tall, walks 1.20 m/s, 23874 triangles, 11 draws.
+- **Helps:** Shares out the harvest for two little ones: tips left, tips right, until the odd fruit lands on his own head and both trays hang level.
+- **Body:** 3.22 m tall, walks 1.20 m/s, 23842 triangles, 11 draws.
 - **Give him:** 3.4 m free all round, 5.9 m of height (highest in "Fidget"), flat ground 2.9 m round his middle; lost tools roll up to 3.3 m.
 
 | attack | tell | hits | reaches | ends |
@@ -473,7 +473,7 @@ Clips: Boil over 9.0 (notice 0.60, wind 3.40, strike 1.00, recover 4.01) · Whee
 | hookR | 2 | 0.7 m | 34° his right ± 158° | 3.5-10.0 s of "Heavy or not?" | 100 % | hookR + trayR + gemR, 0.00 s into Disarmed | Surrender |
 | face | 6 | 1.1 m | front | 3.5-10.0 s | 100 % | | bursts |
 
-Clips: Heavy or not? 10.0 (notice 0.60, wind 2.30, strike 0.55, recover 6.55) · Round you go! 4.6 (act swing 4.60) · Walk 2.4 (idle 2.40) · Fidget 8.6 (act fidget 8.60) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.5 (act disarmed 7.45) · Surrender 5.0 (act surrender 5.00) · Helps 11.6 (act helps 5.80, act helps 5.80) · Knocked out 3.1 (die 3.10)
+Clips: Heavy or not? 10.0 (notice 0.60, wind 2.30, strike 0.55, recover 6.55) · Round you go! 4.6 (act swing 4.60) · Walk 2.4 (idle 2.40) · Fidget 8.6 (act fidget 8.60) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.5 (act disarmed 7.45) · Surrender 5.0 (act surrender 5.00) · Helps 12.8 (act helps 6.40, act helps 6.40) · Knocked out 3.1 (die 3.10)
 
 ## guzzler
 **Guzzler**. A bottomless glutton who would swallow the room, and once swallowed his own lamp.
@@ -502,8 +502,8 @@ Clips: Gulp! 8.2 (notice 0.60, wind 3.40, strike 0.95, recover 3.20) · Big bite
 
 - **Weapon:** Rams his piston legs together notch by notch and shoots out of the picture. Watch the shadow: where it stops, he lands. Up close one leg fires like a cannon.
 - **Taking it:** Knock the brass pin out of his knee while he crouches: the leg stays standing without him. He hops on the other one until that pin jumps out too.
-- **Helps:** A very careful lift, with a dent in one leg and an odd bolt for a knee pin: he raises a little one up to the lamp that nobody can reach.
-- **Body:** 2.40 m tall, walks 1.90 m/s, 20214 triangles, 7 draws.
+- **Helps:** A foot pump, with a dent in one leg and an odd bolt for a knee pin: he blows up the ball a little one sits on. And once more, just for himself.
+- **Body:** 2.40 m tall, walks 1.90 m/s, 19216 triangles, 11 draws.
 - **Give him:** 4.8 m free all round, 8.3 m of height (highest in "Boing!"), flat ground 3.5 m round his middle; lost tools roll up to 3.5 m.
 
 | attack | tell | hits | reaches | ends |
@@ -517,7 +517,7 @@ Clips: Gulp! 8.2 (notice 0.60, wind 3.40, strike 0.95, recover 3.20) · Big bite
 | shinR | 2 | 1.7 m | 90° his left ± 169° | 8.1-12.1 s of "Boing!" | 87 % | shinR + rodR + footR + pinR, 0.17 s into Disarmed | Surrender |
 | face | 6 | 0.7 m | front | 6.1-12.1 s | 89 % | | bursts |
 
-Clips: Boing! 12.1 (notice 0.50, wind 2.60, strike 1.95, recover 7.00) · Kick! 4.2 (wind kick 1.60, strike kick 0.50, recover kick 2.05) · Walk 2.4 (idle 2.40) · Fidget 9.6 (act fidget 9.55) · Laugh 2.2 (laugh 2.20) · Gasp 1.0 (gasp 1.00) · Panic 1.4 (panic 1.40) · Punched 0.6 (ouch 0.60) · Dizzy 2.6 (stun 2.60) · Disarmed 6.8 (act disarmed 6.80) · Surrender 4.4 (act surrender 4.40) · Helps 12.4 (act helps 6.20, act helps 6.20) · Knocked out 3.2 (die 3.20)
+Clips: Boing! 12.1 (notice 0.50, wind 2.60, strike 1.95, recover 7.00) · Kick! 4.2 (wind kick 1.60, strike kick 0.50, recover kick 2.05) · Walk 2.4 (idle 2.40) · Fidget 9.6 (act fidget 9.55) · Laugh 2.2 (laugh 2.20) · Gasp 1.0 (gasp 1.00) · Panic 1.4 (panic 1.40) · Punched 0.6 (ouch 0.60) · Dizzy 2.6 (stun 2.60) · Disarmed 6.8 (act disarmed 6.80) · Surrender 4.4 (act surrender 4.40) · Helps 12.8 (act helps 6.40, act helps 6.40) · Knocked out 3.2 (die 3.20)
 
 ## jugglers
 **Jugglers**. One blockhead sawn down the middle. Two halves who need each other and cannot stand it.
@@ -545,8 +545,8 @@ Clips: Slingshot 10.4 (notice 0.60, wind 3.30, strike 2.10, recover 4.40) · Cla
 
 - **Weapon:** Winds up his spring tail, shoots a suction cup out of his chin and wants to reel you in.
 - **Taking it:** Knock the brass pin out of his chin and the cable drum rolls away. His tail alone is only good for one swing.
-- **Helps:** Lowers his suction cup into the old well, very carefully, for a little one who loves falling in.
-- **Body:** 3.17 m tall, walks 1.50 m/s, 19490 triangles, 10 draws.
+- **Helps:** Lowers his suction cup into the old well, very carefully, and pulls out a little one who loves falling in.
+- **Body:** 3.17 m tall, walks 1.50 m/s, 18249 triangles, 10 draws.
 - **Give him:** 4.1 m free all round, 7.0 m of height (highest in "Gasp"), flat ground 3.3 m round his middle; lost tools roll up to 4.2 m.
 
 | attack | tell | hits | reaches | ends |
@@ -588,8 +588,8 @@ Clips: Fire in order! 7.9 (notice 0.50, wind 2.00, strike 1.60, recover 3.80) ·
 
 - **Weapon:** Pulls all the steel in the room onto himself, counts it lovingly, then throws his poles over and shoots it all back.
 - **Taking it:** Punch the brass pin out of his hub while he squats and hums: one pole drops off, and a magnet with one pole holds nothing.
-- **Helps:** Combs lost screws and bolts out of the grass and drops them in a crate, so that nobody steps on them.
-- **Body:** 2.82 m tall, walks 1.85 m/s, 24368 triangles, 5 draws.
+- **Helps:** Combs lost nuts and bolts out of the grass, so that a little one can roll in it. Then he cannot get rid of the crate: it has steel bands.
+- **Body:** 2.82 m tall, walks 1.85 m/s, 24968 triangles, 8 draws.
 - **Give him:** 4.7 m free all round, 5.5 m of height (highest in "Give me!"), flat ground 4.7 m round his middle; lost tools roll up to 3.7 m. Needs (told): steel.
 
 | attack | tell | hits | reaches | ends |
@@ -602,7 +602,7 @@ Clips: Fire in order! 7.9 (notice 0.50, wind 2.00, strike 1.60, recover 3.80) ·
 | pin | 2 | 1.9 m | 74° his right ± 180° | 5.1-8.6 s of "Give me!" | 100 % | pin, 0.00 s into Disarmed | Surrender |
 | face | 6 | 0.8 m | front | 5.1-8.6 s | 100 % | | bursts |
 
-Clips: Give me! 8.6 (notice 0.65, wind 1.60, wind count 0.90, strike 1.92, recover 3.50) · Wrong pole! 6.0 (act wrong 6.00) · Walk 3.2 (idle 3.20) · Fidget 9.0 (act fidget 9.00) · Laugh 2.2 (laugh 2.20) · Gasp 0.8 (gasp 0.80) · Panic 2.5 (panic 2.45) · Punched 0.5 (ouch 0.50) · Dizzy 2.4 (stun 2.40) · Disarmed 6.6 (act disarmed 6.60) · Surrender 4.0 (act surrender 4.00) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 3.3 (die 3.30)
+Clips: Give me! 8.6 (notice 0.65, wind 1.60, wind count 0.90, strike 1.92, recover 3.50) · Wrong pole! 6.0 (act wrong 6.00) · Walk 3.2 (idle 3.20) · Fidget 9.0 (act fidget 9.00) · Laugh 2.2 (laugh 2.20) · Gasp 0.8 (gasp 0.80) · Panic 2.5 (panic 2.45) · Punched 0.5 (ouch 0.50) · Dizzy 2.4 (stun 2.40) · Disarmed 6.6 (act disarmed 6.60) · Surrender 4.0 (act surrender 4.00) · Helps 13.2 (act helps 6.60, act helps 6.60) · Knocked out 3.3 (die 3.30)
 
 ## mantis
 **Mantis**. A fencing master with perfect manners and one arm that has none.
@@ -632,7 +632,7 @@ Clips: After you 12.0 (notice 0.80, wind 2.60, strike 2.40, recover 6.20) · Rip
 - **Weapon:** Cranks his screw lift full, tips the glass tube over his shoulder and lets the whole herd go.
 - **Taking it:** Knock the brass latch pin out of the trunnion while the tube is tipped: it falls off his shoulder and the marbles run away.
 - **Helps:** The gutter round his head is the best slide in the valley: he lifts the little ones up, one by one, again and again.
-- **Body:** 3.60 m tall, walks 1.48 m/s, 24900 triangles, 9 draws.
+- **Body:** 3.60 m tall, walks 1.48 m/s, 24884 triangles, 9 draws.
 - **Give him:** 3.7 m free all round, 4.7 m of height (highest in "Gasp"), flat ground 3.3 m round his middle; lost tools roll up to 3.8 m.
 
 | attack | tell | hits | reaches | ends |
@@ -645,7 +645,7 @@ Clips: After you 12.0 (notice 0.80, wind 2.60, strike 2.40, recover 6.20) · Rip
 | body | 7 | 1.5 m | 45° his left ± 135° | 3.9-14.3 s of "Stampede!" | 100 % | latch, 0.00 s into Disarmed | Surrender |
 | face | 6 | 1.7 m | front | 3.9-14.3 s | 100 % | | bursts |
 
-Clips: Stampede! 14.3 (notice 0.60, wind 2.30, strike 1.00, recover 10.40) · Flick! 5.0 (notice 0.40, act flick 4.60) · Walk 2.4 (idle 2.40) · Fidget 8.4 (act fidget 8.40) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 6.7 (act disarmed 6.70) · Surrender 4.0 (act surrender 4.00) · Helps 10.8 (act helps 5.40, act helps 5.40) · Knocked out 2.6 (die 2.60)
+Clips: Stampede! 14.3 (notice 0.60, wind 2.30, strike 1.00, recover 10.40) · Flick! 5.0 (notice 0.40, act flick 4.60) · Walk 2.4 (idle 2.40) · Fidget 8.4 (act fidget 8.40) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 6.7 (act disarmed 6.70) · Surrender 4.0 (act surrender 4.00) · Helps 14.4 (act helps 7.20, act helps 7.20) · Knocked out 2.6 (die 2.60)
 
 ## orbiter
 **Orbiter**. He is quite sure that everything turns round him.
@@ -738,8 +738,8 @@ Clips: Discus! 9.5 (notice 0.42, wind 2.90, strike 1.10, recover 5.05) · Improv
 
 - **Weapon:** Cranks up his piston fist, hauls it overhead and lets it fall: rings run out over the floor
 - **Taking it:** After the slam the fist sticks in the floor. Punch the brass latch at the elbow and the arm comes off; then the padded glove of the little one
-- **Helps:** Builds steps for small neighbours: the little hand holds the step still, the big dented fist taps it in very, very gently
-- **Body:** 2.43 m tall, walks 1.25 m/s, 21914 triangles, 4 draws.
+- **Helps:** Mends a stool, with a little one on it: the giant fist goes up, everybody holds his breath, and one finger goes tick
+- **Body:** 2.43 m tall, walks 1.25 m/s, 22337 triangles, 6 draws.
 - **Give him:** 3.6 m free all round, 4.2 m of height (highest in "Meteor!"), flat ground 2.9 m round his middle; lost tools roll up to 3.2 m.
 
 | attack | tell | hits | reaches | ends |
@@ -753,7 +753,7 @@ Clips: Discus! 9.5 (notice 0.42, wind 2.90, strike 1.10, recover 5.05) · Improv
 | glove | 2 | 1.8 m | 135° his left ± 169° | 4.3-11.4 s of "Meteor!" | 100 % | glove, 4.00 s into Disarmed | Surrender |
 | face | 6 | 1.9 m | front | 4.3-11.4 s | 100 % | | bursts |
 
-Clips: Meteor! 11.4 (notice 0.50, wind 3.30, strike 0.50, recover 7.10) · Long shot! 5.9 (notice shot 0.40, wind shot 1.90, strike shot 0.42, recover shot 3.20) · Walk 2.4 (idle 2.40) · Fidget 10.0 (idle 10.00) · Laugh 3.0 (laugh 3.00) · Gasp 0.8 (gasp 0.80) · Panic 1.8 (panic 1.80) · Punched 0.6 (ouch 0.55) · Dizzy 2.6 (stun 2.60) · Disarmed 6.4 (act disarmed 6.40) · Surrender 4.0 (act surrender 4.00) · Helps 9.2 (act helps 4.60, act helps 4.60) · Knocked out 2.8 (die 2.80)
+Clips: Meteor! 11.4 (notice 0.50, wind 3.30, strike 0.50, recover 7.10) · Long shot! 5.9 (notice shot 0.40, wind shot 1.90, strike shot 0.42, recover shot 3.20) · Walk 2.4 (idle 2.40) · Fidget 10.0 (idle 10.00) · Laugh 3.0 (laugh 3.00) · Gasp 0.8 (gasp 0.80) · Panic 1.8 (panic 1.80) · Punched 0.6 (ouch 0.55) · Dizzy 2.6 (stun 2.60) · Disarmed 6.4 (act disarmed 6.40) · Surrender 4.0 (act surrender 4.00) · Helps 10.8 (act helps 5.40, act helps 5.40) · Knocked out 2.8 (die 2.80)
 
 ## punchy
 **Punchy**. A very small bully with one very big idea.
@@ -781,8 +781,8 @@ Clips: Big punch! 6.2 (notice 0.60, wind 1.70, strike 1.22, recover 2.70) · Jac
 
 - **Weapon:** Winds himself over backwards, loses you, finds you again upside down, grins, and whips the steel under his chin into the floor.
 - **Taking it:** While the slab rings on the floor, knock out the brass wedge on each side of his head: after the first it hangs askew, after the second his head goes up without it.
-- **Helps:** Tamps a new path with his steel slab, soft as a pat, and a small one jumps on every finished piece.
-- **Body:** 2.65 m tall, walks 1.45 m/s, 20650 triangles, 8 draws.
+- **Helps:** Harvests: one soft pat beside a tuft, and a fat root hops out of the bed to the little ones. The last one needs a real knock.
+- **Body:** 2.65 m tall, walks 1.45 m/s, 18870 triangles, 8 draws.
 - **Give him:** 3.0 m free all round, 4.2 m of height (highest in "Headstrong!"), flat ground 2.8 m round his middle; lost tools roll up to 2.9 m.
 
 | attack | tell | hits | reaches | ends |
@@ -796,7 +796,7 @@ Clips: Big punch! 6.2 (notice 0.60, wind 1.70, strike 1.22, recover 2.70) · Jac
 | wedgeR | 2 | 1.8 m | 34° his right ± 112° | 4.0-11.4 s of "Headstrong!" | 99 % | wedgeR, 3.10 s into Disarmed | Surrender |
 | face | 6 | 1.9 m | front | 4.0-11.4 s | 97 % | | bursts |
 
-Clips: Headstrong! 11.4 (notice 0.85, wind 2.50, strike 0.60, recover 7.50) · Hammer throw 5.4 (act throw 5.40) · Walk 3.0 (idle 3.00) · Fidget 9.0 (act fidget 9.00) · Laugh 2.6 (laugh 2.60) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.6 (ouch 0.55) · Dizzy 2.0 (stun 2.00) · Disarmed 7.8 (act disarmed 7.80) · Surrender 4.0 (act surrender 4.00) · Helps 10.4 (act helps 5.20, act helps 5.20) · Knocked out 2.6 (die 2.60)
+Clips: Headstrong! 11.4 (notice 0.85, wind 2.50, strike 0.60, recover 7.50) · Hammer throw 5.4 (act throw 5.40) · Walk 3.0 (idle 3.00) · Fidget 9.0 (act fidget 9.00) · Laugh 2.6 (laugh 2.60) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.6 (ouch 0.55) · Dizzy 2.0 (stun 2.00) · Disarmed 7.8 (act disarmed 7.80) · Surrender 4.0 (act surrender 4.00) · Helps 12.8 (act helps 6.40, act helps 6.40) · Knocked out 2.6 (die 2.60)
 
 ## ribcage
 **Lonely Warden**. A cage that hates being alone, and has never caught anybody.
@@ -840,7 +840,7 @@ Clips: Lock up! 8.4 (notice 0.80, wind 1.40, strike 3.40, recover 2.80) · Bar b
 | pinR | 2 | 0.8 m | 45° his right ± 124° | 4.6-14.2 s of "Fresh coat!" | 100 % | pinR, 0.00 s into Disarmed | Surrender |
 | face | 6 | 1.6 m | front | 4.6-14.2 s | 100 % | | bursts |
 
-Clips: Fresh coat! 14.2 (notice 0.70, wind 3.10, strike 0.80, recover 9.63) · Spin dry! 5.1 (notice 0.40, act dry 4.70) · Walk 2.6 (idle 2.60) · Fidget 9.0 (act fidget 9.00) · Laugh 2.6 (laugh 2.60) · Gasp 0.8 (gasp 0.80) · Panic 1.4 (panic 1.40) · Punched 0.5 (ouch 0.50) · Dizzy 2.2 (stun 2.20) · Disarmed 6.7 (act disarmed 6.70) · Surrender 4.4 (act surrender 4.40) · Helps 11.9 (act helps 11.90) · Knocked out 2.5 (die 2.50)
+Clips: Fresh coat! 14.2 (notice 0.70, wind 3.10, strike 0.80, recover 9.63) · Spin dry! 5.1 (notice 0.40, act dry 4.70) · Walk 2.6 (idle 2.60) · Fidget 9.0 (act fidget 9.00) · Laugh 2.6 (laugh 2.60) · Gasp 0.8 (gasp 0.80) · Panic 1.4 (panic 1.40) · Punched 0.5 (ouch 0.50) · Dizzy 2.2 (stun 2.20) · Disarmed 6.7 (act disarmed 6.70) · Surrender 4.4 (act surrender 4.40) · Helps 12.3 (act helps 12.30) · Knocked out 2.5 (die 2.50)
 
 ## saw
 **Saw Dasher**. Two wheels with teeth and a race that nobody else is running.
@@ -1000,8 +1000,8 @@ Clips: Boo! 9.4 (notice 0.60, wind 3.20, strike 0.90, recover 4.75) · Castanets
 
 - **Weapon:** A roll of spring steel under his chin that shoots out along the floor like a carpet
 - **Taking it:** Jump the ribbon. While it lies there limp, knock the brass clamp off the left end of the slot: the whole spring runs out of him with a sigh.
-- **Helps:** Lets his ribbon out one click at a time and pushes a little cart out of the mud, holding his breath so that nothing jerks
-- **Body:** 2.45 m tall, walks 1.16 m/s, 24712 triangles, 9 draws.
+- **Helps:** Lets his ribbon out one click at a time and pushes the cart of a little one out of the mud, holding his breath so that nothing jerks
+- **Body:** 2.45 m tall, walks 1.16 m/s, 23092 triangles, 10 draws.
 - **Give him:** 3.4 m free all round, 2.8 m of height (highest in "Overwound!"), flat ground 3.1 m round his middle; lost tools roll up to 3.4 m.
 
 | attack | tell | hits | reaches | ends |
@@ -1011,7 +1011,7 @@ Clips: Boo! 9.4 (notice 0.60, wind 3.20, strike 0.90, recover 4.75) · Castanets
 
 | part | blows | height | from | best opening | in all | falls | then |
 |---|---|---|---|---|---|---|---|
-| clamp | 2 | 0.7 m | 45° his left ± 146° | 4.7-9.8 s of "Overwound!" | 100 % | clamp, 0.00 s into Disarmed | Surrender |
+| clamp | 2 | 0.7 m | 56° his left ± 158° | 4.7-9.8 s of "Overwound!" | 100 % | clamp, 0.00 s into Disarmed | Surrender |
 | face | 6 | 1.5 m | front | 4.7-9.8 s | 100 % | | bursts |
 
 Clips: Overwound! 9.8 (notice 0.50, wind 3.40, strike 0.80, recover 5.15) · Blow-out 4.8 (notice 0.40, wind toot 0.80, strike toot 1.00, recover toot 2.60) · Walk 2.6 (idle 2.60) · Fidget 8.0 (act fidget 8.00) · Laugh 1.9 (laugh 1.90) · Gasp 0.8 (gasp 0.80) · Panic 1.7 (panic 1.70) · Punched 0.5 (ouch 0.45) · Dizzy 2.0 (stun 2.00) · Disarmed 5.6 (act disarmed 5.60) · Surrender 4.8 (act surrender 4.80) · Helps 6.0 (act helps 6.00) · Knocked out 2.6 (die 2.60)
@@ -1043,8 +1043,8 @@ Clips: Squeeze! 6.7 (notice 0.42, wind 2.30, strike 0.80, recover 3.20) · Tripl
 
 - **Weapon:** Rears up, ratchets his jaw open down to the floor, leaps and snaps it shut.
 - **Taking it:** When he is stuck shut, knock the two brass caps out of his hinge: the jaw stays on the floor. Then his upper teeth fall out too.
-- **Helps:** Without teeth, his mouth is the safest bed there is: he rocks a little one to sleep between his tusks.
-- **Body:** 2.21 m tall, walks 1.35 m/s, 22618 triangles, 7 draws.
+- **Helps:** At last somebody plays with him: tug of war with the little ones. He could win every time, and lets go every time.
+- **Body:** 2.21 m tall, walks 1.35 m/s, 23174 triangles, 8 draws.
 - **Give him:** 3.3 m free all round, 6.2 m of height (highest in "Spit!"), flat ground 3.1 m round his middle; lost tools roll up to 2.7 m.
 
 | attack | tell | hits | reaches | ends |
@@ -1058,7 +1058,7 @@ Clips: Squeeze! 6.7 (notice 0.42, wind 2.30, strike 0.80, recover 3.20) · Tripl
 | capR | 2 | 1.3 m | 64° his right ± 101° | 3.2-9.7 s of "CHOMP!" | 100 % | capR, 1.57 s into Disarmed | Surrender |
 | face | 6 | 2.3 m | front | 3.2-9.7 s | 100 % | | bursts |
 
-Clips: CHOMP! 9.7 (notice 0.70, wind 1.90, strike 0.60, recover 6.50) · Spit! 4.8 (notice 0.45, act spit 4.40) · Walk 2.4 (idle 2.40) · Fidget 8.6 (act fidget 8.60) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.0 (act disarmed 7.00) · Surrender 4.0 (act surrender 4.00) · Helps 9.6 (act helps 4.80, act helps 4.80) · Knocked out 2.4 (die 2.40)
+Clips: CHOMP! 9.7 (notice 0.70, wind 1.90, strike 0.60, recover 6.50) · Spit! 4.8 (notice 0.45, act spit 4.40) · Walk 2.4 (idle 2.40) · Fidget 8.6 (act fidget 8.60) · Laugh 2.4 (laugh 2.40) · Gasp 0.8 (gasp 0.80) · Panic 1.3 (panic 1.30) · Punched 0.5 (ouch 0.50) · Dizzy 2.0 (stun 2.00) · Disarmed 7.0 (act disarmed 7.00) · Surrender 4.0 (act surrender 4.00) · Helps 12.4 (act helps 6.20, act helps 6.20) · Knocked out 2.4 (die 2.40)
 
 ## striker
 **Striker**. Judges how strong everybody is, and cheats when it is his turn.
@@ -1086,8 +1086,8 @@ Clips: Ring the bell! 9.1 (notice 0.90, wind 2.50, strike 1.30, recover 4.40) ·
 
 - **Weapon:** Two studded logs sweep round him close to the floor, slowly like a clock hand and then much too fast: jump over them
 - **Taking it:** After the sweep the logs stand straight out: hit the brass pin on each elbow and the log drops off
-- **Helps:** Presses planting holes into a garden bed, in perfect rows
-- **Body:** 2.58 m tall, walks 0.72 m/s, 24342 triangles, 8 draws.
+- **Helps:** Presses planting holes in one straight row. A little one sows, and what comes up beside the row he ticks back into it
+- **Body:** 2.58 m tall, walks 0.72 m/s, 24474 triangles, 9 draws.
 - **Give him:** 3.4 m free all round, 10.5 m of height (highest in "Clean sweep!"), flat ground 3.4 m round his middle; lost tools roll up to 3.4 m.
 
 | attack | tell | hits | reaches | ends |
@@ -1130,7 +1130,7 @@ Clips: Swing shift 9.4 (notice 0.80, wind 1.90, strike 3.70, recover 3.00) · Ha
 - **Weapon:** Burns his steel pads on the floor until they thunder, then loops round you leaning in like a racer. He always adds a pirouette, and always runs out like a dropped coin.
 - **Taking it:** Punch the one brass cap under his chin: the hoop rolls off without him. Easiest while he lies flat and dizzy.
 - **Helps:** Rolls over a row of springy boards, and the little ones on them hop up one after the other. The one who flew too far rides home on his hoop.
-- **Body:** 2.58 m tall, walks 1.02 m/s, 22154 triangles, 7 draws.
+- **Body:** 2.58 m tall, walks 1.02 m/s, 22890 triangles, 7 draws.
 - **Give him:** 4.2 m free all round, 3.1 m of height (highest in "Loop the loop!"), flat ground 3.2 m round his middle; lost tools roll up to 3.5 m.
 
 | attack | tell | hits | reaches | ends |

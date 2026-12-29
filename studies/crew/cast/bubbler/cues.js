@@ -1,12 +1,12 @@
 // What he sets off when something happens in a clip: steam, dust, slams, and what of him wobbles from it.
 import { sinceLast } from '../../kit/cues.js';
 import { flightOf } from './clips-pops.js';
-import { POST } from './model.js';
 import { END, PLOP, SIDE, TOP } from './numbers.js';
 import {
   AGAIN,
   AIM,
   BANG,
+  BATH,
   BLOWS,
   CLAPS,
   DUD,
@@ -18,11 +18,8 @@ import {
   NOSE,
   PFFT,
   PUFF,
-  PUFFS,
   REC,
   RINGOFF,
-  SEND,
-  SET_DOWN,
   SHOTS,
   SLIP,
   THUD,
@@ -271,16 +268,31 @@ const CUES = {
     if (now(SLIP + GO + LAND)) dust(him, -3.4, 2.0, 5, 0.17);
   },
   helps(him, now) {
-    if (now(0.22)) steam(him, 3, 0.1, 1.4, 1.6, [0.5, 0.6, 0]);
-    if (now(0.86)) streak(him, POST[0], POST[1] + 0.6, POST[2], 0.7);
-    if (now(SEND + 1.38)) kick(him, 'a', -4);
-    PUFFS.forEach((a) => {
-      if (now(SEND + a)) {
-        steam(him, 3, 0.13, 1.6, 1.6, [0, 1, 0.5]);
-        kick(him, 'a', 1.8);
-      }
-    });
-    if (now(SEND + SET_DOWN)) streak(him, POST[0], POST[1] + 0.6, POST[2], 0.6);
+    const { springs } = him,
+      { over, pop: bang, hug, down } = BATH,
+      [x, y, z] = [3.4, 1.9, 1.55]; // the middle of the bath
+    if (now(0.08)) whirl(him, 0.6, 2.2);
+    if (now(over[0])) {
+      steam(him, 4, 0.13, 1.8, 1.6, [0.4, 0.8, 0.2]);
+      kick(him, 'a', -4);
+    }
+    if (now(over[1])) kick(him, 'a', 3);
+    if (now(bang)) {
+      streak(him, x, y, z, 1.0);
+      emit(him, 'puff', { on: him.me.root, x, y, z, kind: 'steam', n: 5, r: 0.2, speed: 2.4 });
+    }
+    if (now(bang + 0.13)) {
+      springs.rx.v -= 2.5;
+      springs.s1.v += 3;
+      springs.tip.v += 4;
+    }
+    if (now(bang + 0.25)) dust(him, x, z, 3, 0.14);
+    if (now(hug)) {
+      springs.rx.v -= 1.6;
+      springs.c1.v += 3;
+      springs.goo.v += 4;
+    }
+    if (now(down)) dust(him, x - 0.75, z + 0.5, 3, 0.13);
   },
   die(him, now) {
     const { J, me } = him;

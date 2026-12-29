@@ -2,6 +2,7 @@
 //   numbers.js, times.js, shapes.js      places, when what happens, and shapes of a finger
 //   pose.js, seat.js, clips-*.js         a clip writes the pose of this moment: plain numbers
 //   joints.js, fingers.js, pieces.js, mouth.js      put the pose onto his joints: the box, his four fingers, what has come off, a face the kit does not have
+//   guests.js                            the little ones in the hut, only in Helps
 //   cues.js                              effects
 // Here everything comes together: pose() asks a clip and moves the joints, tick() lets the springs run. All that one of him remembers is in `him`; the files keep nothing themselves, because two can live at once.
 import * as T from 'three';
@@ -14,9 +15,10 @@ import { run, springOf as spring } from '../../kit/springs.js';
 import { Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { disarmed, surrender } from './clips-broken.js';
-import { die, helps } from './clips-end.js';
+import { die } from './clips-end.js';
 import { fidget } from './clips-fidget.js';
 import { flick } from './clips-flick.js';
+import { helps } from './clips-helps.js';
 import { dizzy, gasp, ouch, panic } from './clips-hurt.js';
 import { fume, held, hurled, laugh, notice, rub, sleep, walk } from './clips-idle.js';
 import { strike, wind } from './clips-mine.js';
@@ -36,7 +38,7 @@ export const CARD = {
   weapon: 'Flies over you, spreads his four fingers, drops and claps them shut.',
   tool: 'When he squats on his catch the rotor nods down to one side: knock the brass collar off its mast. When he jumps after it, the grip pin under his belly pops out and the hand no longer closes.',
   helps:
-    'He sets the roof on a hut so softly that nothing clicks, counts the corners, finds it crooked, tugs it straight and does it again.',
+    'He puts the roof on a hut, sees that it is crooked, tugs it straight. Knock, knock: the little ones want out, and in again.',
   size: [1.7, 3.45, 9.6],
 };
 export const REEL = {

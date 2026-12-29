@@ -1,7 +1,7 @@
 // What is heard and seen the moment something happens. The clips say when (cue in pose.js).
 import { PI, cos, sides, sin } from '../../../../game/src/actors/kit/curves.js';
 import { BLADES, PIN, RIM } from './model.js';
-import { HEAP, KID } from './numbers.js';
+import { TANGLE } from './numbers.js';
 import { left, noBlade, off } from './pose.js';
 const { hypot } = Math;
 
@@ -127,15 +127,12 @@ const DO = {
   snag: (him) => {
     const { G } = him;
     G.drop.v += 2;
-    dust(him, HEAP.x, HEAP.z, 4, 0.16);
-  },
-  knot: (him) => {
-    dust(him, HEAP.x, HEAP.z, 5, 0.18);
+    dust(him, TANGLE.x, TANGLE.z, 4, 0.16);
   },
   ring: (him) => {
     for (let i = 0; i < 8; i++) dust(him, 2.7 * sin(i * 0.785), 2.7 * cos(i * 0.785), 1, 0.18);
   },
-  heap: (him) => dust(him, HEAP.x, HEAP.z, 8, 0.24),
+  heap: (him) => dust(him, TANGLE.x, TANGLE.z, 8, 0.24),
   burst: (him) => {
     const { me } = him;
     emit(him, 'blast', { on: me.root, x: 0, y: 2.8, z: 0, r: 1.5, colors: ['red', 'blue', 'yellow', 'steel'] });
@@ -226,7 +223,7 @@ const DO = {
     G.key.v += 5;
   },
   patter: (him) => {
-    dust(him, KID.x, KID.z, 2, 0.1);
+    dust(him, TANGLE.x, TANGLE.z, 2, 0.1);
   },
   rain: (him, i) => {
     dust(him, 3 * sin(i * 2.4), 2.6 * cos(i * 2.1), 5, 0.2);

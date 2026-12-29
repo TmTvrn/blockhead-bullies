@@ -5,8 +5,9 @@ import { sides } from '../../../../game/src/actors/kit/curves.js';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { Farthest, cube, lowPoint } from '../../kit/hull.js';
 import { placeLeg, pullDown } from './legs.js';
-import { HIP, LAMP, OUT, PAD, THIGH } from './model.js';
+import { HIP, OUT, PAD, THIGH } from './model.js';
 import { TAU, sideOf } from './numbers.js';
+import { placePump } from './pump.js';
 const { abs, cos, exp, max, min, sin, sqrt } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion();
@@ -77,25 +78,19 @@ function placeBody(him) {
   him.lid = LID + PAD * high - 0.01;
 }
 
-// What the lift needs, and the shadow that comes first.
-function placeProps({ P, J, at, home, lid, lights, key }) {
-  const { t } = P,
-    help = P.help > 0.5,
+// What he needs in Helps, and the shadow that comes first.
+function placeProps(him) {
+  const { P, J, at, lights, key } = him,
+    { t } = P,
+    help = P.help >= 0,
     dark = P.sk > 0.01;
-  J.pip.visible = J.post.visible = J.lamp.visible = J.mend.visible = J.peg.visible = help;
+  J.mend.visible = J.peg.visible = help;
   J.shinR.visible = J.pinR.visible = !help;
-  J.spark.visible = false;
   if (help) {
     at.mend.copy(at.shinR);
     at.peg.copy(at.shinR).multiply(M.makeRotationZ(-0.2));
-    v.set(0, lid, 0).applyMatrix4(at.body);
-    at.pip.makeRotationZ(P.pd + P.pt * -0.6).setPosition(v.x, v.y + P.py, v.z);
-    at.post.makeTranslation(...home.post);
-    at.lamp
-      .makeRotationZ(0.05 * sin(t * 2.2) + 0.12 * (P.lit > 0 ? sin(t * 9) * 0.3 : 0))
-      .setPosition(LAMP[0], LAMP[1] + 0.6, LAMP[2])
-      .multiply(M.makeTranslation(0, -0.6, 0));
   }
+  placePump(him, P.help);
   if (J.key) J.key.rotation.z = 0.35 * sin(t * 1.1) * P.calm + key.a;
   J.spot.visible = lights.spot.visible = dark;
   at.spot.makeScale(P.sr, 1, P.sr).setPosition(P.sx, 0.025, P.sz);
@@ -105,10 +100,7 @@ const glow = (m, k, f = 1) => m.material.color.setRGB(2.2 * k, 0.85 * k * f, 0.1
 function light({ P, lights, live }) {
   const { t } = P;
   glow(lights.seam, P.seam * (0.85 + 0.15 * sin(t * 43)));
-  glow(lights.lamp, 0.03 + 1.6 * P.lit, 1.3);
-  glow(lights.wick, 0.75 + 0.25 * sin(t * 23));
   live.dizzy = P.dizzy;
-  live.lamp = 0.8 * P.lit;
   live.jetL = P.jet1;
   live.jetR = P.jet0;
 }

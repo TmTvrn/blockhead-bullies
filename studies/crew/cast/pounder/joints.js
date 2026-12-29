@@ -4,16 +4,9 @@ import { bigArm } from './big-arm.js';
 import { body } from './body.js';
 import { burst } from './burst.js';
 import { littleArm } from './little-arm.js';
-import { PEG } from './model.js';
+import { helping } from './helps.js';
 import { FX, HOLE } from './numbers.js';
 const { max, min } = Math;
-function props({ J, P }) {
-  J.bench.visible = J.peg.visible = !!P.bench;
-  J.bench.position.set(PEG[0] + P.jx, P.jy, PEG[2] + P.jz);
-  J.bench.rotation.set(0, P.ja, 0);
-  J.peg.position.set(PEG[0] + P.jx, 1.1 - P.peg + P.jy, PEG[2] + P.jz);
-  J.peg.rotation.set(0, P.ja, 0);
-}
 // The hole he has made: broken floor stands up round the fist as long as it is stuck, and settles when it is out.
 function hole({ J, P }) {
   const h = P.name === 'strike' ? ease((P.s - 0.23) / 0.07) : P.name === 'recover' ? 1 - ease((P.s - 5.28) / 1.1) : 0;
@@ -60,8 +53,8 @@ export function apply(him, dt = 0) {
   body(him);
   bigArm(him);
   littleArm(him);
-  props(him);
   if (P.br >= 0) burst(him, P.br);
+  helping(him);
   hole(him);
   J.all.rotation.set(0, 0, 0);
   J.all.position.set(0, 0, 0);

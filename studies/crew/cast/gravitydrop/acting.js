@@ -15,7 +15,8 @@ import { Sway, pace } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { turnOf } from './chain.js';
 import { after, facingYou, wind } from './clips-drop.js';
-import { die, helps, surrender } from './clips-end.js';
+import { die, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { disarmed } from './clips-hooks.js';
 import { dizzy, gasp, held, ouch, panic, thrown } from './clips-hurt.js';
 import { argue, balance, crest, fidget, fume, laugh, notice, sleep, walk } from './clips-idle.js';
@@ -37,7 +38,7 @@ export const CARD = {
   weapon: 'Hauls one tray to the very top, leans over you and lets go.',
   tool: 'While the dropped tray lies there with a slack chain, knock the brass hook off it. Then the other one: the chain runs away over his wheels.',
   helps:
-    'Shares out the harvest: this one there, that one here, until both trays hang level and his two sides agree for once.',
+    'Shares out the harvest for two little ones: tips left, tips right, until the odd fruit lands on his own head and both trays hang level.',
   size: [2.0, 3.1, 9.6],
 };
 

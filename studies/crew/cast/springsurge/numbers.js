@@ -28,7 +28,9 @@ export const LIFT = 0.2,
 export const WIDE = { x: 0.36, w: 0.55 },
   HOME = { x: -0.1, w: -0.1 };
 
-// The little cart: where it is stuck, how far its end is from its middle, how far he pushes it.
-export const MUD = 5.55,
-  TOUCH = 1.03,
+// The cart: where it is stuck, how far its end is from its middle, how far he pushes it.
+export const MUD = 5.86,
+  TOUCH = 1.34,
   PUSH = 1.0;
+// He stands back and turned, so that ribbon and cart lie across the picture.
+export const PLACE = { away: -2.4, aside: -0.42 };

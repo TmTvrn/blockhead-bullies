@@ -1,6 +1,7 @@
 // What happens when: dust, sparks, a flash of a swing, and what it does to his springs. A clip names it, it is heard once, when it begins.
 import { cos, sides, sin } from '../../../../game/src/actors/kit/curves.js';
-import { BOTTOM, CHIN, FOOTX, MID, PATHZ } from './model.js';
+import { BASKET, BEDZ, ROW } from './garden.js';
+import { BOTTOM, CHIN, FOOTX, MID } from './model.js';
 import { V } from './numbers.js';
 // Only for the length of one call.
 const v = V();
@@ -10,6 +11,8 @@ const emit = ({ me }, n, o) => me.fx?.emit(n, o),
   at = ({ J }, n, x, y, z, o = {}) => ({ on: J[n], x, y, z, ...o }),
   ground = ({ J }, x, z, o) => ({ on: J.all, x, y: 0.04, z, ...o }),
   STEEL = ['#c9ced6', '#d8b98a'],
+  SOIL = ['#7a4e2a', '#5e3a1f', '#93643a'],
+  inGarden = (x, y, z, o) => ({ x, y, z, ...o }),
   // Under his chin, into v.
   under = ({ J, P }) =>
     v
@@ -137,9 +140,25 @@ const EFFECT = {
   },
   tap: knock,
   note: knock,
+  // ---- in the garden: soil that flies, and the one real knock
   pat(him) {
-    for (const x of [-1.9, 1.9])
-      emit(him, 'puff', { on: him.J.all, x, y: 0.3, z: PATHZ + 0.6, n: 3, r: 0.18, speed: 1 });
+    under(him);
+    for (const side of [-1.8, 1.8]) emit(him, 'puff', ground(him, v.x + side, v.z + 0.6, { n: 3, r: 0.18, speed: 1 }));
+    him.G.slab.v += 0.8;
+  },
+  pop: (him, i) =>
+    emit(him, 'chips', inGarden(ROW[i], 0.3, BEDZ, { n: 8, speed: 3.6, colors: SOIL, on: him.J.garden })),
+  plop: (him) =>
+    emit(him, 'puff', inGarden(BASKET[0], 0.9, BASKET[1], { n: 3, r: 0.13, speed: 0.8, on: him.J.garden })),
+  bite: (him) =>
+    emit(him, 'chips', inGarden(3.95, 1.0, 3.6, { n: 4, speed: 2, colors: ['#ff8a1f', '#e8680c'], on: him.J.garden })),
+  jolt(him) {
+    const { G } = him;
+    under(him);
+    emit(him, 'slam', ground(him, v.x, v.z, { r: 1.9, cracks: false, star: false }));
+    emit(him, 'puff', ground(him, v.x, v.z + 0.5, { n: 9, r: 0.26, speed: 2.4 }));
+    G.slab.v += 2.4;
+    G.wedge.v += 1.2;
   },
   swing(him) {
     const a = him.P.turn;

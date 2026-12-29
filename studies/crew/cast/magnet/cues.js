@@ -120,7 +120,16 @@ const EFFECT = {
     emit(him, 'clink', { ...near(him, 'footL', 0, -0.1), dir: [0, -1, 0.4], r: 0.2 });
   },
   in(him) {
-    emit(him, 'puff', { on: him.J.crate, x: 0, y: 0.8, z: 0, n: 2, r: 0.12, speed: 0.6 });
+    emit(him, 'puff', { on: him.J.chest, x: 0, y: 0.8, z: 0, n: 2, r: 0.12, speed: 0.6 });
+  },
+  // The crate hangs on him; then it is back on the floor, and what was in it is not.
+  swings(him) {
+    him.G.lever.v += 5;
+    him.G.bp.v += 0.6;
+  },
+  crash(him) {
+    emit(him, 'slam', { on: him.J.chest, x: 0, y: 0, z: 0, r: 1.0, cracks: false, star: false });
+    emit(him, 'puff', { on: him.J.all, x: 5, y: 0.15, z: 1.6, n: 9, r: 0.24, speed: 2 });
   },
   pop(him) {
     emit(him, 'blast', { on: him.J.all, x: 0, y: 2.2, z: 0, r: 1.5, colors: ['red', 'blue', 'yellow', 'steel'] });

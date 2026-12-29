@@ -6,6 +6,7 @@ import { Farthest, WAYS, lowPoint } from '../../kit/hull.js';
 import { placeCable, placeDrum, placePlunger } from './plunger.js';
 import { fly } from './burst.js';
 import { placeTail } from './coil.js';
+import { guest } from './guest.js';
 import { placeFeet, placeLegs, staysOnFeet } from './legs.js';
 import { BODY, DRUM, EYE, HIP, LEG, NECK } from './model.js';
 import { inHead } from './spaces.js';
@@ -95,13 +96,10 @@ function placeBody(him) {
   inHead(him, J.pin.position, 1.26, DRUM[1], DRUM[2]);
   J.pin.quaternion.copy(headQ);
 }
-// The little one and its well, only in Helps.
-function placeKid({ P, J: { well, kid } }) {
-  well.visible = kid.visible = !!P.well;
-  if (!P.well) return;
-  well.position.set(P.wx, 0, P.wz);
-  kid.position.set(P.kx, P.ky, P.kz);
-  kid.quaternion.setFromEuler(e.set(P.ka, P.kb, P.kc));
+// The well and the little one, only in Helps.
+function placeKid({ P, me: { helps } }) {
+  helps.well.visible = helps.kids.visible = !!P.well;
+  if (P.well) helps.kids.show(guest(P, P.cu));
 }
 // Light through his seams.
 function glow(seams, bright) {

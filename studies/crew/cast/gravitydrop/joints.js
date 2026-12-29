@@ -6,7 +6,8 @@ import { cornersOf } from '../../kit/hull.js';
 import { clock } from '../../kit/stuff.js';
 import { fallsApart } from './burst.js';
 import { layChain } from './chain.js';
-import { putNut, putVisitor } from './extras.js';
+import { putNut } from './extras.js';
+import { helping } from './helps.js';
 import { standUp } from './legs.js';
 import { HIP, WAIST } from './model.js';
 import { HALF } from './pose.js';
@@ -14,7 +15,7 @@ import { V } from './tools.js';
 import { hangUp } from './trays.js';
 const { PI, cos, sin } = Math;
 
-const SKIP = new Set(['cracks', 'face', 'chain', 'fruit']);
+const SKIP = new Set(['cracks', 'face', 'chain']);
 // The outermost points of everything that can lie on the floor.
 export function cornersOfAll(J) {
   const corners = {};
@@ -58,7 +59,7 @@ export function apply(him) {
   layChain(me.chain, block, turning, strands, P.S.scatter);
   J.key.rotation.z = clickKey(t, { every: 1.4 }) + P.key;
   putNut(him);
-  putVisitor(him);
+  helping(him);
   const { cracks } = me.lights;
   cracks.visible = P.crack > 0.02;
   if (cracks.visible) {

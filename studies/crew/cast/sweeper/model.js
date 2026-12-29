@@ -6,14 +6,15 @@
 //   ring (slides on four steel rails and turns round him; origin in its middle)   latchL/R (the brass elbow pins: the mounts)
 //   armL/R (origin on the elbow, log along +x / -x) > rollL/R (turns on its own length)
 //   race (four black shoes that grip his rails, joined by a steel track: the ring turns on it)
-//   bootL/R, legL/R (sleeve on the boot), thighL/R (rod that slides in it)     nut (the speck on his floor)     pal, bed (for "Helps")
+//   bootL/R, legL/R (sleeve on the boot), thighL/R (rod that slides in it)     nut (the speck on his floor)     bed, shoots (for "Helps", see plot.js)
 import * as T from 'three';
 import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
+import { makeGarden } from './plot.js';
 import * as broke from '../../kit/broken.js';
-const { sin, cos, PI, min, max } = Math,
+const { cos, PI, min, max } = Math,
   TAU = 2 * PI;
 export const STAND = 1.25,
   HALF = 1.6,
@@ -41,8 +42,7 @@ export const HIP = [0.76, 0.2],
     [0.46, 1.08],
     [-0.46, 1.08],
   ];
-export const NUT = [1.25, 0.22, 5.0],
-  BED = { x: 5.35, half: 3.3, soil: 0.75 };
+export const NUT = [1.25, 0.22, 5.0];
 // How worn each part is: bare edges times this. The face and the big blocks stay calm.
 const WORN = {
   post: 0.93,
@@ -54,7 +54,6 @@ const WORN = {
   drum: 0.88,
   boot: 0.92,
   hatch: 0.93,
-  pal: 0.3,
 };
 class Board extends Plain {
   take(node, kind, name = kind, o) {
@@ -71,7 +70,7 @@ export function makeModel() {
     parts = [],
     b = new Board(),
     flat = (y = 0) => at(0, y, 0, -PI / 2, 0, 0);
-  const node = (name, parent, p) => nodes.push({ name, parent, at: p, shade: name }),
+  const node = (name, parent, p, turn) => nodes.push({ name, parent, at: p, shade: name, ...(turn && { turn }) }),
     take = (n, kind, name, o) => parts.push(b.take(n, kind, name, o));
   // Machined steel, ground in one direction: no lathe rings, no oil blotches, light only on the edges.
   const ground = (d) => {
@@ -482,57 +481,6 @@ export function makeModel() {
   node('nut', 'all', NUT);
   b.plate(circle(0.42, 6), -0.22, 0.22, { at: flat(), bevel: 0.04 }, [circle(0.2, 14)]);
   take('nut', 'brass', 'nut');
-  // ---- the little one with the seeds
-  node('pal', 'all', [BED.x, 0, 0]);
-  const four = (w, d) => [
-    [-w, -d],
-    [w, -d],
-    [w, d],
-    [-w, d],
-  ];
-  b.block(
-    [
-      [0.36, 0.14],
-      [0.42, 0.24],
-      [0.42, 0.86],
-      [0.3, 0.98],
-    ].flatMap(([w, y]) => four(w, w * 0.85).map(([x, z]) => [x, y, z])),
-    { bevel: 0.05 },
-  );
-  take('pal', 'red', 'pal');
-  b.box(0, 0.62, 0.37, 0.66, 0.5, 0.07, { bevel: 0.025 });
-  take('pal', 'yellow', 'pal');
-  for (const s of [-1, 1]) {
-    b.box(s * 0.21, 0.08, 0.06, 0.28, 0.16, 0.46, { bevel: 0.035 });
-    b.box(s * 0.36, 0.3, 0.42, 0.14, 0.14, 0.4, { bevel: 0.03 });
-  }
-  b.turned(
-    [
-      [0, 0.2],
-      [0.18, 0.2, 1],
-      [0.26, 0.42, 1],
-      [0.2, 0.42, 1],
-      [0.16, 0.34],
-      [0, 0.34],
-    ],
-    10,
-    { at: at(0, 0, 0.66) },
-  );
-  take('pal', 'blue', 'pal');
-  for (const s of [-1, 1]) b.box(s * 0.15, 0.72, 0.408, 0.11, 0.16, 0.02, { bevel: 0.006 });
-  b.plate(
-    [
-      [-0.18, 0.55],
-      [-0.1, 0.46],
-      [0.1, 0.46],
-      [0.18, 0.55],
-    ],
-    0.4,
-    0.418,
-    { bevel: 0.004 },
-  );
-  take('pal', 'black', 'pal eyes');
-
   const own = (n, mesh, name) => {
     mesh.visible = false;
     mesh.frustumCulled = false;
@@ -546,7 +494,7 @@ export function makeModel() {
   );
   glow.position.set(0, TOP / 2, 0);
   glow.castShadow = false;
-  node('bed', 'all', [BED.x, 0, 0]);
+  const garden = makeGarden(b, node, own);
   // A log is gone: the latch that held it stands bent on the ring, its spring hangs out.
   for (const s of [-1, 1])
     broke.stump(
@@ -574,78 +522,10 @@ export function makeModel() {
     parts,
     face,
     glow,
-    bed: bed(own),
+    garden,
     marks: marks(nodes, parts),
     mounts: ['L', 'R'].map((n) => ({ node: 'latch' + n, at: [0, 0.5, 0], r: 0.5, tool: ['arm' + n, 'latch' + n] })),
     core: { node: 'plate', at: [0, 0, 0], r: 1.19 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.75, 0], r: 1.5, size: 0.34 } }],
-  };
-}
-
-// The garden bed stands still. `set(holes, green, fall)`: holes [x, z, how open 0..1], sprouts [x, z, how tall], seeds in the air [x, y, z]; x and z in the room, x from the middle of the bed.
-function bed(own) {
-  const M = new T.Matrix4(),
-    P = new T.Vector3(),
-    Q = new T.Quaternion(),
-    Z = new T.Vector3(),
-    W = 3.0,
-    N = 7,
-    L = (2 * BED.half) / N,
-    HOLES = 8,
-    GREEN = 3;
-  const many = (g, color, n, name, o) => {
-    const m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color, roughness: 0.95, ...o }), n);
-    m.receiveShadow = true;
-    m.castShadow = false;
-    return own('bed', m, name);
-  };
-  const tile = new T.BoxGeometry(W, BED.soil, L, 8, 1, 4),
-    A = tile.attributes.position;
-  for (let i = 0; i < A.count; i++)
-    if (A.getY(i) > 0) {
-      const x = A.getX(i),
-        z = A.getZ(i),
-        e = Math.abs(x) > W / 2 - 0.01;
-      A.setY(i, BED.soil / 2 - 0.035 + (e ? 0 : 0.035 * sin(x * 9 + 2 * sin((z / L) * TAU)) * cos((z / L) * TAU)));
-    }
-  tile.computeVertexNormals();
-  const soil = many(tile, '#6e4526', N, 'soil'),
-    holes = many(new T.CircleGeometry(0.3, 12).rotateX(-PI / 2), '#170c07', HOLES, 'holes'),
-    leaf = new T.ConeGeometry(0.2, 0.55, 5).translate(0, 0.27, 0),
-    green = many(leaf, '#58b52c', GREEN, 'green', { roughness: 0.55 });
-  const board = many(new T.BoxGeometry(1, 1, 1), '#a87440', 4, 'boards', { roughness: 0.6 }),
-    seeds = many(new T.IcosahedronGeometry(0.1, 0), '#f6dca0', 3, 'seeds', { roughness: 0.5 });
-  board.castShadow = true;
-  [
-    [-W / 2 - 0.06, 0, 0.14, 2 * BED.half + 0.2],
-    [W / 2 + 0.06, 0, 0.14, 2 * BED.half + 0.2],
-    [0, -BED.half - 0.03, W, 0.14],
-    [0, BED.half + 0.03, W, 0.14],
-  ].forEach(([x, z, w, d], i) =>
-    board.setMatrixAt(i, M.compose(P.set(x, BED.soil / 2 - 0.05, z), Q.identity(), Z.set(w, BED.soil - 0.1, d))),
-  );
-  for (let i = 0; i < N; i++) soil.setMatrixAt(i, M.makeTranslation(0, BED.soil / 2, (i - (N - 1) / 2) * L));
-  soil.instanceMatrix.needsUpdate = board.instanceMatrix.needsUpdate = true;
-  return {
-    meshes: [soil, holes, green, board, seeds],
-    set(open, tall, fall) {
-      for (let i = 0; i < HOLES; i++) {
-        const [x, z, k] = open[i] ?? [0, 0, 0];
-        holes.setMatrixAt(i, M.compose(P.set(x, BED.soil + 0.012, z), Q.identity(), Z.setScalar(max(0.0001, k))));
-      }
-      for (let i = 0; i < GREEN; i++) {
-        const [x, z, k] = tall[i];
-        green.setMatrixAt(
-          i,
-          M.compose(P.set(x, BED.soil - 0.03, z), Q.setFromAxisAngle(Z.set(0, 1, 0), i), Z.set(1, k, 1)),
-        );
-      }
-      for (let i = 0; i < 3; i++)
-        seeds.setMatrixAt(
-          i,
-          M.compose(fall[i] ? P.fromArray(fall[i]) : P.set(0, 0.3, 0), Q.identity(), Z.setScalar(fall[i] ? 1 : 0.0001)),
-        );
-      for (const m of [holes, green, seeds]) m.instanceMatrix.needsUpdate = true;
-    },
   };
 }

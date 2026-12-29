@@ -646,7 +646,7 @@ export function makeModel() {
       m = own('mud', new T.Mesh(g, new T.MeshStandardMaterial({ color: '#4a2f16', roughness: 0.55 })), 'mud');
     m.castShadow = true;
   }
-  // For "Helps": four boards that tip over a round bar, and four little ones. Both are one mesh each.
+  // For "Helps": four wooden boards that tip over a log, a slice of a tree to sit on, and four little ones. Both are one mesh each.
   const geo = () => b.take('all', 'blue').geometry,
     many = (g, m, n, name) => {
       const x = new T.InstancedMesh(g, m, n);
@@ -657,16 +657,26 @@ export function makeModel() {
     };
   const keys = (() => {
     const { w, th, h } = KEYS;
-    b.block(
-      [
-        [-w + 0.04, -th],
-        [w - 0.04, -th],
-        [w, th - 0.05],
-        [-w, th - 0.05],
-      ].flatMap(([x, y]) => [-1.66, 1.72].map((z) => [x, y, z])),
-      { bevel: 0.035 },
-    );
-    const board = geo();
+    // Three planks side by side, each a little longer or shorter than its neighbour.
+    const wide = (2 * w) / 3,
+      planks = [
+        ['#b27a40', 1.7, 1.66],
+        ['#a06a34', 1.64, 1.72],
+        ['#b98549', 1.67, 1.69],
+      ].map(([color, back, front], i) => {
+        const x = (i - 1) * wide,
+          half = wide / 2 - 0.008;
+        b.block(
+          [
+            [x - half, -th],
+            [x + half, -th],
+            [x + half, th - 0.05],
+            [x - half, th - 0.05],
+          ].flatMap(([px, y]) => [-back, front].map((z) => [px, y, z])),
+          { bevel: 0.03 },
+        );
+        return [geo(), color];
+      });
     b.box(0, th - 0.045, -1.18, 2 * w - 0.12, 0.09, 0.86, { bevel: 0.03 });
     const plate = geo();
     b.turned(
@@ -693,16 +703,7 @@ export function makeModel() {
       10,
       { at: at(0, th - 0.05, 1.3) },
     );
-    return many(
-      ...painted([
-        [board, '#1b3f9e'],
-        [plate, '#8d9096'],
-        [bar, '#17181c'],
-        [geo(), '#c4281c'],
-      ]),
-      4,
-      'boards',
-    );
+    return many(...painted([...planks, [plate, '#8d9096'], [bar, '#5b3b1f'], [geo(), '#e8d2a2']]), 4, 'boards');
   })();
   const kid = (() => {
     const e = (x, y, z, r, sx = 1, sy = 1, sz = 1, d = 1) =>

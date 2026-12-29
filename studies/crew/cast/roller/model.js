@@ -11,6 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber, tire, liquid } from '../../kit/stuff.js';
 import { road, drops, GREEN } from './slime.js';
 import { sponge, DRUM } from './sponge.js';
+import { little } from '../../kit/little.js';
 import { path } from './path.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
@@ -836,10 +837,12 @@ export function makeModel() {
   own('road', way.mesh, 'road');
   const lane = path();
   own('road', lane.mesh, 'path');
+  const kids = little(1);
+  own('all', kids, 'little ones');
   own('drops', wet.mesh, 'drops');
   own('drops', wet.flat, 'drops on the floor');
 
-  // ---- somebody small who likes a green road (hidden until then)
+  // ---- somebody small who likes a green road: the first one, which nobody shows any more (kit/little.js). It stays, because its paint has a place on his sheet and all other paint would move without it.
   {
     const o = { bevel: 0.05 },
       soft = () => {
@@ -945,6 +948,7 @@ export function makeModel() {
     drum,
     way,
     lane,
+    kids,
     wet,
     slop: W.slop,
     cracks,

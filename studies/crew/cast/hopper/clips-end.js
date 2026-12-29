@@ -1,12 +1,10 @@
-// The ends of a fight: he gives up, he helps, he is knocked out.
+// The ends of a fight: he gives up, he is knocked out. (That he helps: clips-helps.js.)
 import { beat, span } from '../../../../game/src/actors/kit/curves.js';
-import { clamp01, mix } from '../../../../game/src/core/math.js';
 import { tween } from '../../kit/fall.js';
-import { until } from '../../kit/cues.js';
 import { BELLY, SEAT, TAU } from './numbers.js';
-import { arm, buzz, fling, jets, lost, put, soft } from './pose.js';
-import { BANG, JAM, LIGHT, OUTAGE } from './times.js';
-const { PI, abs, exp, max, min, sin } = Math;
+import { arm, buzz, fling, jets, lost, put } from './pose.js';
+import { BANG, JAM } from './times.js';
+const { PI, exp, max, min, sin } = Math;
 
 const PINS = [
   { n: 'pinL', to: [4.6, 2.9], lie: [0, 0.4, 0], up: 0, spin: [1, 0, 0], turns: 0 },
@@ -69,53 +67,6 @@ export function surrender(him, u) {
   F.up = u > 3.8 ? -0.2 : 0.15;
   F.brow = 1;
   if ((u > 2.74 && u < 2.82) || (u > 3.36 && u < 3.44) || (u > 4.16 && u < 4.24)) F.mood = 'blink';
-}
-
-// The lift. Slowly. SLOWLY. The lamp burns, they are proud, and down below it goes out again. So: once more.
-export function helps(him, u) {
-  const { P } = him,
-    { F } = P,
-    up = tween(u, 0.25, 1.7),
-    down = tween(u, 2.85, 4.1),
-    k = up * (1 - down),
-    near = tween(u, 1.35, 1.8) * (1 - tween(u, 2.6, 3.0)),
-    joy = span(u, LIGHT, 2.7, 0.1),
-    oh = tween(u, OUTAGE + 0.05, OUTAGE + 0.2) * (1 - tween(u, 4.8, 5.0));
-  P.help = 1;
-  P.h = mix(1.95, 4.75, k) + 0.03 * sin(u * 21) * span(u, 0.3, 1.6, 0.2);
-  P.L0 = P.L1 = mix(3.6, 4.75, k);
-  P.x = -0.55 * near;
-  P.rz = 0.05 * near;
-  const gloom = tween(u, 4.62, 4.85) * (1 - tween(u, 5.4, 5.56)),
-    sigh = beat(u, 4.98, 5.22, 5.28, 5.5),
-    nod = beat(u, 5.4, 5.48, 5.51, 5.62),
-    heel = [5.62, 5.84].map((a) => sin(PI * soft(clamp01((u - a) / 0.2), 0.6))),
-    set = beat(u, 5.8, 5.84, 5.86, 5.98) + beat(u, 6.02, 6.06, 6.08, 6.2);
-  P.rx = -0.1 * k - 0.16 * oh - 0.12 * gloom * (1 - sigh) + 0.12 * sigh + 0.26 * nod;
-  P.h -= 0.32 * sigh + 0.12 * set;
-  for (const i of [0, 1]) put(P, i, { y: 0.42 * heel[i], p: -0.2 * heel[i] });
-  P.x += 0.22 * (heel[0] - heel[1]);
-  P.rz += 0.05 * (heel[1] - heel[0]);
-  P.pad = 0.2 * sigh + 0.15 * set + 0.3 + 0.12 * beat(u, 0.2, 0.3, 0.35, 0.5);
-  jets(P, 0.16 * span(u, 0.3, 1.6, 0.2) + 0.25 * span(u, 2.9, 4.0, 0.2));
-  P.lit =
-    tween(u, LIGHT, LIGHT + 0.12) *
-    (1 + 0.5 * beat(u, LIGHT, LIGHT + 0.08, LIGHT + 0.1, LIGHT + 0.35)) *
-    (1 - tween(u, OUTAGE - 0.1, OUTAGE)) *
-    (u > 3.6 ? 0.75 + 0.25 * sin(u * 31) : 1);
-  P.py = 0.42 * abs(sin((u - LIGHT) * 12)) * joy;
-  P.pt = -0.2 * tween(u, 1.7, 1.95) * (1 - tween(u, LIGHT, 2.2)) - 0.62 * gloom + 0.3 * nod;
-  P.pd = 0.04 * sin(u * 30) * span(u, 0.4, 1.7, 0.2) * k;
-  F.mood =
-    u < 0.25
-      ? 'grit'
-      : u < LIGHT
-        ? 'sniff'
-        : until(u, 'haha', 2.85, 'chuckle', OUTAGE, 'shock', 4.75, 'dazed', 5.4, 'chuckle', 5.6, 'grit');
-  if (u > 0.3 && u < 1.6) F.mood = 'idle';
-  F.up = u < 2.9 || u > OUTAGE ? 0.9 - 1.2 * sigh : 0.1;
-  F.look = -0.35;
-  F.brow = u < LIGHT || u > OUTAGE ? 0.8 : 0.3;
 }
 
 // The rods pump on their own, the body whirls round its axle faster and faster, jams face to the front, swells, and flies to pieces.

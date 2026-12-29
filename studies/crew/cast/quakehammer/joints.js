@@ -7,11 +7,11 @@ import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { lowPoint } from '../../kit/hull.js';
 import { clock } from '../../kit/stuff.js';
 import { flung, lowOf } from './flight.js';
+import { harvest } from './harvest.js';
 import {
   ANKLE,
   BODY,
   BOTTOM,
-  CELL,
   CHIN,
   FOOTX,
   FOOTZ,
@@ -22,8 +22,6 @@ import {
   L1,
   L2,
   MID,
-  PATHZ,
-  PAVED,
   SHIN,
   SLAB,
   SLABAT,
@@ -314,25 +312,6 @@ function ghosts(him) {
   me.thin.opacity = 0.34 * clamp01(P.ring * 1.6);
 }
 
-// The path he tamps, and the small one on it.
-const PROPS = ['tile0', 'tile1', 'loose0', 'loose1', 'loose2', 'kid'];
-function path({ J, P }) {
-  for (const n of PROPS) J[n].visible = !!P.props;
-  if (!P.props) return;
-  const s = P.sc,
-    set = (n, x, k) => {
-      J[n].position.set(x, 0.002, PATHZ);
-      J[n].scale.set(1, max(0.01, k), 1);
-      J[n].visible = k > 0.02;
-    };
-  set('tile0', -CELL * (1 + s), 1 - s);
-  set('tile1', -CELL * s, clamp01((1 - P.heap) / 0.8));
-  set('loose0', 0, s > 0 || P.heap < 0.21 ? 0 : P.heap);
-  set('loose1', CELL * (1 - s), 1);
-  set('loose2', CELL * (2 - s), s);
-  J.kid.position.set(P.kx, PAVED + P.ky, PATHZ);
-  J.kid.rotation.y = 0.7;
-}
 function face({ me, P, asked }) {
   const { face: f } = me,
     { F } = P,
@@ -363,7 +342,7 @@ export function apply(him) {
   head(him);
   ghosts(him);
   for (const f of P.fl) flung(him, f);
-  path(him);
+  harvest(him);
   face(him);
   live.dizzy = P.dizzy;
 }

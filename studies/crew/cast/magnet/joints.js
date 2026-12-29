@@ -1,9 +1,10 @@
 // The pose onto the joints: numbers and springs in, places and angles out. World = the space of `all`. Called twice a picture, once with the new pose and once more when the springs have moved.
 import { clamp01, mix } from '../../../../game/src/core/math.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
+import { meadow } from './barefoot.js';
 import { broken, pins } from './broken.js';
 import { light, rings } from './glow.js';
-import { arm, blockLow, hang, lowest, reach, setHub, shoe, shoeLow, show } from './limbs.js';
+import { arm, blockLow, hang, lowest, reach, setHub, shoe, shoeLow } from './limbs.js';
 import { thing } from './loot.js';
 import { ANKLE, SHOULDER, THINGS } from './model.js';
 import { E, FAR, NAMES, Q, V, sides } from './numbers.js';
@@ -20,7 +21,7 @@ const e = E(),
   feet = [Q(), Q()];
 
 export function apply(him) {
-  const { P, J, me } = him;
+  const { P, J } = him;
   placeHub(him);
   for (let round = 0; round < 4 && holdBack(him); round++) lift(him);
   hold(him);
@@ -32,12 +33,9 @@ export function apply(him) {
   if (P.free) broken(him);
   pins(him);
   if (P.burst !== null) shards(him, P.burst);
+  meadow(him);
   for (let i = 0; i < THINGS.length; i++) thing(him, i, P.loot[i]);
   light(him, P.t);
-  show(him, 'crate', P.crate);
-  if (P.crate) J.crate.position.set(P.crate[0], 0, P.crate[1]);
-  me.grass.visible = !!P.grass;
-  if (P.grass) me.grass.position.set(P.grass[0], 0, P.grass[1]);
   rings(him, P.t);
   him.live.dizzy = P.dizzy;
   showFace(him);

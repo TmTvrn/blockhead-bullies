@@ -8,6 +8,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { SX, SZ, ROOT, OFF, L1, L2, TIP, OUT, stand } from './hand.js';
+import { makeGuests } from './guests.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
 import { crackLines } from '../../kit/cracklines.js';
@@ -533,7 +534,7 @@ export function makeModel() {
     kept();
     add('ball', 'red', 'belt');
   }
-  // The little one who lives in the hut.
+  // The little one who lived in the hut (no more: kept hidden, because the sheet with his paint is laid out with it).
   {
     const [x, y, z] = W.baby,
       o = { at: at(x, y, z) };
@@ -564,8 +565,9 @@ export function makeModel() {
   own('roof', hutRoof(), 'hut roof');
   const hutM = parts.at(-2).mesh,
     roofM = parts.at(-1).mesh,
-    mark = own('all', floorMark(), 'warning');
-  mark.userData.stays = true;
+    mark = own('all', floorMark(), 'warning'),
+    guests = makeGuests(own);
+  mark.userData.stays = hutM.userData.stays = roofM.userData.stays = true;
   /* goes out instead of flying when he bursts */ const cracks = own('body', crackLight(local), 'cracks');
 
   const worn = marks(nodes, parts, { local, on });
@@ -627,6 +629,7 @@ export function makeModel() {
     face,
     W,
     mark,
+    guests,
     hut: hutM,
     roof: roofM,
     cracks,
@@ -648,7 +651,7 @@ export function makeModel() {
   };
 }
 
-// A painted toy house: cream walls with a round-cornered door, a roof he can take off. Colors sit on the corners.
+// A painted toy house: cream walls with a round-cornered window, a roof he can take off. Colors sit on the corners.
 const paint = () =>
   new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 });
 function toy(draw) {
@@ -664,7 +667,12 @@ function toy(draw) {
     P.push(...g.attributes.position.array);
     N.push(...g.attributes.normal.array);
     for (let i = 0; i < g.attributes.position.count; i++) C.push(c.r, c.g, c.b);
-    for (const k of g.index.array) I.push(k + n);
+    // An edge without a bevel leaves triangles without a surface: away with them.
+    const at = (k) => new T.Vector3().fromBufferAttribute(g.attributes.position, k),
+      K = g.index.array;
+    for (let i = 0; i < K.length; i += 3)
+      if (new T.Triangle(at(K[i]), at(K[i + 1]), at(K[i + 2])).getArea() > 1e-7)
+        I.push(K[i] + n, K[i + 1] + n, K[i + 2] + n);
   };
   draw(b, lay);
   const g = new T.BufferGeometry();
@@ -685,12 +693,12 @@ const hutWalls = () =>
     b.plate(
       [
         [-w, 0.1],
-        [-0.46, 0.1],
-        [-0.46, 0.95],
-        [-0.3, 1.14],
-        [0.3, 1.14],
-        [0.46, 0.95],
-        [0.46, 0.1],
+        [-0.52, 0.1],
+        [-0.52, 1.3],
+        [-0.36, 1.5],
+        [0.36, 1.5],
+        [0.52, 1.3],
+        [0.52, 0.1],
         [w, 0.1],
         [w, h],
         [-w, h],
@@ -699,12 +707,13 @@ const hutWalls = () =>
       d,
       { bevel: 0.03 },
     );
-    b.box(0, h / 2 + 0.05, -d + t, 2 * w, h - 0.1, 2 * t, { bevel: 0.03 });
-    for (const s of [-1, 1]) b.box(s * (w - t), h / 2 + 0.05, 0, 2 * t, h - 0.1, 2 * d - 0.3, { bevel: 0.03 });
+    b.box(0, h / 2 + 0.05, -d + t, 2 * w, h - 0.1, 2 * t, { bevel: 0 });
+    for (const s of [-1, 1]) b.box(s * (w - t), h / 2 + 0.05, 0, 2 * t, h - 0.1, 2 * d - 0.3, { bevel: 0 });
     lay('#e9d8b0');
     for (const s of [-1, 1])
       for (const z of [-1, 1]) b.box(s * w, h / 2 + 0.04, z * d, 0.24, h - 0.08, 0.24, { bevel: 0.04 });
     b.box(0, 0.06, 0, 2 * w + 0.4, 0.12, 2 * d + 0.4, { bevel: 0.03 });
+    b.box(0, 0.31, d - 0.1, 1.06, 0.42, 0.12, { bevel: 0 }); // no door but a window: the only way is over the wall
     lay('#b98a52');
   });
 const hutRoof = () =>

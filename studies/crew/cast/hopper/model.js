@@ -4,12 +4,13 @@
 //   thighL/R  origin on the axle, +y runs up to the knee; ends in a wide red knuckle    shinL/R  cylinder, origin on the knee pin, -y runs down
 //   axleL/R   the shaft his hip sits on, slides out of the body     rodL/R    origin on the ankle, +y runs up into the cylinder                          pinL/R   the brass knee pin: the mount that holds his weapon
 //   footL/R   boot in its steel stamping shoe, origin on the sole     key   brass key on his back     mend, peg   the dented cylinder and the odd pin he wears in Helps
-//             halo   empty, over his head, for the stars     pip, post, lamp, spark: the props of Helps
+//             halo   empty, over his head, for the stars     pump, treadle, folds, ball: the props of Helps, see props.js
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
+import { makeProps } from './props.js';
 const { PI, sin, cos } = Math;
 export const HIGH = 2.5,
   HIP = 1.85,
@@ -20,8 +21,6 @@ export const HIGH = 2.5,
   FOOT = 2.38,
   PAD = 0.24; // SHIN: shortest, at rest, longest (the rod slides)
 export const SOLE = [0.76, -1.1, 1.0, 1.85]; // of a boot: half width, heel, where the nose begins, tip
-export const POST = [-4.7, 9.65, -1.5],
-  LAMP = [-1.35, 9.05, 0.15];
 const EMPTY = 2,
   side = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in (z, y), thick along -x
 const oct = (r, y, n = 8, o = PI / 8) => circle(r, n, 0, 0, o).map(([x, z]) => [x, y, z]);
@@ -439,111 +438,7 @@ export function makeModel() {
       parts.push(...screw(F, { at: [d * 0.76, 0.37, -0.45], out: [d, 0, 0], r: 0.13, spin: d + s, n: 12, gap: false }));
   }
 
-  // ---- Helps: a tall lamp, and the little one who has to light it
-  node('post', [POST[0], 0, POST[2]]);
-  node('pip', [0, HIGH + 1.9, 0]);
-  node('lamp', LAMP);
-  node('spark', LAMP);
-  b.block([...oct(0.62, 0), ...oct(0.62, 0.16), ...oct(0.36, 0.5)], { bevel: 0.04 });
-  b.block([...oct(0.19, 0.4), ...oct(0.14, POST[1])], { bevel: 0.03 });
-  {
-    const d = [LAMP[0] - POST[0], 0, LAMP[2] - POST[2]],
-      q = Math.atan2(d[0], d[2]),
-      l = Math.hypot(d[0], d[2]);
-    b.box(0, 0, l / 2, 0.22, 0.26, l + 0.3, { at: at(0, POST[1], 0, 0, q, 0), bevel: 0.04 });
-    b.box(0, 0, 0, 0.2, 0.24, 1.5, {
-      at: at(0, POST[1] - 0.55, 0, 0, q, 0).multiply(at(0, 0, 0.45, -0.85, 0, 0)),
-      bevel: 0.04,
-    });
-  }
-  add('post', 'blue', 'post');
-  b.block([...oct(0.3, 0.46), ...oct(0.44, 0.14), ...oct(0.44, 0.06)], { bevel: 0.03 });
-  b.turned(
-    [
-      [0.05, 0.4],
-      [0.05, 0.62],
-    ],
-    8,
-  );
-  b.block([...oct(0.3, -0.52), ...oct(0.3, -0.44)], { bevel: 0.02 });
-  for (let i = 0; i < 4; i++) {
-    const q = PI / 4 + (i * PI) / 2;
-    b.box(sin(q) * 0.31, -0.2, cos(q) * 0.31, 0.06, 0.56, 0.06, { bevel: 0.01 });
-  }
-  add('lamp', 'brass', 'lamp');
-  // Pip: a brother of a hand's height. Red block, yellow plate, blue boots, one arm that holds the stick with the wick.
-  b.box(0, 0.47, 0, 0.62, 0.56, 0.5, { bevel: 0.05 });
-  add('pip', 'red', 'pip');
-  b.plate(
-    [
-      [-0.18, 0.2],
-      [0.18, 0.2],
-      [0.24, 0.26],
-      [0.24, 0.64],
-      [0.18, 0.7],
-      [-0.18, 0.7],
-      [-0.24, 0.64],
-      [-0.24, 0.26],
-    ],
-    0.24,
-    0.3,
-    { bevel: 0.02 },
-  );
-  add('pip', 'yellow', 'pip face');
-  for (const l of [
-    [
-      [-0.18, 0.62],
-      [-0.18, 0.48],
-      [-0.05, 0.48],
-    ],
-    [
-      [0.18, 0.62],
-      [0.05, 0.48],
-      [0.18, 0.48],
-    ],
-    [
-      [-0.15, 0.4],
-      [-0.08, 0.29],
-      [-0.02, 0.33],
-      [0.02, 0.33],
-      [0.08, 0.29],
-      [0.15, 0.4],
-      [0.05, 0.38],
-      [-0.05, 0.38],
-    ],
-  ])
-    b.plate(l, 0.298, 0.306, { bevel: 0.001 });
-  add('pip', 'ink', 'pip cuts');
-  for (const s of [-1, 1]) {
-    b.box(s * 0.17, 0.12, 0.07, 0.27, 0.17, 0.44, { bevel: 0.035 });
-    b.box(s * 0.17, 0.22, 0, 0.18, 0.1, 0.2, { bevel: 0.02 });
-  }
-  b.box(0, 0, 0, 0.15, 0.4, 0.17, { at: at(-0.42, 0.62, 0.08, 0, 0, 0.75), bevel: 0.035 });
-  b.box(-0.55, 0.86, 0.08, 0.22, 0.2, 0.22, { bevel: 0.04 });
-  b.box(0, 0, 0, 0.14, 0.36, 0.16, { at: at(0.4, 0.45, 0.05, 0, 0, 0.35), bevel: 0.035 });
-  add('pip', 'blue', 'pip limbs');
-  for (const s of [-1, 1]) b.box(s * 0.17, 0.02, 0.07, 0.29, 0.04, 0.46, { bevel: 0.01 });
-  add('pip', 'black', 'pip soles');
-  b.turned(
-    [
-      [0.035, 0.62],
-      [0.035, 1.42],
-    ],
-    7,
-    { at: at(-0.55, 0, 0.08) },
-  );
-  b.turned(
-    [
-      [0.03, 1.34],
-      [0.075, 1.36, 1],
-      [0.075, 1.44, 1],
-      [0, 1.45],
-    ],
-    8,
-    { at: at(-0.55, 0, 0.08) },
-  );
-  add('pip', 'steel', 'pip stick');
-  for (const p of parts) if (p.node === 'pip') p.geometry.scale(1.5, 1.5, 1.5);
+  const props = makeProps(b, node, own);
   // What his years of jumping have cost him, worn only in Helps: a right cylinder that is caved in, and a bolt where the brass pin was.
   node('mend', [0, 0, 0]);
   node('peg', [0, 0, 0]);
@@ -612,7 +507,7 @@ export function makeModel() {
     add('peg', 'steel', 'odd bolt', round(X));
   }
 
-  // ---- light of his own: the seam when the pressure is up, the lamp, the wick, and the shadow that comes before him
+  // ---- light of his own: the seam when the pressure is up, and the shadow that comes before him
   const glow = (g, more) => {
       const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, ...more }));
       m.castShadow = m.receiveShadow = false;
@@ -641,12 +536,6 @@ export function makeModel() {
     g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
     lights.seam = own('body', glow(g, { side: T.DoubleSide }), 'seam light');
   }
-  lights.lamp = own(
-    'lamp',
-    glow(new T.OctahedronGeometry(0.26, 1).scale(0.9, 0.95, 0.9).translate(0, -0.18, 0)),
-    'lamp light',
-  );
-  lights.wick = own('pip', glow(new T.OctahedronGeometry(0.165, 0).translate(-0.825, 2.28, 0.12)), 'wick');
   const soft = (rgb) =>
     new T.ShaderMaterial({
       transparent: true,
@@ -663,8 +552,7 @@ export function makeModel() {
     'coming shadow',
   );
   lights.spot.renderOrder = 2;
-  for (const p of parts)
-    if (['seam light', 'lamp light', 'coming shadow'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['seam light', 'coming shadow'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   const scars = marks(nodes, parts);
   rub(parts); // in this order: wearOf looks for whole edges
   return {
@@ -672,6 +560,7 @@ export function makeModel() {
     parts,
     face,
     lights,
+    props,
     marks: scars,
     core: { node: 'plate', at: [0, 0, Z], r: 1.05 },
     mounts: [
@@ -684,7 +573,6 @@ export function makeModel() {
       tool: ['shin', 'rod', 'foot', 'pin'].map((p) => p + n),
     })) /* the whole leg goes, boot and all */,
     sockets: [
-      { fx: 'lamp', node: 'lamp', live: 'lamp', o: { at: [0, -0.18, 0], dir: [0.4, -0.2, 1], r: 0.42, lens: false } },
       { fx: 'stars', node: 'halo', live: 'dizzy', o: { at: O, r: 1.35, size: 0.34 } },
       { fx: 'steam', node: 'shinL', live: 'jetL', o: { at: [0, -2.85, -0.45], dir: [0.4, 0.1, -1], r: 0.16 } },
       { fx: 'steam', node: 'shinR', live: 'jetR', o: { at: [0, -2.85, -0.45], dir: [-0.4, 0.1, -1], r: 0.16 } },

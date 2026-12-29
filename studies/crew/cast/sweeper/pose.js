@@ -53,7 +53,7 @@ export const fresh = () => ({
   offR: 0,
   dizzy: 0,
 });
-// The face. k: how strong; nut, L, R, pinL, pinR: where the nut, his logs and their pins lie when they are not on him; bed, pal: the garden and the little one.
+// The face. k: how strong; nut, L, R, pinL, pinR: where the nut, his logs and their pins lie when they are not on him; garden: its second in the round of Helps (-1: put away).
 export const freshFace = () => ({
   mood: 'idle',
   look: 0,
@@ -67,8 +67,7 @@ export const freshFace = () => ({
   R: null,
   pinL: null,
   pinR: null,
-  bed: null,
-  pal: null,
+  garden: -1,
 });
 export const go = (P, t, list) => track(P, t, list);
 export const both = (P, o) => {

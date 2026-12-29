@@ -12,7 +12,7 @@ export const TOTAL = {
   stun: 2.2,
   disarmed: 6.7,
   surrender: 4.4,
-  helps: 11.9,
+  helps: 12.3,
   fidget: 9,
   die: 2.5,
 };
@@ -30,3 +30,5 @@ export const HALT = 0.45,
 const LOOK = 1.5,
   SLOW = 1.44;
 export const slowLook = (u) => (u < LOOK ? u : u < LOOK + SLOW ? LOOK + ((u - LOOK) * 0.96) / SLOW : u - SLOW + 0.96);
+// Helps, the end: one after the other the bumps come up again, the last one under the little one.
+export const POPS = [11.36, 11.46, 11.56, 11.7];

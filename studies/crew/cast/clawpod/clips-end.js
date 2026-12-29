@@ -1,131 +1,13 @@
-// The good end and the bad one: he sets the roof on a hut, or his fingers clench until he bursts.
+// The bad end: his fingers clench until he bursts.
 import * as T from 'three';
-import { beat } from '../../../../game/src/actors/kit/curves.js';
-import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
+import { clamp01, ease } from '../../../../game/src/core/math.js';
 import { snap } from '../../kit/fall.js';
 import { SX, SZ } from './hand.js';
-import { HUT } from './model.js';
 import { ALL, eu } from './numbers.js';
 import { bend, cue, fling, free, plant } from './pose.js';
-import { reach } from './seat.js';
-import { blend, fist } from './shapes.js';
-import { BURST, DROP, SEE, TAPS, TOTAL, TUG } from './times.js';
-const { PI, cos, exp, floor, min, sin } = Math;
-
-const EAVE = HUT[1] + 0.01;
-const HANGS = 0.34;
-const order = [1, 0, 2, 3];
-// One finger holds the roof by its corner, lets it go (open), or taps that corner: `tap` how much, s0 = seconds since.
-function holdRoof(P, i, s0, tap, open, hook) {
-  const c = cos(P.rt),
-    s = sin(P.rt),
-    x0 = SX[i] * mix(0.98, 1.2, open),
-    z0 = SZ[i] * mix(0.88, 1.08, open),
-    x = x0 * c + z0 * s + P.rox,
-    z = z0 * c - x0 * s + 0.7 * P.rox,
-    y = EAVE + hook + x * P.rz1 * (1 - open) - z * P.rx1,
-    dx = SX[i] * 0.74 * c + SZ[i] * 0.68 * s,
-    dz = SZ[i] * 0.68 * c - SX[i] * 0.74 * s;
-  const grip = reach(P, i, x + 1.15 * dx, y + 0.29, z + 1.15 * dz, -40),
-    off = reach(P, i, x + 1.75 * dx, y + 0.35, z + 1.75 * dz, -12);
-  let l = blend(grip, off, open);
-  if (tap > 0) {
-    const raise = beat(s0, -0.26, -0.12, -0.08, 0),
-      hit = reach(
-        P,
-        i,
-        x + 1.02 * dx,
-        y + 1.17 + 0.5 * raise + 0.25 * ease((s0 - 0.04) / 0.12),
-        z + 1.02 * dz,
-        -20 + 22 * raise,
-      );
-    l = blend(l, hit, tap);
-  }
-  free(P, i, 1, l);
-}
-
-// The same hand, later: it sets the roof on a hut without a click, counts the corners, finds it a hair crooked, and does it again.
-export function helps(him, u) {
-  const { P } = him,
-    { t, F } = P;
-  // Down almost to the walls, hang back a moment, and the last hand's width it falls: that is where it gets crooked.
-  const dn = ease((u - 0.2) / 0.75),
-    fall = clamp01((u - DROP + 0.09) / 0.09),
-    hitAt = u - DROP,
-    up = ease((u - 5.35) / 0.85),
-    let1 = ease((u - DROP + 0.05) / 0.32),
-    grab = ease((u - 3.98) / 0.3),
-    open = let1 * (1 - grab),
-    hook = mix(1.05, HANGS, dn) * (1 - let1) + 1.05 * up,
-    h = u < DROP ? mix(1.05, HANGS, dn) * (1 - fall * fall) : 1.05 * up + 0.14 * hop(clamp01(hitAt / 0.13)),
-    air = u < DROP ? 1 - 0.6 * fall : ease(up * 4),
-    load = 1 - ease((hitAt + 0.02) / 0.12) * (1 - ease((u - 5.25) / 0.2));
-  const jolt = (s) => (s > 0 ? exp(-s * 9) * cos(s * 34) : 0),
-    set = u - TUG - 0.06,
-    askew = u < DROP ? 0 : ease(hitAt / 0.1),
-    skew = 0.36 * (u < DROP ? 0.25 * ease((u - 0.9) / 0.2) : mix(0.25, 1, ease(hitAt / 0.1))),
-    wind = beat(u, TUG - 0.26, TUG - 0.06, TUG - 0.02, TUG + 0.06),
-    turnIn = ease((u - TUG) / 0.07);
-  P.hut = 1;
-  P.held = 1 - open;
-  P.spin = 22 + 10 * load;
-  P.air = 0;
-  P.ry1 = h;
-  P.rt = (skew + 0.07 * wind) * (1 - turnIn) - 0.05 * (set > 0 ? exp(-set * 9) * sin(set * 32) : 0);
-  P.rz1 =
-    0.05 * sin(((u * 2 * PI) / TOTAL.helps) * 3) * air +
-    0.06 * jolt(hitAt) * (u < TUG ? 1 : 0) -
-    0.1 * askew * (1 - turnIn);
-  P.rx1 = 0.04 * cos(((u * 2 * PI) / TOTAL.helps) * 3) * air + 0.07 * askew * (1 - turnIn);
-  P.rox = 0.2 * askew * (1 - turnIn);
-  P.ry1 += 0.13 * askew * (1 - turnIn);
-  P.hsq = 1.1 * jolt(hitAt) * (u < TUG ? 1 : 0) + 0.7 * jolt(set);
-  P.y =
-    0.5 +
-    0.03 * sin(t * 4) * open +
-    hook -
-    0.12 * load +
-    0.62 * open +
-    0.55 * beat(hitAt, 0, 0.14, 0.18, 0.5) -
-    0.22 * wind +
-    0.18 * beat(u, TUG, TUG + 0.08, TUG + 0.12, TUG + 0.4);
-  P.ry = (P.rt + 0.16 * wind - 0.2 * beat(u, TUG, TUG + 0.07, TUG + 0.14, TUG + 0.45)) * (1 - open);
-  P.rx = 0.05 + 0.08 * open;
-  F.up = -0.9;
-  // One, two, three, four corners: a finger goes up, comes down on its corner, and he bends over to see.
-  const b = order.map((_, k) => beat(u, TAPS[k] - 0.26, TAPS[k] - 0.06, TAPS[k] + 0.05, TAPS[k] + 0.2));
-  order.forEach((i, k) => {
-    const e = b[k];
-    P.rz -= SX[i] * 0.13 * e;
-    P.rx += SZ[i] * 0.09 * e;
-    P.ry += SX[i] * SZ[i] * 0.16 * e;
-    P.x += SX[i] * 0.15 * e;
-    if (e > 0.3) F.look = SX[i];
-    cue(P, 'corner' + i, u > TAPS[k]);
-  });
-  // Wait. He leans back, one eye shut, and holds his look at the corner that sticks out.
-  const see = beat(u, SEE, SEE + 0.15, 3.92, 4.12),
-    nice = beat(u, 4.72, 4.86, 5.1, 5.3);
-  P.rz += 0.24 * see + 0.1 * nice;
-  P.ry += 0.12 * see;
-  P.rx -= 0.2 * see;
-  P.z -= 0.55 * see;
-  P.y += 0.2 * see;
-  order.forEach((i, k) => holdRoof(P, i, u - TAPS[k], b[k], open, hook));
-
-  F.mood = u < DROP ? 'idle' : u < SEE ? 'smug' : u < 3.98 ? 'dazed' : u < TUG ? 'grit' : u < 5.4 ? 'chuckle' : 'idle';
-  F.brow = see > 0.3 ? 0.9 : 0.5;
-  cue(P, 'soft', hitAt > 0);
-  cue(P, 'bolt', u > TUG + 0.06);
-  const out = beat(u, 1.55, 1.95, 5.0, 5.5);
-  P.by1 = 0.5 + 0.75 * out;
-  P.by2 =
-    u > DROP && u < TUG
-      ? 0.3 * hop(clamp01((hitAt - 0.02) / 0.22))
-      : 0.34 * hop(clamp01((set - 0.02) / 0.2)) + 0.2 * hop(clamp01((set - 0.24) / 0.17));
-  cue(P, 'wash' + (floor(t * 5) % 9), true);
-  P.grip = 0.6 * (1 - open);
-}
+import { fist } from './shapes.js';
+import { BURST } from './times.js';
+const { PI, min, sin } = Math;
 
 // How each piece ends up: [joint, where, how it lies, how high it goes, about which axis it turns, how often]
 const land = (x, z) => new T.Vector3(x, 0, z);

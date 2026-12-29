@@ -1,6 +1,7 @@
 // Effects: what is seen and what jolts the moment something happens.
 import { sides } from '../../../../game/src/actors/kit/curves.js';
 import { SPOT } from './numbers.js';
+import { WELL } from './props.js';
 
 const emit = (him, n, o) => him.me.fx?.emit(n, o);
 const at = (him, n, x, y, z, o = {}) => ({ on: him.J[n], x, y, z, ...o });
@@ -108,8 +109,8 @@ const ONCE = {
     G.cup.v -= 4;
   },
   in: (him) => {
-    const { P, G } = him;
-    emit(him, 'puff', low(him, P.wx, P.wz, { y: 1.3, n: 5, r: 0.16, speed: 1.4, dir: [0, 1, 0] }));
+    const { G } = him;
+    emit(him, 'puff', low(him, WELL.x, WELL.z, { y: 1.4, n: 5, r: 0.16, speed: 1.4, dir: [0, 1, 0] }));
     G.hx.v -= 3;
   },
   burst: (him) => {

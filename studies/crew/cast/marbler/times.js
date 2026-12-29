@@ -13,7 +13,7 @@ export const TOTAL = {
   stun: 2,
   disarmed: 6.7,
   surrender: 4,
-  helps: 5.4,
+  helps: 7.2,
   fidget: 8.4,
   die: 2.6,
 };
@@ -36,3 +36,9 @@ export const LAND = 0.42,
   BONK = 8.3 + LATER,
   CATCH = 8.66 + LATER,
   PUT = 9.2 + LATER + 0.1;
+// The slide: every STEP seconds he lifts the next one. Seconds in the round of one: when it leaves his hand, when it is at the end of the slide, when it stands on the floor; when the careful one is pushed off, and how long all of it takes.
+export const STEP = TOTAL.helps / 4,
+  UP = 0.95,
+  DOWN = 2.5,
+  LANDED = 2.95,
+  BUMP = STEP + 2.36;

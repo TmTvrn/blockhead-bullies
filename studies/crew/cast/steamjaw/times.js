@@ -12,7 +12,7 @@ export const TOTAL = {
   spit: 4.4,
   disarmed: 7,
   surrender: 4,
-  helps: 4.8,
+  helps: 6.2,
   fidget: 8.6,
   die: 2.4,
 };
@@ -40,6 +40,24 @@ export const PECKS = [
   [3.02, 0.5, 0.17, 0.05],
   [3.42, 0.85, 0.2, 0.07],
 ];
+
+// ---- tug of war: they heave, he pulls, SEEs her face, has an IDEA, SLIPs, lets GO, sits on his SEAT; they CHEER, LIFT the end, he is UP, TOSS, SNAP; HOME to the start
+export const TUG = {
+  heaves: [0.25, 0.65, 1.05],
+  pulls: [1.45, 1.8, 2.15],
+  see: 2.5,
+  idea: 2.85,
+  slip: 3.1,
+  go: 3.9,
+  seat: 4.2,
+  cheer: 4.5,
+  up: 5.02,
+  lift: 5.0,
+  toss: 5.3,
+  snap: 5.72,
+  home: 5.55,
+  end: 6.15,
+};
 
 // ---- the end
 export const BURST = 0.86;

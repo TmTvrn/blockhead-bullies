@@ -1,12 +1,12 @@
 // How it ends.
 import * as T from 'three';
 import { beat, sides, span } from '../../../../game/src/actors/kit/curves.js';
-import { clamp01, ease, hop, mix } from '../../../../game/src/core/math.js';
+import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { snap } from '../../kit/fall.js';
 import { falling, gone } from './clips-hurt.js';
 import { TY } from './numbers.js';
-import { cue, put, target, turn } from './pose.js';
-const { PI, abs, exp, floor, max, sin } = Math;
+import { cue, put, turn } from './pose.js';
+const { PI, sin } = Math;
 
 // Nothing left to fight with. The one thing he still has is his own tail: he folds it before his face and hides behind it.
 export function surrender(him, u) {
@@ -55,118 +55,6 @@ export function surrender(him, u) {
   F.look = look > 0.3 ? -0.8 : peek > 0.3 ? 0.9 * sin((u - 1.98) * 14) : low > 0.6 ? 0.3 * sin(u * 2.3) : 0;
   cue(P, 'fold', u > B - 0.04);
   F.k = 1 - 0.5 * low;
-}
-// Again! Again! When what happens, and where the well stands.
-const GRIP = 1.12,
-  HEAVE = [1.34, 1.66, 1.98],
-  OFF = 3.34,
-  JUMP = 4.4,
-  IN = 4.9,
-  WZ = 3.75,
-  H0 = 0.5; // so high the little one sits on its edge
-// There is a little one who has found out that falling in is worth it.
-export function helps(him, u) {
-  const { P } = him,
-    { F, calm } = P;
-  // Down it goes; just above the well he stops and aims. It grips, the load pulls his chin down, and he straightens in three heaves, the tail clicking along.
-  const grip = u > GRIP,
-    free = u > OFF,
-    down = 0.7 * ease((u - 0.12) / 0.5) + 0.3 * ease((u - 0.86) / 0.2);
-  let lift = 0,
-    heave = 0;
-  HEAVE.forEach((c, i) => {
-    lift += snap(u - c, 0.15, 0.12, 26, 11) / 3;
-    heave += beat(u, c - 0.08, c + 0.03, c + 0.08, c + 0.24);
-    cue(P, 'click' + i, u > c);
-  });
-  const over = ease((u - 2.3) / 0.6),
-    set = ease((u - 2.86) / 0.4),
-    away = ease((u - OFF - 0.06) / 0.4),
-    look = beat(u, 3.45, 3.65, 4.4, 4.6),
-    jump = clamp01((u - JUMP) / (IN - JUMP)),
-    gasp = beat(u, JUMP + 0.02, JUMP + 0.16, IN, IN + 0.2),
-    sigh = beat(u, 4.98, 5.14, 5.5, 5.8),
-    back = ease((u - 5.45) / 0.5),
-    load = snap(u - GRIP, 0.07, 0.3) * (1 - lift) * (1 - set),
-    turned = over * (1 - ease((u - 4.5) / 0.45)),
-    bend = down * (1 - 0.75 * lift) * (1 - set);
-  P.well = 1;
-  P.wz = WZ;
-  P.wx = -0.1;
-  P.wind = -0.2 + 0.2 * (1 - down) + 0.2 * back + 0.9 * lift * (1 - set) + 0.12 * heave;
-  P.z = 0.55 + 0.25 * bend + 0.1 * load - 0.25 * heave - 0.2 * gasp;
-  P.y = 0.12 - 0.3 * bend - 0.22 * load - 0.12 * heave + 0.12 * lift * (1 - away);
-  P.rx = 0.2 + 0.2 * bend + 0.1 * load - 0.26 * heave - 0.16 * gasp;
-  P.hx =
-    -0.08 + 0.16 * bend + 0.22 * load - 0.12 * heave + 0.08 * set * (1 - away) + 0.1 * look - 0.28 * gasp - 0.3 * sigh;
-  P.hz = 0.07 * heave * (u < 1.8 ? 1 : -1);
-  P.ry = 0.42 * turned;
-  P.hy = 0.42 * turned - 0.05 * look;
-  P.shake = 0.6 * heave;
-  P.p0 = P.p1 = -0.14 * heave; // on his heels
-  // The plunger hangs straight down from his chin; the little one, once it holds, hangs from the plunger. Before the little one jumps it is back in its dock, out of the way.
-  const px = mix(-0.1, 2.35, over),
-    pz = mix(WZ, 3.35, over),
-    swing = 0.16 * sin((u - GRIP) * 6.2) * lift * (1 - set) * calm,
-    py = u < GRIP ? mix(2.95, 2.0, down) : mix(mix(2.0, 3.05, lift), 1.54, set);
-  P.out = u < 5 ? 1 - away : back;
-  if (u < 5) target(P, px + swing * 0.8, mix(py, 2.9, away), pz);
-  else target(P, -0.1, 2.95, WZ);
-  P.sq =
-    u < GRIP
-      ? 0
-      : free
-        ? 0.3 * sin((u - OFF) * 34) * exp(-(u - OFF) * 8)
-        : -0.2 * snap(u - GRIP, 0.05, 0.6) + 0.22 * lift * (1 - set) + 0.16 * heave;
-  littleOne(P, u, { down, over, lift, set, jump });
-  F.mood =
-    u < GRIP
-      ? 'sniff'
-      : u < 2.25
-        ? 'grit'
-        : u < 2.9
-          ? 'sniff'
-          : u < JUMP
-            ? 'chuckle'
-            : u < 4.98
-              ? 'shock'
-              : u < 5.5
-                ? 'blink'
-                : 'sniff';
-  F.up = sigh > 0.3 ? 0 : -0.9;
-  F.look = 0.7 * over * (1 - ease((u - 4.5) / 0.3));
-  F.brow = 0.9;
-  cue(P, 'grip', grip);
-  cue(P, 'plop', free);
-  cue(P, 'in', jump >= 1);
-  for (let i = 3; i < 6; i++) cue(P, 'click' + i, u > HEAVE[i - 3] + 0.1);
-}
-// The little one sits on the edge of the well, hangs from the plunger once it holds, and jumps in again by itself.
-function littleOne(P, u, { down, over, lift, set, jump }) {
-  P.kx = -0.1;
-  P.kz = WZ;
-  P.ky = H0 + 0.04 * abs(sin(u * 9)) * (1 - down);
-  if (u > GRIP && u <= OFF) {
-    P.kx = P.px;
-    P.kz = P.pz;
-    P.ky = max(H0 * (1 - over) + 0.05 * over, P.py - 1.49 - 0.4 * P.sq);
-    P.kc = 0.22 * sin((u - GRIP) * 6.2 - 0.9) * lift * (1 - set);
-    P.kb = 1.6 * lift;
-  }
-  if (u > OFF) {
-    const g = floor(u * 4) % 2,
-      n = u - OFF - 0.3;
-    P.kb = 1.6 - 1.9 * ease(n / 0.3);
-    P.kx = mix(2.35, -0.1, jump);
-    P.kz = mix(3.35, WZ + 0.1 * hop(jump), jump);
-    P.ky =
-      jump < 1
-        ? mix(0.04, H0, jump) + 1.95 * hop(jump) ** 0.8
-        : H0 + 0.1 * abs(sin((u - IN) * 12)) * exp(-(u - IN) * 4);
-    if (n > 0 && u < JUMP) P.ky += 0.28 * abs(sin((n / (JUMP - OFF - 0.3)) * 3 * PI));
-    P.kc = jump > 0 ? 0 : 0.1 * (g ? 1 : -1);
-    P.ka = jump < 1 ? 2 * PI * ease(jump) : 0;
-  }
 }
 // Where each piece comes to rest and how it gets there: [piece, x, z, how it lies, how fast it goes up, about which axis it turns, how often].
 const PIECES = [

@@ -11,7 +11,8 @@ import { clock } from '../../kit/stuff.js';
 import { Sway } from '../../kit/sway.js';
 import { weld } from '../../kit/weld.js';
 import { letGo, notice, windUp } from './clips-attack.js';
-import { die, helps, surrender } from './clips-end.js';
+import { die, surrender } from './clips-end.js';
+import { helps } from './clips-helps.js';
 import { disarmed, gasp, ouch, panic, stun } from './clips-hurt.js';
 import { fidget, laugh, nod, sleep, stand, waddle } from './clips-idle.js';
 import { inhale, slap, toots } from './clips-toot.js';
@@ -44,7 +45,7 @@ export const CARD = {
   weapon: 'A roll of spring steel under his chin that shoots out along the floor like a carpet',
   tool: 'Jump the ribbon. While it lies there limp, knock the brass clamp off the left end of the slot: the whole spring runs out of him with a sigh.',
   helps:
-    'Lets his ribbon out one click at a time and pushes a little cart out of the mud, holding his breath so that nothing jerks',
+    'Lets his ribbon out one click at a time and pushes the cart of a little one out of the mud, holding his breath so that nothing jerks',
   size: [2.0, 2.5, 12],
 };
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
@@ -186,7 +187,7 @@ function begin(him, s, old) {
       phase === 'strike' ||
       (phase === 'recover' && s.mode !== 'toot') ||
       (!downed && (phase === 'ouch' || act === 'surrender')),
-    sameSpring = ((him.lost && act !== 'disarmed') || old.free === P.free) && old.cart === P.cart;
+    sameSpring = (him.lost && act !== 'disarmed') || old.free === P.free;
   clip.downed = downed;
   clip.from = !abrupt && follows && sameSpring ? old : null;
   clip.since = t;
@@ -199,10 +200,11 @@ function blend({ P, clip, seam }, t, phase) {
   const left = downed ? seam.k(t) : 1 - ease((t - clip.since) / (phase === 'die' ? 0.09 : 0.2)),
     lag = downed ? seam.lag(t) : left;
   if (!(left > 0)) return;
+  const stride = abs(from.away - P.away);
   for (const n in P)
     if (typeof P[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], LIMB.test(n) ? lag : left);
   for (const { x, w, z, y } of FOOT)
-    if (abs(from[x] - P[x]) + abs(from[w] - P[w]) + abs(from[z] - P[z]) > 0.02) P[y] += 0.12 * hop(left);
+    if (abs(from[x] - P[x]) + abs(from[w] - P[w]) + abs(from[z] - P[z]) + stride > 0.02) P[y] += 0.12 * hop(left);
 }
 function show(him) {
   him.seam.free();

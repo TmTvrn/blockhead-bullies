@@ -14,7 +14,7 @@ export const TOTAL = {
   stun: 2.3,
   disarmed: 6.5,
   surrender: 4.6,
-  helps: 5.3,
+  helps: 5.9,
   die: 3.1,
 };
 
@@ -66,10 +66,19 @@ export const RINGOFF = 0.62,
 export const GO = 0.82,
   LAND = 0.285;
 
-// Later. The ring sits a little crooked, one cheek is a bit slack. He sends plants up to a high shelf in the sun; the one from before goes on to somebody else.
-export const SEND = 0.5,
-  PUFFS = [1.95, 2.42, 2.9], // from here on count after it: three puffs from below
-  SET_DOWN = 3.72; // the bubble bursts on the shelf
+// Later. The ring sits a little crooked, one cheek is a bit slack. He gives a muddy little one a bath in a bubble.
+export const BATH = {
+  over: [1.0, 1.42], // the bubble comes off his ring, and has closed round the little one
+  wash: 1.75, // the first spot of mud lets go
+  spin: [1.6, 3.3], // twice head over heels
+  pop: 3.45, // and all the mud is on him
+  joy: 3.82, // it hops
+  leap: 4.18, // up at him
+  hug: 4.42, // there it is, and rubs him clean
+  down: 5.0, // on its own boots again, muddy
+  home: 5.6,
+  long: TOTAL.helps,
+};
 
 // He bursts, and so long afterwards his tub and his head come down.
 export const BANG = 1.0,

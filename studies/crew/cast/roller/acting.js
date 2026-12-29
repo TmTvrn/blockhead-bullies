@@ -300,8 +300,9 @@ export function makeActing(me) {
   const mouth = sadMouth(me);
   me.root.updateMatrixWorld(true);
   const him = makeHim(me),
-    { G } = him;
+    { G, J } = him;
   him.mouth = mouth;
+  J.kid.visible = false; // the first little one, see model.js
   me.lane.plan(ride, DONE + 0.05); // once, while he is made: 1100 steps would be a hiccup in the middle of a game
   pose(him, him.asked);
   return {

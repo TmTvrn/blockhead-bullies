@@ -35,8 +35,6 @@ export const fresh = () => ({
   roll: 0,
   lift: 0,
   fat: 0,
-  by: 0, // the little one in his mouth
-  br: 0,
   rat: 0,
   x0: 0,
   y0: 0,
@@ -76,7 +74,8 @@ export const fresh = () => ({
   ringY: 0,
   ringZ: 0,
   ringR: 1,
-  baby: 0,
+  play: 0, // the little ones are there with their rope, and at which second of their round
+  second: 0,
   off: 0, // the jaw is off its hinge
   loose: 0, // one side of it hangs: 1 his left, -1 his right
   hk: 1, // how much a side without its cap lags behind
@@ -89,7 +88,7 @@ export const fresh = () => ({
   fl: [], // what flies, see fling()
 });
 export const SOLID = new Set(
-  't calm m sk ox oy oz oa ob throat jam jy jr jz ride toss stuck cx1 cy1 cz1 ring ringX ringY ringZ ringR baby off loose hk crook dent chat dead'.split(
+  't calm m sk ox oy oz oa ob throat jam jy jr jz ride toss stuck cx1 cy1 cz1 ring ringX ringY ringZ ringR play second off loose hk crook dent chat dead'.split(
     ' ',
   ),
 );

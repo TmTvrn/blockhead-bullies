@@ -59,7 +59,7 @@ function layDots({ P, at, me: { small, skin }, skin: { on, r } }) {
     lay(d.r);
   }
   // Little ones ride inside the big one, up along the skin and down through the middle.
-  if (on && r > 0.9) {
+  if (on && r > 0.9 && !P.bath) {
     const middle = skin.mesh.position;
     INSIDE.forEach(({ quick, first, out, size }, j) => {
       const u = frac(t * quick + first),

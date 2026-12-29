@@ -294,7 +294,8 @@ export function apply(him) {
   if (P.hold) holdHalves(him);
   J.key.rotation.z = clickKey(P.t, { every: 1.3 }) * (P.rope || P.dead ? 0 : 1) + P.key + (P.keyTurn ?? 0) + G.key.x;
   if (P.fl.length) flyAway(him);
-  J.kid.visible = me.rope.cord.mesh.visible = !!P.rope;
+  J.kid.visible = false;
+  me.kids.visible = me.rope.cord.mesh.visible = !!P.rope;
   if (P.rope) string(him);
   light(him);
   showFace(him);

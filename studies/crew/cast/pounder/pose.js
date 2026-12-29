@@ -107,18 +107,12 @@ export const BASE = {
   lb: 0,
   lc: 0,
   dg: 0,
-  bench: 0,
-  peg: 0,
-  jx: 0,
-  jy: 0,
-  jz: 0,
-  ja: 0,
   br: -1,
   spin: 0,
-  sp: 0, // g: the glove is off; bench; how deep the peg is; where the bench is carried (j..); seconds since the burst
+  sp: 0, // g: the glove is off; br: seconds since the burst
 };
 const KEYS = Object.keys(BASE),
-  WHOLE = new Set(['d', 'g', 'bench', 'br']); // there or not, never halfway
+  WHOLE = new Set(['d', 'g', 'br']); // there or not, never halfway
 export const SOFT = KEYS.filter((k) => typeof BASE[k] === 'number' && !WHOLE.has(k)); // all that may lie between two keys
 export const EASE = {
   io: ease,

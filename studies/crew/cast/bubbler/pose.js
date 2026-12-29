@@ -84,13 +84,13 @@ export const fresh = () => ({
   ball: null, // what he blows, see bubble.js
   dots: [], // small bubbles and drops, see drops.js
   blobs: [],
-  box: null, // the pot, and its twin
+  bath: null, // the little one, its mud and the clear bubble, see bath.js
   ringOff: -1, // seconds since the ring came off in this clip, and the cheek
   cheekOff: -1,
   burst: -1, // seconds since he burst
 });
 const SOLID = new Set(
-  't calm light flip coat wet solo puffed dizzy steam leak F ball dots blobs box ringOff cheekOff burst'.split(' '),
+  't calm light flip coat wet solo puffed dizzy steam leak F ball dots blobs bath ringOff cheekOff burst'.split(' '),
 );
 const BLEND = Object.keys(fresh()).filter((n) => !SOLID.has(n));
 // `left` = how much of the other pose still counts.

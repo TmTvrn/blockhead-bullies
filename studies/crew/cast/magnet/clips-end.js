@@ -1,11 +1,11 @@
-// He gives up, he helps, he is knocked out.
+// He gives up, he is knocked out. What he does for others is in clips-helps.js.
 import { beat } from '../../../../game/src/actors/kit/curves.js';
 import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { HUB, RAD, SIT } from './model.js';
 import { back, ring, up } from './numbers.js';
 import { put, tell, to } from './pose.js';
-import { CRATE, CUES, D, DROP, FINDS, POP, STEP, dropOf } from './times.js';
-const { PI, abs, cos, exp, max, min, sin } = Math;
+import { CUES, POP, STEP } from './times.js';
+const { PI, exp, max, min, sin } = Math;
 
 // He hides behind what he has: one pole. The other lies where it fell. It is quiet.
 export function surrender(him, u) {
@@ -65,66 +65,6 @@ export function surrender(him, u) {
   P.lever = -0.1 + 0.09 * shake(0.05);
 }
 
-// Mended with a borrowed bolt. He combs the grass: whatever would hurt a foot jumps to his pole, and goes into the crate.
-const PAT = 1.12;
-export function helps(him, u) {
-  const { P } = him,
-    { F } = P;
-  P.pinned = 'spare';
-  const n = D.helps,
-    sweep = u < 2.35 ? sin(((u - 0.3) / 2.05) * PI * 3) * up(u, 0, 0.35) * (1 - up(u, 2.0, 0.35)) : 0,
-    go = up(u, 2.35, 0.5) * (1 - up(u, 4.3, 0.5)),
-    nod = beat(u, 3.3, 3.45, 4.1, 4.3);
-  // He stands on the outer pole and leans over it, the face hangs clear of that arm.
-  P.hx = -1.35 + 1.15 * go;
-  P.hz = 0.35;
-  P.hy = HUB - 0.5 - 0.1 * abs(sweep) + 0.1 * go;
-  P.rz = 0.1 - 0.05 * go + 0.04 * sweep;
-  P.rx = 0.12;
-  P.sz = 0.3 - 0.12 * go - 0.05 * sweep;
-  P.sx = -0.1;
-  P.ry = 0.05 + 0.1 * go;
-  put(P, 0, 2.85, 0, 0);
-  const pat = beat(u, 3.86, 3.98, 4.0, 4.08) * 0.6 + beat(u, 4.08, 4.2, 4.26, 4.42),
-    bob = 0.12 * beat(u, DROP - 0.12, DROP - 0.03, DROP, DROP + 0.15) + PAT * pat,
-    full = up(u, 0.75, 0.3) * (1 - up(u, DROP, 0.2));
-  put(
-    P,
-    1,
-    mix(2.3 + 0.45 * sweep, CRATE[0] - 0.05, go),
-    mix(0.85 + 0.65 * full, 2.15 - bob, go) + 0.4 * sin(PI * go),
-    mix(1.75 + 0.2 * cos((u * 10 * PI) / n), CRATE[1], go),
-    0,
-    0,
-    0,
-    0,
-  );
-  P.air1 = 1;
-  P.p1 = -0.16 * (1 - go);
-  P.r1 = -0.1 * sweep;
-  P.lever =
-    u > DROP - 0.06 && u < 4.2
-      ? mix(0.55, -0.75, back((u - DROP + 0.06) / 0.12))
-      : u >= 4.2
-        ? mix(-0.75, 0.55, back((u - 4.2) / 0.12))
-        : 0.55;
-  P.hum = 0.42 * (1 - go) * up(u, 0.1, 0.2) * (1 - up(u, n - 0.3, 0.25)) * (1 - 0.6 * full);
-  P.only = 1;
-  P.grass = [2.3, 1.85];
-  P.crate = CRATE;
-  FINDS.forEach(([i, a, x, z], j) => (P.loot[i] = { kind: 'help', u, a, x, z, j, drop: dropOf(j) }));
-  tell(P, u, CUES.helps);
-  [
-    [3, -0.3, 0.3],
-    [5, 0.1, -0.08],
-  ].forEach(([i, x, z]) => (P.loot[i] = { kind: 'kept', x, z })); // what he found before
-  F.x = mix(0.55 + 0.25 * sweep, 0.9 - 0.6 * nod, go);
-  F.y = -0.7 + 1.0 * nod;
-  P.sy = mix(0.35, 0.5 - 0.35 * nod, go) + 0.06 * sweep;
-  P.bp = 0.16 * (1 - nod) + 0.14 * nod * sin(u * 16);
-  F.mood = nod > 0.4 ? 'haha' : go > 0.5 ? 'smug' : 'chuckle';
-  F.brow = 0.5;
-}
 export function die(him, u) {
   const { P } = him,
     { F } = P;

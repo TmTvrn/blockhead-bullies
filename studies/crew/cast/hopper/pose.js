@@ -69,11 +69,7 @@ export const fresh = () => ({
   calm: 1,
   dizzy: 0,
   sad: 0,
-  help: 0, // the lift: the lamp is lit, and the little one hops, tilts and trembles
-  lit: 0,
-  py: 0,
-  pt: 0,
-  pd: 0,
+  help: -1, // the pump: its second in the round (-1: put away)
   fly: 0, // he has burst
   F: { mood: 'idle', look: 0, up: 0, brow: 0, glow: 0 }, // the face
   off: [-1, -1], // seconds since the leg came off (-1: on)
@@ -82,7 +78,7 @@ export const fresh = () => ({
   pin: [0, 0], // 1: the pin flies by itself
   fl: [], // what flies: [seconds, piece], see `fling`
 });
-const SOLID = new Set('aw0 ax0 ay0 az0 aw1 ax1 ay1 az1 sx sz sr sk t calm dizzy sad help lit py pt pd fly'.split(' ')),
+const SOLID = new Set('aw0 ax0 ay0 az0 aw1 ax1 ay1 az1 sx sz sr sk t calm dizzy sad help fly'.split(' ')),
   BLEND = Object.entries(fresh()).flatMap(([n, x]) => (typeof x === 'number' && !SOLID.has(n) ? [n] : [])),
   ROUND = new Set(['rx', 'gw', 'al0', 'al1']); // a full turn more or less does not matter
 export function fade(P, from, left) {

@@ -5,13 +5,14 @@
 //   body (hip block; origin = the arm's axle), mast (fork for the axle, turns on the hip block), arm1 (axle to elbow, drawn hanging down -y), arm2 (elbow to wrist),
 //   neck (bracket behind the head: pitches on the wrist's x axle), head (turns about z on the bracket's bearing; origin = wrist axle, the block stands in front of it),
 //   slab (steel, under the chin, origin its own middle), wedgeL/R (brass, lock the slab on both sides: the mounts), thigh, shin, foot, ghostA/B (afterimages),
-//   and for `Helps`: tile0/1 (finished path), loose0..2 (loose ground), kid (a small one).
+//   and for `Helps`: garden (a bed, three roots, a basket, two little ones, see garden.js).
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
+import { makeGarden } from './garden.js';
 import { marks, rub } from './marks.js';
-const { PI, abs } = Math;
+const { PI } = Math;
 export const BODY = [0, 2.1, -0.9],
   L1 = 2.4,
   L2 = 2.0,
@@ -32,10 +33,6 @@ export const SLAB = [2.1, 0.45, 1.5],
   CHIN = 1.3,
   BOTTOM = 2.2,
   WEDGE = [1.72, 0.66, 0]; // half sizes; its middle from the wrist; wedge in the slab's space
-export const CELL = 4.0,
-  PATHZ = 3.85,
-  PAVED = 0.2,
-  HEAP = 0.62;
 const flat = at(0, 0, 0, -PI / 2, 0, 0),
   side = at(0, 0, 0, 0, -PI / 2, 0); // drawn in [x, -z] lying down; drawn in [z, y] with depth = -x
 
@@ -578,135 +575,21 @@ export function makeModel() {
     own(n, m, 'afterimage');
   }
 
-  // ---- a new path for later: paved stones, heaps of loose ground, and a small one who tries out every stone
-  const stone = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
-    stuff = (n, list, label = 'path') => {
-      const m = new T.Mesh(join(list), stone);
-      m.castShadow = m.receiveShadow = true;
-      own(n, m, label);
-    };
-  let seed = 77;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const i of [0, 1]) {
-    node('tile' + i, [0, 0, PATHZ]);
-    const l = [];
-    for (const [x, z, a, e] of [
-      [-1.3, -0.76, 1.28, 1.46],
-      [0.02, -0.92, 1.28, 1.14],
-      [1.33, -0.7, 1.28, 1.56],
-      [-1.3, 0.78, 1.28, 1.54],
-      [0.02, 0.64, 1.28, 1.86],
-      [1.33, 0.86, 1.28, 1.46],
-    ]) {
-      b.box(x, PAVED / 2, z, a - 0.07, PAVED, e - 0.07, { bevel: 0.04 });
-      l.push(paint(['#d9bf94', '#cdb084', '#e0c9a2'][floor3(x + z)]));
-    }
-    b.box(0, 0.05, 0, CELL, 0.1, 3.2, { bevel: 0.02 });
-    l.push(paint('#8a6a45'));
-    stuff('tile' + i, l);
-  }
-  for (const i of [0, 1, 2]) {
-    node('loose' + i, [0, 0, PATHZ]);
-    const l = [];
-    seed = 77;
-    /* all heaps alike: when `Helps` begins again each takes the place of the one before */ for (
-      let k = 0;
-      k < 19;
-      k++
-    ) {
-      const x = -1.6 + (k % 5) * 0.8 + 0.3 * (rnd() - 0.5),
-        z = -1.2 + Math.floor(k / 5) * 0.8 + 0.3 * (rnd() - 0.5),
-        r = 0.36 + 0.2 * rnd(),
-        y = 0.2 + 0.24 * rnd(),
-        o = at(x, y, z, 1.1 * (rnd() - 0.5), 3 * rnd(), 1.1 * (rnd() - 0.5));
-      b.block(
-        [
-          [1, 0.8, -0.55],
-          [0.72, 0.62, 0.5],
-        ].flatMap(([p, q, h]) =>
-          [
-            [-1, -0.7],
-            [0.75, -1],
-            [1, 0.6],
-            [-0.6, 1],
-          ].map(([i, j]) => [i * p * r, h * r, j * q * r]),
-        ),
-        { bevel: 0.045, at: o },
-      );
-      l.push(paint(['#9a7448', '#b58c5a', '#87643d'][k % 3]));
-    }
-    for (const g of l) {
-      const P = g.attributes.position;
-      for (let k = 0; k < P.count; k++) P.setY(k, Math.max(P.getY(k), 0.01));
-    }
-    stuff('loose' + i, l);
-  }
-  node('kid', [0, 0, PATHZ]);
-  {
-    const l = [];
-    b.block([...eight(0.46, 0.4, 0.08, 0.28), ...eight(0.5, 0.44, 0.09, 1.1)], { bevel: 0.045 });
-    l.push(paint('#cf2a26'));
-    b.plate(
-      plate(0.38 / 1)
-        .map(([x, y]) => [Math.sign(x) * Math.min(abs(x), 0.36), Math.sign(y) * Math.min(abs(y), 0.36)])
-        .filter((p, i, q) => q.findIndex((r) => r[0] === p[0] && r[1] === p[1]) === i),
-      0,
-      0.09,
-      { at: at(0, 0.7, 0.42), bevel: 0.03 },
-    );
-    l.push(paint('#f2b31c'));
-    for (const s of [-1, 1]) {
-      b.plate(
-        [
-          [-0.08, -0.09],
-          [0.08, -0.09],
-          [0.08, 0.05],
-          [0, 0.11],
-          [-0.08, 0.05],
-        ],
-        0,
-        0.02,
-        { at: at(s * 0.16, 0.8, 0.51), bevel: 0.005 },
-      );
-      b.box(s * 0.25, 0.15, 0.06, 0.36, 0.3, 0.6, { bevel: 0.05 });
-    }
-    const mix = b.take('all', 'x').geometry;
-    const P = mix.attributes.position,
-      C = new Float32Array(P.count * 3),
-      k1 = new T.Color('#14100f'),
-      k2 = new T.Color('#2456b8');
-    for (let i = 0; i < P.count; i++) (P.getY(i) > 0.5 ? k1 : k2).toArray(C, i * 3);
-    mix.setAttribute('color', new T.BufferAttribute(C, 3));
-    l.push(mix);
-    b.plate(
-      [
-        [-0.2, 0.05],
-        [0, -0.1],
-        [0.2, 0.05],
-        [0.1, 0.02],
-        [0, -0.03],
-        [-0.1, 0.02],
-      ].reverse(),
-      0,
-      0.02,
-      { at: at(0, 0.56, 0.51), bevel: 0.004 },
-    );
-    l.push(paint('#14100f'));
-    stuff('kid', l, 'small one');
-  }
+  node('garden', [0, 0, 0]);
+  const garden = makeGarden(parts);
 
   const worn = marks(nodes, parts);
   rub(parts);
-  for (const p of parts) if (['afterimage', 'path'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (p.name === 'afterimage') p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   return {
     nodes,
     parts,
     face,
     thin,
+    garden,
     marks: worn,
     mounts: ['L', 'R'].map((n, i) => ({ node: 'wedge' + n, at: [i ? -0.45 : 0.45, 0, 0], r: 0.45 })),
     core: { node: 'face', at: [0, 0, 0], r: 1.2 },
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 1.9, MID], r: 1.7, size: 0.36 } }],
   };
 }
-const floor3 = (v) => ((Math.round(v * 1.7) % 3) + 3) % 3;
