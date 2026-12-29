@@ -1,10 +1,10 @@
 // How the drum moves. He knows one song: BOOM, boom, ba-boom, BOOM. Everything he does has it in it.
 // `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets springs, skin and nuts run.
 // The skin is a real sheet: a grid that waves run over. Beaters, a falling stick and the little one push it down, the rest it does alone.
-import { split } from '../gravitydrop/split.js';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { split } from '../../kit/split.js';
+import { makeSeam } from '../../kit/seam.js';
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
@@ -32,15 +32,16 @@ import {
   RINGS,
   RSEG,
 } from './model.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { beat } from '../../../../game/src/actors/kit/curves.js';
+import { Sway } from '../../kit/sway.js';
 const { exp, floor, hypot, sin, cos, PI, max, min, abs, sqrt, sign } = Math,
   U = 1 / SCALE,
   NONE = Object.freeze({}),
   V = () => new T.Vector3(),
-  mix = (a, b, k) => a + (b - a) * k,
   TAU = PI * 2,
   GRAV = 9.81 * U;
-const beat = (p, a, b, c, d) => ease((p - a) / (b - a)) * (1 - ease((p - c) / (d - c))),
-  side = [-1, 1],
+const side = [-1, 1],
   WALK = 1.35 * U,
   PARK = -0.52;
 // At rest the arms hang beside him, mallets low before his treads. From there to his skin the way goes round the outside of the hood, over WAY. REST = let them hang.
@@ -49,24 +50,6 @@ const HANG0 = [3.4, -4.43, 1.2, -0.85, 1.75],
   REST = null,
   NEAR = [0.92, 0.52, 0.3, 0.3, 0.12],
   SPLAT = [4.75, 0.53, 1.35, -0.5, 2.45];
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) {
-    const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
 
 // ---- the song. A hit = [time, hand 0 right 1 left 2 both, power]
 const BAR = [
@@ -225,8 +208,7 @@ export function makeActing(me) {
   weld(me);
   split(me, me.nuts, NUTS, (i) => i);
   const J = me.joints,
-    live = (me.live = { dizzy: 0 }),
-    OFF = ['x', 'y', 'z'];
+    live = (me.live = { dizzy: 0 });
   const fresh = () => ({
     x: 0,
     z: 0,
@@ -561,7 +543,7 @@ export function makeActing(me) {
   }
 
   // One, two, three, four. Both sticks over his head, wood on wood.
-  function count(u, F, t) {
+  function count(u, F) {
     const gap = lame();
     if (gap === 2) return bareCount(u, F);
     if (gap >= 0) return countOne(u, F, gap);
@@ -703,7 +685,7 @@ export function makeActing(me) {
     ],
     LEAP = [1.12, 1.42],
     DROOP = 4.25;
-  function bareSolo(u, F, t) {
+  function bareSolo(u, F) {
     for (const [x, i, k] of BUMPS) shrug(u - x, side[i], k);
     const [a, b] = LEAP,
       f = b - a,
@@ -808,7 +790,7 @@ export function makeActing(me) {
     'h0',
     'h1',
   ];
-  function song(u, F, t) {
+  function song(u, F) {
     const n = STARTS.filter((x) => u >= x).length - 1,
       fast = clamp01(u / MISS);
     if (u < MISS) {
@@ -1101,7 +1083,7 @@ export function makeActing(me) {
     cues('cough', u, hits, [[0.92, 'drop']]);
   }
   // Nose to the stick. Eyes to the audience. Snatch. Whistle. The last note, and that was all planned.
-  function cough(u, F, t) {
+  function cough(u, F) {
     const gap = lame();
     if (gap === 2) return bareCough(u, F);
     if (gap === 0) return heave(u, F);
@@ -1173,7 +1155,7 @@ export function makeActing(me) {
   const OVER = [0.35, 2.15, -0.75, 1.05, -0.35];
   const TOP = { y: 0.6, rx: -0.34, tl: 0.46, tr: 0.42, q: [0.3, 1.95, -1.25, 0.72, -0.6] },
     DIP = { y: 0.48, rx: -0.46, tl: 0.5, tr: 0.46, q: [0.3, 1.75, -1.5, 0.5, -0.75] };
-  function load(u, F, t) {
+  function load(u, F) {
     // down into the springs, up on the toes of his treads, and there he hangs
     const down = beat(u, 0.02, 0.3, 0.42, 0.66),
       up = ease((u - 0.42) / 0.26),
@@ -1486,7 +1468,7 @@ export function makeActing(me) {
   // Tunes, listens, tunes back. Then the trick with the stick that has never worked.
   const NOD = [1.75, 1.1, 0.2, 1.15, 0],
     SINK = 0.36;
-  function fidget(u, F, t) {
+  function fidget(u, F) {
     if (lame() >= 0) return listen(u, F);
     if (u < 4.2) {
       // Two shoves with the beater turn the key of the rod: it follows the ball. Then nose to the skin: wrong. Again: right.
@@ -1719,7 +1701,7 @@ export function makeActing(me) {
     cues('ouch', p, [], [[0.02, 'dong']]);
   }
   // One tread still goes; the arms dangle beside him, the mallets always too late.
-  function stun(p, F, t, a) {
+  function stun(p, F) {
     const u = p * 2.4,
       on = ease(p / 0.08) * (1 - ease((p - 0.86) / 0.14)),
       r = exp(-u * 1.1);
@@ -1751,7 +1733,7 @@ export function makeActing(me) {
       [3.75, 1, 0.3],
     ],
     GONE = 4.62;
-  function disarmed(u, F, t) {
+  function disarmed(u, F) {
     P.loose[0] = u - 0.1;
     const hits = SAD.filter((h) => h[1] === 1),
       hurt = beat(u, 0, 0.09, 0.2, 0.7);
@@ -1771,7 +1753,7 @@ export function makeActing(me) {
     if (u > 1.2 && u < GONE) {
       play(hits, u, { only: 1, from: 1.25 });
       feelIt(hits, u, { amount: 1 });
-      for (const [x, h, k] of SAD)
+      for (const [x, h] of SAD)
         if (!h) {
           const d = u - x;
           if (d > -0.2 && d < 0.4) {
@@ -1952,7 +1934,7 @@ export function makeActing(me) {
     );
   }
   // The sticks play without him. Then the last note of the song, and he is a set of parts.
-  function die(u, F, t) {
+  function die(u, F) {
     u -= 0.2; // the sticks fly up on their own
     const hits = [
         ...CRACKS.map(([x], i) => [x, 2, 0.6 + 0.2 * i]),
@@ -2035,7 +2017,6 @@ export function makeActing(me) {
     IN[i] = hypot(x, z) < RS - DX * 0.6 ? 1 : 0;
   }
   const press = [];
-  let old = [];
   function wave(dt, dome) {
     const h = 1 / 240;
     let n = min(15, max(1, Math.round(dt / h)));
@@ -2219,7 +2200,6 @@ export function makeActing(me) {
     D = V(),
     E = V(),
     HD = V(),
-    one = new T.Vector3(1, 1, 1),
     hub = V();
   const basis = (o, at, y, n) => {
     Y.copy(y).normalize();
@@ -2765,7 +2745,7 @@ export function makeActing(me) {
       J['rod' + n].position.set((n === 'L' ? 1 : -1) * 0.2, HUB - sin(a) * CRANK, cos(a) * CRANK);
     }
     // The head hoop comes down on its edge and spins like a coin, lower and faster, until it hums flat.
-    const [y, k] = bounce(u, SKIN, 8, 0.32, 0.3),
+    const [y] = bounce(u, SKIN, 8, 0.32, 0.3),
       s = 1 - (1 - min(1, u / 1.5)) ** 2,
       left = clamp01((2.35 - u) / 1.5),
       tilt = 1.15 * ease(u / 0.5) * left ** 0.7,
@@ -2774,7 +2754,6 @@ export function makeActing(me) {
     q.setFromAxisAngle(v.set(cos(spin), 0, sin(spin)), tilt);
     o.quaternion.copy(q);
     o.position.set(3.9 * s, max(y, -under('hoop', q)), 1.7 * s).sub(w.set(...PIVOT));
-    void k;
   }
   const RP = me.rings.geometry.attributes.position;
   function ripple() {
@@ -2804,7 +2783,7 @@ export function makeActing(me) {
   }
 
   const sound = (x, d) => (x === undefined || Number.isFinite(x) ? x : d);
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (gravitydrop/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (kit/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
   let downed = false;
   const LIMB = /\d$/,
     seam = makeSeam(me, 'body>tread* body>upper*>fore*>hand*>stick*');
@@ -3060,35 +3039,17 @@ export function makeActing(me) {
     },
   };
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     place = V(),
     placeWas = V();
-  let seen = 0;
-  function tick(dt, camera) {
+  const sway = new Sway(240);
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,
         go = P.calm;
       // How the drum is thrown about tells everything loose which way to lag.
       top.set(0, 2, 0).applyMatrix4(J.body.matrix).applyMatrix4(J.all.matrix);
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        v.copy(top).sub(was).divideScalar(dt);
-        acc
-          .copy(v)
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 240);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
+      const push = sway.follow(top, dt);
       // Treads turn as far as he really goes; on the bench he walks at his own speed.
       place.copy(me.root.position).divideScalar(size);
       const step = v.copy(place).sub(placeWas),
@@ -3129,13 +3090,13 @@ export function makeActing(me) {
       } else if (P.id !== lastId) for (const [x, name] of P.cue) if (x <= P.u && x > P.u - 0.05) CUE[name]?.();
       lastId = P.id;
       lastU = P.u;
-      run(G.rx, dt, P.rx, -acc.z * 0.05 * go);
-      run(G.rz, dt, P.rz, acc.x * 0.05 * go);
-      run(G.y, dt, P.y, -acc.y * 0.06 * go);
-      run(G.vis, dt, P.vis, acc.y * 0.5 * go);
-      run(G.visz, dt, 0, acc.x * 0.2 * go);
+      run(G.rx, dt, P.rx, -push.z * 0.05 * go);
+      run(G.rz, dt, P.rz, push.x * 0.05 * go);
+      run(G.y, dt, P.y, -push.y * 0.06 * go);
+      run(G.vis, dt, P.vis, push.y * 0.5 * go);
+      run(G.visz, dt, 0, push.x * 0.2 * go);
       run(G.rim, dt, 0);
-      G.swing.forEach((s, i) => run(s, dt, 0, -acc.z * 0.5 * go * P['h' + i]));
+      G.swing.forEach((s, i) => run(s, dt, 0, -push.z * 0.5 * go * P['h' + i]));
       if (keyBy >= 1) {
         turned += (floor(keyBy) * PI) / 4;
         keyBy = 0;

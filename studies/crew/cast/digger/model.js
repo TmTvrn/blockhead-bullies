@@ -1,6 +1,8 @@
-// Digger: one fat arrow that points at the floor. A red wedge, a pump on each side, one big steel chisel, two bent legs beside it. He cannot stop shaking; only his face can.
+// Digger: one fat arrow that points at the floor. A red wedge, a pump on each side, one big steel chisel, two bent legs
+// beside it. He cannot stop shaking; only his face can.
 //
-// Joints: all > stand > body > front (the face plate hangs on springs and keeps still), chisel (slides on y), lever, armL/R (swings round y) > pumpL/R (tips) > rodL/R (stroke). stand > thigh, shin, footL/R.
+// Joints: all > stand > body > front (the face plate hangs on springs and keeps still), chisel (slides on y), lever,
+// armL/R (swings round y) > pumpL/R (tips) > rodL/R (stroke). stand > thigh, shin, footL/R.
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
@@ -11,10 +13,10 @@ import { marks } from './marks.js';
 import { loose, facing, strap, stump } from '../../kit/broken.js';
 const { PI, cos, sin } = Math;
 export const WAIST = 3.0,
-  TIP = -2.88,
-  ARM = [1.36, 1.72, 0.92],
-  REACH = 0.74,
-  HIP = [0.8, 0.32, -0.15],
+  TIP = -2.88;
+const ARM = [1.36, 1.72, 0.92],
+  REACH = 0.74;
+export const HIP = [0.8, 0.32, -0.15],
   THIGH = 1.4,
   SHIN = 1.52,
   ANKLE = 0.66,
@@ -397,7 +399,8 @@ export function makeModel() {
     if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95;
   } // edges worn like saw, bomb and walker
   for (const p of parts)
-    if (['slabs', 'floor plate', 'lid', 'golden nuts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+    // goes out instead of flying when he bursts, see kit/burst.js
+    if (['slabs', 'floor plate', 'lid', 'golden nuts'].includes(p.name)) p.mesh.userData.stays = true;
   // The lever snapped: its bent root, and the screw that held it.
   stump(
     { nodes, parts },

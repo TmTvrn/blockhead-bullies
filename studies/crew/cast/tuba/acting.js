@@ -1,20 +1,22 @@
 // How Tuba moves. He is a soloist: heels together, eyes half shut, and he lets everybody wait for his note.
-// Everything he does is air: `c0`/`c1` say how full his right and left cheek are (0 slack, 1 full, more hurts), `nb` how far the bell is tipped on its
-// hinge (0 level, below 0 up and back). The bell is on its neck or free (`F.bell`: a place, and how it lies); so is the cork. Nothing goes into the floor.
+// Everything he does is air: `c0`/`c1` say how full his right and left cheek are (0 slack, 1 full, more hurts), `nb`
+// how far the bell is tipped on its hinge (0 level, below 0 up and back). The bell is on its neck or free (`F.bell`: a
+// place, and how it lies); so is the cork. Nothing goes into the floor.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { STAND, PLATE, HIP, ANKLE, ROD, FEET, CHEEK, COUPLE, AXIS, THROAT, LONG, SEAT } from './model.js';
-import { stand, soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
+import { stand, soleOf, track, hulls, lowest } from '../../kit/acting/boots.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { burst } from './burst.js';
 import { weld } from '../../kit/weld.js';
 const { floor, round, hypot, exp } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   REST = -0.22,
   SIT = -1.24;
 export const CARD = {
@@ -64,7 +66,7 @@ const CYCLE = 1.0,
   BACK = -0.9,
   ASIDE = -0.85,
   LIES = 1.85;
-const SOLE = soleOf(FEET),
+const SOLES = Array(2).fill(soleOf(FEET)),
   BOX = [-1.56, 1.56]
     .flatMap((x) => [-1.3, 1.3].flatMap((y) => [-1.0, 1.18].map((z) => V(x, y, z))))
     .concat(
@@ -258,7 +260,7 @@ export function makeActing(me) {
   }
 
   // ---- one big note. Breath; not good enough; a small wrong toot that he did not play; and then all the air there is.
-  function warm(t, p, calm) {
+  function warm(t, p) {
     const one = ease(p / 0.12),
       pfft = clamp01((p - 0.27) / 0.05),
       sip = (a) => ease((p - a) / 0.07);
@@ -270,8 +272,7 @@ export function makeActing(me) {
           : 0.05 + 0.32 * sip(0.44) + 0.32 * sip(0.55) + 0.36 * sip(0.66) + 0.2 * ease((p - 0.8) / 0.2);
     cheeks(c);
     const pull = beat(p, 0.43, 0.46, 0.48, 0.52) + beat(p, 0.54, 0.57, 0.59, 0.63) + beat(p, 0.65, 0.68, 0.7, 0.75),
-      hold = ease((p - 0.76) / 0.08),
-      aimed = ease((p - 0.9) / 0.08);
+      hold = ease((p - 0.76) / 0.08);
     ring(clamp01((p - 0.27) / 0.12), 1.6, 0.6);
     P.fx = P.fz = 0;
     go(p, [
@@ -313,10 +314,10 @@ export function makeActing(me) {
     F.look = p > 0.28 && p < 0.4 ? sin((p - 0.28) * 70) : 0;
     F.glow = 0.6 * hold;
     F.brow = p > 0.43 ? -0.4 : 0;
-    void aimed;
     if (pull > 0.5) F.k = 0.5;
   }
-  const corkAt = (u, o = V()) => o.set(0.7 * sin(u * 3), 5.7 + 9 * (1 - (1 - u) ** 2), 1.5 + 2 * u); // up, and out of sight
+  // up, and out of sight
+  const corkAt = (u, o = V()) => o.set(0.7 * sin(u * 3), 5.7 + 9 * (1 - (1 - u) ** 2), 1.5 + 2 * u);
   function note(t, p, calm) {
     Object.assign(P, { rx: 0.1, nb: 0, y: 0.26, z: 0.15 });
     const bl = clamp01(p / 0.3);
@@ -354,15 +355,17 @@ export function makeActing(me) {
       P.z += 0.55 * honk;
       P.y += 0.12 * honk * abs(sin(s * 40));
     }
-    /* the note throws him forward before it throws him back */ const u = clamp01(p / 0.55);
+    // the note throws him forward before it throws him back
+    const u = clamp01(p / 0.55);
     F.cork =
       u < 1 ? { at: corkAt(u), roll: 14 * u, k: ease(u / 0.12) } : { at: V(0, 30, 0), roll: 0, k: 1, gone: true };
     F.mood = p < 0.34 ? 'bellow' : p < 0.56 ? 'shock' : p < 0.85 ? 'stun' : 'dazed';
     F.glow = 1 - p * 2;
     if (p < 0.42) F.brow = -0.5;
   }
-  // He sits there, the bell hangs down his back, and that nut is right in front of whoever stands behind him. Plop: the cork comes home.
-  function seat(t, p, calm) {
+  // He sits there, the bell hangs down his back, and that nut is right in front of whoever stands behind him. Plop: the
+  // cork comes home.
+  function seat(t, p) {
     p = HOMEWARD(p);
     const glance = beat(p, 0.7, 0.74, 0.82, 0.87),
       nodded = beat(p, 0.86, 0.9, 0.91, 0.96);
@@ -420,8 +423,9 @@ export function makeActing(me) {
     } // is it still on? It is.
   }
 
-  // ---- hiccups: he swallows air, and every hiccup is a note that kicks him off his boots. The third goes off with the bell over his back.
-  function gulp(t, p, calm) {
+  // ---- hiccups: he swallows air, and every hiccup is a note that kicks him off his boots. The third goes off with the
+  // bell over his back.
+  function gulp(t, p) {
     cheeks(0.12 + 0.95 * ease((p - 0.1) / 0.5));
     go(p, [
       [0.3, { rx: -0.2, nb: -0.5, y: 0.1 }],
@@ -435,7 +439,7 @@ export function makeActing(me) {
     P.fx = P.fz = 0;
   }
   const HICS = [0.03, 0.29, 0.56];
-  function hiccup(t, p, calm) {
+  function hiccup(t, p) {
     Object.assign(P, { rx: 0.14, y: -0.4, nb: -0.05 });
     P.fx = null;
     let i = 0;
@@ -483,7 +487,7 @@ export function makeActing(me) {
     F.mood = !on ? 'stun' : i === 2 ? (p < 0.8 ? 'shock' : 'stun') : u < 0.5 ? 'shock' : 'stun';
     F.brow = 0.7;
   }
-  function rise(t, p, calm) {
+  function rise(t, p) {
     Object.assign(P, { rx: 1.42, y: -1.4, z: 0.9, nb: -0.45 });
     const u = ease((p - 0.38) / 0.16),
       b = clamp01((p - 0.6) / 0.34);
@@ -507,7 +511,7 @@ export function makeActing(me) {
     F.look = p > 0.78 && p < 0.92 ? sin(p * 60) : 0;
   }
 
-  function emote(t, k, p, f, calm) {
+  function emote(t, k, p, f) {
     F.mood = f.mood;
     P.rx += f.lean * 0.6;
     P.rz += f.roll;
@@ -618,7 +622,7 @@ export function makeActing(me) {
   }
 
   // Idle: a little concert with a deep bow, too deep for what he carries. Later a sneeze that is all promise.
-  function fidget(t, calm) {
+  function fidget(t) {
     const show = now(t, 9, 3.7, 0.5),
       sneeze = now(t, 9, 3.3, 5);
     if (show >= 0) {
@@ -658,8 +662,7 @@ export function makeActing(me) {
     } else if (sneeze >= 0) {
       const a = [0.08, 0.24, 0.4],
         pull = a.reduce((s, x) => s + beat(sneeze, x, x + 0.07, x + 0.09, x + 0.15), 0),
-        hold = beat(sneeze, 0.52, 0.56, 0.68, 0.7),
-        pip = clamp01((sneeze - 0.7) / 0.04);
+        hold = beat(sneeze, 0.52, 0.56, 0.68, 0.7);
       cheeks(0.12 + 0.35 * pull * (0.6 + sneeze) + 1.0 * hold);
       P.rx = -0.05 - 0.13 * pull - 0.2 * hold;
       P.nb = REST - 0.2 * pull - 0.35 * hold + 0.25 * beat(sneeze, 0.7, 0.72, 0.74, 0.82);
@@ -669,7 +672,6 @@ export function makeActing(me) {
       const c = clamp01((sneeze - 0.7) / 0.17);
       P.pop = 1.5 * 4 * c * (1 - c);
       ring(clamp01((sneeze - 0.7) / 0.1), 0.8, 0.4);
-      void pip;
       F.mood =
         sneeze < 0.52 ? (pull > 0.4 ? 'shock' : 'sniff') : sneeze < 0.7 ? 'stun' : sneeze < 0.88 ? 'shock' : 'smug';
       F.k = sneeze < 0.52 ? 0.6 : 1;
@@ -680,7 +682,7 @@ export function makeActing(me) {
 
   // ---- the nut is off. The bell goes for a walk round him on its brass lip. He will show them without it. *pip*
   const FRONT = V(0, 0, 3.3);
-  function disarmed(t, p, calm) {
+  function disarmed(t, p) {
     P.off = 1;
     const fly = clamp01(p / 0.11),
       w = clamp01((p - 0.11) / 0.35),
@@ -738,7 +740,8 @@ export function makeActing(me) {
     F.brow = p > 0.82 ? 1 : p > 0.55 ? -0.6 : 0.5;
     F.up = p > 0.82 ? -0.4 : 0;
   }
-  // There is one place where nobody can see him: he puts his face into his own bell. His breath comes out at the other end.
+  // There is one place where nobody can see him: he puts his face into his own bell. His breath comes out at the other
+  // end.
   function surrender(t, p, calm) {
     P.off = 1;
     const hide = ease(p / 0.06),
@@ -790,7 +793,7 @@ export function makeActing(me) {
     F.look = 0.5 * peek * sin(p * 55) - 0.5 * out * (1 - low);
   }
   // Later, on a day without wind. A soft breath for one kite, a soft breath for the other, and two for the lower one.
-  function helps(t, p, calm) {
+  function helps(t, p) {
     P.kites = 1;
     const g = (a) => beat(p, a, a + 0.06, a + 0.08, a + 0.17),
       l = g(0.05),
@@ -812,7 +815,7 @@ export function makeActing(me) {
     both({ y: 0 });
   }
   // ---- knocked out: the cork jams. The air has nowhere to go but him. He fills, he floats, he looks down, and pop.
-  function swell(t, p, calm) {
+  function swell(t, p) {
     P.boom = p > BURST ? (p - BURST) * 3.2 : -1;
     p = (p / BURST) * 0.68;
     const u = clamp01(p / 0.68),
@@ -926,7 +929,7 @@ export function makeActing(me) {
         .multiply(M2.compose(w, q, ONE))
         .decompose(bell.position, bell.quaternion, v);
     } else bellOn();
-    stand({ J, P, hip: HIP, ankle: ANKLE, rod: ROD, sole: SOLE });
+    stand({ J, P, hip: HIP, ankle: ANKLE, rod: ROD, soles: SOLES });
     bell.updateMatrix();
     M.multiplyMatrices(body.matrix, bell.matrix); // the bell in his space on the floor
     cork.position.copy(corkRest);
@@ -1004,7 +1007,8 @@ export function makeActing(me) {
     legR: [-2.5, 8, -2, 7],
   };
 
-  // The bell comes down on its lip, rolls half a circle round its own neck and lies. The cork is still up there; it comes last: tock, on top of the heap.
+  // The bell comes down on its lip, rolls half a circle round its own neck and lies. The cork is still up there; it
+  // comes last: tock, on top of the heap.
   const DOWN = 0.9,
     ROLL = 0.62,
     TOCK = 1.53,
@@ -1131,7 +1135,7 @@ export function makeActing(me) {
       },
     ],
     ['recover', 0.68, () => jolt(1.5)],
-    ...HICS.map((a, i) => [
+    ...HICS.map((a) => [
       'strikehic',
       a,
       () => {
@@ -1139,7 +1143,6 @@ export function makeActing(me) {
         breath(6, 0.24, { speed: 5 });
         puff(5, 0.22);
         clink(J.bell, 0.6, { y: AXIS, z: 2.9 });
-        void i;
       },
     ]),
     ...[0.23, 0.49].map((a) => ['strikehic', a, () => puff(5, 0.2)]),
@@ -1294,7 +1297,6 @@ export function makeActing(me) {
     }
     me.face.tick(dt);
   }
-  void exp;
   pose(S);
   return {
     pose,

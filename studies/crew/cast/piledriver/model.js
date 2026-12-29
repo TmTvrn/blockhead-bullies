@@ -1,39 +1,42 @@
-// The pile driver: he IS the hammer. A heavy red block with a face slides between two blue rails; a steel ram on a spring under his chin,
-// a chain over his head, a winch with a key at his back, blue treads that straddle the work. Soles on y = 0, he faces +z, his left is +x.
+// The pile driver: he IS the hammer. A heavy red block with a face slides between two blue rails; a steel ram on a
+// spring under his chin, a chain over his head, a winch with a key at his back, blue treads that straddle the work.
+// Soles on y = 0, he faces +z, his left is +x.
 //
-// Joints: all > base > wheels, drum, key; base > mast (rocks on the frame) > railL/R, crown > sheaves, gateL/R (two shutters on hinges: his hands),
+// Joints: all > base > wheels, drum, key; base > mast (rocks on the frame) > railL/R, crown > sheaves, gateL/R (two
+// shutters on hinges: his hands),
 //   head (origin: middle of his chin) > ram. `ground` never moves: rubble, shock ring, fence posts.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { wearOf } from '../../../bullies-v2/skin/marks.js';
 import { calm } from '../../kit/acting/floor.js';
 import { Tread, Coil } from '../../kit/stuff.js';
 import { stump, chainLink } from '../../kit/broken.js';
+import { placed } from '../../kit/shapes.js';
 const { PI, sin, cos } = Math,
   SIDE = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in [z, y], standing along x
-export const REST = 2.0,
-  LOW = 1.25,
+const REST = 2.0;
+export const LOW = 1.25,
   HIGH = 3.4,
   TALL = 3.15,
   Z = 0.2,
-  RAM = 1.25,
-  WHEELS = [-1.6, -0.05, 1.5],
-  WHEEL = { y: 0.606, r: 0.46 },
-  MAST = [0, 1.25, Z],
-  RAIL = 2.12,
-  CROWN = 6.7;
+  RAM = 1.25;
+const WHEELS = [-1.6, -0.05, 1.5];
+export const WHEEL = { y: 0.606, r: 0.46 },
+  MAST = [0, 1.25, Z];
+const RAIL = 2.12;
+export const CROWN = 6.7;
 export const DRUM = [0, 2.2, -1.86],
   REEL_R = 0.36,
   FRONT = [0, CROWN + 0.4, Z - 0.3],
   BACK = [0, CROWN + 0.4, -1.64],
   SHEAVE = 0.3,
   EYE = 0.3,
-  LINK = 0.27,
-  GATE = [1.98, 0, 1.76],
-  POST = 2.0,
+  LINK = 0.27;
+const GATE = [1.98, 0, 1.76];
+export const POST = 2.0,
   FOOT = RAM - 0.59;
 
 // One chain link, long along y.
@@ -112,20 +115,8 @@ export function makeModel() {
       eye: [0, REST + TALL, Z],
       ram: [0, REST, Z],
     },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name) => {
-    const w = W[name],
-      p = W[parent] ?? [0, 0, 0];
-    nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade });
-  };
-  const add = (name, kind, label, o = {}) => {
-    const p = b.take(name, kind, label, o);
-    p.geometry.translate(...W[name].map((v) => -v));
-    parts.push(p);
-    return p;
-  };
+    b = new Board(),
+    { nodes, parts, node, add, local, hw, m } = placed(b, W);
   const own = (name, mesh, label, [x, y, z] = [0, 0, 0]) => {
     const w = W[name];
     mesh.position.set(x - w[0], y - w[1], z - w[2]);
@@ -133,8 +124,7 @@ export function makeModel() {
     parts.push({ node: name, mesh, name: label });
     return mesh;
   };
-  const local = (name, p) => p.map((v, i) => v - W[name][i]),
-    hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) }));
+
   node('ground');
   node('all');
   node('base', 'all');
@@ -548,7 +538,8 @@ export function makeModel() {
   const f = local('head', [0, y0 + 1.63, zf + 0.23]),
     face = makeFace('bomb', { node: 'head', size: 2.68, x: f[0], y: f[1], z: f[2] });
   parts.push(...face.parts);
-  // The shackle of the chain on his head (his second tool: it breaks off), the collar of the ram under his chin with its pin.
+  // The shackle of the chain on his head (his second tool: it breaks off), the collar of the ram under his chin with
+  // its pin.
   const X = at(0, y0, Z);
   b.turned(
     [
@@ -776,9 +767,7 @@ export function makeModel() {
   const fence = own('ground', posts(), 'posts');
   fence.visible = false;
 
-  const m = (kind, n, a, q, w, power, x) =>
-      mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)),
-    fz = zf + 0.23;
+  const fz = zf + 0.23;
   const mine = [
     // He hits everything with his own head: a torn dent in the forehead, a chewed chin.
     m('crush', 'head', [0.86, y0 + 2.62, fz], null, 0.18, 0.9),
@@ -804,7 +793,8 @@ export function makeModel() {
   calm(parts, ['blue', 'red'], 0.95);
   calm(parts, ['yellow'], 0.93);
   for (const p of parts)
-    if (['chain', 'rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+    // goes out instead of flying when he bursts, see kit/burst.js
+    if (['chain', 'rubble', 'stones', 'shock', 'posts'].includes(p.name)) p.mesh.userData.stays = true;
   // The eye broke off his head: over the wheel hang three links, the last one pulled open.
   stump({ nodes, parts }, { after: 'eye', parent: 'crown', at: [0, 0.4, 0.06] }, (b, take) => {
     chainLink(b, at(0, -0.3, 0.12, 0, PI / 2, 0), 0.2, 0.15, 0.075);
@@ -823,7 +813,8 @@ export function makeModel() {
     stones,
     shock,
     fence,
-    // The pin that holds the ram, and the eye of the chain: both stand open to the front and the sides whenever he is down.
+    // The pin that holds the ram, and the eye of the chain: both stand open to the front and the sides whenever he is
+    // down.
     mounts: [
       { node: 'ram', at: [0, -0.26, 0.72], r: 0.42 },
       { node: 'eye', at: [0, EYE, 0], r: 0.5 },

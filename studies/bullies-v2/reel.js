@@ -68,7 +68,9 @@ export const REEL = {
   }),
 };
 // Plays clips on one state object, in place. `calm` clips start at the beginning of the bully's own clock.
-export function player(kind, state) {
+// `reel`: his clips { name: steps }, or the name of one in REEL
+export function player(reel, state) {
+  const stepsOf = (name) => (typeof reel === 'string' ? REEL[reel] : reel)[name];
   let clip = null,
     i = 0,
     age = 0,
@@ -78,7 +80,7 @@ export function player(kind, state) {
       return clip;
     },
     get step() {
-      return clip ? REEL[kind][clip][i] : null;
+      return clip ? stepsOf(clip)[i] : null;
     },
     play(name) {
       clip = name;
@@ -101,7 +103,7 @@ export function player(kind, state) {
         me.stop();
         return 'back';
       }
-      const s = REEL[kind][clip][i],
+      const s = stepsOf(clip)[i],
         [, time, o = {}] = s,
         u = Math.min(1, age / time);
       state.p = u * (o.to ?? 1);
@@ -111,7 +113,7 @@ export function player(kind, state) {
         rest = 1.4;
         return 'boom';
       }
-      if (++i < REEL[kind][clip].length) {
+      if (++i < stepsOf(clip).length) {
         age = 0;
         enter();
         return null;
@@ -127,7 +129,7 @@ export function player(kind, state) {
     },
   };
   function enter() {
-    const [phase, , o = {}] = REEL[kind][clip][i];
+    const [phase, , o = {}] = stepsOf(clip)[i];
     Object.assign(state, {
       phase,
       p: 0,

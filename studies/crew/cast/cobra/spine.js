@@ -1,7 +1,10 @@
-// Where every barrel of the cobra lies. One smooth line of fixed length from the ball under the head (s = 0) to the tip of the tail (s = LEN).
-// Barrels sit on it by length, so none can stretch: when the head rises, the coil really gives up body and the tail slides round after it.
+// Where every barrel of the cobra lies. One smooth line of fixed length from the ball under the head (s = 0) to the tip
+// of the tail (s = LEN).
+// Barrels sit on it by length, so none can stretch: when the head rises, the coil really gives up body and the tail
+// slides round after it.
 //   coil(P, J)   resting shapes: neck > ring on the floor > tail, whose tip goes where P.tx/ty/tz says
-//   wind(P, J, t, v)   sidewinding: every stretch of him lies still on the floor, lifts, swings forward, lies down again. Exact for speed v
+//   wind(P, J, t, v)   sidewinding: every stretch of him lies still on the floor, lifts, swings forward, lies down
+//     again. Exact for speed v
 //   stair(J)     a spiral stair, for friends
 //   frames(J, Q, C)    turns of barrels (Q) and collars (C); his back stays up on the floor and behind on the neck
 import * as T from 'three';
@@ -11,13 +14,13 @@ const { sin, cos, PI, max, min, hypot, sqrt, abs, floor } = Math,
   V = () => new T.Vector3();
 export const S = [0];
 for (const l of LONG) S.push(S.at(-1) + l);
-export const LEN = S[N];
+const LEN = S[N];
 const thick = (s) => {
   let i = 0;
   while (i < N - 1 && S[i + 1] < s) i++;
   return R[i] + (R[i + 1] - R[i]) * min(1, max(0, (s - S[i]) / LONG[i]));
 };
-export const RING = 1.76,
+const RING = 1.76,
   GROW = 0.1,
   NECK = 5.4,
   WAVE = 6.2,
@@ -101,7 +104,8 @@ const long = (f, k) => {
   }
   return l;
 };
-// The neck: from the head down, back, out over his chest, and flat into what lies on the floor. `bow` = how deep the S is.
+// The neck: from the head down, back, out over his chest, and flat into what lies on the floor. `bow` = how deep the S
+// is.
 // Six numbers each, searched by machine for the gentlest bends: no joint of the neck turns more than about 50 degrees.
 const REST = [1.63, 0.28, 1.26, 0.82, 0.25],
   CRAWL = [1.95, -0.36, 1.23, 0.86, -0.06, 0.99, 0.3];
@@ -134,7 +138,8 @@ export function coil(P, J) {
   const a0 = PI + P.turn0;
   tan.set(cos(a0), 0, -sin(a0));
   const base = W.clone();
-  // `len` of him is neck: the S takes up what the head does not need, so that sways and shudders never drag the coil about.
+  // `len` of him is neck: the S takes up what the head does not need, so that sways and shudders never drag the coil
+  // about.
   {
     let a = -0.15,
       b = 1.35;
@@ -179,7 +184,8 @@ export function coil(P, J) {
     C4[1].y = max(C4[1].y, 0.5);
     C4[2].y = max(C4[2].y, 0.4);
   };
-  // All of him has to go somewhere: the tail makes a wider or a narrower bow first, and only then lies further round the ring.
+  // All of him has to go somewhere: the tail makes a wider or a narrower bow first, and only then lies further round
+  // the ring.
   const over = (q, f) => {
       tail(q, f);
       return ringLong(P, q) + long(cubic, 12) - rest;

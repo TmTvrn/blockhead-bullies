@@ -6,7 +6,7 @@ export const TAU = 2 * PI,
   smooth = (a, b, x) => ((x = clamp01((x - a) / (b - a))), x * x * (3 - 2 * x)),
   rnd = (a = 1) => (random() * 2 - 1) * a,
   hash = (n) => ((n = sin(n * 91.713 + 7.31) * 43758.5453), n - floor(n));
-export const COLORS = {
+const COLORS = {
   red: '#b3110f',
   blue: '#1f47a6',
   yellow: '#f2b31c',

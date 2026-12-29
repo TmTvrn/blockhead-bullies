@@ -1,14 +1,18 @@
 // The sneak. Everything he is up to shows in his tail: `aim()` turns a state into plain numbers, body.js turns numbers and springs into joints,
 // `tick()` lets the springs run. The tail is the engine: winding it loads the shot, and when it curls up again it turns the winch and reels him in.
-import { split } from '../gravitydrop/split.js';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { split } from '../../kit/split.js';
+import { makeSeam } from '../../kit/seam.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { weld } from '../../kit/weld.js';
-import { makeBody, thrown, turn } from './body.js';
+import { makeBody, turn } from './body.js';
 import { BODY, STEM, DEEP, LEG } from './model.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { snap, thrown } from '../../kit/fall.js';
+import { Sway, pace } from '../../kit/sway.js';
+import { playNew } from '../../kit/cues.js';
 const { exp, floor, hypot, sqrt, sign } = Math,
   U = 1 / SCALE,
   NONE = Object.freeze({}),
@@ -53,29 +57,6 @@ export const REEL = {
   Helps: [['act', T_HELP, { extra: { act: 'helps' } }]],
   'Knocked out': [['die', T_DIE, { hit: 1 }]],
 };
-export const SOLES = ['footL', 'footR'];
-// One loose thing: how far it is behind where the pose wants it. `lag` = how much of a sudden move it misses.
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) {
-    const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
-// Something that snaps into place and rings a little. s = seconds since.
-const snap = (s, quick = 0.07, ring = 0.25, f = 42, d = 13) =>
-  s <= 0 ? 0 : ease(s / quick) + (s > quick ? ring * sin((s - quick) * f) * exp(-(s - quick) * d) : 0);
 const SPOT = 6.9,
   CUPY = STEM + 0.5 * DEEP,
   AHEAD = 1.1; // where the plunger lands, how high its eye stands then, how far he has sneaked by then
@@ -637,9 +618,8 @@ export function makeActing(me) {
     OVER = 4.36,
     FACEHIT = 5.2,
     PLOP = 5.82,
-    HOME = 7.0,
     LATER = 0.36;
-  function recover(u, t, F, calm) {
+  function recover(u, t, F) {
     P.out = 1;
     P.stiff = 1 - ease(u / 1.2);
     target(0, CUPY, SPOT);
@@ -769,8 +749,7 @@ export function makeActing(me) {
         hit = beat(s, -0.03, 0.03, 0.07, 0.3),
         pull = 1.3 * beat(d, -0.3, -0.14, -0.04, 0),
         rec = beat(d, 0, 0.04, 0.08, 0.3),
-        base = SEAT,
-        who = beat(u, 6.55, 6.7, 6.9, 7.05);
+        base = SEAT;
       P.z = base;
       both(base);
       seat(1 - up, base);
@@ -920,7 +899,7 @@ export function makeActing(me) {
   }
 
   // ---- two gags while nobody fights: who tapped me? And: he knows something.
-  function fidget(u, t, F, calm) {
+  function fidget(u, t, F) {
     if (u < 3.85) {
       const tapping = (at) => beat(u, at, at + 0.06, at + 0.07, at + 0.14),
         taps = [0.62, 0.8].reduce((s, a) => s + tapping(a), 0) + [1.72, 1.88].reduce((s, a) => s + tapping(a), 0),
@@ -1125,7 +1104,7 @@ export function makeActing(me) {
     else if (look > 0.3) Object.assign(P.F, { mood: 'dazed', look: -0.8, up: -0.6, brow: 1 });
     for (let i = 0; i < 3; i++) cue('click' + (i + 5), s > 0.2 + 0.25 * i);
   }
-  function disarmed(u, t, F, calm) {
+  function disarmed(u, t, F) {
     // The pin flies. The drum hangs by one bearing ... and is off, unrolling everything he has.
     const DROP = 0.5,
       WHIP = 3.46,
@@ -1522,7 +1501,7 @@ export function makeActing(me) {
     'roll',
     'droop',
   ]);
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (gravitydrop/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (kit/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
   let downed = false;
   const LIMB = /\d$/,
     seam = makeSeam(me, 'body>head body>jaw head>pin body>thigh*>shin*>foot*', 'drum');
@@ -1794,14 +1773,10 @@ export function makeActing(me) {
   }
   // ---- time passes
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     turned = new T.Quaternion(),
     root = V(),
-    rootWas = V(),
-    v = V();
-  let seen = 0;
+    rootWas = V();
+  const sway = new Sway(200);
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -1809,28 +1784,11 @@ export function makeActing(me) {
       J.body.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        v.copy(top).sub(was).divideScalar(dt);
-        acc
-          .copy(v)
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 200);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
-      acc.applyQuaternion(turned);
+      const push = sway.follow(top, dt);
+      push.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
-      const a = P.bang ? acc.set(0, 0, 0) : acc.multiplyScalar(P.calm),
+      speed = pace(speed, root, rootWas, dt);
+      const a = P.bang ? push.set(0, 0, 0) : push.multiplyScalar(P.calm),
         busy = P.sit > 0.5 || P.hook > 0 || P.air > 0.5;
       run(G.rx, dt, busy ? 0 : P.rx, busy ? 0 : -a.z * 0.05);
       run(G.rz, dt, busy ? 0 : P.rz, busy ? 0 : a.x * 0.05);
@@ -1849,9 +1807,7 @@ export function makeActing(me) {
         winks = b;
         if (S.phase === 'idle') me.face?.blink?.();
       }
-      for (const n in P.on) if (!heard[n]) hear(n);
-      for (const n in heard) if (!P.on[n]) delete heard[n];
-      for (const n in P.on) heard[n] = true;
+      playNew(P.on, heard, hear);
       rig.settle(dt);
       seam.free();
       rig.apply(P, flat());

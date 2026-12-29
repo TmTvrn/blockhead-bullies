@@ -1,9 +1,9 @@
 // The one place where bullies come from and go to: module, body, paint, and off the graphics card again. To load them another way (kit/stage.js), swap this file.
-//   const S = makeLoader({ renderer, scene, camera, fx, crew, size, still, weak, fine, alive })
-//   S.title(id)   await S.bring(ids, { still_wanted, plain(bodies), painted(bodies) })   S.bodies   S.fine(n)
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { dress, rough, PLAIN } from '../../bullies-v2/rig.js';
-import { TEARS } from '../kit/fight.js';
+//   const S = makeLoader({ renderer, scene, camera, fx, crew, size, still, weak, fine, frames })      frames()   how many pictures have been drawn
+//   S.title(id)   await S.bring(ids, { wanted, before, plain(bodies), painted(bodies) })   S.bodies   S.fine(n)
+import { dress, fewer, rough } from '../../bullies-v2/rig.js';
+import { freeBody, propShadows } from '../kit/load.js';
+import { TEARS } from '../kit/tears.js';
 import { makeBody } from './body.js';
 const { min, max } = Math,
   wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -13,23 +13,6 @@ export function makeLoader({ renderer, scene, camera, fx, crew, size, still, wea
     frees = [],
     level = fine;
   const title = (id) => cast.get(id).mod?.CARD?.name ?? cast.get(id).facts.name ?? id;
-  function fewer(parts) {
-    const sets = new Map(),
-      out = [];
-    for (const p of parts) {
-      const k = `${p.node}|${p.kind}`;
-      if (p.mesh || !p.geometry.index) out.push(p);
-      else sets.has(k) ? sets.get(k).push(p) : sets.set(k, [p]);
-    }
-    for (const l of sets.values()) {
-      for (const p of l)
-        for (const k in p.geometry.attributes) if (k !== 'position' && k !== 'normal') p.geometry.deleteAttribute(k);
-      const g = l.length > 1 && mergeGeometries(l.map((p) => p.geometry));
-      if (g) out.push({ ...l[0], geometry: g });
-      else out.push(...l);
-    }
-    return out;
-  }
   // Loose stone and test blocks are plain gray on the bench. Here they are cut from this floor's wood.
   const hsl = {},
     wood = (o) => {
@@ -64,11 +47,8 @@ export function makeLoader({ renderer, scene, camera, fx, crew, size, still, wea
           })
         : rough(id, m.nodes, fewer(m.parts)),
       me = Object.assign({}, m, rig);
-    for (const o of rig.own ?? []) {
-      wood(o);
-      if (painted && o.material.isMeshStandardMaterial && !o.material.transparent)
-        o.castShadow = o.receiveShadow = true;
-    }
+    for (const o of rig.own ?? []) wood(o);
+    if (painted) propShadows(rig.own);
     const b = makeBody(id, c.mod, me, c.facts, {
       fx,
       into: scene,
@@ -83,25 +63,7 @@ export function makeLoader({ renderer, scene, camera, fx, crew, size, still, wea
   function free(b) {
     b.burst?.reset();
     b.wires?.free();
-    const own = new Set(),
-      pics = new Set();
-    b.me.root.removeFromParent();
-    b.me.root.traverse((o) => {
-      o.geometry?.dispose();
-      if (o.isInstancedMesh) o.dispose();
-      o.skeleton?.dispose();
-      for (const m of [o.material ?? []].flat()) own.add(m);
-      if (o.customDepthMaterial) own.add(o.customDepthMaterial);
-    });
-    for (const m of own) {
-      if (Object.values(PLAIN).includes(m)) continue;
-      for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)])
-        if (v?.isTexture) pics.add(v);
-      b.painted ? frees.push(m) : m.dispose();
-    }
-    for (const t of pics) t.renderTarget ? t.renderTarget.dispose() : t.dispose();
-    b.me.maps?.dispose();
-    b.me.damage?.texture.renderTarget?.dispose();
+    freeBody(b, frees);
   }
   // Plain paint at once, his own as soon as it is baked. Never more bodies than those who fight, but for the moment of the change.
   async function bring(ids, { wanted = () => true, before, plain, painted }) {

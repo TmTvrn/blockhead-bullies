@@ -3,8 +3,8 @@
 import * as T from 'three';
 import { GLEAM, gleam } from './gleam.js';
 import { KINDS } from './fields.js';
-// Color, roughness, metal, lacquer. The same as in crew/far/far.js: the clean middle of the baked paint.
-const LOOK = {
+// Color, roughness, metal, lacquer. The far bodies of crew/far/paint.js use it too: the clean middle of the baked paint.
+export const LOOK = {
   red: ['#b8302a', 0.52, 0, 0.62],
   blue: ['#394f94', 0.52, 0, 0.62],
   yellow: ['#ecab22', 0.5, 0, 0.62],

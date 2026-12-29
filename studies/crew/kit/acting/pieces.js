@@ -1,9 +1,12 @@
 // A two-bone reach, throws, a boot, the frame he stands in, and how he goes to pieces.
 import * as T from 'three';
-const { sin, cos, abs, max, min, sqrt } = Math;
-// V: a vector. mix: from a to b, k = 0..1.
-export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+import { ease } from '../../../../game/src/core/math.js';
+import { Farthest, spiral } from '../hull.js';
+import { matrixIn } from '../joints.js';
+const { sin, abs, max, min, sqrt } = Math;
+export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+// 0 before `a`, 1 after `b`, and softly from one to the other.
+export const ramp = (a, b, x) => ease((x - a) / (b - a));
 const d = V(),
   u = V();
 // Elbow between S and Q for bones a and h, bending towards `pole`. Too far: Q is pulled along (and changed).
@@ -73,47 +76,16 @@ export function slide(y0, v, t, floor = 0, g = 26, give = 0.34) {
 }
 const chain = new T.Matrix4(),
   inv = new T.Matrix4();
-// The matrix of a joint in the space of `all`, whatever it hangs on.
-export function inAll(j, all, m = new T.Matrix4()) {
-  j.updateMatrix();
-  m.copy(j.matrix);
-  for (let p = j.parent; p && p !== all; p = p.parent) {
-    p.updateMatrix();
-    m.premultiply(p.matrix);
-  }
-  return m;
-}
 // Moves a joint to a matrix given in the space of `all`.
 export function putInAll(j, all, m) {
   if (j.parent !== all) {
-    inAll(j.parent, all, inv);
+    matrixIn(all, j.parent, inv);
     chain.copy(inv).invert().multiply(m);
   } else chain.copy(m);
   chain.decompose(j.position, j.quaternion, j.scale);
 }
 // Only the outermost points along many directions matter for what touches the floor.
-const WAYS = Array.from({ length: 90 }, (_, i) => {
-  const y = 1 - (2 * i + 1) / 90,
-    r = sqrt(1 - y * y),
-    a = i * 2.39996;
-  return V(cos(a) * r, y, sin(a) * r);
-});
-const hullOf = (l) => [
-  ...new Set(
-    WAYS.map((w) => {
-      let best = null,
-        m = -1e9;
-      for (const p of l) {
-        const q = p.dot(w);
-        if (q > m) {
-          m = q;
-          best = p;
-        }
-      }
-      return best;
-    }),
-  ),
-];
+const WAYS = spiral(90);
 // He goes to pieces: every joint of `list` becomes a thing of its own that flies, bounces and comes to rest ON the
 // floor, however it lies. Call fly(seconds) after the joints have their pose.
 //   list: [joint, its middle, radius while it flies, speed, [axis * angle]]
@@ -134,25 +106,21 @@ export function pieces(J, all, list) {
     M = new T.Matrix4(),
     v = V();
   const pts = list.map(([n]) => {
-    const out = [],
+    const far = new Farthest(WAYS),
       top = J[n];
     const walk = (o, m) => {
       if (o !== top && !o.isMesh && names.has(o.name)) return;
-      if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) {
-        const P = o.geometry.attributes.position,
-          s = 1;
-        for (let i = 0; i < P.count; i += s) out.push(V().fromBufferAttribute(P, i).applyMatrix4(m));
-      }
+      if (o.isMesh && !o.isInstancedMesh && !['cable', 'gush'].includes(o.name)) far.addMesh(o, m);
       for (const c of o.children) {
         c.updateMatrix();
         walk(c, m.clone().multiply(c.matrix));
       }
     };
     walk(top, new T.Matrix4());
-    return hullOf(out);
+    return far.corners();
   });
   return (s) => {
-    list.forEach(([n], i) => inAll(J[n], all, hold[i]));
+    list.forEach(([n], i) => matrixIn(all, J[n], hold[i]));
     list.forEach(([n, c, r, sp, ro, flat, down], i) => {
       cm.set(...c).applyMatrix4(hold[i]);
       const y = flight(cm.y, sp[1], s, r)[0],
@@ -181,23 +149,6 @@ export function pieces(J, all, list) {
       putInAll(J[n], all, M);
     });
   };
-}
-const L0 = new T.Matrix4(),
-  l0 = V(),
-  ls = V(),
-  lq = new T.Quaternion(),
-  lt = new T.Quaternion(),
-  le = new T.Euler();
-// One thing that has come off flies from where its joint is now to `end` [x, z], turns to `turn` and stays there.
-// `low` = height of its origin when it lies.
-export function lie(j, all, s, end, turn, vy, low) {
-  inAll(j, all, L0).decompose(l0, lq, ls);
-  const y = flight(l0.y, vy, s, low)[0],
-    far = slide(l0.y, vy, 9, low),
-    k = min(1, slide(l0.y, vy, s, low) / far);
-  l0.set(mix(l0.x, end[0], k), y, mix(l0.z, end[1], k));
-  lq.slerp(lt.setFromEuler(le.set(...turn)), min(1, k * 1.15));
-  putInAll(j, all, L0.compose(l0, lq, ls.set(1, 1, 1)));
 }
 const f0 = V(),
   fe = new T.Euler();

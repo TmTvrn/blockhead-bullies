@@ -9,7 +9,8 @@
 import * as T from 'three';
 import { edges } from '../shared/edges.js';
 import { NOISE } from '../shared/noise.js';
-import { FIELDS, SCARS } from './skin/fields.js';
+import { SCARS } from '../shared/bake/surface.js';
+import { FIELDS } from './skin/fields.js';
 import { LIVE } from './skin/soft.js';
 
 const { sin, cos, abs, min, max, pow, sqrt, PI, asin } = Math;
@@ -21,7 +22,7 @@ const f = (x) => Number(x).toFixed(5);
 
 export const E = [1.0, 0.91, 0.98];
 // A point on the head, by degrees around and up, lifted off the surface.
-export function onHead(lon, lat, off = 0, v = new T.Vector3()) {
+function onHead(lon, lat, off = 0, v = new T.Vector3()) {
   const c = cos(lat * RAD);
   return v.set(sin(lon * RAD) * c * (E[0] + off), sin(lat * RAD) * (E[1] + off), cos(lon * RAD) * c * (E[2] + off));
 }

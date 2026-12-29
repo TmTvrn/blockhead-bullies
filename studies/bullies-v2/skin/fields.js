@@ -1,17 +1,12 @@
 // What every spot of a bully is made of, as formulas of its place on the toy (the hero's method, hero-v2/skin).
 // Kinds: painted cast metal (red, blue, yellow), satin black (black), bare metals, and holes.
-import { NOISE, FIELDS as HERO } from '../../hero-v2/skin/fields.js';
+import { SURFACE } from '../../shared/bake/surface.js';
 import { ENAMEL } from './enamel.js';
 import { METAL } from './metal.js';
 export const KINDS = ['red', 'blue', 'yellow', 'black', 'steel', 'chrome', 'brass', 'ink', 'dark'];
 export const METALS = new Set(['steel', 'chrome', 'brass']);
-export const SCARS = 96;
-export { NOISE };
-// The struct, the scars and their strokes are the hero's; only the paint is new.
-const SHARED = HERO.slice(HERO.indexOf('struct Skin'), HERO.indexOf('return s;}') + 'return s;}'.length);
 export const FIELDS = `
-${NOISE}
-${SHARED}
+${SURFACE}
 ${ENAMEL}
 ${METAL}
 // p place in the part's own node, n smooth normal, kind index into KINDS, node index of the joint, edge 0..1 on bevels, open 0..1 how much sky,

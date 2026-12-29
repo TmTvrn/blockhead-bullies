@@ -9,8 +9,8 @@ The hero as a photoreal toy, made entirely by code: shape, paint, scars, light a
 ## How he is made
 
 1. **Shape**: `body.js`, `hands.js`, `horn.js`, `face.js`. Every part says what it is made of (`kind`) and which joint carries it.
-2. **Unfold**: `skin/unfold.js` cuts all parts flat and packs them on one sheet.
-3. **Paint**: `skin/fields.js` holds the recipe for each material; `skin/bake.js` paints the sheet once at load, with shadowing measured on the real shape.
+2. **Unfold**: `../shared/unfold.js` cuts all parts flat and packs them on one sheet.
+3. **Paint**: `skin/fields.js` holds the recipe for each material; `../shared/bake/` paints the sheet once at load, with shadowing measured on the real shape.
 4. **Scars**: placed by hand in `HISTORY()` in `hero.js`. Nothing is strewn at random.
 5. **Damage**: `skin/damage.js` stamps new dents, scrapes, chips and soot while playing. They stay.
 6. **Light**: `room.js` draws its own HDR rooms.

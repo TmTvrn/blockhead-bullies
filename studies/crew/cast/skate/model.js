@@ -1,7 +1,10 @@
-// The skater: a red wedge of a blockhead, chest over his toes on two long steel runners, both arms stretched out behind him.
-// At the end of each arm a steel coil with a brass collar, one brass turn and a steel ball; one short bolt lives between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
+// The skater: a red wedge of a blockhead, chest over his toes on two long steel runners, both arms stretched out behind
+// him.
+// At the end of each arm a steel coil with a brass collar, one brass turn and a steel ball; one short bolt lives
+// between them. Runners on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
 //
-// Joints: all > footL/R (shoe and runner); all > body (origin: middle of the wedge) > head (nods and turns), thighL/R > shinL/R (find the shoes), armL/R > coilL/R (his mounts), key.
+// Joints: all > footL/R (shoe and runner); all > body (origin: middle of the wedge) > head (nods and turns), thighL/R >
+// shinL/R (find the shoes), armL/R > coilL/R (his mounts), key.
 //   `ground` never moves: the bolt and two street lamps for later.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -11,15 +14,16 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub } from './marks.js';
 import { facing, spring, stump, torn } from '../../kit/broken.js';
+import { placed, chamfered, box8, tint } from '../../kit/shapes.js';
 const { PI, sin, cos, floor } = Math,
   SIDE = [0, -PI / 2, 0];
-export const BODY = [0, 3.15, 0],
-  NECK = [0, 3.15, 0.12],
-  HIP = [1.3, 2.46, -0.1],
-  ANKLE = 0.92,
+export const BODY = [0, 3.15, 0];
+const NECK = [0, 3.15, 0.12],
+  HIP = [1.3, 2.46, -0.1];
+export const ANKLE = 0.92,
   THIGH = 1.25,
-  SHIN = 1.2,
-  SHOULDER = [0.94, 3.5, -1.28],
+  SHIN = 1.2;
+const SHOULDER = [0.94, 3.5, -1.28],
   ARM = 1.0,
   BALL = 1.62;
 
@@ -79,32 +83,18 @@ function makeBolt() {
 
 export function makeModel() {
   const W = { all: [0, 0, 0], ground: [0, 0, 0], body: BODY, head: NECK },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name) => {
-    const w = W[name],
-      p = W[parent] ?? [0, 0, 0];
-    nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade });
-  };
-  const add = (name, kind, label, o = {}) => {
-    const p = b.take(name, kind, label, o);
-    p.geometry.translate(...W[name].map((v) => -v));
-    parts.push(p);
-    return p;
-  };
+    b = new Board(),
+    { nodes, parts, node, add, local, hw, m } = placed(b, W);
   const own = (name, mesh, label, shadow = true) => {
     mesh.name = label;
     mesh.castShadow = mesh.receiveShadow = shadow;
     parts.push({ node: name, mesh, name: label });
     return mesh;
   };
-  const local = (name, p) => p.map((v, i) => v - W[name][i]),
-    hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) })),
-    up = [
-      [0, 0, 0],
-      [0, 1, 0],
-    ];
+  const up = [
+    [0, 0, 0],
+    [0, 1, 0],
+  ];
   node('ground');
   node('all');
   node('body', 'all');
@@ -131,16 +121,7 @@ export function makeModel() {
   const plate = (w, h, z0, z1, kind, label, o) => {
     const c = 0.24;
     b.plate(
-      [
-        [-w + c, -h],
-        [w - c, -h],
-        [w, -h + c],
-        [w, h - c],
-        [w - c, h],
-        [-w + c, h],
-        [-w, h - c],
-        [-w, -h + c],
-      ].map(([x, y]) => [x, y + 3.15]),
+      chamfered(w, h, c).map(([x, y]) => [x, y + 3.15]),
       z0,
       z1,
       o,
@@ -284,16 +265,6 @@ export function makeModel() {
     node('thigh' + n, 'body');
     node('shin' + n, 'thigh' + n);
     node('foot' + n, 'all');
-    const box8 = (o, y0, w0, d0, y1, w1, d1) =>
-      b.block(
-        [-1, 1].flatMap((x) =>
-          [-1, 1].flatMap((z) => [
-            [o[0] + x * w0, o[1] + y0, o[2] + z * d0],
-            [o[0] + x * w1, o[1] + y1, o[2] + z * d1],
-          ]),
-        ),
-        { bevel: 0.05 },
-      );
     b.turned(
       [
         [0.2, -0.36],
@@ -306,7 +277,7 @@ export function makeModel() {
       16,
       { at: at(...H, 0, 0, PI / 2) },
     );
-    box8(H, 0.1, 0.31, 0.34, -THIGH + 0.24, 0.3, 0.3);
+    box8(b, H, 0.1, 0.31, 0.34, -THIGH + 0.24, 0.3, 0.3);
     add('thigh' + n, 'blue', 'thigh');
     parts.push(...pin('thigh' + n, { from: [-0.37, 0, 0], to: [0.37, 0, 0], r: 0.1, caps: 0.22, n: 12 }));
     b.turned(
@@ -321,7 +292,7 @@ export function makeModel() {
       8,
       { at: at(...K, 0, 0, PI / 2) },
     );
-    box8(K, -0.2, 0.28, 0.28, -SHIN + 0.1, 0.32, 0.32);
+    box8(b, K, -0.2, 0.28, 0.28, -SHIN + 0.1, 0.32, 0.32);
     add('shin' + n, 'blue', 'shin');
     b.block(
       [
@@ -397,15 +368,6 @@ export function makeModel() {
 
   // ---- the bolt, and for later two street lamps: a blue post, a red hood, a bulb that has been dark for a long time
   const bolt = own('ground', makeBolt(), 'bolt', false);
-  const tint = (g, c) => {
-    g = g.toNonIndexed();
-    const a = new Float32Array(g.attributes.position.count * 3),
-      q = new T.Color(c);
-    for (let i = 0; i < a.length; i += 3) q.toArray(a, i);
-    g.setAttribute('color', new T.BufferAttribute(a, 3));
-    g.deleteAttribute('uv');
-    return g;
-  };
   const post = mergeGeometries([
       tint(new T.CylinderGeometry(0.34, 0.42, 0.24, 12).translate(0, 0.12, 0), '#1a3f9a'),
       tint(new T.CylinderGeometry(0.11, 0.14, 1.9, 10).translate(0, 1.15, 0), '#1a3f9a'),
@@ -432,18 +394,16 @@ export function makeModel() {
     bulbs.push(g);
   }
 
-  const m = (kind, n, a, q, w, power, x) =>
-      mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)),
-    mine = [
-      m('cut', 'head', [0.8, 2.6, 1.56], [1.05, 2.9, 1.56], 0.013, 0.8),
-      m('knock', 'head', [1.0, 4.35, 1.3], [1.4, 3.95, 1.3], 0.16, 0.9, [1.2, 4.15, 1.3]),
-      m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8),
-      m('dent', 'head', [-1.4, 3.3, 0.75], null, 0.34, 0.9),
-      mark('knock', nodes, 'head', [-1.05, -1.17, 1.15], [1.05, -1.17, 1.15], 0.26, 0.95, [0.1, -1.18, 1.18]),
-      mark('knock', nodes, 'body', [-1.0, -0.9, -1.8], [1.0, -0.9, -1.8], 0.26, 0.9, [1.2, -0.6, -1.0]),
-      m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9),
-      m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9),
-    ];
+  const mine = [
+    m('cut', 'head', [0.8, 2.6, 1.56], [1.05, 2.9, 1.56], 0.013, 0.8),
+    m('knock', 'head', [1.0, 4.35, 1.3], [1.4, 3.95, 1.3], 0.16, 0.9, [1.2, 4.15, 1.3]),
+    m('scrape', 'head', [1.4, 2.8, 0.4], [1.4, 2.7, 1.1], 0.06, 0.8),
+    m('dent', 'head', [-1.4, 3.3, 0.75], null, 0.34, 0.9),
+    mark('knock', nodes, 'head', [-1.05, -1.17, 1.15], [1.05, -1.17, 1.15], 0.26, 0.95, [0.1, -1.18, 1.18]),
+    mark('knock', nodes, 'body', [-1.0, -0.9, -1.8], [1.0, -0.9, -1.8], 0.26, 0.9, [1.2, -0.6, -1.0]),
+    m('scuff', 'footL', [X(1) - 0.3, 0.6, 0.94], [X(1) + 0.3, 0.6, 0.94], 0.08, 0.9),
+    m('scuff', 'footR', [-X(1) - 0.3, 0.6, 0.94], [-X(1) + 0.2, 0.6, 0.94], 0.08, 0.9),
+  ];
   function X(s) {
     return s * HIP[0];
   }
@@ -453,7 +413,8 @@ export function makeModel() {
     { room: 96 - mine.length, amount: 0.55 },
   );
   rub(parts);
-  for (const p of parts) if (['bolt'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['bolt'].includes(p.name)) p.mesh.userData.stays = true;
   // Below the elbow only a torn collar and the inner spring, which has gone soft.
   for (const [n, s] of [
     ['L', 1],

@@ -1,15 +1,13 @@
 // node studies/crew/arena/play.mjs [names] [--two] [--still] [--reach] [--runs=3] [--clumsy=.4] [--log]     fights them both ways without a picture and says how it went
 //   Good: nobody stuck, no error, nobody leaves the floor, 8 to 40 s for each fight, 60 with two at once. Bodies are the undressed ones (rough), they move and are hit exactly alike.
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { importBundle } from '../../tools/bundle.mjs';
+import { standInDocument, standInWindow } from '../../tools/stand-in.mjs';
+import { CREW, everybody } from '../tools/lib/crew.mjs';
 import { factsOf } from './facts.mjs';
-const here = fileURLToPath(new URL('.', import.meta.url)),
-  crew = join(here, '..'),
-  game = join(crew, '../../game'),
-  { build } = createRequire(join(game, 'package.json'))('esbuild');
+const here = fileURLToPath(new URL('.', import.meta.url));
 const args = process.argv.slice(2),
   opt = (n, d) => +(args.find((a) => a.startsWith(`--${n}=`))?.split('=')[1] ?? d),
   log = args.includes('--log'),
@@ -17,51 +15,12 @@ const args = process.argv.slice(2),
   runs = opt('runs', 1),
   clumsy = opt('clumsy', 0.3);
 let names = args.filter((a) => !a.startsWith('--'));
-if (!names.length) names = readdirSync(join(crew, 'cast')).filter((n) => !n.startsWith('_'));
-const paint = new Proxy(function () {}, {
-    get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint),
-    apply: () => paint,
-    set: () => true,
-  }),
-  node = () => ({
-    style: {},
-    width: 1,
-    height: 1,
-    getContext: () => paint,
-    append() {},
-    addEventListener() {},
-    setAttribute() {},
-  });
-globalThis.location ??= { search: '' };
-globalThis.matchMedia ??= () => ({ matches: false });
-globalThis.devicePixelRatio ??= 1;
-globalThis.document ??= { createElement: node, createElementNS: node, body: node(), addEventListener() {} };
-const none = {
-    name: 'no-pictures',
-    setup(b) {
-      b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-      b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-    },
-  },
-  q = (...p) => JSON.stringify(join(crew, ...p));
+if (!names.length) names = everybody();
+standInWindow();
+standInDocument();
+const q = (...p) => JSON.stringify(join(CREW, ...p));
 const src = `export * as T from 'three'; export { rough } from ${q('../bullies-v2/rig.js')}; export { makeArena } from ${q('arena/sim.js')}; export { makeBody } from ${q('arena/body.js')}; export { makeBot } from ${q('arena/bot.js')}; export { makeView } from ${q('arena/camera.js')}; ${names.map((n, i) => `import * as M${i} from ${q('cast', n, 'model.js')}; import * as A${i} from ${q('cast', n, 'acting.js')};`).join('')} export const CAST = {${names.map((n, i) => `${JSON.stringify(n)}: { ...M${i}, ...A${i} }`).join(',')}};`;
-const { outputFiles } = await build({
-    stdin: { contents: src, resolveDir: crew },
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'neutral',
-    mainFields: ['module', 'main'],
-    target: 'es2022',
-    nodePaths: [join(game, 'node_modules')],
-    plugins: [none],
-    logLevel: 'error',
-    sourcemap: 'inline',
-  }),
-  dir = mkdtempSync(join(tmpdir(), 'arena-'));
-writeFileSync(join(dir, 'x.mjs'), outputFiles[0].text);
-const X = await import(join(dir, 'x.mjs'));
-rmSync(dir, { recursive: true });
+const X = await importBundle({ contents: src, resolveDir: CREW }, { logLevel: 'error', sourcemap: 'inline' });
 let bad = 0;
 const { hypot, abs } = Math,
   seeded = (a) => () => {

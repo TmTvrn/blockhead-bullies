@@ -1,22 +1,24 @@
 // How Springsurge moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
 // One spring, one length: the more ribbon lies outside, the fewer turns are left behind the glass, and key and arbor turn by exactly those turns (ribbon.js).
 // He is wound by his own feet: one stamp, one click, an eighth of a turn. He can never leave it at that.
-import { split } from '../gravitydrop/split.js';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { split } from '../../kit/split.js';
+import { makeSeam } from '../../kit/seam.js';
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { spring, run, where, toss, Floor } from './moves.js';
 import { AXLE, HIP, ANKLE, ROD, SLEEVE, SLOT, SOLE } from './model.js';
 import { loose, LONG } from './ribbon.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { where, toss, Floor } from '../../kit/acting/floor.js';
+import { Sway } from '../../kit/sway.js';
+import { lowPoint } from '../../kit/hull.js';
 const { exp, hypot, floor, atan2 } = Math,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 export const CARD = {
   name: 'Springsurge',
@@ -27,7 +29,6 @@ export const CARD = {
     'Lets his ribbon out one click at a time and pushes a little cart out of the mud, holding his breath so that nothing jerks',
   size: [2.0, 2.5, 12],
 };
-export const SOLES = ['bootL', 'bootR'];
 const QY = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
 const act = (what, time) => [['act', time, { extra: { act: what } }]],
   WIND = 3.4,
@@ -572,7 +573,7 @@ export function makeActing(me) {
     if (lost) P.spin = whirl(s, STAMPS);
   }
   // All of it, at once. Then nothing hurts any more. Then: where is everything?
-  function letGo(t, s, F, calm) {
+  function letGo(t, s, F) {
     const go = 1 - (1 - clamp01(s / 0.3)) ** 2,
       kick = beat(s, 0, 0.07, 0.14, 0.5),
       up = beat(s, 2.72, 2.84, 2.96, 3.08),
@@ -685,8 +686,6 @@ export function makeActing(me) {
     F.brow = (s > 2.7 && s < 3.02) || (s > 0.5 && s < 0.8) ? 1 : 0;
     F.glow = 0.7 * (1 - go);
     if (lost) empty(s, F);
-    void t;
-    void calm;
   }
   // Nothing came. He stares down into the slot, and falls over all the same; up again he bends down and looks once more, for a long time, asks the hero with his eyes, and stamps for nothing.
   function empty(s, F) {
@@ -741,7 +740,7 @@ export function makeActing(me) {
       [2.04, 1, 0.55],
     ];
   const FLAIL = { x: 0.84, y: 0, z: 1.42, p: -1.1, w: 0.4 };
-  function tumble(s, t) {
+  function tumble(s) {
     const a = keys(s, [
         ...(lost ? DUD : SHOT),
         [0.8, -1.3],
@@ -791,7 +790,6 @@ export function makeActing(me) {
       P['fy' + (1 - i)] -= 0.14 * u;
       P.rz += 0.07 * d * beat(s, at + 0.06, at + 0.24, at + 0.27, at + 0.55) * much * w;
     }
-    void t;
   }
 
   // Second trick: he blows his ribbon like a party whistle. Toot. Toot. The third one comes back.
@@ -856,7 +854,7 @@ export function makeActing(me) {
   }
   // Now the big one: a breath down to the soles, a glance at the hero ("watch this"), and off it goes. It comes back.
   const GULP = 0.36;
-  function slap(t, r, F, calm) {
+  function slap(t, r, F) {
     const s = r - GULP,
       big = ease(r / 0.26) * (1 - ease(s / 0.06));
     inhale(0.8, F);
@@ -916,12 +914,10 @@ export function makeActing(me) {
       if (s >= 0.2 && s < 0.5) F.mood = 'grit';
       cue('puff3', s > 0 && s < 0.5);
     }
-    void calm;
-    void t;
   }
 
   // The clamp goes, and with it all of him that was ever tense. Seconds of bliss; then he stamps to wind up nothing.
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const s = p * OFF,
       flow = ease((s - 0.3) / 1.6),
       run = clamp01((s - 0.3) / 1.6),
@@ -997,8 +993,6 @@ export function makeActing(me) {
     F.brow = s > 4.7 || look > 0.3 ? 1 : s > 2.8 ? -0.7 : 0;
     cue('clamp', s < 0.4);
     cue('flop', s > 1.95 && s < 2.4);
-    void t;
-    void calm;
   }
   // One last curl is left in it. He pulls it up before his eyes like a blanket.
   function surrender(t, p, F, calm) {
@@ -1080,7 +1074,6 @@ export function makeActing(me) {
   // Mended, and careful. Two small clicks, a big one that slips away from him. He is frightened, sets his feet, holds his breath. Then the last one, with all of him.
   // Seconds: the clicks; where the thrust begins; when the cart goes off by itself.
   const CL = [1.05, 1.42, 1.9, 3.36],
-    POP = 3.36,
     FREE = 3.5,
     BITE = [
       [0.94, 0],
@@ -1108,12 +1101,8 @@ export function makeActing(me) {
       hold = on * (1 - drop_),
       puff = span(s, 3.98, 4.6, 0.2),
       breath = span(s, 2.72, 3.4, 0.2);
-    let click = 0,
-      n = 0;
-    CL.forEach((at) => {
-      click += snap(s, at) / 4;
-      if (s > at) n++;
-    });
+    let click = 0;
+    for (const at of CL) click += snap(s, at) / 4;
     const brace = ease((s - 2.5) / 0.3) * (1 - thrust);
     // The steel stays on the cart for as long as it pushes, whatever his body does.
     P.cart = 1;
@@ -1210,7 +1199,7 @@ export function makeActing(me) {
     CL.forEach((at, i) => cue('tug' + i, s > at && s < at + 0.12));
   }
   // One: a coil jumps out. Nobody saw that; back in it goes, with the boot. Two: how far can he wind himself before he gets scared? Four clicks.
-  function fidget(t, p, F, calm) {
+  function fidget(t, p, F) {
     const s = p * 8;
     if (s > 0.4 && s < 3.9) {
       // It pops out: he freezes on his toes, leans over to look at it, checks left and right for witnesses, and gulps it down so hard that he lands on his heels.
@@ -1285,7 +1274,6 @@ export function makeActing(me) {
       F.look = 0.95 * (span(u, 0.55, 0.9, 0.1) + span(u, 2.15, 2.55, 0.1));
       F.brow = fear * (1 - let_);
       if (lost) P.spin = whirl(u, [0.4, 0.95, 1.45, 1.85]);
-      void calm;
     }
   }
 
@@ -1380,8 +1368,7 @@ export function makeActing(me) {
       .set(0, AXLE[1] - HIP[1], 0)
       .applyQuaternion(B.quaternion)
       .add(v.set(P.x + buzz(97, 0.012), HIP[1] + LIFT + min(P.y + G.y.x, 0.5) + P.h + buzz(89, 0.008), P.z));
-    let low = 9;
-    for (const c of CORNERS) low = min(low, v.copy(c).applyQuaternion(B.quaternion).y);
+    let low = lowPoint(CORNERS, B.quaternion, 9);
     v.set(1, 0, 0).applyQuaternion(B.quaternion);
     low = min(low, -2.05 * Math.sqrt(max(0, 1 - v.y * v.y)) - 1.7 * abs(v.y)) + B.position.y;
     if (low < 0.03) B.position.y += 0.03 - low;
@@ -1587,9 +1574,9 @@ export function makeActing(me) {
     me.cart[3].position.set(0, 0, MUD);
     let yaw = 0,
       roll = 0,
-      dist = 0,
+      dist,
       jump = 0,
-      tip = 0;
+      tip;
     const g = s > FREE ? (s - FREE) / RIDE : s < FREE + RIDE - HELPS ? (s + HELPS - FREE) / RIDE : -1;
     // Off with the speed of the push, slower and slower, a turn on the last bit.
     if (g >= 0) {
@@ -1637,7 +1624,7 @@ export function makeActing(me) {
     'sad',
     'melt',
   ]);
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (gravitydrop/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (kit/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
   let downed = false;
   const LIMB = /\d$/,
     seam = makeSeam(me, 'body>rod*>leg*>boot*');
@@ -1723,13 +1710,10 @@ export function makeActing(me) {
 
   // ---- time passes
   const seenCues = {},
-    was = V(),
-    vel = V(),
-    acc = V(),
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0;
+  let seen = false; // where he was a picture ago
   const dust = (fx, joint, at, n = 5, r = 0.24, speed = 1.6) => fx?.emit('puff', { on: joint, at, n, r, speed });
   function happen(name, fx) {
     const i = name.startsWith('stamp') ? +name[5] : 0,
@@ -1879,8 +1863,8 @@ export function makeActing(me) {
       if (near < 3.2) left_[0] += min(3.2 - near, 13 * dt) * (left_[0] + 4 * s < 0 ? -1 : 1);
     }
   }
-  function tick(dt, camera) {
-    void camera;
+  const sway = new Sway(120);
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,
@@ -1895,27 +1879,13 @@ export function makeActing(me) {
       }
       if (lost && P.free === 1) leave(v, dt);
       rootWas.copy(v);
+      seen = true;
       yawWas = me.root.rotation.y;
       J.body.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && !P.die && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 120);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
-      const a = acc.applyQuaternion(turned).multiplyScalar(k);
+      if (P.die) sway.forget();
+      const a = sway.follow(top, dt).applyQuaternion(turned).multiplyScalar(k);
       run(G.y, dt, P.y);
       run(G.rx, dt, P.rx, -a.z * 0.04);
       run(G.rz, dt, P.rz, a.x * 0.04);

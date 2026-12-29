@@ -7,7 +7,7 @@ import { ball, melt, rod } from '../shared/solid.js';
 import { makePortal } from './portal.js';
 import { makeCuff } from './hands.js';
 
-const { sin, cos, tan, abs, min, max, pow, sqrt, exp, hypot, sign, atan2, PI } = Math;
+const { sin, cos, tan, abs, min, max, pow, exp, hypot, sign, atan2, PI } = Math;
 const RAD = PI / 180,
   TAU = 2 * PI;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -26,9 +26,9 @@ export const RIM = -0.064,
 // Where the ends of the spring lie: in the bowl's collar, in the head's collar.
 export const SEAT = { bowl: 0.004, head: -0.862 };
 // The ankle cuff in the space of his left boot: middle of its top rim, the way it faces, outer radius. Its shape is the hands' own cuff.
-export const ANKLE = { at: V(-0.012, 0.642, -0.105), up: V(-0.1, 1, 0).normalize(), r: 0.27, high: 0.168 };
+const ANKLE = { at: V(-0.012, 0.642, -0.105), up: V(-0.1, 1, 0).normalize(), r: 0.27, high: 0.168 };
 // A point on the head, by degrees around and up, lifted off the surface.
-export function onHead(lon, lat, off = 0, v = new T.Vector3()) {
+function onHead(lon, lat, off = 0, v = new T.Vector3()) {
   const c = cos(lat * RAD);
   return v.set(sin(lon * RAD) * c * (E[0] + off), sin(lat * RAD) * (E[1] + off), cos(lon * RAD) * c * (E[2] + off));
 }
@@ -314,7 +314,7 @@ const screw = (at, up, r, spin = 0, washer) => bolt(r, washer).applyMatrix4(stan
 // Four seams run from the crown straight down: front (cut into the brow plate), back, and both sides just behind the plate.
 // All are meridians, so they meet in one point, under the crown bolt; the ears sit on the side ones.
 // The gap you see lies between the plate's round edge and the back shell, 90.6 degrees around; below the ear the shell alone is cut there.
-export const SEAM = 90.6;
+const SEAM = 90.6;
 const side = (lat) => SEAM + ease(-28, -18, lat);
 // How high the brow plate stands at its side edge. The back shell rises to meet it there and on the crown.
 const flush = (lat) => mix(0.05 - 0.026 * ease(10, 72, lat), 0.0035 + 0.0095 * ease(-36, -22, lat), ease(52, -24, lat));
@@ -453,7 +453,7 @@ function seat(g) {
   }
   return g;
 }
-export const EAR = { lon: SEAM, lat: -16 };
+const EAR = { lon: SEAM, lat: -16 };
 // A thick shield, even on both sides of the seam: wide shoulders, a rolled bevel and a shallow dish for the bolt.
 function makeEar(d) {
   // How far out, how high.
@@ -520,7 +520,7 @@ const HW = 0.55,
   DEEPEST = 0.505,
   FULL = 2.12;
 const dish = (y) => HW * pow(max(0, 1 - pow(clamp(-y / DEEPEST), FULL)), 1 / FULL);
-export const HIP = 54; // degrees around to the two front seams
+const HIP = 54; // degrees around to the two front seams
 const LOW = -0.285; // the height of the bowl's three screws
 function makeBowl() {
   const W = 0.013,
@@ -874,7 +874,7 @@ function makeCoil() {
     g.setAttribute(name, new T.BufferAttribute(a, n));
   g.setIndex(tri);
   g.boundingSphere = new T.Sphere();
-  const [from, to, upA, upB, sideA, sideB, dir, axis, ex, ez, tg, u, w, h] = Array.from({ length: 14 }, () => V()),
+  const [from, to, upA, upB, sideA, sideB, dir, axis, ex, ez, tg, u] = Array.from({ length: 12 }, () => V()),
     line = Array.from({ length: RINGS + 1 }, () => V()),
     axes = Array.from({ length: RINGS + 1 }, () => V());
   const flat = (n, seat, up) => {

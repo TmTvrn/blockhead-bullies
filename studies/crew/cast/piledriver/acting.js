@@ -1,14 +1,17 @@
-// How the pile driver moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// Solved, not faked: the chain runs link by link from his head over both wheels onto the drum, and drum, wheels and key turn as far as it runs;
-// the ram stands on the floor or slides up into his chin against its spring; stuck in the floor, it stays there while the rest of him goes up.
+// How the pile driver moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// Solved, not faked: the chain runs link by link from his head over both wheels onto the drum, and drum, wheels and key
+// turn as far as it runs;
+// the ram stands on the floor or slides up into his chin against its spring; stuck in the floor, it stays there while
+// the rest of him goes up.
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
-import { place, where, toss, Drops, Floor } from '../../kit/acting/floor.js';
+import { where, toss, Drops, Floor } from '../../kit/acting/floor.js';
 import {
   LOW,
   HIGH,
@@ -29,10 +32,9 @@ import {
   FOOT,
 } from './model.js';
 import { weld } from '../../kit/weld.js';
-const { exp, hypot, floor, sqrt, atan2 } = Math,
+const { exp, hypot, floor, atan2 } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 export const CARD = {
   name: 'Pile Driver',
@@ -302,7 +304,8 @@ export function makeActing(me) {
     P.hx = 0.02 * sin(t * 2.6) * top;
     gates(1.5 + 0.9 * sin(t * 25), 1.5 - 0.9 * sin(t * 25), oh * 0.9);
     P.h += 0.03 * oh * abs(sin(t * 18)) * 0.5 - 0.05 * oh;
-    // The higher the hammer, the less the frame likes it: every click hops the treads, and at the top the whole tower leans back on its hind wheels and sways.
+    // The higher the hammer, the less the frame likes it: every click hops the treads, and at the top the whole tower
+    // leans back on its hind wheels and sways.
     const high = up * (1 - ease((p - 0.985) / 0.015)),
       sway = sin((p - 0.17) * 24);
     P.tip = -(0.05 * pull * up + 0.17 * ease((up - 0.35) / 0.65) + 0.03 * oh * sin(t * 6.5)) * high;
@@ -313,7 +316,7 @@ export function makeActing(me) {
     P.loose = 0.6 * top;
   }
   const HIT = 0.7; // of the strike: when the ram meets the floor
-  function drop(t, p, F, calm) {
+  function drop(t, p, F) {
     const wait = 0.22,
       fall = clamp01((p - wait) / (HIT - wait));
     P.h = HIGH - 0.02 + 0.03 * beat(p, 0, 0.1, 0.12, wait) - (HIGH - LOW) * fall * fall;
@@ -417,7 +420,7 @@ export function makeActing(me) {
     F.brow = -0.5 * crank;
     P.mx = -0.03 * on - 0.02 * crank;
   }
-  function rattle(t, p, F, calm) {
+  function rattle(t, p, F) {
     const n = beatAt(p),
       u = n % 1,
       high = mix(1.05, 0.5, p);
@@ -447,7 +450,7 @@ export function makeActing(me) {
   }
 
   // The pin breaks and the ram stays behind. He shows what he can do without. Then the chain lets go of him too.
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const s = p * 5.2;
     P.lost = s < 3.0 ? 1 : 2;
     P.gone = s;
@@ -514,7 +517,8 @@ export function makeActing(me) {
       }
     }
   }
-  // He goes down as far as he can and shuts his own gates. On tiptoe, two eyes over the top. Nobody hits him. Again. Then he opens.
+  // He goes down as far as he can and shuts his own gates. On tiptoe, two eyes over the top. Nobody hits him. Again.
+  // Then he opens.
   function surrender(t, p, F, calm) {
     P.lost = 2;
     P.gone = 99;
@@ -554,7 +558,7 @@ export function makeActing(me) {
     gates(P.g0 + 0.25 * sigh, P.g1 + 0.25 * sigh);
   }
   // Later: the same head, a row of posts, and all the care in the world.
-  function helps(t, p, F, calm) {
+  function helps(t, p, F) {
     P.lost = 1;
     P.gone = 99;
     P.helps = 1;
@@ -588,11 +592,12 @@ export function makeActing(me) {
   }
 
   // One: he practises going up. Two: he falls asleep on the chain, notch by notch, until the floor says tok.
-  function fidget(t, F, calm) {
+  function fidget(t, F) {
     const a = now(t, 8, 3.2, 0.6),
       c = now(t, 8, 3.2, 4.4);
     if (a >= 0) {
-      // Only two clicks today. Only to practise. He looks down, and is back on the ground before the chain is; and there he pats it.
+      // Only two clicks today. Only to practise. He looks down, and is back on the ground before the chain is; and
+      // there he pats it.
       const up = clicks((a - 0.06) / 0.2, 2) + 0.28 * clicks((a - 0.34) / 0.1, 1),
         top = 2.75,
         fall = clamp01((a - 0.52) / 0.05),
@@ -619,7 +624,6 @@ export function makeActing(me) {
       F.brow = look;
     } else if (c >= 0) {
       const sink = clicks((c - 0.08) / 0.5, 5),
-        nap = span(c, 0.06, 0.6, 0.08),
         wake = c - 0.6;
       P.h =
         wake < 0
@@ -638,13 +642,11 @@ export function makeActing(me) {
   const v = V(),
     w = V(),
     q = new T.Quaternion(),
-    q1 = new T.Quaternion(),
     M = new T.Matrix4(),
     N = new T.Matrix4(),
     DOWN = V(0, -1, 0),
     X = V(1, 0, 0),
     t1 = V(),
-    n1 = V(),
     rest = Object.fromEntries(Object.keys(J).map((n) => [n, J[n].position.clone()]));
   const PIECES = [
       ['base', [0, 0.02, -1.2], [0, -0.2, 0], 0.7],
@@ -905,8 +907,7 @@ export function makeActing(me) {
   const a0 = V(),
     LIE = [V(0.75, 0.3, 3.35), Q(0.0, 0.25, 1.733)],
     bv = V(),
-    bq = new T.Quaternion(),
-    pq = new T.Quaternion();
+    bq = new T.Quaternion();
   function lose() {
     const s = P.gone - 0.35;
     if (s < 0) return;
@@ -1006,7 +1007,7 @@ export function makeActing(me) {
     hv = 0,
     tooth = 0,
     wind = 0;
-  function tick(dt, camera) {
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

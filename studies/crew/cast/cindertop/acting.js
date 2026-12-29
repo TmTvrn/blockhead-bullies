@@ -1,15 +1,22 @@
 // How Cinder Top moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
 // He is a real top: he stands on two boots or on one point, his axis leans and goes round, and how far he can fall over is found from what touches the floor first.
 import * as T from 'three';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { makeSeam } from '../../kit/seam.js';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
-import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
+import { PI, sin, cos, max, min, abs, sides, beat } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
 import { weld } from '../../kit/weld.js';
 import { MID, HIP, ANKLE, REACH, OUT, FOOTX, SOLE, RIM, PIN, BLADES, CORD, STEP, ROPE, KID_SIZE } from './model.js';
-import { look as danceAt, LOOP, FALL, TOPPLE, ROLL, STILL, FULL, limpAt, LIMP } from './motion.js';
-const { exp, floor, hypot, sqrt, atan2, acos } = Math,
+import { look as danceAt, LOOP, FALL, TOPPLE, STILL, FULL, limpAt, LIMP } from './dance.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { snap, thrown } from '../../kit/fall.js';
+import { pace } from '../../kit/sway.js';
+import { playNew } from '../../kit/cues.js';
+import { sadMouth } from '../../kit/sadmouth.js';
+import { matrixIn, placeIn } from '../../kit/joints.js';
+import { cornersOf, WAYS, lowPoint, soleCorners } from '../../kit/hull.js';
+const { exp, floor, hypot, atan2, acos } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
@@ -61,54 +68,7 @@ export const REEL = {
   Helps: [['act', T_HELP, { extra: { act: 'helps' } }]],
   'Knocked out': [['die', T_DIE, { hit: 1 }]],
 };
-export const SOLES = ['footL', 'footR'];
-const UNDER = (([w, back, mid, tip]) => [
-  [-w, back],
-  [w, back],
-  [w, mid],
-  [-w, mid],
-  [w * 0.7, tip],
-  [-w * 0.7, tip],
-])(SOLE).map(([x, z]) => V(x, 0, z));
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) {
-    const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
-// Something that snaps into place and rings a little. s = seconds since.
-const snap = (s, quick = 0.07, ring = 0.25) =>
-  s <= 0 ? 0 : ease(s / quick) + (s > quick ? ring * sin((s - quick) * 42) * exp(-(s - quick) * 13) : 0);
-// A thing thrown up with `up` from height `h`: [height, how far along 0..1, number of landings].
-function thrown(t, h, up, g = 62) {
-  const t1 = (up + sqrt(up * up + 2 * g * h)) / g;
-  if (t <= 0) return [h, 0, 0];
-  if (t < t1) return [max(0, h + up * t - (g * t * t) / 2), (0.86 * t) / t1, 0];
-  let v = (g * t1 - up) * 0.36,
-    s = t - t1,
-    n = 1;
-  const far = 0.86 + 0.14 * (1 - exp(-s * 5));
-  while (n < 4) {
-    const d = (2 * v) / g;
-    if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n];
-    s -= d;
-    v *= 0.38;
-    n++;
-  }
-  return [0, far, n];
-}
+const UNDER = soleCorners(SOLE, 0.7);
 const KA = -0.7,
   KID = V(4.15 * sin(KA), 0, 4.15 * cos(KA)),
   HEAP = V(-1.0, 0, 4.75),
@@ -117,6 +77,7 @@ const KA = -0.7,
 
 export function makeActing(me) {
   weld(me);
+  const mouth = sadMouth(me, 26);
   const J = me.joints,
     live = (me.live = { spin: 0, dizzy: 0 }),
     L = me.lights;
@@ -194,45 +155,9 @@ export function makeActing(me) {
   };
 
   // ---- corners of each piece, for floors and falls: the outermost points in 386 directions
-  const dirs = [];
-  for (let x = -4; x < 5; x++)
-    for (let y = -4; y < 5; y++)
-      for (let z = -4; z < 5; z++) if (max(abs(x), abs(y), abs(z)) === 4) dirs.push(V(x, y, z).normalize());
+  const SKIP = new Set(['cracks', 'face', 'rope']);
   me.root.updateMatrixWorld(true);
-  const corners = (root, more = []) => {
-    const best = dirs.map(() => [-1e9, null]),
-      known = new Set(),
-      back = J[root].matrixWorld.clone().invert(),
-      M = new T.Matrix4(),
-      v = V(),
-      seen = new Map();
-    for (const n of [root, ...more])
-      for (const m of J[n].children) {
-        if (!m.isMesh || m.name === 'cracks' || m.name === 'face' || /^rope/.test(m.name)) continue;
-        M.multiplyMatrices(back, m.matrixWorld);
-        const A = m.geometry.attributes.position;
-        for (let i = 0; i < A.count; i++) {
-          v.fromBufferAttribute(A, i).applyMatrix4(M);
-          const id = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`;
-          if (known.has(id)) continue;
-          known.add(id);
-          dirs.forEach((d, k) => {
-            const s = d.dot(v);
-            if (s > best[k][0]) best[k] = [s, v.clone()];
-          });
-        }
-      }
-    for (const [, p] of best)
-      if (p)
-        seen.set(
-          p
-            .toArray()
-            .map((x) => x.toFixed(2))
-            .join(),
-          p,
-        );
-    return [...seen.values()];
-  };
+  const corners = (root, more = []) => cornersOf(J, [root, ...more], SKIP);
   const PTS = Object.fromEntries(
       [
         ['head'],
@@ -254,22 +179,16 @@ export function makeActing(me) {
     SHELL = { halfL: corners('halfL', ['buckle']), halfR: PTS.halfR },
     WITH = { halfL: corners('halfL', ['bladeC']), halfR: corners('halfR', ['bladeB']) };
   for (let i = 0; i < 12; i++) PTS.head.push(V(0.86 * cos((i * PI) / 6), 4.05, 0.86 * sin((i * PI) / 6)));
-  for (const e of sides) for (const d of dirs) PTS.body.push(V(e * HIP[0], HIP[1] - MID, 0).addScaledVector(d, 0.52));
+  for (const e of sides) for (const d of WAYS) PTS.body.push(V(e * HIP[0], HIP[1] - MID, 0).addScaledVector(d, 0.52));
   PTS.kid = corners('kid', ['kidL', 'kidR']);
   const REST = {},
     HOME = {};
   for (const n in PTS) {
-    const o = V();
-    for (let j = J[n]; j && j !== J.all; j = j.parent) o.add(j.position);
-    REST[n] = o;
+    REST[n] = placeIn(J.all, J[n]);
   }
   for (const n of ['body', 'head', 'skirt', ...Object.keys(PTS)]) HOME[n] = J[n].position.clone();
   const v0 = V(),
-    lowOf = (n, q, pts = PTS[n]) => {
-      let y = 1e9;
-      for (const p of pts) y = min(y, v0.copy(p).applyQuaternion(q).y);
-      return y;
-    };
+    lowOf = (n, q, pts = PTS[n]) => lowPoint(pts, q);
 
   // ---- what he has lost. Blades hang on their half; the heavy side is where the others still are.
   const off = (n) => !!J[n].userData.off,
@@ -317,8 +236,7 @@ export function makeActing(me) {
     m0 = new T.Matrix4(),
     X = V(),
     Y = V(),
-    Z = V(),
-    SKYWARD = V(0, 1, 0);
+    Z = V();
   const air = (i, k, x, y, z, q) => {
     const a = P['a' + i],
       u = a > 0 ? k : 1;
@@ -678,9 +596,8 @@ export function makeActing(me) {
     F.glow = 0.7 * hang;
   }
   const D = {},
-    POSE = STILL + 0.1,
     UP = 7.45 - 0.1;
-  // The dance itself comes from motion.js. Here is what he makes of it.
+  // The dance itself comes from dance.js. Here is what he makes of it.
   function pirouette(s, t, F, calm) {
     danceAt(s, D);
     const lie = ease((s - TOPPLE) / 0.12),
@@ -755,8 +672,7 @@ export function makeActing(me) {
       P.bz = 0.16 * late * cos(D.f);
       // Round he goes on the rim, legs in the air. Then the pose: that was the finale.
       const roll = 1 - ease((s - STILL + 0.5) / 0.4),
-        pose = ease((s - STILL + 0.15) / 0.3) * (1 - end),
-        sag = ease((s - 6.65) / 0.6);
+        pose = ease((s - STILL + 0.15) / 0.3) * (1 - end);
       for (const i of [0, 1]) {
         const q = t * 13 + i * PI,
           under = max(sides[i] * sin(D.f), cos(D.f)),
@@ -779,7 +695,6 @@ export function makeActing(me) {
         jit = sin(s * 62) * strain,
         slipA = st(5.98, 0.6, 0.5) + st(6.86, 0.75, 0.1),
         slipB = st(6.44, 0.75, 0.6) + st(6.93, 0.7, 0.05);
-      void sag;
       kick(1, pose, 1.3, 1.2 - 0.75 * slipA + 0.08 * jit, 1.86 - 0.3 * slipA, 1.1 - 0.9 * slipA);
       kick(0, pose, 1.3, 1.2 - 0.7 * slipB + 0.08 * sin(s * 62 - 2.1) * strain, 1.86 - 0.36 * slipB, 1.1 - 0.8 * slipB);
       P.oC = -0.7 * ease((s - 5.0) / 0.4) * (1 - end);
@@ -867,7 +782,7 @@ export function makeActing(me) {
     RUNUP = [2, 2, 2.75],
     ROUND = [THIRD, THIRD, THIRD + TAU],
     LONG = [0.13, 0.16, 0.36];
-  function waltz(u, t, F, calm) {
+  function waltz(u, t, F) {
     const bar = u < BARAT[1] ? 0 : u < BARAT[2] ? 1 : 2,
       big = SIZE[bar],
       R = RUNUP[bar],
@@ -926,7 +841,6 @@ export function makeActing(me) {
     F.look = 0.7 * sin(way) * one;
     if (fin > 0) {
       const back = clamp01((fin - 0.92) / 0.6),
-        n = min(2.999, back * 3),
         bow = beat(fin, 0.1, 0.3, 0.55, 0.8);
       P.spin = THIRD * 3 + TAU;
       P.open = 1 - 0.8 * bow;
@@ -949,7 +863,6 @@ export function makeActing(me) {
           sides[i] * mix(0.45, 0.5, back),
         );
       }
-      void n;
       F.mood = fin < 0.62 ? 'smug' : fin < 1.0 ? 'idle' : 'smug';
       F.brow = fin > 0.6 && fin < 1 ? 0.6 : 0;
       F.up = 0.7 * bow;
@@ -957,7 +870,7 @@ export function makeActing(me) {
   }
 
   // ---- while nobody fights: a leg held too long, and a bow into silence
-  function fidget(u, t, F, calm) {
+  function fidget(u, t, F) {
     first();
     P.lz = -0.05;
     P.open = 0.85;
@@ -1025,8 +938,7 @@ export function makeActing(me) {
         l = beat(s, 1.45, 1.6, 1.95, 2.1),
         r = beat(s, 2.05, 2.2, 2.5, 2.65),
         ear = beat(s, 2.7, 2.88, 3.3, 3.42),
-        huff = s - 3.42,
-        h = clamp01(huff / 0.2);
+        huff = s - 3.42;
       P.lz = -0.05 + 0.5 * bow - 0.09 * (l + r);
       P.dy = -0.35 * bow + 0.1 * (l + r);
       P.z0 = -0.8 * bow;
@@ -1069,7 +981,6 @@ export function makeActing(me) {
         F.mood = huff < 0.6 ? 'angry' : 'smug';
         F.look = huff > 0.6 ? 1 : 0;
         F.brow = -0.5;
-        void h;
       }
     }
   }
@@ -1103,7 +1014,7 @@ export function makeActing(me) {
     cue('clap' + n, on > 0.5 && c < 0.6);
   }
 
-  function dizzy(u, t, F, calm) {
+  function dizzy(u, t, F) {
     // His axis goes round on a half drawn point; the boots only touch where he is not falling. The face lags behind and turns the wrong way.
     const w = ease(u / 0.25) * (1 - ease((u - 1.68) / 0.3)),
       q = u * 6.6 + 2.6,
@@ -1329,14 +1240,12 @@ export function makeActing(me) {
     fling('buckle', u + 0.02, ...LIES.buckle, 8, [1, 0, 0], 2);
     const up = ease((u - 0.04) / 0.16),
       out = ease((u - 0.08) / 0.24),
-      turn = ease((u - 0.2) / 0.42),
       shut = u - 0.62,
       bang = shut > 0 ? exp(-shut * 9) * sin(shut * 34) : 0,
       peek = beat(u, 1.42, 1.72, 2.06, 2.14),
       again = u - 2.14,
       slam = again > 0 ? exp(-again * 11) * sin(again * 38) : 0,
-      down = ease((u - 2.85) / 0.66),
-      lay = down * down * (0.4 + 0.6 * down);
+      down = ease((u - 2.85) / 0.66);
     // Shivers in bouts; between them he holds his breath. The shutters answer a moment later.
     const bout =
         calm *
@@ -1615,7 +1524,7 @@ export function makeActing(me) {
     const y = v0.y - lowOf('point', qa);
     v0.set(2.3 * ease(s / T1) + 0.25 * sin(q * 5), y, 2.4 * ease(s / T1) + 0.2 * cos(q * 4));
     N.compose(v0, qa, ONE);
-    N.premultiply(inAll(J.body, M).invert());
+    N.premultiply(matrixIn(J.all, J.body, M).invert());
     N.decompose(j.position, j.quaternion, w);
     cue('topple', q > 0.97);
   }
@@ -1631,20 +1540,10 @@ export function makeActing(me) {
     ankle = V(),
     M = new T.Matrix4(),
     N = new T.Matrix4(),
-    B4 = new T.Matrix4(),
     ONE = V(1, 1, 1),
     SKY = V(0, 1, 0),
     axis = V(),
     qe = new T.Euler();
-  function inAll(j, out) {
-    j.updateMatrix();
-    out.copy(j.matrix);
-    for (let p = j.parent; p && p !== J.all; p = p.parent) {
-      p.updateMatrix();
-      out.premultiply(p.matrix);
-    }
-    return out;
-  }
   // All of him that could touch the floor, in the space of his body, with the skirt as it stands.
   function shell() {
     const l = [],
@@ -1672,8 +1571,7 @@ export function makeActing(me) {
     return l;
   }
   let skirtTurn = 0;
-  const own = {},
-    held = Object.keys(PTS).map((n) => [n, { p: V(), q: Q() }]);
+  const own = {};
   function flung({ n, t, to, lie, up, spin, turns, w: whole }) {
     const j = J[n],
       pts = whole ? WITH[n] : PTS[n],
@@ -1707,7 +1605,7 @@ export function makeActing(me) {
       }
     }
     N.compose(v, q, ONE);
-    if (j.parent !== J.all) N.premultiply(inAll(j.parent, M).invert());
+    if (j.parent !== J.all) N.premultiply(matrixIn(J.all, j.parent, M).invert());
     N.decompose(j.position, j.quaternion, w);
   }
   function apply() {
@@ -1855,7 +1753,7 @@ export function makeActing(me) {
     J.key.rotation.z = clickKey(t, { every: 1.3 }) * (P.rope || P.dead ? 0 : 1) + P.key + (P.keyTurn ?? 0) + G.key.x;
     if (P.fl.length) {
       for (const f of P.fl) {
-        inAll(J[f.n], M).decompose((own[f.n] ??= { p: V(), q: Q() }).p, own[f.n].q, w);
+        matrixIn(J.all, J[f.n], M).decompose((own[f.n] ??= { p: V(), q: Q() }).p, own[f.n].q, w);
       }
       for (const f of P.fl) flung(f);
       if (P.boom) lastDance(P.boom);
@@ -1887,7 +1785,6 @@ export function makeActing(me) {
     const flash = me.paint?.shared?.uFlash;
     if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
-  void held;
   // One rope, ROPE pieces long. What is wound up lies on the skirt, then it goes straight to two small hands, over a shoulder and down to the heap: whatever comes out of the heap goes on the skirt.
   const a0 = V(),
     a1 = V(),
@@ -1957,7 +1854,7 @@ export function makeActing(me) {
       if (kid.position.y + l < 0) kid.position.y = -l;
     }
     kid.updateMatrix();
-    inAll(J.skirt, B5);
+    matrixIn(J.all, J.skirt, B5);
     M.makeRotationY(-skirtTurn);
     B5.multiply(M);
     // Where the rope runs in: the tangent from his hands to the skirt.
@@ -2055,40 +1952,9 @@ export function makeActing(me) {
     });
   }
   const a2w = V();
-  // A mouth turned down is in no mood of the kit: the same mouth, upside down (after pounder). Written only when it changes, so the last one read is kept.
-  const MOUTH = [68, 108],
-    mine = [],
-    raw = [];
-  let frown = 0;
-  function mouth(dt) {
-    const u = me.face?.uniforms,
-      l = u?.uP?.value;
-    if (!l) return;
-    frown += (P.sad - frown) * (1 - exp(-dt * 26));
-    if (abs(P.sad - frown) < 0.01) frown = P.sad;
-    const n = u.uL.value[2].y,
-      B = u.uB.value[2];
-    let lo = 1e9,
-      hi = -1e9;
-    if (mine.n !== n || mine.some((y, i) => y !== l[MOUTH[0] + i].y)) {
-      raw.length = 0;
-      for (let i = 0; i < n; i++) raw.push(l[MOUTH[0] + i].y);
-    }
-    for (const y of raw) {
-      lo = min(lo, y);
-      hi = max(hi, y);
-    }
-    mine.length = 0;
-    mine.n = n;
-    raw.forEach((y, i) => mine.push((l[MOUTH[0] + i].y = mix(y, lo + hi - y, frown))));
-    if (frown) {
-      B.y = lo;
-      B.w = hi;
-    }
-  }
 
   const SOLID = new Set(['t', 'calm', 'off', 'rope', 'dead', 'boom', 'flat', 'hu', 'laid', 'keyTurn', 'w', 'spin']);
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
   let downed = false;
   const carry = makeSeam(me, 'body>hip*>leg*>foot*');
   function pose(s) {
@@ -2369,9 +2235,7 @@ export function makeActing(me) {
       was.copy(top);
       seen = 1;
       root.copy(me.root.position).divideScalar(size);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
+      speed = pace(speed, root, rootWas, dt);
       const a = P.fl.length > 5 ? acc.set(0, 0, 0) : acc.multiplyScalar(P.calm),
         step = P.spin - spun - TAU * Math.round((P.spin - spun) / TAU),
         v1 = max(-40, min(40, step / dt)),
@@ -2399,15 +2263,13 @@ export function makeActing(me) {
         winks = b;
         if (S.phase === 'idle') me.face?.blink?.();
       }
-      for (const n in P.on) if (!heard[n]) hear(n);
-      for (const n in heard) if (!P.on[n]) delete heard[n];
-      for (const n in P.on) heard[n] = true;
+      playNew(P.on, heard, hear);
       carry.free();
       apply();
       carry.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
-    mouth(dt);
+    mouth.tick(dt, P.sad);
   }
   pose(S);
   return {

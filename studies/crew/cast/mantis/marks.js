@@ -1,7 +1,8 @@
 // He looks after himself: only the boots and the shoulders have seen life.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// He polishes the coat; but the blades drag on the forearms, he lunges onto his knees and lands on his toes. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// He polishes the coat; but the blades drag on the forearms, he lunges onto his knees and lands on his toes. How bare
+// each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   coat: (x, y, z) => (y > 3.1 ? 0.95 : y < 0.4 ? 1.04 : z > 0.8 ? 0.92 : 0.85),
   forearm: (x, y) => (y < -0.7 ? 1.14 : 0.94),

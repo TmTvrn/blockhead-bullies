@@ -47,7 +47,6 @@ const KEPT = new Set([
   'wheel',
   'mount',
   'ball rest',
-  'rivet',
   'bolt',
   'latch pin',
   'latch block',

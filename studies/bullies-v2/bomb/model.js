@@ -7,13 +7,12 @@
 // Lights of his own (`glow`): core and lidCore behind the seams, bowl inside, star and ember. All plain colors set by acting.js.
 import * as T from 'three';
 import { Board, at, circle, cog } from '../kit/solid.js';
-import { screw, rivet, key, pin, nut } from '../kit/hardware.js';
+import { screw, rivet, key, pin } from '../kit/hardware.js';
 import { makeFace } from '../kit/face.js';
 import { marks } from './marks.js';
-const { sin, cos, PI, sqrt, max } = Math,
+const { sin, cos, PI, max } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z);
-export const TALL = 7.05,
-  MID = 3.04,
+export const MID = 3.04,
   HINGE = [0, 3.95, -2.06],
   HIP = [1.15, 1.6, 0],
   ANKLE = 0.97,
@@ -157,7 +156,6 @@ function band(b, k, [a0, y0], [a1, y1], lower = FREE, upper = FREE, thick = 0.17
     odd ? RIDGE : SEAM,
   ]);
 }
-const lerp = (l, m) => l.map((v, i) => v + (m[i] - v) * 0.5);
 // A light of his own: unlit, black until acting.js turns `color` up. `shade(p)` 0..1 paints where it is hot.
 function lamp(geometry, shade, more) {
   const P = geometry.attributes.position,

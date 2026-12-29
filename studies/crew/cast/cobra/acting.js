@@ -1,8 +1,9 @@
-// How the cobra moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into a spine, joints, sponges and slime,
-// `tick()` lets the springs run. Everything exact lives in the numbers, so pose() works for any time on its own.
+// How the cobra moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into a spine,
+// joints, sponges and slime, `tick()` lets the springs run. Everything exact lives in the numbers, so pose() works for
+// any time on its own.
 import * as T from 'three';
 import { normals } from '../../kit/normals.js';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
@@ -13,7 +14,6 @@ import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   UP = V(0, 1, 0);
 export const CARD = {
   name: 'Count Cobra',
@@ -214,7 +214,6 @@ export function makeActing(me) {
     more('w', 0.07 * sin(w - 0.8));
     P.puff = 0.03 * sin(w * 2);
     P.walk = m;
-    P.pace = m;
     const u = p * (TIME[k] ?? 1);
     if (m > 0.01) {
       P.hx = 0.18 * sin(t * PI * 3) * calm;
@@ -308,7 +307,8 @@ export function makeActing(me) {
     P.mood = p < 0.3 ? 'angry' : 'smug';
     P.ty += 0.5 * a;
   }
-  // Beat 2: three bites of the frames, each deeper. Beat 3: he hangs there, the ears swell twice, drops fall faster and faster; then the neck goes short and far back.
+  // Beat 2: three bites of the frames, each deeper. Beat 3: he hangs there, the ears swell twice, drops fall faster and
+  // faster; then the neck goes short and far back.
   function load(p, u, t, calm) {
     const back = ease(p / 0.7),
       k = [0.1, 0.3, 0.5].reduce((s, a) => s + ease((p - a) / 0.09), 0),
@@ -378,7 +378,8 @@ export function makeActing(me) {
     P.rip = 0.18 * go * (1 - end);
     P.ripAt = t * 2.4;
   }
-  // Beat 5: empty. His head drops on its chin and the wet ears lie on the floor. His tail has to see to it: knock, knock. And a gentleman wipes his fang.
+  // Beat 5: empty. His head drops on its chin and the wet ears lie on the floor. His tail has to see to it: knock,
+  // knock. And a gentleman wipes his fang.
   function recover(p, u) {
     const up = ease((u - 1.95) / 0.25),
       down = ease(u / 0.22) * (1 - up),
@@ -476,7 +477,8 @@ export function makeActing(me) {
       P.hy += 0.3 * beat(u, 5, 5.1, 6.3, 6.9);
     }
   }
-  // Ha, ha, ha: the hood claps for him, a wave runs down his coils with every clap, and the golden ball beats time on the floor.
+  // Ha, ha, ha: the hood claps for him, a wave runs down his coils with every clap, and the golden ball beats time on
+  // the floor.
   function laugh(p, u, t, calm) {
     const on = ease(p / 0.1) * (1 - ease((p - 0.9) / 0.1)),
       h = u * 4.4,
@@ -548,7 +550,8 @@ export function makeActing(me) {
     P.look = sin(a);
     P.up = cos(a);
   }
-  // ---- without his fangs. First one goes: one is enough for a gentleman. Then the other. Then he wrings his hood out for a single drip.
+  // ---- without his fangs. First one goes: one is enough for a gentleman. Then the other. Then he wrings his hood out
+  // for a single drip.
   function disarmed(p, u, t, calm) {
     P.green = 1 - 0.7 * ease((u - 4.4) / 0.6);
     P.offR = u - 0.02;
@@ -612,7 +615,8 @@ export function makeActing(me) {
                     : 'stun';
     P.lie = limp;
   }
-  // ---- he gives up. Low into his coils, both frames shut before his face like hands. It gets quiet. He looks through the gap. Nobody hits him.
+  // ---- he gives up. Low into his coils, both frames shut before his face like hands. It gets quiet. He looks through
+  // the gap. Nobody hits him.
   function surrender(p, u, t, calm) {
     P.offL = P.offR = 99;
     P.wet = 0.12;
@@ -653,7 +657,7 @@ export function makeActing(me) {
     P.mood = u < 0.12 ? 'shock' : u < 1.45 ? 'stun' : u < 2.9 ? 'shock' : 'sniff';
   }
   // ---- later: he lies as a stair, holds quite still, and looks after his guests.
-  function helps(p, u) {
+  function helps(p) {
     P.offL = P.offR = 999;
     P.stair = 1;
     P.wet = 0;
@@ -678,10 +682,11 @@ export function makeActing(me) {
     P.turn = -1.2 * h;
     P.mood = p > HOME ? 'wink' : p > SLIDE ? 'chuckle' : top > 0.3 ? 'chatter' : 'smug';
     P.brow = 0.35;
-    void u;
   }
-  // ---- old friends, seen from afar: he makes himself tall and waves with one half of the hood and then with the other, and the golden ball beats time beside him. Then a bow, as deep as it becomes a count, and the hood
-  // falls shut in front of him like a curtain. It is dark. He looks out at one side, throws it open, and hopes that nobody saw.
+  // ---- old friends, seen from afar: he makes himself tall and waves with one half of the hood and then with the
+  // other, and the golden ball beats time beside him. Then a bow, as deep as it becomes a count, and the hood falls
+  // shut in front of him like a curtain. It is dark. He looks out at one side, throws it open, and hopes that nobody
+  // saw.
   function waves(p, u, t, calm, x) {
     const gone = (k) => (x.bare || J['fang' + k].userData.off ? 999 : -1),
       big = mix(1, calm, 0.5);
@@ -735,7 +740,8 @@ export function makeActing(me) {
     P.fl = 0;
     P.fang = 0.1 + 0.3 * bow;
     P.turn = -1.2 * open + 0.6 * late;
-    // The tail beats time, always outside the hood, never through it; it stops dead when the light goes out, then two small ones to make up for it.
+    // The tail beats time, always outside the hood, never through it; it stops dead when the light goes out, then two
+    // small ones to make up for it.
     tail(4.9 + 0.5 * ding, 4.3 - 0.9 * ding, 0.6, up, 0.3 - 0.8 * late, 0.95, 0.1);
     P.swing = 0.3 * late;
     tail(4.6, 3.3, 0.4, beat(u, 1.9, 2.1, 2.98, 3.3) * 0.9, 0.35, 0.9, 0);
@@ -748,14 +754,15 @@ export function makeActing(me) {
     P.mood =
       u < 1.72 ? (u < 0.24 ? 'chuckle' : 'haha') : u < 2.1 ? 'blink' : u < 3.0 ? 'shock' : u < 3.6 ? 'haha' : 'chuckle';
   }
-  // Up the stair in seven hops, one look down, then round and round on the seat of his sponge, and a bump. `press`: how hard he sits on the coil below.
+  // Up the stair in seven hops, one look down, then round and round on the seat of his sponge, and a bump. `press`: how
+  // hard he sits on the coil below.
   const CLIMB = 0.6,
     SLIDE = 0.68,
     HOME = 0.9;
   const guestAt = (p) => {
     let k,
       hop = 0,
-      press = 0,
+      press,
       lean = 0;
     if (p < CLIMB) {
       const u = (p / CLIMB) * 7,
@@ -784,7 +791,8 @@ export function makeActing(me) {
     const s = mix(15.4, STAIR.from + 0.6, k);
     return { s, hop, press, lean, a: STAIR.a + max(0, min(s, 13.6) - STAIR.from) / (STAIR.r * 1.03) };
   };
-  // ---- the last bow. The thread inside him gives, and he comes apart like a string of beads. One steel ring lands on his head like a crown: dignity to the end.
+  // ---- the last bow. The thread inside him gives, and he comes apart like a string of beads. One steel ring lands on
+  // his head like a crown: dignity to the end.
   function end(p, u, t, calm) {
     const bow = ease(u / 0.42),
       crack = beat(u, 0.9, 1.05, 1.2, 1.4),
@@ -1038,8 +1046,8 @@ export function makeActing(me) {
       [-1, 'R'],
     ]) {
       const jig = G1.wing.x * (k === 'L' ? 1 : 0.85),
-        sw = J['wing' + k].scale.setScalar(1 + P.grow),
         sq = P['q' + k] + 0.06 * G1.pad.x + 0.01 * shake * sin(t * 88 + s);
+      J['wing' + k].scale.setScalar(1 + P.grow);
       J['link' + k].rotation.y = -s * (P['l' + k] + 0.4 * jig);
       J['wing' + k].rotation.y = -s * (P['w' + k] + jig);
       const f = P.fl;
@@ -1116,7 +1124,8 @@ export function makeActing(me) {
       h = (barrel ? LONG[i] / 2 + 0.03 : 0.21) * ay + (barrel ? R[i] * 1.16 : R[i - 40] * 1.13) * sqrt(1 - ay * ay);
     j.position.y = max(j.position.y, h);
   }
-  // One sponge: every corner lies between the same places of the two arms. Pressed together it swells to the front and back; empty it is thin.
+  // One sponge: every corner lies between the same places of the two arms. Pressed together it swells to the front and
+  // back; empty it is thin.
   const { t: PT, k: PK } = PAD,
     NP = (PT + 1) * (PK + 1);
   function soft(m, s, sq, fl) {

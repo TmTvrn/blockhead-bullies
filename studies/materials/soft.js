@@ -25,12 +25,69 @@ void body(){vec4 c=lumps_(vec2(uSoft.x),vec2(0.));col=mix(uDeep,uLight,sat(.5+(c
 // soft: tiles a metre, roughness, lumps, mist; far: how much of it distance adds; glow: own light at the edge, core: where one looks straight into it
 const LOOK = {
   dark: { deep: '#040305', light: '#080709', soft: [0.5, 0.8, 0, 0] },
-  lamp: { deep: '#8fa4d8', light: '#a9bbe6', glow: '#a3b8f0', k: 0.7, core: '#f4f8ff', hot: 1.6, soft: [0.5, 0.3, 0, 0] },
-  amber: { deep: '#7a2c00', light: '#8c3a02', glow: '#ff7400', k: 0.62, core: '#ffcf1e', hot: 0.95, soft: [0.5, 0.25, 0, 0] },
+  lamp: {
+    deep: '#8fa4d8',
+    light: '#a9bbe6',
+    glow: '#a3b8f0',
+    k: 0.7,
+    core: '#f4f8ff',
+    hot: 1.6,
+    soft: [0.5, 0.3, 0, 0],
+  },
+  amber: {
+    deep: '#7a2c00',
+    light: '#8c3a02',
+    glow: '#ff7400',
+    k: 0.62,
+    core: '#ffcf1e',
+    hot: 0.95,
+    soft: [0.5, 0.25, 0, 0],
+  },
   wall: { deep: '#2c313f', light: '#3a4152', soft: [0.13, 0.8, 0.006, 0] },
   cloud: { deep: '#e6dfe2', light: '#fff9f4', mist: '#f6dcd3', glow: '#6a6468', k: 1, soft: [0.12, 0.95, 0.03, 0.35] },
   hill: { deep: '#7c905e', light: '#a9b57a', mist: '#9db4d2', far: 0.8, glow: '#1a1c18', soft: [0.05, 0.9, 0.02, 0.8] },
 };
-const color = (hex, k = 1) => { const c = rgb(hex); c.value.multiplyScalar(k); return c; };
-export const SOFT = { foam: (s) => make('foam', {}, { family: 'foam', body: foam, uses: ['mix', 'foam'], uniforms: { uDeep: rgb('#dc6212'), uLight: rgb('#ff9434'), uPit: rgb('#b04410'), uThin: rgb('#ffb066') } }, s),
-  ...Object.fromEntries(Object.entries(LOOK).map(([name, l]) => [name, (s) => make(name, { clearcoat: 0 }, { family: 'plain', body: plain, uses: ['mix'], uniforms: { uDeep: rgb(l.deep), uLight: rgb(l.light), uGlow: color(l.glow ?? '#000', l.k), uCore: color(l.core ?? l.glow ?? '#000', l.hot ?? l.k), uMist: rgb(l.mist ?? '#000'), uSoft: num(...l.soft), uFar: num(l.far ?? 0) } }, s)])) };
+const color = (hex, k = 1) => {
+  const c = rgb(hex);
+  c.value.multiplyScalar(k);
+  return c;
+};
+export const SOFT = {
+  foam: (s) =>
+    make(
+      'foam',
+      {},
+      {
+        family: 'foam',
+        body: foam,
+        uses: ['mix', 'foam'],
+        uniforms: { uDeep: rgb('#dc6212'), uLight: rgb('#ff9434'), uPit: rgb('#b04410'), uThin: rgb('#ffb066') },
+      },
+      s,
+    ),
+  ...Object.fromEntries(
+    Object.entries(LOOK).map(([name, l]) => [
+      name,
+      (s) =>
+        make(
+          name,
+          { clearcoat: 0 },
+          {
+            family: 'plain',
+            body: plain,
+            uses: ['mix'],
+            uniforms: {
+              uDeep: rgb(l.deep),
+              uLight: rgb(l.light),
+              uGlow: color(l.glow ?? '#000', l.k),
+              uCore: color(l.core ?? l.glow ?? '#000', l.hot ?? l.k),
+              uMist: rgb(l.mist ?? '#000'),
+              uSoft: num(...l.soft),
+              uFar: num(l.far ?? 0),
+            },
+          },
+          s,
+        ),
+    ]),
+  ),
+};

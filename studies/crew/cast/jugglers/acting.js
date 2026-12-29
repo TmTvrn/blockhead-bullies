@@ -1,17 +1,18 @@
-// What the jugglers do. aim() turns a state into plain numbers (P: a set for each half, one for the ball), apply() into joints: two halves on
-// one leg each, the ball, and one cord from drum to drum that runs through the collar of the hook. Halves travel in hops (hops()): a foot is
-// either in the air or it stands. The cord takes its way from where the ends are: straight, hanging, or wound round both of them.
+// What the jugglers do. aim() turns a state into plain numbers (P: a set for each half, one for the ball), apply() into
+// joints: two halves on one leg each, the ball, and one cord from drum to drum that runs through the collar of the
+// hook. Halves travel in hops (hops()): a foot is either in the air or it stands. The cord takes its way from where the
+// ends are: straight, hanging, or wound round both of them.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, keys, ring, leg, rehang } from '../../kit/acting/limbs.js';
+import { V, keys, ring, leg, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
-import { MID, CX, HIP, THIGH, SHIN, ANKLE, BALL, SEAT, ANCHOR, HOOK, CORD } from './model.js';
-const { floor, hypot, atan2, sqrt } = Math,
+import { MID, CX, HIP, THIGH, SHIN, ANKLE, BALL, SEAT, ANCHOR, HOOK } from './model.js';
+const { floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
   TAU = 2 * PI,
   TWO = ['L', 'R'],
@@ -26,7 +27,7 @@ export const CARD = {
     'They turn their cord as a skipping rope, and for the first time they keep the same time, because a little one is jumping.',
   size: [3.4, 2.8, 16],
 };
-export const WIND = 3.3,
+const WIND = 3.3,
   SHOT = 2.1,
   TIED = 4.4,
   CLAP = [1.7, 1.3],
@@ -63,7 +64,8 @@ const CYCLE = 1.0,
   TOP = MID + SEAT[1],
   HALF = ['x', 'y', 'z', 'rx', 'ry', 'rz', 'fx', 'fy', 'fz', 'fp', 'fr', 'tuck', 'o', 'u', 'kn'],
   WOUND = [0, 0.98, 2.12];
-// A half goes its way in hops: [[start, seconds, x, z, height, yaw], ...] after `from` [x, z, yaw]. It crouches before and gives after.
+// A half goes its way in hops: [[start, seconds, x, z, height, yaw], ...] after `from` [x, z, yaw]. It crouches before
+// and gives after.
 function hops(q, from, list) {
   let [x, z, a] = from,
     y = 0,
@@ -107,7 +109,6 @@ export function makeActing(me) {
       by: 2,
       bz: 0,
       sag: 0.3,
-      turn: 0,
       hang: 0.5,
       back: 0.4,
       swing: 0,
@@ -249,7 +250,8 @@ export function makeActing(me) {
     else if (k === 'stun') dizzy(p, t, calm);
     else if (f.mood) emote(k, p, t, f, calm, extra);
     else if (k === 'idle' && extra.calm && !extra.broken && m < 0.05) fidget(t, calm);
-    // Standing about, they lean away from each other: a gap one can look through, and his left half on his toes, because he is the taller one, he says.
+    // Standing about, they lean away from each other: a gap one can look through, and his left half on his toes,
+    // because he is the taller one, he says.
     if (k === 'idle') {
       const own = t - since,
         env = (u) => (u < 0 ? 0 : ease(min(u, 1 - u) / 0.05)),
@@ -365,7 +367,7 @@ export function makeActing(me) {
       -sin(a) * r[1],
     ];
   };
-  function shoot(q, t, calm) {
+  function shoot(q) {
     const out = clamp01(q / 0.22),
       hit = q - 0.24,
       home = clamp01((q - 0.52) / 0.42),
@@ -573,7 +575,7 @@ export function makeActing(me) {
     });
     moods(q < 0.5 ? 'smug' : q < 1.2 ? 'grit' : 'manic', q < 0.5 ? 'smug' : q < 1.2 ? 'grit' : 'manic');
   }
-  function slam(q, t, calm) {
+  function slam(q) {
     const HIT = 0.3,
       w = q - HIT,
       k = beat(w, -0.005, 0.03, 0.06, 0.28);
@@ -616,7 +618,7 @@ export function makeActing(me) {
       });
     } else moods('stun', 'stun');
   }
-  function homeward(q, t, calm) {
+  function homeward(q) {
     both((n, s, f) => {
       const d = s > 0 ? 0 : 0.14;
       put(
@@ -764,11 +766,10 @@ export function makeActing(me) {
       s = (u - i - 0.5) / 0.5;
     return s <= 0 ? [i, 0] : [i + ease(s), s];
   };
-  function dizzy(p, t, calm) {
+  function dizzy(p) {
     const on = ease(p / 0.08) * (1 - ease((p - 0.86) / 0.13)),
       a = TAU * ease(p / 0.95),
       q = p * 20;
-    P.turn = 0;
     both((n, s, e) => {
       const [i, u] = stair((a / TAU) * 5 + (s > 0 ? 0.5 : 0)),
         at = ((i - (s > 0 ? 0.5 : 0) + (s > 0 ? 0.5 * clamp01(p * 12) : 0)) / 5) * TAU;
@@ -791,7 +792,7 @@ export function makeActing(me) {
     P.roll = q * 0.4 * on;
     live.dizzy = on;
   }
-  function fidget(t, calm) {
+  function fidget(t) {
     const own = t - since,
       nudge = now(own, 8.6, 3.2, 0.6),
       nap = now(own, 8.6, 3.6, 4.6); // from the moment he has nothing to do, so nobody drops in halfway through
@@ -848,7 +849,6 @@ export function makeActing(me) {
             [1.92, 0.24, 0, 0, 0.5],
           ],
         );
-      P.kn = 0;
       put('L', l);
       P.rxR = 0.05 * doze;
       P.yR += -0.1 * doze + 0.05 * sin(q * 5) * doze;
@@ -892,7 +892,7 @@ export function makeActing(me) {
   }
 
   // ---- the hook opens: no ball. The cord does what cords do, and there they are: complete, and inside out.
-  function disarmed(p, t, calm) {
+  function disarmed(p) {
     const q = p * GONE,
       un = clamp01(q / 0.62),
       SNAP = 1.42;
@@ -900,16 +900,14 @@ export function makeActing(me) {
     K.gone = false;
     P.sit = 0;
     K.wrap = max(0, 1 - ease(un));
-    const w = K.wrap,
-      roll = clamp01((q - 0.12) / 1.3),
+    const roll = clamp01((q - 0.12) / 1.3),
       drop = clamp01(q / 0.16);
     ball(mix(0, -3.6, ease(roll) ** 0.9), mix(WOUND[1], BALL + 0.04, drop), mix(WOUND[2], 3.4, 1 - (1 - roll) ** 2));
     P.ballRoll = 5.6 * (1 - (1 - roll) ** 2);
     P.hang = 0.95;
     P.back = 0.1;
     P.sag = 0.5;
-    const SEEK = 2.2,
-      l = hops(
+    const l = hops(
         q,
         [0, 0, 0],
         [
@@ -943,7 +941,7 @@ export function makeActing(me) {
     P.fzR -= 1.35 * pass;
     const out = beat(q, 0.72, 0.85, 1.0, 1.12),
       clang = ring(q - SNAP, 5, 7);
-    both((n, s, e) => {
+    both((n, s) => {
       P['rz' + n] += -s * 0.22 * out - s * 0.06 * clang;
       P['x' + n] += s * 0.25 * out;
     });
@@ -1034,7 +1032,7 @@ export function makeActing(me) {
     P.nod = 0.05 * ease((q - 3.4) / 0.4);
   }
   // Skipping rope. One, two. One, two. They both notice it at the same time.
-  function helps(p, t, calm) {
+  function helps(p) {
     P.jump = 1;
     const a = p * 2 * TAU,
       X = 2.55 - CX,
@@ -1062,7 +1060,7 @@ export function makeActing(me) {
     });
   }
   // The ball goes up, comes down, and does what the saw has not finished.
-  function split(q, t, calm) {
+  function split(q) {
     const up = clamp01((q - 0.12) / 0.62),
       HIT = 0.74,
       w = q - HIT,
@@ -1143,7 +1141,6 @@ export function makeActing(me) {
     rehang(J, me.nodes);
     all.setFromEuler(e.set(P.nod + G.nod.x * c * P.loose, 0, P.tilt + G.tilt.x * c * P.loose));
     slack = 0;
-    let gap = 0;
     for (const n of TWO) {
       const s = SIGN[n],
         b = J['half' + n],
@@ -1193,7 +1190,6 @@ export function makeActing(me) {
         .set(s * ANCHOR[0] - s * CX, ANCHOR[1], ANCHOR[2])
         .applyQuaternion(b.quaternion)
         .add(b.position);
-      gap += b.position.y / 2;
       J['key' + n].rotation.z = s * (0.5 * floor((P.t ?? 0) / 0.9 + (s > 0 ? 0 : 0.5)) + G.key.x * c);
       J['drum' + n].rotation.z = 0;
     }
@@ -1203,7 +1199,10 @@ export function makeActing(me) {
     u0.set(SEAT[0] + P.jx, SEAT[1] + P.jy + G.ball.x * c, SEAT[2] + P.jz)
       .applyQuaternion(all)
       .add(v);
-    if (P.oL) (about(u0.sub(v), P.oL), u0.add(v));
+    if (P.oL) {
+      about(u0.sub(v), P.oL);
+      u0.add(v);
+    }
     B.position.set(P.bx, P.by, P.bz).lerp(u0, P.sit);
     ax.subVectors(A.L, A.R);
     if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0);
@@ -1285,7 +1284,8 @@ export function makeActing(me) {
     q.setFromUnitVectors(UP, v.set(-0.34, 0, -0.94)).multiply(q1.setFromAxisAngle(UP, -(P.ballRoll ?? 0)));
     J.ball.quaternion.identity().slerp(q, clamp01((P.ballRoll ?? 0) / 1.6));
   }
-  // The way round both halves: angle 90 degrees = behind them, on over his right side to the front. Front above the face, and front below it.
+  // The way round both halves: angle 90 degrees = behind them, on over his right side to the front. Front above the
+  // face, and front below it.
   const HIGH = [
     [PI / 2, 1.46],
     [1.25 * PI, 1.24],
@@ -1316,8 +1316,7 @@ export function makeActing(me) {
   }
   const v2 = V(),
     c1 = V(),
-    c2 = V(),
-    pt = V();
+    c2 = V();
   function strand(n, k, o) {
     const s = SIGN[n],
       a = A[n];
@@ -1353,7 +1352,7 @@ export function makeActing(me) {
       .addScaledVector(c2, 3 * h * k * k)
       .addScaledVector(hook, k * k * k);
   }
-  function cord(wide) {
+  function cord() {
     const long = K.wrap > 0 ? 9 : K.rope ? 9 : A.L.distanceTo(hook) + A.R.distanceTo(hook),
       thin = max(0.68, min(1, sqrt(3.4 / long)));
     me.cord.set(
@@ -1573,4 +1572,3 @@ export function makeActing(me) {
   };
 }
 const UP = new T.Vector3(0, 1, 0);
-void atan2;

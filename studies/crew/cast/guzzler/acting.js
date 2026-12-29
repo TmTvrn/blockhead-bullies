@@ -1,28 +1,24 @@
-// How guzzler moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// He walks like a boat on crutches: both fins plant, the hull swings through and lands on its runners, the fins come after.
+// How guzzler moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// He walks like a boat on crutches: both fins plant, the hull swings through and lands on its runners, the fins come
+// after.
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
-import { PI, sin, cos, max, min, abs, beat, pulse, now, span } from '../../../../game/src/actors/kit/curves.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
+import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
-import { SCALE } from '../../../bullies-v2/rig.js';
 import { ARM, C, CORNERS, FIN, SHOULDER, STUB, TIP, TIPS } from './model.js';
-import { V, mix, reach, stand, flight, slide, inAll, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { V, reach, stand, flight, slide, putInAll, pieces, ramp, hash } from '../../kit/acting/pieces.js';
+import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
 import { weld } from '../../kit/weld.js';
 const { floor, hypot, PI: pi } = Math,
-  NONE = Object.freeze({}),
-  hash = (n) => {
-    const v = sin(n * 91.7 + 3.1) * 43758.5;
-    return v - floor(v);
-  },
-  sm = (a, b, x) => ease((x - a) / (b - a));
+  NONE = Object.freeze({});
 const BELLYUP = 1.0; // how long the empty glutton lies on his back
 const LEAVE = 0.1,
   AIR = 1.15; // his lamp leaves the maw so long after the burp began and is in the air so long
 const STEP = 0.86,
   SPEED = 2.3,
   BELLY = 0.42,
-  UP = V(0, 1, 0),
   SOLE = 0.015;
 
 export const CARD = {
@@ -66,22 +62,7 @@ export function makeActing(me) {
   const J = me.joints,
     all = J.all,
     live = (me.live = { lamp: 0, beam: 0, dizzy: 0, steam: 0 }),
-    KEEP = [
-      't',
-      'calm',
-      'p',
-      'blow',
-      'blowT',
-      'burst',
-      'ru',
-      'rd',
-      'wedge',
-      'wedgeT',
-      'chums',
-      'bare',
-      'alone',
-      'toss',
-    ];
+    KEEP = ['t', 'calm', 'p', 'blow', 'blowT', 'burst', 'ru', 'rd', 'wedge', 'wedgeT', 'chums', 'bare', 'toss'];
   const fresh = () => ({
     x: 0,
     y: 0,
@@ -131,7 +112,6 @@ export function makeActing(me) {
     wedgeT: -1,
     chums: 0,
     bare: 0,
-    alone: 0,
     toss: -1,
     clean: 0,
   });
@@ -148,11 +128,10 @@ export function makeActing(me) {
     wasBlow = -1,
     wasToss = -1,
     wasBurst = -1,
-    wasR = [-1, -1],
     wasY = 0,
-    handle = null,
-    turnNow = 0;
-  const G = {
+    handle = null;
+  const wasR = [-1, -1],
+    G = {
       rx: spring(8, 0.22, 0.3, 0.25),
       rz: spring(8, 0.22, 0.3, 0.25),
       up: spring(26, 0.2, 0.35, 0.3),
@@ -170,7 +149,8 @@ export function makeActing(me) {
     for (const i of [0, 1]) for (const n in o) P[n + i] = typeof o[n] === 'function' ? o[n](i ? 1 : -1, i) : o[n];
   }; // fin 0 is his right (-x)
 
-  // The gait. While the runners stand on the floor the hull goes back exactly as fast as he goes forward; so do the fins while they stand.
+  // The gait. While the runners stand on the floor the hull goes back exactly as fast as he goes forward; so do the
+  // fins while they stand.
   function walk(t, m) {
     if (m < 0.01) return;
     const v = speed ?? m * SPEED,
@@ -294,16 +274,17 @@ export function makeActing(me) {
   }
   const nothing = () => {};
 
-  // 1 the lamp swings and the eyes go with it. 2 the maw opens and pulls. 3 the lamp goes in too, clap. 4 he holds it, round and glowing.
+  // 1 the lamp swings and the eyes go with it. 2 the maw opens and pulls. 3 the lamp goes in too, clap. 4 he holds it,
+  // round and glowing.
   function gulp(t, p, F, calm) {
     const w = p * 3.4,
       s = w < 0.95 ? (w * 1.35) / 0.95 : w + 0.4,
-      lure = sm(0, 0.22, w) * (1 - sm(0.9, 1.15, w)),
-      swing = sin((w - 0.08) * 8.8) * (1 - 0.92 * sm(0.52, 0.66, w)),
+      lure = ramp(0, 0.22, w) * (1 - ramp(0.9, 1.15, w)),
+      swing = sin((w - 0.08) * 8.8) * (1 - 0.92 * ramp(0.52, 0.66, w)),
       rumble = beat(w, 0.62, 0.68, 0.7, 0.8) + 1.4 * beat(w, 0.8, 0.86, 0.88, 0.98),
-      open = sm(1.36, 1.62, s) * (1 - sm(2.92, 3.0, s)),
-      pull = sm(1.5, 2.3, s) * (1 - sm(2.9, 3.0, s)),
-      hold = sm(2.95, 3.05, s),
+      open = ramp(1.36, 1.62, s) * (1 - ramp(2.92, 3.0, s)),
+      pull = ramp(1.5, 2.3, s) * (1 - ramp(2.9, 3.0, s)),
+      hold = ramp(2.95, 3.05, s),
       late = clamp01((s - 3.0) / 0.8);
     P.swx = 0.85 * swing * lure;
     P.lit = 0.8 + 0.5 * lure;
@@ -332,11 +313,12 @@ export function makeActing(me) {
       step = fed ** 1.4;
     P.swell += 0.8 * step * (0.92 + 0.08 * sin(t * 23)) + 0.3 * hold;
     P.green = 0.55 * step * (1 - 0.3 * hold);
-    P.z = -0.12 * lure + (0.2 + 0.6 * sm(1.6, 2.7, s) + 0.05 * sin(t * 13) * pull * calm) * open;
+    P.z = -0.12 * lure + (0.2 + 0.6 * ramp(1.6, 2.7, s) + 0.05 * sin(t * 13) * pull * calm) * open;
     fins({ z: 0.35 * open, x: (d) => d * 0.12 * open, w: 0.15 * open });
     // His own lamp: it streams towards the maw, holds, holds, and is gone.
-    P.eat = s < 2.45 ? 0.38 * sm(1.6, 2.2, s) + 0.03 * pull * sin(t * 26) : s < 3 ? mix(0.38, 1, sm(2.45, 2.88, s)) : 1;
-    P.arm += 0.3 * sm(1.7, 2.8, s) * (1 - 0.4 * hold);
+    P.eat =
+      s < 2.45 ? 0.38 * ramp(1.6, 2.2, s) + 0.03 * pull * sin(t * 26) : s < 3 ? mix(0.38, 1, ramp(2.45, 2.88, s)) : 1;
+    P.arm += 0.3 * ramp(1.7, 2.8, s) * (1 - 0.4 * hold);
     if (s > 2.3 && s < 3) {
       F.mood = 'bellow';
       F.up = 0.8;
@@ -370,9 +352,9 @@ export function makeActing(me) {
   // The burp: everything he had, his lamp last.
   function burp(t, p, F, calm) {
     const duck = beat(p, -0.03, 0.05, 0.05, 0.12),
-      out = sm(0.05, 0.1, p) * (1 - sm(0.72, 1, p)),
-      left = 1 - sm(0.07, 0.55, p),
-      back = sm(0.05, 0.22, p);
+      out = ramp(0.05, 0.1, p) * (1 - ramp(0.72, 1, p)),
+      left = 1 - ramp(0.07, 0.55, p),
+      back = ramp(0.05, 0.22, p);
     P.blow = p;
     P.blowT = p * 0.95;
     P.up = 0.5 * out + 0.05 * sin(t * 47) * out * calm;
@@ -380,17 +362,17 @@ export function makeActing(me) {
     P.swell = 0.1 + 1.25 * left + 0.12 * sin(p * 50) * left;
     P.level = 0.12 + 0.6 * left ** 7;
     P.green = 0.5 * left;
-    P.warm = 1.4 * (1 - sm(0.1, 0.3, p));
-    P.rx = 0.12 * duck - 0.24 * back * (1 - sm(0.6, 1, p));
-    P.z = -0.35 - 0.75 * back + 0.35 * sm(0.75, 1, p);
+    P.warm = 1.4 * (1 - ramp(0.1, 0.3, p));
+    P.rx = 0.12 * duck - 0.24 * back * (1 - ramp(0.6, 1, p));
+    P.z = -0.35 - 0.75 * back + 0.35 * ramp(0.75, 1, p);
     P.shake = 1.6 * out;
     P.y = 0.14 * out * abs(sin(p * 28));
     P.eat = P.blowT < LEAVE ? 1 : 0;
     P.toss = P.blowT - LEAVE;
-    P.swz = 1.15 * sm(0.18, 0.32, p) * (1 - sm(0.45, 0.9, p));
-    P.arm = 0.35 * (1 - sm(0.1, 0.2, p)) - 0.35 * beat(p, 0.14, 0.3, 0.4, 0.9);
+    P.swz = 1.15 * ramp(0.18, 0.32, p) * (1 - ramp(0.45, 0.9, p));
+    P.arm = 0.35 * (1 - ramp(0.1, 0.2, p)) - 0.35 * beat(p, 0.14, 0.3, 0.4, 0.9);
     P.lit = 1.2;
-    P.steam = 0.8 * sm(0.55, 0.75, p);
+    P.steam = 0.8 * ramp(0.55, 0.75, p);
     fins({ z: 0.35 - 0.2 * back, x: (d) => d * 0.12, w: 0.15 });
     F.mood = p < 0.05 ? 'grit' : p < 0.74 ? 'bellow' : 'dazed';
     F.glow = out;
@@ -400,7 +382,8 @@ export function makeActing(me) {
       F.look = 0.3 * sin(p * 16);
     }
   }
-  // The plates rattle home, the lamp comes back in three flickers. One more little one gets out. He looks round: that was not him.
+  // The plates rattle home, the lamp comes back in three flickers. One more little one gets out. He looks round: that
+  // was not him.
   function settle(t, p, F, calm) {
     const raw = p * (2.2 + BELLYUP),
       s = raw < 1.0 ? raw : max(1.0, raw - BELLYUP),
@@ -408,15 +391,15 @@ export function makeActing(me) {
       clack = LEAVE + AIR - 0.95,
       land = beat(s, clack, clack + 0.05, clack + 0.07, clack + 0.24),
       burpAt = beat(s, 1.18, 1.25, 1.3, 1.5),
-      pant = (1 - sm(0.6, 1.1, s)) * abs(sin(s * 7));
+      pant = (1 - ramp(0.6, 1.1, s)) * abs(sin(s * 7));
     P.blow = 1 + s / 2.2;
     P.blowT = 0.95 + s;
-    P.z = -0.75 * (1 - sm(0, 0.5, s)) + 0;
-    fins({ z: 0.15 * (1 - sm(0.5, 0.8, s)), y: (d) => 0.25 * beat(s, 0.5, 0.6, 0.65, 0.8) });
+    P.z = -0.75 * (1 - ramp(0, 0.5, s)) + 0;
+    fins({ z: 0.15 * (1 - ramp(0.5, 0.8, s)), y: () => 0.25 * beat(s, 0.5, 0.6, 0.65, 0.8) });
     P.dn = 0.28 * pant * calm + 0.3 * burpAt;
     P.up = 0.05 * pant + 0.1 * burpAt;
     P.swell = 0.1 + 0.2 * pant * 0.5 + 0.35 * beat(s, 0.95, 1.16, 1.18, 1.28);
-    P.steam = 0.6 * (1 - sm(0, 0.7, s));
+    P.steam = 0.6 * (1 - ramp(0, 0.7, s));
     P.swz = 0;
     P.toss = P.blowT - LEAVE;
     P.lit =
@@ -446,7 +429,8 @@ export function makeActing(me) {
     if (s < clack) F.mood = 'shock';
     else if (s < clack + 0.3) F.mood = 'stun';
     P.steam += 0.5 * burpAt;
-    // Nothing left in him. The burp has pushed him over backwards: maw open and empty, fins in the air, stars. That is where you get at him.
+    // Nothing left in him. The burp has pushed him over backwards: maw open and empty, fins in the air, stars. That is
+    // where you get at him.
     if (over > 0) {
       const q = 0.5 + 0.5 * sin(raw * 9);
       P.rx = mix(P.rx, -0.47 + 0.02 * q, over);
@@ -470,7 +454,7 @@ export function makeActing(me) {
 
   // The bite: he rears on his tail, throws himself forward and bites the floor. Then he is stuck in it.
   function rear(t, p, F, calm) {
-    const a = sm(0, 0.6, p),
+    const a = ramp(0, 0.6, p),
       q = p * p;
     P.rx = -0.28 * a - 0.04 * q;
     P.z = -0.5 * a;
@@ -486,15 +470,15 @@ export function makeActing(me) {
   }
   const BOW = 0.86;
   function bite(t, p, F) {
-    const go = sm(0, 0.42, p),
-      shut = sm(0.36, 0.46, p);
+    const go = ramp(0, 0.42, p),
+      shut = ramp(0.36, 0.46, p);
     P.rx = mix(-0.32, BOW, go ** 1.3);
     P.z = mix(-0.5, 0.9, go);
     P.y = 0.1 + 0.95 * sin(PI * clamp01(p / 0.45)) * (p < 0.45 ? 1 : 0);
     P.up = 0.34 * (1 - shut) + 0.12 * go * (1 - shut);
     P.dn = mix(0.55, 0.9, go) * (1 - shut);
     P.shake = 1 - shut;
-    P.arm = 0.5 * shut * (1 - sm(0.5, 0.9, p));
+    P.arm = 0.5 * shut * (1 - ramp(0.5, 0.9, p));
     F.mood = p < 0.4 ? 'bellow' : 'grit';
     F.brow = -1;
     fins({ z: 0.5 * go, y: 0.5 * sin(PI * clamp01(p / 0.45)), x: (s) => s * 0.25 * go });
@@ -503,8 +487,8 @@ export function makeActing(me) {
     const s = p * 1.9,
       a = beat(s, 0.35, 0.5, 0.55, 0.68),
       b = beat(s, 0.78, 0.92, 0.97, 1.08),
-      pop = sm(1.2, 1.28, s),
-      home = sm(1.45, 1.85, s);
+      pop = ramp(1.2, 1.28, s),
+      home = ramp(1.45, 1.85, s);
     P.rx = (BOW - 0.12 * a - 0.17 * b) * (1 - pop) + -0.3 * beat(s, 1.2, 1.32, 1.36, 1.7);
     P.z = 0.9 * (1 - home) - 0.25 * (a + b) * 0 - 0.5 * beat(s, 1.2, 1.32, 1.4, 1.8);
     P.y = 0.5 * beat(s, 1.2, 1.3, 1.32, 1.44);
@@ -514,7 +498,7 @@ export function makeActing(me) {
     P.ripple = 0;
     P.swell += 0.3 * (a + b);
     fins({
-      z: (d) => 0.5 * (1 - home) + 0.25 * (a + b),
+      z: () => 0.5 * (1 - home) + 0.25 * (a + b),
       x: (d) => d * 0.25 * (1 - home),
       y: (d, i) => 0.3 * beat(s, 1.45 + i * 0.12, 1.55 + i * 0.12, 1.6 + i * 0.12, 1.75 + i * 0.12),
     });
@@ -522,9 +506,10 @@ export function makeActing(me) {
     F.up = s < 1.2 ? 0.8 : 0;
   }
 
-  // He laughs with his mouth shut, so it comes out between the plates: a wave from the brow to the tail with every "ha".
+  // He laughs with his mouth shut, so it comes out between the plates: a wave from the brow to the tail with every
+  // "ha".
   function laugh(t, p, F, calm) {
-    const on = sm(0, 0.08, p),
+    const on = ramp(0, 0.08, p),
       ha = max(0, sin(t * 10)) * on;
     P.ripple = 1.1 * on;
     P.green = 0.25 * ha + 0.05;
@@ -563,7 +548,7 @@ export function makeActing(me) {
   }
   // Hit on the head he falls for his own trick: the lamp goes round and round, and his eyes with it.
   function dizzy(t, p, F, calm) {
-    const on = sm(0, 0.08, p) * (1 - sm(0.86, 1, p)),
+    const on = ramp(0, 0.08, p) * (1 - ramp(0.86, 1, p)),
       a = t * 5.6;
     P.swx = 0.8 * cos(a) * on;
     P.swz = 0.8 * sin(a) * on;
@@ -578,19 +563,19 @@ export function makeActing(me) {
     P.tail = 0.4 * sin(a - 2);
   }
 
-  // The bolt stands between his jaws; he strains, and the latches of his upper teeth give way. He looks tough with what is left. Then that goes as well.
-  function disarmed(t, p, F, calm) {
+  // The bolt stands between his jaws; he strains, and the latches of his upper teeth give way. He looks tough with what
+  // is left. Then that goes as well.
+  function disarmed(t, p, F) {
     const s = p * 5.6,
       stuck = s < 1.72 ? 1 : 0,
       bang = beat(s, 0.28, 0.32, 0.36, 0.6),
       strain = beat(s, 0.75, 0.95, 1.05, 1.15) + 1.25 * beat(s, 1.25, 1.5, 1.68, 1.76),
-      gape = sm(0, 0.16, s) * stuck,
-      tough = sm(2.25, 2.45, s) * (1 - sm(3.35, 3.45, s)),
+      gape = ramp(0, 0.16, s) * stuck,
+      tough = ramp(2.25, 2.45, s) * (1 - ramp(3.35, 3.45, s)),
       snap = beat(s, 2.62, 2.7, 2.72, 2.79) + beat(s, 2.95, 3.03, 3.05, 3.12),
-      bare = sm(4.1, 4.6, s);
+      bare = ramp(4.1, 4.6, s);
     P.wedge = s < 0.3 ? 0 : 1;
     P.wedgeT = s < 1.72 ? -1 : s - 1.72;
-    P.alone = s;
     P.ru = s < 1.72 ? -1 : s - 1.72;
     P.rd = s < 3.4 ? -1 : s - 3.4;
     P.up = 0.36 * gape - 0.035 * strain;
@@ -637,22 +622,22 @@ export function makeActing(me) {
     }
     P.level = 0.14;
   }
-  // The fins fold over his face, the lamp goes down. He waits for the blow. Nothing. One fin sinks a little, one eye; then slowly both.
+  // The fins fold over his face, the lamp goes down. He waits for the blow. Nothing. One fin sinks a little, one eye;
+  // then slowly both.
   function surrender(t, p, F, calm) {
     const s = p * 4,
-      on = sm(0, 0.42, s),
-      one = sm(1.55, 1.95, s) - sm(2.15, 2.3, s) * 0.85 + 0.85 * sm(2.6, 2.95, s),
-      low = sm(3.05, 3.85, s),
+      on = ramp(0, 0.42, s),
+      one = ramp(1.55, 1.95, s) - ramp(2.15, 2.3, s) * 0.85 + 0.85 * ramp(2.6, 2.95, s),
+      low = ramp(3.05, 3.85, s),
       tremble = beat(s, 0.36, 0.46, 0.8, 0.9) + beat(s, 1.12, 1.2, 1.5, 1.62) + 0.7 * beat(s, 2.2, 2.28, 2.45, 2.6),
       shiver = (d) => sin((t - d) * 60) * tremble * calm;
     P.c0 = P.c1 = on * (1 - low);
     P.k0 = one;
-    P.k1 = 0.12 * one + 0.6 * sm(2.9, 3.2, s);
+    P.k1 = 0.12 * one + 0.6 * ramp(2.9, 3.2, s);
     P.ru = 9;
     P.rd = 9;
     P.wedge = 1;
     P.wedgeT = 9;
-    P.alone = 9;
     P.rx = 0.18 * on - 0.12 * low;
     P.z = -0.35 * on * (1 - 0.6 * low);
     P.lit = mix(0.75, 0.1, on) + 0.35 * low;
@@ -706,8 +691,9 @@ export function makeActing(me) {
     F.mood = see > 0.4 ? 'chuckle' : p > 0.86 && p < 0.9 ? 'blink' : 'smug';
     F.brow = 0.8;
   }
-  // From far away, in the evening: one paddle goes up as high as a mast, his mouth stands wide open with joy, he rolls like a boat and the lamp swings the other way. Then the
-  // lamp goes out. He looks up at it. One knock with the paddle, another one: there it is again, and much too bright.
+  // From far away, in the evening: one paddle goes up as high as a mast, his mouth stands wide open with joy, he rolls
+  // like a boat and the lamp swings the other way. Then the lamp goes out. He looks up at it. One knock with the
+  // paddle, another one: there it is again, and much too bright.
   function waves(t, p, F, calm, extra) {
     const s = p * 4,
       reduce = calm < 1,
@@ -768,7 +754,7 @@ export function makeActing(me) {
     P.x1 += 7 * up * (1 - up);
     P.x1 = mix(P.x1, -0.65 - 0.66 * knock, reachUp);
     P.y1 = mix(P.y1, 6.15, reachUp);
-    P.z1 = mix(P.z1, -0.5, reachUp); /* beside the lamp, on its own depth: the edge meets the housing */
+    P.z1 = mix(P.z1, -0.5, reachUp); // beside the lamp, on its own depth: the edge meets the housing
     P.x0 = -0.15 * up;
     P.y0 = 0.5 * max(0, st);
     P.w0 = 0.1 * up;
@@ -782,7 +768,7 @@ export function makeActing(me) {
   // Cracks of light, one last gulp of air, and he goes to pieces. The lamp is the last to stop.
   function die(t, p, F, calm) {
     const s = p * 1.9,
-      c = sm(0, 0.5, s);
+      c = ramp(0, 0.5, s);
     P.shake = 2.2 * c;
     P.swell = 0.1 + 0.9 * c * c;
     P.warm = 1.6 * c * (0.7 + 0.3 * sin(t * 40));
@@ -807,11 +793,12 @@ export function makeActing(me) {
       h = now(t, 8, 2.2, 5.1),
       k = now(t, 8, 1.5, 7.35);
     if (k >= 0) {
-      // Somebody he swallowed knocks from inside: knock, knock. He looks down. Knock! He swallows once more, and it is quiet.
+      // Somebody he swallowed knocks from inside: knock, knock. He looks down. Knock! He swallows once more, and it is
+      // quiet.
       const s = k * 1.5,
         kn = beat(s, 0.12, 0.16, 0.17, 0.27) + beat(s, 0.32, 0.36, 0.37, 0.47) + 1.5 * beat(s, 0.8, 0.84, 0.86, 0.98),
         gulp = beat(s, 1.08, 1.2, 1.24, 1.42),
-        eye = sm(0.4, 0.5, s) * (1 - sm(1.2, 1.4, s));
+        eye = ramp(0.4, 0.5, s) * (1 - ramp(1.2, 1.4, s));
       P.swell += 0.5 * kn - 0.05 * gulp;
       P.ripple = 1.1 * kn;
       P.y += 0.1 * kn * calm;
@@ -826,11 +813,11 @@ export function makeActing(me) {
     }
     if (a >= 0) {
       const s = a * 3,
-        eye = sm(0.05, 0.25, s) * (1 - sm(2.5, 2.8, s)),
+        eye = ramp(0.05, 0.25, s) * (1 - ramp(2.5, 2.8, s)),
         g1 = beat(s, 0.85, 1.0, 1.02, 1.1),
         g2 = beat(s, 1.45, 1.62, 1.64, 1.74),
         leap = g1 + 1.2 * g2,
-        away = sm(1.0, 1.08, s) * (1 - sm(1.25, 1.45, s)) + sm(1.62, 1.7, s) * (1 - sm(1.95, 2.3, s)),
+        away = ramp(1.0, 1.08, s) * (1 - ramp(1.25, 1.45, s)) + ramp(1.62, 1.7, s) * (1 - ramp(1.95, 2.3, s)),
         sulk = beat(s, 2.0, 2.2, 2.6, 2.95);
       F.up = eye;
       F.look = 0.75 * eye * (1 - sulk);
@@ -847,12 +834,12 @@ export function makeActing(me) {
     } else if (h >= 0) {
       const s = h * 2.2,
         hic = beat(s, 0.3, 0.35, 0.37, 0.5) + 1.3 * beat(s, 0.95, 1.0, 1.03, 1.2);
-      P.swell += 0.55 * hic + 0.15 * sm(0.6, 0.95, s) * (s < 1 ? 1 : 0);
+      P.swell += 0.55 * hic + 0.15 * ramp(0.6, 0.95, s) * (s < 1 ? 1 : 0);
       P.y = 0.22 * hic * calm;
       P.green = 0.5 * hic;
       P.dn = 0.14 * hic;
       P.steam = 0.5 * hic;
-      const oh = sm(1.2, 1.35, s) * (1 - sm(2.0, 2.2, s));
+      const oh = ramp(1.2, 1.35, s) * (1 - ramp(2.0, 2.2, s));
       P.c1 = 0;
       P.y1 = 1.9 * oh;
       P.z1 = 1.5 * oh;
@@ -938,7 +925,7 @@ export function makeActing(me) {
     }
 
     // The fins. They stand on their middle rib, or fold over the face; the elbow bends outwards.
-    inAll(J.jawU, all, M);
+    matrixIn(all, J.jawU, M);
     for (let i = 0; i < 2; i++) {
       const s = i ? 1 : -1,
         n = i ? 'L' : 'R',
@@ -993,11 +980,11 @@ export function makeActing(me) {
     }
     // The lamp sits on its stub, or it is on the way into his own mouth: round the side, never across the face.
     const eat = eaten(P.eat);
-    inAll(J.arm0, all, M);
+    matrixIn(all, J.arm0, M);
     M.decompose(J.lamp.position, J.lamp.quaternion, sc);
     J.lamp.position.add(v.set(0, STUB, 0).applyQuaternion(J.lamp.quaternion));
     if (eat > 0) {
-      inAll(body, all, M2);
+      matrixIn(all, body, M2);
       const a = ease(eat / 0.8),
         b2 = ease((eat - 0.72) / 0.28);
       J.lamp.position
@@ -1012,7 +999,7 @@ export function makeActing(me) {
     J.lamp.position.y -= 0.12 * P.sink;
     if (P.toss >= 0 && P.toss < AIR) {
       const u = P.toss / AIR;
-      inAll(body, all, M2);
+      matrixIn(all, body, M2);
       A.set(0, 0.1, 3.0 + 1.6 * u * (1 - u)).applyMatrix4(M2);
       v.copy(J.lamp.position);
       J.lamp.position.lerpVectors(A, v, u ** 1.3);
@@ -1067,7 +1054,7 @@ export function makeActing(me) {
     rot0 = new T.Quaternion(),
     sc = V();
   function lie(j, s, end, turn, vy, rest) {
-    inAll(j, all, M).decompose(at0, rot0, sc);
+    matrixIn(all, j, M).decompose(at0, rot0, sc);
     const y = flight(at0.y, vy, s, rest)[0],
       far = slide(at0.y, vy, 9, rest),
       k = min(1, slide(at0.y, vy, s, rest) / far);
@@ -1090,9 +1077,7 @@ export function makeActing(me) {
     const b = J.wedge;
     b.visible = P.wedge > 0;
     if (b.visible) {
-      const s = min(1, (P.alone - 0.3) / 0.0001);
-      void s;
-      inAll(J.body, all, M);
+      matrixIn(all, J.body, M);
       b.position.set(0.32, -0.18, 1.74).applyMatrix4(M);
       b.quaternion.copy(J.body.quaternion).multiply(spin.setFromAxisAngle(axis.set(1, 0, 0), 0.3));
       b.scale.setScalar(1);
@@ -1102,7 +1087,7 @@ export function makeActing(me) {
       const j = J['chum' + i];
       j.visible = P.chums > 0;
       if (!j.visible) return;
-      inAll(J.jawD, all, M);
+      matrixIn(all, J.jawD, M);
       const a = P.p * 8 * PI - 1.0 - i * 0.5,
         up = i ? P.point : 0,
         h = 0.16 * abs(sin(a)) * (1 - 0.5 * up) + 0.42 * up;
@@ -1123,7 +1108,7 @@ export function makeActing(me) {
       on = P.suck,
       b = P.blow;
     let any = false;
-    const mouth = A.set(0, 0, 1.6).applyMatrix4(inAll(J.body, all, M));
+    const mouth = A.set(0, 0, 1.6).applyMatrix4(matrixIn(all, J.body, M));
     for (let i = 0; i < 34; i++) {
       const h = hash(i),
         h2 = hash(i + 40),
@@ -1168,7 +1153,7 @@ export function makeActing(me) {
       z = clamp01((b - 0.3) / 0.28);
     J1.mesh.visible = b > 0.06 && z < 1;
     if (J1.mesh.visible) {
-      inAll(J.body, all, M);
+      matrixIn(all, J.body, M);
       const head = 0.4 + 5.4 * ease(a),
         tail = 5.6 * z * z;
       J1.set(
@@ -1255,8 +1240,7 @@ export function makeActing(me) {
     rattle.forEach((r, i) => {
       r.v += n * (0.6 + 0.4 * sin(i * 2.4 + P.t * 9)) * P.calm;
     });
-  function tick(dt, camera) {
-    void camera;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,
@@ -1364,7 +1348,8 @@ export function makeActing(me) {
           fx?.emit('puff', { on: J[i ? 'ringD' : 'ringU'], at: [0, 0, 1.5], n: 6, r: 0.25 });
         wasR[i] = s;
       });
-      // The whirl of air, drawn with the pen: rings that turn, shrink and rush in. Hung on a handle of our own, for strokes live one frame.
+      // The whirl of air, drawn with the pen: rings that turn, shrink and rush in. Hung on a handle of our own, for
+      // strokes live one frame.
       if (fx && !handle) {
         handle = fx.attach('dash', all, {});
         handle.tick = strokes;
@@ -1390,7 +1375,7 @@ export function makeActing(me) {
       fx = me.fx,
       k = me.root.scale.x;
     if (on < 0.04 || P.burst >= 0) return;
-    inAll(J.body, all, M);
+    matrixIn(all, J.body, M);
     cen.set(0, 0, 2.2).applyMatrix4(M);
     all.updateWorldMatrix(true, false);
     for (let i = 0; i < 15; i++) {

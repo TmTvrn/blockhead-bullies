@@ -1,5 +1,6 @@
 // His history: everything he ever grabbed has knocked at him. Dings where loot lands, scraped ribs, a hard corner on each pole's sleeve.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set(['knuckle', 'gasket', 'ankle guard', 'rubber feet', 'cheeks', 'crate', 'posts']);
 // Steel slams against his poles all day, so the lower rims of sleeves and arms are bare. He is thrown on his face and claps his own block: its front rim is worn, its back is not.
 // How bare each edge is, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
@@ -15,16 +16,7 @@ const RUB = {
   'key plate': 0.86,
   'face plate': 0.9,
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node)));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts, local) {
   const m = (kind, node, a, b, w, power, c) =>
     mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c));

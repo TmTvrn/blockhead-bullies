@@ -6,33 +6,29 @@
 // node studies/crew/tools/cost.mjs --where [names...]   which functions take the time and leave the garbage while he stands and in his attack
 // node studies/crew/tools/cost.mjs --same <folder> [names...]   is he still the same? <folder> holds the old files under their place in studies/crew (kit/stuff.js, cast/drum/acting.js, ../../game/... as game/...). He is built twice,
 //   with the old and the new files, and asked for 160 random poses and all his clips: joints, meshes, bent geometry, face, lamps, effects. Anything more than 1e-9 apart is told; corners and normals of bent surfaces are 32-bit numbers, whose last digit is 1e-7, so there it is 1e-6.
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-const me_ = fileURLToPath(import.meta.url),
-  CREW = fileURLToPath(new URL('..', import.meta.url)),
-  repo = join(CREW, '../..'),
-  game = join(repo, 'game'),
-  args = process.argv.slice(2),
-  cmp = args.indexOf('--same'),
-  oldDir = cmp >= 0 ? resolve(args.splice(cmp, 2)[1]) : '',
-  child = args[0] === '--one' && args.splice(0, 1).length;
-const everybody = readdirSync(join(CREW, 'cast'))
-    .filter((n) => !n.startsWith('_') && existsSync(join(CREW, 'cast', n, 'acting.js')))
-    .sort(),
-  where = args.includes('--where'),
-  names = args.filter((a) => !a.startsWith('--')),
-  WARM = 3,
-  PASSES = 7,
-  DT = 1 / 60;
+import { fileURLToPath } from 'node:url';
+import { importBundle } from '../../tools/bundle.mjs';
+import { standInDocument, standInWindow } from '../../tools/stand-in.mjs';
+import { benchCamera, CREW, everybody, noEffects, seeded, standing } from './lib/crew.mjs';
+
+const REPO = join(CREW, '../..');
+const WARM = 3;
+const PASSES = 7;
+const DT = 1 / 60;
+const args = process.argv.slice(2);
+const sameAt = args.indexOf('--same');
+const oldDir = sameAt >= 0 ? resolve(args.splice(sameAt, 2)[1]) : '';
+const child = args[0] === '--one';
+const where = args.includes('--where');
+const names = args.filter((arg) => !arg.startsWith('--'));
 
 if (!child) {
   const rows = [],
     bad = [],
-    list = names.length ? names : everybody;
+    list = names.length ? names : everybody();
   for (const n of list) {
     const r = spawnSync(
         process.execPath,
@@ -40,7 +36,7 @@ if (!child) {
           '--expose-gc',
           '--max-semi-space-size=256',
           '--min-semi-space-size=256',
-          me_,
+          fileURLToPath(import.meta.url),
           '--one',
           n,
           ...(where ? ['--where'] : []),
@@ -126,106 +122,49 @@ function table(rows) {
 }
 
 // ---- in the process of one bully
-const name = names[0],
-  { build } = createRequire(join(game, 'package.json'))('esbuild'),
-  str = JSON.stringify;
-async function load(old, count) {
-  const tmp = mkdtempSync(join(tmpdir(), 'crew-cost-')),
-    dir = join(CREW, 'cast', name);
-  const paint = new Proxy(function () {}, {
-      get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint),
-      apply: () => paint,
-      set: () => true,
-    }),
-    node = () => ({
-      style: {},
-      width: 1,
-      height: 1,
-      getContext: () => paint,
-      append() {},
-      addEventListener() {},
-      setAttribute() {},
+const [name] = names;
+
+/** Reads his files, but from the folder `old` where it has them, and lets the springs count their steps. */
+const otherFiles = (old, count) => ({
+  name: 'other-files',
+  setup(build) {
+    build.onLoad({ filter: /\.js$/ }, ({ path }) => {
+      if (path.includes('node_modules')) return;
+      const instead = old && join(old, placeOf(path));
+      const contents = readFileSync(instead && existsSync(instead) ? instead : path, 'utf8');
+      const counting = contents.replace(/-= 1 \/ (?:240|120)\) \{/g, (loop) => `${loop} globalThis.STEPS++;`);
+      return { contents: count ? counting : contents, loader: 'js' };
     });
-  globalThis.location ??= { search: '' };
-  globalThis.matchMedia ??= () => ({ matches: false });
-  globalThis.devicePixelRatio ??= 1;
-  globalThis.document ??= { createElement: node, createElementNS: node, body: node(), addEventListener() {} };
-  const files = {
-    name: 'files',
-    setup(b) {
-      b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-      b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-      if (old || count)
-        b.onLoad({ filter: /\.js$/ }, ({ path }) => {
-          if (path.includes('node_modules')) return;
-          const crew = relative(CREW, path),
-            at = crew.startsWith('..')
-              ? relative(join(repo, crew.startsWith('../../game') ? '' : 'studies'), path)
-              : crew,
-            was = old && join(old, at);
-          let contents = readFileSync(was && existsSync(was) ? was : path, 'utf8');
-          if (count) contents = contents.replace(/-= 1 \/ (?:240|120)\) \{/g, (x) => `${x} globalThis.STEPS++;`);
-          return { contents, loader: 'js' };
-        });
-    },
-  };
-  const source = `export * as T from 'three'; export { rough } from ${str(join(CREW, '../bullies-v2/rig.js'))}; export { REEL as REELS, player } from ${str(join(CREW, '../bullies-v2/reel.js'))}; export * as M from ${str(join(dir, 'model.js'))}; export * as A from ${str(join(dir, 'acting.js'))};`;
-  try {
-    const { outputFiles } = await build({
-        stdin: { contents: source, resolveDir: CREW },
-        bundle: true,
-        write: false,
-        format: 'esm',
-        platform: 'neutral',
-        mainFields: ['module', 'main'],
-        target: 'es2022',
-        logLevel: 'silent',
-        nodePaths: [join(game, 'node_modules')],
-        plugins: [files],
-      }),
-      file = join(tmp, `${old ? 'old' : 'new'}.mjs`);
-    writeFileSync(file, outputFiles[0].text);
-    return await import(pathToFileURL(file));
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+  },
+});
+
+/** Where a file lies in the folder of --same: seen from studies/crew, others from studies, those of the game from the top. */
+function placeOf(path) {
+  const inCrew = relative(CREW, path);
+  if (!inCrew.startsWith('..')) return inCrew;
+  return relative(inCrew.startsWith('../../game') ? REPO : join(REPO, 'studies'), path);
 }
-// A small dice that always falls the same way.
-const seeded = (s) => () => {
-  s = (s + 0x6d2b79f5) | 0;
-  let t = Math.imul(s ^ (s >>> 15), 1 | s);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+
+function load(old = '', count = false) {
+  standInWindow();
+  standInDocument();
+  const contents = `export * as T from 'three'; export { rough } from '../bullies-v2/rig.js'; export { player } from '../bullies-v2/reel.js'; export * as M from './cast/${name}/model.js'; export * as A from './cast/${name}/acting.js';`;
+  return importBundle({ contents, resolveDir: CREW }, { logLevel: 'silent', plugins: [otherFiles(old, count)] });
+}
+
 function raise(X, emit) {
   Math.random = seeded(5);
   const { T, M, A } = X,
     model = M.makeModel(),
     rig = X.rough(name, model.nodes, model.parts),
     me = Object.assign({}, model, rig);
-  X.REELS[name] = A.REEL;
   me.live ??= {};
-  me.fx = { emit, attach: () => ({ free() {}, turn: () => 0 }) };
+  me.fx = noEffects(emit);
   new T.Scene().add(me.root);
-  const camera = new T.PerspectiveCamera(24, 1, 0.05, 100);
-  camera.position.set(3.4, 1.8, 6.1);
-  camera.lookAt(0, 1, 0);
-  camera.updateMatrixWorld();
+  const camera = benchCamera(T);
   const act = A.makeActing(me),
-    state = {
-      time: 3,
-      phase: 'idle',
-      p: 0,
-      move: 0,
-      flash: 0,
-      mode: '',
-      yaw: 0,
-      enraged: false,
-      locked: false,
-      reduce: false,
-      extra: { calm: true },
-    },
-    play = X.player(name, state);
+    state = standing(),
+    play = X.player(A.REEL, state);
   return {
     me,
     act,
@@ -251,11 +190,11 @@ else await cost();
 
 async function look() {
   const { Session } = await import('node:inspector/promises'),
-    X = await load(''),
+    X = await load(),
     b = raise(X, () => {}),
     s = new Session(),
     clip = Object.keys(b.REEL)[0],
-    file = (f) => /new\.mjs/.test(f.url),
+    file = (f) => /[/]bundle-\w+[/]bundle\.mjs$/.test(f.url),
     run = (n) => {
       for (let i = 0; i < n; i++) {
         if (i % 1200 === 0) {
@@ -315,7 +254,7 @@ async function cost() {
       if (clip) b.play.play(clip);
     },
     frames = (clip) => Math.max(60, Math.round((clip ? length(REEL[clip]) : 8) / DT) - 2);
-  for (const [k, clip] of Object.entries(clips))
+  for (const clip of Object.values(clips))
     for (let i = 0; i < WARM; i++) {
       reset(clip);
       for (let n = frames(clip); n > 0; n--) b.step(DT);
@@ -358,7 +297,7 @@ async function same() {
   const said = [[], []],
     both = [
       raise(await load(oldDir), (n, o) => said[0].push([n, o])),
-      raise(await load(''), (n, o) => said[1].push([n, o])),
+      raise(await load(), (n, o) => said[1].push([n, o])),
     ],
     bad = new Map();
   let poses = 0,
@@ -415,7 +354,10 @@ async function same() {
   const check = (when) => {
     const [a, z] = both.map((b, i) => look(b, said[i]));
     poses++;
-    if (a.length !== z.length) return void bad.set('parts', `${when}: ${a.length} parts, now ${z.length}`);
+    if (a.length !== z.length) {
+      bad.set('parts', `${when}: ${a.length} parts, now ${z.length}`);
+      return;
+    }
     a.forEach(([n, l], i) => {
       const m = z[i][1];
       numbers += l.length;

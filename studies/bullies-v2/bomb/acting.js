@@ -181,7 +181,6 @@ export function makeActing(me) {
     p = 0,
     move: m = 0,
     flash = 0,
-    mode = '',
     yaw = 0,
     reduce = false,
     extra = NONE,
@@ -758,7 +757,7 @@ export function makeActing(me) {
     root = V(),
     rootWas = V();
   let seen = 0;
-  function tick(dt, camera) {
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1;

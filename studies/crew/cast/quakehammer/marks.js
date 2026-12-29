@@ -1,5 +1,6 @@
 // What his chin has done to him. Then corners and screws by themselves (wearOf).
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set([
   'turntable seat',
   'mount',
@@ -26,16 +27,7 @@ const RUB = {
   shin: 0.82,
   boot: (x, y, z) => (z > 0.8 ? 1.0 : 0.84),
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node)));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, a, b, w, power, c);
   const mine = [

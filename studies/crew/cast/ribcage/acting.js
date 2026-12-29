@@ -1,17 +1,17 @@
-// How the ribcage moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
+// How the ribcage moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
 // The bars are his fingers: they hardly ever move together, one always follows the other.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { ANKLE, BARS, BOLT, CELL, FOOT, HIP, NECK, POST, STAND } from './model.js';
+import { ANKLE, BARS, BOLT, FOOT, HIP, NECK, POST, STAND } from './model.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Lonely Warden',
   line: 'A cage that hates being alone, and has never caught anybody.',
@@ -60,11 +60,10 @@ export const REEL = {
 
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)),
   fall = (u, T0) => (u <= 0 ? 0 : u >= T0 ? 1 : (u / T0) ** 2);
-const G = 23,
-  WIDE = 1.75,
+const WIDE = 1.75,
   HALF = 0.85,
   SIX = ['L0', 'L1', 'L2', 'R0', 'R1', 'R2'];
-export const pace = 2.2; // units a second. Bars: 0 shut, HALF at rest, WIDE open (radians)
+const pace = 2.2; // units a second. Bars: 0 shut, HALF at rest, WIDE open (radians)
 
 export function makeActing(me) {
   weld(me);
@@ -345,7 +344,8 @@ export function makeActing(me) {
       P['p' + k] = q < st ? 0 : m * 0.5 * sin((2 * PI * (q - st)) / (1 - st));
     }
   }
-  // Beat 4: the jump, and the bars go shut from the bottom to the top. Clack, clack, clack; the bolt. Beat 5: got you! ... Has he?
+  // Beat 4: the jump, and the bars go shut from the bottom to the top. Clack, clack, clack; the bolt. Beat 5: got you!
+  // ... Has he?
   const HOP = 0.46,
     FAR = 3.4;
   function lock(u, t, calm) {
@@ -400,7 +400,7 @@ export function makeActing(me) {
     if (tug) {
       const v = u - 3.0,
         w = sin(v * 42) * ease(v / 0.05);
-      all((i) => 0.07 * abs(w));
+      all(() => 0.07 * abs(w));
       P.shake = 0.9 * calm;
       P.hp = mix(P.hp, 0.1, ease(v / 0.2));
     }
@@ -419,9 +419,9 @@ export function makeActing(me) {
               : land > 0
                 ? 'land'
                 : '';
-    void t;
   }
-  // Beat 6: locked in with himself. Shake; shake; the forehead on the bolt, and everything flies open. Home, in two hops, whistling.
+  // Beat 6: locked in with himself. Shake; shake; the forehead on the bolt, and everything flies open. Home, in two
+  // hops, whistling.
   function free(u, t, calm) {
     const s1 = span(u, 0.0, 0.62, 0.05),
       head = beat(u, 0.7, 0.9, 0.96, 1.2),
@@ -456,7 +456,6 @@ export function makeActing(me) {
     P.mood = u < 0.95 ? 'grit' : u < 1.25 ? 'shock' : u < 2.3 ? 'smug' : 'idle';
     P.brow = u < 0.95 ? -0.8 : 0.5;
     P.fx = u > 2.24 ? 'land2' : hit > 0 ? 'open' : '';
-    void t;
   }
   // Fear comes in bouts: .4 s of shivering, .22 s of holding his breath. Between -1 and 1.
   const bout = (u, a, b) => {
@@ -464,7 +463,8 @@ export function makeActing(me) {
     const v = (u - a) % 0.62;
     return v < 0.4 ? sqrt(sin((PI * v) / 0.4)) * sin(2 * PI * 9.7 * u) : 0;
   };
-  // ---- the trick: he plays you out of the room. Bar after bar snaps shut, right, left, right, a step with each. The last one gets his own chin.
+  // ---- the trick: he plays you out of the room. Bar after bar snaps shut, right, left, right, a step with each. The
+  // last one gets his own chin.
   function keys(u, t, calm) {
     const order = ['L0', 'R0', 'L1', 'R1', 'L2', 'R2', 'L0', 'R0', 'L1', 'R1'],
       T0 = 0.75,
@@ -503,8 +503,7 @@ export function makeActing(me) {
       ['R', 1],
     ]) {
       const mine = st % 2 === h && n > 0 && n < 10;
-      const whole = (j) => 0.19 * max(0, floor((j + (h ? 0 : 1)) / 2) * 2 + (h ? 0 : -1) + 0);
-      void whole;
+
       P['u' + k] = mine ? 0.32 * sin(PI * fr) : 0;
     }
     P.fz = go;
@@ -558,9 +557,9 @@ export function makeActing(me) {
     P.look = back > 0.2 ? 0.6 * sin(v * 6) : 0;
     P.up = v > 0 && v < 0.15 ? -1 : 0;
     P.fx = pop > 0 ? 'pop1' : v > 0.22 ? 'bite' : n > 0 && n < 10 ? 'key' + st : '';
-    void t;
   }
-  // ---- one pin out: three bars on the floor. Half a cell is also a cell, if you stand right. The other half: that is no cell any more.
+  // ---- one pin out: three bars on the floor. Half a cell is also a cell, if you stand right. The other half: that is
+  // no cell any more.
   function disarmed(u, t, calm) {
     P.offR = u - 0.02;
     P.offL = u - 4.0;
@@ -594,7 +593,8 @@ export function makeActing(me) {
     P.hw += 0.5 * h2 + 0.7 * hold * sin((u - 4.7) * 7);
     P.hp += 0.3 * hold;
     P.hy += 0.25 * hold;
-    // He dares you: twice he slaps his three bars shut. Then the pin begins to dance in its hole; he hears it, and stops.
+    // He dares you: twice he slaps his three bars shut. Then the pin begins to dance in its hole; he hears it, and
+    // stops.
     const slap = beat(u, 3.42, 3.47, 3.48, 3.56) + beat(u, 3.6, 3.65, 3.66, 3.74),
       tell = span(u, 3.72, 4.0, 0.03);
     all((i, q) => (q === 'L' ? P[q + i] + 0.4 * slap + 0.1 * tell * abs(sin(u * 46 + 2 * i)) : P[q + i]));
@@ -626,7 +626,6 @@ export function makeActing(me) {
     P.look = P.hw * 0.7;
     P.shake = 0.3 * sad * calm;
     P.fx = u > 4.5 ? 'fell2' : u > 0.5 ? 'fell' : '';
-    void t;
   }
   // ---- he gives up: his face to the wall. Then one eye over the shoulder.
   function surrender(u, t, calm) {
@@ -699,7 +698,8 @@ export function makeActing(me) {
     P.hy = 0.12 * hold + 0.34 * grow * abs(sin(u * 17));
     P.y = -0.06 * grow * abs(sin(u * 17 + 1));
     P.hr = 0.07 * grow * sin(u * 34);
-    all((i) => HALF + 0.9 * hold + (0.05 + 0.16 * grow) * sin(t * 40 + i) * hold); // the neck strains, higher with every jerk
+    // the neck strains, higher with every jerk
+    all((i) => HALF + 0.9 * hold + (0.05 + 0.16 * grow) * sin(t * 40 + i) * hold);
     P.mood = u < 0.12 ? 'stun' : u < 0.6 ? 'grit' : u < POP + 0.5 ? 'shock' : 'ko';
     P.brow = 0.6;
     P.glow = 0.5 * hold;
@@ -720,7 +720,8 @@ export function makeActing(me) {
     } // his knees give way under it
     P.fx = g > 1.4 ? 'g3' : g > 1.16 ? 'g2' : g > 0.62 ? 'drop' : g > 0 ? 'pop' : '';
   }
-  // ---- between fights. Has somebody slipped in behind him? Then a little tune on his own ribs, until he notices that you are listening.
+  // ---- between fights. Has somebody slipped in behind him? Then a little tune on his own ribs, until he notices that
+  // you are listening.
   const TUNE = [0, 2, 4, 2, 5, 3, 1, 0];
   function fidget(t) {
     const a = now(t, 9, 2.4, 0.7),
@@ -902,7 +903,8 @@ export function makeActing(me) {
       m4.premultiply(chainOf(j.parent).invert());
       m4.decompose(j.position, j.quaternion, one);
     };
-  // The pin is out: it topples outwards, and the three bars come down one upon the other, each with its own clatter, and lie flat.
+  // The pin is out: it topples outwards, and the three bars come down one upon the other, each with its own clatter,
+  // and lie flat.
   function drop3(g, s, k, u) {
     const bars = [0, 1, 2].map((i) => {
       where(J['bar' + k + i]);
@@ -934,7 +936,8 @@ export function makeActing(me) {
       place(J['bar' + k + i], w, q);
     }
   }
-  // The burst: the head jumps off its neck, turns over once and lands in front, sitting in the open cell; the key goes its own way.
+  // The burst: the head jumps off its neck, turns over once and lands in front, sitting in the open cell; the key goes
+  // its own way.
   function fly(g) {
     const head = J.head,
       T0 = 0.62,
@@ -1112,9 +1115,6 @@ export function makeActing(me) {
     }
     me.face?.tick?.(dt);
   }
-  void G;
-  void sqrt;
-  void CELL;
   pose(St);
   return {
     pose,

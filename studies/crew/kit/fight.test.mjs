@@ -6,7 +6,7 @@ const game = new URL('../../../game/package.json', import.meta.url).href;
 registerHooks({ resolve: (name, at, next) => next(name, /^three($|\/)/.test(name) ? { ...at, parentURL: game } : at) });
 const T = await import('three'),
   { rough } = await import('../../bullies-v2/rig.js'),
-  { FIRST, fallTimes, makeFight, makeTally, wearDents } = await import('./fight.js'),
+  { fallTimes, makeFight, makeTally, wearDents } = await import('./fight.js'),
   { makeBurst } = await import('./burst.js');
 const V = (...a) => new T.Vector3(...a),
   types = (l) => l.map((e) => e.type).join(' ');
@@ -715,7 +715,7 @@ test('a tool that carries another takes it along', () => {
 test('toolOff: nothing comes out of a lost tool, until reset', () => {
   const { rig, scene } = meet(),
     said = [],
-    fx = { emit: (n, o) => said.push(n) },
+    fx = { emit: (n) => said.push(n) },
     live = { spin: [1, 1], smoke: 1, dizzy: 1 };
   Object.assign(rig, {
     fx,
@@ -751,8 +751,8 @@ test('burst: into a hole they are gone', () => {
 });
 for (const name of ['saw', 'bomb', 'walker'])
   test(`${name}: on hills and stairs every piece comes to rest, on the floor, and goes away`, async () => {
-    const { makeModel } = await import(`../../bullies-v2/${name}/model.js`),
-      { rig } = meet({}, { ...makeModel(), ...FIRST[name] }),
+    const { makeModel } = await import(`../cast/${name}/model.js`),
+      { rig } = meet({}, makeModel()),
       v = V();
     for (const floor of [
       (x) => (x - 3) * 0.364,
@@ -782,10 +782,10 @@ for (const name of ['saw', 'bomb', 'walker'])
   });
 for (const name of ['saw', 'bomb', 'walker'])
   test(`${name}: disarmed, spared, or in pieces`, async () => {
-    const at = `../../bullies-v2/${name}/`,
+    const at = `../cast/${name}/`,
       { makeModel } = await import(at + 'model.js'),
       { makeActing } = await import(at + 'acting.js'),
-      m = { ...makeModel(), ...FIRST[name] },
+      m = makeModel(),
       { rig, scene, fight, punch, run } = meet({}, m),
       acting = makeActing(Object.assign({ live: {} }, m, rig)),
       pose = (time) => {

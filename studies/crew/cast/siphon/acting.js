@@ -1,18 +1,18 @@
-// How the siphon moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into a hose, joints, slime and bubbles,
-// `tick()` lets the springs run. Everything exact lives in the numbers, so pose() works for any time on its own.
+// How the siphon moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into a hose,
+// joints, slime and bubbles, `tick()` lets the springs run. Everything exact lives in the numbers, so pose() works for
+// any time on its own.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, BUBBLES, CHEEK, DROPS, HEAD, NOSE, SHOULDER, WRIST } from './model.js';
-import { ess, free, HEEL, LONG, M, TOP, WAIST } from './hose.js';
+import { ess, free, HEEL, M, TOP, WAIST } from './hose.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
-const { exp, floor, hypot, sqrt, atan2 } = Math,
+const { exp, floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   UP = V(0, 1, 0);
 export const CARD = {
   name: 'Siphon',
@@ -72,7 +72,7 @@ const FOOT = [-1.45, 0.3],
   NECK = [0.02, 4.1, 0],
   STEP = 1.9,
   BEAT = 0.98; // how he stands; units and seconds of one step
-export const pace = STEP / BEAT;
+const pace = STEP / BEAT;
 
 export function makeActing(me) {
   weld(me);
@@ -138,7 +138,6 @@ export function makeActing(me) {
     'pop',
     'calm',
     'bub',
-    'spin',
   ]);
   let P = { ...P0 },
     from = null,
@@ -205,7 +204,6 @@ export function makeActing(me) {
       hic: [],
       big: 0,
       pop: -1,
-      spin: 0,
       t,
       calm,
     };
@@ -279,7 +277,8 @@ export function makeActing(me) {
     else if (k === 'idle' && x.calm) fidget(t, calm);
     if (k === 'idle' && flash > 0.42) P.mood = 'stun';
   }
-  // ---- like an inchworm: the strainer reaches out and bites the floor, the S pulls together, the boot hops up behind it.
+  // ---- like an inchworm: the strainer reaches out and bites the floor, the S pulls together, the boot hops up behind
+  // it.
   function walk(t, m, calm) {
     const q = t / BEAT,
       st = STEP * m * speed,
@@ -293,7 +292,7 @@ export function makeActing(me) {
     P.by += 0.32 * boot.y * m;
     P.bp = 0.35 * boot.y * (1 - 2 * boot.k) * m;
     P.bw = 0.12;
-    const wide = foot.z - boot.z;
+
     P.hy = mix(P.hy, 4.4 - 0.58 * sin(h + 0.5) * calm, m);
     P.hz = mix(P.hz, 0.12 + 0.34 * sin(h - 0.4), m);
     P.hx = mix(P.hx, -0.16 * sin(h + 0.4) * calm, m);
@@ -315,9 +314,9 @@ export function makeActing(me) {
       P.slosh += 0.12 * hit * m;
     }
     P.mood = 'smug';
-    void wide;
   }
-  // One foot: 58 % of the time it stands and goes back with the floor, then it swings through. z from +.29 to -.29 and back, in steps.
+  // One foot: 58 % of the time it stands and goes back with the floor, then it swings through. z from +.29 to -.29 and
+  // back, in steps.
   const D = 0.58;
   function gait(q) {
     q -= floor(q);
@@ -331,7 +330,8 @@ export function makeActing(me) {
     };
   }
 
-  // ---- the main attack. Beat 1: he sees you, licks his lips, lifts his foot and claps it onto the puddle like a plunger.
+  // ---- the main attack. Beat 1: he sees you, licks his lips, lifts his foot and claps it onto the puddle like a
+  // plunger.
   function notice(p, u) {
     const lift = beat(p, 0.1, 0.42, 0.55, 0.68),
       hit = ring(u - 0.68 * TIME.notice, 24, 7) * (p > 0.68 ? 1 : 0);
@@ -352,7 +352,8 @@ export function makeActing(me) {
     P.look = -0.6 * lift;
     P.slosh = 0.2 * hit;
   }
-  // Beat 2: three gulps. Each one drags him down to the foot, runs up the S as a fat bulge, and lands in his cheeks. Beat 3: full. Everything shakes. He should not have had the third.
+  // Beat 2: three gulps. Each one drags him down to the foot, runs up the S as a fat bulge, and lands in his cheeks.
+  // Beat 3: full. Everything shakes. He should not have had the third.
   const TALL = 0.85,
     SIPS = [0.12, 0.55, 0.98],
     RISE = 0.52;
@@ -394,7 +395,8 @@ export function makeActing(me) {
     P.brow = -0.5 * back;
     P.mood = u < 0.5 ? 'smug' : u < 1.0 ? 'chuckle' : u < 1.5 ? 'sniff' : u < 1.75 ? 'shock' : 'grit';
   }
-  // Beat 4: out with it. The spout whips to the front, the recoil presses him back, the cheeks sink in, the glass runs empty.
+  // Beat 4: out with it. The spout whips to the front, the recoil presses him back, the cheeks sink in, the glass runs
+  // empty.
   function spit(p, u, t, calm) {
     const go = ease(u / 0.09),
       end = ease((u - 1.0) / 0.25),
@@ -432,7 +434,7 @@ export function makeActing(me) {
     P.glow = 0.7 * (1 - end);
   }
   // Beat 5, his alone: he sighs, pats himself with the spout, and then the hiccups come. One bubble at a time.
-  function recover(p, u, t) {
+  function recover(p, u) {
     const w = u;
     u = max(0, u - 0.75);
     const up = ease(u / 0.6),
@@ -442,8 +444,8 @@ export function makeActing(me) {
     P.hz += 0.55 * limp;
     P.hp += 0.2 * limp;
     P.hw = 0.12 * limp;
-    /* empty: the glass has nothing left to stand up with, and down goes his head; the first hiccup sets him up again */ P.hz +=
-      -0.1 * sag;
+    // empty: the glass has nothing left to stand up with, and down goes his head; the first hiccup sets him up again
+    P.hz += -0.1 * sag;
     P.hp += 0.22 * sag * (1 - limp);
     P.hx += -0.05 * sag;
     cheeks(mix(-0.25, 0.1, up) + 0.16 * beat(u, 0.3, 0.55, 0.7, 0.9));
@@ -473,8 +475,6 @@ export function makeActing(me) {
     }
     hic(u - 0.95, 1, 0.9);
     hic(u - 1.6, 2, 1.2);
-    void t;
-    void p;
   }
   // ---- the trick: the finest bubble anybody has ever blown.
   function bubble(p, u, t, calm) {
@@ -569,7 +569,8 @@ export function makeActing(me) {
     hic(u - T1, 3, 1.3);
     if (u > T1 && u < T1 + 0.3) P.mood = 'stun';
   }
-  // Laughing on a full stomach: it gurgles up and down the S, a bubble escapes with every second ha, the strainer slaps the floor.
+  // Laughing on a full stomach: it gurgles up and down the S, a bubble escapes with every second ha, the strainer slaps
+  // the floor.
   function laugh(p, u, t, calm) {
     const on = ease(p / 0.1) * (1 - ease((p - 0.88) / 0.12)),
       h = u * 4,
@@ -597,7 +598,6 @@ export function makeActing(me) {
     P.mood = sin(h * 2 * PI) > -0.4 ? 'haha' : 'chuckle';
     P.up = 0.3 * on;
     P.drip = -1;
-    void t;
   }
   // Breath in, through the wrong end: everything in the glass shoots up into his head.
   function gasp(p, u) {
@@ -676,9 +676,9 @@ export function makeActing(me) {
     P.look = sin(a);
     P.up = cos(a);
     P.lid = 0.05 * on;
-    void t;
   }
-  // ---- without his spout. It cracks off the ball. Never mind: he takes a gulp, twice as big. Now where is that supposed to go?
+  // ---- without his spout. It cracks off the ball. Never mind: he takes a gulp, twice as big. Now where is that
+  // supposed to go?
   function disarmed(p, u, t, calm) {
     P.off = u - 0.02;
     P.lv = mix(REST, 0.36, ease((u - 0.3) / 1.2));
@@ -691,8 +691,7 @@ export function makeActing(me) {
     const go = (a) => ease(trip / 0.55 - a),
       g = 0.02 + 0.96 * (go(0) - go(1.15) + go(2.2) - go(3.2) + go(4.1) - 0),
       at = trip > 0 && u < 5.0,
-      top = max(0, g - 0.8) / 0.18,
-      low = max(0, 0.2 - g) / 0.18;
+      top = max(0, g - 0.8) / 0.18;
     if (at) gulp(g, 1.55);
     const pull = [2.55, 3.65].reduce((s, a) => s + beat(u, a, a + 0.24, a + 0.36, a + 0.6), 0),
       free_ = u - 5.22,
@@ -761,7 +760,8 @@ export function makeActing(me) {
                           : 'sniff';
     P.drip = -1;
   }
-  // ---- he gives up. He pulls his own foot up in front of his face and hides behind it, the S curled round him. Then he looks over the rim.
+  // ---- he gives up. He pulls his own foot up in front of his face and hides behind it, the S curled round him. Then
+  // he looks over the rim.
   function surrender(p, u, t, calm) {
     P.off = 999;
     const shut = ease(u / 0.3),
@@ -799,7 +799,8 @@ export function makeActing(me) {
     P.lid = 0.04 * fear * abs(sin(t * 43));
     P.slosh = 0.12 * fear * sin(t * 31);
   }
-  // ---- later: he cleans the path. The acid wells up, he puts his foot into it, and it is gone. He could do this all day.
+  // ---- later: he cleans the path. The acid wells up, he puts his foot into it, and it is gone. He could do this all
+  // day.
   function helps(p, u) {
     P.off = 999;
     const lift = beat(u, 0.1, 0.5, 0.62, 0.92),
@@ -828,9 +829,9 @@ export function makeActing(me) {
     P.mood = u < 1 ? 'idle' : u < 2.75 ? 'sniff' : 'chuckle';
     hic(u - 3.05, 8, 0.6);
     if (u > 3.05) P.mood = u < 3.2 ? 'shock' : 'chuckle';
-    void p;
   }
-  // ---- the last sip. It is one too many. The glass bursts, his feet drop, and the head whirls down on its spout into his own foot like an egg into its cup.
+  // ---- the last sip. It is one too many. The glass bursts, his feet drop, and the head whirls down on its spout into
+  // his own foot like an egg into its cup.
   const POP = 1.2;
   function end(p, u, t, calm) {
     const load = ease(u / 1.0),
@@ -857,13 +858,13 @@ export function makeActing(me) {
     P.mood = u < 0.12 ? 'stun' : u < 0.5 ? 'sniff' : u < 0.98 ? 'grit' : u < POP + 0.95 ? 'shock' : 'ko';
     if (P.burst > 0) {
       const g = P.burst;
-      P.spin = 1;
       P.aw = -g * 0;
       P.ar = mix(0.7, 0.15, ease(g / 0.2));
       P.np = 0.4;
     }
   }
-  // ---- between fights. A hiccup, breath held against it, and a much bigger hiccup; and the foot steals a sip while he looks the other way.
+  // ---- between fights. A hiccup, breath held against it, and a much bigger hiccup; and the foot steals a sip while he
+  // looks the other way.
   function fidget(t, calm) {
     const a = now(t, 8.4, 3.7, 0.5),
       b = now(t, 8.4, 3.7, 4.5);
@@ -923,7 +924,6 @@ export function makeActing(me) {
     inv = new T.Matrix4(),
     one = V(),
     mouth = V(),
-    aimAt = V(),
     id = new T.Quaternion();
   const rnd = (i, k = 1) => {
       const x = sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -981,7 +981,8 @@ export function makeActing(me) {
       ess(foot, neck, { heel: P.bz, wag: P.wag + K.wag.x, bow: P.bow }, C);
     }
     if (P.curl > 0.001) {
-      // Hidden: the foot is up before his face, mouth towards him, and the hose runs from it down to the floor and round his left side back to his neck.
+      // Hidden: the foot is up before his face, mouth towards him, and the hose runs from it down to the floor and
+      // round his left side back to his neck.
       const k = P.peek,
         hy = neck.y,
         y = hy + 1.32 - 1.05 * k,
@@ -1186,7 +1187,7 @@ export function makeActing(me) {
     return b;
   }
   // ---- he flies apart
-  function fly(g, t) {
+  function fly(g) {
     const kick = (j, i, r, up, out, tip) => {
       const a = [2.6, 0.7, -0.6, 3.9][i],
         k = ease(g / 0.9);
@@ -1221,7 +1222,8 @@ export function makeActing(me) {
       J.shin.position.set(0, 0.1, 0).applyQuaternion(j.quaternion).add(j.position);
       J.shin.quaternion.copy(j.quaternion);
     }
-    // The foot hops to the middle and waits there. The head comes down on the turning spout, slower and slower, and sits in it.
+    // The foot hops to the middle and waits there. The head comes down on the turning spout, slower and slower, and
+    // sits in it.
     const f = J.foot,
       h = J.head,
       k = ease(g / 0.7),
@@ -1251,7 +1253,6 @@ export function makeActing(me) {
       c = clamp01(g / 0.95);
     l.position.y += 4.2 * 4 * c * (1 - c) + 0.0;
     l.rotation.set(g < 0.95 ? g * 13.2 : 0, 0, 0.16 * ease((g - 0.9) / 0.1) + 0.2 * ring(g - 0.95, 20, 6));
-    void t;
   }
 
   // ---- slime: the stream, the puddle it makes, the puddle he stands in, drops
@@ -1507,8 +1508,6 @@ export function makeActing(me) {
     }
     me.face?.tick?.(dt);
   }
-  void LONG;
-  void aimAt;
   pose(St);
   return {
     pose,

@@ -7,7 +7,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { Tread, Tube, sponge, steelSkin } from '../../kit/stuff.js';
+import { Tread, Tube, steelSkin } from '../../kit/stuff.js';
 import { facing, strap, stump, torn } from '../../kit/broken.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, hypot, max, min } = Math,
@@ -27,8 +27,6 @@ export const FLOOR = 2.05,
   CRANK = 0.27,
   WHEELS = [1.15, 0, -1.15],
   SPRINGS = [0.66, -0.66],
-  SADDLE = 1.66,
-  HOLD = 0.385,
   NUTS = 3,
   TOY = 0.45,
   FEET = 0.86,
@@ -1280,7 +1278,7 @@ export function makeModel() {
     for (const k in all) kg.setAttribute(k, new T.Float32BufferAttribute(all[k], 3));
     kg.setIndex(I);
   }
-  const ball = own(
+  own(
     'toy',
     shadow(
       new T.Mesh(
@@ -1336,8 +1334,6 @@ export function makeModel() {
     skin,
     nuts,
     rings,
-    toy: ball,
-    SKINMESH: [RN, AN],
     marks: marks(nodes, parts, { local }),
     mounts,
     core: { node: 'front', at: [0, FY - FLOOR, FZ], r: 1 },

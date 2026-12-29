@@ -1,46 +1,15 @@
 // node --test kit/stage.test.mjs     The order of work, the budget, sleep, and that he stays the same bully in other clothes. The painting itself is a stand-in: there is no graphics card here.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { tmpdir } from 'node:os';
-const here = dirname(fileURLToPath(import.meta.url)),
-  game = join(here, '../../../game'),
-  { build } = createRequire(join(game, 'package.json'))('esbuild'),
-  dir = mkdtempSync(join(tmpdir(), 'stage-'));
-globalThis.document ??= {
-  createElement: () => ({
-    getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {}, data: [] }) }),
-    width: 1,
-    height: 1,
-  }),
-};
-const { outputFiles } = await build({
-  stdin: {
-    contents: `export * as T from 'three'; export * from './stage.js'; import * as cm from '../cast/cobra/model.js'; import * as ca from '../cast/cobra/acting.js'; import * as sm from '../cast/slinger/model.js'; import * as sa from '../cast/slinger/acting.js'; export const cobra = { ...cm, ...ca }, slinger = { ...sm, ...sa };`,
-    resolveDir: here,
-  },
-  bundle: true,
-  write: false,
-  format: 'esm',
-  platform: 'node',
-  logLevel: 'error',
-  nodePaths: [join(game, 'node_modules')],
-  plugins: [
-    {
-      name: 'none',
-      setup(b) {
-        b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'n' }));
-        b.onLoad({ filter: /.*/, namespace: 'n' }, () => ({ contents: 'export default {}' }));
-      },
-    },
-  ],
+import { fileURLToPath } from 'node:url';
+import { importBundle } from '../../tools/bundle.mjs';
+import { standInDocument } from '../../tools/stand-in.mjs';
+standInDocument();
+const contents = `export * as T from 'three'; export * from './stage.js'; import * as cm from '../cast/cobra/model.js'; import * as ca from '../cast/cobra/acting.js'; import * as sm from '../cast/slinger/model.js'; import * as sa from '../cast/slinger/acting.js'; export const cobra = { ...cm, ...ca }, slinger = { ...sm, ...sa };`;
+const { T, makeStage, nextStep, whoGoes, weigh, cobra, slinger } = await importBundle({
+  contents,
+  resolveDir: fileURLToPath(new URL('.', import.meta.url)),
 });
-writeFileSync(join(dir, 'x.mjs'), outputFiles[0].text);
-const { T, makeStage, nextStep, whoGoes, weigh, cobra, slinger } = await import(pathToFileURL(join(dir, 'x.mjs')));
-rmSync(dir, { recursive: true });
 const MB = 1048576;
 
 test('whoGoes: the longest unseen first, nobody who is looked at, no more than needed', () => {

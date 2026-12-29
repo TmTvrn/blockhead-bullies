@@ -1,4 +1,4 @@
-// The one door through which bullies come into a level, and go. The goo level, the arena and the game all use this and nothing else.
+// The one door through which bullies come into a level, and go. Meant for the goo level, the arena and the game; so far only its bench and its test use it.
 //   const cast = makeStage(renderer, scene, { crew: { cobra: module, ... }, lists: { cobra: lists }, camera, fx, floor, land, size: 1024, budget: 160 });
 //     module = his { makeModel, makeActing, CARD }       lists = far/lists/<name>.js (or a function that loads it). Without one he has no far version: working it out in the middle of a level would stop the picture
 //     floor, land, gravity ... go to burst.js       budget: MB of paint on the graphics card       slice: ms of work per picture (4)       fine: 0..2, how much live grain
@@ -18,10 +18,11 @@ import * as T from 'three';
 import { baking, skySheet, freeBake } from '../../bullies-v2/skin/bake.js';
 import { SCALE, coat, frame, hang, hangOwn, plainly, shadowOf, sorted, tailoring } from '../../bullies-v2/rig.js';
 import { makePlain } from '../../bullies-v2/skin/plain.js';
+import { hush } from '../../bullies-v2/fx/fx.js';
 import { makeBurst } from './burst.js';
-import { TEARS } from './fight.js';
+import { TEARS } from './tears.js';
 import { far as farOf } from '../far/far.js';
-const { min, max, hypot } = Math,
+const { max, hypot } = Math,
   MB = 1048576,
   COME = 30,
   CLOSE = 9,
@@ -221,23 +222,23 @@ export function makeStage(
       });
     }
     let fallen = null;
-    Object.defineProperty(b, 'burst', {
-      get: () => {
-        if (fallen) return fallen;
-        const f = (fallen = work.burst(me, { into, floor, land, ...fall })),
-          { burst, reset } = f; // in pieces he is not posed any more
-        f.burst = (o) => {
-          b.down = true;
-          hush(me);
-          return burst.call(f, o);
-        };
-        f.reset = () => {
-          b.down = false;
-          reset.call(f);
-        };
-        return f;
-      },
-    });
+    // Worked out when it is first needed, or by the step 'burst' while nothing is going on.
+    b.readyBurst = () => {
+      if (fallen) return fallen;
+      const f = (fallen = work.burst(me, { into, floor, land, ...fall })),
+        { burst, reset } = f; // in pieces he is not posed any more
+      f.burst = (o) => {
+        b.down = true;
+        hush(me);
+        return burst.call(f, o);
+      };
+      f.reset = () => {
+        b.down = false;
+        reset.call(f);
+      };
+      return f;
+    };
+    Object.defineProperty(b, 'burst', { get: b.readyBurst });
     b.fallen = () => fallen;
     const s = c.CARD?.size ?? [2, 3],
       w = max(0.5, s[0]),
@@ -311,13 +312,6 @@ export function makeStage(
     b.paint?.shell.dispose();
     b.paint?.metal.dispose();
   }
-  const hush = (me) => {
-    for (const k in me.live) {
-      const l = me.live[k];
-      if (typeof l === 'number') me.live[k] = 0;
-      else if (Array.isArray(l)) l.fill(0);
-    }
-  };
 
   // ---- the same body in other clothes. Every mesh stays the mesh it was.
   function putOn(b) {
@@ -573,7 +567,7 @@ export function makeStage(
       yield 'whole';
     } else if (step === 'burst') {
       b.warmed = true;
-      void b.burst;
+      b.readyBurst();
       yield 'whole';
     } else if (step === 'paint') {
       if (!k.maps) {

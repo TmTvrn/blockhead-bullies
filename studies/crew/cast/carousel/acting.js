@@ -1,8 +1,10 @@
-// How the carousel moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// Solved, not faked: the buckets rise exactly as far as the turning throws them out, chains always hang from where the roof is, boots stand where they stand,
-// mittens find what they hold, and what the roof loses in weight it wins in speed.
+// How the carousel moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// Solved, not faked: the buckets rise exactly as far as the turning throws them out, chains always hang from where the
+// roof is, boots stand where they stand, mittens find what they hold, and what the roof loses in weight it wins in
+// speed.
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -14,7 +16,6 @@ import { HIPS, HIP, ANKLE, ROOF, RIM, RING, SPOT, UPPER, FORE, HAND, CUP } from 
 const { exp, hypot, floor, round, atan } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)),
   TAU = 2 * PI,
   QUART = PI / 2;
@@ -30,7 +31,6 @@ const act = (what, time) => [['act', time, { extra: { act: what } }]],
   WIND = 3.4,
   STRIKE = 1.5,
   RECOVER = 5.6,
-  T0 = WIND,
   LET = [0.15, 0.5, 0.85, 1.2].map((x) => WIND + x),
   LAST = LET[3],
   ORDER = [2, 3, 0, 1];
@@ -98,13 +98,11 @@ const HOST = [2.75, 3.0, 1.25, 0.6, -0.8, -0.5],
   SINK = [2.15, 1.6, 0.5, 0.8, 0.1, -0.8],
   BELLY = [1.0, 1.5, 1.75, 1, -0.2, 0],
   RIMUP = [2.55, 4.75, 0.7, 1, -0.4, -0.2],
-  MOUTH = [0.62, 2.05, 1.95, 1, -0.4, 0.1],
   HOLD = [0.98, 2.4, 2.1, 1, -0.6, 0],
   OUT = [3.5, 3.2, 0.1, 0, -0.6, -1],
   CHEEK = [1.85, 2.9, 1.1, 1, -0.6, -0.3],
   HIGHF = [2.6, 4.4, 1.0, 0.6, -0.8, 0],
-  WAIST = [1.2, 2.3, 2.2, 1, -0.3, 0.2],
-  BACK = [2.6, 2.2, -1.1, 1, 0.2, -0.4];
+  WAIST = [1.2, 2.3, 2.2, 1, -0.3, 0.2];
 
 export function makeActing(me) {
   weld(me);
@@ -352,7 +350,6 @@ export function makeActing(me) {
       P['fp' + i] = u > 0.5 ? -0.2 * sin((u - 0.5) * 2 * TAU) * m : 0;
     }
     const s = sin(c * TAU),
-      a = cos(c * TAU),
       b3 = c * 1.5,
       one = b3 - floor(b3);
     P.x = 0.12 * s * m;
@@ -368,7 +365,8 @@ export function makeActing(me) {
     P.spin = mix(P.spin, P.spin, m);
   }
 
-  // Tell: a grand welcome; he looks for the guests; nobody. Load: well then! Round it goes, and the buckets climb. Strike: one, two, three, four.
+  // Tell: a grand welcome; he looks for the guests; nobody. Load: well then! Round it goes, and the buckets climb.
+  // Strike: one, two, three, four.
   // Surprise: the roof is suddenly light, runs much too fast and takes him along. Then he is sick.
   const gulpAt = (s) => -beat(s, STOP + 1.2, STOP + 1.32, STOP + 1.4, STOP + 1.7),
     LIE = [V(3.6, 0, 6.0), V(-3.9, 0, 5.6), V(0.4, 0, 7.0), V(-5.6, 0, 3.2)],
@@ -380,7 +378,7 @@ export function makeActing(me) {
         r = RIM + LEN * sin(o);
       return V(r * sin(a), ROOF[1] - 0.1 - LEN * cos(o) + 0.6, r * cos(a));
     });
-  function show(t, s, F, calm) {
+  function show(t, s, F) {
     const wel = ease(s / 0.25) * (1 - ease((s - 1.0) / 0.35)),
       lookL = span(s, 0.45, 0.8, 0.1),
       lookR = span(s, 0.85, 1.2, 0.1),
@@ -492,8 +490,9 @@ export function makeActing(me) {
     F.up = -0.3 * droop;
   }
 
-  // Second trick: he asks you to dance. Three turns across the floor with the buckets flying. He stops; his hat does not, and every bucket comes by to say good evening.
-  function ask(t, s, F, calm) {
+  // Second trick: he asks you to dance. Three turns across the floor with the buckets flying. He stops; his hat does
+  // not, and every bucket comes by to say good evening.
+  function ask(t, s, F) {
     const bow = span(s, 0.02, 0.5, 0.18),
       up = ease((s - 0.5) / 0.25);
     P.rx = 0.38 * bow;
@@ -538,7 +537,7 @@ export function makeActing(me) {
     F.mood = p < 0.5 ? 'haha' : 'manic';
     F.look = -0.5;
   }
-  function bonk(t, s, F, calm) {
+  function bonk(t, s, F) {
     const at = [0.34, 0.74, 1.18, 1.68],
       hs = (s - 2.3) / 0.8,
       home = ease(hs),
@@ -576,10 +575,11 @@ export function makeActing(me) {
     F.brow = 0;
   }
 
-  // The lever is gone. The roof lifts off, floats down and stands beside him on its own four buckets: a party without him. He takes one bucket and offers it to everybody.
+  // The lever is gone. The roof lifts off, floats down and stands beside him on its own four buckets: a party without
+  // him. He takes one bucket and offers it to everybody.
   const FAIR = V(-4.6, 0, 1.0),
     SAT = 0.66;
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const s = p * 5.6;
     P.lost = 1;
     P.gone = s - 0.2;
@@ -620,7 +620,8 @@ export function makeActing(me) {
     F.look = -0.8 * wave + 0.6 * o1 - 0.6 * o2;
     F.up = s < 1.2 ? 0.7 : pat > 0.3 ? 0.9 : -0.7 * sad;
   }
-  // The last bucket before his eyes. It sinks a little; he looks left and right. Then he puts it down between you and him.
+  // The last bucket before his eyes. It sinks a little; he looks left and right. Then he puts it down between you and
+  // him.
   function surrender(t, p, F, calm) {
     P.lost = 1;
     P.gone = 99;
@@ -654,8 +655,9 @@ export function makeActing(me) {
     F.look = peek * sin((s - 1.5) * 9);
     F.up = 0.2 * peek - 0.5 * down * (1 - back);
   }
-  // Later: lunch, and he is the motor. The right mitten takes a chain and shoves, the left one stops the next; an apple hops out. Help yourself!
-  function helps(t, p, F, calm) {
+  // Later: lunch, and he is the motor. The right mitten takes a chain and shoves, the left one stops the next; an apple
+  // hops out. Help yourself!
+  function helps(t, p, F) {
     const n = min(3, floor(clamp01(p) * 4)),
       v = (clamp01(p) * 4 - n) * 1.6,
       side = n % 2 ? -1 : 1,
@@ -681,15 +683,14 @@ export function makeActing(me) {
     P.rx = 0.06 * back + 0.08 * push + 0.12 * show;
     P.y += -0.12 * back + 0.07 * push + 0.05 * show;
     P['fp1'] = -0.18 * push;
-    void t;
-    void calm;
     F.mood = v < 0.32 ? 'grit' : v < 1.1 ? 'chuckle' : n === 3 ? 'wink' : n === 1 ? 'haha' : 'chuckle';
     F.look = 0.8 * side * show - 0.7 * grab;
     F.up = 0.7 * grab - 0.3 * show;
   }
 
-  // One: he lifts his hat to somebody. It comes down askew and the buckets clatter. Two: he waits. Left, right, a tapping boot. Then he looks into a bucket: nobody.
-  function fidget(t, F, calm) {
+  // One: he lifts his hat to somebody. It comes down askew and the buckets clatter. Two: he waits. Left, right, a
+  // tapping boot. Then he looks into a bucket: nobody.
+  function fidget(t, F) {
     const a = now(t, 8, 2.9, 0.3),
       c = now(t, 8, 4.4, 3.4);
     both(HOST);
@@ -822,7 +823,7 @@ export function makeActing(me) {
     });
     me.apple.visible = !!P.helps;
     if (P.helps) lunch();
-    else ((me.apple.visible = false), J.apple.scale.setScalar(1));
+    else J.apple.scale.setScalar(1);
     if (P.die > 0.3) burst((P.die - 0.3) * 2.2);
     const F = P.F,
       face = me.face;
@@ -1096,9 +1097,9 @@ export function makeActing(me) {
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0,
-    stood = [1, 1];
-  function tick(dt, camera) {
+  const stood = [1, 1];
+  let seen = 0;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

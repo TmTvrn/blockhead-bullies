@@ -1,20 +1,23 @@
-// How Striker moves. He weighs everybody up and finds them too light. Nobody hits harder than he does; the one he hits is himself.
-// The mallet has one place and one direction: `wy`, `wz` where his wrist is over the floor (from the middle of his feet), `wh` how the head is tipped (0 upright, below 0 thrown back).
-// The arm follows. `s` slides the mast (0 at rest, -2.52 the bell is over his face), `bx` `bz` swing the bell, `pk` is the puck's way: 0 low in his belly, 1 it touches the bell.
+// How Striker moves. He weighs everybody up and finds them too light. Nobody hits harder than he does; the one he hits
+// is himself.
+// The mallet has one place and one direction: `wy`, `wz` where his wrist is over the floor (from the middle of his
+// feet), `wh` how the head is tipped (0 upright, below 0 thrown back).
+// The arm follows. `s` slides the mast (0 at rest, -2.52 the bell is over his face), `bx` `bz` swing the bell, `pk` is
+// the puck's way: 0 low in his belly, 1 it touches the bell.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { STAND, PLATE, HIP, ANKLE, ROD, FEET, MAST, DROP, SHOULDER, BONE, HEAD, PAD, BIG, SLEEVE } from './model.js';
-import { stand, soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
+import { stand, soleOf, track, hulls, lowest, burst } from '../../kit/acting/boots.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, round, hypot, exp, atan2, acos } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   MID = HEAD + 0.12,
   UPQ = V(0, 1, 0);
 export const CARD = {
@@ -152,7 +155,8 @@ export function makeActing(me) {
       if (age > 0 && age < 1) F.waves.push({ age, r });
     };
 
-  // A clomp and a drag: the giant foot comes down, the little one hurries after it, and the bell answers half a beat late.
+  // A clomp and a drag: the giant foot comes down, the little one hurries after it, and the bell answers half a beat
+  // late.
   function walk(t, m) {
     if (m < 0.01) return;
     const v = speed ?? m * WALK,
@@ -247,8 +251,9 @@ export function makeActing(me) {
     if (k === 'idle') P.rx -= 0.14 * clamp01(flash);
   }
 
-  // ---- ring the bell. Up with the hat, two little taps to take aim, and then the whole arm goes up, and he with it, on his toes.
-  function windup(t, p, calm) {
+  // ---- ring the bell. Up with the hat, two little taps to take aim, and then the whole arm goes up, and he with it,
+  // on his toes.
+  function windup(t, p) {
     const tap = beat(p, 0.24, 0.28, 0.29, 0.34) + beat(p, 0.36, 0.4, 0.41, 0.46),
       back = ease((p - 0.5) / 0.3),
       hold = ease((p - 0.82) / 0.08);
@@ -284,7 +289,7 @@ export function makeActing(me) {
     const u = part(p, a, b);
     return 1 - (1 - u) ** 1.6;
   };
-  function hit(t, p, calm) {
+  function hit(t, p) {
     Object.assign(P, { s: 0.85, rx: -0.26, y: 0.24, z: -0.15, ry: 0, rz: -0.06, bx: -0.05, bz: 0, ...AIR });
     P.wz -= 0.2;
     P.fx = P.fz = 0;
@@ -328,8 +333,9 @@ export function makeActing(me) {
     if (p < 0.24 && p > HIT) F.k = 1;
   }
   // He listens to it with his eyes shut. The mallet stays where it is. And then the news from his toe arrives.
-  // Two hops on the good foot, down he goes, and there he sits with the big foot in the air and fans it with the mallet.
-  function proud(t, p, calm) {
+  // Two hops on the good foot, down he goes, and there he sits with the big foot in the air and fans it with the
+  // mallet.
+  function proud(t, p) {
     Object.assign(P, { s: 0.85, rx: -0.08, ry: 0, rz: -0.06, ...TOE });
     P.fx = P.fz = 0;
     const s = p * 4.4,
@@ -392,9 +398,10 @@ export function makeActing(me) {
     F.brow = on;
   }
 
-  // ---- three tries. One, no good. Two, no good. The third is meant for you too; and the bell comes down over his eyes.
+  // ---- three tries. One, no good. Two, no good. The third is meant for you too; and the bell comes down over his
+  // eyes.
   const REACH1 = { wy: 1.12, wz: 1.9, wh: 0 };
-  function lift(t, p, calm) {
+  function lift(t, p) {
     P.rz = P.ry = 0;
     P.fx = P.fz = 0;
     arm({ wy: 4.7, wz: 0.9, wh: -1.5 }, ease((p - 0.05) / 0.55));
@@ -406,7 +413,7 @@ export function makeActing(me) {
     F.mood = p < 0.35 ? 'grit' : 'angry';
     F.brow = -0.4;
   }
-  function three(t, p, calm) {
+  function three(t, p) {
     const HOLD = { wy: 4.7, wz: 0.9, wh: -1.5 },
       at = [0, 1.05, 2.1];
     Object.assign(P, { rz: 0, ry: 0, rx: -0.2, y: 0.05, ...HOLD });
@@ -461,7 +468,7 @@ export function makeActing(me) {
       if (v > 0.12) F.mood = 'stun';
     }
   }
-  function blind(t, p, calm) {
+  function blind(t, p) {
     // Who turned off the light?
     Object.assign(P, { rx: 0.08, rz: 0, ry: 0, ...TOE });
     const back = part(p, 0.66, 0.92),
@@ -499,7 +506,7 @@ export function makeActing(me) {
     F.look = p > 0.6 && p < 0.7 ? sin(p * 60) : 0;
   }
 
-  function emote(t, k, p, f, calm) {
+  function emote(t, k, p, f) {
     F.mood = f.mood;
     P.rx += f.lean * 0.6;
     P.rz += f.roll;
@@ -600,8 +607,9 @@ export function makeActing(me) {
     F.mood = 'smug';
   }
 
-  // Idle: how strong am I today? Tick: not even half way. Nobody looks. He pulls the bell down to the puck. DING! A record. Later he nods off on his cane, and the cane slips.
-  function fidget(t, calm) {
+  // Idle: how strong am I today? Tick: not even half way. Nobody looks. He pulls the bell down to the puck. DING! A
+  // record. Later he nods off on his cane, and the cane slips.
+  function fidget(t) {
     const test = now(t, 9, 4.6, 0.3),
       nap = now(t, 9, 3.2, 5.4);
     if (test >= 0) {
@@ -671,7 +679,8 @@ export function makeActing(me) {
     }
   }
 
-  // ---- the wedge is out. The mallet goes up, comes down, and where? On his toe. DONG: a new record! Once more, with the bare arm: tick.
+  // ---- the wedge is out. The mallet goes up, comes down, and where? On his toe. DONG: a new record! Once more, with
+  // the bare arm: tick.
   const layQ = new T.Quaternion()
       .setFromEuler(new T.Euler(0, 0.5, 0))
       .multiply(new T.Quaternion().setFromEuler(new T.Euler(0, 0, PI / 2))),
@@ -687,7 +696,7 @@ export function makeActing(me) {
     F.pin = { at, q: new T.Quaternion().setFromEuler(new T.Euler(14 * u, 0.7, 0)) };
     if (u >= 1) F.pin.q.setFromEuler(new T.Euler(0, 0.7, 0));
   };
-  function disarmed(t, p, calm) {
+  function disarmed(t, p) {
     P.off = 1;
     P.ry = P.rz = 0;
     P.fx = P.fz = 0;
@@ -754,8 +763,9 @@ export function makeActing(me) {
     F.k = p > 0.67 ? 0.75 : 1;
     if (p > 0.72 && p < 0.86) F.look = 0;
   }
-  // Under the bell nobody can see him. It hums a little, because he trembles. The rim goes up a hand. Two eyes. Down again. Then, slowly, all of him.
-  function surrender(t, p, calm) {
+  // Under the bell nobody can see him. It hums a little, because he trembles. The rim goes up a hand. Two eyes. Down
+  // again. Then, slowly, all of him.
+  function surrender(t, p) {
     P.off = 1;
     P.ry = P.rz = 0;
     P.fx = P.fz = 0;
@@ -800,7 +810,7 @@ export function makeActing(me) {
     F.up = -0.2 * peek - 0.7 * ease((p - 0.88) / 0.06) + (p > 0.68 && p < 0.84 ? 0.4 : 0);
   }
   // Later, when the fog comes. One soft stroke, and one more. The place on his toe is taken now: it is warm there.
-  function helps(t, p, calm) {
+  function helps(t, p) {
     P.pal = 1;
     P.ry = 0;
     P.fx = P.fz = 0;
@@ -834,9 +844,10 @@ export function makeActing(me) {
     F.up = p > 0.1 && p < 0.3 ? 0.7 : -0.8;
     F.brow = 0.6;
   }
-  // ---- knocked out: the puck will not stop. Up, ding, down, up, DING, faster and faster, till the bell goes off like a rocket.
+  // ---- knocked out: the puck will not stop. Up, ding, down, up, DING, faster and faster, till the bell goes off like
+  // a rocket.
   const DINGS = [0.12, 0.24, 0.35, 0.45, 0.54, 0.62];
-  function alarm(t, p, calm) {
+  function alarm(t, p) {
     p /= KP;
     if (p > BURST) t = P.t = 0;
     const u = clamp01(p / BURST);
@@ -880,8 +891,7 @@ export function makeActing(me) {
   }
 
   // ---- numbers into joints
-  const e = new T.Euler(),
-    q = new T.Quaternion(),
+  const q = new T.Quaternion(),
     q2 = new T.Quaternion(),
     v = V(),
     w = V(),
@@ -948,7 +958,7 @@ export function makeActing(me) {
       max(-room, min(room, P.bz + G.bz.x)),
     );
     J.puck.position.set(0, 0.45 + clamp01(P.pk) * (MAST + s - 0.62 - 0.45), 0);
-    stand({ J, P, hip: HIP, ankle: ANKLE, rod: ROD, sole: SOLES });
+    stand({ J, P, hip: HIP, ankle: ANKLE, rod: ROD, soles: SOLES });
     J.pad.position.set(PAD[0], PAD[1] - P.pad, PAD[2]);
     let wy = P.wy;
     armTo(wy);
@@ -1161,7 +1171,7 @@ export function makeActing(me) {
     ...[
       [1.45, 1.2, 9],
       [2.0, 0.45, 4],
-    ].map(([a, k, n]) => [
+    ].map(([a, , n]) => [
       'die',
       (BURST * 2.7 + a) / KO,
       () => {
@@ -1242,7 +1252,6 @@ export function makeActing(me) {
     }
     me.face.tick(dt);
   }
-  void exp;
   pose(S);
   return {
     pose,

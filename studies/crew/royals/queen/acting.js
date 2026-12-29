@@ -5,7 +5,7 @@ import { ease } from '../../../../game/src/core/math.js';
 import { LAUGH } from '../../../../game/src/game/beats.js';
 import { weld } from '../../kit/weld.js';
 import { BLADES, FORE, NECK, SHOE, SHOULDER, SKIRT, STEP, TIERS, UPPER } from './model.js';
-const { sin, cos, abs, min, max, exp, PI, acos } = Math,
+const { sin, cos, abs, min, max, PI, acos } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion();
 export const CARD = {
@@ -239,9 +239,7 @@ export function makeActing(me) {
   weld(me);
   const J = me.joints,
     e = new T.Euler(),
-    q = Q(),
     q1 = Q(),
-    v = V(),
     m = new T.Matrix4(),
     X = V(),
     Y = V(),
@@ -289,7 +287,7 @@ export function makeActing(me) {
     J.neck.position.y = NECK;
     J.neck.rotation.set(o.tilt, o.nod, o.sway);
     const c = loose;
-    TIERS.forEach(([, , h], i) => {
+    TIERS.forEach((_, i) => {
       const j = J['tier' + i];
       j.position.y = (i ? TIERS[i - 1][2] : 3.25) + o.pop[i];
       j.rotation.set(

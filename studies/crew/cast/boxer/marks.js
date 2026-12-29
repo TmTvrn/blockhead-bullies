@@ -2,9 +2,10 @@
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set(['gasket', 'socket', 'sole', 'face mount', 'collar']);
-// Knuckles, the tray that hops, the roof under the ropes. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// Knuckles, the tray that hops, the roof under the ropes. How bare each edge is worn, by where it is on the part: over
+// 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
-  fist: (x, y, z) => (y > 0.85 ? 1.14 : 0.9),
+  fist: (x, y) => (y > 0.85 ? 1.14 : 0.9),
   tray: (x, y) => (y < 0.4 ? 1.06 : 0.94),
   box: (x, y, z) => (y > 2.85 ? 1.02 : z > 1 ? 0.94 : 0.86),
   'lower shell': 0.96,

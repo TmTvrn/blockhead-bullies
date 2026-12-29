@@ -1,10 +1,12 @@
-// The bomb as he is in studies/bullies-v2/bomb, and what he needs to survive: a fuse one can hit, and for later two little ones who sleep at his feet in a pool of warm light.
+// The bomb as he is in studies/bullies-v2/bomb, and what he needs to survive: a fuse one can hit, and for later two
+// little ones who sleep at his feet in a pool of warm light.
 import { makeModel as original } from '../../../bullies-v2/bomb/model.js';
 import { Board } from '../../../bullies-v2/kit/solid.js';
-import { FIRST } from '../../kit/fight.js';
 import { helpers } from './helps.js';
 import { cable, strands, stump, torn } from '../../kit/broken.js';
 export * from '../../../bullies-v2/bomb/model.js';
+const mounts = [{ node: 'fuse0', at: [0, 0.15, 0], r: 0.6 }];
+const core = { node: 'petal0', at: [0, 0.95, 0.45], r: 1.35, half: [1.28, 1.26] };
 export function makeModel() {
   const m = original(),
     later = helpers(m);
@@ -51,5 +53,5 @@ export function makeModel() {
       take('brass', 'strands');
     },
   );
-  return { ...m, ...FIRST.bomb, ...later };
+  return { ...m, mounts, core, ...later };
 }

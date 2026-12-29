@@ -9,17 +9,13 @@
 //     o = { from: [x, z], to: [x, z], front, back,   the part's way; how far from its middle they hold it, in front (pulling) and behind (pushing, leave out for one alone)
 //           him: [x, z], home: [[x, z, yaw], ...],   where he stands; where they end up and hop
 //           size, late: 0, off: [x, z], tall: 1 }     late: seconds later than the others (a second part); off: where to throw from, measured from `to`; tall: height of his face over them, for their eyes
-//   patted(s, o) -> pose   for one who has nothing to carry: he only walks up and pats him. o = { from, to, home, him, size }
 //   flight(a, b, u, high, turns, out)   Matrix4 from a to b in a bow, `turns` whole turns round his x axis
 // What he lost stays crooked for good. That is how one sees who has changed sides: use the same angle in helps, without `hang`.
 import * as T from 'three';
+import { clamp01, ease } from '../../../game/src/core/math.js';
 import { blend, hop, pull, push, walk } from './little.js';
 const { sin, exp, PI, min, max, hypot, atan2 } = Math,
-  clamp = (x) => max(0, min(1, x)),
-  soft = (a, b, x) => {
-    x = clamp((x - a) / (b - a));
-    return x * x * (3 - 2 * x);
-  },
+  soft = (a, b, x) => ease((x - a) / (b - a)),
   span = (s, a, b, c, d) => soft(a, b, s) * (1 - soft(c, d, s));
 export const LONG = 3.6,
   ON = 1.98,
@@ -34,11 +30,11 @@ export function change(s) {
   const after = s - ON;
   return {
     drag: way(s),
-    tug: max(...TUGS.map(([a, b]) => sin(PI * clamp((s - a) / (b - a))))),
+    tug: max(...TUGS.map(([a, b]) => sin(PI * clamp01((s - a) / (b - a))))),
     flinch: span(s, 0.28, 0.44, 1.5, 1.78),
     peek: span(s, 1.16, 1.24, 1.56, 1.66),
     heave: span(s, 1.46, 1.58, THROW, THROW + 0.08),
-    fly: clamp((s - THROW) / (ON - THROW)),
+    fly: clamp01((s - THROW) / (ON - THROW)),
     on: s >= ON ? 1 : 0,
     jolt: after > 0 ? exp(-after * 7) * min(1, after / 0.04) : 0,
     hang: after < 0 ? 0 : 1 + 0.9 * exp(-after * 4.2) * sin(after * 17),
@@ -108,7 +104,7 @@ export function hauled(
         mouth: -0.6,
         size,
       },
-      high = clamp((s - THROW) / 0.36),
+      high = clamp01((s - THROW) / 0.36),
       toss = {
         x: tx,
         z: tz,
@@ -152,38 +148,6 @@ export function hauled(
   if (back !== undefined) kids.push(kid(-1, back, 1));
   return { x, z, kids };
 }
-// He comes a few steps, he comes closer, he pats him: tap, tap, tap. That is all.
-export function patted(s, { from, to, him = [0, 0], home, size = 1.3 }) {
-  const dx = to[0] - from[0],
-    dz = to[1] - from[1],
-    far = hypot(dx, dz),
-    k = 0.7 * soft(0.05, 0.75, s) + 0.3 * soft(1.2, 1.5, s),
-    yaw = atan2(him[0] - to[0], him[1] - to[1]),
-    moving = (s > 0.05 && s < 0.75) || (s > 1.2 && s < 1.5),
-    tap = span(s, 1.5, 1.6, 2.2, 2.35),
-    [hx, hz, hy] = home ?? [...to, yaw],
-    g = soft(2.35, 2.75, s),
-    [x, z] = [from[0] + dx * k, from[1] + dz * k],
-    go = hypot(hx - to[0], hz - to[1]);
-  let p = {
-    x: x + (hx - to[0]) * g,
-    z: z + (hz - to[1]) * g,
-    yaw: turn(yaw, hy, g),
-    size,
-    ...(moving ? walk(k * far, size) : g > 0 && g < 1 ? walk(g * go, size) : {}),
-    look: [0, 0.8],
-    mood: s > 0.75 && s < 1.2 ? 'wide' : 'open',
-    mouth: s > 2 ? 0.6 : 0.1,
-    arms: [0.3, 1.4 * tap + 0.45 * tap * sin((s - 1.5) * 27), 0.3, 0.2],
-    rx: 0.08 * tap,
-  };
-  const j = (s - 2.94) / 0.3;
-  if (j > 0 && j < 2) {
-    const h = hop(j, j < 1 ? 0.7 : 0.42);
-    p = { ...p, ...h, y: h.y * size, look: [0, 0.4] };
-  }
-  return p;
-}
 const p0 = new T.Vector3(),
   p1 = new T.Vector3(),
   s0 = new T.Vector3(),
@@ -194,7 +158,7 @@ const p0 = new T.Vector3(),
 export function flight(a, b, u, high = 1, turns = 0, out = new T.Matrix4()) {
   a.decompose(p0, q0, s0);
   b.decompose(p1, q1, s0);
-  u = clamp(u);
+  u = clamp01(u);
   p0.lerp(p1, u);
   p0.y += 4 * high * u * (1 - u);
   q0.slerp(q1, u);

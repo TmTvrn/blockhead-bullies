@@ -1,7 +1,10 @@
-// Mantis: a fencing master with perfect manners. A tall, narrow, upright block with a big face, on two strong legs in fencing stance, one
-// long sickle blade raised beside him, and the other arm politely behind his back. The second blade is back there. It has no manners at all.
-// Joints: all > hip (turns side-on under him) ; all > body (waist) > uarm0/1, farm0/1, blade0/1 ; all > thigh0/1, shin0/1, foot0/1. 0 is his right (-x), 1 his left.
-// How to disarm him: the brass wrist pin at the root of each blade (`mounts`). While he bows, it stands still beside him.
+// Mantis: a fencing master with perfect manners. A tall, narrow, upright block with a big face, on two strong legs in
+// fencing stance, one long sickle blade raised beside him, and the other arm politely behind his back. The second blade
+// is back there. It has no manners at all.
+// Joints: all > hip (turns side-on under him) ; all > body (waist) > uarm0/1, farm0/1, blade0/1 ; all > thigh0/1,
+// shin0/1, foot0/1. 0 is his right (-x), 1 his left.
+// How to disarm him: the brass wrist pin at the root of each blade (`mounts`). While he bows, it stands still beside
+// him.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, pin, key } from '../../../bullies-v2/kit/hardware.js';
@@ -10,13 +13,15 @@ import { glass } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cable, facing, strands, stump, torn } from '../../kit/broken.js';
+import { chamfered } from '../../kit/shapes.js';
 const { sin, cos, max, min, sqrt, PI } = Math,
   both = [-1, 1],
   ZX = -PI / 2;
-// Bottom of the block when he stands; its height; shoulders in the block's frame; arm bones; hips; leg bones; ankle; tip of a blade.
-export const MID = 2.75,
-  HIGH = 3.6,
-  ARM = [1.9, 2.0, 0.1],
+// Bottom of the block when he stands; its height; shoulders in the block's frame; arm bones; hips; leg bones; ankle;
+// tip of a blade.
+export const MID = 2.75;
+const HIGH = 3.6;
+export const ARM = [1.9, 2.0, 0.1],
   UP = 1.5,
   FORE = 1.55,
   HIP = [0.72, -0.42],
@@ -121,18 +126,8 @@ function body(b, nodes, parts, take) {
     24,
   );
   take('body', 'black', 'seam and waist');
-  const cut = (w, h, k) => [
-    [-w + k, -h],
-    [w - k, -h],
-    [w, -h + k],
-    [w, h - k],
-    [w - k, h],
-    [-w + k, h],
-    [-w, h - k],
-    [-w, -h + k],
-  ];
   b.plate(
-    cut(1.07, 1.06, 0.12).map(([x, y]) => [x, y + 2.28]),
+    chamfered(1.07, 1.06, 0.12).map(([x, y]) => [x, y + 2.28]),
     0.98,
     1.2,
     { bevel: 0.05, band: 0.05 },
@@ -145,7 +140,8 @@ function body(b, nodes, parts, take) {
     [0.93, 3.2],
   ].forEach(([x, y], i) => parts.push(...screw('body', { at: [x, y, 1.2], r: 0.09, spin: i * 1.2 + 0.2, n: 12 })));
   for (const y of [0.42, 0.86])
-    parts.push(...bolt('body', { at: [0.32, y, 1.02], out: [0, 0, 1], r: 0.12, gap: false })); // the buttons of the coat
+    // the buttons of the coat
+    parts.push(...bolt('body', { at: [0.32, y, 1.02], out: [0, 0, 1], r: 0.12, gap: false }));
   for (const s of both)
     b.turned(
       [
@@ -236,7 +232,8 @@ function arm(b, nodes, parts, take, s, i) {
   );
   take(n('farm'), 'black', 'wrist');
   parts.push(...pin(n('farm'), { from: [-0.38, 0, 0], to: [0.38, 0, 0], caps: 0.16, r: 0.1, bare: true, n: 10 }));
-  // The blade: steel spine, clear green resin, ground steel edge. It grows up from the wrist and bends forward; the edge is on the inside.
+  // The blade: steel spine, clear green resin, ground steel edge. It grows up from the wrist and bends forward; the
+  // edge is on the inside.
   const N = 13,
     R = 2.75,
     arc = (k, w) => {
@@ -414,7 +411,8 @@ function leg(b, nodes, parts, take, s, i) {
   take(n('foot'), 'blue', 'toe cap');
 }
 
-// Only while he helps: a melon on a stump, in three pieces that fit together, and a plate for the guest. Cut faces look along x.
+// Only while he helps: a melon on a stump, in three pieces that fit together, and a plate for the guest. Cut faces look
+// along x.
 function melon(nodes, parts) {
   const R = 0.92,
     GREEN = '#2c9a1c',

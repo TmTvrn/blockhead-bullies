@@ -1,22 +1,20 @@
-// How Magma moves. Everything comes from his engine: the crank turns, the rods push, and every cylinder that fires gives him a kick the
-// other way, so he never stands still. aim() turns a state into plain numbers, apply() turns numbers and springs into joints.
+// How Magma moves. Everything comes from his engine: the crank turns, the rods push, and every cylinder that fires
+// gives him a kick the other way, so he never stands still. aim() turns a state into plain numbers, apply() turns
+// numbers and springs into joints.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
-import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev } from '../../kit/acting/loose.js';
 import { run, springOf as spring } from '../../kit/springs.js';
-import { ANKLE, HINGE, HIP, KICK, MID, MOUTH, PIN, REST, SHIN, SHOULDER, STOUT, THIGH, slider } from './model.js';
+import { ANKLE, HINGE, HIP, KICK, MID, MOUTH, PIN, REST, SHIN, STOUT, THIGH, slider } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, hypot, sqrt } = Math,
   TAU = 2 * PI,
-  U = 1 / SCALE,
   RAD = PI / 180,
   NONE = Object.freeze({}),
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Magma',
   line: 'A hot rod without the car: he cannot even idle quietly.',
@@ -47,7 +45,8 @@ export const REEL = {
   Helps: [...act('helps', 4), ...act('helps', 4)],
   'Knocked out': [['die', 2]],
 };
-// Crank angles at which each cylinder fires, once a turn. His throws stand opposite and his cylinders in a V: long, short, long, short. A gallop.
+// Crank angles at which each cylinder fires, once a turn. His throws stand opposite and his cylinders in a V: long,
+// short, long, short. A gallop.
 const FIRE = [REST[0], REST[1] + PI],
   ORDER = [0, 1, 0, 1],
   SHOTS = [0.04, 0.26, 0.36, 0.55],
@@ -146,7 +145,8 @@ const turns = {
 };
 export function makeActing(me) {
   weld(me);
-  for (const i of [0, 1]) me.joints['cyl' + i].userData.follows = 'head' + i; // no sparks from a barrel without its head, see kit/burst.js
+  // no sparks from a barrel without its head, see kit/burst.js
+  for (const i of [0, 1]) me.joints['cyl' + i].userData.follows = 'head' + i;
   const J = me.joints,
     live = (me.live = { smoke: [0, 0], puff: [0, 0], dizzy: 0 }),
     loose = makeLoose(me, 'all', [
@@ -457,7 +457,10 @@ export function makeActing(me) {
       P.hop = k === 'held' ? 0.4 : 0;
       P.air = 1;
       F.mood = f.mood;
-    } else if (k === 'idle' && extra.calm) rate = fidget(t, F, calm);
+    } else if (k === 'idle' && extra.calm) {
+      fidget(t, F, calm);
+      rate = IDLE;
+    }
     if (k === 'idle' && flash > 0.42) F.mood = 'stun';
     if (k === 'idle') {
       P.rx -= 0.2 * clamp01(flash);
@@ -482,8 +485,9 @@ export function makeActing(me) {
       wide * ease((p - 0.09) / 0.08),
       0.3,
     );
-    /* a rev to the right, a bigger one to the left, then he rears with the barrels flung wide, and drops behind them: both mouths look at you */ const rear =
-      up * (1 - hush);
+    // a rev to the right, a bigger one to the left, then he rears with the barrels flung wide, and drops behind them:
+    // both mouths look at you
+    const rear = up * (1 - hush);
     P.y -= 0.12 * ease(p / 0.18) - 0.1 * rear + 0.42 * hush + 0.12 * (b1 + b2);
     P.rz = -0.24 * b1 + 0.28 * b2 + 0.03 * sin(t * 31) * rear * calm;
     P.x = 0.3 * b1 - 0.34 * b2;
@@ -511,7 +515,7 @@ export function makeActing(me) {
     F.brow = -0.8 * up;
     F.glow = 0.35 * (b1 + b2) + 0.7 * up;
   }
-  function strike(t, p, F, calm) {
+  function strike(t, p, F) {
     put(0, 0.15, 0, 0, -0.26, -0.3);
     put(1, 0.15, 0, 0, 0.26, 0.3);
     P.y -= 0.2;
@@ -595,8 +599,8 @@ export function makeActing(me) {
       P['f' + i] = 0.5 * max(0, cough) * (i % 2) + 0.7 * beat(u, -0.01, 0.01, 0.02, 0.05);
     }
     P.f1 += 1.2 * ease((p - 0.13) / 0.02) * (1 - ease((p - 0.6) / 0.03)); // one lid stays open, and smokes
-    /* he hangs over his own dead engine, barrels on his knees, until it catches: that is your moment */ const slump =
-        ease((p - 0.12) / 0.05) * (1 - ease((p - 0.61) / 0.03)),
+    // he hangs over his own dead engine, barrels on his knees, until it catches: that is your moment
+    const slump = ease((p - 0.12) / 0.05) * (1 - ease((p - 0.61) / 0.03)),
       low = ease((p - 0.12) / 0.05) * (1 - ease((p - 0.36) / 0.05));
     arms(0.45 * sad + 0.55 * slump - 0.05, 0);
     P.y -= 0.46 * low + 0.12 * slump;
@@ -660,7 +664,7 @@ export function makeActing(me) {
     F.glow = 0.5 * alive;
   }
   // Second trick: into the air, and both pipes go off like rockets and drive him into the floor.
-  function pound(t, p, F, calm) {
+  function pound(t, p, F) {
     const crouch = beat(p, 0, 0.16, 0.24, 0.3),
       u = clamp01((p - 0.27) / (POUND - 0.27)),
       air = p > 0.27 && p < POUND ? 1 : 0,
@@ -814,7 +818,8 @@ export function makeActing(me) {
     if (p < 0.06) F.mood = 'shock';
     F.brow = 1.2;
   }
-  // Later: washing day. He sits on the floor, burns low and holds two warm cylinders behind a line of wet little ones; they swing and steam. One side done? He turns that cylinder like a roast.
+  // Later: washing day. He sits on the floor, burns low and holds two warm cylinders behind a line of wet little ones;
+  // they swing and steam. One side done? He turns that cylinder like a roast.
   function helps(t, p, F, calm) {
     const a = p * TAU,
       s = p * 4,
@@ -865,7 +870,7 @@ export function makeActing(me) {
     P.clean = 1;
   }
   // He seizes up, bang by bang. Light in every seam, and then he is a box of parts.
-  function die(t, p, F, calm) {
+  function die(t, p, F) {
     const q = min(p, BURST),
       jerk = [0.09, 0.18, 0.27].reduce((s, a) => s + (q > a ? exp(-(q - a) * 28) * cos((q - a) * 90) : 0), 0),
       w = ease(q / BURST);
@@ -889,13 +894,14 @@ export function makeActing(me) {
   function fidget(t, F, calm) {
     const flex = now(t, 8, 2.7, 0.9),
       hic = now(t, 8, 2.9, 4.6);
-    let rate = IDLE;
     if (flex >= 0) {
-      // Blip, blip, and a pose: both arms down and in, one more look at the left one. He would kiss it if he could reach.
+      // Blip, blip, and a pose: both arms down and in, one more look at the left one. He would kiss it if he could
+      // reach.
       const b = beat(flex, 0.04, 0.09, 0.11, 0.18) + beat(flex, 0.18, 0.23, 0.26, 0.34),
         pose = ease((flex - 0.34) / 0.09) * (1 - ease((flex - 0.9) / 0.1)),
         pump = pose * (0.5 + 0.5 * sin(flex * 44));
-      /* four extra turns: blip, blip, and the pose */ rev =
+      // four extra turns: blip, blip, and the pose
+      rev =
         TAU *
         (1.1 * ease((flex - 0.04) / 0.14) + 1.3 * ease((flex - 0.18) / 0.16) + 1.6 * clamp01((flex - 0.36) / 0.6));
       P.rz += -0.1 * b - 0.09 * pose;
@@ -923,9 +929,10 @@ export function makeActing(me) {
         P.y += 0.07 * kn;
         P.rz -= 0.025 * kn;
       }
-      /* it knocks from inside, he keeps it shut */ P.rz -= 0.06 * jump;
-      /* stopped while he holds his breath; the last hiccup throws it round, one turn behind */ rev =
-        -IDLE * 2.9 * 0.42 * clamp01((hic - 0.4) / 0.42) + (IDLE * 2.9 * 0.42 - TAU) * ease((hic - 0.84) / 0.1);
+      // it knocks from inside, he keeps it shut
+      P.rz -= 0.06 * jump;
+      // stopped while he holds his breath; the last hiccup throws it round, one turn behind
+      rev = -IDLE * 2.9 * 0.42 * clamp01((hic - 0.4) / 0.42) + (IDLE * 2.9 * 0.42 - TAU) * ease((hic - 0.84) / 0.1);
       P.run = 1 - hold;
       P.y += 0.12 * hold;
       arms(-0.13 * hold);
@@ -938,7 +945,6 @@ export function makeActing(me) {
       F.brow = 0.8 * eye;
       F.mood = jump > 0.3 ? 'shock' : hold > 0.3 ? 'grit' : hic > 0.86 ? 'dazed' : eye > 0.3 ? 'chatter' : 'idle';
     }
-    return rate;
   }
 
   // ---- numbers into joints
@@ -1250,7 +1256,8 @@ export function makeActing(me) {
           D.set((end.x - O.x) / T0, (end.y + 0.3 - O.y) / T0 + (G0 * T0) / 2, (end.z - O.z) / T0);
           v.copy(O).addScaledVector(D, u);
           v.y -= (G0 * u * u) / 2;
-          v.addScaledVector(W, 21 * u * (1 - u / T0) ** 3); // first out along the barrel, then over to where it will land
+          // first out along the barrel, then over to where it will land
+          v.addScaledVector(W, 21 * u * (1 - u / T0) ** 3);
           const r = [0.5, 0.26, 0.15][j] * min(1, 0.8 + u * 6),
             l = 1 + 0.35 * min(1, hypot(D.x, D.y - G0 * u, D.z) / 18);
           R.set(D.x, D.y - G0 * u, D.z)

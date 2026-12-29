@@ -1,7 +1,7 @@
 // Small hard things that fly, bounce and lie still for a moment: flakes of paint with a bare metal back, nuts, oil drops, and the cast stars of a dizzy head.
 import * as T from 'three';
 import { Board } from '../kit/solid.js';
-import { Seat, TAU, abs, cos, exp, floor, max, min, paint, random, rnd, sin, smooth, square } from './pool.js';
+import { Seat, TAU, abs, cos, exp, min, paint, random, rnd, sin, smooth, square } from './pool.js';
 const q = new T.Quaternion(),
   t = new T.Quaternion(),
   p = new T.Vector3(),

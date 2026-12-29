@@ -1,8 +1,10 @@
-// How the croc moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// Solved, not faked: boots stand where they stand and pegs find the hips; pistons point at the jaw they push; ramp and tail stop at the floor;
+// How the croc moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// Solved, not faked: boots stand where they stand and pegs find the hips; pistons point at the jaw they push; ramp and
+// tail stop at the floor;
 // every tail block hangs on the one before it on a loose spring, so a whip runs down it all by itself.
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -10,11 +12,10 @@ import { weld } from '../../kit/weld.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
 import { where, toss, Floor } from '../../kit/acting/floor.js';
-import { BODY, LINK, PADDLE, LEGS, HIPX, HIPY, FOOTX, ANKLE } from './model.js';
+import { BODY, LINK, PADDLE, LEGS, FOOTX, ANKLE } from './model.js';
 const { exp, hypot, floor, round, asin } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)),
   TAU = 2 * PI;
 export const CARD = {
@@ -377,7 +378,8 @@ export function makeActing(me) {
     F.look = -0.5 * a * m;
   }
 
-  // Tell: he lets himself down, plank by plank, and looks at the sky. Load: the tail gives him away, drumming. Hang: he cannot stand it any more.
+  // Tell: he lets himself down, plank by plank, and looks at the sky. Load: the tail gives him away, drumming. Hang: he
+  // cannot stand it any more.
   const SIDE = -0.95; // he opens up side-on, so that you see how far; the bite swings round to the front
   function bridge(t, s, F, calm) {
     const down = ease(s / 0.45),
@@ -416,7 +418,7 @@ export function makeActing(me) {
     F.look = (s < 1.45 ? -0.8 : 0.8) * wait * (1 - peek);
     F.brow = 0.6 * wait;
   }
-  function snap(t, p, F, calm) {
+  function snap(t, p, F) {
     const go = ease(p / 0.3),
       shut = clamp01((p - 0.12) / 0.2) ** 2,
       c = beat(p, 0.32, 0.4, 0.44, 0.8);
@@ -521,7 +523,7 @@ export function makeActing(me) {
   }
 
   // Second trick: a whole turn with the tail stretched out. The tip comes last, and it knocks on his own head.
-  function wind(t, s, F, calm) {
+  function wind(t, s, F) {
     const u = ease(s / 0.45);
     P.y = mix(P.y, -0.16, u);
     const more = ease((s - 0.4) / 0.42);
@@ -561,7 +563,7 @@ export function makeActing(me) {
     F.look = 0.6;
   }
   // Who was that?
-  function who(t, s, F, calm) {
+  function who(t, s, F) {
     const up = ease(s / 0.26),
       knock = beat(s, 0.24, 0.32, 0.4, 0.7),
       k2 = beat(s, 1.52, 1.6, 1.66, 1.86),
@@ -616,7 +618,7 @@ export function makeActing(me) {
       P['f' + i] = 1.42 * u * u + 0.12 * hop(clamp01((s - i * 0.13 - 0.2) / 0.16));
     }
   };
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const s = p * 5.4,
       both = ease((s - 1.95) / 0.14),
       try1 = span(s, 0.8, 1.6, 0.2),
@@ -655,7 +657,8 @@ export function makeActing(me) {
     F.up = s > 2 && s < 3.5 ? -0.8 : 0;
     F.look = s < 0.7 ? 0.8 : s > 2.35 && s < 3.5 ? mix(0.9, -0.9, (s - 2.35) / 1.1) : 0;
   }
-  // The tail comes round and lies over his eyes. A look under it. Slap, shut again. Then it slides down, and he lies there, flat and quiet, and really is a bridge.
+  // The tail comes round and lies over his eyes. A look under it. Slap, shut again. Then it slides down, and he lies
+  // there, flat and quiet, and really is a bridge.
   function surrender(t, p, F, calm) {
     P.lost = 1;
     P.goneL = P.goneR = 99;
@@ -696,8 +699,9 @@ export function makeActing(me) {
     F.look = peek > 0.3 ? 0.7 * sin((s - 1.35) * 9) : 0;
     F.up = 0.3 * peek - 0.2 * off;
   }
-  // Later: tail out behind, ramp out in front, teeth folded. Everybody across, please. Only the tip of the tail is proud of it.
-  function helps(t, p, F, calm) {
+  // Later: tail out behind, ramp out in front, teeth folded. Everybody across, please. Only the tip of the tail is
+  // proud of it.
+  function helps(t, p, F) {
     P.helps = 1;
     P.u = p;
     flat(1);
@@ -720,8 +724,9 @@ export function makeActing(me) {
     F.brow = 0.6;
   }
 
-  // One: he plays his teeth like a piano. Two: his tail taps, he looks, it stops; he looks away, it taps. He snaps at it.
-  function fidget(t, F, calm) {
+  // One: he plays his teeth like a piano. Two: his tail taps, he looks, it stops; he looks away, it taps. He snaps at
+  // it.
+  function fidget(t, F) {
     const a = now(t, 8, 2.8, 0.3),
       c = now(t, 8, 4.4, 3.3);
     if (a >= 0) {
@@ -783,7 +788,6 @@ export function makeActing(me) {
     u = V(),
     q = new T.Quaternion(),
     q1 = new T.Quaternion(),
-    q2 = new T.Quaternion(),
     eu = new T.Euler(),
     YUP = V(0, 1, 0),
     DOWN = V(0, -1, 0),
@@ -899,7 +903,6 @@ export function makeActing(me) {
       for (let n = 0; n < 3; n++) {
         j.rotation.set(x, y, 0.006 * sh * sin(t * 90 + i), 'YXZ');
         j.updateMatrix();
-        q2;
         const h =
           v.set(0, 0, -LINK - (i === 4 ? PADDLE - 0.05 : 0)).applyMatrix4(A.multiplyMatrices(M, j.matrix)).y + P.ay - r;
         if (h >= -0.001) break;
@@ -1049,9 +1052,9 @@ export function makeActing(me) {
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0,
-    stood = [1, 1, 1, 1];
-  function tick(dt, camera) {
+  const stood = [1, 1, 1, 1];
+  let seen = 0;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = (me.root.scale.x || 1) * BIG,
@@ -1102,7 +1105,7 @@ export function makeActing(me) {
       const ph = S.phase,
         big = S.mode !== 'whip',
         p = S.p ?? 0,
-        bite = (r, y = 1.1) => fx?.emit('clink', { on: J.upper, at: [0, -0.3, 2.4], r });
+        bite = (r) => fx?.emit('clink', { on: J.upper, at: [0, -0.3, 2.4], r });
       if (cue('snap', big && ph === 'strike' && p > 0.32)) {
         bite(1.2);
         fx?.emit('sparks', { on: J.lower, at: [0, 0.4, 2.8], n: 16, speed: 5 });

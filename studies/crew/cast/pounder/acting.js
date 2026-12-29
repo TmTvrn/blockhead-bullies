@@ -1,8 +1,8 @@
 // How Pounder moves. Every clip is a track of poses; a pose is a list of plain numbers (`BASE`), so any moment can be drawn alone.
 // apply() reaches: legs, big arm and small arm are two-bone chains, the piston rod slides out when the big arm needs it, the crank turns with the rod.
 // tick() only adds springs and asks for effects. All places in his own units, `all` space: soles on y 0, front +z, his left +x.
-import { split } from '../gravitydrop/split.js';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { split } from '../../kit/split.js';
+import { makeSeam } from '../../kit/seam.js';
 import * as T from 'three';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { weld } from '../../kit/weld.js';
@@ -30,6 +30,10 @@ import {
   MITT,
   BARE,
 } from './model.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { pace } from '../../kit/sway.js';
+import { sadMouth } from '../../kit/sadmouth.js';
+import { cube, Farthest } from '../../kit/hull.js';
 const { sin, cos, abs, max, min, exp, floor, sqrt, PI, hypot } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion(),
@@ -44,7 +48,6 @@ export const CARD = {
   size: [1.9, 3.0, 10.5],
   digs: ['finger tip', 'finger pin', 'finger', 'knuckle plate'],
 }; // Meteor!: stuck in the hole he has made (joint `hole`)
-export const SOLES = ['footL', 'footR'];
 const act = (what, time) => [['act', time, { extra: { act: what } }]];
 export const REEL = {
   'Meteor!': [
@@ -77,7 +80,7 @@ const TIME = {};
 for (const c of Object.values(REEL)) for (const [k, s, o] of c) TIME[k + (o?.mode ?? '') + (o?.extra?.act ?? '')] = s;
 
 // ---- one pose
-export const BASE = {
+const BASE = {
   bx: 0.12,
   by: 1.84,
   bz: -0.72,
@@ -204,7 +207,6 @@ const EASE = {
   back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2,
   tug: (u) => EASE.back(ease(u)),
   hold: () => 0,
-  boing: (u) => 1 - cos(u * PI * 3.5) * exp(-u * 4.5) * (1 - u),
 };
 // Keys: [second, what changes, how]. What a key does not say stays as it was.
 function track(...keys) {
@@ -2938,28 +2940,10 @@ const WALK = 2.9,
   BEAT = 1.15,
   DUTY = 0.58; // units per second, seconds per step, how much of it a sole stands
 
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let l = dt; l > 1e-6; l -= 1 / 240) {
-    const h = min(l, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
-
 export function makeActing(me) {
   weld(me);
   for (const n of ['finger1', 'tip1']) split(me, n, 2, (v) => (v.x > 0 ? 0 : 1)); // two fingers on one joint
+  const mouth = sadMouth(me);
   const J = me.joints,
     live = (me.live = { dizzy: 0 }),
     G = {
@@ -2996,28 +2980,11 @@ export function makeActing(me) {
     winks = 0;
   // The outermost points of each part, so that whatever lies about really lies on the floor.
   const HULL = {},
-    DIRS = [];
-  for (let x = -3; x < 4; x++)
-    for (let y = -3; y < 4; y++)
-      for (let z = -3; z < 4; z++) if (max(abs(x), abs(y), abs(z)) === 3) DIRS.push(V(x, y, z).normalize());
+    ways = cube(3);
   for (const [n, j] of Object.entries(J)) {
-    const best = DIRS.map(() => [-1e9, null]),
-      got = new Set(),
-      v = V();
-    for (const m of j.children) {
-      if (!m.isMesh || m.name === 'face') continue;
-      const a = m.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) {
-        v.fromBufferAttribute(a, i);
-        DIRS.forEach((d, k) => {
-          const s = d.dot(v);
-          if (s > best[k][0]) best[k] = [s, v.clone()];
-        });
-      }
-    }
-    HULL[n] = best
-      .filter((b) => b[1] && !got.has(b[1].toArray().join()) && got.add(b[1].toArray().join()))
-      .flatMap((b) => b[1].toArray());
+    const far = new Farthest(ways);
+    for (const m of j.children) if (m.isMesh && m.name !== 'face') far.addMesh(m);
+    HULL[n] = far.corners().flatMap((p) => p.toArray());
   }
   // Only the height counts, so only that row of the matrix is carried down to the children.
   const low4 = (j, a, b, c, d) => {
@@ -3339,7 +3306,7 @@ export function makeActing(me) {
       }
       if (s > 4.6 && s < 5.5) P.dg = mix(P.dg, 0.35 + 0.35 * sin(s * 16), during(s, 4.6, 5.5));
     },
-    surrender(t, s) {
+    surrender(t) {
       P.off = 1;
       const a = P.shake;
       P.hx += 0.02 * a * sin(t * 47);
@@ -3474,11 +3441,7 @@ export function makeActing(me) {
     sh = V(),
     wr = V(),
     el = V(),
-    cp = V(),
     cq = Q(),
-    pq = Q(),
-    pp = V(),
-    up = V(),
     thumbs = ['shut', 'up'].map((k) => THUMB[k].map((l) => V(...l).normalize()));
   // Bone along y, hinge line as near to N as it can be.
   const along = (out, dir, N) => {
@@ -3875,7 +3838,6 @@ export function makeActing(me) {
     e.set(P.crx + G.cx.x, P.cry, P.crz + G.cz.x, 'YXZ');
     ch.quaternion.copy(pel.quaternion).multiply(q.setFromEuler(e));
     J.arm.position.set(0, 0, 0);
-    let sunk = 0;
     if (P.br < 0)
       for (let k = 0; k < 2; k++) {
         ch.position
@@ -3885,7 +3847,11 @@ export function makeActing(me) {
         pel.position.copy(bot);
         ch.updateMatrix();
         pel.updateMatrix();
-        sunk = min(lowest(ch, ch.matrix), lowest(pel, pel.matrix), v.set(...SMALL).applyMatrix4(ch.matrix).y - 0.48);
+        const sunk = min(
+          lowest(ch, ch.matrix),
+          lowest(pel, pel.matrix),
+          v.set(...SMALL).applyMatrix4(ch.matrix).y - 0.48,
+        );
         if (sunk < 0) bot.y -= sunk;
         else break;
       }
@@ -4173,7 +4139,7 @@ export function makeActing(me) {
         .premultiply(cq.setFromAxisAngle(ax.set(...axis).normalize(), 2 * PI * turns * (1 - (1 - done) ** 1.4)));
       let u = t,
         v0 = vy,
-        h = h0,
+        h,
         T1 = (v0 + sqrt(v0 * v0 + 2 * g * h0)) / g;
       if (heavy) down = T1;
       if (u < T1) h = h0 + v0 * u - (g * u * u) / 2;
@@ -4219,8 +4185,7 @@ export function makeActing(me) {
     clicks = turn = winks = 0;
     speed = null;
     stepOf.fill(0);
-    frown = P.sad;
-    mine.length = 0;
+    mouth.reset(P.sad);
     const F = me.face;
     if (F?.settle) {
       F.express(P.mood, 1, true);
@@ -4231,7 +4196,7 @@ export function makeActing(me) {
       F.settle();
     }
   }
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
   let downed = false;
   const seam = makeSeam(
     me,
@@ -4445,19 +4410,6 @@ export function makeActing(me) {
         });
       }
     },
-    fidget: (s) => {
-      once('breath', s > 2.42 && s < 3, () =>
-        me.fx?.emit('puff', { on: J.head, x: 0, y: -0.25, z: 1.0, kind: 'steam', n: 5, r: 0.13, dir: [0, -0.2, 1] }),
-      );
-      once('glint', s > 4.5 && s < 4.7, () =>
-        me.fx?.emit('sparks', { on: J.fist, x: 0, y: 1.6, z: 0.3, n: 6, speed: 1.4, life: 0.4 }),
-      );
-      once('drop', s > 8.27 && s < 8.6, () => {
-        puff({ x: -2.7, z: 1.4, n: 7 });
-        rattle(1.8);
-      });
-      if (s < 0.4) seen = {};
-    },
     laugh: (s) => {
       for (const [i, at] of [0.4, 0.76, 1.12, 1.6].entries())
         once('b' + i, s >= at, () => {
@@ -4468,15 +4420,6 @@ export function makeActing(me) {
           }
         });
       once('down', s > 1.94, () => puff({ x: 1, z: -0.4, n: 4 }));
-    },
-    panic: (s) => {
-      for (const [i, at] of [0.42, 0.66].entries()) once('t' + i, s > at, () => rattle(1));
-      if (!noArm())
-        once('back', s >= 1.58, () => {
-          me.fx?.emit('clink', { on: J.fore, x: 0.9, y: 0.6, z: 0.4, r: 0.45 });
-          puff({ x: 0, z: -0.6, n: 7 });
-          rattle(2.4);
-        });
     },
     gasp: (s) => once('l', s > 0.26, () => puff({ n: 5, z: -0.7 })),
     stun: (s) =>
@@ -4540,37 +4483,6 @@ export function makeActing(me) {
         });
     },
   };
-  // No mood of the kit has a mouth turned down: the same mouth, upside down. The outline is written only when it changes, so the last one we read is kept.
-  const MOUTH = [68, 108],
-    mine = [],
-    raw = [];
-  let frown = 0;
-  function mouth(dt) {
-    const u = me.face?.uniforms,
-      L = u?.uP?.value;
-    if (!L) return;
-    frown += (P.sad - frown) * (1 - exp(-dt * 30));
-    if (abs(P.sad - frown) < 0.01) frown = P.sad;
-    const n = u.uL.value[2].y,
-      B = u.uB.value[2];
-    let lo = 1e9,
-      hi = -1e9;
-    if (mine.n !== n || mine.some((y, i) => y !== L[MOUTH[0] + i].y)) {
-      raw.length = 0;
-      for (let i = 0; i < n; i++) raw.push(L[MOUTH[0] + i].y);
-    }
-    for (const y of raw) {
-      lo = min(lo, y);
-      hi = max(hi, y);
-    }
-    mine.length = 0;
-    mine.n = n;
-    raw.forEach((y, i) => mine.push((L[MOUTH[0] + i].y = mix(y, lo + hi - y, frown))));
-    if (frown) {
-      B.y = lo;
-      B.w = hi;
-    }
-  }
   const root = V(),
     rootWas = V();
   const stepOf = [0, 0, 0];
@@ -4579,9 +4491,7 @@ export function makeActing(me) {
       dt = min(dt, 0.1);
       const k = P.calm;
       root.copy(me.root.position).divideScalar(me.root.scale.x || 1);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 12 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
+      speed = pace(speed, root, rootWas, dt, 12);
       run(G.cx, dt, P.crx + P.brx);
       run(G.cz, dt, P.crz + P.brz);
       run(G.by, dt, 0);
@@ -4621,7 +4531,7 @@ export function makeActing(me) {
       seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
-    mouth(dt);
+    mouth.tick(dt, P.sad);
   }
   J.upper.scale.setScalar(K);
   J.head.scale.setScalar(HEAD);

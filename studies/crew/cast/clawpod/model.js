@@ -10,6 +10,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { SX, SZ, ROOT, OFF, L1, L2, TIP, OUT, stand } from './hand.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
+import { crackLines } from '../../kit/cracklines.js';
 const { sin, cos, PI, abs, min, max } = Math;
 export const BODY = [0, 4.2, 0],
   UP = 0.34,
@@ -751,25 +752,7 @@ function floorMark() {
 }
 // Light that breaks out of the box before he bursts.
 function crackLight(local) {
-  const P = [],
-    run = (l, place, w = 0.05) => {
-      for (let i = 0; i < l.length - 1; i++) {
-        const [a, b] = [l[i], l[i + 1]],
-          dx = b[0] - a[0],
-          dy = b[1] - a[1],
-          L = Math.hypot(dx, dy),
-          wa = i ? w : 0.004,
-          wb = i < l.length - 2 ? w : 0.004,
-          n = [-dy / L, dx / L],
-          c = [
-            [a[0] + n[0] * wa, a[1] + n[1] * wa],
-            [a[0] - n[0] * wa, a[1] - n[1] * wa],
-            [b[0] - n[0] * wb, b[1] - n[1] * wb],
-            [b[0] + n[0] * wb, b[1] + n[1] * wb],
-          ].map(place);
-        for (const k of [0, 1, 2, 0, 2, 3]) P.push(...local('body', c[k]));
-      }
-    };
+  const { run, mesh } = crackLines((p) => local('body', p));
   const plate =
       (s) =>
       ([x, y]) => [s * x * 1.145, FACE[1] + y * 1.145, FACE[2] + 0.256],
@@ -822,10 +805,5 @@ function crackLight(local) {
       cheek(s),
     );
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide }));
-  m.castShadow = false;
-  m.visible = false;
-  return m;
+  return mesh();
 }

@@ -1,18 +1,17 @@
-// What the bomb needs for later: three little ones who bring him his fuse and his star, and the pool of warm light they sleep in.
+// What the bomb needs for later: three little ones who bring him his fuse and his star, and the pool of warm light they
+// sleep in.
 import * as T from 'three';
+import { ease } from '../../../../game/src/core/math.js';
 import { little, blend } from '../../kit/little.js';
 import { change, hauled } from '../../kit/change.js';
-const { sin, max, min, PI } = Math,
-  soft = (a, b, x) => {
-    x = max(0, min(1, (x - a) / (b - a)));
-    return x * x * (3 - 2 * x);
-  };
+const { sin, max, PI } = Math,
+  soft = (a, b, x) => ease((x - a) / (b - a));
 export { change };
 // How crooked the fuse sits in its socket from now on, and the star on the fuse.
 export const CROOKED = [0.1, 0, 0.72],
   ASKEW = 0.5,
-  LATE = 0.12,
-  SIZE = 1.5;
+  LATE = 0.12;
+const SIZE = 1.5;
 export function helpers(m) {
   const g = new T.RingGeometry(0.01, 1, 40, 5).rotateX(-PI / 2),
     P = g.attributes.position,
@@ -77,7 +76,8 @@ export function hauling(kids, s) {
   kids.show(a, b, c);
   return { fuse: f, star: { x: c.x, z: c.z, y: (c.y ?? 0) + SIZE * 0.8 * 1.02 * (1 - (c.sq ?? 0)) } };
 }
-// p: 0..1 once round. They breathe in turn. When he jerks up out of his nap, one of them wakes, looks, and is gone again.
+// p: 0..1 once round. They breathe in turn. When he jerks up out of his nap, one of them wakes, looks, and is gone
+// again.
 export function sleeping(kids, p) {
   const w = soft(0.655, 0.675, p) * (1 - soft(0.82, 0.85, p));
   kids.show(

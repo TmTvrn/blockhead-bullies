@@ -1,23 +1,26 @@
-// Charger: a noble game piece that stamps. One proud block of a head on one fat telescoping column on one round, dented foot, and a
-// stepped crest of five plates that he combs, droops and spreads like a parachute.
-// Joints: all (where he stands, which way the foot looks) > foot, post (tilts at the ankle) > mast (slides), body (head-body) > crest0..4 (x).
+// Charger: a noble game piece that stamps. One proud block of a head on one fat telescoping column on one round, dented
+// foot, and a stepped crest of five plates that he combs, droops and spreads like a parachute.
+// Joints: all (where he stands, which way the foot looks) > foot, post (tilts at the ankle) > mast (slides), body
+// (head-body) > crest0..4 (x).
 //   lug0 (his right, -x) and lug1 sit on the brass bayonet collar of the foot.
 // How to disarm him: hit both latch lugs (`mounts`) and the column jumps off its foot.
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
 import * as T from 'three';
+import { chamfered } from '../../kit/shapes.js';
 const { PI } = Math,
   both = [-1, 1];
-// Foot radius; ankle height; where the head-body sits on the post = SEAT + length of the column; the mast's own length; plates [hinge z, half width, length, rest angle].
+// Foot radius; ankle height; where the head-body sits on the post = SEAT + length of the column; the mast's own length;
+// plates [hinge z, half width, length, rest angle].
 export const FOOT = 1.6,
   ANKLE = 1.0,
   SEAT = 0.15,
-  REST = 1.7,
-  MAST = 2.4,
-  STUMP = 0.3;
+  REST = 1.7;
+const MAST = 2.4;
+export const STUMP = 0.3;
 export const PLATES = [
   [1.0, 0.72, 1.3, -0.06],
   [0.56, 0.95, 1.62, -0.26],
@@ -25,17 +28,7 @@ export const PLATES = [
   [-0.32, 1.25, 1.08, -0.62],
   [-0.76, 1.36, 0.8, -0.84],
 ];
-const HIGH = 2.7,
-  cut = (w, h, k) => [
-    [-w + k, -h],
-    [w - k, -h],
-    [w, -h + k],
-    [w, h - k],
-    [w - k, h],
-    [-w + k, h],
-    [-w, h - k],
-    [-w, -h + k],
-  ];
+const HIGH = 2.7;
 
 export function makeModel() {
   const nodes = [
@@ -222,7 +215,7 @@ function body(b, nodes, parts, take) {
   b.box(0, HIGH + 0.02, 0.12, 0.62, 0.16, 2.0, { bevel: 0.04 });
   take('body', 'black', 'neck ring and rail');
   b.plate(
-    cut(1.12, 1.08, 0.16).map(([x, y]) => [x, y + 1.3]),
+    chamfered(1.12, 1.08, 0.16).map(([x, y]) => [x, y + 1.3]),
     1.04,
     1.27,
     { bevel: 0.05, band: 0.05 },
@@ -272,7 +265,7 @@ function plate(b, nodes, take, [z, w, l, rest], i) {
 
 // For "Helps" only: a puddle, four plates to stand on, two little sponges. Hidden otherwise.
 function helpers(nodes, parts) {
-  const { sin, cos, abs } = Math,
+  const { sin, abs } = Math,
     Y = 3.3,
     mat = (color, o) => new T.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.5, ...o }),
     put = (node, mesh, name) => {

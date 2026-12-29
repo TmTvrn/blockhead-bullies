@@ -1,5 +1,6 @@
 import { rub as wear } from '../../kit/rub.js';
-// All his work goes through his hands and over the wheel. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// All his work goes through his hands and over the wheel. How bare each edge is worn, by where it is on the part: over
+// 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   finger: (x, y) => (y < -0.45 ? 1.14 : 0.96),
   thumb: (x, y) => (y < -0.3 || Math.abs(x) > 0.35 ? 1.12 : 0.96),

@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { makeRoom } from '../room.js';
 import { plain } from '../paint.js';
-export const REST0 = {
+const REST0 = {
   body: [0, 1.16, 0],
   head: [0, 2.66, 0],
   boot: [0.53, 0, 0.06],

@@ -4,7 +4,7 @@
 // put the legs between. Springs, the clicking of events and everything else that needs time lives in tick().
 import * as T from 'three';
 import { KO, clamp01, ease } from '../../../game/src/core/math.js';
-import { LEAD, STAMPS, WIND } from '../../../game/src/game/foes/walker.js';
+import { STAMPS, WIND } from '../../../game/src/game/foes/walker.js';
 import { blender } from '../../../game/src/actors/kit/blend.js';
 import { air, back, gloat, jab, stamp } from '../../../game/src/actors/kit/acts.js';
 import { beat, now, pulse, recoil, span } from '../../../game/src/actors/kit/curves.js';
@@ -62,7 +62,6 @@ export function makeActing(me) {
       cyc: 0,
     };
   let last = { time: 0, phase: 'idle', p: 0, move: 0, flash: 0 },
-    heat = 0,
     slack = 0;
 
   function pose({
@@ -87,7 +86,7 @@ export function makeActing(me) {
       idle = k === 'idle',
       q = p * WIND; // q: seconds of the wind at tempo 1
     const f = feel(t, k, p, c, 7.5);
-    let mood = '',
+    let mood,
       kick = -1,
       high = 0,
       ahead = 0,
@@ -96,7 +95,7 @@ export function makeActing(me) {
       puff = 0,
       all = 0,
       trot = 0,
-      down = 0,
+      down,
       spread = 0,
       glow = 0,
       neck = 0;

@@ -2,16 +2,18 @@
 // joints per arm and carries his loot along, `tick()` lets the loose things swing. pose() alone is a pure function of state and time.
 // Two things carry the acting: the face block swings under the hub like a clapper, and the poles are feet AND hands.
 import * as T from 'three';
-import { makeSeam } from '../gravitydrop/seam.js';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { makeSeam } from '../../kit/seam.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { HUB, UPPER, LOWER, SHOULDER, ANKLE, BALL, BLOCK, SIT, SHOE, LOOSE, RAD, WIDE, THINGS } from './model.js';
 const { PI, sin, cos, abs, min, max, exp, hypot, atan2, acos, floor, sqrt } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion(),
-  M4 = () => new T.Matrix4(),
-  mix = (a, b, k) => a + (b - a) * k;
+  M4 = () => new T.Matrix4();
 import { weld } from '../../kit/weld.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
+import { beat } from '../../../../game/src/actors/kit/curves.js';
+import { Sway, pace } from '../../kit/sway.js';
+import { Farthest, lowPoint } from '../../kit/hull.js';
 const L1 = hypot(...UPPER),
   L2 = hypot(...LOWER),
   A1 = atan2(UPPER[1], UPPER[0]),
@@ -23,7 +25,6 @@ const L1 = hypot(...UPPER),
   sides = [-1, 1],
   NAMES = ['R', 'L'];
 const up = (t, a, d) => ease((t - a) / d),
-  beat = (t, a, b, c, d) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c))),
   ring = (t, w, k) => (t < 0 ? 0 : exp(-t * k) * sin(t * w)),
   back = (u) => {
     u = clamp01(u);
@@ -49,7 +50,6 @@ const D = {
     stun: 2.4,
   },
   CALM = 9;
-export const SOLES = ['footL', 'footR'];
 export const CARD = {
   name: 'Grabber',
   line: 'A horseshoe magnet with sticky feet: everything steel is his, and if it is not, it soon will be.',
@@ -312,7 +312,7 @@ export function makeActing(me) {
       P.sz -= s * 0.07 * ring(d, 9, 3);
       if (i === 4) P.sx += 0.16 * ring(d, 15, 4);
     });
-  function notice(u, t) {
+  function notice(u) {
     // Something steel over there. And there. And there!
     const a = up(u, 0.05, 0.12) - 2 * up(u, 0.28, 0.12) + 1.6 * up(u, 0.52, 0.1);
     F.x = a;
@@ -570,7 +570,6 @@ export function makeActing(me) {
       slam = 1.0,
       land = u - slam - 0.17,
       down = clamp01((u - slam) / 0.17) ** 1.7,
-      r = up(u, 1.75, 0.75),
       free = 2.55,
       up2 = up(u, 4.35, 0.45),
       sit = up(u, 4.35, 0.5),
@@ -682,7 +681,7 @@ export function makeActing(me) {
     if (c > 5.0 && c < 8.9) return polish(c - 5.0, t);
   }
   // A screw of his own wants to be with the pole as well. Has anybody seen that?
-  function lost(u, t) {
+  function lost(u) {
     const near = beat(u, 0.0, 0.4, 3.1, 3.6),
       out = up(u, 0.45, 0.5),
       jump = clamp01((u - 0.95) / 0.2),
@@ -786,7 +785,7 @@ export function makeActing(me) {
 
   // ---- reactions
   // He laughs like a bell: the block swings and knocks at both sides of the arch.
-  function laugh(u, t) {
+  function laugh(u) {
     const on = up(u, 0, 0.2) * (1 - up(u, D.laugh - 0.25, 0.25)),
       w = 2 * PI * 1.9,
       s = sin(w * u),
@@ -927,7 +926,7 @@ export function makeActing(me) {
     F.mood = 'stun';
   }
   // The block goes head over heels in its yoke, twice, and rocks like a cradle until it hangs straight again.
-  function stun(u, t) {
+  function stun(u) {
     const n = 2 * (1 - (1 - clamp01(u / 0.95)) ** 1.8),
       w = 1 - up(u, 2.05, 0.3);
     P.bp = -2 * PI * n - 0.75 * ring(u - 0.8, 8.5, 1.7);
@@ -1052,7 +1051,7 @@ export function makeActing(me) {
     if (u > 4.86) P.hits.push(['thud', u - 4.86]);
   }
   // He hides behind what he has: one pole. The other lies where it fell. It is quiet.
-  function surrender(u, t) {
+  function surrender(u) {
     P.pinned = 'none';
     P.free = { u: 9 + u };
     const cover = up(u, 0.03, 0.36) + 0.1 * beat(u, 0.3, 0.4, 0.41, 0.54),
@@ -1122,7 +1121,7 @@ export function makeActing(me) {
         [0, 0, 1],
       ],
     ]; // the pieces hang from the sole by one edge
-  function helps(u, t) {
+  function helps(u) {
     P.pinned = 'spare';
     const n = D.helps,
       sweep = u < 2.35 ? sin(((u - 0.3) / 2.05) * PI * 3) * up(u, 0, 0.35) * (1 - up(u, 2.0, 0.35)) : 0,
@@ -1188,7 +1187,7 @@ export function makeActing(me) {
   // The pull goes wild: his arch claps shut round his own face, hums, glows... and everything lets go of everything.
   const POP = 1.24,
     STEP = [0.34, 0.52, 0.7, 0.86];
-  function die(u, t) {
+  function die(u) {
     const clasp = ease(u / 0.18),
       k = min(u, POP),
       hold = up(u, 0.98, 0.05);
@@ -1267,60 +1266,38 @@ export function makeActing(me) {
     );
   }
   const boxLow = (n) => {
-    let l = 9;
     const j = J[n];
-    for (const c of BOX[n]) l = min(l, v.copy(c).applyQuaternion(j.quaternion).y);
-    return l + j.position.y;
+    return lowPoint(BOX[n], j.quaternion, 9) + j.position.y;
   };
   // Lying on a corner he rests on what is really there, not on the corner of a box that his clipped edges do not fill.
   const CORNERS = (() => {
-    const all = [],
-      out = new Set();
+    const ways = [];
+    for (let a = 0; a < 24; a++)
+      for (const z of [-0.5, 0, 0.5]) ways.push(V(cos((a * PI) / 12), sin((a * PI) / 12), z));
+    const far = new Farthest(ways);
     for (const c of J.block.children)
       if (c.isMesh && !c.isInstancedMesh) {
         c.updateMatrix();
-        const p = c.geometry.attributes.position;
-        for (let i = 0; i < p.count; i++) all.push(V().fromBufferAttribute(p, i).applyMatrix4(c.matrix));
+        far.addMesh(c, c.matrix);
       }
-    for (let a = 0; a < 24; a++)
-      for (const z of [-0.5, 0, 0.5]) {
-        v.set(cos((a * PI) / 12), sin((a * PI) / 12), z);
-        let far = -99,
-          best;
-        for (const p of all) {
-          const d = p.dot(v);
-          if (d > far) {
-            far = d;
-            best = p;
-          }
-        }
-        if (best) out.add(best);
-      }
-    return [...out];
+    return far.corners();
   })();
   const blockLow = () => {
     if (!P.tip || !CORNERS.length) return boxLow('block');
-    let l = 9;
-    for (const c of CORNERS) l = min(l, v.copy(c).applyQuaternion(J.block.quaternion).y);
-    return l + J.block.position.y;
+    return lowPoint(CORNERS, J.block.quaternion, 9) + J.block.position.y;
   };
   const set = (name, m) => {
       const j = J[name];
       m.decompose(j.position, j.quaternion, j.scale);
       j.scale.set(1, 1, 1);
     },
-    T3 = (x, y, z) => M4().makeTranslation(x, y, z),
     show = (name, on) => (J[name].visible = !!on);
   const KNEE = V(...UPPER, 0),
     WRIST = V(...LOWER, 0),
     UNDER = [-1, 1].flatMap((x) =>
       [-1, 1].flatMap((z) => [0, 0.55].map((y) => V(x * SHOE[0] * (y ? 0.95 : 1), y, z * SHOE[1] * (y ? 0.95 : 1)))),
     );
-  const lowest = (qq) => {
-    let l = 9;
-    for (const p of UNDER) l = min(l, v.copy(p).applyQuaternion(qq).y);
-    return l;
-  };
+  const lowest = (turn) => lowPoint(UNDER, turn, 9);
   function reach(i) {
     // Ankle in the plane of the arm: a = turn on the drum, then shoulder and elbow bend in it like a crab's leg.
     const s = sides[i];
@@ -1382,8 +1359,7 @@ export function makeActing(me) {
     const t = P.t,
       calm = P.calm,
       bz = P.buzz * calm,
-      k = quiet ? 0 : 1,
-      still = P.burst !== null ? 0 : 1;
+      k = quiet ? 0 : 1;
     hub.set(P.hx + 0.012 * bz * sin(t * 97), P.hy + k * g.hy.x + 0.014 * bz * sin(t * 83), P.hz);
     hubQ.setFromEuler(e.set(P.rx + k * g.rx.x, P.ry, P.rz + k * g.rz.x + 0.006 * bz * sin(t * 89), 'YXZ'));
     setHub();
@@ -1395,8 +1371,7 @@ export function makeActing(me) {
       hang(k);
     }
     // Where the ankles want to be; planted ones pull him down when he asks too much.
-    const goal = [V(), V()],
-      sole = [P.free ? 0 : 1, 1];
+    const goal = [V(), V()];
     for (let round = 0; round < 4; round++) {
       let moved = false;
       for (let i = 0; i < 2; i++) {
@@ -1527,7 +1502,7 @@ export function makeActing(me) {
   // Six rings, three to a pole, running up into the sole.
   const ringM = M4(),
     dark = new T.Color();
-  function rings(t, calm) {
+  function rings(t) {
     const h = me.hum,
       on = P.hum > 0.02;
     h.visible = on;
@@ -2016,7 +1991,7 @@ export function makeActing(me) {
     S = S0;
   }
 
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
   let downed = false;
   const seam = makeSeam(me, 'block>hub>pin block>collar*>upper*>lower*>foot* block>screw');
   function pose(s) {
@@ -2111,12 +2086,8 @@ export function makeActing(me) {
 
   // ---- time passes
   const seen = new Set(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     root = V(),
     rootWas = V();
-  let ready = 0;
   const near = (n, x = 0, y = 0, z = 0) => ({ on: J[n], x, y, z });
   // What rings, sparks and dusts at the moment two things meet.
   const EV = {
@@ -2154,7 +2125,6 @@ export function makeActing(me) {
       g.lever.v += 5;
       me.fx?.emit('clink', { ...near('lever', 0, 0.7, 0), dir: [0, 1, 0], r: 0.22 });
     },
-    tick2: () => EV.tick(),
     slam: () => {
       me.fx?.emit('slam', { on: J.all, x: 0, y: 0, z: 0.2, r: 1.5, cracks: true, star: false });
       me.fx?.emit('puff', { on: J.all, x: 0, y: 0.1, z: 0, n: 12, r: 0.34, speed: 3.2 });
@@ -2228,37 +2198,22 @@ export function makeActing(me) {
       me.fx?.emit('blast', { on: J.all, x: 0, y: 2.2, z: 0, r: 1.5, colors: ['red', 'blue', 'yellow', 'steel'] });
     },
   };
-  function tick(dt, camera) {
+  const sway = new Sway(90);
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size1 = me.root.scale.x || 1;
       root.copy(me.root.position).divideScalar(size1);
       // How the hub is thrown about tells what hangs from it which way to lag. What the pose does by itself counts a little, his travel fully.
       v.copy(hub).multiplyScalar(0.45).add(root);
-      acc.set(0, 0, 0);
-      if (ready && v.distanceTo(was) < 40 * dt + 0.3) {
-        w.subVectors(v, was).divideScalar(dt);
-        acc
-          .subVectors(w, vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 90);
-        if (ready < 2) acc.set(0, 0, 0);
-        vel.copy(w);
-        ready = 2;
-      } else {
-        vel.set(0, 0, 0);
-        ready = 1;
-      }
-      was.copy(v);
-      acc.applyQuaternion(q.copy(me.root.quaternion).invert());
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
+      const push = sway.follow(v, dt);
+      push.applyQuaternion(q.copy(me.root.quaternion).invert());
+      speed = pace(speed, root, rootWas, dt);
       const k = P.calm * (P.burst !== null ? 0 : 1);
-      run(g.sx, dt, acc.z * 0.3 * k * P.hang);
-      run(g.sz, dt, -acc.x * 0.3 * k * P.hang);
-      run(g.bp, dt, -acc.z * 0.35 * k + acc.y * 0.08 * k);
-      run(g.lever, dt, -acc.z * 2 * k);
+      run(g.sx, dt, push.z * 0.3 * k * P.hang);
+      run(g.sz, dt, -push.x * 0.3 * k * P.hang);
+      run(g.bp, dt, -push.z * 0.35 * k + push.y * 0.08 * k);
+      run(g.lever, dt, -push.z * 2 * k);
       run(g.hy, dt);
       run(g.rz, dt);
       run(g.rx, dt);

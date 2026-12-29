@@ -1,9 +1,10 @@
 // Where he has bitten himself: both cheeks.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// The jaws are his trade: rims and dish have met ten thousand times. The button is pressed all day. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// The jaws are his trade: rims and dish have met ten thousand times. The button is pressed all day. How bare each edge
+// is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
-  jaw: (x, y, z) => (Math.abs(x) > 0.5 ? 1.12 : 0.88),
+  jaw: (x) => (Math.abs(x) > 0.5 ? 1.12 : 0.88),
   dish: (x, y) => (y > 0.75 ? 1.1 : 0.88),
   head: (x, y) => (Math.abs(x) > 0.8 && y < 1.7 ? 1.0 : 0.9),
   button: 1.06,

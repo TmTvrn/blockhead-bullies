@@ -1,7 +1,10 @@
-// The squeezer, guardian of the acid press: a C-shaped press on blue treads. Soles on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
+// The squeezer, guardian of the acid press: a C-shaped press on blue treads. Soles on y = 0, he faces +z, his left is
+// +x. 1 unit = .43 m.
 //
-// Joints: all > base (chassis) > wheels; base > body (turntable) > head (his upper jaw, hinge at the back of the C) > platen (on two steel pistons), valve;
-//   body > barrel / rod (the cylinder at his back that closes the jaw), lever, lock (the ratchet wheel in front: his mount), pawl, sponge, armL/R > foreL/R > fistL/R.
+// Joints: all > base (chassis) > wheels; base > body (turntable) > head (his upper jaw, hinge at the back of the C) >
+// platen (on two steel pistons), valve;
+//   body > barrel / rod (the cylinder at his back that closes the jaw), lever, lock (the ratchet wheel in front: his
+//     mount), pawl, sponge, armL/R > foreL/R > fistL/R.
 //   `ground` never moves: slime on the floor, the cup.
 // Everything is drawn in his own standing space and moved into its joint by `add`.
 import * as T from 'three';
@@ -13,28 +16,29 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub } from './marks.js';
 import { glass, liquid, sponge as spongeOf, rubber, goo, Tread, Tube } from '../../kit/stuff.js';
+import { placed } from '../../kit/shapes.js';
 const { PI, sin, cos } = Math,
   SIDE = at(0, 0, 0, 0, -PI / 2, 0); // a plate drawn in [z, y], standing along x
 export const TRAY = 3.42,
   MID = 0.35,
   SPONGE = { w: 1.95, h: 1.1, d: 1.65 },
   STROKE = 0.82,
-  HINGE = [0, 5.0, -1.42],
-  PLATEN = TRAY + SPONGE.h,
+  HINGE = [0, 5.0, -1.42];
+const PLATEN = TRAY + SPONGE.h,
   CHIN = 4.8;
-export const SHOULDER = [1.74, 3.14, -0.02],
-  UPPER = 1.5,
-  FORE = 1.5,
-  LEVER = [1.66, 3.08, 0.86],
-  ARM = 1.25,
+const SHOULDER = [1.74, 3.14, -0.02];
+export const UPPER = 1.5,
+  FORE = 1.5;
+const LEVER = [1.66, 3.08, 0.86];
+export const ARM = 1.25,
   NOZZLE = [0, 1.7, 2.16],
   TURN = [0, 1.3, -0.2];
-export const CYL = { foot: [0, 2.2, -2.42], eye: [0, 5.16, -2.28] },
-  WHEELS = [-1.35, -0.1, 1.15],
-  WHEEL = { y: 0.606, r: 0.46 },
+export const CYL = { foot: [0, 2.2, -2.42], eye: [0, 5.16, -2.28] };
+const WHEELS = [-1.35, -0.1, 1.15];
+export const WHEEL = { y: 0.606, r: 0.46 },
   TANK = { r: 0.88, y0: 1.78, y1: 2.72 },
-  LOCK = [0, 3.0, 1.62],
-  CUP = [0, 0, 2.95];
+  LOCK = [0, 3.0, 1.62];
+const CUP = [0, 0, 2.95];
 const round = (g) => (g.setAttribute('normal', g.attributes.position.clone()), g);
 const lathe = (l, n) =>
   new T.LatheGeometry(
@@ -159,20 +163,8 @@ export function makeModel() {
       sponge: [0, TRAY, MID],
       cup: CUP,
     },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name) => {
-    const w = W[name],
-      p = W[parent] ?? [0, 0, 0];
-    nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade });
-  };
-  const add = (name, kind, label, o = {}) => {
-    const p = b.take(name, kind, label, o);
-    p.geometry.translate(...W[name].map((v) => -v));
-    parts.push(p);
-    return p;
-  };
+    b = new Board(),
+    { nodes, parts, node, add, local, hw, m } = placed(b, W);
   const own = (name, mesh, label, [x, y, z] = [0, 0, 0]) => {
     const w = W[name];
     mesh.position.set(x - w[0], y - w[1], z - w[2]);
@@ -180,8 +172,7 @@ export function makeModel() {
     parts.push({ node: name, mesh, name: label });
     return mesh;
   };
-  const local = (name, p) => p.map((v, i) => v - W[name][i]),
-    hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) }));
+
   node('ground');
   node('cup', 'ground');
   node('all');
@@ -404,7 +395,8 @@ export function makeModel() {
   add('body', 'ink', 'drain');
   for (const x of [-1.08, 1.08]) hw(rivet, 'body', [x, 3.1, 1.522], { r: 0.08, n: 12 });
 
-  // ---- the press lock: a ratchet wheel that holds the pressure, one tooth for every pump. His weak spot, right in front
+  // ---- the press lock: a ratchet wheel that holds the pressure, one tooth for every pump. His weak spot, right in
+  // front
   b.plate(circle(0.52, 24, LOCK[0], LOCK[1]), 1.4, 1.57, { bevel: 0.03 });
   add('body', 'black', 'lock seat');
   b.plate(
@@ -810,7 +802,8 @@ export function makeModel() {
   );
   add('lever', 'steel', 'lever');
 
-  // ---- arms. Each hangs along -y; the elbow folds toward -z, where the biceps sits: a ball of blue rubber under pressure
+  // ---- arms. Each hangs along -y; the elbow folds toward -z, where the biceps sits: a ball of blue rubber under
+  // pressure
   const biceps = {};
   for (const [s, n] of [
     [1, 'L'],
@@ -1043,8 +1036,6 @@ export function makeModel() {
   drops.frustumCulled = false;
   drops.castShadow = true;
 
-  const m = (kind, n, a, q, w, power, x) =>
-    mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x));
   const mine = [
     // His forehead has been under many things. A scratch, and a knock on the corner of the plate.
     m('knock', 'head', [1.3, 7.3, 1.66], [1.5, 7.1, 1.42], 0.2, 1, [1.18, 7.42, 1.42]),
@@ -1058,7 +1049,8 @@ export function makeModel() {
     m('dent', 'body', [0.92, 3.9, -1.4], null, 0.3, 0.9),
     m('scrape', 'body', [-0.93, 4.2, -1.1], [-0.93, 3.7, -1.6], 0.09, 0.8),
     m('drip', 'body', [0.82, 3.2, 1.52], [0.82, 2.95, 1.52], 0.03, 0.8),
-    // What he does all day: the lower rim of the head goes down on the block, the bow goes first through every wall, the fists hold it still.
+    // What he does all day: the lower rim of the head goes down on the block, the bow goes first through every wall,
+    // the fists hold it still.
     mark('knock', nodes, 'head', [-1.35, -0.38, 2.7], [1.35, -0.38, 2.7], 0.3, 1, [1.55, -0.3, 1.5]),
     mark('knock', nodes, 'head', [-1.55, 2.3, 2.6], [-1.3, 2.55, 0.6], 0.26, 0.9, [1.5, 2.4, -0.9]),
     mark('knock', nodes, 'base', [-1.08, 1.05, 1.5], [1.08, 1.05, 1.5], 0.28, 1, [0.95, 0.5, 1.5]),

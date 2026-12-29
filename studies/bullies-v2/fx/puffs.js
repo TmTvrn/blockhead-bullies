@@ -1,7 +1,7 @@
 // Smoke, dust and steam in chunks: each puff is a bunch of seven soft balls with real shape, lit by the light of the room and hot inside while young.
 // It writes true depth, so puffs sit into bodies and into each other; woolly ones are laid in three thin sheets, so they fade into a wall; near the floor all thin out. It goes by breaking up, not by fading alone.
 import * as T from 'three';
-import { NOISE, OUT, OVER, Pool, exp, min, max, paint, put4, random, rnd, smooth } from './pool.js';
+import { NOISE, OUT, OVER, Pool, exp, max, paint, put4, random, rnd, smooth } from './pool.js';
 const TONES = {
   dust: ['#cdb79c', 0.62, 0.9],
   steam: ['#f1f3f5', 0.6, 0.8],

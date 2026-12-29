@@ -1,6 +1,8 @@
-// The walker's old moves are the original's (studies/bullies-v2/walker/acting.js), untouched. Here is what happens when somebody takes his rocket racks instead of breaking him.
-// One thing is new in his old clips: after the salvo he is spent. His recover takes SPENT seconds instead of 1.9 and stops where he hangs lowest: down on his belly between his boots, lamps out, racks drooping
-// where a fist gets at them. Then he goes on exactly as before. In the game too his `recover` should last that long.
+// The walker's old moves are the original's (studies/bullies-v2/walker/acting.js), untouched. Here is what happens when
+// somebody takes his rocket racks instead of breaking him.
+// One thing is new in his old clips: after the salvo he is spent. His recover takes SPENT seconds instead of 1.9 and
+// stops where he hangs lowest: down on his belly between his boots, lamps out, racks drooping where a fist gets at
+// them. Then he goes on exactly as before. In the game too his `recover` should last that long.
 // Hips and boots are handles, exactly as in the original; its own legs.js puts the legs between.
 import * as T from 'three';
 import { broken } from '../../kit/broken.js';
@@ -11,7 +13,8 @@ import { REEL as OLD } from '../../../bullies-v2/reel.js';
 import { ANKLE, HIP, HIPS, LEGS, MOUTH, NECK, POD, RACK, REACH, STAND, toes } from './model.js';
 import { LONG as CHANGE, ON, flight } from '../../kit/change.js';
 import { CROOKED, change as moment, changing, hang, hauls, helping } from './helps.js';
-import { euler, extend, hulls, lowest, matrixOf, place, way } from '../../kit/first.js';
+import { lowest } from '../../kit/acting/boots.js';
+import { euler, extend, hulls, matrixOf, place, way } from '../../kit/first.js';
 const { PI, abs, cos, exp, max, min, sin } = Math,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
@@ -27,7 +30,7 @@ export const CARD = {
   size: [2.1, 4.6, 16],
   giant: true,
 };
-export const SPENT = 4.65;
+const SPENT = 4.65;
 const SALVO = 'Stomp and rockets!',
   DOWN_AT = 0.42;
 export const REEL = {
@@ -86,7 +89,8 @@ export function makeActing(me) {
       boots[i].position.set(d * STAND.x + x, y, f * STAND.z + z);
       boots[i].quaternion.copy(euler(pitch, toes(d, f) + yaw, 0));
     }
-    // Sitting, the boots stay and the hips give way: a leg folds only so far, and no boot goes through the floor for it.
+    // Sitting, the boots stay and the hips give way: a leg folds only so far, and no boot goes through the floor for
+    // it.
     if (o.loose)
       for (let n = 0; n < 8; n++) {
         let up = 0;
@@ -164,7 +168,8 @@ export function makeActing(me) {
     else place(me, j, at, turn);
   }
 
-  // ---- one rack gone: the other one pulls him over. He leans against it, loads what he has left, fires. It pushes only on one side: round he goes, and the rack flies off its axle.
+  // ---- one rack gone: the other one pulls him over. He leans against it, loads what he has left, fires. It pushes
+  // only on one side: round he goes, and the rack flies off its axle.
   const SHOT = 3.55,
     OFF = 3.72,
     DOWN = OFF + FALL,
@@ -330,7 +335,8 @@ export function makeActing(me) {
     look(mood, x, y, o);
   }
 
-  // ---- he sits down hard, and up come his two front boots, soles out, a wall as wide as his face. Then they part, just a gap. Nobody is hitting him.
+  // ---- he sits down hard, and up come his two front boots, soles out, a wall as wide as his face. Then they part,
+  // just a gap. Nobody is hitting him.
   const seat = (rx) => {
     const e = euler(rx, 0, 0);
     return 0.01 - lowest(hull('hips'), e, v);
@@ -468,7 +474,8 @@ export function makeActing(me) {
         J['rack' + N[i]].rotation.set(CROOKED[i][0] * k[i], CROOKED[i][1] * k[i], CROOKED[i][2] * k[i]);
     };
 
-  // ---- four little ones, two to a rack. He sits down on the spot and shuts his eyes. Clonk, clonk: he has them back, and he could. He thinks it over; and out of each comes a beam with a swing.
+  // ---- four little ones, two to a rack. He sits down on the spot and shuts his eyes. Clonk, clonk: he has them back,
+  // and he could. He thinks it over; and out of each comes a beam with a swing.
   const A = new T.Matrix4(),
     B = new T.Matrix4(),
     C = new T.Matrix4(),
@@ -596,7 +603,8 @@ export function makeActing(me) {
     look(mood, x, y, o);
   }
 
-  // ---- spent. His own recover, slowed down at its lowest point (p .16 to .235 of the old one), and from there lower still.
+  // ---- spent. His own recover, slowed down at its lowest point (p .16 to .235 of the old one), and from there lower
+  // still.
   const track = [
       [0, 0],
       [0.3, 0.158, 'lin'],

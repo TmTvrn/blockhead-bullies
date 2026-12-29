@@ -1,30 +1,35 @@
-// Magma: a V-twin that struts. His head IS the crankcase: one wide red casting with the face on it. Two fat cylinders grow out of his
-// shoulders like raised fists. Each stands on a blue shoe that is hinged along the front edge of the shoulder, like a car hood, and rocks
-// sideways on a thick pin in that shoe: so he can aim, flex, and fold both down before his face.
-// Joints: all > body > crank (seen through the round window in his back), bank0/1 (hood hinge) > cyl0/1 (rocks) > piston, head > flap;
+// Magma: a V-twin that struts. His head IS the crankcase: one wide red casting with the face on it. Two fat cylinders
+// grow out of his shoulders like raised fists. Each stands on a blue shoe that is hinged along the front edge of the
+// shoulder, like a car hood, and rocks sideways on a thick pin in that shoe: so he can aim, flex, and fold both down
+// before his face.
+// Joints: all > body > crank (seen through the round window in his back), bank0/1 (hood hinge) > cyl0/1 (rocks) >
+// piston, head > flap;
 //   body > exhR/exhL, kick; all > legs. 0 is his right (-x), 1 his left.
-// How to disarm him: one big brass clamp on the outside of each cylinder holds glass and cap (the `head`). Without it a bare piston is left.
+// How to disarm him: one big brass clamp on the outside of each cylinder holds glass and cap (the `head`). Without it a
+// bare piston is left.
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, pin, rivet } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass, lava, clock, sponge } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
-const { sin, cos, PI, sqrt, asin } = Math,
+import { soup } from '../../kit/shapes.js';
+const { sin, cos, PI, sqrt } = Math,
   both = [-1, 1],
   ZX = -PI / 2,
   V = (x, y, z) => new T.Vector3(x, y, z),
   UP = V(0, 1, 0);
-// Height of the body's origin; hood hinge [y, z] and place of the shoe; pin of the cylinder above the hinge; throw, rod.
+// Height of the body's origin; hood hinge [y, z] and place of the shoe; pin of the cylinder above the hinge; throw,
+// rod.
 export const MID = 1.75,
-  HINGE = [4.08, 1.28],
-  SHOULDER = 1.1,
-  PIN = 0.47,
-  THROW = 0.2,
+  HINGE = [4.08, 1.28];
+const SHOULDER = 1.1;
+export const PIN = 0.47;
+const THROW = 0.2,
   ROD = 1.9,
   SEAT = 0.74;
 export const REST = [-34, 34].map((a) => (a * PI) / 180); // lean of the cylinders at rest, towards +x
-export const LINE = [0, 6.0, 4.7],
+const LINE = [0, 6.0, 4.7],
   POLE = [3.7, 2.1];
 export const STOUT = 1.2,
   HIP = [0.92, 0.24, 0],
@@ -174,20 +179,12 @@ export function makeModel() {
     const l = pipe(s);
     return { node: s < 0 ? 'exhR' : 'exhL', at: l.getPoint(1).toArray(), dir: l.getTangent(1).toArray() };
   });
-  for (const p of parts) if (['glass', 'lava', 'lava balls', 'flames'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['glass', 'lava', 'lava balls', 'flames'].includes(p.name)) p.mesh.userData.stays = true;
   // Not his: a washing line with three wet little ones, for "Helps" only.
-  const bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z),
-    join = (l) => {
-      const o = new T.BufferGeometry();
-      for (const k of ['position', 'normal'])
-        o.setAttribute(
-          k,
-          new T.BufferAttribute(Float32Array.from(l.flatMap((g) => [...g.toNonIndexed().attributes[k].array])), 3),
-        );
-      return o;
-    };
+  const bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z);
   const line = new T.Mesh(
-    join([
+    soup([
       ...[-1, 1].flatMap((s) => [
         bx(s * POLE[0], LINE[1] / 2 + 0.05, POLE[1], 0.3, LINE[1] + 0.1, 0.3),
         bx(s * POLE[0], 0.12, POLE[1], 0.9, 0.24, 0.9),
@@ -213,7 +210,7 @@ export function makeModel() {
     g.computeVertexNormals();
     const m = sponge(g, { color: ['#d9a51f', '#e08a24', '#d9a51f'][i] }),
       extra = new T.Mesh(
-        join([
+        soup([
           bx(-0.17, -0.5, 0.33, 0.12, 0.16, 0.06),
           bx(0.17, -0.5, 0.33, 0.12, 0.16, 0.06),
           bx(-0.25, -0.02, 0, 0.1, 0.28, 0.16),
@@ -264,7 +261,8 @@ export function makeModel() {
 function crankcase(b, parts, take) {
   const y = (v) => v - MID,
     mirrored = (l) => [...l, ...l.toReversed().map(([x, v]) => [-x, v])].map(([x, v]) => [x, y(v)]);
-  // One deep casting: narrow at the hips, as wide as a wrestler at the shoulders, a rib across its waist, and slabs for shoulders.
+  // One deep casting: narrow at the hips, as wide as a wrestler at the shoulders, a rib across its waist, and slabs for
+  // shoulders.
   b.plate(
     mirrored([
       [1.2, 1.7],
@@ -825,7 +823,8 @@ function many(g, n) {
     },
   };
 }
-// Two tongues of flame in one draw: tapering sleeves that lick and tear, white heart to red tip. `at` = where they burn, `power` 0..1.4.
+// Two tongues of flame in one draw: tapering sleeves that lick and tear, white heart to red tip. `at` = where they
+// burn, `power` 0..1.4.
 function flames() {
   const P = [],
     I = [],

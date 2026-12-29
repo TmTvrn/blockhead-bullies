@@ -12,6 +12,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tube } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
+import { crackLines } from '../../kit/cracklines.js';
 const { sin, cos, PI, hypot, max, min, sign, abs } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z);
 export const MID = 2.28,
@@ -1086,25 +1087,7 @@ function bladeFans() {
 }
 // Light breaking out of the cube just before he bursts: ragged lines on front and cheeks, unseen until then.
 function crackLight(local) {
-  const P = [],
-    run = (l, place, w = 0.05) => {
-      for (let i = 0; i < l.length - 1; i++) {
-        const [a, b] = [l[i], l[i + 1]],
-          dx = b[0] - a[0],
-          dy = b[1] - a[1],
-          L = hypot(dx, dy),
-          wa = i ? w : 0.004,
-          wb = i < l.length - 2 ? w : 0.004,
-          n = [-dy / L, dx / L],
-          c = [
-            [a[0] + n[0] * wa, a[1] + n[1] * wa],
-            [a[0] - n[0] * wa, a[1] - n[1] * wa],
-            [b[0] - n[0] * wb, b[1] - n[1] * wb],
-            [b[0] + n[0] * wb, b[1] + n[1] * wb],
-          ].map(place);
-        for (const k of [0, 1, 2, 0, 2, 3]) P.push(...local('head', c[k]));
-      }
-    };
+  const { run, mesh } = crackLines((p) => local('head', p));
   const plate = ([x, y]) => [x, y, 1.656];
   run(
     [
@@ -1146,10 +1129,5 @@ function crackLight(local) {
       cheek,
     );
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide }));
-  m.castShadow = false;
-  m.visible = false;
-  return m;
+  return mesh();
 }

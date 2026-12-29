@@ -19,8 +19,7 @@ const heapAt = (n, out) => {
 export const turnOf = (side, d) => -(0.5 * PITCH - LEN / 2 + d - side * WHEEL[0]) / R;
 
 export function makeChain(mesh) {
-  const C = [V(), V()],
-    t = V(),
+  const t = V(),
     n = V(),
     z = V(),
     y = V(),

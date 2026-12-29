@@ -1,15 +1,18 @@
-// The siphon: a red box head on a glass S, one foot a brass strainer, the other a blue boot, one arm a spout. 1 unit = .43 m, he faces +z, his left is +x.
-// Joints: all > foot (strainer; origin on the floor, y up into the hose), boot (origin = ankle), shin (rubber bellows, y from the ankle to the heel collar),
-//   heel, waist (collars on the hose, y along it), head (origin where the hose ends) > cheekL/R (slide out along x), lid (brass valve cap on top),
+// The siphon: a red box head on a glass S, one foot a brass strainer, the other a blue boot, one arm a spout. 1 unit =
+// .43 m, he faces +z, his left is +x.
+// Joints: all > foot (strainer; origin on the floor, y up into the hose), boot (origin = ankle), shin (rubber bellows,
+// y from the ankle to the heel collar),
+//   heel, waist (collars on the hose, y along it), head (origin where the hose ends) > cheekL/R (slide out along x),
+//     lid (brass valve cap on top),
 //   arm (origin = the shoulder ball; the weapon) > nozzle (wrist; the slime leaves along +z).
 import * as T from 'three';
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
-import { screw, bolt, pin, seat } from '../../../bullies-v2/kit/hardware.js';
+import { Board, at } from '../../../bullies-v2/kit/solid.js';
+import { screw, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { glass, liquid, goo, rubber, Tube } from '../../kit/stuff.js';
-import { loft } from '../cobra/shapes.js';
-import { M, THICK, TOP } from './hose.js';
+import { loft, chamfered } from '../../kit/shapes.js';
+import { M, THICK } from './hose.js';
 import { facing, spring, stump, torn } from '../../kit/broken.js';
 const { sin, cos, PI, max } = Math;
 export const HEAD = [3.1, 2.4],
@@ -56,7 +59,8 @@ export function makeModel() {
       add(n, kind, 'stud');
     };
   worn = 0.4;
-  // ---- the strainer foot: a heavy brass bell with real holes in its skirt, a blue rubber lip, a blue collar that holds the hose
+  // ---- the strainer foot: a heavy brass bell with real holes in its skirt, a blue rubber lip, a blue collar that
+  // holds the hose
   node('foot', 'all', [-3, 0, -9]);
   b.turned(
     [
@@ -225,17 +229,7 @@ export function makeModel() {
     hw = W / 2,
     hh = H / 2;
   node('head', 'all', [0, 4, 0], 'head');
-  const oct = (w, h, c, y = my) =>
-    [
-      [-w + c, -h],
-      [w - c, -h],
-      [w, -h + c],
-      [w, h - c],
-      [w - c, h],
-      [-w + c, h],
-      [-w, h - c],
-      [-w, -h + c],
-    ].map(([x, v]) => [x, v + y]);
+  const oct = (w, h, c, y = my) => chamfered(w, h, c).map(([x, v]) => [x, v + y]);
   b.block(
     [
       [-1.12, 0.3],
@@ -584,11 +578,9 @@ export function makeModel() {
       { room: 90 - mine.length, amount: 0.6, bleeds: false },
     ),
   ];
-  void bolt;
-  void pin;
-  void circle;
   for (const p of parts)
-    if (['slime', 'glass', 'jet', 'drops', 'bubbles', 'puddle', 'pool'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+    // goes out instead of flying when he bursts, see kit/burst.js
+    if (['slime', 'glass', 'jet', 'drops', 'bubbles', 'puddle', 'pool'].includes(p.name)) p.mesh.userData.stays = true;
   // The spout arm was wrenched off its ball: a torn collar, and the spring that used to hold it, out for a look.
   stump(
     { nodes, parts },

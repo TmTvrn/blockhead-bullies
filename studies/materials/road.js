@@ -13,7 +13,9 @@ float hair(float d,float w){float a=max(w,px*.8);return exp(-d*d/(a*a))*min(1.,w
 `;
 // ---- clear plastic and resin. Opaque to the renderer. The ray is bent at the skin and followed to the far side: through the real block if the part
 // is one, else through a sheet \`depth\` thick. How long it runs makes the color deep, where it comes out near an edge it finds light.
-const resin = TOOLS + `
+const resin =
+  TOOLS +
+  `
 uniform vec3 uDeep,uLow,uMain,uLight,uHot,uDust;uniform vec4 uBody,uDepth,uLive,uTile,uUse;float thin_=0.;
 vec2 along_(vec3 v){return vec2(dot(v,LA),dot(v,CA));}
 // Air caught while the resin set: a dark ring, a bright one, a spark. Round to the eye.
@@ -67,11 +69,39 @@ const THROUGH = `
 // depth: thickness if it is no block, how fast it gets dark (per metre), glow of the edges, how wide it is (metres) · live: share of the room's light, own light, gloss, waves in the skin
 // tile: tiles per metre of the streaks (along, across), of the scratches · use: scratches, dust, traces of rubber, bubbles (0 none .. 1)
 const RESIN = {
-  track: { deep: '#03464c', low: '#077374', main: '#1fa79c', light: '#4fe0d2', hot: '#d2fff6', dust: '#b9ab98', body: [0.51, 0.55, 0.75, 0.24], depth: [0.22, 1.3, 0.6, 0.035], live: [0.32, 0.66, 0.05, 0.010], tile: [0.085, 1.25, 0.30, 4.7], use: [0.8, 0.40, 0.55, 0], lay: [2, 0, 0] },
-  fin: { deep: '#94005a', low: '#cc0474', main: '#f01a93', light: '#ff62b4', hot: '#ffe0f0', dust: '#c9a9a0', body: [0.34, 0.60, 1.0, 0.30], depth: [0.12, 2.4, 0.5, 0.018], live: [0.27, 0.80, 0.05, 0.005], tile: [0.6, 1.7, 1.9, 2.3], use: [0.35, 0.25, 0, 0.62], lay: [1, 0, 1] },
+  track: {
+    deep: '#03464c',
+    low: '#077374',
+    main: '#1fa79c',
+    light: '#4fe0d2',
+    hot: '#d2fff6',
+    dust: '#b9ab98',
+    body: [0.51, 0.55, 0.75, 0.24],
+    depth: [0.22, 1.3, 0.6, 0.035],
+    live: [0.32, 0.66, 0.05, 0.01],
+    tile: [0.085, 1.25, 0.3, 4.7],
+    use: [0.8, 0.4, 0.55, 0],
+    lay: [2, 0, 0],
+  },
+  fin: {
+    deep: '#94005a',
+    low: '#cc0474',
+    main: '#f01a93',
+    light: '#ff62b4',
+    hot: '#ffe0f0',
+    dust: '#c9a9a0',
+    body: [0.34, 0.6, 1.0, 0.3],
+    depth: [0.12, 2.4, 0.5, 0.018],
+    live: [0.27, 0.8, 0.05, 0.005],
+    tile: [0.6, 1.7, 1.9, 2.3],
+    use: [0.35, 0.25, 0, 0.62],
+    lay: [1, 0, 1],
+  },
 };
 // ---- rolled rail: enamel over a brown ground, old and handled.
-const enamel = TOOLS + `
+const enamel =
+  TOOLS +
+  `
 uniform vec3 uDeep,uLight,uStain,uUnder,uGray;uniform vec4 uGrain,uGloss,uAge,uTile;
 void body(){
   vec4 c=flow_(uTile.xx*vec2(1.7,.6),vec2(.1,.3),vec3(0.));vec3 soft=slope;vec4 g=lumps_(uTile.xy*vec2(.5,1.),vec2(.3,.1));
@@ -94,10 +124,22 @@ void body(){
 }`;
 // grain: clouds, grain along, waves · gloss: roughness, lacquer, its roughness, how rare chips are (higher is rarer) · age: stains, gray scuffs · tile: clouds, grain across, chips and cracks, wear (per metre)
 const ENAMEL = {
-  rail: { deep: '#d0bb95', light: '#f0e4cd', stain: '#b58a52', under: '#4a2c16', gray: '#a59c8e', grain: [0.6, 0.75, 0.005, 0], gloss: [0.36, 0.9, 0.10, 0.87], age: [0.45, 0.45, 0, 0], tile: [1.0, 3.6, 3.1, 2.1] },
+  rail: {
+    deep: '#d0bb95',
+    light: '#f0e4cd',
+    stain: '#b58a52',
+    under: '#4a2c16',
+    gray: '#a59c8e',
+    grain: [0.6, 0.75, 0.005, 0],
+    gloss: [0.36, 0.9, 0.1, 0.87],
+    age: [0.45, 0.45, 0, 0],
+    tile: [1.0, 3.6, 3.1, 2.1],
+  },
 };
 // ---- rubber, black or white. Lines run the way the tire rolls.
-const rubber = TOOLS + `
+const rubber =
+  TOOLS +
+  `
 uniform vec3 uDeep,uLight,uRub,uDust;uniform vec4 uLine,uUse,uTile;
 void body(){
   vec4 c=flow_(uTile.xx,vec2(.2,.1),vec3(0.));vec3 soft=slope;vec4 k=lumps_(uTile.yy*vec2(.8,1.),vec2(.3));
@@ -114,11 +156,29 @@ void body(){
 }`;
 // line: strength of the lines, of the clouds, their relief, cracks · use: scuffs, roughness, dust, smudges · tile: clouds, smudges and cracks, lines along and across (per metre)
 const RUBBER = {
-  rubber: { deep: '#232122', light: '#4e4a49', rub: '#67605c', dust: '#9f968b', line: [0.42, 0.10, 0.00045, 0], use: [0.45, 0.60, 0.36, 0.12], tile: [1.3, 2.6, 0.12, 2.9] },
-  whitewall: { deep: '#c4b8a5', light: '#e6ddcf', rub: '#77706a', dust: '#8a6b4c', line: [0.03, 0.5, 0.00004, 1], use: [0.8, 0.60, 0.6, 0.27], tile: [1.9, 2.9, 0.3, 1.3] },
+  rubber: {
+    deep: '#232122',
+    light: '#4e4a49',
+    rub: '#67605c',
+    dust: '#9f968b',
+    line: [0.42, 0.1, 0.00045, 0],
+    use: [0.45, 0.6, 0.36, 0.12],
+    tile: [1.3, 2.6, 0.12, 2.9],
+  },
+  whitewall: {
+    deep: '#c4b8a5',
+    light: '#e6ddcf',
+    rub: '#77706a',
+    dust: '#8a6b4c',
+    line: [0.03, 0.5, 0.00004, 1],
+    use: [0.8, 0.6, 0.6, 0.27],
+    tile: [1.9, 2.9, 0.3, 1.3],
+  },
 };
 // ---- a lit lamp. Its middle and size come from the part itself (see \`sized\`). Behind thick pressed glass a bulb and a mirror.
-const lamp = TOOLS + `
+const lamp =
+  TOOLS +
+  `
 uniform vec3 uDeep,uAmber,uLight,uCore,uDust;uniform vec4 uBeam,uRib;
 void body(){
   vec3 q=p-uSeed*vec3(1.7,.9,2.3)-uMid,a=abs(n),h=uHalf.xyz;
@@ -139,10 +199,20 @@ void body(){
 }`;
 // beam: how small the white middle and the yellow round it are (higher is smaller), brightness of the yellow, of all · rib: width in metres, how much a rib bends, its relief, how deep behind the glass the bulb lies
 const LAMP = {
-  glass: { deep: '#d9730c', amber: '#f7a228', light: '#ffd76e', core: '#fff6d8', dust: '#c49a68', beam: [4.5, 0.42, 0.78, 1.05], rib: [0.0075, 0.005, 0.05, 0.016] },
+  glass: {
+    deep: '#d9730c',
+    amber: '#f7a228',
+    light: '#ffd76e',
+    core: '#fff6d8',
+    dust: '#c49a68',
+    beam: [4.5, 0.42, 0.78, 1.05],
+    rib: [0.0075, 0.005, 0.05, 0.016],
+  },
 };
 // ---- the chute: steel polished by balls, with a running film of water. Lines run downhill; highlights spread across them.
-const chute = TOOLS + `
+const chute =
+  TOOLS +
+  `
 uniform vec3 uDeep,uLight,uBare,uGrime;uniform vec4 uLine,uFilm,uTile;vec3 axis_=vec3(0.),across_=vec3(1.,0.,0.);float brush_=0.;
 void body(){
   vec4 c=lumps_(uTile.xy,vec2(.2,.1));vec4 l=two(tWood,vec2(.10,uTile.z),vec2(0.,(c.b-.5)*.01),WOOD);vec3 line=slope;
@@ -158,7 +228,15 @@ void body(){
 }`;
 // line: contrast of fine lines, of bands, relief, roughness · film: how strong the water mirrors, its roughness, waves, metres a second it runs · tile: clouds along, across, lines across, scratches across (per metre)
 const CHUTE = {
-  chute: { deep: '#8d9dac', light: '#dde8f1', bare: '#f2f8ff', grime: '#2f2b2b', line: [0.18, 0.16, 0.00002, 0.17], film: [0.8, 0.11, 0.032, 0.05], tile: [0.30, 1.3, 3.3, 4.3] },
+  chute: {
+    deep: '#8d9dac',
+    light: '#dde8f1',
+    bare: '#f2f8ff',
+    grime: '#2f2b2b',
+    line: [0.18, 0.16, 0.00002, 0.17],
+    film: [0.8, 0.11, 0.032, 0.05],
+    tile: [0.3, 1.3, 3.3, 4.3],
+  },
 };
 const haze = `
 uniform vec3 uDeep,uLight;
@@ -167,29 +245,104 @@ const HAZE = { haze: { deep: '#7d6266', light: '#b0907f' } };
 // Tells the shader how large the part is and whether it is a plain block, so that nobody has to write sizes down. Read once from each geometry.
 const sizes = new WeakMap();
 function size(g) {
-  let s = sizes.get(g); if (s) return s;
-  g.boundingBox ?? g.computeBoundingBox(); const mid = g.boundingBox.getCenter(new T.Vector3()), h = g.boundingBox.getSize(new T.Vector3()).multiplyScalar(0.5), P = g.attributes.position; let on = 0;
-  for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i) - mid.x) / h.x, Math.abs(P.getY(i) - mid.y) / h.y, Math.abs(P.getZ(i) - mid.z) / h.z) > 0.9) on++;
-  sizes.set(g, (s = { mid, half: new T.Vector4(h.x, h.y, h.z, !g.attributes.way && on > P.count * 0.97 ? 1 : 0) })); return s;
+  let s = sizes.get(g);
+  if (s) return s;
+  g.boundingBox ?? g.computeBoundingBox();
+  const mid = g.boundingBox.getCenter(new T.Vector3()),
+    h = g.boundingBox.getSize(new T.Vector3()).multiplyScalar(0.5),
+    P = g.attributes.position;
+  let on = 0;
+  for (let i = 0; i < P.count; i++)
+    if (
+      Math.max(
+        Math.abs(P.getX(i) - mid.x) / h.x,
+        Math.abs(P.getY(i) - mid.y) / h.y,
+        Math.abs(P.getZ(i) - mid.z) / h.z,
+      ) > 0.9
+    )
+      on++;
+  sizes.set(g, (s = { mid, half: new T.Vector4(h.x, h.y, h.z, !g.attributes.way && on > P.count * 0.97 ? 1 : 0) }));
+  return s;
 }
 function sized(m) {
-  const first = m.onBeforeRender, { uHalf, uMid } = m.userData.look; let last = null;
-  m.onBeforeRender = (r, s, c, g, o, ...rest) => { first(r, s, c, g, o, ...rest); const z = size(g); if (z !== last) { last = z; uHalf.value.copy(z.half); uMid.value.copy(z.mid); m.uniformsNeedUpdate = true; } };
+  const first = m.onBeforeRender,
+    { uHalf, uMid } = m.userData.look;
+  let last = null;
+  m.onBeforeRender = (r, s, c, g, o, ...rest) => {
+    first(r, s, c, g, o, ...rest);
+    const z = size(g);
+    if (z !== last) {
+      last = z;
+      uHalf.value.copy(z.half);
+      uMid.value.copy(z.mid);
+      m.uniformsNeedUpdate = true;
+    }
+  };
   return m;
 }
 // Lines smear a highlight across themselves. three.js knows how, once it is told which way they run on this pixel.
 function brushed(m) {
-  const first = m.onBeforeCompile; m.defines.USE_UV = '';
-  m.onBeforeCompile = (s) => { first(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n{float k=clamp(brush_,0.,1.);material.anisotropy=k;material.anisotropyT=normalize(vTurn*across_);material.anisotropyB=normalize(vTurn*axis_);material.alphaT=mix(pow2(material.roughness),1.,k*k);}'); };
+  const first = m.onBeforeCompile;
+  m.defines.USE_UV = '';
+  m.onBeforeCompile = (s) => {
+    first(s);
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <lights_physical_fragment>',
+      '#include <lights_physical_fragment>\n{float k=clamp(brush_,0.,1.);material.anisotropy=k;material.anisotropyT=normalize(vTurn*across_);material.anisotropyB=normalize(vTurn*axis_);material.alphaT=mix(pow2(material.roughness),1.,k*k);}',
+    );
+  };
   return m;
 }
-const set = (table, params, how, finish = (m) => m) => Object.entries(table).map(([name, { lay, ...l }]) => [name, (s) => finish(sized(make(name, params, { ...how, ...(lay ? { lay } : {}), uniforms: {
-  uHalf: { value: new T.Vector4(1, 1, 1, 0) }, uMid: { value: new T.Vector3() }, ...Object.fromEntries(Object.entries(l).map(([k, v]) => ['u' + k[0].toUpperCase() + k.slice(1), Array.isArray(v) ? num(...v) : rgb(v)])) } }, s)))]);
+const set = (table, params, how, finish = (m) => m) =>
+  Object.entries(table).map(([name, { lay, ...l }]) => [
+    name,
+    (s) =>
+      finish(
+        sized(
+          make(
+            name,
+            params,
+            {
+              ...how,
+              ...(lay ? { lay } : {}),
+              uniforms: {
+                uHalf: { value: new T.Vector4(1, 1, 1, 0) },
+                uMid: { value: new T.Vector3() },
+                ...Object.fromEntries(
+                  Object.entries(l).map(([k, v]) => [
+                    'u' + k[0].toUpperCase() + k.slice(1),
+                    Array.isArray(v) ? num(...v) : rgb(v),
+                  ]),
+                ),
+              },
+            },
+            s,
+          ),
+        ),
+      ),
+  ]);
 export const ROAD = Object.fromEntries([
-  ...set(RESIN, {}, { family: 'resin', body: resin, after: THROUGH, defines: { WAY: '' }, uses: ['mix', 'flow', 'wear'] }),
-  ...set(ENAMEL, {}, { family: 'enamel', body: enamel, defines: { WAY: '' }, lay: [2, 0, 0], uses: ['mix', 'flow', 'wear'] }),
-  ...set(RUBBER, { clearcoat: 0 }, { family: 'rubber', body: rubber, lay: [1, 2, 1], uses: ['mix', 'flow', 'wood', 'wear'] }),
+  ...set(
+    RESIN,
+    {},
+    { family: 'resin', body: resin, after: THROUGH, defines: { WAY: '' }, uses: ['mix', 'flow', 'wear'] },
+  ),
+  ...set(
+    ENAMEL,
+    {},
+    { family: 'enamel', body: enamel, defines: { WAY: '' }, lay: [2, 0, 0], uses: ['mix', 'flow', 'wear'] },
+  ),
+  ...set(
+    RUBBER,
+    { clearcoat: 0 },
+    { family: 'rubber', body: rubber, lay: [1, 2, 1], uses: ['mix', 'flow', 'wood', 'wear'] },
+  ),
   ...set(LAMP, {}, { family: 'lamp', body: lamp, lay: [1, 2, 1], uses: ['mix', 'flow', 'wear'] }),
-  ...set(CHUTE, { metalness: 1, anisotropy: 0.7 }, { family: 'chute', body: chute, lay: [1, 2, 1], uses: ['mix', 'flow', 'wood', 'wear'] }, brushed),
+  ...set(
+    CHUTE,
+    { metalness: 1, anisotropy: 0.7 },
+    { family: 'chute', body: chute, lay: [1, 2, 1], uses: ['mix', 'flow', 'wood', 'wear'] },
+    brushed,
+  ),
   ...set(HAZE, { clearcoat: 0 }, { family: 'haze', body: haze, uses: ['mix'] }),
 ]);

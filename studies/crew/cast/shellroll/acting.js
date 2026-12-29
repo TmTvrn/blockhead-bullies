@@ -1,18 +1,20 @@
-// How shellroll moves: a snail with nerves. Two states: a cube under a shell (feet on the floor), and a wheel (`P.tuck` 1: legs folded into the hollow, all knuckles at one seventh of a turn).
+// How shellroll moves: a snail with nerves. Two states: a cube under a shell (feet on the floor), and a wheel (`P.tuck`
+// 1: legs folded into the hollow, all knuckles at one seventh of a turn).
 // `stand` turns about the middle of the wheel, so rolling is honest: as far as he turns, so far he goes.
-// `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
+// `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs
+// run.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, APO, FACE as DEEP, FEET, H, HIP, LINK, MID, RIM, SIDE } from './model.js';
-import { V, mix, stand, flight, slide, inAll, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { V, stand, flight, slide, putInAll, pieces, ramp } from '../../kit/acting/pieces.js';
+import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, hypot } = Math,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
-  sm = (a, b, x) => ease((x - a) / (b - a)),
   snap = (s, t, d = 0.1) => ease((s - t) / d);
 const STEP = 0.3,
   SPEED = 1.7,
@@ -54,7 +56,8 @@ export const REEL = {
   Helps: ACT('helps', 4),
   'Knocked out': [['die', 1.9]],
 };
-// The six knuckles in degrees, nape first. At rest the hood is wide open, like the crest of a wave: only rolled up is it a ring.
+// The six knuckles in degrees, nape first. At rest the hood is wide open, like the crest of a wave: only rolled up is
+// it a ring.
 const K0 = 63.78,
   K = 46.49,
   SHELL = {
@@ -68,7 +71,8 @@ const K0 = 63.78,
     cradle: [K0, K, K, K, K, K],
   };
 
-// Once round the floor, starting where he stands, ending in front of the middle. Then as many turns as that is long, and a quarter: nose down.
+// Once round the floor, starting where he stands, ending in front of the middle. Then as many turns as that is long,
+// and a quarter: nose down.
 const TRACK = (() => {
     const c = new T.CatmullRomCurve3(
       [
@@ -176,7 +180,8 @@ export function makeActing(me) {
   const kWas = [0, 0, 0, 0, 0, 0];
   const G = { by: spring(18, 0.2, 0.3, 0.3), rx: spring(11, 0.22, 0.3, 0.22), rz: spring(11, 0.22, 0.3, 0.22) },
     KS = [0, 1, 2, 3, 4, 5].map((i) => spring(26 - i * 1.8, 0.16, 0.4, 0.3));
-  // The shell goes into a shape, k of the way. `wave`: plate after plate, from the tail to the nape: click, click, click.
+  // The shell goes into a shape, k of the way. `wave`: plate after plate, from the tail to the nape: click, click,
+  // click.
   const shell = (name, k = 1, wave = 0) => {
       SHELL[name].forEach((v, i) => {
         const q = wave ? clamp01(k * (1 + 5 * wave) - (5 - i) * wave) : clamp01(k);
@@ -242,7 +247,7 @@ export function makeActing(me) {
     shell('hood');
     // Every few seconds he hears something: click, one notch tighter, eyes left, eyes right. Then nothing was there.
     const u = ((t % 4.6) + 4.6) % 4.6,
-      ear = snap(u, 2.0, 0.08) * (1 - sm(3.6, 4.1, u));
+      ear = snap(u, 2.0, 0.08) * (1 - ramp(3.6, 4.1, u));
     shell('tight', ear);
     P.by = 0.025 * sin(t * 2.4) * calm - 0.12 * ear;
     feet({ w: 0.3 + 0.12 * ear });
@@ -313,18 +318,19 @@ export function makeActing(me) {
     }
   }
 
-  // ---- the wheel. Plate after plate shuts, his legs are gone; he takes a little run-up backwards, trembling. Eyes shut.
+  // ---- the wheel. Plate after plate shuts, his legs are gone; he takes a little run-up backwards, trembling. Eyes
+  // shut.
   function rollUp(t, p, F, calm) {
     const s = p * 2.2,
       shut = clamp01((s - 0.1) / 0.75),
       hop = clamp01((s - 0.72) / 0.36),
-      back = sm(1.2, 1.9, s),
-      rock = sin((s - 1.15) * 17) * sm(1.1, 1.2, s) * (1 - sm(1.35, 1.6, s)) * 0.08;
+      back = ramp(1.2, 1.9, s),
+      rock = sin((s - 1.15) * 17) * ramp(1.1, 1.2, s) * (1 - ramp(1.35, 1.6, s)) * 0.08;
     shell('tight', shut, 0.7);
-    shell('shut', sm(0.15, 0.6, hop));
-    P.by = -0.2 * sm(0.4, 0.7, s) * (1 - sm(0.72, 0.8, s));
-    P.tuck = sm(0.05, 0.6, hop);
-    P.y = UP * sm(0, 1, hop) + 0.75 * 4 * hop * (1 - hop);
+    shell('shut', ramp(0.15, 0.6, hop));
+    P.by = -0.2 * ramp(0.4, 0.7, s) * (1 - ramp(0.72, 0.8, s));
+    P.tuck = ramp(0.05, 0.6, hop);
+    P.y = UP * ramp(0, 1, hop) + 0.75 * 4 * hop * (1 - hop);
     P.spin = -0.62 * back + rock + 0.015 * sin(t * 47) * back * calm;
     P.z = RIM * P.spin;
     P.shake = back;
@@ -343,7 +349,7 @@ export function makeActing(me) {
     },
     q0 = V();
   function roll(t, p, F, calm) {
-    const run0 = sm(0, 0.09, p),
+    const run0 = ramp(0, 0.09, p),
       u = PATH(p);
     TRACK.getPointAt(u, q0);
     const here = yawAt(u),
@@ -361,7 +367,8 @@ export function makeActing(me) {
     F.brow = 1;
     F.glow = n < 1.25 ? 0.6 : 0;
   }
-  // He has stopped nose down. Mmpf. Up with a jerk; and then he peeks out from under his hood, quite dizzy, to see whether it is over.
+  // He has stopped nose down. Mmpf. Up with a jerk; and then he peeks out from under his hood, quite dizzy, to see
+  // whether it is over.
   const END = TRACK.getPointAt(1),
     ENDYAW = yawAt(1),
     FACE = Math.round(ENDYAW / TAU) * TAU;
@@ -372,14 +379,14 @@ export function makeActing(me) {
       mm = beat(s, 0.26, 0.31, 0.35, 0.47) + beat(s, 0.5, 0.56, 0.6, 0.75),
       air = clamp01((s - OFF) / 0.5),
       on = (s - OFF - 0.5) * 1.22,
-      tired = sm(0.62, 0.74, s) * (1 - sm(0.9, 1.0, s)),
+      tired = ramp(0.62, 0.74, s) * (1 - ramp(0.9, 1.0, s)),
       heave = beat(s, 1.38, 1.52, 1.62, OFF),
-      kicks = (1 - tired) * (1 - heave) * (1 + 0.35 * sm(0.9, 1.0, s)),
-      stuck = 1 - sm(0, 0.2, air);
+      kicks = (1 - tired) * (1 - heave) * (1 + 0.35 * ramp(0.9, 1.0, s)),
+      stuck = 1 - ramp(0, 0.2, air);
     if (air < 1) {
       P.clear = 1;
       const a = ease(air);
-      wheel(1 - sm(0.35, 0.75, air));
+      wheel(1 - ramp(0.35, 0.75, air));
       P.kick0 = -((0.55 + 0.5 * sin(s * 25)) * kicks + 1.15 * heave + 0.25 * tired) * stuck * calm;
       P.kick1 = -((0.55 - 0.5 * sin(s * 25 + 0.5)) * kicks + 1.15 * heave + 0.45 * tired) * stuck * calm;
       const clat =
@@ -387,8 +394,8 @@ export function makeActing(me) {
         stuck;
       P.k5 -= 0.42 * clat;
       P.k4 -= 0.12 * clat;
-      /* boots in the air, his last plate clatters */ P.y =
-        UP * (1 - a) + 1.9 * 4 * air * (1 - air) + 0.12 * mm * (air > 0 ? 0 : 1);
+      // boots in the air, his last plate clatters
+      P.y = UP * (1 - a) + 1.9 * 4 * air * (1 - air) + 0.12 * mm * (air > 0 ? 0 : 1);
       P.x = mix(END.x, 0, a);
       P.z = mix(END.z - HUB, 0, a) + RIM * r * cos(ENDYAW) * (1 - a);
       P.yaw = mix(ENDYAW, FACE, a);
@@ -397,23 +404,23 @@ export function makeActing(me) {
         r * (1 - a) +
         0.05 * mm +
         (0.09 * sin(s * 13.5) * kicks - 0.05 * tired + 0.2 * heave) * stuck * calm;
-      /* kicks, hangs there quite worn out, kicks harder, and then one great heave */ if (air > 0)
-        shell('proud', sm(0.4, 0.75, air), 0.3);
+      // kicks, hangs there quite worn out, kicks harder, and then one great heave
+      if (air > 0) shell('proud', ramp(0.4, 0.75, air), 0.3);
       feet({ a: 0.5 * beat(air, 0.5, 0.7, 0.85, 1) });
       P.shake = mm;
       F.mood = s < 0.3 || tired > 0.5 ? 'ko' : air < 0.4 ? 'grit' : 'shock';
       return;
     }
-    const sway = sm(0.1, 0.3, on) * (1 - sm(1.7, 1.95, on)),
-      up = sm(0.35, 0.7, on) * (1 - sm(1.75, 1.95, on)),
+    const sway = ramp(0.1, 0.3, on) * (1 - ramp(1.7, 1.95, on)),
+      up = ramp(0.35, 0.7, on) * (1 - ramp(1.75, 1.95, on)),
       a = t * 5.5,
       shy = snap(on, 1.95, 0.09);
     shell('proud');
-    shell('slack', sm(0, 0.25, on));
+    shell('slack', ramp(0, 0.25, on));
     P.k0 += (0.05 + 0.06 * sin(a - 1)) * sway;
-    shell('hood', sm(1.7, 2.0, on));
-    shell('tight', shy * (1 - sm(2.35, 2.6, on)));
-    P.by = -0.4 * beat(on, -0.02, 0.05, 0.1, 0.3) - 0.1 * shy * (1 - sm(2.3, 2.6, on)) - 0.12 * up;
+    shell('hood', ramp(1.7, 2.0, on));
+    shell('tight', shy * (1 - ramp(2.35, 2.6, on)));
+    P.by = -0.4 * beat(on, -0.02, 0.05, 0.1, 0.3) - 0.1 * shy * (1 - ramp(2.3, 2.6, on)) - 0.12 * up;
     P.bz = 0.2 * up;
     P.rx = 0.16 * up;
     P.rz = 0.14 * sin(a) * sway * calm;
@@ -424,9 +431,10 @@ export function makeActing(me) {
     F.up = sin(a) * sway;
   }
 
-  // ---- cold shoulder: he turns his back on you, creeps up backwards, and whips round with the whole shell. Then he sees what he has done.
+  // ---- cold shoulder: he turns his back on you, creeps up backwards, and whips round with the whole shell. Then he
+  // sees what he has done.
   function sulk(t, p, F, calm) {
-    const a = sm(0, 0.35, p),
+    const a = ramp(0, 0.35, p),
       q = (p - 0.35) / 0.65,
       st = q > 0 ? q * 3 : 0;
     P.yaw = PI * a;
@@ -444,7 +452,6 @@ export function makeActing(me) {
     }
     F.mood = p < 0.5 ? 'angry' : 'manic';
     F.look = 0.9 * a;
-    void t;
   }
   function whip(t, p, F) {
     const k = ease(p / 0.55);
@@ -457,12 +464,11 @@ export function makeActing(me) {
     F.mood = 'bellow';
     F.brow = -1;
     F.glow = 1 - p;
-    void t;
   }
   function sorry(t, p, F, calm) {
     const s = p * 1.8,
-      oh = sm(0.25, 0.35, s),
-      hide = oh * (1 - sm(1.35, 1.7, s));
+      oh = ramp(0.25, 0.35, s),
+      hide = oh * (1 - ramp(1.35, 1.7, s));
     shell('tight', hide);
     P.by = -0.3 * hide;
     feet({ w: 0.3 + 0.35 * hide, x: (d) => -0.14 * d * hide });
@@ -470,12 +476,12 @@ export function makeActing(me) {
     F.mood = s < 0.25 ? 'grit' : s < 0.6 ? 'shock' : 'sniff';
     F.brow = 1;
     F.up = -0.5 * hide;
-    void t;
   }
 
-  // Shy people laugh into their collar: he shuts, giggles, and the whole wheel rocks with it. Opens a slit to see who is looking: again.
+  // Shy people laugh into their collar: he shuts, giggles, and the whole wheel rocks with it. Opens a slit to see who
+  // is looking: again.
   function laugh(t, p, F, calm) {
-    const on = sm(0, 0.12, p) * (1 - sm(0.9, 1, p)),
+    const on = ramp(0, 0.12, p) * (1 - ramp(0.9, 1, p)),
       see = beat(p, 0.45, 0.5, 0.58, 0.63);
     wheel(on);
     P.y += 0.25 * beat(p, 0, 0.06, 0.07, 0.13) + 0.3 * beat(p, 0.88, 0.94, 0.95, 1);
@@ -492,7 +498,7 @@ export function makeActing(me) {
       n = floor(q),
       u = q - n,
       on = span(p, 0.02, 0.97, 0.05),
-      shut = (n % 2 ? 1 - sm(0.05, 0.4, u) : sm(0.05, 0.4, u)) * on;
+      shut = (n % 2 ? 1 - ramp(0.05, 0.4, u) : ramp(0.05, 0.4, u)) * on;
     wheel(shut);
     P.y += 0.55 * 4 * clamp01(u / 0.5) * (1 - clamp01(u / 0.5)) * on;
     const sp = n % 2 ? 0 : 0.5 * sin(PI * clamp01((u - 0.4) / 0.6)) * (n % 4 ? -1 : 1);
@@ -506,7 +512,7 @@ export function makeActing(me) {
   }
   // The shell sways one way, he sways the other, and the last plate knocks him on the back.
   function dizzy(t, p, F, calm) {
-    const on = sm(0, 0.07, p) * (1 - sm(0.88, 1, p)),
+    const on = ramp(0, 0.07, p) * (1 - ramp(0.88, 1, p)),
       a = t * 5;
     shell('slack', on);
     P.k0 += 0.16 * sin(a - 1.3) * on;
@@ -529,11 +535,11 @@ export function makeActing(me) {
   function away(k, s) {
     const a = ease(k);
     P.lost = 1;
-    P.sx = mix(0, LAIR[0], sm(0.25, 1, k));
-    P.sz = mix(HUB, LAIR[1], sm(0.5, 1, k)) - 2.6 * sin(PI * clamp01(k));
-    P.sy = RIM - UP * (1 - sm(0, 0.12, k)) + 0.9 * sin(PI * clamp01(k / 0.3));
-    shell('cradle', sm(0, 0.15, k));
-    P.sw = PI * sm(0.1, 0.95, k);
+    P.sx = mix(0, LAIR[0], ramp(0.25, 1, k));
+    P.sz = mix(HUB, LAIR[1], ramp(0.5, 1, k)) - 2.6 * sin(PI * clamp01(k));
+    P.sy = RIM - UP * (1 - ramp(0, 0.12, k)) + 0.9 * sin(PI * clamp01(k / 0.3));
+    shell('cradle', ramp(0, 0.15, k));
+    P.sw = PI * ramp(0.1, 0.95, k);
     P.sr = -PI * a;
     P.sl = 0.24 * sin(PI * clamp01(k));
     if (s > 0) {
@@ -544,7 +550,7 @@ export function makeActing(me) {
   function disarmed(t, p, F, calm) {
     const s = p * 6,
       a = t * 5.5,
-      pre = 1 - sm(0.6, 0.72, s),
+      pre = 1 - ramp(0.6, 0.72, s),
       hit = beat(s, 0.62, 0.68, 0.72, 1.0),
       gone = clamp01((s - 0.85) / 1.15);
     shell('slack', pre);
@@ -559,8 +565,8 @@ export function makeActing(me) {
       crouch = beat(s, 2.6, 2.8, 2.85, 3.0),
       fly = clamp01((s - 2.9) / 0.6),
       sit = snap(s, 3.44, 0.1),
-      slump = sm(4.4, 4.9, s);
-    P.x = SEAT * sm(2.9, 3.5, s);
+      slump = ramp(4.4, 4.9, s);
+    P.x = SEAT * ramp(2.9, 3.5, s);
     P.yaw = 0.75 * look;
     P.by = -0.35 * crouch - 0.1 * hit;
     P.rx = -0.2 * feelIt;
@@ -569,19 +575,19 @@ export function makeActing(me) {
       P.rx = TAU * ease(fly);
       P.y = 1.55 * 4 * fly * (1 - fly);
     }
-    P.tuck = max(sm(0, 0.25, fly) * (1 - sm(0.8, 1, fly)), 0);
+    P.tuck = max(ramp(0, 0.25, fly) * (1 - ramp(0.8, 1, fly)), 0);
     // down on his seat, legs out in front
     P.by -= 0.76 * sit;
     feet({ z: 0.75 * sit, y: 0.1 * sit, a: -0.95 * sit, w: 0.3 + 0.1 * sit });
     P.rx += (0.1 * beat(s, 3.5, 3.56, 3.6, 3.8) - 0.1 + 0.14 * slump) * sit;
     P.rz += 0.09 * sin(s * 8) * beat(s, 3.6, 3.7, 4.1, 4.3) * calm;
     P.z = -0.1 * sit;
-    P.ry = 0.55 * sm(4.9, 5.2, s);
+    P.ry = 0.55 * ramp(4.9, 5.2, s);
     {
       const u = beat(s, 5.3, 5.37, 5.42, 5.52) + beat(s, 5.6, 5.67, 5.72, 5.84);
       P.rx += 0.09 * u;
       P.by -= 0.06 * u;
-    } /* click? click? Nothing left on his back that could */
+    } // click? click? Nothing left on his back that could
     F.mood =
       s < 0.6
         ? 'dazed'
@@ -600,14 +606,16 @@ export function makeActing(me) {
     F.up = feelIt * 1 - 0.7 * slump * (s < 4.9 ? 1 : 0);
     F.brow = 1;
   }
-  // Face first into his own lost shell. Clack: shut. After a while the last plate lifts, one eye; clack; it lifts again, and he comes out, slowly.
+  // Face first into his own lost shell. Clack: shut. After a while the last plate lifts, one eye; clack; it lifts
+  // again, and he comes out, slowly.
   function surrender(t, p, F, calm) {
     const s = p * 4,
-      go = sm(0.15, 0.6, s),
+      go = ramp(0.15, 0.6, s),
       dive = clamp01((s - 0.6) / 0.36),
-      turn = sm(0.98, 1.2, s),
-      lift = 0.3 * sm(1.75, 2.0, s) * (1 - snap(s, 2.2, 0.08)) + 0.36 * sm(2.5, 2.75, s) + 0.75 * sm(2.95, 3.2, s),
-      out = sm(3.15, 3.8, s),
+      turn = ramp(0.98, 1.2, s),
+      lift =
+        0.3 * ramp(1.75, 2.0, s) * (1 - snap(s, 2.2, 0.08)) + 0.36 * ramp(2.5, 2.75, s) + 0.75 * ramp(2.95, 3.2, s),
+      out = ramp(3.15, 3.8, s),
       clap = snap(s, 0.93, 0.09),
       front = LAIR[1] + 4.6,
       fear = (x) => beat(x, 1.12, 1.18, 1.46, 1.54) + 0.8 * beat(x, 2.24, 2.28, 2.44, 2.5);
@@ -619,7 +627,7 @@ export function makeActing(me) {
     P.sw = PI;
     P.sr =
       -PI -
-      0.78 * clap * (1 - sm(0, 0.6, out)) +
+      0.78 * clap * (1 - ramp(0, 0.6, out)) +
       0.05 * beat(s, 0.88, 0.96, 1.0, 1.2) +
       0.02 * sin(t * 63) * fear(s) * calm;
     shell('cradle');
@@ -634,11 +642,11 @@ export function makeActing(me) {
     P.y =
       0.5 * (abs(sin(go * PI * 2)) * (go < 1 ? 1 : 0)) +
       1.0 * sin(PI * dive) +
-      0.52 * ease(dive) * (1 - sm(0.2, 0.75, out));
+      0.52 * ease(dive) * (1 - ramp(0.2, 0.75, out));
     P.yaw = mix(0.4, PI, go) * (1 - turn) + 0;
     P.rx = 0.5 * sin(PI * dive);
     P.tuck = 0.8 * beat(dive, 0.05, 0.3, 0.7, 1);
-    P.by = -0.55 * sm(0.5, 1, dive) * (1 - out) + 0.25 * lift * (1 - out) - 0.12 * out;
+    P.by = -0.55 * ramp(0.5, 1, dive) * (1 - out) + 0.25 * lift * (1 - out) - 0.12 * out;
     P.shake = 0.8 * (1 - out) * clap;
     feet({
       x: (d) => -0.12 * d,
@@ -680,7 +688,7 @@ export function makeActing(me) {
   }
   function die(t, p, F, calm) {
     const s = p * 1.9,
-      c = sm(0, 0.52, s);
+      c = ramp(0, 0.52, s);
     shell('stretch', abs(sin(s * 9)) * c);
     P.shake = 2.6 * c;
     P.rz = 0.1 * sin(s * 24) * c * calm;
@@ -695,17 +703,19 @@ export function makeActing(me) {
     }
   }
 
-  // Two small stories: something taps him on the back. He whirls round: nobody. Again. (It is his own last plate.) And he airs the shell, plate by plate, until one of them clicks.
+  // Two small stories: something taps him on the back. He whirls round: nobody. Again. (It is his own last plate.) And
+  // he airs the shell, plate by plate, until one of them clicks.
   function fidget(t, F, calm) {
     const a = now(t, 8, 3.7, 0.4),
       h = now(t, 8, 3.2, 4.5),
       tell = max(now(t, 8, 0.6, 7.75), now(t, 8, 0.4, 4.1));
-    if (tell >= 0) P.k5 += 0.16 * beat(tell, 0.05, 0.2, 0.25, 0.4) + 0.28 * beat(tell, 0.5, 0.65, 0.7, 0.82); // his last plate does not lie still: that will be the one
+    // his last plate does not lie still: that will be the one
+    if (tell >= 0) P.k5 += 0.16 * beat(tell, 0.05, 0.2, 0.25, 0.4) + 0.28 * beat(tell, 0.5, 0.65, 0.7, 0.82);
     if (a >= 0) {
       const s = a * 3.7,
         tap = beat(s, 0.3, 0.38, 0.4, 0.5) + beat(s, 0.55, 0.63, 0.65, 0.75) + beat(s, 1.9, 1.98, 2.0, 2.1),
-        r1 = sm(0.8, 1.0, s),
-        r2 = sm(1.45, 1.65, s),
+        r1 = ramp(0.8, 1.0, s),
+        r2 = ramp(1.45, 1.65, s),
         on = span(a, 0, 1, 0.04);
       shell('hood', on);
       shell('tight', 0.7 * tap);
@@ -715,7 +725,7 @@ export function makeActing(me) {
       hopUp(s, 0.78, 0.35, 0.24);
       hopUp(s, 1.43, 0.35, 0.24);
       hopUp(s, 2.08, 0.6, 0.3);
-      const sus = sm(2.4, 2.6, s) * (1 - sm(3.3, 3.6, s));
+      const sus = ramp(2.4, 2.6, s) * (1 - ramp(3.3, 3.6, s));
       P.ry = -0.6 * sus * calm;
       P.rz = 0.07 * sus;
       F.mood = s < 0.35 ? 'idle' : s < 0.8 ? 'stun' : s < 1.9 ? 'angry' : s < 2.4 ? 'shock' : 'angry';
@@ -723,7 +733,7 @@ export function makeActing(me) {
       P.shake = 0.8 * beat(s, 2.08, 2.12, 2.3, 2.5);
     } else if (h >= 0) {
       const s = h * 3.2,
-        o = sm(0.15, 1.3, s) * (1 - snap(s, 2.0, 0.12));
+        o = ramp(0.15, 1.3, s) * (1 - snap(s, 2.0, 0.12));
       shell('proud', o, 0.4);
       P.by = 0.14 * o - 0.36 * beat(s, 2.0, 2.08, 2.5, 3.0);
       P.rx = -0.12 * o;
@@ -842,7 +852,7 @@ export function makeActing(me) {
       }
     }
     if (P.pin >= 0) {
-      inAll(J.pin, all, L0).decompose(l0, lq, ls);
+      matrixIn(all, J.pin, L0).decompose(l0, lq, ls);
       const s = P.pin > 8 ? 9 : P.pin,
         y = flight(l0.y, 6, s, 0.29)[0],
         far = slide(l0.y, 6, 9, 0.29),
@@ -878,7 +888,8 @@ export function makeActing(me) {
     const fl = me.paint?.shared?.uFlash;
     if (fl) fl.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
-  // The shell on its back, seen from the open side: `P.cr` is how far it has rocked. The chain runs from his left over the floor to his right. CR: the cradle's own frame, origin on the floor.
+  // The shell on its back, seen from the open side: `P.cr` is how far it has rocked. The chain runs from his left over
+  // the floor to his right. CR: the cradle's own frame, origin on the floor.
   const CR = new T.Matrix4(),
     RC = 3.1;
   function cradle() {
@@ -996,8 +1007,7 @@ export function makeActing(me) {
     root = V(),
     rootWas = V();
   let seen = 0;
-  function tick(dt, camera) {
-    void camera;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

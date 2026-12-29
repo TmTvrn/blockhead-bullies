@@ -1,24 +1,14 @@
 // node --test studies/hero-v2/moves.test.mjs    needs `npm ci` in game/ (esbuild)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { importBundle } from '../tools/bundle.mjs';
 
-const here = fileURLToPath(new URL('.', import.meta.url)),
-  { build } = createRequire(new URL('../../game/package.json', import.meta.url))('esbuild');
-const { outputFiles } = await build({
-  stdin: {
-    contents:
-      "export * from './moves.js'; export * from './place.js'; export * from '../../game/src/game/tuning.js'; export { lab, block } from '../../game/test/lab.js';",
-    resolveDir: here,
-  },
-  bundle: true,
-  write: false,
-  format: 'esm',
+const { makeMoves, makePlace, PIP, MITT, CLAP, SWING, SLING, STEP, lab, block } = await importBundle({
+  contents:
+    "export * from './moves.js'; export * from './place.js'; export * from '../../game/src/game/tuning.js'; export { lab, block } from '../../game/test/lab.js';",
+  resolveDir: fileURLToPath(new URL('.', import.meta.url)),
 });
-const { makeMoves, makePlace, PIP, MITT, CLAP, SWING, SLING, STEP, lab, block } = await import(
-  `data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`
-);
 
 const start = (at = {}, bare = false) => {
   const place = makePlace(),

@@ -3,7 +3,7 @@
 // The arm is solved: axle in the hip block, elbow, wrist. The elbow always stands out up and back; `es` < 1 stretches the arm.
 // The head may never sink into hips, knees or boots: clear() pushes the wrist outwards when it leans.
 import * as T from 'three';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { makeSeam } from '../../kit/seam.js';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -35,6 +35,12 @@ import {
   PAVED,
   HEAP,
 } from './model.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { snap, thrown } from '../../kit/fall.js';
+import { pace } from '../../kit/sway.js';
+import { playNew } from '../../kit/cues.js';
+import { sadMouth } from '../../kit/sadmouth.js';
+import { cornersOf, lowPoint, soleCorners } from '../../kit/hull.js';
 const { exp, floor, hypot, sqrt } = Math,
   U = 1 / SCALE,
   NONE = Object.freeze({}),
@@ -88,56 +94,11 @@ export const REEL = {
   ],
   'Knocked out': [['die', T_DIE, { hit: 1 }]],
 };
-export const SOLES = ['footL', 'footR'];
-const UNDER = (([w, back, mid, tip]) => [
-  [-w, back],
-  [w, back],
-  [w, mid],
-  [-w, mid],
-  [w * 0.8, tip],
-  [-w * 0.8, tip],
-])(SOLE).map(([x, z]) => V(x, 0, z));
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) {
-    const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
-const snap = (s, quick = 0.07, ring = 0.25) =>
-  s <= 0 ? 0 : ease(s / quick) + (s > quick ? ring * sin((s - quick) * 42) * exp(-(s - quick) * 13) : 0);
-// A thing thrown up with `up` from height `h`: [height, how far along 0..1, number of landings].
-function thrown(t, h, up, g = 62) {
-  const t1 = (up + sqrt(up * up + 2 * g * h)) / g;
-  if (t <= 0) return [h, 0, 0];
-  if (t < t1) return [max(0, h + up * t - (g * t * t) / 2), (0.86 * t) / t1, 0];
-  let v = (g * t1 - up) * 0.36,
-    s = t - t1,
-    n = 1;
-  const far = 0.86 + 0.14 * (1 - exp(-s * 5));
-  while (n < 4) {
-    const d = (2 * v) / g;
-    if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n];
-    s -= d;
-    v *= 0.38;
-    n++;
-  }
-  return [0, far, n];
-}
+const UNDER = soleCorners(SOLE);
 
 export function makeActing(me) {
   weld(me);
+  const mouth = sadMouth(me);
   const J = me.joints,
     live = (me.live = { dizzy: 0 });
   const fresh = () => ({
@@ -217,35 +178,8 @@ export function makeActing(me) {
   };
 
   // ---- outermost points of each piece, for floors and falls
-  const skip = new Set(['afterimage', 'path', 'small one', 'face']),
-    dirs = [];
-  for (let x = -4; x < 5; x++)
-    for (let y = -4; y < 5; y++)
-      for (let z = -4; z < 5; z++) if (max(abs(x), abs(y), abs(z)) === 4) dirs.push(V(x, y, z).normalize());
+  const skip = new Set(['afterimage', 'path', 'small one', 'face']);
   me.root.updateMatrixWorld(true);
-  const corners = (root) => {
-    const best = dirs.map(() => [-1e9, null]),
-      known = new Set(),
-      back = J[root].matrixWorld.clone().invert(),
-      M = new T.Matrix4(),
-      v = V();
-    for (const m of J[root].children) {
-      if (!m.isMesh || skip.has(m.name)) continue;
-      M.multiplyMatrices(back, m.matrixWorld);
-      const A = m.geometry.attributes.position;
-      for (let i = 0; i < A.count; i++) {
-        v.fromBufferAttribute(A, i).applyMatrix4(M);
-        const id = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`;
-        if (known.has(id)) continue;
-        known.add(id);
-        for (let k = 0; k < dirs.length; k++) {
-          const s = dirs[k].dot(v);
-          if (s > best[k][0]) best[k] = [s, v.clone()];
-        }
-      }
-    }
-    return [...new Set(best.map((b) => b[1]).filter(Boolean))];
-  };
   const LOOSE = [
       'body',
       'mast',
@@ -264,7 +198,7 @@ export function makeActing(me) {
       'footR',
     ],
     PTS = {};
-  for (const n of LOOSE) PTS[n] = corners(n);
+  for (const n of LOOSE) PTS[n] = cornersOf(J, [n], skip);
   const HEART = {
       head: V(0, 0, MID),
       arm1: V(0, -L1 / 2, 0),
@@ -276,11 +210,7 @@ export function makeActing(me) {
     },
     ZERO = V(); // a flying part turns about its middle
   const v0 = V(),
-    lowOf = (n, q) => {
-      let y = 1e9;
-      for (const p of PTS[n]) y = min(y, v0.copy(p).applyQuaternion(q).y);
-      return y;
-    },
+    lowOf = (n, q) => lowPoint(PTS[n], q),
     REST = {};
 
   // ---- wishes
@@ -291,9 +221,6 @@ export function makeActing(me) {
     P['p' + i] = pitch;
     P['w' + i] = yaw;
     P['r' + i] = roll;
-  };
-  const both = (z, y = 0, pitch = 0, wide = 0, yaw = 0.16) => {
-    for (const i of [0, 1]) put(i, z, y, pitch, sides[i] * wide, sides[i] * yaw);
   };
   // A stance is [x, z, facing, wider]. `go` steps from one to the next, one boot after the other, and takes body and head along.
   const place = (i, [x, z, w, wide = 0]) => {
@@ -651,7 +578,7 @@ export function makeActing(me) {
       put(i, LEAP - 0.75 * h * (i ? 1 : 0.7), 1.3 * h * (i ? 1 : 0.86) + 0.12 * hop(g), 0.8 * h, sides[i] * 0.1);
     cue('drop', s > 0.52);
   }
-  function strike(u, t, F, calm) {
+  function strike(u, t, F) {
     const k = clamp01((u - 0.04) / (HIT - 0.04)),
       s = u - HIT;
     F.mood = 'bellow';
@@ -696,7 +623,7 @@ export function makeActing(me) {
     UP = 1.35,
     BELL = 1.85,
     KICK = 4.6;
-  function recover(u, t, F, calm) {
+  function recover(u, t, F) {
     if (u < UP) {
       planted(u + T_STRIKE - HIT);
       P.hum = 1 - 0.45 * ease(u / UP);
@@ -807,7 +734,7 @@ export function makeActing(me) {
   }
 
   // ---- hammer throw: he swings himself round by his own head, and cannot stop where he wants to
-  function whirl(u, t, F, calm) {
+  function whirl(u, t, F) {
     const GO = 1.25,
       STOP = 3.0,
       set = ease(u / 0.35),
@@ -931,7 +858,7 @@ export function makeActing(me) {
   }
 
   // ---- two gags of his own: a tune with his chin, and the itch he cannot reach
-  function fidget(u, t, F, calm) {
+  function fidget(u, t, F) {
     const NOTES = [1.15, 1.75, 2.3, 2.5, 2.7, 3.25];
     if (u < 4.24) {
       const dn = ease((u - 0.25) / 0.5) * (1 - ease((u - 3.6) / 0.6));
@@ -1041,7 +968,7 @@ export function makeActing(me) {
   }
 
   // His laugh: the chin slaps the floor, again and again, and every slap throws him in the air.
-  function laugh(s, t, F, calm) {
+  function laugh(s, t, F) {
     const HITS = [0.42, 0.74, 1.26],
       HIGH = [0.38, 1.05, 0.3],
       LONG = [0.22, 0.38, 0.15],
@@ -1084,7 +1011,7 @@ export function makeActing(me) {
     F.up = 0.3 * on;
   }
 
-  function dizzy(u, t, F, calm) {
+  function dizzy(u, t, F) {
     // The arm is too long for a head this heavy: it wanders round, he staggers under it, always half a step late.
     const w = ease(u / 0.2) * (1 - ease((u - 1.72) / 0.26)),
       q = u * 6.6;
@@ -1122,7 +1049,7 @@ export function makeActing(me) {
   const LAST = { slab: V(0, 0.45, 4.15), q: Q(), wrist: V(0, 3, 2.1) }; // how head and slab stand when the second wedge is out; read from his own pose at the end of makeActing
   const OFF = 3.1,
     DROP = 0.07;
-  function disarmed(u, t, F, calm) {
+  function disarmed(u, t, F) {
     const HITB = 2.35,
       TONK = 5.05;
     wedgeOff(1, u + 0.001);
@@ -1340,7 +1267,7 @@ export function makeActing(me) {
   }
 
   // A new path. Three soft pats on the loose ground, a look back at the small one, one hop sideways by his own width (the ground comes to him while both boots are in the air), and the small one tries the finished piece.
-  function helps(u, t, F, calm) {
+  function helps(u, t, F) {
     P.props = 1;
     const TAPS = [0.55, 1.1, 1.65],
       hopK = clamp01((u - 3.0) / 0.5),
@@ -1385,10 +1312,7 @@ export function makeActing(me) {
       y = 0;
     for (const n of TAPS) y += 0.35 * hop(clamp01((u - n - 0.03) / 0.26));
     for (const n of [2.1, 2.45, 2.8]) y += 0.5 * hop(clamp01((u - n) / 0.3));
-    for (const [n, i] of [
-      [3.75, 0],
-      [4.15, 1],
-    ]) {
+    for (const n of [3.75, 4.15]) {
       const k = clamp01((u - n) / 0.36);
       x += (CELL / 2) * ease(k);
       y += 0.8 * hop(k);
@@ -1522,8 +1446,7 @@ export function makeActing(me) {
   }
   // Where the slab hangs, seen from the wrist: set in its groove, buzzing, or swinging on its one wedge.
   const PIVOT = V(-WEDGE[0], SLABAT[1] + WEDGE[1], MID),
-    AT = V(...SLABAT),
-    LUG = V(WEDGE[0], WEDGE[1], 0);
+    AT = V(...SLABAT);
   function slabIn(t) {
     const a = P.hum * P.calm;
     sq.setFromAxisAngle(ZUP, -max(0, P.skew + (P.skew > 0.05 ? G.skew.x : 0)));
@@ -1577,8 +1500,7 @@ export function makeActing(me) {
       'YXZ',
     );
     q.setFromEuler(body.rotation);
-    let low = 0;
-    for (const p of PTS.body) low = min(low, v.copy(p).applyQuaternion(q).y);
+    const low = lowPoint(PTS.body, q, 0);
     const y = BODY[1] + P.y + max(-0.1, G.y.x),
       c0 = cos(P.ry),
       s0 = sin(P.ry);
@@ -1781,7 +1703,7 @@ export function makeActing(me) {
 
   const SOLID = new Set(['t', 'calm', 'bare', 'props', 'dead', 'sc', 'heap', 'kx', 'ky', 'near']),
     ROUND = new Set(['tw', 'turn', 'hp']);
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
   let downed = false;
   const seam = makeSeam(me, 'body>mast>arm1>arm2>neck>head>slab head>wedge* body>thigh*>shin*>foot*', 'head');
   function pose(s) {
@@ -1971,38 +1893,6 @@ export function makeActing(me) {
     } else if (k === 'rub') emit('sparks', at('arm2', 0, -0.9, 0.5, { dir: [0, 0.5, 1], n: 3, speed: 1.6 }));
   }
 
-  // The kit has no mouth turned down: the same mouth, mirrored top to bottom. (Trick and warning from pounder: write the outline only when it changes.)
-  const MOUTH = [68],
-    mine = [],
-    raw = [];
-  let frown = 0;
-  function mouth(dt) {
-    const u = me.face?.uniforms,
-      L = u?.uP?.value;
-    if (!L) return;
-    frown += (P.sad - frown) * (1 - exp(-dt * 30));
-    if (abs(P.sad - frown) < 0.01) frown = P.sad;
-    const n = u.uL.value[2].y,
-      B = u.uB.value[2];
-    let lo = 1e9,
-      hi = -1e9;
-    if (mine.n !== n || mine.some((y, i) => y !== L[MOUTH[0] + i].y)) {
-      raw.length = 0;
-      for (let i = 0; i < n; i++) raw.push(L[MOUTH[0] + i].y);
-    }
-    for (const y of raw) {
-      lo = min(lo, y);
-      hi = max(hi, y);
-    }
-    mine.length = 0;
-    mine.n = n;
-    raw.forEach((y, i) => mine.push((L[MOUTH[0] + i].y = mix(y, lo + hi - y, frown))));
-    if (frown) {
-      B.y = lo;
-      B.w = hi;
-    }
-  }
-
   // ---- time passes
   const root = V(),
     rootWas = V();
@@ -2011,9 +1901,7 @@ export function makeActing(me) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1;
       root.copy(me.root.position).divideScalar(size);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
+      speed = pace(speed, root, rootWas, dt);
       const busy = P.touch > 0.5 || P.dead || abs(P.hp) > 1 || S.move > 0.05 || P.props;
       if (busy) {
         G.hp.was = G.hr.was = G.wy.was = null;
@@ -2039,15 +1927,13 @@ export function makeActing(me) {
         winks = b;
         if (S.phase === 'idle') me.face?.blink?.();
       }
-      for (const n in P.on) if (!heard[n]) hear(n);
-      for (const n in heard) if (!P.on[n]) delete heard[n];
-      for (const n in P.on) heard[n] = true;
+      playNew(P.on, heard, hear);
       seam.free();
       apply();
       seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
-    mouth(dt);
+    mouth.tick(dt, P.sad);
   }
   pose({ time: 0, phase: 'act', p: (OFF + DROP - 1e-5) / T_DIS, extra: { act: 'disarmed' } });
   LAST.wrist.copy(J.neck.position);

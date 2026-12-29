@@ -7,8 +7,7 @@ export function makeBot(A, { way = 'friend', clumsy = 0, random = Math.random } 
   const want = { x: 0, z: 0 },
     h = () => A.stage.hero,
     bot = { way, claps: 0, jumps: 0 };
-  let t = 0,
-    gap = 0,
+  let gap = 0,
     held = null,
     left = 0,
     side = 1,
@@ -47,7 +46,6 @@ export function makeBot(A, { way = 'friend', clumsy = 0, random = Math.random } 
     return l.length ? min(...l) : f.phase === 'strike' ? 0 : Infinity;
   };
   bot.tick = (dt) => {
-    t += dt;
     gap = max(0, gap - dt);
     want.x = want.z = 0;
     if (held && (left -= dt) <= 0) {

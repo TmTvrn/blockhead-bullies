@@ -27,7 +27,7 @@ import { jolt, push } from '../../../game/src/actors/kit/acts.js';
 import { aloft, tumble } from '../../../game/src/actors/kit/body.js';
 import { feel } from '../../../game/src/actors/kit/feel.js';
 import { blender } from '../../../game/src/actors/kit/blend.js';
-const { sqrt, exp, sign, hypot, acos, asin } = Math,
+const { sqrt, exp, hypot, acos, asin } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),

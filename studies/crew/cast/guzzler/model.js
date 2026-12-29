@@ -1,8 +1,10 @@
-// Guzzler: a red ball with a big face, and the whole lower half of the ball is a hatch: his maw. All shells are barrels round ONE axle through
-// his cheeks, so the jaws slide over and into the hull like visors. Closed, only one thick lip shows. He walks on two broad blue paddles.
+// Guzzler: a red ball with a big face, and the whole lower half of the ball is a hatch: his maw. All shells are barrels
+// round ONE axle through his cheeks, so the jaws slide over and into the hull like visors. Closed, only one thick lip
+// shows. He walks on two broad blue paddles.
 // All hull joints have their origin on that axle (C over the floor), so a plate moves out simply by its position.
 //
-// Joints: all > body > back0..2, sideL/R, tail (on back1); body > jawU (brow and face) > cheekL/R, ringU, arm0 (stub of his lamp); body > jawD > ringD.
+// Joints: all > body > back0..2, sideL/R, tail (on back1); body > jawU (brow and face) > cheekL/R, ringU, arm0 (stub of
+// his lamp); body > jawD > ringD.
 //   all > armL/R (upper arm), finL/R (paddle), lamp, wedge (the bolt that props him), chum0/1 (who ride later).
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
@@ -10,18 +12,18 @@ import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { liquid, goo, sponge, Tube, clock } from '../../kit/stuff.js';
 import { V } from '../../kit/acting/pieces.js';
-import { RAD, FREE, SEAM, barrel, light, lining, onBoard, spot } from '../../kit/acting/plates.js';
+import { FREE, SEAM, barrel, light, lining, onBoard, spot } from './plates.js';
 import { marks } from './marks.js';
 import { loose, facing, strap, stump } from '../../kit/broken.js';
-const { sin, cos, PI, min, max } = Math;
+const { PI, min, max } = Math;
 export const C = 2.36,
   ARM = 1.6,
   FIN = 2.3,
   SHOULDER = [2.3, 0.86, 1.12],
-  TIP = [3.0, 0, 1.0],
-  A0 = [0, 3.3, 1.3],
-  STUB = 0.5,
-  FACE = [0, 1.98, 2.25],
+  TIP = [3.0, 0, 1.0];
+const A0 = [0, 3.3, 1.3];
+export const STUB = 0.5;
+const FACE = [0, 1.98, 2.25],
   TILT = 0.1;
 // The paddle: outline [z, y] below its hinge, half thickness, and the corners it stands on.
 const PAD = [
@@ -108,7 +110,8 @@ const band = (S, out, back, end) => {
     ([x, z]) => [x, -z],
   );
 };
-const ROLL = (m) => new T.Matrix4().makeRotationZ(-PI / 2).premultiply(new T.Matrix4().setPosition(...m)); // turned parts along +x
+// turned parts along +x
+const ROLL = (m) => new T.Matrix4().makeRotationZ(-PI / 2).premultiply(new T.Matrix4().setPosition(...m));
 
 export function makeModel() {
   const nodes = [],
@@ -398,8 +401,8 @@ export function makeModel() {
     barrel(b, D, DA, i, 0.13, { left: l, right: r });
   add('jawD', 'red', 'jaw');
 
-  // ---- the hatch: one thick red lip above; a steel rim below with three blunt blocks, inside him while he keeps his mouth shut. Both hang on
-  // the brass latches at the corners of his mouth. They come off; the mouth stays.
+  // ---- the hatch: one thick red lip above; a steel rim below with three blunt blocks, inside him while he keeps his
+  // mouth shut. Both hang on the brass latches at the corners of his mouth. They come off; the mouth stays.
   b.plate(band(UP, 0.17, 0.12, 1.12), -0.38, 0.32, { at: FLAT(0), bevel: 0.065, band: 0.09 });
   add('ringU', 'red', 'lip');
   b.plate(band(LOW, 0.1, 0.16, 0.95), -0.36, -0.02, { at: FLAT(0), bevel: 0.05, band: 0.07 });
@@ -488,7 +491,8 @@ export function makeModel() {
   };
   glow.jaw.material = glow.hull.material;
 
-  // ---- his lamp: a short thick stub on his crown, and one six-sided lantern like walker's eyes that sits on it (origin where it sits)
+  // ---- his lamp: a short thick stub on his crown, and one six-sided lantern like walker's eyes that sits on it
+  // (origin where it sits)
   b.turned(
     [
       [0, -0.2],
@@ -712,7 +716,8 @@ export function makeModel() {
     if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95;
   } // edges worn like saw, bomb and walker
   for (const p of parts)
-    if (['throat', 'slime', 'hull light', 'brow light', 'blobs', 'gush'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+    // goes out instead of flying when he bursts, see kit/burst.js
+    if (['throat', 'slime', 'hull light', 'brow light', 'blobs', 'gush'].includes(p.name)) p.mesh.userData.stays = true;
   // The lip was held by one latch on each cheek: they are still here, bent open, with a screw on its way out.
   for (const s of [-1, 1])
     stump(

@@ -1,7 +1,8 @@
 // His history: singed pipes, kicked shins, a race he lost.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// The caps slam at every shot, the toes and knees kick what is left. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// The caps slam at every shot, the toes and knees kick what is left. How bare each edge is worn, by where it is on the
+// part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   cap: 0.88,
   collar: 0.92,

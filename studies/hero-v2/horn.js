@@ -20,7 +20,7 @@ const DISC = 0.62,
   RING = 0.495,
   SEAT = 0.275, // the disc's radius, that of its ring of bolts, that of the hole the horn stands in
   FACE = (q) => 0.98 * sqrt(1 - q * q) + 0.05; // how far back the disc's front lies, `q` from its axis (the axis is -z through the back seam)
-export function headGap(p, n) {
+function headGap(p, n) {
   const x = p.x / E[0],
     y = p.y / E[1],
     z = p.z / E[2],
@@ -319,7 +319,7 @@ function haloPaint(U) {
   });
 }
 // The pink the horn throws on the back of the skull. For the lead: add hornSpill(point, normal) (both in head space) to the emissive.
-export const SPILL = `uniform vec4 uHornAt;uniform vec3 uHornGlow;
+const SPILL = `uniform vec4 uHornAt;uniform vec3 uHornGlow;
   vec3 hornSpill(vec3 p,vec3 n){vec3 l=uHornAt.xyz-p;float d2=dot(l,l),k=clamp((dot(n,l)/sqrt(d2)+.35)/1.35,0.,1.);return uHornGlow*k*k/(1.+d2/(uHornAt.w*uHornAt.w)*4.)*exp(-d2*.9);}`;
 
 function skinGeometry(rings, sides) {
@@ -460,7 +460,7 @@ function seat(at, up, s) {
   return edges(g, 5, 30);
 }
 // Around the disc in degrees: right, top, left and bottom, all on one ring.
-export const BOLTS = [0, 90, 180, 270];
+const BOLTS = [0, 90, 180, 270];
 
 // The horn as it is right now: its middle line and half width (w), in the head's space, for whoever must not cut into it.
 export const live = { spine: null };

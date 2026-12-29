@@ -1,19 +1,22 @@
-// How digger moves: he rattles. `P.jit` is how much (1 = always), and the face plate, hung on springs, takes none of it; so when the rattling stops, that is an event.
-// `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `ground()` moves the floor, `tick()` lets the springs run.
-// NOTE for whoever puts him in the game: `me.lid` is a block that writes depth only (no colour), 15 x 9 x 15 units under the floor round him, drawn first. It hides him while he is below the floor.
-// It is on while P.under is set (Quake, Tack tack tack, laugh, panic) and hides EVERYTHING drawn later below floor level there: pits, water, ramps going down. On real ground that covers him itself, switch it off.
+// How digger moves: he rattles. `P.jit` is how much (1 = always), and the face plate, hung on springs, takes none of
+// it; so when the rattling stops, that is an event.
+// `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `ground()` moves the
+// floor, `tick()` lets the springs run.
+// NOTE for whoever puts him in the game: `me.lid` is a block that writes depth only (no colour), 15 x 9 x 15 units
+// under the floor round him, drawn first. It hides him while he is below the floor.
+// It is on while P.under is set (Quake, Tack tack tack, laugh, panic) and hides EVERYTHING drawn later below floor
+// level there: pits, water, ramps going down. On real ground that covers him itself, switch it off.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { weld } from '../../kit/weld.js';
 import { ANKLE, FEET, HIP, NUTS, SHIN, SLABS, THIGH, TIP, TREE, WAIST } from './model.js';
-import { V, mix, reach, stand, putInAll, pieces } from '../../kit/acting/pieces.js';
+import { V, reach, stand, putInAll, pieces, ramp } from '../../kit/acting/pieces.js';
 import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, hypot } = Math,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
-  sm = (a, b, x) => ease((x - a) / (b - a)),
   snap = (s, t, d = 0.1) => ease((s - t) / d);
 const STEP = 0.13,
   SPEED = 1.5,
@@ -268,7 +271,7 @@ export function makeActing(me) {
       const h = beat(p, 0.02, 0.14, 0.4, 0.8);
       hopUp(p, 0.04, 0.5, 0.42);
       pumps(h, 1, 1);
-      P.jit = 1 - h + 1.8 * sm(0.5, 1, p);
+      P.jit = 1 - h + 1.8 * ramp(0.5, 1, p);
       F.mood = p < 0.45 ? 'shock' : 'angry';
     } else if (k === 'laugh') laugh(t, p, F, calm);
     else if (k === 'gasp') {
@@ -321,8 +324,8 @@ export function makeActing(me) {
   // ---- quake. Three hops on the chisel, each a good deal higher; then up, up, and he hangs there with a grin.
   function pogo(t, p, F, calm) {
     const s = p * 2.0,
-      rev = sm(0, 0.3, s),
-      fold = sm(0.25, 0.42, s);
+      rev = ramp(0, 0.3, s),
+      fold = ramp(0.25, 0.42, s);
     P.jit = 1 + 1.6 * rev;
     const w = t * 9.2 + 30 * s * s;
     pumps(rev, 0.5 + 0.5 * sin(w), 0.5 - 0.5 * sin(w));
@@ -380,11 +383,12 @@ export function makeActing(me) {
       tips(up, -0.3);
     }
   }
-  // He has a plate of the floor on his chisel, like an olive. His boots do not reach. He looks down at it, looks at you, wobbles, and shakes himself free.
+  // He has a plate of the floor on his chisel, like an olive. His boots do not reach. He looks down at it, looks at
+  // you, wobbles, and shakes himself free.
   function skewered(t, p, F, calm) {
     const q = p * 3.2,
       s = q < 1.4 ? q : q + 0.6,
-      wob = sm(0, 0.1, s) * (1 - sm(2.3, 2.5, s)),
+      wob = ramp(0, 0.1, s) * (1 - ramp(2.3, 2.5, s)),
       a = q * 5.6,
       hop = clamp01((s - 2.75) / 0.5),
       free = hop > 0;
@@ -396,14 +400,14 @@ export function makeActing(me) {
     P.yaw = TAU;
     P.tx = 0.13 * cos(a) * wob * calm;
     P.tz = 0.15 * sin(a) * wob * calm;
-    dangle(1 - sm(0.4, 0.95, hop), t, 1.1);
+    dangle(1 - ramp(0.4, 0.95, hop), t, 1.1);
     P.jit = 1 + 2.6 * beat(s, 2.25, 2.45, 2.72, 2.8);
     P.by = -0.3 * beat(s, 2.4, 2.65, 2.72, 2.8) - 0.4 * beat(s, 3.24, 3.29, 3.33, 3.5);
     if (free) {
       P.plate = 2;
       P.px = OUT[0];
       P.pz = OUT[1];
-      P.py = 0.2 - 0.62 * sm(3.1, 3.6, s) + 0.02;
+      P.py = 0.2 - 0.62 * ramp(3.1, 3.6, s) + 0.02;
       P.y = 1.7 * 4 * hop * (1 - hop);
     }
     const look = beat(s, 0.12, 0.26, 0.72, 0.84) + beat(s, 2.1, 2.2, 2.4, 2.5),
@@ -429,9 +433,10 @@ export function makeActing(me) {
     P.by += 0.06 * you;
   }
 
-  // ---- tack tack tack: three stitches with the chisel, each further forward. The third one sits. The chisel stands still; now ALL the rattling is his.
-  function aimIt(t, p, F, calm) {
-    const a = sm(0, 0.5, p);
+  // ---- tack tack tack: three stitches with the chisel, each further forward. The third one sits. The chisel stands
+  // still; now ALL the rattling is his.
+  function aimIt(t, p, F) {
+    const a = ramp(0, 0.5, p);
     P.rx = -0.16 * a;
     P.by = 0.28 * a;
     P.ch = 0.55 * a;
@@ -439,8 +444,6 @@ export function makeActing(me) {
     pumps(a, 1, 1);
     F.mood = p < 0.4 ? 'angry' : 'grit';
     F.up = -0.7 * a;
-    void t;
-    void calm;
   }
   const STITCH = [0.9, 1.9, 2.9];
   function tack(t, p, F) {
@@ -453,7 +456,7 @@ export function makeActing(me) {
     P.y = 0.7 * 4 * clamp01(u / 0.58) * (1 - clamp01(u / 0.58));
     P.under = 1;
     P.ch = 0.55 * (1 - clamp01(u / 0.5)) * (n || u > 0 ? 1 : 1) - 0.32 * (n === 2 && u > 0.55 ? 1 : hit);
-    if (n < 2 && u > 0.72) P.ch = mix(P.ch, 0.55, sm(0.74, 1, u));
+    if (n < 2 && u > 0.72) P.ch = mix(P.ch, 0.55, ramp(0.74, 1, u));
     P.by = -0.3 * (n === 2 && u > 0.55 ? 1 : hit);
     P.rx = 0.12 * hit;
     P.jit = 2;
@@ -483,7 +486,7 @@ export function makeActing(me) {
 
   // When he laughs, he hops: on the chisel, tok, tok, tok, and the pumps clap along.
   function laugh(t, p, F, calm) {
-    const on = sm(0, 0.08, p) * (1 - sm(0.92, 1, p)),
+    const on = ramp(0, 0.08, p) * (1 - ramp(0.92, 1, p)),
       u = (((t / 0.3) % 1) + 1) % 1,
       up = 4 * u * (1 - u);
     P.y = 0.42 * up * on;
@@ -516,9 +519,10 @@ export function makeActing(me) {
     F.brow = 1;
     P.under = 1;
   }
-  // The rattle has lost its beat: long, slow swings round his chisel, the pumps hanging outwards, one coughs now and then.
+  // The rattle has lost its beat: long, slow swings round his chisel, the pumps hanging outwards, one coughs now and
+  // then.
   function dizzy(t, p, F, calm) {
-    const on = sm(0, 0.07, p) * (1 - sm(0.88, 1, p)),
+    const on = ramp(0, 0.07, p) * (1 - ramp(0.88, 1, p)),
       a = t * 4.4;
     P.jit = 1 - 0.75 * on;
     P.rx = 0.2 * cos(a) * on * calm;
@@ -537,17 +541,18 @@ export function makeActing(me) {
     F.up = cos(a) * on;
   }
 
-  // ---- he wobbles on his plate. The lever. He slides off sideways and sits down; and for the first time in his life nothing rattles.
+  // ---- he wobbles on his plate. The lever. He slides off sideways and sits down; and for the first time in his life
+  // nothing rattles.
   const OFF = -1.7,
     SIT = 1.35;
   function disarmed(t, p, F, calm) {
     const s = p * 6,
       a = s * 5.6,
-      on = 1 - sm(0.85, 0.95, s),
+      on = 1 - ramp(0.85, 0.95, s),
       hit = beat(s, 0.82, 0.88, 0.92, 1.1),
       fly = clamp01((s - 1.0) / 0.5),
       sit = snap(s, 1.44, 0.1),
-      up = sm(4.75, 5.3, s),
+      up = ramp(4.75, 5.3, s),
       pf = beat(s, 2.85, 2.93, 3.0, 3.25),
       pf2 = beat(s, 3.3, 3.38, 3.45, 3.7),
       both = beat(s, 3.95, 4.05, 4.1, 4.3);
@@ -587,19 +592,19 @@ export function makeActing(me) {
       P.rz = -0.35 * sin(PI * fly) * calm;
       P.rx = -0.12 * sit * (1 - up) + 0.05 * up;
     }
-    const hush = sm(1.45, 1.8, s) * (1 - 0.75 * sm(3.95, 4.15, s));
-    P.jit = 1 + 1.5 * hit - hush * (1 + 0) + 2.2 * both + 0.25 * sm(5.4, 6, s);
+    const hush = ramp(1.45, 1.8, s) * (1 - 0.75 * ramp(3.95, 4.15, s));
+    P.jit = 1 + 1.5 * hit - hush * (1 + 0) + 2.2 * both + 0.25 * ramp(5.4, 6, s);
     if (s >= 0.98) {
       const w = t * 9.2;
       P.r0 = mix(0.5 + 0.5 * sin(w), 0.02, hush);
       P.r1 = mix(0.5 - 0.5 * sin(w), 0.02, hush);
       P.r0 += 0.9 * pf + 0.8 * both;
       P.r1 += 0.9 * pf2 + 0.8 * both;
-      tips(sm(1.45, 1.6, s), -0.18 - 0.15 * sm(4.3, 4.7, s));
+      tips(ramp(1.45, 1.6, s), -0.18 - 0.15 * ramp(4.3, 4.7, s));
       const tic = beat(s, 2.3, 2.35, 2.36, 2.44) + 0.8 * beat(s, 2.55, 2.6, 2.61, 2.69);
       P.by += 0.2 * tic;
       P.r0 += 0.35 * tic;
-      P.r1 += 0.35 * tic; /* his seat still hops in the old beat, with nothing under it */
+      P.r1 += 0.35 * tic; // his seat still hops in the old beat, with nothing under it
     }
     F.mood =
       s < 0.82
@@ -629,14 +634,14 @@ export function makeActing(me) {
                 : 0;
     F.up = s > 1.9 && s < 2.7 ? -0.9 : 0;
     F.brow = s > 1 ? 0.8 : 0;
-    if (s > 4.4) P.ry = -0.45 * sm(4.4, 4.7, s);
+    if (s > 4.4) P.ry = -0.45 * ramp(4.4, 4.7, s);
   }
   // Quite still. One pump across his eyes, one across his mouth; they part by a hand, tremble, and go back up.
   function surrender(t, p, F, calm) {
     const s = p * 4,
-      on = sm(0.12, 0.5, s),
-      open = sm(1.5, 1.8, s) * (1 - snap(s, 2.1, 0.1)) + sm(2.45, 2.75, s),
-      away = sm(3.0, 3.8, s),
+      on = ramp(0.12, 0.5, s),
+      open = ramp(1.5, 1.8, s) * (1 - snap(s, 2.1, 0.1)) + ramp(2.45, 2.75, s),
+      away = ramp(3.0, 3.8, s),
       k = on * (1 - away),
       bouts = (x) =>
         (beat(x, 0.55, 0.62, 0.92, 1.0) +
@@ -675,8 +680,9 @@ export function makeActing(me) {
     F.look = open > 0.5 && away < 0.3 ? 0.8 * sin(s * 8) : 0;
     F.up = 0.2 * open;
   }
-  // Later, in the orchard. He leans, he rattles, it rains golden nuts. He has never been so useful just by being himself.
-  function helps(t, p, F, calm) {
+  // Later, in the orchard. He leans, he rattles, it rains golden nuts. He has never been so useful just by being
+  // himself.
+  function helps(t, p, F) {
     const a = p * TAU;
     P.orchard = 1;
     P.x = -0.55;
@@ -701,12 +707,10 @@ export function makeActing(me) {
     F.look = 0.7 * sin(a);
     F.up = 0.8 * cos(a);
     F.brow = 0.6;
-    void t;
-    void calm;
   }
   function die(t, p, F, calm) {
     const s = p * 1.9,
-      c = sm(0, 0.52, s);
+      c = ramp(0, 0.52, s);
     P.jit = 1 + 5 * c;
     pumps(1, abs(sin(s * 30)), abs(cos(s * 34)));
     tips(c, -0.4 * abs(sin(s * 11)));
@@ -714,7 +718,6 @@ export function makeActing(me) {
     P.rz = 0.1 * sin(s * 24) * c * calm;
     F.mood = s < 0.2 ? 'shock' : 'ko';
     F.glow = c;
-    void t;
     if (s > 0.55) {
       P.burst = s - 0.55;
       P.jit = 0;
@@ -724,13 +727,14 @@ export function makeActing(me) {
     }
   }
 
-  // Two small stories: he wants to hold still, just once, and does it; one second; then it all comes out at once. And both pumps come up together, which is wrong, and he sorts them out with his eyes.
+  // Two small stories: he wants to hold still, just once, and does it; one second; then it all comes out at once. And
+  // both pumps come up together, which is wrong, and he sorts them out with his eyes.
   function fidget(t, F, calm) {
     const a = now(t, 8, 3.9, 0.3),
       h = now(t, 8, 3.0, 4.6);
     if (a >= 0) {
       const s = a * 3.9,
-        still = sm(0.2, 0.9, s) * (1 - snap(s, 2.35, 0.05)),
+        still = ramp(0.2, 0.9, s) * (1 - snap(s, 2.35, 0.05)),
         boom = beat(s, 2.35, 2.42, 2.75, 3.3);
       P.jit = (1 - still) * (1 + 4.5 * boom);
       pumps(still, 0.03, 0.03);
@@ -741,10 +745,10 @@ export function makeActing(me) {
           a0 = beat(s, 1.56, 1.84, 1.98, 2.04);
         P.r1 += 0.75 * a1;
         P.r0 += 0.85 * a0;
-        F.look = 0.9 * (sm(1.2, 1.26, s) - sm(1.5, 1.56, s)) - 0.9 * (sm(1.82, 1.88, s) - sm(2.1, 2.16, s));
+        F.look = 0.9 * (ramp(1.2, 1.26, s) - ramp(1.5, 1.56, s)) - 0.9 * (ramp(1.82, 1.88, s) - ramp(2.1, 2.16, s));
       }
-      /* he stands still; one pump creeps up behind his back, a look and it ducks; then the other */ P.by =
-        0.1 * still - 0.3 * beat(s, 2.68, 2.72, 2.78, 3.0);
+      // he stands still; one pump creeps up behind his back, a look and it ducks; then the other
+      P.by = 0.1 * still - 0.3 * beat(s, 2.68, 2.72, 2.78, 3.0);
       P.rz = 0.12 * sin(s * 27) * boom * calm;
       F.mood =
         s < 0.9
@@ -770,8 +774,8 @@ export function makeActing(me) {
         q = s < 1.2 ? both : 0;
       pumps(
         on,
-        s < 1.2 ? both : s < 1.75 ? 1 : mix(1, 0.5 + 0.5 * sin(t * 9.2), sm(1.75, 2.0, s)),
-        s < 1.2 ? both : s < 1.75 ? 1 - sm(1.3, 1.7, s) : mix(0, 0.5 - 0.5 * sin(t * 9.2), sm(1.75, 2.0, s)),
+        s < 1.2 ? both : s < 1.75 ? 1 : mix(1, 0.5 + 0.5 * sin(t * 9.2), ramp(1.75, 2.0, s)),
+        s < 1.2 ? both : s < 1.75 ? 1 - ramp(1.3, 1.7, s) : mix(0, 0.5 - 0.5 * sin(t * 9.2), ramp(1.75, 2.0, s)),
       );
       P.by = 0.14 * q * on;
       P.jit = 1 - 0.8 * beat(s, 1.2, 1.25, 1.7, 1.8);
@@ -790,7 +794,6 @@ export function makeActing(me) {
     kn = V(),
     fw = V(),
     M = new T.Matrix4(),
-    N = new T.Matrix4(),
     Q = new T.Quaternion(),
     one = V(1, 1, 1),
     Y = V(0, 1, 0),
@@ -897,7 +900,8 @@ export function makeActing(me) {
     const fl = me.paint?.shared?.uFlash;
     if (fl) fl.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
-  // Broken floor: a ring where he went in, a bump that runs, a ring where he comes out. Slabs come up, tilt, and lie down again.
+  // Broken floor: a ring where he went in, a bump that runs, a ring where he comes out. Slabs come up, tilt, and lie
+  // down again.
   const p0 = V();
   function ground() {
     const m = me.slabs,
@@ -914,13 +918,13 @@ export function makeActing(me) {
       M.compose(v, Q.setFromEuler(e.set(0, -a, 0.62 * up, 'YXZ')), w.setScalar(up > 0.01 ? 1 : 0.0001));
     };
     for (let i = 0; i < 7; i++) {
-      const k = s >= 0 ? sm(0.14, 0.3, s) * (1 - sm(1.1, 1.5, s)) : 0;
+      const k = s >= 0 ? ramp(0.14, 0.3, s) * (1 - ramp(1.1, 1.5, s)) : 0;
       ringAt(i, 7, 0, 0, 1.75, k, 0.2);
       m.setMatrixAt(i, M);
     }
     for (let i = 7; i < 14; i++) {
-      const tell = s >= 0 ? sm(POP - 0.5, POP - 0.2, s) * (0.16 + 0.12 * sin(s * 58 + i * 2.1)) : 0,
-        k = s >= 0 ? max(tell, sm(POP - 0.12, POP + 0.05, s)) : 1 - sm(3.0, 3.5, b - 2);
+      const tell = s >= 0 ? ramp(POP - 0.5, POP - 0.2, s) * (0.16 + 0.12 * sin(s * 58 + i * 2.1)) : 0,
+        k = s >= 0 ? max(tell, ramp(POP - 0.12, POP + 0.05, s)) : 1 - ramp(3.0, 3.5, b - 2);
       ringAt(i - 7, 7, OUT[0], OUT[1], 2.05, k, 0.5);
       m.setMatrixAt(i, M);
     }
@@ -932,7 +936,7 @@ export function makeActing(me) {
       const lag = ((i - 14) >> 1) * 0.035,
         u = b - lag,
         o = (i % 2 ? 1 : -1) * 0.52,
-        k = u <= 0 || u > 1 ? 0 : (0.95 + 0.4 * u) * (1 - ((i - 14) >> 1) * 0.22) * (1 - sm(0.97, 1, u));
+        k = u <= 0 || u > 1 ? 0 : (0.95 + 0.4 * u) * (1 - ((i - 14) >> 1) * 0.22) * (1 - ramp(0.97, 1, u));
       TRACK.getPointAt(clamp01(u), p0);
       const d = TRACK.getTangentAt(clamp01(u)),
         a = Math.atan2(d.x, d.z);
@@ -1049,8 +1053,7 @@ export function makeActing(me) {
     rootWas = V();
   let seen = 0,
     rumble = 0;
-  function tick(dt, camera) {
-    void camera;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

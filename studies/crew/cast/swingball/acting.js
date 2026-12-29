@@ -1,17 +1,17 @@
-// How the swingball moves. `aim()` turns a state into plain numbers (where the block is, where the ball is), `apply()` solves the chain, the legs and the arms between them,
-// `tick()` lets the springs run. The chain is never longer than it is: what the ball does, the block has to follow.
+// How the swingball moves. `aim()` turns a state into plain numbers (where the block is, where the ball is), `apply()`
+// solves the chain, the legs and the arms between them, `tick()` lets the springs run. The chain is never longer than
+// it is: what the ball does, the block has to follow.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { ANKLE, BALL, CHAIN, FOOT, HIP, HOOK, LINK, LINKS, RING, STAND, STUDS, TAUT } from './model.js';
+import { ANKLE, BALL, CHAIN, FOOT, HIP, HOOK, LINKS, RING, STAND, STUDS, TAUT } from './model.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt } = Math,
   NONE = Object.freeze({}),
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Swing Shift',
   line: 'A small pilot whose job is much too big, and he would never say so.',
@@ -60,22 +60,9 @@ export const REEL = {
 
 const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)),
   fall = (u, T0) => (u <= 0 ? 0 : u >= T0 ? 1 : (u / T0) ** 2);
-const G = 23,
-  REST = [-2.5, 0, 1.5],
+const REST = [-2.5, 0, 1.5],
   LIFT = 1;
-export const pace = 1.9; // units a second
-// Through these points, smoothly: keys [[time, x, y, z], ...]
-const along = (keys, t) => {
-  if (t <= keys[0][0]) return keys[0].slice(1);
-  for (let i = 1; i < keys.length; i++)
-    if (t < keys[i][0]) {
-      const a = keys[i - 1],
-        b = keys[i],
-        k = ease((t - a[0]) / (b[0] - a[0]));
-      return [1, 2, 3].map((j) => mix(a[j], b[j], k));
-    }
-  return keys[keys.length - 1].slice(1);
-};
+const pace = 1.9; // units a second
 
 export function makeActing(me) {
   weld(me);
@@ -290,7 +277,8 @@ export function makeActing(me) {
     else if (k === 'idle' && x.calm) fidget(t);
     if (k === 'idle' && flash > 0.42) P.mood = 'stun';
   }
-  // He leans into the chain like a barge man. The ball lies still until it has had enough of that, and then it comes, all at once.
+  // He leans into the chain like a barge man. The ball lies still until it has had enough of that, and then it comes,
+  // all at once.
   const TUG = 0.95,
     STEP = (pace * TUG) / 2;
   function walk(t, m) {
@@ -330,8 +318,9 @@ export function makeActing(me) {
       P['p' + k] = q < st ? 0 : m * 0.4 * sin((2 * PI * (q - st)) / (1 - st));
     }
   }
-  // Beat 2: full power. Up he goes, until the chain says no. Beat 3: he hangs there and pulls; the ball thinks about it, comes, and swings back behind him.
-  function heave(u, t) {
+  // Beat 2: full power. Up he goes, until the chain says no. Beat 3: he hangs there and pulls; the ball thinks about
+  // it, comes, and swings back behind him.
+  function heave(u) {
     const up = ease((u - 0.12) / 0.34),
       c = u - 0.46,
       snap = ring(c, 21, 6),
@@ -375,14 +364,14 @@ export function makeActing(me) {
     P.look = c > 0.2 && u < 1.2 ? -0.5 : 0;
     P.glow = 0.4 * back;
     P.fx = c > 0 ? 'clank' : up > 0.05 ? 'start' : '';
-    void t;
   }
-  // Beat 4: forward over the floor, back, and once more with everything. The ball likes it. He has been in charge until here.
+  // Beat 4: forward over the floor, back, and once more with everything. The ball likes it. He has been in charge until
+  // here.
   const SLAM = 1.36,
     DOWN = 1.74,
     LAND = [0, 0, 1.5]; // the ball strikes, he lands on it
   const flat = [0, 2.86, 3.45, -1.16]; // how he lies: x, y, z, pitch
-  function strike(u, t) {
+  function strike(u) {
     const th = u < 0.5 ? mix(-0.98, 0.95, ease(u / 0.5)) : mix(0.95, -1.22, ease((u - 0.5) / 0.46)),
       go = ease(((u - 0.96) / (SLAM - 0.96)) * 0.92);
     wide = 0.06;
@@ -456,9 +445,9 @@ export function makeActing(me) {
       if (a >= 1 && v > 0.5) P.mood = up2 > 0.35 ? 'grit' : drop2 && v < 1.75 && abs(drop2) > 0.25 ? 'stun' : 'dazed';
       P.fx = v > 0 ? 'thud' : 'slam';
     }
-    void t;
   }
-  // Beat 6: up by himself, never mind. Three tugs, heave, and the ball stands where it stood. The elbow: past it. The elbow.
+  // Beat 6: up by himself, never mind. Three tugs, heave, and the ball stands where it stood. The elbow: past it. The
+  // elbow.
   function recover(u, t) {
     const off = ease((u - 0.25) / 0.75),
       arc = sin(PI * clamp01((u - 0.25) / 0.75)),
@@ -503,8 +492,9 @@ export function makeActing(me) {
     P.fx = u > 1.95 ? 'tug3' : u > 1.6 ? 'tug2' : u > 1.25 ? 'tug' : u > 0.95 ? 'land' : '';
     if (u < 0.05) wide = 0.05;
   }
-  // ---- the trick. Boots down, and round, and round. He lets go of nothing, so when he stops, the ball does not; and then it is he who goes round.
-  function whirl(u, t, calm) {
+  // ---- the trick. Boots down, and round, and round. He lets go of nothing, so when he stops, the ball does not; and
+  // then it is he who goes round.
+  function whirl(u) {
     const x0 = { ...P },
       wind = ease(u / 0.6),
       spinUp = clamp01((u - 0.6) / 1.5),
@@ -582,8 +572,6 @@ export function makeActing(me) {
     P.brow = u < 2.4 ? -1 : 0.6;
     P.look = u > 3.7 && u < 4.6 ? sin(u * 9) : 0;
     P.fx = u > 4.4 ? 'up' : f > 0.18 ? 'sit' : u > 2.86 ? 'slam2' : u > 2.45 ? 'jerk' : '';
-    void t;
-    void calm;
   }
   // Away! Away! As far as the chain goes, in every direction there is.
   function panic(p, u, calm) {
@@ -610,8 +598,9 @@ export function makeActing(me) {
     P.knee = 0;
     P.fx = on > 0.2 ? 'start' : '';
   }
-  // ---- the pin is out. For the first time in his life he weighs nothing: up, out of the picture, a bump; down like a leaf. Then he stands as he always stands, one elbow on the ball.
-  function disarmed(u, t, calm) {
+  // ---- the pin is out. For the first time in his life he weighs nothing: up, out of the picture, a bump; down like a
+  // leaf. Then he stands as he always stands, one elbow on the ball.
+  function disarmed(u) {
     P.off = u;
     const x0 = { ...P },
       go = u - 0.1,
@@ -700,8 +689,6 @@ export function makeActing(me) {
       }
     }
     P.fx = lie > 0 ? 'side' : l > 0 ? 'land' : hit > 0 ? 'bump' : u > 0.1 ? 'free' : '';
-    void calm;
-    void t;
   }
   // ---- he gives up: two round shields before his face. One blade moves aside, and there is an eye.
   function surrender(u, t, calm) {
@@ -735,7 +722,6 @@ export function makeActing(me) {
     P.look = 0.8 * sin((u - 1.6) * 5) * span(u, 1.9, 2.4, 0.1) + 0.0;
     P.up = 0.3;
     P.key = 0;
-    void t;
   }
   // ---- later. A basket hangs where the ball was. Over he goes, and looks down; over he goes, and looks down.
   function helps(u) {
@@ -1015,7 +1001,8 @@ export function makeActing(me) {
   }
   const fanAt = { L: J.fanL.position.clone(), R: J.fanR.position.clone() },
     rotAt = J.rotorL.position.clone();
-  // The chain from the shackle to the ball's eye: straight when taut, else a slack line of the right length that may lie on the floor.
+  // The chain from the shackle to the ball's eye: straight when taut, else a slack line of the right length that may
+  // lie on the floor.
   function chain() {
     const body = J.body,
       off = P.off > 500 || P.carry,
@@ -1137,7 +1124,6 @@ export function makeActing(me) {
       aimY(L, w.copy(b).sub(a).lengthSq() > 1e-8 ? w : UP, 0.4);
       a = b;
     }
-    void LINK;
   }
   // The burst: the fans screw themselves out of their rings and come down like maple seeds.
   const slow = (g) => (1 - exp(-1.3 * g)) / 1.3,
@@ -1160,7 +1146,6 @@ export function makeActing(me) {
       m4.multiplyMatrices(inv, j.matrix);
       m4.decompose(v, q, one);
       const up = 6.5 * g - 4.6 * g * g,
-        dn = g > 1.0 ? 1 : 0,
         y = max(0.2, g < 1.0 ? STAND + 0.45 + up * 1.15 : STAND + 0.45 + 2.19 - 4.7 * (g - 1.0)),
         land = y <= 0.2;
       w.set(
@@ -1174,7 +1159,6 @@ export function makeActing(me) {
       q.slerp(q2, ease(g / 0.15));
       m4.compose(w, q, one.set(1, 1, 1)).premultiply(inv.invert());
       m4.decompose(j.position, j.quaternion, one);
-      void dn;
     }
   }
 

@@ -1,24 +1,28 @@
-// The swingball: a red block of a pilot with two round fans for ears, chained to a ball nearly as big as himself. 1 unit = .43 m, he faces +z, his left is +x.
-// Joints: all > body (its middle) > armL/R (the shoulder, y: + swings forward) > twistL/R (along the arm, x: 0 = the fan looks ahead like an ear, -90 degrees = it lifts)
-//     > fanL/R (upright pin in the fork, y) > rotorL/R (its axle, z);   body > legL/R (ball hip, +y runs to the ankle), shackle (+y runs along the chain), key
-//   all > bootL/R (origin = ankle), weight (stays at the origin; the tool) > ball (+y = its eye), link0..4 (+y along the chain);  basket: for later, scale 0 until then.
+// The swingball: a red block of a pilot with two round fans for ears, chained to a ball nearly as big as himself. 1
+// unit = .43 m, he faces +z, his left is +x.
+// Joints: all > body (its middle) > armL/R (the shoulder, y: + swings forward) > twistL/R (along the arm, x: 0 = the
+// fan looks ahead like an ear, -90 degrees = it lifts)
+//     > fanL/R (upright pin in the fork, y) > rotorL/R (its axle, z);   body > legL/R (ball hip, +y runs to the ankle),
+//       shackle (+y runs along the chain), key
+//   all > bootL/R (origin = ankle), weight (stays at the origin; the tool) > ball (+y = its eye), link0..4 (+y along
+//     the chain);  basket: for later, scale 0 until then.
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-import { beam } from '../cobra/shapes.js';
+import { beam } from '../../kit/shapes.js';
 const { PI, sin, cos, sqrt } = Math;
-export const BOX = [1.4, 1.3, 1.2],
-  STAND = 3.1,
+const BOX = [1.4, 1.3, 1.2];
+export const STAND = 3.1,
   ANKLE = 0.52,
   HIP = [0.72, -1.2, 0],
-  FOOT = [0.8, 0.02],
-  ARM = { at: [1.5, 0.42, 0.25], out: 1.5, fork: 1.16 };
+  FOOT = [0.8, 0.02];
+const ARM = { at: [1.5, 0.42, 0.25], out: 1.5, fork: 1.16 };
 export const HOOK = [0, -1.4, 0.1],
-  RING = 0.3,
-  LINK = 0.5,
-  LINKS = 5,
+  RING = 0.3;
+const LINK = 0.5;
+export const LINKS = 5,
   CHAIN = LINK * LINKS,
   BALL = { r: 1.2, eye: 1.42, stud: 1.36 },
   TAUT = RING + CHAIN + BALL.eye;
@@ -31,7 +35,8 @@ export const STUDS = [0, 1, 2, 3].flatMap((i) =>
   }),
 );
 
-// Dark cast steel with real dents, rubbed bright where it meets the floor: his own skin, because the kit's `dark` is a hole and its `steel` is bright.
+// Dark cast steel with real dents, rubbed bright where it meets the floor: his own skin, because the kit's `dark` is a
+// hole and its `steel` is bright.
 function lump() {
   const g = new T.SphereGeometry(BALL.r, 56, 36),
     p = g.attributes.position,
@@ -540,16 +545,15 @@ export function makeModel() {
     10,
   );
   add('basket', 'brass', 'knot');
-  for (const [i, [x, z, h, c]] of [
+  for (const [x, z, h, c] of [
     [-0.33, 0.12, 0.62, 'red'],
     [0.32, 0.16, 0.46, 'steel'],
-  ].entries()) {
+  ]) {
     b.box(x, 0.3 + h / 2, z, 0.44, h + 0.3, 0.44, { bevel: 0.05 });
     b.box(x, 0.62 + h, z, 0.5, 0.42, 0.46, { bevel: 0.05 });
     add('basket', c, 'guest');
     for (const e of [-0.11, 0.11]) b.box(x + e, 0.66 + h, z + 0.235, 0.07, 0.13, 0.02, { bevel: 0.004 });
     add('basket', 'black', 'guest eyes');
-    void i;
   }
 
   // ---- his history

@@ -11,7 +11,7 @@
 //   dress(..., { blows: 768 })    how fine the picture of his blows is. 512 is a little soft when the camera stands right before a fresh tear; 768 costs 3.3 MB more, 1024 8 MB more, each only once he was hit
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { unfolding } from '../hero-v2/skin/unfold.js';
+import { unfolding } from '../shared/unfold.js';
 import { makeDamage } from '../hero-v2/skin/damage.js';
 import { makeTears } from './skin/damage.js';
 import { baking } from './skin/bake.js';
@@ -131,7 +131,7 @@ export function* dressing(
 //   plainly()    the same as geometries that can be drawn at once, without a sheet
 //   tailoring()  lays them out on one sheet -> { toys, texels, pieces, used }        baking() of skin/bake.js paints it        coat()   his blows and his two paints
 //   hang()       the meshes on the joints
-export function frame(name, nodes) {
+function joined(name, nodes) {
   const root = new T.Group(),
     joints = {};
   root.name = name;
@@ -142,8 +142,12 @@ export function frame(name, nodes) {
     if (n.turn) g.rotation.set(...n.turn);
     (n.parent ? joints[n.parent] : root).add(g);
   }
-  root.updateMatrixWorld(true);
   return { root, joints };
+}
+export function frame(name, nodes) {
+  const made = joined(name, nodes);
+  made.root.updateMatrixWorld(true);
+  return made;
 }
 export function hangOwn(name, joints, parts) {
   const own = [];
@@ -305,17 +309,27 @@ export const PLAIN = {
   ink: P('#0b0a0c'),
   dark: P('#050406'),
 };
-export function rough(name, nodes, parts) {
-  const root = new T.Group(),
-    joints = {};
-  root.name = name;
-  for (const n of nodes) {
-    const g = (joints[n.name] = new T.Group());
-    g.name = n.name;
-    g.position.set(...n.at);
-    if (n.turn) g.rotation.set(...n.turn);
-    (n.parent ? joints[n.parent] : root).add(g);
+// For rough(): all parts of one joint and one kind of paint in one mesh. Takes the parts' own geometries apart.
+export function fewer(parts) {
+  const sets = new Map(),
+    out = [];
+  for (const p of parts) {
+    const k = `${p.node}|${p.kind}`;
+    if (p.mesh || !p.geometry.index) out.push(p);
+    else if (sets.has(k)) sets.get(k).push(p);
+    else sets.set(k, [p]);
   }
+  for (const l of sets.values()) {
+    for (const p of l)
+      for (const k in p.geometry.attributes) if (k !== 'position' && k !== 'normal') p.geometry.deleteAttribute(k);
+    const g = l.length > 1 && mergeGeometries(l.map((p) => p.geometry));
+    if (g) out.push({ ...l[0], geometry: g });
+    else out.push(...l);
+  }
+  return out;
+}
+export function rough(name, nodes, parts) {
+  const { root, joints } = joined(name, nodes);
   const meshes = parts.map((p) => {
     const m = p.mesh ?? new T.Mesh(p.geometry, PLAIN[p.kind]);
     m.name = p.name;

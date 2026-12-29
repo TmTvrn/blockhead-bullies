@@ -1,9 +1,12 @@
-// Geyser: a hot-tempered old beam engine. Everything hangs together: the flywheel's crank pushes the rod, the rod rocks the beam, the beam
-// carries his hammer head and pumps the glass bellows through a link. acting.js solves it all from ONE angle, the wheel's.
+// Geyser: a hot-tempered old beam engine. Everything hangs together: the flywheel's crank pushes the rod, the rod rocks
+// the beam, the beam carries his hammer head and pumps the glass bellows through a link. acting.js solves it all from
+// ONE angle, the wheel's.
 // Drawn standing at rest in his own space (soles on y = 0, facing +z) and moved into the space of its joint by `add`.
 //
-// Joints: all > base (bed and frame) > beam (pivot on the frame) > head (hinge) > mask, pop (lid on his crown); base > frame, rod (at the
-//   tail pin), link, cap (of the bellows), wheel, valve. all > foot0..3 (front L, R, back L, R), leg0..3 (on base). chum0/1 sit on his beam later.
+// Joints: all > base (bed and frame) > beam (pivot on the frame) > head (hinge) > mask, pop (lid on his crown); base >
+// frame, rod (at the
+//   tail pin), link, cap (of the bellows), wheel, valve. all > foot0..3 (front L, R, back L, R), leg0..3 (on base).
+//     chum0/1 sit on his beam later.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, pin } from '../../../bullies-v2/kit/hardware.js';
@@ -12,11 +15,12 @@ import { clock, glass, rubber, sponge, tire } from '../../kit/stuff.js';
 import { V } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 import { loose, facing, stump, torn } from '../../kit/broken.js';
+import { placed } from '../../kit/shapes.js';
 const { sin, cos, PI, max } = Math;
 export const BED = 1.3,
-  PIVOT = [0, 5.0, -0.3],
-  HEAD = [0, 5.0, 1.62],
-  TAIL = [0, 4.95, -2.0],
+  PIVOT = [0, 5.0, -0.3];
+const HEAD = [0, 5.0, 1.62];
+export const TAIL = [0, 4.95, -2.0],
   AXLE = [0, 2.02, -2.15],
   CRANK = 0.58,
   ROD = 2.93,
@@ -31,12 +35,13 @@ export const BED = 1.3,
     [-1.36, -1.95],
   ],
   ANKLE = 0.62,
-  SOCKET = 0.95,
-  LEG = 0.5;
+  SOCKET = 0.95;
+const LEG = 0.5;
 const X = (m, s = 1) => new T.Matrix4().makeRotationZ((-s * PI) / 2).premultiply(new T.Matrix4().setPosition(...m)),
-  SIDE = (x) => new T.Matrix4().makeBasis(V(0, 0, 1), V(0, 1, 0), V(-1, 0, 0)).setPosition(x, 0, 0); // outline z, y; thickness goes to -x
+  // outline z, y; thickness goes to -x
+  SIDE = (x) => new T.Matrix4().makeBasis(V(0, 0, 1), V(0, 1, 0), V(-1, 0, 0)).setPosition(x, 0, 0);
 // The glass bellows: rows of rings whose shape is set anew whenever the beam moves.
-export class Bellows {
+class Bellows {
   constructor(folds = 5, rows = 9, sides = 30) {
     const g = (this.g = new T.BufferGeometry()),
       n = folds * rows,
@@ -139,26 +144,13 @@ export function makeModel() {
       valve: [1.5, 1.36, 0.05],
       pop: [0, 7.02, 2.2],
     },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name, turn) => {
-      const w = W[name],
-        p = W[parent] ?? [0, 0, 0];
-      nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade, ...(turn ? { turn } : {}) });
-    },
-    local = (n, p) => p.map((v, i) => v - W[n][i]);
-  const add = (name, kind, label, o = {}) => {
-      const p = b.take(name, kind, label, o);
-      p.geometry.translate(...W[name].map((v) => -v));
-      parts.push(p);
-      return p;
-    },
-    own = (name, mesh, label) => {
-      mesh.name = label;
-      parts.push({ node: name, mesh, name: label });
-      return mesh;
-    };
+    b = new Board(),
+    { nodes, parts, node, add, local } = placed(b, W);
+  const own = (name, mesh, label) => {
+    mesh.name = label;
+    parts.push({ node: name, mesh, name: label });
+    return mesh;
+  };
   node('all');
   node('base', 'all');
   node('frame', 'base');
@@ -841,7 +833,8 @@ export function makeModel() {
     live: 'jet',
     o: { at: local('base', n.p), dir: n.d, r: 0.4, ...o },
   });
-  for (const p of parts) if (['steam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['steam'].includes(p.name)) p.mesh.userData.stays = true;
   // The valve was knocked off its pipe: a torn flange.
   stump(
     { nodes, parts },

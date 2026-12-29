@@ -69,48 +69,101 @@ void place_(){p=vAt;n=normalize(vUp)*(gl_FrontFacing?1.:-1.);e=normalize(vViewPo
   spread();}
 `;
 // name, three.js parameters, { family, body, uniforms, after: code once the light is known, defines, lay: which axis is "along" on the x, y and z sides, stretch, tiles }
-export function make(name, params, { family, body, after = '', uniforms = {}, defines = {}, lay = [1, 0, 1], stretch = [1, 1, 1], uses = ['mix', 'wear'], before }, shared) {
-  const m = new T.MeshPhysicalMaterial({ clearcoat: 1, ...params }), seed = { value: 0 }, low = shared.low;
-  m.name = name; m.defines = { ...m.defines, ...defines, ...(low ? { LOW: '' } : {}) };
+export function make(
+  name,
+  params,
+  {
+    family,
+    body,
+    after = '',
+    uniforms = {},
+    defines = {},
+    lay = [1, 0, 1],
+    stretch = [1, 1, 1],
+    uses = ['mix', 'wear'],
+    before,
+  },
+  shared,
+) {
+  const m = new T.MeshPhysicalMaterial({ clearcoat: 1, ...params }),
+    seed = { value: 0 },
+    low = shared.low;
+  m.name = name;
+  m.defines = { ...m.defines, ...defines, ...(low ? { LOW: '' } : {}) };
   // The look can still be tuned from outside: m.userData.look.uLight.value.set('#...')
   m.userData.look = uniforms;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, uniforms, { uSeed: seed, uTime: clock, uSee: see, uLay: { value: lay }, uStretch: { value: new T.Vector3(...stretch) } }, Object.fromEntries(Object.entries(shared.tiles.all).map(([k, t]) => ['t' + k[0].toUpperCase() + k.slice(1), { value: t.texture }])));
-    s.vertexShader = VERTEX + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(
+      s.uniforms,
+      uniforms,
+      { uSeed: seed, uTime: clock, uSee: see, uLay: { value: lay }, uStretch: { value: new T.Vector3(...stretch) } },
+      Object.fromEntries(
+        Object.entries(shared.tiles.all).map(([k, t]) => ['t' + k[0].toUpperCase() + k.slice(1), { value: t.texture }]),
+      ),
+    );
+    s.vertexShader =
+      VERTEX +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
       vEdge=edge;vUp=normal;vAt=position+uSeed*vec3(1.7,.9,2.3);vPlace=(modelMatrix*vec4(position,1.)).xyz;
       #ifdef WAY
       vWay=way+vec3(uSeed*vec2(1.7,.9)*step(.5,way.z),0.);
       #endif
       #ifdef USE_INSTANCING
       vAt+=vec3(gl_InstanceID%13,gl_InstanceID%7,gl_InstanceID%17)*vec3(.73,.31,.57);vTurn=normalMatrix*mat3(instanceMatrix);vPlace=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
-      #endif`);
+      #endif`,
+      );
     const turned = s.instancing ? '#ifndef USE_INSTANCING\n#define USE_INSTANCING\n#endif\n' : ''; // three.js tells only the corners that there are many of one thing
     s.fragmentShader = s.fragmentShader
       .replace('void main() {', turned + FRAGMENT(low) + body + '\nvoid main() {')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nplace_();body();diffuseColor.rgb*=max(col,0.);diffuseColor.a*=clamp(alpha,0.,1.);')
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\nplace_();body();diffuseColor.rgb*=max(col,0.);diffuseColor.a*=clamp(alpha,0.,1.);',
+      )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rough,.045,1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=clamp(metal,0.,1.);')
       // `bump` is the slope of the solid under the lacquer, `skin` that of the lacquer itself.
       .replace('#include <normal_fragment_maps>', `normal=normalize(vTurn*bent_(bump));`)
-      .replace('#include <clearcoat_normal_fragment_maps>', `
+      .replace(
+        '#include <clearcoat_normal_fragment_maps>',
+        `
         #ifdef USE_CLEARCOAT
         clearcoatNormal=normalize(vTurn*bent_(skin));
-        #endif`)
+        #endif`,
+      )
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=glow;')
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      .replace(
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>
         #ifdef USE_CLEARCOAT
         material.clearcoat=clamp(coat*clearcoat,0.,1.);material.clearcoatRoughness=min(max(coatRough,.045)+geometryRoughness,1.);
-        #endif`)
-      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+        #endif`,
+      )
+      .replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
         #ifdef SEE
         if(uSee>0){vec3 v=vec3(0.);if(uSee==1)v=pow(max(col,0.),vec3(.4545));else if(uSee==2)v=vec3(rough);else if(uSee==3)v=vec3(metal);else if(uSee==4){vec3 b=bent_(bump*1.6);v=vec3(.16+.78*max(dot(b,normalize(vec3(-.55,.75,.6))),0.));}else v=vec3(coat*(1.-coatRough*1.6));gl_FragColor=vec4(clamp(v,0.,1.),1.);}
-        #endif`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=open;${after}`);
+        #endif`,
+      )
+      .replace(
+        '#include <aomap_fragment>',
+        `reflectedLight.indirectDiffuse*=open;reflectedLight.indirectSpecular*=open;${after}`,
+      );
   };
   m.customProgramCacheKey = () => 'material-' + family;
   let last = 0;
   // Draws the tiles before the first use. `object.userData.seed = 5` gives a repeated thing other marks than its twin.
-  m.onBeforeRender = (renderer, scene, camera, geometry, object) => { shared.tiles.ready(renderer, uses); before?.(renderer, scene, camera); const s = object.userData.seed ?? 0; if (s !== last) { last = seed.value = s; m.uniformsNeedUpdate = true; } };
+  m.onBeforeRender = (renderer, scene, camera, geometry, object) => {
+    shared.tiles.ready(renderer, uses);
+    before?.(renderer, scene, camera);
+    const s = object.userData.seed ?? 0;
+    if (s !== last) {
+      last = seed.value = s;
+      m.uniformsNeedUpdate = true;
+    }
+  };
   return m;
 }
 export const shared = (low) => ({ low, tiles: tiles(low) });

@@ -22,38 +22,15 @@ import {
   FACE,
   LEG,
 } from './model.js';
-import { PITCH, LONG, RINGS, thick, wide, WIRE, WRAP, TURNS, wrapX } from './spring.js';
-const { exp, sqrt, hypot, floor } = Math,
+import { PITCH, LONG, RINGS, thick, wide, WIRE, WRAP, TURNS, wrapX } from './tail.js';
+import { thrown } from '../../kit/fall.js';
+import { lowPoint, WAYS, Farthest, soleCorners } from '../../kit/hull.js';
+const { exp, sqrt, floor } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion(),
   REACH = THIGH + SHIN - 0.015;
 export const turn = (x, y = 0, z = 0) => Q().setFromEuler(new T.Euler(x, y, z, 'YXZ'));
-// A thing thrown up with `up` from height `h`: [height, how far along 0..1, number of landings].
-export function thrown(t, h, up, g = 62) {
-  const t1 = (up + sqrt(up * up + 2 * g * h)) / g;
-  if (t <= 0) return [h, 0, 0];
-  if (t < t1) return [max(0, h + up * t - (g * t * t) / 2), (0.86 * t) / t1, 0];
-  let v = (g * t1 - up) * 0.36,
-    s = t - t1,
-    n = 1;
-  const far = 0.86 + 0.14 * (1 - exp(-s * 5));
-  while (n < 4) {
-    const d = (2 * v) / g;
-    if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n];
-    s -= d;
-    v *= 0.38;
-    n++;
-  }
-  return [0, far, n];
-}
-const UNDER = (([w, back, mid, tip]) => [
-  [-w, back],
-  [w, back],
-  [w, mid],
-  [-w, mid],
-  [w * 0.8, tip],
-  [-w * 0.8, tip],
-])(SOLE).map(([x, z]) => V(x, 0, z));
+const UNDER = soleCorners(SOLE);
 
 // ---- tail shapes as control points in the body's space, or, with a 1 behind them, in the head's. The last point is where the end really has to be.
 const [RX, RY, RZ] = ROOT;
@@ -125,58 +102,26 @@ const HAND_ = [
 
 export function makeBody(me) {
   const J = me.joints,
-    R = (me.reach = {}),
-    H = {};
+    R = (me.reach = {});
   // ---- corners of every piece: the outermost points in 386 directions
-  const dirs = [];
-  for (let x = -4; x < 5; x++)
-    for (let y = -4; y < 5; y++)
-      for (let z = -4; z < 5; z++) if (max(abs(x), abs(y), abs(z)) === 4) dirs.push(V(x, y, z).normalize());
-  const PTS = {};
+  const PTS = {},
+    corner = V();
   for (const n in J) {
     if (n === 'all') continue;
-    const best = dirs.map(() => [-1e9, null]),
-      v = V(),
-      seen = new Set();
+    const far = new Farthest(WAYS, true);
     for (const m of [...J[n].children, ...(n === 'plug' ? me.cup.children : [])]) {
       if (!m.isMesh || m.name === 'face' || m.name === 'wraps') continue;
       m.updateMatrix();
-      const A = m.geometry.attributes.position;
-      for (let i = 0; i < A.count; i++) {
-        v.fromBufferAttribute(A, i).applyMatrix4(m.matrix);
-        if (m.parent === me.cup) v.applyMatrix4(me.cup.matrix);
-        const id = v
-          .toArray()
-          .map((q) => q.toFixed(2))
-          .join();
-        if (seen.has(id)) continue;
-        seen.add(id);
-        dirs.forEach((d, k) => {
-          const s = d.dot(v);
-          if (s > best[k][0]) best[k] = [s, v.clone()];
-        });
+      const at = m.geometry.attributes.position;
+      for (let i = 0; i < at.count; i++) {
+        corner.fromBufferAttribute(at, i).applyMatrix4(m.matrix);
+        if (m.parent === me.cup) corner.applyMatrix4(me.cup.matrix);
+        far.add(corner.x, corner.y, corner.z);
       }
     }
-    PTS[n] = [
-      ...new Map(
-        best
-          .filter((q) => q[1])
-          .map(([, p]) => [
-            p
-              .toArray()
-              .map((q) => q.toFixed(2))
-              .join(),
-            p,
-          ]),
-      ).values(),
-    ];
+    PTS[n] = far.corners();
   }
-  const v0 = V(),
-    lowOf = (n, q) => {
-      let y = 1e9;
-      for (const p of PTS[n]) y = min(y, v0.copy(p).applyQuaternion(q).y);
-      return y;
-    };
+  const lowOf = (n, q) => lowPoint(PTS[n], q);
 
   const p = Array.from({ length: RINGS }, () => V()),
     d = Array.from({ length: RINGS }, () => V()),
@@ -839,8 +784,7 @@ export function makeBody(me) {
     ).premultiply(bq);
     B.set(P.x, BODY[1] + P.y + S.y, BODY[2] + P.z);
     const neck = V(...NECK).applyQuaternion(bq);
-    let low = 0;
-    for (const c of PTS.body) low = min(low, v.copy(c).applyQuaternion(bq).y);
+    let low = lowPoint(PTS.body, bq, 0);
     for (const c of PTS.head) low = min(low, v.copy(c).applyQuaternion(hq).y + neck.y);
     for (const e of sides)
       low = min(low, v.set(e * (HIP[0] + 0.12), HIP[1], HIP[2]).applyQuaternion(bq).y - 0.36 * LEG); // the hinges of his legs lie on the floor before he does

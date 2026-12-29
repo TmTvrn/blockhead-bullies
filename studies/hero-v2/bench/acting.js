@@ -153,8 +153,7 @@ const go = (window.go = {
     b ??= o.b;
     let i = 0,
       t = 0,
-      yaw = null,
-      log = [];
+      yaw = null;
     while (i < n) {
       if (t >= a + ((b - a) * i) / (n - 1) - 1e-6) {
         const { me } = moves,

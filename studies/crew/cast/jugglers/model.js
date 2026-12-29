@@ -1,6 +1,8 @@
-// The jugglers: one blockhead sawn down the middle. Two halves, each with one leg, one eye and half a mouth, tied together by one fat blue
-// rubber cord; a steel ball hangs on the cord and rests in the round notch on top of them, over the crack.
-// Mount: the snap hook between cord and ball. After his shot the cord winds round both halves and the hook sits under their chin.
+// The jugglers: one blockhead sawn down the middle. Two halves, each with one leg, one eye and half a mouth, tied
+// together by one fat blue rubber cord; a steel ball hangs on the cord and rests in the round notch on top of them,
+// over the crack.
+// Mount: the snap hook between cord and ball. After his shot the cord winds round both halves and the hook sits under
+// their chin.
 // Joints: halfL, halfR > thigh > shin > foot, drum, key (all with L or R: L is his left, +x); ball; hook > gate; all.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
@@ -12,26 +14,24 @@ import { cable, strands, stump } from '../../kit/broken.js';
 const { PI, cos, sin, abs } = Math,
   both = [-1, 1];
 export const MID = 3.36,
-  CX = 0.765,
-  W = 1.47,
-  H = 1.5,
-  D = 1.1,
-  HIP = -1.44,
+  CX = 0.765;
+const H = 1.5,
+  D = 1.1;
+export const HIP = -1.44,
   THIGH = 0.76,
   SHIN = 0.76,
   ANKLE = 0.54,
   BALL = 0.78,
   SEAT = [0, 1.88, 0.2]; // SEAT: middle of the ball from the middle of the pair
-export const DRUM = [0.6, 1.46, -0.78],
-  ANCHOR = [0.34, 1.66, -0.78],
-  HOOK = 1.4,
-  CORD = 0.26; // HOOK: middle of the ball to the cord
-const X = at(0, 0, 0, 0, PI / 2, 0),
-  mirror = (l) =>
-    l.flatMap(([x, y, z]) => [
-      [x, y, z],
-      [-x, y, z],
-    ]);
+const DRUM = [0.6, 1.46, -0.78];
+export const ANCHOR = [0.34, 1.66, -0.78],
+  HOOK = 1.4; // HOOK: middle of the ball to the cord
+const CORD = 0.26;
+const mirror = (l) =>
+  l.flatMap(([x, y, z]) => [
+    [x, y, z],
+    [-x, y, z],
+  ]);
 const across = (b, l, y, z, n = 18, x = 0) => b.turned(l, n, { at: at(x, y, z, 0, 0, -PI / 2) });
 const half = (g, s) => {
   g.dispose();
@@ -405,10 +405,16 @@ export function makeModel() {
       settle: () => two.forEach((f) => f.settle()),
     };
   for (const k of ['flash', 'glow', 'brow', 'reduce', 'fury'])
-    Object.defineProperty(face, k, { get: () => L[k], set: (v) => two.forEach((f) => (f[k] = v)) });
+    Object.defineProperty(face, k, {
+      get: () => L[k],
+      set(v) {
+        for (const f of two) f[k] = v;
+      },
+    });
   const scars = marks(nodes, parts);
   rub(parts);
-  for (const p of parts) if (['cord'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['cord'].includes(p.name)) p.mesh.userData.stays = true;
   // The rubber cord snapped: its end lies over the edge between the two of them and points at whoever did it.
   stump({ nodes, parts }, { after: 'hook', parent: 'halfL', at: DRUM }, (b, take) => {
     const l = [

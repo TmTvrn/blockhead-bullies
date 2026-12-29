@@ -20,13 +20,78 @@ import { STONE } from './stone.js';
 import { WOOD } from './wood.js';
 export { clock, see } from './base.js';
 const ALL = { ...PLASTIC, ...GOO, ...SOFT, ...METAL, ...WOOD, ...CAST, ...ROAD, ...STONE };
-export const GOO_ROOM = ['violet', 'lilac', 'floor', 'clear', 'slime', 'foam', 'wall', 'steel', 'black', 'dark', 'lamp', 'amber', 'cream'];
-export const WIND_UP = ['plank', 'rose', 'gold', 'meadow', 'leaf', 'trunk', 'brass', 'spring', 'river', 'rim', 'cloud', 'hill', 'clear', 'steel', 'black', 'dark'];
-export const CAR_CANYON = ['track', 'rail', 'clip', 'plum', 'terracotta', 'sandstone', 'apricot', 'cliff', 'bronze', 'iron', 'chrome', 'chute', 'magenta', 'stripe', 'chalk', 'worn', 'leather', 'fin', 'rubber', 'whitewall', 'glass', 'red', 'blue', 'ball', 'steel', 'black', 'dark'];
+export const GOO_ROOM = [
+  'violet',
+  'lilac',
+  'floor',
+  'clear',
+  'slime',
+  'foam',
+  'wall',
+  'steel',
+  'black',
+  'dark',
+  'lamp',
+  'amber',
+  'cream',
+];
+export const WIND_UP = [
+  'plank',
+  'rose',
+  'gold',
+  'meadow',
+  'leaf',
+  'trunk',
+  'brass',
+  'spring',
+  'river',
+  'rim',
+  'cloud',
+  'hill',
+  'clear',
+  'steel',
+  'black',
+  'dark',
+];
+export const CAR_CANYON = [
+  'track',
+  'rail',
+  'clip',
+  'plum',
+  'terracotta',
+  'sandstone',
+  'apricot',
+  'cliff',
+  'bronze',
+  'iron',
+  'chrome',
+  'chute',
+  'magenta',
+  'stripe',
+  'chalk',
+  'worn',
+  'leather',
+  'fin',
+  'rubber',
+  'whitewall',
+  'glass',
+  'red',
+  'blue',
+  'ball',
+  'steel',
+  'black',
+  'dark',
+];
 export const KINDS = Object.keys(ALL);
 const both = {}; // the tiles are drawn once per page, however many sets of materials there are
 export function materials(names = KINDS, { low = false, mirror = null } = {}) {
   const s = { ...(both[low] ??= begin(low)), mirror: mirror === null || low ? null : makeMirror(mirror), floors: [] };
-  const all = Object.fromEntries(names.map((name) => { if (!ALL[name]) throw new Error(`no material called ${name}`); return [name, ALL[name](s)]; }));
-  if (all.floor) s.floors.push(all.floor); return all;
+  const all = Object.fromEntries(
+    names.map((name) => {
+      if (!ALL[name]) throw new Error(`no material called ${name}`);
+      return [name, ALL[name](s)];
+    }),
+  );
+  if (all.floor) s.floors.push(all.floor);
+  return all;
 }

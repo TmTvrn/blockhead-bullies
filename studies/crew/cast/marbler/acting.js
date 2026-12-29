@@ -1,8 +1,8 @@
 // How Marbler moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints and balls, `tick()` lets the springs run.
 // The balls are never faked: each has a place on one closed way, measured in turns of the screw (`c`): 0..3 up the tube, 3..3.5 through the spout, 3.5..6.5 round his head,
 // 6.5..7 into the foot. Six are steel; the place of the seventh stays empty, for the gold one (ball 0) lies on his head. The hand turns the crank, the crank the shaft, the shaft the gear, the gear the screw.
-import { split } from '../gravitydrop/split.js';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { split } from '../../kit/split.js';
+import { makeSeam } from '../../kit/seam.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -10,7 +10,6 @@ import { SCALE } from '../../../bullies-v2/rig.js';
 import { weld } from '../../kit/weld.js';
 import {
   BODY,
-  PIV,
   LEAN,
   REST,
   BALL,
@@ -36,6 +35,12 @@ import {
   WAY,
   onWay,
 } from './model.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { snap, thrown } from '../../kit/fall.js';
+import { Sway } from '../../kit/sway.js';
+import { playNew } from '../../kit/cues.js';
+import { matrixIn, placeIn } from '../../kit/joints.js';
+import { Farthest, WAYS, lowPoint } from '../../kit/hull.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math,
   U = 1 / SCALE,
   NONE = Object.freeze({}),
@@ -92,44 +97,7 @@ export const REEL = {
   ],
   'Knocked out': [['die', T_DIE, { hit: 1 }]],
 };
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) {
-    const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
-const snap = (s, quick = 0.07, ring = 0.25) =>
-  s <= 0 ? 0 : ease(s / quick) + (s > quick ? ring * sin((s - quick) * 42) * exp(-(s - quick) * 13) : 0);
 // Thrown up with `up` from height h: [height, way 0..1, landings].
-function thrown(t, h, up, g = 62) {
-  const t1 = (up + sqrt(up * up + 2 * g * h)) / g;
-  if (t <= 0) return [h, 0, 0];
-  if (t < t1) return [max(0, h + up * t - (g * t * t) / 2), (0.86 * t) / t1, 0];
-  let v = (g * t1 - up) * 0.36,
-    s = t - t1,
-    n = 1;
-  const far = 0.86 + 0.14 * (1 - exp(-s * 5));
-  while (n < 4) {
-    const d = (2 * v) / g;
-    if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n];
-    s -= d;
-    v *= 0.38;
-    n++;
-  }
-  return [0, far, n];
-}
 // A steel ball bounces better: [height, landings].
 function bounce(t, h, up = 0, keep = 0.52, g = 62) {
   let v = up,
@@ -166,7 +134,6 @@ const SLOT = [
     [2, 1],
     [3, -1],
   ],
-  GAP = [1, 1],
   ALL = SLOT.length;
 
 export function makeActing(me) {
@@ -195,7 +162,6 @@ export function makeActing(me) {
     rattle: 0,
     bump: 0,
     shake: 0,
-    heat: 0,
     dizzy: 0,
     crack: 0,
     dead: 0,
@@ -238,41 +204,17 @@ export function makeActing(me) {
   };
 
   // ---- corners of each piece, for falls: the outermost points in 386 directions
-  const skip = new Set(['cracks', 'face', 'balls', 'little ones', 'belt']),
-    dirs = [];
-  for (let x = -4; x < 5; x++)
-    for (let y = -4; y < 5; y++)
-      for (let z = -4; z < 5; z++) if (max(abs(x), abs(y), abs(z)) === 4) dirs.push(V(x, y, z).normalize());
+  const skip = new Set(['cracks', 'face', 'balls', 'little ones', 'belt']);
   me.root.updateMatrixWorld(true);
+  // Of corners closer than a thousandth he keeps the last.
   const corners = (root, more = [], extra = []) => {
-    const seen = new Map(),
-      back = J[root].matrixWorld.clone().invert(),
-      M = new T.Matrix4(),
-      v = V(),
-      best = dirs.map(() => [-1e9, null]);
-    for (const n of [root, ...more])
-      for (const m of J[n].children) {
-        if (!m.isMesh || skip.has(m.name)) continue;
-        M.multiplyMatrices(back, m.matrixWorld);
-        const A = m.geometry.attributes.position;
-        for (let i = 0; i < A.count; i++) {
-          v.fromBufferAttribute(A, i).applyMatrix4(M);
-          dirs.forEach((d, k) => {
-            const s = d.dot(v);
-            if (s > best[k][0]) best[k] = [s, v.clone()];
-          });
-        }
-      }
-    for (const [, p] of best)
-      if (p)
-        seen.set(
-          p
-            .toArray()
-            .map((x) => x.toFixed(3))
-            .join(),
-          p,
-        );
-    return [...seen.values(), ...extra];
+    const best = new Farthest(WAYS).addJoints(J, [root, ...more], skip).best(),
+      key = (p) =>
+        p
+          .toArray()
+          .map((x) => x.toFixed(3))
+          .join();
+    return [...new Map(best.map((p) => [key(p), p])).values(), ...extra];
   };
   const belt = [];
   for (const [z, y] of [
@@ -300,16 +242,10 @@ export function makeActing(me) {
   }
   const RESTAT = {};
   for (const n in PTS) {
-    const o = V();
-    for (let j = J[n]; j && j !== J.all; j = j.parent) o.add(j.position);
-    RESTAT[n] = o;
+    RESTAT[n] = placeIn(J.all, J[n]);
   }
   const v0 = V(),
-    lowOf = (n, q) => {
-      let y = 1e9;
-      for (const p of PTS[n]) y = min(y, v0.copy(p).applyQuaternion(q).y);
-      return y;
-    };
+    lowOf = (n, q) => lowPoint(PTS[n], q);
 
   // ---- wishes
   const cue = (name, when) => {
@@ -424,10 +360,6 @@ export function makeActing(me) {
       return n * ROUND + max(0, k - n * N) / PACE;
     };
   // Rolls over the floor from a to b.
-  const floorRun = (a, b, k, out) => {
-    out.lerpVectors(a, b, k);
-    return out;
-  };
 
   // ---- clips
   function aim({ time: t = 0, phase: k = 'idle', p = 0, move: m = 0, flash = 0, reduce = false, extra = NONE }) {
@@ -447,7 +379,6 @@ export function makeActing(me) {
       turn = (at) => W(at + lap) - gi;
     P.turns = turn(t);
     P.balls = loop;
-    P.key = k;
     P.seam = 0.35;
     P.gold = 0;
     if (k === 'idle' || k === 'notice') idle(t, m, k, p, f, flash);
@@ -732,7 +663,6 @@ export function makeActing(me) {
     P.back = min(HOME, P.back);
     P.shake = wob;
     P.rattle += 0.35 * wob;
-    P.heat = pull;
     P.p0 = P.p1 = -0.05 * hold;
     P.stance = ease(u / 0.2) * (1 - ease((u - 1.36) / 0.25));
     for (let i = 0; i < 6; i++) cue('click' + i, pull * 6.99 > i + 1);
@@ -817,7 +747,6 @@ export function makeActing(me) {
     P.p0 = P.p1 = -0.05 - 0.3 * beat(u, KICK, KICK + 0.07, KICK + 0.15, KICK + 0.4);
     P.shake = 0.5 * go * (1 - ease((u - KICK) / 0.3));
     P.rattle = go * (1 - flow);
-    P.heat = 1 - flow;
     hand(
       'b',
       1,
@@ -1378,7 +1307,6 @@ export function makeActing(me) {
       rub = span(u, 1.62, 2.62, 0.16),
       show = beat(u, 2.66, 2.92, 3.4, 3.7),
       q = u * 17,
-      spin = span(u, SPUN, SLIP, 0.3),
       dz = ease((u - 4.6) / 1.2) * (1 - ease((u - SLIP - 0.1) / 0.5)),
       w = 4 * (u - SPUN) + 1.1 * max(0, u - SPUN) ** 2;
     hand(
@@ -1909,13 +1837,12 @@ export function makeActing(me) {
       { spread: 0.3 },
     );
     P.crack = ease(k * 1.3 - 0.15);
-    P.heat = k;
     f.glow = k;
     f.mood = k < 0.35 ? 'stun' : 'shock';
     f.brow = 1;
     if (s <= 0) return;
     cue('burst', true);
-    P.crack = P.heat = P.shake = P.bump = P.rattle = 0;
+    P.crack = P.shake = P.bump = P.rattle = 0;
     f.glow = 0;
     f.mood = 'ko';
     P.dead = 1;
@@ -1997,22 +1924,13 @@ export function makeActing(me) {
     Z.crossVectors(X, Y);
     j.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z));
   }
-  function inAll(j, out) {
-    j.updateMatrix();
-    out.copy(j.matrix);
-    for (let p = j.parent; p && p !== J.all; p = p.parent) {
-      p.updateMatrix();
-      out.premultiply(p.matrix);
-    }
-    return out;
-  }
   const axis = V(),
     pa = V(),
     qa = Q(),
     ND = new T.Matrix4();
   function flung({ n, t, to, lie, up, spin, turns }) {
     const j = J[n];
-    inAll(j, M).decompose(pa, qa, sc);
+    matrixIn(J.all, j, M).decompose(pa, qa, sc);
     q2.identity();
     const h0 = RESTAT[n].y + lowOf(n, q2),
       [h, k] = thrown(t, max(0, h0), up);
@@ -2032,7 +1950,7 @@ export function makeActing(me) {
       v.y = max(v.y, -lowOf(n, q));
     }
     ND.compose(v, q, W1);
-    if (j.parent !== J.all) ND.premultiply(inAll(j.parent, M).invert());
+    if (j.parent !== J.all) ND.premultiply(matrixIn(J.all, j.parent, M).invert());
     ND.decompose(j.position, j.quaternion, sc);
   }
 
@@ -2325,7 +2243,7 @@ export function makeActing(me) {
       me.cracks.material.color.setRGB(2.1 * P.crack, 0.7 * P.crack * (0.8 + 0.3 * sin(t * 51)), 0.05);
     for (const f of P.fl) flung(f);
     if (P.off || P.fl.length) {
-      inAll(J.tube, MT);
+      matrixIn(J.all, J.tube, MT);
     }
     // Balls.
     const B = me.balls,
@@ -2373,7 +2291,7 @@ export function makeActing(me) {
     if (!K.visible) return;
     for (let i = 0; i < KIDS; i++) {
       const s = mod(P.kids + (i * T_HELP) / KIDS, T_HELP);
-      let yaw = 0,
+      let yaw,
         sq = 1,
         lean = 0;
       const palm = (o) => o.set(0, 0.8, -0.28).applyQuaternion(handQ).add(handAt);
@@ -2445,7 +2363,7 @@ export function makeActing(me) {
       'gold',
       'jump',
     ]);
-  // Hit while he is stuck in the opening: he gets from there into what follows, joint by joint (gravitydrop/seam.js).
+  // Hit while he is stuck in the opening: he gets from there into what follows, joint by joint (kit/seam.js).
   const carry = makeSeam(me, 'body>slide*>shank*>tread* body>upper>fore>hand', 'screw pinion');
   function pose(s) {
     S = s;
@@ -2697,15 +2615,12 @@ export function makeActing(me) {
 
   // ---- time passes
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     turned = Q(),
     root = V(),
     rootWas = V(),
     rollAx = V(),
     zWas = [null, null];
-  let seen = 0;
+  const sway = new Sway(200);
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -2713,28 +2628,13 @@ export function makeActing(me) {
       J.crown.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.crown.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 200);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
-      acc.applyQuaternion(turned);
+      const push = sway.follow(top, dt);
+      push.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
       const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
       speed = go > 0.4 && go < 14 ? go : null;
       rootWas.copy(root);
-      const a = P.fl.length > 4 ? acc.set(0, 0, 0) : acc.multiplyScalar(P.calm);
+      const a = P.fl.length > 4 ? push.set(0, 0, 0) : push.multiplyScalar(P.calm);
       run(G.rx, dt, P.rx, -a.z * 0.05);
       run(G.rz, dt, P.rz, a.x * 0.05);
       run(G.y, dt, P.y, -a.y * 0.03);
@@ -2763,9 +2663,7 @@ export function makeActing(me) {
         winks = b;
         if (S.phase === 'idle') me.face?.blink?.();
       }
-      for (const n in P.on) if (!heard[n]) hear(n);
-      for (const n in heard) if (!P.on[n]) delete heard[n];
-      for (const n in P.on) heard[n] = true;
+      playNew(P.on, heard, hear);
       reach = max(0.05, dt * 62);
       carry.free();
       apply();

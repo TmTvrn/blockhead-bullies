@@ -1,36 +1,39 @@
-// The croc: a red cube with a face at the back of a long flat snout, and a thick tail that stands up in a hook behind him. He says he is a bridge.
+// The croc: a red cube with a face at the back of a long flat snout, and a thick tail that stands up in a hook behind
+// him. He says he is a bridge.
 // Soles on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
 //
-// Joints: all > footFL/FR/BL/BR, shin** (a peg that points at its sleeve); all > body > sleeve**, upper (the bridge deck, hinged under the face), lower (the ramp) > t0..t7 (teeth, each on
-//   its own hinge), pinL/R (his mounts); body > cylL/R (points at the pin) > rodL/R; body > tail0 > .. tail4; key on tail0. `ground` never moves: two toy carts for later.
+// Joints: all > footFL/FR/BL/BR, shin** (a peg that points at its sleeve); all > body > sleeve**, upper (the bridge
+// deck, hinged under the face), lower (the ramp) > t0..t7 (teeth, each on
+//   its own hinge), pinL/R (his mounts); body > cylL/R (points at the pin) > rodL/R; body > tail0 > .. tail4; key on
+//     tail0. `ground` never moves: two toy carts for later.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { wearOf } from '../../../bullies-v2/skin/marks.js';
 import { calm } from '../../kit/acting/floor.js';
+import { placed, chamfered, tint } from '../../kit/shapes.js';
 const { PI } = Math;
-export const BODY = [0, 1.6, 0],
-  UPPER = [0, 1.55, 1.52],
+export const BODY = [0, 1.6, 0];
+const UPPER = [0, 1.55, 1.52],
   LOWER = [0, 0.88, 0.95],
-  LONG = 3.05,
   HOLD = [1.46, 0.92, 1.95],
   CYL = [1.58, 2.55, 0.25],
-  ROOT = [0, 1.75, -1.42],
-  LINK = 1.38,
+  ROOT = [0, 1.75, -1.42];
+export const LINK = 1.38,
   PADDLE = 0.82,
   LEGS = [
     ['FL', 1, 0.62],
     ['FR', -1, 0.62],
     ['BL', 1, -0.78],
     ['BR', -1, -0.78],
-  ],
-  HIPX = 1.42,
-  HIPY = 1.12,
-  FOOTX = 1.92,
+  ];
+const HIPX = 1.42,
+  HIPY = 1.12;
+export const FOOTX = 1.92,
   ANKLE = 0.42;
-export const TEETH = [
+const TEETH = [
     [1.12, 1.55, 0],
     [1.12, 2.3, 0],
     [1.12, 3.05, 0],
@@ -44,32 +47,18 @@ export const TEETH = [
 
 export function makeModel() {
   const W = { size: [0, 0, 0], all: [0, 0, 0], ground: [0, 0, 0], body: BODY, upper: UPPER, lower: LOWER },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name) => {
-    const w = W[name],
-      p = W[parent] ?? [0, 0, 0];
-    nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade });
-  };
-  const add = (name, kind, label, o = {}) => {
-    const p = b.take(name, kind, label, o);
-    p.geometry.translate(...W[name].map((v) => -v));
-    parts.push(p);
-    return p;
-  };
+    b = new Board(),
+    { nodes, parts, node, add, local, hw, m } = placed(b, W);
   const own = (name, mesh, label) => {
     mesh.name = label;
     mesh.castShadow = mesh.receiveShadow = true;
     parts.push({ node: name, mesh, name: label });
     return mesh;
   };
-  const local = (name, p) => p.map((v, i) => v - W[name][i]),
-    hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) })),
-    up = [
-      [0, 0, 0],
-      [0, 1, 0],
-    ];
+  const up = [
+    [0, 0, 0],
+    [0, 1, 0],
+  ];
   node('size');
   node('ground', 'size');
   node('all', 'size');
@@ -108,16 +97,7 @@ export function makeModel() {
   const plate = (w, h, z0, z1, kind, label, o) => {
     const c = 0.22;
     b.plate(
-      [
-        [-w + c, -h],
-        [w - c, -h],
-        [w, -h + c],
-        [w, h - c],
-        [w - c, h],
-        [-w + c, h],
-        [-w, h - c],
-        [-w, -h + c],
-      ].map(([x, y]) => [x, y + 2.8]),
+      chamfered(w, h, c).map(([x, y]) => [x, y + 2.8]),
       z0,
       z1,
       o,
@@ -136,7 +116,8 @@ export function makeModel() {
     face = makeFace('saw', { node: 'body', size: 2.02, x: f[0], y: f[1], z: f[2] });
   parts.push(...face.parts);
 
-  // ---- the deck: a plain thick plate with a steel lip. The ramp: a thicker one, broader, with the teeth standing outside the deck
+  // ---- the deck: a plain thick plate with a steel lip. The ramp: a thicker one, broader, with the teeth standing
+  // outside the deck
   node('upper', 'body');
   b.block(
     slab(1.36, 1.74, [
@@ -413,16 +394,7 @@ export function makeModel() {
   }
 
   // ---- for later: two wind-up carts that would like to get to the other side
-  const tint = (g, c) => {
-      g = g.toNonIndexed();
-      const a = new Float32Array(g.attributes.position.count * 3),
-        q = new T.Color(c);
-      for (let i = 0; i < a.length; i += 3) q.toArray(a, i);
-      g.setAttribute('color', new T.BufferAttribute(a, 3));
-      g.deleteAttribute('uv');
-      return g;
-    },
-    carts = [],
+  const carts = [],
     paint = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.6 });
   for (const [n, c, w] of [
     ['A', '#b01217', '#1a3f9a'],
@@ -442,19 +414,17 @@ export function makeModel() {
     carts.push(m);
   }
 
-  const m = (kind, n, a, q, w, power, x) =>
-      mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)),
-    mine = [
-      m('scrape', 'upper', [-0.4, 1.74, 1.9], [0.3, 1.74, 3.0], 0.07, 0.9),
-      m('scrape', 'upper', [0.5, 1.74, 1.9], [0.62, 1.74, 2.7], 0.05, 0.8),
-      m('dent', 'upper', [-0.55, 1.74, 2.6], null, 0.18, 0.8),
-      m('knock', 'lower', [1.34, 0.9, 3.4], [1.0, 0.9, 3.9], 0.14, 0.9, [1.18, 1.1, 3.7]),
-      m('dent', 'body', [1.42, 3.2, -0.5], null, 0.24, 0.9),
-      m('scrape', 'body', [-1.42, 2.9, -0.8], [-1.42, 2.8, 0.4], 0.07, 0.8),
-      m('dent', 'body', [0.75, 3.55, 1.28], null, 0.15, 0.7),
-      m('cut', 'body', [-0.95, 2.15, 1.28], [-0.7, 2.35, 1.28], 0.013, 0.8),
-      m('scuff', 'tail4', [0.2, 1.75, -6.6], [0.2, 1.75, -7.0], 0.08, 0.9),
-    ];
+  const mine = [
+    m('scrape', 'upper', [-0.4, 1.74, 1.9], [0.3, 1.74, 3.0], 0.07, 0.9),
+    m('scrape', 'upper', [0.5, 1.74, 1.9], [0.62, 1.74, 2.7], 0.05, 0.8),
+    m('dent', 'upper', [-0.55, 1.74, 2.6], null, 0.18, 0.8),
+    m('knock', 'lower', [1.34, 0.9, 3.4], [1.0, 0.9, 3.9], 0.14, 0.9, [1.18, 1.1, 3.7]),
+    m('dent', 'body', [1.42, 3.2, -0.5], null, 0.24, 0.9),
+    m('scrape', 'body', [-1.42, 2.9, -0.8], [-1.42, 2.8, 0.4], 0.07, 0.8),
+    m('dent', 'body', [0.75, 3.55, 1.28], null, 0.15, 0.7),
+    m('cut', 'body', [-0.95, 2.15, 1.28], [-0.7, 2.35, 1.28], 0.013, 0.8),
+    m('scuff', 'tail4', [0.2, 1.75, -6.6], [0.2, 1.75, -7.0], 0.08, 0.9),
+  ];
   const wear = wearOf(
     nodes,
     parts.filter((p) =>

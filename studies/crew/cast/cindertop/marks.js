@@ -1,5 +1,6 @@
 // What happened to him: he falls over at the end of every dance, and always on the same side of the skirt. The face never touched the floor.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set([
   'gasket',
   'mount',
@@ -57,16 +58,7 @@ const RUB = {
   'little feet': 0.8,
   'little hand': 0.8,
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i))));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) =>
       mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c)),

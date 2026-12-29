@@ -5,8 +5,6 @@
 //     turn  which way it swirls (give the two sides 1 and -1) · wall  height of the metal above the goo's edge, in r · rise  height of the light, in r
 //     lining  [[radius, height], ...] of the metal's inside above the goo, in r: it gets the light
 //   p.push.value 0..1   brighter, this one alone · flow.uPush.value 0..1  brighter and faster, all of them · tick(dt)  once a frame
-// SPILL: GLSL for a metal's own shader: vec3 portalSpill(p, n, r) is the light the goo throws on a place p with normal n,
-//   both in the portal's own space (its middle is 0, y goes out of the cuff), r its radius. Add it to totalEmissiveRadiance.
 import * as T from 'three';
 
 // uFine 0 leaves out the deeper layer and the small bubbles.
@@ -14,11 +12,6 @@ export const flow = { uTime: { value: 0 }, uPush: { value: 0 }, uFine: { value: 
 export function tick(dt) {
   flow.uTime.value += dt * (1 + 2.2 * flow.uPush.value);
 }
-export const PINK = '#ff2f92';
-
-export const SPILL = `
-vec3 portalSpill(vec3 p,vec3 n,float r){vec3 q=vec3(0.,-.02,0.)*r-p;float l=length(q)/r,in_=smoothstep(1.12,.98,length(p.xz)/r);
-  return vec3(1.,.028,.29)*in_*(.25+.75*max(0.,dot(n,normalize(q))))*1.5/(.35+l*l)*smoothstep(-.35,.0,p.y/r);}`;
 
 const VERT = `
 attribute float part;varying vec3 vP,vN,vEye,vW;varying float vPart;varying mat3 vTurn;

@@ -10,7 +10,7 @@ import { Board, at, circle } from '../kit/solid.js';
 import { screw, seat, key } from '../kit/hardware.js';
 import { faceOf } from './face.js';
 import { marks } from './marks.js';
-const { PI, sin, cos, min, hypot } = Math,
+const { PI, sin, cos, hypot } = Math,
   TAU = 2 * PI;
 export const H = 6.5;
 // Lengths the acting works with. ARM.out: from the wrist to the middle of the blade.
@@ -35,7 +35,7 @@ const TOOTH = [
   [0.425, 1.828, 0],
   [0.475, 1.8, 0],
 ];
-export function bladeRim(paint, steel, { half = BLADE.half, cast = 0.03, crisp = 0.012, inner = 1.45 } = {}) {
+function bladeRim(paint, steel, { half = BLADE.half, cast = 0.03, crisp = 0.012, inner = 1.45 } = {}) {
   const P = []; // seen from +x, y to the right and z up, it runs against the clock
   for (let i = 0; i < BLADE.teeth; i++)
     TOOTH.forEach(([a, r, g]) => {
@@ -92,7 +92,7 @@ export function bladeRim(paint, steel, { half = BLADE.half, cast = 0.03, crisp =
     const a = (i + n - 1) % n;
     return P[a].g || P[i].g ? wall(of) : wall(a).add(wall(i)).normalize();
   };
-  const line = (d, p, q) => across.push(d);
+  const line = (d) => across.push(d);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n,
       ground = P[i].g > 0,

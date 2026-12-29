@@ -1,20 +1,23 @@
 // How Orbiter moves. He is the middle of the world: he looks straight ahead, and everything else goes round.
-// `th` is the ring's own angle, `spin` turns HIM inside it. A ball is on its arm or free (`F.free[i]`: a place in his space on the floor).
-// The arms hang from the ring; how high they fly is said by l0..l2 (0 hangs, 1.57 level), and no ball ever goes into the floor.
+// `th` is the ring's own angle, `spin` turns HIM inside it. A ball is on its arm or free (`F.free[i]`: a place in his
+// space on the floor).
+// The arms hang from the ring; how high they fly is said by l0..l2 (0 hangs, 1.57 level), and no ball ever goes into
+// the floor.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
-import { PI, sin, cos, max, min, abs, sides, beat, now } from '../../../../game/src/actors/kit/curves.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
+import { PI, sin, cos, max, min, abs, beat, now } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { WAIST, NECK, PLATE, HIP, ANKLE, ROD, SUN, PIN, PITCH, CLASP, HINGE, ARM, BALL, TURN } from './model.js';
-import { stand, soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
+import { stand, soleOf, track, hulls, lowest } from '../../kit/acting/boots.js';
+import { springOf as spring, run } from '../../kit/springs.js';
+import { burst } from './burst.js';
 import { weld } from '../../kit/weld.js';
 const { exp, floor, round, hypot, atan2 } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   FLAT = PI / 2,
   CROWN = WAIST + NECK + 3.2;
 export const CARD = {
@@ -59,7 +62,7 @@ const CYCLE = 0.8,
   BURST = 0.7,
   SLOW = DIE / 2.4,
   REST = 0.1;
-const SOLE = soleOf(1),
+const SOLES = Array(2).fill(soleOf(1)),
   HULL = [-1.42, 1.42]
     .flatMap((x) => [0.3, 2.42].flatMap((y) => [-1.1, 1.2].map((z) => V(x, y, z))))
     .concat([V(0, 3.2, 0), V(0.36, 3.06, 0), V(-0.36, 3.06, 0)]),
@@ -68,7 +71,8 @@ const SOLE = soleOf(1),
       [0, 1, 2, 3, 4, 5].map((k) => V(s * HIP[0] + 0.37 * cos((k * PI) / 3), -0.9, 0.37 * sin((k * PI) / 3))),
     ),
   );
-// Where the big attack lets each ball go and has it back, as angles of the ring. They leave on his right, straight ahead, and come home on his left.
+// Where the big attack lets each ball go and has it back, as angles of the ring. They leave on his right, straight
+// ahead, and come home on his left.
 const TURNS = 4.6 * TAU,
   LET = TURN.map((a) => {
     let q = (-FLAT - a) % TAU;
@@ -230,7 +234,8 @@ export function makeActing(me) {
     P.hx = -0.1;
     P.hz = 0.03 * sin(t * 1.3) * calm;
     P.th = 0.3 * sin(t * 1.1) * calm;
-    if (k === 'idle' || k === 'notice' || k === 'laugh') P.tz = 0.17; // the belt sits askew, his left side high: a vain man's sash
+    // the belt sits askew, his left side high: a vain man's sash
+    if (k === 'idle' || k === 'notice' || k === 'laugh') P.tz = 0.17;
     if (k === 'idle') walk(t, m);
     const f = feel(t, k, p, { extra, reduce, yaw }, 11);
     if (f.mood && !['held', 'thrown'].includes(k)) emote(t, k, p, f, calm);
@@ -268,7 +273,8 @@ export function makeActing(me) {
     if (k === 'idle') P.rx -= 0.18 * clamp01(flash);
   }
 
-  // ---- everything comes back. He swings the ring back, gives it a hip, and stands in the middle of it as calm as a king.
+  // ---- everything comes back. He swings the ring back, gives it a hip, and stands in the middle of it as calm as a
+  // king.
   const lean = (th, k) => {
     P.x += -0.16 * k * sin(th + TURN[2]);
     P.z += -0.16 * k * cos(th + TURN[2]);
@@ -279,7 +285,7 @@ export function makeActing(me) {
     put(0, { x: 0.3 * k, z: -0.15 * k, w: 0.4 * k + 0.16 * (1 - k) });
     put(1, { x: 0.3 * k, z: 0.15 * k, w: 0.4 * k + 0.16 * (1 - k) });
   };
-  function whirl(t, p, calm) {
+  function whirl(t, p) {
     const back = ease(p / 0.2),
       u = clamp01((p - 0.22) / 0.78),
       on = ease(u / 0.8);
@@ -330,7 +336,7 @@ export function makeActing(me) {
       .addScaledVector(D, u * u * u);
   }
   const LOB = V(-3.2, 12, 3.5);
-  function loose(t, p, calm) {
+  function loose(t, p) {
     const th = TURNS * p;
     P.th = th;
     P.fx = P.fz = 0;
@@ -370,7 +376,7 @@ export function makeActing(me) {
     F.brow = -0.5;
   }
   // One, two, ... He looks right, he looks left, he shows the empty cup. He looks up.
-  function wait(t, p, calm) {
+  function wait(t, p) {
     const s = clamp01(p / 0.4),
       hit = 0.6,
       fall = clamp01((p - hit) / 0.1);
@@ -441,10 +447,11 @@ export function makeActing(me) {
     F.look = clamp01((p - 0.26) * 20) * (p < 0.38 ? -0.6 : p < 0.48 ? 0.6 : 0);
   }
 
-  // ---- the world tour: he tips the whole system over and lets the balls beat the floor before him. Then the big one digs in, the ring stops, and HE goes round.
-  const TOUR = 3.55 * TAU; // the big ball is in front when the ring has turned this far (less its own place)
+  // ---- the world tour: he tips the whole system over and lets the balls beat the floor before him. Then the big one
+  // digs in, the ring stops, and HE goes round.
+  // the big ball is in front when the ring has turned this far (less its own place)
   const STOP = TAU * 4 - TURN[2];
-  function tilt(t, p, calm) {
+  function tilt(t, p) {
     const u = clamp01((p - 0.15) / 0.85);
     P.fx = P.fz = 0;
     P.th = -0.5 * ease(p / 0.15) + (0.5 + TAU) * u * u;
@@ -463,7 +470,7 @@ export function makeActing(me) {
     F.glow = 0.5 * u;
     F.brow = -0.5;
   }
-  function pound(t, p, calm) {
+  function pound(t, p) {
     const dig = 0.62,
       u = min(1, p / dig),
       z = 1.7 * ease(p / dig);
@@ -500,7 +507,7 @@ export function makeActing(me) {
       F.look = 0.7 * sin(q * 30);
     }
   }
-  function home(t, p, calm) {
+  function home(t, p) {
     const back = clamp01((p - 0.42) / 0.5),
       z = 1.7 * (1 - back);
     P.z = z;
@@ -524,7 +531,7 @@ export function makeActing(me) {
     }
   }
 
-  function emote(t, k, p, f, calm) {
+  function emote(t, k, p, f) {
     F.mood = f.mood;
     P.rx += f.lean * 0.6;
     P.rz += f.roll;
@@ -626,8 +633,9 @@ export function makeActing(me) {
     F.mood = 'smug';
   }
 
-  // Idle: he watches one of his balls go by, and round, and further round than a neck goes. Later he shows what hips are for.
-  function fidget(t, calm) {
+  // Idle: he watches one of his balls go by, and round, and further round than a neck goes. Later he shows what hips
+  // are for.
+  function fidget(t) {
     const watch = now(t, 9, 3.4, 0.6),
       hula = now(t, 9, 3.5, 4.8);
     if (watch >= 0) {
@@ -670,8 +678,9 @@ export function makeActing(me) {
     }
   }
 
-  // ---- the buckle is off. The ring hangs askew; he pretends that it is meant to. Then it goes down like a pair of trousers.
-  function disarmed(t, p, calm) {
+  // ---- the buckle is off. The ring hangs askew; he pretends that it is meant to. Then it goes down like a pair of
+  // trousers.
+  function disarmed(t, p) {
     const hang = beat(p, 0.02, 0.05, 0.42, 0.44),
       tough = beat(p, 0.14, 0.18, 0.36, 0.4),
       slip = clamp01((p - 0.43) / 0.05),
@@ -687,7 +696,6 @@ export function makeActing(me) {
     P.tz = 0.14 * hang + 0.06 * tough * cos(t * 13);
     arms(REST + 0.75 * tough);
     P.drop = slip * slip;
-    P.boughs = 0;
     // Like a coin on a table: lower and lower, faster and faster.
     const w = (1 - roll) ** 1.3 * (slip > 0.9 ? 1 : 0),
       a = 7 / max(0.12, 1.05 - roll);
@@ -707,7 +715,9 @@ export function makeActing(me) {
       [0.92, { hx: 0.3 }],
       [0.97, { hx: 0 }],
     ]);
-    P.fx = P.fz = 0; // He wants to step out. Two little hops with the ring caught on his shins, then a big one: up it goes, and back it comes, on his toes.
+    // He wants to step out. Two little hops with the ring caught on his shins, then a big one: up it goes, and back it
+    // comes, on his toes.
+    P.fx = P.fz = 0;
     P.y -= 0.35 * tries;
     for (const [a, h, side] of [
       [0.765, 0.22, 1],
@@ -753,9 +763,11 @@ export function makeActing(me) {
     F.k = p > 0.92 ? 0.8 : 1;
     if (p > 0.6 && p < 0.74) F.mood = (p * 40) % 1 < 0.3 ? 'blink' : 'shock';
   }
-  // The world is not to see him now: he turns his face away and makes himself small in the middle of his ring. He looks back round his own shoulder.
-  function surrender(t, p, calm) {
-    // He has no hands to hide behind. But he has hips: he whirls the ring up from his ankles until it hides his eyes, and has to keep on whirling to keep it there.
+  // The world is not to see him now: he turns his face away and makes himself small in the middle of his ring. He looks
+  // back round his own shoulder.
+  function surrender(t, p) {
+    // He has no hands to hide behind. But he has hips: he whirls the ring up from his ankles until it hides his eyes,
+    // and has to keep on whirling to keep it there.
     const up = ease((p - 0.03) / 0.13),
       peek = beat(p, 0.44, 0.49, 0.555, 0.575),
       tired = ease((p - 0.6) / 0.12),
@@ -801,8 +813,9 @@ export function makeActing(me) {
   }
   // Later: to and fro. It comes back every time, and he could laugh about it every time.
   const YOU = V(1.7, 0, 5.9);
-  function helps(t, p, calm) {
-    // He swings back with his hips, throws them forward, and the ring lets the ball go. When it comes home it knocks the ring round, and him with it.
+  function helps(t, p) {
+    // He swings back with his hips, throws them forward, and the ring lets the ball go. When it comes home it knocks
+    // the ring round, and him with it.
     const swing = -0.42 * beat(p, -0.02, 0.035, 0.045, 0.075) + 0.6 * beat(p, 0.045, 0.085, 0.1, 0.26),
       caught = p > 0.9 ? exp(-9 * (p - 0.9) * 4) * sin(16 * (p - 0.9) * 4) : 0;
     P.guest = 1;
@@ -812,7 +825,6 @@ export function makeActing(me) {
     const a = seat(0, 0, REST),
       r = BALL[0],
       out = clamp01((p - 0.08) / 0.38),
-      hold = p > 0.46 && p < 0.54,
       back = clamp01((p - 0.54) / 0.36),
       from0 = V(a.x, r, a.z),
       touch = V(YOU.x - 0.1, r, YOU.z - 0.5 - r);
@@ -828,7 +840,6 @@ export function makeActing(me) {
         along: (k * from0.distanceTo(touch)) / r,
         dir: atan2(touch.x - from0.x, touch.z - from0.z),
       };
-      void hold;
     }
     const mid = F.free[0]?.at ?? a;
     P.hy = 0.75 * atan2(mid.x, mid.z) * beat(p, 0, 0.08, 0.92, 1);
@@ -853,7 +864,7 @@ export function makeActing(me) {
     F.brow = 0.5;
   }
   // ---- knocked out: the ring runs away with itself, his head comes up its thread like a nut, turn by turn, and pop.
-  function unscrew(t, p, calm) {
+  function unscrew(t, p) {
     p *= SLOW; // the numbers below count in shares of 2.4 s
     const u = clamp01(p / BURST),
       up = ease((p - 0.2) / 0.42);
@@ -931,7 +942,7 @@ export function makeActing(me) {
     for (const c of HULL) deep = min(deep, v.copy(c).applyMatrix4(head.matrix).applyQuaternion(body.quaternion).y);
     body.position.set(P.x, max(WAIST + P.y + G.y.x, 0.02 - deep), P.z);
     body.updateMatrix();
-    stand({ J, P, hip: HIP, ankle: ANKLE, rod: ROD, sole: SOLE });
+    stand({ J, P, hip: HIP, ankle: ANKLE, rod: ROD, soles: SOLES });
     J.plate.position.set(PLATE[0], PLATE[1], PLATE[2] + max(0, G.plate.x) + P.plate);
     J.plate.rotation.set(-0.5 * G.plate.x + P.plate, 0, 0.8 * P.plate);
     J.key.position.copy(keyAt);
@@ -1046,7 +1057,8 @@ export function makeActing(me) {
     const flash = me.paint?.shared?.uFlash;
     if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
-  // From here each piece flies: speed x, y, z, turns, and which of its own axes looks up when it lies. The ring comes down flat round his belly, the face looks at the sky.
+  // From here each piece flies: speed x, y, z, turns, and which of its own axes looks up when it lies. The ring comes
+  // down flat round his belly, the face looks at the sky.
   const Y = [0, 1, 0],
     Z = [0, 0, 1],
     PIECES = {
@@ -1304,9 +1316,6 @@ export function makeActing(me) {
     }
     me.face.tick(dt);
   }
-  void exp;
-  void sides;
-  void TOUR;
   pose(S);
   return {
     pose,

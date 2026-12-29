@@ -1,5 +1,6 @@
 // What happened to him: he bites first and looks later. Tusks, chin and cap have paid for it; the face has not.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set([
   'gasket',
   'palate',
@@ -20,10 +21,7 @@ const KEPT = new Set([
   'little one',
   'little feet and ears',
   'pillow',
-  'valve',
-  'valve lid',
   'hinge cap',
-  'key boss',
   'face plate',
   'skid',
   'race',
@@ -53,16 +51,7 @@ const RUB = {
   'little feet and ears': 0.8,
   pillow: 0.8,
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i))));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts, { local, on }) {
   const m = (kind, node, a, b, w, power, c) =>
     mark(kind, nodes, node, local(node, a), b && local(node, b), w, power, c && local(node, c));

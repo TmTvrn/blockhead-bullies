@@ -10,7 +10,8 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
-const { sin, cos, PI, abs, sign, min, max } = Math;
+import { crackLines } from '../../kit/cracklines.js';
+const { sin, cos, PI, abs, min, max } = Math;
 const K = 0.45; // his upper half is drawn at the height of the first sketch and lifted by this much: longer stilts
 export const HIP = [0.85, 3.15 + K, 0],
   WAIST = 3.7 + K,
@@ -661,10 +662,6 @@ export function makeModel() {
   // Marks first, they look for sharp edges; then how bare each edge is.
   const worn = marks(nodes, parts, { local, on });
   rub(parts);
-  void abs;
-  void sign;
-  void min;
-  void max;
   return {
     nodes,
     parts,
@@ -853,25 +850,7 @@ function fruitShape() {
 }
 // Light breaking out of the block just before he bursts.
 function crackLight(local) {
-  const P = [],
-    run = (l, place, w = 0.05) => {
-      for (let i = 0; i < l.length - 1; i++) {
-        const [a, b] = [l[i], l[i + 1]],
-          dx = b[0] - a[0],
-          dy = b[1] - a[1],
-          L = Math.hypot(dx, dy),
-          wa = i ? w : 0.004,
-          wb = i < l.length - 2 ? w : 0.004,
-          n = [-dy / L, dx / L],
-          c = [
-            [a[0] + n[0] * wa, a[1] + n[1] * wa],
-            [a[0] - n[0] * wa, a[1] - n[1] * wa],
-            [b[0] - n[0] * wb, b[1] - n[1] * wb],
-            [b[0] + n[0] * wb, b[1] + n[1] * wb],
-          ].map(place);
-        for (const k of [0, 1, 2, 0, 2, 3]) P.push(...local('body', c[k]));
-      }
-    };
+  const { run, mesh } = crackLines((p) => local('body', p));
   for (const s of [-1, 1]) {
     const plate = ([x, y]) => [s * x, y, FRONT + 0.256],
       front = ([x, y]) => [s * x, y, FRONT + 0.006],
@@ -926,10 +905,5 @@ function crackLight(local) {
       cheek,
     );
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide }));
-  m.castShadow = false;
-  m.visible = false;
-  return m;
+  return mesh();
 }

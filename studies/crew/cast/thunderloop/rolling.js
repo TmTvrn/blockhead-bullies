@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { R, WIDE } from './model.js';
-const { sin, cos, max, PI, tanh, floor, min, round, atan2, abs, hypot } = Math,
+const { sin, cos, max, PI, tanh, floor, min, round, atan2, abs } = Math,
   TAU = 2 * PI,
   FINE = 240,
   G = 62;
@@ -27,11 +27,11 @@ export const height = (a) => {
   return h;
 };
 // Where the middle is when the ring stands on the spot (x, z) with this heading and lean.
-export const over = (x, z, w, a) => {
+const over = (x, z, w, a) => {
   const d = R * sin(a) - WIDE * tanh(a * 8) * cos(a);
   return [x - sin(w) * d, z - cos(w) * d];
 };
-export function roll(time, path, f0 = 0) {
+function roll(time, path, f0 = 0) {
   const n = Math.round(time * FINE),
     keys = ['x', 'z', 'w', 'a', 'f', 'r'],
     out = Object.fromEntries(keys.map((k) => [k, new Float32Array(n + 1)]));
@@ -142,8 +142,7 @@ export const away = (() => {
     c = new T.CatmullRomCurve3(P.slice(1, 9)),
     p = new T.Vector3(),
     d = new T.Vector3();
-  let w = 0,
-    last = 0;
+  let w = 0;
   return roll(FREE + DROP, (t, dt) => {
     const k = min(1, t / FREE),
       s = k * (0.62 + 0.38 * k) * 1;
@@ -153,7 +152,6 @@ export const away = (() => {
       let q = -atan2(d.z, d.x);
       while (q - w > PI) q -= TAU;
       while (q - w < -PI) q += TAU;
-      last = (q - w) / dt;
       w = q;
       return { x: p.x, z: p.z, w, a: -0.42 * ease(t / 0.35) };
     }
@@ -193,4 +191,3 @@ export function thrown(t, y, vy, ground, bounce = 0.36) {
   }
   return [ground, way + (k * (1 - Math.exp(-4 * left))) / 4, 9];
 }
-void hypot;

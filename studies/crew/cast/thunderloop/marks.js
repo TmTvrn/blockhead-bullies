@@ -1,19 +1,6 @@
 // His history: a life of falling over in rings. All places are in the space of the part itself.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
-const KEPT = new Set([
-  'hoop',
-  'core',
-  'face mount',
-  'waist',
-  'cross',
-  'hip collar',
-  'spring',
-  'axle',
-  'cuff',
-  'ankle',
-  'cradle',
-  'roller',
-]);
+const KEPT = new Set(['hoop', 'core', 'face mount', 'waist', 'hip collar', 'spring', 'axle', 'cuff', 'ankle']);
 // How bare the edges of each part are (a number, or a function of the place in the part's own space). He rolls on the hoop, stands on his boots, ends every loop flat on his back, and people hit him under the chin.
 // The hoop is round: it stays out of wearOf, its worn places are the marks below.
 const RUB = {
@@ -21,7 +8,7 @@ const RUB = {
   chin: 1.06,
   'front half': (x, y, z) => (z > 1 ? 0.98 : 0.88),
   'back half': (x, y, z) => (z < -0.9 ? 0.96 : 0.88),
-  cover: (x, y, z) => (Math.hypot(x, y) > 0.8 ? 0.97 : 0.84),
+  cover: (x, y) => (Math.hypot(x, y) > 0.8 ? 0.97 : 0.84),
   'face plate': 0.9,
   bracket: 0.88,
   fork: 0.9,

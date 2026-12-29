@@ -4,11 +4,13 @@
 // each lies whole inside its own cell, so one dice throw a layer is enough and nothing comes round again.
 import { make, num, rgb } from './base.js';
 // The slope of something that is only known pixel by pixel. Only for soft things: across a hard edge it makes stairs.
-export const DENT = `
+const DENT = `
 uniform float uSeed;
 vec3 dent(float h){vec3 r=cross(dY,n),q=cross(n,dX);float d=dot(dX,r);d=abs(d)<1e-12?1e-12:d;return (dFdx(h)*r+dFdy(h)*q)/d;}
 `;
-const MARKS = DENT + `
+const MARKS =
+  DENT +
+  `
 vec3 dice(vec2 i){vec3 q=fract(vec3(i.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}
 vec2 spin(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}
 // The clouds without their finest grain: their outline is crooked, not frayed.
@@ -22,7 +24,9 @@ float hair(float size,float turn,float share,float wide){vec2 u=spin(aA,turn)/si
 // Pinheads: how far inside one we are (above 0), crooked by \`rag\`; \`way_\` points outwards.
 float pin(float size,float share,float big,float rag,out vec3 way_){vec2 u=spin(aA,.6)/size+3.7,i=floor(u),f=u-i-.5;vec3 r=dice(i);way_=vec3(0.);if(r.x>share)return -1.;vec2 d=f-(vec2(fract(r.x*57.),r.y)-.5)*.5;d=spin(d,r.z*6.28)*vec2(1.,1.+r.y);float l=length(d);d=spin(d/max(l,1e-4),-r.z*6.28-.6);way_=(d.x*LA+d.y*CA)/size;return big*(.15+.85*r.z*r.z)*(.75+rag)-l-smoothstep(.22,.75,px/size)*.6;}
 `;
-const enamel = MARKS + `
+const enamel =
+  MARKS +
+  `
 uniform vec3 uDeep,uLight,uPrime,uBare,uRust,uDust,uHair;uniform vec4 uChip,uPaint,uAge,uSize,uMarks;
 void body(){
   vec4 m=calm_(vec2(2.13,1.91)*uSize.x,vec2(0.),1.);vec3 mS=slope;
@@ -76,16 +80,76 @@ void body(){
 // deep, light: the two tones · prime: primer · bare: steel · hair: color of fine scratches
 // chip: along edges, on faces (higher is rarer), pinheads, how large and round · paint: metal, roughness, roughness of the lacquer, milky patches · age: rust, grime, dust, clouds in the color
 // size: chips, prints (larger is finer), height of the dust in metres, width of the primer rim · marks: how many hairlines, how pale, how many cut to the primer, specks
-const RUST = '#7a3a16', DUST = '#b39a78', PRIMER = '#c6bba6';
+const RUST = '#7a3a16',
+  DUST = '#b39a78',
+  PRIMER = '#c6bba6';
 const PAINT = {
-  magenta: { deep: '#a5064c', light: '#e3187a', prime: '#d8c8bd', bare: '#cfc6be', hair: '#f3a4c8', chip: [0.42, 0.62, 0.075, 1.0], paint: [0.50, 0.32, 0.045, 0.7], age: [0.2, 0.22, 0.60, 0.7], size: [1, 1, 0.09, 0.09], marks: [1.0, 0.50, 0.5, 0.2] },
-  stripe: { deep: '#060507', light: '#151317', prime: '#8f8478', bare: '#c9c0ba', hair: '#cbbfae', chip: [0.66, 0.47, 0.11, 1.0], paint: [0, 0.40, 0.05, 0.9], age: [0.35, 0.3, 0.45, 0.9], size: [1.1, 1, 0.08, 0.05], marks: [1.7, 1.0, 0.7, 0.35] },
-  chalk: { deep: '#cbbb9d', light: '#f0e9da', prime: '#a8977f', bare: '#8f867d', hair: '#7d6d58', chip: [0.66, 0.47, 0.05, 1.0], paint: [0, 0.42, 0.08, 0.9], age: [0.7, 0.75, 0.8, 1.0], size: [1.1, 1, 0.14, 0.05], marks: [0.85, 0.42, 0, 0.5], dust: '#8f7452' },
-  red: { deep: '#960a08', light: '#cf1c14', prime: PRIMER, bare: '#cfc6be', hair: '#f0b5a6', chip: [0.70, 0.165, 0.30, 1.0], paint: [0, 0.40, 0.06, 1], age: [1, 0.6, 0.45, 1.1], size: [1, 1, 0.09, 0.034], marks: [0.85, 0.45, 0.9, 0.5] },
-  blue: { deep: '#1b3777', light: '#335cb0', prime: PRIMER, bare: '#cfc6be', hair: '#b9c8e6', chip: [0.70, 0.165, 0.30, 1.0], paint: [0, 0.40, 0.06, 1], age: [1, 0.6, 0.45, 1.1], size: [1, 1, 0.09, 0.034], marks: [0.85, 0.45, 0.9, 0.5] },
+  magenta: {
+    deep: '#a5064c',
+    light: '#e3187a',
+    prime: '#d8c8bd',
+    bare: '#cfc6be',
+    hair: '#f3a4c8',
+    chip: [0.42, 0.62, 0.075, 1.0],
+    paint: [0.5, 0.32, 0.045, 0.7],
+    age: [0.2, 0.22, 0.6, 0.7],
+    size: [1, 1, 0.09, 0.09],
+    marks: [1.0, 0.5, 0.5, 0.2],
+  },
+  stripe: {
+    deep: '#060507',
+    light: '#151317',
+    prime: '#8f8478',
+    bare: '#c9c0ba',
+    hair: '#cbbfae',
+    chip: [0.66, 0.47, 0.11, 1.0],
+    paint: [0, 0.4, 0.05, 0.9],
+    age: [0.35, 0.3, 0.45, 0.9],
+    size: [1.1, 1, 0.08, 0.05],
+    marks: [1.7, 1.0, 0.7, 0.35],
+  },
+  chalk: {
+    deep: '#cbbb9d',
+    light: '#f0e9da',
+    prime: '#a8977f',
+    bare: '#8f867d',
+    hair: '#7d6d58',
+    chip: [0.66, 0.47, 0.05, 1.0],
+    paint: [0, 0.42, 0.08, 0.9],
+    age: [0.7, 0.75, 0.8, 1.0],
+    size: [1.1, 1, 0.14, 0.05],
+    marks: [0.85, 0.42, 0, 0.5],
+    dust: '#8f7452',
+  },
+  red: {
+    deep: '#960a08',
+    light: '#cf1c14',
+    prime: PRIMER,
+    bare: '#cfc6be',
+    hair: '#f0b5a6',
+    chip: [0.7, 0.165, 0.3, 1.0],
+    paint: [0, 0.4, 0.06, 1],
+    age: [1, 0.6, 0.45, 1.1],
+    size: [1, 1, 0.09, 0.034],
+    marks: [0.85, 0.45, 0.9, 0.5],
+  },
+  blue: {
+    deep: '#1b3777',
+    light: '#335cb0',
+    prime: PRIMER,
+    bare: '#cfc6be',
+    hair: '#b9c8e6',
+    chip: [0.7, 0.165, 0.3, 1.0],
+    paint: [0, 0.4, 0.06, 1],
+    age: [1, 0.6, 0.45, 1.1],
+    size: [1, 1, 0.09, 0.034],
+    marks: [0.85, 0.45, 0.9, 0.5],
+  },
 };
 // ---- polished metal, old or new: bumper and springs, the balls
-const bare = MARKS + `
+const bare =
+  MARKS +
+  `
 uniform vec3 uDeep,uLight,uRust,uDust;uniform vec4 uShine,uPits,uAge,uMarks;uniform float uMetal;
 void body(){
   vec4 m=calm_(vec2(2.3,2.1),vec2(0.),1.);vec3 mS=slope;vec4 s=lumps_(vec2(8.9,8.1),vec2(.31,.12));vec3 sS=slope;vec4 r=lumps_(vec2(1.1,5.1),vec2(.21,(m.b-.5)*.03));vec4 w=two(tWear,vec2(2.9,2.7),vec2(.13,.4),NONE);
@@ -108,11 +172,33 @@ void body(){
 }`;
 // shine: roughness, how much duller the haze is, how much haze, prints · pits: large, small, dings, rust blooms · age: rust, grime, how wavy, height of the grime · marks: hairlines, how strong
 const POLISH = {
-  worn: { deep: '#a0958a', light: '#e9e4dc', rust: '#6a3a1c', dust: '#5a4029', metal: 0.95, shine: [0.10, 0.20, 0.8, 0.12], pits: [0.34, 0.30, 0.12, 0.5], age: [0.7, 0.5, 0.0032, 0.13], marks: [1.2, 0.5] },
-  ball: { deep: '#b9b8ba', light: '#eceaea', rust: '#8a4218', dust: '#4a4038', metal: 0.92, shine: [0.05, 0.08, 0.5, 0.10], pits: [0.02, 0.03, 0.25, 0], age: [0.2, 0.12, 0.0008, 0.05], marks: [0.75, 0.3] },
+  worn: {
+    deep: '#a0958a',
+    light: '#e9e4dc',
+    rust: '#6a3a1c',
+    dust: '#5a4029',
+    metal: 0.95,
+    shine: [0.1, 0.2, 0.8, 0.12],
+    pits: [0.34, 0.3, 0.12, 0.5],
+    age: [0.7, 0.5, 0.0032, 0.13],
+    marks: [1.2, 0.5],
+  },
+  ball: {
+    deep: '#b9b8ba',
+    light: '#eceaea',
+    rust: '#8a4218',
+    dust: '#4a4038',
+    metal: 0.92,
+    shine: [0.05, 0.08, 0.5, 0.1],
+    pits: [0.02, 0.03, 0.25, 0],
+    age: [0.2, 0.12, 0.0008, 0.05],
+    marks: [0.75, 0.3],
+  },
 };
 // ---- rusty cast iron: pebbles of the sand mould, every one a little otherwise colored
-const crust = MARKS + `
+const crust =
+  MARKS +
+  `
 uniform vec3 uDeep,uLight,uBlack,uRust,uBare,uDust;uniform vec4 uGrain,uAge;
 void body(){
   vec4 m=lumps_(vec2(2.1,1.9),vec2(0.));vec3 mS=slope;vec4 s=lumps_(vec2(1.,.91)*uGrain.x,vec2(.31,.12));vec3 sS=slope;vec4 r=lumps_(vec2(1.,5.3),vec2(.21,(m.b-.5)*.04));vec4 w=two(tWear,vec2(4.3,4.1),vec2(.13,.4),NONE);
@@ -127,9 +213,22 @@ void body(){
   float dust=smoothstep(.55,.95,n.y)*smoothstep(.50,.80,r.b+(s.b-.5)*.5)*uAge.y+hollow*.3;col=mix(col,uDust,sat(dust)*.4);open=(1.-hollow*.5)*(1.-.45*smoothstep(.05,.40,-grain));
 }`;
 // grain: how fine the pebbles, their relief, that of the casting, that of the finest sand · age: rust, dust, rubbed edges
-const IRON = { iron: { deep: '#3a2a2d', light: '#6d5349', black: '#1a1415', rust: '#8a4a22', bare: '#b0a59c', dust: '#a08468', grain: [10.7, 0.0026, 0.004, 0.0012], age: [1, 0.5, 0.85, 0] } };
+const IRON = {
+  iron: {
+    deep: '#3a2a2d',
+    light: '#6d5349',
+    black: '#1a1415',
+    rust: '#8a4a22',
+    bare: '#b0a59c',
+    dust: '#a08468',
+    grain: [10.7, 0.0026, 0.004, 0.0012],
+    age: [1, 0.5, 0.85, 0],
+  },
+};
 // ---- the lathe. The tool ran round x: on the mantle every line keeps its x, on the ends its distance from the axis (the part's own origin).
-const turned = DENT + `
+const turned =
+  DENT +
+  `
 uniform vec3 uDeep,uLight,uBare,uGrime;uniform vec4 uLine,uTurn;uniform float uMetal;vec3 axis_=vec3(0.),across_=vec3(1.,0.,0.);float brush_=0.;
 void body(){
   vec4 c=lumps_(vec2(1.1,.9),vec2(0.));vec3 soft=slope;vec4 w=two(tWear,vec2(1.7,1.5),vec2(.13,.4),NONE);
@@ -148,14 +247,33 @@ void body(){
   bump=cut*uLine.z+soft*.0015;float nick=w.r*near;col=mix(col,uBare,nick*.25);col*=1.-w.a*.08;open=1.-hollow*.5;
 }`;
 // line: contrast of fine lines, tiles per metre across, relief, contrast of bands · turn: roughness, how far highlights stretch, oil, grime
-const LATHE = { chrome: { deep: '#77757a', light: '#d6d5d8', bare: '#ffffff', metal: 0.80, grime: '#5a3f2a', line: [0.62, 3.7, 0.000016, 0.55], turn: [0.36, 0.60, 0.5, 0.16] } };
+const LATHE = {
+  chrome: {
+    deep: '#77757a',
+    light: '#d6d5d8',
+    bare: '#ffffff',
+    metal: 0.8,
+    grime: '#5a3f2a',
+    line: [0.62, 3.7, 0.000016, 0.55],
+    turn: [0.36, 0.6, 0.5, 0.16],
+  },
+};
 // Lines round the axis smear a highlight along it. three.js knows how, once it is told which way the lines run on this pixel.
 function brushed(m) {
-  const first = m.onBeforeCompile; m.defines.USE_UV = '';
-  m.onBeforeCompile = (s) => { first(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n{float k=clamp(brush_,0.,1.);material.anisotropy=k;material.anisotropyT=normalize(vTurn*across_);material.anisotropyB=normalize(vTurn*axis_);material.alphaT=mix(pow2(material.roughness),1.,k*k);}'); };
+  const first = m.onBeforeCompile;
+  m.defines.USE_UV = '';
+  m.onBeforeCompile = (s) => {
+    first(s);
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <lights_physical_fragment>',
+      '#include <lights_physical_fragment>\n{float k=clamp(brush_,0.,1.);material.anisotropy=k;material.anisotropyT=normalize(vTurn*across_);material.anisotropyB=normalize(vTurn*axis_);material.alphaT=mix(pow2(material.roughness),1.,k*k);}',
+    );
+  };
   return m;
 }
-const older = DENT + `
+const older =
+  DENT +
+  `
 uniform vec3 uDeep,uLight,uPrime,uBare,uRust,uDust;uniform vec4 uBody,uChip,uAge,uSand,uSize;
 void body(){
   vec4 c=lumps_(vec2(.62,.55)*uSize.x,vec2(0.));vec3 soft=slope;
@@ -195,18 +313,88 @@ void body(){
 }`;
 // The old plan's things, on the first enamel program. They go once nobody names them.
 const OLD = {
-  silver: { deep: '#a59da2', light: '#ddd5d6', prime: '#38291f', bare: '#d9d2cc', body: [0.35, 0.34, 1, 0.07], chip: [1.02, 0.74, 0.9, 0.16], age: [0.8, 0.45, 0.7, 0.9], sand: [0.0002, 4.1, 0.15, 0.7], size: [1.5, 1.9, 0.16, 0.10] },
-  teal: { deep: '#0f4a4a', light: '#2b827c', prime: '#5d5a5a', bare: '#b5aeac', body: [0, 0.46, 0.7, 0.20], chip: [1.05, 0.80, 0.8, 0.05], age: [0.75, 0.8, 0.35, 1.5], sand: [0.0011, 3.1, 0.35, 0], size: [0.7, 0.85, 0.01, 0.12] },
-  rock: { deep: '#5f5b62', light: '#a09ba1', prime: '#40353a', bare: '#f2eae4', body: [0.62, 0.42, 0, 0.3], chip: [-1, 1.3, 0, 0.2], age: [0.35, 0.55, 0.22, 1.0], sand: [0.0028, 6.1, 0.5, 0], size: [0.65, 0.9, 0.01, 0.3] },
+  silver: {
+    deep: '#a59da2',
+    light: '#ddd5d6',
+    prime: '#38291f',
+    bare: '#d9d2cc',
+    body: [0.35, 0.34, 1, 0.07],
+    chip: [1.02, 0.74, 0.9, 0.16],
+    age: [0.8, 0.45, 0.7, 0.9],
+    sand: [0.0002, 4.1, 0.15, 0.7],
+    size: [1.5, 1.9, 0.16, 0.1],
+  },
+  teal: {
+    deep: '#0f4a4a',
+    light: '#2b827c',
+    prime: '#5d5a5a',
+    bare: '#b5aeac',
+    body: [0, 0.46, 0.7, 0.2],
+    chip: [1.05, 0.8, 0.8, 0.05],
+    age: [0.75, 0.8, 0.35, 1.5],
+    sand: [0.0011, 3.1, 0.35, 0],
+    size: [0.7, 0.85, 0.01, 0.12],
+  },
+  rock: {
+    deep: '#5f5b62',
+    light: '#a09ba1',
+    prime: '#40353a',
+    bare: '#f2eae4',
+    body: [0.62, 0.42, 0, 0.3],
+    chip: [-1, 1.3, 0, 0.2],
+    age: [0.35, 0.55, 0.22, 1.0],
+    sand: [0.0028, 6.1, 0.5, 0],
+    size: [0.65, 0.9, 0.01, 0.3],
+  },
 };
-const looks = (l) => ({ uDeep: rgb(l.deep), uLight: rgb(l.light), uPrime: rgb(l.prime), uBare: rgb(l.bare), uRust: rgb(l.rust ?? '#6b2f12'), uDust: rgb(l.dust ?? '#a8805f'), uBody: num(...l.body), uChip: num(...l.chip), uAge: num(...l.age), uSand: num(...l.sand), uSize: num(...l.size) });
+const looks = (l) => ({
+  uDeep: rgb(l.deep),
+  uLight: rgb(l.light),
+  uPrime: rgb(l.prime),
+  uBare: rgb(l.bare),
+  uRust: rgb(l.rust ?? '#6b2f12'),
+  uDust: rgb(l.dust ?? '#a8805f'),
+  uBody: num(...l.body),
+  uChip: num(...l.chip),
+  uAge: num(...l.age),
+  uSand: num(...l.sand),
+  uSize: num(...l.size),
+});
 // { deep: '#...', chip: [..4], metal: 1 } becomes { uDeep, uChip, uMetal }
-const uniforms = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => ['u' + k[0].toUpperCase() + k.slice(1), Array.isArray(v) ? num(...v, ...Array(4 - v.length).fill(0)) : typeof v === 'number' ? num(v) : rgb(v)]));
-const all = (list, f) => Object.fromEntries(Object.entries(list).map(([name, l]) => [name, (s) => f(name, l, s)])), RAW = { clearcoat: 0, metalness: 1 };
+const uniforms = (l) =>
+  Object.fromEntries(
+    Object.entries(l).map(([k, v]) => [
+      'u' + k[0].toUpperCase() + k.slice(1),
+      Array.isArray(v) ? num(...v, ...Array(4 - v.length).fill(0)) : typeof v === 'number' ? num(v) : rgb(v),
+    ]),
+  );
+const all = (list, f) => Object.fromEntries(Object.entries(list).map(([name, l]) => [name, (s) => f(name, l, s)])),
+  RAW = { clearcoat: 0, metalness: 1 };
 export const CAST = {
-  ...all(PAINT, (name, l, s) => make(name, {}, { family: 'enamel', body: enamel, defines: name === 'magenta' ? { FLAKES: '' } : {}, uniforms: uniforms({ rust: RUST, dust: DUST, ...l }) }, s)),
+  ...all(PAINT, (name, l, s) =>
+    make(
+      name,
+      {},
+      {
+        family: 'enamel',
+        body: enamel,
+        defines: name === 'magenta' ? { FLAKES: '' } : {},
+        uniforms: uniforms({ rust: RUST, dust: DUST, ...l }),
+      },
+      s,
+    ),
+  ),
   ...all(POLISH, (name, l, s) => make(name, RAW, { family: 'polish', body: bare, uniforms: uniforms(l) }, s)),
   ...all(IRON, (name, l, s) => make(name, RAW, { family: 'crust', body: crust, uniforms: uniforms(l) }, s)),
-  ...all(LATHE, (name, l, s) => brushed(make(name, { ...RAW, anisotropy: 0.7 }, { family: 'lathe', body: turned, lay: [2, 2, 1], uses: ['mix', 'wood', 'wear'], uniforms: uniforms(l) }, s))),
+  ...all(LATHE, (name, l, s) =>
+    brushed(
+      make(
+        name,
+        { ...RAW, anisotropy: 0.7 },
+        { family: 'lathe', body: turned, lay: [2, 2, 1], uses: ['mix', 'wood', 'wear'], uniforms: uniforms(l) },
+        s,
+      ),
+    ),
+  ),
   ...all(OLD, (name, l, s) => make(name, l.body[2] ? {} : RAW, { family: 'cast', body: older, uniforms: looks(l) }, s)),
 };

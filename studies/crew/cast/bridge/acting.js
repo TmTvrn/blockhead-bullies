@@ -1,7 +1,8 @@
-// How the bridge moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
+// How the bridge moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
 // Everything exact lives in the numbers, so pose() works for any time on its own.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
@@ -10,8 +11,7 @@ import { DOWN, FLOOR, LEAN, PIN, PLANK, RAM, SHUT, TRACK } from './model.js';
 import { free as spring, swing as run } from '../../kit/springs.js';
 const { exp, floor, hypot, sqrt, atan2 } = Math,
   NONE = Object.freeze({}),
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Sir Bridge',
   line: 'A doorman without a door who is very strict about who may pass.',
@@ -63,7 +63,7 @@ const ring = (u, f = 11, d = 4) => (u < 0 ? 0 : exp(-d * u) * sin(f * u)); // ri
 const drop = (u, T0 = 0.2, hop = 0.045) =>
   u <= 0 ? 0 : u < T0 ? (u / T0) ** 2.4 : 1 - hop * abs(sin((u - T0) * 17)) * exp(-7 * (u - T0));
 const G = 23;
-export const pace = 2.7; // units a second
+const pace = 2.7; // units a second
 
 export function makeActing(me) {
   weld(me);
@@ -170,7 +170,8 @@ export function makeActing(me) {
         both('a', -0.12 * beat(p, 0, 0.16, 0.2, 0.3) + LEVEL * shut);
         both('y', 0.3 * shut);
       }
-      /* the barrier is down: no pass, no entry */ P.gate = 0.16 * h;
+      // the barrier is down: no pass, no entry
+      P.gate = 0.16 * h;
       P.mood = p < 0.28 ? 'idle' : 'angry';
       P.up = 0.55 - 1.0 * ease((p - 0.2) / 0.15);
       P.brow = -0.7 * a;
@@ -271,7 +272,8 @@ export function makeActing(me) {
     else if (k === 'idle' && x.calm) fidget(t, calm);
     if (k === 'idle' && flash > 0.42) P.mood = 'stun';
   }
-  // Beat 2: both planks go back, the rams hiss together, he rises on his turntable. Beat 3: there he stops. Everything hums.
+  // Beat 2: both planks go back, the rams hiss together, he rises on his turntable. Beat 3: there he stops. Everything
+  // hums.
   function load(p, u, t, calm) {
     const grow = ease((p - 0.5) / 0.5),
       back = ease((p - 0.2) / 0.32),
@@ -293,7 +295,6 @@ export function makeActing(me) {
     P.brow = -1;
     P.up = -0.5;
     P.glow = 0.5 * hang;
-    void u;
   }
   // Beat 4: left. Then right. They lie there for a second and a half, and his pins with them.
   const FALL = 0.2,
@@ -307,13 +308,13 @@ export function makeActing(me) {
       s2 = u - SECOND - FALL,
       h1 = s1 > 0 ? ring(s1, 20, 6) : 0,
       h2 = s2 > 0 ? ring(s2, 20, 6) : 0,
-      tug = u > HOLD ? 1 : 0,
       pull =
         beat(u, HOLD, HOLD + 0.08, HOLD + 0.17, HOLD + 0.22) +
         1.2 * beat(u, HOLD + 0.27, HOLD + 0.36, HOLD + 0.46, HOLD + 0.55),
       peer = span(u, 0.95, 2.0, 0.13),
       knock = beat(u, 2.0, 2.05, 2.06, 2.11) + beat(u, 2.12, 2.16, 2.17, 2.22),
-      fold = ease((u - 0.7) / 0.28) * (1 - ease((u - HOLD) / 0.12)); // doubled up over his own planks: is there anybody under there?
+      // doubled up over his own planks: is there anybody under there?
+      fold = ease((u - 0.7) / 0.28) * (1 - ease((u - HOLD) / 0.12));
     P.aL = mix(-0.52, DOWN, a);
     P.aR = mix(-0.52, DOWN, c);
     both('y', 0.1);
@@ -341,11 +342,10 @@ export function makeActing(me) {
     P.brow = u < 0.75 ? -1 : 0.4;
     P.up = -0.8 * peer;
     P.look = peer * sin((u - 0.95) * 6);
-    void tug;
-    void t;
   }
-  // Beat 5: up they come, he claps the dust off, clap, clap, shoulders them, and salutes. So smartly that it hits him on the roof.
-  function recover(p, u, t) {
+  // Beat 5: up they come, he claps the dust off, clap, clap, shoulders them, and salutes. So smartly that it hits him
+  // on the roof.
+  function recover(p, u) {
     const up = ease(u / 0.6),
       clap_ = u - 0.7,
       on = span(u, 0.65, 1.35, 0.12),
@@ -370,12 +370,11 @@ export function makeActing(me) {
     }
     P.up = u > 1.3 && u < 1.92 ? 0.6 : 0;
     P.look = u > 2.25 ? -0.7 : 0;
-    void p;
-    void t;
   }
   // How much further a plank has to come down when the gatehouse stands higher by `y` and leans by `p`.
   const lipFix = (y, p, k) => k * (y * 0.2 - p);
-  // ---- the trick: a friendly wave through. Planks down, a small nod, please, after you. Then both planks close like a book, once, twice; on nobody. Where did he go?
+  // ---- the trick: a friendly wave through. Planks down, a small nod, please, after you. Then both planks close like a
+  // book, once, twice; on nobody. Where did he go?
   function clap(p, u, t, calm) {
     const low = ease((u - 0.2) / 0.6) * (1 - ease((u - 1.95) / 0.16)),
       nod = beat(u, 0.95, 1.1, 1.2, 1.4) + beat(u, 1.35, 1.5, 1.6, 1.8),
@@ -398,8 +397,6 @@ export function makeActing(me) {
     P.brow = u < 1.9 ? 0.6 : u < 2.95 ? -1 : 0.5;
     P.up = look > 0.2 ? -0.7 : u < 0.9 ? 0.5 : 0;
     P.look = look * sin((u - 3) * 6);
-    void t;
-    void p;
   }
   // ---- one pin out: a guard salutes also with one plank. Then it is only that he weighs more on one side.
   function disarmed(p, u, t, calm) {
@@ -456,8 +453,6 @@ export function makeActing(me) {
                         ? 'shock'
                         : 'sleepy';
     P.dust = u > 4.9 ? 'fell2' : u > 3.68 ? 'back' : u > 0.8 ? 'fell' : '';
-    void p;
-    void t;
   }
   // ---- he gives up: the doorman shuts his own door.
   function surrender(p, u, t, calm) {
@@ -469,7 +464,8 @@ export function makeActing(me) {
       low = ease((u - 3.0) / 0.9);
     P.gate = max(0, shut - peek - steps - 0.03 * (1 + sin((t - 0.04) * 62)) * fear * shut * calm);
     P.gate += 0.15 * beat(u, 4.08, 4.14, 4.17, 4.32);
-    /* clack: it slips down a little once more */ P.br = 0.02 * sin(t * 62) * fear * shut * calm;
+    // clack: it slips down a little once more
+    P.br = 0.02 * sin(t * 62) * fear * shut * calm;
     P.by = -0.06 * shut + 0.04 * low;
     P.bp = 0.06 * shut - 0.04 * (peek > 0.2 ? 1 : 0) + 0.05 * low;
     P.shake = 1.1 * fear * shut * calm;
@@ -480,10 +476,9 @@ export function makeActing(me) {
     P.treadL = P.treadR = P.z;
     P.mood = u < 0.1 ? 'shock' : u < 1.5 ? 'stun' : u < 3.2 ? 'shock' : 'sniff';
     P.key = 0;
-    void p;
-    void t;
   }
-  // ---- later. Please; mind the step. The cart stops halfway. He looks away; nobody has seen him lift that plank a little, twice. There it goes.
+  // ---- later. Please; mind the step. The cart stops halfway. He looks away; nobody has seen him lift that plank a
+  // little, twice. There it goes.
   function helps(p, u, t, calm) {
     P.offL = P.offR = -1;
     const low = ease((u - 0.1) / 0.55) * (1 - ease((u - 3.62) / 0.55)),
@@ -521,8 +516,6 @@ export function makeActing(me) {
     P.gate = 0.1 * nod + 0.06 * (l1 + l2);
     P.shake = 0.4 * sin(PI * low) ** 2 * calm;
     P.dust = u > 3.23 ? 'gone' : u > 0.7 ? 'guest' : '';
-    void p;
-    void t;
   }
   // ---- closing time. The planks drop off and lean on him like two tired guards, and his door falls out last.
   const POP = 0.95;
@@ -548,10 +541,10 @@ export function makeActing(me) {
     P.brow = 0.6;
     P.glow = 0.5 * hold;
     P.dust = g > 1.53 ? 'door' : g > 0.42 ? 'crash' : g > 0 ? 'pop' : '';
-    void p;
   }
-  // ---- between fights. Checks the clock on nobody's wall, stamps his feet, clap; then lets something very small through under one plank.
-  function fidget(t, calm) {
+  // ---- between fights. Checks the clock on nobody's wall, stamps his feet, clap; then lets something very small
+  // through under one plank.
+  function fidget(t) {
     const a = now(t, 8.4, 2.9, 0.6),
       c = now(t, 8.4, 3.6, 4.4);
     if (a >= 0) {
@@ -572,7 +565,6 @@ export function makeActing(me) {
       P.aL = 0.17 * mar * (side > 0 ? st : 0) - 0.06 * ring(u - 2.3, 25, 8);
       P.aR = 0.17 * mar * (side < 0 ? st : 0) - 0.06 * ring(u - 2.3, 25, 8);
       P.up = 0.7;
-      void calm;
     } else if (c >= 0) {
       // something tiny wants through: a look left, a look right, one plank up by a hand, and he has seen nothing
       const u = c * 3.6,
@@ -603,7 +595,6 @@ export function makeActing(me) {
     m4 = new T.Matrix4(),
     inv = new T.Matrix4(),
     one = V(),
-    UP = V(0, 1, 0),
     slow = (t) => (1 - exp(-1.5 * t)) / 1.5;
   const bounce = (y, u, r, t) => {
     for (let i = 0; i < 6; i++) {
@@ -668,7 +659,8 @@ export function makeActing(me) {
       plank.position.set(s * PIN, 0, 0);
       const o = LEAN * (1 - ease(a / 0.9)) * (1 - ease(abs(P['y' + k]) / 0.8)) * (off > 0 ? 1 - ease(off / 0.25) : 1);
       plank.rotation.set(max(-0.62, a), 0, -s * o);
-      /* the salute, the clap and the slam are straight */ plank.scale.setScalar(off > 500 ? 0 : 1);
+      // the salute, the clap and the slam are straight
+      plank.scale.setScalar(off > 500 ? 0 : 1);
       const free = off > 0 || P.burst > 0,
         g = max(off, P.burst),
         ra = plank.rotation.x,
@@ -760,7 +752,8 @@ export function makeActing(me) {
       }
       m4.decompose(v, q, one);
     };
-  // A plank off its pin: the hub drops to the floor, it stands there for a moment, then it goes over backwards and lies flat.
+  // A plank off its pin: the hub drops to the floor, it stands there for a moment, then it goes over backwards and lies
+  // flat.
   function toss(j, s, g) {
     where(j);
     const k = ease(g / 0.3),

@@ -1,14 +1,15 @@
-// What the pincers do. aim() turns a state into plain numbers (P), apply() into joints: a barrel, two legs on planted feet, two arms that
-// reach for the wrists. A hand is given by its wrist (hx, hy, hz, x counted outward) and by how it is turned: ha tips the fingers from up to
-// forward, hb turns the palm from the middle to the front, hc tips the fingers inward, hd turns the palm up; hg curls them.
+// What the pincers do. aim() turns a state into plain numbers (P), apply() into joints: a barrel, two legs on planted
+// feet, two arms that reach for the wrists. A hand is given by its wrist (hx, hy, hz, x counted outward) and by how it
+// is turned: ha tips the fingers from up to forward, hb turns the palm from the middle to the front, hc tips the
+// fingers inward, hd turns the palm up; hg curls them.
 // The gauntlets are heavy: what the pose wants from them they do a moment later (springs, tick()).
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, keys, ring, leg, rehang } from '../../kit/acting/limbs.js';
+import { V, keys, ring, leg, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
 import { MID, HIPS, THIGH, SHIN, ANKLE, FEET, SHOULDER, UPPER, FORE } from './model.js';
 const { floor, hypot } = Math,
@@ -27,7 +28,7 @@ export const CARD = {
   pace: 1.25,
   size: [3.4, 2.4, 18],
 };
-export const WIND = 2.7,
+const WIND = 2.7,
   CLAP = 1.3,
   LOCKED = 4.4,
   SCOOP = [1.2, 1.3],
@@ -69,7 +70,7 @@ export function makeActing(me) {
   const J = me.joints,
     live = (me.live = { dizzy: 0 });
   const fresh = () => {
-    const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, tuck: 0, loose: 1, mesh: 0, wall: 0 };
+    const o = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, tuck: 0, loose: 1, mesh: 0 };
     for (const n of TWO) {
       for (const k in HAND) o[k + n] = HAND[k];
       for (const k of ['fx', 'fy', 'fz', 'fp', 'fr', 'kn', 'pole', 'low']) o[k + n] = 0;
@@ -297,7 +298,7 @@ export function makeActing(me) {
     P.rx += -0.2 * (1 - k) + 0.17 * k * (1 - 0.4 * ease(w / 0.5));
     toes(0.6 * go * (1 - ease(w / 0.1)));
     hands({ hx: 4.25, hy: 3.05, hz: -0.55, ha: 0.95, hb: 0.75, hc: -0.1, hg: -0.12 });
-    both((n, s) => {
+    both((n) => {
       const o = {};
       for (const i in SHUT) o[i] = mix(P[i + n], SHUT[i], k);
       o.hx += 0.9 * sin(PI * k) * 0.4;
@@ -320,8 +321,9 @@ export function makeActing(me) {
     F.glow = 0.6 * (1 - ease(q / 0.5));
     F.look = 0.1 * sin(w * 60) * buzz;
   }
-  // His fingers have locked. Well then: how do you do. Pleased to meet you. 1.8 seconds, and both pins stand beside him at the height of a fist.
-  function locked(q, t, calm) {
+  // His fingers have locked. Well then: how do you do. Pleased to meet you. 1.8 seconds, and both pins stand beside him
+  // at the height of a fist.
+  function locked(q) {
     const free = clamp01((q - 2.62) / 0.2),
       tug = beat(q, 0.05, 0.14, 0.2, 0.32) + beat(q, 0.36, 0.45, 0.5, 0.62),
       polite = ease((q - 0.72) / 0.18) * (1 - ease((q - 2.25) / 0.15)),
@@ -440,7 +442,7 @@ export function makeActing(me) {
     F.brow = -0.4 + 0.8 * up;
   }
   // Is it in there? He opens them a crack. Then he opens them.
-  function peep(q, t, calm) {
+  function peep(q) {
     const crack = beat(q, 0.15, 0.35, 0.75, 0.95),
       open = ease((q - 0.95) / 0.3),
       hx = ease((q - 1.65) / 0.4);
@@ -450,7 +452,7 @@ export function makeActing(me) {
     });
     hands(CAGE);
     hands({ hy: 1.35 });
-    both((n, s) => {
+    both((n) => {
       P['hx' + n] += 0.28 * crack;
       P['hg' + n] -= 0.4 * crack;
     });
@@ -546,7 +548,7 @@ export function makeActing(me) {
       F.brow = 1;
     } else if (k === 'fume') {
       const up = max(0, f.hop) * 1.8;
-      both((n, s) => {
+      both((n) => {
         one(n, { hx: 3.5, hy: 2.1, hz: 1.2, ha: 0.9, hb: -0.1, hg: 1.5 }, beat(p, 0, 0.12, 0.86, 1));
         P['hy' + n] += up * 1.2;
       });
@@ -601,7 +603,7 @@ export function makeActing(me) {
     F.up = cos(a) * on;
     live.dizzy = on;
   }
-  function fidget(t, calm) {
+  function fidget(t) {
     const own = t - since,
       wave = now(own, 8.8, 3.4, 0.5),
       pat = now(own, 8.8, 3.6, 4.7);
@@ -638,7 +640,7 @@ export function makeActing(me) {
       P.poleR = on;
       P.y += -0.05 * tap - 0.55 * bang;
       P.rx += 0.03 * tap;
-      both((n, s) => {
+      both((n) => {
         P['kn' + n] = 0.6 * bang;
       });
       P.rz += 0.03 * on + 0.05 * ring(q - 1.8, 4, 3);
@@ -673,7 +675,7 @@ export function makeActing(me) {
 
   // ---- first one falls off, and what comes out is small. He shows you the other one instead. That was the other one.
   const OFF2 = 3.72;
-  function disarmed(p, t, calm) {
+  function disarmed(p) {
     const q = p * GONE,
       jolt = beat(q, 0, 0.06, 0.1, 0.5),
       stare = beat(q, 0.7, 0.95, 1.75, 1.95),
@@ -728,7 +730,7 @@ export function makeActing(me) {
       const u = beat(q, 5.95, 6.0, 6.02, 6.08) + beat(q, 6.12, 6.17, 6.19, 6.26);
       P.haL += 0.4 * u;
       P.haR += 0.4 * u;
-    } /* click, click: what is left of them still works */
+    } // click, click: what is left of them still works
     F.mood =
       q < 0.3
         ? 'stun'
@@ -750,7 +752,8 @@ export function makeActing(me) {
     F.brow = q > 1.95 && q < 3.8 ? -1 : 0.9;
     F.glow = 0.4 * wind;
   }
-  // One for each eye. Only then does he feel the draught on his teeth, and from there on he has a hand too few. They were made for smaller faces.
+  // One for each eye. Only then does he feel the draught on his teeth, and from there on he has a hand too few. They
+  // were made for smaller faces.
   function surrender(p, t, calm) {
     const q = p * 4;
     bare();
@@ -835,7 +838,6 @@ export function makeActing(me) {
     });
     P.rz += 0.06 * glad * sin(q * 9);
     toes(0.5 * glad);
-    P.wall = shut;
     P.y -= 0.2 * press;
     both((n) => {
       P['hy' + n] += 0.13 * press * (1 - glad);
@@ -861,7 +863,7 @@ export function makeActing(me) {
   }
   // One clap too many. The barrel rolls, and he with it, right over and back on his seat; then the gauntlets come down.
   const LAND = [1.62, 1.98];
-  function roll(q, t, calm) {
+  function roll(q) {
     const c = clamp01((q - 0.12) / 0.14),
       wide = beat(q, 0, 0.1, 0.12, 0.26),
       go = clamp01((q - 0.3) / 1.05),
@@ -881,7 +883,7 @@ export function makeActing(me) {
     P.z = -2.6 * go * 1;
     P.rx = 0;
     P.rz = 0;
-    both((n, s) => {
+    both((n) => {
       P['hz' + n] += P.z;
     });
     P.droop = ease((q - 1.2) / 0.4);
@@ -892,7 +894,6 @@ export function makeActing(me) {
   // ---- numbers into joints
   const v = V(),
     hipAt = V(),
-    ankle = V(),
     pole = V(),
     wrist = V(),
     sh = V(),
@@ -1018,7 +1019,8 @@ export function makeActing(me) {
     f.reduce = !!S.reduce;
     if (me.paint) me.paint.shared.uFlash.value = clamp01(S.flash ?? 0) * 0.12;
   }
-  // A gauntlet that came off: from where it was to the floor, on its back, propped on its own pin; the one he swung goes farther.
+  // A gauntlet that came off: from where it was to the floor, on its back, propped on its own pin; the one he swung
+  // goes farther.
   const flat = {
     L: new T.Quaternion()
       .setFromEuler(new T.Euler(PI / 2 + 0.5, 0.5, 0, 'YXZ'))

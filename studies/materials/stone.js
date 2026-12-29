@@ -12,7 +12,9 @@ vec3 lean(float h){vec3 r=cross(dY,n),q=cross(n,dX);float d=dot(dX,r);d=abs(d)<1
 // A broken place: d how far inside (below 0 whole), g the slope of d, wide how much of d the broken wall takes. Gives how broken, and the wall's slope for a depth of 1.
 float brk(float d,vec3 g,float wide,out vec3 wall,out float lit){float pix=px*length(g)*.5,w=max(wide,pix*2.);float t=clamp(d/w,0.,1.);wall=-g*6.*t*(1.-t)/w;lit=4.*t*(1.-t);return smoothstep(0.,max(pix*1.5,.004),d);}
 `;
-const block = STEP + `
+const block =
+  STEP +
+  `
 uniform vec3 uDeep,uLight,uFresh,uGrime,uRust;uniform vec4 uPit,uChip,uAge,uSkin;
 void body(){
   ease_edges();vec4 c=lumps_(vec2(.57,.49),vec2(0.));vec3 soft=slope;
@@ -56,12 +58,54 @@ void body(){
 // pit: where swarms begin (lower: more), depth in metres, how rusty, how fine · chip: along edges, how rare, depth in metres, how fine
 // age: clouds, rain, scratches, grime · skin: roughness, how slanted the pits, sand in the color, how much smoother where it was rubbed
 const BLOCKS = {
-  plum: { deep: '#533352', light: '#84587f', fresh: '#a97f98', grime: '#594853', rust: '#4a2c2a', pit: [0.56, 0.10, 0.3, 1.5], chip: [0.50, 0.50, 0.012, 1], age: [1.4, 0.6, 1, 0.5], skin: [0.54, 0.5, 0.7, 0.14] },
-  terracotta: { deep: '#a34936', light: '#cd7458', fresh: '#e3a083', grime: '#6e5044', rust: '#5e2f20', pit: [0.48, 0.12, 0.4, 1.9], chip: [0.48, 0.52, 0.010, 1.2], age: [1.2, 0.5, 0.7, 0.6], skin: [0.60, 0.7, 0.8, 0.12] },
-  sandstone: { deep: '#bd9864', light: '#e0c698', fresh: '#f0d29a', grime: '#7c664c', rust: '#7a4020', pit: [0.46, 0.17, 1, 1.1], chip: [0.52, 0.49, 0.016, 0.9], age: [1.1, 0.7, 0.4, 0.8], skin: [0.64, 0.12, 0.8, 0.10] },
-  apricot: { deep: '#a3562c', light: '#d68c52', fresh: '#eebc88', grime: '#6a4a34', rust: '#5c3018', pit: [0.56, 0.10, 0.6, 1.6], chip: [0.46, 0.52, 0.010, 1], age: [1.6, 1, 0.8, 0.9], skin: [0.58, 0.3, 0.7, 0.12] },
+  plum: {
+    deep: '#533352',
+    light: '#84587f',
+    fresh: '#a97f98',
+    grime: '#594853',
+    rust: '#4a2c2a',
+    pit: [0.56, 0.1, 0.3, 1.5],
+    chip: [0.5, 0.5, 0.012, 1],
+    age: [1.4, 0.6, 1, 0.5],
+    skin: [0.54, 0.5, 0.7, 0.14],
+  },
+  terracotta: {
+    deep: '#a34936',
+    light: '#cd7458',
+    fresh: '#e3a083',
+    grime: '#6e5044',
+    rust: '#5e2f20',
+    pit: [0.48, 0.12, 0.4, 1.9],
+    chip: [0.48, 0.52, 0.01, 1.2],
+    age: [1.2, 0.5, 0.7, 0.6],
+    skin: [0.6, 0.7, 0.8, 0.12],
+  },
+  sandstone: {
+    deep: '#bd9864',
+    light: '#e0c698',
+    fresh: '#f0d29a',
+    grime: '#7c664c',
+    rust: '#7a4020',
+    pit: [0.46, 0.17, 1, 1.1],
+    chip: [0.52, 0.49, 0.016, 0.9],
+    age: [1.1, 0.7, 0.4, 0.8],
+    skin: [0.64, 0.12, 0.8, 0.1],
+  },
+  apricot: {
+    deep: '#a3562c',
+    light: '#d68c52',
+    fresh: '#eebc88',
+    grime: '#6a4a34',
+    rust: '#5c3018',
+    pit: [0.56, 0.1, 0.6, 1.6],
+    chip: [0.46, 0.52, 0.01, 1],
+    age: [1.6, 1, 0.8, 0.9],
+    skin: [0.58, 0.3, 0.7, 0.12],
+  },
 };
-const rock = STEP + `
+const rock =
+  STEP +
+  `
 uniform vec3 uDeep,uLight,uFresh,uGrime;uniform vec4 uBed,uAge;
 float dice(vec2 i){vec3 q=fract(i.xyx*vec3(.1031,.1030,.0973)+.137);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 // Which piece of a row v lies in, when the joints sit unevenly: its number, and how far it is to the joint below and the one above.
@@ -93,8 +137,19 @@ void body(){
   rough=.88+grain*.12-run*.18-broken*.02;bump=soft*.10+lump*uBed.z+round_*uBed.w+(vec3(0.,tilt.x,0.)+vec3(tilt.y,0.,tilt.y))*.42*side_+crumb*.085*(.35+.65*fine);open=(1.-joint*.6)*(1.-shade*.6)*(1.-pit*.3);
 }`;
 // bed: beds and chunks per metre, relief of the lumps, how round the chunks are · age: how different the chunks are, dark streaks, dust on top
-const CLIFFS = { cliff: { deep: '#85564f', light: '#bd8677', fresh: '#d9ae99', grime: '#5b3d42', bed: [1.4, 0.85, 0.10, 0.85], age: [0.9, 0.6, 0.35, 0] } };
-const alloy = STEP + `
+const CLIFFS = {
+  cliff: {
+    deep: '#85564f',
+    light: '#bd8677',
+    fresh: '#d9ae99',
+    grime: '#5b3d42',
+    bed: [1.4, 0.85, 0.1, 0.85],
+    age: [0.9, 0.6, 0.35, 0],
+  },
+};
+const alloy =
+  STEP +
+  `
 uniform vec3 uDeep,uLight,uBright,uGrime,uRust;uniform vec4 uCast,uShine,uAge,uSize;vec3 across_=vec3(1.,0.,0.);float brush_=0.;
 void body(){
   ease_edges();vec4 c=lumps_(vec2(.9,.8)*uSize.x,vec2(0.));vec3 soft=slope;
@@ -121,16 +176,45 @@ void body(){
 // deep: patina · light: rubbed metal · bright: edges and what is touched most · cast: sand in the color, brush lines, raggedness of the patina, relief of the sand
 // shine: roughness of patina, of rubbed metal, how metallic the patina is, how fine the casting pores · age: how much patina, red spots, fingerprints, how soft its borders are · size: clouds, sand, wear, lines
 const ALLOYS = {
-  bronze: { deep: '#643f2a', light: '#d89a5e', bright: '#ffd392', grime: '#2e1f15', rust: '#6e3a22', cast: [0.14, 0, 0.12, 0.0062], shine: [0.60, 0.25, 0.75, 3.7], age: [0.47, 0.6, 0.06, 0.20], size: [0.9, 5.1, 1.7, 1] },
-  clip: { deep: '#99683a', light: '#fbc27c', bright: '#ffe2b0', grime: '#3a2814', rust: '#7a4522', cast: [0.05, 0.5, 0.06, 0.0003], shine: [0.46, 0.21, 1, 2.1], age: [0.30, 0.15, 0.16, 0.20], size: [0.9, 4.3, 2.3, 7] },
+  bronze: {
+    deep: '#643f2a',
+    light: '#d89a5e',
+    bright: '#ffd392',
+    grime: '#2e1f15',
+    rust: '#6e3a22',
+    cast: [0.14, 0, 0.12, 0.0062],
+    shine: [0.6, 0.25, 0.75, 3.7],
+    age: [0.47, 0.6, 0.06, 0.2],
+    size: [0.9, 5.1, 1.7, 1],
+  },
+  clip: {
+    deep: '#99683a',
+    light: '#fbc27c',
+    bright: '#ffe2b0',
+    grime: '#3a2814',
+    rust: '#7a4522',
+    cast: [0.05, 0.5, 0.06, 0.0003],
+    shine: [0.46, 0.21, 1, 2.1],
+    age: [0.3, 0.15, 0.16, 0.2],
+    size: [0.9, 4.3, 2.3, 7],
+  },
 };
 // Brush lines smear a highlight across themselves. three.js knows how, once it is told which way they run on this pixel.
 function brushed(m) {
-  const first = m.onBeforeCompile; m.defines.USE_UV = '';
-  m.onBeforeCompile = (s) => { first(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n{float k=clamp(brush_,0.,1.);material.anisotropy=k;material.anisotropyT=normalize(vTurn*across_);material.anisotropyB=normalize(vTurn*cross(n,across_));material.alphaT=mix(pow2(material.roughness),1.,k*k);}'); };
+  const first = m.onBeforeCompile;
+  m.defines.USE_UV = '';
+  m.onBeforeCompile = (s) => {
+    first(s);
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <lights_physical_fragment>',
+      '#include <lights_physical_fragment>\n{float k=clamp(brush_,0.,1.);material.anisotropy=k;material.anisotropyT=normalize(vTurn*across_);material.anisotropyB=normalize(vTurn*cross(n,across_));material.alphaT=mix(pow2(material.roughness),1.,k*k);}',
+    );
+  };
   return m;
 }
-const hide = STEP + `
+const hide =
+  STEP +
+  `
 uniform vec3 uDeep,uLight,uPale,uRub;uniform vec4 uGrain,uAge;
 // Pebbles: each point belongs softly to the nearest seeds, which gives round tops, soft valleys and an exact slope without a single hard line.
 vec4 pebble(vec2 u,out float tone){vec2 i=floor(u),f=u-i,g=vec2(0.);float a=0.,top=0.,t=0.;for(int k=0;k<9;k++){vec2 o=vec2(k%3-1,k/3-1);vec3 r=fract(vec3((i+o).xyx)*vec3(.1031,.1030,.0973));r+=dot(r,r.yzx+33.33);r=fract((r.xxy+r.yzz)*r.zyx);
@@ -154,13 +238,43 @@ void body(){
   bump=dome*uGrain.y*(1.-worn*.45)*fine/uGrain.x+mid*(.004+2.*v/uAge.w*fold*.0032);open=(1.-valley*.12)*(1.-hollow*.45);
 }`;
 // grain: pebbles per metre, their height (of their width), how crooked, roughness · age: gray rubbing, shade between pebbles, scuffs, how broad the folds are
-const HIDES = { leather: { deep: '#bcae9c', light: '#e2d8ca', pale: '#f3ece1', rub: '#a2968a', grain: [330, 0.17, 7, 0.42], age: [0.55, 0.16, 0.5, 0.09] } };
-const values = (l) => Object.fromEntries(Object.entries(l).map(([k, v]) => ['u' + k[0].toUpperCase() + k.slice(1), Array.isArray(v) ? num(...v) : rgb(v)]));
-const kinds = (table, params, how) => Object.fromEntries(Object.entries(table).map(([name, l]) => [name, (s) => make(name, { clearcoat: 0, ...params }, { ...how, uniforms: values(l) }, s)]));
+const HIDES = {
+  leather: {
+    deep: '#bcae9c',
+    light: '#e2d8ca',
+    pale: '#f3ece1',
+    rub: '#a2968a',
+    grain: [330, 0.17, 7, 0.42],
+    age: [0.55, 0.16, 0.5, 0.09],
+  },
+};
+const values = (l) =>
+  Object.fromEntries(
+    Object.entries(l).map(([k, v]) => ['u' + k[0].toUpperCase() + k.slice(1), Array.isArray(v) ? num(...v) : rgb(v)]),
+  );
+const kinds = (table, params, how) =>
+  Object.fromEntries(
+    Object.entries(table).map(([name, l]) => [
+      name,
+      (s) => make(name, { clearcoat: 0, ...params }, { ...how, uniforms: values(l) }, s),
+    ]),
+  );
 export const STONE = {
   ...kinds(BLOCKS, {}, { family: 'block', body: block, uses: ['mix', 'wear', 'foam'] }),
   ...kinds(CLIFFS, {}, { family: 'cliff', body: rock, lay: [2, 0, 0], uses: ['mix', 'wear'] }),
-  ...kinds({ bronze: ALLOYS.bronze }, { metalness: 1 }, { family: 'alloy', body: alloy, uses: ['mix', 'wear', 'wood', 'foam'] }),
-  clip: (s) => brushed(make('clip', { metalness: 1, clearcoat: 0, anisotropy: 0.7 }, { family: 'alloy-brushed', body: alloy, uses: ['mix', 'wear', 'wood', 'foam'], uniforms: values(ALLOYS.clip) }, s)),
+  ...kinds(
+    { bronze: ALLOYS.bronze },
+    { metalness: 1 },
+    { family: 'alloy', body: alloy, uses: ['mix', 'wear', 'wood', 'foam'] },
+  ),
+  clip: (s) =>
+    brushed(
+      make(
+        'clip',
+        { metalness: 1, clearcoat: 0, anisotropy: 0.7 },
+        { family: 'alloy-brushed', body: alloy, uses: ['mix', 'wear', 'wood', 'foam'], uniforms: values(ALLOYS.clip) },
+        s,
+      ),
+    ),
   ...kinds(HIDES, {}, { family: 'hide', body: hide, uses: ['mix', 'flow', 'wear'] }),
 };

@@ -1,11 +1,10 @@
 // Keyframes, a leg of two bones between a hip and a sole, a rope that really winds on its drum, and falling to pieces.
 import * as T from 'three';
+import { mix } from '../../../../game/src/core/math.js';
 import { Tube } from '../stuff.js';
 const { min, max, abs, sqrt, hypot, cos, sin, acos, atan2, PI } = Math;
 // A vector.
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-// From a to b, k = 0..1.
-export const mix = (a, b, k) => a + (b - a) * k;
 // Eases for keys: 's' slow in and out (default), 'i' falls into it, 'o' shoots off and settles, 'l' straight, 'c' late.
 const EASE = {
   s: (u) => u * u * (3 - 2 * u),
@@ -125,7 +124,7 @@ export function world(j, stop) {
 }
 // Moves a joint to a place given in the space of the root, whatever it hangs on. Everything above it must have its
 // matrix up to date.
-export function placeAt(j, stop, pos, quat) {
+function placeAt(j, stop, pos, quat) {
   IM.copy(world(j.parent, stop)).invert();
   M.compose(pos, quat, one).premultiply(IM).decompose(j.position, j.quaternion, sc);
 }

@@ -1,5 +1,7 @@
 import { rub as wear } from '../../kit/rub.js';
-// The head is the press: its lower rim has met the block a thousand times. The bow of the chassis goes first through every wall. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// The head is the press: its lower rim has met the block a thousand times. The bow of the chassis goes first through
+// every wall. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8
+// nearly whole.
 const RUB = {
   head: (x, y) => (y < 0.2 ? 1.2 : y > 2.2 ? 1.06 : 0.98),
   frame: (x, y, z) => (z > 1 ? 1.16 : 1.0),

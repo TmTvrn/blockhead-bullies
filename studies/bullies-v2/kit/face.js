@@ -24,7 +24,7 @@
 //   face.tick(dt)                any dt from 0 up; never blows up
 import * as T from 'three';
 import { drawFace, registerMask } from '../../../game/src/actors/faces.js';
-const { min, max, abs, exp, sin, cos, sqrt, hypot, PI } = Math;
+const { min, max, abs, exp, sin, cos, sqrt } = Math;
 const EYE = 34,
   MOUTH = 40,
   TOOTH = 4,

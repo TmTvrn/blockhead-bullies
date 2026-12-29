@@ -8,7 +8,7 @@ const { sin, cos, PI, max } = Math,
     return v - Math.floor(v);
   };
 // Only corners and normals, no index: so that any two shapes can be joined.
-export const clean = (g) => {
+const clean = (g) => {
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   return g.index ? g.toNonIndexed() : g;
 };

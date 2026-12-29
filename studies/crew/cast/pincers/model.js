@@ -1,15 +1,17 @@
-// The pincers: a fat barrel on its side with a face on its flat, on two short strong legs, between two giant gauntlets held open like
-// brackets. In the gauntlets are his own hands, and they are very small.
-// Mounts: the steel bayonet pin on the outer side of each wrist ring; both stand still beside him while his fingers are locked.
-// Joints: body > arm > fore > mitt, body > thigh > shin > foot, body > key; glove > fingers, thumb (all but body and key with L or R: L is his
-// left, +x); wallL, wallR, screws. Arms and legs hang along their -y; a hand has its fingers along +y, its thumb at -z, its palm to the middle.
+// The pincers: a fat barrel on its side with a face on its flat, on two short strong legs, between two giant gauntlets
+// held open like brackets. In the gauntlets are his own hands, and they are very small.
+// Mounts: the steel bayonet pin on the outer side of each wrist ring; both stand still beside him while his fingers are
+// locked.
+// Joints: body > arm > fore > mitt, body > thigh > shin > foot, body > key; glove > fingers, thumb (all but body and
+// key with L or R: L is his left, +x); wallL, wallR, screws. Arms and legs hang along their -y; a hand has its fingers
+// along +y, its thumb at -z, its palm to the middle.
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
 import { marks } from './marks.js';
-const { PI, cos, sin, abs } = Math,
+const { PI, abs } = Math,
   both = [-1, 1];
 export const MID = 3.36,
   HIPS = [0.95, -1.28, 0],
@@ -19,8 +21,8 @@ export const MID = 3.36,
   FEET = [1.05, 0.1],
   SHOULDER = [2.12, 0.12, 0],
   UPPER = 1.55,
-  FORE = 1.45,
-  KNUCKLE = 1.32,
+  FORE = 1.45;
+const KNUCKLE = 1.32,
   FACE = 1.66;
 const X = at(0, 0, 0, 0, PI / 2, 0),
   mirror = (l) =>
@@ -576,7 +578,8 @@ export function makeModel() {
     );
     take(Pn, 'black', 'sole');
   }
-  // ---- what he holds together once he is a friend: two halves of a hut wall, a steel strap, and the screws the little ones put in
+  // ---- what he holds together once he is a friend: two halves of a hut wall, a steel strap, and the screws the little
+  // ones put in
   const wood = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }),
     A = [0.62, 0.4, 0.2],
     B = [0.52, 0.32, 0.15],
@@ -676,5 +679,3 @@ export function makeModel() {
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 1.9, 0], r: 2.1, size: 0.42 } }],
   };
 }
-void cos;
-void sin;

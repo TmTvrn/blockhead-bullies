@@ -6,14 +6,11 @@
 //   loose.fly('cyl0', from, { v: [x, y, z], spin: [x, y, z] rad/s, face: +-1 }, t)   sets the joint t seconds after it
 //                                left `from`
 import * as T from 'three';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 const { floor, sqrt, max, min } = Math,
   G = 34,
   UP = new T.Vector3(0, 1, 0),
-  V = () => new T.Vector3(),
-  smooth = (x) => {
-    x = max(0, min(1, x));
-    return x * x * (3 - 2 * x);
-  };
+  V = () => new T.Vector3();
 // Measures every piece once and gives { where, fly }.
 export function makeLoose(me, root, names) {
   const J = me.joints,
@@ -103,7 +100,7 @@ export function makeLoose(me, root, names) {
       }
     }
     const angle = Math.hypot(...spin),
-      k = smooth(t / max(0.2, rest * 0.92));
+      k = ease(t / max(0.2, rest * 0.92));
     r.setFromAxisAngle(a.fromArray(spin).normalize(), angle * min(t, rest))
       .multiply(q)
       .slerp(end, k);
@@ -116,8 +113,6 @@ export function makeLoose(me, root, names) {
   }
   return { where, fly };
 }
-const clamp01 = (x) => max(0, min(1, x)),
-  mix = (a, b, k) => a + (b - a) * k;
 // A smooth way through [p, value] that never overshoots.
 export function course(keys) {
   const n = keys.length,

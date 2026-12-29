@@ -86,7 +86,6 @@ export function makeModel() {
       ].map(([p, q]) => [x + p, y, z + q]);
   const cross = (r, x, y, z, s) => at(x, y, z, 0, 0, (-s * PI) / 2),
     drum = (y) => at(0, y, 0, 0, 0, PI / 2); // lathe standing out sideways; lathe lying along x
-  const round = (r, y, n = 9) => circle(r, 2 * n, 0, y, PI / (2 * n));
   nodes.push({ name: 'all', at: [0, 0, 0], shade: 'all' });
   node('body', BODY);
   node('mast', BODY);

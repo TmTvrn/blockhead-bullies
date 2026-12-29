@@ -1,26 +1,21 @@
 // node studies/crew/arena/shot.cjs out.jpg who [moments] [WIDTHxHEIGHT] [friend|burst]     pictures out of a fight that plays itself, side by side in one file
 //   moments: start,wind,strike,open,hit,off,sorry,helps,ko or seconds. Builds nothing: run tools/arena.mjs first. COLS=3 SIZE=1024
-const fs = require('fs'),
-  path = require('path'),
-  { chromium } = require('playwright');
+const path = require('path'),
+  { launch, openPage, run, savePicture, urlOf } = require('../../tools/browser.mjs');
 const [out, who, what = 'wind,strike,open,off,helps', box = '800x500', way = 'friend'] = process.argv.slice(2),
   [W, H] = box.split('x').map(Number),
   COLS = +(process.env.COLS || 3);
-(async () => {
-  const b = await chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    }),
-    p = await b.newPage({ viewport: { width: W, height: H } });
-  p.on('pageerror', (e) => console.log('ERR', e.message, e.stack?.slice(0, 400)));
-  p.on('console', (m) => m.type() === 'error' && console.log('ERR', m.text().slice(0, 600)));
-  await p.goto(
-    `file://${path.join(__dirname, '../dist/arena.html')}?still&quality=${process.env.QUALITY || 'medium'}&size=${process.env.SIZE || 1024}#${who}`,
-  );
-  await p.waitForFunction(
-    () => window.go?.ready || /could not/.test(document.getElementById('wait').textContent),
-    null,
-    { timeout: 400000 },
-  );
+run(async () => {
+  const { QUALITY = 'medium', SIZE = 1024 } = process.env,
+    b = await launch(),
+    page = path.join(__dirname, '../dist/arena.html'),
+    p = await openPage(b, urlOf(page, `?still&quality=${QUALITY}&size=${SIZE}#${who}`), {
+      width: W,
+      height: H,
+      kinds: ['error'],
+      ready: `window.go?.ready || /could not/.test(document.getElementById('wait').textContent)`,
+      wait: 400000,
+    });
   const u = await p.evaluate(
     ([list, way, COLS, W, H]) => {
       const G = window.go,
@@ -73,10 +68,7 @@ const [out, who, what = 'wind,strike,open,off,helps', box = '800x500', way = 'fr
     },
     [what.split(','), way, COLS, W, H],
   );
-  fs.writeFileSync(out, Buffer.from(u[0].split(',')[1], 'base64'));
+  savePicture(out, u[0]);
   console.log(out, u[1]);
   await b.close();
-})().catch((e) => {
-  console.log(e.message.slice(0, 800));
-  process.exit(1);
 });

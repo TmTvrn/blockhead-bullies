@@ -46,13 +46,68 @@ void body(){
 }`;
 // gloss: roughness, lacquer, its roughness, lumps · haze: depth of the clouds, their contrast, wisps, opacity (clear kinds) · use: worn edge, scratches, fingers, height of the slime's light
 const LOOK = {
-  violet: { deep: '#3b1746', light: '#6d3380', edge: '#b27ad2', gloss: [0.30, 1, 0.05, 0.005], haze: [0.03, 0.4, 0.05, 1], use: [0.4, 0.04, 0.16, -99] },
-  floor: { deep: '#30263a', light: '#584862', edge: '#a48cb4', gloss: [0.24, 1, 0.07, 0.004], haze: [0.16, 0.5, 0.14, 1], use: [0.2, 0.05, 0.2, -99], defines: { DRAG: '' } },
-  lilac: { deep: '#4a2f58', light: '#80608a', edge: '#f3dcff', gloss: [0.16, 1, 0.05, 0.016], haze: [0.2, 0.7, 0.25, 0.78], use: [0.7, 0.05, 0.14, 0.02], through: '#8fd400', see: { transparent: true } },
-  clear: { deep: '#8f86b8', light: '#b9b2dc', edge: '#f1ecff', gloss: [0.06, 1, 0.035, 0.004], haze: [0.05, 0.4, 0.06, 0.07], use: [0.6, 0.08, 0.1, -99], see: { transparent: true, depthWrite: false, side: T.DoubleSide } },
-  rim: { deep: '#a9d3e4', light: '#dff3fa', edge: '#ffffff', gloss: [0.10, 1, 0.12, 0.006], haze: [0.05, 0.4, 0.10, 0.16], use: [0.7, 0.06, 0.1, -99], lip: '#8fd6f0', see: { transparent: true, depthWrite: false } },
-  black: { deep: '#0d0b10', light: '#211d26', edge: '#6a6370', gloss: [0.42, 0.65, 0.16, 0.005], haze: [0, 0.5, 0, 1], use: [0.35, 0.05, 0.25, -99] },
-  cream: { deep: '#bdb3a0', light: '#e2dbcb', edge: '#fffaf0', gloss: [0.34, 0.8, 0.09, 0.005], haze: [0.01, 0.35, 0.05, 1], use: [0.4, 0.04, 0.2, -99] },
+  violet: {
+    deep: '#3b1746',
+    light: '#6d3380',
+    edge: '#b27ad2',
+    gloss: [0.3, 1, 0.05, 0.005],
+    haze: [0.03, 0.4, 0.05, 1],
+    use: [0.4, 0.04, 0.16, -99],
+  },
+  floor: {
+    deep: '#30263a',
+    light: '#584862',
+    edge: '#a48cb4',
+    gloss: [0.24, 1, 0.07, 0.004],
+    haze: [0.16, 0.5, 0.14, 1],
+    use: [0.2, 0.05, 0.2, -99],
+    defines: { DRAG: '' },
+  },
+  lilac: {
+    deep: '#4a2f58',
+    light: '#80608a',
+    edge: '#f3dcff',
+    gloss: [0.16, 1, 0.05, 0.016],
+    haze: [0.2, 0.7, 0.25, 0.78],
+    use: [0.7, 0.05, 0.14, 0.02],
+    through: '#8fd400',
+    see: { transparent: true },
+  },
+  clear: {
+    deep: '#8f86b8',
+    light: '#b9b2dc',
+    edge: '#f1ecff',
+    gloss: [0.06, 1, 0.035, 0.004],
+    haze: [0.05, 0.4, 0.06, 0.07],
+    use: [0.6, 0.08, 0.1, -99],
+    see: { transparent: true, depthWrite: false, side: T.DoubleSide },
+  },
+  rim: {
+    deep: '#a9d3e4',
+    light: '#dff3fa',
+    edge: '#ffffff',
+    gloss: [0.1, 1, 0.12, 0.006],
+    haze: [0.05, 0.4, 0.1, 0.16],
+    use: [0.7, 0.06, 0.1, -99],
+    lip: '#8fd6f0',
+    see: { transparent: true, depthWrite: false },
+  },
+  black: {
+    deep: '#0d0b10',
+    light: '#211d26',
+    edge: '#6a6370',
+    gloss: [0.42, 0.65, 0.16, 0.005],
+    haze: [0, 0.5, 0, 1],
+    use: [0.35, 0.05, 0.25, -99],
+  },
+  cream: {
+    deep: '#bdb3a0',
+    light: '#e2dbcb',
+    edge: '#fffaf0',
+    gloss: [0.34, 0.8, 0.09, 0.005],
+    haze: [0.01, 0.35, 0.05, 1],
+    use: [0.4, 0.04, 0.2, -99],
+  },
 };
 // The blurred mirror in the polish. It reaches further down than up, as reflections on a brushed plate do, and takes the place of the painted sky.
 const MIRROR = `
@@ -64,7 +119,44 @@ const MIRROR = `
   #endif`;
 // The melted lip is wetter than anything else in the room.
 // A highlight on clear plastic is as bright as on solid plastic, however little there is behind it.
-const SHINE = '{vec3 h=clearcoatSpecularIndirect+clearcoatSpecularDirect+reflectedLight.directSpecular;diffuseColor.a=clamp(diffuseColor.a+smoothstep(.22,1.1,max(h.r,max(h.g,h.b)))*.8,0.,1.);}';
+const SHINE =
+  '{vec3 h=clearcoatSpecularIndirect+clearcoatSpecularDirect+reflectedLight.directSpecular;diffuseColor.a=clamp(diffuseColor.a+smoothstep(.22,1.1,max(h.r,max(h.g,h.b)))*.8,0.,1.);}';
 const WET = 'clearcoatSpecularIndirect*=1.9;clearcoatSpecularDirect*=1.6;';
-export const PLASTIC = Object.fromEntries(Object.entries(LOOK).map(([name, l]) => [name, (s) => make(name, l.see ?? {}, { family: 'plastic', body, after: name === 'lilac' ? WET : l.see ? SHINE : MIRROR, before: name === 'floor' && s.mirror ? (renderer, scene, camera) => s.mirror.draw(renderer, scene, camera, s.floors) : undefined, defines: { ...l.defines, ...(name === 'floor' && s.mirror ? { MIRROR: '' } : {}), ...(l.see ? { CLEAR: '' } : {}), ...(l.lip ? { LIP: '' } : {}) }, uses: l.defines ? ['flow', 'wood', 'wear'] : ['flow', 'wear'],
-  uniforms: { ...(name === 'floor' ? s.mirror?.uniforms : {}), uDeep: rgb(l.deep), uLight: rgb(l.light), uEdge: rgb(l.edge), uThrough: rgb(l.through ?? '#000'), uLip: rgb(l.lip ?? '#000'), uGloss: num(...l.gloss), uHaze: num(...l.haze), uUse: num(...l.use) } }, s)]));
+export const PLASTIC = Object.fromEntries(
+  Object.entries(LOOK).map(([name, l]) => [
+    name,
+    (s) =>
+      make(
+        name,
+        l.see ?? {},
+        {
+          family: 'plastic',
+          body,
+          after: name === 'lilac' ? WET : l.see ? SHINE : MIRROR,
+          before:
+            name === 'floor' && s.mirror
+              ? (renderer, scene, camera) => s.mirror.draw(renderer, scene, camera, s.floors)
+              : undefined,
+          defines: {
+            ...l.defines,
+            ...(name === 'floor' && s.mirror ? { MIRROR: '' } : {}),
+            ...(l.see ? { CLEAR: '' } : {}),
+            ...(l.lip ? { LIP: '' } : {}),
+          },
+          uses: l.defines ? ['flow', 'wood', 'wear'] : ['flow', 'wear'],
+          uniforms: {
+            ...(name === 'floor' ? s.mirror?.uniforms : {}),
+            uDeep: rgb(l.deep),
+            uLight: rgb(l.light),
+            uEdge: rgb(l.edge),
+            uThrough: rgb(l.through ?? '#000'),
+            uLip: rgb(l.lip ?? '#000'),
+            uGloss: num(...l.gloss),
+            uHaze: num(...l.haze),
+            uUse: num(...l.use),
+          },
+        },
+        s,
+      ),
+  ]),
+);

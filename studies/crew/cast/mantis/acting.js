@@ -1,8 +1,10 @@
-// How Mantis moves. His face, his front blade and his feet are a gentleman's. His second arm is not: it does what it likes behind his back.
-// aim() turns a state into plain numbers: feet on the floor, wrists in the frame of his coat, and which way each blade points.
+// How Mantis moves. His face, his front blade and his feet are a gentleman's. His second arm is not: it does what it
+// likes behind his back.
+// aim() turns a state into plain numbers: feet on the floor, wrists in the frame of his coat, and which way each blade
+// points.
 // apply() finds knees and elbows. The front foot is his left (1), the rear foot his right (0), and they never cross.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { makeFrame } from '../../kit/acting/frame.js';
@@ -11,8 +13,7 @@ import { shiver } from '../../kit/first.js';
 import { ANKLE, ARM, FORE, HIP, MID, SHIN, THIGH, TIP, UP } from './model.js';
 const { exp, floor, sqrt } = Math,
   TAU = 2 * PI,
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Mantis',
   line: 'A fencing master with perfect manners and one arm that has none.',
@@ -46,7 +47,8 @@ export const REEL = {
   Helps: [...act('helps', 4.4), ...act('helps', 4.4)],
   'Knocked out': [['die', LONG]],
 };
-// Poses of an arm: wrist [x, y, z] in the coat's frame (x counted outward), elbow direction [out, up, front], blade [pitch, yaw, roll].
+// Poses of an arm: wrist [x, y, z] in the coat's frame (x counted outward), elbow direction [out, up, front], blade
+// [pitch, yaw, roll].
 const A = {
     guard: [2.35, 1.5, 1.45, 0.9, -1, -0.5, 0.1, 0.95, 0.12],
     salute: [1.95, 1.75, 1.5, 0.9, -1, -0.1, -0.2, 1.35, 0],
@@ -305,7 +307,8 @@ export function makeActing(me) {
   }
 
   function wind(t, p, F) {
-    // Heels together, blade upright beside his face, a bow. So far, a perfect gentleman. En garde. Down on the rear leg. Wait for it.
+    // Heels together, blade upright beside his face, a bow. So far, a perfect gentleman. En garde. Down on the rear
+    // leg. Wait for it.
     const close = ease((p - 0.02) / 0.12) * (1 - ease((p - 0.5) / 0.1)),
       sal = ease((p - 0.04) / 0.14),
       snap = beat(p, 0.15, 0.17, 0.18, 0.26),
@@ -400,7 +403,8 @@ export function makeActing(me) {
     F.glow = 0.5 * (1 - ease((p - 0.12) / 0.1));
   }
   function recover(t, p, F) {
-    // He looks at his own arm. That was not him! No, no, no, says the good blade. Off with you. And then the deepest bow there is.
+    // He looks at his own arm. That was not him! No, no, no, says the good blade. Off with you. And then the deepest
+    // bow there is.
     const start = 1 - ease((p - 0.24) / 0.09),
       hello = span(p, 0.005, 0.075, 0.012),
       shy = ease((p - 0.14) / 0.05),
@@ -469,7 +473,8 @@ export function makeActing(me) {
     F.up = -0.4 * no + 0.9 * peek;
     F.brow = p < 0.08 ? 1 : no > 0.4 ? -0.8 : bow;
   }
-  // Second trick: the front foot stamps twice, three stabs like a sewing machine, and one full turn with the blade held level.
+  // Second trick: the front foot stamps twice, three stabs like a sewing machine, and one full turn with the blade held
+  // level.
   function riposte(t, p, F) {
     const T0 = [0.2, 0.285, 0.43],
       tw = ease((p - 0.55) / 0.2),
@@ -503,7 +508,8 @@ export function makeActing(me) {
     F.brow = -0.7 * (1 - end);
     F.glow = 0.3 * s;
   }
-  // First blade off: he bows, begs your pardon, and draws the other. Second off: he salutes with an empty wrist, and holds it, and holds it.
+  // First blade off: he bows, begs your pardon, and draws the other. Second off: he salutes with an empty wrist, and
+  // holds it, and holds it.
   function disarmed(t, p, F) {
     const [L1, L2] = LOST,
       one = p >= L1,
@@ -582,7 +588,8 @@ export function makeActing(me) {
     F.up -= 0.5 * off;
     F.brow = p > 0.7 ? 0.9 : 0;
   }
-  // Down on one knee, both forearms before his face like closed shutters. A slit. Then the shutters open and sink, palms down, to his knee.
+  // Down on one knee, both forearms before his face like closed shutters. A slit. Then the shutters open and sink,
+  // palms down, to his knee.
   function surrender(t, p, F) {
     P.gone0 = P.gone1 = 9;
     const q = p * 5.2,
@@ -616,7 +623,11 @@ export function makeActing(me) {
       nudge(i, { x: 0.42 * slit * hide + 0.05 * b * hide, y: -0.1 * thud * hide + 0.04 * b * (i ? 1 : -1) * hide });
       arm(i, 'knee', low);
     }
-    if (low > 0) (nudge(0, { x: -0.75 * low, z: 0.1 * low }), nudge(1, { x: 0.05 * low })); // knee down, thud, and he shakes behind his shutters; the key on his back rattles
+    // knee down, thud, and he shakes behind his shutters; the key on his back rattles
+    if (low > 0) {
+      nudge(0, { x: -0.75 * low, z: 0.1 * low });
+      nudge(1, { x: 0.05 * low });
+    }
     P.key = 0.5 * b;
     F.look = 0.9 * (span(q, 2.25, 2.55, 0.05) - span(q, 2.62, 2.92, 0.05));
     F.up = 0.35 * down - 0.4 * low;
@@ -667,11 +678,10 @@ export function makeActing(me) {
     F.look = 0.4 * give;
     F.brow = 0.9;
   }
-  // The melon on its stump: one stroke, the end drops off, the slice tips on to the flat of the blade, rides there, and slides to the guest's plate.
+  // The melon on its stump: one stroke, the end drops off, the slice tips on to the flat of the blade, rides there, and
+  // slides to the guest's plate.
   const SLASH = [0.95, 0.25, 2.1, 0.9, -0.8, 0, 1.75, 0, 0],
-    one = V(1, 1, 1),
     m1 = new T.Matrix4(),
-    m2 = new T.Matrix4(),
     qa = new T.Quaternion(),
     qb = new T.Quaternion(),
     SPOT = [0.95, 2.12, 4.2],
@@ -753,7 +763,8 @@ export function makeActing(me) {
       F.up = 0.1;
       F.mood = w > 0.5 ? (edge < 0.6 ? 'wink' : 'sniff') : 'smug';
     } else if (bad >= 0) {
-      // The other one creeps out beside his head, all by itself, and beckons. He coughs. It is gone. He hopes that you did not see it.
+      // The other one creeps out beside his head, all by itself, and beckons. He coughs. It is gone. He hopes that you
+      // did not see it.
       const out = ease((bad - 0.05) / 0.2) * (1 - ease((bad - 0.56) / 0.03)),
         cough = beat(bad, 0.5, 0.54, 0.58, 0.64),
         see = span(bad, 0.3, 0.5, 0.03),
@@ -784,8 +795,7 @@ export function makeActing(me) {
   }
 
   // ---- numbers into joints
-  const q = new T.Quaternion(),
-    e = new T.Euler(),
+  const e = new T.Euler(),
     hip = V(),
     v = V(),
     w = V(),

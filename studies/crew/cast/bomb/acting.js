@@ -1,4 +1,5 @@
-// The bomb's old moves are the original's (studies/bullies-v2/bomb/acting.js), untouched. Here is what happens when somebody takes the fuse instead of setting it off.
+// The bomb's old moves are the original's (studies/bullies-v2/bomb/acting.js), untouched. Here is what happens when
+// somebody takes the fuse instead of setting it off.
 import * as T from 'three';
 import { broken } from '../../kit/broken.js';
 import { ease } from '../../../../game/src/core/math.js';
@@ -7,14 +8,16 @@ import { REEL as OLD } from '../../../bullies-v2/reel.js';
 import { ANKLE, HIP, LEG, MID, PETALS } from './model.js';
 import { LONG as CHANGE, ON, flight } from '../../kit/change.js';
 import { ASKEW, CROOKED, LATE, change as moment, hauling, sleeping } from './helps.js';
-import { euler, extend, hulls, lowest, matrixOf, place, shiver, way } from '../../kit/first.js';
+import { lowest } from '../../kit/acting/boots.js';
+import { euler, extend, hulls, matrixOf, place, shiver, way } from '../../kit/first.js';
 const { PI, abs, cos, exp, max, min, sin } = Math,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion();
 const T_OFF = 7.2,
   act = (what, time) => [['act', time, { extra: { act: what } }]];
-// Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was. In all other clips nothing of him goes under it.
+// Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was.
+// In all other clips nothing of him goes under it.
 const DIGS = [
   'socket of the fuse',
   'hinge',
@@ -102,7 +105,8 @@ export function makeActing(me) {
     }
     return -y * size;
   };
-  // o: x y z rx ry rz size of the ball; tuck 1 = the boots sit close under him and turn with him; roll 1 = he lies on whatever is lowest; boots [z, y, pitch, x] each
+  // o: x y z rx ry rz size of the ball; tuck 1 = the boots sit close under him and turn with him; roll 1 = he lies on
+  // whatever is lowest; boots [z, y, pitch, x] each
   function stand(o) {
     const body = J.body,
       size = o.size ?? 1,
@@ -248,7 +252,8 @@ export function makeActing(me) {
       place(me, J.fuse0, p, DEAD);
     };
 
-  // ---- the star is gone. He looks for it: bends his fuse down before his nose, and squints at the bare end. Well, then without. He swells, he rattles, he glows: pff. And that was the fuse.
+  // ---- the star is gone. He looks for it: bends his fuse down before his nose, and squints at the bare end. Well,
+  // then without. He swells, he rattles, he glows: pff. And that was the fuse.
   const PFF = 4.45,
     DROP = 5.05;
   function disarmed(t, p, S) {
@@ -430,7 +435,8 @@ export function makeActing(me) {
     if (bump) J.lid.rotation.x -= 0.06 * bump;
   }
 
-  // ---- no hands, no cloak, but he is round. In come the boots; he rolls onto his own face. It is dark and safe in there. After a while he rolls back an inch.
+  // ---- no hands, no cloak, but he is round. In come the boots; he rolls onto his own face. It is dark and safe in
+  // there. After a while he rolls back an inch.
   function surrender(t, p, S) {
     const s = p * 4,
       calm = S.reduce ? 0.35 : 1;
@@ -526,7 +532,8 @@ export function makeActing(me) {
       );
   }
 
-  // ---- they bring him his fuse, and the smallest one his star. He makes himself round and small. Nothing goes off. It lands, it leans. Then he tries it, very low: a light. Oh. That is what it is good for.
+  // ---- they bring him his fuse, and the smallest one his star. He makes himself round and small. Nothing goes off. It
+  // lands, it leans. Then he tries it, very low: a light. Oh. That is what it is good for.
   const A = new T.Matrix4(),
     B = new T.Matrix4(),
     C = new T.Matrix4(),

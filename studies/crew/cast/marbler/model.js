@@ -7,12 +7,12 @@
 //   all > latch (brass pin of the trunnion: the mount), slide L/R (hip block), shank L/R (rod), tread L/R > wheel L/R 0..1, upper, fore, hand > f0 f1 f2 (fingers), thumb, balls (instanced, in the space of `all`), kids (instanced)
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
-import { screw, rivet, bolt } from '../../../bullies-v2/kit/hardware.js';
+import { screw, bolt } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tread, Coil, glass, steelSkin } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
-const { sin, cos, PI, abs, hypot, max, min, atan2 } = Math,
+const { sin, cos, PI, hypot, max, min } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const BODY = [0, 2.2, 0],
   PIV = [3.0, 4.35, 0],
@@ -25,7 +25,6 @@ export const PITCH = 1.36,
   S0 = -0.98,
   RB = 0.56,
   TOP = 3.7,
-  FOOT = -1.62,
   HOME = 0.5; // screw; where a ball rides; ends of the tube; how far the screw can back out
 export const TREAD = 1.72,
   HIP = [0.6, 2.12],
@@ -272,7 +271,7 @@ export function makeModel() {
   }
   // Back: a bolted service plate, set into a frame, and two cast brackets with feet that carry the gutter.
   {
-    const oct = (x, y, c, g = 0) =>
+    const oct = (x, y, c) =>
         [
           [-x + c, -y],
           [x - c, -y],
@@ -533,8 +532,6 @@ export function makeModel() {
         [0, 1, 0],
       ],
     },
-    oct = (r, y0, y1, o) =>
-      b.plate(circle(r, 8, 0, 0, PI / 8), y0, y1, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.05, ...o }),
     bore = (r) => [circle(r, 24)],
     flat = at(0, 0, 0, -PI / 2, 0, 0);
   // Rings, not lids: the wear of rim and bore must not overlap, or the plate closes over the hole.

@@ -4,10 +4,9 @@
 //   f.pose(state)   f.leaving(tag, state, names) -> where these joints were in that state
 //   f.moments((phase, act, over) => ...) in tick
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { clock } from '../stuff.js';
 import { makeLoose } from './loose.js';
-const mix = (a, b, k) => a + (b - a) * k;
 // One frame for one bully; `fade` in seconds, `hard` = phases that start without a fade, `keep` = numbers never faded.
 export function makeFrame(
   me,

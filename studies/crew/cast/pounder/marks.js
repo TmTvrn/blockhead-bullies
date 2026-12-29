@@ -13,7 +13,6 @@ const KEPT = new Set([
   'ankle ball',
   'cuff',
   'knee',
-  'wrist',
   'knuckle bed',
   'thumb ball',
   'finger pin',

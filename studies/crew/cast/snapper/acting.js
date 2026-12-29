@@ -1,8 +1,9 @@
-// How Snapper moves. He is a very bad hider: he lies flat with his eyes shut, and every giggle he holds in rattles his jaws.
-// aim() turns a state into plain numbers; apply() turns numbers and springs into joints. When he topples, `spin` rolls him over the
-// real outline of his boots, jaws and button, so he never sinks in and never slides.
+// How Snapper moves. He is a very bad hider: he lies flat with his eyes shut, and every giggle he holds in rattles his
+// jaws.
+// aim() turns a state into plain numbers; apply() turns numbers and springs into joints. When he topples, `spin` rolls
+// him over the real outline of his boots, jaws and button, so he never sinks in and never slides.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { makeFrame } from '../../kit/acting/frame.js';
@@ -12,8 +13,7 @@ import { ANKLE, DUCK, HALF, HIP, KNOB, MID, PIN, PRESS, REACH, SHUT, TALL, UP } 
 import { weld } from '../../kit/weld.js';
 const { exp, floor } = Math,
   TAU = 2 * PI,
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Snapper',
   line: 'The worst hider in the world: he shuts his eyes, so nobody can see him, and then he giggles.',
@@ -56,13 +56,13 @@ const LEAP = 2.7,
   STAND = 0.6,
   WALK = 2.9,
   STANCE = 0.98,
-  LOW = 0.86,
   CLICK = 0.5,
   HOMEAT = 0.62,
   LOST = [0.1, 0.53],
   WALL = [0.35, 2.75],
   BURST = 0.36;
-// His outline from the side with the jaws shut [z, y], and for every angle how high his middle must be and how far he has rolled.
+// His outline from the side with the jaws shut [z, y], and for every angle how high his middle must be and how far he
+// has rolled.
 const CORE = 2.2,
   EDGE = [
     [1.1, 0],
@@ -166,7 +166,8 @@ export function makeActing(me) {
       P.j0 = a;
       P.j1 = b;
     };
-  // Flat on the floor, k = 0..1: one boot sticks out before him, the other behind, and he is sure that nobody can see them.
+  // Flat on the floor, k = 0..1: one boot sticks out before him, the other behind, and he is sure that nobody can see
+  // them.
   const lie = (k, first = k, second = k) => {
     P.y -= (MID - 0.16) * k;
     put(0, 0.12 * first, -1.62 * first, 0.35 * first * (1 - first) * 2, 0.0, mix(-0.25, -0.5, first));
@@ -324,7 +325,8 @@ export function makeActing(me) {
   }
 
   function wind(t, p, F) {
-    // Down goes the dish, clack go the jaws, eyes shut: gone! Nobody here. One giggle, one look, one more giggle. Then he cannot hold it.
+    // Down goes the dish, clack go the jaws, eyes shut: gone! Nobody here. One giggle, one look, one more giggle. Then
+    // he cannot hold it.
     const down = ease((p - 0.03) / 0.09),
       flat = ease((p - 0.1) / 0.035),
       bounce = p > 0.135 ? exp(-(p - 0.135) * 45) * abs(sin((p - 0.135) * 110)) : 0,
@@ -364,7 +366,6 @@ export function makeActing(me) {
     const u = clamp01((p - 0.02) / (LAND - 0.02)),
       up = 4 * u * (1 - u),
       kick = 1 - ease(p / 0.06),
-      x = max(0, p - LAND),
       clap = clamp01((p - LAND) / (CLAP - LAND)) ** 2,
       after = max(0, p - CLAP),
       ring = p > CLAP ? exp(-after * 16) * cos(after * 60) : 0;
@@ -389,7 +390,8 @@ export function makeActing(me) {
   function recover(t, p, F) {
     const r = p * RECOVER;
     P.p = p = r < TIP ? (r / TIP) * 0.33 : 0.33 + (r - TIP) / 6.2; // from here on p is the old clock of the topple
-    // The miss: he has himself by both cheeks. No hands. The button is on top of his head, so there is only one way. It throws him all the way home.
+    // The miss: he has himself by both cheeks. No hands. The button is on top of his head, so there is only one way. It
+    // throws him all the way home.
     const stuck = 1 - ease((p - CLICK) / 0.008),
       tug = beat(r, 0.3, 0.42, 0.5, 0.56) + 1.3 * beat(r, 0.56, 0.7, 0.8, 0.86),
       pull = span(r, 0.86, 1.2, 0.05),
@@ -496,7 +498,8 @@ export function makeActing(me) {
     F.mood = p < 0.12 ? 'smug' : p < 0.57 ? 'manic' : p < 0.86 ? 'haha' : 'smug';
     F.glow = 0.3 * max(0, c);
   }
-  // One pin, one jaw. With the other he still claps, and slaps his own cheek with it. Then that one goes too, and lands standing up.
+  // One pin, one jaw. With the other he still claps, and slaps his own cheek with it. Then that one goes too, and lands
+  // standing up.
   function disarmed(t, p, F) {
     const [A, B] = LOST,
       one = p >= A,
@@ -527,7 +530,8 @@ export function makeActing(me) {
     const see = span(p, 0.6, 0.72, 0.02),
       tap = beat(p, 0.8, 0.82, 0.83, 0.85) + beat(p, 0.87, 0.89, 0.9, 0.92);
     P.btn =
-      0.16 * tap + 0.16 * beat(p, 0.935, 0.955, 0.965, 0.98) + 0.07 * abs(sin(p * 210)) * span(p, 0.745, 0.785, 0.015); // it rattles under his look
+      // it rattles under his look
+      0.16 * tap + 0.16 * beat(p, 0.935, 0.955, 0.965, 0.98) + 0.07 * abs(sin(p * 210)) * span(p, 0.745, 0.785, 0.015);
     P.duck += 0.06 * beat(p, 0.935, 0.955, 0.965, 0.98);
     P.duck += 0.12 * tap; // presses his button. Nothing left to open
     F.look = -0.95 * look + 0.5 * see;
@@ -552,7 +556,8 @@ export function makeActing(me) {
                       : 'sleepy';
     F.brow = tough ? -0.5 : 0.9;
   }
-  // The best hiding place he ever had: his own jaw, standing in front of him. Both boots stick out. Then one eye comes round the side.
+  // The best hiding place he ever had: his own jaw, standing in front of him. Both boots stick out. Then one eye comes
+  // round the side.
   function surrender(t, p, F) {
     P.gone0 = P.gone1 = 9;
     const down = ease((p - 0.01) / 0.07) * (1 - ease((p - 0.72) / 0.14)),
@@ -569,8 +574,8 @@ export function makeActing(me) {
     const bump = beat(p, 0.53, 0.542, 0.546, 0.565);
     P.wall = min(1, P.shake + 0.9 * bump);
     P.shake += 0.7 * bump;
-    /* he leans on it too hard, and it rattles */ P.btn =
-      0.09 * sin(t * 62) * P.wall + 0.15 * beat(p, 0.945, 0.96, 0.965, 0.985);
+    // he leans on it too hard, and it rattles
+    P.btn = 0.09 * sin(t * 62) * P.wall + 0.15 * beat(p, 0.945, 0.96, 0.965, 0.985);
     P.duck += 0.05 * sin(t * 62 - 2) * P.wall;
     const lean = peek * (1 - 0.5 * again) * (1 - out);
     P.x = 0.95 * peek * (1 - 0.5 * again * (1 - out)) + 1.65 * ease((p - 0.72) / 0.19);
@@ -607,7 +612,8 @@ export function makeActing(me) {
     F.brow = 1.2;
     F.mood = p < 0.03 ? 'shock' : p < 0.43 ? 'stun' : again > 0.4 ? 'shock' : p < 0.9 ? 'dazed' : 'sleepy';
   }
-  // Later: the safety net. Flat and open; somebody small drops in; his jaws close like two hands, and he tips him out on his feet.
+  // Later: the safety net. Flat and open; somebody small drops in; his jaws close like two hands, and he tips him out
+  // on his feet.
   function helps(t, p, F) {
     lie(1);
     P.goneTo = p;
@@ -660,7 +666,8 @@ export function makeActing(me) {
       P.y -= 0.42 * d;
       jaws(mix(P.j0, 0.08, d) + 0.42 * cnt);
       P.btn += 0.14 * cnt;
-      /* one, two */ {
+      // one, two
+      {
         const lean = span(hide, 0.42, 0.51, 0.03) - span(hide, 0.53, 0.62, 0.03);
         P.x -= 0.16 * lean;
         P.rz += 0.05 * lean;
@@ -684,7 +691,8 @@ export function makeActing(me) {
       F.mood = eye > 0.4 ? 'sniff' : away > 0.4 ? 'smug' : back > 0.4 ? 'shock' : 'idle';
       F.brow = 0.5 * back;
       P.duck += 0.15 * back;
-    } else if (tell >= 0) P.j1 += 0.13 * beat(tell, 0.1, 0.22, 0.28, 0.42) + 0.2 * beat(tell, 0.5, 0.62, 0.7, 0.9); // it already itches, a little
+      // it already itches, a little
+    } else if (tell >= 0) P.j1 += 0.13 * beat(tell, 0.1, 0.22, 0.28, 0.42) + 0.2 * beat(tell, 0.5, 0.62, 0.7, 0.9);
   }
 
   // ---- numbers into joints
@@ -764,7 +772,8 @@ export function makeActing(me) {
     pieces(P);
     live.dizzy = P.dizzy;
   }
-  // Somebody small: falls onto the button, looks over the teeth of both jaws, slides down the lowered one, shakes himself and hops off.
+  // Somebody small: falls onto the button, looks over the teeth of both jaws, slides down the lowered one, shakes
+  // himself and hops off.
   const L = new T.Matrix4(),
     on = V(),
     jw = V(),
@@ -781,7 +790,7 @@ export function makeActing(me) {
     frame.loose.where('jaw1', L);
     let turn = 0,
       roll = 0,
-      sq = 0;
+      sq;
     const s = (p - DROP) * 4;
     if (p < DROP) {
       c.position.copy(on);
@@ -830,7 +839,8 @@ export function makeActing(me) {
       .multiplyScalar(ease((p - 0.1) / 0.02) * (1 - ease((p - 0.965) / 0.02)) + 1e-4);
     c.position.y -= 0.36 * sq;
   }
-  // A fallen jaw: the first lies where it stops rolling, the second lands on its straight edge and stays standing, a wall just for him.
+  // A fallen jaw: the first lies where it stops rolling, the second lands on its straight edge and stays standing, a
+  // wall just for him.
   const M = new T.Matrix4(),
     N = new T.Matrix4(),
     stand = new T.Quaternion().setFromRotationMatrix(M.makeBasis(V(0, 1, 0), V(0, 0, 1), V(1, 0, 0))),
@@ -997,7 +1007,6 @@ export function makeActing(me) {
       }
     });
   frame.pose(frame.S);
-  void TAU;
   return {
     pose: frame.pose,
     tick,

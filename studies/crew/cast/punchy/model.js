@@ -1,16 +1,21 @@
-// Punchy: a squat red box on two blue boots, and one blue fist that is bigger than he is, on a brass scissor lattice at his left side.
+// Punchy: a squat red box on two blue boots, and one blue fist that is bigger than he is, on a brass scissor lattice at
+// his left side.
 // He is 4.3 units tall, soles on y = 0, facing +z.
-// Joints: all > body (middle of the box) > grip (carrying handle, hinge along x), key (right side), turret (drum on his left, turns on x)
-//   > arm (king-pin with a latch, turns on y; this is where it comes off) > bar0a..bar4b (ten bars of the lattice), wrist (end frame)
+// Joints: all > body (middle of the box) > grip (carrying handle, hinge along x), key (right side), turret (drum on his
+// left, turns on x)
+//   > arm (king-pin with a latch, turns on y; this is where it comes off) > bar0a..bar4b (ten bars of the lattice),
+//     wrist (end frame)
 //   > glove (ball joint). all > bootL/R, legL/R (rods that slide up into him).
-// The lattice is solved: one angle opens all five crosses at once, and its outer pins slide in the slots of both end frames.
+// The lattice is solved: one angle opens all five crosses at once, and its outer pins slide in the slots of both end
+// frames.
 import * as T from 'three';
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
-const { sin, cos, PI, abs, max, min, hypot, sqrt } = Math,
+import { chamfered, soup } from '../../kit/shapes.js';
+const { sin, cos, PI, abs, max, min, hypot } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z);
 export const STAND = 2.32,
   HALF = [1.65, 1.25, 1.12],
@@ -23,21 +28,12 @@ export const SHOULDER = [2.42, 0.0, -0.55],
   BAR = 1.3,
   BALL = 0.36,
   SHUT = 1.4,
-  OPEN = 0.47,
-  LONG = CELLS * BAR * cos(OPEN); // lattice angle folded and stretched
+  OPEN = 0.47;
+const LONG = CELLS * BAR * cos(OPEN); // lattice angle folded and stretched
 export const PLATE = [0, 0.02, 1.27];
-const rounded = (w, h, c) => [
-  [-w + c, -h],
-  [w - c, -h],
-  [w, -h + c],
-  [w, h - c],
-  [w - c, h],
-  [-w + c, h],
-  [-w, h - c],
-  [-w, -h + c],
-];
 
-// ---- the glove, as a formula: mitt, rolled-in fingers and thumb are blobs that touch in a sharp crease. +z is where he hits.
+// ---- the glove, as a formula: mitt, rolled-in fingers and thumb are blobs that touch in a sharp crease. +z is where
+// he hits.
 const ball3 = (x, y, z, [a, b, c, r, s, t]) => {
   const u = (x - a) / r,
     v = (y - b) / s,
@@ -146,7 +142,7 @@ function skinOf(f, lo, hi, step) {
   return { P, N, I };
 }
 
-export const LEDGE = 9.6;
+const LEDGE = 9.6;
 export function makeModel() {
   const nodes = [],
     parts = [],
@@ -171,7 +167,7 @@ export function makeModel() {
 
   // ---- the box: a front and a back shell, screwed together over a dark gasket
   const oct = (k, z, c = 0.46) =>
-    rounded(W * k, H * (k * 0.98 + 0.02) - (1 - k) * 0.2, c * (0.6 + 0.4 * k)).map(([x, y]) => [x, y, z]);
+    chamfered(W * k, H * (k * 0.98 + 0.02) - (1 - k) * 0.2, c * (0.6 + 0.4 * k)).map(([x, y]) => [x, y, z]);
   b.block([...oct(1, 0.035), ...oct(1, D - 0.3), ...oct(0.86, D)], { bevel: 0.05, band: 0.09 });
   take('body', 'red', 'shell');
   b.block([...oct(1, -0.035), ...oct(1, -D + 0.3), ...oct(0.86, -D)], { bevel: 0.05, band: 0.09 });
@@ -198,13 +194,13 @@ export function makeModel() {
   take('body', 'red', 'ears');
   // The face, on a black step.
   b.plate(
-    rounded(1.0, 1.0, 0.2).map(([x, y]) => [x, y + PLATE[1]]),
+    chamfered(1.0, 1.0, 0.2).map(([x, y]) => [x, y + PLATE[1]]),
     D - 0.06,
     D + 0.05,
     { bevel: 0.02 },
   );
   take('body', 'black', 'face mount');
-  b.plate(rounded(0.98, 0.98, 0.15), -0.12, 0, { bevel: 0.045, band: 0.08 });
+  b.plate(chamfered(0.98, 0.98, 0.15), -0.12, 0, { bevel: 0.045, band: 0.08 });
   take('plate', 'yellow', 'face plate');
   [
     [-0.81, 0.81],
@@ -215,7 +211,7 @@ export function makeModel() {
   const face = makeFace('saw', { node: 'plate', size: 1.96, x: 0, y: 0.02, z: 0 });
   parts.push(...face.parts);
   // On top a lid with a carrying handle: somebody used to carry him about.
-  b.plate(rounded(0.86, 0.62, 0.22), H - 0.02, H + 0.13, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.04 });
+  b.plate(chamfered(0.86, 0.62, 0.22), H - 0.02, H + 0.13, { at: at(0, 0, 0, -PI / 2, 0, 0), bevel: 0.04 });
   take('body', 'red', 'lid');
   for (const s of [-1, 1]) {
     b.box(s * 0.6, H + 0.2, -0.1, 0.16, 0.2, 0.3, { bevel: 0.03 });
@@ -664,7 +660,8 @@ export function makeModel() {
   const guest = sponge(g, { color: '#f7c23a' });
   guest.visible = false;
   parts.push({ node: 'glove', mesh: guest, name: 'guest' });
-  // A ledge with soot under it, for "Helps" only: a wall, a slab that sticks out of it, and what the little one wipes off.
+  // A ledge with soot under it, for "Helps" only: a wall, a slab that sticks out of it, and what the little one wipes
+  // off.
   const stone = new T.MeshStandardMaterial({ color: '#8f8b84', roughness: 0.9 }),
     prop = (geo, mat, name) => {
       const m = new T.Mesh(geo, mat);
@@ -674,28 +671,18 @@ export function makeModel() {
       parts.push({ node: 'all', mesh: m, name });
       return m;
     },
-    bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z),
-    join = (l) => {
-      const o = new T.BufferGeometry();
-      for (const k of ['position', 'normal'])
-        o.setAttribute(
-          k,
-          new T.BufferAttribute(Float32Array.from(l.flatMap((g) => [...g.toNonIndexed().attributes[k].array])), 3),
-        );
-      return o;
-    };
+    bx = (x, y, z, a, b, c) => new T.BoxGeometry(a, b, c).translate(x, y, z);
   const ledge = prop(
-      join([bx(2.6, LEDGE / 2, -2.5, 4.4, LEDGE, 0.5), bx(2.6, LEDGE + 0.25, -1.0, 4.9, 0.5, 3.6)]),
+      soup([bx(2.6, LEDGE / 2, -2.5, 4.4, LEDGE, 0.5), bx(2.6, LEDGE + 0.25, -1.0, 4.9, 0.5, 3.6)]),
       stone,
       'ledge',
     ),
     soot = prop(
-      join([bx(0, 0, 0, 2.9, 0.1, 1.5), bx(0.3, 0, 0.2, 2.2, 0.12, 1.9), bx(-0.6, 0, -0.1, 1.1, 0.14, 1.75)]),
+      soup([bx(0, 0, 0, 2.9, 0.1, 1.5), bx(0.3, 0, 0.2, 2.2, 0.12, 1.9), bx(-0.6, 0, -0.1, 1.1, 0.14, 1.75)]),
       new T.MeshStandardMaterial({ color: '#2a2320', roughness: 1 }),
       'soot',
     );
   soot.position.set(2.75, LEDGE - 0.04, -0.15);
-  void sqrt;
   const scars = marks(nodes, parts);
   rub(parts);
   return {

@@ -37,8 +37,7 @@ export const STUD = { a: 1.7, r: 1.9 }; // steel stud on each end of the cap, an
 export const STACK = [0.62, 3.55, -2.08],
   TRAY = [0, 0.5, 0.61],
   FACE = [0, 3.66, 1.0];
-const flat = at(0, 0, 0, -PI / 2, 0, 0),
-  side = at(0, 0, 0, 0, -PI / 2, 0); // plates in [x, -z]; plates in [z, y] with x = -depth
+const side = at(0, 0, 0, 0, -PI / 2, 0); // plates in [x, -z]; plates in [z, y] with x = -depth
 const lift = (l, a, c) =>
   l.flatMap(([x, z]) => [
     [x, a, z],
@@ -311,15 +310,11 @@ export function makeModel() {
 
   // ---- the cap: two thick plates bent over the hinge line, cheeks down to the hinge, a brass boss each side
   {
-    const e = (0.44 * PI) / 1.8,
-      o = 0.2,
-      dir = (a, r) => [CAP[2] + cos(a) * r, CAP[1] + sin(a) * r],
+    const dir = (a, r) => [CAP[2] + cos(a) * r, CAP[1] + sin(a) * r],
       a0 = 0.77,
       a1 = 1.535,
       a2 = 2.3,
       k = 1 / cos((a1 - a0) / 2);
-    void e;
-    void o;
     const seg = (x0, x1, u, v, r0, r1) =>
       b.block(
         [u, v].flatMap((a) =>

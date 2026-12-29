@@ -1,10 +1,13 @@
-// Snapper: a trap that thinks it is invisible. A block of a head slides up and down in a low red dish; two thick half-moon jaws are hinged
-// on the rims of the dish, left and right, so shut they stand beside his cheeks and never cross his face. A bait button sits on his head:
+// Snapper: a trap that thinks it is invisible. A block of a head slides up and down in a low red dish; two thick
+// half-moon jaws are hinged on the rims of the dish, left and right, so shut they stand beside his cheeks and never
+// cross his face. A bait button sits on his head:
 // it opens the jaws, and with no hands there is only one way to press it: stand on it.
-// Joints: all (topples) > body (the dish) > head > button; body > jaw0/1 (z); all > leg0/1 (sleeve at the hip), rod0/1 (at the ankle), foot0/1.
+// Joints: all (topples) > body (the dish) > head > button; body > jaw0/1 (z); all > leg0/1 (sleeve at the hip), rod0/1
+// (at the ankle), foot0/1.
 //   0 is his right (-x), 1 his left.
-// How to disarm him: one brass pin head at the front end of each jaw hinge (`mounts`), knee height, pointing at you while he is stuck.
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
+// How to disarm him: one brass pin head at the front end of each jaw hinge (`mounts`), knee height, pointing at you
+// while he is stuck.
+import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
@@ -13,7 +16,8 @@ import { sponge } from '../../kit/stuff.js';
 const { sin, cos, PI } = Math,
   both = [-1, 1],
   ZX = -PI / 2;
-// Bottom of the dish when he stands; how far the head stands above it and ducks; hinge of a jaw [x, y]; reach and half length of a jaw.
+// Bottom of the dish when he stands; how far the head stands above it and ducks; hinge of a jaw [x, y]; reach and half
+// length of a jaw.
 export const MID = 1.05,
   UP = 0.86,
   DUCK = 0.8,
@@ -192,7 +196,8 @@ function head(b, parts, take) {
   take('button', 'red', 'button');
 }
 
-// A half moon, thick as a boot sole. Flat out it lies in x/z; its teeth lean up, so that they meet over his head when it is shut.
+// A half moon, thick as a boot sole. Flat out it lies in x/z; its teeth lean up, so that they meet over his head when
+// it is shut.
 function jaw(b, nodes, take, s, i) {
   const n = 'jaw' + i,
     N = 12,

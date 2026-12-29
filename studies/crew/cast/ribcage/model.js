@@ -1,26 +1,28 @@
-// The ribcage: a cube head on a slim red wall, and in front of it a round cell of six steel bars that are his arms. 1 unit = .43 m, he faces +z, his left is +x.
+// The ribcage: a cube head on a slim red wall, and in front of it a round cell of six steel bars that are his arms. 1
+// unit = .43 m, he faces +z, his left is +x.
 // Joints: all > body (the cell floor; the wall stands on it) > head (on its neck: y slides, y turns, x nods), key,
-//     gateL/R (the post; the tool: hinge pin and three bars) > barL0..2, barR0..2 (their knuckles, y: 0 shut, + open for L, - for R) ; bolt (in barL1, slides along y)
-//     legL/R (ball hip, +y runs to the ankle);  all > bootL/R (origin = ankle);  kid0, kid1: small guests for later, scale 0 until then.
-import * as T from 'three';
+//     gateL/R (the post; the tool: hinge pin and three bars) > barL0..2, barR0..2 (their knuckles, y: 0 shut, + open
+//       for L, - for R) ; bolt (in barL1, slides along y)
+//     legL/R (ball hip, +y runs to the ankle);  all > bootL/R (origin = ankle);  kid0, kid1: small guests for later,
+//       scale 0 until then.
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rubber } from '../../kit/stuff.js';
-import { beam } from '../cobra/shapes.js';
+import { beam } from '../../kit/shapes.js';
 import { strap, stump, torn } from '../../kit/broken.js';
 const { PI, sin, cos } = Math;
 export const STAND = 1.42,
   ANKLE = 0.52,
   HIP = [0.86, -0.22, -0.3],
-  FOOT = [0.98, -0.18],
-  CELL = -0.3,
-  POST = [1.58, 0, CELL],
-  R = 1.58,
-  BARS = [0.42, 1.12, 1.82],
-  NECK = [0, 2.42, -0.28],
-  HEAD = [1.36, 1.2, 1.1],
+  FOOT = [0.98, -0.18];
+const CELL = -0.3;
+export const POST = [1.58, 0, CELL];
+const R = 1.58;
+export const BARS = [0.42, 1.12, 1.82],
+  NECK = [0, 2.42, -0.28];
+const HEAD = [1.36, 1.2, 1.1],
   CHIN = 0.14;
 export const BOLT = { up: 0.52, down: 0.02 };
 
@@ -387,7 +389,6 @@ export function makeModel() {
       const e = p.geometry.attributes.edge;
       for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * 0.55);
     }
-  void T;
   // Each gate broke at its hinge pin: a stub below, a stub above, and one rib that would not let go.
   for (const [k, s] of [
     ['L', 1],

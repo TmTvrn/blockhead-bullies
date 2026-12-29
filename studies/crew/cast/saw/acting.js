@@ -1,16 +1,20 @@
-// Saw's old moves are the original's (studies/bullies-v2/saw/acting.js), untouched. Here is what happens when somebody takes his blades instead of breaking him.
-// Hull, legs and arms keep to the lengths of the model: a stub can only reach as far as his arms ever could, and that is not far.
+// Saw's old moves are the original's (studies/bullies-v2/saw/acting.js), untouched. Here is what happens when somebody
+// takes his blades instead of breaking him.
+// Hull, legs and arms keep to the lengths of the model: a stub can only reach as far as his arms ever could, and that
+// is not far.
 import * as T from 'three';
 import { ease } from '../../../../game/src/core/math.js';
 import { makeActing as original } from '../../../bullies-v2/saw/acting.js';
 import { REEL as OLD } from '../../../bullies-v2/reel.js';
-import { ARM, BLADE, HULL, LEG, LONG, NECK, SLEEVE } from './model.js';
-import { euler, extend, hulls, lowest, matrixOf, place, shiver, way } from '../../kit/first.js';
+import { ARM, BLADE, HULL, LEG, NECK, SLEEVE } from './model.js';
+import { lowest } from '../../kit/acting/boots.js';
+import { euler, extend, hulls, matrixOf, place, shiver, way } from '../../kit/first.js';
 const { PI, abs, acos, cos, exp, max, min, sin, sqrt } = Math,
   TAU = 2 * PI,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   Q = () => new T.Quaternion();
-// Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was. In all other clips nothing of him goes under it.
+// Only for his old Knocked out: there the game throws him through the air, and on the bench the floor is where it was.
+// In all other clips nothing of him goes under it.
 const DIGS = [
   'edges',
   'rim',
@@ -50,11 +54,11 @@ export const REEL = {
 // Where the blades lie in the end, left and right.
 const LIE = [V(-3.5, 0, 3.3), V(4.5, 0, 2.0)],
   X = V(1, 0, 0),
-  Y = V(0, 1, 0),
   DOWN = V(0, -1, 0);
 
 export function makeActing(me) {
-  for (const n of 'RL') me.joints['bite' + n].userData.follows = 'blade' + n; // no sparks without a blade, see kit/burst.js
+  // no sparks without a blade, see kit/burst.js
+  for (const n of 'RL') me.joints['bite' + n].userData.follows = 'blade' + n;
   const J = me.joints,
     hull = hulls(J),
     N = ['R', 'L'],
@@ -67,8 +71,7 @@ export function makeActing(me) {
     d3 = V(),
     q = Q(),
     q1 = Q(),
-    M = new T.Matrix4(),
-    Mi = new T.Matrix4();
+    M = new T.Matrix4();
   const floor = (n, p, turn) => {
     p.y = max(p.y, 0.005 - lowest(hull(n), turn, v));
     return p;
@@ -137,7 +140,8 @@ export function makeActing(me) {
     }
     J.key.rotation.z = o.key ?? 0;
   }
-  // An arm: el up and fw forward (radians from straight out), long, and how much further the wrist bends the same two ways.
+  // An arm: el up and fw forward (radians from straight out), long, and how much further the wrist bends the same two
+  // ways.
   const aim = (d, el, fw, out) => out.set(d * cos(el) * cos(fw), sin(el), cos(el) * sin(fw));
   function arm(i, { el = 0, fw = 0, long = ARM.rest, bel = 0, bfw = 0 }) {
     const d = sides[i],
@@ -149,7 +153,8 @@ export function makeActing(me) {
     let near = max(SLEEVE.near, (SLEEVE.rim + SLEEVE.r0 * si) / co, (SLEEVE.rim + SLEEVE.r * si) / co - SLEEVE.slope);
     near = min(near, 0.52);
     const l = max(ARM.min, near + SLEEVE.long + 0.12, min(ARM.max, long));
-    near = min(near + max(0, min(0.25, (l - near - SLEEVE.long - 0.16) * 0.5)), 0.52); // bent further than he should, the barrel stays on its stem
+    // bent further than he should, the barrel stays on its stem
+    near = min(near + max(0, min(0.25, (l - near - SLEEVE.long - 0.16) * 0.5)), 0.52);
     J['shoulder' + N[i]].quaternion.setFromUnitVectors(D, w);
     J['rod' + N[i]].position.set(d * l, 0, 0);
     J['sleeve' + N[i]].position.set(d * near, 0, 0);
@@ -188,7 +193,8 @@ export function makeActing(me) {
   };
   const pulse = (s, at, up, down) => (s < at ? 0 : s < at + up ? ease((s - at) / up) : 1 - ease((s - at - up) / down));
 
-  // ---- the left one is hit off its axle: it rolls away, he tips to the heavy side. "I have another one!" He lets it dance on the end of his arm, faster and faster. It was a left-hand thread.
+  // ---- the left one is hit off its axle: it rolls away, he tips to the heavy side. "I have another one!" He lets it
+  // dance on the end of his arm, faster and faster. It was a left-hand thread.
   const FREE = 4.3,
     LAND = 6.0;
   const faster = (s) => {
@@ -472,7 +478,8 @@ export function makeActing(me) {
     look(mood, x, y, o);
   }
 
-  // ---- two stubs, one face, and they do not reach. Whatever he tries, one eye stays out; so he may as well look. Then down they come.
+  // ---- two stubs, one face, and they do not reach. Whatever he tries, one eye stays out; so he may as well look. Then
+  // down they come.
   function surrender(t, p, S) {
     const s = p * 4,
       calm = S.reduce ? 0.35 : 1;

@@ -1,7 +1,7 @@
 // How the thunder loop moves. A wheel can not roll face first: so he tacks at you like a sailing boat, and does everything else in circles.
 // aim(): state -> plain numbers (P). apply(): numbers and springs -> every part, solved from positions: the hoop stands on its pads whatever its
 // lean (and drops a finger's width between two of them: that is the clack), the pinion turns as the teeth tell it, legs and spring arms reach by two bones.
-// The rides come from motion.js.
+// The rides come from rolling.js.
 // Hit while he lies flat after the main attack (`fell`): Punched keeps him down, and Disarmed begins on the floor: jolt, up over the boot, and the hoop goes off from there.
 // `die` is for the WHOLE bully only (showroom, clip by clip): it begins with hoop, cap and pinion on. After Disarmed or Surrender he bursts through kit/burst.js, from the pose he is in; never play `die` there.
 // The hoop:  x, z middle, w heading, a lean (+ = onto his back), lift, f its own turn, slip = pushed off backwards.   r = the hub's turn inside it,
@@ -11,8 +11,8 @@
 // Feet: planted (f.., in the space of `all`) or carried by the hub (t..), tN mixes. t.. are seen from the leg's own side: x outwards, z away from the hoop, toe outwards.
 // Arms: fold 0 = wheel holds the hoop, 1 = stands out, 2 = wheel over the eye.
 import * as T from 'three';
-import { makeSeam } from '../gravitydrop/seam.js';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { makeSeam } from '../../kit/seam.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
@@ -59,13 +59,16 @@ import {
   SLIP,
   thrown,
   sink,
-} from './motion.js';
+} from './rolling.js';
+import { tween } from '../../kit/fall.js';
+import { Sway, pace } from '../../kit/sway.js';
+import { bend, bone } from '../../kit/joints.js';
+import { spiral, Farthest, lowPoint, soleCorners } from '../../kit/hull.js';
 const { exp, floor, hypot, sqrt, round, atan2 } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   frac = (x) => x - floor(x),
   rnd = (i, k = 0) => frac(sin(i * 127.1 + k * 311.7 + 7.7) * 43758.5453),
   RAD = PI / 180;
@@ -92,7 +95,6 @@ const D = {
   help: 6.6,
   die: 4.3,
 };
-export const SOLES = ['footL', 'footR'];
 export const CARD = {
   name: 'Thunderloop',
   line: 'He has never met anything as interesting as his own spin.',
@@ -263,8 +265,7 @@ export function makeActing(me) {
       tuck(0, ...v);
       tuck(1, ...v);
     };
-  const tw = (u, a, b) => ease((u - a) / (b - a)),
-    out = (u, a, b) => 1 - tw(u, a, b);
+  const out = (u, a, b) => 1 - tween(u, a, b);
   const BEHIND = [0.7, -0.5, 2.5, -PI / 2, PI / 2],
     UNDER_ = [2.1, -0.45, 0.76, -PI / 2, 0]; // the right boot folded up behind his back, sole backwards: the hoop can pass; and beside the block, inside the hoop: he can lie flat
   const between = (a, b, k) => a.map((v, i) => mix(v, b[i] ?? 0, k)),
@@ -326,7 +327,7 @@ export function makeActing(me) {
       x = -REACH * cos(PI * k),
       vx = (REACH * PI * sin(PI * k)) / ((1 - AIR_) * TACK),
       skew = min(0.52, atan2(v, max(0.01, vx))),
-      turn = -s * mix(skew, 0.52, 1 - tw(vx, 0.5, 2)),
+      turn = -s * mix(skew, 0.52, 1 - tween(vx, 0.5, 2)),
       old = ease(u / AIR_);
     P.x = s * x * up;
     P.w = mix(s * 0.52, turn, old) * up;
@@ -366,7 +367,7 @@ export function makeActing(me) {
     const c = (P.calm = reduce ? 0.35 : 1),
       F = (P.F = { mood: 'idle', k: 1, look: 0, up: 0, brow: 0, glow: 0 });
     P.free = 0;
-    P.press = P.dizzy = P.grind = P.dust = P.back = 0;
+    P.press = P.dizzy = P.grind = P.back = 0;
     P.burst = P.pop = P.capoff = P.help = P.mud = -1;
     p = clamp01(p);
     const fetch = mode === 'fetch';
@@ -380,7 +381,7 @@ export function makeActing(me) {
       walk(t, m);
       if (extra.calm && m < 0.01) {
         const q = (t % 16) - 7;
-        if (t - start >= q - (q < 4.6 ? 0.25 : 4.7)) fidget(q, F, c);
+        if (t - start >= q - (q < 4.6 ? 0.25 : 4.7)) fidget(q, F);
       } // calm for seven seconds, then the two gags, never one that has already begun
       if (flash > 0.42) F.mood = 'stun';
       P.r += 0.2 * clamp01(flash);
@@ -399,7 +400,7 @@ export function makeActing(me) {
     else if (k === 'gasp') gasp(p * D.gasp, F);
     else if (k === 'ouch') ouch(p * D.ouch, F, extra.from ?? 0);
     else if (k === 'stun') dizzy(p * D.stun, F);
-    else if (k === 'act' && extra.act === 'fidget') fidget(p * 9, F, c);
+    else if (k === 'act' && extra.act === 'fidget') fidget(p * 9, F);
     else if (k === 'act' && extra.act === 'disarmed') disarmed(p * D.off, F);
     else if (k === 'act' && extra.act === 'surrender') surrender(p * D.give, F);
     else if (k === 'act' && extra.act === 'helps') helps(p * D.help, F);
@@ -417,10 +418,10 @@ export function makeActing(me) {
     STOP = 2.2;
   function wind(u, F) {
     // One boot up, the other boot up, a balance; then he burns his pads on the floor where he stands, creeping backwards, and stops dead: that is your warning.
-    const u0 = tw(u, 0.12, 0.36),
-      u1 = tw(u, 0.36, 0.6),
+    const u0 = tween(u, 0.12, 0.36),
+      u1 = tween(u, 0.36, 0.6),
       q = clamp01((u - GO) / (STOP - GO)),
-      stop = tw(u, STOP, STOP + 0.07),
+      stop = tween(u, STOP, STOP + 0.07),
       bal = beat(u, 0.3, 0.55, 0.6, 1.0);
     both(0, 2.2 + 0.25 * bal, -2.1 + 0.45 * bal - 0.1 * q, 1.15, mix(-0.25 - 0.3 * bal, 0.25, q) - 0.5 * stop);
     P.t1 = u0;
@@ -455,12 +456,12 @@ export function makeActing(me) {
     } else {
       // The pirouette: boots in, then one long leg out. Look at me. By the end the block has slid flush and the right boot has folded in: he knows how this goes on.
       const j = s / SPIN,
-        pose_ = tw(j, 0.3, 0.55) * out(j, 0.85, 1);
+        pose_ = tween(j, 0.3, 0.55) * out(j, 0.85, 1);
       P.lift = 0.5 * beat(j, 0.02, 0.2, 0.28, 0.45);
       tuck(1, 1, 2.2 + 0.55 * pose_, -2.0 + 1.0 * pose_, 1.15 + 0.15 * pose_, -0.45 - 0.45 * pose_);
-      tuck(0, 1, ...between([2.2, -2.0, 1.15, -0.45, 0], UNDER_, tw(j, 0.6, 0.9)));
-      P.un0 = tw(j, 0.6, 0.9);
-      P.slide = FLUSH * tw(j, 0.55, 0.95);
+      tuck(0, 1, ...between([2.2, -2.0, 1.15, -0.45, 0], UNDER_, tween(j, 0.6, 0.9)));
+      P.un0 = tween(j, 0.6, 0.9);
+      P.slide = FLUSH * tween(j, 0.55, 0.95);
       F.mood = j < 0.25 ? 'manic' : j < 0.86 ? 'smug' : 'shock';
       F.look = 0.7 * pose_;
       F.up = 0.3 * pose_;
@@ -477,7 +478,7 @@ export function makeActing(me) {
       ride(loop, LOOP + SPIN + u);
       P.f += F0;
       const k = u / FLAT,
-        flail = tw(k, 0, 0.12);
+        flail = tween(k, 0, 0.12);
       tuck(
         1,
         1,
@@ -489,28 +490,28 @@ export function makeActing(me) {
       tuck(0, 1, ...UNDER_);
       P.un0 = 1;
       P.slide = FLUSH;
-      P.prop = 0.3 * tw(k, 0.55, 0.95) + 0.05 * k ** 4 * sin(u * 60);
+      P.prop = 0.3 * tween(k, 0.55, 0.95) + 0.05 * k ** 4 * sin(u * 60);
       F.mood = k < 0.4 ? 'shock' : k < 0.8 ? 'dazed' : 'stun';
       F.brow = 1;
       F.look = sin(P.w * 0.5) * 0.9;
       F.up = cos(P.w * 0.5) * 0.9;
       P.shake = 0.6 * k ** 4;
-      P.dizzy = tw(k, 0.7, 0.9);
+      P.dizzy = tween(k, 0.7, 0.9);
       return;
     }
     // Up: he draws his legs in and presses his back on the rim, then sits up and throws both legs over it; that lifts the far edge. The first time no boot reaches the floor.
     const s = u - FLAT,
       load = beat(u, TRY, TRY + 0.3, TRY + 0.36, TRY + 0.46) + beat(u, UPS - 0.42, UPS - 0.08, UPS, UPS + 0.1),
       throw1 = beat(u, TRY + 0.37, TRY + 0.52, TRY + 0.7, TRY + 1.2),
-      throw2 = tw(u, UPS + 0.01, UPS + 0.17),
+      throw2 = tween(u, UPS + 0.01, UPS + 0.17),
       n = u - FEET,
       H0 = UPS + 0.1,
       HIT = UPS + 0.34,
       DOWN = u - HIT,
-      still = tw(s, 0.3, 0.6) * out(u, TRY - 0.4, TRY - 0.22);
+      still = tween(s, 0.3, 0.6) * out(u, TRY - 0.4, TRY - 0.22);
     P.a =
       PI / 2 -
-      (0.98 + 0.05 * sin(u * 24)) * tw(u, TRY + 0.46, TRY + 0.76) * (1 - clamp01((u - TRY - 1.08) / 0.24) ** 2);
+      (0.98 + 0.05 * sin(u * 24)) * tween(u, TRY + 0.46, TRY + 0.76) * (1 - clamp01((u - TRY - 1.08) / 0.24) ** 2);
     if (u > H0)
       P.a =
         DOWN < 0
@@ -521,7 +522,7 @@ export function makeActing(me) {
     P.x = x;
     P.z = z;
     P.f = F0 + flatTurn;
-    const flop = tw(s, 0.04, 0.32),
+    const flop = tween(s, 0.04, 0.32),
       lies = flop * out(u, TRY, TRY + 0.25),
       sits = throw1 * out(u, TRY + 0.75, TRY + 1.1) + throw2 * out(u, HIT + 0.1, HIT + 0.42);
     P.prop =
@@ -529,7 +530,7 @@ export function makeActing(me) {
       0.07 * lies * exp(-max(0, s - 0.3) * 5) * cos((s - 0.3) * 22) +
       (short ? 0 : 0.25 * beat(u, TRY + 1.32, TRY + 1.42, TRY + 1.42, TRY + 1.62));
     P.bump = 0.55 * beat(s, 0.02, 0.15, 0.17, 0.32);
-    P.slide = FLUSH * (1 - tw(u, HIT + 0.25, HIT + 0.55));
+    P.slide = FLUSH * (1 - tween(u, HIT + 0.25, HIT + 0.55));
     // Dizzy, his block rolls round on the rim, the left boot a moment behind it, and now and then a spring arm twitches. Then he goes quiet: now.
     const g = (TAU * s) / 1.2,
       round2 = (v) => [0.075 * cos(v) * still, 0.085 * sin(v) * still];
@@ -551,10 +552,10 @@ export function makeActing(me) {
     );
     place_(0, -1.3, 0.5 * (1 - lies) ** 0.6, -2.35, 0, -0.1 + 0.1 * sin(u * 2));
     // The left boot strikes the floor first, half way up, and pushes him the rest; the right one goes through behind him and lands last.
-    const foot1 = tw(u, HIT - 0.12, HIT),
-      foot0 = tw(u, FEET - 0.18, FEET);
+    const foot1 = tween(u, HIT - 0.12, HIT),
+      foot0 = tween(u, FEET - 0.18, FEET);
     if (u > HIT - 0.13) {
-      const q = tw(u, FEET - 0.06, FEET + 0.12);
+      const q = tween(u, FEET - 0.06, FEET + 0.12);
       put(1, -0.12 * (1 - q), 0.12 * (1 - q), 0.12 * sin(PI * q), 0);
     }
     if (foot0 > 0) put(0, 0, 0, 0.3 * (1 - foot0));
@@ -574,14 +575,14 @@ export function makeActing(me) {
         [2.0, -1.5, 0.3, -1.1, 0],
         max(throw1, throw2 * out(u, HIT, HIT + 0.2)),
       );
-      tuck(0, 1 - max(lies, foot0), ...between(R0, AIR, tw(u, HIT + 0.1, HIT + 0.36)));
+      tuck(0, 1 - max(lies, foot0), ...between(R0, AIR, tween(u, HIT + 0.1, HIT + 0.36)));
       P.un0 = out(u, HIT + 0.1, HIT + 0.36);
     }
-    P.r = 0.12 * sin(n * 9) * exp(-max(0, n) * 3) * tw(n, 0, 0.1);
+    P.r = 0.12 * sin(n * 9) * exp(-max(0, n) * 3) * tween(n, 0, 0.1);
     P.dizzy = out(u, TRY - 0.35, TRY - 0.1);
     P.shake = 0.6 * exp(-s * 9) + 0.5 * load;
     P.sag = 0.14 * beat(u, HIT + 0.45, HIT + 0.58, HIT + 0.6, HIT + 0.85);
-    const proud = tw(u, FEET + 0.5, FEET + 0.75);
+    const proud = tween(u, FEET + 0.5, FEET + 0.75);
     if (proud) {
       const q = sin((u - FEET - 0.5) * 5) * proud * out(u, D.rec - 0.4, D.rec - 0.05);
       P.x += 0.3 * q;
@@ -649,8 +650,8 @@ export function makeActing(me) {
       P.nod -= 0.2 * j * sin(min(t, 0.6) * 30) * out(t, 0.3, 0.45);
       P.shake += 1.3 * j;
       const H = UPS + 0.34,
-        pull = tw(c, H, H + 0.45),
-        slip = tw(W, 0.24, 0.54);
+        pull = tween(c, H, H + 0.45),
+        slip = tween(W, 0.24, 0.54);
       P.slide = FLUSH * out(c, H + 0.08, H + 0.42);
       if (c > H) {
         tuck(0, 1, ...between(between(UNDER_, [2.0, -1.5, 0.3, -1.1, 0], out(c, H, H + 0.2)), BEHIND, pull));
@@ -667,7 +668,7 @@ export function makeActing(me) {
         P.free = 1;
         P.bx = P.x;
         P.bz = P.z + P.slide;
-        P.by = height(P.a) - P.sag - 0.3 * tw(W, 0.24, 0.5);
+        P.by = height(P.a) - P.sag - 0.3 * tween(W, 0.24, 0.5);
         P.brx = -P.a;
         P.slip = -SLIP * slip;
         P.f -= 0.06 * slip;
@@ -703,11 +704,11 @@ export function makeActing(me) {
   function aimFetch(u, F) {
     hops(u, 0.15, 0.32, 0.55, 0, FETCH, 0.05);
     const q = clamp01((u - 0.55) / 0.72),
-      hold = tw(u, 1.27, 1.34),
-      squat = tw(u, 1.37, 1.5) * out(u, 1.55, 1.6);
+      hold = tween(u, 1.27, 1.34),
+      squat = tween(u, 1.37, 1.5) * out(u, 1.55, 1.6);
     side(0.3 * q);
     P.sag += 0.17 * squat;
-    P.slide = -0.36 * squat + 0.2 * tw(u, 1.55, 1.6);
+    P.slide = -0.36 * squat + 0.2 * tween(u, 1.55, 1.6);
     P.f = F1 * q ** 2.6;
     P.grind = q > 0.15 && q < 1 ? q : 0;
     P.back = 1;
@@ -720,9 +721,9 @@ export function makeActing(me) {
       P.x += dz * sin(P.w) * squat;
       P.z += dz * cos(P.w) * squat;
     }
-    tuck(0, tw(u, 1.18, 1.38), ...BEHIND);
+    tuck(0, tween(u, 1.18, 1.38), ...BEHIND);
     F.mood = u < 0.5 ? 'angry' : squat ? 'grit' : hold ? 'manic' : 'grit';
-    F.look = -0.9 * tw(u, 0.4, 0.6);
+    F.look = -0.9 * tween(u, 0.4, 0.6);
     F.glow = 0.4 * q;
   }
   function fetching(u, F) {
@@ -737,7 +738,7 @@ export function makeActing(me) {
       0.2 * beat(u, -0.01, 0.05, 0.07, 0.24) -
       0.3 * beat(u, 0.12, 0.35, 0.5, 0.8) +
       0.2 * far * sin(u * 13) -
-      0.3 * tw(u, 1.62, 1.74) * out(u, 1.76, 1.96);
+      0.3 * tween(u, 1.62, 1.74) * out(u, 1.76, 1.96);
     P.grind = u < 1.65 ? 1 - 0.3 * u : 0;
     P.back = 1;
     {
@@ -749,22 +750,22 @@ export function makeActing(me) {
     // Out of the hoop and, much later, back into it: he jumps to meet it and it takes him along.
     const o = clamp01(u / 0.26),
       j = clamp01((u - 1.92) / 0.27),
-      join = tw(u, 2.17, 2.29),
+      join = tween(u, 2.17, 2.29),
       z = (OUT * (1 - (1 - clamp01(u / 0.22)) ** 2) + 0.4 * sin(PI * clamp01((u - 1.92) / 0.33))) * (1 - join),
       sx = u < 2.18 ? -1.9 * ease(j) + 0.3 * out(u, 0, 0.2) : -min(away_(2.18), s),
       h = 0.55 * sin(PI * o) + 0.75 * sin(PI * j),
-      worry = tw(u, 0.98, 1.1),
+      worry = tween(u, 0.98, 1.1),
       call = span(u, 1.2, 1.62, 0.08),
-      glad = tw(u, 1.66, 1.76),
+      glad = tween(u, 1.66, 1.76),
       land = beat(u, 0.24, 0.32, 0.36, 0.55),
       sq = beat(u, 1.76, 1.86, 1.9, 1.97),
-      swagger = tw(u, 0.42, 0.55) * out(u, 0.94, 1.02);
+      swagger = tween(u, 0.42, 0.55) * out(u, 0.94, 1.02);
     P.bx = z * sin(FETCH) + sx * cos(FETCH);
     P.bz = z * cos(FETCH) - sx * sin(FETCH);
     P.by = MID + h - 0.4 * land - 0.45 * sq - 0.55 * worry * (1 - glad) + 0.16 * call * abs(sin(u * 20));
-    P.bry = FETCH - 0.4 * tw(u, 0.3, 0.45) * out(u, 1.9, 2.1);
-    P.brx = 0.16 * land - 0.12 * o * (1 - tw(u, 0.26, 0.4)) - 0.1 * swagger + 0.2 * worry * (1 - glad);
-    P.brz = -0.2 * swagger + 0.2 * worry * (1 - tw(u, 1.86, 1.95)) - 0.08 * call * sin(u * 20) - 0.35 * join;
+    P.bry = FETCH - 0.4 * tween(u, 0.3, 0.45) * out(u, 1.9, 2.1);
+    P.brx = 0.16 * land - 0.12 * o * (1 - tween(u, 0.26, 0.4)) - 0.1 * swagger + 0.2 * worry * (1 - glad);
+    P.brz = -0.2 * swagger + 0.2 * worry * (1 - tween(u, 1.86, 1.95)) - 0.08 * call * sin(u * 20) - 0.35 * join;
     for (const i of [0, 1]) put(i, 0.05, 0, j > 0 ? h : 0.55 * sqrt(max(0, sin(PI * o))), -0.4 * h);
     const tap = call * abs(sin(u * 20));
     P.fp1 = -0.5 * tap - 0.4 * h;
@@ -773,11 +774,12 @@ export function makeActing(me) {
       round_(FETCH, P.bx - s0 * cos(FETCH), P.bz + s0 * sin(FETCH));
     }
     tuck(0, out(u, 0.08, 0.24), ...BEHIND);
-    if (j > 0) tuck(1, tw(j, 0, 0.4), 2.3, -1.9, 1.2, -0.6);
-    if (j > 0) tuck(0, max(tw(j, 0.1, 0.6), join), ...between([2.1, -1.9, 0.8, -0.3, 0], BEHIND, tw(u, 2.1, 2.2))); // his boot goes in through the hoop first, the block after it
+    if (j > 0) tuck(1, tween(j, 0, 0.4), 2.3, -1.9, 1.2, -0.6);
+    if (j > 0)
+      tuck(0, max(tween(j, 0.1, 0.6), join), ...between([2.1, -1.9, 0.8, -0.3, 0], BEHIND, tween(u, 2.1, 2.2))); // his boot goes in through the hoop first, the block after it
     P.fold0 = P.fold1 =
       (0.55 + 0.3 * worry * (1 - glad) + 0.25 * call * sin(u * 40)) *
-      tw(u, 0.18, 0.3) *
+      tween(u, 0.18, 0.3) *
       out(u, 2.02, 2.14) *
       (1 + 0.35 * exp(-max(0, u - 0.26) * 5) * cos((u - 0.26) * 26));
     P.whirr = -14 * (1 - exp(-u * 2));
@@ -819,29 +821,28 @@ export function makeActing(me) {
   // He turns his hoop on by one pad at a time and admires each. One is dirty! He rubs it clean with his sole. Then he gives the hoop a kick to see it whirl, and his head goes round with it until he tips over.
   const PADAT = -22 * RAD,
     MUD = 2; // where he looks at a pad, and which one is dirty
-  function fidget(t, F, c) {
+  function fidget(t, F) {
     const h = t < 0 ? -1 : now(t, 9, 4.2, 0.25),
       j = t < 0 ? -1 : now(t, 9, 4.2, 4.7);
     if (h < 0 && j < 0) return;
     const u = (h >= 0 ? h : j) * 4.2,
-      wide = tw(u, 0, 0.2) * out(u, 3.95, 4.2);
+      wide = tween(u, 0, 0.2) * out(u, 3.95, 4.2);
     P.x *= 1 - wide;
     P.f *= 1 - wide;
     P.a *= 1 - wide;
     F.look *= 1 - wide;
     if (h >= 0) {
       const T1 = [0.35, 0.8, 1.25],
-        click = (a) => tw(u, a, a + 0.13),
-        foot = tw(u, 1.95, 2.2) * out(u, 3.05, 3.3),
+        click = (a) => tween(u, a, a + 0.13),
+        foot = tween(u, 1.95, 2.2) * out(u, 3.05, 3.3),
         rub = span(u, 2.25, 3.0, 0.1),
-        glad = tw(u, 3.1, 3.2),
-        whirl = tw(u, 3.3, 3.85),
+        whirl = tween(u, 3.3, 3.85),
         nod = T1.reduce((s, a) => s + beat(u, a + 0.05, a + 0.17, a + 0.24, a + 0.42), 0),
         stare = beat(u, 1.38, 1.5, 1.8, 2.05);
-      const up = tw(u, 0.12, 0.3) * out(u, 1.9, 2.1) + tw(u, 3.22, 3.34) * out(u, 3.85, 4.0);
+      const up = tween(u, 0.12, 0.3) * out(u, 1.9, 2.1) + tween(u, 3.22, 3.34) * out(u, 3.85, 4.0);
       P.lift = 0.16 * up + 0.05 * nod;
       P.f +=
-        (-4 * tw(u, 0.12, 0.3) - 36 * (click(T1[0]) + click(T1[1]) + click(T1[2])) - 248 * whirl) * RAD -
+        (-4 * tween(u, 0.12, 0.3) - 36 * (click(T1[0]) + click(T1[1]) + click(T1[2])) - 248 * whirl) * RAD -
         0.03 * rub * sin(u * 30);
       const lean_ = max(nod, stare, 0.75 * foot);
       P.r = -0.2 * lean_ + 0.12 * beat(u, 3.1, 3.3, 3.6, 3.95);
@@ -860,10 +861,10 @@ export function makeActing(me) {
           -PI / 2 + 0.25 * (1 - foot),
           -PI / 2,
         );
-      P.mud = u < 3.0 ? tw(u, 0, 0.2) - 0.95 * tw(u, 2.3, 2.95) : -1;
+      P.mud = u < 3.0 ? tween(u, 0, 0.2) - 0.95 * tween(u, 2.3, 2.95) : -1;
       F.mood =
         u < 0.3 ? 'idle' : u < 1.42 ? 'smug' : u < 1.85 ? 'shock' : u < 3.08 ? 'grit' : u < 3.75 ? 'haha' : 'smug';
-      const on = tw(u, 0.15, 0.3) * out(u, 3.75, 4.0);
+      const on = tween(u, 0.15, 0.3) * out(u, 3.75, 4.0);
       F.look = on;
       F.up = -0.55 * on;
       F.brow = u > 1.42 && u < 2 ? 1 : 0;
@@ -874,10 +875,10 @@ export function makeActing(me) {
         q = clamp01((u - K) / 2.3),
         turn = -5 * TAU * (1 - (1 - q) ** 1.7),
         at_ = PI / 2 + turn * 0.62,
-        drunk = tw(u, 1.0, 2.5),
-        tip = tw(u, 2.5, 2.82) * out(u, 3.3, 3.62),
+        drunk = tween(u, 1.0, 2.5),
+        tip = tween(u, 2.5, 2.82) * out(u, 3.3, 3.62),
         hold = span(u, 2.85, 3.3, 0.06);
-      P.lift = 0.16 * tw(u, 0.05, 0.25) * out(u, 2.5, 2.65);
+      P.lift = 0.16 * tween(u, 0.05, 0.25) * out(u, 2.5, 2.65);
       P.f += turn - (1.55 * tip) / R;
       P.x += 1.55 * tip + 0.2 * drunk * cos(at_) * out(u, 2.4, 2.55) - 0.2 * wd;
       const r1 = 0.6 * drunk * sin(at_ + 0.6) * out(u, 2.45, 2.6);
@@ -896,10 +897,10 @@ export function makeActing(me) {
           -0.5 * sin(PI * k),
         );
       }
-      tuck(0, tw(u, 2.5, 2.68) * out(u, 3.35, 3.6), 2.5, -1.7, 1.2, -0.7);
+      tuck(0, tween(u, 2.5, 2.68) * out(u, 3.35, 3.6), 2.5, -1.7, 1.2, -0.7);
       if (u < 1)
         tuck(1, max(wd, hit), 2.35 + 0.1 * wd, mix(-1.9, -0.75, wd) - 0.25 * hit, 1.2, -0.3 - 0.75 * wd + 0.75 * hit);
-      const go = tw(u, 0.45, 0.6) * out(u, 2.5, 2.7);
+      const go = tween(u, 0.45, 0.6) * out(u, 2.5, 2.7);
       F.look = cos(at_) * go;
       F.up = sin(at_) * go;
       F.mood =
@@ -919,7 +920,6 @@ export function makeActing(me) {
       P.dizzy = 0.6 * drunk * out(u, 3.3, 3.6);
       F.brow = hold;
     }
-    void c;
   }
   // Rocks to and fro on his pads: the first rock is the biggest, at each end he hangs a moment and his boots drum in the air; each one is smaller, and when it is over there is one more hiccup.
   const ROCKS = [
@@ -936,7 +936,7 @@ export function makeActing(me) {
       return x;
     };
   function laugh(u, F) {
-    const on = tw(u, 0, 0.2) * out(u, D.laugh - 0.22, D.laugh),
+    const on = tween(u, 0, 0.2) * out(u, D.laugh - 0.22, D.laugh),
       ha = abs(sin(u * 12.8)),
       hang_ = ROCKS.slice(0, 5).reduce((s, [a, l]) => s + beat(u, a + l - 0.07, a + l, a + l + 0.08, a + l + 0.16), 0),
       hic = beat(u, 1.76, 1.82, 1.84, 2.0),
@@ -960,7 +960,7 @@ export function makeActing(me) {
   }
   // The hoop runs away with him, first this way, then that, and his boots run after it in the air.
   function panic(u, F) {
-    const on = tw(u, 0, 0.12) * out(u, D.panic - 0.15, D.panic),
+    const on = tween(u, 0, 0.12) * out(u, D.panic - 0.15, D.panic),
       q = u * 9.2,
       c = P.calm;
     P.x = P.x * (1 - on) + 1.35 * sin(q) * on * c;
@@ -977,7 +977,6 @@ export function makeActing(me) {
     F.look = cos(q);
     F.brow = 1;
     P.slide = 0.2 * on;
-    if (on > 0.5) P.dust = 1;
   }
   // He is so startled that the block pops half out of the hoop, like a drawer.
   function gasp(u, F) {
@@ -1013,7 +1012,7 @@ export function makeActing(me) {
   // He, who always stays upright, goes slowly head over heels inside his own hoop; his boots trail after him and flop over last.
   function dizzy(u, F) {
     const e = out(u, D.stun - 0.4, D.stun),
-      on = tw(u, 0, 0.22) * e,
+      on = tween(u, 0, 0.22) * e,
       turnAt = (v) => {
         const q = clamp01((v - 0.12) / (D.stun - 0.5));
         return TAU * (q < 1 ? q + 0.055 * sin(q * TAU * 2) : 1);
@@ -1076,12 +1075,12 @@ export function makeActing(me) {
       u = W < 3 ? W : W < SPUN + LATE ? mix(3, SPUN, (W - 3) / (SPUN + LATE - 3)) : W - LATE;
     if (fell && W < LOOSE) fromFloor(t, W, F);
     P.capoff = t;
-    const spr = tw(u, 0.44, 0.56);
+    const spr = tween(u, 0.44, 0.56);
     P.fold0 = P.fold1 = 0.5 * spr * (1 + 0.5 * exp(-max(0, u - 0.56) * 5) * cos((u - 0.56) * 24));
     if (fell && W < LOOSE) return;
     const foot = beat(u, 0.06, 0.24, 0.48, 0.72);
     tuck(0, foot, ...BEHIND);
-    P.slip = -SLIP * tw(u, 0.24, 0.54);
+    P.slip = -SLIP * tween(u, 0.24, 0.54);
     if (u < LOOSE) {
       const j = exp(-u * 5);
       P.x = 0;
@@ -1092,7 +1091,7 @@ export function makeActing(me) {
       P.f = 0.12 * sin(u * 34) * j - 0.06;
       P.shake = 1.2 * j;
       P.a = 0;
-      P.by = MID - 0.3 * tw(u, 0.24, 0.5);
+      P.by = MID - 0.3 * tween(u, 0.24, 0.5);
       F.mood = u < 0.3 ? 'stun' : 'angry';
       F.brow = -0.5;
       if (P.free && u < LOOSE) {
@@ -1106,7 +1105,7 @@ export function makeActing(me) {
     P.slip = 0;
     P.by = MID - 0.3;
     // The hoop runs by: eyes, head, and only then the face understands.
-    const see = tw(u, 1.0, 1.15),
+    const see = tween(u, 1.0, 1.15),
       follow = atan2(P.x, P.z + 0.01),
       g = see * out(u, 2.0, 2.25),
       yaw = max(-0.55, min(0.65, follow * 0.45));
@@ -1117,7 +1116,7 @@ export function makeActing(me) {
     P.brx = -0.08 * g + 0.22 * down;
     F.up = -0.8 * down;
     // Steps aside with a stiff back. Who needs a hoop? He can turn without one.
-    const go = tw(u, 2.3, 2.95),
+    const go = tween(u, 2.3, 2.95),
       LX = SIDE + 1.75,
       LZ = 0.95;
     const step = (i, a, b, X, Z) => {
@@ -1134,7 +1133,7 @@ export function makeActing(me) {
     step(0, 2.45, 2.72, SIDE - 1.8, -0.95);
     P.bx = mix(0, SIDE, go);
     P.bz = 0;
-    P.by += 0.16 * go * out(u, LOST - 0.1, LOST) + 0.12 * abs(sin(u * 20)) * tw(u, 3.0, 3.1) * out(u, 3.4, 3.5);
+    P.by += 0.16 * go * out(u, LOST - 0.1, LOST) + 0.12 * abs(sin(u * 20)) * tween(u, 3.0, 3.1) * out(u, 3.4, 3.5);
     P.brz = 0;
     // The hoop lies still. Now, all eyes on him: down into his knees, turned the other way, arms in.
     const load = beat(W, 3.5, 3.72, 3.79, 3.9);
@@ -1144,12 +1143,12 @@ export function makeActing(me) {
     P.brz += 0.07 * load;
     P.fold0 -= 0.38 * load;
     P.fold1 -= 0.38 * load;
-    P.whirr = 26 * tw(u, 2.95, 4.75) ** 1.3;
+    P.whirr = 26 * tween(u, 2.95, 4.75) ** 1.3;
     const sp = clamp01((u - SPUN) / (LOST - SPUN)),
-      on = tw(u, SPUN, SPUN + 0.16) * out(u, LOST, LOST + 0.16),
+      on = tween(u, SPUN, SPUN + 0.16) * out(u, LOST, LOST + 0.16),
       over = 15 * max(0, u - LOST) * exp(-12 * max(0, u - LOST)) * out(u, LOST + 0.1, SITS),
       turn = 2 * TAU * (sp * sp * (1.6 - 0.6 * sp)) + over,
-      wob = tw(sp, 0.5, 1) * on;
+      wob = tween(sp, 0.5, 1) * on;
     if (u > SPUN && u < LOST + 0.18) {
       // On one toe, the other boot kicked out as high as it goes, spring arms flung wide; all of him goes round over the sole that stands.
       P.bry = turn - 0.33 * load;
@@ -1167,7 +1166,7 @@ export function makeActing(me) {
     }
     if (u > LOST) {
       P.pop = u - LOST;
-      const k = tw(u, LOST + 0.02, SITS),
+      const k = tween(u, LOST + 0.02, SITS),
         b = u - SITS;
       if (u > LOST + 0.18) {
         P.bx = SIDE;
@@ -1180,10 +1179,10 @@ export function makeActing(me) {
       sit(k);
       P.brz = 0.26 * beat(u, LOST, LOST + 0.12, LOST + 0.2, SITS + 0.1);
       P.brx += b > 0 ? 0.14 * exp(-b * 5) * sin(b * 16) : 0;
-      const hoop = tw(u, 5.62, 5.74) * out(u, 6.08, 6.2),
-        pinion = tw(u, 6.1, 6.22) * out(u, 6.95, 7.3),
-        turn_ = tw(u, 6.5, 6.8),
-        sinks = tw(u, 6.92, 7.35); // both toys are gone: there the hoop, here the pinion, one turn of a wheel that carries nothing, and all of him sinks
+      const hoop = tween(u, 5.62, 5.74) * out(u, 6.08, 6.2),
+        pinion = tween(u, 6.1, 6.22) * out(u, 6.95, 7.3),
+        turn_ = tween(u, 6.5, 6.8),
+        sinks = tween(u, 6.92, 7.35); // both toys are gone: there the hoop, here the pinion, one turn of a wheel that carries nothing, and all of him sinks
       P.bry += -0.42 * hoop - 0.16 * pinion;
       P.brx += 0.05 * hoop + 0.24 * pinion - 0.12 * beat(u, 6.88, 6.98, 7.0, 7.2) + 0.2 * sinks;
       P.brz += 0.05 * beat(u, 6.46, 6.6, 6.75, 6.9) - 0.06 * sinks;
@@ -1193,7 +1192,7 @@ export function makeActing(me) {
           P['fp' + i] += 0.35 * sinks;
           P['fw' + i] += (i ? 0.14 : -0.14) * sinks;
         }
-      P.dizzy = out(u, 5.5, 5.9) * tw(u, LOST + 0.2, SITS);
+      P.dizzy = out(u, 5.5, 5.9) * tween(u, LOST + 0.2, SITS);
       F.look = u < 5.6 ? sin(u * 7) : -0.95 * hoop - 0.5 * pinion;
       F.up = u < 5.6 ? cos(u * 7) : -0.35 * hoop - 1 * pinion - 0.8 * sinks;
       P.fold0 = P.fold1 =
@@ -1231,23 +1230,23 @@ export function makeActing(me) {
     P.bz = 0;
     sit(1);
     const c = P.calm,
-      hide = tw(u, 0.02, 0.26),
-      peek = tw(u, 1.5, 1.8) * out(u, 2.15, 2.25),
-      again = tw(u, 2.15, 2.27),
-      low = tw(u, 3.1, 4.0),
-      sigh = tw(u, 4.15, 5.25),
-      on = hide * (1 - tw(u, 3.35, 4.4));
+      hide = tween(u, 0.02, 0.26),
+      peek = tween(u, 1.5, 1.8) * out(u, 2.15, 2.25),
+      again = tween(u, 2.15, 2.27),
+      low = tween(u, 3.1, 4.0),
+      sigh = tween(u, 4.15, 5.25),
+      on = hide * (1 - tween(u, 3.35, 4.4));
     // The peek: the free eye looks out to one side, then at you; the wheel creeps on, his head comes round after the eye. He sees you: a start, and shut.
-    const creep = tw(u, 1.78, 2.08) * peek,
-      after = tw(u, 1.95, 2.08) * peek,
+    const creep = tween(u, 1.78, 2.08) * peek,
+      after = tween(u, 1.95, 2.08) * peek,
       start_ = beat(u, 2.08, 2.12, 2.14, 2.24);
     // The left wheel sinks a little and stops: he looks. Nothing happens. It goes on down past his face, and the other one follows.
-    const down1 = 0.3 * tw(u, 3.0, 3.24) + 0.7 * tw(u, 3.46, 4.2),
-      down0 = tw(u, 3.62, 4.5),
-      droop = tw(u, 4.55, 5.05),
-      breath = sin(P.t * 2.3) * tw(u, 4.6, 5.2) * c;
+    const down1 = 0.3 * tween(u, 3.0, 3.24) + 0.7 * tween(u, 3.46, 4.2),
+      down0 = tween(u, 3.62, 4.5),
+      droop = tween(u, 4.55, 5.05),
+      breath = sin(P.t * 2.3) * tween(u, 4.6, 5.2) * c;
     // He shivers in short bouts; between them he holds his breath and gets a little smaller. After the peek he presses harder than before.
-    const bout = (a, l, k) => k * tw(u, a, a + 0.06) * out(u, a + l - 0.1, a + l),
+    const bout = (a, l, k) => k * tween(u, a, a + 0.06) * out(u, a + l - 0.1, a + l),
       shiver =
         (bout(0.3, 0.32, 0.8) +
           bout(0.92, 0.36, 1) +
@@ -1256,8 +1255,8 @@ export function makeActing(me) {
           bout(3.24, 0.24, 0.35)) *
         c,
       small =
-        (0.35 * tw(u, 0.6, 0.86) + 0.65 * tw(u, 1.24, 1.46)) * out(u, 1.5, 1.8) +
-        again * (0.8 + 0.5 * tw(u, 2.66, 2.84)),
+        (0.35 * tween(u, 0.6, 0.86) + 0.65 * tween(u, 1.24, 1.46)) * out(u, 1.5, 1.8) +
+        again * (0.8 + 0.5 * tween(u, 2.66, 2.84)),
       press = small * on,
       trem = (v) => sin(TAU * 10 * v);
     P.brx =
@@ -1280,15 +1279,15 @@ export function makeActing(me) {
       [1, 0],
       [0, 0.05],
     ]) {
-      P['fold' + i] = mix(0.12, 2, clamp01(tw(u - d, 0.0, 0.26)));
+      P['fold' + i] = mix(0.12, 2, clamp01(tween(u - d, 0.0, 0.26)));
       P['aside' + i] = i ? peek + 0.16 * creep : 0;
       const k = i ? down1 : down0;
       P['down' + i] =
         k +
-        (0.16 * tw(u, 4.55 + 2 * d, 5.05 + 2 * d) +
+        (0.16 * tween(u, 4.55 + 2 * d, 5.05 + 2 * d) +
           0.03 * exp(-max(0, u - 5.05) * 4) * sin(max(0, u - 5.05) * 16) +
           0.05 * breath) *
-          tw(k, 0.9, 1);
+          tween(k, 0.9, 1);
     }
     // Knees up, boots close to him, closer each time; the tip of one rattles. At the very end its toe tips over outwards.
     for (const i of [0, 1]) {
@@ -1298,20 +1297,20 @@ export function makeActing(me) {
       P['fy' + i] = 0.16 * sqrt(max(0, sin(PI * on)));
     }
     P.fp1 -= 0.1 * shiver * (0.5 + 0.5 * trem(u - 0.06));
-    P.fw1 += 0.34 * tw(u, 4.85, 5.2);
-    P.fp1 += 0.1 * tw(u, 4.85, 5.2);
+    P.fw1 += 0.34 * tween(u, 4.85, 5.2);
+    P.fp1 += 0.1 * tween(u, 4.85, 5.2);
     P.fw0 -= 0.12 * droop;
     P.whirr = 0;
     F.mood = u > 4.2 && u < 4.95 ? 'soft' : 'shock';
     F.look =
       peek > 0.2
         ? u < 1.92
-          ? -0.95 * tw(u, 1.66, 1.78)
-          : mix(-0.95, 0.55, tw(u, 1.92, 1.99))
+          ? -0.95 * tween(u, 1.66, 1.78)
+          : mix(-0.95, 0.55, tween(u, 1.92, 1.99))
         : u > 4.9
           ? -0.25
           : u > 3.2
-            ? mix(-0.5, 0.35, tw(u, 3.32, 3.4))
+            ? mix(-0.5, 0.35, tween(u, 3.32, 3.4))
             : 0;
     F.up = 0.35 * peek + (u > 4.9 ? 0.45 : u > 4.1 ? -0.3 * sigh : 0.15 * low);
     F.brow = 1;
@@ -1334,14 +1333,14 @@ export function makeActing(me) {
     };
   const alongX = (u) =>
     u < PUSH
-      ? X0 - 0.36 * tw(u, 0.12, 0.42)
+      ? X0 - 0.36 * tween(u, 0.12, 0.42)
       : u < SLAM
         ? mix(X0 - 0.36, X1, trap((u - PUSH) / (SLAM - PUSH), 0.22, 1e-6))
         : u < HOMEW
-          ? X1 + 0.5 * sin((u - SLAM) * 11) * exp(-(u - SLAM) * 5) + 0.3 * tw(u, 3.08, 3.36)
+          ? X1 + 0.5 * sin((u - SLAM) * 11) * exp(-(u - SLAM) * 5) + 0.3 * tween(u, 3.08, 3.36)
           : u < SET
             ? mix(X1 + 0.3, X0, trap((u - HOMEW) / (SET - HOMEW), 0.12, 0.42))
-            : X0 - 0.12 * sin((u - SET) * 9) * exp(-(u - SET) * 5) * (1 - tw(u, 6.1, 6.5));
+            : X0 - 0.12 * sin((u - SET) * 9) * exp(-(u - SET) * 5) * (1 - tween(u, 6.1, 6.5));
   const rim = (d) => (d >= R ? 9 : R - sqrt(R * R - d * d)),
     when = (x, a, b_) => {
       for (let u = a; u < b_; u += 1 / 240) if ((alongX(u) - x) * (alongX(u + 1 / 240) - x) <= 0) return u;
@@ -1365,7 +1364,7 @@ export function makeActing(me) {
       slam = v > 0 ? exp(-v * 7) : 0,
       w = u - PLOP,
       plop = w > 0 ? exp(-w * 8) * cos(w * 22) : 0,
-      home_ = tw(u, HOMEW, HOMEW + 0.3) * out(u, SET - 0.5, SET),
+      home_ = tween(u, HOMEW, HOMEW + 0.3) * out(u, SET - 0.5, SET),
       get = beat(u, 3.02, 3.34, 3.38, 3.52),
       brake = beat(u, SET - 0.25, SET - 0.02, SET, SET + 0.35);
     P.x = x;
@@ -1376,7 +1375,7 @@ export function makeActing(me) {
     P.r =
       0.3 * back1 -
       0.42 * shove -
-      0.1 * tw(u, 0.7, 1) * out(u, SLAM - 0.1, SLAM) +
+      0.1 * tween(u, 0.7, 1) * out(u, SLAM - 0.1, SLAM) +
       0.35 * up +
       (v > 0 ? 0.3 * exp(-v * 4.5) * sin(v * 13) : 0) -
       0.24 * get +
@@ -1396,7 +1395,7 @@ export function makeActing(me) {
     const kick = 0.35 * (beat(u, PUSH + 0.1, 0.7, 0.75, 1.0) + up) + 0.2 * back1;
     tuck(
       1,
-      max(out(u, SLAM - 0.1, SLAM + 0.05), tw(u, HOMEW + 0.05, HOMEW + 0.22)),
+      max(out(u, SLAM - 0.1, SLAM + 0.05), tween(u, HOMEW + 0.05, HOMEW + 0.22)),
       2.25 + 0.3 * kick,
       -2.05 + 0.5 * kick + 0.06 * sin(u * 5),
       1.15,
@@ -1404,14 +1403,14 @@ export function makeActing(me) {
     );
     tuck(
       0,
-      min(tw(u, PUSH + 0.06, PUSH + 0.24), out(u, SET - 0.3, SET - 0.12)),
+      min(tween(u, PUSH + 0.06, PUSH + 0.24), out(u, SET - 0.3, SET - 0.12)),
       2.25 + 0.3 * kick,
       -2.05 + 0.5 * kick,
       1.15,
       -0.3 - 0.8 * kick,
     );
-    P.fp0 = 0.5 * tw(u, PUSH - 0.02, PUSH + 0.12) * out(u, 1, 1.2);
-    P.fp1 = u > 3 ? 0.5 * tw(u, HOMEW, HOMEW + 0.14) : 0;
+    P.fp0 = 0.5 * tween(u, PUSH - 0.02, PUSH + 0.12) * out(u, 1, 1.2);
+    P.fp1 = u > 3 ? 0.5 * tween(u, HOMEW, HOMEW + 0.14) : 0;
     const A = PI / 2 + (X1 + 0.3 - x) / R;
     F.mood =
       u < 0.3
@@ -1441,7 +1440,7 @@ export function makeActing(me) {
     } else if (u < 3) F.up = 1;
     else {
       F.look = cos(A) * out(u, 6.2, 6.5);
-      F.up = mix(sin(A), -0.75, tw(u, 6.1, 6.5));
+      F.up = mix(sin(A), -0.75, tween(u, 6.1, 6.5));
     }
   }
   const HOPS_ = [
@@ -1453,7 +1452,7 @@ export function makeActing(me) {
     KNOCKS = [0.36, 0.6, 0.81]; // the hoop does not run true any more and throws him up, higher and sooner each time; out of the last hop he goes to pieces
   function die(u, F) {
     const w = min(u, BURST),
-      k = tw(w, 0.05, BURST),
+      k = tween(w, 0.05, BURST),
       jolt = beat(w, 0, 0.05, 0.1, 0.3);
     P.f = -4.5 * PI * k * k * (w / BURST);
     P.r = 0.3 * jolt;
@@ -1476,14 +1475,14 @@ export function makeActing(me) {
       const e_ = exp(-v * 9);
       P.r += s * (0.3 + 0.08 * i) * e_ * sin(min(PI, v * 22));
       P.sag += 0.17 * e_;
-      P.gape += 0.24 * tw(v, 0, 0.03);
+      P.gape += 0.24 * tween(v, 0, 0.03);
       kick += e_;
     });
-    P.gape += 0.28 * tw(w, 0.9, BURST);
+    P.gape += 0.28 * tween(w, 0.9, BURST);
     for (const i of [0, 1]) {
       tuck(
         i,
-        tw(w, 0.05, 0.2),
+        tween(w, 0.05, 0.2),
         2.4 + 0.2 * k,
         -1.95 + 0.25 * sin(w * 40 + i * PI) + 0.4 * P.lift,
         1.2,
@@ -1509,7 +1508,6 @@ export function makeActing(me) {
     v = V(),
     w = V(),
     X = V(),
-    Y = V(),
     Z = V(),
     a3 = V(),
     b3 = V(),
@@ -1523,59 +1521,21 @@ export function makeActing(me) {
     ZERO = V();
   const inOf = (o, base, x, y, z, rx = 0, ry = 0, rz = 0) =>
     o.multiplyMatrices(base, tmp.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), ONE));
-  const bone = (m, a, b, hinge) => {
-    Y.subVectors(a, b).normalize();
-    X.copy(hinge).addScaledVector(Y, -hinge.dot(Y)).normalize();
-    Z.crossVectors(X, Y);
-    m.makeBasis(X, Y, Z).setPosition(a);
-  };
-  function bend(o, a, c, l1, l2, pole) {
-    const d = max(0.05, abs(l1 - l2) + 0.001, min(l1 + l2 - 0.001, a.distanceTo(c)));
-    Y.subVectors(c, a).normalize();
-    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d),
-      h = sqrt(max(0, l1 * l1 - x * x));
-    Z.copy(pole).addScaledVector(Y, -pole.dot(Y));
-    if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1).addScaledVector(Y, -Y.z);
-    Z.normalize();
-    return o.copy(a).addScaledVector(Y, x).addScaledVector(Z, h);
-  }
-  const UNDER = (([wd, bk, mid, tip]) => [
-    [-wd, bk],
-    [wd, bk],
-    [wd, mid],
-    [-wd, mid],
-    [wd * 0.8, tip],
-    [-wd * 0.8, tip],
-  ])(SOLE).map(([x, z]) => V(x, 0, z));
+  const UNDER = soleCorners(SOLE);
   // Outermost points of each piece, from its middle, so that anything finds the floor.
-  const HULL = {},
+  const ways = spiral(420, 2.4),
+    HULL = {},
     MIDDLE = {};
   for (const n of names) {
-    const pts = [];
+    const far = new Farthest(ways),
+      box = new T.Box3();
     for (const c of J[n].children)
       if (c.isMesh && !c.isInstancedMesh && c.name !== 'face') {
-        const A = c.geometry.attributes.position;
-        for (let i = 0; i < A.count; i++) pts.push(V().fromBufferAttribute(A, i));
+        const at = c.geometry.attributes.position;
+        far.addMesh(c);
+        for (let i = 0; i < at.count; i++) box.expandByPoint(v.fromBufferAttribute(at, i));
       }
-    const box = new T.Box3().setFromPoints(pts),
-      set = new Set();
-    for (let i = 0; i < 420; i++) {
-      const h = 1 - (2 * (i + 0.5)) / 420,
-        k = sqrt(1 - h * h),
-        x = cos(i * 2.4) * k,
-        z = sin(i * 2.4) * k;
-      let best = -1e9,
-        p = null;
-      for (const o of pts) {
-        const s = o.x * x + o.y * h + o.z * z;
-        if (s > best) {
-          best = s;
-          p = o;
-        }
-      }
-      set.add(p);
-    }
-    HULL[n] = [...set].filter(Boolean);
+    HULL[n] = far.corners();
     MIDDLE[n] = box.getCenter(V());
   }
   const lowest = (n, turn, c) => {
@@ -1719,7 +1679,7 @@ export function makeActing(me) {
       px = C[0] + r * cos(g) * 1.3,
       pz = C[1] + r * sin(g) * 0.75,
       k = clamp01((t - T2) / (T3 - T2)),
-      a = 0.32 * tw(on, 0.2, 1) + (PI / 2 - 0.32) * (k > 0 ? 1 - sink(k) : 0),
+      a = 0.32 * tween(on, 0.2, 1) + (PI / 2 - 0.32) * (k > 0 ? 1 - sink(k) : 0),
       head = atan2(-cos(g), -sin(g)) + 9 * k + 10 * k ** 4;
     if (t < T1) {
       M.pin.decompose(p0, r0, dump);
@@ -1834,8 +1794,7 @@ export function makeActing(me) {
         n = i ? 'L' : 'R',
         c = clamp01(P['t' + i]);
       footQ.setFromEuler(e.set(P['fp' + i], P['fw' + i], P['fr' + i], 'YXZ'));
-      let low = 9;
-      for (const p of UNDER) low = min(low, w.copy(p).applyQuaternion(footQ).y);
+      const low = lowPoint(UNDER, footQ, 9);
       footP.set(P['fx' + i], P['fy' + i] - low * (1 - ease((P['fy' + i] - 0.2) / 0.8)), P['fz' + i]);
       if (c > 0) {
         const d_ = up_ * (1 - ease((abs(P['tp' + i]) - 0.9) / 0.4));
@@ -2097,7 +2056,7 @@ export function makeActing(me) {
       T0 = PLOP - SLAM,
       A = PI / 2 + (X1 + 0.3 - xc) / R - (u < HOMEW ? (X1 + 0.3 - xc) / R : 0),
       ringY = R + P.lift,
-      down = tw(A, PI / 2 + 0.15, PI / 2 + 0.9),
+      down = tween(A, PI / 2 + 0.15, PI / 2 + 0.9),
       rr = mix(R, 2.35, down),
       px = xc + cos(A) * rr,
       py = ringY + sin(A) * rr - 0.45 * down,
@@ -2129,7 +2088,7 @@ export function makeActing(me) {
         pz,
         1 - squash(PLOP, 0.4) + 0.05 * sin(u * 8),
         0.2 * sin(u * 3),
-        0.1 * sin(u * 5) + 0.12 * tw(u, HOMEW, HOMEW + 0.3) * out(u, SET - 0.4, SET),
+        0.1 * sin(u * 5) + 0.12 * tween(u, HOMEW, HOMEW + 0.3) * out(u, SET - 0.4, SET),
       );
     else {
       const c = clamp01((u - OFF) / 0.26),
@@ -2150,7 +2109,7 @@ export function makeActing(me) {
   }
 
   const BLEND = Object.keys(fresh());
-  // Hit while he lies flat or still rings down in the opening: he gets from there into what follows, joint by joint (gravitydrop/seam.js).
+  // Hit while he lies flat or still rings down in the opening: he gets from there into what follows, joint by joint (kit/seam.js).
   const carry = makeSeam(
     me,
     'hub>ring0>ring1 ring0>ring2 hub>cap hub>pin hub>arm*>fork*>wheel* hub>thigh*>shin*>foot*',
@@ -2460,7 +2419,7 @@ export function makeActing(me) {
         [0.54, () => dust(0, -SLIP, 5, 0.22)],
         [0.72, () => dust(-1.9, -1.1, 3, 0.16)],
         ...[0.4, 0.75, 1.1].map((a) => [LOOSE + a, () => dust(P.x, P.z, 3, 0.18)]),
-        ...AWAYRINGS.map((a, i) => [LOOSE + a, () => circle_(HOME[0], 0.12, HOME[1], 1.4, 0.2, 'cream', 0.045)]),
+        ...AWAYRINGS.map((a) => [LOOSE + a, () => circle_(HOME[0], 0.12, HOME[1], 1.4, 0.2, 'cream', 0.045)]),
         [LOOSE + FREE + DROP, () => emit('slam', { on: J.all, x: HOME[0], y: 0, z: HOME[1], r: 1.5, cracks: false })],
         [SPUN + 0.4 + LATE, () => circle_(SIDE + 0.8, 2.2, 0.2, 1.1, 0.3)],
         [SPUN + 0.8 + LATE, () => circle_(SIDE + 0.8, 3.4, 0.2, 1.1, 0.3)],
@@ -2559,48 +2518,28 @@ export function makeActing(me) {
   const root = V(),
     rootWas = V(),
     spot = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     back_ = new T.Quaternion();
-  let seen = 0;
+  const sway = new Sway(160);
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1;
       cues();
       root.copy(me.root.position).divideScalar(size);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
+      speed = pace(speed, root, rootWas, dt);
       // Everything loose lags behind the hub: his own hang in the hoop, the boots when they dangle.
       spot.setFromMatrixPosition(M.hub).add(root);
-      acc.set(0, 0, 0);
-      if (seen && spot.distanceTo(was) < 40 * dt + 0.3) {
-        v.copy(spot).sub(was).divideScalar(dt);
-        acc
-          .copy(v)
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 160);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(spot);
+      const push = sway.follow(spot, dt);
       back_.setFromRotationMatrix(M.hub).invert();
-      acc.applyQuaternion(back_).multiplyScalar(P.calm);
+      push.applyQuaternion(back_).multiplyScalar(P.calm);
       if (P.burst < 0) {
-        run(N.r, dt, acc.x * 0.06);
-        run(N.a, dt, acc.z * 0.012);
-        run(N.rx, dt, -acc.z * 0.04 + acc.y * 0.01);
-        run(N.rz, dt, acc.x * 0.04);
+        run(N.r, dt, push.x * 0.06);
+        run(N.a, dt, push.z * 0.012);
+        run(N.rx, dt, -push.z * 0.04 + push.y * 0.01);
+        run(N.rz, dt, push.x * 0.04);
         for (const i of [0, 1]) {
-          run(N['s' + i], dt, -acc.x * 0.14);
-          run(N['k' + i], dt, -acc.y * 0.12);
+          run(N['s' + i], dt, -push.x * 0.14);
+          run(N['k' + i], dt, -push.y * 0.12);
         }
       }
       // Thunder: each pad that comes down claps up dust, more of it the harder he drives.

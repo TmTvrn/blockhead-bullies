@@ -1,8 +1,10 @@
-// Two boots on sliding legs, a move as a list of stations, and what touches the floor.
+// Two boots on sliding legs, a move as a list of stations, what touches the floor, and how he goes to pieces.
 import * as T from 'three';
+import { clamp01, ease } from '../../../../game/src/core/math.js';
 import { Board as Plain, at } from '../../../bullies-v2/kit/solid.js';
+import { Farthest, spiral } from '../hull.js';
 import { screw } from '../../../bullies-v2/kit/hardware.js';
-const { min, max, cos, sin, PI } = Math,
+const { min, max, PI } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 // A drawing board that knows how worn each part is: `worn[name]` scales the bare edges.
 export class Board extends Plain {
@@ -117,8 +119,7 @@ export const soleOf = (k) =>
     [0.49, 1.06],
     [-0.49, 1.06],
   ].map(([x, z]) => V(x * k, 0, z * k));
-const HOW = { in: (u) => u * u, out: (u) => 1 - (1 - u) ** 2, lin: (u) => u, slam: (u) => u ** 3 },
-  soft = (u) => u * u * (3 - 2 * u);
+const HOW = { in: (u) => u * u, out: (u) => 1 - (1 - u) ** 2, lin: (u) => u, slam: (u) => u ** 3 };
 // A move as a list of stations: [when, { numbers }, how]. A number not named keeps its last value; null = what it was
 // before.
 export function track(P, p, list) {
@@ -132,8 +133,8 @@ export function track(P, p, list) {
       if (!(n in o)) continue;
       const b = o[n] === null ? P[n] : o[n];
       if (p <= t) {
-        const u = t > ta ? min(1, max(0, (p - ta) / (t - ta))) : 1;
-        v = a + (b - a) * (HOW[how] ?? soft)(u);
+        const u = t > ta ? clamp01((p - ta) / (t - ta)) : 1;
+        v = a + (b - a) * (HOW[how] ?? ease)(u);
         break;
       }
       a = b;
@@ -142,37 +143,19 @@ export function track(P, p, list) {
     P[n] = v ?? a;
   }
 }
+const ROUND = spiral(160);
 // The outermost corners of the meshes of a joint in 160 directions: enough to lay it on a floor exactly.
 export function hulls(J, skip = () => false) {
   const kept = {};
   return (n) =>
     (kept[n] ??= (() => {
-      const pts = new Set(),
-        c = V(),
-        all = [];
+      const far = new Farthest(ROUND);
       for (const o of J[n].children)
         if (o.isMesh && !skip(o)) {
           o.updateMatrix();
-          const A = o.geometry.attributes.position;
-          for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone());
+          far.addMesh(o, o.matrix);
         }
-      for (let k = 0; k < 160; k++) {
-        const y = 1 - (2 * k + 1) / 160,
-          r = Math.sqrt(1 - y * y),
-          g = k * 2.39996;
-        c.set(r * cos(g), y, r * sin(g));
-        let best = null,
-          most = -1e9;
-        for (const p of all) {
-          const d = p.dot(c);
-          if (d > most) {
-            most = d;
-            best = p;
-          }
-        }
-        if (best) pts.add(best);
-      }
-      return [...pts];
+      return far.corners();
     })());
 }
 // How far down such corners reach when they are turned by q.
@@ -181,3 +164,135 @@ export const lowest = (pts, q, v = V()) => {
   for (const p of pts) y = min(y, v.copy(p).applyQuaternion(q).y);
   return pts.length ? y : 0;
 };
+const q = new T.Quaternion(),
+  q2 = new T.Quaternion(),
+  e = new T.Euler(),
+  v = V(),
+  w = V(),
+  A = V(),
+  B = V(),
+  D = V();
+// Places both boots and their legs under `body`. P has per side i (0 right, 1 left): x out, y up, z, p pitch, w yaw,
+// h 1 = it dangles. `soles` are the corners of the right and of the left sole.
+export function stand({ J, P, hip, ankle, rod, soles }) {
+  const body = J.body;
+  for (const [i, s, n] of [
+    [0, -1, 'R'],
+    [1, 1, 'L'],
+  ]) {
+    const boot = J['boot' + n],
+      leg = J['leg' + n];
+    q.setFromEuler(e.set(P['p' + i], s * P['w' + i], 0, 'YXZ'));
+    boot.position.set(
+      (P.fx ?? P.x) + s * (hip[0] + P['x' + i]),
+      P['y' + i] - lowest(soles[i], q, v),
+      (P.fz ?? P.z) + P['z' + i],
+    );
+    boot.quaternion.copy(q);
+    const h = clamp01(P['h' + i]);
+    if (h > 0) {
+      q2.setFromEuler(e.set(P['p' + i] * 0.7, s * 0.2, s * 0.1, 'YXZ')).premultiply(body.quaternion);
+      v.set(s * (hip[0] + 0.06), hip[1] - 0.4, 0.05 - 0.35 * P['p' + i]).applyMatrix4(body.matrix);
+      w.set(0, ankle, 0).applyQuaternion(q2);
+      v.sub(w);
+      v.y = max(v.y, -lowest(soles[i], q2, w));
+      boot.position.lerp(v, h);
+      boot.quaternion.slerp(q2, h);
+    }
+    A.set(0, ankle, 0).applyQuaternion(boot.quaternion).add(boot.position);
+    B.set(s * hip[0], hip[1], 0).applyMatrix4(body.matrix);
+    D.subVectors(B, A);
+    const far = D.length();
+    if (far > rod - 0.1) {
+      v.copy(D).multiplyScalar((far - rod + 0.1) / far);
+      boot.position.add(v);
+      A.add(v);
+      D.subVectors(B, A);
+    }
+    D.y = max(D.y, 0.05 + 0.7 * Math.hypot(D.x, D.z));
+    leg.position.copy(A); // folded deep, the rod still points up into him
+    leg.quaternion.setFromUnitVectors(v.set(0, 1, 0), D.lengthSq() > 1e-6 ? D.normalize() : v);
+  }
+}
+const pose = new T.Matrix4(),
+  back = new T.Matrix4(),
+  size = V(),
+  ONE = V(1, 1, 1);
+// He goes to pieces. `move(name, way, i, p, q)` gets where piece i is and how it is turned, in the space of `all`, and
+// changes both. pieces: { joint: its way }
+export function scatter(J, pieces, move) {
+  const root = J.all;
+  root.updateWorldMatrix(true, true);
+  const inv = new T.Matrix4().copy(root.matrixWorld).invert(),
+    list = Object.entries(pieces),
+    was = list.map(([n]) => new T.Matrix4().multiplyMatrices(inv, J[n].matrixWorld));
+  list.forEach(([n, way], i) => {
+    const p = V(),
+      q = new T.Quaternion(),
+      j = J[n];
+    was[i].decompose(p, q, size);
+    move(n, way, i, p, q);
+    j.parent.updateWorldMatrix(true, false);
+    back
+      .multiplyMatrices(inv, j.parent.matrixWorld)
+      .invert()
+      .multiply(pose.compose(p, q, ONE))
+      .decompose(j.position, j.quaternion, size);
+    j.updateWorldMatrix(false, true);
+  });
+}
+// How piece i lies after turning for `t` seconds, `turn` rad/s, from r0. Neighbours turn different ways.
+export const tumble = (r0, turn, t, i, to = new T.Quaternion()) =>
+  to
+    .setFromEuler(e.set(turn * t, 0.5 * turn * t * (i % 2 ? 1 : -1), 0.7 * turn * t * (i % 3 ? 1 : -1), 'XYZ'))
+    .multiply(r0);
+// Turn q the short way until the piece lies on one of its broad sides.
+function flat(pts, q) {
+  const size = ['x', 'y', 'z'].map((k) =>
+      pts.length ? max(...pts.map((p) => p[k])) - min(...pts.map((p) => p[k])) : 1,
+    ),
+    least = min(...size);
+  let best = null,
+    most = -1;
+  size.forEach((s, i) => {
+    if (s > least * 1.2) return;
+    const n = V().setComponent(i, 1).applyQuaternion(q);
+    if (Math.abs(n.y) > most) {
+      most = Math.abs(n.y);
+      best = n;
+    }
+  });
+  return new T.Quaternion().setFromUnitVectors(best, V(0, Math.sign(best.y) || 1, 0)).multiply(q);
+}
+// The height of a thrown piece after `time`, how long it has turned, and when it first touched the floor.
+function fall(y, speed, time) {
+  let turned = 0,
+    hit = 9,
+    at = 0;
+  for (let left = time; left > 0; left -= 1 / 60) {
+    const h = min(left, 1 / 60);
+    at += h;
+    speed -= 26 * h;
+    y += speed * h;
+    if (y < 0.3) {
+      y = 0.3;
+      hit = min(hit, at);
+      speed = speed < -3 ? -0.34 * speed : 0;
+    }
+    if (speed !== 0) turned += h;
+  }
+  return { y, turned, hit };
+}
+// Every piece flies from where it is now, turns, bounces and lies on the floor. pieces: { node: [vx, vy, vz, turns] }
+export function burst(J, pieces, a, hull) {
+  scatter(J, pieces, (n, [vx, vy, vz, turn = 5], i, p, q) => {
+    const r0 = q.clone(),
+      last = fall(p.y, vy, 2.5),
+      now = fall(p.y, vy, a),
+      rest = flat(hull(n), tumble(r0, turn, last.turned, i)),
+      slow = (1 - Math.exp(-a * 2.2)) / 1.5;
+    tumble(r0, turn, now.turned, i, q).slerp(rest, ease((a - min(last.hit, now.hit) + 0.08) / 0.3));
+    p.set(p.x + vx * slow, now.y, p.z + vz * slow);
+    p.y -= min(0, p.y + lowest(hull(n), q));
+  });
+}

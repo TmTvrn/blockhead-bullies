@@ -1,7 +1,10 @@
-// Domino: a tall, thick door with a face, stumpy arms, and a second, smaller door in his belly. He never bends. Never. He tips, rocks and falls in one piece: that is the joke.
-// Behind the belly door his plates stand side by side on a sprung floor. They are real: every one tips over its own lower edge.
+// Domino: a tall, thick door with a face, stumpy arms, and a second, smaller door in his belly. He never bends. Never.
+// He tips, rocks and falls in one piece: that is the joke.
+// Behind the belly door his plates stand side by side on a sprung floor. They are real: every one tips over its own
+// lower edge.
 //
-// Joints: all > stand (the whole slab: tips over its bottom edges) > low (lower half), top (upper half; the groove between them only opens when he goes to pieces).
+// Joints: all > stand (the whole slab: tips over its bottom edges) > low (lower half), top (upper half; the groove
+// between them only opens when he goes to pieces).
 // low > door, latch, legL/R. top > mask, armL/R > foreL/R > mittL/R > curlL/R (the second finger).
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
@@ -9,18 +12,18 @@ import { screw, rivet } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { clock } from '../../kit/stuff.js';
 import { helpers } from './helps.js';
-import { V, boot } from '../../kit/acting/pieces.js';
+import { boot } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 import { loose, facing, strap, stump } from '../../kit/broken.js';
 const { PI } = Math;
-export const SPLIT = 3.5,
-  HINGE = [1.1, 2.3, 0.8],
-  SHOULDER = [1.78, 4.35, 0.05],
+const SPLIT = 3.5,
+  HINGE = [1.1, 2.3, 0.8];
+export const SHOULDER = [1.78, 4.35, 0.05],
   UPPER = 1.0,
   FORE = 1.0,
-  FOOT = [1.36, -0.66, 1.06],
-  LEG = 0.78,
-  PLATE = [1.1, 1.8, 0.36],
+  FOOT = [1.36, -0.66, 1.06];
+const LEG = 0.78;
+export const PLATE = [1.1, 1.8, 0.36],
   TILES = 20,
   SLOT = [0.41, 1.385, 0.02];
 export function makeModel() {
@@ -327,7 +330,8 @@ export function makeModel() {
     const e = p.geometry?.attributes.edge?.array;
     if (e) for (let i = 0; i < e.length; i++) e[i] *= 0.95;
   } // edges worn like saw, bomb and walker
-  for (const p of parts) if (['plates'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['plates'].includes(p.name)) p.mesh.userData.stays = true;
   // Two hinge leaves without a door, one bent out, one bent in.
   stump(
     { nodes, parts },

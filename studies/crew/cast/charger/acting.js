@@ -1,8 +1,10 @@
-// How Charger moves. Two hops ahead, one aside, always, and every landing dead square. After the hop aside he has to show his better side.
-// aim() turns a state into plain numbers; apply() turns numbers and springs into joints. One hop is one function of 0..1, so the column
-// squashes, throws, pulls the foot up, stamps it down and squashes again in the walk, in the attack and in the helping alike.
+// How Charger moves. Two hops ahead, one aside, always, and every landing dead square. After the hop aside he has to
+// show his better side.
+// aim() turns a state into plain numbers; apply() turns numbers and springs into joints. One hop is one function of
+// 0..1, so the column squashes, throws, pulls the foot up, stamps it down and squashes again in the walk, in the attack
+// and in the helping alike.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { makeFrame } from '../../kit/acting/frame.js';
@@ -11,7 +13,6 @@ import { ANKLE, FOOT, PLATES, REST, SEAT, STUMP } from './model.js';
 const { exp, floor } = Math,
   H = PI / 2,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   FIVE = [0, 1, 2, 3, 4];
 export const CARD = {
   name: 'Charger',
@@ -54,7 +55,8 @@ const GO = 2.0,
   YARD = 3.3,
   SHY = 2,
   FOLD = [2.8, 1.72, 1.52, 1.34, 1.16];
-// Strike: hops [from, to, z0, z1, x0, x1, height]. The last is the great one: up, a long proud moment in the air, and down.
+// Strike: hops [from, to, z0, z1, x0, x1, height]. The last is the great one: up, a long proud moment in the air, and
+// down.
 const OFF = 0.26,
   ON = 0.76,
   LEAP = [0.54, 1],
@@ -109,7 +111,8 @@ export function makeActing(me) {
   const fan = (k) => crest((i, c) => mix(c, 0.62 - i * 0.62, k)),
     droop = (k) => crest((i, c) => mix(c, -1.35 - 0.05 * i, k)),
     ripple = (u, k = 0.4) =>
-      crest((i, c) => c + k * beat(u, i * 0.12, i * 0.12 + 0.14, i * 0.12 + 0.16, i * 0.12 + 0.42)); // a hand nobody has goes through his hair
+      // a hand nobody has goes through his hair
+      crest((i, c) => c + k * beat(u, i * 0.12, i * 0.12 + 0.14, i * 0.12 + 0.16, i * 0.12 + 0.42));
   // One hop, u = 0..1. Returns how much of the way is done; the foot moves only while it is off the floor.
   const hop = (u, high = 0.8) => {
     if (u <= 0 || u >= 1) return u >= 1 ? 1 : 0;
@@ -234,7 +237,8 @@ export function makeActing(me) {
     } else if (k === 'idle' && extra.calm && !m) fidget(t, F);
     if (k === 'idle' && flash > 0.42) F.mood = 'stun';
   }
-  // Two ahead, one aside, two ahead, one aside back. The game moves him evenly; the foot stands still on its square and he catches up in the air.
+  // Two ahead, one aside, two ahead, one aside back. The game moves him evenly; the foot stands still on its square and
+  // he catches up in the air.
   function walk(t, m, F) {
     const v = frame?.go ?? m * WALK,
       s = t / HOP,
@@ -259,7 +263,8 @@ export function makeActing(me) {
   }
 
   function wind(t, p, F) {
-    // One hop on the spot, like a horse that stamps. Then he draws himself back and down against the way he will go: a column that leans is a column that is about to jump.
+    // One hop on the spot, like a horse that stamps. Then he draws himself back and down against the way he will go: a
+    // column that leans is a column that is about to jump.
     const h = hop(p / 0.42, 0.75),
       up = beat(p, 0, 0.1, 0.2, 0.4) + 0 * h,
       load = ease((p - 0.4) / 0.28),
@@ -278,7 +283,8 @@ export function makeActing(me) {
     F.glow = 0.4 * load;
   }
   function strike(t, p, F) {
-    // Ahead. Ahead. And then the great one, aside: he stops at the top, spreads his crest, and lets you look at him. Then he remembers.
+    // Ahead. Ahead. And then the great one, aside: he stops at the top, spreads his crest, and lets you look at him.
+    // Then he remembers.
     const a = hop(p / 0.27, 0.9),
       b = p > 0.27 ? hop((p - 0.27) / 0.27, 0.9) : 0;
     if (p < 0.08) {
@@ -389,7 +395,8 @@ export function makeActing(me) {
     F.brow = -0.8 * (1 - end);
     F.glow = 0.3 * beat(u, 0.7, 0.76, 0.8, 1);
   }
-  // One lug: he hangs crooked in his boot and pretends that it is a pose. Two: out he pops, and has to learn to stand on a stump.
+  // One lug: he hangs crooked in his boot and pretends that it is a pose. Two: out he pops, and has to learn to stand
+  // on a stump.
   function disarmed(t, p, F) {
     const [A, B] = LUGS,
       one = p >= A,
@@ -415,7 +422,8 @@ export function makeActing(me) {
     F.brow = p < 0.26 ? 0.8 : 0;
     if (two) stump(t, (p - B) * 6.4, F);
   }
-  // On the bare column, x seconds after it came out of the foot: up, down beside it, and a wobble that takes a while to calm down.
+  // On the bare column, x seconds after it came out of the foot: up, down beside it, and a wobble that takes a while to
+  // calm down.
   function stump(t, x, F) {
     const T1 = 0.62,
       u = clamp01(x / T1),
@@ -446,7 +454,8 @@ export function makeActing(me) {
     F.up = -0.7 * low;
     F.glow = 0;
   }
-  // His boot serves him once more: he jumps on the rim, it flips up like a coin and stands on its edge, and he crouches behind it as behind a shield.
+  // His boot serves him once more: he jumps on the rim, it flips up like a coin and stands on its edge, and he crouches
+  // behind it as behind a shield.
   // One look over the rim. Then the shield rolls away. He hops after it. It falls over, and there he stands.
   function surrender(t, p, F) {
     stump(t, 9, F);
@@ -509,7 +518,8 @@ export function makeActing(me) {
     F.mood =
       s < 1.0 ? 'shock' : s < 2.2 ? 'stun' : s < 2.62 ? 'dazed' : s < 2.84 ? 'stun' : s < 4.62 ? 'shock' : 'sleepy';
   }
-  // Later: round the slime, where only his plates are safe, with two little ones one plate behind him. A hop, dead square; he looks back until both are over, and nods.
+  // Later: round the slime, where only his plates are safe, with two little ones one plate behind him. A hop, dead
+  // square; he looks back until both are over, and nods.
   // The last one dares not, on the third plate. He taps his foot, very gently, and it is across.
   const X = [0, 0, 1, 1, 0],
     Z = [0, 1, 1, 0, 0];
@@ -629,7 +639,8 @@ export function makeActing(me) {
         0.65 * bad -
         0.85 * abs(sin(odd * 95)) * (beat(odd, 0.11, 0.125, 0.15, 0.17) + beat(odd, 0.2, 0.215, 0.24, 0.26)) * bad;
       P.c0 += 0.3 * abs(sin(odd * 95)) * (beat(odd, 0.11, 0.125, 0.15, 0.17) + beat(odd, 0.2, 0.215, 0.24, 0.26));
-      /* it rattles at him, and the front one chatters along */ P.c0 += 0.75 * other;
+      // it rattles at him, and the front one chatters along
+      P.c0 += 0.75 * other;
       P.bx += 0.2 * throw1 - 0.22 * nudge;
       P.L -= 0.25 * (throw1 + nudge);
       F.up = 0.95 * (eye + eye2);

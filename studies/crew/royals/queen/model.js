@@ -6,7 +6,7 @@ import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeQueenFace } from './face.js';
 import { marks } from './marks.js';
-const { cos, sin, tan, PI, min, max, hypot, atan2 } = Math;
+const { cos, sin, tan, PI, hypot, atan2 } = Math;
 export const SKIRT = 0.4,
   WAIST = 4.55,
   SHOULDER = [1.72, 0.98, 0],
@@ -24,7 +24,7 @@ export const TIERS = [
   [1.84, 2.18, 1.18],
   [2.1, 2.58, 1.3],
 ]; // half width below, above, height
-export const PLATE = [0, 1.55, 1.52],
+const PLATE = [0, 1.55, 1.52],
   SIZE = 3.1;
 const WORN = {
   dress: 0.62,

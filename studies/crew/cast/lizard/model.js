@@ -9,7 +9,7 @@ import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt as hex } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './spring.js';
+import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './tail.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
 const { PI, sin, cos } = Math;

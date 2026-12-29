@@ -4,29 +4,24 @@
 //   *  after a span: his expression changes in it. The body is still all the same. Effects (sparks, smoke, stars) are not counted: a freeze behind stars is a freeze.
 //   Left out: the rest after a burst (Knocked out, once all lies there). A round thing that spins counts as moving, even if one cannot see it.
 //   A find is a place to look at with film.cjs, not a verdict: .3 s of holding a joke is right.
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-const { abs, max } = Math,
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { importBundle } from '../../tools/bundle.mjs';
+import { standInWindow, withDocumentIfAsked } from '../../tools/stand-in.mjs';
+import { benchCamera, CREW, everybody, noEffects, standing } from './lib/crew.mjs';
+
+const { max } = Math,
   FPS = 60,
   SHORT = 0.25,
   FAR = +(process.env.LIMIT ?? 0.06),
-  CREW = fileURLToPath(new URL('..', import.meta.url)),
-  game = join(CREW, '../../game'),
   args = process.argv.slice(2);
 
 if (!process.env.STILL_CHILD) {
   // each in a process of his own: one that breaks takes nobody with him
   const table = args.find((a) => a.endsWith('.md')),
     asked = args.filter((a) => a !== table),
-    names = asked.includes('all')
-      ? readdirSync(join(CREW, 'cast')).filter(
-          (n) => !n.startsWith('_') && existsSync(join(CREW, 'cast', n, 'acting.js')),
-        )
-      : asked;
+    names = asked.includes('all') ? everybody() : asked;
   if (!names.length) {
     console.log('node studies/crew/tools/still.mjs <name...|all> [table.md]');
     process.exit(1);
@@ -84,89 +79,32 @@ if (!process.env.STILL_CHILD) {
   process.exit(found.some((f) => f.error) ? 1 : 0);
 }
 
-// ---- one bully, bundled as check.mjs does it. Pictures and canvases are stubs.
-const name = args[0],
-  dir = join(CREW, 'cast', name),
-  { build } = createRequire(join(game, 'package.json'))('esbuild'),
-  path = (...p) => JSON.stringify(join(...p)),
-  tmp = mkdtempSync(join(tmpdir(), 'crew-still-'));
-const paint = new Proxy(function () {}, {
-    get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint),
-    apply: () => paint,
-    set: () => true,
-  }),
-  node = () => ({
-    style: {},
-    width: 1,
-    height: 1,
-    getContext: () => paint,
-    append() {},
-    addEventListener() {},
-    setAttribute() {},
-  });
-globalThis.location ??= { search: '' };
-globalThis.matchMedia ??= () => ({ matches: false });
-globalThis.devicePixelRatio ??= 1;
-let X;
-try {
-  const source = `export * as T from 'three'; export { rough, SCALE } from ${path(CREW, '../bullies-v2/rig.js')}; export { REEL as REELS, player } from ${path(CREW, '../bullies-v2/reel.js')}; export * as M from ${path(dir, 'model.js')}; export * as A from ${path(dir, 'acting.js')};`;
-  const { outputFiles } = await build({
-    stdin: { contents: source, resolveDir: CREW },
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'neutral',
-    mainFields: ['module', 'main'],
-    target: 'es2022',
-    logLevel: 'silent',
-    nodePaths: [join(game, 'node_modules')],
-    plugins: [
-      {
-        name: 'no-pictures',
-        setup(b) {
-          b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-          b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-        },
-      },
-    ],
-  });
-  writeFileSync(join(tmp, 'x.mjs'), outputFiles[0].text);
-  X = await import(pathToFileURL(join(tmp, 'x.mjs')));
-} finally {
-  rmSync(tmp, { recursive: true, force: true });
-}
-const { T, M, A } = X,
-  REEL = (X.REELS[name] = A.REEL ?? X.REELS[name]),
-  camera = new T.PerspectiveCamera(24, 1, 0.05, 100);
-camera.position.set(3.4, 1.8, 6.1);
-camera.lookAt(0, 1, 0);
-camera.updateMatrixWorld();
+// ---- one bully, bundled as check.mjs does it
+const [name] = args;
+standInWindow();
+const contents = `export * as T from 'three'; export { rough, SCALE } from '../bullies-v2/rig.js'; export { player } from '../bullies-v2/reel.js'; export * as M from './cast/${name}/model.js'; export * as A from './cast/${name}/acting.js';`;
+const X = await importBundle({ contents, resolveDir: CREW }, { logLevel: 'silent' });
+const { T, M, A } = X;
+const REEL = A.REEL;
+const camera = benchCamera(T);
 function raise() {
   const model = M.makeModel(),
     rig = X.rough(name, model.nodes, model.parts),
     me = Object.assign({}, model, rig);
   me.live ??= {};
-  me.fx = { emit() {}, attach: () => ({ free() {}, turn: () => 0 }) };
-  const act = A.makeActing(me),
-    b = { me, act, face: '' },
-    f = me.face;
-  if (f?.express) {
-    const was = f.express;
-    f.express = function (mood, ...r) {
-      b.face = String(mood);
-      return was.call(this, mood, ...r);
+  me.fx = noEffects();
+  const act = A.makeActing(me);
+  const face = { mood: '' };
+  if (me.face?.express) {
+    const { express } = me.face;
+    me.face.express = function (mood, ...rest) {
+      face.mood = String(mood);
+      return express.call(this, mood, ...rest);
     };
   }
-  return b;
+  return { me, act, face };
 }
-let ready;
-try {
-  ready = raise();
-} catch (e) {
-  if (!/document/.test(e.message)) throw e;
-  globalThis.document = { createElement: node, createElementNS: node, body: node(), addEventListener() {} };
-  ready = raise();
-}
+const first = withDocumentIfAsked(raise);
 
 // ---- where all his points are now, in rig units: Map of mesh (and instance) -> numbers
 const inv = new T.Matrix4(),
@@ -239,68 +177,65 @@ const same = (a, b) => {
   return true;
 };
 
-const spans = [];
-let seconds = 0;
-void abs;
-for (const clip of Object.keys(REEL)) {
-  const b = ready ?? raise();
-  ready = null;
-  const state = {
-      time: 3,
-      phase: 'idle',
-      p: 0,
-      move: 0,
-      flash: 0,
-      mode: '',
-      yaw: 0,
-      enraged: false,
-      locked: false,
-      reduce: false,
-      extra: { calm: true },
-    },
-    play = X.player(name, state),
-    dt = 1 / FPS,
-    track = [],
-    longest = REEL[clip].reduce((s, x) => s + x[1], 0) + 0.5;
-  const go = () => {
-    b.act.pose(state);
-    b.act.tick?.(dt, camera);
+const DT = 1 / FPS;
+
+/** Plays a clip from standing and takes down where he is in every picture. */
+function record({ me, act, face }, clip) {
+  const state = standing();
+  const play = X.player(REEL, state);
+  const longest = REEL[clip].reduce((sum, step) => sum + step[1], 0) + 0.5;
+  const pictures = [];
+  const pose = () => {
+    act.pose(state);
+    act.tick?.(DT, camera);
   };
   for (let i = 0; i < 60; i++) {
-    state.time += dt;
-    go();
+    state.time += DT;
+    pose();
   }
   play.play(clip);
   for (let i = 0; i / FPS < longest; i++) {
-    state.time += dt;
-    state.flash = max(0, state.flash - dt * 7);
-    if (i && play.tick(dt)) break;
-    go();
-    track.push({ p: points(b.me.root), face: b.face, die: state.phase === 'die' });
+    state.time += DT;
+    state.flash = max(0, state.flash - DT * 7);
+    if (i && play.tick(DT)) break;
+    pose();
+    pictures.push({ points: points(me.root), face: face.mood, dying: state.phase === 'die' });
   }
-  seconds += track.length * dt;
-  const n = track.length;
-  let last = null;
-  for (let i = 0; i < n;) {
-    let j = i;
-    while (j + 1 < n && same(track[i].p, track[j + 1].p)) j++;
-    if ((j - i) * dt <= SHORT) {
+  return pictures;
+}
+
+/** Where nothing on him moves for longer than SHORT: from picture, to picture. */
+function freezes(pictures) {
+  const found = [];
+  for (let i = 0; i < pictures.length;) {
+    let end = i;
+    while (end + 1 < pictures.length && same(pictures[i].points, pictures[end + 1].points)) end++;
+    if ((end - i) * DT <= SHORT) {
       i++;
       continue;
     }
-    if (last && last.end >= i) last.end = j;
-    else spans.push((last = { clip, i, end: j }));
-    i = j;
+    const last = found.at(-1);
+    if (last && last.end >= i) last.end = end;
+    else found.push({ from: i, end });
+    i = end;
   }
-  for (const s of spans)
-    if (s.i !== undefined) {
-      s.a = s.i * dt;
-      s.b = s.end * dt;
-      s.face = track.slice(s.i, s.end + 1).some((t) => t.face !== track[s.i].face);
-      s.dead = track[s.end].die && s.end >= n - 2;
-      delete s.i;
-      delete s.end;
-    }
+  return found;
 }
-console.log(JSON.stringify({ name: basename(name), seconds, spans: spans.filter((s) => !s.dead) }));
+
+const spans = [];
+let seconds = 0;
+let bully = first;
+for (const clip of Object.keys(REEL)) {
+  bully ??= raise(); // a fresh one for every clip
+  const pictures = record(bully, clip);
+  bully = null;
+  seconds += pictures.length * DT;
+  for (const { from, end } of freezes(pictures)) {
+    const restsAfterBurst = pictures[end].dying && end >= pictures.length - 2;
+    if (restsAfterBurst) continue;
+    const face = pictures.slice(from, end + 1).some((picture) => picture.face !== pictures[from].face);
+    spans.push({ clip, a: from * DT, b: end * DT, face });
+  }
+}
+console.log(JSON.stringify({ name, seconds, spans }));
 process.exit(0);

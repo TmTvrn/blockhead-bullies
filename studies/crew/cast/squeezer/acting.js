@@ -1,38 +1,21 @@
-// How the squeezer moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// The machine is solved: the platen presses the sponge to the height that is really left between the jaws, the cylinder at his back
-// points from eye to eye, the lock turns one tooth per pump, the hands hold the lever where it is.
+// How the squeezer moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// The machine is solved: the platen presses the sponge to the height that is really left between the jaws, the cylinder
+// at his back points from eye to eye, the lock turns one tooth per pump, the hands hold the lever where it is.
 import * as T from 'three';
 import { normals } from '../../kit/normals.js';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, pulse, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
-import { reach, place, where, toss, Drops, Floor } from '../../kit/acting/floor.js';
-import {
-  TRAY,
-  MID,
-  SPONGE,
-  STROKE,
-  HINGE,
-  PLATEN,
-  UPPER,
-  FORE,
-  LEVER,
-  ARM,
-  NOZZLE,
-  TURN,
-  CYL,
-  WHEEL,
-  TANK,
-  LOCK,
-} from './model.js';
+import { reach, where, toss, Drops, Floor } from '../../kit/acting/floor.js';
+import { TRAY, MID, SPONGE, STROKE, HINGE, UPPER, FORE, ARM, NOZZLE, TURN, CYL, WHEEL, TANK, LOCK } from './model.js';
 import { weld } from '../../kit/weld.js';
-const { exp, hypot, floor, atan2 } = Math,
+const { exp, hypot, floor } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
 export const CARD = {
   name: 'Squeezer',
@@ -72,8 +55,7 @@ export const REEL = {
 const SPEED = 1.5 / SCALE,
   STRIKE = 0.8,
   RECOVER = 3.2,
-  LOB = 2.1,
-  LIMP = { t: 1, F: 1, calm: 1, wave: 1, k: 1, noblend: 1 };
+  LIMP = { t: 1, F: 1, calm: 1, wave: 1, k: 1 };
 // When each of the three shots leaves (of p), and where it lands. The third is only a bubble.
 const SHOTS = [
     [0.1, -0.9, 6.6],
@@ -81,7 +63,8 @@ const SHOTS = [
   ],
   FLIGHT = 0.24;
 
-// The recover in its own beats: half a second of laughing, .3 s in which the plate trembles up, then the pop. `told` gives the beat (0 to 1.16) that belongs to p.
+// The recover in its own beats: half a second of laughing, .3 s in which the plate trembles up, then the pop. `told`
+// gives the beat (0 to 1.16) that belongs to p.
 const LAUGH = 0.5,
   POP = 0.8,
   told = (p) => {
@@ -123,7 +106,8 @@ export function makeActing(me) {
     puff0: 0.5,
     puff1: 0.5,
     valve: 0,
-    // Hands: how far out, how high, how far to the front; the elbow's way; how the fist is turned. 0 = right, 1 = left (at the lever).
+    // Hands: how far out, how high, how far to the front; the elbow's way; how the fist is turned. 0 = right, 1 = left
+    // (at the lever).
     x0: 2.72,
     y0: 1.72,
     z0: 0.35,
@@ -393,7 +377,7 @@ export function makeActing(me) {
     const on = ease((p - 0.15) / 0.08);
     P.grip = on;
     hips(0, on);
-    let [l, e, n] = strokes(p, [
+    const [l, e, n] = strokes(p, [
       [0.24, 0.32, 0.4],
       [0.43, 0.51, 0.59],
       [0.62, 0.72, 9],
@@ -421,7 +405,7 @@ export function makeActing(me) {
     F.brow = -e;
   }
   // Release: the wave leaves flat and low, and kicks him back on his own treads.
-  function fire(t, p, F, calm) {
+  function fire(t, p, F) {
     P.grip = 1;
     P.lever = 1;
     P.ext = 1;
@@ -445,7 +429,7 @@ export function makeActing(me) {
     F.glow = 1 - p;
   }
   // The sponge has the last word: it springs back and throws his jaw open. He cannot reach it.
-  function sproing(t, whole, F, calm) {
+  function sproing(t, whole, F) {
     const p = told(whole),
       r = whole;
     const at = 0.15,
@@ -540,7 +524,7 @@ export function makeActing(me) {
     P.tooth = 0;
     P.valve = 0.2 * on;
   }
-  function triple(t, p, F, calm) {
+  function triple(t, p, F) {
     P.grip = 1;
     hips(0);
     const hits = [0.1, 0.36, 0.6],
@@ -599,8 +583,9 @@ export function makeActing(me) {
     F.up = cos(t * 3.4) * w;
   }
 
-  // The lock jams and bursts, the sponge shoots out. He bites on nothing and tries to look tough. Then the platen goes too.
-  function disarmed(t, p, F, calm) {
+  // The lock jams and bursts, the sponge shoots out. He bites on nothing and tries to look tough. Then the platen goes
+  // too.
+  function disarmed(t, p, F) {
     const s = p * 4.4;
     P.lost = 1;
     P.gone = s;
@@ -654,7 +639,7 @@ export function makeActing(me) {
       const u = beat(s, 3.98, 4.06, 4.1, 4.3);
       P.puff0 += 0.55 * u;
       P.valve += 0.5 * beat(s, 4.1, 4.13, 4.16, 4.3);
-    } /* one arm tries once more, and lets out a toot */
+    } // one arm tries once more, and lets out a toot
     F.mood =
       s < 0.95
         ? 'shock'
@@ -683,7 +668,8 @@ export function makeActing(me) {
     P.jaw = -0.5 * w - 0.17 * low;
     P.rx = -0.05 * w + 0.05 * low;
     P.z = -0.5 * ease(p / 0.12);
-    // Fear comes in bouts, the breath held between them; the fists follow a moment later. When he peeks, his own sponge on the floor answers with a wobble.
+    // Fear comes in bouts, the breath held between them; the fists follow a moment later. When he peeks, his own sponge
+    // on the floor answers with a wobble.
     const sec = p * 4.4,
       bouts = (x) =>
         (beat(x, 0.5, 0.56, 0.86, 0.94) + beat(x, 1.2, 1.26, 1.62, 1.7) + 0.6 * beat(x, 2.5, 2.54, 2.66, 2.72)) *
@@ -701,7 +687,7 @@ export function makeActing(me) {
       const u = beat(sec, 3.98, 4.04, 4.08, 4.26);
       P.jaw += 0.07 * u;
       P.valve += 0.5 * u;
-    } /* the last drop */
+    } // the last drop
     for (const i of [0, 1]) {
       const s = i ? 0 : peek * (1 - low);
       hand(i, 0.58 + 0.6 * s, 5.02 - 0.6 * s + 0.05 * sin(t * 63 - 1.2) * late, 2.42 - 0.1 * s, w);
@@ -719,7 +705,7 @@ export function makeActing(me) {
     F.brow = 1;
   }
   // Later: he presses berries with his bare chin, as gently as he can, and pours a cup.
-  function helps(t, p, F, calm) {
+  function helps(t, p, F) {
     const s = p * 4,
       push = [0.6, 1.0, 1.4].map((h) => beat(s, h - 0.14, h, h + 0.16, h + 0.26)),
       l = push[0] + push[1] + push[2],
@@ -735,7 +721,8 @@ export function makeActing(me) {
     P.puff1 = 0.45 + 0.45 * l;
     P.puff0 = 0.45;
     P.flow = 0.7 * l;
-    // The berries give a little more every time and stay flat; what is left sinks into the grid, and new ones come up from below.
+    // The berries give a little more every time and stay flat; what is left sinks into the grid, and new ones come up
+    // from below.
     const eaten = ease((s - 1.85) / 0.25),
       next = ease((s - 2.2) / 0.22);
     P.flat =
@@ -769,7 +756,8 @@ export function makeActing(me) {
     F.look = -0.5 * look;
     F.brow = 0.5;
   }
-  // He greets with a hug, and the hero is only a little too far away for it. Arms as wide as they go, and squeeze. Wider, and SQUEEZE: that was too much, his own head pops up and the valve toots.
+  // He greets with a hug, and the hero is only a little too far away for it. Arms as wide as they go, and squeeze.
+  // Wider, and SQUEEZE: that was too much, his own head pops up and the valve toots.
   // He holds both fists before his mouth. It was the valve.
   function waves(t, p, F, calm, extra) {
     const s = p * 4,
@@ -842,7 +830,7 @@ export function makeActing(me) {
   }
 
   // One: the pose-down. Two: a biceps goes soft with a toot, and he pumps it up again. Nobody saw that.
-  function fidget(t, F, calm) {
+  function fidget(t, F) {
     const a = now(t, 8, 3.1, 0.7),
       c = now(t, 8, 3.0, 4.5),
       sip = now(t, 8, 0.9, 7.75);
@@ -905,7 +893,6 @@ export function makeActing(me) {
     q1 = new T.Quaternion(),
     pole = V(),
     UP = V(0, 1, 0),
-    zero = V(),
     body3 = ([x, y, z]) => V(x - TURN[0], y - TURN[1], z - TURN[2]);
   const rest = Object.fromEntries(Object.keys(J).map((n) => [n, J[n].position.clone()])),
     headAt = J.head.position.clone(),
@@ -975,7 +962,7 @@ export function makeActing(me) {
     touching = gap < full + 0.02 && P.sy < 0.01;
     if (gap < 0.02 && !P.helps && !P.lost) J.platen.position.y += 0.02 - gap;
     if (P.lost && gap < 0.015) J.platen.position.y += (0.015 - gap) / Math.cos(tilt);
-    const mounted = P.lost ? 0 : 1;
+
     J.sponge.position.copy(rest.sponge);
     J.sponge.position.y += P.sy;
     J.sponge.rotation.set(P.sr, 0, 0);
@@ -1159,7 +1146,8 @@ export function makeActing(me) {
       floorOf.place(n, bv, tq.slerp(Q(...turn), k).premultiply(bq), flying);
     });
   }
-  // The wave: out of the spout, down to the floor, a crest in front, a torn edge. `age` in seconds since the spout opened.
+  // The wave: out of the spout, down to the floor, a crest in front, a torn edge. `age` in seconds since the spout
+  // opened.
   const W = me.wave,
     wp = W.geometry.attributes.position;
   function lay(age) {
@@ -1247,7 +1235,7 @@ export function makeActing(me) {
     J[j].localToWorld(v);
     return J.ground.worldToLocal(v);
   };
-  function tick(dt, camera) {
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

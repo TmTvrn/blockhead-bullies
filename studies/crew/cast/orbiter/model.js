@@ -1,21 +1,20 @@
-// Orbiter: a square red head on a round red belly, a big blue ring round his waist, and three heavy balls that hang from it.
+// Orbiter: a square red head on a round red belly, a big blue ring round his waist, and three heavy balls that hang
+// from it.
 // 5.6 units tall with the nut on top, soles on y = 0, facing +z.
-// Joints: all > body (middle of his waist) > head (turns on the neck) > plate; body > ring (turns round the waist, rolls on three pinions)
+// Joints: all > body (middle of his waist) > head (turns on the neck) > plate; body > ring (turns round the waist,
+// rolls on three pinions)
 //   > pinion0..2, buckle (the clasp that closes it), arm0..2 (hinges at the rim) > ball0..2. all > boots and legs.
-// The machine: a steel gear wheel is fixed to his belly. Ring and pinions roll round it, so a pinion turns SUN / PIN times against the ring.
+// The machine: a steel gear wheel is fixed to his belly. Ring and pinions roll round it, so a pinion turns SUN / PIN
+// times against the ring.
 // The arms hang; the faster the ring turns, the higher they fly.
 import * as T from 'three';
 import { at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
-import { Board, boots } from './feet.js';
+import { Board, boots } from '../../kit/acting/boots.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, abs } = Math,
-  X = [
-    [0, 0, 0],
-    [1, 0, 0],
-  ],
   Y = [
     [0, 0, 0],
     [0, 1, 0],
@@ -28,17 +27,18 @@ export const WAIST = 2.2,
   ROD = 1.25,
   SUN = 30,
   PIN = 8,
-  PITCH = 1.46,
-  IN = 1.84,
-  OUT = 2.3,
-  HINGE = 2.42,
+  PITCH = 1.46;
+const IN = 1.84,
+  OUT = 2.3;
+export const HINGE = 2.42,
   ARM = 0.72;
 export const BALL = [0.66, 0.78, 0.94],
-  TURN = [0, 1, 2].map((i) => 0.62 + (i * 2 * PI) / 3); // radius of each ball; where its arm sits on the ring, from the front to his left
+  // radius of each ball; where its arm sits on the ring, from the front to his left
+  TURN = [0, 1, 2].map((i) => 0.62 + (i * 2 * PI) / 3);
 export const CLASP = TURN[0] - PI / 3;
 const PR = (PITCH * PIN) / SUN,
   PC = PITCH + PR;
-export const WORN = {
+const WORN = {
   head: 0.94,
   belly: 0.86,
   ring: 0.9,
@@ -249,7 +249,8 @@ export function makeModel() {
       }),
     );
   }
-  // The clasp that closes the ring, between two arms: a steel shoe over both plates, and in front a fat brass buckle with a cross pin.
+  // The clasp that closes the ring, between two arms: a steel shoe over both plates, and in front a fat brass buckle
+  // with a cross pin.
   node('buckle', 'ring', [0, 0, 0], [0, CLASP, 0]);
   for (const s of [-1, 1]) b.box(0, s * 0.37, 2.1, 0.62, 0.12, 0.56, { bevel: 0.03 });
   b.box(0, 0, 2.36, 0.62, 0.84, 0.14, { bevel: 0.03 });

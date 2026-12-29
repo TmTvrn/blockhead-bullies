@@ -5,7 +5,7 @@ import { dress } from './rig.js';
 import { player, REEL } from './reel.js';
 import { makeMarks } from './marks.js';
 import { makeArena } from './arena.js';
-import { makeFx } from './fx/fx.js';
+import { hush, makeFx } from './fx/fx.js';
 import * as SAW from './saw/model.js';
 import * as SAWS from './saw/acting.js';
 import * as BOMB from './bomb/model.js';
@@ -15,6 +15,7 @@ import * as WALKERS from './walker/acting.js';
 import { build as buildHero } from '../hero-v2/hero.js';
 import { makeActing as heroActing } from '../hero-v2/acting.js';
 import { makeSparks } from '../hero-v2/sparks.js';
+import { thumbButton, thumbStick } from '../shared/thumbs.js';
 const { sin, cos, min, max, hypot, exp, abs, atan2 } = Math,
   $ = (id) => document.getElementById(id),
   clamp = (x, a, b) => min(b, max(a, x)),
@@ -142,7 +143,7 @@ async function start() {
       n === 'all'
         ? Object.keys(REEL.saw)
             .filter((c) => KINDS.every((k) => REEL[k][c]))
-            .sort((p, r) => (p === 'Walk' ? -1 : 0))
+            .sort((p) => (p === 'Walk' ? -1 : 0))
         : Object.keys(REEL[n]);
     $('moves').replaceChildren(
       ...(n === 'all' ? ['Attack!', ...names] : names).map((c) =>
@@ -192,7 +193,7 @@ async function start() {
   }
   // ---- fight
   const keys = new Set(),
-    stick = { id: null, x: 0, y: 0 },
+    stick = thumbStick(),
     want = { x: 0, z: 0 },
     GO = {
       KeyW: [0, 1],
@@ -484,41 +485,12 @@ async function start() {
     ['tjump', 'jump'],
     ['thand', 'hands'],
     ['tclap', 'clap'],
-  ]) {
-    const o = $(id);
-    o.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      o.setPointerCapture(e.pointerId);
-      press(n);
-    });
-    for (const x of ['pointerup', 'pointercancel']) o.addEventListener(x, () => release(n));
-  }
-  const pad = $('stick'),
-    nub = $('nub'),
-    tilt = (e) => {
-      const r = pad.getBoundingClientRect(),
-        k = r.width / 2;
-      let x = (e.clientX - r.left - k) / (k * 0.75),
-        y = (e.clientY - r.top - k) / (k * 0.75);
-      const l = max(1, hypot(x, y));
-      x /= l;
-      y /= l;
-      stick.x = x;
-      stick.y = -y;
-      nub.style.transform = `translate(${x * k * 0.55}px,${y * k * 0.55}px)`;
-    };
-  pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    pad.setPointerCapture(e.pointerId);
-    stick.id = e.pointerId;
-    tilt(e);
-  });
-  pad.addEventListener('pointermove', (e) => e.pointerId === stick.id && tilt(e));
-  for (const n of ['pointerup', 'pointercancel'])
-    pad.addEventListener(n, () => {
-      Object.assign(stick, { id: null, x: 0, y: 0 });
-      nub.style.transform = '';
-    });
+  ])
+    thumbButton(
+      id,
+      () => press(n),
+      () => release(n),
+    );
   // ---- buttons
   const hurt = (on) => {
     hurting = on;
@@ -565,14 +537,6 @@ async function start() {
     e.target.blur();
   };
   // ---- time
-  // Nobody there: nothing of his spins, glows or smokes on.
-  const hush = (me) => {
-    for (const k in me.live) {
-      const l = me.live[k];
-      if (typeof l === 'number') me.live[k] = 0;
-      else l?.fill?.(0);
-    }
-  };
   function lineup(dt) {
     for (const k of KINDS) {
       const c = crew[k],

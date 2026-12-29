@@ -1,19 +1,17 @@
 // The mathematics Sweeper needs: moves as lists of stations, springs, hulls, things that fall and lie on the floor, boots on sliding rods.
 import * as T from 'three';
+import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
 import { HIP, ANKLE, ROD, SOLE } from './model.js';
-const { min, max, cos, sin, abs, sqrt, exp, round } = Math;
+import { lowPoint, Farthest, spiral } from '../../kit/hull.js';
+const { min, max, cos, sin, abs, sqrt, round } = Math;
 export const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
   TAU = 2 * Math.PI,
   Q = (x = 0, y = 0, z = 0, o = 'XYZ') => new T.Quaternion().setFromEuler(new T.Euler(x, y, z, o));
-export const clamp = (u) => min(1, max(0, u)),
-  mix = (a, b, k) => a + (b - a) * k,
-  soft = (u) => ((u = clamp(u)), u * u * (3 - 2 * u)),
-  part = (t, a, b) => clamp((t - a) / (b - a)),
-  bump = (t, a, b, c, d) => soft((t - a) / (b - a)) * (1 - soft((t - c) / (d - c)));
+// 0 before a, 1 after b, straight in between.
+export const part = (t, a, b) => clamp01((t - a) / (b - a));
 const HOW = {
   in: (u) => u * u,
   out: (u) => 1 - (1 - u) ** 2,
-  lin: (u) => u,
   slam: (u) => u ** 3,
   back: (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2,
 };
@@ -29,7 +27,7 @@ export function track(P, t, list) {
       if (!(n in o)) continue;
       const b = o[n] === null ? P[n] : o[n];
       if (t <= at) {
-        v = mix(a, b, (HOW[how] ?? soft)(at > ta ? clamp((t - ta) / (at - ta)) : 1));
+        v = mix(a, b, (HOW[how] ?? ease)(at > ta ? clamp01((t - ta) / (at - ta)) : 1));
         break;
       }
       a = b;
@@ -63,50 +61,25 @@ export function run(s, dt, want, push = 0) {
 }
 // Outermost corners of a joint in 400 directions, with everything hanging on it except joints named in `not`.
 export function hulls(J, not) {
-  const kept = {};
+  const ways = spiral(400),
+    kept = {};
   return (n) =>
     (kept[n] ??= (() => {
-      const all = [],
+      const far = new Farthest(ways),
         M = new T.Matrix4(),
-        c = V(),
         walk = (o, m) => {
           for (const k of o.children) {
             if (not.has(k.name) && !k.isMesh) continue;
             const w = new T.Matrix4().multiplyMatrices(m, M.compose(k.position, k.quaternion, k.scale));
-            if (k.isMesh && !k.isInstancedMesh && k.name !== 'hot core') {
-              const A = k.geometry.attributes.position;
-              for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(w).clone());
-            }
+            if (k.isMesh && !k.isInstancedMesh && k.name !== 'hot core') far.addMesh(k, w);
             walk(k, w);
           }
         };
       walk(J[n], new T.Matrix4());
-      const pts = new Set();
-      for (let k = 0; k < 400; k++) {
-        const y = 1 - (2 * k + 1) / 400,
-          r = sqrt(1 - y * y),
-          g = k * 2.39996;
-        c.set(r * cos(g), y, r * sin(g));
-        let best = null,
-          most = -1e9;
-        for (const p of all) {
-          const d = p.dot(c);
-          if (d > most) {
-            most = d;
-            best = p;
-          }
-        }
-        if (best) pts.add(best);
-      }
-      return [...pts];
+      return far.corners();
     })());
 }
-const u = V();
-export const lowest = (pts, q) => {
-  let y = 9;
-  for (const p of pts) y = min(y, u.copy(p).applyQuaternion(q).y);
-  return pts.length ? y : 0;
-};
+export const lowest = (pts, q) => (pts.length ? lowPoint(pts, q, 9) : 0);
 // Height of something thrown up with speed vy from y0, bouncing on `floor`.
 export function bounce(t, y0, vy, floor = 0, back = 0.36, g = 30) {
   let y = y0,
@@ -124,7 +97,7 @@ export function bounce(t, y0, vy, floor = 0, back = 0.36, g = 30) {
 }
 // A small thing flies from one place to another in `time` seconds, tumbling, and lies there.
 export function toss(t, from, to, vy, time, pts, lie, turn = 14) {
-  const k = clamp(t / time),
+  const k = clamp01(t / time),
     at = from.clone().lerp(to, 1 - (1 - k) ** 1.7),
     q = Q(turn * (1 - k) ** 1.5 * (k < 1 ? 1 : 0), 0, 0.6 * turn * (1 - k) ** 1.5 * (k < 1 ? 1 : 0)).multiply(lie);
   at.y = max(bounce(t, from.y, vy), 0);
@@ -153,8 +126,7 @@ export function boots(J, P, lean) {
       lx = s * (HIP[0] + P['x' + i]),
       lz = P['z' + i];
     q.setFromAxisAngle(UP, P.fy + s * P['w' + i]).multiply(Q(P['p' + i]));
-    let low = 9;
-    for (const p of soles) low = min(low, v.copy(p).applyQuaternion(q).y);
+    const low = lowPoint(soles, q, 9);
     boot.quaternion.copy(q);
     boot.position.set((P.fx ?? P.x) + lx * c + lz * n, max(0, P['y' + i]) - low, (P.fz ?? P.z) - lx * n + lz * c);
     B.set(s * HIP[0] * c, HIP[1], -s * HIP[0] * n)
@@ -231,7 +203,7 @@ export function burst(J, pieces, age, hull) {
           : age < t2
             ? rest + v2 * (age - t1) - (FALL / 2) * (age - t1) ** 2
             : rest;
-    const u = clamp(age / t2),
+    const u = clamp01(age / t2),
       e = 1 - (1 - u) ** 1.7,
       far = SPREAD * (1 - (1 - u) ** 2),
       side = (0.7 + i * 2.4) % TAU,
@@ -242,7 +214,7 @@ export function burst(J, pieces, age, hull) {
     q.multiply(r0.slerp(end, e));
     // The ring is heavy and wide: it lands on its edge and rattles round it before it lies.
     if (n === 'ring' && age > t1 * 0.6 && age < t2 + 0.12) {
-      const k = soft((age - t1 * 0.6) / (t1 * 0.4)) * clamp((t2 + 0.12 - age) / (t2 + 0.12 - t1)) ** 1.3 * 0.26,
+      const k = ease((age - t1 * 0.6) / (t1 * 0.4)) * clamp01((t2 + 0.12 - age) / (t2 + 0.12 - t1)) ** 1.3 * 0.26,
         a = age * 19;
       q.premultiply(new T.Quaternion().setFromAxisAngle(V(cos(a), 0, sin(a)), k));
     }

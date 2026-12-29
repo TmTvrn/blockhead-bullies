@@ -1,6 +1,6 @@
 // The walker's lamps: hot glass with pressed rings, a small halo, and a cone of light in dusty air.
 import * as T from 'three';
-import { NOISE, OUT, OVER, Pool, Seat, clamp01, floor, hash, min, paint, put4, sin, cos, square } from './pool.js';
+import { NOISE, OUT, OVER, Pool, Seat, clamp01, floor, hash, min, put4, sin, cos, square } from './pool.js';
 const u = new T.Vector3(),
   v = new T.Vector3(),
   warm = new T.Color('#ff9a3c'),

@@ -1,8 +1,9 @@
 // How Punchy moves. He is small and his fist is not: whatever the fist does, he has to go along.
-// Poses say where he is, where his boots stand and where the ball of his wrist is (all in his own space on the floor); `apply()` then turns
-// drum, king-pin and the ten bars of the lattice so that they reach it. Shorter or longer than the lattice can be, the fist gives way.
+// Poses say where he is, where his boots stand and where the ball of his wrist is (all in his own space on the floor);
+// `apply()` then turns drum, king-pin and the ten bars of the lattice so that they reach it. Shorter or longer than the
+// lattice can be, the fist gives way.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -13,8 +14,7 @@ import { springOf as spring, run } from '../../kit/springs.js';
 const { exp, floor, round, hypot, atan2, asin, acos } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const UPTO = 1.75,
   LONG = BAR * CELLS,
   SHORTEST = RAIL + BALL + LONG * cos(SHUT),
@@ -62,7 +62,8 @@ const CYCLE = 0.95,
   WALK = 1.15 * U,
   BURST = 0.72,
   DIE = 3.1;
-// Two clips run by the clock of an older, tighter version; these say which old moment (0..1) belongs to which second. FIRE holds the picture "the fist is gone", TOW walks home faster and tugs twice.
+// Two clips run by the clock of an older, tighter version; these say which old moment (0..1) belongs to which second.
+// FIRE holds the picture "the fist is gone", TOW walks home faster and tugs twice.
 const FIRE = [
     [0, 0],
     [0.13, 0.124],
@@ -123,8 +124,10 @@ export function makeActing(me) {
   const J = me.joints,
     live = (me.live = { dizzy: 0 });
   me.tip = J.glove;
-  // x y z: his middle, off its place at rest. fx fz: where his boots belong (follows x z unless a pose holds them). gx gy gz: ball of the wrist.
-  // ga gb gc: how the fist is turned (pitch, yaw, roll); gf 1 = it follows the lattice. For each boot x outwards, y, z, p pitch, w yaw, h 1 = it dangles from him.
+  // x y z: his middle, off its place at rest. fx fz: where his boots belong (follows x z unless a pose holds them). gx
+  // gy gz: ball of the wrist.
+  // ga gb gc: how the fist is turned (pitch, yaw, roll); gf 1 = it follows the lattice. For each boot x outwards, y, z,
+  // p pitch, w yaw, h 1 = it dangles from him.
   const fresh = () => ({
     x: 0,
     y: 0,
@@ -147,7 +150,6 @@ export function makeActing(me) {
     oa: OPEN,
     key: 0,
     shake: 0,
-    strain: 0,
     grip: 0,
     guest: 0,
     lag: 0,
@@ -182,8 +184,7 @@ export function makeActing(me) {
     speed = null,
     winks = 0,
     last = { k: '', p: 0 },
-    wound = 0,
-    armLong = 0;
+    wound = 0;
   const G = {
     rx: spring(11, 0.17, 0.3, 0.3),
     rz: spring(10, 0.17, 0.3, 0.3),
@@ -196,7 +197,8 @@ export function makeActing(me) {
     plate: spring(70, 0.1, 0, 0.06),
   };
 
-  // A move as a list of stations: [when, { numbers }, how]. how: 'in' speeds up, 'out' slows down, 'lin'; else both. A number not named keeps its last value.
+  // A move as a list of stations: [when, { numbers }, how]. how: 'in' speeds up, 'out' slows down, 'lin'; else both. A
+  // number not named keeps its last value.
   const HOW = { in: (u) => u * u, out: (u) => 1 - (1 - u) ** 2, lin: (u) => u, slam: (u) => u ** 3 };
   function track(p, list) {
     const seen = {};
@@ -342,7 +344,8 @@ export function makeActing(me) {
     if (k === 'idle') P.rx -= 0.2 * clamp01(flash);
   }
 
-  // ---- the big punch. Heave it up, wind it back, aim along it. Fire: the lattice shoots out, the fist is gone, and then it is his turn.
+  // ---- the big punch. Heave it up, wind it back, aim along it. Fire: the lattice shoots out, the fist is gone, and
+  // then it is his turn.
   // He backs off first to make room for it, so that the fist never flies further than 3.4 m from where he stood.
   const ROOM = -1.95,
     back = (by, boots = 1, fist = 1) => {
@@ -386,7 +389,6 @@ export function makeActing(me) {
     P.rz += 0.05 * up * wob * (1 - hang);
     P.gc = 0.12 * up * wob;
     P.shake = 0.3 * up + 0.8 * hang;
-    P.strain = up;
     F.mood = p < 0.32 ? 'grit' : p < 0.55 ? 'angry' : p < 0.8 ? 'wink' : 'manic';
     F.look = -0.6 * ease((p - 0.4) / 0.2);
     F.glow = 0.3 * p + 0.5 * hang;
@@ -452,8 +454,9 @@ export function makeActing(me) {
     F.k = 1;
     F.brow = gone;
   }
-  // The fist stays where it is. He walks home, the lattice gets longer, he hangs on it with both heels, and then it comes all at once.
-  function tow(t, p, F, calm) {
+  // The fist stays where it is. He walks home, the lattice gets longer, he hangs on it with both heels, and then it
+  // comes all at once.
+  function tow(t, p, F) {
     const s = p * 2.7,
       tugs = beat(s, 1.22, 1.38, 1.5, 1.57) + 1.25 * beat(s, 1.6, 1.74, 1.82, 1.88),
       slipped = ease((s - 1.62) / 0.14) * (1 - ease((s - 1.88) / 0.08)),
@@ -502,7 +505,6 @@ export function makeActing(me) {
     P.y += 0.1 * abs(sin(s * 27)) * plod;
     P.rx += 0.1 * sin(s * 54) * plod;
     P.shake = 0.9 * tug * ease((p - 0.48) / 0.04);
-    P.strain = tug;
     P.rx += -0.35 * hit;
     P.y += 0.35 * hit;
     P.dizzy = 1 - ease((p - 0.1) / 0.05);
@@ -533,7 +535,8 @@ export function makeActing(me) {
     F.brow = p > 0.13 && p < 0.24 ? 1 : 0;
   }
 
-  // ---- the jack-drop: the lattice is a lift as well. Up he goes on his own fist; at the top he picks it up from under himself.
+  // ---- the jack-drop: the lattice is a lift as well. Up he goes on his own fist; at the top he picks it up from under
+  // himself.
   function climb(t, p, F, calm) {
     const rise = ease((p - 0.3) / 0.5),
       notch = rise * 6,
@@ -562,13 +565,12 @@ export function makeActing(me) {
     for (const i of [0, 1]) P['p' + i] = h * 0.45 * sin(t * 9 + i * PI);
     P.fz = 0;
     P.shake = 0.25 * rise;
-    P.strain = rise;
     F.mood = p < 0.33 ? 'grit' : p < 0.8 ? 'smug' : 'manic';
     F.up = -0.8 * rise;
     F.glow = 0.5 * ease((p - 0.75) / 0.2);
     F.brow = -0.5 * rise;
   }
-  function drop(t, p, F, calm) {
+  function drop(t, p, F) {
     Object.assign(P, { y: 3.63, z: 1, rx: 0.12, rz: 0.07, gx: 2.45, gy: 1.5, gz: 1.75, ga: 0.95, gb: 0, key: 7 });
     track(p, [
       [0.1, { y: 3.3, rx: -0.1 }],
@@ -590,7 +592,7 @@ export function makeActing(me) {
     F.glow = 0.8 * (1 - p);
     P.shake = beat(p, 0.46, 0.48, 0.5, 0.7);
   }
-  function alight(t, p, F, calm) {
+  function alight(t, p, F) {
     Object.assign(P, { z: 2.4, gx: 1.7, gz: 4.6, gb: 0.05, key: 7 });
     track(p, [
       [0.1, { rz: 0 }],
@@ -603,11 +605,10 @@ export function makeActing(me) {
     P.gb = 0.24 * ease((p - 0.5) / 0.4);
     P.key = 7 * (1 - ease((p - 0.2) / 0.6));
     steps(P.z, beat(p, 0.02, 0.1, 0.66, 0.76));
-    P.strain = beat(p, 0.05, 0.15, 0.6, 0.8);
     F.mood = p < 0.2 ? 'haha' : p < 0.75 ? 'grit' : 'smug';
   }
 
-  function emote(t, k, p, f, F, calm) {
+  function emote(t, k, p, f, F) {
     F.mood = f.mood;
     P.rx += f.lean;
     P.rz += f.roll;
@@ -717,7 +718,7 @@ export function makeActing(me) {
   }
 
   // Idle: he leans on his fist like somebody important, and it rolls away. Later he wants to know how it is to be tall.
-  function fidget(t, F, calm) {
+  function fidget(t, F) {
     const cool = now(t, 9, 3.2, 0.8),
       tall = now(t, 9, 3.6, 4.9);
     if (cool >= 0) {
@@ -782,7 +783,6 @@ export function makeActing(me) {
       P.ry = 0.35 * sin(tall * 24) * k;
       P.grip = 0.8 * beat(tall, 0.84, 0.88, 0.89, 0.97);
       P.y -= 0.25 * beat(tall, 0.84, 0.88, 0.89, 0.96);
-      P.strain = k;
       F.mood =
         tall < 0.14
           ? 'grit'
@@ -798,9 +798,10 @@ export function makeActing(me) {
     }
   }
 
-  // ---- the latch is hit: the lattice springs out and jams. Tough look. Then he sits down and reels it in with his boots, until all of it comes.
+  // ---- the latch is hit: the lattice springs out and jams. Tough look. Then he sits down and reels it in with his
+  // boots, until all of it comes.
   const LIES = { gx: 1.25, gy: LOW, gz: 2.75, ow: -FLAT, op: 0.1, gb: -FLAT, ga: 0 };
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const tough = beat(p, 0.17, 0.2, 0.3, 0.33),
       haul = beat(p, 0.36, 0.4, 0.58, 0.6),
       n = (p - 0.38) / 0.055,
@@ -844,7 +845,6 @@ export function makeActing(me) {
       P.gz -= 0.55 * got;
       P.rx -= 0.16 * got;
       P.shake = 0.35 * got;
-      P.strain = haul;
       const big = beat(p, 0.6, 0.625, 0.65, 0.66);
       for (const j of [0, 1]) if (p > 0.6) put(j, { z: 2.15 - 0.5 * big, y: 0.42 });
       P.gz -= 0.3 * big;
@@ -911,7 +911,8 @@ export function makeActing(me) {
     if (p > 0.05 && p < 0.17) F.look = 0.8;
     F.brow = tough ? -0.8 : p > 0.86 ? 1 : 0;
   }
-  // The biggest thing he has is still his fist, so he gets behind it. He looks over the top. He goes down again. He looks once more, and pushes it away.
+  // The biggest thing he has is still his fist, so he gets behind it. He looks over the top. He goes down again. He
+  // looks once more, and pushes it away.
   function surrender(t, p, F, calm) {
     const s = p * 4,
       down = clamp01((s - 0.13) / 0.15) ** 1.6,
@@ -937,8 +938,7 @@ export function makeActing(me) {
     P.rx += 0.012 * sin(t * 63 + 1) * bout;
     P.key = 1.7 * (sin(t * 31) * bout + land);
     P.grip = 0.35 * abs(sin(t * 31)) * bout + 0.7 * land;
-    const squat = 1 - clamp01(1 + P.y / 1.02);
-    void squat;
+
     const out = ease((s - 0.12) / 0.17),
       hopIn = sin(PI * out);
     both({ x: 0.55 * out, z: 0.35 * out, w: 0.14 + 0.5 * out, y: 0.3 * hopIn });
@@ -960,7 +960,8 @@ export function makeActing(me) {
     F.up = 0.35 * look;
     F.look = 0.4 * peek * sin(p * 60) - 0.1 * look + 0.5 * beat(p, 0.79, 0.84, 0.9, 0.95);
   }
-  // Later: a little one stands on the knuckles and wants to reach the soot under the ledge. Up, four long wipes, a good squeeze, down again. He feels every one of them in his boots.
+  // Later: a little one stands on the knuckles and wants to reach the soot under the ledge. Up, four long wipes, a good
+  // squeeze, down again. He feels every one of them in his boots.
   function helps(t, p, F, calm) {
     const s = p * 4,
       x = s - 0.55,
@@ -985,7 +986,6 @@ export function makeActing(me) {
       rz: 0.1 + 0.05 * n - 0.105 * side + 0.06 * load,
       rx: -0.1 - 0.05 * n,
       ry: 0.12 - 0.05 * side,
-      strain: 0.4,
     });
     P.fx = -0.15;
     P.fz = 0;
@@ -1004,8 +1004,9 @@ export function makeActing(me) {
     F.brow = 0.6;
   }
 
-  // Friends now, and far away. The fist goes up on its lattice and swings, and he swings with it, the wrong way round; the third time it wins, and down he sits. So he waves
-  // with both boots instead. Without the fist it is a boot that he throws up from the start: one leg is not enough for a box, and he sits down all the same.
+  // Friends now, and far away. The fist goes up on its lattice and swings, and he swings with it, the wrong way round;
+  // the third time it wins, and down he sits. So he waves with both boots instead. Without the fist it is a boot that
+  // he throws up from the start: one leg is not enough for a box, and he sits down all the same.
   function waves(t, p, F, calm, extra) {
     const s = p * 4,
       bare = !!(extra.bare || J.arm.userData.off),
@@ -1086,7 +1087,6 @@ export function makeActing(me) {
     P.fz = 0;
     P.key = 1.6 * swing + 7 * ease((s - 0.2) / 0.3) - 7 * ease((s - 3.4) / 0.4) + 0.9 * w2(b) * feet;
     P.grip = 1.1 * hop + 0.8 * max(0, thump) + 0.35 * abs(late) * up + 0.3 * feet * abs(sin(b));
-    P.strain = bare ? 0 : up;
     F.mood = s < 0.2 ? 'chuckle' : s < 1.6 ? 'haha' : s < 2.36 ? 'shock' : s < 3.36 ? 'haha' : 'chuckle';
     F.brow = 0.8;
     F.up = s > 2.0 && s < 2.36 ? -0.8 : 0.2 * up;
@@ -1094,8 +1094,9 @@ export function makeActing(me) {
   }
   const w2 = (b) => sin(b - 0.6);
 
-  // ---- the lattice goes mad: it pumps him about on his own fist, shoots him up, folds, and he comes down on top of it.
-  function launch(t, p, F, calm) {
+  // ---- the lattice goes mad: it pumps him about on his own fist, shoots him up, folds, and he comes down on top of
+  // it.
+  function launch(t, p, F) {
     p = (p * DIE) / 2.4;
     const mad = beat(p, 0.04, 0.09, 0.36, 0.42),
       w = sin(p * 92);
@@ -1195,7 +1196,6 @@ export function makeActing(me) {
   function fist(up) {
     const body = J.body,
       t = P.t;
-    void t;
     // The fist: its own turn, mixed with the way the lattice points; then the lattice that gets there.
     const wish = B.set(P.gx, P.gy + up, P.gz),
       air = clamp01((P.gy - LOW - 0.15) / 0.5) * (P.ga > 0.6 && P.gy < 2 ? 0 : 1);
@@ -1250,7 +1250,6 @@ export function makeActing(me) {
         j.rotation.y = j.rotation.z = 0;
       }
     J.wrist.quaternion.identity();
-    armLong = angle;
     lattice(angle);
     body.updateMatrixWorld(true);
     J.wrist.updateWorldMatrix(true, false);
@@ -1307,7 +1306,8 @@ export function makeActing(me) {
     for (const p of HULL) low = min(low, v.copy(p).applyQuaternion(body.quaternion).y);
     body.position.set(P.x, max(STAND + P.y + G.y.x, 0.02 - low), P.z);
     body.updateMatrix();
-    // The fist: solved until neither its own turn nor a stiff wrist puts it under the floor. If the lattice cannot fold any shorter, he goes up himself.
+    // The fist: solved until neither its own turn nor a stiff wrist puts it under the floor. If the lattice cannot fold
+    // any shorter, he goes up himself.
     let up = 0;
     for (let n = 0; n < 7; n++) {
       const y = fist(up);
@@ -1447,7 +1447,8 @@ export function makeActing(me) {
       const c0 = SPEED[n] ?? [dice(i, 1) * 5 + 1, 6 + 4.5 * abs(dice(i, 2)), dice(i, 3) * 5 + 1],
         om = n === 'glove' ? [1.2, 0.6, 0.8] : [dice(i, 4) * 6, dice(i, 5) * 3, dice(i, 6) * 6],
         G0 = n === 'glove' ? 46 : 30;
-      // Its lowest corner falls and bounces once; how long that takes says how far it has turned, and it always ends on its flat side.
+      // Its lowest corner falls and bounces once; how long that takes says how far it has turned, and it always ends on
+      // its flat side.
       const h0 = max(0, p0.y + low(r0)),
         land = (c0[1] + Math.sqrt(c0[1] ** 2 + 2 * G0 * h0)) / G0,
         hop = ((0.22 * (G0 * land - c0[1])) / G0) * 2,
@@ -1764,7 +1765,6 @@ export function makeActing(me) {
     }
     me.face.tick(dt);
   }
-  void armLong;
   pose(S);
   return {
     pose,

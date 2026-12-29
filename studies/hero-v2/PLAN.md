@@ -45,7 +45,7 @@ No commits: the lead commits.
 | horn | `horn.js`, `acting.js`, `bench/horn.js`, `bench/acting.js` | horn rests on his head, round disc, four bolts, no part cuts into another |
 | mouth | `face.js`, `bench/face.js` | a mouth that looks right in every mood |
 | soft | `skin/soft.js`, `skin/history.js`, `skin/scars.js` | rough black, white boxing-glove leather, many small marks |
-| metal | `skin/metal.js`, `room.js`, `skin/bake.js`, `skin/unfold.js` | cuffs, spring and screws as real metal; sheet and light quality |
+| metal | `skin/metal.js`, `room.js`, `shared/bake/`, `shared/unfold.js` | cuffs, spring and screws as real metal; sheet and light quality |
 | lead | everything else | `material.js`, `rig.js`, `fields.js`, `hero.js`, `main.js`, `sparks.js`, assembly |
 
 **Shared measures (rest pose, rig units).** Bowl centre 1.36, head 2.86, hands y 1.42 (`REST` in `body.js`). Each boot ends in a steel ankle cuff around (0, y, about 0) of the boot: outer radius about .27, top rim at y = .62 or lower, open on top, with a portal of `makePortal(r)` a little below the rim. Nothing of the boot is above the rim. Lowest point of the bowl at rest: y = .84 or higher, so at least .2 of air stays under it; acting keeps at least .05 at the deepest squash. Hand cuffs carry the same portal in place of the dark hub. Cuffs and ankles share one design.

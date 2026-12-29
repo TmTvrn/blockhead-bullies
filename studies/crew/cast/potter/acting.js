@@ -1,8 +1,10 @@
-// How the potter moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// Solved, not faked: a hand is a place, the way its fingers point and the way its palm looks, and the arm finds it; legs are pistons between hip and shoe;
+// How the potter moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// Solved, not faked: a hand is a place, the way its fingers point and the way its palm looks, and the arm finds it;
+// legs are pistons between hip and shoe;
 // the rings hang in each other; the wheel stays level while he sways under it; what the wheel loses in spin, he gets.
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -14,7 +16,6 @@ import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, round } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)),
   TAU = 2 * PI;
 export const CARD = {
@@ -62,7 +63,8 @@ export const REEL = {
 const SPEED = 1.3 / SCALE,
   STRIDE = 1.9,
   REST = 0.85;
-// A hand: wrist, fingers' way, palm's way (all for the left; the right one is its mirror), curl, spread, thumb, and where the elbow goes.
+// A hand: wrist, fingers' way, palm's way (all for the left; the right one is its mirror), curl, spread, thumb, and
+// where the elbow goes.
 const HAND = ['x', 'y', 'z', 'dx', 'dy', 'dz', 'nx', 'ny', 'nz', 'cu', 'sp', 'th', 'ox', 'oy', 'oz'],
   hand = (x, y, z, f, n, cu = 0.3, sp = 0.05, th = 0.2, o = [0.9, -0.1, -0.6]) => [
     x,
@@ -82,8 +84,7 @@ const HANG = hand(2.6, 2.6, 0.75, [0.05, -0.9, 0.4], [-1, 0, 0.25], 0.45),
   FLAT = hand(1.95, 6.16, 0.1, [-1, -0.03, 0], [0, -1, 0], -0.05, 0.12, 0.1);
 const OUT = hand(3.5, 3.7, 0.5, [0.9, 0.2, 0.4], [0, 1, 0.1], 0.1, 0.18, 0),
   BELLY = hand(1.8, 1.12, 1.75, [-1, 0.05, 0.1], [0, 0.1, -1], 0.35, 0.1, 0.2, [1, 0.1, -0.2]),
-  CHEEK = hand(2.12, 2.4, 1.05, [-0.08, 1, 0.15], [-1, 0, 0.1], 0.0, 0.16, 0.2),
-  HIDE = hand(1.0, 2.62, 2.12, [-0.2, 1, 0.0], [0, 0, -1], 0.06, 0.0, 0.0, [1, -0.3, 0.1]);
+  CHEEK = hand(2.12, 2.4, 1.05, [-0.08, 1, 0.15], [-1, 0, 0.1], 0.0, 0.16, 0.2);
 const FRAME = hand(2.05, 2.4, 2.4, [-0.1, 1, 0.1], [0, -0.05, 1], 0.0, 0.0, -0.1),
   WIDE = hand(3.7, 3.4, 1.4, [0.5, 0.25, 0.9], [-0.9, 0, 0.5], -0.1, 0.25, -0.1),
   CLAP = hand(0.3, 2.9, 2.55, [0, 0.1, 1], [-1, 0, 0], 0.0, 0.04, -0.2),
@@ -357,8 +358,9 @@ export function makeActing(me) {
     const u = clamp01((s - a) / 0.14);
     return ease(u) + 0.18 * sin(PI * clamp01((s - a - 0.08) / 0.12));
   }; // one pull: up, a little too far, and it sits
-  // Tell: he flicks the wheel. Load: he presses, then pulls the tower up. Hang: thumb, one eye, no. Slap. The flat thing hops off the wheel into his hand, and he winds himself up.
-  function build(t, s, F, calm) {
+  // Tell: he flicks the wheel. Load: he presses, then pulls the tower up. Hang: thumb, one eye, no. Slap. The flat
+  // thing hops off the wheel into his hand, and he winds himself up.
+  function build(t, s, F) {
     const flick = 1 - ease((s - 0.2) / 0.12),
       grip = ease((s - 0.2) / 0.2),
       pull = (heave(s, 0.56) + heave(s, 0.79) + heave(s, 1.02)) / 3,
@@ -429,7 +431,8 @@ export function makeActing(me) {
     false,
     'centripetal',
   );
-  // Fast away, slow where it is farthest, fast home. He is bent over all that time and nothing of him is still: a hand over his eyes, the other waves the disc on, one shoe lifts for balance.
+  // Fast away, slow where it is farthest, fast home. He is bent over all that time and nothing of him is still: a hand
+  // over his eyes, the other waves the disc on, one shoe lifts for balance.
   const along = (k) => k + 0.12 * sin(TAU * k),
     SHADE = hand(1.5, 3.95, 1.95, [-0.95, 0.12, 0.2], [0, -1, 0.1], 0.1, 0.0, 0.1, [1, 0.1, -0.2]),
     eye = V();
@@ -528,7 +531,7 @@ export function makeActing(me) {
       P['fp' + i] -= 0.75 * sit;
       P['fy' + i] += 0.3 * 4 * sit * (1 - sit) * (i ? 1 : 0.6);
     }
-    P.hx += 0.05 * sin(s * 7 - 1) * sit; /* down on his seat, legs out, and everything goes on turning */
+    P.hx += 0.05 * sin(s * 7 - 1) * sit; // down on his seat, legs out, and everything goes on turning
     if (s > G0 + 0.8) {
       both(LOW, 0.8 * dz);
       for (const i of [0, 1]) move(i, 0.5 * sit, 0.15 * sit, 0.1 * sit);
@@ -564,7 +567,7 @@ export function makeActing(me) {
   }
 
   // Second trick: he frames you, sees what is wrong with you, and claps you into shape.
-  function size_(t, s, F, calm) {
+  function size_(t, s, F) {
     const fr = ease(s / 0.25) * (1 - ease((s - 0.84) / 0.2)),
       sw = sin(s * 8) * fr,
       wide = ease((s - 0.88) / 0.26);
@@ -582,7 +585,7 @@ export function makeActing(me) {
     P.wv = 2 + 6 * wide;
     P.shake = 0.3 * wide;
   }
-  function clap(t, p, F, calm) {
+  function clap(t, p, F) {
     const step = ease(p / 0.34),
       hit = clamp01((p - 0.16) / 0.24) ** 2;
     both(WIDE);
@@ -598,7 +601,7 @@ export function makeActing(me) {
     P.shake = 1.2 * beat(p, 0.38, 0.42, 0.44, 0.8);
   }
   // Nobody in there. And now the fingers will not let go of each other.
-  function stuck(t, s, F, calm) {
+  function stuck(t, s, F) {
     const back = ease((s - 1.5) / 0.4),
       look = span(s, 0.12, 0.62, 0.16),
       knit = ease((s - 0.55) / 0.12) * (1 - ease((s - 1.42) / 0.06)),
@@ -626,8 +629,9 @@ export function makeActing(me) {
     P.shake = 0.6 * tug;
   }
 
-  // The pin breaks, the wheel drops at his feet and goes on turning. He puts up his fists. Then he bends down and shapes a tower that is not there.
-  function disarmed(t, p, F, calm) {
+  // The pin breaks, the wheel drops at his feet and goes on turning. He puts up his fists. Then he bends down and
+  // shapes a tower that is not there.
+  function disarmed(t, p, F) {
     const s = p * 5.4;
     P.lost = 1;
     P.gone = s;
@@ -676,7 +680,8 @@ export function makeActing(me) {
     F.brow = s > 3.9 || feelTop > 0.3 ? 1 : 0;
     F.look = s > 3.9 && s < 4.5 ? 0.35 * sin(s * 10) : 0;
   }
-  // Stop, not my face! One big hand before it, the other held out flat. A finger lifts, then the next, and he looks through; then the flat one sinks too.
+  // Stop, not my face! One big hand before it, the other held out flat. A finger lifts, then the next, and he looks
+  // through; then the flat one sinks too.
   function surrender(t, p, F, calm) {
     P.lost = 1;
     P.gone = 99;
@@ -709,7 +714,8 @@ export function makeActing(me) {
       for (const i of [0, 1])
         move(i, -0.09 * kn * (0.5 + 0.5 * sin(s * 15 + i * PI)), 0.12 * kn * sin(s * 15 + i * PI));
     }
-    /* his hands knead each other: they have no clay */ P.p2 *= 1 - low;
+    // his hands knead each other: they have no clay
+    P.p2 *= 1 - low;
     P.p3 *= 1 - low;
     P.rx = 0.12 * hide * (1 - 0.6 * max(one, all)) - 0.02 * low;
     P.y = -0.16 * hide + 0.05 * low;
@@ -725,7 +731,7 @@ export function makeActing(me) {
   const CART = 1.25,
     rimAt = (b, turn) => (0.95 * CART) / hypot(cos(turn) / (1 + b), sin(turn) / (1 - b));
   // Later: crooked wheels in, round wheels out.
-  function helps(t, p, F, calm) {
+  function helps(t, p, F) {
     P.helps = 1;
     P.u = p;
     const pick = ease(p / 0.05) * (1 - ease((p - 0.07) / 0.1)),
@@ -798,7 +804,8 @@ export function makeActing(me) {
       P.hrz = 0.03 * on + 0.06 * w;
       P.wv = 1.1 * (1 - on);
       {
-        /* a statue does not mind that its tower sits down: plop, plop. One eye does */ for (const [i, at] of [
+        // a statue does not mind that its tower sits down: plop, plop. One eye does
+        for (const [i, at] of [
           [3, 0.25],
           [2, 0.4],
         ])
@@ -1090,9 +1097,9 @@ export function makeActing(me) {
     top = V(),
     rootWas = V(),
     turned = new T.Quaternion();
-  let seen = 0,
-    stood = [0, 0];
-  function tick(dt, camera) {
+  const stood = [0, 0];
+  let seen = 0;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

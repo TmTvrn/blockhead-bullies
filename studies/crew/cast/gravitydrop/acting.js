@@ -1,10 +1,10 @@
 // How Gravity Drop moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
 // One number rules him: `d`, how far the chain has gone to his left. d > 0: left tray low, right tray high; the wheels turn by d / radius.
 // No knees: his height follows from how far his boots are apart, only the steel rods in the stilts give a little.
-import { split } from './split.js';
-import { makeSeam } from './seam.js';
+import { split } from '../../kit/split.js';
+import { makeSeam } from '../../kit/seam.js';
 import * as T from 'three';
-import { clamp01, hop } from '../../../../game/src/core/math.js';
+import { clamp01, hop, mix, ease } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
@@ -12,7 +12,10 @@ import { weld } from '../../kit/weld.js';
 import { clock } from '../../kit/stuff.js';
 import { HIP, WAIST, ANKLE, LEG, PIN, WHEEL, R, HANG, DROP, PLAY, FRONT, SOLE } from './model.js';
 import { makeChain, wrapOf, turnOf, HEAP } from './chain.js';
-import { V, Q, spring, run, keys, snap, thrown, corners, lowOf, stand, mix, ease } from './tools.js';
+import { V, Q, spring, run, keys, snap, thrown, corners, stand } from './tools.js';
+import { Sway, pace } from '../../kit/sway.js';
+import { playNew } from '../../kit/cues.js';
+import { lowPoint, soleCorners } from '../../kit/hull.js';
 const { exp, floor, hypot, sqrt, atan2, round } = Math,
   U = 1 / SCALE,
   NONE = Object.freeze({}),
@@ -63,15 +66,7 @@ export const REEL = {
   ],
   'Knocked out': [['die', T_DIE, { hit: 1 }]],
 };
-export const SOLES = ['bootL', 'bootR'];
-const UNDER = (([w, back, mid, tip]) => [
-    [-w, back],
-    [w, back],
-    [w, mid],
-    [-w, mid],
-    [w * 0.76, tip],
-    [-w * 0.76, tip],
-  ])(SOLE).map(([x, z]) => V(x, 0, z)),
+const UNDER = soleCorners(SOLE, 0.76),
   LR = ['R', 'L'],
   SPOT = [
     [-3.65, 1.95],
@@ -1252,7 +1247,7 @@ export function makeActing(me) {
   }
 
   // His laugh sits in his shoulders: the trays go up and down with it, each crystal hops when its side is up.
-  function laugh(s, t, F, calm) {
+  function laugh(s, t, F) {
     const on = ease(s / 0.15) * (1 - ease((s - 2.15) / 0.25)),
       q = s * 4.2 * PI,
       c = sin(q),
@@ -1320,7 +1315,7 @@ export function makeActing(me) {
   // The right tray leaves from where it hung when the clip began (pose() notes that in `hung`) and falls; if it lay on the floor already it is only knocked aside.
   const UP0 = () => (hung.p.y < 0.4 ? 9 : 0),
     DOWN0 = () => (UP0() + sqrt(UP0() ** 2 + 124 * max(0, hung.p.y))) / 62;
-  function disarmed(u, t, F, calm) {
+  function disarmed(u, t, F) {
     const SLAP = 0.44,
       BOOM = 0.62,
       SPIN = 1.95,
@@ -1635,7 +1630,7 @@ export function makeActing(me) {
     LEVEL = 2.75,
     BACK = 4.05,
     PUT = 5.35;
-  function helps(u, t, F, calm) {
+  function helps(u, t, F) {
     const d = keys(u, [
       [TAKE, HEAVY],
       [TAKE + 0.2, HEAVY - 0.18],
@@ -1895,15 +1890,15 @@ export function makeActing(me) {
         q.copy(qa).slerp(q2, was);
       }
       const k = s / B.hit,
-        h0 = max(0, pa.y + lowOf(pts, qa)),
+        h0 = max(0, pa.y + lowPoint(pts, qa)),
         g = (2 * (h0 + B.up * B.hit)) / B.hit ** 2;
       j.position.set(
         mix(pa.x, B.from[0], k),
-        max(0, h0 + B.up * s - (g * s * s) / 2) - lowOf(pts, q),
+        max(0, h0 + B.up * s - (g * s * s) / 2) - lowPoint(pts, q),
         mix(pa.z, B.from[1], k),
       );
       if (was < 1) {
-        j.position.y = max(-lowOf(pts, q), mix(pa.y + B.up * s - (g * s * s) / 2, j.position.y, was));
+        j.position.y = max(-lowPoint(pts, q), mix(pa.y + B.up * s - (g * s * s) / 2, j.position.y, was));
       }
       j.quaternion.copy(q);
       return;
@@ -1926,7 +1921,7 @@ export function makeActing(me) {
       z = cz - v.z,
       k = clamp01((s - B.go) / B.leap);
     set(turn);
-    j.position.set(mix(x, B.to[0], k), B.high * hop(k) - lowOf(pts, q), mix(z, B.to[1], k));
+    j.position.set(mix(x, B.to[0], k), B.high * hop(k) - lowPoint(pts, q), mix(z, B.to[1], k));
     j.quaternion.copy(q);
   }
 
@@ -1959,18 +1954,18 @@ export function makeActing(me) {
     pa.copy(j.position);
     qa.copy(j.quaternion);
     const pts = PTS[n],
-      h0 = max(0, pa.y + lowOf(pts, qa)),
+      h0 = max(0, pa.y + lowPoint(pts, qa)),
       [h, k] = thrown(t, h0, up);
     q.copy(qa).slerp(lie, ease(k));
     if (turns)
       q.premultiply(
         q2.setFromAxisAngle(w.set(...spin).normalize(), turns * 2 * PI * (1 - min(1, k / 0.96)) * ease(t / 0.05)),
       );
-    v.set(mix(pa.x, to.x, k), h - lowOf(pts, q), mix(pa.z, to.z, k));
+    v.set(mix(pa.x, to.x, k), h - lowPoint(pts, q), mix(pa.z, to.z, k));
     const stay = 1 - ease(t / 0.1);
     if (stay > 0) {
       v.lerp(pa, stay);
-      v.y = max(v.y, -lowOf(pts, q));
+      v.y = max(v.y, -lowPoint(pts, q));
     }
     j.position.copy(v);
     j.quaternion.copy(q);
@@ -1990,8 +1985,7 @@ export function makeActing(me) {
       const b = J['boot' + LR[i]],
         g = sides[i];
       b.quaternion.setFromEuler(e.set(P['p' + i], g * P['w' + i], P['r' + i], 'YXZ'));
-      let low = 9;
-      for (const p of UNDER) low = min(low, v.copy(p).applyQuaternion(b.quaternion).y);
+      const low = lowPoint(UNDER, b.quaternion, 9);
       b.position.set(g * HIP[0] + P['x' + i], P['y' + i] - low, P['z' + i]);
       ank[i].set(0, ANKLE, 0).applyQuaternion(b.quaternion).add(b.position);
     }
@@ -2145,21 +2139,20 @@ export function makeActing(me) {
       }
       if (i === 0 && P.S.drop0 !== undefined) {
         const f = max(0, P.S.drop0),
-          [h, k, n1] = thrown(f, hung.p.y, UP0()),
+          [h, k] = thrown(f, hung.p.y, UP0()),
           after_ = f - DOWN0(),
           tilt = after_ > 0 ? 0.2 * sin(after_ * 21) * exp(-after_ * 7) : 0;
         q.copy(hung.q)
           .slerp(flatQ.setFromAxisAngle(SKY, SPOT[0][2] ?? 0), ease(f / max(0.12, DOWN0())))
           .multiply(q2.setFromAxisAngle(w.set(0, 0, 1), tilt));
-        void n1;
         pa.set(mix(hung.p.x, SPOT[0][0], k), h, mix(hung.p.z, SPOT[0][1], k));
-        pa.y = h - lowOf(PTS['tray' + n], q);
+        pa.y = h - lowPoint(PTS['tray' + n], q);
       }
-      let low = pa.y + lowOf(PTS['tray' + n], q);
+      let low = pa.y + lowPoint(PTS['tray' + n], q);
       const down = low < 0.004 ? 1 : 0;
       if (low < 0) {
         q.slerp(flatQ, min(1, -low / 0.22));
-        low = pa.y + lowOf(PTS['tray' + n], q);
+        low = pa.y + lowPoint(PTS['tray' + n], q);
         if (low < 0) pa.y -= low;
       }
       o.down = down;
@@ -2216,7 +2209,7 @@ export function makeActing(me) {
         const o = P.S.no,
           [h, k] = thrown(o, 1.1, 7);
         N.rotation.set(1.2 + (PI / 2 - 1.2) * k + (1 - k) * o * 14, 0.3, 0.7 * (1 - k));
-        N.position.set(mix(-4.3, -5.5, k), h - lowOf(PTS.nut, N.quaternion), mix(2.2, 3.3, k));
+        N.position.set(mix(-4.3, -5.5, k), h - lowPoint(PTS.nut, N.quaternion), mix(2.2, 3.3, k));
         if (o < 0.2) N.position.lerp(v, 1 - ease(o / 0.2));
       }
     }
@@ -2259,7 +2252,7 @@ export function makeActing(me) {
   const REST = Object.entries(fresh()),
     near = (a) => a - 2 * PI * round(a / (2 * PI));
   const settled = (o) => o.S.off0 && o.S.off1 && !o.S.scatter && o.fl.every((f) => f.t > 2); // both hooks lie on the floor
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (gravitydrop/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (kit/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
   let downed = false;
   const LIMB = /\d$/,
     seam = makeSeam(me, 'body>hips>leg*>rod*>boot* body>arm*>wheel*>hook*>tray*>gem*');
@@ -2595,13 +2588,10 @@ export function makeActing(me) {
 
   // ---- time passes
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     turned = Q(),
     root = V(),
     rootWas = V();
-  let seen = 0;
+  const sway = new Sway(160);
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -2609,29 +2599,12 @@ export function makeActing(me) {
       J.body.updateWorldMatrix(true, false);
       top.set(0, 2.3, 0).applyMatrix4(J.body.matrixWorld).divideScalar(size);
       J.all.getWorldQuaternion(turned).multiply(q2.setFromAxisAngle(SKY, P.ry)).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        v.copy(top).sub(was).divideScalar(dt);
-        acc
-          .copy(v)
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 160);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
-      acc.applyQuaternion(turned);
+      const push = sway.follow(top, dt);
+      push.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
-      if (P.S.scatter) acc.set(0, 0, 0);
-      acc.multiplyScalar(P.calm * 0.2);
+      speed = pace(speed, root, rootWas, dt);
+      if (P.S.scatter) push.set(0, 0, 0);
+      push.multiplyScalar(P.calm * 0.2);
       const quiet = (i) =>
         (side[i].down || P['hold' + i] > 0.5 || P.S.whirl || P.S.off0 ? 0 : 1) * (P['a' + i] > 2 ? 0 : 1);
       for (const i of [0, 1]) {
@@ -2645,8 +2618,8 @@ export function makeActing(me) {
           }
         else {
           const c = P.S.tight ? 0 : 1;
-          run(G['a' + i], dt, P['a' + i], -sides[i] * acc.x * c);
-          run(G['f' + i], dt, P['f' + i], -acc.z * c);
+          run(G['a' + i], dt, P['a' + i], -sides[i] * push.x * c);
+          run(G['f' + i], dt, P['f' + i], -push.z * c);
         }
         run(G['g' + i], dt, 0, 0);
         if (G['g' + i].x < 0) {
@@ -2655,8 +2628,8 @@ export function makeActing(me) {
         }
       }
       run(G.y, dt, P.y, 0);
-      run(G.rx, dt, P.rx, -acc.z * 0.12);
-      run(G.rz, dt, P.rz, acc.x * 0.12);
+      run(G.rx, dt, P.rx, -push.z * 0.12);
+      run(G.rz, dt, P.rz, push.x * 0.12);
       if (P.S.off0 || P.S.off1) {
         G.d.x = G.d.v = 0;
         G.d.was = null;
@@ -2667,9 +2640,7 @@ export function makeActing(me) {
         winks = b;
         if (S.phase === 'idle') me.face?.blink?.();
       }
-      for (const n in P.on) if (!heard[n]) hear(n);
-      for (const n in heard) if (!P.on[n]) delete heard[n];
-      for (const n in P.on) heard[n] = true;
+      playNew(P.on, heard, hear);
       seam.free();
       apply();
       seam.mend(S.time ?? 0);

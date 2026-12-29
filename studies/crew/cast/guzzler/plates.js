@@ -1,12 +1,11 @@
-// Armour plates with a chamfer per edge, barrels made of them, webbed fins, lights in the seams.
+// Armour plates with a chamfer per edge, barrels made of them, lights in the seams.
 import * as T from 'three';
-import { Board } from '../../../bullies-v2/kit/solid.js';
-import { V, mix } from './pieces.js';
-const { sin, cos, max, min } = Math;
-export const RAD = Math.PI / 180;
+import { V } from '../../kit/acting/pieces.js';
+const { sin, cos, max } = Math;
+const RAD = Math.PI / 180;
 // One plate, four corners on the outside (counterclockwise from out there); after bomb/model.js.
 // Edge i runs from corner i to i + 1.
-export function plate(b, q, thick, edges) {
+function plate(b, q, thick, edges) {
   const P = q.map((p) => (p.isVector3 ? p : V(...p))),
     n = P[2].clone().sub(P[0]).cross(P[3].clone().sub(P[1])).normalize(),
     E = P.map((p, i) => P[(i + 1) % 4].clone().sub(p).normalize()),
@@ -58,8 +57,8 @@ export function plate(b, q, thick, edges) {
 }
 // Edges for a plate: a free one, one along a seam, and one where the armour folds by `turn`.
 export const FREE = { w: 0.055, turn: 0.9, gap: 0, worn: 1 },
-  SEAM = { w: 0.03, turn: 0.35, gap: 0.008, worn: 0.5 },
-  fold = (turn) => ({ w: 0.05, turn, gap: 0.007, worn: 0.75 });
+  SEAM = { w: 0.03, turn: 0.35, gap: 0.008, worn: 0.5 };
+const fold = (turn) => ({ w: 0.05, turn, gap: 0.007, worn: 0.75 });
 // A point on a barrel lying along x; a = angle from +z up over the top.
 export const spot = (x, r, a) => V(x, sin(a * RAD) * r, cos(a * RAD) * r);
 // Such a barrel out of plates: stations S = [[x, r], ...], ring i, angles A.
@@ -114,85 +113,3 @@ export const light = (g, more) => {
   m.frustumCulled = false;
   return m;
 };
-const FLAT = new T.Matrix4().makeBasis(V(0, 0, 1), V(0, 1, 0), V(-1, 0, 0));
-// A webbed fin: hub in the origin, ribs [[angle from straight down towards +z, length], ...], flat in y/z.
-// Blue web, brass ribs with ball ends.
-export function fin(
-  parts,
-  node,
-  ribs,
-  { hub = 0.3, thick = 0.1, rib = 0.13, dip = 0.8, m = new T.Matrix4(), balls = 1, pleat = 1 } = {},
-) {
-  const b = new Board(),
-    at = m.clone().multiply(FLAT),
-    p = (a, r) => [sin(a * RAD) * r, -cos(a * RAD) * r],
-    line = [];
-  ribs.forEach(([a, l], i) => {
-    line.push(p(a, l * 0.96));
-    const n = ribs[i + 1];
-    if (n) {
-      const q = (a + n[0]) / 2,
-        d = min(l, n[1]) * dip;
-      line.push(p(mix(a, n[0], 0.28), d * 1.04), p(q, d), p(mix(a, n[0], 0.72), d * 1.04));
-    }
-  });
-  line.push(p(ribs.at(-1)[0], hub * 0.8), p(ribs[0][0], hub * 0.8));
-  b.plate(line, -thick / 2, thick / 2, { at, bevel: 0.025, band: 0.05, wear: 0.45 });
-  if (pleat)
-    ribs.slice(1).forEach(([n], i) => {
-      const a = (ribs[i][0] + n) / 2,
-        l = min(ribs[i][1], ribs[i + 1][1]) * dip;
-      for (const s of [-1, 1]) {
-        const f = V(...p(a, hub * 1.25), s * thick * 0.4),
-          e = V(...p(a, l * 0.93), s * thick * 0.4),
-          w = V(cos(a * RAD), sin(a * RAD), 0);
-        b.block(
-          [
-            f.clone().addScaledVector(w, 0.02),
-            f.clone().addScaledVector(w, -0.02),
-            e.clone().addScaledVector(w, 0.09),
-            e.clone().addScaledVector(w, -0.09),
-            f.clone().setZ(s * thick * 1.0),
-            e.clone().setZ(s * thick * 1.15),
-          ],
-          { at, bevel: 0.012, band: 0.03, wear: 0.5 },
-        );
-      }
-    });
-  parts.push(b.take(node, 'blue', 'web'));
-  for (const [a, l] of ribs) {
-    const w = V(cos(a * RAD), sin(a * RAD), 0),
-      pts = [];
-    for (const [r, k] of [
-      [hub * 0.5, 1],
-      [l - rib * 0.4, 0.72],
-    ]) {
-      const c = V(...p(a, r));
-      for (const s of [-1, 1])
-        for (const z of [-1, 1])
-          pts.push(
-            c
-              .clone()
-              .addScaledVector(w, (s * rib * k) / 2)
-              .setZ(z * (thick / 2 + 0.045) * (k * 0.5 + 0.5)),
-          );
-    }
-    b.block(pts, { at, bevel: 0.022, band: 0.03 });
-    if (balls) {
-      const c = V(...p(a, l - rib * 0.55)).applyMatrix4(at),
-        r = rib * 0.74;
-      b.turned(
-        [
-          [0, -r],
-          [r * 0.7, -r * 0.71],
-          [r, 0, 0.6],
-          [r * 0.7, r * 0.71],
-          [0, r],
-        ],
-        9,
-        { at: new T.Matrix4().setPosition(c) },
-      );
-    }
-  }
-  parts.push(b.take(node, 'brass', 'ribs'));
-}

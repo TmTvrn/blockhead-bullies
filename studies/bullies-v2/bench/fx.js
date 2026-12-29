@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { makeRoom } from '../../hero-v2/room.js';
 import { PLAIN, SCALE } from '../rig.js';
-import { Board, cog } from '../kit/solid.js';
+import { Board } from '../kit/solid.js';
 import { makeFx } from '../fx/fx.js';
 const q = new URLSearchParams(location.search),
   renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),

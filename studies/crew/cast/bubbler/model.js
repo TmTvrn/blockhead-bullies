@@ -287,9 +287,7 @@ export function makeModel() {
     [1.16, -0.4],
     [-1.16, -0.4],
   ]) {
-    const n = [Math.sign(x) * 0.32, 0.47, 0],
-      l = Math.hypot(n[0], n[1]);
-    void l;
+    const n = [Math.sign(x) * 0.32, 0.47, 0];
     parts.push(...bolt('crown', { at: [x * 1.105, 0.293, z], out: n, r: 0.085, kind: 'black', gap: false }));
   }
 

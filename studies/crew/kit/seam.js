@@ -9,11 +9,9 @@
 //   seam.k(t), seam.lag(t)                          for those with skins of their own (chains, ribbons, tails) that hang on his numbers, not on joints: how much of the OLD numbers still counts; lag for boots and hands, a moment later
 // While he only takes the blow (`ouch`) he stays nearly as he lies, and gets up in the clip after it. The weight goes first, limbs follow.
 import * as T from 'three';
-const { min, max, abs } = Math,
-  ease = (x) => {
-    x = max(0, min(1, x));
-    return x * x * (3 - 2 * x);
-  },
+import { ease } from '../../../game/src/core/math.js';
+import { Farthest, lowPoint } from './hull.js';
+const { min, abs } = Math,
   LONG = 0.48,
   LATE = 0.08,
   STAY = 0.93,
@@ -23,7 +21,7 @@ const { min, max, abs } = Math,
   M = () => new T.Matrix4();
 const WAYS = [];
 for (let x = -1; x < 2; x++)
-  for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) WAYS.push([x, y, z]);
+  for (let y = -1; y < 2; y++) for (let z = -1; z < 2; z++) if (x || y || z) WAYS.push(V().set(x, y, z));
 export function makeSeam(me, tree = '', spin = '') {
   const root = me.root,
     tools = (me.mounts ?? [])
@@ -125,27 +123,19 @@ export function makeSeam(me, tree = '', spin = '') {
   // The outermost corners of a joint's own meshes, for the floor.
   const corners = (e) => {
     if (e.pts) return e.pts;
-    const best = WAYS.map(() => [-1e9, null]);
+    const far = new Farthest(WAYS);
     for (const m of me.meshes ?? [])
       if (m.parent === e.j && m.geometry?.attributes.position && !m.isInstancedMesh) {
         m.updateMatrix();
-        const A = m.geometry.attributes.position;
-        for (let i = 0; i < A.count; i++) {
-          v0.fromBufferAttribute(A, i).applyMatrix4(m.matrix);
-          WAYS.forEach((w, n) => {
-            const d = w[0] * v0.x + w[1] * v0.y + w[2] * v0.z;
-            if (d > best[n][0]) best[n] = [d, v0.clone()];
-          });
-        }
+        far.addMesh(m, m.matrix);
       }
-    return (e.pts = [...new Set(best.map((b) => b[1]).filter(Boolean))]);
+    return (e.pts = far.corners());
   };
   const lowOf = (w) => {
     let y = 1e9;
     for (const e of order)
-      if (e.up || e === order[0])
-        /* props may lie where they like */ for (const c of corners(e))
-          y = min(y, v0.copy(c).applyQuaternion(w ? e[w].q : e.q).y + (w ? e[w].p : e.p).y);
+      // Props may lie where they like.
+      if (e.up || e === order[0]) y = min(y, lowPoint(corners(e), w ? e[w].q : e.q) + (w ? e[w].p : e.p).y);
     return y;
   };
   // What hangs on what. A part that is lost or hidden is skipped: what hung on it hangs on the next one.

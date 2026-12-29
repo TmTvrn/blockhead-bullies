@@ -1,5 +1,6 @@
 // Where his paint has gone, and why.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 // How bare his edges are, part by part, in the part's own space. The lip drags spring steel all day, he falls on the top corner and on his round back, strangers wind him and scrape round the boss.
 const RUB = {
   front: (x, y) => (y < -1.6 ? 1.12 : y > 1.7 ? (x < -1.2 ? 1.1 : 1.0) : 0.88),
@@ -12,16 +13,7 @@ const RUB = {
   leg: 0.82,
   'face plate': 0.9,
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i))));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts, { local }) {
   const m = (kind, n, a, b, w, power = 1, c) =>
     mark(kind, nodes, n, local(n, a), b && local(n, b), w, power, c && local(n, c));

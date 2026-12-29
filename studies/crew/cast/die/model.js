@@ -1,7 +1,11 @@
-// Die: one big red cube on two boots. White pistons are his pips. 4.6 units tall over the studs, soles on y = 0, facing +z.
-// Joints: all > body (middle of the cube; never rolls) > cube (rolls on the axle in its back) > plate (the face, clicks back upright),
-//   side0..3 (four lids that come off: top 3, left 5, bottom 4, right 2; 2 and 5, 3 and 4 lie opposite) > pip0..13; ram0..3 (the rods that push the pips).
-//   body > fork (blue, two prongs that carry him from below; slides up the rails on his back and folds down flat for rolling), key.
+// Die: one big red cube on two boots. White pistons are his pips. 4.6 units tall over the studs, soles on y = 0, facing
+// +z.
+// Joints: all > body (middle of the cube; never rolls) > cube (rolls on the axle in its back) > plate (the face, clicks
+// back upright),
+//   side0..3 (four lids that come off: top 3, left 5, bottom 4, right 2; 2 and 5, 3 and 4 lie opposite) > pip0..13;
+//     ram0..3 (the rods that push the pips).
+//   body > fork (blue, two prongs that carry him from below; slides up the rails on his back and folds down flat for
+//     rolling), key.
 //   all > boots, legs; pal0, pal1 (sponges, for "Helps").
 // The back has no pips at all. That is why he has never thrown a six.
 import * as T from 'three';
@@ -9,7 +13,7 @@ import { at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key, hole } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
-import { Board, boots } from './feet.js';
+import { Board, boots } from '../../kit/acting/boots.js';
 import { marks } from './marks.js';
 const { cos, sin, PI, abs } = Math;
 export const E = 1.7,
@@ -45,7 +49,7 @@ export const PIPS = [
 ];
 export const PR = 0.34,
   CAP = 0.62;
-export const WORN = { cage: 0.86, lid: 0.8, 'face plate': 0.84, fork: 0.84, yoke: 0.84, boot: 0.8 };
+const WORN = { cage: 0.86, lid: 0.8, 'face plate': 0.84, fork: 0.84, yoke: 0.84, boot: 0.8 };
 export function makeModel() {
   const nodes = [],
     parts = [],

@@ -12,16 +12,15 @@
 //         (in the game there is none), slides of a snake and in the first .15 s of a move.
 //         With numbers that are not finite it says which line of his took the root of a negative number. One bad picture that stays in his springs for ever is a warn.
 // To see: how full a liquid is, who hangs in the air, what cuts through what, whether it is funny. Look at pictures for that.
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-const { abs, max, min, hypot, round } = Math,
-  CREW = fileURLToPath(new URL('..', import.meta.url)),
-  game = join(CREW, '../../game'),
-  THREE_OLD = ['saw', 'bomb', 'walker'];
+import { fileURLToPath } from 'node:url';
+import { importBundle, tempFolder } from '../../tools/bundle.mjs';
+import { standInDocument, standInWindow, withDocumentIfAsked } from '../../tools/stand-in.mjs';
+import { benchCamera, CREW, everybody, folderOf, noEffects, ORIGINALS, standing } from './lib/crew.mjs';
+
+const { abs, max, min, hypot, round } = Math;
 const TRIANGLES = 25000,
   GIANT = 40000,
   OLD = { saw: 25000, bomb: 25000, walker: 40000 },
@@ -39,14 +38,12 @@ const TRIANGLES = 25000,
   HIGH = 9.1,
   FPS = 60;
 const BLOWS = new Set(['strike', 'held', 'thrown', 'ouch', 'stun', 'die', 'buckle']); // a blow may land on its first frame
-const folder = (name) => (/[\\/]/.test(name) ? resolve(name) : join(CREW, 'cast', name));
+const folder = (name) => (/[\\/]/.test(name) ? resolve(name) : folderOf(name));
 const f2 = (x) => x.toFixed(2),
   n0 = (x) => round(x).toLocaleString('en');
 
 const asked = process.argv.slice(2),
-  names = asked.includes('all')
-    ? readdirSync(join(CREW, 'cast')).filter((n) => !n.startsWith('_') && existsSync(join(CREW, 'cast', n, 'model.js')))
-    : asked;
+  names = asked.includes('all') ? everybody(['model.js']) : asked;
 if (!names.length) {
   console.log(asked.length ? 'nobody in cast/ yet' : 'node studies/crew/tools/check.mjs <name...|all>');
   process.exit(asked.length ? 0 : 1);
@@ -55,8 +52,7 @@ const noteTo = process.env.CREW_CHECK_NOTE; // set for the process that does the
 if (!noteTo) {
   // each in a process of his own: one that hangs or dies takes nobody with him
   let bad = 0;
-  const box = mkdtempSync(join(tmpdir(), 'crew-check-')),
-    note = join(box, 'at');
+  const note = join(tempFolder('crew-check'), 'at');
   for (const n of names) {
     writeFileSync(note, 'loading');
     const { status, error, signal } = spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], {
@@ -71,7 +67,6 @@ if (!noteTo) {
       );
     bad += status !== 0;
   }
-  rmSync(box, { recursive: true, force: true });
   if (names.length > 1) console.log(`\n${names.length - bad} of ${names.length} pass`);
   process.exit(bad ? 1 : 0);
 }
@@ -79,17 +74,18 @@ const at = (where) => writeFileSync(noteTo, where);
 
 // ---- what was found: one line for each kind of problem on each part, the worst, then the other clips that have it
 let now = 'at rest',
-  X = null,
-  canvas;
+  X = null;
 const name = basename(folder(names[0])),
   dir = folder(names[0]),
-  old = THREE_OLD.includes(name) && dir === join(CREW, '../bullies-v2', name),
+  old = ORIGINALS.includes(name) && dir === join(CREW, '../bullies-v2', name),
   finds = new Map(),
   notes = [];
+// The originals have their clips in bullies-v2/reel.js.
+const reelOf = (code) => (old ? code?.REELS[name] : code?.A.REEL);
 const say = (level, key, size, text) => {
   if (process.env.VERBOSE) key += finds.size;
   const f = finds.get(key);
-  const clip = Object.keys(X?.REELS[name] ?? {}).find((c) => now.startsWith(c + ' '));
+  const clip = Object.keys(reelOf(X) ?? {}).find((c) => now.startsWith(c + ' '));
   if (!f) finds.set(key, { level, size, text, clips: new Set([clip]), clip });
   else {
     f.clips.add(clip);
@@ -185,72 +181,26 @@ if (!existsSync(join(dir, 'model.js'))) {
   report();
 }
 const hasActing = existsSync(join(dir, 'acting.js')),
-  { build } = createRequire(join(game, 'package.json'))('esbuild'),
-  path = (p) => JSON.stringify(p),
-  tmp = mkdtempSync(join(tmpdir(), 'crew-check-'));
-const source = `export * as T from 'three'; export { rough, SCALE } from ${path(join(CREW, '../bullies-v2/rig.js'))}; export { METALS, KINDS } from ${path(join(CREW, '../bullies-v2/skin/fields.js'))}; export { REEL as REELS, player } from ${path(join(CREW, '../bullies-v2/reel.js'))}; export * as M from ${path(join(dir, 'model.js'))}; ${hasActing ? `export * as A from ${path(join(dir, 'acting.js'))};` : 'export const A = {};'}`;
+  path = (...p) => JSON.stringify(join(...p));
+const contents = `export * as T from 'three'; export { rough, SCALE } from ${path(CREW, '../bullies-v2/rig.js')}; export { METALS, KINDS } from ${path(CREW, '../bullies-v2/skin/fields.js')}; export { REEL as REELS, player } from ${path(CREW, '../bullies-v2/reel.js')}; export * as M from ${path(dir, 'model.js')}; ${hasActing ? `export * as A from ${path(dir, 'acting.js')};` : 'export const A = {};'}`;
+standInWindow();
+process.setSourceMapsEnabled(true);
 try {
-  const paint = new Proxy(function () {}, {
-      get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint),
-      apply: () => paint,
-      set: () => true,
-    }),
-    node = () => ({
-      style: {},
-      width: 1,
-      height: 1,
-      getContext: () => paint,
-      append() {},
-      addEventListener() {},
-      setAttribute() {},
-    });
-  globalThis.location ??= { search: '' };
-  globalThis.matchMedia ??= () => ({ matches: false });
-  globalThis.devicePixelRatio ??= 1;
-  canvas = (on) =>
-    on
-      ? (globalThis.document = { createElement: node, createElementNS: node, body: node(), addEventListener() {} })
-      : delete globalThis.document;
-  const { outputFiles } = await build({
-    stdin: { contents: source, resolveDir: CREW },
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'neutral',
-    mainFields: ['module', 'main'],
-    target: 'es2022',
-    supported: { 'exponent-operator': false },
-    sourcemap: 'inline',
-    outfile: join(tmp, 'x.mjs'),
-    logLevel: 'silent',
-    nodePaths: [join(game, 'node_modules')],
-    plugins: [
-      {
-        name: 'no-pictures',
-        setup(b) {
-          b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-          b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-        },
-      },
-    ],
-  });
-  process.setSourceMapsEnabled?.(true);
-  writeFileSync(join(tmp, 'x.mjs'), outputFiles[0].text);
-  X = await import(pathToFileURL(join(tmp, 'x.mjs')));
+  X = await importBundle(
+    { contents, resolveDir: CREW },
+    { supported: { 'exponent-operator': false }, sourcemap: 'inline', logLevel: 'silent' },
+  );
 } catch (e) {
   const l = e.errors?.[0];
   fail(
     'build',
     l ? `does not build: ${l.text} (${l.location?.file}:${l.location?.line})` : `throws while loading: ${why(e)}`,
   );
-} finally {
-  rmSync(tmp, { recursive: true, force: true });
 }
 if (!X) report();
 const { T, M, A, SCALE, METALS, KINDS } = X,
   CARD = A.CARD,
-  REEL = old ? X.REELS[name] : A.REEL;
-if (REEL) X.REELS[name] = REEL;
+  REEL = reelOf(X);
 
 // ---- one bully, ready to play. `emit` only listens: names and numbers of the effects are checked too.
 const EFFECTS = new Set(['slash', 'sparks', 'blast', 'puff', 'slam', 'clink', 'chips', 'oil', 'rocket']),
@@ -266,18 +216,13 @@ function raise() {
   const rig = X.rough(name, model.nodes, model.parts),
     me = Object.assign({}, model, rig);
   me.live ??= {};
-  me.fx = {
-    emit(n, o) {
-      if (!EFFECTS.has(n)) fail('fx ' + n, `${now}: asks for an effect that does not exist: ${n}`);
-      if (!sums.poison && !numbers(o).every(Number.isFinite))
-        fail('fxnan ' + n, `${now}: effect ${n} gets a number that is not finite`);
-    },
-    attach: () => ({ free() {}, turn: () => 0 }),
-  };
+  me.fx = noEffects((n, o) => {
+    if (!EFFECTS.has(n)) fail('fx ' + n, `${now}: asks for an effect that does not exist: ${n}`);
+    if (!sums.poison && !numbers(o).every(Number.isFinite))
+      fail('fxnan ' + n, `${now}: effect ${n} gets a number that is not finite`);
+  });
   const solid = new Set(
-      model.parts
-        .filter((p) => !p.mesh && !['ink', 'dark'].includes(p.kind))
-        .map((p, i) => rig.meshes[model.parts.indexOf(p)]),
+      model.parts.map((p, i) => (p.mesh || ['ink', 'dark'].includes(p.kind) ? null : rig.meshes[i])).filter(Boolean),
     ),
     rest = new Map();
   rig.root.traverse((o) => rest.set(o, o.scale.clone()));
@@ -289,53 +234,34 @@ function raise() {
   });
   return { me, solid, rest, act, painted, loose };
 }
-const fresh = () => ({
-    time: 3,
-    phase: 'idle',
-    p: 0,
-    move: 0,
-    flash: 0,
-    mode: '',
-    yaw: 0,
-    enraged: false,
-    locked: false,
-    reduce: false,
-    extra: { calm: true },
-  }),
-  camera = new T.PerspectiveCamera(24, 1, 0.05, 100);
-camera.position.set(3.4, 1.8, 6.1);
-camera.lookAt(0, 1, 0);
-camera.updateMatrixWorld();
+const camera = benchCamera(T);
+
+/** Once more as if in a page: some weld their joints into one skinned mesh there. That one is counted, not looked at. */
+function raiseInPage() {
+  const { process, document } = globalThis;
+  standInDocument();
+  globalThis.process = undefined;
+  try {
+    return raise();
+  } catch {
+    return null;
+  } finally {
+    globalThis.process = process;
+    if (!document) delete globalThis.document;
+  }
+}
 
 // ---- contract
 const size3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 sums.on = true;
 let him;
 try {
-  him = raise();
+  him = withDocumentIfAsked(raise);
 } catch (e) {
-  if (/document/.test(e.message))
-    try {
-      canvas(true);
-      canvas = () => {};
-      him = raise();
-    } catch {}
-  if (!him) {
-    fail('make', `makeModel or makeActing throws: ${why(e)}`);
-    report();
-  }
+  fail('make', `makeModel or makeActing throws: ${why(e)}`);
+  report();
 }
-let twin = null;
-{
-  const node = globalThis.process;
-  canvas(true);
-  globalThis.process = undefined;
-  try {
-    twin = raise();
-  } catch {}
-  globalThis.process = node;
-  canvas(false);
-} // once more as if in a page: some weld their joints into one skinned mesh there. That one is counted, not looked at
+const twin = raiseInPage();
 const { me } = him,
   joint = (n) => me.joints[n],
   clips = Object.entries(REEL ?? {});
@@ -728,8 +654,8 @@ else if (him.act)
     } catch {
       break;
     }
-    const state = fresh(),
-      play = X.player(name, state),
+    const state = standing(),
+      play = X.player(REEL, state),
       loops = /help/i.test(clip) ? 2 : 1,
       dt = 1 / FPS,
       track = [],
@@ -738,7 +664,7 @@ else if (him.act)
       slides = [],
       soles = {};
     let t = 0,
-      began = 0,
+      began,
       end = null;
     const run = () => {
       state.flash = max(0, state.flash - dt * 7);
@@ -971,7 +897,7 @@ const apart = (a, c, free = {}) => {
 const pick = (list, r) => list[Math.floor(r() * list.length)],
   dice = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 const stateOf = ([phase, , o = {}], p, time, more) => ({
-  ...fresh(),
+  ...standing(),
   time,
   phase,
   p: p * (o.to ?? 1),
@@ -1003,7 +929,7 @@ if (him.act && clips.length)
           time += 7.3;
           now = `${clip} (${s[0]} at p ${p})`;
           b.act.pose(stateOf(s, p, time));
-          still.act.pose({ ...fresh(), time, extra: {} });
+          still.act.pose({ ...standing(), time, extra: {} });
           most = max(most, apart(matrices(b), matrices(still)).d);
         }
       if (most < 0.02)
@@ -1027,7 +953,7 @@ if (him.act && clips.length)
     {
       const w = raise();
       for (const n of [7, 13, 22, 31, 46, 64, 90, 17]) {
-        const s = { ...fresh(), time: 400 + n };
+        const s = { ...standing(), time: 400 + n };
         for (let i = 0; i < n; i++) {
           s.time += 1 / FPS;
           w.act.pose(s);
@@ -1192,8 +1118,8 @@ if (him.act && ![...finds.keys()].some((k) => /^(nan|throws|pose throws)/.test(k
   ]) {
     try {
       const b = raise(),
-        state = fresh(),
-        play = X.player(name, state),
+        state = standing(),
+        play = X.player(REEL, state),
         r = dice(11);
       let i = 0,
         stop = false;

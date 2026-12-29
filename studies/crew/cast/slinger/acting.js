@@ -1,14 +1,15 @@
-// What the slinger does. aim() turns a state into plain numbers (P), apply() turns numbers and springs into joints: body, two legs with planted
-// soles, the arm, the rope that follows it, the winch the rope turns, the key the winch turns. The block in play has a life of its own (P.load).
+// What the slinger does. aim() turns a state into plain numbers (P), apply() turns numbers and springs into joints:
+// body, two legs with planted soles, the arm, the rope that follows it, the winch the rope turns, the key the winch
+// turns. The block in play has a life of its own (P.load).
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
-import { V, mix, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
+import { V, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
-import { MID, HIP, THIGH, SHIN, ANKLE, STAND, PIVOT, TIP, SEAT, HOOK, LOAD, GEARS, TRAY, KEY, CUBE } from './model.js';
+import { MID, HIP, THIGH, SHIN, ANKLE, STAND, PIVOT, SEAT, HOOK, LOAD, GEARS, TRAY, KEY, CUBE } from './model.js';
 import { weld } from '../../kit/weld.js';
 import { shiver } from '../../kit/first.js';
 const { exp, floor, hypot } = Math,
@@ -22,7 +23,7 @@ export const CARD = {
   size: [1.4, 4.2, 15],
 };
 const act = (what, time, extra) => [['act', time, { extra: { act: what, ...extra } }]];
-export const WIND = 2.5,
+const WIND = 2.5,
   SHOT = 1.3,
   STUCK = 2.8,
   GONE = 6.6,
@@ -127,7 +128,8 @@ export function makeActing(me) {
     w1: 0,
     t1: 0,
   });
-  // Which block is where: `on` tray, bowl or free; `k` how far it has settled there; `at`, `turn` when free; `lift` out of the bowl; `flat` squash.
+  // Which block is where: `on` tray, bowl or free; `k` how far it has settled there; `at`, `turn` when free; `lift` out
+  // of the bowl; `flat` squash.
   const calmLoad = () => ({
     on: 'tray',
     k: 1,
@@ -359,7 +361,8 @@ export function makeActing(me) {
     P.y -= 0.1 * grow;
     if (noKey) P.whirl = -9 * slip;
     P.knees = 0.3 + 0.35 * wound;
-    // He takes his stance, one foot after the other. Fully wound he lifts the front one, like a pitcher: there he will step, and there it will go.
+    // He takes his stance, one foot after the other. Fully wound he lifts the front one, like a pitcher: there he will
+    // step, and there it will go.
     for (let i = 0; i < 2; i++) {
       const c = q - (i ? 1.05 : 1.34),
         w = ease((c - 0.06) / 0.16);
@@ -435,7 +438,7 @@ export function makeActing(me) {
     P.y1 = 1.0 * (1 - down * down);
     if (down < 1) P.p1 = -0.38 * (1 - down);
   }
-  function shoot(s, t, calm) {
+  function shoot(s) {
     P.a = whip(s, 2.1, 1.66);
     throwBody(s);
     const u = s - 0.166;
@@ -457,7 +460,8 @@ export function makeActing(me) {
       P.a += 0.18 * hit;
     } // splash: yes!
   }
-  // Without a key the arm only nods, and the block falls off the spoon at his feet. Without a tray there is only air in it.
+  // Without a key the arm only nods, and the block falls off the spoon at his feet. Without a tray there is only air in
+  // it.
   function limp(p, t, calm, noKey) {
     const s = p * SHOT,
       tip = keys(s, [
@@ -550,7 +554,8 @@ export function makeActing(me) {
         0.12 * ring(s - 0.34, 5, 5) +
         0.07 * wonder * (1 + sin(s * 31)) +
         0.42 * ease((s - 1.35) / 0.55) * calm;
-      /* it begins to give: the slime stretches and trembles */ L.string = drip > 0.05 || wonder > 0.2 ? 1 : 0;
+      // it begins to give: the slime stretches and trembles
+      L.string = drip > 0.05 || wonder > 0.2 ? 1 : 0;
       L.flat = -0.2 * drip + 0.16 * beat(s, 0.32, 0.36, 0.38, 0.55);
     } else {
       L.on = 'free';
@@ -623,8 +628,8 @@ export function makeActing(me) {
       weak = mode === 'limp',
       s = p * JOY;
     if (!bad && !weak) p = s < 0.87 ? s / 1.5 : 0.58 + 0.42 * clamp01((s - 2.5) / 0.6);
-    /* after a good shot: two jumps for joy, and the second one shakes the bowl down on his own nose */ const back =
-      1 - ease((p - 0.6) / 0.17);
+    // after a good shot: two jumps for joy, and the second one shakes the bowl down on his own nose
+    const back = 1 - ease((p - 0.6) / 0.17);
     P.a = keys(p, [
       [0, bad ? 1.9 : 1.66],
       [0.3, 1.7],
@@ -772,7 +777,7 @@ export function makeActing(me) {
     }
   }
   // A metronome with a spinning plate on top.
-  function dizzy(p, t, f, calm, a) {
+  function dizzy(p, t, f, calm) {
     const on = ease(p / 0.08) * (1 - ease((p - 0.84) / 0.14)),
       u = p * 1.9,
       hit = beat(p, 0, 0.04, 0.06, 0.25);
@@ -790,7 +795,7 @@ export function makeActing(me) {
     F.up = cos(u * 5.2) * on;
     live.dizzy = on;
   }
-  function fidget(t, calm) {
+  function fidget(t) {
     const toss = now(t - since, 8.4, 3.5, 0.7),
       guard = now(t - since, 8.4, 2.6, 5.2);
     if (toss >= 0) {
@@ -872,7 +877,7 @@ export function makeActing(me) {
       F.mood = seen > 0.3 ? 'shock' : guard > 0.8 ? 'smug' : on > 0.4 ? 'grit' : 'idle';
     }
   }
-  function strut(p, t) {
+  function strut(p) {
     const s = p * 2 * PI;
     for (let i = 0; i < 2; i++) foot(i, 0, 0.7 * max(0, sin(s + i * PI)), 0, 0, 0, -0.4 * max(0, sin(s + i * PI)));
     P.rz = -0.08 * sin(s);
@@ -885,8 +890,7 @@ export function makeActing(me) {
   function disarmed(p, t, calm) {
     const q = p * GONE,
       s = q - 0.05,
-      jolt = beat(q, 0, 0.05, 0.08, 0.5),
-      jolt2 = beat(q, 4.1, 4.16, 4.2, 4.7);
+      jolt = beat(q, 0, 0.05, 0.08, 0.5);
     off.key = max(0.001, q);
     off.tray = q > 4.12 ? q - 4.12 : undefined;
     P.a =
@@ -927,8 +931,7 @@ export function makeActing(me) {
     P.a += 0.3 * proud + 0.45 * fall * sin(q * 14) * calm;
     P.a = mix(P.a, 2.35, sad) - 0.16 * sob;
     P.knees = 0.3 - 0.6 * sad;
-    const b = [-0.62, 0.05, 0.75, -0.2],
-      stepR = max(back, kick);
+    const stepR = max(back, kick);
     foot(
       0,
       -1.0 * back + 1.55 * kick,
@@ -938,7 +941,6 @@ export function makeActing(me) {
       0,
       0.3 * back - 0.4 * kick,
     );
-    void b;
     if (tough > 0 && back === 0) P.y0 = 0.3 * tough * max(0, sin(q * 26));
     for (let i = 0; i < 2; i++) {
       P['t' + i] += 0.32 * sad;
@@ -1036,7 +1038,8 @@ export function makeActing(me) {
     P.roll = 0.09 * b * calm;
     P.whirl = 0.5 * b * calm;
     P.y -= 0.12 * beat(q, 0.12, 0.2, 0.22, 0.34) + 0.08 * sigh;
-    /* in bouts; the bowl knocks on his brow a moment later, the empty drum rattles */ for (let i = 0; i < 2; i++) {
+    // in bouts; the bowl knocks on his brow a moment later, the empty drum rattles
+    for (let i = 0; i < 2; i++) {
       const c = q - 0.02 - i * 0.12,
         w = ease(c / 0.14);
       foot(
@@ -1055,7 +1058,7 @@ export function makeActing(me) {
     F.brow = 1;
   }
   // The same arm, a tenth of the force.
-  function helps(p, t, calm) {
+  function helps(p) {
     const q = p * 4;
     helping = true;
     P.a = keys(q, [
@@ -1109,8 +1112,9 @@ export function makeActing(me) {
     F.up = 0.6 * toss;
   }
 
-  // A greeting for somebody far away: the arm straight up, the bowl for a hand, and he rocks from boot to boot under it. The third swing has too much in it: the bowl claps down
-  // on his own head. He looks out from under it. A hat, of course. He meant that. So he lifts it to you.
+  // A greeting for somebody far away: the arm straight up, the bowl for a hand, and he rocks from boot to boot under
+  // it. The third swing has too much in it: the bowl claps down on his own head. He looks out from under it. A hat, of
+  // course. He meant that. So he lifts it to you.
   function waves(p, t, calm, extra) {
     const q = p * 4,
       gone = (n) => !!(extra.bare || J[n].userData.off),
@@ -1194,9 +1198,7 @@ export function makeActing(me) {
 
   // ---- numbers into joints
   const v = V(),
-    w = V(),
     hip = V(),
-    ankle = V(),
     pole = V(),
     hook = V(),
     a0 = V(),
@@ -1206,8 +1208,6 @@ export function makeActing(me) {
     q1 = new T.Quaternion(),
     q2 = new T.Quaternion(),
     m = new T.Matrix4(),
-    sc = V(),
-    ONE = V(1, 1, 1),
     turned = [new T.Quaternion(), new T.Quaternion()],
     ankles = [V(), V()];
   function apply() {
@@ -1322,7 +1322,8 @@ export function makeActing(me) {
     me.next[0].visible = L.next > 0.02 && !helping;
     me.next[1].visible = false;
     J.next.position.set(LOAD[0], LOAD[1] - 0.95 * L.low, LOAD[2]);
-    J.next.scale.setScalar(0.86 + 0.14 * min(1, 1 - L.low)); // unseen he waits where the first one lies, and sinks while that one flies
+    // unseen he waits where the first one lies, and sinks while that one flies
+    J.next.scale.setScalar(0.86 + 0.14 * min(1, 1 - L.low));
     const tray = () => {
       m.copy(world(J.tray, root));
       a0.set(...LOAD).applyMatrix4(m);
@@ -1435,8 +1436,7 @@ export function makeActing(me) {
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
-      const c = P.calm,
-        size = root.scale.x || 1;
+      const size = root.scale.x || 1;
       top.copy(J.body.position);
       acc.set(0, 0, 0);
       if (seen) {

@@ -2,14 +2,14 @@
 //   He arrives at once in plain paint, then the last one's maps are already gone and his own are baked: never more than two bodies, one baked sheet.
 //   ?still = no clock, for tests and pictures; ?size=512 smaller sheet (256 is for quick tests, the paint falls apart); ?quality=low|high; #name opens with him.
 import * as T from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CREW } from 'the-crew';
 import { makeRoom } from '../../hero-v2/room.js';
-import { dress, rough, PLAIN, SCALE } from '../../bullies-v2/rig.js';
-import { player, REEL as REELS } from '../../bullies-v2/reel.js';
-import { makeFx } from '../../bullies-v2/fx/fx.js';
+import { dress, fewer, rough } from '../../bullies-v2/rig.js';
+import { player } from '../../bullies-v2/reel.js';
+import { hush, makeFx } from '../../bullies-v2/fx/fx.js';
 import { clock } from '../kit/stuff.js';
-import { TEARS } from '../kit/fight.js';
+import { freeBody, propShadows } from '../kit/load.js';
+import { TEARS } from '../kit/tears.js';
 import { makeNoise } from '../noise/ear.js';
 import { makeBout } from './fight-mode.js';
 const { sin, cos, tan, min, max, abs, exp, hypot, round, floor, PI } = Math,
@@ -61,7 +61,10 @@ async function start() {
   const room = makeRoom(renderer, scene),
     fx = makeFx(scene, { reduce: calm }),
     tidy = () => {
-      for (const k in room.raw) (room.raw[k].dispose(), delete room.raw[k]);
+      for (const k in room.raw) {
+        room.raw[k].dispose();
+        delete room.raw[k];
+      }
     },
     fixed = new Set(scene.children),
     noise = makeNoise().hear(fx);
@@ -70,10 +73,7 @@ async function start() {
     try {
       const b = c.load ? { ...(await c.load()), id: c.id } : c;
       if (!b.CARD?.name || !b.REEL || !Object.keys(b.REEL).length) throw new Error('empty CARD or REEL');
-      if (!crew.has(b.id)) {
-        REELS[b.id] = b.REEL;
-        crew.set(b.id, b);
-      }
+      if (!crew.has(b.id)) crew.set(b.id, b);
     } catch (e) {
       broken.set(c.id, e.message);
       console.info(`${c.id} stays away: ${e.message}`);
@@ -85,7 +85,6 @@ async function start() {
   let stage = [],
     want = '',
     have = '',
-    busy = false,
     inRow = false,
     level = asked ?? (weak ? 1 : 3),
     pixel = 1,
@@ -127,24 +126,6 @@ async function start() {
   };
 
   // ---- bodies
-  // Plain paint has one mesh per part: parts of one kind on one joint become one.
-  function fewer(parts) {
-    const sets = new Map(),
-      out = [];
-    for (const p of parts) {
-      const k = `${p.node}|${p.kind}`;
-      if (p.mesh || !p.geometry.index) out.push(p);
-      else sets.has(k) ? sets.get(k).push(p) : sets.set(k, [p]);
-    }
-    for (const l of sets.values()) {
-      for (const p of l)
-        for (const k in p.geometry.attributes) if (k !== 'position' && k !== 'normal') p.geometry.deleteAttribute(k);
-      const g = l.length > 1 && mergeGeometries(l.map((p) => p.geometry));
-      if (g) out.push({ ...l[0], geometry: g });
-      else out.push(...l);
-    }
-    return out;
-  }
   function body(id, painted) {
     const c = crew.get(id),
       m = c.makeModel(),
@@ -171,11 +152,8 @@ async function start() {
         reduce: calm,
         extra: { calm: true },
       },
-      b = { id, c, me, rig, state, painted, x: 0, player: player(id, state), gone: false };
-    // Props that somebody forgot to give a shadow.
-    if (painted)
-      for (const o of rig.own)
-        if (o.material.isMeshStandardMaterial && !o.material.transparent) o.castShadow = o.receiveShadow = true;
+      b = { id, c, me, rig, state, painted, x: 0, player: player(c.REEL, state), gone: false };
+    if (painted) propShadows(rig.own);
     me.root.traverse((o) => {
       if (o.isMesh && [o.material].flat().every(air)) o.layers.set(1);
     });
@@ -199,29 +177,10 @@ async function start() {
     b.calm = [w, h];
     return ok ? [max(w, s[0]), max(h, s[1]), s[2]] : [w, h, max(w * 1.3, h * 0.75) / HALF];
   }
-  // Everything of his leaves the graphics card. His two paints wait in `frees` until the next one wears the same programs, else they would be compiled again.
   function free(b) {
     noise.forget(b);
     b.wires.free();
-    const own = new Set(),
-      pics = new Set();
-    b.me.root.removeFromParent();
-    b.me.root.traverse((o) => {
-      o.geometry?.dispose();
-      if (o.isInstancedMesh) o.dispose();
-      o.skeleton?.dispose();
-      for (const m of [o.material ?? []].flat()) own.add(m);
-      if (o.customDepthMaterial) own.add(o.customDepthMaterial);
-    });
-    for (const m of own) {
-      if (Object.values(PLAIN).includes(m)) continue;
-      for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map((u) => u?.value)])
-        if (v?.isTexture) pics.add(v);
-      b.painted ? frees.push(m) : m.dispose();
-    }
-    for (const t of pics) t.renderTarget ? t.renderTarget.dispose() : t.dispose();
-    b.me.maps?.dispose();
-    b.me.damage?.texture.renderTarget?.dispose();
+    freeBody(b, frees);
   }
   function clear() {
     bout.stop();
@@ -743,13 +702,6 @@ async function start() {
   }
 
   // ---- time
-  const hush = (me) => {
-    for (const k in me.live) {
-      const l = me.live[k];
-      if (typeof l === 'number') me.live[k] = 0;
-      else l?.fill?.(0);
-    }
-  };
   function tick(b, dt) {
     const { state: s, me } = b,
       turn = inRow ? -view.yaw : 0,
@@ -925,8 +877,9 @@ async function start() {
     if (k === 'f') {
       if (!e.repeat) fight();
     } else if (bout.on && k === 'Escape') bout.stop();
-    else if (bout.on && ((k === ' ' && !on) || n >= 0)) void 0;
-    else if (k === 'ArrowRight' || k === 'ArrowLeft') {
+    else if (bout.on && ((k === ' ' && !on) || n >= 0)) {
+      // These would play a clip, and now he fights.
+    } else if (k === 'ArrowRight' || k === 'ArrowLeft') {
       const d = k === 'ArrowRight' ? 1 : -1;
       if (e.shiftKey || bout.on) view.yaw += d * 0.25;
       else move(d);
@@ -1099,7 +1052,11 @@ async function start() {
   document.body.classList.add('ready');
   $('busy').classList.add('small');
   resize();
-  const come = show(crew.has(first) ? first : ids[0]).then(() => (still && step(0), draw(), (window.go.ready = true)));
+  const come = show(crew.has(first) ? first : ids[0]).then(() => {
+    if (still) step(0);
+    draw();
+    window.go.ready = true;
+  });
   if (still) return come;
   // Too slow: one level down. A step that gained nothing (a browser that saves power) is taken back.
   const N = 60,

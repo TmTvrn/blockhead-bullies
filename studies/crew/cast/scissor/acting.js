@@ -1,8 +1,9 @@
-// How Scissor moves. Everything follows from where his two points stand: how far apart they are opens the shear, and that lifts or sinks
-// the rivet, the head on it, the levers and the piston. When the rivet works loose, the two points stop asking him.
+// How Scissor moves. Everything follows from where his two points stand: how far apart they are opens the shear, and
+// that lifts or sinks the rivet, the head on it, the levers and the piston. When the rivet works loose, the two points
+// stop asking him.
 // aim() turns a state into plain numbers (points on the floor, head, visor); apply() builds the letter A over them.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { makeFrame } from '../../kit/acting/frame.js';
@@ -10,8 +11,7 @@ import { run, springOf as spring } from '../../kit/springs.js';
 import { ANKLE, BEND, LATCH, LAYER, LEN, LEVER, MIDZ, REST, UPV } from './model.js';
 const { exp, floor, asin, atan2 } = Math,
   TAU = 2 * PI,
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Scissor',
   line: 'A perfectionist tailor who has never yet found anybody whose size is right.',
@@ -90,7 +90,6 @@ export function makeActing(me) {
     gone0: -1,
     gone1: -1,
     burst: -1,
-    air: 0,
   });
   const NAMES = ['head', 'visor', 'rivet', 'leg0', 'leg1', 'bar0', 'bar1', 'foot0', 'foot1', 'cyl', 'rod'];
   let P;
@@ -209,7 +208,6 @@ export function makeActing(me) {
       F.mood = 'sleepy';
     } else if (k === 'held' || k === 'thrown') {
       open(1.6 + 1.1 * sin(t * 11));
-      P.air = 1;
       P.hz += 0.15 * sin(t * 7);
       F.mood = f.mood;
     } else if (k === 'idle' && extra.calm && !m) fidget(t, F);
@@ -249,7 +247,8 @@ export function makeActing(me) {
     },
     TWO = 2 * PI;
   function wind(t, p, F) {
-    // One eye shut, visor down for a blink: about so wide. One point feels out to the side, tap, a fine line on the floor. Then he opens, wide, wider, and waits.
+    // One eye shut, visor down for a blink: about so wide. One point feels out to the side, tap, a fine line on the
+    // floor. Then he opens, wide, wider, and waits.
     const eye = span(p, 0.03, 0.2, 0.02),
       blink = beat(p, 0.08, 0.1, 0.13, 0.15),
       reach = ease((p - 0.2) / 0.09) * (1 - ease((p - 0.46) / 0.08)),
@@ -272,7 +271,8 @@ export function makeActing(me) {
     P.x1 = mix(P.x1, SHUT, tall);
     P.x0 = mix(P.x0, -FULL, wide);
     P.x1 = mix(P.x1, FULL, wide);
-    /* first shut and tall like a pin, then down, wide open */ P.hx -= 0.08 * wide;
+    // first shut and tall like a pin, then down, wide open
+    P.hx -= 0.08 * wide;
     P.lean -= 0.09 * wide;
     P.shake = 0.4 * hang;
     {
@@ -305,7 +305,6 @@ export function makeActing(me) {
     const half = mix(mix(start, big ? 2.9 : 2.4, ease(u / (off + 0.2))), SHUT, close),
       air = u < 1 ? 4 * w * (1 - w) : 0;
     open(half, 0, z, (big ? 2.9 : 0.95) * air);
-    P.air = air > 0.02 ? 1 : 0;
     P.lean += -0.12 * push + 0.16 * air - 0.1 * close * (u < 1 ? 1 : 0);
     P.hx += -0.2 * air + 0.3 * beat(u, 0.86, 1, 1, 1.01);
     P.p0 = P.p1 = -0.3 * air;
@@ -329,7 +328,8 @@ export function makeActing(me) {
     F.brow = -1 * (1 - ease((p - LANDS[2]) / 0.05));
   }
   function recover(t, p, F) {
-    // Shut, and shut he stays: the bars have bitten into each other. He pumps his levers. POP. And out jumps the rivet, too.
+    // Shut, and shut he stays: the bars have bitten into each other. He pumps his levers. POP. And out jumps the rivet,
+    // too.
     const Z = CUTZ[2],
       bound = p < POP,
       tug = [0.07, 0.13, 0.18, 0.22].reduce((s, a) => s + beat(p, a, a + 0.012, a + 0.02, a + 0.036), 0),
@@ -340,20 +340,20 @@ export function makeActing(me) {
     open(bound ? SHUT + 0.05 * tug : mix(SHUT, X0, pop) + 0.6 * bounce, 0, Z);
     if (bound) {
       P.y0 = P.y1 = 0.3 * tug;
-      P.air = tug > 0.05 ? 1 : 0;
       P.hz += 0.12 * tug * (p < 0.12 || (p > 0.17 && p < 0.21) ? 1 : -1);
       P.hx += 0.1 * tug;
       P.shake = 0.3 * ease(p / 0.05);
       const u = p * 7,
         on = ease((u - 0.05) / 0.22) * (1 - ease((p - 0.24) / 0.02));
-      /* a pair of compasses that will not open: he hangs over his own knees and reels about on two points */ P.hx +=
-        (0.55 - 0.12 * tug) * on;
+      // a pair of compasses that will not open: he hangs over his own knees and reels about on two points
+      P.hx += (0.55 - 0.12 * tug) * on;
       P.lean += (0.2 * sin(u * 4.4) + 0.06) * on;
       P.hz += 0.24 * sin(u * 4.4 - 0.9) * on;
       P.hy += 0.3 * sin(u * 2.2) * on;
       P.visor += 0.25 * abs(sin(u * 4.4 - 1.5)) * on;
     }
-    // The right leg kicks the left one. The left one kicks back. He looks from one to the other like the judge at a tennis match.
+    // The right leg kicks the left one. The left one kicks back. He looks from one to the other like the judge at a
+    // tennis match.
     let head = 0;
     KICKS.forEach((s, n) => {
       const i = n % 2,
@@ -509,7 +509,8 @@ export function makeActing(me) {
                           : 'dazed';
     F.brow = p > 0.76 ? 1 : 0;
   }
-  // The points slide apart until his chin is nearly on the floor, and the visor snaps down. It lifts a finger's width. Down again. Then, slowly, all of him.
+  // The points slide apart until his chin is nearly on the floor, and the visor snaps down. It lifts a finger's width.
+  // Down again. Then, slowly, all of him.
   function surrender(t, p, F) {
     P.gone0 = P.gone1 = 9;
     const down = ease((p - 0.02) / 0.14) * (1 - ease((p - 0.72) / 0.24)),
@@ -536,7 +537,8 @@ export function makeActing(me) {
     F.brow = 1.2;
     F.mood = p < 0.1 ? 'shock' : p < 0.4 ? 'stun' : p < 0.88 ? 'dazed' : 'sleepy';
   }
-  // Later: one long straight cut, a snip for every step. He looks along the edge. No. The whole way back again, exactly.
+  // Later: one long straight cut, a snip for every step. He looks along the edge. No. The whole way back again,
+  // exactly.
   function helps(t, p, F) {
     const go = p < 0.5 ? 0 : 1,
       q = go ? (p - 0.5) * 2 : p * 2,
@@ -597,7 +599,8 @@ export function makeActing(me) {
     const line = now(t, 8.4, 3.4, 0.4),
       sway = now(t, 8.4, 3.2, 4.7);
     if (line >= 0) {
-      // A line on the floor with one point, very exact. He looks. Wrong. He wipes it out and draws it again a hair to the left.
+      // A line on the floor with one point, very exact. He looks. Wrong. He wipes it out and draws it again a hair to
+      // the left.
       const on = ease((line - 0.04) / 0.08) * (1 - ease((line - 0.88) / 0.1)),
         d1 = ease((line - 0.14) / 0.2),
         wipe = span(line, 0.5, 0.62, 0.02),

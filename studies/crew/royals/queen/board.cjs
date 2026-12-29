@@ -1,48 +1,27 @@
 // node studies/crew/royals/queen/board.cjs [turn|poses|family]   the pictures of the proposal, beside this file: turn.jpg (four sides, outline, as small as in the game), poses.jpg (stand, laugh, poster), family.jpg (true scale). SIZE=1024
 // One light and one long lens for all, 1 browser. Without a word: all three (a minute and a half).
-const { chromium } = require('playwright'),
-  path = require('path'),
-  fs = require('fs'),
-  os = require('os'),
+const path = require('path'),
   { execFileSync } = require('child_process'),
+  { launch, openPage, run, savePicture, urlOf } = require('../../../tools/browser.mjs'),
+  { tempFolder, writePage } = require('../../../tools/bundle.mjs'),
   crew = path.join(__dirname, '../..'),
-  game = path.join(crew, '../../game'),
-  { build } = require(require.resolve('esbuild', { paths: [game] })),
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'queen-')),
+  tmp = tempFolder('queen'),
   jobs = process.argv.length > 2 ? process.argv.slice(2) : ['turn', 'poses', 'family'];
 let b;
-const quiet = {
-  name: 'no-pictures',
-  setup(p) {
-    p.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-    p.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-  },
-};
 async function open(dir) {
   const q = JSON.stringify,
     name = path.basename(dir),
-    { outputFiles } = await build({
-      stdin: {
-        contents: `import { stage } from ${q(path.join(crew, '../bullies-v2/bench/stage.js'))}; import { makeModel } from ${q(path.join(dir, 'model.js'))}; import { makeActing } from ${q(path.join(dir, 'acting.js'))}; stage({ name: '${name}', makeModel, makeActing });`,
-        resolveDir: crew,
-      },
-      bundle: true,
-      minify: true,
-      write: false,
-      target: 'es2022',
-      nodePaths: [path.join(game, 'node_modules')],
-      plugins: [quiet],
-    }),
     page = path.join(tmp, name + '.html');
-  fs.writeFileSync(
-    page,
-    `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}canvas{display:block}</style><body><script>${outputFiles[0].text.replaceAll('</script', '<\\/script')}</script>`,
-  );
-  const p = await b.newPage({ viewport: { width: 100, height: 100 } });
-  p.on('pageerror', (e) => console.log('ERR', e.message));
-  await p.setViewportSize({ width: 900, height: 900 });
-  await p.goto(`file://${page}?still&size=${process.env.SIZE ?? 1024}`);
-  await p.waitForSelector('body.ready', { timeout: 90000, state: 'attached' });
+  await writePage(page, {
+    contents: `import { stage } from ${q(path.join(crew, '../bullies-v2/bench/stage.js'))}; import { makeModel } from ${q(path.join(dir, 'model.js'))}; import { makeActing } from ${q(path.join(dir, 'acting.js'))}; stage({ name: '${name}', makeModel, makeActing });`,
+    resolveDir: crew,
+  });
+  const p = await openPage(b, urlOf(page, `?still&size=${process.env.SIZE ?? 1024}`), {
+    width: 900,
+    height: 900,
+    kinds: [],
+    wait: 90000,
+  });
   // w, h in pixels, `px` pixels for a metre, the floor 60 above the lower edge.
   await p.evaluate(() => {
     window.snap = ({ w, h, px, yaw, pitch = 0.08, black, foot = 60 }) => {
@@ -95,10 +74,7 @@ async function open(dir) {
   return p;
 }
 async function shot(p, o, name) {
-  fs.writeFileSync(
-    path.join(tmp, name + '.png'),
-    Buffer.from((await p.evaluate((o) => snap(o), o)).split(',')[1], 'base64'),
-  );
+  savePicture(path.join(tmp, name + '.png'), await p.evaluate((o) => snap(o), o));
   return name;
 }
 const paste = (names, out, words = []) =>
@@ -117,8 +93,8 @@ g.save(out, quality=88, optimize=True); print(out, g.size, os.path.getsize(out) 
   ])
     .toString()
     .trim();
-(async () => {
-  b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+run(async () => {
+  b = await launch();
   try {
     for (const job of jobs) {
       if (job === 'family') {
@@ -178,9 +154,5 @@ g.save(out, quality=88, optimize=True); print(out, g.size, os.path.getsize(out) 
     }
   } finally {
     await b.close();
-    fs.rmSync(tmp, { recursive: true, force: true });
   }
-})().catch((e) => {
-  console.log(e.message.slice(0, 500));
-  process.exit(1);
 });

@@ -10,7 +10,7 @@ import { edges } from '../shared/edges.js';
 import { makePortal } from './portal.js';
 import { bolt } from './body.js';
 
-const { PI, abs, cos, exp, hypot, max, min, sin, sqrt } = Math;
+const { PI, abs, cos, exp, hypot, max, min, sin } = Math;
 const mix = (a, b, t) => a + (b - a) * t,
   clamp = (x) => max(0, min(1, x)),
   smooth = (a, b, x) => ((x = clamp((x - a) / (b - a))), x * x * (3 - 2 * x)),
@@ -726,7 +726,7 @@ function brushed(g) {
 // SETTLED shape, free to use: the jewel of his joints, shared by hands and ankles (makeCuff + makePortal). Its corners as [radius, height, how round], for an outer radius of 1,
 // from the hand (or boot) side at y = 0 up to the open rim: a slim bead, a groove, a softly swollen band, a groove, a strong collar
 // with a wide bevel, then the inner wall down to the goo.
-export const cuffProfile = [
+const cuffProfile = [
   [0.8, 0.0],
   [0.955, 0.0, -1],
   [0.985, 0.03, 0.02],

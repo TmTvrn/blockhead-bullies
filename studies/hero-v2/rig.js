@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade } from '../shared/shade.js';
-import { unfold } from './skin/unfold.js';
+import { unfold } from '../shared/unfold.js';
 import { bakeMaps } from './skin/bake.js';
 import { makeDamage } from './skin/damage.js';
 import { makeMaterials } from './skin/material.js';

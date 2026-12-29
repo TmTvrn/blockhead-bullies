@@ -1,4 +1,4 @@
-// The little ones everybody helps: a loaf of orange sponge with two big eyes, blue boots and two stubby arms. The same family as the friends in studies/goo-level (view/finds.js), only plainer: 384 triangles, one draw for all of them.
+// The little ones everybody helps: a loaf of orange sponge with two big eyes, blue boots and two stubby arms. The same family as the friends in studies/goo-level (view/people/finds.js), only plainer: 384 triangles, one draw for all of them.
 //   const kids = little(3)                 in helps.js: parts.push({ node: 'all', mesh: kids, name: 'little ones' }). Soles at 0, .9 tall, looking along +z. Hidden until somebody is put somewhere.
 //   kids.show(p0, p1, ...)                 once per pose, one pose for each of them; null or nothing = not there
 //     { x, y, z, yaw, rx, rz, size,        where he stands; rx > 0 falls on his nose, rz > 0 on his right side: he tips over his own edge, nothing goes under the floor
@@ -8,6 +8,7 @@
 //     m: Matrix4                           instead of x..size: he sits on something that swings or rolls; the soles (or his seat, sit: 1) are the origin
 // Moves: each gives a piece of a pose from a number, so mix them: { x, z, ...hop(u, .6), mood: 'wide' }. blend(a, b, k) goes from one to the other.
 import * as T from 'three';
+import { ease } from '../../../game/src/core/math.js';
 import { sponge } from './stuff.js';
 const { sin, cos, PI, abs, max, min, hypot, sign } = Math,
   MOOD = { open: 0, squeezed: 1, wide: 2 },
@@ -239,11 +240,7 @@ export function little(count, { tints = TINTS } = {}) {
   };
   return m;
 }
-const soft = (x) => {
-    x = max(0, min(1, x));
-    return x * x * (3 - 2 * x);
-  },
-  bow = (x) => (x > 0 && x < 1 ? 4 * x * (1 - x) : 0);
+const bow = (x) => (x > 0 && x < 1 ? 4 * x * (1 - x) : 0);
 export const blend = (a = {}, b = {}, k = 0) => {
   const o = { ...a, ...b, mood: k < 0.5 ? a.mood : b.mood };
   for (const n in o) {
@@ -289,7 +286,7 @@ export const ride = (a = 0, v = 0) => ({
 });
 // fall(u, side): 0 stands, .35 lies on his nose (side 0) or on his side (-1, 1), .7 still lies, 1 up again.
 export const fall = (u, side = 0) => {
-  const d = u < 0.35 ? (max(0, u) / 0.35) ** 2 : 1 - soft((u - 0.7) / 0.28),
+  const d = u < 0.35 ? (max(0, u) / 0.35) ** 2 : 1 - ease((u - 0.7) / 0.28),
     b = 0.12 * bow((u - 0.35) / 0.12);
   return {
     rx: side ? 0 : (1.5 - b) * d,

@@ -1,8 +1,10 @@
-// The dredger: a big red box with a face on three short, strong legs, and on his lid a crane that works. The turntable slews, a ram lifts the
-// boom, a thick rope runs from the drum over the wheel at its tip to the hook, and on the hook hangs a pail of slime. The boom rests over his
-// left shoulder, so the pail hangs beside him and the face is free.
+// The dredger: a big red box with a face on three short, strong legs, and on his lid a crane that works. The turntable
+// slews, a ram lifts the boom, a thick rope runs from the drum over the wheel at its tip to the hook, and on the hook
+// hangs a pail of slime.
+// The boom rests over his left shoulder, so the pail hangs beside him and the face is free.
 // Mount: the eye where the pail hangs on the hook; it comes down to the height of a fist whenever he scoops.
-// Joints: body > slew > jib > pulley, rod; slew > drum, ram; body > thigh0..2 > shin > foot (0 right front, 1 left front, 2 back); all: hook, pail > tub, blob, splat.
+// Joints: body > slew > jib > pulley, rod; slew > drum, ram; body > thigh0..2 > shin > foot (0 right front, 1 left
+// front, 2 back); all: hook, pail > tub, blob, splat.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
@@ -15,9 +17,9 @@ import { marks, rub } from './marks.js';
 import { cable, strands, stump } from '../../kit/broken.js';
 const { PI, cos, sin } = Math,
   both = [-1, 1];
-export const MID = 3.85,
-  HALF = [1.95, 1.5, 1.55],
-  HIPS = [
+export const MID = 3.85;
+const HALF = [1.95, 1.5, 1.55];
+export const HIPS = [
     [-1.15, -1.56, 0.72],
     [1.15, -1.56, 0.72],
     [0, -1.56, -0.95],
@@ -546,7 +548,8 @@ export function makeModel() {
     { steps: 14 },
   );
   take('hook', 'steel', 'hook');
-  // ---- the pail: two straps from one eye to the ends of its rim, the tub turns between them. Origin = the eye, where it hangs on the hook.
+  // ---- the pail: two straps from one eye to the ends of its rim, the tub turns between them. Origin = the eye, where
+  // it hangs on the hook.
   node('pail', undefined, [0, 4.3, 3.4], 'pail');
   b.plate(circle(0.27, 14), -0.08, 0.08, { bevel: 0.03 }, [circle(0.125, 10)]);
   const R = TUB + 0.07;

@@ -1,32 +1,37 @@
-// The carousel: a stout red host with a big face who wears a merry-go-round for a hat. Four fat blue buckets hang on chains from its edge, and nobody ever sits in them.
+// The carousel: a stout red host with a big face who wears a merry-go-round for a hat. Four fat blue buckets hang on
+// chains from its edge, and nobody ever sits in them.
 // Soles on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
 //
-// Joints: all > footL/R, shinL/R (pegs that point at their sleeves); all > body (bends at the hips) > sleeveL/R, armL/R > foreL/R (with the mitten), collar (tips the roof; its lever is his mount)
-//   > roof (turns) > c00 > c01 > c02 > b0 and so on: four chains of three links, a bucket on each. `ground` never moves.
+// Joints: all > footL/R, shinL/R (pegs that point at their sleeves); all > body (bends at the hips) > sleeveL/R, armL/R
+// > foreL/R (with the mitten), collar (tips the roof; its lever is his mount)
+//   > roof (turns) > c00 > c01 > c02 > b0 and so on: four chains of three links, a bucket on each. `ground` never
+//     moves.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { wearOf } from '../../../bullies-v2/skin/marks.js';
 import { spring, stump, torn } from '../../kit/broken.js';
+import { placed, chamfered, box8 } from '../../kit/shapes.js';
 const { PI, sin, cos } = Math;
-export const HIPS = [0, 1.25, 0],
-  NECK = [0, 4.72, 0],
-  ROOF = [0, 5.0, 0],
+export const HIPS = [0, 1.25, 0];
+const NECK = [0, 4.72, 0];
+export const ROOF = [0, 5.0, 0],
   RIM = 2.86,
-  RING = 0.44,
-  SHOULDER = [1.5, 3.35, 0],
-  UPPER = 0.95,
+  RING = 0.44;
+const SHOULDER = [1.5, 3.35, 0];
+export const UPPER = 0.95,
   FORE = 0.98,
   HAND = 0.42,
   HIP = [0.72, 1.3, 0],
   ANKLE = 0.42,
   CUP = 0.98;
-export const SPOT = [0, 1, 2, 3].map((k) => PI / 4 + (k * PI) / 2); // where the chains hang: on the diagonals, never before his face
+// where the chains hang: on the diagonals, never before his face
+export const SPOT = [0, 1, 2, 3].map((k) => PI / 4 + (k * PI) / 2);
 
 // Where the paint has gone from the edges; most where buckets, boots and mittens knock.
-export const WORN = {
+const WORN = {
   body: 0.96,
   roof: 0.96,
   rim: 0.9,
@@ -51,26 +56,9 @@ class Board extends Plain {
 
 export function makeModel() {
   const W = { all: [0, 0, 0], ground: [0, 0, 0], body: HIPS, collar: NECK, roof: ROOF },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name) => {
-    const w = W[name],
-      p = W[parent] ?? [0, 0, 0];
-    nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade });
-  };
-  const add = (name, kind, label, o = {}) => {
-    const p = b.take(name, kind, label, o);
-    p.geometry.translate(...W[name].map((v) => -v));
-    parts.push(p);
-    return p;
-  };
-  const local = (name, p) => p.map((v, i) => v - W[name][i]),
-    hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) })),
-    up = [
-      [0, 0, 0],
-      [0, 1, 0],
-    ];
+    b = new Board(),
+    { nodes, parts, node, add, local, hw, m } = placed(b, W);
+
   node('ground');
   node('all');
   node('body', 'all');
@@ -97,16 +85,7 @@ export function makeModel() {
   const plate = (w, h, z0, z1, kind, label, o) => {
     const c = 0.24;
     b.plate(
-      [
-        [-w + c, -h],
-        [w - c, -h],
-        [w, -h + c],
-        [w, h - c],
-        [w - c, h],
-        [-w + c, h],
-        [-w, h - c],
-        [-w, -h + c],
-      ].map(([x, y]) => [x, y + 2.86]),
+      chamfered(w, h, c).map(([x, y]) => [x, y + 2.86]),
       z0,
       z1,
       o,
@@ -291,16 +270,6 @@ export function makeModel() {
     W['fore' + n] = E;
     node('arm' + n, 'body');
     node('fore' + n, 'arm' + n);
-    const box8 = (o, y0, w0, d0, y1, w1, d1) =>
-      b.block(
-        [-1, 1].flatMap((x) =>
-          [-1, 1].flatMap((z) => [
-            [o[0] + x * w0, o[1] + y0, o[2] + z * d0],
-            [o[0] + x * w1, o[1] + y1, o[2] + z * d1],
-          ]),
-        ),
-        { bevel: 0.05 },
-      );
     b.turned(
       [
         [0, -0.4],
@@ -314,7 +283,7 @@ export function makeModel() {
       16,
       { at: at(...S) },
     );
-    box8(S, -0.2, 0.28, 0.28, -UPPER + 0.18, 0.26, 0.26);
+    box8(b, S, -0.2, 0.28, 0.28, -UPPER + 0.18, 0.26, 0.26);
     add('arm' + n, 'blue', 'upper arm');
     b.turned(
       [
@@ -328,7 +297,7 @@ export function makeModel() {
       14,
       { at: at(...E, 0, 0, PI / 2) },
     );
-    box8(E, -0.16, 0.25, 0.25, -FORE + 0.06, 0.3, 0.3);
+    box8(b, E, -0.16, 0.25, 0.25, -FORE + 0.06, 0.3, 0.3);
     add('fore' + n, 'blue', 'forearm');
     parts.push(
       ...pin('fore' + n, { from: [-0.32, 0, 0], to: [0.32, 0, 0], r: 0.09, caps: 0.16, kind: 'brass', n: 12 }),
@@ -463,19 +432,17 @@ export function makeModel() {
   apple.visible = false;
   parts.push({ node: 'apple', mesh: apple, name: 'apple' });
 
-  const m = (kind, n, a, q, w, power, x) =>
-      mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x)),
-    mine = [
-      m('scrape', 'body', [0.3, 1.98, 1.38], [0.8, 2.06, 1.38], 0.05, 0.8),
-      m('dent', 'body', [-0.7, 3.72, 1.38], null, 0.18, 0.7),
-      m('cut', 'body', [-1.0, 2.2, 1.38], [-0.75, 2.45, 1.38], 0.013, 0.8),
-      m('dent', 'body', [1.44, 2.4, 0.3], null, 0.3, 0.95),
-      m('scrape', 'body', [-1.42, 2.2, -0.6], [-1.42, 2.3, 0.4], 0.07, 0.8),
-      m('crush', 'roof', [1.6, 5.76, 0.5], null, 0.24, 0.8),
-      m('scrape', 'roof', [-0.6, 5.76, 1.6], [0.5, 5.76, 1.62], 0.07, 0.8),
-      m('knock', 'roof', [2.6, 5.2, 0.9], [2.6, 5.2, 1.3], 0.14, 0.9, [2.7, 5.4, 1.1]),
-      m('scuff', 'footL', [0.4, 0.4, 0.96], [1.0, 0.4, 0.96], 0.08, 0.9),
-    ];
+  const mine = [
+    m('scrape', 'body', [0.3, 1.98, 1.38], [0.8, 2.06, 1.38], 0.05, 0.8),
+    m('dent', 'body', [-0.7, 3.72, 1.38], null, 0.18, 0.7),
+    m('cut', 'body', [-1.0, 2.2, 1.38], [-0.75, 2.45, 1.38], 0.013, 0.8),
+    m('dent', 'body', [1.44, 2.4, 0.3], null, 0.3, 0.95),
+    m('scrape', 'body', [-1.42, 2.2, -0.6], [-1.42, 2.3, 0.4], 0.07, 0.8),
+    m('crush', 'roof', [1.6, 5.76, 0.5], null, 0.24, 0.8),
+    m('scrape', 'roof', [-0.6, 5.76, 1.6], [0.5, 5.76, 1.62], 0.07, 0.8),
+    m('knock', 'roof', [2.6, 5.2, 0.9], [2.6, 5.2, 1.3], 0.14, 0.9, [2.7, 5.4, 1.1]),
+    m('scuff', 'footL', [0.4, 0.4, 0.96], [1.0, 0.4, 0.96], 0.08, 0.9),
+  ];
   const wear = wearOf(
     nodes,
     parts.filter((p) =>

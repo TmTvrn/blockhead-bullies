@@ -1,7 +1,8 @@
 // Their history: mostly each other.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// Seam against seam, and the ball comes down on the inner shoulders. Outside they are nearly new. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// Seam against seam, and the ball comes down on the inner shoulders. Outside they are nearly new. How bare each edge is
+// worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   'half block': (x, y, z, n) => ((n === 'halfL' ? -x : x) > 0.4 ? 1.12 : y > 1.1 || y < -1.1 ? 0.96 : 0.86),
   'half plate': 0.9,

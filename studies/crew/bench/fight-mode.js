@@ -3,40 +3,22 @@
 //   bout.start(b) · bout.stop() · bout.tap(x, y) in pixels · bout.tick(dt) before he is posed · bout.after(dt) when the camera stands · bout.on
 //   b.down is true while he lies in pieces: the page must not pose him then. stop() puts everything back; call it before he is freed.
 import * as T from 'three';
-import { makeFight, fallTimes, FIRST } from '../kit/fight.js';
 import { makeBurst } from '../kit/burst.js';
+import { makeFight } from '../kit/fight.js';
+import { hitWord } from '../kit/hit.js';
+import { fallsOf } from '../kit/load.js';
 const { max, min, hypot, sin, exp } = Math,
   $ = (id) => document.getElementById(id),
   OUCH = 0.36,
   REACH = 26; // px a finger may miss a mount by
-// What to hit, in his own word, where his card does not speak of brass. A short CARD.hit goes before all of it.
-const WORD = {
-  saw: 'the hubs',
-  bomb: 'the foot of his fuse',
-  walker: 'the axles of his racks',
-  boxer: 'the big nut',
-  bubbler: 'the collar',
-  dredger: 'the eye of the hook',
-  foldfrost: 'the steel latch',
-  jugglers: 'the snap hook',
-  piledriver: 'the yellow pin',
-  pincers: 'the bayonet pins',
-  potter: 'the steel pin',
-  punchy: 'the steel latch',
-  roller: 'the steel pins',
-  slinger: 'the wind-up key',
-  squeezer: 'the press lock',
-  swingball: 'the cross pin',
-};
-const hint = ({ id, c }) =>
-    `Hit ${c.CARD.hit ?? WORD[id] ?? (/brass/i.test(c.CARD.tool) ? 'the brass' : 'the ring')} to take his weapon, or the face.`,
-  knownFalls = new Map();
+const hint = ({ id, c }) => `Hit ${hitWord(id, c.CARD)} to take his weapon, or the face.`;
 export function makeBout({ scene, camera, fx, noise, calm, size, wide, change }) {
   let b = null,
     fight,
     burst,
     mounts,
     core,
+    falls,
     mode = '',
     plan = 0,
     left = 0,
@@ -45,8 +27,7 @@ export function makeBout({ scene, camera, fx, noise, calm, size, wide, change })
     shake = 0,
     look = 0,
     rings = [],
-    was = [],
-    aimed = 1;
+    was = [];
   const ray = new T.Raycaster(),
     at = new T.Vector3(),
     c = new T.Vector3(),
@@ -285,12 +266,11 @@ export function makeBout({ scene, camera, fx, noise, calm, size, wide, change })
     fresh();
   }
   function fresh() {
-    fight = makeFight({ id: b.id, joints: b.me.joints, mounts, core, falls: knownFalls.get(b.id) });
+    fight = makeFight({ id: b.id, joints: b.me.joints, mounts, core, falls });
     mode = 'fight';
     look = 0;
     choose();
     words(hint(b));
-    aimed = 1;
     was = mounts.map(() => ({ open: false, age: 9, shown: 0 }));
     rest(1.2);
     plan = 1;
@@ -310,8 +290,8 @@ export function makeBout({ scene, camera, fx, noise, calm, size, wide, change })
   function start(who) {
     if (b) stop();
     b = who;
-    mounts = b.me.mounts ?? FIRST[b.id]?.mounts ?? [];
-    core = b.me.core ?? FIRST[b.id]?.core;
+    mounts = b.me.mounts ?? [];
+    core = b.me.core;
     burst = makeBurst(b.me, {
       floor: 0,
       seed: 7,
@@ -322,12 +302,7 @@ export function makeBout({ scene, camera, fx, noise, calm, size, wide, change })
     });
     b.player.stop();
     b.gone = false;
-    if (!knownFalls.has(b.id) && mounts.length > 1) {
-      const fall = Object.values(b.c.REEL)
-        .flat()
-        .find((s) => s[2]?.extra?.act === 'disarmed');
-      if (fall) knownFalls.set(b.id, fallTimes(b.me, b.act, mounts, fall[1]));
-    }
+    falls = fallsOf(b.id, b.me, b.act, mounts, b.c.REEL);
     b.state.time = 0;
     rings = mounts.map(() => document.createElement('i'));
     $('rings').replaceChildren(...rings);

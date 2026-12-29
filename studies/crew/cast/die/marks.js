@@ -1,4 +1,5 @@
-// What happened to him: every throw ends on an edge. All eight corners have been hit, and the lids are scraped by a thousand floors.
+// What happened to him: every throw ends on an edge. All eight corners have been hit, and the lids are scraped by a
+// thousand floors.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 const KEPT = new Set(['works', 'sole', 'hip ring', 'hinge']);
 export function marks(nodes, parts) {

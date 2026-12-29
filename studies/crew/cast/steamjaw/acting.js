@@ -2,27 +2,20 @@
 // The jaw works: brick and jaw turn on one hinge line, the jaw stops at the floor and lifts the brick from there on, the pistons are solved between their pegs.
 // Pressure shows in his body: the cap rides up on its hot neck, the brick swells and trembles, and hops like the lid of a pot.
 import * as T from 'three';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { makeSeam } from '../../kit/seam.js';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
-import {
-  PI,
-  sin,
-  cos,
-  max,
-  min,
-  abs,
-  sides,
-  beat,
-  pulse,
-  knock,
-  now,
-  span,
-} from '../../../../game/src/actors/kit/curves.js';
+import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { weld } from '../../kit/weld.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
 import { H, BODY, HIP, FOOTX, FOOTZ, ANKLE, THIGH, SHIN, EYE, ROD, SOLE, MOUTH, RIM, ROOF } from './model.js';
-const { exp, floor, hypot, sqrt } = Math,
+import { springOf as spring, run } from '../../kit/springs.js';
+import { snap, thrown } from '../../kit/fall.js';
+import { Sway, pace } from '../../kit/sway.js';
+import { playNew } from '../../kit/cues.js';
+import { matrixIn, placeIn } from '../../kit/joints.js';
+import { cornersOf, lowPoint, soleCorners } from '../../kit/hull.js';
+const { exp, floor, sqrt } = Math,
   U = 1 / SCALE,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
@@ -78,55 +71,7 @@ export const REEL = {
 };
 const CRUMB = [1.42, 2.25, 2.16]; // the nut that sticks beside his left tusk
 const CIG = [-1.42, 2.13, 2.1]; // the bolt hangs out of the other corner of his mouth like a dog's bone
-export const SOLES = ['footL', 'footR'];
-const UNDER = (([w, back, mid, tip]) => [
-  [-w, back],
-  [w, back],
-  [w, mid],
-  [-w, mid],
-  [w * 0.8, tip],
-  [-w * 0.8, tip],
-])(SOLE).map(([x, z]) => V(x, 0, z));
-// One loose thing: how far it is behind where the pose wants it. `lag` = how much of a sudden move it misses.
-const spring = (w, damp, lag, limit) => ({ x: 0, v: 0, w, damp, lag, limit, was: null });
-function run(s, dt, want, push = 0) {
-  if (s.was !== null) s.x -= (want - s.was) * s.lag;
-  s.was = want;
-  for (let left = dt; left > 1e-6; left -= 1 / 240) {
-    const h = min(left, 1 / 240);
-    s.v += (push - s.w * s.w * s.x - 2 * s.damp * s.w * s.v) * h;
-    s.x += s.v * h;
-  }
-  if (!Number.isFinite(s.x + s.v)) {
-    s.x = s.v = 0;
-    s.was = null;
-  }
-  if (abs(s.x) > s.limit) {
-    s.x = max(-s.limit, min(s.limit, s.x));
-    s.v *= 0.4;
-  }
-}
-// Something that snaps into place and rings a little. s = seconds since.
-const snap = (s, quick = 0.07, ring = 0.25) =>
-  s <= 0 ? 0 : ease(s / quick) + (s > quick ? ring * sin((s - quick) * 42) * exp(-(s - quick) * 13) : 0);
-// A thing thrown up with `up` from height `h`: [height, how far along 0..1, number of landings].
-function thrown(t, h, up, g = 62, e = 0.36) {
-  const t1 = (up + sqrt(up * up + 2 * g * h)) / g;
-  if (t <= 0) return [h, 0, 0];
-  if (t < t1) return [max(0, h + up * t - (g * t * t) / 2), (0.86 * t) / t1, 0];
-  let v = (g * t1 - up) * e,
-    s = t - t1,
-    n = 1;
-  const far = 0.86 + 0.14 * (1 - exp(-s * 5));
-  while (n < 4) {
-    const d = (2 * v) / g;
-    if (s < d) return [max(0, v * s - (g * s * s) / 2), far, n];
-    s -= d;
-    v *= 0.38;
-    n++;
-  }
-  return [0, far, n];
-}
+const UNDER = soleCorners(SOLE);
 
 export function makeActing(me) {
   weld(me);
@@ -224,54 +169,9 @@ export function makeActing(me) {
   };
 
   // ---- corners of each piece, for floors and falls: the outermost points in 386 directions
-  const skip = new Set(['cracks', 'steam ring', 'throat light', 'face']),
-    dirs = [];
-  for (let x = -4; x < 5; x++)
-    for (let y = -4; y < 5; y++)
-      for (let z = -4; z < 5; z++) if (max(abs(x), abs(y), abs(z)) === 4) dirs.push(V(x, y, z).normalize());
+  const skip = new Set(['cracks', 'steam ring', 'throat light', 'face']);
   me.root.updateMatrixWorld(true);
-  const corners = (root, more = []) => {
-    const best = dirs.map(() => [-1e9, null]),
-      known = new Set(),
-      back = J[root].matrixWorld.clone().invert(),
-      M = new T.Matrix4(),
-      v = V();
-    for (const n of [root, ...more])
-      for (const m of J[n].children) {
-        if (!m.isMesh || skip.has(m.name)) continue;
-        M.multiplyMatrices(back, m.matrixWorld);
-        const A = m.geometry.attributes.position;
-        for (let i = 0; i < A.count; i++) {
-          v.fromBufferAttribute(A, i).applyMatrix4(M);
-          const id = `${v.x.toFixed(2)},${v.y.toFixed(2)},${v.z.toFixed(2)}`;
-          if (known.has(id)) continue;
-          known.add(id);
-          dirs.forEach((d, k) => {
-            const s = d.dot(v);
-            if (s > best[k][0]) {
-              best[k][0] = s;
-              best[k][1] = i;
-              best[k][2] = m;
-            }
-          });
-        }
-      }
-    const seen = new Map();
-    for (const [, i, m] of best)
-      if (m) {
-        const p = V()
-          .fromBufferAttribute(m.geometry.attributes.position, i)
-          .applyMatrix4(M.multiplyMatrices(back, m.matrixWorld));
-        seen.set(
-          p
-            .toArray()
-            .map((x) => x.toFixed(2))
-            .join(),
-          p,
-        );
-      }
-    return [...seen.values()];
-  };
+  const corners = (root, more = []) => cornersOf(J, [root, ...more], skip);
   const PTS = {
     lower: corners('lower'),
     upper: corners('upper', ['roof', 'cylL', 'cylR']),
@@ -309,15 +209,9 @@ export function makeActing(me) {
   const REST = {};
   for (const n in PTS) {
     if (!J[n]) continue;
-    const o = V();
-    for (let j = J[n]; j && j !== J.all; j = j.parent) o.add(j.position);
-    REST[n] = o;
+    REST[n] = placeIn(J.all, J[n]);
   }
-  const lowOf = (n, q, pts = PTS[n === 'upper' ? 'brick' : n]) => {
-      let y = 1e9;
-      for (const p of pts) y = min(y, v0.copy(p).applyQuaternion(q).y);
-      return y;
-    },
+  const lowOf = (n, q, pts = PTS[n === 'upper' ? 'brick' : n]) => lowPoint(pts, q),
     v0 = V();
 
   // ---- wishes
@@ -936,7 +830,7 @@ export function makeActing(me) {
   }
 
   // ---- second trick: he lobs his bolt at you, forgets where it went, and learns
-  function spit(u, t, F, calm) {
+  function spit(u, t, F) {
     P.cig = 0;
     const OUT = 1.42,
       HIT = 3.05,
@@ -1056,7 +950,7 @@ export function makeActing(me) {
   }
 
   // ---- two gags while nobody fights: the thing between his teeth, and the perfect ring
-  function fidget(u, t, F, calm) {
+  function fidget(u, t, F) {
     P.press = 0.14;
     const A = span(u, 0.3, 1.7, 0.2);
     chew(u, A, 1.6);
@@ -1225,8 +1119,7 @@ export function makeActing(me) {
   const JAW = { x: 0.25, z: H[2] + 0.35, yaw: 0.32 },
     TEETH = { to: V(3.9, 0, 2.3), lie: Q().setFromEuler(new T.Euler(PI, 0.5, 0, 'YXZ')) },
     CAPL = { to: V(5.5, 0, -1.2), lie: Q().setFromEuler(new T.Euler(0, 0.5, 0.41)) },
-    CAPR = { to: V(-5.3, 0, 1.6), lie: Q().setFromEuler(new T.Euler(0, -0.7, -0.41)) },
-    tipped = Q();
+    CAPR = { to: V(-5.3, 0, 1.6), lie: Q().setFromEuler(new T.Euler(0, -0.7, -0.41)) };
   const gone = (jaw = 9, teeth = 9, capL = 9, capR = 9) => {
     P.off = jaw > 0 ? 1 : 0;
     P.cig = 0;
@@ -1244,7 +1137,7 @@ export function makeActing(me) {
     bolt(mix(-2.0, -1.6, k), h, mix(2.9, 5.2, k), 1.3 + 7 * (1 - k), 1.9 * k, ease(s / 0.07));
     if (n) cue('clang' + n, n < 3 && s < 1.34);
   };
-  function disarmed(u, t, F, calm) {
+  function disarmed(u, t, F) {
     // One cap flies, the jaw hangs down on one side. He shows you that he can still bite. Clack, clack - and the other cap goes, and the jaw with it.
     const BITE = [1.0, 1.5],
       DROP = 1.66,
@@ -1478,7 +1371,7 @@ export function makeActing(me) {
   }
 
   // The most dangerous mouth in the valley is now its safest bed: jaw back on its hinge, the tusks are the bedposts.
-  function helps(u, t, F, calm) {
+  function helps(u, t, F) {
     // All of him is the cradle: weight from boot to boot, the hips lead, the jaw follows, his head comes last. `turns` stands still while he holds his breath; after it he starts again smaller, on tiptoe.
     const turns = (u) => {
         if (u < 2.45) return (1.4 * u) / 2.45;
@@ -1639,26 +1532,17 @@ export function makeActing(me) {
   const HOME = {};
   for (const n in PTS) if (J[n]) HOME[n] = J[n].position.clone();
   // From a joint's own space to that of `all`.
-  function inAll(j, out) {
-    j.updateMatrix();
-    out.copy(j.matrix);
-    for (let p = j.parent; p && p !== J.all; p = p.parent) {
-      p.updateMatrix();
-      out.premultiply(p.matrix);
-    }
-    return out;
-  }
   const axis = V(),
     pa = V(),
     qa = Q(),
     sa = V();
-  function flung({ n, t, to, lie, up, spin, turns, still = 0.96, e = 0.36, quick = 0, jaw, pa, qa }) {
+  function flung({ n, t, to, lie, up, e = 0.36, quick = 0, jaw, pa, qa }) {
     const j = J[n];
     if (jaw) return jawDown(t, pa, qa);
     const h0 = pa.y + lowOf(n, qa);
     let [h, k] = thrown(t, max(0, h0), up, 62, e);
     if (quick) k = 1 - (1 - min(1, t / quick)) ** 3;
-    q.copy(qa).slerp(lie, ease(k)); // quick: a blow, fastest at the start q2.setFromAxisAngle(axis.set(...spin).normalize(), turns * 2 * PI * (1 - min(1, k / still)) * (turns ? 1 : 0)); q.premultiply(q2);
+    q.copy(qa).slerp(lie, ease(k)); // quick: a blow, fastest at the start
     v.set(mix(pa.x, to.x, k), 0, mix(pa.z, to.z, k));
     if (n === 'denture') v.z += 2.6 * min(1, k * 9, t / 0.12) * (1 - k);
     /* out past the tusks, not through the face */ if (n === 'denture' && P.chat) {
@@ -1672,7 +1556,7 @@ export function makeActing(me) {
   }
   const settle = (j) => {
     N.compose(v, q, w.set(1, 1, 1));
-    if (j.parent !== J.all) N.premultiply(inAll(j.parent, M).invert());
+    if (j.parent !== J.all) N.premultiply(matrixIn(J.all, j.parent, M).invert());
     N.decompose(j.position, j.quaternion, w);
   };
   // The jaw without its hinge: straight down, hard, one bounce over a corner that leaves it askew, a small one. When he squats in it he shoves it straight again (crook 0) and tips it up before his eyes.
@@ -1699,7 +1583,7 @@ export function makeActing(me) {
       f = clamp01((t - 0.51) / 0.35),
       g = clamp01((t - 0.86) / 0.2),
       l = clamp01((t - 1.06) / 0.1);
-    inAll(j, M).decompose(pa, qa, sa);
+    matrixIn(J.all, j, M).decompose(pa, qa, sa);
     qs.setFromEuler(e.set(0, 0, 0.05 * sin(t * 55) * exp(-t * 9) - 0.42 * a, 'YXZ'));
     qs.premultiply(qt.setFromAxisAngle(SKY, JAW.yaw));
     q.copy(qs).slerp(qt.copy(TEETH.lie), ease((f - 0.35) / 0.65));
@@ -1715,7 +1599,7 @@ export function makeActing(me) {
     v.lerp(pa, stay);
     q.slerp(qa, stay);
     N.compose(v, q, w.set(1, 1, 1))
-      .premultiply(inAll(j.parent, M).invert())
+      .premultiply(matrixIn(J.all, j.parent, M).invert())
       .decompose(j.position, j.quaternion, w);
   }
   const babyY = J.baby.position.y;
@@ -1803,7 +1687,7 @@ export function makeActing(me) {
     }
     // Legs too short for the wish? A standing boot pulls him down to it, one in the air comes along. The hips sit on the brick.
     const place = () => {
-      inAll(J.upper, M);
+      matrixIn(J.all, J.upper, M);
       for (const i of [0, 1]) hipNow[i].copy(hipAt[i]).applyMatrix4(M);
     };
     place();
@@ -1872,7 +1756,7 @@ export function makeActing(me) {
     q2.copy(body.quaternion).multiply(J.upper.quaternion);
     const free = V(G.swing2.x * 0.4, -1, G.swing.x).normalize(),
       gone0 = clamp01((P.fl.find((f) => f.n === 'lower')?.t ?? 9) / 0.15),
-      up4 = inAll(J.upper, N);
+      up4 = matrixIn(J.all, J.upper, N);
     [
       ['L', 0],
       ['R', 1],
@@ -1915,7 +1799,7 @@ export function makeActing(me) {
     L.cracks.visible = P.crack > 0.02;
     if (L.cracks.visible) c(L.cracks, P.crack * (0.8 + 0.3 * sin(t * 51)));
     for (const f of P.fl) {
-      inAll(J[f.n], M).decompose((f.pa = V()), (f.qa = Q()), sa);
+      matrixIn(J.all, J[f.n], M).decompose((f.pa = V()), (f.qa = Q()), sa);
     }
     for (const f of P.fl) flung(f);
     if (P.dent > 0) denture(P.dent);
@@ -1956,7 +1840,7 @@ export function makeActing(me) {
       v.z += 0.7 * hop(c);
     }
     N.compose(v, q, ONE);
-    inAll(J.lower, M).multiply(N).decompose(pa, qa, sa);
+    matrixIn(J.all, J.lower, M).multiply(N).decompose(pa, qa, sa);
     J.snack.visible = !(P.off && P.sk < 0.5 && !P.fl.length);
     if (P.sk > 0) {
       q.setFromEuler(e.set(P.oa, P.ob, 0, 'YXZ'));
@@ -1971,7 +1855,7 @@ export function makeActing(me) {
       q.setFromEuler(e.set(PI / 2 + P.jr, 0, PI / 2 - 0.35, 'XYZ'));
       q.setFromEuler(e.set(0.2 + P.jr, PI / 2 - 0.3, 0));
       N.compose(v.set(...CRUMB).sub(w.set(...H)), q, w.set(1, 1, 1));
-      inAll(J.lower, M).multiply(N).decompose(J.crumb.position, J.crumb.quaternion, sa);
+      matrixIn(J.all, J.lower, M).multiply(N).decompose(J.crumb.position, J.crumb.quaternion, sa);
     } else if (J.crumb.visible) {
       J.crumb.rotation.set((PI / 2) * ease((P.cx1 - 1.6) / 2.2), 0, P.cx1 * 5);
       q.setFromEuler(J.crumb.rotation);
@@ -2003,7 +1887,7 @@ export function makeActing(me) {
     j.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z));
   }
 
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
   let downed = false;
   const seam = makeSeam(me, 'upper>body>lower upper>thigh*>shin*>foot*');
   function pose(s) {
@@ -2157,11 +2041,6 @@ export function makeActing(me) {
     },
     wisp: () => ringPuff(0.4),
     wisp2: () => ringPuff(2.6),
-    snapback: () => {
-      bite(4);
-      G.nod.v += 3;
-      G.low.v += 2;
-    },
     bonk: () => {
       emit('clink', at('upper', 0, 3.0, 1.2, { dir: [0, 1, 0.3], r: 0.6 }));
       G.nod.v += 5;
@@ -2179,7 +2058,6 @@ export function makeActing(me) {
     fold: () => dust(4, 0.18, 0.8),
     peep: () => toot(2, 0.13, 3),
     peep2: () => toot(2, 0.13, 2),
-    clap: () => bite(5),
     hush: () => emit('puff', at('lower', 0, 1.0, 1.0, { kind: 'steam', n: 2, r: 0.16, speed: 0.6, dir: [0, 0.6, 1] })),
     late: () => {
       if (P.loose) {
@@ -2305,13 +2183,10 @@ export function makeActing(me) {
 
   // ---- time passes
   const top = V(),
-    was = V(),
-    vel = V(),
-    acc = V(),
     turned = Q(),
     root = V(),
     rootWas = V();
-  let seen = 0;
+  const sway = new Sway(240);
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
@@ -2319,28 +2194,11 @@ export function makeActing(me) {
       J.upper.updateWorldMatrix(true, false);
       top.setFromMatrixPosition(J.upper.matrixWorld).divideScalar(size);
       J.body.getWorldQuaternion(turned).invert();
-      acc.set(0, 0, 0);
-      if (seen && top.distanceTo(was) < 40 * dt + 0.3) {
-        acc.copy(top).sub(was).divideScalar(dt);
-        v.copy(acc);
-        acc
-          .sub(vel)
-          .divideScalar(max(dt, 1 / 60))
-          .clampLength(0, 240);
-        if (seen < 2) acc.set(0, 0, 0);
-        vel.copy(v);
-        seen = 2;
-      } else {
-        vel.set(0, 0, 0);
-        seen = 1;
-      }
-      was.copy(top);
-      acc.applyQuaternion(turned);
+      const push = sway.follow(top, dt);
+      push.applyQuaternion(turned);
       root.copy(me.root.position).divideScalar(size);
-      const go = hypot(root.x - rootWas.x, root.z - rootWas.z) / dt;
-      speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
-      rootWas.copy(root);
-      const a = P.fl.length > 4 ? acc.set(0, 0, 0) : acc.multiplyScalar(P.calm),
+      speed = pace(speed, root, rootWas, dt);
+      const a = P.fl.length > 4 ? push.set(0, 0, 0) : push.multiplyScalar(P.calm),
         sat = P.sit > 0.5;
       run(G.rx, dt, P.rx, -a.z * 0.05);
       run(G.rz, dt, P.rz, a.x * 0.05);
@@ -2362,9 +2220,7 @@ export function makeActing(me) {
         winks = b;
         if (S.phase === 'idle') me.face?.blink?.();
       }
-      for (const n in P.on) if (!heard[n]) hear(n);
-      for (const n in heard) if (!P.on[n]) delete heard[n];
-      for (const n in P.on) heard[n] = true;
+      playNew(P.on, heard, hear);
       seam.free();
       apply();
       seam.mend(S.time ?? 0);

@@ -426,7 +426,7 @@ export function makeModel() {
     ),
     solid((B) => B.box(-0.22, 1.0, -0.4, 0.4, 0.34, 0.4, { bevel: 0.04 }), '#f2e6c8'),
   ]).translate(0, -0.36, 0);
-  const wheel = (z) =>
+  const wheel = () =>
     mergeGeometries(
       [-1, 1].flatMap((s) => [
         solid(

@@ -1,6 +1,6 @@
 // Marks put somewhere on purpose, in the space of the node they are on. Owner: paint.
 //   mark('chip', nodes, 'body', [x,y,z], [x,y,z]|null, width, power, middle?)      power 0..1
-// Drawn by scars() in hero-v2/skin/fields.js:
+// Drawn by scars() in shared/bake/surface.js:
 //   cut      a deep line from a to b, `width` = half its width (.015 to .03; thinner ones bead up on the sheet)
 //   scrape   a raked patch dragged from a to b (.05 to .15)
 //   dent     a soft hollow at a (.1 to .4)
@@ -29,7 +29,7 @@ const KIND = {
   drip: 9,
   rubber: 10,
 };
-export const OURS = 100; // added to the node of our own kinds, so that the hero's scars() passes them by
+const OURS = 100; // added to the node of our own kinds, so that the hero's scars() passes them by
 let n = 0;
 const make = (kind, node, a, b, m, w, power) => ({
   kind: KIND[kind],

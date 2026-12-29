@@ -1,7 +1,8 @@
-// How the boxer moves. Everything he does goes through one spring: `H` is its length, `bx, bz` how far it is bent (radians, towards x and z),
-// `tw` how far it is twisted. `aim()` turns a state into plain numbers, `apply()` solves coil, cable and arms from them, `tick()` runs what is loose.
+// How the boxer moves. Everything he does goes through one spring: `H` is its length, `bx, bz` how far it is bent
+// (radians, towards x and z), `tw` how far it is twisted. `aim()` turns a state into plain numbers, `apply()` solves
+// coil, cable and arms from them, `tick()` runs what is loose.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -9,11 +10,10 @@ import { clock } from '../../kit/stuff.js';
 import { FLOOR, PAD, SEAT, REST, COIL, SHOULDER, UPPER, FORE, FIST, WHEEL, PLATE } from './model.js';
 import { weld } from '../../kit/weld.js';
 import { springOf as spring, run } from '../../kit/springs.js';
-const { exp, floor, round, hypot, atan2, acos, sqrt } = Math,
+const { exp, floor, round, hypot, atan2, sqrt } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
-  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k;
+  V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const CARD = {
   name: 'Champ',
   line: 'A washed-up champion on a spring who still boxes for a crowd that went home.',
@@ -25,7 +25,8 @@ export const CARD = {
 const act = (what, time, o) => [['act', time, { ...o, extra: { act: what } }]];
 const MISS = 3.4,
   KO = 1.56,
-  RISES = 2.9; // seconds: the whole of the missed blow, when he is on his nose, and when he gets up: that long his wheel can be hit
+  // seconds: the whole of the missed blow, when he is on his nose, and when he gets up: that long his wheel can be hit
+  RISES = 2.9;
 export const REEL = {
   'One-two!': [
     ['notice', 0.55],
@@ -105,7 +106,6 @@ export function makeActing(me) {
     off: 0,
     slack: 0.12,
     shake: 0,
-    sway: 1,
     plate: 0,
     crack: 0,
     boom: -1,
@@ -129,8 +129,7 @@ export function makeActing(me) {
     S = { time: 0, phase: 'idle', p: 0 },
     speed = null,
     winks = 0,
-    last = { k: '', p: 0 },
-    ripple = 0;
+    last = { k: '', p: 0 };
   const G = {
       H: spring(17, 0.13, 0.3, 0.55),
       bx: spring(8.5, 0.13, 0.35, 0.5),
@@ -144,7 +143,8 @@ export function makeActing(me) {
     },
     F3 = [0, 1].map(() => ['x', 'y', 'z'].map(() => spring(15, 0.3, 0, 0.3)));
 
-  // ---- wishes for an arm: middle of the fist, where the knuckles point, where the back of the hand looks, where the elbow goes. x counts outwards.
+  // ---- wishes for an arm: middle of the fist, where the knuckles point, where the back of the hand looks, where the
+  // elbow goes. x counts outwards.
   const t1 = V();
   function arm(i, c, d, b, k = 1, pole = [1, -0.8, -0.3], ground = 0) {
     const a = P.arm[i],
@@ -229,7 +229,8 @@ export function makeActing(me) {
   }
   // Lying on his left side, the right arm rests along his flank.
   const rest0 = (k) => arm(0, [2.3, -1.2, 0.3], [-0.05, -1, 0.05], [1, 0, 0.1], k, [1, 0, -0.6]);
-  // Four strokes at the pegs, left hand forward, right hand back. `u` counts strokes; a stroke moves the wheel only while a fist lies on a peg.
+  // Four strokes at the pegs, left hand forward, right hand back. `u` counts strokes; a stroke moves the wheel only
+  // while a fist lies on a peg.
   const stroke = (s) => {
     const x = clamp01((s - 0.36) / 0.36);
     return x * x * (3 - 2 * x) * 0.55 + x * x * 0.45;
@@ -289,7 +290,6 @@ export function makeActing(me) {
     P.bz = (bendFor((0.16 - z) / H) - 0.85 * pitch) * k;
     P.bx = 0.05 * sin((t * PI) / HOP) * k;
     P.tw = 0.16 * sin((t * PI) / HOP + 0.6) * k;
-    P.sway = 1 - k;
     for (const i of [0, 1])
       arm(i, [2.55, 2.3 + 0.5 * y, 1.15 + 0.35 * sides[i] * sin((t * PI) / HOP)], [0.05, 1, 0.3], [0.75, 0, -0.65], k);
   }
@@ -356,8 +356,9 @@ export function makeActing(me) {
     if (k === 'idle' || k === 'recover') P.bz -= 0.4 * clamp01(flash);
   }
 
-  // ---- the one-two. Tell: he taps his fists together. Load: four strokes at his own wheel wind him down. Hang. Let go.
-  function load(t, p, F, calm) {
+  // ---- the one-two. Tell: he taps his fists together. Load: four strokes at his own wheel wind him down. Hang. Let
+  // go.
+  function load(t, p, F) {
     const u = min(4, p / 0.195),
       w = wound(min(3.9999, u)) + (u >= 4 ? 1 - stroke(0.9999) : 0),
       hang = ease((p - 0.79) / 0.07),
@@ -368,7 +369,6 @@ export function makeActing(me) {
     P.sq = 0.15 + 0.5 * (w / 4) + 0.3 * jolt;
     const hard = beat(u, 3.1, 3.3, 3.5, 3.7);
     P.slack = 0;
-    P.sway = 0;
     P.tw = 0.42 * jolt * (floor(u) % 2 ? -1 : 1) * (1 - hang) + 0.45 * hang;
     P.bz = 0.06 - 0.42 * hang;
     P.bx = 0.26 * (floor(u) % 2 ? 1 : -1) * jolt * (1 - hang);
@@ -382,14 +382,13 @@ export function makeActing(me) {
     F.glow = 0.12 * w + 0.5 * hang;
     F.brow = -0.7 * hang;
   }
-  function oneTwo(t, p, F, calm) {
+  function oneTwo(t, p, F) {
     const go = ease(p / 0.1),
       jab = beat(p, 0.05, 0.16, 0.27, 0.4),
       cross = ease((p - 0.4) / 0.13),
       out = beat(p, 0.4, 0.53, 0.8, 1.1);
     P.w = TAU * (1 - ease(p / 0.3) * 1.5);
     P.slack = 0.5 * go;
-    P.sway = 0;
     P.sq = 0.65 * (1 - go) + 0.05;
     P.shake = 0.3 * (1 - go);
     P.H = mix(LOW + 0.06, REST, go) + 0.95 * jab + 1.35 * out - 0.35 * beat(p, 0.27, 0.38, 0.4, 0.5);
@@ -433,7 +432,6 @@ export function makeActing(me) {
       r = exp(-hit * 9),
       rise = ease((p - 0.88) / 0.12),
       fly = beat(p, 0, 0.05, 0.42, 0.47);
-    P.sway = 0;
     P.slack = 0.5;
     P.tw = p < 0.465 ? mix(spun, -0.25, back) : -0.25 + 0.9 * r * sin(hit * 46) * calm;
     P.H =
@@ -497,12 +495,12 @@ export function makeActing(me) {
     F.mood = p < 0.5 ? 'grit' : 'idle';
   }
 
-  // ---- rope-a-dope: he lays himself back out of reach, waves "come on", and the bent coil throws him over the front, both fists first.
+  // ---- rope-a-dope: he lays himself back out of reach, waves "come on", and the bent coil throws him over the front,
+  // both fists first.
   function rope(t, p, F, calm) {
     const back = ease(p / 0.28),
       hang = ease((p - 0.8) / 0.12),
       come = 0.5 - 0.5 * cos(p * 32);
-    P.sway = 0;
     P.bz = -0.92 * back - 0.28 * hang;
     P.bx = 0.13 * sin(t * 3.1) * back * calm;
     P.H = REST + 0.15 * back - 0.25 * hang;
@@ -522,13 +520,12 @@ export function makeActing(me) {
     F.mood = hang > 0.5 ? 'manic' : p > 0.45 && p < 0.62 ? 'wink' : 'smug';
     F.glow = 0.7 * hang;
   }
-  function smash(t, p, F, calm) {
+  function smash(t, p, F) {
     const u = clamp01(p / 0.26),
       over = u ** 2.4,
       land = max(0, p - 0.26),
       r = exp(-land * 9),
       up = ease((p - 0.66) / 0.34);
-    P.sway = 0;
     P.slack = 0.4;
     P.bz = mix(mix(-1.2, 1.3, over) - 0.12 * r * abs(sin(land * 30)), 0.05, up);
     P.H = REST - 0.1 + 0.95 * sin(PI * min(1, u * 0.6)) * (1 - up);
@@ -561,7 +558,6 @@ export function makeActing(me) {
     F.look = f.look;
     if (k === 'laugh') {
       // The laugh gets into the spring and he cannot stop it: one fist holds his own wheel, the other drums on his box.
-      P.sway = 0;
       P.H = REST - 0.25 + 0.75 * f.ha;
       P.sq = 0.45 * (1 - f.ha);
       P.y = 0.3 * max(0, f.ha - 0.55) * calm;
@@ -614,7 +610,6 @@ export function makeActing(me) {
   function dizzy(t, p, F, calm) {
     const on = ease(p / 0.08) * (1 - ease((p - 0.9) / 0.1)),
       a = t * 4.6;
-    P.sway = 1 - on;
     lean(a, 0.62 * on * calm);
     P.tw = 0.3 * sin(a * 0.5) * on;
     P.H = REST - 0.02 * on + 0.1 * sin(a * 2);
@@ -645,7 +640,6 @@ export function makeActing(me) {
         wait = span(hail, 0.5, 0.76, 0.08),
         sad = beat(hail, 0.72, 0.84, 0.92, 1),
         pump = abs(sin(hail * 26)) * up;
-      P.sway = 1 - max(up, sad);
       P.H += 0.45 * up + 0.18 * pump - 0.62 * sad;
       P.tw = 0.62 * sin(hail * 13) * up;
       P.bz = -0.18 * up + 0.4 * sad;
@@ -666,7 +660,6 @@ export function makeActing(me) {
         busy = beat(flick, 0.02, 0.1, 0.14, 0.26),
         hold = beat(flick, 0.5, 0.56, 0.62, 0.7);
       P.w = free ? TAU * 1.0 * (1 - ease(pop / 0.2)) : TAU * go;
-      P.sway = 0.2;
       P.H = free ? REST + (LOW - 0.02 - REST) * r * cos(pop * 34) : mix(REST, LOW, go);
       P.sq = free ? 0.1 : 0.15 + 0.5 * go;
       P.y = free ? 0.7 * max(0, sin(clamp01((pop - 0.03) / 0.13) * PI)) * calm : 0;
@@ -687,16 +680,16 @@ export function makeActing(me) {
     }
   }
 
-  // ---- the handwheel spins off its thread. He feels for it, tries to look tough without it, and his own spring lets him down.
+  // ---- the handwheel spins off its thread. He feels for it, tries to look tough without it, and his own spring lets
+  // him down.
   function loose(k = 1, t = 0) {
     P.H = mix(P.H, SLACK, k);
     P.sq = mix(P.sq, 0.3, k);
     P.slack = mix(P.slack, 1.0, k);
-    P.sway = 1 - k;
     P.bz = mix(P.bz, 0.2, k);
     P.bx = mix(P.bx, 0.16 * sin(t * 2.2), k);
   }
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const unscrew = clamp01(p / 0.1),
       feelk = beat(p, 0.17, 0.23, 0.34, 0.4),
       tough = beat(p, 0.4, 0.46, 0.64, 0.69),
@@ -754,7 +747,6 @@ export function makeActing(me) {
       wobbly = down * (1 - 0.6 * lower);
     P.off = 1;
     loose(1, t);
-    P.sway = 0;
     P.H = mix(mix(P.H, 1.28, down), SLACK, 0.55 * look + 0.45 * lower) + 0.05 * sin(t * 2.4) * lower;
     P.sq = mix(0.55, 0.3, lower);
     P.bz = mix(mix(0.2, -0.32, down), 0.24, 0.6 * look + 0.4 * lower);
@@ -778,7 +770,8 @@ export function makeActing(me) {
     F.up = 0.5 * look;
     F.look = 0.5 * peek - 0.3 * look * (1 - lower);
   }
-  // Later: two little ones in red gloves train with him. He holds his fists low as pads; left, right, and then both at once on his nose.
+  // Later: two little ones in red gloves train with him. He holds his fists low as pads; left, right, and then both at
+  // once on his nose.
   // He thinks about it. Then he falls, much too late and much too far, and winks.
   const POKE = [0.75, 1.35, 2.0],
     FALL = 2.42,
@@ -795,7 +788,6 @@ export function makeActing(me) {
       r = exp(-land * 7),
       low = 1 - fall,
       back = beat(s, UPAGAIN + 0.3, UPAGAIN + 0.48, UPAGAIN + 0.52, 3.95);
-    P.sway = 0;
     P.guest = s + 1e-3;
     P.slack = 0.4 * fall;
     P.H = mix(1.62 + 0.07 * sin(p * TAU * 6), 2.35, fall) - 0.14 * (h0 + h1) + 0.3 * back;
@@ -849,13 +841,12 @@ export function makeActing(me) {
     F.look = 0.6 * (beat(s, 1.0, 1.1, 1.4, 1.5) - beat(s, 0.4, 0.5, 0.8, 0.9));
   }
   // ---- counted out. He goes down, his own fist beats the count on the floor, and at "out" he comes apart.
-  function count(t, p, F, calm) {
+  function count(t, p, F) {
     const pop = beat(p, 0, 0.05, 0.07, 0.15),
       fall = ease((p - 0.08) / 0.1),
       r = exp(-max(0, p - 0.18) * 22),
       beatAt = (a) => beat(p, a - 0.1, a - 0.035, a - 0.03, a),
       up = max(beatAt(0.36), beatAt(0.49), beatAt(0.62));
-    P.sway = 0;
     P.slack = 0.7;
     P.H = mix(REST + 1.1 * pop, 2.4, fall);
     P.bz = -0.55 * pop;
@@ -891,12 +882,10 @@ export function makeActing(me) {
   // ---- numbers into joints
   const e = new T.Euler(),
     q = new T.Quaternion(),
-    q2 = new T.Quaternion(),
     qi = new T.Quaternion(),
     v = V(),
     w = V(),
     ax = V(),
-    ay = V(),
     az = V(),
     M = new T.Matrix4(),
     UP = V(0, 1, 0),
@@ -1031,7 +1020,8 @@ export function makeActing(me) {
       }
     }
   }
-  // The little ones dance before him; one leaps at each glove, both at his nose, and when he lies there they cheer, facing you.
+  // The little ones dance before him; one leaps at each glove, both at his nose, and when he lies there they cheer,
+  // facing you.
   const c0 = V(),
     spot = V();
   function little(s) {
@@ -1262,8 +1252,7 @@ export function makeActing(me) {
     if (P.off > 0) {
       const a = clamp01(P.off),
         hop2 = a < 0.72 ? 4 * (a / 0.72) * (1 - a / 0.72) : 0.16 * sin(((a - 0.72) / 0.28) * PI),
-        k = min(1, a / 0.72),
-        b0 = body.position;
+        k = min(1, a / 0.72);
       wheel.parent.updateMatrix();
       body.updateMatrix();
       tray.updateMatrix();
@@ -1271,7 +1260,6 @@ export function makeActing(me) {
           .applyMatrix4(body.matrix)
           .applyMatrix4(tray.matrix),
         g = V(mix(s.x, LIES[0], k), mix(s.y, LIES[1], k) + 2.6 * hop2, mix(s.z, LIES[2], k));
-      void b0;
       const flat = a >= 1 ? 0 : (1 - k) * 0.5 + 0.5 * max(0, sin(a * 40)) * (1 - a),
         M1 = new T.Matrix4().compose(g, q.setFromEuler(e.set(flat, P.w - TURN, 0.6 * flat)), V(1, 1, 1));
       M.multiplyMatrices(tray.matrix, body.matrix).invert().multiply(M1).decompose(wheel.position, wheel.quaternion, v);
@@ -1527,7 +1515,8 @@ export function makeActing(me) {
       speed = go > 0.4 && go < 14 ? mix(speed ?? go, go, 0.35) : null;
       rootWas.copy(root);
       const boom = P.boom >= 0,
-        still = S.phase === 'idle' && S.move > 0.01 ? 0.25 : 1; // hops are solved already: the springs only add a little
+        // hops are solved already: the springs only add a little
+        still = S.phase === 'idle' && S.move > 0.01 ? 0.25 : 1;
       if (S.phase === 'strike') {
         const k2 = S.mode === 'rope' ? 0.08 : 0.3;
         for (const n of ['H', 'bx', 'bz', 'tw']) if (G[n].was !== null) G[n].was = mix(P[n], G[n].was, k2);

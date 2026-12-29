@@ -1,11 +1,13 @@
-// The walker as he is in studies/bullies-v2/walker, and what he needs to survive: racks one can knock off, and for later a swing on each (helps.js).
+// The walker as he is in studies/bullies-v2/walker, and what he needs to survive: racks one can knock off, and for
+// later a swing on each (helps.js).
 import { makeModel as original } from '../../../bullies-v2/walker/model.js';
-import { FIRST } from '../../kit/fight.js';
 import { helpers } from './helps.js';
 import { RACK } from '../../../bullies-v2/walker/frame.js';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { cable, loose, facing, strands, strap, stump } from '../../kit/broken.js';
 export * from '../../../bullies-v2/walker/frame.js';
+const mounts = ['L', 'R'].map((n, i) => ({ node: 'rack' + n, at: [i ? -1.6 : 1.6, 0, -0.1], r: 1.1 }));
+const core = { node: 'head', at: [0, 1.92, 1.82], r: 1.8, half: [1.71, 1.8] };
 export function makeModel() {
   const m = original();
   // The brass nut that holds a rack on its axle: a washer over both housings and six sides to hit.
@@ -37,7 +39,8 @@ export function makeModel() {
     );
     m.parts.push(b.take('rack' + n, 'brass', 'nut of the rack'));
   }
-  // Where a rack was: the end of the axle, two brackets the weight has bent, a cable without a rocket and a screw that is thinking about it.
+  // Where a rack was: the end of the axle, two brackets the weight has bent, a cable without a rocket and a screw that
+  // is thinking about it.
   for (const [n, d] of [
     ['L', 1],
     ['R', -1],
@@ -96,5 +99,5 @@ export function makeModel() {
         take('steel', 'loose screw');
       },
     );
-  return { ...m, ...helpers(m), ...FIRST.walker };
+  return { ...m, ...helpers(m), mounts, core };
 }

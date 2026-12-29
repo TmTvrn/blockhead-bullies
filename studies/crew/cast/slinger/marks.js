@@ -1,7 +1,8 @@
 // His history: a man who stands behind his own catapult.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// The arm slams against the frame at every shot, the bowl digs in the tray, and the tray is dragged through every door. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// The arm slams against the frame at every shot, the bowl digs in the tray, and the tray is dragged through every door.
+// How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   tray: (x, y, z) => (z < -1.6 ? 1.12 : 0.98),
   'tray lip': 1.12,

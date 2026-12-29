@@ -1,7 +1,11 @@
-// Tunnel: a giant round cutter wheel that turns round his big still face, on blue treads, with a short armored drum behind it.
-// Joints: all > spin (the axis of the wheel: when the wheel is stuck he turns round it) > cart (frame, treads) > drum (nods on two pins)
-//   > hub (slides out on the push ram; the face) > wheel > blade0..5 (petals, hinged round the hub), cut0..5 (roller cutters on their axles).
-// How to disarm him: the rollers and blades are held by two brass clamps on the rim (`mounts`). While the wheel is stuck they stand still at 4 and 8 o'clock.
+// Tunnel: a giant round cutter wheel that turns round his big still face, on blue treads, with a short armored drum
+// behind it.
+// Joints: all > spin (the axis of the wheel: when the wheel is stuck he turns round it) > cart (frame, treads) > drum
+// (nods on two pins)
+//   > hub (slides out on the push ram; the face) > wheel > blade0..5 (petals, hinged round the hub), cut0..5 (roller
+//     cutters on their axles).
+// How to disarm him: the rollers and blades are held by two brass clamps on the rim (`mounts`). While the wheel is
+// stuck they stand still at 4 and 8 o'clock.
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, rivet, key } from '../../../bullies-v2/kit/hardware.js';
@@ -10,16 +14,15 @@ import { Tread, Tube, goo } from '../../kit/stuff.js';
 import { marks } from './marks.js';
 const { sin, cos, PI } = Math,
   both = [-1, 1],
-  six = [0, 1, 2, 3, 4, 5],
-  ZX = -PI / 2;
+  six = [0, 1, 2, 3, 4, 5];
 // Height and place of the wheel, its radius with the bits, pins of the drum [y, z], how far the hub stands out at rest.
 export const AXLE = 5.35,
   WZ = 2.3,
   RIM = 4.78,
   PINS = [2.0, -1.4],
-  HINGE = 2.35,
-  PETAL = 2.12,
-  LIFT = 0.45,
+  HINGE = 2.35;
+const PETAL = 2.12;
+export const LIFT = 0.45,
   OUT = 3.4,
   TRACK = 2.15,
   BELT = {
@@ -115,7 +118,8 @@ export function makeModel() {
   };
 }
 
-// For Helps only: the race of the mill, a wooden gutter on two trestles at his left, and the water that falls out of it on his petals.
+// For Helps only: the race of the mill, a wooden gutter on two trestles at his left, and the water that falls out of it
+// on his petals.
 export const LIP = [2.72, 10.62, 4.75]; // where the water leaves the gutter
 function millrace(b, nodes, parts) {
   nodes.push({ name: 'mill', parent: 'all', at: [0, 0, 0] });

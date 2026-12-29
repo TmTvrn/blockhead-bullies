@@ -93,7 +93,6 @@ export function liquid(
   g.computeBoundingBox();
   const b = g.boundingBox,
     U = { uLevel: { value: new T.Vector4(0, 0, 0, 0) }, uDeep: { value: v3(deep) }, uTop: { value: v3(color) } };
-  const surface = `float ly(vec3 w){return uLevel.x+(w.x-uLevel.y)*uLevel.z+0.;}`;
   const m = make(
     { color, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, side: T.DoubleSide },
     `float s=uLevel.x+dot(w.xz-uMid,uLevel.yz)+sin(w.x*19.+t*4.)*.004*uLevel.w+sin(w.z*23.-t*5.)*.004*uLevel.w;float d=s-w.y;if(d<0.)discard;
@@ -104,7 +103,6 @@ export function liquid(
     { ...U, uMid: { value: new T.Vector2() } },
     0.03,
   );
-  void surface;
   const x = mesh(g, m),
     box = new T.Vector3(),
     mid = new T.Vector3();
@@ -215,7 +213,7 @@ export const goo = ({ color = '#7be314', glow = 0.14 } = {}) =>
     {},
     0.03,
   );
-export const rope = ({ color = '#c79a4c', twist = 26 } = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8 });
+export const rope = ({ color = '#c79a4c' } = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8 });
 // cos and sin round a tube of so many sides, made once.
 const RINGS = new Map(),
   rings = (sides) => {
@@ -335,7 +333,7 @@ export class Coil extends Tube {
     });
   }
 }
-export function tire({ r = 0.6, width = 0.4, lugs = 18, n = 48, rim = 0.62 } = {}) {
+export function tire({ r = 0.6, width = 0.4, lugs = 18, rim = 0.62 } = {}) {
   const P = [],
     I = [],
     w = width / 2,
@@ -370,7 +368,6 @@ export function tire({ r = 0.6, width = 0.4, lugs = 18, n = 48, rim = 0.62 } = {
   g.setIndex(I);
   g = g.toNonIndexed();
   g.computeVertexNormals();
-  void n;
   return g;
 }
 export class Tread {

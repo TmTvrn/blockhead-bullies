@@ -3,6 +3,7 @@
 //   plan: runs the car once through the whole clip and notes for every point when drum and wheels touch it. car(u) -> [s, l of the rear axle, heading against the path, drum on the floor?]
 //   set:  the path at second u. squash[i] = how flat bump i is, 0..1. Everything on the floor is what drum and wheels really did there.
 import * as T from 'three';
+import { ease } from '../../../../game/src/core/math.js';
 import { gridNormals } from './grid.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math;
 export const S0 = -2.9,
@@ -17,10 +18,6 @@ export const BUMPS = [
   [1.85, 0.2, 0.55, 0.6, 1.2],
   [3.55, 0, 1.05, 0.85, 1.35],
 ];
-const soft = (x) => {
-  const k = min(1, max(0, x));
-  return k * k * (3 - 2 * k);
-};
 export function path() {
   const NS = 58,
     NL = 22,
@@ -163,8 +160,8 @@ export function path() {
     if (same) return;
     for (let k = 0; k < n; k++) {
       const side = zone[k] & 1,
-        f = soft((u - tFlat[k]) / 0.08),
-        pr = u > tPrint[k] ? soft((u - tPrint[k]) / 0.06) * (1 - soft((u - tMop[k]) / 0.08)) : 0;
+        f = ease((u - tFlat[k]) / 0.08),
+        pr = u > tPrint[k] ? ease((u - tPrint[k]) / 0.06) * (1 - ease((u - tMop[k]) / 0.08)) : 0;
       let y = 0.07 + (side ? 0.3 : 1 - f) * max(-0.03, clod[k]),
         loose = side ? 0.12 : 1 - f;
       for (let i = 0; i < bump.length; i++) {

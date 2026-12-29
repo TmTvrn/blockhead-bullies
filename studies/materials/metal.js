@@ -15,9 +15,52 @@ void body(){
 // cast: sand, tool lines, how much is polished, relief · shine: roughness in hollows and where held, dullness of the hollows, relief of the lines
 // kind: how metallic (cast brass is half dull, so that it glows in the sun instead of mirroring the dark), patches of polish, how fine the sand
 const LOOK = {
-  brass: { deep: '#d0984f', light: '#f8c673', bright: '#ffeab4', cast: [0.25, 0.10, 0.62, 0.0024], shine: [0.36, 0.27, 0.15, 0.00001], kind: [0.62, 0.18, 3.1] },
-  spring: { deep: '#7c6552', light: '#c2a78a', bright: '#f6e6d0', cast: [0.05, 0.35, 0.6, 0.0002], shine: [0.27, 0.19, 0.05, 0.00002], kind: [0.95, 0.3, 1] },
-  steel: { deep: '#8f8b8c', light: '#c4c0c0', bright: '#ffffff', cast: [0.08, 0.4, 0.6, 0.0002], shine: [0.32, 0.22, 0.05, 0.00003], kind: [0.95, 0.3, 1] },
+  brass: {
+    deep: '#d0984f',
+    light: '#f8c673',
+    bright: '#ffeab4',
+    cast: [0.25, 0.1, 0.62, 0.0024],
+    shine: [0.36, 0.27, 0.15, 0.00001],
+    kind: [0.62, 0.18, 3.1],
+  },
+  spring: {
+    deep: '#7c6552',
+    light: '#c2a78a',
+    bright: '#f6e6d0',
+    cast: [0.05, 0.35, 0.6, 0.0002],
+    shine: [0.27, 0.19, 0.05, 0.00002],
+    kind: [0.95, 0.3, 1],
+  },
+  steel: {
+    deep: '#8f8b8c',
+    light: '#c4c0c0',
+    bright: '#ffffff',
+    cast: [0.08, 0.4, 0.6, 0.0002],
+    shine: [0.32, 0.22, 0.05, 0.00003],
+    kind: [0.95, 0.3, 1],
+  },
 };
-export const METAL = Object.fromEntries(Object.entries(LOOK).map(([name, l]) => [name, (s) => make(name, { metalness: 1, clearcoat: 0 }, { family: 'metal', body, uses: ['mix', 'wood', 'wear'],
-  uniforms: { uDeep: rgb(l.deep), uLight: rgb(l.light), uBright: rgb(l.bright), uCast: num(...l.cast), uShine: num(...l.shine), uKind: num(...l.kind) } }, s)]));
+export const METAL = Object.fromEntries(
+  Object.entries(LOOK).map(([name, l]) => [
+    name,
+    (s) =>
+      make(
+        name,
+        { metalness: 1, clearcoat: 0 },
+        {
+          family: 'metal',
+          body,
+          uses: ['mix', 'wood', 'wear'],
+          uniforms: {
+            uDeep: rgb(l.deep),
+            uLight: rgb(l.light),
+            uBright: rgb(l.bright),
+            uCast: num(...l.cast),
+            uShine: num(...l.shine),
+            uKind: num(...l.kind),
+          },
+        },
+        s,
+      ),
+  ]),
+);

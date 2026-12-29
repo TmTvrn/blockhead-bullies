@@ -4,55 +4,16 @@
 // As soon as it is over the joints are the original's again, exactly: every old clip stays as it was.
 import * as T from 'three';
 import { ease } from '../../../game/src/core/math.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { Board } from '../../bullies-v2/kit/solid.js';
-const { min, max, abs, cos, sin } = Math,
+import { hulls as roundHulls } from './acting/boots.js';
+const { min, max, abs, sin } = Math,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-// The corners of a joint that lie farthest out in 160 directions (as in cast/striker/feet.js), and how far down they go when it is turned.
-function round(J) {
-  const kept = {};
-  return (n) =>
-    (kept[n] ??= (() => {
-      const pts = new Set(),
-        c = V(),
-        all = [];
-      for (const o of J[n].children)
-        if (o.isMesh) {
-          o.updateMatrix();
-          const A = o.geometry.attributes.position;
-          for (let i = 0; i < A.count; i++) all.push(c.fromBufferAttribute(A, i).applyMatrix4(o.matrix).clone());
-        }
-      for (let k = 0; k < 160; k++) {
-        const y = 1 - (2 * k + 1) / 160,
-          r = Math.sqrt(1 - y * y),
-          g = k * 2.39996;
-        c.set(r * cos(g), y, r * sin(g));
-        let best = null,
-          most = -1e9;
-        for (const p of all) {
-          const d = p.dot(c);
-          if (d > most) {
-            most = d;
-            best = p;
-          }
-        }
-        if (best) pts.add(best);
-      }
-      return [...pts];
-    })());
-}
-export const lowest = (pts, q, v = V()) => {
-  let y = 9;
-  for (const p of pts) y = min(y, v.copy(p).applyQuaternion(q).y);
-  return pts.length ? y : 0;
-};
 // The outermost corners of a joint: round about, and a small hub in the middle of a big wheel is not forgotten.
 export function hulls(J) {
-  const some = round(J),
+  const round = roundHulls(J),
     kept = {};
   return (n) =>
     (kept[n] ??= (() => {
-      const all = some(n),
+      const all = round(n),
         v = V(),
         best = [...'xyzxyz'].map((a, k) => ({ a, s: k < 3 ? 1 : -1, d: -1e9, p: V() }));
       for (const o of J[n].children)
@@ -330,63 +291,6 @@ export function hanging(count, long) {
       clearcoatRoughness: 0.25,
       side: T.DoubleSide,
     }),
-    count,
-  );
-  m.castShadow = m.receiveShadow = true;
-  m.frustumCulled = false;
-  m.visible = false;
-  return m;
-}
-// The little ones on their own feet, fresh from the box: about 300 triangles each, one mesh for all. Soles at 0, 1.05 tall, looking along +z. `asleep`: their eyes are shut.
-export function littles(count, asleep = false) {
-  const b = new Board(),
-    list = [],
-    P = V(),
-    Q1 = V(),
-    R1 = V(),
-    paint = (hex) => {
-      const g = b.take('kids', 'red').geometry,
-        k = new T.Color(hex),
-        e = g.attributes.edge,
-        C = new Float32Array(e.count * 3),
-        at = (i, v) => v.fromBufferAttribute(g.attributes.position, g.index.getX(i)),
-        keep = [];
-      for (let i = 0; i < e.count; i++)
-        for (let j = 0; j < 3; j++) C[i * 3 + j] = min(1, k.toArray()[j] * (1 + 0.35 * e.getX(i)) + 0.05 * e.getX(i));
-      for (let i = 0; i < g.index.count; i += 3)
-        if (
-          at(i + 1, Q1)
-            .sub(at(i, P))
-            .cross(at(i + 2, R1).sub(P))
-            .length() > 1e-7
-        )
-          keep.push(g.index.getX(i), g.index.getX(i + 1), g.index.getX(i + 2));
-      g.setIndex(keep);
-      for (const n of Object.keys(g.attributes)) if (n !== 'position' && n !== 'normal') g.deleteAttribute(n);
-      g.setAttribute('color', new T.BufferAttribute(C, 3));
-      list.push(g);
-    };
-  const sq = (w, y, d) => [
-    [-w, y, -d],
-    [w, y, -d],
-    [w, y, d],
-    [-w, y, d],
-  ];
-  b.block([...sq(0.26, 0.12, 0.22), ...sq(0.33, 0.24, 0.27), ...sq(0.31, 0.72, 0.26), ...sq(0.24, 0.8, 0.2)], {
-    bevel: 0.04,
-  });
-  paint('#f2ae12');
-  b.block([...sq(0.33, 0.78, 0.28), ...sq(0.33, 0.86, 0.28), ...sq(0.2, 1.0, 0.17)], { bevel: 0.03 });
-  b.box(0, 0.8, 0.34, 0.5, 0.06, 0.2, { bevel: 0 });
-  for (const s of [-1, 1]) b.box(s * 0.16, 0.07, 0.05, 0.22, 0.14, 0.34, { bevel: 0 });
-  paint('#1b46b8');
-  for (const s of [-1, 1])
-    b.box(s * 0.13, asleep ? 0.5 : 0.54, 0.272, asleep ? 0.14 : 0.08, asleep ? 0.03 : 0.16, 0.012, { bevel: 0 });
-  b.box(0, 0.36, 0.274, asleep ? 0.06 : 0.12, 0.045, 0.012, { bevel: 0 });
-  paint('#0b0a0c');
-  const m = new T.InstancedMesh(
-    mergeGeometries(list),
-    new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.25 }),
     count,
   );
   m.castShadow = m.receiveShadow = true;

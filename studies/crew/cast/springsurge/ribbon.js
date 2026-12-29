@@ -2,12 +2,8 @@
 // what lies outside is missing inside. `lay()` works out its middle line from how far he is wound and how much of it is out; `draw()` hangs the steel on it.
 // Measured along the band: s = 0 is the tip outside, s = LONG the end on the arbor. d = how far a spot is out of the slot (below 0: inside).
 import * as T from 'three';
-const { sin, cos, tan, PI, min, max, sqrt, atan2, acos, abs, hypot, floor } = Math,
-  mix = (a, b, k) => a + (b - a) * k,
-  soft = (u) => {
-    u = min(1, max(0, u));
-    return u * u * (3 - 2 * u);
-  };
+import { ease, mix } from '../../../../game/src/core/math.js';
+const { sin, cos, tan, PI, min, max, sqrt, atan2, acos, abs, hypot, floor } = Math;
 export const LONG = 21,
   WIDE = 1.1,
   THICK = 0.22,
@@ -87,8 +83,8 @@ function paint() {
         Y = (y / H) * 32,
         i = floor(X),
         j = floor(Y),
-        a = soft(X - i),
-        b = soft(Y - j),
+        a = ease(X - i),
+        b = ease(Y - j),
         q = (m, n) => soft1[(n % 32) * 17 + m];
       return mix(mix(q(i, j), q(i + 1, j), a), mix(q(i, j + 1), q(i + 1, j + 1), a), b);
     },
@@ -112,7 +108,7 @@ function paint() {
     for (let x = 0; x < 100; x++) {
       const near = min(x - 3, 101 - x),
         edge = 1.4 + 5.5 * a * cloud(x, (y * 7) % H);
-      F[y * W + x] += 0.85 * soft(1 - near / edge);
+      F[y * W + x] += 0.85 * ease(1 - near / edge);
     }
   }
   const dark = [128, 140, 156],
@@ -257,7 +253,7 @@ export function makeRibbon() {
         x = (2 * PI * (d - from)) / len,
         s = sin(x);
       SN[j] = s * bend;
-      LE[j] = (lean * soft((fall - when) / long) + (c === LOOPS.length - 1 ? ring : 0)) * abs(s) ** 0.6;
+      LE[j] = (lean * ease((fall - when) / long) + (c === LOOPS.length - 1 ? ring : 0)) * abs(s) ** 0.6;
       AM[j] = c;
     }
     feet.push(end);
@@ -329,10 +325,10 @@ export function makeRibbon() {
         y = FLOOR;
       }
       if (amp > 0) {
-        const en = soft((z - 0.7) / 1.4);
+        const en = ease((z - 0.7) / 1.4);
         y += amp * en * (0.5 - 0.5 * cos(z * 2.3 - ph));
       }
-      if (bump > 0) y += bump * soft((z - 0.7) / 1.4) * Math.exp(-(((z - bz) / 0.85) ** 2));
+      if (bump > 0) y += bump * ease((z - 0.7) / 1.4) * Math.exp(-(((z - bz) / 0.85) ** 2));
       if (o.air > 0) {
         const s = i * 0.045;
         z = mix(z, s, o.air);
@@ -378,7 +374,7 @@ export function makeRibbon() {
           const q = mix(a - dA / 2, TH[j], g);
           z += cos(q) * STEP;
           y += sin(q) * STEP;
-          const f = soft((g - 0.6) / 0.4);
+          const f = ease((g - 0.6) / 0.4);
           O[j * 2] = mix(z, O[j * 2], f);
           O[j * 2 + 1] = max(FLOOR, mix(y, O[j * 2 + 1], f));
         }
@@ -410,7 +406,7 @@ export function makeRibbon() {
           e2 = e1 + UP,
           rest = NEAR - e2,
           k = o.raise,
-          sure = soft(k * 6) * (1 - o.melt);
+          sure = ease(k * 6) * (1 - o.melt);
         let z = gz,
           y = gy,
           turn = 0;
@@ -421,7 +417,7 @@ export function makeRibbon() {
           const a = mix(PI + TH[j + 1], PI - turn, k);
           z += cos(a) * STEP;
           y += sin(a) * STEP;
-          const f = soft((y - 0.5) / 0.8),
+          const f = ease((y - 0.5) / 0.8),
             wall = a0.z + (y - a0.y) * tan(lean);
           H[j * 2] = mix(H[j * 2], mix(z, max(z, wall), f), sure);
           H[j * 2 + 1] = max(FLOOR, mix(H[j * 2 + 1], y, sure));
@@ -437,7 +433,7 @@ export function makeRibbon() {
       r = R0,
       L = 0,
       T0 = 0,
-      turns = 0;
+      turns;
     for (let i = 0; i < 4; i++) {
       T0 = sqrt(max(0.01, far * far - R * R));
       L = max(0, inside - T0);
@@ -472,14 +468,14 @@ export function makeRibbon() {
       if (d >= 0) {
         at(O, d, pt);
         c.set(p0.x + fx * pt[0], pt[1], p0.z + fz * pt[0]);
-        const k = soft(d / 0.9);
+        const k = ease(d / 0.9);
         wv.set(mix(X.x, sx, k), mix(X.y, 0, k), mix(X.z, sz2, k));
         if (o.free > 0) {
           at(H, d, ph2);
           u.set(0, ph2[1], ph2[0]);
           v.set(1, 0, 0);
           if (o.raise > 0) {
-            const g = o.raise * (1 - o.melt) * soft((ph2[1] - 0.4) / 1.6) * soft((NEAR - d) / 1.5),
+            const g = o.raise * (1 - o.melt) * ease((ph2[1] - 0.4) / 1.6) * ease((NEAR - d) / 1.5),
               f = (ph2[1] - a0.y) / max(0.5, a1v.y - a0.y);
             u.x += g * (mix(a0.x, a1v.x, f) + o.shiver);
             v.lerp(t.copy(X).applyAxisAngle(flip.copy(a1v).sub(a0).normalize().cross(X), -o.tip), g).normalize();
@@ -509,7 +505,7 @@ export function makeRibbon() {
         }
         c.applyMatrix4(body);
         wv.copy(X);
-        fat[i] = mix(1, thin, soft((m - 0.6) / 1.2));
+        fat[i] = mix(1, thin, ease((m - 0.6) / 1.2));
       }
       if (o.wild > 0) {
         const [x, y, z, big, spin, flat] = o.at,

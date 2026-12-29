@@ -1,22 +1,25 @@
 // How Die moves. A gambler who has never won: he leaves everything to chance and helps chance a little.
-// `A` is how far the cube has rolled on its axle (0 upright, + to the left as you see him from behind), `fa` the face against it: it clicks back upright by quarters.
-// `f` folds the fork with the boots flat on his back; `h` lets the boots hang on it. s0..s3: how far the pips of a lid stick out (0 flush, .4 at rest, 1.05 all the way);
-// F.pip adds to a single one. o0..o3: the lid itself stands out. Nothing goes into the floor: whatever sticks out lifts him.
+// `A` is how far the cube has rolled on its axle (0 upright, + to the left as you see him from behind), `fa` the face
+// against it: it clicks back upright by quarters.
+// `f` folds the fork with the boots flat on his back; `h` lets the boots hang on it. s0..s3: how far the pips of a lid
+// stick out (0 flush, .4 at rest, 1.05 all the way);
+// F.pip adds to a single one. o0..o3: the lid itself stands out. Nothing goes into the floor: whatever sticks out lifts
+// him.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { E, STAND, ANKLE, ROD, FEET, HIP, HINGE, LOW, HIGH, REACH, LID, DEEP, PIPS, PR, CAP } from './model.js';
-import { soleOf, track, spring, run, hulls, lowest, burst } from './feet.js';
+import { soleOf, track, hulls, lowest, burst } from '../../kit/acting/boots.js';
+import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, round, hypot, exp } = Math,
   U = 1 / SCALE,
   TAU = 2 * PI,
   Q = PI / 2,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   OUT = 0.4,
   DOWN = E - STAND;
 export const CARD = {
@@ -158,7 +161,6 @@ export function makeActing(me) {
       if (p > a && p < b) both({ y: y * sin((PI * (p - a)) / (b - a)) });
     },
     part = (p, a, b) => clamp01((p - a) / (b - a));
-  const FREE = {}; // pips that are on their own: { at, q }
 
   // Tiny careful steps: a crack would be bad luck. Every fourth step he checks.
   function walk(t, m) {
@@ -247,24 +249,25 @@ export function makeActing(me) {
     if (k === 'idle') P.rx -= 0.16 * clamp01(flash);
   }
 
-  // ---- the throw. A kiss for luck on the lucky pip, a good shake; the pips go flush, one click after the other, and he makes himself small.
+  // ---- the throw. A kiss for luck on the lucky pip, a good shake; the pips go flush, one click after the other, and
+  // he makes himself small.
   function luck(t, p, calm) {
     const shake = beat(p, 0.27, 0.32, 0.6, 0.68),
       a = t * 34;
     one(1, 0.62 * beat(p, 0.02, 0.06, 0.08, 0.11) + 0.62 * beat(p, 0.12, 0.16, 0.18, 0.23));
     const w = t * 19;
-    /* shaken like a die in a hand that is not there: high up, to and fro */ P.ry = 0.3 * sin(w * 0.5) * shake;
+    // shaken like a die in a hand that is not there: high up, to and fro
+    P.ry = 0.3 * sin(w * 0.5) * shake;
     P.rz = 0.42 * sin(w) * shake * calm;
     P.x = 0.75 * sin(w - 0.5) * shake * calm;
     P.y = 1.15 * shake + 0.55 * shake * abs(cos(w));
     P.h = shake;
     for (const i of [0, 1]) P['p' + i] = 0.5 * sin(a + i * PI) * shake;
     for (let i = 0; i < 14; i++) if (PIPS[i][0] !== 2) one(i, 0.3 * sin(a * 1.3 + i * 2.1) * shake);
-    const sink = ease((p - 0.7) / 0.1);
+
     PIPS.forEach(([k], i) => {
       if (k !== 2) one(i, -OUT * ease((p - 0.69 - 0.008 * i) / 0.03));
     });
-    void sink;
     go(p, [
       [0.02, { rx: 0 }],
       [0.18, { rx: -0.1 }],
@@ -282,8 +285,9 @@ export function makeActing(me) {
     F.glow = 0.5 * f;
     if (p < 0.25 && beat(p, 0.02, 0.06, 0.17, 0.22) > 0.5) F.mood = 'sniff';
   }
-  // He leaps, tumbles, and stands on his edge: five? two? He would so much like a six. Then he falls, and it is five. It is always five.
-  function thrown(t, p, calm) {
+  // He leaps, tumbles, and stands on his edge: five? two? He would so much like a six. Then he falls, and it is five.
+  // It is always five.
+  function thrown(t, p) {
     P.f = P.h = 1;
     pips(0);
     P.fx = P.fz = 0;
@@ -321,7 +325,8 @@ export function makeActing(me) {
       P.y = DOWN - 0.4;
       const n = floor((p - STOMP) / BEAT),
         v = p >= STOMP && n < 5 ? (p - STOMP) / BEAT - n : -1;
-      for (let i = 0; i < 5; i++) one(3 + i, -P.s1 * ease((p - STOMP - i * BEAT) / 0.02)); // the five pips on top count down
+      // the five pips on top count down
+      for (let i = 0; i < 5; i++) one(3 + i, -P.s1 * ease((p - STOMP - i * BEAT) / 0.02));
       if (v >= 0) {
         const kick = beat(v, 0, 0.2, 0.32, 0.62);
         P.s3 = 1.05 * kick;
@@ -338,7 +343,7 @@ export function makeActing(me) {
     }
   }
   // Now both side lids stand out and stay out. He notices the left one. Then the right one.
-  function jammed(t, p, calm) {
+  function jammed(t, p) {
     Object.assign(P, { f: 1, h: 1, A: Q, fa: -Q, z: FAR, y: DOWN - 0.4, s1: 0, s0: 0, s3: 0 });
     P.fx = P.fz = 0;
     const pull = p > 0.3 && p < 0.44 ? abs(sin((p - 0.3) * 67)) * (0.6 + 3 * (p - 0.3)) : 0,
@@ -401,7 +406,7 @@ export function makeActing(me) {
 
   // ---- on one corner, like a top. And then he lies on his face, and what is on top now is his back: no pips. Zero.
   const TIP = 0.6155; // a cube stands on its corner
-  function tilt(t, p, calm) {
+  function tilt(t, p) {
     const f = ease((p - 0.12) / 0.16),
       up = ease((p - 0.45) / 0.3);
     P.f = f;
@@ -417,7 +422,7 @@ export function makeActing(me) {
     F.mood = p < 0.3 ? 'smug' : p < 0.6 ? 'grit' : 'manic';
     F.glow = 0.4 * up;
   }
-  function whirl(t, p, calm) {
+  function whirl(t, p) {
     const s = 1 - max(0, 1 - p) ** 1.8,
       turns = TAU * 7,
       w = ease((p - 0.68) / 0.32),
@@ -438,7 +443,7 @@ export function makeActing(me) {
     F.glow = 0.5 * (1 - w);
     F.look = w * sin(p * 60);
   }
-  function zero(t, p, calm) {
+  function zero(t, p) {
     const d = part(p, 0, 0.055),
       u = part(p, 0.68, 0.86),
       s = ease(u),
@@ -472,7 +477,7 @@ export function makeActing(me) {
     F.look = p > 0.88 ? sin((p - 0.88) * 50) : 0;
   }
 
-  function emote(t, k, p, f, calm) {
+  function emote(t, k, p, f) {
     F.mood = f.mood;
     P.rx += f.lean * 0.6;
     P.rz += f.roll;
@@ -571,8 +576,9 @@ export function makeActing(me) {
     F.mood = 'smug';
   }
 
-  // Idle: one pip pops out; he presses it in with a jerk, and another pops. Later a little throw, just for himself; it is a two; he makes sure nobody saw.
-  function fidget(t, calm) {
+  // Idle: one pip pops out; he presses it in with a jerk, and another pops. Later a little throw, just for himself; it
+  // is a two; he makes sure nobody saw.
+  function fidget(t) {
     const pop = now(t, 9, 3.9, 0.4),
       toss = now(t, 9, 3.8, 4.8);
     if (pop >= 0) {
@@ -645,7 +651,8 @@ export function makeActing(me) {
     }
   }
 
-  // ---- a lid is off, the one with the five. It lands on its edge like a coin on its rim, and its pips drop out. He throws himself once more: nothing on top. Really nothing.
+  // ---- a lid is off, the one with the five. It lands on its edge like a coin on its rim, and its pips drop out. He
+  // throws himself once more: nothing on top. Really nothing.
   const lidQ = (yaw, lean = 0, o = new T.Quaternion()) =>
     o
       .setFromEuler(new T.Euler(0, yaw, 0))
@@ -691,7 +698,7 @@ export function makeActing(me) {
       };
     });
   }
-  function disarmed(t, p, calm) {
+  function disarmed(t, p) {
     P.off = 1;
     P.s1 = 0;
     const fly = part(p, 0, LAND),
@@ -767,7 +774,8 @@ export function makeActing(me) {
     F.up = p > 0.79 ? 1 : 0;
     F.brow = p > 0.84 ? 1 : 0;
   }
-  // He hides behind his own five. One eye finds a hole, then the other eye another hole, then he looks over the top; and then it falls over.
+  // He hides behind his own five. One eye finds a hole, then the other eye another hole, then he looks over the top;
+  // and then it falls over.
   function surrender(t, p, calm) {
     P.off = 1;
     P.s1 = P.s0 = P.s3 = 0;
@@ -808,9 +816,7 @@ export function makeActing(me) {
       P.key += 0.5 * q * sin(t * 40);
       for (const i of [0, 1]) P['p' + i] = 0.25 * q * sin(t * 63 + i * PI);
       if (drop <= 0) {
-        const was = F.lid;
         F.lid = fallen(0.03 * q * sin(t * 63 - 2.4));
-        void was;
       }
     }
     const bow = ease((p - 0.9) / 0.08);
@@ -822,8 +828,9 @@ export function makeActing(me) {
     F.look = 0.7 * (one1 + two) * sin(p * 75) + (p > 0.68 && p < 0.75 ? sin(p * 90) : 0);
     F.up = -0.9 * beat(p, 0.79, 0.82, 0.88, 0.92) - 0.6 * bow;
   }
-  // Later: which of the two may go first? He tips towards the big one, and hangs, and hangs; then a pip at the back of him gives a little push. The small one!
-  function helps(t, p, calm) {
+  // Later: which of the two may go first? He tips towards the big one, and hangs, and hangs; then a pip at the back of
+  // him gives a little push. The small one!
+  function helps(t, p) {
     P.pals = 1;
     P.f = P.h = 1;
     pips(0);
@@ -935,7 +942,6 @@ export function makeActing(me) {
     hull = hulls(J),
     keyAt = J.key.position.clone(),
     keyTurn = J.key.rotation.clone(),
-    Z = V(0, 0, 1),
     rims = [0, 1, 2, 3].map((i) => [PR * 0.95 * cos(i * Q), PR * 0.95 * sin(i * Q)]);
   const free = (f) => {
     const ay = v.set(0, 1, 0).applyQuaternion(f.q).y;
@@ -978,7 +984,7 @@ export function makeActing(me) {
         A.add(v);
         D.subVectors(B, A);
       }
-      let under = lowest(hull('boot' + n), boot.quaternion, w) + boot.position.y;
+      const under = lowest(hull('boot' + n), boot.quaternion, w) + boot.position.y;
       if (under < 0) {
         boot.position.y -= under;
         A.y -= under;
@@ -1293,7 +1299,6 @@ export function makeActing(me) {
     }
     me.face.tick(dt);
   }
-  void exp;
   pose(S);
   return {
     pose,

@@ -1,13 +1,14 @@
 // A clean worker: scratches where the two legs rub on each other, and scuffed points.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// How bare each edge is worn: a tailor who measures with his own legs. The two blades meet on their inner edges, the toes trip over each other, the visor falls shut.
+// How bare each edge is worn: a tailor who measures with his own legs. The two blades meet on their inner edges, the
+// toes trip over each other, the visor falls shut.
 const RUB = {
   head: (x, y, z) => (z > 0.6 ? (y < 0 ? 0.98 : 0.92) : 0.84),
   'face plate': 0.88,
   visor: (x, y, z) => (z > 1.1 ? 1.0 : 0.88),
   cylinder: 0.7,
-  leg: (x, y, z, n) => (y < -2.6 ? 1.0 : y < 0.4 ? 0.94 : 0.87),
+  leg: (x, y) => (y < -2.6 ? 1.0 : y < 0.4 ? 0.94 : 0.87),
   'foot block': 0.9,
   'toe cap': (x, y, z) => (z > -0.1 ? 1.04 : 0.9),
 };

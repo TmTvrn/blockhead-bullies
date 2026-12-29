@@ -1,11 +1,10 @@
-import * as T from 'three';
 import { stand, ready } from './kit.js';
 import { plain } from '../paint.js';
 import { dress } from '../rig.js';
 import { makeFace } from '../face.js';
 import { makeHorn } from '../horn.js';
 import { makeHands } from '../hands.js';
-import { makeBody, REST, onHead } from '../body.js';
+import { makeBody, REST } from '../body.js';
 const go = stand(),
   body = makeBody();
 // Brushed steel needs tangents to stretch its light; here it goes without.

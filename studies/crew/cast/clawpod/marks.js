@@ -1,5 +1,6 @@
 // What happened to him: he drops on things that are harder than he is. The tips and the belly rim have paid for it, the roof was hit by his own blades.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 // How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole. Bare where he lands and where the blades meet walls and his own roof.
 const RUB = {
   blades: (x, y, z) => (Math.hypot(x, z) > 1.7 ? 1.12 : 0.86),
@@ -12,16 +13,7 @@ const RUB = {
   'face plate': 0.88,
   belt: 0.8,
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i))));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 const KEPT = new Set([
   'gasket',
   'mast fork',

@@ -1,22 +1,26 @@
-// The bridge: a square red gatehouse on two blue treads, a plank upright at each shoulder. 1 unit = .43 m, he faces +z, his left is +x.
-// Joints: all > treadL/R (wheels: wheelL0, L1, R0, R1 along x), body (turntable, y 1.6) > gate (the red apron, slides along y), key,
-//   yokeL/R (blue hinge block, y) > plankL/R (the pin, x: 0 upright, + forward, then z: leaning outward; the weapon), ramL/R, midL/R (barrel and middle stage; y along the ram; solved)
+// The bridge: a square red gatehouse on two blue treads, a plank upright at each shoulder. 1 unit = .43 m, he faces +z,
+// his left is +x.
+// Joints: all > treadL/R (wheels: wheelL0, L1, R0, R1 along x), body (turntable, y 1.6) > gate (the red apron, slides
+// along y), key,
+//   yokeL/R (blue hinge block, y) > plankL/R (the pin, x: 0 upright, + forward, then z: leaning outward; the weapon),
+//     ramL/R, midL/R (barrel and middle stage; y along the ram; solved)
 //   cart: a small guest for later, scale 0 until then.
-import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
-import { screw, bolt, seat, key } from '../../../bullies-v2/kit/hardware.js';
+import { screw, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { Tread } from '../../kit/stuff.js';
-const { PI, sin, cos, sqrt } = Math;
+const { PI, sin, cos } = Math;
 export const TRACK = { x: 1.72, w: 1.08, z: 1.22, r: 0.6, y: 0.735, thick: 0.13 },
-  FLOOR = 1.62,
-  YOKE = [1.86, 2.6 - FLOOR, 0],
-  PIN = 0.72; // PIN: from the yoke's upright axis out to the middle of the plank
+  FLOOR = 1.62;
+const YOKE = [1.86, 2.6 - FLOOR, 0];
+export const PIN = 0.72; // PIN: from the yoke's upright axis out to the middle of the plank
 export const PLANK = { long: 5.3, wide: 1.5, thick: 0.5, lip: 0.32 },
   RAM = { base: [-1.0, 0.62], lug: [2.2, 0.42], barrel: 1.22, mid: 1.16 }; // [y, z] in the yoke, in the plank
 export const SHUT = 2.3,
-  LEAN = 0.35; // LEAN: how far his planks lean outward while they stand; lying down they are straight. SHUT: how far the gate goes up
+  // LEAN: how far his planks lean outward while they stand; lying down they are straight. SHUT: how far the gate goes
+  // up
+  LEAN = 0.35;
 const OUT = [PLANK.long + PLANK.lip, 0.17]; // the corner that touches the floor first
 export const DOWN = (() => {
   let a = 1.6,
@@ -138,7 +142,6 @@ export function makeModel() {
   }
   // ---- the gatehouse: one cast box, a face, a flat roof
   const H = 3.82,
-    y = (v) => v - FLOOR,
     slab = (w, d, y0, y1, c, bevel) =>
       b.block(
         [
@@ -277,7 +280,8 @@ export function makeModel() {
     ])
       stud('body', [s * 1.77, YOKE[1] + v, z], [s, 0, 0], 0.09);
     node(Yk, 'body', [s * YOKE[0], YOKE[1], 0], 'body');
-    // The yoke: a barrel on the upright pin, a fork cheek inside the plank, an arm down and forward that carries the ram.
+    // The yoke: a barrel on the upright pin, a fork cheek inside the plank, an arm down and forward that carries the
+    // ram.
     b.turned(
       [
         [0, -0.33],
@@ -538,10 +542,6 @@ export function makeModel() {
       const e = p.geometry.attributes.edge;
       for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * (p.name === 'ram' ? 0.6 : 0.97));
     }
-  void bolt;
-  void sin;
-  void sqrt;
-  void T;
   return {
     nodes,
     parts,

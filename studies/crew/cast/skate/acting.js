@@ -1,20 +1,21 @@
-// How the skater moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
-// Solved, not faked: shoes are places on the floor and the knees find them; a tilted runner lifts itself until its edge just touches; the pirouette keeps its spin:
+// How the skater moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints,
+// `tick()` lets the springs run.
+// Solved, not faked: shoes are places on the floor and the knees find them; a tilted runner lifts itself until its edge
+// just touches; the pirouette keeps its spin:
 // arms up over his head and he turns fast, arms out and he turns slowly, whether he wants to or not.
 import * as T from 'three';
-import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
+import { ease, clamp01, hop, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { springOf as spring, run } from '../../kit/springs.js';
 import { reach, where, toss, Floor } from '../../kit/acting/floor.js';
-import { BODY, ANKLE, THIGH, SHIN, BALL } from './model.js';
+import { BODY, ANKLE, THIGH, SHIN } from './model.js';
 import { weld } from '../../kit/weld.js';
 const { exp, hypot, floor, round } = Math,
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   Q = (x, y, z) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z)),
   TAU = 2 * PI;
 export const CARD = {
@@ -317,7 +318,8 @@ export function makeActing(me) {
     P.nx = 0.15 * hop(p);
   };
   // Dizzy on two wet noodles: knees together, arms hanging, collars at a height where Pip can get them.
-  // He goes round like a top that runs down; the runners slip away from each other and he pulls them together. `fall`: nearly over, to his left, and caught.
+  // He goes round like a top that runs down; the runners slip away from each other and he pulls them together. `fall`:
+  // nearly over, to his left, and caught.
   function wobble(t, w, F, fall = 0) {
     const s = sin(t * 5.7),
       c = cos(t * 5.7),
@@ -433,15 +435,15 @@ export function makeActing(me) {
     F.look = 0.5 * load;
     F.up = 0.3 * bow;
   }
-  // Up on one runner and round. He is wonderful. He is finished. He is not finished: arms up, faster. Arms out, slower. A sneeze of a bolt, arms up: faster.
+  // Up on one runner and round. He is wonderful. He is finished. He is not finished: arms up, faster. Arms out, slower.
+  // A sneeze of a bolt, arms up: faster.
   function whirl(t, s, F, calm) {
     const o = out(s),
       e = ease(s / 0.18) * (1 - ease((s - END + 0.42) / 0.34)),
       w = span(s, END - 0.1, END + 2.3, 0.24),
       start = 1 - ease(s / 0.16),
       sl = ease((s - END - 0.1) / 0.55) * (1 - ease((s - END - 2.12) / 0.22)),
-      vain = ease((s - END - 2.3) / 0.3),
-      v = min(1, speedAt(s));
+      vain = ease((s - END - 2.3) / 0.3);
     P.turn = turned_(s) + COIL[0] * start;
     P.ry = COIL[1] * (1 - ease(s / 0.09)) - 0.4 * beat(s, 0.02, 0.12, 0.16, 0.42);
     P.y = 0.42 * e - 0.85 * start;
@@ -508,7 +510,7 @@ export function makeActing(me) {
 
   // Second trick: down on one knee and through, with the bolt drawn along behind him like a tripwire.
   const LONG = 2.6;
-  function crouch(t, s, F, calm) {
+  function crouch(t, s, F) {
     const u = ease(s / 0.4);
     P.az = -0.7 * u;
     P.y = -0.5 * u;
@@ -595,8 +597,9 @@ export function makeActing(me) {
     F.up = sit > 0.5 ? 0.2 : 0;
   }
 
-  // One coil gone: the bolt has only him. Both gone: he rubs the stumps together. Nothing. He puts them behind his back, where the audience cannot see them.
-  function disarmed(t, p, F, calm) {
+  // One coil gone: the bolt has only him. Both gone: he rubs the stumps together. Nothing. He puts them behind his
+  // back, where the audience cannot see them.
+  function disarmed(t, p, F) {
     const s = p * 5.4;
     P.lost = 1;
     P.goneL = s - 0.25;
@@ -720,7 +723,8 @@ export function makeActing(me) {
     for (const i of [0, 1])
       foot(i, { x: 1.0, z: (i ? 0.5 : -0.5) * g, y: 0.3 * max(0, (i ? 1 : -1) * cos(a * 4)) * 0.6, p: 0.1 });
     for (const i of [1, 0]) {
-      // He turns to it, reaches out until the ball of the coil is at the glass; light; then a bow with one runner behind.
+      // He turns to it, reaches out until the ball of the coil is at the glass; light; then a bow with one runner
+      // behind.
       const at = AT[i],
         side = i ? 1 : -1,
         c = span(p, at - 0.09, at + 0.045, 0.05),
@@ -756,8 +760,9 @@ export function makeActing(me) {
   }
   const atan = Math.atan2;
 
-  // One: his own bolt nips him in the seat. Nobody saw that. Two: he bows left and right, waits for the applause, and in the end claps for himself.
-  function fidget(t, F, calm) {
+  // One: his own bolt nips him in the seat. Nobody saw that. Two: he bows left and right, waits for the applause, and
+  // in the end claps for himself.
+  function fidget(t, F) {
     const a = now(t, 8, 2.6, 0.3),
       c = now(t, 8, 4.4, 3.3);
     if (a >= 0) {
@@ -812,9 +817,7 @@ export function makeActing(me) {
     q = new T.Quaternion(),
     q1 = new T.Quaternion(),
     q2 = new T.Quaternion(),
-    eu = new T.Euler(),
     DOWN = V(0, -1, 0),
-    YUP = V(0, 1, 0),
     pole = V(),
     hipAt = V(),
     M = new T.Matrix4(),
@@ -935,18 +938,18 @@ export function makeActing(me) {
     live.smoke = P.smoke;
   }
   const g2 = (n, i) => P[n + i];
-  // From ball to ball; or, when it cannot, into himself.
-  const tip = (o, n) =>
-      o.set(0, -BALL, 0).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J[n].matrixWorld)),
-    w4 = new T.Matrix4();
+
   function spark(t) {
     const k = P.die > 0.3 ? 0 : P.bolt;
     const noL = J.coilL.userData.off,
       noR = J.coilR.userData.off,
-      self = noL || noR || P.nip > 0.1,
-      by = noL ? 0 : noR ? 1 : P.nipBy;
+      self = noL || noR || P.nip > 0.1;
     me.bolt.visible = noL || noR ? !(noL && noR) && k > 0.9 : k > 0.05;
-    if (!me.bolt.visible) return; // with one coil left the bolt goes into himself me.root.updateWorldMatrix(true, true); tip(ba, by ? 'coilL' : 'coilR'); if (self) { bb.set(by ? 0.4 : -0.4, 0.6, -0.9).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J.body.matrixWorld)); } else tip(bb, P.nipBy ? 'coilR' : 'coilL');
+    // with one coil left the bolt goes into himself me.root.updateWorldMatrix(true, true); tip(ba, by ? 'coilL' :
+    // 'coilR'); if (self) { bb.set(by ? 0.4 : -0.4, 0.6,
+    // -0.9).applyMatrix4(M.multiplyMatrices(w4.copy(me.root.matrixWorld).invert(), J.body.matrixWorld)); } else tip(bb,
+    // P.nipBy ? 'coilR' : 'coilL');
+    if (!me.bolt.visible) return;
     u.subVectors(bb, ba).normalize();
     ba.addScaledVector(u, 0.34);
     if (!self) bb.addScaledVector(u, -0.34);
@@ -1024,7 +1027,7 @@ export function makeActing(me) {
     turned = new T.Quaternion();
   let seen = 0,
     grind = 0;
-  function tick(dt, camera) {
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

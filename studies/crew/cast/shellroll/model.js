@@ -1,6 +1,8 @@
-// Shellroll: a small cube with a very big shell of six thick plates on his nape. Six plates of 1.7 and, as the seventh and longest side, his own face of 2.8 make a wheel.
+// Shellroll: a small cube with a very big shell of six thick plates on his nape. Six plates of 1.7 and, as the seventh
+// and longest side, his own face of 2.8 make a wheel.
 //
-// Joints: all > stand (turns about the middle of the wheel) > body > mask, p1 > p2 > ... > p6 (one knuckle each, axis x), pin. stand > legL/R, footL/R.
+// Joints: all > stand (turns about the middle of the wheel) > body > mask, p1 > p2 > ... > p6 (one knuckle each, axis
+// x), pin. stand > legL/R, footL/R.
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
@@ -9,19 +11,20 @@ import { clock, sponge } from '../../kit/stuff.js';
 import { V, boot } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 const { PI, sqrt } = Math;
-// H: the hinges lie that far above and below the middle of the cube. All joints lie on one circle; FACE and APO are how far his side and the plates are from its middle.
+// H: the hinges lie that far above and below the middle of the cube. All joints lie on one circle; FACE and APO are how
+// far his side and the plates are from its middle.
 export const SIDE = 1.7,
-  H = 1.4,
-  ROUND = 2.1539,
-  FACE = sqrt(ROUND ** 2 - H ** 2),
+  H = 1.4;
+const ROUND = 2.1539;
+export const FACE = sqrt(ROUND ** 2 - H ** 2),
   APO = sqrt(ROUND ** 2 - (SIDE / 2) ** 2),
   RIM = 2.45,
   MID = 2.42,
   LINK = 0.5,
   HIP = [0.7, -1.1, -0.65],
   FEET = [0.76, -0.15],
-  ANKLE = 0.6,
-  FY = -0.05,
+  ANKLE = 0.6;
+const FY = -0.05,
   FZ = 0.33;
 export function makeModel() {
   const nodes = [],
@@ -123,7 +126,8 @@ export function makeModel() {
   for (const s of [-1, 1]) b.box(s * 1.66, 0, 0, 0.28, 0.55, 0.55, { bevel: 0.06 });
   add('pin', 'brass', 'nape pin');
 
-  // ---- six plates. y runs along the plate from knuckle to knuckle, the back of the shell is +z; the wheel's middle is at z = -APO.
+  // ---- six plates. y runs along the plate from knuckle to knuckle, the back of the shell is +z; the wheel's middle is
+  // at z = -APO.
   const arc = (h, r) => sqrt(r * r - h * h) - APO,
     side = (l0, l1, r, z0) => {
       const m = SIDE / 2,
@@ -186,11 +190,7 @@ export function makeModel() {
       );
   }
   // ---- legs: short blocks that slide in the cube; boots with the toes turned in (acting.js)
-  for (const [s, n] of [
-    [1, 'L'],
-    [-1, 'R'],
-  ]) {
-    void s;
+  for (const n of ['L', 'R']) {
     b.box(0, 0.3, 0, 0.64, 0.98, 0.64, { bevel: 0.06, band: 0.08, wear: 0.7 });
     add('leg' + n, 'blue', 'leg');
     boot(b, parts, 'foot' + n, new T.Matrix4(), 0.48, 0.74, -0.52, 0.84);

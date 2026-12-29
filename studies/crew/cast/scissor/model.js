@@ -1,16 +1,20 @@
-// Scissor: a tailor's shear that stands on its own two points. One big square head hangs before the rivet; behind it two long blue legs
-// cross, their upper ends are two bent levers, and one steam piston across the top opens and shuts him. Open he does the splits, shut he is
-// an exclamation mark.
-// Joints: all > head > visor ; all > leg0/1 (turn on the rivet) > bar0/1 ; all > foot0/1, rivet, cyl, rod. 0 stands on his right (-x), 1 on his left.
-// How to disarm him: a steel cutting bar is clamped to each leg by one brass latch (`mounts`), which looks out to the side.
+// Scissor: a tailor's shear that stands on its own two points. One big square head hangs before the rivet; behind it
+// two long blue legs cross, their upper ends are two bent levers, and one steam piston across the top opens and shuts
+// him. Open he does the splits, shut he is an exclamation mark.
+// Joints: all > head > visor ; all > leg0/1 (turn on the rivet) > bar0/1 ; all > foot0/1, rivet, cyl, rod. 0 stands on
+// his right (-x), 1 on his left.
+// How to disarm him: a steel cutting bar is clamped to each leg by one brass latch (`mounts`), which looks out to the
+// side.
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
+import { chamfered } from '../../kit/shapes.js';
 const { sin, cos, PI } = Math,
   both = [-1, 1],
   ZX = -PI / 2;
-// Rivet to ankle; ankle to floor; half opening at rest; lever length and bend; how far behind the head each leg lies; where the latch sits; middle of a sole; the visor pushed up.
+// Rivet to ankle; ankle to floor; half opening at rest; lever length and bend; how far behind the head each leg lies;
+// where the latch sits; middle of a sole; the visor pushed up.
 export const LEN = 4.15,
   ANKLE = 0.42,
   REST = 0.4,
@@ -19,19 +23,9 @@ export const LEN = 4.15,
   LAYER = [-0.98, -1.56],
   LATCH = 2.35,
   MIDZ = -0.9,
-  UPV = -1.1,
-  CYL = 2.6,
+  UPV = -1.1;
+const CYL = 2.6,
   ROD = 3.6;
-const cut = (w, h, k) => [
-  [-w + k, -h],
-  [w - k, -h],
-  [w, -h + k],
-  [w, h - k],
-  [w - k, h],
-  [-w + k, h],
-  [-w, h - k],
-  [-w, -h + k],
-];
 
 export function makeModel() {
   const y = ANKLE + LEN * cos(REST),
@@ -69,10 +63,10 @@ function head(b, nodes, parts, take) {
   const w = 1.5,
     h = 1.3,
     c = 0.24,
-    ring = (z, k) => cut(w - k, h - k, c).map(([x, y]) => [x, y, z]);
+    ring = (z, k) => chamfered(w - k, h - k, c).map(([x, y]) => [x, y, z]);
   b.block([...ring(-0.56, 0.12), ...ring(-0.4, 0), ...ring(0.86, 0), ...ring(1.0, 0.12)], { bevel: 0.06 });
   take('head', 'red', 'head');
-  b.plate(cut(1.15, 1.1, 0.14), 0.98, 1.2, { bevel: 0.05, band: 0.05 });
+  b.plate(chamfered(1.15, 1.1, 0.14), 0.98, 1.2, { bevel: 0.05, band: 0.05 });
   take('head', 'yellow', 'face plate');
   [
     [-1.0, -0.95],
@@ -143,7 +137,8 @@ function leg(b, nodes, parts, take, s, i, y) {
     { name: n, parent: 'all', at: [0, y, 0], turn: [0, 0, s * REST], shade: n },
     { name: 'bar' + i, parent: n, at: [s * 0.62, -LATCH, z], shade: 'bar' + i },
   );
-  // From the foot past the rivet to the lever: one piece of steel, painted blue. In at the inside, straight at the outside.
+  // From the foot past the rivet to the lever: one piece of steel, painted blue. In at the inside, straight at the
+  // outside.
   const L = LEVER,
     bx = -s * sin(BEND),
     by = cos(BEND),

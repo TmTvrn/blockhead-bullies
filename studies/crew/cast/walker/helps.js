@@ -1,24 +1,21 @@
-// What the walker needs for later: four little ones who bring him his racks, with a cork in every barrel, and out of each rack a swing instead of rockets.
+// What the walker needs for later: four little ones who bring him his racks, with a cork in every barrel, and out of
+// each rack a swing instead of rockets.
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOUTH } from '../../../bullies-v2/walker/frame.js';
 import { little, blend, hop, ride } from '../../kit/little.js';
 import { change, hauled } from '../../kit/change.js';
-const { sin, max, min, PI } = Math,
-  clamp = (x) => max(0, min(1, x)),
-  soft = (a, b, x) => {
-    x = clamp((x - a) / (b - a));
-    return x * x * (3 - 2 * x);
-  };
+const { sin, PI } = Math;
 export { change };
-// SIZE of a little one; LONG: from the beam to the board; OUT: how far from the middle of the rack the ropes hang; turn of each rack [x, y, z] from now on, right and left: neither is straight, and not even the same.
-export const SIZE = 1.95,
+// SIZE of a little one; LONG: from the beam to the board; OUT: how far from the middle of the rack the ropes hang; turn
+// of each rack [x, y, z] from now on, right and left: neither is straight, and not even the same.
+const SIZE = 1.95,
   LONG = 4.7,
-  OUT = 2.75,
-  CROOKED = [
-    [-0.1, 0.05, 0.13],
-    [0.16, -0.06, -0.24],
-  ];
+  OUT = 2.75;
+export const CROOKED = [
+  [-0.1, 0.05, 0.13],
+  [0.16, -0.06, -0.24],
+];
 const WOOD = '#a9683a',
   DARK = '#7c4926',
   ROPE = '#e6d3a4',
@@ -27,7 +24,8 @@ const WOOD = '#a9683a',
   SWING = 4,
   SCARS = 6;
 export function helpers(m) {
-  // All props are one skin on seven bones, so they cost one draw: four corks, two swings, and his two broken places. What is not there has no size.
+  // All props are one skin on seven bones, so they cost one draw: four corks, two swings, and his two broken places.
+  // What is not there has no size.
   const pieces = [],
     add = (bone, x, c) => {
       x = x.index ? x.toNonIndexed() : x;
@@ -166,7 +164,8 @@ const NONE = new T.Matrix4().makeScale(1e-4, 1e-4, 1e-4).setPosition(0, 3, 0),
   e = new T.Euler(),
   one = new T.Vector3(1, 1, 1),
   at = new T.Vector3();
-// rack(i): the matrix of a rack in his own space, barrel(i) of a barrel. out: how far each swing has come out; a: [angle, speed -1..1] of each; head: his head's matrix as long as the broken places show.
+// rack(i): the matrix of a rack in his own space, barrel(i) of a barrel. out: how far each swing has come out; a:
+// [angle, speed -1..1] of each; head: his head's matrix as long as the broken places show.
 export function hang(me, rack, barrel, out, a, head) {
   const B = me.props.skeleton.bones,
     set = (i, m) => {

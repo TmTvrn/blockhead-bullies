@@ -13,18 +13,17 @@
 //   windows        { clip: [[mount, from, to]] } = when the game lets a fist count: the recover of his attacks and what JOKE below adds. kit/open.js makes it visible.
 //   mount.at/wide  the middle and half the width of the angle from which it can be hit in that best moment (16 ways, his back included).
 // The rest of the numbers (triangles, draws, height, pace) come from check.mjs itself, so there is one truth.
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { bundle, importBundle } from '../../tools/bundle.mjs';
+import { standInWindow, withDocumentIfAsked } from '../../tools/stand-in.mjs';
+import { benchCamera, CREW, everybody, noEffects, standing } from './lib/crew.mjs';
 import { MITT, PIP } from '../../../game/src/game/tuning.js';
 const { abs, atan2, cos, hypot, max, min, round, sin, PI } = Math,
   VERSION = 1,
-  CREW = fileURLToPath(new URL('..', import.meta.url)),
-  game = join(CREW, '../../game'),
   JSONFILE = join(CREW, 'crew.json'),
   MDFILE = join(CREW, 'CREW.md');
 const HERO = {
@@ -50,36 +49,9 @@ const JOKE = {
 };
 const args = process.argv.slice(2),
   checkOnly = args.includes('--check'),
-  all = readdirSync(join(CREW, 'cast')).filter(
-    (n) => !n.startsWith('_') && existsSync(join(CREW, 'cast', n, 'acting.js')),
-  ),
+  all = everybody(),
   asked = args.filter((a) => !a.startsWith('--')),
   names = asked.length ? asked : all;
-const { build } = createRequire(join(game, 'package.json'))('esbuild'),
-  q = (...p) => JSON.stringify(join(CREW, ...p)),
-  noPictures = {
-    name: 'no-pictures',
-    setup(b) {
-      b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-      b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-    },
-  };
-const sourceOf = (n) =>
-  `export * as T from 'three'; export { rough, SCALE } from ${q('../bullies-v2/rig.js')}; export { REEL as REELS, player } from ${q('../bullies-v2/reel.js')}; export { makeFight, fallTimes } from ${q('kit/fight.js')}; export * as M from ${q('cast', n, 'model.js')}; export * as A from ${q('cast', n, 'acting.js')};`;
-const bundle = (n, o) =>
-  build({
-    stdin: { contents: sourceOf(n), resolveDir: CREW },
-    bundle: true,
-    write: false,
-    format: 'esm',
-    platform: 'neutral',
-    mainFields: ['module', 'main'],
-    target: 'es2022',
-    logLevel: 'silent',
-    nodePaths: [join(game, 'node_modules')],
-    plugins: [noPictures],
-    ...o,
-  });
 // What he is made of, as one number: the code of his own folder (saw, bomb, walker: of their first one too), without comments, spaces and paint. What all of them share (rig, kit, reel) is not in it,
 // or every small change there would put all of them out of date; the way he is hit is, as a number of its own (`rules`): --check only mentions it.
 const digest = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12),
@@ -95,41 +67,24 @@ const digest = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12),
       });
     },
   };
-const code = async (entry) =>
-  (
-    await build({
-      stdin: { contents: entry, resolveDir: CREW },
-      bundle: true,
-      write: false,
-      format: 'esm',
-      target: 'es2022',
-      logLevel: 'silent',
-      minify: true,
-      external: ['three', 'three/*', 'hero-textures'],
-      plugins: [shared],
-    })
-  ).outputFiles[0].text;
-const stampOf = async (n) =>
-  digest(
-    `${VERSION}\n${await code(`export * as M from './cast/${n}/model.js'; export * as A from './cast/${n}/acting.js';`)}`,
+/** The code of an entry in its shortest form, as one number. */
+const stampOfCode = async (entry, prefix, options) => {
+  const { outputFiles } = await bundle(entry, { format: 'esm', minify: true, logLevel: 'silent', ...options });
+  return digest(prefix + outputFiles[0].text);
+};
+const stampOf = (n) =>
+  stampOfCode(
+    {
+      contents: `export * as M from './cast/${n}/model.js'; export * as A from './cast/${n}/acting.js';`,
+      resolveDir: CREW,
+    },
+    `${VERSION}\n`,
+    { external: ['three', 'three/*'], plugins: [shared] },
   );
-const rulesOf = async () =>
-  digest(
-    (
-      await build({
-        entryPoints: [join(CREW, 'kit/fight.js')],
-        bundle: true,
-        write: false,
-        format: 'esm',
-        minify: true,
-        external: ['three'],
-        logLevel: 'silent',
-      })
-    ).outputFiles[0].text,
-  );
+const rulesOf = () => stampOfCode(join(CREW, 'kit/fight.js'), '', { external: ['three'] });
 
 // ---- what makes no sense
-export function faults(b) {
+function faults(b) {
   const l = [],
     m = b.attacks[0],
     say = (t) => l.push(t);
@@ -347,77 +302,32 @@ function page({ hero, bullies }) {
 
 // ======================================================================
 async function measure(name) {
-  const tmp = mkdtempSync(join(tmpdir(), 'crew-facts-')),
-    paint = new Proxy(function () {}, {
-      get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : paint),
-      apply: () => paint,
-      set: () => true,
-    }),
-    node = () => ({
-      style: {},
-      width: 1,
-      height: 1,
-      getContext: () => paint,
-      append() {},
-      addEventListener() {},
-      setAttribute() {},
-    });
-  globalThis.location ??= { search: '' };
-  globalThis.matchMedia ??= () => ({ matches: false });
-  globalThis.devicePixelRatio ??= 1;
+  standInWindow();
   const stamp = await stampOf(name),
     rules = await rulesOf();
-  let X;
-  try {
-    writeFileSync(join(tmp, 'x.mjs'), (await bundle(name)).outputFiles[0].text);
-    X = await import(pathToFileURL(join(tmp, 'x.mjs')));
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
+  const contents = `export * as T from 'three'; export { rough, SCALE } from '../bullies-v2/rig.js'; export { player } from '../bullies-v2/reel.js'; export { makeFight, fallTimes } from './kit/fight.js'; export * as M from './cast/${name}/model.js'; export * as A from './cast/${name}/acting.js';`;
+  const X = await importBundle({ contents, resolveDir: CREW }, { logLevel: 'silent' });
   const { T, M, A, SCALE, makeFight, fallTimes } = X,
     CARD = A.CARD ?? {},
-    REEL = (X.REELS[name] = A.REEL ?? X.REELS[name]),
-    camera = new T.PerspectiveCamera(24, 1, 0.05, 100),
+    REEL = A.REEL,
+    camera = benchCamera(T),
     n2 = (x) => +(+x).toFixed(2),
     n1 = (v) => v.map(n2),
     dt = 1 / 60;
-  camera.position.set(3.4, 1.8, 6.1);
-  camera.lookAt(0, 1, 0);
-  camera.updateMatrixWorld();
   let sink = null;
   const raise = () => {
     const model = M.makeModel(),
       rig = X.rough(name, model.nodes, model.parts),
       me = Object.assign({}, model, rig);
     me.live ??= {};
-    me.fx = { emit: (n, o = {}) => sink?.(n, o), attach: () => ({ free() {}, turn: () => 0 }) };
+    me.fx = noEffects((n, o = {}) => sink?.(n, o));
     return { me, act: A.makeActing(me) };
   };
-  let b;
-  try {
-    b = raise();
-  } catch (e) {
-    if (!/document/.test(e.message)) throw e;
-    globalThis.document = { createElement: node, createElementNS: node, body: node(), addEventListener() {} };
-    b = raise();
-  }
-  const { me, act } = b,
+  const { me, act } = withDocumentIfAsked(raise),
     J = me.joints,
     painted = new Set(me.meshes);
-  const state = {
-      time: 3,
-      phase: 'idle',
-      p: 0,
-      move: 0,
-      flash: 0,
-      mode: '',
-      yaw: 0,
-      enraged: false,
-      locked: false,
-      reduce: false,
-      extra: {},
-    },
-    play = X.player(name, state),
+  const state = { ...standing(), extra: {} },
+    play = X.player(REEL, state),
     pose = () => {
       act.pose(state);
       act.tick?.(dt, camera);
@@ -691,8 +601,7 @@ async function measure(name) {
     let t = 0,
       first = null,
       begin = null,
-      end = 0,
-      lastStrike = 0;
+      end = 0;
     sink = (n, e) => fx.push({ n, e, t, phase: state.phase });
     play.play(clip);
     // `on` = the strike; a trick has none, all of it counts
@@ -723,7 +632,7 @@ async function measure(name) {
         if (i % 6 === 0) grow(litter);
         continue;
       }
-      if (i % 2 === 0 && !(on && attack && false)) {
+      if (i % 2 === 0) {
         const u = room.up;
         grow(room, solid);
         if (room.up > u + 0.01) upIn = clip;
@@ -932,8 +841,7 @@ async function measure(name) {
     told = [];
   const parts = mounts.map((m, i) => {
     let n = 0,
-      l = [],
-      then = '';
+      l = [];
     const done = fight.record.mounts[i] <= 0;
     for (; !done && n < 9 && fight.record.mounts[i] > 0;) {
       me.root.updateMatrixWorld(true);
@@ -947,7 +855,7 @@ async function measure(name) {
       n++;
     }
     const tough = l.find((e) => e.type === 'tough');
-    then = done
+    const then = done
       ? 'goes with the one above'
       : l.some((e) => e.type === 'surrender')
         ? 'Surrender'

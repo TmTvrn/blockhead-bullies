@@ -7,10 +7,11 @@
 //   all > snack (the bent bolt he always chews), crumb, thighL.., shinL.., footL... The hips sit on the brick: acting reaches from there to the boots.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
-import { screw, rivet, bolt, key } from '../../../bullies-v2/kit/hardware.js';
+import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
 import * as broke from '../../kit/broken.js';
+import { crackLines } from '../../kit/cracklines.js';
 const { sin, cos, PI, abs, sign, max, min } = Math;
 export const H = [0, 2.15, -0.5],
   HIP = [2.36, 3.1, -1.3],
@@ -590,18 +591,6 @@ export function makeModel() {
           l.flatMap(([y, ...q]) => ring(y, ...q)),
           o,
         );
-    const drum = (r, w, y, bev = 0.07) =>
-      b.turned(
-        [
-          [r - bev, -w],
-          [r, -w + bev, 1],
-          [r, w - bev, 1],
-          [r - bev, w, 1],
-          [0, w + 0.01],
-        ].concat([]),
-        8,
-        { at: at(x, y, hz, 0, 0, PI / 2) },
-      );
     wedge(
       [
         [hy + 0.46, 0.4, 0.26],
@@ -992,25 +981,7 @@ function glowShape(local) {
 }
 // Light breaking out of the brick just before he bursts: ragged lines laid on its front and sides, black (invisible) until then.
 function crackLight(local) {
-  const P = [],
-    run = (l, place, w = 0.05) => {
-      for (let i = 0; i < l.length - 1; i++) {
-        const [a, b] = [l[i], l[i + 1]],
-          dx = b[0] - a[0],
-          dy = b[1] - a[1],
-          L = Math.hypot(dx, dy),
-          wa = i ? w : 0.004,
-          wb = i < l.length - 2 ? w : 0.004,
-          n = [-dy / L, dx / L],
-          c = [
-            [a[0] + n[0] * wa, a[1] + n[1] * wa],
-            [a[0] - n[0] * wa, a[1] - n[1] * wa],
-            [b[0] - n[0] * wb, b[1] - n[1] * wb],
-            [b[0] + n[0] * wb, b[1] + n[1] * wb],
-          ].map(place);
-        for (const k of [0, 1, 2, 0, 2, 3]) P.push(...local('upper', c[k]));
-      }
-    };
+  const { run, mesh } = crackLines((p) => local('upper', p));
   for (const s of [-1, 1]) {
     const plate = ([x, y]) => [s * x, y, FRONT + 0.256],
       front = ([x, y]) => [s * x, y, FRONT + 0.006],
@@ -1083,10 +1054,5 @@ function crackLight(local) {
       cheek,
     );
   }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide }));
-  m.castShadow = false;
-  m.visible = false;
-  return m;
+  return mesh();
 }

@@ -1,6 +1,5 @@
 import * as T from 'three';
 import { stand, ready } from './kit.js';
-import { plain } from '../paint.js';
 import { makeFace, E, MOODS } from '../face.js';
 const go = stand(),
   face = (go.face = makeFace());

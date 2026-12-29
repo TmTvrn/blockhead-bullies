@@ -1,7 +1,10 @@
-// Foldfrost: a red box with a pointed roof, two broad folding wings and two folding legs. A house that can fold itself into a dart, if it could make up its mind.
-// Every plate is cast metal on a real hinge: the shoulder lifts, brings forward and twists a wing; one crease in each wing; hip, knee and ankle in each leg.
+// Foldfrost: a red box with a pointed roof, two broad folding wings and two folding legs. A house that can fold itself
+// into a dart, if it could make up its mind.
+// Every plate is cast metal on a real hinge: the shoulder lifts, brings forward and twists a wing; one crease in each
+// wing; hip, knee and ankle in each leg.
 //
-// Joints: all > stand (turns and flies as one) > body > wingL/R (shoulder) > tipL/R (crease); body > mask, point (roof). stand > thighL/R, shinL/R, footL/R.
+// Joints: all > stand (turns and flies as one) > body > wingL/R (shoulder) > tipL/R (crease); body > mask, point
+// (roof). stand > thighL/R, shinL/R, footL/R.
 import * as T from 'three';
 import { Board, at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet } from '../../../bullies-v2/kit/hardware.js';
@@ -11,11 +14,11 @@ import { V, boot } from '../../kit/acting/pieces.js';
 import { marks } from './marks.js';
 import { strap, spring, stump } from '../../kit/broken.js';
 const { PI } = Math;
-export const LOW = 2.02,
-  HIGH = 4.62,
-  MID = 3.4,
-  SHOULDER = [1.62, 4.02, 0.1],
-  CREASE = 1.62,
+const LOW = 2.02,
+  HIGH = 4.62;
+export const MID = 3.4;
+const SHOULDER = [1.62, 4.02, 0.1];
+export const CREASE = 1.62,
   HIP = [0.78, 2.24, -0.05],
   ANKLE = 0.72,
   THIGH = 0.98,
@@ -154,7 +157,8 @@ export function makeModel() {
     ],
   });
 
-  // ---- wings, drawn stretched out sideways and lying flat: blue on top, red below, a steel core that looks out as the edge
+  // ---- wings, drawn stretched out sideways and lying flat: blue on top, red below, a steel core that looks out as the
+  // edge
   for (const [s, n] of [
     [1, 'L'],
     [-1, 'R'],
@@ -341,7 +345,8 @@ export function makeModel() {
     const e = p.geometry?.attributes.edge?.array;
     if (e) for (let i = 0; i < e.length; i++) e[i] *= p.name === 'knee' ? 0.6 : 0.95;
   } // edges worn like saw, bomb and walker
-  for (const p of parts) if (['rain'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['rain'].includes(p.name)) p.mesh.userData.stays = true;
   // No roof: the spring that shot it up is still out, and the catch in front hangs open.
   stump({ nodes, parts }, { after: 'point', parent: 'body', at: [0, 1.5, 0] }, (b, take) => {
     spring(b, { y: -0.02, r: 0.34, high: 1.35, turns: 6, wire: 0.06, lean: 0.55 });

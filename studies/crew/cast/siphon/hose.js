@@ -1,13 +1,17 @@
-// The line of his glass S. It is a hose: always the same length, bent in the plane the hero sees, with two feet that may stand apart in depth.
-// `ess()` finds the bends for a given foot and neck; `free()` lays the same hose along any points; both write M + 1 evenly spaced points.
+// The line of his glass S. It is a hose: always the same length, bent in the plane the hero sees, with two feet that
+// may stand apart in depth.
+// `ess()` finds the bends for a given foot and neck; `free()` lays the same hose along any points; both write M + 1
+// evenly spaced points.
 import * as T from 'three';
+import { ease } from '../../../../game/src/core/math.js';
 import { Line } from '../../kit/curve.js';
 const { PI, sin, cos, sqrt, min, max, abs } = Math;
 export const M = 60,
   THICK = 0.5,
-  TOP = 0.8,
-  LONG = 8.44; // steps, radius, height of the brass foot, length
-// The bends along the hose: up out of the foot, right, half round to the left, half round to the right, up into the neck.
+  TOP = 0.8;
+const LONG = 8.44; // steps, radius, height of the brass foot, length
+// The bends along the hose: up out of the foot, right, half round to the left, half round to the right, up into the
+// neck.
 const KNOTS = [
   [0, 0],
   [0.97, 1],
@@ -37,22 +41,17 @@ const HALF = Float64Array.from({ length: M }, (_, i) => sin((PI * (i + 0.5)) / M
   REACH = [0, 0],
   RA = [0, 0],
   RD = [0, 0];
-const smooth = (x) => {
-  x = max(0, min(1, x));
-  return x * x * (3 - 2 * x);
-};
 export const HEEL = 0.275,
   WAIST = 0.65; // where the two collars sit, 0..1
-// foot and neck: where the hose begins and ends. o: { heel: z of the boot, wag: a wave through the S, bow: how far the middle comes forward }
+// foot and neck: where the hose begins and ends. o: { heel: z of the boot, wag: a wave through the S, bow: how far the
+// middle comes forward }
 export function ess(foot, neck, o, C) {
   const ds = LONG / M,
     heel = o.heel ?? (foot.z + neck.z) / 2,
     wag = o.wag ?? 0,
     bow = o.bow ?? 0;
   const deep = (u) =>
-    (u < HEEL
-      ? foot.z + (heel - foot.z) * smooth(u / HEEL)
-      : heel + (neck.z - heel) * smooth((u - HEEL) / (1 - HEEL))) +
+    (u < HEEL ? foot.z + (heel - foot.z) * ease(u / HEEL) : heel + (neck.z - heel) * ease((u - HEEL) / (1 - HEEL))) +
     bow * sin(PI * max(0, (u - HEEL) / (1 - HEEL))) ** 2;
   for (let i = 0, was = deep(0); i < M; i++) {
     const now = deep((i + 1) / M);
@@ -104,7 +103,7 @@ export function ess(foot, neck, o, C) {
     ey = neck.y - y,
     ez = neck.z - z;
   for (let i = 1; i <= M; i++) {
-    const w = smooth(i / M);
+    const w = ease(i / M);
     C[i].x += ex * w;
     C[i].y += ey * w;
     C[i].z += ez * w;
@@ -116,7 +115,8 @@ const curve = new Line(160),
   own = [],
   mid = new T.Vector3(),
   p = new T.Vector3();
-// Through `points`; those between the first two and the last two move away from their middle until the hose is as long as it is.
+// Through `points`; those between the first two and the last two move away from their middle until the hose is as long
+// as it is.
 export function free(points, C) {
   const inner = points.slice(2, -2);
   mid.set(0, 0, 0);

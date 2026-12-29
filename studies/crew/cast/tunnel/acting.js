@@ -1,11 +1,11 @@
-// How Tunnel moves. He is all wheel: it is his weapon, his hands and his laugh. aim() turns a state into plain numbers, apply() turns numbers
-// and springs into joints. The wheel's angle `W` is counted against the ROOM, so when it is stuck and he turns, it stands still.
+// How Tunnel moves. He is all wheel: it is his weapon, his hands and his laugh. aim() turns a state into plain numbers,
+// apply() turns numbers and springs into joints. The wheel's angle `W` is counted against the ROOM, so when it is stuck
+// and he turns, it stands still.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { clickKey } from '../../../bullies-v2/kit/hardware.js';
-import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { course, makeLoose, rev } from '../../kit/acting/loose.js';
 import { run, springOf as spring } from '../../kit/springs.js';
@@ -16,7 +16,6 @@ const { exp, floor, hypot } = Math,
   SIX = [0, 1, 2, 3, 4, 5],
   NONE = Object.freeze({}),
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
-  mix = (a, b, k) => a + (b - a) * k,
   RAD = PI / 180;
 export const CARD = {
   name: 'Tunnel',
@@ -124,7 +123,8 @@ const turns = {
   ]),
   calm: calmTurn,
 };
-// Round the stuck wheel by surprise, over the top, and once more; only halfway this time. There he hangs, belts in the air, and they run and run, until the wheel lets go and drops him.
+// Round the stuck wheel by surprise, over the top, and once more; only halfway this time. There he hangs, belts in the
+// air, and they run and run, until the wheel lets go and drops him.
 const TWIRL = course(
   [
     [0, 0],
@@ -345,13 +345,15 @@ export function makeActing(me) {
     if (k === 'idle') P.nod -= 0.05 * clamp01(flash);
     Object.assign(P, { F, t, calm, rate, how, join, p, m });
   }
-  // Where the wheel may start from any of its six looks, it keeps the one it has (`hold`), so that the clamps never jump.
+  // Where the wheel may start from any of its six looks, it keeps the one it has (`hold`), so that the clamps never
+  // jump.
   const FREE = /^(calm|laugh|ouch|drop|die)$/,
     angle = (how, p, t) =>
       (FREE.test(how) ? hold : 0) +
       (how === 'calm' ? floor(t / 8) * 480 * RAD + calmTurn((((t % 8) + 8) % 8) / 8) : turns[how](p));
 
-  // Tickled: the wheel jerks to and fro, a wave runs through the petals, the rollers purr, and he cannot keep his belts still.
+  // Tickled: the wheel jerks to and fro, a wave runs through the petals, the rollers purr, and he cannot keep his belts
+  // still.
   function tickled(t, w, F, calm) {
     const ha = abs(sin(t * 11));
     P.nod += (-0.07 * (0.5 + 0.5 * sin(t * 3.7)) + 0.05 * ha) * w;
@@ -365,11 +367,11 @@ export function makeActing(me) {
     F.up = 0.4 * w * sin(t * 3.7);
   }
 
-  function wind(t, p, F, calm) {
-    // Backs off to take a run, winds the wheel up, shuts the petals like a flower at night, leans the rim onto the floor. Holds.
+  function wind(t, p, F) {
+    // Backs off to take a run, winds the wheel up, shuts the petals like a flower at night, leans the rim onto the
+    // floor. Holds.
     const back = ease(p / 0.22),
       up = ease((p - 0.08) / 0.75),
-      shut = ease((p - 0.46) / 0.3),
       lean = ease((p - 0.72) / 0.12),
       hang = ease((p - 0.88) / 0.05);
     P.z = -BACKS * back - 0.3 * hang;
@@ -395,9 +397,8 @@ export function makeActing(me) {
     F.brow = -0.7 * up;
     F.glow = 0.75 * up;
     F.look = 0;
-    void shut;
   }
-  function strike(t, p, F, calm) {
+  function strike(t, p, F) {
     // The ram shoots, then the belts push. Slow, and nothing stops him. Until something does.
     const shot = ease(p / 0.07),
       push = ease((p - 0.04) / 0.14) * 0.42 + 0.58 * clamp01((p - 0.1) / (BITE - 0.1)),
@@ -429,7 +430,6 @@ export function makeActing(me) {
       tired = 0.5 + 0.5 * cos((p - 0.35) * 5.8 * 6.5),
       land = max(0, p - 0.752),
       bump = p > 0.752 ? exp(-land * 26) * cos(land * 80) : 0,
-      free = p - 0.52,
       home = ease((p - 0.8) / 0.17),
       dizzy = ease((p - 0.35) / 0.04) * (1 - ease((p - 0.86) / 0.06)),
       u = p * 5.8;
@@ -479,14 +479,12 @@ export function makeActing(me) {
     F.brow = p < 0.7 ? 0.8 : 0.2;
     F.look = sin(u * 5) * dizzy;
     F.up = cos(u * 5) * dizzy + 0.3 * home;
-    void free;
   }
   // Second trick: rears up on the back of his belts and lets ten tons of rim fall.
-  function drop(t, p, F, calm) {
+  function drop(t, p, F) {
     const up = ease((p - 0.02) / 0.26),
       down = clamp01((p - DROP + 0.05) / 0.05) ** 2,
       x = max(0, p - DROP),
-      ring = p > DROP ? exp(-x * 13) * cos(x * 38) : 0,
       hang = beat(p, 0.24, 0.3, 0.36, 0.4);
     P.nod = mix(
       -0.25 * up - 0.015 * sin(t * 40) * hang,
@@ -500,7 +498,6 @@ export function makeActing(me) {
     P.purr = 12 * down * exp(-x * 5);
     P.shake = 0.5 * hang;
     P.steam = 0.4 * hang;
-    void ring;
     F.mood = p < 0.24 ? 'smug' : p < DROP - 0.03 ? 'grit' : p < DROP + 0.12 ? 'bellow' : p < 0.85 ? 'haha' : 'smug';
     F.glow = 0.5 * hang + 0.4 * beat(p, DROP - 0.05, DROP, DROP + 0.05, 0.6);
     F.brow = -0.7 * hang;
@@ -515,7 +512,6 @@ export function makeActing(me) {
       shy = ease((p - 0.78) / 0.1);
     let tick = 0,
       lost = 0;
-    P.rim = 1;
     POPS.forEach((k, n) => {
       const x = p - pop(n);
       P['c' + k] = x >= 0 ? x * 7 : -1;
@@ -625,8 +621,9 @@ export function makeActing(me) {
     F.mood = p < 0.04 ? 'shock' : p < 0.44 ? 'ko' : p < 0.76 ? 'dazed' : p < 0.9 ? 'chatter' : 'sleepy';
     F.brow = 1.2;
   }
-  // Later: the wheel of the mill. The three petals he has left stand out as paddles. The water falls on one, takes it down with it, and it tickles; then
-  // nothing pushes, the wheel hangs, he looks up for more, and the next petal swings into the water.
+  // Later: the wheel of the mill. The three petals he has left stand out as paddles. The water falls on one, takes it
+  // down with it, and it tickles; then nothing pushes, the wheel hangs, he looks up for more, and the next petal swings
+  // into the water.
   function helps(t, p, F, calm) {
     const u = (p * 3) % 1,
       push = beat(u, 0.06, 0.2, 0.42, 0.62),
@@ -647,7 +644,7 @@ export function makeActing(me) {
     F.glow = 0.15;
     F.mood = wait > 0.5 ? 'sniff' : u < 0.5 ? 'haha' : u < 0.7 ? 'chuckle' : 'sleepy';
   }
-  function die(t, p, F, calm) {
+  function die(t, p, F) {
     const q = min(p, BURST),
       jerk = [0.09, 0.2, 0.3].reduce((s, a) => s + (q > a ? exp(-(q - a) * 26) * cos((q - a) * 85) : 0), 0),
       w = ease(q / BURST);
@@ -701,7 +698,8 @@ export function makeActing(me) {
 
   // ---- numbers into joints
   const v = V();
-  // How high the axis must be for him to rest on the floor when he is turned by `a`: on the rim, on the belts or on his back.
+  // How high the axis must be for him to rest on the floor when he is turned by `a`: on the rim, on the belts or on his
+  // back.
   const EDGE = [
       [TRACK + BELT.width / 2, 0],
       [TRACK + BELT.width / 2, 2.2],
@@ -779,7 +777,8 @@ export function makeActing(me) {
     KEY = J.key.position.clone(),
     KEYR = J.key.rotation.clone();
 
-  // The water: out of the gutter, down on the petal that stands in its way, along it to the lower edge, and to the floor.
+  // The water: out of the gutter, down on the petal that stands in its way, along it to the lower edge, and to the
+  // floor.
   const B0 = new T.Matrix4(),
     qa = V(),
     qb = V(),

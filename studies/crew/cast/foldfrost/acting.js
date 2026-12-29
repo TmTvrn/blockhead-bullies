@@ -1,17 +1,19 @@
-// How foldfrost moves. He never slides from one shape to the next: he SNAPS, plate after plate, and the hinges ring. A shape is four angles for each wing (`SHAPES`).
-// `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
+// How foldfrost moves. He never slides from one shape to the next: he SNAPS, plate after plate, and the hinges ring. A
+// shape is four angles for each wing (`SHAPES`).
+// `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs
+// run.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { ANKLE, CREASE, FEET, HIP, MID, SHIN, THIGH, TOP } from './model.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, reach, stand, frame, hash, inAll, pieces } from '../../kit/acting/pieces.js';
+import { V, reach, stand, frame, hash, pieces, ramp } from '../../kit/acting/pieces.js';
+import { matrixIn } from '../../kit/joints.js';
 import { springOf as spring, run } from '../../kit/springs.js';
 const { floor, hypot } = Math,
   TAU = 2 * PI,
   NONE = Object.freeze({}),
-  sm = (a, b, x) => ease((x - a) / (b - a)),
   snap = (s, t, d = 0.09) => ease((s - t) / d);
 const HOP = 0.8,
   SPEED = 2.2,
@@ -53,7 +55,8 @@ export const REEL = {
   Helps: ACT('helps', 4),
   'Knocked out': [['die', 1.9]],
 };
-// [lift: 0 hangs, 90 straight out, 180 up · forward · twist · crease], degrees. The crease only folds towards the red side.
+// [lift: 0 hangs, 90 straight out, 180 up · forward · twist · crease], degrees. The crease only folds towards the red
+// side.
 const SHAPES = {
     open: [78, 8, -80, 18],
     shut: [46, 14, -62, 74],
@@ -155,7 +158,8 @@ export function makeActing(me) {
     return 1;
   };
 
-  // Frog hops: the plates of his legs fold, snap straight, and he comes down with a clack. On the floor he goes back exactly as fast as he goes forward.
+  // Frog hops: the plates of his legs fold, snap straight, and he comes down with a clack. On the floor he goes back
+  // exactly as fast as he goes forward.
   function walk(t, m) {
     if (m < 0.01) return;
     const v = speed ?? m * SPEED,
@@ -166,10 +170,10 @@ export function makeActing(me) {
     if (u < LAND) {
       const s = u / LAND;
       P.z = A * (1 - 2 * s);
-      P.by = k * (-0.55 * beat(s, -0.05, 0.3, 0.62, 0.98) + 0.2 * sm(0.75, 1, s));
+      P.by = k * (-0.55 * beat(s, -0.05, 0.3, 0.62, 0.98) + 0.2 * ramp(0.75, 1, s));
       P.rx = 0.12 * k * sin(PI * s);
-      fold(n % 2 ? 'shut' : 'open', k * sm(0, 0.3, s), 1);
-      fold(n % 2 ? 'open' : 'shut', k * sm(0, 0.3, s), 0);
+      fold(n % 2 ? 'shut' : 'open', k * ramp(0, 0.3, s), 1);
+      fold(n % 2 ? 'open' : 'shut', k * ramp(0, 0.3, s), 0);
     } else {
       const s = (u - LAND) / (1 - LAND),
         up = sin(PI * s);
@@ -225,7 +229,7 @@ export function makeActing(me) {
       fold('shut', snap(p, 0.12, 0.12));
       fold('open', snap(p, 0.4, 0.12));
       P.by = 0.2 * beat(p, 0.05, 0.2, 0.3, 0.55);
-      P.rx = 0.1 * sm(0.5, 1, p);
+      P.rx = 0.1 * ramp(0.5, 1, p);
       F.mood = p < 0.5 ? 'shock' : 'angry';
       F.look = p < 0.5 ? sin(p * 22) : 0;
     } else if (k === 'laugh') laugh(t, p, F, calm);
@@ -278,12 +282,13 @@ export function makeActing(me) {
     }
   }
 
-  // ---- the dart. A star? A house? A parcel? Half this, half that? THEN he knows: he folds everything flat and presses his legs together.
+  // ---- the dart. A star? A house? A parcel? Half this, half that? THEN he knows: he folds everything flat and presses
+  // his legs together.
   function decide(t, p, F, calm) {
     const s = p * 3.0,
       last = snap(s, 1.95, 0.12),
-      down = sm(2.1, 2.5, s),
-      hold = sm(2.4, 2.9, s);
+      down = ramp(2.1, 2.5, s),
+      hold = ramp(2.4, 2.9, s);
     fold('star', snap(s, 0.12));
     fold('house', snap(s, 0.62));
     fold('parcel', snap(s, 1.05, 0.13));
@@ -312,7 +317,8 @@ export function makeActing(me) {
       }
       feet({ a: 0.22 * g });
     }
-    /* all his creases chatter, more and more */ P.rz = 0.13 * beat(s, 1.45, 1.55, 1.8, 1.93) * calm;
+    // all his creases chatter, more and more
+    P.rz = 0.13 * beat(s, 1.45, 1.55, 1.8, 1.93) * calm;
     feet({ x: (d) => d * (0.32 * beat(s, 0.12, 0.22, 0.5, 0.62) - 0.2 * last) });
     F.mood = s < 0.6 ? 'manic' : s < 1.05 ? 'smug' : s < 1.45 ? 'blink' : s < 1.95 ? 'stun' : 'grit';
     F.look = s > 1.5 && s < 1.9 ? sin((s - 1.5) * 15) : 0;
@@ -322,19 +328,19 @@ export function makeActing(me) {
   // Up he goes, over on his head, and down. All turning is about his middle.
   const IN = -(2 * MID - TOP) - 0.62; // how far his middle comes down when the point is in the floor
   function dive(t, p, F) {
-    const up = sm(0, 0.42, p),
+    const up = ramp(0, 0.42, p),
       down = clamp01((p - 0.5) / 0.22) ** 2,
       hit = clamp01((p - 0.72) / 0.28),
       q = hit > 0 ? Math.exp(-5 * hit) * sin(hit * 38) : 0;
     P.air = 1;
     P.y = mix(3.3 * Math.sqrt(up) * (p < 0.5 ? 1 : 1), IN, down);
     P.z = FAR * mix(up * 0.9, 1, down);
-    P.sz = PI * sm(0.1, 0.46, p) + 0.09 * q;
+    P.sz = PI * ramp(0.1, 0.46, p) + 0.09 * q;
     P.sx = 0.05 * q;
     fold('dart');
     fold('limp', 0.35 * hit);
-    P.by = 0.2 * sm(0, 0.12, p);
-    tuck(sm(0.02, 0.16, p), 0.3 * abs(q));
+    P.by = 0.2 * ramp(0, 0.12, p);
+    tuck(ramp(0.02, 0.16, p), 0.3 * abs(q));
     F.mood = p < 0.72 ? 'bellow' : 'stun';
     F.glow = 1 - hit;
   }
@@ -345,11 +351,12 @@ export function makeActing(me) {
       x: (s) => -s * 0.3 * k,
       a: (s) => 0.9 * k + kick * s,
     });
-  // He sticks. Legs kick, wings push. Out he pops and folds in the hurry into the wrong thing: a star, which comes down turning like a winged seed.
+  // He sticks. Legs kick, wings push. Out he pops and folds in the hurry into the wrong thing: a star, which comes down
+  // turning like a winged seed.
   function seed(t, p, F, calm) {
     const s = p * 4.6,
       out = 1.9,
-      kick = sm(0.25, 0.5, s) * (1 - sm(1.75, 1.88, s)),
+      kick = ramp(0.25, 0.5, s) * (1 - ramp(1.75, 1.88, s)),
       push = beat(s, 0.75, 0.95, 1.05, 1.2) + 1.2 * beat(s, 1.4, 1.68, 1.78, 1.9),
       air = clamp01((s - out) / 1.65);
     if (s < out) {
@@ -369,7 +376,8 @@ export function makeActing(me) {
         P.y -= 0.08 * one;
         P.x += 0.25 * one;
       }
-      /* first one wing: he only tips over. Then both */ P.by = 0.1;
+      // first one wing: he only tips over. Then both
+      P.by = 0.1;
       tuck(1);
       feet({
         y: (d) => 0.35 + 0.42 * sin(s * 15 + d * 1.6) * kick,
@@ -382,29 +390,29 @@ export function makeActing(me) {
       F.brow = 0.6;
     } else if (air < 1) {
       P.clear = 1;
-      const wrong = sm(2.12, 2.32, s),
+      const wrong = ramp(2.12, 2.32, s),
         sink = clamp01((s - 2.3) / 1.25);
       P.air = 1;
-      P.y = mix(IN + 3.4 * sm(1.9, 2.25, s), 0, sink ** 1.15);
-      P.z = FAR * (1 - sm(2.0, 3.5, s));
-      P.sz = PI + PI * sm(1.9, 2.15, s);
+      P.y = mix(IN + 3.4 * ramp(1.9, 2.25, s), 0, sink ** 1.15);
+      P.z = FAR * (1 - ramp(2.0, 3.5, s));
+      P.sz = PI + PI * ramp(1.9, 2.15, s);
       P.spin = TAU * 3 * ease(sink * 0.5 + 0.5 * sink * sink);
       P.sx = 0.12 * sin(s * 7) * (1 - sink) * calm * wrong;
       fold('dart');
       fold('star', wrong);
       tuck(1 - wrong);
-      feet({ x: (d) => d * 0.4 * wrong * (1 - sm(0.85, 1, sink)), y: 0.2 * (1 - sink) });
-      for (const i of [0, 1]) P['t' + i] += (i ? 0.45 : -0.45) * wrong * (1 - sm(0.8, 1, sink));
+      feet({ x: (d) => d * 0.4 * wrong * (1 - ramp(0.85, 1, sink)), y: 0.2 * (1 - sink) });
+      for (const i of [0, 1]) P['t' + i] += (i ? 0.45 : -0.45) * wrong * (1 - ramp(0.8, 1, sink));
       P.by = 0.2 * (1 - sink);
       F.mood = s < 2.2 ? 'manic' : 'shock';
       F.brow = wrong;
       F.up = -1 * wrong;
     } else {
       const a = s - 3.55,
-        on = 1 - sm(0.35, 0.7, a),
+        on = 1 - ramp(0.35, 0.7, a),
         q = Math.exp(-4 * a);
       fold('star');
-      fold('limp', 0.5 * sm(0.02, 0.2, a));
+      fold('limp', 0.5 * ramp(0.02, 0.2, a));
       fold('house', snap(a, 0.62, 0.1));
       P.by = -0.45 * beat(a, 0, 0.07, 0.12, 0.35);
       P.ry = 0.3 * sin(a * 11) * q;
@@ -417,7 +425,7 @@ export function makeActing(me) {
 
   // ---- wing clap: both broad sides at once; and then his creases have caught each other.
   function spread(t, p, F, calm) {
-    const a = sm(0, 0.35, p);
+    const a = ramp(0, 0.35, p);
     fold('wide', a);
     P.w0 -= 0.16 * a * p;
     P.w1 -= 0.16 * a * p;
@@ -429,7 +437,7 @@ export function makeActing(me) {
   }
   const FLATCLAP = [80, 90, -90, 0];
   function clap(t, p, F) {
-    const go = sm(0.05, 0.42, p),
+    const go = ramp(0.05, 0.42, p),
       k = ease((p - 0.18) / 0.26);
     fold('wide');
     FLATCLAP.forEach((v, n) => {
@@ -459,8 +467,8 @@ export function makeActing(me) {
     P.shake = 1.2 * tug;
     P.rx = 0.14 - 0.24 * tug * (1 - free) - 0.2 * beat(s, 1.0, 1.08, 1.12, 1.4);
     fold('star', free);
-    fold('open', sm(1.35, 1.6, s), 1);
-    fold('shut', sm(1.35, 1.6, s), 0);
+    fold('open', ramp(1.35, 1.6, s), 1);
+    fold('shut', ramp(1.35, 1.6, s), 0);
     const back = clamp01((s - 1.0) / 0.4);
     P.z = 1.3 * (1 - back);
     P.y = 0.6 * sin(PI * back) * (back < 1 ? 1 : 0);
@@ -471,9 +479,10 @@ export function makeActing(me) {
     F.up = -0.6 * (1 - free);
   }
 
-  // He laughs with his creases: the outer plates clack against the inner ones, left, right, left, and his legs fold with it.
+  // He laughs with his creases: the outer plates clack against the inner ones, left, right, left, and his legs fold
+  // with it.
   function laugh(t, p, F, calm) {
-    const on = sm(0, 0.06, p) * (1 - sm(0.93, 1, p)),
+    const on = ramp(0, 0.06, p) * (1 - ramp(0.93, 1, p)),
       a = t * 10.5;
     for (const i of [0, 1]) {
       P['f' + i] = mix(P['f' + i], 1.75, on);
@@ -509,7 +518,7 @@ export function makeActing(me) {
   }
   // Struck: all his hinges go loose, and the wings swing after him.
   function dizzy(t, p, F, calm) {
-    const on = sm(0, 0.07, p) * (1 - sm(0.88, 1, p)),
+    const on = ramp(0, 0.07, p) * (1 - ramp(0.88, 1, p)),
       a = t * 5;
     fold('limp', on);
     for (const i of [0, 1]) {
@@ -526,15 +535,15 @@ export function makeActing(me) {
     F.up = sin(a) * on;
   }
 
-  // He hangs with his point in the floor. The latch opens and he falls out on his back; the point stays. He feels for it, makes himself a new one out of two wings, and it folds over.
+  // He hangs with his point in the floor. The latch opens and he falls out on his back; the point stays. He feels for
+  // it, makes himself a new one out of two wings, and it folds over.
   const OUTX = -2.1,
     OUTZ = 2.3;
-  function disarmed(t, p, F, calm) {
+  function disarmed(t, p, F) {
     const s = p * 5.6,
-      kick = 1 - sm(1.0, 1.1, s),
       fall = clamp01((s - 1.1) / 0.42) ** 2,
-      lie0 = 1 - sm(2.15, 2.5, s),
-      up = sm(2.15, 2.5, s),
+      lie0 = 1 - ramp(2.15, 2.5, s),
+      up = ramp(2.15, 2.5, s),
       hit = beat(s, 0.9, 0.96, 1.0, 1.2);
     P.off = s < 1.1 ? -1 : s - 1.1;
     P.lost = 1;
@@ -550,7 +559,7 @@ export function makeActing(me) {
       P.sx = s < 1.1 ? 0.12 * hit : (-PI / 2) * fall * (s < 1.55 ? 1 : 1 - up);
       fold('dart');
       fold('limp', 0.35);
-      fold('push', 0.8 * sm(1.3, 1.55, s));
+      fold('push', 0.8 * ramp(1.3, 1.55, s));
       fold('open', up);
       if (s < 1.1)
         feet({
@@ -565,7 +574,7 @@ export function makeActing(me) {
       F.brow = s > 0.9 ? 1 : 0;
       return;
     }
-    const feelIt = sm(2.65, 2.85, s) * (1 - sm(3.3, 3.45, s)),
+    const feelIt = ramp(2.65, 2.85, s) * (1 - ramp(3.3, 3.45, s)),
       nose = snap(s, 3.5, 0.13),
       flop1 = snap(s, 4.25, 0.12),
       flop2 = snap(s, 4.62, 0.12);
@@ -582,24 +591,24 @@ export function makeActing(me) {
       [0, flop2],
     ])
       P['c' + i] = mix(P['c' + i], 2.3, k);
-    fold('limp', sm(4.9, 5.35, s));
+    fold('limp', ramp(4.9, 5.35, s));
     hopUp(s, 3.46, 0.35, 0.24);
-    P.by = 0.15 * nose * (1 - flop1) - 0.3 * sm(4.8, 5.3, s) - 0.15 * beat(s, 2.5, 2.56, 2.6, 2.75);
-    P.rx = 0.12 * sm(4.8, 5.3, s);
+    P.by = 0.15 * nose * (1 - flop1) - 0.3 * ramp(4.8, 5.3, s) - 0.15 * beat(s, 2.5, 2.56, 2.6, 2.75);
+    P.rx = 0.12 * ramp(4.8, 5.3, s);
     P.shake = nose * (1 - flop1) * 0.7;
     F.up = feelIt || (flop1 && s < 4.95) ? 1 : s > 4.95 ? -0.7 : 0;
     F.mood = s < 2.65 ? 'dazed' : s < 3.35 ? 'shock' : s < 4.25 ? 'angry' : s < 4.9 ? 'shock' : 'sniff';
     F.brow = s < 3.35 || s > 4.25 ? 0.9 : -0.5;
     F.look = s > 4.25 && s < 4.9 ? (flop2 ? -0.8 : 0.8) : 0;
     F.glow = 0.4 * nose * (1 - flop1);
-    void calm;
   }
-  // A closed parcel. Nothing happens. One corner bends down and an eye looks over it; shut again; then he unfolds, one flat plate at a time.
+  // A closed parcel. Nothing happens. One corner bends down and an eye looks over it; shut again; then he unfolds, one
+  // flat plate at a time.
   function surrender(t, p, F, calm) {
     const s = p * 4,
       shutR = snap(s, 0.08, 0.2),
       shutL = snap(s, 0.24, 0.2),
-      look = sm(1.5, 1.85, s) * (1 - sm(2.1, 2.2, s)) + sm(2.5, 2.8, s) * (1 - sm(2.9, 3.05, s)),
+      look = ramp(1.5, 1.85, s) * (1 - ramp(2.1, 2.2, s)) + ramp(2.5, 2.8, s) * (1 - ramp(2.9, 3.05, s)),
       bouts = (x) =>
         (beat(x, 0.5, 0.57, 0.86, 0.94) + beat(x, 1.14, 1.2, 1.4, 1.48) + 0.8 * beat(x, 2.2, 2.25, 2.4, 2.46)) * calm,
       bout = bouts(s),
@@ -612,10 +621,10 @@ export function makeActing(me) {
     P.f1 -= 0.62 * look;
     P.t1 += 0.16 * look;
     P.c1 -= 0.1 * look;
-    const o1 = sm(2.9, 3.15, s),
-      o2 = sm(3.1, 3.4, s),
-      o3 = sm(3.3, 3.6, s),
-      o4 = sm(3.5, 3.9, s);
+    const o1 = ramp(2.9, 3.15, s),
+      o2 = ramp(3.1, 3.4, s),
+      o3 = ramp(3.3, 3.6, s),
+      o4 = ramp(3.5, 3.9, s);
     P.c1 = mix(P.c1, 0.1, o1);
     P.c0 = mix(P.c0, 0.1, o2);
     for (const [i, k] of [
@@ -628,7 +637,7 @@ export function makeActing(me) {
         ['t', SHAPES.limp[2]],
       ])
         P[n + i] = mix(P[n + i], (v * PI) / 180, k);
-    P.by = -0.55 * sm(0.05, 0.4, s) * (1 - 0.55 * o4) + 0.05 * look;
+    P.by = -0.55 * ramp(0.05, 0.4, s) * (1 - 0.55 * o4) + 0.05 * look;
     P.rx = 0.08 * (1 - o4);
     P.rz = 0.024 * sin(t * 63) * bout - 0.05 * look;
     for (const i of [0, 1]) {
@@ -640,7 +649,8 @@ export function makeActing(me) {
     F.up = 0.4 * look;
     F.look = 0.5 * look * sin(s * 7);
   }
-  // Later, in the rain. One shape, and he keeps it. A drop too many: he shakes one wing, and looks whether they are dry.
+  // Later, in the rain. One shape, and he keeps it. A drop too many: he shakes one wing, and looks whether they are
+  // dry.
   function helps(t, p, F, calm) {
     const a = p * TAU;
     for (const i of [0, 1]) {
@@ -650,11 +660,12 @@ export function makeActing(me) {
       P['c' + i] = 0.42;
     }
     const s = p * 4,
-      heavy = sm(0.9, 1.9, s) * (1 - sm(2.12, 2.32, s)),
+      heavy = ramp(0.9, 1.9, s) * (1 - ramp(2.12, 2.32, s)),
       dip = beat(s, 1.92, 2.08, 2.12, 2.22),
       heave = beat(s, 2.12, 2.32, 2.4, 2.75),
       sh = beat(s, 3.0, 3.08, 3.3, 3.4);
-    // The water gathers on his left wing: it sinks, lower and lower, down to the little one. He bends his knees, and heaves it off.
+    // The water gathers on his left wing: it sinks, lower and lower, down to the little one. He bends his knees, and
+    // heaves it off.
     P.f1 += -0.42 * heavy - 0.12 * dip + 0.42 * heave + 0.1 * sh * sin(s * 40);
     P.c1 += 0.3 * heavy - 0.4 * heave;
     P.f0 += 0.1 * heavy - 0.1 * heave;
@@ -683,7 +694,7 @@ export function makeActing(me) {
   }
   function die(t, p, F, calm) {
     const s = p * 1.9,
-      c = sm(0, 0.52, s),
+      c = ramp(0, 0.52, s),
       L = ['star', 'house', 'parcel', 'dart', 'star'],
       n = max(0, min(4, floor(s / 0.11)));
     fold(L[max(0, n - 1)]);
@@ -701,13 +712,14 @@ export function makeActing(me) {
     }
   }
 
-  // Two small stories: he tells his left wing to open, and the right one does it. And he is a house, a proud house, but one side of the roof will not stay up.
+  // Two small stories: he tells his left wing to open, and the right one does it. And he is a house, a proud house, but
+  // one side of the roof will not stay up.
   function fidget(t, F, calm) {
     const a = now(t, 8, 3.1, 0.7),
       h = now(t, 8, 3.0, 4.6);
     if (a >= 0) {
       const s = a * 3.1,
-        on = sm(0, 0.1, s) * (1 - sm(2.85, 3.1, s));
+        on = ramp(0, 0.1, s) * (1 - ramp(2.85, 3.1, s));
       fold('shut', on);
       for (const [t0, i] of [
         [0.5, 0],
@@ -722,10 +734,10 @@ export function makeActing(me) {
       P.by = 0.06 * beat(s, 2.35, 2.42, 2.6, 2.75);
     } else if (h >= 0) {
       const s = h * 3.0,
-        on = snap(s, 0.1, 0.12) * (1 - sm(2.7, 3.0, s));
+        on = snap(s, 0.1, 0.12) * (1 - ramp(2.7, 3.0, s));
       fold('house', on);
-      const d1 = sm(0.75, 0.9, s) * (1 - snap(s, 1.25)),
-        d2 = sm(1.7, 1.78, s) * (1 - snap(s, 2.05));
+      const d1 = ramp(0.75, 0.9, s) * (1 - snap(s, 1.25)),
+        d2 = ramp(1.7, 1.78, s) * (1 - snap(s, 2.05));
       P.c1 += (1.6 * d1 + 1.7 * d2) * on;
       P.f1 -= 0.5 * d2 * on;
       hopUp(s, 0.06, 0.25, 0.22);
@@ -749,7 +761,6 @@ export function makeActing(me) {
     ank = V(),
     kn = V(),
     fw = V(),
-    q1 = new T.Quaternion(),
     sc = V();
   function apply() {
     const t = P.t,
@@ -863,7 +874,7 @@ export function makeActing(me) {
   }
   const inv = new T.Matrix4();
   function putWorld(j, m) {
-    inAll(j.parent, all, inv);
+    matrixIn(all, j.parent, inv);
     inv.invert().multiply(m).decompose(j.position, j.quaternion, j.scale);
   }
   // Drops fall on the roof and run off it, or fall beside it.
@@ -895,7 +906,8 @@ export function makeActing(me) {
         );
         w.setScalar(v.y > 0.1 ? 0.1 + 0.09 * hash(i + 51) : 0.001);
       }
-      /* what he heaves off his wing */ m.setMatrixAt(i, M.compose(v, Q.identity(), w));
+      // what he heaves off his wing
+      m.setMatrixAt(i, M.compose(v, Q.identity(), w));
     }
     m.instanceMatrix.needsUpdate = true;
   }
@@ -951,8 +963,7 @@ export function makeActing(me) {
     root = V(),
     rootWas = V();
   let seen = 0;
-  function tick(dt, camera) {
-    void camera;
+  function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
       const size = me.root.scale.x || 1,

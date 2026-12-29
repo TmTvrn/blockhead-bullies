@@ -1,16 +1,15 @@
 // One of the crew, ready to fight: his model, his acting, what falls when, what his attacks are.
 //   const b = makeBody(id, cast, me, facts, { fx, into })    cast = his module (makeModel, makeActing, CARD, REEL)   me = { ...model, ...rig }   facts = his entry in crew.json
 import * as T from 'three';
-import { player, REEL as REELS } from '../../bullies-v2/reel.js';
-import { fallTimes, FIRST } from '../kit/fight.js';
+import { player } from '../../bullies-v2/reel.js';
 import { makeBurst } from '../kit/burst.js';
+import { fallsOf } from '../kit/load.js';
 import { makeSkin } from './touch.js';
 import { RULES } from './rules.js';
 import REACH from './reach.json'; // measured by play.mjs --reach: from which distance and at which lean each attack really gets somebody
-const { hypot, atan2, max, min } = Math,
-  known = new Map();
+const { hypot, atan2, max, min } = Math;
 // What the game needs to know of each attack: where to stand for it, which way it leans, what to draw on the floor.
-export function attacksOf(id, facts) {
+function attacksOf(id, facts) {
   const rules = RULES[id] ?? {},
     own = max(0.5, min(1.3, min(facts.r, facts.height * 0.32)));
   const list = facts.attacks
@@ -80,8 +79,7 @@ export function attacksOf(id, facts) {
   return list;
 }
 export function makeBody(id, cast, me, facts, { fx = null, into, floor = 0, land } = {}) {
-  REELS[id] = cast.REEL ?? REELS[id];
-  const REEL = REELS[id],
+  const { REEL } = cast,
     state = {
       time: 3,
       phase: 'idle',
@@ -103,9 +101,9 @@ export function makeBody(id, cast, me, facts, { fx = null, into, floor = 0, land
     REEL,
     CARD: cast.CARD,
     facts,
-    player: player(id, state),
-    mounts: me.mounts ?? FIRST[id]?.mounts ?? [],
-    core: me.core ?? FIRST[id]?.core,
+    player: player(REEL, state),
+    mounts: me.mounts ?? [],
+    core: me.core,
     attacks: attacksOf(id, facts),
     listen: null,
     v: new T.Vector3(),
@@ -128,13 +126,7 @@ export function makeBody(id, cast, me, facts, { fx = null, into, floor = 0, land
   me.root.updateMatrixWorld(true);
   const act = (what) => Object.keys(REEL).find((n) => REEL[n][0][2]?.extra?.act === what);
   b.clipOf = (what) => act(what) ?? Object.keys(REEL).find((n) => new RegExp(what.slice(0, 5), 'i').test(n));
-  const D = Object.values(REEL)
-    .flat()
-    .find((s) => s[2]?.extra?.act === 'disarmed');
-  if (D && b.mounts.length > 1) {
-    if (!known.has(id)) known.set(id, fallTimes(me, b.act, b.mounts, D[1]));
-    b.falls = known.get(id);
-  }
+  b.falls = fallsOf(id, me, b.act, b.mounts, REEL);
   b.skin = makeSkin(me);
   b.burst = makeBurst(me, { into, floor, seed: 7, land });
   return b;

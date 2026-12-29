@@ -23,8 +23,7 @@ export function bench({ crew, lists, makeStage, dress, makeFx, size, budget, sli
   renderer.render(scene, camera);
   settle();
   let cast = null,
-    time = 0,
-    longest = null;
+    time = 0;
   const frame = () => new Promise((go) => setTimeout(go));
   const step = (dt = 1 / 60) => {
     time += dt;
@@ -90,8 +89,7 @@ export function bench({ crew, lists, makeStage, dress, makeFx, size, budget, sli
           r.each[called] = Math.round(c);
         }
         const s = step(),
-          work = c + s.work,
-          t = now();
+          work = c + s.work;
         if (work > r.work) {
           r.work = work;
           const changed = cast.bodies
@@ -105,7 +103,6 @@ export function bench({ crew, lists, makeStage, dress, makeFx, size, budget, sli
         r.gap = Math.max(r.gap, now() - last);
         last = now();
         r.frames++;
-        void t;
         done =
           i === names.length &&
           cast.bodies.every(

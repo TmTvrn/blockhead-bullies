@@ -1,15 +1,19 @@
-// The cobra: a red box head with a hood of sponges, on a chain of blue barrels, a steel ring on every second one. 1 unit = .43 m, he faces +z, his left is +x.
-// Joints: all > seg0..N-1 (barrels, head end first; origin = middle, y towards the head, -z = his back), ring0..N (collars, one on every joint: plain blue, every second one steel),
-//   head (ball at the top of the neck) > fangL/R (pin under the jaw), linkL/R (upright pin on the cheek) > wingL/R (upright pin at the end of the link)
-//   > upL/R, lowL/R (the two arms of a hood frame on one pin: they close like scissors and squeeze the sponge between them); ball (at the tip of the tail).
+// The cobra: a red box head with a hood of sponges, on a chain of blue barrels, a steel ring on every second one. 1
+// unit = .43 m, he faces +z, his left is +x.
+// Joints: all > seg0..N-1 (barrels, head end first; origin = middle, y towards the head, -z = his back), ring0..N
+// (collars, one on every joint: plain blue, every second one steel),
+//   head (ball at the top of the neck) > fangL/R (pin under the jaw), linkL/R (upright pin on the cheek) > wingL/R
+//     (upright pin at the end of the link)
+//   > upL/R, lowL/R (the two arms of a hood frame on one pin: they close like scissors and squeeze the sponge between
+//     them); ball (at the tip of the tail).
 // Two upright pins on each side let the hood spread wide, fold back, or close over his face like two hands.
 import * as T from 'three';
-import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
-import { screw, rivet, bolt, pin, seat } from '../../../bullies-v2/kit/hardware.js';
+import { Board, at } from '../../../bullies-v2/kit/solid.js';
+import { screw, bolt, pin, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { sponge, goo, Tube } from '../../kit/stuff.js';
-import { beam, loft, tile } from './shapes.js';
+import { beam, loft, tile, chamfered } from '../../kit/shapes.js';
 import { facing, stump, torn } from '../../kit/broken.js';
 const { sin, cos, PI, max, min } = Math;
 export const N = 20,
@@ -18,12 +22,13 @@ export const N = 20,
 export const BALL = 0.36,
   STALK = 0.62,
   HEAD = [3.1, 2.7],
-  FANG = [0.82, 0.08, 0.92],
-  HINGE = [1.72, 1.45, 0.62],
-  LINK = 0.44,
-  PIN = 0.3;
+  FANG = [0.82, 0.08, 0.92];
+const HINGE = [1.72, 1.45, 0.62],
+  LINK = 0.44;
+export const PIN = 0.3;
 export const TIP = [0, -1.5, -0.12]; // of a fang, in its joint
-// The two arms of a hood frame as lines round their pin (left side), 0 = at the pin, 1 = the outermost point where they pass each other.
+// The two arms of a hood frame as lines round their pin (left side), 0 = at the pin, 1 = the outermost point where they
+// pass each other.
 const K = 0.93,
   even = (l, n) =>
     new T.SplineCurve(l.map(([x, y]) => new T.Vector2(x * K, y * K))).getSpacedPoints(n).map((p) => [p.x, p.y]);
@@ -187,17 +192,7 @@ export function makeModel() {
     hw = W / 2,
     hh = H / 2;
   node('head', 'all', [0, 4, 0], 'head');
-  const oct = (w, h, c, y = my) =>
-    [
-      [-w + c, -h],
-      [w - c, -h],
-      [w, -h + c],
-      [w, h - c],
-      [w - c, h],
-      [-w + c, h],
-      [-w, h - c],
-      [-w, -h + c],
-    ].map(([x, v]) => [x, v + y]);
+  const oct = (w, h, c, y = my) => chamfered(w, h, c).map(([x, v]) => [x, v + y]);
   b.block(
     [-0.86, 0.75].flatMap((z) => oct(hw - 0.12, hh - 0.1, 0.18).map(([x, y]) => [x, y, z])),
     { bevel: 0.055, band: 0.1 },
@@ -440,7 +435,8 @@ export function makeModel() {
           a = [0, 1, 2, 3].map((i) => [s * q * cos(0.14 * i - 0.04), q * sin(0.14 * i - 0.04)]);
         beam(b, a, { w: 0.17, d: 0.2, c: 0.03, start: false });
       }
-      /* its thin end slides into the upper one */ b.turned(
+      // its thin end slides into the upper one
+      b.turned(
         [
           [0.12, -0.13],
           [0.23, -0.13, 1],
@@ -461,7 +457,8 @@ export function makeModel() {
       }
     }
   }
-  // ---- soft things, moved by acting.js: two sponges, the slime (two arcs in one mesh, a puddle, drops), and a small guest for later
+  // ---- soft things, moved by acting.js: two sponges, the slime (two arcs in one mesh, a puddle, drops), and a small
+  // guest for later
   const wet = { value: 1 },
     soaked = (m, u) => {
       const old = m.material.onBeforeCompile;
@@ -567,7 +564,8 @@ export function makeModel() {
       e = p.geometry?.attributes.edge;
     if (k && e) for (let i = 0; i < e.count; i++) e.setX(i, e.getX(i) * k);
   } // round links go blotchy when their edges are worn
-  for (const p of parts) if (['jets', 'drops', 'puddle'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['jets', 'drops', 'puddle'].includes(p.name)) p.mesh.userData.stays = true;
   // A knocked out tooth: the brass cup torn open, a jagged root in it.
   for (const [s, k] of [
     [1, 'L'],
@@ -613,7 +611,8 @@ export function makeModel() {
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.5, 0], r: 1.5, size: 0.34 } }],
   };
 }
-// A sponge between two arms: t along them, k from the lower to the upper, two faces. acting.js puts its corners in place; `rest` keeps the pores where they are.
+// A sponge between two arms: t along them, k from the lower to the upper, two faces. acting.js puts its corners in
+// place; `rest` keeps the pores where they are.
 export const PAD = { t: 13, k: 8 };
 function grid(flip) {
   const { t, k } = PAD,
@@ -654,7 +653,7 @@ function grid(flip) {
   return g;
 }
 // A flat drop with an uneven edge, radius about 1, height 1.
-export function disc() {
+function disc() {
   const P = [0, 1, 0],
     I = [],
     n = 40,

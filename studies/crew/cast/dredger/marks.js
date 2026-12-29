@@ -1,7 +1,8 @@
 // His history: a careful man to whom things happen.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// The tub hits every rim there is, the rope runs over the boom, the hook swings against the front of the lid. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// The tub hits every rim there is, the rope runs over the boom, the hook swings against the front of the lid. How bare
+// each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   tub: (x, y) => (y > 0 ? 1.14 : 1.0),
   straps: 1.06,

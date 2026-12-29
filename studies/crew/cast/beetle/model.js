@@ -11,7 +11,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
-const { sin, cos, PI, hypot, max, min, sign, abs } = Math,
+const { sin, cos, PI, hypot, max, min, abs } = Math,
   V = (x, y, z) => new T.Vector3(x, y, z);
 export const SIDE = [
     ['L', 1],
@@ -239,8 +239,7 @@ export function makeModel() {
         ...(o.at ? { at: local(name, o.at) } : { from: local(name, o.from), to: local(name, o.to) }),
       }),
     );
-  const flat = at(0, 0, 0, -PI / 2, 0, 0),
-    side = (x) => at(x, 0, 0, 0, PI / 2, 0),
+  const side = (x) => at(x, 0, 0, 0, PI / 2, 0),
     hubAt = (x, y, z, s) => at(x, y, z, 0, 0, (-s * PI) / 2); // side(x): drawing y stays up, drawing x runs to -z
   node('all', undefined);
   node('body', 'all');
@@ -519,7 +518,7 @@ export function makeModel() {
     const p1 = panel(0, 0, [0.14, 0.86, 0.2, 0.86]),
       p2 = panel(0, 2, [0.12, 0.88, 0.14, 0.72]);
     add(C, 'red', 'wing case');
-    for (const [p, l, r] of [
+    for (const [p, l] of [
       [
         p1,
         [
@@ -528,7 +527,6 @@ export function makeModel() {
           [0.22, 0.74],
           [0.78, 0.74],
         ],
-        0.1,
       ],
       [
         p2,
@@ -536,7 +534,6 @@ export function makeModel() {
           [0.2, 0.43],
           [0.8, 0.43],
         ],
-        0.1,
       ],
     ])
       for (const [a, c] of l) put(rivet, C, { ...p(a, c), r: 0.11, n: 6, gap: false, kind: 'red' });
@@ -912,7 +909,6 @@ export function makeModel() {
     );
     add(H, 'red', 'horn');
     const sec = (i, t, w, d) => {
-      const e = dir(i);
       return [
         [w, d - 0.12],
         [w - 0.12, d],
@@ -1014,14 +1010,13 @@ export function makeModel() {
   }
 
   // ---- legs. Bones stand along y, z is the way he looks, x is outside.
-  for (const [n, s, front] of LEGS) {
+  for (const [n] of LEGS) {
     const th = 'thigh' + n,
       sh = 'shin' + n,
       fo = 'foot' + n,
       [hx, hy, hz] = W[th],
       [, ky] = W[sh],
       [fx, , fz] = W[fo];
-    void front;
     const slab = (x, z, y, w, d, w1, d1, y1, c = 0.16, more) => {
       const f = (w, d, y) =>
         [

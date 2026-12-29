@@ -2,34 +2,14 @@
 // Plays every move, fidget and still, and measures on the real meshes how deep one part of him sinks into another.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { importBundle } from '../tools/bundle.mjs';
 
-const here = fileURLToPath(new URL('.', import.meta.url)),
-  modules = here + '../../game/node_modules',
-  { build } = createRequire(new URL('../../game/package.json', import.meta.url))('esbuild');
-const { outputFiles } = await build({
-  stdin: {
-    contents:
-      "export * as T from 'three'; export { makeBody, REST, SEAT } from './body.js'; export { makeHands } from './hands.js'; export { makeHorn } from './horn.js'; export { makeFace } from './face.js'; export { makeMoves } from './moves.js'; export { makePlace } from './place.js'; export { makeActing } from './acting.js'; export { plays } from './bench/plays.js';",
-    resolveDir: here,
-  },
-  bundle: true,
-  write: false,
-  format: 'esm',
-  nodePaths: [modules],
-  plugins: [
-    {
-      name: 'no-pictures',
-      setup(b) {
-        b.onResolve({ filter: /^hero-textures$/ }, () => ({ path: 'x', namespace: 'none' }));
-        b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'export default {}' }));
-      },
-    },
-  ],
+const { T, makeBody, REST, SEAT, makeHands, makeHorn, makeMoves, makePlace, makeActing, plays } = await importBundle({
+  contents:
+    "export * as T from 'three'; export { makeBody, REST, SEAT } from './body.js'; export { makeHands } from './hands.js'; export { makeHorn } from './horn.js'; export { makeMoves } from './moves.js'; export { makePlace } from './place.js'; export { makeActing } from './acting.js'; export { plays } from './bench/plays.js';",
+  resolveDir: fileURLToPath(new URL('.', import.meta.url)),
 });
-const { T, makeBody, REST, SEAT, makeHands, makeHorn, makeFace, makeMoves, makePlace, makeActing, plays } =
-  await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
 const { min, max, hypot, floor, ceil, sqrt, abs } = Math,
   V = () => new T.Vector3();
 
@@ -162,7 +142,6 @@ const pointsOf = (gs) =>
 const body = makeBody(),
   hands = makeHands(),
   horn = makeHorn(),
-  face = makeFace(),
   SOFT = new Set(['portal', 'emitter']),
   of = (list, node, side) =>
     list
@@ -352,8 +331,7 @@ function measure(h, note, tol, me) {
 }
 const only = process.env.ONLY?.split(','),
   wanted = (n) => !only || only.includes(n),
-  REPORT = process.env.REPORT,
-  lines = [];
+  REPORT = process.env.REPORT;
 const say = (h, name, fps) => {
   if (REPORT)
     console.log(

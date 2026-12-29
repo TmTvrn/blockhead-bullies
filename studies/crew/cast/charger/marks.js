@@ -1,7 +1,8 @@
 // The foot has stamped on everything; the head is polished every day.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
-// Step and crest do the hitting, the sleeve lets the mast through all day. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// Step and crest do the hitting, the sleeve lets the mast through all day. How bare each edge is worn, by where it is
+// on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   step: 1.12,
   'crest plate': (x, y) => (y > 0.6 ? 0.92 : 0.86),

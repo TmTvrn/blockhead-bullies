@@ -1,5 +1,6 @@
 // His history: a machine that lands on everything it has. Placed marks first, corners and screws after them.
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set([
   'seam',
   'mount',
@@ -39,16 +40,7 @@ const RUB = {
   'pip limbs': 0.3,
   'pip face': 0.3,
 };
-export function rub(parts) {
-  for (const p of parts) {
-    const e = p.geometry?.attributes.edge,
-      f = RUB[p.name],
-      q = p.geometry?.attributes.position;
-    if (!e || !f || !['red', 'blue', 'yellow'].includes(p.kind)) continue;
-    for (let i = 0; i < e.count; i++)
-      e.setX(i, e.getX(i) * (typeof f === 'number' ? f : f(q.getX(i), q.getY(i), q.getZ(i), p.node)));
-  }
-}
+export const rub = (parts) => wear(parts, RUB);
 export function marks(nodes, parts) {
   const m = (kind, node, a, b, w, power, c) => mark(kind, nodes, node, a, b, w, power, c),
     Z = 0.27;

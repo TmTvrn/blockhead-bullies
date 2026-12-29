@@ -1,15 +1,20 @@
-// The potter: a stout red blockhead with a wheel on his head and two hands that are far too big. On the wheel lie four steel rings, one in the other:
-// pulled up they stand like a vase, the widest on top, slapped flat they are his discus. Soles on y = 0, he faces +z, his left is +x. 1 unit = .43 m.
+// The potter: a stout red blockhead with a wheel on his head and two hands that are far too big. On the wheel lie four
+// steel rings, one in the other:
+// pulled up they stand like a vase, the widest on top, slapped flat they are his discus. Soles on y = 0, he faces +z,
+// his left is +x. 1 unit = .43 m.
 //
-// Joints: all > hips > sleeveL/R; all > footL/R, shinL/R (a piston points at its sleeve); hips > body (turns on the hips) > wheel > disc > ring0..3 (outer to inner);
-//   body > armL/R > foreL/R > handL/R > fingers aL bL cL, thumb tL. body > latch (the clamp that holds the wheel: his mount).
+// Joints: all > hips > sleeveL/R; all > footL/R, shinL/R (a piston points at its sleeve); hips > body (turns on the
+// hips) > wheel > disc > ring0..3 (outer to inner);
+//   body > armL/R > foreL/R > handL/R > fingers aL bL cL, thumb tL. body > latch (the clamp that holds the wheel: his
+//     mount).
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
-import { screw, rivet, pin, key } from '../../../bullies-v2/kit/hardware.js';
+import { screw, pin, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
-import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
+import { wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub } from './marks.js';
 import { rubber, tire } from '../../kit/stuff.js';
+import { placed, chamfered, box8 } from '../../kit/shapes.js';
 const { PI, sin, cos } = Math;
 export const HIPS = [0, 1.36, 0],
   TURN = [0, 1.62, 0],
@@ -23,12 +28,12 @@ export const HIPS = [0, 1.36, 0],
     [1.1, 0.86],
     [0.82, 0.62],
     [0.58, 0.0],
-  ],
-  TALL = 0.7;
-export const SHOULDER = [1.98, 3.5, 0],
-  UPPER = 1.45,
-  FORE = 1.5,
-  PALM = 0.95;
+  ];
+const TALL = 0.7;
+const SHOULDER = [1.98, 3.5, 0];
+export const UPPER = 1.45,
+  FORE = 1.5;
+const PALM = 0.95;
 
 export function makeModel() {
   const W = {
@@ -40,20 +45,8 @@ export function makeModel() {
       wheel: WHEEL,
       disc: DISC,
     },
-    nodes = [],
-    parts = [],
-    b = new Board();
-  const node = (name, parent, shade = name) => {
-    const w = W[name],
-      p = W[parent] ?? [0, 0, 0];
-    nodes.push({ name, parent, at: w.map((v, i) => v - p[i]), shade });
-  };
-  const add = (name, kind, label, o = {}) => {
-    const p = b.take(name, kind, label, o);
-    p.geometry.translate(...W[name].map((v) => -v));
-    parts.push(p);
-    return p;
-  };
+    b = new Board(),
+    { nodes, parts, node, add, local, hw, m } = placed(b, W);
   const own = (name, mesh, label, [x, y, z] = W[name]) => {
     const w = W[name];
     mesh.position.set(x - w[0], y - w[1], z - w[2]);
@@ -62,12 +55,10 @@ export function makeModel() {
     parts.push({ node: name, mesh, name: label });
     return mesh;
   };
-  const local = (name, p) => p.map((v, i) => v - W[name][i]),
-    hw = (make, name, p, o) => parts.push(...make(name, { ...o, at: local(name, p) })),
-    up = [
-      [0, 0, 0],
-      [0, 1, 0],
-    ];
+  const up = [
+    [0, 0, 0],
+    [0, 1, 0],
+  ];
   node('ground');
   node('all');
   node('hips', 'all');
@@ -187,16 +178,7 @@ export function makeModel() {
   const plate = (w, h, z0, z1, kind, label, o) => {
     const c = 0.24;
     b.plate(
-      [
-        [-w + c, -h],
-        [w - c, -h],
-        [w, -h + c],
-        [w, h - c],
-        [w - c, h],
-        [-w + c, h],
-        [-w, h - c],
-        [-w, -h + c],
-      ].map(([x, y]) => [x, y + 3.12]),
+      chamfered(w, h, c).map(([x, y]) => [x, y + 3.12]),
       z0,
       z1,
       o,
@@ -354,16 +336,6 @@ export function makeModel() {
     node('arm' + n, 'body');
     node('fore' + n, 'arm' + n);
     node('hand' + n, 'fore' + n);
-    const box8 = (o, y0, w0, d0, y1, w1, d1) =>
-      b.block(
-        [-1, 1].flatMap((x) =>
-          [-1, 1].flatMap((z) => [
-            [o[0] + x * w0, o[1] + y0, o[2] + z * d0],
-            [o[0] + x * w1, o[1] + y1, o[2] + z * d1],
-          ]),
-        ),
-        { bevel: 0.05 },
-      );
     b.turned(
       [
         [0, -0.44],
@@ -377,7 +349,7 @@ export function makeModel() {
       16,
       { at: at(...S) },
     );
-    box8(S, -0.2, 0.28, 0.28, -1.12, 0.25, 0.25);
+    box8(b, S, -0.2, 0.28, 0.28, -1.12, 0.25, 0.25);
     add('arm' + n, 'blue', 'upper arm');
     b.turned(
       [
@@ -393,7 +365,7 @@ export function makeModel() {
     );
     add('fore' + n, 'blue', 'elbow');
     parts.push(...pin('fore' + n, { from: [-0.37, 0, 0], to: [0.37, 0, 0], r: 0.1, caps: 0.17, n: 12 }));
-    box8(E, -0.3, 0.24, 0.24, -1.14, 0.36, 0.36);
+    box8(b, E, -0.3, 0.24, 0.24, -1.14, 0.36, 0.36);
     b.turned(
       [
         [0.3, -1.3],
@@ -538,8 +510,6 @@ export function makeModel() {
   own('cart', rim, 'cart rim');
   hoop.visible = rim.visible = false;
 
-  const m = (kind, n, a, q, w, power, x) =>
-    mark(kind, nodes, n, local(n, a), q && local(n, q), w, power, x && local(n, x));
   const mine = [
     m('cut', 'body', [0.86, 2.4, 1.64], [1.1, 2.7, 1.64], 0.013, 0.8),
     m('knock', 'body', [1.02, 4.28, 1.64], [1.26, 4.04, 1.64], 0.17, 0.9, [1.14, 4.16, 1.64]),

@@ -1,6 +1,6 @@
 // What stays on the floor: cracks, a ring of driven dust, soot, oil. Flat cards a hair above it, drawn by code.
 import * as T from 'three';
-import { NOISE, OUT, OVER, Pool, put4, random, smooth } from './pool.js';
+import { NOISE, OUT, OVER, Pool, put4, random } from './pool.js';
 const KIND = { cracks: 1, dust: 2, soot: 3, oil: 4, star: 5 };
 export function makeFloor(fx, n = 24) {
   const uniforms = { uLight: { value: new T.Vector3(0, 1, 0) }, uKey: { value: new T.Color(1, 1, 1) } },

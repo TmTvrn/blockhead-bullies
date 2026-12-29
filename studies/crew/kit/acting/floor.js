@@ -1,5 +1,6 @@
 // Arms that reach, parts that leave and lie on the floor, and drops of slime.
 import * as T from 'three';
+import { Farthest, spiral } from '../hull.js';
 const { max, min, abs, sqrt, sin, cos, PI } = Math,
   V = () => new T.Vector3();
 // An arm of two bones that hang along -y and fold toward -z. `to` and `pole` are in the space of the shoulder's parent.
@@ -69,33 +70,18 @@ export class Floor {
     this.hull = {};
     this.kids = {};
     for (const n of me.nodes) (this.kids[n.parent] ??= []).push(n.name);
-    const p = V();
-    const dirs = Array.from({ length: 90 }, (_, i) => {
-      const h = 1 - (2 * i + 1) / 90,
-        a = i * 2.39996,
-        r = sqrt(1 - h * h);
-      return new T.Vector3(cos(a) * r, h, sin(a) * r);
-    });
+    const ways = spiral(90);
     for (const part of me.parts) {
       const mesh = part.mesh;
       if (mesh && (mesh.isInstancedMesh || !mesh.visible)) continue;
       mesh?.updateMatrix();
       const P = (mesh ?? part).geometry.attributes,
         at = P.rest ?? P.position,
-        best = dirs.map(() => [-1e9, 0]);
-      for (let i = 0; i < at.count; i++) {
-        p.fromBufferAttribute(at, i);
-        dirs.forEach((d, j) => {
-          const k = p.dot(d);
-          if (k > best[j][0]) best[j] = [k, i];
-        });
-      }
-      const l = (this.hull[part.node] ??= []);
-      for (const i of new Set(best.map((b) => b[1]))) {
-        p.fromBufferAttribute(at, i);
-        if (mesh) p.applyMatrix4(mesh.matrix);
-        l.push(p.clone());
-      }
+        far = new Farthest(ways);
+      for (let i = 0; i < at.count; i++) far.add(at.getX(i), at.getY(i), at.getZ(i));
+      const corners = far.corners();
+      if (mesh) for (const c of corners) c.applyMatrix4(mesh.matrix);
+      (this.hull[part.node] ??= []).push(...corners);
     }
   }
   // Lowest corner of a joint and of all that hangs on it, except joints that fly on their own.

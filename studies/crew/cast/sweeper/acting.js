@@ -3,30 +3,14 @@
 // The ring has its own height `s` (over the floor) and its own turn `Y`; clockwise like a clock hand = Y falls. AL, AR: 0 the log stands straight out, + folded back, - swung in to the front.
 // Nothing is faked with the logs: they hang on their elbow, turn on their length (RL, RR), and the ring is lifted by as much as the lowest stud would be under the floor.
 import * as T from 'three';
-import { makeSeam } from '../gravitydrop/seam.js';
+import { makeSeam } from '../../kit/seam.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
 import { STAND, FACE, TOP, RING, HIGH, OUTER, ELBOW, REST, STUD, ROWS, LONG, NUT, BED, SHOE } from './model.js';
-import {
-  V,
-  Q,
-  TAU,
-  clamp,
-  mix,
-  soft,
-  part,
-  bump,
-  track,
-  spring,
-  run,
-  hulls,
-  lowest,
-  bounce,
-  toss,
-  boots,
-  burst,
-} from './motion.js';
+import { V, Q, TAU, part, track, spring, run, hulls, lowest, bounce, toss, boots, burst } from './clockwork.js';
+import { clamp01, ease, mix } from '../../../../game/src/core/math.js';
+import { beat } from '../../../../game/src/actors/kit/curves.js';
 const { PI, sin, cos, min, max, abs, floor, round, sqrt, hypot, exp } = Math,
   U = 1 / SCALE;
 export const CARD = {
@@ -38,7 +22,6 @@ export const CARD = {
   helps: 'Presses planting holes into a garden bed, in perfect rows',
   size: [2.95, 2.5, 15.5],
 };
-export const SOLES = ['bootL', 'bootR'];
 const LEN = {
     notice: 1.7,
     wind: 2.5,
@@ -88,8 +71,7 @@ const WALK = 0.72 * U,
   HITNUT = 0.56,
   CLONK = 1.62,
   TEAR = 1.88,
-  SPIN = 1.18,
-  NUTA = Math.atan2(NUT[2], NUT[0]);
+  SPIN = 1.18;
 const flatNut = Q(0, 0.3, 0),
   pinL = V(3.4, 0, 6.0),
   pinR = V(-6.6, 0, -1.3),
@@ -233,12 +215,12 @@ export function makeActing(me) {
       const d = s - 0.06,
         o = toss(d, V(1.2, STAND + TOP - 0.1, 0.9), spot, 2.6, 0.9, hull('nut'), flatNut, 15),
         l = 1 - (1 - part(d, 0.56, 1.05)) ** 2;
-      o.at.x = mix(mix(1.1, 2.1, soft(d / 0.3)), NUT[0], l);
+      o.at.x = mix(mix(1.1, 2.1, ease(d / 0.3)), NUT[0], l);
       o.at.z = mix(0.9 + 2.5 * min(1, d / 0.56), NUT[2], l);
       nut(o.at, o.q);
     },
     lidPop = (s) => {
-      const b = bump(s, 0, 0.07, 0.1, 0.24);
+      const b = beat(s, 0, 0.07, 0.1, 0.24);
       P.lid += 0.42 * b;
       P.lt -= 0.16 * b;
     };
@@ -250,7 +232,7 @@ export function makeActing(me) {
     }
     const sd = from.x < 0 ? -1 : 1,
       way = [from, V(sd * 2.5, 0, 2.6), V(sd * 1.95, 0, -0.5), V(0, 0, -1.02)],
-      e = clamp(u / 0.88) ** 1.5 * 0.999,
+      e = clamp01(u / 0.88) ** 1.5 * 0.999,
       B = (k) => {
         const a = 1 - k;
         return V()
@@ -263,13 +245,13 @@ export function makeActing(me) {
       d = B(min(1, e + 0.01))
         .sub(B(max(0, e - 0.01)))
         .normalize(),
-      up = soft(u / 0.2);
+      up = ease(u / 0.2);
     let q0 = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), V(d.z, 0, -d.x)),
       roll = 0;
     for (let i = 0; i < 24; i++) roll += B((e * (i + 1)) / 24).distanceTo(B((e * i) / 24));
     q0 = Q().slerp(new T.Quaternion().setFromAxisAngle(V(d.z, 0, -d.x), roll / 0.4).multiply(q0), up);
     if (up < 1) q0.copy(flatNut.clone().slerp(q0, up));
-    p.y = 0.004 - lowest(hull('nut'), q0) + 1.5 * soft((u - 0.88) / 0.12);
+    p.y = 0.004 - lowest(hull('nut'), q0) + 1.5 * ease((u - 0.88) / 0.12);
     nut(p, q0);
   }
 
@@ -295,12 +277,12 @@ export function makeActing(me) {
     const n = floor(t),
       f = t - n,
       i = ((n % 5) + 5) % 5,
-      e = soft(f / 0.07),
-      whir = i === 0 ? 5 * soft(f / 0.35) : 0;
+      e = ease(f / 0.07),
+      whir = i === 0 ? 5 * ease(f / 0.35) : 0;
     P.Y = i === 0 ? -0.105 * (5 - whir) : -0.105 * (i - 1 + e);
     P.key = -(n - 1 + e) * (PI / 4) - 0;
-    P.ry = -0.05 * bump(f, 0, 0.06, 0.1, 0.4) * calm;
-    P.lid = 0.04 * bump(f, 0, 0.05, 0.06, 0.16) * calm;
+    P.ry = -0.05 * beat(f, 0, 0.06, 0.1, 0.4) * calm;
+    P.lid = 0.04 * beat(f, 0, 0.05, 0.06, 0.16) * calm;
     P.rx = 0.035;
     P.y = 0.012 * sin(t * 2.1) * calm;
     F.look = 0.35;
@@ -317,7 +299,7 @@ export function makeActing(me) {
     // He holds the ring up like a skirt and waddles; it swings against him. Is there a speck on the left? On the right?
     const g = t * 0.62,
       side = sin(TAU * g) > 0 ? 1 : -1,
-      peer = soft(abs(sin(TAU * g)) * 2.2) * k;
+      peer = ease(abs(sin(TAU * g)) * 2.2) * k;
     P.fx = P.fz = 0;
     P.Y *= 1 - k;
     P.Y += 0.1 * k * sin(a);
@@ -342,7 +324,7 @@ export function makeActing(me) {
   function aim(st) {
     const { time: t = 0, phase: k = 'idle', move: m = 0, flash = 0, mode = '', reduce = false } = st,
       extra = st.extra ?? {},
-      p = clamp(st.p ?? 0),
+      p = clamp01(st.p ?? 0),
       calm = reduce ? 0.35 : 1;
     P = fresh();
     P.t = t;
@@ -369,7 +351,7 @@ export function makeActing(me) {
     if (k === 'idle') {
       walk(t, m);
       if (flash > 0.42) F.mood = 'stun';
-      P.rx -= 0.12 * clamp(flash);
+      P.rx -= 0.12 * clamp01(flash);
     } else if (k === 'notice') notice(s);
     else if (k === 'wind') (tick ? raiseHand : wind)(s, t);
     else if (k === 'strike') (tick ? tickTock : sweep)(s, t);
@@ -414,7 +396,7 @@ export function makeActing(me) {
 
   // ---- Something falls out from under his lid, and he goes on ticking. Tink. A speck! He stares at it. He leans over. It is really there.
   function notice(s) {
-    P.Y *= 1 - soft(s / 0.3);
+    P.Y *= 1 - ease(s / 0.3);
     P.ry = 0;
     nutIn(s);
     lidPop(s);
@@ -427,7 +409,7 @@ export function makeActing(me) {
       [1.7, { rx: 0.06, z: 0, ry: 0 }],
     ]);
     P.fx = P.fz = 0;
-    P.lid += 0.14 * bump(s, 0.62, 0.72, 0.76, 0.95);
+    P.lid += 0.14 * beat(s, 0.62, 0.72, 0.76, 0.95);
     face(
       [
         [0, 'idle', -0.4, 0.2],
@@ -444,7 +426,7 @@ export function makeActing(me) {
   }
   // ---- Clean sweep. Arm one, arm two, down with the ring. Then five ticks backwards, like a clock being wound.
   const COCK = 1.3;
-  function wind(s, t) {
+  function wind(s) {
     const one = lost.L !== lost.R,
       g = lost.L ? 1 : -1,
       A1 = lost.L ? 'AL' : 'AR',
@@ -474,12 +456,12 @@ export function makeActing(me) {
     ]);
     const n = part(s, 0.95, 1.75) * 5,
       i = floor(min(4.999, n)),
-      e = soft((n - i) / 0.4);
+      e = ease((n - i) / 0.4);
     P.Y = (COCK / 5) * (s < 0.95 ? 0 : i + e);
     P.ry = 0.35 * P.Y;
     P.key = (PI / 4) * (P.Y / COCK) * 5;
-    P.lid = 0.05 * (s > 0.95 && s < 1.75 ? bump(n - i, 0, 0.2, 0.25, 0.6) : 0);
-    const hold = soft((s - 1.75) / 0.35),
+    P.lid = 0.05 * (s > 0.95 && s < 1.75 ? beat(n - i, 0, 0.2, 0.25, 0.6) : 0);
+    const hold = ease((s - 1.75) / 0.35),
       wh = part(s, 1.75, 2.5);
     P.Y += 0.12 * hold;
     P.y -= 0.13 * hold;
@@ -501,9 +483,9 @@ export function makeActing(me) {
     F.brow = -0.4;
     // One log is gone: he snaps that fork forward first, and nothing clicks. A look there. Then the other one, with all the more anger. (g: 1 the left one is gone, -1 the right one)
     if (one) {
-      const flick = bump(s, 0.1, 0.19, 0.22, 0.4),
-        see = bump(s, 0.2, 0.27, 0.38, 0.46),
-        mad = bump(s, 0.42, 0.53, 0.6, 0.8);
+      const flick = beat(s, 0.1, 0.19, 0.22, 0.4),
+        see = beat(s, 0.2, 0.27, 0.38, 0.46),
+        mad = beat(s, 0.42, 0.53, 0.6, 0.8);
       P.Y -= 0.3 * g * flick;
       P.rz -= g * (0.05 * see - 0.12 * mad);
       P.ry += g * (0.32 * see - 0.3 * mad);
@@ -529,26 +511,26 @@ export function makeActing(me) {
         ? COCK + 0.12 - (FULL + COCK + 0.12 - 0.906) * (s / 1.5) ** 1.8
         : -FULL + 0.906 * (1 - part(s, 1.5, CLONK)) ** 2,
     CATCH = 0.94,
-    spun = (u) => -FULL * (1 - (1 - clamp(u)) ** 2);
-  function sweep(s, t) {
+    spun = (u) => -FULL * (1 - (1 - clamp01(u)) ** 2);
+  function sweep(s) {
     arms(0);
     P.fx = P.fz = 0;
     P.s = LOW;
     P.Y = round1(s);
     P.key = 1.25 * PI + ((max(P.Y, -FULL) - COCK - 0.12) * 5.25 * PI) / (FULL + COCK + 0.12);
-    P.y = -0.13 + 0.06 * soft(s / 0.4);
+    P.y = -0.13 + 0.06 * ease(s / 0.4);
     P.rx = -0.07;
     P.RL = P.RR = 5 - 24 * s;
     P.w0 = P.w1 = 0.3;
     const v = min(1, s / 1.2),
       a = -P.Y,
-      up = 1 - soft((s - 1.5) / 0.1);
+      up = 1 - ease((s - 1.5) / 0.1);
     P.rx += 0.075 * v * sin(a + PI / 2) * up;
     P.rz = -0.075 * v * cos(a + PI / 2) * up;
-    P.ry = (0.48 - 0.75 * soft(s / 0.5)) * up;
+    P.ry = (0.48 - 0.75 * ease(s / 0.5)) * up;
     P.shake = 0.5 * v * up;
     P.lid = 0.05 * v * abs(sin(s * 23)) * up;
-    if (lost.L !== lost.R) heavy(a + (lost.L ? PI : 0), soft(s / 0.5) * up);
+    if (lost.L !== lost.R) heavy(a + (lost.L ? PI : 0), ease(s / 0.5) * up);
     // The nut is gone before the first lap is half round. It will be back.
     const h = lost.L ? (lost.R ? -1 : s - CATCH) : s - HITNUT;
     if (h < 0) nut();
@@ -567,28 +549,28 @@ export function makeActing(me) {
           ],
           s,
         );
-      F.glow = 0.5 * (1 - soft((s - 1.3) / 0.2));
+      F.glow = 0.5 * (1 - ease((s - 1.3) / 0.2));
       if (s < 1.5) F.brow = -0.6;
       return;
     }
     // Brake! One pin jumps, its log swings in, bites into the ring, and the swing goes where it can: into him.
     const b = part(s, 1.5, CLONK);
     P.AL = WEDGE * b * b;
-    P.uL = 0.36 * soft((s - 1.48) / 0.08);
+    P.uL = 0.36 * ease((s - 1.48) / 0.08);
     if (s > 1.5) {
       P.RL = P.RR = -31 - 5 * part(s, 1.5, 1.9);
       P.RL = -31;
     }
-    P.tz = 0.05 * bump(s, 1.86, 1.9, 1.92, 2.24);
+    P.tz = 0.05 * beat(s, 1.86, 1.9, 1.92, 2.24);
     const c = s - CLONK;
     if (c > 0 && s < TEAR + 0.2) {
-      const rat = exp(-c * 4) * (1 - soft((s - TEAR) / 0.15));
+      const rat = exp(-c * 4) * (1 - ease((s - TEAR) / 0.15));
       P.AL += 0.05 * sin(c * 88) * rat;
-      P.Y += 0.022 * sin(c * 80 + 1) * rat * soft(c / 0.03);
+      P.Y += 0.022 * sin(c * 80 + 1) * rat * ease(c / 0.03);
     }
     spins(s - TEAR);
     if (c > 0) {
-      const push = soft(c / 0.05) * (1 - soft((s - TEAR) / 0.12));
+      const push = ease(c / 0.05) * (1 - ease((s - TEAR) / 0.12));
       P.ry -= (0.16 + 0.12 * part(s, CLONK, TEAR)) * push;
       P.rx = P.rx + 0.07 * push;
       P.rz += 0.09 * push;
@@ -604,7 +586,7 @@ export function makeActing(me) {
       ],
       s,
     );
-    F.glow = 0.5 * (1 - soft((s - 1.3) / 0.2));
+    F.glow = 0.5 * (1 - ease((s - 1.3) / 0.2));
     F.brow = s < 1.5 ? -0.6 : 0.8;
   }
   // The post hangs in it for a moment, pressed on into the turn, then tears loose and turns inside the ring like a top, his boots run after it. d: seconds since it tore loose.
@@ -615,7 +597,7 @@ export function makeActing(me) {
     P.ry = d < SPIN ? spun(u) : 0;
     P.fy = d < SPIN + 0.15 ? max(-FULL, spun((d - 0.09) / SPIN)) : 0;
     if (d >= SPIN && r === 0 && d < SPIN + 0.15) P.fy += FULL;
-    const w = soft(d / 0.15) * (1 - soft((d - SPIN + 0.15) / 0.2)),
+    const w = ease(d / 0.15) * (1 - ease((d - SPIN + 0.15) / 0.2)),
       a = d * 15;
     P.rx = -0.05 + 0.13 * w * cos(a);
     P.rz = 0.13 * w * sin(a);
@@ -658,16 +640,16 @@ export function makeActing(me) {
       const [a, x, m] = ON[i],
         [b, y, n] = ON[i + 1],
         h = b - a,
-        u = clamp((d - a) / h),
+        u = clamp01((d - a) / h),
         w = 1 - u;
       return x * (1 + 2 * u) * w * w + m * h * u * w * w + y * u * u * (3 - 2 * u) - n * h * u * u * w;
     };
   function dragged(d) {
     const al = PI - 0.906 + along(d),
-      brace = bump(d, 0, 0.06, 0.2, 0.3),
-      oh = bump(d, 0.22, 0.3, 0.42, 0.54),
-      pull = soft((d - 0.42) / 0.3),
-      yank = soft((d - 1.3) / 0.24),
+      brace = beat(d, 0, 0.06, 0.2, 0.3),
+      oh = beat(d, 0.22, 0.3, 0.42, 0.54),
+      pull = ease((d - 0.42) / 0.3),
+      yank = ease((d - 1.3) / 0.24),
       after = PI - 0.906 + along(d - 0.13),
       c = cos(al),
       n = sin(al),
@@ -680,14 +662,14 @@ export function makeActing(me) {
     P.Y = -FULL + 0.906 - along(d);
     P.key = 0;
     P.RL = -31;
-    P.RR = -31 - 5 * soft(d / DRAG);
-    P.w0 = P.w1 = 0.3 - 0.2 * soft(d / DRAG);
+    P.RR = -31 - 5 * ease(d / DRAG);
+    P.w0 = P.w1 = 0.3 - 0.2 * ease(d / DRAG);
     P.lv = 0;
-    P.lid = 0.07 * bump(d, 0.24, 0.29, 0.31, 0.44);
+    P.lid = 0.07 * beat(d, 0.24, 0.29, 0.31, 0.44);
     P.shake = 0.9 * brace;
     P.rx = -0.05 - 0.09 * brace + 0.2 * oh + k * n;
     P.rz = 0.07 * brace - k * c;
-    P.ry = -0.27 * (1 - soft(d / 0.12)) - 0.22 * brace + 0.12 * oh * cos(al - PI) + 0.6 * pull * c;
+    P.ry = -0.27 * (1 - ease(d / 0.12)) - 0.22 * brace + 0.12 * oh * cos(al - PI) + 0.6 * pull * c;
     P.y = -0.07 - 0.11 * brace + 0.06 * pull + 0.34 * yank;
     P.x = (0.45 * pull + 0.25 * yank) * c;
     P.z = (0.45 * pull + 0.25 * yank) * n;
@@ -745,31 +727,31 @@ export function makeActing(me) {
       P.rx = -LEAN * down;
       P.rz = 0;
       if (pulled) {
-        const k = 1 - soft((s - 0.52) / 0.26);
+        const k = 1 - ease((s - 0.52) / 0.26);
         P.y += (pulled.y - 0.03) * (1 - down);
-        P.rx = -LEAN * soft((s - 0.52) / 0.18) + pulled.rx * k;
-        P.rz = pulled.rz * (1 - soft((s - 0.56) / 0.34));
+        P.rx = -LEAN * ease((s - 0.52) / 0.18) + pulled.rx * k;
+        P.rz = pulled.rz * (1 - ease((s - 0.56) / 0.34));
         for (const n of ['ry', 'x', 'z', 'tx', 'tz', 'dR', 'fx', 'fz']) P[n] = pulled[n] * k;
         P.fy = pulled.fy * k;
         P.lv = 0.35 * (1 - k);
       }
     }
     // The boots shoot out in front of him, under the ring, heels on the floor and toes up. The ring stays in the air a moment longer, then its back meets the floor and its front lies on his shins.
-    const out = soft(part(s, 0.52, 0.7)) * (1 - soft((s - 3.3) / 0.2)),
-      toes = soft(part(s, 0.62, 0.8)) * (1 - soft((s - 3.22) / 0.13)),
+    const out = ease(part(s, 0.52, 0.7)) * (1 - ease((s - 3.3) / 0.2)),
+      toes = ease(part(s, 0.62, 0.8)) * (1 - ease((s - 3.22) / 0.13)),
       hop = 1.4 * out * (1 - out);
     if (s >= 0.52) {
-      P.sit = sit ? soft(down * 2) : out;
+      P.sit = sit ? ease(down * 2) : out;
       both({ z: 3.62 * out, x: 0.1 * out, p: -1.24 * toes, y: hop * 0.5, w: 0.1 + 0.03 * out });
       if (pulled) {
-        const k = 1 - soft((s - 0.52) / 0.2);
+        const k = 1 - ease((s - 0.52) / 0.2);
         P.y0 += pulled.y0 * k;
         P.y1 += pulled.y1 * k;
       }
-      const wag = bump(s, 0.95, 1.1, 1.6, 1.8);
+      const wag = beat(s, 0.95, 1.1, 1.6, 1.8);
       P.w0 += 0.16 * sin(t * 6) * wag;
       P.w1 += 0.16 * sin(t * 6 + 1.6) * wag;
-      const c = bump(s, 0.7, 0.85, 1.35, 1.8);
+      const c = beat(s, 0.7, 0.85, 1.35, 1.8);
       P.rz += 0.06 * sin(t * 5) * c;
       P.rx += 0.03 * cos(t * 5) * c;
       P.dizzy = c;
@@ -804,16 +786,16 @@ export function makeActing(me) {
       const w = 0.5 * exp(-g * 5) * (g < 0.8 ? 1 - g / 0.8 : 0),
         q = Q(w * cos(g * 26), 0, w * sin(g * 26)).multiply(flatNut),
         at = spot.clone();
-      at.y = 0.0 + max(0, 1.6 * bump(g, 0, 0.09, 0.09, 0.2) * 0.3) - lowest(hull('nut'), q);
+      at.y = 0.0 + max(0, 1.6 * beat(g, 0, 0.09, 0.09, 0.2) * 0.3) - lowest(hull('nut'), q);
       nut(at, q);
     }
-    P.lid += 0.18 * bump(s, 5.36, 5.42, 5.44, 5.56);
-    P.y += 0.05 * bump(s, 5.36, 5.42, 5.44, 5.58);
-    P.rx += 0.1 * bump(s, hit, hit + 0.05, hit + 0.07, hit + 0.35);
+    P.lid += 0.18 * beat(s, 5.36, 5.42, 5.44, 5.56);
+    P.y += 0.05 * beat(s, 5.36, 5.42, 5.44, 5.58);
+    P.rx += 0.1 * beat(s, hit, hit + 0.05, hit + 0.07, hit + 0.35);
     P.lid +=
-      -0.03 * bump(s, hit, hit + 0.02, hit + 0.03, hit + 0.12) +
-      0.12 * bump(s, hit + 0.05, hit + 0.1, hit + 0.12, hit + 0.3);
-    const lean = bump(s, 2.75, 2.95, 3.0, 3.1);
+      -0.03 * beat(s, hit, hit + 0.02, hit + 0.03, hit + 0.12) +
+      0.12 * beat(s, hit + 0.05, hit + 0.1, hit + 0.12, hit + 0.3);
+    const lean = beat(s, 2.75, 2.95, 3.0, 3.1);
     P.rx += 0.16 * lean;
     P.shake = 0.9 * lean;
     // Up. Shakes the log loose, bangs the pin home, folds up. Never happened.
@@ -833,16 +815,16 @@ export function makeActing(me) {
         [3.88, { z: 0 }],
       ]);
       const flat = 1 - part(s, 3.12, 3.23),
-        air = bump(s, 3.1, 3.16, 3.18, 3.25),
+        air = beat(s, 3.1, 3.16, 3.18, 3.25),
         a = part(s, 3.64, 3.76),
         b = part(s, 3.75, 3.87);
       P.rx = H.rx;
       P.y = mix(min(0, 0.008 - under(Q(H.rx)) - STAND), 0, H.up);
       P.z = H.z;
-      P.sit = 1 - soft((s - 3.36) / 0.12);
+      P.sit = 1 - ease((s - 3.36) / 0.12);
       both({ p: -1.24 * flat, y: 0.22 * air, x: 0.1, w: 0.13 });
-      P.z0 = H.bz * (1 - soft(a));
-      P.z1 = H.bz * (1 - soft(b));
+      P.z0 = H.bz * (1 - ease(a));
+      P.z1 = H.bz * (1 - ease(b));
       P.y0 += 0.2 * sin(PI * a);
       P.y1 += 0.2 * sin(PI * b);
     }
@@ -855,15 +837,15 @@ export function makeActing(me) {
       [4.5, { AL: REST, AR: REST }, 'back'],
       [4.6, { s: RING }, 'back'],
     ]);
-    const pull = bump(s, 3.65, 3.75, 3.85, 3.97);
+    const pull = beat(s, 3.65, 3.75, 3.85, 3.97);
     if (!late.L) {
       P.ry = -0.22 * pull;
       P.rz += 0.09 * pull;
     }
     // No left log: he turns to the empty fork and gives the ring one small shake. Nothing drops out. He stares at it. Then he folds up what he has, as if all were in order.
     else if (s > 3.6) {
-      const to = bump(s, 3.64, 3.78, 4.18, 4.32),
-        sh = bump(s, 3.8, 3.84, 3.96, 4.0);
+      const to = beat(s, 3.64, 3.78, 4.18, 4.32),
+        sh = beat(s, 3.8, 3.84, 3.96, 4.0);
       P.ry = 0.42 * to;
       P.rx += 0.13 * to;
       P.rz -= 0.06 * to;
@@ -871,7 +853,7 @@ export function makeActing(me) {
       P.tz -= 0.05 * sh * sin((s - 3.8) * 42 + 0.6);
       P.shake = 0.4 * sh;
     }
-    const prim = bump(s, 4.55, 4.75, 5.3, 5.5);
+    const prim = beat(s, 4.55, 4.75, 5.3, 5.5);
     P.ry -= 0.3 * prim;
     P.rx = mix(P.rx, -0.07, prim);
     if (s > 4.62) nutHome(spot, (s - 4.62) / 0.8);
@@ -930,8 +912,8 @@ export function makeActing(me) {
       [0.7, { y: 0 }],
       [1.2, { rx: 0 }],
     ]);
-    P.ry = 0.25 * soft((s - 0.6) / 0.3);
-    P.lid = 0.06 * bump(s, 0.95, 1, 1.02, 1.12);
+    P.ry = 0.25 * ease((s - 0.6) / 0.3);
+    P.lid = 0.06 * beat(s, 0.95, 1, 1.02, 1.12);
     face(
       [
         [0, 'grit', 0, 0],
@@ -945,10 +927,10 @@ export function makeActing(me) {
       F.mood = s < 0.45 ? 'shock' : 'grit';
       F.look = g;
       F.up = -0.6;
-      P.ry += 0.2 * g * bump(s, 0.27, 0.35, 0.45, 0.6);
+      P.ry += 0.2 * g * beat(s, 0.27, 0.35, 0.45, 0.6);
     }
     // The hand draws back a hair before the first tick, and the key trembles.
-    const back = soft((s - 0.98) / 0.16);
+    const back = ease((s - 0.98) / 0.16);
     P.Y = DRAW * back;
     P.key = (0.12 + 0.05 * sin(t * 70)) * back;
     P.shake = 0.6 * back;
@@ -956,40 +938,40 @@ export function makeActing(me) {
   const FAR = V(-3.68, 0, 6.43),
     TICK = 0.36,
     SIXTH = PI / 6;
-  function tickTock(s, t) {
+  function tickTock(s) {
     arms(0);
     P.s = LOW;
     P.fx = P.fz = 0;
     const n = min(5.999, s / TICK),
       i = floor(n),
-      e = soft((n - i) / 0.2),
+      e = ease((n - i) / 0.2),
       f = n - i;
     P.Y = -SIXTH * (i + e) + (i ? 0 : DRAW * (1 - e));
     P.key = -(PI / 4) * (i + e);
     P.ry = 0.25;
     P.rz = (i % 2 ? 1 : -1) * 0.07 * mix(i ? -1 : 0, 1, e);
-    P.lid = 0.05 * bump(f, 0, 0.12, 0.16, 0.45);
-    P.y = 0.05 * bump(f, 0, 0.1, 0.12, 0.4);
+    P.lid = 0.05 * beat(f, 0, 0.12, 0.16, 0.45);
+    P.y = 0.05 * beat(f, 0, 0.1, 0.12, 0.4);
     F.look = i % 2 ? 0.7 : -0.7;
     F.mood = 'smug';
     const w = s - 6 * TICK;
     if (w > 0) {
       const hold = part(w, 0, 0.3),
         b = part(w, 0.34, 0.64);
-      P.rz *= 1 - soft(w / 0.1);
-      P.Y = -PI - 0.14 * soft(hold) + (PI + 0.14 + OVER) * b ** 1.4;
+      P.rz *= 1 - ease(w / 0.1);
+      P.Y = -PI - 0.14 * ease(hold) + (PI + 0.14 + OVER) * b ** 1.4;
       P.key *= 1 - b ** 1.4;
-      P.ry = 0.25 + 0.2 * soft(hold) - 0.6 * soft(b);
+      P.ry = 0.25 + 0.2 * ease(hold) - 0.6 * ease(b);
       P.shake = 1.1 * hold * (1 - b);
-      P.y = -0.12 * soft(hold) * (1 - b);
+      P.y = -0.12 * ease(hold) * (1 - b);
       P.RL = P.RR = 6 * b;
       F.look = 0;
       F.mood = w < 0.32 ? 'manic' : w < 0.7 ? 'bellow' : 'grit';
-      F.glow = 0.5 * soft(hold) * (1 - b);
+      F.glow = 0.5 * ease(hold) * (1 - b);
     }
     // The nut goes with the first tick that meets it.
     if (lost.L && w < 0.3 && i > 1) {
-      const see = bump(s, 0.86, 0.95, 1.6, 1.72);
+      const see = beat(s, 0.86, 0.95, 1.6, 1.72);
       F.look = mix(F.look, 0.45, see);
       F.up = -see;
       if (see > 0.5) F.mood = 'grit';
@@ -1036,15 +1018,15 @@ export function makeActing(me) {
       [1.6, { rx: -0.05 }],
       [1.9, { rx: 0.035 }],
     ]);
-    P.y = 0.11 * bump(s, 1.1, 1.18, 1.2, 1.34);
-    P.lid = 0.05 * (bump(s, 0.3, 0.36, 0.38, 0.5) + bump(s, 0.68, 0.73, 0.75, 0.86));
-    P.key = (PI / 4) * (soft((s - 0.3) / 0.07) + soft((s - 0.68) / 0.06) + soft((s - 1.02) / 0.05));
+    P.y = 0.11 * beat(s, 1.1, 1.18, 1.2, 1.34);
+    P.lid = 0.05 * (beat(s, 0.3, 0.36, 0.38, 0.5) + beat(s, 0.68, 0.73, 0.75, 0.86));
+    P.key = (PI / 4) * (ease((s - 0.3) / 0.07) + ease((s - 0.68) / 0.06) + ease((s - 1.02) / 0.05));
     {
       const lie = lost.L ? spot.clone() : V(FAR.x, NUT[1], FAR.z);
       s < 1.75 ? nut(lie) : nutHome(lie, (s - 1.75) / 0.75);
     }
-    P.lid += 0.18 * bump(s, 2.44, 2.5, 2.52, 2.64);
-    P.ry -= 0.16 * bump(s, 1.75, 1.95, 2.3, 2.45);
+    P.lid += 0.18 * beat(s, 2.44, 2.5, 2.52, 2.64);
+    P.ry -= 0.16 * beat(s, 1.75, 1.95, 2.3, 2.45);
     face(
       [
         [0, 'grit', 0.4, -0.2],
@@ -1080,13 +1062,13 @@ export function makeActing(me) {
       }
       return [0, 0];
     };
-  function laugh(p, t) {
+  function laugh(p) {
     const s = 2 * p,
       [h, a] = bounceAt(s),
       [hr] = bounceAt(s - 0.03),
       [hl, al] = bounceAt(s - 0.08),
-      on = soft(p / 0.06) * (1 - soft((p - 0.9) / 0.1)),
-      gather = bump(s, 0.5, 0.6, 0.62, 0.7);
+      on = ease(p / 0.06) * (1 - ease((p - 0.9) / 0.1)),
+      gather = beat(s, 0.5, 0.6, 0.62, 0.7);
     P.Y = 0.1 * al * on;
     P.ry = 0;
     P.s = RING - 0.35 * on + 0.5 * hr * on;
@@ -1109,7 +1091,7 @@ export function makeActing(me) {
   function gasp(p) {
     P.Y = 0;
     P.ry = 0;
-    const up = bump(p, 0, 0.1, 0.55, 0.8);
+    const up = beat(p, 0, 0.1, 0.55, 0.8);
     P.y = 0.27 * up;
     P.rx = -0.1 * up;
     go(p, [
@@ -1121,8 +1103,8 @@ export function makeActing(me) {
       [0.9, { s: 1.82, AL: REST, AR: REST }, 'back'],
       [1, { s: RING }],
     ]);
-    P.lid = 0.3 * bump(p, 0, 0.1, 0.2, 0.4);
-    P.lt = 0.12 * bump(p, 0, 0.1, 0.2, 0.4);
+    P.lid = 0.3 * beat(p, 0, 0.1, 0.2, 0.4);
+    P.lt = 0.12 * beat(p, 0, 0.1, 0.2, 0.4);
     face(
       [
         [0, 'shock', 0, 0.4],
@@ -1135,12 +1117,12 @@ export function makeActing(me) {
     F.brow = p < 0.7 ? 1 : 0;
   }
   function panic(p, t) {
-    const on = soft(p / 0.1) * (1 - soft((p - 0.86) / 0.14)),
+    const on = ease(p / 0.1) * (1 - ease((p - 0.86) / 0.14)),
       a = p * TAU * 2,
       q = t * 22;
-    P.Y = -TAU * 2 * soft(p);
+    P.Y = -TAU * 2 * ease(p);
     P.ry = 0.55 * sin(a * 1.5) * on;
-    P.fy = 0.4 * sin(a * 1.5 - 0.5) * soft((on - 0.3) / 0.7);
+    P.fy = 0.4 * sin(a * 1.5 - 0.5) * ease((on - 0.3) / 0.7);
     P.AL = REST - (0.55 + 0.4 * sin(q * 0.5)) * on;
     P.AR = REST - (0.55 - 0.4 * sin(q * 0.5)) * on;
     P.s = RING + (0.5 + 0.35 * sin(q * 0.5)) * on;
@@ -1158,7 +1140,7 @@ export function makeActing(me) {
     F.brow = 1;
   }
   function ouch(p) {
-    const h = bump(p, -0.02, 0.07, 0.16, 1);
+    const h = beat(p, -0.02, 0.07, 0.16, 1);
     P.Y = 0;
     P.fx = P.fz = 0;
     P.rx = -0.33 * h;
@@ -1166,20 +1148,20 @@ export function makeActing(me) {
     P.ry = 0.12 * h;
     P.p0 = -0.16 * h;
     P.p1 = -0.22 * h;
-    P.s = RING + 0.3 * bump(p, 0.02, 0.18, 0.2, 0.6);
-    P.AL = REST - 0.75 * bump(p, 0, 0.18, 0.25, 0.9);
-    P.AR = REST - 0.6 * bump(p, 0.03, 0.22, 0.3, 0.95);
-    P.lid = 0.25 * bump(p, 0.02, 0.14, 0.18, 0.5);
-    P.lt = -0.14 * bump(p, 0.02, 0.14, 0.18, 0.5);
+    P.s = RING + 0.3 * beat(p, 0.02, 0.18, 0.2, 0.6);
+    P.AL = REST - 0.75 * beat(p, 0, 0.18, 0.25, 0.9);
+    P.AR = REST - 0.6 * beat(p, 0.03, 0.22, 0.3, 0.95);
+    P.lid = 0.25 * beat(p, 0.02, 0.14, 0.18, 0.5);
+    P.lt = -0.14 * beat(p, 0.02, 0.14, 0.18, 0.5);
     F.mood = p < 0.7 ? 'stun' : 'grit';
     F.flinch = -h;
     F.look = F.up = 0;
   }
   // ---- dizzy: he keeps the ring up with his hips, round and round, like a hoop
   function dizzy(p, t) {
-    const on = soft(p / 0.12) * (1 - soft((p - 0.86) / 0.13)),
+    const on = ease(p / 0.12) * (1 - ease((p - 0.86) / 0.13)),
       a = t * 5.6;
-    P.Y = -(t * 5.6) * 0.0 - TAU * soft(p);
+    P.Y = -(t * 5.6) * 0.0 - TAU * ease(p);
     P.ry = 0;
     P.fx = P.fz = 0;
     P.x = 0.2 * cos(a) * on;
@@ -1212,7 +1194,7 @@ export function makeActing(me) {
     const lie = V(6.6, NUT[1], 3.2);
     s < 7.95 ? nut(lie) : nutHome(lie, (s - 7.95) / 0.85);
   };
-  function fidget(s, t) {
+  function fidget(s) {
     // Without the left log there is nothing to push the nut with: he only ticks on.
     const none = lost.L && lost.R;
     if (none || (lost.L && s < 5)) return;
@@ -1222,14 +1204,14 @@ export function makeActing(me) {
     if (s < 5) {
       lidPop(s);
       const REACH = [-0.53, -1.5],
-        q = bump(s, 0.3, 0.85, 3.95, 4.15),
-        tap = (a) => bump(s, a, a + 0.1, a + 0.12, a + 0.3),
+        q = beat(s, 0.3, 0.85, 3.95, 4.15),
+        tap = (a) => beat(s, a, a + 0.1, a + 0.12, a + 0.3),
         T1 = 1.35,
         T2 = 2.55,
-        d1 = 0.16 * soft((s - T1) / 0.1),
-        d2 = 0.1 * soft((s - T2) / 0.08),
+        d1 = 0.16 * ease((s - T1) / 0.1),
+        d2 = 0.1 * ease((s - T2) / 0.08),
         dir = V(-0.4, 0, 0.92);
-      const k = soft(s / 0.4);
+      const k = ease(s / 0.4);
       P.Y = mix(P.Y * (1 - k), REACH[0], q);
       P.s = mix(RING, 0.83, q);
       P.AR = mix(REST, 0.6, q);
@@ -1244,21 +1226,21 @@ export function makeActing(me) {
       P.AL += 0.17 * (tap(T1) + tap(T2)) + 0.05 * q * 0;
       P.rx = 0.1 * q;
       P.ry = 0.2 * q;
-      const cock = bump(s, 1.7, 1.9, 2.3, 2.45) - bump(s, 2.85, 3.05, 3.3, 3.45);
+      const cock = beat(s, 1.7, 1.9, 2.3, 2.45) - beat(s, 2.85, 3.05, 3.3, 3.45);
       P.rz = 0.11 * cock;
       P.lv = 0.2;
-      P.shake = 0.3 * (bump(s, 1.1, 1.2, 1.35, 1.4) + bump(s, 2.35, 2.45, 2.55, 2.6));
+      P.shake = 0.3 * (beat(s, 1.1, 1.2, 1.35, 1.4) + beat(s, 2.35, 2.45, 2.55, 2.6));
       {
-        const proud = bump(s, 3.38, 3.95, 4.02, 4.16);
+        const proud = beat(s, 3.38, 3.95, 4.02, 4.16);
         P.y = 0.24 * proud;
         P.rx -= 0.14 * proud;
-        P.lid += 0.1 * bump(s, 3.6, 3.95, 4.0, 4.1);
+        P.lid += 0.1 * beat(s, 3.6, 3.95, 4.0, 4.1);
         P.s += 0.12 * proud;
       }
       const gone = s - 4.03,
         base = spot.clone().addScaledVector(dir, d1 + d2 - 0.26);
       if (s < 1.25) nutIn(s);
-      else if (gone < 0) nut(base.lerp(spot, 1 - soft((s - T1) / 0.1)), Q(0, 0.3 + 1.2 * d1 - 2 * d2, 0));
+      else if (gone < 0) nut(base.lerp(spot, 1 - ease((s - T1) / 0.1)), Q(0, 0.3 + 1.2 * d1 - 2 * d2, 0));
       else {
         const o = toss(gone, base, V(6.6, 0, 3.2), 7, 0.8, hull('nut'), flatNut, 18);
         nut(o.at, o.q);
@@ -1280,34 +1262,34 @@ export function makeActing(me) {
       );
     } else {
       // Shoulders up, both logs level, very proud. Clunk: the left one. He heaves it up. Clunk: the right one. Up. Level at last ... clunk, clunk. He lets them.
-      const fall = (a) => soft((s - a) / 0.13),
-        up = (a) => soft((s - a) / 0.28),
+      const fall = (a) => ease((s - a) / 0.13),
+        up = (a) => ease((s - a) / 0.28),
         sag = one ? 0.22 * part(s, 6.75, 7.45) ** 2 : 0,
         A = fall(5.5) - up(6.12) + sag + (1 - sag) * fall(7.45),
         B = one ? 0 : fall(6.44) - up(6.98) + fall(7.45),
         L = lost.L ? 0 : A,
         R = lost.L ? A : B,
-        back = soft((s - 8.5) / 0.4),
-        on = soft((s - 5) / 0.35) * (1 - back);
+        back = ease((s - 8.5) / 0.4),
+        on = ease((s - 5) / 0.35) * (1 - back);
       if (!lost.L) nutAt(s);
       P.Y = lost.L ? mix(P.Y, 0, on) : 0;
       P.AL = P.AR = mix(REST, 0.12, on);
       P.dL = mix(0, -0.2 + 0.44 * L, on);
       P.dR = mix(0, -0.2 + 0.44 * R, on);
-      const heave = bump(s, 6.08, 6.22, 6.3, 6.42) - (one ? 0 : bump(s, 6.94, 7.08, 7.16, 7.28)),
+      const heave = beat(s, 6.08, 6.22, 6.3, 6.42) - (one ? 0 : beat(s, 6.94, 7.08, 7.16, 7.28)),
         lop = (L - R) * on,
-        tired = soft((s - 7.48) / 0.14) * (1 - back);
+        tired = ease((s - 7.48) / 0.14) * (1 - back);
       P.rz = -0.15 * lop + 0.06 * heave * g;
       P.tz = -0.07 * lop;
       P.lv = 0.6;
       P.x = 0.16 * lop;
       P.fx = P.fz = 0;
       P.s = mix(RING, 1.86, on) - 0.32 * tired;
-      P.y = 0.1 * abs(heave) + 0.05 * on * (1 - tired) - 0.12 * bump(s, 7.6, 7.9, 8.3, 8.8);
-      P.rx = -0.05 * on * (1 - tired) + 0.17 * bump(s, 7.62, 7.9, 8.3, 8.8);
+      P.y = 0.1 * abs(heave) + 0.05 * on * (1 - tired) - 0.12 * beat(s, 7.6, 7.9, 8.3, 8.8);
+      P.rx = -0.05 * on * (1 - tired) + 0.17 * beat(s, 7.62, 7.9, 8.3, 8.8);
       P.ry = 0.16 * lop;
-      if (one) P.shake = 1.4 * bump(s, 6.7, 7.3, 7.42, 7.5);
-      P.lid = 0.07 * bump(s, 8.0, 8.08, 8.2, 8.45);
+      if (one) P.shake = 1.4 * beat(s, 6.7, 7.3, 7.42, 7.5);
+      P.lid = 0.07 * beat(s, 8.0, 8.08, 8.2, 8.45);
       face(
         [
           [5, 'smug', 0, 0.2],
@@ -1339,7 +1321,7 @@ export function makeActing(me) {
     UPW = V(0, 1, 0);
   function loose(side, d, a0, y0, y1 = 6, hit = -1) {
     const [far, turn, dx, dz] = PATH[side],
-      e = 1 - (1 - clamp((d - 0.06) / 1.5)) ** 2.2,
+      e = 1 - (1 - clamp01((d - 0.06) / 1.5)) ** 2.2,
       a = a0 + turn * e,
       sg = side === 'L' ? 1 : -1,
       c = cos(a0),
@@ -1356,11 +1338,11 @@ export function makeActing(me) {
     };
     P['off' + side] = 1;
     if (hit > 0) {
-      const w = ROLL * (1 - (1 - clamp(hit / 0.85)) ** 3.2),
+      const w = ROLL * (1 - (1 - clamp01(hit / 0.85)) ** 3.2),
         o = F[side];
       o.at.applyAxisAngle(UPW, -w);
       o.q.premultiply(Q(0, -w, 0));
-      o.at.y += 0.3 * bump(hit, 0, 0.07, 0.08, 0.2);
+      o.at.y += 0.3 * beat(hit, 0, 0.07, 0.08, 0.2);
       o.spin -= (6.4 * w) / STUD;
     }
   }
@@ -1373,7 +1355,7 @@ export function makeActing(me) {
   const HITLOG = 2.32,
     A2 = 0.5,
     OFF2 = 3.25; // where the second log points when it comes off, and when
-  function disarmed(s, t) {
+  function disarmed(s) {
     P.fx = P.fz = 0;
     P.ry = 0;
     P.Y = 0;
@@ -1386,9 +1368,9 @@ export function makeActing(me) {
     loose('R', s, PI, LOW, 6, s - HITLOG);
     pinOff('R', s, PI);
     P.lv = 0.3;
-    P.rz = -0.13 * bump(s, 0, 0.08, 0.14, 0.5);
+    P.rz = -0.13 * beat(s, 0, 0.08, 0.14, 0.5);
     P.s = LOW + 0.0;
-    P.ry = -0.4 * bump(s, 0.28, 0.5, 1.0, 1.25);
+    P.ry = -0.4 * beat(s, 0.28, 0.5, 1.0, 1.25);
     P.rx = 0.03;
     // On with one. The log is heavy and there is nothing on the other side: it drags him about like a badly loaded wheel.
     go(s, [
@@ -1408,38 +1390,38 @@ export function makeActing(me) {
       [4.2, { s: 1.85 }],
       [4.35, { s: LOW }, 'in'],
     ]);
-    const pull = bump(s, 1.6, 1.95, 3.1, 3.4),
+    const pull = beat(s, 1.6, 1.95, 3.1, 3.4),
       a = -P.Y;
     P.rx = 0.03 + 0.17 * pull * sin(a);
     P.rz -= 0.17 * pull * cos(a);
     P.x = 0.3 * pull * cos(a);
     P.z = 0.3 * pull * sin(a);
     P.lv = mix(0.3, 0.05, pull);
-    P.RL = -1.2 * TAU * soft((s - 1.6) / 1.6);
+    P.RL = -1.2 * TAU * ease((s - 1.6) / 1.6);
     const tilt = pull * 0.9;
     P.y0 = 0.22 * tilt * max(0, cos(a));
     P.y1 = 0.22 * tilt * max(0, -cos(a));
-    P.shake = 0.5 * bump(s, 1.3, 1.6, 1.7, 1.8);
+    P.shake = 0.5 * beat(s, 1.3, 1.6, 1.7, 1.8);
     if (s >= OFF2) {
       const d = s - OFF2;
       loose('L', d, A2, 1.85, 5);
       pinOff('L', d, A2);
-      P.rz += 0.16 * bump(d, 0, 0.1, 0.15, 0.6);
-      P.rx -= 0.1 * bump(d, 0, 0.1, 0.15, 0.6);
+      P.rz += 0.16 * beat(d, 0, 0.1, 0.15, 0.6);
+      P.rx -= 0.1 * beat(d, 0, 0.1, 0.15, 0.6);
     }
     // And now with the two empty forks, three times round, as hard as he can.
     const e = part(s, 4.45, 5.85);
     P.Y +=
       -3 * TAU * (e < 0.8 ? (e / 0.8) ** 1.6 * 0.86 : 0.86 + 0.14 * (1 - (1 - (e - 0.8) / 0.2) ** 2)) +
       (e >= 1 ? 3 * TAU : 0);
-    P.Y += A2 * soft(e) * 1;
-    const v = bump(e, 0, 0.4, 0.8, 1);
+    P.Y += A2 * ease(e) * 1;
+    const v = beat(e, 0, 0.4, 0.8, 1);
     P.rx += 0.05 * v * sin(s * 20);
     P.rz += 0.05 * v * cos(s * 20);
     P.shake += 0.6 * v;
-    P.rx += -0.08 * bump(s, 5.8, 5.95, 6.15, 6.3) + 0.15 * bump(s, 6.3, 6.5, 6.75, 6.95);
-    P.ry = P.ry + 0.2 * bump(s, 6.3, 6.5, 6.75, 6.9);
-    P.y += 0.05 * bump(s, 5.86, 5.95, 6.0, 6.15);
+    P.rx += -0.08 * beat(s, 5.8, 5.95, 6.15, 6.3) + 0.15 * beat(s, 6.3, 6.5, 6.75, 6.95);
+    P.ry = P.ry + 0.2 * beat(s, 6.3, 6.5, 6.75, 6.9);
+    P.y += 0.05 * beat(s, 5.86, 5.95, 6.0, 6.15);
     face(
       [
         [0, 'stun', -0.6, 0],
@@ -1465,11 +1447,11 @@ export function makeActing(me) {
     );
     {
       const see = (d) =>
-        0.55 * soft((s - 6.84 - d) / 0.1) - 1.08 * soft((s - 7.16 - d) / 0.12) + 0.53 * soft((s - 7.46 - d) / 0.3);
+        0.55 * ease((s - 6.84 - d) / 0.1) - 1.08 * ease((s - 7.16 - d) / 0.12) + 0.53 * ease((s - 7.46 - d) / 0.3);
       P.ry += see(0);
       P.Y += 0.55 * see(0.08) * (s > 6.5 ? 1 : 0);
-      const small = soft((s - 7.42) / 0.4);
-      P.y += 0.07 * bump(s, 6.84, 6.9, 6.94, 7.06) + 0.07 * bump(s, 7.16, 7.23, 7.27, 7.4) - 0.13 * small;
+      const small = ease((s - 7.42) / 0.4);
+      P.y += 0.07 * beat(s, 6.84, 6.9, 6.94, 7.06) + 0.07 * beat(s, 7.16, 7.23, 7.27, 7.4) - 0.13 * small;
       P.rx += 0.05 * small;
     }
     F.brow = s > 6.4 ? 1 : 0;
@@ -1493,7 +1475,7 @@ export function makeActing(me) {
       PEEK = 2.86,
       n = part(s, 2.98, 4.15) * 6,
       i = floor(min(5.999, n)),
-      down = s < 2.98 ? 0 : (i + soft((n - i) / 0.35)) / 6;
+      down = s < 2.98 ? 0 : (i + ease((n - i) / 0.35)) / 6;
     P.s = LOW;
     go(s, [
       [0.12, { s: LOW - 0.08 }],
@@ -1507,19 +1489,19 @@ export function makeActing(me) {
     if (down > 0) P.s = mix(HIDE, LOW, down);
     // He shivers in two bouts, holds his breath in between, and is a little smaller after each. d: the ring comes .04 s later.
     const fit = (x) =>
-        bump(x, 0.46, 0.51, 0.76, 0.84) + bump(x, 1.0, 1.05, 1.28, 1.36) + 0.6 * bump(x, 2.56, 2.6, 2.68, 2.74),
+        beat(x, 0.46, 0.51, 0.76, 0.84) + beat(x, 1.0, 1.05, 1.28, 1.36) + 0.6 * beat(x, 2.56, 2.6, 2.68, 2.74),
       shiver = fit(s),
       late = fit(s - 0.04),
-      sunk = soft((s - 0.46) / 0.35) + soft((s - 1.0) / 0.32),
-      hid = soft((s - 0.3) / 0.2) * (1 - soft((s - 2.9) / 0.9)),
-      breath = bump(s, 2.7, 2.88, 2.9, 3.06),
+      sunk = ease((s - 0.46) / 0.35) + ease((s - 1.0) / 0.32),
+      hid = ease((s - 0.3) / 0.2) * (1 - ease((s - 2.9) / 0.9)),
+      breath = beat(s, 2.7, 2.88, 2.9, 3.06),
       left = part(s, 1.74, 1.82),
       right = part(s, 2.05, 2.13),
-      back = soft((s - 2.36) / 0.1),
+      back = ease((s - 2.36) / 0.1),
       HZ = 10 * TAU,
-      wag = (a, b) => 0.2 * (-soft(a) + 2.1 * soft(b)) * (1 - back);
-    P.y = -0.13 - 0.07 * sunk * (1 - down) + 0.05 * down + 0.17 * breath + 0.16 * bump(s, 2.34, 2.42, 2.44, 2.6);
-    P.rx = 0.05 * hid + 0.07 * down - 0.09 * breath - 0.1 * bump(s, 2.34, 2.42, 2.46, 2.64);
+      wag = (a, b) => 0.2 * (-ease(a) + 2.1 * ease(b)) * (1 - back);
+    P.y = -0.13 - 0.07 * sunk * (1 - down) + 0.05 * down + 0.17 * breath + 0.16 * beat(s, 2.34, 2.42, 2.44, 2.6);
+    P.rx = 0.05 * hid + 0.07 * down - 0.09 * breath - 0.1 * beat(s, 2.34, 2.42, 2.46, 2.64);
     P.w0 = P.w1 = 0.1 - 0.16 * hid;
     P.lv = 0;
     P.rz = 0.03 * shiver * P.calm * sin(s * HZ);
@@ -1545,8 +1527,8 @@ export function makeActing(me) {
       F.up = s > 4.12 ? -0.8 : 0.1;
     }
     // Down. One long breath out.
-    P.y += 0.05 * bump(s, 4.15, 4.28, 4.3, 4.55);
-    P.key -= 0.4 * soft((s - 4.2) / 0.3);
+    P.y += 0.05 * beat(s, 4.15, 4.28, 4.3, 4.55);
+    P.key -= 0.4 * ease((s - 4.2) / 0.3);
   }
   // ---- Later. One log is back on, and there is a garden. The bed stands still and he works along it: log up, hold, down with his whole weight, up, and there is a row. One small shuffle back, the next row.
   // Hiccup! The log hops, and one hole is out of line. He stops dead. Log high, aim, one short push, and it is where it belongs. Proud. The little one puts a seed in each and jumps it shut, so the bed is smooth again for the next day.
@@ -1586,7 +1568,7 @@ export function makeActing(me) {
       [b, x2, z2] = PATHP[i + 1],
       u = (s - a) / (b - a),
       far = hypot(x2 - x, z2 - z),
-      e = soft(u);
+      e = ease(u);
     return {
       x: mix(x, x2, e),
       z: mix(z, z2, e),
@@ -1594,7 +1576,7 @@ export function makeActing(me) {
       go: far > 0.05,
     };
   }
-  function helps(s, t) {
+  function helps(s) {
     without();
     F.nut = F.L = F.pinL = null;
     F.R = F.pinR = { gone: true };
@@ -1627,7 +1609,7 @@ export function makeActing(me) {
       [7.1, { up: 0.6 }],
       [7.4, { up: 0.45 }],
     ]);
-    const slide = (a, b) => soft(part(s, a, b)),
+    const slide = (a, b) => ease(part(s, a, b)),
       way = (k) => {
         let z = R1;
         for (const [i, a] of [
@@ -1650,11 +1632,11 @@ export function makeActing(me) {
     P.z1 = way(1);
     P.y0 = 0.2 * step(0);
     P.y1 = 0.2 * step(1);
-    const hop = bump(s, 2.44, 2.5, 2.52, 2.68),
-      stare = bump(s, 3.04, 3.14, 3.38, 3.5),
-      aimed = bump(s, 3.5, 3.66, 3.9, 3.98),
-      nods = bump(s, 4.94, 5.04, 5.06, 5.18) + 0.7 * bump(s, 5.22, 5.32, 5.34, 5.48),
-      proud = bump(s, 4.7, 4.92, 6.1, 6.35),
+    const hop = beat(s, 2.44, 2.5, 2.52, 2.68),
+      stare = beat(s, 3.04, 3.14, 3.38, 3.5),
+      aimed = beat(s, 3.5, 3.66, 3.9, 3.98),
+      nods = beat(s, 4.94, 5.04, 5.06, 5.18) + 0.7 * beat(s, 5.22, 5.32, 5.34, 5.48),
+      proud = beat(s, 4.7, 4.92, 6.1, 6.35),
       walk = step(0) - step(1);
     P.AR = 0;
     P.AL = 0;
@@ -1664,7 +1646,7 @@ export function makeActing(me) {
     P.tz = 0.26 * H.up;
     P.RL =
       (PI / 5) * (1 - part(s, 0.62, 0.9)) * (s < 1.5 ? 1 : 0) -
-      0.9 * soft(part(s, 2.5, 2.6)) * (s < 3.2 ? 1 : 0) +
+      0.9 * ease(part(s, 2.5, 2.6)) * (s < 3.2 ? 1 : 0) +
       (s >= 3.2 && s < 4.0 ? -0.9 * (1 - part(s, 3.2, 3.5)) : 0);
     P.rz = 0.15 * H.up - 0.25 * H.push + 0.07 * walk;
     P.x = -0.12 * H.up + 0.3 * H.push;
@@ -1674,12 +1656,12 @@ export function makeActing(me) {
     P.shake = 0.8 * H.push + 0.5 * aimed;
     P.lid = 0.05 * min(1, H.push) + 0.3 * hop;
     P.lt = 0.1 * hop;
-    P.key = -(PI / 4) * (floor(s / 0.4625) + soft(((s / 0.4625) % 1) / 0.24));
+    P.key = -(PI / 4) * (floor(s / 0.4625) + ease(((s / 0.4625) % 1) / 0.24));
     // Holes: there as soon as the log is off them; shut when the little one lands.
     const open = [],
       tall = [0, 1, 2].map((i) => [HOLE[i] - BED.x, 2.75, 0.85 + 0.15 * (i % 2) + 0.05 * sin(s * 4 + i)]),
       fall = [],
-      shut = (a) => 1 - soft((s - a - 0.17) / 0.08);
+      shut = (a) => 1 - ease((s - a - 0.17) / 0.08);
     for (let i = 0; i < 3; i++) {
       if (s > 0.6) open.push([HOLE[i] - BED.x, R1, shut(SEED1[2 - i])]);
       if (s > 2.38 && i !== 1) open.push([HOLE[i] - BED.x, R2, shut(SEED2[i])]);
@@ -1700,13 +1682,13 @@ export function makeActing(me) {
           ]);
       });
     const o = little(s),
-      jump = 0.3 * bump(s, 2.6, 2.7, 2.7, 2.82) + 0.42 * bump(s, 4.02, 4.12, 4.12, 4.26),
-      nodP = bump(s, 5.02, 5.1, 5.12, 5.24),
-      toHim = bump(s, 3.42, 3.56, 4.4, 4.55),
-      toHole = bump(s, 2.98, 3.06, 3.36, 3.46);
+      jump = 0.3 * beat(s, 2.6, 2.7, 2.7, 2.82) + 0.42 * beat(s, 4.02, 4.12, 4.12, 4.26),
+      nodP = beat(s, 5.02, 5.1, 5.12, 5.24),
+      toHim = beat(s, 3.42, 3.56, 4.4, 4.55),
+      toHole = beat(s, 2.98, 3.06, 3.36, 3.46);
     F.bed = { open, tall, fall };
     F.pal = {
-      at: V(o.x, BED.soil + o.y + jump + 0.12 * abs(sin(s * 9)) * bump(s, 0, 0.1, 0.9, 1.1) * 0.5, o.z),
+      at: V(o.x, BED.soil + o.y + jump + 0.12 * abs(sin(s * 9)) * beat(s, 0, 0.1, 0.9, 1.1) * 0.5, o.z),
       q: Q(
         0.14 * nodP + 0.22 * toHole,
         -0.35 - 1.6 * toHim + 2.95 * toHole + (o.go ? 0.2 * sin(s * 14) : 0),
@@ -1745,7 +1727,7 @@ export function makeActing(me) {
     P.ry = 0;
     P.key = -30 * u ** 3;
     P.Y = -26 * u ** 3;
-    arms(REST * (1 - soft((s - 0.25) / 0.6)));
+    arms(REST * (1 - ease((s - 0.25) / 0.6)));
     P.s = RING;
     go(s, [
       [0.25, { s: LOW }],
@@ -1754,7 +1736,7 @@ export function makeActing(me) {
       [BURST, { s: 4.9 }, 'in'],
     ]);
     P.RL = P.RR = 20 * u * u;
-    P.rx = -0.2 * bump(s, 0, 0.1, 0.14, 0.4) + 0.08 * u * sin(t * 21);
+    P.rx = -0.2 * beat(s, 0, 0.1, 0.14, 0.4) + 0.08 * u * sin(t * 21);
     P.rz = 0.09 * u * cos(t * 21);
     P.shake = 0.3 + 1.2 * u;
     const n = (s > 0.75) + (s > 1.15) + (s > 1.5);
@@ -1791,7 +1773,6 @@ export function makeActing(me) {
     q = Q(),
     v = V(),
     w = V(),
-    M = new T.Matrix4(),
     keyAt = J.key.position.clone(),
     keyTurn = J.key.quaternion.clone(),
     Zq = Q(),
@@ -1854,7 +1835,7 @@ export function makeActing(me) {
       if (off && o) {
         place('arm' + side, o);
         J['roll' + side].rotation.set(o.spin, 0, 0);
-        const k = 1 - soft(o.d / 0.15);
+        const k = 1 - ease(o.d / 0.15);
         if (k > 0) {
           v.set(s * ELBOW, 0, 0)
             .applyQuaternion(qr)
@@ -1884,7 +1865,7 @@ export function makeActing(me) {
       }
       if (pin?.at) {
         place('latch' + side, pin);
-        const k = 1 - soft(pin.d / 0.12);
+        const k = 1 - ease(pin.d / 0.12);
         if (k > 0) {
           v.set(s * ELBOW, 0, 0)
             .applyQuaternion(qr)
@@ -1933,14 +1914,14 @@ export function makeActing(me) {
     f.brow = F.brow;
     f.glow = max(0, F.glow);
     f.flinch = F.flinch;
-    f.flash = clamp(S.flash ?? 0);
+    f.flash = clamp01(S.flash ?? 0);
     f.reduce = !!S.reduce;
     const flash = me.paint?.shared?.uFlash;
-    if (flash) flash.value = clamp(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
+    if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
 
   const KEEP = new Set(['t', 'calm', 'boom', 'offL', 'offR', 'dizzy', 'sit', 'RL', 'RR']);
-  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (kit/seam.js), so his own fade is off then.
   let downed = false;
   const seam = makeSeam(me, 'body>thigh*>leg*>boot* body>ring>race ring>arm*>latch*');
   function pose(s) {
@@ -1971,7 +1952,7 @@ export function makeActing(me) {
     wasK = key;
     wasT = t;
     was = k;
-    const left = from ? 1 - soft((t - start) / 0.16) : 0;
+    const left = from ? 1 - ease((t - start) / 0.16) : 0;
     if (left > 0) {
       const f = { ...from, fx: from.fx ?? from.x, fz: from.fz ?? from.z };
       P.fx ??= P.x;

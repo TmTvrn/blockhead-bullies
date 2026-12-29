@@ -2,7 +2,8 @@
 import { mark, wearOf } from '../../../bullies-v2/skin/marks.js';
 import { rub as wear } from '../../kit/rub.js';
 const KEPT = new Set(['gasket', 'sole', 'face mount', 'hip ring', 'ears']);
-// Dragged on his belly behind his own fist; the back knows every wall, the grip every hand. How bare each edge is worn, by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
+// Dragged on his belly behind his own fist; the back knows every wall, the grip every hand. How bare each edge is worn,
+// by where it is on the part: over 1 broad bare metal, .9 a chipped line, .8 nearly whole.
 const RUB = {
   shell: (x, y) => (y < -0.7 ? 1.14 : y > 1.1 ? 0.96 : 0.88),
   'back shell': (x, y, z) => (y < -0.7 ? 1.06 : z < -0.8 ? 1.0 : 0.86),

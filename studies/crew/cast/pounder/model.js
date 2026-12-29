@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
-import { screw, rivet, bolt, key, pin, bearing } from '../../../bullies-v2/kit/hardware.js';
+import { screw, rivet, bolt, key, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
 const { PI, sin, cos, abs } = Math;
@@ -31,7 +31,7 @@ export const UPPER = 1.32,
   PINION = 0.13,
   CRANK = [-1.16, 1.42, 0.5],
   GRIP = [-0.4, 0.62, 0];
-export const FINGERS = [
+const FINGERS = [
     [-0.93, [0]],
     [0, [-0.31, 0.31]],
     [0.93, [0]],
@@ -50,7 +50,7 @@ export const THUMB = {
   ],
   long: 0.62,
 };
-export const SOLE = { back: -0.7, front: 1.08, wide: 0.56 };
+const SOLE = { back: -0.7, front: 1.08, wide: 0.56 };
 export const PEG = [-2.75, 0, 2.9]; // where the bench stands and the peg goes in
 
 const oct = (a, b, y, c = 0.5, z = 0) =>
@@ -78,8 +78,7 @@ const half = (l, s, gap) => {
   });
   return o;
 };
-const reg = (a, y) => oct(a, a, y, a * 0.5858),
-  eight = (a) => reg(a, 0).map(([x, , z]) => [x, -z]); // a regular octagon, flat side to the front
+const reg = (a, y) => oct(a, a, y, a * 0.5858); // a regular octagon, flat side to the front
 // Turns a lathe drawn along y so that it runs along x.
 const X = (x, y, z, s = 1) => at(x, y, z, 0, 0, (-s * PI) / 2);
 

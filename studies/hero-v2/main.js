@@ -1,14 +1,14 @@
 // The hero in his gray room: turn him around, look at every map he wears, hit him, or play him with the original's moves.
 import * as T from 'three';
 import { makeRoom } from './room.js';
-import { dress, SCALE } from './rig.js';
 import { build } from './hero.js';
 import { makePlace } from './place.js';
 import { makeMoves } from './moves.js';
 import { makeActing } from './acting.js';
 import { makeProps } from './props.js';
 import { makeSparks } from './sparks.js';
-const { sin, cos, min, max, hypot, exp, PI, abs } = Math,
+import { thumbButton, thumbStick } from '../shared/thumbs.js';
+const { sin, cos, min, max, hypot, exp, abs } = Math,
   $ = (id) => document.getElementById(id),
   clamp = (x, a, b) => min(b, max(a, x)),
   q = new URLSearchParams(location.search);
@@ -113,7 +113,7 @@ async function start() {
   }
   // ---- in play
   const keys = new Set(),
-    stick = { id: null, x: 0, y: 0 },
+    stick = thumbStick(),
     want = { x: 0, z: 0 },
     GO = {
       KeyW: [0, 1],
@@ -262,7 +262,6 @@ async function start() {
     if (playing && e.pointerType === 'mouse') release('hands');
     if (drag?.id !== e.pointerId) return;
     if (!drag.far && hurting) strike(e.clientX, e.clientY);
-    if (e.timeStamp - (drag.last ?? 0) < 0) view.dyaw = 0;
     drag = null;
   };
   el.addEventListener('pointerup', up);
@@ -323,44 +322,16 @@ async function start() {
     keys.clear();
     moves.release.all();
   });
-  const hold = (id, n) => {
-    const o = $(id);
-    o.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      o.setPointerCapture(e.pointerId);
-      press(n);
-    });
-    for (const x of ['pointerup', 'pointercancel']) o.addEventListener(x, () => release(n));
-  };
-  hold('tjump', 'jump');
-  hold('thand', 'hands');
-  hold('tclap', 'clap');
-  const pad = $('stick'),
-    nub = $('nub'),
-    tilt = (e) => {
-      const r = pad.getBoundingClientRect(),
-        k = r.width / 2;
-      let x = (e.clientX - r.left - k) / (k * 0.75),
-        y = (e.clientY - r.top - k) / (k * 0.75);
-      const l = max(1, hypot(x, y));
-      x /= l;
-      y /= l;
-      stick.x = x;
-      stick.y = -y;
-      nub.style.transform = `translate(${x * k * 0.55}px,${y * k * 0.55}px)`;
-    };
-  pad.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    pad.setPointerCapture(e.pointerId);
-    stick.id = e.pointerId;
-    tilt(e);
-  });
-  pad.addEventListener('pointermove', (e) => e.pointerId === stick.id && tilt(e));
-  for (const n of ['pointerup', 'pointercancel'])
-    pad.addEventListener(n, () => {
-      Object.assign(stick, { id: null, x: 0, y: 0 });
-      nub.style.transform = '';
-    });
+  for (const [id, n] of [
+    ['tjump', 'jump'],
+    ['thand', 'hands'],
+    ['tclap', 'clap'],
+  ])
+    thumbButton(
+      id,
+      () => press(n),
+      () => release(n),
+    );
   // ---- buttons
   const spin = (on) => {
       view.spin = on;

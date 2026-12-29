@@ -1,13 +1,17 @@
-// Tuba: a square red block that carries one huge round funnel over his head on a fat bent neck. 7.5 units tall, soles on y = 0, facing +z.
-// Joints: all > body (middle of the block) > plate, cheekL/R (rubber, they fill with air), key, bell (the coupling behind his head, hinge on x;
-//   this is where it comes off) > cork (sits in the throat). all > boots and legs; kite0/1 and wave0..2 (rings of sound) for the moments that need them.
-// The air has one way: key and works press it into the cheeks, from there through the neck, past the cork, out of the bell.
+// Tuba: a square red block that carries one huge round funnel over his head on a fat bent neck. 7.5 units tall, soles
+// on y = 0, facing +z.
+// Joints: all > body (middle of the block) > plate, cheekL/R (rubber, they fill with air), key, bell (the coupling
+// behind his head, hinge on x;
+//   this is where it comes off) > cork (sits in the throat). all > boots and legs; kite0/1 and wave0..2 (rings of
+//     sound) for the moments that need them.
+// The air has one way: key and works press it into the cheeks, from there through the neck, past the cork, out of the
+// bell.
 import * as T from 'three';
 import { at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber } from '../../kit/stuff.js';
-import { Board, boots } from './feet.js';
+import { Board, boots } from '../../kit/acting/boots.js';
 import { marks } from './marks.js';
 const { cos, sin, PI } = Math,
   X = [
@@ -24,10 +28,10 @@ export const STAND = 2.62,
   COUPLE = [0, 1.98, -1.42],
   AXIS = 1.42,
   THROAT = 0.45,
-  LONG = 2.3,
-  MOUTH = 1.72,
-  SEAT = 0.62; // AXIS: how high the middle line of the bell lies over the hinge
-export const WORN = {
+  LONG = 2.3;
+const MOUTH = 1.72;
+export const SEAT = 0.62; // AXIS: how high the middle line of the bell lies over the hinge
+const WORN = {
   block: 0.915,
   bell: 0.84,
   neck: 0.86,
@@ -38,7 +42,7 @@ export const WORN = {
   ear: 0.87,
 };
 // Half width of the bell at u (0 throat, 1 mouth).
-export const flare = (u) => 0.46 + 0.42 * u + (MOUTH - 0.88) * u ** 3.4;
+const flare = (u) => 0.46 + 0.42 * u + (MOUTH - 0.88) * u ** 3.4;
 export function makeModel() {
   const nodes = [],
     parts = [],
@@ -369,7 +373,8 @@ export function makeModel() {
     parts.push({ node: 'wave' + i, mesh, name: 'wave' });
     return mesh;
   });
-  for (const p of parts) if (['wave'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['wave'].includes(p.name)) p.mesh.userData.stays = true;
   return {
     nodes,
     parts,

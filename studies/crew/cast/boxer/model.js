@@ -1,27 +1,32 @@
-// The boxer: a red box of a champion on a tall steel coil over a blue tray. He is about 7.6 units tall, soles on y = 0, facing +z.
-// Joints: tray (floor) > seat (rides on the sponge); tray > body (middle of the flange on top of the coil) > hips (belt and lower shell),
+// The boxer: a red box of a champion on a tall steel coil over a blue tray. He is about 7.6 units tall, soles on y = 0,
+// facing +z.
+// Joints: tray (floor) > seat (rides on the sponge); tray > body (middle of the flange on top of the coil) > hips (belt
+// and lower shell),
 //   plate (the face), wheel (turns on y), upperL/R (shoulder ball) > foreL/R (elbow pin, turns on x) > fistL/R (wrist).
-// The coil is no spring picture: acting.js bends it as an arc of true length and twists its wire with him. A cable runs through its
-// middle from an eye in the seat to the winch in his head; the handwheel winds it up and that is what loads him.
+// The coil is no spring picture: acting.js bends it as an arc of true length and twists its wire with him. A cable runs
+// through its middle from an eye in the seat to the winch in his head; the handwheel winds it up and that is what loads
+// him.
 import * as T from 'three';
 import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tube, sponge, steelSkin } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
+import { chamfered } from '../../kit/shapes.js';
 const { sin, cos, PI, abs, hypot, max, exp } = Math;
 export const FLOOR = 0.455,
   PAD = 0.66,
   SEAT = 0.12,
   REST = 2.3,
-  COIL = { r: 0.92, wire: 0.145, turns: 4 }; // tray floor, height of the sponge, of the seat on it, length of the coil at rest
+  // tray floor, height of the sponge, of the seat on it, length of the coil at rest
+  COIL = { r: 0.92, wire: 0.145, turns: 4 };
 export const SHOULDER = [1.78, 1.78, 0.2],
   UPPER = 1.3,
   FORE = 1.12,
   FIST = 0.68,
   WHEEL = { y: 4.02, r: 1.12, peg: 1.36 },
   PLATE = [0, 1.72, 1.47];
-const chamfered = (w, h, d, c, y) =>
+const boxed = (w, h, d, c, y) =>
   [-1, 1].flatMap((i) =>
     [-1, 1].flatMap((j) =>
       [-1, 1].flatMap((k) => [
@@ -30,18 +35,6 @@ const chamfered = (w, h, d, c, y) =>
       ]),
     ),
   );
-const rounded = (w, h, c) => [
-  [-w + c, -h],
-  [w - c, -h],
-  [w, -h + c],
-  [w, h - c],
-  [w - c, h],
-  [-w + c, h],
-  [-w, h - c],
-  [-w, -h + c],
-];
-
-// How much the edges of each painted part have suffered. Restraint: only what hits things is worn to the crest.
 
 export function makeModel() {
   const nodes = [],
@@ -63,12 +56,12 @@ export function makeModel() {
   node('wheel', 'body', [0, WHEEL.y, 0]);
 
   // ---- the tray: a cast blue pan on four rubber feet, brass studs round its wall
-  b.plate(rounded(1.78, 1.7, 0.42), 0.1, 0.44, { at: flat(0, 0, 0), bevel: 0.05, band: 0.1 });
-  b.plate(rounded(1.7, 1.62, 0.4), 0.42, 0.66, { at: flat(0, 0, 0), bevel: 0.045, band: 0.05 }, [
-    rounded(1.46, 1.38, 0.32),
+  b.plate(chamfered(1.78, 1.7, 0.42), 0.1, 0.44, { at: flat(0, 0, 0), bevel: 0.05, band: 0.1 });
+  b.plate(chamfered(1.7, 1.62, 0.4), 0.42, 0.66, { at: flat(0, 0, 0), bevel: 0.045, band: 0.05 }, [
+    chamfered(1.46, 1.38, 0.32),
   ]);
   take('tray', 'blue', 'tray');
-  b.plate(rounded(1.48, 1.4, 0.32), 0.43, 0.46, { at: flat(0, 0, 0), bevel: 0.005 });
+  b.plate(chamfered(1.48, 1.4, 0.32), 0.43, 0.46, { at: flat(0, 0, 0), bevel: 0.005 });
   take('tray', 'black', 'gasket');
   for (const i of [-1, 1])
     for (const k of [-1, 1])
@@ -165,7 +158,7 @@ export function makeModel() {
   );
   take('hips', 'brass', 'coil cup', { axis: Y });
   // The belt he will never give back: brass, with a blank star on the buckle.
-  b.plate(rounded(1.46, 1.16, 0.4), 0.06, 0.42, { at: flat(0, 0, 0), bevel: 0.045, band: 0.06 });
+  b.plate(chamfered(1.46, 1.16, 0.4), 0.06, 0.42, { at: flat(0, 0, 0), bevel: 0.045, band: 0.06 });
   take('hips', 'brass', 'belt');
   for (const s of [-1, 1]) {
     for (const x of [-0.8, 0.8])
@@ -173,12 +166,12 @@ export function makeModel() {
     for (const z of [-0.45, 0.45])
       parts.push(...rivet('hips', { at: [s * 1.46, 0.24, z], out: [s, 0, 0], r: 0.085, n: 10, gap: false }));
   }
-  b.block(chamfered(1.52, 0.3, 1.17, 0.3, 0.75), { bevel: 0.03 });
+  b.block(boxed(1.52, 0.3, 1.17, 0.3, 0.75), { bevel: 0.03 });
   take('hips', 'black', 'gasket');
-  b.block(chamfered(1.65, 0.235, 1.3, 0.34, 0.655), { bevel: 0.05, band: 0.09 });
+  b.block(boxed(1.65, 0.235, 1.3, 0.34, 0.655), { bevel: 0.05, band: 0.09 });
   take('hips', 'red', 'lower shell');
   b.block(
-    chamfered(1.65, 0, 1.3, 0.34, 0)
+    boxed(1.65, 0, 1.3, 0.34, 0)
       .slice()
       .flatMap(([x, , z]) => [
         [x, 0.915, z],
@@ -191,7 +184,7 @@ export function makeModel() {
   take('body', 'red', 'box');
   // Raised cheeks for the shoulders, a steel plaster over an old split.
   for (const s of [-1, 1]) {
-    b.plate(rounded(0.84, 0.84, 0.26), 0, 0.09, {
+    b.plate(chamfered(0.84, 0.84, 0.26), 0, 0.09, {
       at: at(s * 1.64, SHOULDER[1], 0.08, 0, (s * PI) / 2, 0),
       bevel: 0.035,
     });
@@ -208,8 +201,8 @@ export function makeModel() {
   take('body', 'red', 'cheeks');
   {
     const M = at(0.98, 3.15, 0.45, -PI / 2, 0, 0.5);
-    b.plate(rounded(0.36, 0.13, 0.05), -0.01, 0.045, { at: M, bevel: 0.014 });
-    b.plate(rounded(0.36, 0.13, 0.05), 0.0, 0.085, { at: M.clone().multiply(at(0, 0, 0, 0, 0, 1.45)), bevel: 0.014 });
+    b.plate(chamfered(0.36, 0.13, 0.05), -0.01, 0.045, { at: M, bevel: 0.014 });
+    b.plate(chamfered(0.36, 0.13, 0.05), 0.0, 0.085, { at: M.clone().multiply(at(0, 0, 0, 0, 0, 1.45)), bevel: 0.014 });
     take('body', 'steel', 'plaster');
     for (const x of [-0.27, 0.27])
       parts.push(
@@ -224,13 +217,13 @@ export function makeModel() {
   }
   // ---- the face, on a plate of its own
   b.plate(
-    rounded(1.13, 1.13, 0.2).map(([x, y]) => [x, y + PLATE[1]]),
+    chamfered(1.13, 1.13, 0.2).map(([x, y]) => [x, y + PLATE[1]]),
     1.2,
     1.36,
     { bevel: 0.03 },
   );
   take('body', 'black', 'face mount');
-  b.plate(rounded(1.1, 1.1, 0.16), -0.14, 0, { bevel: 0.05, band: 0.09 });
+  b.plate(chamfered(1.1, 1.1, 0.16), -0.14, 0, { bevel: 0.05, band: 0.09 });
   take('plate', 'yellow', 'face plate');
   [
     [-0.92, 0.92],
@@ -271,7 +264,7 @@ export function makeModel() {
   take('hips', 'red', 'star');
   // ---- behind: the winch housing, its drum axle and cooling slots
   b.plate(
-    rounded(1.0, 0.86, 0.3).map(([x, y]) => [x, y + 1.95]),
+    chamfered(1.0, 0.86, 0.3).map(([x, y]) => [x, y + 1.95]),
     -0.02,
     0.12,
     { at: at(0, 0, -1.3, 0, PI, 0), bevel: 0.035 },
@@ -521,7 +514,8 @@ export function makeModel() {
         }),
       );
     }
-    // The fist, cast in one piece with four big fingers rolled in: y towards the knuckles, +z the back of the hand, thumb on the inside.
+    // The fist, cast in one piece with four big fingers rolled in: y towards the knuckles, +z the back of the hand,
+    // thumb on the inside.
     b.turned(
       [
         [0, -0.05],
@@ -530,7 +524,7 @@ export function makeModel() {
       ],
       18,
     );
-    b.block(chamfered(0.6, 0.36, 0.44, 0.16, 0.5), { bevel: 0.05 });
+    b.block(boxed(0.6, 0.36, 0.44, 0.16, 0.5), { bevel: 0.05 });
     for (let i = 0; i < 4; i++) {
       const x = (i - 1.5) * 0.335,
         l = [0.0, 0.07, 0.055, -0.04][s > 0 ? i : 3 - i],
@@ -567,7 +561,7 @@ export function makeModel() {
       0.17,
       { at: at(-s * 0.32, 0.5, -0.6, 0, 0, s * 1.28), bevel: 0.065 },
     );
-    b.block(chamfered(0.17, 0.26, 0.3, 0.08, 0), { at: at(-s * 0.62, 0.42, -0.3, 0.3, 0, 0), bevel: 0.05 });
+    b.block(boxed(0.17, 0.26, 0.3, 0.08, 0), { at: at(-s * 0.62, 0.42, -0.3, 0.3, 0, 0), bevel: 0.05 });
     take(H, 'red', 'fist');
   }
   // ---- the coil and the cable, both in the tray's space; and two small sparring partners for the "Helps" clip only

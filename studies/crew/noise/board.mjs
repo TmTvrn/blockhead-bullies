@@ -1,11 +1,13 @@
 // The noises measured, because nobody here can listen. Called by `node tools/noise.mjs --board`. Everything goes through the same desk as on the page, into an OfflineAudioContext.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { launch } from '../../tools/browser.mjs';
+import { bundle } from '../../tools/bundle.mjs';
+
 // What the real thing should have. middle: of the spectrum in Hz. long: ms until it is 30 dB down. rise: ms until it has half its full strength, at most. crooked: share of its partials that would fit one harmonic row, at most (a tune fits, tin does not).
 const T = (what, middle, long, rise = 30, crooked = 0.9) => ({ what, middle, long, rise, crooked }),
   any = 3000;
-export const WANT = {
+const WANT = {
   tin: T('thin sheet metal', [1000, 4500], [80, 400], 10),
   lid: T('small tin lid', [1000, 4500], [60, 300], 10),
   clink: T('steel on steel', [1500, 6000], [60, 350], 10),
@@ -86,39 +88,16 @@ const GROUP = [
 ];
 
 export async function board(here, args) {
-  const need = createRequire(join(here, '../../game/package.json')),
-    { build } = need('esbuild');
-  let chromium;
-  try {
-    ({ chromium } = createRequire(import.meta.url)('playwright'));
-  } catch {
-    ({ chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'));
-  }
-  const js = (
-    await build({
-      stdin: {
-        contents: `export { makeNoise, MIX } from './noise/ear.js'; export { bakery } from './noise/bake.js';`,
-        resolveDir: here,
-      },
-      bundle: true,
-      write: false,
-      format: 'iife',
-      globalName: 'K',
-      logLevel: 'silent',
-    })
-  ).outputFiles[0].text;
-  const b = await chromium.launch({
-      args: [
-        '--use-gl=angle',
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--autoplay-policy=no-user-gesture-required',
-      ],
-    }),
+  const contents = `export { makeNoise, MIX } from './noise/ear.js'; export { bakery } from './noise/bake.js';`;
+  const { outputFiles } = await bundle(
+    { contents, resolveDir: here },
+    { format: 'iife', globalName: 'K', logLevel: 'silent' },
+  );
+  const b = await launch('--autoplay-policy=no-user-gesture-required'),
     p = await b.newPage({ viewport: { width: 1560, height: 1000 } });
   p.on('pageerror', (e) => console.log('page: ' + e.message));
   await p.setContent('<body style="margin:0;background:#fcfcfb"></body>');
-  await p.addScriptTag({ content: js });
+  await p.addScriptTag({ content: outputFiles[0].text });
   const known = await p.evaluate(() => Object.keys(K.MIX)),
     miss = known.filter((n) => !WANT[n]);
   if (miss.length) throw new Error('board.mjs does not know: ' + miss);

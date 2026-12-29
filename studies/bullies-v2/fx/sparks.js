@@ -1,6 +1,6 @@
 // Hot drops of metal: each draws the line it flew in the last moment. White, then yellow, orange, out. They bounce on the floor and split there.
 import * as T from 'three';
-import { NOISE, OUT, OVER, Pool, exp, max, min, put4, random, rnd } from './pool.js';
+import { OUT, OVER, Pool, exp, max, min, put4, random, rnd } from './pool.js';
 export function makeSparks(fx, n = 420) {
   const base = new T.PlaneGeometry(2, 2),
     pool = new Pool(

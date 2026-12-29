@@ -5,7 +5,7 @@
 //   skin.forget()                          he was put somewhere else: nothing flew there
 // Triangles are thinned to one corner per 9 cm: at 60 pictures a second nobody sees that, but the ray is six times as fast.
 import * as T from 'three';
-const { round, hypot, max, min, sqrt, abs } = Math,
+const { round, hypot, max, min, abs } = Math,
   FINE = 0.2,
   COARSE = 0.42;
 const thin = (g) => {
@@ -317,4 +317,3 @@ export function makeSkin(me) {
     },
   };
 }
-void sqrt;

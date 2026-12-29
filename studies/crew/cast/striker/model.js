@@ -1,6 +1,9 @@
-// Striker: a tall plain block with a square bucket of a bell for a hat, one mallet arm and one giant foot under it. 7.9 units tall, soles on y = 0, facing +z.
-// Joints: all > body (leans at the hips) > plate, key, sleeve (steel, second stage of the mast), mast (slides) > bell (swings at its top); puck (the clapper: runs up inside him
-//   and along the mast), upper > fore > mallet (comes off at the wrist), pin (the wedge that holds it). all > bootL (the giant one) > pad, bootR, legs;
+// Striker: a tall plain block with a square bucket of a bell for a hat, one mallet arm and one giant foot under it. 7.9
+// units tall, soles on y = 0, facing +z.
+// Joints: all > body (leans at the hips) > plate, key, sleeve (steel, second stage of the mast), mast (slides) > bell
+// (swings at its top); puck (the clapper: runs up inside him
+//   and along the mast), upper > fore > mallet (comes off at the wrist), pin (the wedge that holds it). all > bootL
+//     (the giant one) > pad, bootR, legs;
 //   wave0..3 (rings of sound), pal (for "Helps").
 // One way for the force: mallet, pad, puck, bell. The bell fits over his whole head when the mast goes down.
 import * as T from 'three';
@@ -8,26 +11,26 @@ import { at } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge } from '../../kit/stuff.js';
-import { Board, boots } from './feet.js';
+import { Board, boots } from '../../kit/acting/boots.js';
 import { marks } from './marks.js';
 const { cos, sin, PI, abs } = Math;
-export const STAND = 1.38,
-  TALL = 3.45,
-  PLATE = [0, 2.2, 1.26],
+export const STAND = 1.38;
+const TALL = 3.45;
+export const PLATE = [0, 2.2, 1.26],
   HIP = [0.8, 0.02, 0],
   ANKLE = 0.78,
   ROD = 1.15,
   FEET = 0.9,
   MAST = 6.0,
   SLEEVE = 3.8,
-  DROP = 2.52,
-  LIP = -1.85,
-  SHOULDER = [2.55, 1.12, -0.3],
+  DROP = 2.52;
+const LIP = -1.85;
+export const SHOULDER = [2.55, 1.12, -0.3],
   BONE = 1.58,
-  HEAD = 1.0,
-  HALF = 1.1,
-  PAD = [1.72, 0.72, 1.3],
-  PUCK = 3.42;
+  HEAD = 1.0;
+const HALF = 1.1;
+export const PAD = [1.72, 0.72, 1.3];
+
 export const BIG = [
   [-0.45, -0.7],
   [2.5, -0.7],
@@ -36,7 +39,7 @@ export const BIG = [
   [-0.1, 2.15],
   [-0.45, 1.75],
 ];
-export const WORN = { block: 0.98, bell: 0.96, arm: 0.96, boot: 0.96, 'face plate': 0.94, mallet: 0.56, yoke: 0.9 };
+const WORN = { block: 0.98, bell: 0.96, arm: 0.96, boot: 0.96, 'face plate': 0.94, mallet: 0.56, yoke: 0.9 };
 export function makeModel() {
   const nodes = [],
     parts = [],
@@ -400,7 +403,8 @@ export function makeModel() {
   const pal = sponge(g, { color: '#f7c23a' });
   pal.visible = false;
   parts.push({ node: 'pal', mesh: pal, name: 'pal' });
-  for (const p of parts) if (['wave'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // goes out instead of flying when he bursts, see kit/burst.js
+  for (const p of parts) if (['wave'].includes(p.name)) p.mesh.userData.stays = true;
   return {
     nodes,
     parts,

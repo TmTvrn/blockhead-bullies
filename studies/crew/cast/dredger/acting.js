@@ -1,14 +1,15 @@
-// What the dredger does. aim() turns a state into plain numbers (P), apply() turns numbers and springs into joints: body, three legs on planted
-// feet, turntable, jib and ram, the rope from drum to pulley to hook, and the pail, a true pendulum on whatever rope is out (tick()).
+// What the dredger does. aim() turns a state into plain numbers (P), apply() turns numbers and springs into joints:
+// body, three legs on planted feet, turntable, jib and ram, the rope from drum to pulley to hook, and the pail, a true
+// pendulum on whatever rope is out (tick()).
 // Everything he does goes round `P.turn`, in whole steps of his feet: a foot that stands, stands.
 import * as T from 'three';
-import { ease, clamp01 } from '../../../../game/src/core/math.js';
+import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { feel } from '../../../../game/src/actors/kit/feel.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
-import { V, mix, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
+import { V, keys, ring, leg, world, burst, rehang } from '../../kit/acting/limbs.js';
 import { springOf as spring, settle as run } from '../../kit/springs.js';
 import {
   MID,
@@ -32,7 +33,7 @@ import {
   DEEP,
   TUB,
 } from './model.js';
-const { exp, floor, hypot, atan2, sqrt } = Math,
+const { floor, hypot, atan2, sqrt } = Math,
   NONE = Object.freeze({}),
   TAU = 2 * PI,
   N = [0, 1, 2];
@@ -46,7 +47,7 @@ export const CARD = {
   needs: ['slime'],
   size: [3.4, 3.2, 15],
 };
-export const WIND = 3.4,
+const WIND = 3.4,
   SWEEP = 2.3,
   SERVE = [1.7, 1.3],
   GONE = 8.0;
@@ -76,7 +77,8 @@ export const REEL = {
   Helps: [...act('helps', 5), ...act('helps', 5)],
   'Knocked out': [['die', 2.6]],
 };
-// `sx` and `sz` of the pose count in the space of the boom: sz away from him, sx to its left. ROPE: from the wheel at the tip to the hook.
+// `sx` and `sz` of the pose count in the space of the boom: sz away from him, sx to its left. ROPE: from the wheel at
+// the tip to the hook.
 const ROPE = 1.0,
   FULL = 3.6,
   LEVEL = 0.74,
@@ -140,7 +142,8 @@ export function makeActing(me) {
     for (const i of N) o['x' + i] = o['y' + i] = o['z' + i] = o['p' + i] = o['q' + i] = 0;
     return o;
   };
-  // `spot`: where slime lies, `blob` at `at`. `under`: both are counted from the point under the tip of the boom, `at` from the tip itself.
+  // `spot`: where slime lies, `blob` at `at`. `under`: both are counted from the point under the tip of the boom, `at`
+  // from the tip itself.
   const calmStuff = () => ({
     blob: 0,
     at: [0, 0, 0],
@@ -293,7 +296,7 @@ export function makeActing(me) {
   };
 
   // ---- down into the puddle, tip, fill, up again without a drop, and then round and round and wider
-  function scoop(q, t, calm) {
+  function scoop(q) {
     const low = keys(q, [
         [0, 0],
         [0.42, 1],
@@ -352,8 +355,9 @@ export function makeActing(me) {
     F.brow = 0.5 * (1 - u) - 0.6 * u;
     F.glow = 0.7 * u;
   }
-  // The pail goes round him twice. He stays where he is, as a waiter must: his eyes go round with it, he ducks when it comes past his nose, and the leg on the far side gets light.
-  function sweep(s, t, calm) {
+  // The pail goes round him twice. He stays where he is, as a waiter must: his eyes go round with it, he ducks when it
+  // comes past his nose, and the leg on the far side gets light.
+  function sweep(s) {
     const all = keys(s, [
         [0, 0],
         [1.72, 1, 'o'],
@@ -441,7 +445,8 @@ export function makeActing(me) {
     ]);
     P.rx += 0.08 * look;
     P.y -= 0.1 * look;
-    // He goes right down to it, knees apart, and hangs his face over the empty pail: a bully half as high as before, who sees nothing but the bottom of it.
+    // He goes right down to it, knees apart, and hangs his face over the empty pail: a bully half as high as before,
+    // who sees nothing but the bottom of it.
     if (!serve) {
       const deep = beat(p, 0.28, 0.4, 0.78, 0.94);
       P.y -= 0.62 * deep;
@@ -508,7 +513,7 @@ export function makeActing(me) {
     F.glow = 0.6 * max(0, back);
   }
   const BLOB = [1.0, 0.2, 5.9];
-  function dish(s, t, calm) {
+  function dish(s) {
     P.sx = keys(s, [
       [0, 0.52],
       [0.26, -0.66, 'i'],
@@ -655,7 +660,7 @@ export function makeActing(me) {
     F.up = cos(a) * on;
     live.dizzy = on;
   }
-  function fidget(t, calm) {
+  function fidget(t) {
     const taste = now(t - since, 8.6, 3.2, 0.7),
       stork = now(t - since, 8.6, 3, 4.9);
     if (taste >= 0) {
@@ -710,7 +715,8 @@ export function makeActing(me) {
     F.mood = 'smug';
   }
 
-  // ---- the pail falls. A good waiter picks up what he drops: he fishes for it with the bare hook, misses, catches it, and pulls until the rope has had enough.
+  // ---- the pail falls. A good waiter picks up what he drops: he fishes for it with the bare hook, misses, catches it,
+  // and pulls until the rope has had enough.
   const TEAR = 6.15;
   function disarmed(p, t, calm) {
     const q = p * GONE,
@@ -757,7 +763,8 @@ export function makeActing(me) {
     P.grab = down;
     P.missed = q < 3.3 ? 1 : 0;
     P.tug = tug;
-    // Careful on the way down; then his whole weight goes into it, one step deeper each time, heels in the ground, and the boom bends.
+    // Careful on the way down; then his whole weight goes into it, one step deeper each time, heels in the ground, and
+    // the boom bends.
     P.slew = SIDE + 0.12 * down - 0.5 * check;
     P.luff += 0.12 * check - 0.05 * down - 0.26 * tug;
     P.ry += 0.32 * down + 0.2 * check;
@@ -861,10 +868,11 @@ export function makeActing(me) {
     F.up = 0.1 + 0.2 * open;
     F.brow = 1;
   }
-  // Everything he carries he spills. So he waters the flowers. One is beside him, one before him, one on the far side, and each stands up for him.
+  // Everything he carries he spills. So he waters the flowers. One is beside him, one before him, one on the far side,
+  // and each stands up for him.
   const BEDS = [1.42, 0.72, -1.12],
     POUR = [0.62, 1.75, 3.2];
-  function helps(p, t, calm) {
+  function helps(p, t) {
     const q = p * 5,
       at = keys(q, [
         [0.1, 0],
@@ -1022,7 +1030,8 @@ export function makeActing(me) {
         .applyQuaternion(body.quaternion)
         .add(body.position);
       const s = i === 1 ? 1 : i === 0 ? -1 : 0;
-      // Knees point away from him; `bend` turns them to each other, `hide`: his left boot comes up before his eyes, sole up, `sink` lower.
+      // Knees point away from him; `bend` turns them to each other, `hide`: his left boot comes up before his eyes,
+      // sole up, `sink` lower.
       pole.set(s * 0.5, 0.1, s ? 1 : -1);
       if (s && P.bend) pole.x -= s * P.bend;
       if (i === 1 && P.hide) pole.lerp(v.set(1.6, 0.2, 0.6), P.hide);
@@ -1348,7 +1357,7 @@ export function makeActing(me) {
   function tick(dt) {
     if (dt > 0) {
       dt = min(dt, 0.1);
-      const c = P.calm;
+
       // The tip of the jib drags the pail behind it. When the rope gets shorter the swing gets faster, as it must.
       top.copy(piv);
       acc.set(0, 0, 0);
@@ -1589,5 +1598,3 @@ const UP = new T.Vector3(0, 1, 0),
   DOWN = new T.Vector3(0, -1, 0),
   X = new T.Vector3(1, 0, 0),
   Z = new T.Vector3(0, 0, 1);
-void SLEW;
-void exp;

@@ -1,28 +1,30 @@
-// The slinger: a red box on two strong legs, and on his back a catapult that works. A lattice arm turns on a pin between two A-frames, two
-// torsion springs drive it, a rope from its belly to the winch pulls it down, a pawl in the ratchet holds it. The wind-up key turns the winch
-// through a pair of gears. The blue bowl rolls over on a bearing at the tip of the arm, like a hand.
+// The slinger: a red box on two strong legs, and on his back a catapult that works. A lattice arm turns on a pin
+// between two A-frames, two torsion springs drive it, a rope from its belly to the winch pulls it down, a pawl in the
+// ratchet holds it. The wind-up key turns the winch through a pair of gears. The blue bowl rolls over on a bearing at
+// the tip of the arm, like a hand.
 // Mounts: the hub of the key (without it the winch lets go), and the pin the ammunition tray hangs on.
-// Joints: body > arm > bowl, drum (with ratchet and pinion), pawl, key (with its gear), tray, thighL/R > shin > foot > toes; all: load (the block in play).
+// Joints: body > arm > bowl, drum (with ratchet and pinion), pawl, key (with its gear), tray, thighL/R > shin > foot >
+// toes; all: load (the block in play).
 import * as T from 'three';
 import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin, key, many } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { sponge, goo, steelSkin, rope, Tube } from '../../kit/stuff.js';
 import { Winch } from '../../kit/acting/limbs.js';
-import { soak, splash, block, run, join } from '../../kit/acting/drips.js';
+import { soak, splash, block, join } from '../../kit/acting/drips.js';
 import { marks, rub } from './marks.js';
 const { PI, cos, sin } = Math,
   both = [-1, 1];
 // Places in his own space, standing at rest.
-export const MID = 3.75,
-  HALF = [1.8, 1.2, 1.42],
-  HIP = [1.32, 2.72, 0],
+export const MID = 3.75;
+const HALF = [1.8, 1.2, 1.42];
+export const HIP = [1.32, 2.72, 0],
   THIGH = 1.24,
   SHIN = 1.24,
   ANKLE = 0.66,
   STAND = [1.62, 0.1],
-  PIVOT = 6.5,
-  DRUM = 5.5,
+  PIVOT = 6.5;
+const DRUM = 5.5,
   TIP = 2.2,
   BOWL = 0.9;
 export const TRAY = [0, 3.86, -1.5],
@@ -41,7 +43,8 @@ const X = at(0, 0, 0, 0, PI / 2, 0),
       { bevel: 0.04, ...o, at: o.at ? o.at.clone().multiply(X) : X },
       holes.map((h) => h.map(([z, y]) => [-z, y])),
     );
-const across = (b, l, y, z, n = 20, x = 0) => b.turned(l, n, { at: at(x, y, z, 0, 0, -PI / 2) }); // turned about x: [r, x, edge]
+// turned about x: [r, x, edge]
+const across = (b, l, y, z, n = 20, x = 0) => b.turned(l, n, { at: at(x, y, z, 0, 0, -PI / 2) });
 const arc = (z, y, r, a0, a1, n = 8) =>
   Array.from({ length: n + 1 }, (_, i) => {
     const a = a0 + ((a1 - a0) * i) / n;
@@ -723,7 +726,8 @@ export function makeModel() {
   const scars = marks(nodes, parts);
   rub(parts);
   for (const p of parts)
-    if (['pile slime', 'load slime', 'next slime', 'splat', 'string'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+    // goes out instead of flying when he bursts, see kit/burst.js
+    if (['pile slime', 'load slime', 'next slime', 'splat', 'string'].includes(p.name)) p.mesh.userData.stays = true;
   // The tray tore off its pin: two stubs of brass, and on each a steel hook the blocks have pulled straight, nearly.
   stump({ nodes, parts }, { after: 'tray', parent: 'body', at: [0, B(TRAY[1]) - 0.1, TRAY[2] - 0.06] }, (b, take) => {
     for (const s of both) {

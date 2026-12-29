@@ -9,7 +9,7 @@ Boards: `damage-proposal.jpg` (before above, now below, close and as far as the 
 - **Now** (`../bullies-v2/skin/damage.js`): a bowl with a light rim and a shadow, bare metal where the fist sat and in a broken ring around it. From the third blow on the face a tear: wide at the blow, thin at its end, one bright edge with a raised lip, three branches. Eyes and mouth stay whole; a tear runs up to them.
 - **The order of the face:** 1 and 2 bowls, 3 the first short tear, 4 a longer one, 5 it runs across him.
 - **From the play camera** the first blow is one light ring on the plate; on red and blue it shows, on small feet and hands it does not.
-- **Switch:** `TEARS` in `../kit/fight.js` (showroom, fights, arena, damage.cjs). Without `tears` dress() gives the old look: maps and pictures the same to the last bit (dress.cjs, cobra and slinger). Strengths per blow: `fight.scar()`.
+- **Switch:** `TEARS` in `../kit/tears.js` (showroom, fights, arena, damage.cjs). Without `tears` dress() gives the old look: maps and pictures the same to the last bit (dress.cjs, cobra and slinger). Strengths per blow: `fight.scar()`.
 - **Cost:** no new draw. Boxer's face filling a picture of 640, software graphics, busy machine, two rounds: damage adds 10 to 13 % to that picture, the old gray one 12 to 18 %. Not measured on a real graphics chip.
 - **Not done: the plate that tilts at the last stage.** Only about ten have the plate on a joint of its own; on all the others the head or the whole body would tilt.
 

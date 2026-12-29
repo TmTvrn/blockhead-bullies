@@ -18,12 +18,11 @@ export const LOOP = 1.9,
   RADIUS = 1.75;
 const GAP = (135 * PI) / 180; // where on the skirt (from the buckle) the gap is that he falls on
 const keys = ['x', 'z', 'lx', 'lz', 'a', 'w', 'f', 'th'];
-export const dance = (() => {
+const dance = (() => {
   const n = Math.round(STILL * FINE),
     make = (k) => {
       const o = Object.fromEntries(keys.map((q) => [q, new Float32Array(n + 1)]));
-      let a = 0,
-        f = 0;
+      let a = 0;
       // Where his axis points: he goes over to his right side, and ends on his back, face to the sky.
       const F = new Float32Array(n + 1),
         rate = (s) => (3.2 + 3.4 * ease((s - 1.4) / (FALL - 1.4))) * (1 - 0.85 * ease((s - FALL) / 0.16)),
@@ -52,7 +51,7 @@ export const dance = (() => {
             ? k * FULL * ease(s / 0.24) * (s > 1.35 ? exp(-(s - 1.35) / 0.95) : 1)
             : (F[min(n, i + 1)] - F[i] - onto(s + 1 / FINE) + onto(s)) * FINE;
         a += w / FINE;
-        f = F[i];
+        const f = F[i];
         const row = {
           x: RADIUS * sin(way),
           z: RADIUS * (1 - cos(way)),
@@ -84,7 +83,7 @@ export const look = (s, o = {}) => {
 
 // Disarmed: the skirt with two blades. It runs up, limps, and its heavy side drags his axis round with it.
 export const LIMP = 2.35;
-export const limp = (() => {
+const limp = (() => {
   const n = Math.round(LIMP * FINE),
     a = new Float32Array(n + 1);
   let v = 0;
