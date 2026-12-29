@@ -8,6 +8,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tread, Tube, sponge, steelSkin } from '../../kit/stuff.js';
+import { facing, strap, stump, torn } from '../../kit/broken.js';
 import { marks } from './marks.js';
 const { sin, cos, PI, hypot, max, min } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const FLOOR = 2.05, UP = 0.85, SKIN = 4.42 + UP, RS = 1.88, SHOULDER = [2.72, 4.1, 0], L1 = 1.4, L2 = 1.35, LS = 1.75, BALL = 0.51, TREAD = 1.6, HUB = 0.72, WR = 0.55, CRANK = 0.27, WHEELS = [1.15, 0, -1.15], SPRINGS = [0.66, -0.66], SADDLE = 1.66, HOLD = 0.385, NUTS = 3, TOY = 0.45, FEET = 0.86, LIDS = [0.61, 0.61, 0.61], RINGS = 5, RSEG = 48;
@@ -182,5 +183,9 @@ export function makeModel() {
 
   const mounts = [1, -1].map((s) => ({ node: 'body', at: [s * SHOULDER[0], SHOULDER[1] - FLOOR, 0], r: 0.55, tool: ['upper', 'fore', 'hand', 'stick'].map((n) => n + (s > 0 ? 'L' : 'R')) }));
   for (const p of parts) if (['springs', 'rings'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The arm is gone: its brass sleeve is torn off in the socket, and one bent strap still points at where it was.
+  for (const s of [-1, 1]) stump({ nodes, parts }, { after: 'upper' + (s > 0 ? 'L' : 'R'), parent: 'back', at: local('back', [s * 2.4, SHOULDER[1], 0]), turn: facing([s, 0, 0.1]) }, (b, take) => {
+    torn(b, 0.38, { y: 0.1, high: 0.62, n: 4, wide: 0.9, thick: 0.1, seed: s + 5 }); take('brass', 'torn sleeve'); strap(b, [[-0.1, -0.1], [0.75, -0.06], [1.05, 0.75]], 0.5, 0.15, { tear: 0.12 }); take('steel', 'bent strap');
+  });
   return { nodes, parts, face, belts, coils, springs, skin, nuts, rings, toy: ball, SKINMESH: [RN, AN], marks: marks(nodes, parts, { local }), mounts, core: { node: 'front', at: [0, FY - FLOOR, FZ], r: 1 }, glow: core, sockets: [{ fx: 'stars', node: 'hoop', live: 'dizzy', o: { at: [0, 1.7, 0], r: 1.5, size: 0.4 } }] };
 }

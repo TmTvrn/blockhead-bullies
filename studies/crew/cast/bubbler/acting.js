@@ -3,6 +3,7 @@
 // positions: legs and arms by two bones, the hand's rod slides out when he reaches far, cheeks keep their air when they are pressed.
 // tick(): springs, and the wobble of the bubble's skin, driven by how its middle really speeds up.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -412,17 +413,19 @@ export function makeActing(me) {
     d.count = blobs.length; blobs.forEach(([x, y, z, sx, sy, sz, on, turn], i) => { w.set(x, on || turn ? y : max(y, sy), z); q.identity(); if (turn) q.copy(turn); if (on) { w.applyMatrix4(M[on]); q.setFromRotationMatrix(M[on]); } d.setMatrixAt(i, m4.compose(w, q, v.set(sx, sy, sz))); }); d.instanceMatrix.needsUpdate = true; if (!blobs.length) d.visible = false;
   }
 
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'body>hood>crown>nozzle hood>cheek* hood>slime body>arm*>fore*>rod*>hand*>fA* hand*>fB* body>thigh*>shin*>foot*');
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? '') + (k === 'idle' && s.move > 0.01 ? 'go' : ''), still = k === 'idle' && !!s.extra?.calm && !(s.move > 0.01);
     if (!still && resting) wasIdle = t; if (still && (!resting || t < rested || t - wasT > 1)) rested = t; resting = still; aim(s);
     // The bubble on his finger does not vanish when somebody comes: it bursts.
     if (key !== wasK && wasK === 'idle' && held && !B && t - wasT < 0.12) lost = { t, at: held }; if (lost && (t < lost.t || t - lost.t > 0.8)) lost = null; if (lost) { splash(t - lost.t, ...lost.at, 0.5, 9, 0.8); P.blobs = blobs.length; } held = B && !B.up && k === 'idle' ? [me.skin.mesh.position.x, me.skin.mesh.position.y, me.skin.mesh.position.z] : null;
     // What was cut short fades into what comes next; blows land on their first frame.
-    other = key === 'acthelps' && key === wasK && t >= wasT && t - wasT < 0.12 && other !== (s.p ?? 0) < wasP - 0.5; wasP = s.p ?? 0; if (key !== wasK || t < wasT) { from = !['ouch', 'die'].includes(k) && t >= wasT && t - wasT < 0.12 && !old.over ? old : null; start = t; } wasK = key; wasT = t; if (burst >= 0) P.over = 1;
+    other = key === 'acthelps' && key === wasK && t >= wasT && t - wasT < 0.12 && other !== (s.p ?? 0) < wasP - 0.5; wasP = s.p ?? 0; if (key !== wasK || t < wasT) { downed = seam.next(s, wasK, wasT); from = !downed && !['ouch', 'die'].includes(k) && t >= wasT && t - wasT < 0.12 && !old.over ? old : null; start = t; } wasK = key; wasT = t; if (burst >= 0) P.over = 1;
     const left = from ? 1 - ease((t - start) / 0.14) : 0, goal = left > 0 ? { ...P } : P; if (left > 0) for (const n of BLEND) { let f = from[n]; if (n === 'spin') f -= TAU * round((f - P[n]) / TAU); P[n] = mix(P[n], f, left); }
     if (from && (k === 'idle' || abs(start - wasIdle) < 0.05)) P.dome = mix(goal.dome, from.dome, 1 - ease((t - start) / 0.32));
     if (left > 0 && left < 1 && !P.lift && !from.lift) for (let i = 0; i < 2; i++) { const way = hypot(goal['fx' + i] - from['fx' + i], goal['fz' + i] - from['fz' + i]) + 0.6 * abs(goal['fw' + i] - from['fw' + i]); if (way > 0.02) P['fy' + i] += min(0.34, 0.06 + way * 0.5) * sin(PI * left); }
-    apply();
+    seam.free(); apply(); seam.mend(S.time ?? 0);
   }
   const BLEND = Object.keys(fresh()).filter((n) => !['wet', 'coat', 'light', 'flip'].includes(n));
 
@@ -459,7 +462,7 @@ export function makeActing(me) {
       // The skin of the bubble.
       if (lastB.on) { bw.copy(me.skin.mesh.position).add(root); ba.set(0, 0, 0); if (bseen && bw.distanceTo(v.copy(top3)) < 30 * dt + 0.3) { v.copy(bw).sub(top3).divideScalar(dt); ba.copy(v).sub(bv).divideScalar(max(dt, 1 / 60)).clampLength(0, 120); if (bseen < 2) ba.set(0, 0, 0); bv.copy(v); bseen = 2; } else { bv.set(0, 0, 0); bseen = 1; } top3.copy(bw); } else { bseen = 0; ba.set(0, 0, 0); for (const n in W) { W[n].x *= 0.8; W[n].v *= 0.8; } }
       const o = 0.16 / max(0.5, lastB.r); run(W.a, dt, 0, -ba.y * o); run(W.b, dt, 0, (abs(ba.x) - abs(ba.z)) * o * 0.3); run(W.c, dt, 0, ba.z * o); run(W.s, dt, 0, ba.x * o); run(W.e, dt, 0, ba.y * o * 0.4);
-      const n = floor(((S.time ?? 0) + 1.3) / 3.1); if (n !== winks) { winks = n; if (S.phase === 'idle') me.face?.blink?.(); } apply();
+      const n = floor(((S.time ?? 0) + 1.3) / 3.1); if (n !== winks) { winks = n; if (S.phase === 'idle') me.face?.blink?.(); } seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
   }

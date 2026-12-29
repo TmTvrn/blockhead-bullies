@@ -3,6 +3,7 @@
 // The ring has its own height `s` (over the floor) and its own turn `Y`; clockwise like a clock hand = Y falls. AL, AR: 0 the log stands straight out, + folded back, - swung in to the front.
 // Nothing is faked with the logs: they hang on their elbow, turn on their length (RL, RR), and the ring is lifted by as much as the lowest stud would be under the floor.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
 import { clock } from '../../kit/stuff.js';
 import { weld } from '../../kit/weld.js';
@@ -90,7 +91,7 @@ export function makeActing(me) {
   function sweep(s, t) {
     arms(0); P.fx = P.fz = 0; P.s = LOW; P.Y = round1(s); P.key = 1.25 * PI + ((max(P.Y, -FULL) - COCK - 0.12) * 5.25 * PI) / (FULL + COCK + 0.12); P.y = -0.13 + 0.06 * soft(s / 0.4); P.rx = -0.07; P.RL = P.RR = 5 - 24 * s; P.w0 = P.w1 = 0.3; const v = min(1, s / 1.2), a = -P.Y, up = 1 - soft((s - 1.5) / 0.1); P.rx += 0.075 * v * sin(a + PI / 2) * up; P.rz = -0.075 * v * cos(a + PI / 2) * up; P.ry = (0.48 - 0.75 * soft(s / 0.5)) * up; P.shake = 0.5 * v * up; P.lid = 0.05 * v * abs(sin(s * 23)) * up; if (lost.L !== lost.R) heavy(a + (lost.L ? PI : 0), soft(s / 0.5) * up);
     // The nut is gone before the first lap is half round. It will be back.
-    const h = lost.L ? (lost.R ? -1 : s - CATCH) : s - HITNUT; const o = 1 - exp(-5 * h); if (h < 0) nut(); else if (h < 0.8) nut(V(NUT[0] + 0.7 * o, NUT[1] + 19 * h, NUT[2] + 2.1 * o), Q(19 * h, 7 * h, 0));
+    const h = lost.L ? (lost.R ? -1 : s - CATCH) : s - HITNUT; if (h < 0) nut(); else if (h < 0.8) { const e = 1 - exp(-16 * h); nut(V(NUT[0] * (1 - 0.8 * e), NUT[1] + 9 * e + 19 * h, NUT[2] * (1 - 0.8 * e)), Q(19 * h, 7 * h, 0)); } // up and in over the ring, out of the way of whoever jumps there
     if (lost.L) { if (s > 1.5) dragged(s - 1.5); else face([[0, 'rage', 0.1, 0], [0.7, 'manic', 0, 0], [1.42, 'grit', 0, 0]], s); F.glow = 0.5 * (1 - soft((s - 1.3) / 0.2)); if (s < 1.5) F.brow = -0.6; return; }
     // Brake! One pin jumps, its log swings in, bites into the ring, and the swing goes where it can: into him.
     const b = part(s, 1.5, CLONK); P.AL = WEDGE * b * b; P.uL = 0.36 * soft((s - 1.48) / 0.08); if (s > 1.5) { P.RL = P.RR = -31 - 5 * part(s, 1.5, 1.9); P.RL = -31; } P.tz = 0.05 * bump(s, 1.86, 1.9, 1.92, 2.24); const c = s - CLONK; if (c > 0 && s < TEAR + 0.2) { const rat = exp(-c * 4) * (1 - soft((s - TEAR) / 0.15)); P.AL += 0.05 * sin(c * 88) * rat; P.Y += 0.022 * sin(c * 80 + 1) * rat * soft(c / 0.03); } spins(s - TEAR); if (c > 0) { const push = soft(c / 0.05) * (1 - soft((s - TEAR) / 0.12)); P.ry -= (0.16 + 0.12 * part(s, CLONK, TEAR)) * push; P.rx = P.rx + 0.07 * push; P.rz += 0.09 * push; P.shake = max(P.shake, 1.1 * push); }
@@ -271,11 +272,13 @@ export function makeActing(me) {
   }
 
   const KEEP = new Set(['t', 'calm', 'boom', 'offL', 'offR', 'dizzy', 'sit', 'RL', 'RR']);
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'body>thigh*>leg*>boot* body>ring>race ring>arm*>latch*');
   function pose(s) {
     S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, key = k + (s.mode ?? '') + (s.extra?.act ?? '') + (k === 'idle' && s.move > 0.01 ? 'walk' : ''), old = P; if ((key !== wasK || t < wasT) && !(k === 'recover' && was === 'strike')) look(lost); if (k !== 'recover' || (s.p ?? 0) * LEN.recover < 3.5 || key !== wasK) look(late); aim(s);
-    if (key !== wasK || t < wasT) { from = k !== 'strike' && k !== 'die' && !(k === 'recover' && lost.L && !s.mode) && t >= wasT && t - wasT < 0.12 && old.boom < 0 && old.offL === P.offL && old.offR === P.offR ? old : null; start = t; } wasK = key; wasT = t; was = k; const left = from ? 1 - soft((t - start) / 0.16) : 0;
+    if (key !== wasK || t < wasT) { downed = seam.next(s, wasK, wasT); from = !downed && k !== 'strike' && k !== 'die' && !(k === 'recover' && lost.L && !s.mode) && t >= wasT && t - wasT < 0.12 && old.boom < 0 && old.offL === P.offL && old.offR === P.offR ? old : null; start = t; } wasK = key; wasT = t; was = k; const left = from ? 1 - soft((t - start) / 0.16) : 0;
     if (left > 0) { const f = { ...from, fx: from.fx ?? from.x, fz: from.fz ?? from.z }; P.fx ??= P.x; P.fz ??= P.z; for (const n of ['ry', 'fy', 'Y', 'key']) f[n] -= TAU * round((f[n] - P[n]) / TAU); for (const n in P) if (!KEEP.has(n)) P[n] = mix(P[n], f[n], left); }
-    apply();
+    seam.free(); apply(); seam.mend(S.time ?? 0);
   }
 
   // ---- what happens once, on its moment
@@ -303,7 +306,7 @@ export function makeActing(me) {
       // Dust before the logs as long as they fly low.
       const key = S.phase + (S.mode ?? '') + (S.extra?.act ?? ''), fast = abs(P.Y - YWas) / dt; if (key === 'strike' && fast > 4 && fast < 40) { turned += abs(P.Y - YWas); if (turned > 0.8) { turned = 0; for (const o of [0, PI]) { if (J[o ? 'armR' : 'armL'].userData.off) continue; const a = -P.Y + o + 0.1; puff(5.6 * cos(a), 5.6 * sin(a), 1, 0.24, { dir: [-sin(a), 0.25, cos(a)], speed: 2.4 }); } } } YWas = P.Y;
       const p = S.p ?? 0, before = last.k === key && p >= last.p ? last.p : -1; for (const [n, a, f] of EVENTS) if (n === key && before < a && p >= a && p - a < 0.2) f(); last = { k: key, p };
-      const b = floor(((S.time ?? 0) + 0.4) / 2.9); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face.blink(); } apply();
+      const b = floor(((S.time ?? 0) + 0.4) / 2.9); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face.blink(); } seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face.tick(dt);
   }

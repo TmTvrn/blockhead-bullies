@@ -16,7 +16,7 @@ import { simplify, weldCorners, partsOf } from './simplify.js';
 import { unpack, unpackSoft } from './pack.js';
 const { sqrt, min, max, log2, hypot, imul, round } = Math, NONE = 0, IDLE = () => ({ time: 3, phase: 'idle', p: 0, move: 0, flash: 0, mode: '', yaw: 0, enraged: false, locked: false, reduce: false, extra: { calm: true } });
 const count = (g) => (g.index?.count ?? g.attributes.position?.count ?? 0) / 3;
-const chain = (o, root) => { for (; o; o = o.parent) { if (!o.visible) return false; if (o === root) return true; } return true; };
+const chain = (o, root) => { for (; o; o = o.parent) { if (o === root) return true; if (!o.visible) return false; } return true; };
 
 // Formulas of crew/kit/stuff.js that come down to one color from afar, and how much darker it is there: blue rubber, sponge. Everything else with a formula stays soft.
 const FORMULAS = [['.80+.3*f;', 0.92], ['mix(1.05+.2*f-.1,.26,ho)', 0.72]], tone = (m) => (Object.hasOwn(m, 'onBeforeCompile') ? FORMULAS.find(([k]) => String(m.customProgramCacheKey()).includes(k))?.[1] : 1), plain = (m) => tone(m) !== undefined;
@@ -73,7 +73,7 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   const size = Array.from({ length: part.n }, (_, i) => [0, 1, 2].map((a) => hi[i * 3 + a] - lo[i * 3 + a]).sort((p, q) => q - p)), group = (i) => src[who[w.first[i]]].many; let out = 0;
   // Teeth and other working edges stay longer than a seam or a screw. An error weighs more on a small or narrow part: a peg is a shard sooner than a wall is. And more on a
   // wall with a liquid close behind it: flat pieces of it would cut through the liquid.
-  const edge = (p) => (tag[w.first[p]] & 63) >> 2 === 4 ? 0.65 : 1, weigh = new Float32Array(w.n); for (let i = 0; i < w.n; i++) { const p = part.of[i]; weigh[i] = min(3, max(1, 6 * size[p][0] / (area[p] + 1e-3))); } dam(W, w, who, weigh);
+  const edge = (p) => (tag[w.first[p]] & 63) >> 2 === 4 ? 0.65 : 1, weigh = new Float32Array(w.n); for (let i = 0; i < w.n; i++) { const p = part.of[i]; weigh[i] = min(3, max(1, 6 * size[p][0] / (area[p] + 1e-3))); } bands(W, part, lo, hi, weigh); dam(W, w, who, weigh);
   const keep = [], bits = new Map(); for (let i = 0; i < ni; i += 3) { const p = J[i], s = size[part.of[p]], many = group(p); if (many) { const q = who[w.first[p]]; (bits.get(q) ?? bits.set(q, []).get(q)).push(J[i], J[i + 1], J[i + 2]); } else if (s[0] < small * edge(p) || s[1] < thin * edge(p)) out++; else keep.push(J[i], J[i + 1], J[i + 2]); }
   // Links of belts and chains: each a plain block. The biggest piece of a link is enough.
   const links = []; let used = 0; for (const [q, l] of bits) { const big = max(...new Set(l.map((p) => size[part.of[p]][0] * size[part.of[p]][1]))), only = l.filter((p) => size[part.of[p]][0] * size[part.of[p]][1] >= big * 0.7), n = src[q].many, goal = min(only.length / 3, max(12, 640 / n | 0)), r = simplify(W, only, { goals: [goal], free: 0.02 })[0]; links.push({ q, tri: r.tri, n }); used += (r.tri.length / 3) * n; }
@@ -118,6 +118,15 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
     }
     const g = new T.BufferGeometry(), at = (name, a, n) => g.setAttribute(name, new T.BufferAttribute(a, n)); at('position', p, 3); at('normal', n, 3); at('paintuv', uv, 2); at('tint', tint, 4); at('feel', feel, 4); at('skinIndex', joint, 4); at('skinWeight', ones, 4); g.setIndex(new T.BufferAttribute(nc > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.setDrawRange(0, lit);
     Object.assign(known, { g, lit, total: index.length, corners: nc, out, error, ball: reach.map((b) => (b.isEmpty() ? null : b.getBoundingSphere(new T.Sphere()))) }); if (lists === null) known.plan = { old, mates, bone, bent, index, lit, out, error }; // lists.mjs asks for it
+  }
+
+  // A thin round band lies close on something round (a collar on a pipe). With few sides it would sink in there and show in shreds: its outside keeps them.
+  function bands(W, part, lo, hi, weigh) {
+    const n = part.of.length, wide = (p, a) => hi[p * 3 + a] - lo[p * 3 + a], axis = new Int8Array(part.n), inner = new Float32Array(part.n).fill(1), R = new Float32Array(n);
+    for (let p = 0; p < part.n; p++) { const d = [0, 1, 2].map((a) => wide(p, a)), a = d.indexOf(min(...d)), x = d[(a + 1) % 3], y = d[(a + 2) % 3]; axis[p] = min(x, y) > 0.95 * max(x, y) && d[a] < 0.6 * x && x > 0.6 ? a : -1; }
+    for (let i = 0; i < n; i++) { const p = part.of[i], a = axis[p]; if (a < 0) continue; let q = 0; for (let b = 0; b < 3; b++) if (b !== a) q += (2 * W[i * 3 + b] - lo[p * 3 + b] - hi[p * 3 + b]) ** 2; R[i] = sqrt(q) / wide(p, (a + 1) % 3); inner[p] = min(inner[p], R[i]); }
+    const band = (p) => axis[p] >= 0 && inner[p] > 0.76 && inner[p] < 0.92; if (inner.filter((_, p) => band(p)).length < 16) return; // a few of them cost more elsewhere than they give
+    for (let i = 0; i < n; i++) if (R[i] > 0.975 && band(part.of[i])) weigh[i] = max(weigh[i], 40);
   }
 
   function dam(W, w, who, weigh) {
@@ -175,7 +184,9 @@ export function far(me, { body = 3400, most = 4300, wild = 7000, shadow = 1300, 
   const share = (s) => { const r = s.was.drawRange; if (r.count === s.drawn && r.start === s.start) return; s.drawn = r.count; s.start = r.start; if (whole(s.was)) s.low.setDrawRange(0, Infinity); else { const a = before(s.from, r.start / 3); s.low.setDrawRange(a * 3, (before(s.from, (r.start + r.count) / 3) - a) * 3); } };
   // The corners belong to the near one: they must not go with the short list.
   const loose = (s) => { if (!s.low) return; for (const a in s.low.attributes) s.low.deleteAttribute(a); s.low.setIndex(null); s.low.dispose(); s.low = null; };
-  const thinOut = (s, yes) => { if (yes) { const l = shorter(s); if (l) { s.was = s.m.geometry; s.m.geometry = l; share(s); } } else if (s.was) { if (s.m.geometry === s.low) s.m.geometry = s.was; s.was = null; } };
+  const thinOut = (s, yes) => { if (yes) { const l = shorter(s); if (l) { s.was = s.m.geometry; s.lit = s.was.attributes.normal?.version; s.m.geometry = l; share(s); } } else if (s.was) { if (s.m.geometry === s.low) { s.m.geometry = s.was; mend(s); } s.was = null; } };
+  // Acting that calls computeVertexNormals() did so on the short list: corners that are not in it have none now, and would be black until his next pose (after a burst there is none).
+  const mend = ({ was: g, lit }) => { const n = g.attributes.normal; if (!n || n.version === lit) return; for (let i = 0; i < n.count; i++) if (!n.getX(i) && !n.getY(i) && !n.getZ(i)) return g.computeVertexNormals(); };
   // A hard mesh whose corners move after all: from now on it is a soft one.
   const bends = (s) => { s.soft = true; const o = { m: s.m, id: s.id, g: null, low: null }; soft.push(o); if (masks.has(s.m)) { s.m.layers.mask = masks.get(s.m); masks.delete(s.m); } if (on) thinOut(o, true); };
   const masks = new Map(), plates = [...faces].map(({ material: m }) => ({ m, o: [m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits] }));

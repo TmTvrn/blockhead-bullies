@@ -2,6 +2,7 @@
 // The fork works: tell it where the drum is and it finds its angle, how far its rams stand out and how the steam cylinders on the tail have to lie.
 // Wheels turn by `drive` (how far he has gone) and the drum by `dr` (how far it has rolled); both slip only in the joke.
 import { split } from '../gravitydrop/split.js';
+import { makeSeam } from '../gravitydrop/seam.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -98,6 +99,9 @@ export function makeActing(me) {
     if (k === 'idle' || k === 'recover') { P.rx -= 0.12 * clamp01(flash); P.cap += 0.25 * clamp01(flash); }
   }
 
+  // A blow took a pin: that fork only hangs on by a hook. The drum sags to that side whatever he does and scrapes along, throwing sparks. g: +1 left, -1 right, 0 both or none.
+  const unpinned = () => (J.pinL.userData.off ? 1 : 0) - (J.pinR.userData.off ? 1 : 0); let scraped = 0;
+  function sag(k) { const g = unpinned(); if (!g || k === 'act' || k === 'die' || k === 'held' || k === 'thrown' || P.lost || P.free) return; const run = k === 'strike' ? 1 : 0; P.tilt -= g * (0.17 + 0.05 * run + 0.03 * sin(P.t * (run ? 47 : 6)) * P.calm); P.dy += 0.12; P.rz -= g * 0.05; P.by -= g * 0.05 * run; if (k !== 'recover' || P.way.k) P.F.look = mix(P.F.look, 0.7 * g, 0.4); }
   // ---- Fresh coat!  Dip, test, perfect. Then a run-up, on his hind wheels, drum over his head.
   const BACK = -2.2, FAR = 2.2, TURNS = 2.6 * R * PI;
   function wind(u, t, F, calm) {
@@ -387,13 +391,15 @@ export function makeActing(me) {
   }
 
   const SOLID = new Set(['t', 'calm', 'free', 'offR', 'offL', 'dead', 'kid', 'dip']), near = (a, b, step) => a - Math.round((a - b) / step) * step;
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'body>car');
   function pose(s) {
-    St = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? '') + (k === 'idle' && s.move > 0.3 ? 'go' : ''), old = P; aim(s);
+    St = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? '') + (k === 'idle' && s.move > 0.3 ? 'go' : ''), old = P; aim(s); sag(k);
     // What was cut short fades into what comes next; wheels and drum take the short way round.
-    if (id !== wasK || t < wasT) { from = k !== 'ouch' && t >= wasT && t - wasT < 0.12 && (old.lost ? P.lost : !old.fl.length && !P.fl.length) ? old : null; if (from) { from.drive = near(from.drive, P.drive, (2 * PI * RW) / 5); from.dr = near(from.dr, P.dr, (2 * PI * R) / 5); from.slL = from.slR = 0; from.ry = near(from.ry, P.ry, 2 * PI); } start = t; heard = {}; }
+    if (id !== wasK || t < wasT) { downed = seam.next(s, wasK, wasT); from = !downed && k !== 'ouch' && t >= wasT && t - wasT < 0.12 && (old.lost ? P.lost : !old.fl.length && !P.fl.length) ? old : null; if (from) { from.drive = near(from.drive, P.drive, (2 * PI * RW) / 5); from.dr = near(from.dr, P.dr, (2 * PI * R) / 5); from.slL = from.slR = 0; from.ry = near(from.ry, P.ry, 2 * PI); } start = t; heard = {}; }
     wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.12) : 0;
     if (left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left);
-    apply();
+    seam.free(); apply(); seam.mend(St.time ?? 0);
   }
 
   // ---- what is heard and seen the moment something happens
@@ -433,8 +439,9 @@ export function makeActing(me) {
       const a = P.fl.length > 4 ? acc.set(0, 0, 0) : acc.multiplyScalar(P.calm);
       run(G.rx, dt, P.rx, -a.z * 0.02); run(G.rz, dt, P.rz, a.x * 0.02); run(G.y, dt, P.y, -a.y * 0.03); run(G.lean, dt, 0, a.x * 0.12); run(G.nod, dt, 0, -a.z * 0.12); run(G.cap, dt, P.cap, -a.y * 0.12 + a.z * 0.05); run(G.slop, dt, 0, a.z * 0.12); run(G.slop2, dt, 0, a.x * 0.12); run(G.hang, dt, P.free ? P.aL : DOWN, -a.y * 0.05); run(G.hang2, dt, P.free ? P.aR : DOWN, -a.y * 0.05); run(G.droop, dt, P.offR ?? 0, -a.y * 0.2);
       const b = floor(((St.time ?? 0) + 0.7) / 3.3); if (b !== winks) { winks = b; if (St.phase === 'idle') me.face?.blink?.(); }
+      if (unpinned() && (St.phase === 'strike' || (St.phase === 'idle' && (St.move ?? 0) > 0.3)) && (scraped += dt) > (St.phase === 'strike' ? 0.05 : 0.2)) { scraped = 0; emit('sparks', { on: me.root, ...here(1.5 * unpinned(), 2.6 + P.dz + 1.5), y: 0.08, dir: [unpinned() * 0.5, 0.6, -0.8], n: 5, speed: 3.5 }); }
       for (const n in P.on) if (!heard[n]) hear(n); for (const n in heard) if (!P.on[n]) delete heard[n]; for (const n in P.on) heard[n] = true;
-      apply();
+      seam.free(); apply(); seam.mend(St.time ?? 0);
     }
     me.face?.tick?.(dt); mouth(dt);
   }

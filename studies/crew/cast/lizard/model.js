@@ -11,6 +11,7 @@ import { screw, rivet, bolt as hex } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Strip, Rope, wraps, REEL_R, TURNS, PITCH } from './spring.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { PI, sin, cos } = Math;
 export const LEG = 1.2; // legs and boots are drawn at 1 and made this much larger as a whole
 export const BODY = [0, 2.38, -0.45], NECK = [0, 1.3, 0.5], HIP = [0.94, -0.1, 0.0], FOOTX = 1.1, ANKLE = 0.76 * LEG, THIGH = 0.94 * LEG, SHIN = 0.92 * LEG;
@@ -121,6 +122,10 @@ export function makeModel() {
 
   const scars = marks(nodes, parts); rub(parts); const keep = { red: 0.92, blue: 0.91, yellow: 0.85 }; for (const p of parts) if (keep[p.kind]) { const E = p.geometry.attributes.edge.array, k = p.node === 'kid' || p.node === 'well' ? 0.25 : keep[p.kind]; for (let i = 0; i < E.length; i++) E[i] *= k; }
   for (const p of parts) if (['mainspring', 'cable', 'seam'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
-  return { nodes, parts, face, strip, rope, wrap, cup, seams, marks: scars, mounts: [{ node: 'pin', at: [0.2, 0, 0], r: 0.5 }], core: { node: 'head', at: FACE, r: 1.1 },
+  // The pin is out: a torn collar, and the spring it used to hold down.
+  broke.stump({ nodes, parts }, { after: 'pin', parent: 'head', at: [1.12, -0.44, 1.0], turn: broke.facing([1, 0, 0.15]) }, (b, take) => {
+    broke.torn(b, 0.3, { high: 0.4, n: 7, wide: 0.9, thick: 0.07, seed: 2 }); take('brass', 'torn collar'); broke.spring(b, { r: 0.13, high: 0.75, turns: 5, wire: 0.04, lean: 1 }); take('steel', 'spring');
+  });
+  return { nodes, parts, face, strip, rope, wrap, cup, seams, marks: scars, mounts: [{ node: 'pin', at: [0.2, 0, 0], r: 0.5, hits: 7 }], core: { node: 'head', at: FACE, r: 1.1 },
     sockets: [{ fx: 'stars', node: 'head', live: 'dizzy', o: { at: [0, 3.3, 0.2], r: 1.4, size: 0.34 } }] };
 }

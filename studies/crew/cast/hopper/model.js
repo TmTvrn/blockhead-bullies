@@ -121,7 +121,7 @@ b.turned([[0.35, 0.15], [0.35, 2.98, 1], [0.31, 3.02, 1], [0, 3.02]], 16); b.blo
   node('spot', [0, 0.02, 0]); lights.spot = own('spot', new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-PI / 2), soft('.02,.02,.03')), 'coming shadow'); lights.spot.renderOrder = 2;
   for (const p of parts) if (['seam light', 'lamp light', 'coming shadow'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   const scars = marks(nodes, parts); rub(parts); // in this order: wearOf looks for whole edges
-  return { nodes, parts, face, lights, marks: scars, core: { node: 'plate', at: [0, 0, Z], r: 1.05 }, mounts: [{ node: 'shinL', at: [0.6, 0, 0], r: 0.6 }, { node: 'shinR', at: [-0.6, 0, 0], r: 0.6 }], sockets: [
+  return { nodes, parts, face, lights, marks: scars, core: { node: 'plate', at: [0, 0, Z], r: 1.05 }, mounts: [['L', 0.6], ['R', -0.6]].map(([n, x]) => ({ node: 'shin' + n, at: [x, 0, 0], r: 0.6, tool: ['shin', 'rod', 'foot', 'pin'].map((p) => p + n) })) /* the whole leg goes, boot and all */, sockets: [
     { fx: 'lamp', node: 'lamp', live: 'lamp', o: { at: [0, -0.18, 0], dir: [0.4, -0.2, 1], r: 0.42, lens: false } },
     { fx: 'stars', node: 'halo', live: 'dizzy', o: { at: O, r: 1.35, size: 0.34 } },
     { fx: 'steam', node: 'shinL', live: 'jetL', o: { at: [0, -2.85, -0.45], dir: [0.4, 0.1, -1], r: 0.16 } }, { fx: 'steam', node: 'shinR', live: 'jetR', o: { at: [0, -2.85, -0.45], dir: [-0.4, 0.1, -1], r: 0.16 } },

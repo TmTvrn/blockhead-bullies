@@ -2,6 +2,7 @@
 // The balls are never faked: each has a place on one closed way, measured in turns of the screw (`c`): 0..3 up the tube, 3..3.5 through the spout, 3.5..6.5 round his head,
 // 6.5..7 into the foot. Six are steel; the place of the seventh stays empty, for the gold one (ball 0) lies on his head. The hand turns the crank, the crank the shaft, the shaft the gear, the gear the screw.
 import { split } from '../gravitydrop/split.js';
+import { makeSeam } from '../gravitydrop/seam.js';
 import * as T from 'three';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -402,18 +403,20 @@ export function makeActing(me) {
   }
 
   const rolled = [0, 0], SOLID = new Set(['t', 'turns', 'gi', 'dead', 'kids', 'scoop', 'calm', 'off', 'spin', 'seam', 'cranks', 'brokenHang', 'crack', 'gold', 'jump']);
+  // Hit while he is stuck in the opening: he gets from there into what follows, joint by joint (gravitydrop/seam.js).
+  const carry = makeSeam(me, 'body>slide*>shank*>tread* body>upper>fore>hand', 'screw pinion');
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? ''), old = P, go = s.move ?? 0, change = id !== wasK || t < wasT || abs(go - wasM) > 0.3, close = t >= wasT && t - wasT < 0.12;
     if (change) { if (close && old.turns !== undefined) { gi = old.gi ?? gi; lap = unW(old.turns + gi) - wasT; } else { lap = 0; gi = 0; } if (abs(lap) > 1e4) lap = mod(lap, ROUND); }
     if (t < wasT || t - wasT > 0.12) seenHand = false; aim(s); const fade = (left) => { if (from && left > 0) for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left); };
     if (change) {
-      const cut = !close || old.fl.length || P.fl.length > 3; from = cut ? null : old; start = t; heard = {}; const oldB = ballP.map((p) => p.clone()), oldH = handAt.clone(), oldQ = handQ.clone(), oldG = [...grip]; seamAt = -9; fade(1); const seenWas = seenHand; seenHand = false; apply(); seenHand = seenWas; // where hand and balls would be with the body still in the old pose
+      carry.next(s, wasK, wasT); const cut = !close || old.fl.length || P.fl.length > 3; from = cut ? null : old; start = t; heard = {}; const oldB = ballP.map((p) => p.clone()), oldH = handAt.clone(), oldQ = handQ.clone(), oldG = [...grip]; seamAt = -9; fade(1); const seenWas = seenHand; seenHand = false; apply(); seenHand = seenWas; // where hand and balls would be with the body still in the old pose
       if (!cut) { // Steel balls are all alike: each new place is filled by the nearest old one.
         const free = new Set(oldB.keys()); free.delete(0); off[0].subVectors(oldB[0], ballP[0]); for (let i = 1; i < N; i++) { let b = -1, m = 1e9; for (const j of free) { const d = oldB[j].distanceToSquared(ballP[i]); if (d < m) { m = d; b = j; } } free.delete(b); off[i].subVectors(oldB[b], ballP[i]); } if (P.seam === 0) off.forEach((o) => { if (o.length() > 1.2) o.set(0, 0, 0); });
         handOff.subVectors(oldH, handRaw); oldG.forEach((x, i) => { gripOff[i] = x - grip[i]; }); handOffQ.copy(oldQ).multiply(q2.copy(handQ).invert()); seamAt = t; seamLong = P.seam || 0.1; }
     }
     wasK = id; wasT = t; wasM = go; fade(1 - ease((t - start) / 0.14));
-    apply();
+    carry.free(); apply(); carry.mend(S.time ?? 0);
   }
 
   // ---- what is heard and seen the moment something happens
@@ -445,7 +448,7 @@ export function makeActing(me) {
       const drive = S.phase === 'idle' && (S.move ?? 0) > 0.01 ? (speed ?? S.move * WALK) * dt : speed ? speed * dt : 0; for (const i of [0, 1]) { const z = P['z' + i]; if (zWas[i] !== null && abs(z - zWas[i]) < 1.5) rolled[i] += z - zWas[i]; zWas[i] = z; rolled[i] += drive; }
       const b = floor(((S.time ?? 0) + 1.1) / 2.96); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       for (const n in P.on) if (!heard[n]) hear(n); for (const n in heard) if (!P.on[n]) delete heard[n]; for (const n in P.on) heard[n] = true;
-      reach = max(0.05, dt * 62); apply(); seenP.copy(handAt); seenQ.copy(handQ); seenHand = true; behind = slowed ? behind + dt : 0;
+      reach = max(0.05, dt * 62); carry.free(); apply(); carry.mend(S.time ?? 0); seenP.copy(handAt); seenQ.copy(handQ); seenHand = true; behind = slowed ? behind + dt : 0;
       // Balls roll by the way they have gone.
       for (let i = 0; i < N; i++) { v.subVectors(ballP[i], ballWas[i]); const d = v.length(); ballWas[i].copy(ballP[i]); if (d > 1e-5 && d < 1) { rollAx.set(v.z, 0, -v.x); const l = rollAx.length(); if (l > 1e-5) ballQ[i].premultiply(q.setFromAxisAngle(rollAx.multiplyScalar(1 / l), l / BALL)).normalize(); else ballQ[i].premultiply(q.setFromAxisAngle(rollAx.set(1, 0, 0), (d / BALL) * 0.5)).normalize(); } }
     }

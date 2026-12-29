@@ -9,6 +9,7 @@ import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { SX, SZ, ROOT, OFF, L1, L2, TIP, OUT, stand } from './hand.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, abs, min, max } = Math;
 export const BODY = [0, 4.2, 0], UP = 0.34, MAST = [0, 5.66 + UP, 0], NUT = [0, 6.02 + UP, 0], ROTOR = [0, 6.42 + UP, 0], PIN = [0, 3.0, 0], FACE = [0, 4.33, 1.72], SPAN = 2.3, BALL = 0.44, POCKET = [-0.84, 0.45]; // pocket: z, radius. UP: how much the roof lies higher than in the first drawing, where the mast was measured
 const flat = at(0, 0, 0, -PI / 2, 0, 0), side = at(0, 0, 0, 0, -PI / 2, 0); // plates drawn in [x, -z] lying down; in [z, y] with x = -depth
@@ -101,8 +102,11 @@ export function makeModel() {
   const hutM = parts.at(-2).mesh, roofM = parts.at(-1).mesh, mark = own('all', floorMark(), 'warning'); mark.userData.stays = true; /* goes out instead of flying when he bursts */ const cracks = own('body', crackLight(local), 'cracks');
 
   const worn = marks(nodes, parts, { local, on }); rub(parts);
+  // The collar is gone: a bent tab and a spring under the blades. The pin is gone: its fork hangs open below.
+  broke.stump({ nodes, parts }, { after: 'nut', parent: 'mast', at: [0.1, 0.36, 0.1], turn: broke.facing([0.7, 0.25, 0.7]) }, (b, take) => { broke.strap(b, [[-0.05, 0], [0.4, 0], [0.62, 0.3]], 0.34, 0.09, { tear: 0.1 }); take('brass', 'bent collar'); broke.spring(b, { r: 0.12, high: 0.6, turns: 3, wire: 0.04, lean: 0.9 }); take('steel', 'spring'); });
+  broke.stump({ nodes, parts }, { after: 'pin', parent: 'body', at: [0, -1.2, 0.1], turn: broke.facing([0, -1, 0], [0, 0, 1]) }, (b, take) => { broke.strap(b, [[-0.1, 0.12], [0.4, 0.2], [0.62, 0.55]], 0.42, 0.1, { tear: 0.12 }); broke.strap(b, [[-0.1, -0.12], [0.5, -0.12]], 0.42, 0.1, { tear: 0.14 }); take('steel', 'bent fork'); broke.loose(b, at(0.36, 0.05, 0, 0.3, 0, -0.4), 0.12); take('steel', 'loose screw'); });
   return { nodes, parts, face, W, mark, hut: hutM, roof: roofM, cracks, marks: worn,
-    mounts: [{ node: 'nut', at: [0, 0.04, 0], r: 0.5 }, { node: 'pin', at: [0, -0.55, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.25 },
+    mounts: [{ node: 'nut', at: [0, 0.04, 0], r: 0.75 }, { node: 'pin', at: [0, -0.55, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.25 },
     sockets: [{ fx: 'swish', node: 'rotor', live: 'spin', o: { r: SPAN, r0: 0.6, teeth: 4, hook: 0, thick: 0.3, axis: [0, 1, 0], color: '#3560c0', ghost: 0.7 } }, { fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 7.3 + UP, 0]), r: 1.7, size: 0.4 } }] };
 }
 

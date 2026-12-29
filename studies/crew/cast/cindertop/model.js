@@ -11,6 +11,7 @@ import { screw, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tube } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, hypot, max, min, sign, abs } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const MID = 2.28, HIP = [0.92, 1.84, 0], ANKLE = 0.44, REACH = 1.86, OUT = 1.3; // OUT: how far the point still slides from where it rests to where it carries him
 export const FOOTX = 0.98, SOLE = [0.5, -0.56, 0.32, 0.92]; // half width, heel, where the nose begins, tip (from the ankle)
@@ -148,6 +149,9 @@ export function makeModel() {
   const fans = Object.fromEntries(Object.entries(bladeFans()).map(([k, m]) => [k, own('skirt', m, 'fan ' + k)]));
   const worn = marks(nodes, parts, { local, on });
   rub(parts); // after the marks: wearOf looks for corners on the untouched edges
+  // What broke off his skirt leaves a bent bracket; at the seam a stud leans out with it.
+  for (const s of [-1, 1]) broke.stump({ nodes, parts }, { after: s > 0 ? 'bladeA' : 'bladeB', parent: s > 0 ? 'halfL' : 'halfR', at: [s * 2.18, 0, 1.26], turn: broke.facing([s * 0.87, 0, 0.5]) }, (b, take) => { broke.strap(b, [[-0.15, -0.05], [0.45, -0.05], [0.72, -0.42]], 0.44, 0.11, { tear: 0.14 }); take('steel', 'bent bracket'); });
+  broke.stump({ nodes, parts }, { after: 'buckle', parent: 'halfL', at: [0.34, 0, 2.4], turn: broke.facing([0.1, 0, 1]) }, (b, take) => { broke.strap(b, [[-0.1, -0.05], [0.35, -0.02], [0.55, 0.4]], 0.4, 0.1, { tear: 0.12 }); b.turned([[0.07, -0.1], [0.07, 0.3], [0.14, 0.3, 1], [0.14, 0.4, 1], [0, 0.42]], 8, { at: at(-0.12, 0, -0.18, -0.4, 0, 0.3) }); take('brass', 'bent hasp'); });
   return { nodes, parts, face, W, marks: worn, rope, fans, lights: { cracks },
     mounts: [{ node: 'bladeA', at: [0, 0.35, 0], r: 0.45 }, { node: 'buckle', at: [0, 0, 0.2], r: 0.5 }, { node: 'bladeB', at: [0, 0.35, 0], r: 0.45 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.08 },
     sockets: [

@@ -2,6 +2,7 @@
 // joints per arm and carries his loot along, `tick()` lets the loose things swing. pose() alone is a pure function of state and time.
 // Two things carry the acting: the face block swings under the hub like a clapper, and the poles are feet AND hands.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { HUB, UPPER, LOWER, SHOULDER, ANKLE, BALL, BLOCK, SIT, SHOE, LOOSE, RAD, WIDE, THINGS } from './model.js';
 const { PI, sin, cos, abs, min, max, exp, hypot, atan2, acos, floor, sqrt } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), M4 = () => new T.Matrix4(), mix = (a, b, k) => a + (b - a) * k;
@@ -447,6 +448,8 @@ export function makeActing(me) {
     quiet = false; S = S0;
   }
 
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'block>hub>pin block>collar*>upper*>lower*>foot* block>screw');
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, id = k + (s.mode ?? '') + (s.extra?.act ?? '');
     // A sole that is on its way somewhere is off the floor. The way behind it and the way still to go (.1 s each) make one small arc: 0 where it leaves, 0 where it lands.
@@ -454,12 +457,12 @@ export function makeActing(me) {
     if (lift) for (const d of [-dt, dt]) { aim({ ...s, time: t + d, p: clamp01((s.p ?? 0) + d / time) }); other.push(P); } aim(s);
     if (lift && !P.fix && !P.own) for (const i of [0, 1]) { const way = (o) => hypot(P['w' + i] - o['w' + i], P['z' + i] - o['z' + i], 0.6 * (P['q' + i] - o['q' + i])), a = way(other[0]), b = way(other[1]); P['y' + i] = hypot(P['y' + i], 0.2 * (1 - exp((-12 * a * b) / (a + b + 1e-4))) * (1 - clamp01(P['l' + i] / 0.6))); }
     const go1 = s.move ?? 0, halt = id === wasK && t >= wasT && k === 'idle' && abs(go1 - wasMove) > 0.3; wasMove = go1;
-    if (id !== wasK || t < wasT || halt) { const off = P.free && !old.free && P.free.u < 0.1, on = t >= wasT && t - wasT < 0.12 && !old.burst; slow = halt ? 0.36 : k === 'ouch' ? 0.06 : 0.14; from = on && (off || !old.free === !P.free) ? old : null; LAUNCH.torn = from && off ? { arm: snap('lowerL'), pin: snap('pin'), rest: ['collarL', 'upperL', 'footL'].map((n) => [n, snap(n)]) } : null;  start = t; if (id !== wasK) seen.clear(); }
+    if (id !== wasK || t < wasT || halt) { const off = P.free && !old.free && P.free.u < 0.1, on = t >= wasT && t - wasT < 0.12 && !old.burst; downed = seam.next(s, wasK, wasT); slow = halt ? 0.36 : k === 'ouch' ? 0.06 : 0.14; from = !downed && on && (off || !old.free === !P.free) ? old : null; LAUNCH.torn = from && off ? { arm: snap('lowerL'), pin: snap('pin'), rest: ['collarL', 'upperL', 'footL'].map((n) => [n, snap(n)]) } : null;  start = t; if (id !== wasK) seen.clear(); }
     wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / slow) : 0;
     const was1 = [[P.w0, P.z0], [P.w1, P.z1]];
     if (left > 0) for (const n in P) if (typeof P[n] === 'number' && !['t', 'calm', 'burst', 'jingle', 'dizzy', 'only', 'cracks', 'fix', 'own', 'loosen', 'nail0', 'nail1', 'tip'].includes(n)) { let o = from[n] ?? P[n]; if (n === 'bp') o -= 2 * PI * Math.round((o - P.bp) / (2 * PI)); P[n] = mix(P[n], o, left); }
     if (left > 0) for (const i of [0, 1]) if (!P['l' + i]) P['y' + i] = hypot(P['y' + i], min(0.3, hypot(from['w' + i] - was1[i][0], from['z' + i] - was1[i][1]) * 2) * sin(PI * left) ** 0.7);
-    apply();
+    seam.free(); apply(); seam.mend(S.time ?? 0);
   }
 
   // ---- time passes
@@ -488,7 +491,7 @@ export function makeActing(me) {
       run(g.sx, dt, acc.z * 0.3 * k * P.hang); run(g.sz, dt, -acc.x * 0.3 * k * P.hang); run(g.bp, dt, -acc.z * 0.35 * k + acc.y * 0.08 * k); run(g.lever, dt, -acc.z * 2 * k); run(g.hy, dt); run(g.rz, dt); run(g.rx, dt); keyOff = abs(keyOff) < 14 * dt ? 0 : keyOff - Math.sign(keyOff) * 14 * dt;
       for (const [n, age, i] of P.hits) if (!seen.has(n)) { seen.add(n); if (age < 0.09) EV[n.replace(/[\d.]+$/, '')]?.(i) ?? 0; } else if (age < 0) seen.delete(n);
       const b = floor(((S.time ?? 0) + 1.3) / 3.1); if (b !== blinks) { blinks = b; if (S.phase === 'idle') me.face?.blink?.(); }
-      apply();
+      seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
   }

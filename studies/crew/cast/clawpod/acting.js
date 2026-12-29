@@ -2,6 +2,7 @@
 // Four fingers are his legs and his hands. A standing finger is solved from the floor up (hand.js), a free one is posed by angles; `u` glides between the two.
 // The floor holds everything: a body that rests, a fist that lies under it, a finger that would dip in.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -123,12 +124,14 @@ export function makeActing(me) {
     if (k === 'idle' || k === 'recover') { P.rx -= 0.16 * clamp01(flash); P.nod += 0.3 * clamp01(flash); }
   }
 
+  // What a blow has really taken: without the collar the blades slip and he only gets as far as a hop; without the pin the hand does not close, it plops.
+  const slips = () => !!J.nut.userData.off, limp = () => !!J.pin.userData.off, high = () => (slips() ? 0.75 : HIGH), sagging = (k) => { if (limp()) for (const i of ALL) free(i, 0.42 * k, OPEN); };
   // ---- MINE!  Crouch, screw himself up into the air, hang over you with a hand that cannot wait.
   const HIGH = 2.9, hover = (t, w = 1) => { P.y += 0.12 * sin(t * 5.2) * w; P.x += 0.1 * sin(t * 2.6) * w; P.rz -= 0.05 * cos(t * 2.6) * w; };
   const wide = (i, k) => bend(i, 0.12 * k, 0.24 * k, 0.34 * k); // the last bit of stretch before the drop, more and more
   function wind(u, t, F, calm) {
     const load = beat(u, 0, 0.38, 0.46, 0.62), up = ease((u - 0.46) / 0.42), go = ease((u - 0.62) / 0.6), over = ease((u - 1.12) / 0.3), hang = ease((u - 1.9) / 0.14), more = clamp01((u - 1.96) / 0.27), grow = more ** 1.4, quake = u < 2.235 ? (0.25 + 0.75 * more) * hang * calm : 0, dip = beat(u, 0.6, 0.78, 0.95, 1.15), brake = beat(u, 1.05, 1.2, 1.3, 1.5);
-    P.spin = 6 + 30 * ease(u / 0.5) + 10 * hang; P.y = -0.95 * load + HIGH * up + 0.45 * snap(u - 1.9, 0.12, 0.2); P.z = FAR * go; P.rx = 0.12 * load + 0.38 * dip - 0.2 * brake + 0.26 * over * (1 - brake); P.nod = -0.03 * sin(t * 30) * up; P.air = up; if (up > 0) hover(t, up * (1 - hang)); P.shake = 2.2 * quake; P.y += 0.3 * grow; P.rx -= 0.2 * grow; P.nod += 0.13 * quake * sin(u * 66);
+    P.spin = 6 + 30 * ease(u / 0.5) + 10 * hang; P.y = -0.95 * load + high() * up + 0.45 * snap(u - 1.9, 0.12, 0.2); P.z = FAR * go; P.rx = 0.12 * load + 0.38 * dip - 0.2 * brake + 0.26 * over * (1 - brake); P.nod = -0.03 * sin(t * 30) * up; P.air = up; if (up > 0) hover(t, up * (1 - hang)); P.shake = 2.2 * quake; P.y += 0.3 * grow; P.rx -= 0.2 * grow; P.nod += 0.13 * quake * sin(u * 66); if (slips()) { P.spin *= 0.45; P.nod += 0.3 * up * sin(u * 13); P.rz += 0.09 * up * sin(u * 13 - 0.7); }
     // The fingers let go of the floor one by one, trail behind, then open like a flower and wiggle.
     for (const i of ALL) { free(i, ease((u - 0.46 - 0.05 * i) / 0.2), HANG); const o = ease((u - 1.12 - 0.09 * [1, 0, 2, 3][i]) / 0.22), w = o * (1 - hang) * calm; if (o > 0) free(i, o, OPEN); bend(i, 0.16 * w * sin(t * 17 + i * 1.5), 0.42 * w * sin(t * 17 + i * 1.5 - 0.7), 0.7 * w * sin(t * 17 + i * 1.5 - 1.4)); bend(i, 0.12 * hang, 0.3 * hang, 0.55 * hang); wide(i, grow); bend(i, 0.03 * quake * sin(u * 66 + i * 1.3), 0.08 * quake * sin(u * 66 + i * 1.3 - 0.6), 0.2 * quake * sin(u * 66 + i * 1.3 - 1.2)); P['q' + i] += 0.12 * w * sin(t * 8 + i * 2); }
     P.ring = ease((u - 0.95) / 0.25); P.ringK = ease((u - 1.1) / 0.85); P.grip = -0.12 * over;
@@ -136,9 +139,9 @@ export function makeActing(me) {
   }
   function strike(u, F) {
     const fall = clamp01((u - 0.03) / 0.21), shut = ease((u - 0.16) / 0.1), s = u - 0.24, r = s > 0 ? exp(-s * 9) : 0;
-    P.z = FAR; P.air = 1 - ease(s / 0.1); P.spin = 3; P.hand = 1; P.rest = s > 0 ? 1 : fall * fall * fall; P.y = (HIGH + 0.75) * (1 - fall * fall) + (s > 0 ? 0.55 * hop(clamp01((s - 0.02) / 0.15)) : 0); P.rx = 0.06 * (1 - fall) + 0.08 * r * sin(s * 40);
+    P.z = FAR; P.air = 1 - ease(s / 0.1); P.spin = 3; P.hand = 1; P.rest = s > 0 ? 1 : fall * fall * fall; P.y = (high() + 0.75) * (1 - fall * fall) + (s > 0 ? 0.55 * hop(clamp01((s - 0.02) / 0.15)) : 0); P.rx = 0.06 * (1 - fall) + 0.08 * r * sin(s * 40);
     for (const i of ALL) { free(i, 1, blend(OPEN, fist(i, s > 0 ? 1.7 * r * abs(cos(s * 20)) : 0), shut)); bend(i, 0.12 * (1 - shut), 0.3 * (1 - shut), 0.55 * (1 - shut)); wide(i, 1 - shut); }
-    P.grip = shut * (1 + 0.35 * r); P.ring = 1 - ease(s / 0.1); P.ringK = 1; P.nod = 0.3 * r * sin(s * 30); F.mood = s < 0 ? 'bellow' : 'grit'; F.brow = -1; F.glow = 1 - shut; cue('clap', s > 0); cue('land2', s > 0.17);
+    sagging(shut); P.grip = shut * (1 + 0.35 * r); P.ring = 1 - ease(s / 0.1); P.ringK = 1; P.nod = 0.3 * r * sin(s * 30); F.mood = s < 0 ? 'bellow' : 'grit'; F.brow = -1; F.glow = 1 - shut; cue('clap', s > 0); cue('land2', s > 0.17);
   }
   // Smug on his catch. The hand opens: nothing. Count the fingers: one, two, three. Three?! The fourth taps him on the roof from behind.
   const OVER = touch(3, 2.25, 6.13, -1.9, -74, -1), LEFT = [aimed(0, -76, 142, 170, 178), aimed(1, 88, 142, 170, 178), d4([28, 150, 172, 178]), OVER], PEEP = 1.7, SIT = 2.5, PLOP = 0.58, SAT = 0.74, TAP = 4.5, JUMP = 5.06, HOMEAT = 5.48, TRAIL = [[0, 74, 48, 24], [0, 84, 62, 40], [0, 34, 8, -14], [0, 26, 0, -24]].map(d4), LAPS = (i) => (i < 2 ? LAP : d4([SX[i] * -10, 100, 60, 40]));
@@ -148,7 +151,7 @@ export function makeActing(me) {
       const open = ease((u - PEEP) / 0.42), look = ease((u - PEEP - 0.33) / 0.22), sway = 1 - ease((u - PEEP) / 0.1), br = beat(u, 0.1, 0.32, 1.45, 1.7);
       // The braking rotor nods down to one side, then to the other: here you can hit the collar.
       P.nod = br * (u < 0.95 ? 0.6 * snap(u - 0.1, 0.2, 0.12) : 0.6 * cos(PI * ease((u - 0.92) / 0.24))); P.spin = 3 * (1 - br) + 1.2; P.rest = 1 - open; P.grip = 1 - open;
-      const giggle = beat(u, 0.5, 0.65, 1.0, 1.2); P.rz = (0.06 * sin(u * 7) - 0.12 * P.nod) * sway; P.y = 0.08 * abs(sin(u * 22)) * giggle; clench((i) => (0.5 + 0.5 * sin(u * 9 + i * 1.6)) * sway + 0.9 * beat(u, 1.5, 1.62, 1.68, 1.78)); P.rx = 0.05 * sway;
+      const giggle = beat(u, 0.5, 0.65, 1.0, 1.2); P.rz = (0.06 * sin(u * 7) - 0.12 * P.nod) * sway; P.y = 0.08 * abs(sin(u * 22)) * giggle; clench((i) => (0.5 + 0.5 * sin(u * 9 + i * 1.6)) * sway + 0.9 * beat(u, 1.5, 1.62, 1.68, 1.78)); sagging(sway); P.rx = 0.05 * sway;
       F.mood = u < 0.45 ? 'smug' : u < 1.2 ? 'chuckle' : 'smug'; F.look = u > 1.2 ? 0.6 : 0; F.up = -0.4;
       if (open > 0) {
         // Up on his tips, the front ones apart, bent over the empty place.
@@ -405,14 +408,16 @@ export function makeActing(me) {
     const flash = me.paint?.shared?.uFlash; if (flash) flash.value = clamp01(S.flash ?? 0) * (S.reduce ? 0.02 : 0.1);
   }
 
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'body', 'rotor');
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? '') + (k === 'idle' && s.move > 0.01 ? ' walk' : ''), old = P; aim(s);
     // What was cut short fades into what comes next; blows and drops land on their first frame.
-    if (id !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length ? old : null; start = t; heard = {}; }
+    if (id !== wasK || t < wasT) { downed = seam.next(s, wasK, wasT); from = !downed && t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length ? old : null; start = t; heard = {}; }
     wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.14) : 0;
     if (left > 0) { for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left);
       for (const i of ALL) { if (from['u' + i] <= 0) for (const n of ['q', 'a', 'b', 'c']) P[n + i] = P.raw?.[n + i] ?? P[n + i]; P['y' + i] += min(0.3, hypot(P['x' + i] - from['x' + i], P['z' + i] - from['z' + i])) * sin(PI * left); } }
-    apply();
+    seam.free(); apply(); seam.mend(S.time ?? 0);
   }
   const SOLID = new Set(['t', 'calm', 'hand', 'dead', 'ball', 'bx', 'by', 'bz', 'br', 'hut', 'ry1', 'rt', 'by1', 'by2', 'rox', 'hsq', 'bhold', 'ring', 'ringK', 'rot', 'crack']);
 
@@ -420,7 +425,7 @@ export function makeActing(me) {
   const emit = (n, o) => me.fx?.emit(n, o), at = (n, x, y, z, o = {}) => ({ on: J[n], x, y, z, ...o }), ground = (x, z, o = {}) => ({ on: me.root, x, y: 0.05, z, ...o });
   const dust = (x = P.x, z = P.z, n = 6, r = 0.22) => emit('puff', ground(x, z, { n, r, speed: 1.6 })), tick1 = (i, n = 3) => emit('sparks', ground(SX[i] * FOOT[0] + P['x' + i], SZ[i] * FOOT[1] + P['z' + i], { n, speed: 1.6 }));
   const DO = {
-    spool: () => 0, off: () => dust(0, 0, 10, 0.3), gasp: () => { G.nod.v += 3; }, clap: () => { emit('slam', ground(0, FAR, { y: 0.02, r: 1.7, cracks: true, star: false })); emit('sparks', ground(0, FAR + 1.2, { y: 0.4, dir: [0, 0.6, 1], n: 22, speed: 7 })); for (const s of [-1, 1]) dust(s * 2, FAR, 7, 0.3); G.nod.v += 7; G.rx.v += 2; }, land2: () => dust(0, FAR + 1, 5),
+    spool: () => 0, off: () => dust(0, 0, 10, 0.3), gasp: () => { G.nod.v += 3; }, clap: () => { emit('slam', ground(0, FAR, { y: 0.02, r: slips() || limp() ? 0.8 : 1.7, cracks: !limp(), star: false })); if (!limp()) emit('sparks', ground(0, FAR + 1.2, { y: 0.4, dir: [0, 0.6, 1], n: 22, speed: 7 })); for (const s of [-1, 1]) dust(s * 2, FAR, 7, 0.3); G.nod.v += 7; G.rx.v += 2; }, land2: () => dust(0, FAR + 1, 5),
     plop: () => { emit('slam', ground(0, FAR, { y: 0.02, r: 1.3, cracks: false, star: false })); for (const s of [-1, 1]) dust(s * 1.9, FAR + 0.6, 6, 0.28); G.nod.v += 9; G.rx.v += 1.2; }, empty: () => { G.nod.v += 3; G.rx.v += 1; }, leap: () => dust(0, FAR, 8, 0.28), home: () => { for (const i of ALL) dust(SX[i] * FOOT[0], SZ[i] * FOOT[1], 3, 0.2); G.nod.v -= 5; }, push: () => tick1(2), shoot: () => { emit('clink', ground(P.bx, P.bz - 0.2, { y: 0.5, dir: [0, 0.3, 1], r: 0.6 })); emit('sparks', ground(0, 3.4, { y: 0.3, dir: [0, 0.4, 1], n: 16, speed: 7, spread: 0.4 })); G.nod.v -= 4; G.rx.v -= 2; }, hug: () => { G.rz.v += 1.2; }, hug1: () => { G.rz.v -= 1.4; }, slip: () => { tick1(1, 5); G.nod.v += 3; }, pocket: () => { G.nod.v += 3; }, duck: () => { for (const i of ALL) dust(SX[i] * FOOT[0], SZ[i] * FOOT[1] + FAR, 2, 0.18); G.nod.v += 5; }, belly: () => { dust(1.6, 1.4, 4, 0.2); dust(-1.6, 1.4, 4, 0.2); }, bolt: () => { emit('sparks', ground(P.x, P.z + 1.2, { y: 1.9, n: 8, speed: 3 })); G.nod.v += 3; },
     crack: () => { emit('sparks', at('shank0', 0, -L2, 0, { dir: [0, 1, 0], n: 9, speed: 3 })); emit('puff', at('shank0', 0, -L2, 0, { kind: 'steam', n: 2, r: 0.12, speed: 1 })); G.rz.v += 1.5; }, brood: () => { G.nod.v += 4; }, whirr: () => emit('sparks', at('mast', 0, 0.9, 0, { n: 12, speed: 4 })), fold: () => dust(0, 2.4, 3, 0.16),
     nutoff: () => { emit('clink', at('mast', 0, 0.4, 0, { dir: [-1, 0.3, 0.4], r: 0.7 })); emit('sparks', at('mast', 0, 0.4, 0, { dir: [-1, 0.5, 0.2], n: 16, speed: 5 })); G.nod.v += 5; }, crash: () => { emit('slam', ground(ROTL[0].x, ROTL[0].z, { y: 0.02, r: 1.0, cracks: false, star: false })); emit('sparks', ground(ROTL[0].x - 1, ROTL[0].z, { n: 14, speed: 4 })); dust(ROTL[0].x, ROTL[0].z, 6); }, jump: () => dust(0, 0, 6), thud: () => { for (const i of ALL) dust(SX[i] * FOOT[0], SZ[i] * FOOT[1], 2, 0.18); },
@@ -459,7 +464,7 @@ export function makeActing(me) {
       wheel = (wheel + (P.spin > 9 ? turnOf(P.spin, dt, 4) : P.spin * dt)) % (2 * PI); if (!Number.isFinite(wheel)) wheel = 0;
       const b = floor(((S.time ?? 0) + 1.7) / 3.1); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       for (const n in P.on) if (!heard[n]) hear(n); for (const n in heard) if (!P.on[n]) delete heard[n]; for (const n in P.on) heard[n] = true;
-      apply();
+      seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt); mouth(dt);
   }

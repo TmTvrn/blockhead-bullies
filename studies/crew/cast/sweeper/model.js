@@ -12,6 +12,7 @@ import { Board as Plain, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, min, max } = Math, TAU = 2 * PI;
 export const STAND = 1.25, HALF = 1.6, CUT = 0.5, TOP = 3.42, FACE = [0, 2.14, HALF + 0.14]; // the post
 export const RING = 1.68, HIGH = 0.5, INNER = 2.2, OUTER = 2.58, ELBOW = 3.15, SHOE = 0.34; // height of the ring's middle at rest, half its height, radii, where the elbow pins stand
@@ -111,6 +112,10 @@ const clip = (S, c) => [[-S + c, -S], [S - c, -S], [S, -S + c], [S, S - c], [S -
   const own = (n, mesh, name) => { mesh.visible = false; mesh.frustumCulled = false; parts.push({ node: n, mesh, name }); return mesh; };
   const glow = own('body', new T.Mesh(new T.BoxGeometry(3.08, TOP - 0.1, 0.52), new T.MeshBasicMaterial({ color: '#ffae3a' })), 'hot core'); glow.position.set(0, TOP / 2, 0); glow.castShadow = false;
   node('bed', 'all', [BED.x, 0, 0]);
+  // A log is gone: the latch that held it stands bent on the ring, its spring hangs out.
+  for (const s of [-1, 1]) broke.stump({ nodes, parts }, { after: s > 0 ? 'armL' : 'armR', parent: 'ring', at: [s * 2.9, 0.25, 0], turn: broke.facing([s, 0.35, 0]) }, (b, take) => {
+    broke.strap(b, [[-0.1, -0.12], [0.5, -0.12], [0.8, 0.22]], 0.46, 0.11, { x: 0.12, tear: 0.12 }); take('steel', 'bent latch'); broke.spring(b, { r: 0.13, high: 0.7, turns: 3, wire: 0.04, lean: 0.9 }); take('brass', 'latch spring');
+  });
   return { nodes, parts, face, glow, bed: bed(own), marks: marks(nodes, parts), mounts: ['L', 'R'].map((n) => ({ node: 'latch' + n, at: [0, 0.5, 0], r: 0.5, tool: ['arm' + n, 'latch' + n] })), core: { node: 'plate', at: [0, 0, 0], r: 1.19 }, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 4.75, 0], r: 1.5, size: 0.34 } }] };
 }
 

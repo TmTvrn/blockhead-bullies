@@ -10,6 +10,7 @@ import { Board, at, circle, cog } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, pin as pinOf, bolt, seat, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, hypot, atan2 } = Math, V = (x, y, z) => new T.Vector3(x, y, z), DEG = PI / 180;
 // Heights: hub, middle of the arch, ankle. Arm in its own plane: shoulder, elbow (30 degrees up the arch), ankle.
 export const HUB = 5.15, ARCH = 2.3, RAD = 2.85, HALF = 0.52, DEEP = 0.55, ANKLE = 0.6, SHOULDER = 0.85, ELBOW = [RAD * cos(30 * DEG), ARCH + RAD * sin(30 * DEG)];
@@ -136,6 +137,10 @@ export function makeModel() {
   cracks.userData.seams = SEAMS.map(([n, p, r, x, y, z]) => [n, new T.Matrix4().compose(V(...local(n, p)), new T.Quaternion().setFromEuler(new T.Euler(...r)), V(x, y, z))]);
   for (const p of parts) if (['grass', 'hum', 'cracks'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
   const scars = marks(nodes, parts, local); rub(parts);
+  // The hub pin is out: the clip is bent aside, one screw lets go.
+  broke.stump({ nodes, parts }, { after: 'pin', parent: 'hub', at: [0.85, 0, 0.72], turn: broke.facing([0.1, 0, 1]) }, (b, take) => {
+    broke.strap(b, [[-0.05, 0.05], [0.4, 0.02], [0.7, -0.32]], 0.4, 0.1, { tear: 0.12 }); take('steel', 'bent clip'); broke.loose(b, at(0.32, 0.02, 0.1, 0.4, 0, -0.3), 0.12); take('brass', 'loose screw');
+  });
   return { nodes, parts, face, hum, cracks, grass, marks: scars, mounts: [{ node: 'pin', at: [0, 0, 0.7], r: 0.55 }], core: { node: 'block', at: [0, 0, 0.9], r: 1.25 }, sockets: [{ fx: 'stars', node: 'hub', live: 'dizzy', o: { at: [0, 1.1, 0], r: 1.3, size: 0.36 } }] };
 }
 // Blades of toy grass in four clumps: thick, bent, three flat sides.

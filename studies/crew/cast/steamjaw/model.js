@@ -10,6 +10,7 @@ import { Board, at, circle } from '../../../bullies-v2/kit/solid.js';
 import { screw, rivet, bolt, key } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, abs, sign, max, min } = Math;
 export const H = [0, 2.15, -0.5], HIP = [2.36, 3.1, -1.3], BODY = [0, HIP[1], HIP[2]], FOOTX = 2.72, FOOTZ = -1.45, ANKLE = 0.86, THIGH = 1.52, SHIN = 1.52;
 export const PEG = [2.24, 4.02, 0.5], EYE = [2.24, 1.5, 1.3]; // piston: where its cylinder hangs on the brick, where its rod holds the jaw
@@ -135,6 +136,10 @@ export function makeModel() {
   const cracks = crackLight(local); own('upper', cracks, 'cracks');
   const worn = marks(nodes, parts, { local, on: (x, y, z) => on(x * big, y * big, z) }); rub(parts);
   for (const p of parts) if (['throat light', 'steam ring'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // A hinge cap is gone: a torn sleeve round the hinge, and the screw that was never tight.
+  for (const s of [-1, 1]) broke.stump({ nodes, parts }, { after: s > 0 ? 'capL' : 'capR', parent: 'upper', at: [s * 1.72, 0, 0], turn: broke.facing([s, 0, 0.1]) }, (b, take) => {
+    broke.torn(b, 0.36, { high: 0.42, n: 7, wide: 0.9, thick: 0.08, seed: s + 4 }); take('brass', 'torn hinge cap'); broke.strap(b, [[-0.1, -0.05], [0.5, -0.02], [0.75, 0.35]], 0.34, 0.1); take('steel', 'bent bracket'); broke.loose(b, at(0, 0.1, -0.3, -0.5, 0, 0.3), 0.12); take('steel', 'loose screw');
+  });
   return { nodes, parts, face, W, ring, lights: { throat, cracks }, marks: worn,
     mounts: [{ node: 'capL', at: [0.2, 0, 0], r: 0.55 }, { node: 'capR', at: [-0.2, 0, 0], r: 0.55 }], core: { node: 'face', at: [0, 0, 0.25], r: 1.16 },
     sockets: [

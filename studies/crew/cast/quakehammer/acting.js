@@ -3,6 +3,7 @@
 // The arm is solved: axle in the hip block, elbow, wrist. The elbow always stands out up and back; `es` < 1 stretches the arm.
 // The head may never sink into hips, knees or boots: clear() pushes the wrist outwards when it leans.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -345,13 +346,15 @@ export function makeActing(me) {
   }
 
   const SOLID = new Set(['t', 'calm', 'bare', 'props', 'dead', 'sc', 'heap', 'kx', 'ky', 'near']), ROUND = new Set(['tw', 'turn', 'hp']);
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'body>mast>arm1>arm2>neck>head>slab head>wedge* body>thigh*>shin*>foot*', 'head');
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle', move: m = 0 } = s, id = k + (s.extra?.act ?? ''), old = P; aim(s);
     const halt = id === wasK && k === 'idle' && abs(m - wasM) > 0.3; // stops or sets off all at once: the head needs a moment for the way
-    if (id !== wasK || t < wasT || halt) { fade = halt ? 0.36 : 0.14; from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !(P.fl.length > 1) && old.F.mood ? old : null; start = t; heard = {}; }
+    if (id !== wasK || t < wasT || halt) { fade = halt ? 0.36 : 0.14; downed = seam.next(s, wasK, wasT); from = !downed && t >= wasT && t - wasT < 0.12 && !old.fl.length && !(P.fl.length > 1) && old.F.mood ? old : null; start = t; heard = {}; }
     wasK = id; wasT = t; wasM = m; const left = from ? 1 - ease((t - start) / fade) : 0;
     if (left > 0) { for (const i of [0, 1]) P['y' + i] += 0.5 * left * (1 - left) * 4 * min(0.3, hypot(P['x' + i] - from['x' + i], P['z' + i] - from['z' + i])); for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) { let a = from[n]; if (ROUND.has(n)) a -= 2 * PI * Math.round((a - P[n]) / (2 * PI)); P[n] = mix(P[n], a, left); } }
-    apply();
+    seam.free(); apply(); seam.mend(S.time ?? 0);
   }
 
   // ---- what is heard and seen the moment something happens
@@ -391,7 +394,7 @@ export function makeActing(me) {
       run(G.slab, dt, 0); run(G.wedge, dt, 0); run(G.skew, dt, P.hr);
       const b = floor(((S.time ?? 0) + 1.1) / 2.96); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       for (const n in P.on) if (!heard[n]) hear(n); for (const n in heard) if (!P.on[n]) delete heard[n]; for (const n in P.on) heard[n] = true;
-      apply();
+      seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt); mouth(dt);
   }

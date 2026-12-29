@@ -2,6 +2,7 @@
 // One spring, one length: the more ribbon lies outside, the fewer turns are left behind the glass, and key and arbor turn by exactly those turns (ribbon.js).
 // He is wound by his own feet: one stamp, one click, an eighth of a turn. He can never leave it at that.
 import { split } from '../gravitydrop/split.js';
+import { makeSeam } from '../gravitydrop/seam.js';
 import * as T from 'three';
 import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat, span } from '../../../../game/src/actors/kit/curves.js';
@@ -266,12 +267,14 @@ export function makeActing(me) {
   }
 
   const KEEP = new Set(['t', 'calm', 'off', 'cart', 'cu', 'die', 'spin', 'free', 'pile', 'fall', 'wp', 'hz', 'want', 'hold', 'sad', 'melt']);
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows (gravitydrop/seam.js): first the weight, a moment later boots and hands (names that end in a figure).
+  let downed = false; const LIMB = /\d$/, seam = makeSeam(me, 'body>rod*>leg*>boot*');
   function pose(s) {
     S = s; clock.value = s.time ?? 0; const { time: t = 0, phase: k = 'idle' } = s, old = P, id = k + (s.extra?.act ?? '') + (s.mode ?? '') + ((s.move ?? 0) > 0.5 ? 'walk' : ''), act_ = k === 'act' ? s.extra?.act : '';
     const gone = !!J.clamp.userData.off; if (!gone) { age = -1; left_.fill(0); } else if (age < 0) age = 0; else age += max(0, min(0.25, t - ageT)); lost = gone; ageT = t; if (act_ === 'surrender' && id !== wasK) { lostIn = lost ? age : 99; for (let i = 0; i < 3; i++) leftIn[i] = left_[i]; } aim(s);
-    if (id !== wasK || t < wasT) { from = k !== 'strike' && k !== 'ouch' && !(k === 'recover' && s.mode !== 'toot') && t >= wasT && t - wasT < 0.12 && !old.die && ((lost && act_ !== 'disarmed') || old.free === P.free) && old.cart === P.cart ? old : null; start = t; if (k === 'act' && s.extra?.act === 'surrender') from = null; } wasK = id; wasT = t;
-    const left = from ? 1 - ease((t - start) / (k === 'die' ? 0.09 : 0.2)) : 0; if (left > 0) { for (const n in P) if (typeof P[n] === 'number' && !KEEP.has(n)) P[n] = mix(P[n], from[n] ?? P[n], left); for (const i of [0, 1]) if (abs(from['fx' + i] - P['fx' + i]) + abs(from['fw' + i] - P['fw' + i]) + abs(from['fz' + i] - P['fz' + i]) > 0.02) P['fy' + i] += 0.12 * hop(left); }
-    if (lost && act_ !== 'surrender' && act_ !== 'disarmed' && act_ !== 'helps') bare(); apply();
+    if (id !== wasK || t < wasT) { downed = seam.next(s, wasK, wasT); from = k !== 'strike' && (downed || k !== 'ouch') && !(k === 'recover' && s.mode !== 'toot') && t >= wasT && t - wasT < 0.12 && !old.die && ((lost && act_ !== 'disarmed') || old.free === P.free) && old.cart === P.cart ? old : null; start = t; if (k === 'act' && s.extra?.act === 'surrender' && !downed) from = null; } wasK = id; wasT = t;
+    const left = from ? (downed ? seam.k(t) : 1 - ease((t - start) / (k === 'die' ? 0.09 : 0.2))) : 0, lag = from && downed ? seam.lag(t) : left; if (left > 0) { for (const n in P) if (typeof P[n] === 'number' && !KEEP.has(n)) P[n] = mix(P[n], from[n] ?? P[n], LIMB.test(n) ? lag : left); for (const i of [0, 1]) if (abs(from['fx' + i] - P['fx' + i]) + abs(from['fw' + i] - P['fw' + i]) + abs(from['fz' + i] - P['fz' + i]) > 0.02) P['fy' + i] += 0.12 * hop(left); }
+    seam.free(); if (lost && act_ !== 'surrender' && act_ !== 'disarmed' && act_ !== 'helps') bare(); apply(); seam.mend(S.time ?? 0);
   }
 
   // A small sad mouth: the open one of 'shock' upside down and pressed flat. The kit writes an outline only when it changes, so the last one read is kept.
@@ -316,7 +319,7 @@ export function makeActing(me) {
       J.body.updateWorldMatrix(true, false); top.setFromMatrixPosition(J.body.matrixWorld).divideScalar(size); J.body.getWorldQuaternion(turned).invert(); acc.set(0, 0, 0); if (seen && !P.die && top.distanceTo(was) < 40 * dt + 0.3) { acc.copy(top).sub(was).divideScalar(dt); v.copy(acc); acc.sub(vel).divideScalar(max(dt, 1 / 60)).clampLength(0, 120); if (seen < 2) acc.set(0, 0, 0); vel.copy(v); seen = 2; } else { vel.set(0, 0, 0); seen = 1; } was.copy(top); const a = acc.applyQuaternion(turned).multiplyScalar(k);
       run(G.y, dt, P.y); run(G.rx, dt, P.rx, -a.z * 0.04); run(G.rz, dt, P.rz, a.x * 0.04); run(G.fr, dt, 0, -a.z * 0.05); run(G.key, dt, 0, a.y * 0.12); run(G.q, dt, 0, -a.y * 0.16 - a.z * 0.08); run(G.wave, dt, 0);
       if (P.die > 0) P.on.boom = true; for (const n in P.on) if (!seenCues[n]) { seenCues[n] = true; happen(n, me.fx); } for (const n in seenCues) if (!P.on[n]) delete seenCues[n];
-      const b = floor(((S.time ?? 0) + 1.3) / 3.4); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face.blink?.(); } apply();
+      const b = floor(((S.time ?? 0) + 1.3) / 3.4); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face.blink?.(); } seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt); mouth(dt);
   }

@@ -215,6 +215,6 @@ export function makeModel() {
   const placed = marks(nodes, parts, { local, dome: at3, horn: (t, u, s) => { const i = min(2, Math.floor(t * 3)), [x, y] = on(i, t * 3 - i, -u * WIDE[1]); return [x * s, y, PIN[2] + THICK * (abs(u) > 0.9 ? 0.2 : 1)]; } });
   rub(parts); // after the marks: they look for corners by the same edge values
   return { nodes, parts, face: look, deck: local('yoke', SEAT.toArray()), tip: { L: W.tipL, R: W.tipR },
-    mounts: SIDE.map(([n, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.6, tool: 'horn' + n })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.5 },
+    mounts: SIDE.map(([n, s]) => ({ node: 'yoke', at: local('yoke', [PIN[0] * s, PIN[1], PIN[2] + 0.6]), r: 0.85, tool: 'horn' + n })), core: { node: 'head', at: local('head', [0, HEAD[1], Z]), r: 1.5 },
     marks: placed, sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: [0, 3.1, 1.2], r: 1.9, size: 0.42, n: 5 } }] };
 }

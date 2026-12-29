@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { ease, clamp01, mix } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides } from '../../../../game/src/actors/kit/curves.js';
+import { Line } from '../../kit/curve.js';
 import { BODY, NECK, HIP, FOOTX, ANKLE, THIGH, SHIN, DRUM, EYE, ROOT, STEM, DEEP, RIM, SOLE, FACE, LEG } from './model.js';
 import { PITCH, LONG, RINGS, thick, wide, WIRE, WRAP, TURNS, wrapX } from './spring.js';
 const { exp, sqrt, hypot, floor } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), REACH = THIGH + SHIN - 0.015;
@@ -36,12 +37,12 @@ export function makeBody(me) {
 
   const p = Array.from({ length: RINGS }, () => V()), d = Array.from({ length: RINGS }, () => V()), w = Array.from({ length: RINGS }, () => V()), rope = Array.from({ length: me.rope.n }, () => V());
   const bq = Q(), hq = Q(), q = Q(), q2 = Q(), v = V(), u = V(), a = V(), b = V(), X = V(), Y = V(), Z = V(), M = new T.Matrix4(), B = V(), HD = V(), ankle = [V(), V()], hip = V(), knee = V(), fq = [Q(), Q()], fp = [V(), V()], eye = V(), end = V(), plugQ = Q(), v0q = Q();
-  const step = LONG / (RINGS - 1), inBody = (o, x, y, z) => o.set(x, y, z).applyQuaternion(bq).add(B), inHead = (o, x, y, z) => o.set(x, y, z).applyQuaternion(hq).add(HD);
+  const step = LONG / (RINGS - 1), STRAIGHT = cos(step / 0.5) + 1e-6, inBody = (o, x, y, z) => o.set(x, y, z).applyQuaternion(bq).add(B), inHead = (o, x, y, z) => o.set(x, y, z).applyQuaternion(hq).add(HD);
   // The direction of a drawn shape at every ring, and its width axis turning from across him to upright.
-  const line = new T.CatmullRomCurve3([], false, 'centripetal'), lay = (pts, sign, flat) => { line.points = pts; line.arcLengthDivisions = 60; line.needsUpdate = true; line.updateArcLengths(); return { long: line.getLength(), at: (i, D, W) => { const s = i / (RINGS - 1); line.getTangentAt(min(0.9999, s), D); const k = flat ? 1 : ease((s * LONG - 0.9) / 2.4); W.set(1 - k, sign * k, 0); W.addScaledVector(D, -W.dot(D)); if (W.lengthSq() < 1e-6) W.set(0, sign, 0); W.normalize(); } }; };
+  const line = new Line(60), lay = (pts, sign, flat) => { const long = line.lay(pts); return { long, at: (i, D, W) => { const s = i / (RINGS - 1); line.getTangentAt(min(0.9999, s), D); const k = flat ? 1 : ease((s * LONG - 0.9) / 2.4); W.set(1 - k, sign * k, 0); W.addScaledVector(D, -W.dot(D)); if (W.lengthSq() < 1e-6) W.set(0, sign, 0); W.normalize(); } }; };
 
   // The spiral: a long foot, then turns that keep `gap` between them however thick the bar is there. Radius at s for outer radius r0.
-  const LEAD = 4.2, layer = (gap, s) => (thick(0) + gap) * (s - LEAD) - ((thick(0) - thick(1)) * (s * s - LEAD * LEAD)) / 2 / LONG, bend = (r0, gap, foot, s) => mix(1 / foot, 1 / sqrt(max(0.2, r0 * r0 - layer(gap, max(LEAD, s)) / PI)), ease((s - LEAD + 1) / 1.6));
+  const LEAD = 4.2, layer = (gap, s) => (thick(0) + gap) * (s - LEAD) - ((thick(0) - thick(1)) * (s * s - LEAD * LEAD)) / 2 / LONG, bend = (r0, gap, foot, s) => mix(1 / foot, 1 / sqrt(max(0.2, r0 * r0 - layer(gap, max(LEAD, s)) / PI)), ease((s - LEAD + 1) / 1.6)), curls = (r0, gap, foot) => Float64Array.from({ length: RINGS }, (_, i) => bend(r0, gap, foot, i * step)), SLACK = curls(1.52, 0.13, 9), WOUND = curls(1.3, 0.03, 8);
   const oval = Array.from({ length: 140 }, () => V()), axle = V(), was = V();
   // He sits on it: an oval under his seat, `high` from floor to seat, one turn and a third, its end in its own middle. The flatter, the longer: the length is always all of it.
   function ovalOf(high) {
@@ -66,25 +67,27 @@ export function makeBody(me) {
     if (most < 1e-3) return; for (let i = 1; i < RINGS; i++) p[i].add(push[i].applyQuaternion(hq));
     for (let i = 1; i < RINGS; i++) { v.subVectors(p[min(last, i + 1)], p[i - 1]); if (v.lengthSq() > 1e-5) d[i].copy(v).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])); if (w[i].lengthSq() < 0.01) w[i].copy(w[i - 1]); w[i].normalize(); }
   }
-  const now = Array.from({ length: 8 }, Q), before = Array.from({ length: 8 }, Q), link = Q(), bent = Q(), whole = Q(), fX = V(), fY = V(), fZ = V(), fM = new T.Matrix4();
+  const now = Array.from({ length: 8 }, Q), before = Array.from({ length: 8 }, Q), rD = V(), rW = V(), link = Q(), bent = Q(), whole = Q(), fX = V(), fY = V(), fZ = V(), fM = new T.Matrix4();
   const frame = (o, D, W) => { fY.copy(D).normalize(); fX.copy(W).addScaledVector(fY, -W.dot(fY)).normalize(); return o.setFromRotationMatrix(fM.makeBasis(fX, fY, fZ.crossVectors(fX, fY))); };
   function tail(P) {
     // A change from one use to another runs along the bar: the root swings first, the end follows (and leaves first on the way back). What is mixed is how much
     // the bar bends from ring to ring, never where it points; so it unrolls like a fern and cannot dent.
     const G = P.G, big = [], front = (k, e) => ease(k * 1.5 - e * 0.5), add = (k, f) => { if (k > 0.001) big.push([k, f]); };
     let aim = null, aimK = 0, seat = null; const root = inBody(V(), ...ROOT);
-    const drawn = (k, pts, sign, move, flat) => { if (k <= 0.001) return; const l = pts.map((c) => V(c[0], c[1], c[2])); move?.(l); l.forEach((c, i) => { if (pts[i][3]) c.applyQuaternion(hq).add(HD).sub(B).applyQuaternion(v0q.copy(bq).invert()); }); const s = lay(l, sign, flat), D = V(), W = V(), out = []; for (let i = 0; i < RINGS; i++) { s.at(i, D, W); if (!sign) W.set(1, 0, 0); out.push(D.clone().applyQuaternion(bq), W.clone().applyQuaternion(bq)); } add(k, (i, Do, Wo) => { Do.copy(out[i * 2]); Wo.copy(out[i * 2 + 1]); }); if (front(k, 1) > aimK) { aimK = front(k, 1); aim = l.at(-1).clone().applyQuaternion(bq).add(B); } };
+    const drawn = (k, pts, sign, move, flat) => { if (k <= 0.001) return; const l = pts.map((c) => V(c[0], c[1], c[2])); move?.(l); l.forEach((c, i) => { if (pts[i][3]) c.applyQuaternion(hq).add(HD).sub(B).applyQuaternion(v0q.copy(bq).invert()); }); const s = lay(l, sign, flat), D = V(), W = V(), out = []; for (let i = 0; i < RINGS; i++) { s.at(i, D, W); if (!sign) W.set(1, 0, 0); out.push(D.clone().applyQuaternion(bq), W.clone().applyQuaternion(bq)); } const f = (i, Do, Wo) => { Do.copy(out[i * 2]); Wo.copy(out[i * 2 + 1]); }, there = front(k, 1) * (pts === WRAP_ ? ease((P.roll - LONG + 1.2) / 1.2) : 1); add(k, pts === WRAP_ ? rolled(f) : f); if (there > aimK) { aimK = there; aim = l.at(-1).clone().applyQuaternion(bq).add(B); } };
+    // Laid out only as far as P.roll, the rest is a roll like a carpet: it opens on its way and never sweeps through the air.
+    const rolled = (f) => (P.roll > LONG - 0.02 ? f : (i, Do, Wo) => { const e = P.roll / step; if (i <= e) return f(i, Do, Wo); const j = floor(e), fat = (s) => sqrt(0.3 + 0.16 * (LONG - s)); f(j, rD, rW); f(j + 1, Do, Wo); Do.lerp(rD, j + 1 - e).normalize(); Wo.lerp(rW, j + 1 - e).addScaledVector(Do, -Wo.dot(Do)).normalize(); Do.applyAxisAngle(Wo, (fat(P.roll) - fat(i * step)) * 12.5); });
     // Dead weight, from the root to the tip: down to the floor and along it.
-    if (P.limp > 0.001) add(P.limp, (i, Do, Wo) => { const s = i * step, f = ease((s - 0.3) / 1.2), g = ease((s - 2.35) / 1.2), h = PI + 0.22 * sin(s * 1.1) * P.kink + (s - 2.5) * 0.3; Do.copy(u.set(0, 0, -1).applyQuaternion(bq)).multiplyScalar(1 - f).addScaledVector(v.set(0, -1, -0.12), f * (1 - g)); Do.x += g * -sin(h); Do.z += g * cos(h); Do.y += P.flip * ease((s - 8.5) / 4); Do.normalize(); Wo.set(cos(h), 0, sin(h)).multiplyScalar(g).add(v.set(1, 0, 0).applyQuaternion(bq).multiplyScalar(1 - g)); });
+    if (P.limp > 0.001) add(P.limp, rolled((i, Do, Wo) => { const s = i * step, f = ease((s - 0.3) / 1.2), g = ease((s - 2.35) / 1.2), h = PI + 0.22 * sin(s * 1.1) * P.kink + (s - 2.5) * 0.3; Do.copy(u.set(0, 0, -1).applyQuaternion(bq)).multiplyScalar(1 - f).addScaledVector(v.set(0, -1, -0.12), f * (1 - g)); Do.x += g * -sin(h); Do.z += g * cos(h); Do.y += P.flip * ease((s - 8.5) / 4); Do.normalize(); Wo.set(-cos(h), 0, -sin(h)).multiplyScalar(g).add(v.set(1, 0, 0).applyQuaternion(bq).multiplyScalar(1 - g)); }));
     // It sinks as a whole (tdrop), or only the upper arm does, so that he can look over it (peek).
-    drawn(P.wrap, WRAP_, -1, (l) => l.forEach((c, i) => { if (i < 2) return; const e = min(1, (i - 1) / 5), top = ease((i - 7) / 4); c.y += P.tdrop * e * e - 1.16 * P.peek * top - 0.25 * P.peek * e + P.rat * e * (0.6 + 0.5 * top); c.z += 0.1 * P.peek * top; c.x += 0.6 * P.rat * e; }), true);
+    drawn(P.wrap, WRAP_, 1, (l) => l.forEach((c, i) => { if (i < 2) return; const e = min(1, (i - 1) / 5), top = ease((i - 7) / 4); c.y += P.tdrop * e * e - 1.16 * P.peek * top - 0.25 * P.peek * e + P.rat * e * (0.6 + 0.5 * top); c.z += 0.1 * P.peek * top; c.x += 0.6 * P.rat * e; }), true);
     const pull = (l) => { const n = l.length - 1; for (let i = 3; i <= n; i++) { const k = ((i - 2) / (n - 2)) ** 1.5; l[i].x += P.tx * k; l[i].y += P.ty * k; l[i].z += P.tz * k; } };
     drawn(P.tap, TAP_, 0, pull); drawn(P.hand, HAND_, 1, pull); drawn(P.claw, HOOK_, 0, (l) => { l.forEach((c, i) => c.lerp(v.set(...BACK_[i]), P.load)); pull(l); });
     if (P.sit4 > 0.001) { ovalOf(P.coil); const lens = [0]; for (let i = 1; i < oval.length; i++) lens.push(lens[i - 1] + oval[i].distanceTo(oval[i - 1])); const all = lens.at(-1), out = []; let j = 1; for (let i = 0; i < RINGS; i++) { const s = (i / (RINGS - 1)) * all; while (j < oval.length - 1 && lens[j] < s) j++; out.push(V().subVectors(oval[j], oval[j - 1]).normalize().applyQuaternion(bq)); } const across = V(1, 0, 0).applyQuaternion(bq); seat = (i) => { d[i].multiplyScalar(1 - P.sit4).addScaledVector(out[i], P.sit4); w[i].multiplyScalar(1 - P.sit4).addScaledVector(across, P.sit4); if (d[i].lengthSq() < 1e-4) d[i].copy(out[i]); }; }
     const wound = P.wind + G.tw * (1 - P.stiff), open = 0.1 + 0.05 * G.tn;
     q2.setFromEuler(new T.Euler(P.tp + 0.25 * G.tn, P.ty0 + 0.3 * G.ts, P.tr, 'YXZ')).premultiply(bq); let th = P.ta, D = V(), W = V();
     for (let i = 0; i < RINGS; i++) {
-      const s = i * step, sl = max(0, s - P.lead), k = min(1.05, wound + P.whip * ease(s / 9)), k0 = bend(1.52, 0.13, 9, sl), kk = k >= 0 ? mix(k0, bend(1.3, 0.03, 8, sl), k) : mix(k0, open, min(1.1, -k)), free = clamp01(s / 0.6);
+      const s = i * step, sl = max(0, s - P.lead), k = min(1.05, wound + P.whip * ease(s / 9)), k0 = P.lead ? bend(1.52, 0.13, 9, sl) : SLACK[i], kk = k >= 0 ? mix(k0, P.lead ? bend(1.3, 0.03, 8, sl) : WOUND[i], k) : mix(k0, open, min(1.1, -k)), free = clamp01(s / 0.6);
       const g = sin(th), c = cos(th), sway = (G.ts + P.wag * sin(P.t * P.wagf - s * 0.42) + P.wag2 * sin(P.t * P.wagf2 - s * 0.42)) * 0.1 * s * free; 
       d[i].set(sin(sway), g, -c * cos(sway)).applyQuaternion(q2); w[i].set(cos(sway), 0, sin(sway)).applyQuaternion(q2); th += kk * step * free; seat?.(i);
       if (big.length) {
@@ -95,7 +98,7 @@ export function makeBody(me) {
       }
       if (d[i].lengthSq() < 1e-4) d[i].copy(i ? d[i - 1] : D); d[i].normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])); if (w[i].lengthSq() < 1e-4) w[i].copy(i ? w[i - 1] : W); w[i].normalize();
       // It is a thick bar: no bend tighter than its own thickness, and it twists slowly.
-      if (i) { const was_ = d[i - 1], a1 = was_.angleTo(d[i]), top = step / 0.5; if (a1 > top) { axle.crossVectors(was_, d[i]); if (axle.lengthSq() < 1e-8) axle.copy(w[i - 1]); d[i].copy(was_).applyAxisAngle(axle.normalize(), top); } was.copy(w[i - 1]).addScaledVector(d[i], -w[i - 1].dot(d[i])).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])).normalize(); const a2 = Math.atan2(axle.crossVectors(was, w[i]).dot(d[i]), was.dot(w[i])); if (abs(a2) > 0.1) w[i].copy(was).applyAxisAngle(d[i], 0.1 * Math.sign(a2)); p[i].copy(p[i - 1]).addScaledVector(d[i - 1], step / 2).addScaledVector(d[i], step / 2); } else p[0].copy(root).addScaledVector(d[0], 0.75);
+      if (i) { const was_ = d[i - 1], top = step / 0.5; if (was_.dot(d[i]) < STRAIGHT && was_.angleTo(d[i]) > top) { axle.crossVectors(was_, d[i]); if (axle.lengthSq() < 1e-8) axle.copy(w[i - 1]); d[i].copy(was_).applyAxisAngle(axle.normalize(), top); } was.copy(w[i - 1]).addScaledVector(d[i], -w[i - 1].dot(d[i])).normalize(); w[i].addScaledVector(d[i], -w[i].dot(d[i])).normalize(); const a2 = Math.atan2(axle.crossVectors(was, w[i]).dot(d[i]), was.dot(w[i])); if (abs(a2) > 0.1) w[i].copy(was).applyAxisAngle(d[i], 0.1 * Math.sign(a2)); p[i].copy(p[i - 1]).addScaledVector(d[i - 1], step / 2).addScaledVector(d[i], step / 2); } else p[0].copy(root).addScaledVector(d[0], 0.75);
     }
     // The end goes exactly where it is wanted; the little that is missing is spread over the whole length.
     if (aim && aimK > 0.02) { v.subVectors(aim, p[RINGS - 1]).multiplyScalar(aimK * aimK).clampLength(0, 7); for (let i = 1; i < RINGS; i++) p[i].addScaledVector(v, ease(i / (RINGS - 1))); }
@@ -175,13 +178,15 @@ export function makeBody(me) {
     J.plug.position.copy(a); J.plug.quaternion.copy(plugQ); { const e = min(1.16, 1 / sqrt(max(0.3, squash))); me.cup.scale.set(e, e, max(0.35, squash)); } { // never through the floor: the lip of the cup, squashed as it is, and the stem
       const e = me.cup.scale.x, z = me.cup.scale.z, ay = v.set(0, 0, 1).applyQuaternion(plugQ).y, tilt = sqrt(max(0, 1 - ay * ay)); let l = min(-0.18 * tilt - 0.06 * max(0, ay), ay * STEM - 0.4 * tilt); for (const [r, h] of [[RIM, 0.15], [RIM, 0.38], [0.71, 0.41], [0.6, DEEP]]) l = min(l, ay * (STEM + h * z) - r * e * tilt); a.y = max(a.y, -l - P.hop + 0.01); J.plug.position.copy(a); }
     // ---- cable and drum
-    inHead(J.drum.position, ...DRUM); J.drum.quaternion.copy(hq);
+    // Without its pin the drum hangs in the other bearing alone (P.droop, radians).
+    const cd = cos(P.droop), sd = sin(P.droop), inDrum = (o, x, y, z) => inHead(o, DRUM[0] - 1.1 + (x + 1.1) * cd + y * sd, DRUM[1] - (x + 1.1) * sd + y * cd, DRUM[2] + z);
+    inDrum(J.drum.position, 0, 0, 0); J.drum.quaternion.copy(hq); if (P.droop) J.drum.quaternion.multiply(q2.setFromAxisAngle(Z.set(0, 0, 1), -P.droop));
     if (!P.off) {
       const n = rope.length, m = 16, A0 = 0.74; let out = 0, turns = TURNS - 0.05;
       for (let k = 0; k < 2; k++) {
-        turns = TURNS - 0.05 - out / (2 * PI * WRAP); const x = wrapX(turns); inHead(b, DRUM[0] + x, DRUM[1] + cos(A0) * WRAP, DRUM[2] + sin(A0) * WRAP); out = 0;
-        for (let i = 0; i < n; i++) { const c = rope[i]; if (i < 7) { const h = 0.7 * (1 - i / 6), A = A0 - h; inHead(c, DRUM[0] + x - (h / 2 / PI) * PITCH, DRUM[1] + cos(A) * (WRAP + 0.012), DRUM[2] + sin(A) * (WRAP + 0.012)); } else if (i < m) { const e = (i - 6) / (m - 7), f = 1 - e, f3 = f * f * f, g = 3 * f * f * e, k3 = 3 * f * e * e; // off the drum on its tangent, through the ring along its bore
-          c.copy(b).multiplyScalar(f3).addScaledVector(eye, e * e * e); inHead(u, DRUM[0] + x, DRUM[1] + cos(A0) * WRAP - sin(A0) * 0.26, DRUM[2] + sin(A0) * WRAP + cos(A0) * 0.26); c.addScaledVector(u, g); inHead(u, EYE[0], EYE[1], EYE[2] - 0.34); c.addScaledVector(u, k3); } else { const e = (i - m + 1) / (n - m), f = 4 * e * (1 - e); c.lerpVectors(eye, a, e); c.y -= P.sag * f; if (P.wave) { const g = P.wave * sin(e * P.waves * 2 * PI - P.wavep) * sin(PI * min(1, e * 1.0)) ; c.y += g; c.x += 0.6 * g * cos(e * 9 - P.wavep); } if (P.loop) { v.set(0.15 * f * P.loop, -0.75 * f * P.loop, 1.0 * f * P.loop).applyQuaternion(hq); c.add(v); } if (P.well) c.y = max(c.y, 0.2); else c.y = max(c.y, WIRE - P.hop); out += c.distanceTo(i === m ? eye : rope[i - 1]); } }
+        turns = TURNS - 0.05 - out / (2 * PI * WRAP); const x = wrapX(turns); inDrum(b, x, cos(A0) * WRAP, sin(A0) * WRAP); out = 0;
+        for (let i = 0; i < n; i++) { const c = rope[i]; if (i < 7) { const h = 0.7 * (1 - i / 6), A = A0 - h; inDrum(c, x - (h / 2 / PI) * PITCH, cos(A) * (WRAP + 0.012), sin(A) * (WRAP + 0.012)); } else if (i < m) { const e = (i - 6) / (m - 7), f = 1 - e, f3 = f * f * f, g = 3 * f * f * e, k3 = 3 * f * e * e; // off the drum on its tangent, through the ring along its bore
+          c.copy(b).multiplyScalar(f3).addScaledVector(eye, e * e * e); inDrum(u, x, cos(A0) * WRAP - sin(A0) * 0.26, sin(A0) * WRAP + cos(A0) * 0.26); c.addScaledVector(u, g); inHead(u, EYE[0], EYE[1], EYE[2] - 0.34); c.addScaledVector(u, k3); } else { const e = (i - m + 1) / (n - m), f = 4 * e * (1 - e); c.lerpVectors(eye, a, e); c.y -= P.sag * f; if (P.wave) { const g = P.wave * sin(e * P.waves * 2 * PI - P.wavep) * sin(PI * min(1, e * 1.0)) ; c.y += g; c.x += 0.6 * g * cos(e * 9 - P.wavep); } if (P.loop) { v.set(0.15 * f * P.loop, -0.75 * f * P.loop, 1.0 * f * P.loop).applyQuaternion(hq); c.add(v); } if (P.well) c.y = max(c.y, 0.2); else c.y = max(c.y, WIRE - P.hop); out += c.distanceTo(i === m ? eye : rope[i - 1]); } }
       }
       me.wrap.keep(turns); q2.setFromAxisAngle(X.set(1, 0, 0), A0 - 2 * PI * turns + P.dspin); J.drum.quaternion.multiply(q2); R.out = out;
     } else if (P.off > 1) { // rolled away
@@ -190,6 +195,7 @@ export function makeBody(me) {
     J.well.visible = !!P.well; J.kid.visible = !!P.well; if (P.well) { J.well.position.set(P.wx, 0, P.wz); J.kid.position.set(P.kx, P.ky, P.kz); J.kid.quaternion.setFromEuler(new T.Euler(P.ka, P.kb, P.kc, 'YXZ')); }
     P.F0 = {}; for (const f of P.fl) { if (f.n === 'plug') me.cup.scale.set(1, 1, 1); flung(f); P.F0[f.n] = true; }
     if (P.off > 1) { a.set(0, 0, 0.05).applyQuaternion(J.plug.quaternion).add(J.plug.position); mess(P, a, b.copy(J.drum.position).setY(max(WIRE, J.drum.position.y - 0.5))); }
+    if (P.away) { const { x, z, yaw } = P.away, put = (o) => { o.applyAxisAngle(b.set(0, 1, 0), yaw); o.x += x; o.z += z; }; q.setFromAxisAngle(b.set(0, 1, 0), yaw); for (const n of ['drum', 'plug']) { put(J[n].position); J[n].quaternion.premultiply(q); } for (const c of rope) put(c); } // he has gone on, they lie where they fell
     for (const m of me.seams) { m.visible = P.seam > 0.02; m.material.color.setRGB(1.7 * P.seam, 0.62 * P.seam * P.seam, 0.06 * P.seam); }
     me.rope.set(rope); tail(P); R.eye = eye; R.plug = J.plug.position; R.tip = J.tip.position; R.B = B; R.HD = HD;
   }

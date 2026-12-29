@@ -11,6 +11,7 @@
 // Feet: planted (f.., in the space of `all`) or carried by the hub (t..), tN mixes. t.. are seen from the leg's own side: x outwards, z away from the hoop, toe outwards.
 // Arms: fold 0 = wheel holds the hoop, 1 = stands out, 2 = wheel over the eye.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { ease, clamp01 } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, now, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -38,7 +39,7 @@ const STAND = [1.9, 1.1], CARRY = [2.2, -2.1, 1.15, -0.25]; // a boot on the flo
 
 export function makeActing(me) {
   weld(me);
-  const J = me.joints, live = (me.live = { dizzy: 0 }), PROPS = ['all', 'star', 'mud'], names = Object.keys(J).filter((n) => !PROPS.includes(n)), ray = {};
+  const J = me.joints, live = (me.live = { dizzy: 0 }), PROPS = ['all', 'star', 'mud'], names = Object.keys(J).filter((n) => !PROPS.includes(n) && !n.startsWith('stump')), ray = {};
   const fresh = () => ({ x: 0, z: 0, w: 0, a: 0, lift: 0, f: 0, r: 0, slip: 0, slide: 0, prop: 0, bx: 0, by: MID, bz: 0, brx: 0, bry: 0, brz: 0, whirr: 0, cover: 0, sag: 0, nod: 0, tilt: 0, quiver: 0, shake: 0, kn: 0, gape: 0, ...Object.fromEntries([0, 1].flatMap((i) => [['t', 0], ['fx', sides[i] * STAND[0]], ['fy', 0], ['fz', sides[i] * STAND[1]], ['fp', 0], ['fw', (sides[i] * PI) / 2], ['fr', 0], ['tx', CARRY[0]], ['ty', CARRY[1]], ['tz', CARRY[2]], ['tp', CARRY[3]], ['tw', 0], ['tr', 0], ['un', 0], ['down', 0], ['fold', 0], ['aside', 0]].map(([k, v]) => [k + i, v]))) });
   let P = fresh(), wasM = 0, from = null, start = -9, wasK = '', wasT = -9, S = { time: 0, phase: 'idle', p: 0 }, speed = null, winks = 0, cueKey = '', cueAt = 0, fell = false, zapAt = 0, padWas = 0, padAt = 0;
   const N = { r: spring(7.5, 0.14, 0.4), a: spring(11, 0.16, 0.12), s0: spring(12, 0.14, 0.4), s1: spring(10.5, 0.14, 0.4), k0: spring(13, 0.14, 0.4), k1: spring(11.5, 0.14, 0.4), rx: spring(11, 0.2, 0.2), rz: spring(10, 0.2, 0.2) };
@@ -370,15 +371,17 @@ export function makeActing(me) {
   }
 
   const BLEND = Object.keys(fresh());
+  // Hit while he lies flat or still rings down in the opening: he gets from there into what follows, joint by joint (gravitydrop/seam.js).
+  const carry = makeSeam(me, 'hub>ring0>ring1 ring0>ring2 hub>cap hub>pin hub>arm*>fork*>wheel* hub>thigh*>shin*>foot*');
   function pose(s) {
-    S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? ''); const m = s.move ?? 0, seam = key !== wasK || t < wasT || abs(m - wasM) > 0.4; wasM = m; if (seam) { start = wasK ? t : -1e9; fell = (k === 'ouch' || (k === 'act' && s.extra?.act === 'disarmed')) && t >= wasT && t - wasT < 0.3 && old.a > 0.8 && !old.free && old.burst < 0; if (fell) CAP0.copy(M.cap); } aim(s);
+    S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? ''); const m = s.move ?? 0, seam = key !== wasK || t < wasT || abs(m - wasM) > 0.4; wasM = m; if (seam) { start = wasK ? t : -1e9; fell = (k === 'ouch' || (k === 'act' && s.extra?.act === 'disarmed')) && t >= wasT && t - wasT < 0.3 && old.a > 0.8 && !old.free && old.burst < 0; if (fell) CAP0.copy(M.cap); carry.next(s, wasK, wasT, fell); } aim(s);
     if (seam) { from = (fell || !['ouch', 'die'].includes(k)) && t >= wasT && t - wasT < 0.12 && old.burst < 0 && old.free === P.free && old.help < 0 && P.help < 0 ? old : null;
       // Caught while he still rings down: what counts is how hoop and block lie (w with r, w with f), and each goes the short way.
       if (from && fell) { const near = (x, to) => x - TAU * round((x - to) / TAU), w0 = near(old.w, P.w); from = { ...old, w: w0, r: near(old.w + old.r, P.w + P.r) - w0, f: near(old.w + old.f, P.w + P.f) - w0 }; } } wasK = key; wasT = t;
     // What was cut short fades into what comes next. The hoop takes the short way round, but always to where its scars belong.
     const left = from ? 1 - ease((t - start) / 0.14) : 0, goal = left > 0 ? { ...P } : P; if (left > 0) for (const n of BLEND) { let f = from[n]; if (['f', 'w', 'r', 'bry', 'fw0', 'fw1'].includes(n) && !(fell && 'fwr'.includes(n))) f -= TAU * round((f - P[n]) / TAU); else if (n === 'whirr') continue; P[n] = mix(P[n], f, left); }
     if (left > 0 && left < 1) for (let i = 0; i < 2; i++) { const way = hypot(goal['fx' + i] - from['fx' + i], goal['fz' + i] - from['fz' + i]) + 0.6 * abs(sin((goal['fw' + i] - from['fw' + i]) / 2)) + abs(goal['t' + i] - from['t' + i]); if (way > 0.02) P['fy' + i] += min(0.34, 0.06 + way * 0.5) * sin(PI * left); }
-    apply();
+    carry.free(); apply(); carry.mend(S.time ?? 0);
   }
 
   // ---- things that happen once: [second, what]
@@ -387,7 +390,7 @@ export function makeActing(me) {
   const shine_ = () => { w.set(cos(PADAT) * 2.75, sin(PADAT) * 2.75, 0.75).applyMatrix4(DISK); emit('clink', { on: J.all, x: w.x, y: w.y, z: w.z, dir: [0.3, 0.3, 1], r: 0.3 }); }, crumbs = () => { w.set(cos(PADAT) * 2.7, sin(PADAT) * 2.7, 0.8).applyMatrix4(DISK); emit('puff', { on: J.all, x: w.x, y: w.y, z: w.z, dir: [0.4, -0.3, 0.6], n: 2, r: 0.1, speed: 1 }); }, tick_ = () => { dust(P.x + 0.3, 0.3, 2, 0.1); N.r.v -= 0.5; };
   const CUES = {
     notice: [[0.33, () => { dust(1.9, 1.1, 3, 0.18); dust(-1.9, -1.1, 3, 0.18); N.r.v -= 1.5; }]], wind: [[STOP, () => { circle_(FROM, 0.15, 0, 1.6, 0.3); emit('slam', { on: J.all, x: FROM, y: 0, z: 0, r: 0.9, cracks: false, star: false }); N.r.v += 2; }]],
-    strike: [[0.0, () => { dust(FROM - 0.4, 0, 10, 0.36); emit('slam', { on: J.all, x: FROM, y: 0, z: 0, r: 0.8, cracks: false }); }], ...[0.35, 0.65, 0.95, 1.25, 1.55].map((a) => [a, () => { emit('puff', { on: J.all, x: P.x, y: 0.05, z: P.z, n: 4, r: 0.24 }); emit('slash', { on: J.all, x: P.x, y: centre.y, z: P.z, axis: [sin(P.w), 0.4, cos(P.w)], dir: [cos(P.w), 0.3, -sin(P.w)], r: 1.4, sweep: -2.4, wide: 0.07, life: 0.24, color: 'cream' }); }]), ...[0.25, 0.42, 0.6, 0.8].map((k, i) => [LOOP + SPIN * k, () => circle_(0, 1.0 + i * 1.3, 0, 1.4, 0.26, 'cream', 0.06)])],
+    strike: [[0.0, () => { dust(FROM - 0.4, 0, 10, 0.36); emit('slam', { on: J.all, x: FROM, y: 0, z: 0, r: 0.8, cracks: false }); }], ...[0.35, 0.65, 0.95, 1.25, 1.55].map((a) => [a, () => { emit('puff', { on: J.all, x: P.x, y: 0.05, z: P.z, n: 4, r: 0.24 }); emit('slash', { on: J.all, x: P.x, y: centre.y, z: P.z, axis: [sin(P.w), 0.4, cos(P.w)], dir: [cos(P.w), 0.3, -sin(P.w)], r: 1.4, sweep: -2.4, wide: 0.07, life: 0.24, color: 'cream' }); }]), [LOOP, () => { emit('slam', { on: J.all, x: P.x, y: 0, z: P.z, r: 1.6, cracks: true, star: false }); dust(P.x, P.z, 8, 0.3); }], ...[0.25, 0.42, 0.6, 0.8].map((k, i) => [LOOP + SPIN * k, () => circle_(0, 1.0 + i * 1.3, 0, 1.4, 0.26, 'cream', 0.06)])],
     // The sound of it: a ring on the floor each time the edge comes round, quicker and quicker, and one great one at the end.
     recover: [...RINGS.map((a, i) => [a, () => { circle_(P.x, 0.12, P.z, 1.4 + 0.02 * i, 0.2, 'cream', 0.045); if (i % 2) dust(P.x + sin(P.w) * 2.9, P.z + cos(P.w) * 2.9, 2, 0.14); }]), [FLAT, () => { emit('slam', { on: J.all, x: 0, y: 0, z: -R, r: 1.7, cracks: false }); for (let i = 0; i < 6; i++) dust(sin(i) * 3, -R + cos(i) * 3, 3, 0.22); }], [FLAT + 0.32, () => dust(0, -R - 2, 4, 0.18)], [UPS + 0.34, () => { dust(1.8, 1.2, 6, 0.22); emit('slam', { on: J.all, x: 1.8, y: 0, z: 1.2, r: 0.6, cracks: false, star: false }); }], [TRY + 1.32, () => { emit('slam', { on: J.all, x: 0, y: 0, z: -R, r: 1.4, cracks: false, star: false }); dust(0, -2 * R, 6, 0.26); }], [FEET, () => { land(0, 0)(); N.r.v += 3; }]],
     windfetch: [[0.46, land(0, 0)], [1.55, () => dust(1.9, 1.0, 3, 0.16)]], strikefetch: [[0.0, () => { dust(0, 0, 8, 0.3); circle_(0, 0.15, 0, 1.4); }], [0.27, () => dust(1.9, 1.0, 5, 0.18)], [0.72, () => dust(P.x, P.z, 6, 0.24)], [1.62, () => { dust(P.x, P.z, 8, 0.3); }], [1.93, () => dust(1.9, 1.0, 4, 0.16)]], recoverfetch: [[0.0, () => { emit('clink', { on: J.hub, x: 0, y: 1.5, z: 1.3, dir: [0, 0.5, 1], r: 0.6 }); dust(P.x, P.z, 9, 0.3); N.s0.v += 4; N.s1.v += 4; }], [0.75, () => dust(P.x, P.z, 5, 0.22)], [1.27, land(0, 0)]],
@@ -412,7 +415,7 @@ export function makeActing(me) {
       const pad = floor((-PI / 2 - PAD0 - P.f) / (TAU / PADS)); padAt -= dt; if (pad !== padWas && padAt <= 0 && P.burst < 0 && !P.free && P.lift < 0.1 && abs(P.a) < 0.9) { padAt = 0.055; if (S.phase !== 'idle' || S.move > 0) { const g = P.grind; emit('puff', { on: J.all, x: P.x + (g > 0 ? 0.9 : 0), y: 0.04, z: P.z + 0.5 * cos(P.w), n: 1 + round(2 * g), r: 0.09 + 0.12 * g, speed: 1 + g }); } } padWas = pad;
       // Steel on the floor: sparks and dust while the hoop spins faster than it rolls.
       zapAt -= dt; if (P.grind > 0 && zapAt <= 0 && P.burst < 0) { zapAt = 0.045; const s = P.back ? 1 : -1, cx = cos(P.w), cz = -sin(P.w); emit('sparks', { on: J.all, x: P.x, y: 0.08, z: P.z + 0.5 * cos(P.w), dir: [s * cx, 0.35, s * cz], n: 2 + round(5 * P.grind), speed: 3 + 5 * P.grind, spread: 0.35, life: 0.45 }); if (rnd(floor(P.t * 60)) < 0.3 + 0.4 * P.grind) emit('puff', { on: J.all, x: P.x + s * cx * 0.8, y: 0.1, z: P.z + s * cz * 0.8, dir: [s * cx, 0.4, s * cz], n: 1, r: 0.16 + 0.2 * P.grind, speed: 2 }); }
-      const n = floor(((S.time ?? 0) + 1.3) / 3.1); if (n !== winks) { winks = n; if (S.phase === 'idle') me.face?.blink?.(); } apply();
+      const n = floor(((S.time ?? 0) + 1.3) / 3.1); if (n !== winks) { winks = n; if (S.phase === 'idle') me.face?.blink?.(); } carry.free(); apply(); carry.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
   }

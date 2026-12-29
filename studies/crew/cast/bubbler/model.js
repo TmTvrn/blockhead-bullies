@@ -9,6 +9,7 @@ import { screw, rivet, bolt as hex, seat } from '../../../bullies-v2/kit/hardwar
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { film, slimeSkin, Skin, Bellows } from './film.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { PI, sin, cos } = Math;
 export const BODY = 2.2, HOOD = 0.66, CROWN = 1.92, NOZZLE = 0.56, MOUTH = 0.84; // heights: body over the floor, each next over the one before
 export const HIP = [0.8, -0.38, 0], ANKLE = 0.6, THIGH = 0.76, SHIN = 0.72, SHOULDER = [1.88, 0.36, 0.22], UPPER = 1.02, FORE = 0.86, ROD = 1.0, PALM = 0.34, CHEEK = [1.60, 1.0, -0.02];
@@ -129,6 +130,12 @@ export function makeModel() {
   // Marks find the corners by their edges; only after that each part is told how bare its edges are.
   const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['slime in the throat', 'light in the gaps', 'bubble', 'small bubbles', 'drops'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The ring is gone: its two brackets stay, one bent out, one bent in. Where the bellows sat a strap waves.
+  broke.stump({ nodes, parts }, { after: 'nozzle', parent: 'crown', at: [0, 0, 0], turn: [0, Math.PI / 2, 0] }, (b, take) => {
+    broke.strap(b, [[-0.5, 0.62], [-0.38, 1.05], [0.04, 1.38]], 0.44, 0.1, { tear: 0.14 }); broke.strap(b, [[-0.5, -0.62], [-0.6, -1.3]], 0.44, 0.1, { tear: 0.14 }); take('steel', 'bent brackets');
+  });
+  broke.stump({ nodes, parts }, { after: 'cheekR', parent: 'hood', at: [0, 0, 0], turn: broke.facing([-1, 0, 0]) }, (b, take) => { broke.strap(b, [[-0.1, -0.1], [0.45, -0.08], [0.72, 0.36]], 0.42, 0.1, { tear: 0.14 }); take('steel', 'bent strap'); });
+  for (const p of parts) { if (p.node === 'stump nozzle') p.geometry.translate(0, 0.8, 0); if (p.node === 'stump cheekR') p.geometry.translate(-1.45, 1.0, 0); } // his pose() puts joints it does not know on their parent
   return { nodes, parts, face, bellows, skin, small, drops, slime, lights, marks: scars, mounts: [{ node: 'crown', at: [0, 0.75, 0], r: 1.0, tool: 'nozzle' }, { node: 'cheekR', at: [0, 0.3, 0], r: 0.8 }], core: { node: 'hood', at: [0, 0.99, 1.5], r: 1.2 },
     sockets: [{ fx: 'stars', node: 'crown', live: 'dizzy', o: { at: [0, 2.0, 0], r: 1.75, size: 0.32 } }, { fx: 'steam', node: 'crown', live: 'steam', o: { at: [0, 1.5, 0], r: 0.24 } }, { fx: 'steam', node: 'hood', live: 'leak', o: { at: [-1.9, 1.0, 0], dir: [-1, 0.2, 0], r: 0.18 } }] };
 }

@@ -12,6 +12,7 @@ import { screw, rivet, seat } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { rubber } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { PI, sin, cos, hypot, max } = Math, V = (x, y, z) => new T.Vector3(x, y, z), RAD = PI / 180, TAU = 2 * PI;
 export const R = 3.0, MID = 3.0, WIDE = 0.42, NR = 40, NP = 8, PIN = 1.84, BEAD = 2.65; // radius over the pads, height of the middle, half width of a pad, teeth of hoop and pinion, place of the pinion, middle of the red
 export const PADS = 10, PAD0 = 18 * RAD, PADH = 8.6 * RAD; // the pads: how many, where the first is, half a pad
@@ -116,5 +117,9 @@ export function makeModel() {
 
   const scars = marks(nodes, parts); rub(parts);
   for (const p of parts) if (['mud', 'boards', 'little ones'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // The cap over his pin is gone: a torn rim, and the spring out for a look.
+  broke.stump({ nodes, parts }, { after: 'cap', parent: 'hub', at: [0, -PIN, 1.0], turn: broke.facing([0, 0, 1]) }, (b, take) => {
+    broke.torn(b, 0.38, { high: 0.42, n: 8, wide: 0.9, thick: 0.08, seed: 3 }); take('brass', 'torn cap'); broke.spring(b, { r: 0.16, high: 0.85, turns: 5, wire: 0.045, lean: 0.9 }); take('steel', 'spring');
+  });
   return { nodes, parts, face, keys, kid, marks: scars, mounts: [{ node: 'hub', at: [0, -PIN, 1.3], r: 0.5, tool: 'cap' }], core: { node: 'hub', at: [0, 0, Z], r: 1.1 }, sockets: [{ fx: 'stars', node: 'star', live: 'dizzy', o: { at: [0, 0, 0], r: 1.35, size: 0.32 } }] };
 }

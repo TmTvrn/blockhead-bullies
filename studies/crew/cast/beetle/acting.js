@@ -2,6 +2,7 @@
 // `aim()` turns a state into plain numbers (P), `apply()` turns numbers and springs into joints, `tick()` runs springs and cues.
 // A body frame for feet: with a0..a3 = 1 a foot hangs on him instead of standing on the floor. What broke off is thrown by `toss`, exact at any time.
 import { split } from '../gravitydrop/split.js';
+import { makeSeam } from '../gravitydrop/seam.js';
 import * as T from 'three';
 import { ease, clamp01, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, beat } from '../../../../game/src/actors/kit/curves.js';
@@ -134,12 +135,12 @@ export function makeActing(me) {
     const roll = clamp01((t - 0.42) / 0.26), land = 0.68, jump = clamp01((t - 3.14) / 0.42), feet = 3.56;
     if (t < 3.14) {
       const l = max(0, t - land), r = exp(-l * 1.15), w1 = l * 5.6, grow = down(t, 2.3, 3.0), c = (0.3 * down(t, 1.34, 1.45) + 0.7 * down(t, 1.42, 1.74)) * (1 - fall(t, 1.98, 2.09)), at0 = 1 - down(t, 0.42, 0.6), g = sin((t - 2.3) * 8.2) * grow * (t > 2.3 ? 1 : 0);
-      P.knot = 1 - 0.94 * fall(t, 0.6, 0.7); if (at0 > 0) teeter(1, now); P.over = 1 - at0; P.rz = mix(1.18, PI, roll ** 1.4) + (t > land ? (0.36 * r * sin(w1) * (1 - grow) * (1 - 0.75 * c) + 0.46 * g) * calm : 0); P.rx = t > land ? 0.09 * r * sin(w1 * 0.73 + 0.6) * (1 - grow) * calm - 0.145 : 0; P.ry = 0.35 * l * 0.35 * (1 - grow) * calm;
+      P.knot = 1 - 0.94 * fall(t, 0.6, 0.7); if (at0 > 0) teeter(1, now); P.over = 1 - at0; P.rz = mix(1.18, PI, roll ** 1.4) + (t > land ? (0.24 * r * sin(w1) * (1 - grow) * (1 - 0.75 * c) + 0.46 * g) * calm : 0); P.rx = t > land ? 0.09 * r * sin(w1 * 0.73 + 0.6) * (1 - grow) * calm - 0.145 + 0.06 * (1 - grow) : 0; P.ry = 0.35 * l * 0.35 * (1 - grow) * calm;
       P.x = mix(-0.9, 0, ease(roll)) + (t > land ? rolled(P.rz - PI) : 0); P.y = 1.25 * at0; P.up = 1.3 * hop(roll) * 0.6 + (t > land ? 0.35 * max(0, sin(min(PI, l * 13))) : 0);
       P.k = mix(0.5, 2.3, down(t, 0.42, 0.66)) + 0.12 * sin(now * 7) * (l > 0 ? r : 0); horns(0.3 + 0.12 * sin(now * 5.2)); P.qL = mix(P.qL, 0.4, at0); P.qR = mix(P.qR, 0.1, at0);
       paddle(down(t, 0.42, 0.6), now, mix(17, 24, grow), 1 - 0.5 * beat(t, 1.42, 1.5, 2.0, 2.2)); P.hood = 0.12;
       // One great push: the cases open below him and lift him like a jack, slowly; at the top he hangs trembling while the fans blow at the floor. Nothing. He lets go and drops.
-      const top = beat(t, 1.66, 1.74, 1.97, 2.01); cases(0.95 * c + 0.008 * sin(now * 58) * top * calm); P.rx += 0.16 * c; P.rz += 0.012 * sin(now * 37) * top * calm; P.up += 0.3 * hop(clamp01((t - 2.09) / 0.17)); P.fan = 46 * beat(t, 1.44, 1.7, 1.98, 2.4); P.shake = 0.6 * top;
+      const top = beat(t, 1.66, 1.74, 1.97, 2.01); cases(0.55 * c + 0.008 * sin(now * 58) * top * calm); P.rx += 0.16 * c; P.rz += 0.012 * sin(now * 37) * top * calm; P.up += 0.3 * hop(clamp01((t - 2.09) / 0.17)); P.fan = 46 * beat(t, 1.44, 1.7, 1.98, 2.4); P.shake = 0.6 * top;
       F.mood = t < land + 0.35 ? 'stun' : t < 1.42 ? 'dazed' : t < 1.72 ? 'grit' : t < 1.98 ? 'manic' : t < 2.36 ? 'dazed' : 'grit'; F.look = -sin(w1) * 0.7; F.brow = t > 2.02 && t < 2.4 ? 1 : 0; P.dizzy = t > land && t < 1.4 ? 1 : 0; return;
     }
     // The click of a real beetle: both cases slam open against the floor and throw him up and round.
@@ -357,13 +358,15 @@ export function makeActing(me) {
     const A = palMesh.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const x = palBase[i * 3], y = palBase[i * 3 + 1] - 0.86; if (abs(x) < 0.47 || y < -0.2) continue; const s = x > 0 ? 1 : -1, r = s > 0 ? P.palL : P.palR, X = abs(x) - 0.46; A.array[i * 3] = s * (0.46 + X * cos(r) - y * sin(r)); A.array[i * 3 + 1] = 0.86 + X * sin(r) + y * cos(r); } A.needsUpdate = true;
   }
 
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const seam = makeSeam(me, 'body>beam body>thighF*>shinF*>footF* body>thighB*>shinB*>footB*');
   function pose(s) {
     for (const n of ['L', 'R']) { const o = off(n); if (o && !wasOff[n]) lastOff = n === 'L' ? 1 : -1; wasOff[n] = o; }
     S = s; const { time: t = 0, phase: k = 'idle' } = s, old = P, key = k + (s.mode ?? '') + (s.extra?.act ?? '') + (k !== 'idle' ? '' : s.move > 0.01 ? 'go' : s.extra?.calm && s.p > 0 ? 'gag' : ''); clock.value = t; if (!(t >= wasT && t - wasT < 0.12) || k !== 'idle' || s.move > 0.01 || s.p > 0) rest = t; aim(s);
-    if (key !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && k !== 'ouch' && ((old.gone ?? 0) === P.gone || off('L') || off('R')) && P.gone < 3 && !(!s.mode && (k === 'recover' || k === 'strike')) ? old : null; fade = old.clip === 'fidget' || wasK === 'idlego' ? 0.24 : 0.14; start = t; started = {}; }
+    if (key !== wasK || t < wasT) { downed = seam.next(s, wasK, wasT); from = !downed && t >= wasT && t - wasT < 0.12 && k !== 'ouch' && ((old.gone ?? 0) === P.gone || off('L') || off('R')) && P.gone < 3 && !(!s.mode && (k === 'recover' || k === 'strike')) ? old : null; fade = old.clip === 'fidget' || wasK === 'idlego' ? 0.24 : 0.14; start = t; started = {}; }
     wasK = key; wasT = t; const left = from ? 1 - ease((t - start) / fade) : 0;
     if (left > 0) { from.rz -= 2 * PI * round((from.rz - P.rz) / (2 * PI)); for (const n in P) if (typeof P[n] === 'number' && !['t', 'ct', 'calm', 'gone', 'lev', 'fork', 'slide', 'up'].includes(n)) P[n] = mix(P[n], from[n] ?? P[n], left); if (!(s.move > 0.01)) for (let i = 0; i < 4; i++) { const d = left * hypot(from['x' + i] - P['x' + i], from['z' + i] - P['z' + i]); if (d > 0.004 && P['a' + i] === 0) P['y' + i] = max(P['y' + i], 0.05 + 0.3 * min(1, d) * hop(left)); } }
-    apply();
+    seam.free(); apply(); seam.mend(S.time ?? 0);
   }
 
   // ---- time passes: springs, cues
@@ -373,10 +376,10 @@ export function makeActing(me) {
     scrape = (dir, n = 3) => { for (const [h, sd] of SIDE) { if (off(h)) continue; v.set(...me.tip[h]).applyMatrix4(Am['horn' + h]); puff(v.x, v.z, n, 0.2, { dir: [dir * sd, 0.5, 0.2], speed: 2.2 }); me.fx?.emit('chips', { on: J.all, x: v.x, y: 0.1, z: v.z, n: 3, speed: 2.4, dir: [dir * sd, 0.9, 0.3], colors: ['steel'], size: 0.04 }); } };
   const CUES = {
     sumo: [[0.42, () => { puff(1.2, 5.4, 2, 0.16); puff(-1.2, 5.4, 2, 0.16); }], [1.51, () => stamp(0, 0.9)], [2.63, () => { stamp(1, 1.8); jolt(3); }], [3.17, () => { puff(0, 5.4, 4, 0.16); }], [3.3, () => { for (const x of [-1.6, 0, 1.6]) me.fx?.emit('puff', { on: J.all, x, y: 0.5, z: 5.6, n: 6, r: 0.24, speed: 4.2, dir: [x * 0.25, 1, -0.1] }); }], ...[3.17, 3.31, 3.45, 3.58].map((c, i) => [c + LATE, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) puff(3.85 * LEGS[j][1], P['z' + j] + (j < 2 ? 1.2 : -2.35), 2, 0.2); jolt(0.8); }]), [3.74 + LATE, () => { scrape(1, 4); jolt(1.5); }], ...[3.84, 3.92, 4.0].map((c) => [c + LATE, () => scrape(1)]), ...[4.13, 4.21].map((c) => [c + LATE, () => scrape(-1)]), ...[4.38, 4.46, 4.54, 4.62].map((c) => [c + LATE, () => scrape(1)])],
-    charge: [...[0.29, 0.4, 0.51, 0.62].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) { const x = 3.85 * LEGS[j][1], z = P['z' + j] + (j < 2 ? 1.2 : -2.35); puff(x, z - 0.6, 4, 0.28, { dir: [0, 0.4, -1], speed: 3 }); if (i > 1) me.fx?.emit('slam', { on: J.all, x, y: 0.03, z, r: 0.7, star: false }); } jolt(1.5); }]), [0.77, () => { me.fx?.emit('slash', { on: J.all, x: 1.9 * heavy(), y: 3.4, z: 2.6, axis: [-1, 0, 0], dir: [0, 0.7, 0.7], r: 2.2, sweep: 2.6, wide: 0.2, color: 'cream', life: 0.34 }); puff(0, 4.2, 8, 0.34); jolt(4); }]],
+    charge: [...[0.29, 0.4, 0.51, 0.62].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) { const x = 3.85 * LEGS[j][1], z = P['z' + j] + (j < 2 ? 1.2 : -2.35); puff(x, z - 0.6, 4, 0.28, { dir: [0, 0.4, -1], speed: 3 }); if (i > 1) me.fx?.emit('slam', { on: J.all, x, y: 0.03, z, r: 0.7, star: false }); } jolt(1.5); }]), [0.66, () => { me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: 2.4, r: 2.1, star: false }); }], [0.77, () => { me.fx?.emit('slash', { on: J.all, x: 1.9 * heavy(), y: 3.4, z: 2.6, axis: [-1, 0, 0], dir: [0, 0.7, 0.7], r: 2.2, sweep: 2.6, wide: 0.2, color: 'cream', life: 0.34 }); puff(0, 4.2, 8, 0.34); jolt(4); }]],
     over: [[0.68, () => { me.fx?.emit('slam', { on: J.all, x: P.x, y: 0.03, z: -0.6, r: 1.9, star: true }); puff(0, 0, 12, 0.36); jolt(6); }], [1.5, () => { puff(-3, -1, 5); puff(2.4, -1, 5); }], ...[1.62, 1.74, 1.86].map((c) => [c + 0.06, () => { puff(-3.2, -2, 4, 0.22, { speed: 3 }); puff(2.4, -2, 4, 0.22, { speed: 3 }); }]), [2.09, () => { puff(P.x, 0, 8); jolt(3); }], [3.16, () => { me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: -1, r: 1.4, star: true }); puff(0, 0, 9, 0.3); }], [3.57, () => { for (let i = 0; i < 4; i++) stamp(i, 0.7); jolt(4); }], [POP, () => { me.fx?.emit('puff', { on: J.hood, x: 0, y: 2.2, z: -0.35, n: 5, r: 0.14, speed: 1.6 }); }]],
     brace: [0.2, 0.45, 0.7, 0.95, 1.2].map((c) => [c + 0.08, () => jolt(1.6)]),
-    clap: [[0.17, () => { clack(); me.fx?.emit('slam', { on: J.all, x: 0, y: 0.03, z: 3.2, r: 2.0, star: false }); puff(0, 3.4, 10, 0.3); jolt(5); }]],
+    clap: [[0.17, () => { clack(); me.fx?.emit('slam', { on: J.all, x: 1.6 * heavy(), y: 0.03, z: 3.2, r: heavy() ? 1.1 : 2.0, star: false }); puff(1.6 * heavy(), 3.4, 10, 0.3); jolt(5); }]],
     rung: [0.08, 0.24, 0.42].map((c) => [c, () => { for (const j of [0, 1, 2, 3]) { const f = J['foot' + LEGS[j][0]].position; puff(f.x, f.z, 1, 0.16); } }]),
     gasp: [[0.25, () => { for (let i = 0; i < 4; i++) stamp(i, 0.5); }]],
     fidget: [...[0.53, 0.68, 0.83, 0.98, 3.78, 3.93, 4.08, 4.23].map((c, i) => [c, () => { for (const j of [0, 1, 2, 3]) if (PAIR[j] === i % 2) { const f = J['foot' + LEGS[j][0]].position; puff(f.x, f.z, 2, 0.18); } }]), [1.47, () => { for (const n of ['L', 'R']) me.fx?.emit('puff', { on: J['fan' + n], x: 0, y: 0.5, z: 0, kind: 'soot', n: 5, r: 0.24, speed: 2 }); jolt(1.5); }], ...[2.0, 2.25, 2.5, 2.8].map((c) => [c, () => { puff(-2.6, -3.4, 3, 0.2, { speed: 2.4 }); puff(3.4, -1.6, 3, 0.2, { speed: 2.4 }); }]), [3.3, () => { stamp(0, 0.9); jolt(4); }], ...[5.14, 5.64].map((c) => [c, () => puff(3.8, 0.2, 6, 0.24, { dir: [0, 0.45, -1], speed: 3 })]), ...[6.38, 6.44, 6.5].map((c, i) => [c, () => { puff(-3.8, 0.9 - i, 6, 0.3, { dir: [0, 0.6, -1], speed: 4.4 }); if (i === 1) jolt(2); }]), [7.1, () => { jolt(3); }], [7.7, () => jolt(2)]],
@@ -399,7 +402,7 @@ export function makeActing(me) {
       fanAt = (fanAt + dt * min(P.fan, 60)) % (2 * PI); if (!Number.isFinite(fanAt)) fanAt = 0;
       if (P.clip !== cueK || P.ct < cueT - 0.01) { cueK = P.clip; cueT = P.ct > 0.12 ? P.ct : -1; } for (const [c, f] of CUES[cueK] ?? []) if (cueT < c && P.ct >= c) f(); cueT = P.ct;
       const b = floor(((S.time ?? 0) + 1.1) / 3.1); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
-      apply();
+      seam.free(); apply(); seam.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt);
   }

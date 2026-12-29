@@ -11,6 +11,7 @@ import { screw, rivet, bolt } from '../../../bullies-v2/kit/hardware.js';
 import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { Tread, Coil, glass, steelSkin } from '../../kit/stuff.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, abs, hypot, max, min, atan2 } = Math, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const BODY = [0, 2.2, 0], PIV = [3.0, 4.35, 0], LEAN = 0.12, REST = 0.35, BALL = 0.4, N = 7, GOLD = 0;
 export const PITCH = 1.36, S0 = -0.98, RB = 0.56, TOP = 3.7, FOOT = -1.62, HOME = 0.5; // screw; where a ball rides; ends of the tube; how far the screw can back out
@@ -180,8 +181,12 @@ export function makeModel() {
   // Where he really hits something (his own knocks) the edge is bare in any case.
   const scars = marks(nodes, parts, { local }), keep = { red: 0.6, blue: 0.54, yellow: 0.5, black: 0.6 }, hits = scars.filter((m) => m.kind === 6), q = V(); for (const p of parts) if (p.geometry && keep[p.kind]) { const E = p.geometry.attributes.edge?.array, A = p.geometry.attributes.position, n = nodes.findIndex((x) => x.name === p.node) + 100, l = hits.filter((m) => m.node === n); if (E) for (let i = 0; i < E.length; i++) { q.fromBufferAttribute(A, i); const near = l.some((m) => [m.a, m.b, m.m].some((c) => hypot(c[0] - q.x, c[1] - q.y, c[2] - q.z) < 0.1 + m.w)); const r = rub(p, A, i) ?? keep[p.kind]; E[i] *= near ? max(0.95, r) : r; } }
   const back = laid('cuff').invert(), cuffs = (v) => (v.applyMatrix4(back).y > -0.5 ? 1 : 0); // the foot and the clamp of the tube, for the burst
+  // The latch pin is gone: its strap points at the sky, half a pin still sits in the hole.
+  broke.stump({ nodes, parts }, { after: 'latch', parent: 'body', at: local('body', [2.0, 4.6, 0.75]), turn: broke.facing([-0.1, 0.8, 0.6], [0, -0.6, 0.8]) }, (b, take) => {
+    broke.strap(b, [[-0.1, 0.05], [0.6, 0.02], [0.95, 0.42]], 0.42, 0.1, { tear: 0.12 }); take('steel', 'bent strap');
+  });
   return { nodes, parts, face, marks: scars, belts, coil, balls, cuffs, kids, cracks,
-    mounts: [{ node: 'body', at: local('body', [2.0, PIV[1] + 0.6, 0]), r: 0.6, tool: 'latch' }], core: { node: 'body', at: local('body', [0, FY, FRONT + 0.26]), r: 1.5 },
+    mounts: [{ node: 'body', at: local('body', [2.6, PIV[1] - 0.85, 0.35]), r: 0.85, tool: 'latch', hits: 7 }], core: { node: 'body', at: local('body', [0, FY, FRONT + 0.26]), r: 1.5 },
     sockets: [{ fx: 'stars', node: 'body', live: 'dizzy', o: { at: local('body', [0, 7.3, 0]), r: 1.5, size: 0.36 } }] };
 }
 function merge(list) { const P = [], Nn = [], C = [], I = []; for (const g of list) { const o = P.length / 3; P.push(...g.attributes.position.array); Nn.push(...g.attributes.normal.array); C.push(...g.attributes.color.array); for (const i of g.index.array) I.push(i + o); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); return g; }

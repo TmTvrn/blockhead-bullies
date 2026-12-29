@@ -12,6 +12,7 @@ import { rubber, tire, liquid } from '../../kit/stuff.js';
 import { sponge, road, drops, DRUM, GREEN } from './slime.js';
 import { path } from './path.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { sin, cos, PI, hypot, abs } = Math;
 export { DRUM };
 export const SIDE = [['L', 1], ['R', -1]], RW = 1.46, AXLE = [0, RW, -1.5], WHEELX = 2.06;
@@ -128,6 +129,10 @@ export function makeModel() {
   const worn = marks(nodes, parts, { local, on });
   rub(parts);
   for (const p of parts) if (['paint', 'road', 'path', 'drops', 'drops on the floor'].includes(p.name)) p.mesh.userData.stays = true; // goes out instead of flying when he bursts, see kit/burst.js
+  // A drum pin is gone: the clip that kept it in is bent wide open.
+  for (const s of [-1, 1]) broke.stump({ nodes, parts }, { after: s > 0 ? 'pinL' : 'pinR', parent: s > 0 ? 'ramL' : 'ramR', at: [s * 0.2, 0.05, 2.45], turn: broke.facing([s, 0, 0.2]) }, (b, take) => {
+    broke.strap(b, [[-0.05, -0.05], [0.42, -0.02], [0.66, -0.4]], 0.34, 0.1, { tear: 0.1 }); take('steel', 'bent clip');
+  });
   return { nodes, parts, face, W, drum, way, lane, wet, slop: W.slop, cracks, marks: worn,
     mounts: [{ node: 'pinL', at: [0.3, 0, 0], r: 0.5 }, { node: 'pinR', at: [-0.3, 0, 0], r: 0.5 }], core: { node: 'face', at: [0, 0, 0.22], r: 1.2 },
     sockets: [

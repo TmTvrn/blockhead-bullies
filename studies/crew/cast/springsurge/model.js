@@ -11,6 +11,7 @@ import { makeFace } from '../../../bullies-v2/kit/face.js';
 import { glass } from '../../kit/stuff.js';
 import { makeRibbon } from './ribbon.js';
 import { marks, rub } from './marks.js';
+import * as broke from '../../kit/broken.js';
 const { PI, sin, cos } = Math, V = (x, y, z) => new T.Vector3(x, y, z);
 export const AXLE = [0, 3.3, 0], HIP = [1.05, 1.3, 0], ANKLE = 0.66, SLEEVE = 0.58, ROD = 0.82, SLOT = [0, 1.62, 2.06], CLAMP = [1.43, 1.62, 2.06];
 export const SOLE = [0.65, -0.78, 0.84, 1.1]; // half width, heel, where the nose begins, tip
@@ -90,6 +91,10 @@ export function makeModel() {
   const cart = [own('cart', new T.Mesh(tub, coat), 'cart'), own('axleA', new T.Mesh(wheel(), coat), 'wheels'), own('axleB', new T.Mesh(wheel(), coat), 'wheels'), own('ground', new T.Mesh(hole, new T.MeshPhysicalMaterial({ color: '#4a2c18', roughness: 0.42, envMapIntensity: 0.8 })), 'mud')]; for (const m of cart) { m.castShadow = m.name !== 'mud'; m.receiveShadow = true; m.visible = false; }
 
   const made = marks(nodes, parts, { local }); rub(parts);
+  // The clamp is gone: its foot is bent off the plate and the bolt is on its way out.
+  broke.stump({ nodes, parts }, { after: 'clamp', parent: 'front', at: [1.45, -1.72, 0.52], turn: broke.facing([0.25, 0, 1]) }, (b, take) => {
+    broke.strap(b, [[-0.05, 0.15], [0.35, 0.1], [0.6, -0.12], [0.62, -0.5]], 0.42, 0.1, { tear: 0.12 }); broke.loose(b, at(0.02, 0.05, 0.42, 0.4, 0, 0.2), 0.12); take('steel', 'bent clamp foot');
+  });
   return { nodes, parts, face, ribbon, cart, marks: made, mounts: [{ node: 'clamp', at: [0, 0, 0.1], r: 0.45 }], core: { node: 'front', at: local('front', [0, 3.7, 2.25]), r: 1.2 },
     sockets: [{ fx: 'stars', node: 'front', live: 'dizzy', o: { at: [0, 2.5, -0.9], r: 1.5, size: 0.36 } }, { fx: 'steam', node: 'front', live: 'sigh', o: { at: [0, -1.0, 1.1], dir: [0, 0.35, 1], r: 0.18 } }] };
 }

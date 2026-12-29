@@ -1,6 +1,7 @@
 // How Cinder Top moves. `aim()` turns a state into plain numbers, `apply()` turns numbers and springs into joints, `tick()` lets the springs run.
 // He is a real top: he stands on two boots or on one point, his axis leans and goes round, and how far he can fall over is found from what touches the floor first.
 import * as T from 'three';
+import { makeSeam } from '../gravitydrop/seam.js';
 import { ease, clamp01, mix, hop } from '../../../../game/src/core/math.js';
 import { PI, sin, cos, max, min, abs, sides, beat, span } from '../../../../game/src/actors/kit/curves.js';
 import { SCALE } from '../../../bullies-v2/rig.js';
@@ -392,12 +393,14 @@ export function makeActing(me) {
   }
 
   const SOLID = new Set(['t', 'calm', 'off', 'rope', 'dead', 'boom', 'flat', 'hu', 'laid', 'keyTurn', 'w', 'spin']);
+  // Hit while he lies, sits or hangs in the opening: `downed`. He gets from there into what follows joint by joint (gravitydrop/seam.js), so his own fade is off then.
+  let downed = false; const carry = makeSeam(me, 'body>hip*>leg*>foot*');
   function pose(s) {
     S = s; const { time: t = 0, phase: k = 'idle' } = s, id = k + (s.extra?.act ?? '') + (k === 'idle' && (s.move ?? 0) > 0.01 ? '+' : ''), old = P; for (const n of ['bladeA', 'buckle', 'bladeB']) { if (off(n) && !wasOff[n]) lastLost = n; wasOff[n] = off(n); } aim(s);
-    if (id !== wasK || t < wasT) { from = t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length && !old.rope && !P.rope ? old : null; start = t; heard = {}; rest = 0; if (from) { const n = old.spin - P.spin; rest = n - TAU * Math.round(n / TAU); /* the skirt takes the short way round, and more time than the rest of him */ from = { ...old, key: P.key }; } }
+    if (id !== wasK || t < wasT) { downed = carry.next(s, wasK, wasT); from = !downed && t >= wasT && t - wasT < 0.12 && !old.fl.length && !P.fl.length && !old.rope && !P.rope ? old : null; start = t; heard = {}; rest = 0; if (from) { const n = old.spin - P.spin; rest = n - TAU * Math.round(n / TAU); /* the skirt takes the short way round, and more time than the rest of him */ from = { ...old, key: P.key }; } }
     if (rest && t - start < 0.5) P.spin += rest * (1 - ease((t - start) / 0.5)); wasK = id; wasT = t; const left = from ? 1 - ease((t - start) / 0.12) : 0;
     if (left > 0) { for (const n in from) if (typeof P[n] === 'number' && typeof from[n] === 'number' && !SOLID.has(n)) P[n] = mix(P[n], from[n], left); for (const i of [0, 1]) if (P['a' + i] < 0.02 && hypot(from['x' + i] - P['x' + i], from['z' + i] - P['z' + i]) > 0.03 && P['y' + i] < 0.05) P['y' + i] = max(P['y' + i], 0.07 * sin(PI * left)); }
-    apply();
+    carry.free(); apply(); carry.mend(S.time ?? 0);
   }
 
   // ---- what is heard and seen the moment something happens
@@ -431,7 +434,7 @@ export function makeActing(me) {
       if (slowly < 0.5) G.spin.was = null; turnd += step; run(G.spin, dt, turnd); for (const k of 'ABC') run(G[k], dt, 0, -jerk * 1.6 * P.calm); run(G.key, dt, 0, -a.x * 0.4);
       const b = floor(((S.time ?? 0) + 1.1) / 2.96); if (b !== winks) { winks = b; if (S.phase === 'idle') me.face?.blink?.(); }
       for (const n in P.on) if (!heard[n]) hear(n); for (const n in heard) if (!P.on[n]) delete heard[n]; for (const n in P.on) heard[n] = true;
-      apply();
+      carry.free(); apply(); carry.mend(S.time ?? 0);
     }
     me.face?.tick?.(dt); mouth(dt);
   }
