@@ -380,13 +380,11 @@ export async function board(here, args) {
     { WANT, GROUP },
   );
   const file = args.find((a) => /\.(jpg|png)$/.test(a)) ?? join(here, 'reviews/noise.jpg');
-  await p
-    .locator('canvas')
-    .screenshot({
-      path: file,
-      type: file.endsWith('png') ? 'png' : 'jpeg',
-      ...(file.endsWith('png') ? {} : { quality: 86 }),
-    });
+  await p.locator('canvas').screenshot({
+    path: file,
+    type: file.endsWith('png') ? 'png' : 'jpeg',
+    ...(file.endsWith('png') ? {} : { quality: 86 }),
+  });
   await p.close();
   for (const r of rows)
     if (!r.ok || args.includes('--all')) {
