@@ -2,13 +2,33 @@
 
 Read [Spring Valley](game/docs/SPRING_VALLEY.md) first. It is the current direction, playable from start to finish. The [roster](ROSTER.md) lists who is in it, with the original character review underneath. The wave catalogs and contact sheets preserve earlier explorations, including retired characters.
 
+## Start here: the state on 26 December 2026
+
+The work on the new look is in `studies/`, on the branch `main`. The talk between the sessions is in [issue 17](https://github.com/TmTvrn/blockhead-bullies/issues/17). The owner's order: **first the clean-up of the whole code, then performance**, mainly from first principles and with few tests. Nothing may look, move or play differently through the clean-up. No new bullies or level features meanwhile.
+
+**There:** the hero (`studies/hero-v2`), 53 bullies (`studies/crew/cast`, facts in [CREW.md](studies/crew/CREW.md)), a playable level, the Slime Lab (`studies/goo-level`), and a test arena in which 13 of the 53 are tuned (`studies/crew/arena`). The design is [DESIGN_V3.md](game/docs/DESIGN_V3.md).
+
+**Clean-up:** where everything lives is in [studies/README.md](studies/README.md). The big move, the formatting and the shared helpers for lanes A and C are done and proven with `studies/crew/same.mjs`. What is left stands in [studies/cleanup/README.md](studies/cleanup/README.md): above all session 3's 17 bullies and parts 3 to 6 of the level.
+
+**The level:** its map is [studies/goo-level/README.md](studies/goo-level/README.md), its 72 open findings are in [reviews/round-3.md](studies/goo-level/reviews/round-3.md) (old paths). Sessions 1 and 2 have ended; whoever goes on claims a lane in issue 17. The owner's Slime Lab page shows cf83d2d, the level before its clean-up.
+
+**Performance, after that:** session 3 the cost of a bully, session 2 the level, and what everybody shares (paint, shaders, loading, `crew/kit/stage.js`) needs an owner. First known targets: the level is over its goal of 700k triangles and of 250k in the shadow at most places, flying slime drops cost 50k even for one drop, the level's shadow can be kept because the level stands still, `makeModel()` runs again for every twin.
+
+**Made but not switched on:** the shut and open sign on the mounts (`crew/kit/open.js`, not in the arena), the loader `crew/kit/stage.js` (not in arena or level), the moment of change (`crew/kit/change.js`, only domino, bomb, walker).
+
+**Known faults, to mend apart from the clean-up:** above 60 pictures a second loose parts swing less (`max(dt, 1 / 60)` in many `acting.js`); some effects of pounder, magnet and bubbler do not fire or land in empty air; `far/lists.mjs` does not run since the rig was split (the mend is in issue 17).
+
+**Waiting for the owner's word:** the torn metal as damage, little ones bringing back what a bully lost, how the bullies sound, how the Slime Lab runs on the MacBook, whether the GPT parts of the goo room and the winding road go on, whether "no look may depend on a custom shader" (Roblox) still holds. `car-canyon` rests until the owner says more.
+
+**Never checked:** a real graphics chip, a real phone, the sound by ear.
+
 ## Where things stand
 
 - **Done and playable:** Spring Valley from start to boss, Crash Isles, Bully City, Arcade, Practice, a trailer that plays itself and a full run to watch.
 - **Done: the screens.** [Design](game/docs/DESIGN.md) says how menus, HUD and cards are laid out, for every shape of window. Tests hold it.
-- **Open: the material of the world.** The owner finds that paper, dots and comic graphics bleed too much into the world. They stay in menus and in the entrances of the villains, where they are liked, and leave the world. The favourite so far is soft clay: soft is a friend, corners are a bully. There is a [look test](studies/clay-valley/README.md), and no go-ahead yet to rebuild the valley with it. **Ask before starting.**
+- **Open: the material of the world.** The owner finds that paper, dots and comic graphics bleed too much into the world. They stay in menus and in the entrances of the villains, where they are liked, and leave the world. The favourite so far is soft clay: soft is a friend, corners are a bully. There is a [look test](studies/archive/clay-valley/README.md), and no go-ahead yet to rebuild the valley with it. **Ask before starting.**
 - **New direction: a toy world.** Hard, photoreal toy materials, no paper in the menus either. Notes in [Toy world](game/docs/TOY_WORLD.md). It is newer than the clay idea and what is called settled below, and the rebuild has no go-ahead yet.
-- **Studies of the toy world.** The four approved pictures are rebuilt as playable scenes: [valley](studies/valley/README.md), [slime lab](studies/lab/README.md), [car canyon](studies/canyon/README.md), [magnet fortress](studies/fortress/README.md). [All four next to their pictures](studies/overview.jpg). How to match a picture, step by step: [pipeline](studies/PIPELINE.md). Next: give the hero one body for picture and play (now special parts stand in for him in the opening view), then materials from [one sheet](assets/requests/toy-sheet/HANDOFF-LOCAL.md).
+- **Studies of the toy world.** The four approved pictures are rebuilt as playable scenes: [valley](studies/archive/valley/README.md), [slime lab](studies/archive/lab/README.md), [car canyon](studies/archive/canyon/README.md), [magnet fortress](studies/archive/fortress/README.md). [All four next to their pictures](studies/archive/overview.jpg). How to match a picture, step by step: [pipeline](studies/PIPELINE.md). Next: give the hero one body for picture and play (now special parts stand in for him in the opening view), then materials from [one sheet](assets/requests/toy-sheet/HANDOFF-LOCAL.md).
 - **Set aside:** six approved Wave 5 characters, in [TODO.md](TODO.md).
 - **For testers:** CI keeps the built file of every push for 30 days ([how to get it](game/README.md#for-testers)). The title page shows which build it is. `npm run smoke` opens it in a headless browser; it does not judge the picture.
 - **Not checked yet:** a real phone, a real gamepad, frame rates on real machines, the sound by ear.

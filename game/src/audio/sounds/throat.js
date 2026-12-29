@@ -5,7 +5,7 @@
 //   b breath all along, k grit, nz through the nose, quiet = breath only,
 //   on = a consonant: p t k s
 import { ease, mix } from '../../core/math.js';
-import { drain, Filter, finish, seeded, semis } from './signal.js';
+import { Filter, finish, seeded, semis } from './signal.js';
 
 const RATE = 24000;
 const TAU = Math.PI * 2;
@@ -24,9 +24,7 @@ const along = (path, x) => {
   return path.length < 2 ? path[0] : mix(path[i], path[i + 1], ease(k));
 };
 
-export const sing = (who, line, seed, level) => drain(singing(who, line, seed, level));
-
-// The same, stopping for breath now and then, see signal.js.
+// A line, sung. It stops for breath now and then, see signal.js.
 export function* singing(who, line, seed = 1, level = 0.12) {
   const roll = seeded(seed);
   const plan = rehearse(who, line);

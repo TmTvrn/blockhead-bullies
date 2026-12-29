@@ -18,6 +18,10 @@ npm ci && npm run check
 
 Then open `game/dist/index.html`. Testers can download the file CI built instead, see [For testers](game/README.md#for-testers). Controls and more: [game README](game/README.md).
 
+## The next look (`studies/`)
+
+A photoreal toy world with a new hero, 53 bullies and a first level. [What lives where](studies/README.md), [the design](game/docs/DESIGN_V3.md), [where it stands](HANDOFF.md).
+
 ## Character references
 
 | Bell Wizard | Sawblade Arm Dasher | Helicopter Prop Imp |

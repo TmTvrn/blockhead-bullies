@@ -11,7 +11,9 @@ import * as T from 'three';
 
 // uFine 0 leaves out the deeper layer and the small bubbles.
 export const flow = { uTime: { value: 0 }, uPush: { value: 0 }, uFine: { value: 2 } };
-export function tick(dt) { flow.uTime.value += dt * (1 + 2.2 * flow.uPush.value); }
+export function tick(dt) {
+  flow.uTime.value += dt * (1 + 2.2 * flow.uPush.value);
+}
 export const PINK = '#ff2f92';
 
 export const SPILL = `
@@ -100,39 +102,116 @@ void main(){
   }
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-}`.replace('void main(){', `float ang_(vec2 p,float t){return p.x-uTurn*t*.16;}
+}`.replace(
+  'void main(){',
+  `float ang_(vec2 p,float t){return p.x-uTurn*t*.16;}
 // Round cells: slope in xy, height in z. p.x in turns, n cells around.
 vec3 foam(vec2 p,float n,float t){vec2 q=p*n/TAU,i=floor(q),f=q-i;vec3 o=vec3(0.);
   for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 c=i+vec2(x,y),w=vec2(mod(c.x,n),c.y);float h=g31(vec3(w,n)),k=g31(vec3(w.yx,n+5.)),r=.30+.30*h;r*=.85+.15*sin(t*(1.+h*2.)+k*TAU);
     vec2 e=f-vec2(x,y)-.5-(vec2(k,fract(h*31.))-.5)*.6;float z=r*r-dot(e,e);if(z>o.z*o.z)o=vec3(e/r*1.2,sqrt(z));}
   return vec3(o.xy,min(1.,o.z*1.6));}
-void main(){`);
+void main(){`,
+);
 
 // The goo's own shape, [radius, height] in r: flat against the metal, a swelling, then the funnel.
-const PROFILE = [[1, 0], [0.92, 0.055], [0.77, 0.091], [0.6, 0.068], [0.42, -0.028], [0.25, -0.18], [0.1, -0.345], [0, -0.4]];
+const PROFILE = [
+  [1, 0],
+  [0.92, 0.055],
+  [0.77, 0.091],
+  [0.6, 0.068],
+  [0.42, -0.028],
+  [0.25, -0.18],
+  [0.1, -0.345],
+  [0, -0.4],
+];
 /** A disc in the xz plane, facing +y, `r` rig units wide in radius. */
-export function makePortal(r = 0.27, { turn = 1, seed = 0, wall = 0.19, rise = 1, lining = [[1, 0], [1, wall]] } = {}) {
+export function makePortal(
+  r = 0.27,
+  {
+    turn = 1,
+    seed = 0,
+    wall = 0.19,
+    rise = 1,
+    lining = [
+      [1, 0],
+      [1, wall],
+    ],
+  } = {},
+) {
   rise = wall + (rise - wall) * 0.88; // the last third is only feather: the glow reads half as high
-  const pos = [], nor = [], part = [], idx = [], N = 36,
+  const pos = [],
+    nor = [],
+    part = [],
+    idx = [],
+    N = 36,
     ring = (list, kind, flip) => {
-      const from = pos.length / 3, m = list.length;
-      for (let i = 0; i <= N; i++) for (let j = 0; j < m; j++) {
-        const a = (i / N) * Math.PI * 2, [x, y] = list[j], u = list[max(0, j - 1)], v = list[min(m - 1, j + 1)], l = Math.hypot(u[0] - v[0], u[1] - v[1]), nx = (flip * (v[1] - u[1])) / l, ny = (flip * (u[0] - v[0])) / l;
-        pos.push(Math.sin(a) * x * r, y * r, Math.cos(a) * x * r); nor.push(Math.sin(a) * nx, ny, Math.cos(a) * nx); part.push(kind);
-        if (i < N && j < m - 1) { const q = from + i * m + j, w = q + m; idx.push(q, w, q + 1); if (v[0]) idx.push(q + 1, w, w + 1); }
-      }
-    }, { max, min } = Math, mix = (a, b, k) => a + (b - a) * k;
+      const from = pos.length / 3,
+        m = list.length;
+      for (let i = 0; i <= N; i++)
+        for (let j = 0; j < m; j++) {
+          const a = (i / N) * Math.PI * 2,
+            [x, y] = list[j],
+            u = list[max(0, j - 1)],
+            v = list[min(m - 1, j + 1)],
+            l = Math.hypot(u[0] - v[0], u[1] - v[1]),
+            nx = (flip * (v[1] - u[1])) / l,
+            ny = (flip * (u[0] - v[0])) / l;
+          pos.push(Math.sin(a) * x * r, y * r, Math.cos(a) * x * r);
+          nor.push(Math.sin(a) * nx, ny, Math.cos(a) * nx);
+          part.push(kind);
+          if (i < N && j < m - 1) {
+            const q = from + i * m + j,
+              w = q + m;
+            idx.push(q, w, q + 1);
+            if (v[0]) idx.push(q + 1, w, w + 1);
+          }
+        }
+    },
+    { max, min } = Math,
+    mix = (a, b, k) => a + (b - a) * k;
   ring(PROFILE, 0, 1);
-  ring(lining.map(([x, y]) => [x - 0.012, y + 0.004]), 1, -1);
-  ring([0, 0.3, 0.65, 1].map((k) => [0.96 + 0.1 * k * k, mix(wall * 0.8, rise, k)]), 2, -1);
+  ring(
+    lining.map(([x, y]) => [x - 0.012, y + 0.004]),
+    1,
+    -1,
+  );
+  ring(
+    [0, 0.3, 0.65, 1].map((k) => [0.96 + 0.1 * k * k, mix(wall * 0.8, rise, k)]),
+    2,
+    -1,
+  );
   const g = new T.BufferGeometry();
-  for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['part', part, 1]]) g.setAttribute(k, new T.Float32BufferAttribute(a, n));
+  for (const [k, a, n] of [
+    ['position', pos, 3],
+    ['normal', nor, 3],
+    ['part', part, 1],
+  ])
+    g.setAttribute(k, new T.Float32BufferAttribute(a, n));
   g.setIndex(idx);
-  const push = { value: 0 }, m = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
-    // Light is added, goo covers.
-    blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    uniforms: { ...flow, uOwn: push, uTurn: { value: turn }, uSeed: { value: seed }, uR: { value: r }, uWall: { value: wall }, uRise: { value: rise } } });
+  const push = { value: 0 },
+    m = new T.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      forceSinglePass: true,
+      // Light is added, goo covers.
+      blending: T.CustomBlending,
+      blendSrc: T.OneFactor,
+      blendDst: T.OneMinusSrcAlphaFactor,
+      uniforms: {
+        ...flow,
+        uOwn: push,
+        uTurn: { value: turn },
+        uSeed: { value: seed },
+        uR: { value: r },
+        uWall: { value: wall },
+        uRise: { value: rise },
+      },
+    });
   const mesh = new T.Mesh(g, m);
-  mesh.name = 'portal'; mesh.push = push;
+  mesh.name = 'portal';
+  mesh.push = push;
   return mesh;
 }

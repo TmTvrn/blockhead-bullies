@@ -17,5 +17,4 @@ export const CUES = {
   humFree: (a, e, kind, p) => { a.say('hum', 'joy', { note: e.note, prio: 9, force: true, delay: 0.1, wet: 0.3 }); a.bloom(p); a.duck(0.45, 1.5); },
   bloom: (a, e, kind, p) => a.bloom(p),
   humCheer: (a, e) => a.say('hum', a.chance(0.5) ? 'joy' : 'giggle', { note: e.note }),
-  humSleep: (a, e) => a.say('hum', 'sleep', { note: e.note }),
 };

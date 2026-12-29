@@ -1,7 +1,7 @@
 # From picture to playable scene
 
 How we rebuild an approved picture as a real-time 3D scene that matches it closely and can be played.
-Four scenes were made this way: [all four next to their pictures](overview.jpg).
+Four scenes were made this way: [all four next to their pictures](archive/overview.jpg).
 
 The version for every project, with Silk's way to photoreal characters, is the [Design Kit pipeline](https://github.com/stevencasteel/design-kit/blob/main/reference/pipeline.md). This page keeps the details of Blockhead.
 
@@ -69,8 +69,8 @@ For the next scene, prove one punch before finishing the scenery. Keep the measu
 
 ### 6. Compare
 
-    node studies/common/build.mjs <stage>
-    node studies/shot.cjs <stage> ours.png "<stage>.pose()" 1536 1024
+    node studies/archive/common/build.mjs <stage>
+    node studies/archive/shot.cjs <stage> ours.png "<stage>.pose()" 1536 1024
     python3 studies/diff.py <picture> ours.png <folder> [B5 or B5:C6]
 
 - `map.png`: the difference in black and white. Black matches, white is far off.
@@ -114,7 +114,7 @@ look around, no errors. Build every other scene as well, since parts are shared.
 - We first set the lab's horizon 120 rows too high. Poses, floor and hands all looked wrong until it was fixed.
 - Hands and wrists are noticed first. Give them their own sculpted shape for the pose.
 - Real shadows hardly show on a mirror floor. Paint soft contact shadows into the floor's shader.
-- Shared code between scenes belongs in `studies/common`. The canyon stopped building because the lab removed a function it used.
+- Shared code between scenes belongs in `studies/shared`. The canyon stopped building because the lab removed a function it used.
 - Check where the camera goes when the hero falls or drives behind a rock.
 
 ## Not solved yet

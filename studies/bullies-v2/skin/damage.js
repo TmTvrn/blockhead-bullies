@@ -6,9 +6,30 @@
 import * as T from 'three';
 // `lean`: the picture is made by the first blow, and given back by clear(). Who was never hit costs nothing.
 export function makeTears(renderer, toys, joints, size = 1024, lean = false) {
-  const rt = new T.WebGLRenderTarget(size, size, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, type: T.HalfFloatType }), scene = new T.Scene(), cam = new T.Camera(),
-    stamp = new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: T.CustomBlending, blendEquation: T.MaxEquation, blendSrc: T.OneFactor, blendDst: T.OneFactor,
-      uniforms: { at: { value: new T.Vector3() }, along: { value: new T.Vector3(1, 0, 0) }, r: { value: 0.2 }, power: { value: new T.Vector4() }, seed: { value: 0 } },
+  const rt = new T.WebGLRenderTarget(size, size, {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: T.LinearMipmapLinearFilter,
+      type: T.HalfFloatType,
+    }),
+    scene = new T.Scene(),
+    cam = new T.Camera(),
+    stamp = new T.ShaderMaterial({
+      side: T.DoubleSide,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: T.CustomBlending,
+      blendEquation: T.MaxEquation,
+      blendSrc: T.OneFactor,
+      blendDst: T.OneFactor,
+      uniforms: {
+        at: { value: new T.Vector3() },
+        along: { value: new T.Vector3(1, 0, 0) },
+        r: { value: 0.2 },
+        power: { value: new T.Vector4() },
+        seed: { value: 0 },
+      },
       vertexShader: 'varying vec3 p,nn;void main(){p=position;nn=normal;gl_Position=vec4(uv*2.-1.,0.,1.);}',
       fragmentShader: `varying vec3 p,nn;uniform vec3 at,along;uniform float r,seed;uniform vec4 power;
         float h(vec3 q){q=fract(q*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.x+q.y)*q.z);}
@@ -26,21 +47,64 @@ export function makeTears(renderer, toys, joints, size = 1024, lean = false) {
             float past=max(max(-s,s-L),0.),w=(.024+.040*power.w)*pow(1.-go,.8);
             tear=max(tear,.62+(w-length(vec2(past,x)))*5.);
             chip=max(chip,.56+((.015+.055*power.w)*(1.-go)-length(vec2(past,x-w-.02)))*6.);}}
-          gl_FragColor=vec4(dent*power.x,scrape*power.y,min(chip,1.),clamp(tear,0.,1.));}` }),
-    meshes = toys.map((g) => { const m = new T.Mesh(g, stamp); m.frustumCulled = false; scene.add(m); return m; }), c = new T.Color();
-  const run = (f) => { const o = renderer.getRenderTarget(), a = renderer.autoClear, s = renderer.shadowMap.autoUpdate, t = renderer.toneMapping; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); f(); renderer.setRenderTarget(o); Object.assign(renderer, { autoClear: a, toneMapping: t }); renderer.shadowMap.autoUpdate = s; };
-  const clear = () => lean ? rt.dispose() : run(() => { renderer.getClearColor(c); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.clear(); renderer.setClearColor(c, a); }); clear();
-  return { texture: rt.texture, clear, hits: 0, tears: true,
+          gl_FragColor=vec4(dent*power.x,scrape*power.y,min(chip,1.),clamp(tear,0.,1.));}`,
+    }),
+    meshes = toys.map((g) => {
+      const m = new T.Mesh(g, stamp);
+      m.frustumCulled = false;
+      scene.add(m);
+      return m;
+    }),
+    c = new T.Color();
+  const run = (f) => {
+    const o = renderer.getRenderTarget(),
+      a = renderer.autoClear,
+      s = renderer.shadowMap.autoUpdate,
+      t = renderer.toneMapping;
+    renderer.autoClear = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.toneMapping = T.NoToneMapping;
+    renderer.setRenderTarget(rt);
+    f();
+    renderer.setRenderTarget(o);
+    Object.assign(renderer, { autoClear: a, toneMapping: t });
+    renderer.shadowMap.autoUpdate = s;
+  };
+  const clear = () =>
+    lean
+      ? rt.dispose()
+      : run(() => {
+          renderer.getClearColor(c);
+          const a = renderer.getClearAlpha();
+          renderer.setClearColor(0, 0);
+          renderer.clear();
+          renderer.setClearColor(c, a);
+        });
+  clear();
+  return {
+    texture: rt.texture,
+    clear,
+    hits: 0,
+    tears: true,
     hit(which, at, { r = 0.36, dent = 1, scrape = 0.8, chip = 1, soot = 0, along } = {}) {
-      const u = stamp.uniforms; u.at.value.copy(at); along ? u.along.value.copy(along).normalize() : u.along.value.randomDirection(); u.r.value = r; u.power.value.set(dent, scrape, chip, soot); u.seed.value = Math.random() * 90;
-      meshes.forEach((m, i) => (m.visible = joints[i] === joints[which])); run(() => renderer.render(scene, cam)); this.hits++;
-    } };
+      const u = stamp.uniforms;
+      u.at.value.copy(at);
+      along ? u.along.value.copy(along).normalize() : u.along.value.randomDirection();
+      u.r.value = r;
+      u.power.value.set(dent, scrape, chip, soot);
+      u.seed.value = Math.random() * 90;
+      meshes.forEach((m, i) => (m.visible = joints[i] === joints[which]));
+      run(() => renderer.render(scene, cam));
+      this.hits++;
+    },
+  };
 }
 // For skin/material.js, in place of its own lines about blows. PRIMER, IRON, BRIGHT are the colors of the old scars (enamel.js).
 export const TEARS = {
   // The relief the light sees. Beside a tear one lip stands up: the one with the bare strip.
   head: 'float hurtHigh(vec4 t){return -.23*t.r-.004*t.g-.010*smoothstep(.46,.54,t.b)-.05*smoothstep(.55,.70,t.a)+.045*smoothstep(.30,.60,t.a)*(1.-smoothstep(.60,.66,t.a))*smoothstep(.45,.60,t.b);}\n',
-  metal: 'c0.rgb=mix(c0.rgb,mix(c0.rgb*.7,vec3(.55,.49,.50),.2),gHurt.g*.75);c0.rgb*=1.-.35*gHurt.r;gOrm.g=clamp(gOrm.g+gHurt.g*.2,0.,1.);',
+  metal:
+    'c0.rgb=mix(c0.rgb,mix(c0.rgb*.7,vec3(.55,.49,.50),.2),gHurt.g*.75);c0.rgb*=1.-.35*gHurt.r;gOrm.g=clamp(gOrm.g+gHurt.g*.2,0.,1.);',
   paint: `float line=gHurt.g,low_=gHurt.r;if(painted){float b=gHurt.b,w=max(fwidth(b)*.75,.012),prim=smoothstep(-w,w,b-.5),bare=smoothstep(-w,w,b-.58),lip=smoothstep(.40,.5,b)*(1.-prim);
     c0.rgb*=1.+.42*smoothstep(.0,.10,low_)*(1.-smoothstep(.14,.45,low_)); // stretched and polished where the sheet turns down
     c0.rgb=mix(c0.rgb,c0.rgb*1.35+vec3(.05,.045,.04),line*.55*(1.-prim));c0.rgb*=1.-.45*lip;

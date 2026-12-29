@@ -1,6 +1,6 @@
 # Stillness
 
-Made by `node studies/crew/still.mjs all studies/crew/reviews/still.md`; run it again instead of editing it. Every span over 0.25 s in which no point of him moves more than 0.06 units (2.6 cm), worst bully first, his worst clip first. Seconds count from the start of the clip. `*` = the expression changes in it, the body does not. The rest after a burst is left out.
+Made by `node studies/crew/tools/still.mjs all studies/crew/reviews/still.md`; run it again instead of editing it. Every span over 0.25 s in which no point of him moves more than 0.06 units (2.6 cm), worst bully first, his worst clip first. Seconds count from the start of the clip. `*` = the expression changes in it, the body does not. The rest after a burst is left out.
 A find is a place to look at, not a verdict: about .3 s of holding a joke is right, and in Fidget he may breathe.
 
 | bully | longest | still in all | where |

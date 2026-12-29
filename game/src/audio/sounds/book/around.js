@@ -33,10 +33,7 @@ export const TAKES = {
 };
 
 export const CUES = {
-  chainLoad: (a) => a.hit('far:chain', { gain: 1.6 }),
   chainSnap: (a) => { a.hit('chainSnap', { prio: 7, wet: 0.5 }); },
-  craneGo: (a) => a.hit('far:crane', { gain: 1.7 }),
-  groan: (a) => a.hit('far:groan', { gain: 1.8 }),
   steam: (a) => a.hit('steam'),
   whistle: (a) => a.hit('far:whistle', { gain: 1.6 }),
 };

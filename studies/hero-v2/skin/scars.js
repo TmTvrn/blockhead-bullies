@@ -3,8 +3,16 @@
 import * as T from 'three';
 import { NODES } from './fields.js';
 const KIND = { cut: 0, scrape: 1, dent: 2, chip: 3, print: 4, scuff: 5 };
-const RAD = Math.PI / 180, E = [1, 0.91, 0.98];
-export const onHead = (lon, lat, off = 0) => { const c = Math.cos(lat * RAD); return [Math.sin(lon * RAD) * c * (E[0] + off), Math.sin(lat * RAD) * (E[1] + off), Math.cos(lon * RAD) * c * (E[2] + off)]; };
+const RAD = Math.PI / 180,
+  E = [1, 0.91, 0.98];
+export const onHead = (lon, lat, off = 0) => {
+  const c = Math.cos(lat * RAD);
+  return [
+    Math.sin(lon * RAD) * c * (E[0] + off),
+    Math.sin(lat * RAD) * (E[1] + off),
+    Math.cos(lon * RAD) * c * (E[2] + off),
+  ];
+};
 let n = 0;
 export function scar(kind, node, a, b, w, power = 1, m) {
   b ??= [a[0] + 0.0001, a[1] + 0.02, a[2]];

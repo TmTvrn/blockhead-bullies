@@ -1,5 +1,5 @@
 // The winding road: where everything stands. Owner: the director. Metres; the top of the road is y = 0; the picture's camera looks to -z.
-// All outlines were read off the picture (../valley/place.js) and are finished: use them, do not guess.
+// All outlines were read off the picture (../archive/valley/place.js) and are finished: use them, do not guess.
 import * as T from 'three';
 export const M = 0.35; // metres in one unit of the older study; the hero is about 1.2 m tall
 export const SHOT = { w: 1536, h: 1024, f: 1500, eye: 7, row: 200 };

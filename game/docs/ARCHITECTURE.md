@@ -95,6 +95,18 @@ Metres and seconds everywhere. x is east, z is south, y is up. How far Pip jumps
 
 An object with `{ root, update(stage, t, dt) }` and, if it needs them, `bind`, `event`, `warm`, `frame`, `dispose`. One line in `PARTS`.
 
+## Who reads this from outside
+
+The next characters and levels are built in `studies/`, and they read files from here. Before you rename or change one of these, look there too:
+
+- `core/math.js`, `actors/kit/curves.js` and `actors/kit/feel.js`: nearly every new bully
+- `game/course/solids.js`, `game/tuning.js` and `game/hero/`: the new hero, the arena and the goo level
+- `game/systems/missiles.js` and `bodies.js`, a few files in `game/foes/` and `actors/bullies/`, and `test/lab.js`
+
+For the whole list, from the root: `grep -rnE "game/(src|test)/" studies --include="*.js" --include="*.mjs" --include="*.cjs" --exclude-dir=dist`
+
+`npm run test:studies` says whether they still find what they need.
+
 ## Speed
 
 Aim: at most 190 draw calls and 300,000 triangles in a frame, shadows included. At the bells where we counted, the most was 114 calls and 185,000 triangles, at the start of Bully City. What keeps it there:

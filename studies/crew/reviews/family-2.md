@@ -1,6 +1,6 @@
 # The family, side by side, second look
 
-**How it was looked at.** The 31 bullies of lanes A and C (with mantis) beside saw, bomb and walker: at rest, baked paint (1024 sheet), one light, one camera, one scale, made with `../lineup.cjs`. Boards: `family-2-1.jpg` to `family-2-5.jpg`, everybody 90 pixels tall in `family-2-small.jpg`. The 17 of lane B followed in the same way: `family-2-6.jpg` to `family-2-8.jpg` and `family-2-small-b.jpg`; SCISSOR stands on the last one. The six wishes that were carried out, before and after: `family-2-wishes.jpg`. The boards show the state after the repairs below. Colors were counted by pixel in the shaded picture, so they are rough. Not judged: motion, other angles, the light of a level. TUNNEL is in work elsewhere and left out.
+**How it was looked at.** The 31 bullies of lanes A and C (with mantis) beside saw, bomb and walker: at rest, baked paint (1024 sheet), one light, one camera, one scale, made with `../tools/lineup.cjs`. Boards: `family-2-1.jpg` to `family-2-5.jpg`, everybody 90 pixels tall in `family-2-small.jpg`. The 17 of lane B followed in the same way: `family-2-6.jpg` to `family-2-8.jpg` and `family-2-small-b.jpg`; SCISSOR stands on the last one. The six wishes that were carried out, before and after: `family-2-wishes.jpg`. The boards show the state after the repairs below. Colors were counted by pixel in the shaded picture, so they are rough. Not judged: motion, other angles, the light of a level. TUNNEL is in work elsewhere and left out.
 
 ## In one minute
 - **One family now.** Yellow is the same on all (about 233 168 15; bomb 237 171 24). Red and blue differ only by how each one stands to the lamp. Treads are blue, and nobody has a black tire.
@@ -47,7 +47,7 @@
 **Wishes left, because they are not small or not safe:** cobra (less orange means a smaller hood, his whole picture), slinger and squeezer (fewer, larger parts: a rebuild), mantis (blades further out is his pose and every clip), jugglers (a wider slit cuts through the mouth, and a mouth is settled).
 
 ## Lane B, only judged
-Nothing here was touched; the repairs are for session 3. The wear of these 17 is in `wear.md`, most of them are still cleaner than saw and bomb.
+Nothing here was touched; the repairs are for session 3. The wear of these 17 is in `studies/archive/crew/reviews/wear.md`, most of them are still cleaner than saw and bomb.
 
 | Bully | Verdict |
 | --- | --- |

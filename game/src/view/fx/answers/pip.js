@@ -288,11 +288,6 @@ export function pip(say, on) {
       ring(e.x, e.y, e.z, 1.6, 0.36, 0.2);
       thump(0.3);
     },
-    snap(e) {
-      star(e.x, e.y, e.z, 1.8, 0.36, white, pink, 13).hold = 0.5;
-      shards(e.x, e.y, e.z, 3.4, 0.42, 14, 0.1).r0 = 0.5;
-      thump(0.7);
-    },
     hurt(e) {
       // Behind him: the face he makes is the point.
       const y = e.y + 0.35,

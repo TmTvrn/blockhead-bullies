@@ -34,18 +34,53 @@ export const HDRI = {
     c+=vec3(.95,.92,1.)*3.4*box(d,vec2(-20.,62.),vec2(.7,.16),.3,.03);c+=vec3(.55,.2,1.)*3.*box(d,vec2(178.,30.),vec2(.9,.14),0.,.05);`,
 };
 const LIGHTS = {
-  studio: { back: '#7b7a79', key: ['#fff8ef', 1.7, [-3.6, 7.4, 5.2]], rim: ['#e8efff', 1.1, [5, 4.5, -4.5]], env: 0.66, shadow: 0.34 },
-  sunset: { back: '#8f6e63', key: ['#ffb877', 3.4, [-7, 4.0, 4.4]], rim: ['#8fb0ff', 1.3, [5, 4.5, -4.5]], env: 0.7, shadow: 0.5 },
-  neon: { back: '#17151d', key: ['#d9d2ff', 0.7, [-2, 7, 4]], rim: ['#ff4fa0', 1.6, [-5, 3.5, -4.5]], env: 1, shadow: 0.6 },
+  studio: {
+    back: '#7b7a79',
+    key: ['#fff8ef', 1.7, [-3.6, 7.4, 5.2]],
+    rim: ['#e8efff', 1.1, [5, 4.5, -4.5]],
+    env: 0.66,
+    shadow: 0.34,
+  },
+  sunset: {
+    back: '#8f6e63',
+    key: ['#ffb877', 3.4, [-7, 4.0, 4.4]],
+    rim: ['#8fb0ff', 1.3, [5, 4.5, -4.5]],
+    env: 0.7,
+    shadow: 0.5,
+  },
+  neon: {
+    back: '#17151d',
+    key: ['#d9d2ff', 0.7, [-2, 7, 4]],
+    rim: ['#ff4fa0', 1.6, [-5, 3.5, -4.5]],
+    env: 1,
+    shadow: 0.6,
+  },
 };
 export function hdri(renderer, name, size = 2048) {
-  const rt = new T.WebGLRenderTarget(size, size / 2, { type: T.HalfFloatType, depthBuffer: false, magFilter: T.LinearFilter, minFilter: T.LinearFilter });
-  const m = new T.ShaderMaterial({ depthTest: false, vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;${BOX}void main(){float a=(u.x-.5)*6.2831853,b=(u.y-.5)*3.1415927;vec3 d=vec3(cos(a)*cos(b),sin(b),sin(a)*cos(b));${HDRI[name]}gl_FragColor=vec4(c,1.);}` }),
-    q = new T.Mesh(new T.PlaneGeometry(2, 2), m), s = new T.Scene(), old = renderer.getRenderTarget(), tone = renderer.toneMapping;
-  q.frustumCulled = false; s.add(q);
-  renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(s, new T.Camera()); renderer.setRenderTarget(old); renderer.toneMapping = tone;
-  m.dispose(); q.geometry.dispose();
+  const rt = new T.WebGLRenderTarget(size, size / 2, {
+    type: T.HalfFloatType,
+    depthBuffer: false,
+    magFilter: T.LinearFilter,
+    minFilter: T.LinearFilter,
+  });
+  const m = new T.ShaderMaterial({
+      depthTest: false,
+      vertexShader: 'varying vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `varying vec2 u;${BOX}void main(){float a=(u.x-.5)*6.2831853,b=(u.y-.5)*3.1415927;vec3 d=vec3(cos(a)*cos(b),sin(b),sin(a)*cos(b));${HDRI[name]}gl_FragColor=vec4(c,1.);}`,
+    }),
+    q = new T.Mesh(new T.PlaneGeometry(2, 2), m),
+    s = new T.Scene(),
+    old = renderer.getRenderTarget(),
+    tone = renderer.toneMapping;
+  q.frustumCulled = false;
+  s.add(q);
+  renderer.toneMapping = T.NoToneMapping;
+  renderer.setRenderTarget(rt);
+  renderer.render(s, new T.Camera());
+  renderer.setRenderTarget(old);
+  renderer.toneMapping = tone;
+  m.dispose();
+  q.geometry.dispose();
   rt.texture.mapping = T.EquirectangularReflectionMapping;
   return rt;
 }
@@ -54,28 +89,69 @@ export function makeRoom(renderer, scene) {
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
-  const pm = new T.PMREMGenerator(renderer), made = {}, key = new T.DirectionalLight(), rim = new T.DirectionalLight();
-  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.025; key.shadow.radius = 5;
-  const span = (r, far) => (Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far }), key.shadow.camera.updateProjectionMatrix());
+  const pm = new T.PMREMGenerator(renderer),
+    made = {},
+    key = new T.DirectionalLight(),
+    rim = new T.DirectionalLight();
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.025;
+  key.shadow.radius = 5;
+  const span = (r, far) => (
+    Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far }),
+    key.shadow.camera.updateProjectionMatrix()
+  );
   span(4.6, 26);
   const floor = new T.Mesh(new T.CircleGeometry(60, 48).rotateX(-Math.PI / 2), new T.ShadowMaterial());
-  floor.receiveShadow = true; floor.name = 'floor';
+  floor.receiveShadow = true;
+  floor.name = 'floor';
   scene.add(key, key.target, rim, rim.target, floor);
-  const room = { key, rim, floor, span,
-    shadow(size) { const s = key.shadow; if (s.mapSize.x === size) return; s.mapSize.set(size, size); s.map?.dispose(); s.map = null; },
-    name: '', raw: {},
+  const room = {
+    key,
+    rim,
+    floor,
+    span,
+    shadow(size) {
+      const s = key.shadow;
+      if (s.mapSize.x === size) return;
+      s.mapSize.set(size, size);
+      s.map?.dispose();
+      s.map = null;
+    },
+    name: '',
+    raw: {},
     set(name) {
       const l = LIGHTS[name];
-      if (!made[name]) { room.raw[name] = hdri(renderer, name); made[name] = pm.fromEquirectangular(room.raw[name].texture).texture; }
-      room.name = name; scene.environment = made[name]; scene.environmentIntensity = l.env; scene.background = new T.Color(l.back);
-      key.color.set(l.key[0]); key.intensity = l.key[1]; rim.color.set(l.rim[0]); rim.intensity = l.rim[1]; floor.material.opacity = l.shadow;
+      if (!made[name]) {
+        room.raw[name] = hdri(renderer, name);
+        made[name] = pm.fromEquirectangular(room.raw[name].texture).texture;
+      }
+      room.name = name;
+      scene.environment = made[name];
+      scene.environmentIntensity = l.env;
+      scene.background = new T.Color(l.back);
+      key.color.set(l.key[0]);
+      key.intensity = l.key[1];
+      rim.color.set(l.rim[0]);
+      rim.intensity = l.rim[1];
+      floor.material.opacity = l.shadow;
       room.follow(0, 0, 0);
     },
     follow(x, y, z, k = 1) {
       const l = LIGHTS[room.name];
-      key.target.position.set(x, y + 1.9 * k, z); key.position.set(...l.key[2]).multiplyScalar(k * 1.3).add(key.target.position);
-      rim.target.position.copy(key.target.position); rim.position.set(...l.rim[2]).multiplyScalar(k * 1.3).add(key.target.position);
-    } };
+      key.target.position.set(x, y + 1.9 * k, z);
+      key.position
+        .set(...l.key[2])
+        .multiplyScalar(k * 1.3)
+        .add(key.target.position);
+      rim.target.position.copy(key.target.position);
+      rim.position
+        .set(...l.rim[2])
+        .multiplyScalar(k * 1.3)
+        .add(key.target.position);
+    },
+  };
   room.set('studio');
   return room;
 }

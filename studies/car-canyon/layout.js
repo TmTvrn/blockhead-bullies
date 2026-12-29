@@ -1,8 +1,8 @@
 // The car canyon: where everything stands. Owner: the director. Metres. The picture's camera looks to -z and a little down.
-// All measurements come from the rough draft (../canyon/place.js, ../canyon/track-path.js), read off the picture. The road climbs and banks.
+// All measurements come from the rough draft (draft/place.js, draft/track-path.js), read off the picture. The road climbs and banks.
 import * as T from 'three';
-import * as OLD from '../canyon/place.js';
-import { inner, nearest, outer, pairs, top as oldTop } from '../canyon/track-path.js';
+import * as OLD from './draft/place.js';
+import { inner, nearest, outer, pairs, top as oldTop } from './draft/track-path.js';
 export const M = 0.35; // metres in one unit of the rough draft; the hero is about 1.2 m tall
 export const SHOT = OLD.SHOT;
 export const CAMERA = { eye: [0, SHOT.eye * M, 0], pitch: -SHOT.pitch, fov: (2 * Math.atan(512 / SHOT.f) * 180) / Math.PI, middle: [-0.5, 0.5, -4], far: 9 };

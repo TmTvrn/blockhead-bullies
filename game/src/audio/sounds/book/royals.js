@@ -25,7 +25,6 @@ export const CUES = {
   fistOff: (a) => { a.hit('fistOff', { prio: 7 }); a.say('king', 'laugh', { delay: 0.3 }); },
   fistOut: (a) => a.hit('fistOut', { prio: 7 }),
   fistBack: (a) => a.hit('kick', { bend: -5, prio: 5 }),
-  snap: (a) => { a.hit('chainSnap', { prio: 8, wet: 0.5 }); a.say('king', 'hurt', { delay: 0.1 }); },
   bossPhase: (a, e, kind, p) => { a.hit('massive', { prio: 9, gain: 0.8 }); a.say('king', p >= 3 ? 'tantrum' : 'roar', { delay: 0.3, prio: 9, force: true }); a.duck(0.3, 1); },
   hoho: (a) => { a.say('queen', 'hoho', { prio: 9, force: true, wet: 0.6 }); a.duck(0.45, 1.6); },
   // Three on their own, as she throws her head back. The third is the big one.

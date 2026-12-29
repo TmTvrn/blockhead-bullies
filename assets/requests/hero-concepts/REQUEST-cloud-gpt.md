@@ -12,7 +12,7 @@ Make three images, one for each prompt below. Each is a finished front, three-qu
 - 3:2 landscape, the largest size available, opaque background.
 - One run per prompt. Ask before any retry or replacement. Stop and report on sign-in, quota, billing or terms screens.
 - Save each untouched original here in `assets/requests/hero-concepts/cloud-gpt-v1/`, named like its prompt file, such as `hero-C-glow-core.png`. Put a copy of its prompt beside it, and a short README with the model, settings and real pixel size. Never overwrite a version.
-- Commit to a branch of its own, such as `art/hero-concepts-v1`, started from `claude/magical-faraday-q0firc`, and push it. Do not change anything else.
+- Commit to a branch of its own, such as `art/hero-concepts-v1`, started from `main`, and push it. Do not change anything else.
 
 ## Check each result
 

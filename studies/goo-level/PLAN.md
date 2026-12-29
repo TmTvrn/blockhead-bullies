@@ -49,7 +49,6 @@ They reward with something that changes the level: Guzzler drinks the last climb
 - Little ones in jars, on belts, hiding: funny first. PG. Nothing explains the story; snack packs and empty bottles lie about as set dressing with no comment.
 - One view per part that you would put on a poster.
 
-## Owners (one session, up to six helpers)
-Lead: level layout, assembly, play test, speed · 1 sponge and slime (physics and look) · 2 parts 1 and 2 · 3 parts 3 and 4 · 4 parts 5 and 6 · 5 hidden paths and both bosses' fights · 6 light, sound, effects, little ones. Gray boxes and a playable run through all six parts come first, beauty second.
+## The page
 Build the page as one offline file like `bullies-v2/build.mjs`. Include an automatic player that runs the way once, so a broken jump is found at once.
 Settings: 1440p down to 720p on a weak machine, reduced motion respected. Report real frame times only from a real machine.

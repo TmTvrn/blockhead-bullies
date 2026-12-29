@@ -30,7 +30,7 @@ Owner, December 26: "many of those new design references need refinement to prop
 ## Every bully can survive (owner's design, `game/docs/DESIGN_V3.md`, page 1: read it)
 **Break the tool, not the toy.** Punches on the face crack the body until he bursts into toy parts. Punches on the weapon's mount take the weapon off, then he surrenders and never attacks again. So every bully needs:
 - **A mount you can see and aim at:** a clear joint, latch or pin that holds the weapon, reachable from the side in at least one moment of his attack. Export its place: `makeModel()` returns `mounts: [{ node, at: [x, y, z], r }]` (rig units) and `core: { node, at, r }` for the face. `tool` names the joint, or a list of joints, that falls when it is not `node` itself. Never one that carries the face.
-- **The mount can be hit.** A fist comes from the front, the corners or the sides, y .8 to 5 (hero of 4 units, with a jump). Every mount is open to it at least 30 % of the time in the fight, or once for 1.5 s without a break after his main attack: he kneels, lies, is stuck. `node studies/crew/fights.cjs <name>` measures it and prints "hard to reach" for whoever fails.
+- **The mount can be hit.** A fist comes from the front, the corners or the sides, y .8 to 5 (hero of 4 units, with a jump). Every mount is open to it at least 30 % of the time in the fight, or once for 1.5 s without a break after his main attack: he kneels, lies, is stuck. `node studies/crew/tools/fights.cjs <name>` measures it and prints "hard to reach" for whoever fails.
 - **Nothing comes out of a tool that is gone.** kit/burst.js silences effects and `me.live` on its joint and sets `userData.off`. What the acting draws itself (balls, bolts, ribbons, lamps) it leaves out by asking that; a joint that belongs to a tool without hanging on it gets `userData.follows = 'bladeL'`.
 - **`Disarmed`** in two beats where he has two tools: he tries to look tough with what is left, then it goes too. The weapon really leaves its joint and lies on the floor.
 - **`Surrender`** (`act`, `extra.act: 'surrender'`, 4 s): he covers his face. No hands? Then with what he has: a tread, a hood, a lid, his own tail. The player steps back: he **peeks**, sees nobody is hitting him, slowly lowers the cover. The most important animation he has. Small, honest, not a joke. The same flinch in everybody, done with a different body.
@@ -58,10 +58,10 @@ Every bully plays: main attack · second attack or trick · Walk (or roll, crawl
 - Springs on everything loose, planted feet, treads and wheels turn exactly as far as he moves. When `move` is 1 and he stands in place on the bench, take his own walking speed.
 
 ## Motion rules (from the first motion review, `reviews/motion.md`)
-Stills do not show these. Film every clip with `film.cjs` and step through it before you report.
+Stills do not show these. Film every clip with `tools/film.cjs` and step through it before you report.
 - **A hold is right, a freeze is not.** In Surrender and other holds he shivers in short bouts (9 to 11 per second, 1 to 1.5 degrees, the hiding part .04 s later), holds his breath between them, and loose parts rattle along.
 - **No picture lasts longer than .25 s without something loose moving,** and a wind-up grows until it goes off. Look first where he should be hit or feared: dizzy, full wind-up, just before the burst.
-  - Find them: `node studies/crew/still.mjs <name...|all> [table.md]` lists every span over .25 s in which nothing on him moves (`*` = only the face changes); the last full run is `reviews/still.md`. Run it with `check.mjs` before you report.
+  - Find them: `node studies/crew/tools/still.mjs <name...|all> [table.md]` lists every span over .25 s in which nothing on him moves (`*` = only the face changes); the last full run is `reviews/still.md`. Run it with `tools/check.mjs` before you report.
   - A span over .5 s needs a reason (he judges, he holds his breath), and then something small still lives in it: a rattle, a drip, a peek. Best is one small joke of his trade, never sway to fill time.
 - **Work needs contact:** the hand is on the thing, and the thing answers within .05 s.
 - **Hold the joke.** The picture that explains the gag (full reach, "oh no", stuck) stays .16 to .3 s before the next thing starts.
@@ -84,7 +84,7 @@ Stills do not show these. Film every clip with `film.cjs` and step through it be
 25k triangles (giants 40k), under 45 draws. Baking one sheet per bully is done by `rig.js`. At most three meshes with glass or liquid.
 
 ## Checking (you are one of six on 4 cores with software graphics)
-`node build.mjs <name>`, then `ROUGH=1 node views.cjs <name> <out.png> 480 480 "go.set({yaw:.6,far:7,y:1})" ...`: quick, plain paint. For acting: `"go.act({phase:'wind',p:.5});go.run(.3)"`; strips of 6 to 9 frames per clip. Final paint: `SIZE=1024` without ROUGH, 2 views at most. One browser at a time, each command under a minute, pictures to `/tmp/claude-0/s/031349650890/scratchpad/crew/<name>/`. LOOK at every picture beside the concept. Three rounds at least: shape, motion, finish. Check from behind too.
+`node build.mjs <name>`, then `ROUGH=1 node tools/views.cjs <name> <out.png> 480 480 "go.set({yaw:.6,far:7,y:1})" ...`: quick, plain paint. For acting: `"go.act({phase:'wind',p:.5});go.run(.3)"`; strips of 6 to 9 frames per clip. Final paint: `SIZE=1024` without ROUGH, 2 views at most. One browser at a time, each command under a minute, pictures to `/tmp/claude-0/s/031349650890/scratchpad/crew/<name>/`. LOOK at every picture beside the concept. Three rounds at least: shape, motion, finish. Check from behind too.
 **Done when:** he reads at 120 pixels; face big and clear; nothing floats, gaps or cuts in where it shows, through every clip; feet stand still; all clips play without page errors at any time order; baked picture looks like a brother of saw, bomb and walker.
 
 ## Report (at most 15 lines per bully)

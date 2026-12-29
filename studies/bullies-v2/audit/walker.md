@@ -1,5 +1,7 @@
 # Walker audit
 
+Old studies are now under `studies/archive/`.
+
 Sheet: scratchpad `audit/walker.jpg` (bench pictures at rest, one neutral light for all, so stage lighting is not shown).
 Short names: **orig** `game/src/actors/bullies/walker.js`, **foe** `game/src/game/foes/walker.js`, **base** `studies/valley/bullies.js` `walker()` (line 200),
 **valley** `studies/valley/toys.js:161`, **lab** / **canyon** `studies/<name>/walker.js`, **fort** `studies/fortress/toys-walker.js`.

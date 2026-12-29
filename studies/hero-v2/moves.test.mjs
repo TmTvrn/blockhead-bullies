@@ -7,10 +7,18 @@ import { fileURLToPath } from 'node:url';
 const here = fileURLToPath(new URL('.', import.meta.url)),
   { build } = createRequire(new URL('../../game/package.json', import.meta.url))('esbuild');
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './moves.js'; export * from './place.js'; export * from '../../game/src/game/tuning.js'; export { lab, block } from '../../game/test/lab.js';", resolveDir: here },
-  bundle: true, write: false, format: 'esm',
+  stdin: {
+    contents:
+      "export * from './moves.js'; export * from './place.js'; export * from '../../game/src/game/tuning.js'; export { lab, block } from '../../game/test/lab.js';",
+    resolveDir: here,
+  },
+  bundle: true,
+  write: false,
+  format: 'esm',
 });
-const { makeMoves, makePlace, PIP, MITT, CLAP, SWING, SLING, STEP, lab, block } = await import(`data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`);
+const { makeMoves, makePlace, PIP, MITT, CLAP, SWING, SLING, STEP, lab, block } = await import(
+  `data:text/javascript,${encodeURIComponent(outputFiles[0].text)}`
+);
 
 const start = (at = {}, bare = false) => {
   const place = makePlace(),
@@ -39,7 +47,9 @@ test('button for button he goes exactly where the original goes', () => {
   const m = start({ yaw: Math.PI }, true),
     { hook, blocks } = m.place,
     old = lab({
-      solids: blocks.map((b) => block(b.x, b.top, b.z, b.w, b.d, { depth: b.top + 1, poly: m.stage.solids.find((s) => s.id === b.name).poly })),
+      solids: blocks.map((b) =>
+        block(b.x, b.top, b.z, b.w, b.d, { depth: b.top + 1, poly: m.stage.solids.find((s) => s.id === b.name).poly }),
+      ),
       things: [{ kind: 'hook', x: hook.x, y: hook.y, z: hook.z }],
     });
   const seen = new Set();
@@ -66,10 +76,16 @@ test('button for button he goes exactly where the original goes', () => {
     old.tick({ x, z, ...press, jumpHeld: jump, handHeld: hand }, STEP);
     old.events.length = 0;
     seen.add(m.me.act);
-    for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw']) assert.ok(Math.abs(m.me[k] - old.hero[k]) < 1e-9, `${k} at ${(i * STEP).toFixed(2)} s: ${m.me[k]}, the original ${old.hero[k]} (${m.me.act}, ${old.hero.state})`);
-    for (const n of [0, 1]) for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(m.me.fists[n][k] - old.mitts[n][k]) < 1e-9, `fist ${n} ${k}`);
+    for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'yaw'])
+      assert.ok(
+        Math.abs(m.me[k] - old.hero[k]) < 1e-9,
+        `${k} at ${(i * STEP).toFixed(2)} s: ${m.me[k]}, the original ${old.hero[k]} (${m.me.act}, ${old.hero.state})`,
+      );
+    for (const n of [0, 1])
+      for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(m.me.fists[n][k] - old.mitts[n][k]) < 1e-9, `fist ${n} ${k}`);
   }
-  for (const act of ['run', 'jump', 'handup', 'fall', 'zip', 'swing', 'fling', 'hang', 'hoist']) assert.ok(seen.has(act), `no ${act} in it`);
+  for (const act of ['run', 'jump', 'handup', 'fall', 'zip', 'swing', 'fling', 'hang', 'hoist'])
+    assert.ok(seen.has(act), `no ${act} in it`);
 });
 
 test('a jump is 2.1 m high, 3.8 m with a hand-up, and a tap is a hop', () => {
@@ -79,9 +95,24 @@ test('a jump is 2.1 m high, 3.8 m with a hand-up, and a tap is a hop', () => {
     m.run(2, (me, i) => (each(m, me, i), (top = Math.max(top, me.y)), {}));
     return top;
   };
-  between(peak((m, _, i) => i === 1 && m.press.jump()), 2, 2.3, 'one jump');
-  between(peak((m, me, i) => (i === 1 || (i > 20 && me.vy < 0.4 && me.handupT === Infinity && me.air)) && m.press.jump()), 3.7, 4.1, 'with a hand-up');
-  between(peak((m, _, i) => (i === 1 && m.press.jump(), i === 7 && m.release.jump())), 0.7, 1.55, 'tap');
+  between(
+    peak((m, _, i) => i === 1 && m.press.jump()),
+    2,
+    2.3,
+    'one jump',
+  );
+  between(
+    peak((m, me, i) => (i === 1 || (i > 20 && me.vy < 0.4 && me.handupT === Infinity && me.air)) && m.press.jump()),
+    3.7,
+    4.1,
+    'with a hand-up',
+  );
+  between(
+    peak((m, _, i) => (i === 1 && m.press.jump(), i === 7 && m.release.jump())),
+    0.7,
+    1.55,
+    'tap',
+  );
 });
 
 test('running it is 6 m far, 10 m with a hand-up', () => {
@@ -90,10 +121,14 @@ test('running it is 6 m far, 10 m with a hand-up', () => {
     m.run(0.6, () => ({ x: -1 }));
     const from = m.me.x;
     let used = false;
-    m.run(3, (me, i) => {
-      if (i === 0 || (up && !used && i > 20 && me.vy < 0.4)) (used = i > 0), m.press.jump();
-      return { x: -1 };
-    }, (me) => !me.air && me.x < from - 2);
+    m.run(
+      3,
+      (me, i) => {
+        if (i === 0 || (up && !used && i > 20 && me.vy < 0.4)) ((used = i > 0), m.press.jump());
+        return { x: -1 };
+      },
+      (me) => !me.air && me.x < from - 2,
+    );
     return from - m.me.x;
   };
   between(far(false), 5.9, 6.9, 'one jump');
@@ -112,22 +147,30 @@ test('late and early jumps still count', () => {
   const ledge = makePlace().blocks[2],
     late = start({ x: ledge.x, y: ledge.top, z: ledge.z }, true);
   let left = -1;
-  late.run(2, (me, i) => {
-    if (left < 0 && me.air) left = i;
-    if (left > 0 && i === left + Math.round(PIP.coyote * 120) - 4) late.press.jump();
-    return { z: 1 };
-  }, (me) => me.vy > 5);
+  late.run(
+    2,
+    (me, i) => {
+      if (left < 0 && me.air) left = i;
+      if (left > 0 && i === left + Math.round(PIP.coyote * 120) - 4) late.press.jump();
+      return { z: 1 };
+    },
+    (me) => me.vy > 5,
+  );
   assert.equal(late.named('jump').length, 1, 'just after the edge');
   const again = start();
   again.press.jump();
   again.run(0.05);
   let hands = false,
     asked = false;
-  again.run(4, (me) => {
-    if (!hands && me.vy < 0) (hands = true), again.press.jump();
-    else if (hands && !asked && me.vy < 0 && me.y < 0.9 && me.handupT > 0.5) (asked = true), again.press.jump();
-    return {};
-  }, () => again.named('jump').length > 1);
+  again.run(
+    4,
+    (me) => {
+      if (!hands && me.vy < 0) ((hands = true), again.press.jump());
+      else if (hands && !asked && me.vy < 0 && me.y < 0.9 && me.handupT > 0.5) ((asked = true), again.press.jump());
+      return {};
+    },
+    () => again.named('jump').length > 1,
+  );
   assert.equal(again.named('jump').length, 2, 'just before landing');
 });
 
@@ -135,21 +178,44 @@ test('right, left, both: fists fly 5.2 m and are home when the original has them
   const m = start(OPEN, true);
   let far = 0;
   m.press.hands();
-  m.run(1, (me) => ((far = Math.max(far, Math.hypot(me.fists[0].x - me.x, me.fists[0].z - me.z))), {}), (me) => me.t > 0.1 && !me.fists[0].away);
+  m.run(
+    1,
+    (me) => ((far = Math.max(far, Math.hypot(me.fists[0].x - me.x, me.fists[0].z - me.z))), {}),
+    (me) => me.t > 0.1 && !me.fists[0].away,
+  );
   between(far, MITT.range - 0.3, MITT.range + 0.8, 'reach');
   const there = MITT.range / MITT.speed;
   between(m.me.t, there + 0.1, there + MITT.range / MITT.home + 0.06, 'out and home');
 
   const b = start(OPEN, true);
   b.run(0.62, () => (b.press.hands(), {}));
-  assert.deepEqual(b.named('throwFist').slice(0, 4).map((e) => [e.side, e.double]), [[-1, false], [1, false], [-1, true], [1, true]]);
-  between(b.named('throwFist')[1].at - b.named('throwFist')[0].at, MITT.recharge, MITT.recharge + 0.02, 'between left and right');
+  assert.deepEqual(
+    b
+      .named('throwFist')
+      .slice(0, 4)
+      .map((e) => [e.side, e.double]),
+    [
+      [-1, false],
+      [1, false],
+      [-1, true],
+      [1, true],
+    ],
+  );
+  between(
+    b.named('throwFist')[1].at - b.named('throwFist')[0].at,
+    MITT.recharge,
+    MITT.recharge + 0.02,
+    'between left and right',
+  );
 });
 
 test('fists find the heavy one, stop at it, leave dents and stop the clock', () => {
   const m = start({ x: 2.4, z: 1.6, yaw: 1.1 });
   let stopped = 0;
-  m.run(0.6, (me, i) => (i % 20 === 0 && m.press.hands(), (stopped = Math.max(stopped, me.stop)), { x: 0.05, z: 0.01 }));
+  m.run(
+    0.6,
+    (me, i) => (i % 20 === 0 && m.press.hands(), (stopped = Math.max(stopped, me.stop)), { x: 0.05, z: 0.01 }),
+  );
   const heavy = m.place.dummies[2];
   assert.ok(m.named('hit').length >= 3, `${m.named('hit').length} hits`);
   assert.equal(heavy.dents.length, m.named('hit').length);
@@ -198,10 +264,17 @@ test('a tap on the hook carries him 14 m past it, 20 with a hand-up', () => {
     m.press.hands();
     m.release.hands();
     let used = false;
-    assert.ok(m.run(6, (me) => {
-      if (up && !used && me.act === 'fling' && me.vy < -2) (used = true), m.press.jump();
-      return { ...way, jump: true };
-    }, (me) => me.landT < 0.05 && m.named('release').length > 0), 'he landed');
+    assert.ok(
+      m.run(
+        6,
+        (me) => {
+          if (up && !used && me.act === 'fling' && me.vy < -2) ((used = true), m.press.jump());
+          return { ...way, jump: true };
+        },
+        (me) => me.landT < 0.05 && m.named('release').length > 0,
+      ),
+      'he landed',
+    );
     assert.equal(m.named('swing').length, 1);
     return Math.hypot(m.me.x - hook.x, m.me.z - hook.z);
   };
@@ -218,21 +291,38 @@ test('held, he swings as long as he likes, never higher or lower, and leaves the
       way = toHook(m, 7);
     m.run(0.15, () => way);
     m.press.hands();
-    assert.ok(m.run(2, () => way, (me) => me.act === 'swing'));
+    assert.ok(
+      m.run(
+        2,
+        () => way,
+        (me) => me.act === 'swing',
+      ),
+    );
     m.run(1);
     let top = 0,
       turns = [0, 0];
     m.run(20, (me) => {
       const { angle, w } = me.hook;
-      top = Math.max(top, Math.abs(angle), Math.abs(w) * SWING.yarn / 100);
+      top = Math.max(top, Math.abs(angle), (Math.abs(w) * SWING.yarn) / 100);
       turns[angle > 0 ? 0 : 1]++;
-      between(Math.hypot(me.x - me.hook.x, me.y - me.hook.y, me.z - me.hook.z), SWING.yarn - 0.01, SWING.yarn + 0.01, 'arms');
+      between(
+        Math.hypot(me.x - me.hook.x, me.y - me.hook.y, me.z - me.hook.z),
+        SWING.yarn - 0.01,
+        SWING.yarn + 0.01,
+        'arms',
+      );
       return {};
     });
     between(top, SWING.most - 0.15, SWING.most + 0.35, 'highest angle');
     assert.ok(turns[0] > 500 && turns[1] > 500, 'to and fro');
     m.release.hands();
-    assert.ok(m.run(3, () => ({ x: way.x * lean, z: way.z * lean }), (me) => me.act === 'fling'));
+    assert.ok(
+      m.run(
+        3,
+        () => ({ x: way.x * lean, z: way.z * lean }),
+        (me) => me.act === 'fling',
+      ),
+    );
     assert.ok((m.me.vx * way.x + m.me.vz * way.z) * lean > 5);
     m.run(4);
     assert.equal(m.me.act, 'stand');
@@ -275,7 +365,10 @@ test('the light one: pick it up, carry it, throw it at the heavy one', () => {
   assert.equal(m.named('throw')[0].kind, 'throw');
   assert.equal(m.named('hit')[0].kind, 'heavy');
   assert.equal(m.me.held, null);
-  assert.ok(m.run(8, undefined, () => light.pose === 'stand' && light.gap(light.home) < 0.1), `and it comes home: ${light.pose}`);
+  assert.ok(
+    m.run(8, undefined, () => light.pose === 'stand' && light.gap(light.home) < 0.1),
+    `and it comes home: ${light.pose}`,
+  );
 });
 
 test('a lob goes up and he goes after it: caught fist, kick, and up again', () => {
@@ -301,7 +394,11 @@ test('a lob goes up and he goes after it: caught fist, kick, and up again', () =
 test('up the ledge: 3 m with a jump and his hands, 0.75 m with a hop', () => {
   const m = start({ x: 1.6, z: -7.6, yaw: Math.PI }, true);
   m.press.jump();
-  const up = m.run(3, () => ({ z: -1 }), (me) => !me.air && me.y > 2.9);
+  const up = m.run(
+    3,
+    () => ({ z: -1 }),
+    (me) => !me.air && me.y > 2.9,
+  );
   assert.ok(up);
   assert.equal(m.named('grab')[0].what, 'ledge');
   assert.equal(m.named('hoist').length, 1);
@@ -309,14 +406,24 @@ test('up the ledge: 3 m with a jump and his hands, 0.75 m with a hop', () => {
 
 test('everything comes to rest', () => {
   const m = start();
-  m.run(6, (me, i) => (i % 40 === 0 && m.press.hands(), i % 90 === 0 && m.press.jump(), i % 90 === 30 && m.release.all(), { x: Math.sin(i / 90), z: Math.cos(i / 70) }));
+  m.run(
+    6,
+    (me, i) => (
+      i % 40 === 0 && m.press.hands(),
+      i % 90 === 0 && m.press.jump(),
+      i % 90 === 30 && m.release.all(),
+      { x: Math.sin(i / 90), z: Math.cos(i / 70) }
+    ),
+  );
   m.release.all();
   m.run(12);
   const { me, place } = m;
   assert.equal(me.act, 'stand');
   assert.equal(me.speed, 0);
   assert.ok(me.fists.every((f) => !f.away && f.gap < 1e-6) && !me.punch && !me.hook && me.kick === 0 && me.flow < 0.05);
-  assert.ok(place.dummies.every((d) => Math.hypot(d.vx, d.vy, d.vz) < 0.01 && Math.hypot(d.wobble.x, d.wobble.z) < 0.01));
+  assert.ok(
+    place.dummies.every((d) => Math.hypot(d.vx, d.vy, d.vz) < 0.01 && Math.hypot(d.wobble.x, d.wobble.z) < 0.01),
+  );
   assert.ok(Math.hypot(place.hook.lean.x, place.hook.lean.z) < 0.02);
 });
 
@@ -324,15 +431,15 @@ test('a minute of anything at all, five times: no NaN, never through the floor, 
   const seen = new Set();
   for (let seed = 1; seed <= 5; seed++) {
     let a = seed * 7919;
-    const roll = () => ((a = (a * 48271) % 2147483647) / 2147483647),
+    const roll = () => (a = (a * 48271) % 2147483647) / 2147483647,
       m = start();
     m.events.on('*', (e) => seen.add(e.type));
     let x = 0,
       z = 0;
-    for (let t = 0; t < 60; ) {
+    for (let t = 0; t < 60;) {
       const dt = [1 / 60, 1 / 144, 1 / 30, 0.2, 0][roll() < 0.9 ? 0 : 1 + Math.floor(roll() * 4)];
       t += dt || 0.001;
-      if (roll() < 0.03) (x = roll() * 2 - 1), (z = roll() * 2 - 1);
+      if (roll() < 0.03) ((x = roll() * 2 - 1), (z = roll() * 2 - 1));
       // Now and then he goes somewhere on purpose.
       if (roll() < 0.01) {
         const { hook, gate, dummies } = m.place,
@@ -349,10 +456,47 @@ test('a minute of anything at all, five times: no NaN, never through the floor, 
       const { me } = m;
       m.tick(dt, { x, z });
       for (const o of [me, ...me.fists, ...m.place.dummies, m.place.hook.lean, me.hook ?? {}])
-        for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'turn', 'yaw', 'step', 'landed', 'clap', 'angle', 'actT', 'roll']) if (k in o) if (typeof o[k] !== 'function') assert.ok(Number.isFinite(o[k]), `${k} is ${o[k]} at ${t.toFixed(2)} s, seed ${seed}, ${me.act}`);
-      assert.ok(me.y > -0.01 && me.y < 16 && Math.hypot(me.x, me.z) < m.place.rim + 5, `${me.x} ${me.y} ${me.z} ${me.act}`);
-      for (const d of m.place.dummies) assert.ok(d.y > -0.01 && Math.hypot(d.x, d.z) < m.place.rim + 5, `${d.name} ${d.x} ${d.y} ${d.z}`);
+        for (const k of [
+          'x',
+          'y',
+          'z',
+          'vx',
+          'vy',
+          'vz',
+          'turn',
+          'yaw',
+          'step',
+          'landed',
+          'clap',
+          'angle',
+          'actT',
+          'roll',
+        ])
+          if (k in o)
+            if (typeof o[k] !== 'function')
+              assert.ok(Number.isFinite(o[k]), `${k} is ${o[k]} at ${t.toFixed(2)} s, seed ${seed}, ${me.act}`);
+      assert.ok(
+        me.y > -0.01 && me.y < 16 && Math.hypot(me.x, me.z) < m.place.rim + 5,
+        `${me.x} ${me.y} ${me.z} ${me.act}`,
+      );
+      for (const d of m.place.dummies)
+        assert.ok(d.y > -0.01 && Math.hypot(d.x, d.z) < m.place.rim + 5, `${d.name} ${d.x} ${d.y} ${d.z}`);
     }
   }
-  for (const type of ['jump', 'handup', 'land', 'step', 'throwFist', 'hit', 'catch', 'clap', 'grab', 'release', 'swing', 'sling', 'throw']) assert.ok(seen.has(type), `${type} never happened`);
+  for (const type of [
+    'jump',
+    'handup',
+    'land',
+    'step',
+    'throwFist',
+    'hit',
+    'catch',
+    'clap',
+    'grab',
+    'release',
+    'swing',
+    'sling',
+    'throw',
+  ])
+    assert.ok(seen.has(type), `${type} never happened`);
 });

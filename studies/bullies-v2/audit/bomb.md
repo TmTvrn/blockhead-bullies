@@ -1,5 +1,7 @@
 # Bomb audit
 
+Old studies are now under `studies/archive/`.
+
 Sheet: `scratchpad/audit/bomb.jpg`. Views are of each model at its joints' rest (bind) pose, which is what walking springs move from. Short names: orig = `game/src/actors/bullies/bomb.js`, foe = `game/src/game/foes/bomb.js`, VB = `studies/valley/bullies.js`, VT/LT/CT/FT = `studies/{valley,lab,canyon,fortress}/toys.js`.
 
 **A sixth version exists.** `VB:141-198 bomb()` was measured off the bully sheet, but every study replaces it (`Object.assign(MODELS, ...)`, e.g. `valley/main.js:14`). It is row "firstpass", and it is by far the closest to the sheet and the only new one that holds together. Its grid-like paint in the sheet is my stand-in chip texture, not its real look.
